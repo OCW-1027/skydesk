@@ -945,7 +945,7 @@ table.rpt{border-collapse:collapse;width:100%;font-size:11.5px}.rpt th{backgroun
 <body>
 <header class="appbar" id="appbar">
  <div class="abrow">
-  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono">v3.8.6</span><small id="seasonTag"></small></div>
+  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono">v3.8.7</span><small id="seasonTag"></small></div>
   <nav class="grps" id="grps" aria-label="메뉴 그룹"><button data-g="sal">영업</button><button data-g="pln">기획</button><button data-g="ops">운항</button><button data-g="ref">기준 정보</button></nav>
   <div class="abr"><span class="lvchip" id="lvChip" hidden></span><span class="savest" id="saveState">불러오는 중…</span><button class="abtn" id="teamBtn">팀 공유 <span id="teamSt" class="tst">연결 안 됨</span></button><button class="abtn" id="helpBtn">도움말</button><button class="abtn" id="fsBtn">전체 화면</button></div>
  </div>
@@ -2982,6 +2982,10 @@ const won=v=>v==null?'–':Math.round(v).toLocaleString();
 const legById=id=>legs.find(l=>l.id===id);
 const inWin=l=>l.dep>=ws&&l.dep<we;
 function fmtM(m,v){if(v==null)return '–';return m==='tgt'?sgn(v)+'%p':m==='yoy'?sgn(v)+'%':m==='pu'?sgn(v):Math.round(v)+'%';}
+// 시즌 표시를 모든 화면에서 같게: 「W26 · 2026/27 동계 (26.10.25~27.03.27) · 진행 중」
+const snDate=d=>d?d.slice(2).replace(/-/g,'.'):'';
+function snLabel(s,short){if(!s)return '';const t=today(),cur=t&&s.from<=t&&t<=s.to;return `${s.id}${s.name?' · '+s.name:''}${short?'':` (${snDate(s.from)}~${snDate(s.to)})`}${cur?' · 진행 중':''}`;}
+const snOpts=()=>DB.seasons.map(s=>`<option value="${esc(s.id)}">${esc(snLabel(s))}</option>`).join('');
 function today(){const n=Date.now()/60000;return dstr(Math.floor((n+zoneOff(zone(),n))/1440));}
 
 /* ── 저장 ── */
@@ -4154,7 +4158,7 @@ function ntRng(){const el=$('nt-rg'),P=DB.rng._p||{},mg=P.mg||0,can=ntCan(),un=n
 function ntRngSave(box){const t=box.dataset.ty,r=[];box.querySelectorAll('[data-rk]').forEach(i=>{const k=+i.dataset.rk,nm=box.querySelector(`[data-rn="${k}"]`).value.trim(),v=parseFloat(i.value.replace(/,/g,''));r.push({nm,km:isFinite(v)&&v>0?Math.round(u().rngU==='nm'?v*NM:v):0});});
   planSave('rng',t,{r});if(!NT.ty&&r.some(e=>e.km>0))NT.ty=t;dirty();ntRedraw();}
 /* ── 열기 · 초기화 ── */
-function netOpen(){plnInit();const ss=$('ntSn');ss.innerHTML=DB.seasons.map(s=>`<option value="${esc(s.id)}">${esc(s.id)} · ${esc(s.name||'')}</option>`).join('');const t0=today();if(!NT.sn||!DB.seasons.some(s=>s.id===NT.sn))NT.sn=(DB.seasons.find(s=>s.from<=t0&&t0<=s.to)||DB.seasons[0]||{}).id||'';ss.value=NT.sn;
+function netOpen(){plnInit();const ss=$('ntSn');ss.innerHTML=snOpts();const t0=today();if(!NT.sn||!DB.seasons.some(s=>s.id===NT.sn))NT.sn=(DB.seasons.find(s=>s.from<=t0&&t0<=s.to)||DB.seasons[0]||{}).id||'';ss.value=NT.sn;
   if(!DB.stn[NT.org]&&!aptAll().by[NT.org])NT.org=(DB.tails[0]&&DB.tails[0].base)||'ICN';if(!NT.ty)NT.ty=Object.keys(TYPES).find(t=>DB.rng[t]&&DB.rng[t].r&&DB.rng[t].r.some(e=>e.km>0))||'';
   $('ntMode').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===NT.mode)));ntTab(NT.tab);ntPanel();
   requestAnimationFrame(()=>{ntDraw();if(!NT.fitted){NT.fitted=1;ntFit();}});}
@@ -4198,7 +4202,7 @@ const SL={sn:'',ap:'',tab:'led',edit:null,sel:new Set(),q:''};
 const slCan=ap=>ap?ntCanApt(ap):myRole()!=='V';
 const slTyOpt=()=>Object.keys(PTY).map(k=>`<option value="${k}">${PTY[k]}</option>`).join('');
 const slUtc=(x,d)=>{const z=stz(x.ap)||(aptOf(x.ap)||{}).z;return z?l2u(z,d,x.tm):d*1440+x.tm;};
-function slOpen(){plnInit();const ss=$('slSn');ss.innerHTML=DB.seasons.map(s=>`<option value="${esc(s.id)}">${esc(s.id)} · ${esc(s.name||'')}</option>`).join('');const t0=today();
+function slOpen(){plnInit();const ss=$('slSn');ss.innerHTML=snOpts();const t0=today();
   if(!SL.sn||!DB.seasons.some(s=>s.id===SL.sn))SL.sn=(DB.seasons.find(s=>s.from<=t0&&t0<=s.to)||DB.seasons[0]||{}).id||'';ss.value=SL.sn;if(!$('slfTy').options.length)$('slfTy').innerHTML=slTyOpt();slRender();}
 function slApList(){const s=new Set(sltRecs().filter(x=>x.sn===SL.sn).map(x=>x.ap));for(const c in DB.stn){const v=slLv(c);if(v==='2'||v==='3')s.add(c);}return [...s].sort();}
 function slRender(){const ap=$('slAp'),L=slApList();ap.innerHTML='<option value="">전체 공항</option>'+L.map(c=>`<option${c===SL.ap?' selected':''}>${c}</option>`).join('');if(SL.ap&&!L.includes(SL.ap)){ap.insertAdjacentHTML('beforeend',`<option selected>${esc(SL.ap)}</option>`);}
@@ -5161,7 +5165,7 @@ function fillSelects(){
   $('aBase').innerHTML=stn.filter(s=>DB.stn[s].kr).map(s=>`<option>${s}</option>`).join('');
   $('typeChips').innerHTML=GROUPS.filter(g=>DB.tails.some(t=>t.type===g)).map(g=>`<button class="chip" data-g="${g}" aria-pressed="${u().hide.indexOf(g)<0}">${TYPES[g].code}</button>`).join('');
   $('typeChips').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{const g=b.dataset.g,i=u().hide.indexOf(g);i>=0?u().hide.splice(i,1):u().hide.push(g);fillSelects();dirty();render();}));
-  const so2=DB.seasons.map(s=>`<option value="${esc(s.id)}">${esc(s.id)} ${esc(s.name||'')}</option>`).join(''),sv=$('snSel').value,cv=$('snCopy').value;$('snSel').innerHTML=so2;$('snCopy').innerHTML=so2;keep($('snSel'),sv);keep($('snCopy'),cv);
+  const so2=snOpts(),sv=$('snSel').value,cv=$('snCopy').value;$('snSel').innerHTML=so2;$('snCopy').innerHTML=so2;keep($('snSel'),sv);keep($('snCopy'),cv);
   $('viewSel').innerHTML=`<option value="">전체 (선택하지 않음)</option>`+DB.views.map(v=>`<option value="${esc(v.name)}">${esc(v.name)}</option>`).join('');keep($('viewSel'),curView);
   const nx=nextSeasonId();$('snNext').textContent=nx&&!DB.seasons.some(s=>s.id===nx)?`다음 시즌 바로 추가 (${nx})`:'다음 시즌 바로 추가';
 }
