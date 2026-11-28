@@ -914,12 +914,13 @@ table.rpt{border-collapse:collapse;width:100%;font-size:11.5px}.rpt th{backgroun
 .mkcr:hover{background:#f2f6fa}.mkcr .l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mkcr .t{position:relative;height:11px}.mkcr .t i{position:absolute;left:0;top:0;bottom:0;background:#177a55;border-radius:0 3px 3px 0;min-width:1px}.mkcr .t i.dn{background:#c8281c}
 .mkcr .v{font-family:var(--f-mono);text-align:right}.mkcr .mkd{text-align:right}
+.mktools select{max-width:200px}#mkAp{width:200px}#mkCty,#mkReg{width:130px}
 </style>
 </head>
 <body>
 <header class="appbar" id="appbar">
  <div class="abrow">
-  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono">v3.8.0</span><small id="seasonTag"></small></div>
+  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono">v3.8.1</span><small id="seasonTag"></small></div>
   <nav class="grps" id="grps" aria-label="메뉴 그룹"><button data-g="sal">영업</button><button data-g="pln">기획</button><button data-g="ops">운항</button><button data-g="ref">기준 정보</button></nav>
   <div class="abr"><span class="lvchip" id="lvChip" hidden></span><span class="savest" id="saveState">불러오는 중…</span><button class="abtn" id="teamBtn">팀 공유 <span id="teamSt" class="tst">연결 안 됨</span></button><button class="abtn" id="helpBtn">도움말</button><button class="abtn" id="fsBtn">전체 화면</button></div>
  </div>
@@ -1085,7 +1086,7 @@ table.rpt{border-collapse:collapse;width:100%;font-size:11.5px}.rpt th{backgroun
       <div class="tg"><span class="lb">기간</span><select id="mkFrom" aria-label="시작 월"></select><span>~</span><select id="mkTo" aria-label="끝 월"></select><span class="seg" id="mkQuick"><button data-v="12">최근 12개월</button><button data-v="ytd">올해 누적</button><button data-v="2019">2019년</button><button data-v="2023">2023년</button><button data-v="all">전체</button></span></div>
       <div class="tg"><span class="lb">비교</span><div class="seg" id="mkCmp"><button data-v="yoy">전년 같은 기간</button><button data-v="19">2019년 같은 달</button></div></div>
       <div class="tg"><div class="seg" id="mkSc"><button data-v="intl">국제선</button><button data-v="dom">국내선</button><button data-v="all">전체</button></div></div>
-      <div class="tg"><select id="mkOrg" aria-label="한국 공항"></select><select id="mkReg" aria-label="지역"></select><select id="mkCty" aria-label="국가"></select></div>
+      <div class="tg"><select id="mkOrg" aria-label="한국 공항"></select><select id="mkReg" aria-label="지역"></select><select id="mkCty" aria-label="국가"></select><select id="mkAp" aria-label="도시(공항)"></select></div>
       <div class="tg"><select id="mkGrp" aria-label="항공사 구분"></select><select id="mkAl" aria-label="항공사"></select><button class="btn sm" id="mkReset">처음 조건으로</button></div>
       <span class="msg" id="mkSrc"></span>
     </div>
@@ -2164,9 +2165,9 @@ table.rpt{border-collapse:collapse;width:100%;font-size:11.5px}.rpt th{backgroun
         <p>한국 공항의 노선별 · 항공사별 월별 실적(운항 · 공급석 · 탑승객 · 탑승률)을 기간 · 지역 · 항공사별로 나눠 봅니다. 메뉴 「기획 → 시장 분석」.</p>
         <ul>
           <li><b>자료</b>: 2013년 1월 ~ 2024년 8월, 약 10만 행(노선 × 항공사 × 월). <b>공항 기준 출발+도착 합계</b>입니다. 국내선은 같은 편이 양쪽 공항에 잡히므로 한쪽만 셉니다(2019년 국내선 약 3,300만 명). 공급석이 비어 있는 줄(2020년 이후 일부)은 탑승률 계산에서 뺍니다.</li>
-          <li><b>조건</b>: 기간(시작 · 끝 월, 빠른 선택), 비교(전년 같은 기간 / 2019년 같은 달 — 코로나 이전 대비 회복률), 국제선 · 국내선 · 전체, 한국 공항, 지역 · 국가, 항공사 구분(국적 FSC · 국적 LCC · 외항사) · 항공사.</li>
+          <li><b>조건</b>: 기간(시작 · 끝 월, 빠른 선택), 비교(전년 같은 기간 / 2019년 같은 달 — 코로나 이전 대비 회복률), 국제선 · 국내선 · 전체, 한국 공항, 지역 · 국가 · 도시(공항) — 국가는 지역별, 도시는 국가별로 묶여 탑승객이 많은 순으로 나오고, 지역 · 국가를 고르면 그 안에서만 고릅니다 — , 항공사 구분(국적 FSC · 국적 LCC · 외항사) · 항공사.</li>
           <li><b>화면</b>: 요약 지표 6개(증감 포함), 월별 추이와 탑승률, 연도별 탑승객(항공사 구분별 쌓은 막대 — 기간이 12개월 이상이면 해마다 최신 연도 자료가 있는 달까지만 비교), 지역별, 상위 15(국가 · 공항 · 항공사), 변화가 큰 노선, 지역별 월 탑승률(계절성), 노선별 실적 표.</li>
-          <li><b>좁혀 보기</b>: 지역 · 국가 · 항공사 막대를 누르면 그 조건으로 좁혀지고, 노선 표나 「변화가 큰 노선」을 누르면 그 노선만 보며 아래에 <b>노선 상세</b>(2013년부터의 월별 추이, 항공사별 점유 · 탑승률 · 증감)가 나옵니다. 「처음 조건으로」로 되돌립니다.</li>
+          <li><b>좁혀 보기</b>: 지역 · 국가 · 공항 · 항공사 막대를 누르면 그 조건으로 좁혀지고, 노선 표나 「변화가 큰 노선」을 누르면 그 노선만 보며 아래에 <b>노선 상세</b>(2013년부터의 월별 추이, 항공사별 점유 · 탑승률 · 증감)가 나옵니다. 「처음 조건으로」로 되돌립니다.</li>
           <li><b>내보내기</b>: 노선 표의 「CSV 복사」를 누르면 지금 조건의 노선 목록이 복사되어 엑셀에 붙여 넣을 수 있습니다.</li>
           <li><b>새 자료</b>: 맨 아래 「새 자료 붙여 넣기」에 엑셀 BD 시트 형식(연도 · 월 · 공항 · 코드 · 항공사 · 운항 · CFG · OBD) 줄을 붙여 넣으면 그 달을 새 자료로 바꿉니다. 이 브라우저에만 저장되니, 모두에게 반영하려면 자료 파일로 기본 자료를 바꿔야 합니다.</li>
           <li><b>항공사 이름</b>: 확인된 주요 항공사만 이름을 붙였고, 나머지는 ICAO 코드로 표시합니다.</li>
@@ -4764,10 +4765,11 @@ function liveOpen(){lvRender();}
 
 /* ── 시장 분석: 노선별 · 항공사별 월별 실적(공급석 · 탑승객 · 탑승률) ── */
 // 자료: data_mkt.js(MKT_B64, gzip+base64). 공항 기준 출발+도착 합계 — 국내선은 양쪽 공항에 같은 편이 잡혀 한쪽만 셉니다.
-const MKC=(()=>{const R={};`KR 한국 국내|JP 일본 일본|CN 중국 중국|TW 대만 동북아|HK 홍콩 동북아|MO 마카오 동북아|MN 몽골 동북아|KP 북한 동북아|VN 베트남 동남아|PH 필리핀 동남아|TH 태국 동남아|SG 싱가포르 동남아|MY 말레이시아 동남아|ID 인도네시아 동남아|LA 라오스 동남아|KH 캄보디아 동남아|MM 미얀마 동남아|BN 브루나이 동남아|US 미국 미주|CA 캐나다 미주|MX 멕시코 미주|BR 브라질 미주|GU 괌 대양주|MP 사이판(북마리아나) 대양주|PW 팔라우 대양주|AU 호주 대양주|NZ 뉴질랜드 대양주|FJ 피지 대양주|NC 뉴칼레도니아 대양주|PF 프랑스령폴리네시아 대양주|NR 나우루 대양주|DE 독일 유럽|FR 프랑스 유럽|GB 영국 유럽|IT 이탈리아 유럽|NL 네덜란드 유럽|FI 핀란드 유럽|ES 스페인 유럽|CZ 체코 유럽|PL 폴란드 유럽|AT 오스트리아 유럽|CH 스위스 유럽|HU 헝가리 유럽|HR 크로아티아 유럽|NO 노르웨이 유럽|GR 그리스 유럽|PT 포르투갈 유럽|LV 라트비아 유럽|SK 슬로바키아 유럽|RS 세르비아 유럽|DK 덴마크 유럽|LU 룩셈부르크 유럽|BE 벨기에 유럽|TR 튀르키예 유럽|RU 러시아 CIS·중앙아|UZ 우즈베키스탄 CIS·중앙아|KZ 카자흐스탄 CIS·중앙아|KG 키르기스스탄 CIS·중앙아|TJ 타지키스탄 CIS·중앙아|GE 조지아 CIS·중앙아|AM 아르메니아 CIS·중앙아|UA 우크라이나 CIS·중앙아|AE 아랍에미리트 중동|QA 카타르 중동|SA 사우디아라비아 중동|IL 이스라엘 중동|LB 레바논 중동|JO 요르단 중동|IR 이란 중동|KW 쿠웨이트 중동|IN 인도 서남아|NP 네팔 서남아|LK 스리랑카 서남아|MV 몰디브 서남아|BD 방글라데시 서남아|PK 파키스탄 서남아|BT 부탄 서남아|ET 에티오피아 아프리카|KE 케냐 아프리카|EG 이집트 아프리카|UG 우간다 아프리카|MA 모로코 아프리카|SN 세네갈 아프리카`.split('|').forEach(s=>{const a=s.split(' ');R[a[0]]=[a[1],a[2]];});return R;})();
+const MKC=(()=>{const R={};`KR 한국 국내|JP 일본 일본|CN 중국 중국|TW 대만 동북아|HK 홍콩 동북아|MO 마카오 동북아|MN 몽골 동북아|KP 북한 동북아|VN 베트남 동남아|PH 필리핀 동남아|TH 태국 동남아|SG 싱가포르 동남아|MY 말레이시아 동남아|ID 인도네시아 동남아|LA 라오스 동남아|KH 캄보디아 동남아|MM 미얀마 동남아|BN 브루나이 동남아|US 미국 미주|CA 캐나다 미주|MX 멕시코 미주|BR 브라질 미주|GU 괌 대양주|MP 사이판(북마리아나) 대양주|PW 팔라우 대양주|AU 호주 대양주|NZ 뉴질랜드 대양주|FJ 피지 대양주|NC 뉴칼레도니아 대양주|PF 프랑스령폴리네시아 대양주|NR 나우루 대양주|DE 독일 유럽|FR 프랑스 유럽|GB 영국 유럽|IT 이탈리아 유럽|NL 네덜란드 유럽|FI 핀란드 유럽|ES 스페인 유럽|CZ 체코 유럽|PL 폴란드 유럽|AT 오스트리아 유럽|CH 스위스 유럽|HU 헝가리 유럽|HR 크로아티아 유럽|NO 노르웨이 유럽|GR 그리스 유럽|PT 포르투갈 유럽|LV 라트비아 유럽|SK 슬로바키아 유럽|RS 세르비아 유럽|DK 덴마크 유럽|LU 룩셈부르크 유럽|BE 벨기에 유럽|TR 튀르키예 유럽|RU 러시아 CIS·중앙아|UZ 우즈베키스탄 CIS·중앙아|KZ 카자흐스탄 CIS·중앙아|KG 키르기스스탄 CIS·중앙아|TJ 타지키스탄 CIS·중앙아|GE 조지아 CIS·중앙아|AM 아르메니아 CIS·중앙아|UA 우크라이나 CIS·중앙아|AE 아랍에미리트 중동|QA 카타르 중동|SA 사우디아라비아 중동|IL 이스라엘 중동|LB 레바논 중동|JO 요르단 중동|IR 이란 중동|KW 쿠웨이트 중동|IN 인도 서남아|NP 네팔 서남아|LK 스리랑카 서남아|MV 몰디브 서남아|BD 방글라데시 서남아|PK 파키스탄 서남아|BT 부탄 서남아|ET 에티오피아 아프리카|KE 케냐 아프리카|EG 이집트 아프리카|UG 우간다 아프리카|MA 모로코 아프리카|SN 세네갈 아프리카|GH 가나 아프리카|DZ 알제리 아프리카|SD 수단 아프리카|NG 나이지리아 아프리카|MZ 모잠비크 아프리카|CM 카메룬 아프리카|BF 부르키나파소 아프리카|TN 튀니지 아프리카|CD 콩고민주공화국 아프리카|DJ 지부티 아프리카|SE 스웨덴 유럽|BG 불가리아 유럽|IS 아이슬란드 유럽|RO 루마니아 유럽|BY 벨라루스 CIS·중앙아|AZ 아제르바이잔 CIS·중앙아|TM 투르크메니스탄 CIS·중앙아|BH 바레인 중동|IQ 이라크 중동|AF 아프가니스탄 서남아|CO 콜롬비아 미주|VE 베네수엘라 미주|PE 페루 미주|PA 파나마 미주|CL 칠레 미주|EC 에콰도르 미주|GF 프랑스령기아나 미주`.split('|').forEach(s=>{const a=s.split(' ');R[a[0]]=[a[1],a[2]];});return R;})();
 const MKREG=['국내','일본','중국','동북아','동남아','미주','대양주','유럽','CIS·중앙아','중동','서남아','아프리카','기타'];
 // 자료에 있으나 공항 사전(OurAirports 현행)에 없는 옛 코드 · 도시 코드
 const MKXA={ULN:['MN','울란바토르'],PNH:['KH','프놈펜'],REP:['KH','씨엠립'],TSE:['KZ','아스타나'],FRU:['KG','비슈케크'],HHA:['CN','창사(황화)'],SHP:['CN','친황다오'],OSA:['JP','오사카'],TYO:['JP','도쿄'],OKO:['JP','요코타'],NHA:['VN','나트랑'],SXF:['DE','베를린(쇤펠트)'],KBP:['UA','키이우'],DKR:['SN','다카르']};
+const MKNM={SVO:'모스크바(셰레메티예보)',DTW:'디트로이트',CGO:'정저우',NGB:'닝보',MDG:'무단장',KWL:'구이린',SJW:'스자좡',MSP:'미니애폴리스',HFE:'허페이',KMI:'미야자키',YNZ:'옌청',ADD:'아디스아바바',WNZ:'원저우',NAN:'난디',IAH:'휴스턴',TXN:'황산',NNG:'난닝',MEX:'멕시코시티',FOC:'푸저우',LED:'상트페테르부르크',TFU:'청두(톈푸)',WUX:'우시',KHN:'난창',JMU:'자무쓰',KWE:'구이양',IKT:'이르쿠츠크',TYN:'타이위안',YTY:'양저우',OVB:'노보시비르스크',JJN:'취안저우',NTG:'난퉁',GRU:'상파울루',AXT:'아키타',XUZ:'쉬저우',VCA:'껀터',HET:'후허하오터',INC:'인촨',YKS:'야쿠츠크',NOU:'누메아',NBO:'나이로비',LHW:'란저우',SAI:'씨엠립(신공항)',CZX:'창저우',DSN:'어얼둬쓰',SWA:'제양(산터우)',YYC:'캘거리',NDG:'치치하얼',LYI:'린이',YIH:'이창',YUL:'몬트리올',KBV:'끄라비',YIW:'이우',LJG:'리장'};
 // 항공사(ICAO) — 국적 FSC · 국적 LCC, 그 밖은 외항사. 이름은 확인된 곳만 적고 나머지는 코드로 표시
 const MKAL={KAL:['대한항공','F'],AAR:['아시아나항공','F'],JJA:['제주항공','L'],JNA:['진에어','L'],ABL:['에어부산','L'],TWB:['티웨이항공','L'],ESR:['이스타항공','L'],ASV:['에어서울','L'],EOK:['에어로케이','L'],FGW:['플라이강원','L'],APZ:['에어프레미아','L'],HGG:['하이에어','L'],
   CES:['중국동방항공'],CSN:['중국남방항공'],CCA:['중국국제항공'],CSH:['상하이항공'],CSZ:['선전항공'],CQH:['춘추항공'],CDG:['산둥항공'],CXA:['샤먼항공'],CSC:['쓰촨항공'],DKH:['길상항공'],QDA:['칭다오항공'],CBJ:['베이징캐피털항공'],GCR:['톈진항공'],
@@ -4787,7 +4789,7 @@ const mkYmI=s=>{const m=/^(\d{4})-(\d{2})$/.exec(s||'');return m?(+m[1]-2013)*12
 const mkDelta=(a,b)=>!(b>0)||!isFinite(a)?'':((a/b-1)*100);
 const mkDTxt=(v,pp)=>v===''||!isFinite(v)?'<span class="mkd">–</span>':`<span class="mkd ${v>=0?'pos':'neg'}">${v>=0?'+':''}${v.toFixed(1)}${pp?'%p':'%'}</span>`;
 let MKGA=null;function mkGeo(c){if(!MKGA){MKGA={};(GEO.apt||'').split('\n').forEach(l=>{const f=l.split('\t');if(f.length>4)MKGA[f[0]]=[f[4],f[3]];});}
-  const k=APT[c],g=MKGA[c],x=MKXA[c];return {cty:g?g[0]:x?x[0]:'',nm:k?k[0]:x?x[1]:g?g[1]:c};}
+  const k=APT[c],g=MKGA[c],x=MKXA[c];return {cty:g?g[0]:x?x[0]:'',nm:k?k[0]:MKNM[c]||(x?x[1]:g?g[1]:c)};}
 
 async function mkLoad(){
   if(MK.d||MK.busy)return;MK.busy=true;MK.err='';mkRender();
@@ -4813,14 +4815,18 @@ function mkBuild(J,add){
   const aInf=A.map(c=>{const x=MKAL[c];return {c,nm:x?x[0]:c,g:x&&x[1]?x[1]:'X'};});
   // 국내 노선은 두 공항에 같은 편이 잡히므로 출발 공항 코드가 더 작은 쪽만 씀
   const use=new Uint8Array(n);for(let i=0;i<n;i++){const di_=dInf[d[i]];use[i]=di_.reg==='국내'&&O[o[i]]>D[d[i]]?0:1;}
-  let mx=0,mn=1e9;for(let i=0;i<n;i++){if(ym[i]>mx)mx=ym[i];if(ym[i]<mn)mn=ym[i];}
-  return {O,D,A,dInf,aInf,o,d,a,ym,f,s,p,use,n,mx,mn,add:add&&add.rows?{n:add.rows.length,months:[...rep].sort((x,y)=>x-y).map(mkYm),at:add.at}:null};}
-function mkInitF(){if(!MK.d||MK.f)return;const mx=MK.d.mx;MK.f={from:mx-11,to:mx,cmp:'yoy',sc:'intl',org:'',reg:'',cty:'',grp:'',al:''};}
+  let mx=0,mn=1e9;const dP=new Float64Array(D.length),cP={};for(let i=0;i<n;i++){if(ym[i]>mx)mx=ym[i];if(ym[i]<mn)mn=ym[i];if(use[i]&&p[i]>0){dP[d[i]]+=p[i];const c=dInf[d[i]].cty;cP[c]=(cP[c]||0)+p[i];}}
+  // 국내선은 양쪽 공항 모두 도시 목록에 나오게
+  {const dj={};D.forEach((c,j)=>dj[c]=j);for(let i=0;i<n;i++)if(use[i]&&p[i]>0&&dInf[d[i]].reg==='국내'){const j=dj[O[o[i]]];if(j!=null)dP[j]+=p[i];}}
+  dInf.forEach((x,i)=>x.pax=dP[i]);
+  return {O,D,A,dInf,aInf,o,d,a,ym,f,s,p,use,n,mx,mn,cP,add:add&&add.rows?{n:add.rows.length,months:[...rep].sort((x,y)=>x-y).map(mkYm),at:add.at}:null};}
+function mkInitF(){if(!MK.d||MK.f)return;const mx=MK.d.mx;MK.f={from:mx-11,to:mx,cmp:'yoy',sc:'intl',org:'',reg:'',cty:'',ap:'',grp:'',al:''};}
 // 조건에 맞는 줄 고르기(기간은 따로)
 function mkPass(i,F,ignore){const D=MK.d,di=D.dInf[D.d[i]];if(!D.use[i])return false;
   if(F.sc==='intl'&&di.reg==='국내')return false;if(F.sc==='dom'&&di.reg!=='국내')return false;
   if(F.org&&D.O[D.o[i]]!==F.org&&!(di.reg==='국내'&&D.D[D.d[i]]===F.org))return false;
   if(ignore!=='reg'&&F.reg&&di.reg!==F.reg)return false;if(ignore!=='reg'&&F.cty&&di.cty!==F.cty)return false;
+  if(ignore!=='reg'&&F.ap&&D.D[D.d[i]]!==F.ap&&!(di.reg==='국내'&&D.O[D.o[i]]===F.ap))return false;
   const ai=D.aInf[D.a[i]];if(ignore!=='al'&&F.grp&&ai.g!==F.grp)return false;if(ignore!=='al'&&F.al&&ai.c!==F.al)return false;
   if(MK.route&&ignore!=='route'){const r=mkRk(i);if(r!==MK.route)return false;}
   return true;}
@@ -4855,7 +4861,8 @@ function mkRender(){
   const nRt=Object.keys(rt).filter(k=>rt[k].f>0).length,nRtC=Object.keys(rtC).filter(k=>rtC[k].f>0).length;
   const kp=(lb,v,c,fmt,pp,note)=>`<div class="kpi"><span>${lb}</span><b>${fmt(v)}</b><small>${pp?mkDTxt(isFinite(v)&&isFinite(c)?(v-c)*100:'',1):mkDTxt(mkDelta(v,c))} <i>${note||cmpN}</i></small></div>`;
   let h=`<div class="kpis mkk">${kp('운항(편)',T.f,C.f,mkFmt)}${kp('공급석',T.s,C.s,mkFmt)}${kp('탑승객',T.p,C.p,mkFmt)}${kp('탑승률',mkLf(T),mkLf(C),v=>isFinite(v)?(v*100).toFixed(1)+'%':'–',1)}${kp('편당 탑승객',T.p/T.f,C.p/C.f,v=>isFinite(v)?Math.round(v):'–')}${kp('운항 노선',nRt,nRtC,mkFmt)}</div>`;
-  h+=`<p class="msg mknote">${mkYm(F.from)} ~ ${mkYm(F.to)} (${months}개월) · 비교: ${cmpN}${MK.route?` · <b>노선 ${esc(MK.route)}</b> <button class="btn sm" id="mkRtX">노선 선택 해제</button>`:''} · 공항 기준 <b>출발+도착 합계</b>(국내선은 한쪽 공항만 셈) · 탑승률은 공급석이 있는 편만으로 계산</p>`;
+  const fl=[F.org&&('한국 공항 '+F.org),F.reg,F.cty&&(MKC[F.cty]?MKC[F.cty][0]:F.cty),F.ap&&(F.ap+' '+((D.dInf[D.D.indexOf(F.ap)]||{}).nm||'')),F.grp&&MKGN[F.grp],F.al&&(F.al+' '+((MKAL[F.al]||[''])[0]))].filter(Boolean);
+  h+=`<p class="msg mknote">${fl.length?'<b>'+esc(fl.join(' · '))+'</b> · ':''}${mkYm(F.from)} ~ ${mkYm(F.to)} (${months}개월) · 비교: ${cmpN}${MK.route?` · <b>노선 ${esc(MK.route)}</b> <button class="btn sm" id="mkRtX">노선 선택 해제</button>`:''} · 공항 기준 <b>출발+도착 합계</b>(국내선은 한쪽 공항만 셈) · 탑승률은 공급석이 있는 편만으로 계산</p>`;
   // 월별 추이 + 탑승률
   h+=`<div class="mkgrid"><div class="card mkwide"><h3>월별 추이 <small>탑승객 · 공급석 · ${cmpN} 탑승객(점선)</small></h3><div class="cv" id="mkTr"></div><div class="cv" id="mkLfc"></div><div class="lgd"><span><i class="sw"></i>탑승객</span><span><i class="sw" style="background:#b8c4d3"></i>공급석</span><span><i class="sw dash"></i>${cmpN} 탑승객</span><span><i class="sw" style="background:#0f2744"></i>탑승률</span></div></div>`;
   // 연도별
@@ -4934,20 +4941,26 @@ function mkRouteDetail(){const el=$('mkRd');if(!el)return;const D=MK.d,F=MK.f,k=
 function mkCtl(){const D=MK.d,F=MK.f;const opt=(v,t,s)=>`<option value="${esc(v)}"${s?' selected':''}>${esc(t)}</option>`;
   const ms=[];for(let y=D.mn;y<=D.mx;y++)ms.push(y);
   $('mkFrom').innerHTML=ms.map(y=>opt(y,mkYm(y),y===F.from)).join('');$('mkTo').innerHTML=ms.map(y=>opt(y,mkYm(y),y===F.to)).join('');
-  $('mkOrg').innerHTML=opt('','전체 공항',!F.org)+D.O.map(c=>opt(c,`${c} ${(APT[c]||STN0[c]||[c])[0]}`,F.org===c)).join('');
+  $('mkOrg').innerHTML=opt('','한국 공항 전체',!F.org)+D.O.map(c=>opt(c,`${c} ${(APT[c]||STN0[c]||[c])[0]}`,F.org===c)).join('');
   $('mkReg').innerHTML=opt('','전체 지역',!F.reg)+MKREG.map(r=>opt(r,r,F.reg===r)).join('');
-  const cs=[...new Set(D.dInf.filter(x=>!F.reg||x.reg===F.reg).map(x=>x.cty))].filter(Boolean).sort((a,b)=>(MKC[a]?MKC[a][0]:a).localeCompare(MKC[b]?MKC[b][0]:b));
-  $('mkCty').innerHTML=opt('','전체 국가',!F.cty)+cs.map(c=>opt(c,MKC[c]?MKC[c][0]:c,F.cty===c)).join('');
+  const scOk=x=>F.sc==='all'||(F.sc==='dom'?x.reg==='국내':x.reg!=='국내');
+  const cs=[...new Set(D.dInf.filter(x=>scOk(x)&&(!F.reg||x.reg===F.reg)).map(x=>x.cty))].filter(c=>c&&D.cP[c]>0);
+  const rOf=c=>c==='KR'?'국내':MKC[c]?MKC[c][1]:'기타',cN=c=>MKC[c]?MKC[c][0]:c;
+  $('mkCty').innerHTML=opt('','전체 국가',!F.cty)+MKREG.filter(r=>cs.some(c=>rOf(c)===r)).map(r=>`<optgroup label="${esc(r)}">${cs.filter(c=>rOf(c)===r).sort((a,b)=>D.cP[b]-D.cP[a]).map(c=>opt(c,cN(c),F.cty===c)).join('')}</optgroup>`).join('');
+  // 도시(공항): 국가별 묶음 · 탑승객 많은 순, 지역 · 국가를 고르면 그 안에서만
+  const aps=D.dInf.filter(x=>x.pax>0&&scOk(x)&&(!F.reg||x.reg===F.reg)&&(!F.cty||x.cty===F.cty));
+  const apC=[...new Set(aps.map(x=>x.cty))].sort((a,b)=>D.cP[b]-D.cP[a]);
+  $('mkAp').innerHTML=opt('','전체 도시',!F.ap)+apC.map(c=>`<optgroup label="${esc(cN(c))}">${aps.filter(x=>x.cty===c).sort((a,b)=>b.pax-a.pax).map(x=>opt(x.c,`${x.c} ${x.nm}`,F.ap===x.c)).join('')}</optgroup>`).join('');
   $('mkGrp').innerHTML=opt('','전체 항공사',!F.grp)+['F','L','X'].map(g=>opt(g,MKGN[g],F.grp===g)).join('');
   const as=D.aInf.filter(x=>!F.grp||x.g===F.grp).map(x=>x.c).sort();$('mkAl').innerHTML=opt('','항공사 선택',!F.al)+as.map(c=>opt(c,`${c} ${(MKAL[c]||[''])[0]}`,F.al===c)).join('');
   document.querySelectorAll('#mkSc button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===F.sc)));
   document.querySelectorAll('#mkCmp button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===F.cmp)));
   $('mkSrc').textContent=`자료: ${MKT_META.from} ~ ${mkYm(D.mx)}${D.add?` (붙여 넣은 달 ${D.add.months.join(', ')})`:''} · ${D.n.toLocaleString()}행`;}
 function mkWire(){const F=MK.f,el=$('mkBody');
-  el.querySelectorAll('[data-mkreg]').forEach(b=>b.onclick=()=>{F.reg=F.reg===b.dataset.mkreg?'':b.dataset.mkreg;F.cty='';MK.route=null;mkRender();});
-  el.querySelectorAll('[data-mkcty]').forEach(b=>b.onclick=()=>{F.cty=F.cty===b.dataset.mkcty?'':b.dataset.mkcty;mkRender();});
+  el.querySelectorAll('[data-mkreg]').forEach(b=>b.onclick=()=>{F.reg=F.reg===b.dataset.mkreg?'':b.dataset.mkreg;F.cty='';F.ap='';MK.route=null;mkRender();});
+  el.querySelectorAll('[data-mkcty]').forEach(b=>b.onclick=()=>{F.cty=F.cty===b.dataset.mkcty?'':b.dataset.mkcty;F.ap='';MK.route=null;mkRender();});
   el.querySelectorAll('[data-mkal]').forEach(b=>b.onclick=()=>{F.al=F.al===b.dataset.mkal?'':b.dataset.mkal;mkRender();});
-  el.querySelectorAll('[data-mkq]').forEach(b=>b.onclick=()=>{MK.q=b.dataset.mkq;const q=$('mkQ');if(q){q.value=MK.q;mkRtTable();q.scrollIntoView({block:'center',behavior:'smooth'});}});
+  el.querySelectorAll('[data-mkq]').forEach(b=>b.onclick=()=>{F.ap=F.ap===b.dataset.mkq?'':b.dataset.mkq;MK.route=null;mkRender();});
   el.querySelectorAll('[data-mkrt2]').forEach(b=>b.onclick=()=>{MK.route=b.dataset.mkrt2;mkRender();setTimeout(()=>{const d=$('mkRd');if(d)d.scrollIntoView({block:'start',behavior:'smooth'});},50);});
   el.querySelectorAll('#mkDim button').forEach(b=>b.onclick=()=>{MK.dim=b.dataset.v;mkRender();});
   const x=$('mkRtX');if(x)x.onclick=()=>{MK.route=null;mkRender();};
@@ -4960,8 +4973,8 @@ function mkWire(){const F=MK.f,el=$('mkBody');
 function mkInit(){
   const set=(id,fn)=>$(id).addEventListener('change',e=>{if(!MK.f)return;fn(e.target.value);MK.lim=30;mkRender();});
   set('mkFrom',v=>{MK.f.from=+v;if(MK.f.to<MK.f.from)MK.f.to=MK.f.from;});set('mkTo',v=>{MK.f.to=+v;if(MK.f.from>MK.f.to)MK.f.from=MK.f.to;});
-  set('mkOrg',v=>{MK.f.org=v;MK.route=null;});set('mkReg',v=>{MK.f.reg=v;MK.f.cty='';MK.route=null;});set('mkCty',v=>{MK.f.cty=v;MK.route=null;});set('mkGrp',v=>{MK.f.grp=v;MK.f.al='';});set('mkAl',v=>MK.f.al=v);
-  $('mkSc').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&MK.f){MK.f.sc=b.dataset.v;MK.f.reg='';MK.f.cty='';MK.route=null;mkRender();}});
+  set('mkOrg',v=>{MK.f.org=v;MK.route=null;});set('mkReg',v=>{MK.f.reg=v;MK.f.cty='';MK.f.ap='';MK.route=null;});set('mkCty',v=>{MK.f.cty=v;MK.f.ap='';MK.route=null;});set('mkAp',v=>{MK.f.ap=v;MK.route=null;});set('mkGrp',v=>{MK.f.grp=v;MK.f.al='';});set('mkAl',v=>MK.f.al=v);
+  $('mkSc').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&MK.f){MK.f.sc=b.dataset.v;MK.f.reg='';MK.f.cty='';MK.f.ap='';MK.route=null;mkRender();}});
   $('mkCmp').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&MK.f){MK.f.cmp=b.dataset.v;mkRender();}});
   $('mkQuick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!MK.d)return;const mx=MK.d.mx,v=b.dataset.v;
     if(v==='12')Object.assign(MK.f,{from:mx-11,to:mx});else if(v==='ytd')Object.assign(MK.f,{from:mx-mx%12,to:mx});else if(v==='all')Object.assign(MK.f,{from:MK.d.mn,to:mx});else{const y=(+v-2013)*12;Object.assign(MK.f,{from:y,to:Math.min(mx,y+11)});}mkRender();});
