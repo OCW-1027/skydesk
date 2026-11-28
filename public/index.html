@@ -945,7 +945,7 @@ table.rpt{border-collapse:collapse;width:100%;font-size:11.5px}.rpt th{backgroun
 <body>
 <header class="appbar" id="appbar">
  <div class="abrow">
-  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono">v3.8.8</span><small id="seasonTag"></small></div>
+  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono">v3.8.9</span><small id="seasonTag"></small></div>
   <nav class="grps" id="grps" aria-label="메뉴 그룹"><button data-g="sal">영업</button><button data-g="pln">기획</button><button data-g="ops">운항</button><button data-g="ref">기준 정보</button></nav>
   <div class="abr"><span class="lvchip" id="lvChip" hidden></span><span class="savest" id="saveState">불러오는 중…</span><button class="abtn" id="teamBtn">팀 공유 <span id="teamSt" class="tst">연결 안 됨</span></button><button class="abtn" id="helpBtn">도움말</button><button class="abtn" id="fsBtn">전체 화면</button></div>
  </div>
@@ -5077,8 +5077,9 @@ async function mkPaste(){const txt=$('mkAddTxt').value.trim(),msg=$('mkAddMsg');
 
 /* ── 사용법 영상: 도움말에서 장별로 바로 보기(구글 드라이브 · 유튜브 링크) ── */
 // 영상 장 ↔ 도움말 장. 링크는 VID0(프로그램에 넣어 배포) → DB.vid(이 컴퓨터에서 붙여 넣은 링크) 순서로 씀
-const VCH=[['0','전체 영상',''],['1','화면 구성','h-screen'],['2','바차트 보기','h-bar'],['3','예약 입력','h-sales'],['4','오늘 할 일','h-todo'],['5','바차트에서 영업 보기',''],['6','영업 대시보드','h-dash'],['7','운임 비교','h-fare'],['8','노선망 · 공항 정보','h-net'],['9','슬롯 관리','h-slot'],['10','시장 분석','h-mkt'],['11','지점 현황','h-stn'],['12','실시간 운항','h-live'],['13','편 옮겨 보기','h-move'],['14','스케줄 · 시즌 관리','h-sched'],['15','기재 · 설정','h-fleet'],['16','팀에서 함께 쓰기','h-share'],['17','도움말 · 마무리','']];
-const VID0={};   // 예: {'0':'https://drive.google.com/file/d/…/view', '2':'…'} — 공유 링크를 받으면 여기에 넣어 배포
+const VCH=[['0','전체 영상',''],['00','프로그램 소개','h-start'],['1','화면 구성','h-screen'],['2','바차트 보기','h-bar'],['3','예약 입력','h-sales'],['4','오늘 할 일','h-todo'],['5','바차트에서 영업 보기',''],['6','영업 대시보드','h-dash'],['7','운임 비교','h-fare'],['8','노선망 · 공항 정보','h-net'],['9','슬롯 관리','h-slot'],['10','시장 분석','h-mkt'],['11','지점 현황','h-stn'],['12','실시간 운항','h-live'],['13','편 옮겨 보기','h-move'],['14','스케줄 · 시즌 관리','h-sched'],['15','기재 · 설정','h-fleet'],['16','팀에서 함께 쓰기','h-share'],['17','도움말 · 마무리','']];
+// 구글 드라이브 공유 링크(v3.8.3 화면 사용법 영상, 2026-11-29 등록)
+const VID0={'0':'https://drive.google.com/file/d/165jOuumiLmh5x-K6T_YmAUReshfcjKbm/view','00':'https://drive.google.com/file/d/1vPMEm4AIZSgzkkrMqM3K78QDSdMr7Z6W/view','1':'https://drive.google.com/file/d/18117EqNwuCW_Yg07xPwj0o3ecrAIXIIj/view','2':'https://drive.google.com/file/d/1t-PajKfEcIrr6jyiaT8svrvC1gJODgCx/view','3':'https://drive.google.com/file/d/1AGZ6VyXw-y41BPROcYy7tKxKBrDN8u-E/view','4':'https://drive.google.com/file/d/1OWJzGIZ5b83er_fKc7eNaqcP5Jg5B8k-/view','5':'https://drive.google.com/file/d/1sy2BPaIhIlRVtz_K3Nd1kcf3PjkmxGm1/view','6':'https://drive.google.com/file/d/1jIzZWnGwJ3t-R9caXW3HwVVaTVdGL38i/view','7':'https://drive.google.com/file/d/1QAmrlRhAlttKtto7PBOceceGYEKRVk7p/view','8':'https://drive.google.com/file/d/1vGSlJdBGYJCdO2vz-EHvWGctMvUP_IPx/view','9':'https://drive.google.com/file/d/1BEz8tDbj2BPpVrJYPBMJfTOT1paX1SWK/view','10':'https://drive.google.com/file/d/1gfhJP2HSaB0MXrQuf8R2W3OrDLhEuIPV/view','11':'https://drive.google.com/file/d/19rRgmVkNlcq4GILgbfNy3MRkbVnLzXja/view','12':'https://drive.google.com/file/d/1Xj2z_9pfUAJjWQGHUl2EQOmeQNnsvwpy/view','13':'https://drive.google.com/file/d/1q73qzeZVJ22NLPPJ3ZVHz38f7HF5YhL5/view','14':'https://drive.google.com/file/d/1rC0pGfGQ4gINcuQkBzx47X8X-FvNLOrX/view','15':'https://drive.google.com/file/d/1o10M3-q_ZswZVowkyN2dc_gL0I2PkEiG/view','16':'https://drive.google.com/file/d/1EjqJT_z8tjImsV58__1hspHiWbHthUbP/view','17':'https://drive.google.com/file/d/1LTcu6ZZ2kbLHn-uQDsZK0Wr6jQRbgqAS/view'};
 const vidMap=()=>Object.assign({},VID0,(DB&&DB.vid)||{});
 function vidParse(u){u=String(u||'').trim();let m=/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{20,})/.exec(u)||/[?&]id=([\w-]{20,})/.exec(u);
   if(m)return {kind:'drive',id:m[1],embed:`https://drive.google.com/file/d/${m[1]}/preview`,open:`https://drive.google.com/file/d/${m[1]}/view`,dl:`https://drive.google.com/uc?export=download&id=${m[1]}`};
@@ -5087,9 +5088,9 @@ function vidParse(u){u=String(u||'').trim();let m=/drive\.google\.com\/(?:file\/
   if(/^https:\/\/.+\.(mp4|webm)(\?.*)?$/i.test(u))return {kind:'file',embed:u,open:u,dl:u};return null;}
 function vidOpen(k){const M=vidMap();$('vid').hidden=false;document.body.classList.add('modal');vidList(k);vidPlay(k&&M[k]?k:Object.keys(M).find(x=>vidParse(M[x]))||null);}
 function vidClose(){$('vid').hidden=true;$('vidBox').innerHTML='';if($('help').hidden)document.body.classList.remove('modal');}
-function vidList(cur){const M=vidMap();$('vidList').innerHTML=VCH.map(([k,t])=>{const ok=!!vidParse(M[k]);return `<button data-vk="${k}" class="${k===cur?'on':''}" ${ok?'':'disabled'}><span class="no">${k==='0'?'▶':k+'장'}</span>${esc(t)}${ok?'':' <small>링크 없음</small>'}</button>`;}).join('');}
+function vidList(cur){const M=vidMap();$('vidList').innerHTML=VCH.map(([k,t])=>{const ok=!!vidParse(M[k]);return `<button data-vk="${k}" class="${k===cur?'on':''}" ${ok?'':'disabled'}><span class="no">${k==='0'?'▶':k==='00'?'시작':k+'장'}</span>${esc(t)}${ok?'':' <small>링크 없음</small>'}</button>`;}).join('');}
 function vidPlay(k){const M=vidMap(),v=k!=null?vidParse(M[k]):null,box=$('vidBox');document.querySelectorAll('#vidList button').forEach(b=>b.classList.toggle('on',b.dataset.vk===k));
-  const ch=VCH.find(x=>x[0]===k);$('vidTitle').textContent=ch?(k==='0'?'전체 영상':ch[0]+'장 '+ch[1]):'사용법 영상';
+  const ch=VCH.find(x=>x[0]===k);$('vidTitle').textContent=ch?(k==='0'?'전체 영상':k==='00'?'시작 — '+ch[1]:ch[0]+'장 '+ch[1]):'사용법 영상';
   if(!v){box.innerHTML=`<div class="vidnone"><p><b>아직 영상 링크가 등록되지 않았습니다.</b></p><p class="msg">구글 드라이브에 올린 영상의 공유 링크(링크가 있는 모든 사용자 · 뷰어)를 아래 「영상 링크 넣기」에 붙여 넣으면 여기서 바로 재생됩니다. PC에 있는 영상 파일은 「SkyDesk Commercial\\SkyDesk_사용법」 폴더에 있습니다.</p></div>`;$('vidOpenA').hidden=true;$('vidDlA').hidden=true;return;}
   box.innerHTML=v.kind==='file'?`<video src="${esc(v.embed)}" controls playsinline></video>`:`<iframe src="${esc(v.embed)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="사용법 영상"></iframe>`;
   $('vidOpenA').href=v.open;$('vidOpenA').hidden=false;$('vidDlA').hidden=!v.dl;if(v.dl)$('vidDlA').href=v.dl;}
