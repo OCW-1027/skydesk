@@ -938,12 +938,14 @@ table.rpt{border-collapse:collapse;width:100%;font-size:11.5px}.rpt th{backgroun
 
 .tag.lvt{background:#efe9fb;color:#5a3fb0}
 .issues li.lvnote{background:#f6f3fd;color:#4b3a8a;font-size:12px;line-height:1.5}
+/* 대화 상자가 맨 위 남색 바에 가리지 않게(도움말과 같이 바 아래에서 시작) */
+.gdlg:not(.cfm):not(.vidd){top:var(--abh)}
 </style>
 </head>
 <body>
 <header class="appbar" id="appbar">
  <div class="abrow">
-  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono">v3.8.5</span><small id="seasonTag"></small></div>
+  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono">v3.8.6</span><small id="seasonTag"></small></div>
   <nav class="grps" id="grps" aria-label="메뉴 그룹"><button data-g="sal">영업</button><button data-g="pln">기획</button><button data-g="ops">운항</button><button data-g="ref">기준 정보</button></nav>
   <div class="abr"><span class="lvchip" id="lvChip" hidden></span><span class="savest" id="saveState">불러오는 중…</span><button class="abtn" id="teamBtn">팀 공유 <span id="teamSt" class="tst">연결 안 됨</span></button><button class="abtn" id="helpBtn">도움말</button><button class="abtn" id="fsBtn">전체 화면</button></div>
  </div>
@@ -1819,7 +1821,7 @@ table.rpt{border-collapse:collapse;width:100%;font-size:11.5px}.rpt th{backgroun
         <li><b>기재 교환</b>: 편을 누르고 「이 편부터 기재 교환」 → 왼쪽의 다른 기재 칸을 누르면 그 시각 이후의 편을 서로 교환합니다.</li>
         <li><b>결항 / 미배정</b>: 「결항」은 그 자리에 회색으로 남고, 「미배정으로」는 맨 아래 줄로 내려갑니다. 미배정 줄에서 기재 줄로 다시 끌어 올릴 수 있습니다.</li>
         <li><b>되돌리기</b>: 「되돌리기」 또는 Ctrl+Z. 「계획으로 되돌리기」는 그 편만 원래대로.</li>
-        <li><b>대체편 찾기</b>: 편을 누르고 「대체편 찾기」를 누르면 같은 구간의 앞뒤 편(당일 · 전후 1~3일)과 잔여석이 원래 출발 시각에서 가까운 순으로 나옵니다. 「이동 인원」은 결항이면 그 편 예약 전부, 작은 기재로 변경되어 예약이 좌석보다 많으면 초과 인원이 기본값으로 입력되며 수정할 수 있습니다. 누적 잔여석으로 몇 편이면 모두 수용할 수 있는지, 부족하면 몇 명이 부족한지 알려 줍니다. 「같은 도시 다른 공항 포함」을 켜면 인천 · 김포, 나리타 · 하네다, 간사이 · 이타미처럼 같은 도시의 다른 공항 편도 포함합니다. 결항 · 이미 출발한 편은 맨 뒤에 표시하고 누적에서 제외합니다.</li></ul>
+        <li><b>대체편 찾기</b>: 편을 누르고 「대체편 찾기」를 누르면 같은 구간의 앞뒤 편(당일 · 전후 1~3일)과 잔여석이 그 편의 <b>계획 출발 시각</b>에서 가까운 순으로 나옵니다(「실시간으로 보기」에서 열어도 시각 차이는 계획 기준). 「이동 인원」은 결항(실시간 결항 포함) · 3시간 이상 실시간 지연이면 그 편 예약 전부, 작은 기재로 변경되어 예약이 좌석보다 많으면 초과 인원, 그 밖에는 0이 기본값이며 수정할 수 있습니다. 실시간 자료가 있으면 이 편의 지연 · 예상 출발 시각과, 대체편의 결항 · 지연 · 출발 여부도 반영합니다. 누적 잔여석으로 몇 편이면 모두 수용할 수 있는지, 부족하면 몇 명이 부족한지 알려 줍니다. 「같은 도시 다른 공항 포함」을 켜면 인천 · 김포, 나리타 · 하네다, 간사이 · 이타미처럼 같은 도시의 다른 공항 편도 포함합니다. 결항 · 이미 출발한 편은 맨 뒤에 표시하고 누적에서 제외합니다(누적 칸 –).</li></ul>
         <p class="ex"><b>예시</b> — 파리편을 작은 기재로 바꾸면: TW401을 A330-300 줄에서 A330-200 줄로 끕니다. 예약이 좌석보다 많으면 「좌석 부족 ○명」 오류가, 비즈니스 예약이 좌석보다 많으면 「비즈니스 ○석 초과」가 바로 표시됩니다.</p></section>
 
       <section id="h-view"><h2>7. 마이 바차트(나만의 보기)</h2>
@@ -3891,23 +3893,29 @@ function siInit(){
 const al={l:null,days:2,city:0,need:null};
 function openAlt(l){al.l=l;al.need=null;$('altDlg').hidden=false;renderAlt();}
 function closeAlt(){$('altDlg').hidden=true;al.l=null;}
-function renderAlt(){const l=al.l;if(!l)return;const d0=dnum(l.date),L=genLegs((d0-al.days-2)*1440,(d0+al.days+3)*1440),now=Math.floor(Date.now()/60000);
-  const r0=salesRec(l),s0=seatsOf(l),b0=r0&&r0.b!=null?r0.b:0,def=l.cnl?b0:b0>s0?b0-s0:b0;if(al.need==null)al.need=def;
-  const xs=altFlights(l,L,{days:al.days,city:al.city}).map(x=>Object.assign(x,{gone:x.l.dep<now})).sort((a,b)=>((a.gone||a.l.cnl)-(b.gone||b.l.cnl))||Math.abs(a.dt)-Math.abs(b.dt)||a.dt-b.dt);   // 탈 수 없는 편은 맨 뒤
-  let cum=0,cov=-1,smp=r0&&r0.smp?1:0;xs.forEach((x,i)=>{if(x.smp)smp=1;if(!x.gone&&x.left){cum+=x.left;}x.cum=cum;if(cov<0&&al.need>0&&cum>=al.need)cov=i;});
+function renderAlt(){const l0=al.l;if(!l0)return;const d0=dnum(l0.date),L=genLegs((d0-al.days-2)*1440,(d0+al.days+3)*1440),now=Math.floor(Date.now()/60000);
+  // 「실시간으로 보기」에서 넘어온 편은 시각이 실시간으로 옮겨져 있으므로, 계획 편을 기준으로 삼고 실시간 정보는 따로 씀
+  const l=L.find(x=>x.id===l0.id)||l0,LVR=typeof LV!=='undefined'&&LV.recs&&lvMode()?LV.recs:{},lvOf=x=>LVR[x.id]||null;
+  const lvInfo=x=>{const o=lvOf(x);if(!o)return null;const T=lvTimes(x,o),dl=lvDelay(o);return {o,dep:T.dep,dl,cnl:o.st==='CNL',dep1:o.st==='DEP'||o.st==='ARR'||o.atd!=null};};
+  const i0=lvInfo(l),cnl0=l.cnl||(i0&&i0.cnl);
+  const r0=salesRec(l),s0=seatsOf(l),b0=r0&&r0.b!=null?r0.b:0,bigDl=i0&&!i0.cnl&&i0.dl>=180;
+  const def=cnl0?b0:b0>s0?b0-s0:bigDl?b0:0;if(al.need==null)al.need=def;
+  const xs=altFlights(l,L,{days:al.days,city:al.city}).map(x=>{const v=lvInfo(x.l),lcnl=!!(v&&v.cnl);if(lcnl)x.left=0;return Object.assign(x,{lv:v,lcnl,gone:v?(v.dep1||(!v.cnl&&v.dep<now)):x.l.dep<now});})
+    .sort((a,b)=>((a.gone||a.l.cnl||a.lcnl)-(b.gone||b.l.cnl||b.lcnl))||Math.abs(a.dt)-Math.abs(b.dt)||a.dt-b.dt);   // 탈 수 없는 편은 맨 뒤
+  let cum=0,cov=-1,smp=r0&&r0.smp?1:0;xs.forEach((x,i)=>{if(x.smp)smp=1;x.off=x.gone||x.l.cnl||x.lcnl;if(!x.off&&x.left){cum+=x.left;}x.cum=x.off?null:cum;if(cov<0&&al.need>0&&cum>=al.need&&!x.off)cov=i;});
   const ck=(c,t)=>{const s=hm(t,sOff(c,t));return s.slice(0,2)+':'+s.slice(2);},dtT=m=>{const a=Math.abs(m),h=Math.floor(a/60),mi=a%60;return (m<0?'−':'+')+(h?h+'시간'+(mi?' '+mi+'분':''):mi+'분');};
-  const st=x=>x.l.cnl?'<span class="st-nn">결항</span>':x.gone?'<span class="msg">이미 출발</span>':x.l.dep!==x.l.dep0?`<span class="neg">시각 변경 ${x.l.dep>x.l.dep0?'+':'−'}${Math.abs(x.l.dep-x.l.dep0)}분</span>`:x.l.kind==='C'?`<span class="kdtag kC">전세</span>${x.l.cst==='Q'?' 협의 중':''}`:x.l.kind==='X'?'<span class="kdtag kX">부정</span>':'';
-  const t=l.tail&&tailById(l.tail),tot=xs.filter(x=>!x.gone).reduce((a,x)=>a+(x.left||0),0),day0=xs.filter(x=>!x.gone&&x.dd===0).reduce((a,x)=>a+(x.left||0),0);
-  const sum=!al.need?'이동 인원을 입력하면 몇 편으로 수용할 수 있는지 계산합니다.':cov>=0?`<b class="st-ok">가까운 ${xs.slice(0,cov+1).filter(x=>!x.gone&&x.left).length}편으로 ${al.need}명을 모두 수용할 수 있습니다.</b>`:`<b class="st-nn">${al.days?'전후 '+al.days+'일':'당일'} 잔여석을 모두 합쳐도 ${al.need-tot}명이 부족합니다.</b>${al.city?'':' 「같은 도시 다른 공항 포함」을 켜거나 기간을 늘려 보세요.'}`;
+  const st=x=>x.l.cnl||x.lcnl?`<span class="st-nn">결항${x.lcnl?'(실시간)':''}</span>`:x.gone?'<span class="msg">이미 출발</span>':x.lv&&Math.abs(x.lv.dl)>=15?`<span class="neg">실시간 ${x.lv.dl>0?'+':'−'}${dtT(x.lv.dl).slice(1)}</span>`:x.l.dep!==x.l.dep0?`<span class="neg">시각 변경 ${x.l.dep>x.l.dep0?'+':'−'}${Math.abs(x.l.dep-x.l.dep0)}분</span>`:x.l.kind==='C'?`<span class="kdtag kC">전세</span>${x.l.cst==='Q'?' 협의 중':''}`:x.l.kind==='X'?'<span class="kdtag kX">부정</span>':'';
+  const t=l.tail&&tailById(l.tail),tot=xs.filter(x=>!x.off).reduce((a,x)=>a+(x.left||0),0),day0=xs.filter(x=>!x.off&&x.dd===0).reduce((a,x)=>a+(x.left||0),0);
+  const sum=!al.need?'이동 인원을 입력하면 몇 편으로 수용할 수 있는지 계산합니다.':cov>=0?`<b class="st-ok">가까운 ${xs.slice(0,cov+1).filter(x=>!x.off&&x.left).length}편으로 ${al.need}명을 모두 수용할 수 있습니다.</b>`:`<b class="st-nn">${al.days?'전후 '+al.days+'일':'당일'} 잔여석을 모두 합쳐도 ${al.need-tot}명이 부족합니다.</b>${al.city?'':' 「같은 도시 다른 공항 포함」을 켜거나 기간을 늘려 보세요.'}`;
   $('altBox').innerHTML=`<div class="ghead"><b>대체편 찾기 — ${esc(l.fn)} ${l.from}–${l.to} · ${l.date} ${DOWK[isoDow(d0)]} ${ck(l.from,l.dep0)} 출발</b><button class="btn pri" id="altClose">닫기</button></div>
-    <div class="msg">이 편: ${t?esc(t.id)+' '+TYPES[t.type].name+' ':''}${s0}석 · 예약 ${r0&&r0.b!=null?b0+'명':'자료 없음'}${l.cnl?' · <b class="st-nn">결항</b>':''}${b0>s0?` · <b class="st-nn">좌석보다 ${b0-s0}명 많음</b>`:''}</div>
+    <div class="msg">이 편: ${t?esc(t.id)+' '+TYPES[t.type].name+' ':''}${s0}석 · 예약 ${r0&&r0.b!=null?b0+'명':'자료 없음'}${cnl0?' · <b class="st-nn">결항'+(!l.cnl?'(실시간)':'')+'</b>':''}${i0&&!i0.cnl&&Math.abs(i0.dl)>=15?` · <b class="neg">실시간 지연 ${dtT(i0.dl).slice(1)} (예상 출발 ${ck(l.from,i0.dep)}${Math.floor((i0.dep+sOff(l.from,i0.dep))/1440)!==Math.floor((l.dep+sOff(l.from,l.dep))/1440)?' 다음 날':''})</b>`:''}${b0>s0?` · <b class="st-nn">좌석보다 ${b0-s0}명 많음</b>`:''}</div>
     <div class="fields"><label class="fld"><span>검색 범위</span><select id="altDays"><option value="0">당일만</option><option value="1">전후 1일</option><option value="2">전후 2일</option><option value="3">전후 3일</option></select></label>
       <label class="fld"><span>이동 인원(명)</span><input type="number" id="altNeed" min="0" value="${al.need}" style="width:90px"></label>
       <label class="chk"><input type="checkbox" id="altCity" ${al.city?'checked':''}> 같은 도시 다른 공항 포함(인천 · 김포, 나리타 · 하네다 등)</label>
-      <span class="msg">기본값: 결항이면 예약 전체, 예약이 좌석보다 많으면 초과 인원</span></div>
+      <span class="msg">기본값: 결항 · 3시간 이상 지연이면 예약 전체, 예약이 좌석보다 많으면 초과 인원, 그 밖에는 0(직접 입력)</span></div>
     <div class="altsum">${sum} <span class="msg">당일 잔여석 ${day0.toLocaleString()}석 · 범위 안 잔여석 합계 ${tot.toLocaleString()}석 · ${xs.length}편</span></div>
-    ${xs.length?`<div class="tscroll" style="max-height:52vh"><table class="altt"><tr><th>순서</th><th>날짜</th><th>편명</th><th>구간</th><th>출발 → 도착(현지)</th><th>시각 차이</th><th>기재 · 좌석</th><th>예약</th><th>잔여석</th><th>누적 잔여석</th><th>상태</th><th></th></tr>${xs.map((x,i)=>{const tl=x.l.tail&&tailById(x.l.tail);return `<tr class="${x.gone||x.l.cnl?'off':''} ${cov>=0&&i<=cov&&!x.gone&&x.left?'cov':''}"><td class="c">${i+1}</td><td class="c mono">${x.l.date.slice(5)} ${DOWK[isoDow(dnum(x.l.date))]}${x.dd?` <small>(${x.dd>0?'+':''}${x.dd}일)</small>`:''}</td><td class="c mono"><b>${esc(x.l.fn)}</b></td><td class="c mono">${x.l.from}–${x.l.to}</td><td class="c mono">${ck(x.l.from,x.l.dep)} → ${ck(x.l.to,x.l.arr)}</td><td class="c">${dtT(x.dt)}</td><td class="c">${tl?esc(tl.id)+' · ':''}${x.seats}석</td><td>${x.b==null?'–':x.b+(x.smp?' <small>예시</small>':'')}</td><td class="${x.left===0?'neg':''}"><b>${x.left==null?'–':x.left}</b></td><td>${x.cum}</td><td class="c">${st(x)}</td><td class="c"><button class="btn sm" data-alv="${esc(x.l.id)}">바차트</button></td></tr>`;}).join('')}</table></div>`:`<p class="msg">${al.days?'전후 '+al.days+'일':'당일'} 안에 같은 구간 편이 없습니다.${al.city?'':' 「같은 도시 다른 공항 포함」을 켜 보세요.'}</p>`}
-    <div class="msg">원래 출발 시각에 가까운 순으로 정렬하며, 결항 · 이미 출발한 편은 맨 뒤에 표시합니다. 잔여석 = 좌석 − 예약이며, 결항 · 이미 출발한 편은 누적에서 제외합니다. 블록 · 노네임 좌석은 예약에 포함된 것으로 봅니다.${smp?' <b class="neg">※ 예약 미입력 편은 예시값으로 계산했습니다.</b>':''}</div>`;
+    ${xs.length?`<div class="tscroll" style="max-height:52vh"><table class="altt"><tr><th>순서</th><th>날짜</th><th>편명</th><th>구간</th><th>출발 → 도착(현지)</th><th>시각 차이</th><th>기재 · 좌석</th><th>예약</th><th>잔여석</th><th>누적 잔여석</th><th>상태</th><th></th></tr>${xs.map((x,i)=>{const tl=x.l.tail&&tailById(x.l.tail);return `<tr class="${x.off?'off':''} ${cov>=0&&i<=cov&&!x.off&&x.left?'cov':''}"><td class="c">${i+1}</td><td class="c mono">${x.l.date.slice(5)} ${DOWK[isoDow(dnum(x.l.date))]}${x.dd?` <small>(${x.dd>0?'+':''}${x.dd}일)</small>`:''}</td><td class="c mono"><b>${esc(x.l.fn)}</b></td><td class="c mono">${x.l.from}–${x.l.to}</td><td class="c mono">${ck(x.l.from,x.l.dep)} → ${ck(x.l.to,x.l.arr)}</td><td class="c">${dtT(x.dt)}</td><td class="c">${tl?esc(tl.id)+' · ':''}${x.seats}석</td><td>${x.b==null?'–':x.b+(x.smp?' <small>예시</small>':'')}</td><td class="${x.left===0?'neg':''}"><b>${x.left==null?'–':x.left}</b></td><td>${x.cum==null?'–':x.cum}</td><td class="c">${st(x)}</td><td class="c"><button class="btn sm" data-alv="${esc(x.l.id)}">바차트</button></td></tr>`;}).join('')}</table></div>`:`<p class="msg">${al.days?'전후 '+al.days+'일':'당일'} 안에 같은 구간 편이 없습니다.${al.city?'':' 「같은 도시 다른 공항 포함」을 켜 보세요.'}</p>`}
+    <div class="msg">이 편의 <b>계획 출발 시각</b>에 가까운 순으로 정렬하며(시각 차이도 계획 기준), 결항 · 이미 출발한 편은 맨 뒤에 표시합니다. 실시간 자료가 있으면 대체편의 결항 · 지연 · 출발 여부도 반영합니다. 잔여석 = 좌석 − 예약이며, 결항 · 이미 출발한 편은 누적에서 제외합니다(누적 칸 –). 블록 · 노네임 좌석은 예약에 포함된 것으로 봅니다.${smp?' <b class="neg">※ 예약 미입력 편은 예시값으로 계산했습니다.</b>':''}</div>`;
   $('altDays').value=String(al.days);
   $('altClose').addEventListener('click',closeAlt);
   $('altDays').addEventListener('change',e=>{al.days=+e.target.value;renderAlt();});
