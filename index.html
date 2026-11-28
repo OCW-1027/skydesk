@@ -935,12 +935,15 @@ table.rpt{border-collapse:collapse;width:100%;font-size:11.5px}.rpt th{backgroun
 .vidbox a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .helpbody h2 .hvid{font-size:11.5px;font-weight:600;vertical-align:2px;margin-left:6px}.helpbody h2 .hvid.off{opacity:.45}
 @media (max-width:900px){.vidwrap{grid-template-columns:1fr}.vidlist{max-height:180px}}
+
+.tag.lvt{background:#efe9fb;color:#5a3fb0}
+.issues li.lvnote{background:#f6f3fd;color:#4b3a8a;font-size:12px;line-height:1.5}
 </style>
 </head>
 <body>
 <header class="appbar" id="appbar">
  <div class="abrow">
-  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono">v3.8.4</span><small id="seasonTag"></small></div>
+  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono">v3.8.5</span><small id="seasonTag"></small></div>
   <nav class="grps" id="grps" aria-label="메뉴 그룹"><button data-g="sal">영업</button><button data-g="pln">기획</button><button data-g="ops">운항</button><button data-g="ref">기준 정보</button></nav>
   <div class="abr"><span class="lvchip" id="lvChip" hidden></span><span class="savest" id="saveState">불러오는 중…</span><button class="abtn" id="teamBtn">팀 공유 <span id="teamSt" class="tst">연결 안 됨</span></button><button class="abtn" id="helpBtn">도움말</button><button class="abtn" id="fsBtn">전체 화면</button></div>
  </div>
@@ -1804,7 +1807,7 @@ table.rpt{border-collapse:collapse;width:100%;font-size:11.5px}.rpt th{backgroun
         <tr><td>빗금 블록</td><td class="l">회색 = 정비, 빨강 = AOG, 초록 점선 = 예비</td></tr>
         <tr><td>바 아래 가는 색 띠(실시간)</td><td class="l">도구 모음 「실시간」을 「표시」로 하면 나옵니다. 초록 = 정시, 주황 = 15분 이상 지연, 빨강 = 60분 이상 지연, 빨간 빗금 = 결항. 바는 계획 시각 그대로이고, 띠는 실시간 시각 위치에 그려집니다.</td></tr>
         <tr><td>바 오른쪽 위 꼬리표(실시간)</td><td class="l">+숫자 = 지연(분), 「결항」 · 「회항」, ✓ = 출발 · 도착함, <b>「기재」 = 공항 자료의 실제 항공기 등록부호가 바차트에 배정된 기재와 다름</b>(기재 변경). 바차트 기재가 예시용 임시 등록부호이면 대부분 「기재」가 붙으니, 「기준 정보 → 기재」에 실제 등록부호를 넣어 두세요. 바를 누르면 오른쪽 「선택 상세」에 계획 기재와 실제 등록부호가 함께 나옵니다.</td></tr>
-        <tr><td>「실시간으로 보기」</td><td class="l">바를 실제 · 예상 시각으로 옮겨 보여 주고, 원래 계획 자리는 점선으로 남깁니다. 지상시간 · 겹침 점검도 실시간 기준으로 다시 계산합니다. 계획은 바뀌지 않으며(바 끌기 막힘), 반영하려면 「실시간 운항」 화면의 「계획에 반영」을 씁니다.</td></tr></table>
+        <tr><td>「실시간으로 보기」</td><td class="l">바를 실제 · 예상 시각으로 옮겨 보여 주고, 원래 계획 자리는 점선으로 남깁니다. 지상시간 · 겹침 점검도 실시간 기준으로 다시 계산하고, 실제 지연 · 결항 때문에 생긴 점검 결과에는 「실시간 지연」이 붙습니다(예: 앞 편이 8시간 지연되어 계획상 같은 기재의 다음 편과 겹침). 계획은 바뀌지 않으며(바 끌기 막힘), 반영하려면 「실시간 운항」 화면의 「계획에 반영」을 씁니다.</td></tr></table>
         <p class="msg">바차트 아래 범례 끝의 「바 읽는 법 ?」을 누르면 언제든 이 표로 옵니다. 실시간이 켜져 있으면 범례에 실시간 색 띠 · 꼬리표의 뜻도 함께 나옵니다.</p></section>
 
       <section id="h-move"><h2>6. 편 이동(시뮬레이션)</h2>
@@ -3127,7 +3130,9 @@ function renderKPI(shown){
 function renderIssues(){
   const el=$('issues'),ne=VI.filter(i=>i.sev==='e').length,nb=$('dwIssN');nb.textContent=VI.length?VI.length:'';nb.classList.toggle('w',!ne);if(!VI.length){el.innerHTML='<li class="okmsg" style="cursor:default">사용 중인 점검 항목에 해당하는 편이 없습니다.</li>';return;}
   const s=[...VI].sort((a,b)=>(a.sev==='e'?0:1)-(b.sev==='e'?0:1)).slice(0,300);
-  el.innerHTML=s.map(i=>`<li data-id="${esc(i.ids[i.ids.length-1])}"><span class="tag ${i.sev}">${i.sev==='e'?'오류':'주의'}</span><span>${esc(i.msg)}</span></li>`).join('');
+  // 「실시간으로 보기」에서는 실제 지연 · 결항 때문에 생긴 점검 결과를 따로 표시
+  const lvI=i=>{if(!lvView())return false;return i.ids.some(id=>{const o=LV.recs[id];return o&&(o.st==='CNL'||Math.abs(lvDelay(o))>=15);});};
+  el.innerHTML=(lvView()?'<li class="lvnote" style="cursor:default">실시간 시각 기준 점검입니다. 「실시간 지연」 표시는 실제 지연 · 결항 때문에 계획상 같은 기재의 다음 편과 겹치거나 지상시간이 모자라게 된 경우입니다(계획 자체의 오류가 아님).</li>':'')+s.map(i=>`<li data-id="${esc(i.ids[i.ids.length-1])}"><span class="tag ${i.sev}">${i.sev==='e'?'오류':'주의'}</span>${lvI(i)?'<span class="tag lvt">실시간 지연</span>':''}<span>${esc(i.msg)}</span></li>`).join('');
   el.querySelectorAll('li[data-id]').forEach(li=>li.addEventListener('click',()=>{sel={kind:'leg',id:li.dataset.id};render();reveal(li.dataset.id);}));
 }
 function reveal(id){const el=[...chart.querySelectorAll('[data-id]')].find(x=>x.dataset.id===id);if(!el)return;const row=el.closest('.row');chart.scrollTo({left:Math.max(0,parseFloat(el.style.left)-220),top:Math.max(0,row.offsetTop-140),behavior:'smooth'});}
