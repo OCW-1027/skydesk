@@ -915,12 +915,17 @@ table.rpt{border-collapse:collapse;width:100%;font-size:11.5px}.rpt th{backgroun
 .mkcr .t{position:relative;height:11px}.mkcr .t i{position:absolute;left:0;top:0;bottom:0;background:#177a55;border-radius:0 3px 3px 0;min-width:1px}.mkcr .t i.dn{background:#c8281c}
 .mkcr .v{font-family:var(--f-mono);text-align:right}.mkcr .mkd{text-align:right}
 .mktools select{max-width:200px}#mkAp{width:200px}#mkCty,#mkReg{width:130px}
+
+.legend .lgs{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:3px;margin-right:4px}
+.legend .lgb{display:inline-block;font-style:normal;font-size:9.5px;font-weight:700;line-height:12px;padding:0 3px;border-radius:3px;color:#fff;font-family:var(--f-mono);margin-right:2px}
+.legend .lglv{border-left:1px solid var(--line2);padding-left:10px}
+.legend .lgh{margin-left:auto}
 </style>
 </head>
 <body>
 <header class="appbar" id="appbar">
  <div class="abrow">
-  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono">v3.8.1</span><small id="seasonTag"></small></div>
+  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono">v3.8.2</span><small id="seasonTag"></small></div>
   <nav class="grps" id="grps" aria-label="메뉴 그룹"><button data-g="sal">영업</button><button data-g="pln">기획</button><button data-g="ops">운항</button><button data-g="ref">기준 정보</button></nav>
   <div class="abr"><span class="lvchip" id="lvChip" hidden></span><span class="savest" id="saveState">불러오는 중…</span><button class="abtn" id="teamBtn">팀 공유 <span id="teamSt" class="tst">연결 안 됨</span></button><button class="abtn" id="helpBtn">도움말</button><button class="abtn" id="fsBtn">전체 화면</button></div>
  </div>
@@ -1769,7 +1774,11 @@ table.rpt{border-collapse:collapse;width:100%;font-size:11.5px}.rpt th{backgroun
         <tr><td>왼쪽 위 검은 모서리</td><td class="l">메모가 있는 편</td></tr>
         <tr><td>왼쪽 아래 빨간 N / 초록 G</td><td class="l">노네임 블록 · 인센티브가 있는 편(숫자는 좌석 수) / 명단 접수가 모두 끝난 편</td></tr>
         <tr><td>바 사이 작은 숫자</td><td class="l">지상시간(시:분). 빨간색이면 최소 지상시간 부족</td></tr>
-        <tr><td>빗금 블록</td><td class="l">회색 = 정비, 빨강 = AOG, 초록 점선 = 예비</td></tr></table></section>
+        <tr><td>빗금 블록</td><td class="l">회색 = 정비, 빨강 = AOG, 초록 점선 = 예비</td></tr>
+        <tr><td>바 아래 가는 색 띠(실시간)</td><td class="l">도구 모음 「실시간」을 「표시」로 하면 나옵니다. 초록 = 정시, 주황 = 15분 이상 지연, 빨강 = 60분 이상 지연, 빨간 빗금 = 결항. 바는 계획 시각 그대로이고, 띠는 실시간 시각 위치에 그려집니다.</td></tr>
+        <tr><td>바 오른쪽 위 꼬리표(실시간)</td><td class="l">+숫자 = 지연(분), 「결항」 · 「회항」, ✓ = 출발 · 도착함, <b>「기재」 = 공항 자료의 실제 항공기 등록부호가 바차트에 배정된 기재와 다름</b>(기재 변경). 바차트 기재가 예시용 임시 등록부호이면 대부분 「기재」가 붙으니, 「기준 정보 → 기재」에 실제 등록부호를 넣어 두세요. 바를 누르면 오른쪽 「선택 상세」에 계획 기재와 실제 등록부호가 함께 나옵니다.</td></tr>
+        <tr><td>「실시간으로 보기」</td><td class="l">바를 실제 · 예상 시각으로 옮겨 보여 주고, 원래 계획 자리는 점선으로 남깁니다. 지상시간 · 겹침 점검도 실시간 기준으로 다시 계산합니다. 계획은 바뀌지 않으며(바 끌기 막힘), 반영하려면 「실시간 운항」 화면의 「계획에 반영」을 씁니다.</td></tr></table>
+        <p class="msg">바차트 아래 범례 끝의 「바 읽는 법 ?」을 누르면 언제든 이 표로 옵니다. 실시간이 켜져 있으면 범례에 실시간 색 띠 · 꼬리표의 뜻도 함께 나옵니다.</p></section>
 
       <section id="h-move"><h2>6. 편 이동(시뮬레이션)</h2>
         <p>스케줄 변경이나 기재 변경을 미리 그려 보고, 좌석·예약에 어떤 영향이 있는지 확인하는 용도입니다.</p>
@@ -3163,11 +3172,14 @@ function onTail(tid){
   sel={kind:'tail',id:tid};$('bTail').value=tid;render();
 }
 function renderLegend(){$('legend').innerHTML=legendHTML();}
+// 실시간이 켜져 있으면 바 아래 색 띠 · 꼬리표의 뜻도 범례에
+function lvLegend(){if(typeof lvMode!=='function'||!lvMode())return '';const st=c=>`<i class="lgs" style="background:${c}"></i>`,bd=(c,t)=>`<em class="lgb" style="background:${c}">${t}</em>`;
+  return `<span class="lglv"><b>실시간${lvView()?'(실시간 시각으로 보기)':''}</b></span><span>${st('#2e9d62')}정시</span><span>${st('#e09a1a')}15분+ 지연</span><span>${st('#d0453b')}60분+ 지연</span><span>${st('repeating-linear-gradient(45deg,#d0453b 0 4px,transparent 4px 7px)')}결항</span><span>${bd('#e09a1a','+25')} 지연(분)</span><span>${bd('#d0453b','결항')}${bd('#d0453b','회항')}</span><span>${bd('#2e9d62','✓')} 출발 · 도착함</span><span>${bd('#6b4fbb','기재')} 실제 투입 항공기(등록부호)가 계획과 다름</span>`;}
 function legendHTML(P){
   const sw=(c,b)=>`<span class="sw" style="background:${c};border-color:${b}"></span>`,U=u();
   if(U.view==='sales'){const M=METRICS[U.metric],th=M[2],un=M[1];
-    return `<span><b>${M[0]}</b></span><span>${sw('#fbe3df','#de8c82')}${th[0]}${un} 미만</span><span>${sw('#fff0cf','#dcb14e')}${th[0]}~${th[1]}${un}</span><span>${sw('#e6f3d9','#93bd6a')}${th[1]}~${th[2]}${un}</span><span>${sw('#d6efdf','#55ab7e')}${th[2]}${un} 이상</span>${U.metric==='lf'?`<span>${sw('#e9e2fb','#8b6fd6')}좌석 초과</span>`:''}<span>${sw('#f1f3f6','#b8c0cc')}자료 없음</span><span>바 안의 진한 띠 = 예약률</span><span style="color:#c8281c">N숫자 = 노네임 좌석</span><span style="color:#177a55">G = 명단 OK 단체</span>`;}
-  return `<span>${sw('var(--dom)','var(--dom-b)')}국내</span><span>${sw('var(--reg)','var(--reg-b)')}단거리(4시간 미만)</span><span>${sw('var(--mid)','var(--mid-b)')}중거리</span><span>${sw('var(--lh)','var(--lh-b)')}장거리(7시간 이상)</span><span>왼쪽 굵은 띠 = 기재 변경</span><span>주황 숫자 = 변경 시간(분)</span><span>점선 빈 칸 = 원래 자리</span><span>검은 모서리 = 메모</span><span style="color:#c8281c">N숫자 = 노네임 좌석</span><span style="color:#177a55">G = 명단 OK 단체</span><span>바 사이 숫자 = 지상시간</span><span><b class="kdtag kC">전세</b> <b class="kdtag kX">부정기</b> <b class="kdtag kF">페리</b> = 부정기 · 전세 편(굵은 테두리, 빗금은 협의 중)</span><span>점선 세로줄 = 현지 자정</span>${P?'':'<span style="color:#e0457b">분홍 선 = 지금</span>'}`;
+    return `<span><b>${M[0]}</b></span><span>${sw('#fbe3df','#de8c82')}${th[0]}${un} 미만</span><span>${sw('#fff0cf','#dcb14e')}${th[0]}~${th[1]}${un}</span><span>${sw('#e6f3d9','#93bd6a')}${th[1]}~${th[2]}${un}</span><span>${sw('#d6efdf','#55ab7e')}${th[2]}${un} 이상</span>${U.metric==='lf'?`<span>${sw('#e9e2fb','#8b6fd6')}좌석 초과</span>`:''}<span>${sw('#f1f3f6','#b8c0cc')}자료 없음</span><span>바 안의 진한 띠 = 예약률</span><span style="color:#c8281c">N숫자 = 노네임 좌석</span><span style="color:#177a55">G = 명단 OK 단체</span>${lvLegend()}${P?'':'<button class="btn sm lgh" data-hgo="h-bar">바 읽는 법 ?</button>'}`;}
+  return `<span>${sw('var(--dom)','var(--dom-b)')}국내</span><span>${sw('var(--reg)','var(--reg-b)')}단거리(4시간 미만)</span><span>${sw('var(--mid)','var(--mid-b)')}중거리</span><span>${sw('var(--lh)','var(--lh-b)')}장거리(7시간 이상)</span><span>왼쪽 굵은 띠 = 계획에서 기재를 바꾼 편</span><span>주황 숫자 = 변경 시간(분)</span><span>점선 빈 칸 = 원래 자리</span><span>검은 모서리 = 메모</span><span style="color:#c8281c">N숫자 = 노네임 좌석</span><span style="color:#177a55">G = 명단 OK 단체</span><span>바 사이 숫자 = 지상시간</span><span><b class="kdtag kC">전세</b> <b class="kdtag kX">부정기</b> <b class="kdtag kF">페리</b> = 부정기 · 전세 편(굵은 테두리, 빗금은 협의 중)</span><span>점선 세로줄 = 현지 자정</span>${P?'':'<span style="color:#e0457b">분홍 선 = 지금</span>'}${lvLegend()}${P?'':'<button class="btn sm lgh" data-hgo="h-bar">바 읽는 법 ?</button>'}`;
 }
 function renderSales(){
   if($('entry').hidden||$('enXl').hidden)return;
@@ -5263,6 +5275,7 @@ async function init(){
   $('helpToc').innerHTML=[...$('helpBody').querySelectorAll('section')].map(s=>`<button data-go="${s.id}">${esc(s.querySelector('h2').textContent)}</button>`).join('');
   $('helpToc').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>$(b.dataset.go).scrollIntoView({behavior:'smooth',block:'start'})));
   $('helpBtn').addEventListener('click',()=>{$('help').hidden=false;$('helpClose').focus();});
+  $('legend').addEventListener('click',e=>{const b=e.target.closest('[data-hgo]');if(!b)return;$('help').hidden=false;const sct=$(lvMode()&&lvView()?'h-live':b.dataset.hgo);if(sct)setTimeout(()=>sct.scrollIntoView({block:'start'}),30);});
   $('helpClose').addEventListener('click',()=>{$('help').hidden=true;$('helpBtn').focus();});
   // 나만의 바차트
   document.querySelectorAll('[data-pk]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.pk,U=u();if(k==='t-all')U.fT=null;else if(k==='t-none')U.fT=[];else if(k==='r-all')U.fR=null;else U.fR=[];fillPickers();dirty();render();}));
