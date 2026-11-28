@@ -920,12 +920,27 @@ table.rpt{border-collapse:collapse;width:100%;font-size:11.5px}.rpt th{backgroun
 .legend .lgb{display:inline-block;font-style:normal;font-size:9.5px;font-weight:700;line-height:12px;padding:0 3px;border-radius:3px;color:#fff;font-family:var(--f-mono);margin-right:2px}
 .legend .lglv{border-left:1px solid var(--line2);padding-left:10px}
 .legend .lgh{margin-left:auto}
+
+/* 사용법 영상 */
+.gdlg.vidd{z-index:160;padding:3vh 16px}
+.vidbox{width:min(1280px,100%);gap:10px}
+.vidwrap{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:10px}
+.vidplay{position:relative;aspect-ratio:16/9;background:#0f2744;border-radius:8px;overflow:hidden}
+.vidplay iframe,.vidplay video{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+.vidnone{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:24px 32px;background:#f7f9fc;color:var(--ink)}
+.vidlist{display:flex;flex-direction:column;gap:2px;max-height:min(60vh,560px);overflow:auto;border:1px solid var(--line);border-radius:8px;padding:4px}
+.vidlist button{display:flex;gap:6px;align-items:baseline;text-align:left;border:0;background:transparent;padding:5px 8px;border-radius:6px;font-size:12.5px}
+.vidlist button:hover:not([disabled]){background:#f2f6fa}.vidlist button.on{background:var(--accent-soft);font-weight:600}
+.vidlist button[disabled]{color:#9aa3ae;cursor:default}.vidlist .no{font-family:var(--f-mono);font-size:11px;color:var(--muted);min-width:30px}.vidlist small{font-size:10.5px;color:#9aa3ae}
+.vidbox a.btn{text-decoration:none;display:inline-flex;align-items:center}
+.helpbody h2 .hvid{font-size:11.5px;font-weight:600;vertical-align:2px;margin-left:6px}.helpbody h2 .hvid.off{opacity:.45}
+@media (max-width:900px){.vidwrap{grid-template-columns:1fr}.vidlist{max-height:180px}}
 </style>
 </head>
 <body>
 <header class="appbar" id="appbar">
  <div class="abrow">
-  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono">v3.8.3</span><small id="seasonTag"></small></div>
+  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono">v3.8.4</span><small id="seasonTag"></small></div>
   <nav class="grps" id="grps" aria-label="메뉴 그룹"><button data-g="sal">영업</button><button data-g="pln">기획</button><button data-g="ops">운항</button><button data-g="ref">기준 정보</button></nav>
   <div class="abr"><span class="lvchip" id="lvChip" hidden></span><span class="savest" id="saveState">불러오는 중…</span><button class="abtn" id="teamBtn">팀 공유 <span id="teamSt" class="tst">연결 안 됨</span></button><button class="abtn" id="helpBtn">도움말</button><button class="abtn" id="fsBtn">전체 화면</button></div>
  </div>
@@ -1711,12 +1726,24 @@ table.rpt{border-collapse:collapse;width:100%;font-size:11.5px}.rpt th{backgroun
 <div class="gdlg" id="histDlg" hidden><div class="gbox altbox" id="histBox" role="dialog" aria-label="변경 이력"></div></div>
 <div class="gdlg" id="gdlg" hidden><div class="gbox" id="gbox" role="dialog" aria-label="블록 · 인센티브"></div></div>
 
+<div class="gdlg vidd" id="vid" hidden>
+  <div class="gbox vidbox" role="dialog" aria-label="사용법 영상">
+    <div class="ghead"><b id="vidTitle">사용법 영상</b><span class="hbtn"><a class="btn" id="vidOpenA" target="_blank" rel="noopener" hidden>새 창에서 보기</a><a class="btn" id="vidDlA" target="_blank" rel="noopener" hidden>내려받기</a><button class="btn pri" id="vidClose">닫기</button></span></div>
+    <div class="vidwrap"><div class="vidplay" id="vidBox"></div><nav class="vidlist" id="vidList"></nav></div>
+    <details id="vidSetT"><summary>영상 링크 넣기</summary>
+      <div class="msg">구글 드라이브에서 영상 파일 → 「공유」 → 일반 액세스 「링크가 있는 모든 사용자」(뷰어) → 「링크 복사」. 한 줄에 「장 번호 + 링크」로 붙여 넣으세요(0 = 전체 영상). 유튜브 링크도 됩니다. 모두에게 기본으로 넣으려면 링크를 보내 주시면 프로그램에 넣어 배포합니다.</div>
+      <textarea id="vidSet" spellcheck="false" placeholder="0&#9;https://drive.google.com/file/d/…/view"></textarea>
+      <div class="fields"><button class="btn pri" id="vidSave">저장</button><span class="msg" id="vidSetMsg"></span></div>
+    </details>
+  </div>
+</div>
 <div class="help" id="help" hidden>
-  <div class="helpbar"><b>도움말</b><button class="btn pri" id="helpClose">닫기</button></div>
+  <div class="helpbar"><b>도움말</b><span class="hbtn"><button class="btn" id="helpVid">▶ 사용법 영상</button><button class="btn pri" id="helpClose">닫기</button></span></div>
   <div class="helpwrap">
     <nav class="helptoc" id="helpToc"></nav>
     <div class="helpbody" id="helpBody">
       <section id="h-start"><h2>1. 프로그램 소개</h2>
+        <p class="ex">도움말 맨 위 「▶ 사용법 영상」을 누르면 장별 사용법 영상을 이 화면에서 바로 볼 수 있습니다. 각 장 제목 옆 「▶ 영상」은 그 장의 영상입니다(영상 링크가 등록되어 있을 때).</p>
         <p>영업(오늘 할 일 · 영업 대시보드 · 예약 입력 · 운임 비교), 기획(노선망 · 공항 정보 · 슬롯 관리), 운항(기재운용 바차트 · 지점 현황 · 실시간 운항), 기준 정보(스케줄 · 기재 · 설정)를 한 파일에서 다루는 사내용 프로그램입니다. 저작권은 ac-note.com에 있습니다. 시즌 스케줄을 기재별 바차트로 펼쳐 보고, 예약 · 매출 자료와 지점 운송 현황, 노선망을 같은 자료로 확인합니다. 파일 하나로 되어 있어 크롬이나 엣지로 열면 바로 사용할 수 있고, 설치나 인터넷 연결이 필요 없습니다.</p>
         <ul><li><b>들어 있는 자료</b>: 시즌 스케줄의 편명·구간·시각·요일. 기재별 배정은 프로그램이 자동으로 배정한 결과입니다.</li>
         <li><b>직접 입력하는 자료</b>: 예약 수·예약률, 메모, 실제 등록부호, 새 시즌과 새 노선, 정비 블록.</li>
@@ -2374,7 +2401,7 @@ function defaultDB(){
     pats.push({id:'P'+(++n),sn:'W26',fn:'TW'+a[0],fr:a[1],to:a[2],dep:hhmm(a[3]),arr:hhmm(a[4]),dow:a[5]==='D'?'1234567':a[5],ty:wide[+a[0]]||'NB',ef:a[6]||'',et:'',src:'P'});});
   return {ver:2,rev:21,seq:n,
     seasons:[{id:'W26',name:'2026/27 동계',from:'2026-10-25',to:'2027-03-27'},{id:'S27',name:'2027 하계',from:'2027-03-28',to:'2027-10-30'}],
-    stn,tails,pats,inst:{},blocks:[],sales:{},memo:{},grp:{},tgt:{},chx:{},trash:[],adm:{on:0,u:0,users:{}},masterV:0,views:[],
+    stn,tails,pats,inst:{},blocks:[],vid:{},sales:{},memo:{},grp:{},tgt:{},chx:{},trash:[],adm:{on:0,u:0,users:{}},masterV:0,views:[],
     cfg:{overlap:{on:1},turn:{on:1,nd:30,ni:45,w:60,wl:90},cont:{on:1},curfew:{on:1,list:{GMP:[1380,360],CJU:[1380,360],PUS:[1380,360],TAE:[0,300],FUK:[1320,420],NRT:[0,360],SYD:[1380,360],FRA:[1380,300]}},
       range:{on:1,ri:1,max:400},type:{on:1},seat:{on:1},cabin:{on:1},block:{on:1},avail:{on:1},fdp:{on:1,max:780,rep:60,mb:480},util:{on:1,max:20},mx:{on:0,nb:600,wb:800,avg:11},unas:{on:1},nn:{on:1,days:14},cnt:{io:150,ic:60,do:90,dc:30}},
     ui:{start:'2026-11-27',days:3,tz:'ICN',tmode:'utc',pph:30,fit:1,mode:'rt',view:'ops',metric:'lf',hide:[],fT:null,fR:null,dim:0,focus:0,autoAsg:1,autoProp:1,sample:1,tall:0,grp:'fn',srt:'name',me:'',dev:'',pin:'',autoMaster:1,bkAt:'',thinAt:'',ds:{span:'60',from:'',to:'',stn:'',cat:'',grp:'route',tgItem:'lf'},cxNew:0,en:{stn:'',ty:'',span:14,item:'b',unit:'pct',tyCol:1}}};
@@ -5017,6 +5044,40 @@ async function mkPaste(){const txt=$('mkAddTxt').value.trim(),msg=$('mkAddMsg');
   const all={rows:keep.concat(rows),at:Date.now()};try{await Store.set('mktAdd',all);}catch(e){msg.textContent='이 컴퓨터에 저장하지 못했습니다: '+e;return;}
   msg.textContent=`${rows.length.toLocaleString()}줄(${[...months].sort((a,b)=>a-b).map(mkYm).join(', ')})을 반영했습니다.${bad.length?' 읽지 못한 줄 '+bad.length+'개.':''}`;$('mkAddTxt').value='';MK.d=null;MK.f=null;mkLoad();}
 
+/* ── 사용법 영상: 도움말에서 장별로 바로 보기(구글 드라이브 · 유튜브 링크) ── */
+// 영상 장 ↔ 도움말 장. 링크는 VID0(프로그램에 넣어 배포) → DB.vid(이 컴퓨터에서 붙여 넣은 링크) 순서로 씀
+const VCH=[['0','전체 영상',''],['1','화면 구성','h-screen'],['2','바차트 보기','h-bar'],['3','예약 입력','h-sales'],['4','오늘 할 일','h-todo'],['5','바차트에서 영업 보기',''],['6','영업 대시보드','h-dash'],['7','운임 비교','h-fare'],['8','노선망 · 공항 정보','h-net'],['9','슬롯 관리','h-slot'],['10','시장 분석','h-mkt'],['11','지점 현황','h-stn'],['12','실시간 운항','h-live'],['13','편 옮겨 보기','h-move'],['14','스케줄 · 시즌 관리','h-sched'],['15','기재 · 설정','h-fleet'],['16','팀에서 함께 쓰기','h-share'],['17','도움말 · 마무리','']];
+const VID0={};   // 예: {'0':'https://drive.google.com/file/d/…/view', '2':'…'} — 공유 링크를 받으면 여기에 넣어 배포
+const vidMap=()=>Object.assign({},VID0,(DB&&DB.vid)||{});
+function vidParse(u){u=String(u||'').trim();let m=/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{20,})/.exec(u)||/[?&]id=([\w-]{20,})/.exec(u);
+  if(m)return {kind:'drive',id:m[1],embed:`https://drive.google.com/file/d/${m[1]}/preview`,open:`https://drive.google.com/file/d/${m[1]}/view`,dl:`https://drive.google.com/uc?export=download&id=${m[1]}`};
+  m=/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{11})/.exec(u);
+  if(m)return {kind:'yt',id:m[1],embed:`https://www.youtube-nocookie.com/embed/${m[1]}?rel=0`,open:`https://www.youtube.com/watch?v=${m[1]}`,dl:''};
+  if(/^https:\/\/.+\.(mp4|webm)(\?.*)?$/i.test(u))return {kind:'file',embed:u,open:u,dl:u};return null;}
+function vidOpen(k){const M=vidMap();$('vid').hidden=false;document.body.classList.add('modal');vidList(k);vidPlay(k&&M[k]?k:Object.keys(M).find(x=>vidParse(M[x]))||null);}
+function vidClose(){$('vid').hidden=true;$('vidBox').innerHTML='';if($('help').hidden)document.body.classList.remove('modal');}
+function vidList(cur){const M=vidMap();$('vidList').innerHTML=VCH.map(([k,t])=>{const ok=!!vidParse(M[k]);return `<button data-vk="${k}" class="${k===cur?'on':''}" ${ok?'':'disabled'}><span class="no">${k==='0'?'▶':k+'장'}</span>${esc(t)}${ok?'':' <small>링크 없음</small>'}</button>`;}).join('');}
+function vidPlay(k){const M=vidMap(),v=k!=null?vidParse(M[k]):null,box=$('vidBox');document.querySelectorAll('#vidList button').forEach(b=>b.classList.toggle('on',b.dataset.vk===k));
+  const ch=VCH.find(x=>x[0]===k);$('vidTitle').textContent=ch?(k==='0'?'전체 영상':ch[0]+'장 '+ch[1]):'사용법 영상';
+  if(!v){box.innerHTML=`<div class="vidnone"><p><b>아직 영상 링크가 등록되지 않았습니다.</b></p><p class="msg">구글 드라이브에 올린 영상의 공유 링크(링크가 있는 모든 사용자 · 뷰어)를 아래 「영상 링크 넣기」에 붙여 넣으면 여기서 바로 재생됩니다. PC에 있는 영상 파일은 「SkyDesk Commercial\\SkyDesk_사용법」 폴더에 있습니다.</p></div>`;$('vidOpenA').hidden=true;$('vidDlA').hidden=true;return;}
+  box.innerHTML=v.kind==='file'?`<video src="${esc(v.embed)}" controls playsinline></video>`:`<iframe src="${esc(v.embed)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="사용법 영상"></iframe>`;
+  $('vidOpenA').href=v.open;$('vidOpenA').hidden=false;$('vidDlA').hidden=!v.dl;if(v.dl)$('vidDlA').href=v.dl;}
+// 도움말 각 장 제목 옆에 「▶ 영상」
+function vidMarks(){const M=vidMap();document.querySelectorAll('#helpBody .hvid').forEach(e=>e.remove());
+  VCH.forEach(([k,t,h])=>{if(!h)return;const sec=$(h);if(!sec)return;const h2=sec.querySelector('h2');if(!h2)return;const ok=!!vidParse(M[k]);
+    h2.insertAdjacentHTML('beforeend',` <button class="btn sm hvid${ok?'':' off'}" data-vk="${k}" title="${ok?'사용법 영상 '+k+'장 보기':'영상 링크가 아직 없습니다'}">▶ 영상${ok?'':''}</button>`);});
+  const n=VCH.filter(([k])=>vidParse(M[k])).length;$('helpVid').textContent=n?`▶ 사용법 영상 (${n})`:'▶ 사용법 영상';}
+function vidInit(){
+  $('helpVid').addEventListener('click',()=>vidOpen('0'));
+  $('helpBody').addEventListener('click',e=>{const b=e.target.closest('.hvid');if(b){e.preventDefault();vidOpen(b.dataset.vk);}});
+  $('vidList').addEventListener('click',e=>{const b=e.target.closest('[data-vk]');if(b&&!b.disabled)vidPlay(b.dataset.vk);});
+  $('vidClose').addEventListener('click',vidClose);$('vid').addEventListener('click',e=>{if(e.target.id==='vid')vidClose();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('vid').hidden){e.stopPropagation();vidClose();}},true);
+  $('vidSetT').addEventListener('toggle',()=>{if($('vidSetT').open){const M=(DB.vid)||{};$('vidSet').value=VCH.map(([k,t])=>`${k}\t${M[k]||''}`).join('\n');}});
+  $('vidSave').addEventListener('click',()=>{const o={};let bad=0;$('vidSet').value.split(/\r?\n/).forEach(l=>{const m=/^\s*(\d{1,2})\s*(?:장)?[\s,:=\t]+(\S+)/.exec(l);if(!m)return;if(!VCH.some(x=>x[0]===m[1]))return;if(vidParse(m[2]))o[m[1]]=m[2];else bad++;});
+    DB.vid=o;dirty();vidMarks();vidList(null);$('vidSetMsg').textContent=`${Object.keys(o).length}개 저장했습니다.${bad?' 알아볼 수 없는 링크 '+bad+'개.':''} (이 컴퓨터 · 팀 공유에 저장)`;});
+  vidMarks();}
+
 let fareLeg=null;
 /* ── 지점 운송 현황 ── */
 function renderStn(){
@@ -5250,6 +5311,7 @@ async function init(){
   $('aType').innerHTML=GROUPS.map(g=>`<option value="${g}">${TYPES[g].name}</option>`).join('');$('aType').value='A339';
   const setCab=()=>{const c=TYPES[$('aType').value].cab;$('aJ').value=c[0];$('aW').value=c[1];$('aY').value=c[2];};setCab();$('aType').addEventListener('change',setCab);
   try{mkInit();}catch(e){console.error(e);}
+  try{vidInit();}catch(e){console.error(e);}
   fillSelects();fillPickers();syncControls();renderCfg();$('snSel').value=DB.seasons[0].id;renderPats();
   $('csvSnap').value=today();$('bDay').value=u().start;
   seg('segView','view');seg('segTm','tmode');seg('segMode','mode');
@@ -5287,7 +5349,7 @@ async function init(){
   $('fsBtn').addEventListener('click',()=>{if(big){if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});setBig(false);return;}
     setBig(true);const el=document.documentElement;try{const p=el.requestFullscreen&&el.requestFullscreen();if(p&&p.catch)p.catch(()=>{});}catch(e){}});
   document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&big)setBig(false);else setTimeout(()=>{fitHeight();render();},120);});
-  $('helpToc').innerHTML=[...$('helpBody').querySelectorAll('section')].map(s=>`<button data-go="${s.id}">${esc(s.querySelector('h2').textContent)}</button>`).join('');
+  $('helpToc').innerHTML=[...$('helpBody').querySelectorAll('section')].map(s=>`<button data-go="${s.id}">${esc(s.querySelector('h2').textContent.replace(/\s*▶ 영상\s*$/,''))}</button>`).join('');
   $('helpToc').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>$(b.dataset.go).scrollIntoView({behavior:'smooth',block:'start'})));
   $('helpBtn').addEventListener('click',()=>{$('help').hidden=false;$('helpClose').focus();});
   $('legend').addEventListener('click',e=>{const b=e.target.closest('[data-hgo]');if(!b)return;$('help').hidden=false;const sct=$(lvMode()&&lvView()?'h-live':b.dataset.hgo);if(sct)setTimeout(()=>sct.scrollIntoView({block:'start'}),30);});
