@@ -837,7 +837,7 @@ table.rpt{border-collapse:collapse;width:100%;font-size:11.5px}.rpt th{backgroun
 .lvbx .lvb{white-space:nowrap}#lvMode2{max-width:128px}
 .lvbox[hidden]{display:none!important}#lvTbl td{vertical-align:middle}
 .svguide summary{cursor:pointer;font-weight:600;font-size:13.5px}.svsmp{background:#fff8e6;border:1px solid #f0d9a8;border-radius:8px;padding:8px 12px;color:#7a5410}.svsmp[hidden]{display:none}
-#svCfg[hidden]{display:none!important}.svgrid{grid-template-columns:repeat(auto-fill,minmax(820px,1fr))}
+#svCfg[hidden]{display:none!important}.svgrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,980px),1fr))}
 
 /* v3.6.3 */
 .lvwarn{margin:6px 0;padding:8px 12px;border:1px solid #f0c36d;background:#fff8e6;color:#8a5a00;border-radius:8px;font-size:13px}
@@ -848,12 +848,37 @@ table.rpt{border-collapse:collapse;width:100%;font-size:11.5px}.rpt th{backgroun
 
 .zmg .zmv{min-width:44px;text-align:center;font-size:12px;color:var(--mut,#667);font-variant-numeric:tabular-nums}
 .zmg #zmFit.on{background:#eef4ff;border-color:#9bb8ef;color:#1f4fa8}
+
+/* 취항지 목록: 좁은 칸에 맞춰 줄바꿈(가로 스크롤 없음) */
+#apTbl{table-layout:fixed}
+#apTbl td{white-space:normal;word-break:break-word;vertical-align:middle;padding:4px 6px}
+#apTbl td.l{text-align:left}
+#apTbl .aptz small{display:block;color:var(--muted);font-size:11px}
+#apTbl .aptkr{display:inline-block;font-size:10.5px;padding:0 5px;border-radius:8px;background:#eef4ff;color:#1f4fa8;margin-left:2px}
+#apTbl .aptop{display:inline-flex;flex-wrap:wrap;gap:3px;justify-content:center}
+#apTbl .aptop .btn{padding:1px 7px}
+/* 상단 바: 중간 폭(노트북)에서 메뉴와 실시간 표시가 겹치지 않게 차례로 줄임 */
+.grps{overflow-x:auto;scrollbar-width:none}.grps::-webkit-scrollbar{display:none}
+@media (max-width:1440px) and (min-width:761px){.brand small{display:none}}
+@media (max-width:1180px) and (min-width:761px){.abrow{gap:12px}.grps button{padding:0 11px}.appbar .savest{font-size:0;padding:0}.appbar .savest::before{margin-right:0}.brand .ver{display:none}}
+@media (max-width:980px) and (min-width:761px){#fsBtn{display:none}.lvchip{max-width:130px;overflow:hidden;text-overflow:ellipsis}}
+/* 영업 대시보드 지표: 가로 스크롤 대신 여러 줄로 */
+.kpis.dsk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));overflow:visible}
+.kpis.dsk .kpi{min-width:0;border-bottom:1px solid var(--line);margin-bottom:-1px}
+@media (max-width:1100px){.kpis.dsk{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
+@media (max-width:760px){.kpis.dsk{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* 표시 기간 집계 표: 노트북 폭에서는 한 줄 전체를 써서 가로 스크롤 없이 */
+@media (max-width:1700px){#salesForm{flex-basis:100%}}
+#salesTbl th{white-space:normal}
+.enbody .qe input{width:50px;padding:2px 4px}.enbody .qe td{padding:2px 3px}
+@media (max-width:1300px){.dstbl th,.slt th,.tscroll th{white-space:normal}.dstbl td,.dstbl th,.slt td,.slt th{padding:3px 5px}#sl-apt .slt td{white-space:normal}}
 </style>
 </head>
 <body>
 <header class="appbar" id="appbar">
  <div class="abrow">
-  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono">v3.7.3</span><small id="seasonTag"></small></div>
+  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono">v3.7.4</span><small id="seasonTag"></small></div>
   <nav class="grps" id="grps" aria-label="메뉴 그룹"><button data-g="sal">영업</button><button data-g="pln">기획</button><button data-g="ops">운항</button><button data-g="ref">기준 정보</button></nav>
   <div class="abr"><span class="lvchip" id="lvChip" hidden></span><span class="savest" id="saveState">불러오는 중…</span><button class="abtn" id="teamBtn">팀 공유 <span id="teamSt" class="tst">연결 안 됨</span></button><button class="abtn" id="helpBtn">도움말</button><button class="abtn" id="fsBtn">전체 화면</button></div>
  </div>
@@ -1401,7 +1426,7 @@ table.rpt{border-collapse:collapse;width:100%;font-size:11.5px}.rpt th{backgroun
         <div class="fields"><button class="btn pri" id="csvApply">반영</button><button class="btn" id="csvTpl">이 기간 빈 양식 복사</button><label class="chk"><input type="checkbox" id="smpOn"> 자료 없는 편에 예시값 표시</label></div>
         <div class="msg" id="csvMsg">같은 편을 기준일을 바꿔 가며 계속 입력하면 예약 추이가 누적되어 「최근 7일 증가」와 「전년 대비」가 계산됩니다.</div>
       </div>
-      <div class="form span2">
+      <div class="form span2" id="salesForm">
         <h3>표시 기간 집계 <span class="msg" id="salesSrc"></span></h3>
         <div class="fields">
           <label class="fld"><span>집계 기준</span><select id="grpSel"><option value="fn">편별</option><option value="route">노선별</option><option value="date">출발일별</option><option value="type">기종별</option></select></label>
@@ -1647,6 +1672,7 @@ table.rpt{border-collapse:collapse;width:100%;font-size:11.5px}.rpt th{backgroun
         <tr><td>요약 칸</td><td class="l">표시 기재, 편수, 공급석, 예약, 평균 예약률, 예상 매출, 시각·기재 변경 수, 결항·미배정, 점검 결과, 영향 승객. 「마이 바차트」로 선택한 범위만 계산합니다.</td></tr>
         <tr><td>도구 모음</td><td class="l">한 줄에 기간, 확대(− ＋ · 맞춤), 마이 바차트, 보기(스케줄/영업), 현지 시각, 「⚙ 보기 설정」(바 안의 시각 · 기종 필터 · 확대 · 바 이동 범위 · 자동 배정), 미배정 편 자동 배정, 되돌리기 ↶ · 다시 실행 ↷, 「인쇄」(14-2장), 「패널」(오른쪽 패널 접기/펴기).</td></tr>
         <tr><td>차트</td><td class="l">맨 위 줄이 UTC, 바로 아래 파란 줄이 선택한 지점의 현지 시각입니다. 왼쪽은 기재(등록부호·기종·좌석·베이스·하루 평균 비행시간), 맨 아래는 미배정 편 줄입니다.</td></tr>
+        <tr><td>화면 폭</td><td class="l">노트북(1280px 정도)에서도 표가 옆으로 넘치지 않도록 줄바꿈 · 여러 줄 배치로 맞춥니다. 화면이 좁으면 상단의 시즌 · 기간 문구는 숨겨지고, 로고에 마우스를 올리면 나옵니다. 날짜가 계속 늘어나는 표(예약 입력의 날짜 칸, 목표 월별 표)는 기간이 길면 옆으로 넘겨 봅니다.</td></tr>
         <tr><td>오른쪽 패널 — 점검 결과</td><td class="l">사용 중인 점검 항목에 해당하는 편 목록. 탭 옆 숫자는 해당 건수입니다. 줄을 누르면 그 편으로 이동합니다.</td></tr>
         <tr><td>오른쪽 패널 — 선택 상세</td><td class="l">누른 편·기재·블록의 내용과 바로 사용할 수 있는 단추. 바를 누르면 이 탭으로 바뀝니다.</td></tr>
         <tr><td>오른쪽 패널 — 마이 바차트</td><td class="l">기재 · 노선을 선택해 나만의 보기로 저장합니다(7장).</td></tr>
@@ -2958,7 +2984,7 @@ function render(opt){
   renderKPI(shown);renderIssues();renderDetail();renderSales();renderLegend();renderStn();
   $('undo').disabled=!UNDO.length;$('redo').disabled=!REDO.length;
   const sn=DB.seasons.filter(s=>dnum(s.from)<=dnum(U.start)+U.days-1&&dnum(s.to)>=dnum(U.start));
-  $('seasonTag').textContent='바차트 표시 기간 '+U.start+(U.days>1?' ~ '+dstr(dnum(U.start)+U.days-1).slice(5):'')+' ('+U.days+'일) · '+(sn.length?sn.map(s=>s.id).join(' · ')+' 시즌':'시즌 스케줄 없음');$('seasonTag').title=sn.map(s=>s.id+(s.name?' '+s.name:'')+' '+s.from+' ~ '+s.to).join(' / ');
+  $('seasonTag').textContent='바차트 표시 기간 '+U.start+(U.days>1?' ~ '+dstr(dnum(U.start)+U.days-1).slice(5):'')+' ('+U.days+'일) · '+(sn.length?sn.map(s=>s.id).join(' · ')+' 시즌':'시즌 스케줄 없음');document.querySelector('.brand').title=$('seasonTag').textContent;$('seasonTag').title=sn.map(s=>s.id+(s.name?' '+s.name:'')+' '+s.from+' ~ '+s.to).join(' / ');
 }
 function renderKPI(shown){
   let nsN=0;
@@ -3197,7 +3223,8 @@ function parseZone(zr){const nm=/^(?:UTC|GMT)?\s*([+\-−])?\s*(\d{1,2})(?::?(\d
 function renderApt(){
   if(!$('apTbl'))return;const q=$('apQ').value.trim().toUpperCase(),use={},nowM=Date.now()/60000;allPats().forEach(p=>{use[p.fr]=(use[p.fr]||0)+1;use[p.to]=(use[p.to]||0)+1;});DB.tails.forEach(t=>use[t.base]=(use[t.base]||0)+1);
   const ks=Object.keys(DB.stn).sort().filter(c=>!q||(c+' '+DB.stn[c].n).toUpperCase().indexOf(q)>=0);$('apCount').textContent=`전체 ${Object.keys(DB.stn).length}곳`;
-  $('apTbl').innerHTML='<tr><th>코드</th><th>이름</th><th>시간대</th><th>현재 시각</th><th>국내</th><th>사용 스케줄(행)</th><th>수정</th></tr>'+ks.map(c=>{const x=DB.stn[c];return `<tr><td>${c}</td><td class="c">${esc(x.n)}</td><td class="c mono">${esc(String(zTxt(x.z)))}</td><td class="c mono">${offTxt(sOff(c,nowM))}</td><td class="c">${x.kr?'국내':'–'}</td><td>${use[c]||0}</td><td class="c"><button class="btn sm" data-ae="${c}">수정</button>${use[c]?'':` <button class="btn sm danger" data-ad="${c}">삭제</button>`}</td></tr>`;}).join('');
+  // 좁은 칸에서도 가로 스크롤 없이 — 공항(코드·이름·국내) / 시간대(이름 + 현재 UTC 차) / 사용 / 관리
+  $('apTbl').innerHTML='<colgroup><col style="width:30%"><col><col style="width:44px"><col style="width:78px"></colgroup><tr><th>공항</th><th>시간대 · 현재</th><th title="이 공항을 쓰는 스케줄 행과 거점 기재 수">사용</th><th>관리</th></tr>'+ks.map(c=>{const x=DB.stn[c];return `<tr><td class="l"><b class="mono">${c}</b> ${esc(x.n)}${x.kr?' <span class="aptkr">국내</span>':''}</td><td class="l aptz"><span class="mono">${esc(String(zTxt(x.z)))}</span><small class="mono">${offTxt(sOff(c,nowM))}</small></td><td>${use[c]||0}</td><td class="c"><span class="aptop"><button class="btn sm" data-ae="${c}" title="${c} 수정">수정</button>${use[c]?'':`<button class="btn sm danger" data-ad="${c}" title="${c} 삭제">삭제</button>`}</span></td></tr>`;}).join('');
   $('apTbl').querySelectorAll('[data-ae]').forEach(b=>b.addEventListener('click',()=>{const c=b.dataset.ae,x=DB.stn[c];sEdit=c;$('sCode').value=c;$('sName').value=x.n;$('sZone').value=zTxt(x.z);$('sKr').checked=!!x.kr;$('sEditing').textContent=`— ${c} 수정 중`;$('sMsg').textContent='이름 · 시간대를 수정한 뒤 「저장」을 누르세요.';$('sName').focus();}));
   $('apTbl').querySelectorAll('[data-ad]').forEach(b=>armBtn(b,()=>{toTrash('stn',`취항지 ${b.dataset.ad} ${DB.stn[b.dataset.ad]?DB.stn[b.dataset.ad].n:''}`,{code:b.dataset.ad,v:DB.stn[b.dataset.ad]});delete DB.stn[b.dataset.ad];fillSelects();dirty();$('sMsg').textContent=`${b.dataset.ad} 삭제됨`;},()=>`취항지 ${b.dataset.ad} ${DB.stn[b.dataset.ad]?DB.stn[b.dataset.ad].n:''} — ${DELQ}`));
 }

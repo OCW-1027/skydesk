@@ -63,7 +63,7 @@ def main():
     if not KEY:
         print('DATA_GO_KR_KEY 가 없습니다(저장소 Settings → Secrets and variables → Actions).'); sys.exit(1)
     now = dt.datetime.now(KST); src = []
-    days = [now] + ([now + dt.timedelta(days=1)] if now.minute < 20 else [])   # 내일 편은 한 시간에 한 번
+    days = [now] + ([now + dt.timedelta(days=1)] if (now.hour % 3 == 0 and now.minute < 15) else [])   # 내일 편은 3시간에 한 번(인천 API 하루 500회 한도)
     if CFG.get('icn', True):
         for d in days:
             ymd, iso = d.strftime('%Y%m%d'), d.strftime('%Y-%m-%d')

@@ -1,7 +1,7 @@
 name: 실시간 운항 수집
 on:
-  schedule:
-    - cron: '7,22,37,52 * * * *'   # 15분마다(정각 혼잡을 피해 7·22·37·52분, GitHub 사정으로 늦을 수 있음)
+  # 실행 시계는 Cloudflare Worker(15분마다)가 맡습니다. GitHub 자체 예약은 늦거나 빠지는 일이 잦아 쓰지 않습니다.
+  # (두 곳이 함께 돌면 인천공항 API 하루 한도 500회를 넘을 수 있음)
   workflow_dispatch: {}
 permissions:
   contents: write
