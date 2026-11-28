@@ -1110,6 +1110,7 @@ svg .estbg{fill:#fff4dc;opacity:.7}svg .estl{fill:#b07400;font-size:11px;font-we
   .rpwrap{padding:6px;overflow-x:hidden}
   .rpsheet{padding:14px 12px;max-width:100%;box-sizing:border-box}
   .rpsheet table.rpt{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+  .rpsheet table.rpt td,.rpsheet table.rpt td.l,.rpsheet table.rpt th{white-space:nowrap}
   .rpsheet .rpsvg{min-width:0}
   .rphead h2{font-size:16px}
   .rpcards{grid-template-columns:repeat(2,1fr)}
@@ -4950,7 +4951,7 @@ function rpBuild(){const R=SX.rp,S=rpS(),rv=canRev(),stn=u().ds.stn,td=today(),t
     // 부록
     sec(AX,`<h3>부록 1. 노선별 상세 — 앞으로 4주 (지역별)</h3>${rpRouteByReg(L4,aggHead,aggCells)}`);
     sec(AX,`<h3>부록 2. 출발 주별 상세 — 8주</h3>`+rpTable(aggHead('출발 주'),W8.map(r=>({c:aggCells(r,r.k)}))));
-    sec(AX,`<h3>부록 3. 우선 확인 편 목록</h3>`+rpTable(['구분','편','출발일','내용'],[...at.low.slice(0,12).map(x=>({c:['목표 페이스 미달(3주 이내)',esc(x[1].fn+' '+x[1].from+'–'+x[1].to),x[1].date,Math.round(x[0])+'%'+(x[4]!=null?' (목표 '+Math.round(x[4])+'%)':'')+' · D-'+x[3]+(x[2].smp?' (예시값)':'')]})),...at.nn.slice(0,8).map(x=>({c:['노네임 명단 마감 임박',esc(x[1].fn+' '+x[1].from+'–'+x[1].to),x[1].date,'노네임 '+x[2].nn+'석 · D-'+x[0]]})),...at.ov.slice(0,6).map(x=>({c:['좌석 초과 예약',esc(x[1].fn+' '+x[1].from+'–'+x[1].to),x[1].date,'+'+x[0]+'명']}))].concat(at.low.length+at.nn.length+at.ov.length?[]:[{c:['해당 없음','','','']}])));
+    sec(AX,`<h3>부록 3. 우선 확인 편 목록</h3>`+rpTable(['구분','편','출발일','내용'],[...at.low.slice(0,12).map(x=>({c:['페이스 미달(3주 내)',esc(x[1].fn+' '+x[1].from+'–'+x[1].to),x[1].date,Math.round(x[0])+'%'+(x[4]!=null?' (목표 '+Math.round(x[4])+'%)':'')+' · D-'+x[3]+(x[2].smp?' (예시값)':'')]})),...at.nn.slice(0,8).map(x=>({c:['노네임 마감 임박',esc(x[1].fn+' '+x[1].from+'–'+x[1].to),x[1].date,'노네임 '+x[2].nn+'석 · D-'+x[0]]})),...at.ov.slice(0,6).map(x=>({c:['좌석 초과 예약',esc(x[1].fn+' '+x[1].from+'–'+x[1].to),x[1].date,'+'+x[0]+'명']}))].concat(at.low.length+at.nn.length+at.ov.length?[]:[{c:['해당 없음','','','']}])));
     const lm=ymAdd(td.slice(0,7),-1);sec(AX,`<h3>부록 4. 여행사 실적 — ${lm}</h3>${agTop(lm,lm,10)}`);
     const own=frOwn(),fx=frRecs().filter(x=>x.ck&&dnum(x.ck)>=t0-14&&(!stn||x.fr===stn||x.to===stn)&&rpIn({from:x.fr,to:x.to})),by={};fx.forEach(x=>{const k=x.fr+'–'+x.to+'|'+x.cur,o=by[k]=by[k]||{k:x.fr+'–'+x.to,cur:x.cur,own:null,oth:null,cr:'',n:0};o.n++;if(x.cr===own){if(o.own==null||x.p<o.own)o.own=x.p;}else if(o.oth==null||x.p<o.oth){o.oth=x.p;o.cr=x.cr;}});
     const fr=Object.values(by).sort((a2,b2)=>b2.n-a2.n).slice(0,12);
