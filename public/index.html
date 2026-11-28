@@ -845,12 +845,15 @@ table.rpt{border-collapse:collapse;width:100%;font-size:11.5px}.rpt th{backgroun
 .lvconn{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
 .lvconn [hidden]{display:none!important}
 .lvsetup{margin-top:8px}.lvsetup summary{cursor:pointer;color:var(--sub,#5b6b80);font-size:13px}
+
+.zmg .zmv{min-width:44px;text-align:center;font-size:12px;color:var(--mut,#667);font-variant-numeric:tabular-nums}
+.zmg #zmFit.on{background:#eef4ff;border-color:#9bb8ef;color:#1f4fa8}
 </style>
 </head>
 <body>
 <header class="appbar" id="appbar">
  <div class="abrow">
-  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono">v3.7.2</span><small id="seasonTag"></small></div>
+  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono">v3.7.3</span><small id="seasonTag"></small></div>
   <nav class="grps" id="grps" aria-label="메뉴 그룹"><button data-g="sal">영업</button><button data-g="pln">기획</button><button data-g="ops">운항</button><button data-g="ref">기준 정보</button></nav>
   <div class="abr"><span class="lvchip" id="lvChip" hidden></span><span class="savest" id="saveState">불러오는 중…</span><button class="abtn" id="teamBtn">팀 공유 <span id="teamSt" class="tst">연결 안 됨</span></button><button class="abtn" id="helpBtn">도움말</button><button class="abtn" id="fsBtn">전체 화면</button></div>
  </div>
@@ -875,6 +878,7 @@ table.rpt{border-collapse:collapse;width:100%;font-size:11.5px}.rpt th{backgroun
 
   <div class="tools">
     <div class="tg"><span class="lb">기간</span><button class="btn sm" id="dPrev" aria-label="하루 앞으로">◀</button><input type="date" id="dDate" aria-label="시작일"><button class="btn sm" id="dNext" aria-label="하루 뒤로">▶</button><button class="btn sm" id="dToday">오늘</button><select id="dDays" aria-label="일수"></select></div>
+    <div class="tg zmg"><span class="lb">확대</span><button class="btn ico" id="zmOut" title="축소 (Ctrl+마우스 휠)" aria-label="축소">−</button><span class="zmv" id="zmVal" title="화면 폭에 맞춘 크기를 100%로 한 배율">—</span><button class="btn ico" id="zmIn" title="확대 (Ctrl+마우스 휠)" aria-label="확대">＋</button><button class="btn sm" id="zmFit" title="선택한 기간을 화면 폭에 맞춤">맞춤</button></div>
     <div class="tg"><label for="viewSel">마이 바차트</label><select id="viewSel"></select></div>
     <div class="tg"><span class="lb">보기</span><div class="seg" id="segView"><button data-v="ops">스케줄</button><button data-v="sales">영업</button></div><select id="metricSel" aria-label="영업 지표"></select></div>
     <div class="tg"><span class="lb">실시간</span><select id="lvMode2" aria-label="실시간 운항 표시"><option value="0">끔</option><option value="1">표시</option><option value="2">실시간으로 보기</option></select></div>
@@ -1641,7 +1645,7 @@ table.rpt{border-collapse:collapse;width:100%;font-size:11.5px}.rpt th{backgroun
       <section id="h-screen"><h2>3. 화면 구성</h2>
         <table><tr><th>영역</th><th>내용</th></tr>
         <tr><td>요약 칸</td><td class="l">표시 기재, 편수, 공급석, 예약, 평균 예약률, 예상 매출, 시각·기재 변경 수, 결항·미배정, 점검 결과, 영향 승객. 「마이 바차트」로 선택한 범위만 계산합니다.</td></tr>
-        <tr><td>도구 모음</td><td class="l">한 줄에 기간, 마이 바차트, 보기(스케줄/영업), 현지 시각, 「⚙ 보기 설정」(바 안의 시각 · 기종 필터 · 확대 · 바 이동 범위 · 자동 배정), 미배정 편 자동 배정, 되돌리기 ↶ · 다시 실행 ↷, 「인쇄」(14-2장), 「패널」(오른쪽 패널 접기/펴기).</td></tr>
+        <tr><td>도구 모음</td><td class="l">한 줄에 기간, 확대(− ＋ · 맞춤), 마이 바차트, 보기(스케줄/영업), 현지 시각, 「⚙ 보기 설정」(바 안의 시각 · 기종 필터 · 확대 · 바 이동 범위 · 자동 배정), 미배정 편 자동 배정, 되돌리기 ↶ · 다시 실행 ↷, 「인쇄」(14-2장), 「패널」(오른쪽 패널 접기/펴기).</td></tr>
         <tr><td>차트</td><td class="l">맨 위 줄이 UTC, 바로 아래 파란 줄이 선택한 지점의 현지 시각입니다. 왼쪽은 기재(등록부호·기종·좌석·베이스·하루 평균 비행시간), 맨 아래는 미배정 편 줄입니다.</td></tr>
         <tr><td>오른쪽 패널 — 점검 결과</td><td class="l">사용 중인 점검 항목에 해당하는 편 목록. 탭 옆 숫자는 해당 건수입니다. 줄을 누르면 그 편으로 이동합니다.</td></tr>
         <tr><td>오른쪽 패널 — 선택 상세</td><td class="l">누른 편·기재·블록의 내용과 바로 사용할 수 있는 단추. 바를 누르면 이 탭으로 바뀝니다.</td></tr>
@@ -1661,7 +1665,7 @@ table.rpt{border-collapse:collapse;width:100%;font-size:11.5px}.rpt th{backgroun
         <ul><li><b>기간</b>: 선택한 날짜의 0시부터 시작합니다. 0시의 기준은 「현지 시각」에서 선택한 지점입니다. 예) 인천을 선택하면 한국 시각 0시, 파리를 선택하면 파리 시각 0시부터.</li>
         <li><b>시간 줄</b>: 위 UTC, 아래 현지 시각. 실선 세로줄은 UTC 자정, 점선 세로줄은 현지 자정, 분홍 선은 지금 시각입니다.</li>
         <li><b>바 시각</b>: 바 양 끝의 시각을 UTC / 선택한 지점 시각 / 각 공항 현지 시각 중에서 선택합니다. 바가 넓을 때만 표시됩니다.</li>
-        <li><b>확대</b>: 막대를 움직이면 넓어지고, 「기간에 맞춤」을 누르면 선택한 기간이 화면 폭에 맞춰집니다. 7일 이상은 바가 좁아 편명이 숫자만 나오니 필요한 곳을 확대해 보세요.</li>
+        <li><b>확대</b>: 도구 모음의 「확대 − ＋」 버튼으로 바차트를 줄이고 늘립니다(가운데 숫자는 화면 폭에 맞춘 크기를 100%로 한 배율). 바차트 위에서 <b>Ctrl+마우스 휠</b>을 돌리면 마우스가 있는 시각을 기준으로 확대 · 축소되고, 휴대폰에서는 두 손가락으로 벌리거나 오므리면 됩니다. 「맞춤」을 누르면 선택한 기간이 화면 폭에 맞춰집니다. 「⚙ 보기 설정」의 확대 막대로 세밀하게 조정할 수도 있습니다. 날짜(일수)를 바꾸면 화면 폭에 맞춘 상태로 돌아갑니다. 7일 이상은 바가 좁아 편명이 숫자만 나오니 필요한 곳을 확대해 보세요.</li>
         <li><b>긴 기간(21 · 28 · 31일)</b>: 큰 모니터에서 한 달 흐름을 한 화면에서 볼 때 사용합니다. 시간 눈금 간격은 자동으로 넓어지고 날짜만 표시됩니다. 짧은 편은 가는 선으로 보이므로, 자세히 볼 곳은 확대 막대를 움직여 좌우로 넘겨 보세요. 바에 마우스를 올리면 내용이 나옵니다.</li>
         <li><b>세로 전체</b>: 차트 안 스크롤 없이 48대를 모두 펼칩니다.</li>
         <li><b>전체 화면</b>: 맨 위 메뉴 줄 오른쪽 단추. 차트가 화면 높이를 가득 채웁니다. 다시 누르거나 Esc로 돌아옵니다.</li>
@@ -2926,7 +2930,7 @@ function fitHeight(){const dw=$('drawer');if($('pgChart').hidden)return;
 function render(opt){
   opt=opt||{};const U=u(),hw=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hw'))||150;
   if(U.fit)U.pph=Math.max(window.innerWidth<=760?14:1.5,Math.min(130,(chart.clientWidth-hw-2)/(U.days*24)));   // 휴대폰에서는 바가 선이 되지 않게 하한을 두고 좌우로 넘겨 봄
-  ppm=U.pph/60;W=Math.round(H*ppm);$('zoom').value=Math.round(U.pph);
+  ppm=U.pph/60;W=Math.round(H*ppm);$('zoom').value=Math.round(U.pph);{const z=$('zmVal');if(z){const fp=Math.max(.1,(chart.clientWidth-hw-2)/(U.days*24));z.textContent=Math.round(U.pph/fp*100)+'%';}$('zmFit').classList.toggle('on',!!U.fit);}
   const off=zoneOff(zone(),ws+H/2),step=U.pph>=30?1:U.pph>=17?2:U.pph>=9?3:U.pph>=5?6:U.pph>=2.6?12:24;
   V=validate(legs,ws,we);
   const vis=legs.filter(l=>l.arr>ws&&l.dep<we),fR=U.fR,pass=l=>!fR||fR.indexOf(rkey(l))>=0,byT={};
@@ -4894,12 +4898,25 @@ async function init(){
   $('dPrev').addEventListener('click',()=>shift(-1));$('dNext').addEventListener('click',()=>shift(1));
   $('dToday').addEventListener('click',()=>{u().start=today();$('dDate').value=u().start;dirty();refresh();});
   $('dDate').addEventListener('change',e=>{if(e.target.value){u().start=e.target.value;dirty();refresh();}});
-  $('dDays').addEventListener('change',e=>{u().days=Number(e.target.value);dirty();refresh();});
+  $('dDays').addEventListener('change',e=>{u().days=Number(e.target.value);u().fit=1;dirty();refresh();});
   $('metricSel').addEventListener('change',e=>{u().metric=e.target.value;u().view='sales';syncSeg('segView','view');dirty();render();});
   $('tzSel').addEventListener('change',e=>{u().tz=e.target.value;dirty();refresh();});
   $('focusStn').addEventListener('change',e=>{u().focus=e.target.checked?1:0;dirty();render();});
   $('zoom').addEventListener('input',e=>{u().pph=Number(e.target.value);u().fit=0;dirty();render();});
   $('fitBtn').addEventListener('click',()=>{u().fit=1;dirty();render();});
+  // 도구 모음 확대 · 축소 — 기준 시각(가운데 또는 마우스 위치)을 유지
+  const zmTo=(f,ax)=>{const U=u(),hw=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hw'))||150,o=U.pph;
+    const n=Math.max(1.5,Math.min(130,o*f));if(Math.abs(n-o)<.01)return;
+    const a=ax==null?(chart.clientWidth-hw)/2:Math.max(0,ax-hw),t=(chart.scrollLeft+a)/o;
+    U.pph=n;U.fit=0;dirty();render();chart.scrollLeft=Math.max(0,t*n-a);};
+  $('zmIn').addEventListener('click',()=>zmTo(1.25));
+  $('zmOut').addEventListener('click',()=>zmTo(0.8));
+  $('zmFit').addEventListener('click',()=>{u().fit=1;dirty();render();});
+  chart.addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();const r=chart.getBoundingClientRect();zmTo(e.deltaY<0?1.15:1/1.15,e.clientX-r.left);},{passive:false});
+  {let pd=0,pp=0;const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+    chart.addEventListener('touchstart',e=>{if(e.touches.length===2){pd=dist(e.touches);pp=u().pph;}},{passive:true});
+    chart.addEventListener('touchmove',e=>{if(e.touches.length===2&&pd){e.preventDefault();const r=chart.getBoundingClientRect(),cx=(e.touches[0].clientX+e.touches[1].clientX)/2-r.left,f=(pp*dist(e.touches)/pd)/u().pph;if(Math.abs(f-1)>.04)zmTo(f,cx);}},{passive:false});
+    chart.addEventListener('touchend',e=>{if(e.touches.length<2)pd=0;},{passive:true});}
   $('tall').addEventListener('change',e=>{u().tall=e.target.checked?1:0;chart.classList.toggle('tall',e.target.checked);fitHeight();dirty();});
   $('autoProp').addEventListener('change',e=>{u().autoProp=e.target.checked?1:0;dirty();});
   $('autoAsg').addEventListener('change',e=>{u().autoAsg=e.target.checked?1:0;dirty();if(e.target.checked)refresh();});
