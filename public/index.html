@@ -925,7 +925,7 @@ table.rpt{border-collapse:collapse;width:100%;font-size:11.5px}.rpt th{backgroun
 <body>
 <header class="appbar" id="appbar">
  <div class="abrow">
-  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono">v3.8.2</span><small id="seasonTag"></small></div>
+  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono">v3.8.3</span><small id="seasonTag"></small></div>
   <nav class="grps" id="grps" aria-label="메뉴 그룹"><button data-g="sal">영업</button><button data-g="pln">기획</button><button data-g="ops">운항</button><button data-g="ref">기준 정보</button></nav>
   <div class="abr"><span class="lvchip" id="lvChip" hidden></span><span class="savest" id="saveState">불러오는 중…</span><button class="abtn" id="teamBtn">팀 공유 <span id="teamSt" class="tst">연결 안 됨</span></button><button class="abtn" id="helpBtn">도움말</button><button class="abtn" id="fsBtn">전체 화면</button></div>
  </div>
@@ -1758,7 +1758,7 @@ table.rpt{border-collapse:collapse;width:100%;font-size:11.5px}.rpt th{backgroun
         <li><b>바 시각</b>: 바 양 끝의 시각을 UTC / 선택한 지점 시각 / 각 공항 현지 시각 중에서 선택합니다. 바가 넓을 때만 표시됩니다.</li>
         <li><b>확대</b>: 도구 모음의 「확대 − ＋」 버튼으로 바차트를 줄이고 늘립니다(가운데 숫자는 화면 폭에 맞춘 크기를 100%로 한 배율). 바차트 위에서 <b>Ctrl+마우스 휠</b>을 돌리면 마우스가 있는 시각을 기준으로 확대 · 축소되고, 휴대폰에서는 두 손가락으로 벌리거나 오므리면 됩니다. 「맞춤」을 누르면 선택한 기간이 화면 폭에 맞춰집니다. 「⚙ 보기 설정」의 확대 막대로 세밀하게 조정할 수도 있습니다. 날짜(일수)를 바꾸면 화면 폭에 맞춘 상태로 돌아갑니다. 7일 이상은 바가 좁아 편명이 숫자만 나오니 필요한 곳을 확대해 보세요.</li>
         <li><b>긴 기간(21 · 28 · 31일)</b>: 큰 모니터에서 한 달 흐름을 한 화면에서 볼 때 사용합니다. 시간 눈금 간격은 자동으로 넓어지고 날짜만 표시됩니다. 짧은 편은 가는 선으로 보이므로, 자세히 볼 곳은 확대 막대를 움직여 좌우로 넘겨 보세요. 바에 마우스를 올리면 내용이 나옵니다.</li>
-        <li><b>세로 전체</b>: 차트 안 스크롤 없이 48대를 모두 펼칩니다.</li>
+        <li><b>세로 전체</b>: 차트 안 스크롤 없이 51대를 모두 펼칩니다.</li>
         <li><b>전체 화면</b>: 맨 위 메뉴 줄 오른쪽 단추. 차트가 화면 높이를 가득 채웁니다. 다시 누르거나 Esc로 돌아옵니다.</li>
         <li><b>이 지점 편 강조</b>: 선택한 지점을 출발·도착하는 편만 진하게 표시합니다.</li></ul></section>
 
@@ -2014,6 +2014,8 @@ table.rpt{border-collapse:collapse;width:100%;font-size:11.5px}.rpt th{backgroun
 
       <section id="h-fleet"><h2>13. 기재 관리</h2>
         <p>맨 위 「기재」 탭에서 합니다.</p>
+        <p><b>기본 기단(v3.8.3)</b>: 트리니티항공 실제 등록부호 51대 — B777-300ER 2(HL8706 · 8707), A330-300 5(HL8500 · 8501 · 8502 · 8560 · 8561), A330-200 6(HL8708 · 8211 · 8212 · 8227 · 8228 · 8276), B737-8 12(HL8753 · 8754 · 8755 · 8513 · 8514 · 8579 · 8580 · 8581 · 8751 · 8752 · 8769 · 8770), B737-800 26(HL8030 ~ HL8738). 2026년 11월 29일 Flightradar24 · Planespotters 기준이며, 좌석 수는 기종 기본값입니다. 전에 쓰던 임시 번호(333-01 · 332-02 · 7M8-04 · 738-01 등)는 열 때 실제 번호로 자동으로 바뀌고(배정 · 블록 · 마이 바차트 함께), B737-8 3대가 추가됩니다. 직접 고친 기재는 그대로 둡니다. 도입 예정 A330-900neo(HL8748 등)는 아직 넣지 않았습니다 — 도입일을 정해 「기재 추가」로 넣으면 그날부터 배정됩니다.</p>
+        <p class="msg">바차트의 기재 배정은 프로그램의 자동 배정(계획 시뮬레이션)이라 실제 항공사의 기재 운용과 다릅니다. 그래서 실시간 「기재」 꼬리표는 실제 번호를 넣은 뒤에도 나올 수 있습니다(실제로 그 편에 투입된 항공기를 확인하는 용도로 보세요).</p>
         <ul><li><b>기재 추가</b>: 등록부호·기종·좌석(클래스별)·베이스를 입력합니다. 도입일을 입력하면 그날부터만 편이 배정됩니다.</li>
         <li><b>기재 목록</b>: 「기재」 탭을 누르면 맨 위에 전체 기재가 표로 나옵니다. 「수정」을 누르면 아래 칸에 내용이 채워지고, 등록부호 · 기종 · 좌석 · 베이스 · 도입/반납일을 수정한 뒤 「수정 내용 저장」을 누릅니다. 「삭제」를 누르면 확인 창이 열리고, 「확인」을 누르면 삭제되며 그 기재의 편은 다시 자동 배정됩니다.</li>
         <li><b>차트에서 수정</b>: 차트 왼쪽 기재 칸을 누르면 오른쪽 「선택 상세」에서 등록부호, 좌석, 베이스, 도입·반납일을 수정할 수 있습니다. 임시 번호(예: 738-01)를 실제 등록부호로 바꿀 때도 여기서 합니다.</li>
@@ -2343,23 +2345,29 @@ const hhmm=s=>{s=String(s).replace(':','');return Math.floor(+s/100)*60+(+s%100)
 const mmToClock=m=>pad(Math.floor(m/60))+':'+pad(m%60);
 
 /* ═════════ 기준 자료 ═════════ */
-const TYPES={B77W:{name:'B777-300ER',code:'77W',wide:1,seats:368,cab:[40,32,296],own:2},A339:{name:'A330-900',code:'339',wide:1,seats:336,cab:[18,0,318],own:0},A333:{name:'A330-300',code:'333',wide:1,seats:347,cab:[12,0,335],own:5},A332:{name:'A330-200',code:'332',wide:1,seats:246,cab:[18,0,228],own:6},B38M:{name:'B737-8',code:'7M8',wide:0,seats:189,cab:[0,0,189],own:9},B738:{name:'B737-800',code:'738',wide:0,seats:189,cab:[0,0,189],own:26}};
+const TYPES={B77W:{name:'B777-300ER',code:'77W',wide:1,seats:368,cab:[40,32,296],own:2},A339:{name:'A330-900',code:'339',wide:1,seats:336,cab:[18,0,318],own:0},A333:{name:'A330-300',code:'333',wide:1,seats:347,cab:[12,0,335],own:5},A332:{name:'A330-200',code:'332',wide:1,seats:246,cab:[18,0,228],own:6},B38M:{name:'B737-8',code:'7M8',wide:0,seats:189,cab:[0,0,189],own:12},B738:{name:'B737-800',code:'738',wide:0,seats:189,cab:[0,0,189],own:26}};
 const GROUPS=['B77W','A339','A333','A332','B38M','B738'];
 const PTY={NB:'B737',A333:'A330-300',A332:'A330-200',B77W:'B777-300ER',A339:'A330-900'};
 const ALT={B77W:['A332','A333','A339'],A333:['A332','A339'],A332:['A333','A339'],A339:['A333','A332'],NB:[]};
 const PSEAT={NB:189,A333:347,A332:246,B77W:368,A339:336};
 const LOOK=3*1440;
 let DB=null;
+// 실제 등록부호(옛 임시 번호 → 실제 번호 바꿈표의 순서와 같음)
+const REGS={A333:['HL8500','HL8501','HL8502','HL8560','HL8561'],A332:['HL8708','HL8211','HL8212','HL8227','HL8228','HL8276'],
+  B38M:['HL8753','HL8754','HL8755','HL8513','HL8514','HL8579','HL8580','HL8581','HL8751','HL8752','HL8769','HL8770'],
+  B738:['HL8030','HL8056','HL8067','HL8069','HL8070','HL8086','HL8095','HL8098','HL8220','HL8235','HL8300','HL8306','HL8323','HL8324','HL8326','HL8327','HL8329','HL8354','HL8363','HL8378','HL8379','HL8547','HL8564','HL8565','HL8737','HL8738']};
+const REG_MAP=(()=>{const m={};REGS.A333.forEach((r,i)=>m['333-0'+(i+1)]=r);REGS.A332.slice(1).forEach((r,i)=>m['332-0'+(i+2)]=r);REGS.B38M.slice(3,9).forEach((r,i)=>m['7M8-'+pad(i+4)]=r);REGS.B738.forEach((r,i)=>m['738-'+pad(i+1)]=r);return m;})();
 
 function defaultDB(){
   const stn={};for(const c in STN0)stn[c]={n:STN0[c][0],z:STN0[c][1],kr:STN0[c][2]?1:0};
   const tails=[];const T=(id,type,base,o)=>tails.push(Object.assign({id,type,seats:TYPES[type].seats,cab:TYPES[type].cab.slice(),base},o||{}));
+  // 트리니티항공 기단 51대(2026-11-29 확인, Flightradar24 · Planespotters 기준) — 좌석은 기종 기본값
   T('HL8707','B77W','ICN',{known:1});T('HL8706','B77W','ICN',{known:1,seats:294,cab:[59,34,201]});
-  for(let i=1;i<=5;i++)T('333-0'+i,'A333','ICN');
-  T('HL8708','A332','ICN',{known:1,seats:264,cab:[18,0,246]});for(let i=2;i<=6;i++)T('332-0'+i,'A332','ICN');
-  ['HL8753','HL8754','HL8755'].forEach(r=>T(r,'B38M','ICN',{known:1}));for(let i=4;i<=9;i++)T('7M8-'+pad(i),'B38M','ICN');
+  REGS.A333.forEach(r=>T(r,'A333','ICN',{known:1}));
+  REGS.A332.forEach(r=>T(r,'A332','ICN',r==='HL8708'?{known:1,seats:264,cab:[18,0,246]}:{known:1}));
+  REGS.B38M.forEach(r=>T(r,'B38M','ICN',{known:1}));
   const bases=['ICN','ICN','ICN','ICN','ICN','ICN','ICN','ICN','ICN','GMP','GMP','GMP','GMP','GMP','TAE','TAE','TAE','TAE','TAE','CJJ','CJJ','CJJ','PUS','PUS','PUS','KWJ'];
-  for(let i=1;i<=26;i++)T('738-'+pad(i),'B738',bases[i-1]);
+  REGS.B738.forEach((r,i)=>T(r,'B738',bases[i],{known:1}));
   const wide={};for(const k in WIDE_FN)WIDE_FN[k].forEach(n=>wide[n]=k);
   const pats=[];let n=0;
   SCHED_W26.trim().split(/[\n|]/).forEach(r=>{const a=r.trim().split(/\s+/);if(a.length<6)return;
@@ -2976,12 +2984,19 @@ async function saveSplit(){try{const R=await rvPass();if(typeof rv!=='undefined'
       for(const key of target){const m=key.slice(3);if(by[m]){puts[key]=rvOutSales(by[m],false);SMK.add(key);}else{dels.push(key);SMK.delete(key);}}}
     await Store.setMany(puts,dels);}
   catch(e){if(months)months.forEach(m=>F.SDM.add(m));if(all)F.SALL=true;throw e;}}
+// 기재 번호 바꾸기: 배정 · 블록 · 마이 바차트의 참조도 함께
+function tailRename(d,o,id){for(const k in d.inst){const s=d.inst[k];if(s.t===o)s.t=id;if(s.t0===o)s.t0=id;}(d.blocks||[]).forEach(b=>{if(b.tail===o)b.tail=id;});if(d.ui&&d.ui.fT)d.ui.fT=d.ui.fT.map(x=>x===o?id:x);(d.views||[]).forEach(v=>{if(v.fT)v.fT=v.fT.map(x=>x===o?id:x);});}
 function fillDefaults(d){
   const f=defaultDB();for(const k in f)if(d[k]===undefined)d[k]=f[k];for(const k in f.cfg)d.cfg[k]=Object.assign({},f.cfg[k],d.cfg[k]);d.ui=Object.assign({},f.ui,d.ui);
   if(!d.rev){/* v2.0 → v2.1: A330-200 6대, B737-8 9대 */
     if(!d.tails.some(t=>t.id==='332-06')){const i=d.tails.map(t=>t.type).lastIndexOf('A332');d.tails.splice(i+1,0,{id:'332-06',type:'A332',seats:246,cab:[18,0,228],base:'ICN'});}
     const x=d.tails.find(t=>t.id==='7M8-10'&&!t.user&&!t.known);if(x){d.tails=d.tails.filter(t=>t!==x);for(const k in d.inst){const s=d.inst[k];if(s.t==='7M8-10')delete s.t;if(s.t0==='7M8-10')delete s.t0;}d.blocks=d.blocks.filter(b=>b.tail!=='7M8-10');}
     d.rev=21;}
+  if(!d.regFix){/* v3.8.3: 임시 번호(333-01 · 738-01 등)를 실제 등록부호로, B737-8 3대 추가(51대) */
+    const has=new Set(d.tails.map(t=>t.id));
+    for(const t of d.tails){const n=REG_MAP[t.id];if(!n||t.user||t.known||has.has(n))continue;tailRename(d,t.id,n);has.delete(t.id);has.add(n);t.id=n;t.known=1;}
+    REGS.B38M.forEach(r=>{if(!has.has(r)){const i=d.tails.map(t=>t.type).lastIndexOf('B38M');d.tails.splice(i+1,0,{id:r,type:'B38M',seats:189,cab:[0,0,189],base:'ICN',known:1});has.add(r);}});
+    d.regFix=1;}
   return d;
 }
 
