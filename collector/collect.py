@@ -90,6 +90,44 @@ def save_hist(src, now):
     days = sorted(f[:10] for f in os.listdir('out/hist') if f.endswith('.json'))
     json.dump({'days': days, 'upd': now.strftime('%Y-%m-%d %H:%M')}, open('out/hist/index.json', 'w', encoding='utf-8'))
 
+# ── 실측 공급 요약: sup/YYYY-MM-DD.json (모든 항공사, 공항 × 출발/도착별 「항공사|상대 공항」 → [운항, 결항, {기종: 편수}], 400일) ──
+def sup_rows(s):
+    out = {}
+    for r in s['rows']:
+        if str(r.get('codeshare') or '').lower() == 'slave': continue
+        fn = str(r.get('flightId') or r.get('airFln') or '').replace(' ', '').upper()
+        if len(fn) < 3: continue
+        al = fn[:2]
+        oth = str(r.get('airportCode') or r.get('city') or '').upper()
+        if not oth: continue
+        rm = str(r.get('remark') or r.get('rmkKor') or '')
+        k = al + '|' + oth
+        z = out.setdefault(k, [0, 0, {}])
+        if '결항' in rm: z[1] += 1; continue
+        z[0] += 1
+        t = str(r.get('aircraftSubtype') or '').strip().upper()
+        if t: z[2][t] = z[2].get(t, 0) + 1
+    return out
+def save_sup(src, now):
+    if not CFG.get('sup', True): return
+    os.makedirs('out/sup', exist_ok=True)
+    by = {}
+    for s in src:
+        if s.get('err') or not s['rows']: continue
+        by.setdefault(s['date'], {})[s['ap'] + '|' + s['io']] = sup_rows(s)
+    for d, part in by.items():
+        fn = f'out/sup/{d}.json'; old = {}
+        if os.path.exists(fn):
+            try: old = json.load(open(fn, encoding='utf-8')).get('src', {})
+            except Exception: old = {}
+        old.update(part)
+        json.dump({'upd': now.strftime('%Y-%m-%d %H:%M'), 'date': d, 'src': old}, open(fn, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    cut = (now - dt.timedelta(days=CFG.get('sup_keep_days', 400))).strftime('%Y-%m-%d')
+    for f in os.listdir('out/sup'):
+        if f.endswith('.json') and f[:4].isdigit() and f[:10] < cut: os.remove(f'out/sup/{f}')
+    days = sorted(f[:10] for f in os.listdir('out/sup') if f.endswith('.json') and f[:4].isdigit())
+    json.dump({'days': days, 'upd': now.strftime('%Y-%m-%d %H:%M')}, open('out/sup/index.json', 'w', encoding='utf-8'))
+
 def main():
     if not KEY:
         print('DATA_GO_KR_KEY 가 없습니다(저장소 Settings → Secrets and variables → Actions).'); sys.exit(1)
@@ -108,6 +146,8 @@ def main():
                                f'/B551178/flight-status/info?schAirCode={ap}&schIOType={t}&schStTime=0000&schEdTime=2359&type=json', 100))
     out = {'upd': now.strftime('%Y-%m-%d %H:%M'), 'by': 'SkyDesk 실시간 수집(GitHub)', 'src': [x for x in src if x['date'] >= now.strftime('%Y-%m-%d')]}
     os.makedirs('out', exist_ok=True); save_hist(src, now)
+    try: save_sup(src, now)
+    except Exception as e: log.append(f'실측 공급 요약 오류 - {e}')
     # 받은 것이 전혀 없으면(모두 오류) 앞 파일을 덮지 않도록 실패로 끝냄
     ok = sum(len(s['rows']) for s in src)
     os.makedirs('out', exist_ok=True)
