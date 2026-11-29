@@ -61,7 +61,7 @@ def get_all(name, ap, io, date, path, per):
 
 # ── 지난 편 실적 보관: hist/YYYY-MM-DD.json (자사 편만, 화면이 쓰는 항목만, 90일) ──
 KEEP = {'flightid', 'airfln', 'scheduledatetime', 'estimateddatetime', 'actualdatetime', 'std', 'etd', 'sta', 'eta', 'atd', 'ata',
-        'remark', 'rmkkor', 'aircraftregno', 'gatenumber', 'gate', 'airportcode', 'city', 'airport', 'codeshare', 'io', 'line'}
+        'remark', 'rmkkor', 'aircraftregno', 'aircraftsubtype', 'gatenumber', 'gate', 'airportcode', 'city', 'airport', 'codeshare', 'io', 'line'}
 def own_row(r, own):
     f = str(r.get('flightId') or r.get('airFln') or '').replace(' ', '').upper()
     if str(r.get('codeshare') or '').lower() == 'slave': return False
