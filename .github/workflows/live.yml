@@ -20,8 +20,10 @@ jobs:
       - name: 지난 편 실적(hist) · 실측 공급(sup) 이어받기
         run: |
           mkdir -p out
-          if git clone -q --depth 1 -b live-data "https://github.com/${{ github.repository }}.git" prev 2>/dev/null; then if [ -d prev/hist ]; then cp -r prev/hist out/; fi; if [ -d prev/sup ]; then cp -r prev/sup out/; fi; fi
+          if git clone -q --depth 1 -b live-data "https://github.com/${{ github.repository }}.git" prev 2>/dev/null; then if [ -d prev/hist ]; then cp -r prev/hist out/; fi; if [ -d prev/sup ]; then cp -r prev/sup out/; fi; if [ -d prev/wx ]; then cp -r prev/wx out/; fi; if [ -d prev/dem ]; then cp -r prev/dem out/; fi; fi
           rm -rf prev
+      - name: 수요 지표용 엑셀 읽기 모듈
+        run: pip install -q openpyxl
       - name: 수집
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
@@ -32,6 +34,6 @@ jobs:
           git init -q -b live-data
           git config user.name "skydesk-bot"
           git config user.email "skydesk-bot@users.noreply.github.com"
-          git add live.json log.txt hist; if [ -d sup ]; then git add sup; fi
+          git add live.json log.txt hist; if [ -d sup ]; then git add sup; fi; if [ -d wx ]; then git add wx; fi; if [ -d dem ]; then git add dem; fi
           git commit -q -m "실시간 운항 $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" live-data

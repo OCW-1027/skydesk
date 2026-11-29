@@ -170,6 +170,96 @@ def save_sup_month(months, now):
         except Exception: idx[mo] = 0
     json.dump({'months': ms, 'days': idx, 'upd': now.strftime('%Y-%m-%d %H:%M')}, open('out/sup/m/index.json', 'w', encoding='utf-8'))
 
+# ── 공항 기상: wx/latest.json(METAR · TAF 최신) · wx/h/YYYY-MM-DD.json(UTC 날짜별 METAR 원문, 4일) — aviationweather.gov(NOAA), 키 없음 ──
+WX_DEF = ('RKSI RKSS RKPC RKPK RKTN RKJJ RKNY RKTU RKJB RKPU RKJY RKNW RKTH RKPS RKJK '
+          'RJTT RJAA RJBB RJOO RJFF RJCC RJGG ROAH RJFK RJFU RJOM RJOT RJSS RJBE RJNK RJFT RJFO RJCH RJOA RJSN '
+          'ZSPD ZSSS ZBAA ZBAD ZGGG ZSQD ZYTL ZSHC ZYHB ZSYT RCTP RCSS RCKH VHHH VMMC '
+          'VTBS VTBD VTCC VTSP RPLL RPVM RPLC WSSS WMKK WADD WIII VVNB VVTS VVDN VVCR VVPQ VDTI VLVT WBKK '
+          'PGUM PGSN ZMCK UTTT UAAA VIDP OMDB KLAX KJFK KSFO KSEA PHNL YSSY EGLL LFPG EDDF LIRF').split()
+def wx_get(path):
+    req = urllib.request.Request('https://aviationweather.gov/api/data/' + path, headers={'User-Agent': 'SkyDesk-Live/1.0 (ac-note.com)'})
+    with urllib.request.urlopen(req, timeout=40) as r:
+        t = r.read().decode('utf-8', 'replace')
+    return json.loads(t) if t.strip() else []
+def save_wx(now):
+    if not CFG.get('wx_on', True): return
+    ids = CFG.get('wx') or WX_DEF
+    os.makedirs('out/wx/h', exist_ok=True)
+    met, taf, hist = {}, {}, {}
+    for i in range(0, len(ids), 40):
+        part = ','.join(ids[i:i + 40])
+        for m in wx_get(f'metar?ids={part}&format=json&hours=3'):
+            ic = m.get('icaoId'); ot = m.get('obsTime') or 0
+            if not ic: continue
+            hist.setdefault(ic, {})[ot] = m.get('rawOb', '')
+            if ic not in met or ot > met[ic]['t']:
+                met[ic] = {'t': ot, 'raw': m.get('rawOb', ''), 'cat': m.get('fltCat'), 'wd': m.get('wdir'), 'ws': m.get('wspd'), 'wg': m.get('wgst'),
+                           'vis': m.get('visib'), 'wx': m.get('wxString'), 'cl': [[c.get('cover'), c.get('base')] for c in (m.get('clouds') or [])], 'tp': m.get('temp')}
+        for f in wx_get(f'taf?ids={part}&format=json'):
+            ic = f.get('icaoId')
+            if not ic: continue
+            taf[ic] = {'raw': f.get('rawTAF', ''), 'from': f.get('validTimeFrom'), 'to': f.get('validTimeTo'),
+                       'fc': [{'a': x.get('timeFrom'), 'b': x.get('timeTo'), 'ch': x.get('fcstChange'), 'p': x.get('probability'), 'wd': x.get('wdir'), 'ws': x.get('wspd'),
+                               'wg': x.get('wgst'), 'vis': x.get('visib'), 'wx': x.get('wxString'), 'cl': [[c.get('cover'), c.get('base')] for c in (x.get('clouds') or [])]} for x in (f.get('fcsts') or [])]}
+    json.dump({'upd': now.strftime('%Y-%m-%d %H:%M'), 'src': 'aviationweather.gov (NOAA)', 'metar': met, 'taf': taf},
+              open('out/wx/latest.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    by = {}
+    for ic, obs in hist.items():
+        for ot, raw in obs.items():
+            d = dt.datetime.fromtimestamp(ot, dt.timezone.utc).strftime('%Y-%m-%d')
+            by.setdefault(d, {}).setdefault(ic, {})[str(ot)] = raw
+    for d, add in by.items():
+        fn = f'out/wx/h/{d}.json'; old = {}
+        try: old = json.load(open(fn, encoding='utf-8'))
+        except Exception: pass
+        for ic, obs in add.items(): old.setdefault(ic, {}).update(obs)
+        json.dump(old, open(fn, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    cut = (now - dt.timedelta(days=4)).strftime('%Y-%m-%d')
+    for f in os.listdir('out/wx/h'):
+        if f.endswith('.json') and f[:10] < cut: os.remove(f'out/wx/h/{f}')
+    log.append(f'기상 METAR {len(met)}곳 · TAF {len(taf)}곳')
+
+# ── 수요 지표: dem/jnto.json(JNTO 방일 외래객 국적별 · 월별) · dem/fx.json(원/엔 · 엔/달러 월평균) — 하루 한 번 ──
+def dem_due(fn, hours):   # 파일 안의 at(받은 시각, 초)로 판단(이어받기 복사로 파일 시각이 바뀌므로)
+    try: return (time.time() - float(json.load(open(fn, encoding='utf-8')).get('at', 0))) > hours * 3600
+    except Exception: return True
+def save_dem(now):
+    os.makedirs('out/dem', exist_ok=True)
+    if dem_due('out/dem/fx.json', 20):
+        try:
+            req = urllib.request.Request(f'https://api.frankfurter.dev/v1/2013-01-01..{now.strftime("%Y-%m-%d")}?base=JPY&symbols=KRW,USD', headers={'User-Agent': 'SkyDesk-Live/1.0'})
+            R = json.loads(urllib.request.urlopen(req, timeout=60).read().decode())['rates']; m = {}
+            for day, v in R.items():
+                k = (int(day[:4]) - 2013) * 12 + int(day[5:7]) - 1
+                if k >= 0: m.setdefault(k, []).append(v)
+            n = max(m) + 1
+            krw = [round(sum(x['KRW'] for x in m[i]) / len(m[i]) * 100, 2) if i in m else -1 for i in range(n)]
+            usd = [round(len(m[i]) / sum(x['USD'] for x in m[i]), 2) if i in m else -1 for i in range(n)]
+            json.dump({'at': time.time(), 'upd': now.strftime('%Y-%m-%d'), 'src': '유럽중앙은행 기준환율(Frankfurter)', 'krw100jpy': krw, 'jpyusd': usd}, open('out/dem/fx.json', 'w', encoding='utf-8'), ensure_ascii=False)
+            log.append('환율 월평균 갱신')
+        except Exception as e: log.append(f'환율 오류 - {e}')
+    if dem_due('out/dem/jnto.json', 20):
+        try:
+            import re, io, openpyxl
+            ua = {'User-Agent': 'SkyDesk-Live/1.0'}
+            page = urllib.request.urlopen(urllib.request.Request('https://www.jnto.go.jp/statistics/data/visitors-statistics/', headers=ua), timeout=40).read().decode('utf-8', 'replace')
+            hit = re.search(r'href="(/statistics/data/_files/(\d{8})_1615-5\.xlsx)"', page)
+            if not hit: raise RuntimeError('엑셀 링크 없음')
+            raw = urllib.request.urlopen(urllib.request.Request('https://www.jnto.go.jp' + hit.group(1), headers=ua), timeout=60).read()
+            wb = openpyxl.load_workbook(io.BytesIO(raw), read_only=True, data_only=True); c = {}
+            for ws in wb.worksheets:
+                if not ws.title.isdigit() or int(ws.title) < 2013: continue
+                y = int(ws.title)
+                for r in ws.iter_rows(values_only=True):
+                    nm = r[0] if r else None
+                    if not isinstance(nm, str) or '訪日' in nm or nm.startswith('＊'): continue
+                    for i in range(12):
+                        j = 2 + 2 * i
+                        if j < len(r) and isinstance(r[j], (int, float)): c.setdefault(nm.strip(), {})[(y - 2013) * 12 + i] = int(r[j])
+            json.dump({'at': time.time(), 'upd': hit.group(2), 'src': '일본정부관광국(JNTO)', 'c': c}, open('out/dem/jnto.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+            log.append(f'JNTO 방일객 갱신({hit.group(2)} 공표 파일)')
+        except Exception as e: log.append(f'JNTO 오류 - {e}')
+
 def main():
     if not KEY:
         print('DATA_GO_KR_KEY 가 없습니다(저장소 Settings → Secrets and variables → Actions).'); sys.exit(1)
@@ -190,6 +280,10 @@ def main():
     os.makedirs('out', exist_ok=True); save_hist(src, now)
     try: save_sup(src, now)
     except Exception as e: log.append(f'실측 공급 요약 오류 - {e}')
+    try: save_wx(now)
+    except Exception as e: log.append(f'기상 오류 - {e}')
+    try: save_dem(now)
+    except Exception as e: log.append(f'수요 지표 오류 - {e}')
     # 받은 것이 전혀 없으면(모두 오류) 앞 파일을 덮지 않도록 실패로 끝냄
     ok = sum(len(s['rows']) for s in src)
     os.makedirs('out', exist_ok=True)
