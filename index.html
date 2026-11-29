@@ -1174,7 +1174,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 <body>
 <header class="appbar" id="appbar">
  <div class="abrow">
-  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono" title="빌드 3.15.0 (2026-11-29)">v1.0</span><small id="seasonTag"></small></div>
+  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono" title="빌드 3.15.1 (2026-11-29)">v1.0</span><small id="seasonTag"></small></div>
   <nav class="grps" id="grps" aria-label="메뉴 그룹"><button data-g="sal">영업</button><button data-g="pln">기획</button><button data-g="ops">운항</button><button data-g="ref">기준 정보</button></nav>
   <div class="abr"><span class="lvchip" id="lvChip" hidden></span><span class="savest" id="saveState">불러오는 중…</span><button class="abtn" id="teamBtn">팀 공유 <span id="teamSt" class="tst">연결 안 됨</span></button><button class="abtn" id="helpBtn">도움말</button><button class="abtn" id="fsBtn">전체 화면</button></div>
  </div>
@@ -1662,7 +1662,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
       </div>
       <div class="form span2">
         <h3>프로그램 정보</h3>
-        <p class="msg">SkyDesk Commercial <b>v1.0</b> · 빌드 3.15.0 (2026-11-29) · © ac-note.com. 화면 위쪽의 「v1.0」은 사용법 영상과 같은 공개판 번호이고, 빌드 번호는 고친 내용을 구분하는 관리용 번호입니다. 문의할 때는 빌드 번호를 함께 알려 주세요.</p>
+        <p class="msg">SkyDesk Commercial <b>v1.0</b> · 빌드 3.15.1 (2026-11-29) · © ac-note.com. 화면 위쪽의 「v1.0」은 사용법 영상과 같은 공개판 번호이고, 빌드 번호는 고친 내용을 구분하는 관리용 번호입니다. 문의할 때는 빌드 번호를 함께 알려 주세요.</p>
       </div>
       <div class="form span2">
         <h3>글자 크기</h3>
@@ -2033,7 +2033,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
         <tr><td>오른쪽 패널 — 점검 결과</td><td class="l">사용 중인 점검 항목에 해당하는 편 목록. 탭 옆 숫자는 해당 건수입니다. 줄을 누르면 그 편으로 이동합니다.</td></tr>
         <tr><td>오른쪽 패널 — 선택 상세</td><td class="l">누른 편·기재·블록의 내용과 바로 사용할 수 있는 단추. 바를 누르면 이 탭으로 바뀝니다.</td></tr>
         <tr><td>오른쪽 패널 — 마이 바차트</td><td class="l">기재 · 노선을 선택해 나만의 보기로 저장합니다(→ <a href="#" class="hlnk" data-hj="h-view">마이 바차트</a>).</td></tr>
-        <tr><td>맨 위 메뉴</td><td class="l">남색 줄의 그룹 네 개 — <b>영업</b>(오늘 할 일 · 영업 대시보드 · 예약 입력 · 운임 비교) · <b>기획</b>(노선망 · 공항 정보 · 슬롯 관리 · 시장 분석) · <b>운항</b>(바차트 · 지점 현황 · 실시간 운항) · <b>기준 정보</b>(스케줄 · 기재 · 설정). 그룹을 누르면 바로 아래 흰 줄에 그 그룹의 화면 탭이 표시되고, 마지막으로 보던 화면이 열립니다. 주황 점 · 숫자는 확인할 건수가 있다는 표시입니다(→ <a href="#" class="hlnk" data-hj="h-todo">오늘 할 일 · 입력 현황</a>). 오른쪽에 저장 상태, 「팀 공유」, 「도움말」, 「전체 화면」. 관리자가 사용자별로 화면을 제한하면 허용된 그룹과 탭만 표시됩니다(→ <a href="#" class="hlnk" data-hj="h-share">여러 사람이 함께 사용하기</a>).</td></tr>
+        <tr><td>맨 위 메뉴</td><td class="l">남색 줄의 그룹 네 개 — <b>영업</b>(오늘 할 일 · 영업 대시보드 · 예약 입력 · 운임 비교) · <b>기획</b>(노선망 · 공항 정보 · 슬롯 관리 · 시장 분석 · 공급 동향(최신)) · <b>운항</b>(바차트 · 지점 현황 · 실시간 운항) · <b>기준 정보</b>(스케줄 · 기재 · 설정). 그룹을 누르면 바로 아래 흰 줄에 그 그룹의 화면 탭이 표시되고, 마지막으로 보던 화면이 열립니다. 주황 점 · 숫자는 확인할 건수가 있다는 표시입니다(→ <a href="#" class="hlnk" data-hj="h-todo">오늘 할 일 · 입력 현황</a>). 오른쪽에 저장 상태, 「팀 공유」, 「도움말」, 「전체 화면」. 관리자가 사용자별로 화면을 제한하면 허용된 그룹과 탭만 표시됩니다(→ <a href="#" class="hlnk" data-hj="h-share">여러 사람이 함께 사용하기</a>).</td></tr>
         <tr><td>처음 보이는 화면</td><td class="l">프로그램을 열면 기본으로 「오늘 할 일」이 먼저 표시됩니다. 「설정 → 처음 보이는 화면」에서 바차트 · 영업 대시보드 · 노선망 등 다른 화면으로 바꿀 수 있습니다(PC별 설정).</td></tr>
         <tr><td>글자 크기</td><td class="l">「설정 → 글자 크기」에서 <b>보통 · 크게 · 더 크게</b>를 고르면 메뉴 · 표 · 버튼 · 입력 칸 · 도움말 글자가 함께 커집니다(PC별 설정). 바차트의 바 안 글자는 칸 높이에 맞춰 고정되어 있으므로 도구 모음의 「확대」로 키워 보세요.</td></tr>
         <tr><td>맨 아래 줄</td><td class="l">면책 안내. 전문은 「설정」 탭에 있습니다.</td></tr></table></section>
@@ -2043,6 +2043,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
         <li><b>바 이동</b>: 실수로 이동되는 것을 막기 위해 기본 설정에서는 터치로 이동되지 않습니다. 「⚙ 보기 설정」의 「터치로 바 이동」을 켠 동안에만 끌어서 이동할 수 있습니다.</li>
         <li><b>예약 입력 창</b>: 조건 칸이 접힌 채로 열립니다. 「조건 · 일괄 입력 펴기」로 공항 · 기간 · 입력 항목을 선택하고 다시 접으면 표를 넓게 볼 수 있습니다.</li>
         <li><b>영업 대시보드 · 도움말 · 팀 공유</b>: 창 안에서 위아래로 밀어 봅니다. 넓은 표는 표 안에서 좌우로 밉니다.</li>
+        <li><b>뒤로 가기</b>: 휴대폰의 「뒤로」(또는 브라우저 ← 버튼)를 누르면 사이트를 나가지 않고 바로 전에 보던 화면으로 돌아갑니다. 도움말 · 사용법 영상이 열려 있으면 먼저 그 창이 닫힙니다. 처음 연 화면에서 뒤로를 누르면 「한 번 더 누르면 나갑니다」 알림이 나오고, 한 번 더 누르면 나갑니다.</li>
         <li><b>지원하지 않는 기능</b>: 팀 공유 폴더 연결, 백업 파일 내보내기는 PC의 크롬 · 엣지에서 합니다. 휴대폰에서 입력한 값은 그 휴대폰에만 저장됩니다.</li></ul></section>
 
       <section id="h-time"><h2>4. 기간 · 시간 · 확대</h2>
@@ -2532,7 +2533,8 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
           <li>실시간 운항의 받는 방법이 「웹 주소」가 아니어도, 기본 수집 주소(GitHub)에서 받습니다. 「다시 받기」로 최신 자료를 받습니다.</li></ul>
       </section>
       <section id="h-faq"><h2>18. 자주 묻는 것</h2>
-        <dl><dt>실시간 운항 정보가 들어오지 않습니다.</dt><dd>「실시간 운항 → 받은 자료 확인」에서 오류를 확인하세요. 인증키(일반 인증키) · 활용 신청 승인 여부(신청 직후에는 1~2시간 걸릴 수 있음), 공유 폴더 방식이면 「실시간_운항.json」의 저장 시각(작업 스케줄러 실행 여부), Apps Script 방식이면 웹 앱 주소와 액세스 「모든 사용자」를 확인합니다. 자사 편이 0건이면 「실제 항공사 코드」를 확인하세요.</dd>
+        <dl><dt>뒤로를 누르면 사이트를 나가 버립니다.</dt><dd>빌드 3.15.1부터는 「뒤로」를 누르면 전에 보던 화면 · 도움말로 돌아갑니다. 처음 연 화면에서는 「한 번 더 누르면 나갑니다」 알림이 먼저 나옵니다. 그래도 바로 나간다면 페이지를 새로 고쳐 최신판인지(「설정 → 프로그램 정보」의 빌드 번호) 확인하세요.</dd>
+        <dt>실시간 운항 정보가 들어오지 않습니다.</dt><dd>「실시간 운항 → 받은 자료 확인」에서 오류를 확인하세요. 인증키(일반 인증키) · 활용 신청 승인 여부(신청 직후에는 1~2시간 걸릴 수 있음), 공유 폴더 방식이면 「실시간_운항.json」의 저장 시각(작업 스케줄러 실행 여부), Apps Script 방식이면 웹 앱 주소와 액세스 「모든 사용자」를 확인합니다. 자사 편이 0건이면 「실제 항공사 코드」를 확인하세요.</dd>
         <dt>운임을 자동으로 가져올 수는 없나요?</dt><dd>판매 사이트는 자동 수집을 허용하지 않거나 공개 API가 없는 경우가 많아, 이 프로그램은 사이트를 바로 여는 링크와 「주간 조사」 표로 만들었습니다. 주요 노선만 주 1회 조사해도 운임 추이를 팀이 함께 볼 수 있습니다. 회사가 운임 데이터를 따로 받게 되면 「개별 조회 · 기록」의 엑셀 붙여 넣기로 넣을 수 있습니다.</dd>
         <dt>글자가 작아서 읽기 어렵습니다.</dt><dd>「설정 → 글자 크기」에서 「크게」나 「더 크게」를 고르세요. 바차트의 바 안 글자는 「확대 ＋」나 Ctrl+마우스 휠로 키웁니다. 브라우저 전체를 키우려면 Ctrl와 ＋를 함께 눌러도 됩니다.</dd>
         <dt>매주 주간 보고서를 따로 써야 하나요?</dt><dd>아니요. 「영업 대시보드 → 보고서 → 한눈 요약 (매주 자동)」이 열 때마다 최신 자료로 다시 만들어집니다. 그대로 「인쇄 · PDF로 저장」하거나 「메일용 요약 복사」로 보내고, 필요하면 「담당자 의견」만 적으세요. 「범위」에서 지역이나 노선을 골라 담당 범위만 볼 수 있습니다.</dd>
@@ -2554,7 +2556,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
         <dt>편이 맨 아래 미배정 줄에 있습니다.</dt><dd>배정할 기재가 없다는 뜻입니다. 편도만 등록했거나(기재가 돌아오지 못함), 기종이 부족하거나, 지상시간이 부족한 경우입니다. 스케줄을 수정한 뒤 「미배정 편 자동 배정」을 누르세요.</dd>
         <dt>예약률 숫자가 실제와 다릅니다.</dt><dd>자료를 입력하지 않은 편은 예시값입니다. 「예약 입력」 탭 → 「엑셀 · 파일 · 집계」에서 「자료 없는 편에 예시값 표시」를 끄면 입력 자료만 표시됩니다.</dd>
         <dt>날짜가 하루 어긋나 보입니다.</dt><dd>기간과 날짜 표시는 선택한 지점의 현지 시각 기준입니다. 영업 자료의 출발일은 항상 출발지 현지 날짜입니다.</dd>
-        <dt>여러 사람이 같은 내용을 보려면?</dt><dd>「10. 여러 사람이 함께 사용하기」의 팀 공유 폴더를 연결하면 영업 자료 · 목표 · 대장 · 메모가 자동으로 합쳐지고, 스케줄 · 기재는 관리자가 팀 기준으로 올려 통일합니다.</dd>
+        <dt>여러 사람이 같은 내용을 보려면?</dt><dd><a href="#" class="hlnk" data-hj="h-share">여러 사람이 함께 사용하기</a>의 팀 공유 폴더를 연결하면 영업 자료 · 목표 · 대장 · 메모가 자동으로 합쳐지고, 스케줄 · 기재는 관리자가 팀 기준으로 올려 통일합니다.</dd>
         <dt>내 칸이 회색으로 잠겨 있습니다.</dt><dd>권한 관리가 켜져 있고 담당 공항이 아닌 편이거나, 등록된 이름으로 로그인하지 않은 상태입니다. 「팀 공유 · 사용자」에서 이름과 비밀번호를 확인하세요.</dd>
         <dt>대시보드 숫자가 전부 비슷합니다.</dt><dd>미입력 편은 예시값이기 때문입니다. 화면 위에 「미입력 n편은 예시값」이라고 표시됩니다. 「예약 입력」 탭 → 「엑셀 · 파일 · 집계」에서 예시값 표시를 끄면 입력 자료만으로 계산합니다.</dd>
         <dt>휴대폰에서 사용할 수 있나요?</dt><dd>조회와 예약 입력이 가능합니다. 예약 입력 창은 조건 칸이 접힌 상태로 열려 표를 넓게 볼 수 있으며, 「조건 · 일괄 입력 펴기」로 공항 · 기간 · 입력 항목을 바꿉니다. 표는 좌우 · 위아래로 밀어 봅니다(출발 시각 · 기종 열은 휴대폰에서 숨겨집니다). 바차트는 손가락으로 밀면 화면이 이동하고, 바를 누르면 선택됩니다. 바를 이동하려면 「⚙ 보기 설정」의 「터치로 바 이동」을 켜세요. 팀 공유 폴더 연결과 파일 내보내기는 PC의 크롬 · 엣지에서만 됩니다.</dd>
@@ -3952,7 +3954,7 @@ function tmTabSet(v){$('tmLink').hidden=v!=='link';$('tmUsers').hidden=v!=='user
 function openTeam(tab){$('tmMe').value=u().me||'';$('team').hidden=false;tmTabSet(tab||'link');}
 function closeTeam(){$('team').hidden=true;fillRev();if(!$('dash').hidden)renderDash();else if(!$('entry').hidden)renderEntry();else refresh();}
 function initTeam(){
-  $('dsClose').addEventListener('click',closeDash);$('dsEntry').addEventListener('click',()=>{$('dash').hidden=true;tipHide();openEntry();});
+  $('dsClose').addEventListener('click',()=>{closeDash();histPush('');});$('dsEntry').addEventListener('click',()=>{$('dash').hidden=true;tipHide();openEntry();histPush('');});
   $('dsTab').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>dsTabSet(b.dataset.v)));
   ['dsSpan','dsStn','dsCat','dsGrp'].forEach(id=>$(id).addEventListener('change',()=>{if(id==='dsGrp')ds.sort=null;renderDash();}));
   ['dsFrom','dsTo'].forEach(id=>$(id).addEventListener('change',()=>{$('dsSpan').value='';renderDash();}));
@@ -5988,8 +5990,8 @@ function vidParse(u){u=String(u||'').trim();let m=/drive\.google\.com\/(?:file\/
   m=/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{11})/.exec(u);
   if(m)return {kind:'yt',id:m[1],embed:`https://www.youtube-nocookie.com/embed/${m[1]}?rel=0`,open:`https://www.youtube.com/watch?v=${m[1]}`,dl:''};
   if(/^https:\/\/.+\.(mp4|webm)(\?.*)?$/i.test(u))return {kind:'file',embed:u,open:u,dl:u};return null;}
-function vidOpen(k){const M=vidMap();$('vid').hidden=false;document.body.classList.add('modal');vidList(k);vidPlay(k&&M[k]?k:Object.keys(M).find(x=>vidParse(M[x]))||null);}
-function vidClose(){$('vid').hidden=true;$('vidBox').innerHTML='';if($('help').hidden)document.body.classList.remove('modal');}
+function vidOpen(k){const M=vidMap();$('vid').hidden=false;histPush('vid');document.body.classList.add('modal');vidList(k);vidPlay(k&&M[k]?k:Object.keys(M).find(x=>vidParse(M[x]))||null);}
+function vidClose(){histOvOff('vid');$('vid').hidden=true;$('vidBox').innerHTML='';if($('help').hidden)document.body.classList.remove('modal');}
 function vidList(cur){const M=vidMap();$('vidList').innerHTML=VCH.map(([k,t])=>{const ok=!!vidParse(M[k]);return `<button data-vk="${k}" class="${k===cur?'on':''}" ${ok?'':'disabled'}><span class="no">${k==='0'?'▶':k==='00'?'시작':k+'장'}</span>${esc(t)}${ok?'':' <small>링크 없음</small>'}</button>`;}).join('');}
 function vidPlay(k){const M=vidMap(),v=k!=null?vidParse(M[k]):null,box=$('vidBox');document.querySelectorAll('#vidList button').forEach(b=>b.classList.toggle('on',b.dataset.vk===k));
   const ch=VCH.find(x=>x[0]===k);$('vidTitle').textContent=ch?(k==='0'?'전체 영상':k==='00'?'시작 — '+ch[1]:ch[0]+'장 '+ch[1]):'사용법 영상';
@@ -6027,6 +6029,8 @@ function helpBuild(){const body=$('helpBody');if(!body||body.dataset.built)retur
   try{helpTblTag(body);}catch(e){}
   // 장 번호: 원문 번호는 지우고 목차(묶음) 순서대로 1, 2, 3 … 다시 매김
   const ord=HGRP.flatMap(g=>g[1]);
+  // 본문도 목차 순서대로 다시 놓음(원문 순서와 무관하게 스크롤 순서 = 목차 순서)
+  {const rk=id=>{const k=ord.indexOf(id);return k<0?999:k;};[...body.children].filter(x=>x.tagName==='SECTION').map((x,i)=>[x,i]).sort((p,q)=>rk(p[0].id)-rk(q[0].id)||p[1]-q[1]).forEach(p=>body.appendChild(p[0]));}
   body.querySelectorAll('section').forEach(sec=>{const h2=sec.querySelector('h2');if(!h2)return;
     const m=/^\s*([\d]+(?:-\d+)?)\.\s*(.*)$/.exec(h2.firstChild&&h2.firstChild.nodeType===3?h2.firstChild.textContent:'');
     if(m)h2.firstChild.textContent=m[2];const k=ord.indexOf(sec.id);if(k>=0){const no=String(k+1);h2.insertAdjacentHTML('afterbegin',`<span class="hno">${no}</span>`);sec.dataset.no=no;}
@@ -6068,7 +6072,7 @@ function helpSearch(q){q=q.trim().toLowerCase();const secs=[...$('helpBody').que
   $('helpQn').textContent=q?`${n}개 장`:'';if(q&&n){const f=secs.find(s=>!s.hidden);if(f)f.scrollIntoView({block:'start'});}}
 function helpZoom(src,alt){let z=$('hzbox');if(!z){z=document.createElement('div');z.id='hzbox';z.className='hzbox';z.innerHTML='<img alt=""><button class="btn pri">닫기</button>';document.body.appendChild(z);z.addEventListener('click',()=>z.hidden=true);}
   z.querySelector('img').src=src;z.querySelector('img').alt=alt;z.hidden=false;}
-function helpOpen(id){helpBuild();$('help').hidden=false;helpImgs();if(id){const s=$(id);if(s){s.hidden=false;setTimeout(()=>s.scrollIntoView({block:'start'}),30);}}}
+function helpOpen(id){helpBuild();$('help').hidden=false;histPush('help');helpImgs();if(id){const s=$(id);if(s){s.hidden=false;setTimeout(()=>s.scrollIntoView({block:'start'}),30);}}}
 
 /* 휴대폰에서 표를 카드처럼 쌓아 보이도록 표마다 모양을 표시(머리줄 이름 → data-th) */
 function helpTblTag(root){root.querySelectorAll('table').forEach(t=>{const hr=t.rows[0];if(!hr)return;const H=[...hr.cells].map(c=>c.tagName==='TH'?c.textContent.trim():'');if(!H.some(Boolean))return;t.classList.add('hstk');hr.classList.add('hhd');
@@ -6266,7 +6270,22 @@ function go(t){
     else if(t==='sched'){fillSelects();renderPats();renderChx();}
     else if(t==='fleet')renderFleet();
     else if(t==='cfg'){renderCfg();renderDataState();renderTrash();}}
-  syncTabs();}
+  syncTabs();histPush('');}
+/* ── 브라우저 「뒤로」: 화면 이동 · 도움말 · 영상을 방문 기록에 남겨, 뒤로 누르면 사이트를 나가지 않고 앞 화면으로 ── */
+const HIST={on:0,pop:0,skip:0};
+function histPush(ov){if(!HIST.on||HIST.pop)return;try{const pg=curPage(),c=history.state||{};ov=ov||'';if(c.sd&&!c.root&&c.pg===pg&&(c.ov||'')===ov)return;history.pushState({sd:1,pg,ov},'');}catch(e){}}
+function histOvOff(ov){if(HIST.pop)return;try{const c=history.state||{};if(c.sd&&c.ov===ov){HIST.skip=1;history.back();}}catch(e){}}
+function helpHide(){$('help').hidden=true;histOvOff('help');}
+function histInit(){try{history.replaceState({sd:1,root:1},'');HIST.on=1;history.pushState({sd:1,pg:curPage(),ov:''},'');}catch(e){return;}
+  window.addEventListener('popstate',e=>{if(HIST.skip){HIST.skip=0;return;}const s=e.state||{};HIST.pop=1;
+    try{if(!$('vid').hidden&&s.ov!=='vid')vidClose();
+      if(!$('help').hidden&&s.ov!=='help'&&s.ov!=='vid')$('help').hidden=true;
+      if(!$('team').hidden)closeTeam();if(!$('prn').hidden)closePrn();if(!$('cfm').hidden&&typeof cfmDone==='function'&&cfmDone)cfmDone(false);
+      if(s.root){noticeMsg('뒤로를 한 번 더 누르면 SkyDesk에서 나갑니다.');return;}
+      if(!s.sd)return;
+      if(s.pg&&s.pg!==curPage())go(s.pg);
+      if(s.ov==='help'&&$('help').hidden)helpOpen();}
+    catch(err){console.error(err);}finally{HIST.pop=0;}});}
 /* ── 오늘 할 일 ── */
 const td={more:{}};
 function todoCalc(st){const t0=today(),d0=dnum(t0),L=genLegs((d0-1)*1440,(d0+TODO.ahead+2)*1440).filter(l=>l.date>=t0&&dnum(l.date)-d0<=TODO.ahead&&(!st||l.from===st||l.to===st));const T=todoList(L,t0,{stn:st});T.ovw=(u().ovw||[]).slice();T.n+=T.ovw.length;T.sl=canPage('slot')?sltDue(t0,30):[];T.n+=T.sl.length;T.fs=canPage('fare')&&svCfg()?svStat(svWeek(),1).rts.filter(x=>x.done<x.tot):[];T.n+=T.fs.length;T.lv=lvMode()&&LV.upd&&Date.now()-LV.upd<3*3600e3?lvRows().filter(r=>(!st||r.l.from===st||r.l.to===st)&&((r.o&&(r.o.st==='CNL'||r.o.st==='DIV'))||r.d>=30||r.im)).slice(0,30):[];T.n+=T.lv.length;return T;}
@@ -6394,7 +6413,7 @@ async function init(){
   {const hd=()=>{const a=$('appbar');if(a)document.documentElement.style.setProperty('--hdrh',a.offsetHeight+'px');};hd();window.addEventListener('resize',hd);setTimeout(hd,800);}
   $('helpBtn').addEventListener('click',()=>{helpOpen();$('helpClose').focus();});
   $('legend').addEventListener('click',e=>{const b=e.target.closest('[data-hgo]');if(!b)return;helpOpen(lvMode()&&lvView()?'h-live':b.dataset.hgo);});
-  $('helpClose').addEventListener('click',()=>{$('help').hidden=true;$('helpBtn').focus();});
+  $('helpClose').addEventListener('click',()=>{helpHide();$('helpBtn').focus();});
   // 나만의 바차트
   document.querySelectorAll('[data-pk]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.pk,U=u();if(k==='t-all')U.fT=null;else if(k==='t-none')U.fT=[];else if(k==='r-all')U.fR=null;else U.fR=[];fillPickers();dirty();render();}));
   $('pickRq').addEventListener('input',fillPickers);
@@ -6403,7 +6422,7 @@ async function init(){
   $('vDel').addEventListener('click',async()=>{if(!curView){$('vMsg').textContent='「마이 바차트」에서 삭제할 보기를 먼저 선택하세요.';return;}if(!(await ask(`마이 바차트 「${curView}」 — ${DELQ}`)))return;{const v=DB.views.find(x=>x.name===curView);if(v)toTrash('view',`마이 바차트 「${curView}」`,v);}DB.views=DB.views.filter(v=>v.name!==curView);$('vMsg').textContent=`「${curView}」 삭제됨`;curView='';applyView(null);});
   // 영업: 예약 입력 창
   $('enStn').innerHTML=`<option value="">전체 공항</option>`+Object.keys(DB.stn).sort((a,b)=>(DB.stn[a].kr||0)-(DB.stn[b].kr||0)||(a<b?-1:1)).map(c=>`<option value="${c}">${c} ${esc(DB.stn[c].n)}</option>`).join('');
-  $('enClose').addEventListener('click',closeEntry);
+  $('enClose').addEventListener('click',()=>{closeEntry();histPush('');});
   ['enStn','enTy','enItem','enUnit','enTyCol'].forEach(id=>$(id).addEventListener('change',()=>{renderEntry();dirty();}));$('enQ').addEventListener('input',renderEntry);
   const spanEnd=()=>{const v=$('enSpan').value,s=$('enStart').value||u().start;if(!v)return;if(v==='season'){const sn=DB.seasons.find(x=>x.from<=s&&x.to>=s);$('enEnd').value=sn?sn.to:dstr(dnum(s)+89);}else{$('enEnd').value=dstr(dnum(s)+(+v)-1);u().en.span=+v;}};
   $('enSpan').addEventListener('change',()=>{spanEnd();renderEntry();dirty();});
@@ -6513,13 +6532,14 @@ async function init(){
   arm($('rsOps'),()=>{DB.inst={};DB.blocks=[];UNDO.length=0;REDO.length=0;sel=null;dirty();refresh();$('dataMsg').textContent='변경한 시각·기재·결항·블록을 삭제하고 다시 자동 배정했습니다. 스케줄·기재·영업 자료·메모는 그대로 유지됩니다.';});
   arm($('rsAll'),()=>{DB=defaultDB();salesFlag(true);UNDO.length=0;REDO.length=0;sel=null;curView='';fillSelects();fillPickers();syncControls();renderCfg();$('snSel').value=DB.seasons[0].id;renderPats();dirty();refresh();$('dataMsg').textContent='처음 상태(공개 시간표 기본값)로 되돌렸습니다.';});
   // 키보드
-  document.addEventListener('keydown',e=>{if(!$('cfm').hidden){if(e.key==='Escape'){e.preventDefault();cfmDone&&cfmDone(false);}return;}if(e.key==='Escape'&&!$('help').hidden){$('help').hidden=true;return;}if(e.key==='Escape'&&!$('team').hidden){closeTeam();return;}if(e.key==='Escape'&&!$('gdlg').hidden){closeG();return;}if(e.key==='Escape'&&!$('dash').hidden){closeDash();return;}if(!$('dash').hidden||!$('team').hidden)return;if(e.key==='Escape'&&!$('entry').hidden){closeEntry();return;}if(!$('entry').hidden)return;if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  document.addEventListener('keydown',e=>{if(!$('cfm').hidden){if(e.key==='Escape'){e.preventDefault();cfmDone&&cfmDone(false);}return;}if(e.key==='Escape'&&!$('help').hidden){helpHide();return;}if(e.key==='Escape'&&!$('team').hidden){closeTeam();return;}if(e.key==='Escape'&&!$('gdlg').hidden){closeG();return;}if(e.key==='Escape'&&!$('dash').hidden){closeDash();histPush('');return;}if(!$('dash').hidden||!$('team').hidden)return;if(e.key==='Escape'&&!$('entry').hidden){closeEntry();histPush('');return;}if(!$('entry').hidden)return;if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click();return;}
     if(e.key==='Escape'){sel=null;swap=null;render();return;}
     if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&sel&&sel.kind==='leg'){const l=legById(sel.id);if(!l)return;e.preventDefault();begin();moveLegs(legs,[l.id],(e.key==='ArrowRight'?1:-1)*(e.shiftKey?30:5),null);end();dirty();refresh();}});
   let rz=null;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{fitHeight();if(u().fit&&!drag)render();},200);});
   refresh();fitHeight();window.addEventListener('load',()=>fitHeight());
   {const h=homePg();if(h!=='chart'||!canPage('chart'))go(canPage(h)?h:PAGES.find(canPage)||'chart');setTimeout(()=>todoBadge(),1200);setTimeout(()=>{try{tourMaybe();}catch(e){}},1600);}
+  histInit();
   const now=Date.now()/60000;if(now>ws&&now<we&&!u().fit)chart.scrollLeft=Math.max(0,px(now)-160);
   setInterval(()=>{if(!drag&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||''))render();},60000);
   if(d){saveMsg('저장된 내용을 불러왔습니다');if(d.rev!==undefined)dirty();}else saveNow();
