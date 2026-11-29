@@ -141,6 +141,34 @@ def save_sup(src, now):
         if f.endswith('.json') and f[:4].isdigit() and f[:10] < cut: os.remove(f'out/sup/{f}')
     days = sorted(f[:10] for f in os.listdir('out/sup') if f.endswith('.json') and f[:4].isdigit())
     json.dump({'days': days, 'upd': now.strftime('%Y-%m-%d %H:%M')}, open('out/sup/index.json', 'w', encoding='utf-8'))
+    save_sup_month(sorted({d[:7] for d in by}), now)
+
+def save_sup_month(months, now):
+    # 월별 묶음: 그달 일별 파일을 합친 sup/m/YYYY-MM.json — 시장 분석의 월별 실측(운항 · 결항 · 기종 · 기번)용, 지우지 않고 계속 쌓음
+    os.makedirs('out/sup/m', exist_ok=True)
+    for mo in months:
+        src, regs, days = {}, {}, []
+        for f in sorted(os.listdir('out/sup')):
+            if not (f.endswith('.json') and f[:7] == mo): continue
+            try: o = json.load(open(f'out/sup/{f}', encoding='utf-8'))
+            except Exception: continue
+            days.append(f[:10]); regs.update(o.get('regs') or {})
+            for sk, rows in (o.get('src') or {}).items():
+                S = src.setdefault(sk, {})
+                for rk, z in rows.items():
+                    t = S.setdefault(rk, [0, 0, {}, {}, 0])
+                    t[0] += z[0]; t[1] += z[1]; t[4] += 1   # t[4] = 자료가 있는 날 수
+                    for k, v in (z[2] or {}).items(): t[2][k] = t[2].get(k, 0) + v
+                    for k, v in (z[3] if len(z) > 3 else {}).items(): t[3][k] = t[3].get(k, 0) + v
+        if not days: continue
+        json.dump({'upd': now.strftime('%Y-%m-%d %H:%M'), 'month': mo, 'days': days, 'src': src, 'names': SUP_NAMES, 'regs': regs},
+                  open(f'out/sup/m/{mo}.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    ms = sorted(f[:7] for f in os.listdir('out/sup/m') if f.endswith('.json') and f[:4].isdigit())
+    idx = {}
+    for mo in ms:
+        try: idx[mo] = len(json.load(open(f'out/sup/m/{mo}.json', encoding='utf-8')).get('days', []))
+        except Exception: idx[mo] = 0
+    json.dump({'months': ms, 'days': idx, 'upd': now.strftime('%Y-%m-%d %H:%M')}, open('out/sup/m/index.json', 'w', encoding='utf-8'))
 
 def main():
     if not KEY:
