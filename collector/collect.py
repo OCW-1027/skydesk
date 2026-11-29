@@ -92,6 +92,7 @@ def save_hist(src, now):
 
 # ── 실측 공급 요약: sup/YYYY-MM-DD.json (모든 항공사, 공항 × 출발/도착별 「항공사|상대 공항」 → [운항, 결항, {기종: 편수}], 400일) ──
 SUP_NAMES = {}
+SUP_REGS = {}
 def sup_rows(s):
     out = {}
     for r in s['rows']:
@@ -110,6 +111,11 @@ def sup_rows(s):
         z[0] += 1
         t = str(r.get('aircraftSubtype') or '').strip().upper()
         if t: z[2][t] = z[2].get(t, 0) + 1
+        g = str(r.get('aircraftRegNo') or '').replace('-', '').replace(' ', '').upper()
+        if g:   # 기번(등록부호)별 운항 수 · 기번 → 항공사 · 기종(좌석 배치표용, 인천 자료만 있음)
+            if len(z) < 4: z.append({})
+            z[3][g] = z[3].get(g, 0) + 1
+            SUP_REGS[g] = [al, t]
     return out
 def save_sup(src, now):
     if not CFG.get('sup', True): return
@@ -119,12 +125,17 @@ def save_sup(src, now):
         if s.get('err') or not s['rows']: continue
         by.setdefault(s['date'], {})[s['ap'] + '|' + s['io']] = sup_rows(s)
     for d, part in by.items():
-        fn = f'out/sup/{d}.json'; old = {}
+        fn = f'out/sup/{d}.json'; old = {}; regs = {}
         if os.path.exists(fn):
-            try: old = json.load(open(fn, encoding='utf-8')).get('src', {})
-            except Exception: old = {}
+            try:
+                o = json.load(open(fn, encoding='utf-8')); old = o.get('src', {}); regs = o.get('regs', {}) or {}
+            except Exception: old = {}; regs = {}
         old.update(part)
-        json.dump({'upd': now.strftime('%Y-%m-%d %H:%M'), 'date': d, 'src': old, 'names': SUP_NAMES}, open(fn, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+        for rows in part.values():   # 그날 자료에 나온 기번만 기번 → [항공사, 기종]으로 남김
+            for z in rows.values():
+                for g in (z[3] if len(z) > 3 else {}):
+                    if g in SUP_REGS: regs[g] = SUP_REGS[g]
+        json.dump({'upd': now.strftime('%Y-%m-%d %H:%M'), 'date': d, 'src': old, 'names': SUP_NAMES, 'regs': regs}, open(fn, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     cut = (now - dt.timedelta(days=CFG.get('sup_keep_days', 400))).strftime('%Y-%m-%d')
     for f in os.listdir('out/sup'):
         if f.endswith('.json') and f[:4].isdigit() and f[:10] < cut: os.remove(f'out/sup/{f}')
