@@ -1163,7 +1163,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 <body>
 <header class="appbar" id="appbar">
  <div class="abrow">
-  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono" title="빌드 3.13.0 (2026-11-29)">v1.0</span><small id="seasonTag"></small></div>
+  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono" title="빌드 3.14.0 (2026-11-29)">v1.0</span><small id="seasonTag"></small></div>
   <nav class="grps" id="grps" aria-label="메뉴 그룹"><button data-g="sal">영업</button><button data-g="pln">기획</button><button data-g="ops">운항</button><button data-g="ref">기준 정보</button></nav>
   <div class="abr"><span class="lvchip" id="lvChip" hidden></span><span class="savest" id="saveState">불러오는 중…</span><button class="abtn" id="teamBtn">팀 공유 <span id="teamSt" class="tst">연결 안 됨</span></button><button class="abtn" id="helpBtn">도움말</button><button class="abtn" id="fsBtn">전체 화면</button></div>
  </div>
@@ -1641,7 +1641,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
       </div>
       <div class="form span2">
         <h3>프로그램 정보</h3>
-        <p class="msg">SkyDesk Commercial <b>v1.0</b> · 빌드 3.13.0 (2026-11-29) · © ac-note.com. 화면 위쪽의 「v1.0」은 사용법 영상과 같은 공개판 번호이고, 빌드 번호는 고친 내용을 구분하는 관리용 번호입니다. 문의할 때는 빌드 번호를 함께 알려 주세요.</p>
+        <p class="msg">SkyDesk Commercial <b>v1.0</b> · 빌드 3.14.0 (2026-11-29) · © ac-note.com. 화면 위쪽의 「v1.0」은 사용법 영상과 같은 공개판 번호이고, 빌드 번호는 고친 내용을 구분하는 관리용 번호입니다. 문의할 때는 빌드 번호를 함께 알려 주세요.</p>
       </div>
       <div class="form span2">
         <h3>글자 크기</h3>
@@ -2483,6 +2483,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
           <li><b>편당 공급석(기재 크기)</b>: 탑승객 상위 12개 항공사의 편당 공급석을 지금(막대)과 비교 기간(눈금)으로 비교합니다. 커지면 대형기를 넣고 있다는 뜻입니다.</li>
           <li><b>계절성 — 수요 지수</b>: 계절성 표 위 「수요 지수」를 누르면 지역별 월평균 탑승객을 100으로 놓고 달마다 지수로 보여 줍니다(100보다 크면 주황 = 성수기, 작으면 파랑 = 비수기). 12개월 이상을 고르면 정확합니다.</li>
           <li><b>도시로 묶기</b>: 「비교」 옆 「도시로 묶기」를 켜면 같은 도시의 여러 공항(나리타 · 하네다 → 도쿄, 푸둥 · 훙차오 → 상하이 등)과 공항 코드가 바뀐 곳(울란바토르 ULN → UBN, 청두 CTU → TFU, 씨엠립 REP → SAI)을 한 노선으로 묶습니다. 공항 코드가 바뀌어 「운항 중단 + 신규 취항」으로 잘못 잡히는 것을 막을 수 있습니다.</li>
+          <li><b>실측 공급 — 실시간 수집</b>: 실시간 운항 수집(15분마다)이 날짜별로 남기는 <b>모든 항공사</b>의 운항 편 · 결항 · 기종 요약으로 최근 7일 · 28일의 주간 운항과 주간 공급석을 노선별 · 항공사별로 보여 줍니다. 공개 통계(몇 달 늦게 나옴)보다 빠른 「이번 주 공급」 지표입니다. 인천공항 편은 실제 기종(77W · 321 · 738 등)의 대표 좌석으로, 다른 공항 편은 시장 자료의 항공사 · 노선 편당 공급석으로 계산한 추정치이며, 「앞 7일 대비」로 증감을 봅니다. 자료는 2026-11-29부터 쌓이고 400일 보관합니다. 실시간 수집 「웹 주소」 방식일 때 받습니다.</li>
         </ul>
         <h3>2024년 9월 이후 이어 가기(공개 자료 + 공급석 추정)</h3>
         <p>기본 자료는 2024년 8월까지입니다. 그 뒤는 공개 통계로 <b>운항 · 탑승객</b>을 받고, 공개 통계에 없는 <b>공급석은 「공급석 추정표」로 계산</b>해 이어 붙입니다. 이어 붙인 구간은 그래프에 노란 바탕과 「추정 →」, 요약 위에 「추정 포함」 안내가 나옵니다.</p>
@@ -5458,6 +5459,8 @@ function mkRender(){
   {const A=Object.keys(al).filter(a=>al[a].f>0&&al[a].s>0&&alC[a]&&alC[a].f>0&&alC[a].s>0).sort((a,b)=>al[b].p-al[a].p).slice(0,12).map(a=>{const x=al[a],c=alC[a],g=x.s/x.f,gc=c.s/c.f;return {a,g,gc,d:(g/gc-1)*100,gi:(D.aInf[D.A.indexOf(a)]||{g:'X'}).g};});
    const mx=Math.max(1,...A.map(o=>Math.max(o.g,o.gc)));
    h+=`<div class="card" id="mkGauge"><h3>편당 공급석(기재 크기) <small>탑승객 상위 12개 항공사 · 선택 기간 vs ${cmpN} · 커지면 대형기 투입</small></h3><div class="mkhb">${A.map(o=>`<button class="mkhr mkgr" data-mkal="${esc(o.a)}"><span class="l"><span class="mono">${esc(o.a)}</span> ${esc((MKAL[o.a]||[''])[0])}</span><span class="t"><i style="width:${(o.g/mx*100).toFixed(1)}%;background:${MKGC[o.gi]}"></i><u style="left:${(o.gc/mx*100).toFixed(1)}%"></u></span><span class="v">${Math.round(o.g)}석</span>${mkDTxt(o.d)}</button>`).join('')||'<p class="msg">비교할 자료가 없습니다.</p>'}</div><div class="mkhh"><span></span><span>막대 = 지금 · 눈금 = ${cmpN}</span><span>편당</span><span>증감</span></div></div>`;}
+  // 실측 공급(실시간 수집)
+  h+=msupCard();
   // 계절성(지역 × 월 탑승률 / 수요 지수)
   h+=`<div class="card mkwide"><h3>계절성 — 지역별 월 ${MK.hmv==='idx'?'수요 지수':'탑승률'} <div class="seg" id="mkHmv"><button data-v="lf" aria-pressed="${MK.hmv!=='idx'}">탑승률</button><button data-v="idx" aria-pressed="${MK.hmv==='idx'}">수요 지수</button></div> <small>${mkYm(F.from)} ~ ${mkYm(F.to)} · ${MK.hmv==='idx'?'월평균 탑승객 = 100, 100보다 크면 성수기(12개월 이상 고르면 정확)':'진할수록 높음'} · 칸 위에 마우스를 올리면 탑승객</small></h3><div id="mkHm" class="mkhm"></div></div>`;
   // 노선 표
@@ -5553,6 +5556,7 @@ function mkWire(){const F=MK.f,el=$('mkBody');
   el.querySelectorAll('#mkDim button').forEach(b=>b.onclick=()=>{MK.dim=b.dataset.v;mkRender();});
   const x=$('mkRtX');if(x)x.onclick=()=>{MK.route=null;mkRender();};
   const ec=$('mkEstCfg');if(ec)ec.onclick=()=>mkcOpen();
+  try{msupWire();}catch(e){}
   el.querySelectorAll('#mkHmv button').forEach(b=>b.onclick=()=>{MK.hmv=b.dataset.v;mkRender();});
   el.querySelectorAll('#mkOver tr[data-mkrt]').forEach(r=>r.onclick=()=>{MK.route=r.dataset.mkrt;mkRender();setTimeout(()=>{const d=$('mkRd');if(d)d.scrollIntoView({block:'start',behavior:'smooth'});},50);});
   $('mkRtT').addEventListener('click',e=>{const s=e.target.closest('[data-mks]');if(s){const k=s.dataset.mks;if(MK.sort===k)MK.dir=-MK.dir;else{MK.sort=k;MK.dir=['k','nm','cty','reg','top'].includes(k)?1:-1;}mkRtTable();return;}
@@ -5796,6 +5800,53 @@ function mkSeatEst(D,C){if(!D)return;C=C||(DB&&DB.mkCfg)||{al:{},rt:{}};const ca
   for(let i=D.pubAt;i<D.n;i++){const a=D.A[D.a[i]],rk=a+'|'+D.O[D.o[i]]+'-'+D.D[D.d[i]],m=cr[rk],am=ca[a];let spf=0,e=4;
     if(m&&m.s){spf=m.s;e=3;}else if(am&&am.s&&am.all){spf=am.s;e=3;}else if(D.spfR[rk]){spf=D.spfR[rk];e=1;}else if(am&&am.s){spf=am.s;e=3;}else if(D.spfA[a]){spf=D.spfA[a];e=2;}
     D.e[i]=e;D.s[i]=spf>0&&D.pf[i]>0?Math.round(spf*D.pf[i]):(D.pf[i]>0?-1:-1);if(D.pf[i]<=0&&D.f[i]>0)D.s[i]=-1;}}
+
+/* ── 실측 공급(실시간 수집 sup/날짜.json): 모든 항공사의 하루 운항 · 기종 → 주간 운항 · 공급석 ──
+   인천: 기종(aircraftSubtype)이 있어 기종별 좌석으로 계산, 한국공항공사 공항: 기종이 없어 시장 자료의 편당 공급석(노선 → 항공사 평균 → 189석)으로 추정 */
+const MSUP={days:7,by:'rt',q:'',c:{},idx:null,at:0,busy:false,err:''};
+// 기종 코드(IATA) → 기본 좌석(대표 배치). 항공사마다 다를 수 있음
+const MSUP_TS={'738':189,'7M8':189,'73H':189,'7M9':189,'737':149,'739':215,'73J':189,'320':180,'32N':186,'321':220,'32Q':232,'319':144,'32A':180,'32B':220,
+  '332':260,'333':300,'339':290,'330':280,'359':300,'351':350,'350':310,'388':407,'380':407,'744':400,'74H':368,'772':300,'77W':350,'773':350,'777':320,'778':350,'779':400,
+  '788':242,'781':330,'78J':330,'789':280,'78X':320,'787':270,'763':240,'764':250,'E90':100,'E95':120,'E75':76,'223':130,'221':110,'AT7':70,'DH4':74,'CR9':76};
+const msupBase=()=>{let d='';try{d=lvCfg().drv||'';}catch(e){}if(!/live\.json(\?.*)?$/.test(d))d=LVRAW;return d.replace(/live\.json(\?.*)?$/,'sup/');};
+async function msupLoad(force){if(MSUP.busy)return;const now=Date.now();if(!force&&MSUP.idx&&now-MSUP.at<15*60e3)return;MSUP.busy=true;MSUP.err='';
+  try{const b=msupBase(),r=await fetch(b+'index.json?t='+Math.floor(now/600000),{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);MSUP.idx=JSON.parse((await r.text()).replace(/^﻿/,''));
+    const want=(MSUP.idx.days||[]).slice(-56),t1=dstr(dnum(today())-1);
+    await Promise.all(want.map(async d=>{const c=MSUP.c[d];if(c&&(d<t1||now-c.at<15*60e3))return;try{const x=await fetch(b+d+'.json?t='+Math.floor(now/600000),{cache:'no-store'});if(!x.ok)throw 0;MSUP.c[d]={at:now,o:JSON.parse((await x.text()).replace(/^﻿/,''))};}catch(e){}}));
+    MSUP.at=now;}catch(e){MSUP.err='실측 공급 자료를 받지 못했습니다('+(e.message||e)+'). 실시간 수집 「웹 주소」가 연결되어 있어야 합니다.';}
+  MSUP.busy=false;}
+function msupSeat(al,kr,oth,types,n){const D=MK.d;let s=0,k=0;for(const t in types){const v=MSUP_TS[t];if(v){s+=v*types[t];k+=types[t];}}
+  if(k>=n)return {s,e:'기종'};const rest=n-k;let pf=null;const ic=(typeof MKIATA!=='undefined'&&MKIATA[al])||al;
+  if(D&&D.spfR){pf=D.spfR[ic+'|'+kr+'-'+oth]||D.spfR[ic+'|'+oth+'-'+kr]||D.spfA[ic]||null;}
+  return {s:s+rest*(pf||189),e:k?'기종+추정':pf?'시장 자료':'기본값'};}
+// 기간(최근 N일 · 바로 앞 N일)의 노선 · 항공사별 합계
+function msupAgg(n){const ds=(MSUP.idx&&MSUP.idx.days||[]).filter(d=>MSUP.c[d]),cur=ds.slice(-n),pre=ds.slice(-2*n,-n),one=(days)=>{const R={};let nd=0;
+    for(const d of days){const o=MSUP.c[d].o,src=o.src||{},col=new Set(Object.keys(src).map(k=>k.split('|')[0]));nd++;
+      for(const sk in src){const [ap,io]=sk.split('|'),rows=src[sk];for(const rk in rows){const [al,oth]=rk.split('|'),z=rows[rk],kro=isKR(oth);
+        if(kro&&!(io==='D'||!col.has(oth)))continue;   // 국내선은 한 번만(출발 쪽, 출발 공항을 받지 않으면 도착 쪽)
+        const key=kro&&ap>oth?oth+'-'+ap:ap+'-'+oth,kr=kro?ap:ap,ot=kro?oth:oth;const x=R[al+'|'+key]||(R[al+'|'+key]={al,rk:key,kr,ot,f:0,c:0,t:{},s:0,e:{}});
+        x.f+=z[0];x.c+=z[1];for(const t in z[2])x.t[t]=(x.t[t]||0)+z[2][t];}}}
+    for(const k in R){const x=R[k],q=msupSeat(x.al,x.kr,x.ot,x.t,x.f);x.s=q.s;x.ev=q.e;}return {R,nd};};
+  return {cur:one(cur),pre:one(pre),from:cur[0],to:cur[cur.length-1],nPre:pre.length};}
+function msupHtml(){if(!MSUP.idx&&!MSUP.err)return `<p class="msg">${MSUP.busy?'실측 공급 자료를 받는 중…':'자료를 아직 받지 않았습니다.'}</p>`;if(MSUP.err)return `<p class="neg">${esc(MSUP.err)}</p>`;
+  const A=msupAgg(MSUP.days),C=A.cur,P=A.pre,wk=v=>C.nd?v/C.nd*7:NaN,wkP=v=>P.nd?v/P.nd*7:NaN;if(!C.nd)return '<p class="msg">아직 쌓인 날짜가 없습니다. 수집은 15분마다 돌고, 날짜별 요약은 2026-11-29부터 쌓입니다.</p>';
+  const q=MSUP.q.trim().toUpperCase(),G={};const gk=x=>MSUP.by==='al'?x.al:x.rk;
+  for(const k in C.R){const x=C.R[k],g=gk(x);const z=G[g]||(G[g]={k:g,f:0,c:0,s:0,t:{},al:{},rk:{},kr:x.kr,ot:x.ot,ev:{}});z.f+=x.f;z.c+=x.c;z.s+=x.s;z.al[x.al]=(z.al[x.al]||0)+x.f;z.rk[x.rk]=(z.rk[x.rk]||0)+x.f;for(const t in x.t)z.t[t]=(z.t[t]||0)+x.t[t];z.ev[x.ev]=(z.ev[x.ev]||0)+x.f;}
+  const GP={};for(const k in P.R){const x=P.R[k],g=gk(x);const z=GP[g]||(GP[g]={f:0,s:0});z.f+=x.f;z.s+=x.s;}
+  const nm=g=>{if(MSUP.by==='al'){const ic=(typeof MKIATA!=='undefined'&&MKIATA[g])||g;return `<b class="mono">${esc(g)}</b> ${esc((MKAL[ic]||[''])[0])}`;}const [a,b]=g.split('-'),o=isKR(a)?b:a;let n='';try{n=MK.d?mkDI(o).nm:'';}catch(e){}if(!n||n===o)n=(APT[o]||STN0[o]||[''])[0]||'';return `<b class="mono">${esc(g)}</b> ${esc(n)}`;};
+  let rows=Object.values(G).filter(z=>!q||(z.k+' '+Object.keys(z.al).join(' ')+' '+Object.keys(z.rk).join(' ')).toUpperCase().indexOf(q)>=0||nm(z.k).toUpperCase().indexOf(q)>=0).sort((a,b)=>b.s-a.s);
+  const tot=rows.reduce((t,z)=>t+z.s,0),totF=rows.reduce((t,z)=>t+z.f,0),totC=rows.reduce((t,z)=>t+z.c,0);rows=rows.slice(0,40);
+  const top=o=>Object.keys(o).sort((a,b)=>o[b]-o[a]).slice(0,3).map(k=>`${esc(k)} ${o[k]}`).join(' · ');
+  const ev=o=>{const k=Object.keys(o).sort((a,b)=>o[b]-o[a])[0];return k||'';};
+  return `<div class="kpis mkk"><div class="kpi"><span>주간 운항(편)</span><b>${mkFmt(wk(totF))}</b><small>${C.nd}일 자료를 7일로 환산</small></div><div class="kpi"><span>주간 공급석(추정)</span><b>${mkFmt(wk(tot))}</b><small>기종별 좌석 · 시장 자료 편당 공급석</small></div><div class="kpi"><span>결항</span><b>${mkFmt(totC)}</b><small>${A.from} ~ ${A.to}</small></div></div>
+  <div class="tscroll"><table class="msupt"><tr><th>${MSUP.by==='al'?'항공사':'노선'}</th><th>${MSUP.by==='al'?'주요 노선(편)':'항공사(편)'}</th><th>주간 운항</th><th>주간 공급석</th><th>점유</th><th>주요 기종</th><th>앞 ${MSUP.days}일 대비</th><th>좌석 근거</th></tr>${rows.map(z=>{const p=GP[z.k];return `<tr><td class="l">${nm(z.k)}</td><td class="l"><small>${MSUP.by==='al'?top(z.rk):top(z.al)}</small></td><td>${mkFmt(wk(z.f))}</td><td>${mkFmt(wk(z.s))}</td><td>${tot?(z.s/tot*100).toFixed(1)+'%':'–'}</td><td class="l"><small>${top(z.t)||'–'}</small></td><td>${p&&p.s?mkDTxt((wk(z.s)/wkP(p.s)-1)*100):'–'}</td><td class="c"><small>${esc(ev(z.ev))}</small></td></tr>`;}).join('')}</table></div>`;}
+function msupCard(){return `<div class="card mkwide" id="mkSup"><h3>실측 공급 — 실시간 수집 <small>모든 항공사의 실제 운항 편 · 기종으로 계산한 최근 공급(공개 통계보다 빠름) · ${(()=>{const d=MSUP.idx&&(MSUP.idx.days||[]).slice(-1)[0],c=d&&MSUP.c[d];if(!c)return '인천 + 한국공항공사 공항';const a=[...new Set(Object.keys(c.o.src||{}).map(k=>k.split('|')[0]))];return a.length+'개 공항('+a.join(' · ')+')';})()}</small><span class="mkfill"></span><div class="seg" id="msupD">${[7,28].map(n=>`<button data-v="${n}" aria-pressed="${MSUP.days===n}">최근 ${n}일</button>`).join('')}</div><div class="seg" id="msupB"><button data-v="rt" aria-pressed="${MSUP.by==='rt'}">노선별</button><button data-v="al" aria-pressed="${MSUP.by==='al'}">항공사별</button></div><label class="fld mkq"><input type="text" id="msupQ" placeholder="공항 · 항공사 코드" value="${esc(MSUP.q)}"></label><button class="btn sm" id="msupR">다시 받기</button></h3><div id="msupBody">${msupHtml()}</div><p class="msg">주간 값 = 받은 날짜의 합계를 7일로 환산. 인천공항 편은 실제 기종(예: 77W · 321 · 738)의 대표 좌석으로, 다른 공항 편은 시장 자료의 항공사 · 노선 편당 공급석으로 계산합니다(좌석 배치는 항공사마다 달라 추정치). 국내선은 한 번만 셉니다. 공동운항 중복은 인천은 빼고, 다른 공항은 자료에 구분이 없어 포함될 수 있습니다.</p></div>`;}
+function msupWire(){const el=$('mkSup');if(!el)return;const re=()=>{const b=$('msupBody');if(b)b.innerHTML=msupHtml();const h=el.querySelector('h3 small');if(h){const t=document.createElement('div');t.innerHTML=msupCard();const n=t.querySelector('h3 small');if(n)h.innerHTML=n.innerHTML;}};
+  el.querySelectorAll('#msupD button').forEach(b=>b.onclick=()=>{MSUP.days=+b.dataset.v;el.querySelectorAll('#msupD button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));re();});
+  el.querySelectorAll('#msupB button').forEach(b=>b.onclick=()=>{MSUP.by=b.dataset.v;el.querySelectorAll('#msupB button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));re();});
+  $('msupQ').addEventListener('input',e=>{MSUP.q=e.target.value;re();});
+  $('msupR').onclick=async()=>{const b=$('msupBody');if(b)b.innerHTML='<p class="msg">받는 중…</p>';await msupLoad(true);re();};
+  if(!MSUP.idx&&!MSUP.busy&&!MSUP.err)msupLoad(false).then(re);}
 
 /* ── 사용법 영상: 도움말에서 장별로 바로 보기(구글 드라이브 · 유튜브 링크) ── */
 // 영상 장 ↔ 도움말 장. 링크는 VID0(프로그램에 넣어 배포) → DB.vid(이 컴퓨터에서 붙여 넣은 링크) 순서로 씀
