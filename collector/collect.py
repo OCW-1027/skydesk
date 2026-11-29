@@ -172,10 +172,23 @@ def save_sup_month(months, now):
 
 # ── 공항 기상: wx/latest.json(METAR · TAF 최신) · wx/h/YYYY-MM-DD.json(UTC 날짜별 METAR 원문, 4일) — aviationweather.gov(NOAA), 키 없음 ──
 WX_DEF = ('RKSI RKSS RKPC RKPK RKTN RKJJ RKNY RKTU RKJB RKPU RKJY RKNW RKTH RKPS RKJK '
-          'RJTT RJAA RJBB RJOO RJFF RJCC RJGG ROAH RJFK RJFU RJOM RJOT RJSS RJBE RJNK RJFT RJFO RJCH RJOA RJSN '
-          'ZSPD ZSSS ZBAA ZBAD ZGGG ZSQD ZYTL ZSHC ZYHB ZSYT RCTP RCSS RCKH VHHH VMMC '
-          'VTBS VTBD VTCC VTSP RPLL RPVM RPLC WSSS WMKK WADD WIII VVNB VVTS VVDN VVCR VVPQ VDTI VLVT WBKK '
-          'PGUM PGSN ZMCK UTTT UAAA VIDP OMDB KLAX KJFK KSFO KSEA PHNL YSSY EGLL LFPG EDDF LIRF').split()
+          # 일본
+          'RJTT RJAA RJBB RJOO RJFF RJCC RJGG ROAH RJFK RJFU RJOM RJOT RJSS RJBE RJNK RJFT RJFO RJCH RJOA RJSN RJSK RJSA RJEC RJCK RJCB RJCM RJNT RJNS RJBD RJOK RJOB RJOS RJOR RJOH RJFM RJFR RJKA ROMY ROIG RJDC RJSF RJSI RJNW RJTH '
+          # 중국 · 대만 · 홍콩 · 마카오 · 몽골
+          'ZSPD ZSSS ZBAA ZBAD ZGGG ZGSZ ZSQD ZYTL ZSHC ZYHB ZSYT ZYTX ZYCC ZYYJ ZSNJ ZSWX ZSNB ZSAM ZSFZ ZSJN ZBTJ ZBSJ ZHCC ZHHH ZUUU ZUTF ZUCK ZPPP ZLXY ZJSY ZJHK ZGHA ZGNN ZWWW ZSOF ZSWH '
+          'RCTP RCSS RCKH RCMQ RCNN VHHH VMMC ZMCK ZMUB '
+          # 동남아
+          'VTBS VTBD VTCC VTSP VTSM VTCT VTUD RPLL RPVM RPLC RPMD RPVK RPSP WSSS WMKK WMKP WMKC WBKK WBGG WADD WIII WARR WIMM VVNB VVTS VVDN VVCR VVPQ VVCI VVDL VDPP VDSA VDTI VLVT VLLB VYYY WBSB RPLB '
+          # 남아시아 · 중앙아 · 러시아 극동
+          'VIDP VABB VOBL VOMM VECC VOHS VCBI VNKT VRMM VGHS OPKC OPLA UTTT UAAA UACC UAFM UHWW UHHH UUEE '
+          # 중동
+          'OMDB OMAA OMDW OTHH OERK OEJN OBBI OKKK LTFM LTAI LLBG '
+          # 유럽
+          'EGLL EGKK LFPG EDDF EDDM LIRF LIMC LEMD LEBL EHAM EBBR LSZH LOWW EKCH ESSA ENGM EFHK EPWA LKPR LHBP LPPT EIDW LGAV LIRN UUDD '
+          # 북미 · 하와이 · 괌
+          'KLAX KJFK KSFO KSEA KORD KATL KDFW KIAD KBOS KLAS KDEN KIAH KMIA KEWR KPHX KSAN KMSP KDTW KPDX PHNL PHOG PANC PGUM PGSN PGRO CYVR CYYZ CYUL CYYC MMMX MMUN '
+          # 오세아니아 · 남미 · 아프리카
+          'YSSY YMML YBBN YPPH YBCS NZAA NZCH NFFN PTRO PKMJ SBGR SCEL SAEZ SPJC FAOR HECA HAAB DNMM GMMN').split()
 def wx_get(path):
     req = urllib.request.Request('https://aviationweather.gov/api/data/' + path, headers={'User-Agent': 'SkyDesk-Live/1.0 (ac-note.com)'})
     with urllib.request.urlopen(req, timeout=40) as r:
@@ -235,9 +248,40 @@ def save_dem(now):
             n = max(m) + 1
             krw = [round(sum(x['KRW'] for x in m[i]) / len(m[i]) * 100, 2) if i in m else -1 for i in range(n)]
             usd = [round(len(m[i]) / sum(x['USD'] for x in m[i]), 2) if i in m else -1 for i in range(n)]
-            json.dump({'at': time.time(), 'upd': now.strftime('%Y-%m-%d'), 'src': '유럽중앙은행 기준환율(Frankfurter)', 'krw100jpy': krw, 'jpyusd': usd}, open('out/dem/fx.json', 'w', encoding='utf-8'), ensure_ascii=False)
+            kmap = {}
+            try:
+                req2 = urllib.request.Request(f'https://api.frankfurter.dev/v1/2013-01-01..{now.strftime("%Y-%m-%d")}?base=KRW&symbols=JPY,USD,SGD,THB,HKD,CNY,PHP,AUD,MYR,IDR', headers={'User-Agent': 'SkyDesk-Live/1.0'})
+                R2 = json.loads(urllib.request.urlopen(req2, timeout=60).read().decode())['rates']; m2 = {}
+                for day, v in R2.items():
+                    k = (int(day[:4]) - 2013) * 12 + int(day[5:7]) - 1
+                    if k >= 0: m2.setdefault(k, []).append(v)
+                n2 = max(m2) + 1; U = {'JPY': 100, 'IDR': 100}
+                for cur in ['JPY', 'USD', 'SGD', 'THB', 'HKD', 'CNY', 'PHP', 'AUD', 'MYR', 'IDR']:
+                    kmap[cur] = [round(sum(U.get(cur, 1) / x[cur] for x in m2[i] if x.get(cur)) / len(m2[i]), 2) if i in m2 else -1 for i in range(n2)]
+            except Exception as e: log.append(f'통화별 환율 오류 - {e}')
+            json.dump({'at': time.time(), 'upd': now.strftime('%Y-%m-%d'), 'src': '유럽중앙은행 기준환율(Frankfurter)', 'krw100jpy': krw, 'jpyusd': usd, 'krw': kmap}, open('out/dem/fx.json', 'w', encoding='utf-8'), ensure_ascii=False)
             log.append('환율 월평균 갱신')
         except Exception as e: log.append(f'환율 오류 - {e}')
+    if dem_due('out/dem/sg.json', 20):
+        try:
+            ua = {'User-Agent': 'Mozilla/5.0 (compatible; SkyDesk-Live/1.0; +https://ac-note.com)', 'Accept': 'application/json'}
+            SGR = [('1', 'ALL', '전체'), ('1.3.2', 'KR', '한국'), ('1.3.1', 'JP', '일본'), ('1.2.1', 'CN', '중국'), ('1.2.3', 'TW', '대만'), ('1.2.2', 'HK', '홍콩'), ('1.1.2', 'ID', '인도네시아'), ('1.1.3', 'MY', '말레이시아'), ('1.1.5', 'PH', '필리핀'), ('1.1.6', 'TH', '태국'), ('1.1.7', 'VN', '베트남'), ('1.4.2', 'IN', '인도'), ('1.6.2', 'US', '미국'), ('1.8.1', 'AU', '호주'), ('1.7.14', 'GB', '영국')]
+            MON = {m: i for i, m in enumerate(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'])}
+            c, upd = {}, ''
+            for no, code, nm in SGR:
+                d = json.loads(urllib.request.urlopen(urllib.request.Request(f'https://tablebuilder.singstat.gov.sg/api/table/tabledata/M550001?seriesNoORrowNo={no}&limit=3000', headers=ua), timeout=40).read().decode())['Data']
+                upd = d.get('dataLastUpdated') or upd; arr = {}
+                for col in d['row'][0]['columns']:
+                    y, mo = col['key'].split(); k = (int(y) - 2013) * 12 + MON[mo]
+                    try:
+                        if k >= 0: arr[k] = int(float(col['value']))
+                    except Exception: pass
+                if arr: c[code] = [nm, [arr.get(i, -1) for i in range(max(arr) + 1)]]
+                time.sleep(0.3)
+            if '/' in upd: upd = '-'.join(reversed(upd.split('/')))
+            json.dump({'at': time.time(), 'upd': upd, 'src': '싱가포르관광청(STB) · SingStat M550001', 'c': c}, open('out/dem/sg.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+            log.append(f'싱가포르 방문객 갱신 {len(c)}개 국적')
+        except Exception as e: log.append(f'싱가포르 방문객 오류 - {e}')
     if dem_due('out/dem/jnto.json', 20):
         try:
             import re, io, openpyxl
