@@ -91,6 +91,7 @@ def save_hist(src, now):
     json.dump({'days': days, 'upd': now.strftime('%Y-%m-%d %H:%M')}, open('out/hist/index.json', 'w', encoding='utf-8'))
 
 # ── 실측 공급 요약: sup/YYYY-MM-DD.json (모든 항공사, 공항 × 출발/도착별 「항공사|상대 공항」 → [운항, 결항, {기종: 편수}], 400일) ──
+SUP_NAMES = {}
 def sup_rows(s):
     out = {}
     for r in s['rows']:
@@ -98,6 +99,8 @@ def sup_rows(s):
         fn = str(r.get('flightId') or r.get('airFln') or '').replace(' ', '').upper()
         if len(fn) < 3: continue
         al = fn[:2]
+        nm = str(r.get('airline') or r.get('airlineKorean') or '').strip()
+        if nm and al not in SUP_NAMES: SUP_NAMES[al] = nm
         oth = str(r.get('airportCode') or r.get('city') or '').upper()
         if not oth: continue
         rm = str(r.get('remark') or r.get('rmkKor') or '')
@@ -121,7 +124,7 @@ def save_sup(src, now):
             try: old = json.load(open(fn, encoding='utf-8')).get('src', {})
             except Exception: old = {}
         old.update(part)
-        json.dump({'upd': now.strftime('%Y-%m-%d %H:%M'), 'date': d, 'src': old}, open(fn, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+        json.dump({'upd': now.strftime('%Y-%m-%d %H:%M'), 'date': d, 'src': old, 'names': SUP_NAMES}, open(fn, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     cut = (now - dt.timedelta(days=CFG.get('sup_keep_days', 400))).strftime('%Y-%m-%d')
     for f in os.listdir('out/sup'):
         if f.endswith('.json') and f[:4].isdigit() and f[:10] < cut: os.remove(f'out/sup/{f}')
