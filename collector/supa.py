@@ -1,6 +1,6 @@
 # 항공포털 일자별 실적(노선) 매일 이어 붙이기 → supa-data 브랜치 supa/YYYY-MM.json
 # 형식: {ver, src, days:{날짜:{"공항|D/A":{"항공사|상대":[운항, 여객]}}}} — 여객 0명(화물기 등)은 뺌, 코드는 IATA(없으면 ICAO)
-# 사용: python collector/supa.py <supa 폴더> [며칠 전까지 다시 받기(기본 5)]
+# 사용: python collector/supa.py <supa 폴더> [며칠 전까지 다시 받기(기본 5)] · 지도표: supa_maps.json
 import json, os, sys, time, datetime as dt, http.client, concurrent.futures as cf, threading
 OUT = sys.argv[1]; BACK = int(sys.argv[2]) if len(sys.argv) > 2 else 5
 HERE = os.path.dirname(os.path.abspath(__file__))
