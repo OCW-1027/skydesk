@@ -93,9 +93,32 @@ def save_hist(src, now):
 # ── 실측 공급 요약: sup/YYYY-MM-DD.json (모든 항공사, 공항 × 출발/도착별 「항공사|상대 공항」 → [운항, 결항, {기종: 편수}], 400일) ──
 SUP_NAMES = {}
 SUP_REGS = {}
+# 한국공항공사 자료에는 공동운항 편이 항공사마다 따로 나옴(인천처럼 slave 표시가 없음) → 같은 상대 공항 · 계획 시각 · 탑승구 · 변경 시각이면 한 편으로 묶고 운항사 하나만 셈
+# 운항사 고르기: 항공포털 최근 실적에서 그 노선을 실제로 띄운 항공사(supa_ops.json) → 대한항공 · 아시아나 5000번대 이상 등 판매 편명은 뒤로
+SUP_OPS = {}
+try: SUP_OPS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'supa_ops.json'), encoding='utf-8'))
+except Exception: pass
+KR_AL = {'KE', 'OZ', '7C', 'LJ', 'TW', 'BX', 'RS', 'ZE', 'RF', '4V', 'YP', '4H', 'KJ'}
+def sup_dedup(s):
+    rows = s['rows']
+    if not rows or any('codeshare' in r for r in rows[:5]): return rows
+    g = {}
+    for r in rows:
+        k = (str(r.get('city') or ''), str(r.get('std') or ''), str(r.get('gate') or ''), str(r.get('etd') or ''))
+        g.setdefault(k, []).append(r)
+    out = []
+    for k, v in g.items():
+        if len(v) == 1 or not k[1]: out += v; continue
+        c = SUP_OPS.get(s['ap'] + '|' + s['io'] + '|' + k[0], {})
+        def sc(r):
+            fn = str(r.get('airFln') or '').replace(' ', '').upper(); al = fn[:2]; num = ''.join(ch for ch in fn[2:] if ch.isdigit())
+            mk = 1 if (al in ('KE', 'OZ') and num and int(num) >= 5000) else 0
+            return (0 if c.get(al) else 1, mk, -c.get(al, 0), fn)
+        out.append(sorted(v, key=sc)[0])
+    return out
 def sup_rows(s):
     out = {}
-    for r in s['rows']:
+    for r in sup_dedup(s):
         if str(r.get('codeshare') or '').lower() == 'slave': continue
         fn = str(r.get('flightId') or r.get('airFln') or '').replace(' ', '').upper()
         if len(fn) < 3: continue
