@@ -30,6 +30,7 @@ def q(t):
     return t, None, err
 now = dt.datetime.utcnow() + dt.timedelta(hours=9)
 today = now.date()
+if now.day == 5: BACK = max(BACK, 40)   # 매월 5일: 지난달 전체를 다시 받아 잠정치 수정분을 반영(월 1회 정밀 갱신)
 days = [today - dt.timedelta(days=i) for i in range(BACK, 0, -1)]
 tasks = [(d.strftime('%Y%m%d'), k, ty) for d in days for k in KAP for ty in 'ID']
 got = {}; bad = []
