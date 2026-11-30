@@ -1563,7 +1563,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
     <button role="tab" data-tab="sup" data-g="pln" id="tabSup">공급 동향<span class="tnew">최신</span></button>
     <button role="tab" data-tab="chart" data-g="ops" id="tabChart">바차트</button>
     <button role="tab" data-tab="stn" data-g="ops" id="tabStn">지점 현황</button>
-    <button role="tab" data-tab="sft" data-g="ops" id="tabSft">근무표<span class="tnew">새</span></button>
+    <button role="tab" data-tab="sft" data-g="ops" id="tabSft">근무표</button>
     <button role="tab" data-tab="live" data-g="ops" id="tabLive">실시간 운항</button>
     <button role="tab" data-tab="sched" data-g="ref" id="tabSched">스케줄</button>
     <button role="tab" data-tab="fleet" data-g="ref" id="tabFleet">기재</button>
@@ -7963,7 +7963,7 @@ function audHTML(){plnInit();const L=Object.values(DB.aud||{}).filter(r=>r&&!r.d
 
 /* ── 사용법 영상: 도움말에서 장별로 바로 보기(구글 드라이브 · 유튜브 링크) ── */
 // 영상 장 ↔ 도움말 장. 링크는 프로그램에 넣어 배포한 VID0만 씀(3.24.4: 「영상 링크 넣기」 칸 삭제)
-const VCH=[['0','전체 영상',''],['00','프로그램 소개','h-start'],['1','화면 구성','h-screen'],['2','바차트 보기','h-bar'],['3','예약 입력','h-sales'],['4','홈','h-todo'],['5','바차트에서 영업 보기',''],['6','영업 대시보드','h-dash'],['7','단체 · 인센티브','h-gpl'],['8','운임 비교','h-fare'],['9','노선망 · 공항 정보','h-net'],['10','슬롯 관리','h-slot'],['11','시장 분석','h-mkt'],['12','공급 동향(최신)','h-sup'],['13','지점 현황','h-stn'],['14','실시간 운항','h-live'],['15','편 옮겨 보기','h-move'],['16','스케줄 · 시즌 관리','h-sched'],['17','기재 · 설정','h-fleet'],['18','팀에서 함께 쓰기','h-share'],['19','도움말 · 마무리','']];
+const VCH=[['0','전체 영상',''],['00','프로그램 소개','h-start'],['1','화면 구성','h-screen'],['2','바차트 보기','h-bar'],['3','예약 입력','h-sales'],['4','홈','h-todo'],['5','바차트에서 영업 보기',''],['6','영업 대시보드','h-dash'],['7','단체 · 인센티브','h-gpl'],['8','운임 비교','h-fare'],['9','노선망 · 공항 정보','h-net'],['10','슬롯 관리','h-slot'],['11','시장 분석','h-mkt'],['12','공급 동향(최신)','h-sup'],['13','지점 현황','h-stn'],['20','근무표','h-sft'],['14','실시간 운항','h-live'],['15','편 옮겨 보기','h-move'],['16','스케줄 · 시즌 관리','h-sched'],['17','기재 · 설정','h-fleet'],['18','팀에서 함께 쓰기','h-share'],['19','도움말 · 마무리','']];
 // 구글 드라이브 공유 링크(사용법 영상 v1.0, 전체 + 20장, 2026-11-30 등록)
 const VID0={'0':'https://drive.google.com/file/d/1BvNynKw1lANg9TMjo4kS0ro4RZJclyZO/view','00':'https://drive.google.com/file/d/18gQpH4MobHPCWf1g6tNnbtJWroVqUOO7/view','1':'https://drive.google.com/file/d/1x5cTkkFX0ukNVNmaUxkSlNTsWW918-jf/view','2':'https://drive.google.com/file/d/1abgmRJYLpOTMJFTIuQy-Ykeb7L8l39v7/view','3':'https://drive.google.com/file/d/1JVCVG7zWDJph0WkOEHDUBVvHlCcmhARr/view','4':'https://drive.google.com/file/d/1ijbYfoqwmzpptn1QHSJSuobQvrMPz7S3/view','5':'https://drive.google.com/file/d/1TYvMd5xN8yP72lJYXL9MTFox3w4CAkFD/view','6':'https://drive.google.com/file/d/1bdmiuTh4A9b192VuNVgw_u50G6UHilap/view','7':'https://drive.google.com/file/d/1IjTDQHD629hUBluQYq9uuqN61ny15lZG/view','8':'https://drive.google.com/file/d/1ZuC9yUFfNLzZx4GWGpLChvxm7XHqcBix/view','9':'https://drive.google.com/file/d/1cFWRF7hwP3Q-5Fv4SSfEYq-_sS22TZDF/view','10':'https://drive.google.com/file/d/1GnqKaZUKEln8d4I7IE1h3w6GncyeONh8/view','11':'https://drive.google.com/file/d/19xxmYPuEuK6yVRB3tpzMSNNK89AZ34ax/view','12':'https://drive.google.com/file/d/10J2CAthoi7oqmCW3BMgPV99eULX8nQba/view','13':'https://drive.google.com/file/d/1J1ueD-jOvKf2fFFlD5tWQe6PJO0A2vU2/view','14':'https://drive.google.com/file/d/12LZJQDJHi4u6HKE1glJ5GdPaudCzJyAw/view','15':'https://drive.google.com/file/d/1-90Yw5u_ObC9g_UqDm5A-w8INZodBOjE/view','16':'https://drive.google.com/file/d/1mudlND6La5pm2-BjRr2vi3mfIgRluLFe/view','17':'https://drive.google.com/file/d/1Vn4MFh0UZBIEr5h6IJBgqGXA_S5b2JyQ/view','18':'https://drive.google.com/file/d/1WSJf3C_LgnW4_MxVsmA8VzFR5Vx5eDGa/view','19':'https://drive.google.com/file/d/1cNEKdz2liL5wMFJZjXI2Ond499eZsCoK/view'};   // 사용법 영상 v1.0(빌드 3.23.0 화면, 2026-11-30 다시 올림)
 const vidMap=()=>Object.assign({},VID0);
@@ -7973,7 +7973,8 @@ function vidParse(u){u=String(u||'').trim();let m=/drive\.google\.com\/(?:file\/
   if(m)return {kind:'yt',id:m[1],embed:`https://www.youtube-nocookie.com/embed/${m[1]}?rel=0`,open:`https://www.youtube.com/watch?v=${m[1]}`,dl:''};
   if(/^https:\/\/.+\.(mp4|webm)(\?.*)?$/i.test(u))return {kind:'file',embed:u,open:u,dl:u};return null;}
 // 장별 길이(초, 사용법 영상 v1.0) — 목록 · 재생 카드에 표시
-const VDUR={'0':3212,'00':65,'1':133,'2':262,'3':168,'4':202,'5':38,'6':500,'7':130,'8':167,'9':68,'10':82,'11':371,'12':118,'13':165,'14':293,'15':38,'16':99,'17':132,'18':79,'19':101};
+const vidNo=k=>k==='20'?'13-2':k;
+const VDUR={'20':264,'0':3212,'00':65,'1':133,'2':262,'3':168,'4':202,'5':38,'6':500,'7':130,'8':167,'9':68,'10':82,'11':371,'12':118,'13':165,'14':293,'15':38,'16':99,'17':132,'18':79,'19':101};
 const vidT=s=>{s=Math.round(s||0);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`:`${m}:${String(x).padStart(2,'0')}`;};
 // 휴대폰 · 태블릿(터치): 구글 드라이브 재생기를 창 안에 넣으면 이동 막대가 위에 붙고 첫 화면이 어둡게 나오므로, 표지 카드 → 드라이브(앱)에서 재생
 const vidTouch=()=>{try{return matchMedia('(max-width:900px),(pointer:coarse)').matches;}catch(e){return false;}};
@@ -7983,25 +7984,25 @@ function vidPoster(k){const P=typeof VIDP!=='undefined'?VIDP:window.VIDP;return 
 function vidOpen(k){const M=vidMap();$('vid').hidden=false;histPush('vid');document.body.classList.add('modal');$('vid').classList.toggle('touch',vidTouch());vidList(k);vidPlay(k&&M[k]?k:Object.keys(M).find(x=>vidParse(M[x]))||null);
   needJs('data_vidp',()=>typeof VIDP!=='undefined').then(()=>{if(!$('vid').hidden&&VIDCUR!=null&&!$('vidBox').querySelector('iframe,video'))vidPlay(VIDCUR);}).catch(()=>{});}
 function vidClose(){histOvOff('vid');$('vid').hidden=true;$('vidBox').innerHTML='';if($('help').hidden)document.body.classList.remove('modal');}
-function vidList(cur){const M=vidMap();$('vidList').innerHTML=VCH.map(([k,t])=>{const ok=!!vidParse(M[k]);return `<button data-vk="${k}" class="${k===cur?'on':''}" ${ok?'':'disabled'}><span class="no">${k==='0'?'▶':k==='00'?'시작':k+'장'}</span><span class="vt">${esc(t)}${ok?'':' <small>링크 없음</small>'}</span>${VDUR[k]?`<span class="vd">${vidT(VDUR[k])}</span>`:''}</button>`;}).join('');}
+function vidList(cur){const M=vidMap();$('vidList').innerHTML=VCH.map(([k,t])=>{const ok=!!vidParse(M[k]);return `<button data-vk="${k}" class="${k===cur?'on':''}" ${ok?'':'disabled'}><span class="no">${k==='0'?'▶':k==='00'?'시작':vidNo(k)+'장'}</span><span class="vt">${esc(t)}${ok?'':' <small>링크 없음</small>'}</span>${VDUR[k]?`<span class="vd">${vidT(VDUR[k])}</span>`:''}</button>`;}).join('');}
 function vidNext(k){const M=vidMap(),ks=VIDK();let i=ks.indexOf(k);if(k==='0')return null;for(i++;i<ks.length;i++)if(vidParse(M[ks[i]]))return ks[i];return null;}
 function vidPlay(k,inline){const M=vidMap(),v=k!=null?vidParse(M[k]):null,box=$('vidBox');VIDCUR=k;document.querySelectorAll('#vidList button').forEach(b=>b.classList.toggle('on',b.dataset.vk===k));
   {const on=$('vidList').querySelector('button.on');if(on&&on.scrollIntoView)try{on.scrollIntoView({block:'nearest'});}catch(e){}}
-  const ch=VCH.find(x=>x[0]===k),ttl=ch?(k==='0'?'전체 영상':k==='00'?'시작 — '+ch[1]:ch[0]+'장 '+ch[1]):'사용법 영상';$('vidTitle').textContent=ttl;
+  const ch=VCH.find(x=>x[0]===k),ttl=ch?(k==='0'?'전체 영상':k==='00'?'시작 — '+ch[1]:vidNo(ch[0])+'장 '+ch[1]):'사용법 영상';$('vidTitle').textContent=ttl;
   const bar=$('vidBar');
   if(!v){box.classList.remove('drv','card');bar.innerHTML='';box.innerHTML=`<div class="vidnone"><p><b>아직 영상 링크가 등록되지 않았습니다.</b></p><p class="msg">PC에 있는 영상 파일은 「SkyDesk Commercial\\SkyDesk_사용법」 폴더에서 직접 열 수 있습니다.</p></div>`;$('vidOpenA').hidden=true;$('vidDlA').hidden=true;return;}
   const nx=vidNext(k),nxc=nx?VCH.find(x=>x[0]===nx):null,touch=vidTouch()&&!inline&&v.kind!=='file';
   box.classList.toggle('card',touch);box.classList.toggle('drv',!touch&&v.kind==='drive');
   if(touch){const po=vidPoster(k),src=v.kind==='yt'?'유튜브':'구글 드라이브';
     box.innerHTML=`<a class="vidcard" href="${esc(v.open)}" target="_blank" rel="noopener" aria-label="${esc(ttl)} 재생 — ${src}에서 열림">${po?`<img src="${po}" alt="">`:`<span class="vidph">${esc(ttl)}</span>`}<span class="vidgo"><span class="vidpb">▶</span><span class="vidpt">재생${VDUR[k]?' · '+vidT(VDUR[k]):''}</span></span></a>`;
-    bar.innerHTML=`<div class="vidnote">누르면 ${src}${v.kind==='drive'?'(앱이 있으면 앱)':''}에서 크게 재생됩니다. 다 본 뒤 뒤로 가기를 누르면 이 목록으로 돌아옵니다.</div><div class="vidacts">${nx?`<button class="btn" data-vnext="${nx}">다음: ${nx==='00'?'시작':nx+'장'} ${esc(nxc[1])} ›</button>`:''}<button class="btn" data-vinline="${k}">이 창에서 재생</button>${v.dl?`<a class="btn" href="${esc(v.dl)}" target="_blank" rel="noopener">내려받기</a>`:''}</div>`;}
+    bar.innerHTML=`<div class="vidnote">누르면 ${src}${v.kind==='drive'?'(앱이 있으면 앱)':''}에서 크게 재생됩니다. 다 본 뒤 뒤로 가기를 누르면 이 목록으로 돌아옵니다.</div><div class="vidacts">${nx?`<button class="btn" data-vnext="${nx}">다음: ${nx==='00'?'시작':vidNo(nx)+'장'} ${esc(nxc[1])} ›</button>`:''}<button class="btn" data-vinline="${k}">이 창에서 재생</button>${v.dl?`<a class="btn" href="${esc(v.dl)}" target="_blank" rel="noopener">내려받기</a>`:''}</div>`;}
   else{box.innerHTML=v.kind==='file'?`<video src="${esc(v.embed)}" controls playsinline preload="metadata"${vidPoster(k)?` poster="${vidPoster(k)}"`:''}></video>`:`<iframe src="${esc(v.embed)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="사용법 영상"></iframe>`;
-    bar.innerHTML=vidTouch()?`<div class="vidacts"><a class="btn" href="${esc(v.open)}" target="_blank" rel="noopener">${v.kind==='yt'?'유튜브':'드라이브'}에서 크게 보기</a>${nx?`<button class="btn" data-vnext="${nx}">다음: ${nx==='00'?'시작':nx+'장'} ›</button>`:''}</div>`:(nx?`<div class="vidacts"><button class="btn sm" data-vnext="${nx}">다음: ${nx==='00'?'시작':nx+'장'} ${esc(nxc[1])} ›</button></div>`:'');}
+    bar.innerHTML=vidTouch()?`<div class="vidacts"><a class="btn" href="${esc(v.open)}" target="_blank" rel="noopener">${v.kind==='yt'?'유튜브':'드라이브'}에서 크게 보기</a>${nx?`<button class="btn" data-vnext="${nx}">다음: ${nx==='00'?'시작':vidNo(nx)+'장'} ›</button>`:''}</div>`:(nx?`<div class="vidacts"><button class="btn sm" data-vnext="${nx}">다음: ${nx==='00'?'시작':vidNo(nx)+'장'} ${esc(nxc[1])} ›</button></div>`:'');}
   $('vidOpenA').href=v.open;$('vidOpenA').hidden=false;$('vidDlA').hidden=!v.dl;if(v.dl)$('vidDlA').href=v.dl;}
 // 도움말 각 장 제목 옆에 「▶ 영상」
 function vidMarks(){const M=vidMap();document.querySelectorAll('#helpBody .hvid').forEach(e=>e.remove());
   VCH.forEach(([k,t,h])=>{if(!h)return;const sec=$(h);if(!sec)return;const h2=sec.querySelector('h2');if(!h2)return;const ok=!!vidParse(M[k]);
-    h2.insertAdjacentHTML('beforeend',` <button class="btn sm hvid${ok?'':' off'}" data-vk="${k}" title="${ok?'사용법 영상 '+k+'장 보기':'영상 링크가 아직 없습니다'}">▶ 영상${ok?'':''}</button>`);});
+    h2.insertAdjacentHTML('beforeend',` <button class="btn sm hvid${ok?'':' off'}" data-vk="${k}" title="${ok?'사용법 영상 '+vidNo(k)+'장 보기':'영상 링크가 아직 없습니다'}">▶ 영상${ok?'':''}</button>`);});
   const n=VCH.filter(([k])=>vidParse(M[k])).length;$('helpVid').textContent=n?`▶ 사용법 영상 (${n})`:'▶ 사용법 영상';}
 function vidInit(){
   $('helpVid').addEventListener('click',()=>vidOpen('0'));
