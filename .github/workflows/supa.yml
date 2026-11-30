@@ -1,0 +1,39 @@
+name: 항공포털 실적 이어 붙이기
+on:
+  # 항공포털 일자별 통계(노선)는 전날까지 나옵니다. 하루 두 번 최근 5일을 다시 받아 supa-data 브랜치에 붙입니다.
+  # GitHub 예약 실행이 빠지면 Actions 화면의 「Run workflow」로 직접 실행할 수 있습니다.
+  workflow_dispatch: {}
+  schedule:
+    - cron: '35 0 * * *'
+    - cron: '35 6 * * *'
+  push:
+    branches: [main]
+    paths: ['collector/supa.py', '.github/workflows/supa.yml']
+permissions:
+  contents: write
+concurrency:
+  group: supa
+  cancel-in-progress: false
+jobs:
+  supa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 앞 자료 받기
+        run: |
+          if git clone -q --depth 1 -b supa-data "https://github.com/${{ github.repository }}.git" sd 2>/dev/null; then echo "있음"; else echo "NOBRANCH=1" >> "$GITHUB_ENV"; mkdir -p sd/supa; fi
+      - name: 최근 5일 받기
+        run: python collector/supa.py sd/supa 5
+      - name: supa-data 브랜치에 올리기
+        if: env.NOBRANCH != '1'
+        run: |
+          cd sd
+          git config user.name "skydesk-bot"
+          git config user.email "skydesk-bot@users.noreply.github.com"
+          git add supa
+          git commit -q -m "항공포털 실적 $(date -u +%Y-%m-%dT%H:%MZ)" || exit 0
+          git push -q "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" HEAD:supa-data
