@@ -1475,7 +1475,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 <body>
 <div id="login" class="lgwrap lgpre" aria-busy="true">
   <div class="lgside">
-<img class="lgimg" data-src="assets/login_bg.webp?v=3.25.1" alt="" aria-hidden="true">
+<img class="lgimg" data-src="assets/login_bg.webp?v=3.25.2" alt="" aria-hidden="true">
     <div class="lgbrand"><div class="lgbn">SkyDesk <span>Commercial</span></div><div class="lgbs">영업 · 운송 · 기획 업무 시스템</div></div>
   </div>
   <div class="lgpane">
@@ -1547,7 +1547,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 
 <header class="appbar" id="appbar">
  <div class="abrow">
-  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono" title="빌드 3.25.1 (2026-12-01)">v1.0</span><small id="seasonTag"></small></div>
+  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono" title="빌드 3.25.2 (2026-12-01)">v1.0</span><small id="seasonTag"></small></div>
   <nav class="grps" id="grps" aria-label="메뉴 그룹"><button data-g="home">홈</button><button data-g="sal">영업</button><button data-g="pln">기획</button><button data-g="ops">운항</button><button data-g="ref">기준 정보</button></nav>
   <div class="abr"><span class="lvchip" id="lvChip" hidden></span><span class="savest" id="saveState">불러오는 중…</span><button class="abtn mebtn" id="meBtn" hidden title="내 계정 · 로그아웃"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><circle cx="8" cy="5.2" r="3" fill="currentColor"/><path d="M2.5 14.5c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6z" fill="currentColor"/></svg> <span id="meNm"></span></button><button class="abtn" id="teamBtn">팀 공유 <span id="teamSt" class="tst">연결 안 됨</span></button><button class="abtn" id="helpBtn">도움말</button><button class="abtn" id="fsBtn">전체 화면</button></div>
  </div>
@@ -2083,7 +2083,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
       </div>
       <div class="form span2">
         <h3>프로그램 정보</h3>
-        <p class="msg">SkyDesk Commercial <b>v1.0</b> · 빌드 3.25.1 (2026-12-01) · © ac-note.com. 화면 위쪽의 「v1.0」은 사용법 영상과 같은 공개판 번호이고, 빌드 번호는 고친 내용을 구분하는 관리용 번호입니다. 문의할 때는 빌드 번호를 함께 알려 주세요.</p>
+        <p class="msg">SkyDesk Commercial <b>v1.0</b> · 빌드 3.25.2 (2026-12-01) · © ac-note.com. 화면 위쪽의 「v1.0」은 사용법 영상과 같은 공개판 번호이고, 빌드 번호는 고친 내용을 구분하는 관리용 번호입니다. 문의할 때는 빌드 번호를 함께 알려 주세요.</p>
       </div>
       <div class="form span2">
         <h3>글자 크기</h3>
@@ -3191,7 +3191,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 </div>
 
 <script>
-window.SD_BUILD='3.25.1';
+window.SD_BUILD='3.25.2';
 /* 트리니티항공 공식 사이트 「운항 스케줄(전체)」 2026-11-27 조회분. 형식: 편명 출발지 도착지 출발(LT) 도착(LT) 요일(1=월…7=일, D=매일) */
 const SCHED_W26=`
 923 GMP PUS 1055 1200 246|925 GMP PUS 1450 1555 246|927 GMP PUS 1850 1955 D
@@ -7965,7 +7965,7 @@ function audHTML(){plnInit();const L=Object.values(DB.aud||{}).filter(r=>r&&!r.d
 // 영상 장 ↔ 도움말 장. 링크는 프로그램에 넣어 배포한 VID0만 씀(3.24.4: 「영상 링크 넣기」 칸 삭제)
 const VCH=[['0','전체 영상',''],['00','프로그램 소개','h-start'],['1','화면 구성','h-screen'],['2','바차트 보기','h-bar'],['3','예약 입력','h-sales'],['4','홈','h-todo'],['5','바차트에서 영업 보기',''],['6','영업 대시보드','h-dash'],['7','단체 · 인센티브','h-gpl'],['8','운임 비교','h-fare'],['9','노선망 · 공항 정보','h-net'],['10','슬롯 관리','h-slot'],['11','시장 분석','h-mkt'],['12','공급 동향(최신)','h-sup'],['13','지점 현황','h-stn'],['20','근무표','h-sft'],['14','실시간 운항','h-live'],['15','편 옮겨 보기','h-move'],['16','스케줄 · 시즌 관리','h-sched'],['17','기재 · 설정','h-fleet'],['18','팀에서 함께 쓰기','h-share'],['19','도움말 · 마무리','']];
 // 구글 드라이브 공유 링크(사용법 영상 v1.0, 전체 + 20장, 2026-11-30 등록)
-const VID0={'0':'https://drive.google.com/file/d/1BvNynKw1lANg9TMjo4kS0ro4RZJclyZO/view','00':'https://drive.google.com/file/d/18gQpH4MobHPCWf1g6tNnbtJWroVqUOO7/view','1':'https://drive.google.com/file/d/1x5cTkkFX0ukNVNmaUxkSlNTsWW918-jf/view','2':'https://drive.google.com/file/d/1abgmRJYLpOTMJFTIuQy-Ykeb7L8l39v7/view','3':'https://drive.google.com/file/d/1JVCVG7zWDJph0WkOEHDUBVvHlCcmhARr/view','4':'https://drive.google.com/file/d/1ijbYfoqwmzpptn1QHSJSuobQvrMPz7S3/view','5':'https://drive.google.com/file/d/1TYvMd5xN8yP72lJYXL9MTFox3w4CAkFD/view','6':'https://drive.google.com/file/d/1bdmiuTh4A9b192VuNVgw_u50G6UHilap/view','7':'https://drive.google.com/file/d/1IjTDQHD629hUBluQYq9uuqN61ny15lZG/view','8':'https://drive.google.com/file/d/1ZuC9yUFfNLzZx4GWGpLChvxm7XHqcBix/view','9':'https://drive.google.com/file/d/1cFWRF7hwP3Q-5Fv4SSfEYq-_sS22TZDF/view','10':'https://drive.google.com/file/d/1GnqKaZUKEln8d4I7IE1h3w6GncyeONh8/view','11':'https://drive.google.com/file/d/19xxmYPuEuK6yVRB3tpzMSNNK89AZ34ax/view','12':'https://drive.google.com/file/d/10J2CAthoi7oqmCW3BMgPV99eULX8nQba/view','13':'https://drive.google.com/file/d/1J1ueD-jOvKf2fFFlD5tWQe6PJO0A2vU2/view','14':'https://drive.google.com/file/d/12LZJQDJHi4u6HKE1glJ5GdPaudCzJyAw/view','15':'https://drive.google.com/file/d/1-90Yw5u_ObC9g_UqDm5A-w8INZodBOjE/view','16':'https://drive.google.com/file/d/1mudlND6La5pm2-BjRr2vi3mfIgRluLFe/view','17':'https://drive.google.com/file/d/1Vn4MFh0UZBIEr5h6IJBgqGXA_S5b2JyQ/view','18':'https://drive.google.com/file/d/1WSJf3C_LgnW4_MxVsmA8VzFR5Vx5eDGa/view','19':'https://drive.google.com/file/d/1cNEKdz2liL5wMFJZjXI2Ond499eZsCoK/view'};   // 사용법 영상 v1.0(빌드 3.23.0 화면, 2026-11-30 다시 올림)
+const VID0={'0':'https://drive.google.com/file/d/1aE8ahqPgAYkaWyAq-bJAlQ5t3eugpxOp/view','00':'https://drive.google.com/file/d/1kcifCTBkBF2iUlMvRV35Qhlh97EZqY9x/view','1':'https://drive.google.com/file/d/1-gm77nSYNs8M1IhVvrYPgff8xgX8ubgM/view','2':'https://drive.google.com/file/d/16YSdA-_kLQKiru4Q90yMrMQhIYV3TpQA/view','3':'https://drive.google.com/file/d/1BsjgbmbVn4cN6hNAAY4O2SISfHMqMW9d/view','4':'https://drive.google.com/file/d/16xp39NQcuBOIJFQo4Za6lHvqq78psKT3/view','5':'https://drive.google.com/file/d/1i4Eq1U2PDDX_WcBUfou0pAYljPd8BPhJ/view','6':'https://drive.google.com/file/d/1WAat1Vy9RI9iY4NvZsluiaK_rcA4pAoC/view','7':'https://drive.google.com/file/d/1XPHkHxGuahxVJRCIg8HqgPs3iq2Un94g/view','8':'https://drive.google.com/file/d/18ok_xSUJw7I-DqC1VGznaiN3yGc4jFj-/view','9':'https://drive.google.com/file/d/1LF3iY-YtxsjAIuYe0HnM_WskJZv2vYI_/view','10':'https://drive.google.com/file/d/1TxzH_Aj-_j2pSVmHGwGcuJwvqUhx6wCq/view','11':'https://drive.google.com/file/d/1uO3iPf6Mgu0XJwVSz95wjyiFpF0EywZH/view','12':'https://drive.google.com/file/d/105Td8iAc0Ll4WMi71OUGrsnVvFuxKXzd/view','13':'https://drive.google.com/file/d/1-1XvlFFu4i61r7fUxfl_aPnYEu5jB4j_/view','14':'https://drive.google.com/file/d/1plwjUEsBWqxSIe-ibXQjAjKoJQmcNng7/view','15':'https://drive.google.com/file/d/1eyb_c2qfboudBKPtPRSPYagGcJCbcPOA/view','16':'https://drive.google.com/file/d/1YDiPsNJB3zMcahzAGF6h-zvZkDOj9Km9/view','17':'https://drive.google.com/file/d/1YRK0_sSu04IAJxyLFnevSVhXYJr2gHg9/view','18':'https://drive.google.com/file/d/1CPszh8icpPiu29hSJHm4wPsSp7MBygee/view','19':'https://drive.google.com/file/d/19faRY_3yozPI-nKRAAHCyKV78AgknkxS/view','20':'https://drive.google.com/file/d/1Lrubegf0fFSpAzd-F8BZ01hhM3VW2SS_/view'};   // 사용법 영상 v1.0(빌드 3.23.0 화면, 2026-11-30 다시 올림)
 const vidMap=()=>Object.assign({},VID0);
 function vidParse(u){u=String(u||'').trim();let m=/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{20,})/.exec(u)||/[?&]id=([\w-]{20,})/.exec(u);
   if(m)return {kind:'drive',id:m[1],embed:`https://drive.google.com/file/d/${m[1]}/preview`,open:`https://drive.google.com/file/d/${m[1]}/view`,dl:`https://drive.google.com/uc?export=download&id=${m[1]}`};
@@ -7974,7 +7974,7 @@ function vidParse(u){u=String(u||'').trim();let m=/drive\.google\.com\/(?:file\/
   if(/^https:\/\/.+\.(mp4|webm)(\?.*)?$/i.test(u))return {kind:'file',embed:u,open:u,dl:u};return null;}
 // 장별 길이(초, 사용법 영상 v1.0) — 목록 · 재생 카드에 표시
 const vidNo=k=>k==='20'?'13-2':k;
-const VDUR={'20':264,'0':3212,'00':65,'1':133,'2':262,'3':168,'4':202,'5':38,'6':500,'7':130,'8':167,'9':68,'10':82,'11':371,'12':118,'13':165,'14':293,'15':38,'16':99,'17':132,'18':79,'19':101};
+const VDUR={'20':264,'0':3476,'00':65,'1':133,'2':262,'3':168,'4':202,'5':38,'6':500,'7':130,'8':167,'9':68,'10':82,'11':371,'12':118,'13':165,'14':293,'15':38,'16':99,'17':132,'18':79,'19':101};
 const vidT=s=>{s=Math.round(s||0);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`:`${m}:${String(x).padStart(2,'0')}`;};
 // 휴대폰 · 태블릿(터치): 구글 드라이브 재생기를 창 안에 넣으면 이동 막대가 위에 붙고 첫 화면이 어둡게 나오므로, 표지 카드 → 드라이브(앱)에서 재생
 const vidTouch=()=>{try{return matchMedia('(max-width:900px),(pointer:coarse)').matches;}catch(e){return false;}};
