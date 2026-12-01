@@ -1547,7 +1547,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 <body>
 <div id="login" class="lgwrap lgpre" aria-busy="true">
   <div class="lgside">
-<img class="lgimg" data-src="assets/login_bg.webp?v=3.26.2" alt="" aria-hidden="true">
+<img class="lgimg" data-src="assets/login_bg.webp?v=3.26.3" alt="" aria-hidden="true">
     <div class="lgbrand"><div class="lgbn">SkyDesk <span>Commercial</span></div><div class="lgbs">영업 · 운송 · 기획 업무 시스템</div></div>
   </div>
   <div class="lgpane">
@@ -1619,7 +1619,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 
 <header class="appbar" id="appbar">
  <div class="abrow">
-  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono" title="빌드 3.26.2 (2026-12-01)">v1.0</span><small id="seasonTag"></small></div>
+  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono" title="빌드 3.26.3 (2026-12-01)">v1.0</span><small id="seasonTag"></small></div>
   <nav class="grps" id="grps" aria-label="메뉴 그룹"><button data-g="home">홈</button><button data-g="sal">영업</button><button data-g="pln">기획</button><button data-g="ops">운항</button><button data-g="ref">기준 정보</button></nav>
   <div class="abr"><span class="lvchip" id="lvChip" hidden></span><span class="savest" id="saveState">불러오는 중…</span><button class="abtn mebtn" id="meBtn" hidden title="내 계정 · 로그아웃"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><circle cx="8" cy="5.2" r="3" fill="currentColor"/><path d="M2.5 14.5c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6z" fill="currentColor"/></svg> <span id="meNm"></span></button><button class="abtn" id="teamBtn">팀 공유 <span id="teamSt" class="tst">연결 안 됨</span></button><button class="abtn" id="helpBtn">도움말</button><button class="abtn" id="fsBtn">전체 화면</button></div>
  </div>
@@ -2155,7 +2155,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
       </div>
       <div class="form span2">
         <h3>프로그램 정보</h3>
-        <p class="msg">SkyDesk Commercial <b>v1.0</b> · 빌드 3.26.2 (2026-12-01) · © ac-note.com. 화면 위쪽의 「v1.0」은 사용법 영상과 같은 공개판 번호이고, 빌드 번호는 고친 내용을 구분하는 관리용 번호입니다. 문의할 때는 빌드 번호를 함께 알려 주세요.</p>
+        <p class="msg">SkyDesk Commercial <b>v1.0</b> · 빌드 3.26.3 (2026-12-01) · © ac-note.com. 화면 위쪽의 「v1.0」은 사용법 영상과 같은 공개판 번호이고, 빌드 번호는 고친 내용을 구분하는 관리용 번호입니다. 문의할 때는 빌드 번호를 함께 알려 주세요.</p>
       </div>
       <div class="form span2">
         <h3>글자 크기</h3>
@@ -2737,7 +2737,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
         <p>「탑승률 예측」 탭은 출발 전 편의 <b>출발일 최종 예약률</b>과 <b>노쇼를 뺀 예상 탑승률</b>을 계산합니다. 위쪽 「출발 기간 · 공항 · 노선 구분」 조건을 그대로 씁니다(오늘 이후 출발 편만).</p>
         <ul><li><b>계산 방법</b>: 같은 방향 노선의 최근 91일 출발 편이 「지금과 같은 출발 전 일수」부터 출발일까지 늘어난 예약률의 평균을 지금 예약률에 더합니다. 같은 요일 편이 4편 이상이면 같은 요일만 씁니다. 작년 같은 편(364일 전) 기록이 있으면 그 증가분과 6 : 4로 섞습니다.</li>
         <li><b>예측 정확도 점검</b>: 최근 4주 출발 편을 출발 14일 전 자료만으로 다시 예측해 실제 최종 예약률과의 평균 오차를 화면 위에 표시합니다. 예약 기록을 매주 꾸준히 입력할수록 오차가 줄어듭니다.</li>
-        <li><b>예측 정확도 — 출발 전 일수별</b>(펼침 칸): 출발 3 · 7 · 14 · 30일 전 시점마다 되짚은 편 수, <b>평균 오차(MAE, %p)</b>, <b>WAPE</b>(오차 합 ÷ 실제 예약률 합), 치우침(높게 · 낮게), 읽는 법(±5%p 이내 믿을 만함 · ±10%p 이내 참고용 · 그 이상 오차 큼)과 계산 방식 버전을 보여 줍니다. 편마다 「예상 최종」 옆 <b>±n</b>은 그 편의 남은 일수에 맞는 평균 오차(예상 범위)입니다.</li>
+        <li><b>예측 정확도 — 출발 전 일수별</b>(펼침 칸): 실제 예측과 같은 식(노선 최근 픽업 6 : 작년 같은 편 4)을 그 시점에 이미 출발한 편 자료만으로 다시 계산해 실제와 비교합니다(빌드 3.26.3부터 작년 자료도 포함). 출발 3 · 7 · 14 · 30일 전 시점마다 되짚은 편 수, <b>평균 오차(MAE, %p)</b>, <b>WAPE</b>(오차 합 ÷ 실제 예약률 합), 치우침(높게 · 낮게), 읽는 법(±5%p 이내 믿을 만함 · ±10%p 이내 참고용 · 그 이상 오차 큼)과 계산 방식 버전을 보여 줍니다. 편마다 「예상 최종」 옆 <b>±n</b>은 그 편의 남은 일수에 맞는 평균 오차(예상 범위)입니다.</li>
         <li><b>권고 조치 · 운임 위치</b>: 목표 미달 예상 편에 규칙에 따른 권고(출발 21일 이상 남음 → 판촉 · 하위 운임 열기 검토, 7~20일 → 판촉 강화 · 여행사 · 단체 블록, 7일 미만 → 막판 판매 검토)와 <b>운임 위치</b>(운임 조사에서 출발일 ±3일 · 조사 14일 이내의 자사 최저 ÷ 타사 최저 − 1; 10% 넘게 비싸면 빨강 · 운임 조정 검토)를 붙입니다.</li>
         <li><b>운임 · 재고 점검 권고(예약 강세)</b>: 예상 최종 95% 이상(하위 운임 닫기 · 초과 예약 점검, 노쇼율 함께 표시) 또는 목표보다 5%p 넘게 높을 편(하위 운임 축소 · 운임 인상 여지)을 출발이 가까운 순으로 보여 줍니다.</li>
         <li>권고는 규칙에 따른 참고이며, 실제 운임 · 좌석 재고 변경은 담당자가 판단합니다. 줄 끝 「조치」로 홈 조치 기록에 남기면 결과(예약 증감)를 함께 볼 수 있습니다.</li>
@@ -2745,7 +2745,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
         <li><b>목표 미달 예상 편</b>: 예상 최종이 목표보다 「미달 경고 기준」(3 · 5 · 10%p) 이상 낮은 편. 「예약 입력」을 누르면 그 편의 입력 창이 열립니다. 10%p 넘게 낮은 3~30일 안 편은 홈에도 표시됩니다.</li></ul>
         <h3>노쇼 · 초과 예약</h3>
         <p>「노쇼 · 초과 예약」 탭은 출발한 편의 <b>출발일 최종 예약</b>과 <b>탑승 실적</b>으로 노쇼율을 내고, 묶음(노선 · 편 · 요일 등)마다 <b>권장 판매가능석</b>을 제시합니다.</p>
-        <ul><li><b>노쇼율</b> = (최종 예약 − 탑승) ÷ 최종 예약. 탑승 실적은 예약 입력의 「탑승 실적(명)」 항목 값입니다. 편별 범위(10~90%)와 요일별 노쇼율도 표시합니다.</li>
+        <ul><li><b>노쇼율</b> = (최종 예약 − 예약자 탑승) ÷ 최종 예약, <b>예약자 탑승 = 탑승 − 고쇼</b>(0 ~ 최종 예약 범위). 탑승 · 고쇼는 예약 입력의 「탑승 실적(명)」 · 「고쇼」 항목이나 지점 현황 승객 입력 값이며, 고쇼를 넣지 않은 편은 0으로 봅니다(지점 현황 「노쇼 = 예약 − (탑승 − 고쇼)」와 같은 식). 예: 최종 예약 100 · 탑승 95 · 고쇼 5 → 노쇼 10명(10%). 편별 범위(10~90%)와 요일별 노쇼율도 표시합니다.</li>
         <li><b>권장 판매가능석</b>: 편마다 탑승률이 다른 실제 분포를 반영한 이항 분포로 계산합니다. 「탑승 거절 허용 확률」(편당 1 · 2 · 5 · 10%) 안에서 「평균 운임 × 늘어나는 탑승 − 거절 1인 비용 × 예상 거절 인원」이 가장 큰 좌석 수입니다. 분석 편이 5편 미만이거나 노쇼율이 0.5% 미만이면 권장하지 않습니다.</li>
         <li><b>효과</b>: 편당 · 월 단위 추가 탑승과 수익 효과(매출 권한이 있을 때). 정한 판매가능석은 예약 입력의 「판매가능석(석)」 항목에 넣어 관리하면 「현재 판매가능석」 열에 평균이 나옵니다.</li></ul>
         <p class="ex"><b>예시</b> — 노쇼율 4%, 좌석 189석, 허용 5%: 권장 판매가능석 191석(+2)이면 편당 약 1.9명이 더 탑승하고, 거절은 100편에 6명 정도 예상됩니다.</p>
@@ -2782,6 +2782,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
         <p>맨 위 「영업 → 단체 · 인센티브」에서 인센티브 · 단체 · 블록 건을 <b>문의 → 견적 → 확정 → 명단 → 발권</b>(또는 취소) 단계와 기한으로 관리합니다. 자료는 예약 입력의 「블록 · 인센티브 관리대장」과 같은 대장이므로, 여기서 등록한 건은 바차트 · 예약 입력 · 지점 현황의 단체 좌석에 반영됩니다.</p>
         <table><tr><th>항목</th><th>내용</th></tr>
         <tr><td>일정</td><td class="l"><b>가는 편 · 출발일</b>과 <b>오는 편 · 도착일(오는 편 탑승일)</b>을 넣습니다. 도착일을 넣으면 가는 편 도착 공항에서 출발하는 편이 오는 편으로 자동 선택됩니다(바꿀 수 있음). 오는 편을 「없음(편도)」으로 두면 편도로 저장합니다. 오는 편 좌석은 관리대장에 「오는 편」 줄로 따로 잡혀 바차트 · 예약 입력 · 지점 현황에 반영되고, 단계 · 좌석 · 삭제는 가는 편과 함께 바뀝니다. 같은 편으로 여러 날 출발하는 블록은 「같은 편 반복 출발(시리즈)」을 켜고 마지막 출발일 · 요일을 넣습니다(블록은 처음부터 켜짐). 이때 오는 편은 출발마다 같은 날수 뒤에 잡힙니다.</td></tr>
+        <tr><td>왕복 연동</td><td class="l">왕복 건은 가는 편 · 오는 편 두 줄로 관리대장에 저장되며, 어디에서 고쳐도 짝이 함께 바뀝니다. 바차트 블록 창의 좌석 · 노네임 · 「이 날짜에서 빼기」는 짝의 같은 일정 날짜(가는 편 날짜 + 체류일)에, 관리대장의 「수정」 · 「전체 OK」 · 「삭제」는 짝 전체에 반영됩니다. 오는 편 줄을 수정하면 좌석 · 명단 · 편 · 출발일이 가는 편에 올라가고, 오는 편 기간은 가는 편 기간 + 체류일로 다시 맞춥니다. 삭제는 두 줄을 함께 지우고, 휴지통 복원도 함께 됩니다. 팀 공유 병합 뒤 짝을 잃은 오는 편은 지우고, 오는 편이 없어진 가는 편은 오는 편을 다시 만듭니다.</td></tr>
         <tr><td>저장 전 확인</td><td class="l">출발일 · 도착일에 그 편이 운항하지 않거나, 도착일이 출발일보다 빠르거나, 기한(견적 회신 · 계약금 · 명단 마감 · 발권)이 출발일보다 늦으면 저장하지 않고 이유를 표시합니다.</td></tr>
         <tr><td>단계</td><td class="l">문의 · 취소 단계는 편의 좌석을 잡지 않고, 견적 단계부터 단체 좌석에 들어갑니다. 목록의 단계 칸에서 바로 바꿀 수 있으며, 명단 · 발권 단계로 바꾸면 관리대장의 명단 상태가 OK가 됩니다(관리대장에서 OK로 바꾸면 명단 단계로 표시).</td></tr>
         <tr><td>기한</td><td class="l">견적 회신(문의 · 견적 단계), 계약금 입금(견적 · 확정), 명단 마감(확정까지, 비우면 출발일 − 노네임 기준 일수. 넣은 날짜는 관리대장 · 홈 「노네임 마감 임박」에도 같은 날로 반영), 발권 기한(명단까지). 가장 가까운 기한 두 개를 목록에 표시하고, 3일 안은 주황, 지나면 빨강입니다.</td></tr>
@@ -2885,7 +2886,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
         <p>「운항 → 근무표」는 운송 등 교대 근무자의 월 근무표를 엑셀 대신 이 프로그램에서 짜고, 나라별 근무 기준으로 바로 점검 · 집계 · 확정하는 화면입니다. 처음에는 직원이 없으므로 「예시 자료 넣기」를 누르면 운송 근무 패턴 · 직원 18명 · 필요 인원 · 이달 예시 근무표가 들어가 바로 써 볼 수 있습니다(예시 이름 · 값은 가상). 예시 근무표는 일부러 손으로 짠 것처럼 경고가 남아 있으므로, 「자동 초안 → 다시 만들기」로 얼마나 줄어드는지 비교해 볼 수 있습니다.</p>
         <h3>순서</h3>
         <ol class="src"><li><b>규칙</b>: 지점마다 규칙 세트(한국 기본 · 일본 기본 또는 복사해 만든 회사 세트)를 고르고, 항목마다 <b>막음</b>(확정 불가 · 칸 빨강) · <b>경고</b>(칸 노랑) · <b>끔</b>을 정합니다. 숫자(1일 소정 · 야간 시간대 · 가산율 · 연속 근무일 등)와 공휴일도 고칩니다. 규칙은 관리자만 고칩니다.</li>
-          <li><b>근무 패턴</b>: 코드 · 시작 · 끝 · 휴게(분) · 휴게 시작(선택) · 종류(근무 · 교육 · 대기 · 휴무 · 공휴 휴무 · 연차 · 결근) · 필요 자격 · 색. 근무시간 · 야간 시간 · 휴게 부족을 옆에 계산해 보여 줍니다. 모든 지점이 함께 씁니다.</li>
+          <li><b>근무 패턴</b>: 코드 · 시작 · 끝 · 휴게(분) · 휴게 시작(선택) · 종류(근무 · 교육 · 대기 · 휴무 · 공휴 휴무 · 연차 · 결근) · 필요 자격 · 색. 근무시간 · 야간 시간 · 휴게 부족을 옆에 계산해 보여 줍니다. 모든 지점이 함께 씁니다. <b>휴게 시작</b>을 넣으면 필요 인원 · 감독자 점검과 자동 초안에서 그 휴게 시간(30분 칸 단위)을 인원에서 뺍니다. 비워 두면 휴게 위치를 알 수 없어 전 구간을 인원으로 세고, 점검 목록에 「휴게 시작 미입력」으로 알립니다.</li>
           <li><b>직원</b>: 부서 · 직무 · 자격(감독 · 발권 · 위험물 · 램프 · 언어) · 고용 형태 · 주 계약시간 · 야간 가능 · 이른 출근 가능 · 자동 배치 근무조(선택) · 연차 잔여 · 통상시급(선택).</li>
           <li><b>필요 인원</b>: 요일(공휴일 따로) × 시간대별 최소 근무 인원. 비워 두면 그 시간은 점검하지 않습니다.</li>
           <li><b>요청</b>: 근무표 화면에서 「요청 입력」으로 바꾸고 칸을 골라 필수 휴무 · 희망 휴무 · 연차 · 희망 근무조를 넣거나, 「요청」 탭에서 엑셀 내용을 붙여 넣습니다. 요청 마감일 · 1인 필수 휴무 상한도 정합니다.</li>
@@ -2916,7 +2917,8 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
         <h3>계산 기준</h3>
         <ul class="src"><li><b>연장(시간외)</b>: 하루 소정(기본 8시간)을 넘는 시간 + 한 주 합계가 주 법정(40시간)을 넘는 시간(하루 단위로 이미 센 시간 제외). 한 주는 「한 주 시작 요일」 기준이고, 그 주의 마지막 날이 속한 달에 셉니다. 「변형 · 탄력적 근로시간제」를 켜면 「월 합계 − 40 × 일수 ÷ 7」로 셉니다.</li>
           <li><b>야간</b>: 한국 22–06시 · 일본 22–05시. 소정 근무 안이라도 야간 시간은 따로 셉니다. 휴게 시작을 넣지 않은 패턴은 휴게를 근무 시간에 비례해 뺍니다.</li>
-          <li><b>휴일근로</b>: 「공휴일 근무를 휴일근로로 셈」이 켜져 있으면 공휴일 근무, 그리고 휴일 없이 7일 근무한 주의 마지막 날. 한국은 8시간까지와 넘는 부분을 나눠 셉니다. 휴일근로 시간은 연장에 넣지 않고 주 52시간 점검에는 넣습니다.</li>
+          <li><b>휴일근로</b>: 「공휴일 근무를 휴일근로로 셈」이 켜져 있으면 공휴일 근무, 그리고 <b>법정휴일(주휴일) 요일</b>을 정했으면 그 요일 근무(다른 날 쉬어도 휴일근로 — 일본 35% · 한국 50%). 요일을 정하지 않았으면 휴일 없이 7일 근무한 주의 마지막 날로 추정하고, 금액 옆에 「추정」, 점검 목록에 「법정휴일 미지정」을 표시합니다. 사전에 휴일을 바꾼(振替) 날을 따로 입력하는 기능은 아직 없습니다. 한국은 8시간까지와 넘는 부분을 나눠 셉니다. 휴일근로 시간은 연장에 넣지 않고 주 52시간 점검에는 넣습니다.</li>
+          <li><b>5인 미만 사업장(한국)</b>: 켜면 연장 · 야간 · 휴일 가산과 법정 주 52시간 점검(근로기준법 제50 · 53 · 56조)을 적용하지 않고, 휴게 · 주휴일 점검은 그대로 둡니다. 자동 초안도 같습니다. 회사가 정한 주 상한은 「회사 기준 → 주 최대 근로(회사 기준)」를 켜서 점검합니다.</li>
           <li><b>추가 지급(추정)</b>: 통상시급 × (연장 × (1 + 연장 가산) + 야간 × 야간 가산 + 휴일 × (1 + 휴일 가산)). 일본은 월 60시간 넘는 시간외에 50%를 씁니다. 법정 최소 기준의 추정이며, 회사 수당 · 포괄임금 약정은 반영하지 않습니다.</li>
           <li><b>기본값(2026-12 기준)</b>: 한국 — 연장 · 야간 · 휴일 50%, 휴일 8시간 초과 100%, 주 최대 52시간, 휴게 4시간 30분 · 8시간 1시간. 일본 — 시간외 25% · 월 60시간 초과 50%, 심야 25%, 법정휴일 35%, 36協定 월 45시간(경고) · 시간외 + 휴일 월 100시간 미만(막음), 휴게 6시간 초과 45분 · 8시간 초과 60분. 일본의 연속 근무 상한 · 근무 간격 의무화는 개정 논의 중이라 회사 기준(경고)으로 두었습니다. 실제 사용 전 취업규칙 · 노무사(社労士)로 값을 확인하세요.</li>
           <li>공휴일은 한국 2026-12-25 · 2027년, 일본 2027년 목록이 들어 있습니다. 그 뒤 해는 「규칙 → 공휴일」에 추가하세요.</li></ul>
@@ -2997,7 +2999,8 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
         <h3>쓰는 공공데이터</h3>
         <ul class="src"><li><b>인천국제공항공사_항공기 운항 현황 상세 조회</b>(공공데이터포털 15140153): 인천공항 출발 · 도착, 조회일 기준 D-3~D+6, 예정 · 변경 시각, 현황, 게이트, <b>항공기 등록 기호</b>. 개발계정 하루 500회(15분 간격이면 하루 약 200~250회 사용).</li>
           <li><b>한국공항공사_실시간 항공기 운항정보 조회_GW</b>(15158625): 김포 · 김해 · 제주 등 14개 공항, 편명별 출도착 시각 · 지연 · 결항. 개발계정 하루 5,000회. 공항은 기본으로 <b>스케줄에서 자동</b>으로 고릅니다(앞으로 일주일 동안 뜨고 내리는 국내 공항, 한국공항공사 관할 14곳 중). SkyDesk가 수집 폴더에 「수집설정.json」을 적어 두면 수집 스크립트가 그 공항을 받습니다(수집 폴더를 고를 때 「파일 수정 허용」 필요). 전체 목록 경로 <span class="mono">/B551178/flight-status/info</span>(공항 schAirCode, 출발 O · 도착 I schIOType, 시간 schStTime · schEdTime, 한 번에 100행까지 — 더 많으면 나눠 받음)를 기본으로 씁니다. 바뀌면 「한국공항공사 요청 경로 · 조건」에서 고칩니다.</li>
-          <li>일본 등 해외 공항은 공개 API가 마땅치 않아, 인천 · 국내 공항 쪽 자료(출발 · 도착 양쪽)로 대부분의 편을 커버합니다. 해외 공항 출발 편은 인천 도착 자료로 도착 시각 · 지연을 받고, 출발 시각은 도착 지연으로 추정합니다(「도착 기준 추정」 표시).</li></ul>
+          <li>일본 등 해외 공항은 공개 API가 마땅치 않아, 인천 · 국내 공항 쪽 자료(출발 · 도착 양쪽)로 대부분의 편을 커버합니다. 해외 공항 출발 편은 인천 도착 자료로 도착 시각 · 지연을 받고, 출발 시각은 도착 지연으로 추정합니다(「도착 기준 추정」 표시).</li>
+          <li><b>자정 넘는 변경 시각</b>: 날짜 없이 시각(예: 0030)만 온 변경 · 실제 시각은 계획 시각과 가장 가까운 날(±12시간)로 맞춥니다. 예: 계획 23:50 · 변경 00:30 → 다음 날 00:30(지연 40분). 날짜가 함께 온 시각은 그 날짜를 그대로 씁니다.</li></ul>
         <h3>설정</h3>
         <ul class="src"><li><b>인증키</b>: 공공데이터포털 마이페이지 「활용신청 현황」의 <b>일반 인증키</b>(한 줄로 나오는 값)를 스크립트 맨 위에 넣습니다.</li><li><b>실제 항공사 코드</b>: 스케줄의 편명 코드(예: TW)와 공항 자료의 항공사 코드가 다르면 실제 코드(예: 7C)를 입력합니다. 편명 숫자로 맞춥니다. 스케줄에 실제 편명이 들어 있어야 계획과 연결됩니다. 예시 스케줄(TW)에서 다른 항공사 코드를 넣으면 편명 숫자가 우연히 같은 다른 회사 편이 붙으므로 비워 두세요(화면에 주의 문구가 나옵니다).</li>
           <li><b>바차트</b>: 「계획 위에 실시간 표시」는 바 아래 색 띠(초록 정시 · 주황 15분 이상 · 빨강 60분 이상 · 빗금 결항)와 오른쪽 위 꼬리표(+지연분 · 결항 · 회항 · ✓ 출발/도착 · 기재 = 실제 등록부호 다름)를 보여 줍니다. 「실시간으로 보기(전환)」는 계획은 그대로 두고 바를 실시간 시각으로 옮겨 보여 주며, 원래 자리는 점선으로 남고 점검 기준(지상시간 · 겹침 등)이 실시간 기준으로 다시 계산됩니다. 이 상태에서는 바를 끌거나 시각을 바꿀 수 없습니다. 바차트 도구 모음의 「실시간」에서도 바꿀 수 있습니다.</li>
@@ -3112,7 +3115,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
         <table><tr><th>탭</th><th>내용</th></tr>
         <tr><td>슬롯 대장</td><td class="l">슬롯 한 줄 = 공항 · 도착/출발 · 편명 · 상대 공항 · 현지 시각 · 요일 · 기간 · 기종 · 상태 · 기득권 · 메모. 직접 등록하거나, 「스케줄 기반 초안 작성」(선택한 공항의 시즌 스케줄에서 「준비」 상태로 생성), 「엑셀 붙여 넣기」로 한꺼번에 등록합니다.</td></tr>
         <tr><td>사용률</td><td class="l">「배정」 슬롯을 요일별 시리즈로 나눠 전체 · 운항 · 결항 · 스케줄 없음 · 인정 · 남은 횟수, 현재 사용률, 시즌 예상, 추가 결항 여유, 판정(충족 · 주의 · 미달 · 시리즈 아님)을 계산합니다.</td></tr>
-        <tr><td>스케줄 대조</td><td class="l">시즌 스케줄과 슬롯을 비교해 「슬롯이 없는 편」 「시각이 다른 편」 「스케줄에 없는 슬롯(반납 검토)」을 찾습니다. 대상은 슬롯 등급이 레벨 2 · 3으로 입력된 취항지와 대장에 슬롯이 있는 공항입니다.</td></tr>
+        <tr><td>스케줄 대조</td><td class="l">시즌 스케줄과 슬롯을 비교해 「슬롯이 없는 편」 「시각이 다른 편」 「스케줄에 없는 슬롯(반납 검토)」을 찾습니다. 대상은 슬롯 등급이 레벨 2 · 3으로 입력된 취항지와 대장에 슬롯이 있는 공항입니다. 비교는 편명 · 구분과 <b>실제 운항 날짜</b>(공항 현지, 자정 넘는 도착 포함)로 하며, 요일 아래에 해당 날짜 범위와 횟수를 표시합니다. 예: 슬롯 12월 · 스케줄 1월이면 「슬롯이 없는 편」과 「스케줄에 없는 슬롯」에 각각 나옵니다.</td></tr>
         <tr><td>조정 일정</td><td class="l">시즌별 IATA 조정 일정 7개(기득권 슬롯 목록(SHL) 통지, 기득권 슬롯 확정, 초기 제출, 초기 배분 결과(SAL) 통지, 슬롯 회의, 시리즈 반납 기한, 기득권 산정 기준일). 30일 이내 일정은 주황색으로 표시되고 「홈」에도 나옵니다. 날짜는 수정할 수 있습니다.</td></tr>
         <tr><td>공항 등급 · 연락처</td><td class="l">취항지별 슬롯 레벨과 근거(IATA 목록의 시즌 열 또는 직접 입력), 시즌별 레벨, IATA 목록의 SCR/SMA 이메일 · 비고, 직접 입력한 조정 기관 · 연락처(CTC Point). 「공항 정보」 단추로 노선망의 공항 정보로 이동해 수정합니다.</td></tr></table>
         <h3>IATA 레벨 목록</h3>
@@ -3127,7 +3130,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
         <ul><li>대장에서 줄을 체크하고 「신청 전문 초안」 또는 「반납 전문 초안」을 누르면 공항별로 IATA SSIM 형식(SCR)의 전문 초안을 만듭니다. 신청은 동작 코드 N, 반납은 D입니다.</li>
         <li>시각은 UTC로 바뀌고, 기간 중 서머타임 변경이나 UTC 기준 날짜 변경이 있으면 「확인할 점」으로 알려 줍니다. 좌석 수 · 기종 코드 · 운항 구분과 조정자가 요구하는 양식 · 수신 주소를 확인한 뒤 직접 보내세요. 프로그램이 전문을 보내지는 않습니다.</li></ul>
         <h3>사용률 계산</h3>
-        <ul><li>같은 요일 · 같은 시각의 슬롯 묶음을 시리즈로 봅니다. 기준 사용률(기본 80%)과 시리즈 최소 횟수(기본 5회)는 화면에서 수정합니다(조정자 · 시즌별 완화 규정이나 기준 변경이 있을 때).</li>
+        <ul><li>같은 요일 · 같은 시각의 슬롯 묶음을 시리즈로 봅니다. 기준 사용률(기본 80%)은 화면에서 수정합니다. 시리즈 최소 횟수는 IATA WASG Ed.4 기준으로 시즌에 따라 정해집니다 — 2027년 하계(S27)부터 하계 7회 · 동계 5회, 그 전 시즌은 5회. 조정자 · 지역 예외가 있으면 그 시즌만 값을 넣고, 비우면 표준으로 돌아갑니다(예전 전역 설정은 표준이 5회인 시즌에만 적용).</li>
         <li>운항 · 결항은 이 프로그램의 시즌 스케줄과 바차트의 결항 표시로 판단합니다. 조정자가 인정한 미운항(기상 · 공항 폐쇄 등)은 대장의 「미운항 인정일」에 날짜를 입력하면 운항한 것으로 계산합니다.</li>
         <li><b>추가 결항 여유</b>는 기준을 지키면서 더 결항할 수 있는 횟수입니다. 0~1이면 「주의」, 시즌 예상이 기준 미만이면 「미달」(다음 같은 시즌의 기득권 상실 위험)입니다.</li>
         <li>최종 판정은 조정자의 계산을 따릅니다. 이 화면은 미리 위험을 확인하기 위한 참고용입니다.</li></ul>
@@ -3205,7 +3208,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
           <li><b>자료 선택</b>: 「자료」 칸에서 <b>자동(항공포털 우선)</b> · <b>항공포털 실적만</b> · <b>실시간 수집만</b>을 고릅니다. 2026-11-29부터는 두 자료가 겹치므로 같은 기간을 자료만 바꿔 비교할 수 있습니다.</li>
           <li><b>자동 갱신</b>: 항공포털 실적은 매일 2번(오전 9시 반 · 오후 3시 반쯤) 최근 5일을 다시 받아 붙이고, <b>매월 5일</b>에는 지난 40일을 다시 받아 잠정치 수정분을 반영합니다. 항공포털 자료가 4일 넘게 멈추면 이 화면과 홈 「확인 필요」에 <b>「공급 자료 확인」</b> 알림이 나오고, 그동안은 실시간 수집 자료로 채웁니다. 멈춘 경우 GitHub 저장소의 Actions → 「항공포털 실적 이어 붙이기」 → 「Run workflow」로 직접 실행합니다.</li>
           <li><b>자료 대조(월 1회)</b>: 화면 맨 아래 「자료 대조 — 항공포털 실적 ↔ 실시간 수집」은 두 자료가 겹치는 날의 공항별 출발 · 도착 편수와 차이(±5% 이내 초록, 15% 넘음 빨강), 날짜별 합계를 보여 줍니다. 매달 1일부터 홈 「확인 필요」와 이 화면에 대조 알림이 나오고, 표를 확인한 뒤 「이번 달 대조 확인 완료」를 누르면 그달 알림이 사라집니다.</li>
-          <li><b>원자료 여객 누락</b>: 항공포털 원자료에 여객 수가 없는 날(예: 2011년 5 · 6월 전체, 그 밖 일부 공항 · 날짜)은 운항 편수만 넣습니다. 이런 날은 화물기도 섞일 수 있고, 탑승객 · 탑승률은 「–」로 나옵니다. 기간의 90% 이상에 여객 수가 있으면 있는 편만으로 탑승률을 계산합니다.</li>
+          <li><b>원자료 여객 누락</b>: 항공포털 원자료에 여객 수가 없는 날(예: 2011년 5 · 6월 전체, 그 밖 일부 공항 · 날짜)은 운항 편수만 넣습니다. 이런 날은 화물기도 섞일 수 있고, 탑승객 · 탑승률은 「–」로 나옵니다. 기간 날짜의 90% 이상에 여객 수가 있으면(줄 수가 아니라 날짜 기준) 여객 수가 있는 편끼리 탑승률을 계산하고, 화면 아래 설명에 「여객 자료가 있는 날 n/m일」을 함께 표시합니다.</li>
           <li><b>기간</b>: 최근 7 · 14 · 28일 · <b>12주 · 1년</b>, 또는 시작 · 끝 날짜를 직접 입력(2006-12 이후 아무 기간). 길게 고르면 그 달 자료를 받느라 몇 초 걸립니다. 120일이 넘으면 추이는 주별 막대, 노선 상세는 주별 칸으로 바뀝니다.</li>
           <li><b>비교</b>: 「앞 기간」(바로 앞 같은 길이) 또는 <b>「전년 같은 기간」</b>(52주 전 · 요일 맞춤). 신호 카드 · 표의 증감이 모두 이 비교 기준을 따릅니다.</li>
           <li><b>탑승객 · 탑승률</b>: 기간이 모두 항공포털 실적이면 신호 카드에 <b>주간 탑승객(실적)</b>과 <b>탑승률(추정) = 탑승객 ÷ 추정 공급석</b>이 나오고, 결항률 대신 표시됩니다. 결항 · 기종 · 기번은 실시간 수집 기간에만 있습니다.</li></ul>
@@ -3300,7 +3303,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 </div>
 
 <script>
-window.SD_BUILD='3.26.2';
+window.SD_BUILD='3.26.3';
 /* 트리니티항공 공식 사이트 「운항 스케줄(전체)」 2026-11-27 조회분. 형식: 편명 출발지 도착지 출발(LT) 도착(LT) 요일(1=월…7=일, D=매일) */
 const SCHED_W26=`
 923 GMP PUS 1055 1200 246|925 GMP PUS 1450 1555 246|927 GMP PUS 1850 1955 D
@@ -3617,7 +3620,7 @@ function mergeShare(inc){let n=0;const S=inc.sales||{},M=inc.memo||{};
   const G=inc.grp||{};for(const k in G){const a=DB.grp[k],b=G[k];if(!a||(b.u||0)>(a.u||0)){DB.grp[k]=b;n++;}}
   const T=inc.tgt||{};for(const k in T){const a=DB.tgt[k],b=T[k];if(!a||(b.u||0)>(a.u||0)){DB.tgt[k]=b;n++;}else if(b.x&&!a.x&&(b.u||0)===(a.u||0)&&!rvPlain(a,RVF.tgt))a.x=b.x;}
   const X=inc.chx||{};for(const k in X){const a=DB.chx[k],b=X[k];if(!a||(b.u||0)>(a.u||0)){DB.chx[k]=b;n++;for(const c in b.stn||{})if(!DB.stn[c]&&b.stn[c])DB.stn[c]=b.stn[c];}else if(b.x&&!a.x&&(b.u||0)===(a.u||0)&&!rvPlain(a,RVF.chx))a.x=b.x;}
-  plnInit();for(const c of PLN){const I=inc[c]||{};for(const k in I){const a=DB[c][k],b=I[k];if(!a||(b.u||0)>(a.u||0)){DB[c][k]=b;n++;}}}grpTouch();return n;}
+  plnInit();for(const c of PLN){const I=inc[c]||{};for(const k in I){const a=DB[c][k],b=I[k];if(!a||(b.u||0)>(a.u||0)){DB[c][k]=b;n++;}}}grpTouch();if(Object.keys(G).length)grpFix();dbBump();return n;}
 function localNewer(file){const S=file.sales||{},M=file.memo||{};
   for(const k in DB.sales)for(const sn in DB.sales[k]){const b=S[k]&&S[k][sn];if(!b||(DB.sales[k][sn].u||0)>(b.u||0))return true;}
   for(const k in DB.memo){const b=M[k];if(!b||(DB.memo[k].u||0)>(b.u||0))return true;}
@@ -3625,6 +3628,8 @@ function localNewer(file){const S=file.sales||{},M=file.memo||{};
 /* ═════════ 블록 · 인센티브 관리대장 ═════════
    대장 한 줄 = 편명 + 기간 + 요일 + 좌석. 해당하는 모든 날짜 편에 자동 적용되고, 날짜별로 좌석·명단 상태만 따로 수정할 수 있음(ov) */
 const GTY={B:'블록',I:'인센티브',G:'단체'};
+/* 자료 버전: 기록이 바뀔 때마다 올림 → 예측 참조 등 캐시 키에 사용(빌드 3.26.3) */
+let DBV=0;const dbBump=()=>{DBV++;};const dbVer=()=>DBV;
 let _gi=null;
 function grpTouch(){_gi=null;}
 function grpIndex(){if(_gi)return _gi;_gi={};for(const id in DB.grp){const g=DB.grp[id];if(g.del)continue;const k=g.fn+'|'+g.fr;(_gi[k]=_gi[k]||[]).push(g);}return _gi;}
@@ -3633,7 +3638,30 @@ function grpFor(l){const a=grpIndex()[l.fn+'|'+l.from];if(!a)return [];const out
 function grpSum(l){let tot=0,nn=0,n=0;const nm=[];for(const x of grpFor(l)){tot+=x.s;n++;if(!x.ok){nn+=x.s;nm.push(x.g.nm||GTY[x.g.ty]);}}return {tot,nn,n,nm};}
 function grpSave(g){g.u=Date.now();if(DB.ui.me)g.by=DB.ui.me;DB.grp[g.id]=g;grpTouch();}
 function grpNew(o){return Object.assign({id:'G'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ty:'B',nm:'',fn:'',fr:'',to:'',f:'',t:'',dow:'1234567',s:0,ok:0,tl:null,memo:'',ov:{}},o);}
-function grpSetDate(g,date,patch,all){if(all||g.f===g.t){Object.assign(g,patch);if(all)for(const d in (g.ov||{}))for(const k in patch)delete g.ov[d][k];}else{g.ov=g.ov||{};g.ov[date]=Object.assign({},g.ov[date],patch);}grpSave(g);}
+/* 왕복 단체(빌드 3.26.3): 가는 편(부모, rt) ↔ 오는 편(자식, pid). 좌석 · 명단 · 날짜 제외 · 삭제는 어느 경로에서 바꿔도 짝에 같이 반영.
+   짝의 같은 날 = 가는 편 날짜 + 체류일(오는 편 시작 − 가는 편 시작) */
+function grpMate(g){if(!g)return null;const m=g.pid?DB.grp[g.pid]:g.rt?DB.grp[g.rt]:null;if(!m||m.id===g.id)return null;return (g.pid?m.rt===g.id:m.pid===g.id)?m:null;}
+function grpStay(g,m){const p=g.pid?m:g,c=g.pid?g:m;return p.r?dnum(p.r)-dnum(p.f):dnum(c.f)-dnum(p.f);}
+const grpMateDate=(g,m,date)=>dstr(dnum(date)+(g.pid?-1:1)*grpStay(g,m));
+const GRP_SH=['s','ok','x'];
+function grpSetDate(g,date,patch,all,solo){if(all||g.f===g.t){const P=Object.assign({},patch);delete P.x;Object.assign(g,P);if(all)for(const d in (g.ov||{}))for(const k in patch)delete g.ov[d][k];}else{g.ov=g.ov||{};g.ov[date]=Object.assign({},g.ov[date],patch);}grpSave(g);
+  const m=!solo&&grpMate(g);if(m&&!m.del){const P={};for(const k of GRP_SH)if(k in patch)P[k]=patch[k];if(Object.keys(P).length)grpSetDate(m,grpMateDate(g,m,date),P,all,true);}}
+// 한 날짜 빼기: 하루짜리면 삭제(왕복이면 짝도), 기간이면 그날만 제외(짝은 체류일만큼 옮긴 날)
+function grpDropDate(g,date){if(g.f===g.t){grpDel(g);return 'del';}grpSetDate(g,date,{x:1},false);return 'x';}
+// 삭제: 왕복이면 가는 편 · 오는 편을 함께(휴지통 복원도 함께)
+function grpDel(g){const root=g.pid&&DB.grp[g.pid]?DB.grp[g.pid]:g;root.del=1;grpSave(root);const m=grpMate(root)||(g!==root?g:null);if(m&&!m.del){m.del=1;grpSave(m);}}
+// 오는 편 기록 만들기 · 맞추기(가는 편 기준). 짝 날짜별 좌석 · 명단 · 제외(ov)도 체류일만큼 옮겨 맞춤
+const grpDowShift=(dow,n)=>[...new Set([...(dow||'1234567')].map(d=>((+d-1+n)%7+7)%7+1))].sort().join('');
+function grpRt(g){const k=g.rt&&DB.grp[g.rt];if(!g.rfn||!g.r){if(k&&!k.del){k.del=1;grpSave(k);}return null;}
+  const stay=dnum(g.r)-dnum(g.f),tl=g.tl!=null&&g.tl!==''?+g.tl+stay:null,ov={};
+  for(const d in (g.ov||{})){const o={};for(const q of GRP_SH)if(g.ov[d][q]!=null)o[q]=g.ov[d][q];if(Object.keys(o).length)ov[dstr(dnum(d)+stay)]=o;}
+  const base={ty:g.ty,nm:g.nm,ag:g.ag,pic:g.pic,fn:g.rfn,fr:g.rfr,to:g.rto,f:g.r,t:dstr(dnum(g.t)+stay),dow:g.f===g.t?'1234567':grpDowShift(g.dow,stay),s:g.s,st:g.st,ok:g.ok,tl,memo:g.memo,pid:g.id,leg:'R',ov};
+  const c=k&&k.pid===g.id?Object.assign(k,base):grpNew(base);delete c.del;grpSave(c);g.rt=c.id;return c;}
+// 오는 편을 직접 고친 경우: 좌석 · 명단 · 편 · 출발일을 가는 편에 올리고 다시 맞춤
+function grpRtUp(c){const p=c&&c.pid&&DB.grp[c.pid];if(!p||p.del)return null;p.s=c.s;p.ok=c.ok;p.rfn=c.fn;p.rfr=c.fr;p.rto=c.to;p.r=c.f;if(c.memo!=null)p.memo=c.memo;grpSave(p);grpRt(p);return p;}
+// 병합 · 복원 뒤 짝 점검: 짝을 잃은 오는 편은 삭제, 오는 편이 없어진 가는 편은 다시 만들기. 반환: 고친 건수
+function grpFix(){let n=0;for(const id in DB.grp){const g=DB.grp[id];if(!g.pid||g.del)continue;const p=DB.grp[g.pid];if(!p||p.del||p.rt!==g.id){g.del=1;grpSave(g);n++;}}
+  for(const id in DB.grp){const g=DB.grp[id];if(g.del||g.pid||!g.rfn||!g.r)continue;const k=g.rt&&DB.grp[g.rt];if(!k||k.del||k.pid!==g.id){grpRt(g);n++;}}return n;}
 function fnOperates(fn,fr,d){const ds=dstr(d),dw=String(isoDow(d));for(const p of allPats()){if(p.fn!==fn||p.fr!==fr||p.dow.indexOf(dw)<0)continue;const s=p.sn==='*'?{from:'0000',to:'9999'}:DB.seasons.find(x=>x.id===p.sn);if(!s||ds<s.from||ds>s.to||(p.ef&&ds<p.ef)||(p.et&&ds>p.et))continue;return true;}return false;}
 function grpStat(g){let n=0,nn=0;const a=dnum(g.f),b=Math.min(dnum(g.t),a+800);for(let d=a;d<=b;d++){if(g.dow.indexOf(String(isoDow(d)))<0||!fnOperates(g.fn,g.fr,d))continue;const o=(g.ov&&g.ov[dstr(d)])||{};if(o.x)continue;n++;if(!(o.ok!=null?o.ok:g.ok))nn++;}return {n,nn};}
 function enteredRec(l){const h=DB.sales[l.id];if(!h)return null;const ks=Object.keys(h).sort();return h[ks[ks.length-1]];}
@@ -3724,7 +3752,7 @@ function trashList(){const o=(DB.trash||[]).map(x=>({src:'t',id:x.id,kind:x.kind
   const U=(DB.adm||{}).users||{};for(const k in U){const x=U[k];if(x.del&&(x.u||0)>lim)o.push({src:'usr',id:k,kind:'usr',label:`사용자 「${x.nm}」`,at:x.u,by:''});}
   return o.sort((a,b)=>b.at-a.at);}
 function restoreTrash(src,id){
-  if(src==='grp'){const g=DB.grp[id];if(!g)return '찾을 수 없습니다.';delete g.del;grpSave(g);const k=g.rt&&DB.grp[g.rt];if(k&&k.del){delete k.del;grpSave(k);}return null;}
+  if(src==='grp'){const g=DB.grp[id];if(!g)return '찾을 수 없습니다.';delete g.del;grpSave(g);const k=g.rt&&DB.grp[g.rt];if(k&&k.del&&k.pid===g.id){delete k.del;grpSave(k);}else if(g.rfn&&g.r&&(!k||k.pid!==g.id))grpRt(g);return null;}
   if(src==='chx'){const x=DB.chx[id];if(!x)return '찾을 수 없습니다.';delete x.del;if(chxClash(x)){x.del=1;return `같은 날 같은 편명(${x.fn})이 이미 있어 복원하지 못했습니다.`;}chxSave(x);return null;}
   if(src==='usr'){const x=DB.adm.users[id];if(!x)return '찾을 수 없습니다.';if(Object.values(DB.adm.users).some(y=>!y.del&&y.id!==x.id&&y.nm===x.nm))return '같은 이름의 사용자가 이미 있습니다.';delete x.del;x.u=Date.now();return null;}
   const i=(DB.trash||[]).findIndex(x=>x.id===id);if(i<0)return '찾을 수 없습니다.';const T=DB.trash[i],d=T.data;
@@ -3784,15 +3812,28 @@ function sltUse(x,ix,todayN,minN,rate){const jx=new Set(String(x.jx||'').split(/
   for(const d of sltDates(x)){const w=isoDow(d),o=by[w]=by[w]||{w,tot:0,op:0,cx:0,no:0,jx:0,rem:0,past:0,mp:0};o.tot++;const l=ix[x.fn+'|'+x.ad+'|'+x.ap+'|'+d],fut=d>=todayN,ok=l&&!l.cnl;if(!fut)o.past++;
     if(ok){fut?o.rem++:o.op++;}else if(jx.has(dstr(d)))o.jx++;else{l?o.cx++:o.no++;if(!fut)o.mp++;}}
   return Object.values(by).sort((a,b)=>a.w-b.w).map(o=>{const miss=o.cx+o.no;o.ser=o.tot>=minN;o.cur=o.past?(o.past-o.mp)/o.past:1;o.proj=(o.tot-miss)/o.tot;o.room=Math.floor(o.tot*(1-rate)+1e-9)-miss;o.v=!o.ser?'시리즈 아님':o.proj+1e-9<rate?'미달':o.room<=1?'주의':'충족';return o;});}
-// 스케줄 ↔ 슬롯 대조: miss 슬롯이 없는 편 · diff 시각이 다른 편 · extra 스케줄에 없는 슬롯
+// 시리즈 최소 횟수(IATA WASG Ed.4 8.1.1(e)): 2027년 하계(S27)부터 하계 7회 · 동계 5회, 그 전 시즌은 5회.
+// 조정자 · 지역 예외는 시즌별로 따로 저장(DB.slt._par.ms[시즌]). 예전 전역 값(_par.min)은 표준이 5회인 시즌에만 적용(빌드 3.26.3)
+function sltMinStd(sn){const m=/^([SW])(\d{2})$/.exec(sn||'');if(!m)return 5;return m[1]==='S'&&+m[2]>=27?7:5;}
+function sltMin(sn){const P=DB.slt._par||{},o=P.ms&&P.ms[sn];if(o>=1)return {v:+o,src:'ex'};const st=sltMinStd(sn);if(P.min>=1&&st===5&&+P.min!==5)return {v:+P.min,src:'old'};return {v:st,src:'std'};}
+// 스케줄의 현지 운항일(일 번호): 출발은 출발 공항 현지 날짜, 도착은 도착 공항 현지 날짜(자정 넘김 반영). 시즌 밖 날짜는 뺌
+function sltPatDays(p,S,ad){const a=Math.max(dnum(S.from),p.ef?dnum(p.ef):-1e9),b=Math.min(dnum(S.to),p.et?dnum(p.et):1e9),o=[],z0=dnum(S.from),z1=dnum(S.to);
+  for(let d=a;d<=b;d++){if(String(p.dow).indexOf(String(isoDow(d)))<0)continue;if(ad==='D'){o.push(d);continue;}
+    const sd=l2u(stz(p.fr),d,p.dep);let sa=0;for(let k=-1;k<=2;k++){sa=l2u(stz(p.to),d+k,p.arr);if(sa>=sd+20)break;}const la=Math.floor((sa+zoneOff(stz(p.to),sa))/1440);if(la>=z0&&la<=z1)o.push(la);}
+  return o;}
+const sltDow=ds=>[...new Set(ds.map(d=>isoDow(d)))].sort().join('');
+const sltRg=ds=>{const a=Math.min(...ds),b=Math.max(...ds);return {f:dstr(a),t:dstr(b),n:ds.length};};
+// 스케줄 ↔ 슬롯 대조(실제 현지 날짜 기준, 3.26.3): miss 슬롯이 없는 편 · diff 시각이 다른 편 · extra 스케줄에 없는 슬롯. 각 항목에 해당 날짜 범위 · 횟수(f · t · n)
 function sltRecon(sn,ap){plnInit();const act=sltRecs().filter(x=>x.sn===sn&&'RKOW'.indexOf(x.st)>=0),lv=c=>slotLv(c,sn).v,tgt=c=>ap?c===ap:(lv(c)==='2'||lv(c)==='3'||act.some(x=>x.ap===c));
-  const S=DB.seasons.find(q=>q.id===sn),miss=[],diff=[],sch={};if(!S)return {miss,diff,extra:[]};
-  for(const p of DB.pats){if(p.sn!==sn)continue;for(const ad of ['D','A']){const c=ad==='D'?p.fr:p.to;if(!tgt(c))continue;let dow=p.dow,tm=ad==='D'?p.dep:p.arr%1440;
-      if(ad==='A'){const d0=dnum(p.ef&&p.ef>S.from?p.ef:S.from);let d=d0;while(p.dow.indexOf(isoDow(d))<0&&d<d0+7)d++;const sd=l2u(stz(p.fr),d,p.dep);let sa=0;for(let k=-1;k<=2;k++){sa=l2u(stz(p.to),d+k,p.arr);if(sa>=sd+20)break;}const sh=Math.floor((sa+zoneOff(stz(p.to),sa))/1440)-d;if(sh)dow=p.dow.split('').map(q=>String(((+q-1+sh+7)%7)+1)).sort().join('');}
-      const k=c+'|'+ad+'|'+p.fn;sch[k]=(sch[k]||'')+dow;const mine=act.filter(x=>x.ap===c&&x.ad===ad&&x.fn===p.fn),cov=mine.map(x=>x.dow).join(''),no=dow.split('').filter(q=>cov.indexOf(q)<0).join('');
-      if(no)miss.push({ap:c,ad,fn:p.fn,od:ad==='D'?p.to:p.fr,tm,dow:no,ty:p.ty,ef:p.ef||'',et:p.et||''});
-      for(const x of mine){const both=dow.split('').filter(q=>x.dow.indexOf(q)>=0).join('');if(both&&x.tm!==tm)diff.push({x,tm,dow:both,d:x.tm-tm});}}}
-  const extra=[];for(const x of act){if(!tgt(x.ap))continue;const sd=sch[x.ap+'|'+x.ad+'|'+x.fn]||'',no=x.dow.split('').filter(q=>sd.indexOf(q)<0).join('');if(no)extra.push({x,dow:no});}
+  const S=DB.seasons.find(q=>q.id===sn),miss=[],diff=[],extra=[];if(!S)return {miss,diff,extra};
+  const SD={},XD={};   // 키 = 공항|구분|편명 → Map(날짜 → 스케줄 {tm, od, ty} / 슬롯 x)
+  for(const p of DB.pats){if(p.sn!==sn)continue;for(const ad of ['D','A']){const c=ad==='D'?p.fr:p.to;if(!tgt(c))continue;const k=c+'|'+ad+'|'+p.fn,M=SD[k]=SD[k]||new Map(),v={tm:ad==='D'?p.dep:p.arr%1440,od:ad==='D'?p.to:p.fr,ty:p.ty};for(const d of sltPatDays(p,S,ad))M.set(d,v);}}
+  for(const x of act){if(!tgt(x.ap))continue;const k=x.ap+'|'+x.ad+'|'+x.fn,M=XD[k]=XD[k]||new Map();for(const d of sltDates(x))if(!M.has(d))M.set(d,x);}
+  for(const k in SD){const [c,ad,fn]=k.split('|'),X=XD[k],G={},H={};
+    for(const [d,v] of SD[k]){const x=X&&X.get(d);if(!x){const g=G[v.tm+'|'+v.od]=G[v.tm+'|'+v.od]||{v,ds:[]};g.ds.push(d);}else if(x.tm!==v.tm){const h=H[x.id+'|'+v.tm]=H[x.id+'|'+v.tm]||{x,tm:v.tm,ds:[]};h.ds.push(d);}}
+    for(const g of Object.values(G)){const r=sltRg(g.ds);miss.push({ap:c,ad,fn,od:g.v.od,tm:g.v.tm,dow:sltDow(g.ds),ty:g.v.ty,ef:r.f,et:r.t,n:r.n});}
+    for(const h of Object.values(H)){const r=sltRg(h.ds);diff.push({x:h.x,tm:h.tm,dow:sltDow(h.ds),d:h.x.tm-h.tm,f:r.f,t:r.t,n:r.n});}}
+  for(const x of act){if(!tgt(x.ap))continue;const M=SD[x.ap+'|'+x.ad+'|'+x.fn],ds=sltDates(x).filter(d=>!M||!M.has(d));if(ds.length){const r=sltRg(ds);extra.push({x,dow:sltDow(ds),f:r.f,t:r.t,n:r.n});}}
   return {miss,diff,extra};}
 // 30일 이내의 슬롯 조정 일정(오늘 할 일)
 function sltDue(todayStr,days){plnInit();const tn=dnum(todayStr),out=[];for(const sn of new Set([...DB.seasons.map(s=>s.id),...Object.keys(SLT_CAL0)])){const c=sltCal(sn);for(const k in SLT_CALN){if(!c[k])continue;const d=dnum(c[k])-tn;if(d>=0&&d<=days)out.push({d,sn,k,date:c[k]});}}return out.sort((a,b)=>a.d-b.d);}
@@ -4039,7 +4080,7 @@ function ovwNote(k,sn,a,b){const me=DB.ui.me||'';if(!me||a.by!==me||!b.by||b.by=
   for(const f of SF){if(RVSF.indexOf(f)>=0)continue;const x=a[f]==null?null:a[f],y=b[f]==null?null:b[f];if(x!==y){d[f]=[x,y];n++;}}
   if(!n)return;const L=DB.ui.ovw=DB.ui.ovw||[];L.unshift({k,sn,t:b.u||Date.now(),by:b.by,d});if(L.length>200)L.length=200;
   if(!(b.h||[]).some(e=>e[0]===(a.u||0))){const o={};for(const f in d)o[f]=d[f][0];b.h=[[a.u||0,a.by||'',o]].concat(b.h||[]).sort((p,q)=>p[0]-q[0]).slice(-HMAX);}}
-if(typeof module!=='undefined')module.exports={rvSetup,rvUnlock,rvUse,rvOff,rvSync,rvPass,rvStrip,rvOutData,rvForget,histPut,histOf,pClock,pDow,pType,pDate,schParse,schDiff,schApply,schTSV,schCSV,altFlights,parseGrid,cellVal,todoList,entryStatus,enterers,TODO,thinSales,salesCount,salesFlag,SDM,HDM,toTrash,purgeTrash,trashList,restoreTrash,recoverFiles,hubFiles,KIND,chxNew,chxSave,chxDates,chxClash,chxList,allPats,canEdit,canRev,myRole,mergeAdm,admSig,setTgt,tgtOf,dashAgg,aggV,curve,hubFiles,claimMine,masterData,applyMaster,rkOf,grpSum,grpSave,grpNew,grpSetDate,grpStat,shareData,mergeShare,localNewer,enteredRec,seasonDates,nextSeasonId,setBooked,defaultDB,genLegs,autoAssign,validate,salesRec,applyCSV,moveLegs,groupOf,swapFrom,setDB:d=>{DB=d;},getDB:()=>DB,l2u,dnum,dstr,dur,hm,zoneOff,blk,begin,end,LOOK,mval,sOff};
+if(typeof module!=='undefined')module.exports={rvSetup,rvUnlock,rvUse,rvOff,rvSync,rvPass,rvStrip,rvOutData,rvForget,histPut,histOf,pClock,pDow,pType,pDate,schParse,schDiff,schApply,schTSV,schCSV,altFlights,parseGrid,cellVal,todoList,entryStatus,enterers,TODO,thinSales,salesCount,salesFlag,SDM,HDM,toTrash,purgeTrash,trashList,restoreTrash,recoverFiles,hubFiles,KIND,chxNew,chxSave,chxDates,chxClash,chxList,allPats,canEdit,canRev,myRole,mergeAdm,admSig,setTgt,tgtOf,dashAgg,aggV,curve,hubFiles,claimMine,masterData,applyMaster,rkOf,grpSum,grpSave,grpNew,grpSetDate,grpMate,grpDropDate,grpDel,grpRt,grpRtUp,grpFix,dbVer,sltMinStd,sltMin,sltRecon,sltPatDays,grpStat,shareData,mergeShare,localNewer,enteredRec,seasonDates,nextSeasonId,setBooked,defaultDB,genLegs,autoAssign,validate,salesRec,applyCSV,moveLegs,groupOf,swapFrom,setDB:d=>{DB=d;},getDB:()=>DB,l2u,dnum,dstr,dur,hm,zoneOff,blk,begin,end,LOOK,mval,sOff};
 
 /* ═════════ 화면 ═════════ */
 (function(){
@@ -4086,7 +4127,7 @@ function saveMsg(t,warn){if(warn){noticeMsg(t,1);if(/자동 저장 불가/.test(
 let noticeT=0;
 function noticeMsg(t,warn){let n=$('toastBox');if(!n){n=document.createElement('div');n.id='toastBox';n.className='toastbox';n.setAttribute('role','status');n.setAttribute('aria-live','polite');n.innerHTML='<span class="nt"></span><button class="nx" aria-label="알림 닫기">✕</button>';document.body.appendChild(n);n.querySelector('.nx').addEventListener('click',()=>{n.classList.remove('on');clearTimeout(noticeT);});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&n.classList.contains('on')){n.classList.remove('on');clearTimeout(noticeT);}});}
   n.querySelector('.nt').textContent=t;n.classList.toggle('warn',!!warn);n.classList.add('on');clearTimeout(noticeT);noticeT=setTimeout(()=>n.classList.remove('on'),warn?7000:4000);}
-function dirty(){saveMsg('저장 중…');clearTimeout(saveT);saveT=setTimeout(saveNow,600);shareLater();}
+function dirty(){dbBump();saveMsg('저장 중…');clearTimeout(saveT);saveT=setTimeout(saveNow,600);shareLater();}
 async function saveNow(){
   try{if(storeMode==='idb')await saveSplit();else if(storeMode==='ls'){try{await rvPass();}catch(e){}localStorage.setItem('tw-barchart-db',JSON.stringify(rvOutData(DB,false)));}else throw 0;
     const d=new Date();saveMsg(`자동 저장됨 ${pad(d.getHours())}:${pad(d.getMinutes())}`);}
@@ -4403,7 +4444,7 @@ function renderG(){
   if(!canEdit(l.from,l.to)){box.querySelectorAll('input,select,button:not(#gClose)').forEach(e=>e.disabled=true);const m=$('gMsg');if(m)m.textContent='이 편은 담당 공항이 아니거나 조회 권한이어서 수정할 수 없습니다.';}
   box.querySelectorAll('[data-gs]').forEach(e=>e.addEventListener('change',()=>{const x=xs[+e.dataset.gs],v=Math.max(0,Math.round(+e.value||0));grpSetDate(x.g,l.date,{s:v},$('gAll').checked);dirty();renderG();}));
   box.querySelectorAll('[data-gn]').forEach(e=>e.addEventListener('change',()=>{const x=xs[+e.dataset.gn];grpSetDate(x.g,l.date,{ok:e.checked?0:1},$('gAll').checked);dirty();renderG();}));
-  box.querySelectorAll('[data-gx]').forEach(e=>arm(e,()=>{const g=xs[+e.dataset.gx].g;if(g.f===g.t){g.del=1;grpSave(g);}else{g.ov=g.ov||{};g.ov[l.date]=Object.assign({},g.ov[l.date],{x:1});grpSave(g);}dirty();renderG();},()=>{const g=xs[+e.dataset.gx].g;return g.f===g.t?`${GTY[g.ty]} 「${g.nm}」 — ${DELQ}`:`${GTY[g.ty]} 「${g.nm}」 — 이 날짜(${l.date})에서 제외하시겠습니까?`;}));
+  box.querySelectorAll('[data-gx]').forEach(e=>arm(e,()=>{const g=xs[+e.dataset.gx].g;grpDropDate(g,l.date);dirty();renderG();},()=>{const g=xs[+e.dataset.gx].g,m=grpMate(g),rt=m?`\n왕복 단체입니다. ${g.pid?'가는 편':'오는 편'}(${m.fn})도 ${g.f===g.t?'함께 삭제됩니다':'같은 일정의 날짜('+grpMateDate(g,m,l.date)+')가 함께 제외됩니다'}.`:'';return (g.f===g.t?`${GTY[g.ty]} 「${g.nm}」 — ${DELQ}`:`${GTY[g.ty]} 「${g.nm}」 — 이 날짜(${l.date})에서 제외하시겠습니까?`)+rt;}));
   $('gRange').addEventListener('change',e=>{['gF','gT'].forEach(id=>$(id).disabled=!e.target.checked);$('gDow').querySelectorAll('input').forEach(c=>c.disabled=!e.target.checked);});
   $('gAdd').addEventListener('click',()=>{const nm=$('gNm').value.trim(),s=Math.round(+$('gS').value||0),rg=$('gRange').checked,f=rg?$('gF').value:l.date,t=rg?$('gT').value:l.date,dow=rg?[...$('gDow').querySelectorAll('input')].filter(c=>c.checked).map(c=>c.value).join(''):'1234567',m=$('gMsg');
     if(!nm){m.textContent='이름(여행사 · 단체명)을 입력해 주세요.';return;}if(s<=0){m.textContent='좌석 수를 입력해 주세요.';return;}if(!f||!t||f>t||!dow){m.textContent='적용 기간과 요일을 확인해 주세요.';return;}
@@ -4420,10 +4461,10 @@ function renderLed(){
   let n=0,nnT=0;const rows=Object.values(DB.grp).filter(g=>!g.del&&(!st||g.fr===st||g.to===st)&&(!q||(g.nm+' '+g.fn+' '+g.fr+' '+g.to).toUpperCase().indexOf(q)>=0)).map(g=>({g,s:grpStat(g)})).filter(x=>!only||x.s.nn>0).sort((a,b)=>a.g.f<b.g.f?-1:a.g.f>b.g.f?1:a.g.fn<b.g.fn?-1:1);
   rows.forEach(x=>{n+=x.s.n;nnT+=x.s.nn;});
   $('lgCount').textContent=`${rows.length}줄 · 적용 ${n}편 · 노네임 ${nnT}편`;
-  $('lgTbl').innerHTML='<tr><th>종류</th><th>이름</th><th>편</th><th>적용 기간</th><th>요일</th><th>좌석</th><th>명단 상태</th><th>명단 마감</th><th>입력자</th><th>메모</th><th>수정</th></tr>'+(rows.map(({g,s})=>`<tr><td class="c">${GTY[g.ty]}</td><td class="l"><b>${esc(g.nm)}</b>${g.pid?' <span class="tag" title="「영업 → 단체 · 인센티브」에서 가는 편과 함께 고칩니다">오는 편</span>':g.rt&&DB.grp[g.rt]&&!DB.grp[g.rt].del?' <span class="tag">가는 편</span>':''}</td><td class="c mono">${g.fn} ${g.fr}–${g.to||''}</td><td class="c">${g.f===g.t?g.f:g.f+' ~ '+g.t}</td><td class="c">${dowTxt(g.dow)}</td><td>${g.s}</td><td class="c">${s.n?(s.nn?`<span class="st-nn">노네임 ${s.nn}편</span> / 적용 ${s.n}편`:`<span class="st-ok">전부 OK</span> · ${s.n}편`):'적용되는 편 없음'}</td><td class="c">${g.tl!=null&&g.tl!==''?'출발 '+g.tl+'일 전':'기본값'}</td><td class="c">${esc(g.by||'')}</td><td class="l">${esc(g.memo||'')}</td><td class="c"><button class="btn sm" data-le="${g.id}">수정</button> <button class="btn sm" data-lo="${g.id}">전체 OK</button> <button class="btn sm danger" data-ld="${g.id}">삭제</button></td></tr>`).join('')||'<tr><td colspan="11" class="c">등록된 블록 · 인센티브가 없습니다. 위에서 편 · 기간 · 좌석을 입력해 저장하세요.</td></tr>');
+  $('lgTbl').innerHTML='<tr><th>종류</th><th>이름</th><th>편</th><th>적용 기간</th><th>요일</th><th>좌석</th><th>명단 상태</th><th>명단 마감</th><th>입력자</th><th>메모</th><th>수정</th></tr>'+(rows.map(({g,s})=>`<tr><td class="c">${GTY[g.ty]}</td><td class="l"><b>${esc(g.nm)}</b>${g.pid?' <span class="tag" title="왕복 단체의 오는 편 — 좌석 · 명단 · 삭제는 가는 편에도 함께 반영되고, 기간은 가는 편 기간 + 체류일로 맞춥니다">오는 편</span>':g.rt&&DB.grp[g.rt]&&!DB.grp[g.rt].del?' <span class="tag">가는 편</span>':''}</td><td class="c mono">${g.fn} ${g.fr}–${g.to||''}</td><td class="c">${g.f===g.t?g.f:g.f+' ~ '+g.t}</td><td class="c">${dowTxt(g.dow)}</td><td>${g.s}</td><td class="c">${s.n?(s.nn?`<span class="st-nn">노네임 ${s.nn}편</span> / 적용 ${s.n}편`:`<span class="st-ok">전부 OK</span> · ${s.n}편`):'적용되는 편 없음'}</td><td class="c">${g.tl!=null&&g.tl!==''?'출발 '+g.tl+'일 전':'기본값'}</td><td class="c">${esc(g.by||'')}</td><td class="l">${esc(g.memo||'')}</td><td class="c"><button class="btn sm" data-le="${g.id}">수정</button> <button class="btn sm" data-lo="${g.id}">전체 OK</button> <button class="btn sm danger" data-ld="${g.id}">삭제</button></td></tr>`).join('')||'<tr><td colspan="11" class="c">등록된 블록 · 인센티브가 없습니다. 위에서 편 · 기간 · 좌석을 입력해 저장하세요.</td></tr>');
   $('lgTbl').querySelectorAll('[data-le]').forEach(b=>b.addEventListener('click',()=>{const g=DB.grp[b.dataset.le];if(!g)return;lgEdit=g.id;const k=g.fn+'|'+g.fr;if(![...$('lgFn').options].some(o=>o.value===k)){$('lgStn').value='';renderLed();}$('lgFn').value=k;$('lgTy').value=g.ty;$('lgNm').value=g.nm;$('lgS').value=g.s;$('lgF').value=g.f;$('lgT').value=g.t;$('lgDow').querySelectorAll('input').forEach(c=>c.checked=g.dow.indexOf(c.value)>=0);$('lgNn').checked=!g.ok;$('lgTl').value=g.tl==null?'':g.tl;$('lgMemo').value=g.memo||'';$('lgEditing').textContent=`— ${g.nm} 수정 중`;$('lgNm').focus();}));
-  $('lgTbl').querySelectorAll('[data-lo]').forEach(b=>b.addEventListener('click',()=>{const g=DB.grp[b.dataset.lo];if(!g)return;if(!canEdit(g.fr,g.to)){$('lgMsg').textContent='담당 공항이 아니어서 수정할 수 없습니다.';return;}g.ok=1;for(const d in (g.ov||{}))delete g.ov[d].ok;grpSave(g);dirty();renderLed();}));
-  $('lgTbl').querySelectorAll('[data-ld]').forEach(b=>arm(b,()=>{const g=DB.grp[b.dataset.ld];if(g&&!canEdit(g.fr,g.to)){$('lgMsg').textContent='담당 공항이 아니어서 삭제할 수 없습니다.';}else if(g){g.del=1;grpSave(g);const k=g.rt&&DB.grp[g.rt];if(k&&!k.del){k.del=1;grpSave(k);}dirty();}renderLed();},()=>{const g=DB.grp[b.dataset.ld];return g?`${GTY[g.ty]} 「${g.nm}」(${g.fn} ${g.f===g.t?g.f:g.f+' ~ '+g.t}) — ${DELQ}`:DELQ;}));
+  $('lgTbl').querySelectorAll('[data-lo]').forEach(b=>b.addEventListener('click',()=>{const g=DB.grp[b.dataset.lo];if(!g)return;if(!canEdit(g.fr,g.to)){$('lgMsg').textContent='담당 공항이 아니어서 수정할 수 없습니다.';return;}grpSetDate(g,g.f,{ok:1},true);if(g.st&&['inq','quo','cnf'].includes(g.st)){g.st='nam';grpSave(g);const m=grpMate(g);if(m){m.st='nam';grpSave(m);}}dirty();renderLed();}));
+  $('lgTbl').querySelectorAll('[data-ld]').forEach(b=>arm(b,()=>{const g=DB.grp[b.dataset.ld];if(g&&!canEdit(g.fr,g.to)){$('lgMsg').textContent='담당 공항이 아니어서 삭제할 수 없습니다.';}else if(g){grpDel(g);dirty();}renderLed();},()=>{const g=DB.grp[b.dataset.ld],m=g&&grpMate(g);return g?`${GTY[g.ty]} 「${g.nm}」(${g.fn} ${g.f===g.t?g.f:g.f+' ~ '+g.t}) — ${DELQ}`+(m?`\n왕복 단체입니다. ${g.pid?'가는 편':'오는 편'}(${m.fn})도 함께 삭제됩니다.`:''):DELQ;}));
 }
 /* ── 공유 ── */
 /* ── 기재 목록 · 취항지 목록 · 시즌 수정 · 부정기/전세 ── */
@@ -5459,19 +5500,19 @@ function slScr(act){const xs=slRows().filter(x=>SL.sel.has(x.id)),m=$('slfMsg');
     L.push('SI '+(act==='N'?'NEW REQUEST':'SLOT RETURN')+' '+SL.sn,'GI BRGDS');out.push(L.join('\n'));}
   $('slOutTtl').textContent=(act==='N'?'신청':'반납')+' 전문(SCR) 초안 — '+Object.keys(g).join(' · ');$('slOutTxt').value=out.join('\n\n');$('slOutNote').innerHTML=(note.length?'<b>확인할 점</b>: '+note.map(esc).join(' / ')+'<br>':'')+'초안입니다. 시각은 UTC, 좌석 수 · 기종 코드 · 운항 구분(J)과 조정자가 요구하는 양식 · 수신 주소를 확인한 뒤 보내세요. 보낸 뒤에는 선택한 줄의 상태를 변경해 두세요.';$('slOut').hidden=false;$('slOut').scrollIntoView({block:'nearest'});}
 /* 사용률 */
-function slUse(){const P=DB.slt._par||{},minN=P.min||5,rate=(P.rate||80)/100,ix=sltLegIndex(SL.sn),tn=dnum(today()),xs=slRows().filter(x=>x.st==='K'),W='월화수목금토일',rows=[];let bad=0,warn=0;
+function slUse(){const P=DB.slt._par||{},MN=sltMin(SL.sn),minN=MN.v,rate=(P.rate||80)/100,ix=sltLegIndex(SL.sn),tn=dnum(today()),xs=slRows().filter(x=>x.st==='K'),W='월화수목금토일',rows=[];let bad=0,warn=0;
   for(const x of xs)for(const o of sltUse(x,ix,tn,minN,rate)){rows.push([x,o]);if(o.v==='미달')bad++;else if(o.v==='주의')warn++;}
   $('sl-use').innerHTML=`<div class="form wide"><h3>시리즈별 사용률 <span class="msg">${esc(SL.sn)}${SL.ap?' · '+esc(SL.ap):''} · 배정 슬롯 ${xs.length}줄 · 시리즈 ${rows.length}개${bad?` · <b class="ngc">미달 ${bad}</b>`:''}${warn?` · <b class="wnc">주의 ${warn}</b>`:''}</span></h3>
-  <div class="fields"><label class="fld"><span>기준 사용률(%)</span><input id="slpRate" inputmode="numeric" style="width:80px" value="${Math.round(rate*100)}"></label><label class="fld"><span>시리즈 최소 횟수</span><input id="slpMin" inputmode="numeric" style="width:80px" value="${minN}"></label><span class="msg">같은 요일 · 같은 시각의 슬롯 묶음이 시리즈입니다. 기준 사용률 이상 운항해야 다음 같은 시즌에 기득권(같은 슬롯을 계속 배정받을 권리)이 유지됩니다(조정자 · 시즌별 완화 규정이 있으면 수정).</span></div>
+  <div class="fields"><label class="fld"><span>기준 사용률(%)</span><input id="slpRate" inputmode="numeric" style="width:80px" value="${Math.round(rate*100)}"></label><label class="fld"><span>시리즈 최소 횟수(${esc(SL.sn)})</span><input id="slpMin" inputmode="numeric" style="width:80px" value="${MN.src==='ex'?minN:''}" placeholder="${sltMinStd(SL.sn)}"></label><span class="msg">${MN.src==='ex'?`<b>이 시즌 예외 ${minN}회</b>(IATA 표준 ${sltMinStd(SL.sn)}회) — 비우면 표준`:MN.src==='old'?`예전 설정 ${minN}회 적용 중(IATA 표준 ${sltMinStd(SL.sn)}회) — 값을 넣으면 이 시즌 예외로 저장`:`IATA 표준 ${minN}회(2027년 하계부터 하계 7회 · 동계 5회). 조정자 · 지역 예외가 있으면 이 시즌만 입력`}</span><span class="msg">같은 요일 · 같은 시각의 슬롯 묶음이 시리즈입니다. 기준 사용률 이상 운항해야 다음 같은 시즌에 기득권(같은 슬롯을 계속 배정받을 권리)이 유지됩니다(조정자 · 시즌별 완화 규정이 있으면 수정).</span></div>
   <div class="tscroll"><table class="slt"><tr><th>공항</th><th>구분</th><th>편명</th><th>시각</th><th>요일</th><th>전체</th><th>운항</th><th>결항</th><th>스케줄 없음</th><th>인정</th><th>남은 횟수</th><th>현재 사용률</th><th>시즌 예상</th><th>추가 결항 여유</th><th>판정</th></tr>${rows.map(([x,o])=>`<tr><td class="c mono">${x.ap}</td><td class="c">${x.ad==='A'?'도착':'출발'}</td><td class="c mono">${esc(x.fn)}</td><td class="c mono">${ntHM(x.tm)}</td><td class="c">${W[o.w-1]}</td><td class="c mono">${o.tot}</td><td class="c mono">${o.op}</td><td class="c mono">${o.cx||'–'}</td><td class="c mono">${o.no||'–'}</td><td class="c mono">${o.jx||'–'}</td><td class="c mono">${o.rem}</td><td class="c mono">${o.past?Math.round(o.cur*100)+'%':'–'}</td><td class="c mono"><b class="${o.proj<rate?'ngc':''}">${Math.round(o.proj*100)}%</b></td><td class="c mono">${o.ser?o.room:'–'}</td><td class="c"><span class="ntg slv${o.v==='충족'?'G':o.v==='주의'?'W':o.v==='미달'?'B':'N'}">${o.v}</span></td></tr>`).join('')||'<tr><td colspan="15" class="c">「배정」 상태인 슬롯이 없습니다. 대장에서 조정자 회신에 따라 상태를 「배정」으로 변경하면 계산됩니다.</td></tr>'}</table></div>
   <p class="msg">운항 · 결항은 이 프로그램의 시즌 스케줄과 바차트의 결항 표시를 기준으로 계산합니다(실제 운항 실적과 다를 수 있음). 「스케줄 없음」은 슬롯은 있으나 그날 해당 편이 스케줄에 없는 경우입니다. 기상 · 공항 폐쇄 등 조정자가 인정한 미운항은 대장의 「미운항 인정일」에 날짜를 입력하면 운항한 것으로 계산합니다. 시즌 예상 = (전체 − 인정되지 않은 미운항) ÷ 전체, 추가 결항 여유 = 기준을 지키면서 더 결항할 수 있는 횟수. 최종 판정은 조정자의 계산을 따릅니다.</p></div>`;}
 /* 스케줄 대조 */
 function slChk(){const R=sltRecon(SL.sn,SL.ap),cal=sltCal(SL.sn),t0=today(),W=s=>s;
   const tb=(ttl,cls,arr,head,row,empty)=>`<div class="form wide"><h3>${ttl} <span class="ntg ${arr.length?cls:''}">${arr.length}건</span></h3>${arr.length?`<div class="tscroll"><table class="slt"><tr>${head}</tr>${arr.map(row).join('')}</table></div>`:`<p class="msg">${empty}</p>`}</div>`;
-  $('sl-chk').innerHTML=`<p class="msg">대상: ${SL.ap?esc(SL.ap):'슬롯 등급이 레벨 2 · 3으로 입력된 취항지와 대장에 슬롯이 있는 공항'} · ${esc(SL.sn)} 시즌 스케줄과 「신청 · 배정 · 조정안 · 대기」 상태의 슬롯을 편명 · 구분 · 요일로 비교합니다.${cal.srd?` 시리즈 반납 기한(SRD) ${cal.srd}${cal.srd>=t0?' — 사용하지 않을 슬롯은 기한 전에 반납하세요.':' (지남)'}`:''}</p>`
-   +tb('슬롯이 없는 편','lv3',R.miss,'<th>공항</th><th>레벨</th><th>구분</th><th>편명</th><th>상대 공항</th><th>스케줄 시각</th><th>슬롯이 없는 요일</th><th></th>',y=>`<tr><td class="c mono">${y.ap}</td><td class="c">${slLv(y.ap)||'–'}</td><td class="c">${y.ad==='A'?'도착':'출발'}</td><td class="c mono">${esc(y.fn)}</td><td class="c mono">${y.od}</td><td class="c mono">${ntHM(y.tm)}</td><td class="c mono">${y.dow}</td><td class="c">${slCan(y.ap)?`<button class="btn sm" data-sm="${y.ap}|${y.ad}|${esc(y.fn)}|${y.od}|${y.tm}|${y.dow}|${y.ty}|${y.ef}|${y.et}">대장에 추가</button>`:''}</td></tr>`,'스케줄의 모든 편에 슬롯이 있습니다.')
-   +tb('시각이 다른 편','lv2',R.diff,'<th>공항</th><th>구분</th><th>편명</th><th>요일</th><th>스케줄 시각</th><th>슬롯 시각</th><th>차이</th><th>상태</th>',y=>`<tr><td class="c mono">${y.x.ap}</td><td class="c">${y.x.ad==='A'?'도착':'출발'}</td><td class="c mono">${esc(y.x.fn)}</td><td class="c mono">${y.dow}</td><td class="c mono">${ntHM(y.tm)}</td><td class="c mono">${ntHM(y.x.tm)}</td><td class="c mono">${y.d>0?'+':'−'}${Math.abs(y.d)}분</td><td class="c">${SLT_ST[y.x.st]}</td></tr>`,'스케줄과 슬롯의 시각이 모두 같습니다.')
-   +tb('스케줄에 없는 슬롯(반납 검토)','',R.extra,'<th>공항</th><th>구분</th><th>편명</th><th>시각</th><th>스케줄에 없는 요일</th><th>상태</th><th>기득권</th>',y=>`<tr><td class="c mono">${y.x.ap}</td><td class="c">${y.x.ad==='A'?'도착':'출발'}</td><td class="c mono">${esc(y.x.fn)}</td><td class="c mono">${ntHM(y.x.tm)}</td><td class="c mono">${y.dow}</td><td class="c">${SLT_ST[y.x.st]}</td><td class="c">${y.x.h?'있음':'–'}</td></tr>`,'스케줄에 없는 슬롯이 없습니다.');}
+  $('sl-chk').innerHTML=`<p class="msg">대상: ${SL.ap?esc(SL.ap):'슬롯 등급이 레벨 2 · 3으로 입력된 취항지와 대장에 슬롯이 있는 공항'} · ${esc(SL.sn)} 시즌 스케줄과 「신청 · 배정 · 조정안 · 대기」 상태의 슬롯을 편명 · 구분과 실제 운항 날짜(공항 현지, 자정 넘는 도착 포함)로 비교합니다. 요일 아래에 해당 날짜 범위와 횟수를 표시합니다.${cal.srd?` 시리즈 반납 기한(SRD) ${cal.srd}${cal.srd>=t0?' — 사용하지 않을 슬롯은 기한 전에 반납하세요.':' (지남)'}`:''}</p>`
+   +tb('슬롯이 없는 편','lv3',R.miss,'<th>공항</th><th>레벨</th><th>구분</th><th>편명</th><th>상대 공항</th><th>스케줄 시각</th><th>슬롯이 없는 날</th><th></th>',y=>`<tr><td class="c mono">${y.ap}</td><td class="c">${slLv(y.ap)||'–'}</td><td class="c">${y.ad==='A'?'도착':'출발'}</td><td class="c mono">${esc(y.fn)}</td><td class="c mono">${y.od}</td><td class="c mono">${ntHM(y.tm)}</td><td class="c mono">${y.dow}<br><small>${y.ef.slice(5)} ~ ${y.et.slice(5)} · ${y.n}회</small></td><td class="c">${slCan(y.ap)?`<button class="btn sm" data-sm="${y.ap}|${y.ad}|${esc(y.fn)}|${y.od}|${y.tm}|${y.dow}|${y.ty}|${y.ef}|${y.et}">대장에 추가</button>`:''}</td></tr>`,'스케줄의 모든 편에 슬롯이 있습니다.')
+   +tb('시각이 다른 편','lv2',R.diff,'<th>공항</th><th>구분</th><th>편명</th><th>요일</th><th>스케줄 시각</th><th>슬롯 시각</th><th>차이</th><th>상태</th>',y=>`<tr><td class="c mono">${y.x.ap}</td><td class="c">${y.x.ad==='A'?'도착':'출발'}</td><td class="c mono">${esc(y.x.fn)}</td><td class="c mono">${y.dow}<br><small>${y.f.slice(5)} ~ ${y.t.slice(5)} · ${y.n}회</small></td><td class="c mono">${ntHM(y.tm)}</td><td class="c mono">${ntHM(y.x.tm)}</td><td class="c mono">${y.d>0?'+':'−'}${Math.abs(y.d)}분</td><td class="c">${SLT_ST[y.x.st]}</td></tr>`,'스케줄과 슬롯의 시각이 모두 같습니다.')
+   +tb('스케줄에 없는 슬롯(반납 검토)','',R.extra,'<th>공항</th><th>구분</th><th>편명</th><th>시각</th><th>스케줄에 없는 날</th><th>상태</th><th>기득권</th>',y=>`<tr><td class="c mono">${y.x.ap}</td><td class="c">${y.x.ad==='A'?'도착':'출발'}</td><td class="c mono">${esc(y.x.fn)}</td><td class="c mono">${ntHM(y.x.tm)}</td><td class="c mono">${y.dow}<br><small>${y.f.slice(5)} ~ ${y.t.slice(5)} · ${y.n}회</small></td><td class="c">${SLT_ST[y.x.st]}</td><td class="c">${y.x.h?'있음':'–'}</td></tr>`,'스케줄에 없는 슬롯이 없습니다.');}
 /* 조정 일정 */
 function slCal(){const t0=today(),tn=dnum(t0),can=slCan(),sns=[...new Set([...DB.seasons.map(s=>s.id),...Object.keys(SLT_CAL0)])].filter(s=>DB.seasons.some(q=>q.id===s)||SLT_CAL0[s]);
   $('sl-cal').innerHTML=`<div class="form wide"><h3>IATA 슬롯 조정 일정 <span class="msg">Calendar of Coordination Activities · 날짜를 수정하면 팀 공유</span></h3><div class="tscroll"><table class="slt"><tr><th>일정</th>${sns.map(s=>`<th>${esc(s)}${s===SL.sn?' ●':''}</th>`).join('')}</tr>${Object.keys(SLT_CALN).map(k=>`<tr><td class="l">${SLT_CALN[k]}</td>${sns.map(s=>{const v=sltCal(s)[k]||'',d=v?dnum(v)-tn:null;return `<td class="c${d!=null&&d>=0&&d<=30?' soon':''}"><input type="date" data-sc="${esc(s)}|${k}" value="${v}"${can?'':' disabled'}>${d==null?'':`<small>${d===0?'오늘':d>0?'D-'+d:'지남'}</small>`}</td>`;}).join('')}</tr>`).join('')}</table></div>
@@ -5508,7 +5549,7 @@ function slotInit(){const pg=$('pSlot');if(!pg)return;
   $('slBulk').addEventListener('click',()=>{const st=$('slBulkSt').value,ids=[...SL.sel].filter(id=>DB.slt[id]&&!DB.slt[id].del&&slCan(DB.slt[id].ap));if(!ids.length){$('slfMsg').textContent='상태를 변경할 줄을 먼저 선택해 주세요.';return;}ids.forEach(id=>planSave('slt',id,Object.assign({},DB.slt[id],{st})));dirty();$('slfMsg').textContent=`${ids.length}줄의 상태를 「${SLT_ST[st]}」(으)로 변경했습니다.`;slLed();});
   pg.addEventListener('change',e=>{const t=e.target;if(t.id==='slAll'){slRows().forEach(x=>t.checked?SL.sel.add(x.id):SL.sel.delete(x.id));slLed();}else if(t.dataset.sx){t.checked?SL.sel.add(t.dataset.sx):SL.sel.delete(t.dataset.sx);}
     else if(t.dataset.sc){if(!slCan())return;const [sn,k]=t.dataset.sc.split('|'),o=Object.assign({d:{}},DB.slt['_cal|'+sn]||{});o.d=Object.assign({},o.d);o.d[k]=t.value;planSave('slt','_cal|'+sn,o);dirty();slCal();try{todoBadge();}catch(e){}}
-    else if(t.id==='slpRate'||t.id==='slpMin'){if(!slCan())return;const P=Object.assign({},DB.slt._par||{}),v=parseInt(t.value,10);if(t.id==='slpRate'){if(v>=1&&v<=100)P.rate=v;}else if(v>=1&&v<=30)P.min=v;planSave('slt','_par',P);dirty();slUse();}});
+    else if(t.id==='slpRate'||t.id==='slpMin'){if(!slCan())return;const P=Object.assign({},DB.slt._par||{}),v=parseInt(t.value,10);if(t.id==='slpRate'){if(v>=1&&v<=100)P.rate=v;}else{P.ms=Object.assign({},P.ms||{});if(v>=1&&v<=30)P.ms[SL.sn]=v;else delete P.ms[SL.sn];}planSave('slt','_par',P);dirty();slUse();}});
   pg.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.se){slForm(DB.slt[t.dataset.se]);slLed();$('slForm').scrollIntoView({block:'nearest'});}
     else if(t.dataset.sd){const x=DB.slt[t.dataset.sd];if(x&&await ask(`${x.ap} ${x.fn} ${x.ad==='A'?'도착':'출발'} 슬롯을 대장에서 삭제합니다. 정말 삭제하시겠습니까?`)){planSave('slt',x.id,Object.assign({},x,{del:1}));SL.sel.delete(x.id);dirty();slLed();}}
     else if(t.dataset.sm){const a=t.dataset.sm.split('|');const id='S'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);planSave('slt',id,{id,sn:SL.sn,ap:a[0],ad:a[1],fn:a[2],od:a[3],tm:+a[4],ot:null,dow:a[5],ty:a[6],ef:a[7],et:a[8],st:'P',h:0,rq:'',jx:'',memo:''});dirty();slChk();}
@@ -5534,8 +5575,9 @@ const SF_RULES=[
   {g:'계산 기준',k:'nE',t:'c',n:'야간 끝',u:'시',kr:6,jp:5,d:''},
   {g:'계산 기준',k:'eH',t:'c',n:'이른 근무 기준',u:'시 이전 시작',kr:6,jp:6,d:'시작이 이 시각보다 이르면 이른 근무로 셈'},
   {g:'계산 기준',k:'flex',t:'g',n:'변형 · 탄력적 근로시간제(월 평균)',kr:0,jp:0,d:'켜면 일 · 주 대신 「월 합계 − 주 법정 × 일수 ÷ 7」을 연장으로 셈(한국 탄력적 근로시간제 · 일본 1개월 단위 변형)'},
+  {g:'계산 기준',k:'lhd',t:'c',n:'법정휴일(주휴일) 요일',u:'0=지정 안 함 · 1=월 … 7=일',kr:0,jp:0,d:'취업규칙에 정한 법정휴일 요일. 정하면 그 요일 근무는 다른 날 쉬어도 휴일근로(일본 35% · 한국 주휴일 50%). 0이면 「휴일 없이 7일 근무한 주의 마지막 날」로 추정하고 금액에 「추정」 표시. 사전에 휴일을 바꾼(振替) 날은 아직 따로 입력하지 않음'},
   {g:'계산 기준',k:'holPub',t:'g',n:'공휴일(祝日) 근무를 휴일근로로 셈',kr:1,jp:0,d:'한국: 5인 이상 사업장은 관공서 공휴일이 유급휴일 / 일본: 祝日는 법정휴일이 아님(회사가 정하면 켬)'},
-  {g:'계산 기준',k:'small',t:'g',n:'5인 미만 사업장(가산 미적용)',kr:0,jp:0,d:'한국 5인 미만은 연장 · 야간 · 휴일 가산 의무 없음'},
+  {g:'계산 기준',k:'small',t:'g',n:'5인 미만 사업장(한국)',kr:0,jp:0,d:'한국 상시 5인 미만: 연장 · 야간 · 휴일 가산과 법정 주 52시간 점검(근로기준법 제50 · 53 · 56조)을 적용하지 않음. 휴게 · 주휴일 점검은 그대로. 회사 상한은 「주 최대 근로(회사 기준)」로'},
   {g:'가산율',k:'rOT',t:'c',n:'연장(시간외) 가산',u:'%',kr:50,jp:25,d:''},
   {g:'가산율',k:'rOT60',t:'c',n:'월 60시간 넘는 시간외 가산',u:'%',kr:50,jp:50,d:'일본: 월 60시간 초과분 50%(2023-04부터 중소기업 포함). 한국은 연장과 같게'},
   {g:'가산율',k:'rN',t:'c',n:'야간 가산',u:'%',kr:50,jp:25,d:''},
@@ -5548,6 +5590,7 @@ const SF_RULES=[
   {g:'법정 점검',k:'mOTH',t:'k',n:'월 시간외 + 휴일근로 상한(미만)',u:'시간',kr:['O',100],jp:['B',100],d:'일본 특별조항이 있어도 단월 100시간 미만'},
   {g:'회사 기준',k:'dMax',t:'k',n:'1일 최대 근로',u:'시간',kr:['W',12],jp:['W',12],d:''},
   {g:'회사 기준',k:'consec',t:'k',n:'연속 근무일 상한',u:'일',kr:['W',6],jp:['W',6],d:'일본 개정 논의: 연속 13일 상한(2026-09 기준 법안 미제출)'},
+  {g:'회사 기준',k:'wkCo',t:'k',n:'주 최대 근로(회사 기준)',u:'시간',kr:['O',52],jp:['O',52],d:'법정 주 최대(위)와 별도로 회사가 정한 상한. 한국 5인 미만은 법정 52시간 점검이 적용되지 않으므로 회사 기준으로 관리할 때 켬'},
   {g:'회사 기준',k:'intv',t:'k',n:'근무 간격(퇴근 → 다음 출근) 최소',u:'시간',kr:['W',11],jp:['W',11],d:'한국은 법정 없음 · 일본 개정 논의 11시간'},
   {g:'회사 기준',k:'offM',t:'k',n:'월 최소 휴무일',u:'일',kr:['W',8],jp:['W',8],d:'휴무 · 공휴 휴무 합계(연차 제외)'},
   {g:'회사 기준',k:'wkndM',t:'k',n:'월 최소 주말(토 · 일) 휴무',u:'일',kr:['O',2],jp:['O',2],d:''},
@@ -5565,13 +5608,13 @@ const SF_RULES=[
 const SF_HOL={KR:'2026-12-25,2027-01-01,2027-02-06,2027-02-07,2027-02-08,2027-02-09,2027-03-01,2027-05-01,2027-05-03,2027-05-05,2027-05-13,2027-06-06,2027-07-17,2027-07-19,2027-08-15,2027-08-16,2027-09-14,2027-09-15,2027-09-16,2027-10-03,2027-10-04,2027-10-09,2027-10-11,2027-12-25,2027-12-27',
   JP:'2027-01-01,2027-01-11,2027-02-11,2027-02-23,2027-03-21,2027-03-22,2027-04-29,2027-05-03,2027-05-04,2027-05-05,2027-07-19,2027-08-11,2027-09-20,2027-09-23,2027-10-11,2027-11-03,2027-11-23'};
 const SF_PAT0=[ // 예시 근무 패턴(운송)
-  ['E1','이른 카운터','카운터','W','05:00','14:00',60,'','#dbeafe'],['E2','오전 카운터','카운터','W','06:00','15:00',60,'','#bfdbfe'],
-  ['D1','주간','카운터','W','09:00','18:00',60,'','#e0f2fe'],['L1','오후 카운터','카운터','W','13:00','22:00',60,'','#fef3c7'],
-  ['G1','게이트 · 도착','게이트 · 도착','W','10:00','19:00',60,'','#dcfce7'],['L2','늦은 게이트','게이트 · 도착','W','15:00','24:00',60,'','#fde68a'],
-  ['R1','램프 오전','램프 · 수하물','W','05:30','14:30',60,'램프','#e9d5ff'],['R2','램프 오후','램프 · 수하물','W','14:00','23:00',60,'램프','#f5d0fe'],
-  ['N1','야간','램프 · 수하물','W','21:00','06:00',60,'','#c7d2fe'],['S1','감독 오전','카운터','W','05:00','14:00',60,'감독','#fecaca'],
-  ['S2','감독 낮','카운터','W','12:00','21:00',60,'감독','#fed7aa'],['S3','감독 늦은','카운터','W','15:00','24:00',60,'감독','#fdba74'],['T1','교육','사무','T','09:00','18:00',60,'','#f1f5f9'],
-  ['휴','휴무','','O','','',0,'','#ffffff'],['공','공휴 휴무','','H','','',0,'','#fff1f2'],['연','연차','','L','','',0,'','#ecfccb'],['결','결근 · 무급','','X','','',0,'','#e5e7eb']];
+  ['E1','이른 카운터','카운터','W','05:00','14:00',60,'09:00','','#dbeafe'],['E2','오전 카운터','카운터','W','06:00','15:00',60,'10:30','','#bfdbfe'],
+  ['D1','주간','카운터','W','09:00','18:00',60,'12:00','','#e0f2fe'],['L1','오후 카운터','카운터','W','13:00','22:00',60,'17:00','','#fef3c7'],
+  ['G1','게이트 · 도착','게이트 · 도착','W','10:00','19:00',60,'13:30','','#dcfce7'],['L2','늦은 게이트','게이트 · 도착','W','15:00','24:00',60,'19:00','','#fde68a'],
+  ['R1','램프 오전','램프 · 수하물','W','05:30','14:30',60,'10:00','램프','#e9d5ff'],['R2','램프 오후','램프 · 수하물','W','14:00','23:00',60,'18:00','램프','#f5d0fe'],
+  ['N1','야간','램프 · 수하물','W','21:00','06:00',60,'01:00','','#c7d2fe'],['S1','감독 오전','카운터','W','05:00','14:00',60,'12:30','감독','#fecaca'],
+  ['S2','감독 낮','카운터','W','12:00','21:00',60,'15:30','감독','#fed7aa'],['S3','감독 늦은','카운터','W','15:00','24:00',60,'19:30','감독','#fdba74'],['T1','교육','사무','T','09:00','18:00',60,'12:00','','#f1f5f9'],
+  ['휴','휴무','','O','','',0,'','','#ffffff'],['공','공휴 휴무','','H','','',0,'','','#fff1f2'],['연','연차','','L','','',0,'','','#ecfccb'],['결','결근 · 무급','','X','','',0,'','','#e5e7eb']];
 
 /* ── 자료 ── */
 function sfDB(){plnInit();return DB.sft;}
@@ -5590,13 +5633,17 @@ function sfSets(){const o={KR:sfRec('set|KR')||sfSetDefault('KR'),JP:sfRec('set|
 function sfSetOf(stn){const c=sfRec('cfg'),id=c&&c.stnSet&&c.stnSet[stn];const S=sfSets();return S[id]||S[sfCountry(stn)];}
 function sfRule(S,k){const x=S.r[k],def=SF_RULES.find(q=>q.k===k);if(x)return x;const v=S.base==='JP'?def.jp:def.kr;return def.t==='k'?{m:v[0],v:v[1]}:{v};}
 const sfRv=(S,k)=>+sfRule(S,k).v||0;
-function sfPats(){const o={};for(const r of sfAll('pat|'))o[r.c]=r;return o;}
+function sfPats(){const o={},B={};for(const a of SF_PAT0)B[a[0]]=a[7];for(const r of sfAll('pat|'))o[r.c]=r.smp&&!r.bs&&B[r.c]?Object.assign({},r,{bs:B[r.c]}):r;return o;}   // 3.26.3 전 예시 패턴은 휴게 시작이 비어 있어 예시값으로 채워 읽음
 function sfPatCalc(p,S){if(!p||!SF_WORK(p.k)){return {w:p&&p.k==='L'?sfRv(S,'dstd')*60:0,span:0,night:0,s:null,e:null,x:0};}
   const s=sfHM(p.s),e0=sfHM(p.e);if(s==null||e0==null)return {w:0,span:0,night:0,s:null,e:null,x:0};let e=e0;if(e<=s)e+=1440;const span=e-s,b=Math.min(+p.b||0,span),w=span-b;
   const nS=sfRv(S,'nS')*60,nE=sfRv(S,'nE')*60,iv=[];for(let d=-1;d<=1;d++){iv.push([d*1440+nS,d*1440+1440+nE]);}   // 야간 구간(전날 · 당일 · 다음 날)
   const ov=(a,b)=>iv.reduce((t,[x,y])=>t+Math.max(0,Math.min(b,y)-Math.max(a,x)),0);let night=ov(s,e);
-  const bs=sfHM(p.bs);if(b){if(bs!=null){let q=bs;if(q<s)q+=1440;night-=ov(q,q+b);}else night=night*(w/span);}
-  return {w,span,night:Math.max(0,Math.round(night)),s,e,x:e>1440?1:0,b};}
+  const bs=sfHM(p.bs);let bq=null;if(b&&bs!=null){let q=bs;if(q<s)q+=1440;if(q+b<=e)bq=q;}
+  if(b){if(bq!=null)night-=ov(bq,bq+b);else night=night*(w/span);}
+  return {w,span,night:Math.max(0,Math.round(night)),s,e,x:e>1440?1:0,b,bq,bu:b>0&&bq==null?1:0};}
+/* 30분 칸(근무 시작일 기준 분 m ~ m+30)에 실제로 일하는 중인지: 출근 ~ 퇴근 안이고 휴게(휴게 시작 ~ +휴게 분)와 겹치지 않음.
+   휴게 시작이 비어 있으면 휴게 위치를 모르므로 전 구간을 인원으로 세고(bu) 화면에 「휴게 시작 미입력」으로 알림(빌드 3.26.3) */
+const sfAt=(x,m)=>m>=x.s&&m+30<=x.e&&!(x.bq!=null&&m<x.bq+x.b&&m+30>x.bq);
 function sfBrkNeed(w,S){if(S.base==='JP')return w>480?60:w>360?45:0;return w>=480?60:w>=240?30:0;}
 function sfEmps(stn,dept){return sfAll('emp|').filter(e=>(!stn||e.stn===stn)&&(!dept||e.dept===dept)).sort((a,b)=>(SF_DEPT.indexOf(a.dept)-SF_DEPT.indexOf(b.dept))||(b.sk||[]).includes('감독')-(a.sk||[]).includes('감독')||String(a.no||'').localeCompare(String(b.no||''))||a.nm.localeCompare(b.nm));}
 function sfRos(ym,stn){return sfRec('ros|'+ym+'|'+stn)||{a:{},lk:{}};}
@@ -5611,13 +5658,16 @@ function sfEval(e,ym,S,P,hol){const n0=dnum(ym+'-01'),N=sfDays(ym),out={v:[],day
   const R=k=>sfRule(S,k),on=k=>R(k).m&&R(k).m!=='O',add=(d,k,msg)=>{const m=R(k).m;if(m==='O')return;out.v.push({eid:e.id,d,k,lv:m,msg});};
   const info=n=>{const c=sfCode(e,n),p=P[c],x=sfPatCalc(p,S);return {n,c,p,k:p?p.k:(c?'?':''),x,abs:x.s!=null?{s:n*1440+x.s,e:n*1440+x.e}:null,early:x.s!=null&&x.s<sfRv(S,'eH')*60,nt:x.s!=null&&(x.x||x.night>=120)};};
   const D={};for(let n=n0-7;n<=n0+N;n++)D[n]=info(n);
-  const holPub=sfRv(S,'holPub'),dstd=sfRv(S,'dstd')*60,wstd=sfRv(S,'wstd')*60,wkS=sfRv(S,'wkS')||1,small=sfRv(S,'small'),flex=sfRv(S,'flex');
+  const holPub=sfRv(S,'holPub'),dstd=sfRv(S,'dstd')*60,wstd=sfRv(S,'wstd')*60,wkS=sfRv(S,'wkS')||1,small=sfRv(S,'small'),flex=sfRv(S,'flex'),lhd=Math.round(sfRv(S,'lhd'))||0,
+    krSmall=small&&S.base!=='JP';   // 한국 5인 미만: 법정 52시간(제53조) · 가산(제56조) 미적용(빌드 3.26.3)
+  const hwEst={};
   // 휴일근로 표시: 공휴일 근무(설정) + 휴일 없이 7일 근무한 주의 마지막 날
   const isHW={};for(let n=n0-7;n<=n0+N;n++){const q=D[n];if(SF_WORK(q.k)&&holPub&&hol.has(dstr(n)))isHW[n]=1;}
   const wkStart=n=>n-((isoDow(n)-wkS+7)%7);
   const weeks=[];for(let a=wkStart(n0);a<n0+N;a+=7)weeks.push(a);
   for(const a of weeks){let off=0,known=1,work=0;for(let n=a;n<a+7;n++){const q=D[n]||info(n);D[n]=q;if(q.k==='O'||q.k==='H')off++;else if(!q.k)known=0;if(SF_WORK(q.k))work++;}
-    if(work===7)isHW[a+6]=1;
+    if(lhd>=1&&lhd<=7){for(let n=a;n<a+7;n++){const q=D[n];if(SF_WORK(q.k)&&isoDow(n)===lhd)isHW[n]=1;}}
+    else if(work===7){isHW[a+6]=1;hwEst[a+6]=1;}   // 법정휴일 미지정: 7일 근무한 주의 마지막 날로 추정
     if(on('rest')&&known&&off<(+R('rest').v||1)){const last=Math.min(a+6,n0+N-1);if(last>=n0)add(last-n0+1,'rest',`${dstr(a).slice(5)}부터 한 주에 휴일 ${off}일(기준 ${R('rest').v}일 이상)`);}}
   // 일 단위
   let otDay=0;for(let n=n0;n<n0+N;n++){const d=n-n0+1,q=D[n],t=out.tot;out.day[d]={hw:0,ot:0,night:0};
@@ -5639,7 +5689,8 @@ function sfEval(e,ym,S,P,hol){const n0=dnum(ym+'-01'),N=sfDays(ym),out={v:[],day
   // 주 단위 연장 · 52시간
   let otWk=0;for(const a of weeks){let reg=0,all=0,od=0;for(let n=a;n<a+7;n++){const q=D[n];if(!q||!SF_WORK(q.k))continue;all+=q.x.w;if(isHW[n])continue;reg+=q.x.w;if(!flex)od+=Math.max(0,q.x.w-dstd);}
     const end=a+6;if(!flex&&end<n0+N&&end>=n0)otWk+=Math.max(0,reg-od-wstd);
-    if(on('wk52')&&all>R('wk52').v*60){const last=Math.min(end,n0+N-1);if(last>=n0)add(last-n0+1,'wk52',`${dstr(a).slice(5)}부터 한 주 ${sfH(all)}시간(기준 ${R('wk52').v}시간)`);}}
+    if(on('wkCo')&&all>R('wkCo').v*60){const last=Math.min(end,n0+N-1);if(last>=n0)add(last-n0+1,'wkCo',`${dstr(a).slice(5)}부터 한 주 ${sfH(all)}시간(회사 기준 ${R('wkCo').v}시간)`);}
+    if(on('wk52')&&!krSmall&&all>R('wk52').v*60){const last=Math.min(end,n0+N-1);if(last>=n0)add(last-n0+1,'wk52',`${dstr(a).slice(5)}부터 한 주 ${sfH(all)}시간(기준 ${R('wk52').v}시간)`);}}
   const t=out.tot;
   if(flex){let reg=0;for(let n=n0;n<n0+N;n++){const q=D[n];if(q&&SF_WORK(q.k)&&!isHW[n])reg+=q.x.w;}t.ot=Math.max(0,reg-wstd*N/7);}else t.ot=otDay+otWk;
   t.ot60=Math.max(0,t.ot-3600);
@@ -5659,18 +5710,20 @@ function sfEval(e,ym,S,P,hol){const n0=dnum(ym+'-01'),N=sfDays(ym),out={v:[],day
     else if(r.t==='S'&&r.c&&q.c!==r.c)add(d,'pref',`희망 ${r.c} · 배치 ${q.c||'없음'}`);
     else if(r.t==='L'&&!r.must&&SF_WORK(q.k))add(d,'pref',`연차 요청 · 근무 ${q.c}`);}
   // 금액(통상시급이 있을 때, 법정 최소 기준 추정)
-  if(e.wage>0){const g=small?0:1,w=e.wage/60,rOT=sfRv(S,'rOT')/100*g,r60=sfRv(S,'rOT60')/100*g,rN=sfRv(S,'rN')/100*g,rH=sfRv(S,'rH')/100*g,rH8=sfRv(S,'rH8')/100*g;
+  {let ne=0;for(const n in hwEst)if(+n>=n0&&+n<n0+N&&D[n]&&SF_WORK(D[n].k))ne++;if(ne){t.hwEst=ne;out.v.push({eid:e.id,d:N,k:'lhdE',lv:'W',msg:`법정휴일 요일이 지정되지 않아 휴일 없이 7일 근무한 주의 마지막 날 ${ne}일을 휴일근로로 추정 — 휴일 가산 금액은 확정 아님(규칙 탭 「법정휴일(주휴일) 요일」)`});}}
+  if(e.wage>0){const g=krSmall?0:1,w=e.wage/60,rOT=sfRv(S,'rOT')/100*g,r60=sfRv(S,'rOT60')/100*g,rN=sfRv(S,'rN')/100*g,rH=sfRv(S,'rH')/100*g,rH8=sfRv(S,'rH8')/100*g;
     t.pay=Math.round((t.ot-t.ot60)*w*(1+rOT)+t.ot60*w*(1+r60)+t.night*w*rN+t.hw8*w*(1+rH)+t.hwx*w*(1+rH8));}
   return out;}
 // 지점 · 날짜별 인원 · 감독자 · 필요 인원 점검(30분 칸)
-function sfCover(emps,ym,S,P,hol,stn){const n0=dnum(ym+'-01'),N=sfDays(ym),need=sfNeed(stn),R=k=>sfRule(S,k),res={v:[],cnt:{},short:{}};
+function sfCover(emps,ym,S,P,hol,stn){const n0=dnum(ym+'-01'),N=sfDays(ym),need=sfNeed(stn),R=k=>sfRule(S,k),res={v:[],cnt:{},short:{},bu:[]},BU={};
   for(let d=1;d<=N;d++){const n=n0+d-1,c=new Array(48).fill(0),sp=new Array(48).fill(0),cnt={};
     for(const e of emps){for(const k of [0,-1]){const q=sfCode(e,n+k),p=P[q];if(!p||!SF_WORK(p.k))continue;const x=sfPatCalc(p,S);if(x.s==null)continue;if(!k)cnt[q]=(cnt[q]||0)+1;
-        for(let i=0;i<48;i++){const m=i*30-k*1440;if(m>=x.s&&m+30<=x.e){c[i]++;if((e.sk||[]).includes('감독'))sp[i]++;}}}}
+        if(x.bu)BU[q]=1;for(let i=0;i<48;i++){if(sfAt(x,i*30-k*1440)){c[i]++;if((e.sk||[]).includes('감독'))sp[i]++;}}}}
     res.cnt[d]=cnt;
     if(R('sup').m!=='O'){let bad=[];for(let i=0;i<48;i++)if(c[i]>0&&sp[i]===0)bad.push(i);if(bad.length)res.v.push({eid:'',d,k:'sup',lv:R('sup').m,msg:`감독자 없는 시간 ${sfRng(bad)}`});}
     const dw=hol.has(dstr(n))?8:isoDow(n),H=need[dw];if(H&&R('need').m!=='O'){const bad=[];let gap=0;for(let i=0;i<48;i++){const nd=+H[Math.floor(i/2)]||0;if(c[i]<nd){bad.push(i);gap=Math.max(gap,nd-c[i]);}}
       res.short[d]=gap;if(bad.length)res.v.push({eid:'',d,k:'need',lv:R('need').m,msg:`필요 인원 미달 ${sfRng(bad)}(최대 ${gap}명 부족)`});}}
+  res.bu=Object.keys(BU).sort();if(res.bu.length&&(R('need').m!=='O'||R('sup').m!=='O'))res.v.push({eid:'',d:N,k:'bu',lv:'W',msg:`휴게 시작이 비어 있는 근무(${res.bu.slice(0,6).join(' · ')}${res.bu.length>6?' 외':''})는 휴게 중에도 인원으로 셈 — 「근무 패턴」에 휴게 시작을 넣으면 휴게 시간을 빼고 점검`});
   return res;}
 function sfRng(ix){const o=[];let a=ix[0],b=ix[0];for(let i=1;i<=ix.length;i++){if(ix[i]===b+1){b=ix[i];continue;}o.push(sfT(a*30)+'–'+sfT(b*30+30));a=b=ix[i];}return o.slice(0,3).join(', ')+(o.length>3?` 외 ${o.length-3}곳`:'');}
 
@@ -5703,7 +5756,7 @@ function sfRenderRos(){const ym=SF.ym,stn=SF.stn,N=sfDays(ym),n0=dnum(ym+'-01'),
     for(let d=1;d<=N;d++){const c=a[d]||'',p=P[c],r=rq[d],vs=vx[e.id+'|'+d]||[],lv=vs.some(v=>v.lv==='B')?'B':vs.length?'W':'';
       const rqc=r?(r.t==='O'?(r.must?'rqo':'rqp'):r.t==='L'?'rql':'rqs'):'';
       h+=`<td class="sfc${lv?' v'+lv:''}${rqc?' '+rqc:''}${lk[d]?' lk':''}" data-d="${d}" style="${p&&p.col?'background:'+p.col:''}" title="${esc((c?(p?`${c} ${p.n}${p.s?' '+p.s+'–'+p.e:''}`:c+' (없는 코드)'):'빈칸')+(r?`\n요청: ${r.t==='O'?(r.must?'필수 휴무':'희망 휴무'):r.t==='L'?(r.must?'필수 연차':'연차'):'희망 '+(r.c||'')}${r.m?' · '+r.m:''}`:'')+(vs.length?'\n'+vs.map(v=>'• '+v.msg).join('\n'):''))}">${esc(c)}</td>`;}
-    h+=`<td class="sft">${t.wd}</td><td class="sft">${t.off}${t.leave?`<small>+연${t.leave}</small>`:''}</td><td class="sft">${sfH(t.w)}</td><td class="sft${t.ot?' hl':''}">${sfH(t.ot)}</td><td class="sft">${sfH(t.night)}</td><td class="sft">${sfH(t.hw)}</td>${pay?`<td class="sft">${e.wage>0?t.pay.toLocaleString():'–'}</td>`:''}<td class="sft">${nb?`<span class="sfb">${nb}</span>`:''}${nw?`<span class="sfw">${nw}</span>`:''}${!nb&&!nw?'<span class="sfok">✓</span>':''}</td></tr>`;}
+    h+=`<td class="sft">${t.wd}</td><td class="sft">${t.off}${t.leave?`<small>+연${t.leave}</small>`:''}</td><td class="sft">${sfH(t.w)}</td><td class="sft${t.ot?' hl':''}">${sfH(t.ot)}</td><td class="sft">${sfH(t.night)}</td><td class="sft">${sfH(t.hw)}</td>${pay?`<td class="sft">${e.wage>0?t.pay.toLocaleString()+(t.hwEst?'<small title="법정휴일 미지정 — 휴일 가산은 추정">추정</small>':''):'–'}</td>`:''}<td class="sft">${nb?`<span class="sfb">${nb}</span>`:''}${nw?`<span class="sfw">${nw}</span>`:''}${!nb&&!nw?'<span class="sfok">✓</span>':''}</td></tr>`;}
   // 아래: 날짜별 근무 인원(패턴별)
   const codes=Object.values(P).filter(p=>SF_WORK(p.k)&&(!SF.dept||p.dept===SF.dept||!p.dept)).map(p=>p.c);
   h+='</tbody><tfoot>';for(const c of codes){let any=0,row=`<tr><th class="sfnm" title="${esc(P[c].n+(P[c].s?' '+P[c].s+'–'+P[c].e:''))}"><small class="mono">${esc(c)}</small></th>`;for(let d=1;d<=N;d++){const k=(CV.cnt[d]||{})[c]||0;if(k)any=1;row+=`<td class="sfcnt">${k||''}</td>`;}if(any)h+=row+`<td colspan="${pay?8:7}"></td></tr>`;}
@@ -5716,7 +5769,7 @@ function sfRenderRos(){const ym=SF.ym,stn=SF.stn,N=sfDays(ym),n0=dnum(ym+'-01'),
   const nb=V.filter(v=>v.lv==='B').length,nw=V.filter(v=>v.lv==='W').length,EN={};for(const e of emps)EN[e.id]=e.nm;
   const VL=V.filter(v=>SF.vf==='all'||v.lv===SF.vf).sort((a,b)=>(a.lv==='B'?0:1)-(b.lv==='B'?0:1)||a.d-b.d);
   $('sfChk').innerHTML=`<div class="sfchh"><b>점검</b> <button class="sfvf${SF.vf==='all'?' on':''}" data-vf="all">전체 ${V.length}</button><button class="sfvf${SF.vf==='B'?' on':''}" data-vf="B"><span class="sfb">막음</span> ${nb}</button><button class="sfvf${SF.vf==='W'?' on':''}" data-vf="W"><span class="sfw">경고</span> ${nw}</button></div>`+
-    (VL.length?'<ul>'+VL.slice(0,300).map(v=>{const rl=SF_RULES.find(x=>x.k===v.k)||(v.k==='code'?{n:'근무 코드'}:v.k==='ovl'?{n:'근무 겹침'}:null);return `<li class="lv${v.lv}" data-ge="${v.eid}" data-gd="${v.d}"><span class="sfvd">${v.d}일</span> <b>${esc(v.eid?EN[v.eid]||'':'지점')}</b> <span class="sfvr">${esc(rl?rl.n:v.k)}</span><br><small>${esc(v.msg)}</small></li>`;}).join('')+'</ul>'+(VL.length>300?`<p class="msg">외 ${VL.length-300}건</p>`:''):'<p class="msg">위반 · 경고가 없습니다.</p>');
+    (VL.length?'<ul>'+VL.slice(0,300).map(v=>{const rl=SF_RULES.find(x=>x.k===v.k)||(v.k==='code'?{n:'근무 코드'}:v.k==='ovl'?{n:'근무 겹침'}:v.k==='bu'?{n:'휴게 시작 미입력'}:v.k==='lhdE'?{n:'법정휴일 미지정'}:null);return `<li class="lv${v.lv}" data-ge="${v.eid}" data-gd="${v.d}"><span class="sfvd">${v.d}일</span> <b>${esc(v.eid?EN[v.eid]||'':'지점')}</b> <span class="sfvr">${esc(rl?rl.n:v.k)}</span><br><small>${esc(v.msg)}</small></li>`;}).join('')+'</ul>'+(VL.length>300?`<p class="msg">외 ${VL.length-300}건</p>`:''):'<p class="msg">위반 · 경고가 없습니다.</p>');
   sfSelPaint();}
 function sfRenderPal(P,can){$('sfPal').classList.toggle('rqm',SF.mode!=='w');const ps=Object.values(P).filter(p=>!SF.dept||!p.dept||p.dept===SF.dept).sort((a,b)=>'WTSOHLX'.indexOf(a.k)-'WTSOHLX'.indexOf(b.k)||a.c.localeCompare(b.c));
   if(SF.mode==='w')$('sfPal').innerHTML=ps.map(p=>`<button class="sfp" data-pc="${esc(p.c)}" style="background:${esc(p.col||'#fff')}" ${can?'':'disabled'} title="${esc(p.n+(p.s?' '+p.s+'–'+p.e:'')+' · '+(SF_KIND[p.k]||''))}"><b>${esc(p.c)}</b><small>${esc(p.s?p.s+'–'+p.e:p.n)}</small></button>`).join('')+`<button class="sfp sfpx" data-pc="" ${can?'':'disabled'}>지우기</button><button class="sfp sfpl" data-lock="1" ${can?'':'disabled'} title="고른 칸을 잠금 / 풀기 — 잠근 칸은 바꾸거나 복사로 덮어쓰지 않음">잠금</button>`;
@@ -5803,7 +5856,7 @@ function sfPatChange(el){const tr=el.closest('[data-pat]');if(!tr)return;const k
   if(f==='s'||f==='e'||f==='bs'){v=v.trim();if(v&&sfHM(v)==null){sfFlash('sfPatMsg','시각은 05:30처럼 넣으세요(24:00까지).');return;}if(v){const m=sfHM(v);v=pad(Math.floor(m/60))+':'+pad(m%60);}}
   p[f]=f==='b'?+v||0:v;sfPut(k,p);sfRenderPat();sfFlash('sfPatMsg','저장했습니다.');}
 function sfPatAdd(){const c=($('sfPatNew').value||'').trim();if(!c){sfFlash('sfPatMsg','코드를 넣으세요.');return;}if(sfRec('pat|'+c)){sfFlash('sfPatMsg','이미 있는 코드입니다.');return;}sfPut('pat|'+c,{c,n:'새 근무',dept:'',k:'W',s:'09:00',e:'18:00',b:60,bs:'',sk:'',col:'#eef2ff'});sfRenderPat();}
-function sfPat0(){for(const a of SF_PAT0){if(sfRec('pat|'+a[0]))continue;planSave('sft','pat|'+a[0],{smp:1,c:a[0],n:a[1],dept:a[2],k:a[3],s:a[4],e:a[5],b:a[6],bs:'',sk:a[7],col:a[8]});}dirty();}
+function sfPat0(){for(const a of SF_PAT0){if(sfRec('pat|'+a[0]))continue;planSave('sft','pat|'+a[0],{smp:1,c:a[0],n:a[1],dept:a[2],k:a[3],s:a[4],e:a[5],b:a[6],bs:a[7],sk:a[8],col:a[9]});}dirty();}
 
 /* 필요 인원 탭 */
 function sfRenderNeed(){const H=sfNeed(SF.stn),can=sfCan(SF.stn),W=['','월','화','수','목','금','토','일','공휴일'];
@@ -5951,7 +6004,7 @@ function sfaRng(seed){let a=(seed>>>0)||1;return ()=>{a|=0;a=a+0x6D2B79F5|0;let 
 /* ── 모델 ── */
 function sfaPT(P,S){const eH=sfRv(S,'eH')*60,on=k=>sfRule(S,k).m!=='O',dMax=on('dMax')?sfRule(S,'dMax').v*60:0,brk=on('brk'),PT=[];
   for(const c of Object.keys(P).sort()){const p=P[c];if(!SF_WORK(p.k))continue;const x=sfPatCalc(p,S);if(x.s==null)continue;const st=[],nx=[];
-    for(let i=0;i<48;i++){const m=i*30;if(m>=x.s&&m+30<=x.e)st.push(i);if(m+1440>=x.s&&m+1470<=x.e)nx.push(i);}
+    for(let i=0;i<48;i++){const m=i*30;if(sfAt(x,m))st.push(i);if(sfAt(x,m+1440))nx.push(i);}   // 휴게 중 칸은 인원에서 뺌(sfCover와 같은 식, 3.26.3)
     const bad=(dMax&&x.w>dMax)||(brk&&(x.b||0)<sfBrkNeed(x.span-(x.b||0),S));
     PT.push({c,s:x.s,e:x.e,w:x.w,early:x.s<eH,nt:!!(x.x||x.night>=120),auto:p.k==='W'&&!bad,sk:p.sk||'',dept:p.dept||'',st,nx});}
   return PT;}
@@ -5966,7 +6019,7 @@ function sfaAllow(e,PT,S){const on=k=>sfRule(S,k).m!=='O',skOn=on('skill'),stOn=
 function sfaModel(ym,stn,dept,opt){const S=sfSetOf(stn),P=sfPats(),hol=sfHolSet(S),N=sfDays(ym),n0=dnum(ym+'-01'),R=sfRos(ym,stn),PT=sfaPT(P,S),ci={},IX=SFA_IX;PT.forEach((p,i)=>ci[p.c]=i);
   const on=k=>sfRule(S,k).m!=='O',rv=k=>+sfRule(S,k).v||0,PV=Object.values(P),offs=PV.filter(p=>p.k==='O');
   const offC=(offs.find(p=>p.c==='휴')||offs[0]||{}).c||'',holC=(PV.find(p=>p.k==='H')||{}).c||offC,lvC=(PV.find(p=>p.k==='L')||{}).c||'';
-  const RU={intv:on('intv')?rv('intv')*60:0,nNext:on('nNext')?1:0,consec:on('consec')?rv('consec'):0,eCon:on('eCon')?rv('eCon'):0,nCon:on('nCon')?rv('nCon'):0,rest:on('rest')?(rv('rest')||1):0,wkS:rv('wkS')||1,wk52:on('wk52')?rv('wk52')*60:0,offM:on('offM')?rv('offM'):0,wkndM:on('wkndM')?rv('wkndM'):0,ctr:on('ctr')?rv('ctr')*60:480,dstd:rv('dstd')*60,sup:on('sup')?1:0,skill:on('skill')?1:0,staff:on('staff')?1:0};
+  const RU={intv:on('intv')?rv('intv')*60:0,nNext:on('nNext')?1:0,consec:on('consec')?rv('consec'):0,eCon:on('eCon')?rv('eCon'):0,nCon:on('nCon')?rv('nCon'):0,rest:on('rest')?(rv('rest')||1):0,wkS:rv('wkS')||1,wk52:on('wk52')&&!(rv('small')&&S.base!=='JP')?rv('wk52')*60:0,wkCo:on('wkCo')?rv('wkCo')*60:0,offM:on('offM')?rv('offM'):0,wkndM:on('wkndM')?rv('wkndM'):0,ctr:on('ctr')?rv('ctr')*60:480,dstd:rv('dstd')*60,sup:on('sup')?1:0,skill:on('skill')?1:0,staff:on('staff')?1:0};
   const dow=[0],hd=[0],wk=[0],need=[null],nd=sfNeed(stn);
   for(let d=1;d<=N;d++){const n=n0+d-1,w=isoDow(n),h=hol.has(dstr(n));dow.push(w);hd.push(h?1:0);wk.push(w>=6||h?1:0);const H=nd[h?8:w];let a=null;if(H&&H.some(v=>+v>0)){a=new Float32Array(48);for(let i=0;i<48;i++)a[i]=+H[i>>1]||0;}need.push(a);}
   const val=c=>{if(!c)return SFA_BL;const p=P[c];if(!p)return SFA_NW;if(p.k==='O'||p.k==='H')return SFA_OFF;if(p.k==='L')return SFA_LV;return SF_WORK(p.k)&&ci[c]!=null?ci[c]:SFA_NW;};
@@ -5995,7 +6048,7 @@ function sfaCheck(M,i,d,pi){const {N,PT,RU}=M,e=M.E[i],A=e.A,IX=SFA_IX,p=PT[pi],
   const run=(lim,f,lab)=>{if(!lim)return '';let c=1;for(let x=d-1;x>=-6;x--){const z=A[x+IX];if(z>=0&&f(PT[z]))c++;else break;}for(let x=d+1;x<=N+7;x++){const z=A[x+IX];if(z>=0&&f(PT[z]))c++;else break;}return c>lim?`${lab} ${c}일 연속(기준 ${lim}일)`:'';};
   let m=run(RU.consec,()=>true,'근무');if(m)return m;if(p.early){m=run(RU.eCon,q=>q.early,'이른 근무');if(m)return m;}if(p.nt){m=run(RU.nCon,q=>q.nt,'야간 근무');if(m)return m;}
   const a=d-((M.dow[d]-RU.wkS+7)%7);let off=0,bl=0,all=0;for(let x=a;x<a+7;x++){const z=at(x);if(z===SFA_OFF)off++;else if(z===SFA_BL)bl++;else if(z>=0)all+=PT[z].w;}
-  if(RU.rest&&off+bl<RU.rest)return `그 주에 휴일이 ${off}일(기준 ${RU.rest}일 이상)`;if(RU.wk52&&all>RU.wk52)return `그 주 근무 ${sfH(all)}시간(기준 ${RU.wk52/60}시간)`;return '';}
+  if(RU.rest&&off+bl<RU.rest)return `그 주에 휴일이 ${off}일(기준 ${RU.rest}일 이상)`;if(RU.wk52&&all>RU.wk52)return `그 주 근무 ${sfH(all)}시간(기준 ${RU.wk52/60}시간)`;if(RU.wkCo&&all>RU.wkCo)return `그 주 근무 ${sfH(all)}시간(회사 기준 ${RU.wkCo/60}시간)`;return '';}
 
 /* ── 풀이 ── */
 function sfaSolver(M,opt,seed){const {N,PT,E,need,RU}=M,IX=SFA_IX,rnd=sfaRng(seed),nE=E.length,ri=n=>Math.floor(rnd()*n);
@@ -6014,7 +6067,7 @@ function sfaSolver(M,opt,seed){const {N,PT,E,need,RU}=M,IX=SFA_IX,rnd=sfaRng(see
       for(let k=1;k<=2;k++){const z=A[d-k+IX];if(z>=0){const q=PT[z],gap=k*1440+p.s-q.e;if(gap<0)hard+=2;else if(RU.intv&&gap<RU.intv)hard++;if(RU.nNext&&q.nt&&k===1&&p.s<720)hard++;if(d<=N&&k===1&&q.s-p.s>180)soft+=W.back;break;}if(z!==SFA_BL)break;}}
     const run=(lim,f)=>{if(!lim)return;let c=0;for(let d=-6;d<=N;d++){const v=A[d+IX];if(v>=0&&f(PT[v]))c++;else c=0;if(d>=1&&c>lim){const z=A[d+1+IX];if(d===N||!(z>=0&&f(PT[z])))hard+=c-lim;}}};
     run(RU.consec,()=>true);run(RU.eCon,p=>p.early);run(RU.nCon,p=>p.nt);
-    for(let a=M.wk0;a<=N;a+=7){let o=0,known=1,all=0;for(let d=a;d<a+7;d++){const v=A[d+IX];if(v===SFA_OFF)o++;else if(v===SFA_BL)known=0;else if(v>=0)all+=PT[v].w;}if(RU.rest&&known&&o<RU.rest)hard++;if(RU.wk52&&all>RU.wk52)hard++;}
+    for(let a=M.wk0;a<=N;a+=7){let o=0,known=1,all=0;for(let d=a;d<a+7;d++){const v=A[d+IX];if(v===SFA_OFF)o++;else if(v===SFA_BL)known=0;else if(v>=0)all+=PT[v].w;}if(RU.rest&&known&&o<RU.rest)hard++;if(RU.wk52&&all>RU.wk52)hard++;if(RU.wkCo&&all>RU.wkCo)hard++;}
     if(e.inS&&e.nFree){const ad=Math.abs(paid-e.paidT)/60,tol=RU.ctr/60;soft+=ad>tol?W.ctrIn*tol*tol+W.ctrOut*(ad-tol):W.ctrIn*ad*ad;
       if(RU.offM&&off<RU.offM)soft+=W.offM*(RU.offM-off);if(RU.wkndM&&wkOff<RU.wkndM)soft+=W.offM*.5*(RU.wkndM-wkOff);}
     xN[i]=nn;xE[i]=ne;xW[i]=nw;eH[i]=hard;return hard*W.hard+soft;}
@@ -6676,45 +6729,49 @@ const rmCfg=()=>{const c=u().rm=u().rm||{};if(c.risk==null)c.risk=5;if(c.cost==n
 const RM_FARE={dom:62000,reg:178000,mid:305000,lh:695000};
 /* 기준 편 묶음: 최근 91일 출발 편(방향별) */
 let _rmP=null;
-function rmPool(){const d0=dnum(today()),key=d0+'|'+Object.keys(DB.sales).length+'|'+(DB.ui.sample?1:0)+'|'+DB.pats.length+'|'+DB.tails.length;
+function rmPool(){const d0=dnum(today()),key=d0+'|'+dbVer()+'|'+Object.keys(DB.sales).length+'|'+(DB.ui.sample?1:0)+'|'+DB.pats.length+'|'+DB.tails.length;
   if(_rmP&&_rmP.k===key&&Date.now()-_rmP.t<120e3)return _rmP.v;
   const a=d0-91,b=d0-1,P={};
   for(const l of genLegs((a-1)*1440,(b+2)*1440)){const x=dnum(l.date);if(x<a||x>b||l.cnl||l.kind==='F'||l.kind==='C')continue;const s=seatsOf(l);if(!s)continue;
     const h=salesHist(l),r=salesRec(l),fin=h?bAt(h,l.date,0):null,nb=fin!=null?fin:r&&r.b!=null?r.b:null;if(nb==null)continue;
     const sn=h?Object.keys(h).sort().filter(k=>h[k].b!=null).map(k=>[dnum(k),h[k].b]):[];
-    (P[l.from+'|'+l.to]=P[l.from+'|'+l.to]||[]).push({l,s,h,sn,fin,nb,fl:r&&r.fl!=null?r.fl:null,fr:r&&r.fr!=null?r.fr:null,au:r&&r.au!=null?r.au:null,dw:isoDow(x),dd:x});}
+    (P[l.from+'|'+l.to]=P[l.from+'|'+l.to]||[]).push({l,s,h,sn,fin,nb,fl:r&&r.fl!=null?r.fl:null,gs:r&&r.gsh!=null?+r.gsh||0:0,fr:r&&r.fr!=null?r.fr:null,au:r&&r.au!=null?r.au:null,dw:isoDow(x),dd:x});}
   _rmP={k:key,t:Date.now(),v:P};_rmPu.clear();return P;}
 const _rmPu=new Map();
+/* 예약자 중 탑승 = 탑승 − 고쇼(예약 없이 공항에서 탑승), 0 ~ 최종 예약 범위(빌드 3.26.3: 지점 현황 「노쇼 = 예약 − (탑승 − 고쇼)」와 같은 식) */
+const rmBd=o=>Math.max(0,Math.min(o.nb,o.fl-(o.gs||0)));
 const rmBx=(o,x)=>{const lim=o.dd-x;let v=null;for(const p of o.sn){if(p[0]>lim)break;v=p[1];}return v;};
 /* 출발 x일 전 → 출발일 평균 증가 예약률(0~1) */
 function rmPickup(l,x,P,asOf){const dk=l.from+'|'+l.to,dw=isoDow(dnum(l.date)),mk=dk+'|'+dw+'|'+x+'|'+(asOf==null?'':asOf);if(_rmPu.has(mk))return _rmPu.get(mk);
   const A=(P[dk]||[]).filter(o=>o.fin!=null&&o.sn.length&&(asOf==null||o.dd<asOf));let r=null;
   if(A.length){const S=A.filter(o=>o.dw===dw),U=S.length>=4?S:A;let sum=0,n=0;for(const o of U){const bx=rmBx(o,x);if(bx==null)continue;sum+=(o.fin-bx)/o.s;n++;}if(n)r={pu:sum/n,n,dow:U===S};}
   _rmPu.set(mk,r);return r;}
+/* 출발 x일 전 → 출발일 증가 예약률(0~1): 노선 최근 픽업 × 0.6 + 작년 같은 편 × 0.4(한쪽만 있으면 그것). asOf(일 번호)를 주면 그 전에 출발한 편만 참고 → 예측 · 되짚기 공통(빌드 3.26.3) */
+function rmMix(l,x,P,asOf,s){const A=rmPickup(l,x,P,asOf),hl=lyHist(l);let ly=null;
+  if(hl){const ld=dstr(dnum(l.date)-364),a=bAt(hl,ld,x),f=bAt(hl,ld,0);if(a!=null&&f!=null)ly=(f-a)/s;}
+  return {A,ly,pu:A&&ly!=null?A.pu*.6+ly*.4:A?A.pu:ly};}
 function rmFc(l,P){const r=salesRec(l);if(!r||r.b==null)return null;const s=seatsOf(l);if(!s)return null;
   const x=Math.max(0,dnum(l.date)-dnum(today())),lf=r.b/s*100,tg=r.tg!=null?r.tg:null;
   if(x===0)return {l,s,x,b:r.b,lf,fc:lf,tg,src:'출발일 기록',n:0};
-  const A=rmPickup(l,x,P),hl=lyHist(l);let ly=null;
-  if(hl){const ld=dstr(dnum(l.date)-364),a=bAt(hl,ld,x),f=bAt(hl,ld,0);if(a!=null&&f!=null)ly=(f-a)/s;}
-  const pu=A&&ly!=null?A.pu*.6+ly*.4:A?A.pu:ly;
+  const {A,ly,pu}=rmMix(l,x,P,null,s);
   const src=[];if(A)src.push(`노선 최근 출발 ${A.n}편${A.dow?'(같은 요일)':''}`);if(ly!=null)src.push('작년 같은 편');
   if(pu==null)return {l,s,x,b:r.b,lf,fc:null,tg,src:'근거 자료 없음',n:0};
   return {l,s,x,b:r.b,lf,fc:Math.min(105,Math.max(lf,lf+pu*100)),tg,src:src.join(' · '),n:A?A.n:0};}
 /* 예측 되짚기: 최근 28일 출발 편을 D-14 시점 자료만으로 예측했을 때의 오차 */
-const RM_VER='가산형 픽업 v1(빌드 3.19.0)';
+const RM_VER='가산형 픽업 v1.1(빌드 3.26.3 — 되짚기도 실제 예측과 같은 6 : 4 식)';
 /* 출발 x일 전 시점 예측 되짚기(최근 28일 출발 편): 평균 오차(MAE) · WAPE(오차 합 ÷ 실제 합) · 치우침 */
 function rmBackX(P,keep,x){const d0=dnum(today());let e=0,bi=0,n=0,sa=0;
   for(const k in P)for(const o of P[k]){if(n>=900)break;if(o.dd<d0-28||!o.sn.length||o.fin==null||(keep&&!keep(o.l)))continue;const bx=rmBx(o,x);if(bx==null)continue;
-    const A=rmPickup(o.l,x,P,o.dd-x);if(!A)continue;const f=Math.min(105,Math.max(bx/o.s,bx/o.s+A.pu)*100),a=o.fin/o.s*100;e+=Math.abs(f-a);bi+=f-a;sa+=a;n++;}
+    const M=rmMix(o.l,x,P,o.dd-x,o.s);if(M.pu==null)continue;const f=Math.min(105,Math.max(bx/o.s,bx/o.s+M.pu)*100),a=o.fin/o.s*100;e+=Math.abs(f-a);bi+=f-a;sa+=a;n++;}
   return n?{x,mae:e/n,bias:bi/n,wape:sa?e/sa*100:null,n}:{x,n:0};}
 const RM_HX=[3,7,14,30],rmHx=x=>x<=3?3:x<=7?7:x<=14?14:30;
 function rmAcc(P,keep){return RM_HX.map(x=>rmBackX(P,keep,x));}
 function rmBack(P,keep){const d0=dnum(today());let e=0,bi=0,n=0;
   for(const k in P)for(const o of P[k]){if(n>=900)break;if(o.dd<d0-28||!o.sn.length||o.fin==null||(keep&&!keep(o.l)))continue;const bx=rmBx(o,14);if(bx==null)continue;
-    const A=rmPickup(o.l,14,P,o.dd-14);if(!A)continue;const f=Math.min(105,Math.max(bx/o.s,bx/o.s+A.pu)*100),a=o.fin/o.s*100;e+=Math.abs(f-a);bi+=f-a;n++;}
+    const M=rmMix(o.l,14,P,o.dd-14,o.s);if(M.pu==null)continue;const f=Math.min(105,Math.max(bx/o.s,bx/o.s+M.pu)*100),a=o.fin/o.s*100;e+=Math.abs(f-a);bi+=f-a;n++;}
   return n?{mae:e/n,bias:bi/n,n}:null;}
 /* 노쇼율(방향별 · 기간): 최종 예약 대비 미탑승 */
-function rmNsOf(P,days){const d0=dnum(today()),M={};for(const k in P){let b=0,f=0,n=0;for(const o of P[k]){if(o.dd<d0-days||o.fl==null||!o.nb)continue;b+=o.nb;f+=Math.min(o.fl,o.nb*1.05);n++;}if(n)M[k]={ns:Math.max(0,1-f/b),n};}return M;}
+function rmNsOf(P,days){const d0=dnum(today()),M={};for(const k in P){let b=0,f=0,n=0;for(const o of P[k]){if(o.dd<d0-days||o.fl==null||!o.nb)continue;b+=o.nb;f+=rmBd(o);n++;}if(n)M[k]={ns:Math.max(0,1-f/b),n};}return M;}
 const rmTgt=l=>{const t=tgtOf(l);return t!=null?t:DB.ui.sample&&!hasRec(DB.sales[l.id])?smpTg(l):null;};
 const rmPct=v=>v==null?'–':Math.round(v)+'%',rmPp=v=>v==null?'–':(v>=0?'+':'−')+Math.abs(v).toFixed(1)+'%p';
 /* 운임 위치: 운임 조사(주간 조사 · 개별 기록)에서 같은 구간 · 출발일 ±3일 · 조사 14일 이내의 자사 최저 ÷ 타사 최저 − 1 */
@@ -6781,20 +6838,20 @@ function rmOb(C,ps,fare,cost,risk){const base=rmBin(C,C,ps);let best={N:C,v:0,pd
 const rmQ=(a,q)=>{if(!a.length)return null;const s=a.slice().sort((x,y)=>x-y),i=(s.length-1)*q,lo=Math.floor(i);return s[lo]+(s[Math.min(s.length-1,lo+1)]-s[lo])*(i-lo);};
 function renderNs(){const D=u().ds,c=rmCfg(),P=rmPool(),d0=dnum(today()),kf=dsKeyFn(RMS.nsG,D.stn),rv=canRev(),G={};let smp=0,tot={n:0,b:0,f:0};
   const ok=l=>(!D.stn||l.from===D.stn||l.to===D.stn)&&(!D.cat||(D.cat==='dom'?isDom(l):D.cat==='int'?!isDom(l):D.cat==='sch'?l.kind==='S':D.cat==='ns'?l.kind!=='S':catOf(l)==='lh'));
-  for(const k in P)for(const o of P[k]){if(o.dd<d0-c.days||o.fl==null||!o.nb||!ok(o.l))continue;const g=kf(o.l),x=G[g]=G[g]||{k:g,A:[]};x.A.push(o);if(!hasRec(DB.sales[o.l.id]))smp++;tot.n++;tot.b+=o.nb;tot.f+=Math.min(o.fl,o.nb*1.05);}
+  for(const k in P)for(const o of P[k]){if(o.dd<d0-c.days||o.fl==null||!o.nb||!ok(o.l))continue;const g=kf(o.l),x=G[g]=G[g]||{k:g,A:[]};x.A.push(o);if(!hasRec(DB.sales[o.l.id]))smp++;tot.n++;tot.b+=o.nb;tot.f+=rmBd(o);}
   $('dsState').textContent=`출발 ${dstr(d0-c.days)} ~ ${dstr(d0-1)} · 탑승 실적이 있는 편 ${tot.n.toLocaleString()}편`+(smp?` (예시값 ${smp.toLocaleString()}편 포함)`:'');
-  const rows=Object.values(G).map(x=>{const A=x.A,b=A.reduce((s,o)=>s+o.nb,0),f=A.reduce((s,o)=>s+Math.min(o.fl,o.nb*1.05),0),rt=A.map(o=>Math.max(0,1-o.fl/o.nb)),dw={};
-      A.forEach(o=>{const z=dw[o.dw]=dw[o.dw]||{b:0,f:0};z.b+=o.nb;z.f+=Math.min(o.fl,o.nb*1.05);});
+  const rows=Object.values(G).map(x=>{const A=x.A,b=A.reduce((s,o)=>s+o.nb,0),f=A.reduce((s,o)=>s+rmBd(o),0),rt=A.map(o=>1-rmBd(o)/o.nb),dw={};
+      A.forEach(o=>{const z=dw[o.dw]=dw[o.dw]||{b:0,f:0};z.b+=o.nb;z.f+=rmBd(o);});
       const sc={};A.forEach(o=>sc[o.s]=(sc[o.s]||0)+1);const C=+Object.keys(sc).sort((p,q)=>sc[q]-sc[p])[0];
       const fr=A.filter(o=>o.fr).map(o=>o.fr),fare=fr.length?fr.reduce((s,v)=>s+v,0)/fr.length:RM_FARE[catOf(A[0].l)],au=A.filter(o=>o.au).map(o=>o.au);
-      const ps=[];for(let i=0;i<12;i++){const q=rmQ(A.map(o=>Math.min(1,o.fl/o.nb)),(i+.5)/12);if(q!=null)ps.push(q);}
+      const ps=[];for(let i=0;i<12;i++){const q=rmQ(A.map(o=>rmBd(o)/o.nb),(i+.5)/12);if(q!=null)ps.push(q);}
       const ns=b?Math.max(0,1-f/b):0,ob=ns>=.005&&A.length>=5?rmOb(C,ps,fare,c.cost,c.risk/100):null,days=Math.max(1,Math.min(c.days,d0-Math.min(...A.map(o=>o.dd))));
       return {k:x.k,n:A.length,b,f,ns,lo:rmQ(rt,.1),hi:rmQ(rt,.9),dw,C,fare,au:au.length?Math.round(au.reduce((s,v)=>s+v,0)/au.length):null,ob,perM:A.length/days*30};}).sort((x,y)=>y.ns-x.ns);
-  const nsT=tot.b?1-tot.f/tot.b:null,obs=rows.filter(r=>r.ob&&r.ob.N>r.C),gain=obs.reduce((s,r)=>s+r.ob.v*r.perM,0),addM=obs.reduce((s,r)=>s+r.ob.add*r.perM,0);
-  const K=[['분석 편수',num(tot.n)+'편',`최근 ${c.days}일 출발`],['평균 노쇼율',nsT==null?'–':(nsT*100).toFixed(1)+'%',`최종 예약 ${num(tot.b)} · 탑승 ${num(tot.f)}`],['초과 예약 권장 묶음',num(obs.length)+'개',`전체 ${rows.length}개 중`],['월 추가 탑승(예상)',num(addM)+'명','권장 판매가능석 적용 시'],...(rv?[['월 수익 효과(예상)',eok(gain),`거절 비용 1인 ${num(c.cost)}원 차감`]]:[]),['탑승 거절 허용',c.risk+'%','편당 거절 발생 확률']];
+  const nsT=tot.b?Math.max(0,1-tot.f/tot.b):null,obs=rows.filter(r=>r.ob&&r.ob.N>r.C),gain=obs.reduce((s,r)=>s+r.ob.v*r.perM,0),addM=obs.reduce((s,r)=>s+r.ob.add*r.perM,0);
+  const K=[['분석 편수',num(tot.n)+'편',`최근 ${c.days}일 출발`],['평균 노쇼율',nsT==null?'–':(nsT*100).toFixed(1)+'%',`최종 예약 ${num(tot.b)} · 예약자 탑승 ${num(tot.f)}`],['초과 예약 권장 묶음',num(obs.length)+'개',`전체 ${rows.length}개 중`],['월 추가 탑승(예상)',num(addM)+'명','권장 판매가능석 적용 시'],...(rv?[['월 수익 효과(예상)',eok(gain),`거절 비용 1인 ${num(c.cost)}원 차감`]]:[]),['탑승 거절 허용',c.risk+'%','편당 거절 발생 확률']];
   let h=`<div class="kpis rmk">${K.map(k=>`<div class="kpi"><span>${esc(k[2])}</span><b>${esc(k[1])}</b><span class="kl">${k[0]}</span></div>`).join('')}</div>
    <div class="card"><h3>계산 조건</h3><div class="fields"><label class="fld"><span>분석 기간</span><select id="nsDays">${[30,60,90].map(v=>`<option value="${v}"${v===c.days?' selected':''}>최근 ${v}일 출발</option>`).join('')}</select></label><label class="fld"><span>집계 기준</span><select id="nsGrp">${[['route','노선별'],['fn','편별'],['dow','요일별'],['stn','상대 공항별'],['type','기종별']].map(o=>`<option value="${o[0]}"${o[0]===RMS.nsG?' selected':''}>${o[1]}</option>`).join('')}</select></label><label class="fld"><span>탑승 거절 허용 확률(편당)</span><select id="nsRisk">${[1,2,5,10].map(v=>`<option value="${v}"${v===c.risk?' selected':''}>${v}% 이하</option>`).join('')}</select></label><label class="fld"><span>거절 1인 비용(원)</span><input type="text" id="nsCost" inputmode="numeric" value="${num(c.cost)}" style="width:110px"></label></div>
-   <p class="msg">노쇼율 = (출발일 최종 예약 − 탑승) ÷ 최종 예약. 탑승 실적은 「예약 입력 → 탑승 실적(명)」 항목 값입니다. 권장 판매가능석은 편별 탑승률의 실제 분포를 섞은 이항 분포로 계산하며, 거절 확률이 허용치 안에서 「평균 운임 × 늘어나는 탑승 − 거절 비용 × 예상 거절 인원」이 가장 큰 값입니다. 5편 미만 · 노쇼율 0.5% 미만인 묶음은 권장하지 않습니다.</p></div>`;
+   <p class="msg">노쇼율 = (출발일 최종 예약 − 예약자 탑승) ÷ 최종 예약, 예약자 탑승 = 탑승 − 고쇼(0 ~ 최종 예약 범위). 탑승 · 고쇼는 「예약 입력 → 탑승 실적(명) · 고쇼」 또는 지점 현황 승객 입력 값이며, 고쇼를 넣지 않은 편은 고쇼 0으로 봅니다. 권장 판매가능석은 편별 탑승률의 실제 분포를 섞은 이항 분포로 계산하며, 거절 확률이 허용치 안에서 「평균 운임 × 늘어나는 탑승 − 거절 비용 × 예상 거절 인원」이 가장 큰 값입니다. 5편 미만 · 노쇼율 0.5% 미만인 묶음은 권장하지 않습니다.</p></div>`;
   const dwc=r=>[1,2,3,4,5,6,7].map(w=>{const z=r.dw[w];if(!z||!z.b)return '<td class="c msg">–</td>';const v=Math.max(0,1-z.f/z.b)*100;return `<td class="c mono ${v>=r.ns*100+2?'warn':''}">${v.toFixed(1)}</td>`;}).join('');
   h+=`<div class="card"><h3>묶음별 노쇼율 · 권장 판매가능석</h3><div class="tscroll"><table class="rmt"><tr><th rowspan="2">묶음</th><th rowspan="2">편수</th><th rowspan="2">노쇼율</th><th rowspan="2">편별 범위<br><small>10~90%</small></th><th colspan="7">요일별 노쇼율(%)</th><th rowspan="2">좌석</th><th rowspan="2">현재 판매가능석<br><small>입력 평균</small></th><th rowspan="2">권장 판매가능석</th><th rowspan="2">거절 확률</th><th rowspan="2">거절 예상<br><small>명/편</small></th><th rowspan="2">추가 탑승<br><small>명/편</small></th>${rv?'<th rowspan="2">편당 효과</th><th rowspan="2">월 효과</th>':''}</tr><tr>${[1,2,3,4,5,6,7].map(w=>`<th>${DOWK[w]}</th>`).join('')}</tr>`+
     (rows.length?rows.map(r=>{const o=r.ob,has=o&&o.N>r.C;return `<tr><td class="l">${esc(r.k)}</td><td>${num(r.n)}</td><td><b>${(r.ns*100).toFixed(1)}%</b></td><td class="c mono">${r.lo==null?'–':(r.lo*100).toFixed(1)+' ~ '+(r.hi*100).toFixed(1)}</td>${dwc(r)}<td>${num(r.C)}</td><td>${r.au==null?'–':num(r.au)}</td><td class="c">${has?`<b>${num(o.N)}</b> <span class="pos">(+${o.N-r.C})</span>`:`<span class="msg">${o?'초과 예약 불필요':'자료 부족 · 노쇼 낮음'}</span>`}</td><td>${has?(o.pdb*100).toFixed(1)+'%':'–'}</td><td>${has?o.edb.toFixed(2):'–'}</td><td>${has?o.add.toFixed(1):'–'}</td>${rv?`<td>${has?num(o.v)+'원':'–'}</td><td>${has?eok(o.v*r.perM):'–'}</td>`:''}</tr>`;}).join(''):`<tr><td colspan="${rv?20:18}" class="c">이 기간 · 조건에 탑승 실적이 입력된 편이 없습니다. 출발한 편의 「탑승 실적(명)」을 입력하면 계산됩니다.</td></tr>`)+`</table></div><p class="msg">요일별 노쇼율이 묶음 평균보다 2%p 이상 높은 칸은 주황으로 표시합니다. 판매가능석은 「예약 입력 → 판매가능석(석)」 항목에 넣어 관리합니다.</p></div>`;
@@ -6806,7 +6863,7 @@ function rmDashWire(){$('dash').addEventListener('click',e=>{const b=e.target.cl
 let _rmH=null;
 let _rmHq=null;
 // 홈 첫 화면은 예측 없이 먼저 그리고, 예측(무거움)은 잠시 뒤 계산해 다시 그림(3.24.0)
-function rmHomeFc(st){const k=today()+'|'+st+'|'+Object.keys(DB.sales).length+'|'+(DB.ui.sample?1:0);if(_rmH&&_rmH.k===k&&Date.now()-_rmH.t<120e3)return _rmH.v;
+function rmHomeFc(st){const k=today()+'|'+st+'|'+dbVer()+'|'+Object.keys(DB.sales).length+'|'+(DB.ui.sample?1:0);if(_rmH&&_rmH.k===k&&Date.now()-_rmH.t<120e3)return _rmH.v;
   if(!_rmH||_rmH.k!==k){if(_rmHq!==k){_rmHq=k;setTimeout(()=>{rmHomeFcCalc(st,k);_rmHq=null;try{if(!$('pTodo').hidden)renderTodo();else todoBadge();}catch(e){}},400);}return _rmH&&_rmH.v||[];}
   return rmHomeFcCalc(st,k);}
 function rmHomeFcCalc(st,k){
@@ -6828,11 +6885,8 @@ const gpPay=g=>{const i=gpInc(g),n=i&&i.tk!=null?i.tk:(+g.s||0);return Math.max(
 /* 오는 편: 가는 편 기록(부모)과 별도 대장 기록(자식, pid)으로 저장 → 바차트 · 예약 입력 · 지점 현황에 그대로 반영(3.25.5) */
 const gpKid=g=>g?(g.smpR||(g.rt&&DB.grp[g.rt]&&!DB.grp[g.rt].del?DB.grp[g.rt]:null)):null;
 const gpEnd=g=>{const k=gpKid(g);return k&&k.t>g.t?k.t:g.t;};
-const gpShift=(dow,n)=>[...new Set([...(dow||'1234567')].map(d=>((+d-1+n)%7+7)%7+1))].sort().join('');
-function gpSync(g){const k=g.rt&&DB.grp[g.rt];if(!g.rfn||!g.r){if(k&&!k.del){k.del=1;grpSave(k);}return;}
-  const stay=dnum(g.r)-dnum(g.f),tl=g.tl!=null&&g.tl!==''?+g.tl+stay:null;
-  const base={ty:g.ty,nm:g.nm,ag:g.ag,pic:g.pic,fn:g.rfn,fr:g.rfr,to:g.rto,f:g.r,t:dstr(dnum(g.t)+stay),dow:g.f===g.t?'1234567':gpShift(g.dow,stay),s:g.s,st:g.st,ok:g.ok,tl,memo:g.memo,pid:g.id,leg:'R'};
-  const c=k?Object.assign(k,base):grpNew(base);delete c.del;grpSave(c);g.rt=c.id;}
+const gpShift=(dow,n)=>grpDowShift(dow,n);
+const gpSync=g=>grpRt(g);   // 공통 경로는 core.js grpRt(빌드 3.26.3)
 function gpStSet(g,st){g.st=st;g.ok=st==='nam'||st==='tkt'?1:0;for(const d in (g.ov||{}))delete g.ov[d].ok;grpSave(g);const k=gpKid(g);if(k&&!g.smp){k.st=st;k.ok=g.ok;for(const d in (k.ov||{}))delete k.ov[d].ok;grpSave(k);}}
 /* 예시 진행 건(실제 등록이 하나도 없고 예시값 표시가 켜져 있을 때만, 저장하지 않음) */
 let _gps=null;
@@ -6874,7 +6928,7 @@ function renderGpl(){if($('pGpl').hidden)return;const t0=today(),A=gpAll(),smp=g
   const dlTxt=dl=>dl.length?dl.slice(0,2).map(d=>`<div class="${d.dd<0?'neg':d.dd<=3?'stw':''}">${d.nm} ${d.d.slice(5)} <b>${d.dd<0?`${-d.dd}일 경과`:d.dd===0?'오늘':'D-'+d.dd}</b></div>`).join(''):'<span class="msg">–</span>';
   const incTxt=x=>!x?'<span class="msg">–</span>':`${x.tg?'목표 '+num(x.tg)+'명':'목표 미입력'} · ${x.tk==null?'발권 전':'발권 '+num(x.tk)+'명'}${x.hit==null?'':x.hit?' <b class="pos">달성</b>':' <b class="stw">미달</b>'}<br><small>${x.rb?`1인 ${num(x.rb)}원`:''}${x.foc?`${x.rb?' · ':''}${x.foc}명당 무료 1석(${x.free}석)`:''}${rv&&x.amt?` · 지원금 ${gpW(x.amt)}`:''}</small>`;
   $('gpTbl').innerHTML=`<tr><th>단계</th><th>종류</th><th>단체명 · 거래처</th><th>가는 편 · 오는 편</th><th>출발 · 도착</th><th>좌석</th>${rv?'<th>운임 · 매출</th>':''}<th>다음 기한</th><th>인센티브 조건</th><th>담당</th><th>관리</th></tr>`+(rows.length?rows.map(({g,st,dl,inc})=>`<tr class="${GP.sel===g.id?'on':''}" id="gpr_${esc(g.id)}"><td class="c"><select data-gps="${esc(g.id)}" class="gpst s${st}" aria-label="단계" ${!g.smp&&!canEdit(g.fr,g.to)?'disabled title="담당 공항이 아니거나 조회 권한이어서 바꿀 수 없습니다"':''}>${GPST.map(s=>`<option value="${s[0]}"${s[0]===st?' selected':''}>${s[1]}</option>`).join('')}</select></td><td class="c">${GTY[g.ty]}</td><td class="l"><b>${esc(g.nm)}</b>${g.smp?' <span class="tag">예시</span>':''}<br><small class="msg">${esc(g.ag||'거래처 미입력')}</small></td><td class="c mono nw">${gpRoute(g)}</td><td class="c gpdt">${gpDates(g)}</td><td>${num(g.s)}</td>${rv?`<td>${gpFare(g)!=null?num(gpFare(g))+'원<br><small>'+gpW(gpPay(g)*gpFare(g))+'</small>':'–'}</td>`:''}<td class="l nw">${dlTxt(dl)}</td><td class="l">${incTxt(inc)}</td><td class="c">${esc(g.pic||'')}</td><td class="c nw"><button class="btn sm" data-gpe="${esc(g.id)}">${g.smp?'보기':'수정'}</button>${g.smp?'':` <button class="btn sm danger" data-gpd="${esc(g.id)}">삭제</button>`}</td></tr>`).join(''):`<tr><td colspan="${rv?11:10}" class="c">조건에 맞는 건이 없습니다.</td></tr>`);
-  $('gpTbl').querySelectorAll('[data-gpd]').forEach(b=>arm(b,()=>{const g=DB.grp[b.dataset.gpd];if(g&&canEdit(g.fr,g.to)){g.del=1;grpSave(g);const k=gpKid(g);if(k){k.del=1;grpSave(k);}dirty();}renderGpl();},()=>{const g=DB.grp[b.dataset.gpd];return g?`${GTY[g.ty]} 「${g.nm}」 — ${DELQ}`:DELQ;}));
+  $('gpTbl').querySelectorAll('[data-gpd]').forEach(b=>arm(b,()=>{const g=DB.grp[b.dataset.gpd];if(g&&canEdit(g.fr,g.to)){grpDel(g);dirty();}renderGpl();},()=>{const g=DB.grp[b.dataset.gpd];return g?`${GTY[g.ty]} 「${g.nm}」 — ${DELQ}`:DELQ;}));
   if(GP.sel){const r=$('gpr_'+GP.sel);if(r)setTimeout(()=>r.scrollIntoView({block:'center'}),60);GP.sel='';}}
 function gpForm(g){GP.edit=g&&!g.smp?g.id:null;const ok=g?g.fn+'|'+g.fr:'';$('gpFn').innerHTML=gpFlOpts(ok);const v=(id,x)=>{$(id).value=x==null?'':x;};
   const k=g&&gpKid(g),rk=k?k.fn+'|'+k.fr:(g&&g.rfn?g.rfn+'|'+g.rfr:'');$('gpRFn').innerHTML=gpRetOpts($('gpFn').value,rk);$('gpRFn').value=rk;
@@ -6950,12 +7004,14 @@ function lvItems(o){if(Array.isArray(o)){if(o.length&&typeof o[0]==='object'&&o[
 /* 'YYYYMMDDHHmm' · 'YYYY-MM-DD HH:mm' · 'HHmm'(기준일) → 공항 현지 분(일 번호×1440+분) */
 function lvT(v,baseD){if(v==null)return null;const s=String(v).replace(/[^\d]/g,'');if(s.length>=12)return dnum(s.slice(0,4)+'-'+s.slice(4,6)+'-'+s.slice(6,8))*1440+(+s.slice(8,10))*60+(+s.slice(10,12));
   if(s.length===4&&baseD!=null)return baseD*1440+(+s.slice(0,2))*60+(+s.slice(2,4));return null;}
+/* 시각만 온 값(HHmm)은 계획 시각과 가장 가까운 날로 맞춤(±12시간): 계획 23:50 · 변경 00:30 → 다음 날 00:30(+40분), 계획 00:10 · 변경 23:55 → 전날(빌드 3.26.3) */
+function lvNear(v,ref,baseD){const t=lvT(v,baseD);if(t==null||ref==null)return t;if(String(v).replace(/[^\d]/g,'').length!==4)return t;let x=t;while(x-ref>720)x-=1440;while(ref-x>720)x+=1440;return x;}
 const lvU=(ap,loc)=>loc==null?null:loc-sOff(ap,loc-sOff(ap,loc));   // 현지 → UTC
 function lvSt(t){t=String(t||'').toUpperCase();return /결항|CANCEL|CNL/.test(t)?'CNL':/회항|DIVERT|DIV/.test(t)?'DIV':/도착|착륙|ARRIV|LANDED/.test(t)?'ARR':/출발|이륙|DEPART|AIRBORNE/.test(t)?'DEP':/마감|CLOSE/.test(t)?'GCL':/탑승|BOARD/.test(t)?'BRD':/지연|DELAY/.test(t)?'DLY':'';}
 /* 원자료 한 덩어리 → 표준 행. src: {name, ap(조회 공항), io:'D'|'A', date(YYYY-MM-DD), rows} */
 function lvNorm(src){const out=[],bd=src.date?dnum(src.date):null;for(const r of src.rows||[]){if(r&&r.codeshare&&/slave/i.test(r.codeshare))continue;   // 공동운항 판매 편명 행은 빼고 실제 운항 편만
     const g=k=>{const key=lvKey(r,k);return key?r[key]:null;};let fn=String(g('fn')||'').toUpperCase().replace(/\s+/g,'');if(!fn)continue;
-    const sch=lvT(g('sch'),bd);if(sch==null)continue;const est=lvT(g('est'),bd),act=lvT(g('act'),bd),rm=String(g('rmk')||'');
+    const sch=lvT(g('sch'),bd);if(sch==null)continue;const est=lvNear(g('est'),sch,bd),act=lvNear(g('act'),sch,bd),rm=String(g('rmk')||'');
     out.push({fn,ap:src.ap,io:src.io,ot:String(g('ap')||'').toUpperCase().slice(0,3),sch,est:est!=null&&est!==sch?est:null,act,st:lvSt(rm),rm,reg:String(g('reg')||'').toUpperCase().replace(/\s+/g,''),gate:String(g('gate')||''),ty:String(g('ty')||''),src:src.name,date:src.date||''});}return out;}
 /* 편명 맞추기: 실제 항공사 코드(설정) ↔ 스케줄 편명 코드 */
 const lvNum=fn=>{const m=/^([A-Z0-9]{2})(\d{1,4})[A-Z]?$/.exec(fn);return m?{c:m[1],n:+m[2]}:null;};
@@ -7981,8 +8037,11 @@ function msupWin(){let ds=msupAll();if(!ds.length)return {cur:[],pre:[]};let cur
 function msupPass(r,ignore){const S=MSUP;if(S.sc==='intl'&&r.dom)return false;if(S.sc==='dom'&&!r.dom)return false;
   if(S.org&&r.ap!==S.org&&!(r.dom&&r.oth===S.org))return false;if(ignore!=='reg'&&S.reg&&r.reg!==S.reg)return false;if(ignore!=='grp'&&S.grp&&r.g!==S.grp)return false;
   if(ignore!=='route'&&S.route&&r.key!==S.route)return false;return true;}
-const msupAcc=()=>({f:0,fd:0,fa:0,c:0,s:0,p:0,pa:0,sa:0,na:0,n:0,t:{},al:{},rk:{}});
-function msupAdd(x,r){x.f+=r.f;if(r.dom||r.io==='D')x.fd+=r.f;else x.fa+=r.f;x.c+=r.c;x.s+=r.s;x.n++;if(r.p!=null)x.na++;if(r.A){x.p+=r.p;x.pa++;x.sa+=r.s;}for(const t in r.t)x.t[t]=(x.t[t]||0)+r.t[t];x.al[r.al]=(x.al[r.al]||0)+r.f;x.rk[r.key]=(x.rk[r.key]||0)+r.f;}
+const msupAcc=()=>({f:0,fd:0,fa:0,c:0,s:0,p:0,pa:0,sa:0,na:0,n:0,t:{},al:{},rk:{},dd:{},pd:{}});
+// 탑승객 · 탑승률 표시 조건(빌드 3.26.3): 여객 수가 있는 날짜가 대상 날짜의 90% 이상(줄 수가 아니라 날짜 기준)
+const msupDc=x=>({all:Object.keys(x.dd).length,pax:Object.keys(x.pd).length});
+const msupOkA=x=>{const c=msupDc(x);return c.all>0&&x.pa>0&&c.pax>=c.all*0.9;};
+function msupAdd(x,r){x.f+=r.f;if(r.dom||r.io==='D')x.fd+=r.f;else x.fa+=r.f;x.c+=r.c;x.s+=r.s;x.n++;x.dd[r.d]=1;if(r.p!=null)x.na++;if(r.A){x.p+=r.p;x.pa++;x.sa+=r.s;x.pd[r.d]=1;}for(const t in r.t)x.t[t]=(x.t[t]||0)+r.t[t];x.al[r.al]=(x.al[r.al]||0)+r.f;x.rk[r.key]=(x.rk[r.key]||0)+r.f;}
 const msupTop=(o,n)=>Object.keys(o).sort((a,b)=>o[b]-o[a]).slice(0,n||3);
 /* 화면 */
 function supOpen(){if(!DPX.list){dpxLoad().then(()=>{if(!$('pSup').hidden)supRender();});}if(!MK.d&&!MK.busy){try{mkLoad();}catch(e){}}supRender();if(!MSUP.idx&&!MSUP.busy)msupLoad(false).then(supRender);else if(Date.now()-MSUP.at>15*60e3)msupLoad(false).then(supRender);
@@ -8012,10 +8071,10 @@ function supRender(){const el=$('spBody');if(!el||$('pSup').hidden)return;
   const dl=(a,b)=>nP&&b>0?mkDTxt((wk(a,nC)/wk(b,nP)-1)*100):'<span class="mkd">–</span>',cmpN=nP?(MSUP.cmp==='yoy'?'전년 같은 기간':`앞 ${nP}일`):'비교 자료 없음';
   const ownS=al[own]?al[own].s:0,ownSP=alP[own]?alP[own].s:0,nRt=Object.keys(rt).length,nAl=Object.keys(al).length;
   const kp=(lb,v,d,note)=>`<div class="kpi"${(()=>{const t=typeof kdTip==='function'?kdTip(lb.replace(/\([A-Z0-9]{2}\)/,'')):'';return t?` title="${esc(t)}"`:'';})()}><span>${lb}</span><b>${v}</b><small>${d} <i>${note==null?cmpN:note}</i></small></div>`;
-  const allA=T.n>0&&T.pa>=T.n*0.9,allAP=P.n>0&&P.pa>=P.n*0.9,lf=allA&&T.sa?T.p/T.sa*100:NaN,lfP=allAP&&P.sa?P.p/P.sa*100:NaN;   // 탑승객이 있는 줄이 90% 이상이면 표시(원자료 여객 누락 날 제외), 탑승률은 탑승객이 있는 편의 공급석으로 나눔
+  const allA=msupOkA(T),allAP=msupOkA(P),TDc=msupDc(T),lf=allA&&T.sa?T.p/T.sa*100:NaN,lfP=allAP&&P.sa?P.p/P.sa*100:NaN;   // 여객 수가 있는 날짜가 90% 이상이면 표시, 탑승률은 탑승객이 있는 편의 공급석으로 나눔
   let h=`<div class="kpis mkk spk">${kp('주간 운항(편, 출발+도착)',mkFmt(wk(T.f,nC)),dl(T.f,P.f))}${kp('주간 공급석(추정)',mkFmt(wk(T.s,nC)),dl(T.s,P.s))}${allA?kp('주간 탑승객(실적)',mkFmt(wk(T.p,nC)),allAP?dl(T.p,P.p):'<span class="mkd">–</span>')+kp('탑승률(추정)',isFinite(lf)?lf.toFixed(1)+'%':'–',isFinite(lfP)?mkDTxt(lf-lfP,1):'<span class="mkd">–</span>'):T.na===T.n?kp('주간 탑승객(실적)','–','<span class="mkd">–</span>','항공포털 원자료에 이 기간 여객 수가 없음')+kp('결항률','–','<span class="mkd">–</span>','항공포털 기간은 결항 자료 없음'):kp('결항률',T.f+T.c?((T.c/(T.f+T.c))*100).toFixed(1)+'%':'–',nP&&P.f+P.c?mkDTxt((T.c/(T.f+T.c)-P.c/(P.f+P.c))*100,1):'<span class="mkd">–</span>')}${kp('운항 노선',mkFmt(nRt),'','')}${kp('운항 항공사',mkFmt(nAl),'','')}${kp(`자사(${esc(own)}) 공급 점유`,T.s?(ownS/T.s*100).toFixed(1)+'%':'–',nP&&P.s&&T.s?mkDTxt((ownS/T.s-ownSP/P.s)*100,1):'<span class="mkd">–</span>')}</div>`;
   const fl=[MSUP.org&&('한국 공항 '+MSUP.org),MSUP.reg,MSUP.grp&&MKGN[MSUP.grp]].filter(Boolean);
-  h+=`<p class="msg mknote">${fl.length?'<b>'+esc(fl.join(' · '))+'</b> · ':''}${W.cur[0]} ~ ${W.cur[nC-1]} (${nC}일) · 주간 값 = 합계 ÷ 일수 × 7 · 비교: ${cmpN}${MSUP.route?` · <b>노선 ${esc(MSUP.route)}</b> <button class="btn sm" id="spRtX">노선 선택 해제</button>`:''} · 공급석은 추정(실시간 수집 기간의 인천 = 실제 기종의 대표 좌석, 그 밖 = 시장 자료의 항공사 · 노선 편당 공급석)${allA?' · 탑승률 = 항공포털 탑승객 ÷ 추정 공급석':''}</p>`;
+  h+=`<p class="msg mknote">${fl.length?'<b>'+esc(fl.join(' · '))+'</b> · ':''}${W.cur[0]} ~ ${W.cur[nC-1]} (${nC}일) · 주간 값 = 합계 ÷ 일수 × 7 · 비교: ${cmpN}${MSUP.route?` · <b>노선 ${esc(MSUP.route)}</b> <button class="btn sm" id="spRtX">노선 선택 해제</button>`:''} · 공급석은 추정(실시간 수집 기간의 인천 = 실제 기종의 대표 좌석, 그 밖 = 시장 자료의 항공사 · 노선 편당 공급석)${allA?` · 탑승률 = 항공포털 탑승객 ÷ 추정 공급석(여객 수가 있는 편끼리) · 여객 자료가 있는 날 ${TDc.pax}/${TDc.all}일`:TDc.pax?` · 여객 자료가 있는 날 ${TDc.pax}/${TDc.all}일(90% 미만이라 탑승객 · 탑승률은 표시하지 않음)`:''}</p>`;
   {const DA=msupDataAlerts();if(DA.some(x=>x.k==='stale'))h+=`<p class="mkest"><b>자료 갱신 확인</b> ${DA.find(x=>x.k==='stale').t}</p>`;if(DA.some(x=>x.k==='month'))h+=`<p class="mkest"><b>월 1회 자료 대조</b> 이번 달 대조 확인 전입니다. 맨 아래 「자료 대조」 표에서 확인 후 「이번 달 대조 확인 완료」를 누르세요. <button class="btn sm" id="spGoCmp">자료 대조로 이동</button></p>`;}
   if(msupAll().length<14)h+=`<p class="mkest"><b>자료 쌓는 중</b> 「앞 기간 대비」 증감은 2주 이상 쌓이면 의미가 생깁니다.</p>`;
   h+=msupAlertBox();
@@ -8961,7 +9020,7 @@ function navSync(){const a=curPage(),cg=grpOf(a);gLast[cg]=a;document.body.class
   document.querySelectorAll('#grps button').forEach(b=>{const g=b.dataset.g;b.setAttribute('aria-pressed',String(g===cg));sh(b,!GRP[g].some(canPage));b.classList.toggle('due',GRP[g].some(t=>{const x=document.querySelector('#tabs button[data-tab="'+t+'"]');return x&&(x.classList.contains('due')||(t==='todo'&&!$('todoN').hidden));}));});
   try{setAbh();}catch(e){}}
 function pgGuard(){if(!canPage(curPage())||!canPage(curTab))go(PAGES.find(canPage)||'chart');else navSync();}
-window.go=go;window.__tw={get Store(){return Store;},saveSplit:()=>saveSplit(),SMK,runThin:m=>runThin(m),fnOp:(fn,fr,d)=>fnOperates(fn,fr,dnum(d)),day:k=>dstr(dnum(today())+k),DB:()=>DB};   // 점검용
+window.go=go;window.__tw={get Store(){return Store;},saveSplit:()=>saveSplit(),SMK,runThin:m=>runThin(m),fnOp:(fn,fr,d)=>fnOperates(fn,fr,dnum(d)),day:k=>dstr(dnum(today())+k),DB:()=>DB,f:()=>({grpNew,grpSave,grpSetDate,grpDropDate,grpDel,grpMate,grpRt,grpRtUp,grpFix,grpFor,mergeShare,restoreTrash,rmPool,rmNsOf,rmBd,rmMix,sfEval,sfCover,sfaPT,sfSetDefault,sfPatCalc,sltMin,sltMinStd,sltUse,sltRecon,sltLegIndex,lvNorm,lvT,lvNear,msupAcc,msupAdd,msupOkA,dbVer,dnum,dstr,planSave,plnInit})};   // 점검용
 function drawerTab(v){['det','iss','view'].forEach(k=>$('dw-'+k).hidden=k!==v);$('dwTab').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));}
 function drawerShow(on){document.body.classList.toggle('dwoff',!on);$('dwBtn').setAttribute('aria-pressed',String(on));u().dwOff=on?0:1;requestAnimationFrame(()=>{fitHeight();render();});}
 function initShell(){
@@ -9066,7 +9125,7 @@ async function init(){
   $('lgSave').addEventListener('click',()=>{const m=$('lgMsg'),k=$('lgFn').value,nm=$('lgNm').value.trim(),s=Math.round(+$('lgS').value||0),f=$('lgF').value,t=$('lgT').value,dow=[...$('lgDow').querySelectorAll('input')].filter(c=>c.checked).map(c=>c.value).join('');
     if(!k){m.textContent='편을 선택해 주세요.';return;}if(!nm){m.textContent='이름(여행사 · 단체명)을 입력해 주세요.';return;}if(s<=0){m.textContent='좌석 수를 입력해 주세요.';return;}if(!f||!t||f>t||!dow){m.textContent='적용 기간과 요일을 확인해 주세요.';return;}
     const [fn,fr]=k.split('|'),p=DB.pats.find(x=>x.fn===fn&&x.fr===fr);if(!canEdit(fr,p?p.to:'')){m.textContent='이 편은 담당 공항이 아니거나 조회 권한이어서 입력할 수 없습니다.';return;}const tl=$('lgTl').value===''?null:+$('lgTl').value,base={ty:$('lgTy').value,nm,fn,fr,to:p?p.to:'',f,t,dow,s,ok:$('lgNn').checked?0:1,tl,memo:$('lgMemo').value.trim()};
-    const g=lgEdit&&DB.grp[lgEdit]?Object.assign(DB.grp[lgEdit],base):grpNew(base);grpSave(g);if(g.rt&&typeof gpSync==='function')gpSync(g);const stt=grpStat(g);dirty();lgClear();renderLed();m.textContent=`「${nm}」 저장됨 — ${fn} ${stt.n}편에 적용됩니다.`;});
+    const g=lgEdit&&DB.grp[lgEdit]?Object.assign(DB.grp[lgEdit],base):grpNew(base);grpSave(g);if(g.pid)grpRtUp(g);else if(g.rt)grpRt(g);const stt=grpStat(g);dirty();lgClear();renderLed();m.textContent=`「${nm}」 저장됨 — ${fn} ${stt.n}편에 적용됩니다.`;});
 
   let enBusy=false;$('enTbl').addEventListener('change',e=>{if(enBusy)return;const t=e.target;if(t.dataset.k){const l=en.legs.find(x=>x.id===t.dataset.k);if(!l)return;const raw=t.value;const cv0=cellVal(raw);if(cv0.d!=null&&enDisp(l,$('enItem').value,enUnitOf())==null){$('enMsg').textContent='값이 없는 칸에는 더하거나 뺄 수 없습니다. 숫자를 그대로 입력해 주세요.';t.value='';return;}if(cv0.bad){$('enMsg').textContent=`「${raw}」은 숫자가 아니어서 입력하지 않았습니다. 숫자, 또는 +5 · -3처럼 입력해 주세요.`;const v0=enDisp(l,$('enItem').value,enUnitOf());t.value=v0==null?'':v0;return;}enSet(l,raw);const v=enDisp(l,$('enItem').value,enUnitOf());t.value=v==null?'':v;t.classList.toggle('has',t.value!=='');dirty();}
     else if(t.dataset.row!==undefined){const r=en.rows[+t.dataset.row];if(!r)return;Object.values(r.by).forEach(l=>enSet(l,t.value));dirty();enBusy=true;try{renderEntry();}finally{enBusy=false;}}});
