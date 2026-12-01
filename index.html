@@ -1547,7 +1547,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 <body>
 <div id="login" class="lgwrap lgpre" aria-busy="true">
   <div class="lgside">
-<img class="lgimg" data-src="assets/login_bg.webp?v=3.26.5" alt="" aria-hidden="true">
+<img class="lgimg" data-src="assets/login_bg.webp?v=3.26.6" alt="" aria-hidden="true">
     <div class="lgbrand"><div class="lgbn">SkyDesk <span>Commercial</span></div><div class="lgbs">영업 · 운송 · 기획 업무 시스템</div></div>
   </div>
   <div class="lgpane">
@@ -1619,7 +1619,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 
 <header class="appbar" id="appbar">
  <div class="abrow">
-  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono" title="빌드 3.26.5 (2026-12-01)">v1.0</span><small id="seasonTag"></small></div>
+  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono" title="빌드 3.26.6 (2026-12-02)">v1.0</span><small id="seasonTag"></small></div>
   <nav class="grps" id="grps" aria-label="메뉴 그룹"><button data-g="home">홈</button><button data-g="sal">영업</button><button data-g="pln">기획</button><button data-g="ops">운항</button><button data-g="ref">기준 정보</button></nav>
   <div class="abr"><span class="lvchip" id="lvChip" hidden></span><span class="savest" id="saveState">불러오는 중…</span><button class="abtn mebtn" id="meBtn" hidden title="내 계정 · 로그아웃"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><circle cx="8" cy="5.2" r="3" fill="currentColor"/><path d="M2.5 14.5c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6z" fill="currentColor"/></svg> <span id="meNm"></span></button><button class="abtn" id="teamBtn">팀 공유 <span id="teamSt" class="tst">연결 안 됨</span></button><button class="abtn" id="helpBtn">도움말</button><button class="abtn" id="fsBtn">전체 화면</button></div>
  </div>
@@ -2155,7 +2155,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
       </div>
       <div class="form span2">
         <h3>프로그램 정보</h3>
-        <p class="msg">SkyDesk Commercial <b>v1.0</b> · 빌드 3.26.5 (2026-12-01) · © ac-note.com. 화면 위쪽의 「v1.0」은 사용법 영상과 같은 공개판 번호이고, 빌드 번호는 고친 내용을 구분하는 관리용 번호입니다. 문의할 때는 빌드 번호를 함께 알려 주세요.</p>
+        <p class="msg">SkyDesk Commercial <b>v1.0</b> · 빌드 3.26.6 (2026-12-02) · © ac-note.com. 화면 위쪽의 「v1.0」은 사용법 영상과 같은 공개판 번호이고, 빌드 번호는 고친 내용을 구분하는 관리용 번호입니다. 문의할 때는 빌드 번호를 함께 알려 주세요.</p>
       </div>
       <div class="form span2">
         <h3>글자 크기</h3>
@@ -3303,7 +3303,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 </div>
 
 <script>
-window.SD_BUILD='3.26.5';
+window.SD_BUILD='3.26.6';
 /* 트리니티항공 공식 사이트 「운항 스케줄(전체)」 2026-11-27 조회분. 형식: 편명 출발지 도착지 출발(LT) 도착(LT) 요일(1=월…7=일, D=매일) */
 const SCHED_W26=`
 923 GMP PUS 1055 1200 246|925 GMP PUS 1450 1555 246|927 GMP PUS 1850 1955 D
@@ -5624,10 +5624,10 @@ const SF_HOL={KR:'2026-12-25,2027-01-01,2027-02-06,2027-02-07,2027-02-08,2027-02
 const SF_PAT0=[ // 예시 근무 패턴(운송)
   ['E1','이른 카운터','카운터','W','05:00','14:00',60,'09:00','','#dbeafe'],['E2','오전 카운터','카운터','W','06:00','15:00',60,'10:30','','#bfdbfe'],
   ['D1','주간','카운터','W','09:00','18:00',60,'12:00','','#e0f2fe'],['L1','오후 카운터','카운터','W','13:00','22:00',60,'17:00','','#fef3c7'],
-  ['G1','게이트 · 도착','게이트 · 도착','W','10:00','19:00',60,'13:30','','#dcfce7'],['L2','늦은 게이트','게이트 · 도착','W','15:00','24:00',60,'19:00','','#fde68a'],
+  ['G1','게이트 · 도착','게이트 · 도착','W','10:00','19:00',60,'13:30','','#dcfce7'],['L2','늦은 게이트','게이트 · 도착','W','15:00','24:00',60,'20:30','','#fde68a'],
   ['R1','램프 오전','램프 · 수하물','W','05:30','14:30',60,'10:00','램프','#e9d5ff'],['R2','램프 오후','램프 · 수하물','W','14:00','23:00',60,'18:00','램프','#f5d0fe'],
   ['N1','야간','램프 · 수하물','W','21:00','06:00',60,'01:00','','#c7d2fe'],['S1','감독 오전','카운터','W','05:00','14:00',60,'12:30','감독','#fecaca'],
-  ['S2','감독 낮','카운터','W','12:00','21:00',60,'15:30','감독','#fed7aa'],['S3','감독 늦은','카운터','W','15:00','24:00',60,'19:30','감독','#fdba74'],['T1','교육','사무','T','09:00','18:00',60,'12:00','','#f1f5f9'],
+  ['S2','감독 낮','카운터','W','12:00','21:00',60,'15:30','감독','#fed7aa'],['S3','감독 늦은','카운터','W','15:00','24:00',60,'18:30','감독','#fdba74'],['T1','교육','사무','T','09:00','18:00',60,'12:00','','#f1f5f9'],
   ['휴','휴무','','O','','',0,'','','#ffffff'],['공','공휴 휴무','','H','','',0,'','','#fff1f2'],['연','연차','','L','','',0,'','','#ecfccb'],['결','결근 · 무급','','X','','',0,'','','#e5e7eb']];
 
 /* ── 자료 ── */
@@ -5911,7 +5911,7 @@ function sfSample(){const stn=SF.stn,jp=sfCountry(stn)==='JP';sfPat0();
     ['게이트 · 도착','게이트',['감독','영어']],['게이트 · 도착','게이트',['영어']],['게이트 · 도착','감독',['감독','영어']],['게이트 · 도착','게이트',[]],['게이트 · 도착','도착',['영어']],
     ['램프 · 수하물','램프',['램프','위험물']],['램프 · 수하물','램프',['램프']],['램프 · 수하물','램프',['램프']],['램프 · 수하물','램프',['램프','위험물']],['사무','사무',['발권']]];
   const ids=[];SP.forEach((s,i)=>{const id='E'+Date.now().toString(36)+i;ids.push(id);planSave('sft','emp|'+id,{smp:1,id,nm:NM[i],no:(jp?'J':'K')+String(1001+i),stn,dept:s[0],role:s[1],sk:s[2].concat(jp?['일본어']:['한국어']),emp:i===17?'계약':'정규',wh:40,night:i===4||i===12?0:1,early:i===9?0:1,al:[15,12,10,15,8,14,15,11,9,15,6,13,15,10,12,15,14,15][i],wage:0});});
-  const nd={};for(let w=1;w<=8;w++){nd[w]=['','','','','',4,6,6,6,6,5,5,5,5,4,5,5,5,4,4,3,2,1,''];}planSave('sft','need|'+stn,{h:nd,smp:1});
+  const nd={};for(let w=1;w<=8;w++){nd[w]=['','','','','',3,6,6,6,6,5,5,5,5,4,5,5,5,4,3,3,2,1,''];}planSave('sft','need|'+stn,{h:nd,smp:1});
   // 예시 근무표(간단한 자동 배치): 주 2일 휴무를 고르게 돌리고, 날마다 필요 인원이 모자란 시간대를 채우는 근무조를 고름
   const ym=SF.ym,N=sfDays(ym),n0=dnum(ym+'-01'),S=sfSetOf(stn),P=sfPats(),need=nd,a={},rq={};
   const OPT={'카운터':['E1','E2','D1','L1'],'게이트 · 도착':['G1','L2','D1'],'램프 · 수하물':['R1','R2'],'사무':['D1','T1']};
@@ -5925,15 +5925,15 @@ function sfSample(){const stn=SF.stn,jp=sfCountry(stn)==='JP';sfPat0();
     const work=emps.filter(e=>!offDay(e,d)).sort((x,y)=>(y.sup-x.sup));
     for(const e of emps)if(offDay(e,d))a[e.id][d]='휴';
     for(const e of work){const opts=e.sup?['S1','S2','S3']:OPT[e.dept];let best=null,bv=-1e9;const pv=a[e.id][d-1],px=pv&&X[pv];
-      for(const c of opts){const x=X[c];if(!x||x.s==null)continue;if(!e.early&&x.s<sfRv(S,'eH')*60)continue;
+      for(const c of opts){const x=X[c];if(!x||x.s==null)continue;if(!e.early&&x.s<sfRv(S,'eH')*60)continue;if(!e.night&&(x.x||x.night>=120))continue;   // 야간 불가 직원에게 야간 근무조를 주지 않음(3.26.6)
         if(px&&px.s!=null&&(x.s+1440)-px.e<11*60)continue;if(x.s<sfRv(S,'eH')*60){let k=0;for(let q=d-1;q>=d-3;q--){const z=X[a[e.id][q]];if(z&&z.s!=null&&z.s<sfRv(S,'eH')*60)k++;else break;}if(k>=3)continue;}let v=0;
-        for(let i=0;i<48;i++){const m=i*30;if(m>=x.s&&m+30<=x.e){const nd=+H[Math.floor(i/2)]||0;v+=cov[i]<nd?3:-.4;if(e.sup&&sv[i]===0)v+=4;}}
+        for(let i=0;i<48;i++){const m=i*30;if(sfAt(x,m)){const nd=+H[Math.floor(i/2)]||0;v+=cov[i]<nd?3:-.4;if(e.sup&&sv[i]===0)v+=4;}}
         if(c===pv)v+=1;if(v>bv){bv=v;best=c;}}
-      best=best||opts[0];a[e.id][d]=best;const x=X[best];for(let i=0;i<48;i++){const m=i*30;if(m>=x.s&&m+30<=x.e){cov[i]++;if(e.sup)sv[i]++;}}}}
+      best=best||opts[0];a[e.id][d]=best;const x=X[best];for(let i=0;i<48;i++){const m=i*30;if(sfAt(x,m)){cov[i]++;if(e.sup)sv[i]++;}}}}
   // 다듬기: 모자란 시간대 · 감독자 빈 시간이 줄어드는 쪽으로 근무조를 바꿔 봄(근무 간격 11시간 · 이른 근무 연속 지킴)
-  const eH=sfRv(S,'eH')*60,okAt=(e,d,c)=>{const x=X[c],p=X[a[e.id][d-1]],q=X[a[e.id][d+1]];if(!e.early&&x.s<eH)return false;if(p&&p.s!=null&&x.s+1440-p.e<660)return false;if(q&&q.s!=null&&q.s+1440-x.e<660)return false;
+  const eH=sfRv(S,'eH')*60,okAt=(e,d,c)=>{const x=X[c],p=X[a[e.id][d-1]],q=X[a[e.id][d+1]];if(!e.early&&x.s<eH)return false;if(!e.night&&(x.x||x.night>=120))return false;if(p&&p.s!=null&&x.s+1440-p.e<660)return false;if(q&&q.s!=null&&q.s+1440-x.e<660)return false;
     if(x.s<eH){let k=1;for(let z=d-1;z>=1;z--){const y=X[a[e.id][z]];if(y&&y.s!=null&&y.s<eH)k++;else break;}for(let z=d+1;z<=N;z++){const y=X[a[e.id][z]];if(y&&y.s!=null&&y.s<eH)k++;else break;}if(k>3)return false;}return true;};
-  const cost=d=>{const cov=new Array(48).fill(0),sv=new Array(48).fill(0),H=need[isoDow(n0+d-1)]||[];for(const e of emps){const x=X[a[e.id][d]];if(!x||x.s==null)continue;for(let i=0;i<48;i++){const m=i*30;if(m>=x.s&&m+30<=x.e){cov[i]++;if(e.sup)sv[i]++;}}}
+  const cost=d=>{const cov=new Array(48).fill(0),sv=new Array(48).fill(0),H=need[isoDow(n0+d-1)]||[];for(const e of emps){const x=X[a[e.id][d]];if(!x||x.s==null)continue;for(let i=0;i<48;i++){const m=i*30;if(sfAt(x,m)){cov[i]++;if(e.sup)sv[i]++;}}}
     let c=0;for(let i=0;i<48;i++){const nd=+H[Math.floor(i/2)]||0;c+=Math.max(0,nd-cov[i])*3;if(cov[i]>0&&!sv[i])c+=2;}return c;};
   for(let pass=0;pass<3;pass++)for(let d=1;d<=N;d++){let base=cost(d);if(!base)continue;for(const e of emps){const cur=a[e.id][d];if(!X[cur]||X[cur].s==null)continue;
       for(const c of (e.sup?['S1','S2','S3']:OPT[e.dept])){if(c===cur||!okAt(e,d,c))continue;a[e.id][d]=c;const v=cost(d);if(v<base){base=v;break;}a[e.id][d]=cur;}if(!base)break;}}
@@ -8457,7 +8457,7 @@ function vidParse(u){u=String(u||'').trim();let m=/drive\.google\.com\/(?:file\/
   if(/^https:\/\/.+\.(mp4|webm)(\?.*)?$/i.test(u))return {kind:'file',embed:u,open:u,dl:u};return null;}
 // 장별 길이(초, 사용법 영상 v1.0) — 목록 · 재생 카드에 표시
 const vidNo=k=>k==='20'?'13-2':k;
-const VDUR={'20':456,'0':3734,'00':65,'1':133,'2':262,'3':168,'4':202,'5':38,'6':500,'7':196,'8':167,'9':68,'10':82,'11':371,'12':118,'13':165,'14':293,'15':38,'16':99,'17':132,'18':79,'19':101};
+const VDUR={'20':476,'0':3754,'00':65,'1':133,'2':262,'3':168,'4':202,'5':38,'6':500,'7':196,'8':167,'9':68,'10':82,'11':371,'12':118,'13':165,'14':293,'15':38,'16':99,'17':132,'18':79,'19':101};
 const vidT=s=>{s=Math.round(s||0);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`:`${m}:${String(x).padStart(2,'0')}`;};
 // 휴대폰 · 태블릿(터치): 구글 드라이브 재생기를 창 안에 넣으면 이동 막대가 위에 붙고 첫 화면이 어둡게 나오므로, 표지 카드 → 드라이브(앱)에서 재생
 const vidTouch=()=>{try{return matchMedia('(max-width:900px),(pointer:coarse)').matches;}catch(e){return false;}};
