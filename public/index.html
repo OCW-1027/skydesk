@@ -8381,7 +8381,7 @@ function vidParse(u){u=String(u||'').trim();let m=/drive\.google\.com\/(?:file\/
   if(/^https:\/\/.+\.(mp4|webm)(\?.*)?$/i.test(u))return {kind:'file',embed:u,open:u,dl:u};return null;}
 // 장별 길이(초, 사용법 영상 v1.0) — 목록 · 재생 카드에 표시
 const vidNo=k=>k==='20'?'13-2':k;
-const VDUR={'20':264,'0':3476,'00':65,'1':133,'2':262,'3':168,'4':202,'5':38,'6':500,'7':130,'8':167,'9':68,'10':82,'11':371,'12':118,'13':165,'14':293,'15':38,'16':99,'17':132,'18':79,'19':101};
+const VDUR={'20':456,'0':3734,'00':65,'1':133,'2':262,'3':168,'4':202,'5':38,'6':500,'7':196,'8':167,'9':68,'10':82,'11':371,'12':118,'13':165,'14':293,'15':38,'16':99,'17':132,'18':79,'19':101};
 const vidT=s=>{s=Math.round(s||0);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`:`${m}:${String(x).padStart(2,'0')}`;};
 // 휴대폰 · 태블릿(터치): 구글 드라이브 재생기를 창 안에 넣으면 이동 막대가 위에 붙고 첫 화면이 어둡게 나오므로, 표지 카드 → 드라이브(앱)에서 재생
 const vidTouch=()=>{try{return matchMedia('(max-width:900px),(pointer:coarse)').matches;}catch(e){return false;}};
