@@ -1665,7 +1665,7 @@ th.mono{white-space:nowrap}
 .srp .srt tr.mgbad td{background:#fdf3f2}.srp .srt td.neg{color:var(--err)}.srp .srt td.pos{color:var(--ok)}
 .srp .lead .neg{color:var(--err)}.srp .srt tr.tot td{font-weight:600;background:#f6f8fb}
 .srp h2 small.msg{font-weight:400;letter-spacing:0;font-size:11.5px}
-.bdin{max-width:100%;margin-top:4px}#bdTbl input{width:76px}#bdTbl tr.tot td{font-weight:600;background:#f6f8fb}#bdTbl td.l{white-space:nowrap}
+.bdin{max-width:100%;margin-top:4px}#bdTbl input{width:96px}#bdTbl tr.tot td{font-weight:600;background:#f6f8fb}#bdTbl td.l{white-space:nowrap}
 @media (max-width:760px){.srp .mgwr{grid-template-columns:6.5em 1fr 5.6em;gap:6px}}
 #bdIn[hidden]{display:none}
 #bdTbl tr.sec td{background:#eef3f9;font-weight:700;color:#35506f;font-size:12.5px}#bdIn h3{margin:0 0 8px;font-size:14px}
@@ -1682,7 +1682,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 <body>
 <div id="login" class="lgwrap lgpre" aria-busy="true">
   <div class="lgside">
-<img class="lgimg" data-src="assets/login_bg.webp?v=3.29.1" alt="" aria-hidden="true">
+<img class="lgimg" data-src="assets/login_bg.webp?v=3.29.2" alt="" aria-hidden="true">
     <div class="lgbrand"><div class="lgbn">SkyDesk <span>Commercial</span></div><div class="lgbs">영업 · 운송 · 기획 업무 시스템</div></div>
   </div>
   <div class="lgpane">
@@ -1754,7 +1754,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 
 <header class="appbar" id="appbar">
  <div class="abrow">
-  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono" title="빌드 3.29.1 (2026-12-02)">v1.0</span><small id="seasonTag"></small></div>
+  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono" title="빌드 3.29.2 (2026-12-02)">v1.0</span><small id="seasonTag"></small></div>
   <nav class="grps" id="grps" aria-label="메뉴 그룹"><button data-g="home">홈</button><button data-g="sal">영업</button><button data-g="pln">기획</button><button data-g="ops">운항</button><button data-g="tra">운송</button><button data-g="mgt">경영</button><button data-g="ref">기준 정보</button></nav>
   <div class="abr"><span class="lvchip" id="lvChip" hidden></span><span class="savest" id="saveState">불러오는 중…</span><button class="abtn mebtn" id="meBtn" hidden title="내 계정 · 로그아웃"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><circle cx="8" cy="5.2" r="3" fill="currentColor"/><path d="M2.5 14.5c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6z" fill="currentColor"/></svg> <span id="meNm"></span></button><button class="abtn" id="teamBtn">팀 공유 <span id="teamSt" class="tst">연결 안 됨</span></button><button class="abtn" id="helpBtn">도움말</button><button class="abtn" id="fsBtn">전체 화면</button></div>
  </div>
@@ -2355,7 +2355,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
       </div>
       <div class="form span2">
         <h3>프로그램 정보</h3>
-        <p class="msg">SkyDesk Commercial <b>v1.0</b> · 빌드 3.29.1 (2026-12-02) · © ac-note.com. 화면 위쪽의 「v1.0」은 사용법 영상과 같은 공개판 번호이고, 빌드 번호는 고친 내용을 구분하는 관리용 번호입니다. 문의할 때는 빌드 번호를 함께 알려 주세요.</p>
+        <p class="msg">SkyDesk Commercial <b>v1.0</b> · 빌드 3.29.2 (2026-12-02) · © ac-note.com. 화면 위쪽의 「v1.0」은 사용법 영상과 같은 공개판 번호이고, 빌드 번호는 고친 내용을 구분하는 관리용 번호입니다. 문의할 때는 빌드 번호를 함께 알려 주세요.</p>
       </div>
       <div class="form span2">
         <h3>글자 크기</h3>
@@ -3655,7 +3655,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 </div>
 
 <script>
-window.SD_BUILD='3.29.1';
+window.SD_BUILD='3.29.2';
 /* 트리니티항공 공식 사이트 「운항 스케줄(전체)」 2026-11-27 조회분. 형식: 편명 출발지 도착지 출발(LT) 도착(LT) 요일(1=월…7=일, D=매일) */
 const SCHED_W26=`
 923 GMP PUS 1055 1200 246|925 GMP PUS 1450 1555 246|927 GMP PUS 1850 1955 D
@@ -8396,8 +8396,8 @@ function budHtml(P,T){const uid=MG.bu,S=bdgSum(uid,P.ms,T),th=mgCfg().th,smp=org
 const budEd=()=>canRev()&&['A','E'].includes(myRole())&&!orgSmp();
 function budInRender(P,T){const t=MG.bv==='act'?'a':'b',uid=MG.bu,[fy]=bdgFy(P.ms[0]),V=bdgGet(uid,fy,t),AC=accList(),un=mgCfg().un,ed=budEd(),unN=un===1?'원':un===1000?'천 원':'백만 원';
   const cv=v=>v==null?'':+(v/un).toFixed(un===1e6?2:un===1000?1:0),sumC=new Array(12).fill(0);let ri=0,cnt=0;
-  const rows=k2=>AC.filter(a=>a.k===k2).map(a=>{const arr=V[a.id]||[],r=ri++;let rt=0;return `<tr><td class="l">${esc(a.nm)}</td>${P.ms.map((m,ci)=>{const v=arr[ci]!=null?cv(arr[ci]):'';if(v!==''){cnt++;rt+=+v;sumC[ci]+=(k2==='r'?1:-1)*+v;}return `<td class="c"><input type="number" step="any" data-acc="${a.id}" data-r="${r}" data-c="${ci}" value="${v}" class="${v===''?'':'has'}" ${ed?'':'disabled'} aria-label="${esc(a.nm)} ${m}"></td>`;}).join('')}<td class="c mono">${rt?mgN(rt,un===1?0:1):'–'}</td></tr>`;}).join('');
-  $('bdTbl').innerHTML=`<tr><th>계정</th>${P.ms.map(m=>`<th>${m}</th>`).join('')}<th>합계</th></tr><tr class="sec"><td class="l" colspan="14">매출</td></tr>${rows('r')}<tr class="sec"><td class="l" colspan="14">비용</td></tr>${rows('c')}<tr class="tot"><td class="l">손익(매출 − 비용)</td>${sumC.map(v=>`<td class="c mono">${v?mgN(v,un===1?0:1):'–'}</td>`).join('')}<td class="c mono">${mgN(sumC.reduce((a,b)=>a+b,0),un===1?0:1)}</td></tr>`;
+  const rows=k2=>AC.filter(a=>a.k===k2).map(a=>{const arr=V[a.id]||[],r=ri++;let rt=0;return `<tr><td class="l">${esc(a.nm)}</td>${P.ms.map((m,ci)=>{const v=arr[ci]!=null?cv(arr[ci]):'';if(v!==''){cnt++;rt+=+v;sumC[ci]+=(k2==='r'?1:-1)*+v;}return `<td class="c"><input type="number" step="any" data-acc="${a.id}" data-r="${r}" data-c="${ci}" value="${v}" class="${v===''?'':'has'}" ${ed?'':'disabled'} aria-label="${esc(a.nm)} ${m}"></td>`;}).join('')}<td class="c mono">${rt?mgN(rt,un===1e6?1:0):'–'}</td></tr>`;}).join('');
+  $('bdTbl').innerHTML=`<tr><th>계정</th>${P.ms.map(m=>`<th>${m}</th>`).join('')}<th>합계</th></tr><tr class="sec"><td class="l" colspan="14">매출</td></tr>${rows('r')}<tr class="sec"><td class="l" colspan="14">비용</td></tr>${rows('c')}<tr class="tot"><td class="l">손익(매출 − 비용)</td>${sumC.map(v=>`<td class="c mono">${v?mgN(v,un===1e6?1:0):'–'}</td>`).join('')}<td class="c mono">${mgN(sumC.reduce((a,b)=>a+b,0),un===1e6?1:0)}</td></tr>`;
   $('bdInT').textContent=`${orgNm(uid,T)} · ${P.lab} ${t==='a'?'실적':'예산'} · 단위 ${unN}`;
   $('bdMsg').textContent=orgSmp()?'예시 조직입니다. 「설정 → 경영 → 조직」에서 조직을 등록하면 입력할 수 있습니다.':!ed?'입력은 매출 보기 권한이 있는 관리자 · 입력 사용자만 할 수 있습니다.':`입력 칸 ${cnt}개 · 단위 ${unN}(설정 → 경영에서 변경)`;
   $('bdBulk').disabled=!ed;$('bdBulkGo').disabled=!ed;}
@@ -9456,7 +9456,7 @@ function audHTML(){plnInit();const L=Object.values(DB.aud||{}).filter(r=>r&&!r.d
 
 /* ── 사용법 영상: 도움말에서 장별로 바로 보기(구글 드라이브 · 유튜브 링크) ── */
 // 영상 장 ↔ 도움말 장. 링크는 프로그램에 넣어 배포한 VID0만 씀(3.24.4: 「영상 링크 넣기」 칸 삭제)
-const VCH=[['0','전체 영상',''],['00','프로그램 소개','h-start'],['1','화면 구성','h-screen'],['2','바차트 보기','h-bar'],['3','예약 입력','h-sales'],['4','홈','h-todo'],['5','바차트에서 영업 보기',''],['6','영업 대시보드','h-dash'],['7','단체 · 인센티브','h-gpl'],['8','운임 비교','h-fare'],['9','노선망 · 공항 정보','h-net'],['10','슬롯 관리','h-slot'],['11','시장 분석','h-mkt'],['12','공급 동향(최신)','h-sup'],['13','지점 현황','h-stn'],['20','근무표','h-sft'],['21','지점 보고 · 성과 · 정기 업무','h-srp'],['14','실시간 운항','h-live'],['15','편 옮겨 보기','h-move'],['16','스케줄 · 시즌 관리','h-sched'],['17','기재 · 설정','h-fleet'],['18','팀에서 함께 쓰기','h-share'],['19','도움말 · 마무리','']];
+const VCH=[['0','전체 영상',''],['00','프로그램 소개','h-start'],['1','화면 구성','h-screen'],['2','바차트 보기','h-bar'],['3','예약 입력','h-sales'],['4','홈','h-todo'],['5','바차트에서 영업 보기',''],['6','영업 대시보드','h-dash'],['7','단체 · 인센티브','h-gpl'],['8','운임 비교','h-fare'],['9','노선망 · 공항 정보','h-net'],['10','슬롯 관리','h-slot'],['11','시장 분석','h-mkt'],['12','공급 동향(최신)','h-sup'],['13','지점 현황','h-stn'],['20','근무표','h-sft'],['21','지점 보고 · 성과 · 정기 업무','h-srp'],['22','경영 지표 · 예산 대비 실적','h-mgk'],['14','실시간 운항','h-live'],['15','편 옮겨 보기','h-move'],['16','스케줄 · 시즌 관리','h-sched'],['17','기재 · 설정','h-fleet'],['18','팀에서 함께 쓰기','h-share'],['19','도움말 · 마무리','']];
 // 구글 드라이브 공유 링크(사용법 영상 v1.0, 전체 + 20장, 2026-11-30 등록)
 const VID0={'0':'https://drive.google.com/file/d/1rbQem5Cv0M98fMtjfEUO3R_85iYhmZak/view','00':'https://drive.google.com/file/d/189OK-Ew8DXF-is894iBFhNOgefsr2eVa/view','1':'https://drive.google.com/file/d/1f_v5BItQGAS2I3JQtzCKfbBl0-XdHruZ/view','2':'https://drive.google.com/file/d/1wxoJ24413Z7hkMR-dIFex11Sb8NlhA1U/view','3':'https://drive.google.com/file/d/18CK8PS-wnDr5lBqgvlPZ7XGm0S77Ke4z/view','4':'https://drive.google.com/file/d/1ZbfcuyBGS8zirmZNm-2tmYVTMIP2PbeW/view','5':'https://drive.google.com/file/d/1u7vsGWjtaKUSAYPWvzaRgY-CYgFArBqE/view','6':'https://drive.google.com/file/d/1-UkNH_o8r_xt0QKU0Goi-9lIUMcjnwll/view','7':'https://drive.google.com/file/d/17IFMRQWcXsLwmz9J9IdA6ak5FOUGev0K/view','8':'https://drive.google.com/file/d/1ffdHc-qmfRtn5E0xDgA2yVOgbit_tdvS/view','9':'https://drive.google.com/file/d/1P2c3cTf4DBzdNU5LFqmP0uOHP4xhG0oo/view','10':'https://drive.google.com/file/d/1oswPkRAU080R5sKJbEoibwqBX1W4OUOB/view','11':'https://drive.google.com/file/d/1_43KBXJIQEy9JsbGnzkso4X_iY_ZKkGN/view','12':'https://drive.google.com/file/d/1UUO-5F9CZbl8hvzECK5BIFTMjCLbBHjC/view','13':'https://drive.google.com/file/d/14FbpKRzMxXnvia0DiUgE2uCwJGRWPPL9/view','14':'https://drive.google.com/file/d/1pRaiPo_6e-JaAY5ql1gbBjmRU4qtq2cO/view','15':'https://drive.google.com/file/d/1WCGo30IiP9EV5YOQ4QQfwRsSqh9f8Qdk/view','16':'https://drive.google.com/file/d/1TA5oG558pFpGU_LMCOOOs2beTEhsoujQ/view','17':'https://drive.google.com/file/d/1BLmn7xKqv6ipQSvgnqgi-jePahMoVIcK/view','18':'https://drive.google.com/file/d/1WhTG5BYVqHq1bySpmmFNFIUPcYBCB1aB/view','19':'https://drive.google.com/file/d/1wu8YxUZpcG-xXqHc3tIfNoQIAKihjtvp/view','20':'https://drive.google.com/file/d/1YJJ4J8upp0sjy6k76Ly-qfJrnWFENsDq/view','21':'https://drive.google.com/file/d/1pzUf_GN_NOSweHXucyrW6QManQoeB-pN/view'};   // 사용법 영상 v1.0(빌드 3.23.0 화면, 2026-11-30 다시 올림)
 const vidMap=()=>Object.assign({},VID0);
@@ -9466,8 +9466,8 @@ function vidParse(u){u=String(u||'').trim();let m=/drive\.google\.com\/(?:file\/
   if(m)return {kind:'yt',id:m[1],embed:`https://www.youtube-nocookie.com/embed/${m[1]}?rel=0`,open:`https://www.youtube.com/watch?v=${m[1]}`,dl:''};
   if(/^https:\/\/.+\.(mp4|webm)(\?.*)?$/i.test(u))return {kind:'file',embed:u,open:u,dl:u};return null;}
 // 장별 길이(초, 사용법 영상 v1.0) — 목록 · 재생 카드에 표시
-const vidNo=k=>k==='20'?'13-2':k==='21'?'13-3':k;
-const VDUR={'20':503,'21':417,'0':4271,'00':70,'1':150,'2':262,'3':168,'4':202,'5':38,'6':500,'7':196,'8':167,'9':68,'10':82,'11':371,'12':118,'13':182,'14':293,'15':38,'16':99,'17':164,'18':79,'19':102};
+const vidNo=k=>k==='20'?'13-2':k==='21'?'13-3':k==='22'?'13-4':k;
+const VDUR={'20':503,'21':417,'22':312,'0':4593,'00':70,'1':151,'2':262,'3':168,'4':202,'5':38,'6':500,'7':196,'8':167,'9':68,'10':82,'11':371,'12':118,'13':185,'14':293,'15':38,'16':99,'17':170,'18':79,'19':103};
 const vidT=s=>{s=Math.round(s||0);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`:`${m}:${String(x).padStart(2,'0')}`;};
 // 휴대폰 · 태블릿(터치): 구글 드라이브 재생기를 창 안에 넣으면 이동 막대가 위에 붙고 첫 화면이 어둡게 나오므로, 표지 카드 → 드라이브(앱)에서 재생
 const vidTouch=()=>{try{return matchMedia('(max-width:900px),(pointer:coarse)').matches;}catch(e){return false;}};
