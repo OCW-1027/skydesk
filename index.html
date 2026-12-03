@@ -1726,7 +1726,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 <body>
 <div id="login" class="lgwrap lgpre" aria-busy="true">
   <div class="lgside">
-<img class="lgimg" data-src="assets/login_bg.webp?v=3.30.1" alt="" aria-hidden="true">
+<img class="lgimg" data-src="assets/login_bg.webp?v=3.30.2" alt="" aria-hidden="true">
     <div class="lgbrand"><div class="lgbn">SkyDesk <span>Commercial</span></div><div class="lgbs">영업 · 운송 · 기획 업무 시스템</div></div>
   </div>
   <div class="lgpane">
@@ -1798,7 +1798,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 
 <header class="appbar" id="appbar">
  <div class="abrow">
-  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono" title="빌드 3.30.1 (2026-12-03)">v1.0</span><small id="seasonTag"></small></div>
+  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono" title="빌드 3.30.2 (2026-12-03)">v1.0</span><small id="seasonTag"></small></div>
   <nav class="grps" id="grps" aria-label="메뉴 그룹"><button data-g="home">홈</button><button data-g="sal">영업</button><button data-g="pln">기획</button><button data-g="ops">운항</button><button data-g="tra">운송</button><button data-g="mgt">경영</button><button data-g="ref">기준 정보</button></nav>
   <div class="abr"><span class="lvchip" id="lvChip" hidden></span><span class="savest" id="saveState">불러오는 중…</span><button class="abtn mebtn" id="meBtn" hidden title="내 계정 · 로그아웃"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><circle cx="8" cy="5.2" r="3" fill="currentColor"/><path d="M2.5 14.5c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6z" fill="currentColor"/></svg> <span id="meNm"></span></button><button class="abtn" id="teamBtn">팀 공유 <span id="teamSt" class="tst">연결 안 됨</span></button><button class="abtn" id="helpBtn">도움말</button><button class="abtn" id="fsBtn">전체 화면</button></div>
  </div>
@@ -2402,7 +2402,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
       </div>
       <div class="form span2">
         <h3>프로그램 정보</h3>
-        <p class="msg">SkyDesk Commercial <b>v1.0</b> · 빌드 3.30.1 (2026-12-03) · © ac-note.com. 화면 위쪽의 「v1.0」은 사용법 영상과 같은 공개판 번호이고, 빌드 번호는 고친 내용을 구분하는 관리용 번호입니다. 문의할 때는 빌드 번호를 함께 알려 주세요.</p>
+        <p class="msg">SkyDesk Commercial <b>v1.0</b> · 빌드 3.30.2 (2026-12-03) · © ac-note.com. 화면 위쪽의 「v1.0」은 사용법 영상과 같은 공개판 번호이고, 빌드 번호는 고친 내용을 구분하는 관리용 번호입니다. 문의할 때는 빌드 번호를 함께 알려 주세요.</p>
       </div>
       <div class="form span2">
         <h3>글자 크기</h3>
@@ -3565,7 +3565,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
           <li><b>조건</b>: 기간(시작 · 끝 월, 최근 12개월 · 올해 누적 · 전체, 「연도 선택」으로 원하는 해 전체), 비교(전년 · 2년 전 · 3년 전 같은 기간 / 2019년 같은 달 — 코로나 이전 대비), 국제선 · 국내선 · 전체, 한국 공항, 지역 · 국가 · 도시(공항) — 국가는 지역별, 도시는 국가별로 묶여 탑승객이 많은 순으로 나오고, 지역 · 국가를 고르면 그 안에서만 고릅니다 — , 항공사 구분(국적 FSC · 국적 LCC · 외항사) · 항공사.</li>
           <li><b>화면</b>: 요약 지표 6개(증감 포함), 월별 추이와 탑승률, 연도별 탑승객(항공사 구분별 쌓은 막대 — 기간이 12개월 이상이면 해마다 최신 연도 자료가 있는 달까지만 비교), 지역별, 상위 15(국가 · 공항 · 항공사), 변화가 큰 노선, 지역별 월 탑승률(계절성), 노선별 실적 표.</li>
           <li><b>노선 · 항공사별 탑승률 찾기(3.30.0, 화면 맨 위)</b>: 요약 칸 바로 아래 카드에 <b>노선마다 노선 탑승률과 항공사별 탑승률</b>이 한 줄로 나옵니다(탑승객 많은 15개, 비교 기간 대비 %p). 자사 노선뿐 아니라 모든 노선 · 항공사가 대상입니다. 검색 칸에 노선 · 공항 · 도시 · 항공사를 넣으면 바로 좁혀지고(띄어 쓰면 모두 포함 — 「ICN KIX」, 「도쿄」, 「제주항공」), 줄을 누르면 바로 아래에 항공사별 상세(탑승률이 앞쪽 열)가 열립니다. 기간 · 비교는 위 조건을 그대로 따릅니다. 85% 이상 초록 · 60% 미만 빨강 · 100% 넘음 회색(공급석 추정이 실제보다 적음 — 좌석 확인).</li>
-          <li><b>탑승률을 얼마나 믿을 수 있나(3.30.1)</b>: 2024-09 이후 달은 공급석을 「2023-09 ~ 2024-08 그 항공사 · 노선의 편당 좌석 × 운항 편수」로 추정합니다. 기재가 커진 노선(대한항공 · 아시아나 · 일본 노선 등)은 추정 좌석이 실제보다 적어, 탑승객이 추정 좌석의 97%를 넘으면 좌석을 탑승객 ÷ 0.97로 올려 잡습니다 — 이 때문에 탑승률이 <b>97.0%</b>로 붙어 나오는 달이 생깁니다(지금 자료에서 대한항공 · 아시아나 추정 줄의 약 4분의 1). 3.30.1부터는 실시간 수집으로 실측한 편당 좌석(인천 편, 실제 기종)이 있으면 <b>2024-08 → 실측 시작 달 사이를 직선으로 옮겨 가며</b> 씁니다(기재 변경 반영 — 예: 트리니티항공 인천–나리타 216석 → 189석, 탑승률 82.7% → 90.3% / 인천–후쿠오카는 지금 A330을 많이 써서 199석 → 298석). 노선 실적이 없는 새 노선은 항공사 전체 평균(대형기 섞임) 대신 인천 밖 공항은 그 항공사 소형기 평균, 인천은 같은 도착지 좌석을 씁니다. 화물기를 같은 코드로 띄우는 대한항공 · 아시아나 등은 실측이 여객 편 기준이라 이 보정에서 빼고, 탑승객의 20% 이상이 97%로 맞춘 달인 노선 · 항공사는 <b>회색 「좌석 확인」</b>으로 표시합니다 — 실제 탑승률은 더 낮을 수 있으니 공급 동향(실제 기종 기준)과 함께 보세요. 실시간 수집으로 실측한 달(공급 동향 월별 묶음)이 생기면 그 달은 실측 공급석으로 바뀝니다.</li>
+          <li><b>탑승률을 얼마나 믿을 수 있나(3.30.2)</b>: 2024-09 이후 달은 항공사 · 노선별 공급석이 공개되지 않아 추정합니다(탑승객 · 운항 편수는 실적). <b>3.30.2부터 「기재 패턴」 추정</b> — 같은 노선 · 항공사의 2022-09 ~ 2024-08 실적 달 중 <b>편당 탑승객이 비슷했던 달의 편당 좌석</b>을 가중 평균(최근 달에 더 무게)합니다. 계절 · 수요에 따라 기재를 바꾸는 노선을 맞추기 위함입니다 — 예: 진에어 인천–방콕은 2023-09 ~ 2024-05 777(393석) · 2024-06부터 737(189석)이라 예전 방식(12개월 평균 349석)은 2025-11 ~ 2026-10 탑승률이 49% 안팎으로 나왔고, 지금은 편당 탑승객 170명 안팎인 달에 737 달 좌석을 써 86 ~ 94%. 실적 어느 달보다 편당 탑승객이 5% 넘게 많은 달(그 뒤 기재를 키움)은 편당 탑승객이 가장 많던 3개 달의 탑승률이 이어진다고 보고 좌석을 늘려 잡습니다(「≈」). 노선 실적이 없는 새 노선은 인천 밖 공항이면 그 항공사 소형기 실측 평균, 국제선은 같은 도착지 좌석(「≈」). 그래도 탑승객이 추정 좌석의 97%를 넘으면 좌석을 탑승객 ÷ 0.97로 올리고, 탑승객의 20% 이상이 그런 달인 노선 · 항공사는 회색 「좌석 확인」. <b>되짚어 본 정확도</b>(2016 ~ 2017년 실적으로 2019년, 2021 ~ 2023년 실적으로 2023 ~ 2024년 실적을 숨기고 추정해 맞춰 봄, 국적사): 탑승률 오차 평균 4.6 → 3.4%p, 10%p 넘게 틀린 달 15.8 → 7.0%(탑승객 가중). 참고로 2025-11 ~ 2026-10 대한항공 전체 83.6% · 아시아나 84.2% · 제주항공 90.4% · 진에어 85.3% · 트리니티항공 88.7%(공항 기준 탑승객 ÷ 좌석, 회사 발표 RPK ÷ ASK와 다름).</li>
           <li><b>좁혀 보기</b>: 지역 · 국가 · 공항 · 항공사 막대를 누르면 그 조건으로 좁혀지고, 노선 표나 「변화가 큰 노선」을 누르면 그 노선만 보며 아래에 <b>노선 상세</b>(2013년부터의 월별 추이, 항공사별 점유 · 탑승률 · 증감)가 나옵니다. 「조건 초기화」로 되돌립니다.</li>
           <li><b>내보내기</b>: 노선 표의 「CSV 복사」를 누르면 지금 조건의 노선 목록이 복사되어 엑셀에 붙여 넣을 수 있습니다.</li>
           <li><b>새 자료</b>: 맨 아래 「새 자료 붙여 넣기」에 엑셀 BD 시트 형식(연도 · 월 · 공항 · 코드 · 항공사 · 운항 · CFG · OBD) 줄을 붙여 넣으면 그 달을 새 자료로 바꿉니다. 이 브라우저에만 저장되니, 모두에게 반영하려면 자료 파일로 기본 자료를 바꿔야 합니다.</li>
@@ -3723,7 +3723,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 </div>
 
 <script>
-window.SD_BUILD='3.30.1';
+window.SD_BUILD='3.30.2';
 /* 트리니티항공 공식 사이트 「운항 스케줄(전체)」 2026-11-27 조회분 + 2026-12-02 확인(인천공항 · 한국공항공사 실측 운항, AeroRoutes 발표):
    12-01 인천–마카오(TW641/642) · 제주–마카오(TW649/650) · 대구–간사이–괌(TW509/510) 운항 시작, 12-01부터 지난 · 칭다오 화 · 목 시각 변경, 12-18 인천–고베(TW335/336).
    간사이 · 괌 쪽 시각 중 실측이 없는 값(509 간사이 출발 · 괌 도착, 510 괌 출발 · 간사이 도착 · 출발)은 공개 자료 기준 추정값.
@@ -8743,8 +8743,8 @@ const mkRk=i=>{const D=MK.d,a=D.O[D.o[i]],b0=D.D[D.d[i]],dom=D.dInf[D.d[i]].reg=
 /* 도착 쪽 코드 → 공항 정보(도시로 묶은 코드면 구성 공항 정보에 도시 이름) */
 function mkDI(b){const D=MK.d,i=D.D.indexOf(b);if(i>=0&&!(MK.city&&MKCITY[b]&&MKCITY[b][0]!==b))return D.dInf[i];const m=Object.keys(MKCITY).filter(a=>MKCITY[a][0]===b&&D.D.indexOf(a)>=0);if(m.length){const x=D.dInf[D.D.indexOf(m[0])];return Object.assign({},x,{nm:MKCITY[m[0]][1]+' ('+m.join('·')+')'});}return i>=0?D.dInf[i]:{nm:b,ctyN:'',reg:''};}
 const mkAcc=()=>({f:0,s:0,p:0,sp:0,ls:0});   // sp · ls = 공급석과 탑승객이 둘 다 있는 줄의 탑승객 · 공급석(탑승률 계산용)
-function mkAdd(x,i){const D=MK.d,s=D.s[i],p=D.p[i];x.f+=D.f[i];if(s>=0){x.s+=s;if(p>=0){x.ls=(x.ls||0)+s;x.sp+=p;}if(D.e&&D.e[i])x.es=(x.es||0)+s;if(D.sm&&D.sm[i])x.ms=(x.ms||0)+s;}if(p>=0)x.p+=p;else x.pu=1;if(D.cp&&D.cp[i]&&p>0&&s>=0)x.cpp=(x.cpp||0)+p;}
-const mkLfQ=x=>x&&x.sp>0&&(x.cpp||0)/x.sp>=0.2?'c':'';   // 3.30.1: 탑승객의 20% 넘게 「추정 좌석 < 탑승객」(97%로 맞춘 달)
+function mkAdd(x,i){const D=MK.d,s=D.s[i],p=D.p[i];x.f+=D.f[i];if(s>=0){x.s+=s;if(p>=0){x.ls=(x.ls||0)+s;x.sp+=p;}if(D.e&&D.e[i])x.es=(x.es||0)+s;if(D.sm&&D.sm[i])x.ms=(x.ms||0)+s;}if(p>=0)x.p+=p;else x.pu=1;if(D.cp&&D.cp[i]===1&&p>0&&s>=0)x.cpp=(x.cpp||0)+p;if(D.cp&&D.cp[i]===2&&p>0&&s>=0)x.xpp=(x.xpp||0)+p;if(D.e&&(D.e[i]===2||D.e[i]===4||D.e[i]===8||D.e[i]===9)&&p>0&&s>=0)x.xpp=(x.xpp||0)+p;}   // 노선 실적 없이 항공사 평균 · 같은 도착지 · 소형기 평균으로 잡은 달도 「≈」
+const mkLfQ=x=>!(x&&x.sp>0)?'':(x.cpp||0)/x.sp>=0.2?'c':(x.xpp||0)/x.sp>=0.2?'e':'';   // 3.30.2: 'e' = 실적 범위 밖으로 좌석을 늘려 잡은 달(기재 대형화 추정)이 20% 이상   // 3.30.1: 탑승객의 20% 넘게 「추정 좌석 < 탑승객」(97%로 맞춘 달)
 const mkLf=x=>{const l=x.ls!=null?x.ls:x.s;return l>0?x.sp/l:NaN;};
 const mkPx=x=>x.pu&&x.s>0&&(x.ls||0)/x.s<0.95?NaN:x.p;   // 탑승객이 빠진 달(실측만 있는 달)이 섞이면 탑승객 합계 · 증감은 –
 // 비교 기간: 전년 · 2년 전 · 3년 전 같은 달 / 2019년 같은 달(코로나 이전)
@@ -8980,7 +8980,7 @@ function lfWire(id,R,setQ,sel,pick){const q=$(id+'LfQ');if(!q)return;const nTxt=
       → 항공사 × 노선 × 월의 운항 · 탑승객을 받아, 기본 자료가 끝난 다음 달부터 「추정」 구간으로 붙임
    ② 공급석 추정표(CFG): 편당 공급석 = 수동(노선) > 수동(항공사 · 모든 노선) > 노선 실적 > 수동(항공사) > 항공사 평균
       노선 실적 · 항공사 평균은 기본 자료 마지막 12개월로 자동 계산.  © ac-note.com */
-const MKE_N={1:'노선 실적',2:'항공사 평균',3:'수동 입력',4:'근거 없음',5:'실측 운항',6:'실측(일수 환산)',7:'실측 반영',8:'같은 도착지',9:'소형기 평균'};
+const MKE_N={1:'노선 실적',2:'항공사 평균',3:'수동 입력',4:'근거 없음',5:'실측 운항',6:'실측(일수 환산)',7:'실측 반영',8:'같은 도착지',9:'소형기 평균',10:'기재 패턴'};
 // 2글자(IATA) 항공사 → 3글자(ICAO). 자료에 3글자가 없을 때만 씀
 const MKIATA={KE:'KAL',OZ:'AAR','7C':'JJA',LJ:'JNA',BX:'ABL',TW:'TWB',ZE:'ESR',RS:'ASV',YP:'APZ',RF:'EOK','4V':'FGW',KJ:'AIH',NH:'ANA',JL:'JAL',MM:'APJ',GK:'JJP',BC:'SKY',
   CA:'CCA',MU:'CES',CZ:'CSN',HO:'DKH',SC:'CDG',ZH:'CSZ','3U':'CSC',MF:'CXA',FM:'CSH',HU:'CHH','9C':'CQH',CX:'CPA',UO:'HKE',HX:'CRK',NX:'AMU',CI:'CAL',BR:'EVA',IT:'TTW',JX:'SJX',
@@ -9174,6 +9174,8 @@ function mkPubAppend(D,pub){const C=DB&&DB.mkCfg||{al:{},rt:{}};D.baseMx=D.mx;D.
   const spfR={},spfA={},spfD={},alF={},sR={},sA={},sD={};   // 3.30.1 spfD = 항공사 × 국제선 도착지(여러 한국 공항 합) — 노선 실적이 없을 때 항공사 전체 평균(대형기 섞임)보다 먼저
   for(let i=0;i<D.n;i++){const y=D.ym[i];if(y<D.baseMx-11||D.s[i]<0||D.f[i]<=0)continue;const a=D.A[D.a[i]],k=a+'|'+D.O[D.o[i]]+'-'+D.D[D.d[i]];
     (sR[k]||(sR[k]=[0,0]));sR[k][0]+=D.s[i];sR[k][1]+=D.f[i];if(D.dInf[D.d[i]].reg!=='국내'){(sA[a]||(sA[a]=[0,0]));sA[a][0]+=D.s[i];sA[a][1]+=D.f[i];const dk=a+'|'+D.D[D.d[i]];(sD[dk]||(sD[dk]=[0,0]));sD[dk][0]+=D.s[i];sD[dk][1]+=D.f[i];}alF[a]=(alF[a]||0)+D.f[i];}
+  // 3.30.2: 노선별 최근 24개월 실적의 「편당 좌석 · 편당 탑승객」(기재 패턴) — 추정 달에 편당 탑승객이 비슷했던 달의 좌석을 가중 평균(mkSpfW)
+  const spfH={};for(let i=0;i<D.n;i++){const y=D.ym[i];if(y<D.baseMx-23||y>D.baseMx||(D.e&&D.e[i])||!(D.s[i]>0&&D.f[i]>0&&D.p[i]>0))continue;const k=D.A[D.a[i]]+'|'+D.O[D.o[i]]+'-'+D.D[D.d[i]];(spfH[k]||(spfH[k]=[])).push([y,D.s[i]/D.f[i],D.p[i]/D.f[i]]);}D.spfH=spfH;
   Object.keys(sR).forEach(k=>spfR[k]=sR[k][0]/sR[k][1]);Object.keys(sA).forEach(k=>spfA[k]=sA[k][0]/sA[k][1]);Object.keys(sD).forEach(k=>spfD[k]=sD[k][0]/sD[k][1]);Object.assign(D,{spfR,spfA,spfD,alF});
   const rows=[];const seen=new Set();// 나중에 가져온 것이 우선: 같은 (달, 한국 공항)
   (pub&&pub.list||[]).slice().reverse().forEach(x=>{const own=new Set();x.rows.forEach(r=>{if(r[3]<=D.baseMx)return;const key=r[3]+'|'+r[0];if(seen.has(key))return;own.add(key);rows.push([r[0],r[1],r[2],r[3],r[4],r[5],Math.round(r[6]*(x.k||1))]);});own.forEach(k=>seen.add(k));});
@@ -9186,15 +9188,22 @@ function mkPubAppend(D,pub){const C=DB&&DB.mkCfg||{al:{},rt:{}};D.baseMx=D.mx;D.
   let n=D.n;for(const r of rows){D.o[n]=idx(D.O,oi,r[0]);D.d[n]=idx(D.D,di,r[1],addD);D.a[n]=idx(D.A,ai,r[2],addA);D.ym[n]=r[3];D.f[n]=r[4];D.pf[n]=r[5];D.p[n]=r[6];
     const dd=D.dInf[D.d[n]];D.use[n]=dd.reg==='국내'&&r[0]>r[1]?0:1;if(r[3]>D.mx)D.mx=r[3];if(D.use[n]&&r[6]>0){dd.pax+=r[6];D.cP[dd.cty]=(D.cP[dd.cty]||0)+r[6];}n++;}
   D.n=n;D.estFrom=rows.length?D.baseMx+1:null;D.pubN=rows.length;D.estHas=new Set(rows.map(r=>r[3]));mkSeatEst(D,C);}
+/* 3.30.2 기재 패턴 추정: 같은 노선 · 항공사의 최근 24개월 실적 달 중 편당 탑승객이 비슷한 달(로그 차 0.08 폭 가우스)과 최근 달(18개월 감쇠)에 무게를 둔 편당 좌석.
+   예: 진에어 인천–방콕은 2023-09 ~ 2024-05 777(393석) · 2024-06 ~ 737(189석) → 12개월 평균 349석을 그대로 쓰면 탑승률 49%, 편당 탑승객 170명 달은 737 달 좌석을 씀.
+   되짚기(2016 ~ 17 → 2019 · 2021 ~ 23 → 2023 ~ 24 실적을 숨기고 추정): 국적사 탑승률 오차(탑승객 가중, 97% 상한 포함) 4.6 → 3.4%p, 10%p 넘게 틀린 달 비중 15.8 → 7.0%(실적 범위 밖 늘림 포함) */
+function mkSpfW(H,ppf,R1){mkSpfW.x=0;if(!H||H.length<4||!(ppf>0))return 0;let ws=0,wv=0;for(const r of H){const d=Math.abs(Math.log(r[2]/ppf)),w=Math.exp(-((d/0.08)**2))*Math.exp(-(R1-r[0])/18);ws+=w;wv+=w*r[1];}
+  // 실적 달 어느 때보다 편당 탑승객이 5% 넘게 많으면(그 뒤 기재를 키움) 좌석을 그대로 쓰면 97%에 붙음 → 편당 탑승객이 가장 많던 3개 달의 탑승률이 이어진다고 보고 좌석을 늘림(x = 1, 화면 「≈」)
+  const top=H.slice().sort((a,b)=>b[2]-a[2]).slice(0,3),mx=top[0][2];if(ppf>mx*1.05){const lf=top.reduce((x,r)=>x+r[2]/r[1],0)/top.length;if(lf>0.3&&lf<1.02){mkSpfW.x=1;return ppf/Math.min(lf,0.95);}}
+  if(ws>1e-6)return wv/ws;let b=null;for(const r of H){const d=Math.abs(Math.log(r[2]/ppf));if(!b||d<b[0])b=[d,r[1]];}return b?b[1]:0;}
 function mkSeatEst(D,C){if(!D)return;C=C||(DB&&DB.mkCfg)||{al:{},rt:{}};const ca=C.al||{},cr=C.rt||{};D._bt=null;if(!D.cp||D.cp.length<D.n)D.cp=new Uint8Array(D.n);
-  for(let i=D.pubAt;i<D.n;i++){if(D.sm&&D.sm[i])continue;const a=D.A[D.a[i]],rk=a+'|'+D.O[D.o[i]]+'-'+D.D[D.d[i]],m=cr[rk],am=ca[a];let spf=0,e=4;
-    if(m&&m.s){spf=m.s;e=3;}else if(am&&am.s&&am.all){spf=am.s;e=3;}else if(D.spfR[rk]){spf=D.spfR[rk];e=1;}else if(am&&am.s){spf=am.s;e=3;}else if(D.spfA[a]){spf=D.spfA[a];e=2;}
+  for(let i=D.pubAt;i<D.n;i++){if(D.sm&&D.sm[i])continue;const a=D.A[D.a[i]],rk=a+'|'+D.O[D.o[i]]+'-'+D.D[D.d[i]],m=cr[rk],am=ca[a];let spf=0,e=4,xp=0;
+    if(m&&m.s){spf=m.s;e=3;}else if(am&&am.s&&am.all){spf=am.s;e=3;}else if(D.spfR[rk]){spf=D.spfR[rk];e=1;const w=D.p[i]>0&&D.pf[i]>0?mkSpfW(D.spfH&&D.spfH[rk],D.p[i]/D.pf[i],D.baseMx):0;if(w){spf=w;e=10;xp=mkSpfW.x;}}else if(am&&am.s){spf=am.s;e=3;}else if(D.spfA[a]){spf=D.spfA[a];e=2;}
     // 3.30.1: 실측 편당 좌석(spfM)이 있으면 2024-08(실적 끝) → 실측 시작 달 사이를 직선으로 옮겨 감(기재 변경 반영 — 예: 2024년에 A330을 띄우던 노선이 지금은 737)
     if((e===2||e===4)&&D.O[D.o[i]]!=='ICN'&&D.spfMN&&D.spfMN[a]){spf=D.spfMN[a];e=9;}   // 3.30.1: 인천 밖 공항의 새 노선 = 그 항공사 소형기 실측 평균
     if(e===2||e===4){const dk=a+'|'+D.D[D.d[i]],v=(D.spfMD&&D.spfMD[dk])||(D.spfD&&D.spfD[dk]);if(v&&D.dInf[D.d[i]].reg!=='국내'){spf=v;e=8;}}   // 3.30.1: 같은 항공사 · 같은 도착지(실측 → 2024 실적)
-    const sM=D.spfM&&D.spfM[rk];if(sM&&(e===1||e===2||e===4)&&D.supFrom>D.baseMx){const w=Math.max(0,Math.min(1,(D.ym[i]-D.baseMx)/(D.supFrom-D.baseMx)));spf=e===1?spf*(1-w)+sM*w:sM;e=7;}
+    const sM=D.spfM&&D.spfM[rk];if(sM&&(e===1||e===2||e===4)&&D.supFrom>D.baseMx){const w=Math.max(0,Math.min(1,(D.ym[i]-D.baseMx)/(D.supFrom-D.baseMx)));spf=e===1?spf*(1-w)+sM*w:sM;e=7;}   // 3.30.2: 기재 패턴(e 10)이 있으면 그쪽 우선 — 실측 달은 탑승객이 아직 없어 계절별 기재 변경(겨울 777 등)을 못 봄
     D.e[i]=e;D.s[i]=spf>0&&D.pf[i]>0?Math.round(spf*D.pf[i]):(D.pf[i]>0?-1:-1);if(D.pf[i]<=0&&D.f[i]>0)D.s[i]=-1;
-    D.cp[i]=0;if(D.s[i]>0&&D.p[i]>D.s[i]*.97){D.s[i]=Math.round(D.p[i]/.97);D.cp[i]=1;}}}   // 3.30.1: 올려 잡은 줄 표시(cp) — 탑승률 찾기에서 「좌석 확인」   // 탑승객이 추정 좌석을 넘으면(기재 대형화 등) 좌석을 탑승객 ÷ 0.97로 올려 잡음(빌드 3.17.0)
+    D.cp[i]=xp?2:0;if(D.s[i]>0&&D.p[i]>D.s[i]*.97){D.s[i]=Math.round(D.p[i]/.97);D.cp[i]=1;}}}   // 3.30.1: 올려 잡은 줄 표시(cp) — 탑승률 찾기에서 「좌석 확인」   // 탑승객이 추정 좌석을 넘으면(기재 대형화 등) 좌석을 탑승객 ÷ 0.97로 올려 잡음(빌드 3.17.0)
 
 /* ---------- 실측 월(공급 동향 월별 묶음 sup/m) 붙이기 ----------
    운항 · 공급석 = 실제 운항 편 · 기종 · 기번(자료 일수가 한 달보다 적으면 한 달로 환산), 탑승객 = 같은 달 공개 실적(가져온 경우)
