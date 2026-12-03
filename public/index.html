@@ -1718,7 +1718,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 <body>
 <div id="login" class="lgwrap lgpre" aria-busy="true">
   <div class="lgside">
-<img class="lgimg" data-src="assets/login_bg.webp?v=3.29.6" alt="" aria-hidden="true">
+<img class="lgimg" data-src="assets/login_bg.webp?v=3.29.7" alt="" aria-hidden="true">
     <div class="lgbrand"><div class="lgbn">SkyDesk <span>Commercial</span></div><div class="lgbs">영업 · 운송 · 기획 업무 시스템</div></div>
   </div>
   <div class="lgpane">
@@ -1790,7 +1790,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 
 <header class="appbar" id="appbar">
  <div class="abrow">
-  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono" title="빌드 3.29.6 (2026-12-03)">v1.0</span><small id="seasonTag"></small></div>
+  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono" title="빌드 3.29.7 (2026-12-03)">v1.0</span><small id="seasonTag"></small></div>
   <nav class="grps" id="grps" aria-label="메뉴 그룹"><button data-g="home">홈</button><button data-g="sal">영업</button><button data-g="pln">기획</button><button data-g="ops">운항</button><button data-g="tra">운송</button><button data-g="mgt">경영</button><button data-g="ref">기준 정보</button></nav>
   <div class="abr"><span class="lvchip" id="lvChip" hidden></span><span class="savest" id="saveState">불러오는 중…</span><button class="abtn mebtn" id="meBtn" hidden title="내 계정 · 로그아웃"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><circle cx="8" cy="5.2" r="3" fill="currentColor"/><path d="M2.5 14.5c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6z" fill="currentColor"/></svg> <span id="meNm"></span></button><button class="abtn" id="teamBtn">팀 공유 <span id="teamSt" class="tst">연결 안 됨</span></button><button class="abtn" id="helpBtn">도움말</button><button class="abtn" id="fsBtn">전체 화면</button></div>
  </div>
@@ -2394,7 +2394,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
       </div>
       <div class="form span2">
         <h3>프로그램 정보</h3>
-        <p class="msg">SkyDesk Commercial <b>v1.0</b> · 빌드 3.29.6 (2026-12-03) · © ac-note.com. 화면 위쪽의 「v1.0」은 사용법 영상과 같은 공개판 번호이고, 빌드 번호는 고친 내용을 구분하는 관리용 번호입니다. 문의할 때는 빌드 번호를 함께 알려 주세요.</p>
+        <p class="msg">SkyDesk Commercial <b>v1.0</b> · 빌드 3.29.7 (2026-12-03) · © ac-note.com. 화면 위쪽의 「v1.0」은 사용법 영상과 같은 공개판 번호이고, 빌드 번호는 고친 내용을 구분하는 관리용 번호입니다. 문의할 때는 빌드 번호를 함께 알려 주세요.</p>
       </div>
       <div class="form span2">
         <h3>글자 크기</h3>
@@ -2881,7 +2881,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
         <tr><td>빗금 블록</td><td class="l">회색 = 정비, 빨강 = AOG, 초록 점선 = 예비</td></tr>
         <tr><td>바 아래 가는 색 띠(실시간)</td><td class="l">도구 모음 「실시간」을 「표시」로 하면 나옵니다. 초록 = 정시, 주황 = 정시 기준(기본 15분) 이상 지연, 빨강 = 60분 이상 지연, 빨간 빗금 = 결항. 바는 계획 시각 그대로이고, 띠는 실시간 시각 위치에 그려집니다.</td></tr>
         <tr><td>바 오른쪽 위 꼬리표(실시간)</td><td class="l">+숫자 = 지연(분), 「결항」 · 「회항」, ✓ = 출발 · 도착함, <b>「기재」 = 공항 자료의 실제 항공기 등록부호가 바차트에 배정된 기재와 다름</b>(기재 변경). 바차트 기재가 예시용 임시 등록부호이면 대부분 「기재」가 붙으니, 「기준 정보 → 기재」에 실제 등록부호를 넣어 두세요. 바를 누르면 오른쪽 「선택 상세」에 계획 기재와 실제 등록부호가 함께 나옵니다.</td></tr>
-        <tr><td>「실시간으로 보기」</td><td class="l">바를 실제 · 예상 시각으로 옮겨 보여 주고, 원래 계획 자리는 점선으로 남깁니다. 지상시간 · 겹침 점검도 실시간 기준으로 다시 계산하고, 실제 지연 · 결항 때문에 생긴 점검 결과에는 「실시간 지연」이 붙습니다(예: 앞 편이 8시간 지연되어 계획상 같은 기재의 다음 편과 겹침). 계획은 바뀌지 않으며(바 끌기 막힘), 반영하려면 「실시간 운항」 화면의 「계획에 반영」을 씁니다.</td></tr></table>
+        <tr><td>「실시간으로 보기」</td><td class="l">바를 실제 · 예상 시각으로 옮겨 보여 주고, 원래 계획 자리는 점선으로 남깁니다. 지상시간 · 겹침 점검도 실시간 기준으로 다시 계산하고, 실제 지연 · 결항 때문에 생긴 점검 결과에는 「실시간 지연」이 붙습니다(예: 앞 편이 8시간 지연되어 계획상 같은 기재의 다음 편과 겹침). 계획은 바뀌지 않으며(바 끌기 막힘), 반영하려면 「실시간 운항」 화면의 「계획에 반영」을 씁니다. 위쪽 요약 칸(공급석 · 예약 · 예상 매출 등)과 영업 표는 두 보기 모두 <b>계획 출발 시각</b>으로 기간에 넣으므로, 기간 끝자락 편의 시각이 옮겨져도 숫자가 바뀌지 않습니다. 다만 실시간으로 <b>결항</b>된 편은 「실시간으로 보기」에서 공급석 · 예약 · 예상 매출에서 빠집니다.</td></tr></table>
         <p class="msg">바차트 아래 범례 끝의 「바 읽는 법 ?」을 누르면 언제든 이 표로 옵니다. 실시간이 켜져 있으면 범례에 실시간 색 띠 · 꼬리표의 뜻도 함께 나옵니다.</p></section>
 
       <section id="h-move"><h2>6. 편 이동(시뮬레이션)</h2>
@@ -3710,7 +3710,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 </div>
 
 <script>
-window.SD_BUILD='3.29.6';
+window.SD_BUILD='3.29.7';
 /* 트리니티항공 공식 사이트 「운항 스케줄(전체)」 2026-11-27 조회분 + 2026-12-02 확인(인천공항 · 한국공항공사 실측 운항, AeroRoutes 발표):
    12-01 인천–마카오(TW641/642) · 제주–마카오(TW649/650) · 대구–간사이–괌(TW509/510) 운항 시작, 12-01부터 지난 · 칭다오 화 · 목 시각 변경, 12-18 인천–고베(TW335/336).
    간사이 · 괌 쪽 시각 중 실측이 없는 값(509 간사이 출발 · 괌 도착, 510 괌 출발 · 간사이 도착 · 출발)은 공개 자료 기준 추정값.
@@ -4526,7 +4526,7 @@ if(typeof module!=='undefined')module.exports={rvSetup,rvUnlock,rvUse,rvOff,rvSy
 if(typeof document==='undefined')return;
 const $=id=>document.getElementById(id),chart=$('chart'),tip=$('tip');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let ws=0,we=0,H=0,ppm=.5,W=0,legs=[],V={issues:[],flag:{}},VI=[],visF=[],sel=null,swap=null,drag=null,saveT=null,storeMode='none',editPid=null,curView='',big=false;
+let ws=0,we=0,H=0,ppm=.5,W=0,legs=[],V={issues:[],flag:{}},VI=[],visF=[],visK=[],sel=null,swap=null,drag=null,saveT=null,storeMode='none',editPid=null,curView='',big=false;
 const u=()=>DB.ui;
 const zone=()=>{const z=u().tz;return z==='UTC'?'UTC':z==='DEVICE'?-new Date().getTimezoneOffset():stz(z);};
 const zlabel=()=>u().tz==='DEVICE'?'내 기기':u().tz;
@@ -4537,6 +4537,8 @@ const sgn=v=>{const r=Math.round(v);return (r>0?'+':r<0?'−':'')+Math.abs(r).to
 const won=v=>v==null?'–':Math.round(v).toLocaleString();
 const legById=id=>legs.find(l=>l.id===id);
 const inWin=l=>l.dep>=ws&&l.dep<we;
+/* 기간 집계(요약 칸 · 영업 표)는 계획 출발 시각으로 기간을 나눔 — 「실시간으로 보기」에서 시각이 옮겨져도 기간 경계의 편이 들고 나지 않게(3.29.7) */
+const inWinP=l=>{const d=l.depP!=null?l.depP:l.dep;return d>=ws&&d<we;};
 function fmtM(m,v){if(v==null)return '–';return m==='tgt'?sgn(v)+'%p':m==='yoy'?sgn(v)+'%':m==='pu'?sgn(v):Math.round(v)+'%';}
 // 시즌 표시를 모든 화면에서 같게: 「W26 · 2026/27 동계 (26.10.25~27.03.27) · 진행 중」
 const snDate=d=>d?d.slice(2).replace(/-/g,'.'):'';
@@ -4693,7 +4695,7 @@ function render(opt){
   chart.querySelectorAll('.bar[data-id],.blk[data-id]').forEach(el=>el.addEventListener('pointerdown',onDown));
   chart.querySelectorAll('.rhead[data-tail]').forEach(el=>el.addEventListener('click',()=>onTail(el.dataset.tail)));
   const flt=fR||U.fT||U.hide.length,inView=l=>{if(!pass(l))return false;const t=l.tail&&l.tail!=='TRAY'&&tailById(l.tail);if(!t)return true;return (!U.fT||U.fT.indexOf(t.id)>=0)&&U.hide.indexOf(t.type)<0;};
-  visF=flt?vis.filter(inView):vis;
+  visF=flt?vis.filter(inView):vis;visK=legs.filter(l=>inWinP(l)&&(!flt||inView(l)));
   if(flt){const ids=new Set(visF.map(l=>l.id));VI=V.issues.filter(i=>i.ids.some(x=>ids.has(x)));}else VI=V.issues;
   renderKPI(shown);renderIssues();renderDetail();renderSales();renderLegend();renderStn();
   $('undo').disabled=!UNDO.length;$('redo').disabled=!REDO.length;
@@ -4702,7 +4704,7 @@ function render(opt){
 }
 function renderKPI(shown){
   let nsN=0;
-  const inw=visF.filter(inWin),on=inw.filter(l=>l.tail&&l.tail!=='TRAY'&&!l.cnl),dl=on.filter(l=>l.dep!==l.dep0),sw=on.filter(l=>l.tail0&&l.tail!==l.tail0),cn=inw.filter(l=>l.cnl),tr=inw.filter(l=>(!l.tail||l.tail==='TRAY')&&!l.cnl);
+  const inw=visK,on=inw.filter(l=>l.tail&&l.tail!=='TRAY'&&!l.cnl),dl=on.filter(l=>l.dep!==l.dep0),sw=on.filter(l=>l.tail0&&l.tail!==l.tail0),cn=inw.filter(l=>l.cnl),tr=inw.filter(l=>(!l.tail||l.tail==='TRAY')&&!l.cnl);
   const e=VI.filter(i=>i.sev==='e').length,w=VI.length-e;let seats=0,bkd=0,rev=0,hit=0,smp=0,gt=0,gn=0;
   inw.forEach(l=>{if(!l.cnl){const g=grpSum(l);gt+=g.tot;gn+=g.nn;}const r=salesRec(l);if(!r||r.b==null)return;if(r.smp)smp=1;if(l.cnl||!l.tail||l.tail==='TRAY'||l.dep!==l.dep0)hit+=r.b;if(l.cnl)return;seats+=seatsOf(l);bkd+=r.b;rev+=(r.rev||0)+(r.anc||0);});
   const k=(c,b,s)=>`<div class="kpi ${c}"><b${String(b).length>11?' style="font-size:12.5px"':''}>${b}</b><span>${s}</span></div>`,ex=smp?' (예시 포함)':'';
@@ -4815,7 +4817,7 @@ function legendHTML(P){
 function renderSales(){
   if($('entry').hidden||$('enXl').hidden)return;
   const U=u(),m={},keyf={fn:l=>l.fn+' '+l.from+'–'+l.to,route:l=>l.from+'–'+l.to,date:l=>l.date+' '+DOWK[isoDow(dnum(l.date))],type:l=>{const t=l.tail&&tailById(l.tail);return t?TYPES[t.type].name:'미배정';}}[U.grp]||(l=>l.fn);
-  visF.filter(l=>inWin(l)&&!l.cnl).forEach(l=>{const k=keyf(l),a=m[k]=m[k]||{k,n:0,seats:0,b:0,tg:0,tgs:0,ly:0,lyb:0,pu:0,g:0,tk:0,rev:0,anc:0,frn:0,frs:0,gt:0,gn:0};a.n++;const gq=grpSum(l);a.gt+=gq.tot;a.gn+=gq.nn;const r=salesRec(l);if(!r||r.b==null)return;const s=seatsOf(l);a.seats+=s;a.b+=r.b;
+  visK.filter(l=>!l.cnl).forEach(l=>{const k=keyf(l),a=m[k]=m[k]||{k,n:0,seats:0,b:0,tg:0,tgs:0,ly:0,lyb:0,pu:0,g:0,tk:0,rev:0,anc:0,frn:0,frs:0,gt:0,gn:0};a.n++;const gq=grpSum(l);a.gt+=gq.tot;a.gn+=gq.nn;const r=salesRec(l);if(!r||r.b==null)return;const s=seatsOf(l);a.seats+=s;a.b+=r.b;
     if(r.tg!=null){a.tg+=r.tg*s;a.tgs+=s;}if(r.ly!=null){a.ly+=r.ly;a.lyb+=r.b;}a.pu+=r.pu||0;a.g+=r.g||0;a.tk+=r.tk||0;a.rev+=r.rev||0;a.anc+=r.anc||0;if(r.fr!=null){a.frs+=r.fr*r.b;a.frn+=r.b;}});
   const lfO=r=>r.seats?r.b/r.seats*100:1e9,tgO=r=>r.tgs&&r.seats?r.b/r.seats*100-r.tg/r.tgs:1e9;
   const rows=Object.values(m).sort(U.srt==='lf'?(a,b)=>lfO(a)-lfO(b):U.srt==='tgt'?(a,b)=>tgO(a)-tgO(b):U.srt==='left'?(a,b)=>(b.seats-b.b)-(a.seats-a.b):(a,b)=>a.k<b.k?-1:1),tot={k:'합계',n:0,seats:0,b:0,tg:0,tgs:0,ly:0,lyb:0,pu:0,g:0,tk:0,rev:0,anc:0,frn:0,frs:0,gt:0,gn:0};
@@ -7506,7 +7508,7 @@ function lvTimes(l,o){if(!o)return null;const dep0=l.dep0,arr0=l.arr0;let dep=o.
   if(dep==null&&arr!=null){dep=arr-(arr0-dep0);estD=true;}if(dep==null)dep=dep0;if(arr==null)arr=dep+(arr0-dep0);return {dep,arr,dd:dep-dep0,da:arr-arr0,estD};}
 const lvRec=id=>LV.recs[id]||null;
 /* 바차트 「실시간으로 보기」: 계획은 그대로 두고 화면 · 점검에만 실시간 시각 · 결항 반영 */
-function lvApply(L){if(!lvView())return L;return L.map(l=>{const o=LV.recs[l.id];if(!o)return l;const T=lvTimes(l,o),x=Object.assign({},l,{lv:o});if(o.st==='CNL'){x.cnl=1;return x;}x.dep=T.dep;x.arr=T.arr;return x;});}
+function lvApply(L){if(!lvView())return L;return L.map(l=>{const o=LV.recs[l.id];if(!o)return l;const T=lvTimes(l,o),x=Object.assign({},l,{lv:o,depP:l.dep});if(o.st==='CNL'){x.cnl=1;return x;}x.dep=T.dep;x.arr=T.arr;return x;});}
 /* ── 예시 자료: 오늘 앞뒤 편에 지연 · 결항 · 기재 변경을 흉내(저장 · 공유하지 않음) ── */
 function lvDemo(){const t=dnum(today()),now=Math.floor(Date.now()/60000),L=genLegs((t-1)*1440,(t+2)*1440).filter(l=>l.kind!=='F'&&!l.cnl&&l.dep0>now-30*60&&l.dep0<now+30*60),recs={};
   const types={};DB.tails.forEach(x=>(types[x.type]=types[x.type]||[]).push(x));
