@@ -1718,7 +1718,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 <body>
 <div id="login" class="lgwrap lgpre" aria-busy="true">
   <div class="lgside">
-<img class="lgimg" data-src="assets/login_bg.webp?v=3.29.7" alt="" aria-hidden="true">
+<img class="lgimg" data-src="assets/login_bg.webp?v=3.29.8" alt="" aria-hidden="true">
     <div class="lgbrand"><div class="lgbn">SkyDesk <span>Commercial</span></div><div class="lgbs">영업 · 운송 · 기획 업무 시스템</div></div>
   </div>
   <div class="lgpane">
@@ -1790,7 +1790,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 
 <header class="appbar" id="appbar">
  <div class="abrow">
-  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono" title="빌드 3.29.7 (2026-12-03)">v1.0</span><small id="seasonTag"></small></div>
+  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono" title="빌드 3.29.8 (2026-12-03)">v1.0</span><small id="seasonTag"></small></div>
   <nav class="grps" id="grps" aria-label="메뉴 그룹"><button data-g="home">홈</button><button data-g="sal">영업</button><button data-g="pln">기획</button><button data-g="ops">운항</button><button data-g="tra">운송</button><button data-g="mgt">경영</button><button data-g="ref">기준 정보</button></nav>
   <div class="abr"><span class="lvchip" id="lvChip" hidden></span><span class="savest" id="saveState">불러오는 중…</span><button class="abtn mebtn" id="meBtn" hidden title="내 계정 · 로그아웃"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><circle cx="8" cy="5.2" r="3" fill="currentColor"/><path d="M2.5 14.5c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6z" fill="currentColor"/></svg> <span id="meNm"></span></button><button class="abtn" id="teamBtn">팀 공유 <span id="teamSt" class="tst">연결 안 됨</span></button><button class="abtn" id="helpBtn">도움말</button><button class="abtn" id="fsBtn">전체 화면</button></div>
  </div>
@@ -2394,7 +2394,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
       </div>
       <div class="form span2">
         <h3>프로그램 정보</h3>
-        <p class="msg">SkyDesk Commercial <b>v1.0</b> · 빌드 3.29.7 (2026-12-03) · © ac-note.com. 화면 위쪽의 「v1.0」은 사용법 영상과 같은 공개판 번호이고, 빌드 번호는 고친 내용을 구분하는 관리용 번호입니다. 문의할 때는 빌드 번호를 함께 알려 주세요.</p>
+        <p class="msg">SkyDesk Commercial <b>v1.0</b> · 빌드 3.29.8 (2026-12-03) · © ac-note.com. 화면 위쪽의 「v1.0」은 사용법 영상과 같은 공개판 번호이고, 빌드 번호는 고친 내용을 구분하는 관리용 번호입니다. 문의할 때는 빌드 번호를 함께 알려 주세요.</p>
       </div>
       <div class="form span2">
         <h3>글자 크기</h3>
@@ -3617,7 +3617,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
           <li><b>증편 · 감편 · 신규 · 중단</b>: 항공사 × 노선의 주간 운항이 앞 기간보다 3편 넘게 바뀌었거나 새로 생기거나 없어진 곳. <b>신규</b>는 앞 기간에 한 편도 없던 곳이면 편수가 적어도(취항 첫날 1편이라도) 나오고, 「구분」 아래에 첫 운항일(예: 12-01~)을 적습니다. 시장 분석(항공포털 월별 실적)은 월이 끝나고 자료가 나온 뒤에야 들어가므로, 이번 달 신규 취항은 공급 동향에서 먼저 확인합니다.</li>
           <li><b>결항이 많은 노선 · 기종 구성</b>: 결항 편수 · 결항률, 인천공항 편의 기종별 운항 비중.</li>
           <li><b>노선별 공급</b>: 정렬 · 검색 · CSV 복사. 노선을 누르면 아래에 항공사별 운항 · 공급석 · 기종과 날짜별 운항 표가 나옵니다.</li>
-          <li><b>공급석 계산</b>: 인천공항 편은 실제 기종(77W · 321 · 738 등)의 대표 좌석, 다른 공항 편은 시장 분석의 항공사 · 노선 편당 공급석(없으면 항공사 평균 → 189석)으로 추정합니다. 좌석 배치는 항공사마다 달라 추정치입니다. 국내선은 한 번만(출발 쪽) 셉니다. 공동운항은 항공포털 실적에는 중복이 없고, 실시간 수집은 인천은 판매 편명을 빼고, 다른 공항(한국공항공사 자료)은 같은 상대 공항 · 계획 시각 · 탑승구 · 변경 시각의 편을 한 편으로 묶어 실제 운항사(항공포털 최근 실적 기준) 하나만 셉니다(2026-11-30 수집분부터).</li>
+          <li><b>공급석 계산</b>: 인천공항 편은 실제 기종(77W · 321 · 738 등)의 대표 좌석, 다른 공항 편은 시장 분석의 항공사 · 노선 편당 공급석(없으면 항공사 평균 → 189석)으로 추정합니다. 좌석 배치는 항공사마다 달라 추정치입니다. 국내선은 한 번만(출발 쪽) 셉니다. 공동운항은 항공포털 실적에는 중복이 없고, 실시간 수집은 인천은 판매 편명을 빼고, 다른 공항(한국공항공사 자료)은 같은 상대 공항 · 계획 시각 · 탑승구 · 변경 시각의 편을 한 편으로 묶어 실제 운항사(항공포털 최근 실적 기준, 대한항공 · 아시아나 5000번대 이상 판매 편명은 뒤로) 하나만 셉니다(2026-11-30 수집분부터 — 그 전날 2026-11-29의 이 공항들 실시간 자료는 묶기 전이라 쓰지 않음). 비교해 보면 실시간 수집은 공동운항 때문에 많아지지 않고 오히려 항공포털보다 조금 적습니다(인천 약 3 ~ 6%: 항공포털은 여객이 있는 항공사 · 노선의 화물기 운항도 편수에 넣음, 다른 공항 약 0 ~ 4%: 늦게 바뀐 편 · 수집 빈틈).</li>
           <li><b>경쟁사 증편 알림</b>: 자사 노선에서 다른 항공사의 운항이 <b>최근 7일</b>에 앞 7일보다 기준(기본: 주 3편 이상, 또는 2편 이상이면서 30% 이상) 넘게 늘었거나 새로 취항한 경우를 모아 보여 줍니다. 기준은 화면에서 바꿉니다(이 PC에 저장). 항공포털 실적이 어제까지 있으므로 바로 계산되며, 같은 알림이 「홈」과 주간 보고서(→ <a href="#" class="hlnk" data-hj="h-dash">영업 대시보드</a>의 보고서)에도 들어갑니다.</li>
           <li><b>노선 · 항공사별 탑승률(주간, 수동 가져오기)</b>: 빌드 3.22.0부터 8개 공항(인천 · 김포 · 김해 · 제주 · 대구 · 청주 · 광주 · 양양)의 날짜별 탑승객은 자동으로 들어오므로 위 신호 카드 · 표에서 바로 봅니다. 아래 수동 가져오기는 그 밖 공항(여수 · 울산 · 포항 등 15개 공항 전체)까지 넣거나 주간 보고서 부록 6을 채울 때 씁니다. 항공포털 「항공통계 → 일자별 통계 → 노선」은 한국 공항 × 상대 공항 × <b>항공사</b>별 운항 · 여객(유임+환승, 잠정치)을 날짜별로 줍니다(최근 7일은 조회 불가). 「항공포털 실적 가져오기」 창의 <b>「✈ 항공포털 한 번에 받기」</b> 단추를 브라우저 즐겨찾기 줄로 끌어다 놓고(처음 한 번), 매주 월요일에 항공포털 화면에서 그 단추를 누르면 15개 공항 × 국제 · 국내 × 날짜별 자료를 CSV 한 파일로 받습니다(지난주면 1분 안팎). 끌어 놓기가 안 되면 「코드 복사」 후 항공포털 화면에서 F12 → Console에 붙여 넣습니다. 그 파일을 가져오면 같은 날짜의 실측 공급석으로 나눠 <b>노선 탑승률 · 자사 탑승률 · 경쟁사 합계 · 항공사별 탑승률</b>이 나옵니다(국제선 출발+도착, 국내선 두 공항 출발 합 = 양방향, 실측이 있는 날끼리만). 항공포털에서 직접 내려받은 일자별 통계 엑셀도 넣을 수 있습니다(날짜 열이 없으면 기간 입력). 자료는 이 브라우저에 저장되고 주간 보고서 핵심 메시지 · 부록 6에 자동으로 들어갑니다.</li>
           <li><b>기번 · 좌석 배치표</b>: 인천공항 자료의 기번(등록부호) · 기종을 모은 표입니다. 「항공사 × 기종 기본 좌석」이나 「기번별」 칸에 좌석을 넣으면 공급석 계산에 바로 쓰이고 팀에 공유됩니다. 좌석은 <b>기번 입력 → 자사 기재(「기준 정보 → 기재」의 좌석) → 항공사 × 기종 입력 → 기종 대표 좌석 → 시장 자료 편당 공급석 → 189석</b> 순서로 고릅니다. 「CSV 받기」로 표를 파일로 받을 수 있습니다.</li>
@@ -3710,7 +3710,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 </div>
 
 <script>
-window.SD_BUILD='3.29.7';
+window.SD_BUILD='3.29.8';
 /* 트리니티항공 공식 사이트 「운항 스케줄(전체)」 2026-11-27 조회분 + 2026-12-02 확인(인천공항 · 한국공항공사 실측 운항, AeroRoutes 발표):
    12-01 인천–마카오(TW641/642) · 제주–마카오(TW649/650) · 대구–간사이–괌(TW509/510) 운항 시작, 12-01부터 지난 · 칭다오 화 · 목 시각 변경, 12-18 인천–고베(TW335/336).
    간사이 · 괌 쪽 시각 중 실측이 없는 값(509 간사이 출발 · 괌 도착, 510 괌 출발 · 간사이 도착 · 출발)은 공개 자료 기준 추정값.
@@ -9187,7 +9187,7 @@ const msupBase=()=>{let d='';try{d=lvCfg().drv||'';}catch(e){}if(!/live\.json(\?
 async function msupLoad(force){if(MSUP.busy)return;const now=Date.now();if(!force&&MSUP.idx&&now-MSUP.at<15*60e3)return;MSUP.busy=true;MSUP.err='';
   try{const b=msupBase(),r=await fetch(b+'index.json?t='+Math.floor(now/600000),{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);MSUP.idx=JSON.parse((await r.text()).replace(/^﻿/,''));
     const want=(MSUP.idx.days||[]).slice(-8),t1=dstr(dnum(today())-1);   // 처음엔 최근 8일만(가볍게) — 더 긴 기간은 화면에서 고를 때 받음
-    await Promise.all(want.map(async d=>{const c=MSUP.c[d];if(c&&(d<t1||now-c.at<15*60e3))return;try{const x=await fetch(b+d+'.json?t='+Math.floor(now/600000),{cache:'no-store'});if(!x.ok)throw 0;MSUP.c[d]={at:now,o:JSON.parse((await x.text()).replace(/^﻿/,''))};}catch(e){}}));
+    await Promise.all(want.map(async d=>{const c=MSUP.c[d];if(c&&(d<t1||now-c.at<15*60e3))return;try{const x=await fetch(b+d+'.json?t='+Math.floor(now/600000),{cache:'no-store'});if(!x.ok)throw 0;MSUP.c[d]={at:now,o:msupFixLive(d,JSON.parse((await x.text()).replace(/^﻿/,'')))};}catch(e){}}));
     MSUP.at=now;MSUP.recAt=-1;}catch(e){MSUP.at=MSUP.at||0;MSUP.err='공급 동향 자료를 받지 못했습니다('+(e.message||e)+'). 인터넷 연결과 「실시간 운항 → 받는 방법(웹 주소)」을 확인하세요.';}
   try{await msupAIdx();const al=msupAll();if(al.length)await msupEnsure(al.slice(-16));}catch(e){}
   MSUP.busy=false;}
@@ -9201,6 +9201,8 @@ function msupAConv(day){const src={};for(const sk in day){const o={},x=day[sk];f
 async function msupAMonth(ym){const A=MSUP.A;if(A.m[ym])return;if(!A.idx||!(A.idx.months||[]).includes(ym))return;
   const p=A.busy[ym]||(A.busy[ym]=fetch(SUPA_BASE+ym+'.json').then(r=>r.ok?r.text():null).then(t=>t?JSON.parse(t.replace(/^\ufeff/,'')):null).catch(()=>null));
   const j=await p;delete A.busy[ym];if(j&&j.days){for(const d in j.days)A.d[d]=msupAConv(j.days[d]);A.m[ym]=1;MSUP.ver++;}}
+/* 한국공항공사 공항 실시간 자료는 2026-11-30 수집분부터 공동운항을 한 편으로 묶음 → 그 전날 자료는 인천만 씀(3.29.8) */
+const MSUP_CS0='2026-11-30',msupFixLive=(d,o)=>{if(o&&o.src&&d<MSUP_CS0){for(const k of Object.keys(o.src))if(k.split('|')[0]!=='ICN')delete o.src[k];o.csCut=1;}return o;};
 const msupLive0=()=>((MSUP.idx&&MSUP.idx.days)||[])[0]||'9999';   // 실시간 수집 첫날(하루가 다 차지 않음)
 // 항공포털 실적(전날까지)이 있는 날은 항공포털을 씀(공동운항 중복 없음 · 여객 수 있음), 그 뒤(오늘 등)는 실시간 수집
 function msupUseA(d){if(MSUP.sm==='live')return false;const I=MSUP.A.idx;return !!(I&&d>=I.from&&d<=I.to);}
@@ -9208,7 +9210,7 @@ function msupGet(d){if(msupUseA(d)){const a=MSUP.A.d[d];if(a||MSUP.sm==='ap'||!M
 let MSUP_ALL={k:'',v:[]};
 function msupAll(){const I=MSUP.A.idx,L=(MSUP.idx&&MSUP.idx.days)||[],k=MSUP.sm+'|'+(I?I.from+I.to:'')+'|'+L.length+'|'+(L[L.length-1]||'');if(MSUP_ALL.k===k)return MSUP_ALL.v;
   const set=new Set(MSUP.sm==='ap'?[]:L);if(MSUP.sm!=='live'&&I&&I.from&&I.to)for(let n=dnum(I.from),e=dnum(I.to);n<=e;n++)set.add(dstr(n));const t0=today();MSUP_ALL={k,v:[...set].filter(d=>d<=t0).sort()};return MSUP_ALL.v;}
-async function msupLiveDay(d){if(MSUP.c[d])return;try{const b=msupBase(),x=await fetch(b+d+'.json?t='+Math.floor(Date.now()/600000),{cache:'no-store'});if(!x.ok)throw 0;MSUP.c[d]={at:Date.now(),o:JSON.parse((await x.text()).replace(/^\ufeff/,''))};MSUP.recAt=-1;MSUP.ver++;}catch(e){MSUP.c[d]={at:Date.now(),o:null};}}
+async function msupLiveDay(d){if(MSUP.c[d])return;try{const b=msupBase(),x=await fetch(b+d+'.json?t='+Math.floor(Date.now()/600000),{cache:'no-store'});if(!x.ok)throw 0;MSUP.c[d]={at:Date.now(),o:msupFixLive(d,JSON.parse((await x.text()).replace(/^\ufeff/,'')))};MSUP.recAt=-1;MSUP.ver++;}catch(e){MSUP.c[d]={at:Date.now(),o:null};}}
 const msupLiveNeed=ds=>{const L=new Set((MSUP.idx&&MSUP.idx.days)||[]);return ds.filter(d=>L.has(d)&&!MSUP.c[d]&&!msupUseA(d));};
 async function msupEnsure(ds){const ms=new Set(ds.filter(msupUseA).map(d=>d.slice(0,7)));await Promise.all([...ms].map(msupAMonth).concat(msupLiveNeed(ds).map(msupLiveDay)));}
 const msupNeedLoad=ds=>ds.some(d=>msupUseA(d)&&!MSUP.A.d[d])||msupLiveNeed(ds).length>0;
@@ -9524,12 +9526,12 @@ function msupDataAlerts(){const I=MSUP.A.idx,out=[];if(!I||!I.to)return out;cons
 function msupCmpCard(){const I=MSUP.A.idx,L=(MSUP.idx&&MSUP.idx.days)||[];if(!I)return '';
   const ov=L.filter(d=>d>=I.from&&d<=I.to&&MSUP.A.d[d]&&MSUP.c[d]&&MSUP.c[d].o);if(!ov.length)return '';
   const live0=msupLive0(),cnt=(src,ap,io)=>{const x=src[ap+'|'+io]||{};let n=0;for(const k in x)n+=x[k][0]||0;return n;},aps=(I.airports||[]).slice(),A={},Dd=[];
-  for(const d of ov){const a=MSUP.A.d[d].src||{},b=MSUP.c[d].o.src||{};let ta=0,tb=0;for(const ap of aps){const z=A[ap]||(A[ap]={ad:0,bd:0,aa:0,ba:0});if(d===live0)continue;const v=[cnt(a,ap,'D'),cnt(b,ap,'D'),cnt(a,ap,'A'),cnt(b,ap,'A')];z.ad+=v[0];z.bd+=v[1];z.aa+=v[2];z.ba+=v[3];ta+=v[0]+v[2];tb+=v[1]+v[3];}
-    if(d===live0){for(const ap of aps){ta+=cnt(a,ap,'D')+cnt(a,ap,'A');tb+=cnt(b,ap,'D')+cnt(b,ap,'A');}}Dd.push([d,ta,tb]);}
+  for(const d of ov){const a=MSUP.A.d[d].src||{},b=MSUP.c[d].o.src||{};let ta=0,tb=0;for(const ap of aps){if(!b[ap+'|D']&&!b[ap+'|A'])continue;const z=A[ap]||(A[ap]={ad:0,bd:0,aa:0,ba:0});if(d===live0)continue;const v=[cnt(a,ap,'D'),cnt(b,ap,'D'),cnt(a,ap,'A'),cnt(b,ap,'A')];z.ad+=v[0];z.bd+=v[1];z.aa+=v[2];z.ba+=v[3];ta+=v[0]+v[2];tb+=v[1]+v[3];}
+    if(d===live0){for(const ap of aps){if(!b[ap+'|D']&&!b[ap+'|A'])continue;ta+=cnt(a,ap,'D')+cnt(a,ap,'A');tb+=cnt(b,ap,'D')+cnt(b,ap,'A');}}Dd.push([d,ta,tb]);}
   const pc=(a,b)=>a?((b-a)/a*100):NaN,cl=v=>!isFinite(v)?'':Math.abs(v)<=5?'pos':Math.abs(v)<=15?'':'neg',td=(a,b)=>{const v=pc(a,b);return `<td class="r">${mkFmt(a)}</td><td class="r">${mkFmt(b)}</td><td class="r ${cl(v)}">${isFinite(v)?(v>0?'+':'')+v.toFixed(1)+'%':'–'}</td>`;};
   const done=(DB.ui||{}).spChk===msupYm(),open=MSUP.cmpOpen||!done;
   return `<details class="card mkwide" id="spCmpBox"${open?' open':''}><summary><b>자료 대조 — 항공포털 실적 ↔ 실시간 수집</b> <small class="msg">겹치는 날 ${ov.length}일(${ov[0]} ~ ${ov[ov.length-1]}) · 운항 편수(결항 제외) · ${done?'이번 달 확인함':'<b class="neg">이번 달 확인 전</b>'}</small></summary>
-    <p class="msg">항공포털은 국토교통부 집계 실적(전날까지, 공동운항 중복 없음), 실시간 수집은 공항 운항 정보(15분마다, 결항 · 기종 · 기번 있음)입니다. 차이 ±5% 이내 = 초록, 15% 넘음 = 빨강. 한국공항공사 공항(김포 · 김해 · 제주 등)은 2026-11-30 수집분부터 공동운항을 한 편으로 묶었으므로 그 전날은 실시간 쪽이 크게 나옵니다. 수집 첫날(${esc(live0)})은 하루가 다 차지 않아 공항별 표에서 뺍니다.</p>
+    <p class="msg">항공포털은 국토교통부 집계 실적(전날까지, 공동운항 중복 없음), 실시간 수집은 공항 운항 정보(15분마다, 결항 · 기종 · 기번 있음)입니다. 차이 ±5% 이내 = 초록, 15% 넘음 = 빨강. 한국공항공사 공항(김포 · 김해 · 제주 등)은 2026-11-30 수집분부터 공동운항을 한 편으로 묶었으므로, 그 전날(2026-11-29)은 공동운항이 겹쳐 있는 이 공항들의 실시간 자료를 쓰지 않고 인천만 견줍니다. 수집 첫날(${esc(live0)})은 하루가 다 차지 않아 공항별 표에서 뺍니다.</p>
     ${aps.some(ap=>A[ap]&&(A[ap].ad+A[ap].bd+A[ap].aa+A[ap].ba))?'':'<p class="msg">공항별 표는 수집 첫날 다음 날의 항공포털 실적이 들어오면(다음 날 오전 자동 갱신) 나옵니다.</p>'}
     <div class="tscroll"${aps.some(ap=>A[ap]&&(A[ap].ad+A[ap].bd+A[ap].aa+A[ap].ba))?'':' hidden'}><table class="spt"><tr><th rowspan="2">공항</th><th colspan="3">출발</th><th colspan="3">도착</th></tr><tr><th>항공포털</th><th>실시간</th><th>차이</th><th>항공포털</th><th>실시간</th><th>차이</th></tr>
     ${aps.filter(ap=>A[ap]&&(A[ap].ad+A[ap].bd+A[ap].aa+A[ap].ba)).map(ap=>`<tr><td class="l"><b class="mono">${ap}</b> ${esc(msupApN(ap))}</td>${td(A[ap].ad,A[ap].bd)}${td(A[ap].aa,A[ap].ba)}</tr>`).join('')}</table></div>
