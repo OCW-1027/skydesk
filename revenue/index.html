@@ -180,6 +180,53 @@ details.jr td,details.jr th{padding:5px 10px}
 tbody tr.sub td{background:var(--tint);font-weight:700}
 .fld{display:grid;grid-template-columns:104px minmax(0,1fr) auto;gap:8px;align-items:center;margin:8px 0}.fld span{font-weight:650;font-size:14px}.fld em{font-style:normal;color:var(--ink3)}
 .fld input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;text-align:right;min-width:0;width:100%}
+/* 화면 틀(v0.3): 메뉴 · 현재 위치 · 대시보드 */
+.who{display:flex;align-items:center;gap:9px;flex:none}.who .av{width:32px;height:32px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center;font-weight:800;font-size:14px;flex:none}
+.who b{display:block;font-size:13.5px;line-height:1.25}.who em{display:block;font-style:normal;font-size:11.5px;color:var(--ink3);line-height:1.3;white-space:nowrap}
+.mnav{position:sticky;top:0;z-index:30;box-shadow:0 2px 10px rgba(12,60,48,.10)}
+.mods{display:flex;gap:2px;background:linear-gradient(180deg,#0e5c49,#0b4c3c);padding:0 max(20px,calc((100vw - 1240px)/2 + 20px))}
+.mods a{color:#d6ebe4;font-weight:680;padding:11px 13px 9px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;border-bottom:3px solid transparent;font-size:14.5px}
+.mods a:hover{color:#fff;text-decoration:none;background:rgba(255,255,255,.07)}.mods a.on{color:#fff;border-bottom-color:#7fe0c2;background:rgba(255,255,255,.11)}
+.subs{display:flex;flex-wrap:wrap;gap:2px 4px;background:#fff;border-bottom:1px solid var(--line);padding:6px max(20px,calc((100vw - 1240px)/2 + 20px))}
+.subs a{color:var(--ink2);font-weight:620;padding:6px 12px;border-radius:7px;font-size:14px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.subs a:hover{background:var(--tint);text-decoration:none}.subs a.on{background:var(--pri-bg);color:var(--pri2);font-weight:740}
+.mnav i.n{font-style:normal;font-size:11px;font-weight:800;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#f0b24a;color:#1c2a26;display:inline-grid;place-items:center;line-height:1}
+.mods i.n.m{background:rgba(255,255,255,.24);color:#fff}.subs i.n{background:var(--amb);color:#fff}.subs i.n.m{background:var(--ink2)}
+.ph{margin:0 0 20px}.ph .lead{margin-bottom:0}.crumb{font-size:12.5px;color:var(--ink3);margin:0 0 4px}.crumb i{font-style:normal;margin:0 7px;color:#b4c0bb}
+main.wide{max-width:1320px;padding-top:22px}
+.dash{display:grid;gap:18px}.dash section{margin:0}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px;box-shadow:0 1px 2px rgba(16,40,32,.05),0 12px 28px -14px rgba(16,40,32,.22);min-width:0}
+.card>header{display:flex;justify-content:space-between;align-items:center;gap:8px 12px;margin:0 0 10px;flex-wrap:wrap}.card h2{margin:0;font-size:16.5px}.card .bar{margin:0}
+.hero{position:relative;overflow:hidden;border-radius:18px;padding:26px 28px 24px;color:#fff;background:linear-gradient(120deg,#0a4435 0%,#0f6e56 55%,#1a9a79 100%);box-shadow:0 20px 40px -20px rgba(10,68,53,.6)}
+.hero-art{position:absolute;inset:0;pointer-events:none}.hero-art svg+svg{position:absolute;inset:0;width:100%;height:100%}.hero-art svg+svg path{fill:none;stroke:rgba(255,255,255,.14);stroke-width:1.5}
+.hero-art svg:first-child{position:absolute;right:150px;top:8px;width:104px;height:104px;fill:rgba(255,255,255,.14);transform:rotate(-20deg)}
+.hero-h{position:relative;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin:0 0 20px}.hero h1{color:#fff;font-size:25px;margin:0 0 4px}.hero p{margin:0;color:#cfe9e0;font-size:14px}
+.hbtn{background:#fff;color:var(--pri2);font-weight:760;border-radius:999px;padding:8px 16px;white-space:nowrap;box-shadow:0 6px 16px rgba(0,0,0,.2)}.hbtn:hover{text-decoration:none;background:#eefaf5}.hbtn b{background:var(--amb);color:#fff;border-radius:9px;padding:1px 7px;margin-left:4px;font-size:12.5px}
+.kps{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.kp{background:rgba(255,255,255,.11);border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:12px 14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 10px 18px -12px rgba(0,0,0,.4);min-width:0}
+.kp span{display:block;font-size:12.5px;color:#d3ebe3;font-weight:620}.kp strong{display:block;font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.35;white-space:nowrap}.kp small{display:block;font-size:12px;color:#bfe0d5;line-height:1.4}
+.clk{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:8px}
+.clk div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 4px 7px;text-align:center;box-shadow:0 6px 14px -10px rgba(16,40,32,.3);min-width:0}
+.clk span{display:block;font-size:12px;color:var(--ink2);font-weight:650;line-height:1.25}.clk b{display:block;font-size:19px;font-weight:800;letter-spacing:-.01em;line-height:1.3}.clk em{display:block;font-style:normal;font-size:11px;color:var(--ink3)}
+.clk .night{background:#eef2f6;border-color:#d8e0e8}.clk .night b{color:#2c4257}
+.dg{display:grid;gap:18px;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}.dcol{display:grid;gap:18px;align-content:start;min-width:0}
+.hubsvg{width:100%;height:auto;display:block;border-radius:10px;margin:0 0 8px}
+.hubsvg .ring{fill:none;stroke:#d3e2dc;stroke-width:1}.hubsvg .rl{font-size:10px;fill:#8a9993}
+.hubsvg .arc{fill:none;stroke:#15906f;stroke-linecap:round;opacity:.92}.hubsvg .ash{fill:none;stroke:rgba(16,40,32,.09);stroke-linecap:round}
+.hubsvg .nc{fill:#0f7a5a;stroke:#fff;stroke-width:2}.hubsvg .nsh{fill:rgba(16,40,32,.17)}.hubsvg .nd{outline:0}.hubsvg .nd:hover .nc,.hubsvg .nd:focus .nc{fill:#22b48d}
+.hubsvg .nl{font-size:12.5px;font-weight:720;fill:#1c2a26;paint-order:stroke;stroke:#fff;stroke-width:3.5px;stroke-linejoin:round}.hubsvg .lf{font-weight:600;fill:#48584f}
+.hubsvg .hubc{fill:#0a4435;stroke:#fff;stroke-width:2.5}.hubsvg .hubt{font-size:9.5px;font-weight:800;fill:#fff}
+.fxt{font-size:13.5px}.fxt th{background:none;border-bottom:1px solid var(--line);padding:5px 6px;font-size:12px}.fxt td{padding:6px;border-bottom:1px solid var(--line2)}.fxt th:first-child,.fxt td:first-child{text-align:left}
+.up{color:#c2362b;font-weight:700;white-space:nowrap}.dn{color:#1f6fb5;font-weight:700;white-space:nowrap}
+.brd{font-size:13.5px}.brd th{background:#0e5c49;color:#e6f4ef;font-size:12px;padding:7px 8px;border:0}.brd th:first-child{border-radius:8px 0 0 8px}.brd th:last-child{border-radius:0 8px 8px 0}
+.brd td{padding:7px 8px;border-bottom:1px solid var(--line2);white-space:nowrap}.brd tr:last-child td{border-bottom:0}
+.iata{font-weight:760;letter-spacing:.03em}.ar{display:inline-block;width:14px;height:1.5px;background:#9bb0a8;margin:0 8px 0 6px;vertical-align:middle;position:relative}.ar::after{content:'';position:absolute;right:-3px;top:-3px;border:3.5px solid transparent;border-left-color:#9bb0a8;border-right:0}
+.lfb{display:inline-block;width:64px;height:8px;border-radius:4px;background:var(--line2);vertical-align:middle;overflow:hidden}.lfb i{display:block;height:100%;background:var(--c-rev);border-radius:4px}.lfv{display:inline-block;width:38px;text-align:right;font-weight:700;font-size:12.5px}
+.tdl{list-style:none;margin:0;padding:0}.tdl li{display:grid;grid-template-columns:42px minmax(0,1fr);gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line2)}.tdl li:last-child{border-bottom:0}
+.tdl .stp{font-size:11.5px;font-weight:760;text-align:center;padding:3px 0;border-radius:5px;background:var(--amb-bg);color:var(--amb)}.tdl .lv-red .stp{background:var(--red-bg);color:var(--red)}
+.lnk2{border:0;background:none;padding:0;text-align:left;cursor:pointer;font-weight:650;color:var(--ink);line-height:1.4}.lnk2:hover{color:var(--pri);text-decoration:underline}
+.prg{height:10px;border-radius:5px;background:var(--line2);overflow:hidden}.prg i{display:block;height:100%;background:linear-gradient(90deg,#0f6e56,#22b48d);border-radius:5px}
+.hb.tight .hbr{grid-template-columns:56px minmax(0,1fr) auto}
 /* 겹침 창 · 알림 */
 .sheet{position:fixed;inset:0;z-index:60;background:rgba(20,32,28,.38);display:grid;place-items:center;padding:16px}
 .sheet[hidden]{display:none}
@@ -212,6 +259,17 @@ tbody tr.sub td{background:var(--tint);font-weight:700}
   .hbr,.hb.wide .hbr{grid-template-columns:minmax(0,1fr) auto;gap:3px 10px}.hbl{grid-column:1;grid-row:1}.hbl em{display:inline;margin-left:6px}.hbv{grid-column:2;grid-row:1;text-align:right}.hbv em{display:none}.hbt{grid-column:1/-1;grid-row:2;height:12px}
   .mns{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}.cc{gap:5px 6px}.ccy{font-size:10.5px}.ccx{font-size:10.5px}
   .fld{grid-template-columns:92px minmax(0,1fr) auto}
+  .who em{display:none}.who .av{width:28px;height:28px;font-size:13px}.who b{font-size:12.5px}
+  .mnav{position:static}.mods{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:4px 6px}
+  .mods a{justify-content:center;padding:9px 2px 8px;font-size:12px;border-bottom:0;border-radius:6px;position:relative}.mods a.on{background:rgba(255,255,255,.18)}
+  .mods i.n{position:absolute;top:1px;right:1px;min-width:15px;height:15px;font-size:9.5px;padding:0 3px}
+  .subs{padding:7px 8px;gap:5px}.subs a{font-size:13px;padding:6px 9px;border:1px solid var(--line)}.subs a.on{border-color:#b9d6cc}
+  main.wide{padding-top:14px}.dash{gap:14px}.card{padding:14px 14px}.hero{padding:18px 16px 16px;border-radius:14px}.hero h1{font-size:19px}.hero p{font-size:12.5px}.hero-h{margin-bottom:14px}
+  .hero-art svg:first-child{right:8px;top:44px;width:70px;height:70px}.hbtn{padding:6px 12px;font-size:13px}
+  .kps{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kp{padding:10px 11px}.kp strong{font-size:18.5px}.kp:last-child{grid-column:1/-1}
+  .clk{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.clk span{font-size:10.5px;min-height:2.5em;display:grid;place-items:center}.clk b{font-size:15.5px}.clk em{font-size:9.5px}
+  .dg{grid-template-columns:minmax(0,1fr);gap:14px}.dcol{gap:14px}.hubsvg .nl{font-size:15px}.hubsvg .rl{font-size:12px}
+  .brd{font-size:12.5px}.brd td,.brd th{padding:6px 4px}.lfb{width:40px}.lfv{width:32px}.ar{margin:0 6px 0 4px;width:10px}
   /* 표 → 카드 */
   table.rsp thead{display:none}table.rsp,table.rsp tbody,table.rsp tfoot{display:block}
   table.rsp tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px;padding:10px 12px;border-bottom:1px solid var(--line)}table.rsp tr:last-child{border-bottom:0}
@@ -227,30 +285,16 @@ tbody tr.sub td{background:var(--tint);font-weight:700}
 <body>
 <a class="skip" href="#pg">본문 바로가기</a>
 <header class="top">
-  <a class="brand" href="#/today"><b>SkyDesk Revenue</b><span>수입관리 · 벨라에어<small>(가상 항공사)</small></span></a>
+  <a class="brand" href="#/dash"><b>SkyDesk Revenue</b><span>수입관리 · 벨라에어<small>(가상 항공사)</small></span></a>
   <form class="find" id="findF" role="search"><input id="findQ" type="search" autocomplete="off" placeholder="예약번호 · 항공권 번호 · 승객 성 · 판매처" aria-label="거래 조회"><button type="submit">조회</button></form>
   <div class="asof">기준일 <b id="asof">—</b></div>
+  <div class="who" id="who"></div>
 </header>
-<nav class="flow" aria-label="업무 흐름">
-  <a class="home" href="#/today" data-p="today">오늘<i class="n" id="nToday" hidden></i></a>
-  <ol class="steps">
-    <li><a href="#/in" data-p="in"><em>1</em><span>수신</span><i class="n" id="nIn" hidden></i></a></li>
-    <li><a href="#/tx" data-p="tx"><em>2</em><span>거래</span></a></li>
-    <li><a href="#/audit" data-p="audit"><em>3</em><span>심사</span><i class="n" id="nAudit" hidden></i></a></li>
-    <li><a href="#/settle" data-p="settle"><em>4</em><span>정산</span><i class="n" id="nSettle" hidden></i></a></li>
-    <li><a href="#/close" data-p="close"><em>5</em><span>마감</span><i class="n m" id="nClose" hidden></i></a></li>
-  </ol>
-  <div class="side">
-    <a href="#/unearned" data-p="unearned">선수금 · 수익</a>
-    <a href="#/report" data-p="report">보고서</a>
-    <a href="#/rules" data-p="rules">기준 정보</a>
-    <a href="#/help" data-p="help">도움말</a>
-  </div>
-</nav>
+<nav class="mnav" id="mnav" aria-label="메뉴"></nav>
 <main id="pg" tabindex="-1"><p class="boot">가상 자료를 생성하고 장부를 집계하는 중입니다. 잠시 기다려 주십시오.</p></main>
 <footer class="foot">
   <p>이 화면의 항공사 · 판매처 · 승객 · 금액 · 요율은 모두 <b>가상 자료</b>입니다. 처리 내용은 이 브라우저에만 저장되며, 날짜가 바뀌면 새 자료로 초기화됩니다.</p>
-  <p><button type="button" class="lnk" data-act="reset">데모 초기화</button><span>SkyDesk Revenue v0.2.0</span><span>© ac-note.com</span></p>
+  <p><button type="button" class="lnk" data-act="reset">데모 초기화</button><span>SkyDesk Revenue v0.3.0</span><span>© ac-note.com</span></p>
 </footer>
 <div class="sheet" id="sheet" hidden><div class="sheet-b" role="dialog" aria-modal="true" aria-labelledby="sheetT"><button type="button" class="x" data-act="sheetX" aria-label="닫기">×</button><div id="sheetC"></div></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
@@ -572,7 +616,7 @@ const AI={};ACC.forEach((a,i)=>AI[a[0]]=i);const nA=ACC.length;
 const A_CASH=AI[1100],A_AR=AI[1200],A_ADM=AI[1230],A_OR=AI[1250],A_BAL=AI[1290],A_UN=AI[2100],A_TAX=AI[2200],A_OP=AI[2300],A_FARE=AI[4100],A_YQ=AI[4110],A_FEE=AI[4200],A_ANC=AI[4210],A_OC=AI[4220],A_EXP=AI[4300],A_ADMR=AI[4400],
   A_COM=AI[5100],A_CARD=AI[5110],A_ISC=AI[5120],A_FX=AI[5900],A_DIFF=AI[5910];
 RV.ACC=ACC;RV.AI=AI;
-RV.newState=()=>({lift:{},rel:{},adm:{},match:{},closed:{},reopen:{},br:{},brq:{},v:0});
+RV.newState=()=>({lift:{},rel:{},adm:{},match:{},closed:{},reopen:{},br:{},brq:{},log:[],v:0});
 
 /* 쿠폰 상태: O 사용 전 · F 탑승 · R 환불 · N 노쇼(미사용) · X 유효기간 만료 · W 탑승 확인 대기 */
 const halfOf=(D,i)=>D.ow[i]?D.nc[i]:D.nc[i]>>1;
@@ -877,6 +921,19 @@ function search(D,S,q,F,limit,ord){const out=[];q=(q||'').trim().toUpperCase();F
 RV.search=search;
 })(typeof window!=='undefined'?window:globalThis);
 
+/* v0.3 추가: 일자별 기준 환율(가상) · 편별 실적 */
+(function(G){
+'use strict';
+const RV=G.RV,{ROUTES,hash,ymOf,ops}=RV;
+RV.fxDay=(cur,day)=>{if(!cur)return 1;const v=RV.fxOf(cur,ymOf(day))*(1+((hash(day*31+cur*7)%201)-100)/16000);return +v.toFixed(cur===1?2:1);};   // 월 적용 환율 ±0.6% 범위의 일 변동(가상)
+RV.fltDay=(D,S,day)=>{const R=new Map();
+  for(let rt=0;rt<ROUTES.length;rt++)if(ops(rt,day))for(let leg=0;leg<2;leg++)R.set(rt*2+leg,{sg:rt*2+leg,rt,leg,seats:ROUTES[rt].seats,pax:0,rev:0,tr:0,op:0,ns:0,w:0});
+  for(let i=0;i<D.n;i++){if(D.old[i]||RV.held(D,S,i))continue;
+    for(let k=0;k<D.nc[i];k++){if(D.dd[k][i]!==day)continue;const sg=D.sg[k][i];if(sg>=100)continue;const x=R.get(sg);if(!x)continue;const st=RV.cst(D,S,i,k);if(st==='R')continue;
+      if(st==='N'||st==='X'){x.ns++;continue;}if(st==='W')x.w++;x.pax++;x.rev+=D.ff[k][i]+D.qq[k][i]+D.aa[k][i];if(D.it[i]===1)x.tr++;if(D.it[i]===3)x.op++;}}
+  return [...R.values()];};
+})(typeof window!=='undefined'?window:globalThis);
+
 /* SkyDesk Revenue — 화면 공통: 상태 · 경로 · 도우미 · 그래프 (v0.2) */
 (function(){
 'use strict';
@@ -946,11 +1003,11 @@ U.dl=(name,rows)=>{const csv='﻿'+rows.map(r=>r.map(c=>{c=String(c==null?'':c);
 /* 상태 */
 const KEY='sdr-state-v2';
 const A=U.A={D:null,S:null,L:null,adm:null,fs:null,undo:null,ASOF};
-const P=U.P={flowM:null,in:{tab:'data'},tx:{q:'',t:'',cont:'',rt:'',sm:'',st:'',per:'',n:40},au:{tab:'new',rule:'',n:30},st:{ent:''},cl:{m:null},rp:{k:'chart',m:null,day:null},un:{}};
+const P=U.P={dash:{m:null},gn:60,rp2:{fday:null},flowM:null,in:{tab:'data'},tx:{q:'',t:'',cont:'',rt:'',sm:'',st:'',per:'',n:40},au:{tab:'new',rule:'',n:30},st:{ent:''},cl:{m:null},rp:{k:'chart',m:null,day:null},un:{}};
 function loadS(){try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&o.asof===ASOF&&o.S)return Object.assign(RV.newState(),o.S);}catch(e){}return RV.newState();}
 function saveS(){try{localStorage.setItem(KEY,JSON.stringify({asof:ASOF,S:A.S}));}catch(e){}}
 function recalc(){A.L=RV.build(A.D,A.S);A.adm=RV.admLedger(A.D,A.S,A.L);A.inC=null;}
-U.act=(label,fn)=>{const prev=JSON.stringify(A.S);fn(A.S);A.S.v++;recalc();saveS();A.undo=prev;U.render();U.toast(label,true);};
+U.act=(label,fn)=>{const prev=JSON.stringify(A.S);fn(A.S);A.S.v++;(A.S.log=A.S.log||[]).push({t:Date.now(),m:label});if(A.S.log.length>300)A.S.log.shift();recalc();saveS();A.undo=prev;U.render();U.toast(label,true);};
 U.fst=f=>RV.admState(A.D,A.S,f);
 U.liveFs=()=>A.fs.filter(f=>!RV.held(A.D,A.S,f.i));
 U.mism=()=>A.L.batches.filter(b=>(b.st==='short'||b.st==='over'||b.st==='late')&&!b.res);
@@ -1019,20 +1076,20 @@ const ACT=U.ACT={
   sheetX:()=>U.sheetX(),
   undo:()=>{if(!A.undo)return;A.S=JSON.parse(A.undo);A.undo=null;recalc();saveS();U.render();U.toast('직전 처리를 취소했습니다.');},
   reset:()=>{A.S=RV.newState();A.undo=null;recalc();saveS();try{localStorage.removeItem('sdr-intro');}catch(e){}U.go('today');U.toast('데모를 초기 상태로 되돌렸습니다.');},
-  set:d=>{const [a,b]=d.k.split('.');let v=d.v;if(/^-?\d+$/.test(v))v=+v;if(b)P[a][b]=v;else P[a]=v;if(a==='au'&&b!=='n')P.au.n=30;U.render();},
+  set:d=>{const [a,b]=d.k.split('.');let v=d.v;if(/^-?\d+$/.test(v))v=+v;if(b)P[a][b]=v;else P[a]=v;if(a==='au'&&b!=='n')P.au.n=30;if(a!=='gn')P.gn=60;U.render();},
   go:d=>{if(d.set){const [k,v]=d.set.split('=');const [a,b]=k.split('.');P[a][b]=v;}U.go(d.to);},
   introX:()=>{try{localStorage.setItem('sdr-intro','1');}catch(e){}U.render();}};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b){const f=ACT[b.dataset.act];if(f){e.preventDefault();f(b.dataset,b);}return;}
   const r=e.target.closest('tr[data-go]');if(r&&!e.target.closest('a,button')){U.go(r.dataset.go);return;}
   if(e.target.id==='sheet')U.sheetX();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)U.sheetX();if(e.key==='Enter'){const r=e.target.closest&&e.target.closest('tr[data-go]');if(r)U.go(r.dataset.go);}});
-document.addEventListener('change',e=>{const s=e.target.closest('[data-set]');if(!s)return;const [a,b]=s.dataset.set.split('.');let v=s.value;if(/^-?\d+$/.test(v))v=+v;P[a][b]=v;if(a==='tx'){P.tx.n=40;if(b==='cont')P.tx.rt='';}U.render();});
+document.addEventListener('change',e=>{const s=e.target.closest('[data-set]');if(!s)return;const [a,b]=s.dataset.set.split('.');let v=s.value;if(/^-?\d+$/.test(v))v=+v;P[a][b]=v;P.gn=60;if(a==='tx'){P.tx.n=40;if(b==='cont')P.tx.rt='';}U.render();});
 $('#findF').addEventListener('submit',e=>{e.preventDefault();P.tx={q:$('#findQ').value.trim(),t:'',cont:'',rt:'',sm:'',st:'',per:'',n:40};U.go('tx');});
 window.addEventListener('hashchange',()=>{U.render();window.scrollTo(0,0);$('#pg').focus({preventScroll:true});});
 
 U.boot=()=>{$('#asof').textContent=ASOF+' ('+DW[dowOf(RV.dnum(ASOF))]+')';
   setTimeout(()=>{A.D=RV.gen(ASOF);A.S=loadS();A.fs=RV.audit(A.D);{const D=A.D,o=new Int32Array(D.n);for(let i=0;i<D.n;i++)o[i]=i;A.ord=o.sort((x,y)=>D.iss[y]-D.iss[x]||y-x);}
-    recalc();P.flowM=A.D.M0;P.cl.m=A.D.M0-1;P.rp.m=A.D.M0-1;P.rp.day=A.D.T-1;U.render();},30);};
+    recalc();P.flowM=A.D.M0;P.cl.m=A.D.M0-1;P.rp.m=A.D.M0-1;P.rp.day=A.D.T-1;P.dash.m=A.D.M0-1;P.rp2.fday=A.D.T-1;U.render();},30);};
 })();
 
 /* SkyDesk Revenue — 화면 ①: 오늘 · 수신(자료 · 본사/지점 판매 보고) · 거래 조회 · 거래 상세 (v0.2) */
@@ -1127,6 +1184,7 @@ function pgBr(){const {D,S,L}=A,T0=D.T-7,all=RV.brRows(D,S,L,7),open=all.filter(
   return `${open.length?'':'<p class="done">최근 7일간 본사 · 지점 판매 보고가 모두 제출되었으며 예약 시스템 자료와 일치합니다.</p>'}${cards}
   <section style="margin-top:34px"><h2>최근 7일 대조 현황</h2>${tbl(cl,rows,{cls:'fit'})}
     <p class="sm mut">본사 · 지점이 제출한 일일 ${T('판매 보고')}(판매 건수 · 현금 · 카드 · 환불)를 예약 시스템 자료와 대조합니다. 장부는 예약 시스템 자료를 기준으로 작성하며, 판매 보고는 누락과 현금 과부족을 확인하는 용도입니다. 현금 판매분의 은행 입금은 정산 화면의 「지점 현금」에서 확인합니다.</p></section>`;}
+U.pgData=pgData;U.pgBr=pgBr;
 PAGES.in=()=>{const {D,S}=A,nd=D.liftMiss.filter(x=>!S.lift[x.id]).length+D.holds.filter(h=>!S.rel[h.id]).length,nb=U.brOpen().length,tab=P.in.tab;
   return `<section><h1>자료 수신</h1><p class="lead">판매 · 결제 · 탑승 자료와 본사 · 지점 판매 보고를 매일 수신합니다. 누락되었거나 오류가 있는 자료는 장부에 반영하지 않고 이 화면에 보류합니다.</p>
     <div class="bar">${segSel('in.tab',[['data','자료 수신',nd||null],['br','본사 · 지점 판매 보고',nb||null]],tab)}</div>${tab==='br'?pgBr():pgData()}</section>`;};
@@ -1247,7 +1305,6 @@ PAGES.audit=()=>{const F=P.au,all=U.liveFs(),ct={new:0,adm:0,int:0,end:0},rc={},
   const pipe=[['처리 대기',a.sum.new,a.amt.new],['ADM 발행',a.sum.issued,a.amt.issued],['소명 접수',a.sum.disputed,a.amt.disputed],['확정',a.sum.upheld,a.amt.upheld],['수금 완료',a.sum.done,a.amt.done],['철회',a.sum.withdrawn,a.amt.withdrawn]];
   return `<section><h1>심사</h1><p class="lead">발권 · 변경 · 환불 건을 운임표와 규정에 따라 재계산하여 과소 징수 건을 적발합니다. 여행사 귀책 건은 ${T('ADM')}으로 청구하고, 직판 건은 담당 부서에 시정을 요청합니다.</p>
     <div class="pipe">${pipe.map(p=>`<div><span>${p[0]}</span><b>${N(p[1])}건</b><small>${WK(p[2])}</small></div>`).join('')}</div>
-    <div class="bar">${segSel('au.tab',[['new','처리 대기',ct.new],['adm','ADM 진행',ct.adm],['int','내부 시정',ct.int],['end','종결',ct.end]],F.tab)}</div>
     <div class="bar">${segSel('au.rule',[['','전체 규칙']].concat(Object.keys(RULES).filter(k=>rc[k]).map(k=>[k,RULES[k].nm,rc[k]])),F.rule)}</div>
     ${F.tab==='new'&&nAdm.length?`<div class="note"><b>${F.rule?RULES[F.rule].nm:'처리 대기 전체'}</b> — 여행사 청구 대상 ${N(nAdm.length)}건, ${W(sumAdm)}. <button type="button" class="lnk" data-act="admAll">${N(nAdm.length)}건 일괄 ADM 발행</button></div>`:''}
     ${list.length?list.slice(0,F.n).map(f=>U.fdCard(f)).join(''):`<p class="empty">${F.tab==='new'?'처리 대기 건이 없습니다.':'해당 건이 없습니다.'}</p>`}
@@ -1303,7 +1360,7 @@ PAGES.unearned=()=>{const {D,L}=A,c=L.cons,ms=[];for(let m=D.M0-3;m<=D.M0;m++)ms
       <p class="sm mut">노쇼 금액은 승객이 환불을 요청하거나 유효기간(발권일부터 1년)이 만료될 때까지 선수금으로 유지합니다. 만료 시 ${T('만료 항공권 수입')}으로 전환합니다.</p></div></div></section>
   <section><h2>월별 수익 인식</h2>${tbl([{h:'월',a:'c'},{h:'여객 수입',a:'r'},{h:'유류할증료',a:'r'},{h:'부가서비스',a:'r'},{h:'수수료 수입',a:'r'},{h:'만료 항공권',a:'r'},{h:'ADM 수입',a:'r'},{h:'합계',a:'r'}],rv)}
     <p class="sm mut">여객 수입 · 유류할증료 · 부가서비스는 탑승일, 변경 · 환불 수수료는 처리일, 타사 구간 판매 수수료는 타사 구간 이용일, 만료 항공권은 만료일, ADM은 발행일에 인식합니다. 여객 수입에는 타사 발권 승객의 자사 구간 정산분이 포함됩니다.</p></section>
-  <section><h2>${T('예수금')} — 세금 · 공항료</h2>${tbl([{h:'탑승 월',a:'c'},{h:'탑승분 세금 · 공항료',a:'r'},{h:'납부일',a:'c'},{h:'상태',a:'c'}],rem.map(r=>[`<b>${ymL(r.m)}</b>`,W(r.amt),dstr(r.day),`<span class="pill ${r.paid?'ok':'amb'}">${r.paid?'납부 완료':'납부 예정'}</span>`]),{cls:'plain'})}
+  <section><h2>${T('예수금')} — 세금 · 공항료</h2>${tbl([{h:'탑승 월',a:'c',cls:'nw'},{h:'탑승분 세금 · 공항료',a:'r'},{h:'납부일',a:'c',cls:'nw'},{h:'상태',a:'c'}],rem.map(r=>[`<b>${ymL(r.m)}</b>`,W(r.amt),dstr(r.day),`<span class="pill ${r.paid?'ok':'amb'}">${r.paid?'납부 완료':'납부 예정'}</span>`]),{cls:'plain'})}
     <p class="sm mut">예수금 잔액 ${W(-L.bal[AI[2200]])}. <button type="button" class="why" data-act="why" data-k="tax">산출 근거</button></p></section>`;};
 })();
 
@@ -1386,6 +1443,7 @@ const REP={
       rows:r.map(x=>[{raw:`<td class="hd" data-l="정산처"><b>${ENT[x.e].nm}</b></td>`},N(x.sn)+'장',W(x.sales),x.rn?N(x.rn)+'장':'—',x.rf?W(x.rf):'—',x.fee?W(x.fee):'—',`<b>${W(x.sales-x.rf)}</b>`]),
       foot:['<b>합계</b>',N(t.sn)+'장',W(t.sales),N(t.rn)+'장',W(t.rf),W(t.fee),W(t.sales-t.rf)],
       csv:[['정산처','판매수','판매금액','환불수','환불금액','수수료수입']].concat(r.map(x=>[ENT[x.e].nm,x.sn,x.sales,x.rn,x.rf,x.fee])),note:`${mdw(day)} 하루의 판매 · 환불 실적입니다. 판매 금액은 세금 · 공항료를 포함한 결제 금액입니다.`};}};
+U.REP=REP;U.repChart=repChart;
 const REPN=[['chart','그래프'],['route','노선 수익'],['region','지역별 매출'],['chan','판매처별 판매'],['tax','세금 · 공항료'],['dsr','일일 판매']];
 PAGES.report=()=>{const {D}=A,F=P.rp,ms=[];for(let m=D.M0-3;m<=D.M0;m++)ms.push([m,ymK(m)]);const days=[];for(let d=D.T-1;d>=D.T-14;d--)days.push([d,mdw(d)]);
   const head=`<h1>보고서</h1><p class="lead">모든 수치는 거래 건별 자료를 직접 집계한 값입니다. 표는 CSV 파일로 내려받을 수 있습니다.</p><div class="bar">${segSel('rp.k',REPN,F.k)}</div>`;
@@ -1421,12 +1479,14 @@ PAGES.rules=()=>{const {D}=A,im=D.M0,sDay=RV.dnum('2026-10-15'),dwN=w=>w===127?'
 /* ── 도움말 ── */
 PAGES.help=()=>`<section class="help"><h1>도움말</h1><p class="lead">SkyDesk Revenue는 항공사 수입관리 업무 — 판매 대금 수납, 심사, 탑승 실적에 따른 수익 인식, 정산, 월 마감 — 를 하나의 흐름으로 구성한 데모입니다.</p>
   <h2>이용 안내</h2><ol>
-    <li><b>오늘</b> — 처리할 업무를 순서대로 표시합니다. 위에서부터 단추를 눌러 처리합니다.</li>
-    <li><b>① 수신</b> — 판매 · 결제 · 탑승 자료를 매일 수신합니다. 미수신 탑승 자료를 재수신하고, 보류된 판매 자료를 확인해 반영합니다. 「본사 · 지점 판매 보고」에서는 지점이 제출한 일일 판매 보고를 입력해 예약 시스템 자료와 대조합니다.</li>
-    <li><b>② 거래</b> — 예약번호나 승객 성으로 거래를 조회하면 발권부터 현재까지의 처리 이력과 건별 회계 처리를 확인할 수 있습니다.</li>
-    <li><b>③ 심사</b> — 운임 · 유류할증료 · 세금 · 판매 수수료 · 변경 및 환불 수수료를 규정에 따라 재계산하여 과소 징수 건을 적발합니다. 적발 사유를 확인한 뒤 ADM 발행 · 이상 없음 · 보류 중 하나로 처리합니다.</li>
-    <li><b>④ 정산</b> — BSP · 카드사 · 판매사 청구액과 입금액을 대조하고, 제휴 항공사와의 타사 정산 현황을 확인합니다.</li>
-    <li><b>⑤ 마감</b> — 점검 항목을 모두 충족하면 전월을 마감합니다.</li></ol>
+    <li><b>종합 현황</b> — 「대시보드」에서 노선망 · 금일 운항 · 환율 · 각 지역 시각과 주요 지표를 확인하고, 「업무함」에서 처리할 업무를 순서대로 처리합니다.</li>
+    <li><b>자료 수신</b> — 판매 · 결제 · 탑승 자료를 매일 수신합니다. 「수신 오류 · 보류」에서 미수신 탑승 자료를 재수신하고 보류 자료를 반영하며, 「본사 · 지점 판매 보고」에서 지점이 제출한 일일 판매 보고를 입력해 예약 시스템 자료와 대조합니다.</li>
+    <li><b>판매 관리</b> — 「항공권 조회」에서 거래를 선택하면 발권부터 현재까지의 처리 이력과 건별 회계 처리를 확인할 수 있습니다. 일일 판매, 판매처별 판매, 환불 · 변경 내역을 조회합니다.</li>
+    <li><b>운송 실적</b> — 편별 탑승 실적, 노선 수익, 노쇼 · 미사용 항공권을 조회합니다.</li>
+    <li><b>심사</b> — 운임 · 유류할증료 · 세금 · 판매 수수료 · 변경 및 환불 수수료를 규정에 따라 재계산하여 과소 징수 건을 적발합니다. 적발 사유를 확인한 뒤 ADM 발행 · 이상 없음 · 보류 중 하나로 처리합니다.</li>
+    <li><b>정산</b> — BSP · 카드사 · 판매사 청구액과 입금액을 대조하고, 제휴 항공사와의 타사 정산, 세금 · 공항료 납부 현황을 확인합니다.</li>
+    <li><b>회계 · 마감</b> — 선수금 현황과 수익 인식을 확인하고, 점검 항목을 모두 충족하면 전월을 마감합니다.</li>
+    <li><b>보고서 · 기준 정보 · 시스템</b> — 경영 요약 그래프와 집계표, 운임 · 수수료 등 기준표, 사용자 · 권한과 처리 이력을 조회합니다.</li></ol>
   <p>처리 직후 화면 하단에 <b>실행 취소</b>가 표시됩니다. 초기 상태로 되돌리려면 화면 맨 아래 <b>데모 초기화</b>를 누릅니다.</p>
   <h2>설계 원칙</h2><ul>
     <li><b>모든 수치에 근거를 제시합니다.</b> 주요 수치 옆 「산출 근거」에서 가감 내역을 확인할 수 있습니다. 모든 수치는 항공권 건별 회계 처리를 합산한 값입니다.</li>
@@ -1443,7 +1503,7 @@ PAGES.help=()=>`<section class="help"><h1>도움말</h1><p class="lead">SkyDesk 
     <li><b>세금 · 공항료</b> — 탑승 월의 다음 달 20일에 납부합니다.</li>
     <li><b>타사 정산</b> — 탑승 월의 다음 달 25일에 미수금과 미지급금을 상계하여 순액을 정산합니다.</li>
     <li><b>ADM</b> — 발행일에 수익으로 인식하고, 철회하면 철회일에 환입합니다.</li></ul>
-  <h2>현재 판(v0.2.0)의 범위 외 사항</h2><ul>
+  <h2>현재 판(v0.3.0)의 범위 외 사항</h2><ul>
     <li>실제 자료 연결 — 현재는 가상 자료를 매일 새로 생성합니다. 자료 수신 화면의 표준 양식이 실제 연결의 기준입니다.</li>
     <li>이원 · 타사 연결 운임의 정식 배분 방식(다자간 배분 협정 · 특별 배분 협정의 구간별 요율), 타사 청구에 대한 이의 제기</li>
     <li>화물 · 마일리지 · 상품권, 탑승일 변경 시 운임 차액 재계산</li>
@@ -1451,6 +1511,223 @@ PAGES.help=()=>`<section class="help"><h1>도움말</h1><p class="lead">SkyDesk 
     <li>BSP 카드 판매분, ACM(여행사 환급), 지불 거절 건별 관리, 지점 판매 보고의 통화별 입력</li></ul>
   <h2>용어 설명</h2><dl class="gl">${Object.keys(U.GL).sort((a,b)=>a.localeCompare(b,'ko')).map(k=>`<dt>${k}</dt><dd>${U.GL[k]}</dd>`).join('')}</dl>
   <h2>가상 자료 안내</h2><p>항공사(벨라에어) · 제휴 항공사 · 노선 · 운임 · 요율 · 여행사 · 승객 이름 · 금액은 모두 이 데모를 위해 작성한 것이며 실제 회사나 인물과 관계가 없습니다. 자료는 접속일을 기준으로 최근 3개월 운항분과 향후 예약분을 새로 생성하며, 처리 내용은 당일에 한해 이 브라우저에만 저장됩니다.</p></section>`;
+})();
+
+/* SkyDesk Revenue — 화면 틀(v0.3): 메뉴 체계 · 현재 위치 · 종합 현황 대시보드 · 조회 화면 · 시스템 화면
+   기존 화면 함수(PAGES.*)가 만든 내용을 구역(section) 단위로 나눠 메뉴 항목별 화면으로 배치한다. */
+(function(){
+'use strict';
+const RV=window.RV,U=window.UI,{ROUTES,OSEG,PRT,CLS,AG,AGT,ENT,AP,CTRY,CONT,CONTS,CUR,PTN,SMN,dstr,ymOf,ymFirst,ymLast,dowOf,AI,ACC,segInfo}=RV;
+const {$,$$,esc,N,W,WK,md,mdw,ymK,ymL,pc,T,tbl,segSel,sel,band,hbars,cols,apN,rtN,A,P,PAGES,ACT}=U;
+
+/* ── 메뉴 ── [화면 키, 이름, 설명] */
+const MENU=[
+  {k:'home',nm:'종합 현황',it:[['dash','대시보드',''],['todo','업무함','처리할 업무를 업무 순서(수신 · 심사 · 정산 · 마감)에 따라 표시합니다. 위에서부터 처리하면 전월 마감까지 완료할 수 있습니다.']]},
+  {k:'in',nm:'자료 수신',it:[['in-err','수신 오류 · 보류','누락되었거나 오류가 있는 자료는 장부에 반영하지 않고 이 화면에 보류합니다.'],['in-stat','수신 현황','판매 · 결제 · 탑승 자료의 최근 7일 수신 현황과 자료별 수신 항목입니다.'],
+    ['in-br','본사 · 지점 판매 보고','본사 · 지점이 제출한 일일 판매 보고를 입력하고 예약 시스템 자료와 대조합니다.'],['in-fx','환율','통화별 기준 환율입니다. 외화 판매분은 발권 월 적용 환율로 원화 환산합니다.']]},
+  {k:'sale',nm:'판매 관리',it:[['tx','항공권 조회','예약번호 · 항공권 번호 · 승객 성 · 판매처 이름으로 조회합니다. 거래를 선택하면 발권부터 현재까지의 처리 이력을 표시합니다.'],['sale-dsr','일일 판매','정산처별 일일 판매 · 환불 실적입니다.'],
+    ['sale-chan','판매처별 판매','판매처별 월 발권 실적과 판매 수수료입니다.'],['sale-rf','환불 내역','월별 환불 처리 내역과 환불 수수료 · 노쇼 위약금 징수 현황입니다.'],['sale-cg','변경 내역','월별 탑승일 변경 내역과 변경 수수료 징수 현황입니다.']]},
+  {k:'flown',nm:'운송 실적',it:[['fl-day','편별 탑승 실적','일자별 · 편별 탑승객과 수익입니다. 미래 일자는 예약 현황을 표시합니다.'],['fl-route','노선 수익','노선별 · 대륙별 월 탑승 수익과 탑승률입니다.'],['fl-ns','노쇼 · 미사용 항공권','탑승일이 지났으나 환불 · 만료되지 않은 항공권입니다. 유효기간 만료일에 수익으로 전환됩니다.']]},
+  {k:'audit',nm:'심사',it:[['au-new','심사 적발','운임표와 규정에 따라 재계산하여 적발한 과소 징수 건입니다. 여행사 귀책 건은 ADM으로 청구하고, 직판 건은 내부 시정을 요청합니다.'],['au-adm','ADM 관리','발행한 ADM의 소명 · 확정 · 수금 진행 현황입니다.'],
+    ['au-int','내부 시정','직판(본사 · 지점) 귀책 건의 시정 요청 현황입니다.'],['au-end','종결 내역','수금 완료 · 철회 · 시정 완료 · 이상 없음으로 종결한 건입니다.'],['au-wv','수수료 면제 내역','변경 · 환불 수수료를 면제 처리한 건과 면제 사유입니다.'],['au-auth','승인 번호 사용 내역','승인 번호별 발권 실적과 조건 위반 적발 현황입니다.']]},
+  {k:'settle',nm:'정산',it:[['st-rec','정산 대사','정산처 청구액과 실제 입금액을 대조합니다. 일치 건은 자동 처리하고 불일치 건만 표시합니다.'],['st-ent','정산처별 현황','정산처별 입금 대기 · 미입금 · 최근 입금 현황입니다.'],['st-batch','정산 회차별 내역','정산처의 회차별 청구액 · 입금액 · 차이입니다.'],
+    ['st-age','매출채권 연령 분석','입금 예정일 기준 매출채권의 경과 기간별 금액입니다.'],['st-ich','타사 정산','제휴 항공사와의 인터라인 · 공동운항 청구액과 피청구액을 월 단위로 상계합니다.'],['st-tax','세금 · 공항료 납부','탑승분 세금 · 공항료의 납부 일정과 공항별 징수 내역입니다.']]},
+  {k:'acct',nm:'회계 · 마감',it:[['ac-un','선수금 현황','판매 대금 전액의 현재 상태(수익 전환 · 환불 · 만료 · 잔액)를 확인합니다.'],['ac-rev','수익 인식','월별 수익 인식 내역입니다.'],['ac-gl','전표 요약','월 단위 계정별 차변 · 대변 금액과 대차 일치 여부를 확인합니다.'],
+    ['close','월 마감','한 달의 자료가 모두 수신되고 서로 일치하는지 확인한 뒤 수치를 확정합니다.'],['ac-ver','장부 검증','장부 잔액과 명세 합계가 일치하는지 상시 검증합니다.']]},
+  {k:'rep',nm:'보고서',it:[['rp-chart','경영 요약','일별 수익, 대륙 · 판매 지역 · 판매 유형 · 노선별 실적 그래프입니다.'],['rp-region','지역별 매출','대륙별 탑승 수익과 판매 지역 · 판매 유형별 판매액입니다.'],['rp-tax','세금 · 공항료 집계','출발 공항별 세금 · 공항료 징수액과 기준액 대조입니다.']]},
+  {k:'rules',nm:'기준 정보',it:[['ru-route','노선 · 운임','노선, 기준 운임, 등급별 비율과 운임 조정 기준입니다. 금액과 요율은 데모용 가상 값이며 현재 판에서는 조회만 가능합니다.'],['ru-fee','세금 · 수수료','세금 · 공항료와 변경 · 환불 · 노쇼 수수료 기준입니다.'],
+    ['ru-auth','승인 번호','단체 · 프로모션 · 상용 · 우대 운임의 승인 번호와 적용 조건입니다.'],['ru-oal','제휴 항공사','인터라인 · 공동운항 제휴 항공사와 정산 요율입니다.'],['ru-ag','판매처 · 정산처','판매처, 정산처, 계정 과목입니다.']]},
+  {k:'sys',nm:'시스템',it:[['sy-user','사용자 · 권한','사용자와 역할별 메뉴 권한입니다. 현재 판에서는 조회만 가능합니다.'],['sy-log','처리 이력','이 브라우저에서 수행한 처리 내역입니다.'],['sy-if','연계 현황','외부 시스템 연계별 최근 수신 상태입니다.'],['help','도움말','SkyDesk Revenue는 항공사 수입관리 업무 — 판매 대금 수납, 심사, 탑승 실적에 따른 수익 인식, 정산, 월 마감 — 를 하나의 흐름으로 구성한 데모입니다.']]}];
+const VKEY={};MENU.forEach(m=>m.it.forEach(x=>VKEY[x[0]]={mod:m,nm:x[1],lead:x[2]}));
+const ALIAS={today:()=>'dash',in:()=>P.in.tab==='br'?'in-br':'in-err',settle:()=>'st-rec',audit:()=>({new:'au-new',adm:'au-adm',int:'au-int',end:'au-end'})[P.au.tab]||'au-new',unearned:()=>'ac-un',report:()=>'rp-chart',rules:()=>'ru-route'};
+const ME={nm:'김도현',dept:'수입관리팀',role:'심사 담당'};
+U.MENU=MENU;
+
+/* 기존 화면을 구역 단위로 나누는 도우미 */
+const secs=h=>h.match(/<section[\s\S]*?<\/section>/g)||[];
+const strip=h=>h.replace(/<h1>[\s\S]*?<\/h1>/,'').replace(/<p class="lead"[^>]*>[\s\S]*?<\/p>/,'');
+const noH2=h=>h.replace(/<h2>[\s\S]*?<\/h2>/,'');
+const noSt=h=>h.replace(/<section style="[^"]*">/g,'<section>');
+const months=()=>{const a=[];for(let m=A.D.M0-3;m<=A.D.M0;m++)a.push([m,ymK(m)]);return a;};
+const more=tot=>tot>P.gn?`<div class="bar"><button type="button" class="btn q" data-act="set" data-k="gn" data-v="${P.gn+60}">다음 60건 (잔여 ${N(tot-P.gn)}건)</button></div>`:'';
+const sumBar=items=>`<div class="pipe">${items.map(x=>`<div><span>${x[0]}</span><b>${x[1]}</b>${x[2]?`<small>${x[2]}</small>`:''}</div>`).join('')}</div>`;
+const csvBtn='<button type="button" class="btn g" data-act="gridCsv">CSV</button>';
+ACT.gridCsv=()=>{if(A.gridCsv)U.dl(A.gridCsv[0],A.gridCsv[1]);};
+const docA=i=>`<a href="#/doc/${i}">${RV.docNo(A.D,i)}</a>`;
+
+/* ── 종합 현황: 대시보드 ── */
+const GEO={ICN:[37.46,126.44],NRT:[35.77,140.39],KIX:[34.43,135.24],FUK:[33.59,130.45],PVG:[31.14,121.81],BKK:[13.69,100.75],DAD:[16.04,108.2],SIN:[1.36,103.99],SYD:[-33.95,151.18],LAX:[33.94,-118.41],JFK:[40.64,-73.78],FRA:[50.03,8.57],CDG:[49.01,2.55]};
+const SHORT={NRT:'도쿄',KIX:'오사카',FUK:'후쿠오카',PVG:'상하이',BKK:'방콕',DAD:'다낭',SIN:'싱가포르',SYD:'시드니',LAX:'로스앤젤레스',JFK:'뉴욕',FRA:'프랑크푸르트',CDG:'파리'};
+const ADJ={NRT:-10,KIX:2,FUK:10,FRA:-7,CDG:7,PVG:-14,BKK:6,DAD:-2,SIN:-8},LSIDE={PVG:'r'};
+const brg=(a,b)=>{const r=Math.PI/180,p1=a[0]*r,p2=b[0]*r,dl=(b[1]-a[1])*r,y=Math.sin(dl)*Math.cos(p2),x=Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl);return (Math.atan2(y,x)/r+360)%360;};
+const rad=km=>62+150*Math.sqrt(Math.max(0,km-400)/10800);
+function hubMap(m){const {D,L}=A,rr=RV.routeRep(D,L,m),cx=330,cy=232,mx=Math.max(1,...rr.map(x=>x.rev)),mp=Math.max(1,...rr.map(x=>x.pax));
+  const nodes=rr.map(x=>{const b=x.r.b,th=(brg(GEO.ICN,GEO[b])+(ADJ[b]||0))*Math.PI/180,R=rad(x.km),px=cx+R*Math.sin(th),py=cy-R*Math.cos(th);return {x,b,px,py,r:5+11*Math.sqrt(x.rev/mx),w:1.4+4.2*x.pax/mp,lf:x.seats?x.pax/x.seats*100:0};});
+  const arc=n=>{const dx=n.px-cx,dy=n.py-cy,d=Math.hypot(dx,dy),k=.2,qx=cx+dx/2-dy*k,qy=cy+dy/2+dx*k-d*.06;return `M${cx} ${cy}Q${qx.toFixed(1)} ${qy.toFixed(1)} ${n.px.toFixed(1)} ${n.py.toFixed(1)}`;};
+  const rings=[2000,5000,10000].map(k=>`<circle cx="${cx}" cy="${cy}" r="${rad(k).toFixed(1)}" class="ring"/><text x="${cx}" y="${(cy+rad(k)+11).toFixed(1)}" class="rl" text-anchor="middle">${N(k)}km</text>`).join('');
+  const lab=n=>{const side=LSIDE[n.b]||(n.px>=cx?'r':'l'),t=`${SHORT[n.b]} <tspan class="lf">${n.lf.toFixed(1)}%</tspan>`;
+    if(side==='b')return `<text x="${n.px.toFixed(1)}" y="${(n.py+n.r+13).toFixed(1)}" text-anchor="middle" class="nl">${t}</text>`;
+    return `<text x="${(n.px+(side==='r'?n.r+6:-n.r-6)).toFixed(1)}" y="${(n.py+4).toFixed(1)}" text-anchor="${side==='r'?'start':'end'}" class="nl">${t}</text>`;};
+  return `<svg class="hubsvg" viewBox="0 0 660 452" role="img" aria-label="인천 기점 노선망 현황: ${esc(nodes.map(n=>SHORT[n.b]+' 수익 '+WK(n.x.rev)+' 탑승률 '+n.lf.toFixed(1)+'%').join(', '))}">
+    <defs><radialGradient id="hg" cx="50%" cy="51%" r="60%"><stop offset="0" stop-color="#e3f1ec"/><stop offset=".55" stop-color="#f3f8f6"/><stop offset="1" stop-color="#fff"/></radialGradient>
+      <linearGradient id="ag" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b5946"/><stop offset="1" stop-color="#19a37f"/></linearGradient></defs>
+    <rect width="660" height="452" fill="url(#hg)" rx="10"/>${rings}
+    ${nodes.map(n=>`<path d="${arc(n)}" class="ash" stroke-width="${(n.w+2).toFixed(1)}" transform="translate(0,5)"/>`).join('')}
+    ${nodes.map(n=>`<path d="${arc(n)}" class="arc" stroke-width="${n.w.toFixed(1)}"/>`).join('')}
+    ${nodes.map(n=>`<g class="nd" tabindex="0" data-tip="${esc(rtN(n.x.rt))} — 수익 ${W(n.x.rev)} · 탑승객 ${N(n.x.pax)}명 · 탑승률 ${n.lf.toFixed(1)}% · 이원 ${N(n.x.tr)}명"><circle cx="${n.px.toFixed(1)}" cy="${(n.py+3).toFixed(1)}" r="${n.r.toFixed(1)}" class="nsh"/><circle cx="${n.px.toFixed(1)}" cy="${n.py.toFixed(1)}" r="${n.r.toFixed(1)}" class="nc"/><circle cx="${n.px.toFixed(1)}" cy="${n.py.toFixed(1)}" r="13" fill="transparent"/></g>${lab(n)}`).join('')}
+    <circle cx="${cx}" cy="${cy+3}" r="13" class="nsh"/><circle cx="${cx}" cy="${cy}" r="13" class="hubc"/><text x="${cx}" y="${cy+4}" text-anchor="middle" class="hubt">ICN</text></svg>`;}
+const TZ=[['서울','본사','Asia/Seoul'],['도쿄','NRT · KIX · FUK','Asia/Tokyo'],['상하이','PVG','Asia/Shanghai'],['방콕','BKK','Asia/Bangkok'],['싱가포르','SIN','Asia/Singapore'],['시드니','SYD','Australia/Sydney'],['로스앤젤레스','LAX','America/Los_Angeles'],['뉴욕','JFK','America/New_York'],['프랑크푸르트','FRA','Europe/Berlin'],['파리','CDG','Europe/Paris']];
+function clockTxt(tz,now){try{const p=new Intl.DateTimeFormat('en-GB',{timeZone:tz,hour:'2-digit',minute:'2-digit',hour12:false,day:'2-digit',month:'2-digit',weekday:'short'}).formatToParts(now),g=t=>(p.find(x=>x.type===t)||{}).value||'';
+  const h=+g('hour'),wk={Sun:'일',Mon:'월',Tue:'화',Wed:'수',Thu:'목',Fri:'금',Sat:'토'}[g('weekday')]||'';return {t:g('hour')+':'+g('minute'),d:g('month')+'-'+g('day')+' ('+wk+')',day:h>=6&&h<18};}catch(e){return {t:'—',d:'',day:true};}}
+U.tick=()=>{const now=new Date();$$('[data-tz]').forEach(e=>{const c=clockTxt(e.dataset.tz,now);e.querySelector('b').textContent=c.t;e.querySelector('em').textContent=c.d;e.classList.toggle('night',!c.day);});};
+setInterval(()=>{if(document.querySelector('[data-tz]'))U.tick();},15000);
+function fxRows(){const T0=A.D.T,r=[];for(let c=1;c<CUR.length;c++){const u=c===1?100:1,a=RV.fxDay(c,T0)*u,b=RV.fxDay(c,T0-1)*u;r.push({c,code:CUR[c],unit:u,a,b,d:a-b});}return r;}
+const FXN={JPY:'일본 엔',CNY:'중국 위안',THB:'태국 밧',USD:'미국 달러',SGD:'싱가포르 달러',AUD:'호주 달러',EUR:'유로'};
+const fxD=x=>x.d>0?`<span class="up">▲ ${x.d.toFixed(2)}</span>`:x.d<0?`<span class="dn">▼ ${(-x.d).toFixed(2)}</span>`:'<span class="mut">— 0.00</span>';
+const PLANE='<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M61 30.5c0 1.9-2.6 3.3-6 3.3H42.6L30.2 53.5h-5.4l6.1-19.7H18.6l-4.9 6.3H9.4l2.7-9.6-2.7-9.6h4.3l4.9 6.3h12.3L24.8 7.5h5.4l12.4 19.7H55c3.4 0 6 1.4 6 3.3z"/></svg>';
+function vDash(){const {D,S,L}=A,T0=D.T,dt=new Date(A.ASOF+'T00:00:00'),pm=D.M0-1,m=P.dash.m,td=U.todos();
+  const fl=RV.fltDay(D,S,T0).sort((a,b)=>ROUTES[a.rt].f[a.leg]-ROUTES[b.rt].f[b.leg]),fp=fl.reduce((s,x)=>s+x.pax,0),fs=fl.reduce((s,x)=>s+x.seats,0);
+  const rM=L.ma.get(D.M0)||new Float64Array(ACC.length),rev=-(rM[AI[4100]]+rM[AI[4110]]+rM[AI[4210]]),rP=L.ma.get(pm)||new Float64Array(ACC.length),revP=-(rP[AI[4100]]+rP[AI[4110]]+rP[AI[4210]]);
+  const sold=L.evm.get(D.M0+'|iss')||0,cr=RV.contRep(D,L,pm),pp=cr.reduce((s,x)=>s+x.pax,0),ps=cr.reduce((s,x)=>s+x.seats,0),closed=RV.isClosed(D,S,pm),cc=RV.closeCheck(D,S,L,pm),okN=cc.filter(x=>x.ok&&!x.warn).length;
+  const kp=(lab,val,sub)=>`<div class="kp"><span>${lab}</span><strong>${val}</strong><small>${sub}</small></div>`;
+  const crm=RV.contRep(D,L,m),ct=crm.reduce((s,x)=>s+x.rev,0);
+  return `<div class="dash">
+  <section class="hero"><div class="hero-art" aria-hidden="true">${PLANE}<svg viewBox="0 0 600 220" preserveAspectRatio="none"><path d="M-20 200Q200 10 620 60"/><path d="M-20 230Q260 60 620 130"/><path d="M80 240Q340 120 620 190"/></svg></div>
+    <div class="hero-h"><div><h1>벨라에어 수입관리 종합 현황</h1><p>${dt.getFullYear()}년 ${dt.getMonth()+1}월 ${dt.getDate()}일 ${U.DW[dt.getDay()]}요일 · ${closed?ymK(pm)+' 마감 완료':ymK(pm)+' 마감 진행 중 ('+okN+'/'+cc.length+')'}</p></div>
+      <a class="hbtn" href="#/todo">업무함 <b>${td.n}</b></a></div>
+    <div class="kps">${kp('금일 운항',`${N(fl.length)}편`,`예약 ${N(fp)}명 · 예약률 ${pc(fp,fs)}`)}${kp(`${ymK(D.M0)} 탑승 수익`,WK(rev),`전월 ${WK(revP)}`)}${kp(`${ymK(D.M0)} 판매`,WK(sold),'운임 + 유류할증료 + 부가서비스')}${kp(`${ymK(pm)} 탑승률`,pc(pp,ps),`탑승객 ${N(pp)}명`)}${kp('선수금 잔액',WK(L.unBal),`매출채권 ${WK(L.bal[AI[1200]])}`)}</div></section>
+  <section class="clk" aria-label="각 지역 시각">${TZ.map(z=>`<div data-tz="${z[2]}" data-tip="${z[0]} (${z[1]})"><span>${z[0]}</span><b>—</b><em></em></div>`).join('')}</section>
+  <div class="dg a">
+    <section class="card"><header><h2>노선망 현황</h2><div class="bar">${segSel('dash.m',[[pm,ymK(pm)+' 실적'],[D.M0,ymK(D.M0)+' 누계']],m)}</div></header>${hubMap(m)}
+      <p class="sm mut">원의 크기는 탑승 수익, 선의 굵기는 탑승객 수, 숫자는 탑승률입니다. 방위와 거리는 인천 기준 개략 표현입니다. 노선에 커서를 올리면 상세 수치가 표시됩니다. <a href="#/fl-route">노선 수익</a></p></section>
+    <div class="dcol">
+      <section class="card"><header><h2>기준 환율</h2><span class="sm mut">${md(T0)} · 가상</span></header>
+        <table class="fxt"><thead><tr><th>통화</th><th>기준 환율(원)</th><th>전일 대비</th></tr></thead><tbody>${fxRows().map(x=>`<tr><td><b>${x.code}</b> <span class="sm mut">${x.unit>1?x.unit+' ':''}${FXN[x.code]}</span></td><td class="num">${fx2(x.a)}</td><td class="num">${fxD(x)}</td></tr>`).join('')}</tbody></table>
+        <p class="sm mut" style="margin:8px 0 0">외화 판매분은 발권 월 적용 환율로 환산합니다. <a href="#/in-fx">환율</a></p></section>
+      <section class="card"><header><h2>대륙별 탑승 수익</h2><span class="sm mut">${ymK(m)}</span></header>${hbars(crm.map(x=>({nm:CONT[x.cont],v:x.rev,note:pc(x.rev,ct)})),{cls:'tight'})}</section>
+    </div></div>
+  <div class="dg b">
+    <section class="card board"><header><h2>금일 운항 · 예약 현황</h2><span class="sm mut">${mdw(T0)} · ${N(fl.length)}편</span></header>
+      <table class="brd"><thead><tr><th>편명</th><th>구간</th><th class="mh">기종</th><th>예약 / 좌석</th><th>예약률</th><th class="mh">예상 수익</th></tr></thead><tbody>${fl.map(x=>{const r=ROUTES[x.rt],g=segInfo(x.sg),p=x.pax/x.seats*100;return `<tr><td><b>${g.flt}</b></td><td><span class="iata">${g.org}</span><i class="ar"></i><span class="iata">${g.dst}</span> <span class="sm mut mh">${apN(g.leg?g.org:g.dst)}</span></td><td class="mh">${r.ac}</td><td class="num">${N(x.pax)} / ${x.seats}</td><td><span class="lfb"><i style="width:${Math.min(100,p).toFixed(0)}%"></i></span><span class="lfv">${p.toFixed(0)}%</span></td><td class="num mh">${WK(x.rev)}</td></tr>`;}).join('')}</tbody></table>
+      <p class="sm mut" style="margin:8px 0 0">금일 출발편의 현재 예약 기준입니다. 탑승 실적은 익일 탑승 자료 수신 후 확정됩니다. <a href="#/fl-day">편별 탑승 실적</a></p></section>
+    <div class="dcol">
+      <section class="card"><header><h2>업무함</h2><a class="sm" href="#/todo">전체 ${td.n}건</a></header>
+        ${td.n?`<ul class="tdl">${td.slice(0,td.n).map(t=>`<li class="lv-${t.lv}"><span class="stp">${t.stp}</span><button type="button" class="lnk2" data-act="go" data-to="${t.go}"${t.set?` data-set="${t.set}"`:''}>${t.h}</button></li>`).join('')}</ul>`:'<p class="done" style="margin:0">미처리 업무가 없습니다.</p>'}</section>
+      <section class="card"><header><h2>${ymK(pm)} 마감 진행</h2><a class="sm" href="#/close">월 마감</a></header>
+        ${closed?`<p class="done" style="margin:0">${ymL(pm)} 마감 완료</p>`:`<div class="prg"><i style="width:${(okN/cc.length*100).toFixed(0)}%"></i></div><p class="sm" style="margin:6px 0 8px">점검 ${cc.length}개 항목 중 <b>${okN}개</b> 충족</p><div class="bar" style="margin:0;gap:5px">${cc.map(x=>`<span class="pill ${x.ok?(x.warn?'amb':'ok'):'red'}">${x.ok?(x.warn?'!':'✓'):'✕'} ${x.nm}</span>`).join('')}</div>`}</section>
+    </div></div>
+  <section class="card"><header><h2>일별 탑승 수익</h2><span class="sm mut">최근 30일 · <a href="#/rp-chart">경영 요약</a></span></header>${U.dayChart(30,160)}</section>
+  </div>`;}
+
+/* ── 업무함 ── */
+function vTodo(){const {D,S,L}=A,td=U.todos(),pm=D.M0-1,closed=RV.isClosed(D,S,pm);
+  return `${td.n?'':`<p class="done">미처리 업무가 없습니다.${closed?' '+ymK(pm)+' 마감도 완료했습니다.':''}</p>`}
+    ${td.length?`<ul class="todo">${td.map(t=>`<li class="lv-${t.lv}"><span class="stp">${t.stp}</span><div><b>${t.h}</b><p>${t.p}</p></div><button type="button" class="btn${t.lv==='inf'?' q':' g'}" data-act="go" data-to="${t.go}"${t.set?` data-set="${t.set}"`:''}>${t.b}</button></li>`).join('')}</ul>`:''}
+  <section style="margin-top:30px"><h2>잔액 현황 <span class="sm mut">${md(D.T)} 기준</span></h2><div class="figs">
+    <div><span>${T('선수금')}</span><strong>${WK(L.unBal)}</strong><small>미사용 쿠폰 ${N(L.cnt.O+L.cnt.N+L.cnt.W)}장</small><button type="button" class="why" data-act="why" data-k="un">산출 근거</button></div>
+    <div><span>${T('매출채권')}</span><strong>${WK(L.bal[AI[1200]])}</strong><small>정산처 입금 대기</small><button type="button" class="why" data-act="why" data-k="ar">산출 근거</button></div>
+    <div><span>${T('예수금')} <em>세금 · 공항료</em></span><strong>${WK(-L.bal[AI[2200]])}</strong><small>납부 대행 금액</small><button type="button" class="why" data-act="why" data-k="tax">산출 근거</button></div>
+    <div><span>ADM 미수금</span><strong>${WK(A.adm.ar)}</strong><small>발행 후 수금 대기</small><button type="button" class="why" data-act="why" data-k="adm">산출 근거</button></div></div></section>`;}
+
+/* ── 조회 화면(신규) ── */
+const fx2=v=>v.toLocaleString('ko-KR',{minimumFractionDigits:2,maximumFractionDigits:2});
+function vFx(){const D=A.D,r=fxRows(),ms=months();
+  return `<section>${tbl([{h:'통화'},{h:'단위',a:'c'},{h:`금일 기준 환율<br>${md(D.T)}`,a:'r'},{h:'전일',a:'r'},{h:'전일 대비',a:'r'}].concat(ms.map(x=>({h:x[1]+'<br>적용 환율',a:'r'}))),
+    r.map(x=>[{raw:`<td class="hd" data-l="통화"><b>${x.code}</b> <span class="sm mut">${FXN[x.code]}</span></td>`},x.unit,fx2(x.a),fx2(x.b),fxD(x)].concat(ms.map(q=>fx2(RV.fxOf(x.c,q[0])*x.unit)))))}
+    <p class="sm mut">가상 환율입니다. 금일 기준 환율은 매일 수신하며, 운임의 원화 환산에는 발권 월 적용 환율을 사용합니다. 정산 입금 시 환율 차이(±1% 이내)는 외환 차손익으로 자동 처리합니다.</p></section>`;}
+function vRf(){const {D,S}=A,m=P.rp.m,f=ymFirst(m),l=ymLast(m),rows=[];let pen=0,nsp=0,amt=0;
+  for(let j=0;j<D.n;j++){const i=A.ord[j],rf=D.rf[i];if(!rf||rf<f||rf>l||RV.held(D,S,i))continue;const h=RV.halfOf(D,i),k0=D.rfs[i]===1?0:h;let V=0;for(let k=k0;k<D.nc[i];k++)V+=RV.cval(D,i,k)+D.tt[k][i];const out=V-D.rfp[i]-D.nsp[i];pen+=D.rfp[i];nsp+=D.nsp[i];amt+=out;
+    rows.push({d:rf,i,out,c:[md(rf),{raw:`<td class="hd nw" data-l="항공권 번호">${docA(i)}</td>`},esc(RV.paxName(D,i)),U.tripTxt(D,i),esc(AG[D.ag[i]].nm),D.rfs[i]===1?'전체':'오는 편',W(D.rfp[i]),D.nsp[i]?W(D.nsp[i]):'—',`<b>${W(out)}</b>`,D.wv[i]?`<span class="pill blu">면제: ${RV.WVN[D.wv[i]]}</span>`:rf-D.iss[i]<=1?'<span class="pill blu">24시간 이내</span>':D.ns[i]?'<span class="pill amb">노쇼 후 환불</span>':'']});}
+  rows.sort((a,b)=>b.d-a.d);A.gridCsv=[`SkyDesk_Revenue_환불내역_${RV.ymStr(m)}.csv`,[['환불일','항공권번호','판매처','환불범위','환불수수료','노쇼위약금','환불액']].concat(rows.map(r=>[dstr(r.d),RV.docNo(D,r.i),AG[D.ag[r.i]].nm,D.rfs[r.i]===1?'전체':'오는 편',D.rfp[r.i],D.nsp[r.i],r.out]))];
+  return `<div class="bar">${segSel('rp.m',months(),m)}${csvBtn}</div>${sumBar([['환불 건수',N(rows.length)+'건'],['환불액',WK(amt)],['환불 수수료',WK(pen)],['노쇼 위약금',WK(nsp)]])}
+    ${tbl([{h:'환불일',a:'c',cls:'nw'},{h:'항공권 번호'},{h:'승객',cls:'nw'},{h:'여정'},{h:'판매처'},{h:'범위',a:'c'},{h:'환불 수수료',a:'r'},{h:'노쇼 위약금',a:'r'},{h:'환불액',a:'r'},{h:'비고',a:'c'}],rows.slice(0,P.gn).map(r=>({go:'doc/'+r.i,c:r.c})))}${more(rows.length)}`;}
+function vCg(){const {D,S}=A,m=P.rp.m,f=ymFirst(m),l=ymLast(m),rows=[];let fee=0,wv=0;
+  for(let j=0;j<D.n;j++){const i=A.ord[j],cg=D.cg[i];if(!cg||cg<f||cg>l||RV.held(D,S,i))continue;const h=RV.halfOf(D,i),k0=D.cgk[i]===1?0:h;fee+=D.cgf[i];if(D.wv[i]&&!D.cgf[i])wv++;
+    rows.push({d:cg,i,c:[md(cg),{raw:`<td class="hd nw" data-l="항공권 번호">${docA(i)}</td>`},esc(RV.paxName(D,i)),U.tripTxt(D,i),D.ow[i]?'편도':D.cgk[i]===1?'가는 편':'오는 편',md(D.od[k0][i])+' → '+md(D.dd[k0][i]),`<b>${W(D.cgf[i])}</b>`,D.wv[i]&&!D.cgf[i]?`<span class="pill blu">면제: ${RV.WVN[D.wv[i]]}</span>`:!D.cgf[i]&&RV.expChg(RV.docReg(D,i),D.ci[i])>0?'<span class="pill red">미징수</span>':'']});}
+  rows.sort((a,b)=>b.d-a.d);A.gridCsv=[`SkyDesk_Revenue_변경내역_${RV.ymStr(m)}.csv`,[['변경일','항공권번호','구분','변경수수료']].concat(rows.map(r=>[dstr(r.d),RV.docNo(D,r.i),r.c[4],D.cgf[r.i]]))];
+  return `<div class="bar">${segSel('rp.m',months(),m)}${csvBtn}</div>${sumBar([['변경 건수',N(rows.length)+'건'],['변경 수수료',WK(fee)],['면제',N(wv)+'건']])}
+    ${tbl([{h:'변경일',a:'c',cls:'nw'},{h:'항공권 번호'},{h:'승객',cls:'nw'},{h:'여정'},{h:'구분',a:'c'},{h:'탑승일 변경',a:'c'},{h:'변경 수수료',a:'r'},{h:'비고',a:'c'}],rows.slice(0,P.gn).map(r=>({go:'doc/'+r.i,c:r.c})))}${more(rows.length)}`;}
+function vFlDay(){const {D,S}=A,T0=D.T,day=P.rp2.fday,opts=[];for(let d=T0+7;d>=T0-21;d--)opts.push([d,mdw(d)+(d===T0?' · 금일':d>T0?' · 예약':'')]);
+  const fl=RV.fltDay(D,S,day).sort((a,b)=>ROUTES[a.rt].f[a.leg]-ROUTES[b.rt].f[b.leg]),fut=day>=T0,t={s:0,p:0,tr:0,op:0,ns:0,rev:0};
+  const rows=fl.map(x=>{const r=ROUTES[x.rt],g=segInfo(x.sg),ms=D.liftMiss.find(q=>q.sg===x.sg&&q.day===day&&!S.lift[q.id]);t.s+=x.seats;t.p+=x.pax;t.tr+=x.tr;t.op+=x.op;t.ns+=x.ns;t.rev+=x.rev;
+    return [{raw:`<td class="hd nw" data-l="편명"><b>${g.flt}편</b></td>`},apN(g.org)+' → '+apN(g.dst),r.ac,N(x.seats),N(x.pax),pc(x.pax,x.seats),N(x.tr),N(x.op),fut?'—':N(x.ns),`<b>${W(x.rev)}</b>`,fut?'<span class="pill">예약</span>':ms?'<span class="pill red">탑승 자료 미수신</span>':'<span class="pill ok">확정</span>'];});
+  A.gridCsv=[`SkyDesk_Revenue_편별탑승실적_${dstr(day)}.csv`,[['편명','출발','도착','공급석','탑승객','이원','타사발권','노쇼','수익']].concat(fl.map(x=>{const g=segInfo(x.sg);return [g.flt,g.org,g.dst,x.seats,x.pax,x.tr,x.op,x.ns,x.rev];}))];
+  return `<div class="bar">${sel('rp2.fday',opts,day,'일자')}${csvBtn}</div>${sumBar([['운항',N(fl.length)+'편'],[fut?'예약':'탑승객',N(t.p)+'명',(fut?'예약률 ':'탑승률 ')+pc(t.p,t.s)],[fut?'예상 수익':'탑승 수익',WK(t.rev)],['이원 · 타사 발권',N(t.tr)+' · '+N(t.op)+'명']])}
+    ${tbl([{h:'편명'},{h:'구간'},{h:'기종',a:'c'},{h:'공급석',a:'r'},{h:fut?'예약':'탑승객',a:'r'},{h:fut?'예약률':'탑승률',a:'r'},{h:'이원',a:'r'},{h:'타사 발권',a:'r'},{h:'노쇼',a:'r'},{h:fut?'예상 수익':'수익',a:'r'},{h:'상태',a:'c'}],rows,{foot:['<b>합계</b>','','',N(t.s),N(t.p),pc(t.p,t.s),N(t.tr),N(t.op),fut?'—':N(t.ns),W(t.rev),''],empty:'해당 일자에 운항편이 없습니다.'})}
+    <p class="sm mut">수익은 여객 수입 + 유류할증료 + 부가서비스입니다. 탑승 자료 미수신 편은 수신 후 확정됩니다.</p>`;}
+function vNs(){const {D,S}=A,T0=D.T,rows=[];let amt=0,soon=0;
+  for(let i=0;i<D.n;i++){if(!D.ns[i]||D.rf[i]||D.it[i]===3||RV.held(D,S,i))continue;const h=RV.halfOf(D,i),k0=D.ns[i]===1?0:h;if(RV.cst(D,S,i,k0)!=='N')continue;let un=0;for(let k=k0;k<D.nc[i];k++)un+=RV.cval(D,i,k);const ex=D.iss[i]+365;amt+=un;if(ex-T0<=60)soon+=un;rows.push({ex,i,un,k0});}
+  rows.sort((a,b)=>a.ex-b.ex);A.gridCsv=['SkyDesk_Revenue_노쇼미사용항공권.csv',[['항공권번호','노쇼일','미사용금액','만료일']].concat(rows.map(r=>[RV.docNo(D,r.i),dstr(D.dd[r.k0][r.i]),r.un,dstr(r.ex)]))];
+  return `<div class="bar">${csvBtn}</div>${sumBar([['미사용 항공권',N(rows.length)+'장'],['미사용 금액',WK(amt)],['60일 이내 만료 예정',WK(soon)]])}
+    ${tbl([{h:'만료일',a:'c'},{h:'잔여',a:'r'},{h:'항공권 번호'},{h:'승객',cls:'nw'},{h:'여정'},{h:'판매처'},{h:'노쇼일',a:'c'},{h:'미사용 금액',a:'r'}],rows.slice(0,P.gn).map(r=>({go:'doc/'+r.i,c:[dstr(r.ex),`<span class="pill ${r.ex-T0<=60?'amb':''}">${r.ex-T0}일</span>`,{raw:`<td class="hd nw" data-l="항공권 번호">${docA(r.i)}</td>`},esc(RV.paxName(D,r.i)),U.tripTxt(D,r.i),esc(AG[D.ag[r.i]].nm),md(D.dd[r.k0][r.i]),`<b>${W(r.un)}</b>`]})))}${more(rows.length)}
+    <p class="sm mut">${T('노쇼')} 후 환불되지 않은 금액은 유효기간(발권일부터 1년) 만료일에 ${T('만료 항공권 수입')}으로 전환됩니다. 만료일이 가까운 순으로 표시합니다.</p>`;}
+function vWv(){const {D,S}=A,rows=[];let tot=0;
+  for(let j=0;j<D.n;j++){const i=A.ord[j];if(!D.wv[i]||RV.held(D,S,i))continue;const rg=RV.docReg(D,i),isCg=D.cg[i]&&!D.cgf[i];let e=0,day;
+    if(isCg){e=RV.expChg(rg,D.ci[i]);day=D.cg[i];}else if(D.rf[i]){const h=RV.halfOf(D,i);let f0=0,f1=0;for(let k=0;k<D.nc[i];k++){if(k<h)f0+=D.ff[k][i];else f1+=D.ff[k][i];}if(D.rfs[i]===1)e+=RV.expRf(rg,D.ci[i],D.dd[0][i]-D.rf[i],f0);if(!D.ow[i])e+=RV.expRf(rg,D.ci[i],D.dd[h][i]-D.rf[i],f1);day=D.rf[i];}else continue;
+    tot+=e;rows.push({d:day,i,e,t:isCg?'변경':'환불'});}
+  rows.sort((a,b)=>b.d-a.d);A.gridCsv=['SkyDesk_Revenue_수수료면제내역.csv',[['처리일','항공권번호','구분','면제사유','면제금액']].concat(rows.map(r=>[dstr(r.d),RV.docNo(D,r.i),r.t,RV.WVN[D.wv[r.i]],r.e]))];
+  const by=[1,2,3].map(w=>{const x=rows.filter(r=>D.wv[r.i]===w);return [RV.WVN[w],N(x.length)+'건',WK(x.reduce((s,r)=>s+r.e,0))];});
+  return `<div class="bar">${csvBtn}</div>${sumBar([['면제 건수',N(rows.length)+'건',WK(tot)]].concat(by))}
+    ${tbl([{h:'처리일',a:'c'},{h:'항공권 번호'},{h:'승객',cls:'nw'},{h:'판매처'},{h:'구분',a:'c'},{h:'면제 사유'},{h:'면제 금액',a:'r'}],rows.slice(0,P.gn).map(r=>({go:'doc/'+r.i,c:[md(r.d),{raw:`<td class="hd nw" data-l="항공권 번호">${docA(r.i)}</td>`},esc(RV.paxName(D,r.i)),esc(AG[D.ag[r.i]].nm),r.t,RV.WVN[D.wv[r.i]],`<b>${W(r.e)}</b>`]})))}${more(rows.length)}
+    <p class="sm mut">면제 금액은 면제하지 않았을 경우 징수했을 기준 수수료입니다. 면제 건은 심사 적발 대상에서 제외합니다.</p>`;}
+function vAuth(){const {D,S}=A,st=D.AUTH.map(()=>({n:0,f:0,v:0}));
+  for(let i=0;i<D.n;i++){const a=D.au[i];if(!a||RV.held(D,S,i))continue;st[a].n++;for(let k=0;k<D.nc[i];k++)st[a].f+=D.ff[k][i];}
+  for(const f of A.fs)if((f.rule==='auth'||f.rule==='foc')&&D.au[f.i])st[D.au[f.i]].v++;
+  return `${tbl([{h:'승인 번호'},{h:'명칭'},{h:'등급',a:'c'},{h:'탑승 기간',a:'c'},{h:'발권',a:'r'},{h:'운임 합계',a:'r'},{h:'조건 위반 적발',a:'c'}],D.AUTH.slice(1).map((a,k)=>[{raw:`<td class="hd nw" data-l="승인 번호"><b>${a.id}</b></td>`},a.nm,a.cls.split('').join(' · '),dstr(a.from)+' ~ '+dstr(a.to),N(st[k+1].n)+'장',W(st[k+1].f),st[k+1].v?`<span class="pill red">${N(st[k+1].v)}건</span>`:'<span class="pill ok">없음</span>']))}
+    <p class="sm mut">조건 위반 건은 <a href="#/au-new">심사 적발</a>의 「승인 번호 조건 위반」 · 「무상 · 우대 항공권 조건 위반」에서 처리합니다. 승인 번호 없이 단체 · 무상 등급으로 발권한 건은 번호별 집계에 포함되지 않습니다. 적용 조건은 <a href="#/ru-auth">기준 정보</a>에서 확인합니다.</p>`;}
+const USERS=[['한서윤','수입관리팀','팀장','관리자'],['김도현','수입관리팀','심사 담당','심사'],['이하늘','수입관리팀','정산 담당','정산'],['박지우','재무회계팀','회계 담당','회계'],['정유나','수입관리팀','자료 관리 담당','수신'],['최민재','영업기획팀','기획 담당','조회']];
+const ROLES=['관리자','수신','심사','정산','회계','조회'],RMAT={home:'●●●●●●',in:'●●○○○○',sale:'●○●○○○',flown:'●○○○○○',audit:'●○●○○○',settle:'●○○●○○',acct:'●○○○●○',rep:'●○○○○○',rules:'●○○○○○',sys:'●○○○○○'};
+function vUser(){return `<section><h2>사용자</h2>${tbl([{h:'이름'},{h:'부서',a:'c',cls:'nw'},{h:'담당',a:'c'},{h:'역할',a:'c',cls:'nw'},{h:'상태',a:'c'}],USERS.map(u=>[`<b>${u[0]}</b>${u[0]===ME.nm?' <span class="pill blu">현재 사용자</span>':''}`,u[1],u[2],u[3],'<span class="pill ok">사용</span>']),{cls:'plain'})}</section>
+  <section><h2>역할별 메뉴 권한</h2>${tbl([{h:'메뉴',cls:'nw',w:'22%'}].concat(ROLES.map(r=>({h:r,a:'c'}))),MENU.map(m=>[`<b>${m.nm}</b>`].concat(RMAT[m.k].split('').map(c=>c==='●'?'<span class="pill ok">처리</span>':'<span class="pill">조회</span>'))),{cls:'fit'})}
+    <p class="sm mut">가상 사용자입니다. 처리 = 조회와 처리 가능, 조회 = 조회만 가능. 실제 로그인과 권한 적용은 서버 저장 단계에서 구현합니다.</p></section>`;}
+function vLog(){const lg=(A.S.log||[]).slice().reverse(),f=t=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return `${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`;};
+  return `${lg.length?tbl([{h:'처리 시각',a:'c',w:'150px'},{h:'사용자',a:'c',w:'150px'},{h:'처리 내용'}],lg.slice(0,P.gn).map(x=>[f(x.t),`${ME.nm} <span class="sm mut">${ME.role}</span>`,esc(x.m)]),{cls:'plain'})+more(lg.length):'<p class="empty">처리 이력이 없습니다. 업무함에서 업무를 처리하면 이곳에 기록됩니다.</p>'}
+    <p class="sm mut">이 브라우저에서 당일 수행한 처리만 기록합니다. 데모 초기화 시 함께 삭제됩니다. 사용자별 이력의 서버 보관은 다음 단계에서 구현합니다.</p>`;}
+function vIf(){const {D,S,L}=A,T0=D.T,lm=D.liftMiss.filter(x=>!S.lift[x.id]).length,hs=D.holds.filter(h=>!S.rel[h.id]),hb=hs.filter(h=>AG[h.ag].t==='B').length,ha=hs.filter(h=>AG[h.ag].t==='A').length,br=U.brOpen().length;
+  const ok='<span class="pill ok">정상</span>',R=[['자사 예약 시스템(PSS)','판매 · 변경 · 환불','매일 02:00',md(T0)+' 02:10',ok],['BSP · ARC','여행사 판매 보고','매일 04:00',md(T0)+' 04:25',hb?`<span class="pill amb">보류 ${hb}묶음</span>`:ok],
+    ['제휴 판매사(API)','주문 · 취소','실시간 · 매일 03:00',md(T0)+' 03:05',ha?`<span class="pill amb">보류 ${ha}묶음</span>`:ok],['베트남 총판','판매 보고','매일 05:00',md(T0)+' 05:12',ok],['GDS','발권 자료','매일 04:30','<span class="mut">미연결</span>','<span class="pill">예정</span>'],
+    ['공항 수속 시스템','탑승 자료','편별(출발 후)',md(T0-1)+' 23:40',lm?`<span class="pill red">미수신 ${lm}편</span>`:ok],['제휴 항공사 · ICH','탑승 통지 · 청구','매일 · 월 1회',md(T0)+' 06:00',ok],['카드사 · 결제 대행사','매입 · 정산','매일 06:30',md(T0)+' 06:41',ok],
+    ['거래 은행','입출금 내역','매일 07:00',md(T0)+' 07:03',ok],['본사 · 지점','판매 보고','매일(익일 오전)',md(T0)+' 09:00',br?`<span class="pill amb">확인 필요 ${br}건</span>`:ok],['기준 환율 제공처','환율','매일 08:30',md(T0)+' 08:31',ok]];
+  return `${tbl([{h:'연계 대상'},{h:'자료'},{h:'수신 주기',a:'c'},{h:'최근 수신',a:'c'},{h:'상태',a:'c'}],R.map(x=>[{raw:`<td class="hd" data-l="연계 대상"><b>${x[0]}</b></td>`},x[1],x[2],x[3],x[4]]))}
+    <p class="sm mut">가상 연계 현황입니다. 실제 연결 시 연계별 수신 양식은 <a href="#/in-stat">수신 현황</a>의 「수신 자료 및 항목」을 기준으로 합니다.</p>`;}
+
+/* ── 기존 화면 → 메뉴 항목 ── */
+const repV=k=>()=>{const F=P.rp,days=[];for(let d=A.D.T-1;d>=A.D.T-14;d--)days.push([d,mdw(d)]);const r=U.REP[k](F.m,F.day);A.gridCsv=[`SkyDesk_Revenue_${VKEY[cur].nm.replace(/[ ·]/g,'')}_${k==='dsr'?dstr(F.day):RV.ymStr(F.m)}.csv`,r.csv];
+  return `<div class="bar">${k==='dsr'?sel('rp.day',days,F.day,'일자'):segSel('rp.m',months(),F.m)}${csvBtn}</div>${r.pre||''}${tbl(r.cols,r.rows,{foot:r.foot})}${r.post||''}<p class="sm mut">${r.note}</p>`;};
+const auV=tab=>()=>{P.au.tab=tab;return strip(PAGES.audit());};
+const sx=(fn,ix,h2)=>()=>{const s=secs(fn());return ix.map((k,j)=>j===0&&!h2?noH2(strip(s[k])):strip(s[k])).join('');};
+let cur='dash';
+const FN={dash:vDash,todo:vTodo,
+  'in-err':()=>{const h=U.pgData(),k=h.indexOf('<section');return h.slice(0,k)||'<p class="done">전일까지의 자료가 모두 수신되었으며 보류 자료가 없습니다.</p>';},
+  'in-stat':()=>{const s=secs(U.pgData());return noSt(noH2(s[0]))+s[1];},'in-br':()=>noSt(U.pgBr()),'in-fx':vFx,
+  tx:()=>strip(PAGES.tx()),'sale-dsr':repV('dsr'),'sale-chan':repV('chan'),'sale-rf':vRf,'sale-cg':vCg,
+  'fl-day':vFlDay,'fl-route':repV('route'),'fl-ns':vNs,
+  'au-new':auV('new'),'au-adm':auV('adm'),'au-int':auV('int'),'au-end':auV('end'),'au-wv':vWv,'au-auth':vAuth,
+  'st-rec':sx(PAGES.settle,[0],1),'st-ent':sx(PAGES.settle,[1]),'st-batch':sx(PAGES.settle,[2]),'st-age':sx(PAGES.settle,[3]),'st-ich':sx(PAGES.settle,[4]),
+  'st-tax':()=>{const s=secs(PAGES.unearned()),r=U.REP.tax(P.rp.m);return `<section><h2>납부 일정</h2>${noH2(s[4]).replace(/^<section>|<\/section>$/g,'')}</section><section><h2>공항별 징수 내역</h2><div class="bar">${segSel('rp.m',months(),P.rp.m)}</div>${tbl(r.cols,r.rows,{foot:r.foot})}<p class="sm mut">${r.note}</p></section>`;},
+  'ac-un':()=>{const s=secs(PAGES.unearned());return strip(s[0])+s[1]+s[2];},'ac-rev':sx(PAGES.unearned,[3]),
+  'ac-gl':()=>{const s=secs(PAGES.close());return `<div class="bar">${segSel('cl.m',months(),P.cl.m)}</div>`+s[1];},
+  close:sx(PAGES.close,[0],1),'ac-ver':sx(PAGES.close,[2]),
+  'rp-chart':()=>`<div class="bar">${segSel('rp.m',months(),P.rp.m)}</div>`+U.repChart(P.rp.m),'rp-region':repV('region'),'rp-tax':repV('tax'),
+  'ru-route':sx(PAGES.rules,[0],1),'ru-fee':()=>{const s=secs(PAGES.rules());return s[1]+s[2];},'ru-auth':sx(PAGES.rules,[3]),'ru-oal':sx(PAGES.rules,[4]),'ru-ag':sx(PAGES.rules,[5]),
+  'sy-user':vUser,'sy-log':vLog,'sy-if':vIf,help:()=>strip(PAGES.help())};
+
+/* ── 메뉴 · 화면 그리기 ── */
+function badges(){const {D,S}=A,nIn=D.liftMiss.filter(x=>!S.lift[x.id]).length+D.holds.filter(h=>!S.rel[h.id]).length,nBr=U.brOpen().length;let nw=0,na=0,ni=0;
+  for(const f of U.liveFs()){const s=U.fst(f).st;if(s==='new')nw++;else if(s==='disputed')na++;else if(s==='asked')ni++;}
+  const mm=U.mism().length,cl=RV.isClosed(D,S,D.M0-1)?'':ymK(D.M0-1),td=U.todos().n;
+  return {mod:{home:td,in:nIn+nBr,audit:nw,settle:mm,acct:cl},it:{todo:td,'in-err':nIn,'in-br':nBr,'au-new':nw,'au-adm':na,'st-rec':mm,close:cl}};}
+const route=()=>{const h=(location.hash||'#/dash').replace(/^#\/?/,'').split('/');let k=h[0]||'dash';if(ALIAS[k])k=ALIAS[k]();return [k,h[1]];};
+U.render=()=>{if(!A.D)return;let [k,arg]=route();const isDoc=k==='doc';if(!isDoc&&!FN[k])k='dash';cur=isDoc?'tx':k;
+  const v=VKEY[cur],b=badges(),bd=(x,cls)=>x?`<i class="n${typeof x==='string'?' m':''}${cls||''}">${x}</i>`:'';
+  $('#mnav').innerHTML=`<div class="mods">${MENU.map(m=>`<a href="#/${m.it[0][0]}" class="${m===v.mod?'on':''}"${m===v.mod?' aria-current="true"':''}>${m.nm}${bd(b.mod[m.k])}</a>`).join('')}</div>
+    <div class="subs">${v.mod.it.map(x=>`<a href="#/${x[0]}" class="${x[0]===cur?'on':''}"${x[0]===cur?' aria-current="page"':''}>${x[1]}${bd(b.it[x[0]])}</a>`).join('')}</div>`;
+  const body=isDoc?PAGES.doc(arg):FN[k]();
+  $('#pg').innerHTML=k==='dash'?body:isDoc?`<p class="crumb">${v.mod.nm}<i>›</i><a href="#/tx">항공권 조회</a><i>›</i>거래 상세</p>${body.replace(/<p class="sm"><a href="#\/tx">[\s\S]*?<\/p>/,'')}`:
+    `<header class="ph"><p class="crumb">${v.mod.nm}<i>›</i>${v.nm}</p><h1>${v.nm}</h1>${v.lead?`<p class="lead">${v.lead}</p>`:''}</header>${body}`;
+  $('#pg').className=k==='dash'?'wide':'';U.tipHide();U.tick();
+  document.title=(isDoc?'거래 상세':v.nm)+' — SkyDesk Revenue';};
+$('#who').innerHTML=`<span class="av" aria-hidden="true">${ME.nm[0]}</span><span><b>${ME.nm}</b><em>${ME.dept} · ${ME.role}</em></span>`;
 })();
 
 UI.boot();
