@@ -385,6 +385,9 @@ button.attc{cursor:pointer}button.attc:hover{border-color:var(--pri);color:var(-
 .cmp2>div.on{border-color:var(--pri);background:var(--pri-bg)}.cmp2 span{display:block;font-size:12px;color:var(--ink3)}.cmp2 b{display:block;font-size:15px;overflow-wrap:anywhere}.cmp2 em{font-style:normal;font-size:13px;color:var(--ink2)}
 ul.fxl{list-style:none;margin:8px 0;padding:0}ul.fxl li{padding:6px 0;border-top:1px solid var(--line2);overflow-wrap:anywhere}
 @media (min-width:861px) and (max-width:1340px){.mods a{padding:11px 9px 9px;font-size:14px}}
+/* v0.8: 부서 · 코스트센터 */
+tr.grp>td{background:var(--tint);border-top:1px solid var(--line)}
+.fld2.ck>div{align-items:flex-start}.fld2.ck input[type=checkbox]{flex:none;width:20px;height:20px;min-height:0;margin-top:2px}.fld2.ck em{font-size:14px;color:var(--ink)}
 </style>
 </head>
 <body>
@@ -399,7 +402,7 @@ ul.fxl{list-style:none;margin:8px 0;padding:0}ul.fxl li{padding:6px 0;border-top
 <main id="pg" tabindex="-1"><p class="boot">가상 자료를 생성하고 장부를 집계하는 중입니다. 잠시 기다려 주십시오.</p></main>
 <footer class="foot">
   <p>이 화면의 항공사 · 판매처 · 승객 · 금액 · 요율은 모두 <b>가상 자료</b>입니다. 처리 내용은 이 브라우저에만 저장되며, 날짜가 바뀌면 새 자료로 초기화됩니다.</p>
-  <p><button type="button" class="lnk" data-act="reset">데모 초기화</button><span>SkyDesk Revenue v0.7.2</span><span>© ac-note.com</span></p>
+  <p><button type="button" class="lnk" data-act="reset">데모 초기화</button><span>SkyDesk Revenue v0.8.0</span><span>© ac-note.com</span></p>
 </footer>
 <div class="sheet" id="sheet" hidden><div class="sheet-b" role="dialog" aria-modal="true" aria-labelledby="sheetT"><button type="button" class="x" data-act="sheetX" aria-label="닫기">×</button><div id="sheetC"></div></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
@@ -532,11 +535,11 @@ AGS.KRB=AGS.B.KR;AGS.JPB=AGS.B.JP;
 
 /* 승인 번호: 단체 · 프로모션 · 상용 · 임직원 우대 — 조건(등급 · 대륙/노선 · 판매처 · 탑승 기간)과 승인 운임 */
 function mkAuth(T){const m0=ymFirst(ymOf(T));return [null,
-  {id:'GV-AS-26',nm:'아시아 단체 운임',cls:'G',conts:['AS'],agt:'BG',k:.78,from:m0-200,to:m0+400},
-  {id:'GV-LH-26',nm:'장거리 단체 운임',cls:'G',conts:['OC','NA','EU'],agt:'B',k:.74,from:m0-200,to:m0+400},
-  {id:'PR-KIX-11',nm:'오사카 특가 프로모션',cls:'N',rt:1,agt:'BA',k:.53,from:m0-45,to:m0-12},
-  {id:'CP-0412',nm:'상용 계약 운임',cls:'MH',agt:'B',ag:AGS.KRB[2],kk:.92,from:m0-200,to:m0+400},
-  {id:'ST-FOC',nm:'임직원 우대 항공권',cls:'X',agt:'D',k:0,from:m0-400,to:m0+400,emb:1}];}
+  {id:'GV-AS-26',nm:'아시아 단체 운임',cc:'AG',cls:'G',conts:['AS'],agt:'BG',k:.78,from:m0-200,to:m0+400},
+  {id:'GV-LH-26',nm:'장거리 단체 운임',cc:'AG',cls:'G',conts:['OC','NA','EU'],agt:'B',k:.74,from:m0-200,to:m0+400},
+  {id:'PR-KIX-11',nm:'오사카 특가 프로모션',cc:'1010',cls:'N',rt:1,agt:'BA',k:.53,from:m0-45,to:m0-12},
+  {id:'CP-0412',nm:'상용 계약 운임',cc:'1020',cls:'MH',agt:'B',ag:AGS.KRB[2],kk:.92,from:m0-200,to:m0+400},
+  {id:'ST-FOC',nm:'임직원 우대 항공권',cc:'4030',cls:'X',agt:'D',k:0,from:m0-400,to:m0+400,emb:1}];}
 function authOk(A,rt,ci,ag,day){ // 조건 위반 사유('' = 정상) — 어긋난 조건을 모두 적는다
   const w=[];if(!A.cls.includes(CLS[ci].c))w.push('등급');if(A.conts&&!A.conts.includes(ROUTES[rt].cont))w.push('지역');if(A.rt!=null&&A.rt!==rt)w.push('노선');
   if(!A.agt.includes(AG[ag].t)||(A.ag!=null&&A.ag!==ag))w.push('판매처');if(day<A.from||day>A.to)w.push('탑승 기간');else if(A.emb&&seasOf(day)==='P')w.push('성수기 사용 제한');return w.join(' · ');}
@@ -556,7 +559,7 @@ function seedAuth(D){const T=D.T,cut=T-28,AUTH=D.AUTH,by=new Map(),V=RV.VIO,odk=
   top.forEach((g,j)=>{const k=AUTH.length,P=AUTH[g.a],ix=g.ix.slice();
     if(j===5){const dn=rest.filter(r=>r.a===g.a).pop();if(dn){const p0=D.pnr[dn.ix[0]];for(const i of dn.ix)if(D.pnr[i]===p0){ix.push(i);D.avio[i]|=1;}}}      // 다른 판매처의 단체 1팀이 이 번호로 발권
     let mx=0,mn=1e9,i0=1e9;for(const i of ix){const a=odk(0,i),b=lastD(i);if(b>mx)mx=b;if(a<mn)mn=a;if(D.iss[i]<i0)i0=D.iss[i];D.au[i]=k;if(D.vio[i]&V.fare){D.vio[i]&=~V.fare;D.avio[i]|=2;}}
-    const n=ix.length,tr={id:'GV-'+ym+'-'+(101+j*4),ty:'GV',nm:AG[g.ag].nm+(g.a===1?' 아시아':' 장거리')+' 단체',cls:'G',conts:P.conts.slice(),agt:AG[g.ag].t,ag:g.ag,k:P.k,from:Math.min(mn,cut)-3,to:mx+30,max:Math.ceil((n+20)/10)*10,day:i0-2};
+    const n=ix.length,tr={id:'GV-'+ym+'-'+(101+j*4),ty:'GV',nm:AG[g.ag].nm+(g.a===1?' 아시아':' 장거리')+' 단체',cls:'G',conts:P.conts.slice(),agt:AG[g.ag].t,ag:g.ag,cc:RV.ccOfAg?RV.ccOfAg(g.ag):'AG',k:P.k,from:Math.min(mn,cut)-3,to:mx+30,max:Math.ceil((n+20)/10)*10,day:i0-2};
     if(j===1){tr.to=mx-1;for(const i of ix)if(lastD(i)>tr.to)D.avio[i]|=1;}                                                                              // 탑승 기간 밖 1팀
     if(j===3){tr.max=n-3;ix.sort((x,y)=>D.iss[x]-D.iss[y]||x-y).slice(tr.max).forEach(i=>D.avio[i]|=1);}                                                    // 발권 한도 초과 3장
     AUTH.push({id:tr.id,seed:1,pend:1,tr});
@@ -955,7 +958,7 @@ const RULES={fare:{nm:'운임 미달',cat:'fare',why:'공시 운임(또는 승�
   pay:{nm:'결제 금액 부족',cat:'etc',why:'결제 금액이 판매 금액에 미달'},foc:{nm:'무상 · 우대 항공권 조건 위반',cat:'fare',why:'승인 번호가 없거나 사용 제한 기간에 탑승'}};
 RV.RULES=RULES;
 function audit(D){
-  if(D._aud)return D._aud;const out=[],AUTH=D.AUTH,seen=new Map(),av=new Uint8Array(D.n),over=new Uint8Array(D.n),FX=D._fx,eau=i=>{const f=FX&&FX.get(i);return f&&f.au!=null?f.au:D.au[i];};        // 결재를 마친 정정은 수신 자료 위에 겹쳐 적용(D.au는 고치지 않음)
+  if(D._aud)return D._aud;const out=[],AUTH=D.AUTH,seen=new Map(),av=new Uint8Array(D.n),over=new Uint8Array(D.n),dc=new Int32Array(D.n),FX=D._fx,eau=i=>{const f=FX&&FX.get(i);return f&&f.au!=null?f.au:D.au[i];};        // 결재를 마친 정정은 수신 자료 위에 겹쳐 적용(D.au는 고치지 않음)
   /* 발권 한도가 있는 승인 번호: 발권일 순으로 세어 한도를 넘은 항공권을 표시 */
   {const lim=new Map();AUTH.forEach((A,k)=>{if(A&&!A.pend&&A.max)lim.set(k,[]);});if(lim.size){for(let i=0;i<D.n;i++){const l=lim.get(eau(i));if(l&&!D.old[i]&&D.it[i]!==3)l.push(i);}
     for(const [k,l] of lim)l.sort((x,y)=>D.iss[x]-D.iss[y]||x-y).slice(AUTH[k].max).forEach(i=>over[i]=1);}}
@@ -980,6 +983,7 @@ function audit(D){
       if(why){add(i,'auth',pub(CLS[ci].br==='G'?4:ci,pt),fAct,fd,why+' 조건');av[i]=2;}
       else{let e=0;for(let k=0;k<nc;k++)e+=RV.authFare(A,rt,ci,od(k),pt,cur,im);if(fAct<e){add(i,'fare',e,fAct,fd,'승인 운임 기준');av[i]=3;}else av[i]=1;}}
     else{const e=pub(ci,pt);if(CLS[ci].br==='G'){add(i,'auth',e,fAct,iss,'단체 등급에 승인 번호 없음');av[i]=5;}else if(fAct<e){add(i,'fare',e,fAct,iss,it===1?'이원 운임 기준':'공시 운임 기준');av[i]=5;}}
+    if(A&&!A.pend){const d=pub(CLS[ci].br==='G'||CLS[ci].br==='X'?4:ci,pt)-fAct;if(d>0)dc[i]=d;}        // 승인 번호로 깎아 준 금액(공시 운임 대비) — 부서별 집계에 사용
     if(pt===1&&(D.age[i]<2||D.age[i]>=12))add(i,'chd',pub(ci,0),pub(ci,1),iss,'탑승일 연령 만 '+D.age[i]+'세');
     if(qAct<qExp)add(i,'yq',qExp,qAct,iss);
     if(tAct<tExp)add(i,'tax',tExp,tAct,iss);
@@ -992,7 +996,7 @@ function audit(D){
     if(D.pd[i]<tot)add(i,'pay',tot,D.pd[i],iss);
     if(it===0&&!D.rf[i]&&D.dd[0][i]>D.T){const k=D.pk[i]+'|'+D.sg[0][i]+'|'+D.dd[0][i],p=seen.get(k);if(p!=null&&D.pnr[p]!==D.pnr[i])add(i,'dup',0,0,iss,'선발권 예약 '+pnrCode(D.pnr[p]));else seen.set(k,i);}
   }
-  D._aud=out;D._av=av;return out;
+  D._aud=out;D._av=av;D._dc=dc;return out;
 }
 RV.auOf=(D,i)=>{const f=D._fx&&D._fx.get(i);return f&&f.au!=null?f.au:D.au[i];};
 RV.audit=audit;
@@ -1339,6 +1343,66 @@ function bspRecon(D,S,L,B){const ent=B.meta.ent,e=EI[ent];if(e==null||BCUR[ent]=
 Object.assign(RV,{csvRows,bspTx,bspExport,bspParse,bspRecon,bspPerOf:perOf,bspPerK:perK,bspPers:pers,BSP:{BCOLS,BCUR,BSPS,TYN,BISS,BMARK}});
 })(typeof window!=='undefined'?window:globalThis);
 
+/* SkyDesk Revenue — 부서 · 코스트센터(v0.8): 부서 코드표 하나로 금액의 귀속 부서를 정한다
+   구분 H 본부(집계 단위) · P 수익 부서(판매를 하는 부서 — 지점 · 센터 · 지역 영업) · C 비용 부서(판매는 없고 비용만 부담).
+   귀속 규칙: 판매액 · 판매 수수료 · 수수료 면제 · ADM = 판매처의 관리 부서 / 현금 과부족 · 내부 시정 = 그 판매 부서 /
+              할인 · 무상(승인 번호) = 승인 번호에 적은 비용 부담 부서(비우면 판매처의 관리 부서) / 정산처 차액 = 수입관리팀.
+   부서별 합계는 장부(판매 수수료 5100 · 정산 차액 손익 5910 · ADM 수입 4400)와 맞춰 본다. 부서 · 코드는 모두 가상. */
+(function(G){
+'use strict';
+const RV=G.RV;const {AG,EI,ymOf,ymFirst,ymLast}=RV;
+const CC=[['1000','영업본부','H','',''],
+  ['1010','영업기획팀','C','1000','운임 · 프로모션 정책, 운임 기안'],['1020','한국영업팀','P','1000','한국 여행사 관리'],['1021','본사 발권 카운터','P','1000','직판(본사 방문 고객)'],
+  ['1030','온라인영업팀','P','1000','홈페이지 · 모바일 앱 · 제휴 판매사'],['1040','본사 예약센터','P','1000','직판(전화 예약)'],
+  ['2000','해외지역본부','H','',''],
+  ['2010','일본지역본부','P','2000','일본 여행사 관리'],['2011','도쿄지점','P','2000','직판'],['2012','오사카지점','P','2000','직판'],['2013','후쿠오카지점','P','2000','직판'],
+  ['2020','중국지역본부','P','2000','중국 여행사 관리'],['2021','상하이지점','P','2000','직판'],
+  ['2030','동남아 · 대양주지역본부','P','2000','태국 · 베트남 · 싱가포르 · 호주 여행사와 총판 관리'],['2031','방콕지점','P','2000','직판'],['2032','싱가포르지점','P','2000','직판'],['2033','시드니지점','P','2000','직판'],
+  ['2040','미주지역본부','P','2000','미국 여행사 관리'],['2041','로스앤젤레스지점','P','2000','직판'],['2042','뉴욕지점','P','2000','직판'],
+  ['2050','구주지역본부','P','2000','독일 · 프랑스 여행사 관리'],['2051','프랑크푸르트지점','P','2000','직판'],['2052','파리지점','P','2000','직판'],
+  ['3000','운송본부','H','',''],['3010','인천공항지점','P','3000','직판(공항 발권)'],
+  ['4000','경영지원본부','H','',''],
+  ['4010','수입관리팀','C','4000','수신 · 심사 · 정산, 타사 정산'],['4020','재무회계팀','C','4000','회계 · 마감'],['4030','인사팀','C','4000','임직원 우대 항공권'],['4040','마케팅팀','C','4000','협찬 · 홍보용 항공권'],['4050','경영지원팀','C','4000','시스템 · 계정 관리']]
+  .map(x=>({c:x[0],nm:x[1],t:x[2],up:x[3],d:x[4]}));
+const CCI={};CC.forEach((x,k)=>CCI[x.c]=k);const CCT={H:'본부',P:'수익 부서',C:'비용 부서'};
+const UNIT={WEB:'1030',APP:'1030',HQT:'1021',CTR:'1040',APT:'3010','BR-NRT':'2011','BR-KIX':'2012','BR-FUK':'2013','BR-PVG':'2021','BR-BKK':'2031','BR-SIN':'2032','BR-SYD':'2033','BR-LAX':'2041','BR-JFK':'2042','BR-FRA':'2051','BR-CDG':'2052'};
+const POSC={KR:'1020',JP:'2010',CN:'2020',TH:'2030',VN:'2030',SG:'2030',AU:'2030',US:'2040',DE:'2050',FR:'2050'};
+/* 판매처 → 관리 부서: 직판은 그 판매 부서, 여행사 · 총판은 판매 지역의 지역 영업 부서, 제휴 판매사는 온라인영업팀, 타사 발권은 수입관리팀 */
+const AGC=AG.map(a=>a.t==='D'?UNIT[a.id]:a.t==='A'?'1030':a.t==='O'?'4010':POSC[a.pos]||'1020');
+const ccOfAg=ag=>AGC[ag],ccNm=c=>CCI[c]!=null?CC[CCI[c]].nm:'',ccTag=c=>CCI[c]!=null?c+' '+CC[CCI[c]].nm:'';
+/* 승인 번호의 비용 부담 부서: 번호에 적은 부서, 비웠으면('AG') 그 항공권 판매처의 관리 부서 */
+const ccOfAuth=(A,ag)=>A&&A.cc&&A.cc!=='AG'&&CCI[A.cc]!=null?A.cc:AGC[ag];
+/* 양식의 값(코드 또는 부서 이름) → 코드. '' = 판매처의 관리 부서('AG'), 알 수 없거나 본부면 null */
+const nzc=s=>String(s==null?'':s).replace(/[\s·]/g,'');
+function ccParse(v){v=String(v==null?'':v).trim();if(!v||nzc(v)==='판매처의관리부서'||nzc(v)==='판매처관리부서')return 'AG';const m=/^(\d{4})/.exec(v);let k=m?CCI[m[1]]:null;if(k==null){const n=nzc(v);k=CC.findIndex(x=>nzc(x.nm)===n);if(k<0)k=null;}
+  return k==null||CC[k].t==='H'?null:CC[k].c;}
+
+/* 월 m의 부서별 집계. 판매액 = 그 달 발권분의 운임 · 유류할증료 · 부가서비스(세금 제외), 판매 수수료 = 발권분 − 환불 회수분,
+   할인 · 무상 = 승인 번호로 발권한 항공권의 공시 운임 대비 차액, 수수료 면제 = 면제한 변경 · 환불 수수료의 기준액 */
+function ccRep(D,S,L,m){RV.audit(D);const dc=D._dc,z=()=>({sale:0,n:0,comm:0,disc:0,dn:0,wv:0,wn:0,diff:0,adm:0,int:0}),R=CC.map(z),byAg=new Map(),byAu=new Map(),f0=ymFirst(m),f1=ymLast(m),T=D.T,inM=d=>d>=f0&&d<=f1;
+  const ga=(c,ag)=>{const k=c*1000+ag;let x=byAg.get(k);if(!x){x=z();x.c=c;x.ag=ag;byAg.set(k,x);}return x;},gu=(c,au)=>{const k=c*1000+au;let x=byAu.get(k);if(!x){x={c,au,n:0,d:0};byAu.set(k,x);}return x;};
+  for(let i=0;i<D.n;i++){if(D.it[i]===3||RV.held(D,S,i))continue;const iss=D.iss[i],ag=D.ag[i],c=CCI[AGC[ag]],nc=D.nc[i],rf=D.rf[i],cm=D.cm[i];
+    if(inM(iss)){let v=0;for(let k=0;k<nc;k++)v+=RV.cval(D,i,k);const x=ga(c,ag);R[c].sale+=v;R[c].n++;R[c].comm+=cm;x.sale+=v;x.n++;x.comm+=cm;
+      if(dc&&dc[i]>0){const au=RV.auOf(D,i),cc=CCI[ccOfAuth(D.AUTH[au],ag)],u=gu(cc,au);R[cc].disc+=dc[i];R[cc].dn++;u.n++;u.d+=dc[i];}}
+    if(rf&&cm&&inM(rf)){const k0=D.rfs[i]===1?0:RV.halfOf(D,i);let fr=0,fa=0;for(let k=0;k<nc;k++){fa+=D.ff[k][i];if(k>=k0)fr+=D.ff[k][i];}const cr=fa?Math.round(cm*fr/fa):0;R[c].comm-=cr;ga(c,ag).comm-=cr;}
+    if(D.wv[i]){const rg=RV.docReg(D,i),isCg=D.cg[i]&&!D.cgf[i];let e=0,day=0;
+      if(isCg){e=RV.expChg(rg,D.ci[i]);day=D.cg[i];}else if(rf){const h=RV.halfOf(D,i);let a0=0,a1=0;for(let k=0;k<nc;k++){if(k<h)a0+=D.ff[k][i];else a1+=D.ff[k][i];}if(D.rfs[i]===1)e+=RV.expRf(rg,D.ci[i],D.dd[0][i]-rf,a0);if(!D.ow[i])e+=RV.expRf(rg,D.ci[i],D.dd[h][i]-rf,a1);day=rf;}
+      if(day&&inM(day)){R[c].wv+=e;R[c].wn++;const x=ga(c,ag);x.wv+=e;x.wn++;}}}
+  /* 정산 차액을 손익으로 정리한 건: 본사 · 지점 수납분(현금 과부족)은 그 판매 부서, 정산처 차액은 수입관리팀 — 장부는 처리일(기준일)에 계상 */
+  if(ymOf(T)===m)for(const b of L.batches){if(!b.diff||!b.res||b.res.why!=='pl'||b.st==='late'||b.st==='fx'||b.st==='wait')continue;const cash=b.e===EI.CASH,c=CCI[cash?AGC[b.ag]:'4010'];R[c].diff-=b.diff;if(cash)ga(c,b.ag).diff-=b.diff;}
+  /* 심사: ADM(발행 − 철회)은 판매처의 관리 부서, 내부 시정 요청액은 귀책 판매 부서 */
+  for(const f of RV.audit(D)){if(RV.held(D,S,f.i))continue;const st=RV.admState(D,S,f),ag=D.ag[f.i],c=CCI[AGC[ag]],v=f.amt+f.fee;
+    if(f.liable==='ADM'){if(st.st==='issued'||st.st==='disputed'||st.st==='upheld'||st.st==='done'){if(ymOf(st.day||T)===m){R[c].adm+=v;ga(c,ag).adm+=v;}}
+      else if(st.st==='withdrawn'&&st.day){if(ymOf(st.day)===m){R[c].adm+=v;ga(c,ag).adm+=v;}if(ymOf(st.wday||T)===m){R[c].adm-=v;ga(c,ag).adm-=v;}}}
+    else if((st.st==='asked'||st.st==='fixed')&&ymOf(st.day||T)===m){R[c].int+=f.amt;ga(c,ag).int+=f.amt;}}
+  const tot=z();for(const r of R)for(const k in tot)tot[k]+=r[k];
+  let ls=0;for(const [k,s] of L.sale)if(Math.floor(k/1000)===m)ls+=s.amt;const row=L.ma.get(m),acc=n=>row?row[RV.AI[n]]:0;
+  const tie=[{k:'sale',nm:'판매액',a:tot.sale,b:ls,src:'판매처별 판매'},{k:'comm',nm:'판매 수수료',a:tot.comm,b:acc(5100),src:'장부 5100'},{k:'diff',nm:'정산 차액 손익',a:tot.diff,b:acc(5910),src:'장부 5910'},{k:'adm',nm:'ADM 수입',a:tot.adm,b:-acc(4400),src:'장부 4400'}];
+  tie.forEach(t=>t.ok=Math.abs(t.a-t.b)<1);
+  return {m,rows:R.map((r,k)=>Object.assign(r,{c:CC[k].c})),tot,tie,byAg:[...byAg.values()],byAu:[...byAu.values()]};}
+Object.assign(RV,{CC,CCI,CCT,ccOfAg,ccNm,ccTag,ccOfAuth,ccParse,ccRep});
+})(typeof window!=='undefined'?window:globalThis);
+
 /* SkyDesk Revenue — 승인 번호(v0.7): 표준 양식 하나로 기안 · 결재 · 일괄 등록 · 항공권 자동 대조
    영업이 발행하는 승인 번호(공시 운임보다 낮게 팔거나 무상으로 발권할 수 있는 근거)를 한 가지 틀로 받는다.
    틀: 번호 · 종류 · 등급 · 지역/노선 · 판매처 · 탑승 기간 · 운임 기준 · 발권 한도 · 성수기 제외. 번호가 몇 건이든 심사 규칙은 이 틀 하나만 읽는다.
@@ -1348,11 +1412,11 @@ Object.assign(RV,{csvRows,bspTx,bspExport,bspParse,bspRecon,bspPerOf:perOf,bspPe
 'use strict';
 const RV=G.RV;const {AG,CLS,ROUTES,CONT,CONTS,dstr,dnum,hash}=RV;
 const ATY={GV:'단체',PR:'프로모션',CP:'상용 계약',ST:'우대 · 무상'},AFB={P:'공시 운임',B:'기준 운임',F:'무상'},AMARK='SkyDesk Revenue 가상 자료';
-const ACOLS=['승인 번호','종류','명칭','예약 등급','지역','노선','판매처 유형','판매처 코드','탑승 시작일','탑승 종료일','운임 기준','운임율(%)','발권 한도','성수기 제외','발행 부서','발행자','발행일','비고'];
-const AKEY=['id','ty','nm','cls','conts','rt','agt','ag','from','to','fb','pct','max','emb','dept','by','day','memo'];
+const ACOLS=['승인 번호','종류','명칭','예약 등급','지역','노선','판매처 유형','판매처 코드','탑승 시작일','탑승 종료일','운임 기준','운임율(%)','발권 한도','성수기 제외','비용 부담 부서','발행 부서','발행자','발행일','비고'];
+const AKEY=['id','ty','nm','cls','conts','rt','agt','ag','from','to','fb','pct','max','emb','cc','dept','by','day','memo'];
 const ASYN={id:['승인번호','오스코드','승인코드','authcode','authno','auth'],ty:['종류','구분','type'],nm:['명칭','제목','name'],cls:['예약등급','등급','class','rbd'],conts:['지역','대륙','region'],rt:['노선','route'],
   agt:['판매처유형','판매유형','channel'],ag:['판매처코드','판매처','대리점코드','agentcode'],from:['탑승시작일','시작일','validfrom','from'],to:['탑승종료일','종료일','validto','to'],fb:['운임기준','farebasis'],
-  pct:['운임율','할인율','rate'],max:['발권한도','한도','quota','max'],emb:['성수기제외','embargo'],dept:['발행부서','부서'],by:['발행자','담당자'],day:['발행일','issuedate'],memo:['비고','사유','remark']};
+  pct:['운임율','할인율','rate'],max:['발권한도','한도','quota','max'],emb:['성수기제외','embargo'],cc:['비용부담부서','비용부서','부담부서','코스트센터','costcenter'],dept:['발행부서','부서'],by:['발행자','담당자'],day:['발행일','issuedate'],memo:['비고','사유','remark']};
 const nz=s=>String(s==null?'':s).toLowerCase().replace(/[\s·()%_\-\/.,]/g,'');
 const TYA={gv:'GV','단체':'GV',pr:'PR','프로모션':'PR',cp:'CP','상용':'CP','상용계약':'CP',st:'ST','우대':'ST','무상':'ST','우대무상':'ST','임직원우대':'ST'};
 const FBA={p:'P','공시':'P','공시운임':'P',b:'B','기준':'B','기준운임':'B',f:'F','무상':'F',foc:'F'};
@@ -1375,7 +1439,7 @@ function authNorm(x){const e=new Set(),g=k=>String(x[k]==null?'':x[k]).trim(),r=
   r.from=pDate(g('from'));r.to=pDate(g('to'));if(g('from')&&isNaN(r.from)||g('to')&&isNaN(r.to)||r.from>r.to)e.add('date');
   r.fb=FBA[nz(g('fb'))]||'';{const v=g('pct').replace(/[%\s]/g,''),n=v===''?NaN:+v;r.pct=r.fb==='F'?0:n;if(r.fb&&r.fb!=='F'&&!(n>=1&&n<=100))e.add('pct');}
   {const v=g('max').replace(/[,\s장]/g,'');r.max=0;if(v!==''){if(/^\d+$/.test(v)&&+v>0)r.max=+v;else e.add('val');}}
-  r.emb=/^(y|yes|예|o|1|제외)$/i.test(g('emb'))?1:0;r.dept=g('dept').slice(0,30);r.by=g('by').slice(0,20);{const d=pDate(g('day'));r.day=isNaN(d)?0:d;}r.memo=g('memo').slice(0,200);
+  r.emb=/^(y|yes|예|o|1|제외)$/i.test(g('emb'))?1:0;{const c=RV.ccParse?RV.ccParse(g('cc')):'AG';if(c==null)e.add('val');r.cc=c||'AG';}r.dept=g('dept').slice(0,30);r.by=g('by').slice(0,20);{const d=pDate(g('day'));r.day=isNaN(d)?0:d;}r.memo=g('memo').slice(0,200);
   if(!r.id||!r.ty||!r.cls||!g('from')||!g('to')||!r.fb)e.add('req');
   if(r.id&&(!/^[A-Z]{2}-[A-Z0-9][A-Z0-9-]{1,13}$/.test(r.id)||(r.ty&&r.id.slice(0,2)!==r.ty)))e.add('fmt');
   if(r.cls&&r.fb&&(r.fb==='F')!==(r.cls==='X'))e.add('val');           // 무상은 X 등급에만, X 등급은 무상만
@@ -1383,21 +1447,21 @@ function authNorm(x){const e=new Set(),g=k=>String(x[k]==null?'':x[k]).trim(),r=
   return {rec:r,err:[...e]};}
 /* 표준 기록 → 심사 엔진이 읽는 조건 */
 const toAuth=r=>({id:r.id,ty:r.ty,nm:r.nm,cls:r.cls,conts:r.conts||undefined,rt:r.rt==null?undefined:r.rt,agt:r.agt,ag:r.ag==null?undefined:r.ag,from:r.from,to:r.to,k:r.fb==='B'?r.pct/100:0,kk:r.fb==='P'?r.pct/100:0,
-  max:r.max||0,emb:r.emb?1:0,reg:r.reg||0,src:r.src||'',rec:r});
+  max:r.max||0,emb:r.emb?1:0,cc:r.cc||'AG',reg:r.reg||0,src:r.src||'',rec:r});
 /* 가상 자료에 심어 둔 조건(tr) → 표준 기록 */
-const recOfTr=t=>({id:t.id,ty:t.ty,nm:t.nm,cls:t.cls,conts:t.conts?t.conts.slice():null,rt:t.rt==null?null:t.rt,agt:t.agt,ag:t.ag==null?null:t.ag,from:t.from,to:t.to,fb:t.kk?'P':t.k?'B':'F',pct:Math.round((t.kk||t.k||0)*100),max:t.max||0,emb:t.emb?1:0,
+const recOfTr=t=>({id:t.id,ty:t.ty,nm:t.nm,cls:t.cls,conts:t.conts?t.conts.slice():null,rt:t.rt==null?null:t.rt,agt:t.agt,ag:t.ag==null?null:t.ag,from:t.from,to:t.to,fb:t.kk?'P':t.k?'B':'F',pct:Math.round((t.kk||t.k||0)*100),max:t.max||0,emb:t.emb?1:0,cc:t.cc||'AG',
   dept:'영업기획팀',by:'강태윤',day:t.day||0,memo:'단체 시리즈 계약분'});
 /* 기록 → 양식 한 줄(문자열) */
 const rowOf=r=>[r.id,ATY[r.ty]||r.ty,r.nm,r.cls.split('').join(' '),r.conts?r.conts.map(c=>CONT[c]).join('/'):'',r.rt==null?'':'ICN-'+ROUTES[r.rt].b,r.agt.split('').map(t=>RV.AGT[t]).join('/'),r.ag==null?'':AG[r.ag].id,r.from?dstr(r.from):'',r.to?dstr(r.to):'',
-  AFB[r.fb]||'',r.fb==='F'?'':r.pct,r.max||'',r.emb?'Y':'N',r.dept||'',r.by||'',r.day?dstr(r.day):'',r.memo||''];
+  AFB[r.fb]||'',r.fb==='F'?'':r.pct,r.max||'',r.emb?'Y':'N',r.cc&&r.cc!=='AG'&&RV.ccTag?RV.ccTag(r.cc):'',r.dept||'',r.by||'',r.day?dstr(r.day):'',r.memo||''];
 
 /* 등록 상태(S.auth.rec)를 D.AUTH에 반영. 바뀌었으면 심사 결과를 다시 계산하게 하고 true */
-function authSync(D,S){const rec=(S.auth&&S.auth.rec)||{},fq=(S.fix&&S.fix.req)||{},fa=Object.keys(fq).filter(k=>fq[k].st==='apv').sort().map(k=>[fq[k].i,fq[k].kind,fq[k].to]),sig=JSON.stringify([rec,fa]);
+function authSync(D,S){const rec=(S.auth&&S.auth.rec)||{},fq=(S.fix&&S.fix.req)||{},fa=Object.keys(fq).filter(k=>fq[k].st==='apv').sort().map(k=>[fq[k].i,fq[k].kind,fq[k].to,fq[k].more||[]]),sig=JSON.stringify([rec,fa]);
   if(D._asig===sig)return false;D._asig=sig;D.AUTH.length=D.AUTH0;const seed={};
   for(let k=1;k<D.AUTH0;k++){const A=D.AUTH[k];seed[A.id]=1;if(!A.seed)continue;const r=rec[A.id];D.AUTH[k]=r?Object.assign(toAuth(r),{seed:1,tr:A.tr}):{id:A.id,seed:1,pend:1,tr:A.tr};}
   for(const id in rec)if(!seed[id])D.AUTH.push(toAuth(rec[id]));
   /* 결재를 마친 정정: 항공권별로 적용할 번호(au) 또는 예외 인정(ex). 같은 항공권에 여러 건이면 나중 것 */
-  D._fx=new Map();for(const [i,kind,to] of fa){if(kind==='ex')D._fx.set(i,{ex:1});else{const k=D.AUTH.findIndex(a=>a&&a.id===to);if(k>0)D._fx.set(i,{au:k});}}
+  D._fx=new Map();for(const [i,kind,to,more] of fa){const k=kind==='ex'?0:D.AUTH.findIndex(a=>a&&a.id===to);if(kind!=='ex'&&k<1)continue;for(const j of [i].concat(more))D._fx.set(j,kind==='ex'?{ex:1}:{au:k});}
   D._aud=null;D._av=null;return true;}
 /* 등록되었거나 결재 중이어서 다시 쓸 수 없는 번호 */
 function authIds(D,S){const s=new Set();D.AUTH.forEach((A,k)=>{if(k&&!A.pend)s.add(A.id);});const q=S.auth.req;for(const rid in q)if(q[rid].st==='sub'&&q[rid].rec)s.add(q[rid].rec.id);
@@ -1407,8 +1471,8 @@ function authIds(D,S){const s=new Set();D.AUTH.forEach((A,k)=>{if(k&&!A.pend)s.a
 function authExport(D){const L=['승인 번호 표준 양식,'+cell(AMARK+'(벨라에어) — 영업이 발행한 승인 번호를 한 줄에 한 건씩 적습니다'),'작성 부서:,영업기획팀','',ACOLS.join(',')],dq=new Set(D.AUTHQ.map(x=>x.k));let n=0;
   for(let k=D.AUTHB;k<D.AUTH0;k++){if(dq.has(k))continue;L.push(rowOf(recOfTr(D.AUTH[k].tr)).map(cell).join(','));n++;}
   const T=D.T,ym=dstr(T).slice(2,4)+dstr(T).slice(5,7);
-  L.push(['CP-0412','상용 계약','상용 계약 운임(재발행)','M H','','','BSP 여행사',AG[D.AUTH[4].ag].id,dstr(T),dstr(T+180),'공시 운임',90,'','N','영업기획팀','강태윤',dstr(T-1),'오류 견본: 이미 등록된 번호'].map(cell).join(','));
-  L.push(['PR-'+ym+'-901','프로모션','방콕 특가','N','','ICN-BKK','BSP 여행사/제휴 판매사','',dstr(T+60),dstr(T+20),'공시 운임',60,300,'Y','영업기획팀','강태윤',dstr(T-1),'오류 견본: 종료일이 시작일보다 빠름'].map(cell).join(','));
+  L.push(['CP-0412','상용 계약','상용 계약 운임(재발행)','M H','','','BSP 여행사',AG[D.AUTH[4].ag].id,dstr(T),dstr(T+180),'공시 운임',90,'','N','','영업기획팀','강태윤',dstr(T-1),'오류 견본: 이미 등록된 번호'].map(cell).join(','));
+  L.push(['PR-'+ym+'-901','프로모션','방콕 특가','N','','ICN-BKK','BSP 여행사/제휴 판매사','',dstr(T+60),dstr(T+20),'공시 운임',60,300,'Y','1010 영업기획팀','영업기획팀','강태윤',dstr(T-1),'오류 견본: 종료일이 시작일보다 빠름'].map(cell).join(','));
   return {text:L.join('\r\n')+'\r\n',rows:n+2,good:n,bad:2};}
 /* 양식 파일 읽기: 열 이름 줄을 찾아 한 줄씩 표준 기록으로 바꾸고, 오류 행은 등록에서 제외 */
 function authParse(text,D,S){const R=RV.csvRows(text),B={meta:{lines:0,skip:0,virtual:false,miss:[]},rows:[],iss:{}},issue=(k,r,id)=>{const x=B.iss[k]||(B.iss[k]={n:0,rows:[]});x.n++;if(x.rows.length<5)x.rows.push(r);};
@@ -1460,16 +1524,19 @@ const AVN=['','적합','조건 위반','승인 운임 미달','미등록 번호'
    상태 sub 결재 대기 · apv 결재 완료(적용) · ret 반려 · can 정정 취소(적용 해제) ── */
 const FXK={au:'번호 정정',ex:'예외 인정'},FERR={tk:'정정할 수 없는 항공권입니다.',kind:'정정 내용을 골라 주십시오.',why:'사유를 입력해 주십시오.',att:'증빙 파일을 한 개 이상 첨부해 주십시오.',open:'이 항공권에는 결재를 기다리는 정정 요청이 있습니다.',to:'적용할 승인 번호를 골라 주십시오.',noex:'이 판정에는 예외 인정을 요청할 수 없습니다.'};
 const fixList=(D,S)=>Object.keys(S.fix.req).map(fid=>Object.assign({fid},S.fix.req[fid])).sort((a,b)=>b.day-a.day||(a.fid<b.fid?1:-1));
+const fixHas=(q,i)=>q.i===i||(q.more&&q.more.includes(i)),fixOpen=(S,i)=>Object.values(S.fix.req).some(q=>q.st==='sub'&&fixHas(q,i));
+/* 같은 예약의 다른 위반 항공권(같은 번호 · 같은 판정 종류) — 단체 1팀을 한 번에 정정할 때 함께 올릴 대상 */
+function fixPeers(D,S,i){RV.audit(D);const av=D._av,p=D.pnr[i],k=RV.auOf(D,i),out=[];if(av[i]!==2&&av[i]!==3)return out;for(let j=0;j<D.n;j++)if(j!==i&&D.pnr[j]===p&&(av[j]===2||av[j]===3)&&RV.auOf(D,j)===k&&!RV.held(D,S,j)&&!fixOpen(S,j))out.push(j);return out;}
 function fixSubmit(D,S,x,u){const e=[],i=+x.i;RV.audit(D);const v=i>=0&&i<D.n?D._av[i]:0;if(!v)return {err:['tk']};
   if(x.kind!=='au'&&x.kind!=='ex')e.push('kind');if(!String(x.why||'').trim())e.push('why');if(!x.att||!x.att.length)e.push('att');
-  if(Object.values(S.fix.req).some(q=>q.i===i&&q.st==='sub'))e.push('open');const cur=RV.auOf(D,i);let to='';
+  if(fixOpen(S,i))e.push('open');const cur=RV.auOf(D,i);let to='';
   if(x.kind==='au'){const k=D.AUTH.findIndex(a=>a&&a.id===x.to);if(k<1||D.AUTH[k].pend||k===cur)e.push('to');else to=x.to;}
   if(x.kind==='ex'&&(v===1||v===4||v===6))e.push('noex');if(e.length)return {err:e};
   S.fix.seq++;const fid='FX-'+ymT(D)+'-'+String(S.fix.seq).padStart(3,'0');
-  S.fix.req[fid]={i,kind:x.kind,to,from:cur?D.AUTH[cur].id:'',v0:v,why:String(x.why).trim().slice(0,300),att:x.att.map(a=>({id:a.id,nm:a.nm,type:a.type,size:a.size})),by:u,day:D.T,st:'sub'};return {fid};}
+  const more=x.grp?fixPeers(D,S,i):[];S.fix.req[fid]={i,kind:x.kind,to,from:cur?D.AUTH[cur].id:'',v0:v,why:String(x.why).trim().slice(0,300),att:x.att.map(a=>({id:a.id,nm:a.nm,type:a.type,size:a.size})),by:u,day:D.T,st:'sub'};if(more.length)S.fix.req[fid].more=more;return {fid,n:1+more.length};}
 function fixDecide(D,S,fid,u,okv,why){const q=S.fix.req[fid];if(!q||q.st!=='sub')return {err:'ST'};if(q.by===u)return {err:'SELF'};Object.assign(q,{st:okv?'apv':'ret',aby:u,aday:D.T,awhy:String(why||'').slice(0,200)});return {ok:1};}
 function fixRevoke(D,S,fid,u,why){const q=S.fix.req[fid];if(!q||q.st!=='apv')return {err:'ST'};Object.assign(q,{st:'can',cby:u,cday:D.T,cwhy:String(why||'').slice(0,200)});return {ok:1};}
-Object.assign(RV,{authNorm,toAuth,authSync,authIds,authExport,authParse,authReqs,authNextId,authSubmit,authDecide,authRegFile,authBusy,authUnreg,authStat,authRowOf:rowOf,fixList,fixSubmit,fixDecide,fixRevoke,
+Object.assign(RV,{authNorm,toAuth,authSync,authIds,authExport,authParse,authReqs,authNextId,authSubmit,authDecide,authRegFile,authBusy,authUnreg,authStat,authRowOf:rowOf,fixList,fixHas,fixOpen,fixPeers,fixSubmit,fixDecide,fixRevoke,
   AUTHF:{ATY,AFB,ACOLS,AKEY,AERR,AVN,AMARK,FXK,FERR}});
 })(typeof window!=='undefined'?window:globalThis);
 
@@ -1511,6 +1578,7 @@ const GL=U.GL={
   '만료 항공권 수입':'유효기간(발권일부터 1년)이 지나도록 사용 · 환불되지 않은 항공권의 금액입니다. 만료일에 수익으로 인식합니다.',
   '심사':'발권 · 변경 · 환불 건을 운임표와 규정에 따라 재계산하여 과소 징수 건을 적발하는 업무입니다.',
   '유류할증료':'유가에 따라 운임과 별도로 징수하는 금액입니다. 발권 월의 금액표를 적용합니다.',
+  '코스트센터':'금액이 귀속되는 부서 단위입니다. 판매를 하는 수익 부서와 비용만 부담하는 비용 부서로 나누고, 판매액 · 수수료 · 할인 · 과부족 · 심사 금액을 부서 코드표의 규칙에 따라 부서별로 모읍니다.',
   '공시 운임':'일반에 공개된 정상 운임입니다. 승인 번호가 없으면 이 금액보다 낮게 판매할 수 없습니다.',
   '마감':'한 달의 자료가 모두 수신되고 서로 일치하는지 확인한 뒤 해당 월의 수치를 확정하는 업무입니다. 마감 후 변동분은 익월 조정으로 처리합니다.',
   '이원':'외국에서 출발해 인천에서 환승한 뒤 제3국으로 가는 여정입니다. 두 구간을 묶은 이원 운임(통과 운임)을 적용하고, 수익은 구간 거리에 비례해 쿠폰별로 배분합니다.',
@@ -1845,7 +1913,7 @@ const MSG={issued:'ADM을 발행했습니다.',skip:'이상 없음으로 종결�
 U.fdCard=(f,inDoc)=>{const {D}=A,s=U.fst(f),r=RULES[f.rule],a=AG[D.ag[f.i]],adm=f.liable==='ADM',comm=f.rule==='comm',nx=NEXT[f.liable+':'+s.st]||[];
   const cmp=f.rule==='dup'?`<div><span>행정 수수료</span><b>${W(f.fee)}</b></div>`:
     `<div><span>${comm?'계약 수수료':'기준 금액'}</span><b>${W(f.exp)}</b></div><div><span>${comm?'공제 수수료':'실제 징수액'}</span><b>${W(f.act)}</b></div><div class="d"><span>차액</span><b>${W(f.amt)}</b></div>${adm?`<div><span>행정 수수료</span><b>${W(f.fee)}</b></div><div class="t"><span>ADM 금액</span><b>${W(f.amt+f.fee)}</b></div>`:''}`;
-  return `<article class="fd"><header><b>${r.nm}</b><span class="pill ${STC[s.st]}">${ADMN[s.st]}</span>${inDoc?'':`<a href="#/doc/${f.i}">${RV.docNo(D,f.i)}</a>`}<span class="sm mut">${esc(a.nm)} · ${AGT[a.t]} · ${md(f.day)}</span><span class="sp sm mut">${adm?'여행사 청구(ADM)':'내부 시정'}</span></header>
+  return `<article class="fd"><header><b>${r.nm}</b><span class="pill ${STC[s.st]}">${ADMN[s.st]}</span>${inDoc?'':`<a href="#/doc/${f.i}">${RV.docNo(D,f.i)}</a>`}<span class="sm mut">${esc(a.nm)} · ${AGT[a.t]} · ${md(f.day)} · ${adm?'관리':'귀책'} 부서 ${RV.ccTag(RV.ccOfAg(D.ag[f.i]))}</span><span class="sp sm mut">${adm?'여행사 청구(ADM)':'내부 시정'}</span></header>
     <p class="whyx"><b>적발 사유</b>${r.why}${f.note?' — '+esc(f.note):''}</p><div class="cmp">${cmp}</div>
     ${nx.length?`<div class="bar" style="margin:0">${nx.map(x=>`<button type="button" class="btn ${x[2]}" data-act="adm" data-id="${f.id}" data-to="${x[0]}">${x[1]}</button>`).join('')}</div>`:''}</article>`;};
 const admSet=(S,f,to)=>{const T0=A.D.T,cur=RV.admState(A.D,S,f);
@@ -2029,7 +2097,7 @@ PAGES.rules=()=>{const {D}=A,im=D.M0,sDay=RV.dnum('2026-10-15'),dwN=w=>w===127?'
   <section><h2>${T('승인 번호')}</h2>${tbl([{h:'번호'},{h:'명칭'},{h:'등급',a:'c'},{h:'적용 대상'},{h:'탑승 기간',a:'c'},{h:'운임'}],D.AUTH.slice(1).filter(a=>!a.pend).map(a=>[{raw:`<td class="hd nw" data-l="번호"><b>${a.id}</b></td>`},a.nm,a.cls.split('').join(' · '),(a.rt!=null?rtN(a.rt)+' · ':a.conts?a.conts.map(c=>CONT[c]).join(' · ')+' · ':'')+(a.ag!=null?AG[a.ag].nm:a.agt.split('').map(t=>AGT[t]).join(' · ')),dstr(a.from)+'<br>~ '+dstr(a.to)+(a.emb?'<br><span class="sm mut">성수기 제외</span>':''),a.kk?'공시 운임의 '+Math.round(a.kk*100)+'%':a.k?'기준 운임의 '+Math.round(a.k*100)+'%':'무상(세금 · 유류할증료만 징수)']))}</section>
   <section><h2>제휴 항공사 <span class="sm mut">${T('인터라인')} · ${T('공동운항')}</span></h2>${tbl([{h:'항공사'},{h:'구분',a:'c'},{h:'타사 운항 구간'},{h:'자사 편 연결 공항'},{h:'수수료율',a:'c'}],PRT.slice(1).map((p,k)=>[`<b>${p.nm}</b>`,p.kind,OSEG.filter(o=>o.p===k+1).map(o=>apN(o.a)+' – '+apN(o.b)).join(' · '),Object.keys({LAX:1,JFK:1,FRA:2,CDG:2,BKK:3}).filter(a=>({LAX:1,JFK:1,FRA:2,CDG:2,BKK:3})[a]===k+1).map(apN).join(' · '),Math.round(p.isc*100)+'%']))}
     <p class="sm mut">수수료율은 자사가 타사 구간을 판매할 때 받는 판매 수수료율이자, 타사 발권 승객을 운송하고 청구할 때 차감하는 연결 운송 수수료율입니다. 정산은 월 1회 상계합니다.</p></section>
-  <section><h2>판매처와 정산처</h2><div class="g2"><div>${tbl([{h:'판매처'},{h:'유형',a:'c'},{h:'수수료율',a:'c'}],AG.filter(a=>a.t!=='O').map(a=>[`${esc(a.nm)} <span class="sm mut">${a.id}</span>`,AGT[a.t]+(a.br?' · DSR 대상':''),a.cm?a.cm+'%':'—']),{cls:'plain'})}</div>
+  <section><h2>판매처와 정산처</h2><div class="g2"><div>${tbl([{h:'판매처'},{h:'유형',a:'c'},{h:'수수료율',a:'c'},{h:'관리 부서'}],AG.map((a,k)=>[a,k]).filter(x=>x[0].t!=='O').map(([a,k])=>[`${esc(a.nm)} <span class="sm mut">${a.id}</span>`,AGT[a.t]+(a.br?' · DSR 대상':''),a.cm?a.cm+'%':'—',RV.ccTag(RV.ccOfAg(k))]),{cls:'plain'})}</div>
     <div>${tbl([{h:'정산처'},{h:'주기',a:'c'},{h:'입금',a:'c'},{h:'수수료율',a:'c'}],ENT.map(E=>[E.nm,({D:'매일',W:'주 1회',P:'월 4회',M:'월 1회'})[E.cyc],E.cyc==='M'?'익월 25일':'+'+E.due+'일',E.fee?(E.fee*100).toFixed(1)+'%':'—']),{cls:'plain'})}
       <h3 style="margin-top:20px">계정 과목</h3>${tbl([{h:'번호',a:'c'},{h:'계정'},{h:'구분',a:'c'}],ACC.map(a=>[a[0],a[1],a[2]]),{cls:'plain'})}</div></div></section>`;};
 
@@ -2045,7 +2113,8 @@ PAGES.help=()=>`<section class="help"><h1>도움말</h1><p class="lead">SkyDesk 
     <li><b>정정 · 결재</b> — 예약 · 발권 시스템과 BSP에서 넘어온 자료는 고치지 않는 것이 원칙입니다. 잘못된 내용은 담당자가 정정 요청으로 올려 사유를 적고 증빙 파일을 붙이며, 수입관리 팀장이 결재하면 원래 값은 그대로 둔 채 정정 값을 겹쳐 판정합니다(요청자 본인은 결재할 수 없습니다). 「심사 › 정정 · 결재」와 거래 상세에서 원래 값 · 정정 값 · 요청자 · 결재자 · 증빙을 함께 확인하고, 정정을 취소하면 판정은 정정 전으로 돌아갑니다. 현재 정정할 수 있는 항목은 항공권의 승인 번호(다른 번호로 판정 · 예외 인정)입니다.</li>
     <li><b>정산</b> — BSP · 카드사 · 판매사 청구액과 입금액을 대조하고, 제휴 항공사와의 타사 정산, 세금 · 공항료 납부 현황을 확인합니다. 「BSP 대조」에서는 여행사가 BSP에 보고한 판매 내역 파일을 올려 우리 항공권과 항공권 번호로 맞춰 봅니다. 결과는 일치 · 금액 차이 · BSP에만 있음 · 우리에게만 있음 네 가지이며, 금액 차이는 심사 적발 내역과 연결하고 파일 합계는 정산 회차 청구액과 일치하는지 확인합니다. BSP와 정산 주기를 골라 가상 파일을 바로 올려 볼 수 있습니다.</li>
     <li><b>회계 · 마감</b> — 선수금 현황과 수익 인식을 확인하고, 점검 항목을 모두 충족하면 전월을 마감합니다.</li>
-    <li><b>보고서 · 기준 정보 · 시스템</b> — 경영 요약 그래프와 집계표, 운임 · 수수료 · 제휴 항공사 · 판매처 등 조회용 기준표, 처리 이력과 연계 현황을 조회합니다.</li>
+    <li><b>보고서 · 기준 정보 · 시스템</b> — 경영 요약 그래프와 집계표, 운임 · 수수료 · 제휴 항공사 · 판매처 · 부서 등 조회용 기준표, 처리 이력과 연계 현황을 조회합니다.</li>
+    <li><b>부서 · 코스트센터</b> — 「기준 정보 › 부서 · 코스트센터」의 부서 코드표 하나로 금액이 어느 부서로 가는지 정합니다. 판매액 · 판매 수수료 · 수수료 면제 · ADM은 판매처의 관리 부서, 현금 과부족과 내부 시정은 그 판매 부서, 할인 · 무상 금액은 운임 기안에 적은 비용 부담 부서(비우면 판매처의 관리 부서)로 모읍니다. 「보고서 › 부서별 집계」에서 월별로 확인하며, 부서별 합계가 장부(판매 수수료 · 정산 차액 손익 · ADM 수입)와 일치하는지 함께 보여 줍니다.</li>
     <li><b>운임 승인</b> — 공시 운임보다 낮게 팔거나 무상으로 발권하려면 영업이 발행한 승인 번호가 있어야 합니다. 「운임 승인 › 운임 기안 · 결재」에서 영업 담당이 표준 양식의 항목을 입력해 상신하고 영업 팀장이 결재하면, 번호가 등록되어 심사에 바로 적용되고 결재 문서는 그룹웨어로 보냅니다(데모는 전송 기록만 남깁니다). 이미 발행한 번호는 「승인 번호」의 「양식 올리기」에서 파일로 한꺼번에 등록합니다. 등록한 번호의 조건(탑승 기간 · 한도 등)을 바꿀 때는 「조건 변경」으로 증빙을 붙여 기안하고, 결재가 끝나면 바뀐 조건으로 다시 대조합니다(이전 조건은 기안에 남습니다). 항공권에 적힌 번호가 등록되어 있지 않으면 「미등록」으로 모아 보여 주고, 등록하는 순간 그 번호로 발권된 항공권을 모두 대조합니다. 번호가 몇 건이든 양식이 하나이므로 심사 규칙도 하나입니다. 기안 · 등록은 「영업」, 결재는 「영업 팀장」 역할의 사용자로 전환해 처리합니다.</li>
     <li><b>관리</b> — 관리부서(시스템 관리자)가 사용하는 영역입니다. 「계정 관리」에서 계정을 등록 · 수정 · 잠금 · 사용 중지하고, 「역할 · 권한」에서 역할별 업무 영역 권한(없음 · 조회 · 처리)을, 「메뉴 관리」에서 메뉴의 이름 · 순서 · 사용 여부를 정합니다. 「권한 점검」에서 직무 분리 충돌과 확인이 필요한 계정을 점검하며, 모든 변경은 「접속 · 변경 이력」에 변경 전 · 후 값과 함께 기록됩니다.</li></ol>
   <p><b>권한 적용</b> — 본사 사용자는 역할의 권한이 「조회」 이상인 업무 영역만 메뉴에 표시되며, 「처리」 권한이 없는 영역의 처리 단추는 사용할 수 없습니다. 계정 · 권한을 관리하는 시스템 관리자는 업무 처리 권한이 없고, 업무 담당자는 계정 · 권한을 변경할 수 없습니다(직무 분리). 화면 오른쪽 위의 사용자 이름을 눌러 사용자를 전환하면 역할별 화면을 확인할 수 있습니다.</p>
@@ -2066,7 +2135,7 @@ PAGES.help=()=>`<section class="help"><h1>도움말</h1><p class="lead">SkyDesk 
     <li><b>세금 · 공항료</b> — 탑승 월의 다음 달 20일에 납부합니다.</li>
     <li><b>타사 정산</b> — 탑승 월의 다음 달 25일에 미수금과 미지급금을 상계하여 순액을 정산합니다.</li>
     <li><b>ADM</b> — 발행일에 수익으로 인식하고, 철회하면 철회일에 환입합니다.</li></ul>
-  <h2>현재 판(v0.7.2)의 범위 외 사항</h2><ul>
+  <h2>현재 판(v0.8.0)의 범위 외 사항</h2><ul>
     <li>실제 자료 연결 — 장부는 가상 자료를 매일 새로 생성해 계산합니다. 탑승 구간 추출 파일은 「자료 올리기」에서 읽어 검사 · 집계 · 대조할 수 있으나, 올린 자료를 장부(심사 · 정산 · 마감)에 반영하려면 해당 항공사의 노선 · 운임 · 판매처 등 기준 정보 등록이 먼저 필요합니다.</li>
     <li>이원 · 타사 연결 운임의 정식 배분 방식(다자간 배분 협정 · 특별 배분 협정의 구간별 요율), 타사 청구에 대한 이의 제기</li>
     <li>화물 · 마일리지 · 상품권, 탑승일 변경 시 운임 차액 재계산</li>
@@ -2075,6 +2144,7 @@ PAGES.help=()=>`<section class="help"><h1>도움말</h1><p class="lead">SkyDesk 
     <li>BSP 대조 — 파일은 이 데모의 간이 양식(CSV)입니다. 실제 BSP가 보내는 파일(IATA 공식 규격)을 읽는 변환기, 금액 차이 건의 ADM 자동 발행, 무효(VOID) · 교환 발권 거래는 포함하지 않았습니다.</li>
     <li>정정 — 운임 · 여정 · 수수료 등 승인 번호 이외 항목의 정정, 다단계 결재선. 첨부한 증빙은 이 브라우저에만 저장합니다.</li>
     <li>승인 번호 — 그룹웨어 실제 연동(현재는 전송 기록만), 결재선 지정 · 대결, 최소 인원 · 사전 발권 기한 등 표준 양식에 없는 조건, 수수료 면제(변경 · 환불) 승인 번호, 항공권의 승인 번호 기재 위치(여정 코드 · 제한 사항 칸) 판독</li>
+    <li>부서 · 코스트센터 — 부서 코드표의 편집(추가 · 이름 변경 · 폐지)과 판매처의 관리 부서 변경, 전표 한 줄마다 부서를 붙이는 방식(현재는 부서별로 따로 모아 장부와 맞춤), 카드 · 결제 수수료와 수익(여객 수입)의 부서별 배분, 예산 대비 실적</li>
     <li>BSP 카드 판매분, ACM(여행사 환급), 지불 거절 건별 관리</li></ul>
   <h2>용어 설명</h2><dl class="gl">${Object.keys(U.GL).sort((a,b)=>a.localeCompare(b,'ko')).map(k=>`<dt>${k}</dt><dd>${U.GL[k]}</dd>`).join('')}</dl>
   <h2>가상 자료 안내</h2><p>항공사(벨라에어) · 제휴 항공사 · 노선 · 운임 · 요율 · 여행사 · 승객 이름 · 금액은 모두 이 데모를 위해 작성한 것이며 실제 회사나 인물과 관계가 없습니다. 자료는 접속일을 기준으로 최근 3개월 운항분과 향후 예약분을 새로 생성하며, 처리 내용은 당일에 한해 이 브라우저에만 저장됩니다.</p></section>`;
@@ -2371,8 +2441,8 @@ U.admIssues=()=>sodList().filter(x=>!x.x&&x.us.length).length+acctFlags().length
 /* ── 계정 관리 ── */
 function vUser(){const E=canE(),all=users(),c={on:0,lock:0,off:0};all.forEach(u=>c[u.st]++);const hq=P.ad.scope!=='unit',me=U.me();
   const nmC=u=>`<b>${esc(u.nm)}</b>${u.id===me.id?' <span class="pill blu">현재 사용자</span>':''}`,ed=u=>E?`<button type="button" class="btn sm g" data-act="adUser" data-id="${u.id}">수정</button>`:'—';
-  const rows=hq?hqUsers().map(u=>({cls:u.st==='off'?'dim':'',c:[{raw:`<td class="hd nw" data-l="사용자 ID">${u.uid}</td>`},nmC(u),esc(u.dept),esc(u.title),esc(u.role),stPill(u.st),accTxt(u),ed(u)]}))
-    :AGS.BRL.flatMap(ag=>U.unitUsers(ag).sort((a,b)=>(a.role==='부서장')-(b.role==='부서장')).map(u=>({cls:u.st==='off'?'dim':'',c:[{raw:`<td class="hd nw" data-l="판매 부서"><b>${esc(AG[ag].nm)}</b></td>`},u.uid,nmC(u),esc(u.role),stPill(u.st),accTxt(u),ed(u)]})));
+  const rows=hq?hqUsers().map(u=>({cls:u.st==='off'?'dim':'',c:[{raw:`<td class="hd nw" data-l="사용자 ID">${u.uid}</td>`},nmC(u),U.deptTag(u.dept),esc(u.title),esc(u.role),stPill(u.st),accTxt(u),ed(u)]}))
+    :AGS.BRL.flatMap(ag=>U.unitUsers(ag).sort((a,b)=>(a.role==='부서장')-(b.role==='부서장')).map(u=>({cls:u.st==='off'?'dim':'',c:[{raw:`<td class="hd nw" data-l="판매 부서"><span class="sm mut">${RV.ccOfAg(ag)}</span> <b>${esc(AG[ag].nm)}</b></td>`},u.uid,nmC(u),esc(u.role),stPill(u.st),accTxt(u),ed(u)]})));
   return `${U.sumBar([['전체 계정',N(all.length)+'개','본사 '+hqUsers().length+' · 판매 부서 '+(all.length-hqUsers().length)],['사용',N(c.on)+'개'],['잠금',N(c.lock)+'개',c.lock?'해제 필요 여부 확인':''],['사용 중지',N(c.off)+'개','퇴직 · 전출']])}
     <div class="bar">${segSel('ad.scope',[['hq','본사',hqUsers().length],['unit','판매 부서',all.length-hqUsers().length]],hq?'hq':'unit')}${E?`<span class="sp"></span><button type="button" class="btn" data-act="adUser"${hq?'':' data-unit="1"'}>${hq?'본사 계정 추가':'판매 부서 계정 추가'}</button>`:''}</div>
     ${hq?tbl([{h:'사용자 ID',cls:'nw'},{h:'이름'},{h:'부서',a:'c'},{h:'직책 · 담당',a:'c'},{h:'역할',a:'c',cls:'nw'},{h:'상태',a:'c'},{h:'최근 접속',a:'c',cls:'nw'},{h:'관리',a:'c'}],rows):tbl([{h:'판매 부서'},{h:'사용자 ID',cls:'nw'},{h:'이름'},{h:'역할',a:'c'},{h:'상태',a:'c'},{h:'최근 접속',a:'c',cls:'nw'},{h:'관리',a:'c'}],rows)}
@@ -2663,7 +2733,8 @@ const SRC={'':'기존 등록',file:'양식 등록',req:'결재 등록'};
 const tgt=a=>(a.rt!=null?rtN(a.rt):a.conts?a.conts.map(c=>CONT[c]).join(' · '):'전 노선')+' / '+(a.ag!=null?AG[a.ag].nm:a.agt.length>=4?'전 판매처':a.agt.split('').map(t=>AGT[t]).join(' · '));
 const fareT=a=>a.kk?'공시 운임의 '+Math.round(a.kk*100)+'%':a.k?'기준 운임의 '+Math.round(a.k*100)+'%':'무상';
 const perT=a=>'<span class="nw">'+dstr(a.from)+' ~</span> <span class="nw">'+dstr(a.to)+'</span>'+(a.emb?' <span class="sm mut">성수기 제외</span>':'');
-const condLine=a=>`등급 ${a.cls.split('').join(' · ')} · ${tgt(a)} · 탑승 <span class="nw">${dstr(a.from)} ~</span> <span class="nw">${dstr(a.to)}</span>${a.emb?'(성수기 제외)':''} · ${fareT(a)}${a.max?' · 한도 '+N(a.max)+'장':''}`;
+const ccT=a=>a.cc&&a.cc!=='AG'?RV.ccTag(a.cc):'판매처의 관리 부서';
+const condLine=a=>`등급 ${a.cls.split('').join(' · ')} · ${tgt(a)} · 탑승 <span class="nw">${dstr(a.from)} ~</span> <span class="nw">${dstr(a.to)}</span>${a.emb?'(성수기 제외)':''} · ${fareT(a)}${a.max?' · 한도 '+N(a.max)+'장':''} · 비용 부담 ${ccT(a)}`;
 const fname=()=>`SkyDesk_Revenue_가상승인번호양식_${dstr(A.D.T)}.csv`;
 const errT=B=>Object.keys(B.iss).map(k=>AF.AERR[k]+' '+N(B.iss[k].n)+'건(줄 '+B.iss[k].rows.join(' · ')+')').join(' / ');
 
@@ -2697,6 +2768,7 @@ const form=rev=>{const T=A.D.T,r=rev?A.S.auth.rec[rev]:null,g=(k,d)=>r?r[k]:d;A.
     <label class="fld2"><span>운임율</span><div><input type="number" name="pct" min="1" max="100" value="${g('pct',80)||''}" inputmode="numeric"><em>%</em></div></label>
     <label class="fld2"><span>발권 한도</span><div><input type="number" name="max" min="1" inputmode="numeric" placeholder="없음" value="${g('max',0)||''}"><em>장</em></div></label>
     <label class="fld2"><span>성수기 사용</span><div>${sel('emb',[['N','허용'],['Y','제외']],g('emb',0)?'Y':'N')}</div></label>
+    <label class="fld2 w"><span>비용 부담 부서</span><div>${sel('cc',[['','판매처의 관리 부서']].concat(RV.CC.filter(q=>q.t!=='H').map(q=>[q.c,q.c+' '+q.nm])),r&&r.cc&&r.cc!=='AG'?r.cc:'')}</div><small>깎아 주거나 무상으로 내준 금액을 부담하는 부서입니다. 부서별 집계에 쓰입니다.</small></label>
     <label class="fld2 w"><span>${r?'변경 사유':'기안 사유'}</span><div><input name="why" maxlength="120" autocomplete="off" placeholder="${r?'예: 단체 인원 증가로 한도 증량':'예: 2월 다낭 단체 시리즈 계약'}"></div></label>
     ${r?'':`<label class="fld2 w"><span>승인 번호</span><div><input name="code" maxlength="16" autocomplete="off" placeholder="비우면 자동 부여"></div><small>이미 판매처에 안내한 번호가 있으면 그 번호를 적습니다. 형식: 종류 머리글자-식별 번호(예: GV-2612-201)</small></label>`}
     ${U.attBox('an',r?1:0)}</div>
@@ -2705,7 +2777,7 @@ ACT.anNew=()=>form('');ACT.anEdit=d=>{if(A.S.auth.rec[d.id])form(d.id);};
 document.addEventListener('submit',e=>{const f=e.target,fid=f.getAttribute('id');if(fid!=='anF'&&fid!=='anRF')return;e.preventDefault();const err=m=>{const p=f.querySelector('.ferr');p.textContent=m;p.hidden=false;},v=k=>(f.elements[k]?f.elements[k].value:'').trim();
   if(fid==='anRF'){if(!canA()){U.toast('결재 권한이 없습니다.');return;}const why=v('why');if(!why)return err('반려 사유를 입력해 주십시오.');const rid=f.dataset.rid;U.sheetX();U.act(`승인 번호 기안 ${rid}를 반려했습니다.`,S=>{RV.authDecide(A.D,S,rid,S.me,0,why);});return;}
   if(!canE()){U.toast('처리 권한이 없습니다.');return;}
-  const x={};for(const k of ['ty','nm','cls','conts','rt','agt','ag','from','to','fb','pct','max','emb'])x[k]=v(k);x.id=v('code');const me=U.me(),rev=f.dataset.rev||'';x.dept=me.dept;x.by=me.nm;x.day=dstr(A.D.T);x.att=(A.attTmp.an||[]).slice();if(rev){x.rev=rev;x.ty=A.S.auth.rec[rev]?A.S.auth.rec[rev].ty:'';}
+  const x={};for(const k of ['ty','nm','cls','conts','rt','agt','ag','from','to','fb','pct','max','emb','cc'])x[k]=v(k);x.id=v('code');const me=U.me(),rev=f.dataset.rev||'';x.dept=me.dept;x.by=me.nm;x.day=dstr(A.D.T);x.att=(A.attTmp.an||[]).slice();if(rev){x.rev=rev;x.ty=A.S.auth.rec[rev]?A.S.auth.rec[rev].ty:'';}
   if(!v('why'))return err(rev?'변경 사유를 입력해 주십시오.':'기안 사유를 입력해 주십시오.');
   const S0=JSON.parse(JSON.stringify(A.S)),r=RV.authSubmit(A.D,S0,x,A.S.me,v('why'));
   if(r.err)return err('입력 내용을 확인해 주십시오 — '+r.err.map(k=>AF.AERR[k]).join(' · ')+'.');
@@ -2733,12 +2805,12 @@ function vReg(){const D=A.D,S=A.S,E=canE(),st=stat(),X=A.anUp,rq=RV.authReqs(D,S
       ${tbl([{h:'승인 번호',cls:'nw'},{h:'종류',a:'c',cls:'nw'},{h:'명칭'},{h:'조건'},{h:'발권된 항공권',a:'r',cls:'nw'}],X.B.rows.map(r=>{const a=RV.toAuth(r),k=D.AUTH.findIndex(q=>q&&q.id===r.id);return [{raw:`<td class="hd nw" data-l="승인 번호"><b>${r.id}</b></td>`},AF.ATY[r.ty],esc(r.nm),{raw:`<td class="full" data-l="조건">${condLine(a)}</td>`},k>0?N(st.st[k].n)+'장':'—'];}),{empty:'등록할 수 있는 줄이 없습니다.'})}
       <div class="bar">${X.B.rows.length?`<button type="button" class="btn" data-act="anReg">${N(X.B.rows.length)}건 등록</button>`:''}<button type="button" class="btn q" data-act="anDrop">취소</button></div></div>`:''}</section>`;
   const list=`<section><h2>등록된 승인 번호 <span class="sm mut">${N(reg.length)}건</span></h2>
-    ${tbl([{h:'승인 번호',cls:'nw'},{h:'종류',a:'c',cls:'nw'},{h:'명칭'},{h:'등급',a:'c',cls:'nw'},{h:'적용 대상'},{h:'탑승 기간',a:'c'},{h:'운임',a:'c'},{h:'한도',a:'r',cls:'nw'},{h:'등록',a:'c'}],reg.map(([a,k])=>[{raw:`<td class="hd nw" data-l="승인 번호"><a href="#/au-auth" data-act="go" data-to="au-auth" data-set="an.code=${a.id}"><b>${a.id}</b></a></td>`},AF.ATY[a.ty||a.id.slice(0,2)]||'—',esc(a.nm),a.cls.split('').join(' · '),tgt(a),perT(a),fareT(a),a.max?N(a.max)+'장':'—',
+    ${tbl([{h:'승인 번호',cls:'nw'},{h:'종류',a:'c',cls:'nw'},{h:'명칭'},{h:'등급',a:'c',cls:'nw'},{h:'적용 대상'},{h:'탑승 기간',a:'c'},{h:'운임',a:'c'},{h:'한도',a:'r',cls:'nw'},{h:'비용 부담 부서'},{h:'등록',a:'c'}],reg.map(([a,k])=>[{raw:`<td class="hd nw" data-l="승인 번호"><a href="#/au-auth" data-act="go" data-to="au-auth" data-set="an.code=${a.id}"><b>${a.id}</b></a></td>`},AF.ATY[a.ty||a.id.slice(0,2)]||'—',esc(a.nm),a.cls.split('').join(' · '),tgt(a),perT(a),fareT(a),a.max?N(a.max)+'장':'—',a.cc&&a.cc!=='AG'?RV.ccTag(a.cc):'<span class="mut">판매처의 관리 부서</span>',
       `<span class="pill ${a.src?'blu':''}">${SRC[a.src||'']}</span>${a.reg?' <span class="sm mut">'+md(a.reg)+'</span>':''}${a.rec&&a.rec.ver>1?` <span class="pill">조건 변경 ${a.rec.ver-1}회</span>`:''}${a.src&&E?` <button type="button" class="btn sm q" data-act="anEdit" data-id="${a.id}">조건 변경</button> <button type="button" class="btn sm q" data-act="anUnreg" data-id="${a.id}">등록 취소</button>`:''}`]))}
     <p class="sm mut">번호를 누르면 그 번호로 발권된 항공권의 판정을 봅니다. 「기준 운임」은 노선별 일반석 기준 금액이며 <a href="#/ru-route">기준 정보 › 노선 · 운임</a>에서 확인합니다.</p></section>`;
-  const form=`<section><h2>표준 양식 <span class="sm mut">열 이름 1줄 · 18개 열 — 화면 기안과 같은 항목</span></h2>
+  const form=`<section><h2>표준 양식 <span class="sm mut">열 이름 1줄 · 19개 열 — 화면 기안과 같은 항목</span></h2>
     ${tbl([{h:'열 이름',w:'28%'},{h:'내용'},{h:'필수',a:'c',w:'12%'}],[['승인 번호','종류 머리글자(GV 단체 · PR 프로모션 · CP 상용 계약 · ST 우대 · 무상)-식별 번호. 항공권에 적는 번호와 같아야 합니다',1],['종류','단체 · 프로모션 · 상용 계약 · 우대 · 무상',1],['명칭','번호를 알아볼 수 있는 이름',0],['예약 등급','허용 등급(여러 개는 띄어 씀). 무상은 X 등급만',1],['지역 · 노선','허용 지역(아시아 · 대양주 · 미주 · 유럽) 또는 노선(ICN-KIX). 비우면 전체',0],
-      ['판매처 유형 · 판매처 코드','직판 · BSP 여행사 · 총판 · 제휴 판매사, 또는 특정 판매처 코드. 비우면 전체',0],['탑승 시작일 · 종료일','이 기간에 탑승하는 항공권에만 허용',1],['운임 기준 · 운임율(%)','공시 운임 또는 기준 운임의 몇 %까지 낮출 수 있는지. 무상은 운임율 없음',1],['발권 한도','이 번호로 발권할 수 있는 최대 매수. 비우면 제한 없음',0],['성수기 제외','Y이면 성수기 탑승에 사용할 수 없음',0],['발행 부서 · 발행자 · 발행일 · 비고','기록용',0]]
+      ['판매처 유형 · 판매처 코드','직판 · BSP 여행사 · 총판 · 제휴 판매사, 또는 특정 판매처 코드. 비우면 전체',0],['탑승 시작일 · 종료일','이 기간에 탑승하는 항공권에만 허용',1],['운임 기준 · 운임율(%)','공시 운임 또는 기준 운임의 몇 %까지 낮출 수 있는지. 무상은 운임율 없음',1],['발권 한도','이 번호로 발권할 수 있는 최대 매수. 비우면 제한 없음',0],['성수기 제외','Y이면 성수기 탑승에 사용할 수 없음',0],['비용 부담 부서','깎아 주거나 무상으로 내준 금액을 부담하는 부서(부서 코드 또는 이름). 비우면 그 항공권 판매처의 관리 부서',0],['발행 부서 · 발행자 · 발행일 · 비고','기록용',0]]
       .map(r=>[`<b>${r[0]}</b>`,r[1],r[2]?'<span class="pill amb">필수</span>':'<span class="pill">선택</span>']),{cls:'plain'})}
     <p class="sm mut">번호가 몇 건이든 심사는 이 항목만 읽어 항공권과 대조합니다. 항목에 없는 조건(예: 최소 인원, 사전 발권 기한)은 현재 판에서 대조하지 않습니다.</p></section>`;
   return top+pd+up+list+form;}
@@ -2811,7 +2883,7 @@ ACT.attView=d=>U.attShow({id:d.id,nm:d.nm,type:d.type});
 
 /* 정정 요청 */
 ACT.fxNew=d=>{const D=A.D,i=+d.i;RV.audit(D);const v=D._av[i],k=RV.auOf(D,i),k0=D.au[i];if(!v)return;A.attTmp.fx=[];
-  const regs=[];D.AUTH.forEach((a,j)=>{if(j&&!a.pend&&j!==k)regs.push([a.id,a.id+' '+a.nm]);});const exOk=v!==1&&v!==4&&v!==6;
+  const regs=[];D.AUTH.forEach((a,j)=>{if(j&&!a.pend&&j!==k)regs.push([a.id,a.id+' '+a.nm]);});const exOk=v!==1&&v!==4&&v!==6,peers=RV.fixPeers(D,A.S,i);
   U.sheet(`<h2 id="sheetT">정정 요청</h2><p class="sm mut">수신한 자료는 고치지 않습니다. 결재가 끝나면 원래 값은 그대로 두고 정정 값으로 판정합니다.</p>
   <form id="fxF" data-i="${i}" novalidate><div class="dsf">
     <div class="fld2 w ro tx"><span>항공권</span><div><output>${RV.docNo(D,i)} · ${esc(AG[D.ag[i]].nm)}</output></div></div>
@@ -2819,27 +2891,28 @@ ACT.fxNew=d=>{const D=A.D,i=+d.i;RV.audit(D);const v=D._av[i],k=RV.auOf(D,i),k0=
     <label class="fld2 w"><span>정정 내용</span><div>${sel('kind',[['au','번호 정정 — 다른 승인 번호로 판정']].concat(exOk?[['ex','예외 인정 — 사후 승인으로 인정']]:[]),'au')}</div><small>번호 정정: 판매처가 번호를 잘못 적었거나 빠뜨린 경우. 예외 인정: 조건에는 어긋나지만 영업이 사후에 승인한 경우.</small></label>
     <label class="fld2 w" id="fxTo"><span>적용할 승인 번호</span><div>${sel('to',regs,'')}</div></label>
     <label class="fld2 w"><span>사유</span><div><input name="why" maxlength="120" autocomplete="off" placeholder="예: 판매처가 번호를 잘못 기재 — 영업 확인"></div></label>
+    ${peers.length?`<label class="fld2 w ck"><span>같은 예약의 항공권</span><div><input type="checkbox" name="grp" value="1" checked> <em>같은 예약의 위반 항공권 ${N(peers.length)}장에도 함께 적용</em></div><small>단체 1팀처럼 같은 예약에서 같은 번호로 발권해 같은 판정을 받은 항공권입니다. 한 건의 정정으로 함께 결재합니다.</small></label>`:''}
     ${U.attBox('fx',1)}</div>
     <p class="ferr" role="alert" hidden></p><div class="bar act"><button type="submit" class="btn">상신</button></div></form>`);};
 document.addEventListener('submit',e=>{const f=e.target,fid=f.getAttribute('id');if(fid!=='fxF'&&fid!=='fxDF')return;e.preventDefault();const err=m=>{const p=f.querySelector('.ferr');p.textContent=m;p.hidden=false;},v=k=>(f.elements[k]?f.elements[k].value:'').trim();
   if(fid==='fxDF'){if(!canA()){U.toast('결재 권한이 없습니다.');return;}const why=v('why');if(!why)return err('사유를 입력해 주십시오.');const id=f.dataset.fid,rv=f.dataset.mode==='rev';U.sheetX();
     U.act(rv?`정정 ${id}을 취소했습니다.`:`정정 요청 ${id}을 반려했습니다.`,S=>{if(rv)RV.fixRevoke(A.D,S,id,S.me,why);else RV.fixDecide(A.D,S,id,S.me,0,why);});return;}
   if(!canR()){U.toast('정정 요청 권한이 없습니다.');return;}
-  const x={i:+f.dataset.i,kind:v('kind'),to:v('to'),why:v('why'),att:(A.attTmp.fx||[]).slice()},r=RV.fixSubmit(A.D,JSON.parse(JSON.stringify(A.S)),x,A.S.me);
+  const x={i:+f.dataset.i,kind:v('kind'),to:v('to'),why:v('why'),att:(A.attTmp.fx||[]).slice(),grp:f.elements.grp&&f.elements.grp.checked?1:0},r=RV.fixSubmit(A.D,JSON.parse(JSON.stringify(A.S)),x,A.S.me);
   if(r.err)return err(r.err.map(k=>AF.FERR[k]).join(' '));
-  U.sheetX();P.fx.tab='sub';let id='';U.act('정정 요청을 상신했습니다.',S=>{id=RV.fixSubmit(A.D,S,x,S.me).fid;});A.attTmp.fx=[];U.toast(`정정 요청 ${id}을 상신했습니다. 결재가 끝나면 판정에 반영합니다.`,true);});
+  U.sheetX();P.fx.tab='sub';let id='',n=1;U.act('정정 요청을 상신했습니다.',S=>{const z=RV.fixSubmit(A.D,S,x,S.me);id=z.fid;n=z.n;});A.attTmp.fx=[];U.toast(`정정 요청 ${id}을 상신했습니다${n>1?`(항공권 ${N(n)}장)`:''}. 결재가 끝나면 판정에 반영합니다.`,true);});
 ACT.fxApv=d=>{if(!canA())return;const q=A.S.fix.req[d.fid];if(!q)return;if(q.by===A.S.me){U.toast('요청자 본인은 결재할 수 없습니다.');return;}
-  U.act(`정정 ${d.fid}을 결재했습니다.`,S=>{RV.fixDecide(A.D,S,d.fid,S.me,1,'');});P.fx.tab='apv';U.render();const v=A.D._av[q.i];U.toast(`결재 완료 — 항공권 ${RV.docNo(A.D,q.i)} 판정: ${AF.AVN[q.v0]} → ${AF.AVN[v]}`,true);};
+  U.act(`정정 ${d.fid}을 결재했습니다.`,S=>{RV.fixDecide(A.D,S,d.fid,S.me,1,'');});P.fx.tab='apv';U.render();const v=A.D._av[q.i];U.toast(`결재 완료 — 항공권 ${RV.docNo(A.D,q.i)}${q.more?` 외 ${N(q.more.length)}장`:''} 판정: ${AF.AVN[q.v0]} → ${AF.AVN[v]}`,true);};
 const ask=(fid,mode)=>U.sheet(`<h2 id="sheetT">${mode==='rev'?'정정 취소':'정정 요청 반려'}</h2>${mode==='rev'?'<p class="sm mut">결재를 마친 정정의 적용을 풉니다. 기록은 남고, 판정은 정정 전으로 돌아갑니다.</p>':''}<form id="fxDF" data-fid="${esc(fid)}" data-mode="${mode}" novalidate><div class="dsf"><label class="fld2 w"><span>사유</span><div><input name="why" maxlength="80" autocomplete="off"></div></label></div><p class="ferr" role="alert" hidden></p><div class="bar act"><button type="submit" class="btn">${mode==='rev'?'정정 취소':'반려'}</button></div></form>`);
 ACT.fxRet=d=>ask(d.fid,'ret');ACT.fxRev=d=>ask(d.fid,'rev');
 const none=()=>'none';
 Object.assign(U.WR,{fxNew:()=>canR()?'':none(),fxApv:()=>canA()?'':none(),fxRet:()=>canA()?'':none(),fxRev:()=>canA()?'':none()});
 
 /* 항공권 한 건의 정정 상태(다른 화면에서 사용): 결재 대기 · 적용 중 표시와 요청 단추 */
-U.fxCell=i=>{const q=RV.fixList(A.D,A.S).filter(x=>x.i===i),o=q.find(x=>x.st==='sub'),a=q.find(x=>x.st==='apv');
+U.fxCell=i=>{const q=RV.fixList(A.D,A.S).filter(x=>RV.fixHas(x,i)),o=q.find(x=>x.st==='sub'),a=q.find(x=>x.st==='apv');
   return (a?` <a href="#/au-fix" data-act="go" data-to="au-fix" data-set="fx.tab=apv"><span class="pill blu">정정 ${a.fid}</span></a>`:'')+(o?` <a href="#/au-fix" data-act="go" data-to="au-fix" data-set="fx.tab=sub"><span class="pill amb">정정 결재 대기</span></a>`:` <button type="button" class="btn sm q" data-act="fxNew" data-i="${i}">정정 요청</button>`);};
 /* 거래 상세에 넣는 승인 번호 판정 · 정정 내역 */
-U.fxDoc=i=>{const D=A.D;RV.audit(D);const v=D._av[i];if(!v)return '';const k0=D.au[i],k=RV.auOf(D,i),q=RV.fixList(D,A.S).filter(x=>x.i===i);if(v===1&&!q.length&&!k0)return '';
+U.fxDoc=i=>{const D=A.D;RV.audit(D);const v=D._av[i];if(!v)return '';const k0=D.au[i],k=RV.auOf(D,i),q=RV.fixList(D,A.S).filter(x=>RV.fixHas(x,i));if(v===1&&!q.length&&!k0)return '';
   return `<section><h2>승인 번호 판정</h2><div class="kv"><span>수신 자료의 번호 <b>${k0?D.AUTH[k0].id:'없음'}</b></span>${k!==k0?`<span>정정 번호 <b>${D.AUTH[k].id}</b></span>`:''}<span>판정 <span class="pill ${VP[v]}">${AF.AVN[v]}</span></span></div>
     ${q.length?`<ul class="fxl">${q.map(x=>`<li><b>${x.fid}</b> ${AF.FXK[x.kind]}${x.kind==='au'?` ${x.from||'없음'} → ${x.to}`:''} <span class="pill ${x.st==='sub'?'amb':x.st==='apv'?'ok':''}">${x.st==='sub'?'결재 대기':x.st==='apv'?'결재 완료 · 적용':x.st==='ret'?'반려':'취소'}</span> <span class="sm mut">${esc(x.why)}</span></li>`).join('')}</ul>`:''}
     <p class="sm mut">수신한 자료는 고치지 않습니다. 번호가 틀렸거나 사후 승인이 있으면 정정 요청으로 올립니다. ${q.some(x=>x.st==='sub')?'':`<button type="button" class="btn sm q" data-act="fxNew" data-i="${i}">정정 요청</button>`} <a href="#/au-fix">정정 · 결재</a></p>
@@ -2850,7 +2923,7 @@ function vFix(){const D=A.D,S=A.S,Ap=canA(),me=U.me(),ls=RV.fixList(D,S),cnt={su
   if(!['sub','apv','end'].includes(P.fx.tab))P.fx.tab='sub';const list=ls.filter(x=>key(x)===P.fx.tab);
   const card=x=>{const i=x.i,by=U.uOf(x.by),ab=x.aby?U.uOf(x.aby):null,k0=D.au[i],v=D._av[i];
     return `<div class="card2 rq"><h3><b>${x.fid}</b> ${AF.FXK[x.kind]} <span class="pill ${x.st==='sub'?'amb':x.st==='apv'?'ok':x.st==='ret'?'red':''}">${x.st==='sub'?'결재 대기':x.st==='apv'?'결재 완료 · 적용 중':x.st==='ret'?'반려':'정정 취소'}</span></h3>
-      <p class="sm mut">항공권 <a href="#/doc/${i}">${RV.docNo(D,i)}</a> · ${esc(AG[D.ag[i]].nm)} · 요청 ${esc(by.dept)} ${esc(by.nm)} ${md(x.day)}${ab?` · 결재 ${esc(ab.title)} ${esc(ab.nm)} ${md(x.aday)}`:''}</p>
+      <p class="sm mut">항공권 <a href="#/doc/${i}">${RV.docNo(D,i)}</a>${x.more?` 외 ${N(x.more.length)}장(같은 예약)`:''} · ${esc(AG[D.ag[i]].nm)} · 요청 ${esc(by.dept)} ${esc(by.nm)} ${md(x.day)}${ab?` · 결재 ${esc(ab.title)} ${esc(ab.nm)} ${md(x.aday)}`:''}</p>
       <div class="cmp2"><div><span>수신 자료(그대로 보존)</span><b>${k0?D.AUTH[k0].id:'승인 번호 없음'}</b><em>${AF.AVN[x.v0]}</em></div><div class="${x.st==='apv'?'on':''}"><span>정정${x.st==='apv'?'(적용 중)':x.st==='sub'?'(결재 후 적용)':'(미적용)'}</span><b>${x.kind==='au'?x.to:'예외 인정'}</b><em>${x.kind==='ex'?(x.st==='apv'?'적발에서 제외':x.st==='sub'?'결재 후 적발에서 제외':'적용하지 않음'):x.st==='apv'?AF.AVN[v]:x.st==='sub'?'결재 후 다시 판정':'적용하지 않음'}</em></div></div>
       <p>사유: ${esc(x.why)}</p><p class="attl">증빙 ${U.attChips(x.att)}</p>${x.st==='ret'&&x.awhy?`<p class="sm">반려 사유: ${esc(x.awhy)}</p>`:''}${x.st==='can'?`<p class="sm">취소 사유: ${esc(x.cwhy||'')} <span class="mut">${md(x.cday)}</span></p>`:''}
       ${x.st==='sub'&&Ap?`<div class="bar">${x.by===me.id?'<span class="sm mut">요청자 본인은 결재할 수 없습니다.</span>':`<button type="button" class="btn" data-act="fxApv" data-fid="${x.fid}">결재</button><button type="button" class="btn q" data-act="fxRet" data-fid="${x.fid}">반려</button>`}</div>`:''}
@@ -2863,6 +2936,55 @@ function vFix(){const D=A.D,S=A.S,Ap=canA(),me=U.me(),ls=RV.fixList(D,S),cnt={su
       <p class="sm mut">정정 대상(현재 판): 항공권의 승인 번호(다른 번호로 판정 · 예외 인정). 등록된 승인 번호의 조건을 바꿀 때는 <a href="#/ru-auth">승인 번호</a>에서 「조건 변경」을 기안합니다. 금액 · 여정 등 다른 항목의 정정은 다음 단계에서 같은 방식으로 넓힙니다.</p></section>`;}
 U.fxHint=()=>lv2()&&!canR()?sw(reqU(),'정정 요청'):'';
 U.FIXV={vFix,canA,canR};
+})();
+
+/* SkyDesk Revenue — 화면 ⑩(v0.8): 부서 · 코스트센터 / 부서별 집계
+   부서 코드표 하나로 금액의 귀속 부서를 정한다(판매 부서 · 관리 부서 · 비용 부담 부서). 부서별 합계는 장부와 맞춰 본다. */
+(function(){
+'use strict';
+const RV=window.RV,U=window.UI,{AG,AGT,CC,CCI,CCT,dstr}=RV;
+const {$,esc,N,W,WK,ymK,ymL,tbl,segSel,A,P,ACT}=U;
+P.cc={m:0,code:''};
+const TP={H:'',P:'ok',C:'blu'},kids=c=>CC.filter(x=>x.up===c);
+U.ccTag=c=>RV.ccTag(c);
+/* 부서 이름 → 「코드 이름」(코드표에 있으면) */
+U.deptTag=nm=>{const x=CC.find(q=>q.nm===nm);return x?`<span class="sm mut">${x.c}</span> ${esc(nm)}`:esc(nm);};
+
+/* 화면 1: 부서 · 코스트센터(기준 정보) */
+function vCc(){const D=A.D,agN={},auN={},usN={};AG.forEach((a,k)=>{if(a.t==='O')return;const c=RV.ccOfAg(k);(agN[c]=agN[c]||[]).push(a);});
+  D.AUTH.forEach((a,k)=>{if(k&&!a.pend&&a.cc&&a.cc!=='AG')(auN[a.cc]=auN[a.cc]||[]).push(a.id);});const agAuth=D.AUTH.filter((a,k)=>k&&!a.pend&&(!a.cc||a.cc==='AG')).length;
+  Object.values(U.USERS).forEach(u=>{const x=CC.find(q=>q.nm===u.dept);if(x&&u.st!=='off')usN[x.c]=(usN[x.c]||0)+1;});
+  const dep=CC.filter(x=>x.t!=='H'),rows=[];CC.filter(x=>x.t==='H').forEach(h=>{rows.push({cls:'grp',c:[{raw:`<td class="hd nw" data-l="코드"><b>${h.c}</b></td>`},{raw:`<td class="full" data-l="부서" colspan="6"><b>${h.nm}</b> <span class="sm mut">${CCT.H} · 부서 ${kids(h.c).length}개</span></td>`}]});
+    kids(h.c).forEach(x=>rows.push([{raw:`<td class="hd nw" data-l="코드">${x.c}</td>`},`<b>${esc(x.nm)}</b>`,`<span class="pill ${TP[x.t]}">${CCT[x.t]}</span>`,esc(x.d),agN[x.c]?N(agN[x.c].length)+'곳':'—',auN[x.c]?N(auN[x.c].length)+'건':'—',usN[x.c]?N(usN[x.c])+'명':'—']));});
+  return `${U.sumBar([['부서',N(dep.length)+'개','수익 부서 '+N(dep.filter(x=>x.t==='P').length)+' · 비용 부서 '+N(dep.filter(x=>x.t==='C').length)],['본부',N(CC.length-dep.length)+'개','집계 단위'],['연결된 판매처',N(AG.filter(a=>a.t!=='O').length)+'곳','관리 부서 지정'],['승인 번호',N(D.AUTH.filter((a,k)=>k&&!a.pend).length)+'건','비용 부담 부서 지정 '+N(Object.values(auN).reduce((s,x)=>s+x.length,0))+' · 판매처 따름 '+N(agAuth)]])}
+    <section><h2>부서 코드표</h2>${tbl([{h:'코드',cls:'nw'},{h:'부서'},{h:'구분',a:'c',cls:'nw'},{h:'하는 일'},{h:'판매처',a:'r',cls:'nw'},{h:'승인 번호',a:'r',cls:'nw'},{h:'사용자',a:'r',cls:'nw'}],rows)}
+      <p class="sm mut">수익 부서는 판매를 하는 부서(지점 · 센터 · 지역 영업), 비용 부서는 판매 없이 비용만 부담하는 부서입니다. 「판매처」는 그 부서가 관리하는 판매처, 「승인 번호」는 그 부서를 비용 부담 부서로 적은 번호, 「사용자」는 이 시스템의 계정 수입니다. 부서와 코드는 가상이며 현재 판에서는 조회만 가능합니다.</p></section>
+    <section><h2>귀속 규칙 <span class="sm mut">어느 금액이 어느 부서로 가는지</span></h2>
+      ${tbl([{h:'금액',w:'24%'},{h:'귀속 부서',w:'30%'},{h:'설명'}],[['판매액 · 판매 수수료','판매처의 관리 부서','직판은 그 판매 부서, 여행사 · 총판은 판매 지역의 지역 영업 부서, 제휴 판매사는 온라인영업팀'],['할인 · 무상 금액','승인 번호의 비용 부담 부서','운임 기안에 적은 부서. 비우면 그 항공권 판매처의 관리 부서'],['수수료 면제','판매처의 관리 부서','면제한 변경 · 환불 수수료의 기준액'],
+        ['현금 과부족','그 판매 부서','판매 보고(DSR)의 과부족을 손익으로 정리한 금액'],['정산처 차액','수입관리팀','BSP · 카드사 등 정산처 입금 차액을 손익으로 정리한 금액'],['ADM 수입','판매처의 관리 부서','여행사에 청구한 금액(발행 − 철회)'],['내부 시정','귀책 판매 부서','직판 귀책 건의 시정 요청액(참고 — 장부에는 계상하지 않음)']].map(r=>[`<b>${r[0]}</b>`,r[1],r[2]]),{cls:'plain'})}
+      <p class="sm mut">이 규칙으로 모은 부서별 금액은 <a href="#/rp-cc">보고서 › 부서별 집계</a>에서 장부와 맞춰 봅니다.</p></section>
+    <section><h2>관리 부서별 판매처</h2>${tbl([{h:'코드',cls:'nw'},{h:'관리 부서',w:'24%'},{h:'판매처'}],dep.filter(x=>agN[x.c]).map(x=>[{raw:`<td class="hd nw" data-l="코드">${x.c}</td>`},`<b>${esc(x.nm)}</b>`,{raw:`<td class="full" data-l="판매처">${agN[x.c].map(a=>esc(a.nm)).join(' · ')}</td>`}]),{cls:'plain'})}</section>`;}
+
+/* 화면 2: 부서별 집계(보고서) */
+ACT.ccPick=d=>{P.cc.code=P.cc.code===d.c?'':d.c;U.render();const e=$('#ccD');if(e&&P.cc.code)e.scrollIntoView({block:'start'});};
+function vRep(){const D=A.D,S=A.S,ms=[];for(let m=D.M0-3;m<=D.M0;m++)ms.push([m,ymK(m)]);if(!ms.some(x=>x[0]===+P.cc.m))P.cc.m=D.M0-1;const m=+P.cc.m,R=RV.ccRep(D,S,A.L,m),t=R.tot,by={};R.rows.forEach(r=>by[r.c]=r);
+  const COL=['sale','comm','disc','wv','diff','adm','int'],cell=(r,k)=>r[k]?(k==='diff'&&r[k]<0?`<span class="neg">${W(r[k])}</span>`:W(r[k])):'—',rows=[];
+  CC.filter(x=>x.t==='H').forEach(h=>{const ks=kids(h.c).filter(x=>COL.some(k=>by[x.c][k])),s={};if(!ks.length)return;COL.forEach(k=>s[k]=ks.reduce((a,x)=>a+by[x.c][k],0));
+    rows.push({cls:'grp',c:[{raw:`<td class="hd" data-l="부서"><b>${h.nm}</b> <span class="sm mut">${h.c}</span></td>`}].concat(COL.map(k=>`<b>${cell(s,k)}</b>`))});
+    ks.forEach(x=>rows.push({cls:x.c===P.cc.code?'sel':'',c:[{raw:`<td class="hd" data-l="부서"><button type="button" class="lnk" data-act="ccPick" data-c="${x.c}" aria-expanded="${x.c===P.cc.code}">${esc(x.nm)}</button> <span class="sm mut">${x.c}</span></td>`}].concat(COL.map(k=>cell(by[x.c],k)))}));});
+  A.gridCsv=[`SkyDesk_Revenue_부서별집계_${RV.ymStr(m)}.csv`,[['코드','부서','구분','판매액','발권 매수','판매 수수료','할인·무상','할인·무상 매수','수수료 면제','정산 차액','ADM 수입','내부 시정']].concat(CC.filter(x=>x.t!=='H').map(x=>{const r=by[x.c];return [x.c,x.nm,CCT[x.t],r.sale,r.n,r.comm,r.disc,r.dn,r.wv,r.diff,r.adm,r.int];}))];
+  let det='';if(P.cc.code&&CCI[P.cc.code]!=null){const k=CCI[P.cc.code],x=CC[k],ag=R.byAg.filter(q=>q.c===k).sort((a,b)=>b.sale-a.sale||b.adm-a.adm),au=R.byAu.filter(q=>q.c===k).sort((a,b)=>b.d-a.d);
+    det=`<section id="ccD"><h2>${x.c} ${esc(x.nm)} <span class="sm mut">${CCT[x.t]} · ${ymL(m)}</span></h2>
+      ${ag.length?`<h3>판매처별</h3>${tbl([{h:'판매처'},{h:'유형',a:'c'},{h:'발권',a:'r'},{h:'판매액',a:'r'},{h:'판매 수수료',a:'r'},{h:'수수료 면제',a:'r'},{h:'정산 차액',a:'r'},{h:'ADM 수입',a:'r'},{h:'내부 시정',a:'r'}],ag.map(q=>[`<b>${esc(AG[q.ag].nm)}</b>`,AGT[AG[q.ag].t],N(q.n)+'장',W(q.sale),cell(q,'comm'),cell(q,'wv'),cell(q,'diff'),cell(q,'adm'),cell(q,'int')]))}`:''}
+      ${au.length?`<h3>승인 번호별 할인 · 무상</h3>${tbl([{h:'승인 번호',cls:'nw'},{h:'명칭'},{h:'비용 부담',a:'c'},{h:'발권',a:'r'},{h:'할인 · 무상 금액',a:'r'}],au.map(q=>{const a=D.AUTH[q.au];return [{raw:`<td class="hd nw" data-l="승인 번호"><a href="#/au-auth" data-act="go" data-to="au-auth" data-set="an.code=${a.id}"><b>${a.id}</b></a></td>`},esc(a.nm),a.cc&&a.cc!=='AG'?'번호에 지정':'판매처의 관리 부서',N(q.n)+'장',W(q.d)];}))}`:''}
+      ${!ag.length&&!au.length?'<p class="empty">이 달에 귀속된 금액이 없습니다.</p>':''}</section>`;}
+  const pn=D.AUTH.filter(a=>a&&a.pend).length;
+  return `<div class="bar">${segSel('cc.m',ms,m)}<span class="sp"></span><button type="button" class="btn g" data-act="gridCsv">CSV</button></div>
+    ${U.sumBar([['판매액',WK(t.sale),N(t.n)+'장'],['판매 수수료',WK(t.comm),'발권분 − 환불 회수분'],['할인 · 무상',WK(t.disc),N(t.dn)+'장 · 공시 운임 대비'],['수수료 면제',WK(t.wv),N(t.wn)+'건'],['정산 차액 손익',W(t.diff),t.diff?'손익으로 정리한 금액':''],['ADM 수입',WK(t.adm),'발행 − 철회']])}
+    ${tbl([{h:'부서'},{h:'판매액',a:'r'},{h:'판매 수수료',a:'r'},{h:'할인 · 무상',a:'r'},{h:'수수료 면제',a:'r'},{h:'정산 차액',a:'r'},{h:'ADM 수입',a:'r'},{h:'내부 시정',a:'r'}],rows,{empty:'이 달에 귀속된 금액이 없습니다.',foot:[{raw:'<td data-l="부서"><b>합계</b></td>'}].concat(COL.map(k=>`<b>${cell(t,k)}</b>`))})}
+    <p class="sm mut">부서를 누르면 판매처별 · 승인 번호별 내역이 열립니다. 할인 · 무상은 승인 번호로 발권한 항공권의 공시 운임 대비 차액이며 장부에 계상하는 금액이 아닙니다(관리용). 정산 차액은 양수가 손실입니다.${pn?` 등록되지 않은 승인 번호 ${N(pn)}개의 항공권은 비용 부담 부서를 알 수 없어 할인 · 무상에서 빠져 있습니다. <a href="#/ru-auth">승인 번호 등록</a>`:''} 귀속 규칙은 <a href="#/ru-cc">기준 정보 › 부서 · 코스트센터</a>에 있습니다.</p>
+    <section><h2>장부 대조 <span class="sm mut">부서별 합계 = 장부</span></h2>${tbl([{h:'항목'},{h:'부서별 합계',a:'r'},{h:'장부',a:'r'},{h:'대조 대상',a:'c'},{h:'결과',a:'c'}],R.tie.map(x=>[`<b>${x.nm}</b>`,W(Math.round(x.a)),W(Math.round(x.b)),x.src,`<span class="pill ${x.ok?'ok':'red'}">${x.ok?'일치':'불일치'}</span>`]),{cls:'plain'})}</section>${det}`;}
+U.CCV={vCc,vRep};
 })();
 
 /* SkyDesk Revenue — 화면 틀(v0.4): 메뉴 체계(사용자별) · 현재 위치 · 종합 현황 대시보드 · 조회 화면 · 시스템 화면
@@ -2892,9 +3014,9 @@ const MENU=[
     ['st-age','매출채권 연령 분석','입금 예정일 기준 매출채권의 경과 기간별 금액입니다.'],['st-ich','타사 정산','제휴 항공사와의 인터라인 · 공동운항 청구액과 피청구액을 월 단위로 상계합니다.'],['st-tax','세금 · 공항료 납부','탑승분 세금 · 공항료의 납부 일정과 공항별 징수 내역입니다.']]},
   {k:'acct',nm:'회계 · 마감',it:[['ac-un','선수금 현황','판매 대금 전액의 현재 상태(수익 전환 · 환불 · 만료 · 잔액)를 확인합니다.'],['ac-rev','수익 인식','월별 수익 인식 내역입니다.'],['ac-gl','전표 요약','월 단위 계정별 차변 · 대변 금액과 대차 일치 여부를 확인합니다.'],
     ['close','월 마감','한 달의 자료가 모두 수신되고 서로 일치하는지 확인한 뒤 수치를 확정합니다.'],['ac-ver','장부 검증','장부 잔액과 명세 합계가 일치하는지 상시 검증합니다.']]},
-  {k:'rep',nm:'보고서',it:[['rp-chart','경영 요약','일별 수익, 대륙 · 판매 지역 · 판매 유형 · 노선별 실적 그래프입니다.'],['rp-region','지역별 매출','대륙별 탑승 수익과 판매 지역 · 판매 유형별 판매액입니다.'],['rp-tax','세금 · 공항료 집계','출발 공항별 세금 · 공항료 징수액과 기준액 대조입니다.']]},
+  {k:'rep',nm:'보고서',it:[['rp-chart','경영 요약','일별 수익, 대륙 · 판매 지역 · 판매 유형 · 노선별 실적 그래프입니다.'],['rp-region','지역별 매출','대륙별 탑승 수익과 판매 지역 · 판매 유형별 판매액입니다.'],['rp-tax','세금 · 공항료 집계','출발 공항별 세금 · 공항료 징수액과 기준액 대조입니다.'],['rp-cc','부서별 집계','부서 코드표의 귀속 규칙에 따라 판매액 · 판매 수수료 · 할인 · 무상 · 수수료 면제 · 정산 차액 · 심사 금액을 부서별로 모으고 장부와 맞춰 봅니다.']]},
   {k:'rules',nm:'기준 정보',it:[['ru-route','노선 · 운임','노선, 기준 운임, 등급별 비율과 운임 조정 기준입니다. 금액과 요율은 데모용 가상 값이며 현재 판에서는 조회만 가능합니다.'],['ru-fee','세금 · 수수료','세금 · 공항료와 변경 · 환불 · 노쇼 수수료 기준입니다.'],
-    ['ru-oal','제휴 항공사','인터라인 · 공동운항 제휴 항공사와 정산 요율입니다.'],['ru-ag','판매처 · 정산처','판매처, 정산처, 계정 과목입니다.']]},
+    ['ru-oal','제휴 항공사','인터라인 · 공동운항 제휴 항공사와 정산 요율입니다.'],['ru-ag','판매처 · 정산처','판매처, 정산처, 계정 과목입니다.'],['ru-cc','부서 · 코스트센터','부서 코드표입니다. 판매액 · 수수료 · 할인 · 과부족 · 심사 금액이 어느 부서로 가는지 이 표 하나로 정합니다.']]},
   {k:'adm',nm:'관리',it:[['ad-user','계정 관리','사용자 계정을 등록 · 수정하고 역할을 지정합니다. 퇴직 · 전출한 사용자의 계정은 사용 중지로 전환합니다.'],['ad-role','역할 · 권한','역할별로 업무 영역의 권한(없음 · 조회 · 처리)을 정합니다. 사용자에게는 역할을 지정해 권한을 부여합니다.'],
     ['ad-menu','메뉴 관리','업무 영역과 세부 화면의 표시 이름 · 순서 · 사용 여부를 정합니다. 변경하면 모든 사용자의 메뉴에 바로 적용됩니다.'],['ad-chk','권한 점검','직무 분리 충돌과 확인이 필요한 계정을 점검하고, 정기 점검 결과를 기록합니다.'],['ad-log','접속 · 변경 이력','계정 · 권한 · 메뉴의 변경 내역과 사용자 접속 기록입니다.']]},
   {k:'sys',nm:'시스템',it:[['sy-log','처리 이력','이 브라우저에서 수행한 처리 내역입니다.'],['sy-if','연계 현황','외부 시스템 연계별 최근 수신 상태입니다.'],['help','도움말','SkyDesk Revenue는 항공사 수입관리 업무 — 판매 대금 수납, 판매 보고 결재, 심사, 탑승 실적에 따른 수익 인식, 정산, 월 마감 — 를 하나의 흐름으로 구성한 데모입니다.']]}];
@@ -3068,7 +3190,7 @@ const FN={dash:vDash,todo:vTodo,
   'dsr-stat':()=>U.DSR.vStat(),'dsr-my':()=>U.DSR.vMy(),'dsr-apv':()=>U.DSR.vApv(),'dsr-chk':()=>U.DSR.vChk(),'dsr-diff':()=>U.DSR.vDiff(),'dsr-bank':()=>U.DSR.vBank(),
   tx:()=>strip(PAGES.tx()),'sale-dsr':repV('dsr'),'sale-chan':repV('chan'),'sale-rf':vRf,'sale-cg':vCg,
   'fl-day':vFlDay,'fl-route':repV('route'),'fl-ns':vNs,
-  'au-new':auV('new'),'au-adm':auV('adm'),'au-int':auV('int'),'au-end':auV('end'),'au-wv':vWv,'au-auth':()=>U.AUTHV.vUse(),'au-fix':()=>U.FIXV.vFix(),'st-bsp':()=>U.BSPV.vBsp(),'ru-areq':()=>U.AUTHV.vReq(),
+  'au-new':auV('new'),'au-adm':auV('adm'),'au-int':auV('int'),'au-end':auV('end'),'au-wv':vWv,'au-auth':()=>U.AUTHV.vUse(),'au-fix':()=>U.FIXV.vFix(),'ru-cc':()=>U.CCV.vCc(),'rp-cc':()=>U.CCV.vRep(),'st-bsp':()=>U.BSPV.vBsp(),'ru-areq':()=>U.AUTHV.vReq(),
   'st-rec':sx(PAGES.settle,[0],1),'st-ent':sx(PAGES.settle,[1]),'st-batch':sx(PAGES.settle,[2]),'st-age':sx(PAGES.settle,[3]),'st-ich':sx(PAGES.settle,[4]),
   'st-tax':()=>{const s=secs(PAGES.unearned()),r=U.REP.tax(P.rp.m);return `<section><h2>납부 일정</h2>${noH2(s[4]).replace(/^<section>|<\/section>$/g,'')}</section><section><h2>공항별 징수 내역</h2><div class="bar">${segSel('rp.m',months(),P.rp.m)}</div>${tbl(r.cols,r.rows,{foot:r.foot})}<p class="sm mut">${r.note}</p></section>`;},
   'ac-un':()=>{const s=secs(PAGES.unearned());return strip(s[0])+s[1]+s[2];},'ac-rev':sx(PAGES.unearned,[3]),
