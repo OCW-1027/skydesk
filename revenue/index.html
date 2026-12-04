@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SkyDesk Revenue — 수입관리</title>
-<meta name="description" content="항공사 수입관리 데모 — 받기 · 심사 · 정산 · 마감을 한 흐름으로. 모든 자료는 가상입니다.">
+<meta name="description" content="항공사 수입관리 데모 — 자료 수신 · 판매 보고 결재 · 심사 · 정산 · 마감을 한 흐름으로. 모든 자료는 가상입니다.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#ffffff">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -235,6 +235,59 @@ main.wide{max-width:1320px;padding-top:22px}
 .sheet-b .x:hover{background:var(--tint)}.calc{font-size:14px}.calc td{padding:6px 8px}.calc td:last-child{text-align:right;white-space:nowrap;font-weight:680}.calc tr.sum td{border-top:1.5px solid var(--ink);font-weight:780}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:70;background:var(--ink);color:#fff;border-radius:10px;padding:11px 16px;font-size:14px;display:flex;gap:14px;align-items:center;max-width:min(92vw,620px);box-shadow:0 8px 26px rgba(0,0,0,.2)}
 .toast[hidden]{display:none}.toast button{border:0;background:none;color:#9be0c8;font-weight:760;cursor:pointer;white-space:nowrap;padding:0}
+/* v0.4 판매 보고(DSR): 사용자 전환 · 결재선 · 자동 대조 · 증빙 · 작성 양식 */
+.whob{display:flex;align-items:center;gap:9px;border:1px solid transparent;background:none;padding:4px 8px 4px 4px;border-radius:999px;cursor:pointer;text-align:left;color:inherit}
+.whob:hover{background:var(--tint);border-color:var(--line)}
+.whob .cv{width:7px;height:7px;border-right:1.6px solid var(--ink3);border-bottom:1.6px solid var(--ink3);transform:rotate(45deg);margin:-4px 2px 0 2px;flex:none}
+body.unit .find{display:none}body.unit .asof{margin-left:auto}
+#dsrF{scroll-margin-top:150px}
+table.stm th,table.stm td{padding-left:4px;padding-right:4px}table.stm th:first-child,table.stm td:first-child{padding-left:10px;text-align:left}table.stm td:first-child{word-break:keep-all}
+.apl{display:flex;align-items:stretch;margin:0 0 18px}
+.apl .ap{flex:1 1 0;min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:#fff}
+.apl .ap span{display:block;font-size:12px;color:var(--ink3);font-weight:650}.apl .ap b{display:block;font-size:15.5px;font-weight:760;line-height:1.4}.apl .ap em{display:block;font-style:normal;font-size:12.5px;color:var(--ink3)}
+.apl .ap.done{background:var(--pri-bg);border-color:#b9d6cc}.apl .ap.done em{color:var(--pri2)}
+.apl .ap.now{border-color:var(--pri);box-shadow:0 0 0 3px rgba(15,110,86,.12)}.apl .ap.now em{color:var(--pri);font-weight:720}
+.apl .ap.ret{background:var(--red-bg);border-color:#e9c1bd}.apl .ap.ret em{color:var(--red);font-weight:720}
+.apl>i{flex:none;width:28px;align-self:center;height:1.5px;background:#b6c3be;position:relative}
+.apl>i::after{content:'';position:absolute;right:0;top:-3.5px;width:7px;height:7px;border-top:1.5px solid #b6c3be;border-right:1.5px solid #b6c3be;transform:rotate(45deg)}
+.dkv{display:grid;grid-template-columns:112px minmax(0,1fr);gap:8px 14px;margin:0;font-size:14.5px}.dkv dt{color:var(--ink3);font-weight:650}.dkv dd{margin:0;min-width:0}
+.chk2{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.chk2 li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line2);font-size:14px}.chk2 li:last-child{border-bottom:0}
+.chk2 .ic{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:12px;background:var(--pri-bg);color:var(--pri)}
+.chk2 .ng{background:#fdf6f5}.chk2 .ng .ic{background:var(--red-bg);color:var(--red)}.chk2 .wn .ic{background:var(--amb-bg);color:var(--amb)}
+.chk2 em{font-style:normal;color:var(--ink3);font-size:13px;margin-left:4px}.chk2 .ng em,.chk2 .ng b{color:var(--red)}.chk2 .wn b{color:var(--amb)}
+.chk2 .rs{font-size:12.5px;font-weight:720;color:var(--pri2);white-space:nowrap}.chk2 .ng .rs{color:var(--red)}.chk2 .wn .rs{color:var(--amb)}
+.dg2{align-items:start;margin:0 0 18px}
+.evg{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px;margin:0 0 12px}
+.evf{margin:0;min-width:0}.evf figcaption{font-size:12.5px;font-weight:680;margin-top:6px;overflow-wrap:anywhere}.evf figcaption .mut{font-weight:500;margin-left:4px}
+.evs{display:block;width:100%;height:auto;border-radius:8px;box-shadow:0 8px 18px -12px rgba(16,40,32,.45)}
+.evs .t1{font:800 18px var(--f);fill:#1c2a26}.evs .t2{font:600 13.5px var(--f);fill:#1c2a26}.evs .t2b{font:800 17px var(--f);fill:#0b5946}.evs .t3{font:600 12px var(--f);fill:#73827c}.evs .wm{font:800 46px var(--f);fill:rgba(15,110,86,.07)}
+.evb{display:block;width:100%;border:1px solid var(--line);border-radius:8px;background:var(--tint);padding:0;cursor:zoom-in;overflow:hidden;aspect-ratio:440/232}
+.evb img{display:block;width:100%;height:100%;object-fit:cover}.evb .pdf{display:grid;place-items:center;height:100%;font-weight:800;color:var(--ink3);font-size:15px}
+.evf.miss div{border:1.5px dashed #e3a39c;border-radius:8px;background:var(--red-bg);color:var(--red);font-weight:760;display:grid;place-items:center;aspect-ratio:440/232}
+.evi{display:block;max-width:100%;height:auto;border-radius:8px;border:1px solid var(--line)}
+.dsf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 22px;margin:0 0 12px}
+.fld2{display:block;min-width:0}.fld2.w{grid-column:1/-1}.fld2>span{display:block;font-weight:680;font-size:13.5px;margin-bottom:4px}
+.fld2>div{display:flex;align-items:center;gap:8px}.fld2 input,.fld2 select{flex:1 1 0;min-width:0;width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:40px;background:#fff}
+.fld2 input:focus,.fld2 select:focus{outline:2px solid var(--pri);outline-offset:-1px}
+.fld2 input[type=number]{text-align:right}.fld2 em{font-style:normal;color:var(--ink3);font-size:13px;flex:none}.fld2 small{display:block;font-size:12.5px;color:var(--ink3);margin-top:3px}
+.evg.ed{grid-template-columns:repeat(2,minmax(0,1fr))}
+.fld2.ro output{flex:1 1 0;min-width:0;border:1px dashed var(--line);border-radius:8px;padding:8px 10px;min-height:40px;background:var(--tint);text-align:right;color:var(--ink2);font-weight:650;display:flex;align-items:center;justify-content:flex-end}
+.chk2 .au{background:var(--tint)}.chk2 .au .ic{background:var(--line2);color:var(--ink3)}.chk2 .au .rs{color:var(--ink3)}
+.evc{border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}.evc.none{border-style:dashed}.evc>b{display:block;font-size:14px;margin-bottom:6px}
+.evc p{margin:0 0 8px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:13.5px}.evc .fn{flex:1 1 100%;overflow-wrap:anywhere;font-weight:620}
+.up{position:relative;overflow:hidden}.up input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+.errl{margin:6px 0 0;padding-left:18px;font-size:14px}.bar.act{margin:14px 0 0}
+.note.demo{border:1px dashed #a9c3de;background:var(--blu-bg);color:var(--ink2)}.note.demo b{color:var(--blu);margin-right:6px}
+.lgd{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px;color:var(--ink3);margin:0 0 16px}.lgd span{display:inline-flex;gap:6px;align-items:center}.lgd i{font-style:normal}
+.stl{display:inline-block;border-radius:999px;line-height:1}.stl:hover{text-decoration:none;box-shadow:0 0 0 2px rgba(15,110,86,.25)}
+.btn.sm{min-height:30px;padding:4px 10px;font-size:13px}
+.acts{display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.ug{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.ub{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 10px;text-align:left;cursor:pointer;min-width:0;color:inherit}
+.ub:hover{background:var(--tint)}.ub.on{border-color:var(--pri);background:var(--pri-bg)}.ub b{display:block;font-size:14px}.ub span{display:block;font-size:12px;color:var(--ink3)}
+.ut{display:grid;gap:6px}.ut>div{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center}.ut>div>span{font-weight:680;font-size:13.5px}
+.sheet-b h3{font-size:14px;margin:14px 0 8px;color:var(--ink2)}
 @media (prefers-reduced-motion:no-preference){.sheet-b{animation:up .16s ease-out}.toast{animation:up .16s ease-out}@keyframes up{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}}
 /* 휴대폰 */
 @media (max-width:860px){
@@ -279,7 +332,15 @@ main.wide{max-width:1320px;padding-top:22px}
   table.rsp td:empty{display:none}
   table.fit{font-size:12px;table-layout:fixed}table.fit th,table.fit td{padding:6px 3px;word-break:break-all}table.fit .old{display:none}
   .sheet-b{padding:20px 16px 16px}.toast{left:10px;right:10px;transform:none;max-width:none}
+  table.stm th:first-child{width:32%}.evg{grid-template-columns:1fr}
+  .mods.c11{grid-template-columns:repeat(4,minmax(0,1fr))}.mods.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .whob{padding:2px 4px 2px 2px;gap:6px}
+  .apl{flex-direction:column}.apl>i{width:1.5px;height:14px;align-self:flex-start;margin-left:24px}.apl>i::after{right:-3px;top:auto;bottom:0;transform:rotate(135deg)}
+  .apl .ap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;padding:8px 12px}.apl .ap span{grid-column:1/-1}.apl .ap em{align-self:center}
+  .dsf{grid-template-columns:1fr;gap:10px}.evg.ed{grid-template-columns:1fr}.dkv{grid-template-columns:92px minmax(0,1fr)}
+  .chk2 li{font-size:13.5px;padding:8px 10px}.ut>div{grid-template-columns:1fr 1fr}.ut>div>span{grid-column:1/-1;margin-top:6px}
 }
+@media print{.top,.mnav,.foot,.toast,.tip,.skip,.note.demo,.crumb,.np,#dsrV,#dsrM,.bar.act,.sheet{display:none!important}main{max-width:none!important;padding:0!important}body{font-size:12px}.apl .ap.now{box-shadow:none}.tw{break-inside:auto}tr,.evf,.chk2{break-inside:avoid}}
 </style>
 </head>
 <body>
@@ -294,7 +355,7 @@ main.wide{max-width:1320px;padding-top:22px}
 <main id="pg" tabindex="-1"><p class="boot">가상 자료를 생성하고 장부를 집계하는 중입니다. 잠시 기다려 주십시오.</p></main>
 <footer class="foot">
   <p>이 화면의 항공사 · 판매처 · 승객 · 금액 · 요율은 모두 <b>가상 자료</b>입니다. 처리 내용은 이 브라우저에만 저장되며, 날짜가 바뀌면 새 자료로 초기화됩니다.</p>
-  <p><button type="button" class="lnk" data-act="reset">데모 초기화</button><span>SkyDesk Revenue v0.3.0</span><span>© ac-note.com</span></p>
+  <p><button type="button" class="lnk" data-act="reset">데모 초기화</button><span>SkyDesk Revenue v0.4.0</span><span>© ac-note.com</span></p>
 </footer>
 <div class="sheet" id="sheet" hidden><div class="sheet-b" role="dialog" aria-modal="true" aria-labelledby="sheetT"><button type="button" class="x" data-act="sheetX" aria-label="닫기">×</button><div id="sheetC"></div></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
@@ -398,11 +459,11 @@ const ENT=[{id:'BSPKR',nm:'BSP 한국',cyc:'P',due:8,fee:0,grp:'BSP'},{id:'BSPJP
   {id:'BSPTH',nm:'BSP 태국',cyc:'P',due:8,fee:0,grp:'BSP',fx:1},{id:'BSPSG',nm:'BSP 싱가포르',cyc:'P',due:8,fee:0,grp:'BSP',fx:1},{id:'BSPAU',nm:'BSP 호주',cyc:'P',due:8,fee:0,grp:'BSP',fx:1},
   {id:'ARC',nm:'ARC 미국',cyc:'W',due:7,fee:0,grp:'BSP',fx:1},{id:'BSPDE',nm:'BSP 독일',cyc:'P',due:8,fee:0,grp:'BSP',fx:1},{id:'BSPFR',nm:'BSP 프랑스',cyc:'P',due:8,fee:0,grp:'BSP',fx:1},
   {id:'CARD',nm:'국내 카드사',cyc:'D',due:3,fee:.021,grp:'카드'},{id:'EASY',nm:'간편결제',cyc:'D',due:2,fee:.026,grp:'카드'},{id:'PG',nm:'해외 카드(PG)',cyc:'W',due:6,fee:.034,grp:'카드'},
-  {id:'API',nm:'제휴 판매사(API)',cyc:'W',due:5,fee:0,grp:'판매사'},{id:'GSA',nm:'베트남 총판(GSA)',cyc:'W',due:7,fee:0,grp:'판매사',fx:1},{id:'CASH',nm:'지점 현금',cyc:'D',due:1,fee:0,grp:'현금'},
+  {id:'API',nm:'제휴 판매사(API)',cyc:'W',due:5,fee:0,grp:'판매사'},{id:'GSA',nm:'베트남 총판(GSA)',cyc:'W',due:7,fee:0,grp:'판매사',fx:1},{id:'CASH',nm:'본사 · 지점 수납(현금 · 계좌이체)',cyc:'D',due:1,fee:0,grp:'현금'},
   {id:'ICH',nm:'타사 정산(ICH)',cyc:'M',due:25,fee:0,grp:'타사'}];
 const EI={};ENT.forEach((e,i)=>EI[e.id]=i);
-/* 판매처: t = D 직판 · B BSP 여행사 · G 총판 · A 제휴 판매사(API) · O 타사 발권, cm = 계약 수수료율(%), br = 본사 · 지점(판매 보고 대상) — 이름 · 코드 모두 가상 */
-const AG=[{id:'WEB',nm:'홈페이지',t:'D'},{id:'APP',nm:'모바일 앱',t:'D'},{id:'CTR',nm:'본사 예약센터',t:'D',man:1,br:'SEL',pos:'KR'},{id:'APT',nm:'인천공항지점',t:'D',man:1,br:'ICN',pos:'KR'}];
+/* 판매처: t = D 직판 · B BSP 여행사 · G 총판 · A 제휴 판매사(API) · O 타사 발권, cm = 계약 수수료율(%), br = 판매 부서(판매 보고 DSR 대상: 본사 발권 · 예약센터 · 지점), cur = 부서 통화 — 이름 · 코드 모두 가상 */
+const AG=[{id:'WEB',nm:'홈페이지',t:'D'},{id:'APP',nm:'모바일 앱',t:'D'},{id:'HQT',nm:'본사 발권 카운터',t:'D',man:1,br:'HQ',pos:'KR'},{id:'CTR',nm:'본사 예약센터',t:'D',man:1,br:'SEL',pos:'KR'},{id:'APT',nm:'인천공항지점',t:'D',man:1,br:'ICN',pos:'KR'}];
 [['NRT','도쿄지점'],['KIX','오사카지점'],['FUK','후쿠오카지점'],['PVG','상하이지점'],['BKK','방콕지점'],['SIN','싱가포르지점'],['SYD','시드니지점'],['LAX','로스앤젤레스지점'],['JFK','뉴욕지점'],['FRA','프랑크푸르트지점'],['CDG','파리지점']]
   .forEach(x=>AG.push({id:'BR-'+x[0],nm:x[1],t:'D',man:1,br:x[0],pos:AP[x[0]].c}));
 const mkB=(pos,ent,pre,list)=>list.forEach((x,i)=>AG.push({id:pre+String(1001+i*37),nm:x[0],t:'B',pos,ent,cm:x[1]}));
@@ -418,6 +479,7 @@ mkB('FR','BSPFR','9965',[['센 보야주',5],['리옹 에투알 트래블',5]]);
 AG.push({id:'99400401',nm:'한강 에어 서비스(다낭 총판)',t:'G',pos:'VN',ent:'GSA',cm:8});
 [['트립온',2],['플라이모아',2],['에어하루',2]].forEach((x,i)=>AG.push({id:'API'+(i+1),nm:x[0],t:'A',ent:'API',cm:x[1]}));
 for(let p=1;p<PRT.length;p++)AG.push({id:'OAL-'+PRT[p].id,nm:PRT[p].nm,t:'O',ent:'ICH',p});
+AG.forEach(a=>{if(a.br)a.cur=CUR_OF[a.pos];});
 const AGT={D:'직판',B:'BSP 여행사',G:'총판(GSA)',A:'제휴 판매사(API)',O:'타사 발권'};
 const agIdx=f=>AG.map((a,i)=>f(a)?i:-1).filter(i=>i>=0);
 const AGS={B:{},API:agIdx(a=>a.t==='A'),GSA:agIdx(a=>a.t==='G'),BR:{},O:[],BRL:agIdx(a=>a.br)};
@@ -460,10 +522,10 @@ function gen(todayStr,seed){
   const seaLF=d=>({P:1.06,S:1,L:.93})[seasOf(d)],dwLF=d=>[1.04,.95,.93,.96,1,1.06,1.05][dowOf(d)];
   const OSA={};OSEG.forEach((o,k)=>(OSA[o.a]=OSA[o.a]||[]).push(k));
   function chanOf(pos,st){ // 판매처
-    const w=pos==='KR'?[['WEB',34],['APP',22],['CTR',3],['APT',1],['API',9],['B',31]]:pos==='JP'?[['WEB',22],['APP',8],['BR',3],['API',10],['B',57]]:pos==='CN'?[['WEB',12],['BR',3],['API',15],['B',70]]
-      :pos==='TH'?[['WEB',20],['BR',3],['API',10],['B',67]]:pos==='VN'?[['WEB',15],['B',85]]:[['WEB',30],['APP',5],['BR',3],['API',17],['B',45]];
+    const w=pos==='KR'?[['WEB',33],['APP',22],['CTR',4],['HQT',1.6],['APT',1.6],['API',8.8],['B',29]]:pos==='JP'?[['WEB',21],['APP',8],['BR',7],['API',10],['B',54]]:pos==='CN'?[['WEB',12],['BR',6],['API',15],['B',67]]
+      :pos==='TH'?[['WEB',20],['BR',7],['API',10],['B',63]]:pos==='VN'?[['WEB',15],['B',85]]:[['WEB',29],['APP',5],['BR',7],['API',16],['B',43]];
     const k=wpick(w);if(k==='B')return pick(AGS.B[pos].length?AGS.B[pos]:AGS.GSA);if(k==='API')return pick(AGS.API);if(k==='BR')return AGS.BR[st]!=null?AGS.BR[st]:0;return AG.findIndex(a=>a.id===k);}
-  function entOf(ag,pos){const a=AG[ag];if(a.ent)return EI[a.ent];if(a.id==='CTR')return R()<.8?EI.CARD:EI.PG;if(a.man)return R()<.5?EI.CASH:pos==='KR'?EI.CARD:EI.PG;
+  function entOf(ag,pos){const a=AG[ag];if(a.ent)return EI[a.ent];if(a.id==='CTR'){const u=R();return u<.16?EI.CASH:u<.84?EI.CARD:EI.PG;}if(a.man)return R()<.5?EI.CASH:pos==='KR'?EI.CARD:EI.PG;
     if(pos==='KR'){const u=R();return u<.66?EI.CARD:u<.88?EI.EASY:EI.PG;}return R()<.85?EI.PG:EI.CARD;}
   function clsOf(lead,grp){if(grp)return 8;const early=lead>45?1:lead>20?.5:0;
     return wpick([[0,2+2*(1-early)],[1,4+3*(1-early)],[2,8],[3,11],[4,15],[5,16+6*early],[6,14+10*early],[7,9+12*early]]);}
@@ -603,7 +665,7 @@ function gen(todayStr,seed){
 RV.gen=gen;
 })(typeof window!=='undefined'?window:globalThis);
 
-/* SkyDesk Revenue — 계산: 쿠폰 상태 · 회계 처리(전표) · 장부 집계 · 정산 대사 · 타사 정산 · 지점 판매 보고 · 자동 심사 · 월 마감 · 보고서 (v0.2)
+/* SkyDesk Revenue — 계산: 쿠폰 상태 · 회계 처리(전표) · 장부 집계 · 정산 대사 · 타사 정산 · 판매 보고(DSR) 결재 · 자동 심사 · 월 마감 · 보고서 (v0.4)
    원칙 ① 판매 = 선수금(부채), 탑승일에 수익 인식 ② 세금 · 공항료 = 예수금 ③ 타사 운항 구간 = 타사 정산 미지급금 ④ 모든 수치는 항공권 한 장의 회계 처리를 합산 */
 (function(G){
 'use strict';
@@ -616,7 +678,7 @@ const AI={};ACC.forEach((a,i)=>AI[a[0]]=i);const nA=ACC.length;
 const A_CASH=AI[1100],A_AR=AI[1200],A_ADM=AI[1230],A_OR=AI[1250],A_BAL=AI[1290],A_UN=AI[2100],A_TAX=AI[2200],A_OP=AI[2300],A_FARE=AI[4100],A_YQ=AI[4110],A_FEE=AI[4200],A_ANC=AI[4210],A_OC=AI[4220],A_EXP=AI[4300],A_ADMR=AI[4400],
   A_COM=AI[5100],A_CARD=AI[5110],A_ISC=AI[5120],A_FX=AI[5900],A_DIFF=AI[5910];
 RV.ACC=ACC;RV.AI=AI;
-RV.newState=()=>({lift:{},rel:{},adm:{},match:{},closed:{},reopen:{},br:{},brq:{},log:[],v:0});
+RV.newState=()=>({lift:{},rel:{},adm:{},match:{},closed:{},reopen:{},dsr:{},dsrq:{},me:'u2',log:[],v:0});
 
 /* 쿠폰 상태: O 사용 전 · F 탑승 · R 환불 · N 노쇼(미사용) · X 유효기간 만료 · W 탑승 확인 대기 */
 const halfOf=(D,i)=>D.ow[i]?D.nc[i]:D.nc[i]>>1;
@@ -642,6 +704,8 @@ function batchOf(e,day){const E=ENT[e];if(E.cyc==='D')return {key:day,end:day};
   if(E.cyc==='W'){const s=day-((dowOf(day)+6)%7);return {key:s,end:s+6};}
   const m=ymOf(day),f=ymFirst(m),dom=day-f+1,p=dom<=7?0:dom<=15?1:dom<=23?2:3;return {key:m*4+p,end:[f+6,f+14,f+22,ymLast(m)][p]};}
 function dueOf(e,end){let d=end+ENT[e].due;if(ENT[e].id==='CASH'){while(dowOf(d)===0||dowOf(d)===6)d++;}return d;}
+const E_CASH=EI.CASH,cashDue=d=>dueOf(E_CASH,d),MINU=c=>c===0||c===1?1:100;     // 현금 입금 기한 = 익영업일 · 통화 최소 단위(원 · 엔 = 1, 그 외 1/100)
+const lastBiz=d=>{while(dowOf(d)===0||dowOf(d)===6)d--;return d;},prevBiz=d=>lastBiz(d-1);
 
 /* 항공권 한 장의 회계 처리 — cb(일자, 계정, 금액(+차변 / −대변), 사건, 쿠폰, 제휴 항공사) */
 function post(D,S,i,cb){
@@ -671,20 +735,20 @@ RV.post=post;
 /* 장부 집계 ①: 항공권 전체 훑기(무거움) — 탑승 자료 수신 · 보류 해제 때만 다시 계산 */
 function buildBase(D,S){
   const T=D.T,F0=D.F0,B={ma:new Map(),bal:new Float64Array(nA),bm:new Map(),rev:new Map(),sale:new Map(),salePos:new Map(),saleSm:new Map(),taxFl:new Map(),un:new Map(),cnt:{O:0,F:0,R:0,N:0,X:0,W:0},
-    cons:{sold:0,flown:0,oal:0,rf:0,exp:0},unBal:0,taxOpen:0,taxFlown:0,taxExp:0,heldN:0,heldAmt:0,wAmt:0,nsAmt:0,expSoon:0,evm:new Map(),dayRev:new Float64Array(T-F0+1),ichO:new Map(),ichI:new Map(),brSys:new Map()};
+    cons:{sold:0,flown:0,oal:0,rf:0,exp:0},unBal:0,taxOpen:0,taxFlown:0,taxExp:0,heldN:0,heldAmt:0,wAmt:0,nsAmt:0,expSoon:0,evm:new Map(),dayRev:new Float64Array(T-F0+1),ichO:new Map(),ichI:new Map(),dsrSys:new Map()};
   const mrow=m=>{let r=B.ma.get(m);if(!r){r=new Float64Array(nA);B.ma.set(m,r);}return r;};
   const madd=(M,k,v)=>M.set(k,(M.get(k)||0)+v);
   const EVK={iss:'sold',fl:'flown',ofl:'oal',rf:'rf',exp:'exp'};
-  let ce=0;
+  let ce=0,cag=0;
   const cb=(day,acc,amt,ev,k,p)=>{const m=ymOf(day);mrow(m)[acc]+=amt;B.bal[acc]+=amt;
-    if(acc===A_AR){const b=batchOf(ce,day),id=ENT[ce].id+':'+b.key;let x=B.bm.get(id);if(!x){x={id,e:ce,key:b.key,end:b.end,due:dueOf(ce,b.end),amt:0,n:0};B.bm.set(id,x);}x.amt+=amt;x.n++;}
+    if(acc===A_AR){const b=batchOf(ce,day),cash=ce===E_CASH,id=cash?'CASH:'+day+':'+cag:ENT[ce].id+':'+b.key;      // 본사 · 지점 수납분은 부서 · 영업일 단위(DSR 1건 = 정산 1회차)
+      let x=B.bm.get(id);if(!x){x={id,e:ce,key:b.key,end:b.end,due:dueOf(ce,b.end),amt:0,n:0};if(cash)x.ag=cag;B.bm.set(id,x);}x.amt+=amt;x.n++;}
     else if(acc===A_UN){const s=ev==='iss'?-amt:amt;B.cons[EVK[ev]]+=s;madd(B.evm,m+'|'+ev,s);}
     else if(acc===A_OR)madd(B.ichO,m*10+p,amt);
     else if(acc===A_OP)madd(B.ichI,m*10+p,-amt);};
-  const brDay=T-15;
   for(let i=0;i<D.n;i++){
     if(held(D,S,i)){B.heldN++;B.heldAmt+=D.pd[i];continue;}
-    ce=D.ent[i];post(D,S,i,cb);
+    ce=D.ent[i];cag=D.ag[i];post(D,S,i,cb);
     const nc=D.nc[i],it=D.it[i],iss=D.iss[i],ag=D.ag[i];let v=0,tx=0;
     for(let k=0;k<nc;k++){const st=cst(D,S,i,k),day=D.dd[k][i],f=D.ff[k][i],q=D.qq[k][i],a=D.aa[k][i],t=D.tt[k][i],cv=f+q+a,sg=D.sg[k][i];
       v+=cv;tx+=t;
@@ -698,13 +762,19 @@ function buildBase(D,S){
     const im=ymOf(iss),sk=im*1000+ag;let s=B.sale.get(sk);if(!s){s={amt:0,tax:0,n:0,cm:0,rf:0};B.sale.set(sk,s);}s.amt+=v;s.tax+=tx;s.n++;s.cm+=D.cm[i];if(D.rf[i])s.rf++;
     const pk=im*100+D.pos[i];let ps=B.salePos.get(pk);if(!ps){ps={n:0,amt:0,dir:0};B.salePos.set(pk,ps);}ps.n++;ps.amt+=v;if(AG[ag].t==='D')ps.dir+=v;
     const mk=im*10+D.sm[i];let ms=B.saleSm.get(mk);if(!ms){ms={n:0,amt:0};B.saleSm.set(mk,ms);}ms.n++;ms.amt+=v;
-    if(AG[ag].br){   // 본사 · 지점 판매(판매 보고 대조용)
-      if(iss>=brDay){const key=ag+'|'+iss;let x=B.brSys.get(key);if(!x){x={n:0,cash:0,card:0,rf:0,last:0};B.brSys.set(key,x);}x.n++;if(ENT[D.ent[i]].id==='CASH')x.cash+=D.pd[i];else{x.card+=D.pd[i];x.last=D.pd[i];}}
-      if(D.rf[i]>=brDay){const key=ag+'|'+D.rf[i];let x=B.brSys.get(key);if(!x){x={n:0,cash:0,card:0,rf:0,last:0};B.brSys.set(key,x);}const k0=D.rfs[i]===1?0:halfOf(D,i);let V=0;for(let k=k0;k<nc;k++)V+=cval(D,i,k)+D.tt[k][i];x.rf+=V-D.rfp[i]-D.nsp[i];}}
+    if(AG[ag].br){   // 판매 부서(DSR): 발권 · 변경 · 환불을 결제 수단별로 집계 — 부서 통화 금액은 발권 월 적용 환율로 환산
+      const fop=D.ent[i]===E_CASH?0:1,c=AG[ag].cur||0,fx=c?RV.fxOf(c,im):1,mn=MINU(c);
+      const put=(day,t,krw)=>{const key=ag+'|'+day;let x=B.dsrSys.get(key);if(!x){x={n:[0,0,0],K:[0,0,0,0,0,0],L:[0,0,0,0,0,0],ln:[]};B.dsrSys.set(key,x);}
+        const l=c?Math.round(krw/fx*mn):krw;x.n[t]++;x.K[t*2+fop]+=krw;x.L[t*2+fop]+=l;x.ln.push([i,t,fop,krw,l]);};
+      put(iss,0,D.pd[i]-D.cm[i]);if(D.cg[i])put(D.cg[i],1,D.cgf[i]);
+      if(D.rf[i]){const k0=D.rfs[i]===1?0:halfOf(D,i);let V=0;for(let k=k0;k<nc;k++)V+=cval(D,i,k)+D.tt[k][i];put(D.rf[i],2,V-D.rfp[i]-D.nsp[i]);}}
   }
-  // 판매 보고 가상 오류 대상: 3일 전 현금 판매가 가장 많은 지점 · 2일 전 카드 판매가 가장 많은 지점
-  let b1=-1,b2=-1,m1=20000,m2=0;for(const ag of RV.AGS.BRL){const x=B.brSys.get(ag+'|'+(T-3)),y=B.brSys.get(ag+'|'+(T-2));if(x&&x.cash>m1){m1=x.cash;b1=ag;}if(y&&y.last>m2&&y.n>1){m2=y.last;b2=ag;}}
-  B.brx=[b1,b2];
+  // 판매 보고 가상 상황: 직전 영업일 입금분 가운데 현금 부족 · 입금액 오기 · 증빙 미첨부 · 기한 경과 미제출, 그 전 영업일 입금분 가운데 반려 1건
+  const LB=lastBiz(T),P1=prevBiz(LB),P2=prevBiz(P1),used=new Set(),X={};
+  const cand=(due,f)=>{let best=null,bv=0;for(const [key,x] of B.dsrSys){const q=key.split('|'),ag=+q[0],d=+q[1];if(d>=T||cashDue(d)!==due||used.has(ag))continue;const v=f(x);if(v>bv){bv=v;best=key;}}if(best)used.add(+best.split('|')[0]);return best;};
+  const cashOf=x=>x.L[0]+x.L[2]-x.L[4];
+  X.short=cand(P1,cashOf);X.typo=cand(P1,cashOf);X.noatt=cand(P1,cashOf);X.late=cand(P1,cashOf);X.ret=cand(P2,cashOf);
+  B.dsrX=X;B.dsrCal={LB,P1,P2};
   return B;
 }
 /* 장부 집계 ②: 세금 납부 · 정산 입금 · 타사 정산(가벼움) — 처리할 때마다 다시 계산 */
@@ -726,7 +796,13 @@ function build(D,S){
   const bl=[...B.bm.values()].map(b=>Object.assign({},b)).sort((a,b)=>a.e-b.e||a.end-b.end);
   const pickLast=(e,nth)=>{const x=bl.filter(b=>b.e===e&&b.due<=T&&b.amt>0);return x[x.length-1-nth];};
   const late=pickLast(EI.GSA,0),over=pickLast(EI.API,1),short=bl.find(b=>b.e===EI.CARD&&b.end===ymFirst(D.M0-1)+11);
+  const dc=new Map();L.dsr=(ag,d)=>{const k=ag+'|'+d;let o=dc.get(k);if(!o){o=dsrDoc(D,S,B,ag,d);dc.set(k,o);}return o;};
   for(const b of bl){const E=ENT[b.e];b.fee=E.fee?Math.round(b.amt*E.fee):0;b.exp=b.amt-b.fee;b.dep=null;b.diff=0;b.res=S.match[b.id]||null;
+    if(b.e===E_CASH){const o=L.dsr(b.ag,b.end);b.doc=o.st;      // 본사 · 지점 수납분: 수입관리 담당자가 DSR을 승인해야 입금 확정
+      if(o.st!=='ok'){if(b.due>T)b.st='wait';else{b.st='late';b.dep=0;b.diff=-b.exp;}continue;}
+      const dep=o.depK,day=Math.min(T,o.rep.cash>0?o.rep.depDay:b.due);b.dep=dep;b.diff=dep-b.exp;b.st=b.diff===0?'ok':b.diff<0?'short':'over';
+      pst(day,A_CASH,dep);pst(day,A_AR,-dep);if(b.diff&&b.res&&b.res.why==='pl'){pst(T,A_DIFF,-b.diff);pst(T,A_AR,b.diff);}
+      continue;}
     if(b.due>T){b.st='wait';continue;}
     if(b===late){b.st='late';b.dep=0;b.diff=-b.exp;continue;}
     let dep=b.exp;if(E.fx)dep=Math.round(b.exp*(1+((hash(b.key*3+b.e)%121)-60)/10000));
@@ -743,21 +819,66 @@ RV.build=build;
 const arOf=b=>b.st==='wait'||b.st==='late'?b.amt:(b.st==='short'||b.st==='over')&&!(b.res&&b.res.why==='pl')?-b.diff:0;
 RV.arOf=arOf;
 
-/* ── 본사 · 지점 판매 보고: 지점이 제출한 일일 판매 보고와 예약 시스템 자료 대조 ── */
-const Z0={n:0,cash:0,card:0,rf:0,last:0};
-function brSent(D,L,ag,d){ // 지점이 송부한 보고서(가상) — 대부분 예약 시스템과 같고, 일부는 오류 포함
-  const sys=L.brSys.get(ag+'|'+d)||Z0,r={n:sys.n,cash:sys.cash,card:sys.card,rf:sys.rf};
-  if(d===D.T-3&&ag===L.brx[0])r.cash-=12000;
-  if(d===D.T-2&&ag===L.brx[1]){r.n-=1;r.card-=sys.last;}
-  if(d===D.T-1&&hash(ag*977+d*13)%100<9&&sys.cash>30000)r.cash-=5000;
+/* ── 판매 보고(DSR): 판매 부서 작성 · 증빙 첨부 → 부서장 결재 → 수입관리 검증 · 승인 ──
+   상태: nil 실적 없음 · none 미작성 · draft 작성 중 · sub 결재 대기 · rcv 검증 대기 · ret 반려 · ok 승인
+   판매 부서는 현금(계좌이체 포함)만 입력한다 — 카드 결제분은 카드 승인 자료에서 자동 반영(입력 · 증빙 없음)
+   금액(rep): 부서 통화 최소 단위 — cash 현금 실사액 · dep 입금액 · depDay 입금일 */
+const ZS={n:[0,0,0],K:[0,0,0,0,0,0],L:[0,0,0,0,0,0],ln:[]};
+const SHORTL=[12000,1300,6000,30000,900,1200,1300,800],TYPOL=[90000,9000,45000,270000,9000,9000,9000,9000];      // 가상 현금 부족액 · 입금액 오기 차액(통화별 최소 단위)
+const netL=(x,f)=>x.L[f]+x.L[2+f]-x.L[4+f],netK=(x,f)=>x.K[f]+x.K[2+f]-x.K[4+f];
+const hmOf=(h,a,b)=>{const m=a*60+(h>>>0)%((b-a)*60);return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');};
+function dsrBank(D,B,ag,d){ // 거래 은행 입금 내역(가상): 현금 순수납액이 익영업일에 부서 수납 계좌로 입금
+  const sys=B.dsrSys.get(ag+'|'+d);if(!sys)return null;const c=netL(sys,0),due=cashDue(d);if(c<=0||due>D.T)return null;
+  let amt=c;if(ag+'|'+d===B.dsrX.short&&c>SHORTL[AG[ag].cur||0])amt=c-SHORTL[AG[ag].cur||0];return {day:due,amt};}
+function dsrDoc(D,S,B,ag,d){
+  const key=ag+'|'+d,T=D.T,sys=B.dsrSys.get(key)||ZS,c=AG[ag].cur||0,due=cashDue(d),cashL=netL(sys,0),cardL=netL(sys,1),X=B.dsrX,LB=B.dsrCal.LB;
+  const o={key,ag,day:d,cur:c,sys,due,cashL,cardL,cashK:netK(sys,0),cardK:netK(sys,1),bank:dsrBank(D,B,ag,d),x:null,user:0};
+  for(const k in X)if(X[k]===key)o.x=k;
+  const u=S.dsr[key];
+  if(u){o.st=u.st;o.rep=u.rep;o.att=u.att||[];o.steps=u.steps||[];o.user=1;}
+  else if(!sys.ln.length){o.st='nil';o.rep=null;o.att=[];o.steps=[];}
+  else{const h=hash(ag*977+d*13),W='w'+ag,M='m'+ag,truth={cash:cashL,dep:Math.max(0,cashL),depDay:due,why:'',memo:''};
+    const stp=(a,usr,t,m)=>({a,u:usr,day:due,hm:t,m:m||''}),sub=[stp('submit',W,hmOf(h,9,11)),stp('approve',M,hmOf(h>>>3,11,13))];
+    let att=[];if(cashL>0)att.push({k:'bank',seed:1});
+    let st='none',rep=null,steps=[];
+    if(o.x==='late'){att=[];}
+    else if(o.x==='short'&&cashL>SHORTL[c]){rep=Object.assign({},truth,{cash:cashL-SHORTL[c],dep:cashL-SHORTL[c],why:'현금 시재 부족 — 거스름돈 지급 착오로 추정되며 담당자 확인 중입니다.'});st='rcv';steps=sub;}
+    else if(o.x==='typo'){rep=Object.assign({},truth,{dep:cashL+TYPOL[c]});st='rcv';steps=sub;}
+    else if(o.x==='noatt'){rep=truth;st='rcv';steps=sub;att=att.filter(a=>a.k!=='bank');}
+    else if(o.x==='ret'){rep=truth;st='ret';if(att[0])att[0]={k:'bank',seed:1,wrong:1};steps=sub.concat([stp('return','u3',hmOf(h>>>5,14,16),'첨부한 입금증이 다른 영업일 입금분입니다. 해당 영업일 입금증으로 교체해 주십시오.')]);}
+    else if(due<LB){rep=truth;st='ok';steps=sub.concat([stp('ok',h%3?'u3':'u2',hmOf(h>>>5,14,17))]);}
+    else if(due===LB){const r=h%100;if(r<14)att=[];else if(r<26){rep=truth;st='sub';steps=[sub[0]];}else{rep=truth;st='rcv';steps=sub;}}
+    else att=[];
+    o.st=st;o.rep=rep;o.att=att;o.steps=steps;}
+  o.open=o.st!=='ok'&&o.st!=='nil';o.over=o.open&&due<T?T-due:0;      // 입금 기한 경과 일수
+  if(o.st==='ok'){const r=o.rep,setL=r.cash>0?r.dep:r.cash;o.depK=setL===cashL?o.cashK:o.cashK+Math.round((setL-cashL)/MINU(c)*(c?RV.fxOf(c,ymOf(d)):1));}
+  return o;}
+/* 자동 대조: soft = 승인 가능(과부족 이관 · 참고), 그 외 불일치는 반려 대상 */
+function dsrCheck(o){const r=[],p=o.rep;if(!p)return r;const need=p.cash>0,b=o.bank;
+  r.push({k:'cash',nm:'현금 실사액 = 시스템 현금 순수납액',ok:p.cash===o.cashL,soft:1,d:p.cash-o.cashL});
+  r.push({k:'dep',nm:'입금액 = 현금 실사액',ok:p.dep===Math.max(0,p.cash),d:p.dep-Math.max(0,p.cash)});
+  r.push({k:'bank',nm:'은행 입금 내역 일치',ok:!need||(!!b&&b.amt===p.dep&&b.day===p.depDay),txt:!need?'입금 대상 없음':!b?'은행 입금 내역 미수신':b.amt!==p.dep?'입금액 불일치':b.day!==p.depDay?'입금일 불일치':''});
+  const hasB=o.att.some(a=>a.k==='bank');
+  r.push({k:'att',nm:'증빙 첨부(통장 사본 · 입금증)',ok:!need||hasB,txt:!need?'입금 대상 없음':hasB?'':'미첨부'});
+  const sb=o.steps.find(x=>x.a==='submit');r.push({k:'due',nm:'제출 기한(익영업일) 준수',ok:!sb||sb.day<=o.due,soft:1,info:1,d:sb?sb.day-o.due:0});
   return r;}
-function brRow(D,S,L,ag,d){const key=ag+'|'+d,sys=L.brSys.get(key)||Z0,u=S.br[key];let rep=null;
-  if(u)rep=u;else if(!(d===D.T-1&&hash(ag*977+d*13)%100<24))rep=brSent(D,L,ag,d);
-  const o={key,ag,day:d,sys,rep,q:S.brq[key]||null};
-  if(!rep)o.st='none';else{o.dn=rep.n-sys.n;o.dv=(rep.cash+rep.card-rep.rf)-(sys.cash+sys.card-sys.rf);o.dc=rep.cash-sys.cash;o.st=o.dn||o.dv||o.dc?'diff':'ok';}
-  o.open=o.st==='none'||(o.st==='diff'&&!o.q);return o;}
-function brRows(D,S,L,days){const out=[];for(const ag of RV.AGS.BRL)for(let d=D.T-(days||7);d<=D.T-1;d++)out.push(brRow(D,S,L,ag,d));return out;}
-Object.assign(RV,{brSent,brRow,brRows});
+const dsrHard=o=>dsrCheck(o).filter(x=>!x.ok&&!x.soft),dsrSoft=o=>dsrCheck(o).filter(x=>!x.ok&&x.soft&&!x.info);
+function dsrList(D,L,from,to,ags){const out=[];for(const ag of ags||RV.AGS.BRL)for(let d=from;d<=to;d++)out.push(L.dsr(ag,d));return out;}
+const dsrOpen=(D,L)=>dsrList(D,L,D.T-21,D.T-1).filter(o=>o.open);
+/* 처리: save 임시 저장 · submit 결재 상신 · approve 부서장 결재 · reject 부서장 반려 · ok 수입관리 승인 · return 수입관리 반려 */
+const DSR_TO={save:'draft',submit:'sub',approve:'rcv',reject:'ret',ok:'ok',return:'ret'};
+function dsrAct(D,S,L,key,act,o){o=o||{};const q=key.split('|'),cur=L.dsr(+q[0],+q[1]);
+  const n={st:DSR_TO[act],rep:o.rep||(cur.rep?Object.assign({},cur.rep):null),att:(o.att||cur.att).map(a=>Object.assign({},a)),steps:cur.steps.map(x=>Object.assign({},x))};
+  if(act!=='save')n.steps.push({a:act==='submit'&&cur.steps.some(x=>x.a==='submit')?'resubmit':act,u:o.u||'',day:D.T,hm:o.hm||'',m:o.m||''});
+  S.dsr[key]=n;delete S.dsrq[key];}
+/* 데모 도구: 판매 부서 단계(작성 · 증빙 · 결재)를 가상으로 진행해 검증 대기로 이동 */
+function dsrSim(D,S,L,hm){let n=0;for(const o of dsrOpen(D,L)){if(o.st==='rcv'||o.due>D.T)continue;const W='w'+o.ag,M='m'+o.ag,att=[];
+    if(o.cashL>0)att.push({k:'bank',seed:1});
+    const steps=o.steps.map(x=>Object.assign({},x)),re=steps.some(x=>x.a==='submit');
+    if(o.st!=='sub')steps.push({a:re?'resubmit':'submit',u:W,day:D.T,hm,m:o.st==='ret'?'지적 사항을 보완했습니다.':''});steps.push({a:'approve',u:M,day:D.T,hm,m:''});
+    S.dsr[o.key]={st:'rcv',rep:{cash:o.cashL,dep:Math.max(0,o.cashL),depDay:Math.min(D.T,o.due),why:'',memo:''},att,steps};delete S.dsrq[o.key];n++;}
+  return n;}
+Object.assign(RV,{dsrDoc,dsrCheck,dsrHard,dsrSoft,dsrList,dsrOpen,dsrAct,dsrSim,dsrBank,cashDue,MINU,lastBiz,prevBiz,netL,netK});
 
 /* ── 자동 심사: 규칙표로 기대값을 재계산해 실제와 비교(가상 위반 표시는 참조하지 않음) ── */
 const RULES={fare:{nm:'운임 미달',cat:'fare',why:'공시 운임(또는 승인 운임 · 이원 운임)보다 낮은 금액으로 발권'},auth:{nm:'승인 번호 조건 위반',cat:'fare',why:'승인 번호의 등급 · 지역 · 노선 · 판매처 · 탑승 기간 조건에 부합하지 않음'},
@@ -852,9 +973,10 @@ function closeCheck(D,S,L,m){const T=D.T,first=ymFirst(m),last=ymLast(m),st=[];
   st.push({k:'lift',nm:'탑승 자료',ok:!lm.length&&T>last,txt:T<=last?'당월 운항이 종료되지 않았습니다':lm.length?lm.length+'편 미수신':'전편 수신 완료',go:'in'});
   const hm=D.holds.filter(h=>!S.rel[h.id]&&h.day>=first&&h.day<=last);
   st.push({k:'sale',nm:'판매 자료',ok:!hm.length,txt:hm.length?hm.reduce((s,h)=>s+h.rows.length,0)+'건 보류 중':'보류 없음',go:'in'});
-  const br=brRows(D,S,L,14).filter(x=>x.open&&x.day>=first&&x.day<=last);
-  st.push({k:'br',nm:'지점 판매 보고',ok:!br.length,txt:br.length?'미제출 · 불일치 '+br.length+'건':'전 지점 일치',go:'br'});
-  const bm=L.batches.filter(b=>b.end>=first&&b.end<=last&&(b.st==='short'||b.st==='over'||b.st==='late')&&!b.res);
+  let dn=0;for(const ag of RV.AGS.BRL)for(let d=first;d<=Math.min(last,T-1);d++)if(L.dsr(ag,d).open)dn++;
+  const dq=L.batches.filter(b=>b.e===E_CASH&&b.end>=first&&b.end<=last&&(b.st==='short'||b.st==='over')&&!b.res).length;
+  st.push({k:'dsr',nm:'판매 보고(DSR)',ok:!dn&&!dq,txt:dn||dq?[dn&&'미승인 '+dn+'건',dq&&'과부족 미처리 '+dq+'건'].filter(Boolean).join(' · '):'전 부서 승인 완료',go:'dsr'});
+  const bm=L.batches.filter(b=>b.e!==E_CASH&&b.end>=first&&b.end<=last&&(b.st==='short'||b.st==='over'||b.st==='late')&&!b.res);
   st.push({k:'rec',nm:'정산 대사',ok:!bm.length,txt:bm.length?'불일치 '+bm.length+'건':'불일치 없음',go:'st'});
   const fs=audit(D).filter(f=>f.day>=first&&f.day<=last&&!held(D,S,f.i)&&admState(D,S,f).st==='new');
   st.push({k:'aud',nm:'심사',ok:true,warn:fs.length>0,txt:fs.length?'처리 대기 '+fs.length+'건(마감 가능 — 익월 조정)':'처리 대기 없음',go:'au'});
@@ -934,7 +1056,7 @@ RV.fltDay=(D,S,day)=>{const R=new Map();
   return [...R.values()];};
 })(typeof window!=='undefined'?window:globalThis);
 
-/* SkyDesk Revenue — 화면 공통: 상태 · 경로 · 도우미 · 그래프 (v0.2) */
+/* SkyDesk Revenue — 화면 공통: 상태 · 사용자 · 도우미 · 그래프 (v0.4) */
 (function(){
 'use strict';
 const RV=window.RV,{ROUTES,AG,ENT,AP,dstr,ymOf,ymFirst,ymLast,dowOf,AI}=RV;
@@ -975,13 +1097,16 @@ const GL=U.GL={
   '인터라인':'자사 항공권에 타사 운항 구간을 포함해 판매하거나, 타사 항공권 소지 승객을 자사 편에 탑승시키는 연결 운송입니다. 운송한 항공사가 발권한 항공사에 해당 구간 금액을 청구합니다.',
   '공동운항':'한 항공사가 운항하는 편에 다른 항공사가 자사 편명을 붙여 판매하는 방식(코드셰어)입니다. 정산은 인터라인과 같은 절차로 처리합니다.',
   '타사 정산':'항공사 간 청구액과 피청구액을 월 단위로 상계해 순액만 주고받는 절차입니다. IATA 정산소(ICH)를 이용합니다.',
-  '판매 보고':'본사 · 지점이 매일 제출하는 판매 실적 보고(판매 건수, 현금 · 카드 판매액, 환불액)입니다. 예약 시스템 자료와 대조해 누락과 현금 과부족을 확인합니다.'};
+  '판매 보고':'판매 부서(본사 발권 · 예약센터 · 지점)가 영업일마다 작성하는 일일 판매 보고(DSR, Daily Sales Report)입니다. 현금 · 계좌이체 수납분의 실사액과 은행 입금 내역을 보고하고 통장 사본을 첨부합니다. 카드 결제분은 카드 승인 자료에서 자동으로 반영하므로 입력하지 않습니다.',
+  'DSR':'일일 판매 보고(Daily Sales Report)입니다. 판매 부서 작성 → 부서장 결재 → 본사 수입관리 담당자 검증 · 승인 순서로 처리하며, 승인해야 현금 입금이 장부에 확정됩니다.',
+  '과부족':'현금 실사액(실제 입금액)이 시스템상 현금 순수납액과 다른 경우의 차액입니다. 부족액은 변상 입금을 요청하거나 손익으로 처리합니다.',
+  '결재':'작성한 문서를 상급자가 검토해 승인하는 절차입니다. DSR은 부서장이 결재한 뒤 본사 수입관리팀으로 접수됩니다.'};
 const T=U.T=(k,txt)=>`<button type="button" class="term" data-act="term" data-k="${k}">${txt||k}</button>`;
 
 /* 표: cols = [{h, a:'r'|'c', cls}], rows = [[cell…]] — 휴대폰에서는 카드형으로 전환 */
 U.tbl=(cols,rows,o)=>{o=o||{};const td=(c,j)=>{const a=cols[j]||{};if(c&&c.raw)return c.raw;return `<td data-l="${esc((a.h||'').replace(/<br>/g,' '))}" class="${a.a==='r'?'num ':a.a==='c'?'c ':''}${a.cls||''}">${c==null?'':c}</td>`;};
   return `<div class="tw"><table class="${o.cls||'rsp'}"><thead><tr>${cols.map(c=>`<th${c.w?` style="width:${c.w}"`:''} class="${c.cls||''}">${c.h}</th>`).join('')}</tr></thead><tbody>${
-    rows.length?rows.map(r=>`<tr class="${r.go?'go ':''}${r.cls||''}"${r.go?` data-go="${r.go}" tabindex="0"`:''}>${(r.c||r).map((c,j)=>td(c,j)).join('')}</tr>`).join(''):`<tr><td colspan="${cols.length}" class="c mut" style="padding:22px">${o.empty||'해당 자료가 없습니다.'}</td></tr>`}</tbody>${
+    rows.length?rows.map(r=>`<tr class="${r.go?'go ':''}${r.cls||''}"${r.go?` data-go="${r.go}" tabindex="0"`:''}>${(r.c||r).map((c,j)=>td(c,j)).join('')}</tr>`).join(''):`<tr><td colspan="${cols.length}" class="c mut full" style="padding:22px;text-align:center!important">${o.empty||'해당 자료가 없습니다.'}</td></tr>`}</tbody>${
     o.foot?`<tfoot><tr>${o.foot.map((c,j)=>td(c,j)).join('')}</tr></tfoot>`:''}</table></div>`;};
 U.segSel=(key,opts,cur)=>`<div class="seg-sel" role="group">${opts.map(o=>`<button type="button" data-act="set" data-k="${key}" data-v="${o[0]}" class="${String(o[0])===String(cur)?'on':''}" aria-pressed="${String(o[0])===String(cur)}">${o[1]}${o[2]!=null?`<b>${o[2]}</b>`:''}</button>`).join('')}</div>`;
 U.sel=(key,opts,cur,lab)=>`<select data-set="${key}" aria-label="${lab||''}">${opts.map(o=>`<option value="${o[0]}"${String(o[0])===String(cur)?' selected':''}>${esc(o[1])}</option>`).join('')}</select>`;
@@ -1001,17 +1126,31 @@ U.dl=(name,rows)=>{const csv='﻿'+rows.map(r=>r.map(c=>{c=String(c==null?'':c);
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);};
 
 /* 상태 */
-const KEY='sdr-state-v2';
+const KEY='sdr-state-v4';
 const A=U.A={D:null,S:null,L:null,adm:null,fs:null,undo:null,ASOF};
-const P=U.P={dash:{m:null},gn:60,rp2:{fday:null},flowM:null,in:{tab:'data'},tx:{q:'',t:'',cont:'',rt:'',sm:'',st:'',per:'',n:40},au:{tab:'new',rule:'',n:30},st:{ent:''},cl:{m:null},rp:{k:'chart',m:null,day:null},un:{}};
+const P=U.P={dsr:{n:7,m:null,all:0},dash:{m:null},gn:60,rp2:{fday:null},flowM:null,in:{tab:'data'},tx:{q:'',t:'',cont:'',rt:'',sm:'',st:'',per:'',n:40},au:{tab:'new',rule:'',n:30},st:{ent:''},cl:{m:null},rp:{k:'chart',m:null,day:null},un:{}};
 function loadS(){try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&o.asof===ASOF&&o.S)return Object.assign(RV.newState(),o.S);}catch(e){}return RV.newState();}
 function saveS(){try{localStorage.setItem(KEY,JSON.stringify({asof:ASOF,S:A.S}));}catch(e){}}
+U.saveS=saveS;
 function recalc(){A.L=RV.build(A.D,A.S);A.adm=RV.admLedger(A.D,A.S,A.L);A.inC=null;}
-U.act=(label,fn)=>{const prev=JSON.stringify(A.S);fn(A.S);A.S.v++;(A.S.log=A.S.log||[]).push({t:Date.now(),m:label});if(A.S.log.length>300)A.S.log.shift();recalc();saveS();A.undo=prev;U.render();U.toast(label,true);};
+U.act=(label,fn)=>{const prev=JSON.stringify(A.S);fn(A.S);A.S.v++;(A.S.log=A.S.log||[]).push({t:Date.now(),m:label,u:A.S.me});if(A.S.log.length>300)A.S.log.shift();recalc();saveS();A.undo=prev;U.render();U.toast(label,true);};
 U.fst=f=>RV.admState(A.D,A.S,f);
 U.liveFs=()=>A.fs.filter(f=>!RV.held(A.D,A.S,f.i));
-U.mism=()=>A.L.batches.filter(b=>(b.st==='short'||b.st==='over'||b.st==='late')&&!b.res);
-U.brOpen=()=>RV.brRows(A.D,A.S,A.L,7).filter(x=>x.open);
+U.mism=()=>A.L.batches.filter(b=>b.e!==RV.EI.CASH&&(b.st==='short'||b.st==='over'||b.st==='late')&&!b.res);
+/* 사용자(가상): 본사 6명 + 판매 부서별 판매 담당 · 부서장 — S.me가 현재 사용자 */
+const HQU=[['u1','한서윤','수입관리팀','팀장','관리자'],['u2','김도현','수입관리팀','심사 담당','심사'],['u3','이하늘','수입관리팀','정산 담당','정산'],['u4','박지우','재무회계팀','회계 담당','회계'],['u5','정유나','수입관리팀','자료 관리 담당','수신'],['u6','최민재','영업기획팀','기획 담당','조회']];
+const WNM=['오세린','문가람','배준서','임소율','강다온','윤해솔','서하람','조은별','백시온','남기윤','황예솔','권도윤','송이든','안채린'],MNM=['장민석','류성호','차은석','한지석','고영진','신재헌','노현욱','전상민','허준기','표승민','곽동욱','엄태성','방기현','설우진'];
+U.USERS={};U.HQU=HQU.map(x=>x[0]);HQU.forEach(x=>U.USERS[x[0]]={id:x[0],nm:x[1],dept:x[2],title:x[3],role:x[4]});
+RV.AGS.BRL.forEach((ag,k)=>{const a=AG[ag],mt=a.id==='CTR'?'센터장':a.id==='HQT'?'파트장':'지점장';
+  U.USERS['w'+ag]={id:'w'+ag,nm:WNM[k%WNM.length],dept:a.nm,title:'판매 담당',role:'판매 담당',unit:ag};U.USERS['m'+ag]={id:'m'+ag,nm:MNM[k%MNM.length],dept:a.nm,title:mt,role:'부서장',unit:ag};});
+U.me=()=>U.USERS[A.S&&A.S.me]||U.USERS.u2;
+U.uOf=id=>U.USERS[id]||{nm:'—',dept:'',title:''};
+U.canVerify=()=>{const r=U.me().role;return r==='관리자'||r==='심사'||r==='정산';};
+/* 판매 보고(DSR) 미결 */
+U.dsrOpen=()=>RV.dsrOpen(A.D,A.L);
+U.dsrRcv=()=>U.dsrOpen().filter(o=>o.st==='rcv');
+U.dsrLate=()=>U.dsrOpen().filter(o=>o.st!=='rcv'&&o.st!=='ret'&&o.over>0&&!A.S.dsrq[o.key]);
+U.dsrDiff=()=>A.L.batches.filter(b=>b.e===RV.EI.CASH&&(b.st==='short'||b.st==='over')&&!b.res);
 
 /* 할 일 목록(오늘 화면 · 메뉴 건수) */
 U.todos=()=>{const {D,S,L}=A,t=[];
@@ -1019,8 +1158,10 @@ U.todos=()=>{const {D,S,L}=A,t=[];
   if(lm.length)t.push({lv:'red',stp:'수신',go:'in',set:'in.tab=data',h:`탑승 자료 ${lm.length}편 미수신`,p:`${lm.map(x=>x.flt+'편('+md(x.day)+')').join(' · ')} — 쿠폰 ${N(L.cnt.W)}장(${WK(L.wAmt)})의 수익 인식이 보류되어 있습니다.`,b:'자료 확인'});
   const hs=D.holds.filter(h=>!S.rel[h.id]);
   if(hs.length)t.push({lv:'amb',stp:'수신',go:'in',set:'in.tab=data',h:`판매 자료 ${N(L.heldN)}건 보류 중`,p:`${hs.map(h=>AG[h.ag].nm+' '+md(h.day)).join(' · ')} — ${WK(L.heldAmt)}이 장부에 반영되지 않았습니다.`,b:'보류 확인'});
-  const br=U.brOpen();
-  if(br.length){const n0=br.filter(x=>x.st==='none').length,n1=br.length-n0;t.push({lv:'amb',stp:'수신',go:'in',set:'in.tab=br',h:`본사 · 지점 판매 보고 ${br.length}건 확인 필요`,p:[n0&&'미제출 '+n0+'건',n1&&'예약 시스템 자료와 불일치 '+n1+'건'].filter(Boolean).join(' · ')+'.',b:'판매 보고'});}
+  const rc=U.dsrRcv(),lt=U.dsrLate(),dq=U.dsrDiff();
+  if(rc.length){const ng=rc.filter(o=>RV.dsrHard(o).length||RV.dsrSoft(o).length).length;t.push({lv:'amb',stp:'보고',go:'dsr-chk',h:`판매 보고(DSR) ${rc.length}건 검증 대기`,p:`자동 대조 일치 ${rc.length-ng}건 · 확인 필요 ${ng}건 — 승인해야 현금 입금이 장부에 확정됩니다.`,b:'DSR 검증'});}
+  if(lt.length)t.push({lv:'red',stp:'보고',go:'dsr-chk',h:`판매 보고(DSR) ${lt.length}건 입금 기한 경과`,p:`${lt.slice(0,4).map(o=>AG[o.ag].nm+' '+md(o.day)).join(' · ')}${lt.length>4?' 외 '+(lt.length-4)+'건':''} — 판매 부서에 제출을 요청합니다.`,b:'제출 요청'});
+  if(dq.length)t.push({lv:'amb',stp:'보고',go:'dsr-diff',h:`현금 과부족 ${dq.length}건 미처리`,p:`${dq.map(b=>AG[b.ag].nm+' '+md(b.end)+' '+W(b.diff)).join(' · ')} — 변상 입금을 요청하거나 손익으로 처리합니다.`,b:'과부족 관리'});
   const bm=U.mism();
   if(bm.length){const c={late:0,short:0,over:0};bm.forEach(b=>c[b.st]++);t.push({lv:'red',stp:'정산',go:'settle',h:`정산 불일치 ${bm.length}건`,p:[c.late&&'미입금 '+c.late+'건',c.short&&'부족 입금 '+c.short+'건',c.over&&'초과 입금 '+c.over+'건'].filter(Boolean).join(' · ')+` — 차이 합계 ${WK(bm.reduce((s,b)=>s+Math.abs(b.st==='late'?b.amt:b.diff),0))}.`,b:'정산 대사'});}
   const fs=U.liveFs();let nA=0,nI=0,am=0,nD=0;for(const f of fs){const s=U.fst(f).st;if(s==='new'){if(f.liable==='ADM'){nA++;am+=f.amt+f.fee;}else nI++;}else if(s==='disputed')nD++;}
@@ -1032,17 +1173,9 @@ U.todos=()=>{const {D,S,L}=A,t=[];
   if(L.expSoon>0)t.push({lv:'inf',stp:'알림',go:'unearned',h:`60일 이내 유효기간 만료 예정 미사용 항공권 ${WK(L.expSoon)}`,p:'환불 요청이 없으면 만료일에 만료 항공권 수입으로 전환됩니다.',b:'선수금 현황'});
   return t;};
 
-/* 경로 · 화면 그리기 */
+/* 화면 그리기는 ui_shell.js의 U.render가 담당 */
 const PAGES=U.PAGES={};
-const route=()=>{const h=(location.hash||'#/today').replace(/^#\/?/,'').split('/');return [h[0]||'today',h[1]];};
-const TITLE={today:'오늘',in:'수신',tx:'거래 조회',doc:'거래 상세',audit:'심사',settle:'정산',unearned:'선수금 · 수익',close:'월 마감',report:'보고서',rules:'기준 정보',help:'도움말'};
-U.render=()=>{if(!A.D)return;const [p,arg]=route(),fn=PAGES[p]||PAGES.today;
-  $('#pg').innerHTML=fn(arg);U.tipHide();
-  const nav=p==='doc'?'tx':PAGES[p]?p:'today';$$('.flow a').forEach(a=>{const on=a.dataset.p===nav;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
-  const td=U.todos(),{D,S}=A,set=(id,v)=>{const e=$(id);e.hidden=!v;e.textContent=v||'';};
-  set('#nToday',td.n);set('#nIn',D.liftMiss.filter(x=>!S.lift[x.id]).length+D.holds.filter(h=>!S.rel[h.id]).length+U.brOpen().length);
-  let nw=0;for(const f of U.liveFs())if(U.fst(f).st==='new')nw++;set('#nAudit',nw);set('#nSettle',U.mism().length);set('#nClose',RV.isClosed(D,S,D.M0-1)?'':ymK(D.M0-1));
-  document.title=(TITLE[p]||'오늘')+' — SkyDesk Revenue';};
+U.render=()=>{};
 U.go=h=>{if(location.hash==='#/'+h)U.render();else location.hash='#/'+h;};
 
 /* 겹침 창 · 알림 · 도움 풍선 */
@@ -1065,7 +1198,7 @@ U.WHY={
   un:()=>{const L=A.L,c=L.cons;return calcT('선수금 잔액 — 산출 근거',[['누적 판매액(운임 + 유류할증료 + 부가서비스)',W(c.sold)],['− 탑승분(수익 전환)',W(-c.flown)],['− 타사 운송분(타사 정산 미지급금 전환)',W(-c.oal)],['− 환불액',W(-c.rf)],['− 유효기간 만료분(수익 전환)',W(-c.exp)],['= 선수금 잔액',W(L.unBal),'sum']],
     `미사용 쿠폰 ${N(L.cnt.O+L.cnt.N+L.cnt.W)}장(사용 전 ${N(L.cnt.O)} · 노쇼 미사용 ${N(L.cnt.N)} · 탑승 확인 대기 ${N(L.cnt.W)})의 금액을 합산한 값과 일치합니다. 세금 · 공항료는 선수금이 아닌 예수금으로 별도 관리합니다.`);},
   ar:()=>{const L=A.L;let w=0,l=0,d=0;for(const b of L.batches){if(b.st==='wait')w+=b.amt;else if(b.st==='late')l+=b.amt;else if((b.st==='short'||b.st==='over')&&!(b.res&&b.res.why==='pl'))d-=b.diff;}
-    return calcT('매출채권 — 산출 근거',[['입금 예정일 미도래 정산분',W(w)],['+ 입금 예정일 경과 미입금액',W(l)],['+ 부족 입금액(초과 입금은 −)',W(d)],['= 매출채권 잔액',W(L.bal[AI[1200]]),'sum']],'판매 금액에서 판매 수수료를 차감한 청구액 기준입니다. 정산처가 입금하면 감소합니다.');},
+    return calcT('매출채권 — 산출 근거',[['입금 예정일 미도래 정산분',W(w)],['+ 입금 예정일 경과 미입금액',W(l)],['+ 부족 입금액(초과 입금은 −)',W(d)],['= 매출채권 잔액',W(L.bal[AI[1200]]),'sum']],'판매 금액에서 판매 수수료를 차감한 청구액 기준입니다. 정산처가 입금하면 감소하며, 본사 · 지점의 현금 · 계좌이체 수납분은 판매 보고(DSR)를 승인한 날 감소합니다.');},
   tax:()=>{const L=A.L;return calcT('예수금(세금 · 공항료) — 산출 근거',[['미사용 쿠폰분 세금 · 공항료',W(L.taxOpen)],['+ 탑승 완료분 중 납부일 미도래 금액',W(L.taxFlown-L.taxPaid)],['+ 만료 쿠폰분 잔액',W(L.taxExp)],['= 예수금 잔액',W(-L.bal[AI[2200]]),'sum']],'탑승 월의 다음 달 20일에 공항 · 정부에 납부합니다. 환불 시에는 승객에게 전액 반환합니다. 타사 운항 구간의 세금은 탑승일에 타사 정산 미지급금으로 전환합니다.');},
   adm:()=>{const a=A.adm;return calcT('ADM 미수금 — 산출 근거',[['발행 후 수금 대기 금액',W(a.amt.issued)],['+ 소명 접수 금액',W(a.amt.disputed)],['+ 확정 금액',W(a.amt.upheld)],['= ADM 미수금',W(a.ar),'sum']],'ADM은 발행일에 수익(ADM 수입)으로 인식하고, 철회하면 철회일에 환입합니다. 금액은 차액에 행정 수수료를 더한 값입니다.');}};
 
@@ -1074,8 +1207,8 @@ const ACT=U.ACT={
   term:d=>U.sheet(`<h2 id="sheetT">${esc(d.k)}</h2><p>${GL[d.k]||''}</p><p class="sm mut">전체 용어 설명은 도움말에서 확인할 수 있습니다.</p>`),
   why:d=>U.sheet(U.WHY[d.k]()),
   sheetX:()=>U.sheetX(),
-  undo:()=>{if(!A.undo)return;A.S=JSON.parse(A.undo);A.undo=null;recalc();saveS();U.render();U.toast('직전 처리를 취소했습니다.');},
-  reset:()=>{A.S=RV.newState();A.undo=null;recalc();saveS();try{localStorage.removeItem('sdr-intro');}catch(e){}U.go('today');U.toast('데모를 초기 상태로 되돌렸습니다.');},
+  undo:()=>{if(!A.undo)return;const me=A.S.me;A.S=JSON.parse(A.undo);A.S.me=me;A.undo=null;A.dsrEdit=null;recalc();saveS();U.render();U.toast('직전 처리를 취소했습니다.');},
+  reset:()=>{A.S=RV.newState();A.undo=null;A.dsrEdit=null;recalc();saveS();try{localStorage.removeItem('sdr-intro');}catch(e){}if(U.att)U.att.clear();U.go('dash');U.toast('데모를 초기 상태로 되돌렸습니다.');},
   set:d=>{const [a,b]=d.k.split('.');let v=d.v;if(/^-?\d+$/.test(v))v=+v;if(b)P[a][b]=v;else P[a]=v;if(a==='au'&&b!=='n')P.au.n=30;if(a!=='gn')P.gn=60;U.render();},
   go:d=>{if(d.set){const [k,v]=d.set.split('=');const [a,b]=k.split('.');P[a][b]=v;}U.go(d.to);},
   introX:()=>{try{localStorage.setItem('sdr-intro','1');}catch(e){}U.render();}};
@@ -1083,7 +1216,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   const r=e.target.closest('tr[data-go]');if(r&&!e.target.closest('a,button')){U.go(r.dataset.go);return;}
   if(e.target.id==='sheet')U.sheetX();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)U.sheetX();if(e.key==='Enter'){const r=e.target.closest&&e.target.closest('tr[data-go]');if(r)U.go(r.dataset.go);}});
-document.addEventListener('change',e=>{const s=e.target.closest('[data-set]');if(!s)return;const [a,b]=s.dataset.set.split('.');let v=s.value;if(/^-?\d+$/.test(v))v=+v;P[a][b]=v;P.gn=60;if(a==='tx'){P.tx.n=40;if(b==='cont')P.tx.rt='';}U.render();});
+document.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('[data-set]');if(!s)return;const [a,b]=s.dataset.set.split('.');let v=s.value;if(/^-?\d+$/.test(v))v=+v;P[a][b]=v;P.gn=60;if(a==='tx'){P.tx.n=40;if(b==='cont')P.tx.rt='';}U.render();});
 $('#findF').addEventListener('submit',e=>{e.preventDefault();P.tx={q:$('#findQ').value.trim(),t:'',cont:'',rt:'',sm:'',st:'',per:'',n:40};U.go('tx');});
 window.addEventListener('hashchange',()=>{U.render();window.scrollTo(0,0);$('#pg').focus({preventScroll:true});});
 
@@ -1138,7 +1271,6 @@ function inCounts(){if(A.inC)return A.inC;const D=A.D,T0=D.T-7,c={};SRC.forEach(
   for(let k=0;k<7;k++){let n=0;for(let rt=0;rt<ROUTES.length;rt++)if(RV.ops(rt,T0+k))n+=2;c.lift[k]=n;}
   return A.inC={T0,c};}
 const holdSrc=h=>{const t=AG[h.ag].t;return t==='A'?'api':t==='G'?'gsa':'bsp';};
-const BRS={ok:['일치','ok'],diff:['불일치','red'],none:['미제출','amb']};
 function pgData(){const {D,S,L}=A,{T0,c}=inCounts(),lm=D.liftMiss.filter(x=>!S.lift[x.id]),hs=D.holds.filter(h=>!S.rel[h.id]);
   const cl=[{h:'자료'},{h:'구분',a:'c'}];for(let k=0;k<7;k++)cl.push({h:mdw(T0+k).replace(' ','<br>'),a:'c',cls:k<4?'old':''});
   const rows=SRC.map(s=>{const r=[`<b>${s[2]}</b><br><span class="mut sm">${s[3]}</span>`,s[1]];
@@ -1162,46 +1294,17 @@ function pgData(){const {D,S,L}=A,{T0,c}=inCounts(),lm=D.liftMiss.filter(x=>!S.l
   const feeds=[['판매 자료','자사 예약 시스템','매일','예약번호 · 발권일 · 판매처 · 승객 유형 · 구간 · 등급 · 운임 · 유류할증료 · 세금 · 결제 수단 · 승인 번호'],
     ['BSP · ARC 판매 보고','국가별 BSP · ARC','매일','항공권 번호 · 여행사 코드 · 운임 · 세금 · 수수료 · 환불 · ADM/ACM'],['제휴 판매사 주문','온라인 여행사','실시간 · 일괄','주문 번호 · 항공권 번호 · 결제 금액 · 취소'],
     ['GDS 발권 자료','GDS','매일','항공권 번호 · 운임 계산 내역 · 발권 여행사 · 예약 등급'],['제휴 항공사 탑승 통지 · 청구','제휴 항공사 · ICH','매일 · 월 1회','항공권 번호 · 쿠폰 · 탑승일 · 청구 금액'],
-    ['본사 · 지점 판매 보고','본사 · 지점','매일','판매 건수 · 현금 판매액 · 카드 판매액 · 환불액'],['탑승 자료','공항 수속 시스템','편별','편명 · 탑승일 · 항공권 번호 · 탑승 / 노쇼'],
+    ['판매 보고(DSR)','본사 발권 · 예약센터 · 지점','매일(익영업일)','현금 · 계좌이체 수납분의 실사액 · 입금일 · 입금액 · 증빙(통장 사본) — 카드 결제분은 자동 반영'],['탑승 자료','공항 수속 시스템','편별','편명 · 탑승일 · 항공권 번호 · 탑승 / 노쇼'],
     ['카드 매입 · 정산','카드사 · 결제 대행사','매일','승인 번호 · 매입 금액 · 수수료 · 취소 · 지불 거절'],['은행 입출금','거래 은행','매일','입금일 · 입금처 · 금액'],['환율','기준 환율 제공처','매일','통화 · 기준 환율']];
   return `${lm.length+hs.length?'':'<p class="done">전일까지의 자료가 모두 수신되었으며 보류 자료가 없습니다.</p>'}${liftP}${holdP}
   <section style="margin-top:34px"><h2>최근 7일 수신 현황</h2>${tbl(cl,rows,{cls:'fit'})}<p class="sm mut">판매 자료의 수치는 해당일 발권 항공권 수입니다. 휴대폰 화면에서는 최근 3일만 표시합니다.</p></section>
   <section><h2>수신 자료 및 항목</h2><p class="lead" style="margin-bottom:12px">제공처와 관계없이 아래 항목을 갖추면 동일한 장부에 반영됩니다. GDS나 자체 API를 추가로 연결할 때도 이 양식에 맞춰 수신합니다.</p>
     ${tbl([{h:'자료'},{h:'제공처'},{h:'주기',a:'c'},{h:'주요 항목'}],feeds.map(f=>[{raw:`<td class="hd" data-l="자료"><b>${f[0]}</b></td>`},f[1],f[2],{raw:`<td class="full" data-l="주요 항목">${f[3]}</td>`}]))}
     <div class="bar"><button type="button" class="btn g" data-act="sampleCsv">판매 자료 표준 양식 (CSV)</button><span class="sm mut">가상 자료 30행 포함</span></div></section>`;}
-const brCmp=x=>{const r=x.rep,s=x.sys;return `<div class="cmp"><div><span>구분</span><b style="text-align:center">판매 건수</b><b style="text-align:center">현금</b><b style="text-align:center">카드</b><b style="text-align:center">환불</b></div>
-  <div><span>지점 보고</span><b>${N(r.n)}건</b><b>${W(r.cash)}</b><b>${W(r.card)}</b><b>${W(r.rf)}</b></div><div><span>예약 시스템</span><b>${N(s.n)}건</b><b>${W(s.cash)}</b><b>${W(s.card)}</b><b>${W(s.rf)}</b></div>
-  <div class="d"><span>차이</span><b>${N(r.n-s.n)}건</b><b>${W(r.cash-s.cash)}</b><b>${W(r.card-s.card)}</b><b>${W(r.rf-s.rf)}</b></div></div>`;};
-function pgBr(){const {D,S,L}=A,T0=D.T-7,all=RV.brRows(D,S,L,7),open=all.filter(x=>x.open),by={};all.forEach(x=>(by[x.ag]=by[x.ag]||[]).push(x));
-  const cl=[{h:'본사 · 지점'}];for(let k=0;k<7;k++)cl.push({h:mdw(T0+k).replace(' ','<br>'),a:'c',cls:k<4?'old':''});
-  const rows=RV.AGS.BRL.map(ag=>[`<b>${AG[ag].nm}</b>`].concat(by[ag].map(x=>`<span class="pill ${x.st==='diff'&&x.q?'blu':BRS[x.st][1]}" data-tip="${AG[ag].nm} ${mdw(x.day)} — 예약 시스템 ${N(x.sys.n)}건 ${W(x.sys.cash+x.sys.card)}">${x.st==='diff'&&x.q?'확인 중':BRS[x.st][0]}</span>`)));
-  const cards=all.filter(x=>x.st!=='ok').sort((a,b)=>(a.open?0:1)-(b.open?0:1)||b.day-a.day).map(x=>{const a=AG[x.ag];
-    if(x.st==='none')return `<div class="prob"><h3>${a.nm} ${mdw(x.day)} 판매 보고 미제출</h3><dl><dt>현황</dt><dd>예약 시스템 기준 판매 ${N(x.sys.n)}건, ${W(x.sys.cash+x.sys.card)}(현금 ${W(x.sys.cash)})</dd><dt>조치</dt><dd>지점이 송부한 일일 판매 보고서를 입력합니다. 입력 즉시 예약 시스템 자료와 대조합니다.</dd></dl>
-      <div class="bar"><button type="button" class="btn" data-act="brForm" data-key="${x.key}">판매 보고 입력</button></div></div>`;
-    return `<div class="prob ${x.q?'ok':'red'}"><h3>${a.nm} ${mdw(x.day)} 판매 보고 불일치${x.q?' — 지점 확인 요청 중':''}</h3>${brCmp(x)}
-      <p class="sm mut">${x.dc<0?'현금 보고액이 예약 시스템보다 적습니다. 현금 과부족 여부를 확인해야 합니다. ':''}${x.dn<0?'보고에서 누락된 발권 건이 있습니다. ':''}${x.dn>0?'예약 시스템에 없는 판매가 보고되었습니다. ':''}</p>
-      <div class="bar">${x.q?'':`<button type="button" class="btn" data-act="brChase" data-key="${x.key}">지점 확인 요청</button>`}<button type="button" class="btn g" data-act="brForm" data-key="${x.key}">정정 보고 입력</button></div></div>`;}).join('');
-  return `${open.length?'':'<p class="done">최근 7일간 본사 · 지점 판매 보고가 모두 제출되었으며 예약 시스템 자료와 일치합니다.</p>'}${cards}
-  <section style="margin-top:34px"><h2>최근 7일 대조 현황</h2>${tbl(cl,rows,{cls:'fit'})}
-    <p class="sm mut">본사 · 지점이 제출한 일일 ${T('판매 보고')}(판매 건수 · 현금 · 카드 · 환불)를 예약 시스템 자료와 대조합니다. 장부는 예약 시스템 자료를 기준으로 작성하며, 판매 보고는 누락과 현금 과부족을 확인하는 용도입니다. 현금 판매분의 은행 입금은 정산 화면의 「지점 현금」에서 확인합니다.</p></section>`;}
-U.pgData=pgData;U.pgBr=pgBr;
-PAGES.in=()=>{const {D,S}=A,nd=D.liftMiss.filter(x=>!S.lift[x.id]).length+D.holds.filter(h=>!S.rel[h.id]).length,nb=U.brOpen().length,tab=P.in.tab;
-  return `<section><h1>자료 수신</h1><p class="lead">판매 · 결제 · 탑승 자료와 본사 · 지점 판매 보고를 매일 수신합니다. 누락되었거나 오류가 있는 자료는 장부에 반영하지 않고 이 화면에 보류합니다.</p>
-    <div class="bar">${segSel('in.tab',[['data','자료 수신',nd||null],['br','본사 · 지점 판매 보고',nb||null]],tab)}</div>${tab==='br'?pgBr():pgData()}</section>`;};
+U.pgData=pgData;
+PAGES.in=()=>`<section><h1>자료 수신</h1><p class="lead">판매 · 결제 · 탑승 자료를 매일 수신합니다. 누락되었거나 오류가 있는 자료는 장부에 반영하지 않고 이 화면에 보류합니다.</p>${pgData()}</section>`;
 ACT.lift=d=>{const x=A.D.liftMiss.find(y=>y.id===d.id);U.act(`${x.flt}편 탑승 자료를 수신하여 수익을 확정했습니다.`,S=>{S.lift[d.id]=1;});};
 ACT.rel=d=>{const h=A.D.holds.find(y=>y.id===d.id);U.act(`${AG[h.ag].nm} 판매 ${h.rows.length}건을 장부에 반영했습니다.`,S=>{S.rel[d.id]=1;});};
-ACT.brChase=d=>U.act('지점에 확인을 요청했습니다.',S=>{S.brq[d.key]='chase';});
-ACT.brForm=d=>{const [ag,day]=d.key.split('|').map(Number),{D,S,L}=A,sent=RV.brSent(D,L,ag,day),cur=S.br[d.key];
-  const inp=(k,lab,unit)=>`<label class="fld"><span>${lab}</span><input type="number" inputmode="numeric" min="0" name="${k}" value="${cur?cur[k]:''}" required><em>${unit}</em></label>`;
-  U.sheet(`<h2 id="sheetT">${AG[ag].nm} ${mdw(day)} 판매 보고 입력</h2>
-    <div class="note"><b>지점 송부 보고서(가상)</b><br>판매 ${N(sent.n)}건 · 현금 ${W(sent.cash)} · 카드 ${W(sent.card)} · 환불 ${W(sent.rf)}<br><button type="button" class="lnk" data-act="brFill" data-key="${d.key}">보고서 값 입력</button></div>
-    <form id="brF" data-key="${d.key}">${inp('n','판매 건수','건')}${inp('cash','현금 판매액','원')}${inp('card','카드 판매액','원')}${inp('rf','환불액','원')}
-      <div class="bar" style="margin-top:14px"><button type="submit" class="btn">저장 · 대조</button><button type="button" class="btn q" data-act="sheetX">취소</button></div></form>
-    <p class="sm mut">금액은 원화 환산액 기준입니다. 저장하면 예약 시스템 자료와 즉시 대조합니다.</p>`);};
-ACT.brFill=d=>{const [ag,day]=d.key.split('|').map(Number),s=RV.brSent(A.D,A.L,ag,day),f=document.getElementById('brF');for(const k of ['n','cash','card','rf'])f.elements[k].value=s[k];};
-document.addEventListener('submit',e=>{if(e.target.id!=='brF')return;e.preventDefault();const f=e.target,key=f.dataset.key,v={day:A.D.T};for(const k of ['n','cash','card','rf'])v[k]=Math.max(0,Math.round(+f.elements[k].value||0));
-  const [ag,day]=key.split('|').map(Number);U.sheetX();U.act('판매 보고를 저장했습니다.',S=>{S.br[key]=v;delete S.brq[key];});
-  const r=RV.brRow(A.D,A.S,A.L,ag,day);U.toast(r.st==='ok'?`${AG[ag].nm} ${md(day)} 판매 보고가 예약 시스템 자료와 일치합니다.`:`${AG[ag].nm} ${md(day)} 판매 보고가 예약 시스템 자료와 일치하지 않습니다.`,true);});
 ACT.sampleCsv=()=>{const D=A.D,rows=[['예약번호','항공권번호','발권일','판매처코드','판매처','정산처','판매유형','승객유형','여정','편명','탑승일','예약등급','통화','운임','유류할증료','세금공항료','부가서비스','결제금액','판매수수료','승인번호']];
   for(let j=0,k=0;j<D.n&&k<30;j+=53){const i=A.ord[j];if(D.old[i]||D.it[i]===3)continue;k++;const nc=D.nc[i],seg=[],fl=[],dy=[];let f=0,q=0,t=0,a=0;
     for(let c=0;c<nc;c++){const g=segInfo(D.sg[c][i]);if(!c)seg.push(g.org);seg.push(g.dst);fl.push(g.flt);dy.push(dstr(D.dd[c][i]));f+=D.ff[c][i];q+=D.qq[c][i];t+=D.tt[c][i];a+=D.aa[c][i];}
@@ -1316,7 +1419,7 @@ const BST={wait:['입금 대기',''],ok:['일치','ok'],fx:['환율 차이 · �
 const RES={chase:'확인 요청 중',pl:'정산 차액 손익 처리',next:'다음 정산 상계 예정'};
 const CYC={D:'매일',W:'주 1회',P:'월 4회',M:'월 1회'};
 ACT.match=d=>{const b=A.L.batches.find(x=>x.id===d.id);U.act(d.why==='pl'?'차액을 정산 차액 손익으로 처리했습니다.':d.why==='next'?'다음 정산에서 상계하도록 기록했습니다.':'확인 요청을 기록했습니다. 해당 금액은 매출채권으로 유지됩니다.',S=>{S.match[b.id]={why:d.why,day:A.D.T};});};
-PAGES.settle=()=>{const {D,L}=A,T0=D.T,bad=L.batches.filter(b=>b.st==='short'||b.st==='over'||b.st==='late'),F=P.st,BE=ENT.map((E,e)=>e).filter(e=>ENT[e].id!=='ICH');
+PAGES.settle=()=>{const {D,L}=A,T0=D.T,isC=b=>ENT[b.e].id==='CASH',bad=L.batches.filter(b=>!isC(b)&&(b.st==='short'||b.st==='over'||b.st==='late')),F=P.st,cl=L.batches.filter(b=>isC(b)&&b.st==='late'),BE=ENT.map((E,e)=>e).filter(e=>ENT[e].id!=='ICH');
   const probs=bad.sort((x,y)=>(x.res?1:0)-(y.res?1:0)).map(b=>{const E=ENT[b.e],per=perOf(b);
     if(b.res)return `<div class="prob ok"><h3>${E.nm} ${per} — ${RES[b.res.why]}</h3><p class="sm mut" style="margin:0">${BST[b.st][0]} ${W(Math.abs(b.st==='late'?b.amt:b.diff))} · ${md(b.res.day)} 처리</p></div>`;
     if(b.st==='late')return `<div class="prob red"><h3>${E.nm} ${per} 판매분 미입금</h3><dl><dt>청구액</dt><dd>${W(b.exp)} — 입금 예정일 ${mdw(b.due)}, ${T0-b.due}일 경과</dd><dt>조치</dt><dd>총판에 입금 확인을 요청합니다. 입금 시까지 매출채권으로 유지됩니다.</dd></dl>
@@ -1327,16 +1430,17 @@ PAGES.settle=()=>{const {D,L}=A,T0=D.T,bad=L.batches.filter(b=>b.st==='short'||b
       <div class="bar"><button type="button" class="btn" data-act="match" data-id="${b.id}" data-why="next">다음 정산 상계</button><button type="button" class="btn g" data-act="match" data-id="${b.id}" data-why="pl">차액 손익 처리</button></div></div>`;}).join('');
   const sm=BE.map(e=>{const E=ENT[e],bs=L.batches.filter(b=>b.e===e);let w=0,is=0,last=null,m30=0;for(const b of bs){if(b.st==='wait')w+=b.amt;else{is+=b.st==='late'?b.amt:(b.st==='short'||b.st==='over')&&!(b.res&&b.res.why==='pl')?-b.diff:0;if(b.dep&&(!last||b.due>last.due))last=b;if(b.due>T0-30&&b.dep)m30+=b.dep;}}
     return [{raw:`<td class="hd" data-l="정산처"><b>${E.nm}</b> <span class="sm mut">${E.grp}</span></td>`},CYC[E.cyc]+` <span class="sm mut">+${E.due}일</span>`,E.fee?(E.fee*100).toFixed(1)+'%':'—',W(w),is?`<span class="pill ${is>0?'red':'amb'}">${W(is)}</span>`:'<span class="pill ok">없음</span>',W(m30),last?md(last.due):'—'];});
-  const eSel=F.ent===''?EI.CARD:+F.ent,bl=L.batches.filter(b=>b.e===eSel).sort((x,y)=>y.end-x.end).slice(0,10);
+  const eSel=F.ent===''?EI.CARD:+F.ent,eC=ENT[eSel].id==='CASH',bl=L.batches.filter(b=>b.e===eSel).sort((x,y)=>y.end-x.end||x.ag-y.ag).slice(0,eC?24:10);
   let fxN=0,fxA=0;for(const b of L.batches)if(b.st==='fx'){fxN++;fxA+=b.diff;}
   const age=[0,0,0,0];for(const b of L.batches){const v=RV.arOf(b);if(!v)continue;if(b.st==='wait')age[0]+=v;else{const d=T0-b.due;age[d<=7?1:d<=30?2:3]+=v;}}
   const ich=L.ich.filter(x=>x.m>=D.M0-3);
   return `<section><h1>정산 대사</h1><p class="lead">${T('정산처')} 청구액과 실제 입금액을 대조합니다. 일치 건은 자동 처리하고 불일치 건만 표시합니다.</p>
-    ${bad.some(b=>!b.res)?'':'<p class="done">정산 불일치 건이 없습니다.</p>'}${probs}</section>
+    ${bad.some(b=>!b.res)?'':'<p class="done">정산 불일치 건이 없습니다.</p>'}${probs}
+    ${cl.length?`<div class="prob"><h3>본사 · 지점 수납분 — 판매 보고(DSR) 미승인 ${N(cl.length)}건</h3><dl><dt>금액</dt><dd>${W(cl.reduce((s,b)=>s+b.amt,0))} — 입금 기한이 지났으나 수입관리 승인 전이어서 매출채권으로 남아 있습니다.</dd><dt>조치</dt><dd>현금 · 계좌이체 수납분은 DSR의 입금 증빙을 검증해 승인하면 입금으로 확정됩니다.</dd></dl><div class="bar"><a class="btn g" href="#/dsr-chk">DSR 검증</a></div></div>`:''}</section>
   <section><h2>정산처별 현황</h2>${tbl([{h:'정산처'},{h:'주기',a:'c'},{h:'수수료율',a:'c'},{h:'입금 대기',a:'r'},{h:'미입금 · 차액',a:'c'},{h:'최근 30일 입금',a:'r'},{h:'최근 입금일',a:'c'}],sm)}
     <p class="sm mut">환율 변동으로 인한 소액 차이(±1% 이내)는 외환 차손익으로 자동 처리합니다 — 누계 ${N(fxN)}건, 순액 ${W(fxA)}. <button type="button" class="why" data-act="why" data-k="ar">매출채권 산출 근거</button></p></section>
   <section><h2>정산 회차별 내역</h2><div class="bar">${sel('st.ent',BE.map(e=>[e,ENT[e].nm]),eSel,'정산처')}</div>
-    ${tbl([{h:'판매 기간'},{h:'청구액',a:'r'},{h:'수수료',a:'r'},{h:'입금 예정일',a:'c'},{h:'입금액',a:'r'},{h:'차이',a:'r'},{h:'상태',a:'c'}],bl.map(b=>[{raw:`<td class="hd nw" data-l="판매 기간">${perOf(b)}</td>`},W(b.amt),b.fee?W(b.fee):'—',md(b.due),b.dep==null?'—':W(b.dep),b.diff?W(b.diff):'—',`<span class="pill ${BST[b.st][1]}">${b.res?RES[b.res.why]:BST[b.st][0]}</span>`]))}</section>
+    ${tbl([{h:'판매 기간'},{h:'청구액',a:'r'},{h:'수수료',a:'r'},{h:'입금 예정일',a:'c'},{h:'입금액',a:'r'},{h:'차이',a:'r'},{h:'상태',a:'c'}],bl.map(b=>[{raw:`<td class="hd nw" data-l="판매 기간">${perOf(b)}${eC?` · ${b.end<T0?`<a href="#/dsr/${b.ag}-${b.end}">${esc(AG[b.ag].nm)}</a>`:esc(AG[b.ag].nm)+' <span class="sm mut">영업 중</span>'}`:''}</td>`},W(b.amt),b.fee?W(b.fee):'—',md(b.due),b.dep==null?'—':W(b.dep),b.diff?W(b.diff):'—',`<span class="pill ${BST[b.st][1]}">${b.res?RES[b.res.why]:eC&&b.st==='late'?'DSR 미승인':BST[b.st][0]}</span>`]))}${eC?'<p class="sm mut">본사 · 지점 수납분은 부서 · 영업일 단위(DSR 1건)로 관리하며, 수입관리 담당자가 DSR을 승인한 날 입금으로 확정합니다.</p>':''}</section>
   <section><h2>매출채권 연령 분석</h2>${tbl([{h:'입금 예정일 미도래',a:'r'},{h:'경과 7일 이내',a:'r'},{h:'경과 8 ~ 30일',a:'r'},{h:'경과 31일 이상',a:'r'},{h:'합계',a:'r'}],[[W(age[0]),W(age[1]),W(age[2]),W(age[3]),`<b>${W(age[0]+age[1]+age[2]+age[3])}</b>`]])}</section>
   <section><h2>${T('타사 정산')} <span class="sm mut">인터라인 · 공동운항</span></h2>
     <p class="lead" style="margin-bottom:12px">타사 발권 승객이 자사 편에 탑승하면 발권 항공사에 청구하고, 자사 항공권으로 타사 운항 구간을 이용하면 운항 항공사가 자사에 청구합니다. 탑승 월의 다음 달 25일에 상계하여 순액만 정산합니다.</p>
@@ -1369,7 +1473,7 @@ PAGES.unearned=()=>{const {D,L}=A,c=L.cons,ms=[];for(let m=D.M0-3;m<=D.M0;m++)ms
 'use strict';
 const RV=window.RV,U=window.UI,{ROUTES,OSEG,PRT,CLS,BRN,AG,AGT,ENT,AP,TAX,CTRY,CONT,CONTS,dstr,ymOf,ymFirst,ymLast,AI,ACC}=RV;
 const {esc,N,W,WK,md,mdw,ymK,ymL,pc,T,tbl,segSel,sel,hbars,cols,apN,rtN,A,P,PAGES,ACT}=U;
-const GO={in:'자료 수신',br:'판매 보고',st:'정산 대사',au:'심사 화면'},GOH={in:'in',br:'in',st:'settle',au:'audit'},GOS={in:'in.tab=data',br:'in.tab=br'};
+const GO={in:'자료 수신',dsr:'판매 보고(DSR)',st:'정산 대사',au:'심사 화면'},GOH={in:'in-err',dsr:'dsr-chk',st:'st-rec',au:'au-new'},GOS={};
 
 /* ── 월 마감 ── */
 const trial=m=>{const r=A.L.ma.get(m)||new Float64Array(ACC.length);return ACC.map((a,k)=>[a,r[k]]).filter(x=>Math.abs(x[1])>=1);};
@@ -1472,15 +1576,16 @@ PAGES.rules=()=>{const {D}=A,im=D.M0,sDay=RV.dnum('2026-10-15'),dwN=w=>w===127?'
   <section><h2>${T('승인 번호')}</h2>${tbl([{h:'번호'},{h:'명칭'},{h:'등급',a:'c'},{h:'적용 대상'},{h:'탑승 기간',a:'c'},{h:'운임'}],D.AUTH.slice(1).map(a=>[{raw:`<td class="hd nw" data-l="번호"><b>${a.id}</b></td>`},a.nm,a.cls.split('').join(' · '),(a.rt!=null?rtN(a.rt)+' · ':a.conts?a.conts.map(c=>CONT[c]).join(' · ')+' · ':'')+(a.ag!=null?AG[a.ag].nm:a.agt.split('').map(t=>AGT[t]).join(' · ')),dstr(a.from)+'<br>~ '+dstr(a.to)+(a.emb?'<br><span class="sm mut">성수기 제외</span>':''),a.kk?'공시 운임의 '+Math.round(a.kk*100)+'%':a.k?'기준 운임의 '+Math.round(a.k*100)+'%':'무상(세금 · 유류할증료만 징수)']))}</section>
   <section><h2>제휴 항공사 <span class="sm mut">${T('인터라인')} · ${T('공동운항')}</span></h2>${tbl([{h:'항공사'},{h:'구분',a:'c'},{h:'타사 운항 구간'},{h:'자사 편 연결 공항'},{h:'수수료율',a:'c'}],PRT.slice(1).map((p,k)=>[`<b>${p.nm}</b>`,p.kind,OSEG.filter(o=>o.p===k+1).map(o=>apN(o.a)+' – '+apN(o.b)).join(' · '),Object.keys({LAX:1,JFK:1,FRA:2,CDG:2,BKK:3}).filter(a=>({LAX:1,JFK:1,FRA:2,CDG:2,BKK:3})[a]===k+1).map(apN).join(' · '),Math.round(p.isc*100)+'%']))}
     <p class="sm mut">수수료율은 자사가 타사 구간을 판매할 때 받는 판매 수수료율이자, 타사 발권 승객을 운송하고 청구할 때 차감하는 연결 운송 수수료율입니다. 정산은 월 1회 상계합니다.</p></section>
-  <section><h2>판매처와 정산처</h2><div class="g2"><div>${tbl([{h:'판매처'},{h:'유형',a:'c'},{h:'수수료율',a:'c'}],AG.filter(a=>a.t!=='O').map(a=>[`${esc(a.nm)} <span class="sm mut">${a.id}</span>`,AGT[a.t]+(a.br?' · 판매 보고':''),a.cm?a.cm+'%':'—']),{cls:'plain'})}</div>
+  <section><h2>판매처와 정산처</h2><div class="g2"><div>${tbl([{h:'판매처'},{h:'유형',a:'c'},{h:'수수료율',a:'c'}],AG.filter(a=>a.t!=='O').map(a=>[`${esc(a.nm)} <span class="sm mut">${a.id}</span>`,AGT[a.t]+(a.br?' · DSR 대상':''),a.cm?a.cm+'%':'—']),{cls:'plain'})}</div>
     <div>${tbl([{h:'정산처'},{h:'주기',a:'c'},{h:'입금',a:'c'},{h:'수수료율',a:'c'}],ENT.map(E=>[E.nm,({D:'매일',W:'주 1회',P:'월 4회',M:'월 1회'})[E.cyc],E.cyc==='M'?'익월 25일':'+'+E.due+'일',E.fee?(E.fee*100).toFixed(1)+'%':'—']),{cls:'plain'})}
       <h3 style="margin-top:20px">계정 과목</h3>${tbl([{h:'번호',a:'c'},{h:'계정'},{h:'구분',a:'c'}],ACC.map(a=>[a[0],a[1],a[2]]),{cls:'plain'})}</div></div></section>`;};
 
 /* ── 도움말 ── */
-PAGES.help=()=>`<section class="help"><h1>도움말</h1><p class="lead">SkyDesk Revenue는 항공사 수입관리 업무 — 판매 대금 수납, 심사, 탑승 실적에 따른 수익 인식, 정산, 월 마감 — 를 하나의 흐름으로 구성한 데모입니다.</p>
+PAGES.help=()=>`<section class="help"><h1>도움말</h1><p class="lead">SkyDesk Revenue는 항공사 수입관리 업무 — 판매 대금 수납, 판매 보고 결재, 심사, 탑승 실적에 따른 수익 인식, 정산, 월 마감 — 를 하나의 흐름으로 구성한 데모입니다.</p>
   <h2>이용 안내</h2><ol>
     <li><b>종합 현황</b> — 「대시보드」에서 노선망 · 금일 운항 · 환율 · 각 지역 시각과 주요 지표를 확인하고, 「업무함」에서 처리할 업무를 순서대로 처리합니다.</li>
-    <li><b>자료 수신</b> — 판매 · 결제 · 탑승 자료를 매일 수신합니다. 「수신 오류 · 보류」에서 미수신 탑승 자료를 재수신하고 보류 자료를 반영하며, 「본사 · 지점 판매 보고」에서 지점이 제출한 일일 판매 보고를 입력해 예약 시스템 자료와 대조합니다.</li>
+    <li><b>자료 수신</b> — 판매 · 결제 · 탑승 자료를 매일 수신합니다. 「수신 오류 · 보류」에서 미수신 탑승 자료를 재수신하고 보류 자료를 반영합니다.</li>
+    <li><b>판매 보고(DSR)</b> — 판매 부서(본사 발권 · 예약센터 · 지점)가 영업일마다 현금 · 계좌이체 수납분의 실사액과 은행 입금 내역을 보고하고 통장 사본을 첨부합니다. 카드 결제분은 카드 승인 자료에서 자동으로 반영하므로 입력하지 않습니다. 판매 담당 작성 → 부서장 결재 → 수입관리 담당자 검증 · 승인 순서이며, 승인한 날 현금 입금이 장부에 확정됩니다. 화면 오른쪽 위의 사용자 이름을 눌러 사용자를 전환하면 각 단계의 화면을 확인할 수 있습니다.</li>
     <li><b>판매 관리</b> — 「항공권 조회」에서 거래를 선택하면 발권부터 현재까지의 처리 이력과 건별 회계 처리를 확인할 수 있습니다. 일일 판매, 판매처별 판매, 환불 · 변경 내역을 조회합니다.</li>
     <li><b>운송 실적</b> — 편별 탑승 실적, 노선 수익, 노쇼 · 미사용 항공권을 조회합니다.</li>
     <li><b>심사</b> — 운임 · 유류할증료 · 세금 · 판매 수수료 · 변경 및 환불 수수료를 규정에 따라 재계산하여 과소 징수 건을 적발합니다. 적발 사유를 확인한 뒤 ADM 발행 · 이상 없음 · 보류 중 하나로 처리합니다.</li>
@@ -1503,29 +1608,274 @@ PAGES.help=()=>`<section class="help"><h1>도움말</h1><p class="lead">SkyDesk 
     <li><b>세금 · 공항료</b> — 탑승 월의 다음 달 20일에 납부합니다.</li>
     <li><b>타사 정산</b> — 탑승 월의 다음 달 25일에 미수금과 미지급금을 상계하여 순액을 정산합니다.</li>
     <li><b>ADM</b> — 발행일에 수익으로 인식하고, 철회하면 철회일에 환입합니다.</li></ul>
-  <h2>현재 판(v0.3.0)의 범위 외 사항</h2><ul>
+  <h2>현재 판(v0.4.0)의 범위 외 사항</h2><ul>
     <li>실제 자료 연결 — 현재는 가상 자료를 매일 새로 생성합니다. 자료 수신 화면의 표준 양식이 실제 연결의 기준입니다.</li>
     <li>이원 · 타사 연결 운임의 정식 배분 방식(다자간 배분 협정 · 특별 배분 협정의 구간별 요율), 타사 청구에 대한 이의 제기</li>
     <li>화물 · 마일리지 · 상품권, 탑승일 변경 시 운임 차액 재계산</li>
-    <li>기준 정보(운임 · 수수료 · 승인 번호) 편집, 사용자별 권한과 처리 이력</li>
-    <li>BSP 카드 판매분, ACM(여행사 환급), 지불 거절 건별 관리, 지점 판매 보고의 통화별 입력</li></ul>
+    <li>기준 정보(운임 · 수수료 · 승인 번호) 편집, 로그인과 서버 저장 — 사용자 전환과 DSR 결재 단계의 권한만 적용하며, 처리 내용과 첨부 파일은 이 브라우저에만 저장합니다.</li>
+    <li>판매 보고(DSR)의 결재 알림(메일 · 메신저), 대결 · 전결 규정, 국가별 공휴일(현재는 주말만 반영), 부서별 복수 통화 · 복수 계좌, 거래 은행 입금 내역의 실제 수신</li>
+    <li>BSP 카드 판매분, ACM(여행사 환급), 지불 거절 건별 관리</li></ul>
   <h2>용어 설명</h2><dl class="gl">${Object.keys(U.GL).sort((a,b)=>a.localeCompare(b,'ko')).map(k=>`<dt>${k}</dt><dd>${U.GL[k]}</dd>`).join('')}</dl>
   <h2>가상 자료 안내</h2><p>항공사(벨라에어) · 제휴 항공사 · 노선 · 운임 · 요율 · 여행사 · 승객 이름 · 금액은 모두 이 데모를 위해 작성한 것이며 실제 회사나 인물과 관계가 없습니다. 자료는 접속일을 기준으로 최근 3개월 운항분과 향후 예약분을 새로 생성하며, 처리 내용은 당일에 한해 이 브라우저에만 저장됩니다.</p></section>`;
 })();
 
-/* SkyDesk Revenue — 화면 틀(v0.3): 메뉴 체계 · 현재 위치 · 종합 현황 대시보드 · 조회 화면 · 시스템 화면
+/* SkyDesk Revenue — 화면 ④(v0.4): 판매 보고(DSR) — 현황 · 작성 · 증빙 첨부 · 부서장 결재 · 수입관리 검증 · 과부족 · 은행 입금 내역 · 사용자 전환
+   순서: 판매 담당 작성(증빙 첨부) → 부서장 결재 → 수입관리 담당자 검증 · 승인. 승인한 날 현금 입금이 장부에 확정된다.
+   판매 부서가 입력하는 것은 현금(계좌이체 포함)뿐이다 — 카드 결제분은 카드 승인 자료에서 자동 반영한다. */
+(function(){
+'use strict';
+const RV=window.RV,U=window.UI,{AG,AGS,ENT,EI,CUR,dstr,dnum,ymOf,ymFirst,ymLast,dowOf,MINU}=RV;
+const {$,$$,esc,N,W,WK,md,mdw,ymK,ymL,T,tbl,segSel,A,P,ACT}=U;
+const pad=n=>String(n).padStart(2,'0'),hmNow=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes());};
+const LM=(v,c)=>{const a=Math.abs(v),s=v<0?'−':'';return s+(MINU(c)===1?a.toLocaleString('ko-KR'):(a/100).toLocaleString('ko-KR',{minimumFractionDigits:2,maximumFractionDigits:2}));};
+const LC=(v,c)=>c?CUR[c]+' '+LM(v,c):LM(v,0)+'원';
+const sg=v=>v>0?'+':'';
+const ST={nil:['실적 없음',''],none:['미작성','amb'],draft:['작성 중','amb'],sub:['결재 대기','blu'],rcv:['검증 대기','blu'],ret:['반려','red'],ok:['승인','ok']};
+const isLate=o=>o.over>0&&(o.st==='none'||o.st==='draft');
+const stPill=o=>`<span class="pill ${isLate(o)?'red':ST[o.st][1]}">${isLate(o)?'미제출':ST[o.st][0]}</span>`;
+const dUrl=o=>`#/dsr/${o.ag}-${o.day}`;
+const docNo=o=>'DSR-'+AG[o.ag].br+'-'+dstr(o.day).slice(2).replace(/-/g,'');
+const KN={bank:'통장 사본 · 입금증',etc:'기타 증빙'};
+const ACTN={submit:'결재 상신',resubmit:'보완 후 재상신',approve:'부서장 결재',reject:'부서장 반려',ok:'수입관리 승인',return:'수입관리 반려'};
+const TN=['발권','변경','환불'],FOPN=['현금 · 계좌이체','카드'];
+const RWHY={bank:'입금액 · 입금일이 은행 입금 내역과 일치하지 않습니다.',dep:'입금액이 현금 실사액과 다릅니다.',att:'필수 증빙이 첨부되지 않았습니다.',ev:'첨부한 증빙이 해당 영업일 · 금액과 맞지 않습니다.',cash:'현금 과부족 사유가 충분하지 않습니다.',etc:'기타(검증 의견 참조)'};
+const uT=id=>U.uOf(id).nm,uFull=id=>{const u=U.uOf(id);return `${u.dept} ${u.title} ${u.nm}`;};
+const needB=o=>o.cashL>0;
+const key2=k=>k.split('|').map(Number),docOf=k=>{const q=key2(k);return A.L.dsr(q[0],q[1]);};
+
+/* ── 첨부 파일 보관: 이 브라우저의 IndexedDB(서버 전송 없음) ── */
+U.att=(()=>{const mem=new Map();let dbp=null;
+  const db=()=>dbp||(dbp=new Promise(res=>{try{const r=indexedDB.open('sdr-att',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);}catch(e){res(null);}}));
+  const tx=async(mode,fn)=>{const d=await db();if(!d)return null;return new Promise(res=>{try{const t=d.transaction('f',mode),q=fn(t.objectStore('f'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>res(null);t.onabort=()=>res(null);}catch(e){res(null);}});};
+  return {put:async(id,data)=>{mem.set(id,data);await tx('readwrite',s=>s.put(data,id));},get:async id=>mem.get(id)||await tx('readonly',s=>s.get(id)),clear:()=>{mem.clear();tx('readwrite',s=>s.clear());}};})();
+const readUrl=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f);});
+async function shrink(file){const url=await readUrl(file);return new Promise(res=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1280/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(im.width*k));cv.height=Math.max(1,Math.round(im.height*k));
+    const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.drawImage(im,0,0,cv.width,cv.height);res(cv.toDataURL('image/jpeg',.78));};im.onerror=()=>res(null);im.src=url;});}
+const toBlob=d=>{const [h,b]=d.split(','),bin=atob(b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:(h.match(/data:([^;]+)/)||[])[1]||'application/octet-stream'});};
+
+/* ── 가상 증빙(견본): 가상 진행분 · 초기 자료의 통장 사본(입금증)을 그림으로 표시 ── */
+function evSvg(o,a){const c=o.cur,nm=AG[o.ag].nm,r=o.rep||{};
+  const frame=(title,rows)=>{const h=96+rows.length*34;return `<svg class="evs" viewBox="0 0 440 ${h}" role="img" aria-label="${title} 가상 견본"><rect x="1" y="1" width="438" height="${h-2}" rx="8" fill="#fff" stroke="#c9d4cf"/>
+    <text x="220" y="${h/2+26}" class="wm" text-anchor="middle" transform="rotate(-16 220 ${h/2+10})">가상 견본</text>
+    <text x="22" y="36" class="t1">${title}</text><text x="418" y="36" class="t3" text-anchor="end">데모용 가상 견본</text><line x1="22" y1="50" x2="418" y2="50" stroke="#1c2a26" stroke-width="1.4"/>
+    ${rows.map((x,k)=>`<text x="22" y="${78+k*34}" class="t3">${x[0]}</text><text x="418" y="${78+k*34}" class="${x[2]?'t2b':'t2'}" text-anchor="end">${esc(x[1])}</text><line x1="22" y1="${90+k*34}" x2="418" y2="${90+k*34}" stroke="#e3e9e6"/>`).join('')}</svg>`;};
+  if(a.k==='bank'){let day=o.bank?o.bank.day:r.depDay,amt=o.bank?o.bank.amt:r.dep,sd=o.day;
+    if(a.wrong){sd=o.day-1;day=RV.cashDue(sd);const p=A.L.dsr(o.ag,sd);amt=p.cashL>0?p.cashL:Math.round((amt||0)*.8);}
+    return frame('입금 확인증',[['수납 계좌',`벨라에어 ${nm} 수납 계좌`],['입금일',dstr(day)+' ('+U.DW[dowOf(day)]+')'],['입금액',LC(amt||0,c),1],['적요',`${nm} ${md(sd)} 판매분`]]);}
+  return '';}
+const evBox=(o,a,ix,edit)=>a.seed?`<figure class="evf">${evSvg(o,a)}<figcaption>${KN[a.k]} <span class="mut">가상 견본</span></figcaption></figure>`:
+  `<figure class="evf"><button type="button" class="evb" data-act="dsrView" data-key="${o.key}" data-ix="${ix}"${edit?' data-edit="1"':''} aria-label="${esc(a.nm)} 크게 보기">${a.type==='application/pdf'?'<span class="pdf">PDF</span>':`<img alt="" data-attid="${a.id}">`}</button><figcaption>${KN[a.k]} <span class="mut">${esc(a.nm)}</span></figcaption></figure>`;
+U.dsrAfter=()=>{$$('img[data-attid]').forEach(async im=>{const d=await U.att.get(im.dataset.attid);if(d)im.src=d;else im.replaceWith(Object.assign(document.createElement('span'),{className:'pdf',textContent:'파일 없음'}));});};
+
+/* ── 결재선 ── */
+function apl(o){const W=U.USERS['w'+o.ag],M=U.USERS['m'+o.ag],last=a=>{for(let k=o.steps.length-1;k>=0;k--)if(a.includes(o.steps[k].a))return o.steps[k];return null;};
+  const sb=last(['submit','resubmit']),ap=last(['approve']),okS=last(['ok']),rt=o.st==='ret'?o.steps[o.steps.length-1]:null;
+  const s1=o.st==='none'||o.st==='draft'||o.st==='ret'?'now':'done',s2=o.st==='sub'?'now':rt&&rt.a==='reject'?'ret':o.st==='rcv'||o.st==='ok'?'done':'wait',s3=o.st==='rcv'?'now':o.st==='ok'?'done':rt&&rt.a==='return'?'ret':'wait';
+  const box=(ttl,who,stp,s)=>`<div class="ap ${s}"><span>${ttl}</span><b>${who}</b><em>${s==='done'&&stp?md(stp.day)+' '+stp.hm:s==='ret'&&stp?md(stp.day)+' '+stp.hm+' 반려':s==='now'?(o.st==='ret'?'보완 중':'진행 중'):'대기'}</em></div>`;
+  return `<div class="apl" role="group" aria-label="결재선">${box('작성 · 판매 담당',s1==='done'&&sb?uT(sb.u):W.nm,sb,s1)}<i></i>${box('결재 · '+M.title,s2==='done'&&ap?uT(ap.u):s2==='ret'?uT(rt.u):M.nm,s2==='ret'?rt:ap,s2)}<i></i>${box('검증 · 승인 · 수입관리',okS&&s3==='done'?uT(okS.u):s3==='ret'?uT(rt.u):'수입관리팀',s3==='ret'?rt:okS,s3)}</div>`;}
+
+/* ── 자동 대조 ── */
+function chkH(o,hq){const r=RV.dsrCheck(o).filter(x=>hq||x.k!=='bank'),c=o.cur;if(!r.length)return '';
+  return `<ul class="chk2">${r.map(x=>{const cls=x.ok?'ok':x.soft?'wn':'ng',d=!x.ok&&x.d?` <b class="nw">${x.k==='due'?x.d+'일 경과':sg(x.d)+LC(x.d,c)}</b>`:'';
+    return `<li class="${cls}"><span class="ic" aria-hidden="true">${x.ok?'✓':x.soft?'!':'✕'}</span><span>${x.nm}${x.txt&&(!x.ok||x.k==='bank'||x.k==='att')?` <em>${x.txt}</em>`:''}${d}</span><span class="rs">${x.ok?(x.txt==='입금 대상 없음'?'해당 없음':'일치'):x.soft?(x.info?'참고':'과부족'):'불일치'}</span></li>`;}).join('')}
+    <li class="au"><span class="ic" aria-hidden="true">↻</span><span>카드 결제분 <em>카드 승인 자료에서 자동 반영 — ${LC(o.cardL,c)}</em></span><span class="rs">자동</span></li></ul>`;}
+const chkPill=o=>{const h=RV.dsrHard(o).length,s=RV.dsrSoft(o).length;return h?`<span class="pill red">불일치 ${h}</span>`:s?'<span class="pill amb">과부족</span>':'<span class="pill ok">일치</span>';};
+
+/* ── 작성 화면(판매 부서) ── */
+function editInit(o){const r=o.rep||{},mn=MINU(o.cur),f=v=>v==null?'':String(v/mn);
+  A.dsrEdit={key:o.key,cash:f(r.cash),dep:f(r.dep),depDay:dstr(r.depDay||Math.min(A.D.T,o.due)),why:r.why||'',memo:r.memo||'',att:o.att.map(a=>Object.assign({},a)),err:[]};}
+function grab(){const f=$('#dsrF'),e=A.dsrEdit;if(!f||!e)return;for(const k of ['cash','dep','depDay','why','memo'])if(f.elements[k])e[k]=f.elements[k].value;}
+function formH(o){const e=A.dsrEdit,c=o.cur,u=c?CUR[c]:'원',step=MINU(c)===1?'1':'0.01';
+  const inp=(k,lab,hint)=>`<label class="fld2"><span>${lab}</span><div><input type="number" inputmode="decimal" step="${step}" name="${k}" value="${esc(e[k])}"><em>${u}</em></div>${hint?`<small>${hint}</small>`:''}</label>`;
+  return `<form id="dsrF" data-key="${o.key}" novalidate>
+    ${e.err.length?`<div class="prob red" role="alert"><h3>상신 전 확인 사항</h3><ul class="errl">${e.err.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:''}
+    <div class="dsf">${inp('cash','현금 실사액',`시스템 현금 순수납액 ${LC(o.cashL,c)} · 계좌이체 수납분 포함`)}<div class="fld2 ro"><span>카드 결제분</span><div><output>${LC(o.cardL,c)}</output><em class="pill">자동 반영</em></div><small>카드 승인 자료에서 자동으로 가져옵니다. 입력하지 않습니다.</small></div>
+      <label class="fld2"><span>입금일</span><div><input type="date" name="depDay" value="${esc(e.depDay)}" min="${dstr(o.day)}" max="${A.ASOF}"></div><small>입금 기한 ${mdw(o.due)}</small></label>${inp('dep','입금액','현금 실사액 전액을 부서 수납 계좌에 입금합니다.')}
+      <label class="fld2 w"><span>차액 사유</span><div><input type="text" name="why" value="${esc(e.why)}" maxlength="120" placeholder="시스템 금액 · 실사액 · 입금액이 서로 다를 때 기재"></div></label>
+      <label class="fld2 w"><span>비고</span><div><input type="text" name="memo" value="${esc(e.memo)}" maxlength="120"></div></label></div>
+    <div class="bar"><button type="button" class="btn q" data-act="dsrFill" data-key="${o.key}">시스템 금액 입력</button><span class="sm mut">아래 판매 명세의 현금 · 계좌이체 건과 실제 수납 내역을 대조한 뒤 금액을 확인합니다.</span></div>
+    <h3>증빙 첨부</h3>
+    <div class="evg ed">${['bank','etc'].map(k=>{const as=e.att.map((a,ix)=>[a,ix]).filter(x=>x[0].k===k),need=k==='bank'&&needB(o);
+      return `<div class="evc${as.length?'':' none'}"><b>${KN[k]}${need?' <span class="pill amb">필수</span>':''}</b>${as.map(x=>`<p><span class="fn">${x[0].seed?'가상 견본':esc(x[0].nm)}</span><button type="button" class="lnk" data-act="dsrView" data-key="${o.key}" data-ix="${x[1]}" data-edit="1">보기</button><button type="button" class="lnk" data-act="dsrDel" data-ix="${x[1]}">삭제</button></p>`).join('')||'<p class="mut sm">첨부한 파일이 없습니다.</p>'}
+        <label class="btn g up">파일 선택<input type="file" accept="image/*,application/pdf" data-att="${k}"></label></div>`;}).join('')}</div>
+    <p class="sm mut">통장 사본 또는 입금증을 그림(JPG · PNG)이나 PDF 파일로 첨부합니다. 첨부 파일은 이 브라우저에만 저장되며 서버로 전송되지 않습니다. 데모에서는 실제 통장 사본 대신 임의의 그림 파일을 사용하십시오.</p>
+    <div class="bar act"><button type="submit" class="btn" value="submit">결재 상신</button><button type="submit" class="btn g" value="save">임시 저장</button></div></form>`;}
+async function addFile(kind,file){let data,type=file.type;
+  if(file.size>12e6){U.toast('12MB 이하의 파일만 첨부할 수 있습니다.');return;}
+  if(/^image\//.test(type)){data=await shrink(file);type='image/jpeg';if(!data){U.toast('그림 파일을 읽을 수 없습니다.');return;}}
+  else if(type==='application/pdf'){if(file.size>3e6){U.toast('PDF는 3MB 이하만 첨부할 수 있습니다.');return;}data=await readUrl(file);}
+  else{U.toast('그림(JPG · PNG) 또는 PDF 파일만 첨부할 수 있습니다.');return;}
+  const id='f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);await U.att.put(id,data);
+  grab();const e=A.dsrEdit;if(!e)return;if(kind!=='etc')e.att=e.att.filter(a=>a.k!==kind);e.att.push({k:kind,nm:file.name,size:file.size,type,id});U.render();}
+document.addEventListener('change',e=>{const i=e.target;if(i&&i.dataset&&i.dataset.att&&i.files&&i.files[0])addFile(i.dataset.att,i.files[0]);});
+ACT.dsrFill=d=>{const o=docOf(d.key),f=$('#dsrF'),mn=MINU(o.cur);if(!f)return;f.elements.cash.value=o.cashL/mn;f.elements.dep.value=Math.max(0,o.cashL)/mn;};
+ACT.dsrDel=d=>{grab();if(A.dsrEdit){A.dsrEdit.att.splice(+d.ix,1);U.render();}};
+ACT.dsrView=async d=>{const o=docOf(d.key),a=(d.edit&&A.dsrEdit?A.dsrEdit.att:o.att)[+d.ix];if(!a)return;
+  if(a.seed){U.sheet(`<h2 id="sheetT">${KN[a.k]}</h2>${evSvg(o,a)}<p class="sm mut" style="margin-top:10px">초기 자료와 가상 진행분에 표시하는 견본입니다.</p>`);return;}
+  const data=await U.att.get(a.id);
+  if(!data){U.sheet(`<h2 id="sheetT">${KN[a.k]}</h2><p class="empty">이 브라우저에서 파일을 찾을 수 없습니다. 다른 기기에서 첨부했거나 저장 공간이 초기화된 경우입니다.</p>`);return;}
+  if(a.type==='application/pdf'){const url=URL.createObjectURL(toBlob(data));U.sheet(`<h2 id="sheetT">${KN[a.k]}</h2><p>${esc(a.nm)}</p><p><a class="btn g" href="${url}" target="_blank" rel="noopener">PDF 열기</a></p>`);}
+  else U.sheet(`<h2 id="sheetT">${KN[a.k]}</h2><img class="evi" src="${data}" alt="${esc(a.nm)}"><p class="sm mut">${esc(a.nm)}</p>`);};
+
+/* ── 문서 화면 ── */
+function vDoc(arg){const q=String(arg||'').split('-').map(Number),ag=q[0],day=q[1],{D,S,L}=A,me=U.me(),T0=D.T;
+  if(!(AG[ag]&&AG[ag].br)||!(day<T0)||!(day>=D.G0))return '<p class="empty">해당 판매 보고를 찾을 수 없습니다.</p>';
+  if(me.unit!=null&&me.unit!==ag)return '<p class="empty">다른 부서의 판매 보고는 조회할 수 없습니다.</p>';
+  const o=L.dsr(ag,day),c=o.cur,s=o.sys,r=o.rep,nm=AG[ag].nm,canW=me.unit===ag,canM=canW&&me.role==='부서장',canV=U.canVerify(),hq=me.unit==null;
+  if(o.st==='nil')return `<div class="dochd"><h1>${esc(nm)} · ${mdw(day)}</h1>${stPill(o)}</div><p class="empty">해당 영업일에 발권 · 변경 · 환불 실적이 없어 판매 보고 대상이 아닙니다.</p>`;
+  if(A.dsrKey!==o.key){A.dsrKey=o.key;P.dsr.all=0;}
+  const edit=canW&&(o.st==='none'||o.st==='draft'||o.st==='ret');
+  if(edit){if(!A.dsrEdit||A.dsrEdit.key!==o.key)editInit(o);}else if(A.dsrEdit&&A.dsrEdit.key===o.key)A.dsrEdit=null;
+  const cnt=(t,f)=>s.ln.filter(l=>l[1]===t&&l[2]===f).length;
+  const row=(lab,f,rv)=>{const net=RV.netL(s,f);return [{raw:`<td class="hd" data-l="결제 수단"><b>${lab}</b></td>`},`${N(cnt(0,f))}건 · ${LM(s.L[f],c)}`,cnt(1,f)?`${N(cnt(1,f))}건 · ${LM(s.L[2+f],c)}`:'—',cnt(2,f)?`${N(cnt(2,f))}건 · −${LM(s.L[4+f],c)}`:'—',`<b>${LM(net,c)}</b>`,f?'<span class="mut">입력 없음</span>':rv==null?'—':LM(rv,c),f?'<span class="pill">자동 반영</span>':rv==null?'—':rv===net?'<span class="pill ok">일치</span>':`<span class="pill red">${sg(rv-net)+LM(rv-net,c)}</span>`];};
+  const sum=tbl([{h:'결제 수단'},{h:'발권',a:'r'},{h:'변경 수수료',a:'r'},{h:'환불',a:'r'},{h:'순수납액(시스템)',a:'r'},{h:'현금 실사액(보고)',a:'r'},{h:'대조',a:'c'}],[row(FOPN[0],0,r&&!edit?r.cash:null),row(FOPN[1],1,null)],
+    {foot:['<b>합계</b>',`${N(s.n[0])}건`,s.n[1]?`${N(s.n[1])}건`:'—',s.n[2]?`${N(s.n[2])}건`:'—',`<b>${LM(o.cashL+o.cardL,c)}</b>`,'','']});
+  const rt=o.st==='ret'?o.steps[o.steps.length-1]:null,ask=S.dsrq[o.key];
+  const lines=s.ln.slice().sort((a,b)=>a[1]-b[1]||a[2]-b[2]),show=P.dsr.all?lines:lines.slice(0,10);
+  const lt=tbl([{h:'구분',a:'c'},{h:'항공권 번호'},{h:'승객',cls:'nw'},{h:'여정'},{h:'결제 수단',a:'c'},{h:`금액${c?'('+CUR[c]+')':''}`,a:'r'}].concat(c?[{h:'원화 환산',a:'r'}]:[]),show.map(l=>{const i=l[0];return [TN[l[1]],{raw:`<td class="hd nw" data-l="항공권 번호">${hq?`<a href="#/doc/${i}">${RV.docNo(D,i)}</a>`:RV.docNo(D,i)}</td>`},esc(RV.paxName(D,i)),U.tripTxt(D,i),FOPN[l[2]],(l[1]===2?'−':'')+LM(l[4],c)].concat(c?[(l[1]===2?'−':'')+W(l[3])]:[]);}));
+  A.gridCsv=[`SkyDesk_Revenue_${docNo(o)}_판매명세.csv`,[['구분','항공권번호','승객','결제수단','통화','금액','원화환산']].concat(lines.map(l=>[TN[l[1]],RV.docNo(D,l[0]),RV.paxName(D,l[0]),FOPN[l[2]],c?CUR[c]:'KRW',(l[1]===2?-1:1)*l[4]/MINU(c),(l[1]===2?-1:1)*l[3]]))];
+  const bk=o.bank,nxt=o.st==='none'||o.st==='draft'||o.st==='ret'?['w'+ag,o.st==='ret'?'보완 · 재상신':'작성 · 결재 상신',canW]:o.st==='sub'?['m'+ag,'결재',canM]:o.st==='rcv'?['u2','검증 · 승인',canV]:null;
+  const hard=r?RV.dsrHard(o):[],soft=r?RV.dsrSoft(o):[];
+  let act='';
+  if(o.st==='sub'&&canM)act=`<section><h2>부서장 결재</h2><form id="dsrM" data-key="${o.key}"><label class="fld2 w"><span>결재 의견</span><div><input type="text" name="m" maxlength="160" placeholder="반려할 때는 사유를 입력합니다"></div></label>
+      <div class="bar act"><button type="submit" class="btn" value="approve">결재</button><button type="submit" class="btn g" value="reject">반려</button></div></form></section>`;
+  else if(o.st==='rcv'&&canV)act=`<section><h2>검증 · 승인</h2>
+      ${soft.length?`<div class="note"><b>현금 과부족 ${sg(r.cash-o.cashL)+LC(r.cash-o.cashL,c)}</b> — 승인하면 실제 입금액만 입금으로 확정하고, 차액은 「과부족 · 입금 미확정」으로 이관해 변상 입금 요청 또는 손익 처리합니다. 사유가 충분하지 않으면 반려합니다.</div>`:''}
+      <form id="dsrV" data-key="${o.key}"><label class="fld2 w"><span>반려 사유</span><div><select name="why">${Object.keys(RWHY).map(k=>`<option value="${k}"${(hard[0]?hard[0].k:soft[0]?'cash':'ev')===k?' selected':''}>${RWHY[k]}</option>`).join('')}</select></div><small>반려할 때만 적용합니다.</small></label>
+      <label class="fld2 w"><span>검증 의견</span><div><input type="text" name="m" maxlength="160"></div></label>
+      <div class="bar act"><button type="submit" class="btn" value="ok"${hard.length?' disabled':''}>${soft.length?'승인 · 과부족 이관':'승인'}</button><button type="submit" class="btn g" value="return">반려</button>${hard.length?'<span class="sm mut">자동 대조 불일치 항목이 있어 승인할 수 없습니다. 반려하여 보완을 요청합니다.</span>':'<span class="sm mut">증빙의 입금일 · 금액을 확인한 뒤 승인합니다.</span>'}</div></form></section>`;
+  else if(hq&&canV&&o.open&&o.st!=='rcv'&&o.st!=='ret'&&o.due<=T0)act=`<div class="bar">${ask?`<span class="pill blu">${md(ask.day)} 제출 요청</span>`:`<button type="button" class="btn g" data-act="dsrAsk" data-key="${o.key}">판매 부서에 제출 요청</button>`}</div>`;
+  const hint=nxt&&!nxt[2]?`<div class="note demo"><b>다음 단계</b> ${uFull(nxt[0])} — ${nxt[1]}${o.due>T0&&o.cashL>0&&nxt[0][0]==='w'?' (입금 기한 '+mdw(o.due)+')':''}<br><button type="button" class="lnk" data-act="setMe" data-id="${nxt[0]}" data-stay="1">이 사용자로 전환</button> <span class="sm mut">데모용 기능입니다. 실제 운영에서는 해당 사용자가 로그인해 처리합니다.</span></div>`:'';
+  const dkv=r&&!edit?`<dl class="dkv"><dt>현금 실사액</dt><dd>${r.cash==null?'—':LC(r.cash,c)}</dd><dt>입금일</dt><dd>${r.cash>0&&r.depDay?mdw(r.depDay):'—'}</dd><dt>입금액</dt><dd>${r.cash>0?(r.dep==null?'—':`<b>${LC(r.dep,c)}</b>`):'입금 대상 없음'+(r.cash<0?` · 환불 지급 초과 ${LC(-r.cash,c)}`:'')}</dd><dt>수납 계좌</dt><dd>벨라에어 ${esc(nm)} 수납 계좌 <span class="sm mut">가상</span></dd>
+      ${hq?`<dt>은행 입금 내역</dt><dd>${bk?`${mdw(bk.day)} · ${LC(bk.amt,c)} ${r.cash>0&&bk.amt===r.dep&&bk.day===r.depDay?'<span class="pill ok">보고액과 일치</span>':'<span class="pill red">보고액과 불일치</span>'}`:r.cash>0?'<span class="pill red">미수신</span>':'—'}</dd>`:''}
+      ${r.why?`<dt>차액 사유</dt><dd>${esc(r.why)}</dd>`:''}${r.memo?`<dt>비고</dt><dd>${esc(r.memo)}</dd>`:''}</dl>`:'';
+  const evs=!edit&&r?`<div class="evg">${o.att.map((a,ix)=>evBox(o,a,ix)).join('')}${needB(o)&&!o.att.some(a=>a.k==='bank')?`<figure class="evf miss"><div>미첨부</div><figcaption>${KN.bank}</figcaption></figure>`:''}</div>`:'';
+  return `<div class="dochd"><h1>${esc(nm)} 판매 보고 · ${mdw(day)}</h1>${stPill(o)}</div>
+    <div class="kv"><span>문서 번호 <b>${docNo(o)}</b></span><span>통화 <b>${c?CUR[c]:'KRW'}</b></span><span>입금 기한 <b>${mdw(o.due)}</b>${o.over?` <span class="pill red">${o.over}일 경과</span>`:''}</span>${c?`<span>원화 환산 순수납액 <b>${W(o.cashK+o.cardK)}</b></span>`:''}</div>
+    ${apl(o)}
+    ${rt?`<div class="prob red"><h3>반려 — ${uFull(rt.u)}</h3><p style="margin:4px 0 0">${esc(rt.m||'사유가 기재되지 않았습니다.')}</p><p class="sm mut" style="margin:6px 0 0">${md(rt.day)} ${rt.hm} · 판매 담당이 보완한 뒤 다시 상신합니다.</p></div>`:''}
+    ${hint}
+    <section><h2>결제 수단별 집계 <span class="sm mut">단위 ${c?CUR[c]:'원'} · 예약 시스템 자료 기준</span></h2>${sum}<p class="sm mut">판매 부서는 현금 · 계좌이체 수납분만 실사해 보고합니다. 카드 결제분은 카드 승인 자료에서 자동으로 반영하며, 카드사 입금은 <b>정산</b>에서 대사합니다.</p></section>
+    ${edit?`<section><h2>${o.st==='ret'?'보완 · 재상신':'보고 입력'}</h2>${formH(o)}</section>`:r?`<section><h2>입금 내역 · 증빙</h2><div class="g2 dg2"><div>${dkv}</div><div>${chkH(o,hq)}</div></div>${evs}</section>`:`<p class="empty">아직 작성되지 않았습니다.${hq?' 판매 부서의 작성 · 결재가 끝나면 검증할 수 있습니다.':''}</p>`}
+    ${act}
+    <section><h2>판매 명세 <span class="sm mut">${N(lines.length)}건</span></h2><div class="bar np"><button type="button" class="btn g" data-act="gridCsv">CSV</button><button type="button" class="btn q" data-act="print">인쇄</button></div>${lt}${lines.length>10?`<div class="bar"><button type="button" class="btn q" data-act="set" data-k="dsr.all" data-v="${P.dsr.all?0:1}">${P.dsr.all?'10건만 표시':'전체 '+N(lines.length)+'건 표시'}</button></div>`:''}</section>
+    ${o.steps.length||ask?`<section><h2>처리 이력</h2><ol class="story">${o.steps.map(x=>`<li class="${x.a==='reject'||x.a==='return'?'bad':''}"><time>${md(x.day)} ${x.hm}</time><b>${ACTN[x.a]}</b> — ${uFull(x.u)}${x.m?`<p>${esc(x.m)}</p>`:''}</li>`).join('')}${ask?`<li class="bad"><time>${md(ask.day)}</time><b>제출 요청</b> — ${uFull(ask.u)}</li>`:''}</ol></section>`:''}`;}
+
+/* 상신 · 결재 · 검증 */
+document.addEventListener('submit',e=>{const f=e.target;if(!f||!/^dsr[FMV]$/.test(f.id))return;e.preventDefault();
+  const key=f.dataset.key,q=key2(key),ag=q[0],day=q[1],o=A.L.dsr(ag,day),D=A.D,act=(e.submitter&&e.submitter.value)||'',lab=`${AG[ag].nm} ${md(day)} 판매 보고`;
+  if(f.id==='dsrF'){grab();const ed=A.dsrEdit,mn=MINU(o.cur),num=v=>v===''||v==null||isNaN(+v)?null:Math.round(+v*mn),dn=/^\d{4}-\d{2}-\d{2}$/.test(ed.depDay)?dnum(ed.depDay):null;
+    const rep={cash:num(ed.cash),dep:num(ed.dep),depDay:dn,why:ed.why.trim(),memo:ed.memo.trim()},att=ed.att;
+    if(act==='save'){A.dsrEdit=null;U.act(lab+'를 임시 저장했습니다.',S=>RV.dsrAct(D,S,A.L,key,'save',{rep,att}));return;}
+    const er=[];
+    if(rep.cash==null)er.push('현금 실사액을 입력하십시오. 현금 · 계좌이체 수납이 없으면 0을 입력합니다.');
+    if(rep.cash>0){if(rep.dep==null)er.push('입금액을 입력하십시오.');if(dn==null)er.push('입금일을 입력하십시오.');else if(dn<day||dn>D.T)er.push('입금일은 영업일부터 금일 사이여야 합니다.');if(!att.some(a=>a.k==='bank'))er.push('통장 사본(입금증)을 첨부하십시오.');}
+    else if(rep.cash!=null){rep.dep=0;rep.depDay=Math.min(D.T,o.due);}
+    if(rep.cash!=null&&(rep.cash!==o.cashL||(rep.cash>0&&rep.dep!=null&&rep.dep!==rep.cash))&&!rep.why)er.push('시스템 금액 · 실사액 · 입금액이 서로 다릅니다. 차액 사유를 입력하십시오.');
+    if(er.length){ed.err=er;U.render();const el=$('#dsrF');if(el)el.scrollIntoView({block:'start'});return;}
+    A.dsrEdit=null;U.act(lab+'를 결재 상신했습니다.',S=>RV.dsrAct(D,S,A.L,key,'submit',{rep,att,u:S.me,hm:hmNow()}));return;}
+  const m=(f.elements.m.value||'').trim();
+  if(f.id==='dsrM'){if(act==='reject'&&!m){U.toast('반려 사유를 입력하십시오.');f.elements.m.focus();return;}
+    U.act(act==='approve'?lab+'를 결재했습니다. 본사 수입관리팀으로 접수됩니다.':lab+'를 반려했습니다.',S=>RV.dsrAct(D,S,A.L,key,act,{u:S.me,hm:hmNow(),m}));return;}
+  if(act==='ok'){if(RV.dsrHard(o).length)return;U.act(lab+'를 승인했습니다. 현금 입금을 장부에 확정했습니다.',S=>RV.dsrAct(D,S,A.L,key,'ok',{u:S.me,hm:hmNow(),m}));}
+  else U.act(lab+'를 반려했습니다. 판매 부서에 보완을 요청했습니다.',S=>RV.dsrAct(D,S,A.L,key,'return',{u:S.me,hm:hmNow(),m:RWHY[f.elements.why.value]+(m?' '+m:'')}));});
+ACT.print=()=>window.print();
+ACT.dsrAsk=d=>{const o=docOf(d.key);U.act(`${AG[o.ag].nm} ${md(o.day)} 판매 보고 제출을 요청했습니다.`,S=>{S.dsrq[d.key]={day:A.D.T,u:S.me};});};
+ACT.dsrAskAll=()=>{const l=U.dsrLate();if(!l.length)return;U.act(`입금 기한이 지난 판매 보고 ${l.length}건의 제출을 요청했습니다.`,S=>{for(const o of l)S.dsrq[o.key]={day:A.D.T,u:S.me};});};
+ACT.dsrOkAll=()=>{if(!U.canVerify())return;const l=U.dsrRcv().filter(o=>!RV.dsrHard(o).length&&!RV.dsrSoft(o).length);if(!l.length)return;const hm=hmNow();
+  U.act(`자동 대조가 일치한 판매 보고 ${l.length}건을 승인했습니다.`,S=>{for(const o of l)RV.dsrAct(A.D,S,A.L,o.key,'ok',{u:S.me,hm,m:'자동 대조 일치 — 일괄 승인'});});};
+ACT.dsrSim=()=>{const n=U.dsrOpen().filter(o=>o.st!=='rcv'&&o.due<=A.D.T).length;if(!n){U.toast('가상으로 진행할 문서가 없습니다.');return;}
+  U.act(`판매 부서 단계를 가상으로 진행했습니다(${n}건 → 검증 대기).`,S=>RV.dsrSim(A.D,S,A.L,hmNow()));};
+
+/* ── 목록 화면 ── */
+const demoTool=()=>{const n=U.dsrOpen().filter(o=>o.st!=='rcv'&&o.due<=A.D.T).length;return `<div class="note demo"><b>데모 도구</b> 판매 부서 단계(현금 실사액 입력 · 통장 사본 첨부 · 부서장 결재)를 가상으로 진행해 미결 문서 ${N(n)}건을 검증 대기로 보냅니다. 각 단계의 실제 화면은 오른쪽 위 사용자 이름을 눌러 사용자를 전환하면 확인할 수 있습니다.<br><button type="button" class="lnk" data-act="dsrSim"${n?'':' disabled'}>판매 부서 단계 가상 진행</button></div>`;};
+function vStat(){const {D,L}=A,T0=D.T,me=U.me(),n=P.dsr.n,units=me.unit!=null?[me.unit]:AGS.BRL,from=T0-n,op=RV.dsrList(D,L,T0-21,T0-1,units).filter(o=>o.open);if(P.dsr.m==null)P.dsr.m=D.M0;
+  const cnt=f=>op.filter(f).length,wr=o=>o.st==='none'||o.st==='draft';
+  const tiles=[['검증 대기',N(cnt(o=>o.st==='rcv'))+'건','수입관리'],['결재 대기',N(cnt(o=>o.st==='sub'))+'건','부서장'],['미작성 · 작성 중',N(cnt(wr))+'건','기한 경과 '+N(cnt(o=>wr(o)&&o.over>0))+'건'],['반려',N(cnt(o=>o.st==='ret'))+'건','보완 대기'],['입금 미확정액',WK(op.reduce((s,o)=>s+Math.max(0,o.cashK),0)),'승인 전 현금 · 계좌이체']];
+  const cl=[{h:'판매 부서'}];for(let d=from;d<T0;d++)cl.push({h:mdw(d).replace(' ','<br>'),a:'c',cls:d<T0-3?'old':''});
+  const rows=units.map(ag=>[`<b>${esc(AG[ag].nm)}</b>${AG[ag].cur?` <span class="sm mut nw">${CUR[AG[ag].cur]}</span>`:''}`].concat(Array.from({length:n},(_,k)=>{const o=L.dsr(ag,from+k);
+    return o.st==='nil'?'<span class="mut">—</span>':`<a class="stl" href="${dUrl(o)}" data-tip="${esc(AG[ag].nm)} ${mdw(o.day)} — 현금 ${LC(o.cashL,o.cur)} · 카드 ${LC(o.cardL,o.cur)}">${stPill(o)}</a>`;})));
+  const m=P.dsr.m,f=ymFirst(m),l=Math.min(ymLast(m),T0-1);
+  const sm=units.map(ag=>{let nd=0,nok=0,dep=0,depK=0,cardK=0,dq=0;const c=AG[ag].cur||0;for(let d=f;d<=l;d++){const o=L.dsr(ag,d);if(o.st==='nil')continue;nd++;cardK+=o.cardK;if(o.st==='ok'){nok++;dep+=o.rep.cash>0?o.rep.dep:o.rep.cash;depK+=o.depK;dq+=o.depK-o.cashK;}}
+    return [{raw:`<td class="hd" data-l="판매 부서"><b>${esc(AG[ag].nm)}</b></td>`},c?CUR[c]:'KRW',N(nd),N(nok),nd-nok?`<span class="pill amb">${N(nd-nok)}건</span>`:'<span class="pill ok">없음</span>',LM(dep,c),W(depK),W(cardK),dq?`<span class="pill red">${W(dq)}</span>`:'—'];});
+  return `${U.sumBar(tiles)}
+    <div class="bar">${segSel('dsr.n',[[7,'최근 7일'],[14,'최근 14일']],n)}</div>${tbl(cl,rows,{cls:'fit stm'})}
+    <p class="sm mut">상태를 누르면 해당 판매 보고가 열립니다. 「—」는 발권 · 변경 · 환불 실적이 없는 날입니다. 현금 · 계좌이체 수납분의 입금 기한은 익영업일이며, 기한이 지나도록 상신하지 않으면 「미제출」로 표시합니다. 휴대폰 화면에서는 최근 3일만 표시합니다.</p>
+    <p class="lgd">${['none','draft','sub','rcv','ret','ok'].map(k=>`<span><i class="pill ${ST[k][1]}">${ST[k][0]}</i>${{none:'판매 담당 작성 전',draft:'임시 저장',sub:'부서장 결재 대기',rcv:'수입관리 검증 대기',ret:'보완 후 재상신 필요',ok:'입금 확정'}[k]}</span>`).join('')}</p>
+    ${me.unit==null?demoTool():''}
+    <section><h2>월별 집계</h2><div class="bar">${segSel('dsr.m',[[D.M0-1,ymK(D.M0-1)],[D.M0,ymK(D.M0)]],m)}</div>
+      ${tbl([{h:'판매 부서'},{h:'통화',a:'c'},{h:'보고 대상',a:'r'},{h:'승인',a:'r'},{h:'미결',a:'c'},{h:'입금 확정액',a:'r'},{h:'원화 환산',a:'r'},{h:'카드 매출(원화)',a:'r'},{h:'과부족',a:'c'}],sm)}
+      <p class="sm mut">보고 대상은 실적이 있는 영업일 수입니다. 입금 확정액은 수입관리 담당자가 승인한 판매 보고의 현금 · 계좌이체 입금액이며, 부서 통화 금액은 발권 월 적용 환율로 환산한 값입니다.</p></section>`;}
+const docRow=o=>({go:`dsr/${o.ag}-${o.day}`,c:[{raw:`<td class="hd" data-l="판매 부서"><b>${esc(AG[o.ag].nm)}</b></td>`},mdw(o.day),stPill(o),LC(o.cashL,o.cur),o.rep&&o.rep.cash!=null?LC(o.rep.cash>0?o.rep.dep||0:0,o.cur):'—',`<span class="mut">${LC(o.cardL,o.cur)}</span>`,mdw(o.due)+(o.over?` <span class="pill red">${o.over}일 경과</span>`:'')]});
+const docCols=[{h:'판매 부서'},{h:'영업일',a:'c',cls:'nw'},{h:'상태',a:'c'},{h:'현금 순수납액',a:'r'},{h:'입금액',a:'r'},{h:'카드(자동 반영)',a:'r'},{h:'입금 기한',a:'c'}];
+function vChk(){const {D,S,L}=A,T0=D.T,canV=U.canVerify(),op=U.dsrOpen(),rc=op.filter(o=>o.st==='rcv').sort((a,b)=>(RV.dsrHard(b).length+RV.dsrSoft(b).length?1:0)-(RV.dsrHard(a).length+RV.dsrSoft(a).length?1:0)||a.day-b.day||a.ag-b.ag);
+  const good=rc.filter(o=>!RV.dsrHard(o).length&&!RV.dsrSoft(o).length),rest=op.filter(o=>o.st!=='rcv').sort((a,b)=>a.due-b.due||a.ag-b.ag),late=U.dsrLate();
+  const rows=rc.map(o=>{const r=o.rep,c=o.cur,b=o.bank,nb=needB(o)&&!o.att.some(a=>a.k==='bank');
+    return {go:`dsr/${o.ag}-${o.day}`,c:[{raw:`<td class="hd" data-l="판매 부서"><b>${esc(AG[o.ag].nm)}</b> <span class="sm mut">${mdw(o.day)}</span></td>`},LC(o.cashL,c),LC(r.cash,c),r.cash>0?LC(r.dep,c):'—',b?LC(b.amt,c):r.cash>0?'<span class="pill red">미수신</span>':'—',nb?'<span class="pill red">통장 사본 미첨부</span>':o.att.length?`<span class="pill ok">${o.att.length}건</span>`:'<span class="mut">—</span>',`<span class="mut">${LC(o.cardL,c)}</span>`,chkPill(o),`<a class="btn g sm" href="${dUrl(o)}">검증</a>`]};});
+  return `${U.sumBar([['검증 대기',N(rc.length)+'건'],['자동 대조 일치',N(good.length)+'건','일괄 승인 가능'],['확인 필요',N(rc.length-good.length)+'건','불일치 · 과부족'],['입금 확정 대기액',WK(rc.reduce((s,o)=>s+Math.max(0,o.cashK),0)),'승인 시 매출채권 감소']])}
+    ${canV?'':'<div class="note">현재 사용자는 조회만 가능합니다. 검증 · 승인은 수입관리팀의 팀장 · 심사 담당 · 정산 담당이 처리합니다.</div>'}
+    <div class="bar"><button type="button" class="btn" data-act="dsrOkAll"${good.length&&canV?'':' disabled'}>자동 대조 일치 ${N(good.length)}건 일괄 승인</button><span class="sm mut">시스템 현금 순수납액 · 현금 실사액 · 입금액 · 은행 입금 내역이 모두 일치하고 통장 사본이 첨부된 건입니다.</span></div>
+    ${tbl([{h:'판매 부서 · 영업일'},{h:'현금 순수납액<br>(시스템)',a:'r'},{h:'현금 실사액',a:'r'},{h:'입금액',a:'r'},{h:'은행 입금',a:'r'},{h:'증빙',a:'c'},{h:'카드<br>(자동 반영)',a:'r'},{h:'자동 대조',a:'c'},{h:'',a:'c'}],rows,{empty:'검증 대기 중인 판매 보고가 없습니다.'})}
+    <section><h2>판매 부서 처리 중 <span class="sm mut">${N(rest.length)}건</span></h2>
+      ${late.length&&canV?`<div class="bar"><button type="button" class="btn g" data-act="dsrAskAll">기한 경과 ${N(late.length)}건 제출 요청</button></div>`:''}
+      ${tbl([{h:'판매 부서'},{h:'영업일',a:'c',cls:'nw'},{h:'상태',a:'c'},{h:'현금 순수납액',a:'r'},{h:'입금 기한',a:'c'},{h:'조치',a:'c'}],rest.map(o=>{const q=S.dsrq[o.key];return {go:`dsr/${o.ag}-${o.day}`,c:[{raw:`<td class="hd" data-l="판매 부서"><b>${esc(AG[o.ag].nm)}</b></td>`},mdw(o.day),stPill(o),LC(o.cashL,o.cur),mdw(o.due)+(o.over?` <span class="pill red">${o.over}일 경과</span>`:o.due>T0?' <span class="pill">기한 전</span>':''),
+        o.st==='ret'?'<span class="mut sm">보완 대기</span>':q?`<span class="pill blu">${md(q.day)} 요청</span>`:o.over>0&&canV?`<button type="button" class="btn g sm" data-act="dsrAsk" data-key="${o.key}">제출 요청</button>`:'<span class="mut sm">—</span>']};}),{empty:'판매 부서에서 처리 중인 문서가 없습니다.'})}
+      ${demoTool()}</section>`;}
+function vMy(){const {D,L}=A,T0=D.T,me=U.me(),ag=me.unit,all=RV.dsrList(D,L,T0-21,T0-1,[ag]).filter(o=>o.st!=='nil').sort((a,b)=>b.day-a.day),todo=all.filter(o=>o.st==='none'||o.st==='draft'||o.st==='ret').sort((a,b)=>a.day-b.day);
+  const card=o=>`<div class="prob${o.st==='ret'||o.over?' red':''}"><h3>${mdw(o.day)} 판매 보고 ${stPill(o)}</h3><dl><dt>실적</dt><dd>발권 ${N(o.sys.n[0])}건 · 변경 ${N(o.sys.n[1])}건 · 환불 ${N(o.sys.n[2])}건 — 현금 ${LC(o.cashL,o.cur)} · 카드 ${LC(o.cardL,o.cur)}(자동 반영)</dd><dt>입금 기한</dt><dd>${mdw(o.due)}${o.over?` — ${o.over}일 경과`:o.due>T0&&o.cashL>0?' — 입금 후 상신합니다':''}</dd>${o.st==='ret'?`<dt>반려 사유</dt><dd>${esc(o.steps[o.steps.length-1].m||'')}</dd>`:''}</dl>
+    <div class="bar"><a class="btn" href="${dUrl(o)}">${o.st==='ret'?'보완 · 재상신':o.st==='draft'?'작성 계속':'작성'}</a></div></div>`;
+  return `${todo.length?todo.map(card).join(''):'<p class="done">작성하거나 보완할 판매 보고가 없습니다.</p>'}
+    <section style="margin-top:30px"><h2>최근 판매 보고 <span class="sm mut">${esc(AG[ag].nm)} · 최근 3주</span></h2>${tbl(docCols.slice(1),all.map(o=>{const r=docRow(o);return {go:r.go,c:r.c.slice(1)};}),{empty:'최근 3주간 판매 보고 대상이 없습니다.'})}</section>`;}
+function vApv(){const {D,L}=A,T0=D.T,me=U.me(),ag=me.unit,all=RV.dsrList(D,L,T0-21,T0-1,[ag]),sub=all.filter(o=>o.st==='sub'),done=all.filter(o=>o.steps.some(x=>x.a==='approve'||x.a==='reject')).sort((a,b)=>b.day-a.day).slice(0,10);
+  return `${sub.length?tbl(docCols.slice(1).concat([{h:'',a:'c'}]),sub.map(o=>{const r=docRow(o);return {go:r.go,c:r.c.slice(1).concat([`<a class="btn g sm" href="${dUrl(o)}">결재</a>`])};})):'<p class="done">결재 대기 중인 판매 보고가 없습니다.</p>'}
+    <section style="margin-top:30px"><h2>결재 이력</h2>${tbl(docCols.slice(1),done.map(o=>{const r=docRow(o);return {go:r.go,c:r.c.slice(1)};}),{empty:'결재 이력이 없습니다.'})}</section>`;}
+const RESN={chase:'변상 입금 요청 중',pl:'손익 처리',next:'다음 정산 상계'};
+function vDiff(){const {D,L}=A,T0=D.T,canV=U.canVerify(),cb=L.batches.filter(b=>b.e===EI.CASH),df=cb.filter(b=>b.st==='short'||b.st==='over').sort((a,b)=>(a.res?1:0)-(b.res?1:0)||b.end-a.end);
+  const by=AGS.BRL.map(ag=>{const x={ag,w:0,wn:0,l:0,ln:0,mx:0};for(const b of cb){if(b.ag!==ag)continue;if(b.st==='wait'){x.w+=b.amt;x.wn++;}else if(b.st==='late'){x.l+=b.amt;x.ln++;x.mx=Math.max(x.mx,T0-b.due);}}return x;}).filter(x=>x.wn||x.ln);
+  const tw=by.reduce((s,x)=>s+x.w,0),tl=by.reduce((s,x)=>s+x.l,0);
+  return `<section><h2>현금 과부족</h2>${tbl([{h:'판매 부서'},{h:'영업일',a:'c',cls:'nw'},{h:'현금 순수납액',a:'r'},{h:'입금 확정액',a:'r'},{h:'차액',a:'r'},{h:'차액(원화)',a:'r'},{h:'사유'},{h:'처리',a:'c'}],df.map(b=>{const o=L.dsr(b.ag,b.end),c=o.cur,r=o.rep,dl=(r.cash>0?r.dep:r.cash)-o.cashL;
+      return {go:`dsr/${b.ag}-${b.end}`,c:[{raw:`<td class="hd" data-l="판매 부서"><b>${esc(AG[b.ag].nm)}</b></td>`},mdw(b.end),LC(o.cashL,c),LC(o.cashL+dl,c),`<b>${sg(dl)+LC(dl,c)}</b>`,W(b.diff),esc(r.why||'—'),b.res?`<span class="pill ${b.res.why==='pl'?'ok':'blu'}">${RESN[b.res.why]}</span>`:canV?`<span class="acts"><button type="button" class="btn g sm" data-act="match" data-id="${b.id}" data-why="chase">변상 입금 요청</button><button type="button" class="btn g sm" data-act="match" data-id="${b.id}" data-why="pl">손익 처리</button></span>`:'<span class="pill amb">미처리</span>']};}),{empty:'현금 과부족 건이 없습니다.'})}
+      <p class="sm mut">${T('과부족')}은 판매 보고를 승인할 때 실제 입금액과 시스템 현금 순수납액의 차이로 확정합니다. 변상 입금을 요청하면 매출채권으로 유지하고, 손익 처리하면 정산 차액 손익으로 계상합니다.</p></section>
+    <section><h2>입금 미확정 현황 <span class="sm mut">승인 전 현금 · 계좌이체 수납분 · 원화 환산</span></h2>${U.sumBar([['입금 기한 전',WK(tw)],['입금 기한 경과',WK(tl),'DSR 미승인'],['합계',WK(tw+tl),'매출채권에 포함']])}
+      ${tbl([{h:'판매 부서'},{h:'기한 전',a:'r'},{h:'금액',a:'r'},{h:'기한 경과',a:'r'},{h:'금액',a:'r'},{h:'최장 경과',a:'c'}],by.map(x=>[{raw:`<td class="hd" data-l="판매 부서"><b>${esc(AG[x.ag].nm)}</b></td>`},x.wn?N(x.wn)+'건':'—',x.wn?W(x.w):'—',x.ln?N(x.ln)+'건':'—',x.ln?W(x.l):'—',x.mx?`<span class="pill ${x.mx>1?'red':'amb'}">${x.mx}일</span>`:'—']),{empty:'입금 미확정 수납분이 없습니다.'})}
+      <p class="sm mut">기한 경과분은 <a href="#/dsr-chk">접수 · 검증</a>에서 승인하면 입금으로 확정됩니다. 금일 영업분은 영업 마감 후 보고 대상이 됩니다.</p></section>`;}
+function vBank(){const {D,L}=A,T0=D.T,recs=[];
+  for(const ag of AGS.BRL)for(let d=T0-21;d<T0;d++){const o=L.dsr(ag,d);if(o.bank&&o.bank.day>T0-7)recs.push(o);}
+  recs.sort((a,b)=>b.bank.day-a.bank.day||a.ag-b.ag||a.day-b.day);let tk=0;
+  const rows=recs.map(o=>{const c=o.cur,b=o.bank,r=o.rep,k=Math.round(o.cashK*(b.amt/o.cashL));tk+=k;const same=r&&r.cash>0&&r.dep===b.amt&&r.depDay===b.day;
+    const st=o.st==='ok'?'<span class="pill ok">승인 · 입금 확정</span>':o.st==='rcv'?(same?'<span class="pill blu">보고액 일치 · 검증 대기</span>':'<span class="pill red">보고액 불일치</span>'):o.st==='ret'?'<span class="pill red">반려 · 보완 대기</span>':o.st==='sub'?'<span class="pill blu">부서장 결재 대기</span>':'<span class="pill amb">판매 보고 미접수</span>';
+    return {go:`dsr/${o.ag}-${o.day}`,c:[mdw(b.day),{raw:`<td class="hd" data-l="수납 계좌"><b>${esc(AG[o.ag].nm)}</b> 수납 계좌</td>`},c?CUR[c]:'KRW',`<b>${LM(b.amt,c)}</b>`,W(k),mdw(o.day),st]};});
+  return `${U.sumBar([['입금 건수',N(recs.length)+'건','최근 7일'],['원화 환산 합계',WK(tk)],['판매 보고 미접수',N(recs.filter(o=>o.st==='none'||o.st==='draft').length)+'건','입금은 되었으나 미상신']])}
+    ${tbl([{h:'입금일',a:'c',cls:'nw'},{h:'수납 계좌'},{h:'통화',a:'c'},{h:'입금액',a:'r'},{h:'원화 환산',a:'r'},{h:'대상 영업일',a:'c',cls:'nw'},{h:'판매 보고 대조',a:'c'}],rows.slice(0,P.gn),{empty:'최근 7일간 입금 내역이 없습니다.'})}${U.more(rows.length)}
+    <p class="sm mut">거래 은행에서 매일 수신하는 판매 부서 수납 계좌의 입금 내역입니다(가상 자료). 판매 보고의 입금일 · 입금액과 자동 대조하며, 일치하지 않으면 승인할 수 없습니다. 원화 환산은 발권 월 적용 환율 기준입니다.</p>`;}
+
+/* ── 사용자 전환(데모) ── */
+ACT.who=()=>{const me=U.me(),b=u=>`<button type="button" class="ub${u.id===me.id?' on':''}" data-act="setMe" data-id="${u.id}"><b>${u.nm}</b><span>${u.title}</span></button>`;
+  U.sheet(`<h2 id="sheetT">사용자 전환</h2><p class="sm mut">데모용 기능입니다. 실제 운영에서는 로그인한 사용자의 권한에 따라 메뉴와 처리 범위가 정해집니다. 판매 부서 사용자는 자기 부서의 판매 보고만 처리합니다.</p>
+    <h3>본사</h3><div class="ug">${U.HQU.map(id=>{const u=U.USERS[id];return `<button type="button" class="ub${u.id===me.id?' on':''}" data-act="setMe" data-id="${u.id}"><b>${u.nm}</b><span>${u.dept} · ${u.title}</span></button>`;}).join('')}</div>
+    <h3>판매 부서</h3><div class="ut">${AGS.BRL.map(ag=>`<div><span>${esc(AG[ag].nm)}</span>${b(U.USERS['w'+ag])}${b(U.USERS['m'+ag])}</div>`).join('')}</div>`);};
+ACT.setMe=d=>{const u=U.USERS[d.id];if(!u)return;A.S.me=u.id;A.dsrEdit=null;A.undo=null;U.saveS();if(!$('#sheet').hidden)U.sheetX();
+  if(d.stay)U.render();else U.go(u.unit!=null?'dsr-my':'dash');U.toast(`사용자를 ${u.dept} ${u.title} ${u.nm}(으)로 전환했습니다.`);};
+
+U.DSR={vStat,vChk,vMy,vApv,vDiff,vBank,vDoc,LC,stPill};
+})();
+
+/* SkyDesk Revenue — 화면 틀(v0.4): 메뉴 체계(사용자별) · 현재 위치 · 종합 현황 대시보드 · 조회 화면 · 시스템 화면
    기존 화면 함수(PAGES.*)가 만든 내용을 구역(section) 단위로 나눠 메뉴 항목별 화면으로 배치한다. */
 (function(){
 'use strict';
 const RV=window.RV,U=window.UI,{ROUTES,OSEG,PRT,CLS,AG,AGT,ENT,AP,CTRY,CONT,CONTS,CUR,PTN,SMN,dstr,ymOf,ymFirst,ymLast,dowOf,AI,ACC,segInfo}=RV;
 const {$,$$,esc,N,W,WK,md,mdw,ymK,ymL,pc,T,tbl,segSel,sel,band,hbars,cols,apN,rtN,A,P,PAGES,ACT}=U;
 
-/* ── 메뉴 ── [화면 키, 이름, 설명] */
+/* ── 메뉴 ── [화면 키, 이름, 설명, 대상(unit 판매 부서 · mgr 부서장 · hq 본사, 없으면 공통)] */
 const MENU=[
   {k:'home',nm:'종합 현황',it:[['dash','대시보드',''],['todo','업무함','처리할 업무를 업무 순서(수신 · 심사 · 정산 · 마감)에 따라 표시합니다. 위에서부터 처리하면 전월 마감까지 완료할 수 있습니다.']]},
-  {k:'in',nm:'자료 수신',it:[['in-err','수신 오류 · 보류','누락되었거나 오류가 있는 자료는 장부에 반영하지 않고 이 화면에 보류합니다.'],['in-stat','수신 현황','판매 · 결제 · 탑승 자료의 최근 7일 수신 현황과 자료별 수신 항목입니다.'],
-    ['in-br','본사 · 지점 판매 보고','본사 · 지점이 제출한 일일 판매 보고를 입력하고 예약 시스템 자료와 대조합니다.'],['in-fx','환율','통화별 기준 환율입니다. 외화 판매분은 발권 월 적용 환율로 원화 환산합니다.']]},
-  {k:'sale',nm:'판매 관리',it:[['tx','항공권 조회','예약번호 · 항공권 번호 · 승객 성 · 판매처 이름으로 조회합니다. 거래를 선택하면 발권부터 현재까지의 처리 이력을 표시합니다.'],['sale-dsr','일일 판매','정산처별 일일 판매 · 환불 실적입니다.'],
+  {k:'in',nm:'자료 수신',it:[['in-err','수신 오류 · 보류','누락되었거나 오류가 있는 자료는 장부에 반영하지 않고 이 화면에 보류합니다.'],['in-stat','수신 현황','판매 · 결제 · 탑승 자료의 최근 7일 수신 현황과 자료별 수신 항목입니다.'],['in-fx','환율','통화별 기준 환율입니다. 외화 판매분은 발권 월 적용 환율로 원화 환산합니다.']]},
+  {k:'dsr',nm:'판매 보고',it:[['dsr-stat','DSR 현황','판매 부서(본사 발권 · 예약센터 · 지점)별 일일 판매 보고(DSR)의 작성 · 결재 · 검증 진행 현황입니다.'],
+    ['dsr-my','작성 · 상신','영업일별 현금 · 계좌이체 수납분의 실사액과 입금 내역을 입력하고 통장 사본을 첨부해 결재를 상신합니다. 카드 결제분은 자동으로 반영됩니다.','unit'],['dsr-apv','결재함','판매 담당이 상신한 판매 보고를 검토해 결재하거나 반려합니다. 결재하면 본사 수입관리팀으로 접수됩니다.','mgr'],
+    ['dsr-chk','접수 · 검증','부서장 결재를 마친 판매 보고를 시스템 판매 자료 · 은행 입금 내역 · 통장 사본과 대조해 승인하거나 반려합니다. 승인한 날 현금 입금이 장부에 확정됩니다.','hq'],
+    ['dsr-diff','과부족 · 입금 미확정','현금 과부족 처리와 승인 전 현금 · 계좌이체 수납분 현황입니다.','hq'],['dsr-bank','은행 입금 내역','판매 부서 수납 계좌의 입금 내역과 판매 보고 대조 상태입니다.','hq']]},
+  {k:'sale',nm:'판매 관리',it:[['tx','항공권 조회','예약번호 · 항공권 번호 · 승객 성 · 판매처 이름으로 조회합니다. 거래를 선택하면 발권부터 현재까지의 처리 이력을 표시합니다.'],['sale-dsr','정산처별 일일 판매','정산처별 일일 판매 · 환불 실적입니다.'],
     ['sale-chan','판매처별 판매','판매처별 월 발권 실적과 판매 수수료입니다.'],['sale-rf','환불 내역','월별 환불 처리 내역과 환불 수수료 · 노쇼 위약금 징수 현황입니다.'],['sale-cg','변경 내역','월별 탑승일 변경 내역과 변경 수수료 징수 현황입니다.']]},
   {k:'flown',nm:'운송 실적',it:[['fl-day','편별 탑승 실적','일자별 · 편별 탑승객과 수익입니다. 미래 일자는 예약 현황을 표시합니다.'],['fl-route','노선 수익','노선별 · 대륙별 월 탑승 수익과 탑승률입니다.'],['fl-ns','노쇼 · 미사용 항공권','탑승일이 지났으나 환불 · 만료되지 않은 항공권입니다. 유효기간 만료일에 수익으로 전환됩니다.']]},
   {k:'audit',nm:'심사',it:[['au-new','심사 적발','운임표와 규정에 따라 재계산하여 적발한 과소 징수 건입니다. 여행사 귀책 건은 ADM으로 청구하고, 직판 건은 내부 시정을 요청합니다.'],['au-adm','ADM 관리','발행한 ADM의 소명 · 확정 · 수금 진행 현황입니다.'],
@@ -1538,10 +1888,12 @@ const MENU=[
   {k:'rules',nm:'기준 정보',it:[['ru-route','노선 · 운임','노선, 기준 운임, 등급별 비율과 운임 조정 기준입니다. 금액과 요율은 데모용 가상 값이며 현재 판에서는 조회만 가능합니다.'],['ru-fee','세금 · 수수료','세금 · 공항료와 변경 · 환불 · 노쇼 수수료 기준입니다.'],
     ['ru-auth','승인 번호','단체 · 프로모션 · 상용 · 우대 운임의 승인 번호와 적용 조건입니다.'],['ru-oal','제휴 항공사','인터라인 · 공동운항 제휴 항공사와 정산 요율입니다.'],['ru-ag','판매처 · 정산처','판매처, 정산처, 계정 과목입니다.']]},
   {k:'sys',nm:'시스템',it:[['sy-user','사용자 · 권한','사용자와 역할별 메뉴 권한입니다. 현재 판에서는 조회만 가능합니다.'],['sy-log','처리 이력','이 브라우저에서 수행한 처리 내역입니다.'],['sy-if','연계 현황','외부 시스템 연계별 최근 수신 상태입니다.'],['help','도움말','SkyDesk Revenue는 항공사 수입관리 업무 — 판매 대금 수납, 심사, 탑승 실적에 따른 수익 인식, 정산, 월 마감 — 를 하나의 흐름으로 구성한 데모입니다.']]}];
-const VKEY={};MENU.forEach(m=>m.it.forEach(x=>VKEY[x[0]]={mod:m,nm:x[1],lead:x[2]}));
-const ALIAS={today:()=>'dash',in:()=>P.in.tab==='br'?'in-br':'in-err',settle:()=>'st-rec',audit:()=>({new:'au-new',adm:'au-adm',int:'au-int',end:'au-end'})[P.au.tab]||'au-new',unearned:()=>'ac-un',report:()=>'rp-chart',rules:()=>'ru-route'};
-const ME={nm:'김도현',dept:'수입관리팀',role:'심사 담당'};
+const VKEY={};MENU.forEach(m=>m.it.forEach(x=>VKEY[x[0]]={mod:m,nm:x[1],lead:x[2],aud:x[3]}));
+const ALIAS={today:()=>'dash',in:()=>'in-err','in-br':()=>'dsr-stat',settle:()=>'st-rec',audit:()=>({new:'au-new',adm:'au-adm',int:'au-int',end:'au-end'})[P.au.tab]||'au-new',unearned:()=>'ac-un',report:()=>'rp-chart',rules:()=>'ru-route'};
 U.MENU=MENU;
+/* 사용자별 메뉴: 판매 부서 사용자는 「판매 보고」의 자기 부서 화면과 도움말만 사용 */
+const vis=(m,x)=>{const me=U.me();if(me.unit!=null)return m.k==='dsr'?(!x[3]||x[3]==='unit'||(x[3]==='mgr'&&me.role==='부서장')):x[0]==='help';return x[3]!=='unit'&&x[3]!=='mgr';};
+const canSee=k=>{const v=VKEY[k];return vis(v.mod,[k,v.nm,v.lead,v.aud]);};
 
 /* 기존 화면을 구역 단위로 나누는 도우미 */
 const secs=h=>h.match(/<section[\s\S]*?<\/section>/g)||[];
@@ -1551,6 +1903,7 @@ const noSt=h=>h.replace(/<section style="[^"]*">/g,'<section>');
 const months=()=>{const a=[];for(let m=A.D.M0-3;m<=A.D.M0;m++)a.push([m,ymK(m)]);return a;};
 const more=tot=>tot>P.gn?`<div class="bar"><button type="button" class="btn q" data-act="set" data-k="gn" data-v="${P.gn+60}">다음 60건 (잔여 ${N(tot-P.gn)}건)</button></div>`:'';
 const sumBar=items=>`<div class="pipe">${items.map(x=>`<div><span>${x[0]}</span><b>${x[1]}</b>${x[2]?`<small>${x[2]}</small>`:''}</div>`).join('')}</div>`;
+U.sumBar=sumBar;U.more=more;
 const csvBtn='<button type="button" class="btn g" data-act="gridCsv">CSV</button>';
 ACT.gridCsv=()=>{if(A.gridCsv)U.dl(A.gridCsv[0],A.gridCsv[1]);};
 const docA=i=>`<a href="#/doc/${i}">${RV.docNo(A.D,i)}</a>`;
@@ -1675,19 +2028,21 @@ function vAuth(){const {D,S}=A,st=D.AUTH.map(()=>({n:0,f:0,v:0}));
   for(const f of A.fs)if((f.rule==='auth'||f.rule==='foc')&&D.au[f.i])st[D.au[f.i]].v++;
   return `${tbl([{h:'승인 번호'},{h:'명칭'},{h:'등급',a:'c'},{h:'탑승 기간',a:'c'},{h:'발권',a:'r'},{h:'운임 합계',a:'r'},{h:'조건 위반 적발',a:'c'}],D.AUTH.slice(1).map((a,k)=>[{raw:`<td class="hd nw" data-l="승인 번호"><b>${a.id}</b></td>`},a.nm,a.cls.split('').join(' · '),dstr(a.from)+' ~ '+dstr(a.to),N(st[k+1].n)+'장',W(st[k+1].f),st[k+1].v?`<span class="pill red">${N(st[k+1].v)}건</span>`:'<span class="pill ok">없음</span>']))}
     <p class="sm mut">조건 위반 건은 <a href="#/au-new">심사 적발</a>의 「승인 번호 조건 위반」 · 「무상 · 우대 항공권 조건 위반」에서 처리합니다. 승인 번호 없이 단체 · 무상 등급으로 발권한 건은 번호별 집계에 포함되지 않습니다. 적용 조건은 <a href="#/ru-auth">기준 정보</a>에서 확인합니다.</p>`;}
-const USERS=[['한서윤','수입관리팀','팀장','관리자'],['김도현','수입관리팀','심사 담당','심사'],['이하늘','수입관리팀','정산 담당','정산'],['박지우','재무회계팀','회계 담당','회계'],['정유나','수입관리팀','자료 관리 담당','수신'],['최민재','영업기획팀','기획 담당','조회']];
-const ROLES=['관리자','수신','심사','정산','회계','조회'],RMAT={home:'●●●●●●',in:'●●○○○○',sale:'●○●○○○',flown:'●○○○○○',audit:'●○●○○○',settle:'●○○●○○',acct:'●○○○●○',rep:'●○○○○○',rules:'●○○○○○',sys:'●○○○○○'};
-function vUser(){return `<section><h2>사용자</h2>${tbl([{h:'이름'},{h:'부서',a:'c',cls:'nw'},{h:'담당',a:'c'},{h:'역할',a:'c',cls:'nw'},{h:'상태',a:'c'}],USERS.map(u=>[`<b>${u[0]}</b>${u[0]===ME.nm?' <span class="pill blu">현재 사용자</span>':''}`,u[1],u[2],u[3],'<span class="pill ok">사용</span>']),{cls:'plain'})}</section>
-  <section><h2>역할별 메뉴 권한</h2>${tbl([{h:'메뉴',cls:'nw',w:'22%'}].concat(ROLES.map(r=>({h:r,a:'c'}))),MENU.map(m=>[`<b>${m.nm}</b>`].concat(RMAT[m.k].split('').map(c=>c==='●'?'<span class="pill ok">처리</span>':'<span class="pill">조회</span>'))),{cls:'fit'})}
-    <p class="sm mut">가상 사용자입니다. 처리 = 조회와 처리 가능, 조회 = 조회만 가능. 실제 로그인과 권한 적용은 서버 저장 단계에서 구현합니다.</p></section>`;}
+const ROLES=['관리자','수신','심사','정산','회계','조회'],RMAT={home:'●●●●●●',in:'●●○○○○',dsr:'●○●●○○',sale:'●○●○○○',flown:'●○○○○○',audit:'●○●○○○',settle:'●○○●○○',acct:'●○○○●○',rep:'●○○○○○',rules:'●○○○○○',sys:'●○○○○○'};
+function vUser(){const me=U.me(),cu=u=>`<b>${u.nm}</b>${u.id===me.id?' <span class="pill blu">현재 사용자</span>':''}`;
+  return `<section><h2>본사 사용자</h2>${tbl([{h:'이름'},{h:'부서',a:'c',cls:'nw'},{h:'담당',a:'c'},{h:'역할',a:'c',cls:'nw'},{h:'상태',a:'c'}],U.HQU.map(id=>{const u=U.USERS[id];return [cu(u),u.dept,u.title,u.role,'<span class="pill ok">사용</span>'];}),{cls:'plain'})}</section>
+  <section><h2>판매 부서 사용자</h2>${tbl([{h:'판매 부서'},{h:'통화',a:'c'},{h:'판매 담당',a:'c'},{h:'부서장',a:'c'}],RV.AGS.BRL.map(ag=>{const w=U.USERS['w'+ag],m=U.USERS['m'+ag];return [`<b>${esc(AG[ag].nm)}</b>`,AG[ag].cur?CUR[AG[ag].cur]:'KRW',cu(w),cu(m)+` <span class="sm mut">${m.title}</span>`];}),{cls:'plain'})}
+    <p class="sm mut">판매 담당은 자기 부서의 판매 보고(DSR)를 작성 · 상신하고, 부서장은 결재합니다. 다른 부서의 문서와 본사 메뉴는 사용할 수 없습니다.</p></section>
+  <section><h2>역할별 메뉴 권한 <span class="sm mut">본사</span></h2>${tbl([{h:'메뉴',cls:'nw',w:'22%'}].concat(ROLES.map(r=>({h:r,a:'c'}))),MENU.map(m=>[`<b>${m.nm}</b>`].concat(RMAT[m.k].split('').map(c=>c==='●'?'<span class="pill ok">처리</span>':'<span class="pill">조회</span>'))),{cls:'fit'})}
+    <p class="sm mut">가상 사용자입니다. 처리 = 조회와 처리 가능, 조회 = 조회만 가능. 현재 판은 사용자 전환과 판매 보고(DSR)의 작성 · 결재 · 검증 권한만 적용하며, 그 밖의 메뉴 권한과 로그인은 서버 저장 단계에서 구현합니다. 사용자는 화면 오른쪽 위 이름을 눌러 전환합니다.</p></section>`;}
 function vLog(){const lg=(A.S.log||[]).slice().reverse(),f=t=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return `${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`;};
-  return `${lg.length?tbl([{h:'처리 시각',a:'c',w:'150px'},{h:'사용자',a:'c',w:'150px'},{h:'처리 내용'}],lg.slice(0,P.gn).map(x=>[f(x.t),`${ME.nm} <span class="sm mut">${ME.role}</span>`,esc(x.m)]),{cls:'plain'})+more(lg.length):'<p class="empty">처리 이력이 없습니다. 업무함에서 업무를 처리하면 이곳에 기록됩니다.</p>'}
+  return `${lg.length?tbl([{h:'처리 시각',a:'c',w:'150px'},{h:'사용자',a:'c',w:'230px'},{h:'처리 내용'}],lg.slice(0,P.gn).map(x=>{const u=U.uOf(x.u||'u2');return [f(x.t),`${u.nm} <span class="sm mut">${u.dept} ${u.title}</span>`,esc(x.m)];}),{cls:'plain'})+more(lg.length):'<p class="empty">처리 이력이 없습니다. 업무를 처리하면 처리 시각 · 사용자와 함께 이곳에 기록됩니다.</p>'}
     <p class="sm mut">이 브라우저에서 당일 수행한 처리만 기록합니다. 데모 초기화 시 함께 삭제됩니다. 사용자별 이력의 서버 보관은 다음 단계에서 구현합니다.</p>`;}
-function vIf(){const {D,S,L}=A,T0=D.T,lm=D.liftMiss.filter(x=>!S.lift[x.id]).length,hs=D.holds.filter(h=>!S.rel[h.id]),hb=hs.filter(h=>AG[h.ag].t==='B').length,ha=hs.filter(h=>AG[h.ag].t==='A').length,br=U.brOpen().length;
+function vIf(){const {D,S,L}=A,T0=D.T,lm=D.liftMiss.filter(x=>!S.lift[x.id]).length,hs=D.holds.filter(h=>!S.rel[h.id]),hb=hs.filter(h=>AG[h.ag].t==='B').length,ha=hs.filter(h=>AG[h.ag].t==='A').length,br=U.dsrOpen().filter(o=>o.due<=T0).length;
   const ok='<span class="pill ok">정상</span>',R=[['자사 예약 시스템(PSS)','판매 · 변경 · 환불','매일 02:00',md(T0)+' 02:10',ok],['BSP · ARC','여행사 판매 보고','매일 04:00',md(T0)+' 04:25',hb?`<span class="pill amb">보류 ${hb}묶음</span>`:ok],
     ['제휴 판매사(API)','주문 · 취소','실시간 · 매일 03:00',md(T0)+' 03:05',ha?`<span class="pill amb">보류 ${ha}묶음</span>`:ok],['베트남 총판','판매 보고','매일 05:00',md(T0)+' 05:12',ok],['GDS','발권 자료','매일 04:30','<span class="mut">미연결</span>','<span class="pill">예정</span>'],
     ['공항 수속 시스템','탑승 자료','편별(출발 후)',md(T0-1)+' 23:40',lm?`<span class="pill red">미수신 ${lm}편</span>`:ok],['제휴 항공사 · ICH','탑승 통지 · 청구','매일 · 월 1회',md(T0)+' 06:00',ok],['카드사 · 결제 대행사','매입 · 정산','매일 06:30',md(T0)+' 06:41',ok],
-    ['거래 은행','입출금 내역','매일 07:00',md(T0)+' 07:03',ok],['본사 · 지점','판매 보고','매일(익일 오전)',md(T0)+' 09:00',br?`<span class="pill amb">확인 필요 ${br}건</span>`:ok],['기준 환율 제공처','환율','매일 08:30',md(T0)+' 08:31',ok]];
+    ['거래 은행','입출금 내역','매일 07:00',md(T0)+' 07:03',ok],['판매 부서(본사 · 지점)','판매 보고(DSR)','매일(익영업일)',md(T0)+' 09:00',br?`<span class="pill amb">미승인 ${br}건</span>`:ok],['기준 환율 제공처','환율','매일 08:30',md(T0)+' 08:31',ok]];
   return `${tbl([{h:'연계 대상'},{h:'자료'},{h:'수신 주기',a:'c'},{h:'최근 수신',a:'c'},{h:'상태',a:'c'}],R.map(x=>[{raw:`<td class="hd" data-l="연계 대상"><b>${x[0]}</b></td>`},x[1],x[2],x[3],x[4]]))}
     <p class="sm mut">가상 연계 현황입니다. 실제 연결 시 연계별 수신 양식은 <a href="#/in-stat">수신 현황</a>의 「수신 자료 및 항목」을 기준으로 합니다.</p>`;}
 
@@ -1699,7 +2054,8 @@ const sx=(fn,ix,h2)=>()=>{const s=secs(fn());return ix.map((k,j)=>j===0&&!h2?noH
 let cur='dash';
 const FN={dash:vDash,todo:vTodo,
   'in-err':()=>{const h=U.pgData(),k=h.indexOf('<section');return h.slice(0,k)||'<p class="done">전일까지의 자료가 모두 수신되었으며 보류 자료가 없습니다.</p>';},
-  'in-stat':()=>{const s=secs(U.pgData());return noSt(noH2(s[0]))+s[1];},'in-br':()=>noSt(U.pgBr()),'in-fx':vFx,
+  'in-stat':()=>{const s=secs(U.pgData());return noSt(noH2(s[0]))+s[1];},'in-fx':vFx,
+  'dsr-stat':()=>U.DSR.vStat(),'dsr-my':()=>U.DSR.vMy(),'dsr-apv':()=>U.DSR.vApv(),'dsr-chk':()=>U.DSR.vChk(),'dsr-diff':()=>U.DSR.vDiff(),'dsr-bank':()=>U.DSR.vBank(),
   tx:()=>strip(PAGES.tx()),'sale-dsr':repV('dsr'),'sale-chan':repV('chan'),'sale-rf':vRf,'sale-cg':vCg,
   'fl-day':vFlDay,'fl-route':repV('route'),'fl-ns':vNs,
   'au-new':auV('new'),'au-adm':auV('adm'),'au-int':auV('int'),'au-end':auV('end'),'au-wv':vWv,'au-auth':vAuth,
@@ -1713,21 +2069,28 @@ const FN={dash:vDash,todo:vTodo,
   'sy-user':vUser,'sy-log':vLog,'sy-if':vIf,help:()=>strip(PAGES.help())};
 
 /* ── 메뉴 · 화면 그리기 ── */
-function badges(){const {D,S}=A,nIn=D.liftMiss.filter(x=>!S.lift[x.id]).length+D.holds.filter(h=>!S.rel[h.id]).length,nBr=U.brOpen().length;let nw=0,na=0,ni=0;
+function badges(){const {D,S}=A,me=U.me();
+  if(me.unit!=null){const l=RV.dsrList(D,A.L,D.T-21,D.T-1,[me.unit]),a=l.filter(o=>o.st==='none'||o.st==='draft'||o.st==='ret').length,b=me.role==='부서장'?l.filter(o=>o.st==='sub').length:0;return {mod:{dsr:a+b},it:{'dsr-my':a,'dsr-apv':b}};}
+  const nIn=D.liftMiss.filter(x=>!S.lift[x.id]).length+D.holds.filter(h=>!S.rel[h.id]).length,rc=U.dsrRcv().length,lt=U.dsrLate().length,dq=U.dsrDiff().length;let nw=0,na=0,ni=0;
   for(const f of U.liveFs()){const s=U.fst(f).st;if(s==='new')nw++;else if(s==='disputed')na++;else if(s==='asked')ni++;}
   const mm=U.mism().length,cl=RV.isClosed(D,S,D.M0-1)?'':ymK(D.M0-1),td=U.todos().n;
-  return {mod:{home:td,in:nIn+nBr,audit:nw,settle:mm,acct:cl},it:{todo:td,'in-err':nIn,'in-br':nBr,'au-new':nw,'au-adm':na,'st-rec':mm,close:cl}};}
+  return {mod:{home:td,in:nIn,dsr:rc+lt+dq,audit:nw,settle:mm,acct:cl},it:{todo:td,'in-err':nIn,'dsr-chk':rc+lt,'dsr-diff':dq,'au-new':nw,'au-adm':na,'st-rec':mm,close:cl}};}
 const route=()=>{const h=(location.hash||'#/dash').replace(/^#\/?/,'').split('/');let k=h[0]||'dash';if(ALIAS[k])k=ALIAS[k]();return [k,h[1]];};
-U.render=()=>{if(!A.D)return;let [k,arg]=route();const isDoc=k==='doc';if(!isDoc&&!FN[k])k='dash';cur=isDoc?'tx':k;
-  const v=VKEY[cur],b=badges(),bd=(x,cls)=>x?`<i class="n${typeof x==='string'?' m':''}${cls||''}">${x}</i>`:'';
-  $('#mnav').innerHTML=`<div class="mods">${MENU.map(m=>`<a href="#/${m.it[0][0]}" class="${m===v.mod?'on':''}"${m===v.mod?' aria-current="true"':''}>${m.nm}${bd(b.mod[m.k])}</a>`).join('')}</div>
-    <div class="subs">${v.mod.it.map(x=>`<a href="#/${x[0]}" class="${x[0]===cur?'on':''}"${x[0]===cur?' aria-current="page"':''}>${x[1]}${bd(b.it[x[0]])}</a>`).join('')}</div>`;
-  const body=isDoc?PAGES.doc(arg):FN[k]();
-  $('#pg').innerHTML=k==='dash'?body:isDoc?`<p class="crumb">${v.mod.nm}<i>›</i><a href="#/tx">항공권 조회</a><i>›</i>거래 상세</p>${body.replace(/<p class="sm"><a href="#\/tx">[\s\S]*?<\/p>/,'')}`:
+U.render=()=>{if(!A.D)return;let [k,arg]=route();const me=U.me(),unit=me.unit!=null;let isDoc=k==='doc',isDsr=k==='dsr'&&!!arg;
+  if(!isDoc&&!isDsr&&!FN[k])k='dash';
+  if((isDoc&&unit)||(!isDoc&&!isDsr&&!canSee(k))){k=unit?'dsr-my':'dash';isDoc=isDsr=false;try{history.replaceState(null,'','#/'+k);}catch(e){}}
+  cur=isDoc?'tx':isDsr?'dsr-stat':k;
+  const v=VKEY[cur],b=badges(),bd=(x,cls)=>x?`<i class="n${typeof x==='string'?' m':''}${cls||''}">${x}</i>`:'',mods=MENU.filter(m=>m.it.some(x=>vis(m,x)));
+  $('#mnav').innerHTML=`<div class="mods c${mods.length}">${mods.map(m=>`<a href="#/${m.it.find(x=>vis(m,x))[0]}" class="${m===v.mod?'on':''}"${m===v.mod?' aria-current="true"':''}>${m.nm}${bd(b.mod[m.k])}</a>`).join('')}</div>
+    <div class="subs">${v.mod.it.filter(x=>vis(v.mod,x)).map(x=>`<a href="#/${x[0]}" class="${x[0]===cur?'on':''}"${x[0]===cur&&!isDsr&&!isDoc?' aria-current="page"':''}>${x[1]}${bd(b.it[x[0]])}</a>`).join('')}</div>`;
+  const body=isDoc?PAGES.doc(arg):isDsr?U.DSR.vDoc(arg):FN[k]();
+  $('#pg').innerHTML=k==='dash'&&!isDoc&&!isDsr?body:isDoc?`<p class="crumb">${v.mod.nm}<i>›</i><a href="#/tx">항공권 조회</a><i>›</i>거래 상세</p>${body.replace(/<p class="sm"><a href="#\/tx">[\s\S]*?<\/p>/,'')}`:
+    isDsr?`<p class="crumb">${v.mod.nm}<i>›</i><a href="#/${unit?'dsr-my':'dsr-stat'}">${unit?'작성 · 상신':'DSR 현황'}</a><i>›</i>판매 보고</p>${body}`:
     `<header class="ph"><p class="crumb">${v.mod.nm}<i>›</i>${v.nm}</p><h1>${v.nm}</h1>${v.lead?`<p class="lead">${v.lead}</p>`:''}</header>${body}`;
-  $('#pg').className=k==='dash'?'wide':'';U.tipHide();U.tick();
-  document.title=(isDoc?'거래 상세':v.nm)+' — SkyDesk Revenue';};
-$('#who').innerHTML=`<span class="av" aria-hidden="true">${ME.nm[0]}</span><span><b>${ME.nm}</b><em>${ME.dept} · ${ME.role}</em></span>`;
+  $('#pg').className=k==='dash'&&!isDoc&&!isDsr?'wide':'';U.tipHide();U.tick();U.dsrAfter();
+  $('#who').innerHTML=`<button type="button" class="whob" data-act="who" aria-label="사용자 전환 — 현재 ${me.dept} ${me.title} ${me.nm}"><span class="av" aria-hidden="true">${me.nm[0]}</span><span><b>${me.nm}</b><em>${me.dept} · ${me.title}</em></span><i class="cv" aria-hidden="true"></i></button>`;
+  document.body.classList.toggle('unit',unit);
+  document.title=(isDoc?'거래 상세':isDsr?'판매 보고':v.nm)+' — SkyDesk Revenue';};
 })();
 
 UI.boot();
