@@ -1267,7 +1267,7 @@ Object.assign(RV,{feedExport,feedCount,feedParser,feedStats,feedRecon,FEED:{COLS
 })(typeof window!=='undefined'?window:globalThis);
 
 /* SkyDesk Revenue — BSP 대조(v0.7): 여행사 판매 보고(BSP) 파일 ↔ 자사 항공권(PSS)을 항공권 번호로 대조
-   결과 4종: 일치 / 금액 차이 / 발권 기록 미확인 / BSP 미보고. 파일 합계는 장부의 정산 회차 청구액과 맞춰 본다.
+   결과 4종: 일치 / 금액 차이 / 발권 기록 확인 불가 / BSP 기록 없음. 파일 합계는 장부의 정산 회차 청구액과 맞춰 본다.
    파일은 이 데모의 간이 양식(CSV, 10개 열)이다 — IATA의 공식 규격(DISH의 HOT 파일)이 아니며, 실제 적용에는 공식 규격 변환기가 필요하다.
    기준 금액(우리 쪽): 항공권 총액, 계약 수수료율, 규정상 환불 · 변경 수수료 — 심사 규칙과 같은 기준을 쓴다. */
 (function(G){
@@ -1298,7 +1298,7 @@ function bspTx(D,e,from,to){const out=[],fs=RV.audit(D),fm=new Map();for(const f
     if(rf&&rf>=from&&rf<=to){const k0=D.rfs[i]===1?0:RV.halfOf(D,i);let V=0,Tx=0,fr=0;for(let k=k0;k<nc;k++){V+=RV.cval(D,i,k);Tx+=D.tt[k][i];fr+=D.ff[k][i];}
       const P=D.rfp[i]+D.nsp[i],cr=cm&&fAct?Math.round(cm*fr/fAct):0,f=fa(i,['rf','ns']),rep=-(V+Tx-P-cr);out.push({ty:'REFUND',i,tk,ag:D.ag[i],day:rf,gross:-(V+Tx-P),cm:-cr,rep,exp:rep+f.reduce((s,x)=>s+x.amt,0),f});}}
   return out;}
-/* 가상 BSP 파일: 보고 누락 3건(BSP 미보고)과 발권 기록이 없는 2건(발권 기록 미확인)을 넣는다 */
+/* 가상 BSP 파일: 보고 누락 3건(BSP 기록 없음)과 발권 기록이 없는 2건(발권 기록 확인 불가)을 넣는다 */
 function bspExport(D,ent,key){const e=EI[ent],P=perK(key,ent),c=BCUR[ent],tx=bspTx(D,e,P.from,P.to).sort((a,b)=>a.day-b.day||a.i-b.i),sales=tx.filter(x=>x.ty==='SALE');
   const omit=new Set(sales.slice().sort((a,b)=>hash(a.i*13+key)-hash(b.i*13+key)).slice(0,Math.min(3,Math.max(0,sales.length-5))).map(x=>x.i)),L=[];
   L.push('BSP:,'+ent,'Billing Period:,'+dstr(P.from)+' ~ '+dstr(P.to),'Remark:,'+cell(BMARK+'(벨라에어) — 간이 양식이며 IATA 공식 규격 파일이 아닙니다'),'',BCOLS.join(','));
@@ -1340,7 +1340,7 @@ function bspRecon(D,S,L,B){const ent=B.meta.ent,e=EI[ent];if(e==null||BCUR[ent]=
     if(Math.abs(d)<eps){sum.ok++;out.push({k:'ok',ty:r.ty,tk:r.tk,i:x.i,agn:AG[x.ag].nm,day:x.day,b:r.net,x:ex,d:0,f:[],hd});}
     else{sum.amt++;if(d>0)sum.adm+=d;else sum.acm-=d;out.push({k:'amt',ty:r.ty,tk:r.tk,i:x.i,agn:AG[x.ag].nm,day:x.day,b:r.net,x:ex,d,f:x.f,hd});}}
   for(const x of tx)if(!x.hit){const lv=lvOf(c,ymOf(x.day)),b=Math.round((lv(x.gross)-lv(x.cm))*100)/100,hd=RV.held(D,S,x.i);sum.oo++;if(!hd)sum.ooK+=x.rep;out.push({k:'oo',ty:x.ty,tk:x.tk,i:x.i,agn:AG[x.ag].nm,day:x.day,b:0,x:b,d:b,f:[],hd});}
-  /* 장부 대조: 파일 합계 − 발권 기록 미확인분 + BSP 미보고분 − 보류분 = 정산 회차 청구액 */
+  /* 장부 대조: 파일 합계 − 발권 기록 확인 불가 건 + BSP 기록 없음 건 − 보류분 = 정산 회차 청구액 */
   const P=perOf(from,ent),whole=P.from===from&&P.to===to,bt=whole?L.batches.find(b=>b.id===ent+':'+P.key):null,calc=sum.fileK-sum.boK+sum.ooK-sum.heldK,tol=Math.ceil(sum.tol+1);
   return {ent,cur:CUR[c],c,from,to,per:P,whole,rows:out,sum,tie:bt?{batch:bt.amt,calc,d:calc-bt.amt,tol,ok:Math.abs(calc-bt.amt)<=tol}:null};}
 Object.assign(RV,{csvRows,bspTx,bspExport,bspParse,bspRecon,bspPerOf:perOf,bspPerK:perK,bspPers:pers,BSP:{BCOLS,BCUR,BSPS,TYN,BISS,BMARK}});
@@ -2170,7 +2170,7 @@ PAGES.help=()=>`<section class="help"><h1>도움말</h1><p class="lead">SkyDesk 
     <li><b>운송 실적</b> — 편별 탑승 실적, 노선 수익, 노쇼 · 미사용 항공권을 조회합니다.</li>
     <li><b>심사</b> — 운임 · 유류할증료 · 세금 · 판매 수수료 · 변경 및 환불 수수료를 규정에 따라 재계산하여 과소 징수 건을 적발합니다. 적발 사유를 확인한 뒤 ADM 발행 · 이상 없음 · 보류 중 하나로 처리합니다. 「승인 번호 대조」에서는 항공권에 기재된 승인 번호를 등록된 조건(등급 · 지역/노선 · 판매처 · 탑승 기간 · 성수기 · 발권 한도)과 승인 운임에 자동으로 대조해, 항공권 한 건마다 판정 하나(적합 · 조건 위반 · 승인 운임 미달 · 미등록 번호)로 표시합니다. 판매처가 번호를 잘못 기재했거나 영업의 사후 승인이 있는 건은 「정정 요청」으로 상신합니다.</li>
     <li><b>정정 · 결재</b> — 예약 · 발권 시스템과 BSP에서 수신한 자료는 수정하지 않는 것이 원칙입니다. 오류가 있는 내용은 담당자가 정정 요청으로 상신하여 사유를 기재하고 증빙 파일을 첨부하며, 수입관리 팀장이 결재하면 원래 값은 유지한 채 정정 값을 적용하여 판정합니다(요청자 본인은 결재할 수 없습니다). 「심사 › 정정 · 결재」와 거래 상세에서 원래 값 · 정정 값 · 요청자 · 결재자 · 증빙을 함께 확인하고, 정정을 취소하면 판정은 정정 전 상태로 복원됩니다. 현재 정정할 수 있는 항목은 항공권의 승인 번호(다른 번호로 판정 · 예외 인정)입니다.</li>
-    <li><b>정산</b> — BSP · 카드사 · 판매사 청구액과 입금액을 대조하고, 제휴 항공사와의 타사 정산, 세금 · 공항료 납부 현황을 확인합니다. 「BSP 대조」에서는 여행사가 BSP에 보고한 판매 내역 파일을 업로드하여 자사 항공권과 항공권 번호로 대조합니다. 결과는 일치 · 금액 차이 · 발권 기록 미확인 · BSP 미보고 네 가지이며, 금액 차이는 심사 적발 내역과 연결하고 파일 합계는 정산 회차 청구액과 일치하는지 확인합니다. BSP와 정산 주기를 선택하여 가상 파일을 바로 업로드할 수 있습니다.</li>
+    <li><b>정산</b> — BSP · 카드사 · 판매사 청구액과 입금액을 대조하고, 제휴 항공사와의 타사 정산, 세금 · 공항료 납부 현황을 확인합니다. 「BSP 대조」에서는 여행사가 BSP에 보고한 판매 내역 파일을 업로드하여 자사 항공권과 항공권 번호로 대조합니다. 결과는 일치 · 금액 차이 · 발권 기록 확인 불가 · BSP 기록 없음 네 가지이며, 금액 차이는 심사 적발 내역과 연결하고 파일 합계는 정산 회차 청구액과 일치하는지 확인합니다. BSP와 정산 주기를 선택하여 가상 파일을 바로 업로드할 수 있습니다.</li>
     <li><b>회계 · 마감</b> — 선수금 현황과 수익 인식을 확인하고, 점검 항목을 모두 충족하면 전월을 마감합니다.</li>
     <li><b>보고서 · 기준 정보 · 시스템</b> — 경영 요약 그래프와 집계표, 운임 · 수수료 · 환율 · 제휴 항공사 · 판매처 · 부서 등 기준표, 처리 이력과 연계 현황을 조회합니다.</li>
     <li><b>부서 · 코스트센터</b> — 「기준 정보 › 부서 · 코스트센터」의 부서 코드표 하나로 금액의 귀속 부서를 정합니다. 판매액 · 판매 수수료 · 수수료 면제 · ADM은 판매처의 관리 부서, 현금 과부족과 내부 시정은 그 판매 부서, 할인 · 무상 금액은 운임 기안에 지정한 비용 부담 부서(지정하지 않으면 판매처의 관리 부서)로 집계합니다. 「보고서 › 부서별 집계」에서 월별로 확인하며, 부서별 합계가 장부(판매 수수료 · 정산 차액 손익 · ADM 수입)와 일치하는지 함께 표시합니다. 같은 화면의 「부서 손익」은 손익 계정의 전표에 부서 코드를 부여하여 부서별 수익 · 비용 · 손익을 표시하고, 계정별로 부서 합계 + 공통 = 장부인지 대조합니다. 카드 · 결제 수수료와 외환 차손익은 정산 회차마다 그 회차의 판매처별 청구액에 비례하여 판매처의 관리 부서에 귀속합니다. 「부서별 전표 CSV」로 계정 · 부서별 차변 · 대변을 출력하고, 마감한 월은 「회계 시스템 전송」으로 전송 기록을 저장합니다(가상). 전송 후 전표가 변경되면 「재전송 필요」로 표시합니다. 「예산 대비」는 부서별 월 판매 목표와 할인 · 무상 한도를 실적과 비교하여 한도 초과 · 목표 미달 부서를 표시합니다(예산은 회계 · 마감 처리 권한자가 수정). 코드표의 편집(부서 · 본부 추가, 이름 · 소속 본부 변경, 사용 중지 · 재개)과 판매처의 관리 부서 변경은 「관리」 처리 권한이 있는 사용자가 수행하며, 변경 내용은 「관리 › 접속 · 변경 이력」에 기록됩니다. 관리 부서는 「적용 시작 월」을 지정하여 변경하며, 해당 월부터 변경 후 부서로 집계하고 그 이전 월은 변경하지 않습니다. 마감한 월은 선택할 수 없습니다.</li>
@@ -2715,7 +2715,7 @@ U.FEED={vUp,vFeed,ingest};
 })();
 
 /* SkyDesk Revenue — 화면 ⑦(v0.7): BSP 대조 — 여행사 판매 보고(BSP) 파일 ↔ 자사 항공권(항공권 번호 기준)
-   일치 / 금액 차이 / 발권 기록 미확인 / BSP 미보고으로 나누고, 금액 차이는 심사 적발 내역과 연결한다. 파일 합계는 정산 회차 청구액과 맞춰 본다. */
+   일치 / 금액 차이 / 발권 기록 확인 불가 / BSP 기록 없음으로 나누고, 금액 차이는 심사 적발 내역과 연결한다. 파일 합계는 정산 회차 청구액과 맞춰 본다. */
 (function(){
 'use strict';
 const RV=window.RV,U=window.UI,{AG,ENT,EI,dstr}=RV,BS=RV.BSP;
@@ -2741,7 +2741,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(t.id!=='bsFile'
   try{text=new TextDecoder('utf-8',{fatal:true}).decode(buf);}catch(x){text=new TextDecoder('euc-kr').decode(buf);}take(text,f.name,f.size);});
 Object.assign(U.WR,{bspGenUp:'settle',bspDel:'settle',bspAsk:'settle'});
 
-const KN={amt:['금액 차이','red'],bo:['발권 기록 미확인','amb'],oo:['BSP 미보고','amb'],ok:['일치','ok']};
+const KN={amt:['금액 차이','red'],bo:['발권 기록 확인 불가','amb'],oo:['BSP 기록 없음','amb'],ok:['일치','ok']};
 function vBsp(){load();if(!BS.BSPS.includes(P.bs.ent))P.bs.ent='BSPKR';const D=A.D,E=canE(),ps=pers(),p=cur(),X=A.bsp;
   const ctl=`<section><h2>가상 BSP 판매 보고 파일 <span class="sm mut">벨라에어(가상 항공사)</span></h2>
     <p>BSP와 정산 주기를 선택하면 해당 주기에 여행사가 보고한 발권 · 환불 · 변경 수수료를 파일로 생성합니다. 시연을 위해 보고 누락 판매 3건과 발권 기록이 없는 보고 2건을 포함합니다.</p>
@@ -2754,7 +2754,7 @@ function vBsp(){load();if(!BS.BSPS.includes(P.bs.ent))P.bs.ent='BSPKR';const D=A
     <p class="sm mut">이 데모의 간이 양식입니다. 실제 BSP가 항공사에 제공하는 파일은 IATA의 공식 규격을 따르므로, 실제 적용에는 그 규격의 변환기가 필요합니다. 대조 기준과 결과 구분은 같습니다.</p></section>`;
   const B=X.B,R=RV.bspRecon(D,A.S,A.L,B);if(R.err)return ctl+'<p class="ferr">파일의 BSP 값을 확인할 수 없습니다.</p>';
   const s=R.sum,u=RV.MINU(R.c),LA=v=>(u===1?N(Math.round(v)):Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}))+' '+R.cur,bx=A.S.bspx||{},nd=s.amt+s.bo+s.oo;
-  const tabs=[['diff','확인 필요',nd],['amt','금액 차이',s.amt],['bo','발권 기록 미확인',s.bo],['oo','BSP 미보고',s.oo],['ok','일치',s.ok]];if(!tabs.some(t=>t[0]===P.bs.tab))P.bs.tab='diff';
+  const tabs=[['diff','확인 필요',nd],['amt','금액 차이',s.amt],['bo','발권 기록 확인 불가',s.bo],['oo','BSP 기록 없음',s.oo],['ok','일치',s.ok]];if(!tabs.some(t=>t[0]===P.bs.tab))P.bs.tab='diff';
   const ord={amt:0,bo:1,oo:2,ok:3},list=R.rows.filter(r=>P.bs.tab==='diff'?r.k!=='ok':r.k===P.bs.tab).sort((a,b)=>ord[a.k]-ord[b.k]||Math.abs(b.d)-Math.abs(a.d));
   const tkF=t=>t.slice(0,3)+'-'+t.slice(3),act=r=>{if(r.k==='ok')return r.hd?'<span class="pill amb">장부 보류</span>':'—';
     if(r.k==='amt')return (r.f.length?r.f.map(f=>RV.RULES[f.rule].nm).join(' · ')+` — <a href="#/doc/${r.i}">심사 내역</a>`:'보고 금액 확인 필요')+(r.hd?' <span class="pill amb">장부 보류</span>':'');
@@ -2762,14 +2762,14 @@ function vBsp(){load();if(!BS.BSPS.includes(P.bs.ent))P.bs.ent='BSPKR';const D=A
   A.gridCsv=[`SkyDesk_Revenue_BSP대조_${R.ent}_${dstr(R.from)}.csv`,[['구분','거래','항공권번호','대리점','거래일','BSP보고순액','기준순액','차이','통화','사유']].concat(R.rows.filter(r=>r.k!=='ok').map(r=>[KN[r.k][0],BS.TYN[r.ty],r.tk,r.agn,r.day?dstr(r.day):'',r.b,r.x==null?'':r.x,r.d,R.cur,r.f.map(f=>RV.RULES[f.rule].nm).join(' / ')]))];
   const is=Object.keys(B.iss),t=R.tie;
   return ctl+`<section><h2>대조 결과 <span class="sm mut">${esc(X.name)} · ${mb(X.size)}</span></h2>
-    ${U.sumBar([['BSP 보고',N(B.rows.length)+'건',`${ENT[EI[R.ent]].nm} · ${dstr(R.from)} ~ ${dstr(R.to)}`],['일치',N(s.ok)+'건',''],['금액 차이',N(s.amt)+'건',s.adm?'ADM 대상 '+LA(s.adm):''],['발권 기록 미확인',N(s.bo)+'건','자사 발권 기록 없음'],['BSP 미보고',N(s.oo)+'건','BSP 보고 누락']])}
+    ${U.sumBar([['BSP 보고',N(B.rows.length)+'건',`${ENT[EI[R.ent]].nm} · ${dstr(R.from)} ~ ${dstr(R.to)}`],['일치',N(s.ok)+'건',''],['금액 차이',N(s.amt)+'건',s.adm?'ADM 대상 '+LA(s.adm):''],['발권 기록 확인 불가',N(s.bo)+'건','자사 발권 기록 없음'],['BSP 기록 없음',N(s.oo)+'건','BSP 보고 누락']])}
     ${is.length?`<p class="note warn"><b>읽지 못한 행 ${N(B.meta.skip)}건</b> ${is.map(k=>BS.BISS[k]+' '+N(B.iss[k].n)+'건(행 '+B.iss[k].rows.join(' · ')+')').join(' / ')} — 대조에서 제외했습니다.</p>`:''}
     <div class="bar">${segSel('bs.tab',tabs,P.bs.tab)}${nd?'<span class="sp"></span><button type="button" class="btn g" data-act="gridCsv">CSV</button>':''}</div>
     ${tbl([{h:'구분',a:'c'},{h:'거래',a:'c'},{h:'항공권 번호',cls:'nw'},{h:'대리점'},{h:'거래일',a:'c',cls:'nw'},{h:'BSP 보고 순액',a:'r'},{h:'기준 순액',a:'r'},{h:'차이',a:'r'},{h:'사유 · 조치'}],list.slice(0,P.gn).map(r=>[`<span class="pill ${KN[r.k][1]}">${KN[r.k][0]}</span>`,BS.TYN[r.ty],
       {raw:`<td class="hd nw" data-l="항공권 번호">${r.i!=null?`<a href="#/doc/${r.i}">${tkF(r.tk)}</a>`:tkF(r.tk)}</td>`},esc(r.agn),r.day?md(r.day):'—',r.k==='oo'?'—':LA(r.b),r.x==null?'—':LA(r.x),r.k==='ok'||r.k==='bo'?'—':`<b class="${r.d>0?'neg':''}">${LA(r.d)}</b>`,act(r)]),{empty:P.bs.tab==='ok'?'일치한 건이 없습니다.':'확인이 필요한 건이 없습니다.'})}${U.more(list.length)}
     <p class="sm mut">기준 순액 = 자사 항공권의 총액에서 계약 수수료를 차감한 금액(환불 · 변경은 규정상 수수료 기준). 차이 = 기준 순액 − BSP 보고 순액이며, 양수는 대리점이 과소 정산한 금액(ADM 대상), 음수는 과다 정산한 금액(ACM 대상)입니다. 금액 차이 건의 ADM 발행은 <a href="#/au-new">심사 적발</a>에서 처리합니다.</p></section>
     ${t?`<section><h2>장부 대조 <span class="sm mut">${perN(R.per)} 정산 회차 청구액</span></h2>
-      ${tbl([{h:'항목'},{h:'금액(원)',a:'r',w:'34%'}],[['파일의 순 정산액 합계'+(R.c?'(거래일 환율로 환산)':''),W(Math.round(s.fileK))],['− 발권 기록 미확인분',W(-Math.round(s.boK))],['+ BSP 미보고분',W(Math.round(s.ooK))],['− 장부 보류분'+(s.heldN?` ${s.heldN}건`:''),W(-Math.round(s.heldK))],[{raw:'<td data-l="항목"><b>= 계산한 청구액</b></td>'},`<b>${W(Math.round(t.calc))}</b>`],['장부의 정산 회차 청구액',W(Math.round(t.batch))],
+      ${tbl([{h:'항목'},{h:'금액(원)',a:'r',w:'34%'}],[['파일의 순 정산액 합계'+(R.c?'(거래일 환율로 환산)':''),W(Math.round(s.fileK))],['− 발권 기록 확인 불가 건',W(-Math.round(s.boK))],['+ BSP 기록 없음 건',W(Math.round(s.ooK))],['− 장부 보류분'+(s.heldN?` ${s.heldN}건`:''),W(-Math.round(s.heldK))],[{raw:'<td data-l="항목"><b>= 계산한 청구액</b></td>'},`<b>${W(Math.round(t.calc))}</b>`],['장부의 정산 회차 청구액',W(Math.round(t.batch))],
         [{raw:'<td data-l="항목"><b>차이</b></td>'},`<b>${W(Math.round(t.d))}</b> <span class="pill ${t.ok?'ok':'red'}">${t.ok?'일치':'불일치'}</span>`]],{cls:'plain'})}
       <p class="sm mut">${R.c?`외화 정산이므로 환산 반올림 허용 범위(${W(t.tol)}) 이내이면 일치로 처리합니다. `:''}장부의 청구액은 <a href="#/st-batch">정산 회차별 내역</a>의 금액입니다. 장부 보류분은 <a href="#/in-err">수신 오류 · 보류</a>에서 반영하면 해소됩니다.</p></section>`
       :`<section><h2>장부 대조</h2><p class="note">파일의 기간이 정산 주기 하나와 일치하지 않아 정산 회차 청구액과는 대조하지 않았습니다.</p></section>`}`;}
