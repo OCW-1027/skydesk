@@ -402,7 +402,7 @@ tr.grp>td{background:var(--tint);border-top:1px solid var(--line)}
 <main id="pg" tabindex="-1"><p class="boot">가상 자료를 생성하고 장부를 집계하는 중입니다. 잠시 기다려 주십시오.</p></main>
 <footer class="foot">
   <p>이 화면의 항공사 · 판매처 · 승객 · 금액 · 요율은 모두 <b>가상 자료</b>입니다. 처리 내용은 이 브라우저에만 저장되며, 날짜가 바뀌면 새 자료로 초기화됩니다.</p>
-  <p><button type="button" class="lnk" data-act="reset">데모 초기화</button><span>SkyDesk Revenue v0.8.12</span><span>© ac-note.com</span></p>
+  <p><button type="button" class="lnk" data-act="reset">데모 초기화</button><span>SkyDesk Revenue v0.9.0</span><span>© ac-note.com</span></p>
 </footer>
 <div class="sheet" id="sheet" hidden><div class="sheet-b" role="dialog" aria-modal="true" aria-labelledby="sheetT"><button type="button" class="x" data-act="sheetX" aria-label="닫기">×</button><div id="sheetC"></div></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
@@ -1018,14 +1018,18 @@ function admState(D,S,f){const u=S.adm[f.id];if(u)return u;if(!D._fb)return seed
 /* 발행한 ADM의 보존(v0.8.3): 발행 이후 상태(FRZ)인 건은 발행 당시 금액으로 고정한다.
    정정 결재 · 승인 번호 조건 변경으로 재판정되어 적발이 해소되거나 금액이 달라져도 장부의 ADM은 그대로 두고, 재판정 표시(rj)만 붙인다.
    rj = {gone:1} 적발 해소 · {amt,fee} 재판정 금액. 환입은 사용자가 철회(미수금) · 환급(수금분)을 처리한 날에 계상한다 */
+/* 처리 순서 · 시각(v0.9.0): 새로 남기는 처리 기록(ADM 상태 변경 · 조건 변경 결재 · 번호 등록 · 정정 신청/결재/취소 · 금액 확정)에 순서 키(ord, 처리 내용 안에서 1씩 증가)와 실제 처리 시각(ts)을 남긴다.
+   같은 날의 처리 순서를 ord로 직접 비교할 수 있다. ord가 있는 처리는 v0.9.0 이후에 한 것이므로, 이전 판에서 발행한(고정 금액이 없는) ADM보다 항상 뒤 */
+const stamp=S=>{S.clk=(S.clk||0)+1;return {ord:S.clk,ts:new Date().toISOString()};};
+RV.stamp=stamp;
 const FRZ={issued:1,disputed:1,upheld:1,done:1,withdrawn:1},snapF=(f,aid)=>({i:f.i,rule:f.rule,exp:f.exp,act:f.act,amt:f.amt,fee:f.fee,day:f.day,note:f.note,aid:aid||''}),
   aidOf=(D,k)=>{const A=D.AUTH[k];return A&&A.id||'';};        // 발행 당시 적용한 승인 번호(v0.8.4) — 등록 취소 제한의 근거
 function admAll(D,S){if(!D._fb&&RV.authSync)RV.authSync(D,S);const fs=audit(D),B=D._fb||new Map(),adm=S.adm,ids=fs._ids||(fs._ids=new Set(fs.map(f=>f.id))),out=[];
   /* 가상 과거 처리분은 최초 판정(등록 · 정정 반영 전)의 금액과 그때의 번호(무번호면 빈칸)가 발행 당시 기록(v0.8.10 — 번호를 함께 전달) */
   const seed=b=>Object.assign({},b,{aid:aidOf(D,D.au[b.i])}),frz=id=>{const u=adm[id];if(u)return FRZ[u.st]?(u.f||(B.has(id)?seed(B.get(id)):null)):null;const b=B.get(id);return b&&b.liable==='ADM'&&FRZ[seedSt(D,b).st]?seed(b):null;};
   for(const f of fs){if(f.liable!=='ADM'){out.push(f);continue;}const z=frz(f.id);
-    out.push(z&&(z.amt!==f.amt||z.fee!==f.fee)?Object.assign({},f,{exp:z.exp,act:z.act,amt:z.amt,fee:z.fee,day:z.day,note:z.note,aid:z.aid,aids:z.aids,rb:z.rb,unk:z.unk,chk:z.chk,rj:{amt:f.amt,fee:f.fee}}):z&&(z.aid!=null||z.rb||z.chk)?Object.assign({},f,{aid:z.aid,aids:z.aids,rb:z.rb,chk:z.chk}):f);}        // 금액이 같아도 발행 당시 번호 전달(v0.8.5)
-  const orphan=(id,z)=>out.push({id,i:z.i,rule:z.rule,exp:z.exp,act:z.act,amt:z.amt,fee:z.fee,day:z.day,liable:'ADM',note:z.note,aid:z.aid,aids:z.aids,rb:z.rb,unk:z.unk,chk:z.chk,rj:{gone:1}});
+    out.push(z&&(z.amt!==f.amt||z.fee!==f.fee)?Object.assign({},f,{exp:z.exp,act:z.act,amt:z.amt,fee:z.fee,day:z.day,note:z.note,aid:z.aid,aids:z.aids,rb:z.rb,unk:z.unk,chk:z.chk,cf:z.cf,rj:{amt:f.amt,fee:f.fee}}):z&&(z.aid!=null||z.rb||z.chk||z.cf)?Object.assign({},f,{aid:z.aid,aids:z.aids,rb:z.rb,chk:z.chk,cf:z.cf}):f);}        // 금액이 같아도 발행 당시 번호 전달(v0.8.5)
+  const orphan=(id,z)=>out.push({id,i:z.i,rule:z.rule,exp:z.exp,act:z.act,amt:z.amt,fee:z.fee,day:z.day,liable:'ADM',note:z.note,aid:z.aid,aids:z.aids,rb:z.rb,unk:z.unk,chk:z.chk,cf:z.cf,rj:{gone:1}});
   for(const id in adm){if(ids.has(id))continue;const z=frz(id);if(z)orphan(id,z);}
   if(!D._fz)D._fz=[...B.values()].filter(b=>b.liable==='ADM'&&FRZ[seedSt(D,b).st]);
   for(const b of D._fz)if(!ids.has(b.id)&&!adm[b.id])orphan(b.id,seed(b));
@@ -1038,7 +1042,8 @@ function admSet(D,S,f,to){const T0=D.T,cur=admState(D,S,f);
   const uk=(cur.f&&cur.f.unk)||f.unk;if(uk&&!(to==='withdrawn'&&cur.st!=='done'&&cur.st!=='withdrawn'))return {err:'UNK'};
   if(to==='new'){delete S.adm[f.id];if(admState(D,S,f).st!=='new')S.adm[f.id]={st:'new'};return;}
   const o={st:to,day:cur.day||T0};if(to==='issued'||to==='asked'||to==='skip'||to==='hold')o.day=T0;if(to==='withdrawn'){o.wday=T0;if(cur.st==='done'){o.rfd=1;o.cday=cur.cday||Math.min(T0,(cur.day||T0)+18);}if(f.rj)o.rj=1;}if(to==='done')o.cday=T0;
-  if(FRZ[to]&&f.liable==='ADM')o.f=cur.f||Object.assign(snapF(f,f.aid!=null?f.aid:aidOf(D,RV.auOf(D,f.i))),{o:'i',rv:ADM_RV},f.aids?{aids:f.aids}:null);S.adm[f.id]=o;}        // o='i': 발행 시 고정(v0.8.8). 발행 당시 번호는 넘겨받은 값(가상 과거분 · 보존 ADM은 빈칸도 값) — 없을 때만 현재 번호(v0.8.10)
+  const sp=RV.stamp(S);if(sp.ord){o.ord=sp.ord;o.ts=sp.ts;}const io=to==='issued'?sp.ord:cur.iord;if(io)o.iord=io;        // 처리 순서 · 시각(v0.9.0) · 발행 순서 키(iord)
+  if(FRZ[to]&&f.liable==='ADM')o.f=cur.f||Object.assign(snapF(f,f.aid!=null?f.aid:aidOf(D,RV.auOf(D,f.i))),Object.assign({o:'i',rv:ADM_RV},sp.ord?{ord:sp.ord,ts:sp.ts}:null),f.aids?{aids:f.aids}:null);S.adm[f.id]=o;}        // o='i': 발행 시 고정(v0.8.8). 발행 당시 번호는 넘겨받은 값(가상 과거분 · 보존 ADM은 빈칸도 값) — 없을 때만 현재 번호(v0.8.10)
 /* 이전 판에서 저장한 처리 기록에는 고정 금액이 없다 — 현재 적발 목록에 남아 있는 건은 그 금액으로 보충한다(최초 판정에 있던 건은 최초 판정 금액).
    v0.8.4: 현재 적발 · 최초 판정 어디에도 없는 발행 기록(등록으로 새로 적발된 뒤 정정으로 해소된 건 등)도 점검한다.
    정정 이력을 제외하고 다시 판정해 금액을 복원하고(rb), 복원할 수 없으면 「금액 확인 필요」(unk, 장부 반영 0원)로 남겨 목록 · 후속 조치에서 빠지지 않게 한다 */
@@ -1061,6 +1066,7 @@ function admNorm(D,S){let n=0,cur=null;const mig=[],ver=[],dirty=(i,day)=>!RV.ad
   const mark=(u,chk)=>{u.f.o='?';u.f.rv=ADM_RV;if(chk)u.f.chk=chk;else delete u.f.chk;n++;};
   const B=D._fb||new Map(),num0=(u,ids)=>{if(u.f.aid!==undefined)return;const a=[...new Set(ids)];u.f.aid=a.length===1?a[0]:'';const r=a.filter(Boolean);if(r.some(x=>x!==u.f.aid))u.f.aids=r;};        // v0.8.3 기록의 번호 보충
   for(const id in S.adm){const u=S.adm[id];if(!u||!FRZ[u.st])continue;const z=u.f;
+    if(z&&z.o==='c')continue;        // 금액 확정 입력으로 확정한 기록(v0.9.0)은 이관 점검 대상이 아님
     if(z&&z.o==='i'){if((z.rv||0)<ADM_RV){const b=B.get(id);if(b&&b.liable==='ADM'&&FRZ[seedSt(D,b).st]&&z.amt===b.amt&&z.fee===b.fee){const a=aidOf(D,D.au[b.i]);if(z.aid!==a){z.aid=a;delete z.aids;}}z.rv=ADM_RV;n++;}continue;}        // 가상 과거분 후속 처리 기록의 번호(v0.8.10)
     if(z&&z.o&&z.rv>=ADM_RV)continue;
     if(z&&(!z.o||z.o==='?')&&!z.rb&&!z.unk){const b=B.get(id);if(b&&b.liable==='ADM'&&FRZ[seedSt(D,b).st]&&z.amt===b.amt&&z.fee===b.fee){const a=aidOf(D,D.au[b.i]);if(z.aid!==a){z.aid=a;delete z.aids;}z.o='?';z.rv=ADM_RV;delete z.chk;n++;continue;}}        // 가상 과거분 후속 처리 기록(v0.8.11)
@@ -1078,6 +1084,18 @@ function admNorm(D,S){let n=0,cur=null;const mig=[],ver=[],dirty=(i,day)=>!RV.ad
       else{mark(u,r.none?{none:1}:null);num0(u,[...r.nums]);}}}
   return n;}        // 바꾼 기록 수(v0.8.5: 화면 시작 시 0보다 크면 바로 저장)
 RV.ADM_RV=ADM_RV;
+/* 금액 확정 입력(v0.9.0): 이전 판에서 이관한 기록(금액 확인 필요 · 발행 문서 대조 필요 · 이전 판 기록 복원)을 결재권자가 발행 문서와 대조해 확정한다.
+   확정 금액(운임 차액 · 행정 수수료, 0원 가능) · 발행 당시 승인 번호(번호 없음 가능) · 발행 문서 번호 · 사유 · 증빙을 남기고 o='c'.
+   확정 전 장부 금액(amt0 · fee0)을 보존하고, 차액은 확정일 전표로 반영(admLedger). 확정한 기록은 이후 이관 점검 · 재확정 대상이 아님 */
+const CFE={st:'발행 이후 상태의 ADM이 아닙니다.',src:'이전 판에서 이관한 기록만 확정할 수 있습니다(발행 시 고정한 금액은 확정 대상이 아님).',done:'이미 확정한 기록입니다.',amt:'금액은 0 이상의 정수(원)로 입력해 주십시오.',aid:'발행 당시 승인 번호가 등록된 번호가 아닙니다.',doc:'발행 문서 번호를 입력해 주십시오.',why:'사유를 입력해 주십시오.',att:'발행 문서 사본 등 증빙을 1개 이상 첨부해 주십시오.'};
+const cfOk=u=>!!(u&&u.f&&FRZ[u.st]&&u.f.o!=='c'&&(u.f.unk||u.f.chk||u.f.rb||u.f.o==='m'||u.f.o==='?'));
+function admConfirm(D,S,id,x,by){const u=S.adm[id],e=[];if(!u||!u.f||!FRZ[u.st])return {err:['st']};const f=u.f;if(f.o==='c')return {err:['done']};if(!cfOk(u))return {err:['src']};
+  const num=v=>{const n=Number(String(v==null?'':v).replace(/,/g,'').trim());return String(v==null?'':v).trim()!==''&&Number.isInteger(n)&&n>=0?n:null;},amt=num(x.amt),fee=num(x.fee),aid=String(x.aid||'').trim(),doc=String(x.doc||'').trim(),why=String(x.why||'').trim();
+  if(amt==null||fee==null)e.push('amt');if(aid&&!D.AUTH.some(a=>a&&a.id===aid))e.push('aid');if(!doc)e.push('doc');if(!why)e.push('why');if(!x.att||!x.att.length)e.push('att');if(e.length)return {err:e};
+  const sp=RV.stamp(S),cf={amt0:f.amt,fee0:f.fee,aid0:f.aid||'',day:D.T,by,doc:doc.slice(0,40),why:why.slice(0,200),att:x.att.map(a=>({id:a.id,nm:a.nm,type:a.type,size:a.size})),ord:sp.ord,ts:sp.ts};if(!sp.ord){delete cf.ord;delete cf.ts;}
+  if(f.aids)cf.aids0=f.aids.slice();if(f.unk)cf.was='unk';else if(f.chk)cf.was='chk';else if(f.rb)cf.was='rb';else cf.was=f.o;
+  f.amt=amt;f.fee=fee;f.aid=aid;delete f.aids;delete f.unk;delete f.chk;delete f.rb;f.o='c';f.cf=cf;return {ok:1,d:amt+fee-cf.amt0-cf.fee0};}
+RV.admConfirm=admConfirm;RV.admCfOk=(D,S,id)=>cfOk(S.adm[id]);RV.ADMCFE=CFE;
 RV.admSnap=(D,f)=>snapF(f,aidOf(D,RV.auOf(D,f.i)));
 RV.admState=admState;RV.admAll=admAll;RV.admRj=admRj;RV.admSet=admSet;RV.ADMFRZ=FRZ;RV.admNorm=admNorm;
 RV.ADMN={new:'대기',issued:'ADM 발행',disputed:'소명 접수',upheld:'확정(수금 대기)',withdrawn:'철회',done:'수금 완료',asked:'시정 요청',fixed:'시정 완료',skip:'이상 없음',hold:'보류'};
@@ -1086,10 +1104,12 @@ function admLedger(D,S,L){const fs=admAll(D,S),sum={new:0,issued:0,disputed:0,up
   for(const k in sum)amt[k]=0;let ar=0;
   for(const f of fs){if(held(D,S,f.i))continue;const st=admState(D,S,f),v=f.amt+f.fee;sum[st.st]++;amt[st.st]+=v;
     if(f.liable!=='ADM')continue;
-    if(st.st==='issued'||st.st==='disputed'||st.st==='upheld'||st.st==='done'){const d=st.day||D.T,r=mrow(ymOf(d));r[A_ADM]+=v;r[A_ADMR]-=v;L.bal[A_ADM]+=v;L.bal[A_ADMR]-=v;ar+=v;
-      if(st.st==='done'){const d2=st.cday||Math.min(D.T,d+18),r2=mrow(ymOf(d2));r2[A_CASH]+=v;r2[A_ADM]-=v;L.bal[A_CASH]+=v;L.bal[A_ADM]-=v;ar-=v;}}
-    else if(st.st==='withdrawn'&&st.day){const r=mrow(ymOf(st.day)),r2=mrow(ymOf(st.wday||D.T));r[A_ADM]+=v;r[A_ADMR]-=v;
-      if(st.rfd){const rc=mrow(ymOf(st.cday||st.day));rc[A_CASH]+=v;rc[A_ADM]-=v;r2[A_CASH]-=v;r2[A_ADMR]+=v;}else{r2[A_ADM]-=v;r2[A_ADMR]+=v;}}}
+    /* 금액 확정(v0.9.0): 확정일 전에 기표한 전표는 확정 전 금액(v0) 그대로 두고, 확정 금액과의 차액을 확정일에 같은 계정으로 기표 — 마감한 월을 바꾸지 않음 */
+    const cf=f.cf,v0=cf?cf.amt0+cf.fee0:v,dc=cf?cf.day:Infinity,P=(d,a,b)=>{const r=mrow(ymOf(d));if(d<dc){r[a]+=v0;r[b]-=v0;const r2=mrow(ymOf(dc));r2[a]+=v-v0;r2[b]-=v-v0;}else{r[a]+=v;r[b]-=v;}};
+    if(st.st==='issued'||st.st==='disputed'||st.st==='upheld'||st.st==='done'){const d=st.day||D.T;P(d,A_ADM,A_ADMR);L.bal[A_ADM]+=v;L.bal[A_ADMR]-=v;ar+=v;
+      if(st.st==='done'){const d2=st.cday||Math.min(D.T,d+18);P(d2,A_CASH,A_ADM);L.bal[A_CASH]+=v;L.bal[A_ADM]-=v;ar-=v;}}
+    else if(st.st==='withdrawn'&&st.day){P(st.day,A_ADM,A_ADMR);
+      if(st.rfd){P(st.cday||st.day,A_CASH,A_ADM);P(st.wday||D.T,A_ADMR,A_CASH);}else P(st.wday||D.T,A_ADMR,A_ADM);}}
   const rj=admRj(D,S,fs);L.adm={sum,amt,ar,rjN:rj.length,rjA:rj.reduce((s,f)=>s+f.amt+f.fee,0)};return L.adm;}
 RV.admLedger=admLedger;
 
@@ -1641,18 +1661,18 @@ function authSubmit(D,S,x,u,why){const rev=x.rev&&S.auth.rec[x.rev]?x.rev:'';if(
   if(!o.err.length&&!rev&&x.id&&authIds(D,S).has(o.rec.id))o.err.push('dup');
   if(!o.err.length&&rev&&Object.values(S.auth.req).some(q=>q.st==='sub'&&q.rev&&q.rec.id===rev))o.err.push('dup');
   if(rev&&!att.length)o.err.push('att');if(o.err.length)return {err:o.err};
-  S.auth.seq++;const rid='AR-'+ymT(D)+'-'+String(40+S.auth.seq).padStart(3,'0'),q={st:'sub',rec:o.rec,by:u,day:D.T,why:String(why||'').slice(0,300)};if(att.length)q.att=att;
+  S.auth.seq++;const rid='AR-'+ymT(D)+'-'+String(40+S.auth.seq).padStart(3,'0'),q={st:'sub',rec:o.rec,by:u,day:D.T,why:String(why||'').slice(0,300)};if(att.length)q.att=att;{const sp=RV.stamp(S);q.ord=sp.ord;q.ts=sp.ts;}
   if(rev){const p=Object.assign({},S.auth.rec[rev]);q.rev=1;q.old=p;}S.auth.req[rid]=q;return {rid,id:o.rec.id};}
 /* 결재: 기안자 본인은 결재할 수 없다. 결재가 완료되면 번호를 등록(조건 변경이면 교체)하고 그룹웨어 전송을 기록(가상) */
 function authDecide(D,S,rid,u,okv,why){const q=authReqs(D,S).find(x=>x.rid===rid);if(!q||q.st!=='sub')return {err:'ST'};if(q.by===u)return {err:'SELF'};
   /* 결재 시점 재검증: 상신 뒤 비용 부담 부서가 사용 중지되었으면 결재하지 않는다(반려 후 부서를 바꿔 다시 상신) */
   if(okv&&q.rec.cc&&q.rec.cc!=='AG'&&RV.ccParse&&RV.ccParse(q.rec.cc)!==q.rec.cc)return {err:'CC'};
-  const o={st:okv?'apv':'ret',aby:u,aday:D.T,awhy:String(why||'').slice(0,200)};if(!q.seed)Object.assign(o,{rec:q.rec,by:q.by,day:q.day,why:q.why},q.att?{att:q.att}:{},q.rev?{rev:1,old:q.old}:{});
+  const sp=RV.stamp(S),o={st:okv?'apv':'ret',aby:u,aday:D.T,awhy:String(why||'').slice(0,200),aord:sp.ord,ats:sp.ts};if(!q.seed)Object.assign(o,{rec:q.rec,by:q.by,day:q.day,why:q.why},q.att?{att:q.att}:{},q.rev?{rev:1,old:q.old}:{},q.ord?{ord:q.ord,ts:q.ts}:{});
   if(okv){let h=7;for(const c of rid)h=(h*31+c.charCodeAt(0))%1000003;o.gw={no:'GW-'+dstr(D.T).slice(0,4)+'-'+String(10000+hash(h+D.T)%89999),day:D.T};
-    const p=q.rev?S.auth.rec[q.rec.id]:null;S.auth.rec[q.rec.id]=p?Object.assign({},q.rec,{src:p.src,rid:p.rid,reg:p.reg,ru:p.ru,ver:(p.ver||1)+1,crid:rid}):Object.assign({},q.rec,{src:'req',rid,reg:D.T,ru:u});}
+    const p=q.rev?S.auth.rec[q.rec.id]:null;S.auth.rec[q.rec.id]=p?Object.assign({},q.rec,{src:p.src,rid:p.rid,reg:p.reg,ru:p.ru,ver:(p.ver||1)+1,crid:rid},p.rord?{rord:p.rord,rts:p.rts}:{}):Object.assign({},q.rec,{src:'req',rid,reg:D.T,ru:u,rord:sp.ord,rts:sp.ts});}
   S.auth.req[rid]=o;return {id:q.rec.id};}
 /* 양식 파일의 기록을 한꺼번에 등록 */
-function authRegFile(D,S,rows,u){let n=0;const used=authIds(D,S);for(const r of rows){if(used.has(r.id))continue;const c=Object.assign({},r,{src:'file',reg:D.T,ru:u});delete c.ln;S.auth.rec[r.id]=c;n++;}return n;}
+function authRegFile(D,S,rows,u){let n=0;const used=authIds(D,S);for(const r of rows){if(used.has(r.id))continue;const sp=RV.stamp(S),c=Object.assign({},r,{src:'file',reg:D.T,ru:u,rord:sp.ord,rts:sp.ts});delete c.ln;S.auth.rec[r.id]=c;n++;}return n;}
 /* 등록 취소가 가능한지: 그 번호의 적발 건을 이미 처리했으면 불가 */
 /* v0.8.4: 현재 적발뿐 아니라 보존한 ADM 목록(admAll — 재판정으로 적발이 해소된 발행 ADM 포함)을 보고, 발행 당시 번호(aid) 또는 현재 적용 번호로 묶는다 */
 function authBusy(D,S,id){const k=D.AUTH.findIndex(A=>A&&A.id===id);if(k<0)return false;if(Object.values(S.fix.req).some(q=>q.to===id&&(q.st==='sub'||q.st==='apv')))return true;if(Object.values(S.auth.req).some(q=>q.st==='sub'&&q.rev&&q.rec.id===id))return true;
@@ -1661,7 +1681,7 @@ function authBusy(D,S,id){const k=D.AUTH.findIndex(A=>A&&A.id===id);if(k<0)retur
 const nOf=(D,k)=>(D.AUTH[k]||{}).id||'',tkOf=x=>[x[0]].concat(x[3]),
   revsOf=S=>{const aq=(S.auth&&S.auth.req)||{};return Object.keys(aq).filter(k=>aq[k].st==='apv'&&aq[k].rev&&aq[k].old).map(k=>({seq:+k.split('-').pop()||0,q:aq[k]})).sort((a,b)=>b.seq-a.seq);},
   /* 정정 이력(v0.8.7): 결재한 정정(apv)과 결재 뒤 취소한 정정(can). 유효 구간은 결재일부터 취소일 전까지 — [항공권, 종류, 대상 번호, 묶음, 결재일, 취소일(없으면 ∞), 요청 번호] */
-  fixHist=S=>{const fq=(S.fix&&S.fix.req)||{};return Object.keys(fq).filter(k=>fq[k].st==='apv'||fq[k].st==='can').sort(bySeq).map(k=>{const q=fq[k];return [q.i,q.kind,q.to,q.more||[],q.aday||0,q.st==='can'?(q.cday||0):Infinity,k,q.from,q.day||0];});},        // [7] 신청 시점의 번호(v0.8.11) · [8] 신청일(v0.8.12)
+  fixHist=S=>{const fq=(S.fix&&S.fix.req)||{};return Object.keys(fq).filter(k=>fq[k].st==='apv'||fq[k].st==='can').sort(bySeq).map(k=>{const q=fq[k];return [q.i,q.kind,q.to,q.more||[],q.aday||0,q.st==='can'?(q.cday||0):Infinity,k,q.from,q.day||0,q.aord||0,q.st==='can'?(q.cord||0):0];});},        // [7] 신청 시점의 번호(v0.8.11) · [8] 신청일(v0.8.12)
   /* 항공권이 거쳐 간 번호: 원래 번호 + 그 항공권의 정정(취소한 것 포함) 대상 번호 */
   numHist=(D,hist)=>{const m=new Map();for(const x of hist)if(x[2])for(const t of tkOf(x)){let s=m.get(t);if(!s)m.set(t,s=new Set());s.add(x[2]);}return t=>{const s=new Set(m.get(t)||[]);s.add(nOf(D,D.au[t]));s.delete('');return s;};},
   /* 정정 x가 항공권 i의 판정에 영향을 줄 수 있는지: 그 항공권의 정정이거나, i가 거쳐 간 번호를 쓰는(썼던 · 옮겨 가는) 다른 항공권의 정정 — 발권 한도처럼 같은 번호의 다른 항공권에 의존하는 판정 */
@@ -1690,11 +1710,19 @@ function admDirty(D,S,i,day){const hist=fixHist(S),H=numHist(D,hist),Hi=H(i),rec
    결과: id → {i, rule, day, det(금액 확정), f · aid(확정 금액 · 대표 번호), aids(번호 후보 — 번호 미적용 상태는 빈칸이라 넣지 않음), cands, none, nums}
    마지막에 현재 등록 · 정정으로 판정 복귀 */
 const ADM_COMBO_MAX=8;
-function admJudge(D,S,ids){const cur=(S.auth&&S.auth.rec)||{},hist=fixHist(S),H=numHist(D,hist),want=new Map(),revs=revsOf(S),out=new Map();
-  const recAt=day=>{const r=Object.assign({},cur);for(const x of revs)if(x.q.aday>day&&r[x.q.rec.id])r[x.q.rec.id]=x.q.old;for(const id in r)if((r[id].reg||0)>day)delete r[id];return r;};
-  /* 같은 날 조건 변경: 번호 → 조건의 단계 [변경 전, 1차 변경 후, …, 모두 적용] */
-  const revSteps=(day,rec)=>{const m=new Map();for(let k=revs.length-1;k>=0;k--){const q=revs[k].q,id=q.rec.id;if(q.aday!==day||!rec[id])continue;if(!m.has(id))m.set(id,[]);m.get(id).push(q.old);}for(const [id,a] of m)a.push(rec[id]);return m;};
-  for(const id of ids){const j=id.indexOf('-'),i=+id.slice(0,j),rule=id.slice(j+1);if(!(i>=0&&i<D.n)||!RV.RULES[rule])continue;want.set(id,{i,rule,day:S.adm[id].day||D.T});}
+/* 처리 순서 키(v0.9.0): 순서 키(ord)는 v0.9.0 이후의 처리에만 있다. 발행 순서 키 I(S.adm[id].iord, 이전 판 발행이면 0)와 비교해 발행 시점의 상태를 정한다.
+   · 순서 키가 있는 처리: I보다 뒤면 발행 시점에 아직 없음, 앞이면 이미 있음(같은 날이어도 경우를 나누지 않음)
+   · 순서 키가 없는 처리(이전 판): I > 0(v0.9.0 이후 발행)이면 발행 전, I = 0이면 날짜로 판단(기존 방식) */
+const ordHist=(hist,I)=>hist.map(x=>{const y=x.slice(),NO=()=>{y[4]=Infinity;y[5]=Infinity;return y;};
+  const ab=x[9]?x[9]<I:I>0,cb=x[10]?x[10]<I:I>0&&x[5]!==Infinity;        // 결재 · 취소가 발행 전인지(I = 0이고 순서 키가 없으면 날짜로 판단 → 그대로 둠)
+  if(x[9]&&!ab)return NO();if(x[10]&&!cb){if(I>0||x[9])y[4]=-Infinity;y[5]=Infinity;return y;}if(x[10]&&cb)return NO();
+  if(I>0){if(x[5]!==Infinity)return NO();y[4]=-Infinity;return y;}if(x[9]){y[4]=-Infinity;}return y;});
+function admJudge(D,S,ids){const cur=(S.auth&&S.auth.rec)||{},base=fixHist(S),H=numHist(D,base),want=new Map(),revs=revsOf(S),out=new Map();let hist=base,I=0;
+  const revAfter=(q,day)=>q.aord?q.aord>I:I>0?false:q.aday>day,regAfter=(r,day)=>r.rord?r.rord>I:I>0?false:(r.reg||0)>day;
+  const recAt=day=>{const r=Object.assign({},cur);for(const x of revs)if(revAfter(x.q,day)&&r[x.q.rec.id])r[x.q.rec.id]=x.q.old;for(const id in r)if(regAfter(r[id],day))delete r[id];return r;};
+  /* 같은 날 조건 변경: 번호 → 조건의 단계 [변경 전, 1차 변경 후, …, 모두 적용] — 순서 키로 전후를 아는 것은 제외 */
+  const revSteps=(day,rec)=>{const m=new Map();if(I>0)return m;for(let k=revs.length-1;k>=0;k--){const q=revs[k].q,id=q.rec.id;if(q.aday!==day||q.aord||!rec[id])continue;if(!m.has(id))m.set(id,[]);m.get(id).push(q.old);}for(const [id,a] of m)a.push(rec[id]);return m;};
+  for(const id of ids){const j=id.indexOf('-'),i=+id.slice(0,j),rule=id.slice(j+1);if(!(i>=0&&i<D.n)||!RV.RULES[rule])continue;want.set(id,{i,rule,day:S.adm[id].day||D.T,I:S.adm[id].iord||0});}
   const byKey=(a,b)=>bySeq(a[6],b[6]),has=(x,i)=>x[0]===i||x[3].includes(i);
   const fin=(id,w,o)=>{const r={i:w.i,rule:w.rule,day:w.day,nums:w.nums,det:false,aids:[...w.nums]};
     if(o&&o.length){const a=o[0];r.cands=o;r.aids=[...new Set(o.map(z=>z.aid).filter(Boolean))];if(!o.some(z=>z.f.amt!==a.f.amt||z.f.fee!==a.f.fee)){r.det=true;r.f=a.f;r.aid=a.aid;}}else if(o)r.none=true;
@@ -1726,7 +1754,7 @@ function admJudge(D,S,ids){const cur=(S.auth&&S.auth.rec)||{},hist=fixHist(S),H=
         for(const f of RV.audit(D))if(grp.has(f.id)&&f.liable==='ADM')res.get(f.id).push({f:RV.admSnap(D,f),aid:nOf(D,RV.auOf(D,f.i))});}
       let k=0;for(;k<RN.length;k++){if(++pick[k]<steps.get(RN[k]).length)break;pick[k]=0;}if(k>=RN.length)break;}
     for(const [id,w] of grp)fin(id,w,res.get(id));};
-  for(const day of [...new Set([...want.values()].map(w=>w.day))]){const rec=recAt(day),grp=new Map([...want].filter(([,w])=>w.day===day)),on=hist.filter(x=>fixOn(x,day)),amb=hist.filter(x=>fixAmb(x,day)),steps=revSteps(day,rec);
+  for(const gk of [...new Set([...want.values()].map(w=>w.day+'|'+w.I))]){const day=+gk.split('|')[0];I=+gk.split('|')[1];hist=ordHist(base,I);const rec=recAt(day),grp=new Map([...want].filter(([,w])=>w.day+'|'+w.I===gk)),on=hist.filter(x=>fixOn(x,day)),amb=hist.filter(x=>fixAmb(x,day)),steps=revSteps(day,rec);
     authApply(D,rec,[]);const reg=id=>D.AUTH.findIndex(a=>a&&a.id===id)>=1;
     for(const w of grp.values()){const orig=nOf(D,D.au[w.i]),own=on.concat(amb).filter(x=>has(x,w.i)&&(x[1]==='ex'||reg(x[2]))).sort(byKey),num=x=>x[1]==='ex'?orig:x[2];let last=-1;own.forEach((x,k)=>{if(fixOn(x,day))last=k;});
       w.nums=new Set([last<0?orig:num(own[last])]);for(let k=last+1;k<own.length;k++)w.nums.add(num(own[k]));w.nums.delete('');w.rn=[...steps.keys()].filter(N=>w.nums.has(N));}
@@ -1758,9 +1786,9 @@ function fixSubmit(D,S,x,u){const e=[],i=+x.i;RV.audit(D);const v=i>=0&&i<D.n?D.
   if(x.kind==='au'){const k=D.AUTH.findIndex(a=>a&&a.id===x.to);if(k<1||D.AUTH[k].pend||k===cur)e.push('to');else to=x.to;}
   if(x.kind==='ex'&&(v===1||v===4||v===6))e.push('noex');if(e.length)return {err:e};
   S.fix.seq++;const fid='FX-'+ymT(D)+'-'+String(S.fix.seq).padStart(3,'0');
-  const more=x.grp?fixPeers(D,S,i):[];S.fix.req[fid]={i,kind:x.kind,to,from:cur?D.AUTH[cur].id:'',v0:v,why:String(x.why).trim().slice(0,300),att:x.att.map(a=>({id:a.id,nm:a.nm,type:a.type,size:a.size})),by:u,day:D.T,st:'sub'};if(more.length)S.fix.req[fid].more=more;return {fid,n:1+more.length};}
-function fixDecide(D,S,fid,u,okv,why){const q=S.fix.req[fid];if(!q||q.st!=='sub')return {err:'ST'};if(q.by===u)return {err:'SELF'};Object.assign(q,{st:okv?'apv':'ret',aby:u,aday:D.T,awhy:String(why||'').slice(0,200)});return {ok:1};}
-function fixRevoke(D,S,fid,u,why){const q=S.fix.req[fid];if(!q||q.st!=='apv')return {err:'ST'};Object.assign(q,{st:'can',cby:u,cday:D.T,cwhy:String(why||'').slice(0,200)});return {ok:1};}
+  const more=x.grp?fixPeers(D,S,i):[];S.fix.req[fid]={i,kind:x.kind,to,from:cur?D.AUTH[cur].id:'',v0:v,why:String(x.why).trim().slice(0,300),att:x.att.map(a=>({id:a.id,nm:a.nm,type:a.type,size:a.size})),by:u,day:D.T,st:'sub'};{const sp=RV.stamp(S);S.fix.req[fid].ord=sp.ord;S.fix.req[fid].ts=sp.ts;}if(more.length)S.fix.req[fid].more=more;return {fid,n:1+more.length};}
+function fixDecide(D,S,fid,u,okv,why){const q=S.fix.req[fid];if(!q||q.st!=='sub')return {err:'ST'};if(q.by===u)return {err:'SELF'};const sp=RV.stamp(S);Object.assign(q,{st:okv?'apv':'ret',aby:u,aday:D.T,awhy:String(why||'').slice(0,200),aord:sp.ord,ats:sp.ts});return {ok:1};}
+function fixRevoke(D,S,fid,u,why){const q=S.fix.req[fid];if(!q||q.st!=='apv')return {err:'ST'};const sp=RV.stamp(S);Object.assign(q,{st:'can',cby:u,cday:D.T,cwhy:String(why||'').slice(0,200),cord:sp.ord,cts:sp.ts});return {ok:1};}
 RV.reqSeq=reqSeq;
 Object.assign(RV,{authNorm,toAuth,authSync,authIds,authExport,authParse,authReqs,authNextId,authSubmit,authDecide,authRegFile,authBusy,authUnreg,admJudge,admDirty,authStat,authRowOf:rowOf,fixList,fixHas,fixOpen,fixPeers,fixSubmit,fixDecide,fixRevoke,
   AUTHF:{ATY,AFB,ACOLS,AKEY,AERR,AVN,AMARK,FXK,FERR}});
@@ -2139,14 +2167,36 @@ const NEXT={ // 상태별 단추: [다음 상태, 이름, 모양]
 const MSG={issued:'ADM을 발행했습니다.',skip:'이상 없음으로 종결했습니다.',hold:'보류로 전환했습니다.',new:'처리 대기로 전환했습니다.',disputed:'소명 접수를 기록했습니다.',upheld:'소명을 기각하고 ADM을 확정했습니다.',withdrawn:'소명을 인정하여 ADM을 철회했습니다.',done:'수금을 확인했습니다.',asked:'담당 부서에 시정을 요청했습니다.',fixed:'시정 완료로 종결했습니다.'};
 U.fdCard=(f,inDoc)=>{const {D}=A,s=U.fst(f),r=RULES[f.rule],a=AG[D.ag[f.i]],adm=f.liable==='ADM',comm=f.rule==='comm',nx0=NEXT[f.liable+':'+s.st]||[],rj=f.rj&&s.st!=='withdrawn'?f.rj:null,
     nx1=rj?nx0.concat(s.st==='done'?[['withdrawn','환급 처리','','r']]:s.st==='disputed'?[]:[['withdrawn','ADM 철회','g','w']]):nx0,nx=f.unk?(s.st==='done'||s.st==='withdrawn'?[]:nx1.filter(x=>x[0]==='withdrawn')):nx1;        // 금액 확인 필요: 미수 상태의 철회만(수금 완료 건은 금액 확인 전 환급 불가, v0.8.5)
-  const cmp=f.unk?`<div class="t"><span>ADM 금액</span><b>확인 필요</b></div>`:f.rule==='dup'?`<div><span>행정 수수료</span><b>${W(f.fee)}</b></div>`:
+  const cf=adm&&f.cf,cmp=f.unk?`<div class="t"><span>ADM 금액</span><b>확인 필요</b></div>`:cf?`<div><span>확정 전 장부 금액</span><b>${W(cf.amt0+cf.fee0)}</b></div><div><span>운임 차액(확정)</span><b>${W(f.amt)}</b></div><div><span>행정 수수료(확정)</span><b>${W(f.fee)}</b></div><div class="t"><span>ADM 금액(확정)</span><b>${W(f.amt+f.fee)}</b></div>`:f.rule==='dup'?`<div><span>행정 수수료</span><b>${W(f.fee)}</b></div>`:
     `<div><span>${comm?'계약 수수료':'기준 금액'}</span><b>${W(f.exp)}</b></div><div><span>${comm?'공제 수수료':'실제 징수액'}</span><b>${W(f.act)}</b></div><div class="d"><span>차액</span><b>${W(f.amt)}</b></div>${adm?`<div><span>행정 수수료</span><b>${W(f.fee)}</b></div><div class="t"><span>ADM 금액</span><b>${W(f.amt+f.fee)}</b></div>`:''}`;
-  return `<article class="fd"><header><b>${r.nm}</b><span class="pill ${STC[s.st]}">${ADMN[s.st]}${s.rfd?' · 환급':''}</span>${rj?`<span class="pill amb">재판정 — ${rj.gone?'적발 해소':'금액 변동'}</span>`:''}${f.unk?'<span class="pill red">금액 확인 필요</span>':f.chk?'<span class="pill amb">발행 문서 대조 필요</span>':f.rb?'<span class="pill amb">이전 판 기록 복원</span>':''}${inDoc?'':`<a href="#/doc/${f.i}">${RV.docNo(D,f.i)}</a>`}<span class="sm mut">${esc(a.nm)} · ${AGT[a.t]} · ${md(f.day)} · ${adm?'관리':'귀책'} 부서 ${RV.ccTag(RV.ccOfAg(D.ag[f.i]))}</span><span class="sp sm mut">${adm?'여행사 청구(ADM)':'내부 시정'}</span></header>
-    <p class="whyx"><b>적발 사유</b>${r.why}${f.note?' — '+esc(f.note):''}</p>${rj?`<p class="note warn"><b>재판정 결과</b> ${rj.gone?'정정 결재 또는 승인 번호 조건 변경으로 이 적발 사유가 해소되었습니다.':`현재 조건으로 다시 계산한 ADM 금액은 ${W(rj.amt+rj.fee)}입니다.`} 발행한 ADM은 장부에 발행 금액 그대로 유지됩니다. ${s.st==='done'?'수금을 마친 건이므로 환급(ACM) 처리 시 환급일에 환입합니다.':'철회 처리 시 철회일에 환입합니다.'}</p>`:''}${f.unk?'<p class="note warn"><b>이전 판 처리 기록</b> 이전 판에서 저장한 기록에 발행 금액이 없고, 발행일 당시의 판정으로도 금액을 확정할 수 없는 건입니다(같은 날의 조건 변경 · 정정으로 발행 전후를 가를 수 없고, 그에 따라 금액이 달라지는 경우 포함). 발행 문서 · 전표와 대조해 금액을 확인해 주십시오. 확인 전까지 장부에는 0원으로 둡니다.'+(f.aid||f.aids?' 발행 당시 적용한 승인 번호'+(f.aids?' 후보('+esc(f.aids.join(' · '))+')':'('+esc(f.aid)+')')+'는 기록해 두었으므로 등록을 취소할 수 없습니다.':'')+(s.st==='done'?' 수금 완료 건은 금액을 확인하기 전에는 환급 처리를 할 수 없습니다.':'')+'</p>':f.rb?'<p class="note"><b>이전 판 처리 기록</b> 저장 기록에 발행 금액이 없어, 발행일 당시의 승인 조건과 정정 상태로 다시 판정한 금액으로 복원했습니다. 발행 문서와 대조해 주십시오.</p>':''}${f.chk&&!f.unk?`<p class="note warn"><b>발행 문서 대조 필요</b> 이전 판에서 저장한 ADM 금액 ${W(f.amt+f.fee)}${f.chk.amt!=null?`이 발행일 당시의 판정으로 다시 계산한 금액 ${W(f.chk.amt+f.chk.fee)}과 다릅니다.`:'이 발행일 당시의 판정으로는 확인되지 않습니다.'} 발행 시 고정한 금액인지 이전 판에서 채운 금액인지 구분할 수 없어 저장 금액을 유지합니다. 발행 문서 · 전표와 대조해 주십시오.</p>`:''}<div class="cmp">${cmp}</div>
+  return `<article class="fd"><header><b>${r.nm}</b><span class="pill ${STC[s.st]}">${ADMN[s.st]}${s.rfd?' · 환급':''}</span>${rj?`<span class="pill amb">재판정 — ${rj.gone?'적발 해소':'금액 변동'}</span>`:''}${f.unk?'<span class="pill red">금액 확인 필요</span>':f.chk?'<span class="pill amb">발행 문서 대조 필요</span>':f.rb?'<span class="pill amb">이전 판 기록 복원</span>':cf?'<span class="pill ok">금액 확정(발행 문서 대조)</span>':''}${inDoc?'':`<a href="#/doc/${f.i}">${RV.docNo(D,f.i)}</a>`}<span class="sm mut">${esc(a.nm)} · ${AGT[a.t]} · ${md(f.day)}${s.ts?` · 처리 ${md(s.day||A.D.T)} ${U.tm(s.ts)}`:''} · ${adm?'관리':'귀책'} 부서 ${RV.ccTag(RV.ccOfAg(D.ag[f.i]))}</span><span class="sp sm mut">${adm?'여행사 청구(ADM)':'내부 시정'}</span></header>
+    <p class="whyx"><b>적발 사유</b>${r.why}${f.note?' — '+esc(f.note):''}</p>${rj?`<p class="note warn"><b>재판정 결과</b> ${rj.gone?'정정 결재 또는 승인 번호 조건 변경으로 이 적발 사유가 해소되었습니다.':`현재 조건으로 다시 계산한 ADM 금액은 ${W(rj.amt+rj.fee)}입니다.`} 발행한 ADM은 장부에 발행 금액 그대로 유지됩니다. ${s.st==='done'?'수금을 마친 건이므로 환급(ACM) 처리 시 환급일에 환입합니다.':'철회 처리 시 철회일에 환입합니다.'}</p>`:''}${f.unk?'<p class="note warn"><b>이전 판 처리 기록</b> 이전 판에서 저장한 기록에 발행 금액이 없고, 발행일 당시의 판정으로도 금액을 확정할 수 없는 건입니다(같은 날의 조건 변경 · 정정으로 발행 전후를 가를 수 없고, 그에 따라 금액이 달라지는 경우 포함). 발행 문서 · 전표와 대조해 금액을 확인해 주십시오. 확인 전까지 장부에는 0원으로 둡니다.'+(f.aid||f.aids?' 발행 당시 적용한 승인 번호'+(f.aids?' 후보('+esc(f.aids.join(' · '))+')':'('+esc(f.aid)+')')+'는 기록해 두었으므로 등록을 취소할 수 없습니다.':'')+(s.st==='done'?' 수금 완료 건은 금액을 확인하기 전에는 환급 처리를 할 수 없습니다.':'')+'</p>':f.rb?'<p class="note"><b>이전 판 처리 기록</b> 저장 기록에 발행 금액이 없어, 발행일 당시의 승인 조건과 정정 상태로 다시 판정한 금액으로 복원했습니다. 발행 문서와 대조해 주십시오.</p>':''}${f.chk&&!f.unk?`<p class="note warn"><b>발행 문서 대조 필요</b> 이전 판에서 저장한 ADM 금액 ${W(f.amt+f.fee)}${f.chk.amt!=null?`이 발행일 당시의 판정으로 다시 계산한 금액 ${W(f.chk.amt+f.chk.fee)}과 다릅니다.`:'이 발행일 당시의 판정으로는 확인되지 않습니다.'} 발행 시 고정한 금액인지 이전 판에서 채운 금액인지 구분할 수 없어 저장 금액을 유지합니다. 발행 문서 · 전표와 대조해 주십시오.</p>`:''}${cf?U.cfNote(f):''}<div class="cmp">${cmp}</div>${adm&&RV.ADMFRZ[s.st]&&RV.admCfOk(D,A.S,f.id)?`<p class="sm"><button type="button" class="btn sm g" data-act="admCf" data-id="${f.id}">금액 확정</button> <span class="mut">결재권자가 발행 문서와 대조해 확정 금액 · 발행 번호를 입력합니다. 차액은 확정일 전표로 반영합니다.</span></p>`:''}
     ${nx.length?`<div class="bar" style="margin:0">${nx.map(x=>`<button type="button" class="btn ${x[2]}" data-act="adm" data-id="${f.id}" data-to="${x[0]}"${x[3]?` data-rj="${x[3]}"`:''}>${x[1]}</button>`).join('')}</div>`:''}</article>`;};
 const RJM={w:'ADM을 철회했습니다. 철회일 기준으로 환입합니다.',r:'수금한 ADM을 환급 처리했습니다. 환급일 기준으로 환입합니다.'};
 ACT.adm=d=>{const f=A.fs.find(x=>x.id===d.id);if(!f)return;U.act(d.rj?RJM[d.rj]:MSG[d.to],S=>RV.admSet(A.D,S,f,d.to));};
 ACT.admAll=()=>{const fs=auList().filter(f=>f.liable==='ADM'&&U.fst(f).st==='new');if(!fs.length)return;U.act(`ADM ${N(fs.length)}건을 발행했습니다.`,S=>fs.forEach(f=>RV.admSet(A.D,S,f,'issued')));};
+/* 금액 확정 입력(v0.9.0): 이전 판에서 이관한 기록을 결재권자가 발행 문서와 대조해 확정 */
+U.tm=ts=>{if(!ts)return '';const d=new Date(ts);return isNaN(d)?'':String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');};
+U.cfNote=f=>{const c=f.cf,by=U.uOf(c.by),dv=f.amt+f.fee-c.amt0-c.fee0,WAS={unk:'금액 확인 필요',chk:'발행 문서 대조 필요',rb:'이전 판 기록 복원',m:'이전 판 기록 이관','?':'출처 불명 이전 판 기록'};
+  return `<p class="note"><b>금액 확정</b> ${esc(WAS[c.was]||'이전 판 기록')} → ${W(f.amt+f.fee)}${f.amt+f.fee===0?'(0원 확정)':''} · 발행 번호 ${f.aid?esc(f.aid):'없음'}${c.aid0!==f.aid||c.aids0?` <span class="mut">(확정 전 ${c.aids0?'후보 '+esc(c.aids0.join(' · ')):esc(c.aid0||'없음')})</span>`:''} · 발행 문서 ${esc(c.doc)} · 사유 ${esc(c.why)}<br>확정 ${esc(by.dept||'')} ${esc(by.title||'')} ${esc(by.nm||c.by)} ${md(c.day)} ${U.tm(c.ts)} · ${dv?`차액 ${dv>0?'+':''}${W(dv)}은 확정일(${md(c.day)}) 전표로 반영 — 확정일 전의 전표는 확정 전 금액 그대로`:'장부 금액과 같아 차액 전표 없음'} <span class="attl">${U.attChips(c.att)}</span></p>`;};
+ACT.admCf=d=>{const f=A.fs.find(x=>x.id===d.id);if(!f||!RV.admCfOk(A.D,A.S,f.id))return;if(!U.FIXV.canA()){U.toast('금액 확정은 결재권자(수입관리 팀장)가 처리합니다.');return;}A.attTmp.cf=[];
+  const regs=[];A.D.AUTH.forEach((a,k)=>{if(k&&a&&!a.pend)regs.push(a.id);});const cand=[...new Set((f.aids||[]).concat(f.aid?[f.aid]:[]))],opts=[['','번호 없음(승인 번호 미적용)']].concat(cand.map(x=>[x,x+' — 발행 당시 번호 후보'])).concat(regs.filter(x=>!cand.includes(x)).map(x=>[x,x]));
+  const cur=cand.length===1?cand[0]:'';
+  U.sheet(`<h2 id="sheetT">금액 확정</h2><p class="sm mut">이전 판에서 저장한 발행 기록입니다. 발행 문서(ADM 원본)와 대조해 발행한 금액과 발행 당시 승인 번호를 입력합니다. 확정 전 장부 금액은 그대로 보존하고, 차액은 오늘(${md(A.D.T)}) 전표로 반영합니다. 확정 후에는 다시 바꿀 수 없습니다.</p>
+  <form id="admCF" data-id="${esc(f.id)}" novalidate><div class="dsf">
+    <div class="fld2 w ro tx"><span>대상</span><div><output>${RV.docNo(A.D,f.i)} · ${esc(RULES[f.rule].nm)} · 발행 ${md(U.fst(f).day||f.day)} · 현재 ${f.unk?'금액 확인 필요(0원)':W(f.amt+f.fee)}</output></div></div>
+    <label class="fld2"><span>운임 차액(원)</span><div><input name="amt" inputmode="numeric" autocomplete="off" value="${f.unk?'':f.amt}"></div></label>
+    <label class="fld2"><span>행정 수수료(원)</span><div><input name="fee" inputmode="numeric" autocomplete="off" value="${f.unk?'':f.fee}"></div><small>발행하지 않은 금액은 0을 입력합니다(0원 확정).</small></label>
+    <label class="fld2 w"><span>발행 당시 승인 번호</span><div>${U.selH('aid',opts,cur)}</div></label>
+    <label class="fld2 w"><span>발행 문서 번호</span><div><input name="doc" maxlength="40" autocomplete="off" placeholder="예: ADM-2611-0042"></div></label>
+    <label class="fld2 w"><span>사유</span><div><input name="why" maxlength="120" autocomplete="off" placeholder="예: 발행 문서 · 전표와 대조"></div></label>
+    ${U.attBox('cf',1)}</div><p class="ferr" role="alert" hidden></p><div class="bar act"><button type="submit" class="btn">확정</button></div></form>`);};
+U.selH=(nm,opts,cur)=>`<select name="${nm}">${opts.map(o=>`<option value="${esc(o[0])}"${String(o[0])===String(cur)?' selected':''}>${esc(o[1])}</option>`).join('')}</select>`;
+document.addEventListener('submit',e=>{const fm=e.target;if(fm.getAttribute('id')!=='admCF')return;e.preventDefault();const err=m=>{const p=fm.querySelector('.ferr');p.textContent=m;p.hidden=false;},v=k=>(fm.elements[k]?fm.elements[k].value:'').trim();
+  if(!U.FIXV.canA()){U.toast('금액 확정 권한이 없습니다.');return;}const id=fm.dataset.id,x={amt:v('amt'),fee:v('fee'),aid:v('aid'),doc:v('doc'),why:v('why'),att:(A.attTmp.cf||[]).slice()};
+  const r=RV.admConfirm(A.D,JSON.parse(JSON.stringify(A.S)),id,x,A.S.me);if(r.err)return err(r.err.map(k=>RV.ADMCFE[k]).join(' '));
+  U.sheetX();let dv=0;U.act('ADM 금액을 확정했습니다.',S=>{dv=RV.admConfirm(A.D,S,id,x,S.me).d||0;});A.attTmp.cf=[];U.toast(`금액을 확정했습니다. ${dv?`차액 ${dv>0?'+':''}${W(dv)}을 오늘 전표로 반영했습니다.`:'장부 금액과 같아 차액 전표는 없습니다.'}`,true);});
+Object.assign(U.WR,{admCf:()=>U.FIXV&&U.FIXV.canA()?'':'none'});
 function auList(){const F=P.au;return U.liveFs().filter(f=>TAB[U.fst(f).st]===F.tab&&(!F.rule||f.rule===F.rule));}
 PAGES.audit=()=>{const F=P.au,all=U.liveFs(),ct={new:0,adm:0,int:0,end:0},rc={},a=A.adm;
   for(const f of all){const t=TAB[U.fst(f).st];ct[t]++;if(t===F.tab)rc[f.rule]=(rc[f.rule]||0)+1;}
@@ -2362,9 +2412,9 @@ PAGES.help=()=>`<section class="help"><h1>도움말</h1><p class="lead">SkyDesk 
     <li><b>만료일</b> — 발권일부터 1년이 지나도록 사용되지 않은 금액을 만료 항공권 수입으로 전환합니다. 미사용 예상분을 과거 실적으로 추정해 탑승 시점에 미리 인식하는 방식은 적용하지 않았습니다(추정 근거 자료 필요).</li>
     <li><b>세금 · 공항료</b> — 탑승 월의 다음 달 20일에 납부합니다.</li>
     <li><b>타사 정산</b> — 탑승 월의 다음 달 25일에 미수금과 미지급금을 상계하여 순액을 정산합니다.</li>
-    <li><b>ADM</b> — 발행일에 수익으로 인식하고, 철회하면 철회일에 환입합니다. 수금한 건은 환급(ACM) 처리일에 환입합니다. 발행한 ADM은 이후 재판정과 무관하게 발행 금액으로 유지합니다. 이전 판에서 저장한 발행 기록에 금액이 없으면 발행일 당시의 판정으로 금액을 복원합니다(「이전 판 기록 복원」). 승인 조건은 발행일 당시의 조건으로 되돌리고, 정정은 발행일에 유효했던 것만 적용합니다(발행일 뒤에 결재한 정정은 제외, 발행일 뒤에 취소한 정정은 포함 — 같은 번호를 쓰는 다른 항공권의 정정도 같은 기준). 발행일 이후 바뀐 것이 없을 때만 현재 판정 금액을 씁니다. 발행일과 같은 날 결재 · 취소한 정정과 같은 날의 조건 변경은 적용 순서의 모든 경우를 판정해, 그 유형의 적발이 있는 경우의 금액이 모두 같을 때만 복원합니다. 금액이 갈리거나 경우가 너무 많아(8가지 초과) 확정할 수 없는 건은 「금액 확인 필요」로 표시하고 확인 전까지 0원으로 두며, 이후 적발이 다시 나타나도 금액을 자동으로 확정하지 않습니다. 같은 날 조건 변경은 발행일에 그 항공권에 적용될 수 있었던 번호(발행일에 등록되어 있던 번호)의 것만 따집니다. 금액을 확정하지 못해도 발행 당시 번호(후보 포함)는 기록해 등록 취소를 막습니다. 고정 기록에는 출처(발행 시 고정 · 이전 판 기록 이관)와 규칙 판을 남기며, 이전 판 규칙으로 이관한 기록은 현 규칙으로 다시 확정합니다. 출처를 알 수 없는 이전 판 기록의 금액이 발행일 판정과 다르면 덮어쓰지 않고 「발행 문서 대조 필요」로 표시합니다. 금액 확인 필요 건은 미수 상태의 철회만 할 수 있고, 수금 완료 건은 금액을 확인하기 전에는 환급 처리를 할 수 없습니다. 발행한 ADM이 있는 승인 번호는 재판정으로 적발이 해소되어도 등록을 취소할 수 없습니다.</li>
+    <li><b>ADM</b> — 발행일에 수익으로 인식하고, 철회하면 철회일에 환입합니다. 수금한 건은 환급(ACM) 처리일에 환입합니다. 발행한 ADM은 이후 재판정과 무관하게 발행 금액으로 유지합니다. 이전 판에서 저장한 발행 기록에 금액이 없으면 발행일 당시의 판정으로 금액을 복원합니다(「이전 판 기록 복원」). 승인 조건은 발행일 당시의 조건으로 되돌리고, 정정은 발행일에 유효했던 것만 적용합니다(발행일 뒤에 결재한 정정은 제외, 발행일 뒤에 취소한 정정은 포함 — 같은 번호를 쓰는 다른 항공권의 정정도 같은 기준). 발행일 이후 바뀐 것이 없을 때만 현재 판정 금액을 씁니다. 발행일과 같은 날 결재 · 취소한 정정과 같은 날의 조건 변경은 적용 순서의 모든 경우를 판정해, 그 유형의 적발이 있는 경우의 금액이 모두 같을 때만 복원합니다. 금액이 갈리거나 경우가 너무 많아(8가지 초과) 확정할 수 없는 건은 「금액 확인 필요」로 표시하고 확인 전까지 0원으로 두며, 이후 적발이 다시 나타나도 금액을 자동으로 확정하지 않습니다. 같은 날 조건 변경은 발행일에 그 항공권에 적용될 수 있었던 번호(발행일에 등록되어 있던 번호)의 것만 따집니다. 금액을 확정하지 못해도 발행 당시 번호(후보 포함)는 기록해 등록 취소를 막습니다. 고정 기록에는 출처(발행 시 고정 · 이전 판 기록 이관)와 규칙 판을 남기며, 이전 판 규칙으로 이관한 기록은 현 규칙으로 다시 확정합니다. 출처를 알 수 없는 이전 판 기록의 금액이 발행일 판정과 다르면 덮어쓰지 않고 「발행 문서 대조 필요」로 표시합니다. 금액 확인 필요 건은 미수 상태의 철회만 할 수 있고, 수금 완료 건은 금액을 확인하기 전에는 환급 처리를 할 수 없습니다. 발행한 ADM이 있는 승인 번호는 재판정으로 적발이 해소되어도 등록을 취소할 수 없습니다. 「금액 확인 필요」 · 「발행 문서 대조 필요」 · 「이전 판 기록 복원」 건은 결재권자가 발행 문서와 대조해 「금액 확정」으로 확정 금액(0원 가능) · 발행 당시 번호 · 발행 문서 번호 · 사유 · 증빙을 입력합니다. 확정 전에 기표한 전표는 그대로 두고 차액만 확정일 전표로 반영하므로 마감한 월은 바뀌지 않습니다(v0.9.0). 정정 · 조건 변경 · 번호 등록 · ADM 처리에는 처리 순서와 시각을 기록하며, 같은 날의 전후를 이 순서로 판단합니다(v0.9.0 이후 기록).</li>
     <li><b>결제 수수료 등 회차 손익의 부서 배분</b> — 정산 회차의 판매처별 청구액에 비례해 원 단위로 배분하고, 반올림 나머지는 부호를 포함한 청구액이 가장 큰 판매처에 귀속합니다.</li></ul>
-  <h2>현재 판(v0.8.12)의 범위 외 사항</h2><ul>
+  <h2>현재 판(v0.9.0)의 범위 외 사항</h2><ul>
     <li>실제 자료 연결 — 장부는 가상 자료를 매일 새로 생성해 계산합니다. 탑승 구간 추출 파일은 「자료 업로드」에서 읽어 검사 · 집계 · 대조할 수 있으나, 업로드 자료를 장부(심사 · 정산 · 마감)에 반영하려면 해당 항공사의 노선 · 운임 · 판매처 등 기준 정보 등록이 선행되어야 합니다.</li>
     <li>이원 · 타사 연결 운임의 정식 배분 방식(다자간 배분 협정 · 특별 배분 협정의 구간별 요율), 타사 청구에 대한 이의 제기</li>
     <li>화물 · 마일리지 · 상품권, 탑승일 변경 시 운임 차액 재계산</li>
@@ -3154,9 +3204,9 @@ function vFix(){const D=A.D,S=A.S,Ap=canA(),me=U.me(),ls=RV.fixList(D,S),cnt={su
   if(!['sub','apv','end'].includes(P.fx.tab))P.fx.tab='sub';const list=ls.filter(x=>key(x)===P.fx.tab);
   const card=x=>{const i=x.i,by=U.uOf(x.by),ab=x.aby?U.uOf(x.aby):null,k0=D.au[i],v=D._av[i];
     return `<div class="card2 rq"><h3><b>${x.fid}</b> ${AF.FXK[x.kind]} <span class="pill ${x.st==='sub'?'amb':x.st==='apv'?'ok':x.st==='ret'?'red':''}">${x.st==='sub'?'결재 대기':x.st==='apv'?'결재 완료 · 적용 중':x.st==='ret'?'반려':'정정 취소'}</span></h3>
-      <p class="sm mut">항공권 <a href="#/doc/${i}">${RV.docNo(D,i)}</a>${x.more?` 외 ${N(x.more.length)}장(동일 예약)`:''} · ${esc(AG[D.ag[i]].nm)} · 요청 ${esc(by.dept)} ${esc(by.nm)} ${md(x.day)}${ab?` · 결재 ${esc(ab.title)} ${esc(ab.nm)} ${md(x.aday)}`:''}</p>
+      <p class="sm mut">항공권 <a href="#/doc/${i}">${RV.docNo(D,i)}</a>${x.more?` 외 ${N(x.more.length)}장(동일 예약)`:''} · ${esc(AG[D.ag[i]].nm)} · 요청 ${esc(by.dept)} ${esc(by.nm)} ${md(x.day)}${x.ts?' '+U.tm(x.ts):''}${ab?` · 결재 ${esc(ab.title)} ${esc(ab.nm)} ${md(x.aday)}${x.ats?' '+U.tm(x.ats):''}`:''}</p>
       <div class="cmp2"><div><span>수신 자료(그대로 보존)</span><b>${k0?D.AUTH[k0].id:'승인 번호 미기재'}</b><em>${AF.AVN[x.v0]}</em></div><div class="${x.st==='apv'?'on':''}"><span>정정${x.st==='apv'?'(적용 중)':x.st==='sub'?'(결재 후 적용)':'(미적용)'}</span><b>${x.kind==='au'?x.to:'예외 인정'}</b><em>${x.kind==='ex'?(x.st==='apv'?'적발에서 제외':x.st==='sub'?'결재 후 적발에서 제외':'적용하지 않음'):x.st==='apv'?AF.AVN[v]:x.st==='sub'?'결재 후 재판정':'미적용'}</em></div></div>
-      <p>사유: ${esc(x.why)}</p><p class="attl">증빙 ${U.attChips(x.att)}</p>${x.st==='ret'&&x.awhy?`<p class="sm">반려 사유: ${esc(x.awhy)}</p>`:''}${x.st==='can'?`<p class="sm">취소 사유: ${esc(x.cwhy||'')} <span class="mut">${md(x.cday)}</span></p>`:''}
+      <p>사유: ${esc(x.why)}</p><p class="attl">증빙 ${U.attChips(x.att)}</p>${x.st==='ret'&&x.awhy?`<p class="sm">반려 사유: ${esc(x.awhy)}</p>`:''}${x.st==='can'?`<p class="sm">취소 사유: ${esc(x.cwhy||'')} <span class="mut">${md(x.cday)}${x.cts?' '+U.tm(x.cts):''}</span></p>`:''}
       ${x.st==='sub'&&Ap?`<div class="bar">${x.by===me.id?'<span class="sm mut">요청자 본인은 결재할 수 없습니다.</span>':`<button type="button" class="btn" data-act="fxApv" data-fid="${x.fid}">결재</button><button type="button" class="btn q" data-act="fxRet" data-fid="${x.fid}">반려</button>`}</div>`:''}
       ${x.st==='apv'&&Ap?`<div class="bar"><button type="button" class="btn q" data-act="fxRev" data-fid="${x.fid}">정정 취소</button></div>`:''}</div>`;};
   const hint=P.fx.tab==='sub'?(cnt.sub&&!Ap?sw(apvU(),'결재'):!cnt.sub&&!canR()&&lv2()?sw(reqU(),'정정 요청'):''):'';
