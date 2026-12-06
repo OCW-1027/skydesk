@@ -402,7 +402,7 @@ tr.grp>td{background:var(--tint);border-top:1px solid var(--line)}
 <main id="pg" tabindex="-1"><p class="boot">가상 자료를 생성하고 장부를 집계하는 중입니다. 잠시 기다려 주십시오.</p></main>
 <footer class="foot">
   <p>이 화면의 항공사 · 판매처 · 승객 · 금액 · 요율은 모두 <b>가상 자료</b>입니다. 처리 내용은 이 브라우저에만 저장되며, 날짜가 바뀌면 새 자료로 초기화됩니다.</p>
-  <p><button type="button" class="lnk" data-act="reset">데모 초기화</button><span>SkyDesk Revenue v0.9.2</span><span>© ac-note.com</span></p>
+  <p><button type="button" class="lnk" data-act="reset">데모 초기화</button><span>SkyDesk Revenue v0.9.3</span><span>© ac-note.com</span></p>
 </footer>
 <div class="sheet" id="sheet" hidden><div class="sheet-b" role="dialog" aria-modal="true" aria-labelledby="sheetT"><button type="button" class="x" data-act="sheetX" aria-label="닫기">×</button><div id="sheetC"></div></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
@@ -729,7 +729,7 @@ function gen(todayStr,seed){
 RV.gen=gen;
 })(typeof window!=='undefined'?window:globalThis);
 
-/* SkyDesk Revenue — 계산: 쿠폰 상태 · 회계 처리(전표) · 장부 집계 · 정산 대사 · 타사 정산 · 판매 보고(DSR) 결재 · 자동 심사 · 월 마감 · 보고서 (v0.4)
+/* SkyDesk Revenue — 계산: 쿠폰 상태 · 회계 처리(전표) · 장부 집계 · 입금 대조 · 타사 정산 · 판매 보고(DSR) 결재 · 자동 심사 · 월 마감 · 보고서 (v0.4)
    원칙 ① 판매 = 선수금(부채), 탑승일에 수익 인식 ② 세금 · 공항료 = 예수금 ③ 타사 운항 구간 = 타사 정산 미지급금 ④ 모든 수치는 항공권 한 장의 회계 처리를 합산 */
 (function(G){
 'use strict';
@@ -873,7 +873,7 @@ function build(D,S){
   for(const k of ks){const m=Math.floor(k/10),p=k%10,out=B.ichO.get(k)||0,inn=B.ichI.get(k)||0,d=ymFirst(m+1)+24,paid=d<=T;L.ich.push({m,p,out,in:inn,net:out-inn,day:d,paid});
     if(paid){pst(d,A_OR,-out);pst(d,A_OP,inn);pst(d,A_CASH,out-inn);}else{L.ichOut+=out;L.ichIn+=inn;}}
   L.ich.sort((a,b)=>b.m-a.m||a.p-b.p);
-  // 정산 입금(가상 은행 자료)과 대사
+  // 정산 입금(가상 은행 자료)과 입금 대조
   const bl=[...B.bm.values()].map(b=>Object.assign({},b)).sort((a,b)=>a.e-b.e||a.end-b.end);
   const pickLast=(e,nth)=>{const x=bl.filter(b=>b.e===e&&b.due<=T&&b.amt>0);return x[x.length-1-nth];};
   const late=pickLast(EI.GSA,0),over=pickLast(EI.API,1),short=bl.find(b=>b.e===EI.CARD&&b.end===ymFirst(D.M0-1)+11);
@@ -1168,7 +1168,7 @@ function closeCheck(D,S,L,m){const T=D.T,first=ymFirst(m),last=ymLast(m),st=[];
   const dq=L.batches.filter(b=>b.e===E_CASH&&b.end>=first&&b.end<=last&&(b.st==='short'||b.st==='over')&&!b.res).length;
   st.push({k:'dsr',nm:'판매 보고(DSR)',ok:!dn&&!dq,txt:dn||dq?[dn&&'미승인 '+dn+'건',dq&&'과부족 미처리 '+dq+'건'].filter(Boolean).join(' · '):'전 부서 승인 완료',go:'dsr'});
   const bm=L.batches.filter(b=>b.e!==E_CASH&&b.end>=first&&b.end<=last&&(b.st==='short'||b.st==='over'||b.st==='late')&&!b.res);
-  st.push({k:'rec',nm:'정산 대사',ok:!bm.length,txt:bm.length?'불일치 '+bm.length+'건':'불일치 없음',go:'st'});
+  st.push({k:'rec',nm:'입금 대조',ok:!bm.length,txt:bm.length?'불일치 '+bm.length+'건':'불일치 없음',go:'st'});
   const fa=admAll(D,S),fs=fa.filter(f=>f.day>=first&&f.day<=last&&!held(D,S,f.i)&&admState(D,S,f).st==='new'),rj=admRj(D,S,fa).length;
   st.push({k:'aud',nm:'심사',ok:true,warn:fs.length>0||rj>0,txt:[fs.length?'처리 대기 '+fs.length+'건(마감 가능 — 익월 조정)':'',rj?'재판정 후속 조치 대기 '+rj+'건(철회 · 환급은 처리일에 계상)':''].filter(Boolean).join(' · ')||'처리 대기 없음',go:'au'});
   const vr=verify(D,S,L),bad=vr.filter(x=>!x.ok);
@@ -1852,7 +1852,7 @@ const GL=U.GL={
   '정산처':'판매 대금을 취합해 항공사 계좌로 입금하는 기관입니다. BSP, 카드사, 간편결제, 해외 카드(PG), 제휴 판매사, 총판이 해당합니다.',
   'BSP':'항공사와 여행사 간 항공권 대금을 일괄 정산하는 IATA의 정산 제도입니다. 여행사 판매분은 BSP가 주기별로 취합해 입금합니다. 미국은 ARC가 같은 역할을 합니다.',
   'ADM':'여행사가 운임 · 수수료 · 규정을 잘못 적용한 경우 항공사가 차액을 청구하는 문서(Agency Debit Memo)입니다. 반대로 환급할 때는 ACM을 발행합니다.',
-  '대사':'청구한 금액과 실제 입금된 금액을 건별로 대조하는 업무입니다.',
+  '입금 대조':'청구한 금액과 실제 입금된 금액을 건별로 맞춰 보는 업무입니다(실무에서는 「정산 대사」라고도 합니다).',
   '노쇼':'예약 후 탑승하지 않은 경우입니다. 해당 금액은 환불하거나 유효기간이 만료될 때까지 선수금으로 유지합니다.',
   '승인 번호':'단체 · 프로모션 · 상용 계약 · 임직원 우대 등 공시 운임보다 낮은 운임이나 무상으로 발권할 수 있도록 영업이 발행하는 번호입니다(AUTH 코드). 발권할 때 항공권에 적으며, 등급 · 지역 · 노선 · 판매처 · 탑승 기간 · 승인 운임 · 발권 한도 조건이 적용됩니다.',
   '만료 항공권 수입':'유효기간(발권일부터 1년)이 지나도록 사용 · 환불되지 않은 항공권의 금액입니다. 만료일에 수익으로 인식합니다.',
@@ -1957,7 +1957,7 @@ U.todos=()=>{const {D,S,L}=A,t=[];
   if(lt.length)t.push({lv:'red',stp:'보고',go:'dsr-chk',h:`판매 보고(DSR) ${lt.length}건 입금 기한 경과`,p:`${lt.slice(0,4).map(o=>AG[o.ag].nm+' '+md(o.day)).join(' · ')}${lt.length>4?' 외 '+(lt.length-4)+'건':''} — 판매 부서에 제출을 요청합니다.`,b:'제출 요청'});
   if(dq.length)t.push({lv:'amb',stp:'보고',go:'dsr-diff',h:`현금 과부족 ${dq.length}건 미처리`,p:`${dq.map(b=>AG[b.ag].nm+' '+md(b.end)+' '+W(b.diff)).join(' · ')} — 변상 입금을 요청하거나 손익으로 처리합니다.`,b:'과부족 관리'});
   const bm=U.mism();
-  if(bm.length){const c={late:0,short:0,over:0};bm.forEach(b=>c[b.st]++);t.push({lv:'red',stp:'정산',go:'settle',h:`정산 불일치 ${bm.length}건`,p:[c.late&&'미입금 '+c.late+'건',c.short&&'부족 입금 '+c.short+'건',c.over&&'초과 입금 '+c.over+'건'].filter(Boolean).join(' · ')+` — 차이 합계 ${WK(bm.reduce((s,b)=>s+Math.abs(b.st==='late'?b.amt:b.diff),0))}.`,b:'정산 대사'});}
+  if(bm.length){const c={late:0,short:0,over:0};bm.forEach(b=>c[b.st]++);t.push({lv:'red',stp:'정산',go:'settle',h:`정산 불일치 ${bm.length}건`,p:[c.late&&'미입금 '+c.late+'건',c.short&&'부족 입금 '+c.short+'건',c.over&&'초과 입금 '+c.over+'건'].filter(Boolean).join(' · ')+` — 차이 합계 ${WK(bm.reduce((s,b)=>s+Math.abs(b.st==='late'?b.amt:b.diff),0))}.`,b:'입금 대조'});}
   const fs=U.liveFs();let nA=0,nI=0,am=0,nD=0;for(const f of fs){const s=U.fst(f).st;if(s==='new'){if(f.liable==='ADM'){nA++;am+=f.amt+f.fee;}else nI++;}else if(s==='disputed')nD++;}
   if(nA+nI)t.push({lv:'amb',stp:'심사',go:'audit',set:'au.tab=new',h:`심사 적발 ${N(nA+nI)}건 처리 대기`,p:[nA&&`여행사 청구(ADM) 대상 ${N(nA)}건 — 청구 예상액 ${WK(am)}`,nI&&`내부 시정 대상 ${N(nI)}건`].filter(Boolean).join(' · ')+'.',b:'심사 화면'});
   {const a=A.adm;if(a&&a.rjN)t.push({lv:'amb',stp:'심사',go:'audit',set:'au.tab=adm',h:`재판정 후속 조치 ${N(a.rjN)}건 대기`,p:`정정 결재 · 승인 번호 조건 변경으로 판정이 달라진 발행 ADM ${WK(a.rjA)}. 장부에는 발행 금액 그대로 유지되며, 철회 또는 환급을 처리한 날에 환입합니다.`,b:'심사 화면'});}
@@ -2175,7 +2175,7 @@ PAGES.doc=arg=>{const {D,S}=A,i=+arg;if(!(i>=0&&i<D.n))return `<section><h1>거�
   ${U.fxDoc?U.fxDoc(i):''}${fsH?`<section><h2>심사 적발 내역</h2>${fsH}</section>`:''}`;};
 })();
 
-/* SkyDesk Revenue — 화면 ②: 심사 · 정산(대사 · 타사 정산) · 선수금과 수익 (v0.2) */
+/* SkyDesk Revenue — 화면 ②: 심사 · 정산(입금 대조 · 타사 정산) · 선수금과 수익 (v0.2) */
 (function(){
 'use strict';
 const RV=window.RV,U=window.UI,{ROUTES,PRT,AG,AGT,ENT,EI,dstr,ymOf,ymFirst,ymLast,AI,ACC,RULES,ADMN}=RV;
@@ -2260,7 +2260,7 @@ PAGES.settle=()=>{const {D,L}=A,T0=D.T,isC=b=>ENT[b.e].id==='CASH',bad=L.batches
   let fxN=0,fxA=0;for(const b of L.batches)if(b.st==='fx'){fxN++;fxA+=b.diff;}
   const age=[0,0,0,0];for(const b of L.batches){const v=RV.arOf(b);if(!v)continue;if(b.st==='wait')age[0]+=v;else{const d=T0-b.due;age[d<=7?1:d<=30?2:3]+=v;}}
   const ich=L.ich.filter(x=>x.m>=D.M0-3);
-  return `<section><h1>정산 대사</h1><p class="lead">${T('정산처')} 청구액과 실제 입금액을 대조합니다. 일치 건은 자동 처리하고 불일치 건만 표시합니다.</p>
+  return `<section><h1>입금 대조</h1><p class="lead">${T('정산처')} 청구액과 실제 입금액을 대조합니다. 일치 건은 자동 처리하고 불일치 건만 표시합니다.</p>
     ${bad.some(b=>!b.res)?'':'<p class="done">정산 불일치 건이 없습니다.</p>'}${probs}
     ${cl.length?`<div class="prob"><h3>본사 · 지점 수납분 — 판매 보고(DSR) 미승인 ${N(cl.length)}건</h3><dl><dt>금액</dt><dd>${W(cl.reduce((s,b)=>s+b.amt,0))} — 입금 기한이 지났으나 수입관리 승인 전이므로 매출채권으로 유지됩니다.</dd><dt>조치</dt><dd>현금 · 계좌이체 수납분은 DSR의 입금 증빙을 검증해 승인하면 입금으로 확정됩니다.</dd></dl><div class="bar"><a class="btn g" href="#/dsr-chk">DSR 검증</a></div></div>`:''}</section>
   <section><h2>정산처별 현황</h2>${tbl([{h:'정산처'},{h:'주기',a:'c'},{h:'수수료율',a:'c'},{h:'입금 대기',a:'r'},{h:'미입금 · 차액',a:'c'},{h:'최근 30일 입금',a:'r'},{h:'최근 입금일',a:'c'}],sm)}
@@ -2299,7 +2299,7 @@ PAGES.unearned=()=>{const {D,L}=A,c=L.cons,ms=[];for(let m=D.M0-3;m<=D.M0;m++)ms
 'use strict';
 const RV=window.RV,U=window.UI,{ROUTES,OSEG,PRT,CLS,BRN,AG,AGT,ENT,AP,TAX,CTRY,CONT,CONTS,dstr,ymOf,ymFirst,ymLast,AI,ACC}=RV;
 const {esc,N,W,WK,md,mdw,ymK,ymL,pc,T,tbl,segSel,sel,hbars,cols,apN,rtN,A,P,PAGES,ACT}=U;
-const GO={in:'자료 수신',dsr:'판매 보고(DSR)',st:'정산 대사',au:'심사 화면'},GOH={in:'in-err',dsr:'dsr-chk',st:'st-rec',au:'au-new'},GOS={};
+const GO={in:'자료 수신',dsr:'판매 보고(DSR)',st:'입금 대조',au:'심사 화면'},GOH={in:'in-err',dsr:'dsr-chk',st:'st-rec',au:'au-new'},GOS={};
 
 /* ── 월 마감 ── */
 const trial=m=>{const r=A.L.ma.get(m)||new Float64Array(ACC.length);return ACC.map((a,k)=>[a,r[k]]).filter(x=>Math.abs(x[1])>=1);};
@@ -2441,7 +2441,7 @@ PAGES.help=()=>`<section class="help"><h1>도움말</h1><p class="lead">SkyDesk 
     <li><b>타사 정산</b> — 탑승 월의 다음 달 25일에 미수금과 미지급금을 상계하여 순액을 정산합니다.</li>
     <li><b>ADM</b> — 발행일에 수익으로 인식하고, 철회하면 철회일에 환입합니다. 수금한 건은 환급(ACM) 처리일에 환입합니다. 발행한 ADM은 이후 재판정과 무관하게 발행 금액으로 유지합니다. 이전 판에서 저장한 발행 기록에 금액이 없으면 발행일 당시의 판정으로 금액을 복원합니다(「이전 판 기록 복원」). 승인 조건은 발행일 당시의 조건으로 되돌리고, 정정은 발행일에 유효했던 것만 적용합니다(발행일 뒤에 결재한 정정은 제외, 발행일 뒤에 취소한 정정은 포함 — 같은 번호를 쓰는 다른 항공권의 정정도 같은 기준). 발행일 이후 바뀐 것이 없을 때만 현재 판정 금액을 씁니다. 발행일과 같은 날 결재 · 취소한 정정과 같은 날의 조건 변경은 적용 순서의 모든 경우를 판정해, 그 유형의 적발이 있는 경우의 금액이 모두 같을 때만 복원합니다. 금액이 갈리거나 경우가 너무 많아(8가지 초과) 확정할 수 없는 건은 「금액 확인 필요」로 표시하고 확인 전까지 0원으로 두며, 이후 적발이 다시 나타나도 금액을 자동으로 확정하지 않습니다. 같은 날 조건 변경은 발행일에 그 항공권에 적용될 수 있었던 번호(발행일에 등록되어 있던 번호)의 것만 따집니다. 금액을 확정하지 못해도 발행 당시 번호(후보 포함)는 기록해 등록 취소를 막습니다. 고정 기록에는 출처(발행 시 고정 · 이전 판 기록 이관)와 규칙 판을 남기며, 이전 판 규칙으로 이관한 기록은 현 규칙으로 다시 확정합니다. 출처를 알 수 없는 이전 판 기록의 금액이 발행일 판정과 다르면 덮어쓰지 않고 「발행 문서 대조 필요」로 표시합니다. 금액 확인 필요 건은 미수 상태의 철회만 할 수 있고, 수금 완료 건은 금액을 확인하기 전에는 환급 처리를 할 수 없습니다. 발행한 ADM이 있는 승인 번호는 재판정으로 적발이 해소되어도 등록을 취소할 수 없습니다. 「금액 확인 필요」 · 「발행 문서 대조 필요」 · 「이전 판 기록 복원」 건은 결재권자가 발행 문서와 대조해 「금액 확정」으로 확정 금액(0원 가능) · 발행 당시 번호 · 발행 문서 번호 · 사유 · 증빙을 입력합니다. 확정 전에 기표한 전표는 그대로 두고 차액만 확정일 전표로 반영하므로 마감한 월은 바뀌지 않습니다(v0.9.0). 정정 · 조건 변경 · 번호 등록 · ADM 처리에는 처리 순서와 시각을 기록하며, 같은 날의 전후를 이 순서로 판단합니다(v0.9.0 이후 기록).</li>
     <li><b>결제 수수료 등 회차 손익의 부서 배분</b> — 정산 회차의 판매처별 청구액에 비례해 원 단위로 배분하고, 반올림 나머지는 부호를 포함한 청구액이 가장 큰 판매처에 귀속합니다.</li></ul>
-  <h2>현재 판(v0.9.2)의 범위 외 사항</h2><ul>
+  <h2>현재 판(v0.9.3)의 범위 외 사항</h2><ul>
     <li>실제 자료 연결 — 장부는 가상 자료를 매일 새로 생성해 계산합니다. 탑승 구간 추출 파일은 「자료 업로드」에서 읽어 검사 · 집계 · 대조할 수 있으나, 업로드 자료를 장부(심사 · 정산 · 마감)에 반영하려면 해당 항공사의 노선 · 운임 · 판매처 등 기준 정보 등록이 선행되어야 합니다.</li>
     <li>이원 · 타사 연결 운임의 정식 배분 방식(다자간 배분 협정 · 특별 배분 협정의 구간별 요율), 타사 청구에 대한 이의 제기</li>
     <li>화물 · 마일리지 · 상품권, 탑승일 변경 시 운임 차액 재계산</li>
@@ -2602,7 +2602,7 @@ function vDoc(arg){const q=String(arg||'').split('-').map(Number),ag=q[0],day=q[
     ${apl(o)}
     ${rt?`<div class="prob red"><h3>반려 — ${uFull(rt.u)}</h3><p style="margin:4px 0 0">${esc(rt.m||'사유가 기재되지 않았습니다.')}</p><p class="sm mut" style="margin:6px 0 0">${md(rt.day)} ${rt.hm} · 판매 담당이 보완한 뒤 재상신합니다.</p></div>`:''}
     ${hint}
-    <section><h2>결제 수단별 집계 <span class="sm mut">단위 ${c?CUR[c]:'원'} · 예약 시스템 자료 기준</span></h2>${sum}<p class="sm mut">판매 부서는 현금 · 계좌이체 수납분만 실사해 보고합니다. 카드 결제분은 카드 승인 자료에서 자동으로 반영하며, 카드사 입금은 <b>정산</b>에서 대사합니다.</p></section>
+    <section><h2>결제 수단별 집계 <span class="sm mut">단위 ${c?CUR[c]:'원'} · 예약 시스템 자료 기준</span></h2>${sum}<p class="sm mut">판매 부서는 현금 · 계좌이체 수납분만 실사해 보고합니다. 카드 결제분은 카드 승인 자료에서 자동으로 반영하며, 카드사 입금은 <b>정산 → 입금 대조</b>에서 맞춰 봅니다.</p></section>
     ${edit?`<section><h2>${o.st==='ret'?'보완 · 재상신':'보고 입력'}</h2>${formH(o)}</section>`:r?`<section><h2>입금 내역 · 증빙</h2><div class="g2 dg2"><div>${dkv}</div><div>${chkH(o,hq)}</div></div>${evs}</section>`:`<p class="empty">아직 작성되지 않았습니다.${hq?' 판매 부서의 작성 · 결재가 완료되면 검증할 수 있습니다.':''}</p>`}
     ${act}
     <section><h2>판매 명세 <span class="sm mut">${N(lines.length)}건</span></h2><div class="bar np"><button type="button" class="btn g" data-act="gridCsv">CSV</button><button type="button" class="btn q" data-act="print">인쇄</button></div>${lt}${lines.length>10?`<div class="bar"><button type="button" class="btn q" data-act="set" data-k="dsr.all" data-v="${P.dsr.all?0:1}">${P.dsr.all?'10건만 표시':'전체 '+N(lines.length)+'건 표시'}</button></div>`:''}</section>
@@ -3399,7 +3399,7 @@ const MENU=[
     ['ru-auth','승인 번호','공시 운임보다 낮은 운임이나 무상 항공권의 근거가 되는 승인 번호를 표준 양식 하나로 등록합니다. 등록한 조건으로 항공권을 자동 대조합니다.']]},
   {k:'audit',nm:'심사',it:[['au-new','심사 적발','운임표와 규정에 따라 재계산하여 적발한 과소 징수 건입니다. 여행사 귀책 건은 ADM으로 청구하고, 직판 건은 내부 시정을 요청합니다.'],['au-adm','ADM 관리','발행한 ADM의 소명 · 확정 · 수금 진행 현황입니다.'],
     ['au-int','내부 시정','직판(본사 · 지점) 귀책 건의 시정 요청 현황입니다.'],['au-end','종결 내역','수금 완료 · 철회 · 시정 완료 · 이상 없음으로 종결한 건입니다.'],['au-wv','수수료 면제 내역','변경 · 환불 수수료를 면제 처리한 건과 면제 사유입니다.'],['au-auth','승인 번호 대조','항공권에 기재된 승인 번호를 등록된 조건과 자동 대조한 결과입니다. 항공권 한 건마다 판정 하나로 표시합니다.'],['au-fix','정정 · 결재','수신한 자료는 수정하지 않습니다. 오류가 있는 내용은 정정 요청으로 상신하여 사유와 증빙을 첨부하고, 결재를 받으면 원래 값은 유지한 채 정정 값으로 판정합니다.']]},
-  {k:'settle',nm:'정산',it:[['st-rec','정산 대사','정산처 청구액과 실제 입금액을 대조합니다. 일치 건은 자동 처리하고 불일치 건만 표시합니다.'],['st-bsp','BSP 대조','여행사가 BSP에 보고한 판매 내역을 자사 항공권과 항공권 번호로 대조합니다. 금액 차이는 심사 적발과 연결하고, 파일 합계는 정산 회차 청구액과 대조합니다.'],['st-ent','정산처별 현황','정산처별 입금 대기 · 미입금 · 최근 입금 현황입니다.'],['st-batch','정산 회차별 내역','정산처의 회차별 청구액 · 입금액 · 차이입니다.'],
+  {k:'settle',nm:'정산',it:[['st-rec','입금 대조','정산처 청구액과 실제 입금액을 대조합니다. 일치 건은 자동 처리하고 불일치 건만 표시합니다.'],['st-bsp','BSP 대조','여행사가 BSP에 보고한 판매 내역을 자사 항공권과 항공권 번호로 대조합니다. 금액 차이는 심사 적발과 연결하고, 파일 합계는 정산 회차 청구액과 대조합니다.'],['st-ent','정산처별 현황','정산처별 입금 대기 · 미입금 · 최근 입금 현황입니다.'],['st-batch','정산 회차별 내역','정산처의 회차별 청구액 · 입금액 · 차이입니다.'],
     ['st-age','매출채권 연령 분석','입금 예정일 기준 매출채권의 경과 기간별 금액입니다.'],['st-ich','타사 정산','제휴 항공사와의 인터라인 · 공동운항 청구액과 피청구액을 월 단위로 상계합니다.'],['st-tax','세금 · 공항료 납부','탑승분 세금 · 공항료의 납부 일정과 공항별 징수 내역입니다.']]},
   {k:'acct',nm:'회계 · 마감',it:[['ac-un','선수금 현황','판매 대금 전액의 현재 상태(수익 전환 · 환불 · 만료 · 잔액)를 확인합니다.'],['ac-rev','수익 인식','월별 수익 인식 내역입니다.'],['ac-gl','전표 요약','월 단위 계정별 차변 · 대변 금액과 대차 일치 여부를 확인합니다.'],
     ['close','월 마감','한 달의 자료가 모두 수신되고 서로 일치하는지 확인한 뒤 수치를 확정합니다.'],['ac-ver','장부 검증','장부 잔액과 명세 합계가 일치하는지 상시 검증합니다.']]},
