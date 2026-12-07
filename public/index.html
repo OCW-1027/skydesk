@@ -1726,7 +1726,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 <body>
 <div id="login" class="lgwrap lgpre" aria-busy="true">
   <div class="lgside">
-<img class="lgimg" data-src="assets/login_bg.webp?v=3.30.9" alt="" aria-hidden="true">
+<img class="lgimg" data-src="assets/login_bg.webp?v=3.31.0" alt="" aria-hidden="true">
     <div class="lgbrand"><div class="lgbn">SkyDesk <span>Commercial</span></div><div class="lgbs">영업 · 운송 · 기획 업무 시스템</div></div>
   </div>
   <div class="lgpane">
@@ -1798,7 +1798,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 
 <header class="appbar" id="appbar">
  <div class="abrow">
-  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono" title="빌드 3.30.9 (2026-12-05)">v1.0</span><small id="seasonTag"></small></div>
+  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono" title="빌드 3.31.0 (2026-12-08)">v1.0</span><small id="seasonTag"></small></div>
   <nav class="grps" id="grps" aria-label="메뉴 그룹"><button data-g="home">홈</button><button data-g="sal">영업</button><button data-g="pln">기획</button><button data-g="ops">운항</button><button data-g="tra">운송</button><button data-g="mgt">경영</button><button data-g="ref">기준 정보</button></nav>
   <div class="abr"><span class="lvchip" id="lvChip" hidden></span><span class="savest" id="saveState">불러오는 중…</span><button class="abtn mebtn" id="meBtn" hidden title="내 계정 · 로그아웃"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><circle cx="8" cy="5.2" r="3" fill="currentColor"/><path d="M2.5 14.5c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6z" fill="currentColor"/></svg> <span id="meNm"></span></button><button class="abtn" id="teamBtn">팀 공유 <span id="teamSt" class="tst">연결 안 됨</span></button><button class="abtn" id="helpBtn">도움말</button><button class="abtn" id="fsBtn">전체 화면</button></div>
  </div>
@@ -2402,7 +2402,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
       </div>
       <div class="form span2">
         <h3>프로그램 정보</h3>
-        <p class="msg">SkyDesk Commercial <b>v1.0</b> · 빌드 3.30.9 (2026-12-05) · © ac-note.com. 화면 위쪽의 「v1.0」은 사용법 영상과 같은 공개판 번호이고, 빌드 번호는 고친 내용을 구분하는 관리용 번호입니다. 문의할 때는 빌드 번호를 함께 알려 주세요.</p>
+        <p class="msg">SkyDesk Commercial <b>v1.0</b> · 빌드 3.31.0 (2026-12-08) · © ac-note.com. 화면 위쪽의 「v1.0」은 사용법 영상과 같은 공개판 번호이고, 빌드 번호는 고친 내용을 구분하는 관리용 번호입니다. 문의할 때는 빌드 번호를 함께 알려 주세요.</p>
       </div>
       <div class="form span2">
         <h3>글자 크기</h3>
@@ -3614,7 +3614,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
           <li><b>자료 선택</b>: 「자료」 칸에서 <b>자동(항공포털 우선)</b> · <b>항공포털 실적만</b> · <b>실시간 수집만</b>을 고릅니다. 2026-11-29부터는 두 자료가 겹치므로 같은 기간을 자료만 바꿔 비교할 수 있습니다.</li>
           <li><b>자동 갱신</b>: 항공포털 실적은 매일 2번(오전 9시 반 · 오후 3시 반쯤) 최근 5일을 다시 받아 붙이고, <b>매월 5일</b>에는 지난 40일을 다시 받아 잠정치 수정분을 반영합니다. 항공포털 자료가 4일 넘게 멈추면 이 화면과 홈 「확인 필요」에 <b>「공급 자료 확인」</b> 알림이 나오고, 그동안은 실시간 수집 자료로 채웁니다. 멈춘 경우 GitHub 저장소의 Actions → 「항공포털 실적 이어 붙이기」 → 「Run workflow」로 직접 실행합니다.</li>
           <li><b>자료 대조(월 1회)</b>: 화면 맨 아래 「자료 대조 — 항공포털 실적 ↔ 실시간 수집」은 두 자료가 겹치는 날의 공항별 출발 · 도착 편수와 차이(±5% 이내 초록, 15% 넘음 빨강), 날짜별 합계를 보여 줍니다. 매달 1일부터 홈 「확인 필요」와 이 화면에 대조 알림이 나오고, 표를 확인한 뒤 「이번 달 대조 확인 완료」를 누르면 그달 알림이 사라집니다.</li>
-          <li><b>원자료 여객 누락</b>: 항공포털 원자료에 여객 수가 없는 날(예: 2011년 5 · 6월 전체, 그 밖 일부 공항 · 날짜)은 운항 편수만 넣습니다. 이런 날은 화물기도 섞일 수 있고, 탑승객 · 탑승률은 「–」로 나옵니다. 기간 날짜의 90% 이상에 여객 수가 있으면(줄 수가 아니라 날짜 기준) 여객 수가 있는 편끼리 탑승률을 계산하고, 화면 아래 설명에 「자료가 있는 날 m일 중 여객 수가 있는 날 n일」을 함께 표시합니다(그날 모든 노선 · 항공사의 여객이 다 있다는 뜻은 아님). 받은 달 안에 날짜가 빠져 있거나 받지 못한 달이 있으면 그 날은 기간에서 빼고 화면 위에 「자료 대체 · 제외」로 알립니다(주간 값은 자료가 있는 날 기준 — 3.30.4). 「1년 + 전년 같은 기간」처럼 선택 기간과 비교 기간이 겹치는 날은 양쪽 합계에 모두 넣습니다. 항공포털 수집 목록에 없는 달이나 받지 못한 달의 날짜는 실시간 수집 자료가 있으면 그것으로 채우고, 없으면 자료가 없는 날로 알립니다(3.30.5). 화면 위 알림 「자료 대체 · 제외」에 선택 · 비교 기간별로 <b>실시간 수집으로 대체한 날 수</b>와 <b>제외한 날 수</b>, 사유(목록 누락 · 수신 실패 · 날짜 누락 · 실시간 수집 없음)를 함께 표시하고, 맨 위 「자료(선택 기간)」에는 수집 범위가 아니라 <b>그 기간에 실제로 쓴 자료의 날 수</b>(항공포털 n일 + 실시간 수집 m일, 이 중 대체 k일)를 적습니다. 대체한 날은 여객 수가 없어 탑승객 · 탑승률 판정(90%)에서 여객 없는 날로 셉니다. 받지 못한 달 · 날은 1분 동안 다시 요청하지 않고(그동안 실시간 수집만 받음), 「새로 받기」를 누르면 바로 다시 받습니다. 「항공포털 실적만」 보기에서는 대체하지 않고 제외로만 알립니다. 「직접 선택」에서 새로 받을 월 자료가 36개(약 3년)를 넘으면 바로 받지 않고 「조회 기간 확인」을 먼저 표시합니다 — 시작일과 끝 날을 모두 입력한 뒤 「이 기간 조회」를 누르세요(3.30.6). 「직접 선택」은 달력 날짜가 기준이라, 자료 목록에 없는 날도 「제외」(실시간 수집 없음 · 보유 범위 밖)로 세어 「자료(선택 기간 n일)」의 항공포털 + 실시간 수집 + 제외 날 수 합이 선택한 날 수와 같습니다. 자료 요청은 제한 시간(하루 자료 20초 · 월 자료 45초) 안에 답이 없으면 받지 못한 것으로 처리하고, 받는 중에 기간 · 비교 · 보기를 바꾸면 앞 조회가 끝나기를 기다리지 않고 새 조건을 바로 받습니다(3.30.7). 자료 목록이 비어 있거나, 예전에 받아 둔 날이 지금 목록에 없으면 그 날은 집계하지 않고 「제외」로만 셉니다(주간 값의 일수와 「자료(선택 기간 n일)」의 날 수가 같은 날짜 기준). 모양이 맞지 않는 월 자료는 그 달 전체를 「받지 못한 달」로 처리하고, 「새로 받기」는 화면 기간 밖이어도 통합 전 기번 수집에서 받지 못한 날을 바로 다시 받습니다(3.30.8). 「새로 받기」로 받은 실시간 수집 날짜 목록이 바뀌면(중간 날짜가 바뀐 경우 포함) 집계 · 제외 · 표를 새 목록 기준으로 다시 계산합니다(3.30.9).</li>
+          <li><b>원자료 여객 누락</b>: 항공포털 원자료에 여객 수가 없는 날(예: 2011년 5 · 6월 전체, 그 밖 일부 공항 · 날짜)은 운항 편수만 넣습니다. 이런 날은 화물기도 섞일 수 있고, 탑승객 · 탑승률은 「–」로 나옵니다. 기간 날짜의 90% 이상에 여객 수가 있으면(줄 수가 아니라 날짜 기준) 여객 수가 있는 편끼리 탑승률을 계산하고, 화면 아래 설명에 「자료가 있는 날 m일 중 여객 수가 있는 날 n일」을 함께 표시합니다(그날 모든 노선 · 항공사의 여객이 다 있다는 뜻은 아님). 받은 달 안에 날짜가 빠져 있거나 받지 못한 달이 있으면 그 날은 기간에서 빼고 화면 위에 「자료 대체 · 제외」로 알립니다(주간 값은 자료가 있는 날 기준 — 3.30.4). 「1년 + 전년 같은 기간」처럼 선택 기간과 비교 기간이 겹치는 날은 양쪽 합계에 모두 넣습니다. 항공포털 수집 목록에 없는 달이나 받지 못한 달의 날짜는 실시간 수집 자료가 있으면 그것으로 채우고, 없으면 자료가 없는 날로 알립니다(3.30.5). 화면 위 알림 「자료 대체 · 제외」에 선택 · 비교 기간별로 <b>실시간 수집으로 대체한 날 수</b>와 <b>제외한 날 수</b>, 사유(목록 누락 · 수신 실패 · 날짜 누락 · 실시간 수집 없음)를 함께 표시하고, 맨 위 「자료(선택 기간)」에는 수집 범위가 아니라 <b>그 기간에 실제로 쓴 자료의 날 수</b>(항공포털 n일 + 실시간 수집 m일, 이 중 대체 k일)를 적습니다. 대체한 날은 여객 수가 없어 탑승객 · 탑승률 판정(90%)에서 여객 없는 날로 셉니다. 받지 못한 달 · 날은 1분 동안 다시 요청하지 않고(그동안 실시간 수집만 받음), 「새로 받기」를 누르면 바로 다시 받습니다. 「항공포털 실적만」 보기에서는 대체하지 않고 제외로만 알립니다. 「직접 선택」에서 새로 받을 월 자료가 36개(약 3년)를 넘으면 바로 받지 않고 「조회 기간 확인」을 먼저 표시합니다 — 시작일과 끝 날을 모두 입력한 뒤 「이 기간 조회」를 누르세요(3.30.6). 「직접 선택」은 달력 날짜가 기준이라, 자료 목록에 없는 날도 「제외」(실시간 수집 없음 · 보유 범위 밖)로 세어 「자료(선택 기간 n일)」의 항공포털 + 실시간 수집 + 제외 날 수 합이 선택한 날 수와 같습니다. 자료 요청은 제한 시간(하루 자료 20초 · 월 자료 45초) 안에 답이 없으면 받지 못한 것으로 처리하고, 받는 중에 기간 · 비교 · 보기를 바꾸면 앞 조회가 끝나기를 기다리지 않고 새 조건을 바로 받습니다(3.30.7). 자료 목록이 비어 있거나, 예전에 받아 둔 날이 지금 목록에 없으면 그 날은 집계하지 않고 「제외」로만 셉니다(주간 값의 일수와 「자료(선택 기간 n일)」의 날 수가 같은 날짜 기준). 모양이 맞지 않는 월 자료는 그 달 전체를 「받지 못한 달」로 처리하고, 「새로 받기」는 화면 기간 밖이어도 통합 전 기번 수집에서 받지 못한 날을 바로 다시 받습니다(3.30.8). 「새로 받기」로 받은 실시간 수집 날짜 목록이 바뀌면(중간 날짜가 바뀐 경우 포함) 집계 · 제외 · 표를 새 목록 기준으로 다시 계산합니다(3.30.9). 기준 정보의 기재 좌석, 시장 분석의 좌석 설정, 공급 동향의 좌석 입력 등 <b>어느 화면에서 좌석을 바꾸든</b> 공급 동향의 공급석 · 탑승률을 바로 다시 계산합니다(3.31.0).</li>
           <li><b>기간</b>: 최근 7 · 14 · 28일 · <b>12주 · 1년</b>, 또는 시작 · 끝 날짜를 직접 입력(2006-12 이후 아무 기간). 길게 고르면 그 달 자료를 받느라 몇 초 걸립니다. 120일이 넘으면 추이는 주별 막대, 노선 상세는 주별 칸으로 바뀝니다.</li>
           <li><b>비교</b>: 「앞 기간」(바로 앞 같은 길이) 또는 <b>「전년 같은 기간」</b>(52주 전 · 요일 맞춤). 신호 카드 · 표의 증감이 모두 이 비교 기준을 따릅니다.</li>
           <li><b>탑승객 · 탑승률</b>: 기간이 모두 항공포털 실적이면 신호 카드에 <b>주간 탑승객(실적)</b>과 <b>탑승률(추정) = 탑승객 ÷ 추정 공급석</b>이 나오고, 결항률 대신 표시됩니다. 결항 · 기종 · 기번은 실시간 수집 기간에만 있습니다.</li></ul>
@@ -3639,7 +3639,8 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
           <li><b>기번 · 좌석 배치표</b>: 인천공항 자료의 기번(등록부호) · 기종을 모은 표입니다. 「항공사 × 기종 기본 좌석」이나 「기번별」 칸에 좌석을 넣으면 공급석 계산에 바로 쓰이고 팀에 공유됩니다. 좌석은 <b>기번 입력 → 자사 기재(「기준 정보 → 기재」의 좌석) → 항공사 × 기종 입력 → 기종 대표 좌석 → 시장 자료 편당 공급석 → 189석</b> 순서로 고릅니다. 「CSV 받기」로 표를 파일로 받을 수 있습니다.</li>
           <li><b>파일로 받기</b>: 노선별 공급 표의 「노선표 CSV 받기」(지금 조건의 노선 표), 「원자료 CSV 받기」(날짜 · 항공사 · 노선별 운항 · 결항 · 공급석 · 기종 — 지금 기간 · 조건). 엑셀에서 바로 열립니다. 「CSV 복사」는 표를 복사해 붙여 넣는 방법입니다.</li>
           <li><b>수집 공항</b>: 인천 · 김포 · 제주 · 김해 · 대구 · 청주 · 광주 · 양양 · 무안(무안은 2024-12-29부터 폐쇄 중이라 재개항 전까지 0편). 여수 · 울산 · 포항 · 사천 · 군산 · 원주 노선은 상대 공항(김포 · 제주 등) 자료로 잡히므로 한국 출발 · 도착 노선은 사실상 모두 나옵니다.</li>
-          <li>실시간 운항의 받는 방법이 「웹 주소」가 아니어도, 기본 수집 주소(GitHub)에서 받습니다. 「재조회」로 최신 자료를 받습니다.</li></ul>
+          <li>실시간 운항의 받는 방법이 「웹 주소」가 아니어도, 기본 수집 주소(GitHub)에서 받습니다. 「재조회」로 최신 자료를 받습니다.</li>
+          <li>자료 요청에는 제한 시간이 있습니다(3.31.0) — 실시간 운항 30초 · 지난 편 실적 하루 20초 · 공급 동향 · 시장 분석 월 자료 45초. 그 안에 답이 없거나 받은 파일의 형식이 맞지 않으면 「받지 못했습니다」로 끝내고 다음 갱신을 막지 않습니다. 시장 분석의 자동 이어 붙이기에서 받지 못한 달은 「받지 못해 보류」, 실측 월은 추정 공급석으로 계산하고 공개 자료 창에 적습니다.</li></ul>
       </section>
       <section id="h-kpi"><h2>17-5. 지표 정의 · 자료 출처</h2>
         <p>화면의 숫자 카드에 마우스를 올리면 아래 정의가 나옵니다. 같은 이름의 숫자는 모든 화면에서 같은 정의로 계산합니다. 원천별 마지막 갱신은 홈 오른쪽 「자료 상태」에서 확인합니다(→ <a href="#" class="hlnk" data-hj="h-todo">홈</a>).</p>
@@ -3726,7 +3727,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 </div>
 
 <script>
-window.SD_BUILD='3.30.9';
+window.SD_BUILD='3.31.0';
 /* 트리니티항공 공식 사이트 「운항 스케줄(전체)」 2026-11-27 조회분 + 2026-12-02 확인(인천공항 · 한국공항공사 실측 운항, AeroRoutes 발표):
    12-01 인천–마카오(TW641/642) · 제주–마카오(TW649/650) · 대구–간사이–괌(TW509/510) 운항 시작, 12-01부터 지난 · 칭다오 화 · 목 시각 변경, 12-18 인천–고베(TW335/336).
    간사이 · 괌 쪽 시각 중 실측이 없는 값(509 간사이 출발 · 괌 도착, 510 괌 출발 · 간사이 도착 · 출발)은 공개 자료 기준 추정값.
@@ -3919,6 +3920,12 @@ const stz=c=>(DB.stn[c]||{}).z;
 const sOff=(c,min)=>zoneOff(stz(c),min);
 const isKR=c=>!!(DB.stn[c]&&DB.stn[c].kr);
 const tailById=id=>DB.tails.find(t=>t.id===id);
+/* 3.31.0: 제한 시간이 있는 요청 — ms 안에 답이 없으면 취소하고 「시간 초과」 예외. 반환 {ok, status, text}(통신 실패는 예외). 공급 동향 · 시장 분석 · 실시간 운항 공통 */
+function netTx(url,ms,opt){const ac=typeof AbortController==='function'?new AbortController():null;let t;
+  const lim=new Promise((_,rej)=>{t=setTimeout(()=>{try{if(ac)ac.abort();}catch(e){}rej(new Error('시간 초과'));},ms||20e3);});
+  const run=(async()=>{const r=await fetch(url,Object.assign({},opt||{},ac?{signal:ac.signal}:{}));if(!r.ok)return {ok:false,status:r.status,text:''};return {ok:true,status:r.status,text:await r.text()};})();
+  run.catch(()=>{});return Promise.race([run,lim]).finally(()=>clearTimeout(t));}
+const isObj=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
 const isWide=ty=>!!(TYPES[ty]&&TYPES[ty].wide);
 const typeMatch=(t,ty)=>ty==='NB'?!isWide(t.type):t.type===ty;
 const blk=l=>l.arr-l.dep;
@@ -7555,12 +7562,14 @@ async function lvWriteCfg(){const list=lvKacList(),txt=JSON.stringify({kac:list,
 let LVD=null;   // 수집 폴더(팀 공유 폴더가 없을 때 직접 고른 폴더, 읽기 전용)
 async function lvDirInit(){try{const h=typeof window.showDirectoryPicker==='function'?await Store.get('lvDirH'):null;if(h&&h.queryPermission){if((await h.queryPermission({mode:'read'}))==='granted')LVD=h;else LV.dirRe=h;}}catch(e){}lvDirUI();}
 function lvDirUI(){const s=$('lvDirSt');if(!s)return;s.textContent=(hub?`팀 공유 폴더(${hub.name||''})에서 먼저 찾습니다. `:'')+(LVD?`수집 폴더: ${LVD.name}`:LV.dirRe?`수집 폴더(${LV.dirRe.name||''})가 연결되어 있었습니다. 「수집 폴더 재연결」을 누르세요.`:(hub?'':'수집 폴더를 아직 고르지 않았습니다.'));$('lvDirRe').hidden=!(LV.dirRe&&!LVD);$('lvDirPick').hidden=typeof window.showDirectoryPicker!=='function';}
-async function lvFetchJSON(url){const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw new Error('응답 '+r.status);const t=(await r.text()).replace(/^\uFEFF/,'');if(/^\s*</.test(t))throw new Error('이 주소는 실시간 파일(JSON)이 아니라 웹 페이지입니다. 주소 칸을 비우면 기본 주소(GitHub 실시간 파일)로 돌아갑니다.');return JSON.parse(t);}
+/* 3.31.0: 제한 시간 30초(응답이 없으면 「받지 못했습니다: 시간 초과」로 끝나 다음 갱신이 막히지 않음) · 받은 내용이 객체 · 배열이 아니면 오류 */
+async function lvFetchJSON(url){const r=await netTx(url,LV.tmo||30e3,{cache:'no-store'});if(!r.ok)throw new Error('응답 '+r.status);const t=r.text.replace(/^\uFEFF/,'');if(/^\s*</.test(t))throw new Error('이 주소는 실시간 파일(JSON)이 아니라 웹 페이지입니다. 주소 칸을 비우면 기본 주소(GitHub 실시간 파일)로 돌아갑니다.');const o=JSON.parse(t);if(!o||typeof o!=='object')throw new Error('받은 내용이 실시간 파일 형식이 아닙니다.');return o;}
 function lvReqs(){const c=lvCfg(),t=today(),d1=dstr(dnum(t)+1),q=[];const days=[t];if(new Date().getMinutes()<20||!LV.upd)days.push(d1);
   for(const d of days){const ymd=d.replace(/-/g,'');if(c.icn){q.push({name:'인천공항 출발',ap:'ICN',io:'D',date:d,path:`/B551177/statusOfAllFltDeOdp/getFltDeparturesDeOdp?searchDate=${ymd}&searchdtCode=S&passengerOrCargo=P&numOfRows=1000&pageNo=1&type=json`});q.push({name:'인천공항 도착',ap:'ICN',io:'A',date:d,path:`/B551177/statusOfAllFltDeOdp/getFltArrivalsDeOdp?searchDate=${ymd}&searchdtCode=S&passengerOrCargo=P&numOfRows=1000&pageNo=1&type=json`});}
     if(d===t)for(const ap of lvKacList())for(const io of ['D','A'])q.push({name:`${ap} ${io==='D'?'출발':'도착'}(한국공항공사)`,ap,io,date:d,path:c.kacPath.replace('{AP}',ap).replace('{IO}',io==='D'?'O':'I').replace('{DATE}',ymd)});}
   return q;}
-function lvHubRows(o){LV.raw=[];let rows=[];for(const s of (o.src||[])){const it=lvItems(s.data||s.rows||s)||[];LV.raw.push({name:s.name+(s.date?' '+String(s.date).slice(5):''),n:it.length,err:s.err||''});rows=rows.concat(lvNorm({name:s.name,ap:s.ap,io:s.io,date:s.date,rows:it}));if(!LV.diag&&it.length)LV.diag=it[0];}return rows;}
+function lvHubRows(o){LV.raw=[];let rows=[];for(const s of (o&&Array.isArray(o.src)?o.src:[])){if(!isObj(s))continue;   // 3.31.0: src가 배열이 아니거나 항목이 객체가 아니면 건너뜀
+    const it=lvItems(s.data||s.rows||s)||[];LV.raw.push({name:s.name+(s.date?' '+String(s.date).slice(5):''),n:it.length,err:s.err||''});rows=rows.concat(lvNorm({name:s.name,ap:s.ap,io:s.io,date:s.date,rows:it}));if(!LV.diag&&it.length)LV.diag=it[0];}return rows;}
 /* 구글 드라이브 연결용 Apps Script: 수집 PC가 올린 파일을 드라이브 폴더에 저장(doPost)하고, 누구의 SkyDesk든 주소로 읽음(doGet) */
 function lvDrvGS(folder,token){return `// SkyDesk Commercial — 구글 드라이브 연결(실시간 운항 파일 저장 · 읽기)  © ac-note.com
 // 1) script.google.com → 새 프로젝트 → 이 코드를 붙여 넣기 → 저장
@@ -7588,7 +7597,7 @@ const lvHistBase=()=>{const d=lvCfg().drv||'';return /live\.json(\?.*)?$/.test(d
 function lvHistDates(){const t=dnum(today()),U=u(),s=dnum(U.start),e=s+U.days-1,out=new Set([t-1,t-2]);for(let d=Math.max(s,t-90);d<=Math.min(e,t-1);d++)out.add(d);return [...out].sort((a,b)=>a-b).slice(-35);}
 async function lvHistRows(){const base=lvHistBase();if(!base)return {rows:[],days:0};const t=dnum(today()),now=Date.now(),ds=lvHistDates();let rows=[],days=0;
   await Promise.all(ds.map(async d=>{const k=dstr(d),c=LVH.c[k],fresh=c&&(c.ok?(d<t-1||now-c.at<3600e3):now-c.at<6*3600e3);if(fresh)return;
-    try{const r=await fetch(base+k+'.json?t='+Math.floor(now/600000),{cache:'no-store'});if(!r.ok)throw 0;const o=JSON.parse((await r.text()).replace(/^\uFEFF/,''));LVH.c[k]={ok:1,at:now,o};}catch(e){LVH.c[k]={ok:0,at:now};}}));
+    try{const r=await netTx(base+k+'.json?t='+Math.floor(now/600000),LV.tmoH||20e3,{cache:'no-store'});if(!r.ok)throw 0;const o=JSON.parse(r.text.replace(/^\uFEFF/,''));if(!isObj(o)||!Array.isArray(o.src))throw 0;LVH.c[k]={ok:1,at:now,o};}/* 3.31.0: 지난 편 실적도 20초 제한 · 형식 검사 */catch(e){LVH.c[k]={ok:0,at:now};}}));
   const keep=LV.raw;for(const d of ds){const c=LVH.c[dstr(d)];if(c&&c.ok&&c.o){const r=lvHubRows(c.o);if(r.length){rows=rows.concat(r);days++;}}}LV.raw=keep;
   LVH.min=ds.length?ds[0]:null;LVH.want=ds.join(',');return {rows,days};}
 // 바차트 기간이 받아 둔 날짜 밖(지난 날짜)으로 옮겨지면 한 번 더 받기
@@ -8707,7 +8716,8 @@ async function mkSupaRows(after){const I=await msupAIdx();if(!I||!I.months)retur
   const dimOf=m=>new Date(Date.UTC(+m.slice(0,4),+m.slice(5,7),0)).getUTCDate(),nxt=m=>{let y=+m.slice(0,4),k=+m.slice(5,7)+1;if(k>12){y++;k=1;}return y+'-'+String(k).padStart(2,'0');},has=new Set(I.months);
   /* 3.30.5(S7-02): 내장 끝 다음 달부터 「다 찬 달」까지 달력 순서로 — 수집 목록(index.months)에 없는 달도 빈칸으로 보고 그 달과 뒤 달을 보류(none:1) */
   const ms=[];for(let m=after?nxt(after):(I.months.slice().sort()[0]||'');m&&last>=m+'-'+String(dimOf(m)).padStart(2,'0')&&ms.length<600;m=nxt(m))ms.push(m);
-  for(const m of ms){if(!has.has(m)){hold.push({m,have:0,need:dimOf(m),none:1});break;}const j=await fetch(SUPA_BASE+m+'.json?t='+Math.floor(Date.now()/3600e3)).then(r=>r.ok?r.text():null).then(t=>t?JSON.parse(t.replace(/^\ufeff/,'')):null).catch(()=>null);if(!j||!j.days){hold.push({m,have:0,need:dimOf(m)});break;}
+  for(const m of ms){if(!has.has(m)){hold.push({m,have:0,need:dimOf(m),none:1});break;}/* 3.31.0: 제한 시간(월 45초) · 형식 검사(공급 동향과 같은 msupAVal) — 받지 못했거나 모양이 틀린 달은 「받지 못해 보류」 */
+    const j=await msupFetchTx(SUPA_BASE+m+'.json?t='+Math.floor(Date.now()/3600e3),'m').then(r=>r.ok?msupAVal(m,JSON.parse(r.text.replace(/^\ufeff/,''))):null).catch(()=>null);if(!j){hold.push({m,have:0,need:dimOf(m),fail:1});break;}
     /* 3.30.4(S6-02): 월 파일에 그 달의 모든 날짜가 들어 있어야 월 실적으로 붙임 — index의 끝 날짜만 보면 중간에 빠진 날이 있어도 한 달로 합쳐짐. 빠진 달과 그 뒤 달은 보류(달이 건너뛰지 않게) */
     const need=dimOf(m);let have=0;for(let d=1;d<=need;d++)if(j.days[m+'-'+String(d).padStart(2,'0')])have++;if(have<need){hold.push({m,have,need});break;}
     const ym=(+m.slice(0,4)-2013)*12+(+m.slice(5,7))-1,A=new Map();
@@ -9122,7 +9132,7 @@ async function mkpDraw(){const box=document.querySelector('#mkpDlg .gbox');if(!b
   const opt=(v,t,s)=>`<option value="${esc(String(v))}"${s?' selected':''}>${esc(t)}</option>`;
   const colSel=(id,v)=>`<select id="${id}">${opt(-1,'(없음)',v<0)}${(MKP.map?MKP.map.H:[]).map((h,j)=>opt(j,`${String.fromCharCode(65+(j%26))}${j>=26?Math.floor(j/26):''} · ${h||'(빈 제목)'}`,v===j)).join('')}</select>`;
   let h=`<div class="ghead"><b>공개 자료 가져오기 — ${D?mkYm(D.baseMx+1):'2024-09'} 이후 이어 붙이기</b><span class="hbtn"><button class="btn pri" id="mkpX">닫기</button></span></div><div class="mkpin">
-  <p class="msg">기본 자료는 <b>${D?mkYm(D.baseMx):'2024-08'}</b>까지입니다. 그 뒤 ${MK.pubB?MK.pubB.from+' ~ '+MK.pubB.to:'2024-09 ~ 2026-10'}은 항공포털 실적(운항 · 탑승객)이 프로그램에 들어 있고${MK.pubS?`, ${MK.pubS.from} ~ ${MK.pubS.to}는 매일 받는 항공포털 일자별 실적을 월로 합쳐 자동으로 이어 붙였습니다(다 찬 달만)`:''}${MK.pubSHold?` · <b>${MK.pubSHold.map(h=>h.none?h.m+'은 수집 목록에 없어 보류':h.m+'은 '+h.need+'일 중 '+h.have+'일만 수집되어 보류').join(', ')}</b>(빠진 날짜가 채워지면 자동으로 붙습니다)`:''}, 여기서 더 가져온 자료는 같은 달 · 같은 한국 공항의 내장 자료보다 우선합니다. 공개 통계에 없는 <b>공급석은 「공급석 추정표」로 계산</b>해 「추정」으로 표시합니다.</p>
+  <p class="msg">기본 자료는 <b>${D?mkYm(D.baseMx):'2024-08'}</b>까지입니다. 그 뒤 ${MK.pubB?MK.pubB.from+' ~ '+MK.pubB.to:'2024-09 ~ 2026-10'}은 항공포털 실적(운항 · 탑승객)이 프로그램에 들어 있고${MK.pubS?`, ${MK.pubS.from} ~ ${MK.pubS.to}는 매일 받는 항공포털 일자별 실적을 월로 합쳐 자동으로 이어 붙였습니다(다 찬 달만)`:''}${MK.pubSHold?` · <b>${MK.pubSHold.map(h=>h.none?h.m+'은 수집 목록에 없어 보류':h.fail?h.m+'은 받지 못해 보류':h.m+'은 '+h.need+'일 중 '+h.have+'일만 수집되어 보류').join(', ')}</b>(빠진 날짜가 채워지거나 다시 받으면 자동으로 붙습니다)`:''}${MK.supSkip&&MK.supSkip.length?` · 실측 월 <b>${MK.supSkip.join(', ')}</b>은 받지 못했거나 형식이 맞지 않아 추정 공급석으로 계산했습니다`:''}, 여기서 더 가져온 자료는 같은 달 · 같은 한국 공항의 내장 자료보다 우선합니다. 공개 통계에 없는 <b>공급석은 「공급석 추정표」로 계산</b>해 「추정」으로 표시합니다.</p>
   <ol class="mkpsteps"><li><b>인천공항 자료</b>: 공공데이터포털에서 「인천국제공항공사_항공사별 노선별 운송실적」 CSV를 내려받습니다(반기마다 갱신, 인천공항만).</li>
   <li><b>전국 공항</b>: 항공정보포털 → 항공통계 → 상세조회에서 항공사 · 노선(출발 · 도착 공항) · 월을 고르고 운항 · 여객을 엑셀로 내려받습니다.</li>
   <li>아래에 파일을 고르거나(CSV · xlsx) 엑셀 표를 복사해 붙여 넣은 뒤, 열을 확인하고 「가져오기」를 누릅니다. 같은 달 · 같은 한국 공항 자료는 새로 가져온 것으로 바뀝니다.</li></ol>
@@ -9244,8 +9254,12 @@ function mkSeatEst(D,C){if(!D)return;MK.dv=(MK.dv||0)+1;C=C||(DB&&DB.mkCfg)||{al
 /* ---------- 실측 월(공급 동향 월별 묶음 sup/m) 붙이기 ----------
    운항 · 공급석 = 실제 운항 편 · 기종 · 기번(자료 일수가 한 달보다 적으면 한 달로 환산), 탑승객 = 같은 달 공개 실적(가져온 경우)
    같은 달 · 노선 · 항공사의 공개 실적 줄이 있으면 그 줄의 공급석만 실측으로 바꾸고, 없으면 탑승객 미입력(-1) 줄을 새로 붙임 */
-async function mkSupFetch(){const b=msupBase()+'m/',t=Math.floor(Date.now()/600000),r=await fetch(b+'index.json?t='+t,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);
-  const I=JSON.parse((await r.text()).replace(/^\uFEFF/,'')),out={};await Promise.all((I.months||[]).map(async m=>{try{const x=await fetch(b+m+'.json?t='+t,{cache:'no-store'});if(x.ok)out[m]=JSON.parse((await x.text()).replace(/^\uFEFF/,''));}catch(e){}}));return out;}
+/* 3.31.0: 실측 월 묶음 검사 — days는 그 달 날짜 목록, src[공항|방향][항공사|상대] = [운항(0 이상), 결항, {기종: 편}, {기번: 편}, …], regs는 객체. 어긋난 달은 건너뜀(그 달은 추정 공급석 유지) */
+function mkSupChk(m,o){if(!isObj(o)||!Array.isArray(o.days)||!isObj(o.src)||(o.regs!=null&&!isObj(o.regs)))return false;if(o.days.some(d=>typeof d!=='string'||d.slice(0,7)!==m))return false;
+  for(const sk in o.src){const x=o.src[sk];if(!isObj(x))return false;for(const rk in x){const z=x[rk];if(!Array.isArray(z)||!Number.isFinite(z[0])||z[0]<0||(z[2]!=null&&!isObj(z[2]))||(z[3]!=null&&!isObj(z[3])))return false;}}return true;}
+async function mkSupFetch(){const b=msupBase()+'m/',t=Math.floor(Date.now()/600000),r=await msupFetchTx(b+'index.json?t='+t,'i',{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);
+  const I=JSON.parse(r.text.replace(/^\uFEFF/,'')),out={};MK.supSkip=[];if(!isObj(I)||!Array.isArray(I.months))throw new Error('목록 형식');
+  await Promise.all(I.months.map(async m=>{try{const x=await msupFetchTx(b+m+'.json?t='+t,'m',{cache:'no-store'});if(!x.ok)return;const o=JSON.parse(x.text.replace(/^\uFEFF/,''));if(mkSupChk(m,o))out[m]=o;else MK.supSkip.push(m);}catch(e){MK.supSkip.push(m);}}));MK.supSkip.sort();return out;}
 function mkPaxMx(D){let m=0;for(let i=0;i<D.n;i++)if(D.p[i]>0&&D.ym[i]>m)m=D.ym[i];D.paxMx=m||D.mx;}
 function mkSupAppend(D,M){if(!D)return;D.supDays={};D.supPax=new Set();D.supFrom=null;const rows=new Map();const TM={},TN={},FRI=new Set([...MSUP_FRT].map(msupIc));   // 3.30.1: 실측(기종 있는 인천 편) 편당 좌석 — 화물기를 같은 코드로 띄우는 항공사는 여객 편 기준이라 항공포털 편수(화물기 포함)에 바로 못 써서 뺌
   for(const mo in M||{}){const o=M[mo],ym=mkYmI(mo),days=(o.days||[]).length;if(ym<0||!days)continue;const dim=new Date(2013+Math.floor(ym/12),ym%12+1,0).getDate(),k=dim/Math.min(dim,days);D.supDays[ym]=days;
@@ -9278,10 +9292,7 @@ const MSUP_TS={'738':189,'7M8':189,'73H':189,'7M9':189,'737':149,'739':215,'73J'
 const msupBase=()=>{let d='';try{d=lvCfg().drv||'';}catch(e){}if(!/live\.json(\?.*)?$/.test(d))d=LVRAW;return d.replace(/live\.json(\?.*)?$/,'sup/');};
 /* 3.30.7(S9-02): 자료 요청은 제한 시간 안에 끝냄 — 응답이 오지 않으면 취소하고 실패로 처리해 진행 상태(요청 공유 · 화면 로딩)를 풂. 기본: 목록 15초 · 하루 파일 20초 · 월 파일 45초(MSUP.tmo로 바꿀 수 있음)
    반환 {ok, status, text}. 통신 실패 · 시간 초과는 예외 */
-function msupFetchTx(url,kind,opt){const ms=(MSUP.tmo&&MSUP.tmo[kind])||{i:15e3,d:20e3,m:45e3}[kind]||20e3,ac=typeof AbortController==='function'?new AbortController():null;let t;
-  const lim=new Promise((_,rej)=>{t=setTimeout(()=>{try{if(ac)ac.abort();}catch(e){}rej(new Error('시간 초과'));},ms);});
-  const run=(async()=>{const r=await fetch(url,Object.assign({},opt||{},ac?{signal:ac.signal}:{}));if(!r.ok)return {ok:false,status:r.status,text:''};return {ok:true,status:r.status,text:await r.text()};})();
-  run.catch(()=>{});return Promise.race([run,lim]).finally(()=>clearTimeout(t));}
+function msupFetchTx(url,kind,opt){return netTx(url,(MSUP.tmo&&MSUP.tmo[kind])||{i:15e3,d:20e3,m:45e3}[kind]||20e3,opt);}   // 3.31.0: 공통 netTx(core.js) 사용
 async function msupLoad(force){if(MSUP.busy)return;const now=Date.now();if(!force&&MSUP.idx&&now-MSUP.at<15*60e3)return;MSUP.busy=true;MSUP.err='';
   try{const b=msupBase(),r=await msupFetchTx(b+'index.json?t='+Math.floor(now/600000),'i',{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);{const o=JSON.parse(r.text.replace(/^﻿/,'')),j0=((MSUP.idx&&MSUP.idx.days)||[]).join(',');MSUP.idx=o;if(((o&&o.days)||[]).join(',')!==j0){MSUP.ver++;MSUP.rec=null;MSUP.lfR=null;MSUP.ls=null;}}   // 3.30.9(S11-01): 목록 날짜가 바뀌면 집계 · 카드 · 실측 좌석 캐시를 다시
     
@@ -9298,11 +9309,11 @@ const msupKR=c=>MSUP_KR.has(c)||isKR(c);
 const SUPA_BASE='https://raw.githubusercontent.com/OCW-1027/skydesk/supa-data/supa/';
 async function msupAIdx(){const A=MSUP.A;if(A.idx)return A.idx;try{const r=await msupFetchTx(SUPA_BASE+'index.json?t='+Math.floor(Date.now()/3600e3),'i',{cache:'no-store'});if(r.ok){A.idx=JSON.parse(r.text.replace(/^\ufeff/,''));MSUP.ver++;}}catch(e){}return A.idx;}
 /* 3.30.8(S10-01): 월 파일 검사 — 날짜 키(그 달) · 공항|방향 · 항공사|상대 · [운항(0 이상 수), 여객(수 또는 null)] 모양이 아니면 그 달 전체를 「받지 못한 달」로(일부 날짜만 남기지 않음) */
-function msupAChk(ym,j){if(!j||typeof j.days!=='object'||!j.days||Array.isArray(j.days))throw new Error('형식');const out={};
+function msupAVal(ym,j){if(!j||typeof j.days!=='object'||!j.days||Array.isArray(j.days))throw new Error('형식');   // 3.31.0: 검사만 따로(시장 분석 월 이어 붙이기도 사용)
   for(const d in j.days){if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||d.slice(0,7)!==ym)throw new Error('날짜');const day=j.days[d];if(!day||typeof day!=='object'||Array.isArray(day))throw new Error('날 자료');
-    for(const sk in day){const x=day[sk];if(!x||typeof x!=='object'||Array.isArray(x))throw new Error('공항 자료');for(const rk in x){const v=x[rk];if(!Array.isArray(v)||!v.length||!Number.isFinite(v[0])||v[0]<0||(v.length>1&&v[1]!=null&&!Number.isFinite(v[1])))throw new Error('값');}}
-    out[d]=msupAConv(day);}
-  return out;}
+    for(const sk in day){const x=day[sk];if(!x||typeof x!=='object'||Array.isArray(x))throw new Error('공항 자료');for(const rk in x){const v=x[rk];if(!Array.isArray(v)||!v.length||!Number.isFinite(v[0])||v[0]<0||(v.length>1&&v[1]!=null&&!Number.isFinite(v[1])))throw new Error('값');}}}
+  return j;}
+function msupAChk(ym,j){msupAVal(ym,j);const out={};for(const d in j.days)out[d]=msupAConv(j.days[d]);return out;}
 function msupAConv(day){const src={};for(const sk in day){const o={},x=day[sk];for(const rk in x){const v=x[rk];o[rk]=[v[0],0,{},null,v.length>1?v[1]:null];}src[sk]=o;}return {src,ap:1};}
 async function msupAMonth(ym){const A=MSUP.A;if(A.m[ym])return;if(!A.idx||msupANone(ym)||msupAFailM(ym))return;   // 3.30.6(S8-02): 받지 못한 달은 1분 동안 다시 요청하지 않음(「새로 받기」는 바로 다시 시도)
 
@@ -9394,7 +9405,7 @@ function msupSeat(al,kr,oth,types,n,regs,RG){const D=MK.d;let s=0,k=0;const byTy
     if(!pf&&!msupKR(oth)){pf=(D.spfMD&&D.spfMD[ic+'|'+oth])||(D.spfD&&D.spfD[ic+'|'+oth])||null;if(pf)pe='시장 자료(같은 도착지)';}if(!pf){pf=D.spfA[ic]||null;if(pf)pe='시장 자료(항공사 평균)';}}
   return {s:s+rest*(pf||189),e:k?'기종+추정':pf?pe:'기본값'};}
 /* 3.29.9: 최근 실시간 수집(인천 = 기번 · 기종 있음)에서 항공사 × 공항 × 상대 공항의 편당 좌석 → 기종이 없는 줄(항공포털 실적 · 한국공항공사 공항)의 좌석 추정에 먼저 씀 */
-function msupLiveSeat(){const ck=Object.keys(MSUP.c).length+'|'+MSUP.ver+'|'+MSUP.at;if(MSUP.ls&&MSUP.lsK===ck)return MSUP.ls;const A={},B={},C={},N={};
+function msupLiveSeat(){const ck=Object.keys(MSUP.c).length+'|'+MSUP.ver+'|'+MSUP.at+'|'+msupSeatSig();if(MSUP.ls&&MSUP.lsK===ck)return MSUP.ls;const A={},B={},C={},N={};
   for(const d in MSUP.c){const O=MSUP.c[d]&&MSUP.c[d].o;if(!O||!O.src)continue;const RG=O.regs||{};
     for(const sk in O.src){const ap=sk.split('|')[0],rows=O.src[sk];for(const rk in rows){const [al,oth]=rk.split('|'),z=rows[rk];if(!z||!z[0])continue;const q=msupSeat(al,ap,oth,z[2],z[0],z[3],RG);if(q.e!=='기종')continue;
       for(const [M,k] of [[A,al+'|'+ap+'|'+oth],[A,al+'|'+oth+'|'+ap],[B,al]].concat(msupKR(oth)?[]:[[C,al+'|'+oth]])){const v=M[k]||(M[k]=[0,0]);v[0]+=q.s;v[1]+=z[0];}if(Object.keys(z[2]||{}).every(t=>MSUP_NB.has(t))){const v=N[al]||(N[al]=[0,0]);v[0]+=q.s;v[1]+=z[0];}}}}
@@ -9416,7 +9427,9 @@ const MSUP_FRT=new Set(['KE','OZ','CA','MU','CZ','CX','CI','BR','SQ','TK','EK','
 const MSUP_NB=new Set(['738','7M8','73H','7M9','737','739','73J','320','32N','321','32Q','319','32A','32B','223','221','E90','E95','E75','AT7','DH4','CR9']);   // 소형기(통로 하나)
 const MSUP_RGH=new Set(['시장 자료','시장 자료(같은 도착지)','최근 실측 소형기(항공사 평균)','시장 자료(항공사 평균)','기본값','기종+추정','최근 실측 기종(항공사 평균)','최근 실측 기종(같은 도착지)']);   // 기종 정보 없이 잡은 좌석(탑승률 「≈」 표시)
 // 받은 날짜 → 줄 목록(날짜 · 항공사 · 노선 · 운항 · 결항 · 기종 · 공급석)
-function msupRecs(){const ck=MSUP.at+'|'+MSUP.ver+'|'+MSUP.sm+'|'+(MK.d?1:0)+'|'+(alMrgOn()?1:0);if(MSUP.rec&&MSUP.recAt===ck)return MSUP.rec;const out=[],days=msupDays();let PS=null;
+/* 3.31.0: 좌석 지문 — 공급 동향이 쓰는 좌석 근거(좌석 입력 rsc · 자사 기재 좌석 · 시장 분석 좌석 추정 MK.dv)가 어느 화면에서 바뀌든 집계 · 실측 좌석 · 찾기 카드를 다시 계산 */
+function msupSeatSig(){const R=(DB&&DB.rsc)||{};let n=0,mu=0;for(const k in R){n++;const u=+R[k].u||0;if(u>mu)mu=u;}let h=0;for(const t of (DB&&DB.tails)||[]){const x=(t.id||'')+':'+(t.seats||'')+';';for(let i=0;i<x.length;i++)h=(h*31+x.charCodeAt(i))|0;}return n+'.'+mu+'.'+h+'.'+(MK.dv||0);}
+function msupRecs(){const ck=MSUP.at+'|'+MSUP.ver+'|'+MSUP.sm+'|'+(MK.d?1:0)+'|'+(alMrgOn()?1:0)+'|'+msupSeatSig();if(MSUP.rec&&MSUP.recAt===ck)return MSUP.rec;const out=[],days=msupDays();let PS=null;
   for(const d of days){const O=msupGet(d),src=O.src||{},RG=O.regs||{},col=new Set(Object.keys(src).map(k=>k.split('|')[0])),isA=!!O.ap;
     for(const sk in src){const [ap,io]=sk.split('|'),rows=src[sk];for(const rk in rows){const [al,oth]=rk.split('|'),z=rows[rk],dom=msupKR(oth);
       if(dom&&!(io==='D'||!col.has(oth)))continue;   // 국내선은 한 번만(출발 쪽, 출발 공항 자료가 없으면 도착 쪽)
@@ -9543,7 +9556,7 @@ function supRender(){const el=$('spBody');if(!el||$('pSup').hidden)return;
   {const g=$('spGoCmp');if(g)g.onclick=()=>{const d=$('spCmpBox');if(d){d.open=true;d.scrollIntoView({block:'start',behavior:'smooth'});}};const ok=$('spChkOk');if(ok)ok.onclick=()=>{DB.ui.spChk=msupYm();MSUP.cmpOpen=0;dirty();saveNow&&saveNow();supRender();};}
   MSUP.rows=Object.keys(rt).map(k=>{const x=rt[k],p=rtP[k],[a,b]=k.split('-'),dom=msupKR(a)&&msupKR(b),o2=dom?b:(msupKR(a)?b:a),ta=msupTop(x.al,1)[0]||'';
     return {k,nm:msupApN(o2),reg:dom?'국내':msupRegOf(o2,false),f:wk(x.f,nC),fd:wk(x.fd,nC),fa:wk(x.fa,nC),dom,s:wk(x.s,nC),c:x.c,sh:T.s?x.s/T.s*100:NaN,nal:Object.keys(x.al).length,top:ta,topS:x.f?x.al[ta]/x.f*100:NaN,ds:nP&&p&&p.s>0?(wk(x.s,nC)/wk(p.s,nP)-1)*100:NaN,ty:msupTop(x.t,2).join(' · '),own:!!x.al[own],p:msupOkA(x)?wk(x.p,nC):NaN,lf:msupLf(x),dlf:(p&&isFinite(msupLf(x))&&isFinite(msupLf(p)))?msupLf(x)-msupLf(p):NaN,als:Object.keys(x.al).map(a=>a+' '+msupAlN(a)).join(' ')};});
-  {const key=MSUP.sm+'|'+MSUP.days+'|'+MSUP.from+'|'+MSUP.to+'|'+MSUP.cmp+'|'+MSUP.sc+'|'+MSUP.org+'|'+MSUP.reg+'|'+MSUP.grp+'|'+W.cur.join(',')+'|'+MSUP.ver+'|'+(alMrgOn()?1:0);
+  {const key=MSUP.sm+'|'+MSUP.days+'|'+MSUP.from+'|'+MSUP.to+'|'+MSUP.cmp+'|'+MSUP.sc+'|'+MSUP.org+'|'+MSUP.reg+'|'+MSUP.grp+'|'+W.cur.join(',')+'|'+MSUP.ver+'|'+(alMrgOn()?1:0)+'|'+msupSeatSig();
     if(!MSUP.lfR||MSUP.lfK!==key){MSUP.lfR=supLfBuild(R,cur,pre,nC,own);MSUP.lfK=key;}   // 3.30.4(S6-07): 찾기 카드는 노선 선택과 무관하게 조건 전체 노선
     const Wd=$('spLfW');if(Wd){Wd.innerHTML=lfCard('sp',MSUP.lfR,MSUP.lq||'',MSUP.route,`${W.cur[0]} ~ ${W.cur[nC-1]} (${nC}일) · 탑승객은 항공포털 실적(어제까지)`,'/주');
       lfWire('sp',MSUP.lfR,v=>{MSUP.lq=v;},MSUP.route,k=>{MSUP.route=k;supRender();setTimeout(()=>{const d=$('spLf');if(d)d.scrollIntoView({block:'start',behavior:'smooth'});},50);});}}
@@ -10466,7 +10479,7 @@ function navSync(){const a=curPage(),cg=grpOf(a);gLast[cg]=a;document.body.class
   document.querySelectorAll('#grps button').forEach(b=>{const g=b.dataset.g;b.setAttribute('aria-pressed',String(g===cg));sh(b,!GRP[g].some(canPage));b.classList.toggle('due',GRP[g].some(t=>{const x=document.querySelector('#tabs button[data-tab="'+t+'"]');return x&&(x.classList.contains('due')||(t==='todo'&&!$('todoN').hidden));}));});
   try{setAbh();}catch(e){}}
 function pgGuard(){if(!canPage(curPage())||!canPage(curTab))go(PAGES.find(canPage)||'chart');else navSync();}
-window.go=go;window.__tw={get Store(){return Store;},get LV(){return LV;},saveSplit:()=>saveSplit(),SMK,runThin:m=>runThin(m),fnOp:(fn,fr,d)=>fnOperates(fn,fr,dnum(d)),day:k=>dstr(dnum(today())+k),DB:()=>DB,f:()=>({mgKm,dbBump,shareData,kpiHtml,kpiData,schMig,fillDefaults,defaultDB,lvMatch,lvMissGroups,lvMissRender,lvMissAdd,grpNew,grpSave,grpSetDate,grpDropDate,grpDel,grpMate,grpRt,grpRtUp,grpFix,grpFor,mergeShare,restoreTrash,rmPool,rmNsOf,rmBd,rmMix,sfEval,sfCover,sfaPT,sfaModel,sfaCheck,sfQualList,opxRec,opxPut,opxOf,opxAuto,opdMerge,opxSmp,mgPeriod,mgAgg,mgSum,mgM,mgBudAlerts,mgCfg,legCost,orgTree,orgAll,orgSmp,bdgSum,bdgGet,bdgPut,accList,budBulk,mcl,mclSet,mclLast,orgOn,orgRes,orgReApply,orgReForm,bdgHas,cfgOrgRender,opxLv,opxPick,stTimes,skpMetrics,trSmpL,opxFromLive,trPeriod,trAgg,trEv,trSum,trNext,trIsoWeek,trRespSet,skpCfg,skpGrade,skpScore,skpAll,srpBuild,srpText,srpCsv,hmItems,todoCalc,stnGoDay,rtkDue,rtkItems,rtkOcc,rtkAlerts,rtkSample,otpMin,dcMin,hmCfg,cfgDeptShow,stPut,stRec,sfSetDefault,sfPatCalc,sltMin,sltMinStd,sltUse,sltRecon,sltSeg,sltDates,sltLegIndex,lvNorm,lvT,lvNear,msupAcc,msupAdd,msupOkA,msupWin,msupRecs,msupLiveSeat,msupSeat,msupRegSeat,msupExReg,alMrgOn,mkSupaRows,MSUP:()=>MSUP,MK:()=>MK,orgSplitAmt,stDel,msupPass,msupAcc,msupAdd,msupLf,mkLoad,mkSeatEst,mkMrgApply,mkSupAppend,mkSpfW,mkAo,mkLfBuild,mkLfQ,mkLf,mkAcc,mkAdd,mkcClose,MKP:()=>MKP,msupNeedLoad,msupEnsure,msupAMonth,msupGet,msupLiveDay,msupExRegLearn,msupPaxShare,supLfBuild,supRender,mkRender,msupLiveNeed,msupSrcOf,msupSrcCnt,msupLoad,msupFetchTx,msupAChk,dbVer,dnum,dstr,planSave,plnInit})};   // 점검용
+window.go=go;window.__tw={get Store(){return Store;},get LV(){return LV;},saveSplit:()=>saveSplit(),SMK,runThin:m=>runThin(m),fnOp:(fn,fr,d)=>fnOperates(fn,fr,dnum(d)),day:k=>dstr(dnum(today())+k),DB:()=>DB,f:()=>({mgKm,dbBump,shareData,kpiHtml,kpiData,schMig,fillDefaults,defaultDB,lvMatch,lvMissGroups,lvMissRender,lvMissAdd,grpNew,grpSave,grpSetDate,grpDropDate,grpDel,grpMate,grpRt,grpRtUp,grpFix,grpFor,mergeShare,restoreTrash,rmPool,rmNsOf,rmBd,rmMix,sfEval,sfCover,sfaPT,sfaModel,sfaCheck,sfQualList,opxRec,opxPut,opxOf,opxAuto,opdMerge,opxSmp,mgPeriod,mgAgg,mgSum,mgM,mgBudAlerts,mgCfg,legCost,orgTree,orgAll,orgSmp,bdgSum,bdgGet,bdgPut,accList,budBulk,mcl,mclSet,mclLast,orgOn,orgRes,orgReApply,orgReForm,bdgHas,cfgOrgRender,opxLv,opxPick,stTimes,skpMetrics,trSmpL,opxFromLive,trPeriod,trAgg,trEv,trSum,trNext,trIsoWeek,trRespSet,skpCfg,skpGrade,skpScore,skpAll,srpBuild,srpText,srpCsv,hmItems,todoCalc,stnGoDay,rtkDue,rtkItems,rtkOcc,rtkAlerts,rtkSample,otpMin,dcMin,hmCfg,cfgDeptShow,stPut,stRec,sfSetDefault,sfPatCalc,sltMin,sltMinStd,sltUse,sltRecon,sltSeg,sltDates,sltLegIndex,lvNorm,lvT,lvNear,msupAcc,msupAdd,msupOkA,msupWin,msupRecs,msupLiveSeat,msupSeat,msupRegSeat,msupExReg,alMrgOn,mkSupaRows,MSUP:()=>MSUP,MK:()=>MK,orgSplitAmt,stDel,msupPass,msupAcc,msupAdd,msupLf,mkLoad,mkSeatEst,mkMrgApply,mkSupAppend,mkSpfW,mkAo,mkLfBuild,mkLfQ,mkLf,mkAcc,mkAdd,mkcClose,MKP:()=>MKP,msupNeedLoad,msupEnsure,msupAMonth,msupGet,msupLiveDay,msupExRegLearn,msupPaxShare,supLfBuild,supRender,mkRender,msupLiveNeed,msupSrcOf,msupSrcCnt,msupLoad,msupFetchTx,msupAChk,msupAVal,msupSeatSig,mkSupaRows,mkSupFetch,mkSupChk,lvFetchJSON,lvHubRows,lvHistRows,netTx,dbVer,dnum,dstr,planSave,plnInit})};   // 점검용
 function drawerTab(v){['det','iss','view'].forEach(k=>$('dw-'+k).hidden=k!==v);$('dwTab').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));}
 function drawerShow(on){document.body.classList.toggle('dwoff',!on);$('dwBtn').setAttribute('aria-pressed',String(on));u().dwOff=on?0:1;requestAnimationFrame(()=>{fitHeight();render();});}
 function initShell(){
