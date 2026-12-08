@@ -423,7 +423,7 @@ body.touring{padding-bottom:200px}body.touring .toast{bottom:auto;top:16px}
 <main id="pg" tabindex="-1"><p class="boot">가상 자료를 생성하고 장부를 집계하는 중입니다. 잠시 기다려 주십시오.</p></main>
 <footer class="foot">
   <p>이 화면의 항공사 · 판매처 · 승객 · 금액 · 요율은 모두 <b>가상 자료</b>입니다. 처리 내용은 이 브라우저에만 저장되며, 날짜가 바뀌면 새 자료로 초기화됩니다.</p>
-  <p><button type="button" class="lnk" data-act="reset">데모 초기화</button><span>SkyDesk Revenue v0.11.5</span><span>© ac-note.com</span></p>
+  <p><button type="button" class="lnk" data-act="reset">데모 초기화</button><span>SkyDesk Revenue v0.11.6</span><span>© ac-note.com</span></p>
 </footer>
 <div class="sheet" id="sheet" hidden><div class="sheet-b" role="dialog" aria-modal="true" aria-labelledby="sheetT"><button type="button" class="x" data-act="sheetX" aria-label="닫기">×</button><div id="sheetC"></div></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
@@ -2484,7 +2484,7 @@ PAGES.help=()=>`<section class="help"><h1>도움말</h1><p class="lead">SkyDesk 
     <li><b>타사 정산</b> — 탑승 월의 다음 달 25일에 미수금과 미지급금을 상계하여 순액을 정산합니다.</li>
     <li><b>ADM</b> — 발행일에 수익으로 인식하고, 철회하면 철회일에 환입합니다. 수금한 건은 환급(ACM) 처리일에 환입합니다. 발행한 ADM은 이후 재판정과 무관하게 발행 금액으로 유지합니다. 이전 판에서 저장한 발행 기록에 금액이 없으면 발행일 당시의 판정으로 금액을 복원합니다(「이전 판 기록 복원」). 승인 조건은 발행일 당시의 조건으로 되돌리고, 정정은 발행일에 유효했던 것만 적용합니다(발행일 뒤에 결재한 정정은 제외, 발행일 뒤에 취소한 정정은 포함 — 같은 번호를 쓰는 다른 항공권의 정정도 같은 기준). 발행일 이후 바뀐 것이 없을 때만 현재 판정 금액을 씁니다. 발행일과 같은 날 결재 · 취소한 정정과 같은 날의 조건 변경은 적용 순서의 모든 경우를 판정해, 그 유형의 적발이 있는 경우의 금액이 모두 같을 때만 복원합니다. 금액이 갈리거나 경우가 너무 많아(8가지 초과) 확정할 수 없는 건은 「금액 확인 필요」로 표시하고 확인 전까지 0원으로 두며, 이후 적발이 다시 나타나도 금액을 자동으로 확정하지 않습니다. 같은 날 조건 변경은 발행일에 그 항공권에 적용될 수 있었던 번호(발행일에 등록되어 있던 번호)의 것만 따집니다. 금액을 확정하지 못해도 발행 당시 번호(후보 포함)는 기록해 등록 취소를 막습니다. 고정 기록에는 출처(발행 시 고정 · 이전 판 기록 이관)와 규칙 판을 남기며, 이전 판 규칙으로 이관한 기록은 현 규칙으로 다시 확정합니다. 출처를 알 수 없는 이전 판 기록의 금액이 발행일 판정과 다르면 덮어쓰지 않고 「발행 문서 대조 필요」로 표시합니다. 금액 확인 필요 건은 미수 상태의 철회만 할 수 있고, 수금 완료 건은 금액을 확인하기 전에는 환급 처리를 할 수 없습니다. 발행한 ADM이 있는 승인 번호는 재판정으로 적발이 해소되어도 등록을 취소할 수 없습니다. 「금액 확인 필요」 · 「발행 문서 대조 필요」 · 「이전 판 기록 복원」 건은 결재권자가 발행 문서와 대조해 「금액 확정」으로 확정 금액(0원 가능) · 발행 당시 번호 · 발행 문서 번호 · 사유 · 증빙을 입력합니다. 확정 전에 기표한 전표는 그대로 두고 차액만 확정일 전표로 반영하므로 마감한 월은 바뀌지 않습니다(v0.9.0). 정정 · 조건 변경 · 번호 등록 · ADM 처리에는 처리 순서와 시각을 기록하며, 같은 날의 전후를 이 순서로 판단합니다(v0.9.0 이후 기록).</li>
     <li><b>결제 수수료 등 회차 손익의 부서 배분</b> — 정산 회차의 판매처별 청구액에 비례해 원 단위로 배분하고, 반올림 나머지는 부호를 포함한 청구액이 가장 큰 판매처에 귀속합니다.</li></ul>
-  <h2>현재 판(v0.11.5)의 범위 외 사항</h2><ul>
+  <h2>현재 판(v0.11.6)의 범위 외 사항</h2><ul>
     <li>실제 자료 연결 — 장부는 가상 자료를 매일 새로 생성해 계산합니다. 탑승 구간 추출 파일은 「자료 업로드」에서 읽어 검사 · 집계 · 대조할 수 있으나, 업로드 자료를 장부(심사 · 정산 · 마감)에 반영하려면 해당 항공사의 노선 · 운임 · 판매처 등 기준 정보 등록이 선행되어야 합니다.</li>
     <li>이원 · 타사 연결 운임의 정식 배분 방식(다자간 배분 협정 · 특별 배분 협정의 구간별 요율), 타사 청구에 대한 이의 제기</li>
     <li>화물 · 마일리지 · 상품권, 탑승일 변경 시 운임 차액 재계산</li>
@@ -2628,13 +2628,15 @@ function formH(o){const e=A.dsrEdit,c=o.cur,u=c?CUR[c]:'원',step=MINU(c)===1?'1
     <div class="bar act"><button type="submit" class="btn" value="submit">결재 상신</button><button type="submit" class="btn g" value="save">임시 저장</button></div></form>`;}
 /* v0.11.5(GPT 19차 R19-01): 파일을 고른 보고의 작성 세션(A.dsrEdit 객체)을 기억하고, 저장이 끝났을 때 같은 세션일 때만 붙임.
    다른 보고 · 다른 영업일로 옮기거나 사용자를 바꾸면 세션이 바뀌므로 붙이지 않고 다시 첨부를 안내 */
-async function addFile(kind,file){let data,type=file.type;const e0=A.dsrEdit,k0=e0&&e0.key;if(!e0)return;
+/* v0.11.6(GPT 20차): 파일 하나만 두는 칸(통장 사본 등)은 그 칸의 마지막 선택만 반영(R20-01). 고를 때의 사용자도 기억해, 다른 탭에서 사용자가 바뀌어 동기화되면 붙이지 않음(R20-02) */
+async function addFile(kind,file){let data,type=file.type;const e0=A.dsrEdit,k0=e0&&e0.key,u0=A.S.me;if(!e0)return;const sq=e0.sq||(e0.sq={}),my=sq[kind]=(sq[kind]||0)+1;   /* 고른 순서(칸별) — 나중에 고른 파일이 우선 */
   if(file.size>12e6){U.toast('12MB 이하의 파일만 첨부할 수 있습니다.');return;}
   if(/^image\//.test(type)){data=await shrink(file);type='image/jpeg';if(!data){U.toast('그림 파일을 읽을 수 없습니다.');return;}}
   else if(type==='application/pdf'){if(file.size>3e6){U.toast('PDF는 3MB 이하만 첨부할 수 있습니다.');return;}data=await readUrl(file);}
   else{U.toast('그림(JPG · PNG) 또는 PDF 파일만 첨부할 수 있습니다.');return;}
   const id='f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);if(!(await U.att.put(id,data))){U.toast('첨부 파일을 이 브라우저에 저장하지 못했습니다. 다시 첨부하십시오.');return;}   // 저장 성공 뒤에만 첨부로 표시
-  if(A.dsrEdit!==e0||e0.key!==k0){U.toast('첨부 파일을 저장하는 동안 화면이 바뀌어 첨부하지 않았습니다. 다시 첨부하십시오.');return;}
+  if(kind!=='etc'&&sq[kind]!==my)return;   // 같은 칸에서 그 뒤에 다른 파일을 골랐으면 이 파일은 버림(나중 선택 우선)
+  if(A.dsrEdit!==e0||e0.key!==k0||A.S.me!==u0){U.toast('첨부 파일을 저장하는 동안 화면이 바뀌어 첨부하지 않았습니다. 다시 첨부하십시오.');return;}
   grab();const e=e0;if(kind!=='etc')e.att=e.att.filter(a=>a.k!==kind);e.att.push({k:kind,nm:file.name,size:file.size,type,id});U.render();}
 document.addEventListener('change',e=>{const i=e.target;if(i&&i.dataset&&i.dataset.att&&i.files&&i.files[0])addFile(i.dataset.att,i.files[0]);});
 /* 다른 화면(정정 · 기안)에서 쓰는 첨부: 파일을 이 브라우저에 보관하고 {id,nm,size,type}을 돌려줌 · 보기 */
@@ -3298,8 +3300,8 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||!t.dataset)
   if(t.name==='kind'&&t.form&&t.form.getAttribute('id')==='fxF'){const x=$('#fxTo');if(x)x.hidden=t.value!=='au';return;}
   if(!t.dataset.attin)return;const f=t.files&&t.files[0],k=t.dataset.attin;t.value='';if(!f)return;
   /* v0.11.5(GPT 19차 R19-01): 파일을 고른 양식의 첨부 목록을 기억하고, 저장이 끝났을 때 그 양식이 그대로일 때만 붙임(양식을 닫고 새로 열면 목록이 새로 만들어짐) */
-  const lst=(A.attTmp[k]=A.attTmp[k]||[]);const a=await U.attAdd(f);if(!a)return;
-  if(A.attTmp[k]!==lst||!t.isConnected){U.toast('첨부 파일을 저장하는 동안 양식이 바뀌어 첨부하지 않았습니다. 다시 첨부하십시오.');return;}lst.push(a);const b=$('#attb-'+k);if(b)b.innerHTML=attRow(k);});
+  const lst=(A.attTmp[k]=A.attTmp[k]||[]),u0=A.S.me;const a=await U.attAdd(f);if(!a)return;
+  if(A.attTmp[k]!==lst||!t.isConnected||A.S.me!==u0){   /* v0.11.6: 다른 탭에서 사용자가 바뀌어도 붙이지 않음 */U.toast('첨부 파일을 저장하는 동안 양식이 바뀌어 첨부하지 않았습니다. 다시 첨부하십시오.');return;}lst.push(a);const b=$('#attb-'+k);if(b)b.innerHTML=attRow(k);});
 ACT.attRm=d=>{const l=A.attTmp[d.key];if(!l)return;l.splice(+d.ix,1);const b=$('#attb-'+d.key);if(b)b.innerHTML=attRow(d.key);};
 ACT.attView=d=>U.attShow({id:d.id,nm:d.nm,type:d.type});
 
