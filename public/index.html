@@ -1727,7 +1727,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 <body>
 <div id="login" class="lgwrap lgpre" aria-busy="true">
   <div class="lgside">
-<img class="lgimg" data-src="assets/login_bg.webp?v=3.33.0" alt="" aria-hidden="true">
+<img class="lgimg" data-src="assets/login_bg.webp?v=3.33.1" alt="" aria-hidden="true">
     <div class="lgbrand"><div class="lgbn">SkyDesk <span>Commercial</span></div><div class="lgbs">영업 · 운송 · 기획 업무 시스템</div></div>
   </div>
   <div class="lgpane">
@@ -1799,7 +1799,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 
 <header class="appbar" id="appbar">
  <div class="abrow">
-  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono" title="빌드 3.33.0 (2026-12-09)">v1.0</span><small id="seasonTag"></small></div>
+  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono" title="빌드 3.33.1 (2026-12-09)">v1.0</span><small id="seasonTag"></small></div>
   <nav class="grps" id="grps" aria-label="메뉴 그룹"><button data-g="home">홈</button><button data-g="sal">영업</button><button data-g="pln">기획</button><button data-g="ops">운항</button><button data-g="tra">운송</button><button data-g="mgt">경영</button><button data-g="ref">기준 정보</button></nav>
   <div class="abr"><span class="lvchip" id="lvChip" hidden></span><span class="savest" id="saveState">불러오는 중…</span><button class="abtn mebtn" id="meBtn" hidden title="내 계정 · 로그아웃"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><circle cx="8" cy="5.2" r="3" fill="currentColor"/><path d="M2.5 14.5c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6z" fill="currentColor"/></svg> <span id="meNm"></span></button><button class="abtn" id="teamBtn">팀 공유 <span id="teamSt" class="tst">연결 안 됨</span></button><button class="abtn" id="helpBtn">도움말</button><button class="abtn" id="fsBtn">전체 화면</button></div>
  </div>
@@ -2403,7 +2403,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
       </div>
       <div class="form span2">
         <h3>프로그램 정보</h3>
-        <p class="msg">SkyDesk Commercial <b>v1.0</b> · 빌드 3.33.0 (2026-12-09) · © ac-note.com. 화면 위쪽의 「v1.0」은 사용법 영상과 같은 공개판 번호이고, 빌드 번호는 고친 내용을 구분하는 관리용 번호입니다. 문의할 때는 빌드 번호를 함께 알려 주세요.</p>
+        <p class="msg">SkyDesk Commercial <b>v1.0</b> · 빌드 3.33.1 (2026-12-09) · © ac-note.com. 화면 위쪽의 「v1.0」은 사용법 영상과 같은 공개판 번호이고, 빌드 번호는 고친 내용을 구분하는 관리용 번호입니다. 문의할 때는 빌드 번호를 함께 알려 주세요.</p>
       </div>
       <div class="form span2">
         <h3>글자 크기</h3>
@@ -3593,7 +3593,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
           <li><b>가져오기</b>: 「공개 자료 → 공개 자료 가져오기」에서 파일(CSV · xlsx)을 고르거나 엑셀 표를 복사해 붙여 넣습니다. 열(연도 · 월 · 항공사 · 공항 · 운항 · 여객)은 제목을 보고 자동으로 맞추며, 틀리면 고칠 수 있습니다. 인천 CSV처럼 상대 공항만 있는 자료는 「한국 공항」을 ICN으로 둡니다. 화물기 줄은 운항에는 넣고 공급석 · 탑승객에서는 뺍니다.</li>
           <li><b>정의 맞추기</b>: 파일에 2024년 1~8월이 함께 있으면 기본 자료와 같은 노선을 비교해 차이를 보여 주고, 「탑승객을 기본 자료 기준에 맞춤」을 켜면 그 비율로 보정합니다(유임 · 무임 · 환승 정의 차이). 기본 자료와 겹치는 달은 붙이지 않고 비교에만 씁니다.</li>
           <li><b>공급석 추정표</b>: 편당 공급석 × 여객기 운항으로 계산합니다. 근거 순서는 <b>노선 수동 값 → 항공사 수동 값(「모든 노선」 체크 시) → 노선 실적(기본 자료 마지막 12개월, 같은 항공사 · 같은 노선) → 항공사 수동 값 → 항공사 평균</b>입니다. 항공사별 근거 비율(노선 실적 · 항공사 평균 · 수동 · 근거 없음)을 보고, 기종을 바꾼 항공사나 새 노선은 좌석을 직접 넣으세요. 대한항공 · 아시아나처럼 노선 · 계절마다 기종이 바뀌는 항공사는 「노선별」 입력을 권장합니다. 입력한 값은 팀 공유 자료에 저장됩니다.</li>
-          <li><b>팀 공유(3.33.0)</b>: 공급석 추정표(항공사 · 노선 좌석, 기종 메모, 「모든 노선」)와 보류한 달 추가는 다른 입력처럼 팀 공유 폴더 · 공유 파일로 나눕니다. 항목마다 마지막에 저장한 값이 이기고, 비운 칸은 다른 사람 화면에서도 비워집니다. 다른 사람이 바꾼 설정은 시장 분석 화면을 다시 열 때 반영됩니다.</li>
+          <li><b>팀 공유(3.33.0)</b>: 공급석 추정표(항공사 · 노선 좌석, 기종 메모, 「모든 노선」)와 보류한 달 추가는 다른 입력처럼 팀 공유 폴더 · 공유 파일로 나눕니다. 항목마다 마지막에 저장한 값이 이기고, 비운 칸은 다른 사람 화면에서도 비워집니다. 다른 사람이 바꾼 설정은 시장 분석 화면을 다시 열 때, 공급 동향은 받는 즉시 반영됩니다. 같은 시각에 저장한 값은 모든 기기에서 같은 쪽으로 정해지고, 받은 값을 고치거나 취소하면 기기 시계가 늦어도 내 수정이 이깁니다(3.33.1).</li>
           <li><b>정확도</b>: 기본 자료로 시험하면(2024년 1~8월을 앞 12개월 실적으로 추정) 국제선 공급석 합계 오차가 전체 약 −1%, 국적 LCC −0.4%, 외항사 +0.4%, 국적 FSC −2.9%입니다. 보고서에 쓸 때는 「추정」임을 밝혀 주세요.</li>
           <li>가져온 자료는 이 컴퓨터(브라우저)에 저장되며, 같은 달 · 같은 한국 공항 자료를 다시 가져오면 새 것으로 바뀝니다. 목록에서 지울 수 있습니다.</li>
         </ol>
@@ -3731,7 +3731,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 </div>
 
 <script>
-window.SD_BUILD='3.33.0';
+window.SD_BUILD='3.33.1';
 /* 트리니티항공 공식 사이트 「운항 스케줄(전체)」 2026-11-27 조회분 + 2026-12-02 확인(인천공항 · 한국공항공사 실측 운항, AeroRoutes 발표):
    12-01 인천–마카오(TW641/642) · 제주–마카오(TW649/650) · 대구–간사이–괌(TW509/510) 운항 시작, 12-01부터 지난 · 칭다오 화 · 목 시각 변경, 12-18 인천–고베(TW335/336).
    간사이 · 괌 쪽 시각 중 실측이 없는 값(509 간사이 출발 · 괌 도착, 510 괌 출발 · 간사이 도착 · 출발)은 공개 자료 기준 추정값.
@@ -4064,8 +4064,12 @@ function opdUnion(k,a,b){const bl=(b.u||0)>(a.u||0)||((b.u||0)===(a.u||0)&&JSON.
 /* 3.33.0: 시장 분석 설정(DB.mkCfg — al 항공사 · rt 노선 공급석 추정, pubAdd 보류 월 추가) 팀 공유. 항목마다 u(저장 시각) · by(저장한 사람), 지움은 {del,u,by}. 공유 키 = 묶음|항목 */
 const MKCS=['al','rt','pubAdd'];
 function mkcRecs(by){const C=(DB&&DB.mkCfg)||{},o={};for(const s of MKCS)for(const k in C[s]||{}){const r=C[s][k];if(r&&typeof r==='object'&&(by==null||r.by===by))o[s+'|'+k]=r;}return o;}
+/* 3.33.1(S21-01): 같은 저장 시각이면 저장한 사람 이름 → 내용 순으로 정해 어느 순서로 받아도 모든 기기가 같은 값으로 모임(옛 항목 u 0끼리도 같음 — u가 있는 항목은 u 0이 덮지 않음) */
+function mkcCmp(x,y){const d=(x.u||0)-(y.u||0);if(d)return d;const bx=String(x.by||''),by=String(y.by||'');if(bx!==by)return bx<by?-1:1;let jx='',jy='';try{jx=JSON.stringify(x);jy=JSON.stringify(y);}catch(e){}return jx===jy?0:jx<jy?-1:1;}
+/* 3.33.1(S21-02): 내 기기 저장 시각 = 지금과 (그 항목에 이미 있는 시각 + 1) 중 큰 값 — 기기 시계가 늦어도 받은 값 뒤의 수정 · 취소가 이김 */
+function mkcU(prev){return Math.max(Date.now(),((prev&&+prev.u)||0)+1);}
 function mkcMerge(KC){let n=0;if(!KC||typeof KC!=='object')return 0;for(const key in KC){const i=key.indexOf('|'),s=key.slice(0,i),k=key.slice(i+1),b=KC[key];if(i<1||MKCS.indexOf(s)<0||!k||!b||typeof b!=='object'||Array.isArray(b))continue;
-    const C=DB.mkCfg||(DB.mkCfg={al:{},rt:{}}),S=C[s]||(C[s]={}),a=S[k];if(!a||(b.u||0)>(a.u||0)){S[k]=b;n++;}}return n;}
+    const C=DB.mkCfg||(DB.mkCfg={al:{},rt:{}}),S=C[s]||(C[s]={}),a=S[k];if(!a||mkcCmp(b,a)>0){S[k]=b;n++;}}return n;}
 function shareData(){plnInit();const o={type:'tw-barchart-share',ver:1,at:Date.now(),by:DB.ui.me||'',sales:DB.sales,memo:DB.memo,grp:DB.grp,tgt:DB.tgt,chx:DB.chx,mkc:mkcRecs()};for(const c of PLN)o[c]=DB[c]||{};return o;}
 const grpTie=(b,a)=>{const x=JSON.stringify(b),y=JSON.stringify(a);return x!==y&&x>y;};
 function mergeShare(inc){let n=0;const S=inc.sales||{},M=inc.memo||{};
@@ -4349,7 +4353,7 @@ function curve(legs){const ev={};let seats=0,n=0;for(const l of legs){if(l.cnl)c
    사람·컴퓨터마다 자기 파일에만 쓰고(출발 월별로 나눔), 읽을 때 모든 파일을 합침 → 같은 파일을 두 사람이 동시에 쓰는 일이 없음 */
 const safeNm=s=>String(s||'').replace(/[^\w가-힣]/g,'');
 function claimMine(me){let n=0;const f=r=>{if(r&&!r.by){r.by=me;n++;}};for(const k in DB.sales)for(const sn in DB.sales[k])f(DB.sales[k][sn]);for(const k in DB.memo)f(DB.memo[k]);for(const k in DB.grp)f(DB.grp[k]);for(const k in DB.tgt)f(DB.tgt[k]);for(const k in DB.chx)f(DB.chx[k]);plnInit();for(const c of PLN)for(const k in DB[c])f(DB[c][k]);{const R=mkcRecs();for(const k in R)f(R[k]);}if(n){SALL=true;HALL=true;}return n;}
-function hubFiles(me,dev,only){const out={},base=safeNm(me)+'_'+dev,mk=n=>out[n]=out[n]||{type:'tw-hub-data',ver:1,by:me,dev,sales:{},memo:{},grp:{},tgt:{},chx:{},n:0,mu:0},add=(o,x)=>{o.n++;if((x.u||0)>o.mu)o.mu=x.u||0;};
+function hubFiles(me,dev,only){const out={},base=safeNm(me)+'_'+dev,mk=n=>out[n]=out[n]||{type:'tw-hub-data',ver:1,by:me,dev,sales:{},memo:{},grp:{},tgt:{},chx:{},n:0,mu:0,h:0},add=(o,x)=>{o.n++;const u=+x.u||0;if(u>o.mu)o.mu=u;o.h=(o.h+u%2147483647+(x.del?7:0))%2147483647;};   // 3.33.1(S21-02): h = 저장 시각 합(나머지) — 최신 시각이 같아도 한 항목의 시각이 바뀌면 파일 다시 씀
   // 예약 기록은 「출발 월 × 기준 월」 파일로 나눔 → 오늘 입력한 값은 이번 달 기준 파일(작은 파일)만 다시 씀
   const fname=(dm,sm)=>'입력_'+base+'_'+dm+'_기준'+sm+'.json';
   if(only)for(const p of only){const q=p.split('|');mk(fname(q[0],q[1]));}
@@ -5192,7 +5196,7 @@ async function hubSync(){
     // 내 파일이 폴더에서 없어졌으면(누가 삭제) 다시 씀
     for(const nm in HS.wrote)if(!present.has(nm)){delete HS.wrote[nm];HS.full=true;}
     if(me){const F=salesFlag(),full=HS.full||F.HALL,only=full?null:new Set(F.HDM);F.HDM.clear();
-      try{const out=hubFiles(me,dev,only);for(const nm in out){const o=out[nm],sig=o.n+':'+o.mu;if(HS.wrote[nm]===sig||(!o.n&&!HS.wrote[nm]))continue;await hubWrite(nm,rvOutData(o,true));HS.wrote[nm]=sig;wrote++;}}
+      try{const out=hubFiles(me,dev,only);for(const nm in out){const o=out[nm],sig=o.n+':'+o.mu+':'+(o.h||0);if(HS.wrote[nm]===sig||(!o.n&&!HS.wrote[nm]))continue;await hubWrite(nm,rvOutData(o,true));HS.wrote[nm]=sig;wrote++;}}
       catch(e){if(only)only.forEach(p=>F.HDM.add(p));else HS.full=true;throw e;}
       if(full){HS.full=false;F.HALL=false;for(const nm of oldMine){try{await hub.removeEntry(nm);delete HS.seen[nm];}catch(e){}}}
       if(now-HS.beat>60000){await hubWrite('접속_'+mine+'.json',{at:now,by:me});HS.beat=now;}
@@ -5204,7 +5208,7 @@ async function hubSync(){
   finally{hubBusy=false;}
 }
 function enKeep(){const a=document.activeElement;if(a&&a.tagName==='INPUT'&&$('enTbl').contains(a)){const k=a.dataset.k,row=a.dataset.row,v=a.value;renderEntry();const nx=[...$('enTbl').querySelectorAll('input')].find(i=>k?i.dataset.k===k:i.dataset.row===row);if(nx){nx.value=v;nx.focus();}}else renderEntry();}
-function afterMerge(){clearTimeout(saveT);saveT=setTimeout(saveNow,300);fillRev();
+function afterMerge(){clearTimeout(saveT);saveT=setTimeout(saveNow,300);fillRev();supOnMerge();
   if(!$('team').hidden)renderTeam();
   if(!$('pSched').hidden){fillSelects();renderChx();}
   if(!$('gdlg').hidden)return;
@@ -8746,10 +8750,11 @@ async function mkSupaRows(after){const C=MK.pubSC||(MK.pubSC={}),I=await msupAId
     if(A.size){const R=[...A.values()];if(have<need){const f=need/have;for(const z of R){z[4]=Math.round(z[4]*f);z[5]=Math.round(z[5]*f);z[6]=Math.round(z[6]*f);}est.push({m,have,need});}else C[m]=mkScCp(R);out.push(...R);if(!from)from=m;to=m;}else if(!useC(m)){hold.push({m,have,need,zero:1});break;}}   // 3.31.5(S17-01): 여객 값 없는 달도 보관 자료가 없으면 보류 · 뒤 달을 붙이지 않음
   return {rows:out,from,to,upd:I.upd||'',hold,stale,est};}
 /* 3.32.0: 보류한 달 직접 추가 · 취소 — 저장(DB.mkCfg.pubAdd) 후 시장 분석 자료를 다시 만듦 */
-async function mkPubAddSet(m,v){const C=mkCfgDB(),P=C.pubAdd||(C.pubAdd={}),st={u:Date.now(),by:DB.ui.me||undefined};if(v)P[m]=Object.assign({},v,st);else if(P[m]&&!P[m].del)P[m]=Object.assign({del:1},st);dirty();MK.d=null;MK.lfR=null;await mkLoad();}   // 3.33.0: u · by · 지움 표시(팀 공유)
+async function mkPubAddSet(m,v){const C=mkCfgDB(),P=C.pubAdd||(C.pubAdd={}),st={u:mkcU(P[m]),by:DB.ui.me||undefined};if(v)P[m]=Object.assign({},v,st);else if(P[m]&&!P[m].del)P[m]=Object.assign({del:1},st);dirty();MK.d=null;MK.lfR=null;await mkLoad();}   // 3.33.0: u · by · 지움 표시(팀 공유)
 /* 3.33.0: 시장 분석 설정 지문 — 팀 공유로 바뀌면 화면을 열 때 다시 계산(보류 월 추가가 바뀌면 자료부터, 좌석만 바뀌면 공급석 추정만) */
 function mkCfgSig(){const C=(DB&&DB.mkCfg)||{},pa={};for(const m in C.pubAdd||{}){const r=C.pubAdd[m];if(r&&!r.del)pa[m]=1;}let a='';try{a=JSON.stringify([C.al||{},C.rt||{}]);}catch(e){}return JSON.stringify(Object.keys(pa).sort())+'#'+a;}
-function mkCfgCheck(){const g=mkCfgSig(),o=MK.cfgSig;if(o==null||g===o)return;MK.cfgSig=g;if(g.split('#')[0]!==o.split('#')[0]){MK.d=null;MK.lfR=null;}else if(MK.d){mkSeatEst(MK.d);MK.lfR=null;}}
+/* 3.33.1(S21-03): 보류 월 설정(자료에 적용) · 좌석(공급석 추정에 적용)의 적용 상태를 따로 — 좌석만 저장해도 받은 보류 월 설정은 다음 진입 때 자료부터 다시 */
+function mkCfgCheck(){const g=mkCfgSig().split('#'),pa=g[0],se=g[1];if(MK.cfgPa==null)return;if(pa!==MK.cfgPa){MK.d=null;MK.lfR=null;return;}if(se!==MK.cfgSeat){MK.cfgSeat=se;if(MK.d){mkSeatEst(MK.d);MK.lfR=null;}}}
 /* 3.30.4(S6-04): 합치기 전 항공사 번호를 D.a0에 보존 — 좌석 설정 · 추정(mkSeatEst · 좌석 설정 창 · 되짚기)은 원래 항공사 기준, 화면 집계만 합친 항공사 */
 const mkAo=(D,i)=>D.A[(D.a0||D.a)[i]];
 /* 3.30.4(S6-07): 탑승률 찾기 카드의 노선 목록 — 노선 상세 선택(MK.route)을 뺀 조건으로 따로 집계 */
@@ -8761,7 +8766,7 @@ function mkLfBuild(F,inR,cset){const D=MK.d,rt={},rtC={},rtAA={};
 function mkMrgApply(D){if(!D)return;if(!D.a0)D.a0=D.a.slice();for(const m of AL_MRG){const fi=D.A.indexOf(m.fi);if(fi<0)continue;let ti=D.A.indexOf(m.ti);if(ti<0){ti=D.A.length;D.A.push(m.ti);D.aInf&&D.aInf.push({c:m.ti,nm:(MKAL[m.ti]||[m.ti])[0],g:(MKAL[m.ti]||[])[1]||'X'});}
   for(let i=0;i<D.n;i++)if(D.a[i]===fi)D.a[i]=ti;}D.mrg=1;}
 async function mkLoad(){
-  if(MK.d||MK.busy)return;MK.busy=true;MK.err='';MK.cfgSig=mkCfgSig();mkRender();
+  if(MK.d||MK.busy)return;MK.busy=true;MK.err='';{const g=mkCfgSig().split('#');MK.cfgPa=g[0];MK.cfgSeat=g[1];}mkRender();
   try{
     if(typeof DecompressionStream==='undefined')throw new Error('이 브라우저는 압축 해제를 지원하지 않습니다. 최신 Chrome · Edge · Safari에서 열어 주세요.');
     await needJs('data_mkt',()=>typeof MKT_B64!=='undefined');
@@ -9240,7 +9245,7 @@ function mkcDraw(){const box=document.querySelector('#mkcDlg .gbox'),D=MK.d;if(!
   box.querySelectorAll('[data-mkcal]').forEach(b=>b.onclick=()=>{MKP.cal=b.dataset.mkcal;mkcDraw();setTimeout(()=>{const t=box.querySelector('h4:last-of-type');if(t)t.scrollIntoView({block:'start'});},30);});
   /* 3.33.0: 저장할 때마다 u · by를 새로 — 팀 공유에서 새 값이 이김. 모두 비우면 지움 표시({del,u,by})로 남겨 다른 사람 화면에서도 지워짐 */
   const save=(obj,key,k,v)=>{const p=obj[key],o=Object.assign({},p&&!p.del?p:{});delete o.u;delete o.by;delete o.del;if(k==='s'){const n=Math.round(+v);if(n>0)o.s=n;else delete o.s;}else if(k==='all'){if(v)o.all=1;else delete o.all;}else{if(String(v).trim())o.t=String(v).trim();else delete o.t;}
-    const st={u:Date.now(),by:DB.ui.me||undefined};if(Object.keys(o).length)obj[key]=Object.assign(o,st);else if(p&&!p.del)obj[key]=Object.assign({del:1},st);MKP.cdirty=1;MK.cfgSig=mkCfgSig();dirty();};
+    const st={u:mkcU(p),by:DB.ui.me||undefined};if(Object.keys(o).length)obj[key]=Object.assign(o,st);else if(p&&!p.del)obj[key]=Object.assign({del:1},st);MKP.cdirty=1;MK.cfgSeat=mkCfgSig().split('#')[1];dirty();};   // 3.33.1(S21-03): 좌석 적용 상태만 기록 — 아직 적용 안 한 보류 월 설정은 그대로 남김
   box.querySelectorAll('.mkci').forEach(inp=>inp.addEventListener('change',()=>{save(C.al,inp.dataset.al,inp.dataset.k,inp.type==='checkbox'?inp.checked:inp.value);mkSeatEst(D);mkcDraw();}));
   box.querySelectorAll('.mkcr').forEach(inp=>inp.addEventListener('change',()=>{save(C.rt,inp.dataset.rk,inp.dataset.k,inp.value);mkSeatEst(D);mkcDraw();}));}
 // 시험: 기본 자료 마지막 8개월을 그 앞 12개월 실적으로 추정했을 때 오차
@@ -9532,7 +9537,9 @@ function supLfBuild(R,cur,pre,nC,own){const rt={},rtP={},rtAl={},wk=v=>nC?v/nC*7
   const A={};for(const kk in rtAl){const i2=kk.indexOf('|');(A[kk.slice(i2+1)]=A[kk.slice(i2+1)]||[]).push(kk.slice(0,i2));}
   return Object.keys(rt).map(k=>{const x=rt[k],p=rtP[k],[a,b]=k.split('-'),dom=msupKR(a)&&msupKR(b),o2=dom?b:(msupKR(a)?b:a),ak=(A[k]||[]).sort((u,v)=>(rtAl[v+'|'+k].p||0)-(rtAl[u+'|'+k].p||0)),lf=msupLf(x);
     return {k,nm:msupApN(o2),sub:dom?'국내':msupRegOf(o2,false),lf,dlf:(p&&isFinite(lf)&&isFinite(msupLf(p)))?lf-msupLf(p):NaN,p:msupOkA(x)?wk(x.p):NaN,own:!!x.al[own],q:msupLfQ(x),als:ak.map(al=>{const z=rtAl[al+'|'+k];return [al,msupAlN(al),msupLf(z),msupOkA(z)?wk(z.p):NaN,msupLfQ(z)];})};});}
-function supRender(){const el=$('spBody');if(!el||$('pSup').hidden)return;
+/* 3.33.1(S21-04): 팀 공유를 받은 뒤 공급 동향이 열려 있고 좌석 지문이 바뀌었으면 바로 다시 그림 */
+function supOnMerge(){try{const p=$('pSup');if(!p||p.hidden)return;if(msupSeatSig()!==MSUP.seatR)supRender();}catch(e){}}
+function supRender(){const el=$('spBody');if(!el||$('pSup').hidden)return;MSUP.seatR=msupSeatSig();
   if(!MSUP.idx&&!MSUP.A.idx){el.innerHTML=`<div class="card"><p class="${MSUP.err?'neg':'msg'}">${MSUP.err?esc(MSUP.err):'최신 공급 자료를 받는 중…'}</p></div>`;$('spSrc').textContent='';return;}
   supCtl();const W=msupWin(),need=[...new Set(W.cur.concat(W.pre))];   // 3.30.6(S8-01): 선택 · 비교 기간이 겹치는 날은 한 번만
   const bk=(W.cur[0]||'')+'|'+(W.cur[W.cur.length-1]||'')+'|'+MSUP.cmp+'|'+MSUP.sm,lk=bk+'|'+need.length+'|'+(need[0]||'');MSUP.qk=lk;   // 3.30.8(S10-04): 지금 화면의 조회 키 — 앞 조회의 뒤 단계는 이 키가 같을 때만 진행
@@ -10537,7 +10544,7 @@ function navSync(){const a=curPage(),cg=grpOf(a);gLast[cg]=a;document.body.class
   document.querySelectorAll('#grps button').forEach(b=>{const g=b.dataset.g;b.setAttribute('aria-pressed',String(g===cg));sh(b,!GRP[g].some(canPage));b.classList.toggle('due',GRP[g].some(t=>{const x=document.querySelector('#tabs button[data-tab="'+t+'"]');return x&&(x.classList.contains('due')||(t==='todo'&&!$('todoN').hidden));}));});
   try{setAbh();}catch(e){}}
 function pgGuard(){if(!canPage(curPage())||!canPage(curTab))go(PAGES.find(canPage)||'chart');else navSync();}
-window.go=go;window.__tw={get Store(){return Store;},get LV(){return LV;},saveSplit:()=>saveSplit(),SMK,runThin:m=>runThin(m),fnOp:(fn,fr,d)=>fnOperates(fn,fr,dnum(d)),day:k=>dstr(dnum(today())+k),DB:()=>DB,f:()=>({mgKm,dbBump,shareData,kpiHtml,kpiData,schMig,fillDefaults,defaultDB,lvMatch,lvMissGroups,lvMissRender,lvMissAdd,grpNew,grpSave,grpSetDate,grpDropDate,grpDel,grpMate,grpRt,grpRtUp,grpFix,grpFor,mergeShare,restoreTrash,rmPool,rmNsOf,rmBd,rmMix,sfEval,sfCover,sfaPT,sfaModel,sfaCheck,sfQualList,opxRec,opxPut,opxOf,opxAuto,opdMerge,opxSmp,mgPeriod,mgAgg,mgSum,mgM,mgBudAlerts,mgCfg,legCost,orgTree,orgAll,orgSmp,bdgSum,bdgGet,bdgPut,accList,budBulk,mcl,mclSet,mclLast,orgOn,orgRes,orgReApply,orgReForm,bdgHas,cfgOrgRender,opxLv,opxPick,stTimes,skpMetrics,trSmpL,opxFromLive,trPeriod,trAgg,trEv,trSum,trNext,trIsoWeek,trRespSet,skpCfg,skpGrade,skpScore,skpAll,srpBuild,srpText,srpCsv,hmItems,todoCalc,stnGoDay,rtkDue,rtkItems,rtkOcc,rtkAlerts,rtkSample,otpMin,dcMin,hmCfg,cfgDeptShow,stPut,stRec,sfSetDefault,sfPatCalc,sltMin,sltMinStd,sltUse,sltRecon,sltSeg,sltDates,sltLegIndex,lvNorm,lvT,lvNear,msupAcc,msupAdd,msupOkA,msupWin,msupRecs,msupLiveSeat,msupSeat,msupRegSeat,msupExReg,alMrgOn,mkSupaRows,MSUP:()=>MSUP,MK:()=>MK,orgSplitAmt,stDel,msupPass,msupAcc,msupAdd,msupLf,mkLoad,mkSeatEst,mkMrgApply,mkSupAppend,mkSpfW,mkAo,mkLfBuild,mkLfQ,mkLf,mkAcc,mkAdd,mkcClose,MKP:()=>MKP,msupNeedLoad,msupEnsure,msupAMonth,msupGet,msupLiveDay,msupExRegLearn,msupPaxShare,supLfBuild,supRender,mkRender,msupLiveNeed,msupSrcOf,msupSrcCnt,msupLoad,msupFetchTx,msupAChk,msupAVal,msupSeatSig,msupWdMatch,mkPubAddSet,shareData,mergeShare,hubFiles,claimMine,recoverFiles,mkcRecs,mkCfgSig,mkCfgCheck,mkcOpen,msupSeat,msupSeatFix,mkOpen,mkRetryDue,lvItems,mkSupaRows,mkSupFetch,mkSupChk,lvFetchJSON,lvHubRows,lvHistRows,netTx,dbVer,dnum,dstr,planSave,plnInit})};   // 점검용
+window.go=go;window.__tw={get Store(){return Store;},get LV(){return LV;},saveSplit:()=>saveSplit(),SMK,runThin:m=>runThin(m),fnOp:(fn,fr,d)=>fnOperates(fn,fr,dnum(d)),day:k=>dstr(dnum(today())+k),DB:()=>DB,f:()=>({mgKm,dbBump,shareData,kpiHtml,kpiData,schMig,fillDefaults,defaultDB,lvMatch,lvMissGroups,lvMissRender,lvMissAdd,grpNew,grpSave,grpSetDate,grpDropDate,grpDel,grpMate,grpRt,grpRtUp,grpFix,grpFor,mergeShare,restoreTrash,rmPool,rmNsOf,rmBd,rmMix,sfEval,sfCover,sfaPT,sfaModel,sfaCheck,sfQualList,opxRec,opxPut,opxOf,opxAuto,opdMerge,opxSmp,mgPeriod,mgAgg,mgSum,mgM,mgBudAlerts,mgCfg,legCost,orgTree,orgAll,orgSmp,bdgSum,bdgGet,bdgPut,accList,budBulk,mcl,mclSet,mclLast,orgOn,orgRes,orgReApply,orgReForm,bdgHas,cfgOrgRender,opxLv,opxPick,stTimes,skpMetrics,trSmpL,opxFromLive,trPeriod,trAgg,trEv,trSum,trNext,trIsoWeek,trRespSet,skpCfg,skpGrade,skpScore,skpAll,srpBuild,srpText,srpCsv,hmItems,todoCalc,stnGoDay,rtkDue,rtkItems,rtkOcc,rtkAlerts,rtkSample,otpMin,dcMin,hmCfg,cfgDeptShow,stPut,stRec,sfSetDefault,sfPatCalc,sltMin,sltMinStd,sltUse,sltRecon,sltSeg,sltDates,sltLegIndex,lvNorm,lvT,lvNear,msupAcc,msupAdd,msupOkA,msupWin,msupRecs,msupLiveSeat,msupSeat,msupRegSeat,msupExReg,alMrgOn,mkSupaRows,MSUP:()=>MSUP,MK:()=>MK,orgSplitAmt,stDel,msupPass,msupAcc,msupAdd,msupLf,mkLoad,mkSeatEst,mkMrgApply,mkSupAppend,mkSpfW,mkAo,mkLfBuild,mkLfQ,mkLf,mkAcc,mkAdd,mkcClose,MKP:()=>MKP,msupNeedLoad,msupEnsure,msupAMonth,msupGet,msupLiveDay,msupExRegLearn,msupPaxShare,supLfBuild,supRender,mkRender,msupLiveNeed,msupSrcOf,msupSrcCnt,msupLoad,msupFetchTx,msupAChk,msupAVal,msupSeatSig,msupWdMatch,mkPubAddSet,shareData,mergeShare,hubFiles,claimMine,recoverFiles,mkcRecs,mkCfgSig,mkCfgCheck,mkcOpen,mkcMerge,mkcCmp,supOnMerge,msupSeat,msupSeatFix,mkOpen,mkRetryDue,lvItems,mkSupaRows,mkSupFetch,mkSupChk,lvFetchJSON,lvHubRows,lvHistRows,netTx,dbVer,dnum,dstr,planSave,plnInit})};   // 점검용
 function drawerTab(v){['det','iss','view'].forEach(k=>$('dw-'+k).hidden=k!==v);$('dwTab').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));}
 function drawerShow(on){document.body.classList.toggle('dwoff',!on);$('dwBtn').setAttribute('aria-pressed',String(on));u().dwOff=on?0:1;requestAnimationFrame(()=>{fitHeight();render();});}
 function initShell(){
@@ -10668,7 +10675,7 @@ async function init(){
   arm($('enClr'),()=>{let n=0;en.rows.forEach(r=>Object.values(r.by).forEach(l=>{const e2=enteredRec(l);if(e2&&e2[$('enItem').value]!=null&&enSet(l,''))n++;}));dirty();renderEntry();$('enMsg').textContent=`${n}칸의 입력을 삭제했습니다.`;});
   // 영업: 공유
   $('shEx').addEventListener('click',async()=>{try{await rvPass();}catch(e){}const txt=JSON.stringify(rvOutData(shareData(),true)),name=`SkyDesk_입력_${(u().me||'공유').replace(/[^\w가-힣]/g,'')}_${today()}.json`,m=$('shMsg2');try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();m.textContent=`${name} 내보내기 완료 — 이 파일을 전달하면 받는 사람이 「수신 파일 병합」로 합칩니다.`;}catch(e){m.textContent='이 화면에서는 다운로드 기능을 사용할 수 없습니다. PC에 저장한 프로그램 파일로 열어 주세요.';}});
-  $('shIm').addEventListener('click',async()=>{const fs=[...$('shFile').files],m=$('shMsg2');if(!fs.length){m.textContent='받은 파일을 먼저 선택해 주세요.';return;}let n=0,bad=0;for(const f of fs){try{const o=JSON.parse(await f.text());if(o.type!=='tw-barchart-share')throw 0;n+=mergeShare(o);}catch(e){bad++;}}await rvAfter();dirty();refresh();m.textContent=`${fs.length-bad}개 파일을 합쳤습니다 — 새로 반영된 기록 ${n}건${bad?`, ${bad}개는 이 프로그램의 공유 파일이 아니어서 건너뜀`:''}.`;});
+  $('shIm').addEventListener('click',async()=>{const fs=[...$('shFile').files],m=$('shMsg2');if(!fs.length){m.textContent='받은 파일을 먼저 선택해 주세요.';return;}let n=0,bad=0;for(const f of fs){try{const o=JSON.parse(await f.text());if(o.type!=='tw-barchart-share')throw 0;n+=mergeShare(o);}catch(e){bad++;}}await rvAfter();dirty();refresh();supOnMerge();m.textContent=`${fs.length-bad}개 파일을 합쳤습니다 — 새로 반영된 기록 ${n}건${bad?`, ${bad}개는 이 프로그램의 공유 파일이 아니어서 건너뜀`:''}.`;});
   initMgmt();renderChx();initShell();initPrint();siInit();altInit();rvInit();histInit();netInit();slotInit();sfWire();sfaWire();srpWire();skpWire();rtkWire();cfgWire();mgtWire();fareInit();salesInit();liveInit();
   $('tdStn').addEventListener('change',()=>{u().tdStn=$('tdStn').value;dirty();renderTodo();});
   $('tdFirst').addEventListener('change',()=>{u().home=$('tdFirst').checked?'todo':'chart';dirty();homeFill();});
