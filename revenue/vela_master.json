@@ -1,0 +1,1357 @@
+{
+ "schema": "vela-master/1",
+ "note": "모든 자료는 가상(데모용). 실제 항공사 · 여행사 · 사람과 관계없음. 기준: SkyDesk Revenue 엔진",
+ "build": "0.12.0",
+ "airline": {
+  "iata": "VL",
+  "name_ko": "벨라에어",
+  "name_en": "VELA AIR",
+  "hub": "ICN",
+  "flight_format": "VL{번호}"
+ },
+ "keys": {
+  "ticket": "항공권 번호(13자리, 판매 자료)",
+  "pnr": "예약번호",
+  "flight": "편명 VL + 번호",
+  "flight_date": "운항일(현지 출발일, YYYY-MM-DD)",
+  "seller": "판매처 코드",
+  "station": "판매 부서(지점) 코드",
+  "dept": "부서 코드(코스트센터)",
+  "currency": "통화 ISO 코드"
+ },
+ "countries": {
+  "KR": "한국",
+  "JP": "일본",
+  "CN": "중국",
+  "TH": "태국",
+  "VN": "베트남",
+  "SG": "싱가포르",
+  "AU": "호주",
+  "US": "미국",
+  "DE": "독일",
+  "FR": "프랑스",
+  "ES": "스페인",
+  "IT": "이탈리아"
+ },
+ "airports": [
+  {
+   "iata": "ICN",
+   "name_ko": "인천",
+   "country": "KR"
+  },
+  {
+   "iata": "NRT",
+   "name_ko": "도쿄(나리타)",
+   "country": "JP"
+  },
+  {
+   "iata": "KIX",
+   "name_ko": "오사카(간사이)",
+   "country": "JP"
+  },
+  {
+   "iata": "FUK",
+   "name_ko": "후쿠오카",
+   "country": "JP"
+  },
+  {
+   "iata": "PVG",
+   "name_ko": "상하이(푸둥)",
+   "country": "CN"
+  },
+  {
+   "iata": "BKK",
+   "name_ko": "방콕",
+   "country": "TH"
+  },
+  {
+   "iata": "DAD",
+   "name_ko": "다낭",
+   "country": "VN"
+  },
+  {
+   "iata": "SIN",
+   "name_ko": "싱가포르",
+   "country": "SG"
+  },
+  {
+   "iata": "SYD",
+   "name_ko": "시드니",
+   "country": "AU"
+  },
+  {
+   "iata": "LAX",
+   "name_ko": "로스앤젤레스",
+   "country": "US"
+  },
+  {
+   "iata": "JFK",
+   "name_ko": "뉴욕",
+   "country": "US"
+  },
+  {
+   "iata": "FRA",
+   "name_ko": "프랑크푸르트",
+   "country": "DE"
+  },
+  {
+   "iata": "CDG",
+   "name_ko": "파리",
+   "country": "FR"
+  },
+  {
+   "iata": "SEA",
+   "name_ko": "시애틀",
+   "country": "US"
+  },
+  {
+   "iata": "DEN",
+   "name_ko": "덴버",
+   "country": "US"
+  },
+  {
+   "iata": "BOS",
+   "name_ko": "보스턴",
+   "country": "US"
+  },
+  {
+   "iata": "MAD",
+   "name_ko": "마드리드",
+   "country": "ES"
+  },
+  {
+   "iata": "FCO",
+   "name_ko": "로마",
+   "country": "IT"
+  },
+  {
+   "iata": "HKT",
+   "name_ko": "푸껫",
+   "country": "TH"
+  }
+ ],
+ "routes": [
+  {
+   "org": "ICN",
+   "dst": "NRT",
+   "region": "AS",
+   "sub": "일본",
+   "km": 1260,
+   "aircraft": "B737-8",
+   "seats": 189,
+   "flights": [
+    "VL201",
+    "VL202"
+   ],
+   "days": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "days_ko": "일월화수목금토"
+  },
+  {
+   "org": "ICN",
+   "dst": "KIX",
+   "region": "AS",
+   "sub": "일본",
+   "km": 870,
+   "aircraft": "B737-8",
+   "seats": 189,
+   "flights": [
+    "VL203",
+    "VL204"
+   ],
+   "days": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "days_ko": "일월화수목금토"
+  },
+  {
+   "org": "ICN",
+   "dst": "FUK",
+   "region": "AS",
+   "sub": "일본",
+   "km": 570,
+   "aircraft": "B737-8",
+   "seats": 189,
+   "flights": [
+    "VL205",
+    "VL206"
+   ],
+   "days": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "days_ko": "일월화수목금토"
+  },
+  {
+   "org": "ICN",
+   "dst": "PVG",
+   "region": "AS",
+   "sub": "중국",
+   "km": 880,
+   "aircraft": "B737-8",
+   "seats": 189,
+   "flights": [
+    "VL211",
+    "VL212"
+   ],
+   "days": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "days_ko": "일월화수목금토"
+  },
+  {
+   "org": "ICN",
+   "dst": "BKK",
+   "region": "AS",
+   "sub": "동남아",
+   "km": 3720,
+   "aircraft": "A330-300",
+   "seats": 347,
+   "flights": [
+    "VL301",
+    "VL302"
+   ],
+   "days": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "days_ko": "일월화수목금토"
+  },
+  {
+   "org": "ICN",
+   "dst": "DAD",
+   "region": "AS",
+   "sub": "동남아",
+   "km": 3030,
+   "aircraft": "B737-8",
+   "seats": 189,
+   "flights": [
+    "VL303",
+    "VL304"
+   ],
+   "days": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "days_ko": "일월화수목금토"
+  },
+  {
+   "org": "ICN",
+   "dst": "SIN",
+   "region": "AS",
+   "sub": "동남아",
+   "km": 4630,
+   "aircraft": "B737-8",
+   "seats": 189,
+   "flights": [
+    "VL305",
+    "VL306"
+   ],
+   "days": [
+    0,
+    1,
+    3,
+    5
+   ],
+   "days_ko": "일월수금"
+  },
+  {
+   "org": "ICN",
+   "dst": "SYD",
+   "region": "OC",
+   "sub": "호주",
+   "km": 8320,
+   "aircraft": "B787-9",
+   "seats": 290,
+   "flights": [
+    "VL401",
+    "VL402"
+   ],
+   "days": [
+    2,
+    4,
+    6
+   ],
+   "days_ko": "화목토"
+  },
+  {
+   "org": "ICN",
+   "dst": "LAX",
+   "region": "NA",
+   "sub": "미국",
+   "km": 9610,
+   "aircraft": "A330-300",
+   "seats": 347,
+   "flights": [
+    "VL501",
+    "VL502"
+   ],
+   "days": [
+    0,
+    1,
+    3,
+    5,
+    6
+   ],
+   "days_ko": "일월수금토"
+  },
+  {
+   "org": "ICN",
+   "dst": "JFK",
+   "region": "NA",
+   "sub": "미국",
+   "km": 11090,
+   "aircraft": "B787-9",
+   "seats": 290,
+   "flights": [
+    "VL503",
+    "VL504"
+   ],
+   "days": [
+    2,
+    4,
+    6
+   ],
+   "days_ko": "화목토"
+  },
+  {
+   "org": "ICN",
+   "dst": "FRA",
+   "region": "EU",
+   "sub": "독일",
+   "km": 8560,
+   "aircraft": "B787-9",
+   "seats": 290,
+   "flights": [
+    "VL601",
+    "VL602"
+   ],
+   "days": [
+    1,
+    3,
+    5
+   ],
+   "days_ko": "월수금"
+  },
+  {
+   "org": "ICN",
+   "dst": "CDG",
+   "region": "EU",
+   "sub": "프랑스",
+   "km": 8980,
+   "aircraft": "B787-9",
+   "seats": 290,
+   "flights": [
+    "VL603",
+    "VL604"
+   ],
+   "days": [
+    0,
+    2,
+    4
+   ],
+   "days_ko": "일화목"
+  }
+ ],
+ "partners": [
+  {
+   "code": "AU",
+   "name_ko": "오로라 에어",
+   "kind": "인터라인"
+  },
+  {
+   "code": "CS",
+   "name_ko": "카스텔 항공",
+   "kind": "인터라인"
+  },
+  {
+   "code": "SW",
+   "name_ko": "시암 윙즈",
+   "kind": "공동운항"
+  }
+ ],
+ "partner_segments": [
+  {
+   "partner": "AU",
+   "org": "LAX",
+   "dst": "SEA",
+   "km": 1540,
+   "flights": [
+    "AU7101",
+    "AU7102"
+   ],
+   "codeshare": false
+  },
+  {
+   "partner": "AU",
+   "org": "LAX",
+   "dst": "DEN",
+   "km": 1390,
+   "flights": [
+    "AU7103",
+    "AU7104"
+   ],
+   "codeshare": false
+  },
+  {
+   "partner": "AU",
+   "org": "JFK",
+   "dst": "BOS",
+   "km": 300,
+   "flights": [
+    "AU7111",
+    "AU7112"
+   ],
+   "codeshare": false
+  },
+  {
+   "partner": "CS",
+   "org": "FRA",
+   "dst": "MAD",
+   "km": 1420,
+   "flights": [
+    "CS7201",
+    "CS7202"
+   ],
+   "codeshare": false
+  },
+  {
+   "partner": "CS",
+   "org": "CDG",
+   "dst": "FCO",
+   "km": 1100,
+   "flights": [
+    "CS7203",
+    "CS7204"
+   ],
+   "codeshare": false
+  },
+  {
+   "partner": "SW",
+   "org": "BKK",
+   "dst": "HKT",
+   "km": 690,
+   "flights": [
+    "VL5301",
+    "VL5302"
+   ],
+   "codeshare": true
+  }
+ ],
+ "booking_classes": [
+  {
+   "rbd": "Y",
+   "brand": "플렉스"
+  },
+  {
+   "rbd": "B",
+   "brand": "플렉스"
+  },
+  {
+   "rbd": "M",
+   "brand": "스탠다드"
+  },
+  {
+   "rbd": "H",
+   "brand": "스탠다드"
+  },
+  {
+   "rbd": "K",
+   "brand": "스탠다드"
+  },
+  {
+   "rbd": "Q",
+   "brand": "라이트"
+  },
+  {
+   "rbd": "V",
+   "brand": "라이트"
+  },
+  {
+   "rbd": "N",
+   "brand": "라이트"
+  },
+  {
+   "rbd": "G",
+   "brand": "단체"
+  },
+  {
+   "rbd": "X",
+   "brand": "무상 · 우대"
+  }
+ ],
+ "currencies": [
+  "KRW",
+  "JPY",
+  "CNY",
+  "THB",
+  "USD",
+  "SGD",
+  "AUD",
+  "EUR"
+ ],
+ "sales_units": [
+  {
+   "code": "WEB",
+   "name_ko": "홈페이지",
+   "type": "직판",
+   "market": null,
+   "station": null,
+   "settlement": null,
+   "currency": null,
+   "dept": "1030"
+  },
+  {
+   "code": "APP",
+   "name_ko": "모바일 앱",
+   "type": "직판",
+   "market": null,
+   "station": null,
+   "settlement": null,
+   "currency": null,
+   "dept": "1030"
+  },
+  {
+   "code": "HQT",
+   "name_ko": "본사 발권 카운터",
+   "type": "직판",
+   "market": "KR",
+   "station": "HQ",
+   "settlement": null,
+   "currency": "KRW",
+   "dept": "1021"
+  },
+  {
+   "code": "CTR",
+   "name_ko": "본사 예약센터",
+   "type": "직판",
+   "market": "KR",
+   "station": "SEL",
+   "settlement": null,
+   "currency": "KRW",
+   "dept": "1040"
+  },
+  {
+   "code": "APT",
+   "name_ko": "인천공항지점",
+   "type": "직판",
+   "market": "KR",
+   "station": "ICN",
+   "settlement": null,
+   "currency": "KRW",
+   "dept": "3010"
+  },
+  {
+   "code": "BR-NRT",
+   "name_ko": "도쿄지점",
+   "type": "직판",
+   "market": "JP",
+   "station": "NRT",
+   "settlement": null,
+   "currency": "JPY",
+   "dept": "2011"
+  },
+  {
+   "code": "BR-KIX",
+   "name_ko": "오사카지점",
+   "type": "직판",
+   "market": "JP",
+   "station": "KIX",
+   "settlement": null,
+   "currency": "JPY",
+   "dept": "2012"
+  },
+  {
+   "code": "BR-FUK",
+   "name_ko": "후쿠오카지점",
+   "type": "직판",
+   "market": "JP",
+   "station": "FUK",
+   "settlement": null,
+   "currency": "JPY",
+   "dept": "2013"
+  },
+  {
+   "code": "BR-PVG",
+   "name_ko": "상하이지점",
+   "type": "직판",
+   "market": "CN",
+   "station": "PVG",
+   "settlement": null,
+   "currency": "CNY",
+   "dept": "2021"
+  },
+  {
+   "code": "BR-BKK",
+   "name_ko": "방콕지점",
+   "type": "직판",
+   "market": "TH",
+   "station": "BKK",
+   "settlement": null,
+   "currency": "THB",
+   "dept": "2031"
+  },
+  {
+   "code": "BR-SIN",
+   "name_ko": "싱가포르지점",
+   "type": "직판",
+   "market": "SG",
+   "station": "SIN",
+   "settlement": null,
+   "currency": "SGD",
+   "dept": "2032"
+  },
+  {
+   "code": "BR-SYD",
+   "name_ko": "시드니지점",
+   "type": "직판",
+   "market": "AU",
+   "station": "SYD",
+   "settlement": null,
+   "currency": "AUD",
+   "dept": "2033"
+  },
+  {
+   "code": "BR-LAX",
+   "name_ko": "로스앤젤레스지점",
+   "type": "직판",
+   "market": "US",
+   "station": "LAX",
+   "settlement": null,
+   "currency": "USD",
+   "dept": "2041"
+  },
+  {
+   "code": "BR-JFK",
+   "name_ko": "뉴욕지점",
+   "type": "직판",
+   "market": "US",
+   "station": "JFK",
+   "settlement": null,
+   "currency": "USD",
+   "dept": "2042"
+  },
+  {
+   "code": "BR-FRA",
+   "name_ko": "프랑크푸르트지점",
+   "type": "직판",
+   "market": "DE",
+   "station": "FRA",
+   "settlement": null,
+   "currency": "EUR",
+   "dept": "2051"
+  },
+  {
+   "code": "BR-CDG",
+   "name_ko": "파리지점",
+   "type": "직판",
+   "market": "FR",
+   "station": "CDG",
+   "settlement": null,
+   "currency": "EUR",
+   "dept": "2052"
+  },
+  {
+   "code": "99101001",
+   "name_ko": "가온누리투어",
+   "type": "BSP 여행사",
+   "market": "KR",
+   "station": null,
+   "settlement": "BSPKR",
+   "currency": null,
+   "dept": "1020"
+  },
+  {
+   "code": "99101038",
+   "name_ko": "별하여행",
+   "type": "BSP 여행사",
+   "market": "KR",
+   "station": null,
+   "settlement": "BSPKR",
+   "currency": null,
+   "dept": "1020"
+  },
+  {
+   "code": "99101075",
+   "name_ko": "도담항공여행",
+   "type": "BSP 여행사",
+   "market": "KR",
+   "station": null,
+   "settlement": "BSPKR",
+   "currency": null,
+   "dept": "1020"
+  },
+  {
+   "code": "99101112",
+   "name_ko": "라온제나투어",
+   "type": "BSP 여행사",
+   "market": "KR",
+   "station": null,
+   "settlement": "BSPKR",
+   "currency": null,
+   "dept": "1020"
+  },
+  {
+   "code": "99101149",
+   "name_ko": "마루한여행사",
+   "type": "BSP 여행사",
+   "market": "KR",
+   "station": null,
+   "settlement": "BSPKR",
+   "currency": null,
+   "dept": "1020"
+  },
+  {
+   "code": "99101186",
+   "name_ko": "새늘트래블",
+   "type": "BSP 여행사",
+   "market": "KR",
+   "station": null,
+   "settlement": "BSPKR",
+   "currency": null,
+   "dept": "1020"
+  },
+  {
+   "code": "99101223",
+   "name_ko": "아라솔투어",
+   "type": "BSP 여행사",
+   "market": "KR",
+   "station": null,
+   "settlement": "BSPKR",
+   "currency": null,
+   "dept": "1020"
+  },
+  {
+   "code": "99101260",
+   "name_ko": "온새로여행",
+   "type": "BSP 여행사",
+   "market": "KR",
+   "station": null,
+   "settlement": "BSPKR",
+   "currency": null,
+   "dept": "1020"
+  },
+  {
+   "code": "99101297",
+   "name_ko": "은가비항공",
+   "type": "BSP 여행사",
+   "market": "KR",
+   "station": null,
+   "settlement": "BSPKR",
+   "currency": null,
+   "dept": "1020"
+  },
+  {
+   "code": "99101334",
+   "name_ko": "초롱별투어",
+   "type": "BSP 여행사",
+   "market": "KR",
+   "station": null,
+   "settlement": "BSPKR",
+   "currency": null,
+   "dept": "1020"
+  },
+  {
+   "code": "99101371",
+   "name_ko": "푸르내여행",
+   "type": "BSP 여행사",
+   "market": "KR",
+   "station": null,
+   "settlement": "BSPKR",
+   "currency": null,
+   "dept": "1020"
+  },
+  {
+   "code": "99101408",
+   "name_ko": "한울림트래블",
+   "type": "BSP 여행사",
+   "market": "KR",
+   "station": null,
+   "settlement": "BSPKR",
+   "currency": null,
+   "dept": "1020"
+  },
+  {
+   "code": "99201001",
+   "name_ko": "아오바 투어리스트",
+   "type": "BSP 여행사",
+   "market": "JP",
+   "station": null,
+   "settlement": "BSPJP",
+   "currency": null,
+   "dept": "2010"
+  },
+  {
+   "code": "99201038",
+   "name_ko": "미나토 트래블",
+   "type": "BSP 여행사",
+   "market": "JP",
+   "station": null,
+   "settlement": "BSPJP",
+   "currency": null,
+   "dept": "2010"
+  },
+  {
+   "code": "99201075",
+   "name_ko": "사쿠라자카 여행",
+   "type": "BSP 여행사",
+   "market": "JP",
+   "station": null,
+   "settlement": "BSPJP",
+   "currency": null,
+   "dept": "2010"
+  },
+  {
+   "code": "99201112",
+   "name_ko": "유키하나 투어",
+   "type": "BSP 여행사",
+   "market": "JP",
+   "station": null,
+   "settlement": "BSPJP",
+   "currency": null,
+   "dept": "2010"
+  },
+  {
+   "code": "99201149",
+   "name_ko": "하루카제 에어서비스",
+   "type": "BSP 여행사",
+   "market": "JP",
+   "station": null,
+   "settlement": "BSPJP",
+   "currency": null,
+   "dept": "2010"
+  },
+  {
+   "code": "99251001",
+   "name_ko": "화롄 국제여행",
+   "type": "BSP 여행사",
+   "market": "CN",
+   "station": null,
+   "settlement": "BSPCN",
+   "currency": null,
+   "dept": "2020"
+  },
+  {
+   "code": "99251038",
+   "name_ko": "둥팡 스카이 트래블",
+   "type": "BSP 여행사",
+   "market": "CN",
+   "station": null,
+   "settlement": "BSPCN",
+   "currency": null,
+   "dept": "2020"
+  },
+  {
+   "code": "99251075",
+   "name_ko": "진차오 항공서비스",
+   "type": "BSP 여행사",
+   "market": "CN",
+   "station": null,
+   "settlement": "BSPCN",
+   "currency": null,
+   "dept": "2020"
+  },
+  {
+   "code": "99301001",
+   "name_ko": "시암 로터스 트래블",
+   "type": "BSP 여행사",
+   "market": "TH",
+   "station": null,
+   "settlement": "BSPTH",
+   "currency": null,
+   "dept": "2030"
+  },
+  {
+   "code": "99301038",
+   "name_ko": "차오프라야 투어",
+   "type": "BSP 여행사",
+   "market": "TH",
+   "station": null,
+   "settlement": "BSPTH",
+   "currency": null,
+   "dept": "2030"
+  },
+  {
+   "code": "99301075",
+   "name_ko": "방남 홀리데이",
+   "type": "BSP 여행사",
+   "market": "TH",
+   "station": null,
+   "settlement": "BSPTH",
+   "currency": null,
+   "dept": "2030"
+  },
+  {
+   "code": "99351001",
+   "name_ko": "머라이언 트래블",
+   "type": "BSP 여행사",
+   "market": "SG",
+   "station": null,
+   "settlement": "BSPSG",
+   "currency": null,
+   "dept": "2030"
+  },
+  {
+   "code": "99351038",
+   "name_ko": "오차드 홀리데이",
+   "type": "BSP 여행사",
+   "market": "SG",
+   "station": null,
+   "settlement": "BSPSG",
+   "currency": null,
+   "dept": "2030"
+  },
+  {
+   "code": "99451001",
+   "name_ko": "서던크로스 트래블",
+   "type": "BSP 여행사",
+   "market": "AU",
+   "station": null,
+   "settlement": "BSPAU",
+   "currency": null,
+   "dept": "2030"
+  },
+  {
+   "code": "99451038",
+   "name_ko": "하버브리지 투어",
+   "type": "BSP 여행사",
+   "market": "AU",
+   "station": null,
+   "settlement": "BSPAU",
+   "currency": null,
+   "dept": "2030"
+  },
+  {
+   "code": "99501001",
+   "name_ko": "퍼시픽 게이트 트래블",
+   "type": "BSP 여행사",
+   "market": "US",
+   "station": null,
+   "settlement": "ARC",
+   "currency": null,
+   "dept": "2040"
+  },
+  {
+   "code": "99501038",
+   "name_ko": "빅애플 에어서비스",
+   "type": "BSP 여행사",
+   "market": "US",
+   "station": null,
+   "settlement": "ARC",
+   "currency": null,
+   "dept": "2040"
+  },
+  {
+   "code": "99501075",
+   "name_ko": "골든스테이트 투어",
+   "type": "BSP 여행사",
+   "market": "US",
+   "station": null,
+   "settlement": "ARC",
+   "currency": null,
+   "dept": "2040"
+  },
+  {
+   "code": "99601001",
+   "name_ko": "라인마인 라이제",
+   "type": "BSP 여행사",
+   "market": "DE",
+   "station": null,
+   "settlement": "BSPDE",
+   "currency": null,
+   "dept": "2050"
+  },
+  {
+   "code": "99601038",
+   "name_ko": "슈바르츠발트 투어",
+   "type": "BSP 여행사",
+   "market": "DE",
+   "station": null,
+   "settlement": "BSPDE",
+   "currency": null,
+   "dept": "2050"
+  },
+  {
+   "code": "99651001",
+   "name_ko": "센 보야주",
+   "type": "BSP 여행사",
+   "market": "FR",
+   "station": null,
+   "settlement": "BSPFR",
+   "currency": null,
+   "dept": "2050"
+  },
+  {
+   "code": "99651038",
+   "name_ko": "리옹 에투알 트래블",
+   "type": "BSP 여행사",
+   "market": "FR",
+   "station": null,
+   "settlement": "BSPFR",
+   "currency": null,
+   "dept": "2050"
+  },
+  {
+   "code": "99400401",
+   "name_ko": "한강 에어 서비스(다낭 총판)",
+   "type": "총판(GSA)",
+   "market": "VN",
+   "station": null,
+   "settlement": "GSA",
+   "currency": null,
+   "dept": "2030"
+  },
+  {
+   "code": "API1",
+   "name_ko": "트립온",
+   "type": "제휴 판매사(API)",
+   "market": null,
+   "station": null,
+   "settlement": "API",
+   "currency": null,
+   "dept": "1030"
+  },
+  {
+   "code": "API2",
+   "name_ko": "플라이모아",
+   "type": "제휴 판매사(API)",
+   "market": null,
+   "station": null,
+   "settlement": "API",
+   "currency": null,
+   "dept": "1030"
+  },
+  {
+   "code": "API3",
+   "name_ko": "에어하루",
+   "type": "제휴 판매사(API)",
+   "market": null,
+   "station": null,
+   "settlement": "API",
+   "currency": null,
+   "dept": "1030"
+  },
+  {
+   "code": "OAL-AU",
+   "name_ko": "오로라 에어",
+   "type": "타사 발권",
+   "market": null,
+   "station": null,
+   "settlement": "ICH",
+   "currency": null,
+   "dept": "4010"
+  },
+  {
+   "code": "OAL-CS",
+   "name_ko": "카스텔 항공",
+   "type": "타사 발권",
+   "market": null,
+   "station": null,
+   "settlement": "ICH",
+   "currency": null,
+   "dept": "4010"
+  },
+  {
+   "code": "OAL-SW",
+   "name_ko": "시암 윙즈",
+   "type": "타사 발권",
+   "market": null,
+   "station": null,
+   "settlement": "ICH",
+   "currency": null,
+   "dept": "4010"
+  }
+ ],
+ "fleet_proposal": {
+  "note": "제안값 — 노선 · 운항 요일에서 어림한 대수와 가상 등록 부호. Commercial 바차트에서 기재 순서(로테이션)를 짜 보고 확정",
+  "types": [
+   {
+    "type": "B737-8",
+    "seats": 189,
+    "count": 5,
+    "regs": [
+     "VL-B01",
+     "VL-B02",
+     "VL-B03",
+     "VL-B04",
+     "VL-B05"
+    ]
+   },
+   {
+    "type": "A330-300",
+    "seats": 347,
+    "count": 3,
+    "regs": [
+     "VL-A01",
+     "VL-A02",
+     "VL-A03"
+    ]
+   },
+   {
+    "type": "B787-9",
+    "seats": 290,
+    "count": 5,
+    "regs": [
+     "VL-D01",
+     "VL-D02",
+     "VL-D03",
+     "VL-D04",
+     "VL-D05"
+    ]
+   }
+  ]
+ },
+ "departments": [
+  {
+   "code": "1000",
+   "name_ko": "영업본부",
+   "kind": "본부",
+   "parent": null,
+   "role": ""
+  },
+  {
+   "code": "1010",
+   "name_ko": "영업기획팀",
+   "kind": "비용 부서",
+   "parent": "1000",
+   "role": "운임 · 프로모션 정책, 운임 기안"
+  },
+  {
+   "code": "1020",
+   "name_ko": "한국영업팀",
+   "kind": "수익 부서",
+   "parent": "1000",
+   "role": "한국 여행사 관리"
+  },
+  {
+   "code": "1021",
+   "name_ko": "본사 발권 카운터",
+   "kind": "수익 부서",
+   "parent": "1000",
+   "role": "직판(본사 방문 고객)"
+  },
+  {
+   "code": "1030",
+   "name_ko": "온라인영업팀",
+   "kind": "수익 부서",
+   "parent": "1000",
+   "role": "홈페이지 · 모바일 앱 · 제휴 판매사"
+  },
+  {
+   "code": "1040",
+   "name_ko": "본사 예약센터",
+   "kind": "수익 부서",
+   "parent": "1000",
+   "role": "직판(전화 예약)"
+  },
+  {
+   "code": "2000",
+   "name_ko": "해외지역본부",
+   "kind": "본부",
+   "parent": null,
+   "role": ""
+  },
+  {
+   "code": "2010",
+   "name_ko": "일본지역본부",
+   "kind": "수익 부서",
+   "parent": "2000",
+   "role": "일본 여행사 관리"
+  },
+  {
+   "code": "2011",
+   "name_ko": "도쿄지점",
+   "kind": "수익 부서",
+   "parent": "2000",
+   "role": "직판"
+  },
+  {
+   "code": "2012",
+   "name_ko": "오사카지점",
+   "kind": "수익 부서",
+   "parent": "2000",
+   "role": "직판"
+  },
+  {
+   "code": "2013",
+   "name_ko": "후쿠오카지점",
+   "kind": "수익 부서",
+   "parent": "2000",
+   "role": "직판"
+  },
+  {
+   "code": "2020",
+   "name_ko": "중국지역본부",
+   "kind": "수익 부서",
+   "parent": "2000",
+   "role": "중국 여행사 관리"
+  },
+  {
+   "code": "2021",
+   "name_ko": "상하이지점",
+   "kind": "수익 부서",
+   "parent": "2000",
+   "role": "직판"
+  },
+  {
+   "code": "2030",
+   "name_ko": "동남아 · 대양주지역본부",
+   "kind": "수익 부서",
+   "parent": "2000",
+   "role": "태국 · 베트남 · 싱가포르 · 호주 여행사와 총판 관리"
+  },
+  {
+   "code": "2031",
+   "name_ko": "방콕지점",
+   "kind": "수익 부서",
+   "parent": "2000",
+   "role": "직판"
+  },
+  {
+   "code": "2032",
+   "name_ko": "싱가포르지점",
+   "kind": "수익 부서",
+   "parent": "2000",
+   "role": "직판"
+  },
+  {
+   "code": "2033",
+   "name_ko": "시드니지점",
+   "kind": "수익 부서",
+   "parent": "2000",
+   "role": "직판"
+  },
+  {
+   "code": "2040",
+   "name_ko": "미주지역본부",
+   "kind": "수익 부서",
+   "parent": "2000",
+   "role": "미국 여행사 관리"
+  },
+  {
+   "code": "2041",
+   "name_ko": "로스앤젤레스지점",
+   "kind": "수익 부서",
+   "parent": "2000",
+   "role": "직판"
+  },
+  {
+   "code": "2042",
+   "name_ko": "뉴욕지점",
+   "kind": "수익 부서",
+   "parent": "2000",
+   "role": "직판"
+  },
+  {
+   "code": "2050",
+   "name_ko": "구주지역본부",
+   "kind": "수익 부서",
+   "parent": "2000",
+   "role": "독일 · 프랑스 여행사 관리"
+  },
+  {
+   "code": "2051",
+   "name_ko": "프랑크푸르트지점",
+   "kind": "수익 부서",
+   "parent": "2000",
+   "role": "직판"
+  },
+  {
+   "code": "2052",
+   "name_ko": "파리지점",
+   "kind": "수익 부서",
+   "parent": "2000",
+   "role": "직판"
+  },
+  {
+   "code": "3000",
+   "name_ko": "운송본부",
+   "kind": "본부",
+   "parent": null,
+   "role": ""
+  },
+  {
+   "code": "3010",
+   "name_ko": "인천공항지점",
+   "kind": "수익 부서",
+   "parent": "3000",
+   "role": "직판(공항 발권)"
+  },
+  {
+   "code": "4000",
+   "name_ko": "경영지원본부",
+   "kind": "본부",
+   "parent": null,
+   "role": ""
+  },
+  {
+   "code": "4010",
+   "name_ko": "수입관리팀",
+   "kind": "비용 부서",
+   "parent": "4000",
+   "role": "수신 · 심사 · 정산, 타사 정산"
+  },
+  {
+   "code": "4020",
+   "name_ko": "재무회계팀",
+   "kind": "비용 부서",
+   "parent": "4000",
+   "role": "회계 · 마감"
+  },
+  {
+   "code": "4030",
+   "name_ko": "인사팀",
+   "kind": "비용 부서",
+   "parent": "4000",
+   "role": "임직원 우대 항공권"
+  },
+  {
+   "code": "4040",
+   "name_ko": "마케팅팀",
+   "kind": "비용 부서",
+   "parent": "4000",
+   "role": "협찬 · 홍보용 항공권"
+  },
+  {
+   "code": "4050",
+   "name_ko": "경영지원팀",
+   "kind": "비용 부서",
+   "parent": "4000",
+   "role": "시스템 · 계정 관리"
+  }
+ ]
+}
