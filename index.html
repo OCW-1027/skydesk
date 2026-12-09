@@ -1840,7 +1840,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 
 <header class="appbar" id="appbar">
  <div class="abrow">
-  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono" title="빌드 3.35.4 (2026-12-09)">v1.0</span><small id="seasonTag"></small></div>
+  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono" title="빌드 3.36.0 (2026-12-09)">v1.0</span><small id="seasonTag"></small></div>
   <nav class="grps" id="grps" aria-label="메뉴 그룹"><button data-g="home">홈</button><button data-g="sal">영업</button><button data-g="pln">기획</button><button data-g="ops">운항</button><button data-g="tra">운송</button><button data-g="mgt">경영</button><button data-g="ref">기준 정보</button></nav>
   <div class="abr"><span class="lvchip" id="lvChip" hidden></span><span class="savest" id="saveState">불러오는 중…</span><button class="abtn mebtn" id="meBtn" hidden title="내 계정 · 로그아웃"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><circle cx="8" cy="5.2" r="3" fill="currentColor"/><path d="M2.5 14.5c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6z" fill="currentColor"/></svg> <span id="meNm"></span></button><button class="abtn" id="teamBtn">팀 공유 <span id="teamSt" class="tst">연결 안 됨</span></button><button class="abtn" id="helpBtn">도움말</button><button class="abtn" id="fsBtn">전체 화면</button></div>
  </div>
@@ -2453,7 +2453,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
       </div>
       <div class="form span2">
         <h3>프로그램 정보</h3>
-        <p class="msg">SkyDesk Commercial <b>v1.0</b> · 빌드 3.35.4 (2026-12-09) · © ac-note.com. 화면 위쪽의 「v1.0」은 사용법 영상과 같은 공개판 번호이고, 빌드 번호는 고친 내용을 구분하는 관리용 번호입니다. 문의할 때는 빌드 번호를 함께 알려 주세요.</p>
+        <p class="msg">SkyDesk Commercial <b>v1.0</b> · 빌드 3.36.0 (2026-12-09) · © ac-note.com. 화면 위쪽의 「v1.0」은 사용법 영상과 같은 공개판 번호이고, 빌드 번호는 고친 내용을 구분하는 관리용 번호입니다. 문의할 때는 빌드 번호를 함께 알려 주세요.</p>
       </div>
       <div class="form span2">
         <h3>글자 크기</h3>
@@ -3166,7 +3166,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
         <p>OneDrive처럼 동기화되는 폴더는 다른 사람 화면에 나오기까지 수십 초에서 1~2분이 걸릴 수 있습니다. 사내 공유 드라이브는 거의 바로 반영됩니다. 폴더 안의 파일(입력_, 대장_, 복구_, 접속_, _관리, _기준스케줄)은 삭제하거나 직접 수정하지 마세요. 예약 기록은 「입력_이름_기기_출발 월_기준 월」 파일로 나뉘어 있어, 오늘 입력한 값은 이번 달 기준의 작은 파일에만 다시 저장됩니다. 실수로 내 파일이 삭제되어도 다음 동기화 때 이 컴퓨터의 자료로 다시 생성됩니다.</p>
         <h3>로그인 · 계정</h3>
         <ul><li>프로그램을 열면 <b>로그인 화면</b>이 먼저 나옵니다. 관리자가 발급한 <b>ID</b>(SD0001 형식)와 비밀번호로 로그인하면 홈 화면이 열립니다. 회원 가입은 없고, 관리자가 발급한 계정만 쓸 수 있습니다.</li>
-        <li><b>정식 사용 전(시연)</b>: 계정이 하나도 없으면 로그인 화면 없이 바로 홈이 열리고, 누구나 모든 기능을 쓸 수 있습니다.</li>
+        <li><b>기본 계정 「메이커」</b>(3.36.0): 처음 열면 관리자 계정 「메이커」(ID <b>1</b>)가 자동으로 만들어지고 로그인 화면이 나옵니다. 처음 비밀번호는 만든 사람이 정해 둔 값이며, 로그인 뒤 「팀 공유 → 내 계정」에서 바꿀 수 있습니다(바꾼 비밀번호는 그대로 유지). 이 계정으로 다른 사람의 ID를 발급합니다. 「메이커」 계정을 지우면 다시 만들지 않습니다.</li>
         <li><b>정식 사용 시작</b>: 「팀 공유 → 사용자 · 권한」에서 본인의 이름 · 부서를 넣고 「관리자 ID 발급」을 누르면 관리자 ID · 임시 비밀번호 · <b>복구 코드</b>가 나옵니다. 그다음 프로그램을 열 때부터 로그인 화면이 나오며, 이 ID와 임시 비밀번호로 로그인한 뒤 자기 비밀번호로 바꿉니다. 복구 코드는 관리자가 비밀번호를 잊었을 때 다시 정하는 데 쓰므로 따로 적어 둡니다.</li>
         <li><b>ID 발급</b>(관리자): 「팀 공유 → 사용자 · 권한」에서 이름 · 부서 · 권한 · 담당 공항 · 매출 · 사용 화면을 정하고 「ID 발급」을 누르면 ID와 <b>임시 비밀번호</b>가 자동으로 나옵니다. 「복사」로 받은 사람에게 전달합니다. 임시 비밀번호는 그 화면을 닫으면 다시 볼 수 없습니다.</li>
         <li><b>첫 로그인</b>: 임시 비밀번호로 로그인하면 「비밀번호 정하기」가 나오고, 자기 비밀번호(6자 이상)로 바꾼 뒤 시작합니다.</li>
@@ -3802,7 +3802,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 </div>
 
 <script>
-window.SD_BUILD='3.35.4';
+window.SD_BUILD='3.36.0';
 /* 트리니티항공 공식 사이트 「운항 스케줄(전체)」 2026-11-27 조회분 + 2026-12-02 확인(인천공항 · 한국공항공사 실측 운항, AeroRoutes 발표):
    12-01 인천–마카오(TW641/642) · 제주–마카오(TW649/650) · 대구–간사이–괌(TW509/510) 운항 시작, 12-01부터 지난 · 칭다오 화 · 목 시각 변경, 12-18 인천–고베(TW335/336).
    간사이 · 괌 쪽 시각 중 실측이 없는 값(509 간사이 출발 · 괌 도착, 510 괌 출발 · 간사이 도착 · 출발)은 공개 자료 기준 추정값.
@@ -5514,9 +5514,16 @@ function lgWire(){if(LG.wired)return;LG.wired=1;
   $('meBtn').addEventListener('click',()=>openTeam('acct'));
   $('acOut').addEventListener('click',lgLogout);$('acPw').addEventListener('click',acPwChange);$('acRc').addEventListener('click',acRcNew);
 }
+/* 3.36.0: 기본 계정 「메이커」(관리자, ID 1) — 없으면 만들고 로그인 화면을 항상 띄움. 처음 비밀번호는 1(바꾸면 바꾼 값 유지 · 지운 계정은 다시 만들지 않음)
+   서버 없는 화면 잠금이라 실제 보안 장치는 아님 */
+const LG_MAKER='MAKER';
+async function lgMakerEnsure(){const A=DB.adm=DB.adm||{on:0,u:0,users:{}};A.users=A.users||{};if(A.users[LG_MAKER])return false;
+  const x=A.users[LG_MAKER]={id:LG_MAKER,lid:'1',nm:'메이커',dept:'',role:'A',stn:'',rev:1,pin:'',u:Date.now()};x.pin=await pinHash(LG_MAKER,'1');A.on=1;A.u=Date.now();dirty();return true;}
 function authStart(){lgWire();
   if(window.__SD_NOLOGIN__===true){AUTH.test=true;lgHide();return;}   // 자동 시험용(브라우저 시작 전에 주입할 때만)
-  if(!lgHasAcc()){lgHide();return;}   // 계정이 없으면(시연 · 정식 사용 전) 로그인 없이 바로 시작
+  lgMakerEnsure().catch(()=>{}).then(authGo);}
+function authGo(){
+  if(!lgHasAcc()){lgHide();return;}   // 계정이 없으면(기본 계정을 지운 경우 등) 로그인 없이 바로 시작
   const s=lgSessGet(),x=s&&DB.adm.users[s.i];
   if(x&&!x.del&&x.pin&&!x.tmp&&s.h===x.pin)return lgEnter(x,lgKept(),true);
   lgShow('login');}
@@ -10758,7 +10765,7 @@ function navSync(){const a=curPage(),cg=grpOf(a);gLast[cg]=a;document.body.class
   document.querySelectorAll('#grps button').forEach(b=>{const g=b.dataset.g;b.setAttribute('aria-pressed',String(g===cg));sh(b,!GRP[g].some(canPage));b.classList.toggle('due',GRP[g].some(t=>{const x=document.querySelector('#tabs button[data-tab="'+t+'"]');return x&&(x.classList.contains('due')||(t==='todo'&&!$('todoN').hidden));}));});
   try{setAbh();}catch(e){}}
 function pgGuard(){if(!canPage(curPage())||!canPage(curTab))go(PAGES.find(canPage)||'chart');else navSync();}
-window.go=go;window.__tw={get Store(){return Store;},get LV(){return LV;},saveSplit:()=>saveSplit(),SMK,runThin:m=>runThin(m),fnOp:(fn,fr,d)=>fnOperates(fn,fr,dnum(d)),day:k=>dstr(dnum(today())+k),DB:()=>DB,f:()=>({mgKm,dbBump,shareData,kpiHtml,kpiData,schMig,fillDefaults,defaultDB,lvMatch,lvMissGroups,lvMissRender,lvMissAdd,grpNew,grpSave,grpSetDate,grpDropDate,grpDel,grpMate,grpRt,grpRtUp,grpFix,grpFor,mergeShare,restoreTrash,rmPool,rmNsOf,rmBd,rmMix,sfEval,sfCover,sfaPT,sfaModel,sfaCheck,sfQualList,opxRec,opxPut,opxOf,opxAuto,opdMerge,opxSmp,mgPeriod,mgAgg,mgSum,mgM,mgBudAlerts,mgCfg,legCost,orgTree,orgAll,orgSmp,bdgSum,bdgGet,bdgPut,accList,budBulk,mcl,mclSet,mclLast,orgOn,orgRes,orgReApply,orgReForm,bdgHas,cfgOrgRender,opxLv,opxPick,stTimes,skpMetrics,trSmpL,opxFromLive,trPeriod,trAgg,trEv,trSum,trNext,trIsoWeek,trRespSet,skpCfg,skpGrade,skpScore,skpAll,srpBuild,srpText,srpCsv,hmItems,todoCalc,stnGoDay,rtkDue,rtkItems,rtkOcc,rtkAlerts,rtkSample,otpMin,dcMin,hmCfg,cfgDeptShow,stPut,stRec,sfSetDefault,sfPatCalc,sltMin,sltMinStd,sltUse,sltRecon,sltSeg,sltDates,sltLegIndex,lvNorm,lvT,lvNear,msupAcc,msupAdd,msupOkA,msupWin,msupRecs,msupLiveSeat,msupSeat,msupRegSeat,msupExReg,alMrgOn,mkSupaRows,MSUP:()=>MSUP,MK:()=>MK,orgSplitAmt,stDel,msupPass,msupAcc,msupAdd,msupLf,mkLoad,mkSeatEst,mkMrgApply,mkSupAppend,mkSpfW,mkAo,mkLfBuild,mkLfQ,mkLf,mkAcc,mkAdd,mkcClose,MKP:()=>MKP,msupNeedLoad,msupEnsure,msupAMonth,msupGet,msupLiveDay,msupExRegLearn,msupPaxShare,supLfBuild,supRender,mkRender,msupLiveNeed,msupSrcOf,msupSrcCnt,msupLoad,msupFetchTx,msupAChk,msupAVal,msupSeatSig,msupWdMatch,mkPubAddSet,shareData,mergeShare,hubFiles,claimMine,recoverFiles,mkcRecs,mkCfgSig,mkCfgCheck,mkcOpen,mkcMerge,mkcCmp,supOnMerge,mkcHash,mkSeatEst,renderItg,itgRows,refresh,tlineHTML,cnlRowHTML,aogCalc,aogApply,aogTargets,openAog,closeAog,aogDelay,aogSwap,aogTyOk,AOGS:()=>AOG,msupSeat,msupSeatFix,mkOpen,mkRetryDue,lvItems,mkSupaRows,mkSupFetch,mkSupChk,lvFetchJSON,lvHubRows,lvHistRows,netTx,dbVer,dnum,dstr,planSave,plnInit})};   // 점검용
+window.go=go;window.__tw={get Store(){return Store;},get LV(){return LV;},saveSplit:()=>saveSplit(),SMK,runThin:m=>runThin(m),fnOp:(fn,fr,d)=>fnOperates(fn,fr,dnum(d)),day:k=>dstr(dnum(today())+k),DB:()=>DB,f:()=>({mgKm,dbBump,shareData,kpiHtml,kpiData,schMig,fillDefaults,defaultDB,lvMatch,lvMissGroups,lvMissRender,lvMissAdd,grpNew,grpSave,grpSetDate,grpDropDate,grpDel,grpMate,grpRt,grpRtUp,grpFix,grpFor,mergeShare,restoreTrash,rmPool,rmNsOf,rmBd,rmMix,sfEval,sfCover,sfaPT,sfaModel,sfaCheck,sfQualList,opxRec,opxPut,opxOf,opxAuto,opdMerge,opxSmp,mgPeriod,mgAgg,mgSum,mgM,mgBudAlerts,mgCfg,legCost,orgTree,orgAll,orgSmp,bdgSum,bdgGet,bdgPut,accList,budBulk,mcl,mclSet,mclLast,orgOn,orgRes,orgReApply,orgReForm,bdgHas,cfgOrgRender,opxLv,opxPick,stTimes,skpMetrics,trSmpL,opxFromLive,trPeriod,trAgg,trEv,trSum,trNext,trIsoWeek,trRespSet,skpCfg,skpGrade,skpScore,skpAll,srpBuild,srpText,srpCsv,hmItems,todoCalc,stnGoDay,rtkDue,rtkItems,rtkOcc,rtkAlerts,rtkSample,otpMin,dcMin,hmCfg,cfgDeptShow,stPut,stRec,sfSetDefault,sfPatCalc,sltMin,sltMinStd,sltUse,sltRecon,sltSeg,sltDates,sltLegIndex,lvNorm,lvT,lvNear,msupAcc,msupAdd,msupOkA,msupWin,msupRecs,msupLiveSeat,msupSeat,msupRegSeat,msupExReg,alMrgOn,mkSupaRows,MSUP:()=>MSUP,MK:()=>MK,orgSplitAmt,stDel,msupPass,msupAcc,msupAdd,msupLf,mkLoad,mkSeatEst,mkMrgApply,mkSupAppend,mkSpfW,mkAo,mkLfBuild,mkLfQ,mkLf,mkAcc,mkAdd,mkcClose,MKP:()=>MKP,msupNeedLoad,msupEnsure,msupAMonth,msupGet,msupLiveDay,msupExRegLearn,msupPaxShare,supLfBuild,supRender,mkRender,msupLiveNeed,msupSrcOf,msupSrcCnt,msupLoad,msupFetchTx,msupAChk,msupAVal,msupSeatSig,msupWdMatch,mkPubAddSet,shareData,mergeShare,hubFiles,claimMine,recoverFiles,mkcRecs,mkCfgSig,mkCfgCheck,mkcOpen,mkcMerge,mkcCmp,supOnMerge,mkcHash,mkSeatEst,renderItg,itgRows,refresh,tlineHTML,cnlRowHTML,aogCalc,aogApply,aogTargets,openAog,closeAog,aogDelay,aogSwap,aogTyOk,AOGS:()=>AOG,pinHash,saveNow,lgMakerEnsure,msupSeat,msupSeatFix,mkOpen,mkRetryDue,lvItems,mkSupaRows,mkSupFetch,mkSupChk,lvFetchJSON,lvHubRows,lvHistRows,netTx,dbVer,dnum,dstr,planSave,plnInit})};   // 점검용
 function drawerTab(v){['det','iss','view'].forEach(k=>$('dw-'+k).hidden=k!==v);$('dwTab').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));}
 function drawerShow(on){document.body.classList.toggle('dwoff',!on);$('dwBtn').setAttribute('aria-pressed',String(on));u().dwOff=on?0:1;requestAnimationFrame(()=>{fitHeight();render();});}
 function initShell(){
