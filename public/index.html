@@ -1864,7 +1864,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 
 <header class="appbar" id="appbar">
  <div class="abrow">
-  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono" title="빌드 3.37.0 (2026-12-09)">v1.0</span><small id="seasonTag"></small></div>
+  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono" title="빌드 3.37.1 (2026-12-09)">v1.0</span><small id="seasonTag"></small></div>
   <nav class="grps" id="grps" aria-label="메뉴 그룹"><button data-g="home">홈</button><button data-g="sal">영업</button><button data-g="pln">기획</button><button data-g="ops">운항</button><button data-g="tra">운송</button><button data-g="mgt">경영</button><button data-g="ref">기준 정보</button></nav>
   <div class="abr"><span class="lvchip" id="lvChip" hidden></span><span class="savest" id="saveState">불러오는 중…</span><button class="abtn mebtn" id="meBtn" hidden title="내 계정 · 로그아웃"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><circle cx="8" cy="5.2" r="3" fill="currentColor"/><path d="M2.5 14.5c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6z" fill="currentColor"/></svg> <span id="meNm"></span></button><button class="abtn" id="teamBtn">팀 공유 <span id="teamSt" class="tst">연결 안 됨</span></button><button class="abtn" id="helpBtn">도움말</button><button class="abtn" id="fsBtn">전체 화면</button></div>
  </div>
@@ -2484,7 +2484,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
       </div>
       <div class="form span2">
         <h3>프로그램 정보</h3>
-        <p class="msg">SkyDesk Commercial <b>v1.0</b> · 빌드 3.37.0 (2026-12-09) · © ac-note.com. 화면 위쪽의 「v1.0」은 사용법 영상과 같은 공개판 번호이고, 빌드 번호는 고친 내용을 구분하는 관리용 번호입니다. 문의할 때는 빌드 번호를 함께 알려 주세요.</p>
+        <p class="msg">SkyDesk Commercial <b>v1.0</b> · 빌드 3.37.1 (2026-12-09) · © ac-note.com. 화면 위쪽의 「v1.0」은 사용법 영상과 같은 공개판 번호이고, 빌드 번호는 고친 내용을 구분하는 관리용 번호입니다. 문의할 때는 빌드 번호를 함께 알려 주세요.</p>
       </div>
       <div class="form span2">
         <h3>글자 크기</h3>
@@ -3197,7 +3197,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
         <p>OneDrive처럼 동기화되는 폴더는 다른 사람 화면에 나오기까지 수십 초에서 1~2분이 걸릴 수 있습니다. 사내 공유 드라이브는 거의 바로 반영됩니다. 폴더 안의 파일(입력_, 대장_, 복구_, 접속_, _관리, _기준스케줄)은 삭제하거나 직접 수정하지 마세요. 예약 기록은 「입력_이름_기기_출발 월_기준 월」 파일로 나뉘어 있어, 오늘 입력한 값은 이번 달 기준의 작은 파일에만 다시 저장됩니다. 실수로 내 파일이 삭제되어도 다음 동기화 때 이 컴퓨터의 자료로 다시 생성됩니다.</p>
         <h3>로그인 · 계정</h3>
         <ul><li>프로그램을 열면 <b>로그인 화면</b>이 먼저 나옵니다. 관리자가 발급한 <b>ID</b>(SD0001 형식)와 비밀번호로 로그인하면 홈 화면이 열립니다. 회원 가입은 없고, 관리자가 발급한 계정만 쓸 수 있습니다.</li>
-        <li><b>기본 계정 「메이커」</b>(3.36.0): 처음 열면 관리자 계정 「메이커」(ID <b>1</b>)가 자동으로 만들어지고 로그인 화면이 나옵니다. 처음 비밀번호는 만든 사람이 정해 둔 값이며, 로그인 뒤 「팀 공유 → 내 계정」에서 바꿀 수 있습니다(바꾼 비밀번호는 그대로 유지). 이 계정으로 다른 사람의 ID를 발급합니다. 「메이커」 계정을 지우면 다시 만들지 않습니다.</li>
+        <li><b>기본 계정 「메이커」</b>(3.36.0): 처음 열면 관리자 계정 「메이커」(ID <b>1</b>)가 자동으로 만들어지고 로그인 화면이 나옵니다. 처음 비밀번호는 만든 사람이 정해 둔 값이며, 로그인 뒤 「팀 공유 → 내 계정」에서 바꿀 수 있습니다(바꾼 비밀번호는 그대로 유지). 이 계정으로 다른 사람의 ID를 발급합니다. 「메이커」 계정을 지우면 다시 만들지 않습니다. 새 기기에서 자동으로 만든 기본 계정은 팀 공유 · 계정 파일보다 우선하지 않으므로, 다른 기기에서 바꾼 비밀번호나 삭제가 그대로 반영됩니다(3.37.1).</li>
         <li><b>정식 사용 시작</b>: 「팀 공유 → 사용자 · 권한」에서 본인의 이름 · 부서를 넣고 「관리자 ID 발급」을 누르면 관리자 ID · 임시 비밀번호 · <b>복구 코드</b>가 나옵니다. 그다음 프로그램을 열 때부터 로그인 화면이 나오며, 이 ID와 임시 비밀번호로 로그인한 뒤 자기 비밀번호로 바꿉니다. 복구 코드는 관리자가 비밀번호를 잊었을 때 다시 정하는 데 쓰므로 따로 적어 둡니다.</li>
         <li><b>ID 발급</b>(관리자): 「팀 공유 → 사용자 · 권한」에서 이름 · 부서 · 권한 · 담당 공항 · 매출 · 사용 화면을 정하고 「ID 발급」을 누르면 ID와 <b>임시 비밀번호</b>가 자동으로 나옵니다. 「복사」로 받은 사람에게 전달합니다. 임시 비밀번호는 그 화면을 닫으면 다시 볼 수 없습니다.</li>
         <li><b>첫 로그인</b>: 임시 비밀번호로 로그인하면 「비밀번호 정하기」가 나오고, 자기 비밀번호(6자 이상)로 바꾼 뒤 시작합니다.</li>
@@ -3528,14 +3528,14 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
           <li>자료는 모두 가상이며, 실제 도입 때는 연결 키를 기준으로 회사 자료와 맞춥니다. 권한은 「설정」과 같습니다.</li></ul>
       </section>
       <section id="h-adm"><h2>13-4. 관리자</h2>
-        <p>관리자 권한으로 로그인했을 때 「기준 정보 → 관리자」에 나옵니다(3.37.0). 서버 없이 이 프로그램 안의 기록과 팀 공유 폴더로 모인 기록을 모아 보여 줍니다.</p>
+        <p>관리자 권한으로 <b>실제 로그인</b>했을 때만 「기준 정보 → 관리자」에 나옵니다(3.37.0). 「모든 권한 해제」를 켜도 조회 계정에는 열리지 않으며, 로그아웃 · 계정 삭제 · 권한 낮춤 때는 바로 닫힙니다(3.37.1). 서버 없이 이 프로그램 안의 기록과 팀 공유 폴더로 모인 기록을 모아 보여 줍니다.</p>
         <ul><li><b>개요</b>: 계정 수(사용 중 · 임시 · 삭제), 오늘 · 7일 접속 인원, 24시간 로그인 실패, 게시 중 공지, 빌드, 저장 용량, 팀 공유 연결, 오류 기록 수</li>
-          <li><b>사용자</b>: ID · 이름 · 부서 · 권한 · 상태 · 마지막 접속 · 기기 · 30일 로그인 횟수. 계정 발급 · 권한 변경은 「계정 발급 · 권한 변경」 단추(팀 공유 → 사용자 · 권한)</li>
-          <li><b>접속 현황</b>: 사람 · 기기별 마지막 접속, OS · 브라우저 · 화면 · 언어 · 시간대 · 빌드(지금과 다르면 빨간 글씨). 로그인 때와 쓰는 동안 10분마다 기록</li>
-          <li><b>보안 기록</b>: 로그인 · 실패 · 로그아웃 · 비밀번호 · ID 발급 · 권한 변경(구분 · 검색, 최근 300건)</li>
+          <li><b>사용자</b>: ID · 이름 · 부서 · 권한 · 상태 · 마지막 접속 · 기기 · 30일 로그인 횟수(계정 ID 기준, 이름이 비슷한 다른 계정은 세지 않음). 계정 발급 · 권한 변경은 「계정 발급 · 권한 변경」 단추(팀 공유 → 사용자 · 권한)</li>
+          <li><b>접속 현황</b>: 사람 · 기기별 마지막 접속, OS · 브라우저 · 화면 · 언어 · 시간대 · 빌드(지금과 다르면 빨간 글씨). 로그인 때와 쓰는 동안 10분마다 기록(로그아웃한 뒤에는 기록하지 않음). 브라우저는 Edge · Opera를 Chrome과 구분</li>
+          <li><b>보안 기록</b>: 로그인 · 실패 · 로그아웃 · 비밀번호(본인 변경 · 재설정 · 초기화) · ID 발급 · 권한 변경(구분 · 검색, 최근 300건). 로그인 기록에도 처리한 사람이 남습니다</li>
           <li><b>공지</b>: 내용 · 구분(안내 · 주의) · 기간을 정해 등록하면 로그인한 사람 모두의 화면 맨 위에 띠로 나옵니다. 각자 「닫기」로 숨길 수 있습니다</li>
           <li><b>시스템</b>: 자료 건수, 오류 기록(이 기기, 최근 50건), 백업 · 복원(설정으로 이동)</li>
-          <li>사용자 · 접속 현황 · 보안 기록은 「CSV 내려받기」로 엑셀에서 열 수 있습니다.</li>
+          <li>사용자 · 접속 현황 · 보안 기록은 「CSV 내려받기」로 엑셀에서 열 수 있습니다(&amp; 같은 기호도 원래 글자로).</li>
           <li><b>IP 주소는 모으지 않습니다</b> — 서버가 없어 브라우저에서는 알 수 없습니다. 필요하면 서버형(2단계)으로 확장합니다. 팀 공유 폴더를 쓰지 않으면 이 기기의 기록만 보입니다.</li></ul>
       </section>
       <section id="h-check"><h2>14. 점검 기준</h2>
@@ -3844,7 +3844,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 </div>
 
 <script>
-window.SD_BUILD='3.37.0';
+window.SD_BUILD='3.37.1';
 /* 트리니티항공 공식 사이트 「운항 스케줄(전체)」 2026-11-27 조회분 + 2026-12-02 확인(인천공항 · 한국공항공사 실측 운항, AeroRoutes 발표):
    12-01 인천–마카오(TW641/642) · 제주–마카오(TW649/650) · 대구–간사이–괌(TW509/510) 운항 시작, 12-01부터 지난 · 칭다오 화 · 목 시각 변경, 12-18 인천–고베(TW335/336).
    간사이 · 괌 쪽 시각 중 실측이 없는 값(509 간사이 출발 · 괌 도착, 510 괌 출발 · 간사이 도착 · 출발)은 공개 자료 기준 추정값.
@@ -4375,7 +4375,7 @@ const PGN={todo:'홈',dash:'영업 대시보드',entry:'예약 입력',fare:'운
 const AUTH={ok:false,test:false};   // 로그인 상태(화면 안에서만 유지)
 // 모든 권한 해제: 계정이 없으면 기본으로 켜짐(시연 · 혼자 쓰기), 계정이 생기면 관리자가 직접 켠 경우(1)만
 const openAll=()=>!!DB.ui&&(DB.ui.openAll===1||(DB.ui.openAll!==0&&!(DB.adm&&DB.adm.on&&Object.values(DB.adm.users||{}).some(x=>!x.del))));
-function canPage(k){if(k==='sup')return canPage('mkt');if(k==='itg')return canPage('cfg');if(k==='adm')return !!(DB.adm&&DB.adm.on)&&myRole()==='A';   // 3.37.0 관리자 페이지: 계정을 쓰는 상태의 관리자만
+function canPage(k){if(k==='sup')return canPage('mkt');if(k==='itg')return canPage('cfg');if(k==='adm'){if(!(DB.adm&&DB.adm.on)||!loggedIn())return false;const x=meUser();return !!x&&x.role==='A';}   // 3.37.1: 「모든 권한 해제」와 무관하게 실제 로그인한 관리자만 · 3.37.0 관리자 페이지: 계정을 쓰는 상태의 관리자만
      // 연계 현황(3.34.0)은 설정 권한을 따름
   if(k==='srp'||k==='skp'||k==='rtk')return canPage('stn');   // 운송 화면(3.27.0)은 지점 현황 권한을 따름
     // 공급 동향은 시장 분석 권한을 따름
@@ -5205,12 +5205,14 @@ function renderItg(){const el=$('itgBody');if(!el)return;const R=itgRows(),H=['�
    - 오류 기록은 이 기기만(localStorage 'sdErr', 최근 50건) — 팀 공유로 보내지 않음
    - IP 주소는 서버가 없어 모으지 않음(2단계 서버형에서 가능) */
 const ADM={tab:'ov',aq:'',at:''};
+function admBr(ua){const t=[['Edg','Edge'],['EdgA','Edge'],['EdgiOS','Edge'],['OPR','Opera'],['Firefox','Firefox'],['FxiOS','Firefox'],['CriOS','Chrome'],['Chrome','Chrome']];   // 3.37.1: Edge · Opera를 Chrome보다 먼저
+  for(const [k,n] of t){const m=ua.match(new RegExp(k+'\\/(\\d+)'));if(m)return n+' '+m[1];}const v=ua.match(/Version\/(\d+)/);return v&&/Safari/.test(ua)?'Safari '+v[1]:'기타';}
 function admDev(){const ua=navigator.userAgent||'';const os=/Windows NT 10/.test(ua)?'Windows 10/11':/Windows/.test(ua)?'Windows':/iPhone|iPad|iPod/.test(ua)?'iOS':/Android/.test(ua)?'Android':/Mac OS X/.test(ua)?'macOS':/Linux/.test(ua)?'Linux':'기타';
-  const m=ua.match(/(Edg|OPR|Chrome|Firefox|Version)\/(\d+)/),br=!m?'기타':m[1]==='Edg'?'Edge '+m[2]:m[1]==='OPR'?'Opera '+m[2]:m[1]==='Version'&&/Safari/.test(ua)?'Safari '+m[2]:m[1]+' '+m[2];
+  const br=admBr(ua);
   let tz='';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'';}catch(e){}
   return {os,br,scr:(screen&&screen.width?screen.width+'×'+screen.height:''),lang:navigator.language||'',tz};}
 /* 접속 기록 — force(로그인)면 바로, 아니면 10분 넘게 지났거나 기기 정보가 바뀐 때만 */
-function sesTouch(force){try{if(!DB||!DB.adm||!DB.adm.on)return;const x=meUser();if(!x)return;if(!u().dev)u().dev=Math.random().toString(36).slice(2,6).padEnd(4,'0');plnInit();
+function sesTouch(force){try{if(!DB||!DB.adm||!DB.adm.on||!loggedIn())return;const x=meUser();if(!x)return;if(!u().dev)u().dev=Math.random().toString(36).slice(2,6).padEnd(4,'0');plnInit();
   const k=x.id+'|'+u().dev,o=DB.ses[k],d=admDev(),now=Date.now(),same=o&&!o.del&&o.os===d.os&&o.br===d.br&&o.scr===d.scr&&o.bld===SD_BUILD;
   if(!force&&same&&now-(o.last||0)<600000)return;
   planSave('ses',k,Object.assign({id:k,uid:x.id,nm:x.nm,lid:x.lid||'',dev:u().dev,bld:SD_BUILD,first:(o&&o.first)||now,last:now,n:((o&&o.n)||0)+(force?1:0)},d));dirty();}catch(e){}}
@@ -5227,7 +5229,7 @@ function ntcBar(){const el=$('ntcBar');if(!el)return;const on=!!(DB.adm&&DB.adm.
 function admUsers(){return Object.values((DB.adm||{}).users||{}).filter(Boolean);}
 function admStat(x){return x.del?'삭제':x.tmp||!x.pin?'임시 비밀번호':'사용 중';}
 function admT(H,rows,cls){return `<table class="admT ${cls||''}"><thead><tr>${H.map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map(r=>`<tr>${r.map((c,i)=>`<td data-th="${H[i]}"><span>${c==null||c===''?'–':c}</span></td>`).join('')}</tr>`).join(''):`<tr><td colspan="${H.length}" class="admnone"><span>기록 없음</span></td></tr>`}</tbody></table>`;}
-function admCSV(name,H,rows){const q=v=>{const s=String(v==null?'':v).replace(/<[^>]+>/g,'');return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+[H,...rows].map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}catch(e){}}
+function admCSV(name,H,rows){const q=v=>{const s=String(v==null?'':v).replace(/<[^>]+>/g,'').replace(/&(lt|gt|quot|#39|amp);/g,(_,e)=>({lt:'<',gt:'>',quot:'"','#39':"'",amp:'&'}[e]));/* 3.37.1: 화면용 이스케이프를 원래 글자로 */return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+[H,...rows].map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}catch(e){}}
 function admSesRows(){plnInit();return Object.values(DB.ses||{}).filter(r=>r&&!r.del).sort((a,b)=>(b.last||0)-(a.last||0));}
 function admAud(){plnInit();return Object.values(DB.aud||{}).filter(r=>r&&!r.del).sort((a,b)=>(b.at||0)-(a.at||0));}
 function admCnt(){plnInit();let s=0;for(const k in DB.sales)s+=Object.keys(DB.sales[k]||{}).length;const c={'예약 · 판매':s,'메모':Object.keys(DB.memo||{}).length,'단체':Object.keys(DB.grp||{}).length,'스케줄 편':(DB.pats||[]).length,'기재':(DB.tails||[]).length};
@@ -5242,7 +5244,7 @@ function renderAdm(){const box=$('admBody');if(!box)return;if(!canPage('adm')){b
       <p class="msg admnote">관리자 페이지는 서버 없이 이 프로그램 안의 기록(팀 공유 폴더로 모인 기록 포함)을 모아 보여 줍니다. <b>IP 주소는 서버가 없어 모으지 않습니다</b> — 필요하면 서버형(2단계)으로 확장합니다.</p>`;
     try{navigator.storage.estimate().then(e=>{const s=$('admSto');if(s)s.textContent=(e.usage/1048576).toFixed(1)+' MB';}).catch(()=>{const s=$('admSto');if(s)s.textContent='확인 불가';});}catch(e){const s=$('admSto');if(s)s.textContent='확인 불가';}
     return;}
-  if(ADM.tab==='us'){const H=['ID','이름','부서','권한','상태','마지막 접속','기기','접속 기기 수','로그인(30일)'];const rows=U.sort((a,b)=>(a.del?1:0)-(b.del?1:0)||(a.lid||'').localeCompare(b.lid||'')).map(x=>{const ss=S.filter(r=>r.uid===x.id),l=ss[0],n=A.filter(r=>r.t==='login'&&r.at>=now-30*864e5&&(r.who||'').indexOf(x.nm)===0).length;
+  if(ADM.tab==='us'){const H=['ID','이름','부서','권한','상태','마지막 접속','기기','접속 기기 수','로그인(30일)'];const rows=U.sort((a,b)=>(a.del?1:0)-(b.del?1:0)||(a.lid||'').localeCompare(b.lid||'')).map(x=>{const ss=S.filter(r=>r.uid===x.id),l=ss[0],who=(x.nm||'')+(x.lid?' ('+x.lid+')':''),n=A.filter(r=>r.t==='login'&&r.at>=now-30*864e5&&(r.uid?r.uid===x.id:(r.who===who||r.who===x.nm))).length;   // 3.37.1: 계정 ID로(옛 기록은 이름 · ID 완전 일치)
       return [`<b class="mono">${esc(x.lid||'')}</b>`,esc(x.nm||''),esc(x.dept||''),ROLE[x.role]||x.role||'',`<span class="${x.del?'neg':''}">${admStat(x)}</span>`,l?tsTxt(l.last):'',l?esc(l.os+' · '+l.br):'',ss.length,n];});
     box.innerHTML=`<div class="admbar"><button class="btn pri" id="admUsGo">계정 발급 · 권한 변경</button><button class="btn" id="admUsCsv">CSV 내려받기</button></div>${admT(H,rows)}<p class="msg admnote">계정 발급 · 비밀번호 초기화 · 권한 · 담당 공항 · 사용 화면 변경은 「계정 발급 · 권한 변경」(팀 공유 → 사용자 · 권한)에서 합니다.</p>`;
     $('admUsGo').addEventListener('click',()=>openTeam('users'));$('admUsCsv').addEventListener('click',()=>admCSV(`SkyDesk_사용자_${today()}.csv`,H,rows));return;}
@@ -5551,7 +5553,8 @@ function lgShow(v,msg,ok){LG.view=v;const L=$('login');L.hidden=false;L.classLis
 function lgHide(){const L=$('login');L.hidden=true;L.classList.remove('lgpre');L.removeAttribute('aria-busy');document.body.classList.remove('lgon');}
 function lgMsg(t,ok){const m=$('lg_'+LG.view).querySelector('.lgmsg');if(m){m.textContent=t;m.classList.toggle('ok',!!ok);}}
 /* 로그인 완료 */
-function lgEnter(x,keep,silent){if(!silent&&typeof audLog==='function')audLog('login',x,keep?'로그인(이 기기 유지)':'로그인');AUTH.ok=true;u().uid=x.id;u().me=x.nm;u().pin=x.pin;lgSessSet(x,keep);lgHide();
+function lgEnter(x,keep,silent){AUTH.ok=true;u().uid=x.id;u().me=x.nm;u().pin=x.pin;if(!silent&&typeof audLog==='function')audLog('login',x,keep?'로그인(이 기기 유지)':'로그인');   // 3.37.1: 신원을 먼저 정한 뒤 기록(처리한 사람 · 계정별 원장)
+  lgSessSet(x,keep);lgHide();
   if(x.role==='A')lgMigrate();
   try{fillRev();pgGuard();}catch(e){}meBtnSet();dirty();
   if(LG.hub){const h=LG.hub;LG.hub=null;hubLink(h).catch(()=>{});}else if(hub){claimMine(x.nm);hubSync();}
@@ -5609,7 +5612,7 @@ function renderAcct(){const x=AUTH.ok?meUser():null;if(!x){$('acInfo').innerHTML
   $('acRcF').hidden=x.role!=='A';}
 async function acPwChange(){const x=meUser(),m=$('acMsg');if(!x)return;const p0=$('acP0').value,p1=$('acP1').value,p2=$('acP2').value;
   if(x.pin&&await pinHash(x.id,p0)!==x.pin){m.textContent='현재 비밀번호가 맞지 않습니다.';return;}if(p1.length<6){m.textContent='새 비밀번호는 6자 이상으로 정해 주세요.';return;}if(p1!==p2){m.textContent='새 비밀번호 확인이 일치하지 않습니다.';return;}
-  x.pin=await pinHash(x.id,p1);delete x.tmp;x.u=Date.now();u().pin=x.pin;lgSessSet(x,lgKept());['acP0','acP1','acP2'].forEach(k=>$(k).value='');dirty();saveNow();m.textContent='비밀번호를 바꿨습니다. 다음 로그인부터 새 비밀번호를 씁니다.';}
+  x.pin=await pinHash(x.id,p1);delete x.tmp;delete x.auto;x.u=Date.now();u().pin=x.pin;lgSessSet(x,lgKept());if(typeof audLog==='function')audLog('pw',x,'비밀번호 변경(본인)');['acP0','acP1','acP2'].forEach(k=>$(k).value='');dirty();saveNow();m.textContent='비밀번호를 바꿨습니다. 다음 로그인부터 새 비밀번호를 씁니다.';}
 async function acRcNew(){const x=meUser();if(!x||x.role!=='A')return;const rc=lgGenRc();x.rc=await lgRcHash(x,rc);x.u=Date.now();dirty();saveNow();$('acRcMsg').innerHTML=`새 복구 코드: <b class="mono">${rc}</b> — 이 화면을 닫으면 다시 볼 수 없습니다. 따로 적어 두세요. <button class="btn sm" id="acRcCp">복사</button>`;
   $('acRcCp').onclick=()=>clip(`SkyDesk Commercial 관리자 복구 코드\nID: ${x.lid}\n복구 코드: ${rc}`).then(()=>{$('acRcCp').textContent='복사됨';}).catch(()=>{});}
 function lgWire(){if(LG.wired)return;LG.wired=1;
@@ -5630,8 +5633,9 @@ function lgWire(){if(LG.wired)return;LG.wired=1;
 /* 3.36.0: 기본 계정 「메이커」(관리자, ID 1) — 없으면 만들고 로그인 화면을 항상 띄움. 처음 비밀번호는 1(바꾸면 바꾼 값 유지 · 지운 계정은 다시 만들지 않음)
    서버 없는 화면 잠금이라 실제 보안 장치는 아님 */
 const LG_MAKER='MAKER';
-async function lgMakerEnsure(){const A=DB.adm=DB.adm||{on:0,u:0,users:{}};A.users=A.users||{};if(A.users[LG_MAKER])return false;
-  const x=A.users[LG_MAKER]={id:LG_MAKER,lid:'1',nm:'메이커',dept:'',role:'A',stn:'',rev:1,pin:'',u:Date.now()};x.pin=await pinHash(LG_MAKER,'1');A.on=1;A.u=Date.now();dirty();return true;}
+async function lgMakerEnsure(){const A=DB.adm=DB.adm||{on:0,u:0,users:{}};A.users=A.users||{};const o=A.users[LG_MAKER];
+  if(o){if(!o.auto&&!o.del&&o.u>1&&o.lid==='1'&&o.nm==='메이커'&&!o.dept&&!o.stn&&o.role==='A'&&!o.rc&&o.pin===await pinHash(LG_MAKER,'1')){o.u=1;o.auto=1;dirty();}return false;}   // 3.37.1: 3.37.0이 만든 손대지 않은 기본 계정도 시각 1로
+  const x=A.users[LG_MAKER]={id:LG_MAKER,lid:'1',nm:'메이커',dept:'',role:'A',stn:'',rev:1,pin:'',u:1,auto:1};x.pin=await pinHash(LG_MAKER,'1');if(!A.on){A.on=1;A.u=Math.max(A.u||0,1);}dirty();return true;}   // 3.37.1: 자동 생성분은 시각 1 — 공유 · 계정 파일의 실제 변경(비밀번호 · 삭제)이 항상 이김
 function authStart(){lgWire();
   if(window.__SD_NOLOGIN__===true){AUTH.test=true;lgHide();return;}   // 자동 시험용(브라우저 시작 전에 주입할 때만)
   lgMakerEnsure().catch(()=>{}).then(authGo);}
@@ -10269,7 +10273,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-hact]');if
 /* ── 보안 기록(DB.aud, 팀 공유): 로그인 · 실패 · 로그아웃 · 비밀번호 · ID 발급 · 권한 변경 ── */
 const AUDT={login:'로그인',fail:'로그인 실패',logout:'로그아웃',pw:'비밀번호 변경',recover:'비밀번호 재설정',reset:'비밀번호 초기화',issue:'ID 발급',perm:'권한 변경'};
 function audLog(t,x,det){try{plnInit();const id='A'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);const by=(()=>{try{const m=meUser();return m?m.nm:(u().me||'');}catch(e){return u().me||'';}})();
-  planSave('aud',id,Object.assign({id,t,who:x?(x.nm||'')+(x.lid?' ('+x.lid+')':''):'',det:det||'',at:Date.now(),dev:(u().dev||''),ua:(navigator.userAgent.match(/(Edg|Chrome|Firefox|Safari)\/[\d.]+/)||[''])[0]},typeof admDev==='function'?(d=>({os:d.os,br:d.br}))(admDev()):{}));   // 3.37.0: OS · 브라우저
+  planSave('aud',id,Object.assign({id,t,who:x?(x.nm||'')+(x.lid?' ('+x.lid+')':''):'',uid:(x&&x.id)||'',det:det||'',at:Date.now(),dev:(u().dev||''),ua:(typeof admBr==='function'?admBr(navigator.userAgent||''):'')},typeof admDev==='function'?(d=>({os:d.os,br:d.br}))(admDev()):{}));   // 3.37.0: OS · 브라우저
   if(by)DB.aud[id].by=by;const ks=Object.keys(DB.aud);if(ks.length>600){ks.sort((a,b)=>(DB.aud[a].at||0)-(DB.aud[b].at||0)).slice(0,ks.length-600).forEach(k=>delete DB.aud[k]);}dirty();const ad=$('usAud');if(ad&&!ad.hidden)ad.innerHTML=audHTML();}catch(e){}}
 function audHTML(){plnInit();const L=Object.values(DB.aud||{}).filter(r=>r&&!r.del).sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,100);
   return `<h4 class="mkh4">보안 기록 <small class="msg">최근 100건 · 로그인 · 실패 · 로그아웃 · 비밀번호 · ID 발급 · 권한 변경 · 팀 공유 폴더로 함께 쌓임</small></h4>${L.length?`<div class="tscroll" style="max-height:260px"><table class="spt"><tr><th>시각</th><th>구분</th><th>대상</th><th>내용</th><th>처리한 사람</th><th>기기</th></tr>${L.map(r=>`<tr><td class="c mono">${tsTxt(r.at)}</td><td class="c"><span class="${r.t==='fail'?'neg':''}">${r.t==='fail'?'⚠ ':''}${esc(AUDT[r.t]||r.t)}</span></td><td class="l">${esc(r.who||'')}</td><td class="l">${esc(r.det||'')}</td><td class="c">${esc(r.by||'')}</td><td class="c mono"><small>${esc((r.dev||'')+' '+(r.ua||''))}</small></td></tr>`).join('')}</table></div>`:'<p class="msg">아직 기록이 없습니다. 계정을 쓰기 시작하면 쌓입니다.</p>'}`;}
@@ -10879,7 +10883,7 @@ function navSync(){const a=curPage(),cg=grpOf(a);gLast[cg]=a;document.body.class
   document.querySelectorAll('#grps button').forEach(b=>{const g=b.dataset.g;b.setAttribute('aria-pressed',String(g===cg));sh(b,!GRP[g].some(canPage));b.classList.toggle('due',GRP[g].some(t=>{const x=document.querySelector('#tabs button[data-tab="'+t+'"]');return x&&(x.classList.contains('due')||(t==='todo'&&!$('todoN').hidden));}));});
   try{setAbh();}catch(e){}}
 function pgGuard(){if(!canPage(curPage())||!canPage(curTab))go(PAGES.find(canPage)||'chart');else navSync();}
-window.go=go;window.__tw={get Store(){return Store;},get LV(){return LV;},saveSplit:()=>saveSplit(),SMK,runThin:m=>runThin(m),fnOp:(fn,fr,d)=>fnOperates(fn,fr,dnum(d)),day:k=>dstr(dnum(today())+k),DB:()=>DB,f:()=>({mgKm,dbBump,shareData,kpiHtml,kpiData,schMig,fillDefaults,defaultDB,lvMatch,lvMissGroups,lvMissRender,lvMissAdd,grpNew,grpSave,grpSetDate,grpDropDate,grpDel,grpMate,grpRt,grpRtUp,grpFix,grpFor,mergeShare,restoreTrash,rmPool,rmNsOf,rmBd,rmMix,sfEval,sfCover,sfaPT,sfaModel,sfaCheck,sfQualList,opxRec,opxPut,opxOf,opxAuto,opdMerge,opxSmp,mgPeriod,mgAgg,mgSum,mgM,mgBudAlerts,mgCfg,legCost,orgTree,orgAll,orgSmp,bdgSum,bdgGet,bdgPut,accList,budBulk,mcl,mclSet,mclLast,orgOn,orgRes,orgReApply,orgReForm,bdgHas,cfgOrgRender,opxLv,opxPick,stTimes,skpMetrics,trSmpL,opxFromLive,trPeriod,trAgg,trEv,trSum,trNext,trIsoWeek,trRespSet,skpCfg,skpGrade,skpScore,skpAll,srpBuild,srpText,srpCsv,hmItems,todoCalc,stnGoDay,rtkDue,rtkItems,rtkOcc,rtkAlerts,rtkSample,otpMin,dcMin,hmCfg,cfgDeptShow,stPut,stRec,sfSetDefault,sfPatCalc,sltMin,sltMinStd,sltUse,sltRecon,sltSeg,sltDates,sltLegIndex,lvNorm,lvT,lvNear,msupAcc,msupAdd,msupOkA,msupWin,msupRecs,msupLiveSeat,msupSeat,msupRegSeat,msupExReg,alMrgOn,mkSupaRows,MSUP:()=>MSUP,MK:()=>MK,orgSplitAmt,stDel,msupPass,msupAcc,msupAdd,msupLf,mkLoad,mkSeatEst,mkMrgApply,mkSupAppend,mkSpfW,mkAo,mkLfBuild,mkLfQ,mkLf,mkAcc,mkAdd,mkcClose,MKP:()=>MKP,msupNeedLoad,msupEnsure,msupAMonth,msupGet,msupLiveDay,msupExRegLearn,msupPaxShare,supLfBuild,supRender,mkRender,msupLiveNeed,msupSrcOf,msupSrcCnt,msupLoad,msupFetchTx,msupAChk,msupAVal,msupSeatSig,msupWdMatch,mkPubAddSet,shareData,mergeShare,hubFiles,claimMine,recoverFiles,mkcRecs,mkCfgSig,mkCfgCheck,mkcOpen,mkcMerge,mkcCmp,supOnMerge,mkcHash,mkSeatEst,renderItg,itgRows,refresh,tlineHTML,cnlRowHTML,aogCalc,aogApply,aogTargets,openAog,closeAog,aogDelay,aogSwap,aogTyOk,AOGS:()=>AOG,pinHash,saveNow,lgMakerEnsure,renderAdm,sesTouch,ntcBar,ntcActive,errLog,errList,admDev,ADMS:()=>ADM,msupSeat,msupSeatFix,mkOpen,mkRetryDue,lvItems,mkSupaRows,mkSupFetch,mkSupChk,lvFetchJSON,lvHubRows,lvHistRows,netTx,dbVer,dnum,dstr,planSave,plnInit})};   // 점검용
+window.go=go;window.__tw={get Store(){return Store;},get LV(){return LV;},saveSplit:()=>saveSplit(),SMK,runThin:m=>runThin(m),fnOp:(fn,fr,d)=>fnOperates(fn,fr,dnum(d)),day:k=>dstr(dnum(today())+k),DB:()=>DB,f:()=>({mgKm,dbBump,shareData,kpiHtml,kpiData,schMig,fillDefaults,defaultDB,lvMatch,lvMissGroups,lvMissRender,lvMissAdd,grpNew,grpSave,grpSetDate,grpDropDate,grpDel,grpMate,grpRt,grpRtUp,grpFix,grpFor,mergeShare,restoreTrash,rmPool,rmNsOf,rmBd,rmMix,sfEval,sfCover,sfaPT,sfaModel,sfaCheck,sfQualList,opxRec,opxPut,opxOf,opxAuto,opdMerge,opxSmp,mgPeriod,mgAgg,mgSum,mgM,mgBudAlerts,mgCfg,legCost,orgTree,orgAll,orgSmp,bdgSum,bdgGet,bdgPut,accList,budBulk,mcl,mclSet,mclLast,orgOn,orgRes,orgReApply,orgReForm,bdgHas,cfgOrgRender,opxLv,opxPick,stTimes,skpMetrics,trSmpL,opxFromLive,trPeriod,trAgg,trEv,trSum,trNext,trIsoWeek,trRespSet,skpCfg,skpGrade,skpScore,skpAll,srpBuild,srpText,srpCsv,hmItems,todoCalc,stnGoDay,rtkDue,rtkItems,rtkOcc,rtkAlerts,rtkSample,otpMin,dcMin,hmCfg,cfgDeptShow,stPut,stRec,sfSetDefault,sfPatCalc,sltMin,sltMinStd,sltUse,sltRecon,sltSeg,sltDates,sltLegIndex,lvNorm,lvT,lvNear,msupAcc,msupAdd,msupOkA,msupWin,msupRecs,msupLiveSeat,msupSeat,msupRegSeat,msupExReg,alMrgOn,mkSupaRows,MSUP:()=>MSUP,MK:()=>MK,orgSplitAmt,stDel,msupPass,msupAcc,msupAdd,msupLf,mkLoad,mkSeatEst,mkMrgApply,mkSupAppend,mkSpfW,mkAo,mkLfBuild,mkLfQ,mkLf,mkAcc,mkAdd,mkcClose,MKP:()=>MKP,msupNeedLoad,msupEnsure,msupAMonth,msupGet,msupLiveDay,msupExRegLearn,msupPaxShare,supLfBuild,supRender,mkRender,msupLiveNeed,msupSrcOf,msupSrcCnt,msupLoad,msupFetchTx,msupAChk,msupAVal,msupSeatSig,msupWdMatch,mkPubAddSet,shareData,mergeShare,hubFiles,claimMine,recoverFiles,mkcRecs,mkCfgSig,mkCfgCheck,mkcOpen,mkcMerge,mkcCmp,supOnMerge,mkcHash,mkSeatEst,renderItg,itgRows,refresh,tlineHTML,cnlRowHTML,aogCalc,aogApply,aogTargets,openAog,closeAog,aogDelay,aogSwap,aogTyOk,AOGS:()=>AOG,pinHash,saveNow,lgMakerEnsure,canPage,loggedIn,mergeAdm,acPwChange,admCSV,lgLogout,audLog,meUser,admBr,pgGuard,openTeam,auth:()=>AUTH,renderAdm,sesTouch,ntcBar,ntcActive,errLog,errList,admDev,ADMS:()=>ADM,msupSeat,msupSeatFix,mkOpen,mkRetryDue,lvItems,mkSupaRows,mkSupFetch,mkSupChk,lvFetchJSON,lvHubRows,lvHistRows,netTx,dbVer,dnum,dstr,planSave,plnInit})};   // 점검용
 function drawerTab(v){['det','iss','view'].forEach(k=>$('dw-'+k).hidden=k!==v);$('dwTab').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));}
 function drawerShow(on){document.body.classList.toggle('dwoff',!on);$('dwBtn').setAttribute('aria-pressed',String(on));u().dwOff=on?0:1;requestAnimationFrame(()=>{fitHeight();render();});}
 function initShell(){
