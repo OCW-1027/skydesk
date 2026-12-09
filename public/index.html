@@ -1838,7 +1838,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 
 <header class="appbar" id="appbar">
  <div class="abrow">
-  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono" title="빌드 3.35.0 (2026-12-09)">v1.0</span><small id="seasonTag"></small></div>
+  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono" title="빌드 3.35.1 (2026-12-09)">v1.0</span><small id="seasonTag"></small></div>
   <nav class="grps" id="grps" aria-label="메뉴 그룹"><button data-g="home">홈</button><button data-g="sal">영업</button><button data-g="pln">기획</button><button data-g="ops">운항</button><button data-g="tra">운송</button><button data-g="mgt">경영</button><button data-g="ref">기준 정보</button></nav>
   <div class="abr"><span class="lvchip" id="lvChip" hidden></span><span class="savest" id="saveState">불러오는 중…</span><button class="abtn mebtn" id="meBtn" hidden title="내 계정 · 로그아웃"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><circle cx="8" cy="5.2" r="3" fill="currentColor"/><path d="M2.5 14.5c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6z" fill="currentColor"/></svg> <span id="meNm"></span></button><button class="abtn" id="teamBtn">팀 공유 <span id="teamSt" class="tst">연결 안 됨</span></button><button class="abtn" id="helpBtn">도움말</button><button class="abtn" id="fsBtn">전체 화면</button></div>
  </div>
@@ -2451,7 +2451,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
       </div>
       <div class="form span2">
         <h3>프로그램 정보</h3>
-        <p class="msg">SkyDesk Commercial <b>v1.0</b> · 빌드 3.35.0 (2026-12-09) · © ac-note.com. 화면 위쪽의 「v1.0」은 사용법 영상과 같은 공개판 번호이고, 빌드 번호는 고친 내용을 구분하는 관리용 번호입니다. 문의할 때는 빌드 번호를 함께 알려 주세요.</p>
+        <p class="msg">SkyDesk Commercial <b>v1.0</b> · 빌드 3.35.1 (2026-12-09) · © ac-note.com. 화면 위쪽의 「v1.0」은 사용법 영상과 같은 공개판 번호이고, 빌드 번호는 고친 내용을 구분하는 관리용 번호입니다. 문의할 때는 빌드 번호를 함께 알려 주세요.</p>
       </div>
       <div class="form span2">
         <h3>글자 크기</h3>
@@ -2957,7 +2957,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
         <p>기재 한 대가 고장 · 정비 지연(AOG)으로 일정 기간 운항할 수 없을 때, 그 기재의 편을 어떻게 처리할지 <b>3가지 안</b>을 자동으로 계산해 승객 · 매출 영향으로 비교합니다(3.35.0).</p>
         <ul><li><b>여는 곳</b>: 바차트 도구 모음 「AOG 대응안」, 기재 칸을 눌러 「선택 상세 → AOG 대응안」, 정비 · AOG 블록을 눌러 「AOG 대응안」(블록 기간이 그대로 들어감)</li>
           <li><b>입력</b>: 기재 · 운항 불가 시작(UTC) · 복귀까지 시간 · 지연 한도(기본 6시간)</li>
-          <li><b>대상 편</b>: 운항 불가 기간에 출발하는 편 + 복귀 뒤 그 기재가 있는 공항(멈춘 공항)에서 출발하는 편이 나올 때까지의 이어지는 편(기재 위치가 맞지 않아 그대로 못 띄우는 편)</li>
+          <li><b>시작 시각</b>: 그 시각에 비행 중인 편이 있으면 그 편은 그대로 운항하고, 도착 시각부터 운항 불가로 계산합니다(창에 안내).</li><li><b>대상 편</b>: 운항 불가 기간에 출발하는 편 + 복귀 뒤 그 기재가 있는 공항(멈춘 공항)에서 출발하는 편이 나올 때까지의 이어지는 편(기재 위치가 맞지 않아 그대로 못 띄우는 편)</li>
           <li><b>① 다른 기재 투입</b>: 같은 기종(없으면 대체 기종) 중 앞뒤 공항 · 최소 지상시간 · 정비 블록을 지키는 기재에 넣습니다. 예비(STBY) 블록이 걸친 기재를 먼저 씁니다. 넣을 기재가 없는 편은 결항으로 셉니다. 작은 기재로 가면 「좌석 부족」을 함께 표시합니다.</li>
           <li><b>② 복귀 후 지연 운항</b>: 복귀 시각부터 최소 지상시간을 지키며 차례로 미룹니다. 뒤 편 지연이 없어질 때까지 이어서 계산합니다. 최대 지연이 한도를 넘으면 「지연 과다」로 표시하고 추천하지 않습니다.</li>
           <li><b>③ 결항</b>: 대상 편을 모두 결항합니다.</li>
@@ -3800,7 +3800,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 </div>
 
 <script>
-window.SD_BUILD='3.35.0';
+window.SD_BUILD='3.35.1';
 /* 트리니티항공 공식 사이트 「운항 스케줄(전체)」 2026-11-27 조회분 + 2026-12-02 확인(인천공항 · 한국공항공사 실측 운항, AeroRoutes 발표):
    12-01 인천–마카오(TW641/642) · 제주–마카오(TW649/650) · 대구–간사이–괌(TW509/510) 운항 시작, 12-01부터 지난 · 칭다오 화 · 목 시각 변경, 12-18 인천–고베(TW335/336).
    간사이 · 괌 쪽 시각 중 실측이 없는 값(509 간사이 출발 · 괌 도착, 510 괌 출발 · 간사이 도착 · 출발)은 공개 자료 기준 추정값.
@@ -5814,12 +5814,13 @@ function aogCnl(T){return T.xs.map(l=>({l,act:'cnl'}));}
 function aogSum(rows){let n=0,c=0,cb=0,dly=0,mx=0,db=0,sw=0,short=0,rev=0,revN=0,smp=0;for(const x of rows){n++;const p=aogPax(x.l);if(p.smp)smp=1;
     if(x.act==='cnl'){c++;cb+=p.b;if(p.rev!=null){rev+=p.rev;revN++;}}else if(x.act==='dly'){dly+=x.d;mx=Math.max(mx,x.d);if(x.d>=otpMin())db+=p.b;}else if(x.act==='swap'){sw++;short+=x.short;}}
   return {n,c,cb,dly,mx,db,sw,short,rev:revN?rev:null,smp,pax:cb+db+short};}
-function aogCalc(tid,s,e){const T=aogTargets(tid,s,e),sw=aogSwap(T,tid,s,e),dl=aogDelay(T,s,e),cn=aogCnl(T);
+function aogCalc(tid,s,e){const fly=legs.find(l=>l.tail===tid&&!l.cnl&&l.dep<s&&l.arr>s),s0=s;if(fly){s=fly.arr;if(e<=s)e=s+60;}   // 비행 중에 시작하면 그 편 도착부터 운항 불가(그 편은 그대로)
+  const T=aogTargets(tid,s,e),sw=aogSwap(T,tid,s,e),dl=aogDelay(T,s,e),cn=aogCnl(T);
   const P=[{k:'swap',name:'다른 기재 투입',rows:sw},{k:'dly',name:'복귀 후 지연 운항',rows:dl.out,ok:dl.ok},{k:'cnl',name:'결항',rows:cn}];
   P.forEach(p=>{p.sum=aogSum(p.rows);if(p.ok===undefined)p.ok=p.k!=='swap'||p.sum.sw>0;if(p.k==='dly'&&p.sum.mx>AOG.maxDl)p.over=1;});
   // 추천: 성립하는 안 중 결항 승객 → 영향 승객 → 지연 합계가 적은 순
   const cand=P.filter(p=>p.ok&&T.xs.length&&!p.over).sort((a,b)=>a.sum.cb-b.sum.cb||a.sum.pax-b.sum.pax||a.sum.dly-b.sum.dly);if(cand.length)cand[0].rec=1;
-  return {T,P,tid,s,e};}
+  return {T,P,tid,s,e,s0,fly:fly||null};}
 /* 바차트에 그려 보기 — 한 번의 되돌리기 단위. AOG 블록이 없으면 함께 추가 */
 function aogApply(k){const R=AOG.res;if(!R)return 0;const p=R.P.find(x=>x.k===k);if(!p||!p.ok)return 0;if(lvView()){saveMsg('「실시간으로 보기」에서는 계획을 바꿀 수 없습니다. 바차트 위 「실시간」을 「표시」로 바꾼 뒤 그려 보세요.',true);return 0;}
   begin();if(!DB.blocks.some(b=>b.tail===R.tid&&b.kind==='AOG'&&b.s<=R.s&&b.e>=R.e)){const id='B'+(++DB.seq);DB.blocks.push({id,tail:R.tid,s:R.s,e:R.e,kind:'AOG',label:'AOG'});}
@@ -5840,7 +5841,8 @@ function aogRender(){const box=$('aogBox');if(!box)return;const R=AOG.res=aogCal
   const tl=DB.tails.map(x=>`<option value="${esc(x.id)}"${x.id===AOG.tid?' selected':''}>${esc(x.id)} · ${TYPES[x.type].code}</option>`).join('');
   box.innerHTML=`<div class="ghead"><b>AOG 대응안${T.t?' — '+esc(T.t.id)+' '+TYPES[T.t.type].name:''}</b><button class="btn pri" id="aogClose">닫기</button></div>
     <div class="fields"><label class="fld"><span>기재</span><select id="aogTail">${tl}</select></label><label class="fld"><span>운항 불가 시작일(UTC)</span><input type="date" id="aogDay" value="${ymd}"></label><label class="fld"><span>시각(UTC)</span><input type="text" class="tm" id="aogTm" value="${tm}" maxlength="5" inputmode="numeric" style="width:76px"></label><label class="fld"><span>복귀까지(시간)</span><input type="number" id="aogHrs" value="${hrs}" min="1" max="720" step="0.5" style="width:90px"></label><label class="fld"><span>지연 한도(시간)</span><input type="number" id="aogMax" value="${AOG.maxDl/60}" min="1" max="48" style="width:80px"></label><button class="btn" id="aogRun">다시 계산</button></div>
-    <div class="msg">${T.t?`멈춘 공항 <b>${T.st}</b> · 복귀 ${dd(AOG.e)} ${pad(new Date(AOG.e*60000).getUTCHours())}:${pad(new Date(AOG.e*60000).getUTCMinutes())}Z · 대상 편 <b>${T.xs.length}편</b>(운항 불가 기간 출발 편 + 기재 위치가 맞지 않는 이어지는 편)`:'기재를 고르세요.'}${AOG.e>we?' · <b class="neg">복귀 시각이 바차트 표시 기간 뒤입니다 — 표시 기간 안의 편만 계산합니다.</b>':''}</div>
+    ${R.fly?`<div class="msg"><b>${esc(R.fly.fn)} ${R.fly.from}–${R.fly.to}</b>이 시작 시각에 비행 중이라 운항 불가 시작을 도착 시각 ${dd(R.s)} ${pad(new Date(R.s*60000).getUTCHours())}:${pad(new Date(R.s*60000).getUTCMinutes())}Z로 맞췄습니다(그 편은 그대로 운항).</div>`:''}
+    <div class="msg">${T.t?`멈춘 공항 <b>${T.st}</b> · 복귀 ${dd(R.e)} ${pad(new Date(R.e*60000).getUTCHours())}:${pad(new Date(R.e*60000).getUTCMinutes())}Z · 대상 편 <b>${T.xs.length}편</b>(운항 불가 기간 출발 편 + 기재 위치가 맞지 않는 이어지는 편)`:'기재를 고르세요.'}${R.e>we?' · <b class="neg">복귀 시각이 바차트 표시 기간 뒤입니다 — 표시 기간 안의 편만 계산합니다.</b>':''}</div>
     ${T.xs.length?`<table class="aogT"><thead><tr>${H.map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${R.P.map(tr).join('')}</tbody></table>${R.P.map(det).join('')}`:'<p class="msg">이 기간에 출발하는 편이 없습니다.</p>'}
     <div class="msg aognote">추천 기준: 성립하는 안 중 결항 승객 → 영향 승객(결항 + ${otpMin()}분 이상 지연 + 좌석 부족) → 지연 합계가 적은 안. 지연이 한도를 넘는 안은 추천하지 않습니다. 「다른 기재 투입」은 앞뒤 공항 · 최소 지상시간 · 정비 블록을 지키는 같은 기종(없으면 대체 기종) 기재만 쓰며, 예비(STBY) 블록이 걸친 기재를 먼저 씁니다. 매출 영향은 결항 편의 예약 매출(대체편 수용 전)입니다. 「바차트에 그려 보기」는 AOG 블록과 함께 한 번에 그려지며 「되돌리기」로 취소할 수 있습니다(이 기기에만 저장).${R.P.some(p=>p.sum.smp)?' <b class="neg">※ 예약 미입력 편은 예시값으로 계산했습니다.</b>':''}</div>`;
   const rerun=()=>{const tmv=/^(\d{1,2}):?(\d{2})$/.exec($('aogTm').value.trim()),day=$('aogDay').value,h=+$('aogHrs').value;if(!tmv||!day||!(h>0)){return;}AOG.tid=$('aogTail').value;AOG.s=dnum(day)*1440+Number(tmv[1])*60+Number(tmv[2]);AOG.e=AOG.s+Math.round(h*60);AOG.maxDl=Math.max(60,Math.round((+$('aogMax').value||6)*60));aogRender();};
