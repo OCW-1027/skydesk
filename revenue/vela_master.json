@@ -1,7 +1,10 @@
 {
  "schema": "vela-master/1",
  "note": "모든 자료는 가상(데모용). 실제 항공사 · 여행사 · 사람과 관계없음. 기준: SkyDesk Revenue 엔진",
- "build": "0.13.0",
+ "build": "0.13.1",
+ "source": "build",
+ "source_note": "빌드 기본값(엔진의 기준 정보). 화면에서 바꾼 부서 · 관리 부서는 들어 있지 않음 — 그 값은 화면의 「공통 기준 자료 내려받기」로 받음",
+ "as_of": null,
  "airline": {
   "iata": "VL",
   "name_ko": "벨라에어",
@@ -13,11 +16,21 @@
   "ticket": "항공권 번호(13자리, 판매 자료)",
   "pnr": "예약번호",
   "flight": "편명 VL + 번호",
-  "flight_date": "운항일(현지 출발일, YYYY-MM-DD)",
+  "flight_date": "운항일 = 그 편 출발 공항의 현지 날짜(YYYY-MM-DD)",
   "seller": "판매처 코드",
   "station": "판매 부서(지점) 코드",
   "dept": "부서 코드(코스트센터)",
   "currency": "통화 ISO 코드"
+ },
+ "field_notes": {
+  "routes.flights": "[0] = org → dst(인천 출발), [1] = dst → org(인천 도착)",
+  "routes.days": "운항 요일 번호 — 0 = 일요일 … 6 = 토요일(출발 공항 현지 요일)",
+  "partner_segments.flights": "판매 편명. codeshare true이면 VL 판매 편명이고 실제 운항은 operating_carrier · operating_flights",
+  "sales_units.station": "직판 지점 · 센터만 값이 있음. null = 지점이 아닌 판매처(여행사 · 총판 · 제휴 판매사 · 타사 발권 · 본사 발권)",
+  "sales_units.currency": "판매 보고(DSR) 통화가 정해진 판매 부서만 값이 있음. null = 판매 부서 통화 없음(대금은 settlement 정산처의 통화로 정산)",
+  "sales_units.dept": "관리 부서(코스트센터) — source build는 기본값, browser는 내려받은 달의 값",
+  "departments.active": "false = 사용 중지(과거 자료의 귀속에는 남음)",
+  "version_rule": "다른 데모는 schema가 같고 build가 승인된 값인 파일만 읽음. schema가 다르면 읽지 않고 직전 승인본을 유지"
  },
  "countries": {
   "KR": "한국",
@@ -469,7 +482,12 @@
     "VL5301",
     "VL5302"
    ],
-   "codeshare": true
+   "codeshare": true,
+   "operating_carrier": "SW",
+   "operating_flights": [
+    "SW5301",
+    "SW5302"
+   ]
   }
  ],
  "booking_classes": [
@@ -1097,7 +1115,7 @@
   }
  ],
  "fleet_proposal": {
-  "note": "제안값 — 노선 · 운항 요일에서 어림한 대수와 가상 등록 부호. Commercial 바차트에서 기재 순서(로테이션)를 짜 보고 확정",
+  "note": "제안값 — 노선 · 운항 요일에서 어림한 대수와 가상 등록 부호",
   "types": [
    {
     "type": "B737-8",
@@ -1141,217 +1159,248 @@
    "name_ko": "영업본부",
    "kind": "본부",
    "parent": null,
-   "role": ""
+   "role": "",
+   "active": true
   },
   {
    "code": "1010",
    "name_ko": "영업기획팀",
    "kind": "비용 부서",
    "parent": "1000",
-   "role": "운임 · 프로모션 정책, 운임 기안"
+   "role": "운임 · 프로모션 정책, 운임 기안",
+   "active": true
   },
   {
    "code": "1020",
    "name_ko": "한국영업팀",
    "kind": "수익 부서",
    "parent": "1000",
-   "role": "한국 여행사 관리"
+   "role": "한국 여행사 관리",
+   "active": true
   },
   {
    "code": "1021",
    "name_ko": "본사 발권 카운터",
    "kind": "수익 부서",
    "parent": "1000",
-   "role": "직판(본사 방문 고객)"
+   "role": "직판(본사 방문 고객)",
+   "active": true
   },
   {
    "code": "1030",
    "name_ko": "온라인영업팀",
    "kind": "수익 부서",
    "parent": "1000",
-   "role": "홈페이지 · 모바일 앱 · 제휴 판매사"
+   "role": "홈페이지 · 모바일 앱 · 제휴 판매사",
+   "active": true
   },
   {
    "code": "1040",
    "name_ko": "본사 예약센터",
    "kind": "수익 부서",
    "parent": "1000",
-   "role": "직판(전화 예약)"
+   "role": "직판(전화 예약)",
+   "active": true
   },
   {
    "code": "2000",
    "name_ko": "해외지역본부",
    "kind": "본부",
    "parent": null,
-   "role": ""
+   "role": "",
+   "active": true
   },
   {
    "code": "2010",
    "name_ko": "일본지역본부",
    "kind": "수익 부서",
    "parent": "2000",
-   "role": "일본 여행사 관리"
+   "role": "일본 여행사 관리",
+   "active": true
   },
   {
    "code": "2011",
    "name_ko": "도쿄지점",
    "kind": "수익 부서",
    "parent": "2000",
-   "role": "직판"
+   "role": "직판",
+   "active": true
   },
   {
    "code": "2012",
    "name_ko": "오사카지점",
    "kind": "수익 부서",
    "parent": "2000",
-   "role": "직판"
+   "role": "직판",
+   "active": true
   },
   {
    "code": "2013",
    "name_ko": "후쿠오카지점",
    "kind": "수익 부서",
    "parent": "2000",
-   "role": "직판"
+   "role": "직판",
+   "active": true
   },
   {
    "code": "2020",
    "name_ko": "중국지역본부",
    "kind": "수익 부서",
    "parent": "2000",
-   "role": "중국 여행사 관리"
+   "role": "중국 여행사 관리",
+   "active": true
   },
   {
    "code": "2021",
    "name_ko": "상하이지점",
    "kind": "수익 부서",
    "parent": "2000",
-   "role": "직판"
+   "role": "직판",
+   "active": true
   },
   {
    "code": "2030",
    "name_ko": "동남아 · 대양주지역본부",
    "kind": "수익 부서",
    "parent": "2000",
-   "role": "태국 · 베트남 · 싱가포르 · 호주 여행사와 총판 관리"
+   "role": "태국 · 베트남 · 싱가포르 · 호주 여행사와 총판 관리",
+   "active": true
   },
   {
    "code": "2031",
    "name_ko": "방콕지점",
    "kind": "수익 부서",
    "parent": "2000",
-   "role": "직판"
+   "role": "직판",
+   "active": true
   },
   {
    "code": "2032",
    "name_ko": "싱가포르지점",
    "kind": "수익 부서",
    "parent": "2000",
-   "role": "직판"
+   "role": "직판",
+   "active": true
   },
   {
    "code": "2033",
    "name_ko": "시드니지점",
    "kind": "수익 부서",
    "parent": "2000",
-   "role": "직판"
+   "role": "직판",
+   "active": true
   },
   {
    "code": "2040",
    "name_ko": "미주지역본부",
    "kind": "수익 부서",
    "parent": "2000",
-   "role": "미국 여행사 관리"
+   "role": "미국 여행사 관리",
+   "active": true
   },
   {
    "code": "2041",
    "name_ko": "로스앤젤레스지점",
    "kind": "수익 부서",
    "parent": "2000",
-   "role": "직판"
+   "role": "직판",
+   "active": true
   },
   {
    "code": "2042",
    "name_ko": "뉴욕지점",
    "kind": "수익 부서",
    "parent": "2000",
-   "role": "직판"
+   "role": "직판",
+   "active": true
   },
   {
    "code": "2050",
    "name_ko": "구주지역본부",
    "kind": "수익 부서",
    "parent": "2000",
-   "role": "독일 · 프랑스 여행사 관리"
+   "role": "독일 · 프랑스 여행사 관리",
+   "active": true
   },
   {
    "code": "2051",
    "name_ko": "프랑크푸르트지점",
    "kind": "수익 부서",
    "parent": "2000",
-   "role": "직판"
+   "role": "직판",
+   "active": true
   },
   {
    "code": "2052",
    "name_ko": "파리지점",
    "kind": "수익 부서",
    "parent": "2000",
-   "role": "직판"
+   "role": "직판",
+   "active": true
   },
   {
    "code": "3000",
    "name_ko": "운송본부",
    "kind": "본부",
    "parent": null,
-   "role": ""
+   "role": "",
+   "active": true
   },
   {
    "code": "3010",
    "name_ko": "인천공항지점",
    "kind": "수익 부서",
    "parent": "3000",
-   "role": "직판(공항 발권)"
+   "role": "직판(공항 발권)",
+   "active": true
   },
   {
    "code": "4000",
    "name_ko": "경영지원본부",
    "kind": "본부",
    "parent": null,
-   "role": ""
+   "role": "",
+   "active": true
   },
   {
    "code": "4010",
    "name_ko": "수입관리팀",
    "kind": "비용 부서",
    "parent": "4000",
-   "role": "수신 · 심사 · 정산, 타사 정산"
+   "role": "수신 · 심사 · 정산, 타사 정산",
+   "active": true
   },
   {
    "code": "4020",
    "name_ko": "재무회계팀",
    "kind": "비용 부서",
    "parent": "4000",
-   "role": "회계 · 마감"
+   "role": "회계 · 마감",
+   "active": true
   },
   {
    "code": "4030",
    "name_ko": "인사팀",
    "kind": "비용 부서",
    "parent": "4000",
-   "role": "임직원 우대 항공권"
+   "role": "임직원 우대 항공권",
+   "active": true
   },
   {
    "code": "4040",
    "name_ko": "마케팅팀",
    "kind": "비용 부서",
    "parent": "4000",
-   "role": "협찬 · 홍보용 항공권"
+   "role": "협찬 · 홍보용 항공권",
+   "active": true
   },
   {
    "code": "4050",
    "name_ko": "경영지원팀",
    "kind": "비용 부서",
    "parent": "4000",
-   "role": "시스템 · 계정 관리"
+   "role": "시스템 · 계정 관리",
+   "active": true
   }
  ]
 }
