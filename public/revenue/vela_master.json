@@ -1,7 +1,7 @@
 {
  "schema": "vela-master/1",
  "note": "모든 자료는 가상(데모용). 실제 항공사 · 여행사 · 사람과 관계없음. 기준: SkyDesk Revenue 엔진",
- "build": "0.12.0",
+ "build": "0.13.0",
  "airline": {
   "iata": "VL",
   "name_ko": "벨라에어",
