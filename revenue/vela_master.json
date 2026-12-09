@@ -1,7 +1,7 @@
 {
  "schema": "vela-master/1",
  "note": "모든 자료는 가상(데모용). 실제 항공사 · 여행사 · 사람과 관계없음. 기준: SkyDesk Revenue 엔진",
- "build": "0.13.1",
+ "build": "0.13.2",
  "source": "build",
  "source_note": "빌드 기본값(엔진의 기준 정보). 화면에서 바꾼 부서 · 관리 부서는 들어 있지 않음 — 그 값은 화면의 「공통 기준 자료 내려받기」로 받음",
  "as_of": null,
@@ -26,8 +26,9 @@
   "routes.flights": "[0] = org → dst(인천 출발), [1] = dst → org(인천 도착)",
   "routes.days": "운항 요일 번호 — 0 = 일요일 … 6 = 토요일(출발 공항 현지 요일)",
   "partner_segments.flights": "판매 편명. codeshare true이면 VL 판매 편명이고 실제 운항은 operating_carrier · operating_flights",
-  "sales_units.station": "직판 지점 · 센터만 값이 있음. null = 지점이 아닌 판매처(여행사 · 총판 · 제휴 판매사 · 타사 발권 · 본사 발권)",
-  "sales_units.currency": "판매 보고(DSR) 통화가 정해진 판매 부서만 값이 있음. null = 판매 부서 통화 없음(대금은 settlement 정산처의 통화로 정산)",
+  "sales_units.station": "사람이 판매하는 판매 부서(본사 발권 HQ · 본사 예약센터 SEL · 공항지점 ICN · 해외 지점 공항 코드)의 거점 코드. null = 판매 부서가 아닌 판매처(홈페이지 · 모바일 앱 · 여행사 · 총판 · 제휴 판매사 · 타사 발권)",
+  "sales_units.currency": "판매 보고(DSR)를 하는 판매 부서의 보고 통화(현금 · 계좌이체 수납분). null = 판매 보고를 하지 않는 판매처 — 통화는 거래마다 판매 자료의 통화를 따름",
+  "sales_units.settlement": "정산처가 고정된 판매처(여행사 BSP · 총판 · 제휴 판매사 · 타사 발권)의 정산처 코드. null = 직판(홈페이지 · 모바일 앱 · 판매 부서) — 정산처는 거래의 결제 수단(현금 · 카드 · 결제 대행 등)에 따라 거래마다 정해짐",
   "sales_units.dept": "관리 부서(코스트센터) — source build는 기본값, browser는 내려받은 달의 값",
   "departments.active": "false = 사용 중지(과거 자료의 귀속에는 남음)",
   "version_rule": "다른 데모는 schema가 같고 build가 승인된 값인 파일만 읽음. schema가 다르면 읽지 않고 직전 승인본을 유지"
