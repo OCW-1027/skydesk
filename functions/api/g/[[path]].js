@@ -192,7 +192,8 @@ async function chPw(R) {
 
 /* ── 채널 권한 ── */
 const stnsOf = u => String(u.stn || '').split(/[,\s/]+/).map(x => x.trim().toUpperCase()).filter(x => /^[A-Z]{3}$/.test(x));
-function fixedOf(u) { const f = ['all', 'ops']; if (u.hq) f.push('h:' + u.hq); if (u.dept) f.push('d:' + u.dept); if (u.part) f.push('p:' + u.part); stnsOf(u).forEach(s => f.push('s:' + s)); return f; }
+function fixedOf(u) { const f = ['all', 'ops']; if (u.hq) f.push('h:' + u.hq); if (u.dept) f.push('d:' + u.dept); if (u.part) f.push(partKey(u.dept, u.part)); stnsOf(u).forEach(s => f.push('s:' + s)); return f; }
+const PSEP = '›', partKey = (d, p) => 'p:' + (d || '') + PSEP + p, orgNm = s0 => String(s0 || '').split(PSEP).join('');   // 3.42.1: 파트 = 부서 + 파트(다른 부서의 같은 이름 파트를 나눔)
 const isFixed = ch => ch === 'all' || ch === 'ops' || /^[dshp]:/.test(ch);
 async function chInfo(R, ch) {   // {read, write, kind, mem}
   const u = R.me;
@@ -250,7 +251,7 @@ async function chanList(R) {
   const un = (await db.prepare(`SELECT m.ch, COUNT(*) AS n FROM msgs m LEFT JOIN ch_mem cm ON cm.ch=m.ch AND cm.uid=? WHERE m.del=0 AND m.parent IS NULL AND m.uid<>? AND m.t > COALESCE(cm.last_read, ?) AND ${W.sql} GROUP BY m.ch`).bind(u.id, u.id, u.ct || 0, ...W.args).all()).results || [];
   const last = (await db.prepare(`SELECT m.ch, MAX(m.t) AS t FROM msgs m WHERE m.del=0 AND ${W.sql} GROUP BY m.ch`).bind(...W.args).all()).results || [];
   const UN = {}, LT = {}; un.forEach(x => UN[x.ch] = x.n); last.forEach(x => LT[x.ch] = x.t);
-  const chans = f.map(id => ({ id, nm: id === 'all' ? '전사 공지' : id === 'ops' ? '운항 상황' : id.slice(2), k: id === 'all' || id === 'ops' ? id : id[0] === 'd' ? 'dept' : id[0] === 'h' ? 'hq' : id[0] === 'p' ? 'part' : 'stn', auto: 1, in: 1, ro: id === 'all' && u.role !== 'A' ? 1 : 0, un: UN[id] || 0, lt: LT[id] || 0, mute: MU[id] || 0, pins: PN[id] || [] }))
+  const chans = f.map(id => ({ id, nm: id === 'all' ? '전사 공지' : id === 'ops' ? '운항 상황' : id.slice(2).split(PSEP).pop(), k: id === 'all' || id === 'ops' ? id : id[0] === 'd' ? 'dept' : id[0] === 'h' ? 'hq' : id[0] === 'p' ? 'part' : 'stn', auto: 1, in: 1, ro: id === 'all' && u.role !== 'A' ? 1 : 0, un: UN[id] || 0, lt: LT[id] || 0, mute: MU[id] || 0, pins: PN[id] || [] }))
     .concat(cs.map(c => ({ id: c.id, nm: c.nm || '', k: c.kind, topic: c.topic || '', by: c.by_uid, in: c.mem ? 1 : 0, mem: M[c.id] || [], un: c.mem ? UN[c.id] || 0 : 0, lt: LT[c.id] || 0, demo: c.demo ? 1 : 0, mute: MU[c.id] || 0, pins: c.mem || c.kind === 'pub' ? PN[c.id] || [] : [] })));
   const dm = await db.prepare(`SELECT COUNT(*) AS n FROM users WHERE demo=1 AND del=0`).first();
   const depts = ((await db.prepare(`SELECT nm, hq, head, ord FROM depts WHERE del=0 ORDER BY ord, nm`).all()).results || []);
@@ -447,14 +448,14 @@ async function unseed(db) {
 }
 async function admin(R) {
   const db = R.db, p = R.path, m = R.m, b = R.body || {};
-  if (p[1] === 'users' && !p[2] && m === 'GET') return J({ ok: true, users: ((await db.prepare(`SELECT * FROM users WHERE del=0 AND bot=0 ORDER BY dept, nm`).all()).results || []).map(x => Object.assign(pub(x, true))) });
+  if (p[1] === 'users' && !p[2] && m === 'GET') return J({ ok: true, users: ((await db.prepare(`SELECT * FROM users WHERE del=0 AND bot=0 ORDER BY dept, nm`).all()).results || []).map(x => Object.assign(pub(x), { lid: x.lid, must_change: x.must_change ? 1 : 0, mob_open: x.mob_open ? 1 : 0 })) });
   if (p[1] === 'users' && !p[2] && m === 'POST') {
     const lid = str(b.lid, 30), nm = str(b.nm, 40), role = ['A', 'E', 'V'].includes(b.role) ? b.role : 'E';
     if (!lidOk(lid)) return E('ID는 영문 · 숫자 · . _ - 로 30자까지 정해 주세요.'); if (!nm) return E('이름을 입력해 주세요.');
     const dup = await db.prepare(`SELECT 1 AS x FROM users WHERE lower(lid)=lower(?)`).bind(lid).first(); if (dup) return E('이미 쓰는 ID입니다.');
     const tmp = tmpPw(), P = await setPw(tmp), id = rid('u'), t = now();
     const hq0 = await db.prepare(`SELECT hq FROM depts WHERE nm=? AND del=0`).bind(str(b.dept, 40)).first();
-    await db.prepare(`INSERT INTO users(id, lid, nm, dept, hq, part, ttl, stn, role, email, tel, pw_salt, pw_hash, pw_iter, must_change, ct, u) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?)`).bind(id, lid, nm, str(b.dept, 40), hq0 ? hq0.hq : '', str(b.part, 40), str(b.ttl, 30), stnsOf({ stn: str(b.stn, 40) }).join(','), role, str(b.email, 80), str(b.tel, 30), P.salt, P.hash, P.iter, t, t).run();
+    await db.prepare(`INSERT INTO users(id, lid, nm, dept, hq, part, ttl, stn, role, email, tel, pw_salt, pw_hash, pw_iter, must_change, ct, u) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?)`).bind(id, lid, nm, orgNm(str(b.dept, 40)), hq0 ? hq0.hq : '', orgNm(str(b.part, 40)), str(b.ttl, 30), stnsOf({ stn: str(b.stn, 40) }).join(','), role, str(b.email, 80), str(b.tel, 30), P.salt, P.hash, P.iter, t, t).run();
     await bump(db).run(); await audit(R, 'user_new', lid);
     return J({ ok: true, id, tmp });
   }
@@ -471,8 +472,8 @@ async function admin(R) {
     if (!p[3] && m === 'POST') {
       const role = ['A', 'E', 'V'].includes(b.role) ? b.role : x.role;
       if (x.role === 'A' && role !== 'A') { const n = await db.prepare(`SELECT COUNT(*) AS n FROM users WHERE role='A' AND del=0 AND bot=0`).first(); if (n.n <= 1) return E('마지막 관리자의 권한은 바꿀 수 없습니다.'); }
-      const nd = b.dept != null ? str(b.dept, 40) : x.dept, hq = await db.prepare(`SELECT hq FROM depts WHERE nm=? AND del=0`).bind(nd).first();
-      const st = [db.prepare(`UPDATE users SET hq=?, part=?, nm=?, dept=?, ttl=?, stn=?, role=?, email=?, tel=?, u=? WHERE id=?`).bind(hq ? hq.hq : '', b.part != null ? str(b.part, 40) : (b.dept != null && nd !== x.dept ? '' : x.part || ''), str(b.nm, 40) || x.nm, nd, b.ttl != null ? str(b.ttl, 30) : x.ttl, b.stn != null ? stnsOf({ stn: str(b.stn, 40) }).join(',') : x.stn, role, b.email != null ? str(b.email, 80) : x.email, b.tel != null ? str(b.tel, 30) : x.tel, now(), x.id), bump(db)];
+      const nd = b.dept != null ? orgNm(str(b.dept, 40)) : x.dept, hq = await db.prepare(`SELECT hq FROM depts WHERE nm=? AND del=0`).bind(nd).first();
+      const st = [db.prepare(`UPDATE users SET hq=?, part=?, nm=?, dept=?, ttl=?, stn=?, role=?, email=?, tel=?, u=? WHERE id=?`).bind(hq ? hq.hq : '', b.part != null ? orgNm(str(b.part, 40)) : (b.dept != null && nd !== x.dept ? '' : x.part || ''), str(b.nm, 40) || x.nm, nd, b.ttl != null ? str(b.ttl, 30) : x.ttl, b.stn != null ? stnsOf({ stn: str(b.stn, 40) }).join(',') : x.stn, role, b.email != null ? str(b.email, 80) : x.email, b.tel != null ? str(b.tel, 30) : x.tel, now(), x.id), bump(db)];
       if (role !== x.role) st.push(db.prepare(`DELETE FROM sessions WHERE uid=? AND th<>?`).bind(x.id, R.th || ''));
       await db.batch(st); await audit(R, 'user_edit', x.lid); return J({ ok: true });
     }
@@ -495,7 +496,7 @@ async function orgImport(R) {
   const U = ((await db.prepare(`SELECT * FROM users WHERE del=0 AND bot=0`).all()).results || []), byLid = {}; U.forEach(x => { if (x.lid) byLid[x.lid.toLowerCase()] = x; });
   const D = {}, seen = new Set(), out = { move: [], add: [], same: 0, out: [], err: [], depts: 0, heads: [] }, ops = [];
   rows.forEach((r, i) => {
-    const lid = str(r.lid, 30), nm = str(r.nm, 40), dept = str(r.dept, 40), hq = str(r.hq, 40), part = str(r.part, 40);
+    const lid = str(r.lid, 30), nm = str(r.nm, 40), dept = orgNm(str(r.dept, 40)), hq = str(r.hq, 40), part = orgNm(str(r.part, 40));
     if (!nm || !dept || (lid && !lidOk(lid))) { out.err.push(i + 2); return; }
     if (!D[dept]) D[dept] = { nm: dept, hq, head: '', hn: '' }; else if (hq && !D[dept].hq) D[dept].hq = hq;
     const n = { nm, dept, hq: D[dept].hq || hq, part, ttl: str(r.ttl, 30), stn: stnsOf({ stn: str(r.stn, 40) }).join(','), email: str(r.email, 80), tel: str(r.tel, 30) };
@@ -532,12 +533,23 @@ async function orgImport(R) {
 }
 
 /* ── 3.41: 언급(@이름 · @채널) — 글에 실제로 「@이름」이 있는 사람만, @채널은 쓸 수 있는 사람만 ── */
+/* 3.42.1: @ 자리마다 아는 이름 중 가장 긴 것 하나만(「@운항지원팀」은 운항지원팀만 — 「운항지원」은 아님). 화면 gAtHits와 같은 규칙 */
+function atHits(body, names) {
+  const out = new Set(), x = String(body || ''); let i = -1;
+  while ((i = x.indexOf('@', i + 1)) >= 0) { if (i > 0 && !/[\s(]/.test(x[i - 1])) continue; const rest = x.slice(i + 1); let best = ''; for (const n of names) if (n && n.length > best.length && rest.startsWith(n)) best = n; if (best) out.add(best); }
+  return out;
+}
 async function mentions(R, body, want, ci) {
-  const out = []; if (/(^|\s)@채널(\s|$)/.test(body) && ci && ci.write) out.push('*');
-  const W = Array.isArray(want) ? [...new Set(want.filter(x => typeof x === 'string'))] : [];
-  const grp = W.filter(x => /^[hdp]:/.test(x)).slice(0, 10), ids = W.filter(x => !/^[hdp]:/.test(x)).slice(0, 30);   // 3.42: @본부 · @부서(팀) · @파트
-  if (grp.length && ci && ci.write) for (const g of grp) { const nm = g.slice(2), col = { h: 'hq', d: 'dept', p: 'part' }[g[0]]; if (!nm || body.indexOf('@' + nm) < 0) continue; const ex = await R.db.prepare(`SELECT 1 AS x FROM users WHERE del=0 AND ${col}=? LIMIT 1`).bind(nm).first(); if (ex) out.push(g); }
-  if (ids.length) { const us = await usersExist(R.db, ids); us.forEach(x => { if (body.indexOf('@' + x.nm) >= 0) out.push(x.id); }); }
+  const out = [], dm = !!(ci && ci.kind === 'dm'), W = Array.isArray(want) ? [...new Set(want.filter(x => typeof x === 'string'))] : [];
+  if (!dm && /(^|\s)@채널(\s|$)/.test(body) && ci && ci.write) out.push('*');
+  const grp = dm ? [] : W.filter(x => /^[hdp]:/.test(x)).slice(0, 10), ids = W.filter(x => !/^[hdp]:/.test(x)).slice(0, 30);   // 3.42: @본부 · @부서(팀) · @파트(부서 › 파트)
+  if (!grp.length && !ids.length) return out.join(',');
+  const U = (await R.db.prepare(`SELECT id, nm, hq, dept, part FROM users WHERE del=0`).all()).results || [], names = new Set();
+  U.forEach(x => { names.add(x.nm); if (!dm) { if (x.hq) names.add(x.hq); if (x.dept) names.add(x.dept); if (x.part) names.add(x.part); } });
+  const hit = atHits(body, names);
+  if (grp.length && ci && ci.write) for (const g of grp) { const k = g[0], v = g.slice(2), nm = k === 'p' ? v.split(PSEP).pop() : v; if (!nm || !hit.has(nm)) continue;
+    if (U.some(x => k === 'h' ? x.hq === v : k === 'd' ? x.dept === v : x.part && partKey(x.dept, x.part) === g)) out.push(g); }
+  ids.forEach(id => { const x = U.find(y => y.id === id); if (x && hit.has(x.nm)) out.push(x.id); });
   return out.join(',');
 }
 async function pinSave(R, id, act) {
@@ -552,7 +564,7 @@ async function pinSave(R, id, act) {
   return J({ ok: true, on: !has });
 }
 async function listView(R, kind) {
-  const u = R.me, W = myChWhere(u, 'm'), G = [u.id].concat(u.hq ? ['h:' + u.hq] : [], u.dept ? ['d:' + u.dept] : [], u.part ? ['p:' + u.part] : []);   // 나 · 내 본부 · 부서 · 파트
+  const u = R.me, W = myChWhere(u, 'm'), G = [u.id].concat(u.hq ? ['h:' + u.hq] : [], u.dept ? ['d:' + u.dept] : [], u.part ? [partKey(u.dept, u.part)] : []);   // 나 · 내 본부 · 부서 · 파트
   const sql = kind === 'saved' ? `SELECT m.* FROM saves s JOIN msgs m ON m.id=s.msg LEFT JOIN channels c ON c.id=m.ch WHERE s.uid=? AND m.del=0 AND (${W.sql} OR c.kind='pub') ORDER BY s.t DESC LIMIT 100`
     : `SELECT m.* FROM msgs m WHERE m.del=0 AND m.uid<>? AND (${G.map(() => `',' || m.ment || ',' LIKE ?`).join(' OR ')} OR ',' || m.ment || ',' LIKE '%,*,%') AND ${W.sql} ORDER BY m.t DESC LIMIT 100`;
   const args = kind === 'saved' ? [u.id].concat(W.args) : [u.id].concat(G.map(x => '%,' + x + ',%'), W.args);
