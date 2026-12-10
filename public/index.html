@@ -1874,7 +1874,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 
 <header class="appbar" id="appbar">
  <div class="abrow">
-  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono" title="빌드 3.37.4 (2026-12-10)">v1.0</span><small id="seasonTag"></small></div>
+  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono" title="빌드 3.37.5 (2026-12-10)">v1.0</span><small id="seasonTag"></small></div>
   <nav class="grps" id="grps" aria-label="메뉴 그룹"><button data-g="home">홈</button><button data-g="sal">영업</button><button data-g="pln">기획</button><button data-g="ops">운항</button><button data-g="tra">운송</button><button data-g="mgt">경영</button><button data-g="ref">기준 정보</button></nav>
   <div class="abr"><span class="lvchip" id="lvChip" hidden></span><span class="savest" id="saveState">불러오는 중…</span><button class="abtn mebtn" id="meBtn" hidden title="내 계정 · 로그아웃" aria-haspopup="menu" aria-expanded="false" aria-controls="meMenu"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><circle cx="8" cy="5.2" r="3" fill="currentColor"/><path d="M2.5 14.5c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6z" fill="currentColor"/></svg> <span id="meNm"></span><svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true" class="mecar"><path d="M1.5 3.5 5 7l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="memenu" id="meMenu" role="menu" hidden><div class="mehd" id="meHd"></div><button type="button" role="menuitem" id="meAcct">내 계정 · 비밀번호 변경</button><button type="button" role="menuitem" class="meout" id="meOut">로그아웃</button></div><button class="abtn" id="teamBtn">팀 공유 <span id="teamSt" class="tst">연결 안 됨</span></button><button class="abtn" id="helpBtn">도움말</button><button class="abtn" id="fsBtn">전체 화면</button></div>
  </div>
@@ -2494,7 +2494,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
       </div>
       <div class="form span2">
         <h3>프로그램 정보</h3>
-        <p class="msg">SkyDesk Commercial <b>v1.0</b> · 빌드 3.37.4 (2026-12-10) · © ac-note.com. 화면 위쪽의 「v1.0」은 사용법 영상과 같은 공개판 번호이고, 빌드 번호는 고친 내용을 구분하는 관리용 번호입니다. 문의할 때는 빌드 번호를 함께 알려 주세요.</p>
+        <p class="msg">SkyDesk Commercial <b>v1.0</b> · 빌드 3.37.5 (2026-12-10) · © ac-note.com. 화면 위쪽의 「v1.0」은 사용법 영상과 같은 공개판 번호이고, 빌드 번호는 고친 내용을 구분하는 관리용 번호입니다. 문의할 때는 빌드 번호를 함께 알려 주세요.</p>
       </div>
       <div class="form span2">
         <h3>글자 크기</h3>
@@ -3854,7 +3854,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 </div>
 
 <script>
-window.SD_BUILD='3.37.4';
+window.SD_BUILD='3.37.5';
 /* 트리니티항공 공식 사이트 「운항 스케줄(전체)」 2026-11-27 조회분 + 2026-12-02 확인(인천공항 · 한국공항공사 실측 운항, AeroRoutes 발표):
    12-01 인천–마카오(TW641/642) · 제주–마카오(TW649/650) · 대구–간사이–괌(TW509/510) 운항 시작, 12-01부터 지난 · 칭다오 화 · 목 시각 변경, 12-18 인천–고베(TW335/336).
    간사이 · 괌 쪽 시각 중 실측이 없는 값(509 간사이 출발 · 괌 도착, 510 괌 출발 · 간사이 도착 · 출발)은 공개 자료 기준 추정값.
@@ -4465,9 +4465,9 @@ function canRev(){if(openAll())return true;if(!rvReady())return false;const A=DB
 function admSig(A){let m=A.u||0,n=0;for(const id in A.users){n++;if((A.users[id].u||0)>m)m=A.users[id].u;}return n+':'+m+':'+(A.on?1:0)+':'+((A.rv&&A.rv.u)||0);}
 /* 3.37.2(S28-01): 자동 생성된 기본 메이커(3.37.1의 auto, 3.37.0이 만든 손대지 않은 기본값)는 받을 때도 시각 1로 본다 — 실제 변경 · 삭제를 덮지 않음 */
 let LG_MKDEF='';   // pinHash('MAKER', 기본값) — 시작 때 계산
-function admAutoLike(b){return !!b&&b.id==='MAKER'&&!b.del&&!b.tmp&&((!!b.auto&&(b.u||0)<=1)||(!!LG_MKDEF&&b.lid==='1'&&b.nm==='메이커'&&!b.dept&&!b.stn&&b.role==='A'&&(b.rev==null||b.rev===1)&&!b.rc&&b.pg==null&&b.pin===LG_MKDEF));}   /* 3.37.4(S29-01): 임시(초기화) · 시각이 1보다 큰 auto는 실제 변경 */
+function admAutoLike(b){return !!b&&b.id==='MAKER'&&!b.del&&!b.tmp&&!b.ed&&((!!b.auto&&(b.u||0)<=1)||(!!LG_MKDEF&&b.lid==='1'&&b.nm==='메이커'&&!b.dept&&!b.stn&&b.role==='A'&&(b.rev==null||b.rev===1)&&!b.rc&&b.pg==null&&b.pin===LG_MKDEF));}   /* 3.37.4(S29-01): 임시(초기화) · 시각이 1보다 큰 auto는 실제 변경. 3.37.5(S30-01): 사람이 저장한 기록(ed)은 기본값과 같아도 실제 변경 */
 function admUeff(b){return admAutoLike(b)?Math.min(b.u||0,1):(b&&b.u||0);}
-function mergeAdm(inc){if(!inc)return 0;const A=DB.adm=DB.adm||{on:0,u:0,users:{}};let n=0;const iu=inc.users||{},ik=Object.keys(iu),autoOnly=ik.length>0&&ik.every(k=>admAutoLike(iu[k])),hu=autoOnly?Math.min(inc.u||0,1):(inc.u||0);
+function mergeAdm(inc){if(!inc)return 0;const A=DB.adm=DB.adm||{on:0,u:0,users:{}};let n=0;const iu=inc.users||{},ik=Object.keys(iu),autoOnly=ik.length>0&&ik.every(k=>admAutoLike(iu[k])),hu=(autoOnly&&inc.gp==null)?Math.min(inc.u||0,1):(inc.u||0);   /* 3.37.5(S30-02): 명시적 gp가 있으면 발신 시각 그대로 */
   const lk=Object.keys(A.users||{}),la=(A.gp==null&&lk.length>0&&lk.every(k=>admAutoLike(A.users[k])))?Math.min(A.u||0,1):(A.u||0);   /* 3.37.4(S29-03): 로컬도 기본 계정만 있고 gp 미설정이면 자동 생성 시각 */
   if(hu>la){A.on=inc.on?1:0;A.u=hu;if(inc.gp==null)delete A.gp;else A.gp=inc.gp;n++;}   // 기본 계정만 든 자료는 계정 설정(gp 등)을 덮지 않음
   for(const id in iu){const a=A.users[id],b=iu[id];const bu=admUeff(b);if(!a||bu>admUeff(a)){A.users[id]=admAutoLike(b)?Object.assign({},b,{u:1,auto:1}):b;n++;}}
@@ -5489,7 +5489,7 @@ function renderUsers(){
   $('usTbl').innerHTML='<tr><th>ID</th><th>이름</th><th>부서</th><th>권한</th><th>담당 공항</th><th>매출</th><th>사용 화면</th><th>상태</th><th>수정 일시</th><th>관리</th></tr>'+(xs.map(x=>{const d=new Date(x.u||0);return `<tr><td class="c mono">${esc(x.lid||'–')}</td><td>${esc(x.nm)}</td><td>${esc(x.dept||'–')}</td><td class="c">${ROLE[x.role]}</td><td class="c mono">${x.role==='E'?esc(x.stn||'전체'):'전체'}</td><td class="c">${x.role==='A'||x.rev?'보기 · 입력':'–'}</td><td class="c" title="${x.role==='A'||x.pg==null?'':esc(x.pg.split(',').map(k=>PGN[k]||k).join(' · '))}">${x.role==='A'||x.pg==null?'전체':x.pg.split(',').filter(k=>PGN[k]&&!PGDER[k]).length+' / '+PAGES_SEL.length}</td><td class="c">${st(x)}</td><td class="c mono">${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}</td><td class="c nw">${adm?`<button class="btn sm" data-ue="${x.id}">수정</button> <button class="btn sm" data-up="${x.id}">비밀번호 초기화</button> <button class="btn sm danger" data-ud="${x.id}">삭제</button>`:'–'}</td></tr>`;}).join('')||'<tr><td colspan="10" class="c">등록된 사용자가 없습니다.</td></tr>');
   const admins=()=>Object.values(A.users).filter(x=>!x.del&&x.role==='A').length;
   $('usTbl').querySelectorAll('[data-ue]').forEach(b=>b.addEventListener('click',()=>{const x=A.users[b.dataset.ue];usEdit=x.id;$('usNm').value=x.nm;$('usDept').value=x.dept||'';$('usRole').value=x.role;$('usStn').value=x.stn||'';$('usRev').checked=!!x.rev;pgSet('usPg',x.pg);$('usEditing').textContent=`— ${x.lid||''} 「${x.nm}」 수정 중`;$('usMsg').textContent='ID와 비밀번호는 그대로 유지됩니다.';$('usIss').hidden=true;renderUsers();}));
-  $('usTbl').querySelectorAll('[data-up]').forEach(b=>arm(b,async()=>{const x=A.users[b.dataset.up],pw=lgGenPw();if(typeof audLog==='function')audLog('reset',x,'비밀번호 초기화(관리자)');x.pin=await pinHash(x.id,pw);x.tmp=1;delete x.auto;x.u=Date.now();dirty();saveNow();renderTeam();usIssued(x,pw,'비밀번호를 초기화했습니다');},()=>{const x=A.users[b.dataset.up];return `「${x.nm}」(${x.lid||''})의 비밀번호를 초기화하고 임시 비밀번호를 새로 발급합니다. 지금 비밀번호는 쓸 수 없게 됩니다. 진행하시겠습니까?`;}));
+  $('usTbl').querySelectorAll('[data-up]').forEach(b=>arm(b,async()=>{const x=A.users[b.dataset.up],pw=lgGenPw();if(typeof audLog==='function')audLog('reset',x,'비밀번호 초기화(관리자)');x.pin=await pinHash(x.id,pw);x.tmp=1;delete x.auto;x.ed=1;x.u=Date.now();dirty();saveNow();renderTeam();usIssued(x,pw,'비밀번호를 초기화했습니다');},()=>{const x=A.users[b.dataset.up];return `「${x.nm}」(${x.lid||''})의 비밀번호를 초기화하고 임시 비밀번호를 새로 발급합니다. 지금 비밀번호는 쓸 수 없게 됩니다. 진행하시겠습니까?`;}));
   $('usTbl').querySelectorAll('[data-ud]').forEach(b=>arm(b,()=>{const x=A.users[b.dataset.ud];if(x.role==='A'&&admins()<=1){$('usMsg').textContent='마지막 관리자는 삭제할 수 없습니다. 다른 관리자를 먼저 발급하세요.';return;}if(x.id===u().uid){$('usMsg').textContent='지금 로그인한 본인 계정은 삭제할 수 없습니다.';return;}x.del=1;x.u=Date.now();if(usEdit===x.id){usEdit=null;$('usEditing').textContent='';}dirty();saveNow();renderTeam();$('usMsg').textContent=`「${x.nm}」(${x.lid||''}) 삭제됨 — 이 ID로는 더 이상 로그인할 수 없습니다.`;},()=>{const x=A.users[b.dataset.ud];return `사용자 「${x.nm}」(${x.lid||''}) — ${DELQ}`;}));
 }
 /* 발급 정보(ID · 임시 비밀번호) — 이 화면에서 한 번만 보여 줌 */
@@ -5528,7 +5528,7 @@ function initTeam(){
   $('usSave').addEventListener('click',async()=>{const A=DB.adm,m=$('usMsg'),nm=$('usNm').value.trim(),dept=$('usDept').value.trim(),first=!A.on,role=first?'A':$('usRole').value;if(myRole()!=='A')return;if(!nm){m.textContent='이름을 입력해 주세요.';return;}if(role!=='A'&&pgGet('usPg')===''){m.textContent='사용 화면을 하나 이상 선택해 주세요.';return;}
     if(Object.values(A.users).some(x=>!x.del&&x.nm===nm&&x.id!==usEdit)){m.textContent='같은 이름이 이미 있습니다. 입력 기록에 이름이 남으므로 구분되게 넣어 주세요(예: 김민수(영업)).';return;}
     const old=usEdit&&A.users[usEdit],id=old?old.id:lgNewId();if(old&&old.role==='A'&&role!=='A'&&Object.values(A.users).filter(x=>!x.del&&x.role==='A').length<=1){m.textContent='관리자가 한 명뿐이라 권한을 변경할 수 없습니다.';return;}
-    const x=A.users[id]=Object.assign(old||{},{id,lid:(old&&old.lid)||lgNextLid(),nm,dept,role,stn:$('usStn').value.toUpperCase().split(/[^A-Z]+/).filter(Boolean).join(', '),rev:$('usRev').checked?1:0,pg:pgGet('usPg'),u:Date.now()});delete x.auto;
+    const x=A.users[id]=Object.assign(old||{},{id,lid:(old&&old.lid)||lgNextLid(),nm,dept,role,stn:$('usStn').value.toUpperCase().split(/[^A-Z]+/).filter(Boolean).join(', '),rev:$('usRev').checked?1:0,pg:pgGet('usPg'),u:Date.now()});delete x.auto;x.ed=1;
     let pw=null,rc=null;if(!old){pw=lgGenPw();x.pin=await pinHash(id,pw);x.tmp=1;if(role==='A'){rc=lgGenRc();x.rc=await lgRcHash(x,rc);}}
     if(first){A.on=1;A.u=Date.now();u().uid=id;u().me=nm;u().pin=x.pin;AUTH.ok=true;meBtnSet();}if(old&&old.id===u().uid){u().me=nm;meBtnSet();}usClear();dirty();saveNow();renderTeam();
     if(typeof audLog==='function')audLog(old?'perm':'issue',x,old?`계정 수정 — 권한 ${ROLE[role]} · 담당 ${x.stn||'전체'} · 매출 ${x.rev?'보기':'안 봄'} · 화면 ${x.pg==null||x.pg===''?'전체':x.pg.split(',').length+'개'}`:`ID 발급 — ${ROLE[role]}`);
@@ -5630,7 +5630,7 @@ function renderAcct(){const x=AUTH.ok?meUser():null;if(!x){$('acInfo').innerHTML
   $('acRcF').hidden=x.role!=='A';}
 async function acPwChange(){const x=meUser(),m=$('acMsg');if(!x)return;const p0=$('acP0').value,p1=$('acP1').value,p2=$('acP2').value;
   if(x.pin&&await pinHash(x.id,p0)!==x.pin){m.textContent='현재 비밀번호가 맞지 않습니다.';return;}if(p1.length<6){m.textContent='새 비밀번호는 6자 이상으로 정해 주세요.';return;}if(p1!==p2){m.textContent='새 비밀번호 확인이 일치하지 않습니다.';return;}
-  x.pin=await pinHash(x.id,p1);delete x.tmp;delete x.auto;x.u=Date.now();u().pin=x.pin;lgSessSet(x,lgKept());if(typeof audLog==='function')audLog('pw',x,'비밀번호 변경(본인)');['acP0','acP1','acP2'].forEach(k=>$(k).value='');dirty();saveNow();m.textContent='비밀번호를 바꿨습니다. 다음 로그인부터 새 비밀번호를 씁니다.';}
+  x.pin=await pinHash(x.id,p1);delete x.tmp;delete x.auto;x.ed=1;x.u=Date.now();u().pin=x.pin;lgSessSet(x,lgKept());if(typeof audLog==='function')audLog('pw',x,'비밀번호 변경(본인)');['acP0','acP1','acP2'].forEach(k=>$(k).value='');dirty();saveNow();m.textContent='비밀번호를 바꿨습니다. 다음 로그인부터 새 비밀번호를 씁니다.';}
 async function acRcNew(){const x=meUser();if(!x||x.role!=='A')return;const rc=lgGenRc();x.rc=await lgRcHash(x,rc);x.u=Date.now();dirty();saveNow();$('acRcMsg').innerHTML=`새 복구 코드: <b class="mono">${rc}</b> — 이 화면을 닫으면 다시 볼 수 없습니다. 따로 적어 두세요. <button class="btn sm" id="acRcCp">복사</button>`;
   $('acRcCp').onclick=()=>clip(`SkyDesk Commercial 관리자 복구 코드\nID: ${x.lid}\n복구 코드: ${rc}`).then(()=>{$('acRcCp').textContent='복사됨';}).catch(()=>{});}
 function lgWire(){if(LG.wired)return;LG.wired=1;
