@@ -1874,7 +1874,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 
 <header class="appbar" id="appbar">
  <div class="abrow">
-  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono" title="빌드 3.37.7 (2026-12-10)">v1.0</span><small id="seasonTag"></small></div>
+  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono" title="빌드 3.37.8 (2026-12-10)">v1.0</span><small id="seasonTag"></small></div>
   <nav class="grps" id="grps" aria-label="메뉴 그룹"><button data-g="home">홈</button><button data-g="sal">영업</button><button data-g="pln">기획</button><button data-g="ops">운항</button><button data-g="tra">운송</button><button data-g="mgt">경영</button><button data-g="ref">기준 정보</button></nav>
   <div class="abr"><span class="lvchip" id="lvChip" hidden></span><span class="savest" id="saveState">불러오는 중…</span><button class="abtn mebtn" id="meBtn" hidden title="내 계정 · 로그아웃" aria-haspopup="menu" aria-expanded="false" aria-controls="meMenu"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><circle cx="8" cy="5.2" r="3" fill="currentColor"/><path d="M2.5 14.5c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6z" fill="currentColor"/></svg> <span id="meNm"></span><svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true" class="mecar"><path d="M1.5 3.5 5 7l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="memenu" id="meMenu" role="menu" hidden><div class="mehd" id="meHd"></div><button type="button" role="menuitem" id="meAcct">내 계정 · 비밀번호 변경</button><button type="button" role="menuitem" class="meout" id="meOut">로그아웃</button></div><button class="abtn" id="teamBtn">팀 공유 <span id="teamSt" class="tst">연결 안 됨</span></button><button class="abtn" id="helpBtn">도움말</button><button class="abtn" id="fsBtn">전체 화면</button></div>
  </div>
@@ -2494,7 +2494,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
       </div>
       <div class="form span2">
         <h3>프로그램 정보</h3>
-        <p class="msg">SkyDesk Commercial <b>v1.0</b> · 빌드 3.37.7 (2026-12-10) · © ac-note.com. 화면 위쪽의 「v1.0」은 공개판 번호이고, 빌드 번호는 고친 내용을 구분하는 관리용 번호입니다. 문의할 때는 빌드 번호를 함께 알려 주세요.</p>
+        <p class="msg">SkyDesk Commercial <b>v1.0</b> · 빌드 3.37.8 (2026-12-10) · © ac-note.com. 화면 위쪽의 「v1.0」은 공개판 번호이고, 빌드 번호는 고친 내용을 구분하는 관리용 번호입니다. 문의할 때는 빌드 번호를 함께 알려 주세요.</p>
       </div>
       <div class="form span2">
         <h3>글자 크기</h3>
@@ -3203,7 +3203,8 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
         <h3>처음 연결하기</h3>
         <ol><li>로그인한 뒤 「팀 공유 → 연결」 탭 ① 「공유 폴더 선택」으로 폴더를 선택합니다. 사내 공유 드라이브, 또는 PC에 동기화되는 OneDrive · SharePoint · Teams 폴더면 됩니다. 브라우저에서 폴더 수정 권한을 요청하면 허용합니다.</li>
         <li>다른 사람도 각자 PC에서 같은 폴더를 선택합니다. 맨 위 「팀 공유」 단추에 「연결됨 · 함께 n명」이 나옵니다.</li>
-        <li>프로그램을 다시 열었을 때 「다시 연결 필요」가 보이면 눌러서 「공유 폴더 재연결」을 누릅니다.</li></ol>
+        <li>프로그램을 다시 열었을 때 「다시 연결 필요」가 보이면 눌러서 「공유 폴더 재연결」을 누릅니다.</li>
+        <li><b>다른 폴더로 바꿀 때</b>: 「연결 끊기」 뒤 「공유 폴더 선택」으로 새 폴더를 고르면, 새 폴더에 내 입력 파일 · 계정 파일(관리자)을 처음부터 다시 씁니다. 이전 폴더에 쓰던 중이었으면 그 쓰기가 끝난 뒤 새 폴더를 자동으로 다시 동기화합니다(3.37.8). 이전 폴더의 늦게 끝난 작업은 새 폴더의 상태에 섞이지 않습니다.</li></ol>
         <p>OneDrive처럼 동기화되는 폴더는 다른 사람 화면에 나오기까지 수십 초에서 1~2분이 걸릴 수 있습니다. 사내 공유 드라이브는 거의 바로 반영됩니다. 폴더 안의 파일(입력_, 대장_, 복구_, 접속_, _관리, _기준스케줄)은 삭제하거나 직접 수정하지 마세요. 예약 기록은 「입력_이름_기기_출발 월_기준 월」 파일로 나뉘어 있어, 오늘 입력한 값은 이번 달 기준의 작은 파일에만 다시 저장됩니다. 실수로 내 파일이 삭제되어도 다음 동기화 때 이 컴퓨터의 자료로 다시 생성됩니다.</p>
         <h3>로그인 · 계정</h3>
         <ul><li>프로그램을 열면 <b>로그인 화면</b>이 먼저 나옵니다. 관리자가 발급한 <b>ID</b>(SD0001 형식)와 비밀번호로 로그인하면 홈 화면이 열립니다. 회원 가입은 없고, 관리자가 발급한 계정만 쓸 수 있습니다.</li>
@@ -3854,7 +3855,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 </div>
 
 <script>
-window.SD_BUILD='3.37.7';
+window.SD_BUILD='3.37.8';
 /* 트리니티항공 공식 사이트 「운항 스케줄(전체)」 2026-11-27 조회분 + 2026-12-02 확인(인천공항 · 한국공항공사 실측 운항, AeroRoutes 발표):
    12-01 인천–마카오(TW641/642) · 제주–마카오(TW649/650) · 대구–간사이–괌(TW509/510) 운항 시작, 12-01부터 지난 · 칭다오 화 · 목 시각 변경, 12-18 인천–고베(TW335/336).
    간사이 · 괌 쪽 시각 중 실측이 없는 값(509 간사이 출발 · 괌 도착, 510 괌 출발 · 간사이 도착 · 출발)은 공개 자료 기준 추정값.
@@ -5405,7 +5406,7 @@ function openDash(){if(!canPage('dash'))return;const D=u().ds,so=`<option value=
 function closeDash(){$('dash').hidden=true;tipHide();dirty();refresh();}
 
 /* ── 팀 공유: 공유 폴더에 사람마다 자기 파일 ── */
-let hub=null,hubBusy=false,hubT=null,usEdit=null;
+let hub=null,hubBusy=false,hubT=null,usEdit=null,hubGen=0,hubAgain=false;const HUB_STALE={stale:1};   /* 3.37.8(S33-01): 연결 세대 — 폴더를 바꾸면 이전 연결 작업의 완료가 새 연결 상태를 갱신하지 않음 */
 const HS={seen:{},wrote:{},beat:0,online:[],files:0,master:null,admSig:'',last:0};
 const canDir=()=>typeof window.showDirectoryPicker==='function';
 async function pinHash(id,pin){const s='tw|'+id+'|'+pin;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}catch(e){return 'f'+Math.round(hash(s)*4294967295).toString(16);}}
@@ -5423,18 +5424,18 @@ function teamUI(msg,warn){try{pgGuard();}catch(e){}
   const mv=DB.masterV?new Date(DB.masterV):null,newer=HS.master&&HS.master.v>(DB.masterV||0);$('msAuto').checked=!!u().autoMaster;$('msGet').hidden=!newer;$('msPub').disabled=!on||myRole()!=='A';
   $('msMsg').textContent=newer?`새 팀 기준(${HS.master.by||'이름 없음'})이 등록되어 있습니다. 「즉시 수신」를 누르면 반영됩니다.`:mv?`팀 기준 ${DB.masterBy||''} · ${pad(mv.getMonth()+1)}-${pad(mv.getDate())} ${pad(mv.getHours())}:${pad(mv.getMinutes())} 버전을 사용 중입니다.`:on?'아직 팀 기준을 올린 사람이 없습니다. 각자 프로그램에 저장된 스케줄을 사용합니다.':'공유 폴더를 연결하면 사용할 수 있습니다.';
 }
-async function hubWrite(name,obj){const fh=await hub.getFileHandle(name,{create:true}),w=await fh.createWritable();await w.write(JSON.stringify(obj));await w.close();try{const f=await fh.getFile();HS.seen[name]=f.lastModified+':'+f.size;}catch(e){}}
+async function hubWrite(name,obj,H=hub,g=hubGen){const fh=await H.getFileHandle(name,{create:true}),w=await fh.createWritable();await w.write(JSON.stringify(obj));await w.close();try{const f=await fh.getFile();if(g===hubGen)HS.seen[name]=f.lastModified+':'+f.size;}catch(e){}}
 function masterIn(m){applyMaster(m);fillSelects();fillPickers();renderCfg();renderPats();}
 async function hubSync(){
-  if(!hub||hubBusy)return;hubBusy=true;if(!u().dev)u().dev=Math.random().toString(36).slice(2,6).padEnd(4,'0');const me=u().me,dev=u().dev,now=Date.now(),mine=safeNm(me)+'_'+dev;let n=0,files=0,wrote=0;const online=[],present=new Set(),oldMine=[],people=new Set();
+  if(!hub||hubBusy)return;hubBusy=true;const H=hub,g=hubGen,ck=()=>{if(g!==hubGen)throw HUB_STALE;};if(!u().dev)u().dev=Math.random().toString(36).slice(2,6).padEnd(4,'0');const me=u().me,dev=u().dev,now=Date.now(),mine=safeNm(me)+'_'+dev;let n=0,files=0,wrote=0;const online=[],present=new Set(),oldMine=[],people=new Set();
   try{
-    for await(const h of hub.values()){if(h.kind!=='file'||!/\.json$/.test(h.name))continue;const nm=h.name;
-      if(nm.indexOf('접속_')===0){const f=await h.getFile(),who=nm.slice(3,-5);if(who!==mine&&now-f.lastModified<150000){let by=who.replace(/_[a-z0-9]{4}$/,'');try{by=JSON.parse(await f.text()).by||by;}catch(e){}online.push(by);}continue;}
+    for await(const h of H.values()){if(h.kind!=='file'||!/\.json$/.test(h.name))continue;const nm=h.name;
+      if(nm.indexOf('접속_')===0){const f=await h.getFile();ck();const who=nm.slice(3,-5);if(who!==mine&&now-f.lastModified<150000){let by=who.replace(/_[a-z0-9]{4}$/,'');try{by=JSON.parse(await f.text()).by||by;}catch(e){}online.push(by);}continue;}
       if(!/^(입력_|대장_|복구_|_관리|_기준스케줄)/.test(nm))continue;files++;present.add(nm);
       {const pm=/^(?:입력|대장)_(.+?)_[a-z0-9]{4}(?:_|\.json)/.exec(nm)||/^복구_(.+?)_\d{4}-\d{2}-\d{2}\.json$/.exec(nm);if(pm)people.add(pm[1]);}
       if(new RegExp('^입력_'+mine.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'_\\d{4}-\\d{2}\\.json$').test(nm))oldMine.push(nm);   // 예전 방식(출발 월만) 내 파일 → 새 파일을 쓴 뒤 정리
-      const f=await h.getFile(),sig=f.lastModified+':'+f.size;if(HS.seen[nm]===sig)continue;
-      let o;try{o=JSON.parse(await f.text());}catch(e){continue;}   // 동기화가 덜 끝난 파일은 다음 차례에 다시 읽음
+      const f=await h.getFile();ck();const sig=f.lastModified+':'+f.size;if(HS.seen[nm]===sig)continue;
+      let o;try{o=JSON.parse(await f.text());}catch(e){ck();continue;}ck();   // 동기화가 덜 끝난 파일은 다음 차례에 다시 읽음
       HS.seen[nm]=sig;
       if(o.type==='tw-hub-adm'){n+=mergeAdm(o.adm);HS.admSig=admSig(o.adm);}
       else if(o.type==='tw-hub-master')HS.master=o;
@@ -5442,20 +5443,21 @@ async function hubSync(){
     }
     if(HS.master&&HS.master.v>(DB.masterV||0)&&u().autoMaster){masterIn(HS.master);n++;}
     HS.people=people;
-    if(await rvAfter())n++;   // 받은 잠금 설정 반영 · 잠긴 매출 풀기 · 내 평문 잠그기
+    if(await rvAfter())n++;ck();   // 받은 잠금 설정 반영 · 잠긴 매출 풀기 · 내 평문 잠그기
     // 내 파일이 폴더에서 없어졌으면(누가 삭제) 다시 씀
     for(const nm in HS.wrote)if(!present.has(nm)){delete HS.wrote[nm];HS.full=true;}
     if(me){const F=salesFlag(),full=HS.full||F.HALL,only=full?null:new Set(F.HDM);F.HDM.clear();
-      try{const out=hubFiles(me,dev,only);for(const nm in out){const o=out[nm],sig=o.n+':'+o.mu+':'+(o.h||0)+(o.mkSig?'\u0003'+o.mkSig:'');if(HS.wrote[nm]===sig||(!o.n&&!HS.wrote[nm]))continue;await hubWrite(nm,rvOutData(o,true));HS.wrote[nm]=sig;wrote++;}}
+      try{const out=hubFiles(me,dev,only);for(const nm in out){const o=out[nm],sig=o.n+':'+o.mu+':'+(o.h||0)+(o.mkSig?'\u0003'+o.mkSig:'');if(HS.wrote[nm]===sig||(!o.n&&!HS.wrote[nm]))continue;await hubWrite(nm,rvOutData(o,true),H,g);ck();HS.wrote[nm]=sig;wrote++;}}
       catch(e){if(only)only.forEach(p=>F.HDM.add(p));else HS.full=true;throw e;}
-      if(full){HS.full=false;F.HALL=false;for(const nm of oldMine){try{await hub.removeEntry(nm);delete HS.seen[nm];}catch(e){}}}
-      if(now-HS.beat>60000){await hubWrite('접속_'+mine+'.json',{at:now,by:me});HS.beat=now;}
-      if((DB.adm.u||DB.adm.rv)&&myRole()==='A'&&admSig(DB.adm)!==HS.admSig){const snap=JSON.parse(JSON.stringify(DB.adm)),sg=admSig(snap);await hubWrite('_관리.json',{type:'tw-hub-adm',ver:1,adm:snap});HS.admSig=sg;}   /* 3.37.7(S32-01): 쓸 내용과 서명을 같은 시점에 고정 — 쓰는 동안 바뀐 것은 다음 동기화에서 씀 */}
+      if(full){HS.full=false;F.HALL=false;for(const nm of oldMine){try{await H.removeEntry(nm);}catch(e){}ck();delete HS.seen[nm];}}
+      if(now-HS.beat>60000){await hubWrite('접속_'+mine+'.json',{at:now,by:me},H,g);ck();HS.beat=now;}
+      if((DB.adm.u||DB.adm.rv)&&myRole()==='A'&&admSig(DB.adm)!==HS.admSig){const snap=JSON.parse(JSON.stringify(DB.adm)),sg=admSig(snap);await hubWrite('_관리.json',{type:'tw-hub-adm',ver:1,adm:snap},H,g);ck();HS.admSig=sg;}   /* 3.37.7(S32-01): 쓸 내용과 서명을 같은 시점에 고정 — 쓰는 동안 바뀐 것은 다음 동기화에서 씀 */}
     HS.online=online;HS.files=files;HS.last=now;const d=new Date();
     teamUI(`연결됨 · ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())} 동기화${n?` · 받은 변경 ${n}건`:''}${wrote?` · 내 파일 ${wrote}개 올림`:''}${me?'':' · 이름을 설정해야 내 입력이 공유됩니다'}`,!me);
     if(n)afterMerge();
-  }catch(e){const na=e&&(e.name==='NotAllowedError'||e.name==='SecurityError');if(na){hub=null;$('hbRe').hidden=false;}teamUI(na?'폴더 접근 권한이 해제되었습니다. 「공유 폴더 재연결」을 눌러 주세요.':'공유 폴더에서 읽기 또는 쓰기에 실패했습니다. 폴더가 열리는지 확인해 주세요. 잠시 후 다시 시도합니다.',1);}
-  finally{hubBusy=false;}
+  }catch(e){if(e===HUB_STALE||g!==hubGen){if(n)afterMerge();return;}   /* 이전 연결의 작업 — 받은 자료만 반영하고 연결 상태는 건드리지 않음 */
+    const na=e&&(e.name==='NotAllowedError'||e.name==='SecurityError');if(na){hub=null;$('hbRe').hidden=false;}teamUI(na?'폴더 접근 권한이 해제되었습니다. 「공유 폴더 재연결」을 눌러 주세요.':'공유 폴더에서 읽기 또는 쓰기에 실패했습니다. 폴더가 열리는지 확인해 주세요. 잠시 후 다시 시도합니다.',1);}
+  finally{hubBusy=false;if(hubAgain&&hub){hubAgain=false;setTimeout(hubSync,0);}}   /* 진행 중 작업 때문에 새 연결의 첫 동기화를 건너뛰었으면 끝난 뒤 다시 실행 */
 }
 function enKeep(){const a=document.activeElement;if(a&&a.tagName==='INPUT'&&$('enTbl').contains(a)){const k=a.dataset.k,row=a.dataset.row,v=a.value;renderEntry();const nx=[...$('enTbl').querySelectorAll('input')].find(i=>k?i.dataset.k===k:i.dataset.row===row);if(nx){nx.value=v;nx.focus();}}else renderEntry();}
 function afterMerge(){clearTimeout(saveT);saveT=setTimeout(saveNow,300);fillRev();supOnMerge();try{ntcBar();if(!$("pAdm").hidden)renderAdm();}catch(e){}
@@ -5472,7 +5474,7 @@ async function hubRecover(){const m=$('thinMsg');if(!hub){m.textContent='팀 공
   if(!names.length){m.textContent='공유 폴더에서 누락된 입력자 기록이 없습니다. 모든 입력자의 파일이 폴더에 있습니다.';return;}
   try{for(const nm of names)await hubWrite(nm,rvOutData(files[nm],true));m.textContent=`복구 파일 ${names.length}개를 공유 폴더에 만들었습니다: ${names.map(x=>x.replace(/^복구_|_\d{4}-\d{2}-\d{2}\.json$/g,'')).join(', ')}. 다른 사람 프로그램에도 다음 동기화 때 합쳐집니다.`;}
   catch(e){m.textContent='복구 파일을 저장하지 못했습니다. 공유 폴더 연결을 확인해 주세요.';}}
-async function hubLink(h){hub=h;HS.seen={};HS.wrote={};HS.beat=0;HS.admSig='';HS.full=true;try{await Store.set('hubH',h);}catch(e){}if(u().me)claimMine(u().me);teamUI('연결 중…');await hubSync();}
+async function hubLink(h){hub=h;hubGen++;if(hubBusy)hubAgain=true;HS.seen={};HS.wrote={};HS.beat=0;HS.admSig='';HS.full=true;try{await Store.set('hubH',h);}catch(e){}if(u().me)claimMine(u().me);teamUI('연결 중…');await hubSync();}
 // 사용 화면 체크 칸: 모두 선택 = 제한 없음(undefined)
 function pgFill(){for(const id of ['usPg','gpPg']){const el=$(id);if(el.dataset.ok)continue;el.dataset.ok='1';el.insertAdjacentHTML('beforeend',PAGES_SEL.map(k=>`<label class="chk"><input type="checkbox" data-pg="${k}" checked> ${k==='stn'?'지점 현황 · 보고 · 성과 · 정기 업무':PGN[k]}</label>`).join(''));}}
 function pgSet(id,v){pgFill();const set=v==null?null:v.split(',');$(id).querySelectorAll('[data-pg]').forEach(i=>i.checked=!set||set.includes(i.dataset.pg));}
@@ -5516,7 +5518,7 @@ function initTeam(){
   if(!canDir()){$('hbPick').disabled=true;$('hbMsg').textContent='이 화면(또는 브라우저)에서는 공유 폴더를 사용할 수 없습니다. PC에 저장한 프로그램 파일을 크롬이나 엣지로 열어 주세요. 그동안은 「예약 입력 → 엑셀 · 파일 · 집계」의 「파일로 주고받기」를 사용할 수 있습니다.';}
   $('hbPick').addEventListener('click',async()=>{if(!u().me||(lgHasAcc()&&!loggedIn())){if(lgHasAcc()){teamUI('먼저 로그인해 주세요.',1);return;}return lgFromHub(true);}try{const h=await window.showDirectoryPicker({mode:'readwrite',id:'twhub'});await hubLink(h);}catch(e){if(e&&e.name!=='AbortError')teamUI('폴더를 열지 못했습니다. 쓰기 권한이 있는 폴더인지 확인해 주세요.',1);}});
   $('hbRe').addEventListener('click',async()=>{try{const h=await Store.get('hubH');if(!h)throw 0;if((await h.requestPermission({mode:'readwrite'}))!=='granted')throw 0;$('hbRe').hidden=true;await hubLink(h);}catch(e){$('hbRe').hidden=true;teamUI('다시 연결하지 못했습니다. 「공유 폴더 선택」으로 폴더를 다시 선택해 주세요.',1);}});
-  $('hbOff').addEventListener('click',async()=>{try{await hub.removeEntry('접속_'+safeNm(u().me)+'_'+u().dev+'.json');}catch(e){}hub=null;HS.online=[];try{await Store.set('hubH',null);}catch(e){}teamUI('공유 폴더 연결을 끊었습니다. 지금까지 받은 자료는 이 컴퓨터에 남아 있습니다.');});
+  $('hbOff').addEventListener('click',async()=>{try{await hub.removeEntry('접속_'+safeNm(u().me)+'_'+u().dev+'.json');}catch(e){}hub=null;hubGen++;hubAgain=false;HS.online=[];try{await Store.set('hubH',null);}catch(e){}teamUI('공유 폴더 연결을 끊었습니다. 지금까지 받은 자료는 이 컴퓨터에 남아 있습니다.');});
   $('hbNow').addEventListener('click',hubSync);
   $('msAuto').addEventListener('change',e=>{u().autoMaster=e.target.checked?1:0;dirty();if(e.target.checked)hubSync();});
   $('msGet').addEventListener('click',()=>{if(HS.master){masterIn(HS.master);dirty();teamUI();}});
