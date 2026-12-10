@@ -2,7 +2,7 @@
 // 설계: 인계/Garrula_서버보안_설계서_v1_2026-12-10.md
 // 표준 Request/Response와 DB 어댑터(prepare · bind · first · all · run · batch)만 사용 → 사내 서버(Node.js)로 옮길 수 있음.
 // SQL은 SQLite · PostgreSQL 공통 문법(예외: audit의 AUTOINCREMENT — PostgreSQL은 SERIAL).
-const VER = 4, PW_ITER = 100000, IDLE = 12 * 3600e3, KEEP = 14 * 864e5, NOKEEP = 24 * 3600e3, TOUCH = 5 * 60e3;
+const VER = 5, PW_ITER = 100000, IDLE = 12 * 3600e3, KEEP = 14 * 864e5, NOKEEP = 24 * 3600e3, TOUCH = 5 * 60e3;
 const REACT = ['ok', '👍', '✅', '👀', '🙏', '🎉', '❤️', '😂', '😮', '😢', '🔥', '💯', '👏', '🙇', '🆗', '⏰', '📌', '🚀'], STATUS = ['', 'meet', 'out', 'trip', 'off', 'away', 'focus'], CARDK = ['aog', 'cnl', 'dly', 'ok'];
 const COMMON = ['12345678', '123456789', '1234567890', 'password', 'password1', 'qwerty123', '11111111', '00000000', 'abcd1234', 'qwertyui', '1q2w3e4r', 'iloveyou'];
 const enc = new TextEncoder(), G = { ok: 0 };
@@ -43,7 +43,8 @@ const SCHEMA = [
 ];
 const ALTER = [`ALTER TABLE users ADD COLUMN hq TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN mob TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN mob_open INTEGER DEFAULT 0`,   // 2차
   `ALTER TABLE users ADD COLUMN st TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN st_txt TEXT DEFAULT ''`, `ALTER TABLE ch_mem ADD COLUMN mute INTEGER DEFAULT 0`, `ALTER TABLE msgs ADD COLUMN ment TEXT DEFAULT ''`,   // 3.41: 상태 · 알림 끄기 · 언급
-  `ALTER TABLE users ADD COLUMN part TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN seen INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN idle INTEGER DEFAULT 0`];   // 3.42: 파트 · 접속 표시   // 3.41: 상태 · 알림 끄기 · 언급   // 2차(VER 2): 본부 · 개인 휴대폰
+  `ALTER TABLE users ADD COLUMN part TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN seen INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN idle INTEGER DEFAULT 0`,   // 3.42: 파트 · 접속 표시
+  `ALTER TABLE msgs ADD COLUMN mord TEXT DEFAULT ''`];   // 3.42.3: 언급 자리별 대상(글을 고칠 때 어느 @가 누구였는지)   // 3.42: 파트 · 접속 표시   // 3.41: 상태 · 알림 끄기 · 언급   // 2차(VER 2): 본부 · 개인 휴대폰
 async function schema(db) {
   if (G.ok) return;
   let v = null; try { v = await db.prepare(`SELECT v FROM meta WHERE k='ver'`).first(); } catch (e) { v = null; }
@@ -206,7 +207,7 @@ function myChWhere(u, alias) {   // (ch IN fixed OR ch IN 내가 멤버인 채�
   const f = fixedOf(u), col = (alias ? alias + '.' : '') + 'ch';
   return { sql: `(${col} IN (${f.map(() => '?').join(',')}) OR ${col} IN (SELECT ch FROM ch_mem WHERE uid=? AND mem=1))`, args: f.concat([u.id]) };
 }
-function msgOut(r, re) { return { id: r.id, ch: r.ch, uid: r.uid, p: r.parent || '', x: r.del ? '' : (r.body || ''), cd: r.del || !r.card ? null : JSON.parse(r.card), t: r.t, ev: r.ev, ed: r.edited ? 1 : 0, del: r.del ? 1 : 0, ment: r.del ? '' : (r.ment || ''), re: re || {} }; }
+function msgOut(r, re) { return { id: r.id, ch: r.ch, uid: r.uid, p: r.parent || '', x: r.del ? '' : (r.body || ''), cd: r.del || !r.card ? null : JSON.parse(r.card), t: r.t, ev: r.ev, ed: r.edited ? 1 : 0, del: r.del ? 1 : 0, ment: r.del ? '' : (r.ment || ''), mo: r.del ? '' : (r.mord || ''), re: re || {} }; }
 async function reactsFor(R, where, args) {
   const rs = (await R.db.prepare(`SELECT r.msg, r.uid, r.k FROM reacts r JOIN msgs m ON m.id=r.msg WHERE ${where}`).bind(...args).all()).results || [], out = {};
   for (const x of rs) { const o = out[x.msg] || (out[x.msg] = {}); (o[x.k] || (o[x.k] = [])).push(x.uid); }
@@ -273,7 +274,7 @@ async function hist(R, ch) {
 async function sysMsg(db, ch, text, extra) { return putMsg(db, Object.assign({ ch, uid: 'sys', body: text }, extra || {})); }
 async function putMsg(db, o) {
   const id = o.id || rid('m'), t = o.t || now();
-  await db.prepare(`INSERT INTO msgs(id, ch, uid, parent, body, card, ckey, demo, ment, t, ev) VALUES(?,?,?,?,?,?,?,?,?,?,(SELECT COALESCE(MAX(ev), 0) + 1 FROM msgs))`).bind(id, o.ch, o.uid, N(o.parent || null), o.body || '', o.card ? JSON.stringify(o.card) : null, N(o.ckey || null), o.demo ? 1 : 0, o.ment || '', t).run();
+  await db.prepare(`INSERT INTO msgs(id, ch, uid, parent, body, card, ckey, demo, ment, mord, t, ev) VALUES(?,?,?,?,?,?,?,?,?,?,?,(SELECT COALESCE(MAX(ev), 0) + 1 FROM msgs))`).bind(id, o.ch, o.uid, N(o.parent || null), o.body || '', o.card ? JSON.stringify(o.card) : null, N(o.ckey || null), o.demo ? 1 : 0, o.ment || '', o.mord || '', t).run();
   return id;
 }
 async function usersExist(db, ids) { if (!ids.length) return []; const r = (await db.prepare(`SELECT id, nm FROM users WHERE del=0 AND id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all()).results || []; return r; }
@@ -330,7 +331,7 @@ async function post(R) {
   if (await rateMsg(R)) return E('잠시 후 다시 보내 주세요(1분에 30개까지).', 429);
   if (parent) { const pp = await R.db.prepare(`SELECT ch, parent FROM msgs WHERE id=?`).bind(parent).first(); if (!pp || pp.ch !== ch || pp.parent) return E('답글을 달 글을 찾을 수 없습니다.'); }
   if (!ci.fixed && !ci.mem && ci.kind === 'pub') { await join(R.db, ch, u.id, now()); await bump(R.db).run(); }
-  const id = await putMsg(R.db, { ch, uid: u.id, body, parent, ment: await mentions(R, body, b.ment, ci) });
+  const M = await mentions(R, body, b.ment, ci, Array.isArray(b.mord) ? b.mord : []), id = await putMsg(R.db, { ch, uid: u.id, body, parent, ment: M.ment, mord: M.mord });
   await R.db.prepare(`INSERT INTO ch_mem(ch, uid, mem, last_read, u) VALUES(?,?,?,?,?) ON CONFLICT(ch, uid) DO UPDATE SET last_read=excluded.last_read, u=excluded.u`).bind(ch, u.id, ci.fixed ? 0 : 1, now(), now()).run();
   if (ci.kind === 'dm') botDm(R, ch, id, body);
   const r = await R.db.prepare(`SELECT * FROM msgs WHERE id=?`).bind(id).first();
@@ -343,7 +344,7 @@ async function edit(R, id) {
   if (R.m === 'DELETE') await R.db.prepare(`UPDATE msgs SET del=1, body='', ev=(SELECT COALESCE(MAX(ev), 0) + 1 FROM msgs) WHERE id=?`).bind(id).run();
   else { const body = typeof R.body.x === 'string' ? R.body.x.replace(/\r\n?/g, '\n').trim().slice(0, 4000) : ''; if (!body) return E('내용을 입력해 주세요.');
     const tick = v => String(v || '').replace(/^(\s*)\[[ xX]\]/gm, '$1[ ]'), ed = tick(body) === tick(r.body) ? (r.edited ? 1 : 0) : 1;   // 3.42: 할 일 체크만 바꾸면 「수정됨」을 붙이지 않음
-    await R.db.prepare(`UPDATE msgs SET body=?, ment=?, edited=?, ev=(SELECT COALESCE(MAX(ev), 0) + 1 FROM msgs) WHERE id=?`).bind(body, await mentions(R, body, R.body.ment, ci), ed, id).run(); }
+    const M = await mentions(R, body, R.body.ment, ci, Array.isArray(R.body.mord) ? R.body.mord : []); await R.db.prepare(`UPDATE msgs SET body=?, ment=?, mord=?, edited=?, ev=(SELECT COALESCE(MAX(ev), 0) + 1 FROM msgs) WHERE id=?`).bind(body, M.ment, M.mord, ed, id).run(); }
   return J({ ok: true });
 }
 async function react(R, id) {
@@ -541,18 +542,26 @@ function atList(body, names) {
   return out;
 }
 const atHits = (body, names) => new Set(atList(body, names));
-async function mentions(R, body, want, ci) {
+/* 3.42.3(S38-01): 화면이 보낸 「@ 자리별 고른 대상」 — @ 자리 수까지, 각 칸은 비우거나 확인된 언급(ment) 안의 것만 */
+function mordOf(body, mo, ment, names) {
+  if (!Array.isArray(mo) || !ment) return '';
+  const ok = new Set(ment.split(',')), n = Math.min(atList(body, names).length, 40);
+  const out = mo.slice(0, n).map(x => typeof x === 'string' && ok.has(x) && x !== '*' ? x : '');
+  return out.some(Boolean) ? out.join(',') : '';
+}
+async function mentions(R, body, want, ci, mo) {
   const out = [], dm = !!(ci && ci.kind === 'dm'), W = Array.isArray(want) ? [...new Set(want.filter(x => typeof x === 'string'))] : [];
   if (!dm && /(^|\s)@채널(\s|$)/.test(body) && ci && ci.write) out.push('*');
   const grp = dm ? [] : W.filter(x => /^[hdp]:/.test(x)).slice(0, 10), ids = W.filter(x => !/^[hdp]:/.test(x)).slice(0, 30);   // 3.42: @본부 · @부서(팀) · @파트(부서 › 파트)
-  if (!grp.length && !ids.length) return out.join(',');
+  if (!grp.length && !ids.length) return mo === undefined ? out.join(',') : { ment: out.join(','), mord: '' };
   const U = (await R.db.prepare(`SELECT id, nm, hq, dept, part FROM users WHERE del=0`).all()).results || [], names = new Set();
   U.forEach(x => { names.add(x.nm); if (!dm) { if (x.hq) names.add(x.hq); if (x.dept) names.add(x.dept); if (x.part) names.add(x.part); } });
   const hit = atHits(body, names);
   if (grp.length && ci && ci.write) for (const g of grp) { const k = g[0], v = g.slice(2), nm = k === 'p' ? v.split(PSEP).pop() : v; if (!nm || !hit.has(nm)) continue;
     if (U.some(x => k === 'h' ? x.hq === v : k === 'd' ? x.dept === v : x.part && partKey(x.dept, x.part) === g)) out.push(g); }
   ids.forEach(id => { const x = U.find(y => y.id === id); if (x && hit.has(x.nm)) out.push(x.id); });
-  return out.join(',');
+  const ment = out.join(',');
+  return mo === undefined ? ment : { ment, mord: mordOf(body, mo, ment, names) };
 }
 async function pinSave(R, id, act) {
   const r = await R.db.prepare(`SELECT ch, del FROM msgs WHERE id=?`).bind(id).first(); if (!r || r.del) return NF();
