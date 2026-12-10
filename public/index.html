@@ -1874,7 +1874,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 
 <header class="appbar" id="appbar">
  <div class="abrow">
-  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono" title="빌드 3.37.6 (2026-12-10)">v1.0</span><small id="seasonTag"></small></div>
+  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono" title="빌드 3.37.7 (2026-12-10)">v1.0</span><small id="seasonTag"></small></div>
   <nav class="grps" id="grps" aria-label="메뉴 그룹"><button data-g="home">홈</button><button data-g="sal">영업</button><button data-g="pln">기획</button><button data-g="ops">운항</button><button data-g="tra">운송</button><button data-g="mgt">경영</button><button data-g="ref">기준 정보</button></nav>
   <div class="abr"><span class="lvchip" id="lvChip" hidden></span><span class="savest" id="saveState">불러오는 중…</span><button class="abtn mebtn" id="meBtn" hidden title="내 계정 · 로그아웃" aria-haspopup="menu" aria-expanded="false" aria-controls="meMenu"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><circle cx="8" cy="5.2" r="3" fill="currentColor"/><path d="M2.5 14.5c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6z" fill="currentColor"/></svg> <span id="meNm"></span><svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true" class="mecar"><path d="M1.5 3.5 5 7l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="memenu" id="meMenu" role="menu" hidden><div class="mehd" id="meHd"></div><button type="button" role="menuitem" id="meAcct">내 계정 · 비밀번호 변경</button><button type="button" role="menuitem" class="meout" id="meOut">로그아웃</button></div><button class="abtn" id="teamBtn">팀 공유 <span id="teamSt" class="tst">연결 안 됨</span></button><button class="abtn" id="helpBtn">도움말</button><button class="abtn" id="fsBtn">전체 화면</button></div>
  </div>
@@ -2494,7 +2494,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
       </div>
       <div class="form span2">
         <h3>프로그램 정보</h3>
-        <p class="msg">SkyDesk Commercial <b>v1.0</b> · 빌드 3.37.6 (2026-12-10) · © ac-note.com. 화면 위쪽의 「v1.0」은 공개판 번호이고, 빌드 번호는 고친 내용을 구분하는 관리용 번호입니다. 문의할 때는 빌드 번호를 함께 알려 주세요.</p>
+        <p class="msg">SkyDesk Commercial <b>v1.0</b> · 빌드 3.37.7 (2026-12-10) · © ac-note.com. 화면 위쪽의 「v1.0」은 공개판 번호이고, 빌드 번호는 고친 내용을 구분하는 관리용 번호입니다. 문의할 때는 빌드 번호를 함께 알려 주세요.</p>
       </div>
       <div class="form span2">
         <h3>글자 크기</h3>
@@ -3854,7 +3854,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 </div>
 
 <script>
-window.SD_BUILD='3.37.6';
+window.SD_BUILD='3.37.7';
 /* 트리니티항공 공식 사이트 「운항 스케줄(전체)」 2026-11-27 조회분 + 2026-12-02 확인(인천공항 · 한국공항공사 실측 운항, AeroRoutes 발표):
    12-01 인천–마카오(TW641/642) · 제주–마카오(TW649/650) · 대구–간사이–괌(TW509/510) 운항 시작, 12-01부터 지난 · 칭다오 화 · 목 시각 변경, 12-18 인천–고베(TW335/336).
    간사이 · 괌 쪽 시각 중 실측이 없는 값(509 간사이 출발 · 괌 도착, 510 괌 출발 · 간사이 도착 · 출발)은 공개 자료 기준 추정값.
@@ -5450,7 +5450,7 @@ async function hubSync(){
       catch(e){if(only)only.forEach(p=>F.HDM.add(p));else HS.full=true;throw e;}
       if(full){HS.full=false;F.HALL=false;for(const nm of oldMine){try{await hub.removeEntry(nm);delete HS.seen[nm];}catch(e){}}}
       if(now-HS.beat>60000){await hubWrite('접속_'+mine+'.json',{at:now,by:me});HS.beat=now;}
-      if((DB.adm.u||DB.adm.rv)&&myRole()==='A'&&admSig(DB.adm)!==HS.admSig){await hubWrite('_관리.json',{type:'tw-hub-adm',ver:1,adm:DB.adm});HS.admSig=admSig(DB.adm);}}
+      if((DB.adm.u||DB.adm.rv)&&myRole()==='A'&&admSig(DB.adm)!==HS.admSig){const snap=JSON.parse(JSON.stringify(DB.adm)),sg=admSig(snap);await hubWrite('_관리.json',{type:'tw-hub-adm',ver:1,adm:snap});HS.admSig=sg;}   /* 3.37.7(S32-01): 쓸 내용과 서명을 같은 시점에 고정 — 쓰는 동안 바뀐 것은 다음 동기화에서 씀 */}
     HS.online=online;HS.files=files;HS.last=now;const d=new Date();
     teamUI(`연결됨 · ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())} 동기화${n?` · 받은 변경 ${n}건`:''}${wrote?` · 내 파일 ${wrote}개 올림`:''}${me?'':' · 이름을 설정해야 내 입력이 공유됩니다'}`,!me);
     if(n)afterMerge();
@@ -10326,7 +10326,7 @@ function vidClose(){histOvOff('vid');$('vid').hidden=true;$('vidBox').innerHTML=
 function vidList(cur){const M=vidMap();$('vidList').innerHTML=VCH.map(([k,t])=>{const ok=!!vidParse(M[k]);return `<button data-vk="${k}" class="${k===cur?'on':''}" ${ok?'':'disabled'}><span class="no">${k==='0'?'▶':k==='00'?'시작':vidNo(k)+'편'}</span><span class="vt">${esc(t)}${ok?'':' <small>링크 없음</small>'}</span>${VDUR[k]?`<span class="vd">${vidT(VDUR[k])}</span>`:''}</button>`;}).join('');}
 function vidNext(k){const M=vidMap(),ks=VIDK();let i=ks.indexOf(k);if(k==='0')return null;for(i++;i<ks.length;i++)if(vidParse(M[ks[i]]))return ks[i];return null;}
 function vidPlay(k,inline){const M=vidMap(),v=k!=null?vidParse(M[k]):null,box=$('vidBox');VIDCUR=k;document.querySelectorAll('#vidList button').forEach(b=>b.classList.toggle('on',b.dataset.vk===k));
-  {const on=$('vidList').querySelector('button.on');if(on&&on.scrollIntoView)try{on.scrollIntoView({block:'nearest'});}catch(e){}}
+  {const L=$('vidList'),on=L.querySelector('button.on');if(on){const lr=L.getBoundingClientRect(),br=on.getBoundingClientRect();if(br.top<lr.top)L.scrollTop-=lr.top-br.top;else if(br.bottom>lr.bottom)L.scrollTop+=br.bottom-lr.bottom;}}   /* 3.37.7(S32-03): 목록 안에서만 스크롤(재생 창을 밀지 않음) */
   const ch=VCH.find(x=>x[0]===k),ttl=ch?(k==='0'?'전체 영상':k==='00'?'시작 — '+ch[1]:vidNo(ch[0])+'편 '+ch[1]):'도움말 영상';$('vidTitle').textContent=ttl;
   const bar=$('vidBar');
   if(!v){box.classList.remove('drv','card');bar.innerHTML='';box.innerHTML=`<div class="vidnone"><p><b>아직 영상 링크가 등록되지 않았습니다.</b></p><p class="msg">PC에 있는 영상 파일은 「SkyDesk Commercial\\SkyDesk_사용법\\도움말영상」 폴더에서 직접 열 수 있습니다.</p></div>`;$('vidOpenA').hidden=true;$('vidDlA').hidden=true;return;}
@@ -10336,7 +10336,8 @@ function vidPlay(k,inline){const M=vidMap(),v=k!=null?vidParse(M[k]):null,box=$(
     box.innerHTML=`<a class="vidcard" href="${esc(v.open)}" target="_blank" rel="noopener" aria-label="${esc(ttl)} 재생 — ${src}에서 열림">${po?`<img src="${po}" alt="">`:`<span class="vidph">${esc(ttl)}</span>`}<span class="vidgo"><span class="vidpb">▶</span><span class="vidpt">재생${VDUR[k]?' · '+vidT(VDUR[k]):''}</span></span></a>`;
     bar.innerHTML=`<div class="vidnote">누르면 ${src}${v.kind==='drive'?'(앱이 있으면 앱)':''}에서 크게 재생됩니다. 다 본 뒤 뒤로 가기를 누르면 이 목록으로 돌아옵니다.</div><div class="vidacts">${nx?`<button class="btn" data-vnext="${nx}">다음: ${nx==='00'?'시작':vidNo(nx)+'편'} ${esc(nxc[1])} ›</button>`:''}<button class="btn" data-vinline="${k}">이 창에서 재생</button>${v.dl?`<a class="btn" href="${esc(v.dl)}" target="_blank" rel="noopener">내려받기</a>`:''}</div>`;}
   else{box.innerHTML=v.kind==='file'?`<video src="${esc(v.embed)}" controls playsinline preload="metadata"${vidPoster(k)?` poster="${vidPoster(k)}"`:''}></video>`:`<iframe src="${esc(v.embed)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="도움말 영상"></iframe>`;
-    bar.innerHTML=vidTouch()?`<div class="vidacts"><a class="btn" href="${esc(v.open)}" target="_blank" rel="noopener">${v.kind==='yt'?'유튜브':'드라이브'}에서 크게 보기</a>${nx?`<button class="btn" data-vnext="${nx}">다음: ${nx==='00'?'시작':vidNo(nx)+'편'} ›</button>`:''}</div>`:(nx?`<div class="vidacts"><button class="btn sm" data-vnext="${nx}">다음: ${nx==='00'?'시작':vidNo(nx)+'편'} ${esc(nxc[1])} ›</button></div>`:'');}
+    bar.innerHTML=vidTouch()?`<div class="vidacts"><a class="btn" href="${esc(v.open)}" target="_blank" rel="noopener">${v.kind==='yt'?'유튜브에서 크게 보기':v.kind==='drive'?'드라이브에서 크게 보기':'새 창에서 보기'}</a>${nx?`<button class="btn" data-vnext="${nx}">다음: ${nx==='00'?'시작':vidNo(nx)+'편'} ›</button>`:''}</div>`:(nx?`<div class="vidacts"><button class="btn sm" data-vnext="${nx}">다음: ${nx==='00'?'시작':vidNo(nx)+'편'} ${esc(nxc[1])} ›</button></div>`:'');}
+  {const D=$('vid'),bx=box.getBoundingClientRect(),dr=D.getBoundingClientRect();if(bx.top<dr.top||bx.top>dr.bottom-80)D.scrollTop+=bx.top-dr.top-8;}   /* 재생 창을 화면 안으로 */
   $('vidOpenA').href=v.open;$('vidOpenA').hidden=false;$('vidDlA').hidden=!v.dl;if(v.dl)$('vidDlA').href=v.dl;}
 // 도움말 각 장 제목 옆에 「▶ 영상」
 function vidMarks(){const M=vidMap();document.querySelectorAll('#helpBody .hvid').forEach(e=>e.remove());
