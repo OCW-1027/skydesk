@@ -2193,7 +2193,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 
 <header class="appbar" id="appbar">
  <div class="abrow">
-  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono" title="빌드 3.43.0 (2026-12-11)">v1.0</span><small id="seasonTag"></small></div>
+  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono" title="빌드 3.43.1 (2026-12-11)">v1.0</span><small id="seasonTag"></small></div>
   <nav class="grps" id="grps" aria-label="메뉴 그룹"><button data-g="home">홈</button><button data-g="msg">Garrula</button><button data-g="sal">영업</button><button data-g="pln">기획</button><button data-g="ops">운항</button><button data-g="tra">운송</button><button data-g="mgt">경영</button><button data-g="ref">기준 정보</button></nav>
   <div class="abr"><span class="lvchip" id="lvChip" hidden></span><span class="savest" id="saveState">불러오는 중…</span><button class="abtn mebtn" id="meBtn" hidden title="내 계정 · 로그아웃" aria-haspopup="menu" aria-expanded="false" aria-controls="meMenu"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><circle cx="8" cy="5.2" r="3" fill="currentColor"/><path d="M2.5 14.5c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6z" fill="currentColor"/></svg> <span id="meNm"></span><svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true" class="mecar"><path d="M1.5 3.5 5 7l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="memenu" id="meMenu" role="menu" hidden><div class="mehd" id="meHd"></div><button type="button" role="menuitem" id="meAcct">내 계정 · 비밀번호 변경</button><button type="button" role="menuitem" class="meout" id="meOut">로그아웃</button></div><button class="abtn" id="teamBtn">팀 공유 <span id="teamSt" class="tst">연결 안 됨</span></button><button class="abtn" id="helpBtn">도움말</button><button class="abtn" id="fsBtn">전체 화면</button></div>
  </div>
@@ -2840,7 +2840,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
       </div>
       <div class="form span2">
         <h3>프로그램 정보</h3>
-        <p class="msg">SkyDesk Commercial <b>v1.0</b> · 빌드 3.43.0 (2026-12-11) · © ac-note.com. 화면 위쪽의 「v1.0」은 공개판 번호이고, 빌드 번호는 고친 내용을 구분하는 관리용 번호입니다. 문의할 때는 빌드 번호를 함께 알려 주세요.</p>
+        <p class="msg">SkyDesk Commercial <b>v1.0</b> · 빌드 3.43.1 (2026-12-11) · © ac-note.com. 화면 위쪽의 「v1.0」은 공개판 번호이고, 빌드 번호는 고친 내용을 구분하는 관리용 번호입니다. 문의할 때는 빌드 번호를 함께 알려 주세요.</p>
       </div>
       <div class="form span2">
         <h3>글자 크기</h3>
@@ -4261,7 +4261,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 </div>
 
 <script>
-window.SD_BUILD='3.43.0';
+window.SD_BUILD='3.43.1';
 /* 트리니티항공 공식 사이트 「운항 스케줄(전체)」 2026-11-27 조회분 + 2026-12-02 확인(인천공항 · 한국공항공사 실측 운항, AeroRoutes 발표):
    12-01 인천–마카오(TW641/642) · 제주–마카오(TW649/650) · 대구–간사이–괌(TW509/510) 운항 시작, 12-01부터 지난 · 칭다오 화 · 목 시각 변경, 12-18 인천–고베(TW335/336).
    간사이 · 괌 쪽 시각 중 실측이 없는 값(509 간사이 출발 · 괌 도착, 510 괌 출발 · 간사이 도착 · 출발)은 공개 자료 기준 추정값.
@@ -9715,8 +9715,12 @@ function mkSvgLine(el,xs,series,o){o=o||{};const W=Math.max(320,el.clientWidth||
   const bw=iw/Math.max(1,xs.length);xs.forEach((x,i)=>{s+=`<rect class="hit" x="${X(i)-bw/2}" y="${Tp}" width="${bw}" height="${ih}" data-i="${i}"/>`;});
   s+='</svg>';el.innerHTML=s;
   el.querySelectorAll('.hit').forEach(r=>{r.addEventListener('mousemove',e=>{const i=+r.dataset.i;mkTip(e,`<b>${xs[i]}</b>`+'<table>'+(o.tip?o.tip(i):series.map(se=>`<tr><td>${se.n}</td><td>${o.fy?o.fy(se.v[i]):mkFmt(se.v[i])}</td></tr>`).join(''))+'</table>');});r.addEventListener('mouseleave',mkTipX);});}
-function mkTip(e,h){let t=$('mkTipB');if(!t){t=document.createElement('div');t.id='mkTipB';t.className='tipbox';document.body.appendChild(t);}t.innerHTML=h;t.hidden=false;const w=t.offsetWidth,x=e.clientX+14+w>innerWidth?e.clientX-w-14:e.clientX+14;t.style.left=x+'px';t.style.top=(e.clientY+12)+'px';}
-function mkTipX(){const t=$('mkTipB');if(t)t.hidden=true;}
+function mkTip(e,h){let t=$('mkTipB');if(!t){t=document.createElement('div');t.id='mkTipB';t.className='tipbox';document.body.appendChild(t);}t.innerHTML=h;t.hidden=false;const w=t.offsetWidth,hh=t.offsetHeight,x=e.clientX+14+w>innerWidth?e.clientX-w-14:e.clientX+14;t.style.left=Math.max(6,Math.min(innerWidth-w-6,x))+'px';t.style.top=Math.max(6,Math.min(innerHeight-hh-6,e.clientY+12))+'px';}   /* 3.43.1: 화면 밖으로 나가지 않게 */
+let MKTCH=0;function mkTipX(){if(Date.now()-MKTCH<900)return;const t=$('mkTipB');if(t)t.hidden=true;}   /* 3.43.1: 누른 직후 브라우저가 보내는 mouseleave로는 닫지 않음(닫기는 스크롤 · 다른 곳 누르기) */
+/* 3.43.1: 휴대폰에서 그래프를 누르면 뜨는 풍선(.tipbox)이 화면을 내려도 따라다니고 그래프 근처를 눌러야만 꺼지던 문제 — 화면을 움직이거나(스크롤 · 화면 돌림) 다른 곳을 누르면 닫음. 그래프를 누르면 그 뒤에 오는 mousemove로 다시 뜸 */
+function tipTouch(){MKTCH=Date.now();tipAllX();}
+function tipAllX(){document.querySelectorAll('.tipbox:not([hidden])').forEach(t=>{t.hidden=true;});}
+try{window.addEventListener('scroll',tipAllX,{capture:true,passive:true});window.addEventListener('orientationchange',tipAllX,{passive:true});document.addEventListener('touchstart',tipTouch,{capture:true,passive:true});}catch(e){}
 function mkCharts(byYm,byYmC,grpY,reg,regs){const F=MK.f;
   const xs=[],P=[],S=[],PC=[],LF=[],LFC=[];const gapM=y=>MK.d.estFrom!=null&&y>=MK.d.estFrom&&!MK.d.estHas.has(y);for(let y=F.from;y<=F.to;y++){const x=byYm[y]||mkAcc(),c=byYmC[mkCmpOf(y,F)]||null;xs.push(mkYm(y).slice(2).replace('-','.'));P.push(gapM(y)?NaN:x.p);S.push(x.s||NaN);PC.push(c?c.p:NaN);LF.push(mkLf(x)*100);LFC.push(c?mkLf(c)*100:NaN);}
   const cmpN=(MKCMPN[F.cmp]||MKCMPN.yoy)[1],est=MK.d.estFrom!=null?MK.d.estFrom-F.from:null;
