@@ -344,7 +344,7 @@ async function edit(R, id) {
   if (R.m === 'DELETE') await R.db.prepare(`UPDATE msgs SET del=1, body='', ev=(SELECT COALESCE(MAX(ev), 0) + 1 FROM msgs) WHERE id=?`).bind(id).run();
   else { const body = typeof R.body.x === 'string' ? R.body.x.replace(/\r\n?/g, '\n').trim().slice(0, 4000) : ''; if (!body) return E('내용을 입력해 주세요.');
     const tick = v => String(v || '').replace(/^(\s*)\[[ xX]\]/gm, '$1[ ]'), ed = tick(body) === tick(r.body) ? (r.edited ? 1 : 0) : 1;   // 3.42: 할 일 체크만 바꾸면 「수정됨」을 붙이지 않음
-    const M = await mentions(R, body, R.body.ment, ci, Array.isArray(R.body.mord) ? R.body.mord : []); await R.db.prepare(`UPDATE msgs SET body=?, ment=?, mord=?, edited=?, ev=(SELECT COALESCE(MAX(ev), 0) + 1 FROM msgs) WHERE id=?`).bind(body, M.ment, M.mord, ed, id).run(); }
+    const M = ed === (r.edited ? 1 : 0) && tick(body) === tick(r.body) ? { ment: r.ment || '', mord: r.mord || '' } : await mentions(R, body, R.body.ment, ci, Array.isArray(R.body.mord) ? R.body.mord : []); /* S39-02: 할 일 체크만 바뀌면 저장된 언급 · 자리별 대상 그대로 */ await R.db.prepare(`UPDATE msgs SET body=?, ment=?, mord=?, edited=?, ev=(SELECT COALESCE(MAX(ev), 0) + 1 FROM msgs) WHERE id=?`).bind(body, M.ment, M.mord, ed, id).run(); }
   return J({ ok: true });
 }
 async function react(R, id) {

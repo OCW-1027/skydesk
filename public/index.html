@@ -2139,7 +2139,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
         <p class="lgp">이 기기에 등록된 계정이 없습니다. 처음 사용한다면 관리자 계정을 만드세요. ID는 자동으로 발급됩니다.</p>
         <label class="lgf"><span>이름</span><input id="lgSuNm" autocomplete="name"></label>
         <label class="lgf"><span>부서</span><input id="lgSuDept" placeholder="예: 영업부"></label>
-        <label class="lgf"><span>비밀번호(6자 이상)</span><input id="lgSuP1" type="password" autocomplete="new-password"></label>
+        <label class="lgf"><span>비밀번호(8자 이상)</span><input id="lgSuP1" type="password" autocomplete="new-password"></label>
         <label class="lgf"><span>비밀번호 확인</span><input id="lgSuP2" type="password" autocomplete="new-password"></label>
         <button class="lgbtn" id="lgSuGo">관리자 계정 만들기</button>
         <div class="lgmsg"></div>
@@ -2159,7 +2159,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
         <h2>비밀번호 정하기</h2>
         <div class="lgwho" id="lgChWho"></div>
         <p class="lgp" id="lgChWhy"></p>
-        <label class="lgf"><span>새 비밀번호(6자 이상)</span><input id="lgChP1" type="password" autocomplete="new-password"></label>
+        <label class="lgf"><span>새 비밀번호(8자 이상)</span><input id="lgChP1" type="password" autocomplete="new-password"></label>
         <label class="lgf"><span>새 비밀번호 확인</span><input id="lgChP2" type="password" autocomplete="new-password"></label>
         <button class="lgbtn" id="lgChGo">저장하고 시작</button>
         <div class="lgmsg"></div>
@@ -2171,7 +2171,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
         <p class="lgp">일반 사용자는 관리자에게 비밀번호 초기화를 요청하세요(임시 비밀번호가 새로 발급됩니다). 관리자는 계정을 만들 때 받은 복구 코드로 다시 정할 수 있습니다.</p>
         <label class="lgf"><span>관리자 ID</span><input id="lgFgId" autocapitalize="characters" spellcheck="false"></label>
         <label class="lgf"><span>복구 코드</span><input id="lgFgRc" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX"></label>
-        <label class="lgf"><span>새 비밀번호(6자 이상)</span><input id="lgFgP1" type="password" autocomplete="new-password"></label>
+        <label class="lgf"><span>새 비밀번호(8자 이상)</span><input id="lgFgP1" type="password" autocomplete="new-password"></label>
         <label class="lgf"><span>새 비밀번호 확인</span><input id="lgFgP2" type="password" autocomplete="new-password"></label>
         <button class="lgbtn" id="lgFgGo">다시 정하기</button>
         <div class="lgmsg"></div>
@@ -2185,7 +2185,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 
 <header class="appbar" id="appbar">
  <div class="abrow">
-  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono" title="빌드 3.42.3 (2026-12-10)">v1.0</span><small id="seasonTag"></small></div>
+  <div class="brand"><b>SkyDesk<span class="bsub">Commercial</span></b><span class="ver mono" title="빌드 3.42.4 (2026-12-10)">v1.0</span><small id="seasonTag"></small></div>
   <nav class="grps" id="grps" aria-label="메뉴 그룹"><button data-g="home">홈</button><button data-g="msg">Garrula</button><button data-g="sal">영업</button><button data-g="pln">기획</button><button data-g="ops">운항</button><button data-g="tra">운송</button><button data-g="mgt">경영</button><button data-g="ref">기준 정보</button></nav>
   <div class="abr"><span class="lvchip" id="lvChip" hidden></span><span class="savest" id="saveState">불러오는 중…</span><button class="abtn mebtn" id="meBtn" hidden title="내 계정 · 로그아웃" aria-haspopup="menu" aria-expanded="false" aria-controls="meMenu"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><circle cx="8" cy="5.2" r="3" fill="currentColor"/><path d="M2.5 14.5c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6z" fill="currentColor"/></svg> <span id="meNm"></span><svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true" class="mecar"><path d="M1.5 3.5 5 7l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="memenu" id="meMenu" role="menu" hidden><div class="mehd" id="meHd"></div><button type="button" role="menuitem" id="meAcct">내 계정 · 비밀번호 변경</button><button type="button" role="menuitem" class="meout" id="meOut">로그아웃</button></div><button class="abtn" id="teamBtn">팀 공유 <span id="teamSt" class="tst">연결 안 됨</span></button><button class="abtn" id="helpBtn">도움말</button><button class="abtn" id="fsBtn">전체 화면</button></div>
  </div>
@@ -2831,7 +2831,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
       </div>
       <div class="form span2">
         <h3>프로그램 정보</h3>
-        <p class="msg">SkyDesk Commercial <b>v1.0</b> · 빌드 3.42.3 (2026-12-10) · © ac-note.com. 화면 위쪽의 「v1.0」은 공개판 번호이고, 빌드 번호는 고친 내용을 구분하는 관리용 번호입니다. 문의할 때는 빌드 번호를 함께 알려 주세요.</p>
+        <p class="msg">SkyDesk Commercial <b>v1.0</b> · 빌드 3.42.4 (2026-12-10) · © ac-note.com. 화면 위쪽의 「v1.0」은 공개판 번호이고, 빌드 번호는 고친 내용을 구분하는 관리용 번호입니다. 문의할 때는 빌드 번호를 함께 알려 주세요.</p>
       </div>
       <div class="form span2">
         <h3>글자 크기</h3>
@@ -3116,7 +3116,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
     <div class="forms">
       <div class="form"><h3>내 계정</h3><div class="acinfo" id="acInfo"></div><div class="fields"><button class="btn" id="acOut">로그아웃</button></div></div>
       <div class="form"><h3>비밀번호 변경</h3>
-        <div class="fields"><label class="fld"><span>현재 비밀번호</span><input type="password" id="acP0" autocomplete="current-password" style="width:150px"></label><label class="fld"><span>새 비밀번호(6자 이상)</span><input type="password" id="acP1" autocomplete="new-password" style="width:150px"></label><label class="fld"><span>새 비밀번호 확인</span><input type="password" id="acP2" autocomplete="new-password" style="width:150px"></label><button class="btn pri" id="acPw">변경</button></div>
+        <div class="fields"><label class="fld"><span>현재 비밀번호</span><input type="password" id="acP0" autocomplete="current-password" style="width:150px"></label><label class="fld"><span>새 비밀번호(8자 이상)</span><input type="password" id="acP1" autocomplete="new-password" style="width:150px"></label><label class="fld"><span>새 비밀번호 확인</span><input type="password" id="acP2" autocomplete="new-password" style="width:150px"></label><button class="btn pri" id="acPw">변경</button></div>
         <div class="msg" id="acMsg"></div></div>
       <div class="form" id="acRcF"><h3>관리자 복구 코드</h3><div class="msg">비밀번호를 잊었을 때 로그인 화면의 「비밀번호를 잊으셨나요?」에서 씁니다. 새로 발급하면 이전 코드는 쓸 수 없습니다.</div><div class="fields"><button class="btn" id="acRc">복구 코드 새로 발급</button></div><div class="msg" id="acRcMsg"></div></div>
     </div>
@@ -3554,7 +3554,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
         <li><b>기본 계정 「메이커」</b>(3.36.0): 처음 열면 관리자 계정 「메이커」(ID <b>1</b>)가 자동으로 만들어지고 로그인 화면이 나옵니다. 처음 비밀번호는 만든 사람이 정해 둔 값이며, 로그인 뒤 「팀 공유 → 내 계정」에서 바꿀 수 있습니다(바꾼 비밀번호는 그대로 유지). 이 계정으로 다른 사람의 ID를 발급합니다. 「메이커」 계정을 지우면 다시 만들지 않습니다. 새 기기에서 자동으로 만든 기본 계정은 팀 공유 · 계정 파일보다 우선하지 않으므로, 다른 기기에서 바꾼 비밀번호나 삭제가 그대로 반영됩니다(3.37.1). 옛 판(3.37.0)이 만든 기본 계정 자료가 나중에 도착해도 마찬가지입니다(3.37.2). 관리자가 메이커 비밀번호를 초기화하면 다른 기기에도 임시 비밀번호가 반영되고, 직접 저장한 화면 제한 설정도 기본 계정 자료에 가려지지 않습니다(3.37.4).</li>
         <li><b>정식 사용 시작</b>: 「팀 공유 → 사용자 · 권한」에서 본인의 이름 · 부서를 넣고 「관리자 ID 발급」을 누르면 관리자 ID · 임시 비밀번호 · <b>복구 코드</b>가 나옵니다. 그다음 프로그램을 열 때부터 로그인 화면이 나오며, 이 ID와 임시 비밀번호로 로그인한 뒤 자기 비밀번호로 바꿉니다. 복구 코드는 관리자가 비밀번호를 잊었을 때 다시 정하는 데 쓰므로 따로 적어 둡니다.</li>
         <li><b>ID 발급</b>(관리자): 「팀 공유 → 사용자 · 권한」에서 이름 · 부서 · 권한 · 담당 공항 · 매출 · 사용 화면을 정하고 「ID 발급」을 누르면 ID와 <b>임시 비밀번호</b>가 자동으로 나옵니다. 「복사」로 받은 사람에게 전달합니다. 임시 비밀번호는 그 화면을 닫으면 다시 볼 수 없습니다.</li>
-        <li><b>첫 로그인</b>: 임시 비밀번호로 로그인하면 「비밀번호 정하기」가 나오고, 자기 비밀번호(6자 이상)로 바꾼 뒤 시작합니다.</li>
+        <li><b>첫 로그인</b>: 임시 비밀번호로 로그인하면 「비밀번호 정하기」가 나오고, 자기 비밀번호(8자 이상)로 바꾼 뒤 시작합니다.</li>
         <li><b>비밀번호를 잊었을 때</b>: 일반 사용자는 관리자에게 「비밀번호 초기화」를 요청합니다(임시 비밀번호가 새로 발급됨). 관리자는 로그인 화면의 「비밀번호를 잊으셨나요?」에서 복구 코드로 다시 정합니다. 관리자가 여러 명이면 다른 관리자가 초기화해도 됩니다.</li>
         <li><b>다른 기기에서 처음 쓸 때</b>: 계정 정보는 그 기기에 있어야 로그인할 수 있습니다. 로그인 화면의 「계정 정보 받기」에서 ① 「팀 공유 폴더 연결」(관리자가 쓰는 공유 폴더) 또는 ② 「계정 파일 불러오기」(관리자가 「계정 파일 내보내기」로 만든 파일)를 고르면 계정이 들어옵니다. 계정 파일에는 비밀번호가 암호화된 값만 들어 있습니다.</li>
         <li>예전 판에서 이름으로 등록해 둔 사용자는 ID 칸에 이름을 넣어도 로그인됩니다(관리자가 로그인하면 ID가 자동으로 붙습니다). 비밀번호가 없던 사용자는 처음 로그인할 때 비밀번호를 정합니다.</li>
@@ -3893,7 +3893,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
           <li><b>IP 주소는 모으지 않습니다</b> — 서버가 없어 브라우저에서는 알 수 없습니다. 필요하면 서버형(2단계)으로 확장합니다. 팀 공유 폴더를 쓰지 않으면 이 기기의 기록만 보입니다.</li></ul>
       </section>
       <section id="h-msg"><h2>13-5. Garrula(사내 메신저)</h2>
-        <div class="ex"><b>3.42.1</b> — 다른 부서에 같은 이름의 파트가 있어도 파트 채널 · @파트가 부서별로 나뉩니다(@ 목록에 부서 이름이 함께 보임). @는 그 자리에서 가장 긴 이름 하나만 부릅니다(「@운항지원팀」은 운항지원팀만). 이름 뒤에는 띄어쓰기 · 문장부호 · 조사(에게 · 님 · 께 등)만 올 수 있어, 「@운항지원팀장」처럼 등록되지 않은 말은 아무도 부르지 않습니다(3.42.2). @ 목록에서 고른 대상은 그 @ 자리에 묶여, 그 자리를 지우거나 고치면 함께 빠집니다(글을 고칠 때도 같음, 3.42.3). 띄어쓰기 있는 조직 이름도 전체가 한 언급으로 표시됩니다. DM에서는 조직 · @채널 부르기를 하지 않습니다. 같은 이름의 사람 · 조직이 여럿이면 @ 목록에서 고른 쪽에만 알림이 갑니다.</div>
+        <div class="ex"><b>3.42.1</b> — 다른 부서에 같은 이름의 파트가 있어도 파트 채널 · @파트가 부서별로 나뉩니다(@ 목록에 부서 이름이 함께 보임). @는 그 자리에서 가장 긴 이름 하나만 부릅니다(「@운항지원팀」은 운항지원팀만). 이름 뒤에는 띄어쓰기 · 문장부호 · 조사(에게 · 님 · 께 등)만 올 수 있어, 「@운항지원팀장」처럼 등록되지 않은 말은 아무도 부르지 않습니다(3.42.2). @ 목록에서 고른 대상은 그 @ 자리에 묶여, 그 자리를 지우거나 고치면 함께 빠집니다(글을 고칠 때도 같음, 같은 이름이 연달아 있어도 지운 쪽만 — 3.42.4). 「나를 부름」 색도 나를 고른 자리에만 칠합니다. 할 일 체크만 바꾸면 언급은 그대로입니다. 띄어쓰기 있는 조직 이름도 전체가 한 언급으로 표시됩니다. DM에서는 조직 · @채널 부르기를 하지 않습니다. 같은 이름의 사람 · 조직이 여럿이면 @ 목록에서 고른 쪽에만 알림이 갑니다.</div>
         <div class="ex"><b>3.42.0 추가</b><ul><li><b>접속 표시</b>: 얼굴 오른쪽 아래 초록 점 = 접속 중, 노란 점 = 자리 비움(10분 넘게 움직임이 없거나 창을 내려 둠). 점이 없으면 접속 안 함. 프로필 · 조직도에도 글로 보입니다. 로그아웃하면 바로 꺼집니다.</li>
         <li><b>@본부 · @부서 · @파트</b>: @를 치면 사람 아래에 본부 · 부서(팀) · 파트가 함께 나옵니다. 고르면 그 조직 전원에게 알림이 가고 각자 「＠ 언급」에 모입니다(그 채널을 볼 수 있는 사람만). 조직도 CSV에 「파트」 열이 생겼고, 파트가 있으면 파트 채널도 자동으로 생깁니다.</li>
         <li><b>나에게 보내기</b>: 내 이름(글쓴이 이름 · 얼굴)을 누르거나 왼쪽 「📝 나에게 보내기」. 나만 보는 대화로 메모 · 링크를 모읍니다. 줄 앞에 「[ ]」를 쓰면 체크 칸이 되고 눌러서 끝냄 표시(체크만 바꾸면 「수정됨」이 붙지 않음). 위쪽 단추로 할 일 · 링크 · 저장한 글 · 나를 부른 글만 모아 봅니다.</li>
@@ -4246,7 +4246,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 </div>
 
 <script>
-window.SD_BUILD='3.42.3';
+window.SD_BUILD='3.42.4';
 /* 트리니티항공 공식 사이트 「운항 스케줄(전체)」 2026-11-27 조회분 + 2026-12-02 확인(인천공항 · 한국공항공사 실측 운항, AeroRoutes 발표):
    12-01 인천–마카오(TW641/642) · 제주–마카오(TW649/650) · 대구–간사이–괌(TW509/510) 운항 시작, 12-01부터 지난 · 칭다오 화 · 목 시각 변경, 12-18 인천–고베(TW335/336).
    간사이 · 괌 쪽 시각 중 실측이 없는 값(509 간사이 출발 · 괌 도착, 510 괌 출발 · 간사이 도착 · 출발)은 공개 자료 기준 추정값.
@@ -5984,7 +5984,7 @@ function lgLogout(){try{gLogout();}catch(e){}{const mm=$('meMenu');if(mm)mm.hidd
   $('lgId').value='';try{ntcBar();}catch(e){}lgShow('login','로그아웃했습니다.',1);}
 /* 처음 설정: 관리자 계정 */
 async function lgSetup(){const nm=$('lgSuNm').value.trim(),dept=$('lgSuDept').value.trim(),p1=$('lgSuP1').value,p2=$('lgSuP2').value;
-  if(!nm)return lgMsg('이름을 입력해 주세요.');if(p1.length<6)return lgMsg('비밀번호는 6자 이상으로 정해 주세요.');if(p1!==p2)return lgMsg('비밀번호 확인이 일치하지 않습니다.');
+  if(!nm)return lgMsg('이름을 입력해 주세요.');if(p1.length<8)return lgMsg('비밀번호는 8자 이상으로 정해 주세요.');if(p1!==p2)return lgMsg('비밀번호 확인이 일치하지 않습니다.');
   const A=DB.adm=DB.adm||{on:0,u:0,users:{}};A.users=A.users||{};
   const ex=Object.values(A.users).find(x=>!x.del&&x.nm===nm);const id=ex?ex.id:lgNewId(),rc=lgGenRc();
   const x=A.users[id]=Object.assign(ex||{},{id,lid:(ex&&ex.lid)||lgNextLid(),nm,dept,role:'A',stn:'',rev:1,pin:'',u:Date.now()});delete x.tmp;delete x.del;delete x.pg;
@@ -6002,13 +6002,13 @@ async function lgLogin(){const id=$('lgId').value.trim(),pw=$('lgPw').value;
   lgEnter(x,LG.keep);}
 /* 첫 로그인 · 비밀번호 정하기 */
 async function lgChange(){const x=LG.cur;if(!x)return lgShow('login');const p1=$('lgChP1').value,p2=$('lgChP2').value;
-  if(p1.length<6)return lgMsg('비밀번호는 6자 이상으로 정해 주세요.');if(p1!==p2)return lgMsg('비밀번호 확인이 일치하지 않습니다.');
+  if(p1.length<8)return lgMsg('비밀번호는 8자 이상으로 정해 주세요.');if(p1!==p2)return lgMsg('비밀번호 확인이 일치하지 않습니다.');
   const h=await pinHash(x.id,p1);if(x.pin&&h===x.pin)return lgMsg('임시 비밀번호와 다른 비밀번호로 정해 주세요.');
   if(typeof audLog==='function')audLog('pw',x,'비밀번호 설정 · 변경');x.pin=h;delete x.tmp;x.u=Date.now();$('lgChP1').value='';$('lgChP2').value='';dirty();saveNow();lgEnter(x,LG.keep);}
 /* 비밀번호 재설정(관리자 복구 코드) */
 async function lgForgot(){const x=lgFind($('lgFgId').value),rc=$('lgFgRc').value,p1=$('lgFgP1').value,p2=$('lgFgP2').value;
   if(!x||x.role!=='A'||!x.rc||await lgRcHash(x,rc)!==x.rc)return lgMsg('ID 또는 복구 코드가 맞지 않습니다. 일반 사용자는 관리자에게 비밀번호 초기화를 요청하세요.');
-  if(p1.length<6)return lgMsg('비밀번호는 6자 이상으로 정해 주세요.');if(p1!==p2)return lgMsg('비밀번호 확인이 일치하지 않습니다.');
+  if(p1.length<8)return lgMsg('비밀번호는 8자 이상으로 정해 주세요.');if(p1!==p2)return lgMsg('비밀번호 확인이 일치하지 않습니다.');
   if(typeof audLog==='function')audLog('recover',x,'복구 코드로 비밀번호 재설정');x.pin=await pinHash(x.id,p1);delete x.tmp;x.u=Date.now();dirty();saveNow();['lgFgRc','lgFgP1','lgFgP2'].forEach(k=>$(k).value='');$('lgId').value=x.lid||x.nm;lgShow('login');lgMsg('비밀번호를 다시 정했습니다. 새 비밀번호로 로그인하세요.',1);}
 /* 계정 받기: 팀 공유 폴더(읽기만) · 계정 파일 */
 async function lgFromHub(fromTeam){try{const h=await window.showDirectoryPicker({mode:'readwrite',id:'twhub'});let n=0;
@@ -6026,7 +6026,7 @@ function renderAcct(){const x=AUTH.ok?meUser():null;if(!x){$('acInfo').innerHTML
   $('acInfo').innerHTML=`<div class="lgkv"><span>ID</span><b class="mono">${esc(x.lid||'–')}</b></div><div class="lgkv"><span>이름</span><b>${esc(x.nm)}</b></div><div class="lgkv"><span>부서</span><b>${esc(x.dept||'–')}</b></div><div class="lgkv"><span>권한</span><b>${ROLE[x.role]}</b></div><div class="lgkv"><span>담당 공항</span><b>${x.role==='E'?esc(x.stn||'전체'):'전체'}</b></div><div class="lgkv"><span>매출</span><b>${x.role==='A'||x.rev?'보기 · 입력':'보이지 않음'}</b></div><div class="lgkv"><span>로그인 유지</span><b>${lgKept()?'이 기기에서 유지':'창을 닫으면 로그아웃'}</b></div>`;
   $('acRcF').hidden=x.role!=='A';}
 async function acPwChange(){const x=meUser(),m=$('acMsg');if(!x)return;const p0=$('acP0').value,p1=$('acP1').value,p2=$('acP2').value;
-  if(x.pin&&await pinHash(x.id,p0)!==x.pin){m.textContent='현재 비밀번호가 맞지 않습니다.';return;}if(p1.length<6){m.textContent='새 비밀번호는 6자 이상으로 정해 주세요.';return;}if(p1!==p2){m.textContent='새 비밀번호 확인이 일치하지 않습니다.';return;}
+  if(x.pin&&await pinHash(x.id,p0)!==x.pin){m.textContent='현재 비밀번호가 맞지 않습니다.';return;}if(p1.length<8){m.textContent='새 비밀번호는 8자 이상으로 정해 주세요.';return;}if(p1!==p2){m.textContent='새 비밀번호 확인이 일치하지 않습니다.';return;}
   x.pin=await pinHash(x.id,p1);delete x.tmp;delete x.auto;x.ed=1;x.u=Date.now();u().pin=x.pin;lgSessSet(x,lgKept());if(typeof audLog==='function')audLog('pw',x,'비밀번호 변경(본인)');['acP0','acP1','acP2'].forEach(k=>$(k).value='');dirty();saveNow();m.textContent='비밀번호를 바꿨습니다. 다음 로그인부터 새 비밀번호를 씁니다.';}
 async function acRcNew(){const x=meUser();if(!x||x.role!=='A')return;const rc=lgGenRc();x.rc=await lgRcHash(x,rc);x.u=Date.now();dirty();saveNow();$('acRcMsg').innerHTML=`새 복구 코드: <b class="mono">${rc}</b> — 이 화면을 닫으면 다시 볼 수 없습니다. 따로 적어 두세요. <button class="btn sm" id="acRcCp">복사</button>`;
   $('acRcCp').onclick=()=>clip(`SkyDesk Commercial 관리자 복구 코드\nID: ${x.lid}\n복구 코드: ${rc}`).then(()=>{$('acRcCp').textContent='복사됨';}).catch(()=>{});}
@@ -10812,8 +10812,13 @@ function gMentOf(x,picks,dm){const {P,G,names}=gNames(dm),L=gAtListPos(x,names),
     if(z){out.push(z.id);mord.push(z.id);return;}mord.push('');if(ps.length)ps.forEach(p=>out.push(p.id));else if(gs.length===1)out.push(gs[0].tok);else gs.filter(q=>my.includes(q.tok)).forEach(q=>out.push(q.tok));});
   return {ment:[...new Set(out)],mord};}
 /* 글이 바뀔 때 고른 것의 자리를 옮김(앞부분 · 뒷부분이 같은 범위를 빼고 바뀐 곳과 겹치면 지움) */
-function gTrack(inp){const o=inp._prev||'',n=inp.value;if(o===n)return;let p=0;const mx=Math.min(o.length,n.length);while(p<mx&&o[p]===n[p])p++;let s=0;while(s<mx-p&&o[o.length-1-s]===n[n.length-1-s])s++;
-  const oe=o.length-s,d=n.length-o.length;inp._pick=(Array.isArray(inp._pick)?inp._pick:[]).filter(z=>{const e=z.at+1+z.nm.length;if(e<=p)return true;if(z.at>=oe){z.at+=d;return true;}return false;});inp._prev=n;}
+function gTrack(inp){const o=inp._prev||'',n=inp.value;if(o===n){inp._bi=null;return;}const bi=inp._bi;inp._bi=null;let os=-1,oe=-1;const k=o.length-n.length;
+  /* S39-01: 입력 직전(beforeinput)의 실제 선택 범위로 바뀐 곳을 정함 — 같은 이름이 연달아 있어도 어느 쪽을 지웠는지 구분. 맞지 않으면 앞 · 뒤가 같은 범위로 */
+  if(bi&&bi.v===o){const cand=[];if(bi.e>bi.s)cand.push([bi.s,bi.e]);if(k>0){cand.push([bi.s-k,bi.s]);cand.push([bi.s,bi.s+k]);}cand.push([bi.s,bi.s]);
+    for(const [a,b] of cand){if(a<0||b>o.length||a>b)continue;const ins=n.length-(o.length-(b-a));if(ins<0)continue;if(o.slice(0,a)===n.slice(0,a)&&o.slice(b)===n.slice(a+ins)){const R=o.slice(a,b),I=n.slice(a,a+ins),mm=Math.min(R.length,I.length);let cp=0;while(cp<mm&&R[cp]===I[cp])cp++;let cs=0;while(cs<mm-cp&&R[R.length-1-cs]===I[I.length-1-cs])cs++;os=a+cp;oe=b-cs;break;}   /* 바꾼 범위 안에서도 같은 앞 · 뒤는 그대로 둠(전체 선택 후 고쳐 쓰기 등) */}}
+  if(os<0){let p=0;const mx=Math.min(o.length,n.length);while(p<mx&&o[p]===n[p])p++;let s=0;while(s<mx-p&&o[o.length-1-s]===n[n.length-1-s])s++;os=p;oe=o.length-s;}
+  const d=n.length-o.length;inp._pick=(Array.isArray(inp._pick)?inp._pick:[]).filter(z=>{const e=z.at+1+z.nm.length;if(e<=os)return true;if(z.at>=oe){z.at+=d;return true;}return false;});inp._prev=n;}
+function gTrackWire(inp){if(inp._tw)return;inp._tw=1;inp.addEventListener('beforeinput',()=>{inp._bi={s:inp.selectionStart,e:inp.selectionEnd,v:inp.value};});}
 /* 저장된 글에서 고른 것 복원(글 고치기 · 할 일 체크) — mord가 없던 옛 글은 언급 목록을 이름으로만 맞춤 */
 function gPicksFromMsg(p){if(!p)return [];const c0=GS.chans.find(z=>z.id===p.c),dm=!!(c0&&c0.k==='dm'),{P,G,names}=gNames(dm),L=gAtListPos(p.x||'',names),mo=String(p.mo||'').split(','),nmOf=t=>{const a=P.find(q=>q.id===t);if(a)return a.nm;const b=G.find(q=>q.tok===t);return b?b.nm:'';};
   if(p.mo)return L.map((o,i)=>mo[i]&&nmOf(mo[i])===o.nm?{at:o.at,nm:o.nm,id:mo[i]}:null).filter(Boolean);
@@ -10950,9 +10955,12 @@ async function msgSelf(){const me=msgMe();MSG.view='';MSG.q='';MSG.th='';MSG.hl=
   MSG.mob='chat';msgRender();}
 /* 할 일 체크: 줄 앞 「[ ]」 · 「[x]」 → 체크 칸(내 글만 누를 수 있음). 체크만 바꾸면 「수정됨」을 붙이지 않음 */
 const gTick=v=>String(v||'').replace(/^(\s*)\[[ xX]\]/gm,'$1[ ]');
-function msgBody(p,me,P){const x=p.x||'',mt=GS.on?(p.ment||''):null;if(!/^\s*\[[ xX]\]/m.test(x))return msgAt(msgTx(x),P,me,mt);const own=p.by===me.id&&!p.pend;
-  return x.split('\n').map((ln,i)=>{const m=/^(\s*)\[([ xX])\]\s?(.*)$/.exec(ln);if(!m)return `<div class="gln">${msgAt(msgTx(ln),P,me,mt)||'&nbsp;'}</div>`;const on=m[2]!==' ';
-    return `<div class="gck${on?' on':''}">${own?`<button class="gckb" data-act="chk" data-ln="${i}" aria-pressed="${on}" aria-label="할 일 ${on?'끝남':'남음'}">${on?'☑':'☐'}</button>`:`<span class="gckb">${on?'☑':'☐'}</span>`}<span class="gckt">${msgAt(msgTx(m[3]),P,me,mt)}</span></div>`;}).join('');}
+/* S39-03: 자리별 대상(mo)이 있는 글은 「이름의 n번째 @ → 대상」 표를 만들어 msgAt이 그 자리만 「나를 부름」으로 */
+function gAtMap(p){if(!GS.on||!p||!p.mo)return null;const c0=GS.chans.find(z=>z.id===p.c),dm=!!(c0&&c0.k==='dm'),{names}=gNames(dm),L=gAtListPos(p.x||'',names),mo=String(p.mo).split(','),map={},cnt={};
+  L.forEach((o,i)=>{const k=(cnt[o.nm]=(cnt[o.nm]||0)+1)-1;map[o.nm+'#'+k]=mo[i]||'';});return {map,cnt:{}};}
+function msgBody(p,me,P){const x=p.x||'',mt=GS.on?(p.ment||''):null,tq=gAtMap(p);if(!/^\s*\[[ xX]\]/m.test(x))return msgAt(msgTx(x),P,me,mt,tq);const own=p.by===me.id&&!p.pend;
+  return x.split('\n').map((ln,i)=>{const m=/^(\s*)\[([ xX])\]\s?(.*)$/.exec(ln);if(!m)return `<div class="gln">${msgAt(msgTx(ln),P,me,mt,tq)||'&nbsp;'}</div>`;const on=m[2]!==' ';
+    return `<div class="gck${on?' on':''}">${own?`<button class="gckb" data-act="chk" data-ln="${i}" aria-pressed="${on}" aria-label="할 일 ${on?'끝남':'남음'}">${on?'☑':'☐'}</button>`:`<span class="gckb">${on?'☑':'☐'}</span>`}<span class="gckt">${msgAt(msgTx(m[3]),P,me,mt,tq)}</span></div>`;}).join('');}
 function msgChk(pid,i){const p=GS.on?GS.msgs[pid]:msgD().ps[pid],me=msgMe();if(!p||p.by!==me.id)return;const L=String(p.x||'').split('\n');if(!L[i])return;
   L[i]=L[i].replace(/^(\s*)\[([ xX])\]/,(m0,sp,v)=>sp+(v===' '?'[x]':'[ ]'));const nx=L.join('\n');if(GS.on){const pk=gPicksFromMsg(p);p.x=nx;msgRender();gEdit(pid,nx,pk);}else msgEditDo(pid,nx).then(()=>msgRender());}
 /* 내 이름 · 메뉴 */
@@ -11148,11 +11156,11 @@ function msgPostHtml(p,P,me,prev,inTh){const who=P.find(x=>x.id===p.by)||(p.by==
   return `<div class="mgp${cont?' cont':''}${p.by===me.id?' own':''}${MSG.hl===p.id?' hl':''}${p.pend?' pend':''}${ment&&p.by!==me.id?' ment':''}" data-id="${esc(p.id)}">${cont?'<span class="mgav0"></span>':`<span class="mgavb"${prof}>${msgAv(who||{nm:p.nm},p.by)}</span>`}<div class="mgpb">${flags?`<div class="mgflags">${flags}</div>`:''}${cont?'':`<div class="mgph"><b${prof}>${esc(who?who.nm:p.nm||'')}</b>${gStHtml(p.by)}${ttl?`<span class="mgttl">${esc(ttl)}</span>`:''}<time>${msgTm(p.t)}</time></div>`}${body}${cd}
     <div class="mgpf">${rx.length?`<button class="mgchip${mine?' on':''}" data-act="ok" title="${esc(nmOf(rx))}">✓ 확인 ${rx.length}</button>`:''}${ech}${reps.length?`<button class="mgrep" data-act="th">답글 ${reps.length}개 · ${msgTm(reps[reps.length-1].t)}</button>`:''}</div>${p.pend||p.by==='sys'&&!p.cd?'':`<span class="mgacts">${rx.length?'':'<button data-act="ok" title="확인했다고 표시">확인</button>'}<button data-act="emo" data-k="👍" aria-label="👍 반응">👍</button><button data-act="pick" title="반응 고르기" aria-label="반응 고르기">😀＋</button>${inTh?'':`<button data-act="th">답글</button>`}${own?'<button data-act="edit">수정</button>':''}<button data-act="more" title="더 보기" aria-label="더 보기">⋯</button></span>`}</div></div>`;}
 /* @이름 강조(나를 부르면 진하게) */
-function msgAt(h,P,me,ment){if(h.indexOf('@')<0)return h;const G=msgGroups(P),gn={},my=msgMyGroups(me),MT=ment==null?null:String(ment).split(','),pn=new Set(P.map(p=>p.nm).filter(Boolean));G.forEach(g=>(gn[g.nm]=gn[g.nm]||[]).push(g.tok));
+function msgAt(h,P,me,ment,tq){if(h.indexOf('@')<0)return h;const G=msgGroups(P),gn={},my=msgMyGroups(me),MT=ment==null?null:String(ment).split(','),pn=new Set(P.map(p=>p.nm).filter(Boolean));G.forEach(g=>(gn[g.nm]=gn[g.nm]||[]).push(g.tok));
   const names=[...pn].concat(Object.keys(gn).filter(n=>!pn.has(n))).map(n=>[n,esc(n)]).sort((a,b)=>b[1].length-a[1].length);let out='',k=0,i=-1;   /* 3.42.3(S38-02): 띄어쓰기 있는 이름도 전체를 한 언급으로 — gAtList와 같은 시작 · 끝 경계 */
-  while((i=h.indexOf('@',i+1))>=0){if(i>0&&!/[\s>(]/.test(h[i-1]))continue;const rest=h.slice(i+1);let html='',len=0;
+  while((i=h.indexOf('@',i+1))>=0){if(i>0&&!/[\s>(]/.test(h[i-1]))continue;if(h.lastIndexOf('<',i)>h.lastIndexOf('>',i)||h.lastIndexOf('<a ',i)>h.lastIndexOf('</a>',i))continue;   /* 태그 속성 · 링크 안의 @는 건드리지 않음 */const rest=h.slice(i+1);let html='',len=0;
     if(/^채널(?=$|[\s<.,!?)])/.test(rest)){html='<span class="mgat all">@채널</span>';len=3;}
-    else{const hit=names.find(([n,e])=>rest.startsWith(e)&&GAT_SUF.test(rest.slice(e.length)));if(hit){const [n,e]=hit,g=!!gn[n]&&!pn.has(n),mine=MT?(n===me.nm&&MT.includes(me.id))||(g&&gn[n].some(t=>my.includes(t)&&MT.includes(t))):(n===me.nm||g&&gn[n].some(t=>my.includes(t)));html=`<span class="mgat${g?' grp':''}${mine?' me':''}">@${e}</span>`;len=1+e.length;}}
+    else{const hit=names.find(([n,e])=>rest.startsWith(e)&&GAT_SUF.test(rest.slice(e.length)));if(hit){const [n,e]=hit,g=!!gn[n]&&!pn.has(n),t=tq?tq.map[n+'#'+((tq.cnt[n]=(tq.cnt[n]||0)+1)-1)]:'',mine=t?(t===me.id||my.includes(t)):MT?(n===me.nm&&MT.includes(me.id))||(g&&gn[n].some(t=>my.includes(t)&&MT.includes(t))):(n===me.nm||g&&gn[n].some(t=>my.includes(t)));html=`<span class="mgat${g?' grp':''}${mine?' me':''}">@${e}</span>`;len=1+e.length;}}
     if(html){out+=h.slice(k,i)+html;k=i+len;i=k-1;}}
   return out+h.slice(k);}
 /* 반응 고르기 · ⋯ 메뉴(작은 떠 있는 창) */
@@ -11176,7 +11184,7 @@ function msgAtWire(inp){let box=null,list=[],sel=0;const close=()=>{if(box)box.h
     if(!box){box=document.createElement('div');box.className='mgatl';inp.parentElement.appendChild(box);box.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-i]');if(b){e.preventDefault();pick(+b.dataset.i);}});}
     box.innerHTML=list.map((p,i)=>`<button type="button" data-i="${i}" class="${i===sel?'on':''}">${p.id==='*'?'<span class="mgav" style="background:#56692a">@</span>':p.grp?'<span class="mgav gav">👥</span>':msgAv(p,p.id)}<b>${esc(p.nm)}</b><small>${esc(p.id==='*'||p.grp?p.dept:[p.ttl,p.part,p.dept].filter(Boolean).join(' · '))}${p.id!=='*'&&!p.grp&&!mem.includes(p.id)&&ch&&!ch.auto?' · 채널 밖':''}</small></button>`).join('');box.hidden=false;};
   const pick=i=>{const c=cur(),p=list[i];if(!c||!p)return;gTrack(inp);const v=inp.value,a=v.slice(0,c.at),b=v.slice(inp.selectionStart),ins='@'+p.nm+' ';inp.value=a+ins+b;gTrack(inp);if(p.id!=='*')(inp._pick=Array.isArray(inp._pick)?inp._pick:[]).push({at:c.at,nm:p.nm,id:p.grp?p.id.slice(2):p.id});   /* S38-01: 고른 것을 이 @ 자리에 묶음 */const pos=(a+ins).length;inp.setSelectionRange(pos,pos);close();inp.dispatchEvent(new Event('input'));inp.focus();};
-  inp.addEventListener('input',()=>{gTrack(inp);sel=0;show();});inp.addEventListener('click',show);inp.addEventListener('blur',()=>setTimeout(close,150));
+  gTrackWire(inp);inp.addEventListener('input',()=>{gTrack(inp);sel=0;show();});inp.addEventListener('click',show);inp.addEventListener('blur',()=>setTimeout(close,150));
   inp.addEventListener('keydown',e=>{if(!box||box.hidden||!list.length)return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();sel=(sel+(e.key==='ArrowDown'?1:list.length-1))%list.length;show();}else if((e.key==='Enter'||e.key==='Tab')&&!e.isComposing){e.preventDefault();e.stopImmediatePropagation();pick(sel);}else if(e.key==='Escape'){e.preventDefault();close();}},true);}
 function msgFeedHtml(list,P,me,inTh,day0){let h='',prev=null,day=day0||'';for(const p of list){const d=msgDay(p.t);if(d!==day){h+=`<div class="mgday"><span>${d}</span></div>`;day=d;prev=null;}h+=msgPostHtml(p,P,me,prev,inTh);prev=p;}return h;}
 function msgSideHtml(C,me){const ur=c=>{const n=c.in?msgUnread(c,me):0;return n?`<span class="mgur">${n}</span>`:'';},
@@ -11209,7 +11217,7 @@ function msgRender(){const box=$('mgBox');if(!box)return;if(gGate())return;if(GS
     if(!(MSG.mob==='list'&&matchMedia('(max-width:760px)').matches))if(GS.on){if(GS.loaded[c.id]===2&&document.visibilityState==='visible')gRead(c.id);}else{const L=msgPosts(c.id);msgRd()[c.id]=Math.max(msgRd()[c.id]||0,L.length?L[L.length-1].t:0);}}
   const F=$('mgFeed'),stick=F.scrollHeight-F.scrollTop-F.clientHeight<80||F.dataset.c!==(q||MSG.view?'?':c.id),keep=F.scrollTop;$('mgHead').innerHTML=head;F.innerHTML=feed;F.dataset.c=q||MSG.view?'?':c.id;
   const ro=!q&&c.ro,comp=$('mgComp');comp.hidden=!!q||!!(MSG.view&&GS.on);$('mgIn').disabled=!!ro;$('mgSend').disabled=!!ro;$('mgIn').placeholder=ro?'전사 공지는 관리자만 글을 올릴 수 있습니다':c&&msgIsSelf(c,me)?'나에게 메모 · 할 일은 줄 앞에 [ ]':`${msgPre(c)}${msgCname(c,me)}에 메시지 보내기`;
-  if(MSG.hl){const el=F.querySelector('.mgp.hl');if(el)el.scrollIntoView({block:'center'});}else F.scrollTop=stick?F.scrollHeight:keep;const ed=$('mgEd');if(ed&&!ed._pk){ed._pk=1;ed._prev=ed.value;ed._pick=GS.on?gPicksFromMsg(GS.msgs[MSG.edit]):[];ed.addEventListener('input',()=>gTrack(ed));}if(ed&&document.activeElement!==ed){ed.focus();ed.setSelectionRange(ed.value.length,ed.value.length);}
+  if(MSG.hl){const el=F.querySelector('.mgp.hl');if(el)el.scrollIntoView({block:'center'});}else F.scrollTop=stick?F.scrollHeight:keep;const ed=$('mgEd');if(ed&&!ed._pk){ed._pk=1;ed._prev=ed.value;ed._pick=GS.on?gPicksFromMsg(GS.msgs[MSG.edit]):[];gTrackWire(ed);ed.addEventListener('input',()=>gTrack(ed));}if(ed&&document.activeElement!==ed){ed.focus();ed.setSelectionRange(ed.value.length,ed.value.length);}
   msgThRender(P,me);msgBadge();}
 function msgThRender(P,me){const T=$('mgTh'),M=msgD(),p=MSG.th&&(GS.on?GS.msgs[MSG.th]:M.ps[MSG.th]);T.hidden=!p;$('mgBox').classList.toggle('th',!!p);if(!p)return;
   const reps=msgPosts(p.c).filter(q=>q.p===p.id);
