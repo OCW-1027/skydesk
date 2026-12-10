@@ -1,7 +1,7 @@
 {
  "schema": "vela-master/1",
  "note": "모든 자료는 가상(데모용). 실제 항공사 · 여행사 · 사람과 관계없음. 기준: SkyDesk Revenue 엔진",
- "build": "0.14.1",
+ "build": "0.15.0",
  "source": "build",
  "source_note": "빌드 기본값(엔진의 기준 정보). 화면에서 바꾼 부서 · 관리 부서는 들어 있지 않음 — 그 값은 화면의 「공통 기준 자료 내려받기」로 받음",
  "as_of": null,
@@ -1113,6 +1113,26 @@
    "settlement": "ICH",
    "currency": null,
    "dept": "4010"
+  },
+  {
+   "code": "CGO",
+   "name_ko": "화물 판매(CASS · 해외 총판)",
+   "type": "항공권 외",
+   "market": null,
+   "station": null,
+   "settlement": null,
+   "currency": null,
+   "dept": "1050"
+  },
+  {
+   "code": "FFP",
+   "name_ko": "마일리지 프로그램",
+   "type": "항공권 외",
+   "market": null,
+   "station": null,
+   "settlement": null,
+   "currency": null,
+   "dept": "1060"
   }
  ],
  "fleet_proposal": {
@@ -1201,6 +1221,22 @@
    "kind": "수익 부서",
    "parent": "1000",
    "role": "직판(전화 예약)",
+   "active": true
+  },
+  {
+   "code": "1050",
+   "name_ko": "화물영업팀",
+   "kind": "수익 부서",
+   "parent": "1000",
+   "role": "화물 판매(CASS 대리점 · 해외 화물 총판)",
+   "active": true
+  },
+  {
+   "code": "1060",
+   "name_ko": "고객로열티팀",
+   "kind": "수익 부서",
+   "parent": "1000",
+   "role": "마일리지 프로그램 · 상품권",
    "active": true
   },
   {
