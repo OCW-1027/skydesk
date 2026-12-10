@@ -533,12 +533,14 @@ async function orgImport(R) {
 }
 
 /* ── 3.41: 언급(@이름 · @채널) — 글에 실제로 「@이름」이 있는 사람만, @채널은 쓸 수 있는 사람만 ── */
-/* 3.42.1: @ 자리마다 아는 이름 중 가장 긴 것 하나만(「@운항지원팀」은 운항지원팀만 — 「운항지원」은 아님). 화면 gAtHits와 같은 규칙 */
-function atHits(body, names) {
-  const out = new Set(), x = String(body || ''); let i = -1;
-  while ((i = x.indexOf('@', i + 1)) >= 0) { if (i > 0 && !/[\s(]/.test(x[i - 1])) continue; const rest = x.slice(i + 1); let best = ''; for (const n of names) if (n && n.length > best.length && rest.startsWith(n)) best = n; if (best) out.add(best); }
+/* 3.42.2(S37-02): @ 자리마다 아는 이름 중, 뒤가 끝 · 띄어쓰기 · 문장부호 · 조사(에게 · 님 · は 등)인 것 가운데 가장 긴 하나만. 「@운항지원팀장」(등록 안 된 말)은 아무도 부르지 않음. 화면 gAtList와 같은 규칙 */
+const AT_SUF = /^(?:$|[\s.,!?;:)\]}>」』"'…·~&<\/\-]|(?:님|씨|께서|께|에게서|에게|한테|에서|에|의|은|는|이|가|을|를|과|와|도|만|이랑|랑|으로|로|부터|까지|처럼|보다|하고|이나|나|요|さん|様|さま|殿|へ|に|が|を|は|の|と|も|から|まで|より|で)+(?=$|[^가-힣A-Za-z0-9]))/;
+function atList(body, names) {
+  const out = [], x = String(body || ''); let i = -1;
+  while ((i = x.indexOf('@', i + 1)) >= 0) { if (i > 0 && !/[\s(]/.test(x[i - 1])) continue; const rest = x.slice(i + 1); let best = ''; for (const n of names) if (n && n.length > best.length && rest.startsWith(n) && AT_SUF.test(rest.slice(n.length))) best = n; if (best) out.push(best); }
   return out;
 }
+const atHits = (body, names) => new Set(atList(body, names));
 async function mentions(R, body, want, ci) {
   const out = [], dm = !!(ci && ci.kind === 'dm'), W = Array.isArray(want) ? [...new Set(want.filter(x => typeof x === 'string'))] : [];
   if (!dm && /(^|\s)@채널(\s|$)/.test(body) && ci && ci.write) out.push('*');
