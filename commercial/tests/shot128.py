@@ -1,4 +1,4 @@
-# 3.44.10 · 3.44.11: GPT 48차 S48-01 · 49차 S49-01(세대를 본문 안 _g에 — 한 번의 쓰기) — IndexedDB를 못 쓸 때(localStorage 대체 저장) 탭 사이 직렬화 · 저장 세대 · 합침
+# 3.44.10 · 3.44.11 · 3.44.12: GPT 48차 S48-01 · 49차 S49-01(세대를 본문 안 _g에 — 한 번의 쓰기) · 50차 S50-01(_g를 쓰지 않는 이전 빌드 탭의 저장) — IndexedDB를 못 쓸 때(localStorage 대체 저장) 탭 사이 직렬화 · 저장 세대 · 합침
 import asyncio,json,os,re,threading,functools,http.server
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=int(os.environ.get('P128','8801'))
@@ -16,6 +16,11 @@ STORED="""(()=>{const d=JSON.parse(localStorage.getItem('tw-barchart-db')||'null
   mA:!!(d.memo&&d.memo.mA),mB:!!(d.memo&&d.memo.mB),gen:__tw.TABGEN,memAcc:!!(DB.adm&&DB.adm.users&&DB.adm.users.SD9999),bc:(window.__bc||[]).filter(x=>x==='saved').length,
   toast:((document.querySelector('#toastBox .nt')||{}).textContent||'')};})()"""
 SPY="""(()=>{window.__bc=[];const o=BroadcastChannel.prototype.postMessage;BroadcastChannel.prototype.postMessage=function(m){window.__bc.push(m&&m.t);return o.call(this,m);};})()"""
+# 3.44.9 이하 빌드의 대체 저장을 흉내: 읽은 본문(자료)을 그대로 JSON으로 setItem — 세대를 올리지 않음(읽은 _g가 있으면 그 값 그대로 남음, 3.44.9 saveNow의 ls 경로와 같은 모양)
+_STRIP_UNUSED="""(()=>{const d=JSON.parse(localStorage.getItem('tw-barchart-db'));delete d._g;localStorage.setItem('tw-barchart-db',JSON.stringify(d));return true;})()"""
+OLDW="""(()=>{const d=JSON.parse(localStorage.getItem('tw-barchart-db'));d.adm=d.adm||{on:0,u:0,users:{}};const U=d.adm.users=d.adm.users||{},k0=Object.keys(U)[0];const r=k0?JSON.parse(JSON.stringify(U[k0])):{id:'SD9999',lid:'SD9999',role:'S'};
+  const t=Date.now()+1000;r.u=t;r.ed=1;delete r.auto;r.nm='옛 빌드 계정';if('id' in r)r.id='SD9999';if('lid' in r)r.lid='SD9999';U.SD9999=r;d.adm.u=t;d.memo=d.memo||{};d.memo.mA={t:'옛 빌드 메모',u:t,by:'A'};
+  localStorage.setItem('tw-barchart-db',JSON.stringify(d));return d._g||0;})()"""
 async def main():
     class Q(http.server.SimpleHTTPRequestHandler):
         def log_message(self,*a):pass
@@ -70,7 +75,18 @@ async def main():
           const mid=localStorage.getItem('tw-barchart-db'),r={same:mid===before,g0,g1:__tw.TABGEN,bc:window.__bc.filter(x=>x==='saved').length};
           for(let i=0;i<n;i++)localStorage.removeItem('zz-fill'+i);await __tw.saveNow();const d=JSON.parse(localStorage.getItem('tw-barchart-db'));r.after=!!d.memo.mBig;r.g2=d._g;return r;})()""")
         ck(r['same'] and r['g1']==r['g0'] and r['bc']==0 and r['after'] and r['g2']==r['g0']+1,'S49-01 실제 용량 한도: 실패 때 본문 · 세대 그대로 → 공간을 비운 뒤 저장되고 세대 +1',r)
-        await ctx.close();await b.close()
+        await ctx.close()
+        # S50-01: 3.44.9 이하 탭이 남아 있는 업데이트 전환 — 새 탭이 읽은 뒤 옛 탭이 세대를 올리지 않고 계정 · 메모를 저장(세대 같음) → 새 탭이 저장
+        for lock,label in ((True,'잠금 기능 있음: 합쳐 저장'),(False,'잠금 기능 없음: 덮어쓰지 않고 새로 고침 안내')):
+            ctx,F=await ctxpage('' if lock else NOLOCK)
+            g0=await F.evaluate("__tw.TABGEN");await F.evaluate(SPY)
+            gw=await F.evaluate(OLDW);before=await F.evaluate("localStorage.getItem('tw-barchart-db')")
+            await F.evaluate("(async()=>{DB.memo.mB={t:'새 빌드 메모',u:Date.now(),by:'B'};await __tw.saveNow();})()");await F.wait_for_timeout(400)
+            q=await F.evaluate(STORED);after=await F.evaluate("localStorage.getItem('tw-barchart-db')")
+            if lock: ck(gw==g0 and q['acc'] and q['mA'] and q['mB'] and q['svg']==g0+1 and q['first']=='_g' and '합쳐 저장' in q['toast'] and q['bc']>=1,'S50-01 '+label+' — 세대가 같아도 옛 빌드 계정 · 메모와 새 메모 모두 남음 · 세대 +1',{'g0':g0,**q})
+            else: ck(gw==g0 and before==after and q['bc']==0 and '새로 고쳐' in q['toast'],'S50-01 '+label+' — 옛 빌드 저장 그대로 · 방송 없음',{'g0':g0,**q})
+            await ctx.close()
+        await b.close()
     srv.shutdown()
     ck(not E,'페이지 오류 없음 '+str(E[:3]))
     print(f'\n== shot128: {len(OK)} ok / {len(BAD)} FAIL',BAD)

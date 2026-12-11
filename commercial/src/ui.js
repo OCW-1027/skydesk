@@ -44,7 +44,7 @@ async function loadDB(){
   try{await Store.open();const S=await Store.snap(),d=S.db;storeMode='idb';TABGEN=S.svg;if(d&&d.ver===2){const parts=S.sm;const ks=Object.keys(parts);
       if(ks.length){d.sales={};for(const k of ks){SMK.add(k);Object.assign(d.sales,parts[k]);}}else if(d.sales&&Object.keys(d.sales).length)salesFlag().SALL=true;   // 예전 방식(한 덩어리) → 다음 저장 때 나눔
       return d;}return null;}catch(e){}
-  try{const s=localStorage.getItem('tw-barchart-db');storeMode='ls';TABGEN=lsGenOf(s);if(s){const d=JSON.parse(s);if(d&&d.ver===2)return d;}}catch(e){storeMode='none';}
+  try{const s=localStorage.getItem('tw-barchart-db');storeMode='ls';TABGEN=lsGenOf(s);LSLAST=s;if(s){const d=JSON.parse(s);if(d&&d.ver===2)return d;}}catch(e){storeMode='none';}
   return null;
 }
 // 저장 상태는 맨 위 작은 글자, 경고 · 안내 문장은 화면 아래 알림 창(메뉴를 가리지 않음)
@@ -78,18 +78,22 @@ async function saveNow(){if(POP||TABOFF)return;
 /* 3.44.10(S48-01) · 3.44.11(S49-01): localStorage 대체 저장도 저장 세대를 둠 — 세대는 본문 안 맨 앞 `_g`(한 번의 setItem으로 본문 · 세대를 같이 바꿈,
    용량 초과 등으로 쓰기가 실패하면 둘 다 그대로). 저장은 탭 사이 잠금(navigator.locks) 안에서: 세대가 내가 읽은 것과 다르면(다른 탭이 그 사이 저장)
    저장된 자료를 읽어 계정 · 기록 · 시장 분석 설정을 기록 단위로 합친 뒤 씀. 잠금 기능이 없는 브라우저는 세대가 다르면 쓰지 않고 새로 고침 안내 */
+/* 3.44.12(S50-01): 세대만으로는 _g를 쓰지 않는 이전 빌드(3.44.9 이하) 탭의 저장을 알 수 없음 — 마지막으로 읽거나 저장한 본문 문자열(LSLAST)을 기억해
+   저장 직전 본문과 다르면 세대가 같아도 충돌로 봄(합침 또는 차단) */
+let LSLAST;
 function lsGenOf(s){const m=/^\{"_g":(\d+)/.exec(s?s.slice(0,32):'');return m?+m[1]:0;}
+function lsCur(){try{return localStorage.getItem('tw-barchart-db');}catch(e){return null;}}
 function lsGen(){try{return lsGenOf(localStorage.getItem('tw-barchart-db'));}catch(e){return 0;}}
 async function lsSave(){
   const run=()=>{if(POP||TABOFF)return false;const cur=localStorage.getItem('tw-barchart-db'),g=lsGenOf(cur);let merged=0;
-    if(g!==TABGEN){let d=null;try{d=JSON.parse(cur||'null');}catch(e){}
+    if(g!==TABGEN||cur!==LSLAST){let d=null;try{d=JSON.parse(cur||'null');}catch(e){}
       if(d&&d.ver===2){try{mergeAdm(d.adm||{});}catch(e){}try{mergeShare(Object.assign({},d,{sales:d.sales||{},mkc:mkcRecs(null,d.mkCfg||{})}));}catch(e){}merged=1;}}
     const out=Object.assign({_g:g+1},rvOutData(DB,false));out._g=g+1;
-    localStorage.setItem('tw-barchart-db',JSON.stringify(out));   // 실패하면 예외 — 본문 · 세대 모두 이전 그대로, TABGEN도 그대로
-    TABGEN=g+1;try{localStorage.removeItem('tw-barchart-svg');}catch(e){}
+    const str=JSON.stringify(out);localStorage.setItem('tw-barchart-db',str);   // 실패하면 예외 — 본문 · 세대 모두 이전 그대로, TABGEN · LSLAST도 그대로
+    TABGEN=g+1;LSLAST=str;try{localStorage.removeItem('tw-barchart-svg');}catch(e){}
     if(merged)noticeMsg('다른 탭에서 저장된 자료(계정 등)를 합쳐 저장했습니다.');return true;};
   if(navigator.locks&&navigator.locks.request)return navigator.locks.request('skydesk-ls-save',run);
-  if(lsGen()!==TABGEN){saveMsg('다른 탭이 먼저 저장해 이번 저장을 멈췄습니다 — 화면을 새로 고쳐 주세요',1);return false;}
+  if(lsGen()!==TABGEN||lsCur()!==LSLAST){saveMsg('다른 탭이 먼저 저장해 이번 저장을 멈췄습니다 — 화면을 새로 고쳐 주세요',1);return false;}
   return run();}
 /* 3.44.8(S46-01): 저장 직전에 다른 탭(앞서 쓰던 탭의 마지막 저장 등)이 먼저 쓴 것을 알면, 저장된 자료를 읽어 계정 · 기록을 기록 단위로 합친 뒤(새 것이 이김) 다시 저장 */
 async function tabResync(){const d=await loadDB();if(!d)return;try{mergeAdm(d.adm||{});}catch(e){}try{mergeShare(Object.assign({},d,{sales:d.sales||{},mkc:mkcRecs(null,d.mkCfg||{})}));}catch(e){}salesFlag().SALL=true;   // 3.44.9(S47-03): mkc = 시장 분석 설정(항공사 · 노선 좌석 · 환산 달)도 항목별로
