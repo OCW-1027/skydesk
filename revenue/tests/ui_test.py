@@ -18,7 +18,7 @@ async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch();E=[];bad=[]
         for name,vw in [('pc',{'width':1440,'height':900}),('mo',{'width':390,'height':844})]:
-            cx=await b.new_context(viewport=vw,device_scale_factor=1 if name=='pc' else 2);pg=await cx.new_page();pg.on('pageerror',lambda e:E.append(str(e)));pg.on('console',lambda m:E.append('console:'+m.text) if m.type=='error' and 'net::' not in m.text and 'Failed to load resource' not in m.text else None)
+            cx=await b.new_context(viewport=vw,device_scale_factor=1 if name=='pc' else 2);pg=await cx.new_page();pg.on('pageerror',lambda e:E.append(str(e)));pg.on('console',lambda m:E.append('console:'+m.text) if m.type=='error' and 'net::' not in m.text and 'Permissions policy violation: unload' not in m.text and 'Failed to load resource' not in m.text else None)
             await pg.goto(URL);await pg.wait_for_function("window.UI&&UI.A.D&&document.querySelector('#pg h1')",timeout=30000)
             async def go(h,ms=350):
                 await pg.evaluate(f"location.hash='#/{h}'");await pg.wait_for_timeout(ms)

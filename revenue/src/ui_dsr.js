@@ -25,15 +25,17 @@ const key2=k=>k.split('|').map(Number),docOf=k=>{const q=key2(k);return A.L.dsr(
 /* ── 첨부 파일 보관: 이 브라우저의 IndexedDB(서버 전송 없음) ── */
 U.att=(()=>{const mem=new Map();let dbp=null;
   const db=()=>dbp||(dbp=new Promise(res=>{try{const r=indexedDB.open('sdr-att',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);}catch(e){res(null);}}));
-  const tx=async(mode,fn)=>{const d=await db();if(!d)return null;return new Promise(res=>{try{const t=d.transaction('f',mode),q=fn(t.objectStore('f'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>res(null);t.onabort=()=>res(null);}catch(e){res(null);}});};
+  /* v0.19.0: 보기 전용 창(새 창)은 첨부 저장소에 쓰거나 지우지 않음 — 연결을 기다린 뒤 실제로 쓰기 직전에 다시 확인 */
+  const RO=()=>!!(window.RVPOP&&window.RVPOP.on);
+  const tx=async(mode,fn)=>{if(mode==='readwrite'&&RO())return null;const d=await db();if(!d)return null;if(mode==='readwrite'&&RO())return null;return new Promise(res=>{try{const t=d.transaction('f',mode),q=fn(t.objectStore('f'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>res(null);t.onabort=()=>res(null);}catch(e){res(null);}});};
   /* v0.11.4(GPT 18차 R17-01 잔여): put은 저장소 쓰기가 끝나야 true(실패하면 탭 메모리에도 남기지 않음).
      has는 탭 메모리를 거치지 않고 저장소에서 직접 확인 — 다른 탭의 초기화 등으로 지워졌으면 메모리 사본도 버림.
      저장소를 쓸 수 없는 브라우저(사생활 보호 모드 등)에서는 탭 메모리만 사용 */
-  return {put:async(id,data)=>{const d=await db();if(!d){mem.set(id,data);return true;}const ok=(await tx('readwrite',s=>s.put(data,id)))!=null;if(ok)mem.set(id,data);else mem.delete(id);return ok;},
+  return {put:async(id,data)=>{if(RO())return false;const d=await db();if(RO())return false;if(!d){mem.set(id,data);return true;}const ok=(await tx('readwrite',s=>s.put(data,id)))!=null;if(ok)mem.set(id,data);else mem.delete(id);return ok;},
     get:async id=>mem.get(id)||await tx('readonly',s=>s.get(id)),
     has:async id=>{const d=await db();if(!d)return mem.has(id);const r=await tx('readonly',s=>s.get(id));if(r==null){mem.delete(id);return false;}return true;},
-    del:id=>{mem.delete(id);return tx('readwrite',s=>s.delete(id));},   // v0.11.8: 붙이지 않은 파일 정리
-    clear:()=>{mem.clear();tx('readwrite',s=>s.clear());}};})();
+    del:id=>{if(RO())return Promise.resolve(null);mem.delete(id);return tx('readwrite',s=>s.delete(id));},   // v0.11.8: 붙이지 않은 파일 정리
+    clear:()=>{if(RO())return;mem.clear();tx('readwrite',s=>s.clear());}};})();
 const readUrl=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f);});
 async function shrink(file){const url=await readUrl(file);return new Promise(res=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1280/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(im.width*k));cv.height=Math.max(1,Math.round(im.height*k));
     const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.drawImage(im,0,0,cv.width,cv.height);res(cv.toDataURL('image/jpeg',.78));};im.onerror=()=>res(null);im.src=url;});}

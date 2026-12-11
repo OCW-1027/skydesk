@@ -1,0 +1,138 @@
+"""SkyDesk Revenue v0.19 화면 시험 — 화면 분리(새 창, 보기 전용) · 원래 창 연결 · 저장 세대 합치기
+python3 tests/ui_x19_test.py  (dist/index.html을 이 시험이 띄운 로컬 HTTP로 제공, ASOF 기본 2026-12-05)
+참고: Commercial tests/shot122 · 124 · 125 · 126 · 127(새 창 · 탭 · 늦은 저장)"""
+import os,sys,threading,http.server,socketserver,functools,json
+from playwright.sync_api import sync_playwright
+HERE=os.path.dirname(os.path.abspath(__file__));DIST=os.path.abspath(os.path.join(HERE,'..','dist'))
+ASOF=os.environ.get('ASOF','2026-12-05')
+class Q(http.server.SimpleHTTPRequestHandler):
+    def log_message(self,*a):pass
+srv=socketserver.TCPServer(('127.0.0.1',0),functools.partial(Q,directory=DIST));PORT=srv.server_address[1]
+threading.Thread(target=srv.serve_forever,daemon=True).start()
+URL=f'http://127.0.0.1:{PORT}/index.html?asof={ASOF}'
+fails=[]
+def ok(c,m):
+    print(('ok  ' if c else 'FAIL'),m)
+    if not c: fails.append(m)
+RDY="window.UI&&UI.A.D&&document.querySelector('#pg h1')"
+KEY='sdr-state-v5'
+VER="RV.verify(UI.A.D,UI.A.S,UI.A.L).every(x=>x.ok)&&RV.verify(UI.A.D,UI.A.S,UI.A.L).length===13"
+with sync_playwright() as p:
+    b=p.chromium.launch();cx=b.new_context(viewport={'width':1440,'height':900});errs=[]
+    def page():
+        q=cx.new_page();q.on('pageerror',lambda e:errs.append(str(e)));return q
+    pg=page();pg.goto(URL+'#/dash');pg.wait_for_function(RDY,timeout=60000);pg.evaluate("localStorage.clear()");pg.goto(URL+'#/dash');pg.wait_for_function(RDY,timeout=60000);pg.wait_for_timeout(300)
+    ev=lambda js,*a:pg.evaluate(js,*a)
+    def go(q,h):q.evaluate(f"location.hash='#/{h}'");q.wait_for_timeout(400)
+    toast=lambda q:q.evaluate("document.querySelector('#toast').hidden?'':document.querySelector('#toast').textContent")
+    ok(any(v in pg.inner_text('body') for v in ('v0.19','v0.2')),'빌드 v0.19 이후')
+    # 0) Commercial 채널(skydesk-pop)에는 아무것도 보내지 않음 — 듣기 시작
+    ev("window.__cm=[];window.__rv=[];const c=new BroadcastChannel('skydesk-pop');c.onmessage=e=>__cm.push(e.data);const r=new BroadcastChannel('skydesk-rv-pop');r.onmessage=e=>__rv.push(e.data);0")
+    # 1) 「새 창」 단추 — PC 폭 · 입력 화면은 꺼짐 · 휴대폰 폭은 숨김
+    ok(pg.is_visible('#popBtn') and not pg.is_disabled('#popBtn'),'1-1 대시보드에서 새 창 단추 표시 · 사용 가능')
+    go(pg,'in-up');ok(pg.is_disabled('#popBtn'),'1-2 입력 화면(자료 업로드)에서는 새 창 단추 꺼짐')
+    go(pg,'ad-user');ok(pg.is_disabled('#popBtn'),'1-3 설정 화면(계정 관리)에서도 꺼짐')
+    ev("UI.ACT.popOpen()");pg.wait_for_timeout(300);ok('나누지 않습니다' in toast(pg) and len(cx.pages)==1,'1-4 입력 화면에서 직접 불러도 새 창을 열지 않고 안내')
+    pg.set_viewport_size({'width':390,'height':844});pg.wait_for_timeout(200);ok(not pg.is_visible('#popBtn'),'1-5 휴대폰 폭에서는 단추 숨김');pg.set_viewport_size({'width':1440,'height':900})
+    # 2) 새 창 열기 — 보기 전용 모양
+    go(pg,'st-age')
+    with cx.expect_page() as pi:pg.click('#popBtn')
+    pp=pi.value;pp.on('pageerror',lambda e:errs.append(str(e)));pp.wait_for_function(RDY,timeout=60000);pp.wait_for_timeout(400)
+    r=pp.evaluate("({pop:location.search.includes('pop=st-age'),h:location.hash,cls:document.body.classList.contains('popwin'),bar:!!document.querySelector('#popbar'),nm:document.querySelector('#popNm').textContent,t:document.title,mnav:getComputedStyle(document.querySelector('#mnav')).display,who:getComputedStyle(document.querySelector('#who')).display,find:getComputedStyle(document.querySelector('.find')).display,rs:getComputedStyle(document.querySelector('.foot [data-act=reset]')).display,h1:document.querySelector('#pg h1').textContent})")
+    ok(r['pop'] and r['h']=='#/st-age' and r['cls'] and r['bar'] and r['nm']=='매출채권 연령 분석' and '새 창 · 보기 전용' in r['t'] and r['h1']=='매출채권 연령 분석','2-1 새 창: ?pop · 같은 화면 · 보기 전용 줄 · 창 제목 '+json.dumps(r,ensure_ascii=False))
+    ok(r['mnav']=='none' and r['who']=='none' and r['find']=='none' and r['rs']=='none','2-2 새 창: 메뉴 · 사용자 전환 · 조회 · 초기화 숨김')
+    ok(pp.evaluate("document.querySelector('#popAt').textContent.startsWith('반영')"),'2-3 반영 시각 표시')
+    # 같은 화면을 다시 누르면 같은 창(새로 띄우지 않음)
+    n0=len(cx.pages);pg.click('#popBtn');pg.wait_for_timeout(500);ok(len(cx.pages)==n0,'2-4 같은 화면 「새 창」 다시 누름 → 창을 새로 띄우지 않음')
+    # 3) 새 창은 공용 저장소에 쓰지 않음
+    K0=ev(f"localStorage.getItem('{KEY}')");I0=ev("localStorage.getItem('sdr-intro')")
+    r=pp.evaluate("""async()=>{const n0=UI.A.S.log.length;UI.act('X19 새 창 처리',S=>{S.dl.x19=1});const t1=document.querySelector('#toast').textContent;
+      const sv=UI.saveS();localStorage.setItem('sdr-intro','pop');const own=localStorage.getItem('sdr-intro');localStorage.removeItem('sdr-lang-x');
+      UI.ACT.setMe({id:'u2'});UI.ACT.reset();UI.ACT.undo();const put=await UI.att.put('x19att','data:text/plain;base64,QQ==');
+      return {n:UI.A.S.log.length===n0,dl:UI.A.S.dl.x19===undefined,t1,sv,own,me:UI.A.S.me,put};}""")
+    ok(r['n'] and r['dl'] and '보기 전용 창' in r['t1'],'3-1 새 창에서 처리(U.act) 안 함 · 안내 '+json.dumps(r,ensure_ascii=False))
+    ok(r['sv'] is False and r['own']=='pop' and r['me']=='u1' and r['put'] is False,'3-2 저장 false · 이 창 덮개에만 기록 · 사용자 전환 · 초기화 · 실행 취소 안 함 · 첨부 저장 false')
+    pg.wait_for_timeout(300)
+    ok(ev(f"localStorage.getItem('{KEY}')")==K0 and ev("localStorage.getItem('sdr-intro')")==I0,'3-3 원래 창의 저장본 · 안내 표지 그대로')
+    ok(ev("UI.att.get('x19att').then(v=>v==null)"),'3-4 첨부 저장소(sdr-att)에 쓰지 않음')
+    # 처리 창(시트) 열기도 막음
+    pp.evaluate("UI.sheet('<h2 id=sheetT>x</h2>')");pp.wait_for_timeout(150);ok(pp.evaluate("document.querySelector('#sheet').hidden"),'3-5 새 창에서 입력 창(시트)을 열지 않음')
+    # 화면 안 처리가 이 창 상태를 직접 바꿔도 저장본으로 되돌림
+    pp.evaluate("UI.ACT.x19mut=()=>{UI.A.S.dl.x19m=1;};document.querySelector('#pg').insertAdjacentHTML('beforeend','<button id=x19b data-act=x19mut>m</button>')")
+    pp.click('#x19b');pp.wait_for_timeout(400)
+    ok(pp.evaluate("UI.A.S.dl.x19m===undefined") and ev(f"localStorage.getItem('{KEY}')")==K0,'3-6 새 창 상태가 바뀌면 저장본으로 되돌림(저장 안 함)')
+    # 파일 고르기도 막음
+    ok(pp.evaluate("(()=>{const i=document.createElement('input');i.type='file';document.querySelector('#pg').appendChild(i);let hit=0;i.addEventListener('change',()=>hit++);i.dispatchEvent(new Event('change',{bubbles:true}));return hit===0;})()"),'3-7 새 창에서 파일 선택 처리 안 함')
+    # 4) 원래 창이 저장하면 새 창이 다시 읽음
+    ev("UI.act('X19 원래 창 처리',S=>{S.dl.x19main=7})");pp.wait_for_timeout(1200)
+    r=pp.evaluate("({l:UI.A.S.log.some(x=>x.m==='X19 원래 창 처리'),d:UI.A.S.dl.x19main})")
+    ok(r['l'] and r['d']==7,'4-1 원래 창 저장 → 새 창이 저장본을 다시 읽음 '+json.dumps(r))
+    ok(ev("__rv.some(d=>d&&d.t==='saved')") and ev("__cm.length===0"),'4-2 저장 알림은 Revenue 채널(skydesk-rv-pop)로만 — Commercial 채널(skydesk-pop) 0건')
+    # 사용자 전환 → 새 창도 바뀐 사용자로
+    u2=ev("UI.HQU.find(i=>i!=='u1'&&UI.USERS[i].st==='on')")
+    ev(f"UI.ACT.setMe({{id:'{u2}'}})");pp.wait_for_timeout(1200)
+    ok(pp.evaluate("UI.A.S.me")==u2,'4-3 원래 창 사용자 전환 → 새 창도 같은 사용자로 다시 그림')
+    ev("UI.ACT.setMe({id:'u1'})");pp.wait_for_timeout(900)
+    # 5) 원래 창에서 열기(답 확인)
+    go(pg,'dash');go(pp,'au-new');pp.click('#popbar [data-act=popMain]');pp.wait_for_timeout(900)
+    ok(ev("location.hash")=='#/au-new' and '원래 창에서 열었습니다' in toast(pp),'5-1 새 창 「원래 창에서 열기」 → 원래 창이 그 화면을 열고 답 → 「열었습니다」')
+    go(pp,'in-up');ok('새 창에서는 보이지 않습니다' in pp.inner_text('#pg'),'5-2 새 창에서 입력 화면으로 가면 내용 대신 원래 창 안내')
+    pp.click('#pg [data-act=popMain]');pp.wait_for_timeout(900);ok(ev("location.hash")=='#/in-up','5-3 입력 화면은 원래 창에서 열림')
+    go(pg,'dash')
+    T=ev("UI.A.D.T");N=ev("UI.A.D.n")
+    bad=['zz-none','dash/1','doc/'+str(N+5),'dsr/0-'+str(T+1000),'dsr/9999-'+str(T-3),'doc/abc','../x','DASH','dsr/0-1.5']
+    for q in bad:
+        r=pp.evaluate("""(q)=>new Promise(res=>{const id='b'+Math.random();const f=e=>{if(e.data&&e.data.sdrpop==='ack'&&e.data.id===id){removeEventListener('message',f);res(e.data.ok);}};addEventListener('message',f);opener.postMessage({sdrpop:'open',p:q,id},location.origin);setTimeout(()=>res('none'),1500);})""",q)
+        ok(r is False and ev("location.hash")=='#/dash','5-4 잘못된 화면 · 번호 무시 '+q+' → '+str(r))
+    good=ev("(()=>{const {L}=UI.A;const b=L.batches.find(x=>RV.ENT[x.e].id==='CASH');return b?'dsr/'+b.ag+'-'+b.end:'';})()")
+    if good:
+        r=pp.evaluate("""(q)=>new Promise(res=>{const id='g'+Math.random();const f=e=>{if(e.data&&e.data.sdrpop==='ack'&&e.data.id===id){removeEventListener('message',f);res(e.data.ok);}};addEventListener('message',f);opener.postMessage({sdrpop:'open',p:q,id},location.origin);setTimeout(()=>res('none'),1500);})""",good)
+        ok(r is True and ev("location.hash")=='#/'+good,'5-5 올바른 판매 보고 번호는 원래 창에서 열림 '+good)
+    go(pg,'dash')
+    # 다른 출처 흉내(출처 확인): 원래 창은 같은 출처만 받음 — 메시지 출처가 다르면 무시
+    ok(ev("(()=>{const h=location.hash;window.dispatchEvent(new MessageEvent('message',{data:{sdrpop:'open',p:'au-adm',id:'x'},origin:'https://evil.example'}));return location.hash===h;})()"),'5-6 다른 출처 메시지 무시')
+    # 원래 창이 없는 새 창(주소를 직접 연 창)
+    pz=page();pz.goto(URL+'&pop=dash#/dash');pz.wait_for_function(RDY,timeout=60000);pz.click('#popbar [data-act=popMain]');pz.wait_for_timeout(300)
+    ok('원래 창이 없습니다' in toast(pz),'5-7 원래 창 없음 안내');pz.close()
+    # 원래 창이 답하지 않으면(빈 창이 연 새 창) 1.5초 뒤 「원래 창에서 열어 주십시오」
+    pb=page();pb.goto(f'http://127.0.0.1:{PORT}/vela_master.json')
+    with cx.expect_page() as pi2:pb.evaluate(f"window.open('{URL}&pop=cal#/cal','x19noack')")
+    pn=pi2.value;pn.wait_for_function(RDY,timeout=60000);pn.click('#popbar [data-act=popMain]');pn.wait_for_timeout(300)
+    t1=toast(pn);pn.wait_for_timeout(1500);t2=toast(pn)
+    ok('열었습니다' not in t1 and '열어 주십시오' in t2,'5-8 답이 없으면 「열었습니다」를 쓰지 않고 1.5초 뒤 안내 '+json.dumps([t1,t2],ensure_ascii=False));pn.close();pb.close()
+    # 6) 저장 세대 — 다른 탭이 먼저 저장했으면 기록 단위로 합침
+    ev("UI.act('X19 기준',S=>{S.dl.del=1;S.dl.same='base';})");pg.wait_for_timeout(300)
+    p2=page();p2.goto(URL+'#/dash');p2.wait_for_function(RDY,timeout=60000);p2.wait_for_timeout(300)
+    s0=ev("UI.A.S.auth.seq")
+    m0=ev("UI.mergeN()")
+    # 다른 탭(B)이 이 탭(A)의 동기화보다 먼저 저장한 순간을 그대로 만듦 — 같은 동기 코드 안에서 B의 저장본을 쓰고(같은 탭에는 storage 알림이 오지 않음) A가 늦게 저장
+    r=ev(f"""(()=>{{const o0=JSON.parse(localStorage.getItem('{KEY}'));o0.S.dl.xb=1;delete o0.S.dl.del;o0.S.dl.same='b';o0.S.auth.seq={s0}+1;o0.S.log.push({{t:Date.now()-5,m:'X19 B 처리',u:'u1'}});o0.rev='otherTab';localStorage.setItem('{KEY}',JSON.stringify(o0));
+      const S=UI.A.S;S.dl.xa=2;S.dl.same='a';S.auth.seq={s0}+2;S.log.push({{t:Date.now(),m:'X19 A 처리',u:S.me}});S.v++;const ok=UI.saveS();
+      const o=JSON.parse(localStorage.getItem('{KEY}')).S;return {{ok,xa:o.dl.xa,xb:o.dl.xb,del:o.dl.del,same:o.dl.same,seq:o.auth.seq,la:o.log.some(x=>x.m==='X19 A 처리'),lb:o.log.some(x=>x.m==='X19 B 처리'),mem:S===UI.A.S?1:0,mxb:UI.A.S.dl.xb,n:UI.mergeN()}};}})()""")
+    ok(r['ok'] and r['xa']==2 and r['xb']==1 and r['la'] and r['lb'] and r['mxb']==1 and r['n']==m0+1,'6-1 늦은 저장: 다른 탭이 먼저 저장한 기록을 지우지 않고 합침 '+json.dumps(r,ensure_ascii=False))
+    ok(r['del'] is None and r['same']=='a' and r['seq']==s0+2,'6-2 삭제 표시 반영 · 같은 기록은 이 탭(나중 처리)이 이김 · 일련번호는 큰 값')
+    pg.wait_for_timeout(300);ok('합쳐 저장' in toast(pg) and ev(VER),'6-3 합침 안내 · 합친 뒤 장부 검증 13개 일치')
+    p2.wait_for_timeout(800);ok(p2.evaluate("UI.A.S.dl.xa===2&&UI.A.S.dl.xb===1"),'6-4 다른 탭도 합친 저장본을 불러옴')
+    # 평소(처리 직전 동기화)에는 합치지 않음 — 기존 여러 탭 동시 사용 그대로
+    m1=ev("UI.mergeN()");p2.evaluate("UI.act('X19 B 처리 2',S=>{S.dl.xb2=1})");pg.wait_for_timeout(300)
+    pg.click('#popBtn');pg.wait_for_timeout(300)   # 단추 클릭(data-act) → 처리 직전 동기화
+    ok(ev("UI.mergeN()")==m1 and ev("UI.A.S.dl.xb2")==1,'6-5 처리 직전 동기화 경로는 합치기 없이 최신본을 불러옴(기존 동작)')
+    # 초기화는 합치지 않고 덮어씀
+    p2.evaluate("UI.act('X19 B 처리 3',S=>{S.dl.xb3=1})");pg.wait_for_timeout(300)
+    ev("UI.A.S.dl.zz=1");ev("UI.ACT.reset()");pg.wait_for_timeout(500)
+    ok(ev(f"(()=>{{const o=JSON.parse(localStorage.getItem('{KEY}')).S;return !o.dl.xb3&&!o.dl.zz&&!o.log.length;}})()"),'6-6 데모 초기화는 합치지 않음(다른 탭 기록도 지움)')
+    p2.close()
+    # 7) 영어 화면
+    pe=page();pe.goto(URL+'&lang=en&pop=dash#/dash');pe.wait_for_function(RDY,timeout=60000);pe.wait_for_timeout(600)
+    t=pe.inner_text('#popbar');ok('View-only window' in t and 'Open in the main window' in t and 'Updated' in t and 'Dashboard' in t,'7-1 영어 새 창 줄 '+t.replace('\n',' / '))
+    pe.evaluate("UI.act('x',S=>{})");pe.wait_for_timeout(200);t=pe.inner_text('#toast')
+    pe.click('#popbar [data-act=popMain]');pe.wait_for_timeout(300);t2=pe.inner_text('#toast')
+    go(pe,'in-up');t3=pe.inner_text('#pg');ti=pe.evaluate("document.title")
+    ok('view-only window' in t and 'no main window' in t2 and 'not shown in a new window' in t3 and 'view only' in ti and not pe.evaluate("/[가-힣]/.test(document.querySelector('#popbar').innerText+document.querySelector('#toast').innerText)"),'7-2 영어 안내(처리 막음 · 원래 창 없음 · 입력 화면 · 창 제목) '+json.dumps([t,t2,ti],ensure_ascii=False))
+    pe.close()
+    ok(ev("__cm.length===0"),'7-3 끝까지 Commercial 채널 메시지 0건')
+    ok(not errs,'페이지 오류 없음'+(' — '+str(errs[:3]) if errs else ''))
+    b.close()
+srv.shutdown()
+print('ALL PASS' if not fails else f'FAIL {len(fails)}')
+sys.exit(1 if fails else 0)

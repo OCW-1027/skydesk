@@ -492,3 +492,11 @@ body.touring{padding-bottom:200px}body.touring .toast{bottom:auto;top:16px}
   .wfli span{min-width:0;overflow-wrap:anywhere}.wfli b{white-space:nowrap;font-weight:720}.wfli b.up{color:#2c7d60}.wfli b.dn{color:#b8641f}.wfl{width:calc(24% + 4px)}
   .agk{gap:6px}.agk>div{padding:6px 8px}.agk b{font-size:14px}
   .agg{grid-template-columns:minmax(0,1fr);gap:8px}.agr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center}.agb{grid-column:1/-1;grid-row:2}}
+/* v0.19.0 — 화면 분리(새 창, 보기 전용) */
+.top .popb{border:1px solid var(--ln,#d5dbe3);background:#fff;border-radius:8px;padding:4px 10px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap;flex:none}
+.top .popb:hover{background:#f3f6fa}.top .popb:disabled{opacity:.45;cursor:default;background:#fff}
+@media (max-width:900px),(pointer:coarse){.top .popb{display:none}}
+.popwin #mnav,.popwin #who,.popwin .find,.popwin #popBtn,.popwin .foot [data-act=reset]{display:none!important}
+.popbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 18px;background:#eef4ff;color:#1d3a6b;font-size:13px;border-bottom:1px solid #d6e2f7}
+.popbar b{font-size:14px}.popbar .poptag{color:#3b5b8f}.popbar .popat{color:#5a6b85;font-size:12px;margin-left:auto;white-space:nowrap}
+.popbar .btn{white-space:nowrap}

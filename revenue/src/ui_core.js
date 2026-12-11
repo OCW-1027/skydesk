@@ -93,8 +93,25 @@ const P=U.P={dsr:{n:7,m:null,all:0},dash:{m:null},gn:60,rp2:{fday:null},flowM:nu
 /* 저장본마다 표지(rev)를 붙여, 다른 탭이 그사이 저장했는지 알아냄(v0.11.1, R15-01) */
 let REV=null;
 const parseS=o=>{const S=Object.assign(RV.newState(),o.S),c0=RV.newCfg();S.cfg=Object.assign(c0,S.cfg||{});S.cfg.menu=Object.assign(RV.newCfg().menu,S.cfg.menu||{});return S;};
-function loadS(){try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&o.asof===ASOF&&o.S){REV=o.rev||null;return parseS(o);}}catch(e){}REV=null;return RV.newState();}
-function saveS(){try{REV=Date.now().toString(36)+Math.random().toString(36).slice(2,8);localStorage.setItem(KEY,JSON.stringify({asof:ASOF,rev:REV,S:A.S}));}catch(e){}}
+function loadS(){try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&o.asof===ASOF&&o.S){REV=o.rev||null;const S=parseS(o);BASE=JSON.stringify(S);return S;}}catch(e){}REV=null;const S=RV.newState();BASE=JSON.stringify(S);return S;}
+/* v0.19.0 — 저장 세대 확인(④): 저장 직전에, 같은 동기 코드 안에서(기다림 없이) 저장본의 표지(rev)를 읽어 이 탭이 마지막으로 읽거나 저장한 표지(REV)와 비교.
+   다르면 다른 탭이 그사이 먼저 저장한 것 — 덮어쓰지 않고 기록 단위로 합친 뒤(RVPOP.merge3, 이 탭의 마지막 처리가 이김) 저장하고 다시 집계.
+   BASE = 이 탭이 마지막으로 읽거나 저장한 상태(합칠 때 기준). 보기 전용 창(POP)은 저장하지 않음(false) */
+let BASE=null,MERGE=0;
+const LOGCAP=[[['log'],300],[['cfg','alog'],300],[['cfg','acc'],200],[['ops','hol','log'],200]];
+function capLogs(S){for(const [p,n] of LOGCAP){let o=S;for(let i=0;i<p.length-1&&o;i++)o=o[p[i]];const a=o&&o[p[p.length-1]];if(Array.isArray(a)&&a.length>n)a.splice(0,a.length-n);}}
+function saveS(){if(window.RVPOP.on)return false;
+  try{let merged=false;const raw=localStorage.getItem(KEY);let o=null;try{o=JSON.parse(raw||'null');}catch(e){}
+    if(o&&o.asof===ASOF&&o.S&&(o.rev||null)!==REV&&BASE!=null){   /* 다른 탭이 먼저 저장 → 합침 */
+      const th=parseS(o),m=window.RVPOP.merge3(JSON.parse(BASE),JSON.parse(JSON.stringify(A.S)),JSON.parse(JSON.stringify(th)));
+      A.S=parseS({S:m});capLogs(A.S);merged=true;MERGE++;}
+    REV=Date.now().toString(36)+Math.random().toString(36).slice(2,8);const body=JSON.stringify({asof:ASOF,rev:REV,S:A.S});localStorage.setItem(KEY,body);BASE=JSON.stringify(A.S);
+    if(U.popSaved)U.popSaved();
+    if(merged){A.undo=null;U.syncUsers();recalc();U.syncHooks.forEach(f=>{try{f();}catch(e){}});setTimeout(()=>{U.render();U.toast('다른 탭에서 먼저 저장한 내용과 기록 단위로 합쳐 저장했습니다.');},0);}
+    return true;}catch(e){return false;}}
+U.mergeN=()=>MERGE;
+/* v0.19.0: 저장본을 다시 읽음(보기 전용 창에서 이 창 상태가 바뀌었을 때 되돌리기) */
+U.reloadS=()=>{A.S=loadS();A.undo=null;U.syncUsers();recalc();};
 U.saveS=saveS;
 /* 다른 탭이 저장한 최신 상태를 불러옴. 불러왔으면 true. 실행 취소는 옛 상태로 되돌려 다른 탭의 기록을 지울 수 있으므로 버림 */
 /* v0.11.7(GPT 21차 R21-01): 사용자 전환 횟수(작업 세대) — 다른 탭 동기화 · 직접 전환 · 시연 · 초기화(이 탭 · 다른 탭, v0.11.8)로 현재 사용자나 데이터가 바뀔 때마다 1씩 늘림.
@@ -102,7 +119,7 @@ U.saveS=saveS;
 U.meGen=0;
 U.sync=()=>{if(!A.D||!A.S)return false;try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(!o||o.asof!==ASOF||!o.S||(o.rev||null)===REV)return false;
   const me0=A.S.me;if(o.S.me!==me0&&U.dsrPark)U.dsrPark();   /* R25-02: 사용자가 바뀌면 작성 중인 판매 보고를 먼저 보관 */
-  A.S=parseS(o);REV=o.rev||null;A.undo=null;if(A.S.me!==me0)U.meGen++;U.syncUsers();recalc();U.syncHooks.forEach(f=>{try{f();}catch(e){}});return true;}catch(e){return false;}};
+  A.S=parseS(o);REV=o.rev||null;BASE=JSON.stringify(A.S);A.undo=null;if(A.S.me!==me0)U.meGen++;U.syncUsers();recalc();U.syncHooks.forEach(f=>{try{f();}catch(e){}});return true;}catch(e){return false;}};
 U.syncHooks=[];   /* v0.13.2(R28-04): 다른 탭 저장분을 불러온 뒤 열린 입력 창의 안내를 새 값으로(입력값은 그대로) */
 function recalc(){RV.ccSync(A.S,A.D.M0);RV.authSync(A.D,A.S);if(RV.admNorm(A.D,A.S))saveS();A.fs=RV.admAll(A.D,A.S);A.L=RV.build(A.D,A.S);A.adm=RV.admLedger(A.D,A.S,A.L);A.inC=null;{const c=A.S.cfg;c.cc=Object.assign({add:[],nm:{},off:{},ag:{},up:{},bud:{},bud0:null},c.cc||{});RV.ccBudSeed(A.D,A.S,A.L);}}
 U.act=(label,fn)=>{const prev=JSON.stringify(A.S);fn(A.S);A.S.v++;(A.S.log=A.S.log||[]).push({t:Date.now(),m:label,u:A.S.me});if(A.S.log.length>300)A.S.log.shift();recalc();saveS();A.undo=prev;U.render();U.toast(label,true);};
@@ -208,7 +225,8 @@ const ACT=U.ACT={
   sheetX:()=>U.sheetX(),
   undo:()=>{if(!A.undo)return;const me=A.S.me,cf=A.S.cfg;A.S=JSON.parse(A.undo);A.S.me=me;A.S.cfg=cf;A.undo=null;A.dsrEdit=null;recalc();saveS();U.render();U.toast('직전 처리를 취소했습니다.');},
   reset:()=>{if(U.tourStop)U.tourStop();if(!$('#sheet').hidden)U.sheetX();   /* v0.11.9(23차 R23-02) */
-    try{localStorage.setItem('sdr-reset',Date.now().toString(36));}catch(e){}if(U.dsrClear)U.dsrClear();U.meGen++;A.attTmp={};A.S=RV.newState();U.syncUsers();A.undo=null;A.dsrEdit=null;A.feed=null;A.fdSrc=null;A.fdMap=null;A.bsp=null;A.bsErr='';A.anUp=null;A.anErr='';A.attTmp={};recalc();saveS();try{localStorage.removeItem('sdr-intro');}catch(e){}if(U.att)U.att.clear();U.go('dash');U.toast('데모를 초기 상태로 복원했습니다.');},
+    try{localStorage.setItem('sdr-reset',Date.now().toString(36));}catch(e){}if(U.dsrClear)U.dsrClear();U.meGen++;A.attTmp={};A.S=RV.newState();BASE=null;   /* v0.19.0: 초기화는 합치지 않고 덮어씀 */
+    U.syncUsers();A.undo=null;A.dsrEdit=null;A.feed=null;A.fdSrc=null;A.fdMap=null;A.bsp=null;A.bsErr='';A.anUp=null;A.anErr='';A.attTmp={};recalc();saveS();try{localStorage.removeItem('sdr-intro');}catch(e){}if(U.att)U.att.clear();U.go('dash');U.toast('데모를 초기 상태로 복원했습니다.');},
   set:d=>{const [a,b]=d.k.split('.');let v=d.v;if(/^-?\d+$/.test(v))v=+v;if(b)P[a][b]=v;else P[a]=v;if(a==='au'&&b!=='n')P.au.n=30;if(a!=='gn')P.gn=60;U.render();},
   go:d=>{if(d.set){const [k,v]=d.set.split('=');const [a,b]=k.split('.');P[a][b]=v;}U.go(d.to);},
   introX:()=>{try{localStorage.setItem('sdr-intro','1');}catch(e){}U.render();}};
