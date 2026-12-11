@@ -44,7 +44,7 @@ async function loadDB(){
   try{await Store.open();const S=await Store.snap(),d=S.db;storeMode='idb';TABGEN=S.svg;if(d&&d.ver===2){const parts=S.sm;const ks=Object.keys(parts);
       if(ks.length){d.sales={};for(const k of ks){SMK.add(k);Object.assign(d.sales,parts[k]);}}else if(d.sales&&Object.keys(d.sales).length)salesFlag().SALL=true;   // 예전 방식(한 덩어리) → 다음 저장 때 나눔
       return d;}return null;}catch(e){}
-  try{const s=localStorage.getItem('tw-barchart-db');storeMode='ls';TABGEN=lsGen();if(s){const d=JSON.parse(s);if(d&&d.ver===2)return d;}}catch(e){storeMode='none';}
+  try{const s=localStorage.getItem('tw-barchart-db');storeMode='ls';TABGEN=lsGenOf(s);if(s){const d=JSON.parse(s);if(d&&d.ver===2)return d;}}catch(e){storeMode='none';}
   return null;
 }
 // 저장 상태는 맨 위 작은 글자, 경고 · 안내 문장은 화면 아래 알림 창(메뉴를 가리지 않음)
@@ -75,16 +75,18 @@ async function saveNow(){if(POP||TABOFF)return;
     if(e===STALE){saveMsg('다른 탭이 먼저 저장해 이번 저장을 멈췄습니다 — 화면을 새로 고쳐 주세요',1);return;}
     saveMsg('이 화면에서는 자동 저장 불가 — PC 파일로 열어 주세요',1);}
 }
-/* 3.44.10(S48-01): localStorage 대체 저장도 저장 세대(tw-barchart-svg)를 둠. 저장은 탭 사이 잠금(navigator.locks) 안에서:
-   세대가 내가 읽은 것과 다르면(다른 탭이 그 사이 저장) 저장된 자료를 읽어 계정 · 기록 · 시장 분석 설정을 기록 단위로 합친 뒤 쓰고 세대 +1.
-   잠금 기능이 없는 브라우저는 세대가 다르면 쓰지 않고 새로 고침 안내(덮어쓰기 방지) */
-const LSG='tw-barchart-svg';
-function lsGen(){try{return +localStorage.getItem(LSG)||0;}catch(e){return 0;}}
+/* 3.44.10(S48-01) · 3.44.11(S49-01): localStorage 대체 저장도 저장 세대를 둠 — 세대는 본문 안 맨 앞 `_g`(한 번의 setItem으로 본문 · 세대를 같이 바꿈,
+   용량 초과 등으로 쓰기가 실패하면 둘 다 그대로). 저장은 탭 사이 잠금(navigator.locks) 안에서: 세대가 내가 읽은 것과 다르면(다른 탭이 그 사이 저장)
+   저장된 자료를 읽어 계정 · 기록 · 시장 분석 설정을 기록 단위로 합친 뒤 씀. 잠금 기능이 없는 브라우저는 세대가 다르면 쓰지 않고 새로 고침 안내 */
+function lsGenOf(s){const m=/^\{"_g":(\d+)/.exec(s?s.slice(0,32):'');return m?+m[1]:0;}
+function lsGen(){try{return lsGenOf(localStorage.getItem('tw-barchart-db'));}catch(e){return 0;}}
 async function lsSave(){
-  const run=()=>{if(POP||TABOFF)return false;const g=lsGen();let merged=0;
-    if(g!==TABGEN){let d=null;try{d=JSON.parse(localStorage.getItem('tw-barchart-db')||'null');}catch(e){}
+  const run=()=>{if(POP||TABOFF)return false;const cur=localStorage.getItem('tw-barchart-db'),g=lsGenOf(cur);let merged=0;
+    if(g!==TABGEN){let d=null;try{d=JSON.parse(cur||'null');}catch(e){}
       if(d&&d.ver===2){try{mergeAdm(d.adm||{});}catch(e){}try{mergeShare(Object.assign({},d,{sales:d.sales||{},mkc:mkcRecs(null,d.mkCfg||{})}));}catch(e){}merged=1;}}
-    localStorage.setItem('tw-barchart-db',JSON.stringify(rvOutData(DB,false)));localStorage.setItem(LSG,String(g+1));TABGEN=g+1;
+    const out=Object.assign({_g:g+1},rvOutData(DB,false));out._g=g+1;
+    localStorage.setItem('tw-barchart-db',JSON.stringify(out));   // 실패하면 예외 — 본문 · 세대 모두 이전 그대로, TABGEN도 그대로
+    TABGEN=g+1;try{localStorage.removeItem('tw-barchart-svg');}catch(e){}
     if(merged)noticeMsg('다른 탭에서 저장된 자료(계정 등)를 합쳐 저장했습니다.');return true;};
   if(navigator.locks&&navigator.locks.request)return navigator.locks.request('skydesk-ls-save',run);
   if(lsGen()!==TABGEN){saveMsg('다른 탭이 먼저 저장해 이번 저장을 멈췄습니다 — 화면을 새로 고쳐 주세요',1);return false;}
