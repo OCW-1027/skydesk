@@ -44,7 +44,7 @@ async function loadDB(){
   try{await Store.open();const S=await Store.snap(),d=S.db;storeMode='idb';TABGEN=S.svg;if(d&&d.ver===2){const parts=S.sm;const ks=Object.keys(parts);
       if(ks.length){d.sales={};for(const k of ks){SMK.add(k);Object.assign(d.sales,parts[k]);}}else if(d.sales&&Object.keys(d.sales).length)salesFlag().SALL=true;   // 예전 방식(한 덩어리) → 다음 저장 때 나눔
       return d;}return null;}catch(e){}
-  try{const s=localStorage.getItem('tw-barchart-db');storeMode='ls';if(s){const d=JSON.parse(s);if(d&&d.ver===2)return d;}}catch(e){storeMode='none';}
+  try{const s=localStorage.getItem('tw-barchart-db');storeMode='ls';TABGEN=lsGen();if(s){const d=JSON.parse(s);if(d&&d.ver===2)return d;}}catch(e){storeMode='none';}
   return null;
 }
 // 저장 상태는 맨 위 작은 글자, 경고 · 안내 문장은 화면 아래 알림 창(메뉴를 가리지 않음)
@@ -68,13 +68,27 @@ if(POP){try{const LS=window.localStorage,P=Storage.prototype,sI=P.setItem,gI=P.g
 function dirty(){dbBump();if(POP||TABOFF)return;saveMsg('저장 중…');clearTimeout(saveT);saveT=setTimeout(saveNow,600);shareLater();}
 async function saveNow(){if(POP||TABOFF)return;
   try{let ok=false;if(storeMode==='idb')ok=await saveSplit();else if(storeMode==='ls'){try{await rvPass();}catch(e){}
-      if(!POP&&!TABOFF){localStorage.setItem('tw-barchart-db',JSON.stringify(rvOutData(DB,false)));ok=true;}}else throw 0;   // 3.44.9(S47-02): 기다린 뒤 잠겼으면 쓰지 않음
+      ok=await lsSave();}else throw 0;   // 3.44.9(S47-02) 기다린 뒤 잠겼으면 쓰지 않음 · 3.44.10(S48-01) 탭 사이 직렬화 + 세대 검사
     if(!ok)return;   // 잠겨서 건너뜀 — 완료 안내 · 분리 창 방송 없음
     const d=new Date();saveMsg(`자동 저장됨 ${pad(d.getHours())}:${pad(d.getMinutes())}`);try{POPBC&&POPBC.postMessage({t:'saved',at:Date.now()});}catch(e){}}
   catch(e){if(e===STALE&&!POP&&!TABOFF&&!saveNow.re){saveNow.re=1;try{await tabResync();await saveNow();}finally{saveNow.re=0;}return;}
     if(e===STALE){saveMsg('다른 탭이 먼저 저장해 이번 저장을 멈췄습니다 — 화면을 새로 고쳐 주세요',1);return;}
     saveMsg('이 화면에서는 자동 저장 불가 — PC 파일로 열어 주세요',1);}
 }
+/* 3.44.10(S48-01): localStorage 대체 저장도 저장 세대(tw-barchart-svg)를 둠. 저장은 탭 사이 잠금(navigator.locks) 안에서:
+   세대가 내가 읽은 것과 다르면(다른 탭이 그 사이 저장) 저장된 자료를 읽어 계정 · 기록 · 시장 분석 설정을 기록 단위로 합친 뒤 쓰고 세대 +1.
+   잠금 기능이 없는 브라우저는 세대가 다르면 쓰지 않고 새로 고침 안내(덮어쓰기 방지) */
+const LSG='tw-barchart-svg';
+function lsGen(){try{return +localStorage.getItem(LSG)||0;}catch(e){return 0;}}
+async function lsSave(){
+  const run=()=>{if(POP||TABOFF)return false;const g=lsGen();let merged=0;
+    if(g!==TABGEN){let d=null;try{d=JSON.parse(localStorage.getItem('tw-barchart-db')||'null');}catch(e){}
+      if(d&&d.ver===2){try{mergeAdm(d.adm||{});}catch(e){}try{mergeShare(Object.assign({},d,{sales:d.sales||{},mkc:mkcRecs(null,d.mkCfg||{})}));}catch(e){}merged=1;}}
+    localStorage.setItem('tw-barchart-db',JSON.stringify(rvOutData(DB,false)));localStorage.setItem(LSG,String(g+1));TABGEN=g+1;
+    if(merged)noticeMsg('다른 탭에서 저장된 자료(계정 등)를 합쳐 저장했습니다.');return true;};
+  if(navigator.locks&&navigator.locks.request)return navigator.locks.request('skydesk-ls-save',run);
+  if(lsGen()!==TABGEN){saveMsg('다른 탭이 먼저 저장해 이번 저장을 멈췄습니다 — 화면을 새로 고쳐 주세요',1);return false;}
+  return run();}
 /* 3.44.8(S46-01): 저장 직전에 다른 탭(앞서 쓰던 탭의 마지막 저장 등)이 먼저 쓴 것을 알면, 저장된 자료를 읽어 계정 · 기록을 기록 단위로 합친 뒤(새 것이 이김) 다시 저장 */
 async function tabResync(){const d=await loadDB();if(!d)return;try{mergeAdm(d.adm||{});}catch(e){}try{mergeShare(Object.assign({},d,{sales:d.sales||{},mkc:mkcRecs(null,d.mkCfg||{})}));}catch(e){}salesFlag().SALL=true;   // 3.44.9(S47-03): mkc = 시장 분석 설정(항공사 · 노선 좌석 · 환산 달)도 항목별로
   noticeMsg('다른 탭에서 저장된 자료(계정 등)를 합쳐 다시 저장했습니다.');}
@@ -661,7 +675,7 @@ function navSync(){const a=curPage(),cg=grpOf(a);gLast[cg]=a;document.body.class
   document.querySelectorAll('#grps button').forEach(b=>{const g=b.dataset.g;b.setAttribute('aria-pressed',String(g===cg));sh(b,!GRP[g].some(canPage));b.classList.toggle('due',GRP[g].some(t=>{const x=document.querySelector('#tabs button[data-tab="'+t+'"]');return x&&(x.classList.contains('due')||(t==='todo'&&!$('todoN').hidden)||(t==='msg'&&!$('msgN').hidden));}));});
   try{setAbh();}catch(e){}}
 function pgGuard(){if(!canPage(curPage())||!canPage(curTab))go(PAGES.find(canPage)||'chart');else navSync();}
-window.go=go;window.__tw={get Store(){return Store;},get LV(){return LV;},saveSplit:()=>saveSplit(),saveNow:()=>saveNow(),setStoreMode:m=>{storeMode=m;},lgLogout:()=>lgLogout(),lgSessClear:()=>lgSessClear(),SMK,runThin:m=>runThin(m),fnOp:(fn,fr,d)=>fnOperates(fn,fr,dnum(d)),day:k=>dstr(dnum(today())+k),DB:()=>DB,f:()=>({mgKm,dbBump,shareData,kpiHtml,kpiData,schMig,fillDefaults,defaultDB,lvMatch,lvMissGroups,lvMissRender,lvMissAdd,grpNew,grpSave,grpSetDate,grpDropDate,grpDel,grpMate,grpRt,grpRtUp,grpFix,grpFor,mergeShare,restoreTrash,rmPool,rmNsOf,rmBd,rmMix,sfEval,sfCover,sfaPT,sfaModel,sfaCheck,sfQualList,opxRec,opxPut,opxOf,opxAuto,opdMerge,opxSmp,mgPeriod,mgAgg,mgSum,mgM,mgBudAlerts,mgCfg,legCost,orgTree,orgAll,orgSmp,bdgSum,bdgGet,bdgPut,accList,budBulk,mcl,mclSet,mclLast,orgOn,orgRes,orgReApply,orgReForm,bdgHas,cfgOrgRender,opxLv,opxPick,stTimes,skpMetrics,trSmpL,opxFromLive,trPeriod,trAgg,trEv,trSum,trNext,trIsoWeek,trRespSet,skpCfg,skpGrade,skpScore,skpAll,srpBuild,srpText,srpCsv,hmItems,todoCalc,stnGoDay,rtkDue,rtkItems,rtkOcc,rtkAlerts,rtkSample,otpMin,dcMin,hmCfg,cfgDeptShow,stPut,stRec,sfSetDefault,sfPatCalc,sltMin,sltMinStd,sltUse,sltRecon,sltSeg,sltDates,sltLegIndex,lvNorm,lvT,lvNear,msupAcc,msupAdd,msupOkA,msupWin,msupRecs,msupLiveSeat,msupSeat,msupRegSeat,msupExReg,alMrgOn,mkSupaRows,MSUP:()=>MSUP,MK:()=>MK,orgSplitAmt,stDel,msupPass,msupAcc,msupAdd,msupLf,mkLoad,mkSeatEst,mkMrgApply,mkSupAppend,mkSpfW,mkAo,mkLfBuild,mkLfQ,mkLf,mkAcc,mkAdd,mkcClose,MKP:()=>MKP,msupNeedLoad,msupEnsure,msupAMonth,msupGet,msupLiveDay,msupExRegLearn,msupPaxShare,supLfBuild,supRender,mkRender,msupLiveNeed,msupSrcOf,msupSrcCnt,msupLoad,msupFetchTx,msupAChk,msupAVal,msupSeatSig,msupWdMatch,mkPubAddSet,shareData,mergeShare,hubFiles,claimMine,recoverFiles,mkcRecs,mkCfgSig,mkCfgCheck,mkcOpen,mkcMerge,mkcCmp,supOnMerge,mkcHash,mkSeatEst,renderItg,itgRows,refresh,tlineHTML,cnlRowHTML,aogCalc,aogApply,aogTargets,openAog,closeAog,aogDelay,aogSwap,aogTyOk,AOGS:()=>AOG,pinHash,saveNow,lgMakerEnsure,canPage,loggedIn,mergeAdm,acPwChange,admCSV,lgLogout,audLog,meUser,admBr,pgGuard,openTeam,auth:()=>AUTH,renderAdm,sesTouch,ntcBar,ntcActive,errLog,errList,admDev,ADMS:()=>ADM,msupSeat,msupSeatFix,mkOpen,mkRetryDue,lvItems,mkSupaRows,mkSupFetch,mkSupChk,mkCmpAgg,mkCmpData,mkBuild,lvFetchJSON,lvHubRows,lvHistRows,netTx,dbVer,dnum,dstr,planSave,plnInit})};   // 점검용
+window.go=go;window.__tw={get Store(){return Store;},get LV(){return LV;},saveSplit:()=>saveSplit(),saveNow:()=>saveNow(),setStoreMode:m=>{storeMode=m;},get TABGEN(){return TABGEN;},lgLogout:()=>lgLogout(),lgSessClear:()=>lgSessClear(),SMK,runThin:m=>runThin(m),fnOp:(fn,fr,d)=>fnOperates(fn,fr,dnum(d)),day:k=>dstr(dnum(today())+k),DB:()=>DB,f:()=>({mgKm,dbBump,shareData,kpiHtml,kpiData,schMig,fillDefaults,defaultDB,lvMatch,lvMissGroups,lvMissRender,lvMissAdd,grpNew,grpSave,grpSetDate,grpDropDate,grpDel,grpMate,grpRt,grpRtUp,grpFix,grpFor,mergeShare,restoreTrash,rmPool,rmNsOf,rmBd,rmMix,sfEval,sfCover,sfaPT,sfaModel,sfaCheck,sfQualList,opxRec,opxPut,opxOf,opxAuto,opdMerge,opxSmp,mgPeriod,mgAgg,mgSum,mgM,mgBudAlerts,mgCfg,legCost,orgTree,orgAll,orgSmp,bdgSum,bdgGet,bdgPut,accList,budBulk,mcl,mclSet,mclLast,orgOn,orgRes,orgReApply,orgReForm,bdgHas,cfgOrgRender,opxLv,opxPick,stTimes,skpMetrics,trSmpL,opxFromLive,trPeriod,trAgg,trEv,trSum,trNext,trIsoWeek,trRespSet,skpCfg,skpGrade,skpScore,skpAll,srpBuild,srpText,srpCsv,hmItems,todoCalc,stnGoDay,rtkDue,rtkItems,rtkOcc,rtkAlerts,rtkSample,otpMin,dcMin,hmCfg,cfgDeptShow,stPut,stRec,sfSetDefault,sfPatCalc,sltMin,sltMinStd,sltUse,sltRecon,sltSeg,sltDates,sltLegIndex,lvNorm,lvT,lvNear,msupAcc,msupAdd,msupOkA,msupWin,msupRecs,msupLiveSeat,msupSeat,msupRegSeat,msupExReg,alMrgOn,mkSupaRows,MSUP:()=>MSUP,MK:()=>MK,orgSplitAmt,stDel,msupPass,msupAcc,msupAdd,msupLf,mkLoad,mkSeatEst,mkMrgApply,mkSupAppend,mkSpfW,mkAo,mkLfBuild,mkLfQ,mkLf,mkAcc,mkAdd,mkcClose,MKP:()=>MKP,msupNeedLoad,msupEnsure,msupAMonth,msupGet,msupLiveDay,msupExRegLearn,msupPaxShare,supLfBuild,supRender,mkRender,msupLiveNeed,msupSrcOf,msupSrcCnt,msupLoad,msupFetchTx,msupAChk,msupAVal,msupSeatSig,msupWdMatch,mkPubAddSet,shareData,mergeShare,hubFiles,claimMine,recoverFiles,mkcRecs,mkCfgSig,mkCfgCheck,mkcOpen,mkcMerge,mkcCmp,supOnMerge,mkcHash,mkSeatEst,renderItg,itgRows,refresh,tlineHTML,cnlRowHTML,aogCalc,aogApply,aogTargets,openAog,closeAog,aogDelay,aogSwap,aogTyOk,AOGS:()=>AOG,pinHash,saveNow,lgMakerEnsure,canPage,loggedIn,mergeAdm,acPwChange,admCSV,lgLogout,audLog,meUser,admBr,pgGuard,openTeam,auth:()=>AUTH,renderAdm,sesTouch,ntcBar,ntcActive,errLog,errList,admDev,ADMS:()=>ADM,msupSeat,msupSeatFix,mkOpen,mkRetryDue,lvItems,mkSupaRows,mkSupFetch,mkSupChk,mkCmpAgg,mkCmpData,mkBuild,lvFetchJSON,lvHubRows,lvHistRows,netTx,dbVer,dnum,dstr,planSave,plnInit})};   // 점검용
 function drawerTab(v){['det','iss','view'].forEach(k=>$('dw-'+k).hidden=k!==v);$('dwTab').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));}
 function drawerShow(on){document.body.classList.toggle('dwoff',!on);$('dwBtn').setAttribute('aria-pressed',String(on));u().dwOff=on?0:1;requestAnimationFrame(()=>{fitHeight();render();});}
 function initShell(){
