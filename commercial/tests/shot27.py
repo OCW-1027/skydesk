@@ -1,0 +1,20 @@
+# 배포 사이트(https)로 열면 처음부터 GitHub 자동 수집 파일을 읽는지
+import asyncio
+from playwright.async_api import async_playwright
+HTML=open('/home/claude/barchart2/dist/index.html',encoding='utf-8').read()
+TXT=open('/tmp/real/real.json',encoding='utf-8').read()
+async def main():
+    async with async_playwright() as p:
+        b=await p.chromium.launch();pg=await b.new_page(viewport={'width':1500,'height':900});E=[];U=[]
+        pg.on('pageerror',lambda e:E.append(str(e)))
+        await pg.route('https://ocw-1027.github.io/**',lambda r:r.fulfill(status=200,content_type='text/html; charset=utf-8',body=HTML))
+        async def raw(r):
+            U.append(r.request.url);await r.fulfill(status=200,content_type='text/plain; charset=utf-8',body=TXT,headers={'Access-Control-Allow-Origin':'*'})
+        await pg.route('https://raw.githubusercontent.com/**',raw)
+        await pg.add_init_script('window.__SD_NOLOGIN__=true');await pg.goto('https://ocw-1027.github.io/skydesk/');await pg.wait_for_timeout(3000)
+        print('chip:',await pg.inner_text('#lvChip'))
+        await pg.evaluate("go('live')");await pg.wait_for_timeout(500)
+        print('src:',await pg.input_value('#lvSrc'),'| msg:',await pg.inner_text('#lvMsg'))
+        print('url:',U[:1])
+        print('errs',E);await b.close()
+asyncio.run(main())

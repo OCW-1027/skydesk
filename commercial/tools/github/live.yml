@@ -1,0 +1,37 @@
+name: 실시간 운항 수집
+on:
+  # 실행 시계는 Cloudflare Worker(15분마다)가 맡습니다. GitHub 자체 예약은 늦거나 빠지는 일이 잦아 쓰지 않습니다.
+  # (두 곳이 함께 돌면 인천공항 API 하루 한도 500회를 넘을 수 있음)
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: live
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 지난 편 실적(hist) 이어받기
+        run: |
+          mkdir -p out
+          if git clone -q --depth 1 -b live-data "https://github.com/${{ github.repository }}.git" prev 2>/dev/null && [ -d prev/hist ]; then cp -r prev/hist out/; fi
+          rm -rf prev
+      - name: 수집
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: python collector/collect.py
+      - name: live-data 브랜치에 올리기(항상 한 개만 남김)
+        run: |
+          cd out
+          git init -q -b live-data
+          git config user.name "skydesk-bot"
+          git config user.email "skydesk-bot@users.noreply.github.com"
+          git add live.json log.txt hist
+          git commit -q -m "실시간 운항 $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" live-data

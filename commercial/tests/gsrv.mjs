@@ -1,0 +1,28 @@
+// Garrula 시험 서버: dist/index.html + /api/g/* (Cloudflare D1 대신 Node 내장 SQLite) — 시험 전용
+import http from 'node:http'; import { fileURLToPath } from 'node:url'; import fs from 'node:fs'; import path from 'node:path'; import { DatabaseSync } from 'node:sqlite';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const FN = process.env.G_FN || path.join(ROOT, 'server', 'garrula_api.js');   // 배포 파일(functions/api/g/[[path]].js)과 같은 사본
+const tmp = '/tmp/garrula_fn_' + process.pid + '.mjs'; fs.writeFileSync(tmp, fs.readFileSync(FN, 'utf8'));
+const { onRequest } = await import(tmp);
+const sq = new DatabaseSync(process.env.G_DB || ':memory:');
+const norm = a => a.map(v => v === undefined ? null : typeof v === 'boolean' ? (v ? 1 : 0) : v);
+class St { constructor(sql, args) { this.sql = sql; this.args = args || []; }
+  bind(...a) { return new St(this.sql, norm(a)); }
+  async first() { const r = sq.prepare(this.sql).get(...this.args); return r === undefined ? null : { ...r }; }
+  async all() { return { results: sq.prepare(this.sql).all(...this.args).map(r => ({ ...r })) }; }
+  async run() { const r = sq.prepare(this.sql).run(...this.args); return { meta: { changes: Number(r.changes), last_row_id: Number(r.lastInsertRowid) } }; } }
+const GDB = { prepare: s => new St(s), async batch(list) { sq.exec('BEGIN'); try { const o = []; for (const s of list) o.push(await s.run()); sq.exec('COMMIT'); return o; } catch (e) { sq.exec('ROLLBACK'); throw e; } } };
+const env = process.env.G_OFF ? {} : Object.assign({ GDB }, process.env.G_RECOVERY ? { G_RECOVERY: process.env.G_RECOVERY } : {});   // 3.44.3: 복구 열쇠 시험
+const port = +(process.env.PORT || 8790);
+http.createServer(async (req, res) => {
+  const u = new URL(req.url, `http://localhost:${port}`);
+  if (u.pathname.startsWith('/api/g')) {
+    const chunks = []; for await (const c of req) chunks.push(c);
+    const body = chunks.length ? Buffer.concat(chunks) : undefined;
+    const r = await onRequest({ request: new Request(u, { method: req.method, headers: req.headers, body: req.method === 'GET' || req.method === 'HEAD' ? undefined : body }), env, waitUntil: p => p });
+    const h = {}; r.headers.forEach((v, k) => { h[k] = v; }); res.writeHead(r.status, h); res.end(Buffer.from(await r.arrayBuffer())); return;
+  }
+  const f = u.pathname === '/' ? path.join(ROOT, 'dist', 'index.html') : null;
+  if (f && fs.existsSync(f)) { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(fs.readFileSync(f)); return; }
+  res.writeHead(404); res.end('nf');
+}).listen(port, () => console.log('garrula test server', port));

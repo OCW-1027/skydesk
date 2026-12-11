@@ -1,0 +1,73 @@
+import io,sys
+sys.path.insert(0,'tools')
+import fz_css
+r=lambda f:open('src/'+f,encoding='utf-8').read()
+import base64,os
+LGIMG='data:image/webp;base64,'+base64.b64encode(open('src/login_bg.webp','rb').read()).decode()
+import re as _re
+import json as _js,glob as _gl
+_vp={}
+for _f in sorted(_gl.glob('src/vidp/p*.jpg')):
+  _k=os.path.basename(_f)[1:-4];_k='0' if _k=='all' else ('00' if _k=='00' else str(int(_k)))
+  _vp[_k]='data:image/jpeg;base64,'+base64.b64encode(open(_f,'rb').read()).decode()
+open('src/data_vidp.js','w',encoding='utf-8').write('const VIDP='+_js.dumps(_vp)+';\n')
+BUILD=_re.search(r'빌드 (\d+\.\d+\.\d+)',r('body.html')).group(1)
+def BODY(web):
+  b=r('body.html')
+  if web: return b.replace('src="__LGIMG__"','data-src="assets/login_bg.webp?v='+BUILD+'"')
+  return b.replace('__LGIMG__',LGIMG)
+def MKT(web):
+  t=r('data_mkt.js')
+  if not web: return t
+  return '\n'.join(l for l in t.split('\n') if not l.startswith('const MKT_B64'))
+def page(web):
+  return f'''<!DOCTYPE html>
+<!-- SkyDesk Commercial · © 2026 ac-note.com. All rights reserved. -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SkyDesk Commercial</title>
+<meta name="author" content="ac-note.com">
+<meta name="copyright" content="© 2026 ac-note.com">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+{r('style.css')}{fz_css.make(r('style.css'))}</style>
+</head>
+<body>
+{BODY(web)}
+<script>
+window.SD_BUILD='{BUILD}';
+{r('data.js')}
+{r('data_geo.js')}
+{r('data_iata.js')}
+{MKT(web)}
+{'' if web else r('data_pub.js')}
+{r('data_dem.js')}
+{'' if web else r('data_help.js')}
+{'' if web else r('data_vidp.js')}
+{r('data_dly.js')}
+{r('core.js')}
+{r('ui.js').replace('/*@@MGMT@@*/',r('_ui_mgmt.js')+'\n'+r('_ui_admin.js')).replace('/*@@TEAM@@*/',r('_ui_team.js')+'\n'+r('_ui_auth.js')).replace('/*@@PRINT@@*/',r('_ui_print.js')).replace('/*@@SCHED@@*/',r('_ui_sched.js')+'\n'+r('_ui_aog.js')).replace('/*@@LOCK@@*/',r('_ui_lock.js')).replace('/*@@NET@@*/',r('_ui_net.js')).replace('/*@@SLOT@@*/',r('_ui_slot.js')+'\n'+r('_ui_shift.js')+'\n'+r('_ui_shift_auto.js')).replace('/*@@FARE@@*/',r('_ui_fare.js')).replace('/*@@SALES@@*/',r('_ui_sales.js')+'\n'+r('_ui_rm.js')).replace('/*@@LIVE@@*/',r('_ui_live.js')+'\n'+r('_ui_stn.js')+'\n'+r('_ui_trans.js')+'\n'+r('_ui_trans2.js')+'\n'+r('_ui_cfg2.js')+'\n'+r('_ui_mgt.js')).replace('/*@@MKT@@*/',r('_ui_mkt.js')+'\n'+r('_ui_mkpub.js')+'\n'+r('_ui_mksup.js')+'\n'+r('_ui_trust.js')).replace('/*@@VID@@*/',r('_ui_vid.js')+'\n'+r('_ui_garrula.js')+'\n'+r('_ui_msg.js')).replace('/*@@HELP@@*/',r('_ui_help.js')).replace('/*@@TOUR@@*/',r('_ui_tour.js')+'\n'+r('_ui_home.js')+'\n'+r('_ui_plan.js'))}
+</script>
+</body>
+</html>
+'''
+import os,shutil
+os.makedirs('dist/web/assets',exist_ok=True)
+html=page(False)
+open('dist/index.html','w',encoding='utf-8').write(html)
+open('dist/web/index.html','w',encoding='utf-8').write(page(True))
+def asset(src,dst,keep=None):
+  t=r(src)
+  lines=[l for l in t.split('\n') if (keep is None or l.startswith(keep))]
+  out='\n'.join(_re.sub(r'^const ([A-Za-z_0-9]+)=',r'window.\1=',l) for l in lines)
+  open('dist/web/assets/'+dst,'w',encoding='utf-8').write(out)
+asset('data_help.js','data_help.js')
+asset('data_pub.js','data_pub.js')
+asset('data_vidp.js','data_vidp.js')
+asset('data_mkt.js','data_mkt.js',keep='const MKT_B64')
+shutil.copy('src/login_bg.webp','dist/web/assets/login_bg.webp')
+print(len(html), 'web', os.path.getsize('dist/web/index.html'), 'build', BUILD)
