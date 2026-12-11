@@ -1,0 +1,21 @@
+# 구글 드라이브(웹 주소) 받기: Apps Script 주소 응답(수집 파일 그대로)
+import asyncio
+from playwright.async_api import async_playwright
+TXT=open('/tmp/real/real.json',encoding='utf-8').read()
+URL='https://script.google.com/macros/s/TESTID/exec'
+async def main():
+    async with async_playwright() as p:
+        b=await p.chromium.launch();pg=await b.new_page(viewport={'width':1500,'height':900});E=[]
+        pg.on('pageerror',lambda e:E.append(str(e)))
+        await pg.route('https://script.google.com/**',lambda r:r.fulfill(status=200,content_type='application/json',body=TXT,headers={'Access-Control-Allow-Origin':'*'}))
+        await pg.add_init_script('window.__SD_NOLOGIN__=true');await pg.goto('file:///home/claude/barchart2/dist/index.html');await pg.wait_for_timeout(1500)
+        await pg.evaluate("go('live')");await pg.select_option('#lvSrc','drive');await pg.wait_for_timeout(600)
+        print('no url:',await pg.inner_text('#lvMsg'))
+        await pg.fill('#lvDrv',URL);await pg.dispatch_event('#lvDrv','change');await pg.wait_for_timeout(1500)
+        print('msg:',await pg.inner_text('#lvMsg'))
+        print('box visible:',await pg.is_visible('#lvB-drive'),'| api hidden:',await pg.is_hidden('#lvB-api'))
+        gs=await pg.evaluate("(async()=>{let t='';navigator.clipboard.writeText=async x=>{t=x};document.getElementById('lvDrvCopy').click();await new Promise(r=>setTimeout(r,200));return t})()")
+        print('gs ok:', 'function doPost' in gs and 'function doGet' in gs, '| msg', await pg.inner_text('#lvDrvMsg'))
+        await pg.screenshot(path='/tmp/rw/lv26.png')
+        print('errs',E);await b.close()
+asyncio.run(main())

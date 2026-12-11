@@ -1,0 +1,22 @@
+# 경쟁사 남은 좌석 조사 → 예약률 추정, 보고서 반영
+import asyncio
+from playwright.async_api import async_playwright
+async def main():
+    async with async_playwright() as p:
+        b=await p.chromium.launch();pg=await b.new_page(viewport={'width':1440,'height':2400});E=[]
+        pg.on('pageerror',lambda e:E.append(str(e)))
+        await pg.add_init_script('window.__SD_NOLOGIN__=true');await pg.goto('file:///home/claude/barchart2/dist/index.html#notour');await pg.wait_for_timeout(1500)
+        r=await pg.evaluate("(()=>{const x=__tw.x;return 1})()")
+        await pg.evaluate("go('fare')");await pg.wait_for_timeout(600)
+        await pg.evaluate("document.querySelector('#frTab button[data-v=sv]')&&document.querySelector('#frTab button[data-v=sv]').click()");await pg.wait_for_timeout(600)
+        print('lf cells:',await pg.evaluate("[...document.querySelectorAll('.svlf')].slice(0,4).map(x=>x.innerText).join(' || ')"))
+        print('ls inputs:',await pg.evaluate("document.querySelectorAll('.svls').length"))
+        await pg.locator('#svGrid .svcard').first.screenshot(path='/tmp/rw/sv_seat.png')
+        # 보고서
+        await pg.evaluate("go('dash')");await pg.wait_for_timeout(500);await pg.click('#dsTab button[data-v="rpt"]');await pg.wait_for_timeout(700)
+        print('msgs:',await pg.evaluate("document.querySelector('.rpmsg').innerText"))
+        print('comp tbl rows:',await pg.evaluate("[...document.querySelectorAll('.rpapx table')].map(t=>t.rows.length).join(',')"))
+        el=pg.locator('.rpapx section').last;await el.screenshot(path='/tmp/rw/rp_comp.png')
+        print('errs',E)
+        await b.close()
+asyncio.run(main())

@@ -1,0 +1,32 @@
+name: 실시간 운항 수집
+on:
+  schedule:
+    - cron: '*/15 * * * *'   # 15분마다(UTC 기준, GitHub 사정으로 몇 분 늦을 수 있음)
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: live
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 수집
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: python collector/collect.py
+      - name: live-data 브랜치에 올리기(항상 한 개만 남김)
+        run: |
+          cd out
+          git init -q -b live-data
+          git config user.name "skydesk-bot"
+          git config user.email "skydesk-bot@users.noreply.github.com"
+          git add live.json log.txt
+          git commit -q -m "실시간 운항 $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" live-data
