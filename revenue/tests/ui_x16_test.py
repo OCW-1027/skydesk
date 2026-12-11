@@ -15,7 +15,7 @@ with sync_playwright() as p:
     pg.goto(URL+'#/dash');pg.wait_for_selector('#pg h1');pg.evaluate("localStorage.clear()");pg.goto(URL+'#/dash');pg.wait_for_selector('#pg h1');pg.wait_for_timeout(400)
     ev=lambda js:pg.evaluate(js)
     def go(h):ev(f"location.hash='#/{h}'");pg.wait_for_timeout(350)
-    ok(any(v in pg.inner_text('body') for v in ('v0.16','v0.17','v0.18','v0.19')),'빌드 v0.16 이후')
+    ok((lambda m:bool(m) and (int(m.group(1)),int(m.group(2)))>=(0,16))(__import__('re').search(r'SkyDesk Revenue v(\d+)\.(\d+)',pg.inner_text('body'))),'빌드 v0.16 이후')
     ok(ev("!!document.querySelector('.dg.x16 .cpcard')&&!!document.querySelector('.dg.x16 .hmcard')"),'대시보드에 입금 예정 · 판매 보고 제출 현황 카드')
     # 1) 입금 예정: 장부 회차와 독립 대조
     r=ev("""(()=>{const {D,L}=UI.A,T0=D.T,T1=T0+14,P=UI.X16.cashPlan();let tot=0,late=0,n=0;

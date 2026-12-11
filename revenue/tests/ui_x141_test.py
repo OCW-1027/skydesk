@@ -23,7 +23,7 @@ with sync_playwright() as p:
         if t:pg.fill('#x41W input[name=why]',t)
         pg.click('#x41W button[type=submit]');pg.wait_for_timeout(350)
     ver=lambda:ev("RV.verify(UI.A.D,UI.A.S,UI.A.L).every(x=>x.ok)&&RV.verify(UI.A.D,UI.A.S,UI.A.L).length===13")
-    ok(ev("document.title").find('SkyDesk Revenue')>=0 and re.search(r"v0\.1[5-9]",pg.inner_text("body")),"빌드 v0.15 이후")
+    ok(ev("document.title").find('SkyDesk Revenue')>=0 and (lambda m:bool(m) and (int(m.group(1)),int(m.group(2)))>=(0,15))(re.search(r"SkyDesk Revenue v(\d+)\.(\d+)",pg.inner_text("body"))),"빌드 v0.15 이후")
     # 0) 새 화면이 오류 없이 열림
     me('u1')
     for h,k in [('sale-void','무효 항공권 번호'),('st-acm','ACM 문서'),('st-cb','지불 거절 건'),('st-rej','청구서 대조'),('ac-brk','월별 추정 인식'),('st-rec','입금 대조'),('st-ich','청구서 차이'),('ac-ver','ACM 미지급금'),('ru-ag','타사 청구 이의 미수금')]:

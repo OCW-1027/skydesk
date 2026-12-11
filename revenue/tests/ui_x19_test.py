@@ -25,7 +25,7 @@ with sync_playwright() as p:
     ev=lambda js,*a:pg.evaluate(js,*a)
     def go(q,h):q.evaluate(f"location.hash='#/{h}'");q.wait_for_timeout(400)
     toast=lambda q:q.evaluate("document.querySelector('#toast').hidden?'':document.querySelector('#toast').textContent")
-    ok(any(v in pg.inner_text('body') for v in ('v0.19','v0.2')),'빌드 v0.19 이후')
+    ok((lambda m:bool(m) and (int(m.group(1)),int(m.group(2)))>=(0,19))(__import__('re').search(r'SkyDesk Revenue v(\d+)\.(\d+)',pg.inner_text('body'))),'빌드 v0.19 이후')
     # 0) Commercial 채널(skydesk-pop)에는 아무것도 보내지 않음 — 듣기 시작
     ev("window.__cm=[];window.__rv=[];const c=new BroadcastChannel('skydesk-pop');c.onmessage=e=>__cm.push(e.data);const r=new BroadcastChannel('skydesk-rv-pop');r.onmessage=e=>__rv.push(e.data);0")
     # 1) 「새 창」 단추 — PC 폭 · 입력 화면은 꺼짐 · 휴대폰 폭은 숨김

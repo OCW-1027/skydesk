@@ -24,7 +24,7 @@ with sync_playwright() as p:
         if t:pg.fill('#x15W input[name=why]',t)
         pg.click('#x15W button[type=submit]');pg.wait_for_timeout(350)
     ver=lambda:ev("RV.verify(UI.A.D,UI.A.S,UI.A.L).every(x=>x.ok)&&RV.verify(UI.A.D,UI.A.S,UI.A.L).length===13")
-    ok(any(v in pg.inner_text('body') for v in ('v0.15','v0.16','v0.17','v0.18','v0.19')),'빌드 v0.15 이후')
+    ok((lambda m:bool(m) and (int(m.group(1)),int(m.group(2)))>=(0,15))(__import__('re').search(r'SkyDesk Revenue v(\d+)\.(\d+)',pg.inner_text('body'))),'빌드 v0.15 이후')
     me('u1')
     # 0) 새 화면 · 고친 화면이 오류 없이 열림
     for h,k in [('ru-hol','앞으로 14일'),('st-pro','협정 · 제휴 항공사별'),('st-cgo','화물 매출채권'),('ac-mlg','월별 증감'),('ac-gv','상품권 선수금'),('sale-cg','운임 차액'),('ac-ver','상품권 선수금 = 판매'),('st-rec','입금 대조'),('ru-ag','전자 상품권'),('cal','공휴일'),('todo','화물'),('help','도움말')]:

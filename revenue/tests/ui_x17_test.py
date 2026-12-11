@@ -16,7 +16,7 @@ with sync_playwright() as p:
     pg.goto(URL+'#/dash');pg.wait_for_selector('#pg h1');pg.evaluate("localStorage.clear()");pg.goto(URL+'#/ac-un');pg.wait_for_selector('#pg h1');pg.wait_for_timeout(400)
     ev=lambda js,*a:pg.evaluate(js,*a)
     def go(h):ev(f"location.hash='#/{h}'");pg.wait_for_timeout(350)
-    ok(any(v in pg.inner_text('body') for v in ('v0.17','v0.18','v0.19')),'빌드 v0.17 이후')
+    ok((lambda m:bool(m) and (int(m.group(1)),int(m.group(2)))>=(0,17))(__import__('re').search(r'SkyDesk Revenue v(\d+)\.(\d+)',pg.inner_text('body'))),'빌드 v0.17 이후')
     # 1) 선수금 증감 폭포 — 네 달 모두
     ms=ev("(()=>{const m0=UI.A.D.M0;return [m0-3,m0-2,m0-1,m0];})()")
     for m in ms:
