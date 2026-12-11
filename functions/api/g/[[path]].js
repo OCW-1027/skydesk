@@ -86,9 +86,10 @@ async function handle(req, env, ctx) {
     if (!R.body || typeof R.body !== 'object' || Array.isArray(R.body)) R.body = {};
   }
   const p0 = path[0] || '';
-  if (p0 === 'cfg' && m === 'GET') { const c = await db.prepare(`SELECT COUNT(*) AS n FROM users WHERE bot=0 AND del=0`).first(); return J({ ok: true, on: true, setup: !(c && c.n), ver: VER }); }
+  if (p0 === 'cfg' && m === 'GET') { const c = await db.prepare(`SELECT COUNT(*) AS n FROM users WHERE bot=0 AND del=0`).first(); return J({ ok: true, on: true, setup: !(c && c.n), ver: VER, rec: typeof env.G_RECOVERY === 'string' && env.G_RECOVERY.trim().length >= 16 ? 1 : 0 }); }
   if (p0 === 'setup' && m === 'POST') return setup(R);
   if (p0 === 'login' && m === 'POST') return login(R);
+  if (p0 === 'recover' && m === 'POST') return recover(R);   // 3.44.3: 관리자 복구(Cloudflare 비밀값 G_RECOVERY)
   R.me = await session(R);
   if (p0 === 'logout' && m === 'POST') { if (R.th) await db.prepare(`DELETE FROM sessions WHERE th=?`).bind(R.th).run(); if (R.me) await db.prepare(`UPDATE users SET seen=0 WHERE id=?`).bind(R.me.id).run(); return J({ ok: true }, 200, { 'Set-Cookie': cookie('', 0) }); }
   if (!R.me) return E('로그인이 필요합니다.', 401);
@@ -161,6 +162,32 @@ async function setup(R) {
   const ck = await newSession(R, id, !!b.keep);
   const u = await R.db.prepare(`SELECT * FROM users WHERE id=?`).bind(id).first();
   return J({ ok: true, me: pub(u, true) }, 200, { 'Set-Cookie': ck });
+}
+/* 3.44.3: 관리자 복구 — 서버 비밀값 G_RECOVERY(16자 이상, Cloudflare 화면에서 사용자가 직접 넣음)를 아는 사람만.
+   그 ID를 관리자로 되살리고(없으면 새로 만듦 · 지워졌으면 되살림 · 권한을 관리자로) 새 비밀번호를 정함. 그 ID의 모든 세션은 끊음.
+   틀리면 같은 접속지 3회 10분 · 5회 1시간 잠금, 전체 1시간 20회 틀리면 모두 1시간 잠금. 비밀값이 없으면 503 */
+async function recover(R) {
+  const key = typeof R.env.G_RECOVERY === 'string' ? R.env.G_RECOVERY.trim() : '', b = R.body, t = now(), ki = 'r:' + R.ip, kg = 'r:*';
+  if (key.length < 16) return E('복구 열쇠가 서버에 설정되지 않았습니다(Cloudflare의 G_RECOVERY · 16자 이상).', 503);
+  const L = (await R.db.prepare(`SELECT k, n, until, first FROM auth_fail WHERE k IN (?, ?)`).bind(ki, kg).all()).results || [];
+  const lk = L.find(x => x.until > t); if (lk) return J({ ok: false, err: `잠시 후 다시 시도해 주세요(${Math.ceil((lk.until - t) / 60000)}분).`, wait: Math.ceil((lk.until - t) / 1000) }, 429);
+  const given = typeof b.key === 'string' ? b.key.trim().slice(0, 200) : '';
+  if (!same(await sha('grk|' + given), await sha('grk|' + key))) {
+    const I = L.find(x => x.k === ki), A = L.find(x => x.k === kg), ni = (I ? I.n : 0) + 1, win = A && t - A.first < 3600e3, ng = win ? A.n + 1 : 1;
+    await R.db.batch([
+      R.db.prepare(`INSERT INTO auth_fail(k, n, until, first) VALUES(?,?,?,?) ON CONFLICT(k) DO UPDATE SET n=excluded.n, until=excluded.until, first=excluded.first`).bind(ki, ni, ni >= 5 ? t + 3600e3 : ni >= 3 ? t + 600e3 : 0, I ? I.first : t),
+      R.db.prepare(`INSERT INTO auth_fail(k, n, until, first) VALUES(?,?,?,?) ON CONFLICT(k) DO UPDATE SET n=excluded.n, until=excluded.until, first=excluded.first`).bind(kg, ng, ng >= 20 ? t + 3600e3 : 0, win ? A.first : t)
+    ]);
+    await audit(R, 'recover_fail', str(b.lid, 30)); return E('복구 열쇠가 맞지 않습니다.', 401);
+  }
+  const lid = str(b.lid, 30); if (!lidOk(lid)) return E('관리자 ID는 영문 · 숫자 · . _ - 로 30자까지 정해 주세요.');
+  const bad = pwBad(b.pw, lid); if (bad) return E(bad);
+  await R.db.prepare(`DELETE FROM auth_fail WHERE k IN (?, ?)`).bind(ki, 'u:' + lid.toLowerCase()).run();
+  const P = await setPw(b.pw), x = await R.db.prepare(`SELECT * FROM users WHERE lower(lid)=lower(?) AND bot=0`).bind(lid).first();
+  if (x) await R.db.batch([R.db.prepare(`UPDATE users SET del=0, role='A', pw_salt=?, pw_hash=?, pw_iter=?, must_change=0, u=? WHERE id=?`).bind(P.salt, P.hash, P.iter, t, x.id), R.db.prepare(`DELETE FROM sessions WHERE uid=?`).bind(x.id), bump(R.db)]);
+  else await R.db.batch([R.db.prepare(`INSERT INTO users(id, lid, nm, dept, role, pw_salt, pw_hash, pw_iter, must_change, ct, u) VALUES(?,?,?,?,'A',?,?,?,0,?,?)`).bind(rid('u'), lid, str(b.nm, 40) || lid, '영업기획팀', P.salt, P.hash, P.iter, t, t), bump(R.db)]);
+  await audit(R, 'recover', lid);
+  return J({ ok: true, lid: x ? x.lid : lid, nm: x ? x.nm : (str(b.nm, 40) || lid), made: x ? 0 : 1 });
 }
 function lockFor(n) { return n >= 20 ? 3600e3 : n >= 10 ? 300e3 : n >= 5 ? 30e3 : 0; }
 async function login(R) {
