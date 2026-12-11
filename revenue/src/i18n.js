@@ -1,0 +1,59 @@
+/* SkyDesk Revenue — 화면 언어(v0.10.0): 한국어(원문) · English
+   화면 함수는 한국어로 그린다. 영어를 고르면 그려진 화면의 글자(본문 · 단추 · 안내 · 툴팁 · 입력 안내)를 사전(src/i18n_en.js)으로 바꾼다.
+   - 계산 · 저장 · 검사는 언어와 무관(같은 엔진). 사전에 없는 문구는 한국어 그대로 둔다(단계별 번역).
+   - 사전 열쇠: 숫자를 #으로 바꾼 문구(예: 「전체 #건」 → 「All #」). 번역문의 #에 원문 숫자를 차례로 넣는다.
+   - 언어 선택: 주소의 ?lang=en · ?lang=ko, 또는 상단 단추(이 브라우저에 기억) */
+(function(){
+'use strict';
+const RV=window.RV,U=window.UI,LS='sdr-lang';
+const qs=new URLSearchParams(location.search).get('lang');
+let lang='ko';try{lang=qs==='en'||qs==='ko'?qs:(localStorage.getItem(LS)==='en'?'en':'ko');if(qs)localStorage.setItem(LS,qs);}catch(e){if(qs==='en')lang='en';}
+RV.LANG=lang;U.lang=()=>lang;
+const EN=window.RV_EN||{},NM=window.RV_EN_NM||{},HAN=/[가-힣]/,NUM=/\d[\d,.]*/g,miss=new Set();U.i18nMiss=miss;
+const SKIP={SCRIPT:1,STYLE:1,TEXTAREA:1,CODE:1,PRE:1};
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],DWE={'월':'Mon','화':'Tue','수':'Wed','목':'Thu','금':'Fri','토':'Sat','일':'Sun'},DWF={'월':'Monday','화':'Tuesday','수':'Wednesday','목':'Thursday','금':'Friday','토':'Saturday','일':'Sunday'};
+const esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),NMRX=Object.keys(NM).length?new RegExp(Object.keys(NM).sort((a,b)=>b.length-a.length).map(esc).join('|'),'g'):null;
+/* 금액 표기: 원 → ₩, 억 · 만 단위는 백만(M) · 십억(B) 단위로 */
+const num=t=>Number(t.replace(/,/g,'').replace('−','-')),won=v=>{const a=Math.abs(v),sg=v<0?'−':'';if(a>=1e9){let t=(a/1e9).toFixed(a>=1e11?0:a>=1e10?1:2);if(t.indexOf('.')>=0)t=t.replace(/0+$/,'').replace(/\.$/,'');return sg+'₩'+t+'B';}/* 소수부의 끝자리 0만 지움(₩100B 유지, v0.10.3) */if(a>=1e6)return sg+'₩'+(a/1e6).toFixed(a>=1e8?0:1).replace(/\.0$/,'')+'M';return sg+'₩'+Math.round(a).toLocaleString('en-US');};
+/* 자리(@)로 바꿀 것: 날짜 · 월 · 금액 · 요일 · 고유 이름 — 이 차례로 찾아 표시 문자로 두었다가, 마지막에 왼쪽부터 @로 바꾸고 값을 쌓는다 */
+const SLOT=[[/(\d{4})년 (\d{1,2})월 (\d{1,2})일/g,(m,y,mo,d)=>MON[mo-1]+' '+d+', '+y],[/(\d{4})년 (\d{1,2})월/g,(m,y,mo)=>MON[mo-1]+' '+y],[/(?<![\d,.])(\d{1,2})월(?![가-힣])/g,(m,mo)=>MON[mo-1]||m],
+  [/([−-]?\d[\d,]*(?:\.\d+)?)억 원/g,(m,n)=>won(num(n)*1e8)],[/([−-]?\d[\d,]*(?:\.\d+)?)만 원/g,(m,n)=>won(num(n)*1e4)],[/([−-]?\d[\d,]*(?:\.\d+)?)억(?![가-힣])/g,(m,n)=>won(num(n)*1e8)],
+  [/([−-]?\d[\d,]*)원(?![가-힣])/g,(m,n)=>(n[0]==='−'||n[0]==='-'?'−':'')+'₩'+n.replace(/^[−-]/,'')],[/\((월|화|수|목|금|토|일)\)/g,(m,d)=>'('+DWE[d]+')'],[/(월|화|수|목|금|토|일)요일/g,(m,d)=>DWF[d]],
+  [/(KRW|JPY|CNY|THB|USD|SGD|AUD|EUR|VND) ([−-]?\d[\d,.]*)/g,(m,c,n)=>c+' '+n],[/(?<![\d,.])([−-]?\d[\d,.]*) (KRW|JPY|CNY|THB|USD|SGD|AUD|EUR|VND)(?![A-Za-z])/g,(m,n,c)=>n+' '+c],[/「(SkyDesk_Revenue_[^」]+)」/g,(m,f)=>'「'+f+'」'],[/(?<![A-Za-z])([A-Z])등급/g,(m,c)=>'Class '+c],[/(?<![가-힣A-Za-z])등급 ([A-Z](?: · [A-Z])*)(?![A-Za-z0-9])/g,(m,c)=>'Class '+c],[/(?<=예약 )([A-Z0-9]{6})(?![A-Z0-9])/g,m=>m]];
+const AT='',MK0=0xE100;
+const prep=(s,q)=>{const vals=[],mk=v=>{vals.push(v);return String.fromCharCode(MK0+vals.length-1);};let t=s.replace(/@/g,AT),bad=0;
+  /* q: 「 」 안의 말을 먼저 옮겨 자리(@)로 — 메뉴 이름 등이 바뀌는 알림 문구(v0.10.4) */
+  if(q)t=t.replace(/「([^「」]+)」/g,(m,x)=>{const y=HAN.test(x)?tr(x):x;if(y==null)bad=1;return mk('「'+(y==null?x:y.trim())+'」');});if(bad)return null;
+  for(const [rx,f] of SLOT)t=t.replace(rx,(...a)=>mk(f(...a)));if(NMRX)t=t.replace(NMRX,m=>mk(NM[m]));
+  const sl=[];t=t.replace(/[-]/g,c=>{sl.push(vals[c.charCodeAt(0)-MK0]);return '@';});return {t,sl};};
+const cache=new Map();
+/* 번역문의 # · @는 차례대로, #{n} · @{n}은 원문의 n번째 값(어순이 바뀔 때) */
+const one=(s,q)=>{const p=prep(s,q);if(!p)return null;const {t,sl}=p,k=t.replace(NUM,'#');let e=EN[k];if(e==null){if(HAN.test(t))return null;e=k;}
+  const ns=t.match(NUM)||[];let n=0,a=0;return e.replace(/([#@])(?:\{(\d+)\})?/g,(x,c,q)=>c==='#'?(q?(ns[q-1]!=null?ns[q-1]:'#'):(ns[n++]!=null?ns[n-1]:'#')):(q?(sl[q-1]!=null?sl[q-1]:'@'):(sl[a++]!=null?sl[a-1]:'@'))).split(AT).join('@');};
+const tr=raw=>{if(!raw||!HAN.test(raw))return null;if(cache.has(raw))return cache.get(raw);const m=raw.match(/^(\s*)([\s\S]*?)(\s*)$/),s=m[2];let r=one(s);
+  if(r==null)for(const sep of [' · ',' — ',' / ',', ']){if(s.indexOf(sep)<0)continue;const ps=s.split(sep),t=ps.map(p=>HAN.test(p)?one(p):p);if(t.every(x=>x!=null)){r=t.join(sep);break;}}
+  if(r==null&&s.indexOf('「')>=0)r=one(s,1);
+  if(r==null){const pm=s.match(/^(·\s+)?([\s\S]*?)(\s+·)?$/);if((pm[1]||pm[3])&&pm[2]&&pm[2]!==s){const c=tr(pm[2]);if(c!=null)r=(pm[1]||'')+c.trim()+(pm[3]||'');}}   /* 앞뒤에 걸린 「·」는 떼고 옮김(v0.10.4) */
+  if(r==null){miss.add(prep(s).t.replace(NUM,'#'));if(cache.size<20000)cache.set(raw,null);return null;}const out=m[1]+r+m[3];if(cache.size<20000)cache.set(raw,out);return out;};
+U.tr=s=>tr(s)||s;
+const ATTR=['placeholder','aria-label','title','data-tip','alt','data-l'];        // data-l: 휴대폰 폭에서 칸마다 보이는 표 머리말(v0.14.1)
+const node=n=>{if(n.nodeType===3){const p=n.parentNode;if(!p||SKIP[p.nodeName]||p.closest&&p.closest('[data-noi18n]'))return;const r=tr(n.nodeValue);if(r!=null&&r!==n.nodeValue)n.nodeValue=r;return;}
+  if(n.nodeType!==1||SKIP[n.nodeName]||n.hasAttribute('data-noi18n'))return;
+  /* data-tr: 굵은 글자 등으로 나뉜 한 문장 — 문장 전체를 한 번에 옮김(영어 어순) */
+  if(n.querySelectorAll)for(const e of [n,...n.querySelectorAll('[data-tr]')]){if(!e.hasAttribute||!e.hasAttribute('data-tr'))continue;const r=tr(e.textContent);if(r!=null)e.textContent=r;}
+  for(const a of ATTR){const v=n.getAttribute(a);if(v&&HAN.test(v)){const r=tr(v);if(r!=null&&r!==v)n.setAttribute(a,r);}}
+  if(n.nodeName==='INPUT'&&(n.type==='submit'||n.type==='button')&&HAN.test(n.value)){const r=tr(n.value);if(r!=null)n.value=r;}
+  const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT,{acceptNode:x=>x.nodeType===1&&(SKIP[x.nodeName]||x.hasAttribute('data-noi18n'))?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+  let x=w.nextNode();while(x){if(x.nodeType===3){const r=tr(x.nodeValue);if(r!=null&&r!==x.nodeValue)x.nodeValue=r;}else for(const a of ATTR){const v=x.getAttribute(a);if(v&&HAN.test(v)){const r=tr(v);if(r!=null&&r!==v)x.setAttribute(a,r);}}x=w.nextNode();}};
+U.i18nApply=()=>{if(lang!=='en')return;node(document.body);const t=tr(document.title);if(t)document.title=t;};
+/* 언어 전환 단추(상단) */
+const btn=()=>{const hd=document.querySelector('header.top');if(!hd||hd.querySelector('.lang'))return;const b=document.createElement('button');b.type='button';b.className='lang';b.setAttribute('data-noi18n','');b.setAttribute('data-act','lang');b.textContent=lang==='en'?'한국어':'English';b.setAttribute('aria-label',lang==='en'?'한국어로 보기':'View in English');hd.appendChild(b);};
+U.ACT.lang=()=>{const to=lang==='en'?'ko':'en';try{localStorage.setItem(LS,to);}catch(e){}const u=new URL(location.href);u.searchParams.set('lang',to);location.replace(u.toString());};
+btn();
+if(lang==='en'){document.documentElement.lang='en';document.documentElement.classList.add('en');U.i18nApply();
+  /* CSV 내려받기: 영어 화면에서는 머리행 · 글자 칸 · 파일 이름도 영어로(v0.10.4). 업로드 양식(authExport 등)은 U.dl을 쓰지 않으므로 그대로 */
+  {const dl=U.dl,fn=n=>{const m=n.match(/^(.*?)(\.[a-z]+)?$/i);return m[1].split('_').map(p=>HAN.test(p)?U.tr(p).replace(/[\s·\/]+/g,'-').replace(/[^\w.-]/g,''):p).join('_')+(m[2]||'');};
+   U.dl=(name,rows)=>dl(fn(name),rows.map(r=>r.map(c=>typeof c==='string'&&HAN.test(c)?U.tr(c):c)));}
+  new MutationObserver(ms=>{for(const m of ms){if(m.type==='childList'){m.addedNodes.forEach(node);if(m.target.nodeType===1&&m.target.childNodes.length===1&&m.target.firstChild.nodeType===3)node(m.target.firstChild);}else if(m.type==='attributes')node(m.target);else if(m.type==='characterData')node(m.target);}})
+    .observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:ATTR,characterData:true});}
+})();

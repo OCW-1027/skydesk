@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# SkyDesk Revenue 시험 — revenue/ 폴더에서: bash tools/run_tests.sh [engine|ui|all]
+# 필요: node, python3, playwright(chromium). 계산 시험은 기준일 5개 × 3종, 화면 시험은 2026-12-05 7종 + 그래프 시험 3개 기준일
+set -u; cd "$(dirname "$0")/.."; python3 build.py >/dev/null
+what=${1:-all}
+if [ "$what" != ui ]; then
+  for d in 2026-12-05 2026-12-07 2026-12-31 2027-01-01 2027-03-01; do for t in engine_test ops_test x15_test; do
+    echo "$t $d $(Q=1 node tests/$t.js $d 2>&1 | tail -1)"; done; done
+fi
+if [ "$what" != engine ]; then
+  for t in ui_test ui_en_test ui_x14_test ui_x141_test ui_x15_test ui_x16_test ui_x17_test; do echo "$t 2026-12-05 $(ASOF=2026-12-05 python3 tests/$t.py 2>&1 | tail -1)"; done
+  for d in 2026-12-31 2027-01-01 2027-03-01; do for t in ui_x16_test ui_x17_test; do echo "$t $d $(ASOF=$d python3 tests/$t.py 2>&1 | tail -1)"; done; done
+fi

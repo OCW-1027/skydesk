@@ -1,0 +1,249 @@
+/* SkyDesk Revenue — 화면 공통: 상태 · 사용자 · 도우미 · 그래프 (v0.4) */
+(function(){
+'use strict';
+const RV=window.RV,{ROUTES,AG,ENT,AP,dstr,ymOf,ymFirst,ymLast,dowOf,AI}=RV;
+const U=window.UI={};
+const $=(s,r)=>(r||document).querySelector(s),$$=(s,r)=>[...(r||document).querySelectorAll(s)];
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const N=v=>Math.round(v).toLocaleString('ko-KR').replace('-','−');
+const W=v=>N(v)+'원';
+const WK=v=>{const a=Math.abs(v),s=v<0?'−':'';if(a>=1e8)return s+(a/1e8).toFixed(a>=1e10?0:1).replace(/\B(?=(\d{3})+(?!\d))/g,',')+'억 원';if(a>=1e4)return s+Math.round(a/1e4).toLocaleString('ko-KR')+'만 원';return s+Math.round(a).toLocaleString('ko-KR')+'원';};
+const DW='일월화수목금토';
+const qs=new URLSearchParams(location.search);
+const now=new Date(),ASOF=/^\d{4}-\d{2}-\d{2}$/.test(qs.get('asof')||'')?qs.get('asof'):now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+const YA=ASOF.slice(0,4);
+const md=n=>{const s=dstr(n);return s.slice(0,4)===YA?s.slice(5):s;},mdw=n=>md(n)+' ('+DW[dowOf(n)]+')',ymK=m=>(m%12+1)+'월',ymL=m=>Math.floor(m/12)+'년 '+(m%12+1)+'월';
+const pc=(a,b)=>b?(a/b*100).toFixed(1)+'%':'—';
+const apN=c=>AP[c].nm,rtN=rt=>'인천 – '+apN(ROUTES[rt].b);
+/* 조사 선택: 받침 유무에 따라 이/가 · 을/를 · 은/는 · 과/와 · 으로/로 (숫자 · 영문 끝 글자는 읽는 소리 기준) */
+const jong=w=>{const c=String(w).replace(/[\s)」』"']+$/,'').slice(-1),k=c.charCodeAt(0);if(k>=0xAC00&&k<=0xD7A3)return (k-0xAC00)%28;return ({0:21,1:8,3:16,6:1,7:8,8:8,L:8,M:16,N:4,R:8,l:8,m:16,n:4,r:8})[c]||0;};
+const josa=(w,pair)=>{const j=jong(w),p=pair.split('/');return w+(pair==='으로/로'?(j&&j!==8?'으로':'로'):j?p[0]:p[1]);};
+Object.assign(U,{$,$$,esc,N,W,WK,md,mdw,ymK,ymL,pc,apN,rtN,DW,josa});
+
+/* 용어 설명 */
+const GL=U.GL={
+  '선수금':'항공권 판매 대금 중 아직 운송을 제공하지 않은 금액입니다. 회사의 수익이 아닌 부채이며, 승객이 탑승한 날 수익으로 전환합니다.',
+  '쿠폰':'항공권 한 장에 포함된 구간 하나입니다. 왕복 항공권은 쿠폰 2장, 인천 환승 왕복은 4장이며, 수익은 쿠폰별로 탑승일에 인식합니다.',
+  '탑승 자료':'공항 수속 시스템이 편별로 송신하는 탑승 · 노쇼 명단입니다. 이 자료가 수신되어야 선수금을 수익으로 전환할 수 있습니다.',
+  '예수금':'승객에게서 징수해 공항 · 정부에 대신 납부하는 세금과 공항료입니다. 회사의 수익이 아닙니다.',
+  '매출채권':'항공권은 판매했으나 정산처(BSP · 카드사 · 판매사)에서 아직 입금되지 않은 금액입니다.',
+  '정산처':'판매 대금을 취합해 항공사 계좌로 입금하는 기관입니다. BSP, 카드사, 간편결제, 해외 카드(PG), 제휴 판매사, 총판이 해당합니다.',
+  'BSP':'항공사와 여행사 간 항공권 대금을 일괄 정산하는 IATA의 정산 제도입니다. 여행사 판매분은 BSP가 주기별로 취합해 입금합니다. 미국은 ARC가 같은 역할을 합니다.',
+  'ADM':'여행사가 운임 · 수수료 · 규정을 잘못 적용한 경우 항공사가 차액을 청구하는 문서(Agency Debit Memo)입니다. 반대로 환급할 때는 ACM을 발행합니다.',
+  'ACM':'항공사가 여행사에 돌려줄 금액을 확정하는 문서(Agency Credit Memo)입니다. 여행사가 더 정산한 금액이나 수금한 ADM의 철회분을 환급할 때 발행하며, BSP의 다음 정산에서 차감됩니다.',
+  '지불 거절':'카드 회원이 거래를 부인해 카드사가 가맹점(항공사)에 지급한 대금을 되가져가는 것(차지백)입니다. 기한 안에 소명 자료를 내면 다시 입금받을 수 있고, 받아들여지지 않으면 손실로 확정합니다.',
+  '무효':'발권 당일에 항공권을 없던 것으로 처리하는 것(VOID)입니다. 판매로 보지 않으므로 대금도 수익도 생기지 않고, 무효 기록만 남습니다.',
+  '교환 발권':'이미 발행한 항공권을 탑승일 변경 등으로 새 항공권 번호로 다시 발행하는 것입니다. 원 항공권의 운임을 이어받으며, 원 항공권 번호가 함께 기록됩니다.',
+  '운임 차액':'탑승일을 운임이 더 높은 시기로 바꿀 때 새 운임과 원래 운임의 차이만큼 추가로 받는 금액입니다. 변경 수수료와는 별개이며, 바뀐 구간의 탑승일에 여객 수입으로 인식합니다.',
+  '운임 배분':'여러 항공사가 이어 운송하는 항공권의 운임을 구간별로 나누는 일입니다. 항공사끼리 맺은 특별 배분 협정(SPA)이 있으면 그 요율을, 없으면 다자간 배분 협정(MPA)의 구간 배분 계수로 통운임을 나눕니다.',
+  'MPA · SPA':'MPA는 여러 항공사가 함께 따르는 다자간 배분 협정으로, 통운임을 구간 배분 계수(PF) 비례로 나눕니다. SPA는 두 항공사가 따로 맺은 특별 배분 협정으로, 구간별 정액이나 정률을 정하며 MPA보다 먼저 적용합니다.',
+  'AWB':'화물 운송장(Air Waybill)입니다. 화물 한 건의 구간 · 중량 · 요율 · 운임을 적은 문서로, 여객의 항공권에 해당합니다.',
+  'CASS':'항공사와 화물 대리점 사이의 화물 운임을 모아서 정산하는 제도(Cargo Accounts Settlement System)입니다. 여객의 BSP에 해당합니다.',
+  'CCA':'화물 운임 정정 통지(Cargo Charges Correction Advice)입니다. 재계량 등으로 운송장의 운임이 달라지면 차액을 대리점에 정정 청구하는 문서입니다.',
+  '마일리지 이연수익':'회원이 적립한 마일리지만큼 나중에 보너스 항공권을 내줄 의무를 부채로 둔 금액입니다. 탑승일에 여객 수입에서 덜어 두었다가 보너스 항공권 탑승 때 수익으로 돌립니다.',
+  '상품권 선수금':'판매한 상품권 가운데 아직 쓰이지 않은 잔액입니다. 고객이 항공권을 살 때까지 부채로 둡니다.',
+  '만료 수입 추정':'노쇼 뒤 환불되지 않고 유효기간이 끝날 것으로 예상되는 항공권 금액을 만료일 전에 미리 수익으로 인식하는 회계 추정입니다. 과거 만료율을 근거로 하며, 추정이므로 매월 다시 계산합니다.',
+  '입금 대조':'청구한 금액과 실제 입금된 금액을 건별로 맞춰 보는 업무입니다(실무에서는 「정산 대사」라고도 합니다).',
+  '노쇼':'예약 후 탑승하지 않은 경우입니다. 해당 금액은 환불하거나 유효기간이 만료될 때까지 선수금으로 유지합니다.',
+  '승인 번호':'단체 · 프로모션 · 상용 계약 · 임직원 우대 등 공시 운임보다 낮은 운임이나 무상으로 발권할 수 있도록 영업이 발행하는 번호입니다(AUTH 코드). 발권할 때 항공권에 적으며, 등급 · 지역 · 노선 · 판매처 · 탑승 기간 · 승인 운임 · 발권 한도 조건이 적용됩니다.',
+  '만료 항공권 수입':'유효기간(발권일부터 1년)이 지나도록 사용 · 환불되지 않은 항공권의 금액입니다. 만료일에 수익으로 인식합니다.',
+  '심사':'발권 · 변경 · 환불 건을 운임표와 규정에 따라 재계산하여 과소 징수 건을 적발하는 업무입니다.',
+  '유류할증료':'유가에 따라 운임과 별도로 징수하는 금액입니다. 발권 월의 금액표를 적용합니다.',
+  '코스트센터':'금액이 귀속되는 부서 단위입니다. 판매를 하는 수익 부서와 비용만 부담하는 비용 부서로 나누고, 판매액 · 수수료 · 할인 · 과부족 · 심사 금액을 부서 코드표의 규칙에 따라 부서별로 집계합니다.',
+  '공시 운임':'일반에 공개된 정상 운임입니다. 승인 번호가 없으면 이 금액보다 낮게 판매할 수 없습니다.',
+  '마감':'한 달의 자료가 모두 수신되고 서로 일치하는지 확인한 뒤 해당 월의 수치를 확정하는 업무입니다. 마감 후 변동분은 익월 조정으로 처리합니다.',
+  '이원':'외국에서 출발해 인천에서 환승한 뒤 제3국으로 가는 여정입니다. 두 구간을 묶은 이원 운임(통과 운임)을 적용하고, 수익은 구간 거리에 비례해 쿠폰별로 배분합니다.',
+  '인터라인':'자사 항공권에 타사 운항 구간을 포함해 판매하거나, 타사 항공권 소지 승객을 자사 편에 탑승시키는 연결 운송입니다. 운송한 항공사가 발권한 항공사에 해당 구간 금액을 청구합니다.',
+  '공동운항':'한 항공사가 운항하는 편에 다른 항공사가 자사 편명을 부여해 판매하는 방식(코드셰어)입니다. 정산은 인터라인과 같은 절차로 처리합니다.',
+  '타사 정산':'항공사 간 청구액과 피청구액을 월 단위로 상계해 순액만 정산하는 절차입니다. IATA 정산소(ICH)를 이용합니다.',
+  '판매 보고':'판매 부서(본사 발권 · 예약센터 · 지점)가 영업일마다 작성하는 일일 판매 보고(DSR, Daily Sales Report)입니다. 현금 · 계좌이체 수납분의 실사액과 은행 입금 내역을 보고하고 통장 사본을 첨부합니다. 카드 결제분은 카드 승인 자료에서 자동으로 반영하므로 입력하지 않습니다.',
+  'DSR':'일일 판매 보고(Daily Sales Report)입니다. 판매 부서 작성 → 부서장 결재 → 본사 수입관리 담당자 검증 · 승인 순서로 처리하며, 승인해야 현금 입금이 장부에 확정됩니다.',
+  '과부족':'현금 실사액(실제 입금액)이 시스템상 현금 순수납액과 다른 경우의 차액입니다. 부족액은 변상 입금을 요청하거나 손익으로 처리합니다.',
+  '결재':'작성한 문서를 상급자가 검토해 승인하는 절차입니다. DSR은 부서장이 결재한 뒤 본사 수입관리팀으로 접수됩니다.',
+  '직무 분리':'한 사람이 업무의 시작부터 확정까지 혼자 처리할 수 없도록 권한을 나누는 내부통제 원칙입니다. 예: 계정 · 권한을 관리하는 사람은 업무 처리 권한을 갖지 않고, ADM을 발행하는 사람과 입금 차액을 정리하는 사람을 분리합니다.',
+  '역할':'업무 영역별 권한(없음 · 조회 · 처리)의 묶음입니다. 사용자에게는 권한을 직접 부여하지 않고 역할을 지정하며, 역할의 권한을 변경하면 그 역할의 모든 사용자에게 적용됩니다.'};
+const T=U.T=(k,txt)=>`<button type="button" class="term" data-act="term" data-k="${k}">${txt||k}</button>`;
+
+/* 표: cols = [{h, a:'r'|'c', cls}], rows = [[cell…]] — 휴대폰에서는 카드형으로 전환 */
+U.tbl=(cols,rows,o)=>{o=o||{};const td=(c,j)=>{const a=cols[j]||{};if(c&&c.raw)return c.raw;return `<td data-l="${esc((a.h||'').replace(/<br>/g,' '))}" class="${a.a==='r'?'num ':a.a==='c'?'c ':''}${a.cls||''}">${c==null?'':c}</td>`;};
+  return `<div class="tw"><table class="${o.cls||'rsp'}"><thead><tr>${cols.map(c=>`<th${c.w?` style="width:${c.w}"`:''} class="${c.cls||''}">${c.h}</th>`).join('')}</tr></thead><tbody>${
+    rows.length?rows.map(r=>`<tr class="${r.go?'go ':''}${r.cls||''}"${r.go?` data-go="${r.go}" tabindex="0"`:''}>${(r.c||r).map((c,j)=>td(c,j)).join('')}</tr>`).join(''):`<tr><td colspan="${cols.length}" class="c mut full" style="padding:22px;text-align:center!important">${o.empty||'해당 자료가 없습니다.'}</td></tr>`}</tbody>${
+    o.foot?`<tfoot><tr>${o.foot.map((c,j)=>td(c,j)).join('')}</tr></tfoot>`:''}</table></div>`;};
+U.segSel=(key,opts,cur)=>`<div class="seg-sel" role="group">${opts.map(o=>`<button type="button" data-act="set" data-k="${key}" data-v="${o[0]}" class="${String(o[0])===String(cur)?'on':''}" aria-pressed="${String(o[0])===String(cur)}">${o[1]}${o[2]!=null?`<b>${o[2]}</b>`:''}</button>`).join('')}</div>`;
+U.sel=(key,opts,cur,lab)=>`<select data-set="${key}" aria-label="${lab||''}">${opts.map(o=>`<option value="${o[0]}"${String(o[0])===String(cur)?' selected':''}>${esc(o[1])}</option>`).join('')}</select>`;
+/* 금액 구성 띠: segs = [{nm, v, c}] */
+U.band=(segs,o)=>{o=o||{};const tot=segs.reduce((s,x)=>s+Math.max(0,x.v),0)||1,f=o.fmt||WK;
+  return `<div class="band ${o.cls||''}" role="img" aria-label="${esc(segs.map(x=>x.nm+' '+W(x.v)).join(', '))}">${segs.filter(x=>x.v>0).map(x=>`<span class="seg ${x.c||''}${x.v/tot>(o.min||.13)?'':' nl'}" style="flex:${Math.max(.002,x.v/tot)} 1 0" data-tip="${esc(x.nm)} ${W(x.v)} (${pc(x.v,tot)})">${x.v/tot>(o.min||.13)?`<b>${x.nm}</b><i>${f(x.v)}</i>`:''}</span>`).join('')}</div>`+
+    (o.key===false?'':`<ul class="bandk">${segs.map(x=>`<li><span class="chip ${x.c||''}"${x.c?'':' style="border:1.5px solid #c4cfca"'}></span>${x.nm} <b>${f(x.v)}</b><em>${pc(x.v,tot)}</em></li>`).join('')}</ul>`);};
+/* 가로 막대: rows = [{nm, sub, v, note, tip}] */
+U.hbars=(rows,o)=>{o=o||{};const max=o.max||Math.max(1,...rows.map(r=>r.v)),f=o.fmt||WK;
+  return `<div class="hb${o.cls?' '+o.cls:''}">${rows.map(r=>`<div class="hbr" tabindex="0" data-tip="${esc(r.nm)} ${W(r.v)}${r.tip?' · '+esc(r.tip):''}"><span class="hbl">${r.nm}${r.sub?`<em>${r.sub}</em>`:''}</span><span class="hbt"><i style="width:${Math.max(.6,r.v/max*100)}%"></i></span><span class="hbv"><b>${f(r.v)}</b>${r.note?`<em>${r.note}</em>`:''}</span></div>`).join('')}</div>`;};
+/* 세로 막대(시계열): pts = [{v, x(축 글자), tip, dim}] */
+const nice=v=>{if(v<=0)return 1;const p=Math.pow(10,Math.floor(Math.log10(v))),m=v/p;for(const s of [1,1.5,2,3,4,5,6,8,10])if(m<=s)return s*p;return 10*p;};
+const tickK=v=>v>=1e8?(v/1e8).toFixed(v%1e8?1:0)+'억':v>=1e4?Math.round(v/1e4).toLocaleString('ko-KR')+'만':String(Math.round(v));
+U.cols=(pts,o)=>{o=o||{};const max=nice(Math.max(1,...pts.map(p=>p.v)));
+  return `<div class="cc${o.cls?' '+o.cls:''}" style="--h:${o.h||180}px"><div class="ccy"><span>${tickK(max)}</span><span>${tickK(max/2)}</span><span>0</span></div><div class="ccp">${pts.map(p=>`<span class="col${p.dim?' dim':''}" data-tip="${esc(p.tip)}">${p.lab?`<b>${p.lab}</b>`:''}<i style="height:${Math.max(p.v>0?1:0,p.v/max*100)}%"></i></span>`).join('')}</div><div class="ccx">${pts.map(p=>`<span>${p.x||''}</span>`).join('')}</div></div>`;};
+U.dl=(name,rows)=>{const csv='﻿'+rows.map(r=>r.map(c=>{c=String(c==null?'':c);return /[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c;}).join(',')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);};
+
+/* 상태 */
+const KEY='sdr-state-v5';
+const A=U.A={D:null,S:null,L:null,adm:null,fs:null,undo:null,ASOF};
+const P=U.P={dsr:{n:7,m:null,all:0},dash:{m:null},gn:60,rp2:{fday:null},flowM:null,in:{tab:'data'},tx:{q:'',t:'',cont:'',rt:'',sm:'',st:'',per:'',n:40},au:{tab:'new',rule:'',n:30},st:{ent:''},cl:{m:null},rp:{k:'chart',m:null,day:null},un:{}};
+/* 저장본마다 표지(rev)를 붙여, 다른 탭이 그사이 저장했는지 알아냄(v0.11.1, R15-01) */
+let REV=null;
+const parseS=o=>{const S=Object.assign(RV.newState(),o.S),c0=RV.newCfg();S.cfg=Object.assign(c0,S.cfg||{});S.cfg.menu=Object.assign(RV.newCfg().menu,S.cfg.menu||{});return S;};
+function loadS(){try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&o.asof===ASOF&&o.S){REV=o.rev||null;return parseS(o);}}catch(e){}REV=null;return RV.newState();}
+function saveS(){try{REV=Date.now().toString(36)+Math.random().toString(36).slice(2,8);localStorage.setItem(KEY,JSON.stringify({asof:ASOF,rev:REV,S:A.S}));}catch(e){}}
+U.saveS=saveS;
+/* 다른 탭이 저장한 최신 상태를 불러옴. 불러왔으면 true. 실행 취소는 옛 상태로 되돌려 다른 탭의 기록을 지울 수 있으므로 버림 */
+/* v0.11.7(GPT 21차 R21-01): 사용자 전환 횟수(작업 세대) — 다른 탭 동기화 · 직접 전환 · 시연 · 초기화(이 탭 · 다른 탭, v0.11.8)로 현재 사용자나 데이터가 바뀔 때마다 1씩 늘림.
+   첨부 저장이 끝났을 때 고를 때와 값이 다르면(중간에 원래 사용자로 돌아왔더라도) 붙이지 않음 */
+U.meGen=0;
+U.sync=()=>{if(!A.D||!A.S)return false;try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(!o||o.asof!==ASOF||!o.S||(o.rev||null)===REV)return false;
+  const me0=A.S.me;if(o.S.me!==me0&&U.dsrPark)U.dsrPark();   /* R25-02: 사용자가 바뀌면 작성 중인 판매 보고를 먼저 보관 */
+  A.S=parseS(o);REV=o.rev||null;A.undo=null;if(A.S.me!==me0)U.meGen++;U.syncUsers();recalc();U.syncHooks.forEach(f=>{try{f();}catch(e){}});return true;}catch(e){return false;}};
+U.syncHooks=[];   /* v0.13.2(R28-04): 다른 탭 저장분을 불러온 뒤 열린 입력 창의 안내를 새 값으로(입력값은 그대로) */
+function recalc(){RV.ccSync(A.S,A.D.M0);RV.authSync(A.D,A.S);if(RV.admNorm(A.D,A.S))saveS();A.fs=RV.admAll(A.D,A.S);A.L=RV.build(A.D,A.S);A.adm=RV.admLedger(A.D,A.S,A.L);A.inC=null;{const c=A.S.cfg;c.cc=Object.assign({add:[],nm:{},off:{},ag:{},up:{},bud:{},bud0:null},c.cc||{});RV.ccBudSeed(A.D,A.S,A.L);}}
+U.act=(label,fn)=>{const prev=JSON.stringify(A.S);fn(A.S);A.S.v++;(A.S.log=A.S.log||[]).push({t:Date.now(),m:label,u:A.S.me});if(A.S.log.length>300)A.S.log.shift();recalc();saveS();A.undo=prev;U.render();U.toast(label,true);};
+U.fst=f=>RV.admState(A.D,A.S,f);
+U.liveFs=()=>A.fs.filter(f=>!RV.held(A.D,A.S,f.i));
+U.mism=()=>A.L.batches.filter(b=>b.e!==RV.EI.CASH&&(b.st==='short'||b.st==='over'||b.st==='late')&&!b.res);
+/* 사용자(가상): 본사 6명 + 판매 부서별 판매 담당 · 부서장 — S.me가 현재 사용자 */
+const HQU=RV.HQU0;        // 본사 사용자 표는 엔진과 공유(v0.9.2)
+const WNM=['오세린','문가람','배준서','임소율','강다온','윤해솔','서하람','조은별','백시온','남기윤','황예솔','권도윤','송이든','안채린'],MNM=['장민석','류성호','차은석','한지석','고영진','신재헌','노현욱','전상민','허준기','표승민','곽동욱','엄태성','방기현','설우진'];
+const BASEU={};HQU.forEach((x,k)=>BASEU[x[0]]={id:x[0],uid:'rv-h'+String(k+1).padStart(2,'0'),nm:x[1],dept:x[2],title:x[3],role:x[4],st:x[5]||'on',base:1});
+RV.AGS.BRL.forEach((ag,k)=>{const a=AG[ag],mt=a.id==='CTR'?'센터장':a.id==='HQT'?'파트장':'지점장',c=a.id.toLowerCase();
+  BASEU['w'+ag]={id:'w'+ag,uid:'rv-'+c+'-s',nm:WNM[k%WNM.length],dept:a.nm,title:'판매 담당',role:'판매 담당',unit:ag,st:'on',base:1};BASEU['m'+ag]={id:'m'+ag,uid:'rv-'+c+'-m',nm:MNM[k%MNM.length],dept:a.nm,title:mt,role:'부서장',unit:ag,st:'on',base:1};});
+U.BASEU=BASEU;U.USERS={};U.HQU=[];
+/* 계정 설정(S.cfg)을 반영해 사용자 목록을 다시 구성 — 상태: on 사용 · lock 잠금 · off 사용 중지 */
+U.cfg=()=>A.S.cfg;
+U.syncUsers=()=>{const c=A.S&&A.S.cfg||RV.newCfg();for(const k in U.USERS)delete U.USERS[k];
+  for(const id in BASEU)U.USERS[id]=Object.assign({},BASEU[id],c.us[id]||{});
+  for(const x of c.add)U.USERS[x.id]=Object.assign({},x);
+  U.HQU=Object.keys(U.USERS).filter(id=>U.USERS[id].unit==null);};
+U.unitUsers=ag=>Object.values(U.USERS).filter(u=>u.unit===ag);
+/* 권한: 업무 영역별 0 없음 · 1 조회 · 2 처리. 처리 기능이 있는 영역(PROC)만 「처리」를 줄 수 있음 */
+const MODK=RV.MODK,PROC={in:1,dsr:1,fare:1,audit:1,settle:1,acct:1,adm:1};
+const DEFP=RV.DEFP;
+U.APVR={'영업 팀장':1,'본부장':1};           // 운임 기안(승인 번호) 결재 권한이 있는 역할 — 「운임 승인」 처리 권한과 함께
+U.APVF=RV.APVF;                // 정정 결재 권한이 있는 역할(심사 처리 권한과 함께)
+const ROLES0=Object.keys(DEFP);
+U.MODK=MODK;U.PROC=PROC;U.ROLES0=ROLES0;
+U.roles=()=>ROLES0.concat(U.cfg().roles);
+U.permOf=role=>{const d=DEFP[role]||'1111111111011',o=U.cfg().perm[role]||{},r={};MODK.forEach((m,k)=>r[m]=o[m]!=null?o[m]:+d[k]);return r;};
+U.lv=mod=>{const me=U.me();if(me.unit!=null)return mod==='dsr'?2:0;return U.permOf(me.role)[mod]||0;};
+/* 직무 분리 규칙: a와 b의 「처리」 권한을 한 역할이 함께 가지면 충돌 */
+U.SOD=[{id:'adm',nm:'계정 · 권한 관리 ↔ 업무 처리',a:['adm'],b:['in','dsr','audit','settle','acct'],why:'권한을 부여하는 사람이 그 권한으로 업무까지 처리하면 다른 통제가 모두 무력해집니다.'},
+  {id:'au-st',nm:'심사(ADM 발행) ↔ 정산(차액 처리)',a:['audit'],b:['settle'],why:'청구를 발행한 사람이 입금 차액을 손익으로 정리할 수 있으면 미수금을 임의로 없앨 수 있습니다.'},
+  {id:'st-ac',nm:'정산 처리 ↔ 월 마감',a:['settle'],b:['acct'],why:'거래를 처리한 사람이 그 결과를 스스로 확정하면 검토 단계가 없어집니다.'},
+  {id:'ru-au',nm:'운임 승인(승인 번호 발행) ↔ 심사',a:['fare'],b:['audit'],why:'할인 · 무상의 근거를 만드는 사람이 그 근거로 발권된 항공권까지 심사하면 조건 위반을 스스로 덮을 수 있습니다.'}];
+U.sodOf=role=>{const p=U.permOf(role);return U.SOD.filter(r=>r.a.some(m=>p[m]===2)&&r.b.some(m=>p[m]===2));};
+U.me=()=>U.USERS[A.S&&A.S.me]||U.USERS.u1;
+U.uOf=id=>U.USERS[id]||{nm:'—',dept:'',title:''};
+U.canVerify=()=>U.me().unit==null&&U.lv('dsr')>=2;
+/* 판매 보고(DSR) 미결 */
+U.dsrOpen=()=>RV.dsrOpen(A.D,A.L);
+U.dsrRcv=()=>U.dsrOpen().filter(o=>o.st==='rcv');
+U.dsrLate=()=>U.dsrOpen().filter(o=>o.st!=='rcv'&&o.st!=='ret'&&o.over>0&&!A.S.dsrq[o.key]);
+U.dsrDiff=()=>A.L.batches.filter(b=>b.e===RV.EI.CASH&&(b.st==='short'||b.st==='over')&&!b.res);
+
+/* 할 일 목록(오늘 화면 · 메뉴 건수) */
+U.todos=()=>{const {D,S,L}=A,t=[];
+  const lm=D.liftMiss.filter(x=>!S.lift[x.id]);
+  if(lm.length)t.push({lv:'red',stp:'수신',go:'in',set:'in.tab=data',h:`탑승 자료 ${lm.length}편 미수신`,p:`${lm.map(x=>x.flt+'편('+md(x.day)+')').join(' · ')} — 쿠폰 ${N(L.cnt.W)}장(${WK(L.wAmt)})의 수익 인식이 보류되어 있습니다.`,b:'자료 확인'});
+  const hs=D.holds.filter(h=>!S.rel[h.id]);
+  if(hs.length)t.push({lv:'amb',stp:'수신',go:'in',set:'in.tab=data',h:`판매 자료 ${N(L.heldN)}건 보류 중`,p:`${hs.map(h=>AG[h.ag].nm+' '+md(h.day)).join(' · ')} — ${WK(L.heldAmt)}이 장부에 반영되지 않았습니다.`,b:'보류 확인'});
+  const rc=U.dsrRcv(),lt=U.dsrLate(),dq=U.dsrDiff();
+  if(rc.length){const ng=rc.filter(o=>RV.dsrHard(o).length||RV.dsrSoft(o).length).length;t.push({lv:'amb',stp:'보고',go:'dsr-chk',h:`판매 보고(DSR) ${rc.length}건 검증 대기`,p:`자동 대조 일치 ${rc.length-ng}건 · 확인 필요 ${ng}건 — 승인해야 현금 입금이 장부에 확정됩니다.`,b:'DSR 검증'});}
+  if(lt.length)t.push({lv:'red',stp:'보고',go:'dsr-chk',h:`판매 보고(DSR) ${lt.length}건 입금 기한 경과`,p:`${lt.slice(0,4).map(o=>AG[o.ag].nm+' '+md(o.day)).join(' · ')}${lt.length>4?' 외 '+(lt.length-4)+'건':''} — 판매 부서에 제출을 요청합니다.`,b:'제출 요청'});
+  if(dq.length)t.push({lv:'amb',stp:'보고',go:'dsr-diff',h:`현금 과부족 ${dq.length}건 미처리`,p:`${dq.map(b=>AG[b.ag].nm+' '+md(b.end)+' '+W(b.diff)).join(' · ')} — 변상 입금을 요청하거나 손익으로 처리합니다.`,b:'과부족 관리'});
+  const bm=U.mism();
+  if(bm.length){const c={late:0,short:0,over:0};bm.forEach(b=>c[b.st]++);t.push({lv:'red',stp:'정산',go:'settle',h:`정산 불일치 ${bm.length}건`,p:[c.late&&'미입금 '+c.late+'건',c.short&&'부족 입금 '+c.short+'건',c.over&&'초과 입금 '+c.over+'건'].filter(Boolean).join(' · ')+` — 차이 합계 ${WK(bm.reduce((s,b)=>s+Math.abs(b.st==='late'?b.amt:b.diff),0))}.`,b:'입금 대조'});}
+  const fs=U.liveFs();let nA=0,nI=0,am=0,nD=0;for(const f of fs){const s=U.fst(f).st;if(s==='new'){if(f.liable==='ADM'){nA++;am+=f.amt+f.fee;}else nI++;}else if(s==='disputed')nD++;}
+  if(nA+nI)t.push({lv:'amb',stp:'심사',go:'audit',set:'au.tab=new',h:`심사 적발 ${N(nA+nI)}건 처리 대기`,p:[nA&&`여행사 청구(ADM) 대상 ${N(nA)}건 — 청구 예상액 ${WK(am)}`,nI&&`내부 시정 대상 ${N(nI)}건`].filter(Boolean).join(' · ')+'.',b:'심사 화면'});
+  {const a=A.adm;if(a&&a.rjN)t.push({lv:'amb',stp:'심사',go:'audit',set:'au.tab=adm',h:`재판정 후속 조치 ${N(a.rjN)}건 대기`,p:`정정 결재 · 승인 번호 조건 변경으로 판정이 달라진 발행 ADM ${WK(a.rjA)}. 장부에는 발행 금액 그대로 유지되며, 철회 또는 환급을 처리한 날에 환입합니다.`,b:'심사 화면'});}
+  {const pa=D.AUTH.filter(a=>a&&a.pend);if(pa.length){const st=RV.authStat(D,S).tot;t.push({lv:'amb',stp:'심사',go:'ru-auth',h:`미등록 승인 번호 ${pa.length}개 — 항공권 ${N(st.pend)}건 판정 대기`,p:'항공권에 기재된 번호의 조건이 등록되지 않아 대조하지 못하고 있습니다. 영업이 양식을 업로드하거나 기안을 결재하면 바로 대조합니다.',b:'번호 확인'});}}
+  {const nf=Object.values(S.fix.req).filter(q=>q.st==='sub').length;if(nf)t.push({lv:'amb',stp:'심사',go:'au-fix',h:`정정 요청 ${nf}건 결재 대기`,p:'수신 자료는 유지하고, 결재를 마친 정정만 판정에 반영합니다. 사유와 증빙을 확인해 결재하거나 반려합니다.',b:'정정 결재'});}
+  if(nD)t.push({lv:'amb',stp:'심사',go:'audit',set:'au.tab=adm',h:`여행사 소명 ${N(nD)}건 회신 필요`,p:'소명을 인정하면 ADM을 철회하고, 기각하면 확정 후 수금합니다.',b:'소명 확인'});
+  const m=D.M0-1;
+  if(!RV.isClosed(D,S,m)){const cc=RV.closeCheck(D,S,L,m),okN=cc.filter(x=>x.ok&&!x.warn).length,ng=cc.filter(x=>!x.ok);t.push({lv:'amb',stp:'마감',go:'close',h:`${ymK(m)} 마감 점검 ${cc.length}개 항목 중 ${okN}개 충족`,p:ng.length?'미충족: '+ng.map(x=>x.nm+'('+x.txt+')').join(' · '):'미충족 항목이 없어 마감할 수 있습니다.',b:'월 마감'});}
+  t.n=t.length;
+  if(L.expSoon>0)t.push({lv:'inf',stp:'알림',go:'unearned',h:`60일 이내 유효기간 만료 예정 미사용 항공권 ${WK(L.expSoon)}`,p:'환불 요청이 없으면 만료일에 만료 항공권 수입으로 전환됩니다.',b:'선수금 현황'});
+  return t;};
+
+/* 화면 그리기는 ui_shell.js의 U.render가 담당 */
+const PAGES=U.PAGES={};
+U.render=()=>{};
+U.go=h=>{if(location.hash==='#/'+h)U.render();else location.hash='#/'+h;};
+
+/* 겹침 창 · 알림 · 도움 풍선 */
+let lastFocus=null;
+U.sheet=html=>{A.sheetG=U.meGen;lastFocus=document.activeElement;$('#sheetC').innerHTML=html;$('#sheet').hidden=false;$('#sheet .x').focus();};
+U.sheetX=()=>{$('#sheet').hidden=true;if(lastFocus&&lastFocus.focus)lastFocus.focus();};
+let tt=0;U.toast=(msg,undo)=>{const e=$('#toast');e.innerHTML=`<span>${esc(msg)}</span>`+(undo&&A.undo?'<button type="button" data-act="undo">실행 취소</button>':'');e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,undo?9000:3500);};
+const tipE=$('#tip');
+U.tipHide=()=>{tipE.hidden=true;};
+function tipShow(el,x,y){tipE.textContent=el.dataset.tip;tipE.hidden=false;const r=el.getBoundingClientRect(),w=tipE.offsetWidth,h=tipE.offsetHeight,vw=document.documentElement.clientWidth;
+  let lx=(x==null?r.left+r.width/2:x)-w/2,ty=(y==null?r.top:y)-h-12;lx=Math.max(6,Math.min(vw-w-6,lx));if(ty<6)ty=(y==null?r.bottom:y)+14;tipE.style.left=lx+'px';tipE.style.top=ty+'px';}
+document.addEventListener('pointermove',e=>{const el=e.target.closest&&e.target.closest('[data-tip]');if(el)tipShow(el,e.clientX,e.clientY);else if(!tipE.hidden)U.tipHide();});
+document.addEventListener('focusin',e=>{const el=e.target.closest&&e.target.closest('[data-tip]');if(el)tipShow(el);});
+document.addEventListener('focusout',()=>U.tipHide());
+document.addEventListener('scroll',()=>U.tipHide(),true);
+
+/* 산출 근거 */
+const calcT=(title,rows,note)=>`<h2 id="sheetT">${title}</h2><table class="calc"><tbody>${rows.map(r=>`<tr class="${r[2]||''}"><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</tbody></table>${note?`<p class="sm mut" style="margin-top:12px">${note}</p>`:''}`;
+U.WHY={
+  un:()=>{const L=A.L,c=L.cons;return calcT('선수금 잔액 — 산출 근거',[['누적 판매액(운임 + 유류할증료 + 부가서비스)',W(c.sold)],['+ 변경 수수료(변경한 구간의 탑승일에 수익 인식)',W(c.cg)],['− 탑승분(수익 전환)',W(-c.flown)],['− 타사 운송분(타사 정산 미지급금 전환)',W(-c.oal)],['− 환불액',W(-c.rf)],['− 유효기간 만료분(수익 전환)',W(-c.exp)],['= 선수금 잔액',W(L.unBal),'sum']],
+    `미사용 쿠폰 ${N(L.cnt.O+L.cnt.N+L.cnt.W)}장(사용 전 ${N(L.cnt.O)} · 노쇼 미사용 ${N(L.cnt.N)} · 탑승 확인 대기 ${N(L.cnt.W)})의 금액에 아직 수익으로 인식하지 않은 변경 수수료 ${W(L.cgOpen)}을 더한 값과 일치합니다. 세금 · 공항료는 선수금이 아닌 예수금으로 별도 관리합니다.`);},
+  ar:()=>{const L=A.L;let w=0,l=0,d=0;for(const b of L.batches){if(b.st==='wait')w+=b.amt;else if(b.st==='late')l+=b.amt;else if((b.st==='short'||b.st==='over')&&!(b.res&&b.res.why==='pl'))d-=b.diff;}
+    return calcT('매출채권 — 산출 근거',[['입금 예정일 미도래 정산분',W(w)],['+ 입금 예정일 경과 미입금액',W(l)],['+ 부족 입금액(초과 입금은 −)',W(d)],['= 매출채권 잔액',W(L.bal[AI[1200]]),'sum']],'판매 금액에서 판매 수수료를 차감한 청구액 기준입니다. 정산처가 입금하면 감소하며, 본사 · 지점의 현금 · 계좌이체 수납분은 판매 보고(DSR)를 승인한 날 감소합니다.');},
+  tax:()=>{const L=A.L;return calcT('예수금(세금 · 공항료) — 산출 근거',[['미사용 쿠폰분 세금 · 공항료',W(L.taxOpen)],['+ 탑승 완료분 중 납부일 미도래 금액',W(L.taxFlown-L.taxPaid)],['+ 만료 쿠폰분 잔액',W(L.taxExp)],['= 예수금 잔액',W(-L.bal[AI[2200]]),'sum']],'탑승 월의 다음 달 20일에 공항 · 정부에 납부합니다. 환불 시에는 승객에게 전액 반환합니다. 타사 운항 구간의 세금은 탑승일에 타사 정산 미지급금으로 전환합니다.');},
+  adm:()=>{const a=A.adm;return calcT('ADM 미수금 — 산출 근거',[['발행 후 수금 대기 금액',W(a.amt.issued)],['+ 소명 접수 금액',W(a.amt.disputed)],['+ 확정 금액',W(a.amt.upheld)],['= ADM 미수금',W(a.ar),'sum']],'ADM은 발행일에 수익(ADM 수입)으로 인식하고, 철회하면 철회일에 환입합니다. 금액은 차액에 행정 수수료를 더한 값입니다.');}};
+
+/* 동작 */
+const ACT=U.ACT={
+  term:d=>U.sheet(`<h2 id="sheetT">${esc(d.k)}</h2><p>${GL[d.k]||''}</p><p class="sm mut">전체 용어 설명은 도움말에서 확인할 수 있습니다.</p>`),
+  why:d=>U.sheet(U.WHY[d.k]()),
+  sheetX:()=>U.sheetX(),
+  undo:()=>{if(!A.undo)return;const me=A.S.me,cf=A.S.cfg;A.S=JSON.parse(A.undo);A.S.me=me;A.S.cfg=cf;A.undo=null;A.dsrEdit=null;recalc();saveS();U.render();U.toast('직전 처리를 취소했습니다.');},
+  reset:()=>{if(U.tourStop)U.tourStop();if(!$('#sheet').hidden)U.sheetX();   /* v0.11.9(23차 R23-02) */
+    try{localStorage.setItem('sdr-reset',Date.now().toString(36));}catch(e){}if(U.dsrClear)U.dsrClear();U.meGen++;A.attTmp={};A.S=RV.newState();U.syncUsers();A.undo=null;A.dsrEdit=null;A.feed=null;A.fdSrc=null;A.fdMap=null;A.bsp=null;A.bsErr='';A.anUp=null;A.anErr='';A.attTmp={};recalc();saveS();try{localStorage.removeItem('sdr-intro');}catch(e){}if(U.att)U.att.clear();U.go('dash');U.toast('데모를 초기 상태로 복원했습니다.');},
+  set:d=>{const [a,b]=d.k.split('.');let v=d.v;if(/^-?\d+$/.test(v))v=+v;if(b)P[a][b]=v;else P[a]=v;if(a==='au'&&b!=='n')P.au.n=30;if(a!=='gn')P.gn=60;U.render();},
+  go:d=>{if(d.set){const [k,v]=d.set.split('=');const [a,b]=k.split('.');P[a][b]=v;}U.go(d.to);},
+  introX:()=>{try{localStorage.setItem('sdr-intro','1');}catch(e){}U.render();}};
+/* 처리 권한: 동작 → 업무 영역. 해당 영역의 「처리」 권한이 없으면 실행하지 않음 */
+const WR=U.WR={lift:'in',rel:'in',adm:'audit',admAll:'audit',match:d=>String(d.id).indexOf('CASH:')===0?'dsr':'settle',close:'acct',reopen:'acct',dsrAsk:'dsr',dsrAskAll:'dsr',dsrOkAll:'dsr',dsrSim:'dsr'};
+U.needOf=(act,d)=>{const w=WR[act];return typeof w==='function'?w(d||{}):w;};
+U.allow=(act,d)=>{const m=U.needOf(act,d);return !m||(U.me().unit==null&&U.lv(m)>=2);};
+/* 처리 전에 다른 탭의 저장분을 먼저 불러옴 — 오래된 화면 상태로 덮어쓰지 않게(v0.11.1) */
+const syncNote=()=>U.toast('다른 탭에서 저장한 내용을 불러왔습니다.');
+/* v0.11.11(24차 R24-01): 사용자가 바뀐 뒤 이전 사용자의 화면 · 입력 창에서 누른 처리는 실행하지 않음 */
+const stale=el=>{const s=el&&el.closest&&el.closest('#sheet');return s?A.sheetG!==U.meGen:A.viewG!==U.meGen;};
+const blockStale=(e,el)=>{e.preventDefault();e.stopImmediatePropagation();const s=el&&el.closest&&el.closest('#sheet');if(s&&!$('#sheet').hidden)U.sheetX();U.render();U.toast('사용자가 바뀌어 이전 화면의 처리를 실행하지 않았습니다. 바뀐 사용자로 다시 처리하십시오.');};
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act]');if(!b)return;if(U.sync())syncNote();if(stale(b))blockStale(e,b);},true);
+document.addEventListener('submit',e=>{if(U.sync())syncNote();if(stale(e.target))blockStale(e,e.target);},true);
+document.addEventListener('change',e=>{const t=e.target;if(t&&(t.type==='file'||(t.closest&&t.closest('select[data-perm]')))&&U.sync())syncNote();},true);
+/* 다른 탭이 저장하면 불러와 화면을 다시 그림. 이 화면에 입력 중인 값이 있으면 지우지 않도록 다시 그리지 않고 알림만(처리 단추를 누를 때 최신 상태로 처리) */
+const typing=()=>{const f=document.activeElement;if(f&&f.closest&&f.closest('#pg,#sheet')&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName))return true;
+  return [...document.querySelectorAll('#pg input,#pg textarea,#pg select')].some(e=>e.type==='checkbox'||e.type==='radio'?e.checked!==e.defaultChecked:e.tagName==='SELECT'?[...e.options].some(o=>o.selected!==o.defaultSelected):e.type==='file'?!!(e.files&&e.files.length):e.value!==e.defaultValue);};
+/* 다른 탭의 데모 초기화 — 보관분 무효(v0.11.3). v0.11.8(GPT 22차 R22-01): 초기화 전 양식 · 대기 중 첨부도 무효 — 세대 값(U.meGen)을 올리고,
+   열린 양식(시트)을 닫고 양식별 첨부 목록을 비움. 사용자가 같아도 적용 */
+/* v0.11.9(23차 R23-01): 초기화는 표지(sdr-reset) → 상태 저장 순으로 두 번 알려 옴. 초기화 알림을 3초 동안 기억해 뒤이은 '불러왔습니다' 알림이 덮지 않게 함 */
+let RST=null;
+window.addEventListener('storage',e=>{if(e.key==='sdr-reset'&&A.D){if(U.dsrClear)U.dsrClear();U.meGen++;A.attTmp={};
+  const op=!$('#sheet').hidden;if(op)U.sheetX();RST={t:Date.now(),m:op?'다른 탭에서 데모를 초기화해 열려 있던 입력 창을 닫았습니다.':'다른 탭에서 데모를 초기화했습니다.'};U.toast(RST.m);U.render();return;}
+  if(e.key!==KEY||!A.D)return;const g0=U.meGen;if(U.sync()){const rs=RST&&Date.now()-RST.t<3000?RST.m:'',uc=U.meGen!==g0,op=uc&&!$('#sheet').hidden;if(op)U.sheetX();   /* R24-01: 다른 탭에서 사용자를 바꾸면 이전 사용자의 화면 · 입력 창을 남기지 않음 */
+  const keepV=!rs&&!uc&&(!$('#sheet').hidden||typing());if(!keepV)U.render();if(U.tourBar)U.tourBar();U.toast(rs||(uc?(op?'다른 탭에서 사용자를 바꿔 열려 있던 입력 창을 닫고 화면을 다시 표시했습니다.':'다른 탭에서 사용자를 바꿔 화면을 다시 표시했습니다.'):keepV?'다른 탭에서 저장한 내용을 불러왔습니다. 입력 중인 화면은 그대로 두었습니다.':'다른 탭에서 저장한 내용을 불러왔습니다.'));}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b){const f=ACT[b.dataset.act];if(f){e.preventDefault();if(!U.allow(b.dataset.act,b.dataset)){U.toast('처리 권한이 없습니다. 조회만 가능합니다.');return;}f(b.dataset,b);}return;}
+  const r=e.target.closest('tr[data-go]');if(r&&!e.target.closest('a,button')){U.go(r.dataset.go);return;}
+  if(e.target.id==='sheet')U.sheetX();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)U.sheetX();if(e.key==='Enter'){const r=e.target.closest&&e.target.closest('tr[data-go]');if(r)U.go(r.dataset.go);}});
+document.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('[data-set]');if(!s)return;const [a,b]=s.dataset.set.split('.');let v=s.value;if(/^-?\d+$/.test(v))v=+v;P[a][b]=v;P.gn=60;if(a==='tx'){P.tx.n=40;if(b==='cont')P.tx.rt='';}U.render();});
+$('#findF').addEventListener('submit',e=>{e.preventDefault();P.tx={q:$('#findQ').value.trim(),t:'',cont:'',rt:'',sm:'',st:'',per:'',n:40};U.go('tx');});
+window.addEventListener('hashchange',()=>{U.render();window.scrollTo(0,0);$('#pg').focus({preventScroll:true});});
+
+U.boot=()=>{$('#asof').textContent=ASOF+' ('+DW[dowOf(RV.dnum(ASOF))]+')';
+  setTimeout(()=>{A.D=RV.gen(ASOF);A.S=loadS();U.syncUsers();RV.ccSync(A.S,A.D.M0);RV.authSync(A.D,A.S);if(RV.admNorm(A.D,A.S))saveS();A.fs=RV.admAll(A.D,A.S);{const D=A.D,o=new Int32Array(D.n);for(let i=0;i<D.n;i++)o[i]=i;A.ord=o.sort((x,y)=>D.iss[y]-D.iss[x]||y-x);}
+    recalc();P.flowM=A.D.M0;P.cl.m=A.D.M0-1;P.rp.m=A.D.M0-1;P.rp.day=A.D.T-1;P.dash.m=A.D.M0-1;P.rp2.fday=A.D.T-1;U.render();if(U.tourBoot)U.tourBoot();},30);};
+})();
