@@ -205,7 +205,7 @@ function opdUnion(k,a,b){const bl=(b.u||0)>(a.u||0)||((b.u||0)===(a.u||0)&&JSON.
 /* 3.29.5(S5-04): 수동 「입력 내보내기」에도 팀 공유 폴더와 같은 기획 · 운송 · 경영 자료(PLN: 조직 org · 예산 bdg · 설정 stc 등)를 넣음 — 받는 쪽 mergeShare가 기록 단위로 합침 */
 /* 3.33.0: 시장 분석 설정(DB.mkCfg — al 항공사 · rt 노선 공급석 추정, pubAdd 보류 월 추가) 팀 공유. 항목마다 u(저장 시각) · by(저장한 사람), 지움은 {del,u,by}. 공유 키 = 묶음|항목 */
 const MKCS=['al','rt','pubAdd'];
-function mkcRecs(by){const C=(DB&&DB.mkCfg)||{},o={};for(const s of MKCS)for(const k in C[s]||{}){const r=C[s][k];if(r&&typeof r==='object'&&(by==null||r.by===by))o[s+'|'+k]=r;}return o;}
+function mkcRecs(by,C0){const C=C0||(DB&&DB.mkCfg)||{},o={};for(const s of MKCS)for(const k in C[s]||{}){const r=C[s][k];if(r&&typeof r==='object'&&(by==null||r.by===by))o[s+'|'+k]=r;}return o;}
 /* 3.33.1(S21-01): 같은 저장 시각이면 저장한 사람 이름 → 내용 순으로 정해 어느 순서로 받아도 모든 기기가 같은 값으로 모임(옛 항목 u 0끼리도 같음 — u가 있는 항목은 u 0이 덮지 않음) */
 function mkcCmp(x,y){const d=(x.u||0)-(y.u||0);if(d)return d;const bx=String(x.by||''),by=String(y.by||'');if(bx!==by)return bx<by?-1:1;let jx='',jy='';try{jx=JSON.stringify(x);jy=JSON.stringify(y);}catch(e){}return jx===jy?0:jx<jy?-1:1;}
 /* 3.33.1(S21-02): 내 기기 저장 시각 = 지금과 (그 항목에 이미 있는 시각 + 1) 중 큰 값 — 기기 시계가 늦어도 받은 값 뒤의 수정 · 취소가 이김 */
