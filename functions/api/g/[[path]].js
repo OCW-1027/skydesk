@@ -86,7 +86,7 @@ async function handle(req, env, ctx) {
     if (!R.body || typeof R.body !== 'object' || Array.isArray(R.body)) R.body = {};
   }
   const p0 = path[0] || '';
-  if (p0 === 'cfg' && m === 'GET') { const c = await db.prepare(`SELECT COUNT(*) AS n FROM users WHERE bot=0 AND del=0`).first(); return J({ ok: true, on: true, setup: !(c && c.n), ver: VER, rec: typeof env.G_RECOVERY === 'string' && env.G_RECOVERY.trim().length >= 16 ? 1 : 0 }); }
+  if (p0 === 'cfg' && m === 'GET') { const c = await db.prepare(`SELECT COUNT(*) AS n FROM users WHERE bot=0 AND del=0`).first(); return J({ ok: true, on: true, setup: !(c && c.n), ver: VER, rec: recKey(env) ? 1 : 0 }); }
   if (p0 === 'setup' && m === 'POST') return setup(R);
   if (p0 === 'login' && m === 'POST') return login(R);
   if (p0 === 'recover' && m === 'POST') return recover(R);   // 3.44.3: 관리자 복구(Cloudflare 비밀값 G_RECOVERY)
@@ -166,17 +166,23 @@ async function setup(R) {
 /* 3.44.3: 관리자 복구 — 서버 비밀값 G_RECOVERY(16자 이상, Cloudflare 화면에서 사용자가 직접 넣음)를 아는 사람만.
    그 ID를 관리자로 되살리고(없으면 새로 만듦 · 지워졌으면 되살림 · 권한을 관리자로) 새 비밀번호를 정함. 그 ID의 모든 세션은 끊음.
    틀리면 같은 접속지 3회 10분 · 5회 1시간 잠금, 전체 1시간 20회 틀리면 모두 1시간 잠금. 비밀값이 없으면 503 */
+const REC_MIN = 16, REC_MAX = 200;
+function recKey(env) { const v = typeof env.G_RECOVERY === 'string' ? env.G_RECOVERY.trim() : ''; return v.length >= REC_MIN && v.length <= REC_MAX ? v : ''; }   // 3.44.6(S45-03): 설정 · 제출 같은 규칙, 맞지 않으면 rec=0
 async function recover(R) {
-  const key = typeof R.env.G_RECOVERY === 'string' ? R.env.G_RECOVERY.trim() : '', b = R.body, t = now(), ki = 'r:' + R.ip, kg = 'r:*';
-  if (key.length < 16) return E('복구 열쇠가 서버에 설정되지 않았습니다(Cloudflare의 G_RECOVERY · 16자 이상).', 503);
+  const key = recKey(R.env), b = R.body, t = now(), ki = 'r:' + R.ip, kg = 'r:*';
+  if (!key) return E('복구 열쇠가 서버에 설정되지 않았거나 규칙(16 ~ 200자)에 맞지 않습니다(Cloudflare의 G_RECOVERY).', 503);
   const L = (await R.db.prepare(`SELECT k, n, until, first FROM auth_fail WHERE k IN (?, ?)`).bind(ki, kg).all()).results || [];
   const lk = L.find(x => x.until > t); if (lk) return J({ ok: false, err: `잠시 후 다시 시도해 주세요(${Math.ceil((lk.until - t) / 60000)}분).`, wait: Math.ceil((lk.until - t) / 1000) }, 429);
-  const given = typeof b.key === 'string' ? b.key.trim().slice(0, 200) : '';
-  if (!same(await sha('grk|' + given), await sha('grk|' + key))) {
-    const I = L.find(x => x.k === ki), A = L.find(x => x.k === kg), ni = (I ? I.n : 0) + 1, win = A && t - A.first < 3600e3, ng = win ? A.n + 1 : 1;
+  const gv = typeof b.key === 'string' ? b.key.trim() : '', given = gv.length <= REC_MAX ? gv : '';   // 3.44.6(S45-03): 설정과 같은 규칙(앞뒤 공백 제거 · 200자까지) — 넘으면 틀린 열쇠
+  if (!given || !same(await sha('grk|' + given), await sha('grk|' + key))) {
+    /* 3.44.6(S45-04): 실패 수 · 시간 창 · 잠금을 문장 하나(UPSERT)로 DB에서 계산 — 동시에 틀려도 수가 빠지지 않음. SET 식은 모두 바뀌기 전 값 기준 */
     await R.db.batch([
-      R.db.prepare(`INSERT INTO auth_fail(k, n, until, first) VALUES(?,?,?,?) ON CONFLICT(k) DO UPDATE SET n=excluded.n, until=excluded.until, first=excluded.first`).bind(ki, ni, ni >= 5 ? t + 3600e3 : ni >= 3 ? t + 600e3 : 0, I ? I.first : t),
-      R.db.prepare(`INSERT INTO auth_fail(k, n, until, first) VALUES(?,?,?,?) ON CONFLICT(k) DO UPDATE SET n=excluded.n, until=excluded.until, first=excluded.first`).bind(kg, ng, ng >= 20 ? t + 3600e3 : 0, win ? A.first : t)
+      R.db.prepare(`INSERT INTO auth_fail(k, n, until, first) VALUES(?1, 1, 0, ?2) ON CONFLICT(k) DO UPDATE SET n = auth_fail.n + 1,
+        until = CASE WHEN auth_fail.n + 1 >= 5 THEN ?2 + 3600000 WHEN auth_fail.n + 1 >= 3 THEN ?2 + 600000 ELSE 0 END`).bind(ki, t),
+      R.db.prepare(`INSERT INTO auth_fail(k, n, until, first) VALUES(?1, 1, 0, ?2) ON CONFLICT(k) DO UPDATE SET
+        n = CASE WHEN ?2 - auth_fail.first < 3600000 THEN auth_fail.n + 1 ELSE 1 END,
+        first = CASE WHEN ?2 - auth_fail.first < 3600000 THEN auth_fail.first ELSE ?2 END,
+        until = CASE WHEN ?2 - auth_fail.first < 3600000 AND auth_fail.n + 1 >= 20 THEN ?2 + 3600000 ELSE 0 END`).bind(kg, t)
     ]);
     await audit(R, 'recover_fail', str(b.lid, 30)); return E('복구 열쇠가 맞지 않습니다.', 401);
   }
