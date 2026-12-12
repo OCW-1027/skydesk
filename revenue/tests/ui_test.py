@@ -7,7 +7,7 @@ import os,sys;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));impo
 from PIL import Image,ImageDraw
 ASOF=os.environ.get('ASOF','2026-12-04')
 HERE=os.path.dirname(os.path.abspath(__file__))      # 시험 파일이 있는 폴더 기준으로 찾는다(어느 위치에 풀어도 실행 가능)
-URL=os.environ.get('RAS_URL') or 'file://'+os.path.abspath(os.path.join(HERE,'..','dist','index.html'))+'?asof='+ASOF
+URL=_settle.url(HERE,ASOF)
 TMP='/tmp/t'+ASOF+'/';os.makedirs(TMP,exist_ok=True)      # 기준일별 시험 파일(여러 기준일을 동시에 돌려도 섞이지 않게)
 SHOT=len(sys.argv)>1
 for n,c in [('bank','#e8f1fb'),('card','#fdf2dd')]:
@@ -32,7 +32,7 @@ async def main():
                 if SHOT:await pg.screenshot(path=f'/tmp/ras_{name}_{tag}.png',full_page=True)
             me=lambda:pg.evaluate("UI.me().id")
             # 시연 경로(v0.11.0): 대시보드 단추 → 8단계(사용자 · 화면) → 새로 고침 뒤 유지 → 마치면 처음 사용자 · 처리 내용 그대로
-            await go('dash');s0=await pg.evaluate("JSON.stringify(Object.assign({},UI.A.S,{me:0,cfg:Object.assign({},UI.A.S.cfg,{acc:0})}))")
+            await go('dash');s0=await pg.evaluate("JSON.stringify(Object.assign({},UI.A.S,{me:0,_g:0,cfg:Object.assign({},UI.A.S.cfg,{acc:0})}))")
             await pg.click('[data-act=tourStart]');await pg.wait_for_timeout(450)
             TW=await pg.evaluate("'w'+RV.AGS.BRL.find(a=>RV.AG[a].id==='BR-NRT')")
             exp=[(TW,'dsr-my'),('m'+TW[1:],'dsr-apv'),('u1','dsr-stat'),('u1','dsr-chk'),('u1','dsr-diff'),('u1','dsr-bank'),('u1','st-rec'),('u1','ac-ver')]
@@ -46,7 +46,7 @@ async def main():
             await pg.reload();await pg.wait_for_function("window.UI&&UI.A.D&&document.querySelector('#pg h1')",timeout=30000);await pg.wait_for_timeout(300)
             if not await pg.evaluate("!!document.querySelector('#tour')&&document.querySelector('#tour .tour-n').textContent==='시연 8 / 8'"):bad.append(name+' 시연: 새로 고침 뒤 유지')
             await pg.click('#tour .tour-b [data-act=tourEnd] >> nth=-1');await pg.wait_for_timeout(450)
-            s1=await pg.evaluate("JSON.stringify(Object.assign({},UI.A.S,{me:0,cfg:Object.assign({},UI.A.S.cfg,{acc:0})}))")
+            s1=await pg.evaluate("JSON.stringify(Object.assign({},UI.A.S,{me:0,_g:0,cfg:Object.assign({},UI.A.S.cfg,{acc:0})}))")
             if await me()!='u1' or await pg.evaluate("!!document.querySelector('#tour')||document.body.classList.contains('touring')") or s0!=s1:bad.append(name+' 시연: 마친 뒤 사용자 · 처리 내용')
             # ?tour=dsr로 시작 → 주소에서 tour 제거, 새로 고침해도 진행 단계 유지(처음으로 돌아가지 않음)
             await pg.goto(URL+'&tour=dsr');await pg.wait_for_function("window.UI&&UI.A.D&&document.querySelector('#tour')",timeout=30000);await pg.wait_for_timeout(300)

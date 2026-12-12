@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SkyDesk Revenue 시험 — revenue/ 폴더에서: bash tools/run_tests.sh [engine|ui|all]
+# file 주소가 막힌 실행 환경: RAS_HTTP=1 bash tools/run_tests.sh ui (화면 시험을 이 시험이 띄운 로컬 HTTP로 제공 — v0.20.8). 저장 대기 제한 시간: SETTLE_MS(기본 30000)
 # 필요: node, python3, playwright(chromium). 계산 시험은 기준일 5개 × 3종, 화면 시험은 2026-12-05 9종(v0.19 새 창 · v0.20 ADM 회수 흐름 포함) + 그래프 시험 3개 기준일
 set -u; cd "$(dirname "$0")/.."; python3 build.py >/dev/null
 what=${1:-all}

@@ -6,7 +6,7 @@ import os,sys;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));impo
 HERE=os.path.dirname(os.path.abspath(__file__));ASOF=os.environ.get('ASOF','2026-12-05')
 SRC=open(os.path.join(HERE,'ui_test.py'),encoding='utf-8').read()
 CHK=re.search(r'^CHK=("""[\s\S]*?""")',SRC,re.M).group(1);CHK=eval(CHK)
-BASE='file://'+os.path.abspath(os.path.join(HERE,'..','dist','index.html'))+'?asof='+ASOF
+BASE=_settle.url(HERE,ASOF)
 PAGES=os.environ.get('EN_PAGES','dash,todo,cal,ru-mst,dsr-apv,sale-void,st-acm,st-cb,st-rej,ac-brk,ru-hol,st-pro,st-cgo,ac-mlg,ac-gv,in-err,in-stat,in-up,in-feed,dsr-stat,dsr-chk,dsr-diff,dsr-bank,tx,sale-dsr,sale-chan,sale-rf,sale-cg,fl-day,fl-route,fl-ns,ru-areq,ru-auth,au-new,au-adm,au-int,au-end,au-wv,au-auth,au-fix,st-rec,st-bsp,st-ent,st-batch,st-age,st-ich,st-tax,ac-un,ac-rev,ac-gl,close,ac-ver,rp-chart,rp-region,rp-tax,rp-cc,ru-route,ru-fee,ru-fx,ru-oal,ru-ag,ru-cc,ad-user,ad-role,ad-menu,ad-chk,ad-log,sy-log,sy-if,doc/36,doc/8522,help').split(',')        # 1 · 2단계: 메뉴 · 대시보드 · 업무함 · 각 업무 화면 · 거래 상세(도움말은 3단계)
 HAN="""(sel=>{const out=[];const w=document.createTreeWalker(document.querySelector(sel),NodeFilter.SHOW_TEXT);let x;while(x=w.nextNode()){if(/[가-힣]/.test(x.nodeValue)&&!x.parentNode.closest('[data-noi18n],textarea'))out.push(x.nodeValue.trim().slice(0,60));}return out;})"""
 async def main():

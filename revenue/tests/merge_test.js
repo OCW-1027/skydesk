@@ -69,4 +69,26 @@ ok(M({clk:0},{clk:1},{clk:4}).clk===4&&M({},{clk:1},{clk:4}).clk===4,'R39-04 처
  const o5=J(b),t5=J(b);delete o5.adm.x;t5.adm.x={st:'withdrawn'};ok(MC(b,o5,t5).cf.join()==='adm.x','mergeC: 한쪽 삭제 · 한쪽 변경 → 충돌');
  const o6=J(b),t6=J(b);o6.ops.close.m1={on:0};t6.ops.close.m1={on:2};o6.adm.z={st:'new'};t6.adm.z={st:'hold'};ok(MC(b,o6,t6).cf.sort().join()==='adm.z,ops.close.m1','mergeC: 운영 기록 · 양쪽이 새로 만든 같은 열쇠 → 충돌');
  ok(MC(b,o,t).cf.length===1&&M(b,o,t).adm.x.st==='upheld','mergeC 뒤에도 merge3 단독 동작은 그대로(이 탭 값)');}
+// v0.20.8(R46-04): 일련번호 다시 매김(reseq) — 두 탭이 각자 만든 새 건의 번호가 겹치면 이 탭 번호를 다른 탭 번호 뒤로. 기존 기록 충돌은 그대로 충돌
+{const RS=w.RVPOP.reseq,MC=w.RVPOP.mergeC,Q=JSON.stringify;
+ const b={ops:{seq:{GVS:1,ACM:2},gv:{'GV-2612-901':{amt:1}},acm:{'ACM-2612-002':{n:2}}},fix:{seq:0,req:{}},mst:{seq:0,req:{}},auth:{seq:0,rec:{},req:{}},cfg:{seq:0,add:[],roles:['r1']},log:[],clk:0};
+ const o=J(b);o.ops.seq.GVS=3;o.ops.gv['GV-2612-902']={amt:100};o.ops.gv['GV-2612-903']={amt:300};o.log.push({t:5,m:'판매 GV-2612-902'});
+ const t=J(b);t.ops.seq.GVS=2;t.ops.gv['GV-2612-902']={amt:200};
+ let r=RS(b,J(o),t),m=MC(b,r.o,t);
+ ok(m.cf.length===0&&Object.keys(m.m.ops.gv).join()==='GV-2612-901,GV-2612-902,GV-2612-903,GV-2612-904'&&m.m.ops.gv['GV-2612-902'].amt===200&&m.m.ops.gv['GV-2612-903'].amt===100&&m.m.ops.gv['GV-2612-904'].amt===300&&m.m.ops.seq.GVS===4,'reseq: 상품권 — 이 탭의 새 번호 2건을 다른 탭 번호 뒤로 · 충돌 없음 · 카운터 = 발행 수의 합');
+ ok(m.m.log[0].m==='판매 GV-2612-903'&&Q(r.ren)===Q([['GV-2612-902','GV-2612-903'],['GV-2612-903','GV-2612-904']]),'reseq: 처리 기록 문구의 번호도 함께 · 바뀐 번호 목록');
+ ok(MC(b,J(o),t).cf.join()==='ops.gv.GV-2612-902','reseq 없이는 같은 번호가 충돌로 보임(이전 동작 확인)');
+ const o2=J(b),t2=J(b);o2.ops.seq.GVS=2;o2.ops.gv['GV-2612-902']={amt:1};ok(Q(RS(b,J(o2),t2).o)===Q(o2)&&RS(b,J(o2),t2).ren.length===0,'reseq: 한쪽만 새 번호를 냈으면 그대로');
+ const o3=J(b),t3=J(b);o3.ops.seq.ACM=3;o3.ops.acm['ACM-2612-003']={n:3,why:'a'};t3.ops.seq.ACM=4;t3.ops.acm['ACM-2612-003']={n:3,why:'b'};t3.ops.acm['ACM-2612-004']={n:4};
+ r=RS(b,J(o3),t3);m=MC(b,r.o,t3);ok(m.cf.length===0&&m.m.ops.acm['ACM-2612-005'].why==='a'&&m.m.ops.acm['ACM-2612-005'].n===5&&m.m.ops.acm['ACM-2612-003'].why==='b'&&m.m.ops.seq.ACM===5,'reseq: 문서 번호(ACM) — 번호 필드 n도 함께');
+ const o4=J(b),t4=J(b);o4.auth.seq=1;o4.auth.req['AR-2612-041']={st:'sub',rec:{id:'FB-2612-201'}};o4.fix.seq=1;o4.fix.req['FX-2612-001']={i:1};o4.mst.seq=1;o4.mst.req['BM-2612-001']={n:1};
+ t4.auth.seq=1;t4.auth.req['AR-2612-041']={st:'sub',rec:{id:'FB-2612-201'}};t4.fix.seq=2;t4.fix.req['FX-2612-001']={i:7};t4.fix.req['FX-2612-002']={i:8};t4.mst.seq=1;t4.mst.req['BM-2612-001']={n:1,k:'t'};
+ r=RS(b,J(o4),t4,S=>new Set(Object.values(S.auth.req).map(q=>q.rec.id)));m=MC(b,r.o,t4);
+ ok(m.cf.length===0&&m.m.auth.req['AR-2612-042'].rec.id==='FB-2612-202'&&m.m.auth.seq===2&&m.m.fix.req['FX-2612-003'].i===1&&m.m.fix.seq===3&&m.m.mst.req['BM-2612-002'].n===2&&m.m.mst.seq===2,'reseq: 기안(AR) · 자동 부여 증빙 번호 · 정정(FX) · 기준 정보(BM)');
+ const o5=J(b),t5=J(b);o5.cfg.seq=1;o5.cfg.add.push({id:'x1',uid:'rv-n01',nm:'가'});t5.cfg.seq=1;t5.cfg.add.push({id:'x1',uid:'rv-n01',nm:'나'});t5.cfg.roles.push('r2');o5.cfg.roles.push('r3');
+ r=RS(b,J(o5),t5);m=MC(b,r.o,t5);ok(Q(m.m.cfg.add)===Q([{id:'x1',uid:'rv-n01',nm:'나'},{id:'x2',uid:'rv-n02',nm:'가'}])&&m.m.cfg.seq===2&&m.m.cfg.roles.join()==='r1,r2,r3','reseq + 목록 합치기: 두 탭이 각자 추가한 사용자 · 역할이 모두 남음');
+ const o6=J(b),t6=J(b);o6.cfg.roles=[];t6.cfg.roles=['r1','r9'];ok(M(b,o6,t6).cfg.roles.join()==='r9','목록 합치기: 이 탭이 지운 항목은 빼고 다른 탭의 새 항목은 넣음');
+ const b7=J(b);b7.cfg.add=[{id:'x1',nm:'a'},{id:'x2',nm:'b'}];const o7=J(b7),t7=J(b7);o7.cfg.add[0].nm='a2';t7.cfg.add[1].nm='b2';t7.cfg.add=t7.cfg.add.filter(x=>x.id!=='x0');
+ ok(Q(M(b7,o7,t7).cfg.add)===Q([{id:'x1',nm:'a2'},{id:'x2',nm:'b2'}]),'목록 합치기: 서로 다른 항목을 고치면 둘 다 반영');
+ const o8=J(b),t8=J(b);o8.ops.gv['GV-2612-901']={amt:5};t8.ops.gv['GV-2612-901']={amt:6};ok(MC(b,RS(b,J(o8),t8).o,t8).cf.join()==='ops.gv.GV-2612-901','reseq 뒤에도 기존 같은 기록을 양쪽이 다르게 바꾸면 충돌');}
 console.log(F?'FAIL '+F:'ALL PASS');process.exit(F?1:0);

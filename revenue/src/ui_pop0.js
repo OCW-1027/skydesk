@@ -52,6 +52,37 @@ const LOGK=Object.keys(LOGS);
 const logPath=p=>!!LOGS[p];
 const logAbove=p=>p===''||LOGK.some(k=>k.indexOf(p+'.')===0);
 const recLog=a=>Array.isArray(a)&&a.length&&a.every(e=>isObj(e)&&(typeof e.t==='number'||typeof e.at==='number'));
+/* v0.20.8: 설정의 목록(추가한 사용자 · 역할 · 부서 코드)은 항목 단위로 합침 — 두 탭이 각자 추가한 항목이 모두 남음(이전: 이 탭 목록 전체).
+   항목 열쇠(id · c · 값)로 맞춰 한쪽만 바꾼 항목은 바뀐 쪽, 한쪽이 지운 항목은 지움, 같은 항목을 양쪽이 다르게 바꾸면 이 탭 값 */
+const IDL={'cfg.add':'id','cfg.roles':'','cfg.cc.add':'c'};
+function mergeIdl(b,o,t,kf){const A=x=>Array.isArray(x)?x:[],key=e=>kf&&isObj(e)?e[kf]:e;b=A(b);o=A(o);t=A(t);
+  const bm=new Map(b.map(e=>[key(e),e])),om=new Map(o.map(e=>[key(e),e])),tm=new Map(t.map(e=>[key(e),e])),out=[];
+  for(const e of t){const k=key(e);if(!om.has(k)){if(!bm.has(k))out.push(e);continue;}   /* 이 탭이 지운 항목은 뺌 · 다른 탭의 새 항목은 넣음 */
+    const mine=om.get(k);out.push(bm.has(k)&&same(bm.get(k),mine)?e:mine);}
+  for(const e of o){const k=key(e);if(!tm.has(k)&&!bm.has(k))out.push(e);}   /* 이 탭의 새 항목(다른 탭이 지운 기존 항목은 되살리지 않음) */
+  return out;}
+/* v0.20.8(R46-04): 일련번호 다시 매김 — 같은 저장본에서 두 탭이 각자 새 건을 만들면 같은 번호(같은 열쇠)가 붙음.
+   다른 탭이 먼저 확정했으면 이 탭이 새로 만든 번호를 그 뒤로 옮김(카운터 = 양쪽이 발행한 수의 합). 번호는 이 탭 상태 전체에서 함께 바꿈(기록 열쇠 · 문서 번호 · 처리 기록 문구).
+   이 탭 상태에 있는 「기준보다 큰 번호」는 모두 이 탭이 만든 것(다른 탭의 새 건은 아직 이 탭에 없음). 이미 있던 기록을 양쪽이 다르게 바꾼 경우(충돌 거절)와는 다름
+   c 카운터 경로 · hd 번호 앞부분(정규식) · pad 자릿수 · add 번호 = 카운터 + add · m 기록 묶음(n 필드를 가진 것) */
+const SEQF=[{c:'ops.seq.GVS',hd:'GV-\\d{4}-9',pad:2},{c:'ops.seq.CCA',hd:'CCA-\\d{4}-',pad:3},{c:'ops.seq.ACM',hd:'ACM-\\d{4}-',pad:3,m:'ops.acm'},{c:'ops.seq.BK',hd:'BK-\\d{4}-',pad:3,m:'ops.brk'},{c:'ops.seq.BG',hd:'BG-\\d{4}-',pad:3,m:'ops.bud'},
+  {c:'fix.seq',hd:'FX-\\d{4}-',pad:3},{c:'mst.seq',hd:'BM-\\d{4}-',pad:3,m:'mst.req'},{c:'auth.seq',hd:'AR-\\d{4}-',pad:3,add:40},{c:'cfg.seq',hd:'rv-n',pad:2,user:1}];
+const at=(o,p)=>{for(const k of p.split('.')){if(o==null)return undefined;o=o[k];}return o;};
+const tokRe=hd=>new RegExp('(^|[^A-Za-z0-9-])('+hd+')(\\d+)(?!\\d)','g');
+/* used(S): 다른 탭 상태에서 이미 쓰는 증빙 번호 집합(자동 부여한 번호가 겹칠 때 다음 빈 번호로) — 없으면 건너뜀. 돌려주는 값 {o 다시 매긴 이 탭 상태, ren [[이전 번호, 새 번호]…]} */
+function reseq(b,o,t,used){const ren=[],sh=[];let js=null;
+  for(const F of SEQF){const b0=+at(b,F.c)||0,o0=+at(o,F.c)||0,t0=+at(t,F.c)||0;if(!(o0>b0&&t0>b0))continue;const off=t0-b0,add=F.add||0;sh.push([F,b0,o0,off]);
+    js=(js==null?JSON.stringify(o):js).replace(tokRe(F.hd),(m,pre,hd,num)=>{const n=+num-add;if(n<=b0||n>o0)return m;const id=hd+String(n+off+add).padStart(F.pad,'0');if(!F.user)ren.push([hd+num,id]);return pre+id;});}
+  if(js!=null)o=JSON.parse(js);
+  for(const [F,b0,o0,off] of sh){const ks=F.c.split('.'),last=ks.pop();let x=o;for(const k of ks)x=x[k];x[last]=o0+off;
+    if(F.m){const mp=at(o,F.m)||{},re=new RegExp('^'+F.hd+'(\\d+)$');for(const k in mp){const m=re.exec(k);if(m&&+m[1]>b0+off&&mp[k]&&typeof mp[k].n==='number')mp[k].n=+m[1];}}
+    if(F.user){const ad=at(o,'cfg.add');if(Array.isArray(ad))for(const u of ad){const m=/^x(\d+)$/.exec(u&&u.id||'');if(m&&+m[1]>b0&&+m[1]<=o0)u.id='x'+(+m[1]+off);}}}
+  /* 자동 부여한 증빙 번호(종류-연월-번호)가 다른 탭의 새 기안 · 등록 번호와 겹치면 다음 빈 번호로 */
+  if(used){try{const br=at(b,'auth.req')||{},or=at(o,'auth.req')||{},b0=+at(b,'auth.seq')||0,mv=new Map();let u=null;
+    for(const rid in or){const q=or[rid];if(br[rid]||!q||q.rev||!q.rec||!q.rec.id)continue;const m=/^([A-Z0-9]+-\d{4}-)(\d+)$/.exec(q.rec.id);if(!m||+m[2]<201+b0)continue;u=u||used(t);
+      let id=q.rec.id;if(u.has(id)){let n=+m[2];do{id=m[1]+(++n);}while(u.has(id));mv.set(q.rec.id,id);ren.push([q.rec.id,id]);}u.add(id);}
+    if(mv.size){let j2=JSON.stringify(o);for(const hd of new Set([...mv.keys()].map(k=>k.replace(/\d+$/,''))))j2=j2.replace(tokRe(hd.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')),(mm,pre,h,num)=>mv.has(h+num)?pre+mv.get(h+num):mm);o=JSON.parse(j2);}}catch(e){}}
+  return {o,ren:[...new Map(ren)]};}
 let CF=null;   /* mergeC가 모으는 「같은 기록 충돌」 경로 */
 function merge3(b,o,t,p){p=p||'';
   if(same(b,o))return t;if(same(b,t))return o;
@@ -59,6 +90,7 @@ function merge3(b,o,t,p){p=p||'';
   const par=p.includes('.')?p.slice(0,p.lastIndexOf('.')):(p?'':null);
   if(par!==null&&isRec(par)){if(CF)CF.push(p);return o;}    /* 같은 기록 충돌 → 이 탭 기록 전체(충돌 목록에 적음 — 저장 단계가 거절 여부를 정함, v0.20.7) */
   if(LOGS[p])return mergeLog(b,o,t,LOGS[p]);
+  if(IDL[p]!==undefined&&(Array.isArray(o)||Array.isArray(t)))return mergeIdl(b,o,t,IDL[p]);
   if(isObj(o)&&isObj(t)){const r={},bb=isObj(b)?b:{};const ks=new Set([...Object.keys(t),...Object.keys(o)]);
     for(const q of ks){const v=merge3(bb[q],o[q],t[q],p?p+'.'+q:q);if(v!==undefined)r[q]=v;}return r;}
   if((Array.isArray(o)||Array.isArray(t))&&[o,t].some(a=>Array.isArray(a)&&a.length&&a.every(e=>isObj(e)&&(typeof e.t==='number'||typeof e.at==='number'))))
@@ -67,5 +99,5 @@ function merge3(b,o,t,p){p=p||'';
   return o;}
 /* v0.20.7: 합친 결과와 함께, 기록 묶음(REC)의 같은 기록을 양쪽이 다르게 바꾼 경로 목록(cf)을 돌려줌 */
 function mergeC(b,o,t){CF=[];try{const m=merge3(b,o,t,'');return {m,cf:CF};}finally{CF=null;}}
-window.RVPOP={pop,on:!!pop,ov:O,merge3,mergeC,LOGP:Object.keys(LOGS)};
+window.RVPOP={pop,on:!!pop,ov:O,merge3,mergeC,reseq,LOGP:Object.keys(LOGS)};
 })();

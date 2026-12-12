@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 import os,sys;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import _settle;_settle.patch_sync()   # 고정 대기 앞에 저장 확정을 기다림(R45-07)
 HERE=os.path.dirname(os.path.abspath(__file__))
 ASOF=os.environ.get('ASOF','2026-12-05')
-URL='file://'+os.path.abspath(os.path.join(HERE,'..','dist','index.html'))+'?asof='+ASOF
+URL=_settle.url(HERE,ASOF)
 fails=[]
 def ok(c,m):
     print(('ok  ' if c else 'FAIL'),m)

@@ -1,12 +1,22 @@
 """SkyDesk Revenue v0.19 화면 시험 — 화면 분리(새 창, 보기 전용) · 원래 창 연결 · 저장 세대 합치기
 python3 tests/ui_x19_test.py  (dist/index.html을 이 시험이 띄운 로컬 HTTP로 제공, ASOF 기본 2026-12-05)
 참고: Commercial tests/shot122 · 124 · 125 · 126 · 127(새 창 · 탭 · 늦은 저장)"""
-import os,sys,threading,http.server,socketserver,functools,json
+import os,sys,threading,http.server,socketserver,functools,json,subprocess
 from playwright.sync_api import sync_playwright
-HERE=os.path.dirname(os.path.abspath(__file__));DIST=os.path.abspath(os.path.join(HERE,'..','dist'))
+HERE=os.path.dirname(os.path.abspath(__file__));DIST=os.environ.get('RAS_DIST') or os.path.abspath(os.path.join(HERE,'..','dist'))   # RAS_DIST: 다른 빌드(예: 비교판)의 dist 폴더로 같은 시험을 실행
 ASOF=os.environ.get('ASOF','2026-12-05')
+# v0.20.8(R46-03): 실제 이전 판(v0.20.6 = 커밋 5408456의 배포 사본)을 같은 출처의 /_v0206.html로 제공 — 저장소 이력에서 꺼낼 수 없으면 None(그때는 같은 형식을 손으로 만들어 시험)
+OLD206=None
+try:
+    _o=subprocess.run(['git','show','5408456:revenue/index.html'],cwd=HERE,capture_output=True,timeout=60).stdout
+    if b'SkyDesk Revenue v0.20.6' in _o:OLD206=_o
+except Exception:pass
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a):pass
+    def do_GET(self):
+        if self.path.startswith('/_v0206.html') and OLD206:
+            self.send_response(200);self.send_header('Content-Type','text/html; charset=utf-8');self.send_header('Content-Length',str(len(OLD206)));self.end_headers();self.wfile.write(OLD206);return
+        return super().do_GET()
 srv=socketserver.TCPServer(('127.0.0.1',0),functools.partial(Q,directory=DIST));PORT=srv.server_address[1]
 threading.Thread(target=srv.serve_forever,daemon=True).start()
 URL=f'http://127.0.0.1:{PORT}/index.html?asof={ASOF}'
@@ -29,6 +39,7 @@ with sync_playwright() as p:
     # v0.20.5(R43-06): 잠금은 시간이 아니라 명시적으로 풂 — HOLD는 잠금을 실제로 잡은 뒤 돌아오고, WAITQ로 각 요청이 잠금 대기에 들어간 것을 확인한 뒤 RELEASE(또는 SETTLE)
     HELD=[]
     def HOLD(q,ms=None):
+        for x in q.context.pages:TC(x)
         q.evaluate("()=>new Promise(ok=>{window.__hold=navigator.locks.request('sdr-state-v5-save',()=>new Promise(r=>{window.__rel=r;ok(1);setTimeout(r,60000);}));})");HELD.append(q)
     def WAITQ(q,n):   # 잠금 대기 요청이 n개 이상
         q.wait_for_function("n=>navigator.locks.query().then(s=>s.pending.filter(x=>x.name==='sdr-state-v5-save').length>=n)",arg=n,timeout=20000)
@@ -47,13 +58,20 @@ with sync_playwright() as p:
     QR="(()=>{const P=Storage.prototype;if(P.__o)P.setItem=P.__o;const I=IDBObjectStore.prototype;if(I.__p)I.put=I.__p;})()"
     QFINIT=QF   # 새 탭을 열 때부터 주입(add_init_script)
     # 「이 탭은 다른 탭의 저장을 아직 못 봄」: 사본(localStorage) 읽기가 mode대로 돌아오고(old 이전 값 · null 빈 값), 알림으로 불러오기도 하지 않음 — 저장 단계(잠금 안, 확정 기록 읽기)는 그대로
-    def STALE(q,mode='old'):
-        q.evaluate("m=>{const P=Storage.prototype;if(!P.__g)P.__g=P.getItem;const old=P.__g.call(localStorage,'sdr-state-v5');P.getItem=function(k){if(k==='sdr-state-v5'&&this===localStorage)return m==='sync'?P.__g.call(this,k):m==='null'?null:old;return P.__g.call(this,k);};if(!UI.__sync)UI.__sync=UI.sync;UI.sync=()=>false;}",mode)
+    def STALE(q,mode='old',val=None):   # val: 돌려줄 값을 직접 지정(예: 훨씬 이전의 n 없는 값)
+        q.evaluate("a=>{const m=a[0],P=Storage.prototype;if(!P.__g)P.__g=P.getItem;const old=a[1]!=null?a[1]:P.__g.call(localStorage,'sdr-state-v5');P.getItem=function(k){if(k==='sdr-state-v5'&&this===localStorage)return m==='sync'?P.__g.call(this,k):m==='null'?null:old;return P.__g.call(this,k);};if(!UI.__sync)UI.__sync=UI.sync;UI.sync=()=>false;}",[mode,val])
     def UNSTALE(q):
         q.evaluate("()=>{const P=Storage.prototype;if(P.__g)P.getItem=P.__g;if(UI.__sync){UI.sync=UI.__sync;UI.__sync=null;}}")
     REC="UI.sdb.get().then(g=>g&&g.S)"   # 확정 기록(IndexedDB)의 상태
     RAWHAS="id=>new Promise(r=>{const q=indexedDB.open('sdr-att');q.onsuccess=()=>{try{const g=q.result.transaction('f').objectStore('f').get(id);g.onsuccess=()=>r(g.result!=null);g.onerror=()=>r(false);}catch(e){r(false);}};q.onerror=()=>r(false);})"   # 첨부 저장소를 직접 확인
     def go(q,h):q.evaluate(f"location.hash='#/{h}'");q.wait_for_timeout(400)
+    # v0.20.8(R46-05): 안내는 뜬 순간에 기록 — 표시 시간(3.5초)이 지나 숨겨진 뒤에 읽어도 검증할 수 있게. TC 기록 비움 · TL 그 뒤로 뜬 안내 전부(' | '로 이음). HOLD는 그 환경의 모든 탭 기록을 비움
+    TREC="(()=>{window.__tl=[];const go=()=>{const e=document.querySelector('#toast');if(!e){setTimeout(go,30);return;}new MutationObserver(()=>{if(!e.hidden&&e.textContent)window.__tl.push(e.textContent);}).observe(e,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();})()"
+    cx.add_init_script(TREC)
+    def TC(q):
+        try:q.evaluate("window.__tl=[]")
+        except Exception:pass
+    TL=lambda q:q.evaluate("(window.__tl||[]).join(' | ')")
     toast=lambda q:q.evaluate("document.querySelector('#toast').hidden?'':document.querySelector('#toast').textContent")
     ok((lambda m:bool(m) and (int(m.group(1)),int(m.group(2)))>=(0,19))(__import__('re').search(r'SkyDesk Revenue v(\d+)\.(\d+)',pg.inner_text('body'))),'빌드 v0.19 이후')
     # 0) Commercial 채널(skydesk-pop)에는 아무것도 보내지 않음 — 듣기 시작
@@ -140,7 +158,7 @@ with sync_playwright() as p:
       const S=UI.A.S;S.dl.xa=2;S.auth.seq={s0}+2;S.log.push({{t:Date.now(),m:'X19 A 처리',u:S.me}});S.v++;const ok=UI.saveS();await UI.saveWait();
       const o=JSON.parse(localStorage.getItem('{KEY}')).S;return {{ok,xa:o.dl.xa,xb:o.dl.xb,del:o.dl.del,same:o.dl.same,seq:o.auth.seq,la:o.log.some(x=>x.m==='X19 A 처리'),lb:o.log.some(x=>x.m==='X19 B 처리'),mem:S===UI.A.S?1:0,mxb:UI.A.S.dl.xb,n:UI.mergeN()}};}})()""")
     ok(r['ok'] and r['xa']==2 and r['xb']==1 and r['la'] and r['lb'] and r['mxb']==1 and r['n']==m0+1,'6-1 늦은 저장: 다른 탭이 먼저 저장한 기록을 지우지 않고 합침 '+json.dumps(r,ensure_ascii=False))
-    ok(r['del'] is None and r['same']=='base' and r['seq']==s0+2,'6-2 삭제 표시 반영 · 일련번호는 큰 값')
+    ok(r['del'] is None and r['same']=='base' and r['seq']==s0+3,'6-2 삭제 표시 반영 · 일련번호는 양쪽이 올린 수의 합(v0.20.8 — 양쪽이 새 번호를 냈으면 겹치지 않게 뒤로) '+str(r['seq']-s0))
     pg.wait_for_timeout(300);ok('합쳐 저장' in toast(pg) and ev(VER),'6-3 합침 안내 · 합친 뒤 장부 검증 13개 일치')
     p2.wait_for_timeout(800);ok(p2.evaluate("UI.A.S.dl.xa===2&&UI.A.S.dl.xb===1"),'6-4 다른 탭도 합친 저장본을 불러옴')
     # 6-5(v0.20.7): 같은 기록을 다른 탭이 먼저 다르게 바꿨으면 이 탭의 처리는 거절 — 다른 탭 값 유지 · 이 탭 처리 · 기록 없음 · 최신 화면
@@ -295,7 +313,7 @@ with sync_playwright() as p:
         r=m3.evaluate(f"({{t:document.querySelector('#toast').innerText,u:!!document.querySelector('#toast [data-act=undo]'),st:UI.fst(UI.liveFs().find(x=>x.id==='{iy}')).st,undo:UI.A.undo==null,sv:JSON.parse(localStorage.getItem('sdr-state-v5')||'{{\"S\":{{\"adm\":{{}}}}}}').S.adm['{iy}']}})")
         ok('저장하지 못했습니다' in r['t'] and not r['u'] and r['st']==st0 and r['undo'] and 'R40-07 수금' not in r['t'],f'R40-07 저장 공간 오류({mode}) — 실패 안내 유지 · 실행 취소 없음 · 화면은 저장본 상태 '+json.dumps({k:r[k] for k in ('t','u','st','undo')},ensure_ascii=False))
     # ── GPT 41차 조치(v0.20.3) ── 새 프로필(cx4)에서 두 탭
-    cx4=b.new_context(viewport={'width':1440,'height':900});NOFONT(cx4)
+    cx4=b.new_context(viewport={'width':1440,'height':900});NOFONT(cx4);cx4.add_init_script(TREC)
     def pg4(h='dash'):
         q=cx4.new_page();q.on('pageerror',lambda e:errs.append(str(e)));q.goto(URL+'#/'+h);q.wait_for_function(RDY,timeout=60000);q.wait_for_timeout(300);return q
     PN="Object.keys(localStorage).filter(k=>k.startsWith('sdr-pend-')).length"
@@ -420,13 +438,13 @@ with sync_playwright() as p:
     b4.close();a4.reload();a4.wait_for_function(RDY,timeout=60000)   # 이 탭만 — 다른 탭이 먼저 정리하지 않게
     a4.evaluate("UI.att.put('fR425','data:text/plain;base64,QQ==')");a4.wait_for_timeout(200)
     a4.evaluate("(()=>{const P=IDBObjectStore.prototype;for(const m of ['clear','openCursor']){P['__'+m]=P[m];P[m]=function(...a){const q=P['__'+m].apply(this,a);if(this.name==='f')try{this.transaction.abort();}catch(e){}return q;};}})()")   # 지우기 중단(전체 · 시각 기준 모두)
-    a4.evaluate("UI.ACT.reset()");SETTLE(a4);a4.wait_for_timeout(500);t=toast(a4)
+    TC(a4);a4.evaluate("UI.ACT.reset()");SETTLE(a4);a4.wait_for_timeout(500);t=TL(a4)
     ok('첨부 정리는 완료하지 못했습니다' in t and '복원했습니다.' not in t.replace('복원했지만','') and a4.evaluate(RAWHAS,'fR425'),'R42-05 첨부 지우기 중단 → 정리 미완료 안내 · 첨부 남음 '+t)
     f4=pg4();f4.wait_for_function("UI.att.has('fR425').then(v=>!v)",timeout=10000)
     ok(not f4.evaluate(RAWHAS,'fR425'),'R45-06 초기화한 탭이 마치지 못한 첨부 정리를 다음에 연 탭이 이어서 끝냄');f4.close()
     a4.evaluate("(()=>{const P=IDBObjectStore.prototype;for(const m of ['clear','openCursor'])if(P['__'+m])P[m]=P['__'+m];})()")
     a4.evaluate("UI.att.put('fR425b','data:text/plain;base64,QQ==')");a4.wait_for_timeout(200)
-    a4.evaluate("UI.ACT.reset()");SETTLE(a4);a4.wait_for_timeout(500);t=toast(a4)
+    TC(a4);a4.evaluate("UI.ACT.reset()");SETTLE(a4);a4.wait_for_timeout(500);t=TL(a4)
     ok('데모를 초기 상태로 복원했습니다' in t and not a4.evaluate(RAWHAS,'fR425b'),'R42-05 다시 초기화 → 첨부 정리 · 완료 안내 '+t)
     b4=pg4()
     # R43-03: 초기화 정리가 늦어져도(첨부 저장소 연결 지연) 초기화 뒤 다른 탭이 저장한 증빙은 남고 초기화 전 첨부만 지움
@@ -447,7 +465,7 @@ with sync_playwright() as p:
     b4.evaluate("UI.att.put('fR435','data:text/plain;base64,QQ==')");b4.wait_for_timeout(200)
     g4=cx4.new_page();g4.add_init_script("(()=>{const o=indexedDB.open.bind(indexedDB);indexedDB.open=(...a)=>{if(a[0]==='sdr-att')throw new DOMException('no','UnknownError');return o(...a);};})()")
     g4.goto(URL+'#/dash');g4.wait_for_function(RDY,timeout=60000);g4.wait_for_timeout(300)
-    g4.evaluate("UI.ACT.reset()");SETTLE(g4);g4.wait_for_timeout(500);t=toast(g4)
+    TC(g4);g4.evaluate("UI.ACT.reset()");SETTLE(g4);g4.wait_for_timeout(500);t=TL(g4)
     b4.wait_for_function("UI.att.has('fR435').then(v=>!v)",timeout=10000)
     ok('첨부 정리는 완료하지 못했습니다' in t and not b4.evaluate(RAWHAS,'fR435'),'R43-05 첨부 저장소 열기 실패 → 이 탭은 정리 미완료 안내 · 초기화를 본 다른 탭이 이어서 정리(R45-06) '+t)
     g4.close()
@@ -488,7 +506,7 @@ with sync_playwright() as p:
     # R44-01c: 확정 쓰기 실패로 안내한 처리는 다른 탭의 다음 저장에 섞이지 않음
     a4=e4;b4=pg4()
     i3=a4.evaluate("UI.liveFs().find(f=>f.liable==='ADM'&&UI.fst(f).st==='issued').id")
-    a4.evaluate(QF);a4.evaluate(f"(()=>{{const f=UI.liveFs().find(x=>x.id==='{i3}');UI.act('R44-01c A 실패',S=>RV.admSet(UI.A.D,S,f,'done'));}})()");SETTLE(a4);a4.evaluate(QR);t=toast(a4)
+    TC(a4);a4.evaluate(QF);a4.evaluate(f"(()=>{{const f=UI.liveFs().find(x=>x.id==='{i3}');UI.act('R44-01c A 실패',S=>RV.admSet(UI.A.D,S,f,'done'));}})()");SETTLE(a4);a4.evaluate(QR);t=TL(a4)
     b4.evaluate("UI.sync()");b4.evaluate("UI.act('R44-01c B',S=>{S.dl.r441c=1;})");SETTLE(b4)
     r=[ST4(b4,i3),b4.evaluate(f"JSON.parse(localStorage.getItem('{KEY}')).S.log.some(x=>x.m==='R44-01c A 실패')"),'저장하지 못했습니다' in t]
     ok(r[0]!='done' and r[1] is False and r[2],'R44-01c 실패 안내한 수금은 다른 탭의 다음 저장에 섞이지 않음 '+json.dumps(r,ensure_ascii=False))
@@ -518,7 +536,7 @@ with sync_playwright() as p:
     HOLD(c4)
     b4.click(BTN(i4[0],'withdrawn'));WAITQ(c4,1)
     a4.click(BTN(i4[0],'upheld'));WAITQ(c4,2)
-    SETTLE(b4,a4);t=toast(a4)
+    SETTLE(b4,a4);t=TL(a4)
     r={'st':ST4(a4,i4[0]),'rec':a4.evaluate(f"UI.sdb.get().then(g=>g.S.adm['{i4[0]}'].st)"),'scr':a4.evaluate(f"UI.fst(UI.liveFs().find(x=>x.id==='{i4[0]}')).st"),'ar':a4.evaluate("UI.A.L.adm.ar")<ar0,'log':a4.evaluate(UPL)-up0,'t':'먼저 처리해' in t}
     ok(r=={'st':'withdrawn','rec':'withdrawn','scr':'withdrawn','ar':True,'log':0,'t':True} and a4.evaluate(VER),'R44-03 철회 뒤 이전 화면의 확정(실제 단추) → 저장 단계에서 거절 · 철회 환입 유지 · 확정 기록 없음 '+json.dumps(r,ensure_ascii=False))
     # R45-03: 같은 순서에서 A가 잠금 대기 중 실제로 다른 문서로 떠남 → 남은 저장은 다른 탭 · 새 탭 부팅 어느 쪽이 처리해도 철회를 뒤집지 않음
@@ -558,7 +576,7 @@ with sync_playwright() as p:
     fid0=b4.evaluate("'f'+Date.now().toString(36)+'r44o'");b4.evaluate(f"UI.att.put('{fid0}','data:application/pdf;base64,QQ==')")
     HOLD(c4);a4.evaluate("UI.ACT.reset()");WAITQ(c4,1)
     b4.evaluate(SAVE(fid0,'초기화 전'));WAITQ(c4,2)
-    SETTLE(a4,b4);b4.wait_for_timeout(500);t=toast(b4)
+    SETTLE(a4,b4);b4.wait_for_timeout(500);t=TL(b4)
     r1={'dsr':b4.evaluate(f"(JSON.parse(localStorage.getItem('{KEY}')).S.dsr['{K4}']||{{}}).st||null"),'t':'초기화' in t}
     b4.evaluate(f"UI.ACT.setMe({{id:'{TW4}'}})");SETTLE(b4)
     fid1=b4.evaluate("'f'+Date.now().toString(36)+'r44n'");b4.evaluate(f"UI.att.put('{fid1}','data:application/pdf;base64,QQ==')");b4.wait_for_timeout(200)
@@ -570,9 +588,9 @@ with sync_playwright() as p:
     b4.evaluate("UI.att.put('fR445','data:text/plain;base64,QQ==')");b4.wait_for_timeout(200)
     g4=cx4.new_page();g4.add_init_script("(()=>{window.__fa=1;const o=indexedDB.open.bind(indexedDB);indexedDB.open=(...a)=>{if(a[0]==='sdr-att'&&window.__fa)throw new DOMException('no','UnknownError');return o(...a);};})()")   # __fa를 끌 때까지 첨부 저장소 열기 실패
     g4.goto(URL+'#/dash');g4.wait_for_function(RDY,timeout=60000);g4.wait_for_timeout(300)
-    g4.evaluate("UI.ACT.reset()");SETTLE(g4);g4.wait_for_timeout(500);t1=toast(g4)
+    TC(g4);g4.evaluate("UI.ACT.reset()");SETTLE(g4);g4.wait_for_timeout(500);t1=TL(g4)
     g4.evaluate("window.__fa=0");b4.evaluate("UI.att.put('fR445b','data:text/plain;base64,QQ==')");b4.wait_for_timeout(200)
-    g4.evaluate("UI.ACT.reset()");SETTLE(g4);g4.wait_for_timeout(500);t2=toast(g4)
+    TC(g4);g4.evaluate("UI.ACT.reset()");SETTLE(g4);g4.wait_for_timeout(500);t2=TL(g4)
     ok('완료하지 못했습니다' in t1 and '데모를 초기 상태로 복원했습니다' in t2 and not b4.evaluate(RAWHAS,'fR445') and not b4.evaluate(RAWHAS,'fR445b'),'R44-05 일시적 열기 실패 뒤 같은 탭 다시 초기화 → 정리 완료 '+json.dumps([t1,t2],ensure_ascii=False))
     g4.close()
     # ── GPT 45차 조치(v0.20.7) ──
@@ -595,7 +613,7 @@ with sync_playwright() as p:
     # 사본(localStorage)만 쓰지 못하는 경우: 저장은 성공(확정은 기록) — 다른 탭은 알림을 받고 확정 기록에서 불러오고, 새로 여는 탭도 확정본으로 시작
     BOTH()
     a4.evaluate("(()=>{const P=Storage.prototype;if(!P.__o)P.__o=P.setItem;P.setItem=function(k,v){if(k==='sdr-state-v5')throw new DOMException('full','QuotaExceededError');return P.__o.call(this,k,v);};})()")
-    a4.evaluate("UI.act('R45 사본 실패',S=>{S.dl.r45c=1;})");ra=a4.evaluate("UI.saveWait()");a4.wait_for_timeout(300);t=toast(a4)
+    TC(a4);a4.evaluate("UI.act('R45 사본 실패',S=>{S.dl.r45c=1;})");ra=a4.evaluate("UI.saveWait()");a4.wait_for_timeout(300);t=TL(a4)
     b4.wait_for_function("UI.A.S.dl.r45c===1",timeout=10000)
     c4=pg4();rc=[c4.evaluate("UI.A.S.dl.r45c===1"),c4.evaluate(f"!JSON.parse(localStorage.getItem('{KEY}')).S.dl.r45c")]
     a4.evaluate(QR)
@@ -641,11 +659,11 @@ with sync_playwright() as p:
         b4.fill('#gvF input[name=buyer]','R45 구매처');b4.fill('#gvF input[name=amt]','100000');g0=b4.evaluate("UI.meGen")
         if mode=='submit':STALE(b4,'old')
         a4.evaluate("(()=>{UI.attSweep=()=>new Promise(()=>{});const P=Storage.prototype,o=P.setItem;P.setItem=function(k,v){if(k==='sdr-reset')return;return o.call(this,k,v);};})()")   # 뒤처리를 못 하고 떠남
-        a4.evaluate("UI.ACT.reset()");a4.evaluate("UI.saveWait()");a4.goto('about:blank');a4.close()
+        TC(b4);a4.evaluate("UI.ACT.reset()");a4.evaluate("UI.saveWait()");a4.goto('about:blank');a4.close()
         if mode=='submit':
-            b4.evaluate("document.querySelector('#gvF').requestSubmit()");SETTLE(b4);t=toast(b4);UNSTALE(b4)
+            b4.evaluate("document.querySelector('#gvF').requestSubmit()");SETTLE(b4);t=TL(b4);UNSTALE(b4)
         else:
-            b4.wait_for_function("document.querySelector('#sheet').hidden",timeout=10000);t=toast(b4)
+            b4.wait_for_function("document.querySelector('#sheet').hidden",timeout=10000);t=TL(b4)
         b4.wait_for_function(f"UI.att.has('fR456{mode}').then(v=>!v)",timeout=10000)
         r={'gv':b4.evaluate("UI.sdb.get().then(g=>g.S.log.some(x=>/상품권 판매를 등록/.test(x.m)))"),'sheet':b4.evaluate("document.querySelector('#sheet').hidden"),'gen':b4.evaluate("UI.meGen")>g0,'att':b4.evaluate(RAWHAS,f'fR456{mode}'),'t':'초기화' in t}
         ok(r=={'gv':False,'sheet':True,'gen':True,'att':False,'t':True},f"R45-06 초기화 확정 직후 떠난 탭({'B가 못 본 채 제출' if mode=='submit' else 'B가 알림을 받음'}) — 이전 양식 등록 안 됨 · 닫힘 · 초기화 전 첨부 정리 "+json.dumps(r,ensure_ascii=False)+' '+t)
@@ -663,11 +681,133 @@ with sync_playwright() as p:
     HOLD(c4)
     b4.evaluate(f"(()=>{{const q='{K4}'.split('|').map(Number),o=UI.A.L.dsr(q[0],q[1]);UI.act('R45 B 상신',S=>RV.dsrAct(UI.A.D,S,UI.A.L,'{K4}','submit',{{rep:{{cash:o.cashL,dep:o.cashL,depDay:Math.min(UI.A.D.T,o.due),why:'',memo:'B'}},att:[{{k:'bank',nm:'b.pdf',id:'fB45',type:'application/pdf'}}],u:S.me,hm:'10:00'}}));}})()");WAITQ(c4,1)
     a4.click('#dsrF button[value=save]');WAITQ(c4,2)
-    SETTLE(b4,a4);t=toast(a4)
+    SETTLE(b4,a4);t=TL(a4)
     r={'st':a4.evaluate(f"UI.sdb.get().then(g=>(g.S.dsr['{K4}']||{{}}).st)"),'keep':a4.evaluate(f"(UI.A.dsrKeep[UI.kk('{K4}')]||{{}}).memo||''"),'t':'먼저 처리해' in t}
     ok(r['st'] in ('sub','rcv') and r['keep']=='R45 A 작성' and r['t'],'R45 판매 보고 — 다른 탭 상신 뒤 이전 화면의 임시 저장은 거절 · 상신 유지 · 작성 내용은 보관분으로 '+json.dumps(r,ensure_ascii=False))
     c4.close();a4.evaluate("UI.ACT.setMe({id:'u1'})");SETTLE(a4)
-    b4.close();a4.close();cx4.close()
+    # ── GPT 46차 조치(v0.20.8) ──
+    for q in (a4,b4):q.close()
+    a4=pg4();b4=pg4()
+    def GVF(q,buyer,amt):   # 상품권 판매 양식을 실제로 열어 채움(등록은 실제 단추)
+        q.evaluate("location.hash='#/ac-gv'");q.wait_for_timeout(400);q.evaluate("UI.ACT.gvNew()");q.wait_for_timeout(200)
+        q.fill('#gvF input[name=buyer]',buyer);q.fill('#gvF input[name=amt]',str(amt))
+    GVS="#gvF button[type=submit]"
+    GVQ="t=>UI.sdb.get().then(g=>{const q=(g.S.ops&&g.S.ops.gv)||{},ks=Object.keys(q).filter(k=>q[k].buyer.indexOf(t)===0);return {ids:ks.sort(),amt:ks.map(k=>q[k].amt).sort((a,b)=>a-b),seq:((g.S.ops||{}).seq||{}).GVS||0,n:g.n};})"
+    # R46-04: 같은 저장본을 읽은 두 탭이 서로 다른 구매처에 상품권을 판매(실제 등록 단추, 잠금 대기) → 번호가 겹치지 않게 다시 매겨 두 건 모두 저장
+    c4=pg4();g0=c4.evaluate(GVQ,'');lg0=c4.evaluate("UI.sdb.get().then(g=>g.S.log.filter(x=>/상품권 판매를 등록/.test(x.m)).length)")
+    GVF(a4,'R46-04 가 상사',100000);GVF(b4,'R46-04 나 상사',200000)
+    HOLD(c4);a4.click(GVS);WAITQ(c4,1);b4.click(GVS);WAITQ(c4,2)
+    SETTLE(a4,b4);t=TL(b4)
+    r=c4.evaluate(GVQ,'R46-04');lg=c4.evaluate("UI.sdb.get().then(g=>g.S.log.filter(x=>/상품권 판매를 등록/.test(x.m)).length)")
+    c4.evaluate("UI.sync()");c4.evaluate("location.hash='#/ac-gv'");c4.wait_for_timeout(500);scr=c4.evaluate("(()=>{const t=document.querySelector('#pg').innerText;return [t.includes('R46-04 가 상사'),t.includes('R46-04 나 상사')];})()")
+    ok(len(r['ids'])==2 and r['amt']==[100000,200000] and r['seq']==g0['seq']+2 and lg==lg0+2 and scr==[True,True] and '다음 번호로' in t and r['ids'][1] in t and c4.evaluate(VER) and b4.evaluate("document.querySelector('#sheet').hidden"),
+       'R46-04 두 탭의 별개 신규 상품권 — 서로 다른 번호로 두 판매 모두 저장 · 카운터 +2 · 처리 기록 2건 · 장부 검증 일치 · 번호 변경 안내 '+json.dumps([r,lg-lg0,scr,t],ensure_ascii=False))
+    # 기존 같은 기록을 양쪽이 다르게 바꾸는 경우는 여전히 거절: 방금 판매한 같은 상품권을 A가 취소, B가 그 기록을 다르게 바꿈
+    gid=r['ids'][0] if r['ids'] else ''
+    a4.evaluate("UI.sync()");b4.evaluate("UI.sync()");HOLD(c4)
+    a4.evaluate(f"UI.act('R46-04 A 취소',S=>RV.gvCancel(UI.A.D,S,'{gid}',S.me))");WAITQ(c4,1)
+    b4.evaluate(f"UI.act('R46-04 B 메모',S=>{{S.ops.gv['{gid}'].memo='B가 바꿈';}})");WAITQ(c4,2)
+    SETTLE(a4,b4);t=TL(b4)
+    r2=c4.evaluate(f"UI.sdb.get().then(g=>[!g.S.ops.gv['{gid}'],g.S.log.filter(x=>x.m==='R46-04 B 메모').length])")
+    ok(r2==[True,0] and '먼저 처리해' in t,'R46-04 기존 같은 기록 충돌(취소 ↔ 수정)은 여전히 나중 저장 거절 '+json.dumps([r2,t],ensure_ascii=False))
+    # 닫힌 탭의 남은 저장도 같은 경로: A가 새 상품권을 등록하고 잠금을 얻기 전에 떠남 → B의 새 상품권 저장이 A의 남은 저장을 합칠 때 번호를 다시 매겨 두 건 모두 남음
+    a4.evaluate("UI.sync()");b4.evaluate("UI.sync()");g1=c4.evaluate(GVQ,'')
+    GVF(a4,'R46-04 떠난 탭',300000);GVF(b4,'R46-04 남은 탭',400000)
+    HOLD(c4);a4.click(GVS);WAITQ(c4,1);b4.click(GVS);WAITQ(c4,2)
+    a4.goto('about:blank');c4.wait_for_function(PN+">0",timeout=20000)
+    SETTLE(b4);b4.wait_for_function(PN+"===0",timeout=20000);SETTLE(b4)
+    r=c4.evaluate(GVQ,'R46-04 ');r3=[len([x for x in r['ids']]),r['amt'],r['seq']-g1['seq'],c4.evaluate("UI.sdb.get().then(g=>g.S.log.filter(x=>/상품권 판매를 등록했습니다 — (300,000|400,000)원/.test(x.m)).length)")]
+    ok(r3[1][-2:]==[300000,400000] and r3[2]==2 and r3[3]==2 and len(set(r['ids']))==len(r['ids']),'R46-04 떠난 탭의 남은 저장(새 상품권)도 번호를 다시 매겨 두 건 모두 저장 '+json.dumps([r,r3],ensure_ascii=False))
+    a4.close();a4=pg4()
+    # 설정 목록: 두 탭이 각자 사용자를 추가(계정 관리 화면이 하는 것과 같은 변경) → 서로 다른 번호로 둘 다 남고 역할 추가도 둘 다 남음
+    b4.evaluate("UI.sync()");HOLD(c4);q0=c4.evaluate("UI.sdb.get().then(g=>[g.S.cfg.seq,g.S.cfg.add.length,g.S.cfg.roles.length])")
+    ADDU="t=>UI.act('R46 사용자 추가 '+t,S=>{const c=S.cfg,n=++c.seq;c.add.push({id:'x'+n,uid:'rv-n'+String(n).padStart(2,'0'),nm:'R46 '+t,dept:'수입관리팀',title:'담당',role:'팀장'});c.roles.push('R46역할'+t);})"
+    a4.evaluate(ADDU,'가');WAITQ(c4,1);b4.evaluate(ADDU,'나');WAITQ(c4,2)
+    SETTLE(a4,b4)
+    r=c4.evaluate("UI.sdb.get().then(g=>{const a=g.S.cfg.add.filter(u=>/^R46 /.test(u.nm));return {seq:g.S.cfg.seq,n:g.S.cfg.add.length,ids:a.map(u=>u.id+'/'+u.uid+'/'+u.nm).sort(),roles:g.S.cfg.roles.filter(r=>/^R46역할/.test(r)).sort()};})")
+    a4.evaluate("UI.sync()");us=a4.evaluate("Object.values(UI.USERS).filter(u=>/^R46 /.test(u.nm)).length")
+    ok(r['seq']==q0[0]+2 and r['n']==q0[1]+2 and len(r['ids'])==2 and len(set(x.split('/')[0] for x in r['ids']))==2 and len(set(x.split('/')[1] for x in r['ids']))==2 and r['roles']==['R46역할가','R46역할나'] and us==2,
+       'R46 설정 목록 — 두 탭이 각자 추가한 사용자 · 역할이 서로 다른 번호로 모두 남음 '+json.dumps([q0,r,us],ensure_ascii=False))
+    c4.close()
+    # R46-01: A는 사본 쓰기만 실패(저장은 확정) → 그 뒤 IndexedDB를 열지 못하는 탭 B는 사본으로 바꿔 확정하지 않고 저장을 거절(성공 안내 없음) — A의 판매가 새 탭 · 뒤이은 저장 뒤에도 남음
+    IDBX="(()=>{const F=IDBFactory.prototype;if(!F.__o)F.__o=F.open;F.open=function(n,...a){if(n==='sdr-state'){const r={};setTimeout(()=>{try{r.onerror&&r.onerror({preventDefault(){}});}catch(e){}},0);return r;}return F.__o.call(this,n,...a);};})()"
+    for var in ('표지 있음','표지 지움'):
+        BOTH();tag='R46-01'+('a' if var=='표지 있음' else 'b')
+        a4.evaluate("(()=>{const P=Storage.prototype;if(!P.__o)P.__o=P.setItem;P.setItem=function(k,v){if(k==='sdr-state-v5')throw new DOMException('full','QuotaExceededError');return P.__o.call(this,k,v);};})()")
+        GVF(a4,tag+' 가',100000);a4.click(GVS);ra=a4.evaluate("UI.saveWait()")
+        n1=a4.evaluate("UI.sdb.get().then(g=>g.n)");cp0=a4.evaluate(f"(()=>{{const o=JSON.parse(localStorage.getItem('{KEY}'));return [o.n,o.rev];}})()")
+        if var=='표지 지움':a4.evaluate("localStorage.removeItem('sdr-cp')")
+        d4=cx4.new_page();d4.on('pageerror',lambda e:errs.append(str(e)));d4.add_init_script(IDBX);d4.goto(URL+'#/dash');d4.wait_for_function(RDY,timeout=60000);d4.wait_for_timeout(300)
+        GVF(d4,tag+' 나',200000);TC(d4);d4.click(GVS);rb=d4.evaluate("UI.saveWait()");t=TL(d4)
+        cp1=d4.evaluate(f"(()=>{{const o=JSON.parse(localStorage.getItem('{KEY}'));return [o.n,o.rev];}})()")
+        e4=pg4();re=e4.evaluate(GVQ,tag);e4.evaluate("location.hash='#/ac-gv'");e4.wait_for_timeout(400);scr=e4.evaluate(f"(()=>{{const t=document.querySelector('#pg').innerText;return [t.includes('{tag} 가'),t.includes('{tag} 나')];}})()")
+        a4.evaluate(QR)
+        e4.evaluate(f"UI.act('{tag} 뒤이은 저장',S=>{{S.dl.r461{'a' if var=='표지 있음' else 'b'}=1;}})");rc=e4.evaluate("UI.saveWait()");re2=e4.evaluate(GVQ,tag)
+        ok(ra is True and rb is False and '저장소를 읽지 못해' in t and '등록했습니다' not in t and cp1==cp0 and re['amt']==[100000] and re['n']==n1 and scr==[True,False] and rc is True and re2['amt']==[100000] and re2['n']==n1+1,
+           f'R46-01({var}) 사본 쓰기 실패 뒤 IndexedDB를 열지 못하는 탭 — 저장 거절(성공 안내 없음 · 사본 그대로) · A의 판매는 새 탭과 뒤이은 저장 뒤에도 유지 '+json.dumps([ra,rb,t,cp0,cp1,re,scr,rc,re2],ensure_ascii=False))
+        d4.close();e4.close()
+    # R46-02: ADM 수금(실제 단추) 뒤 초기화의 확정 기록 읽기만 한 번 실패 → 화면 · 기록 그대로, 다음 정상 저장 뒤에도 수금 · 처리 기록 · 미수금 유지
+    BOTH()
+    fi=a4.evaluate("(()=>{const f=UI.liveFs().find(f=>f.liable==='ADM'&&UI.fst(f).st==='issued'&&!f.rj&&!f.unk);return [f.id,f.i];})()")
+    a4.evaluate(f"location.hash='#/doc/{fi[1]}'");a4.wait_for_timeout(500);ar0=a4.evaluate("UI.A.L.adm.ar");lg0=a4.evaluate("UI.A.S.log.length")
+    a4.click(BTN(fi[0],'done'));SETTLE(a4)
+    ar1=a4.evaluate("UI.A.L.adm.ar");lg1=a4.evaluate("UI.sdb.get().then(g=>g.S.log.length)")
+    a4.evaluate("(()=>{const I=IDBObjectStore.prototype,g=I.get;let n=1;I.get=function(k){const q=g.call(this,k);if(n>0&&this.name==='kv'&&k==='rec2'){n--;try{this.transaction.abort();}catch(e){}}return q;};})()")
+    TC(a4);a4.evaluate("UI.ACT.reset()");rr=a4.evaluate("UI.saveWait()");t=TL(a4)
+    r1={'rr':rr,'t':'초기화하지 못했습니다' in t,'scr':a4.evaluate(f"UI.fst(UI.liveFs().find(x=>x.id==='{fi[0]}')).st"),'ar':a4.evaluate("UI.A.L.adm.ar")==ar1,'rec':a4.evaluate(f"UI.sdb.get().then(g=>(g.S.adm['{fi[0]}']||{{}}).st)"),'log':a4.evaluate("UI.A.S.log.length")==lg1}
+    GVF(a4,'R46-02 구매처',100000);a4.click(GVS);rs=a4.evaluate("UI.saveWait()")
+    e4=pg4();r2={'rs':rs,'rec':e4.evaluate(f"UI.sdb.get().then(g=>(g.S.adm['{fi[0]}']||{{}}).st)"),'log':e4.evaluate("UI.sdb.get().then(g=>g.S.log.length)")==lg1+1,'gv':e4.evaluate(GVQ,'R46-02')['amt'],'ar':e4.evaluate("UI.A.L.adm.ar")==ar1,'ver':e4.evaluate(VER)}
+    ok(ar1<ar0 and lg1==lg0+1 and r1=={'rr':False,'t':True,'scr':'done','ar':True,'rec':'done','log':True} and r2=={'rs':True,'rec':'done','log':True,'gv':[100000],'ar':True,'ver':True},
+       'R46-02 초기화의 확정 기록 읽기 실패 — 화면 · 기록의 ADM 수금 유지, 다음 정상 저장 뒤에도 수금 · 처리 기록 · 미수금 그대로 '+json.dumps([ar0-ar1,r1,r2],ensure_ascii=False))
+    e4.close()
+    # R46-03: n 없는 저장본 → 실제 v0.20.6(커밋 5408456)에서 저장 → 이 판으로 이관. ① 이관 전에 「처음의 n 없는 값」만 보이는 탭의 저장은 거절(v0.20.6 확정 표지보다 뒤처진 사본)
+    #   ② 이관 · 새 처리 확정 뒤 다른 탭이 그 값을 다시 읽고 저장해도 v0.20.6 · 이 판에서 확정한 기록이 모두 남음
+    for q in list(cx4.pages):q.close()
+    z=pg4()
+    LEG0=z.evaluate(f"""(async()=>{{const o=JSON.parse(localStorage.getItem('{KEY}'));for(const k of ['n','sd','f','leg','rg','rt','pd','cp'])delete o[k];delete o.S._g;o.rev='legacy463';const js=JSON.stringify(o);
+      await UI.sdb.put('null');await new Promise((res,rej)=>{{const q=indexedDB.open('sdr-state',1);q.onsuccess=()=>{{const t=q.result.transaction('kv','readwrite');t.objectStore('kv').delete('sdr-state-v5');t.oncomplete=()=>{{q.result.close();res();}};t.onerror=rej;}};q.onerror=rej;}});
+      localStorage.setItem('{KEY}',js);return js;}})()""")
+    z.goto('about:blank')
+    MK="new Promise(r=>{const q=indexedDB.open('sdr-state',1);q.onsuccess=()=>{const g=q.result.transaction('kv').objectStore('kv').get('sdr-state-v5');g.onsuccess=()=>{q.result.close();r(g.result==null?null:(typeof g.result==='string'?JSON.parse(g.result):g.result));};g.onerror=()=>r(null);};q.onerror=()=>r(null);})"
+    if OLD206:
+        o6=cx4.new_page();o6.goto(f'http://127.0.0.1:{PORT}/_v0206.html?asof={ASOF}#/dash');o6.wait_for_function(RDY,timeout=60000);o6.wait_for_timeout(300)
+        v6=o6.evaluate("document.body.innerText.match(/SkyDesk Revenue v[0-9.]+/)[0]")
+        o6.evaluate("UI.act('R46-03 v0.20.6 A',S=>{S.dl.r463a=1;})");o6.evaluate("UI.saveWait()");o6.wait_for_timeout(300);mk=o6.evaluate(MK);o6.goto('about:blank');o6.close()
+    else:
+        v6='v0.20.6 형식(손으로 만듦 — 저장소 이력 없음)'
+        z.goto(URL+'#/dash');z.wait_for_function(RDY,timeout=60000)
+        mk=z.evaluate(f"""(async()=>{{const o=JSON.parse(localStorage.getItem('{KEY}'));o.S.dl.r463a=1;o.S.log.push({{t:Date.now(),m:'R46-03 v0.20.6 A',u:o.S.me}});o.rev='v6r1';o.n=1;localStorage.setItem('{KEY}',JSON.stringify(o));const m={{rev:'v6r1',n:1,legacy:['legacy463']}};
+          await new Promise((res,rej)=>{{const q=indexedDB.open('sdr-state',1);q.onsuccess=()=>{{const t=q.result.transaction('kv','readwrite');t.objectStore('kv').put(m,'sdr-state-v5');t.oncomplete=()=>{{q.result.close();res();}};t.onerror=rej;}};q.onerror=rej;}});await UI.sdb.put('null');return m;}})()""")
+        z.goto('about:blank')
+    z.close()
+    b4=pg4();bs=b4.evaluate("[UI.A.S.dl.r463a||0,UI.A.S.log.filter(x=>x.m==='R46-03 v0.20.6 A').length]")
+    STALE(b4,'old',LEG0);TC(b4);b4.evaluate("UI.act('R46-03 이관 전 B',S=>{S.dl.r463x=1;})");rx=b4.evaluate("UI.saveWait()");t=TL(b4);UNSTALE(b4)
+    r0=[rx,'저장소를 읽지 못해' in t,b4.evaluate("UI.sdb.get()") is None,b4.evaluate(f"JSON.parse(localStorage.getItem('{KEY}')).S.dl.r463a||0")]
+    a4=pg4();a4.evaluate("UI.act('R46-03 새 판',S=>{S.dl.r463n=1;})");ra=a4.evaluate("UI.saveWait()");g1=a4.evaluate("UI.sdb.get().then(g=>[g.n,g.leg])")
+    STALE(b4,'old',LEG0);b4.evaluate("UI.act('R46-03 B',S=>{S.dl.r463b=1;})");rb=b4.evaluate("UI.saveWait()");UNSTALE(b4)
+    r=a4.evaluate("UI.sdb.get().then(g=>[g.n,g.S.dl.r463a||0,g.S.dl.r463n||0,g.S.dl.r463b||0,g.S.dl.r463x||0,['R46-03 v0.20.6 A','R46-03 새 판','R46-03 B'].map(m=>g.S.log.filter(x=>x.m===m).length)])")
+    ok(bool(mk) and mk.get('legacy')==['legacy463'] and bs==[1,1] and r0==[False,True,True,1] and ra is True and 'legacy463' in g1[1] and rb is True and r==[g1[0]+1,1,1,1,0,[1,1,1]],
+       f'R46-03 {v6}에서 이관 — 표지의 넘어선 목록 이어받음 · 이관 전 뒤처진 사본으로는 저장 거절 · 이관 뒤 그 값을 다시 읽은 탭이 저장해도 두 판의 확정 기록 유지 '+json.dumps([mk,bs,r0,ra,g1,rb,r],ensure_ascii=False))
+    # 이전 판 탭(n 없이 저장)이 지금 확정본에서 이어서 저장한 값은 받아들임(상태 안의 저장 세대 표시가 확정 기록과 같음) — 이어지지 않은 값만 거절
+    a4.evaluate("UI.sync()");STALE(a4,'sync')
+    b4.evaluate(f"(()=>{{const o=JSON.parse(localStorage.getItem('{KEY}'));for(const k of ['n','sd','f','leg','rg','rt','pd','cp'])delete o[k];o.rev='oldtab463';o.S.dl.r463o=1;o.S.log.push({{t:Date.now(),m:'R46-03 이전 판 탭',u:o.S.me}});Storage.prototype.setItem.call(localStorage,'{KEY}',JSON.stringify(o));}})()")
+    a4.evaluate("UI.act('R46-03 새 판 2',S=>{S.dl.r463m=1;})");rm=a4.evaluate("UI.saveWait()");UNSTALE(a4)
+    r=a4.evaluate("UI.sdb.get().then(g=>[g.S.dl.r463o||0,g.S.dl.r463m||0,g.S.dl.r463a||0,g.S.dl.r463b||0,g.leg.includes('oldtab463')])")
+    ok(rm is True and r==[1,1,1,1,True],'R46-03 이전 판 탭이 지금 확정본에서 이어 쓴 n 없는 값은 받아들여 합침(이전 확정 기록도 유지) '+json.dumps([rm,r]))
+    # R46-06: 뒤 저장이 먼저 끝나고 앞 저장이 아직 남은 순간에도 UI.saveWait가 화면을 멈추지 않음(잠금 요청이 한 번 거절되는 경우)
+    c4=pg4();HOLD(c4);a4.evaluate("UI.act('R46-06 앞 저장',S=>{S.dl.r466=1;})");WAITQ(c4,1)
+    # 주입은 타이머로(평가 호출이 바로 돌아오게) — 화면이 멈추는 판에서는 아래 조건 대기가 시간 초과로 실패
+    a4.evaluate("(()=>{window.__sw=0;window.__al=0;setTimeout(()=>{const L=navigator.locks,o=L.request;L.request=function(){L.request=o;return Promise.reject(new DOMException('x','AbortError'));};UI.saveS();UI.saveWait().then(r=>{window.__sw=[r,UI.pend()];});setTimeout(()=>{window.__al=[UI.pend(),window.__sw];},300);},30);})()")
+    try:
+        a4.wait_for_function("window.__al!==0",timeout=8000);alive=a4.evaluate("window.__al")
+        SETTLE(a4);a4.wait_for_function("window.__sw!==0",timeout=10000);sw=a4.evaluate("window.__sw")
+        ok(alive==[1,0] and sw[1]==0 and a4.evaluate("UI.sdb.get().then(g=>g.S.dl.r466)")==1,'R46-06 앞 저장이 남은 채 뒤 저장이 끝나도 저장 대기가 화면을 멈추지 않고, 앞 저장이 끝난 뒤에 돌아옴 '+json.dumps([alive,sw]))
+    except Exception as e:
+        ok(False,'R46-06 저장 대기 중 화면이 멈춤 '+type(e).__name__);RELEASE()
+    try:c4.close()
+    except Exception:pass
+    for q in list(cx4.pages):q.close()
+    cx4.close()
     # R41-05: 원래 창 저장이 1.5초를 넘어도 새 창 안내와 원래 창 이동이 맞음 / 새 창이 취소한 요청은 열지 않음
     pg.reload();pg.wait_for_function(RDY,timeout=60000);go(pg,'tx')
     with cx.expect_page() as pi6:pg.click('#popBtn')
@@ -696,7 +836,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(100);ev("UI.act('R42-04 대기2',S=>{S.dl.r424=2;})");WAITQ(p2,2)
     pv.click('#popbar [data-act=popMain]');pv.wait_for_timeout(300)
     go(pv,'au-adm');pv.wait_for_timeout(200);pv.click('#popbar [data-act=popMain]')
-    SETTLE(pg,p2);pg.wait_for_timeout(500);t=toast(pv)
+    SETTLE(pg,p2);pg.wait_for_timeout(500);t=TL(pv)
     ok(ev("location.hash")=='#/tx' and '열 수 없는' in t,'R42-04 다음 요청으로 바뀐 앞 요청은 끝남 · 다음 요청(메뉴 꺼짐)은 실패 안내 · 원래 창 그대로 '+json.dumps([ev("location.hash"),t],ensure_ascii=False))
     p2.evaluate("(()=>{const c=UI.A.S.cfg;c.menu.off={};UI.act('R42-04 메뉴 켬',S=>{});})()");SETTLE(p2);pv.close()
     cx3.close()
