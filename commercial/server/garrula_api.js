@@ -50,7 +50,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS apv_deleg(uid TEXT PRIMARY KEY, to_uid TEXT, from_t INTEGER, until_t INTEGER, ann INTEGER DEFAULT 0, u INTEGER)`,   // ann: 0 = 시작 전(위임받은 사람에게 아직 알리지 않음) · 1 = 알림(요청 카드 보냄) · 2 = 끝남
   `CREATE INDEX IF NOT EXISTS apvg_to ON apv_deleg(to_uid)`,
   `CREATE TABLE IF NOT EXISTS apv_seq(y INTEGER PRIMARY KEY, n INTEGER)`,
-  `CREATE INDEX IF NOT EXISTS msg_ckey ON msgs(ckey)`
+  `CREATE INDEX IF NOT EXISTS msg_ckey ON msgs(ckey)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS msg_apv1 ON msgs(ch, ckey) WHERE del=0 AND substr(ckey, 1, 4)='apv:'`   // 3.45.2(S61-03): 결재 카드는 채널 · 열쇠마다 지워지지 않은 것이 하나만 — 동시에 두 번 만들려 해도 한 장
 ];
 const ALTER = [`ALTER TABLE users ADD COLUMN hq TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN mob TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN mob_open INTEGER DEFAULT 0`,   // 2차
   `ALTER TABLE users ADD COLUMN st TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN st_txt TEXT DEFAULT ''`, `ALTER TABLE ch_mem ADD COLUMN mute INTEGER DEFAULT 0`, `ALTER TABLE msgs ADD COLUMN ment TEXT DEFAULT ''`,   // 3.41: 상태 · 알림 끄기 · 언급
@@ -320,7 +321,7 @@ async function hist(R, ch) {
 async function sysMsg(db, ch, text, extra) { return putMsg(db, Object.assign({ ch, uid: 'sys', body: text }, extra || {})); }
 async function putMsg(db, o) {
   const id = o.id || rid('m'), t = o.t || now();
-  await db.prepare(`INSERT INTO msgs(id, ch, uid, parent, body, card, ckey, demo, ment, mord, t, ev) VALUES(?,?,?,?,?,?,?,?,?,?,?,(SELECT COALESCE(MAX(ev), 0) + 1 FROM msgs))`).bind(id, o.ch, o.uid, N(o.parent || null), o.body || '', o.card ? JSON.stringify(o.card) : null, N(o.ckey || null), o.demo ? 1 : 0, o.ment || '', o.mord || '', t).run();
+  await db.prepare(`INSERT INTO msgs(id, ch, uid, parent, body, card, ckey, demo, ment, mord, t, ev) VALUES(?,?,?,?,?,?,?,?,?,?,?,(SELECT COALESCE(MAX(ev), 0) + 1 FROM msgs))${o.once ? ' ON CONFLICT DO NOTHING' : ''}`).bind(id, o.ch, o.uid, N(o.parent || null), o.body || '', o.card ? JSON.stringify(o.card) : null, N(o.ckey || null), o.demo ? 1 : 0, o.ment || '', o.mord || '', t).run();
   return id;
 }
 async function usersExist(db, ids) { if (!ids.length) return []; const r = (await db.prepare(`SELECT id, nm FROM users WHERE del=0 AND id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all()).results || []; return r; }
@@ -703,8 +704,11 @@ function apvBody(spec, body) {
     /* 3.45.1(S60-01 · 04): 값의 종류를 바꾸기 전에 먼저 확인 — 숫자 칸은 숫자 또는 숫자만 든 글(자리 쉼표 허용)만, 그 밖의 칸은 글만. 참 · 거짓, 배열, 객체는 거부(0이나 빈 값으로 바뀌어 전결에 걸리지 않게) */
     if (v === undefined || v === null) v = f.type === 'num' ? null : '';
     else if (f.type === 'num') {
-      if (typeof v === 'string') { const t = v.trim().replace(/,/g, ''); if (t === '') v = null; else if (/^\d{1,14}(\.\d{1,4})?$/.test(t)) v = Number(t); else return { err: `「${f.label}」에 숫자를 넣어 주세요.` }; }
-      else if (typeof v !== 'number') return { err: `「${f.label}」에 숫자를 넣어 주세요.` };
+      /* 3.45.2(S61-01): 숫자와 글을 같은 규칙으로 — 정수부 14자리 · 소수 4자리까지, 자리 쉼표는 세 자리마다 바르게 찍힌 것만. 쉼표만 있는 글 · 틀린 쉼표 · 소수 5자리 이상 · 지수 표기는 거부(빈 값이나 다른 수로 바뀌지 않게) */
+      const t = typeof v === 'number' ? (Number.isFinite(v) ? String(v) : 'x') : typeof v === 'string' ? v.trim() : 'x';
+      if (typeof v === 'string' && t === '') v = null;
+      else if (/^\d{1,14}(\.\d{1,4})?$/.test(t) || (typeof v === 'string' && /^\d{1,3}(,\d{3})+(\.\d{1,4})?$/.test(t))) v = Number(t.replace(/,/g, ''));
+      else return { err: `「${f.label}」에 숫자를 넣어 주세요(소수는 넷째 자리까지, 자리 쉼표는 세 자리마다).` };
       if (v !== null && (!Number.isFinite(v) || v < 0 || v > 1e13)) return { err: `「${f.label}」에 0 이상 10조 이하의 숫자를 넣어 주세요.` };
     }
     else if (typeof v !== 'string') return { err: `「${f.label}」 값의 형식이 맞지 않습니다.` };
@@ -764,7 +768,7 @@ async function apvCanRead(R, d) {
 }
 const APV_ST = { run: '진행 중', done: '승인 완료', rej: '반려', wd: '회수' };
 function apvCard(d, st, lines, as) { const c = { k: 'apv', doc: d.id, no: d.dno, st, ttl: `${st === 'todo' ? '[결재 요청]' : st === 'info' ? '[참조]' : st === 'done' ? '[승인 완료]' : st === 'rej' ? '[반려]' : '[결재]'} ${d.fnm} — ${d.ttl}`.slice(0, 80), ln: lines.filter(Boolean).map(x => String(x).slice(0, 120)).slice(0, 5) }; if (as) c.as = as; return c; }
-async function apvNotify(R, uid, d, st, lines, key, as) { return putMsg(R.db, { ch: apvCh(uid), uid: 'sys', body: `${d.fnm} — ${d.ttl}`.slice(0, 200), card: apvCard(d, st, lines, as), ckey: key }); }
+async function apvNotify(R, uid, d, st, lines, key, as) { return putMsg(R.db, { ch: apvCh(uid), uid: 'sys', body: `${d.fnm} — ${d.ttl}`.slice(0, 200), card: apvCard(d, st, lines, as), ckey: key, once: 1 }); }   // once: 같은 채널 · 같은 열쇠의 카드가 이미 있으면 만들지 않음(msg_apv1)
 /* 단계가 끝나거나 문서가 끝나면 그 단계의 요청 카드를 처리된 모양으로(단추가 사라짐) */
 async function apvCards(R, d, no, force, only) {   // only = 그 사람 자리의 카드(본인 것 + 그 사람 대신 처리 카드)만
   const acts = await apvActs(R.db, d.id, no), pre = `apv:${d.id}:${no}:`, rows = (await R.db.prepare(`SELECT id, ch, card, ckey FROM msgs WHERE del=0 AND (ckey=? OR substr(ckey, 1, ?)=?)`).bind(`apv:${d.id}:${no}`, pre.length, pre).all()).results || [];
@@ -911,28 +915,35 @@ async function apvWithdraw(R, id) {
 /* 부재 위임(대결): 내 차례의 결재를 정한 기간 동안 다른 사람이 대신 처리. 한 단계만(위임받은 사람이 다시 넘기지 않음), 기안자 본인 문서는 대신 처리할 수 없음 */
 /* 위임을 풀거나 다른 사람으로 바꾸면, 전에 위임받은 사람에게 가 있던 「대신 처리」 요청 카드를 닫음(단추가 사라짐) */
 async function apvDelegOff(R, uid, to) {
-  const suf = ':d:' + uid, rows = (await R.db.prepare(`SELECT id, card, ckey FROM msgs WHERE ch=? AND del=0 AND card IS NOT NULL ORDER BY t DESC LIMIT 300`).bind(apvCh(to)).all()).results || [];
-  for (const m of rows) { if (!m.ckey || !m.ckey.endsWith(suf)) continue; const c = jp(m.card, null); if (!c || c.k !== 'apv' || c.st !== 'todo') continue; c.st = 'skip'; await R.db.prepare(`UPDATE msgs SET card=?, ev=(SELECT COALESCE(MAX(ev), 0) + 1 FROM msgs) WHERE id=?`).bind(JSON.stringify(c), m.id).run(); }
+  /* 3.45.2(S61-04): 이 위임(맡긴 사람 → 위임받은 사람)의 카드만 먼저 골라 모두 처리 — 그 채널에 다른 알림이 아무리 쌓여 있어도 빠지지 않음.
+     (S61-02) 닫는 순간에 같은 두 사람 사이의 유효한 위임이 다시 생겨 있으면 닫지 않음: 한 문장의 조건으로 확인하므로, 만료 처리와 연장 저장이 겹쳐도 연장된 위임의 카드가 닫히지 않음 */
+  const db = R.db, suf = ':d:' + uid, t = now(), rows = (await db.prepare(`SELECT id, card FROM msgs WHERE ch=? AND del=0 AND substr(ckey, 1, 4)='apv:' AND substr(ckey, length(ckey) - ? + 1)=?`).bind(apvCh(to), suf.length, suf).all()).results || [], st = [];
+  for (const m of rows) { const c = jp(m.card, null); if (!c || c.k !== 'apv' || c.st !== 'todo') continue; c.st = 'skip';
+    st.push(db.prepare(`UPDATE msgs SET card=?, ev=(SELECT COALESCE(MAX(ev), 0) + 1 FROM msgs) WHERE id=? AND del=0 AND NOT EXISTS (SELECT 1 FROM apv_deleg g WHERE g.uid=? AND g.to_uid=? AND ${DELEG_LIVE})`).bind(JSON.stringify(c), m.id, uid, to, t + 300e3, t)); }   // 시작 시각은 5분 여유: 닫는 도중 막 저장된 위임(시작 = 저장 시각)도 유효한 것으로 봄
+  for (let i = 0; i < st.length; i += 25) await db.batch(st.slice(i, i + 25));
 }
-/* 맡긴 사람(uid)의 지금 차례 문서를 위임받은 사람(to)에게 「대신 처리」 요청 카드로 — 열려 있는 카드가 있으면 그대로, 닫힌 옛 카드는 지우고 새로 한 장(3.45.1 S60-02: 풀었다가 같은 사람에게 다시 맡겨도 단추가 돌아옴 · 겹쳐 쌓이지 않음) */
+/* 맡긴 사람(uid)의 지금 차례 문서를 위임받은 사람(to)에게 「대신 처리」 요청 카드로 — 열려 있는 카드가 있으면 그대로, 닫힌 옛 카드는 지우고 새로 한 장(3.45.1 S60-02).
+   3.45.2(S61-04): 대기 문서 수에 한도를 두지 않고 모두. (S61-03) 카드 만들기는 「같은 채널 · 같은 열쇠의 지워지지 않은 카드가 없을 때만」(msg_apv1 + ON CONFLICT DO NOTHING)이라 저장이 겹쳐도 한 장 */
 async function apvDelegCards(R, uid, to) {
-  const db = R.db, w = await db.prepare(`SELECT nm FROM users WHERE id=?`).bind(uid).first();
-  const W = (await db.prepare(`SELECT d.* FROM apv_docs d JOIN apv_acts a ON a.doc=d.id AND a.no=d.cur WHERE d.st='run' AND a.uid=? AND a.st='wait' AND d.by_uid<>? ORDER BY d.u DESC LIMIT 50`).bind(uid, to).all()).results || [];
+  const db = R.db, w = await db.prepare(`SELECT nm FROM users WHERE id=?`).bind(uid).first(), suf = ':d:' + uid;
+  const W = (await db.prepare(`SELECT d.* FROM apv_docs d JOIN apv_acts a ON a.doc=d.id AND a.no=d.cur WHERE d.st='run' AND a.uid=? AND a.st='wait' AND d.by_uid<>? ORDER BY d.u DESC`).bind(uid, to).all()).results || []; if (!W.length) return;
+  const ex = (await db.prepare(`SELECT id, card, ckey FROM msgs WHERE ch=? AND del=0 AND substr(ckey, 1, 4)='apv:' AND substr(ckey, length(ckey) - ? + 1)=?`).bind(apvCh(to), suf.length, suf).all()).results || [], open = new Set(), closed = {};
+  for (const m of ex) { if ((jp(m.card, {}) || {}).st === 'todo') open.add(m.ckey); else (closed[m.ckey] = closed[m.ckey] || []).push(m.id); }
   for (const d of W) {
-    const key = `apv:${d.id}:${d.cur}:d:${uid}`, ex = (await db.prepare(`SELECT id, card FROM msgs WHERE ch=? AND ckey=? AND del=0`).bind(apvCh(to), key).all()).results || [];
-    if (ex.some(m => (jp(m.card, {}) || {}).st === 'todo')) continue;
-    for (const m of ex) await db.prepare(`UPDATE msgs SET del=1, body='', ev=(SELECT COALESCE(MAX(ev), 0) + 1 FROM msgs) WHERE id=?`).bind(m.id).run();
+    const key = `apv:${d.id}:${d.cur}${suf}`; if (open.has(key)) continue;
+    const st = (closed[key] || []).map(id => db.prepare(`UPDATE msgs SET del=1, body='', ev=(SELECT COALESCE(MAX(ev), 0) + 1 FROM msgs) WHERE id=?`).bind(id)); if (st.length) await db.batch(st);
     await apvNotify(R, to, d, 'todo', [`기안 부서 ${d.dept || ''}`, `${w ? w.nm : ''}님 부재로 대신 처리`], key, uid);
   }
 }
-/* 나에게 맡겨진 위임의 시작 · 끝을 반영: 시작 시각이 지난 예정 위임 → 요청 카드, 기간이 끝났거나 맡긴 사람이 결재할 수 없게 된 위임 → 카드 닫기. 상태(ann)는 조건 붙은 UPDATE로 한 번만 넘어가므로 동기화가 겹쳐도 카드가 두 번 생기지 않음 */
+/* 나에게 맡겨진 위임의 시작 · 끝을 반영: 시작 시각이 지난 예정 위임 → 요청 카드, 기간이 끝났거나 맡긴 사람이 결재할 수 없게 된 위임 → 카드 닫기. 상태(ann)는 조건 붙은 UPDATE로 한 번만 넘어가므로 동기화가 겹쳐도 카드가 두 번 생기지 않음.
+   3.45.2(S61-02): 상태를 넘길 때 「읽었던 바로 그 위임(기간 · 저장 시각이 같음)」인지 함께 확인 — 읽은 뒤 그 사이에 연장 · 다시 저장된 위임은 건드리지 않음 */
 async function apvDelegTick(R) {
   const u = R.me, db = R.db, t = now(); let ch = false;
-  const rows = (await db.prepare(`SELECT g.uid, g.ann, g.until_t, (SELECT COUNT(*) FROM users x WHERE x.id=g.uid AND x.del=0 AND x.role<>'V') AS okk FROM apv_deleg g WHERE g.to_uid=? AND g.ann<2 AND g.from_t<=?`).bind(u.id, t).all()).results || [];
+  const rows = (await db.prepare(`SELECT g.uid, g.ann, g.from_t, g.until_t, g.u, (SELECT COUNT(*) FROM users x WHERE x.id=g.uid AND x.del=0 AND x.role<>'V') AS okk FROM apv_deleg g WHERE g.to_uid=? AND g.ann<2 AND g.from_t<=?`).bind(u.id, t).all()).results || [];
   for (const g of rows) {
-    const live = g.okk > 0 && g.until_t >= t;
-    if (live && g.ann === 0) { const r = await db.prepare(`UPDATE apv_deleg SET ann=1 WHERE uid=? AND to_uid=? AND ann=0`).bind(g.uid, u.id).run(); if (r.meta && r.meta.changes) { if (u.role !== 'V') await apvDelegCards(R, g.uid, u.id); ch = true; } }
-    else if (!live) { const r = await db.prepare(`UPDATE apv_deleg SET ann=2 WHERE uid=? AND to_uid=? AND ann<2`).bind(g.uid, u.id).run(); if (r.meta && r.meta.changes) { await apvDelegOff(R, g.uid, u.id); ch = true; } }
+    const live = g.okk > 0 && g.until_t >= t, same = `uid=? AND to_uid=? AND from_t=? AND until_t=? AND u=?`, B = [g.uid, u.id, g.from_t, g.until_t, g.u];
+    if (live && g.ann === 0) { const r = await db.prepare(`UPDATE apv_deleg SET ann=1 WHERE ${same} AND ann=0`).bind(...B).run(); if (r.meta && r.meta.changes) { if (u.role !== 'V') await apvDelegCards(R, g.uid, u.id); ch = true; } }
+    else if (!live) { const r = await db.prepare(`UPDATE apv_deleg SET ann=2 WHERE ${same} AND ann<2`).bind(...B).run(); if (r.meta && r.meta.changes) { await apvDelegOff(R, g.uid, u.id); ch = true; } }
   }
   if (ch) await bump(db).run();
 }

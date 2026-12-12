@@ -67,6 +67,16 @@ async def main():
         await A.click('.aprow');await A.wait_for_selector('.apdoc');chk(await A.evaluate("document.querySelectorAll('.apline .apstp').length==3&&!!document.getElementById('apWd')"),'올린 문서 보기: 3단계 · 처리 전이라 「회수」 가능')
         await A.click('#apWd');await A.click('#cfmOk');await A.wait_for_function("document.querySelector('.apdh .apst').textContent==='회수'",timeout=10000)
         chk(await A.evaluate("!!document.getElementById('apRedo')&&!document.getElementById('apWd')"),'회수 → 「고쳐서 다시 올리기」');await A.click('#apX')
+        # 3.45.2(S61-01): 금액 칸에서 다른 칸으로 옮겨도 소수 넷째 자리가 남고, 전결 경계 바로 위(500,000.0004)에서 마지막 결재가 남음
+        await A.click('#mgHead [data-act="apvnew"]');await A.wait_for_selector('#anGo');await A.select_option('#anF','f_exp');await A.wait_for_function("document.querySelectorAll('#anL .apstp').length==2",timeout=8000)
+        await A.click('[data-k="amt"]');await A.keyboard.type('500000');await A.click('#anT');await A.wait_for_function("document.querySelectorAll('#anL .apstp').length==1",timeout=8000);v0=await A.input_value('[data-k="amt"]')
+        await A.click('[data-k="amt"]');await A.keyboard.press('End');await A.keyboard.type('.0004');await A.click('#anT');await A.keyboard.type('경계 금액');await A.fill('[data-k="use"]','시험');await A.wait_for_function("document.querySelectorAll('#anL .apstp').length==2",timeout=8000)
+        v1=await A.input_value('[data-k="amt"]');n1=await A.evaluate("document.querySelectorAll('#anL .apstp').length")
+        chk(v0=='500,000' and v1=='500,000.0004' and n1==2,'S61-01 금액 500,000 → 전결(1단계), 500,000.0004로 고치고 다른 칸으로 옮겨도 값이 그대로 · 결재선 2단계',[v0,v1,n1])
+        await A.click('#anGo');await A.wait_for_function("document.getElementById('mgDlg').hidden",timeout=10000);await A.wait_for_timeout(400)
+        st,j=await A.evaluate(api,['GET','apv/docs?box=mine']);d=[x for x in j['docs'] if x['ttl']=='경계 금액'][0];st,j=await A.evaluate(api,['GET','apv/docs/'+d['id']])
+        await A.click('.aprow');await A.wait_for_selector('.apdoc');shown=await A.evaluate("[...document.querySelectorAll('.apfld tr')].map(x=>x.innerText.replace(/\\s+/g,' ')).find(x=>x.includes('금액'))||''");await A.click('#apX')
+        chk(j['doc']['body']['amt']==500000.0004 and len(j['doc']['steps'])==2 and '500,000.0004' in shown,'S61-01 저장된 문서: 금액 500,000.0004 · 마지막 결재(본부장) 남음 · 문서 보기에도 넷째 자리까지 표시',[j['doc']['body'],len(j['doc']['steps']),shown])
         # 두 번째 실제 사용자(휴대폰): ID 발급 → 로그인
         st,j=await A.evaluate(api,['POST','admin/users',{'lid':'sd0102','nm':'김지점','dept':'영업기획팀','role':'E'}]);tmp=j.get('tmp');kid=j.get('id');chk(st==200 and bool(tmp),'ID 발급',[st,j])
         B=await page(390,844,True);await B.evaluate("go('msg')");await B.wait_for_timeout(300)

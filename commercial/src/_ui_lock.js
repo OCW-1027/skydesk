@@ -45,7 +45,8 @@ function renderHist(msg){const l=hs.l;if(!l)return;const all=histOf(l.id),fs=[..
     <div class="msg">같은 날 수정한 값은 항목별로 최근 ${HMAX}회까지, 날짜가 바뀌어 달라진 값은 기준일 기록으로 남습니다. 오래된 기준일 기록은 「설정」의 기록 정리 규칙에 따라 주 · 월 단위로 줄어듭니다. 「이전 값 복원」는 해당 값을 오늘 날짜로 다시 입력하며, 이 내용도 이력에 남습니다.${canRev()?'':' 매출 항목의 이력은 매출을 볼 수 있을 때만 나옵니다.'}</div>`;
   $('histClose').addEventListener('click',closeHist);$('histF').addEventListener('change',e=>{hs.f=e.target.value;renderHist();});
   $('histBox').querySelectorAll('[data-hr]').forEach(b=>b.addEventListener('click',()=>{const e=xs[+b.dataset.hr];setBooked(l,{[e.f]:e.a},today());dirty();refresh();if(!$('entry').hidden)renderEntry();renderHist(`${hName(e.f)}을(를) ${e.a==null?'비움':Number(e.a).toLocaleString()+'(으)로 되돌림'}`);}));}
-function histInit(){$('histDlg').addEventListener('click',e=>{if(e.target===$('histDlg'))closeHist();});
+/* 3.45.2: 이름이 ui.js의 histInit(브라우저 「뒤로」 기록)과 같아 이 함수가 덮여 한 번도 실행되지 않았음 → 예약 입력의 「변경 이력」 단추 · 이력 창 바깥 누르기/Esc 닫기가 동작하지 않았고, 「뒤로」 기록 준비는 두 번 실행됐음. 이름을 나눔 */
+function histDlgInit(){$('histDlg').addEventListener('click',e=>{if(e.target===$('histDlg'))closeHist();});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('histDlg').hidden&&$('cfm').hidden){e.stopImmediatePropagation();closeHist();}},true);
   $('enTbl').addEventListener('focusin',e=>{const t=e.target;if(t.dataset&&t.dataset.k)en.lastK=t.dataset.k;});
   $('enHist').addEventListener('click',()=>{const l=en.lastK&&en.legs.find(x=>x.id===en.lastK);if(!l){$('enMsg').textContent='이력을 확인할 칸을 먼저 선택한 뒤 눌러 주세요.';return;}openHist(l);});}

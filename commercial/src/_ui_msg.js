@@ -282,7 +282,7 @@ function msgWire(){const pg=$('pgMsg');if(!pg)return;
     if(a==='back'){if(MSG.q){MSG.q='';$('mgQ').value='';}if(MSG.view){MSG.view='';if(gNarrow()){MSG.mob='list';}msgRender();return;}MSG.mob='list';msgRender();return;}
     if(a==='jump'){if(e.target.closest('.mgacts,.mgchip,a,[data-act="go"],.apcb'))return;MSG.view='';MSG.c=b.dataset.c;const p=GS.on?GS.msgs[b.dataset.pid]:msgD().ps[b.dataset.pid];MSG.hl=p&&p.p?p.p:b.dataset.pid;MSG.th=p&&p.p?p.p:'';MSG.q='';$('mgQ').value='';MSG.mob=MSG.th?'th':'chat';msgRender();return;}
     if(a==='new')return msgNewDlg();if(a==='dm')return msgDmDlg();if(a==='browse')return msgBrowseDlg();if(a==='mem')return msgMemDlg();if(a==='org')return msgOrgDlg();
-    if(a==='demo'){msgSeed();msgRender();return;}
+    if(a==='demo'){msgSeed();msgRender();noticeMsg('시연 자료를 처음 상태로 되돌렸습니다.');return;}
     if(a==='undemo'){ask('시연 자료(가상 직원 · 대화)를 모두 지울까요? 직접 쓴 글 · 채널은 남습니다.').then(ok=>{if(ok){msgUnseed();msgRender();}});return;}
     if(a==='go'){gotoLeg(b.dataset.go);return;}
     if(a==='thx'){MSG.th='';MSG.mob='chat';msgRender();return;}

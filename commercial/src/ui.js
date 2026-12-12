@@ -806,7 +806,7 @@ async function init(){
   $('tall').addEventListener('change',e=>{u().tall=e.target.checked?1:0;chart.classList.toggle('tall',e.target.checked);fitHeight();dirty();});
   $('autoProp').addEventListener('change',e=>{u().autoProp=e.target.checked?1:0;dirty();});
   $('autoAsg').addEventListener('change',e=>{u().autoAsg=e.target.checked?1:0;dirty();if(e.target.checked)refresh();});
-  $('asgBtn').addEventListener('click',()=>{begin();legs.forEach(l=>{if(l.tail==='TRAY'||(l.tail&&!tailById(l.tail)))l.tail=null;});autoAssign(legs);end();dirty();refresh();});
+  $('asgBtn').addEventListener('click',()=>{begin();legs.forEach(l=>{if(l.tail==='TRAY'||(l.tail&&!tailById(l.tail)))l.tail=null;});const n0=legs.filter(l=>!l.tail).length;autoAssign(legs);end();dirty();refresh();const n1=legs.filter(l=>!l.tail).length;noticeMsg(n0?`미배정 ${n0}편 중 ${n0-n1}편을 배정했습니다.${n1?` 남은 ${n1}편은 조건에 맞는 기재가 없습니다.`:''}`:'미배정 편이 없습니다.');});   /* 3.45.2: 배정할 편이 없을 때도 결과를 알림(눌러도 반응이 없어 보이던 것) */
   $('undo').addEventListener('click',()=>{if(!UNDO.length)return;REDO.push(swapTx(UNDO.pop()));sel=null;swap=null;dirty();refresh();});
   $('redo').addEventListener('click',()=>{if(!REDO.length)return;UNDO.push(swapTx(REDO.pop()));sel=null;dirty();refresh();});
   $('viewSel').addEventListener('change',e=>{curView=e.target.value;applyView(DB.views.find(v=>v.name===curView));});
@@ -817,7 +817,7 @@ async function init(){
   try{helpBuild();}catch(e){console.error(e);}
   // 맨 위 남색 바의 실제 높이(휴대폰은 두세 줄) — 도움말 · 대화 상자가 그 아래에서 시작하도록
   {const hd=()=>{const a=$('appbar');if(a)document.documentElement.style.setProperty('--hdrh',a.offsetHeight+'px');};hd();window.addEventListener('resize',hd);setTimeout(hd,800);if(window.ResizeObserver&&$('appbar'))new ResizeObserver(hd).observe($('appbar'));}
-  $('helpBtn').addEventListener('click',()=>{helpOpen();$('helpClose').focus();});
+  $('helpBtn').addEventListener('click',()=>{if(!$('help').hidden){helpHide();return;}helpOpen();$('helpClose').focus();});   /* 3.45.2: 열려 있을 때 다시 누르면 닫힘 */
   $('legend').addEventListener('click',e=>{const b=e.target.closest('[data-hgo]');if(!b)return;helpOpen(lvMode()&&lvView()?'h-live':b.dataset.hgo);});
   $('helpClose').addEventListener('click',()=>{helpHide();$('helpBtn').focus();});
   // 나만의 바차트
@@ -874,7 +874,7 @@ async function init(){
   // 영업: 공유
   $('shEx').addEventListener('click',async()=>{try{await rvPass();}catch(e){}const txt=JSON.stringify(rvOutData(shareData(),true)),name=`SkyDesk_입력_${(u().me||'공유').replace(/[^\w가-힣]/g,'')}_${today()}.json`,m=$('shMsg2');try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();m.textContent=`${name} 내보내기 완료 — 이 파일을 전달하면 받는 사람이 「수신 파일 병합」로 합칩니다.`;}catch(e){m.textContent='이 화면에서는 다운로드 기능을 사용할 수 없습니다. PC에 저장한 프로그램 파일로 열어 주세요.';}});
   $('shIm').addEventListener('click',async()=>{const fs=[...$('shFile').files],m=$('shMsg2');if(!fs.length){m.textContent='받은 파일을 먼저 선택해 주세요.';return;}let n=0,bad=0;for(const f of fs){try{const o=JSON.parse(await f.text());if(o.type!=='tw-barchart-share')throw 0;n+=mergeShare(o);}catch(e){bad++;}}await rvAfter();dirty();refresh();supOnMerge();m.textContent=`${fs.length-bad}개 파일을 합쳤습니다 — 새로 반영된 기록 ${n}건${bad?`, ${bad}개는 이 프로그램의 공유 파일이 아니어서 건너뜀`:''}.`;});
-  initMgmt();renderChx();initShell();initPrint();siInit();altInit();aogInit();admInit();try{msgWire();}catch(e){console.error(e);}rvInit();histInit();netInit();slotInit();sfWire();sfaWire();srpWire();skpWire();rtkWire();cfgWire();mgtWire();fareInit();salesInit();liveInit();
+  initMgmt();renderChx();initShell();initPrint();siInit();altInit();aogInit();admInit();try{msgWire();}catch(e){console.error(e);}rvInit();histDlgInit();netInit();slotInit();sfWire();sfaWire();srpWire();skpWire();rtkWire();cfgWire();mgtWire();fareInit();salesInit();liveInit();
   $('tdStn').addEventListener('change',()=>{u().tdStn=$('tdStn').value;dirty();renderTodo();});
   $('tdFirst').addEventListener('change',()=>{u().home=$('tdFirst').checked?'todo':'chart';dirty();homeFill();});
   homeFill();$('homePg').addEventListener('change',()=>{u().home=$('homePg').value;dirty();});
