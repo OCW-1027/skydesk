@@ -319,10 +319,15 @@ async function hist(R, ch) {
 
 /* ── 채널 · DM ── */
 async function sysMsg(db, ch, text, extra) { return putMsg(db, Object.assign({ ch, uid: 'sys', body: text }, extra || {})); }
+/* 글 한 건을 넣는 문장을 만듦(putMsgStmt) — 다른 문장과 한 묶음(batch)으로 실행해야 할 때 씀. o.cond = { sql, bind }: 그 조건이 참일 때만 넣음(한 문장이라 조건 확인과 넣기 사이에 다른 요청이 끼어들 수 없음) — 결재 요청 카드용(3.45.3 S62-02) */
+function putMsgStmt(db, o) {
+  const id = o.id || rid('m'), t = o.t || now(), B = [id, o.ch, o.uid, N(o.parent || null), o.body || '', o.card ? JSON.stringify(o.card) : null, N(o.ckey || null), o.demo ? 1 : 0, o.ment || '', o.mord || '', t];
+  return { id, stmt: db.prepare(`INSERT INTO msgs(id, ch, uid, parent, body, card, ckey, demo, ment, mord, t, ev) ${o.cond ? `SELECT ?,?,?,?,?,?,?,?,?,?,?,(SELECT COALESCE(MAX(ev), 0) + 1 FROM msgs) WHERE ${o.cond.sql}` : `VALUES(?,?,?,?,?,?,?,?,?,?,?,(SELECT COALESCE(MAX(ev), 0) + 1 FROM msgs))`}${o.once ? ' ON CONFLICT DO NOTHING' : ''}`).bind(...B, ...(o.cond ? o.cond.bind : [])) };
+}
 async function putMsg(db, o) {
-  const id = o.id || rid('m'), t = o.t || now();
-  await db.prepare(`INSERT INTO msgs(id, ch, uid, parent, body, card, ckey, demo, ment, mord, t, ev) VALUES(?,?,?,?,?,?,?,?,?,?,?,(SELECT COALESCE(MAX(ev), 0) + 1 FROM msgs))${o.once ? ' ON CONFLICT DO NOTHING' : ''}`).bind(id, o.ch, o.uid, N(o.parent || null), o.body || '', o.card ? JSON.stringify(o.card) : null, N(o.ckey || null), o.demo ? 1 : 0, o.ment || '', o.mord || '', t).run();
-  return id;
+  const q = putMsgStmt(db, o), r = await q.stmt.run();
+  if (o.cond && !(r.meta && r.meta.changes)) return '';   // 조건에 걸려 넣지 않음
+  return q.id;
 }
 async function usersExist(db, ids) { if (!ids.length) return []; const r = (await db.prepare(`SELECT id, nm FROM users WHERE del=0 AND id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all()).results || []; return r; }
 async function chNew(R) {
@@ -496,7 +501,7 @@ async function seed(R) {
   await card(d1, 'todo', ['기안 이서준 · 영업기획팀', '2/3단계 · 합의 · 2명 모두'], d1 ? `apv:${d1.id}:2` : '', at(0, 10, 5));
   const d2 = await doc('f_leave', '연차 휴가(12/29 ~ 12/30)', { kind: '연차', from: `${new Date(t0).getUTCFullYear()}-12-29`, to: `${new Date(t0).getUTCFullYear()}-12-30`, why: '개인 사유 · 업무는 이서준 대리에게 인계' }, 'ME', [['apv', [['P01', 'ok', '잘 다녀오세요.']]]], 'done', 1, at(2, 14, 0));
   await card(d2, 'done', ['결재가 모두 끝났습니다.'], d2 ? `apv:${d2.id}:end` : '', at(2, 15, 0));
-  const d3 = await doc('f_exp', '동계 프로모션 인쇄물 제작비', { amt: 380000, use: '공항 카운터 안내 인쇄물', detail: 'A3 포스터 200장 · 리플릿 2,000부' }, 'P03', [['apv', [['P01', 'ok', '진행하세요.']]], ['ref', [['ME', 'ok']]]], 'done', 2, at(1, 11, 0));
+  const d3 = await doc('f_exp', '동계 프로모션 인쇄물 제작비', { amt: '380000', use: '공항 카운터 안내 인쇄물', detail: 'A3 포스터 200장 · 리플릿 2,000부' }, 'P03', [['apv', [['P01', 'ok', '진행하세요.']]], ['ref', [['ME', 'ok']]]], 'done', 2, at(1, 11, 0));
   await card(d3, 'info', ['기안 박지민 · 영업기획팀', '2/2단계 · 참조', '열람만 하면 됩니다.'], d3 ? `apv:${d3.id}:2` : '', at(1, 11, 40));
   await bump(db).run(); await audit(R, 'seed', '');
 }
@@ -691,11 +696,25 @@ function apvSpec(s) {
   const depth = Math.min(5, Math.max(1, parseInt(s.depth, 10) || 1));
   const agr = Array.isArray(s.agr) ? [...new Set(s.agr.map(x => orgNm(str(x, 40))).filter(Boolean))].slice(0, 10) : [];
   const out = { fields, depth, agr, agr_block: s.agr_block === 0 || s.agr_block === false ? 0 : 1, edit: s.edit ? 1 : 0 };
-  if (s.jeon && typeof s.jeon === 'object') { const k = str(s.jeon.k, 20), max = Number(s.jeon.max), f = fields.find(x => x.k === k); if (!f || f.type !== 'num' || !isFinite(max) || max < 0 || max > 1e13) return { err: '전결 기준은 숫자 칸과 금액으로 정해 주세요.' }; out.jeon = { k, max }; }
+  if (s.jeon && typeof s.jeon === 'object') { const k = str(s.jeon.k, 20), max = apvDec(s.jeon.max), f = fields.find(x => x.k === k); if (!f || f.type !== 'num' || max === null || apvQ(max) > APV_QMAX) return { err: '전결 기준은 숫자 칸과 금액(0 이상 10조 이하, 소수는 넷째 자리까지)으로 정해 주세요.' }; out.jeon = { k, max }; }   // 3.45.3: 기준 금액도 소수 글로 저장(예전에 숫자로 저장된 양식은 비교할 때 같은 규칙으로 읽음)
   return { spec: out };
 }
 /* 달력에 실제로 있는 날짜인지(2027-02-29 같은 날짜는 거부) */
 const apvDay = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v); if (!m) return false; const y = +m[1], mo = +m[2], d = +m[3], x = new Date(Date.UTC(y, mo - 1, d)); return y >= 1900 && y <= 2200 && x.getUTCFullYear() === y && x.getUTCMonth() === mo - 1 && x.getUTCDate() === d; };
+/* 3.45.3(S62-01): 금액은 「소수 글」로 다룸 — 숫자형(배정밀도)은 10조 근처에서 소수 넷째 자리를 담지 못해, 저장 전에 소수가 사라지고 전결 기준 비교가 틀어졌음.
+   apvDec: 숫자 또는 글 → 기준 모양의 소수 글(앞의 0 · 소수 끝의 0 제거) / 받을 수 없으면 null. apvQ: 소수 글 → 만 배 한 정수(BigInt) — 비교는 이것으로만.
+   숫자형으로 온 값은 1,000억 미만(정수부 11자리까지)만 받음 — 그보다 큰 숫자형은 요청을 읽는 순간 이미 소수가 사라졌을 수 있어(예: 9999999999999.0001 → 9999999999999) 받은 값이 보낸 값과 같은지 알 수 없음 → 거절(글로 보내야 함).
+   old = 1: 예전에 저장된 값(양식의 전결 기준 등)을 읽을 때 — 이미 확인을 거친 정수는 10조까지 그대로 읽음 */
+function apvDec(v, old) {
+  let t;
+  if (typeof v === 'number') { if (!Number.isFinite(v) || v < 0) return null; t = String(v); if (!/^\d{1,11}(\.\d{1,4})?$/.test(t) && !(old && /^\d{1,14}$/.test(t))) return null; }
+  else if (typeof v === 'string') { t = v.trim(); if (/^\d{1,3}(,\d{3})+(\.\d{1,4})?$/.test(t)) t = t.replace(/,/g, ''); else if (!/^\d{1,14}(\.\d{1,4})?$/.test(t)) return null; }
+  else return null;
+  const i = t.indexOf('.'), a = (i < 0 ? t : t.slice(0, i)).replace(/^0+(?=\d)/, ''), b = i < 0 ? '' : t.slice(i + 1).replace(/0+$/, '');
+  return b ? a + '.' + b : a;
+}
+const apvQ = s => { const i = s.indexOf('.'); return BigInt(i < 0 ? s : s.slice(0, i)) * 10000n + BigInt(i < 0 ? 0 : (s.slice(i + 1) + '0000').slice(0, 4)); };
+const APV_QMAX = 10n ** 17n;   // 10조 × 만
 /* 입력값 확인 — 양식에 있는 칸만, 종류별 형식 */
 function apvBody(spec, body) {
   const b = body && typeof body === 'object' && !Array.isArray(body) ? body : {}, out = {};
@@ -704,12 +723,15 @@ function apvBody(spec, body) {
     /* 3.45.1(S60-01 · 04): 값의 종류를 바꾸기 전에 먼저 확인 — 숫자 칸은 숫자 또는 숫자만 든 글(자리 쉼표 허용)만, 그 밖의 칸은 글만. 참 · 거짓, 배열, 객체는 거부(0이나 빈 값으로 바뀌어 전결에 걸리지 않게) */
     if (v === undefined || v === null) v = f.type === 'num' ? null : '';
     else if (f.type === 'num') {
-      /* 3.45.2(S61-01): 숫자와 글을 같은 규칙으로 — 정수부 14자리 · 소수 4자리까지, 자리 쉼표는 세 자리마다 바르게 찍힌 것만. 쉼표만 있는 글 · 틀린 쉼표 · 소수 5자리 이상 · 지수 표기는 거부(빈 값이나 다른 수로 바뀌지 않게) */
-      const t = typeof v === 'number' ? (Number.isFinite(v) ? String(v) : 'x') : typeof v === 'string' ? v.trim() : 'x';
-      if (typeof v === 'string' && t === '') v = null;
-      else if (/^\d{1,14}(\.\d{1,4})?$/.test(t) || (typeof v === 'string' && /^\d{1,3}(,\d{3})+(\.\d{1,4})?$/.test(t))) v = Number(t.replace(/,/g, ''));
-      else return { err: `「${f.label}」에 숫자를 넣어 주세요(소수는 넷째 자리까지, 자리 쉼표는 세 자리마다).` };
-      if (v !== null && (!Number.isFinite(v) || v < 0 || v > 1e13)) return { err: `「${f.label}」에 0 이상 10조 이하의 숫자를 넣어 주세요.` };
+      /* 3.45.2(S61-01): 숫자와 글을 같은 규칙으로 — 정수부 14자리 · 소수 4자리까지, 자리 쉼표는 세 자리마다 바르게 찍힌 것만. 쉼표만 있는 글 · 틀린 쉼표 · 소수 5자리 이상 · 지수 표기는 거부(빈 값이나 다른 수로 바뀌지 않게).
+         3.45.3(S62-01): 받은 값은 숫자형으로 바꾸지 않고 소수 글 그대로 저장(예: "9999999999999.0001") */
+      if (typeof v === 'string' && v.trim() === '') v = null;
+      else {
+        const d = apvDec(v);
+        if (d === null) return { err: typeof v === 'number' && Number.isFinite(v) && v >= 1e11 && v <= 1e13 ? `「${f.label}」에 1,000억 이상의 금액은 숫자가 아니라 글("123456789012.5" 모양)로 보내 주세요(숫자로 보내면 소수가 사라질 수 있습니다).` : `「${f.label}」에 숫자를 넣어 주세요(소수는 넷째 자리까지, 자리 쉼표는 세 자리마다).` };
+        if (apvQ(d) > APV_QMAX) return { err: `「${f.label}」에 0 이상 10조 이하의 숫자를 넣어 주세요.` };
+        v = d;
+      }
     }
     else if (typeof v !== 'string') return { err: `「${f.label}」 값의 형식이 맞지 않습니다.` };
     else if (f.type === 'date') { v = v.trim(); if (v && !apvDay(v)) return { err: `「${f.label}」 날짜가 맞지 않습니다(달력에 있는 날짜를 연-월-일로).` }; }
@@ -728,7 +750,7 @@ async function apvAuto(R, spec, vals) {
   const used = new Set([u.id]), apv = [], can = id => id && !used.has(id) && P.has(id) && P.get(id).role !== 'V' && !P.get(id).inv;
   let d = u.dept, guard = 0;
   while (d && apv.length < spec.depth && guard++ < 8) { const row = D[d]; if (!row) break; if (can(row.head)) { apv.push(row.head); used.add(row.head); } d = row.hq && row.hq !== d ? row.hq : ''; }
-  let jeon = 0; if (spec.jeon && apv.length >= 2) { const v = vals ? vals[spec.jeon.k] : null; if (typeof v === 'number' && v <= spec.jeon.max) { apv.pop(); jeon = 1; } }
+  let jeon = 0; if (spec.jeon && apv.length >= 2) { const v = vals ? apvDec(vals[spec.jeon.k], 1) : null, mx = apvDec(spec.jeon.max, 1); if (v !== null && mx !== null && apvQ(v) <= apvQ(mx)) { apv.pop(); jeon = 1; } }   // 3.45.3(S62-01): 소수 넷째 자리까지 정확히 비교(만 배 한 정수)
   const agr = []; for (const nm of spec.agr || []) { const row = D[nm]; if (row && can(row.head)) { agr.push(row.head); used.add(row.head); } }
   const steps = apv.map(id => ({ kind: 'apv', rule: 'all', uids: [id] }));
   if (agr.length && steps.length) steps.splice(steps.length - 1, 0, { kind: 'agr', rule: 'all', uids: agr });
@@ -768,7 +790,12 @@ async function apvCanRead(R, d) {
 }
 const APV_ST = { run: '진행 중', done: '승인 완료', rej: '반려', wd: '회수' };
 function apvCard(d, st, lines, as) { const c = { k: 'apv', doc: d.id, no: d.dno, st, ttl: `${st === 'todo' ? '[결재 요청]' : st === 'info' ? '[참조]' : st === 'done' ? '[승인 완료]' : st === 'rej' ? '[반려]' : '[결재]'} ${d.fnm} — ${d.ttl}`.slice(0, 80), ln: lines.filter(Boolean).map(x => String(x).slice(0, 120)).slice(0, 5) }; if (as) c.as = as; return c; }
-async function apvNotify(R, uid, d, st, lines, key, as) { return putMsg(R.db, { ch: apvCh(uid), uid: 'sys', body: `${d.fnm} — ${d.ttl}`.slice(0, 200), card: apvCard(d, st, lines, as), ckey: key, once: 1 }); }   // once: 같은 채널 · 같은 열쇠의 카드가 이미 있으면 만들지 않음(msg_apv1)
+const apvMsg = (uid, d, st, lines, key, as, cond) => ({ ch: apvCh(uid), uid: 'sys', body: `${d.fnm} — ${d.ttl}`.slice(0, 200), card: apvCard(d, st, lines, as), ckey: key, once: 1, cond });
+async function apvNotify(R, uid, d, st, lines, key, as, cond) { return putMsg(R.db, apvMsg(uid, d, st, lines, key, as, cond)); }   // once: 같은 채널 · 같은 열쇠의 카드가 이미 있으면 만들지 않음(msg_apv1)
+/* 3.45.3(S62-02): 요청 카드를 넣는 바로 그 순간의 조건 — 문서가 진행 중이고 지금 그 단계이며 그 자리(seat)가 아직 대기 중일 때만. 대신 처리 카드(to)는 그 자리 → 받는 사람의 유효한 위임이 있을 때만.
+   승인 · 회수 · 위임 해제는 「상태를 먼저 바꾸고 → 그 뒤에 카드를 닫음」 순서라, 카드 넣기가 상태 변경보다 앞이면 뒤따르는 닫기가 닫고, 뒤면 이 조건에 걸려 넣지 않음 */
+const apvWaitSql = `EXISTS (SELECT 1 FROM apv_docs d JOIN apv_acts a ON a.doc=d.id AND a.no=d.cur WHERE d.id=? AND d.st='run' AND d.cur=? AND a.uid=? AND a.st='wait')`;
+function apvCond(docId, no, seat, to) { const t = now(); return to ? { sql: `${apvWaitSql} AND EXISTS (SELECT 1 FROM apv_deleg g WHERE g.uid=? AND g.to_uid=? AND ${DELEG_LIVE})`, bind: [docId, no, seat, seat, to, t, t] } : { sql: apvWaitSql, bind: [docId, no, seat] }; }
 /* 단계가 끝나거나 문서가 끝나면 그 단계의 요청 카드를 처리된 모양으로(단추가 사라짐) */
 async function apvCards(R, d, no, force, only) {   // only = 그 사람 자리의 카드(본인 것 + 그 사람 대신 처리 카드)만
   const acts = await apvActs(R.db, d.id, no), pre = `apv:${d.id}:${no}:`, rows = (await R.db.prepare(`SELECT id, ch, card, ckey FROM msgs WHERE del=0 AND (ckey=? OR substr(ckey, 1, ?)=?)`).bind(`apv:${d.id}:${no}`, pre.length, pre).all()).results || [];
@@ -793,9 +820,9 @@ async function apvEnter(R, docId) {
     }
     const bots = [];
     for (const a of acts.filter(x => x.st === 'wait')) {
-      await apvNotify(R, a.uid, d, 'todo', [who, `${pos} · ${s.kind === 'agr' ? '합의' : '결재'}${acts.length > 1 ? (s.rule === 'any' ? ' · 한 명 처리' : ` · ${acts.length}명 모두`) : ''}`], `apv:${docId}:${d.cur}`);
+      await apvNotify(R, a.uid, d, 'todo', [who, `${pos} · ${s.kind === 'agr' ? '합의' : '결재'}${acts.length > 1 ? (s.rule === 'any' ? ' · 한 명 처리' : ` · ${acts.length}명 모두`) : ''}`], `apv:${docId}:${d.cur}`, null, apvCond(docId, d.cur, a.uid));
       const g = await db.prepare(`SELECT g.to_uid, u.nm FROM apv_deleg g JOIN users u ON u.id=g.uid WHERE g.uid=? AND ${DELEG_LIVE}`).bind(a.uid, t, t).first();
-      if (g && g.to_uid !== d.by_uid) await apvNotify(R, g.to_uid, d, 'todo', [who, `${pos} · ${s.kind === 'agr' ? '합의' : '결재'} · ${g.nm}님 부재로 대신 처리`], `apv:${docId}:${d.cur}:d:${a.uid}`, a.uid);
+      if (g && g.to_uid !== d.by_uid) await apvNotify(R, g.to_uid, d, 'todo', [who, `${pos} · ${s.kind === 'agr' ? '합의' : '결재'} · ${g.nm}님 부재로 대신 처리`], `apv:${docId}:${d.cur}:d:${a.uid}`, a.uid, apvCond(docId, d.cur, a.uid, g.to_uid));
       const b = await db.prepare(`SELECT id FROM users WHERE id=? AND bot=1 AND demo=1 AND del=0`).bind(a.uid).first(); if (b) bots.push(b.id);
     }
     bots.forEach((id, i) => later(R, 3000 + i * 1200, () => apvDo(R, docId, d.cur, id, id, 'ok', s.kind === 'agr' ? '이견 없습니다.' : '확인했습니다. 승인합니다.')));   // 시연: 가상 직원은 몇 초 뒤 스스로 처리
@@ -931,8 +958,9 @@ async function apvDelegCards(R, uid, to) {
   for (const m of ex) { if ((jp(m.card, {}) || {}).st === 'todo') open.add(m.ckey); else (closed[m.ckey] = closed[m.ckey] || []).push(m.id); }
   for (const d of W) {
     const key = `apv:${d.id}:${d.cur}${suf}`; if (open.has(key)) continue;
-    const st = (closed[key] || []).map(id => db.prepare(`UPDATE msgs SET del=1, body='', ev=(SELECT COALESCE(MAX(ev), 0) + 1 FROM msgs) WHERE id=?`).bind(id)); if (st.length) await db.batch(st);
-    await apvNotify(R, to, d, 'todo', [`기안 부서 ${d.dept || ''}`, `${w ? w.nm : ''}님 부재로 대신 처리`], key, uid);
+    /* 3.45.3(S62-02): 닫힌 옛 카드 지우기와 새 카드 넣기를 한 묶음으로, 둘 다 「지금 이 문서가 그 자리에서 대기 중이고 이 위임이 유효할 때만」 — 목록을 읽은 뒤 승인 · 회수 · 위임 해제가 끝났으면 아무것도 바뀌지 않음(옛 카드도 그대로) */
+    const c0 = apvCond(d.id, d.cur, uid, to), st = (closed[key] || []).map(id => db.prepare(`UPDATE msgs SET del=1, body='', ev=(SELECT COALESCE(MAX(ev), 0) + 1 FROM msgs) WHERE id=? AND ${c0.sql}`).bind(id, ...c0.bind));
+    st.push(putMsgStmt(db, apvMsg(to, d, 'todo', [`기안 부서 ${d.dept || ''}`, `${w ? w.nm : ''}님 부재로 대신 처리`], key, uid, c0)).stmt); await db.batch(st);
   }
 }
 /* 나에게 맡겨진 위임의 시작 · 끝을 반영: 시작 시각이 지난 예정 위임 → 요청 카드, 기간이 끝났거나 맡긴 사람이 결재할 수 없게 된 위임 → 카드 닫기. 상태(ann)는 조건 붙은 UPDATE로 한 번만 넘어가므로 동기화가 겹쳐도 카드가 두 번 생기지 않음.

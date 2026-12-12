@@ -208,6 +208,7 @@ body.big .wrap{max-width:none;padding:8px 10px 30px;gap:8px}
 body.big .notice,body.big .head .sub{display:none}
 /* 도움말 */
 .help{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column}
+#help{z-index:135}   /* 3.45.3: 도움말은 위쪽 줄(140)에서 여는 창 — 작은 창(.gdlg 130)이 열려 있어도 그 위에 보이게. 영상 창(160) · 확인 창(300)은 도움말보다 위 */
 .help[hidden]{display:none}
 .helpbar{display:flex;justify-content:space-between;align-items:center;padding:10px 20px;background:#fff;border-bottom:1px solid var(--line2);font-size:16px}
 .helpwrap{flex:1;display:flex;min-height:0}

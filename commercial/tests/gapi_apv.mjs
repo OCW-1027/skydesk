@@ -190,7 +190,7 @@ const wd = (U, id) => call(U, 'POST', `apv/docs/${id}/withdraw`);
   [st, j] = await call(A1, 'POST', 'apv/line', { form: 'f_exp', body: { amt: false } }); ck(st === 200 && j.jeon === 0 && j.steps.length === 2, 'S60-01 결재선 미리 보기도 잘못된 금액으로는 전결이 되지 않음', j);
   const good = [[0, 1], [499999, 1], [500000, 1], [500001, 2], ['300000', 1], ['1,000,000', 2]], got = [];
   for (const [v, n] of good) { [st, j] = await draft(A1, 'f_exp', '금액 경계', { amt: v, use: 'x' }); got.push([st, j.doc && j.doc.steps.length, j.doc && j.doc.body.amt]); if (j.id) await wd(A1, j.id); }
-  ck(got.every((g, i) => g[0] === 200 && g[1] === good[i][1]) && got[5][2] === 1000000 && got[4][2] === 300000 && got[0][2] === 0, 'S60-01 정상 0원 · 499,999 · 500,000은 1단계(전결), 500,001은 2단계, 숫자만 든 글(자리 쉼표 포함)은 숫자로 저장', got);
+  ck(got.every((g, i) => g[0] === 200 && g[1] === good[i][1]) && got[5][2] === '1000000' && got[4][2] === '300000' && got[0][2] === '0', 'S60-01 정상 0원 · 499,999 · 500,000은 1단계(전결), 500,001은 2단계, 숫자만 든 글(자리 쉼표 포함)은 같은 금액으로 저장(3.45.3부터 소수 글)', got);
   const o2 = []; for (const b of [{ kind: 5, from: '2027-01-05', to: '2027-01-05' }, { kind: '연차', from: 20270105, to: '2027-01-05' }, { kind: '연차', from: ['2027-01-05'], to: '2027-01-05' }]) o2.push((await draft(A1, 'f_leave', '종류 시험', b))[0]);
   ck(o2.every(x => x === 400), 'S60-01 고르기 · 날짜 칸에 글이 아닌 값 → 400', o2); }
 /* S60-04 달력에 없는 날짜 · 같은 단계 중복 */
@@ -248,7 +248,7 @@ SKEW += 2 * 3600e3;
 SKEW += 61 * 60e3; await call(AD, 'GET', 'sync?ev=0&cv=');
 const openCards = (U, by, doc) => sq.prepare(`SELECT card, ckey FROM msgs WHERE ch=? AND del=0 AND ckey LIKE 'apv:%'`).all('a:' + U.id).map(r => ({ c: JSON.parse(r.card), k: r.ckey })).filter(x => x.c.doc === doc && (!by || x.k.endsWith(':d:' + by.id)));
 /* S61-01 숫자와 글을 같은 규칙으로: 소수 넷째 자리까지 그대로, 틀린 자리 쉼표 · 쉼표만 · 소수 5자리는 거부 */
-{ const cases = [[500000.0004, 200, 2, 500000.0004], ['500000.0004', 200, 2, 500000.0004], ['500,000.0004', 200, 2, 500000.0004], ['500,000', 200, 1, 500000], [500000.00004, 400], ['500000.00004', 400], ['5,00,000', 400], ['50,0000', 400], [',', 400], ['1,000,', 400], ['1e5', 400], [1e-7, 400], ['.5', 400]], got = [];
+{ const cases = [[500000.0004, 200, 2, '500000.0004'], ['500000.0004', 200, 2, '500000.0004'], ['500,000.0004', 200, 2, '500000.0004'], ['500,000', 200, 1, '500000'], [500000.00004, 400], ['500000.00004', 400], ['5,00,000', 400], ['50,0000', 400], [',', 400], ['1,000,', 400], ['1e5', 400], [1e-7, 400], ['.5', 400]], got = [];
   for (const [v, want, n, amt] of cases) { [st, j] = await draft(A1, 'f_exp', '소수 · 쉼표', { amt: v, use: 'x' }); got.push(st === want && (st !== 200 || (j.doc.steps.length === n && j.doc.body.amt === amt)) ? 1 : [v, st, j.doc && j.doc.steps.length, j.doc && j.doc.body.amt]); if (j.id) await wd(A1, j.id); }
   ck(got.every(x => x === 1), 'S61-01 500,000.0004(숫자 · 글 · 자리 쉼표)는 그대로 저장되고 마지막 결재가 남음(2단계), 500,000은 전결(1단계), 소수 5자리 · 틀린 쉼표 · 쉼표만 · 지수 표기는 400', got.filter(x => x !== 1));
   [st, j] = await call(A1, 'POST', 'apv/line', { form: 'f_exp', body: { amt: '500,000.0004' } }); const [, j5] = await call(A1, 'POST', 'apv/line', { form: 'f_exp', body: { amt: '5,00,000' } });
@@ -281,6 +281,60 @@ await call(H1, 'POST', 'apv/deleg', { to: '' });
   const after = sq.prepare(`SELECT card, ckey FROM msgs WHERE ch=? AND del=0`).all('a:' + P1.id).map(r => ({ c: JSON.parse(r.card), k: r.ckey || '' })), left = after.filter(x => x.k.endsWith(':d:' + H1.id) && x.c.st === 'todo'), other = after.filter(x => x.c.doc.startsWith('q_other') && x.c.st === 'todo');
   ck(left.length === 0 && other.length === 320, 'S61-04 다른 알림 320장이 쌓인 뒤 위임 해제 → 이 위임의 카드는 모두 닫히고 다른 카드는 그대로', [left.length, other.length]);
   sq.prepare(`DELETE FROM msgs WHERE id LIKE 'm_other%'`).run(); for (const id of ids) sq.prepare(`UPDATE apv_docs SET st='wd' WHERE id=?`).run(id); }
+/* 10-5. GPT 62차 조치(3.45.3) */
+SKEW += 61 * 60e3; await call(AD, 'GET', 'sync?ev=0&cv=');
+/* S62-01 금액은 소수 글로 저장 · 비교 — 10조 근처에서도 소수 넷째 자리가 그대로 */
+{ const SPJ = { fields: [{ k: 'amt', label: '금액', type: 'num', req: 1 }], depth: 2, jeon: { k: 'amt', max: '9,999,999,999,999' } };
+  [st, j] = await call(AD, 'POST', 'admin/forms', { nm: '큰 금액 품의', spec: SPJ }); let FJ = j.id; ck(st === 200 && j.spec.jeon.max === '9999999999999', 'S62-01 전결 기준 금액도 소수 글로 저장(자리 쉼표는 빼고)', [st, j.spec && j.spec.jeon]);
+  if (!FJ) { [st, j] = await call(AD, 'POST', 'admin/forms', { nm: '큰 금액 품의', spec: Object.assign({}, SPJ, { jeon: { k: 'amt', max: 9999999999999 } }) }); FJ = j.id; }   // 3.45.2 서버와 견줄 때: 글로 된 기준을 받지 않으므로 숫자로 만들어 아래 항목을 이어서 확인
+  const bad = []; for (const mx of ['1,00', 'abc', 1e14, 1e12, '0.00005', true, '10000000000000.0001']) bad.push((await call(AD, 'POST', 'admin/forms', { nm: '틀린 기준', spec: Object.assign({}, SPJ, { jeon: { k: 'amt', max: mx } }) }))[0]);
+  ck(bad.every(x => x === 400), 'S62-01 전결 기준에 틀린 쉼표 · 글자 · 범위 밖 · 소수 5자리 · 참 → 400', bad);
+  const cases = [['9999999999999.0001', 200, 2, '9999999999999.0001'], ['9,999,999,999,999.0001', 200, 2, '9999999999999.0001'], ['9999999999999', 200, 1, '9999999999999'], ['9999999999998.9999', 200, 1, '9999999999998.9999'], ['9999999999999.0000', 200, 1, '9999999999999'],
+    ['10000000000000', 200, 2, '10000000000000'], [1e13, 400], [9999999999999, 400], ['10000000000000.0001', 400], ['99999999999999', 400], [9999999999999.0001, 400], [123456789012.5, 400], [100000000000, 400], [99999999999, 200, 1, '99999999999'], [12345678901.1234, 200, 1, '12345678901.1234'], ['0500000.5000', 200, 1, '500000.5'], ['0.0001', 200, 1, '0.0001'], ['0', 200, 1, '0']], got = [];
+  for (const [v, want, n, amt] of cases) { [st, j] = await draft(A1, FJ, '상한 근처', { amt: v }); got.push(st === want && (st !== 200 || (j.doc.steps.length === n && j.doc.body.amt === amt)) ? 1 : [v, st, j.doc && j.doc.steps.length, j.doc && j.doc.body.amt, j.err]); if (j.id) await wd(A1, j.id); }
+  ck(got.every(x => x === 1), 'S62-01 9,999,999,999,999.0001은 그대로 저장되고 마지막 결재가 남음(2단계) · 기준 이하(…999 · …998.9999)는 전결 · 10조 초과와 1,000억 이상의 숫자형(소수를 잃을 수 있음)은 400', got.filter(x => x !== 1));
+  [st, j] = await draft(A1, FJ, '숫자형 큰 소수', { amt: 9999999999999.0001 }); ck(st === 400 && /글/.test(j.err || ''), 'S62-01 큰 금액을 숫자형으로 보내면 「글로 보내 달라」는 안내와 함께 400(소수를 잃은 값을 조용히 받지 않음)', [st, j.err]);
+  [st, j] = await call(A1, 'POST', 'apv/line', { form: FJ, body: { amt: '9,999,999,999,999.0001' } }); const [, j2] = await call(A1, 'POST', 'apv/line', { form: FJ, body: { amt: '9999999999999' } });
+  ck(!!j.steps && !!j2.steps && j.steps.length === 2 && j.jeon === 0 && j2.steps.length === 1 && j2.jeon === 1, 'S62-01 결재선 미리 보기도 같은 비교(…999.0001은 2단계, …999는 전결)', [j.steps && j.steps.length, j.jeon, j2.steps && j2.steps.length, j2.jeon]);
+  /* 올리기 → 회수 → 문서에 저장된 값 그대로 다시 올리기 */
+  [st, j] = await draft(A1, FJ, '다시 올리기', { amt: '9,999,999,999,999.0001' }); const R1 = j.id; await wd(A1, R1); const [, jr] = await call(A1, 'GET', 'apv/docs/' + R1);
+  [st, j] = await draft(A1, FJ, '다시 올리기', jr.doc.body, undefined, { prev: R1 }); ck(st === 200 && jr.doc.body.amt === '9999999999999.0001' && !!j.doc && j.doc.body.amt === '9999999999999.0001' && j.doc.steps.length === 2 && j.doc.prev === R1, 'S62-01 회수한 문서의 값 그대로 다시 올려도 금액 · 두 단계가 그대로', [st, jr.doc.body, j.doc && j.doc.steps.length]); if (j.id) await wd(A1, j.id);
+  /* 예전 자료(숫자로 저장된 금액 · 숫자로 저장된 전결 기준)의 읽기와 다시 올리기 */
+  SKEW += 61 * 60e3; await call(AD, 'GET', 'sync?ev=0&cv=');
+  [st, j] = await draft(A1, 'f_exp', '예전 숫자 자료', { amt: '500000.0004', use: 'x' }); const R2 = j.id || ''; await wd(A1, R2); sq.prepare(`UPDATE apv_docs SET body=? WHERE id=?`).run(JSON.stringify({ amt: 500000.0004, use: 'x' }), R2);
+  const fx = JSON.parse(sq.prepare(`SELECT spec FROM apv_forms WHERE id='f_exp'`).get().spec), [, jo] = await call(A1, 'GET', 'apv/docs/' + R2); [st, j] = await draft(A1, 'f_exp', '예전 숫자 자료', jo.doc.body, undefined, { prev: R2 });
+  ck(typeof fx.jeon.max === 'number' && !!jo.doc && jo.doc.body.amt === 500000.0004 && st === 200 && j.doc.body.amt === '500000.0004' && j.doc.steps.length === 2, 'S62-01 예전에 숫자로 저장된 금액 · 기준(숫자 500000)도 읽히고, 다시 올리면 같은 금액 · 두 단계', [typeof fx.jeon.max, jo.doc && jo.doc.body, st, j.doc && j.doc.body, j.doc && j.doc.steps.length]); if (j.id) await wd(A1, j.id);
+  await call(AD, 'POST', `admin/forms/${FJ}/del`); }
+/* S62-02 위임 요청 카드를 넣는 순간에 승인 · 회수 · 위임 해제가 이미 끝났으면 카드가 생기지 않음 */
+SKEW += 61 * 60e3; await call(AD, 'GET', 'sync?ev=0&cv=');
+{ const mk = async ttl => (await draft(A1, 'f_exp', ttl, { amt: 2000000, use: 'x' }, [{ kind: 'apv', uids: [H1.id] }]))[1].id, todoHas = async (U, id) => (await call(U, 'GET', 'apv/docs?box=todo'))[1].docs.some(d => d.id === id);
+  const RE = /SELECT id, card, ckey FROM msgs WHERE ch=\?/;   // apvDelegCards: 대기 문서 목록을 읽은 뒤 · 카드를 넣기 직전
+  await call(H1, 'POST', 'apv/deleg', { to: '' });
+  /* (가) 카드 넣기 직전에 맡긴 사람이 승인 — 전에 닫힌 옛 카드가 있는 경우 */
+  const K1 = await mk('겹침: 승인'); await call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 864e5 }); await call(H1, 'POST', 'apv/deleg', { to: '' }); const old1 = openCards(P1, H1, K1);
+  { let hit = 0, s2 = 0; HOOK = { re: RE, fn: async () => { HOOK = null; hit++; [s2] = await act(H1, K1, 'ok'); } }; [st, j] = await call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 864e5 }); HOOK = null;
+    const oc = openCards(P1, H1, K1); ck(hit === 1 && st === 200 && s2 === 200 && old1.length === 1 && old1[0].c.st === 'skip' && oc.length === 1 && oc[0].c.st === 'skip' && !(await todoHas(P1, K1)), 'S62-02 카드 넣기 직전에 승인이 끝남 → 열린 요청 카드가 생기지 않음(닫힌 옛 카드는 그대로 한 장) · 결재할 문서에도 없음', [hit, st, s2, oc.map(x => x.c.st)]); }
+  await call(H1, 'POST', 'apv/deleg', { to: '' });
+  /* (나) 카드 넣기 직전에 기안자가 회수 */
+  const K2 = await mk('겹침: 회수');
+  { let hit = 0, s2 = 0; HOOK = { re: RE, fn: async () => { HOOK = null; hit++; [s2] = await wd(A1, K2); } }; [st, j] = await call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 864e5 }); HOOK = null;
+    const oc = openCards(P1, H1, K2); ck(hit === 1 && st === 200 && s2 === 200 && !oc.some(x => x.c.st === 'todo') && !(await todoHas(P1, K2)), 'S62-02 카드 넣기 직전에 회수가 끝남 → 열린 요청 카드가 생기지 않음', [hit, st, s2, oc.map(x => x.c.st)]); }
+  await call(H1, 'POST', 'apv/deleg', { to: '' });
+  /* (다) 카드 넣기 직전에 위임 해제 */
+  const K3 = await mk('겹침: 해제');
+  { let hit = 0, s2 = 0; HOOK = { re: RE, fn: async () => { HOOK = null; hit++; [s2] = await call(H1, 'POST', 'apv/deleg', { to: '' }); } }; [st, j] = await call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 864e5 }); HOOK = null;
+    const oc = openCards(P1, H1, K3), [, jd] = await call(P1, 'GET', 'apv/deleg'); ck(hit === 1 && st === 200 && s2 === 200 && !oc.some(x => x.c.st === 'todo') && !(await todoHas(P1, K3)) && !jd.tome.some(x => x.uid === H1.id), 'S62-02 카드 넣기 직전에 위임 해제가 끝남 → 열린 요청 카드가 생기지 않음 · 위임도 없음', [hit, st, s2, oc.map(x => x.c.st), jd.tome.length]); }
+  let K4 = '';
+  /* (라) 문서를 올리는 도중(결재자 · 대리인 카드를 넣기 직전)에 위임 해제 · 회수 */
+  await call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 864e5 });
+  { let hit = 0; HOOK = { re: /INSERT INTO msgs[\s\S]*apv_deleg g/, fn: async () => { HOOK = null; hit++; await call(H1, 'POST', 'apv/deleg', { to: '' }); } }; K4 = await mk('겹침: 올리는 중 해제'); HOOK = null;
+    const oc = openCards(P1, H1, K4), mine = (await cardsOf(H1, K4)); ck(hit === 1 && !!K4 && oc.length === 0 && mine.length === 1 && mine[0].st === 'todo' && !(await todoHas(P1, K4)) && await todoHas(H1, K4), 'S62-02 문서를 올리는 도중 대리인 카드를 넣기 직전에 위임 해제 → 대리인 카드는 생기지 않고 본인 카드만', [hit, oc.length, mine.map(c => c.st)]); }
+  { let hit = 0, s2 = 0; HOOK = { re: /INSERT INTO msgs[\s\S]*WHERE EXISTS \(SELECT 1 FROM apv_docs d JOIN apv_acts a/, fn: async () => { HOOK = null; hit++; const id = sq.prepare(`SELECT id FROM apv_docs ORDER BY t DESC, rowid DESC LIMIT 1`).get().id; [s2] = await wd(A1, id); } }; const K5 = await mk('겹침: 올리는 중 회수'); HOOK = null;
+    const mine = await cardsOf(H1, K5); ck(hit === 1 && s2 === 200 && !!K5 && !mine.some(c => c.st === 'todo') && !(await todoHas(H1, K5)), 'S62-02 문서를 올리는 도중 결재자 카드를 넣기 직전에 회수 → 열린 요청 카드가 생기지 않음', [hit, s2, mine.map(c => c.st)]); }
+  /* (마) 겹치지 않는 보통 흐름은 그대로: 위임 저장 → 카드 한 장, 대신 승인 */
+  const K6 = await mk('보통 흐름'); [st] = await call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 864e5 }); const oc6 = openCards(P1, H1, K6), [s6, j6] = await act(P1, K6, 'ok', '', H1.id);
+  ck(st === 200 && oc6.length === 1 && oc6[0].c.st === 'todo' && s6 === 200 && j6.doc.st === 'done' && openCards(P1, H1, K6)[0].c.st === 'ok', 'S62-02 겹치지 않으면 예전대로: 위임 저장 → 요청 카드 한 장 → 대신 승인 → 카드 닫힘', [st, oc6.map(x => x.c.st), s6]);
+  await call(H1, 'POST', 'apv/deleg', { to: '' }); for (const id of [K3, K4]) if (id) await act(H1, id, 'ok'); }
 /* 11. 시연 자료: 가상 직원이 몇 초 뒤 스스로 처리 */
 [st] = await call(AD, 'POST', 'admin/seed'); ck(st === 200, '시연 자료 넣기', st);
 [st, j] = await call(AD, 'GET', 'apv/docs?box=todo'); ck(j.docs.length === 1 && j.docs[0].fnm === '단체 특가 운임', '시연: 관리자가 합의할 문서 1건', j.docs && j.docs.map(d => d.ttl));

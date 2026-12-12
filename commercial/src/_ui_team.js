@@ -212,8 +212,10 @@ function usIssued(x,pw,head,rc,first){const t=`SkyDesk Commercial 계정\n이름
   $('usIssCp').onclick=()=>clip(t).then(()=>{$('usIssCp').textContent='복사됨';}).catch(()=>{});}
 function renderTeam(){teamUI();if(!$('tmUsers').hidden)renderUsers();if(!$('tmRecent').hidden)$('tmRecentList').innerHTML=recentHTML(60);}
 function tmTabSet(v){$('tmAcct').hidden=v!=='acct';if(v==='acct')renderAcct();$('tmLink').hidden=v!=='link';$('tmUsers').hidden=v!=='users';$('tmRecent').hidden=v!=='recent';$('tmTab').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));renderTeam();}
-function openTeam(tab){/* 3.45.2: 도움말 · 인쇄 미리 보기가 열린 채 설정 창을 열면 그 뒤에 가려져 「반응 없음」으로 보였음 → 먼저 닫음 */try{if(!$('help').hidden)helpHide();if(!$('prn').hidden)closePrn();}catch(e){}$('team').hidden=false;$('usIss').hidden=true;tmTabSet(tab||'link');}
-function closeTeam(){$('team').hidden=true;fillRev();if(!$('dash').hidden)renderDash();else if(!$('entry').hidden)renderEntry();else refresh();}
+function openTeam(tab){/* 3.45.2: 도움말 · 인쇄 미리 보기가 열린 채 설정 창을 열면 그 뒤에 가려져 「반응 없음」으로 보였음 → 먼저 닫음 */try{if(!$('help').hidden)helpHide();if(!$('prn').hidden)closePrn();}catch(e){}
+  /* 3.45.3: 작은 창(변경 이력 · 대체편 등, z 130)이 열린 채 설정을 열면 그 창 뒤에 깔렸음 → 그때만 설정 창을 그 위로 올림(닫을 때 되돌림) */
+  try{$('team').style.zIndex=ovOpen().some(x=>x.id!=='team'&&(+getComputedStyle(x).zIndex||0)>=130)?'134':'';}catch(e){}$('team').hidden=false;$('usIss').hidden=true;tmTabSet(tab||'link');}
+function closeTeam(){$('team').hidden=true;$('team').style.zIndex='';fillRev();if(!$('dash').hidden)renderDash();else if(!$('entry').hidden)renderEntry();else refresh();}
 function initTeam(){
   $('dsClose').addEventListener('click',()=>{closeDash();histPush('');});$('dsEntry').addEventListener('click',()=>{if(POP&&popNo('entry')){popMain('entry');return;}$('dash').hidden=true;tipHide();openEntry();histPush('');});
   $('dsTab').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>dsTabSet(b.dataset.v)));
@@ -225,7 +227,7 @@ function initTeam(){
   $('tgTbl').addEventListener('change',e=>{const t=e.target;if(!t.dataset.rk)return;const item=$('tgItem').value,p=t.dataset.rk.split('–');if(!canEdit(p[0],p[1])||(item==='rev'&&!canRev()))return;const v=t.value===''?null:Math.max(0,+t.value);setTgt(t.dataset.rk,t.dataset.ym,{[item]:v==null?null:item==='rev'?Math.round(v*1e6):v});t.classList.toggle('has',t.value!=='');dirty();$('tgMsg').textContent=`저장됨 · 입력 칸 ${$('tgTbl').querySelectorAll('input.has').length}개 · 단위 ${item==='lf'?'%':item==='pax'?'명':'백만원'}`;});
   window.addEventListener('resize',()=>{if(!$('dash').hidden&&!$('dsMain').hidden){clearTimeout(ds.rt);ds.rt=setTimeout(renderDash,200);}});
   // 팀 공유 · 사용자
-  $('teamBtn').addEventListener('click',()=>{if(!$('team').hidden){closeTeam();return;}openTeam();});$('enWho').addEventListener('click',()=>openTeam());$('tmClose').addEventListener('click',closeTeam);
+  $('teamBtn').addEventListener('click',()=>{if(!$('team').hidden){const L=ovOpen(1);if(L[L.length-1]===$('team')){closeTeam();return;}try{if(!$('help').hidden)helpHide();}catch(e){}return;}openTeam();});   /* 3.45.3: 설정 창이 도움말에 가려 있을 때는 닫지 않고 도움말을 걷어 설정 창을 보여 줌 */$('enWho').addEventListener('click',()=>openTeam());$('tmClose').addEventListener('click',closeTeam);
   $('tmTab').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>tmTabSet(b.dataset.v)));
   if(!canDir()){$('hbPick').disabled=true;$('hbMsg').textContent='이 화면(또는 브라우저)에서는 공유 폴더를 사용할 수 없습니다. PC에 저장한 프로그램 파일을 크롬이나 엣지로 열어 주세요. 그동안은 「예약 입력 → 엑셀 · 파일 · 집계」의 「파일로 주고받기」를 사용할 수 있습니다.';}
   $('hbPick').addEventListener('click',async()=>{if(!u().me||(lgHasAcc()&&!loggedIn())){if(lgHasAcc()){teamUI('먼저 로그인해 주세요.',1);return;}return lgFromHub(true);}try{const h=await window.showDirectoryPicker({mode:'readwrite',id:'twhub'});await hubLink(h);}catch(e){if(e&&e.name!=='AbortError')teamUI('폴더를 열지 못했습니다. 쓰기 권한이 있는 폴더인지 확인해 주세요.',1);}});

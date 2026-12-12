@@ -76,7 +76,7 @@ async def main():
         await A.click('#anGo');await A.wait_for_function("document.getElementById('mgDlg').hidden",timeout=10000);await A.wait_for_timeout(400)
         st,j=await A.evaluate(api,['GET','apv/docs?box=mine']);d=[x for x in j['docs'] if x['ttl']=='경계 금액'][0];st,j=await A.evaluate(api,['GET','apv/docs/'+d['id']])
         await A.click('.aprow');await A.wait_for_selector('.apdoc');shown=await A.evaluate("[...document.querySelectorAll('.apfld tr')].map(x=>x.innerText.replace(/\\s+/g,' ')).find(x=>x.includes('금액'))||''");await A.click('#apX')
-        chk(j['doc']['body']['amt']==500000.0004 and len(j['doc']['steps'])==2 and '500,000.0004' in shown,'S61-01 저장된 문서: 금액 500,000.0004 · 마지막 결재(본부장) 남음 · 문서 보기에도 넷째 자리까지 표시',[j['doc']['body'],len(j['doc']['steps']),shown])
+        chk(j['doc']['body']['amt']=='500000.0004' and len(j['doc']['steps'])==2 and '500,000.0004' in shown,'S61-01 저장된 문서: 금액 500,000.0004 · 마지막 결재(본부장) 남음 · 문서 보기에도 넷째 자리까지 표시',[j['doc']['body'],len(j['doc']['steps']),shown])
         # 두 번째 실제 사용자(휴대폰): ID 발급 → 로그인
         st,j=await A.evaluate(api,['POST','admin/users',{'lid':'sd0102','nm':'김지점','dept':'영업기획팀','role':'E'}]);tmp=j.get('tmp');kid=j.get('id');chk(st==200 and bool(tmp),'ID 발급',[st,j])
         B=await page(390,844,True);await B.evaluate("go('msg')");await B.wait_for_timeout(300)
@@ -166,6 +166,27 @@ async def main():
         st,j=await B.evaluate(api,['GET','apv/forms']);chk(any(f['nm']=='출장 신청' for f in j['forms']),'B: 새 양식을 바로 쓸 수 있음')
         # 꾸미기(어두운 화면)에서도 보임
         await A.click('#mgSide [data-act="vapv"]');await A.wait_for_selector('.aptabs');await A.screenshot(path='/tmp/shot138_box.jpg',type='jpeg',quality=80)
+        # 3.45.3(S62-01): 전결 기준이 9,999,999,999,999원인 양식 — 화면에서 9,999,999,999,999.0001을 넣으면 미리 보기 · 저장 · 문서 보기 · 다시 올리기 모두 소수 넷째 자리와 마지막 결재가 남음
+        await A.click('[data-act="org"]');await A.wait_for_selector('#gApF table');await A.click('#afNew');await A.wait_for_selector('#afS');await A.fill('#afN','큰 금액 품의');await A.fill('#afF [data-l]','금액')
+        await A.evaluate("(()=>{const s=document.querySelector('#afF .apfr [data-t]');s.value='num';s.dispatchEvent(new Event('change',{bubbles:true}));})()");await A.wait_for_timeout(150)
+        await A.select_option('#afJk',index=1);await A.fill('#afJm','9,999,999,999,999');await A.select_option('#afD','2');await A.click('#afS');await A.wait_for_selector('#gApF table',timeout=10000);await A.wait_for_timeout(300)
+        r=await A.evaluate("[...document.querySelectorAll('#gApF tr')].map(x=>x.innerText.replace(/\\s+/g,' ')).find(x=>x.includes('큰 금액 품의'))||''");st,j=await A.evaluate(api,['GET','admin/forms']);fj=[f for f in j['forms'] if f['nm']=='큰 금액 품의'];K=fj[0]['spec']['fields'][0]['k'] if fj else 'amt'
+        chk('9,999,999,999,999 이하' in r and len(fj)==1 and fj[0]['spec']['jeon']['max']=='9999999999999','S62-01 양식의 전결 기준 9,999,999,999,999 저장 → 표에 그대로 · 서버에는 소수 글로',[r,fj and fj[0]['spec'].get('jeon')])
+        await A.evaluate("[...document.querySelectorAll('#gApF [data-fe]')].find(b=>b.closest('tr').innerText.includes('큰 금액 품의')).click()");await A.wait_for_selector('#afS');v=await A.input_value('#afJm');chk(v=='9,999,999,999,999','S62-01 양식 고치기 창에도 기준 금액이 그대로',v);await A.click('#mgDx')
+        await A.click('#mgHead [data-act="apvnew"]');await A.wait_for_selector('#anGo');await A.select_option('#anF',label='큰 금액 품의');await A.wait_for_function("document.querySelectorAll('#anL .apstp').length==2",timeout=8000)
+        await A.click(f'[data-k="{K}"]');await A.keyboard.type('9999999999999');await A.click('#anT');await A.wait_for_function("document.querySelectorAll('#anL .apstp').length==1",timeout=8000);v0=await A.input_value(f'[data-k="{K}"]')
+        await A.click(f'[data-k="{K}"]');await A.keyboard.press('End');await A.keyboard.type('.0001');await A.click('#anT');await A.keyboard.type('상한 근처 금액');await A.wait_for_function("document.querySelectorAll('#anL .apstp').length==2",timeout=8000)
+        v1=await A.input_value(f'[data-k="{K}"]');n1=await A.evaluate("document.querySelectorAll('#anL .apstp').length")
+        chk(v0=='9,999,999,999,999' and v1=='9,999,999,999,999.0001' and n1==2,'S62-01 금액 9,999,999,999,999 → 전결(1단계), .0001을 더하고 다른 칸으로 옮겨도 값이 그대로 · 미리 보기 2단계',[v0,v1,n1])
+        await A.click('#anGo');await A.wait_for_function("document.getElementById('mgDlg').hidden",timeout=10000);await A.wait_for_timeout(400)
+        st,j=await A.evaluate(api,['GET','apv/docs?box=mine']);d=[x for x in j['docs'] if x['ttl']=='상한 근처 금액'][0];st,j=await A.evaluate(api,['GET','apv/docs/'+d['id']])
+        await A.click('.aprow');await A.wait_for_selector('.apdoc');shown=await A.evaluate("[...document.querySelectorAll('.apfld tr')].map(x=>x.innerText.replace(/\\s+/g,' ')).find(x=>x.includes('금액'))||''")
+        chk(j['doc']['body'][K]=='9999999999999.0001' and len(j['doc']['steps'])==2 and '9,999,999,999,999.0001' in shown,'S62-01 저장된 문서: 금액 9,999,999,999,999.0001 · 두 단계 · 문서 보기에도 넷째 자리까지',[j['doc']['body'],len(j['doc']['steps']),shown])
+        await A.click('#apWd');await A.click('#cfmOk');await A.wait_for_function("document.querySelector('.apdh .apst').textContent==='회수'",timeout=10000);await A.click('#apRedo');await A.wait_for_selector('#anGo');await A.wait_for_function("document.querySelectorAll('#anL .apstp').length==2",timeout=8000)
+        v2=await A.input_value(f'[data-k="{K}"]');await A.click('#anGo');await A.wait_for_function("document.getElementById('mgDlg').hidden",timeout=10000);await A.wait_for_timeout(400)
+        st,j=await A.evaluate(api,['GET','apv/docs?box=mine']);ds=[x for x in j['docs'] if x['ttl']=='상한 근처 금액' and x['st']=='run'];st,j=await A.evaluate(api,['GET','apv/docs/'+ds[0]['id']]) if ds else (0,{})
+        chk(v2=='9,999,999,999,999.0001' and len(ds)==1 and j['doc']['body'][K]=='9999999999999.0001' and len(j['doc']['steps'])==2 and j['doc']['prev']==d['id'],'S62-01 회수 → 고쳐서 다시 올리기: 금액 칸에 그대로 · 다시 올린 문서도 같은 금액 · 두 단계',[v2,len(ds),j.get('doc',{}).get('body')])
+        if ds:await A.evaluate(api,['POST','apv/docs/'+ds[0]['id']+'/withdraw',{}])
         # 서버가 꺼진 곳(시연판): 결재 묶음 없음
         C=await page(1280,800,False,f'http://localhost:{PORT+1}/');await C.evaluate("go('msg')");await C.wait_for_timeout(800)
         chk(await C.evaluate("!document.querySelector('#mgSide .gapv')&&!!document.querySelector('#mgSide .mgci')"),'서버 없는 시연판: 결재 묶음이 나오지 않고 기존 화면 그대로')

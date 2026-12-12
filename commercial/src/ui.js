@@ -689,19 +689,30 @@ function go(t){
     else if(t==='msg')msgOpen();}
   syncTabs();histPush('');}
 /* ── 브라우저 「뒤로」: 화면 이동 · 도움말 · 영상을 방문 기록에 남겨, 뒤로 누르면 사이트를 나가지 않고 앞 화면으로 ── */
-const HIST={on:0,pop:0,skip:0};
-function histPush(ov){if(!HIST.on||HIST.pop)return;try{const pg=curPage(),c=history.state||{};ov=ov||'';if(c.sd&&!c.root&&c.pg===pg&&(c.ov||'')===ov)return;history.pushState({sd:1,pg,ov},'');}catch(e){}}
+const HIST={on:0,pop:0,skip:0,n:0,cur:null};
+function histPush(ov){if(!HIST.on||HIST.pop)return;try{const pg=curPage(),c=history.state||{};ov=ov||'';if(c.sd&&!c.root&&c.pg===pg&&(c.ov||'')===ov)return;const st={sd:1,pg,ov,i:++HIST.n};history.pushState(st,'');HIST.cur=st;}catch(e){}}
 function histOvOff(ov){if(HIST.pop)return;try{const c=history.state||{};if(c.sd&&c.ov===ov){HIST.skip=1;history.back();}}catch(e){}}
 function helpHide(){$('help').hidden=true;histOvOff('help');}
-function histInit(){try{history.replaceState({sd:1,root:1},'');HIST.on=1;history.pushState({sd:1,pg:curPage(),ov:''},'');}catch(e){return;}
-  window.addEventListener('popstate',e=>{if(HIST.skip){HIST.skip=0;return;}const s=e.state||{};HIST.pop=1;
-    try{if(!$('vid').hidden&&s.ov!=='vid')vidClose();
-      if(!$('help').hidden&&s.ov!=='help'&&s.ov!=='vid')$('help').hidden=true;
-      if(!$('brf').hidden&&s.ov!=='brf')brfClose();
-      if(!$('rrDlg').hidden&&s.ov!=='rr')rrClose();
-      if(!$('gpDlg').hidden&&s.ov!=='gp')gpClose();
-      if(!$('sfaDlg').hidden&&s.ov!=='sfa')sfaClose();
-      if(!$('team').hidden)closeTeam();if(!$('prn').hidden)closePrn();if(!$('cfm').hidden&&typeof cfmDone==='function'&&cfmDone)cfmDone(false);
+/* ── 겹친 창(3.45.3 · S62-03): 「뒤로」와 Esc는 지금 맨 위에 보이는 창 하나만 닫음 — 그 아래 창과 화면은 그대로 ──
+   맨 위 = 열려 있는 창 가운데 z-index가 가장 큰 것(같으면 문서에서 뒤에 있는 것). 예약 입력 · 대시보드는 「화면」이라 뒤로에서는 창으로 세지 않음(화면 이동으로 처리) */
+const OVC={vid:()=>vidClose(),help:()=>helpHide(),brf:()=>brfClose(),rrDlg:()=>rrClose(),gpDlg:()=>gpClose(),sfaDlg:()=>sfaClose(),team:()=>closeTeam(),prn:()=>closePrn(),histDlg:()=>closeHist(),altDlg:()=>closeAlt(),gdlg:()=>closeG(),aogDlg:()=>closeAog(),mkcDlg:()=>mkcClose(),mgDlg:()=>msgDlgX(),cfm:()=>{if(typeof cfmDone==='function'&&cfmDone)cfmDone(false);},entry:()=>{closeEntry();histPush('');},dash:()=>{closeDash();histPush('');}},
+  OVK={vid:'vid',help:'help',brf:'brf',rrDlg:'rr',gpDlg:'gp',sfaDlg:'sfa'};   // 방문 기록에 남는 창: 창 id → 기록의 ov 값
+function ovOpen(pages){return [...document.querySelectorAll('.help,.gdlg,.mgdlg,.hzbox')].filter(e=>!e.hidden&&e.id&&(pages||(e.id!=='entry'&&e.id!=='dash'))).map((e,i)=>({e,i,z:+getComputedStyle(e).zIndex||0})).sort((a,b)=>a.z-b.z||a.i-b.i).map(x=>x.e);}   // 아래 → 위
+function ovClose(e){const f=OVC[e.id];try{if(f)f();else e.hidden=true;}catch(err){console.error(err);}return e.hidden;}
+/* Esc: 창이 둘 이상 겹쳐 있을 때 맨 위 창부터. 창이 하나일 때와 확인 창 · 둘러보기 · 로그인 화면 · 열린 작은 메뉴는 저마다의 처리에 맡김 */
+function ovEsc(e){if(e.key!=='Escape'||e.defaultPrevented)return;try{if(!$('cfm').hidden||(typeof TS!=='undefined'&&TS)||!$('login').hidden||document.querySelector('.memenu:not([hidden]),.mgpop:not([hidden])'))return;
+    const L=ovOpen(1);if(L.length<2)return;e.stopImmediatePropagation();e.preventDefault();ovClose(L[L.length-1]);}catch(err){console.error(err);}}
+function histInit(){try{const r={sd:1,root:1,i:0};history.replaceState(r,'');HIST.on=1;HIST.n=0;const st={sd:1,pg:curPage(),ov:'',i:++HIST.n};history.pushState(st,'');HIST.cur=st;}catch(e){return;}
+  window.addEventListener('keydown',ovEsc,true);
+  window.addEventListener('popstate',e=>{const s=e.state||{},prev=HIST.cur||{};if(HIST.skip){HIST.skip=0;HIST.cur=s;return;}HIST.pop=1;
+    try{const fwd=s.sd&&(s.i||0)>(prev.i||0);
+      if(!fwd&&$('login').hidden){const L=ovOpen(),top=L[L.length-1];
+        if(top){   /* 열린 창이 있으면 맨 위 하나만 닫고 끝 — 화면은 옮기지 않음 */
+          const own=OVK[top.id]&&prev.ov===OVK[top.id];ovClose(top);
+          if(own){HIST.cur=s;return;}   /* 그 창을 열 때 남긴 기록에서 물러난 것 — 기록과 화면이 맞음 */
+          try{history.pushState(prev.sd?prev:{sd:1,pg:curPage(),ov:'',i:++HIST.n},'');HIST.cur=history.state;}catch(err){}return;}}   /* 기록에 남기지 않는 창(설정 · 변경 이력 · 인쇄 미리 보기 등): 물러난 한 칸을 되돌려 지금 화면에 머묾 */
+      else if(s.pg&&s.pg!==curPage())ovOpen().slice().reverse().forEach(x=>ovClose(x));   /* 「앞으로」로 다른 화면에 갈 때만 열린 창을 닫고 이동(같은 화면이면 창은 그대로 두고 도움말만 다시 엶) */
+      HIST.cur=s;
       if(s.root){noticeMsg('뒤로를 한 번 더 누르면 SkyDesk에서 나갑니다.');return;}
       if(!s.sd)return;
       if(s.pg&&s.pg!==curPage())go(s.pg);
