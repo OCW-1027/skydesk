@@ -179,9 +179,9 @@ function schMig(d,f){f=f||defaultDB();/* 3.29.4: 2026-12-01 운항 시작 노선
     ['MFM','GUM','UKB','KIX'].forEach(c=>{if(!d.stn[c]&&STN0[c])d.stn[c]={n:STN0[c][0],z:STN0[c][1],kr:STN0[c][2]?1:0};});
     d.schV=1;return d;}
 /* 3.44.18(S56-02): 마이 바차트 보기 — 이름이 없거나 겹치는 항목(옛 백업 등)에 정해진 규칙으로 이름을 붙여, 어느 창에서 읽어도 같은 이름 → 보기 단위 합치기 유지 */
-function viewsFix(v){if(!Array.isArray(v))return [];const out=[],seen=new Set();let n=0;
-  for(const x of v){if(!x||typeof x!=='object'||Array.isArray(x))continue;let nm=typeof x.name==='string'&&x.name.trim()?x.name:'';
-    if(!nm||seen.has(nm)){const b=nm||'이름 없는 보기';do{n++;nm=b+' ('+n+')';}while(seen.has(nm));out.push(Object.assign({},x,{name:nm}));}else out.push(x);seen.add(nm);}
+function viewsFix(v){if(!Array.isArray(v))return [];const L=v.filter(x=>x&&typeof x==='object'&&!Array.isArray(x)),ok=x=>typeof x.name==='string'&&!!x.name.trim();
+  const keep=new Set(),seen=new Set();for(const x of L)if(ok(x)&&!seen.has(x.name)){seen.add(x.name);keep.add(x);}   // 3.44.19(S57-02): 사용자가 붙인 이름(각 이름의 첫 항목)을 먼저 모두 확보
+  const out=[];let n=0;for(const x of L){if(keep.has(x)){out.push(x);continue;}const b=ok(x)?x.name:'이름 없는 보기';let nm;do{n++;nm=b+' ('+n+')';}while(seen.has(nm));seen.add(nm);out.push(Object.assign({},x,{name:nm}));}
   return out;}
 function fillDefaults(d){
   const sv0=d.schV,f=defaultDB();for(const k in f)if(d[k]===undefined)d[k]=f[k];for(const k in f.cfg)d.cfg[k]=Object.assign({},f.cfg[k],d.cfg[k]);d.ui=Object.assign({},f.ui,d.ui);d.views=viewsFix(d.views);

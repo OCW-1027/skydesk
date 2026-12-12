@@ -120,7 +120,7 @@ function autoAssign(legs){
   return {n,fail};
 }
 /* ═════════ 영업 자료 ═════════ */
-const SF=['b','j','w','y','g','wl','tk','fr','rev','anc','dir','agt','con','tg','ly','au','fl','pc','pi','fc','fi','gsh'];
+const SF=['b','j','w','y','g','wl','tk','fr','rev','anc','dir','agt','con','tg','ly','au','fl','pc','pi','fc','fi','gsh'];const SALESF=SF;   // 3.44.19(S57-03): 화면 쪽(근무표 SF 상태)과 이름이 겹치지 않게 쓰는 이름
 /* ── 예시값(v3.5.1): 실제 자료가 없는 편에만. 노선 실력 · 요일 · 계절 · 출발까지 남은 일수(부킹 커브)를 반영해 현실적인 분포가 되게 함 ── */
 const tdayN=()=>Math.floor((Date.now()/60000+540)/1440);   // 오늘(한국 기준 날짜 번호)
 const SX_MON={1:-.07,2:-.03,3:-.06,4:-.01,5:.03,6:-.03,7:.06,8:.08,9:-.04,10:.04,11:-.06,12:.05};
@@ -224,13 +224,15 @@ const grpTie=(b,a)=>{const x=JSON.stringify(b),y=JSON.stringify(a);return x!==y&
    같은 시각이면: 같은 편집(e 같음)끼리만 다시 잠금 순번(xv)으로 최종본을 고르고, 서로 다른 편집이면 편집 번호로 정해 모든 창 · 팀이 같은 쪽을 고름 */
 const editId=()=>{try{const a=new Uint32Array(2);crypto.getRandomValues(a);return a[0].toString(36)+a[1].toString(36);}catch(e){return Math.random().toString(36).slice(2);}};
 const editU=(...o)=>Math.max(Date.now(),...o.map(x=>x&&x.u?x.u+1:0));
+/* 3.44.19(S57-01): 비교에 진 사본의 암호문으로 빈 칸을 채우는 것은 같은 편집(u · e 같음)의 실제 누락일 때만 — 열쇠를 기다리는 표시(xp)가 있는 대기본이나 다른 편집이면 채우지 않음(이미 지운 값이 되살아나지 않게) */
+const xFill=(b,a,F)=>!!b.x&&!a.x&&!b.xp&&(b.u||0)===(a.u||0)&&(b.e||'')===(a.e||'')&&(b.xv||0)>=(a.xv||0)&&!rvPlain(a,F);
 const recNewer=(b,a)=>{const bu=b.u||0,au=a.u||0;if(bu!==au)return bu>au;if((b.e||'')===(a.e||''))return (b.xv||0)>(a.xv||0);return String(b.e||'')>String(a.e||'');};
 function mergeShare(inc){let n=0;const S=inc.sales||{},M=inc.memo||{};
-  for(const k in S){const h=DB.sales[k]=DB.sales[k]||{};for(const sn in S[k]){const a=h[sn],b=S[k][sn];if(!a||recNewer(b,a)){if(a&&(b.u||0)>(a.u||0))ovwNote(k,sn,a,b);h[sn]=b;n++;stouch(k,sn,!!DB.ui.me&&b.by===DB.ui.me);}else if(b.x&&!a.x&&!b.xp&&(b.u||0)===(a.u||0)&&!rvPlain(a,RVF.sales)){a.x=b.x;stouch(k,sn,false);}}}
+  for(const k in S){const h=DB.sales[k]=DB.sales[k]||{};for(const sn in S[k]){const a=h[sn],b=S[k][sn];if(!a||recNewer(b,a)){if(a&&(b.u||0)>(a.u||0))ovwNote(k,sn,a,b);h[sn]=b;n++;stouch(k,sn,!!DB.ui.me&&b.by===DB.ui.me);}else if(xFill(b,a,RVF.sales)){a.x=b.x;stouch(k,sn,false);}}}
   for(const k in M){const a=DB.memo[k],b=M[k];if(!a||(b.u||0)>(a.u||0)){DB.memo[k]=b;n++;}}
   const G=inc.grp||{};for(const k in G){const a=DB.grp[k],b=G[k];if(b&&b.u>GRPCLK)GRPCLK=b.u;if(!a||(b.u||0)>(a.u||0)||((b.u||0)===(a.u||0)&&grpTie(b,a))){DB.grp[k]=b;n++;}}   // 저장 시각이 같으면 내용으로 정해 양쪽이 같은 기록을 고름(3.26.4)
-  const T=inc.tgt||{};for(const k in T){const a=DB.tgt[k],b=T[k];if(!a||recNewer(b,a)){DB.tgt[k]=b;n++;}else if(b.x&&!a.x&&(b.u||0)===(a.u||0)&&!rvPlain(a,RVF.tgt))a.x=b.x;}
-  const X=inc.chx||{};for(const k in X){const a=DB.chx[k],b=X[k];if(!a||recNewer(b,a)){DB.chx[k]=b;n++;for(const c in b.stn||{})if(!DB.stn[c]&&b.stn[c])DB.stn[c]=b.stn[c];}else if(b.x&&!a.x&&(b.u||0)===(a.u||0)&&!rvPlain(a,RVF.chx))a.x=b.x;}
+  const T=inc.tgt||{};for(const k in T){const a=DB.tgt[k],b=T[k];if(!a||recNewer(b,a)){DB.tgt[k]=b;n++;}else if(xFill(b,a,RVF.tgt))a.x=b.x;}
+  const X=inc.chx||{};for(const k in X){const a=DB.chx[k],b=X[k];if(!a||recNewer(b,a)){DB.chx[k]=b;n++;for(const c in b.stn||{})if(!DB.stn[c]&&b.stn[c])DB.stn[c]=b.stn[c];}else if(xFill(b,a,RVF.chx))a.x=b.x;}
   plnInit();for(const c of PLN){const I=inc[c]||{};for(const k in I){const a=DB[c][k],b=I[k];if(c==='opd'&&a&&b&&a.v&&b.v&&!a.del&&!b.del){if(opdUnion(k,a,b))n++;continue;}if(!a||(b.u||0)>(a.u||0)){DB[c][k]=b;n++;}}}n+=mkcMerge(inc.mkc);grpTouch();if(Object.keys(G).length)grpFix();dbBump();return n;}
 function localNewer(file){const S=file.sales||{},M=file.memo||{};
   for(const k in DB.sales)for(const sn in DB.sales[k]){const b=S[k]&&S[k][sn];if(!b||recNewer(DB.sales[k][sn],b))return true;}
