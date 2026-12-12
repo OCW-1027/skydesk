@@ -27,7 +27,7 @@ U.att=(()=>{const mem=new Map();let dbp=null;
   /* v0.20.1(R39-07): 보기 전용 창은 저장소를 새로 만들지 않음 — 없으면(만들기 단계가 열리면) 그 단계를 취소해 만들지 않고 빈 결과 */
   const db=()=>dbp||(dbp=new Promise(res=>{try{const r=indexedDB.open('sdr-att',1);
     r.onupgradeneeded=()=>{if(window.RVPOP&&window.RVPOP.on){try{r.transaction.abort();}catch(e){}return;}r.result.createObjectStore('f');};
-    r.onsuccess=()=>res(r.result);r.onerror=e=>{try{e.preventDefault();}catch(x){}res(null);};r.onblocked=()=>res(null);}catch(e){res(null);}}));
+    r.onsuccess=()=>res(r.result);r.onerror=e=>{try{e.preventDefault();}catch(x){}res(null);};r.onblocked=()=>res(null);}catch(e){res(null);}}).then(d=>{if(!d&&RO())dbp=null;return d;}));   /* R40-05: 새 창에서 저장소가 아직 없으면 기억하지 않고 다음 조회 때 다시 열어 봄 */
   /* v0.19.0: 보기 전용 창(새 창)은 첨부 저장소에 쓰거나 지우지 않음 — 연결을 기다린 뒤 실제로 쓰기 직전에 다시 확인 */
   const RO=()=>!!(window.RVPOP&&window.RVPOP.on);
   const tx=async(mode,fn)=>{if(mode==='readwrite'&&RO())return null;const d=await db();if(!d)return null;if(mode==='readwrite'&&RO())return null;return new Promise(res=>{try{const t=d.transaction('f',mode),q=fn(t.objectStore('f'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>res(null);t.onabort=()=>res(null);}catch(e){res(null);}});};

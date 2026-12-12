@@ -39,11 +39,13 @@ if(!POP){
     if(blank)w.location.href=url;POPW[nm]=w;try{w.focus();}catch(e){}};
   U.popSaved=()=>{try{if(BC)BC.postMessage({t:'saved'});}catch(e){}};
   /* 새 창의 「원래 창에서 열기」 — 같은 출처, 열 수 있는 화면만. 답(ack)을 보냄 */
-  window.addEventListener('message',e=>{const d=e.data;if(!d||d.sdrpop!=='open'||!orgOk(e.origin))return;
-    /* v0.20.1(R39-09): 다른 탭 저장분 · 최신 메뉴를 먼저 반영해 검증하고, 요청한 화면이 실제로 열렸을 때만 성공 답 */
+  window.addEventListener('message',async e=>{const d=e.data;if(!d||d.sdrpop!=='open'||!orgOk(e.origin))return;const src=e.source;
+    /* v0.20.1(R39-09): 다른 탭 저장분 · 최신 메뉴를 먼저 반영해 검증하고, 요청한 화면이 실제로 열렸을 때만 성공 답
+       v0.20.2(R40-06): 이 탭 저장이 끝나기 전이면 저장(다른 탭 저장분과 합치기)이 끝난 뒤 검증 */
+    if(U.pend&&U.pend()>0){try{await U.saveWait();}catch(x){}}
     U.sync();let ok=routeOk(d.p);
     if(ok){if(!$('#sheet').hidden)U.sheetX();if(location.hash!=='#/'+d.p)location.hash='#/'+d.p;U.render();ok=raw()===d.p;if(ok)try{window.focus();}catch(x){}}
-    try{e.source&&e.source.postMessage({sdrpop:'ack',id:d.id,ok},ORG());}catch(x){}});
+    try{src&&src.postMessage({sdrpop:'ack',id:d.id,ok},ORG());}catch(x){}});
   const btnSync=()=>{const b=$('#popBtn');if(!b)return;const r=raw(),no=POPNO.has(base(r));b.disabled=no;
     b.title=no?'입력 · 설정 화면은 새 창으로 나누지 않습니다':'지금 화면을 새 창으로 — 다른 모니터로 옮겨 함께 볼 수 있습니다(보기 전용)';};
   const r0=U.render;U.render=(...a)=>{r0(...a);btnSync();};

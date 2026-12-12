@@ -36,4 +36,13 @@ ok(M({clk:0},{clk:1},{clk:4}).clk===4&&M({},{clk:1},{clk:4}).clk===4,'R39-04 처
  ok(r.x['KR|8']&&r.x['KR|9']&&r.log.length===3&&r.log[0].d===8&&r.log[1].d===9&&r.log[2].d===1,'R39-05 공휴일 달력 · 변경 이력 양쪽 모두(새 항목 앞)');
  const big=[];for(let i=0;i<200;i++)big.push({cc:'JP',d:i,at:1});const r2=M({ops:{hol:{log:big}}},{ops:{hol:{log:[{d:900,at:2},...big.slice(0,199)]}}},{ops:{hol:{log:[{d:901,at:2},...big.slice(0,199)]}}}).ops.hol.log;
  ok(r2.length===200&&r2[0].d===900&&r2[1].d===901,'R39-05 이력 200건 유지(오래된 것부터 잘림)');}
+// R40-04: 같은 날 같은 사유의 추가 · 해제 · 재추가(똑같은 항목이 두 번)와 다른 탭의 새 이력 모두 남김
+{const J=x=>JSON.stringify(x);const X={cc:'KR',d:8,on:1,nm:'임시',why:'시험',by:'u7',at:10},Y={cc:'KR',d:8,on:0,nm:'임시',why:'시험',by:'u7',at:10},Z={cc:'KR',d:9,on:1,nm:'임시2',why:'시험',by:'u7',at:10};
+ const h=(log)=>({ops:{hol:{x:{},log}}});
+ let r=M(h([]),h([X,Y,X]),h([Z])).ops.hol.log;ok(J(r)===J([X,Y,X,Z]),'R40-04 새 이력(추가 · 해제 · 재추가)과 다른 탭 이력 모두 — 같은 항목 두 번도 남김');
+ r=M(h([X]),h([X,Y,X]),h([Z,X])).ops.hol.log;ok(J(r)===J([X,Y,Z,X]),'R40-04 base에 같은 항목이 있어도 위치로 맞춤(최신순)');
+ const big=[];for(let i=0;i<200;i++)big.push({cc:'JP',d:i,at:1});r=M(h(big),h([X,Y,X,...big.slice(0,197)]),h([Z,...big.slice(0,199)])).ops.hol.log;
+ ok(r.length===200&&J(r.slice(0,4))===J([X,Y,X,Z]),'R40-04 잘린 이력에서도 새 항목 넷이 앞 · 200건');}
+// 처리 기록(뒤에 쌓음, t): 같은 내용 두 건도 모두
+{const a={t:5,m:'같은 처리',u:'u1'};const r=M({log:[]},{log:[a,a]},{log:[{t:6,m:'b',u:'u2'}]}).log;ok(r.length===3&&r.filter(x=>x.m==='같은 처리').length===2,'R40-04 처리 기록의 같은 내용 두 건도 모두 남김');}
 console.log(F?'FAIL '+F:'ALL PASS');process.exit(F?1:0);

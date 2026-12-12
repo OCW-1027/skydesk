@@ -26,13 +26,22 @@ const REC=new Set(['lift','rel','adm','match','closed','reopen','dsr','dsrq','bs
 const isRec=p=>REC.has(p)||(/^ops\.[^.]+$/.test(p)&&p!=='ops.seq'&&p!=='ops.hol');
 const LOGS={'log':{k:'t',top:0,n:300},'cfg.alog':{k:'t',top:0,n:300},'cfg.acc':{k:'t',top:0,n:200},'ops.hol.log':{k:'at',top:1,n:200}};
 const isCnt=p=>/(^|\.)(seq|clk|v)$/.test(p)||/(^|\.)seq\.[^.]+$/.test(p);
-function mergeLog(b,o,t,L){const J=x=>JSON.stringify(x),bs=new Set((Array.isArray(b)?b:[]).map(J)),os=new Set((o||[]).map(J)),ts=new Set((t||[]).map(J));
-  const keep=e=>{const k=J(e);return !bs.has(k)||(os.has(k)&&ts.has(k));};
-  const nO=(o||[]).filter(e=>!bs.has(J(e))),nT=(t||[]).filter(e=>!bs.has(J(e))&&!os.has(J(e))),old=(t||[]).filter(e=>bs.has(J(e))&&os.has(J(e)));
-  let out;
-  if(L.top)out=[...nO,...nT,...old];                       /* 앞에 쌓는 목록: 새 항목(이 탭 · 다른 탭) → 남은 옛 항목 */
-  else{const seen=new Set();out=[];for(const e of [...(t||[]),...(o||[])]){const k=J(e);if(seen.has(k)||!keep(e))continue;seen.add(k);out.push(e);}
-    out=out.map((e,i)=>[e,i]).sort((x,y)=>((x[0][L.k]||0)-(y[0][L.k]||0))||(x[1]-y[1])).map(x=>x[0]);}
+/* v0.20.2(R40-04): 쌓기 목록은 「같은 내용」이 아니라 위치로 맞춤 — 같은 날 같은 사유의 추가 · 해제 · 재추가처럼 똑같은 항목이 여러 번 있어도 모두 남김.
+   앞에 쌓는 목록(top): 각 쪽 = 새 항목 + base의 앞부분 → 새 항목 = base 앞부분과 겹치기 전까지. 결과 = 이 탭 새 항목 + 다른 탭 새 항목 + base, n건
+   뒤에 쌓는 목록: 각 쪽 = base의 뒷부분 + 새 항목 → 결과 = 양쪽이 모두 남긴 base 부분 + 새 항목(시각 순), 끝에서 n건. 맞출 수 없으면 내용 기준으로 합침 */
+const J=x=>JSON.stringify(x);
+function eqA(a,b){if(a.length!==b.length)return false;for(let i=0;i<a.length;i++)if(J(a[i])!==J(b[i]))return false;return true;}
+function newTop(x,b,n){if(!n||x.length<n){const p=x.length-b.length;return p>=0&&eqA(x.slice(p),b)?p:-1;}   /* 잘리지 않았으면 base 전체가 뒤에 그대로 */
+  for(let p=0;p<=x.length;p++){const rest=x.slice(p);if(rest.length<=b.length&&eqA(rest,b.slice(0,rest.length)))return p;}return -1;}
+function keepTail(x,b){for(let q=Math.min(x.length,b.length);q>=0;q--)if(eqA(x.slice(0,q),b.slice(b.length-q)))return q;return -1;}
+function mergeLog(b,o,t,L){b=Array.isArray(b)?b:[];o=o||[];t=t||[];let out=null;
+  if(L.top){const po=newTop(o,b,L.n),pt=newTop(t,b,L.n);if(po>=0&&pt>=0)out=[...o.slice(0,po),...t.slice(0,pt),...b];}
+  else{const qo=keepTail(o,b),qt=keepTail(t,b);
+    if(qo>=0&&qt>=0){const keep=Math.min(qo,qt),nw=[...t.slice(qt).map((e,i)=>[e,i]),...o.slice(qo).map((e,i)=>[e,1e6+i])];
+      nw.sort((x,y)=>((x[0][L.k]||0)-(y[0][L.k]||0))||(x[1]-y[1]));out=[...b.slice(b.length-keep),...nw.map(x=>x[0])];}}
+  if(!out){const bs=new Set(b.map(J)),os=new Set(o.map(J)),ts=new Set(t.map(J)),seen=new Set();out=[];   /* 맞출 수 없을 때: 내용 기준 */
+    for(const e of L.top?[...o,...t]:[...t,...o]){const k=J(e);if(seen.has(k))continue;seen.add(k);if(bs.has(k)&&!(os.has(k)&&ts.has(k)))continue;out.push(e);}
+    if(!L.top)out=out.map((e,i)=>[e,i]).sort((x,y)=>((x[0][L.k]||0)-(y[0][L.k]||0))||(x[1]-y[1])).map(x=>x[0]);}
   if(L.n&&out.length>L.n)out=L.top?out.slice(0,L.n):out.slice(out.length-L.n);
   return out;}
 function merge3(b,o,t,p){p=p||'';
