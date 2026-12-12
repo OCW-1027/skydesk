@@ -1,0 +1,187 @@
+// Garrula 3차 결재 — 서버 API 시험(Node 22+, 내장 SQLite). 실행: node tests/gapi_apv.mjs
+import { fileURLToPath } from 'node:url'; import fs from 'node:fs'; import path from 'node:path'; import { DatabaseSync } from 'node:sqlite';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const FN = process.env.G_FN || path.join(ROOT, 'server', 'garrula_api.js'), tmp = '/tmp/garrula_apv_' + process.pid + '.mjs'; fs.writeFileSync(tmp, fs.readFileSync(FN, 'utf8'));
+const { onRequest } = await import(tmp);
+const sq = new DatabaseSync(':memory:'), norm = a => a.map(v => v === undefined ? null : typeof v === 'boolean' ? (v ? 1 : 0) : v);
+class St { constructor(sql, args) { this.sql = sql; this.args = args || []; } bind(...a) { return new St(this.sql, norm(a)); }
+  async first() { const r = sq.prepare(this.sql).get(...this.args); return r === undefined ? null : { ...r }; }
+  async all() { return { results: sq.prepare(this.sql).all(...this.args).map(r => ({ ...r })) }; }
+  async run() { const r = sq.prepare(this.sql).run(...this.args); return { meta: { changes: Number(r.changes) } }; } }
+const GDB = { prepare: s => new St(s), async batch(list) { sq.exec('BEGIN'); try { const o = []; for (const s of list) o.push(await s.run()); sq.exec('COMMIT'); return o; } catch (e) { sq.exec('ROLLBACK'); throw e; } } };
+const env = { GDB }, O = 'http://g.test', pend = [];
+async function call(S, m, p, body, hdr) {
+  const h = Object.assign({ 'CF-Connecting-IP': '10.0.0.' + (S ? S.n : 9) }, S && S.ck ? { Cookie: S.ck } : {}, m === 'GET' ? {} : { 'X-G': '1', Origin: O, 'Content-Type': 'application/json' }, hdr || {});
+  for (const k in h) if (h[k] === null) delete h[k];
+  const r = await onRequest({ request: new Request(O + '/api/g/' + p, { method: m, headers: h, body: m === 'GET' ? undefined : JSON.stringify(body || {}) }), env, waitUntil: x => pend.push(x) });
+  const sc = r.headers.get('Set-Cookie'); if (sc && S) { const mm = /gs=([0-9a-f]{64})/.exec(sc); if (mm) S.ck = 'gs=' + mm[1]; }
+  let j = {}; try { j = await r.json(); } catch (e) { } return [r.status, j];
+}
+let OKN = 0; const BAD = [];
+const ck = (c, m, x) => { console.log((c ? 'ok   ' : 'FAIL ') + m + (c || x === undefined ? '' : ' ' + JSON.stringify(x).slice(0, 400))); if (c) OKN++; else BAD.push(m); };
+let sn = 1; const S = () => ({ n: sn++, ck: '' });
+const AD = S(); let [st, j] = await call(AD, 'POST', 'setup', { lid: 'admin', nm: '관리자', pw: 'Admin-pass-01', dept: '경영지원팀' }); ck(st === 200, '첫 관리자', [st, j]);
+async function mkUser(lid, nm, dept, role) { const [s1, r] = await call(AD, 'POST', 'admin/users', { lid, nm, dept, role: role || 'E' }); if (s1 !== 200) throw new Error('user ' + lid + JSON.stringify(r)); const U = S(); await call(U, 'POST', 'login', { lid, pw: r.tmp }); const [s2] = await call(U, 'POST', 'pw', { old: r.tmp, pw: 'New-pass-' + lid + '-9' }); if (s2 !== 200) throw new Error('pw ' + lid); U.id = r.id; U.nm = nm; return U; }
+const A1 = await mkUser('a1', '기안자', '영업기획팀'), T1 = await mkUser('t1', '팀장', '영업기획팀'), H1 = await mkUser('h1', '본부장', '영업본부'), O1 = await mkUser('o1', '통제실장', '운항통제실'), X1 = await mkUser('x1', '타부서원', '인사팀'), V1 = await mkUser('v1', '조회자', '인사팀', 'V');
+[st, j] = await call(AD, 'POST', 'admin/org', { rows: [
+  { lid: 'admin', nm: '관리자', hq: '경영지원본부', dept: '경영지원팀' }, { lid: 'a1', nm: '기안자', hq: '영업본부', dept: '영업기획팀' }, { lid: 't1', nm: '팀장', hq: '영업본부', dept: '영업기획팀', head: 'Y' },
+  { lid: 'h1', nm: '본부장', hq: '영업본부', dept: '영업본부', head: 'Y' }, { lid: 'o1', nm: '통제실장', hq: '운항본부', dept: '운항통제실', head: 'Y' }, { lid: 'x1', nm: '타부서원', hq: '경영지원본부', dept: '인사팀' }, { lid: 'v1', nm: '조회자', hq: '경영지원본부', dept: '인사팀' }] });
+ck(st === 200 && j.ok, '조직도(부서장 · 본부장) 올리기', [st, j.err]);
+const todoN = async U => (await call(U, 'GET', 'apv/docs?box=todo'))[1].docs.length;
+const lastCard = async (U, n) => { const r = (await call(U, 'GET', 'chans/' + encodeURIComponent('a:' + U.id) + '/msgs'))[1].msgs || []; return n ? r.slice(-n).map(x => x.cd) : (r[r.length - 1] || {}).cd; };
+const draft = (U, form, ttl, body, line, extra) => call(U, 'POST', 'apv/docs', Object.assign({ form, ttl, body, line }, extra || {}));
+const act = (U, id, a, memo, as) => call(U, 'POST', `apv/docs/${id}/act`, { act: a, memo, as });
+const LV = { kind: '연차', from: '2026-12-29', to: '2026-12-30' };
+
+/* 1. 양식 · 로그인 */
+[st, j] = await call(A1, 'GET', 'apv/forms'); ck(st === 200 && j.forms.length === 4 && j.forms.some(f => f.id === 'f_leave'), '기본 양식 4종', j.forms && j.forms.map(f => f.nm));
+[st] = await call(null, 'GET', 'apv/docs?box=todo'); ck(st === 401, '로그인 없이 결재함 → 401', st);
+[st] = await call(A1, 'POST', 'apv/docs', { form: 'f_leave', ttl: 'x', body: LV }, { 'X-G': null }); ck(st === 403, '표시 머리글 없는 기안 요청 → 403', st);
+[st] = await call(A1, 'POST', 'apv/docs', { form: 'f_leave', ttl: 'x', body: LV }, { Origin: 'http://evil.test' }); ck(st === 403, '다른 주소(Origin)에서 온 기안 요청 → 403', st);
+
+/* 2. 한 단계 결재: 자동 결재선 = 부서장 */
+[st, j] = await draft(A1, 'f_leave', '연차 휴가', LV); const D1 = j.id;
+ck(st === 200 && j.doc.steps.length === 1 && j.doc.steps[0].acts[0].uid === T1.id && j.doc.st === 'run' && /^\d{4}-0001$/.test(j.no), '휴가 기안 → 결재선 자동(부서장 1단계) · 문서 번호', [st, j.err, j.doc && j.doc.steps]);
+ck(await todoN(T1) === 1 && await todoN(H1) === 0 && await todoN(A1) === 0, '부서장만 「결재할 문서」 1건');
+let c = await lastCard(T1); ck(c && c.k === 'apv' && c.st === 'todo' && c.doc === D1, '부서장의 결재 알림 채널에 요청 카드', c);
+[st] = await call(X1, 'GET', 'apv/docs/' + D1); const [stA] = await call(AD, 'GET', 'apv/docs/' + D1), [stH] = await call(H1, 'GET', 'apv/docs/' + D1);
+ck(st === 404 && stA === 404 && stH === 404, '결재선에 없는 사람 · 관리자 · 본부장은 문서를 볼 수 없음(404)', [st, stA, stH]);
+[st] = await act(X1, D1, 'ok'); const [stA2] = await act(AD, D1, 'ok'); ck(st === 404 && stA2 === 404, '결재선에 없는 사람 · 관리자의 처리 → 404', [st, stA2]);
+[st, j] = await act(A1, D1, 'ok'); ck(st === 403, '기안자가 자기 문서 승인 → 403', st);
+[st] = await call(X1, 'GET', 'chans/' + encodeURIComponent('a:' + T1.id) + '/msgs'); ck(st === 404, '남의 결재 알림 채널 읽기 → 404', st);
+[st] = await call(T1, 'POST', 'msgs', { ch: 'a:' + T1.id, x: '직접 쓰기' }); ck(st === 403, '내 결재 알림 채널에 글쓰기 → 403', st);
+[st] = await call(T1, 'POST', 'card', { card: { k: 'apv', ttl: '가짜 결재 카드', doc: D1 } }); ck(st === 400, '결재 카드를 직접 올리기 → 400', st);
+[st, j] = await act(T1, D1, 'rej', ''); ck(st === 400, '사유 없는 반려 → 400', st);
+const two = await Promise.all([act(T1, D1, 'ok', '승인'), act(T1, D1, 'ok', '승인')]);
+ck(two.map(x => x[0]).sort().join() === '200,409', '같은 승인을 동시에 두 번 → 한 번만 반영(200 · 409)', two.map(x => x[0]));
+[st, j] = await call(A1, 'GET', 'apv/docs/' + D1); ck(j.doc.st === 'done' && j.doc.steps[0].acts[0].st === 'ok' && j.doc.steps[0].acts[0].memo === '승인', '문서 승인 완료 · 의견 기록', j.doc && j.doc.st);
+c = await lastCard(A1); ck(c && c.st === 'done' && c.doc === D1, '기안자에게 완료 카드', c);
+c = await lastCard(T1); ck(c && c.st === 'ok', '처리한 요청 카드는 처리됨으로(단추 없음)', c);
+[st] = await act(T1, D1, 'rej', '뒤늦은 반려'); ck(st === 409, '끝난 문서 처리 → 409', st);
+[st] = await call(A1, 'POST', `apv/docs/${D1}/withdraw`); ck(st === 409, '끝난 문서 회수 → 409', st);
+ck(await todoN(T1) === 0, '처리 뒤 「결재할 문서」 0건');
+
+/* 3. 두 단계 · 전결 */
+[st, j] = await draft(A1, 'f_exp', '장비 구입', { amt: 1000000, use: '노트북' }); const D2 = j.id;
+ck(st === 200 && j.doc.steps.map(s => s.acts[0].uid).join() === [T1.id, H1.id].join(), '지출 품의 100만 원 → 부서장 → 본부장', j.doc && j.doc.steps);
+[st] = await act(H1, D2, 'ok'); ck(st === 403, '아직 차례가 아닌 본부장의 처리 → 403', st);
+[st, j] = await call(H1, 'GET', 'apv/docs/' + D2); ck(st === 200 && j.doc.can.act === '', '뒤 단계 결재자는 미리 읽을 수 있지만 처리 단추는 없음', [st, j.doc && j.doc.can]);
+await act(T1, D2, 'ok'); ck(await todoN(H1) === 1, '부서장 승인 뒤 본부장 차례');
+[st, j] = await act(H1, D2, 'ok', '집행하세요'); ck(j.doc.st === 'done', '본부장 승인 → 완료', j.doc && j.doc.st);
+[st, j] = await draft(A1, 'f_exp', '소모품', { amt: 300000, use: '토너' }); ck(st === 200 && j.doc.steps.length === 1 && j.doc.steps[0].acts[0].uid === T1.id, '30만 원(전결 기준 50만 원 이하) → 마지막 단계 생략', j.doc && j.doc.steps); const D3 = j.id;
+[st, j] = await call(A1, 'POST', 'apv/line', { form: 'f_exp', body: { amt: 300000 } }); ck(st === 200 && j.jeon === 1 && j.steps.length === 1 && j.edit === 1, '결재선 미리 보기: 전결 표시', j);
+[st] = await call(A1, 'POST', `apv/docs/${D3}/withdraw`); ck(st === 200, '처리 전 회수', st);
+[st] = await act(T1, D3, 'ok'); ck(st === 409, '회수된 문서 처리 → 409', st); c = await lastCard(T1); ck(c && c.st === 'wd', '회수된 문서의 요청 카드는 회수로', c);
+[st] = await call(T1, 'POST', `apv/docs/${D2}/withdraw`); ck(st === 403, '기안자가 아닌 사람의 회수 → 403', st);
+
+/* 4. 합의(반대하면 멈춤) · 다시 올리기 */
+[st, j] = await draft(A1, 'f_grp', '오사카 단체', { route: 'ICN-KIX', date: '2027-01-15', pax: 45, fare: 168000 }); const D4 = j.id;
+ck(st === 200 && j.doc.steps.map(s => s.kind).join() === 'apv,agr,apv' && j.doc.steps[1].acts[0].uid === O1.id, '단체 특가: 결재 → 합의(운항통제실장) → 결재', j.doc && j.doc.steps.map(s => s.kind));
+await act(T1, D4, 'ok'); [st, j] = await act(O1, D4, 'rej', '좌석 여유 없음');
+ck(st === 200 && j.doc.st === 'rej', '합의 반대 → 문서 반려', j.doc && j.doc.st); c = await lastCard(A1); ck(c && c.st === 'rej' && c.ln.some(x => x.includes('좌석 여유 없음')), '기안자에게 반려 카드 · 사유', c);
+ck(await todoN(H1) === 0, '반려 뒤 다음 단계로 가지 않음');
+[st, j] = await draft(A1, 'f_grp', '오사카 단체(수정)', { route: 'ICN-KIX', date: '2027-01-16', pax: 40, fare: 175000 }, null, { prev: D4 }); ck(st === 200 && j.doc.prev === D4, '반려 문서를 고쳐 다시 올림(앞 문서 연결)', j.doc && j.doc.prev); const D5 = j.id;
+[st, j] = await draft(T1, 'f_leave', '남의 문서 연결', LV, null, { prev: D4 }); ck(st === 200 && j.doc.prev === '' && j.doc.steps[0].acts[0].uid === H1.id, '남의 문서는 앞 문서로 연결되지 않음 · 부서장이 기안하면 결재선은 본부장부터', [st, j.err, j.doc && j.doc.prev]); await call(T1, 'POST', `apv/docs/${j.id}/withdraw`);
+[st, j] = await draft(X1, 'f_leave', '부서장 없는 부서', LV); ck(st === 400 && /부서장/.test(j.err || ''), '부서장이 없는 부서의 기안(결재선을 고칠 수 없는 양식) → 400 · 이유 안내', [st, j.err]);
+
+/* 5. 직접 정한 결재선: 병렬 합의(전원) · 참조 · 한 명 처리 */
+const line = [{ kind: 'apv', uids: [T1.id] }, { kind: 'agr', rule: 'all', uids: [O1.id, X1.id] }, { kind: 'apv', uids: [H1.id] }, { kind: 'ref', uids: [V1.id] }];
+[st, j] = await draft(A1, 'f_exp', '병렬 합의 시험', { amt: 2000000, use: '행사' }, line); const D6 = j.id; ck(st === 200 && j.doc.steps.length === 4, '직접 정한 결재선(4단계)', [st, j.err]);
+await act(T1, D6, 'ok'); ck(await todoN(O1) === 1 && await todoN(X1) === 1, '병렬 합의: 두 사람 모두에게 요청');
+await act(O1, D6, 'ok'); [st, j] = await call(A1, 'GET', 'apv/docs/' + D6); ck(j.doc.cur === 2, '한 명만 합의 → 아직 그 단계', j.doc.cur);
+[st] = await act(H1, D6, 'ok'); ck(st === 403, '합의가 끝나기 전 다음 단계 결재자의 처리 → 403', st); [st] = await act(X1, D6, 'ok'); ck(st === 200, '남은 한 명 합의', st);
+[st, j] = await act(H1, D6, 'ok'); ck(j.doc.st === 'done' && j.doc.steps[3].acts[0].st === 'ok', '최종 승인 → 참조 단계 자동 통과 · 완료', j.doc && [j.doc.st, j.doc.steps[3].acts[0]]);
+[st, j] = await call(V1, 'GET', 'apv/docs?box=ref'); ck(j.docs.some(d => d.id === D6), '참조자의 참조함에 문서'); [st] = await call(V1, 'GET', 'apv/docs/' + D6); ck(st === 200, '참조자는 문서를 읽을 수 있음', st);
+c = await lastCard(V1); ck(c && c.st === 'info', '참조자에게 참조 카드', c);
+[st, j] = await draft(A1, 'f_exp', '한 명 처리', { amt: 2000000, use: '회의' }, [{ kind: 'apv', rule: 'any', uids: [T1.id, H1.id] }]); const D7 = j.id;
+[st, j] = await act(T1, D7, 'ok'); ck(j.doc.st === 'done' && j.doc.steps[0].acts.find(a => a.uid === H1.id).st === 'skip', '한 명 처리(any): 한 명 승인으로 완료 · 나머지는 건너뜀', j.doc && j.doc.steps[0].acts);
+[st] = await act(H1, D7, 'ok'); ck(st === 409, '건너뛴 사람의 뒤늦은 처리 → 409', st);
+[st, j] = await draft(A1, 'f_exp', '한 명 처리 — 동시에', { amt: 2000000, use: '회의' }, [{ kind: 'apv', rule: 'any', uids: [T1.id, H1.id] }, { kind: 'apv', uids: [O1.id] }]); const D7b = j.id;
+{ const two2 = await Promise.all([act(T1, D7b, 'ok', '승인'), act(H1, D7b, 'rej', '반려 사유')]); [st, j] = await call(A1, 'GET', 'apv/docs/' + D7b); const a0 = j.doc.steps[0].acts, done = a0.filter(a => a.st === 'ok' || a.st === 'rej');
+  ck(two2.filter(x => x[0] === 200).length === 1 && two2.some(x => x[0] === 409 || x[0] === 403) && done.length === 1 && (done[0].st === 'ok' ? j.doc.st === 'run' && j.doc.cur === 2 : j.doc.st === 'rej'), '한 명 처리 단계에 승인 · 반려가 동시에 → 먼저 온 하나만 반영 · 문서 상태와 기록이 일치', [two2.map(x => x[0]), j.doc.st, a0.map(a => a.st)]); if (j.doc.st === 'run') await act(O1, D7b, 'ok'); }
+/* 한 명 처리 단계에서 한 명의 처리가 기록된 직후(다음 단계로 넘어가기 전)의 틈 — DB를 직접 그 상태로 만들어 확인 */
+[st, j] = await draft(A1, 'f_exp', '한 명 처리 — 틈', { amt: 2000000, use: '회의' }, [{ kind: 'apv', rule: 'any', uids: [T1.id, H1.id] }]); const D7c = j.id;
+sq.prepare(`UPDATE apv_acts SET st='ok', act_uid=uid, t=1 WHERE doc=? AND uid=?`).run(D7c, T1.id);
+[st, j] = await act(H1, D7c, 'rej', '뒤늦은 반려'); { const [, jj] = await call(A1, 'GET', 'apv/docs/' + D7c); ck(st === 409 && jj.doc.steps[0].acts.find(a => a.uid === H1.id).st !== 'rej', '한 명 처리 단계: 이미 한 명이 처리했으면 두 번째 처리는 반영되지 않음(409)', [st, jj.doc.steps[0].acts.map(a => a.st)]); }
+{ const [, jj] = await call(A1, 'GET', 'apv/docs/' + D7c); ck(jj.doc.st === 'done' && jj.doc.steps[0].acts.find(a => a.uid === H1.id).st === 'skip', '끊겼던 문서는 다음에 열거나 처리하려 할 때 이어서 마무리됨(승인 완료)', [jj.doc.st, jj.doc.steps[0].acts.map(a => a.st)]); }
+
+/* 6. 결재선 확인 */
+const bad = async (ln, msg) => { const [s2, r] = await draft(A1, 'f_exp', '결재선 시험', { amt: 2000000, use: 'x' }, ln); ck(s2 === 400, msg, [s2, r.err]); };
+await bad([{ kind: 'apv', uids: [A1.id] }], '기안자 본인을 결재선에 → 400');
+await bad([{ kind: 'apv', uids: [T1.id] }, { kind: 'agr', uids: [T1.id] }], '같은 사람 두 번 → 400');
+await bad([{ kind: 'apv', uids: [V1.id] }], '조회 전용을 결재자로 → 400');
+await bad([{ kind: 'agr', uids: [T1.id] }, { kind: 'ref', uids: [H1.id] }], '결재 단계 없는 결재선 → 400');
+await bad([{ kind: 'apv', uids: ['u_nobody'] }], '없는 사람 → 400');
+await bad(Array.from({ length: 11 }, () => ({ kind: 'apv', uids: [T1.id] })), '11단계 → 400');
+[st, j] = await draft(A1, 'f_leave', '고칠 수 없는 양식', LV, [{ kind: 'apv', uids: [X1.id] }]); ck(st === 200 && j.doc.steps[0].acts[0].uid === T1.id, '결재선을 고칠 수 없는 양식은 보낸 결재선을 쓰지 않음', j.doc && j.doc.steps); await call(A1, 'POST', `apv/docs/${j.id}/withdraw`);
+[st, j] = await draft(A1, 'f_leave', '', LV); const [s3] = await draft(A1, 'f_leave', '칸 빠짐', { kind: '연차' }), [s4] = await draft(A1, 'f_leave', '없는 값', { kind: '무급', from: '2026-12-01', to: '2026-12-02' }), [s5] = await draft(A1, 'f_exp', '음수', { amt: -5, use: 'x' }), [s6] = await draft(A1, 'f_none', 'x', {});
+ck(st === 400 && s3 === 400 && s4 === 400 && s5 === 400 && s6 === 400, '제목 없음 · 필수 칸 빠짐 · 고를 수 없는 값 · 음수 · 없는 양식 → 400', [st, s3, s4, s5, s6]);
+[st] = await draft(V1, 'f_leave', '조회 전용 기안', LV); ck(st === 403, '조회 전용의 기안 → 403', st);
+
+/* 7. 부재 위임(대결) */
+[st, j] = await call(T1, 'POST', 'apv/deleg', { to: X1.id, until: Date.now() + 3 * 864e5 }); ck(st === 200 && j.mine.to === X1.id, '팀장이 타부서원에게 부재 위임', [st, j.err]);
+[st, j] = await draft(A1, 'f_leave', '대결 시험', LV); const D8 = j.id;
+{ const L = (await call(X1, 'GET', 'apv/docs?box=todo'))[1].docs; ck(L.some(d => d.id === D8) && L.some(d => d.id === D5) && L.length === 2, '위임받은 사람의 「결재할 문서」에 표시(새 문서 · 이미 기다리던 문서)', L.map(d => d.ttl)); } c = await lastCard(X1); ck(c && c.st === 'todo' && c.as === T1.id, '위임받은 사람에게 대신 처리 카드', c);
+[st, j] = await call(X1, 'GET', 'apv/docs/' + D8); ck(st === 200 && j.doc.can.act === 'apv' && j.doc.can.as === T1.id, '위임받은 사람: 읽기 · 대신 처리 가능', [st, j.doc && j.doc.can]);
+[st, j] = await act(X1, D8, 'ok', '대신 승인', T1.id); ck(st === 200 && j.doc.st === 'done' && j.doc.steps[0].acts[0].by === X1.id && j.doc.steps[0].acts[0].uid === T1.id, '대결 처리 → 누구 대신 누가 했는지 기록', j.doc && j.doc.steps[0].acts);
+[st] = await act(T1, D8, 'ok'); ck(st === 409, '대결로 끝난 문서를 본인이 다시 처리 → 409', st);
+await call(T1, 'POST', 'apv/deleg', { to: A1.id, until: Date.now() + 864e5 }); [st, j] = await draft(A1, 'f_leave', '내 문서 대결', LV); const D9 = j.id;
+[st] = await act(A1, D9, 'ok', '', T1.id); ck(st === 403 && await todoN(A1) === 0, '위임받은 사람이 기안자 본인이면 대신 처리할 수 없음', st);
+await call(T1, 'POST', 'apv/deleg', { to: '' }); [st, j] = await call(T1, 'GET', 'apv/deleg'); ck(j.mine === null, '위임 해제');
+await call(T1, 'POST', 'apv/deleg', { to: X1.id, until: Date.now() + 864e5 }); [st, j] = await draft(A1, 'f_leave', '위임 해제 카드', LV); const D10b = j.id; c = await lastCard(X1); ck(c && c.st === 'todo' && c.doc === D10b, '위임 중: 대신 처리 카드', c);
+await call(T1, 'POST', 'apv/deleg', { to: '' }); c = await lastCard(X1); ck(c && c.doc === D10b && c.st === 'skip', '위임을 풀면 위임받은 사람의 요청 카드가 닫힘(단추 없음)', c); [st] = await call(X1, 'GET', 'apv/docs/' + D10b); ck(st === 404, '위임이 풀린 뒤 그 문서를 읽을 수 없음(404)', st);
+[st, j] = await draft(A1, 'f_leave', '위임 끝난 뒤', LV); const D10 = j.id; [st] = await act(X1, D10, 'ok', '', T1.id); ck(st === 404, '위임이 끝난 뒤에는 읽기 · 처리 불가(404)', st);
+const [d1] = await call(T1, 'POST', 'apv/deleg', { to: T1.id, until: Date.now() + 864e5 }), [d2] = await call(T1, 'POST', 'apv/deleg', { to: V1.id, until: Date.now() + 864e5 }), [d3] = await call(T1, 'POST', 'apv/deleg', { to: X1.id, until: Date.now() - 1000 }), [d4] = await call(T1, 'POST', 'apv/deleg', { to: X1.id, until: Date.now() + 200 * 864e5 });
+ck(d1 === 400 && d2 === 400 && d3 === 400 && d4 === 400, '위임 대상이 본인 · 조회 전용 · 지난 기간 · 90일 초과 → 400', [d1, d2, d3, d4]);
+
+/* 8. 결재자가 없어진 문서: 기안자가 회수 가능 */
+[st, j] = await draft(A1, 'f_exp', '막힌 문서', { amt: 2000000, use: 'x' }, [{ kind: 'apv', uids: [T1.id] }, { kind: 'apv', uids: [X1.id] }]); const D11 = j.id; await act(T1, D11, 'ok');
+[st] = await call(A1, 'POST', `apv/docs/${D11}/withdraw`); ck(st === 409, '처리가 시작된 문서 회수 → 409', st);
+await call(AD, 'POST', `admin/users/${X1.id}/del`); [st, j] = await call(A1, 'GET', 'apv/docs/' + D11); ck(j.doc.blocked === 1 && j.doc.can.wd === 1, '다음 결재자가 삭제됨 → 막힘 표시 · 회수 가능', j.doc && [j.doc.blocked, j.doc.can]);
+[st, j] = await call(A1, 'POST', `apv/docs/${D11}/withdraw`); ck(st === 200 && j.doc.st === 'wd', '막힌 문서 회수', st);
+
+/* 9. 목록 · 권한 */
+[st, j] = await call(A1, 'GET', 'apv/docs?box=mine'); ck(j.docs.length >= 10 && j.docs.every(d => d.by === A1.id), '내가 올린 문서 목록', j.docs && j.docs.length);
+[st, j] = await call(T1, 'GET', 'apv/docs?box=done'); ck(j.docs.some(d => d.id === D1) && j.docs.some(d => d.id === D8), '처리한 문서 목록(대결로 처리된 내 문서 포함)', j.docs && j.docs.length);
+[st, j] = await call(T1, 'GET', 'apv/docs?box=mine'); ck(j.docs.every(d => d.by === T1.id) && !j.docs.some(d => d.id === D1), '남의 문서는 내 목록에 없음');
+[st] = await call(A1, 'GET', 'apv/docs?box=all'); ck(st === 404, '없는 문서함 → 404', st);
+[st, j] = await call(T1, 'GET', 'sync?ev=0&cv='); ck(j.apv && typeof j.apv.todo === 'number' && j.chans.some(x => x.id === 'a:' + T1.id && x.k === 'apv' && x.ro === 1), '동기화: 결재할 문서 수 · 결재 알림 채널', j.apv);
+[st, j] = await call(X1, 'GET', 'apv/docs?box=todo'); ck(st === 401, '삭제된 사용자의 세션 → 401', st);
+/* 9-2. 기존 고정 채널이 그대로인지(「all」도 a로 시작 — 결재 알림 채널과 섞이면 안 됨) */
+[st, j] = await call(AD, 'GET', 'sync?ev=0&cv='); { const all = j.chans.find(x => x.id === 'all'), mine = j.chans.find(x => x.id === 'a:' + j.me.id); ck(all && all.ro === 0 && all.k === 'all' && all.nm === '전사 공지' && mine && mine.ro === 1 && mine.k === 'apv', '관리자: 전사 공지는 쓸 수 있는 채널 그대로 · 결재 알림은 읽기 전용', [all, mine]); }
+[st, j] = await call(AD, 'POST', 'msgs', { ch: 'all', x: '전사 공지 시험' }); ck(st === 200 && j.msg && j.msg.ch === 'all', '관리자: 전사 공지에 글쓰기 그대로', [st, j.err]);
+[st, j] = await call(A1, 'POST', 'msgs', { ch: 'all', x: '직원 글' }); const [s9] = await call(A1, 'POST', 'msgs', { ch: 'ops', x: '운항 상황 글' }); ck(st === 403 && s9 === 200, '직원: 전사 공지 글쓰기 불가 · 운항 상황 글쓰기 그대로', [st, s9]);
+[st, j] = await call(A1, 'GET', 'sync?ev=0&cv='); ck(j.chans.find(x => x.id === 'all').ro === 1 && j.chans.some(x => x.id === 'h:영업본부') && j.chans.some(x => x.id === 'd:영업기획팀'), '직원: 전사 공지 읽기 전용 · 본부 · 부서 채널 그대로', j.chans.map(x => x.id));
+[st, j] = await call(H1, 'GET', 'sync?ev=0&cv='); ck(j.chans.some(x => x.id === 'h:영업본부') && !j.chans.some(x => x.id === 'd:영업본부'), '본부 직속(부서 = 본부 이름): 본부 채널 하나만', j.chans.map(x => x.id));
+
+/* 10. 관리자: 양식 */
+const SP = { fields: [{ k: 'what', label: '내용', type: 'text', req: 1 }, { k: 'cost', label: '비용', type: 'num' }], depth: 3, agr: ['운항통제실', '없는부서'], agr_block: 0, edit: 0, jeon: { k: 'cost', max: 100000 } };
+[st, j] = await call(AD, 'POST', 'admin/forms', { nm: '출장 신청', spec: SP }); const F1 = j.id; ck(st === 200 && j.spec.depth === 3 && j.spec.agr_block === 0, '관리자: 양식 추가', [st, j.err]);
+[st] = await call(A1, 'POST', 'admin/forms', { nm: '몰래 양식', spec: SP }); ck(st === 404, '관리자가 아닌 사람의 양식 추가 → 404', st);
+const [f1] = await call(AD, 'POST', 'admin/forms', { nm: '출장 신청', spec: SP }), [f2] = await call(AD, 'POST', 'admin/forms', { nm: 'x', spec: { fields: [] } }), [f3] = await call(AD, 'POST', 'admin/forms', { nm: 'y', spec: { fields: [{ k: 'A b', label: 'x', type: 'text' }] } }), [f4] = await call(AD, 'POST', 'admin/forms', { nm: 'z', spec: { fields: [{ k: 'a', label: 'x', type: 'html' }] } }), [f5] = await call(AD, 'POST', 'admin/forms', { nm: 'w', spec: { fields: [{ k: 'a', label: 'x', type: 'text' }], jeon: { k: 'a', max: 5 } } });
+ck(f1 === 400 && f2 === 400 && f3 === 400 && f4 === 400 && f5 === 400, '양식: 같은 이름 · 빈 칸 목록 · 잘못된 칸 키 · 없는 종류 · 숫자 아닌 전결 칸 → 400', [f1, f2, f3, f4, f5]);
+[st, j] = await draft(A1, F1, '출장', { what: '도쿄 지점', cost: 900000 }); const D12 = j.id;
+ck(st === 200 && j.doc.steps.map(s => s.kind + ':' + s.acts.map(a => a.uid).join('+')).join() === `apv:${T1.id},agr:${O1.id},apv:${H1.id}`, '새 양식: 단계 수는 조직도에 있는 만큼(2단계) · 없는 합의 부서는 빼고 진행', j.doc && j.doc.steps);
+await act(T1, D12, 'ok'); [st, j] = await act(O1, D12, 'rej', '일정 겹침'); ck(st === 200 && j.doc.st === 'run' && j.doc.cur === 3, '합의 반대여도 멈추지 않는 양식(agr_block 끔) → 다음 단계로', j.doc && [j.doc.st, j.doc.cur]);
+[st, j] = await call(AD, 'POST', 'admin/forms', { id: F1, nm: '출장 신청', spec: Object.assign({}, SP, { fields: [{ k: 'what', label: '출장 내용', type: 'area', req: 1 }] , jeon: null }) }); ck(st === 200, '양식 고치기', [st, j.err]);
+[st, j] = await call(A1, 'GET', 'apv/docs/' + D12); ck(j.doc.fields.length === 2 && j.doc.fields[0].label === '내용', '이미 올린 문서는 올릴 때의 양식 그대로', j.doc && j.doc.fields);
+[st] = await call(AD, 'POST', `admin/forms/${F1}/del`); [st, j] = await call(A1, 'GET', 'apv/forms'); ck(!j.forms.some(f => f.id === F1), '양식 삭제 뒤 목록에서 빠짐');
+[st, j] = await act(H1, D12, 'ok'); ck(st === 200 && j.doc.st === 'done', '양식이 지워져도 진행 중 문서는 끝까지 처리', [st, j.doc && j.doc.st]);
+[st, j] = await call(AD, 'GET', 'admin/audit'); ck(j.rows.some(r => r.act === 'apv_ok') && j.rows.some(r => r.act === 'apv_new') && j.rows.some(r => r.act === 'apv_wd') && j.rows.some(r => r.act === 'apv_deleg'), '감사 기록: 기안 · 승인 · 회수 · 위임');
+
+/* 10-2. 위임한 사람이 삭제되면 위임도 끝남 */
+[st, j] = await draft(A1, 'f_exp', '위임자 삭제', { amt: 2000000, use: 'x' }, [{ kind: 'apv', uids: [O1.id] }]); const D11b = j.id; await call(O1, 'POST', 'apv/deleg', { to: H1.id, until: Date.now() + 864e5 });
+[st, j] = await call(H1, 'GET', 'apv/docs/' + D11b); ck(st === 200 && j.doc.can.as === O1.id, '위임 중: 대신 처리 가능', [st, j.doc && j.doc.can]);
+await call(AD, 'POST', `admin/users/${O1.id}/del`); [st] = await act(H1, D11b, 'ok', '', O1.id); const nH = await todoN(H1); ck(st === 404 && nH === 0, '위임한 사람이 삭제되면 위임받은 사람도 처리 · 읽기 불가', [st, nH]);
+[st, j] = await call(A1, 'POST', `apv/docs/${D11b}/withdraw`); ck(st === 200 && j.doc.st === 'wd', '그 문서는 기안자가 회수할 수 있음', st);
+/* 11. 시연 자료: 가상 직원이 몇 초 뒤 스스로 처리 */
+[st] = await call(AD, 'POST', 'admin/seed'); ck(st === 200, '시연 자료 넣기', st);
+[st, j] = await call(AD, 'GET', 'apv/docs?box=todo'); ck(j.docs.length === 1 && j.docs[0].fnm === '단체 특가 운임', '시연: 관리자가 합의할 문서 1건', j.docs && j.docs.map(d => d.ttl));
+[st, j] = await call(AD, 'GET', 'apv/docs?box=ref'); const [, jm] = await call(AD, 'GET', 'apv/docs?box=mine'); ck(j.docs.length === 1 && jm.docs.some(d => d.st === 'done'), '시연: 참조 문서 1건 · 내가 올려 승인된 문서');
+[st, j] = await draft(AD, 'f_leave', '시연 휴가', LV); const D13 = j.id; ck(st === 200 && j.doc.steps.length >= 1, '시연: 관리자 기안(결재자는 가상 직원)', [st, j.err]);
+await new Promise(r => setTimeout(r, 4500)); await Promise.all(pend.splice(0)); await new Promise(r => setTimeout(r, 4500)); await Promise.all(pend.splice(0));
+[st, j] = await call(AD, 'GET', 'apv/docs/' + D13); ck(j.doc.st === 'done', '시연: 가상 결재자가 몇 초 뒤 승인 → 완료', j.doc && [j.doc.st, j.doc.cur]);
+[st] = await call(AD, 'POST', 'admin/unseed'); [st, j] = await call(AD, 'GET', 'apv/docs?box=mine'); ck(st === 200 && !j.docs.some(d => d.id === D13), '시연 자료 지우기 → 가상 직원이 들어 있던 문서도 함께 지움', j.docs && j.docs.length);
+[st, j] = await call(A1, 'GET', 'apv/docs/' + D2); ck(st === 200 && j.doc.st === 'done', '실제 직원끼리의 문서는 그대로', st);
+
+console.log(`\n== gapi_apv: ${OKN} ok / ${BAD.length} FAIL`, BAD); process.exit(BAD.length ? 1 : 0);

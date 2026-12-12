@@ -25,12 +25,12 @@ function gMap(m){const u=GS.users.find(x=>x.id===m.uid);return {id:m.id,c:m.ch,b
 const gNarrow=()=>matchMedia('(max-width:760px)').matches;
 const gIsOpen=ch=>!$('pgMsg').hidden&&document.visibilityState==='visible'&&MSG.c===ch&&!MSG.q&&!(MSG.mob==='list'&&gNarrow());
 const gMent=m=>{const L=String(m.ment||'').split(',');return !!GS.me&&(L.includes(GS.me.id)||L.includes('*')||msgMyGroups(GS.me).some(t=>L.includes(t)));};
-function gNotify(m){const c=GS.chans.find(x=>x.id===m.ch);if(!c)return;const mention=gMent(m);if(!(c.k==='dm'&&!c.mute)&&!mention)return;
+function gNotify(m){const c=GS.chans.find(x=>x.id===m.ch);if(!c)return;if(c.k==='apv'){if(m.cd&&m.cd.k==='apv')noticeMsg('🗂 '+String(m.cd.ttl||'결재 알림').slice(0,70));return;}const mention=gMent(m);if(!(c.k==='dm'&&!c.mute)&&!mention)return;
   const u=GS.users.find(x=>x.id===m.uid);noticeMsg(`💬 ${u?u.nm:''}${c.k==='dm'?'':' · '+msgPre(c)+c.nm}: ${String(m.x||'').slice(0,60)}`);}
 async function gSync(){if(!GS.on||GS.busy)return;GS.busy=1;let ch=false;
   try{const open=!$('pgMsg').hidden?MSG.c:'',r=await gApi('GET',`sync?ev=${GS.ev}&cv=${gE(GS.cv)}${open?'&open='+gE(open):''}&idle=${gIdle()?1:0}`);if(!r.ok||!GS.on)return;
     if(r.on){const k=JSON.stringify(r.on);if(k!==GS.presK){GS.pres=r.on;GS.presK=k;ch=true;}}
-    if(r.chans){GS.me=r.me;GS.users=r.users||[];GS.chans=r.chans;GS.depts=r.depts||[];GS.links=r.links||'';if(r.emv!==GS.emv){GS.emv=r.emv;gApi('GET','emoji').then(e=>{if(e.ok){GS.emoji=e.emoji||[];if(!$('pgMsg').hidden)msgRender();}});}GS.un={};r.chans.forEach(c=>GS.un[c.id]=c.un||0);GS.demo=r.demo;GS.cv=r.cv;ch=true;
+    if(r.chans){GS.me=r.me;GS.users=r.users||[];GS.chans=r.chans;GS.depts=r.depts||[];GS.links=r.links||'';if(r.emv!==GS.emv){GS.emv=r.emv;gApi('GET','emoji').then(e=>{if(e.ok){GS.emoji=e.emoji||[];if(!$('pgMsg').hidden)msgRender();}});}GS.un={};r.chans.forEach(c=>GS.un[c.id]=c.un||0);GS.demo=r.demo;GS.apv=r.apv||{todo:0};GS.cv=r.cv;ch=true;if(MSG.view==='apv')apvLoad();   /* 3차: 결재가 바뀌면 서버가 cv를 올림 → 결재함 목록도 다시 */
       for(const id in GS.msgs){const p=GS.msgs[id],u=GS.users.find(x=>x.id===p.by);if(u)p.nm=u.nm;}}
     const first=!GS.ev;
     for(const m of r.msgs||[]){const old=GS.msgs[m.id];GS.msgs[m.id]=gMap(m);ch=true;
@@ -47,7 +47,7 @@ function gPeople(){const H={};GS.depts.forEach(d=>{if(d.head)H[d.head]=d.nm;});r
 function gMe(){const P=gPeople();return P.find(p=>p.id===(GS.me&&GS.me.id))||{id:GS.me?GS.me.id:'',nm:GS.me?GS.me.nm:'',dept:'',stn:'',ttl:''};}
 function gChans(){const P=GS.users,all=P.map(u=>u.id),st=s=>String(s||'').split(/[,\s/]+/).map(x=>x.trim().toUpperCase());
   return GS.chans.map(c=>{const o={id:c.id,nm:c.nm,k:c.k,topic:c.topic||'',in:!!c.in,ro:!!c.ro,auto:!!c.auto,lt:c.lt||0};
-    if(c.auto)o.mem=c.k==='hq'?P.filter(u=>u.hq===c.nm).map(u=>u.id):c.k==='dept'?P.filter(u=>u.dept===c.nm).map(u=>u.id):c.k==='part'?P.filter(u=>u.part&&gPk(u.dept,u.part)===c.id).map(u=>u.id):c.k==='stn'?P.filter(u=>st(u.stn).includes(c.nm)).map(u=>u.id):all;else o.mem=(c.mem||[]).slice();
+    if(c.auto)o.mem=c.k==='apv'?[GS.me.id]:c.k==='hq'?P.filter(u=>u.hq===c.nm).map(u=>u.id):c.k==='dept'?P.filter(u=>u.dept===c.nm).map(u=>u.id):c.k==='part'?P.filter(u=>u.part&&gPk(u.dept,u.part)===c.id).map(u=>u.id):c.k==='stn'?P.filter(u=>st(u.stn).includes(c.nm)).map(u=>u.id):all;else o.mem=(c.mem||[]).slice();
     if(c.k==='stn')o.nm=c.nm+' '+((DB.stn[c.nm]||{}).n||'');return o;});}
 function gPosts(cid){return Object.values(GS.msgs).filter(p=>p.c===cid&&!p.del).sort((a,b)=>a.t-b.t||(a.id<b.id?-1:1));}
 const gRe=(pid,k)=>{const p=GS.msgs[pid];return p&&p.re&&p.re[k]||[];};
@@ -116,8 +116,9 @@ function gOrgDlg(){const P=gPeople().filter(p=>!p.bot||GS.demo),me=gMe(),adm=GS.
     <div class="mgdf gacct"><span class="msg">${esc(me.nm)} · ID ${esc(GS.me&&GS.me.lid||'')}</span><button class="btn" id="gPwB">비밀번호 변경</button><button class="btn" id="gOut2">다른 기기 로그아웃</button><button class="btn" id="gOut">Garrula 로그아웃</button></div><div id="gPwF"></div>
     ${adm?`<h4>관리자 — 조직도 올리기</h4><div class="mgpv"><p class="msg">CSV(사번 · 이름 · 본부 · 부서 · 파트 · 직책 · 공항 · 이메일 · 내선 · 부서장)를 올리면 바뀔 내용을 먼저 보여 줍니다. 「적용」하면 본부 · 부서 · 공항 채널 인원이 자동으로 옮겨지고, 직접 만든 채널은 그대로입니다. 새 사람은 「ID 미발급」으로 들어가며 아래 사용자 목록에서 ID를 발급합니다.</p><div class="mgdf"><button class="btn" id="gOx">양식 받기(지금 조직도)</button><label class="btn pri">CSV 올리기<input type="file" id="gOf" accept=".csv,text/csv" hidden></label></div><div id="gOp"></div></div>
       <h4>관리자 — 사용자</h4><div id="gAdm"><p class="msg">불러오는 중…</p></div>
+      <h4>관리자 — 결재 양식</h4><div id="gApF"><p class="msg">불러오는 중…</p></div>
       <h4>관리자 — 자료 링크 허용 주소</h4><div class="mgpv"><p class="msg">비워 두면 모든 https 주소가 링크로 보입니다. 정하면 그 주소(하위 포함)만 링크 · 자료 카드로 보이고, 나머지는 글자로만 보입니다. 예: drive.google.com, docs.google.com, sharepoint.com</p><div class="mgdf"><input class="mgpq glk" id="gLk" value="${esc(GS.links.split(',').filter(Boolean).join(', '))}" placeholder="쉼표로 나눠 입력"><button class="btn" id="gLkS">저장</button></div></div>
-      <h4>관리자 — 시연 자료</h4><div class="mgdf"><span class="msg">가상 직원 18명 · 본부 · 부서 · 채널 · 대화. 다시 넣으면 처음 상태로 돌아갑니다(직접 쓴 글은 남음).</span><button class="btn" id="gUnseed">지우기</button><button class="btn pri" id="gSeedB">${GS.demo?'다시 넣기':'넣기'}</button></div>`:''}`,el=>{
+      <h4>관리자 — 시연 자료</h4><div class="mgdf"><span class="msg">가상 직원 22명 · 본부 · 부서 · 채널 · 대화 · 결재 문서. 다시 넣으면 처음 상태로 돌아갑니다(직접 쓴 글은 남음).</span><button class="btn" id="gUnseed">지우기</button><button class="btn pri" id="gSeedB">${GS.demo?'다시 넣기':'넣기'}</button></div>`:''}`,el=>{
     el.querySelector('#gOq').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();let n=0;el.querySelectorAll('.gp').forEach(r=>{const h=!!q&&!r.dataset.s.includes(q);r.hidden=h;if(!h)n++;});el.querySelectorAll('.gdp').forEach(d=>d.hidden=![...d.querySelectorAll('.gp')].some(x=>!x.hidden));el.querySelectorAll('.ghq').forEach(d=>{d.hidden=![...d.querySelectorAll('.gp')].some(x=>!x.hidden);if(q)d.open=true;});el.querySelector('#gOn').hidden=!!n;});
     el.querySelectorAll('[data-dm]').forEach(b=>b.addEventListener('click',()=>{msgDlgX();gOpenDm([b.dataset.dm]);}));
     el.querySelector('#gMsv').addEventListener('click',async()=>{const v=id=>el.querySelector(id).value.trim(),r=await gApi('POST','me/profile',{email:v('#gMe'),tel:v('#gMt'),mob:v('#gMm'),mob_open:el.querySelector('#gMo').checked});el.querySelector('#gMs').textContent=r.ok?'저장했습니다.':(r.err||'저장하지 못했습니다.');if(r.ok){GS.cv='';gSync();}});
@@ -135,7 +136,7 @@ function gOrgDlg(){const P=gPeople().filter(p=>!p.bot||GS.demo),me=gMe(),adm=GS.
     el.querySelector('#gLkS').addEventListener('click',async()=>{const r=await gApi('POST','admin/settings',{links:el.querySelector('#gLk').value});noticeMsg(r.ok?`허용 주소를 저장했습니다: ${r.links||'제한 없음'}`:(r.err||'저장하지 못했습니다.'),!r.ok);if(r.ok){el.querySelector('#gLk').value=(r.links||'').split(',').filter(Boolean).join(', ');GS.cv='';gSync();}});
     const sd=el.querySelector('#gSeedB');sd.addEventListener('click',async()=>{sd.disabled=true;const r=await gApi('POST','admin/seed');sd.disabled=false;noticeMsg(r.ok?'시연 자료를 넣었습니다.':(r.err||'넣지 못했습니다.'),!r.ok);GS.cv='';GS.loaded={};GS.msgs={};GS.ev=0;await gSync();msgDlgX();msgRender();});
     el.querySelector('#gUnseed').addEventListener('click',async()=>{if(!await ask('시연 자료(가상 직원 · 본부 · 부서 · 채널 · 대화)를 지울까요? 직접 쓴 글은 남습니다.'))return;const r=await gApi('POST','admin/unseed');noticeMsg(r.ok?'시연 자료를 지웠습니다.':(r.err||'지우지 못했습니다.'),!r.ok);GS.cv='';GS.loaded={};GS.msgs={};GS.ev=0;await gSync();msgDlgX();msgRender();});
-    gAdmUsers(el.querySelector('#gAdm'));});}
+    gAdmUsers(el.querySelector('#gAdm'));apvAdmForms(el.querySelector('#gApF'));});}
 async function gOrgPreview(el,rows){const pv=el.querySelector('#gOp');pv.innerHTML='<p class="msg">확인 중…</p>';const d=await gApi('POST','admin/org',{rows,dry:1});if(!d.ok){pv.innerHTML=`<p class="msg">${esc(d.err||'확인하지 못했습니다.')}</p>`;return;}
   const li=(xs,f)=>xs.length?`<ul>${xs.slice(0,200).map(f).join('')}${xs.length>200?`<li>… 외 ${xs.length-200}명</li>`:''}</ul>`:'<p class="msg">없음</p>';
   pv.innerHTML=`<div class="gpvw"><p><b>본부 · 부서 ${d.depts}</b> · <b>이동 · 변경 ${d.move.length}</b> · <b>신규 ${d.add.length}</b> · 명단에 없음 ${d.out.length} · 그대로 ${d.same}${d.err.length?` · <span class="gerr">이름 · 부서가 빈 줄이나 겹친 사번 ${d.err.slice(0,10).join(', ')}행</span>`:''}</p>

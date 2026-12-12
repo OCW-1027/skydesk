@@ -2128,3 +2128,69 @@ button.gckb{cursor:pointer}
   .abrow .abr{margin-left:auto}
   .grps{order:3;flex-basis:100%;height:36px;overflow:visible}
 }
+/* ── Garrula 3차: 결재(3.45.0) ── */
+.mgci.gapv .mgcn i{font-style:normal}
+.mgcomp[hidden]{display:none}
+.mgcard.k-apv{border-left-color:#3d6f9e;background:#f6f9fc;color:#17212d}
+.mgcard.k-apv.s-todo{border-left-color:#c97a12;background:#fffaf0}
+.mgcard.k-apv.s-done,.mgcard.k-apv.s-ok{border-left-color:#177a55;background:#f4fbf7}
+.mgcard.k-apv.s-rej{border-left-color:#c8281c;background:#fff8f7}
+.mgcard.k-apv.s-skip,.mgcard.k-apv.s-wd{border-left-color:#9aa5b3;background:#f7f8fa}
+.apcb{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.apcs{flex:1;min-width:120px;font-size:11.5px;color:var(--muted);font-family:var(--f-mono)}
+.aptabs{position:sticky;top:0;z-index:2;display:flex;gap:2px;padding:8px 12px 0;background:var(--g-bg,#fff);border-bottom:1px solid var(--line);overflow-x:auto}
+.aptabs button{flex:none;border:0;background:none;padding:8px 12px;font-size:13px;color:inherit;opacity:.82;border-bottom:2px solid transparent;white-space:nowrap}
+.aptabs button[aria-selected="true"]{opacity:1;color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+.aptabs button b{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:#d0453b;color:#fff;font-size:11px;line-height:18px;text-align:center}
+.aplist{display:flex;flex-direction:column}
+.aprow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;color:inherit;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;padding:10px 16px;min-height:52px}
+.aprow:hover{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+#pgMsg.gdark .aprow .apr2,#pgMsg.gdark .aprow time{color:#9fb0c6}#pgMsg.gdark .aprow,#pgMsg.gdark .aptabs{border-color:rgba(255,255,255,.14)}
+.aprow .apr1{display:flex;align-items:center;gap:8px;min-width:0}
+.aprow .apr1 b{font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aprow .apr2{grid-column:1;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aprow time{grid-column:2;grid-row:1/3;font-size:11.5px;color:#8a95a5;font-family:var(--f-mono);white-space:nowrap}
+.apst{flex:none;display:inline-block;padding:1px 8px;border-radius:10px;font-size:11.5px;font-weight:600;line-height:18px;white-space:nowrap}
+.apst.s-run{background:#fff3d6;color:#8a5a00}.apst.s-done{background:#dff3e9;color:#11613f}.apst.s-rej{background:#fde3e0;color:#a3231a}.apst.s-wd{background:#e9edf2;color:#4a5666}
+.apmut{color:#9aa5b3}
+.apdoc{display:flex;flex-direction:column;gap:10px}
+.apdh{display:flex;align-items:center;gap:8px}.apdh h3{margin:0;font-size:16px;line-height:1.35}
+.apmeta{margin:0;font-size:12.5px;color:var(--muted)}.apmeta small,.apline small,.appl small,.apdg small{color:var(--muted)}
+.apfld{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+.apfld th,.apfld td{border:1px solid var(--line);padding:7px 10px;vertical-align:top}
+.apfld th{width:32%;background:#f4f6f9;text-align:center;font-weight:600;color:#3b4757}
+.apfld td{white-space:normal;overflow-wrap:anywhere;word-break:break-word;line-height:1.5;text-align:left}
+.apline{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.mgdc ol.apline{padding-left:0}
+.apstp{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff}
+.apstp.cur{border-color:#e0a23a;background:#fffaf0}
+.apstp.fin{background:#f9fafb}
+.apsh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:#3b4757}
+.apsh b{flex:none;width:20px;height:20px;border-radius:50%;background:#e3e8ef;color:#3b4757;font-size:11.5px;line-height:20px;text-align:center}
+.apstp.cur .apsh b{background:#c97a12;color:#fff}
+.apsh em{font-style:normal;font-size:11.5px;font-weight:600;color:#8a5a00}
+.apsh select{height:28px}.apsh .apsp{flex:1}
+.apsa{display:flex;align-items:baseline;gap:8px;padding:5px 0 0 28px;font-size:13px}
+.apsl{flex:none;min-width:44px;text-align:center;font-size:11.5px;font-weight:600;border-radius:5px;padding:1px 6px;background:#e9edf2;color:#4a5666}
+.apsa.a-ok .apsl{background:#dff3e9;color:#11613f}.apsa.a-rej .apsl{background:#fde3e0;color:#a3231a}.apsa.a-wait .apsl{background:#fff3d6;color:#8a5a00}
+.apsw{flex:1;min-width:0}.apsw q{display:block;quotes:none;margin-top:2px;padding:4px 8px;border-left:3px solid var(--line2);background:#f7f8fa;font-size:12.5px;color:#34404f;white-space:pre-wrap;word-break:break-word}
+.apsa time{flex:none;font-size:11px;color:#8a95a5;font-family:var(--f-mono)}
+.apact{border-top:1px dashed var(--line);padding-top:10px;display:flex;flex-direction:column;gap:8px}
+.apact textarea,.apflds textarea{width:100%;min-height:54px;resize:vertical;font:inherit;padding:6px 8px;border:1px solid var(--line2);border-radius:6px}
+.apwarn{color:#a3231a}
+.apnew,.apfe{display:flex;flex-direction:column;gap:10px}
+.aphd{display:flex;flex-wrap:wrap;gap:8px 10px}.aphd .fld{flex:0 0 190px}.aphd .fld.fgrow{flex:1 1 240px}.aphd input,.aphd select{width:100%;height:32px;padding:4px 8px;border:1px solid var(--line2);border-radius:6px}
+.apflds{display:flex;flex-wrap:wrap;gap:8px 10px}
+.apflds .fld{flex:1 1 150px}.apflds .fld.apw{flex:1 1 100%}
+.apflds .fld input,.apflds .fld select{width:100%}
+.apreq{font-style:normal;font-size:10.5px;color:#a3231a}
+.apnl{display:flex;flex-direction:column;gap:8px}
+.apsps{display:flex;flex-wrap:wrap;gap:6px;padding:6px 0 0 28px}
+.appl{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);border-radius:14px;padding:2px 10px;font-size:12.5px;background:#fff}
+.appl button{border:0;background:none;color:#8a95a5;padding:0 2px;font-size:12px}
+.appl button:hover{color:#a3231a}
+.appi{flex:1 1 170px;min-width:150px;height:28px}
+.apfr{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.apfr [data-l]{flex:1 1 150px;height:30px}.apfr select{height:30px}.apfr .apfo{flex:1 1 100%;height:30px}
+.apdg p{margin:4px 0}
+@media (max-width:760px){.aprow{padding:10px 12px}.apfld th{width:38%}.apsa{padding-left:0;flex-wrap:wrap}.apsps{padding-left:0}.mgdc .gform .fld.fgrow{min-width:0;flex:1 1 100%}}

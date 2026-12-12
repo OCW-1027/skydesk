@@ -26,7 +26,7 @@ function msgChans(){if(GS.on)return gChans();const M=msgD(),P=msgPeople(),me=msg
   return out.map(c=>Object.assign(c,{in:c.mem.includes(me.id)})).filter(c=>c.in||c.k==='pub'||(adm&&(c.k==='dept'||c.k==='stn')));}
 function msgCh(id){return msgChans().find(c=>c.id===id);}
 function msgCname(c,me){if(!c)return '';if(c.k==='dm'){const P=msgPeople(),o=c.mem.filter(x=>x!==me.id).map(id=>{const p=P.find(x=>x.id===id);return p?p.nm:'';}).filter(Boolean);return msgIsSelf(c,me)?'나에게 보내기':o.join(', ')||me.nm;}return c.nm;}
-const msgPre=c=>c.k==='dm'?(c.mem&&c.mem.length===1?'📝 ':''):c.k==='priv'?'🔒 ':'# ';
+const msgPre=c=>c.k==='dm'?(c.mem&&c.mem.length===1?'📝 ':''):c.k==='priv'?'🔒 ':c.k==='apv'?'🔔 ':'# ';
 function msgPosts(cid){if(GS.on)return gPosts(cid);const M=msgD();return Object.values(M.ps).filter(p=>!p.del&&p.c===cid).sort((a,b)=>a.t-b.t);}
 function msgRd(){if(!isObj(u().msgRd))u().msgRd={};return u().msgRd;}
 function msgUnread(c,me){if(GS.on)return GS.un[c.id]||0;const r=msgRd()[c.id]||0;let n=0;for(const p of msgPosts(c.id))if(p.t>r&&p.by!==me.id)n++;return n;}
@@ -124,7 +124,7 @@ const msgTx=x=>{const cards=[];let h=esc(x).replace(/https:\/\/[^\s<>"']+/g,m=>{
 function msgPostHtml(p,P,me,prev,inTh){const who=P.find(x=>x.id===p.by)||(p.by===me.id?me:null),rx=msgRx(p.id),mine=rx.includes(me.id),reps=inTh?[]:msgPosts(p.c).filter(q=>q.p===p.id);
   const cont=prev&&prev.by===p.by&&!p.cd&&!prev.cd&&p.t-prev.t<300000&&msgDay(prev.t)===msgDay(p.t)&&!p.ed&&!prev.ed;
   const ttl=who?[who.ttl,who.dept].filter(Boolean).join(' · '):p.by==='sys'?'업무 시스템':'';
-  const cd=p.cd?`<div class="mgcard k-${p.cd.k||'x'}"><div class="mgct">${esc(p.cd.ttl||'')}</div><ul>${(p.cd.ln||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${p.cd.go?`<button class="btn sm" data-act="go" data-go="${esc(p.cd.go)}">바차트에서 보기</button>`:''}</div>`:'';
+  const cd=p.cd&&p.cd.k==='apv'?apvCardHtml(p.cd):p.cd?`<div class="mgcard k-${p.cd.k||'x'}"><div class="mgct">${esc(p.cd.ttl||'')}</div><ul>${(p.cd.ln||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${p.cd.go?`<button class="btn sm" data-act="go" data-go="${esc(p.cd.go)}">바차트에서 보기</button>`:''}</div>`:'';
   const nmOf=L=>L.map(id=>{const q=P.find(x=>x.id===id)||(id===me.id?me:null);return q?q.nm:'';}).filter(Boolean).join(', ');
   const own=p.by===me.id&&!p.cd&&!p.pend&&p.by!=='sys',pinned=GS.on&&gPinsOf(p.c).includes(p.id),saved=GS.on&&GS.saved.has(p.id),ment=GS.on?gMent(p):msgMentLocal(p,me,P);
   const ech=msgReKeys(p.id).map(k=>{const L=msgRe(p.id,k),h=msgEmoHtml(k);return h&&L.length?`<button class="mgchip${L.includes(me.id)?' on':''}" data-act="emo" data-k="${esc(k)}" title="${esc(nmOf(L))}">${h} ${L.length}</button>`:'';}).join('');
@@ -169,7 +169,8 @@ function msgSideHtml(C,me){const ur=c=>{const n=c.in?msgUnread(c,me):0;return n?
     g=(t,xs,act)=>xs.length||act?`<div class="mgg"><div class="mggh"><span>${t}</span>${act||''}</div>${xs.map(it).join('')}</div>`:'';
   const mine=C.filter(c=>c.in);
   const sid=msgSelfId(me),self=`<button class="mgci gself${sid&&sid===MSG.c&&!MSG.view?' on':''}" data-act="self"><span class="mgcn"><i>📝</i>나에게 보내기<small>메모 · 할 일</small></span></button>`;
-  return g('공지 · 운항',mine.filter(c=>c.k==='all'||c.k==='ops'))+g('본부 · 부서 · 파트 · 공항',mine.filter(c=>c.k==='hq'||c.k==='dept'||c.k==='part'||c.k==='stn'))
+  const apv=GS.on?`<div class="mgg"><div class="mggh"><span>결재</span><button class="mgsm" data-act="apvnew">+ 새 문서</button></div><button class="mgci gapv${MSG.view==='apv'?' on':''}" data-act="vapv"><span class="mgcn"><i>🗂</i>결재함</span>${apvTodo()?`<span class="mgur">${apvTodo()}</span>`:''}</button>${mine.filter(c=>c.k==='apv').map(it).join('')}</div>`:'';
+  return g('공지 · 운항',mine.filter(c=>c.k==='all'||c.k==='ops'))+apv+g('본부 · 부서 · 파트 · 공항',mine.filter(c=>c.k==='hq'||c.k==='dept'||c.k==='part'||c.k==='stn'))
     +g('채널',mine.filter(c=>c.k==='pub'||c.k==='priv'),`<button class="mgsm" data-act="new">+ 만들기</button><button class="mgsm" data-act="browse">둘러보기</button>`)
     +g('1:1 대화',mine.filter(c=>c.k==='dm'&&!msgIsSelf(c,me)).sort((a,b)=>(b.lt||0)-(a.lt||0)),`<button class="mgsm" data-act="dm">+ 대화</button>`).replace('</span><button class="mgsm" data-act="dm">+ 대화</button></div>','</span><button class="mgsm" data-act="dm">+ 대화</button></div>'+self)
     +(msgAdm()?g('다른 부서 · 공항(관리자 보기)',C.filter(c=>!c.in&&(c.k==='dept'||c.k==='stn'))):'');}
@@ -178,23 +179,24 @@ function msgRender(){const box=$('mgBox');if(!box)return;if(gGate())return;if(GS
   box.dataset.v=MSG.mob;$('mgDemo').hidden=!(GS.on?GS.demo:M.demo);$('mgDemo').classList.toggle('srv',GS.on);
   $('mgSide').innerHTML=msgSideHtml(C,me);$('mgMe').innerHTML=msgMeHtml(me);$('mgBack').hidden=!(GS.local&&GS.cfg&&GS.cfg.on);
   const q=MSG.q.trim();let head,feed;{const mb=$('mgQuick');mb.hidden=false;mb.querySelectorAll('.gsrv').forEach(b=>b.hidden=!GS.on);mb.querySelector('[data-act="status"]').innerHTML=gStOf(me.id)?gStHtml(me.id)+' 상태':'● 상태';mb.querySelectorAll('[data-act]').forEach(b=>b.classList.toggle('on',b.dataset.act==='v'+MSG.view));}
-  if(MSG.view&&GS.on&&!q){const V=GS.view||{},L=V.msgs,tt=MSG.view==='ment'?'＠ 나를 부른 글':MSG.view==='saved'?'🔖 나중에 보기':'📌 '+esc(msgPre(c)+msgCname(c,me))+' 고정 메시지';
+  if(MSG.view==='apv'&&GS.on&&!q){head=apvHeadHtml();feed=apvFeedHtml();}
+  else if(MSG.view&&GS.on&&!q){const V=GS.view||{},L=V.msgs,tt=MSG.view==='ment'?'＠ 나를 부른 글':MSG.view==='saved'?'🔖 나중에 보기':'📌 '+esc(msgPre(c)+msgCname(c,me))+' 고정 메시지';
     head=`<button class="mgback" data-act="back" aria-label="뒤로">←</button><div class="mgtt"><b>${tt}</b><span>${L?L.length+'건 · 누르면 그 글로 이동':'불러오는 중…'}</span></div><button class="mgx" data-act="vx" aria-label="닫기">✕</button>`;
     feed=!L?'<p class="mgempty">불러오는 중…</p>':L.length?L.map(p=>{const x=C.find(y=>y.id===p.c)||{nm:'',k:'pub',mem:[]};return `<div class="mgsr" data-act="jump" data-c="${esc(p.c)}" data-pid="${esc(p.id)}"><div class="mgsrh">${esc(msgPre(x)+msgCname(x,me))} · ${msgDay(p.t)} ${msgTm(p.t)}</div>${msgPostHtml(p,P,me,null,1)}</div>`;}).join(''):`<p class="mgempty">${MSG.view==='ment'?'아직 나를 부른 글이 없습니다. 글에서 @이름으로 부르면 여기에 모입니다.':MSG.view==='saved'?'저장한 글이 없습니다. 글의 ⋯ → 「나중에 보기 저장」.':'고정한 글이 없습니다. 글의 ⋯ → 「채널 위에 고정」.'}</p>`;}
   else if(q){const R=(GS.on?Object.values(GS.msgs):Object.values(M.ps)).filter(p=>!p.del&&C.some(x=>x.id===p.c&&(x.in||x.k==='pub'))&&((p.x||'')+' '+(p.cd?(p.cd.ttl||'')+' '+(p.cd.ln||[]).join(' '):'')).toLowerCase().includes(q.toLowerCase())).sort((a,b)=>b.t-a.t).slice(0,60);
     head=`<button class="mgback" data-act="back" aria-label="채널 목록">←</button><div class="mgtt"><b>검색 「${esc(q)}」</b><span>${R.length}건</span></div>`;
     feed=R.length?R.map(p=>{const x=C.find(y=>y.id===p.c);return `<div class="mgsr" data-act="jump" data-c="${esc(p.c)}" data-pid="${esc(p.id)}"><div class="mgsrh">${esc(msgPre(x)+msgCname(x,me))} · ${msgDay(p.t)} ${msgTm(p.t)}</div>${msgPostHtml(p,P,me,null,1)}</div>`;}).join(''):'<p class="mgempty">찾는 글이 없습니다.</p>';}
   else{const self=msgIsSelf(c,me),all=msgPosts(c.id).filter(p=>!p.p),sf=self?MSG.sf||'':'',top=sf==='todo'?all.filter(p=>/^\s*\[[ xX]\]/m.test(p.x||'')):sf==='link'?all.filter(p=>/https:\/\//.test(p.x||'')):all;
-    const info=self?'나만 보는 공간 — 메모 · 할 일 · 링크 · 자료 주소를 모아 둡니다':c.auto?(c.k==='all'?'회사 전체 · 관리자만 글쓰기':c.k==='ops'?'AOG · 결항 · 시각 변경 카드가 자동으로 올라옵니다':c.k==='hq'?'조직도의 본부로 자동 구성':c.k==='dept'?'조직도의 부서로 자동 구성':c.k==='part'?'조직도의 파트로 자동 구성':'조직도의 담당 공항으로 자동 구성'):(c.topic||(c.k==='dm'?'1:1 대화':c.k==='priv'?'초대한 사람만':'공개 채널'));
+    const info=self?'나만 보는 공간 — 메모 · 할 일 · 링크 · 자료 주소를 모아 둡니다':c.auto?(c.k==='apv'?'결재 요청 · 결과가 여기로 옵니다 — 나만 봄':c.k==='all'?'회사 전체 · 관리자만 글쓰기':c.k==='ops'?'AOG · 결항 · 시각 변경 카드가 자동으로 올라옵니다':c.k==='hq'?'조직도의 본부로 자동 구성':c.k==='dept'?'조직도의 부서로 자동 구성':c.k==='part'?'조직도의 파트로 자동 구성':'조직도의 담당 공항으로 자동 구성'):(c.topic||(c.k==='dm'?'1:1 대화':c.k==='priv'?'초대한 사람만':'공개 채널'));
     const pn=GS.on?gPinsOf(c.id).length:0;
-    head=`<button class="mgback" data-act="back" aria-label="채널 목록">←</button><div class="mgtt"><b>${esc(msgPre(c)+msgCname(c,me))}${c.k==='dm'&&c.mem.length===2?gStHtml(c.mem.find(x=>x!==me.id)):''}</b><span>${esc(info)}</span></div>${pn?`<button class="btn sm" data-act="vpins" title="고정 메시지">📌 ${pn}</button>`:''}${self?'':`<button class="btn sm" data-act="mem">${c.mem.length}명</button>`}`;
+    head=`<button class="mgback" data-act="back" aria-label="채널 목록">←</button><div class="mgtt"><b>${esc(msgPre(c)+msgCname(c,me))}${c.k==='dm'&&c.mem.length===2?gStHtml(c.mem.find(x=>x!==me.id)):''}</b><span>${esc(info)}</span></div>${pn?`<button class="btn sm" data-act="vpins" title="고정 메시지">📌 ${pn}</button>`:''}${self?'':c.k==='apv'?'<button class="btn sm" data-act="vapv">🗂 결재함</button>':`<button class="btn sm" data-act="mem">${c.mem.length}명</button>`}`;
     feed=top.length?msgFeedHtml(top,P,me,0):`<p class="mgempty">${self?(sf?'해당하는 글이 없습니다.':'나에게 메모 · 할 일 · 링크를 보내 두세요. 줄 앞에 「[ ]」를 쓰면 체크 칸이 됩니다.'):c.k==='dm'?'첫 메시지를 보내 보세요.':'아직 글이 없습니다. 첫 글을 남겨 보세요.'}</p>`;
     if(self){const left=all.reduce((n,p)=>n+(String(p.x||'').match(/^\s*\[ \]/gm)||[]).length,0),bt=(v,t)=>`<button data-act="sf" data-v="${v}" aria-pressed="${sf===v}">${t}</button>`;feed=`<div class="gsfb">${bt('','전체')}${bt('todo','☐ 할 일'+(left?` <b>${left}</b>`:''))}${bt('link','🔗 링크')}${GS.on?'<button data-act="vsaved">🔖 저장한 글</button><button data-act="vment">＠ 나를 부른 글</button>':''}<button data-act="addtodo">＋ 할 일 칸</button></div>`+feed;}
     if(GS.on&&!GS.loaded[c.id]){gHist(c.id);if(!top.length)feed='<p class="mgempty">불러오는 중…</p>';}
     if(!(MSG.mob==='list'&&matchMedia('(max-width:760px)').matches))if(GS.on){if(GS.loaded[c.id]===2&&document.visibilityState==='visible')gRead(c.id);}else{const L=msgPosts(c.id);msgRd()[c.id]=Math.max(msgRd()[c.id]||0,L.length?L[L.length-1].t:0);}}
-  const F=$('mgFeed'),stick=F.scrollHeight-F.scrollTop-F.clientHeight<80||F.dataset.c!==(q||MSG.view?'?':c.id),keep=F.scrollTop;$('mgHead').innerHTML=head;F.innerHTML=feed;F.dataset.c=q||MSG.view?'?':c.id;
-  const ro=!q&&c.ro,comp=$('mgComp');comp.hidden=!!q||!!(MSG.view&&GS.on);$('mgIn').disabled=!!ro;$('mgSend').disabled=!!ro;$('mgIn').placeholder=ro?'전사 공지는 관리자만 글을 올릴 수 있습니다':c&&msgIsSelf(c,me)?'나에게 메모 · 할 일은 줄 앞에 [ ]':`${msgPre(c)}${msgCname(c,me)}에 메시지 보내기`;
-  if(MSG.hl){const el=F.querySelector('.mgp.hl');if(el)el.scrollIntoView({block:'center'});}else F.scrollTop=stick?F.scrollHeight:keep;const ed=$('mgEd');if(ed&&!ed._pk){ed._pk=1;ed._prev=ed.value;ed._pick=GS.on?gPicksFromMsg(GS.msgs[MSG.edit]):[];gTrackWire(ed);ed.addEventListener('input',()=>gTrack(ed));}if(ed&&document.activeElement!==ed){ed.focus();ed.setSelectionRange(ed.value.length,ed.value.length);}
+  const F=$('mgFeed'),apvw=MSG.view==='apv'&&GS.on&&!q,fk=apvw?'apv:'+AP.box:q||MSG.view?'?':c.id,chg=F.dataset.c!==fk,stick=F.scrollHeight-F.scrollTop-F.clientHeight<80||chg,keep=F.scrollTop;$('mgHead').innerHTML=head;F.innerHTML=feed;F.dataset.c=fk;
+  const ro=!q&&c.ro,comp=$('mgComp');comp.hidden=!!q||!!(MSG.view&&GS.on)||c.k==='apv';   /* 3차: 결재함 · 결재 알림에는 글쓰기 칸 없음 */$('mgIn').disabled=!!ro;$('mgSend').disabled=!!ro;$('mgIn').placeholder=ro?(c.k==='apv'?'결재 알림은 읽기 전용입니다 — 카드의 단추로 처리합니다':'전사 공지는 관리자만 글을 올릴 수 있습니다'):c&&msgIsSelf(c,me)?'나에게 메모 · 할 일은 줄 앞에 [ ]':`${msgPre(c)}${msgCname(c,me)}에 메시지 보내기`;
+  if(MSG.hl){const el=F.querySelector('.mgp.hl');if(el)el.scrollIntoView({block:'center'});}else F.scrollTop=apvw?(chg?0:keep):stick?F.scrollHeight:keep;   /* 3차: 결재함은 위에서부터 */const ed=$('mgEd');if(ed&&!ed._pk){ed._pk=1;ed._prev=ed.value;ed._pick=GS.on?gPicksFromMsg(GS.msgs[MSG.edit]):[];gTrackWire(ed);ed.addEventListener('input',()=>gTrack(ed));}if(ed&&document.activeElement!==ed){ed.focus();ed.setSelectionRange(ed.value.length,ed.value.length);}
   msgThRender(P,me);msgBadge();}
 function msgThRender(P,me){const T=$('mgTh'),M=msgD(),p=MSG.th&&(GS.on?GS.msgs[MSG.th]:M.ps[MSG.th]);T.hidden=!p;$('mgBox').classList.toggle('th',!!p);if(!p)return;
   const reps=msgPosts(p.c).filter(q=>q.p===p.id);
@@ -272,11 +274,13 @@ function msgOrgDlg(){if(GS.on)return gOrgDlg();const M=msgD(),P=msgPeople(),adm=
 /* ── 연결 ── */
 function msgWire(){const pg=$('pgMsg');if(!pg)return;
   pg.addEventListener('click',e=>{const b=e.target.closest('[data-c],[data-act]');if(!b||!pg.contains(b))return;const a=b.dataset.act,P=b.closest('.mgp');
+    if(a==='vapv'){apvOpen();return;}if(a==='apvnew'){apvNewDlg();return;}if(a==='apvdeleg'){apvDelegDlg();return;}if(a==='apvbox'){AP.box=b.dataset.v;AP.docs=null;msgRender();apvLoad();return;}
+    if(a==='apvopen'){apvDocDlg(b.dataset.doc);return;}if(a==='apvrejq'){apvDocDlg(b.dataset.doc,1);return;}if(a==='apvokq'){apvQuickOk(b);return;}
     if(a==='self'){msgSelf();return;}if(a==='mepop'){msgMePop(b);return;}if(a==='srvback'){gBackSrv();return;}if(a==='look'){gLookDlg();return;}
     if(a==='sf'){MSG.sf=b.dataset.v||'';msgRender();return;}if(a==='addtodo'){const i=$('mgIn');i.value=(i.value?i.value.replace(/\s*$/,'\n'):'')+'[ ] ';i.dispatchEvent(new Event('input'));i.focus();return;}
     if(b.classList.contains('mgci')){MSG.view='';MSG.c=b.dataset.c;MSG.th='';MSG.hl='';MSG.q='';$('mgQ').value='';MSG.mob='chat';msgRender();return;}
     if(a==='back'){if(MSG.q){MSG.q='';$('mgQ').value='';}if(MSG.view){MSG.view='';if(gNarrow()){MSG.mob='list';}msgRender();return;}MSG.mob='list';msgRender();return;}
-    if(a==='jump'){if(e.target.closest('.mgacts,.mgchip,a,[data-act="go"]'))return;MSG.view='';MSG.c=b.dataset.c;const p=GS.on?GS.msgs[b.dataset.pid]:msgD().ps[b.dataset.pid];MSG.hl=p&&p.p?p.p:b.dataset.pid;MSG.th=p&&p.p?p.p:'';MSG.q='';$('mgQ').value='';MSG.mob=MSG.th?'th':'chat';msgRender();return;}
+    if(a==='jump'){if(e.target.closest('.mgacts,.mgchip,a,[data-act="go"],.apcb'))return;MSG.view='';MSG.c=b.dataset.c;const p=GS.on?GS.msgs[b.dataset.pid]:msgD().ps[b.dataset.pid];MSG.hl=p&&p.p?p.p:b.dataset.pid;MSG.th=p&&p.p?p.p:'';MSG.q='';$('mgQ').value='';MSG.mob=MSG.th?'th':'chat';msgRender();return;}
     if(a==='new')return msgNewDlg();if(a==='dm')return msgDmDlg();if(a==='browse')return msgBrowseDlg();if(a==='mem')return msgMemDlg();if(a==='org')return msgOrgDlg();
     if(a==='demo'){msgSeed();msgRender();return;}
     if(a==='undemo'){ask('시연 자료(가상 직원 · 대화)를 모두 지울까요? 직접 쓴 글 · 채널은 남습니다.').then(ok=>{if(ok){msgUnseed();msgRender();}});return;}
