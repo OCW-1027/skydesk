@@ -183,9 +183,9 @@ function applyCSV(text,snapDate,fromHint){
     cols.forEach((k,x)=>{if(k&&SF.indexOf(k)>=0&&c[x]!==undefined&&c[x]!==''){const v=Number(String(c[x]).replace(/[,%원₩]/g,''));if(Number.isFinite(v))rec[k]=v;}});
     if(!Object.keys(rec).length){bad++;continue;}
     const si=cols.indexOf('snap'),sm=si>=0&&/^(\d{4})[-./]?(\d{1,2})[-./]?(\d{1,2})$/.exec(c[si]||''),snap=sm?sm[1]+'-'+pad(+sm[2])+'-'+pad(+sm[3]):snapDate;
-    rec.u=Date.now();if(DB.ui.me)rec.by=DB.ui.me;
+    rec.u=Date.now();rec.e=editId();if(DB.ui.me)rec.by=DB.ui.me;
     if(!canRev()){delete rec.fr;delete rec.rev;delete rec.anc;}let hit=0;
-    fl.forEach(fr=>{const pp=allPats().find(x=>x.fn===fn&&x.fr===fr);if(!canEdit(fr,pp?pp.to:'')){return;}hit++;const key=fn+'|'+date+'|'+fr;const pv=(DB.sales[key]=DB.sales[key]||{})[snap],nr=DB.sales[key][snap]=Object.assign({},pv,rec);histPut(pv,nr,Object.keys(rec).filter(f=>SF.indexOf(f)>=0));if(nr.x&&RVK&&pv&&RVS.has(pv)&&RVS.get(pv)!=='!')delete nr.x;else if(nr.x)rvPend(nr,Object.keys(rec));stouch(key,snap,!!DB.ui.me);});if(hit)ok++;else deny++;}
+    fl.forEach(fr=>{const pp=allPats().find(x=>x.fn===fn&&x.fr===fr);if(!canEdit(fr,pp?pp.to:'')){return;}hit++;const key=fn+'|'+date+'|'+fr;const pv=(DB.sales[key]=DB.sales[key]||{})[snap],nr=DB.sales[key][snap]=Object.assign({},pv,rec,{u:editU(rec,pv)});delete nr.xv;histPut(pv,nr,Object.keys(rec).filter(f=>SF.indexOf(f)>=0));if(nr.x&&RVK&&pv&&RVS.has(pv)&&RVS.get(pv)!=='!')delete nr.x;else if(nr.x)rvPend(nr,Object.keys(rec));stouch(key,snap,!!DB.ui.me);});if(hit)ok++;else deny++;}
   if(ok)DB.ui.sample=0;return {ok,bad,deny};
 }
 function setBooked(l,patch,snap){
@@ -193,7 +193,7 @@ function setBooked(l,patch,snap){
   const prev=h[snap],xs=prev&&prev.x!=null?prev:base,r=h[snap]=Object.assign({},base,prev,patch);for(const k in patch)if(patch[k]==null)delete r[k];
   histPut(prev,r,Object.keys(patch));if(r.x&&RVK&&RVS.has(xs)&&RVS.get(xs)!=='!')delete r.x;
   else if(r.x)rvPend(r,Object.keys(patch));   // 3.44.15(S53-03): 열쇠 없이 고친 매출 칸 — 나중에 암호문을 풀 때 이 칸은 새 입력(지운 것 포함)을 남김
-  r.u=Date.now();if(DB.ui.me)r.by=DB.ui.me;else delete r.by;   // 삭제한 칸도 기록으로 남겨 공유 때 삭제해진 것이 전달되게 함
+  r.u=editU(prev,base);r.e=editId();delete r.xv;if(DB.ui.me)r.by=DB.ui.me;else delete r.by;   // 삭제한 칸도 기록으로 남겨 공유 때 삭제해진 것이 전달되게 함
   stouch(l.id,snap,!!DB.ui.me);
 }
 /* 공유: 편·기준일별 기록마다 수정한 시각(u)을 두고, 더 나중 것을 남기는 방식으로 합침 */
@@ -220,7 +220,11 @@ function shareData(){plnInit();const o={type:'tw-barchart-share',ver:1,at:Date.n
 const grpTie=(b,a)=>{const x=JSON.stringify(b),y=JSON.stringify(a);return x!==y&&x>y;};
 /* 3.44.16(S54-02) → 3.44.17(S55-01): 열쇠를 기다린 기록을 다시 잠근 것은 입력 시각(u)이 아니라 다시 잠금 순번(xv)으로 표시.
    기록 고르기: 입력 시각이 늦은 쪽 → 같으면 다시 잠금 순번이 큰 쪽(같은 입력의 최종 암호문). 오래된 대기본을 늦게 다시 잠가도 더 새 입력을 이기지 않음 */
-const recNewer=(b,a)=>(b.u||0)>(a.u||0)||((b.u||0)===(a.u||0)&&(b.xv||0)>(a.xv||0));
+/* 3.44.18(S56-01): 사용자 입력마다 편집 번호(e)를 붙이고, 입력 시각(u)은 그 기록의 이전 시각보다 늘 크게(editU) — 보고 고친 입력은 언제나 더 늦은 시각.
+   같은 시각이면: 같은 편집(e 같음)끼리만 다시 잠금 순번(xv)으로 최종본을 고르고, 서로 다른 편집이면 편집 번호로 정해 모든 창 · 팀이 같은 쪽을 고름 */
+const editId=()=>{try{const a=new Uint32Array(2);crypto.getRandomValues(a);return a[0].toString(36)+a[1].toString(36);}catch(e){return Math.random().toString(36).slice(2);}};
+const editU=(...o)=>Math.max(Date.now(),...o.map(x=>x&&x.u?x.u+1:0));
+const recNewer=(b,a)=>{const bu=b.u||0,au=a.u||0;if(bu!==au)return bu>au;if((b.e||'')===(a.e||''))return (b.xv||0)>(a.xv||0);return String(b.e||'')>String(a.e||'');};
 function mergeShare(inc){let n=0;const S=inc.sales||{},M=inc.memo||{};
   for(const k in S){const h=DB.sales[k]=DB.sales[k]||{};for(const sn in S[k]){const a=h[sn],b=S[k][sn];if(!a||recNewer(b,a)){if(a&&(b.u||0)>(a.u||0))ovwNote(k,sn,a,b);h[sn]=b;n++;stouch(k,sn,!!DB.ui.me&&b.by===DB.ui.me);}else if(b.x&&!a.x&&!b.xp&&(b.u||0)===(a.u||0)&&!rvPlain(a,RVF.sales)){a.x=b.x;stouch(k,sn,false);}}}
   for(const k in M){const a=DB.memo[k],b=M[k];if(!a||(b.u||0)>(a.u||0)){DB.memo[k]=b;n++;}}
@@ -388,7 +392,7 @@ const KIND={S:'정기',X:'부정기',C:'전세',F:'페리'},KSHORT={X:'부정기
 function chxList(){const o=[];for(const k in DB.chx||{}){const x=DB.chx[k];if(!x.del)o.push(x);}return o;}
 function allPats(){const c=chxList();return c.length?DB.pats.concat(c):DB.pats;}
 function chxNew(o){return Object.assign({id:'X'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),sn:'*',kind:'C',fn:'',fr:'',to:'',dep:600,arr:720,dow:'1234567',ty:'NB',ef:'',et:'',src:'U',cn:'',cs:null,camt:null,cst:'F',memo:''},o);}
-function chxSave(x){x.u=Date.now();if(DB.ui.me)x.by=DB.ui.me;x.stn={};[x.fr,x.to].forEach(c=>{if(DB.stn[c])x.stn[c]=DB.stn[c];});DB.chx[x.id]=x;grpTouch();}
+function chxSave(x){x.u=editU(DB.chx[x.id],x);x.e=editId();delete x.xv;if(DB.ui.me)x.by=DB.ui.me;x.stn={};[x.fr,x.to].forEach(c=>{if(DB.stn[c])x.stn[c]=DB.stn[c];});DB.chx[x.id]=x;grpTouch();}
 function chxDates(x){const o=[];if(!x.ef||!x.et)return o;const a=dnum(x.ef),b=Math.min(dnum(x.et),a+800);for(let d=a;d<=b;d++)if(x.dow.indexOf(String(isoDow(d)))>=0)o.push(dstr(d));return o;}
 /* 같은 편명 · 같은 출발지로 같은 날 뜨는 다른 편이 있는지(기록이 섞이므로 막음) */
 function chxClash(x){const ds=chxDates(x);for(const d of ds){const n=dnum(d),dw=String(isoDow(n));for(const p of allPats()){if(p.id===x.id||p.fn!==x.fn||p.fr!==x.fr||p.dow.indexOf(dw)<0)continue;
@@ -499,7 +503,7 @@ function mergeAdm(inc){if(!inc)return 0;const A=DB.adm=DB.adm||{on:0,u:0,users:{
 /* ═════════ 월 목표 ═════════  DB.tgt['FUK–ICN|2026-12']={lf,rev,pax} */
 const rkOf=(a,b)=>a<b?a+'–'+b:b+'–'+a;
 function tgtOf(l){const t=DB.tgt&&DB.tgt[rkOf(l.from,l.to)+'|'+l.date.slice(0,7)];return t&&t.lf!=null?t.lf:null;}
-function setTgt(rk,ym,patch){const k=rk+'|'+ym,o0=DB.tgt[k],t=DB.tgt[k]=Object.assign({},o0,patch);if(t.x&&RVK&&o0&&RVS.has(o0)&&RVS.get(o0)!=='!')delete t.x;else if(t.x)rvPend(t,Object.keys(patch));for(const f in patch)if(patch[f]==null)delete t[f];t.u=Date.now();if(DB.ui.me)t.by=DB.ui.me;else delete t.by;}
+function setTgt(rk,ym,patch){const k=rk+'|'+ym,o0=DB.tgt[k],t=DB.tgt[k]=Object.assign({},o0,patch);if(t.x&&RVK&&o0&&RVS.has(o0)&&RVS.get(o0)!=='!')delete t.x;else if(t.x)rvPend(t,Object.keys(patch));for(const f in patch)if(patch[f]==null)delete t[f];t.u=editU(o0);t.e=editId();delete t.xv;if(DB.ui.me)t.by=DB.ui.me;else delete t.by;}
 /* ═════════ 대시보드 집계 ═════════ */
 function aggNew(k){return {k,n:0,seats:0,b:0,tg:0,tgs:0,ly:0,lyb:0,pu:0,g:0,tk:0,rev:0,anc:0,frn:0,frs:0,gt:0,gn:0,ent:0,old:0,smp:0,fl:0,fls:0,fln:0,tgb:0};}
 function aggAdd(a,l,now){a.n++;const gq=grpSum(l);a.gt+=gq.tot;a.gn+=gq.nn;const e=enteredRec(l);if(e&&SF.some(k=>e[k]!=null)){a.ent++;if(e.u&&now-e.u>7*864e5)a.old++;}

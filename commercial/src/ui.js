@@ -178,8 +178,13 @@ function schMig(d,f){f=f||defaultDB();/* 3.29.4: 2026-12-01 운항 시작 노선
     if(cx.length)d.schCx=cx;
     ['MFM','GUM','UKB','KIX'].forEach(c=>{if(!d.stn[c]&&STN0[c])d.stn[c]={n:STN0[c][0],z:STN0[c][1],kr:STN0[c][2]?1:0};});
     d.schV=1;return d;}
+/* 3.44.18(S56-02): 마이 바차트 보기 — 이름이 없거나 겹치는 항목(옛 백업 등)에 정해진 규칙으로 이름을 붙여, 어느 창에서 읽어도 같은 이름 → 보기 단위 합치기 유지 */
+function viewsFix(v){if(!Array.isArray(v))return [];const out=[],seen=new Set();let n=0;
+  for(const x of v){if(!x||typeof x!=='object'||Array.isArray(x))continue;let nm=typeof x.name==='string'&&x.name.trim()?x.name:'';
+    if(!nm||seen.has(nm)){const b=nm||'이름 없는 보기';do{n++;nm=b+' ('+n+')';}while(seen.has(nm));out.push(Object.assign({},x,{name:nm}));}else out.push(x);seen.add(nm);}
+  return out;}
 function fillDefaults(d){
-  const sv0=d.schV,f=defaultDB();for(const k in f)if(d[k]===undefined)d[k]=f[k];for(const k in f.cfg)d.cfg[k]=Object.assign({},f.cfg[k],d.cfg[k]);d.ui=Object.assign({},f.ui,d.ui);
+  const sv0=d.schV,f=defaultDB();for(const k in f)if(d[k]===undefined)d[k]=f[k];for(const k in f.cfg)d.cfg[k]=Object.assign({},f.cfg[k],d.cfg[k]);d.ui=Object.assign({},f.ui,d.ui);d.views=viewsFix(d.views);
   if(!d.rev){/* v2.0 → v2.1: A330-200 6대, B737-8 9대 */
     if(!d.tails.some(t=>t.id==='332-06')){const i=d.tails.map(t=>t.type).lastIndexOf('A332');d.tails.splice(i+1,0,{id:'332-06',type:'A332',seats:246,cab:[18,0,228],base:'ICN'});}
     const x=d.tails.find(t=>t.id==='7M8-10'&&!t.user&&!t.known);if(x){d.tails=d.tails.filter(t=>t!==x);for(const k in d.inst){const s=d.inst[k];if(s.t==='7M8-10')delete s.t;if(s.t0==='7M8-10')delete s.t0;}d.blocks=d.blocks.filter(b=>b.tail!=='7M8-10');}
