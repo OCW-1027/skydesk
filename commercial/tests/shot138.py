@@ -110,6 +110,31 @@ async def main():
         st,j=await B.evaluate(api,['GET','apv/docs/'+D2]);chk(j['doc']['st']=='done','A: 카드의 「승인」 → 확인 뒤 처리 · 문서 완료',j['doc']['st'])
         await B.evaluate("(async()=>{await window.__g.sync()})()");await B.wait_for_timeout(300);await B.click('[data-act="back"]');await B.wait_for_timeout(200);await B.click('#mgSide .mgci[data-c^="a:"]');await B.wait_for_selector('.mgcard.k-apv.s-done')
         chk(await B.evaluate("document.querySelector('.mgcard.k-apv.s-done').getBoundingClientRect().right<=innerWidth"),'B(휴대폰): 결재 알림 채널에 완료 카드 · 화면 안')
+        # 3.45.1(S60-03): 병렬 「모두 처리」 — 내 카드에서 승인하면 내 카드의 단추만 사라지고 문서는 남은 사람을 기다림
+        st,j=await A.evaluate(api,['POST','admin/users',{'lid':'sd0103','nm':'박동료','dept':'영업기획팀','role':'E'}]);cid=j.get('id')
+        st,j=await B.evaluate(api,['POST','apv/docs',{'form':'f_exp','ttl':'병렬 결재 시험','body':{'amt':900000,'use':'행사'},'line':[{'kind':'apv','rule':'all','uids':[aid,cid]}]}]);D3=j.get('id');chk(st==200,'B: 관리자 · 박동료 두 명 모두 처리하는 문서 올림',[st,j.get('err')])
+        await A.evaluate("(async()=>{await window.__g.sync()})()");sel=f'.mgcard.k-apv.s-todo [data-act="apvokq"][data-doc="{D3}"]';await A.wait_for_selector(sel);await A.click(sel);await A.wait_for_selector('#cfm:not([hidden])');await A.click('#cfmOk');await A.wait_for_timeout(1200)
+        r=await A.evaluate("(d)=>{const b=document.querySelector('.mgcard.k-apv [data-act=\"apvopen\"][data-doc=\"'+d+'\"]'),c=b&&b.closest('.mgcard');return c?{cls:c.className,btn:[...c.querySelectorAll('button')].map(x=>x.textContent)}:null;}",D3)
+        st,j=await B.evaluate(api,['GET','apv/docs/'+D3])
+        chk(r and 's-ok' in r['cls'] and r['btn']==['문서 열기'] and j['doc']['st']=='run' and j['doc']['cur']==1,'S60-03 병렬 전원 결재: 내 카드에서 승인 → 내 카드의 승인 · 반려 단추가 사라지고 문서는 진행 중(남은 한 명 대기)',[r,j['doc']['st']])
+        # 3.45.1(S60-02): 위임 → 해제 → 같은 사람에게 다시 위임하면 요청 카드가 단추와 함께 돌아옴(박동료가 B에게 위임, 기안은 관리자)
+        st,j=await A.evaluate(api,['POST','admin/users',{'lid':'sd0104','nm':'최대리','dept':'영업기획팀','role':'E'}]);tmp4=j.get('tmp');did=j.get('id')
+        RQ=await p.request.new_context(base_url=URL,extra_http_headers={'X-G':'1','Origin':URL.rstrip('/'),'Content-Type':'application/json'})
+        async def rq(path,body):
+            r=await RQ.post('api/g/'+path,data=json.dumps(body));return r.status
+        await rq('login',{'lid':'sd0104','pw':tmp4});await rq('pw',{'old':tmp4,'pw':'Choi-pass-2026'})
+        st,j=await A.evaluate(api,['POST','apv/docs',{'form':'f_exp','ttl':'다시 위임 시험','body':{'amt':700000,'use':'교육'},'line':[{'kind':'apv','uids':[did]}]}]);D4=j.get('id');chk(st==200,'관리자: 최대리를 결재자로 문서 올림',[st,j.get('err')])
+        until=await A.evaluate("Date.now()+3*864e5")
+        card="(d)=>[...document.querySelectorAll('.mgcard.k-apv [data-act=\"apvopen\"][data-doc=\"'+d+'\"]')].map(b=>b.closest('.mgcard')).map(c=>({cls:c.className,btn:[...c.querySelectorAll('button')].map(x=>x.textContent)}))"
+        bsync="(async()=>{window.__g.GS.cv='';await window.__g.sync();await window.__g.sync()})()"
+        s1=await rq('apv/deleg',{'to':kid,'until':until});await B.evaluate(bsync);await B.wait_for_timeout(400);r1=await B.evaluate(card,D4)
+        s2=await rq('apv/deleg',{'to':''});await B.evaluate(bsync);await B.wait_for_timeout(400);r2=await B.evaluate(card,D4)
+        s3=await rq('apv/deleg',{'to':kid,'until':until});await B.evaluate(bsync);await B.wait_for_timeout(400);r3=await B.evaluate(card,D4)
+        full=['문서 열기','반려','승인']
+        chk(s1==200 and s2==200 and s3==200 and len(r1)==1 and r1[0]['btn']==full and len(r2)==1 and r2[0]['btn']==['문서 열기'] and len(r3)==1 and r3[0]['btn']==full,'S60-02 위임 → 해제 → 같은 사람에게 다시 위임: B의 카드에 단추가 생김 → 사라짐 → 다시 한 장으로 돌아옴',[r1,r2,r3])
+        await B.click(f'.mgcard.k-apv.s-todo [data-act="apvokq"][data-doc="{D4}"]');await B.wait_for_selector('#cfm:not([hidden])');await B.click('#cfmOk');await B.wait_for_timeout(1000)
+        st,j=await A.evaluate(api,['GET','apv/docs/'+D4]);a0=j['doc']['steps'][0]['acts'][0]
+        chk(j['doc']['st']=='done' and a0['uid']==did and a0['by']==kid,'B가 돌아온 카드에서 대신 승인 → 완료(최대리 대신 김지점 기록)',[j['doc']['st'],a0]);await rq('apv/deleg',{'to':''});await RQ.dispose()
         # 권한(다른 사람 문서 · 남의 알림 채널)
         st,j=await A.evaluate(api,['GET','apv/docs?box=mine']);mineA=[d for d in j['docs'] if d['ttl']=='연차(1/5)'][0]['id']
         st1,_=await B.evaluate(api,['GET','apv/docs/'+mineA]);st2,_=await B.evaluate(api,['POST','apv/docs/'+mineA+'/act',{'act':'ok'}]);st3,_=await B.evaluate(api,['GET','chans/'+('a:'+aid).replace(':','%3A')+'/msgs']);st4,_=await B.evaluate(api,['GET','admin/forms'])
