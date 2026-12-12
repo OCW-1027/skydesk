@@ -25,9 +25,10 @@ const key2=k=>k.split('|').map(Number),docOf=k=>{const q=key2(k);return A.L.dsr(
 /* ── 첨부 파일 보관: 이 브라우저의 IndexedDB(서버 전송 없음) ── */
 U.att=(()=>{const mem=new Map();let dbp=null;
   /* v0.20.1(R39-07): 보기 전용 창은 저장소를 새로 만들지 않음 — 없으면(만들기 단계가 열리면) 그 단계를 취소해 만들지 않고 빈 결과 */
-  const db=()=>dbp||(dbp=new Promise(res=>{try{const r=indexedDB.open('sdr-att',1);
+  let dbErr=false;   /* v0.20.5(R43-05): 저장소 열기 실패(메모리만 쓰는 브라우저와 구분) */
+  const db=()=>dbp||(dbp=new Promise(res=>{try{if(!window.indexedDB){dbErr=false;return res(null);}const r=indexedDB.open('sdr-att',1);
     r.onupgradeneeded=()=>{if(window.RVPOP&&window.RVPOP.on){try{r.transaction.abort();}catch(e){}return;}r.result.createObjectStore('f');};
-    r.onsuccess=()=>res(r.result);r.onerror=e=>{try{e.preventDefault();}catch(x){}res(null);};r.onblocked=()=>res(null);}catch(e){res(null);}}).then(d=>{if(!d&&RO())dbp=null;return d;}));   /* R40-05: 새 창에서 저장소가 아직 없으면 기억하지 않고 다음 조회 때 다시 열어 봄 */
+    r.onsuccess=()=>{dbErr=false;res(r.result);};r.onerror=e=>{try{e.preventDefault();}catch(x){}dbErr=true;res(null);};r.onblocked=()=>{dbErr=true;res(null);};}catch(e){dbErr=true;res(null);}}).then(d=>{if(!d&&RO())dbp=null;return d;}));   /* R40-05: 새 창에서 저장소가 아직 없으면 기억하지 않고 다음 조회 때 다시 열어 봄 */
   /* v0.19.0: 보기 전용 창(새 창)은 첨부 저장소에 쓰거나 지우지 않음 — 연결을 기다린 뒤 실제로 쓰기 직전에 다시 확인 */
   const RO=()=>!!(window.RVPOP&&window.RVPOP.on);
   const tx=async(mode,fn)=>{if(mode==='readwrite'&&RO())return null;const d=await db();if(!d)return null;if(mode==='readwrite'&&RO())return null;return new Promise(res=>{try{const t=d.transaction('f',mode),q=fn(t.objectStore('f'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>res(null);t.onabort=()=>res(null);}catch(e){res(null);}});};
@@ -39,7 +40,11 @@ U.att=(()=>{const mem=new Map();let dbp=null;
     has:async id=>{const d=await db();if(!d)return mem.has(id);const r=await tx('readonly',s=>s.get(id));if(r==null){mem.delete(id);return false;}return true;},
     del:id=>{if(RO())return Promise.resolve(null);mem.delete(id);return tx('readwrite',s=>s.delete(id));},   // v0.11.8: 붙이지 않은 파일 정리
     /* v0.20.4(R42-05): 지우기가 끝났는지 돌려줌 — 저장소 없음(메모리만) true, 트랜잭션 완료 true, 중단 · 오류 false */
-    clear:async()=>{if(RO())return false;mem.clear();const d=await db();if(RO())return false;if(!d)return true;return (await tx('readwrite',s=>{s.clear();return {result:true};}))===true;}};})();
+    /* v0.20.5(R43-03 · 05): t0가 있으면 그 시각 이전에 저장한 첨부만 지움(초기화 뒤 다른 탭이 저장한 증빙은 남김 — 첨부 번호 f+시각, 자료 파일은 저장 시각 t).
+       저장소를 열지 못하면(메모리만 쓰는 브라우저 제외) · 지우기가 중단되면 false */
+    clear:async t0=>{if(RO())return false;mem.clear();const d=await db();if(RO())return false;if(!d)return !dbErr;
+      const tOf=(k,v)=>{const m=/^f([0-9a-z]{8})/.exec(String(k));if(m){const t=parseInt(m[1],36);if(t>1.5e12&&t<4e12)return t;}if(v&&typeof v==='object'){const t=(v.meta&&v.meta.t)||v.t;if(typeof t==='number')return t;}return null;};
+      return (await tx('readwrite',s=>{if(!t0){s.clear();return {result:true};}const q=s.openCursor();q.onsuccess=()=>{const c=q.result;if(!c)return;const t=tOf(c.key,c.value);if(t==null||t<t0)c.delete();c.continue();};return {result:true};}))===true;}};})();
 const readUrl=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f);});
 async function shrink(file){const url=await readUrl(file);return new Promise(res=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1280/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(im.width*k));cv.height=Math.max(1,Math.round(im.height*k));
     const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.drawImage(im,0,0,cv.width,cv.height);res(cv.toDataURL('image/jpeg',.78));};im.onerror=()=>res(null);im.src=url;});}

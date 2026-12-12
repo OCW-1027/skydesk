@@ -57,7 +57,7 @@ async def main():
                 await pg.evaluate("UI.ACT.tourEnd()");await pg.wait_for_timeout(400)
                 left=await pg.evaluate(HAN+"('#toast')")
                 if left:bad.append(f'시연 마침 알림 {left[:3]}')
-                await pg.evaluate("a=>{localStorage.setItem('sdr-state-v5',a);sessionStorage.removeItem('sdr-tour');}",K0)
+                await pg.evaluate("async a=>{localStorage.setItem('sdr-state-v5',a);(UI.sdb&&await UI.sdb.put(a));sessionStorage.removeItem('sdr-tour');}",K0)
                 await pg.reload();await pg.wait_for_function("window.UI&&UI.A.D&&document.querySelector('#pg h1')",timeout=30000);await pg.wait_for_timeout(300)
                 # v0.11.2: 판매 보고의 「저장하지 않은 작성 내용」 안내 · 충돌 알림도 영어
                 r=await pg.evaluate("""(()=>{const ag=RV.AGS.BRL.find(a=>RV.AG[a].id==='BR-NRT'),o=RV.dsrOpen(UI.A.D,UI.A.L).filter(x=>x.ag===ag&&x.st==='none'&&x.cashL>0)[0];if(!o)return null;
@@ -102,7 +102,7 @@ async def main():
  for(const k in out)out[k]=out[k].slice(0,2);return {ag,out,n:0,st:''};})"""
                 seen=set()
                 for V in (2,1,0):
-                    await pg.evaluate("a=>{localStorage.setItem('sdr-state-v5',a);sessionStorage.clear();location.hash='#/dash';}",K0);await pg.reload();await pg.wait_for_function("window.UI&&UI.A.D&&document.querySelector('#pg h1')",timeout=30000)
+                    await pg.evaluate("async a=>{localStorage.setItem('sdr-state-v5',a);(UI.sdb&&await UI.sdb.put(a));sessionStorage.clear();location.hash='#/dash';}",K0);await pg.reload();await pg.wait_for_function("window.UI&&UI.A.D&&document.querySelector('#pg h1')",timeout=30000)
                     r=await pg.evaluate(PREP+'('+str(V)+')');seen|=set(r['out'].keys());ks=[k for v in r['out'].values() for k in v];ag=r['ag']
                     for u,lst in [('w'+str(ag),['dsr-my']),('m'+str(ag),['dsr-apv','dsr-my']),('u2',['dsr-stat','dsr-chk','dsr-diff','dsr-bank','todo','dash'])]:
                         await pg.evaluate(f"UI.ACT.setMe({{id:'{u}'}})");await pg.wait_for_timeout(300)
@@ -112,7 +112,7 @@ async def main():
                             left=await pg.evaluate(HAN+"('#pg')")
                             if left:bad.append(f'판매 보고 V{V} {u} {h} {left[:3]}')
                 if seen!={'none','draft','sub','rcv','ok','ret','nil'}:bad.append('판매 보고 7개 상태 미확보 '+','.join(sorted(seen)))
-                await pg.evaluate("a=>{localStorage.setItem('sdr-state-v5',a);sessionStorage.clear();location.hash='#/dash';}",K0)
+                await pg.evaluate("async a=>{localStorage.setItem('sdr-state-v5',a);(UI.sdb&&await UI.sdb.put(a));sessionStorage.clear();location.hash='#/dash';}",K0)
                 await pg.reload();await pg.wait_for_function("window.UI&&UI.A.D&&document.querySelector('#pg h1')",timeout=30000);await pg.wait_for_timeout(300)
                 # CSV 내려받기(v0.10.4): 파일 이름 · 머리행 · 글자 칸이 영어, 숫자 칸은 그대로
                 await pg.evaluate("""(()=>{window.__dl=[];const B=window.Blob;window.Blob=function(p,o){try{if(o&&/csv/.test(o.type||''))window.__dl.push(p.join(''));}catch(e){}return new B(p,o);};const c=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(this.download){window.__dl.push('#NAME '+this.download);return;}return c.call(this);};})()""")

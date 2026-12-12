@@ -125,7 +125,7 @@ async def main():
                 await fin()
                 r=await pg.evaluate("({me:UI.A.S.me,st:UI.me().st,t:document.querySelector('#toast').textContent})")
                 if r['me']=='u1' or r['st']!='on' or '다른 계정' not in r['t']:bad.append(name+' R15-05 시작 계정 잠금 뒤 마침 '+json.dumps(r,ensure_ascii=False))
-                await pg.evaluate("([a,b])=>{localStorage.setItem('sdr-state-v5',a);b==null?localStorage.removeItem('sdr-intro'):localStorage.setItem('sdr-intro',b);sessionStorage.removeItem('sdr-tour');}",K0)
+                await pg.evaluate("async([a,b])=>{localStorage.setItem('sdr-state-v5',a);(UI.sdb&&await UI.sdb.put(a));b==null?localStorage.removeItem('sdr-intro'):localStorage.setItem('sdr-intro',b);sessionStorage.removeItem('sdr-tour');}",K0)
                 await pg.goto(URL);await pg.wait_for_function(RDY,timeout=30000);await pg.wait_for_timeout(300)
                 # v0.11.2(GPT 16차) — R15-05 보완 · R16-01 ~ 03(두 탭)
                 p3=await cx.new_page();await p3.goto(URL);await p3.wait_for_function(RDY,timeout=30000)
@@ -140,7 +140,7 @@ async def main():
                     if r['me']!=TM or r['h']!='#/dsr-apv' or r['acc']!=a0 or not r['al'] or r['n']!='시연 3 / 8':bad.append(f'{name} R15-05 권한 없음 단계(지점장 중지={off_}) '+json.dumps(r,ensure_ascii=False))
                     await pg.click('#tour [data-act=tourGo][data-d="-1"]');await pg.wait_for_timeout(350)
                 await pg.evaluate("UI.ACT.tourEnd()");await pg.wait_for_timeout(300)
-                await pg.evaluate("([a,b])=>{localStorage.setItem('sdr-state-v5',a);sessionStorage.clear();}",K0);await pg.reload();await pg.wait_for_function(RDY,timeout=30000);await p3.reload();await p3.wait_for_function(RDY,timeout=30000)
+                await pg.evaluate("async([a,b])=>{localStorage.setItem('sdr-state-v5',a);(UI.sdb&&await UI.sdb.put(a));sessionStorage.clear();}",K0);await pg.reload();await pg.wait_for_function(RDY,timeout=30000);await p3.reload();await p3.wait_for_function(RDY,timeout=30000)
                 # 판매 보고 두 탭: 도쿄지점 판매 담당으로 아직 작성하지 않은 보고를 엶
                 await pg.evaluate(f"UI.ACT.setMe({{id:'{TW}'}})");await pg.wait_for_timeout(300)
                 K=await pg.evaluate(f"(()=>{{const ag=+'{TW}'.slice(1);const o=RV.dsrOpen(UI.A.D,UI.A.L).filter(x=>x.ag===ag&&x.st==='none'&&x.cashL>0).sort((a,b)=>b.day-a.day)[0];return o?o.key:null;}})()")
@@ -511,7 +511,7 @@ async def main():
                 r=await pg.evaluate("({st:UI.USERS.u8.st,e:(document.querySelector('#adF .ferr')||{}).hidden===false})")
                 if r['st']!=st2 or not r['e']:bad.append(name+' R16-02 같은 항목 충돌 '+json.dumps(r,ensure_ascii=False))
                 await p3.close();await pg.evaluate("UI.sheetX&&UI.sheetX()")
-                await pg.evaluate("([a,b])=>{localStorage.setItem('sdr-state-v5',a);b==null?localStorage.removeItem('sdr-intro'):localStorage.setItem('sdr-intro',b);sessionStorage.clear();}",K0)
+                await pg.evaluate("async([a,b])=>{localStorage.setItem('sdr-state-v5',a);(UI.sdb&&await UI.sdb.put(a));b==null?localStorage.removeItem('sdr-intro'):localStorage.setItem('sdr-intro',b);sessionStorage.clear();}",K0)
                 await pg.goto(URL);await pg.wait_for_function(RDY,timeout=30000);await pg.wait_for_timeout(300)
             # 본사 사용자 메뉴 전 화면
             PGS=await pg.evaluate("UI.MENU.flatMap(m=>m.it.filter(x=>x[3]!=='unit'&&x[3]!=='mgr').map(x=>x[0]))")

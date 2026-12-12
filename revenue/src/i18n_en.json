@@ -3628,5 +3628,6 @@
 "원래 창이 저장하는 중입니다. 저장이 끝나면 원래 창에서 엽니다.": "The main window is saving. It will open there when saving is done.",
 "다른 탭에서 바꾼 사용자로 합쳐 저장했습니다. 이전 사용자의 입력 창은 닫았습니다.": "Merged and saved with the user switched in another tab. The previous user's input window was closed.",
 "저장하지 못했습니다. 방금 처리는 반영되지 않았고, 다른 탭에서 바꾼 사용자로 화면을 다시 표시했습니다(이전 사용자의 입력 창은 닫음).": "Could not save. The last action was not applied; the screen now shows the user switched in another tab (the previous user's input window was closed).",
-"자료는 초기 상태로 복원했지만 첨부 정리는 완료하지 못했습니다. 다시 초기화하면 첨부를 정리합니다.": "Data was restored to the initial state, but clearing attachments did not finish. Reset again to clear them."
+"자료는 초기 상태로 복원했지만 첨부 정리는 완료하지 못했습니다. 다시 초기화하면 첨부를 정리합니다.": "Data was restored to the initial state, but clearing attachments did not finish. Reset again to clear them.",
+"다른 탭에서 이 건의 상태가 바뀌었습니다. 최신 화면에서 다시 확인해 주십시오.": "The status of this item was changed in another tab. Please check again on the refreshed screen."
 }
