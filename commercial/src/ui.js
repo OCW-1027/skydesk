@@ -706,17 +706,21 @@ function histInit(){try{const r={sd:1,root:1,i:0};history.replaceState(r,'');HIS
   window.addEventListener('keydown',ovEsc,true);
   window.addEventListener('popstate',e=>{const s=e.state||{},prev=HIST.cur||{};if(HIST.skip){HIST.skip=0;HIST.cur=s;return;}HIST.pop=1;
     try{const fwd=s.sd&&(s.i||0)>(prev.i||0);
-      if(!fwd&&$('login').hidden){const L=ovOpen(),top=L[L.length-1];
+      if(!fwd&&$('login').hidden){const L=ovOpen(),top=L[L.length-1],pid=prev.ov?Object.keys(OVK).find(k=>OVK[k]===prev.ov):'';
+        if(pid&&$(pid).hidden){   /* 3.45.4(S63-03): 물러난 기록이 가리키는 창이 화면에 없음(앞으로에서 되살리지 못한 창 등) → 이 뒤로는 빈 기록만 치운 것이므로, 한 칸 더 물러나 지금 보이는 창 · 화면을 처리(헛도는 뒤로가 없게) */
+          HIST.cur=s;if(s.root){noticeMsg('뒤로를 한 번 더 누르면 SkyDesk에서 나갑니다.');return;}history.back();return;}
         if(top){   /* 열린 창이 있으면 맨 위 하나만 닫고 끝 — 화면은 옮기지 않음 */
           const own=OVK[top.id]&&prev.ov===OVK[top.id];ovClose(top);
           if(own){HIST.cur=s;return;}   /* 그 창을 열 때 남긴 기록에서 물러난 것 — 기록과 화면이 맞음 */
           try{history.pushState(prev.sd?prev:{sd:1,pg:curPage(),ov:'',i:++HIST.n},'');HIST.cur=history.state;}catch(err){}return;}}   /* 기록에 남기지 않는 창(설정 · 변경 이력 · 인쇄 미리 보기 등): 물러난 한 칸을 되돌려 지금 화면에 머묾 */
-      else if(s.pg&&s.pg!==curPage())ovOpen().slice().reverse().forEach(x=>ovClose(x));   /* 「앞으로」로 다른 화면에 갈 때만 열린 창을 닫고 이동(같은 화면이면 창은 그대로 두고 도움말만 다시 엶) */
+      else if(s.pg&&s.pg!==curPage())ovOpen().slice().reverse().forEach(x=>ovClose(x));   /* 「앞으로」로 다른 화면에 갈 때만 열린 창을 닫고 이동(같은 화면이면 창은 그대로 두고 기록의 창만 다시 엶) */
       HIST.cur=s;
       if(s.root){noticeMsg('뒤로를 한 번 더 누르면 SkyDesk에서 나갑니다.');return;}
       if(!s.sd)return;
       if(s.pg&&s.pg!==curPage())go(s.pg);
-      if(s.ov==='help'&&$('help').hidden)helpOpen();}
+      /* 기록이 가리키는 창을 되살림: 도움말, 영상(도움말 위) — 화면과 기록을 맞춰 다음 뒤로가 그 창을 닫게(3.45.4: 영상도 되살림) */
+      if((s.ov==='help'||s.ov==='vid')&&$('help').hidden)helpOpen();
+      if(s.ov==='vid'&&$('vid').hidden)vidOpen(typeof VIDCUR!=='undefined'&&VIDCUR!=null?VIDCUR:undefined);}
     catch(err){console.error(err);}finally{HIST.pop=0;}});}
 /* ── 오늘 할 일 ── */
 const td={more:{}};

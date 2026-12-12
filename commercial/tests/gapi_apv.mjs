@@ -6,7 +6,7 @@ const { onRequest } = await import(tmp);
 const _now = Date.now.bind(Date); let SKEW = 0; Date.now = () => _now() + SKEW;   // 시험 시계: SKEW를 올려 서버가 보는 시각을 앞으로(예정 위임 시작 · 끝)
 const sq = new DatabaseSync(':memory:'), norm = a => a.map(v => v === undefined ? null : typeof v === 'boolean' ? (v ? 1 : 0) : v);
 /* 시험용 끼어들기: HOOK = { re, fn } — 서버가 re에 맞는 문장을 실행하기 직전에 fn을 기다림(두 요청이 겹치는 순서를 만들 때). 묶음(batch) 안은 한 번에 실행되므로 끼어들지 않음 */
-let HOOK = null, INB = 0; const hook = async sql => { if (HOOK && !INB && HOOK.re.test(sql)) await HOOK.fn(sql); };
+let HOOK = null, HOOKB = null, INB = 0; const hook = async sql => { if (HOOK && !INB && HOOK.re.test(sql)) await HOOK.fn(sql); if (HOOKB && HOOKB.re.test(sql)) await HOOKB.fn(sql); };   // HOOKB: 묶음 안의 문장 직전에도 불림(조건을 묶은 뒤 · 실제로 쓰이기 직전) — fn은 DB를 쓰지 않고 시험 시계만 옮김
 class St { constructor(sql, args) { this.sql = sql; this.args = args || []; } bind(...a) { return new St(this.sql, norm(a)); }
   async first() { await hook(this.sql); const r = sq.prepare(this.sql).get(...this.args); return r === undefined ? null : { ...r }; }
   async all() { await hook(this.sql); return { results: sq.prepare(this.sql).all(...this.args).map(r => ({ ...r })) }; }
@@ -335,6 +335,39 @@ SKEW += 61 * 60e3; await call(AD, 'GET', 'sync?ev=0&cv=');
   const K6 = await mk('보통 흐름'); [st] = await call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 864e5 }); const oc6 = openCards(P1, H1, K6), [s6, j6] = await act(P1, K6, 'ok', '', H1.id);
   ck(st === 200 && oc6.length === 1 && oc6[0].c.st === 'todo' && s6 === 200 && j6.doc.st === 'done' && openCards(P1, H1, K6)[0].c.st === 'ok', 'S62-02 겹치지 않으면 예전대로: 위임 저장 → 요청 카드 한 장 → 대신 승인 → 카드 닫힘', [st, oc6.map(x => x.c.st), s6]);
   await call(H1, 'POST', 'apv/deleg', { to: '' }); for (const id of [K3, K4]) if (id) await act(H1, id, 'ok'); }
+/* 10-6. GPT 63차 조치(3.45.4) */
+SKEW += 61 * 60e3; await call(AD, 'GET', 'sync?ev=0&cv=');
+/* S63-01 예전(3.45.2까지)에 숫자로 저장된 큰 소수 전결 기준도 읽음 — 새 입력의 숫자형 제한과는 따로 */
+{ [st, j] = await call(AD, 'POST', 'admin/forms', { nm: '옛 기준 품의', spec: { fields: [{ k: 'amt', label: '금액', type: 'num', req: 1 }], depth: 2, jeon: { k: 'amt', max: '1' } } }); const FO = j.id;
+  const setMax = mx => { const sp = JSON.parse(sq.prepare(`SELECT spec FROM apv_forms WHERE id=?`).get(FO).spec); sp.jeon.max = mx; sq.prepare(`UPDATE apv_forms SET spec=? WHERE id=?`).run(JSON.stringify(sp), FO); };   // 3.45.2가 저장하던 모양(숫자)으로 바꿔 둠
+  const run = async list => { const got = []; for (const [v, n] of list) { const [, jl] = await call(A1, 'POST', 'apv/line', { form: FO, body: { amt: v } }); [st, j] = await draft(A1, FO, '옛 기준', { amt: v }); got.push(st === 200 && j.doc.steps.length === n && jl.steps.length === n && jl.jeon === (n === 1 ? 1 : 0) ? 1 : [v, st, j.doc && j.doc.steps.length, jl.steps && jl.steps.length, jl.jeon]); if (j.id) await wd(A1, j.id); } return got; };
+  setMax(100000000000.5); let got = await run([['100000000000.4999', 1], ['100000000000.5', 1], ['100,000,000,000.5000', 1], ['100000000000.5001', 2], ['0', 1]]); const [, jf] = await call(AD, 'GET', 'admin/forms'), fo = jf.forms.find(f => f.id === FO);
+  ck(got.every(x => x === 1) && fo.spec.jeon.max === 100000000000.5, 'S63-01 숫자로 저장된 전결 기준 100,000,000,000.5: 바로 아래 · 같음은 전결(1단계), 0.0001 위는 2단계 — 미리 보기와 저장 모두', got.filter(x => x !== 1));
+  [st, j] = await draft(A1, FO, '옛 기준 다시', { amt: '100000000000.5' }); const RO = j.id; await wd(A1, RO); const [, jo] = await call(A1, 'GET', 'apv/docs/' + RO); [st, j] = await draft(A1, FO, '옛 기준 다시', jo.doc.body, undefined, { prev: RO });
+  ck(st === 200 && j.doc.steps.length === 1 && j.doc.body.amt === '100000000000.5' && j.doc.prev === RO, 'S63-01 그 양식에서 회수한 문서를 다시 올려도 같은 금액 · 전결 그대로', [st, j.doc && j.doc.steps.length]); if (j.id) await wd(A1, j.id);
+  setMax(9999999999999.5); got = await run([['9999999999999.5', 1], ['9999999999999.5001', 2]]); setMax(1000.123456); got = got.concat(await run([['1000.1234', 1], ['1000.1235', 2]])); setMax(1e13); got = got.concat(await run([['10000000000000', 1]])); setMax(1e-7); got = got.concat(await run([['0', 1], ['0.0001', 2]]));
+  ck(got.every(x => x === 1), 'S63-01 옛 숫자 기준의 다른 모양(10조 근처 소수 · 소수 6자리 · 10조 · 아주 작은 수)도 예전 비교와 같은 결과', got.filter(x => x !== 1));
+  const [s1] = await call(AD, 'POST', 'admin/forms', { id: FO, nm: '옛 기준 품의', spec: { fields: [{ k: 'amt', label: '금액', type: 'num', req: 1 }], depth: 2, jeon: { k: 'amt', max: 100000000000.5 } } }), [s2, j2] = await call(AD, 'POST', 'admin/forms', { id: FO, nm: '옛 기준 품의', spec: { fields: [{ k: 'amt', label: '금액', type: 'num', req: 1 }], depth: 2, jeon: { k: 'amt', max: '100,000,000,000.5' } } }), [s3] = await draft(A1, FO, '새 입력 숫자형', { amt: 100000000000.5 });
+  ck(s1 === 400 && s2 === 200 && j2.spec.jeon.max === '100000000000.5' && s3 === 400, 'S63-01 새로 받는 값의 제한은 그대로: 숫자형 1,000억 이상은 400(기준 · 금액 모두), 글로 다시 저장하면 소수 글', [s1, s2, j2.spec && j2.spec.jeon, s3]);
+  await call(AD, 'POST', `admin/forms/${FO}/del`); }
+/* S63-02 조건을 준비한 뒤 · 실제로 쓰이기 전에 위임 기간이 끝나면 열린 카드가 남지 않음 */
+SKEW += 61 * 60e3; await call(AD, 'GET', 'sync?ev=0&cv=');
+{ const mk = async ttl => (await draft(A1, 'f_exp', ttl, { amt: 2000000, use: 'x' }, [{ kind: 'apv', uids: [H1.id] }]))[1].id, todoHas = async (U, id) => (await call(U, 'GET', 'apv/docs?box=todo'))[1].docs.some(d => d.id === id);
+  await call(H1, 'POST', 'apv/deleg', { to: '' }); const E1 = await mk('만료 겹침: 위임 저장');
+  { let hit = 0; HOOKB = { re: /INSERT INTO msgs[\s\S]*apv_deleg g/, fn: () => { HOOKB = null; hit++; SKEW += 120e3; } };   // 카드 넣는 문장이 실행되기 직전에 시계가 만료 뒤로
+    [st, j] = await call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 60e3 }); HOOKB = null; const oc = openCards(P1, H1, E1), [, js] = await call(P1, 'GET', 'sync?ev=0&cv=');
+    ck(hit === 1 && st === 200 && oc.length === 0 && !(await todoHas(P1, E1)) && js.apv.todo === 0 && await todoHas(H1, E1), 'S63-02 위임 저장 중 카드가 쓰이기 직전에 기간이 끝남 → 열린 카드가 남지 않음(요청은 200, 맡긴 사람은 그대로 처리 가능)', [hit, st, oc.map(x => x.c.st), js.apv]); }
+  await call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 60e3 });
+  { let hit = 0; HOOK = { re: /INSERT INTO msgs[\s\S]*apv_deleg g/, fn: async () => { HOOK = null; hit++; SKEW += 120e3; } }; const E2 = await mk('만료 겹침: 문서 올리는 중'); HOOK = null; const oc = openCards(P1, H1, E2), mine = await cardsOf(H1, E2);
+    ck(hit === 1 && !!E2 && oc.length === 0 && mine.length === 1 && mine[0].st === 'todo' && !(await todoHas(P1, E2)), 'S63-02 문서를 올리는 중 대리인 카드가 쓰이기 직전에 기간이 끝남 → 대리인 카드는 남지 않고 본인 카드만', [hit, oc.map(x => x.c.st), mine.map(c => c.st)]); if (E2) await act(H1, E2, 'ok'); }
+  /* 닫힌 옛 카드가 있던 문서(E1: 아래에서 한 번 위임했다 풀어 닫힌 카드를 만든 뒤)에서 같은 겹침 → 닫힌 카드 한 장이 그대로 남음 */
+  await call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 864e5 }); await call(H1, 'POST', 'apv/deleg', { to: '' }); const o0 = openCards(P1, H1, E1);
+  { let hit = 0; HOOKB = { re: /INSERT INTO msgs[\s\S]*apv_deleg g/, fn: () => { HOOKB = null; hit++; SKEW += 120e3; } }; [st, j] = await call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 60e3 }); HOOKB = null; const oc = openCards(P1, H1, E1);
+    ck(hit === 1 && st === 200 && o0.length === 1 && o0[0].c.st === 'skip' && oc.length === 1 && oc[0].c.st === 'skip' && !(await todoHas(P1, E1)), 'S63-02 닫힌 옛 카드가 있던 문서에서 같은 겹침 → 열린 카드 없이 닫힌 카드 한 장이 그대로', [hit, st, o0.map(x => x.c.st), oc.map(x => x.c.st)]); }
+  /* 이미 있던 카드는 기간이 끝난 뒤 다음 동기화에서 닫힘 · 기간 안의 보통 흐름은 그대로 */
+  await call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 60e3 }); const c0 = openCards(P1, H1, E1); SKEW += 120e3; const [, js2] = await call(P1, 'GET', 'sync?ev=0&cv='), c1 = openCards(P1, H1, E1);
+  ck(c0.length === 1 && c0[0].c.st === 'todo' && c1.length === 1 && c1[0].c.st === 'skip' && js2.apv.todo === 0, 'S63-02 기간 안에 만든 카드는 열려 있다가, 기간이 끝난 뒤 위임받은 사람의 다음 동기화에서 닫힘', [c0.map(x => x.c.st), c1.map(x => x.c.st), js2.apv]);
+  await call(H1, 'POST', 'apv/deleg', { to: '' }); await act(H1, E1, 'ok'); }
 /* 11. 시연 자료: 가상 직원이 몇 초 뒤 스스로 처리 */
 [st] = await call(AD, 'POST', 'admin/seed'); ck(st === 200, '시연 자료 넣기', st);
 [st, j] = await call(AD, 'GET', 'apv/docs?box=todo'); ck(j.docs.length === 1 && j.docs[0].fnm === '단체 특가 운임', '시연: 관리자가 합의할 문서 1건', j.docs && j.docs.map(d => d.ttl));

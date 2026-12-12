@@ -1,4 +1,4 @@
-# 3.45.3 (GPT 62차 S62-03): 겹친 창에서 브라우저 「뒤로」와 Esc — 지금 맨 위에 보이는 창 하나만 닫고, 그 아래 창과 화면은 그대로
+# 3.45.3 (GPT 62차 S62-03) · 3.45.4 (GPT 63차 S63-03): 겹친 창에서 브라우저 「뒤로」와 Esc — 지금 맨 위에 보이는 창 하나만 닫고, 그 아래 창과 화면은 그대로
 # 실제 로그인(ID 1 · 비밀번호 1), PC 1440 + 휴대폰 390. 화면 안의 함수는 부르지 않고 단추 · 키 · 뒤로만 씀(go만 화면 이동용)
 import asyncio,json,os,re
 from playwright.async_api import async_playwright
@@ -81,6 +81,14 @@ async def main():
                 await pg.click('#helpBtn');await pg.wait_for_timeout(400);await back();s1=await st();await back();s2=await st()
                 chk(not s1.get('help') and s1.get('prn') and not s2.get('prn') and s2['pg']=='pStn',f'{nm}: 인쇄 미리 보기 위 도움말 → 뒤로 1: 도움말, 뒤로 2: 미리 보기 — 화면(지점 현황)은 그대로',[s1,s2])
             else:chk(True,f'{nm}: (인쇄 미리 보기 단추 없음 — 건너뜀)')
+            # 7-3. (3.45.4 · S63-03) 화면 이동 → 도움말 → 영상 → 뒤로 → 앞으로 → 뒤로 → 뒤로 → 뒤로: 앞으로는 영상을 되살리고, 뒤로는 한 번에 하나씩 · 헛돌거나 다시 열리지 않음
+            await reset();await pg.evaluate("go('stn')");await pg.wait_for_timeout(400);await pg.click('#helpBtn');await pg.wait_for_timeout(400);await pg.click('#helpVid');await pg.wait_for_timeout(600)
+            await back();a1=await st();await pg.go_forward();await pg.wait_for_timeout(600);a2=await st();await back();a3=await st();await back();a4=await st();await back();a5=await st()
+            chk(not a1.get('vid') and a1.get('help') and a2.get('vid') and a2.get('help') and a2['top']=='vid',f'{nm}: 영상에서 뒤로(영상만 닫힘) → 앞으로: 영상이 도움말 위에 다시 열림',[a1,a2])
+            chk(not a3.get('vid') and a3.get('help') and not a4.get('help') and a4['pg']=='pStn' and a5['pg']=='pgChart' and not a5.get('help'),f'{nm}: 이어서 뒤로 1: 영상만, 뒤로 2: 도움말만(지점 현황 그대로), 뒤로 3: 바차트 — 도움말이 다시 열리지 않음',[a3,a4,a5])
+            # 7-4. 도움말 → 뒤로 → 앞으로(도움말 다시 열림) → 닫기 단추 → 뒤로: 바로 앞 화면
+            await reset();await pg.evaluate("go('stn')");await pg.wait_for_timeout(400);await pg.click('#helpBtn');await pg.wait_for_timeout(400);await back();await pg.go_forward();await pg.wait_for_timeout(500);a1=await st();await pg.click('#helpClose');await pg.wait_for_timeout(500);await back();a2=await st()
+            chk(a1.get('help') and a2['pg']=='pgChart' and not a2.get('help'),f'{nm}: 도움말 → 뒤로 → 앞으로(다시 열림) → 닫기 단추 → 뒤로: 바로 앞 화면으로',[a1,a2])
             # 8. 창 하나일 때는 예전대로
             await reset();await pg.click('#helpBtn');await pg.wait_for_timeout(300);await esc();a=await st();await pg.click('#helpBtn');await pg.wait_for_timeout(300);await back();b2=await st();await pg.click('#teamBtn');await pg.wait_for_timeout(300);await esc();c=await st()
             chk(not a.get('help') and not b2.get('help') and b2['pg']=='pgChart' and not b2['root'] and not c.get('team'),f'{nm}: 창 하나: 도움말 Esc · 도움말 뒤로 · 설정 Esc 모두 그 창만 닫힘',[a,b2,c])

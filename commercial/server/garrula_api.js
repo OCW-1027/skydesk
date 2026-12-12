@@ -704,10 +704,12 @@ const apvDay = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v); if (!m) ret
 /* 3.45.3(S62-01): 금액은 「소수 글」로 다룸 — 숫자형(배정밀도)은 10조 근처에서 소수 넷째 자리를 담지 못해, 저장 전에 소수가 사라지고 전결 기준 비교가 틀어졌음.
    apvDec: 숫자 또는 글 → 기준 모양의 소수 글(앞의 0 · 소수 끝의 0 제거) / 받을 수 없으면 null. apvQ: 소수 글 → 만 배 한 정수(BigInt) — 비교는 이것으로만.
    숫자형으로 온 값은 1,000억 미만(정수부 11자리까지)만 받음 — 그보다 큰 숫자형은 요청을 읽는 순간 이미 소수가 사라졌을 수 있어(예: 9999999999999.0001 → 9999999999999) 받은 값이 보낸 값과 같은지 알 수 없음 → 거절(글로 보내야 함).
-   old = 1: 예전에 저장된 값(양식의 전결 기준 등)을 읽을 때 — 이미 확인을 거친 정수는 10조까지 그대로 읽음 */
+   old = 1: 예전에 저장된 값(3.45.2까지 숫자로 저장된 양식의 전결 기준 등)을 읽을 때 — 새로 받는 값의 제한과 따로 둠(3.45.4 S63-01). 0 이상 10조 이하의 숫자는 모두 읽음: 그 숫자를 가장 짧게 적은 글에서 소수 넷째 자리 아래를 버림.
+   금액은 0.0001 단위라 「금액 ≤ 기준」은 「금액 ≤ 기준의 넷째 자리 아래를 버린 값」과 같으므로, 예전 숫자 비교(v <= max)와 결과가 같음 */
 function apvDec(v, old) {
   let t;
-  if (typeof v === 'number') { if (!Number.isFinite(v) || v < 0) return null; t = String(v); if (!/^\d{1,11}(\.\d{1,4})?$/.test(t) && !(old && /^\d{1,14}$/.test(t))) return null; }
+  if (typeof v === 'number' && old) { if (!Number.isFinite(v) || v < 0 || v > 1e13) return null; t = String(v); if (/e-/.test(t)) t = '0'; const m = /^(\d{1,14})(?:\.(\d+))?$/.exec(t); if (!m) return null; t = m[1] + (m[2] ? '.' + m[2].slice(0, 4) : ''); }
+  else if (typeof v === 'number') { if (!Number.isFinite(v) || v < 0) return null; t = String(v); if (!/^\d{1,11}(\.\d{1,4})?$/.test(t)) return null; }
   else if (typeof v === 'string') { t = v.trim(); if (/^\d{1,3}(,\d{3})+(\.\d{1,4})?$/.test(t)) t = t.replace(/,/g, ''); else if (!/^\d{1,14}(\.\d{1,4})?$/.test(t)) return null; }
   else return null;
   const i = t.indexOf('.'), a = (i < 0 ? t : t.slice(0, i)).replace(/^0+(?=\d)/, ''), b = i < 0 ? '' : t.slice(i + 1).replace(/0+$/, '');
@@ -822,7 +824,7 @@ async function apvEnter(R, docId) {
     for (const a of acts.filter(x => x.st === 'wait')) {
       await apvNotify(R, a.uid, d, 'todo', [who, `${pos} · ${s.kind === 'agr' ? '합의' : '결재'}${acts.length > 1 ? (s.rule === 'any' ? ' · 한 명 처리' : ` · ${acts.length}명 모두`) : ''}`], `apv:${docId}:${d.cur}`, null, apvCond(docId, d.cur, a.uid));
       const g = await db.prepare(`SELECT g.to_uid, u.nm FROM apv_deleg g JOIN users u ON u.id=g.uid WHERE g.uid=? AND ${DELEG_LIVE}`).bind(a.uid, t, t).first();
-      if (g && g.to_uid !== d.by_uid) await apvNotify(R, g.to_uid, d, 'todo', [who, `${pos} · ${s.kind === 'agr' ? '합의' : '결재'} · ${g.nm}님 부재로 대신 처리`], `apv:${docId}:${d.cur}:d:${a.uid}`, a.uid, apvCond(docId, d.cur, a.uid, g.to_uid));
+      if (g && g.to_uid !== d.by_uid) await apvDelegRecheck(R, await apvNotify(R, g.to_uid, d, 'todo', [who, `${pos} · ${s.kind === 'agr' ? '합의' : '결재'} · ${g.nm}님 부재로 대신 처리`], `apv:${docId}:${d.cur}:d:${a.uid}`, a.uid, apvCond(docId, d.cur, a.uid, g.to_uid)), a.uid, g.to_uid);
       const b = await db.prepare(`SELECT id FROM users WHERE id=? AND bot=1 AND demo=1 AND del=0`).bind(a.uid).first(); if (b) bots.push(b.id);
     }
     bots.forEach((id, i) => later(R, 3000 + i * 1200, () => apvDo(R, docId, d.cur, id, id, 'ok', s.kind === 'agr' ? '이견 없습니다.' : '확인했습니다. 승인합니다.')));   // 시연: 가상 직원은 몇 초 뒤 스스로 처리
@@ -951,6 +953,14 @@ async function apvDelegOff(R, uid, to) {
 }
 /* 맡긴 사람(uid)의 지금 차례 문서를 위임받은 사람(to)에게 「대신 처리」 요청 카드로 — 열려 있는 카드가 있으면 그대로, 닫힌 옛 카드는 지우고 새로 한 장(3.45.1 S60-02).
    3.45.2(S61-04): 대기 문서 수에 한도를 두지 않고 모두. (S61-03) 카드 만들기는 「같은 채널 · 같은 열쇠의 지워지지 않은 카드가 없을 때만」(msg_apv1 + ON CONFLICT DO NOTHING)이라 저장이 겹쳐도 한 장 */
+/* 3.45.4(S63-02): 대신 처리 카드를 넣은 직후, 「지금」 시각으로 위임이 아직 유효한지 다시 확인 — 조건을 준비한 시각과 실제로 쓰인 시각 사이에 위임 기간이 끝났으면 방금 넣은 카드를 거둠(지움).
+   넣는 문장의 조건은 준비할 때의 시각으로 묶이므로, 쓰기가 늦어진 만큼의 틈은 쓰고 난 뒤의 시각으로 메움.
+   closed = 닫힌 모양의 카드(글): 같은 묶음에서 닫힌 옛 카드를 지우고 새로 넣은 경우에는 지우지 않고 닫힌 카드로 되돌려, 옛 기록(닫힌 카드 한 장)이 그대로 남게 함 */
+async function apvDelegRecheck(R, mid, uid, to, closed) {
+  if (!mid) return; const t = now(), w = `WHERE id=? AND del=0 AND NOT EXISTS (SELECT 1 FROM apv_deleg g WHERE g.uid=? AND g.to_uid=? AND ${DELEG_LIVE})`, ev = `ev=(SELECT COALESCE(MAX(ev), 0) + 1 FROM msgs)`;
+  if (closed) await R.db.prepare(`UPDATE msgs SET card=?, ${ev} ${w}`).bind(closed, mid, uid, to, t, t).run();
+  else await R.db.prepare(`UPDATE msgs SET del=1, body='', ${ev} ${w}`).bind(mid, uid, to, t, t).run();
+}
 async function apvDelegCards(R, uid, to) {
   const db = R.db, w = await db.prepare(`SELECT nm FROM users WHERE id=?`).bind(uid).first(), suf = ':d:' + uid;
   const W = (await db.prepare(`SELECT d.* FROM apv_docs d JOIN apv_acts a ON a.doc=d.id AND a.no=d.cur WHERE d.st='run' AND a.uid=? AND a.st='wait' AND d.by_uid<>? ORDER BY d.u DESC`).bind(uid, to).all()).results || []; if (!W.length) return;
@@ -960,7 +970,8 @@ async function apvDelegCards(R, uid, to) {
     const key = `apv:${d.id}:${d.cur}${suf}`; if (open.has(key)) continue;
     /* 3.45.3(S62-02): 닫힌 옛 카드 지우기와 새 카드 넣기를 한 묶음으로, 둘 다 「지금 이 문서가 그 자리에서 대기 중이고 이 위임이 유효할 때만」 — 목록을 읽은 뒤 승인 · 회수 · 위임 해제가 끝났으면 아무것도 바뀌지 않음(옛 카드도 그대로) */
     const c0 = apvCond(d.id, d.cur, uid, to), st = (closed[key] || []).map(id => db.prepare(`UPDATE msgs SET del=1, body='', ev=(SELECT COALESCE(MAX(ev), 0) + 1 FROM msgs) WHERE id=? AND ${c0.sql}`).bind(id, ...c0.bind));
-    st.push(putMsgStmt(db, apvMsg(to, d, 'todo', [`기안 부서 ${d.dept || ''}`, `${w ? w.nm : ''}님 부재로 대신 처리`], key, uid, c0)).stmt); await db.batch(st);
+    const had = st.length > 0, mo = apvMsg(to, d, 'todo', [`기안 부서 ${d.dept || ''}`, `${w ? w.nm : ''}님 부재로 대신 처리`], key, uid, c0), q = putMsgStmt(db, mo); st.push(q.stmt);
+    const rs = await db.batch(st), last = rs && rs[rs.length - 1]; if (last && last.meta && last.meta.changes) await apvDelegRecheck(R, q.id, uid, to, had ? JSON.stringify(Object.assign({}, mo.card, { st: 'skip' })) : '');
   }
 }
 /* 나에게 맡겨진 위임의 시작 · 끝을 반영: 시작 시각이 지난 예정 위임 → 요청 카드, 기간이 끝났거나 맡긴 사람이 결재할 수 없게 된 위임 → 카드 닫기. 상태(ann)는 조건 붙은 UPDATE로 한 번만 넘어가므로 동기화가 겹쳐도 카드가 두 번 생기지 않음.
