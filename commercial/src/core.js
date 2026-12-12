@@ -370,8 +370,8 @@ function restoreTrash(src,id){
   if(src==='chx'){const x=DB.chx[id];if(!x)return '찾을 수 없습니다.';delete x.del;if(chxClash(x)){x.del=1;return `같은 날 같은 편명(${x.fn})이 이미 있어 복원하지 못했습니다.`;}chxSave(x);return null;}
   if(src==='usr'){const x=DB.adm.users[id];if(!x)return '찾을 수 없습니다.';if(Object.values(DB.adm.users).some(y=>!y.del&&y.id!==x.id&&y.nm===x.nm))return '같은 이름의 사용자가 이미 있습니다.';delete x.del;x.u=Date.now();return null;}
   const i=(DB.trash||[]).findIndex(x=>x.id===id);if(i<0)return '찾을 수 없습니다.';const T=DB.trash[i],d=T.data;
-  if(T.kind==='pat'){if(!DB.seasons.some(s=>s.id===d.sn))return `${d.sn} 시즌이 없어 복원하지 못했습니다. 시즌을 먼저 만들어 주세요.`;if(DB.pats.some(p=>p.id===d.id))d.id='P'+(++DB.seq);DB.pats.push(d);}
-  else if(T.kind==='season'){if(DB.seasons.some(s=>s.id===d.s.id))return `${d.s.id} 시즌이 이미 있습니다.`;if(DB.seasons.some(s=>d.s.from<=s.to&&d.s.to>=s.from))return '다른 시즌과 날짜가 겹쳐 복원하지 못했습니다.';DB.seasons.push(d.s);DB.seasons.sort((a,b)=>a.from<b.from?-1:1);d.pats.forEach(p=>{if(DB.pats.some(q=>q.id===p.id))p.id='P'+(++DB.seq);DB.pats.push(p);});}
+  if(T.kind==='pat'){if(!DB.seasons.some(s=>s.id===d.sn))return `${d.sn} 시즌이 없어 복원하지 못했습니다. 시즌을 먼저 만들어 주세요.`;if(DB.pats.some(p=>p.id===d.id))d.id='P'+(seqNext());DB.pats.push(d);}
+  else if(T.kind==='season'){if(DB.seasons.some(s=>s.id===d.s.id))return `${d.s.id} 시즌이 이미 있습니다.`;if(DB.seasons.some(s=>d.s.from<=s.to&&d.s.to>=s.from))return '다른 시즌과 날짜가 겹쳐 복원하지 못했습니다.';DB.seasons.push(d.s);DB.seasons.sort((a,b)=>a.from<b.from?-1:1);d.pats.forEach(p=>{if(DB.pats.some(q=>q.id===p.id))p.id='P'+(seqNext());DB.pats.push(p);});}
   else if(T.kind==='tail'){if(DB.tails.some(t=>t.id===d.t.id))return `${d.t.id} 기재가 이미 있습니다.`;DB.tails.push(d.t);(d.blocks||[]).forEach(b=>DB.blocks.push(b));}
   else if(T.kind==='stn'){if(DB.stn[d.code])return `${d.code} 공항이 이미 있습니다.`;DB.stn[d.code]=d.v;}
   else if(T.kind==='view'){let nm=d.name;while(DB.views.some(v=>v.name===nm))nm+=' (복구)';d.name=nm;DB.views.push(d);}
@@ -415,6 +415,12 @@ function rngOf(type,ri){const g=DB.rng&&DB.rng[type],r=(g&&g.r)||[];const e=r[(r
 const _rgc={};function rngMsg(t,l,R){const g=rngOf(t.type,R.ri),k=l.from+'-'+l.to,km=_rgc[k]!=null?_rgc[k]:(_rgc[k]=gcKm(l.from,l.to));
   if(g&&km!=null){if(km>g.eff)return `${TYPES[t.type].name} 항속거리 초과 (대권거리 ${Math.round(km).toLocaleString()} km / 기준 ${Math.round(g.eff).toLocaleString()} km · ${g.nm}${g.mg?` · 여유율 ${g.mg}%`:''})`;return null;}
   if(!isWide(t.type)&&R.max&&l.arr0-l.dep0>=R.max)return `B737 비행시간 기준 초과 (비행 ${dur(blk(l))} · 기준 ${dur(R.max)} · 항속거리 미입력)`;return null;}
+/* 3.44.14(S52-01): 새 항목 번호(P · B …) — 여러 창이 같은 번호를 주지 않게, 번호를 쓸 때마다 다른 창에 알리고(BroadcastChannel) 받은 가장 큰 번호 다음부터 씀.
+   그래도 겹치면(거의 같은 순간) 창 사이 합치기(syncMerge)가 한쪽에 새 번호를 줌 */
+let SEQSEEN=0;const SEQBC=(()=>{try{const c=new BroadcastChannel('skydesk-seq');c.onmessage=e=>{const n=+((e.data||{}).n)||0;if(n>SEQSEEN)SEQSEEN=n;};return c;}catch(e){return null;}})();
+const seqSeen=()=>SEQSEEN;
+function seqCast(n){if(n>SEQSEEN)SEQSEEN=n;try{SEQBC&&SEQBC.postMessage({n});}catch(e){}}
+function seqNext(){DB.seq=Math.max(DB.seq||0,SEQSEEN)+1;seqCast(DB.seq);return DB.seq;}
 function plnInit(){for(const c of PLN)if(!DB[c])DB[c]={};}
 /* 슬롯(v3.3) — DB.slt: 슬롯 한 줄 = 공항 · 시즌 · 도착/출발 · 편명 · 현지 시각 · 요일 · 기간 · 상태. '_cal|시즌' = 조정 일정 수정분, '_par' = 사용률 기준 */
 const SLT_ST={P:'준비',R:'신청',K:'배정',O:'조정안',W:'대기',X:'반납',U:'거절'};
@@ -630,7 +636,7 @@ function schApply(D,label){const sn=D.sn,before=DB.pats.filter(p=>p.sn===sn);
   D.newApt.forEach(c=>{if(!DB.stn[c]&&APT[c])DB.stn[c]={n:APT[c][0],z:APT[c][1],kr:APT[c][2]};});
   const pick=r=>({dep:r.dep,arr:r.arr,dow:r.dow,ty:r.ty,ef:r.ef||'',et:r.et||'',src:'I'});
   D.chg.forEach(x=>Object.assign(x.p,pick(x.r)));
-  D.add.forEach(x=>DB.pats.push(Object.assign({id:'P'+(++DB.seq),sn,fn:x.r.fn,fr:x.r.fr,to:x.r.to},pick(x.r))));
+  D.add.forEach(x=>DB.pats.push(Object.assign({id:'P'+(seqNext()),sn,fn:x.r.fn,fr:x.r.fr,to:x.r.to},pick(x.r))));
   const dl=new Set(D.del.map(x=>x.p.id));if(dl.size)DB.pats=DB.pats.filter(p=>!dl.has(p.id));
   return {chg:D.chg.length,add:D.add.length,del:dl.size,apt:D.newApt.length};}
 // 대체편: 같은 구간(원하면 같은 도시 공항 포함)의 앞뒤 편과 잔여석
@@ -644,7 +650,7 @@ function altFlights(l,legs,opt){const O=Object.assign({days:2,city:0},opt||{}),d
    매출 · 운임 · 계약 금액 칸만 기록마다 AES-GCM으로 잠가(x) 저장 · 공유한다. 화면 메모리에는 풀린 값이 있고, 저장 · 공유 · 백업으로 나갈 때 평문을 뺀다.
    열쇠(무작위 256비트)는 암호에서 만든 열쇠(PBKDF2-SHA256)로 싸서 DB.adm.rv.wk에 둔다 → 암호를 바꿔도 기록을 다시 잠글 필요가 없다. */
 const RVF={sales:['fr','rev','anc','hx'],chx:['camt'],tgt:['rev']};
-let RVK=null,RVRAW=null;const RVS=new WeakMap();   // RVS: 기록 → 마지막으로 잠그거나 푼 내용('!' = 이 열쇠로 못 풂)
+let RVK=null,RVRAW=null;let RVS=new WeakMap();const rvReset=()=>{RVS=new WeakMap();};   // RVS: 기록 → 마지막으로 잠그거나 푼 내용('!' = 이 열쇠로 못 풂)
 const rvCfg=()=>(DB.adm&&DB.adm.rv)||null,rvOn=()=>{const r=rvCfg();return !!(r&&r.on);},rvReady=()=>!rvOn()||!!RVK;
 const SUB=()=>(typeof crypto!=='undefined'&&crypto.subtle)||null;
 const b64=u8=>{let t='';for(let i=0;i<u8.length;i++)t+=String.fromCharCode(u8[i]);return btoa(t);},ub64=t=>{const b=atob(t),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;};

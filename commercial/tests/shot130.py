@@ -39,6 +39,13 @@ async def main():
             async with ctx.expect_page() as pi: await pg.click('#popBtn')
             pp=await pi.value;pp.on('pageerror',lambda e,m=mode:E.append(m+' pop:'+str(e)));await ready(pp,True)
             bar=await pp.evaluate("(document.querySelector('.popbar')||{}).textContent||''")
+            if mode=='ls':   # 3.44.14(S52-03): 대체 저장에서는 분리 창 보기 전용
+                ck('보기 전용' in bar,'[ls] 대체 저장: 새 창은 보기 전용 안내',bar)
+                await pp.evaluate("DB.memo['ZZP1']={t:'새 창',u:Date.now()};__tw.f().dirty()");await pp.evaluate(SAVE)
+                await pg.evaluate("DB.memo['ZZM1']={t:'원래 창',u:Date.now()};__tw.f().dirty()");await pg.evaluate(SAVE);await pp.wait_for_timeout(2500)
+                s=await pg.evaluate(STORED);m=await pp.evaluate(MEM)
+                ck('ZZP1' not in s['memo'] and 'ZZM1' in s['memo'] and 'ZZM1' in m['memo'],'[ls] 새 창 입력은 저장 안 됨 · 원래 창 저장은 새 창에 반영',{'s':s['memo'],'pop':m['memo']})
+                await ctx.close();continue
             ck('저장' in bar and '보기 전용' not in bar,f'[{mode}] 새 창 줄: 입력 · 저장 안내(보기 전용 문구 없음)',bar)
             # 1) 새 창에서 고친 내용이 저장되고 원래 창에 반영
             await pp.evaluate("DB.memo['ZZP1']={t:'새 창 메모',u:Date.now()};__tw.f().dirty()")

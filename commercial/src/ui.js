@@ -44,8 +44,8 @@ let LOADGEN=0,LOADLAST=null;   // 3.44.13: loadDB(true) = 세대를 바꾸지 �
 async function loadDB(peek){
   try{await Store.open();const S=await Store.snap(),d=S.db;storeMode='idb';LOADGEN=S.svg;if(!peek)TABGEN=S.svg;if(d&&d.ver===2){const parts=S.sm;const ks=Object.keys(parts);
       if(ks.length){d.sales={};for(const k of ks){SMK.add(k);Object.assign(d.sales,parts[k]);}}else if(d.sales&&Object.keys(d.sales).length)salesFlag().SALL=true;   // 예전 방식(한 덩어리) → 다음 저장 때 나눔
-      return d;}return null;}catch(e){}
-  try{const s=localStorage.getItem('tw-barchart-db');storeMode='ls';LOADGEN=lsGenOf(s);LOADLAST=s;if(!peek){TABGEN=LOADGEN;LSLAST=s;}if(s){const d=JSON.parse(s);if(d&&d.ver===2)return d;}}catch(e){storeMode='none';}
+      Object.defineProperty(d,'__g',{value:S.svg});return d;}return null;}catch(e){}   // 3.44.14(S52-05): 읽은 세대를 그 결과에 묶음
+  try{const s=localStorage.getItem('tw-barchart-db');storeMode='ls';LOADGEN=lsGenOf(s);LOADLAST=s;if(!peek){TABGEN=LOADGEN;LSLAST=s;}if(s){const d=JSON.parse(s);if(d&&d.ver===2){Object.defineProperty(d,'__g',{value:lsGenOf(s)});Object.defineProperty(d,'__s',{value:s});return d;}}}catch(e){storeMode='none';}
   return null;
 }
 // 저장 상태는 맨 위 작은 글자, 경고 · 안내 문장은 화면 아래 알림 창(메뉴를 가리지 않음)
@@ -66,17 +66,26 @@ if(POP){try{const LS=window.localStorage,P=Storage.prototype,sI=P.setItem,gI=P.g
   P.getItem=function(k){if(this===LS&&!LSDBK.has(String(k))){k=String(k);if(O.ov.has(k))return O.ov.get(k);if(O.gone.has(k))return null;}return gI.call(this,k);};
   P.removeItem=function(k){if(this===LS&&!LSDBK.has(String(k))){k=String(k);O.ov.delete(k);O.gone.add(k);return;}return rI.call(this,k);};
   P.clear=function(){if(this===LS)return;return cl.call(this);};}catch(e){}}
-function dirty(){dbBump();if(TABOFF)return;saveMsg('저장 중…');clearTimeout(saveT);saveT=setTimeout(saveNow,600);if(!POP)shareLater();}
-async function saveNow(){if(TABOFF)return;clearTimeout(saveT);saveT=0;SAVING++;
-  try{let ok=false;if(storeMode==='idb')ok=await saveSplit();else if(storeMode==='ls'){try{await rvPass();}catch(e){}
-      ok=await lsSave();}else throw 0;   // 3.44.9(S47-02) 기다린 뒤 잠겼으면 쓰지 않음 · 3.44.10(S48-01) 탭 사이 직렬화 + 세대 검사
-    if(!ok)return;   // 잠겨서 건너뜀 — 완료 안내 · 분리 창 방송 없음
-    const d=new Date();saveMsg(`자동 저장됨 ${pad(d.getHours())}:${pad(d.getMinutes())}`);try{POPBC&&POPBC.postMessage({t:'saved',at:Date.now(),w:TABID});}catch(e){}}
-  catch(e){if(e===STALE&&!TABOFF&&!saveNow.re){saveNow.re=1;try{await tabResync();await saveNow();}finally{saveNow.re=0;}return;}
-    if(e===STALE){saveMsg('다른 탭이 먼저 저장해 이번 저장을 멈췄습니다 — 화면을 새로 고쳐 주세요',1);return;}
-    saveMsg('이 화면에서는 자동 저장 불가 — PC 파일로 열어 주세요',1);}
-  finally{SAVING--;}
+const POPRO=()=>POP&&storeMode==='ls';   // 3.44.14(S52-03): 대체 저장(localStorage)은 따로 연 창 사이에 최신 본문이 늦게 보일 수 있어 분리 창은 보기 전용(원래 창만 저장)
+function dirty(){dbBump();if(TABOFF||POPRO())return;saveMsg('저장 중…');clearTimeout(saveT);saveT=setTimeout(saveNow,600);if(!POP)shareLater();}
+/* 3.44.14(S52-02): 한 창 안의 저장은 차례대로(앞 저장이 끝난 뒤 다음). 다른 창이 먼저 저장해 세대가 다르면 다시 읽어 합치고 다시 저장 — 최대 5번,
+   그래도 겹치면 입력을 화면 자료에 둔 채 2초 뒤 다시 저장 */
+let SAVEQ=Promise.resolve(),SAVESEQ=0;
+function saveNow(){const p=SAVEQ.then(saveRun,saveRun);SAVEQ=p.catch(()=>{});return p;}
+async function saveRun(){if(TABOFF||POPRO())return;clearTimeout(saveT);saveT=0;SAVING++;SAVESEQ++;
+  try{for(let i=0;;i++){try{await rvKeyCheck();let ok=false;if(storeMode==='idb')ok=await saveSplit();else if(storeMode==='ls'){try{await rvPass();}catch(e){}
+          ok=await lsSave();}else throw 0;   // 3.44.9(S47-02) 기다린 뒤 잠겼으면 쓰지 않음 · 3.44.10(S48-01) 탭 사이 직렬화 + 세대 검사
+        if(!ok)return;   // 잠겨서 건너뜀 — 완료 안내 · 분리 창 방송 없음
+        const d=new Date();saveMsg(`자동 저장됨 ${pad(d.getHours())}:${pad(d.getMinutes())}`);try{POPBC&&POPBC.postMessage({t:'saved',at:Date.now(),w:TABID});}catch(e){}return;}
+      catch(e){if(e===STALE&&!TABOFF&&i<4){await tabResync();continue;}
+        if(e===STALE){if(storeMode==='ls'){saveMsg('다른 탭이 먼저 저장해 이번 저장을 멈췄습니다 — 화면을 새로 고쳐 주세요',1);return;}
+          saveMsg('다른 창의 저장과 계속 겹쳐 잠시 뒤 다시 저장합니다(입력한 내용은 이 창에 남아 있음)',1);clearTimeout(saveT);saveT=setTimeout(saveNow,2000);return;}
+        saveMsg('이 화면에서는 자동 저장 불가 — PC 파일로 열어 주세요',1);return;}}}
+  finally{SAVING--;SAVESEQ++;}
 }
+/* 3.44.14(S52-04): 저장 · 반영 전에 매출 잠금 열쇠가 지금 잠금 설정과 맞는지 확인 — 맞지 않으면 버리고(rvSync) 이 기기에 기억된 열쇠를 다시 시도(rvBoot).
+   열쇠가 바뀌면 기록별 잠금 상태 기억(RVS)을 비워, 예전 열쇠로 만든 암호문을 새 열쇠로 다시 잠그게 함. 맞는 열쇠가 없으면 새 암호문을 만들지 않음(내 입력은 이 기기에 평문으로 보존) */
+async function rvKeyCheck(){try{if(!rvCfg())return;const had=RVK;await rvSync();if(rvOn()&&!RVK)await rvBoot();if(had!==RVK)rvReset();}catch(e){}}
 /* 3.44.10(S48-01) · 3.44.11(S49-01): localStorage 대체 저장도 저장 세대를 둠 — 세대는 본문 안 맨 앞 `_g`(한 번의 setItem으로 본문 · 세대를 같이 바꿈,
    용량 초과 등으로 쓰기가 실패하면 둘 다 그대로). 저장은 탭 사이 잠금(navigator.locks) 안에서: 세대가 내가 읽은 것과 다르면(다른 탭이 그 사이 저장)
    저장된 자료를 읽어 계정 · 기록 · 시장 분석 설정을 기록 단위로 합친 뒤 씀. 잠금 기능이 없는 브라우저는 세대가 다르면 쓰지 않고 새로 고침 안내 */
@@ -87,7 +96,7 @@ function lsGenOf(s){const m=/^\{"_g":(\d+)/.exec(s?s.slice(0,32):'');return m?+m
 function lsCur(){try{return localStorage.getItem('tw-barchart-db');}catch(e){return null;}}
 function lsGen(){try{return lsGenOf(localStorage.getItem('tw-barchart-db'));}catch(e){return 0;}}
 async function lsSave(){
-  const run=()=>{if(TABOFF)return false;const cur=localStorage.getItem('tw-barchart-db'),g=lsGenOf(cur);let merged=0,cf=0;
+  const run=()=>{if(TABOFF||POPRO())return false;const cur=localStorage.getItem('tw-barchart-db'),g=lsGenOf(cur);let merged=0,cf=0;
     if(g!==TABGEN||cur!==LSLAST){let d=null;try{d=JSON.parse(cur||'null');}catch(e){}
       if(d&&d.ver===2){cf=syncMerge(d);merged=1;}}
     const out=Object.assign({_g:g+1},rvOutData(DB,false));out._g=g+1;out.ui=uiOut();const nb=baseSnap(DB);
@@ -104,25 +113,30 @@ async function tabResync(){const d=await loadDB();if(!d)return;const cf=syncMerg
    이 창이 안 바꾼 부분은 저장된 것, 저장된 쪽이 안 바뀐 부분은 이 창 것, 둘 다 바꿨으면 한 단계씩 내려가(항목 · id) 합치고, 같은 칸을 둘 다 바꿨을 때만 이 창 것 + 안내 */
 let BASE=null,SAVING=0,POPUI=null;   // POPUI: 분리 창이 저장할 때 쓰는 화면 설정(ui) — 저장된 것 그대로(분리 창의 확대 · 기간이 원래 창 설정을 덮지 않게)
 const uiOut=()=>POP&&POPUI?POPUI:DB.ui;
-const RECK=new Set(['_g','ui','sales','memo','grp','tgt','chx','adm','mkCfg'].concat(PLN));
+const RECK=new Set(['_g','seq','ui','sales','memo','grp','tgt','chx','adm','mkCfg'].concat(PLN));
 function baseSnap(o){const m=new Map();for(const k in o)if(!RECK.has(k)&&o[k]!==undefined)m.set(k,JSON.stringify(o[k]));return m;}
 const J3=x=>x===undefined?'\u0000':JSON.stringify(x),PO=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const IDA=x=>Array.isArray(x)&&x.every(e=>PO(e)&&(typeof e.id==='string'||typeof e.id==='number'))&&new Set(x.map(e=>e.id)).size===x.length;
+let M3SEQ=0;   // 3.44.14(S52-01): 합치는 동안 새 번호를 줄 때 쓰는 순번(두 쪽 seq 중 큰 값부터)
 function m3(b,l,s,dp,jb,jl,js){jb=jb!==undefined?jb:J3(b);jl=jl!==undefined?jl:J3(l);js=js!==undefined?js:J3(s);
   if(jl===js||js===jb)return {v:l,c:0};if(jl===jb)return {v:s,c:0};
   if(dp<5&&PO(l)&&PO(s)){const o={},bb=PO(b)?b:{};let c=0;for(const k of new Set(Object.keys(l).concat(Object.keys(s)))){const r=m3(bb[k],l[k],s[k],dp+1);c+=r.c;if(r.v!==undefined)o[k]=r.v;}return {v:o,c};}
   if(dp<5&&IDA(l)&&IDA(s)){const bm=new Map((IDA(b)?b:[]).map(e=>[e.id,e])),sm=new Map(s.map(e=>[e.id,e])),lm=new Map(l.map(e=>[e.id,e])),out=[];let c=0;
-    for(const e of l){const r=m3(bm.get(e.id),e,sm.get(e.id),dp+1);c+=r.c;if(r.v!==undefined)out.push(r.v);}
+    const ren=[];
+    for(const e of l){const se=sm.get(e.id);if(!bm.has(e.id)&&se&&JSON.stringify(se)!==JSON.stringify(e)&&/^[A-Z]{1,3}\d+$/.test(String(e.id))){out.push(se);ren.push(e);continue;}   // 두 창이 같은 번호로 서로 다른 새 항목을 만듦 → 둘 다 남기고 이 창 것에 새 번호
+      const r=m3(bm.get(e.id),e,se,dp+1);c+=r.c;if(r.v!==undefined)out.push(r.v);}
+    if(ren.length){const all=new Set(l.concat(s).map(e=>String(e.id)));for(const e of ren){const pre=String(e.id).replace(/\d+$/,'');let id;do{id=pre+(++M3SEQ);}while(all.has(id));all.add(id);out.push(Object.assign({},e,{id}));M3REN++;}}
     for(const e of s)if(!lm.has(e.id)){const r=m3(bm.get(e.id),undefined,e,dp+1);c+=r.c;if(r.v!==undefined)out.push(r.v);}return {v:out,c};}
   return {v:l,c:1};}
 // d = 저장된 자료(loadDB가 막 읽은 것). DB에 합치고 BASE를 그 저장본으로. 반환 = 두 창이 같은 칸을 고친 수
-function syncMerge(d){const f=fillDefaults(d),nb=new Map();let cf=0;try{POPUI=JSON.parse(JSON.stringify(f.ui||null));}catch(e){}
+let M3REN=0;
+function syncMerge(d){const f=fillDefaults(d),nb=new Map();let cf=0;M3SEQ=Math.max(DB.seq||0,f.seq||0,seqSeen());M3REN=0;try{POPUI=JSON.parse(JSON.stringify(f.ui||null));}catch(e){}
   const ks=new Set();for(const k in DB)if(!RECK.has(k))ks.add(k);for(const k in f)if(!RECK.has(k))ks.add(k);
   for(const k of ks){const js=J3(f[k]),jb=BASE&&BASE.has(k)?BASE.get(k):J3(undefined),jl=J3(DB[k]);if(f[k]!==undefined)nb.set(k,js);
     if(js===jb||js===jl)continue;
     if(jl===jb){if(f[k]===undefined)delete DB[k];else DB[k]=f[k];continue;}
     const r=m3(BASE&&BASE.has(k)?JSON.parse(jb):undefined,DB[k],f[k],0,jb,jl,js);cf+=r.c;if(r.v===undefined)delete DB[k];else DB[k]=r.v;}
-  BASE=nb;
+  BASE=nb;DB.seq=Math.max(M3SEQ,DB.seq||0,f.seq||0);seqCast(DB.seq);
   try{mergeAdm(d.adm||{});}catch(e){}try{mergeShare(Object.assign({},d,{sales:d.sales||{},mkc:mkcRecs(null,d.mkCfg||{})}));}catch(e){}   // 3.44.9(S47-03): mkc = 시장 분석 설정도 항목별로
   dbBump();return cf;}
 function syncNote(cf){if(POP&&!cf)return;noticeMsg(cf?`다른 창에서 저장된 자료를 합쳤습니다 — 두 창에서 같은 칸(${cf}곳)을 고쳐 이 창의 내용을 남겼습니다.`:'다른 창에서 저장된 자료를 합쳐 저장했습니다.',cf?1:0);}
@@ -709,7 +723,7 @@ function navSync(){const a=curPage(),cg=grpOf(a);gLast[cg]=a;document.body.class
   document.querySelectorAll('#grps button').forEach(b=>{const g=b.dataset.g;b.setAttribute('aria-pressed',String(g===cg));sh(b,!GRP[g].some(canPage));b.classList.toggle('due',GRP[g].some(t=>{const x=document.querySelector('#tabs button[data-tab="'+t+'"]');return x&&(x.classList.contains('due')||(t==='todo'&&!$('todoN').hidden)||(t==='msg'&&!$('msgN').hidden));}));});
   try{setAbh();}catch(e){}}
 function pgGuard(){if(!canPage(curPage())||!canPage(curTab))go(PAGES.find(canPage)||'chart');else navSync();}
-window.go=go;window.__tw={get Store(){return Store;},get LV(){return LV;},saveSplit:()=>saveSplit(),saveNow:()=>saveNow(),setStoreMode:m=>{storeMode=m;},storeMode:()=>storeMode,get TABGEN(){return TABGEN;},lgLogout:()=>lgLogout(),lgSessClear:()=>lgSessClear(),SMK,runThin:m=>runThin(m),fnOp:(fn,fr,d)=>fnOperates(fn,fr,dnum(d)),day:k=>dstr(dnum(today())+k),DB:()=>DB,f:()=>({mgKm,dbBump,dirty,shareData,kpiHtml,kpiData,schMig,fillDefaults,defaultDB,lvMatch,lvMissGroups,lvMissRender,lvMissAdd,grpNew,grpSave,grpSetDate,grpDropDate,grpDel,grpMate,grpRt,grpRtUp,grpFix,grpFor,mergeShare,restoreTrash,rmPool,rmNsOf,rmBd,rmMix,sfEval,sfCover,sfaPT,sfaModel,sfaCheck,sfQualList,opxRec,opxPut,opxOf,opxAuto,opdMerge,opxSmp,mgPeriod,mgAgg,mgSum,mgM,mgBudAlerts,mgCfg,legCost,orgTree,orgAll,orgSmp,bdgSum,bdgGet,bdgPut,accList,budBulk,mcl,mclSet,mclLast,orgOn,orgRes,orgReApply,orgReForm,bdgHas,cfgOrgRender,opxLv,opxPick,stTimes,skpMetrics,trSmpL,opxFromLive,trPeriod,trAgg,trEv,trSum,trNext,trIsoWeek,trRespSet,skpCfg,skpGrade,skpScore,skpAll,srpBuild,srpText,srpCsv,hmItems,todoCalc,stnGoDay,rtkDue,rtkItems,rtkOcc,rtkAlerts,rtkSample,otpMin,dcMin,hmCfg,cfgDeptShow,stPut,stRec,sfSetDefault,sfPatCalc,sltMin,sltMinStd,sltUse,sltRecon,sltSeg,sltDates,sltLegIndex,lvNorm,lvT,lvNear,msupAcc,msupAdd,msupOkA,msupWin,msupRecs,msupLiveSeat,msupSeat,msupRegSeat,msupExReg,alMrgOn,mkSupaRows,MSUP:()=>MSUP,MK:()=>MK,orgSplitAmt,stDel,msupPass,msupAcc,msupAdd,msupLf,mkLoad,mkSeatEst,mkMrgApply,mkSupAppend,mkSpfW,mkAo,mkLfBuild,mkLfQ,mkLf,mkAcc,mkAdd,mkcClose,MKP:()=>MKP,msupNeedLoad,msupEnsure,msupAMonth,msupGet,msupLiveDay,msupExRegLearn,msupPaxShare,supLfBuild,supRender,mkRender,msupLiveNeed,msupSrcOf,msupSrcCnt,msupLoad,msupFetchTx,msupAChk,msupAVal,msupSeatSig,msupWdMatch,mkPubAddSet,shareData,mergeShare,hubFiles,claimMine,recoverFiles,mkcRecs,mkCfgSig,mkCfgCheck,mkcOpen,mkcMerge,mkcCmp,supOnMerge,mkcHash,mkSeatEst,renderItg,itgRows,refresh,tlineHTML,cnlRowHTML,aogCalc,aogApply,aogTargets,openAog,closeAog,aogDelay,aogSwap,aogTyOk,AOGS:()=>AOG,pinHash,saveNow,lgMakerEnsure,canPage,loggedIn,mergeAdm,acPwChange,admCSV,lgLogout,audLog,meUser,admBr,pgGuard,openTeam,auth:()=>AUTH,renderAdm,sesTouch,ntcBar,ntcActive,errLog,errList,admDev,ADMS:()=>ADM,msupSeat,msupSeatFix,mkOpen,mkRetryDue,lvItems,mkSupaRows,mkSupFetch,mkSupChk,mkCmpAgg,mkCmpData,mkBuild,lvFetchJSON,lvHubRows,lvHistRows,netTx,dbVer,dnum,dstr,planSave,plnInit})};   // 점검용
+window.go=go;window.__tw={get Store(){return Store;},get LV(){return LV;},saveSplit:()=>saveSplit(),saveNow:()=>saveNow(),setStoreMode:m=>{storeMode=m;},storeMode:()=>storeMode,get TABGEN(){return TABGEN;},get SAVING(){return SAVING;},get SAVESEQ(){return SAVESEQ;},lgLogout:()=>lgLogout(),lgSessClear:()=>lgSessClear(),SMK,runThin:m=>runThin(m),fnOp:(fn,fr,d)=>fnOperates(fn,fr,dnum(d)),day:k=>dstr(dnum(today())+k),DB:()=>DB,f:()=>({mgKm,dbBump,dirty,shareData,kpiHtml,kpiData,schMig,fillDefaults,defaultDB,lvMatch,lvMissGroups,lvMissRender,lvMissAdd,grpNew,grpSave,grpSetDate,grpDropDate,grpDel,grpMate,grpRt,grpRtUp,grpFix,grpFor,mergeShare,restoreTrash,rmPool,rmNsOf,rmBd,rmMix,sfEval,sfCover,sfaPT,sfaModel,sfaCheck,sfQualList,opxRec,opxPut,opxOf,opxAuto,opdMerge,opxSmp,mgPeriod,mgAgg,mgSum,mgM,mgBudAlerts,mgCfg,legCost,orgTree,orgAll,orgSmp,bdgSum,bdgGet,bdgPut,accList,budBulk,mcl,mclSet,mclLast,orgOn,orgRes,orgReApply,orgReForm,bdgHas,cfgOrgRender,opxLv,opxPick,stTimes,skpMetrics,trSmpL,opxFromLive,trPeriod,trAgg,trEv,trSum,trNext,trIsoWeek,trRespSet,skpCfg,skpGrade,skpScore,skpAll,srpBuild,srpText,srpCsv,hmItems,todoCalc,stnGoDay,rtkDue,rtkItems,rtkOcc,rtkAlerts,rtkSample,otpMin,dcMin,hmCfg,cfgDeptShow,stPut,stRec,sfSetDefault,sfPatCalc,sltMin,sltMinStd,sltUse,sltRecon,sltSeg,sltDates,sltLegIndex,lvNorm,lvT,lvNear,msupAcc,msupAdd,msupOkA,msupWin,msupRecs,msupLiveSeat,msupSeat,msupRegSeat,msupExReg,alMrgOn,mkSupaRows,MSUP:()=>MSUP,MK:()=>MK,orgSplitAmt,stDel,msupPass,msupAcc,msupAdd,msupLf,mkLoad,mkSeatEst,mkMrgApply,mkSupAppend,mkSpfW,mkAo,mkLfBuild,mkLfQ,mkLf,mkAcc,mkAdd,mkcClose,MKP:()=>MKP,msupNeedLoad,msupEnsure,msupAMonth,msupGet,msupLiveDay,msupExRegLearn,msupPaxShare,supLfBuild,supRender,mkRender,msupLiveNeed,msupSrcOf,msupSrcCnt,msupLoad,msupFetchTx,msupAChk,msupAVal,msupSeatSig,msupWdMatch,mkPubAddSet,shareData,mergeShare,hubFiles,claimMine,recoverFiles,mkcRecs,mkCfgSig,mkCfgCheck,mkcOpen,mkcMerge,mkcCmp,supOnMerge,mkcHash,mkSeatEst,renderItg,itgRows,refresh,tlineHTML,cnlRowHTML,aogCalc,aogApply,aogTargets,openAog,closeAog,aogDelay,aogSwap,aogTyOk,AOGS:()=>AOG,pinHash,saveNow,lgMakerEnsure,canPage,loggedIn,mergeAdm,acPwChange,admCSV,lgLogout,audLog,meUser,admBr,pgGuard,openTeam,auth:()=>AUTH,renderAdm,sesTouch,ntcBar,ntcActive,errLog,errList,admDev,ADMS:()=>ADM,msupSeat,msupSeatFix,mkOpen,mkRetryDue,lvItems,mkSupaRows,mkSupFetch,mkSupChk,mkCmpAgg,mkCmpData,mkBuild,lvFetchJSON,lvHubRows,lvHistRows,netTx,dbVer,dnum,dstr,planSave,plnInit})};   // 점검용
 function drawerTab(v){['det','iss','view'].forEach(k=>$('dw-'+k).hidden=k!==v);$('dwTab').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));}
 function drawerShow(on){document.body.classList.toggle('dwoff',!on);$('dwBtn').setAttribute('aria-pressed',String(on));u().dwOff=on?0:1;requestAnimationFrame(()=>{fitHeight();render();});}
 function initShell(){
@@ -897,18 +911,18 @@ async function init(){
   $('snId').addEventListener('input',e=>{const sd=seasonDates(e.target.value.trim().toUpperCase());if(sd){$('snFrom').value=sd.from;$('snTo').value=sd.to;}});
   $('snAdd').addEventListener('click',()=>{const id=$('snId').value.trim().toUpperCase(),f=$('snFrom').value,t=$('snTo').value,m=$('snMsg');if(!id||!f||!t||f>t){m.textContent='시즌 이름과 시작·종료일을 확인해 주세요.';return;}if(DB.seasons.some(s=>s.id===id)){m.textContent='같은 이름의 시즌이 이미 있습니다.';return;}const sd=seasonDates(id);addSeason(id,f,t,$('snOpen').value,sd?sd.name:'');$('snId').value='';m.textContent=`${id} 추가됨 (${f} ~ ${t}). 아래에서 이전 시즌 스케줄을 복사해 올 수 있습니다.`;});
   $('snNext').addEventListener('click',()=>{const id=nextSeasonId(),m=$('snMsg'),sd=id&&seasonDates(id);if(!sd||DB.seasons.some(s=>s.id===id)){m.textContent='다음 시즌을 자동으로 정할 수 없습니다. 이름과 날짜를 직접 입력해 주세요.';return;}addSeason(id,sd.from,sd.to,'',sd.name);m.textContent=`${id} 추가됨 (${sd.from} ~ ${sd.to}). 아래 「복사」로 이전 시즌 스케줄을 가져오세요.`;});
-  $('snCopyBtn').addEventListener('click',()=>{const to=$('snSel').value,fr=$('snCopy').value,m=$('snMsg');if(to===fr){m.textContent='같은 시즌으로는 복사할 수 없습니다. 「작업할 시즌」과 「가져올 시즌」을 다르게 선택해 주세요.';return;}const src=DB.pats.filter(p=>p.sn===fr);if(!src.length){m.textContent=`${fr}에 스케줄이 없습니다.`;return;}const have=new Set(DB.pats.filter(p=>p.sn===to).map(p=>p.fn+p.fr+p.dep+p.dow));let n=0;src.forEach(p=>{if(have.has(p.fn+p.fr+p.dep+p.dow))return;DB.pats.push(Object.assign({},p,{id:'P'+(++DB.seq),sn:to,ef:'',et:'',src:'U'}));n++;});dirty();renderPats();fillPickers();refresh();m.textContent=`${fr} → ${to}: ${n}줄 복사됨(이미 있는 줄은 건너뜀). 시즌에 맞게 시각·요일을 수정해 사용하세요.`;});
+  $('snCopyBtn').addEventListener('click',()=>{const to=$('snSel').value,fr=$('snCopy').value,m=$('snMsg');if(to===fr){m.textContent='같은 시즌으로는 복사할 수 없습니다. 「작업할 시즌」과 「가져올 시즌」을 다르게 선택해 주세요.';return;}const src=DB.pats.filter(p=>p.sn===fr);if(!src.length){m.textContent=`${fr}에 스케줄이 없습니다.`;return;}const have=new Set(DB.pats.filter(p=>p.sn===to).map(p=>p.fn+p.fr+p.dep+p.dow));let n=0;src.forEach(p=>{if(have.has(p.fn+p.fr+p.dep+p.dow))return;DB.pats.push(Object.assign({},p,{id:'P'+(seqNext()),sn:to,ef:'',et:'',src:'U'}));n++;});dirty();renderPats();fillPickers();refresh();m.textContent=`${fr} → ${to}: ${n}줄 복사됨(이미 있는 줄은 건너뜀). 시즌에 맞게 시각·요일을 수정해 사용하세요.`;});
   $('pNew').addEventListener('click',()=>{editPid=null;$('pEditing').textContent='';$('pFn').value='';$('pMsg').textContent='';});
   $('pSave').addEventListener('click',()=>{const m=$('pMsg'),sn=$('snSel').value,fn=$('pFn').value.trim().toUpperCase().replace(/\s/g,''),fr=$('pFr').value,to=$('pTo').value,dow=getDow(),dep=$('pDep').value,arr=$('pArr').value;
     if(!fn||!dep||!arr||!dow){m.textContent='편명 · 출발/도착 시각 · 요일을 확인해 주세요.';return;}if(fr===to){m.textContent='출발지와 도착지가 같습니다.';return;}
     const mk=(fn,fr,to,dep,arr)=>({sn,fn,fr,to,dep:hhmm(dep),arr:hhmm(arr),dow,ty:$('pTy').value,ef:$('pEf').value||'',et:$('pEt').value||'',src:'U'});
     if(editPid){const p=DB.pats.find(x=>x.id===editPid);if(p)Object.assign(p,mk(fn,fr,to,dep,arr));m.textContent=`${fn} 수정됨`;}
-    else{DB.pats.push(Object.assign({id:'P'+(++DB.seq)},mk(fn,fr,to,dep,arr)));m.textContent=`${sn} 시즌에 ${fn} ${fr}–${to} 추가됨`;
-      if($('pRt').checked){const f2=$('pFn2').value.trim().toUpperCase().replace(/\s/g,'');if(f2&&$('pDep2').value&&$('pArr2').value){DB.pats.push(Object.assign({id:'P'+(++DB.seq)},mk(f2,to,fr,$('pDep2').value,$('pArr2').value)));m.textContent+=` · ${f2} ${to}–${fr} 추가됨`;}else m.textContent+=' (복편은 편명·시각이 비어 있어 등록하지 않음)';}}
+    else{DB.pats.push(Object.assign({id:'P'+(seqNext())},mk(fn,fr,to,dep,arr)));m.textContent=`${sn} 시즌에 ${fn} ${fr}–${to} 추가됨`;
+      if($('pRt').checked){const f2=$('pFn2').value.trim().toUpperCase().replace(/\s/g,'');if(f2&&$('pDep2').value&&$('pArr2').value){DB.pats.push(Object.assign({id:'P'+(seqNext())},mk(f2,to,fr,$('pDep2').value,$('pArr2').value)));m.textContent+=` · ${f2} ${to}–${fr} 추가됨`;}else m.textContent+=' (복편은 편명·시각이 비어 있어 등록하지 않음)';}}
     editPid=null;$('pEditing').textContent='';dirty();renderPats();fillPickers();refresh();});
   // 기재 · 블록
   $('bAdd').addEventListener('click',()=>{const m=$('bMsg'),tm=/^(\d{2}):(\d{2})$/.exec($('bTime').value),hrs=Number($('bHrs').value),tid=$('bTail').value,day=$('bDay').value;if(!tm||!(hrs>0)||!tailById(tid)||!day){m.textContent='기재 · 시작일 · 시각 · 길이를 확인해 주세요.';return;}
-    const s=dnum(day)*1440+Number(tm[1])*60+Number(tm[2]),kind=$('bKind').value;begin();const id='B'+(++DB.seq);DB.blocks.push({id,tail:tid,s,e:s+hrs*60,kind,label:$('bLabel').value.trim()||(kind==='MX'?'정비':kind)});end();sel={kind:'blk',id};dirty();refresh();reveal(id);m.textContent='블록 추가됨 — 차트에서 확인하세요.';});
+    const s=dnum(day)*1440+Number(tm[1])*60+Number(tm[2]),kind=$('bKind').value;begin();const id='B'+(seqNext());DB.blocks.push({id,tail:tid,s,e:s+hrs*60,kind,label:$('bLabel').value.trim()||(kind==='MX'?'정비':kind)});end();sel={kind:'blk',id};dirty();refresh();reveal(id);m.textContent='블록 추가됨 — 차트에서 확인하세요.';});
   // 점검 기준
   $('cfCurfewSave').addEventListener('click',()=>{const list={};let bad=0;$('cfCurfew').value.split(/[,\n]/).map(x=>x.trim()).filter(Boolean).forEach(x=>{const k=/^([A-Za-z]{3})\s+(\d{2}):?(\d{2})\s*[-~]\s*(\d{2}):?(\d{2})$/.exec(x);if(k)list[k[1].toUpperCase()]=[+k[2]*60+ +k[3],+k[4]*60+ +k[5]];else bad++;});if(bad){$('cfMsg').textContent=`형식이 맞지 않는 항목이 ${bad}개 있어 저장하지 않았습니다. 예: GMP 2300-0600`;return;}DB.cfg.curfew.list=list;dirty();render();renderCfg();$('cfMsg').textContent=`커퓨 ${Object.keys(list).length}곳 저장됨`;});
   // 저장 · 백업
@@ -970,9 +984,10 @@ function popLock(){try{sessionStorage.removeItem('sdAuth');}catch(e){}AUTH.ok=fa
 /* 3.44.13: 다른 창이 저장하면(원래 창 · 분리 창 모두) 저장된 자료를 읽어 이 창 자료에 합침(이 창에서 아직 저장 안 한 내용은 그대로 둠 — syncMerge) */
 async function popReload(){if(popBusy||TABOFF)return;const act=document.activeElement,typing=act&&/INPUT|TEXTAREA|SELECT/.test(act.tagName);
   if(drag||typing||SAVING||saveT){clearTimeout(popRT);popRT=setTimeout(popReload,1500);return;}   // 입력 중 · 저장 중이면 잠시 뒤(저장이 먼저면 저장 쪽에서 합침)
-  popBusy=true;try{const d=await loadDB(true);if(!d)return;if(SAVING||saveT){clearTimeout(popRT);popRT=setTimeout(popReload,1500);return;}   // 읽는 사이 저장이 시작됐으면 세대를 건드리지 않고 저장 쪽(STALE → 합치기)에 맡김
-    const ui=DB.ui,cf=syncMerge(d);TABGEN=LOADGEN;if(storeMode==='ls')LSLAST=LOADLAST;if(ui)DB.ui=ui;if(cf)noticeMsg(`다른 창에서 저장된 자료를 합쳤습니다 — 두 창에서 같은 칸(${cf}곳)을 고쳐 이 창의 내용을 남겼습니다(이 창에서 저장하면 반영).`,1);
-    if(RVK)try{await rvPass();}catch(e){}popRAt=Date.now();
+  popBusy=true;const s0=SAVESEQ;try{const d=await loadDB(true);if(!d)return;
+    if(SAVING||saveT||SAVESEQ!==s0||(d.__g||0)<TABGEN){clearTimeout(popRT);popRT=setTimeout(popReload,1500);return;}   // 3.44.14(S52-05): 읽는 사이 저장이 시작 · 끝났거나 이 창이 아는 세대보다 오래된 읽기면 버림(세대 · 화면 그대로)
+    const ui=DB.ui,cf=syncMerge(d);TABGEN=d.__g||0;if(storeMode==='ls')LSLAST=d.__s;if(ui)DB.ui=ui;if(cf)noticeMsg(`다른 창에서 저장된 자료를 합쳤습니다 — 두 창에서 같은 칸(${cf}곳)을 고쳐 이 창의 내용을 남겼습니다(이 창에서 저장하면 반영).`,1);
+    await rvKeyCheck();if(RVK)try{await rvPass();}catch(e){}popRAt=Date.now();
     const t=popCur(),sy=window.scrollY,sl=chart.scrollLeft;
     if(t==='chart'){refresh();chart.scrollLeft=sl;}else if(t==='dash'){try{renderDash();}catch(e){}}else if(t==='entry'){refresh();}else if(t!=='msg'&&t!=='live'){go(t);window.scrollTo(0,sy);}
     try{todoBadge();}catch(e){}popNote();}catch(e){console.error(e);}finally{popBusy=false;}}
@@ -989,7 +1004,7 @@ function popInit(){
   const t=POPNO.has(POP)||!(PG[POP]||POP==='dash')?(PAGES.find(canPage)||'chart'):POP;
   document.body.classList.add('popwin');document.title=(POP==='entry'?'예약 입력':PGN[t]||t)+' — SkyDesk Commercial (새 창)';
   const bar=document.createElement('div');bar.className='popbar';bar.setAttribute('role','note');
-  bar.innerHTML=`<b>${esc(POP==='entry'?'예약 입력':PGN[t]||t)}</b><span>새 창 — 여기서 고친 내용도 저장되고, 다른 창에서 저장한 내용은 여기에 바로 반영됩니다</span><span class="popat" id="popAt"></span><button class="btn sm" id="popMain">원래 창으로</button>`;
+  bar.innerHTML=`<b>${esc(POP==='entry'?'예약 입력':PGN[t]||t)}</b><span>${POPRO()?'보기 전용 창 — 이 브라우저는 대체 저장(IndexedDB를 쓸 수 없음)이라 새 창에서는 저장하지 않습니다. 자료 수정은 원래 창에서 하면 여기에 바로 반영됩니다':'새 창 — 여기서 고친 내용도 저장되고, 다른 창에서 저장한 내용은 여기에 바로 반영됩니다'}</span><span class="popat" id="popAt"></span><button class="btn sm" id="popMain">원래 창으로</button>`;
   $('appbar').appendChild(bar);
   $('popMain').addEventListener('click',()=>{try{if(window.opener&&!window.opener.closed){window.opener.focus();return;}}catch(e){}window.open(location.pathname,'_blank');});
   go(t);if(POP==='entry'&&canPage('entry'))openEntry();POPDONE=true;
