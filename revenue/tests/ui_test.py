@@ -3,6 +3,7 @@ import os
 # 처리 흐름: 수신 → 판매 보고(DSR: 일괄 승인 · 과부족 · 반려 · 작성 · 증빙 첨부 · 결재 · 검증) → 정산 → 심사 → 마감
 import asyncio,json,sys,os,subprocess
 from playwright.async_api import async_playwright
+import os,sys;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import _settle;_settle.patch_async()   # 고정 대기 앞에 저장 확정을 기다림(R45-07)
 from PIL import Image,ImageDraw
 ASOF=os.environ.get('ASOF','2026-12-04')
 HERE=os.path.dirname(os.path.abspath(__file__))      # 시험 파일이 있는 폴더 기준으로 찾는다(어느 위치에 풀어도 실행 가능)
@@ -220,7 +221,7 @@ async def main():
                     await pg.fill('#dsrF input[name=cash]',cv);await pg.fill('#dsrF input[name=dep]',cv);await pg.click('#dsrF button[value=submit]');await pg.wait_for_timeout(700)
                     r=await pg.evaluate("({a:UI.A.dsrEdit&&UI.A.dsrEdit.att.length,e:(UI.A.dsrEdit&&UI.A.dsrEdit.err||[]).join(' ')})")
                     if await stK()!='none' or r['a']!=0 or '다시 첨부' not in r['e']:bad.append(name+' R17-01 없는 첨부로 상신 '+json.dumps([await stK(),r],ensure_ascii=False))
-                    await pg.evaluate(f"(()=>{{UI.A.dsrKeep[UI.kk('{K}')]={{cash:'',dep:'',depDay:'2026-12-05',why:'',memo:'R17 복원',att:[{{k:'bank',nm:'gone.pdf',id:'fGONE2',type:'application/pdf'}}],t:1,rs:localStorage.getItem('sdr-reset')||''}};UI.render();}})()");await pg.wait_for_timeout(300)
+                    await pg.evaluate(f"(()=>{{UI.A.dsrKeep[UI.kk('{K}')]={{cash:'',dep:'',depDay:'2026-12-05',why:'',memo:'R17 복원',att:[{{k:'bank',nm:'gone.pdf',id:'fGONE2',type:'application/pdf'}}],t:1,rs:UI.rg()||''}};UI.render();}})()");await pg.wait_for_timeout(300)
                     await pg.click('[data-act=dsrKeepUse]');await pg.wait_for_timeout(600)
                     r=await pg.evaluate("({m:UI.A.dsrEdit.memo,a:UI.A.dsrEdit.att.length,e:(UI.A.dsrEdit.err||[]).join(' ')})")
                     if r['m']!='R17 복원' or r['a']!=0 or '다시 첨부' not in r['e']:bad.append(name+' R17-01 없는 첨부 다시 입력 '+json.dumps(r,ensure_ascii=False))
@@ -237,7 +238,7 @@ async def main():
                         r=await pg.evaluate(f"({{a:UI.A.dsrEdit&&UI.A.dsrEdit.att.some(a=>a.id==='{aid}'),e:(UI.A.dsrEdit&&UI.A.dsrEdit.err||[]).join(' ')}})")
                         if not mem or await stK()!='none' or r['a'] or '다시 첨부' not in r['e']:bad.append(name+f' R17-01 잔여 {which} '+json.dumps([mem,await stK(),r],ensure_ascii=False))
                     aid,mem=await att_then_drop()
-                    await pg.evaluate(f"(()=>{{const e=UI.A.dsrEdit;UI.A.dsrKeep[UI.kk('{K}')]={{cash:e.cash,dep:e.dep,depDay:e.depDay,why:'',memo:'R17 메모리',att:e.att.map(a=>Object.assign({{}},a)),t:1,rs:localStorage.getItem('sdr-reset')||''}};UI.render();}})()");await pg.wait_for_timeout(300)
+                    await pg.evaluate(f"(()=>{{const e=UI.A.dsrEdit;UI.A.dsrKeep[UI.kk('{K}')]={{cash:e.cash,dep:e.dep,depDay:e.depDay,why:'',memo:'R17 메모리',att:e.att.map(a=>Object.assign({{}},a)),t:1,rs:UI.rg()||''}};UI.render();}})()");await pg.wait_for_timeout(300)
                     await pg.click('[data-act=dsrKeepUse]');await pg.wait_for_timeout(600)
                     r=await pg.evaluate(f"({{m:UI.A.dsrEdit.memo,a:UI.A.dsrEdit.att.some(a=>a.id==='{aid}'),e:(UI.A.dsrEdit.err||[]).join(' ')}})")
                     if not mem or r['m']!='R17 메모리' or r['a'] or '다시 첨부' not in r['e']:bad.append(name+' R17-01 잔여 다시 입력 '+json.dumps([mem,r],ensure_ascii=False))

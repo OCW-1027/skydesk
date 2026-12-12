@@ -2,6 +2,7 @@
 #  ① 가로 넘침 · NaN · 잘린 글자 · 제목(ui_test.py와 같은 기준) ② 번역 범위 안에 한국어가 남지 않았는지 ③ 한국어 ↔ English 전환
 import asyncio,os,re,sys,json
 from playwright.async_api import async_playwright
+import os,sys;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import _settle;_settle.patch_async()   # 고정 대기 앞에 저장 확정을 기다림(R45-07)
 HERE=os.path.dirname(os.path.abspath(__file__));ASOF=os.environ.get('ASOF','2026-12-05')
 SRC=open(os.path.join(HERE,'ui_test.py'),encoding='utf-8').read()
 CHK=re.search(r'^CHK=("""[\s\S]*?""")',SRC,re.M).group(1);CHK=eval(CHK)
@@ -71,7 +72,7 @@ async def main():
                     left=await pg.evaluate(HAN+"('#toast')")
                     if left:bad.append(f'충돌 알림 {left[:3]}')
                     # v0.11.3: 보관한 의견 상자 · 없는 첨부 안내
-                    await pg.evaluate(f"(()=>{{UI.A.dsrNote[UI.kk('{r}')]={{f:'V',act:'return',m:'note',why:'x',t:1,rs:localStorage.getItem('sdr-reset')||''}};UI.A.dsrKeep[UI.kk('{r}')]={{cash:'',dep:'',depDay:'2026-12-01',why:'',memo:'',att:[{{k:'bank',nm:'gone.pdf',id:'fGONE',type:'application/pdf'}}],t:1,rs:localStorage.getItem('sdr-reset')||''}};UI.render();}})()")
+                    await pg.evaluate(f"(()=>{{UI.A.dsrNote[UI.kk('{r}')]={{f:'V',act:'return',m:'note',why:'x',t:1,rs:UI.rg()||''}};UI.A.dsrKeep[UI.kk('{r}')]={{cash:'',dep:'',depDay:'2026-12-01',why:'',memo:'',att:[{{k:'bank',nm:'gone.pdf',id:'fGONE',type:'application/pdf'}}],t:1,rs:UI.rg()||''}};UI.render();}})()")
                     await pg.wait_for_timeout(400)
                     left=await pg.evaluate(HAN+"('#dsrNote')")
                     if left:bad.append(f'보관 의견 상자 {left[:3]}')

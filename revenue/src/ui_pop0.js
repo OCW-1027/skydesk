@@ -52,11 +52,12 @@ const LOGK=Object.keys(LOGS);
 const logPath=p=>!!LOGS[p];
 const logAbove=p=>p===''||LOGK.some(k=>k.indexOf(p+'.')===0);
 const recLog=a=>Array.isArray(a)&&a.length&&a.every(e=>isObj(e)&&(typeof e.t==='number'||typeof e.at==='number'));
+let CF=null;   /* mergeC가 모으는 「같은 기록 충돌」 경로 */
 function merge3(b,o,t,p){p=p||'';
   if(same(b,o))return t;if(same(b,t))return o;
   if(same(o,t)&&!logPath(p)&&!(logAbove(p)&&isObj(o))&&!recLog(o))return o;
   const par=p.includes('.')?p.slice(0,p.lastIndexOf('.')):(p?'':null);
-  if(par!==null&&isRec(par))return o;                       /* 같은 기록 충돌 → 이 탭 기록 전체 */
+  if(par!==null&&isRec(par)){if(CF)CF.push(p);return o;}    /* 같은 기록 충돌 → 이 탭 기록 전체(충돌 목록에 적음 — 저장 단계가 거절 여부를 정함, v0.20.7) */
   if(LOGS[p])return mergeLog(b,o,t,LOGS[p]);
   if(isObj(o)&&isObj(t)){const r={},bb=isObj(b)?b:{};const ks=new Set([...Object.keys(t),...Object.keys(o)]);
     for(const q of ks){const v=merge3(bb[q],o[q],t[q],p?p+'.'+q:q);if(v!==undefined)r[q]=v;}return r;}
@@ -64,5 +65,7 @@ function merge3(b,o,t,p){p=p||'';
     return mergeLog(b,o,t,{k:'t',top:0,n:0});
   if(typeof o==='number'&&typeof t==='number'&&isCnt(p))return Math.max(o,t);
   return o;}
-window.RVPOP={pop,on:!!pop,ov:O,merge3,LOGP:Object.keys(LOGS)};
+/* v0.20.7: 합친 결과와 함께, 기록 묶음(REC)의 같은 기록을 양쪽이 다르게 바꾼 경로 목록(cf)을 돌려줌 */
+function mergeC(b,o,t){CF=[];try{const m=merge3(b,o,t,'');return {m,cf:CF};}finally{CF=null;}}
+window.RVPOP={pop,on:!!pop,ov:O,merge3,mergeC,LOGP:Object.keys(LOGS)};
 })();

@@ -3632,5 +3632,9 @@
 "다른 탭에서 이 건의 상태가 바뀌었습니다. 최신 화면에서 다시 확인해 주십시오.": "The status of this item was changed in another tab. Please check again on the refreshed screen.",
 "다른 탭에서 이 ADM의 상태가 먼저 바뀌어 방금 처리는 반영하지 않았습니다. 최신 화면에서 다시 확인해 주십시오.": "This ADM's status was changed in another tab first, so the last action was not applied. Please check again on the refreshed screen.",
 "다른 탭에서 데모를 초기화해 방금 처리는 반영하지 않았습니다.": "The demo was reset in another tab, so the last action was not applied.",
-"다른 탭의 저장이 아직 이 탭에 보이지 않아 저장하지 않았습니다. 잠시 뒤 다시 처리하십시오.": "Another tab's save is not yet visible in this tab, so nothing was saved. Please try again in a moment."
+"다른 탭의 저장이 아직 이 탭에 보이지 않아 저장하지 않았습니다. 잠시 뒤 다시 처리하십시오.": "Another tab's save is not yet visible in this tab, so nothing was saved. Please try again in a moment.",
+"다른 탭에서 같은 건을 먼저 처리해 방금 처리는 반영하지 않았습니다. 최신 화면에서 다시 확인해 주십시오.": "Another tab handled the same item first, so the last action was not applied. Please check again on the refreshed screen.",
+"저장소를 읽지 못해 저장하지 않았습니다. 잠시 뒤 다시 처리하십시오.": "The storage could not be read, so nothing was saved. Please try again in a moment.",
+"데모가 초기화되어 이전 화면의 처리를 실행하지 않았습니다. 최신 화면에서 다시 처리하십시오.": "The demo was reset, so the action from the previous screen was not run. Please try again on the refreshed screen.",
+"자료는 초기 상태로 복원했지만 첨부 정리는 완료하지 못했습니다. 다른 탭이나 다음에 열 때 이어서 정리합니다.": "Data was restored to the initial state, but clearing attachments did not finish. It will continue in another tab or the next time the app is opened."
 }

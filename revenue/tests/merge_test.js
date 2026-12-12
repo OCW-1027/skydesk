@@ -59,4 +59,14 @@ ok(M({clk:0},{clk:1},{clk:4}).clk===4&&M({},{clk:1},{clk:4}).clk===4,'R39-04 처
  const o=[Object.assign(rl(8),{_n:'a1'}),Object.assign(ad(8),{_n:'a2'}),...b.slice(0,198)],t=[Object.assign(ad(9),{_n:'b1'}),...b.slice(0,199)];
  const r=M(h(b),h(o),h(t)).ops.hol.log;ok(r.length===200&&J(r.slice(0,3).map(x=>x.d+':'+x.on))===J(['8:0','8:1','9:1']),'R42-03 200건 · 같은 쌍 반복 → 맨 앞 A 해제 · A 추가 · B 추가');
  const L=[{t:1,m:'x',u:'u'}],r2=M({log:L},{log:[...L,{t:2,m:'y',u:'u',_n:'p'}]},{log:[...L,{t:2,m:'y',u:'u',_n:'q'}]}).log;ok(r2.length===3,'R42-03 처리 기록: 같은 내용 · 다른 발생 표지 → 둘 다');}
+// v0.20.7: mergeC — 합친 결과 + 「같은 기록을 양쪽이 다르게 바꾼」 경로 목록(저장 단계가 거절에 씀)
+{const MC=w.RVPOP.mergeC;const b={adm:{x:{st:'disputed'},y:{st:'issued'}},dl:{a:1},cfg:{k:1},me:'u1',ops:{close:{m1:{on:1}}},log:[]};
+ const o=J(b),t=J(b);o.adm.x={st:'upheld'};t.adm.x={st:'withdrawn'};o.adm.y={st:'done'};t.dl.b=2;
+ let r=MC(b,o,t);ok(r.cf.length===1&&r.cf[0]==='adm.x'&&r.m.adm.y.st==='done'&&r.m.dl.b===2,'mergeC: 같은 ADM을 양쪽이 다르게 → 충돌 1건(adm.x) · 다른 기록은 그대로 합침');
+ const o2=J(b),t2=J(b);o2.adm.x={st:'withdrawn'};t2.adm.x={st:'withdrawn'};ok(MC(b,o2,t2).cf.length===0,'mergeC: 양쪽이 같은 값으로 바꿈 → 충돌 아님');
+ const o3=J(b),t3=J(b);o3.adm.y={st:'done'};t3.adm.x={st:'withdrawn'};ok(MC(b,o3,t3).cf.length===0,'mergeC: 서로 다른 기록 → 충돌 아님');
+ const o4=J(b),t4=J(b);o4.cfg.k=2;t4.cfg.k=3;o4.me='u2';t4.me='u3';ok(MC(b,o4,t4).cf.length===0,'mergeC: 설정 · 현재 사용자는 충돌로 보지 않음(이 탭 값)');
+ const o5=J(b),t5=J(b);delete o5.adm.x;t5.adm.x={st:'withdrawn'};ok(MC(b,o5,t5).cf.join()==='adm.x','mergeC: 한쪽 삭제 · 한쪽 변경 → 충돌');
+ const o6=J(b),t6=J(b);o6.ops.close.m1={on:0};t6.ops.close.m1={on:2};o6.adm.z={st:'new'};t6.adm.z={st:'hold'};ok(MC(b,o6,t6).cf.sort().join()==='adm.z,ops.close.m1','mergeC: 운영 기록 · 양쪽이 새로 만든 같은 열쇠 → 충돌');
+ ok(MC(b,o,t).cf.length===1&&M(b,o,t).adm.x.st==='upheld','mergeC 뒤에도 merge3 단독 동작은 그대로(이 탭 값)');}
 console.log(F?'FAIL '+F:'ALL PASS');process.exit(F?1:0);
