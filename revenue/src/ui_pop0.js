@@ -62,5 +62,5 @@ function merge3(b,o,t,p){p=p||'';
     return mergeLog(b,o,t,{k:'t',top:0,n:0});
   if(typeof o==='number'&&typeof t==='number'&&isCnt(p))return Math.max(o,t);
   return o;}
-window.RVPOP={pop,on:!!pop,ov:O,merge3};
+window.RVPOP={pop,on:!!pop,ov:O,merge3,LOGP:Object.keys(LOGS)};
 })();

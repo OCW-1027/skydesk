@@ -38,7 +38,8 @@ U.att=(()=>{const mem=new Map();let dbp=null;
     get:async id=>mem.get(id)||await tx('readonly',s=>s.get(id)),
     has:async id=>{const d=await db();if(!d)return mem.has(id);const r=await tx('readonly',s=>s.get(id));if(r==null){mem.delete(id);return false;}return true;},
     del:id=>{if(RO())return Promise.resolve(null);mem.delete(id);return tx('readwrite',s=>s.delete(id));},   // v0.11.8: 붙이지 않은 파일 정리
-    clear:()=>{if(RO())return;mem.clear();tx('readwrite',s=>s.clear());}};})();
+    /* v0.20.4(R42-05): 지우기가 끝났는지 돌려줌 — 저장소 없음(메모리만) true, 트랜잭션 완료 true, 중단 · 오류 false */
+    clear:async()=>{if(RO())return false;mem.clear();const d=await db();if(RO())return false;if(!d)return true;return (await tx('readwrite',s=>{s.clear();return {result:true};}))===true;}};})();
 const readUrl=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f);});
 async function shrink(file){const url=await readUrl(file);return new Promise(res=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1280/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(im.width*k));cv.height=Math.max(1,Math.round(im.height*k));
     const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.drawImage(im,0,0,cv.width,cv.height);res(cv.toDataURL('image/jpeg',.78));};im.onerror=()=>res(null);im.src=url;});}
@@ -241,10 +242,11 @@ function dsrSubmit(f,act){
     const rep={cash:num(ed.cash),dep:num(ed.dep),depDay:dn,why:ed.why.trim(),memo:ed.memo.trim()},att=ed.att,multi=RV.dsrAccts(o.ag).length>1,d2=multi?num(ed.dep2):null;
     if(multi&&rep.dep!=null&&rep.dep>0){const b2=d2==null?0:d2;rep.deps=[rep.dep-b2,b2];}
     /* 첨부 저장소에 실제 파일이 없는 첨부는 저장 · 상신하지 않고 다시 첨부를 요청(R17-01) */
-    if(!ed.chk){missing(att).then(miss=>{if(A.dsrEdit!==ed)return;if(miss.length){ed.att=ed.att.filter(a=>!miss.includes(a));ed.err=[`첨부 파일 ${miss.length}개를 이 브라우저에서 찾을 수 없습니다(데모 초기화 등으로 삭제됨). 필요한 증빙을 다시 첨부하십시오.`];U.render();const el=$('#dsrF');if(el)el.scrollIntoView({block:'start'});return;}
-      const f2=$('#dsrF');if(!f2||f2.dataset.key!==key)return;
-      /* v0.20.3(R41-02): 첨부 확인을 기다리는 사이 이 탭 저장이 대기 중이면(다른 탭 저장분을 아직 합치지 못함) 실행하지 않음 — 작성 내용은 그대로, 저장 뒤 최신 화면에서 다시 */
+    if(!ed.chk){missing(att).then(miss=>{
+      /* v0.20.3(R41-02) · v0.20.4: 첨부 확인을 기다리는 사이 이 탭 저장이 대기 중이 되면(다른 탭 저장분을 아직 합치지 못함) 무엇보다 먼저 막고 알림 — 작성 내용은 그대로, 저장 뒤 최신 화면에서 다시 */
       if(U.pend&&U.pend()>0){U.pendNote();return;}
+      if(A.dsrEdit!==ed)return;if(miss.length){ed.att=ed.att.filter(a=>!miss.includes(a));ed.err=[`첨부 파일 ${miss.length}개를 이 브라우저에서 찾을 수 없습니다(데모 초기화 등으로 삭제됨). 필요한 증빙을 다시 첨부하십시오.`];U.render();const el=$('#dsrF');if(el)el.scrollIntoView({block:'start'});return;}
+      const f2=$('#dsrF');if(!f2||f2.dataset.key!==key)return;
       U.sync();ed.chk=1;try{dsrSubmit(f2,act);}finally{ed.chk=0;}});return;}
     if(multi&&rep.dep!=null&&d2!=null&&(d2<0||d2>rep.dep)){ed.err=[RV.dsrAccts(o.ag)[1].nm+' 입금액은 0 이상, 입금액 이하로 입력하십시오.'];U.render();return;}
     if(act==='save'){A.dsrEdit=null;U.act(lab+'를 임시 저장했습니다.',S=>RV.dsrAct(D,S,A.L,key,'save',{rep,att}));return;}

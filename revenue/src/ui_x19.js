@@ -40,13 +40,16 @@ if(!POP){
   U.popSaved=()=>{try{if(BC)BC.postMessage({t:'saved'});}catch(e){}};
   /* 새 창의 「원래 창에서 열기」 — 같은 출처, 열 수 있는 화면만. 답(ack)을 보냄 */
   /* v0.20.3(R41-05): 새 창이 기다리다 끝낸(취소한) 요청은 저장이 끝난 뒤에도 열지 않음. 저장 대기 중이면 먼저 「대기」 답 */
-  const CXL=new Set();
+  /* v0.20.4(R42-04): 같은 새 창이 다음 요청을 보내면 앞선 요청은 끝남(창마다 마지막 요청만 유효). 저장 대기에서 돌아왔을 때 요청 창이 닫혔으면 열지 않음 */
+  const CXL=new Set(),LAST=new Map();
   window.addEventListener('message',e=>{const d=e.data;if(d&&d.sdrpop==='cancel'&&orgOk(e.origin))CXL.add(d.id);});
-  window.addEventListener('message',async e=>{const d=e.data;if(!d||d.sdrpop!=='open'||!orgOk(e.origin))return;const src=e.source;
+  window.addEventListener('message',async e=>{const d=e.data;if(!d||d.sdrpop!=='open'||!orgOk(e.origin))return;const src=e.source;if(src)LAST.set(src,d.id);
     /* v0.20.1(R39-09): 다른 탭 저장분 · 최신 메뉴를 먼저 반영해 검증하고, 요청한 화면이 실제로 열렸을 때만 성공 답
        v0.20.2(R40-06): 이 탭 저장이 끝나기 전이면 저장(다른 탭 저장분과 합치기)이 끝난 뒤 검증 */
     if(U.pend&&U.pend()>0){try{src&&src.postMessage({sdrpop:'wait',id:d.id},ORG());}catch(x){}try{await U.saveWait();}catch(x){}}
     if(CXL.has(d.id)){CXL.delete(d.id);return;}
+    if(src&&(src.closed||LAST.get(src)!==d.id))return;   /* 닫힌 창 · 다음 요청으로 바뀐 요청 */
+    if(src)LAST.delete(src);
     U.sync();let ok=routeOk(d.p);
     if(ok){if(!$('#sheet').hidden)U.sheetX();if(location.hash!=='#/'+d.p)location.hash='#/'+d.p;U.render();ok=raw()===d.p;if(ok)try{window.focus();}catch(x){}}
     try{src&&src.postMessage({sdrpop:'ack',id:d.id,ok},ORG());}catch(x){}});
@@ -94,8 +97,11 @@ if(!POP){
   /* 열기 결과 안내 직후(3초) 원래 창 저장으로 생긴 「불러왔습니다」 안내가 결과를 덮지 않게 */
   let ACKT=0;{const t0=U.toast;U.toast=(m,...x)=>{if(ACKT&&Date.now()-ACKT<3000&&typeof m==='string'&&m.indexOf('저장한 내용을 불러왔습니다')>=0)return;return t0(m,...x);};}
   ACT.popMain=()=>{const w=window.opener;if(!w||w.closed){U.toast('원래 창이 없습니다. SkyDesk Revenue 원래 창에서 이 화면을 열어 주십시오.');return;}
+    if(ackId){try{w.postMessage({sdrpop:'cancel',id:ackId},ORG());}catch(e){}}   /* R42-04: 기다리던 앞 요청은 취소 */
     ackId=Math.random().toString(36).slice(2,10);try{w.postMessage({sdrpop:'open',p:raw(),id:ackId},ORG());}catch(e){}
     clearTimeout(ackT);ackT=setTimeout(expire,1500);};   /* 시간이 다 되면 원래 창에 취소를 보내 뒤늦게 열지 않게 */
+  /* R42-04: 새 창을 닫거나 다른 문서로 떠나면 기다리던 요청을 취소 */
+  window.addEventListener('pagehide',()=>{if(!ackId)return;try{const w=window.opener;w&&!w.closed&&w.postMessage({sdrpop:'cancel',id:ackId},ORG());}catch(x){}ackId='';clearTimeout(ackT);});
   ACT.popBack=()=>{const w=window.opener;if(w&&!w.closed){try{w.focus();}catch(e){}}else U.toast('원래 창이 없습니다.');};
   const r0=U.render;U.render=(...a)=>{r0(...a);const r=raw(),b=base(r);   /* 권한에 따른 이동이 끝난 실제 화면 기준 */
     if(POPNO.has(b)&&A.D)$('#pg').innerHTML=`<header class="ph"><h1>${esc(NM(r))}</h1></header><p class="note">이 화면은 입력 · 설정 화면이라 새 창에서는 보이지 않습니다. 원래 창에서 쓰십시오.</p><p><button type="button" class="btn" data-act="popMain">원래 창에서 열기</button></p>`;

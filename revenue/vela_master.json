@@ -1,7 +1,7 @@
 {
  "schema": "vela-master/1",
  "note": "모든 자료는 가상(데모용). 실제 항공사 · 여행사 · 사람과 관계없음. 기준: SkyDesk Revenue 엔진",
- "build": "0.20.3",
+ "build": "0.20.4",
  "source": "build",
  "source_note": "빌드 기본값(엔진의 기준 정보). 화면에서 바꾼 부서 · 관리 부서는 들어 있지 않음 — 그 값은 화면의 「공통 기준 자료 내려받기」로 받음",
  "as_of": null,

@@ -53,4 +53,10 @@ ok(M({clk:0},{clk:1},{clk:4}).clk===4&&M({},{clk:1},{clk:4}).clk===4,'R39-04 처
  const a={t:5,m:'같은 처리',u:'u1'};r=M({log:[],dl:{}},{log:[a],dl:{a:1}},{log:[a],dl:{b:1}});ok(r.log.length===2&&r.dl.a&&r.dl.b,'R41-04 처리 기록: 같은 t · 내용 새 기록 양쪽 → 2건');
  const big=[];for(let i=0;i<200;i++)big.push({cc:'JP',d:i,at:1});r=M(h(big),h([X,...big.slice(0,199)]),h([X,...big.slice(0,199)])).ops.hol.log;ok(r.length===200&&J(r.slice(0,2))===J([X,X]),'R41-04 잘린 이력에서도 최신순 · 200건');
  const L=[];for(let i=0;i<300;i++)L.push({t:i,m:'m'+i,u:'u'});const n={t:999,m:'n',u:'u'};r=M({log:L},{log:[...L.slice(1),n]},{log:[...L.slice(1),n]}).log;ok(r.length===300&&r.slice(-2).every(x=>x.m==='n'),'R41-04 처리 기록 300건 제한 · 새 두 건 끝에');}
+// R42-03: 발생 표지(_n)가 붙은 새 항목은 내용이 기준과 같아도 구별 — 200건이 찬 이력에서 같은 쌍 반복
+{const J=x=>JSON.stringify(x);const ad=d=>({cc:'KR',d,on:1,nm:'임시',why:'시험',by:'u7',at:5}),rl=d=>({cc:'KR',d,on:0,nm:'임시',why:'시험',by:'u7',at:5});
+ const b=[];for(let i=0;i<100;i++)b.push(rl(8),ad(8));const h=log=>({ops:{hol:{x:{},log}}});
+ const o=[Object.assign(rl(8),{_n:'a1'}),Object.assign(ad(8),{_n:'a2'}),...b.slice(0,198)],t=[Object.assign(ad(9),{_n:'b1'}),...b.slice(0,199)];
+ const r=M(h(b),h(o),h(t)).ops.hol.log;ok(r.length===200&&J(r.slice(0,3).map(x=>x.d+':'+x.on))===J(['8:0','8:1','9:1']),'R42-03 200건 · 같은 쌍 반복 → 맨 앞 A 해제 · A 추가 · B 추가');
+ const L=[{t:1,m:'x',u:'u'}],r2=M({log:L},{log:[...L,{t:2,m:'y',u:'u',_n:'p'}]},{log:[...L,{t:2,m:'y',u:'u',_n:'q'}]}).log;ok(r2.length===3,'R42-03 처리 기록: 같은 내용 · 다른 발생 표지 → 둘 다');}
 console.log(F?'FAIL '+F:'ALL PASS');process.exit(F?1:0);
