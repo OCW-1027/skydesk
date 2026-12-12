@@ -42,6 +42,8 @@ function mergeLog(b,o,t,L){b=Array.isArray(b)?b:[];o=o||[];t=t||[];let out=null;
   if(!out){const bs=new Set(b.map(J)),os=new Set(o.map(J)),ts=new Set(t.map(J)),seen=new Set();out=[];   /* 맞출 수 없을 때: 내용 기준 */
     for(const e of L.top?[...o,...t]:[...t,...o]){const k=J(e);if(seen.has(k))continue;seen.add(k);if(bs.has(k)&&!(os.has(k)&&ts.has(k)))continue;out.push(e);}
     if(!L.top)out=out.map((e,i)=>[e,i]).sort((x,y)=>((x[0][L.k]||0)-(y[0][L.k]||0))||(x[1]-y[1])).map(x=>x[0]);}
+  /* v0.20.6(R44-01): 같은 발생 표지(_n)는 같은 발생 — 이미 반영된 처리를 다시 합쳐도 한 건만 */
+  {const sn=new Set();out=out.filter(e=>{if(!e||e._n==null)return true;if(sn.has(e._n))return false;sn.add(e._n);return true;});}
   if(L.n&&out.length>L.n)out=L.top?out.slice(0,L.n):out.slice(out.length-L.n);
   return out;}
 /* v0.20.3(R41-04): 양쪽이 똑같이 바뀐 것처럼 보여도(같은 내용의 새 이력을 각 탭에서 따로 추가) 쌓기 목록은 양쪽 새 항목을 모두 남김 —

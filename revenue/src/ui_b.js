@@ -22,7 +22,7 @@ U.fdCard=(f,inDoc)=>{const {D}=A,s=U.fst(f),r=RULES[f.rule],a=AG[D.ag[f.i]],adm=
     ${nx.length?`<div class="bar" style="margin:0">${nx.map(x=>`<button type="button" class="btn ${x[2]}" data-act="adm" data-id="${f.id}" data-to="${x[0]}" data-from="${s.st}"${x[3]?` data-rj="${x[3]}"`:''}>${x[1]}</button>`).join('')}</div>`:''}</article>`;};
 const RJM={w:'ADM을 철회했습니다. 철회일 기준으로 환입합니다.',r:'수금한 ADM을 환급 처리했습니다. 환급일 기준으로 환입합니다.'};
 /* v0.20.5(R43-02): 단추를 그릴 때의 상태(from)와 지금 상태가 다르면(다른 탭이 먼저 처리) 처리하지 않고 최신 화면으로 */
-ACT.adm=d=>{const f=A.fs.find(x=>x.id===d.id);if(!f)return;if(d.from&&U.fst(f).st!==d.from){U.render();U.toast('다른 탭에서 이 건의 상태가 바뀌었습니다. 최신 화면에서 다시 확인해 주십시오.');return;}U.act(d.rj?RJM[d.rj]:MSG[d.to],S=>RV.admSet(A.D,S,f,d.to));};
+ACT.adm=d=>{const f=A.fs.find(x=>x.id===d.id);if(!f)return;if(d.from&&U.fst(f).st!==d.from){U.render();U.toast('다른 탭에서 이 건의 상태가 바뀌었습니다. 최신 화면에서 다시 확인해 주십시오.');return;}U.act(d.rj?RJM[d.rj]:MSG[d.to],S=>RV.admSet(A.D,S,f,d.to),{id:f.id,from:U.fst(f).st});};   /* v0.20.6(R44-03): 저장할 때 최신 확정본의 상태와 다시 대조 */
 ACT.admAll=()=>{const fs=auList().filter(f=>f.liable==='ADM'&&U.fst(f).st==='new');if(!fs.length)return;U.act(`ADM ${N(fs.length)}건을 발행했습니다.`,S=>fs.forEach(f=>RV.admSet(A.D,S,f,'issued')));};
 /* 금액 확정 입력(v0.9.0): 이전 판에서 이관한 기록을 결재권자가 발행 문서와 대조해 확정 */
 U.tm=ts=>{if(!ts)return '';const d=new Date(ts);return isNaN(d)?'':String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');};
