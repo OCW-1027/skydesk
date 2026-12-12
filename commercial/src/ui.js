@@ -118,16 +118,18 @@ const RECK=new Set(['_g','seq','ui','sales','memo','grp','tgt','chx','adm','mkCf
 function baseSnap(o){const m=new Map();for(const k in o)if(!RECK.has(k)&&o[k]!==undefined)m.set(k,JSON.stringify(o[k]));return m;}
 const J3=x=>x===undefined?'\u0000':JSON.stringify(x),PO=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const IDA=x=>Array.isArray(x)&&x.every(e=>PO(e)&&(typeof e.id==='string'||typeof e.id==='number'))&&new Set(x.map(e=>e.id)).size===x.length;
+/* 3.44.16(S54-03): 목록을 항목 단위로 합칠 때의 열쇠 칸 — 보통 id, 마이 바차트 보기(views)는 이름(name) */
+const KFL=(x,dp)=>IDA(x)?'id':(dp===0&&M3KEY==='views'&&Array.isArray(x)&&x.every(e=>PO(e)&&typeof e.name==='string')&&new Set(x.map(e=>e.name)).size===x.length)?'name':null;
 let M3SEQ=0,M3KEY='';const M3MAP=new Map(),M3RENK=new Set(['pats','blocks']);   // 3.44.14(S52-01) · 3.44.15(S53-02): 새 번호는 앱이 준 순번(편 P · 블록 B)에만   // 3.44.14(S52-01): 합치는 동안 새 번호를 줄 때 쓰는 순번(두 쪽 seq 중 큰 값부터)
 function m3(b,l,s,dp,jb,jl,js){jb=jb!==undefined?jb:J3(b);jl=jl!==undefined?jl:J3(l);js=js!==undefined?js:J3(s);
   if(jl===js||js===jb)return {v:l,c:0};if(jl===jb)return {v:s,c:0};
   if(dp<5&&PO(l)&&PO(s)){const o={},bb=PO(b)?b:{};let c=0;for(const k of new Set(Object.keys(l).concat(Object.keys(s)))){const r=m3(bb[k],l[k],s[k],dp+1);c+=r.c;if(r.v!==undefined)o[k]=r.v;}return {v:o,c};}
-  if(dp<5&&IDA(l)&&IDA(s)){const bm=new Map((IDA(b)?b:[]).map(e=>[e.id,e])),sm=new Map(s.map(e=>[e.id,e])),lm=new Map(l.map(e=>[e.id,e])),out=[];let c=0;
+  const kf=KFL(l,dp);if(dp<5&&kf&&kf===KFL(s,dp)){const K=e=>e[kf],bm=new Map((KFL(b,dp)===kf?b:[]).map(e=>[K(e),e])),sm=new Map(s.map(e=>[K(e),e])),lm=new Map(l.map(e=>[K(e),e])),out=[];let c=0;
     const ren=[];
-    for(const e of l){const se=sm.get(e.id);if(dp===0&&M3RENK.has(M3KEY)&&!bm.has(e.id)&&se&&JSON.stringify(se)!==JSON.stringify(e)&&/^[PB]\d+$/.test(String(e.id))){out.push(se);ren.push(e);continue;}   // 두 창이 같은 번호로 서로 다른 새 항목을 만듦 → 둘 다 남기고 이 창 것에 새 번호
-      const r=m3(bm.get(e.id),e,se,dp+1);c+=r.c;if(r.v!==undefined)out.push(r.v);}
+    for(const e of l){const se=sm.get(K(e));if(kf==='id'&&dp===0&&M3RENK.has(M3KEY)&&!bm.has(e.id)&&se&&JSON.stringify(se)!==JSON.stringify(e)&&/^[PB]\d+$/.test(String(e.id))){out.push(se);ren.push(e);continue;}   // 두 창이 같은 번호로 서로 다른 새 항목을 만듦 → 둘 다 남기고 이 창 것에 새 번호
+      const r=m3(bm.get(K(e)),e,se,dp+1);c+=r.c;if(r.v!==undefined)out.push(r.v);}
     if(ren.length){const all=new Set(l.concat(s).map(e=>String(e.id)));for(const e of ren){const pre=String(e.id).replace(/\d+$/,'');let id;do{id=pre+(++M3SEQ);}while(all.has(id));all.add(id);out.push(Object.assign({},e,{id}));M3MAP.set(String(e.id),id);M3REN++;}}
-    for(const e of s)if(!lm.has(e.id)){const r=m3(bm.get(e.id),undefined,e,dp+1);c+=r.c;if(r.v!==undefined)out.push(r.v);}return {v:out,c};}
+    for(const e of s)if(!lm.has(K(e))){const r=m3(bm.get(K(e)),undefined,e,dp+1);c+=r.c;if(r.v!==undefined)out.push(r.v);}return {v:out,c};}
   return {v:l,c:1};}
 // d = 저장된 자료(loadDB가 막 읽은 것). DB에 합치고 BASE를 그 저장본으로. 반환 = 두 창이 같은 칸을 고친 수
 let M3REN=0;
