@@ -192,6 +192,7 @@ function setBooked(l,patch,snap){
   const h=DB.sales[l.id]=DB.sales[l.id]||{},ks=Object.keys(h).sort(),base=ks.length?h[ks[ks.length-1]]:{};
   const prev=h[snap],xs=prev&&prev.x!=null?prev:base,r=h[snap]=Object.assign({},base,prev,patch);for(const k in patch)if(patch[k]==null)delete r[k];
   histPut(prev,r,Object.keys(patch));if(r.x&&RVK&&RVS.has(xs)&&RVS.get(xs)!=='!')delete r.x;
+  else if(r.x){const t=Object.keys(patch).filter(k=>RVF.sales.indexOf(k)>=0);if(t.length)r.xp=[...new Set((r.xp||[]).concat(t))];}   // 3.44.15(S53-03): 열쇠 없이 고친 매출 칸 — 나중에 암호문을 풀 때 이 칸은 새 입력(지운 것 포함)을 남김
   r.u=Date.now();if(DB.ui.me)r.by=DB.ui.me;else delete r.by;   // 삭제한 칸도 기록으로 남겨 공유 때 삭제해진 것이 전달되게 함
   stouch(l.id,snap,!!DB.ui.me);
 }
@@ -218,7 +219,7 @@ function mkcMerge(KC){let n=0;if(!KC||typeof KC!=='object')return 0;for(const ke
 function shareData(){plnInit();const o={type:'tw-barchart-share',ver:1,at:Date.now(),by:DB.ui.me||'',sales:DB.sales,memo:DB.memo,grp:DB.grp,tgt:DB.tgt,chx:DB.chx,mkc:mkcRecs()};for(const c of PLN)o[c]=DB[c]||{};return o;}
 const grpTie=(b,a)=>{const x=JSON.stringify(b),y=JSON.stringify(a);return x!==y&&x>y;};
 function mergeShare(inc){let n=0;const S=inc.sales||{},M=inc.memo||{};
-  for(const k in S){const h=DB.sales[k]=DB.sales[k]||{};for(const sn in S[k]){const a=h[sn],b=S[k][sn];if(!a||(b.u||0)>(a.u||0)){if(a)ovwNote(k,sn,a,b);h[sn]=b;n++;stouch(k,sn,!!DB.ui.me&&b.by===DB.ui.me);}else if(b.x&&!a.x&&(b.u||0)===(a.u||0)&&!rvPlain(a,RVF.sales)){a.x=b.x;stouch(k,sn,false);}}}
+  for(const k in S){const h=DB.sales[k]=DB.sales[k]||{};for(const sn in S[k]){const a=h[sn],b=S[k][sn];if(!a||(b.u||0)>(a.u||0)){if(a)ovwNote(k,sn,a,b);h[sn]=b;n++;stouch(k,sn,!!DB.ui.me&&b.by===DB.ui.me);}else if(b.x&&!a.x&&!b.xp&&(b.u||0)===(a.u||0)&&!rvPlain(a,RVF.sales)){a.x=b.x;stouch(k,sn,false);}}}
   for(const k in M){const a=DB.memo[k],b=M[k];if(!a||(b.u||0)>(a.u||0)){DB.memo[k]=b;n++;}}
   const G=inc.grp||{};for(const k in G){const a=DB.grp[k],b=G[k];if(b&&b.u>GRPCLK)GRPCLK=b.u;if(!a||(b.u||0)>(a.u||0)||((b.u||0)===(a.u||0)&&grpTie(b,a))){DB.grp[k]=b;n++;}}   // 저장 시각이 같으면 내용으로 정해 양쪽이 같은 기록을 고름(3.26.4)
   const T=inc.tgt||{};for(const k in T){const a=DB.tgt[k],b=T[k];if(!a||(b.u||0)>(a.u||0)){DB.tgt[k]=b;n++;}else if(b.x&&!a.x&&(b.u||0)===(a.u||0)&&!rvPlain(a,RVF.tgt))a.x=b.x;}
@@ -677,7 +678,7 @@ async function rvBatch(jobs){for(let i=0;i<jobs.length;i+=4000)await Promise.all
 // 저장 · 공유 직전에 부름. 열쇠가 있으면 받은 잠긴 값은 풀고 평문은 잠금. 열쇠가 없으면 남의 평문 매출은 삭제하고 내 것은 이 PC에만 둠(pend)
 async function rvPass(){const on=rvOn(),me=DB.ui.me||'',R={sealed:0,opened:0,pend:0,purged:0,fail:0};if(!rvCfg()||!SUB())return R;
   const touch=(k,sn,r)=>{if(k)stouch(k,sn,!!me&&r.by===me);};
-  if(RVK){const jo=[];for(const [r,F,k,sn] of rvRecs())if(r.x&&!RVS.has(r))jo.push(async()=>{try{const sig=new TextDecoder().decode(await rvDec(RVK,r.x)),p=JSON.parse(sig);for(const f of F)if(p[f]!=null)r[f]=p[f];RVS.set(r,sig);R.opened++;}catch(e){RVS.set(r,'!');R.fail++;}});
+  if(RVK){const jo=[];for(const [r,F,k,sn] of rvRecs())if(r.x&&!RVS.has(r))jo.push(async()=>{try{const sig=new TextDecoder().decode(await rvDec(RVK,r.x)),p=JSON.parse(sig),xp=r.xp||[];for(const f of F)if(p[f]!=null&&xp.indexOf(f)<0)r[f]=p[f];RVS.set(r,xp.length?'~'+sig:sig);if(xp.length){delete r.xp;touch(k,sn,r);}R.opened++;}catch(e){RVS.set(r,'!');delete r.xp;R.fail++;}});
     await rvBatch(jo);const js=[];
     for(const [r,F,k,sn] of rvRecs()){const p=rvPlain(r,F),st=RVS.get(r);
       if(!on){if(r.x&&st!=='!'){delete r.x;RVS.delete(r);touch(k,sn,r);R.opened++;}continue;}
@@ -689,7 +690,7 @@ async function rvPass(){const on=rvOn(),me=DB.ui.me||'',R={sealed:0,opened:0,pen
 // 밖으로 나갈 기록(out=공유 · 백업 · 내보내기)과 이 PC 저장용 기록: 잠금이 켜져 있으면 평문 매출을 뺀 사본
 function rvStrip(r,F,out){if(!rvOn())return r;let has=false;for(const f of F)if(r[f]!=null){has=true;break;}if(!has)return r;
   if(!out){const st=RVS.get(r);if(!(RVK&&r.x&&st&&st!=='!'))return r;}   // 열쇠가 없어 잠그지 못한 내 값은 이 PC에 그대로 둬야 잃지 않음
-  const o={};for(const k in r)if(F.indexOf(k)<0)o[k]=r[k];return o;}
+  const o={};for(const k in r)if(F.indexOf(k)<0)o[k]=r[k];if(o.xp){const d=o.xp.filter(f=>r[f]==null);if(d.length)o.xp=d;else delete o.xp;}return o;}
 function rvOutSales(S,out){if(!rvOn())return S;const o={};for(const k in S){const h=S[k],g=o[k]={};for(const sn in h)g[sn]=rvStrip(h[sn],RVF.sales,out);}return o;}
 function rvOutMap(M,F,out){if(!rvOn()||!M)return M;const o={};for(const k in M)o[k]=rvStrip(M[k],F,out);return o;}
 function rvOutData(o,out){return rvOn()?Object.assign({},o,{sales:rvOutSales(o.sales||{},out),chx:rvOutMap(o.chx,RVF.chx,out),tgt:rvOutMap(o.tgt,RVF.tgt,out)}):o;}
