@@ -9,10 +9,11 @@ fails=[]
 def ok(c,m):
     print(('ok  ' if c else 'FAIL'),m)
     if not c: fails.append(m)
+VERI="RV.verify(UI.A.D,UI.A.S,UI.A.L).every(x=>x.ok)"
 CHK="""(()=>{const P=UI.X20.admPlan(),t=P.tot,fs=UI.liveFs().filter(f=>f.liable==='ADM'),sum=k=>fs.filter(f=>k.includes(UI.fst(f).st)).reduce((s,f)=>s+f.amt+f.fee,0);
   const near=(a,b)=>Math.abs(a-b)<1,ar=UI.A.L.adm.ar;
-  const parts=['done','open','wd','wait','skip'].reduce((s,k)=>s+t[k].a,0);
-  const mon=P.ms.map(m=>P.mon.get(m)),inM=fs.filter(f=>P.ms.includes(RV.ymOf(f.day))).reduce((s,f)=>s+f.amt+f.fee,0),monS=mon.reduce((s,r)=>s+r.done+r.open+r.wd+r.wait+r.skip,0);
+  const parts=['done','open','wd','new','hold','skip'].reduce((s,k)=>s+t[k].a,0);
+  const mon=P.ms.map(m=>P.mon.get(m)),inM=fs.filter(f=>P.ms.includes(RV.ymOf(f.day))).reduce((s,f)=>s+f.amt+f.fee,0),monS=mon.reduce((s,r)=>s+r.done+r.open+r.wd+r.new+r.hold+r.skip,0);
   const sec=document.querySelector('#admFlow'),txt=sec?sec.innerText:'';
   return {sec:!!sec,all:near(t.all.a,parts),iss:near(t.iss.a,sum(['issued','disputed','upheld','done','withdrawn'])),keep:near(t.keep.a,t.iss.a-t.wd.a),done:near(t.done.a,sum(['done'])),
     ar:near(t.open.a,ar),mon:near(monS,inM),rate:t.keep.a>0?t.done.a/t.keep.a:0,shown:txt.includes((t.keep.a>0?(t.done.a/t.keep.a*100).toFixed(1):'—')+'%'),n:fs.length,
@@ -31,6 +32,12 @@ with sync_playwright() as p:
     ok(r['mon'],'1-4 월별 막대 합계 = 최근 네 달 적발 금액')
     ok(r['shown'],'1-5 회수율 표시 = 수금 완료 ÷ 청구 유지')
     go('au-new');ok(not ev("!!document.querySelector('#admFlow')"),'1-6 다른 심사 탭(처리 대기)에는 표시하지 않음')
+    # R39-10: 처리 대기 → 보류로 바꾸면 월별 막대의 두 구간 사이로 금액이 옮겨감
+    r=ev("""(()=>{const fs=UI.liveFs().filter(f=>f.liable==='ADM'&&UI.fst(f).st==='new'&&UI.X20.admPlan().ms.includes(RV.ymOf(f.day)));const f=fs[0];if(!f)return null;const m=RV.ymOf(f.day),v=f.amt+f.fee,b=UI.X20.admPlan().mon.get(m);
+      UI.act('R39-10 보류',S=>RV.admSet(UI.A.D,S,f,'hold'));const a=UI.X20.admPlan().mon.get(m);return {v,dn:b.new-a.new,dh:a.hold-b.hold,leg:document.querySelector('#admFlow')?1:0};})()""")
+    go('au-adm');t=ev("document.querySelector('#admFlow .lgd').innerText")
+    ok(r and abs(r['dn']-r['v'])<1 and abs(r['dh']-r['v'])<1 and '처리 대기' in t and '보류' in t,'R39-10 처리 대기 → 보류 전환 시 월별 두 구간 사이로 금액 이동 · 범례 따로 '+json.dumps(r))
+    ok(ev(CHK)['ar'] and ev(VERI),'R39-10 전환 뒤에도 장부와 같음')
     # 2) 처리하면 따라 바뀜 — 처리 대기 ADM 일괄 발행 → 발행 증가, 수금은 그대로, 장부와 계속 같음
     a0=ev("UI.X20.admPlan().tot.iss.a");d0=ev("UI.X20.admPlan().tot.done.a")
     ev("UI.ACT.setMe({id:UI.pick('audit').id});0");pg.wait_for_timeout(200);go('au-new')

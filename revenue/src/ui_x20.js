@@ -7,15 +7,15 @@ const RV=window.RV,U=window.UI,{esc,N,W,WK,ymK,A}=U;
 const ISS=new Set(['issued','disputed','upheld','done','withdrawn']),OPEN=new Set(['issued','disputed','upheld']);
 /* 상태별 묶음 — ADM 대상(여행사 귀책)만 */
 function admPlan(){const fs=U.liveFs().filter(f=>f.liable==='ADM'),M0=A.D.M0,ms=[M0-3,M0-2,M0-1,M0],z=()=>({n:0,a:0});
-  const by={},tot={all:z(),iss:z(),keep:z(),done:z(),open:z(),wd:z(),wait:z(),skip:z(),disp:z()},mon=new Map(ms.map(m=>[m,{done:0,open:0,wd:0,wait:0,skip:0}]));
+  const by={},tot={all:z(),iss:z(),keep:z(),done:z(),open:z(),wd:z(),new:z(),hold:z(),skip:z(),disp:z()},mon=new Map(ms.map(m=>[m,{done:0,open:0,wd:0,new:0,hold:0,skip:0}]));
   const add=(k,v)=>{tot[k].n++;tot[k].a+=v;};
   for(const f of fs){const st=U.fst(f).st,v=f.amt+f.fee;by[st]=(by[st]||0)+v;add('all',v);
     if(ISS.has(st)){add('iss',v);if(st!=='withdrawn')add('keep',v);}
-    if(st==='done')add('done',v);else if(OPEN.has(st))add('open',v);else if(st==='withdrawn')add('wd',v);else if(st==='skip')add('skip',v);else add('wait',v);
+    const g=st==='done'?'done':OPEN.has(st)?'open':st==='withdrawn'?'wd':st==='skip'?'skip':st==='hold'?'hold':'new';add(g,v);   /* 처리 대기 · 보류를 따로(R39-10) */
     if(st==='disputed')add('disp',v);
-    const r=mon.get(RV.ymOf(f.day));if(r){const k=st==='done'?'done':OPEN.has(st)?'open':st==='withdrawn'?'wd':st==='skip'?'skip':'wait';r[k]+=v;}}
+    const r=mon.get(RV.ymOf(f.day));if(r)r[g]+=v;}
   return {tot,ms,mon,rate:tot.keep.a>0?tot.done.a/tot.keep.a:0};}
-const K=[['done','수금 완료','#2f7d5b'],['open','미회수(발행 · 소명 · 확정)','#d9822b'],['wd','철회','#9aa5b1'],['wait','처리 대기 · 보류','#c9d3df'],['skip','면제','#e6ebf1']];
+const K=[['done','수금 완료','#2f7d5b'],['open','미회수(발행 · 소명 · 확정)','#d9822b'],['wd','철회','#9aa5b1'],['new','처리 대기','#c9d3df'],['hold','보류','#a9b8d0'],['skip','면제','#e6ebf1']];
 const pctS=(a,b)=>b>0?(a/b*100).toFixed(1)+'%':'—';
 function admFlow(){const P=admPlan(),t=P.tot;
   const steps=[['적발(여행사 귀책)',t.all,null],['ADM 발행',t.iss,t.all],['청구 유지(철회 제외)',t.keep,t.iss],['수금 완료',t.done,t.keep]],max=Math.max(1,t.all.a);

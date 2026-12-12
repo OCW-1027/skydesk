@@ -3617,5 +3617,8 @@
 "회수율 —": "Recovery rate —",
 "미회수(발행 · 소명 · 확정)": "Uncollected (issued · disputed · upheld)",
 "처리 대기 · 보류": "Pending · on hold",
-"여행사 귀책(ADM 대상) 적발 건만 셉니다(직판 건의 내부 시정은 제외). 금액은 과소 징수액 + ADM 수수료이며, 위 단계 표시 · 아래 목록과 같은 기준입니다. 회수율은 철회를 뺀 청구 금액 중 수금이 끝난 비율이고, 미회수 ADM은 장부의 ADM 미수금과 같습니다. 월별 막대는 적발일이 속한 달 기준이며 최근 네 달만 보입니다.": "Only agent-liable findings (ADM targets) are counted; internal corrections for direct sales are excluded. Amounts are the undercollection plus the ADM fee, on the same basis as the step display above and the list below. The recovery rate is the share of claims (excluding withdrawn ones) that has been collected, and uncollected ADM equals the ADM receivable in the ledger. Monthly bars are by the month of the finding date and show the latest four months."
+"여행사 귀책(ADM 대상) 적발 건만 셉니다(직판 건의 내부 시정은 제외). 금액은 과소 징수액 + ADM 수수료이며, 위 단계 표시 · 아래 목록과 같은 기준입니다. 회수율은 철회를 뺀 청구 금액 중 수금이 끝난 비율이고, 미회수 ADM은 장부의 ADM 미수금과 같습니다. 월별 막대는 적발일이 속한 달 기준이며 최근 네 달만 보입니다.": "Only agent-liable findings (ADM targets) are counted; internal corrections for direct sales are excluded. Amounts are the undercollection plus the ADM fee, on the same basis as the step display above and the list below. The recovery rate is the share of claims (excluding withdrawn ones) that has been collected, and uncollected ADM equals the ADM receivable in the ledger. Monthly bars are by the month of the finding date and show the latest four months.",
+"@ 적발 — 처리 대기 @": "Found in @ — pending @",
+"@ 적발 — 보류 @": "Found in @ — on hold @",
+"저장하지 못했습니다. 브라우저 저장 공간을 확인하십시오.": "Could not save. Please check the browser storage space."
 }

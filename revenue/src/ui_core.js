@@ -94,35 +94,48 @@ const P=U.P={dsr:{n:7,m:null,all:0},dash:{m:null},gn:60,rp2:{fday:null},flowM:nu
 let REV=null;
 const parseS=o=>{const S=Object.assign(RV.newState(),o.S),c0=RV.newCfg();S.cfg=Object.assign(c0,S.cfg||{});S.cfg.menu=Object.assign(RV.newCfg().menu,S.cfg.menu||{});return S;};
 function loadS(){try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&o.asof===ASOF&&o.S){REV=o.rev||null;const S=parseS(o);BASE=JSON.stringify(S);return S;}}catch(e){}REV=null;const S=RV.newState();BASE=JSON.stringify(S);return S;}
-/* v0.19.0 — 저장 세대 확인(④): 저장 직전에, 같은 동기 코드 안에서(기다림 없이) 저장본의 표지(rev)를 읽어 이 탭이 마지막으로 읽거나 저장한 표지(REV)와 비교.
-   다르면 다른 탭이 그사이 먼저 저장한 것 — 덮어쓰지 않고 기록 단위로 합친 뒤(RVPOP.merge3, 이 탭의 마지막 처리가 이김) 저장하고 다시 집계.
-   BASE = 이 탭이 마지막으로 읽거나 저장한 상태(합칠 때 기준). 보기 전용 창(POP)은 저장하지 않음(false) */
-let BASE=null,MERGE=0;
-const LOGCAP=[[['log'],300],[['cfg','alog'],300],[['cfg','acc'],200],[['ops','hol','log'],200]];
-function capLogs(S){for(const [p,n] of LOGCAP){let o=S;for(let i=0;i<p.length-1&&o;i++)o=o[p[i]];const a=o&&o[p[p.length-1]];if(Array.isArray(a)&&a.length>n)a.splice(0,a.length-n);}}
-function saveS(){if(window.RVPOP.on)return false;
+/* v0.19.0 — 저장 세대 확인(④) · v0.20.1(GPT 39차 R39-01): 탭 공통 잠금(Web Locks 'sdr-state-v5-save') 안에서 저장본 표지(rev) 읽기 → 비교 → 합치기 → 쓰기를 한 덩어리로.
+   여러 탭의 저장이 잠금 순서대로 하나씩 실행되므로, 한 탭이 읽고 쓰는 사이에 다른 탭이 끼어들어 저장한 기록이 사라지지 않음.
+   표지가 다르면(다른 탭이 먼저 저장) 덮어쓰지 않고 BASE(이 탭이 마지막으로 읽거나 저장한 상태) 기준으로 기록 단위 3-방향 합치기(RVPOP.merge3) 뒤 저장 · 다시 집계.
+   저장이 끝나기 전(PEND)에는 다른 탭 저장분 불러오기(U.sync)를 미룸 — 끝나면 합쳐짐. 성공 안내(done) · 새 창 알림은 저장이 확정된 뒤.
+   잠금을 쓸 수 없는 브라우저는 바로 실행. 창을 닫을 때 남은 저장은 바로 실행. 보기 전용 창(POP)은 저장하지 않음(false) */
+let BASE=null,MERGE=0,PEND=0,SAVEP=Promise.resolve(),TQ=null;   /* TQ: 저장 확정 전에 들어온 안내(마지막 것) — 저장 뒤 표시 */
+const LOCKN='sdr-state-v5-save';
+function saveRun(){
   try{let merged=false;const raw=localStorage.getItem(KEY);let o=null;try{o=JSON.parse(raw||'null');}catch(e){}
     if(o&&o.asof===ASOF&&o.S&&(o.rev||null)!==REV&&BASE!=null){   /* 다른 탭이 먼저 저장 → 합침 */
       const th=parseS(o),m=window.RVPOP.merge3(JSON.parse(BASE),JSON.parse(JSON.stringify(A.S)),JSON.parse(JSON.stringify(th)));
-      A.S=parseS({S:m});capLogs(A.S);merged=true;MERGE++;}
-    REV=Date.now().toString(36)+Math.random().toString(36).slice(2,8);const body=JSON.stringify({asof:ASOF,rev:REV,S:A.S});localStorage.setItem(KEY,body);BASE=JSON.stringify(A.S);
+      A.S=parseS({S:m});merged=true;MERGE++;}
+    const rev=Date.now().toString(36)+Math.random().toString(36).slice(2,8);localStorage.setItem(KEY,JSON.stringify({asof:ASOF,rev,S:A.S}));REV=rev;BASE=JSON.stringify(A.S);
     if(U.popSaved)U.popSaved();
-    if(merged){A.undo=null;U.syncUsers();recalc();U.syncHooks.forEach(f=>{try{f();}catch(e){}});setTimeout(()=>{U.render();U.toast('다른 탭에서 먼저 저장한 내용과 기록 단위로 합쳐 저장했습니다.');},0);}
-    return true;}catch(e){return false;}}
+    const q=TQ;TQ=null;
+    if(merged){A.undo=null;U.syncUsers();recalc();U.syncHooks.forEach(f=>{try{f();}catch(e){}});U.render();toastNow('다른 탭에서 먼저 저장한 내용과 기록 단위로 합쳐 저장했습니다.');}
+    else if(q)toastNow(q[0],q[1]);
+    return true;}catch(e){TQ=null;toastNow('저장하지 못했습니다. 브라우저 저장 공간을 확인하십시오.');return false;}}
+function saveS(){if(window.RVPOP.on)return false;
+  PEND++;const fin=()=>{PEND=Math.max(0,PEND-1);};
+  if(navigator.locks&&navigator.locks.request){SAVEP=navigator.locks.request(LOCKN,()=>{if(PEND<=0)return;   /* 창을 닫을 때 이미 실행됨 */
+      try{saveRun();}finally{fin();}}).catch(()=>{try{saveRun();}finally{fin();}});}
+  else{try{saveRun();}finally{fin();}}
+  return true;}
+window.addEventListener('pagehide',()=>{if(PEND>0&&!window.RVPOP.on){saveRun();PEND=0;}});
+U.saveWait=()=>SAVEP.then(()=>PEND>0?U.saveWait():true);
+U.pend=()=>PEND;
 U.mergeN=()=>MERGE;
 /* v0.19.0: 저장본을 다시 읽음(보기 전용 창에서 이 창 상태가 바뀌었을 때 되돌리기) */
+U.rev=()=>REV;
 U.reloadS=()=>{A.S=loadS();A.undo=null;U.syncUsers();recalc();};
 U.saveS=saveS;
 /* 다른 탭이 저장한 최신 상태를 불러옴. 불러왔으면 true. 실행 취소는 옛 상태로 되돌려 다른 탭의 기록을 지울 수 있으므로 버림 */
 /* v0.11.7(GPT 21차 R21-01): 사용자 전환 횟수(작업 세대) — 다른 탭 동기화 · 직접 전환 · 시연 · 초기화(이 탭 · 다른 탭, v0.11.8)로 현재 사용자나 데이터가 바뀔 때마다 1씩 늘림.
    첨부 저장이 끝났을 때 고를 때와 값이 다르면(중간에 원래 사용자로 돌아왔더라도) 붙이지 않음 */
 U.meGen=0;
-U.sync=()=>{if(!A.D||!A.S)return false;try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(!o||o.asof!==ASOF||!o.S||(o.rev||null)===REV)return false;
+U.sync=()=>{if(!A.D||!A.S||PEND>0)return false;try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(!o||o.asof!==ASOF||!o.S||(o.rev||null)===REV)return false;
   const me0=A.S.me;if(o.S.me!==me0&&U.dsrPark)U.dsrPark();   /* R25-02: 사용자가 바뀌면 작성 중인 판매 보고를 먼저 보관 */
   A.S=parseS(o);REV=o.rev||null;BASE=JSON.stringify(A.S);A.undo=null;if(A.S.me!==me0)U.meGen++;U.syncUsers();recalc();U.syncHooks.forEach(f=>{try{f();}catch(e){}});return true;}catch(e){return false;}};
 U.syncHooks=[];   /* v0.13.2(R28-04): 다른 탭 저장분을 불러온 뒤 열린 입력 창의 안내를 새 값으로(입력값은 그대로) */
 function recalc(){RV.ccSync(A.S,A.D.M0);RV.authSync(A.D,A.S);if(RV.admNorm(A.D,A.S))saveS();A.fs=RV.admAll(A.D,A.S);A.L=RV.build(A.D,A.S);A.adm=RV.admLedger(A.D,A.S,A.L);A.inC=null;{const c=A.S.cfg;c.cc=Object.assign({add:[],nm:{},off:{},ag:{},up:{},bud:{},bud0:null},c.cc||{});RV.ccBudSeed(A.D,A.S,A.L);}}
-U.act=(label,fn)=>{const prev=JSON.stringify(A.S);fn(A.S);A.S.v++;(A.S.log=A.S.log||[]).push({t:Date.now(),m:label,u:A.S.me});if(A.S.log.length>300)A.S.log.shift();recalc();saveS();A.undo=prev;U.render();U.toast(label,true);};
+U.act=(label,fn)=>{const prev=JSON.stringify(A.S);fn(A.S);A.S.v++;(A.S.log=A.S.log||[]).push({t:Date.now(),m:label,u:A.S.me});if(A.S.log.length>300)A.S.log.shift();recalc();A.undo=prev;saveS();U.render();U.toast(label,true);};
 U.fst=f=>RV.admState(A.D,A.S,f);
 U.liveFs=()=>A.fs.filter(f=>!RV.held(A.D,A.S,f.i));
 U.mism=()=>A.L.batches.filter(b=>b.e!==RV.EI.CASH&&(b.st==='short'||b.st==='over'||b.st==='late')&&!b.res);
@@ -198,7 +211,9 @@ U.go=h=>{if(location.hash==='#/'+h)U.render();else location.hash='#/'+h;};
 let lastFocus=null;
 U.sheet=html=>{A.sheetG=U.meGen;lastFocus=document.activeElement;$('#sheetC').innerHTML=html;$('#sheet').hidden=false;$('#sheet .x').focus();};
 U.sheetX=()=>{$('#sheet').hidden=true;if(lastFocus&&lastFocus.focus)lastFocus.focus();};
-let tt=0;U.toast=(msg,undo)=>{const e=$('#toast');e.innerHTML=`<span>${esc(msg)}</span>`+(undo&&A.undo?'<button type="button" data-act="undo">실행 취소</button>':'');e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,undo?9000:3500);};
+/* v0.20.1(R39-01): 저장이 끝나기 전의 안내는 저장 확정 뒤에 표시(마지막 안내) */
+let tt=0;U.toast=(msg,undo)=>{if(PEND>0){TQ=[msg,undo];return;}toastNow(msg,undo);};
+function toastNow(msg,undo){const e=$('#toast');e.innerHTML=`<span>${esc(msg)}</span>`+(undo&&A.undo?'<button type="button" data-act="undo">실행 취소</button>':'');e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,undo?9000:3500);}
 const tipE=$('#tip');
 U.tipHide=()=>{tipE.hidden=true;};
 function tipShow(el,x,y){tipE.textContent=el.dataset.tip;tipE.hidden=false;const r=el.getBoundingClientRect(),w=tipE.offsetWidth,h=tipE.offsetHeight,vw=document.documentElement.clientWidth;

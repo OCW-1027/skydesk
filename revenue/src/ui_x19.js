@@ -19,11 +19,12 @@ const raw=()=>(location.hash||'#/dash').replace(/^#\/?/,'').split('?')[0]||'dash
 const base=r=>r.split('/')[0];
 const NM=r=>{const b=base(r);if(b==='doc')return '거래 상세';if(b==='dsr')return '판매 보고';const v=U.MENU0&&U.MENU0.flatMap(m=>m.it).find(x=>x[0]===b);return v?v[1]:b;};
 /* 원래 창이 받아 열 수 있는 화면인지 — 형식(화면 이름 · 번호) · 범위 · 지금 사용자의 조회 권한 */
+const see=k=>U.canSeeAs?U.canSeeAs(A.S.me,k):U.canSee(k);
 const routeOk=p=>{if(typeof p!=='string'||!/^[a-z][a-z0-9-]{1,15}(\/\d{1,7}(-\d{1,7})?)?$/.test(p)||!A.D)return false;const [b,arg]=p.split('/');
-  if(b==='doc')return arg!=null&&/^\d+$/.test(arg)&&+arg<A.D.n&&U.canSee('tx');
+  if(b==='doc')return arg!=null&&/^\d+$/.test(arg)&&+arg<A.D.n&&see('tx');
   if(b==='dsr'){if(arg==null||!/^\d+-\d+$/.test(arg))return false;const [ag,end]=arg.split('-').map(Number);
-    return ag<RV.AG.length&&Number.isInteger(end)&&RV.dnum(RV.dstr(end))===end&&end>A.D.T-800&&end<=A.D.T+60&&U.canSee('dsr-stat');}
-  return arg==null&&U.canSee(b);};
+    return ag<RV.AG.length&&Number.isInteger(end)&&RV.dnum(RV.dstr(end))===end&&end>A.D.T-800&&end<=A.D.T+60&&see('dsr-stat');}
+  return arg==null&&see(b);};
 U.popRouteOk=routeOk;
 
 if(!POP){
@@ -39,7 +40,9 @@ if(!POP){
   U.popSaved=()=>{try{if(BC)BC.postMessage({t:'saved'});}catch(e){}};
   /* 새 창의 「원래 창에서 열기」 — 같은 출처, 열 수 있는 화면만. 답(ack)을 보냄 */
   window.addEventListener('message',e=>{const d=e.data;if(!d||d.sdrpop!=='open'||!orgOk(e.origin))return;
-    const ok=routeOk(d.p);if(ok){U.sync();if(!$('#sheet').hidden)U.sheetX();U.go(d.p);try{window.focus();}catch(x){}}
+    /* v0.20.1(R39-09): 다른 탭 저장분 · 최신 메뉴를 먼저 반영해 검증하고, 요청한 화면이 실제로 열렸을 때만 성공 답 */
+    U.sync();let ok=routeOk(d.p);
+    if(ok){if(!$('#sheet').hidden)U.sheetX();if(location.hash!=='#/'+d.p)location.hash='#/'+d.p;U.render();ok=raw()===d.p;if(ok)try{window.focus();}catch(x){}}
     try{e.source&&e.source.postMessage({sdrpop:'ack',id:d.id,ok},ORG());}catch(x){}});
   const btnSync=()=>{const b=$('#popBtn');if(!b)return;const r=raw(),no=POPNO.has(base(r));b.disabled=no;
     b.title=no?'입력 · 설정 화면은 새 창으로 나누지 않습니다':'지금 화면을 새 창으로 — 다른 모니터로 옮겨 함께 볼 수 있습니다(보기 전용)';};
@@ -54,18 +57,27 @@ if(!POP){
   let at=0;const note=()=>{const e=$('#popAt');if(e&&at){const d=new Date(at);e.textContent='반영 '+[d.getHours(),d.getMinutes(),d.getSeconds()].map(x=>String(x).padStart(2,'0')).join(':');}};
   /* 처리 · 입력 창 · 사용자 전환 · 시연 · 초기화 · 실행 취소는 하지 않음 */
   const a0=U.act;U.act=()=>{U.toast(NO);};U.popA0=a0;
-  const s0=U.sheet;U.sheet=()=>{U.toast(NO);};U.popS0=s0;
+  /* 설명 · 용어 같은 읽기 창은 열고, 입력 칸이 있는 창은 열지 않음 */
+  const s0=U.sheet;U.sheet=h=>{if(/<(form|input|textarea|select)\b/i.test(String(h)))U.toast(NO);else s0(h);};U.popS0=s0;
   ['setMe','who','reset','undo','tourStart','popOpen'].forEach(k=>{ACT[k]=()=>{U.toast(NO);};});
+  U.tourBoot=()=>{try{sessionStorage.removeItem('sdr-tour');const u=new URL(location.href);if(u.searchParams.has('tour')){u.searchParams.delete('tour');history.replaceState(null,'',u.toString());}}catch(e){}};   /* 시연 주소로 와도 시작하지 않음 */
+  /* v0.20.1(R39-06): 보기 동작만 실행 — 그 밖의 단추(업로드 · 삭제 · 처리)는 상태를 바꾸기 전에(캡처 단계) 막음 */
+  const VIEW=new Set(['set','go','sheetX','term','why','introX','popMain','popBack','lang','print','calPrint','calGo','gridCsv','repCsv','glCsv','sampleCsv','masterDl','attView','dsrView','hvPlay','txClear','ccPick']);
+  U.POPVIEW=VIEW;
+  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act]');if(!b||VIEW.has(b.dataset.act))return;e.preventDefault();e.stopImmediatePropagation();U.toast(NO);},true);
   /* 그래도 화면 안 처리로 이 창의 상태가 바뀌면 저장본으로 되돌림(공용 저장소에는 쓰지 않았음) */
   const guard=()=>{if(!A.S)return;const snap=JSON.stringify(A.S);setTimeout(()=>{if(A.S&&JSON.stringify(A.S)!==snap){U.reloadS();U.render();U.toast(NO);}},0);};
   document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-act]'))guard();},true);
   document.addEventListener('submit',guard,true);
   document.addEventListener('change',e=>{const t=e.target;if(t&&t.type==='file'){e.stopImmediatePropagation();try{t.value='';}catch(x){}U.toast(NO);}},true);
   /* 원래 창 저장 알림 → 저장본을 다시 읽어 이 화면만 다시 그림(입력 중이면 1.5초 뒤로) */
-  let rt=0;const reload=()=>{const f=document.activeElement;if(f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)){clearTimeout(rt);rt=setTimeout(reload,1500);return;}
-    const sy=window.scrollY;if(U.sync()){U.render();window.scrollTo(0,sy);}at=Date.now();note();};
+  /* v0.20.1(R39-08): 저장본 읽기와 화면 다시 그리기를 따로 셈 — 그린 저장본 표지(shown)가 지금 표지와 다르면(입력 칸에 포커스가 있어 미뤘던 경우 포함) 다시 그림.
+     반영 시각은 실제로 다시 그린 때. 포커스가 빠지면 미뤘던 화면을 그림 */
+  let rt=0,shown=null;const busy=()=>{const f=document.activeElement;return !!(f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName));};
+  const reload=()=>{clearTimeout(rt);if(busy()){rt=setTimeout(reload,1500);return;}U.sync();if(U.rev()!==shown){const sy=window.scrollY;U.render();window.scrollTo(0,sy);}};
   if(BC)BC.addEventListener('message',e=>{const d=e.data||{};if(d.t==='saved'){clearTimeout(rt);rt=setTimeout(reload,250);}});
-  window.addEventListener('storage',e=>{if(e.key===null||e.key==='sdr-state-v5'){at=Date.now();setTimeout(note,0);}});
+  window.addEventListener('storage',e=>{if(e.key===null||e.key==='sdr-state-v5'){clearTimeout(rt);rt=setTimeout(reload,300);}});
+  document.addEventListener('focusout',()=>{setTimeout(()=>{if(!busy()&&A.D&&U.rev()!==shown)reload();},60);});
   /* 원래 창에서 열기 — 원래 창의 답을 받은 뒤에만 「열었습니다」 */
   let ackT=0,ackId='';
   window.addEventListener('message',e=>{const d=e.data;if(!d||d.sdrpop!=='ack'||d.id!==ackId||!orgOk(e.origin)||e.source!==window.opener)return;
@@ -74,9 +86,9 @@ if(!POP){
     ackId=Math.random().toString(36).slice(2,10);try{w.postMessage({sdrpop:'open',p:raw(),id:ackId},ORG());}catch(e){}
     clearTimeout(ackT);ackT=setTimeout(()=>{if(ackId){ackId='';U.toast('원래 창에서 열어 주십시오. (원래 창이 응답하지 않았습니다)');}},1500);};
   ACT.popBack=()=>{const w=window.opener;if(w&&!w.closed){try{w.focus();}catch(e){}}else U.toast('원래 창이 없습니다.');};
-  const r0=U.render;U.render=(...a)=>{const r=raw(),b=base(r);
-    if(POPNO.has(b)&&A.D){r0(...a);$('#pg').innerHTML=`<header class="ph"><h1>${esc(NM(r))}</h1></header><p class="note">이 화면은 입력 · 설정 화면이라 새 창에서는 보이지 않습니다. 원래 창에서 쓰십시오.</p><p><button type="button" class="btn" data-act="popMain">원래 창에서 열기</button></p>`;}
-    else r0(...a);
+  const r0=U.render;U.render=(...a)=>{r0(...a);const r=raw(),b=base(r);   /* 권한에 따른 이동이 끝난 실제 화면 기준 */
+    if(POPNO.has(b)&&A.D)$('#pg').innerHTML=`<header class="ph"><h1>${esc(NM(r))}</h1></header><p class="note">이 화면은 입력 · 설정 화면이라 새 창에서는 보이지 않습니다. 원래 창에서 쓰십시오.</p><p><button type="button" class="btn" data-act="popMain">원래 창에서 열기</button></p>`;
+    if(A.D&&U.rev()!==shown){shown=U.rev();at=Date.now();note();}
     const n=$('#popNm');if(n)n.textContent=NM(r);if(A.D){const en=U.lang&&U.lang()==='en';document.title=(en?U.tr(NM(r)):NM(r))+(en?' (new window · view only)':' (새 창 · 보기 전용)')+' — SkyDesk Revenue';}
     if(!at){at=Date.now();note();}};
 }

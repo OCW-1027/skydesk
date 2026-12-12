@@ -22,4 +22,18 @@ ok(M({x:{amt:10}},{x:{amt:5}},{x:{amt:20}}).x.amt===5,'일반 숫자는 ours');
 ok(!('k' in M({d:{k:1}},{d:{}},{d:{k:2}}).d),'ours 삭제가 이김');
 // 변경 없음
 ok(JSON.stringify(M(base,J(base),J(base)))===JSON.stringify(base),'변경 없음 그대로');
+// R39-03: 같은 기록(ADM)을 양쪽이 다르게 바꾸면 이 탭 기록 전체 — 필드를 섞지 않음
+{const b={adm:{x:{st:'issued',amt:60000}}},o={adm:{x:{st:'done',amt:65000,day:5}}},t={adm:{x:{st:'issued',amt:67000,cf:1}}};const r=M(b,o,t).adm.x;
+ ok(r.st==='done'&&r.amt===65000&&r.day===5&&r.cf===undefined,'R39-03 같은 ADM 충돌 → 이 탭 기록 전체(65,000 수금, 확정 금액 섞지 않음)');}
+{const b={ops:{acm:{a:{s:1}},seq:{A:3}}},o={ops:{acm:{a:{s:2,n:1}},seq:{A:4}}},t={ops:{acm:{a:{s:1,m:9},b:{s:1}},seq:{A:5}}};const r=M(b,o,t).ops;
+ ok(r.acm.a.s===2&&r.acm.a.m===undefined&&r.acm.b.s===1&&r.seq.A===5,'R39-03 업무 기록 묶음(ops.*)도 기록 전체 · 다른 기록은 합침 · seq 묶음은 큰 값');}
+// 설정 묶음(cfg)은 필드별로 합침
+{const r=M({cfg:{us:{u1:{st:'on',nm:'a'}}}},{cfg:{us:{u1:{st:'off',nm:'a'}}}},{cfg:{us:{u1:{st:'on',nm:'b'}}}});ok(r.cfg.us.u1.st==='off'&&r.cfg.us.u1.nm==='b','설정 묶음은 필드별로 합침');}
+// R39-04: 처리 순서 카운터 clk는 큰 값
+ok(M({clk:0},{clk:1},{clk:4}).clk===4&&M({},{clk:1},{clk:4}).clk===4,'R39-04 처리 순서 clk는 큰 값(지연 초기화 포함)');
+// R39-05: 공휴일 변경 이력(at, 앞에 쌓음) — 양쪽 새 이력 모두 · 새 항목이 앞 · 200건
+{const old=[{cc:'KR',d:1,at:9}],b={ops:{hol:{x:{},log:old}}},o={ops:{hol:{x:{'KR|8':{on:1}},log:[{cc:'KR',d:8,at:10},...old]}}},t={ops:{hol:{x:{'KR|9':{on:1}},log:[{cc:'KR',d:9,at:10},...old]}}};const r=M(b,o,t).ops.hol;
+ ok(r.x['KR|8']&&r.x['KR|9']&&r.log.length===3&&r.log[0].d===8&&r.log[1].d===9&&r.log[2].d===1,'R39-05 공휴일 달력 · 변경 이력 양쪽 모두(새 항목 앞)');
+ const big=[];for(let i=0;i<200;i++)big.push({cc:'JP',d:i,at:1});const r2=M({ops:{hol:{log:big}}},{ops:{hol:{log:[{d:900,at:2},...big.slice(0,199)]}}},{ops:{hol:{log:[{d:901,at:2},...big.slice(0,199)]}}}).ops.hol.log;
+ ok(r2.length===200&&r2[0].d===900&&r2[1].d===901,'R39-05 이력 200건 유지(오래된 것부터 잘림)');}
 console.log(F?'FAIL '+F:'ALL PASS');process.exit(F?1:0);
