@@ -119,7 +119,7 @@ function baseSnap(o){const m=new Map();for(const k in o)if(!RECK.has(k)&&o[k]!==
 const J3=x=>x===undefined?'\u0000':JSON.stringify(x),PO=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const IDA=x=>Array.isArray(x)&&x.every(e=>PO(e)&&(typeof e.id==='string'||typeof e.id==='number'))&&new Set(x.map(e=>e.id)).size===x.length;
 /* 3.44.16(S54-03): 목록을 항목 단위로 합칠 때의 열쇠 칸 — 보통 id, 마이 바차트 보기(views)는 이름(name) */
-const KFL=(x,dp)=>IDA(x)?'id':(dp===0&&M3KEY==='views'&&Array.isArray(x)&&x.every(e=>PO(e)&&typeof e.name==='string')&&new Set(x.map(e=>e.name)).size===x.length)?'name':null;
+const KFL=(x,dp)=>(dp===0&&M3KEY==='views'&&Array.isArray(x)&&x.every(e=>PO(e)&&typeof e.name==='string')&&new Set(x.map(e=>e.name)).size===x.length)?'name':IDA(x)?'id':null;   // 3.44.17(S55-02): views는 빈 목록이어도 name
 let M3SEQ=0,M3KEY='';const M3MAP=new Map(),M3RENK=new Set(['pats','blocks']);   // 3.44.14(S52-01) · 3.44.15(S53-02): 새 번호는 앱이 준 순번(편 P · 블록 B)에만   // 3.44.14(S52-01): 합치는 동안 새 번호를 줄 때 쓰는 순번(두 쪽 seq 중 큰 값부터)
 function m3(b,l,s,dp,jb,jl,js){jb=jb!==undefined?jb:J3(b);jl=jl!==undefined?jl:J3(l);js=js!==undefined?js:J3(s);
   if(jl===js||js===jb)return {v:l,c:0};if(jl===jb)return {v:s,c:0};

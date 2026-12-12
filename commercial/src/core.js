@@ -218,15 +218,18 @@ function mkcMerge(KC){let n=0;if(!KC||typeof KC!=='object')return 0;for(const ke
     const C=DB.mkCfg||(DB.mkCfg={al:{},rt:{}}),S=C[s]||(C[s]={}),a=S[k];if(!a||mkcCmp(b,a)>0){S[k]=b;n++;}}return n;}
 function shareData(){plnInit();const o={type:'tw-barchart-share',ver:1,at:Date.now(),by:DB.ui.me||'',sales:DB.sales,memo:DB.memo,grp:DB.grp,tgt:DB.tgt,chx:DB.chx,mkc:mkcRecs()};for(const c of PLN)o[c]=DB[c]||{};return o;}
 const grpTie=(b,a)=>{const x=JSON.stringify(b),y=JSON.stringify(a);return x!==y&&x>y;};
+/* 3.44.16(S54-02) → 3.44.17(S55-01): 열쇠를 기다린 기록을 다시 잠근 것은 입력 시각(u)이 아니라 다시 잠금 순번(xv)으로 표시.
+   기록 고르기: 입력 시각이 늦은 쪽 → 같으면 다시 잠금 순번이 큰 쪽(같은 입력의 최종 암호문). 오래된 대기본을 늦게 다시 잠가도 더 새 입력을 이기지 않음 */
+const recNewer=(b,a)=>(b.u||0)>(a.u||0)||((b.u||0)===(a.u||0)&&(b.xv||0)>(a.xv||0));
 function mergeShare(inc){let n=0;const S=inc.sales||{},M=inc.memo||{};
-  for(const k in S){const h=DB.sales[k]=DB.sales[k]||{};for(const sn in S[k]){const a=h[sn],b=S[k][sn];if(!a||(b.u||0)>(a.u||0)){if(a)ovwNote(k,sn,a,b);h[sn]=b;n++;stouch(k,sn,!!DB.ui.me&&b.by===DB.ui.me);}else if(b.x&&!a.x&&!b.xp&&(b.u||0)===(a.u||0)&&!rvPlain(a,RVF.sales)){a.x=b.x;stouch(k,sn,false);}}}
+  for(const k in S){const h=DB.sales[k]=DB.sales[k]||{};for(const sn in S[k]){const a=h[sn],b=S[k][sn];if(!a||recNewer(b,a)){if(a&&(b.u||0)>(a.u||0))ovwNote(k,sn,a,b);h[sn]=b;n++;stouch(k,sn,!!DB.ui.me&&b.by===DB.ui.me);}else if(b.x&&!a.x&&!b.xp&&(b.u||0)===(a.u||0)&&!rvPlain(a,RVF.sales)){a.x=b.x;stouch(k,sn,false);}}}
   for(const k in M){const a=DB.memo[k],b=M[k];if(!a||(b.u||0)>(a.u||0)){DB.memo[k]=b;n++;}}
   const G=inc.grp||{};for(const k in G){const a=DB.grp[k],b=G[k];if(b&&b.u>GRPCLK)GRPCLK=b.u;if(!a||(b.u||0)>(a.u||0)||((b.u||0)===(a.u||0)&&grpTie(b,a))){DB.grp[k]=b;n++;}}   // 저장 시각이 같으면 내용으로 정해 양쪽이 같은 기록을 고름(3.26.4)
-  const T=inc.tgt||{};for(const k in T){const a=DB.tgt[k],b=T[k];if(!a||(b.u||0)>(a.u||0)){DB.tgt[k]=b;n++;}else if(b.x&&!a.x&&(b.u||0)===(a.u||0)&&!rvPlain(a,RVF.tgt))a.x=b.x;}
-  const X=inc.chx||{};for(const k in X){const a=DB.chx[k],b=X[k];if(!a||(b.u||0)>(a.u||0)){DB.chx[k]=b;n++;for(const c in b.stn||{})if(!DB.stn[c]&&b.stn[c])DB.stn[c]=b.stn[c];}else if(b.x&&!a.x&&(b.u||0)===(a.u||0)&&!rvPlain(a,RVF.chx))a.x=b.x;}
+  const T=inc.tgt||{};for(const k in T){const a=DB.tgt[k],b=T[k];if(!a||recNewer(b,a)){DB.tgt[k]=b;n++;}else if(b.x&&!a.x&&(b.u||0)===(a.u||0)&&!rvPlain(a,RVF.tgt))a.x=b.x;}
+  const X=inc.chx||{};for(const k in X){const a=DB.chx[k],b=X[k];if(!a||recNewer(b,a)){DB.chx[k]=b;n++;for(const c in b.stn||{})if(!DB.stn[c]&&b.stn[c])DB.stn[c]=b.stn[c];}else if(b.x&&!a.x&&(b.u||0)===(a.u||0)&&!rvPlain(a,RVF.chx))a.x=b.x;}
   plnInit();for(const c of PLN){const I=inc[c]||{};for(const k in I){const a=DB[c][k],b=I[k];if(c==='opd'&&a&&b&&a.v&&b.v&&!a.del&&!b.del){if(opdUnion(k,a,b))n++;continue;}if(!a||(b.u||0)>(a.u||0)){DB[c][k]=b;n++;}}}n+=mkcMerge(inc.mkc);grpTouch();if(Object.keys(G).length)grpFix();dbBump();return n;}
 function localNewer(file){const S=file.sales||{},M=file.memo||{};
-  for(const k in DB.sales)for(const sn in DB.sales[k]){const b=S[k]&&S[k][sn];if(!b||(DB.sales[k][sn].u||0)>(b.u||0))return true;}
+  for(const k in DB.sales)for(const sn in DB.sales[k]){const b=S[k]&&S[k][sn];if(!b||recNewer(DB.sales[k][sn],b))return true;}
   for(const k in DB.memo){const b=M[k];if(!b||(DB.memo[k].u||0)>(b.u||0))return true;}
   const G=file.grp||{};for(const k in DB.grp){const b=G[k];if(!b||(DB.grp[k].u||0)>(b.u||0))return true;}return false;}
 /* ═════════ 블록 · 인센티브 관리대장 ═════════
@@ -515,7 +518,7 @@ function curve(legs){const ev={};let seats=0,n=0;for(const l of legs){if(l.cnl)c
    사람·컴퓨터마다 자기 파일에만 쓰고(출발 월별로 나눔), 읽을 때 모든 파일을 합침 → 같은 파일을 두 사람이 동시에 쓰는 일이 없음 */
 const safeNm=s=>String(s||'').replace(/[^\w가-힣]/g,'');
 function claimMine(me){let n=0;const f=r=>{if(r&&!r.by){r.by=me;n++;}};for(const k in DB.sales)for(const sn in DB.sales[k])f(DB.sales[k][sn]);for(const k in DB.memo)f(DB.memo[k]);for(const k in DB.grp)f(DB.grp[k]);for(const k in DB.tgt)f(DB.tgt[k]);for(const k in DB.chx)f(DB.chx[k]);plnInit();for(const c of PLN)for(const k in DB[c])f(DB[c][k]);{const R=mkcRecs();for(const k in R)f(R[k]);}if(n){SALL=true;HALL=true;}return n;}
-function hubFiles(me,dev,only){const out={},base=safeNm(me)+'_'+dev,mk=n=>out[n]=out[n]||{type:'tw-hub-data',ver:1,by:me,dev,sales:{},memo:{},grp:{},tgt:{},chx:{},n:0,mu:0,h:0},add=(o,x)=>{o.n++;const u=+x.u||0;if(u>o.mu)o.mu=u;o.h=(o.h+u%2147483647+(x.del?7:0))%2147483647;};   // 3.33.1(S21-02): h = 저장 시각 합(나머지) — 최신 시각이 같아도 한 항목의 시각이 바뀌면 파일 다시 씀
+function hubFiles(me,dev,only){const out={},base=safeNm(me)+'_'+dev,mk=n=>out[n]=out[n]||{type:'tw-hub-data',ver:1,by:me,dev,sales:{},memo:{},grp:{},tgt:{},chx:{},n:0,mu:0,h:0},add=(o,x)=>{o.n++;const u=+x.u||0;if(u>o.mu)o.mu=u;o.h=(o.h+u%2147483647+(x.del?7:0)+(+x.xv||0)%2147483647)%2147483647;};   // 3.33.1(S21-02): h = 저장 시각 합(나머지) — 최신 시각이 같아도 한 항목의 시각이 바뀌면 파일 다시 씀
   // 예약 기록은 「출발 월 × 기준 월」 파일로 나눔 → 오늘 입력한 값은 이번 달 기준 파일(작은 파일)만 다시 씀
   const fname=(dm,sm)=>'입력_'+base+'_'+dm+'_기준'+sm+'.json';
   if(only)for(const p of only){const q=p.split('|');mk(fname(q[0],q[1]));}
@@ -678,7 +681,7 @@ async function rvBatch(jobs){for(let i=0;i<jobs.length;i+=4000)await Promise.all
 // 저장 · 공유 직전에 부름. 열쇠가 있으면 받은 잠긴 값은 풀고 평문은 잠금. 열쇠가 없으면 남의 평문 매출은 삭제하고 내 것은 이 PC에만 둠(pend)
 async function rvPass(){const on=rvOn(),me=DB.ui.me||'',R={sealed:0,opened:0,pend:0,purged:0,fail:0};if(!rvCfg()||!SUB())return R;
   const touch=(k,sn,r)=>{if(k)stouch(k,sn,!!me&&r.by===me);};
-  if(RVK){const jo=[];for(const [r,F,k,sn] of rvRecs())if(r.x&&!RVS.has(r))jo.push(async()=>{try{const sig=new TextDecoder().decode(await rvDec(RVK,r.x)),p=JSON.parse(sig),xp=r.xp||[];for(const f of F)if(p[f]!=null&&xp.indexOf(f)<0)r[f]=p[f];RVS.set(r,xp.length?'~'+sig:sig);if(xp.length){const nw=xp.some(f=>r[f]!=null);delete r.xp;if(nw)r.u=Math.max(Date.now(),(r.u||0)+1);touch(k,sn,r);}R.opened++;}catch(e){RVS.set(r,'!');delete r.xp;R.fail++;}});
+  if(RVK){const jo=[];for(const [r,F,k,sn] of rvRecs())if(r.x&&!RVS.has(r))jo.push(async()=>{try{const sig=new TextDecoder().decode(await rvDec(RVK,r.x)),p=JSON.parse(sig),xp=r.xp||[];for(const f of F)if(p[f]!=null&&xp.indexOf(f)<0)r[f]=p[f];RVS.set(r,xp.length?'~'+sig:sig);if(xp.length){const nw=xp.some(f=>r[f]!=null);delete r.xp;if(nw)r.xv=Math.max(Date.now(),(r.xv||0)+1);touch(k,sn,r);}R.opened++;}catch(e){RVS.set(r,'!');delete r.xp;R.fail++;}});
     await rvBatch(jo);const js=[];
     for(const [r,F,k,sn] of rvRecs()){const p=rvPlain(r,F),st=RVS.get(r);
       if(!on){if(r.x&&st!=='!'){delete r.x;RVS.delete(r);touch(k,sn,r);R.opened++;}continue;}

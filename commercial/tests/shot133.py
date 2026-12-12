@@ -41,7 +41,7 @@ async def main():
         v3=await A3.evaluate("""async([raw,k1,k2,sn])=>{await rvUse(new Uint8Array(raw));await rvPass();const r=DB.sales[k1][sn],r2=DB.sales[k2][sn];return {fr:r.fr,b:r.b,fr2:r2.fr,anc2:r2.anc==null?null:r2.anc};}""",[raw,k1,k2,sn])
         ck(v3['fr']==2345600 and v3['b']==25 and v3['fr2']==300000 and v3['anc2'] is None,'S54-01 저장본을 새로 열어 풀어도 새 운임 · 지운 칸 유지',v3)
         fin=await A.evaluate("""([k,sn])=>JSON.parse(JSON.stringify(rvOutData(DB,true).sales[k][sn]))""",[k2,sn])
-        ck('fr' not in pend and pend.get('xp')==['anc'] and 'fr' not in fin and not fin.get('xp') and fin.get('u',0)>pend.get('u',0),'S54-02 공유 사본: 대기본은 평문 없음 · 지운 칸 표시만, 최종본은 저장 시각이 더 늦음',{'pend':{k:pend.get(k) for k in ('u','xp','b')},'fin':{k:fin.get(k) for k in ('u','xp','b')}})
+        ck('fr' not in pend and pend.get('xp')==['anc'] and 'fr' not in fin and not fin.get('xp') and fin.get('u',0)==pend.get('u',0) and fin.get('xv',0)>0,'S54-02 · 3.44.17: 공유 사본: 대기본은 평문 없음 · 지운 칸 표시만, 최종본은 입력 시각 그대로 · 다시 잠금 순번(xv) 있음',{'pend':{k:pend.get(k) for k in ('u','xp','xv')},'fin':{k:fin.get(k) for k in ('u','xp','xv')}})
         await ctx.close()
         # 수신자(다른 사용자 PC): 대기본 → 최종본 순서로 받음
         ctx=await b.new_context(viewport={'width':1440,'height':900});await ctx.add_init_script('window.__SD_NOLOGIN__=true');await ctx.route(re.compile(r'https://.*'),lambda r:r.abort())
