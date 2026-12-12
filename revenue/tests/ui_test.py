@@ -111,7 +111,7 @@ async def main():
                 if await me()!='u1':bad.append(name+' R15-04 다시 시작 뒤 복귀 사용자 '+str(await me()))
                 # 데모 초기화 → 시연 종료, 새로 고침해도 시연이 되살아나지 않음
                 await pg.click('[data-act=tourStart]');await pg.wait_for_timeout(350)
-                await pg.evaluate("UI.ACT.reset()");await pg.wait_for_timeout(400)
+                await pg.evaluate("UI.ACT.reset()");await pg.evaluate("UI.saveWait()");await pg.wait_for_timeout(400)
                 await pg.reload();await pg.wait_for_function(RDY,timeout=30000);await pg.wait_for_timeout(300)
                 if await pg.evaluate("!!document.querySelector('#tour')||sessionStorage.getItem('sdr-tour')!==null") or await me()!='u1':bad.append(name+' R15-03 초기화 뒤 시연 남음')
                 # R15-05: 잠금 계정 단계는 열지 않고 안내 · 건너뛰기, 시작 · 현재 사용자를 쓸 수 없으면 사용 중인 사용자로 마침
@@ -204,14 +204,14 @@ async def main():
                         await bsub(K,'b-'+tag+'.pdf');await pg.wait_for_timeout(500);await pg.evaluate("UI.render()");await pg.wait_for_timeout(300)
                         return await pg.evaluate(f"(UI.A.dsrKeep[UI.kk('{K}')]||{{}}).memo")
                     if await mk_keep('R17A')!='R17A':bad.append(name+' R17-01 보관분 만들기(이 탭)')
-                    await pg.evaluate("UI.ACT.reset()");await pg.wait_for_timeout(500)
+                    await pg.evaluate("UI.ACT.reset()");await pg.evaluate("UI.saveWait()");await pg.wait_for_timeout(500)
                     r=await pg.evaluate("[Object.keys(UI.A.dsrKeep).length,Object.keys(UI.A.dsrNote).length,sessionStorage.getItem('sdr-dsrkeep')]")
                     await pg.reload();await pg.wait_for_function(RDY,timeout=30000);await pg.evaluate(f"UI.ACT.setMe({{id:'{TW}'}})");await pg.evaluate(f"location.hash='{DK}'");await pg.wait_for_timeout(500)
                     if r[0] or r[1] or await pg.evaluate("!!document.getElementById('dsrKeep')||!!document.getElementById('dsrNote')"):bad.append(name+' R17-01 이 탭 초기화 뒤 보관분 남음 '+json.dumps(r,ensure_ascii=False))
                     # 다른 탭에서 초기화 → 이 탭 보관분 무효
                     await p3.reload();await p3.wait_for_function(RDY,timeout=30000)
                     if await mk_keep('R17B')!='R17B':bad.append(name+' R17-01 보관분 만들기(다른 탭)')
-                    await p3.evaluate("UI.ACT.reset()");await pg.wait_for_timeout(700)
+                    await p3.evaluate("UI.ACT.reset()");await p3.evaluate("UI.saveWait()");await pg.wait_for_timeout(700)
                     if await pg.evaluate("Object.keys(UI.A.dsrKeep).length>0||!!document.getElementById('dsrKeep')"):bad.append(name+' R17-01 다른 탭 초기화 뒤 보관분 남음')
                     # 첨부 저장소에 없는 파일: 상신 거부 · 다시 첨부 안내 / 보관분 다시 입력 때 뺌
                     await pg.evaluate(f"UI.ACT.setMe({{id:'{TW}'}})");await pg.wait_for_timeout(300);await pg.evaluate(f"location.hash='#/dash'");await pg.wait_for_timeout(200);await pg.evaluate(f"location.hash='{DK}'");await pg.wait_for_timeout(500)
@@ -306,7 +306,7 @@ async def main():
                     await pg.evaluate("UI.ACT.setMe({id:'u1'});UI.ACT.anNew()");await pg.wait_for_timeout(400);await p3.evaluate("UI.sync()")
                     await pg.evaluate("UI.att.put=async(id,d)=>{await new Promise(r=>setTimeout(r,2500));return window.__p0(id,d);}")
                     await pg.set_input_files('#sheet input[data-attin=an]',dict(PDF,name='rst.pdf'));await pg.wait_for_timeout(200)
-                    await p3.evaluate("UI.sync();UI.ACT.reset()");await pg.wait_for_timeout(500)
+                    await p3.evaluate("UI.sync();UI.ACT.reset()");await p3.evaluate("UI.saveWait()");await pg.wait_for_timeout(500)
                     r0=await pg.evaluate("({open:!document.querySelector('#sheet').hidden,me:UI.A.S.me,t:document.querySelector('#toast').textContent})")
                     await pg.wait_for_timeout(2600)
                     r=await pg.evaluate(f"(async()=>({{n:(UI.A.attTmp.an||[]).length,c:await {CNT}}}))()")

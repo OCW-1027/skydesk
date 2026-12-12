@@ -45,4 +45,12 @@ ok(M({clk:0},{clk:1},{clk:4}).clk===4&&M({},{clk:1},{clk:4}).clk===4,'R39-04 처
  ok(r.length===200&&J(r.slice(0,4))===J([X,Y,X,Z]),'R40-04 잘린 이력에서도 새 항목 넷이 앞 · 200건');}
 // 처리 기록(뒤에 쌓음, t): 같은 내용 두 건도 모두
 {const a={t:5,m:'같은 처리',u:'u1'};const r=M({log:[]},{log:[a,a]},{log:[{t:6,m:'b',u:'u2'}]}).log;ok(r.length===3&&r.filter(x=>x.m==='같은 처리').length===2,'R40-04 처리 기록의 같은 내용 두 건도 모두 남김');}
+// R41-04: 양쪽 탭이 같은 내용의 새 이력을 각각 추가(목록이 똑같아짐) — 두 건 모두 남김
+{const J=x=>JSON.stringify(x);const X={cc:'KR',d:8,on:1,nm:'임시',why:'시험',by:'u7',at:10},Y={cc:'KR',d:8,on:0,nm:'임시',why:'시험',by:'u7',at:10};
+ const h=(log,extra)=>Object.assign({ops:{hol:{x:{},log}}},extra||{});
+ let r=M(h([Y,X]),h([X,Y,X],{dl:{a:1}}),h([X,Y,X],{dl:{b:1}}));ok(J(r.ops.hol.log)===J([X,X,Y,X])&&r.dl.a===1&&r.dl.b===1,'R41-04 공휴일: 양쪽 같은 재추가 → 4건(기준 2 + 새 2) · 각 탭 다른 변경도 유지');
+ r=M(h([Y,X]),h([X,Y,X]),h([X,Y,X]));ok(r.ops.hol.log.length===4,'R41-04 공휴일: 다른 변경 없이 양쪽 목록이 같아도 4건');
+ const a={t:5,m:'같은 처리',u:'u1'};r=M({log:[],dl:{}},{log:[a],dl:{a:1}},{log:[a],dl:{b:1}});ok(r.log.length===2&&r.dl.a&&r.dl.b,'R41-04 처리 기록: 같은 t · 내용 새 기록 양쪽 → 2건');
+ const big=[];for(let i=0;i<200;i++)big.push({cc:'JP',d:i,at:1});r=M(h(big),h([X,...big.slice(0,199)]),h([X,...big.slice(0,199)])).ops.hol.log;ok(r.length===200&&J(r.slice(0,2))===J([X,X]),'R41-04 잘린 이력에서도 최신순 · 200건');
+ const L=[];for(let i=0;i<300;i++)L.push({t:i,m:'m'+i,u:'u'});const n={t:999,m:'n',u:'u'};r=M({log:L},{log:[...L.slice(1),n]},{log:[...L.slice(1),n]}).log;ok(r.length===300&&r.slice(-2).every(x=>x.m==='n'),'R41-04 처리 기록 300건 제한 · 새 두 건 끝에');}
 console.log(F?'FAIL '+F:'ALL PASS');process.exit(F?1:0);

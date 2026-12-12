@@ -44,8 +44,15 @@ function mergeLog(b,o,t,L){b=Array.isArray(b)?b:[];o=o||[];t=t||[];let out=null;
     if(!L.top)out=out.map((e,i)=>[e,i]).sort((x,y)=>((x[0][L.k]||0)-(y[0][L.k]||0))||(x[1]-y[1])).map(x=>x[0]);}
   if(L.n&&out.length>L.n)out=L.top?out.slice(0,L.n):out.slice(out.length-L.n);
   return out;}
+/* v0.20.3(R41-04): 양쪽이 똑같이 바뀐 것처럼 보여도(같은 내용의 새 이력을 각 탭에서 따로 추가) 쌓기 목록은 양쪽 새 항목을 모두 남김 —
+   쌓기 목록이거나 그 위의 묶음이면 「양쪽이 같다」로 끝내지 않고 내려가 합침 */
+const LOGK=Object.keys(LOGS);
+const logPath=p=>!!LOGS[p];
+const logAbove=p=>p===''||LOGK.some(k=>k.indexOf(p+'.')===0);
+const recLog=a=>Array.isArray(a)&&a.length&&a.every(e=>isObj(e)&&(typeof e.t==='number'||typeof e.at==='number'));
 function merge3(b,o,t,p){p=p||'';
-  if(same(o,t))return o;if(same(b,o))return t;if(same(b,t))return o;
+  if(same(b,o))return t;if(same(b,t))return o;
+  if(same(o,t)&&!logPath(p)&&!(logAbove(p)&&isObj(o))&&!recLog(o))return o;
   const par=p.includes('.')?p.slice(0,p.lastIndexOf('.')):(p?'':null);
   if(par!==null&&isRec(par))return o;                       /* 같은 기록 충돌 → 이 탭 기록 전체 */
   if(LOGS[p])return mergeLog(b,o,t,LOGS[p]);

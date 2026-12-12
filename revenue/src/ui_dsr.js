@@ -242,7 +242,10 @@ function dsrSubmit(f,act){
     if(multi&&rep.dep!=null&&rep.dep>0){const b2=d2==null?0:d2;rep.deps=[rep.dep-b2,b2];}
     /* 첨부 저장소에 실제 파일이 없는 첨부는 저장 · 상신하지 않고 다시 첨부를 요청(R17-01) */
     if(!ed.chk){missing(att).then(miss=>{if(A.dsrEdit!==ed)return;if(miss.length){ed.att=ed.att.filter(a=>!miss.includes(a));ed.err=[`첨부 파일 ${miss.length}개를 이 브라우저에서 찾을 수 없습니다(데모 초기화 등으로 삭제됨). 필요한 증빙을 다시 첨부하십시오.`];U.render();const el=$('#dsrF');if(el)el.scrollIntoView({block:'start'});return;}
-      const f2=$('#dsrF');if(!f2||f2.dataset.key!==key)return;U.sync();ed.chk=1;try{dsrSubmit(f2,act);}finally{ed.chk=0;}});return;}
+      const f2=$('#dsrF');if(!f2||f2.dataset.key!==key)return;
+      /* v0.20.3(R41-02): 첨부 확인을 기다리는 사이 이 탭 저장이 대기 중이면(다른 탭 저장분을 아직 합치지 못함) 실행하지 않음 — 작성 내용은 그대로, 저장 뒤 최신 화면에서 다시 */
+      if(U.pend&&U.pend()>0){U.pendNote();return;}
+      U.sync();ed.chk=1;try{dsrSubmit(f2,act);}finally{ed.chk=0;}});return;}
     if(multi&&rep.dep!=null&&d2!=null&&(d2<0||d2>rep.dep)){ed.err=[RV.dsrAccts(o.ag)[1].nm+' 입금액은 0 이상, 입금액 이하로 입력하십시오.'];U.render();return;}
     if(act==='save'){A.dsrEdit=null;U.act(lab+'를 임시 저장했습니다.',S=>RV.dsrAct(D,S,A.L,key,'save',{rep,att}));return;}
     const er=[];
