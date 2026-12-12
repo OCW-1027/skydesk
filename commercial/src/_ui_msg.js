@@ -33,7 +33,7 @@ function msgUnread(c,me){if(GS.on)return GS.un[c.id]||0;const r=msgRd()[c.id]||0
 function msgBadge(){const b=$('msgN');if(!b)return;let n=0;try{const me=msgMe();for(const c of msgChans())if(c.in&&!(GS.on&&gMuted(c.id)))n+=msgUnread(c,me);}catch(e){}const was=b.hidden;b.textContent=n>99?'99+':n;b.hidden=!n;if(was!==b.hidden)try{navSync();}catch(e){}}
 /* 글 · 시스템 글 · 카드 */
 function msgPut(o){const M=msgD(),id=o.id||msgId('m'),t=msgNow();M.ps[id]=Object.assign({id,p:'',cd:null,t,u:t,w:msgW()},o,{id});return M.ps[id];}
-function msgSend(cid,x,par,inp){if(GS.on){const c=msgCh(cid);if(!c||(c.ro&&!par))return null;return gSend(cid,x,par,inp);}if(POP){noticeMsg('이 기기 혼자 쓰는 모드에서는 새 창(보기 전용)에서 글을 보낼 수 없습니다 — 원래 창에서 보내 주세요.',1);return null;}   /* 3.44.0 */x=String(x||'').trim();if(!x)return null;const me=msgMe(),c=msgCh(cid);if(!c||(c.ro&&!par)){return null;}
+function msgSend(cid,x,par,inp){if(GS.on){const c=msgCh(cid);if(!c||(c.ro&&!par))return null;return gSend(cid,x,par,inp);}if(POP){noticeMsg('이 기기 혼자 쓰는 모드에서는 새 창에서 글을 보낼 수 없습니다 — 원래 창에서 보내 주세요.',1);return null;}   /* 3.44.0 */x=String(x||'').trim();if(!x)return null;const me=msgMe(),c=msgCh(cid);if(!c||(c.ro&&!par)){return null;}
   if(!c.in&&c.k==='pub')msgJoin(cid,me);const p=msgPut({c:cid,by:me.id,nm:me.nm,x:x.slice(0,4000),p:par||''});msgRd()[cid]=p.t;dirty();return p;}
 function msgSys(cid,x,cd,o){return msgPut(Object.assign({c:cid,by:'sys',nm:'SkyDesk',x,cd:cd||null},o||{}));}
 function msgJoin(cid,me){if(GS.on){gChAct(cid,'join');return;}const M=msgD(),c=M.ch[cid];if(!c)return;c.mem=c.mem||[];if(!c.mem.includes(me.id)){c.mem.push(me.id);c.u=msgNow();c.w=msgW();msgSys(cid,`${me.nm}님이 채널에 참여했습니다.`);}}

@@ -152,7 +152,7 @@ async function mkpDraw(){const box=document.querySelector('#mkpDlg .gbox');if(!b
   const go=$('mkpGo');if(go)go.onclick=async()=>{const P=MKP.prev,ov=mkpOverlap(P),k=ov&&$('mkpK')&&$('mkpK').checked?ov.k:1;const s=await mkpStored();
     s.list.push({src:MKP.src||'자료',at:Date.now(),k,months:P.months,orgs:P.orgs,rows:P.rows});try{await Store.set('mktPub',s);}catch(e){$('mkpMsg').textContent='저장하지 못했습니다: '+e;return;}
     MKP.prev=null;MKP.map=null;MKP.raw=null;MK.d=null;MK.f=null;await mkLoad();mkpDraw();noticeMsg(`공개 자료를 붙였습니다. ${mkYm(MK.d.baseMx+1)} 이후는 「추정」으로 표시됩니다. 공급석 근거는 「공급석 추정표」에서 확인 · 수정하세요.`);};
-  if(POP){box.querySelectorAll('[data-mkpdel],[data-pubadd],[data-pubdel],#mkpGo,#mkpFile,#mkpRead,#mkpTxt').forEach(b=>{b.disabled=true;});const n=document.createElement('p');n.className='msg';n.textContent='보기 전용 창에서는 자료를 가져오거나 지울 수 없습니다 — 원래 창에서 해 주세요.';box.prepend(n);}}   // 3.44.4(S44-01)
+  if(POP){box.querySelectorAll('[data-mkpdel],[data-pubadd],[data-pubdel],#mkpGo,#mkpFile,#mkpRead,#mkpTxt').forEach(b=>{b.disabled=true;});const n=document.createElement('p');n.className='msg';n.textContent='새 창에서는 공개 자료를 가져오거나 지울 수 없습니다 — 원래 창에서 해 주세요.';box.prepend(n);}}   // 3.44.4(S44-01)
 function mkpAfterRead(){if(!MKP.raw||MKP.raw.length<2){$('mkpMsg').textContent='읽을 줄이 없습니다.';return;}MKP.map=mkpGuess(MKP.raw);MKP.prev=null;mkpDraw();}
 
 /* ---------- 공급석 추정표 ---------- */
