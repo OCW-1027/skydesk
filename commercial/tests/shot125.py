@@ -63,9 +63,9 @@ async def main():
         async with ctx.expect_page() as pi: await pg.click('#popBtn')
         pd=await pi.value;pd.on('pageerror',lambda e:E.append('popf:'+str(e)));await pd.wait_for_function("document.body.classList.contains('popwin')",timeout=120000);await pd.wait_for_timeout(1500)
         await pg.evaluate("go('chart')");await pg.wait_for_timeout(300)
-        await pd.click('#dsEntry');await pd.wait_for_timeout(2200)
-        t=await pd.evaluate("(document.getElementById('toastBox')||{}).textContent||''");me=await pg.evaluate("!document.getElementById('entry').hidden")
-        ck(me and '원래 창에서 열었습니다' in t,'S45-02 파일판: 분리 창 「예약 입력」 → 원래 창에 실제로 열리고 그때만 「열었습니다」',{'main':me,'toast':t[-80:]})
+        await pd.evaluate("go('cfg')");await pd.wait_for_timeout(2200)   # 3.44.13: 예약 입력은 분리 창에서 바로 — 원래 창으로 넘기는 것은 설정 · 관리자 화면만
+        t=await pd.evaluate("(document.getElementById('toastBox')||{}).textContent||''");me=await pg.evaluate("!document.getElementById('pgCfg').hidden")
+        ck(me and '원래 창에서 열었습니다' in t,'S45-02 파일판: 분리 창 「설정」 → 원래 창에 실제로 열리고 그때만 「열었습니다」',{'main':me,'toast':t[-80:]})
         await pg.evaluate("document.getElementById('entry').hidden=true")
         await pd.evaluate("window.opener.postMessage({sdpop:'open',id:'t1',p:'entry',todo:{fn:'TW211',date:'2026-12-20'}},'*')");await pd.wait_for_timeout(800)
         q=await pg.evaluate("({open:!document.getElementById('entry').hidden,fn:document.getElementById('enQ').value,d:document.getElementById('enStart').value})")
@@ -75,7 +75,7 @@ async def main():
         q=await pg.evaluate("({open:!document.getElementById('entry').hidden,fn:document.getElementById('enQ').value})")
         ck(q['open'] and q['fn']!='<b>','S45-02 잘못된 편명 · 날짜는 쓰지 않고 예약 입력만 엶',q)
         await pg.close();await pd.wait_for_timeout(300)
-        await pd.click('#dsEntry');await pd.wait_for_timeout(2200)
+        await pd.evaluate("go('chart')");await pd.wait_for_timeout(300);await pd.evaluate("go('cfg')");await pd.wait_for_timeout(2200)   # 3.44.13: 원래 창으로 넘기는 것은 설정 · 관리자만
         t=await pd.evaluate("(document.getElementById('toastBox')||{}).textContent||''")
         ck('원래 창에서 열어 주세요' in t,'S45-02 원래 창이 닫혔으면 「원래 창에서 열어 주세요」',t[-60:])
         await b.close()

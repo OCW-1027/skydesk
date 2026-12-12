@@ -215,7 +215,7 @@ function tmTabSet(v){$('tmAcct').hidden=v!=='acct';if(v==='acct')renderAcct();$(
 function openTeam(tab){$('team').hidden=false;$('usIss').hidden=true;tmTabSet(tab||'link');}
 function closeTeam(){$('team').hidden=true;fillRev();if(!$('dash').hidden)renderDash();else if(!$('entry').hidden)renderEntry();else refresh();}
 function initTeam(){
-  $('dsClose').addEventListener('click',()=>{closeDash();histPush('');});$('dsEntry').addEventListener('click',()=>{if(POP){popMain('entry');return;}$('dash').hidden=true;tipHide();openEntry();histPush('');});
+  $('dsClose').addEventListener('click',()=>{closeDash();histPush('');});$('dsEntry').addEventListener('click',()=>{if(POP&&popNo('entry')){popMain('entry');return;}$('dash').hidden=true;tipHide();openEntry();histPush('');});
   $('dsTab').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>dsTabSet(b.dataset.v)));
   ['dsSpan','dsStn','dsCat','dsGrp'].forEach(id=>$(id).addEventListener('change',()=>{if(id==='dsGrp')ds.sort=null;renderDash();}));
   ['dsFrom','dsTo'].forEach(id=>$(id).addEventListener('change',()=>{$('dsSpan').value='';renderDash();}));

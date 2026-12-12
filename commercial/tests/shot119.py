@@ -29,7 +29,7 @@ async def main():
         await pp.wait_for_function("window.__tw&&typeof DB!=='undefined'&&!!DB&&document.body.classList.contains('popwin')",timeout=90000);await pp.wait_for_timeout(1500)
         w=await pp.evaluate("""(()=>({url:location.search,title:document.title,tabs:getComputedStyle(document.getElementById('tabs')).display,bar:!!document.querySelector('.popbar'),chart:!document.getElementById('pgChart').hidden,btn:getComputedStyle(document.getElementById('popBtn')).display}))()""")
         print(w)
-        ck(w['url']=='?pop=chart' and w['tabs']=='none' and w['bar'] and w['chart'] and w['btn']=='none' and '바차트' in w['title'],'새 창: 바차트만 · 메뉴 숨김 · 「보기 전용 창」 줄 · 창 제목',w)
+        ck(w['url']=='?pop=chart' and w['tabs']=='none' and w['bar'] and w['chart'] and w['btn']=='none' and '바차트' in w['title'],'새 창: 바차트만 · 메뉴 숨김 · 새 창 안내 줄 · 창 제목',w)
         # 원래 창 저장 → 새 창 반영
         await pg.evaluate("DB.memo['POPTEST1']={t:'from main',u:Date.now()};__tw.f().dbBump();__tw.f().saveNow()")
         await pp.wait_for_timeout(3000)
@@ -37,11 +37,11 @@ async def main():
         ck(r1,'원래 창에서 저장 → 새 창이 다시 읽어 반영(1.5초 안팎)')
         at=await pp.evaluate("document.getElementById('popAt').textContent")
         ck('반영' in at,'새 창에 마지막 반영 시각 표시 '+at)
-        # 새 창은 저장하지 않음
+        # 3.44.13: 새 창도 저장
         await pp.evaluate("DB.memo['POPTEST2']={t:'from pop',u:Date.now()};__tw.f().dbBump();__tw.f().saveNow()")
         await pp.wait_for_timeout(1200)
         s2=await pg.evaluate(IDB,'POPTEST2');s1=await pg.evaluate(IDB,'POPTEST1')
-        ck(s1 is True and s2 is False,'새 창(보기 전용)의 변경은 저장되지 않음 · 원래 창 저장분은 그대로',{'s1':s1,'s2':s2})
+        ck(s1 is True and s2 is True,'3.44.13: 새 창의 변경도 저장 · 원래 창 저장분도 그대로',{'s1':s1,'s2':s2})
         st=await pp.evaluate("document.getElementById('saveState').textContent")
         # 같은 화면 다시 누르면 같은 창
         n0=len(ctx.pages);await pg.click('#popBtn');await pg.wait_for_timeout(1200);n1=len(ctx.pages)
@@ -54,11 +54,11 @@ async def main():
         # 입력 화면은 분리 안 함
         await pg.evaluate("go('entry')");await pg.wait_for_timeout(400)
         d=await pg.evaluate("document.getElementById('popBtn').disabled")
-        ck(d,'예약 입력 화면에서는 「새 창」 단추 꺼짐')
+        ck(not d,'3.44.13: 예약 입력 화면도 「새 창」 단추 켜짐')
         await pg.evaluate("closeEntry&&closeEntry()") if False else None
         # ?pop=entry 로 직접 열어도 입력 화면이 아닌 화면으로
         p3=await ctx.new_page();await p3.goto(URL+'?pop=entry',wait_until='domcontentloaded');await p3.wait_for_function("document.body.classList.contains('popwin')",timeout=90000);await p3.wait_for_timeout(800)
-        ck(await p3.evaluate("document.getElementById('entry').hidden"),'주소에 ?pop=entry를 넣어도 예약 입력은 열지 않음')
+        ck(not await p3.evaluate("document.getElementById('entry').hidden"),'3.44.13: ?pop=entry → 새 창에 예약 입력')
         await p3.close()
         # 휴대폰 폭
         m=await b.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True);await m.add_init_script('window.__SD_NOLOGIN__=true')

@@ -120,7 +120,7 @@ function autoAssign(legs){
   return {n,fail};
 }
 /* ═════════ 영업 자료 ═════════ */
-const SF=['b','j','w','y','g','wl','tk','fr','rev','anc','dir','agt','con','tg','ly','au','fl','pc','pi','fc','fi','gsh'];
+const SF=['b','j','w','y','g','wl','tk','fr','rev','anc','dir','agt','con','tg','ly','au','fl','pc','pi','fc','fi','gsh'];const SALESF=SF;   // 3.44.19(S57-03): 화면 쪽(근무표 SF 상태)과 이름이 겹치지 않게 쓰는 이름
 /* ── 예시값(v3.5.1): 실제 자료가 없는 편에만. 노선 실력 · 요일 · 계절 · 출발까지 남은 일수(부킹 커브)를 반영해 현실적인 분포가 되게 함 ── */
 const tdayN=()=>Math.floor((Date.now()/60000+540)/1440);   // 오늘(한국 기준 날짜 번호)
 const SX_MON={1:-.07,2:-.03,3:-.06,4:-.01,5:.03,6:-.03,7:.06,8:.08,9:-.04,10:.04,11:-.06,12:.05};
@@ -183,16 +183,17 @@ function applyCSV(text,snapDate,fromHint){
     cols.forEach((k,x)=>{if(k&&SF.indexOf(k)>=0&&c[x]!==undefined&&c[x]!==''){const v=Number(String(c[x]).replace(/[,%원₩]/g,''));if(Number.isFinite(v))rec[k]=v;}});
     if(!Object.keys(rec).length){bad++;continue;}
     const si=cols.indexOf('snap'),sm=si>=0&&/^(\d{4})[-./]?(\d{1,2})[-./]?(\d{1,2})$/.exec(c[si]||''),snap=sm?sm[1]+'-'+pad(+sm[2])+'-'+pad(+sm[3]):snapDate;
-    rec.u=Date.now();if(DB.ui.me)rec.by=DB.ui.me;
+    rec.u=Date.now();rec.e=editId();if(DB.ui.me)rec.by=DB.ui.me;
     if(!canRev()){delete rec.fr;delete rec.rev;delete rec.anc;}let hit=0;
-    fl.forEach(fr=>{const pp=allPats().find(x=>x.fn===fn&&x.fr===fr);if(!canEdit(fr,pp?pp.to:'')){return;}hit++;const key=fn+'|'+date+'|'+fr;const pv=(DB.sales[key]=DB.sales[key]||{})[snap],nr=DB.sales[key][snap]=Object.assign({},pv,rec);histPut(pv,nr,Object.keys(rec).filter(f=>SF.indexOf(f)>=0));if(nr.x&&RVK&&pv&&RVS.has(pv)&&RVS.get(pv)!=='!')delete nr.x;stouch(key,snap,!!DB.ui.me);});if(hit)ok++;else deny++;}
+    fl.forEach(fr=>{const pp=allPats().find(x=>x.fn===fn&&x.fr===fr);if(!canEdit(fr,pp?pp.to:'')){return;}hit++;const key=fn+'|'+date+'|'+fr;const pv=(DB.sales[key]=DB.sales[key]||{})[snap],nr=DB.sales[key][snap]=Object.assign({},pv,rec,{u:editU(rec,pv)});delete nr.xv;histPut(pv,nr,Object.keys(rec).filter(f=>SF.indexOf(f)>=0));if(nr.x&&RVK&&pv&&RVS.has(pv)&&RVS.get(pv)!=='!')delete nr.x;else if(nr.x)rvPend(nr,Object.keys(rec));stouch(key,snap,!!DB.ui.me);});if(hit)ok++;else deny++;}
   if(ok)DB.ui.sample=0;return {ok,bad,deny};
 }
 function setBooked(l,patch,snap){
   const h=DB.sales[l.id]=DB.sales[l.id]||{},ks=Object.keys(h).sort(),base=ks.length?h[ks[ks.length-1]]:{};
   const prev=h[snap],xs=prev&&prev.x!=null?prev:base,r=h[snap]=Object.assign({},base,prev,patch);for(const k in patch)if(patch[k]==null)delete r[k];
   histPut(prev,r,Object.keys(patch));if(r.x&&RVK&&RVS.has(xs)&&RVS.get(xs)!=='!')delete r.x;
-  r.u=Date.now();if(DB.ui.me)r.by=DB.ui.me;else delete r.by;   // 삭제한 칸도 기록으로 남겨 공유 때 삭제해진 것이 전달되게 함
+  else if(r.x)rvPend(r,Object.keys(patch));   // 3.44.15(S53-03): 열쇠 없이 고친 매출 칸 — 나중에 암호문을 풀 때 이 칸은 새 입력(지운 것 포함)을 남김
+  r.u=editU(prev,base);r.e=editId();delete r.xv;if(DB.ui.me)r.by=DB.ui.me;else delete r.by;   // 삭제한 칸도 기록으로 남겨 공유 때 삭제해진 것이 전달되게 함
   stouch(l.id,snap,!!DB.ui.me);
 }
 /* 공유: 편·기준일별 기록마다 수정한 시각(u)을 두고, 더 나중 것을 남기는 방식으로 합침 */
@@ -217,15 +218,25 @@ function mkcMerge(KC){let n=0;if(!KC||typeof KC!=='object')return 0;for(const ke
     const C=DB.mkCfg||(DB.mkCfg={al:{},rt:{}}),S=C[s]||(C[s]={}),a=S[k];if(!a||mkcCmp(b,a)>0){S[k]=b;n++;}}return n;}
 function shareData(){plnInit();const o={type:'tw-barchart-share',ver:1,at:Date.now(),by:DB.ui.me||'',sales:DB.sales,memo:DB.memo,grp:DB.grp,tgt:DB.tgt,chx:DB.chx,mkc:mkcRecs()};for(const c of PLN)o[c]=DB[c]||{};return o;}
 const grpTie=(b,a)=>{const x=JSON.stringify(b),y=JSON.stringify(a);return x!==y&&x>y;};
+/* 3.44.16(S54-02) → 3.44.17(S55-01): 열쇠를 기다린 기록을 다시 잠근 것은 입력 시각(u)이 아니라 다시 잠금 순번(xv)으로 표시.
+   기록 고르기: 입력 시각이 늦은 쪽 → 같으면 다시 잠금 순번이 큰 쪽(같은 입력의 최종 암호문). 오래된 대기본을 늦게 다시 잠가도 더 새 입력을 이기지 않음 */
+/* 3.44.18(S56-01): 사용자 입력마다 편집 번호(e)를 붙이고, 입력 시각(u)은 그 기록의 이전 시각보다 늘 크게(editU) — 보고 고친 입력은 언제나 더 늦은 시각.
+   같은 시각이면: 같은 편집(e 같음)끼리만 다시 잠금 순번(xv)으로 최종본을 고르고, 서로 다른 편집이면 편집 번호로 정해 모든 창 · 팀이 같은 쪽을 고름 */
+const editId=()=>{try{const a=new Uint32Array(2);crypto.getRandomValues(a);return a[0].toString(36)+a[1].toString(36);}catch(e){return Math.random().toString(36).slice(2);}};
+const editU=(...o)=>Math.max(Date.now(),...o.map(x=>x&&x.u?x.u+1:0));
+/* 3.44.19(S57-01): 비교에 진 사본의 암호문으로 빈 칸을 채우는 것은 같은 편집(u · e 같음)의 실제 누락일 때만 — 열쇠를 기다리는 표시(xp)가 있는 대기본이나 다른 편집이면 채우지 않음(이미 지운 값이 되살아나지 않게) */
+/* 3.44.20(S58-01): 채웠으면 변경 수(n)에 넣어, 열쇠 없는 창의 팀 공유 동기화에서도 저장(afterMerge → saveNow)되게 함 */
+const xFill=(b,a,F)=>!!b.x&&!a.x&&!b.xp&&(b.u||0)===(a.u||0)&&(b.e||'')===(a.e||'')&&(b.xv||0)>=(a.xv||0)&&!rvPlain(a,F);
+const recNewer=(b,a)=>{const bu=b.u||0,au=a.u||0;if(bu!==au)return bu>au;if((b.e||'')===(a.e||''))return (b.xv||0)>(a.xv||0);return String(b.e||'')>String(a.e||'');};
 function mergeShare(inc){let n=0;const S=inc.sales||{},M=inc.memo||{};
-  for(const k in S){const h=DB.sales[k]=DB.sales[k]||{};for(const sn in S[k]){const a=h[sn],b=S[k][sn];if(!a||(b.u||0)>(a.u||0)){if(a)ovwNote(k,sn,a,b);h[sn]=b;n++;stouch(k,sn,!!DB.ui.me&&b.by===DB.ui.me);}else if(b.x&&!a.x&&(b.u||0)===(a.u||0)&&!rvPlain(a,RVF.sales)){a.x=b.x;stouch(k,sn,false);}}}
+  for(const k in S){const h=DB.sales[k]=DB.sales[k]||{};for(const sn in S[k]){const a=h[sn],b=S[k][sn];if(!a||recNewer(b,a)){if(a&&(b.u||0)>(a.u||0))ovwNote(k,sn,a,b);h[sn]=b;n++;stouch(k,sn,!!DB.ui.me&&b.by===DB.ui.me);}else if(xFill(b,a,RVF.sales)){a.x=b.x;stouch(k,sn,false);n++;}}}
   for(const k in M){const a=DB.memo[k],b=M[k];if(!a||(b.u||0)>(a.u||0)){DB.memo[k]=b;n++;}}
   const G=inc.grp||{};for(const k in G){const a=DB.grp[k],b=G[k];if(b&&b.u>GRPCLK)GRPCLK=b.u;if(!a||(b.u||0)>(a.u||0)||((b.u||0)===(a.u||0)&&grpTie(b,a))){DB.grp[k]=b;n++;}}   // 저장 시각이 같으면 내용으로 정해 양쪽이 같은 기록을 고름(3.26.4)
-  const T=inc.tgt||{};for(const k in T){const a=DB.tgt[k],b=T[k];if(!a||(b.u||0)>(a.u||0)){DB.tgt[k]=b;n++;}else if(b.x&&!a.x&&(b.u||0)===(a.u||0)&&!rvPlain(a,RVF.tgt))a.x=b.x;}
-  const X=inc.chx||{};for(const k in X){const a=DB.chx[k],b=X[k];if(!a||(b.u||0)>(a.u||0)){DB.chx[k]=b;n++;for(const c in b.stn||{})if(!DB.stn[c]&&b.stn[c])DB.stn[c]=b.stn[c];}else if(b.x&&!a.x&&(b.u||0)===(a.u||0)&&!rvPlain(a,RVF.chx))a.x=b.x;}
+  const T=inc.tgt||{};for(const k in T){const a=DB.tgt[k],b=T[k];if(!a||recNewer(b,a)){DB.tgt[k]=b;n++;}else if(xFill(b,a,RVF.tgt)){a.x=b.x;n++;}}
+  const X=inc.chx||{};for(const k in X){const a=DB.chx[k],b=X[k];if(!a||recNewer(b,a)){DB.chx[k]=b;n++;for(const c in b.stn||{})if(!DB.stn[c]&&b.stn[c])DB.stn[c]=b.stn[c];}else if(xFill(b,a,RVF.chx)){a.x=b.x;n++;}}
   plnInit();for(const c of PLN){const I=inc[c]||{};for(const k in I){const a=DB[c][k],b=I[k];if(c==='opd'&&a&&b&&a.v&&b.v&&!a.del&&!b.del){if(opdUnion(k,a,b))n++;continue;}if(!a||(b.u||0)>(a.u||0)){DB[c][k]=b;n++;}}}n+=mkcMerge(inc.mkc);grpTouch();if(Object.keys(G).length)grpFix();dbBump();return n;}
 function localNewer(file){const S=file.sales||{},M=file.memo||{};
-  for(const k in DB.sales)for(const sn in DB.sales[k]){const b=S[k]&&S[k][sn];if(!b||(DB.sales[k][sn].u||0)>(b.u||0))return true;}
+  for(const k in DB.sales)for(const sn in DB.sales[k]){const b=S[k]&&S[k][sn];if(!b||recNewer(DB.sales[k][sn],b))return true;}
   for(const k in DB.memo){const b=M[k];if(!b||(DB.memo[k].u||0)>(b.u||0))return true;}
   const G=file.grp||{};for(const k in DB.grp){const b=G[k];if(!b||(DB.grp[k].u||0)>(b.u||0))return true;}return false;}
 /* ═════════ 블록 · 인센티브 관리대장 ═════════
@@ -370,8 +381,8 @@ function restoreTrash(src,id){
   if(src==='chx'){const x=DB.chx[id];if(!x)return '찾을 수 없습니다.';delete x.del;if(chxClash(x)){x.del=1;return `같은 날 같은 편명(${x.fn})이 이미 있어 복원하지 못했습니다.`;}chxSave(x);return null;}
   if(src==='usr'){const x=DB.adm.users[id];if(!x)return '찾을 수 없습니다.';if(Object.values(DB.adm.users).some(y=>!y.del&&y.id!==x.id&&y.nm===x.nm))return '같은 이름의 사용자가 이미 있습니다.';delete x.del;x.u=Date.now();return null;}
   const i=(DB.trash||[]).findIndex(x=>x.id===id);if(i<0)return '찾을 수 없습니다.';const T=DB.trash[i],d=T.data;
-  if(T.kind==='pat'){if(!DB.seasons.some(s=>s.id===d.sn))return `${d.sn} 시즌이 없어 복원하지 못했습니다. 시즌을 먼저 만들어 주세요.`;if(DB.pats.some(p=>p.id===d.id))d.id='P'+(++DB.seq);DB.pats.push(d);}
-  else if(T.kind==='season'){if(DB.seasons.some(s=>s.id===d.s.id))return `${d.s.id} 시즌이 이미 있습니다.`;if(DB.seasons.some(s=>d.s.from<=s.to&&d.s.to>=s.from))return '다른 시즌과 날짜가 겹쳐 복원하지 못했습니다.';DB.seasons.push(d.s);DB.seasons.sort((a,b)=>a.from<b.from?-1:1);d.pats.forEach(p=>{if(DB.pats.some(q=>q.id===p.id))p.id='P'+(++DB.seq);DB.pats.push(p);});}
+  if(T.kind==='pat'){if(!DB.seasons.some(s=>s.id===d.sn))return `${d.sn} 시즌이 없어 복원하지 못했습니다. 시즌을 먼저 만들어 주세요.`;if(DB.pats.some(p=>p.id===d.id))d.id='P'+(seqNext());DB.pats.push(d);}
+  else if(T.kind==='season'){if(DB.seasons.some(s=>s.id===d.s.id))return `${d.s.id} 시즌이 이미 있습니다.`;if(DB.seasons.some(s=>d.s.from<=s.to&&d.s.to>=s.from))return '다른 시즌과 날짜가 겹쳐 복원하지 못했습니다.';DB.seasons.push(d.s);DB.seasons.sort((a,b)=>a.from<b.from?-1:1);d.pats.forEach(p=>{if(DB.pats.some(q=>q.id===p.id))p.id='P'+(seqNext());DB.pats.push(p);});}
   else if(T.kind==='tail'){if(DB.tails.some(t=>t.id===d.t.id))return `${d.t.id} 기재가 이미 있습니다.`;DB.tails.push(d.t);(d.blocks||[]).forEach(b=>DB.blocks.push(b));}
   else if(T.kind==='stn'){if(DB.stn[d.code])return `${d.code} 공항이 이미 있습니다.`;DB.stn[d.code]=d.v;}
   else if(T.kind==='view'){let nm=d.name;while(DB.views.some(v=>v.name===nm))nm+=' (복구)';d.name=nm;DB.views.push(d);}
@@ -384,7 +395,7 @@ const KIND={S:'정기',X:'부정기',C:'전세',F:'페리'},KSHORT={X:'부정기
 function chxList(){const o=[];for(const k in DB.chx||{}){const x=DB.chx[k];if(!x.del)o.push(x);}return o;}
 function allPats(){const c=chxList();return c.length?DB.pats.concat(c):DB.pats;}
 function chxNew(o){return Object.assign({id:'X'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),sn:'*',kind:'C',fn:'',fr:'',to:'',dep:600,arr:720,dow:'1234567',ty:'NB',ef:'',et:'',src:'U',cn:'',cs:null,camt:null,cst:'F',memo:''},o);}
-function chxSave(x){x.u=Date.now();if(DB.ui.me)x.by=DB.ui.me;x.stn={};[x.fr,x.to].forEach(c=>{if(DB.stn[c])x.stn[c]=DB.stn[c];});DB.chx[x.id]=x;grpTouch();}
+function chxSave(x){x.u=editU(DB.chx[x.id],x);x.e=editId();delete x.xv;if(DB.ui.me)x.by=DB.ui.me;x.stn={};[x.fr,x.to].forEach(c=>{if(DB.stn[c])x.stn[c]=DB.stn[c];});DB.chx[x.id]=x;grpTouch();}
 function chxDates(x){const o=[];if(!x.ef||!x.et)return o;const a=dnum(x.ef),b=Math.min(dnum(x.et),a+800);for(let d=a;d<=b;d++)if(x.dow.indexOf(String(isoDow(d)))>=0)o.push(dstr(d));return o;}
 /* 같은 편명 · 같은 출발지로 같은 날 뜨는 다른 편이 있는지(기록이 섞이므로 막음) */
 function chxClash(x){const ds=chxDates(x);for(const d of ds){const n=dnum(d),dw=String(isoDow(n));for(const p of allPats()){if(p.id===x.id||p.fn!==x.fn||p.fr!==x.fr||p.dow.indexOf(dw)<0)continue;
@@ -415,6 +426,12 @@ function rngOf(type,ri){const g=DB.rng&&DB.rng[type],r=(g&&g.r)||[];const e=r[(r
 const _rgc={};function rngMsg(t,l,R){const g=rngOf(t.type,R.ri),k=l.from+'-'+l.to,km=_rgc[k]!=null?_rgc[k]:(_rgc[k]=gcKm(l.from,l.to));
   if(g&&km!=null){if(km>g.eff)return `${TYPES[t.type].name} 항속거리 초과 (대권거리 ${Math.round(km).toLocaleString()} km / 기준 ${Math.round(g.eff).toLocaleString()} km · ${g.nm}${g.mg?` · 여유율 ${g.mg}%`:''})`;return null;}
   if(!isWide(t.type)&&R.max&&l.arr0-l.dep0>=R.max)return `B737 비행시간 기준 초과 (비행 ${dur(blk(l))} · 기준 ${dur(R.max)} · 항속거리 미입력)`;return null;}
+/* 3.44.14(S52-01): 새 항목 번호(P · B …) — 여러 창이 같은 번호를 주지 않게, 번호를 쓸 때마다 다른 창에 알리고(BroadcastChannel) 받은 가장 큰 번호 다음부터 씀.
+   그래도 겹치면(거의 같은 순간) 창 사이 합치기(syncMerge)가 한쪽에 새 번호를 줌 */
+let SEQSEEN=0;const SEQBC=(()=>{try{const c=new BroadcastChannel('skydesk-seq');c.onmessage=e=>{const n=+((e.data||{}).n)||0;if(n>SEQSEEN)SEQSEEN=n;};return c;}catch(e){return null;}})();
+const seqSeen=()=>SEQSEEN;
+function seqCast(n){if(n>SEQSEEN)SEQSEEN=n;try{SEQBC&&SEQBC.postMessage({n});}catch(e){}}
+function seqNext(){DB.seq=Math.max(DB.seq||0,SEQSEEN)+1;seqCast(DB.seq);return DB.seq;}
 function plnInit(){for(const c of PLN)if(!DB[c])DB[c]={};}
 /* 슬롯(v3.3) — DB.slt: 슬롯 한 줄 = 공항 · 시즌 · 도착/출발 · 편명 · 현지 시각 · 요일 · 기간 · 상태. '_cal|시즌' = 조정 일정 수정분, '_par' = 사용률 기준 */
 const SLT_ST={P:'준비',R:'신청',K:'배정',O:'조정안',W:'대기',X:'반납',U:'거절'};
@@ -489,7 +506,7 @@ function mergeAdm(inc){if(!inc)return 0;const A=DB.adm=DB.adm||{on:0,u:0,users:{
 /* ═════════ 월 목표 ═════════  DB.tgt['FUK–ICN|2026-12']={lf,rev,pax} */
 const rkOf=(a,b)=>a<b?a+'–'+b:b+'–'+a;
 function tgtOf(l){const t=DB.tgt&&DB.tgt[rkOf(l.from,l.to)+'|'+l.date.slice(0,7)];return t&&t.lf!=null?t.lf:null;}
-function setTgt(rk,ym,patch){const k=rk+'|'+ym,o0=DB.tgt[k],t=DB.tgt[k]=Object.assign({},o0,patch);if(t.x&&RVK&&o0&&RVS.has(o0)&&RVS.get(o0)!=='!')delete t.x;for(const f in patch)if(patch[f]==null)delete t[f];t.u=Date.now();if(DB.ui.me)t.by=DB.ui.me;else delete t.by;}
+function setTgt(rk,ym,patch){const k=rk+'|'+ym,o0=DB.tgt[k],t=DB.tgt[k]=Object.assign({},o0,patch);if(t.x&&RVK&&o0&&RVS.has(o0)&&RVS.get(o0)!=='!')delete t.x;else if(t.x)rvPend(t,Object.keys(patch));for(const f in patch)if(patch[f]==null)delete t[f];t.u=editU(o0);t.e=editId();delete t.xv;if(DB.ui.me)t.by=DB.ui.me;else delete t.by;}
 /* ═════════ 대시보드 집계 ═════════ */
 function aggNew(k){return {k,n:0,seats:0,b:0,tg:0,tgs:0,ly:0,lyb:0,pu:0,g:0,tk:0,rev:0,anc:0,frn:0,frs:0,gt:0,gn:0,ent:0,old:0,smp:0,fl:0,fls:0,fln:0,tgb:0};}
 function aggAdd(a,l,now){a.n++;const gq=grpSum(l);a.gt+=gq.tot;a.gn+=gq.nn;const e=enteredRec(l);if(e&&SF.some(k=>e[k]!=null)){a.ent++;if(e.u&&now-e.u>7*864e5)a.old++;}
@@ -508,7 +525,7 @@ function curve(legs){const ev={};let seats=0,n=0;for(const l of legs){if(l.cnl)c
    사람·컴퓨터마다 자기 파일에만 쓰고(출발 월별로 나눔), 읽을 때 모든 파일을 합침 → 같은 파일을 두 사람이 동시에 쓰는 일이 없음 */
 const safeNm=s=>String(s||'').replace(/[^\w가-힣]/g,'');
 function claimMine(me){let n=0;const f=r=>{if(r&&!r.by){r.by=me;n++;}};for(const k in DB.sales)for(const sn in DB.sales[k])f(DB.sales[k][sn]);for(const k in DB.memo)f(DB.memo[k]);for(const k in DB.grp)f(DB.grp[k]);for(const k in DB.tgt)f(DB.tgt[k]);for(const k in DB.chx)f(DB.chx[k]);plnInit();for(const c of PLN)for(const k in DB[c])f(DB[c][k]);{const R=mkcRecs();for(const k in R)f(R[k]);}if(n){SALL=true;HALL=true;}return n;}
-function hubFiles(me,dev,only){const out={},base=safeNm(me)+'_'+dev,mk=n=>out[n]=out[n]||{type:'tw-hub-data',ver:1,by:me,dev,sales:{},memo:{},grp:{},tgt:{},chx:{},n:0,mu:0,h:0},add=(o,x)=>{o.n++;const u=+x.u||0;if(u>o.mu)o.mu=u;o.h=(o.h+u%2147483647+(x.del?7:0))%2147483647;};   // 3.33.1(S21-02): h = 저장 시각 합(나머지) — 최신 시각이 같아도 한 항목의 시각이 바뀌면 파일 다시 씀
+function hubFiles(me,dev,only){const out={},base=safeNm(me)+'_'+dev,mk=n=>out[n]=out[n]||{type:'tw-hub-data',ver:1,by:me,dev,sales:{},memo:{},grp:{},tgt:{},chx:{},n:0,mu:0,h:0},add=(o,x)=>{o.n++;const u=+x.u||0;if(u>o.mu)o.mu=u;o.h=(o.h+u%2147483647+(x.del?7:0)+(+x.xv||0)%2147483647)%2147483647;};   // 3.33.1(S21-02): h = 저장 시각 합(나머지) — 최신 시각이 같아도 한 항목의 시각이 바뀌면 파일 다시 씀
   // 예약 기록은 「출발 월 × 기준 월」 파일로 나눔 → 오늘 입력한 값은 이번 달 기준 파일(작은 파일)만 다시 씀
   const fname=(dm,sm)=>'입력_'+base+'_'+dm+'_기준'+sm+'.json';
   if(only)for(const p of only){const q=p.split('|');mk(fname(q[0],q[1]));}
@@ -630,7 +647,7 @@ function schApply(D,label){const sn=D.sn,before=DB.pats.filter(p=>p.sn===sn);
   D.newApt.forEach(c=>{if(!DB.stn[c]&&APT[c])DB.stn[c]={n:APT[c][0],z:APT[c][1],kr:APT[c][2]};});
   const pick=r=>({dep:r.dep,arr:r.arr,dow:r.dow,ty:r.ty,ef:r.ef||'',et:r.et||'',src:'I'});
   D.chg.forEach(x=>Object.assign(x.p,pick(x.r)));
-  D.add.forEach(x=>DB.pats.push(Object.assign({id:'P'+(++DB.seq),sn,fn:x.r.fn,fr:x.r.fr,to:x.r.to},pick(x.r))));
+  D.add.forEach(x=>DB.pats.push(Object.assign({id:'P'+(seqNext()),sn,fn:x.r.fn,fr:x.r.fr,to:x.r.to},pick(x.r))));
   const dl=new Set(D.del.map(x=>x.p.id));if(dl.size)DB.pats=DB.pats.filter(p=>!dl.has(p.id));
   return {chg:D.chg.length,add:D.add.length,del:dl.size,apt:D.newApt.length};}
 // 대체편: 같은 구간(원하면 같은 도시 공항 포함)의 앞뒤 편과 잔여석
@@ -643,8 +660,8 @@ function altFlights(l,legs,opt){const O=Object.assign({days:2,city:0},opt||{}),d
 /* ═════════ 4회차: 매출 암호 잠금 ═════════
    매출 · 운임 · 계약 금액 칸만 기록마다 AES-GCM으로 잠가(x) 저장 · 공유한다. 화면 메모리에는 풀린 값이 있고, 저장 · 공유 · 백업으로 나갈 때 평문을 뺀다.
    열쇠(무작위 256비트)는 암호에서 만든 열쇠(PBKDF2-SHA256)로 싸서 DB.adm.rv.wk에 둔다 → 암호를 바꿔도 기록을 다시 잠글 필요가 없다. */
-const RVF={sales:['fr','rev','anc','hx'],chx:['camt'],tgt:['rev']};
-let RVK=null,RVRAW=null;const RVS=new WeakMap();   // RVS: 기록 → 마지막으로 잠그거나 푼 내용('!' = 이 열쇠로 못 풂)
+const RVF={sales:['fr','rev','anc','hx'],chx:['camt'],tgt:['rev']},RVSALL=['fr','rev','anc','hx','camt'];
+let RVK=null,RVRAW=null;let RVS=new WeakMap();const rvReset=()=>{RVS=new WeakMap();};   // RVS: 기록 → 마지막으로 잠그거나 푼 내용('!' = 이 열쇠로 못 풂)
 const rvCfg=()=>(DB.adm&&DB.adm.rv)||null,rvOn=()=>{const r=rvCfg();return !!(r&&r.on);},rvReady=()=>!rvOn()||!!RVK;
 const SUB=()=>(typeof crypto!=='undefined'&&crypto.subtle)||null;
 const b64=u8=>{let t='';for(let i=0;i<u8.length;i++)t+=String.fromCharCode(u8[i]);return btoa(t);},ub64=t=>{const b=atob(t),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;};
@@ -671,19 +688,21 @@ async function rvBatch(jobs){for(let i=0;i<jobs.length;i+=4000)await Promise.all
 // 저장 · 공유 직전에 부름. 열쇠가 있으면 받은 잠긴 값은 풀고 평문은 잠금. 열쇠가 없으면 남의 평문 매출은 삭제하고 내 것은 이 PC에만 둠(pend)
 async function rvPass(){const on=rvOn(),me=DB.ui.me||'',R={sealed:0,opened:0,pend:0,purged:0,fail:0};if(!rvCfg()||!SUB())return R;
   const touch=(k,sn,r)=>{if(k)stouch(k,sn,!!me&&r.by===me);};
-  if(RVK){const jo=[];for(const [r,F,k,sn] of rvRecs())if(r.x&&!RVS.has(r))jo.push(async()=>{try{const sig=new TextDecoder().decode(await rvDec(RVK,r.x)),p=JSON.parse(sig);for(const f of F)if(p[f]!=null)r[f]=p[f];RVS.set(r,sig);R.opened++;}catch(e){RVS.set(r,'!');R.fail++;}});
+  if(RVK){const jo=[];for(const [r,F,k,sn] of rvRecs())if(r.x&&!RVS.has(r))jo.push(async()=>{try{const sig=new TextDecoder().decode(await rvDec(RVK,r.x)),p=JSON.parse(sig),xp=r.xp||[];for(const f of F)if(p[f]!=null&&xp.indexOf(f)<0)r[f]=p[f];RVS.set(r,xp.length?'~'+sig:sig);if(xp.length){const nw=xp.some(f=>r[f]!=null);delete r.xp;if(nw)r.xv=Math.max(Date.now(),(r.xv||0)+1);touch(k,sn,r);}R.opened++;}catch(e){RVS.set(r,'!');delete r.xp;R.fail++;}});
     await rvBatch(jo);const js=[];
     for(const [r,F,k,sn] of rvRecs()){const p=rvPlain(r,F),st=RVS.get(r);
       if(!on){if(r.x&&st!=='!'){delete r.x;RVS.delete(r);touch(k,sn,r);R.opened++;}continue;}
       if(!p){if(r.x&&st&&st!=='!'){delete r.x;RVS.delete(r);touch(k,sn,r);}continue;}
       const sig=JSON.stringify(p);if(r.x&&st===sig)continue;js.push(async()=>{r.x=await rvEnc(RVK,new TextEncoder().encode(sig));RVS.set(r,sig);touch(k,sn,r);R.sealed++;});}
     await rvBatch(js);}
-  else if(on)for(const [r,F,k,sn] of rvRecs()){if(!rvPlain(r,F))continue;if((r.by||'')!==me){for(const f of F)delete r[f];touch(k,sn,r);R.purged++;}else R.pend++;}
+  else if(on)for(const [r,F,k,sn] of rvRecs()){const pl=rvPlain(r,F);if(!pl)continue;if((r.by||'')!==me){for(const f of F)delete r[f];touch(k,sn,r);R.purged++;}else{R.pend++;if(r.x)rvPend(r,Object.keys(pl));}}   // 3.44.16(S54-01): 열쇠 없이 들어온 평문(일괄 입력 · 계약 · 목표 등 어느 경로든)은 열쇠를 기다리는 칸으로 표시
   return R;}
 // 밖으로 나갈 기록(out=공유 · 백업 · 내보내기)과 이 PC 저장용 기록: 잠금이 켜져 있으면 평문 매출을 뺀 사본
+// 열쇠를 기다리는 칸(xp) 표시 — 암호문(x)이 있는 기록에서 열쇠 없이 고치거나 지운 칸
+function rvPend(r,keys){const t=keys.filter(k=>RVSALL.indexOf(k)>=0);if(t.length)r.xp=[...new Set((r.xp||[]).concat(t))];}
 function rvStrip(r,F,out){if(!rvOn())return r;let has=false;for(const f of F)if(r[f]!=null){has=true;break;}if(!has)return r;
   if(!out){const st=RVS.get(r);if(!(RVK&&r.x&&st&&st!=='!'))return r;}   // 열쇠가 없어 잠그지 못한 내 값은 이 PC에 그대로 둬야 잃지 않음
-  const o={};for(const k in r)if(F.indexOf(k)<0)o[k]=r[k];return o;}
+  const o={};for(const k in r)if(F.indexOf(k)<0)o[k]=r[k];if(o.xp){const d=o.xp.filter(f=>r[f]==null);if(d.length)o.xp=d;else delete o.xp;}return o;}
 function rvOutSales(S,out){if(!rvOn())return S;const o={};for(const k in S){const h=S[k],g=o[k]={};for(const sn in h)g[sn]=rvStrip(h[sn],RVF.sales,out);}return o;}
 function rvOutMap(M,F,out){if(!rvOn()||!M)return M;const o={};for(const k in M)o[k]=rvStrip(M[k],F,out);return o;}
 function rvOutData(o,out){return rvOn()?Object.assign({},o,{sales:rvOutSales(o.sales||{},out),chx:rvOutMap(o.chx,RVF.chx,out),tgt:rvOutMap(o.tgt,RVF.tgt,out)}):o;}

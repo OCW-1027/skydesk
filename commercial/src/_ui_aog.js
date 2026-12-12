@@ -61,7 +61,7 @@ function aogCalc(tid,s,e){const fly=legs.find(l=>l.tail===tid&&!l.cnl&&l.dep<s&&
 /* 바차트에 그려 보기 — 한 번의 되돌리기 단위. AOG 블록이 없으면 함께 추가 */
 function aogApply(k){const R=AOG.res;if(!R)return 0;const p=R.P.find(x=>x.k===k);if(!p||!p.ok)return 0;if(lvView()){saveMsg('「실시간으로 보기」에서는 계획을 바꿀 수 없습니다. 바차트 위 「실시간」을 「표시」로 바꾼 뒤 그려 보세요.',true);return 0;}
   begin();const ob=AOG.blk&&DB.blocks.find(b=>b.id===AOG.blk);if(ob&&ob.tail===R.tid&&R.s0!==R.s&&ob.s===R.s0){ob.s=R.s;if(ob.e<R.e)ob.e=R.e;}   // 3.35.2: 블록에서 열고 비행 중 보정을 했으면 그 블록 시작도 도착 시각으로(되돌리기 한 번에 복원)
-  if(!DB.blocks.some(b=>b.tail===R.tid&&b.kind==='AOG'&&b.s<=R.s&&b.e>=R.e)){const id='B'+(++DB.seq);DB.blocks.push({id,tail:R.tid,s:R.s,e:R.e,kind:'AOG',label:'AOG'});}
+  if(!DB.blocks.some(b=>b.tail===R.tid&&b.kind==='AOG'&&b.s<=R.s&&b.e>=R.e)){const id='B'+(seqNext());DB.blocks.push({id,tail:R.tid,s:R.s,e:R.e,kind:'AOG',label:'AOG'});}
   let n=0;for(const x of p.rows){const l=x.l,dt0=l.dep-l.dep0;if(x.act==='swap'){setI(l.id,{t:x.to});n++;}else if(x.act==='cnl'){setI(l.id,{c:1});n++;}else if(x.act==='dly'){setI(l.id,{dt:dt0+x.d});n++;}}
   end();dirty();refresh();return n;}
 /* ── 화면 ── */
