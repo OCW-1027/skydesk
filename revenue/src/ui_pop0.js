@@ -135,5 +135,7 @@ function merge3(b,o,t,p){p=p||'';
   return o;}
 /* v0.20.7: 합친 결과와 함께, 기록 묶음(REC)의 같은 기록을 양쪽이 다르게 바꾼 경로 목록(cf)을 돌려줌 */
 function mergeC(b,o,t){CF=[];try{const m=merge3(b,o,t,'');return {m,cf:CF};}finally{CF=null;}}
-window.RVPOP={pop,on:!!pop,ov:O,merge3,mergeC,reseq,dups,LOGP:Object.keys(LOGS)};
+/* v0.20.13(R51-01): 사본 f가 기준 b 뒤에 남긴 처리 기록이 모두 상태 t에도 있으면 true — t가 이미 f를 이어받은 값(이전 판 탭이 f 뒤에 이어 쓴 사본 등)인지 확인. f에 새 기록이 없으면 false(확인할 수 없음) */
+function logsIn(b,f,t){const nl=newLogs(b||{},f||{},'log');if(!nl.length)return false;const h=new Set((at(t||{},'log')||[]).map(e=>JSON.stringify(e)));return nl.every(e=>h.has(JSON.stringify(e)));}
+window.RVPOP={pop,on:!!pop,ov:O,merge3,mergeC,reseq,dups,logsIn,LOGP:Object.keys(LOGS)};
 })();

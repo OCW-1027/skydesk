@@ -1095,6 +1095,35 @@ with sync_playwright() as p:
     nf=t1.count('확정하지 못했습니다')+t1.count('저장소를 읽지 못해')+t1.count('저장하지 못했습니다');q1=c4.evaluate(QA,'R50-04 새 판')
     d4.close();UNSTALE(a4);UNSTALE(b4);UNSTALE(c4);a4.evaluate("UI.sync()");a4.evaluate("UI.saveWait()")
     ok(f1==[True,'330000'] and nf==1 and '이 탭에서 확정하지 못했습니다' in t1 and q1['amt']==[],'R50-04 잠금 없는 탭에서 자동 저장이 그 자리에서 거절돼도 제출은 실행하지 않고 양식 · 입력 유지 · 안내 한 번 '+json.dumps([f1,t1,q1['amt']],ensure_ascii=False))
+    # ── GPT 51차 조치(v0.20.13) ── R51-01: 이전 판 탭이 판매(F1) 뒤 이어서 취소 · 추가 판매(F2)를 저장 — 이 탭이 F1을 저장 단계에 맡긴 채 떠나도, 복구(부팅 · 열려 있던 탭)가 F2를 고르면 F1을 다시 합치지 않음
+    def R51(var,path):
+        global a4,b4,c4
+        tag=f'R51 {var}-{path}'
+        SYNC3();STALE(b4,'sync');GVF(a4,tag+' 새 판 100',100000);a4.click(GVS);a4.evaluate("UI.saveWait()");a4.wait_for_timeout(300)
+        e0=pg4('ac-gv');bal0=e0.evaluate(BAL)-0;q0=e0.evaluate(QA,'R51');e0.close();a4.close();c4.close()
+        o4=None
+        if path=='열린 탭':o4=pg4('ac-gv');STALE(o4,'sync')   # 열려 있던 탭(사본에는 반응하지 않게 멈춤 — 남은 저장 알림에만 반응해 일반 저장으로 복구)
+        OLDSELL(tag+' 구판 220',220000);F1=b4.evaluate(f"localStorage.getItem('{KEY}')")
+        if var=='취소':OLDCANCEL(tag+' 구판 220')
+        else:OLDSELL(tag+' 구판 440',440000)
+        h4=cx4.new_page();h4.goto(f'http://127.0.0.1:{PORT}/vela_master.json');HOLD(h4)
+        b4.evaluate("o=>UI.__sync(JSON.parse(o))",F1);WAITOK(b4,"UI.pend()>0");pj=None
+        b4.goto('about:blank');h4.wait_for_function(PN+">0",timeout=20000);pj=h4.evaluate("(()=>{const k=Object.keys(localStorage).find(k=>k.startsWith('sdr-pend-'));const j=JSON.parse(localStorage.getItem(k));return !!(j.fo&&j.fo.n==null);})()")
+        if o4:o4.wait_for_function("navigator.locks.query().then(s=>s.pending.filter(x=>x.name==='sdr-state-v5-save').length>=1)",timeout=20000)
+        RELEASE()
+        if o4:WAITOK(o4,PN+"===0");o4.evaluate("UI.saveWait()");o4.wait_for_timeout(300)
+        else:
+            e4=pg4('ac-gv');WAITOK(e4,PN+"===0");e4.wait_for_timeout(500);e4.close()
+        f4=pg4('ac-gv');q1=f4.evaluate(QA,tag+' 구판');qa=f4.evaluate(QA,'R51');bal1=f4.evaluate(BAL)-0;pn=f4.evaluate(PN);vr=f4.evaluate(VER)
+        sc=f4.evaluate("t=>document.querySelector('#pg').innerText.split(t).length-1",tag+' 구판')
+        for q in list(cx4.pages):q.close()
+        a4=pg4();b4=pg4();c4=pg4()
+        return pj,q1,qa['logs']-q0['logs'],bal1-bal0,pn,vr,sc
+    for var,path in (('취소','부팅'),('취소','열린 탭'),('추가','부팅')):
+        pj,q1,dl,db,pn,vr,sc=R51(var,path)
+        want=([],1,0,0) if var=='취소' else ([220000,440000],2,660000,2)
+        ok(pj and q1['amt']==want[0] and dl==want[1] and abs(abs(db)-want[2])<1 and pn==0 and vr and sc==want[3],
+           f'R51-01 이전 판 탭이 판매 뒤 이어서 {var}한 최신 사본을 {path} 복구가 고름 — 남은 저장의 앞 사본(fo)을 다시 합치지 않음(판매 {want[0]} · 처리 기록 +{want[1]} · 선수금 {want[2]:,}) '+json.dumps([pj,q1['amt'],dl,db,pn,vr,sc],ensure_ascii=False))
     for q in list(cx4.pages):q.close()
     cx4.close()
     # R41-05: 원래 창 저장이 1.5초를 넘어도 새 창 안내와 원래 창 이동이 맞음 / 새 창이 취소한 요청은 열지 않음

@@ -156,4 +156,7 @@ ok(M({clk:0},{clk:1},{clk:4}).clk===4&&M({},{clk:1},{clk:4}).clk===4,'R39-04 처
  ok(Q(m.m.log.map(x=>x.m))===Q(['판매 GV-2612-903','판매 GV-2612-904','판매 GV-2612-905 (GV-2612-904 다음)']),'R49-02 처리 기록 번호는 원래 문구에서 한 번만 바뀜(연쇄 치환 없음)');
  const o2=J(b);o2.ops.seq.GVS=3;o2.ops.gv['GV-2612-902']={amt:5,buyer:'a'};o2.ops.gv['GV-2612-903']={amt:6,buyer:'b'};const t2=J(b);t2.ops.seq.GVS=2;t2.ops.gv['GV-2612-902']={amt:7,buyer:'c'};
  const m2=MC(b,RS(b,J(o2),t2).o,t2);ok(m2.cf.length===0&&Object.keys(m2.m.ops.gv).length===4&&m2.m.ops.gv['GV-2612-903'].buyer==='a'&&m2.m.ops.gv['GV-2612-904'].buyer==='b','R49-02 연속 번호(902 · 903 → 903 · 904)도 둘 다 남음');}
+// v0.20.13(R51-01): logsIn — 최신 사본이 앞 사본을 이어받았는지(앞 사본이 남긴 처리 기록이 모두 있음)
+{const LI=w.RVPOP.logsIn;const G={log:[{t:1,m:'a'}]},F1={log:[{t:1,m:'a'},{t:2,m:'판매 220,000원'}]},F2={log:[{t:1,m:'a'},{t:2,m:'판매 220,000원'},{t:3,m:'판매 취소'}]},X={log:[{t:1,m:'a'},{t:9,m:'다른 판매'}]};
+ ok(LI(G,F1,F2)===true&&LI(G,F1,X)===false&&LI(G,G,F2)===false&&LI(G,F1,G)===false,'R51-01 logsIn: 이어 쓴 사본은 true · 따로 쓴 사본은 false · 새 기록이 없으면 false(확인할 수 없음)');}
 console.log(F?'FAIL '+F:'ALL PASS');process.exit(F?1:0);

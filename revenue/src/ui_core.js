@@ -145,10 +145,15 @@ function absorb(st){const done=[];let n=0,ch=0;try{const pd=Array.isArray(st.pd)
     const lg=Array.isArray(st.leg)?st.leg:null,G=st.g||null;
     /* v0.20.12(R50-01): 화면은 바꾸지 않고 저장 단계에 맡긴 이전 판 사본(fo) — 지금 확정 기록에서 이어 쓴 값(세대 표시 ≥ 확정 세대 · 목록에 없음)이면 확정 기록을 출발점으로 합침(일반 저장의 사본 판정과 같은 조건) */
     if(j.fo&&lg&&G&&G.S){const F=j.fo;if(F&&F.S&&F.asof===ASOF&&F.rev&&F.n==null&&lg.indexOf(F.rev)<0&&sG(F)!=null&&sG(F)>=(G.n||0)){
-      const r4=mergeIn(clone(G.S),clone(F.S),st.S,null);if(!r4.cf.length&&!r4.dup.length){st.S=r4.m;lg.push(F.rev);st.rev='pend';n++;}}}
+      /* v0.20.13(R51-01): 합칠 상태(st.S)가 이미 그 사본을 이어받았으면(이전 판 탭이 그 뒤 이어 쓴 최신 사본을 골랐음 — 그 사본이 남긴 처리 기록이 모두 있음) 다시 합치지 않음 · 목록에만 적음.
+         이전: 따로 합쳐, 최신 사본에서 취소한 판매가 새 번호로 되살아나거나 같은 판매가 두 번 남았음 */
+      if(window.RVPOP.logsIn(G.S,F.S,st.S)){lg.push(F.rev);}
+      else{const r4=mergeIn(clone(G.S),clone(F.S),st.S,null);if(!r4.cf.length&&!r4.dup.length){st.S=r4.m;lg.push(F.rev);st.rev='pend';n++;}}}}
     /* R50-02: 사본 표지가 있어도 목록 보존 범위 밖(확인할 수 없음)이면 이미 반영된 것으로 봄 */
     const fold=!!(j.fr&&lg&&lg.indexOf(j.fr)<0&&G&&j.fg!=null&&j.fg<(G.n||0)&&(lg.length>=LEGMAX||j.fg<gLgd(G)));
-    const fa=!!(j.fr&&j.fb&&lg&&(lg.indexOf(j.fr)>=0||fold)),f0=j.fb?JSON.parse(j.fb):null;
+    /* R51-01: 화면이 받아들인 사본(fr · fb)도 — 합칠 상태가 그 사본을 이미 이어받았으면 사본을 출발점으로(이 탭의 변경분만) */
+    const fcont=!!(j.fr&&j.fb&&lg&&lg.indexOf(j.fr)<0&&!fold&&window.RVPOP.logsIn(JSON.parse(j.base),JSON.parse(j.fb),st.S));
+    const fa=!!(j.fr&&j.fb&&lg&&(lg.indexOf(j.fr)>=0||fold||fcont)),f0=j.fb?JSON.parse(j.fb):null;
     const r3=mergeIn(JSON.parse(fa?j.fb:j.base),j.S,st.S,f0);if(r3.cf.length||r3.dup.length)continue;
     st.S=r3.m;st.rev='pend';n++;if(j.fr&&lg&&!fold&&lg.indexOf(j.fr)<0)lg.push(j.fr);}
   trimPd(pd);}catch(e){}return {done,n,ch};}
@@ -260,10 +265,12 @@ function prep(opt,r){let o=r.o?clone(r.o):null;
   /* v0.20.12(R50-02): 목록에 없어도, 그 사본이 지금 확정 세대보다 오래됐고 목록이 이미 잘려 나간 범위(목록이 가득 참 · 세대 표시 < 보존 하한)라면 반영 여부를 확인할 수 없음 —
      새 건으로 다시 넣지 않고 「이미 반영된 것」처럼 사본을 출발점으로 삼음(이 탭의 변경분만 합침) */
   const fadOld=!!(FAD&&!opt.reset&&!fadIn&&r.g&&FAD.g!=null&&FAD.g<(r.g.n||0)&&((Array.isArray(r.gl)&&r.gl.length>=LEGMAX)||FAD.g<gLgd(r.g)));
+  /* v0.20.13(R51-01): 잠금 안에서 고른 기준(o)이 이 화면이 받아들인 사본과 다른 이전 판 사본이고, 그 사본을 이미 이어받았으면(처리 기록이 모두 있음) 받아들인 사본을 출발점으로 */
+  const fadCont=!!(FAD&&!opt.reset&&!fadIn&&!fadOld&&r.foreign&&o&&o.S&&FAD.rev!==(o.rev||null)&&BASE!=null&&window.RVPOP.logsIn(JSON.parse(BASE),JSON.parse(FAD.js),o.S));
   if(!opt.reset&&(o.rev||null)!==REV&&BASE!=null){   /* 다른 탭이 먼저 저장 → 합침 */
     /* v0.20.10: 이 탭 화면이 이미 받아들인 바로 그 이전 판 사본이 기준(o)이면, 합치기의 출발점도 그 사본(이 탭 상태 = 그 사본 + 이 탭의 처리) — 확정 기록을 출발점으로 삼으면 그 사본의 새 건을 양쪽이 따로 만든 것으로 보게 됨 */
     /* v0.20.11(R49-01): 그 사본이 이미 확정 기록에 들어갔으면(다른 탭이 먼저 반영) 역시 그 사본이 출발점 — 이 탭의 변경분만 합침. 이전: 이 탭이 아는 확정본에서 합쳐, 같은 판매를 한 번 더 확정하거나 그사이 취소한 판매를 되살렸음 */
-    const b3=fadIn||fadOld||(r.foreign&&FAD&&FAD.rev===(o.rev||null))?JSON.parse(FAD.js):JSON.parse(BASE);
+    const b3=fadIn||fadOld||fadCont||(r.foreign&&FAD&&FAD.rev===(o.rev||null))?JSON.parse(FAD.js):JSON.parse(BASE);
     const th=clone(parseS(o));if(!r.foreign)thJ=canon(th);
     const r3=mergeIn(b3,JSON.parse(MINE),th,FAD?JSON.parse(FAD.js):null);
     if(r3.cf.length){c.rej='conflict';c.cf=r3.cf;return c;}   /* ⑤ 같은 기록을 다른 탭이 먼저 바꿈 */
