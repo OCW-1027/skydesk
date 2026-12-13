@@ -1,4 +1,4 @@
-# 3.46.0 그룹웨어 홈 · 결재(문서함 · 목록 · 미리보기) — 가상 자료로 열어 보기(PC 넓은 화면 · 휴대폰), 미리보기에서 의견 · 승인, 가로 스크롤 · 단추 줄바꿈 · 오류 없음
+# 3.46.0 통합 홈(홈 + 그룹웨어 홈) · 결재(문서함 · 목록 · 미리보기) — 가상 자료로 열어 보기(PC 넓은 화면 · 휴대폰), 미리보기에서 의견 · 승인, 가로 스크롤 · 단추 줄바꿈 · 오류 없음
 import asyncio,json,os,re,subprocess,time,urllib.request,urllib.parse
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8797;URL=f'http://localhost:{PORT}/'
@@ -26,13 +26,15 @@ async def main():
             async def layout(pg,tag,sel):
                 r=await pg.evaluate("""(sel)=>{const sw=document.documentElement.scrollWidth,iw=innerWidth,bt=[...document.querySelectorAll(sel+' .btn,'+sel+' .wkpick,'+sel+' .gwnav button')].filter(x=>x.offsetParent).filter(x=>{const w=document.createTreeWalker(x,NodeFilter.SHOW_TEXT);let n,tops=[];while(n=w.nextNode()){if(!n.nodeValue.trim())continue;const r=document.createRange();r.selectNodeContents(n);for(const q of r.getClientRects())tops.push(q.top);}return tops.length&&Math.max(...tops)-Math.min(...tops)>6;}).map(x=>x.textContent.trim());return {sw,iw,wrap:bt}}""",sel)
                 chk(r['sw']<=r['iw'] and not r['wrap'],f'{tag}: 가로 스크롤 없음 · 단추 글자 줄바꿈 없음',r)
-            A=await open_as(cka,1440,900,'gw');await A.wait_for_selector('#gwHome .gwkpi')
-            h=await A.evaluate("({hi:document.querySelector('#gwHome h2').textContent,k:[...document.querySelectorAll('#gwHome .gwk')].map(x=>x.querySelector('.gwkn').textContent+' '+x.querySelector('.gwkl').textContent),c:[...document.querySelectorAll('#gwHome .gwcard h3')].map(x=>x.firstChild.textContent),f:[...document.querySelectorAll('#gwHome .gwform b')].map(x=>x.textContent),a:document.querySelector('#gwHome .gwcard .gwhr b')?.textContent})")
-            chk(h['hi']=='안녕하세요, 오창우님' and h['k'][0]=='1 결재 대기' and len(h['c'])==4 and '품의서' in h['f'] and '단체' in (h['a'] or ''),'홈: 인사 · 숫자 타일 4개(결재할 문서 1) · 결재할 문서 · 내가 올린 문서 · 자주 쓰는 양식 · 확인할 사규',h)
-            await layout(A,'홈 PC','#pGw');await A.screenshot(path=os.path.join(HERE,'shot144_home.png'))
-            await A.click('#gwHome .gwk:has-text("결재 대기")');await A.wait_for_selector('#gwList .gwrow',timeout=20000)
+            A=await open_as(cka,1440,900,'gw');await A.wait_for_function("document.querySelector('#pTodo:not([hidden])')&&[...document.querySelectorAll('#tdGrid .hmi')].some(x=>x.textContent.includes('계약 처리'))",timeout=30000)
+            h=await A.evaluate("({hi:document.getElementById('hxHi').textContent,tab:!!document.querySelector('#tabs [data-tab=gw]'),chips:[...document.querySelectorAll('#tdGrid .hxchip')].map(x=>x.textContent),rows:[...document.querySelectorAll('#tdGrid .hmi')].slice(0,3).map(x=>x.innerText.replace(/\\s+/g,' ')),kpi:[...document.querySelectorAll('#hmKpi .hmk span')].map(x=>x.textContent),side:[...document.querySelectorAll('#hmSide h4')].map(x=>x.firstChild.textContent.trim()),nt:document.getElementById('hxNt').textContent,nw:!document.getElementById('hxNew').hidden})")
+            chk(h['hi'].startswith('오창우님, 오늘 처리할 일') and not h['tab'] and any(c.startswith('결재 · 계약') for c in h['chips']) and '계약 처리' in h['rows'][0] and any('결재 대기' in r for r in h['rows']) and '결재 · 계약' in h['kpi'] and '처리할 일' in h['kpi'] and h['side'][:3]==['오늘 · 다가오는 일정','바로 작성','전사 공지'] and '공지' in h['nt'] and h['nw'],'통합 홈: 「그룹웨어 홈」 탭 없음(go gw → 홈) · 인사 · 처리할 일에 계약 · 결재가 운항 항목과 함께 · 결재 · 계약 숫자 · 일정 · 바로 작성 · 공지',h)
+            await A.click('#tdGrid [data-hx="f"][data-v="gw"]');await A.wait_for_timeout(300);g=await A.evaluate("[...document.querySelectorAll('#tdGrid .hmi .hmc')].map(x=>x.textContent)")
+            chk(g and all(x in ('계약 처리','결재 대기','열람 확인','회람 · 후결','수신 문서','자원 예약 승인') for x in g),'처리할 일 칩 「결재 · 계약」: 그룹웨어 항목만',g)
+            await A.click('#tdGrid [data-hx="f"][data-v="all"]');await layout(A,'통합 홈 PC','#pTodo');await A.screenshot(path=os.path.join(HERE,'shot144_home.png'),full_page=True)
+            await A.click('#hmKpi [data-hk="gw"]');await A.wait_for_selector('#gwList .gwrow',timeout=20000)
             s=await A.evaluate("({ttl:document.getElementById('gwTtl').textContent,cur:document.querySelector('.gwnav [aria-current=true]').textContent,rows:[...document.querySelectorAll('#gwList .gwrow b')].map(x=>x.textContent),pv:!document.getElementById('gwPv').hidden})")
-            chk(s['ttl']=='결재 대기' and s['rows'] and s['pv'],'타일 → 결재 화면의 「결재할 문서」 상자, 넓은 화면은 미리보기 판이 옆에',s)
+            chk(s['ttl']=='결재 대기' and s['rows'] and s['pv'],'홈 「결재 · 계약」 칸 → 결재 화면의 「결재할 문서」 상자, 넓은 화면은 미리보기 판이 옆에',s)
             await A.click('#gwList .gwrb');await A.wait_for_selector('#gwPv .gwdoc',timeout=20000)
             d=await A.evaluate("({h:document.querySelector('#gwPv h2').textContent,steps:[...document.querySelectorAll('#gwPv .gwstep li')].map(x=>x.className+'|'+x.querySelector('.gwsw').textContent),act:!!document.querySelector('#gwPv .gwact'),fl:[...document.querySelectorAll('#gwPv .gwdl dt')].map(x=>x.textContent)})")
             chk(d['act'] and len(d['steps'])>=2 and any('cur' in x for x in d['steps']) and d['steps'][0].startswith('s-ok'),'미리보기: 제목 · 진행 단계(기안 → 지금 차례 표시) · 승인/반려 칸',d)
@@ -48,7 +50,7 @@ async def main():
             r=await A.evaluate("({t:document.getElementById('gwTtl').textContent,e:document.getElementById('gwList').textContent.slice(0,200)})");chk(r['t']=='발신 대장' and '불러오는' not in r['e'],'문서함 바꾸기(결재한 · 기안한 · 회람 · 부서 · 임시 · 대장)',r)
             await A.click('.gwnav [data-box="done"]');await A.wait_for_timeout(900);await A.fill('#gwQ','없는제목xyz');await A.wait_for_timeout(200);e=await A.inner_text('#gwList');chk('해당 문서가 없습니다' in e,'찾기: 맞는 문서가 없으면 빈 안내',e[:80])
             await layout(A,'결재 PC','#pWk')
-            M=await open_as(cka,390,844,'gw');await M.wait_for_selector('#gwHome .gwkpi');await layout(M,'홈 휴대폰','#pGw');await M.screenshot(path=os.path.join(HERE,'shot144_m_home.png'),full_page=True)
+            M=await open_as(cka,390,844,'todo');await M.wait_for_function("[...document.querySelectorAll('#tdGrid .hmi')].some(x=>x.textContent.includes('계약 처리'))",timeout=30000);await layout(M,'통합 홈 휴대폰','#pTodo');await M.screenshot(path=os.path.join(HERE,'shot144_m_home.png'),full_page=True)
             await M.evaluate("go('wk')");await M.wait_for_timeout(800);await M.click('.gwnav [data-box="done"]');await M.wait_for_selector('#gwList .gwrow',timeout=20000);await layout(M,'결재 휴대폰','#pWk')
             pv=await M.evaluate("document.getElementById('gwPv').hidden");await M.click('#gwList .gwrb');await M.wait_for_timeout(1200);dl=await M.evaluate("!!document.querySelector('#mgDlg:not([hidden]) .gwdoc .gwstep')")
             chk(pv and dl,'휴대폰: 미리보기 판 없이 문서는 창으로 열림',[pv,dl]);await M.screenshot(path=os.path.join(HERE,'shot144_m_apv.png'))

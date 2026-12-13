@@ -42,9 +42,11 @@ async function wxDcFill(l){const box=$('stDcWx');if(!box||!l)return;const ic=wxI
 
 /* ── 홈 ── */
 const HMCAT={nn:['노네임 마감 임박',2,'sal'],lv:['실시간 결항 · 지연',2,'ops'],wx:['기상 위험',1,'ops'],dc:['지연 코드 미입력',1,'ops'],gap:['목표 미달',1,'sal'],fc:['최종 예약률 목표 미달 예상',1,'sal'],gdl:['단체 · 인센티브 기한',1,'sal'],drop:['예약률 급락',1,'sal'],sl:['슬롯 조정 일정',1,'pln'],rt:['정기 업무 기한',1,'ops'],ql:['자격 · 출입증 만료',1,'ops'],old:['갱신 필요',0,'sal'],spa:['경쟁사 증편',0,'pln'],spd:['공급 자료 확인',0,'pln'],act:['조치 기한 지남',1,'all'],fs:['운임 조사 미입력',0,'sal'],cx:['부정기 · 전세 협의',0,'sal'],ovw:['내 입력 수정됨',0,'all'],bud:['사업계획 미달 · 초과',1,'pln'],nr:['스케줄에 없는 자사 편',1,'all']};
-const HMSV=['참고','주의','긴급'],HMROLE={all:'전체',sal:'영업',ops:'운송',pln:'기획'};
-const hmRole=()=>HMROLE[u().hmRole]?u().hmRole:'all';
-const hmOk=c=>{if(hmCfg().off[c])return false;const r=hmRole();return r==='all'||HMCAT[c][2]===r||HMCAT[c][2]==='all';};
+const HMSV=['참고','주의','긴급'],HMROLE={me:'내 업무',all:'전체',sal:'영업',ops:'운송',pln:'기획'};
+const hmRoleRaw=()=>HMROLE[u().hmRole]?u().hmRole:'all';
+/* 3.46.0 「내 업무」: 소속 부서로 영업 · 운송 · 기획을 고름(해당 없으면 전체) */
+const hmRole=()=>{const r=hmRoleRaw();if(r!=='me')return r;const d=((typeof GS!=='undefined'&&GS.on&&GS.me&&GS.me.dept)||(typeof meUser==='function'&&meUser()&&meUser().dept)||'');return /영업|지점|판매/.test(d)?'sal':/운항|공항|운송|정비|승무|통제/.test(d)?'ops':/기획|전략/.test(d)?'pln':'all';};
+const hmOk=c=>{if(hmCfg().off[c])return false;const r=hmRole(),g=HMCAT[c][2];return r==='all'||g===r||g==='all'||g==='gw';};
 function hmItems(T,W){const I=[],fl=l=>`<b class="mono">${esc(l.fn)}</b> <span class="mono">${l.from}–${l.to}</span> ${l.date.slice(5)}`,D=d=>d===0?'오늘':'D-'+d;
   const bt=(a,t)=>`<button class="btn sm" ${a}>${t}</button>`,add=(c,t,b,sv,k)=>{if(hmOk(c))I.push({c,sv:sv!=null?sv:hmSvOf(c),t,b,k:k||'',ak:typeof actKey==='function'?actKey(c,t,b):''});};
   (T.nn||[]).forEach(x=>add('nn',`${fl(x.l)} · 노네임 ${x.s}석 · ${esc(x.nm)} · ${D(x.d)}`,bt(`data-tg="${esc(x.l.id)}"`,'블록 창'),null,x.l.date));
@@ -68,6 +70,7 @@ function hmItems(T,W){const I=[],fl=l=>`<b class="mono">${esc(l.fn)}</b> <span c
   if(lvMode()&&typeof lvMissGroups==='function'&&lvCfg().src!=='demo'){const G=lvMissGroups(),rg=G.filter(g=>!g.chg);G.filter(g=>!g.chg).slice(0,4).forEach(g=>add('nr',`<b class="mono">${esc(g.fn)}</b> ${esc(g.fr)}–${esc(g.to)} · 실시간 수집에만 있음(${g.dl.map(d=>d.slice(5)).join(', ')}) — 신규 취항 · 시각 변경이면 스케줄에 입력해 주세요`,bt('data-tnr="1"','스케줄에 넣기'),null,g.dl[0]));if(rg.length>4)add('nr',`그 밖에 ${rg.length-4}개 노선`,bt('data-tnr="1"','목록'),0,rg[4].dl[0]);}
   (typeof mgBudAlerts==='function'?mgBudAlerts():[]).forEach(y=>add('bud',`<b>${esc(y.u.nm)}</b>${y.u.kd?' '+esc(y.u.kd):''} · ${+y.ym.slice(5)}월(마감) ${y.k==='r'?`매출 목표 미달 ${trSgn(y.p,0)}%(${mgMil(y.d)}백만 원)`:y.k==='c'?`비용 예산 초과 ${trSgn(y.p,0)}%(+${mgMil(y.d)}백만 원)`:`예산 없는 비용 집행 ${mgMil(y.d)}백만 원`}${y.u.smp?' (예시)':''}`,bt(`data-tbud="${y.ym}" data-tbu="${esc(y.u.id)}"`,'계획 대비'),y.k==='nb'||Math.abs(y.p)>=2*mgCfg().th?2:null,y.ym));
   (T.ovw||[]).forEach(o=>{const p=o.k.split('|');add('ovw',`<b class="mono">${esc(p[0])}</b> ${p[1].slice(5)} 입력을 ${esc(o.by)} 님이 수정`,bt(`data-oh="${esc(o.k)}"`,'이력'));});
+  if(typeof hxItems==='function')hxItems().forEach(x=>{if(hmOk(x.c))I.push(x);});
   return I.sort((a,b)=>b.sv-a.sv||(a.k||'9').localeCompare(b.k||'9'));}
 function hmKpi(st,T,W){const t0=today(),d0=dnum(t0),L=genLegs((d0-1)*1440,(d0+15)*1440).filter(l=>!l.cnl&&l.kind!=='F'&&(!st||l.from===st||l.to===st)),LT=L.filter(l=>l.date===t0);
   let ot='–',ots='실시간 자료를 켜면 계산',dl='–',dls='';
@@ -78,13 +81,16 @@ function hmKpi(st,T,W){const t0=today(),d0=dnum(t0),L=genLegs((d0-1)*1440,(d0+15
   const K=[['오늘 운항',LT.length+'편',st?st+' 출발 · 도착':'전체 공항','stn',src.stn,'운항 편'],['출발 정시율',ot,ots,'stn',src.ot,'출발 정시율'],['지연 · 결항',dl,dls,'live',src.ot,''],
     ['14일 예약률',A.lf!=null?Math.round(A.lf)+'%':'–',A.tgd!=null?`목표 ${A.tgd>=0?'+':'−'}${Math.abs(Math.round(A.tgd))}%p`:'목표 미입력','dash',src.lf,'예약률'],
     ['기상 위험',wr.length?wr.slice(0,3).map(w=>w.ap).join(' · '):WX.d?'없음':'–',WX.d?`${wr.filter(w=>w.lv===2).length}곳 위험 · ${wr.filter(w=>w.lv===1).length}곳 주의`:WX.err?'기상 자료 없음':'불러오는 중','wx',src.wx,''],
-    ['확인 필요',it.length+'건',`긴급 ${it.filter(x=>x.sv===2).length} · 주의 ${it.filter(x=>x.sv===1).length}`,'list','','']];
+    ...(typeof hxNum==='function'&&hxNum()?[['결재 · 계약',hxNum().n+'건',`결재 ${hxNum().a} · 계약 ${hxNum().c}`,'gw','','']]:[]),
+    ['처리할 일',it.length+'건',`긴급 ${it.filter(x=>x.sv===2).length} · 주의 ${it.filter(x=>x.sv===1).length}`,'list','','']];
   $('hmKpi').innerHTML=K.map(k=>`<button class="hmk ${k[3]==='wx'&&wr.some(w=>w.lv===2)?'w2':k[3]==='wx'&&wr.length?'w1':''}" data-hk="${k[3]}"${k[5]&&typeof kdTip==='function'?` title="${esc(kdTip(k[5]))}"`:''}><span>${k[0]}</span><b>${esc(k[1])}</b><small>${esc(k[2])}</small>${k[4]?`<i class="hmsrc">${esc(k[4])}</i>`:''}</button>`).join('');return it;}
 function hmSide(st,T,W){const t0=today(),now=Math.floor(Date.now()/60000),S=[];
   const nx=genLegs(now-60,now+240).filter(l=>!l.cnl&&l.kind!=='F'&&l.dep0>=now-5&&l.dep0<=now+180&&(!st||l.from===st)).sort((a,b)=>a.dep0-b.dep0).slice(0,6);
   S.push(`<div class="hmbox"><h4>다음 3시간 출발 <span class="msg">현지 시각</span></h4>${nx.length?nx.map(l=>{const o=lvMode()&&LV.recs[l.id],d=o?lvDelay(o):0;return `<div class="hmr"><span class="mono">${hm(l.dep0,sOff(l.from,l.dep0)).replace(/^(\d\d)(\d\d)$/,'$1:$2')}</span> <b class="mono">${esc(l.fn)}</b> <span class="mono">${l.from}–${l.to}</span> <span class="${o&&o.st==='CNL'||d>=otpMin()?'ngc':'msg'}">${o&&o.st==='CNL'?'결항':d>=otpMin()?'지연 +'+d+'분':o?(LVS[o.st]||'예정'):''}</span></div>`;}).join(''):'<p class="msg">3시간 안에 출발하는 편이 없습니다.</p>'}</div>`);
   const ev=[...(T.sl||[]).map(y=>[y.date,`${y.sn} ${SLT_CALN[y.k]}`]),...(T.cx||[]).map(y=>[y.x.ef,`${KIND[y.x.kind]} ${y.x.fn} 첫 운항`])].sort((a,b)=>a[0].localeCompare(b[0])).slice(0,4);
-  S.push(`<div class="hmbox"><h4>다가오는 일정</h4>${ev.length?ev.map(e=>`<div class="hmr"><span class="mono">${e[0].slice(5)}</span> ${esc(e[1])}</div>`).join(''):'<p class="msg">30일 안의 일정이 없습니다.</p>'}</div>`);
+  const ev2=[...(typeof hxEvents==='function'?hxEvents():[]),...ev].sort((a,b)=>a[0].localeCompare(b[0])||(b[2]||0)-(a[2]||0)).slice(0,6);
+  S.unshift(`<div class="hmbox hxcal"><h4>오늘 · 다가오는 일정${typeof hxOn==='function'&&hxOn()?' <button class="btn sm" data-hx="res">자원 예약</button>':''}</h4>${ev2.length?ev2.map(e=>`<div class="hmr"><span class="mono${e[0]===t0?' hxtoday':''}">${e[0]===t0?'오늘':e[0].slice(5)}</span> ${esc(e[1])}</div>`).join(''):'<p class="msg">30일 안의 일정이 없습니다.</p>'}</div>`);
+  if(typeof hxSideBoxes==='function'){const hb=hxSideBoxes();if(hb)S.splice(1,0,hb);}
   const dm=typeof demSummary==='function'?demSummary():null,sp=(T.spa||[]).length;
   S.push(`<div class="hmbox"><h4>시장 · 수요</h4>${dm?`<div class="hmr">${esc(dm)}</div>`:''}<div class="hmr">경쟁사 증편 · 신규(자사 노선, 최근 7일) ${sp}건</div><div class="hmr"><button class="btn sm" data-hk="dem">수요 지표 보기</button></div></div>`);
   const ws=(W||[]).slice(0,6);
@@ -96,11 +102,14 @@ function renderTodo(){if(canPage('sup')&&typeof MSUP!=='undefined'&&!MSUP.idx&&!
   if(typeof demLoad==='function')demLoad().then(ch=>{if(ch&&!$('pTodo').hidden)renderTodo();});
   const sel=$('tdStn');if(!sel.options.length||sel.dataset.n!==String(Object.keys(DB.stn).length)){sel.innerHTML=$('enStn').innerHTML;sel.dataset.n=String(Object.keys(DB.stn).length);}
   sel.value=todoStnDef();$('tdFirst').checked=homePg()==='todo';const st=sel.value,T=todoCalc(st),t0=today();todoBadge(T);
-  $('hmRole').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===hmRole())));
+  $('hmRole').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===hmRoleRaw())));
   const W=WX.d?wxAps(st):[],it=hmKpi(st,T,W);
-  $('tdDate').textContent=`${t0} (${DOWK[isoDow(dnum(t0))]}) · ${st?st+' 노선':'전체 공항'}${hmRole()!=='all'?' · '+HMROLE[hmRole()]+' 보기':''}`;
-  const N=8,all=td.more.all,sh=all?it:it.slice(0,N),zero=Object.keys(HMCAT).filter(c=>hmOk(c)&&!it.some(x=>x.c===c)&&(c!=='wx'||WX.d)&&(c!=='sl'||canPage('slot'))&&(c!=='spa'||canPage('sup'))&&(c!=='spd'||canPage('sup'))&&(c!=='fs'||canPage('fare'))&&(!['lv','dc'].includes(c)||lvMode())&&(c!=='rt'||(canPage('rtk')&&rtkAll('').length>0))&&(c!=='bud'||(canPage('bud')&&canRev()&&mgHasBud()))&&(c!=='nr'||(lvMode()&&lvCfg().src!=='demo'))&&(c!=='ql'||(canPage('sft')&&sfAll('emp|').some(e=>(e.sx&&Object.keys(e.sx).length)||e.ps))));
-  $('tdGrid').innerHTML=`<div class="hmhd"><h3>확인 필요 <span class="tcn">${it.length}</span></h3>${it.length>N?`<button class="btn sm" data-more="all">${all?'접기':`나머지 ${it.length-N}건`}</button>`:''}</div>`
+  $('tdDate').textContent=`${t0} (${DOWK[isoDow(dnum(t0))]}) · ${st?st+' 노선':'전체 공항'}${hmRoleRaw()!=='all'?' · '+HMROLE[hmRoleRaw()]+' 보기':''}`;
+  if(typeof hxOn==='function'&&hxOn()&&!HX.busy&&(!HX.gw||Date.now()-HX.at>30e3))hxLoad();
+  const hxG=c=>{const g=HMCAT[c][2];return g==='gw'?'gw':g;},fN=k=>k==='all'?it.length:it.filter(x=>hxG(x.c)===k).length,itF=HX.f==='all'?it:it.filter(x=>hxG(x.c)===HX.f);
+  if(typeof hxCover==='function')hxCover(it.length);
+  const N=8,all=td.more.all,sh=all?itF:itF.slice(0,N),zero=Object.keys(HMCAT).filter(c=>hmOk(c)&&!it.some(x=>x.c===c)&&(c!=='wx'||WX.d)&&(c!=='sl'||canPage('slot'))&&(c!=='spa'||canPage('sup'))&&(c!=='spd'||canPage('sup'))&&(c!=='fs'||canPage('fare'))&&(!['lv','dc'].includes(c)||lvMode())&&(c!=='rt'||(canPage('rtk')&&rtkAll('').length>0))&&(c!=='bud'||(canPage('bud')&&canRev()&&mgHasBud()))&&(c!=='nr'||(lvMode()&&lvCfg().src!=='demo'))&&(HMCAT[c][2]!=='gw'||(typeof HX!=='undefined'&&!!HX.gw))&&(c!=='ql'||(canPage('sft')&&sfAll('emp|').some(e=>(e.sx&&Object.keys(e.sx).length)||e.ps))));
+  $('tdGrid').innerHTML=`<div class="hmhd"><h3>처리할 일 <span class="tcn">${it.length}</span></h3><div class="hxfc">${Object.keys(HXF).filter(k=>k==='all'||fN(k)).map(k=>`<button class="hxchip" data-hx="f" data-v="${k}" aria-pressed="${HX.f===k}">${HXF[k]} ${fN(k)}</button>`).join('')}</div>${itF.length>N?`<button class="btn sm" data-more="all">${all?'접기':`나머지 ${itF.length-N}건`}</button>`:''}</div>`
     +(sh.length?sh.map(x=>`<div class="hmi"><span class="hmsv s${x.sv}">${HMSV[x.sv]}</span><span class="hmc">${HMCAT[x.c][0]}</span><span class="hmt">${x.t}${typeof actChip==='function'?actChip(x.ak):''}</span><span class="hma">${x.b}${x.ak&&typeof actBtn==='function'?actBtn(x):''}</span></div>`).join(''):'<p class="msg hmok">확인할 항목이 없습니다.</p>')
     +(zero.length?`<div class="hmz"><span class="msg">이상 없음</span>${zero.map(c=>`<span class="hmzc">${HMCAT[c][0]}</span>`).join('')}</div>`:'')
     +(T.none&&hmOk('old')?`<div class="hmz"><span class="msg">14일 이내 출발 편 중 예약 미입력 ${T.none.toLocaleString()}편</span> <button class="btn sm" id="tdNone">입력 현황 조회</button></div>`:'');
@@ -112,7 +121,7 @@ function hmWire(){wxCfgWire();$('hmRole').addEventListener('click',e=>{const b=e
     if(k==='list'){$('tdGrid').scrollIntoView({block:'start',behavior:'smooth'});return;}
     if(k==='wx'){const w=(WX.d?wxAps($('tdStn').value):[]).find(x=>x.lv)||null;go('stn');if(w&&DB.stn[w.ap]){$('stSel').value=w.ap;renderStn();}return;}
     if(k==='dem'){MK.demOpen=1;go('mkt');setTimeout(()=>{const c=$('mkDem');if(c)c.scrollIntoView({block:'start'});},600);return;}
-    if(k==='dash'){go('dash');return;}if(k==='stn'){const st=$('tdStn').value;go('stn');if(st&&DB.stn[st]){$('stSel').value=st;renderStn();}return;}if(k==='live'){go('live');return;}});
+    if(k==='dash'){go('dash');return;}if(k==='gw'){GW.box='apv';go('wk');return;}if(k==='stn'){const st=$('tdStn').value;go('stn');if(st&&DB.stn[st]){$('stSel').value=st;renderStn();}return;}if(k==='live'){go('live');return;}});
   $('hmBrief').addEventListener('click',()=>brfOpen());$('brfClose').onclick=brfClose;$('brfCopy').onclick=async()=>{const ok=await clip(BRF.txt);$('brfMsg').textContent=ok===false?'이 화면에서는 복사할 수 없습니다.':'복사했습니다. 메일 · 메신저에 붙여 넣으세요.';};
   $('brfPrint').onclick=()=>{const w=window.open('','_blank');if(!w){$('brfMsg').textContent='팝업이 막혀 인쇄 창을 열지 못했습니다.';return;}w.document.write(`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>아침 브리핑</title><style>body{font-family:'IBM Plex Sans KR',sans-serif;margin:16mm;font-size:12pt;line-height:1.7;color:#111}h1{font-size:16pt;margin:0 0 4px}.s{color:#555;font-size:10pt;margin-bottom:10px}h2{font-size:12.5pt;margin:12px 0 2px;border-bottom:1px solid #ccc}ul{margin:2px 0 0 18px;padding:0}footer{margin-top:14px;font-size:9pt;color:#666}</style></head><body>${$('brfBody').innerHTML}<footer>SkyDesk · © ac-note.com</footer></body></html>`);w.document.close();w.focus();setTimeout(()=>w.print(),300);};}
 

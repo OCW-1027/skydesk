@@ -1185,7 +1185,7 @@ async function apvSettle(R, docId, no) {
     const r = await db.prepare(`UPDATE apv_docs SET st='rej', u=? WHERE id=? AND st='run' AND cur=?`).bind(t, docId, no).run(); if (!r.meta || !r.meta.changes) return false;
     await db.prepare(`UPDATE apv_acts SET st='skip', t=? WHERE doc=? AND st='wait'`).bind(t, docId).run(); await apvCards(R, d, no);
     const w = await db.prepare(`SELECT nm FROM users WHERE id=?`).bind(rj.act_uid || rj.uid).first();
-    await apvNotify(R, d.by_uid, d, 'rej', [`${w ? w.nm : ''}님이 ${s.kind === 'agr' ? '반대' : '반려'}했습니다.`, rj.memo ? '사유: ' + rj.memo : '', '고쳐서 다시 올릴 수 있습니다.'], `apv:${docId}:end`); return true;
+    await apvNotify(R, d.by_uid, d, 'rej', [`${w ? w.nm : ''}님이 반려했습니다.`, rj.memo ? '사유: ' + rj.memo : '', '고쳐서 다시 올릴 수 있습니다.'], `apv:${docId}:end`); return true;
   }
   const fin = s.rule === 'any' ? acts.some(a => a.st === 'ok' || a.st === 'rej') : !acts.some(a => a.st === 'wait'); if (!fin) return false;
   const last = no >= S.length, r = last ? await db.prepare(`UPDATE apv_docs SET st='done', u=? WHERE id=? AND st='run' AND cur=?`).bind(t, docId, no).run() : await db.prepare(`UPDATE apv_docs SET cur=?, u=? WHERE id=? AND st='run' AND cur=?`).bind(no + 1, t, docId, no).run();
@@ -1295,7 +1295,7 @@ async function apvAct(R, id) {
   const u = R.me, b = R.body, act = b.act === 'ok' ? 'ok' : b.act === 'rej' ? 'rej' : '', memo = typeof b.memo === 'string' ? b.memo.replace(/\r\n?/g, '\n').trim().slice(0, 500) : '', t = now();
   const d = await apvNow(R.db, id); if (!d || !(await apvCanRead(R, d))) return apvGone(R, d);
   if (u.role === 'V') return E('조회 권한으로는 결재를 처리할 수 없습니다.', 403);
-  if (!act) return E('처리 종류가 맞지 않습니다.'); if (act === 'rej' && !memo) return E('반려 · 반대 사유를 입력해 주세요.');
+  if (!act) return E('처리 종류가 맞지 않습니다.'); if (act === 'rej' && !memo) return E('반려 사유를 입력해 주세요.');
   if (d.st !== 'run') { await apvHeal(R, d); return E('이미 끝난 문서입니다.', 409); }
   /* 3.45.8(S67-02): 카드 · 화면이 보고 있던 단계(no)가 지금 단계와 다르면 처리하지 않음 — 앞 단계의 남은 카드를 눌렀는데 다음 단계의 대신 처리로 반영되는 일을 막음. no를 보내지 않는 예전 카드는 그대로 */
   if (b.no != null && b.no !== '' && Number(b.no) !== d.cur) { await apvHeal(R, d); return E('그 단계는 이미 지나갔습니다. 문서를 다시 열어 확인해 주세요.', 409); }

@@ -15,7 +15,7 @@ async function gInit(){if(!/^https?:$/.test(location.protocol))return;
   try{navSync();}catch(e){}gCfgInfo();if(!$('pgMsg').hidden)msgRender();msgBadge();}
 async function gStart(me){gApi('GET','saved').then(r=>{if(r.ok)GS.saved=new Set((r.msgs||[]).map(x=>x.id));});GS.me=me;GS.on=true;GS.msg='';GS.ev=0;GS.cv='';GS.photoK='';gLookApply();gCfgInfo();GS.msgs={};GS.loaded={};GS.un={};GS.rd={};MSG.c='';MSG.th='';await gSync();gLoop();}
 function gLost(msg){GS.on=false;GS.me=null;clearTimeout(GS.tm);GS.msg=msg||'';GS.photoK='';gLookApply();gCfgInfo();if(!$('pgMsg').hidden)msgRender();msgBadge();}
-async function gLogout(){if(!gSrv())return;clearTimeout(GS.tm);if(GS.on||GS.me)await gApi('POST','logout');GS.on=false;GS.me=null;GS.msgs={};GS.chans=[];GS.users=[];GS.pres={};GS.photoK='';gLookApply();gCfgInfo();msgBadge();if(!$('pgMsg').hidden)msgRender();}
+async function gLogout(){if(!gSrv())return;clearTimeout(GS.tm);if(GS.on||GS.me)await gApi('POST','logout');GS.on=false;GS.me=null;if(window.__gadm){window.__gadm=false;try{navSync();}catch(e){}}GS.msgs={};GS.chans=[];GS.users=[];GS.pres={};GS.photoK='';gLookApply();gCfgInfo();msgBadge();if(!$('pgMsg').hidden)msgRender();}
 /* SkyDesk 로그인에 성공하면 같은 ID · 비밀번호로 Garrula에도 로그인해 봄(비밀번호가 같으면 한 번 로그인으로 둘 다) */
 async function gAutoLogin(lid,pw,keep){try{let n=0;while(!GS.cfg&&n++<20)await new Promise(r=>setTimeout(r,250));if(!gSrv()||GS.on||!lid||!pw)return;
   const r=await gApi('POST','login',{lid,pw,keep:!!keep});if(r.ok&&r.me){GS.me=r.me;if(!r.me.must_change)await gStart(r.me);else if(!$('pgMsg').hidden)msgRender();}
@@ -30,7 +30,7 @@ function gNotify(m){const c=GS.chans.find(x=>x.id===m.ch);if(!c)return;if(c.k===
 async function gSync(){if(!GS.on||GS.busy)return;GS.busy=1;let ch=false;
   try{const open=!$('pgMsg').hidden?MSG.c:'',r=await gApi('GET',`sync?ev=${GS.ev}&cv=${gE(GS.cv)}${open?'&open='+gE(open):''}&idle=${gIdle()?1:0}`);if(!r.ok||!GS.on)return;
     if(r.on){const k=JSON.stringify(r.on);if(k!==GS.presK){GS.pres=r.on;GS.presK=k;ch=true;}}
-    if(r.chans){GS.me=r.me;GS.users=r.users||[];GS.chans=r.chans;GS.depts=r.depts||[];GS.links=r.links||'';if(r.emv!==GS.emv){GS.emv=r.emv;gApi('GET','emoji').then(e=>{if(e.ok){GS.emoji=e.emoji||[];if(!$('pgMsg').hidden)msgRender();}});}GS.un={};r.chans.forEach(c=>GS.un[c.id]=c.un||0);GS.demo=r.demo;GS.apv=r.apv||{todo:0};GS.cv=r.cv;ch=true;if(MSG.view==='apv')apvLoad();   /* 3차: 결재가 바뀌면 서버가 cv를 올림 → 결재함 목록도 다시 */
+    if(r.chans){GS.me=r.me;{const ad=!!(r.me&&(r.me.role==='A'||r.me.mk));if(ad!==!!window.__gadm){window.__gadm=ad;try{navSync();}catch(e){}}if(typeof hxPing==='function')hxPing();}GS.users=r.users||[];GS.chans=r.chans;GS.depts=r.depts||[];GS.links=r.links||'';if(r.emv!==GS.emv){GS.emv=r.emv;gApi('GET','emoji').then(e=>{if(e.ok){GS.emoji=e.emoji||[];if(!$('pgMsg').hidden)msgRender();}});}GS.un={};r.chans.forEach(c=>GS.un[c.id]=c.un||0);GS.demo=r.demo;GS.apv=r.apv||{todo:0};GS.cv=r.cv;ch=true;if(MSG.view==='apv')apvLoad();   /* 3차: 결재가 바뀌면 서버가 cv를 올림 → 결재함 목록도 다시 */
       for(const id in GS.msgs){const p=GS.msgs[id],u=GS.users.find(x=>x.id===p.by);if(u)p.nm=u.nm;}}
     const first=!GS.ev;
     for(const m of r.msgs||[]){const old=GS.msgs[m.id];GS.msgs[m.id]=gMap(m);ch=true;

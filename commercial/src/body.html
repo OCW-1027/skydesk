@@ -80,7 +80,6 @@
   <nav class="tabs" id="tabs" role="tablist" aria-label="작업 화면">
     <button role="tab" data-tab="todo" data-g="home" id="tabTodo">홈<span class="tcnt" id="todoN" hidden></span></button>
     <button role="tab" data-tab="msg" data-g="msg" id="tabMsg">Garrula<span class="tcnt" id="msgN" hidden></span></button>
-    <button role="tab" data-tab="gw" data-g="wk" id="tabGw">그룹웨어 홈</button>
     <button role="tab" data-tab="wk" data-g="wk" id="tabWk">결재<span class="tcnt" id="wkN" hidden></span></button>
     <button role="tab" data-tab="rq" data-g="wk" id="tabRq">기안</button>
     <button role="tab" data-tab="gd" data-g="wk" id="tabGd">사규 · 매뉴얼</button>
@@ -109,6 +108,7 @@
     <button role="tab" data-tab="cfg" data-g="ref" id="tabCfg">설정</button>
     <button role="tab" data-tab="itg" data-g="ref" id="tabItg">연계 현황</button>
     <button role="tab" data-tab="adm" data-g="ref" id="tabAdm">관리자</button>
+    <button role="tab" data-tab="acl" data-g="ref" id="tabAcl">권한 관리</button>
   </nav>
 </header>
 <div class="wrap">
@@ -162,11 +162,12 @@
 
 
   <section class="page" id="pTodo" hidden>
-    <div class="hmtop"><div class="pghead"><h2>홈</h2><span id="tdDate"></span></div>
-      <div class="fields tdbar"><label class="fld"><span>담당 공항</span><select id="tdStn"></select></label>
-        <div class="seg" id="hmRole" role="group" aria-label="보기"><button data-v="all">전체</button><button data-v="sal">영업</button><button data-v="ops">운송</button><button data-v="pln">기획</button></div>
-        <button class="btn pri" id="hmBrief">아침 브리핑</button>
-        <label class="chk"><input type="checkbox" id="tdFirst"> 프로그램을 열면 홈부터 보기</label><span class="msg" id="tdMsg"></span></div></div>
+    <div class="hmtop hxcov"><svg class="hxsky" viewBox="0 0 1200 240" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><g fill="none" stroke="#3b82f6" stroke-width="1.4" stroke-dasharray="5 7"><path d="M700 200 Q 860 40 1080 110"/><path d="M700 200 Q 930 160 1160 200"/><path d="M700 200 Q 800 80 930 50"/></g><g fill="#93c5fd"><circle cx="700" cy="200" r="5"/><circle cx="1080" cy="110" r="4"/><circle cx="1160" cy="200" r="4"/><circle cx="930" cy="50" r="4"/></g></svg>
+      <div class="pghead hxhead"><span id="tdDate"></span><h2 id="hxHi">홈</h2><a class="hxnt" id="hxNt" href="#" data-hx="msg" hidden></a></div>
+      <div class="hxctl"><div class="fields tdbar"><label class="fld"><span>담당 공항</span><select id="tdStn"></select></label>
+        <div class="seg" id="hmRole" role="group" aria-label="보기"><button data-v="me">내 업무</button><button data-v="sal">영업</button><button data-v="ops">운송</button><button data-v="pln">기획</button><button data-v="all">전체</button></div></div>
+        <div class="hxbtns"><button class="btn pri" id="hxNew" data-hx="new" hidden>기안</button><button class="btn" id="hmBrief">아침 브리핑</button>
+        <label class="chk"><input type="checkbox" id="tdFirst"> 프로그램을 열면 홈부터 보기</label><span class="msg" id="tdMsg"></span></div></div></div>
     <div class="hmkpi" id="hmKpi"></div>
     <div class="hmmain"><div class="hmcol"><div class="hmlist" id="tdGrid"></div><div class="hmlist hmact" id="hmAct"></div></div><div class="hmside" id="hmSide"></div></div>
   </section>
@@ -179,6 +180,10 @@
   <section class="page" id="pCt" hidden>
     <div class="gwlay"><aside class="gwside" id="ctSide"></aside>
       <div class="gwmain"><div class="gwhd"><h2 id="ctTtl">계약</h2><div class="rsbar ctbar" id="ctBar"></div></div><div id="ctMain"></div></div></div>
+  </section>
+  <section class="page" id="pAcl" hidden>
+    <div class="gwlay"><aside class="gwside" id="acSide"></aside>
+      <div class="gwmain"><div class="gwhd"><h2 id="acTtl">권한 관리</h2><div class="rsbar" id="acBar"></div></div><div id="acMain"></div></div></div>
   </section>
   <section class="page" id="pRs" hidden>
     <div class="gwlay"><aside class="gwside" id="rsSide"></aside>
