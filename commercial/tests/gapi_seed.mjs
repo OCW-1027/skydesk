@@ -1,0 +1,63 @@
+// 판 14: 벨라에어 가상 자료(다시 넣기 · 빼기) — 새 시스템 자료가 들어가고, 규정에 맞고, 빼면 가상 자료만 사라지는지. 실행: node tests/gapi_seed.mjs
+import { fileURLToPath } from 'node:url'; import fs from 'node:fs'; import path from 'node:path'; import { DatabaseSync } from 'node:sqlite';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const FN = process.env.G_FN || path.join(ROOT, 'server', 'garrula_api.js'), tmp = '/tmp/garrula_seed_' + process.pid + '.mjs'; fs.writeFileSync(tmp, fs.readFileSync(FN, 'utf8'));
+const { onRequest } = await import(tmp), T = onRequest._t;
+const sq = new DatabaseSync(':memory:'), norm = a => a.map(v => v === undefined ? null : typeof v === 'boolean' ? (v ? 1 : 0) : v);
+class St { constructor(sql, args) { this.sql = sql; this.args = args || []; } bind(...a) { return new St(this.sql, norm(a)); }
+  async first() { const r = sq.prepare(this.sql).get(...this.args); return r === undefined ? null : { ...r }; }
+  async all() { return { results: sq.prepare(this.sql).all(...this.args).map(r => ({ ...r })) }; }
+  async run() { const r = sq.prepare(this.sql).run(...this.args); return { meta: { changes: Number(r.changes) } }; } }
+let BQ = Promise.resolve();
+const GDB = { prepare: s => new St(s), batch(list) { const run = async () => { sq.exec('BEGIN'); try { const o = []; for (const s of list) o.push(await s.run()); sq.exec('COMMIT'); return o; } catch (e) { sq.exec('ROLLBACK'); throw e; } }; const p = BQ.then(run, run); BQ = p.catch(() => { }); return p; } };
+const env = { GDB }, O = 'https://g.test';
+async function raw(S, m, p, body, hdr) {
+  const h = Object.assign({ 'CF-Connecting-IP': '10.0.0.' + (S ? S.n : 9) }, S && S.ck ? { Cookie: S.ck } : {}, m === 'GET' ? {} : { 'X-G': '1', Origin: O, 'Content-Type': 'application/json' }, hdr || {});
+  const r = await onRequest({ request: new Request(O + '/api/g/' + p, { method: m, headers: h, body: m === 'GET' ? undefined : typeof body === 'string' ? body : JSON.stringify(body || {}) }), env, waitUntil: () => { } });
+  const sc = r.headers.get('Set-Cookie'); if (sc && S) { const mm = /gs=([0-9a-f]{64})/.exec(sc); if (mm) S.ck = 'gs=' + mm[1]; } return r;
+}
+async function call(S, m, p, body) { const r = await raw(S, m, p, body); let j = {}; try { j = await r.json(); } catch (e) { } return [r.status, j]; }
+let OKN = 0; const BAD = [];
+const ck = (c, m, x) => { console.log((c ? 'ok   ' : 'FAIL ') + m + (c || x === undefined ? '' : ' ' + JSON.stringify(x).slice(0, 700))); if (c) OKN++; else BAD.push(m); };
+let sn = 1; const S = () => ({ n: sn++, ck: '' });
+const MK = S(); let [st, j] = await call(MK, 'POST', 'setup', { lid: 'maker', nm: '사장님', pw: 'Maker-pass-01', dept: '경영지원팀' }); MK.id = sq.prepare(`SELECT id FROM users WHERE lid='maker'`).get().id;
+async function mkUser(lid, nm, dept, role) { const [s1, r] = await call(MK, 'POST', 'admin/users', { lid, nm, dept, role: role || 'E' }); if (s1 !== 200) throw new Error('user ' + lid + JSON.stringify(r)); const U = S(); await call(U, 'POST', 'login', { lid, pw: r.tmp }); const [s2] = await call(U, 'POST', 'pw', { old: r.tmp, pw: 'New-pass-' + lid + '-9' }); if (s2 !== 200) throw new Error('pw ' + lid); U.id = sq.prepare(`SELECT id FROM users WHERE lid=?`).get(lid).id; U.nm = nm; return U; }
+/* 실제 직원 RL(객실팀)과 그 사람의 실제 자료 — 가상 자료를 넣고 빼도 그대로여야 함 */
+const RL = await mkUser('rl', '실제 직원', '객실팀'); sq.prepare(`UPDATE users SET dept='영업기획팀' WHERE id=?`).run(MK.id);
+sq.prepare(`INSERT INTO depts(nm, hq, head, ord, u) VALUES('객실팀', '운항본부', '', 0, ?) ON CONFLICT(nm) DO NOTHING`).run(Date.now());
+sq.prepare(`INSERT INTO hr_emp(uid, eno, join_d, job, base, st, u) VALUES(?, 'R0001', '2020-01-01', 'cc', 'ICN', 'on', 1)`).run(RL.id); sq.prepare(`INSERT INTO cr_crew(uid, rnk, types, u) VALUES(?, 'CC', '[]', 1)`).run(RL.id);
+sq.prepare(`INSERT INTO pay_emp(uid, ym, data, by_uid, t) VALUES(?, '2020-01', '{"base":3000000}', 'x', 1)`).run(RL.id); sq.prepare(`INSERT INTO wk_close(ym, st, by_uid, t) VALUES('2020-01', 'closed', ?, 1)`).run(MK.id); sq.prepare(`INSERT INTO wk_duties(id, uid, kind, s, e, src, st, ym, by_uid, t, u) VALUES('real1', ?, 'sh', 1, 2, 'att', 'done', '2020-01', 'x', 1, 1)`).run(RL.id);
+const n1 = (sql, ...a) => sq.prepare(sql).get(...a).n, cnt = t => n1(`SELECT COUNT(*) n FROM ${t}`), get = p => call(MK, 'GET', p);
+const H = 3600e3, D = 864e5, TZ = 9 * H, today0 = Math.floor((Date.now() + TZ) / D) * D - TZ, nowD = new Date(Date.now() + TZ), PY = nowD.getUTCMonth() === 0 ? nowD.getUTCFullYear() - 1 : nowD.getUTCFullYear(), PM = nowD.getUTCMonth() === 0 ? 12 : nowD.getUTCMonth(), ymP = `${PY}-${String(PM).padStart(2, '0')}`;
+const TABLES = ['hr_emp', 'hr_moves', 'cr_crew', 'cr_pairs', 'wk_duties', 'wk_month', 'wk_close', 'pay_emp', 'pay_runs', 'pay_slips', 'doc_pages', 'doc_vers', 'doc_reads', 'gw_circ', 'acl', 'apv_docs', 'users', 'depts'], snap = () => Object.fromEntries(TABLES.map(t => [t, cnt(t)]));
+const before = snap();
+
+/* 1. 넣기 */
+[st] = await call(MK, 'POST', 'admin/seed'); const s1 = snap();
+ck(st === 200 && n1(`SELECT COUNT(*) n FROM users WHERE demo=1`) === 39 && n1(`SELECT COUNT(*) n FROM hr_emp WHERE uid IN (SELECT id FROM users WHERE demo=1)`) === 39 && n1(`SELECT COUNT(*) n FROM cr_crew WHERE uid IN (SELECT id FROM users WHERE demo=1)`) === 16 && s1.cr_pairs > 40 && s1.pay_slips === 39 && s1.doc_pages === 3, '다시 넣기: 가상 직원 39명(승무원 16명 · 대표 포함) · 인사 카드 · 승무원 명부 · 근무 묶음 · 급여 명세 39건 · 문서 3쪽', s1);
+[st, j] = await get('hr/list'); const [, jc] = await get('crew/people'), [, jp] = await get(`crew/pairs?from=${today0}&to=${today0 + 14 * D}`);
+ck(j.rows.filter(x => x.eno.startsWith('VD')).length === 39 && j.rows.find(x => x.nm === '서강우').job === 'fc' && jc.rows.length === 17 && jc.rows.filter(x => x.rank === 'CAP').length === 3 && jp.rows.length >= 20 && jp.rows.some(x => x.crew.length === 5) && jp.rows.some(x => x.crew.length === 2), '인사 목록 · 승무원 명부(가상 16명 + 실제 1명)에 가상 직원이 보임 · 앞으로 2주 근무 묶음(오전은 5명 모두, 오후는 객실 자리가 빔)', [j.rows.length, jc.rows.length, jp.rows.length]);
+
+/* 2. 가상 승무원 근무가 규정에 맞음 · 휴가 겹침 한 건 */
+[st, j] = await get(`crew/check?from=${today0 - 40 * D}&to=${today0 + 14 * D}`); const viol = j.rows.flatMap(r => r.findings.filter(f => f.sev === 'v').map(f => r.nm + ' ' + f.code + ' ' + f.msg)), clash = j.rows.filter(r => r.clash.length);
+ck(st === 200 && viol.length === 0 && clash.length === 1 && clash[0].clash[0].kind === 'lv' && j.rows.find(r => r.nm === '서강우').stat.ft28 > 0, '점검표: 가상 승무원 근무에 규정 위반 없음 · 승인된 휴가와 공지된 근무가 겹치는 한 건만(확인용)', [viol.slice(0, 5), clash.map(r => r.nm)]);
+const B1 = jp.rows.find(x => x.crew.length === 2); [st, j] = await get(`crew/cand?pair=${B1.id}&pos=PUR`); ck(st === 200 && j.rows.length >= 1 && j.rows.some(x => x.ok === 1), '빈 사무장 자리에 추천 인원이 나옴(규정 통과자)', [st, j.rows && j.rows.map(x => [x.nm, x.ok])]);
+
+/* 3. 지난달 근무 기록 마감 · 급여 공개 */
+[st, j] = await get('wk/month?ym=' + ymP); const [, jr] = await get('pay/runs'), R1 = jr.rows.find(r => r.ym === ymP), [, jd] = await get('pay/runs/' + (R1 && R1.id));
+const capS = jd.slips && jd.slips.find(s => s.nm === '서강우'), pS = jd.slips && jd.slips.find(s => s.nm === '서지우');
+ck(j.closed === 1 && j.rows.length >= 17 && R1 && R1.st === 'open' && R1.n === 39 && jd.slips.reduce((x, s) => x + s.net, 0) === R1.net && capS.res.items.some(i => i.k === 'flt' && i.amt > 0) && pS.res.items.some(i => i.k === 'ot' && i.amt > 0) && pS.res.items.some(i => i.k === 'hol' && i.amt > 0), '지난달: 근무 기록 마감(가상 직원 집계) · 급여 확정 · 공개 — 기장은 비행수당, 공항 직원은 연장 · 휴일 수당이 계산됨', [j.closed, j.rows.length, R1, capS && capS.res.items, pS && pS.res.items]);
+
+/* 4. 그룹웨어 · 문서 공간 · 할 일 */
+[st, j] = await get('gw/todo'); const [, jb] = await get('gw/box?k=circ'), [, jdp] = await get('gw/box?k=dept&dept=' + encodeURIComponent('영업기획팀')), [, ja] = await get('apv/docs?box=todo'), [, jdoc] = await get('doc/pages?space=ds_manual'), [, jg] = await get('gw/admin');
+ck(j.circ === 1 && j.doc === 2 && j.apv === 1 && jb.rows.length === 1 && jb.rows[0].doc.ttl === '동계 성수기 근무 협조 요청' && n1(`SELECT COUNT(*) n FROM apv_docs WHERE ttl='1월 일본 노선 판촉물 제작' AND sec='open' AND st='done' AND jeon=1 AND dept='영업기획팀'`) === 1 && ja.docs.length === 1 && jdoc.rows.length === 1 && jg.top.startsWith('b_') && jg.codes.find(c => c.dept === '영업기획팀').code === '영기', '할 일: 결재 1 · 회람 1 · 확인할 문서 2 / 부서 문서함에 공개 품의서 · 교범 쪽 · 최종 결재권자(가상 대표) · 부서 약호', [j, jb.rows.length, ja.docs.length]);
+[st, j] = await call(MK, 'POST', 'apv/docs', { form: 'f_pum', ttl: '대형 구매', body: { why: { b: [{ t: 'p', x: ['x'] }] }, items: [{ nm: '장비', amt: 60000000 }] } }); ck(st === 200 && j.doc.steps.map(x => x.acts[0].uid).join() === 'b_P01,b_P19,b_P39', '5,000만 원 품의서는 팀장 → 본부장 → 대표이사(가상)까지(가상 조직에는 재무팀이 없어 합의는 빠짐)', [st, j.doc && j.doc.steps.map(s => s.kind + ':' + s.acts.map(a => a.uid))]);
+
+/* 5. 다시 넣어도 겹쳐 쌓이지 않음 */
+[st] = await call(MK, 'POST', 'admin/seed'); const s2 = snap(); ck(st === 200 && ['hr_emp', 'cr_crew', 'cr_pairs', 'pay_slips', 'doc_pages', 'users'].every(t => s2[t] === s1[t]), '다시 넣기를 또 눌러도 같은 양(먼저 지우고 넣음)', [s1, s2]);
+
+/* 6. 빼기: 가상 자료만 사라지고 실제 자료는 그대로 */
+[st] = await call(MK, 'POST', 'admin/unseed'); const s3 = snap(), left = TABLES.filter(t => s3[t] !== before[t] && !['apv_docs', 'acl'].includes(t));
+ck(st === 200 && left.length === 0 && n1(`SELECT COUNT(*) n FROM wk_duties WHERE id='real1'`) === 1 && n1(`SELECT COUNT(*) n FROM pay_emp WHERE uid=?`, RL.id) === 1 && n1(`SELECT COUNT(*) n FROM cr_crew WHERE uid=?`, RL.id) === 1 && n1(`SELECT COUNT(*) n FROM wk_close WHERE ym=?`, ymP) === 0 && n1(`SELECT COUNT(*) n FROM settings WHERE k='gw_top' AND v<>''`) === 0 && n1(`SELECT COUNT(*) n FROM acl WHERE who LIKE 'b_%'`) === 0, '빼기: 새 시스템의 가상 자료가 모두 사라짐(달 마감 · 최종 결재권자 · 권한 포함) · 실제 직원의 인사 · 근무 · 급여 기준은 그대로', [left, before, s3]);
+ck(n1(`SELECT COUNT(*) n FROM apv_docs WHERE by_uid=?`, MK.id) === 0 && n1(`SELECT COUNT(*) n FROM msgs WHERE card LIKE '%"k":"gw"%'`) === 0, '가상 결재자가 들어 있던 내 문서와 가상 회람 카드도 함께 지워짐');
+console.log(`\n== gapi_seed: ${OKN} ok / ${BAD.length} FAIL`, BAD); process.exit(BAD.length ? 1 : 0);
