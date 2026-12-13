@@ -119,6 +119,7 @@ function DOC_SEED_SQL() { return [['ds_rule', '사규', 'rule', 0], ['ds_manual'
 const ALTER = [`ALTER TABLE apv_docs ADD COLUMN sec TEXT DEFAULT 'line'`, `ALTER TABLE apv_docs ADD COLUMN keep INTEGER DEFAULT 5`, `ALTER TABLE apv_docs ADD COLUMN jeon INTEGER DEFAULT 0`, `ALTER TABLE apv_docs ADD COLUMN extra TEXT DEFAULT ''`, `ALTER TABLE depts ADD COLUMN code TEXT DEFAULT ''`,   // 판 12: 보안 등급 · 보존 연한 · 전결 여부 · 수신/관련 문서 · 부서 약호
   `ALTER TABLE wk_duties ADD COLUMN pos TEXT DEFAULT ''`, `ALTER TABLE wk_duties ADD COLUMN ack_t INTEGER DEFAULT 0`, `ALTER TABLE wk_duties ADD COLUMN ovr TEXT DEFAULT ''`,   // 판 11: 자리 · 수령 확인 시각 · 규정을 넘긴 사유
   `ALTER TABLE users ADD COLUMN mk INTEGER DEFAULT 0`,   // 판 8: 메이커(제작사 계정)
+  `ALTER TABLE apv_forms ADD COLUMN hid INTEGER DEFAULT 0`,   // 판 18: 양식 숨김(기안 목록에서 뺌, 진행 중 문서는 그대로)
   `ALTER TABLE users ADD COLUMN hq TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN mob TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN mob_open INTEGER DEFAULT 0`,   // 2차
   `ALTER TABLE users ADD COLUMN st TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN st_txt TEXT DEFAULT ''`, `ALTER TABLE ch_mem ADD COLUMN mute INTEGER DEFAULT 0`, `ALTER TABLE msgs ADD COLUMN ment TEXT DEFAULT ''`,   // 3.41: 상태 · 알림 끄기 · 언급
   `ALTER TABLE users ADD COLUMN part TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN seen INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN idle INTEGER DEFAULT 0`,   // 3.42: 파트 · 접속 표시
@@ -1434,7 +1435,7 @@ async function apvDeleg(R) {
 }
 async function apvApi(R) {
   const p = R.path, m = R.m, db = R.db;
-  if (p[1] === 'forms' && m === 'GET') return J({ ok: true, forms: ((await db.prepare(`SELECT id, nm, spec, ord FROM apv_forms WHERE del=0 ORDER BY ord, nm`).all()).results || []).map(f => ({ id: f.id, nm: f.nm, spec: apvSpecOut(jp(f.spec, {})) })).filter(f => R.url.searchParams.get('v') === '2' || !gwNewForm(f.spec)) });   // 판 12: 서식 본문 · 표 · 전결 단계표가 든 양식은 새 화면(v=2)에만
+  if (p[1] === 'forms' && m === 'GET') return J({ ok: true, forms: ((await db.prepare(`SELECT id, nm, spec, ord FROM apv_forms WHERE del=0 AND COALESCE(hid,0)=0 ORDER BY ord, nm`).all()).results || []).map(f => ({ id: f.id, nm: f.nm, spec: apvSpecOut(jp(f.spec, {})) })).filter(f => R.url.searchParams.get('v') === '2' || !gwNewForm(f.spec)) });   // 판 12: 서식 본문 · 표 · 전결 단계표가 든 양식은 새 화면(v=2)에만
   if (p[1] === 'line' && m === 'POST') { const f = await db.prepare(`SELECT * FROM apv_forms WHERE id=? AND del=0`).bind(str(R.body.form, 40)).first(); if (!f) return E('양식을 찾을 수 없습니다.'); const spec = jp(f.spec, null); if (!spec) return E('양식 설정이 맞지 않습니다.'); const B = apvBody(Object.assign({}, spec, { fields: (spec.fields || []).map(x => Object.assign({}, x, { req: 0 })) }), R.body.body), L = await apvAuto(R, spec, B.vals || {}); return J({ ok: true, steps: L.steps, jeon: L.jeon, edit: spec.edit ? 1 : 0 }); }
   if (p[1] === 'deleg') return apvDeleg(R);
   if (p[1] === 'docs') {
@@ -1448,12 +1449,18 @@ async function apvApi(R) {
 }
 async function apvAdminForms(R) {
   const db = R.db, p = R.path, b = R.body || {}, t = now();
-  if (R.m === 'GET') return J({ ok: true, forms: ((await db.prepare(`SELECT id, nm, spec, ord FROM apv_forms WHERE del=0 ORDER BY ord, nm`).all()).results || []).map(f => ({ id: f.id, nm: f.nm, ord: f.ord, spec: apvSpecOut(jp(f.spec, {})) })) });
+  if (R.m === 'GET') { const used = {}; ((await db.prepare(`SELECT form, COUNT(*) AS n FROM apv_docs GROUP BY form`).all()).results || []).forEach(x => used[x.form] = x.n);
+    return J({ ok: true, forms: ((await db.prepare(`SELECT id, nm, spec, ord, COALESCE(hid,0) AS hid, u FROM apv_forms WHERE del=0 ORDER BY ord, nm`).all()).results || []).map(f => ({ id: f.id, nm: f.nm, ord: f.ord, hid: f.hid ? 1 : 0, u: f.u || 0, used: used[f.id] || 0, spec: apvSpecOut(jp(f.spec, {})) })) }); }
+  if (p[2] === 'order' && R.m === 'POST') {   // 판 18: 순서 — 화면에서 보낸 id 순서대로 0, 10, 20 …
+    const ids = Array.isArray(b.ids) ? [...new Set(b.ids.map(x => str(x, 40)).filter(Boolean))].slice(0, 200) : []; if (!ids.length) return E('순서를 바꿀 양식을 지정해 주세요.');
+    await db.batch(ids.map((id, i) => db.prepare(`UPDATE apv_forms SET ord=?, u=? WHERE id=? AND del=0`).bind(i * 10, t, id)).concat([bump(db)])); await audit(R, 'apv_form_ord', `${ids.length}개`); return J({ ok: true }); }
+  if (p[2] && p[3] === 'hide' && R.m === 'POST') { const f = await db.prepare(`SELECT id, nm FROM apv_forms WHERE id=? AND del=0`).bind(p[2]).first(); if (!f) return NF(); const h = b.on ? 1 : 0;
+    await db.batch([db.prepare(`UPDATE apv_forms SET hid=?, u=? WHERE id=?`).bind(h, t, f.id), bump(db)]); await audit(R, h ? 'apv_form_hide' : 'apv_form_show', f.nm); return J({ ok: true, hid: h }); }
   if (p[2] && p[3] === 'del') { const f = await db.prepare(`SELECT id, nm FROM apv_forms WHERE id=? AND del=0`).bind(p[2]).first(); if (!f) return NF(); await db.batch([db.prepare(`UPDATE apv_forms SET del=1, u=? WHERE id=?`).bind(t, f.id), bump(db)]); await audit(R, 'apv_form_del', f.nm); return J({ ok: true }); }
   const nm = str(b.nm, 30); if (!nm) return E('양식 이름을 입력해 주세요.'); const S = apvSpec(b.spec); if (S.err) return E(S.err);
   const cur = b.id ? await db.prepare(`SELECT id FROM apv_forms WHERE id=? AND del=0`).bind(str(b.id, 40)).first() : null; if (b.id && !cur) return NF();
   const dup = await db.prepare(`SELECT 1 AS x FROM apv_forms WHERE del=0 AND nm=? AND id<>?`).bind(nm, cur ? cur.id : '').first(); if (dup) return E('같은 이름의 양식이 있습니다.');
-  if (!cur) { const n = await db.prepare(`SELECT COUNT(*) AS n FROM apv_forms WHERE del=0`).first(); if (n && n.n >= 50) return E('양식은 50개까지 만들 수 있습니다.'); }
+  if (!cur) { const n = await db.prepare(`SELECT COUNT(*) AS n FROM apv_forms WHERE del=0`).first(); if (n && n.n >= 100) return E('양식은 100개까지 만들 수 있습니다.'); }
   const id = cur ? cur.id : rid('f', 8);
   await db.batch([db.prepare(`INSERT INTO apv_forms(id, nm, spec, ord, del, u) VALUES(?,?,?,?,0,?) ON CONFLICT(id) DO UPDATE SET nm=excluded.nm, spec=excluded.spec, ord=excluded.ord, u=excluded.u`).bind(id, nm, JSON.stringify(S.spec), Math.min(999, Math.max(0, parseInt(b.ord, 10) || 0)), t), bump(db)]);
   await audit(R, 'apv_form', nm); return J({ ok: true, id, spec: S.spec });
@@ -2406,7 +2413,7 @@ async function gwApi(R) {
   if (p[1] === 'todo' && m === 'GET') return J(Object.assign({ ok: true }, await gwTodo(R)));
   if (p[1] === 'inbox' && m === 'GET') return gwInbox(R);   // 판 14: 「할 일」 화면 — 처리할 것 전부를 한 번에
   /* ── 양식(새 화면용) · 즐겨찾기 · 나의 결재선 ── */
-  if (p[1] === 'forms' && m === 'GET') return J({ ok: true, forms: ((await db.prepare(`SELECT id, nm, spec, ord FROM apv_forms WHERE del=0 ORDER BY ord, nm`).all()).results || []).map(f => ({ id: f.id, nm: f.nm, spec: apvSpecOut(jp(f.spec, {})) })), favs: ((await db.prepare(`SELECT form FROM gw_favs WHERE uid=?`).bind(u.id).all()).results || []).map(x => x.form), sec: GW_SEC, keep: GW_KEEP, file: { max: GW_FMAX, n: GW_FN, ext: Object.keys(GW_MIME) } });
+  if (p[1] === 'forms' && m === 'GET') return J({ ok: true, forms: ((await db.prepare(`SELECT id, nm, spec, ord FROM apv_forms WHERE del=0 AND COALESCE(hid,0)=0 ORDER BY ord, nm`).all()).results || []).map(f => ({ id: f.id, nm: f.nm, spec: apvSpecOut(jp(f.spec, {})) })), favs: ((await db.prepare(`SELECT form FROM gw_favs WHERE uid=?`).bind(u.id).all()).results || []).map(x => x.form), sec: GW_SEC, keep: GW_KEEP, file: { max: GW_FMAX, n: GW_FN, ext: Object.keys(GW_MIME) } });
   if (p[1] === 'favs' && m === 'POST') { const f = await db.prepare(`SELECT id FROM apv_forms WHERE id=? AND del=0`).bind(str(b.form, 40)).first(); if (!f) return NF(); if (b.on) { if ((await db.prepare(`SELECT COUNT(*) AS n FROM gw_favs WHERE uid=?`).bind(u.id).first()).n >= 30) return E('즐겨찾기는 30개까지입니다.'); await db.prepare(`INSERT INTO gw_favs(uid, form) VALUES(?,?) ON CONFLICT DO NOTHING`).bind(u.id, f.id).run(); } else await db.prepare(`DELETE FROM gw_favs WHERE uid=? AND form=?`).bind(u.id, f.id).run(); return J({ ok: true }); }
   if (p[1] === 'lines') {
     if (!p[2] && m === 'GET') return J({ ok: true, rows: ((await db.prepare(`SELECT id, nm, steps FROM gw_lines WHERE uid=? ORDER BY nm`).bind(u.id).all()).results || []).map(x => ({ id: x.id, nm: x.nm, steps: jp(x.steps, []) })) });
