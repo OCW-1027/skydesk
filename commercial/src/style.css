@@ -2525,3 +2525,79 @@ body.sedfull{overflow:hidden}
 .dlgshake{animation:dlgshk .32s ease}
 .dlghint{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:400;background:#17212d;color:#fff;font-size:13px;line-height:1.45;padding:9px 14px;border-radius:9px;max-width:min(520px,calc(100vw - 24px));box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:none}
 @media (prefers-reduced-motion:reduce){.dlgshake{animation:none}}
+
+/* ══ 3.46.0 조직도 — 입체 카드 트리 ══ */
+#pOg .gwmain{min-width:0}
+.ogtool{display:flex;align-items:center;gap:6px;margin:0 0 14px}.ogtool .ogsp{flex:1}
+.ogstage{position:relative;padding:8px 4px 28px;border-radius:18px;background:
+  radial-gradient(120% 70% at 50% -10%,rgba(29,78,216,.05),transparent 60%),
+  radial-gradient(circle at 1px 1px,rgba(15,23,42,.07) 1px,transparent 1.4px) 0 0/22px 22px,#fff}
+.ogp{display:flex;align-items:center;gap:9px;min-width:0;width:100%;border:0;background:none;padding:4px 6px;border-radius:10px;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.ogp:hover{background:rgba(15,23,42,.045)}.ogp:focus-visible{outline:2px solid #1d4ed8;outline-offset:1px}
+.ogp .gwav{box-shadow:0 0 0 2px #fff,0 2px 6px rgba(15,23,42,.25)}
+.ogpt{display:flex;flex-direction:column;min-width:0;line-height:1.25}.ogpt b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ogpt small{font-size:11.5px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ogp.none{cursor:default;opacity:.7}.ogp.none:hover{background:none}.ogav0{background:#cbd5e1!important;color:#fff}
+.ogp.hot{background:#fef9c3;box-shadow:0 0 0 2px #facc15 inset;animation:ogpulse 1.6s ease 2}
+@keyframes ogpulse{50%{box-shadow:0 0 0 2px #facc15 inset,0 0 0 6px rgba(250,204,21,.25)}}
+.gwav.lg{width:40px;height:40px;font-size:16px}.gwav.xl{width:60px;height:60px;font-size:24px}
+.ogcnt{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:20px;padding:0 7px;border-radius:999px;font-size:11.5px;font-weight:700;background:rgba(255,255,255,.22);color:inherit}
+/* 대표 */
+.ogceo{display:flex;justify-content:center;position:relative;padding-bottom:30px}
+.ogceo::after{content:"";position:absolute;left:50%;bottom:0;height:30px;border-left:2px solid #c7d2e0}
+.ogceoc{position:relative;min-width:260px;max-width:360px;padding:14px 16px 12px;border-radius:18px;color:#fff;
+  background:linear-gradient(155deg,#1e293b 0%,#0f172a 55%,#1e3a8a 140%);
+  box-shadow:0 1px 0 rgba(255,255,255,.15) inset,0 -3px 0 rgba(0,0,0,.25) inset,0 10px 24px -8px rgba(15,23,42,.55),0 28px 40px -24px rgba(30,58,138,.55);transform:perspective(900px) rotateX(4deg)}
+.ogceol{display:block;font-size:11px;letter-spacing:.04em;opacity:.7;margin:0 0 6px 6px}
+.ogceoc .ogp:hover{background:rgba(255,255,255,.08)}.ogceoc .ogpt small{color:#cbd5e1}.ogceoc .ogpt b{font-size:16px}
+.ogceoc .ogstaff{border-top:1px solid rgba(255,255,255,.14);margin-top:8px;padding-top:6px}
+/* 본부 줄 */
+.oglanes{position:relative;display:grid;gap:18px}
+.ogstage.hz .oglanes{grid-template-columns:repeat(var(--n),minmax(0,1fr));padding-top:26px}
+.ogstage.hz .oglanes::before{content:"";position:absolute;top:0;left:calc(50% / var(--n));right:calc(50% / var(--n));border-top:2px solid #c7d2e0}
+.ogstage.hz .oglane::before{content:"";position:absolute;top:-26px;left:50%;height:26px;border-left:2px solid #c7d2e0}
+.ogstage.vt .oglanes{padding-left:18px;border-left:2px solid #c7d2e0;margin-left:12px}
+.ogstage.vt .oglane::before{content:"";position:absolute;left:-20px;top:26px;width:18px;border-top:2px solid #c7d2e0}
+.oglane{position:relative;display:flex;flex-direction:column;min-width:0}
+.oghq{position:relative;z-index:1;border-radius:16px;padding:12px 12px 10px;color:#fff;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--c) 82%,#fff) 0%,var(--c) 55%,color-mix(in srgb,var(--c) 70%,#000) 130%);
+  box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 -3px 0 rgba(0,0,0,.18) inset,0 10px 20px -10px color-mix(in srgb,var(--c) 80%,#000),0 22px 34px -22px rgba(15,23,42,.45)}
+.oghqt{display:flex;align-items:center;gap:8px;margin:0 2px 8px}.oghqt b{flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oghq .ogp{background:rgba(255,255,255,.14);border-radius:12px}.oghq .ogp:hover{background:rgba(255,255,255,.24)}.oghq .ogpt small{color:rgba(255,255,255,.85)}
+.oghq .ogstaff{margin-top:6px;display:grid;gap:3px}.oghq .ogstaff .ogp{background:rgba(255,255,255,.08)}
+.oglane.sel .oghq{outline:3px solid #facc15;outline-offset:3px}
+.ogteams{position:relative;display:flex;flex-direction:column;gap:16px;margin:14px 0 0 14px;padding:4px 0 6px 16px;border-left:2px solid color-mix(in srgb,var(--c) 35%,#fff)}
+/* 팀 카드 — 겹친 종이 */
+.ogt{position:relative;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:0 0 8px;transition:transform .18s ease,box-shadow .18s ease;
+  box-shadow:0 1px 2px rgba(15,23,42,.06),0 8px 18px -10px rgba(15,23,42,.28)}
+.ogt::before{content:"";position:absolute;left:-18px;top:22px;width:16px;border-top:2px solid color-mix(in srgb,var(--c) 35%,#fff)}
+.ogt[data-st="1"]{box-shadow:0 1px 2px rgba(15,23,42,.06),0 4px 0 -1px #fff,0 4px 0 0 #e2e8f0,0 12px 20px -10px rgba(15,23,42,.3)}
+.ogt[data-st="2"]{box-shadow:0 1px 2px rgba(15,23,42,.06),0 4px 0 -1px #fff,0 4px 0 0 #e2e8f0,0 8px 0 -2px #fff,0 8px 0 -1px #e2e8f0,0 16px 22px -10px rgba(15,23,42,.3)}
+.ogt[data-st="3"]{box-shadow:0 1px 2px rgba(15,23,42,.06),0 4px 0 -1px #fff,0 4px 0 0 #e2e8f0,0 8px 0 -2px #fff,0 8px 0 -1px #e2e8f0,0 12px 0 -3px #fff,0 12px 0 -2px #e2e8f0,0 20px 24px -10px rgba(15,23,42,.32)}
+.ogt:hover{transform:translateY(-2px)}
+.ogt.sel{border-color:#facc15;box-shadow:0 0 0 3px rgba(250,204,21,.45),0 12px 22px -10px rgba(15,23,42,.3)}
+.ogth{border-radius:14px 14px 0 0;padding:0;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 10%,#fff),#fff);border-top:4px solid var(--c)}
+.ogtn{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:9px 12px 6px;font:inherit;color:#0f172a;cursor:pointer;text-align:left}
+.ogtn b{flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ogtn .ogcnt{background:color-mix(in srgb,var(--c) 14%,#fff);color:var(--c)}
+.ogtl{padding:0 6px}
+.ogparts{display:grid;gap:4px;margin:6px 10px 0;padding-top:6px;border-top:1px dashed #e2e8f0}
+.ogpart{display:flex;flex-direction:column;gap:1px;padding:5px 6px 3px;border-radius:10px;background:#f8fafc;border:1px solid #eef2f7}
+.ogpn{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:var(--c);padding:0 4px}.ogpn small{margin-left:auto;color:#94a3b8;font-weight:600}
+.ogpart .ogp{padding:3px 4px}.ogpart .gwav{width:24px;height:24px;font-size:11px}
+.ognopl{font-size:11.5px;color:#94a3b8;padding:3px 6px}
+.ogmore{display:flex;align-items:center;justify-content:center;gap:4px;width:calc(100% - 20px);margin:8px 10px 0;padding:6px 8px;border:1px solid #e2e8f0;border-radius:10px;background:#fff;color:#334155;font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap}
+.ogmore:hover{background:#f1f5f9}.ogmore svg{width:14px;height:14px}
+.ogmem{margin:8px 10px 0;padding:8px;border-radius:12px;background:linear-gradient(180deg,#f8fafc,#fff);border:1px solid #eef2f7;animation:ogin .2s ease}
+.ogmem h5,.ognone h5{margin:4px 4px 4px;font-size:11.5px;color:#64748b}
+.ogmg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:2px}
+@keyframes ogin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.ognone{margin-top:22px;padding:10px;border:1px dashed #cbd5e1;border-radius:14px;background:#fff}
+/* 검색 결과 · 인물 카드 */
+button.ogc{font:inherit;color:inherit;text-align:left;cursor:pointer}button.ogc:hover{border-color:#93c5fd;background:#f8fbff}button.ogc>span{display:flex;flex-direction:column;min-width:0}
+.ogpf{display:flex;flex-direction:column;gap:12px}
+.ogpfh{display:flex;align-items:center;gap:14px;padding:16px;border-radius:14px;color:#fff;background:linear-gradient(150deg,color-mix(in srgb,var(--c) 80%,#fff),var(--c) 60%,color-mix(in srgb,var(--c) 70%,#000));box-shadow:0 -3px 0 rgba(0,0,0,.18) inset,0 12px 24px -14px rgba(15,23,42,.6)}
+.ogpfh .gwav{box-shadow:0 0 0 3px rgba(255,255,255,.85),0 6px 14px rgba(0,0,0,.3)}.ogpfh b{display:block;font-size:18px}.ogpfh small{opacity:.9}
+.ogdl{display:grid;gap:6px;margin:0}.ogdl div{display:grid;grid-template-columns:80px 1fr;gap:8px}.ogdl dt{color:#64748b;font-size:12.5px}.ogdl dd{margin:0;font-size:13.5px;word-break:break-all}
+.ogpfb{display:flex;gap:6px;justify-content:flex-end}
+@media (prefers-reduced-motion:reduce){.ogt,.ogmem,.ogp.hot{transition:none;animation:none}.ogceoc{transform:none}}
+@media (max-width:640px){.ogceoc{min-width:0;width:100%}.ogteams{margin-left:8px;padding-left:12px}.ogstage.vt .oglanes{margin-left:6px;padding-left:12px}.ogstage.vt .oglane::before{left:-14px;width:12px}}
+.ogstage.vt .ogceo{justify-content:stretch;padding-bottom:0}.ogstage.vt .ogceo::after{display:none}.ogstage.vt .ogceoc{max-width:none;width:100%;transform:none}.ogstage.vt .oglanes{padding-top:18px}

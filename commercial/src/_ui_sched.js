@@ -16,7 +16,7 @@ function siRender(){const {sn,s}=siSeason(),out=$('siOut'),m=$('siMsg'),txt=$('s
     ${sec('신규 편','add',D.add,'<th>편명</th><th>구간</th><th>시각 · 요일 · 기종 · 기간</th><th>참고</th>',x=>`<tr>${fl(x.r)}<td class="l mono">${patTxt(x.r)}</td><td class="l">${x.r.note.map(esc).join('<br>')}</td></tr>`)}
     ${D.mode==='all'?sec('삭제되는 편 — 붙여 넣은 표에 없어 이 시즌에서 삭제합니다','del',D.del,'<th>편명</th><th>구간</th><th>지금 스케줄</th>',x=>`<tr>${fl(x.p)}<td class="l mono">${patTxt(x.p)}</td></tr>`):''}`;
   const warn=D.mode==='all'&&D.del.length&&D.del.length>=Math.max(10,DB.pats.filter(p=>p.sn===sn).length*.3);
-  m.textContent=!n?(D.bad.length?'반영할 내용이 없습니다. 인식하지 못한 줄을 수지정해 주세요.':'현재 스케줄과 동일합니다. 반영할 내용이 없습니다.'):`${sn} 시즌에 변경되는 편 ${D.chg.length} · 신규 편 ${D.add.length}${D.mode==='all'?` · 삭제되는 편 ${D.del.length}`:''}을 반영할 수 있습니다.`+(D.bad.length?` 인식하지 못한 ${D.bad.length}줄은 제외하고 반영합니다.`:'')+(warn?' ※ 삭제되는 편이 많습니다. 일부만 붙여 넣었다면 방식을 「추가 · 수정만」으로 변경하세요.':'');
+  m.textContent=!n?(D.bad.length?'반영할 내용이 없습니다. 인식하지 못한 줄을 수정해 주세요.':'현재 스케줄과 동일합니다. 반영할 내용이 없습니다.'):`${sn} 시즌에 변경되는 편 ${D.chg.length} · 신규 편 ${D.add.length}${D.mode==='all'?` · 삭제되는 편 ${D.del.length}`:''}을 반영할 수 있습니다.`+(D.bad.length?` 인식하지 못한 ${D.bad.length}줄은 제외하고 반영합니다.`:'')+(warn?' ※ 삭제되는 편이 많습니다. 일부만 붙여 넣었다면 방식을 「추가 · 수정만」으로 변경하세요.':'');
   $('siApply').disabled=!n||!canAdminSched();$('siApply').title=!canAdminSched()?'스케줄 관리 권한이 필요합니다':!n?'반영할 변경이 없습니다':'';}
 const canAdminSched=()=>{const A=DB.adm;if(!A||!A.on)return true;const x=meUser();return !!(x&&x.role==='A');};
 async function siApply(){const D=si.D,m=$('siMsg');if(!D)return;if(!canAdminSched()){m.textContent='스케줄 변경은 관리자만 할 수 있습니다.';return;}
