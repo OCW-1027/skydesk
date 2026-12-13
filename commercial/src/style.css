@@ -2801,3 +2801,17 @@ button.ogc{font:inherit;color:inherit;text-align:left;cursor:pointer}button.ogc:
 .symiss{border-top:1px solid #eef2f6;margin-top:14px;padding-top:10px}.symiss p{font-size:13px;color:#475569;line-height:1.6}
 .syeq [data-eo]{width:260px;max-width:100%}
 @media (max-width:700px){.sydoc{padding:14px}.sybar{grid-template-columns:1fr auto;}.sybar .sybt{grid-column:1/3;grid-row:2}}
+/* 3.46.1 E-HR: 내 정보 · 제증명 */
+.mylay{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;max-width:1200px}.mycard{grid-row:span 2}
+.mycard,.mysec{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px 18px;min-width:0}.mysec h4{margin:0 0 10px;font-size:15px}.mysec h4 small{font-weight:400;margin-left:6px}
+.myhd{display:flex;gap:14px;align-items:center;padding-bottom:12px;border-bottom:1px solid #eef2f6}.myhd h3{margin:0;font-size:22px}.myhd p{margin:4px 0 0;color:#475569}
+.mydl{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin:14px 0}.myf dt{font-size:12px;color:#64748b}.myf dd{margin:2px 0 0;font-weight:600}
+.mytbl{width:100%;border-collapse:collapse;font-size:13px}.mytbl th{font-size:12px;color:#64748b;font-weight:600;text-align:center;padding:6px;border-bottom:1px solid #e2e8f0}.mytbl td{padding:7px 6px;border-bottom:1px solid #f1f5f9}.mytbl tbody th{text-align:left;color:#334155;font-weight:500}.mytbl tbody td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.mysec .mytbl tbody td:last-child{text-align:left}.mychips{display:flex;flex-wrap:wrap;gap:6px}.mysp{flex:1}.myslip{display:flex;flex-direction:column;gap:10px}.mynet{font-size:16px;text-align:right}.mynet b{font-size:20px;color:#1d4ed8}
+.cedoc{max-width:900px}.cepaper{background:#fff;border:1px solid #cbd5e1;border-radius:4px;padding:48px 56px;margin-top:10px;color:#111;font-size:14px}.cepaper h2{text-align:center;letter-spacing:.5em;font-size:26px;margin:0 0 28px}
+.cetbl{width:100%;border-collapse:collapse;margin-bottom:16px}.cetbl th,.cetbl td{border:1px solid #94a3b8;padding:8px 10px}.cetbl th{background:#f1f5f9;width:14%;font-weight:600;white-space:nowrap}
+.cestate{text-align:center;font-size:16px;margin:36px 0 12px}.cedate{text-align:center}.ceco{text-align:center;font-size:17px;margin-top:24px;line-height:1.8}.ceseal{display:inline-flex;width:36px;height:36px;border:2px solid #c0392b;color:#c0392b;border-radius:50%;align-items:center;justify-content:center;font-size:13px;margin-left:6px;vertical-align:middle}
+.ceaddr{text-align:center}.ceno{margin-top:30px;border-top:1px dashed #cbd5e1;padding-top:10px;font-size:12px;color:#475569}
+@media (max-width:900px){.mylay{grid-template-columns:1fr}.mycard{grid-row:auto}.cepaper{padding:22px 16px}.cetbl th{width:auto}}
+@media (max-width:520px){.mydl{grid-template-columns:1fr}.cetbl,.cetbl tbody,.cetbl tr,.cetbl td,.cetbl th{display:block;width:auto}.cetbl tr{margin-bottom:6px}.cetbl th{border-bottom:0}}
+.cetbl td{text-align:left}.cedoc{padding:12px 16px}
