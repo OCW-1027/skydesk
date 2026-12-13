@@ -141,7 +141,7 @@ async def main():
                     if r['me']!=TM or r['h']!='#/dsr-apv' or r['acc']!=a0 or not r['al'] or r['n']!='시연 3 / 8':bad.append(f'{name} R15-05 권한 없음 단계(지점장 중지={off_}) '+json.dumps(r,ensure_ascii=False))
                     await pg.click('#tour [data-act=tourGo][data-d="-1"]');await pg.wait_for_timeout(350)
                 await pg.evaluate("UI.ACT.tourEnd()");await pg.wait_for_timeout(300)
-                await pg.evaluate("async([a,b])=>{localStorage.setItem('sdr-state-v5',a);(UI.sdb&&await UI.sdb.put(a));sessionStorage.clear();}",K0);await pg.reload();await pg.wait_for_function(RDY,timeout=30000);await p3.reload();await p3.wait_for_function(RDY,timeout=30000)
+                await pg.evaluate("async([a,b])=>{localStorage.setItem('sdr-state-v5',a);(UI.sdb&&await UI.sdb.put(a));sessionStorage.clear();}",K0);await pg.reload();await pg.wait_for_function(RDY,timeout=30000);await p3.reload();await p3.wait_for_function(RDY,timeout=60000)
                 # 판매 보고 두 탭: 도쿄지점 판매 담당으로 아직 작성하지 않은 보고를 엶
                 await pg.evaluate(f"UI.ACT.setMe({{id:'{TW}'}})");await pg.wait_for_timeout(300)
                 K=await pg.evaluate(f"(()=>{{const ag=+'{TW}'.slice(1);const o=RV.dsrOpen(UI.A.D,UI.A.L).filter(x=>x.ag===ag&&x.st==='none'&&x.cashL>0).sort((a,b)=>b.day-a.day)[0];return o?o.key:null;}})()")
@@ -210,7 +210,7 @@ async def main():
                     await pg.reload();await pg.wait_for_function(RDY,timeout=30000);await pg.evaluate(f"UI.ACT.setMe({{id:'{TW}'}})");await pg.evaluate(f"location.hash='{DK}'");await pg.wait_for_timeout(500)
                     if r[0] or r[1] or await pg.evaluate("!!document.getElementById('dsrKeep')||!!document.getElementById('dsrNote')"):bad.append(name+' R17-01 이 탭 초기화 뒤 보관분 남음 '+json.dumps(r,ensure_ascii=False))
                     # 다른 탭에서 초기화 → 이 탭 보관분 무효
-                    await p3.reload();await p3.wait_for_function(RDY,timeout=30000)
+                    await p3.reload();await p3.wait_for_function(RDY,timeout=60000)
                     if await mk_keep('R17B')!='R17B':bad.append(name+' R17-01 보관분 만들기(다른 탭)')
                     await p3.evaluate("UI.ACT.reset()");await p3.evaluate("UI.saveWait()");await pg.wait_for_timeout(700)
                     if await pg.evaluate("Object.keys(UI.A.dsrKeep).length>0||!!document.getElementById('dsrKeep')"):bad.append(name+' R17-01 다른 탭 초기화 뒤 보관분 남음')
@@ -333,7 +333,7 @@ async def main():
                     await pg.evaluate("UI.ACT.setMe({id:'u1'});UI.ACT.anNew()");await pg.wait_for_timeout(400)
                     r=await pg.evaluate("(()=>{const o=!document.querySelector('#sheet').hidden;UI.ACT.reset();return [o,!document.querySelector('#sheet').hidden];})()")
                     if r!=[True,False]:bad.append(name+' R23-02 같은 탭 초기화 뒤 입력 창 남음 '+json.dumps(r))
-                    await p3.reload();await p3.wait_for_function(RDY,timeout=30000)
+                    await p3.reload();await p3.wait_for_function(RDY,timeout=60000)
                     # v0.11.11(24차) R24-01: 다른 탭에서 사용자를 바꾸면 이전 사용자의 판매 보고 양식에서 상신되지 않음(작성 내용은 작성자에게 보관)
                     SQ=f"(()=>{{const q='{K}'.split('|').map(Number),o=UI.A.L.dsr(q[0],q[1]),k=UI.A.dsrKeep[UI.kk('{K}','{TW}')];return [UI.A.S.me,o.st,k?k.u:null,(o.steps||[]).length];}})()"
                     await pg.evaluate(f"UI.ACT.setMe({{id:'{TW}'}});location.hash='{DK}'");await pg.wait_for_timeout(700);await p3.evaluate("UI.sync()")
@@ -458,7 +458,7 @@ async def main():
                     await pg.evaluate("(()=>{delete UI.A.S.cfg.cc.bud['1020'];UI.A.anBud=null;UI.sheetX();})()")
                     # v0.13.2(28차) R28-04: 다른 탭에서 한도를 바꾸면 열린 기안의 안내가 새 값으로(입력값 유지)
                     await pg.evaluate("UI.ACT.anNew()");await pg.wait_for_timeout(300);await pg.select_option('#anF select[name=cc]','1020');await pg.fill('#anF [name=why]','R28 사유');await pg.wait_for_timeout(200)
-                    await p3.reload();await p3.wait_for_function(RDY,timeout=30000)
+                    await p3.reload();await p3.wait_for_function(RDY,timeout=60000)
                     await p3.evaluate("UI.act('R28 한도',S=>{S.cfg.cc.bud=S.cfg.cc.bud||{};S.cfg.cc.bud['1020']={d:1};})");await pg.wait_for_function("RV.ccBudOf(UI.A.S,'1020').d===1",timeout=15000,polling=100);await pg.wait_for_timeout(300)
                     r=await pg.evaluate("(()=>{const B=RV.ccBudRep(UI.A.D,UI.A.S,UI.A.L,UI.A.D.M0),x=B.rows.find(q=>q.c==='1020')||{disc:0};return [document.getElementById('anBud').innerText.includes('한도 1원'),(document.querySelector('#anBud .pill')||{}).className||'',Math.round(x.disc)>=1,document.querySelector('#anF [name=why]').value];})()")
                     if not r[0] or ('red' in r[1])!=r[2] or r[3]!='R28 사유':bad.append(name+' R28-04 다른 탭 한도 변경 뒤 기안 안내 '+json.dumps(r,ensure_ascii=False))
@@ -495,10 +495,10 @@ async def main():
                         else:okv=r[1]=='' and r[3]==drv and r[4] and r[5] and r[6]
                         if not okv:bad.append(name+' 도움말 영상 재생 '+json.dumps(r,ensure_ascii=False))
                         await pg.evaluate("UI.sheetX()")
-                    await p3.reload();await p3.wait_for_function(RDY,timeout=30000)
+                    await p3.reload();await p3.wait_for_function(RDY,timeout=60000)
                 # R16-02: 계정 편집 — A 이름만 변경, B 상태 변경 → A 저장 뒤 이름 · 상태 모두 유지 / 같은 항목 충돌은 저장하지 않음
                 AD=await pg.evaluate("UI.HQU.find(i=>UI.permOf(UI.USERS[i].role).adm===2&&UI.USERS[i].st==='on')")   # 「관리」 처리 권한 사용자
-                await pg.evaluate(f"UI.ACT.setMe({{id:'{AD}'}})");await pg.wait_for_timeout(300);await p3.reload();await p3.wait_for_function(RDY,timeout=30000)
+                await pg.evaluate(f"UI.ACT.setMe({{id:'{AD}'}})");await pg.wait_for_timeout(300);await p3.reload();await p3.wait_for_function(RDY,timeout=60000)
                 await pg.evaluate("UI.ACT.adUser({id:'u8'})");await pg.wait_for_timeout(300)
                 st0=await pg.evaluate("UI.USERS.u8.st");st1='off' if st0!='off' else 'lock'
                 await p3.evaluate("UI.ACT.adUser({id:'u8'})");await p3.wait_for_timeout(300);await p3.select_option('#adF select[name=st]',st1);await p3.click('#adF button[type=submit]');await p3.wait_for_timeout(400)

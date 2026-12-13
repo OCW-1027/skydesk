@@ -123,7 +123,11 @@ console.log('search',RV.search(D,S0,RV.pnrCode(D.pnr[500])).n,RV.search(D,S0,'�
   {const X={id:'PR-TEST8',ty:'프로모션',nm:'시험',cls:'N',rt:'ICN-DAD',agt:'BSP 여행사',from:d1,to:d2,fb:'공시',pct:'55'},S8=JSON.parse(JSON.stringify(S9)),m1=RV.authSubmit(D,S8,X,'u9','수기');
     S8.auth.req['AR-9999-997']=Object.assign(JSON.parse(JSON.stringify(S8.auth.req[m1.rid])),{rec:Object.assign({},S8.auth.req[m1.rid].rec,{pct:70})});
     const z1=RV.authDecide(D,S8,m1.rid,'u10',1,''),z2=RV.authDecide(D,S8,'AR-9999-997','u10',1,''),z3=RV.authDecide(D,S8,'AR-9999-997','u10',0,'번호 중복');
-    ok(S9.auth.req[a1.rid].aid===1&&m1.rid&&!S8.auth.req[m1.rid].aid&&z1.id==='PR-TEST8'&&z2.err==='DUP'&&S8.auth.rec['PR-TEST8'].pct===55&&RV.authRegd(D,S8,'PR-TEST8')&&!RV.authRegd(D,S8,'PR-NONE9')&&z3.id==='PR-TEST8'&&S8.auth.req['AR-9999-997'].st==='ret','v0.20.9 자동 부여 표시 · 이미 등록된 번호의 새 기안은 결재 불가(DUP) · 등록 조건 유지 · 반려는 가능');}
+    ok(S9.auth.req[a1.rid].aid===1&&m1.rid&&!S8.auth.req[m1.rid].aid&&z1.id==='PR-TEST8'&&z2.err==='DUP'&&S8.auth.rec['PR-TEST8'].pct===55&&RV.authRegd(D,S8,'PR-TEST8')&&!RV.authRegd(D,S8,'PR-NONE9')&&z3.id==='PR-TEST8'&&S8.auth.req['AR-9999-997'].st==='ret','v0.20.9 자동 부여 표시 · 이미 등록된 번호의 새 기안은 결재 불가(DUP) · 등록 조건 유지 · 반려는 가능');
+    /* v0.20.10(R48-04): 2단계 결재선(할인율 50% 이상)도 1단계 결재 기록을 남기기 전에 거절 */
+    const S7=JSON.parse(JSON.stringify(S9)),m2=RV.authSubmit(D,S7,Object.assign({},X,{id:'PR-TEST9',pct:'40'}),'u9','2단계');S7.auth.rec['PR-TEST9']=Object.assign({},S7.auth.req[m2.rid].rec,{pct:80,src:'file'});
+    const y1=RV.authDecide(D,S7,m2.rid,'u10',1,''),q7=S7.auth.req[m2.rid];
+    ok(m2.rid&&m2.line===2&&y1.err==='DUP'&&!q7.a1&&q7.st==='sub'&&S7.auth.rec['PR-TEST9'].pct===80,'v0.20.10 이미 등록된 번호의 2단계 결재선 기안 — 1단계 결재도 거절(DUP) · 결재 기록 없음 · 등록 조건 유지');}
   const e=o=>(RV.authSubmit(D,S9,Object.assign({ty:'GV',cls:'G',from:d1,to:d2,fb:'P',pct:'80'},o),'u9','').err||[]).join();
   ok(e({id:'CP-0412',ty:'CP',cls:'M'})==='dup'&&e({id:a1.id,ty:'PR'})==='dup'&&e({id:'PR-1'})==='fmt'&&e({from:d2,to:d1})==='date'&&e({pct:'0'})==='pct'&&e({cls:'Z'})==='val'&&e({ag:'없는곳'})==='val'&&e({fb:'F'})==='val'&&e({cls:''}).indexOf('req')>=0&&e({ty:'ST',cls:'X',fb:'무상',pct:''})==='','기안 검사: 중복 · 형식 · 기간 · 운임율 · 알 수 없는 값 · 필수 항목');
   RV.authDecide(D,S9,a1.rid,'u10',0,'조건 재검토');ok(RV.authReqs(D,S9).find(q=>q.rid===a1.rid).st==='ret'&&!S9.auth.rec[a1.id]&&!RV.authIds(D,S9).has(a1.id),'반려한 기안은 등록되지 않음');

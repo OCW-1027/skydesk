@@ -105,17 +105,44 @@ ok(M({clk:0},{clk:1},{clk:4}).clk===4&&M({},{clk:1},{clk:4}).clk===4,'R39-04 처
  const b2={auth:{seq:0,rec:{},req:{}},ops:{seq:{},acm:{},brk:{},bud:{}},mst:{seq:0,req:{}},fix:{seq:0,req:{}},log:[],clk:0},us=S=>new Set(Object.values(S.auth.req).filter(q=>q.st==='sub').map(q=>q.rec.id));
  const mk=(aid,id,pct)=>{const x=J(b2);x.auth.seq=1;x.auth.req['AR-2612-041']=Object.assign({st:'sub',rec:{id,pct}},aid?{aid:1}:{});return x;};
  let o2=mk(0,'GV-2612-301',90),t2=mk(0,'GV-2612-301',80),r2=RS(b2,J(o2),t2,us),m2=MC(b2,r2.o,t2);
- ok(m2.cf.length===0&&m2.m.auth.req['AR-2612-041'].rec.pct===80&&m2.m.auth.req['AR-2612-042'].rec.id==='GV-2612-301'&&[...DU(m2.m)].join()==='승인 번호 GV-2612-301'&&DU(t2).size===0,'R47-04 수기 승인 번호는 바꾸지 않음 — 같은 번호 기안 둘은 업무 중복으로 잡힘');
+ ok(m2.cf.length===0&&m2.m.auth.req['AR-2612-041'].rec.pct===80&&m2.m.auth.req['AR-2612-042'].rec.id==='GV-2612-301'&&[...DU(m2.m).keys()].join()==='승인 번호 GV-2612-301'&&DU(t2).size===0,'R47-04 수기 승인 번호는 바꾸지 않음 — 같은 번호 기안 둘은 업무 중복으로 잡힘');
  o2=mk(1,'GV-2612-201',90);t2=mk(1,'GV-2612-201',80);r2=RS(b2,J(o2),t2,us);m2=MC(b2,r2.o,t2);
  ok(m2.m.auth.req['AR-2612-042'].rec.id==='GV-2612-202'&&DU(m2.m).size===0,'R47-04 자동 부여 번호는 다음 빈 번호로 — 중복 아님');
- o2=mk(0,'GV-EXT-1',90);t2=J(b2);t2.auth.rec['GV-EXT-1']={id:'GV-EXT-1',pct:80};m2=MC(b2,RS(b2,J(o2),t2,us).o,t2);ok([...DU(m2.m)].join()==='승인 번호 GV-EXT-1','R47-04 다른 탭이 먼저 등록한 번호의 새 기안도 업무 중복');
+ o2=mk(0,'GV-EXT-1',90);t2=J(b2);t2.auth.rec['GV-EXT-1']={id:'GV-EXT-1',pct:80};m2=MC(b2,RS(b2,J(o2),t2,us).o,t2);ok([...DU(m2.m).keys()].join()==='승인 번호 GV-EXT-1','R47-04 다른 탭이 먼저 등록한 번호의 새 기안도 업무 중복');
  // 업무 중복 규칙
  const S5=J(b2);S5.mst.req={a:{st:'sub',k:'yq',key:3},b:{st:'sub',k:'yq',key:3},c:{st:'sub',k:'yq',key:4},d:{st:'ret',k:'yq',key:4}};S5.ops.acm={a:{st:'sub',bid:'B1'},b:{st:'iss',bid:'B1'},c:{st:'ret',bid:'B2'},d:{st:'sub',bid:'B2'}};
  S5.ops.brk={a:{st:'sub'},b:{st:'sub'},c:{st:'ok'}};S5.ops.bud={a:{st:'sub',c:'1100'},b:{st:'sub',c:'1100'},c:{st:'sub',c:'1200'}};S5.fix.req={a:{st:'sub',i:7,more:[8]},b:{st:'sub',i:8},c:{st:'apv',i:7}};
  S5.auth.req={a:{st:'sub',rev:1,rec:{id:'X1'}},b:{st:'sub',rev:1,rec:{id:'X1'}}};
- ok([...DU(S5)].sort().join('|')===['ACM B1','기준 정보 yq 3','승인 번호 조건 변경 X1','예산 1100','정정 요청 8','추정 수익 기준'].sort().join('|'),'R47-05 업무 중복 규칙 6종(진행 중인 같은 대상만) '+[...DU(S5)].join('|'));
+ ok([...DU(S5).keys()].sort().join('|')===['ACM B1','기준 정보 yq 3','승인 번호 조건 변경 X1','예산 1100','정정 요청 8','추정 수익 기준'].sort().join('|'),'R47-05 업무 중복 규칙 6종(진행 중인 같은 대상만) '+[...DU(S5).keys()].join('|'));
  // 대상이 다른 새 문서 두 건은 중복 아님
  const o6=J(b2),t6=J(b2);o6.ops.seq.ACM=1;o6.ops.acm['ACM-2612-001']={st:'sub',bid:'B1',n:1};t6.ops.seq.ACM=1;t6.ops.acm['ACM-2612-001']={st:'sub',bid:'B2',n:1};const m6=MC(b2,RS(b2,J(o6),t6).o,t6);
  ok(m6.cf.length===0&&Object.keys(m6.m.ops.acm).length===2&&DU(m6.m).size===0,'R47-05 대상이 다른 ACM 두 건은 둘 다 남음');
- const o7=J(o6),t7=J(t6);t7.ops.acm['ACM-2612-001'].bid='B1';const m7=MC(b2,RS(b2,J(o7),t7).o,t7);ok([...DU(m7.m)].join()==='ACM B1','R47-05 같은 정산 회차의 ACM 두 건은 업무 중복');}
+ const o7=J(o6),t7=J(t6);t7.ops.acm['ACM-2612-001'].bid='B1';const m7=MC(b2,RS(b2,J(o7),t7).o,t7);ok([...DU(m7.m).keys()].join()==='ACM B1','R47-05 같은 정산 회차의 ACM 두 건은 업무 중복');}
+// v0.20.10(R48-03 · 05)
+{const RS=w.RVPOP.reseq,MC=w.RVPOP.mergeC,DU=w.RVPOP.dups,Q=JSON.stringify;
+ const b={auth:{seq:0,rec:{},req:{}},ops:{seq:{},acm:{},brk:{},bud:{}},mst:{seq:0,req:{}},fix:{seq:0,req:{}},log:[],clk:0};
+ // 다른 탭이 먼저 파일로 등록한 번호와 이 탭의 자동 부여 기안 번호가 겹침 → 자동 부여분을 다음 번호로(화면 쪽 목록 used가 그 번호를 모르더라도)
+ const o=J(b);o.auth.seq=1;o.auth.req['AR-2612-041']={st:'sub',aid:1,rec:{id:'GV-2612-201',pct:70}};o.log.push({t:1,m:'승인 번호 GV-2612-201 기안을 상신했습니다.'});
+ const t=J(b);t.auth.rec['GV-2612-201']={id:'GV-2612-201',pct:80,src:'file'};
+ let r=RS(b,J(o),t,()=>new Set()),m=MC(b,r.o,t);
+ ok(m.cf.length===0&&m.m.auth.req['AR-2612-041'].rec.id==='GV-2612-202'&&m.m.auth.rec['GV-2612-201'].pct===80&&DU(m.m).size===0&&m.m.log[0].m==='승인 번호 GV-2612-202 기안을 상신했습니다.','R48-03 먼저 등록된 번호와 겹친 자동 부여 기안은 다음 번호로(등록 번호 유지 · 이력 문구 포함)');
+ const o2=J(o);delete o2.auth.req['AR-2612-041'].aid;r=RS(b,J(o2),t,()=>new Set());m=MC(b,r.o,t);
+ ok(m.m.auth.req['AR-2612-041'].rec.id==='GV-2612-201'&&[...DU(m.m).keys()].join()==='승인 번호 GV-2612-201','R48-03 수기 번호는 그대로 — 등록 번호와 겹치면 업무 중복');
+ const o3=J(o),t3=J(t);t3.auth.rec['GV-2612-202']={id:'GV-2612-202'};t3.auth.req['AR-2612-050']={st:'sub',rec:{id:'GV-2612-203'}};r=RS(b,J(o3),t3);
+ ok(r.o.auth.req['AR-2612-041'].rec.id==='GV-2612-204','R48-03 다음 빈 번호는 다른 탭의 등록 번호 · 결재 대기 번호를 모두 건너뜀(used 없이도)');
+ // 이미 중복이 있는 대상에 문서가 하나 더 늘어도 거절 / 기존 중복과 무관한 저장은 허용
+ const th=J(b);th.mst.seq=2;th.mst.req={'BM-2612-001':{st:'sub',k:'fare',key:0,n:1},'BM-2612-002':{st:'sub',k:'fare',key:0,n:2}};
+ const mg=J(th);mg.mst.req['BM-2612-003']={st:'sub',k:'fare',key:0,n:3};const d0=DU(th),d1=DU(mg),nw=[...d1.keys()].filter(k=>[...d1.get(k)].some(id=>!d0.get(k)||!d0.get(k).has(id)));
+ ok(d0.size===1&&nw.join()==='기준 정보 fare 0'&&[...d1.get('기준 정보 fare 0')].length===3,'R48-05 중복이 이미 있던 대상에 새 문서가 늘면 새 중복으로 잡힘(문서 번호 묶음으로 비교)');
+ const mg2=J(th);mg2.mst.req['BM-2612-003']={st:'sub',k:'fare',key:1,n:3};const d2=DU(mg2);ok([...d2.keys()].filter(k=>[...d2.get(k)].some(id=>!d0.get(k)||!d0.get(k).has(id))).length===0,'R48-05 기존 중복과 무관한 새 문서는 중복 아님');
+ const S9=J(b);S9.auth.rec.X1={id:'X1'};S9.auth.req.a={st:'sub',rec:{id:'X1'}};ok(Q([...DU(S9).get('승인 번호 X1')].sort())===Q(['(등록)','a']),'dups: 등록된 번호의 기안 — 등록과 기안의 묶음');}
+// v0.20.10: 이전 판 사본에서 받은 새 기록이 다른 탭 상태에도 같은 내용으로 있으면 같은 문서(다시 매기지 않음) — 이 탭이 직접 만든 기록은 내용이 같아도 별개
+{const RS=w.RVPOP.reseq,MC=w.RVPOP.mergeC;
+ const b={ops:{seq:{GVS:0},gv:{}},log:[],clk:0},F=J(b);F.ops.seq.GVS=1;F.ops.gv['GV-2612-901']={amt:220000,buyer:'구판'};
+ const o=J(F);o.ops.seq.GVS=2;o.ops.gv['GV-2612-902']={amt:330000,buyer:'이 탭'};
+ const t=J(F);t.ops.seq.GVS=2;t.ops.gv['GV-2612-902']={amt:440000,buyer:'다른 탭'};
+ let r=RS(b,J(o),t,null,F),m=MC(b,r.o,t);
+ ok(m.cf.length===0&&Object.keys(m.m.ops.gv).sort().join()==='GV-2612-901,GV-2612-902,GV-2612-903'&&m.m.ops.gv['GV-2612-901'].buyer==='구판'&&m.m.ops.gv['GV-2612-902'].buyer==='다른 탭'&&m.m.ops.gv['GV-2612-903'].buyer==='이 탭'&&m.m.ops.seq.GVS===3,'reseq(F0): 이전 판 사본에서 받은 판매는 한 건으로 · 이 탭의 판매만 다음 번호 · 카운터 3');
+ const o2=J(b),t2=J(b);o2.ops.seq.GVS=1;o2.ops.gv['GV-2612-901']={amt:1,buyer:'같음'};t2.ops.seq.GVS=1;t2.ops.gv['GV-2612-901']={amt:1,buyer:'같음'};r=RS(b,J(o2),t2);m=MC(b,r.o,t2);
+ ok(Object.keys(m.m.ops.gv).length===2&&m.m.ops.seq.GVS===2,'reseq: 두 탭이 각자 만든 기록은 내용이 같아도 별개 문서(둘 다 남음)');}
 console.log(F?'FAIL '+F:'ALL PASS');process.exit(F?1:0);

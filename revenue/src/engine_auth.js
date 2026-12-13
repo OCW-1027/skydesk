@@ -110,12 +110,13 @@ function authSubmit(D,S,x,u,why,ctx){const rev=x.rev&&S.auth.rec[x.rev]?x.rev:''
   if(rev){const p=Object.assign({},S.auth.rec[rev]);q.rev=1;q.old=p;}S.auth.req[rid]=q;return {rid,id:o.rec.id,line:q.line?2:1};}
 /* 결재: 기안자 본인은 결재할 수 없다. 결재가 완료되면 번호를 등록(조건 변경이면 교체)하고 그룹웨어 전송을 기록(가상) */
 function authDecide(D,S,rid,u,okv,why){const q=authReqs(D,S).find(x=>x.rid===rid);if(!q||q.st!=='sub')return {err:'ST'};if(q.by===u)return {err:'SELF'};
+  /* v0.20.9(R47-04) · v0.20.10(R48-04) 결재 시점 재검증: 새 번호 기안인데 그 번호가 이미 등록되어 있으면 결재하지 않는다 — 2단계 결재선의 1단계 결재 기록도 남기지 않는다
+     (다른 기안이 먼저 결재되었거나 파일로 등록됨 — 등록 조건을 덮어쓰지 않음. 반려는 가능 · 반려 후 번호를 바꿔 다시 기안) */
+  if(okv&&!q.rev&&authRegd(D,S,q.rec.id))return {err:'DUP'};
   if(q.line&&q.line.n>1){const k=q.a1?1:0,ur=RV.userOf(S,u);if(!ur||ur.role!==AROLE[k])return {err:'ROLE'};if(k&&q.a1.u===u)return {err:'SELF'};
     if(okv&&!k){const sp0=RV.stamp(S);S.auth.req[rid]=Object.assign({},q,{a1:{u,day:D.T,why:String(why||'').slice(0,200),ord:sp0.ord,ts:sp0.ts}});return {id:q.rec.id,step:1};}}
   /* 결재 시점 재검증: 상신 뒤 비용 부담 부서가 사용 중지되었으면 결재하지 않는다(반려 후 부서를 바꿔 다시 상신) */
   if(okv&&q.rec.cc&&q.rec.cc!=='AG'&&RV.ccParse&&RV.ccParse(q.rec.cc)!==q.rec.cc)return {err:'CC'};
-  /* v0.20.9(R47-04) 결재 시점 재검증: 새 번호 기안인데 그 번호가 이미 등록되어 있으면 결재하지 않는다(다른 기안이 먼저 결재되었거나 파일로 등록됨 — 등록 조건을 덮어쓰지 않음. 반려 후 번호를 바꿔 다시 기안) */
-  if(okv&&!q.rev&&authRegd(D,S,q.rec.id))return {err:'DUP'};
   const sp=RV.stamp(S),o={st:okv?'apv':'ret',aby:u,aday:D.T,awhy:String(why||'').slice(0,200),aord:sp.ord,ats:sp.ts};if(!q.seed)Object.assign(o,{rec:q.rec,by:q.by,day:q.day,why:q.why},q.att?{att:q.att}:{},q.rev?{rev:1,old:q.old}:{},q.ord?{ord:q.ord,ts:q.ts}:{});if(q.line)o.line=q.line;if(q.a1)o.a1=q.a1;
   if(okv){let h=7;for(const c of rid)h=(h*31+c.charCodeAt(0))%1000003;o.gw={no:'GW-'+dstr(D.T).slice(0,4)+'-'+String(10000+hash(h+D.T)%89999),day:D.T};
     const p=q.rev?S.auth.rec[q.rec.id]:null;S.auth.rec[q.rec.id]=p?Object.assign({},q.rec,{src:p.src,rid:p.rid,reg:p.reg,ru:p.ru,ver:(p.ver||1)+1,crid:rid},p.rord?{rord:p.rord,rts:p.rts}:{}):Object.assign({},q.rec,{src:'req',rid,reg:D.T,ru:u,rord:sp.ord,rts:sp.ts});}
