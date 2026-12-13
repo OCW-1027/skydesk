@@ -1048,5 +1048,21 @@ function popInit(){
   window.addEventListener('message',e=>{const d=e.data;if(!popOrgOk(e.origin)||!d||d.sdpop!=='ack'||!popAckW||d.id!==popAckW.id)return;popAckW.f(d);});   // 3.44.6(S45-02)
   if(POPBC)POPBC.onmessage=e=>{const d=e.data||{};if(d.t==='logout'||(d.t==='auth'&&d.i&&d.i!==u().uid)){popLock();return;}winSyncOn(e);};
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!POPBC)popReload();});}
+/* 3.46.0: 입력 창 보호 — 등록 · 수정 · 예약처럼 입력 칸이 있는 창은 바깥 영역을 눌러도 닫히지 않음(정적 배경).
+   입력한 내용이 있으면 Esc로도 닫히지 않음. 닫기 · 취소 단추로만 닫힘. 입력 칸이 없는 안내 · 보기 창과 조회 전용 창(data-free: 대체편 조회 · 변경 이력)은 종전대로 바깥을 누르면 닫힘. */
+(function dlgGuard(){
+  const isOv=t=>t&&t.nodeType===1&&t.id!=='cfm'&&!t.hasAttribute('data-free')&&(t.classList.contains('gdlg')||/Dlg$/.test(t.id||''));
+  const FLD='input:not([type=hidden]):not([type=search]):not([readonly]):not([disabled]),textarea:not([readonly]):not([disabled]),[contenteditable="true"]';
+  const hasFld=ov=>[...ov.querySelectorAll(FLD)].some(x=>x.getClientRects().length&&!x.closest('[hidden]'));
+  const openOv=()=>[...document.querySelectorAll('.gdlg,[id$="Dlg"]')].filter(x=>isOv(x)&&!x.hidden&&x.getClientRects().length).pop();
+  function hint(ov){const b=ov.querySelector('.gbox,[role=dialog]')||ov.firstElementChild||ov;b.classList.remove('dlgshake');void b.offsetWidth;b.classList.add('dlgshake');
+    let h=ov.querySelector(':scope > .dlghint');if(!h){h=document.createElement('div');h.className='dlghint';h.setAttribute('role','status');ov.appendChild(h);}
+    h.textContent='입력 중인 창은 바깥 영역을 눌러도 닫히지 않습니다. 「닫기」 또는 「취소」 단추를 눌러 주십시오.';clearTimeout(h._t);h._t=setTimeout(()=>h.remove(),2600);}
+  window.addEventListener('click',e=>{const t=e.target;if(!isOv(t)||!hasFld(t))return;e.stopImmediatePropagation();e.preventDefault();hint(t);},true);
+  window.addEventListener('mousedown',e=>{const t=e.target;if(isOv(t)&&hasFld(t))e.preventDefault();},true);
+  window.addEventListener('input',e=>{const ov=e.target&&e.target.closest&&e.target.closest('.gdlg,[id$="Dlg"]');if(isOv(ov))ov.dataset.dirty='1';},true);
+  window.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const c=document.getElementById('cfm');if(c&&!c.hidden)return;const ov=openOv();if(!ov||ov.dataset.dirty!=='1'||!hasFld(ov))return;e.stopImmediatePropagation();e.preventDefault();hint(ov);},true);
+  try{new MutationObserver(L=>{for(const m of L){const t=m.target;if(isOv(t)&&t.hidden)delete t.dataset.dirty;}}).observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:['hidden']});}catch(_){}
+})();
 init().catch(e=>{try{console.error(e);const L=$('login');if(L&&L.classList.contains('lgpre'))L.dataset.err='화면을 여는 중 문제가 생겼습니다 · 새로고침해 주세요';}catch(_){}});
 })();

@@ -1136,8 +1136,8 @@
   <div class="fields rrin"><label class="fld"><span>노선</span><select id="rrRt" aria-label="노선 선택"></select></label><label class="fld fnum"><span>주간 왕복</span><input type="number" id="rrWk" min="1" max="56"></label><label class="fld"><span>기종</span><select id="rrTy"></select></label><label class="fld fnum"><span>좌석</span><input type="number" id="rrSeat" min="50"></label><label class="fld fnum"><span>예상 탑승률(%)</span><input type="number" id="rrLf" min="20" max="100"></label><label class="fld fnum"><span>편도 평균 운임(원)</span><input type="number" id="rrFare" min="0" step="1000"></label><button class="btn" id="rrCalc">다시 계산</button></div>
   <div class="brfbody" id="rrBody"></div><div class="fields"><button class="btn pri" id="rrPrint">인쇄 · PDF</button><button class="btn" id="rrCopy">복사</button><button class="btn" id="rrClose">닫기</button><span class="msg" id="rrMsg"></span></div></div></div>
 <div class="gdlg" id="aogDlg" hidden><div class="gbox aogbox" id="aogBox" role="dialog" aria-label="AOG 대응안"></div></div>
-<div class="gdlg" id="altDlg" hidden><div class="gbox altbox" id="altBox" role="dialog" aria-label="대체편 조회"></div></div>
-<div class="gdlg" id="histDlg" hidden><div class="gbox altbox" id="histBox" role="dialog" aria-label="변경 이력"></div></div>
+<div class="gdlg" id="altDlg" data-free hidden><div class="gbox altbox" id="altBox" role="dialog" aria-label="대체편 조회"></div></div>
+<div class="gdlg" id="histDlg" data-free hidden><div class="gbox altbox" id="histBox" role="dialog" aria-label="변경 이력"></div></div>
 <div class="gdlg" id="sfaDlg" hidden><div class="gbox sfabox" role="dialog" aria-label="근무표 자동 초안">
       <div class="ghead"><b><span id="sfaTitle">자동 초안</span> <span class="msg" id="sfaWho"></span></b><span class="hbtn"><button class="btn pri" id="sfaClose">닫기</button></span></div>
       <div id="sfaOpt">
