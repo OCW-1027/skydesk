@@ -2,7 +2,7 @@
 // 설계: 인계/Garrula_서버보안_설계서_v1_2026-12-10.md
 // 표준 Request/Response와 DB 어댑터(prepare · bind · first · all · run · batch)만 사용 → 사내 서버(Node.js)로 옮길 수 있음.
 // SQL은 SQLite · PostgreSQL 공통 문법(예외: audit의 AUTOINCREMENT — PostgreSQL은 SERIAL).
-const VER = 6, PW_ITER = 100000, IDLE = 12 * 3600e3, KEEP = 14 * 864e5, NOKEEP = 24 * 3600e3, TOUCH = 5 * 60e3;
+const VER = 7, PW_ITER = 100000, IDLE = 12 * 3600e3, KEEP = 14 * 864e5, NOKEEP = 24 * 3600e3, TOUCH = 5 * 60e3;
 const REACT = ['ok', '👍', '✅', '👀', '🙏', '🎉', '❤️', '😂', '😮', '😢', '🔥', '💯', '👏', '🙇', '🆗', '⏰', '📌', '🚀'], STATUS = ['', 'meet', 'out', 'trip', 'off', 'away', 'focus'], CARDK = ['aog', 'cnl', 'dly', 'ok'];
 const COMMON = ['12345678', '123456789', '1234567890', 'password', 'password1', 'qwerty123', '11111111', '00000000', 'abcd1234', 'qwertyui', '1q2w3e4r', 'iloveyou'];
 const enc = new TextEncoder(), G = { ok: 0 };
@@ -53,6 +53,12 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS msg_ckey ON msgs(ckey)`,
   `CREATE UNIQUE INDEX IF NOT EXISTS msg_apv1 ON msgs(ch, ckey) WHERE del=0 AND substr(ckey, 1, 4)='apv:'`   // 3.45.2(S61-03): 결재 카드는 채널 · 열쇠마다 지워지지 않은 것이 하나만 — 동시에 두 번 만들려 해도 한 장
 ];
+const SCHEMA7 = [   // 4차(판 7): 웹 푸시 — 알림 받을 기기 · 사람별 알림 설정
+  `CREATE TABLE IF NOT EXISTS push_subs(id TEXT PRIMARY KEY, uid TEXT, ep TEXT, p256dh TEXT, auth TEXT, pk TEXT, sth TEXT, ua TEXT, t INTEGER, last INTEGER, win INTEGER DEFAULT 0, n INTEGER DEFAULT 0, fail INTEGER DEFAULT 0)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS push_ep ON push_subs(ep)`,
+  `CREATE INDEX IF NOT EXISTS push_uid ON push_subs(uid)`,
+  `CREATE TABLE IF NOT EXISTS push_prefs(uid TEXT PRIMARY KEY, dm INTEGER DEFAULT 1, ment INTEGER DEFAULT 1, apv INTEGER DEFAULT 1, hide INTEGER DEFAULT 0, u INTEGER)`
+];
 const ALTER = [`ALTER TABLE users ADD COLUMN hq TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN mob TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN mob_open INTEGER DEFAULT 0`,   // 2차
   `ALTER TABLE users ADD COLUMN st TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN st_txt TEXT DEFAULT ''`, `ALTER TABLE ch_mem ADD COLUMN mute INTEGER DEFAULT 0`, `ALTER TABLE msgs ADD COLUMN ment TEXT DEFAULT ''`,   // 3.41: 상태 · 알림 끄기 · 언급
   `ALTER TABLE users ADD COLUMN part TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN seen INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN idle INTEGER DEFAULT 0`,   // 3.42: 파트 · 접속 표시
@@ -61,7 +67,7 @@ async function schema(db) {
   if (G.ok) return;
   let v = null; try { v = await db.prepare(`SELECT v FROM meta WHERE k='ver'`).first(); } catch (e) { v = null; }
   if (!v || +v.v < VER) {
-    await db.batch(SCHEMA.map(s => db.prepare(s)));
+    await db.batch(SCHEMA.concat(SCHEMA7).map(s => db.prepare(s)));
     for (const a of ALTER) { try { await db.prepare(a).run(); } catch (e) { } }   // 이미 있으면 건너뜀
     await db.batch([
       db.prepare(`INSERT INTO meta(k, v) VALUES('ipsalt', ?) ON CONFLICT(k) DO NOTHING`).bind(hex(rnd(16))),
@@ -98,12 +104,12 @@ async function handle(req, env, ctx) {
     if (!R.body || typeof R.body !== 'object' || Array.isArray(R.body)) R.body = {};
   }
   const p0 = path[0] || '';
-  if (p0 === 'cfg' && m === 'GET') { const c = await db.prepare(`SELECT COUNT(*) AS n FROM users WHERE bot=0 AND del=0`).first(); return J({ ok: true, on: true, setup: !(c && c.n), ver: VER, rec: recKey(env) ? 1 : 0 }); }
+  if (p0 === 'cfg' && m === 'GET') { const c = await db.prepare(`SELECT COUNT(*) AS n FROM users WHERE bot=0 AND del=0`).first(); return J({ ok: true, on: true, setup: !(c && c.n), ver: VER, rec: recKey(env) ? 1 : 0, push: pushKey(env) ? 1 : 0 }); }
   if (p0 === 'setup' && m === 'POST') return setup(R);
   if (p0 === 'login' && m === 'POST') return login(R);
   if (p0 === 'recover' && m === 'POST') return recover(R);   // 3.44.3: 관리자 복구(Cloudflare 비밀값 G_RECOVERY)
   R.me = await session(R);
-  if (p0 === 'logout' && m === 'POST') { if (R.th) await db.prepare(`DELETE FROM sessions WHERE th=?`).bind(R.th).run(); if (R.me) await db.prepare(`UPDATE users SET seen=0 WHERE id=?`).bind(R.me.id).run(); return J({ ok: true }, 200, { 'Set-Cookie': cookie('', 0) }); }
+  if (p0 === 'logout' && m === 'POST') { if (R.th) await db.batch([db.prepare(`DELETE FROM sessions WHERE th=?`).bind(R.th), db.prepare(`DELETE FROM push_subs WHERE sth=?`).bind(R.th)]);   /* 4차: 로그아웃한 기기는 알림도 끊음 */ if (R.me) await db.prepare(`UPDATE users SET seen=0 WHERE id=?`).bind(R.me.id).run(); return J({ ok: true }, 200, { 'Set-Cookie': cookie('', 0) }); }
   if (!R.me) return E('로그인이 필요합니다.', 401);
   if (p0 === 'me' && m === 'GET') return J({ ok: true, me: pub(R.me, true) });
   if (p0 === 'pw' && m === 'POST') return chPw(R);
@@ -119,7 +125,9 @@ async function handle(req, env, ctx) {
   }
   if (p0 === 'mentions' && m === 'GET') return listView(R, 'ment');
   if (p0 === 'saved' && m === 'GET') return listView(R, 'saved');
-  if (p0 === 'sessions' && path[1] === 'clear' && m === 'POST') { await db.prepare(`DELETE FROM sessions WHERE uid=? AND th<>?`).bind(R.me.id, R.th).run(); return J({ ok: true }); }
+  if (p0 === 'sessions' && path[1] === 'clear' && m === 'POST') { await db.batch([db.prepare(`DELETE FROM sessions WHERE uid=? AND th<>?`).bind(R.me.id, R.th), db.prepare(`DELETE FROM push_subs WHERE uid=? AND (sth IS NULL OR sth<>?)`).bind(R.me.id, R.th)]); return J({ ok: true }); }
+  if (p0 === 'me' && path[1] === 'away' && m === 'POST') { await db.prepare(`UPDATE users SET seen=0 WHERE id=?`).bind(R.me.id).run(); return J({ ok: true }); }   // 4차: 앱을 닫거나 가릴 때 화면이 알림 — 「보고 있는 중」 표시를 바로 내려 그 뒤의 글이 푸시로 가게(다른 기기가 켜져 있으면 그 기기의 다음 동기화가 다시 올림)
+  if (p0 === 'push') return pushApi(R);
   if (p0 === 'sync' && m === 'GET') return sync(R);
   if (p0 === 'chans') {
     if (!path[1] && m === 'POST') return chNew(R);
@@ -203,7 +211,7 @@ async function recover(R) {
   const bad = pwBad(b.pw, lid); if (bad) return E(bad);
   await R.db.prepare(`DELETE FROM auth_fail WHERE k IN (?, ?)`).bind(ki, 'u:' + lid.toLowerCase()).run();
   const P = await setPw(b.pw), x = await R.db.prepare(`SELECT * FROM users WHERE lower(lid)=lower(?) AND bot=0`).bind(lid).first();
-  if (x) await R.db.batch([R.db.prepare(`UPDATE users SET del=0, role='A', pw_salt=?, pw_hash=?, pw_iter=?, must_change=0, u=? WHERE id=?`).bind(P.salt, P.hash, P.iter, t, x.id), R.db.prepare(`DELETE FROM sessions WHERE uid=?`).bind(x.id), bump(R.db)]);
+  if (x) await R.db.batch([R.db.prepare(`UPDATE users SET del=0, role='A', pw_salt=?, pw_hash=?, pw_iter=?, must_change=0, u=? WHERE id=?`).bind(P.salt, P.hash, P.iter, t, x.id), R.db.prepare(`DELETE FROM sessions WHERE uid=?`).bind(x.id), R.db.prepare(`DELETE FROM push_subs WHERE uid=?`).bind(x.id), bump(R.db)]);
   else await R.db.batch([R.db.prepare(`INSERT INTO users(id, lid, nm, dept, role, pw_salt, pw_hash, pw_iter, must_change, ct, u) VALUES(?,?,?,?,'A',?,?,?,0,?,?)`).bind(rid('u'), lid, str(b.nm, 40) || lid, '영업기획팀', P.salt, P.hash, P.iter, t, t), bump(R.db)]);
   await audit(R, 'recover', lid);
   return J({ ok: true, lid: x ? x.lid : lid, nm: x ? x.nm : (str(b.nm, 40) || lid), made: x ? 0 : 1 });
@@ -233,7 +241,7 @@ async function chPw(R) {
   if (!same(h, u.pw_hash)) return E('지금 비밀번호가 맞지 않습니다.', 400);
   const bad = pwBad(b.pw, u.lid); if (bad) return E(bad); if (b.pw === b.old) return E('지금과 다른 비밀번호로 정해 주세요.');
   const P = await setPw(b.pw);
-  await R.db.batch([R.db.prepare(`UPDATE users SET pw_salt=?, pw_hash=?, pw_iter=?, must_change=0, u=? WHERE id=?`).bind(P.salt, P.hash, P.iter, now(), u.id), R.db.prepare(`DELETE FROM sessions WHERE uid=? AND th<>?`).bind(u.id, R.th)]);
+  await R.db.batch([R.db.prepare(`UPDATE users SET pw_salt=?, pw_hash=?, pw_iter=?, must_change=0, u=? WHERE id=?`).bind(P.salt, P.hash, P.iter, now(), u.id), R.db.prepare(`DELETE FROM sessions WHERE uid=? AND th<>?`).bind(u.id, R.th), R.db.prepare(`DELETE FROM push_subs WHERE uid=? AND (sth IS NULL OR sth<>?)`).bind(u.id, R.th)]);
   await audit(R, 'pw', u.lid); return J({ ok: true });
 }
 
@@ -388,6 +396,7 @@ async function post(R) {
   const M = await mentions(R, body, b.ment, ci, Array.isArray(b.mord) ? b.mord : []), id = await putMsg(R.db, { ch, uid: u.id, body, parent, ment: M.ment, mord: M.mord });
   await R.db.prepare(`INSERT INTO ch_mem(ch, uid, mem, last_read, u) VALUES(?,?,?,?,?) ON CONFLICT(ch, uid) DO UPDATE SET last_read=excluded.last_read, u=excluded.u`).bind(ch, u.id, ci.fixed ? 0 : 1, now(), now()).run();
   if (ci.kind === 'dm') botDm(R, ch, id, body);
+  bg(R, pushPost(R, ci, ch, id, body, M.ment));   // 4차: DM · 나를 부른 글 → 웹 푸시(응답을 기다리지 않고 뒤에서 — 받는 사람을 고르는 조회까지 포함)
   const r = await R.db.prepare(`SELECT * FROM msgs WHERE id=?`).bind(id).first();
   return J({ ok: true, msg: msgOut(r) });
 }
@@ -435,6 +444,7 @@ async function card(R) {
 }
 
 /* ── 시연: 가상 직원 답글(시연 자료가 있을 때만) ── */
+const bg = (R, p) => { const q = Promise.resolve(p).catch(() => { }); if (R.ctx && R.ctx.waitUntil) R.ctx.waitUntil(q); };   // 응답 뒤에도 끝까지 실행되게 맡김
 const later = (R, ms, fn) => { const p = new Promise(r => setTimeout(r, ms)).then(fn).catch(() => { }); if (R.ctx && R.ctx.waitUntil) R.ctx.waitUntil(p); };
 async function botCard(R, mid, cd, stns) {
   const bots = (await R.db.prepare(`SELECT id, dept, stn FROM users WHERE bot=1 AND demo=1 AND del=0`).all()).results || []; if (!bots.length || !mid) return;
@@ -539,11 +549,11 @@ async function admin(R) {
     const x = await db.prepare(`SELECT * FROM users WHERE id=? AND del=0 AND bot=0`).bind(p[2]).first(); if (!x) return NF();
     if (p[3] === 'reset' && m === 'POST') {
       let lid = x.lid; if (!lid) { lid = str(b.lid, 30); if (!lidOk(lid)) return E('로그인 ID(사번)를 정해 주세요. 영문 · 숫자 · . _ - 30자까지.'); const dup = await db.prepare(`SELECT 1 AS x FROM users WHERE lower(lid)=lower(?)`).bind(lid).first(); if (dup) return E('이미 쓰는 ID입니다.'); }
-      const tmp = tmpPw(), P = await setPw(tmp); await db.batch([db.prepare(`UPDATE users SET lid=?, pw_salt=?, pw_hash=?, pw_iter=?, must_change=1, u=? WHERE id=?`).bind(lid, P.salt, P.hash, P.iter, now(), x.id), bump(db), db.prepare(`DELETE FROM sessions WHERE uid=?`).bind(x.id)]); await audit(R, 'user_reset', x.lid); return J({ ok: true, tmp }); }
+      const tmp = tmpPw(), P = await setPw(tmp); await db.batch([db.prepare(`UPDATE users SET lid=?, pw_salt=?, pw_hash=?, pw_iter=?, must_change=1, u=? WHERE id=?`).bind(lid, P.salt, P.hash, P.iter, now(), x.id), bump(db), db.prepare(`DELETE FROM sessions WHERE uid=?`).bind(x.id), db.prepare(`DELETE FROM push_subs WHERE uid=?`).bind(x.id)]); await audit(R, 'user_reset', x.lid); return J({ ok: true, tmp }); }
     if (p[3] === 'del' && m === 'POST') {
       if (x.id === R.me.id) return E('지금 로그인한 본인은 삭제할 수 없습니다.');
       if (x.role === 'A') { const n = await db.prepare(`SELECT COUNT(*) AS n FROM users WHERE role='A' AND del=0 AND bot=0`).first(); if (n.n <= 1) return E('마지막 관리자는 삭제할 수 없습니다.'); }
-      await db.batch([db.prepare(`UPDATE users SET del=1, u=? WHERE id=?`).bind(now(), x.id), db.prepare(`DELETE FROM sessions WHERE uid=?`).bind(x.id), db.prepare(`DELETE FROM apv_deleg WHERE uid=? OR to_uid=?`).bind(x.id, x.id), bump(db)]); await apvDelegOff(R, x.id); await audit(R, 'user_del', x.lid); return J({ ok: true });
+      await db.batch([db.prepare(`UPDATE users SET del=1, u=? WHERE id=?`).bind(now(), x.id), db.prepare(`DELETE FROM sessions WHERE uid=?`).bind(x.id), db.prepare(`DELETE FROM push_subs WHERE uid=?`).bind(x.id), db.prepare(`DELETE FROM apv_deleg WHERE uid=? OR to_uid=?`).bind(x.id, x.id), bump(db)]); await apvDelegOff(R, x.id); await audit(R, 'user_del', x.lid); return J({ ok: true });
     }
     if (!p[3] && m === 'POST') {
       const role = ['A', 'E', 'V'].includes(b.role) ? b.role : x.role;
@@ -560,6 +570,7 @@ async function admin(R) {
     await db.batch([db.prepare(`INSERT INTO settings(k, v, u) VALUES('links', ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, u=excluded.u`).bind(links, now()), bump(db)]); await audit(R, 'settings', 'links=' + links); return J({ ok: true, links });
   }
   if (p[1] === 'forms') return apvAdminForms(R);   // 3차: 결재 양식
+  if (p[1] === 'push' && m === 'POST') { const v = JSON.stringify({ off: b.off ? 1 : 0, hide: b.hide ? 1 : 0 }); await db.prepare(`INSERT INTO settings(k, v, u) VALUES('push', ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, u=excluded.u`).bind(v, now()).run(); await audit(R, 'settings', 'push=' + v); return J({ ok: true, pol: JSON.parse(v) }); }   // 4차: 푸시 정책(전체 끄기 · 내용 숨김 강제)
   if (p[1] === 'seed' && m === 'POST') { await seed(R); return J({ ok: true }); }
   if (p[1] === 'unseed' && m === 'POST') { await unseed(db); await bump(db).run(); await audit(R, 'unseed', ''); return J({ ok: true }); }
   if (p[1] === 'audit' && m === 'GET') return J({ ok: true, rows: (await db.prepare(`SELECT a.t, a.act, a.tgt, a.ua, u.nm FROM audit a LEFT JOIN users u ON u.id=a.uid ORDER BY a.id DESC LIMIT 100`).all()).results || [] });
@@ -600,7 +611,7 @@ async function orgImport(R) {
   const st = ops.filter(o => !o.sys);
   st.push(db.prepare(`UPDATE depts SET del=1, u=?`).bind(t));
   Object.values(D).forEach((d, i) => st.push(db.prepare(`INSERT INTO depts(nm, hq, head, ord, del, u) VALUES(?,?,?,?,0,?) ON CONFLICT(nm) DO UPDATE SET hq=excluded.hq, head=excluded.head, ord=excluded.ord, del=0, u=excluded.u`).bind(d.nm, d.hq, d.head, i, t)));
-  if (retire) U.forEach(x => { if (!seen.has(x.id) && x.id !== R.me.id) { st.push(db.prepare(`UPDATE users SET del=1, u=? WHERE id=?`).bind(t, x.id)); st.push(db.prepare(`DELETE FROM sessions WHERE uid=?`).bind(x.id)); st.push(db.prepare(`DELETE FROM apv_deleg WHERE to_uid=?`).bind(x.id)); } });   // 퇴사자가 맡긴 위임은 줄을 남겨 두고(삭제된 사람이라 무효) 위임받은 사람의 다음 동기화에서 카드를 닫음(apvDelegTick)
+  if (retire) U.forEach(x => { if (!seen.has(x.id) && x.id !== R.me.id) { st.push(db.prepare(`UPDATE users SET del=1, u=? WHERE id=?`).bind(t, x.id)); st.push(db.prepare(`DELETE FROM sessions WHERE uid=?`).bind(x.id)); st.push(db.prepare(`DELETE FROM push_subs WHERE uid=?`).bind(x.id)); st.push(db.prepare(`DELETE FROM apv_deleg WHERE to_uid=?`).bind(x.id)); } });   // 퇴사자가 맡긴 위임은 줄을 남겨 두고(삭제된 사람이라 무효) 위임받은 사람의 다음 동기화에서 카드를 닫음(apvDelegTick)
   st.push(bump(db));
   for (let i = 0; i < st.length; i += 50) await db.batch(st.slice(i, i + 50));
   for (const o of ops.filter(o => o.sys)) await sysMsg(db, o.ch, o.x);
@@ -802,7 +813,7 @@ async function apvCanRead(R, d) {
 const APV_ST = { run: '진행 중', done: '승인 완료', rej: '반려', wd: '회수' };
 function apvCard(d, st, lines, as) { const c = { k: 'apv', doc: d.id, no: d.dno, st, ttl: `${st === 'todo' ? '[결재 요청]' : st === 'info' ? '[참조]' : st === 'done' ? '[승인 완료]' : st === 'rej' ? '[반려]' : '[결재]'} ${d.fnm} — ${d.ttl}`.slice(0, 80), ln: lines.filter(Boolean).map(x => String(x).slice(0, 120)).slice(0, 5) }; if (as) c.as = as; return c; }
 const apvMsg = (uid, d, st, lines, key, as, cond) => ({ ch: apvCh(uid), uid: 'sys', body: `${d.fnm} — ${d.ttl}`.slice(0, 200), card: apvCard(d, st, lines, as), ckey: key, once: 1, cond });
-async function apvNotify(R, uid, d, st, lines, key, as, cond) { return putMsg(R.db, apvMsg(uid, d, st, lines, key, as, cond)); }   // once: 같은 채널 · 같은 열쇠의 카드가 이미 있으면 만들지 않음(msg_apv1)
+async function apvNotify(R, uid, d, st, lines, key, as, cond) { const mo = apvMsg(uid, d, st, lines, key, as, cond), id = await putMsg(R.db, mo); if (id) pushApv(R, uid, mo, id); return id; }   // 4차: 요청 · 결과 카드 → 웹 푸시(대신 처리 카드는 넣은 직후 다시 확인한 뒤 apvDelegRecheck가 보냄)   // once: 같은 채널 · 같은 열쇠의 카드가 이미 있으면 만들지 않음(msg_apv1)
 /* 3.45.3(S62-02): 요청 카드를 넣는 바로 그 순간의 조건 — 문서가 진행 중이고 지금 그 단계이며 그 자리(seat)가 아직 대기 중일 때만. 대신 처리 카드(to)는 그 자리 → 받는 사람의 유효한 위임이 있을 때만.
    승인 · 회수 · 위임 해제는 「상태를 먼저 바꾸고 → 그 뒤에 카드를 닫음」 순서라, 카드 넣기가 상태 변경보다 앞이면 뒤따르는 닫기가 닫고, 뒤면 이 조건에 걸려 넣지 않음 */
 const CARD_TODO = `card LIKE '%"st":"todo"%'`;   // 카드 글(JSON)에서 「아직 열려 있음」 — 글 속의 따옴표는 \" 로 적히므로 제목 · 내용에 같은 글자가 있어도 걸리지 않음
@@ -861,7 +872,7 @@ async function apvEnter(R, docId) {
     for (const a of acts.filter(x => x.st === 'wait')) {
       await apvNotify(R, a.uid, d, 'todo', [who, `${pos} · ${s.kind === 'agr' ? '합의' : '결재'}${acts.length > 1 ? (s.rule === 'any' ? ' · 한 명 처리' : ` · ${acts.length}명 모두`) : ''}`], `apv:${docId}:${d.cur}`, null, apvCond(docId, d.cur, a.uid));
       const g = await db.prepare(`SELECT g.to_uid, u.nm FROM apv_deleg g JOIN users u ON u.id=g.uid WHERE g.uid=? AND ${DELEG_LIVE}`).bind(a.uid, t, t).first();
-      if (g && g.to_uid !== d.by_uid) await apvDelegRecheck(R, await apvNotify(R, g.to_uid, d, 'todo', [who, `${pos} · ${s.kind === 'agr' ? '합의' : '결재'} · ${g.nm}님 부재로 대신 처리`], `apv:${docId}:${d.cur}:d:${a.uid}`, a.uid, apvCond(docId, d.cur, a.uid, g.to_uid)), a.uid, g.to_uid);
+      if (g && g.to_uid !== d.by_uid) { const mo = apvMsg(g.to_uid, d, 'todo', [who, `${pos} · ${s.kind === 'agr' ? '합의' : '결재'} · ${g.nm}님 부재로 대신 처리`], `apv:${docId}:${d.cur}:d:${a.uid}`, a.uid, apvCond(docId, d.cur, a.uid, g.to_uid)); await apvDelegRecheck(R, await putMsg(db, mo), a.uid, g.to_uid, '', mo); }
       const b = await db.prepare(`SELECT id FROM users WHERE id=? AND bot=1 AND demo=1 AND del=0`).bind(a.uid).first(); if (b) bots.push(b.id);
     }
     bots.forEach((id, i) => later(R, 3000 + i * 1200, () => apvDo(R, docId, d.cur, id, id, 'ok', s.kind === 'agr' ? '이견 없습니다.' : '확인했습니다. 승인합니다.')));   // 시연: 가상 직원은 몇 초 뒤 스스로 처리
@@ -1004,10 +1015,10 @@ async function apvDelegOff(R, uid) {
    넣는 문장의 조건은 준비할 때의 시각으로 묶이므로, 쓰기가 늦어진 만큼의 틈은 쓰고 난 뒤의 시각으로 메움.
    아직 열려 있는(todo) 카드만 대상 — 그 사이 처리 · 회수 · 정리로 이미 닫힌 카드는 건드리지 않음(3.45.6).
    closed = 닫힌 모양의 카드(글): 같은 묶음에서 닫힌 옛 카드를 지우고 새로 넣은 경우에는 지우지 않고 닫힌 카드로 되돌려, 옛 기록(닫힌 카드 한 장)이 그대로 남게 함 */
-async function apvDelegRecheck(R, mid, uid, to, closed) {
+async function apvDelegRecheck(R, mid, uid, to, closed, mo) {
   if (!mid) return; const t = now(), w = `WHERE id=? AND del=0 AND ${CARD_TODO} AND NOT EXISTS (SELECT 1 FROM apv_deleg g WHERE g.uid=? AND g.to_uid=? AND ${DELEG_ON})`, ev = `ev=(SELECT COALESCE(MAX(ev), 0) + 1 FROM msgs)`;   // 3.45.5(S64-01): 이 확인이 시각을 읽은 뒤 같은 대리인에게 새로 저장된(바로 유효한) 위임이 있으면 카드를 그대로 둠
-  if (closed) await R.db.prepare(`UPDATE msgs SET card=?, ${ev} ${w}`).bind(closed, mid, uid, to, t, t).run();
-  else await R.db.prepare(`UPDATE msgs SET del=1, body='', ${ev} ${w}`).bind(mid, uid, to, t, t).run();
+  const r = closed ? await R.db.prepare(`UPDATE msgs SET card=?, ${ev} ${w}`).bind(closed, mid, uid, to, t, t).run() : await R.db.prepare(`UPDATE msgs SET del=1, body='', ${ev} ${w}`).bind(mid, uid, to, t, t).run();
+  if (mo && !(r.meta && r.meta.changes)) pushApv(R, to, mo, mid);   // 4차: 거두지 않은 카드만 웹 푸시
 }
 async function apvDelegCards(R, uid, to) {
   const db = R.db, w = await db.prepare(`SELECT nm FROM users WHERE id=?`).bind(uid).first(), suf = ':d:' + uid;
@@ -1019,7 +1030,7 @@ async function apvDelegCards(R, uid, to) {
     /* 3.45.3(S62-02): 닫힌 옛 카드 지우기와 새 카드 넣기를 한 묶음으로, 둘 다 「지금 이 문서가 그 자리에서 대기 중이고 이 위임이 유효할 때만」 — 목록을 읽은 뒤 승인 · 회수 · 위임 해제가 끝났으면 아무것도 바뀌지 않음(옛 카드도 그대로) */
     const c0 = apvCond(d.id, d.cur, uid, to), st = (closed[key] || []).map(id => db.prepare(`UPDATE msgs SET del=1, body='', ev=(SELECT COALESCE(MAX(ev), 0) + 1 FROM msgs) WHERE id=? AND ${c0.sql}`).bind(id, ...c0.bind));
     const had = st.length > 0, mo = apvMsg(to, d, 'todo', [`기안 부서 ${d.dept || ''}`, `${w ? w.nm : ''}님 부재로 대신 처리`], key, uid, c0), q = putMsgStmt(db, mo); st.push(q.stmt);
-    const rs = await db.batch(st), last = rs && rs[rs.length - 1]; if (last && last.meta && last.meta.changes) await apvDelegRecheck(R, q.id, uid, to, had ? JSON.stringify(Object.assign({}, mo.card, { st: 'skip' })) : '');
+    const rs = await db.batch(st), last = rs && rs[rs.length - 1]; if (last && last.meta && last.meta.changes) await apvDelegRecheck(R, q.id, uid, to, had ? JSON.stringify(Object.assign({}, mo.card, { st: 'skip' })) : '', mo);
   }
 }
 /* 나에게 맡겨진 위임의 시작 · 끝을 반영: 시작 시각이 지난 예정 위임 → 요청 카드, 기간이 끝났거나 맡긴 사람이 결재할 수 없게 된 위임 → 카드 닫기. 상태(ann)는 조건 붙은 UPDATE로 한 번만 넘어가므로 동기화가 겹쳐도 카드가 두 번 생기지 않음.
@@ -1078,3 +1089,143 @@ async function apvAdminForms(R) {
   await db.batch([db.prepare(`INSERT INTO apv_forms(id, nm, spec, ord, del, u) VALUES(?,?,?,?,0,?) ON CONFLICT(id) DO UPDATE SET nm=excluded.nm, spec=excluded.spec, ord=excluded.ord, u=excluded.u`).bind(id, nm, JSON.stringify(S.spec), Math.min(999, Math.max(0, parseInt(b.ord, 10) || 0)), t), bump(db)]);
   await audit(R, 'apv_form', nm); return J({ ok: true, id, spec: S.spec });
 }
+
+/* ════ 웹 푸시(4차 · 판 7) ════
+   표준: RFC 8030(보내기) · RFC 8291(내용 암호화 aes128gcm) · RFC 8292(VAPID 서명). 실행 환경의 기본 암호 기능(crypto.subtle)만 씀.
+   열쇠: Cloudflare 비밀 값 G_PUSH_KEY = "<비밀 열쇠 d>.<공개 열쇠>" (둘 다 base64url — d 32바이트, 공개 열쇠는 압축하지 않은 P-256 점 65바이트). 값은 도입 회사가 직접 넣음. 없으면 푸시 기능 전체가 꺼짐(나머지는 그대로).
+   보내는 것: 나에게 온 DM · 나를 직접 부른 글(@이름) · 결재 요청/결과 카드. 채널의 모든 글 · @채널 · @부서는 보내지 않음.
+   기기 등록은 그 기기에서 로그인한 사람만(기기 주소는 정해진 푸시 서비스 호스트만 받음 — 서버가 임의 주소로 요청을 보내지 않게). 로그아웃 · 비밀번호 변경/초기화 · 계정 삭제 때 등록을 지움. 앱을 30일 넘게 열지 않은 기기에는 보내지 않음 */
+const PUSH_AGE = 30 * 864e5, PUSH_FAIL = 20, PUSH_PER = 5, PUSH_MIN = 20, PUSH_MAX = 40, PUSH_TTL = 86400;
+const PUSH_HOSTS = ['fcm.googleapis.com', '.push.services.mozilla.com', '.notify.windows.com', '.push.apple.com'];   // 크롬 · 엣지 · 안드로이드 / 파이어폭스 / 윈도 / 사파리 · 아이폰
+const b64u = u8 => { let b = ''; for (let i = 0; i < u8.length; i++) b += String.fromCharCode(u8[i]); return btoa(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const ub64 = v => { if (typeof v !== 'string' || !v || v.length > 4096 || !/^[A-Za-z0-9_-]+$/.test(v) || v.length % 4 === 1) return null; try { const b = atob(v.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((v.length + 3) % 4)), o = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) o[i] = b.charCodeAt(i); return o; } catch (e) { return null; } };
+const cat = (...a) => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of a) { o.set(x, i); i += x.length; } return o; };
+/* 열쇠 읽기: 모양이 맞을 때만. tag = 공개 열쇠 앞 16자(기기 등록이 어느 열쇠로 됐는지 — 열쇠를 바꾸면 옛 등록은 쓰지 않음) */
+function pushKey(env) {
+  const v = typeof env.G_PUSH_KEY === 'string' ? env.G_PUSH_KEY.trim() : ''; if (!v || v.length > 300) return null;
+  if (G.pk && G.pk.v === v) return G.pk.o;
+  const i = v.indexOf('.'), d = i > 0 ? ub64(v.slice(0, i)) : null, pub = i > 0 ? ub64(v.slice(i + 1)) : null;
+  const o = d && pub && d.length === 32 && pub.length === 65 && pub[0] === 4 ? { d: b64u(d), pub, pk: b64u(pub), tag: b64u(pub).slice(0, 16), sig: null, vj: null } : null;
+  G.pk = { v, o }; return o;
+}
+async function pushSigKey(key) { if (!key.sig) key.sig = await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', d: key.d, x: b64u(key.pub.slice(1, 33)), y: b64u(key.pub.slice(33, 65)) }, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']); return key.sig; }
+/* VAPID(RFC 8292): 푸시 서비스 주소(aud)마다 서명한 표. 12시간 유효, 같은 주소는 1시간 동안 다시 씀 */
+async function vapidJwt(key, aud, sub, t) {
+  if (!key.vj || Object.keys(key.vj).length > 50) key.vj = {}; const c = key.vj, k = aud + '|' + sub; if (c[k] && c[k].t > t - 3600e3) return c[k].j;   // 열쇠마다 따로 보관(열쇠 값이 바뀌면 새로 서명)
+  const h = b64u(enc.encode(JSON.stringify({ typ: 'JWT', alg: 'ES256' }))), p = b64u(enc.encode(JSON.stringify({ aud, exp: Math.floor(t / 1000) + 12 * 3600, sub })));
+  const sg = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, await pushSigKey(key), enc.encode(h + '.' + p)));   // 서명은 r‖s 64바이트(JWS 모양 그대로)
+  const j = h + '.' + p + '.' + b64u(sg); c[k] = { j, t }; return j;
+}
+const hkdf = async (salt, ikm, info, len) => new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info }, await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']), len * 8));
+/* 내용 암호화(RFC 8291): 받는 기기의 공개 열쇠(p256dh 65바이트) · 인증 값(auth 16바이트)으로 한 번 쓰는 열쇠를 만들어 AES-128-GCM. 돌려주는 값 = 요청 본문(머리 86바이트 + 암호문).
+   opt = { as: 열쇠 쌍, salt } 는 표준 문서의 시험 값으로 맞춰 보기 위한 것(평소에는 매번 새로 만듦) */
+async function pushEncrypt(plain, p256dh, auth, opt) {
+  if (!(plain instanceof Uint8Array) || plain.length > 3000) throw new Error('push: 내용이 너무 큼');
+  const o = opt || {}, ua = await crypto.subtle.importKey('raw', p256dh, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  const as = o.as || await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']), asPub = new Uint8Array(await crypto.subtle.exportKey('raw', as.publicKey));
+  const ecdh = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: ua }, as.privateKey, 256));
+  const ikm = await hkdf(auth, ecdh, cat(enc.encode('WebPush: info\0'), p256dh, asPub), 32), salt = o.salt || rnd(16);
+  const cek = await hkdf(salt, ikm, enc.encode('Content-Encoding: aes128gcm\0'), 16), nonce = await hkdf(salt, ikm, enc.encode('Content-Encoding: nonce\0'), 12);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce, tagLength: 128 }, await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['encrypt']), cat(plain, new Uint8Array([2]))));   // 0x02 = 마지막 기록 표시(채움 없음)
+  return cat(salt, new Uint8Array([0, 0, 16, 0, 65]), asPub, ct);   // 소금 16 · 기록 크기 4096 · 열쇠 길이 65 · 보내는 쪽 공개 열쇠 · 암호문
+}
+function pushEpOk(env, ep) {
+  if (typeof ep !== 'string' || ep.length > 600) return false; let u; try { u = new URL(ep); } catch (e) { return false; }
+  if (u.protocol !== 'https:' || u.username || u.password || (u.port && u.port !== '443')) return false;
+  const extra = typeof env.G_PUSH_HOSTS === 'string' ? env.G_PUSH_HOSTS.split(',').map(x => x.trim().toLowerCase()).filter(x => /^\.?[a-z0-9.-]+\.[a-z]{2,}$/.test(x)).slice(0, 10) : [], h = u.hostname.toLowerCase();
+  return PUSH_HOSTS.concat(extra).some(x => x[0] === '.' ? h.endsWith(x) && h.length > x.length : h === x);
+}
+const pushSub0 = (env, origin) => { const v = typeof env.G_PUSH_SUB === 'string' ? env.G_PUSH_SUB.trim() : ''; return /^(mailto:[^\s@]+@[^\s@]+\.[^\s@]+|https:\/\/[^\s]+)$/.test(v) && v.length <= 120 ? v : origin; };   // VAPID 연락처: 넣지 않으면 사이트 주소
+const pushText = (v, n) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, n);
+/* 한 기기로 보내기 → 푸시 서비스의 응답 번호(보내지 못하면 0) */
+async function pushOne(R, key, sub, note, t) {
+  try {
+    const ep = new URL(sub.ep), p256dh = ub64(sub.p256dh), auth = ub64(sub.auth); if (!p256dh || !auth) return 0;
+    const body = await pushEncrypt(enc.encode(JSON.stringify(note.p)), p256dh, auth), jwt = await vapidJwt(key, ep.origin, pushSub0(R.env, R.url.origin), t);
+    const ac = typeof AbortController === 'function' ? new AbortController() : null, tm = ac ? setTimeout(() => ac.abort(), 8000) : 0;
+    try { const r = await fetch(sub.ep, { method: 'POST', headers: { 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', 'TTL': String(PUSH_TTL), 'Urgency': 'high', 'Topic': note.topic, 'Authorization': `vapid t=${jwt}, k=${key.pk}` }, body, signal: ac ? ac.signal : undefined, redirect: 'manual' }); return r.status || 0; }
+    finally { if (tm) clearTimeout(tm); }
+  } catch (e) { return 0; }
+}
+/* notes = [{ uid, k: 'dm'|'ment'|'apv'|'test', ch, m, t(제목), b(내용), force }] — 사람별 설정 · 보고 있는 중 · 분당 한도를 보고 보냄. 돌려주는 값: 기기별 결과 */
+async function pushRun(R, key, notes) {
+  const db = R.db, t = now(), uids = [...new Set(notes.map(x => x.uid))].slice(0, 30), out = []; if (!uids.length) return out;
+  const pol = jp(((await db.prepare(`SELECT v FROM settings WHERE k='push'`).first()) || {}).v, {}) || {}; if (pol.off) return out;
+  const rows = (await db.prepare(`SELECT s.id, s.uid, s.ep, s.p256dh, s.auth, s.win, s.n, u.seen, u.idle, p.dm, p.ment, p.apv, p.hide FROM push_subs s JOIN users u ON u.id=s.uid AND u.del=0 AND u.bot=0 LEFT JOIN push_prefs p ON p.uid=s.uid WHERE s.uid IN (${uids.map(() => '?').join(',')}) AND s.pk=? AND s.last>? AND s.fail<? ORDER BY s.last DESC`).bind(...uids, key.tag, t - PUSH_AGE, PUSH_FAIL).all()).results || [];
+  const win = Math.floor(t / 60e3), jobs = [], cnt = {};
+  for (const nt of notes) for (const s of rows) {
+    if (s.uid !== nt.uid || jobs.length >= PUSH_MAX) continue;
+    if (!nt.force) { if (nt.k !== 'test' && s[nt.k] === 0) continue;   // 그 종류를 끈 사람
+      if (t - (s.seen || 0) < PRES_W + 15e3 && !s.idle) continue; }   // 지금 어느 기기에서든 화면을 보고 있는 사람에게는 보내지 않음(화면 알림이 뜸)
+    const used = (s.win === win ? s.n : 0) + (cnt[s.id] || 0); if (used >= PUSH_MIN) continue; cnt[s.id] = (cnt[s.id] || 0) + 1;
+    const hide = pol.hide || s.hide, p = { v: 1, k: nt.k, ch: nt.ch || '', m: nt.m || '', t: hide ? 'Garrula' : pushText(nt.t, 80), b: hide ? '새 알림이 있습니다.' : pushText(nt.b, 140) };
+    jobs.push({ s, note: { k: nt.k, p, topic: (await sha(nt.k === 'dm' || nt.k === 'ment' ? (nt.ch || '') + '|' + nt.k : 'm|' + (nt.m || t))).slice(0, 24) } });   // 묶음 이름: 기기가 꺼져 있는 동안 같은 대화의 글은 마지막 것만 전달(결재 카드는 문서마다 따로)
+  }
+  const res = await Promise.all(jobs.map(j => pushOne(R, key, j.s, j.note, t))), st = [], seenSub = {};
+  jobs.forEach((j, i) => { const c = res[i], id = j.s.id; out.push({ sub: id, uid: j.s.uid, st: c });
+    if (c === 404 || c === 410) { if (!seenSub[id]) st.push(db.prepare(`DELETE FROM push_subs WHERE id=?`).bind(id)); seenSub[id] = 1; return; }   // 그 기기 등록이 없어짐(앱 삭제 · 알림 차단)
+    st.push(db.prepare(`UPDATE push_subs SET n=CASE WHEN win=? THEN n+1 ELSE 1 END, win=?, fail=${c >= 200 && c < 300 ? '0' : 'fail+1'} WHERE id=?`).bind(win, win, id)); });
+  for (let i = 0; i < st.length; i += 25) { try { await db.batch(st.slice(i, i + 25)); } catch (e) { } }
+  return out;
+}
+/* 응답을 막지 않게 뒤에서 보냄. 열쇠가 없으면 아무것도 하지 않음 */
+function pushOut(R, notes) {
+  const key = pushKey(R.env); if (!key || !notes || !notes.length) return;
+  bg(R, pushRun(R, key, notes));
+}
+const pushChNm = (ci, ch) => ci.nm || (ch === 'all' ? '전사 공지' : ch === 'ops' ? '운항 상황' : /^[dhs]:/.test(ch) ? ch.slice(2) : ch[0] === 'p' ? ch.split(PSEP).pop() : '');
+/* 글을 올린 뒤: DM이면 상대(들), 채널이면 직접 불린 사람 가운데 그 채널을 읽을 수 있는 사람. 그 채널 알림을 끈 사람 · 올린 본인은 뺌 */
+async function pushPost(R, ci, ch, mid, body, ment) {
+  try {
+    if (!pushKey(R.env)) return; const db = R.db, u = R.me, to = new Map();
+    const mem = ci.fixed ? [] : (await db.prepare(`SELECT uid, mem, mute FROM ch_mem WHERE ch=?`).bind(ch).all()).results || [], muted = new Set(mem.filter(x => x.mute).map(x => x.uid)), isMem = new Set(mem.filter(x => x.mem).map(x => x.uid));
+    const ids = String(ment || '').split(',').filter(x => x && x !== '*' && !/^[hdp]:/.test(x) && x !== u.id).slice(0, 30);
+    if (ids.length) {
+      const U = (await db.prepare(`SELECT * FROM users WHERE del=0 AND bot=0 AND id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all()).results || [];
+      let fm = null; if (ci.fixed) { fm = new Set(((await db.prepare(`SELECT uid FROM ch_mem WHERE ch=? AND mute=1`).bind(ch).all()).results || []).map(x => x.uid)); }
+      for (const x of U) { const can = ci.fixed ? fixedOf(x).includes(ch) : ci.kind === 'pub' || isMem.has(x.id); if (can && !(fm || muted).has(x.id)) to.set(x.id, 'ment'); }
+    }
+    if (ci.kind === 'dm') for (const x of isMem) if (x !== u.id && !muted.has(x)) to.set(x, 'dm');
+    if (!to.size) return;
+    const nm = pushChNm(ci, ch), notes = [...to].map(([uid, k]) => ({ uid, k, ch, m: mid, t: k === 'dm' ? u.nm : `${u.nm}${nm ? ' · #' + nm : ''}`, b: body }));
+    pushOut(R, notes);
+  } catch (e) { }
+}
+/* 결재 카드: 요청(todo) → 받는 사람, 결과(done · rej) → 기안자. 참조 알림은 보내지 않음 */
+function pushApv(R, uid, mo, mid) { try { const c = mo.card; if (!c || !['todo', 'done', 'rej'].includes(c.st)) return; pushOut(R, [{ uid, k: 'apv', ch: mo.ch, m: mid, t: c.ttl, b: (c.ln || []).slice(0, 2).join(' · ') }]); } catch (e) { } }
+async function pushApi(R) {
+  const db = R.db, u = R.me, p = R.path, m = R.m, b = R.body || {}, key = pushKey(R.env), t = now();
+  const prefs = async () => { const r = await db.prepare(`SELECT dm, ment, apv, hide FROM push_prefs WHERE uid=?`).bind(u.id).first(); return r ? { dm: r.dm ? 1 : 0, ment: r.ment ? 1 : 0, apv: r.apv ? 1 : 0, hide: r.hide ? 1 : 0 } : { dm: 1, ment: 1, apv: 1, hide: 0 }; };
+  if (!p[1] && m === 'GET') {
+    const subs = (await db.prepare(`SELECT id, ua, t, last, sth, pk FROM push_subs WHERE uid=? ORDER BY last DESC`).bind(u.id).all()).results || [], pol = jp(((await db.prepare(`SELECT v FROM settings WHERE k='push'`).first()) || {}).v, {}) || {};
+    const o = { ok: true, on: key ? 1 : 0, pk: key ? key.pk : '', pol: { off: pol.off ? 1 : 0, hide: pol.hide ? 1 : 0 }, prefs: await prefs(), subs: subs.map(s => ({ id: s.id, ua: s.ua || '', t: s.t, last: s.last, cur: s.sth && s.sth === R.th ? 1 : 0, old: key && s.pk !== key.tag ? 1 : 0 })) };
+    if (u.role === 'A') { o.set = typeof R.env.G_PUSH_KEY === 'string' && R.env.G_PUSH_KEY.trim() ? 1 : 0;   // 값은 있는데 모양이 틀리면 set 1 · on 0
+      if (key) { try { const j = await vapidJwt(key, 'https://push.invalid', R.url.origin, t), q = j.split('.'), pubK = await crypto.subtle.importKey('raw', key.pub, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']); o.keyok = (await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, pubK, ub64(q[2]), enc.encode(q[0] + '.' + q[1]))) ? 1 : 0; } catch (e) { o.keyok = 0; } } }   // 관리자: 비밀 열쇠와 공개 열쇠가 한 쌍인지(서명해 보고 공개 열쇠로 확인)
+    return J(o);
+  }
+  if (m !== 'POST') return NF();
+  if (p[1] === 'prefs') { const v = k => b[k] === 0 || b[k] === false ? 0 : 1; await db.prepare(`INSERT INTO push_prefs(uid, dm, ment, apv, hide, u) VALUES(?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET dm=excluded.dm, ment=excluded.ment, apv=excluded.apv, hide=excluded.hide, u=excluded.u`).bind(u.id, v('dm'), v('ment'), v('apv'), b.hide ? 1 : 0, t).run(); return J({ ok: true, prefs: await prefs() }); }
+  if (p[1] === 'unsub') { const id = str(b.id, 40), ep = typeof b.ep === 'string' ? b.ep.slice(0, 600) : ''; if (!id && !ep) return E('해제할 기기를 골라 주세요.'); await db.prepare(`DELETE FROM push_subs WHERE uid=? AND (id=? OR ep=?)`).bind(u.id, id, ep).run(); return J({ ok: true }); }
+  if (!key) return E('서버에 알림 열쇠가 설정되지 않았습니다(관리자 → 알림 설정).', 503);
+  if (p[1] === 'sub') {
+    const ep = typeof b.ep === 'string' ? b.ep.trim() : '', k1 = ub64(b.p256dh), k2 = ub64(b.auth);
+    if (!pushEpOk(R.env, ep)) return E('이 브라우저의 알림 주소는 지원하지 않습니다.');
+    if (!k1 || k1.length !== 65 || k1[0] !== 4 || !k2 || k2.length !== 16) return E('알림 등록 정보가 맞지 않습니다.');
+    try { await crypto.subtle.importKey('raw', k1, { name: 'ECDH', namedCurve: 'P-256' }, false, []); } catch (e) { return E('알림 등록 정보가 맞지 않습니다.'); }   // 곡선 위의 점인지
+    const id = rid('n');   // 같은 기기 주소가 이미 있으면 그 줄을 지금 사람 · 지금 로그인으로 바꿈(한 기기를 다른 사람이 이어 쓰는 경우 앞사람 알림이 가지 않게)
+    await db.batch([db.prepare(`DELETE FROM push_subs WHERE last<?`).bind(t - PUSH_AGE),
+      db.prepare(`INSERT INTO push_subs(id, uid, ep, p256dh, auth, pk, sth, ua, t, last, win, n, fail) VALUES(?,?,?,?,?,?,?,?,?,?,0,0,0) ON CONFLICT(ep) DO UPDATE SET uid=excluded.uid, p256dh=excluded.p256dh, auth=excluded.auth, pk=excluded.pk, sth=excluded.sth, ua=excluded.ua, last=excluded.last, fail=0`).bind(id, u.id, ep, b64u(k1), b64u(k2), key.tag, N(R.th || null), R.ua, t, t),
+      db.prepare(`DELETE FROM push_subs WHERE uid=? AND id NOT IN (SELECT id FROM push_subs WHERE uid=? ORDER BY last DESC, t DESC LIMIT ${PUSH_PER})`).bind(u.id, u.id)]);   // 사람당 기기 5대까지(오래 쓰지 않은 것부터 빠짐)
+    const row = await db.prepare(`SELECT id FROM push_subs WHERE ep=? AND uid=?`).bind(ep, u.id).first();
+    return J({ ok: true, id: row ? row.id : '' });
+  }
+  if (p[1] === 'test') {
+    const n = await db.prepare(`SELECT COUNT(*) AS n FROM audit WHERE uid=? AND act='push_test' AND t>?`).bind(u.id, t - 60e3).first(); if (n && n.n >= 3) return E('잠시 후 다시 해 주세요(1분에 3번까지).', 429);
+    await audit(R, 'push_test', '');
+    const res = await pushRun(R, key, [{ uid: u.id, k: 'test', ch: '', m: '', t: 'Garrula 알림 시험', b: `${u.nm}님, 이 기기에서 알림을 받을 수 있습니다.`, force: 1 }]);
+    return J({ ok: true, sent: res.filter(x => x.st >= 200 && x.st < 300).length, res: res.map(x => ({ sub: x.sub, st: x.st })) });
+  }
+  return NF();
+}
+onRequest._t = { pushEncrypt, vapidJwt, pushKey, b64u, ub64 };   // 시험에서 표준 문서의 값과 맞춰 보기 위한 손잡이(요청으로는 닿지 않음)
+

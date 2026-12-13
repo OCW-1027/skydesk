@@ -1,0 +1,171 @@
+// 승무원 스케줄 규정 점검(운항 · 객실) — 순수 계산(저장 · 화면 없음). 화면과 서버가 같은 파일을 씀.  © ac-note.com
+// 기본 한도의 근거: 「항공안전법 시행규칙」 [별표 18] 운항승무원의 승무시간등 기준(제127조제1항 관련, 2019. 9. 23. 개정),
+//   [별표 19] 객실승무원의 비행근무시간 및 휴식시간기준(제128조제2항 관련, 2019. 9. 23. 개정), 제128조제1항(객실승무원 연간 승무시간 1,200시간).
+// 법령 · 회사 운항규정은 바뀌므로 숫자는 모두 설정값(DEFAULT를 회사 설정으로 덮어씀). 도입 전 현행 법령으로 다시 확인할 것.
+// 시각은 UTC 밀리초, 한도는 「시간」 단위 숫자.
+const CREWR = (() => {
+  const H = 3600e3, D = 24 * H, EPS = 1e-9;
+  const DEFAULT = {
+    basis: '항공안전법 시행규칙 별표 18 · 별표 19(2019. 9. 23. 개정) · 제128조제1항',
+    work: ['flt', 'dh', 'gnd', 'trn', 'asb'],   // 근무로 세는 종류: 비행 · 편승 이동 · 지상 근무 · 교육/훈련 · 공항 대기. (자택 대기 hsb · 휴무 off · 휴가 lv 는 세지 않음)
+    fc: {
+      // 별표 18 제1호: 연속 24시간 동안 [최대 승무시간, 최대 비행근무시간]. 편성 = C 기장 수 · F 기장 외 조종사 수 · E 항공기관사 수
+      day: { C1: [8, 13], C1F1: [8, 13], C1F1E1: [12, 15], C1F2: [12, 16], C2F1: [13, 16.5], C2F2: [16, 20], C2F2E2: [16, 20] },
+      // 제1호 비고: 연속 24시간 동안 12시간을 넘겨 승무하면 휴식시설이 있어야 하고, 등급에 따라 최대 비행근무시간 단축(1등급 0 · 2등급 1시간 · 3등급 2시간)
+      restFac: { over: 12, cut: { 1: 0, 2: 1, 3: 2 } },
+      // 제1호 비고: 시차 4시간 초과 지역에서 36시간 이상 연속 휴식을 못 했거나 72시간 이상 체류하지 못한 경우 최대 비행근무시간 30분 단축.
+      //   mode 'either' = 둘 중 하나라도 못 채우면 단축(조문 문장 그대로 — 기본), 'both' = 둘 다 못 채웠을 때만 단축
+      tz: { diff: 4, rest: 36, stay: 72, cut: 0.5, mode: 'either' },
+      // 제2호: 연속 28일 · 365일 최대 승무시간. two = 기장 1명 또는 기장 1명 + 기장 외 조종사 1명, aug = 그 밖의 편성. 섞이면 그 기간에 가장 많이 적용된 편성 기준
+      cum: { d28: { two: 100, aug: 120 }, d365: 1000 },
+      // 제3호: 연속 7일 · 28일 최대 근무시간
+      duty: { d7: 60, d28: 190 },
+      // 제4호: [비행근무시간 미만, 최소 휴식시간]. 마지막 줄은 그 위(19시간 이상) 전부
+      rest: [[8, 10], [9, 11], [10, 12], [11, 13], [12, 14], [13, 15], [14, 16], [15, 17], [16, 18], [17, 20], [18, 22], [19, 24], [Infinity, 26]],
+      // 제4호 비고: 연속되는 7일마다 연속 30시간 이상 휴식 — 비행근무를 시작할 때 앞선 7일(168시간) 안에 있어야 하는 것으로 점검
+      weekly: { days: 7, rest: 30 }
+    },
+    cc: {
+      // 별표 19: 최소 객실승무원 수에 추가된 인원(extra)별 비행근무시간 한도 · 그 뒤 휴식시간
+      fdp: [{ extra: 0, fdp: 14, rest: 10 }, { extra: 1, fdp: 16, rest: 14 }, { extra: 2, fdp: 18, rest: 14 }, { extra: 3, fdp: 20, rest: 14 }],
+      weekly: { days: 7, rest: 24 },   // 별표 19 비고: 연속되는 7일마다 연속 24시간 이상 휴식
+      year: 1200,                      // 제128조제1항: 연간 승무시간(달력 연도로 점검)
+      month: null, q3: null,           // 월간 · 3개월간 승무시간은 회사 운항규정으로 정함 — 값을 넣으면 점검
+      duty: null                       // 회사 규정으로 근무시간 한도를 두면 { d7, d28 }
+    },
+    yearTz: 9,                  // 달력 연 · 월을 가르는 기준(UTC+9)
+    quals: { fc: [], cc: [] }   // 배정에 필요한 자격 · 교육 키(예: ['lic', 'med', 'type', 'crm']). 'type'은 그 근무의 기종(acType) 한정 자격 'type:기종'으로 바꿔 점검
+  };
+
+  const r2 = x => Math.round(x * 100) / 100, hrs = ms => ms / H;
+  const fmt = h => { const m = Math.round(h * 60); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); };
+  const isObj = x => x && typeof x === 'object' && !Array.isArray(x);
+  const merge = (a, b) => { if (!isObj(b)) return b === undefined ? a : b; const o = isObj(a) ? Object.assign({}, a) : {}; for (const k of Object.keys(b)) o[k] = merge(o[k], b[k]); return o; };
+  const config = over => merge(DEFAULT, over || {});
+
+  /* 승무시간: 임무로 탄 구간만(편승 dh 구간 제외). 비행근무시간: 근무 시작 보고 ~ 마지막 비행 종료(fdpE가 없으면 마지막 구간 도착) */
+  const ftLegs = d => d.kind === 'flt' ? (d.legs || []).filter(l => !l.dh && l.arr > l.dep) : [];
+  const ftOf = d => ftLegs(d).reduce((s, l) => s + (l.arr - l.dep), 0);
+  const fdpEnd = d => d.fdpE || Math.max(d.s, ...(d.legs || []).map(l => l.arr));
+  const fdpOf = d => d.kind === 'flt' ? Math.max(0, fdpEnd(d) - d.s) : 0;
+  const restNeed = (tbl, fdpH) => { for (const [lt, r] of tbl) if (fdpH < lt) return r; return tbl[tbl.length - 1][1]; };
+  const compCat = c => c === 'C1' || c === 'C1F1' ? 0 : 1;
+  const ccRow = (R, d) => { const mx = R.fdp[R.fdp.length - 1].extra, ex = Math.max(0, Math.min(d.ccExtra | 0, mx)); return R.fdp.find(x => x.extra === ex) || R.fdp[0]; };
+
+  /* 길이 W인 창을 굴리며 구간 I=[{a,b,d,c}]의 합을 봄. 창 안 합의 최대는 창이 어떤 구간의 시작에서 열리거나 어떤 구간의 끝에서 닫힐 때 나오므로 그 창들만 계산.
+     각 창을 「그 창에 걸린 가장 늦은 근무」의 것으로 보고 cb(근무, 분류 0 합, 분류 1 합, 창 시작, 창 끝) 호출 — 늦게 넣은 근무가 한도를 넘기면 그 근무에 알림이 붙음 */
+  function roll(I, W, cb) {
+    if (!I.length) return; const S = I.slice().sort((p, q) => p.a - q.a); let maxLen = 0; for (const i of S) maxLen = Math.max(maxLen, i.b - i.a);
+    const lowA = y => { let lo = 0, hi = S.length; while (lo < hi) { const m = (lo + hi) >> 1; if (S[m].a < y) lo = m + 1; else hi = m; } return lo; };   // a >= y 인 첫 자리
+    const one = (x, y) => { let s0 = 0, s1 = 0, last = null; for (let k = lowA(y) - 1; k >= 0; k--) { const i = S[k]; if (i.a < x - maxLen) break; const o = Math.min(i.b, y) - Math.max(i.a, x); if (o > 0) { if (i.c) s1 += o; else s0 += o; if (!last) last = i; } } if (last) cb(last.d, s0, s1, x, y); };
+    for (const i of S) { one(i.a, i.a + W); one(i.b - W, i.b); }
+  }
+  const sumIn = (I, x, y) => I.reduce((s, i) => s + Math.max(0, Math.min(i.b, y) - Math.max(i.a, x)), 0);
+
+  /* 한 사람의 근무 목록 점검.
+     person = { id, role: 'fc' | 'cc', base: 'ICN', quals: [{ k, exp }] }
+     duties = [{ id, kind, s, e, legs: [{ dep, arr, from, to, dh }], comp, restCls, ccExtra, fdpE, acType }]   kind: flt · dh · gnd · trn · asb · hsb · off · lv
+     opt = { from, to: 이 범위에 시작하는 근무에만 알림(누적 계산은 목록 전체로), tz: { 공항: UTC와의 시차(시간) }, known: 자료가 있는 가장 이른 시각, asOf: 요약 기준 시각 }
+     → { findings: [{ code, sev: 'v' 위반 | 'w' 확인 필요, duty, val, lim, msg }], stat } */
+  function checkPerson(person, duties, cfg0, opt0) {
+    const cfg = cfg0 || DEFAULT, opt = opt0 || {}, role = person.role === 'cc' ? 'cc' : 'fc', R = cfg[role], F = [], seen = new Set();
+    const L = (duties || []).filter(d => d && d.e > d.s).slice().sort((p, q) => p.s - q.s || p.e - q.e), work = L.filter(d => cfg.work.includes(d.kind)), flt = work.filter(d => d.kind === 'flt');
+    const inRange = d => (opt.from == null || d.s >= opt.from) && (opt.to == null || d.s < opt.to);
+    const add = (code, sev, d, val, lim, msg) => { const k = code + '|' + (d ? d.id : ''); if (seen.has(k) || (d && !inRange(d))) return; seen.add(k); F.push({ code, sev, duty: d ? d.id : '', val: val == null ? null : r2(val), lim: lim == null ? null : r2(lim), msg }); };
+    const ftI = [], fdpI = [], dutyI = work.map(d => ({ a: d.s, b: d.e, d, c: 0 }));
+    for (const d of flt) { for (const l of ftLegs(d)) ftI.push({ a: l.dep, b: l.arr, d, c: compCat(d.comp) }); const e = fdpEnd(d); if (e > d.s) fdpI.push({ a: d.s, b: e, d, c: 0 }); }
+    const known = opt.known == null ? (L.length ? L[0].s : 0) : opt.known;
+    /* 창별 최대를 근무마다 모음: best(I, W, 한도 함수) → Map(근무 → { sum, lim }) — 한도를 가장 많이 넘긴 창 */
+    const best = (I, W, limOf) => { const M = new Map(); roll(I, W, (d, s0, s1) => { const sum = hrs(s0 + s1), lim = limOf(d, s0, s1), o = M.get(d); if (lim == null) return; if (!o || sum - lim > o.sum - o.lim) M.set(d, { sum, lim }); }); return M; };
+    const over = (M, d) => { const o = M.get(d); return o && o.sum > o.lim + EPS ? o : null; };
+
+    /* 같은 사람의 근무가 겹침 */
+    let far = -Infinity; for (const d of work) { if (d.s < far) add('OVERLAP', 'v', d, null, null, '앞 근무와 시간이 겹칩니다.'); far = Math.max(far, d.e); }
+    /* 근무 사이의 휴식 구간 */
+    const gaps = []; { let t = known; for (const d of work) { if (d.s > t) gaps.push({ a: t, b: d.s }); t = Math.max(t, d.e); } gaps.push({ a: t, b: Infinity }); }
+    const nextWork = d => { let nx = null; for (const w of work) if (w !== d && w.s >= d.s && w.e > d.e && (!nx || w.s < nx.s)) nx = w; return nx; };
+
+    if (role === 'fc') {
+      const ft24 = new Map(); roll(ftI, D, (d, s0, s1) => { const v = hrs(s0 + s1); if (v > (ft24.get(d) || 0)) ft24.set(d, v); });
+      const fdp24 = new Map(); roll(fdpI, D, (d, s0) => { const v = hrs(s0); if (v > (fdp24.get(d) || 0)) fdp24.set(d, v); });
+      const ft28 = best(ftI, 28 * D, (d, s0, s1) => s0 >= s1 ? R.cum.d28.two : R.cum.d28.aug), ft365 = best(ftI, 365 * D, () => R.cum.d365);
+      for (const d of flt) {
+        const lim0 = R.day[d.comp]; if (!lim0) { add('FC_COMP', 'w', d, null, null, `운항승무원 편성(${d.comp || '없음'})을 알 수 없어 일일 한도를 점검하지 못했습니다.`); continue; }
+        const f24 = ft24.get(d) || hrs(ftOf(d)), fdpH = hrs(fdpOf(d)); let lim = lim0[1]; const notes = [];
+        if (f24 > R.restFac.over + EPS) {
+          const c = R.restFac.cut[d.restCls];
+          if (c == null) add('FC_RESTFAC', 'v', d, f24, R.restFac.over, `연속 24시간 승무 ${fmt(f24)} — ${R.restFac.over}시간을 넘으면 기내 휴식시설(1 ~ 3등급)이 있어야 합니다.`);
+          else if (c) { lim -= c; notes.push(`휴식시설 ${d.restCls}등급 −${c}시간`); }
+        }
+        const tzc = tzCut(person, d, L, work, R.tz, opt.tz); if (tzc) { lim -= R.tz.cut; notes.push(`시차 ${tzc.diff}시간 지역 ${tzc.why} −${Math.round(R.tz.cut * 60)}분`); }
+        const why = d.comp + (notes.length ? ' · ' + notes.join(' · ') : '');
+        if (fdpH > lim + EPS) add('FC_FDP', 'v', d, fdpH, lim, `비행근무시간 ${fmt(fdpH)} > 한도 ${fmt(lim)}(${why}).`);
+        else { const v = fdp24.get(d) || 0; if (v > lim + EPS) add('FC_FDP24', 'v', d, v, lim, `연속 24시간 안의 비행근무시간 합 ${fmt(v)} > 한도 ${fmt(lim)}(${why}).`); }
+        if (f24 > lim0[0] + EPS) add('FC_FT24', 'v', d, f24, lim0[0], `연속 24시간 승무시간 ${fmt(f24)} > 한도 ${fmt(lim0[0])}(${d.comp}).`);
+        let o = over(ft28, d); if (o) add('FC_FT28', 'v', d, o.sum, o.lim, `연속 28일 승무시간 ${fmt(o.sum)} > 한도 ${fmt(o.lim)}.`);
+        o = over(ft365, d); if (o) add('FC_FT365', 'v', d, o.sum, o.lim, `연속 365일 승무시간 ${fmt(o.sum)} > 한도 ${fmt(o.lim)}.`);
+        const nx = nextWork(d), need = restNeed(R.rest, fdpH); if (nx) { const got = hrs(nx.s - d.e); if (got < need - EPS) add('FC_REST', 'v', nx, Math.max(0, got), need, `앞 비행근무(${fmt(fdpH)}) 뒤 휴식 ${fmt(Math.max(0, got))} < 최소 ${fmt(need)}.`); }
+      }
+      dutyChecks(R.duty, 'FC'); weeklyCheck(R.weekly, 'FC');
+    } else {
+      for (const d of flt) {
+        const row = ccRow(R, d), fdpH = hrs(fdpOf(d));
+        if (fdpH > row.fdp + EPS) add('CC_FDP', 'v', d, fdpH, row.fdp, `비행근무시간 ${fmt(fdpH)} > 한도 ${fmt(row.fdp)}(최소 객실승무원 수${row.extra ? '에 ' + row.extra + '명 추가' : ''}).`);
+        const nx = nextWork(d); if (nx) { const got = hrs(nx.s - d.e); if (got < row.rest - EPS) add('CC_REST', 'v', nx, Math.max(0, got), row.rest, `앞 비행근무 뒤 휴식 ${fmt(Math.max(0, got))} < 최소 ${fmt(row.rest)}.`); }
+      }
+      /* 달력 기준 승무시간: 연(법정) · 월 · 3개월(회사 규정이 있으면). 한도를 넘기는 그 근무부터 알림 */
+      const ym = t => { const x = new Date(t + cfg.yearTz * H); return [x.getUTCFullYear(), x.getUTCFullYear() * 12 + x.getUTCMonth()]; }, Y = {}, M = {};
+      for (const i of ftI.slice().sort((p, q) => p.a - q.a)) { const [y, m] = ym(i.a), v = i.b - i.a; Y[y] = (Y[y] || 0) + v; M[m] = (M[m] || 0) + v;
+        if (R.year != null && hrs(Y[y]) > R.year + EPS) add('CC_FTY', 'v', i.d, hrs(Y[y]), R.year, `${y}년 승무시간 ${fmt(hrs(Y[y]))} > 연간 한도 ${fmt(R.year)}.`);
+        if (R.month != null && hrs(M[m]) > R.month + EPS) add('CC_FTM', 'v', i.d, hrs(M[m]), R.month, `${Math.floor(m / 12)}년 ${m % 12 + 1}월 승무시간 ${fmt(hrs(M[m]))} > 월간 한도 ${fmt(R.month)}.`);
+        if (R.q3 != null) { const s3 = hrs(M[m] + (M[m - 1] || 0) + (M[m - 2] || 0)); if (s3 > R.q3 + EPS) add('CC_FT3M', 'v', i.d, s3, R.q3, `최근 3개월 승무시간 ${fmt(s3)} > 3개월 한도 ${fmt(R.q3)}.`); } }
+      if (R.duty) dutyChecks(R.duty, 'CC'); weeklyCheck(R.weekly, 'CC');
+    }
+
+    /* 자격 · 교육: 필요한 키가 없거나 근무가 끝나기 전에 만료 */
+    const need = (cfg.quals && cfg.quals[role]) || [], Q = {}; (person.quals || []).forEach(q => { const o = Q[q.k]; if (!o || (q.exp == null ? Infinity : q.exp) > (o.exp == null ? Infinity : o.exp)) Q[q.k] = q; });
+    for (const d of flt) for (const k0 of need) { const k = k0 === 'type' ? (d.acType ? 'type:' + d.acType : null) : k0; if (!k) continue; const q = Q[k];
+      if (!q) add('QUAL_' + k, 'v', d, null, null, `필요한 자격 · 교육(${k})이 등록돼 있지 않습니다.`);
+      else if (q.exp != null && q.exp < d.e) add('QUAL_' + k, 'v', d, null, null, `자격 · 교육(${k})이 이 근무가 끝나기 전에 만료됩니다(${new Date(q.exp + cfg.yearTz * H).toISOString().slice(0, 10)}).`); }
+
+    /* 요약: 기준 시각 asOf까지의 누적 · 다음 근무 가능 시각(next) */
+    const asOf = opt.asOf == null ? (work.length ? work.reduce((m, d) => Math.max(m, d.e), 0) : 0) : opt.asOf, done = work.filter(d => d.e <= asOf), lastW = done.reduce((m, d) => !m || d.e > m.e ? d : m, null);
+    let next = lastW ? lastW.e : null; for (const d of done) if (d.kind === 'flt') next = Math.max(next, d.e + (role === 'fc' ? restNeed(R.rest, hrs(fdpOf(d))) : ccRow(R, d).rest) * H);
+    const stat = { ft28: r2(hrs(sumIn(ftI, asOf - 28 * D, asOf))), ft365: r2(hrs(sumIn(ftI, asOf - 365 * D, asOf))), duty7: r2(hrs(sumIn(dutyI, asOf - 7 * D, asOf))), duty28: r2(hrs(sumIn(dutyI, asOf - 28 * D, asOf))), next };
+    return { findings: F, stat };
+
+    function dutyChecks(Dc, pre) {
+      for (const [days, lim, code] of [[7, Dc.d7, pre + '_DUTY7'], [28, Dc.d28, pre + '_DUTY28']]) { if (lim == null) continue; const M = best(dutyI, days * D, () => lim);
+        for (const d of work) { const o = over(M, d); if (o) add(code, 'v', d, o.sum, o.lim, `연속 ${days}일 근무시간 ${fmt(o.sum)} > 한도 ${fmt(o.lim)}.`); } }
+    }
+    function weeklyCheck(W, pre) {   // 비행근무를 시작할 때, 앞선 창(7일) 안에 연속 휴식(30 · 24시간)이 온전히 들어 있는지
+      if (!W || !W.rest) return; const win = W.days * D, need = W.rest * H;
+      for (const d of flt) { const x = d.s - win, ok = gaps.some(g => Math.min(g.b, d.s) - Math.max(g.a, x) >= need - 1); if (ok) continue;
+        if (x < known) add(pre + '_REST7', 'w', d, null, W.rest, `앞선 ${W.days}일의 근무 자료가 다 있지 않아 ${W.rest}시간 연속 휴식을 확인하지 못했습니다.`);
+        else add(pre + '_REST7', 'v', d, null, W.rest, `이 비행근무 앞 ${W.days}일 안에 ${W.rest}시간 연속 휴식이 없습니다.`); }
+    }
+  }
+
+  /* 시차 단축: 이 비행근무가 시작되는 곳이 기지와 시차 4시간 초과인 지역이고, 그 지역에 들어온 뒤 36시간 연속 휴식 또는 72시간 체류를 못 채웠으면 → { diff, why } */
+  function tzCut(person, d, L, work, T, tz) {
+    if (!T || !tz || !d.legs || !d.legs.length) return null; const o0 = tz[person.base]; if (o0 == null) return null;
+    const dif = ap => { const o = tz[ap]; if (o == null) return null; let x = Math.abs(o - o0); if (x > 12) x = 24 - x; return x; }, far = ap => { const x = dif(ap); return x != null && x > T.diff + EPS; };
+    const from = d.legs[0].from; if (!far(from)) return null;
+    /* 그 지역에 들어온 구간: 이 근무 앞의 구간을 거꾸로 보며, 지역 밖에서 출발해 지역 안에 도착한 가장 최근 구간 */
+    let arr = null; const legs = []; for (const w of L) if (w.s < d.s && w !== d) for (const l of w.legs || []) if (l.arr <= d.s) legs.push(l); legs.sort((p, q) => q.arr - p.arr);
+    for (const l of legs) { if (!far(l.to)) break; if (!far(l.from)) { arr = l.arr; break; } }
+    if (arr == null) return null;   // 들어온 기록이 없으면 판단하지 않음
+    let rest = 0, t = arr; for (const w of work) { if (w === d || w.e <= arr || w.s >= d.s) continue; if (w.s > t) rest = Math.max(rest, w.s - t); t = Math.max(t, w.e); } if (d.s > t) rest = Math.max(rest, d.s - t);
+    const restH = rest / H, stayH = (d.s - arr) / H, noRest = restH < T.rest - EPS, noStay = stayH < T.stay - EPS;
+    if (!(T.mode === 'both' ? noRest && noStay : noRest || noStay)) return null;
+    return { diff: r2(dif(from)), why: '(' + [noRest ? `연속 휴식 ${fmt(restH)}` : '', noStay ? `체류 ${fmt(stayH)}` : ''].filter(Boolean).join(' · ') + ')' };
+  }
+
+  /* 배정해도 되는지: 지금 목록에 새 근무를 넣었을 때 새로 생기는 위반 · 확인 사항만 */
+  function canAssign(person, duties, nd, cfg, opt) {
+    const key = f => f.code + '|' + f.duty, before = new Set(checkPerson(person, duties, cfg, opt).findings.map(key)), after = checkPerson(person, (duties || []).concat([nd]), cfg, opt).findings.filter(f => !before.has(key(f)));
+    return { ok: !after.some(f => f.sev === 'v'), findings: after };
+  }
+  return { H, D, DEFAULT, config, checkPerson, canAssign, ftOf, fdpOf, restNeed, fmt };
+})();
+if (typeof globalThis !== 'undefined') globalThis.CREWR = CREWR;

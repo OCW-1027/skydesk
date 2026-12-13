@@ -16,7 +16,7 @@ async def main():
             with urllib.request.urlopen(rq) as r:return r.status,json.loads(r.read()),r.headers.get('Set-Cookie')
         except urllib.error.HTTPError as e:return e.code,json.loads(e.read() or b'{}'),None
     try:
-        st,j,c=call('GET','cfg');chk(j.get('ver')==6,'서버 표 판 6',j)
+        st,j,c=call('GET','cfg');chk(j.get('ver')==7,'서버 표 판 7',j)
         st,j,c=call('POST','setup',{'lid':'admin','nm':'오창우','dept':'영업기획팀','pw':'Garrula-2026'});cka=c.split(';')[0]
         def user(lid,nm,dept,**kw):
             st,j,_=call('POST','admin/users',dict({'lid':lid,'nm':nm,'dept':dept},**kw),cka);tmp=j['tmp']
