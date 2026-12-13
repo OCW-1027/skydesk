@@ -80,5 +80,5 @@ const n0 = sq.prepare(`SELECT COUNT(*) n FROM hr_moves WHERE uid=?`).get(P2.id).
 ck(st === 200 && row(P2).dept === '경영지원팀' && sq.prepare(`SELECT COUNT(*) n FROM hr_moves WHERE uid=?`).get(P2.id).n === n0 + 1 && last.kind === 'fix' && last.applied === 1 && JSON.parse(last.chg).dept === '경영지원팀' && JSON.parse(last.chg).ttl === '대리', '관리자 화면의 소속 · 직책 변경 → 정정 발령 한 건', last && last.chg);
 [st] = await call(AD, 'POST', `admin/users/${P2.id}`, { email: 'a@b.co' }); ck(sq.prepare(`SELECT COUNT(*) n FROM hr_moves WHERE uid=?`).get(P2.id).n === n0 + 1, '소속 · 직책 · 지점이 안 바뀐 수정은 발령을 만들지 않음');
 [st, j] = await emp(HR1, E1); ck(st === 200 && j.moves.length === 1 && j.moves[0].kind === 'move' && j.moves[0].note === '객실 전환' && j.can.edit === 1 && j.emp.eno === 'V1001', '인사 카드에 발령 이력', j.moves);
-[st, j] = await call(MK, 'GET', 'cfg'); ck(j.ver === 9, '표 판 9', j.ver);
+[st, j] = await call(MK, 'GET', 'cfg'); ck(j.ver === 10, '표 판 10', j.ver);
 console.log(`\n== gapi_hr: ${OKN} ok / ${BAD.length} FAIL`, BAD); process.exit(BAD.length ? 1 : 0);
