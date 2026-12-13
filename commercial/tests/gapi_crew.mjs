@@ -182,6 +182,12 @@ ck(todoN === 1 && st === 200 && row(xk1).uid === K2.id && n1(`SELECT COUNT(*) n 
   const [sg, jg] = await call(CS, 'POST', `crew/pairs/${Z2}/del`, {}), [sh, jh] = await call(CS, 'POST', `crew/pairs/${Z2}/del`, { all: 1 }), [si] = await asg(CS, Z2, K2, 'CAP'), [sj] = await call(CS, 'POST', 'crew/pairs/' + Z2, flt('Z-802', 22, 7, 12));
   ck(sg === 409 && jg.n === 2 && sh === 200 && !row(z3) && row(z4).st === 'cancel' && pair(Z2).st === 'cancel' && notes(C1).length === nk + 1 && si === 409 && sj === 409, '묶음 취소(결항): 확인 뒤에만 · 짜는 중인 줄은 지우고 공지된 줄은 취소 + 알림 · 취소된 묶음에는 배정 · 고치기 불가', [sg, sh, si, sj]); }
 
+/* 13-2. 판 14: 휴가가 승인됐는데 그 기간에 공지된 근무가 있으면 전사 스케줄 담당에게 알림 */
+{ sq.prepare(`UPDATE depts SET head=? WHERE nm='객실팀'`).run(CB.id); const Zp = await mkPair(flt('L-901', 30, 6, 12)), z = await d(Zp, C2, 'CC'); await call(CS, 'POST', 'crew/publish', { from: at(29, 0), to: at(31, 0) });
+  const ymd = ms => new Date(ms + TZ).toISOString().slice(0, 10), n0 = notes(CS).filter(c => /휴가와 근무 겹침/.test(c.ttl)).length, [s1, a] = await call(C2, 'POST', 'apv/docs', { form: 'f_leave', ttl: '연차', body: { kind: '연차', from: ymd(at(30, 0)), to: ymd(at(30, 0)) } }), [s2] = await call(CB, 'POST', `apv/docs/${a.id}/act`, { act: 'ok' });
+  const got = notes(CS).filter(c => /휴가와 근무 겹침/.test(c.ttl)), [, jc] = await call(CS, 'GET', `crew/check?from=${at(29, 0)}&to=${at(31, 0)}&uids=${C2.id}`); await call(C2, 'GET', 'apv/docs/' + a.id);
+  ck(s1 === 200 && s2 === 200 && n0 === 0 && got.length === 1 && /객실 둘/.test(got[0].ttl) && notes(CM).filter(c => /휴가와 근무 겹침/.test(c.ttl)).length === 1 && notes(CB).filter(c => /휴가와 근무 겹침/.test(c.ttl)).length === 0 && jc.rows[0].clash.length === 1 && notes(CS).filter(c => /휴가와 근무 겹침/.test(c.ttl)).length === 1, '휴가 승인 + 공지된 근무 겹침 → 전사 스케줄 담당에게 알림 한 번 · 점검표에도 나옴', [s1, s2, got.length, jc.rows[0].clash.length]); }
+
 /* 14. 달 마감으로 이어짐: 배정된 근무가 근무 기록 집계에 들어가는 줄(src = crew)임 */
 ck(n1(`SELECT COUNT(*) n FROM wk_duties WHERE src='crew' AND ref<>'' AND ym IS NOT NULL AND ft>0`) > 10 && n1(`SELECT COUNT(*) n FROM wk_duties WHERE src='crew' AND ref<>'' AND (pos='' OR ym='')`) === 0, '배정된 줄은 모두 달(ym) · 자리 · 승무시간을 가진 근무 기록');
 console.log(`\n== gapi_crew: ${OKN} ok / ${BAD.length} FAIL`, BAD); process.exit(BAD.length ? 1 : 0);
