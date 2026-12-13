@@ -2,7 +2,7 @@
 // 설계: 인계/Garrula_서버보안_설계서_v1_2026-12-10.md
 // 표준 Request/Response와 DB 어댑터(prepare · bind · first · all · run · batch)만 사용 → 사내 서버(Node.js)로 옮길 수 있음.
 // SQL은 SQLite · PostgreSQL 공통 문법(예외: audit의 AUTOINCREMENT — PostgreSQL은 SERIAL).
-const VER = 8, PW_ITER = 100000, IDLE = 12 * 3600e3, KEEP = 14 * 864e5, NOKEEP = 24 * 3600e3, TOUCH = 5 * 60e3;
+const VER = 9, PW_ITER = 100000, IDLE = 12 * 3600e3, KEEP = 14 * 864e5, NOKEEP = 24 * 3600e3, TOUCH = 5 * 60e3;
 const REACT = ['ok', '👍', '✅', '👀', '🙏', '🎉', '❤️', '😂', '😮', '😢', '🔥', '💯', '👏', '🙇', '🆗', '⏰', '📌', '🚀'], STATUS = ['', 'meet', 'out', 'trip', 'off', 'away', 'focus'], CARDK = ['aog', 'cnl', 'dly', 'ok'];
 const COMMON = ['12345678', '123456789', '1234567890', 'password', 'password1', 'qwerty123', '11111111', '00000000', 'abcd1234', 'qwertyui', '1q2w3e4r', 'iloveyou'];
 const enc = new TextEncoder(), G = { ok: 0 };
@@ -65,6 +65,12 @@ const SCHEMA8 = [   // 판 8: 권한 — 시스템 × 단계 × 범위. 급여(p
   `CREATE TABLE IF NOT EXISTS acl_req(id TEXT PRIMARY KEY, sys TEXT, lvl INTEGER, wk TEXT, who TEXT, scope TEXT, depts TEXT DEFAULT '', by_uid TEXT, t INTEGER, st TEXT, ok_uid TEXT DEFAULT '', ok_t INTEGER DEFAULT 0, memo TEXT DEFAULT '')`,
   `CREATE INDEX IF NOT EXISTS acl_req_st ON acl_req(st, t)`
 ];
+const SCHEMA9 = [
+  `CREATE TABLE IF NOT EXISTS hr_emp(uid TEXT PRIMARY KEY, eno TEXT DEFAULT '', join_d TEXT DEFAULT '', leave_d TEXT DEFAULT '', etype TEXT DEFAULT '', job TEXT DEFAULT 'gen', grade TEXT DEFAULT '', base TEXT DEFAULT '', st TEXT DEFAULT 'on', u INTEGER)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS hr_eno ON hr_emp(eno) WHERE eno<>''`,
+  `CREATE TABLE IF NOT EXISTS hr_moves(id TEXT PRIMARY KEY, uid TEXT, d TEXT, kind TEXT, chg TEXT, note TEXT DEFAULT '', doc TEXT DEFAULT '', by_uid TEXT, applied INTEGER DEFAULT 0, at INTEGER DEFAULT 0, t INTEGER)`,
+  `CREATE INDEX IF NOT EXISTS hr_moves_due ON hr_moves(applied, d)`, `CREATE INDEX IF NOT EXISTS hr_moves_uid ON hr_moves(uid, d)`
+];
 const ALTER = [`ALTER TABLE users ADD COLUMN mk INTEGER DEFAULT 0`,   // 판 8: 메이커(제작사 계정)
   `ALTER TABLE users ADD COLUMN hq TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN mob TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN mob_open INTEGER DEFAULT 0`,   // 2차
   `ALTER TABLE users ADD COLUMN st TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN st_txt TEXT DEFAULT ''`, `ALTER TABLE ch_mem ADD COLUMN mute INTEGER DEFAULT 0`, `ALTER TABLE msgs ADD COLUMN ment TEXT DEFAULT ''`,   // 3.41: 상태 · 알림 끄기 · 언급
@@ -74,7 +80,7 @@ async function schema(db) {
   if (G.ok) return;
   let v = null; try { v = await db.prepare(`SELECT v FROM meta WHERE k='ver'`).first(); } catch (e) { v = null; }
   if (!v || +v.v < VER) {
-    await db.batch(SCHEMA.concat(SCHEMA7, SCHEMA8).map(s => db.prepare(s)));
+    await db.batch(SCHEMA.concat(SCHEMA7, SCHEMA8, SCHEMA9).map(s => db.prepare(s)));
     for (const a of ALTER) { try { await db.prepare(a).run(); } catch (e) { } }   // 이미 있으면 건너뜀
     await db.batch([
       db.prepare(`INSERT INTO meta(k, v) VALUES('ipsalt', ?) ON CONFLICT(k) DO NOTHING`).bind(hex(rnd(16))),
@@ -137,6 +143,7 @@ async function handle(req, env, ctx) {
   if (p0 === 'me' && path[1] === 'away' && m === 'POST') { await db.prepare(`UPDATE users SET seen=0 WHERE id=?`).bind(R.me.id).run(); return J({ ok: true }); }   // 4차: 앱을 닫거나 가릴 때 화면이 알림 — 「보고 있는 중」 표시를 바로 내려 그 뒤의 글이 푸시로 가게(다른 기기가 켜져 있으면 그 기기의 다음 동기화가 다시 올림)
   if (p0 === 'push') return pushApi(R);
   if (p0 === 'acl') return aclApi(R);   // 판 8: 권한
+  if (p0 === 'hr') return hrApi(R);   // 판 9: 인사
   if (p0 === 'sync' && m === 'GET') return sync(R);
   if (p0 === 'chans') {
     if (!path[1] && m === 'POST') return chNew(R);
@@ -283,6 +290,7 @@ async function sync(R) {
   const out = { ok: true }, t = now(), idle = q.get('idle') === '1' ? 1 : 0;
   if (t - (u.seen || 0) > PRES_W || (u.idle || 0) !== idle) await R.db.prepare(`UPDATE users SET seen=?, idle=? WHERE id=?`).bind(t, idle, u.id).run();   // 접속 표시: 1분에 한 번만 기록
   out.on = await presence(R, t);
+  await hrTick(R);   // 판 9: 효력일이 된 발령 반영(하루 한 번)
   await apvDelegTick(R);   // 3.45.1(S60-02): 예정된 부재 위임의 시작 · 끝을 이 사람의 동기화 때 반영 — 새 카드(msgs) · 결재 숫자(cv가 올라 chanList)가 이 응답에 함께 나가도록 글을 읽기 전에
   const mx = await R.db.prepare(`SELECT COALESCE(MAX(ev), 0) AS e FROM msgs`).first(); out.ev = mx ? mx.e : 0;
   if (ev > 0 && out.ev > ev) {
@@ -573,6 +581,9 @@ async function admin(R) {
       const nd = b.dept != null ? orgNm(str(b.dept, 40)) : x.dept, hq = await db.prepare(`SELECT hq FROM depts WHERE nm=? AND del=0`).bind(nd).first();
       const st = [db.prepare(`UPDATE users SET hq=?, part=?, nm=?, dept=?, ttl=?, stn=?, role=?, email=?, tel=?, u=? WHERE id=?`).bind(hq ? hq.hq : '', b.part != null ? orgNm(str(b.part, 40)) : (b.dept != null && nd !== x.dept ? '' : x.part || ''), str(b.nm, 40) || x.nm, nd, b.ttl != null ? str(b.ttl, 30) : x.ttl, b.stn != null ? stnsOf({ stn: str(b.stn, 40) }).join(',') : x.stn, role, b.email != null ? str(b.email, 80) : x.email, b.tel != null ? str(b.tel, 30) : x.tel, now(), x.id), bump(db)];
       if (role !== x.role) st.push(db.prepare(`DELETE FROM sessions WHERE uid=? AND th<>?`).bind(x.id, R.th || ''));
+      { const c = {}, np = b.part != null ? orgNm(str(b.part, 40)) : (b.dept != null && nd !== x.dept ? '' : x.part || ''), nt = b.ttl != null ? str(b.ttl, 30) : x.ttl, ns = b.stn != null ? stnsOf({ stn: str(b.stn, 40) }).join(',') : x.stn;   // 판 9: 이력이 끊기지 않게
+        if (nd !== x.dept) c.dept = nd; if (np !== (x.part || '')) c.part = np; if ((nt || '') !== (x.ttl || '')) c.ttl = nt; if ((ns || '') !== (x.stn || '')) c.stn = ns;
+        if (Object.keys(c).length) { const t9 = now(); st.push(db.prepare(`INSERT INTO hr_moves(id, uid, d, kind, chg, note, by_uid, applied, at, t) VALUES(?,?,?,?,?,?,?,1,?,?)`).bind(rid('mv'), x.id, await today(db), 'fix', JSON.stringify(c), '관리자 화면에서 고침', R.me.id, t9, t9)); } }
       await db.batch(st); await audit(R, 'user_edit', x.lid); return J({ ok: true });
     }
   }
@@ -1266,11 +1277,11 @@ async function pushApi(R) {
 }
 /* ── 판 8: 권한(시스템 × 단계 × 범위) ──
    권한 한 줄 = acl(sys, lvl, wk, who, scope, depts). wk: u 사람 · d 부서 · h 본부. lvl: 1 내 것만 · 2 범위 보기 · 3 범위 편집 · 4 관리. scope: self · dept(내 부서) · hq(내 본부) · all · list(depts에 적은 부서).
-   기본값(줄이 없어도): 모든 직원은 인사 · 근태 · 급여 · 교육 · 스케줄의 「내 것 보기」, 부서장은 자기 부서(본부장은 본부 전체)의 근태 · 교육 · 스케줄 보기 — 부서장은 조직도(depts.head)에서 그때그때 계산.
+   기본값(줄이 없어도): 모든 직원은 인사 · 근태 · 급여 · 교육 · 스케줄의 「내 것 보기」, 부서장은 자기 부서(본부장은 본부 전체)의 인사 카드 · 근태 · 교육 · 스케줄 보기(민감 자료는 3단계부터) — 부서장은 조직도(depts.head)에서 그때그때 계산.
    메이커(users.mk = 1, 제작사 계정)는 모든 시스템 · 모든 범위(4 · all). 시스템 관리자(A)는 권한을 줄 수 있지만 자동으로 보이는 것은 없음.
    급여(pay): 관리자가 주면 바로 생기지 않고 요청(acl_req)이 됨 → 급여 담당 책임자(pay 4 · all)나 메이커가 승인해야 생김. 요청한 사람은 승인할 수 없음. 첫 급여 담당 책임자는 메이커가 지정.
    화면의 메뉴 숨김과 별개로, 각 시스템의 모든 요청이 aclOf → aclCan으로 다시 확인함 */
-const ACL_SYS = ['gw', 'doc', 'ctr', 'hr', 'att', 'pay', 'trn', 'crew', 'mkt', 'ops', 'com', 'rev'], ACL_SELF = ['hr', 'att', 'pay', 'trn', 'crew'], ACL_HEAD = ['att', 'trn', 'crew'], ACL_2MAN = ['pay'];
+const ACL_SYS = ['gw', 'doc', 'ctr', 'hr', 'att', 'pay', 'trn', 'crew', 'mkt', 'ops', 'com', 'rev'], ACL_SELF = ['hr', 'att', 'pay', 'trn', 'crew'], ACL_HEAD = ['hr', 'att', 'trn', 'crew'], ACL_2MAN = ['pay'];
 const ACL_SCOPE = ['self', 'dept', 'hq', 'all', 'list'], ACL_OWNER = `a.sys='pay' AND a.lvl=4 AND a.scope='all' AND a.wk='u' AND EXISTS (SELECT 1 FROM users x WHERE x.id=a.who AND x.del=0 AND x.bot=0)`;
 /* 이 사람(u = users의 한 줄)이 시스템 sys에서 가진 권한 묶음 → [{ lvl, scope, depts: Set }] */
 async function aclOf(db, u, sys) {
@@ -1365,5 +1376,91 @@ async function aclApi(R) {
   }
   return NF();
 }
-onRequest._t = { pushEncrypt, vapidJwt, pushKey, b64u, ub64, aclOf, aclCan, aclTop, aclAll };   // 시험에서 표준 문서의 값과 맞춰 보기 위한 손잡이(요청으로는 닿지 않음)
+/* ── 판 9: 인사 — 인사 카드(hr_emp) · 발령(hr_moves) ──
+   소속 · 직책 · 지점 · 직급 · 기지 · 직군 · 재직 상태는 발령으로만 바뀜: 효력일(d)이 된 발령을 서버가 users · hr_emp에 반영(applied 0 → 1). 반영은 「그 발령을 반영했다고 표시하는 문장」과 같은 묶음에서만 일어나
+   두 요청이 겹쳐도 한 번(표시에 쓴 시각 at을 열쇠로 확인). 효력일이 된 발령은 만들 때 바로, 뒤 날짜의 발령은 그날 이후 첫 동기화 때(hrTick — 하루에 한 번만 살핌).
+   권한: 보기 = hr 1(내 것) · 2(범위), 고치기 = hr 3. 퇴직 발령이 반영되면 계정을 닫음(로그인 · 위임 · 알림 기기 정리). 메이커 · 마지막 관리자는 퇴직 발령을 만들 수 없음 */
+const HR_KIND = ['join', 'move', 'promo', 'leave', 'back', 'out', 'fix'], HR_JOB = ['gen', 'fc', 'cc', 'mx', 'gs', 'oc'], HR_ETYPE = ['', 'reg', 'con', 'disp', 'intern'];   // 입사 · 이동 · 승진 · 휴직 · 복직 · 퇴직 · 정정 / 일반 · 운항승무 · 객실승무 · 정비 · 운송 · 운항관리 / 정규 · 계약 · 파견 · 인턴
+const dOk = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); if (!m) return false; const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])); return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3]; };
+async function coTz(db) { const r = await db.prepare(`SELECT v FROM settings WHERE k='tz'`).first(), n = r ? Number(r.v) : 9; return Number.isFinite(n) && n >= -12 && n <= 14 ? n : 9; }   // 회사 기준 시간대(시간, 기본 9)
+const today = async db => new Date(now() + (await coTz(db)) * 3600e3).toISOString().slice(0, 10);
+/* 발령 내용(chg) 검사 → { dept, part, ttl, stn, grade, base, job } 가운데 바꿀 것만 */
+async function hrChg(db, kind, c0) {
+  const c = {}, b = c0 && typeof c0 === 'object' ? c0 : {};
+  if (b.dept != null) { const nm = orgNm(str(b.dept, 40)); if (!nm || !(await db.prepare(`SELECT 1 AS x FROM depts WHERE nm=? AND del=0`).bind(nm).first())) return '부서를 찾을 수 없습니다.'; c.dept = nm; }
+  if (b.part != null) c.part = orgNm(str(b.part, 40)); if (b.ttl != null) c.ttl = str(b.ttl, 30); if (b.stn != null) c.stn = stnsOf({ stn: str(b.stn, 40) }).join(','); if (b.grade != null) c.grade = str(b.grade, 20); if (b.base != null) c.base = str(b.base, 4).toUpperCase();
+  if (b.job != null) { if (!HR_JOB.includes(b.job)) return '직군이 맞지 않습니다.'; c.job = b.job; }
+  if (['move', 'promo', 'fix', 'join'].includes(kind) && !Object.keys(c).length) return '바꿀 내용을 한 가지 이상 넣어 주세요.';
+  return c;
+}
+/* 발령 한 건 반영 — 표시(applied 0 → 1, at = 지금)와 자료 변경을 한 묶음으로. 표시가 안 되면(이미 반영 · 지워짐 · 부서가 없어짐) 자료도 안 바뀜 → true면 반영됨 */
+async function hrApply(R, mv) {
+  const db = R.db, t = now(), c = jp(mv.chg, {}) || {}, me = `EXISTS (SELECT 1 FROM hr_moves m WHERE m.id=? AND m.applied=1 AND m.at=?)`, B = [mv.id, t], st = [];
+  st.push(db.prepare(`UPDATE hr_moves SET applied=1, at=? WHERE id=? AND applied=0 AND (?='' OR EXISTS (SELECT 1 FROM depts WHERE nm=? AND del=0)) AND EXISTS (SELECT 1 FROM users u WHERE u.id=? AND u.del=0)`).bind(t, mv.id, c.dept || '', c.dept || '', mv.uid));
+  st.push(db.prepare(`INSERT INTO hr_emp(uid, u) SELECT ?, ? WHERE ${me} ON CONFLICT(uid) DO NOTHING`).bind(mv.uid, t, ...B));
+  const US = [], UB = []; if (c.dept != null) { US.push(`dept=?`, `hq=COALESCE((SELECT hq FROM depts WHERE nm=? AND del=0), '')`); UB.push(c.dept, c.dept); if (c.part == null) { US.push(`part=''`); } }
+  if (c.part != null) { US.push('part=?'); UB.push(c.part); } if (c.ttl != null) { US.push('ttl=?'); UB.push(c.ttl); } if (c.stn != null) { US.push('stn=?'); UB.push(c.stn); }
+  if (mv.kind === 'out') { US.push('del=1'); }
+  if (US.length) st.push(db.prepare(`UPDATE users SET ${US.join(', ')}, u=? WHERE id=? AND ${me}`).bind(...UB, t, mv.uid, ...B));
+  const ES = [], EB = []; for (const k of ['grade', 'base', 'job']) if (c[k] != null) { ES.push(k + '=?'); EB.push(c[k]); }
+  if (mv.kind === 'leave') ES.push(`st='leave'`); if (mv.kind === 'back') ES.push(`st='on'`); if (mv.kind === 'out') { ES.push(`st='out'`, 'leave_d=?'); EB.push(mv.d); } if (mv.kind === 'join') { ES.push(`st='on'`, `join_d=CASE WHEN join_d='' THEN ? ELSE join_d END`); EB.push(mv.d); }
+  if (ES.length) st.push(db.prepare(`UPDATE hr_emp SET ${ES.join(', ')}, u=? WHERE uid=? AND ${me}`).bind(...EB, t, mv.uid, ...B));
+  if (mv.kind === 'out') { st.push(db.prepare(`DELETE FROM sessions WHERE uid=? AND ${me}`).bind(mv.uid, ...B), db.prepare(`DELETE FROM push_subs WHERE uid=? AND ${me}`).bind(mv.uid, ...B), db.prepare(`DELETE FROM apv_deleg WHERE (uid=? OR to_uid=?) AND ${me}`).bind(mv.uid, mv.uid, ...B)); }
+  st.push(bump(db));
+  const rs = await db.batch(st), ok = !!(rs[0] && rs[0].meta && rs[0].meta.changes); if (!ok) return false;
+  if (mv.kind === 'out') await apvDelegOffSafe(R, mv.uid);
+  await audit(R, 'hr_move', `${mv.kind} ${mv.uid} ${mv.d}`, 'sys'); return true;
+}
+/* 효력일이 된 미반영 발령을 반영(날짜 · 만든 순). 반영할 수 없게 된 발령(부서가 없어짐 · 사람이 지워짐)은 applied = 2(보류)로 두어 다시 살피지 않음 */
+async function hrDue(R, uid) {
+  const db = R.db, d = await today(db), rows = (await db.prepare(`SELECT * FROM hr_moves WHERE applied=0 AND d<=?${uid ? ' AND uid=?' : ''} ORDER BY d, t, id LIMIT 200`).bind(...(uid ? [d, uid] : [d])).all()).results || []; let n = 0;
+  for (const mv of rows) { if (await hrApply(R, mv)) n++; else await db.prepare(`UPDATE hr_moves SET applied=2, at=? WHERE id=? AND applied=0`).bind(now(), mv.id).run(); }
+  return { n, more: rows.length === 200, d };
+}
+async function hrTick(R) { try { const d = await today(R.db); if (G.hrDay === d) return; const r = await hrDue(R); if (!r.more) G.hrDay = r.d; } catch (e) { } }   // 하루에 한 번(서버 한 벌마다) — 남은 것이 있으면 다음 동기화에 이어서
+const hrMv = m => ({ id: m.id, uid: m.uid, d: m.d, kind: m.kind, chg: jp(m.chg, {}), note: m.note || '', doc: m.doc || '', by: m.by_uid, applied: m.applied, t: m.t });
+async function hrApi(R) {
+  const p = R.path, m = R.m, db = R.db, u = R.me, b = R.body, G0 = await aclOf(db, u, 'hr');
+  const tgt = async id => id ? await db.prepare(`SELECT * FROM users WHERE id=? AND bot=0`).bind(id).first() : null;
+  if (p[1] === 'emp' && m === 'GET') {   // 인사 카드: 본인 · 부서장(자기 부서) · hr 2 이상. 볼 수 없으면 없는 사람과 같은 404
+    const x = await tgt(R.url.searchParams.get('uid') || u.id); if (!x || !aclCan(G0, u, x.id === u.id ? 1 : 2, x)) return NF();
+    const e = await db.prepare(`SELECT * FROM hr_emp WHERE uid=?`).bind(x.id).first() || {}, mv = ((await db.prepare(`SELECT * FROM hr_moves WHERE uid=? ORDER BY d DESC, t DESC LIMIT 200`).bind(x.id).all()).results || []).map(hrMv);
+    return J({ ok: true, emp: { uid: x.id, nm: x.nm, dept: x.dept || '', hq: x.hq || '', part: x.part || '', ttl: x.ttl || '', stn: x.stn || '', del: x.del ? 1 : 0, eno: e.eno || '', join_d: e.join_d || '', leave_d: e.leave_d || '', etype: e.etype || '', job: e.job || 'gen', grade: e.grade || '', base: e.base || '', st: e.st || 'on' }, moves: mv, can: { edit: aclCan(G0, u, 3, x) ? 1 : 0 } });
+  }
+  if (p[1] === 'list' && m === 'GET') {   // 볼 수 있는 사람만 돌려줌(전체를 받아 화면에서 가리지 않음)
+    const all = (await db.prepare(`SELECT u.id, u.nm, u.dept, u.hq, u.part, u.ttl, u.stn, e.eno, e.join_d, e.etype, e.job, e.grade, e.base, e.st FROM users u LEFT JOIN hr_emp e ON e.uid=u.id WHERE u.del=0 AND u.bot=0 ORDER BY u.dept, u.nm`).all()).results || [];
+    return J({ ok: true, rows: all.filter(x => aclCan(G0, u, x.id === u.id ? 1 : 2, x)).map(x => ({ uid: x.id, nm: x.nm, dept: x.dept || '', hq: x.hq || '', part: x.part || '', ttl: x.ttl || '', stn: x.stn || '', eno: x.eno || '', join_d: x.join_d || '', etype: x.etype || '', job: x.job || 'gen', grade: x.grade || '', base: x.base || '', st: x.st || 'on' })) });
+  }
+  if (p[1] === 'emp' && m === 'POST') {   // 인사 카드의 고정 항목(사번 · 입사일 · 고용 형태) — hr 3. 소속 · 직급 등은 발령으로
+    const x = await tgt(str(b.uid, 40)); if (!x || x.del || !aclCan(G0, u, 3, x)) return NF();
+    const eno = b.eno != null ? str(b.eno, 20) : null, jd = b.join_d != null ? str(b.join_d, 10) : null, et = b.etype != null ? str(b.etype, 8) : null;
+    if (jd != null && jd !== '' && !dOk(jd)) return E('입사일은 YYYY-MM-DD로 넣어 주세요.'); if (et != null && !HR_ETYPE.includes(et)) return E('고용 형태가 맞지 않습니다.');
+    if (eno) { const dup = await db.prepare(`SELECT 1 AS x FROM hr_emp WHERE eno=? AND uid<>?`).bind(eno, x.id).first(); if (dup) return E('이미 쓰는 사번입니다.'); }
+    try { await db.batch([db.prepare(`INSERT INTO hr_emp(uid, eno, join_d, etype, u) VALUES(?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET eno=COALESCE(?, eno), join_d=COALESCE(?, join_d), etype=COALESCE(?, etype), u=excluded.u`).bind(x.id, eno || '', jd || '', et || '', now(), eno, jd, et), bump(db)]); }
+    catch (e) { return E('이미 쓰는 사번입니다.', 409); }   // 겹쳐 들어온 같은 사번(유일 색인)
+    await audit(R, 'hr_emp', x.lid); return J({ ok: true });
+  }
+  if (p[1] === 'moves' && !p[2] && m === 'POST') {   // 발령 만들기 — hr 3
+    const x = await tgt(str(b.uid, 40)); if (!x || x.del || !aclCan(G0, u, 3, x)) return NF();
+    const d = str(b.d, 10), kind = str(b.kind, 8), td = await today(db); if (!dOk(d)) return E('효력일은 YYYY-MM-DD로 넣어 주세요.'); if (!HR_KIND.includes(kind)) return E('발령 종류가 맞지 않습니다.');
+    if (d < '2000-01-01' || d > new Date(now() + 3 * 366 * 864e5).toISOString().slice(0, 10)) return E('효력일이 범위를 벗어났습니다.');
+    if (kind === 'fix' && d > td) return E('정정은 오늘까지의 날짜로만 올릴 수 있습니다.');
+    if (kind === 'out') { if (x.mk) return E('메이커 계정은 퇴직 발령을 올릴 수 없습니다. 메이커 지정을 먼저 풀어 주세요.'); if (x.id === u.id) return E('본인의 퇴직 발령은 다른 담당자가 올려야 합니다.');
+      if (x.role === 'A') { const n = await db.prepare(`SELECT COUNT(*) AS n FROM users WHERE role='A' AND del=0 AND bot=0`).first(); if (n.n <= 1) return E('마지막 관리자는 퇴직 발령을 올릴 수 없습니다.'); } }
+    const c = await hrChg(db, kind, b.chg); if (typeof c === 'string') return E(c);
+    /* 이미 반영된 더 뒤 날짜의 발령이 있으면, 앞 날짜 발령을 지금 반영해 최신 값을 덮지 않게 막음(정정은 지금 값 자체를 고치는 것이라 예외) */
+    if (kind !== 'fix') { const later = await db.prepare(`SELECT d FROM hr_moves WHERE uid=? AND applied=1 AND d>? ORDER BY d DESC LIMIT 1`).bind(x.id, d).first(); if (later) return E(`${later.d}자로 이미 반영된 발령이 있습니다. 그보다 앞 날짜의 내용은 「정정」으로 올려 주세요.`, 409); }
+    const id = rid('mv'), t = now();
+    await db.prepare(`INSERT INTO hr_moves(id, uid, d, kind, chg, note, doc, by_uid, applied, t) VALUES(?,?,?,?,?,?,?,?,0,?)`).bind(id, x.id, d, kind, JSON.stringify(c), str(b.note, 200), str(b.doc, 40), u.id, t).run();
+    await audit(R, 'hr_move_new', `${kind} ${x.lid} ${d}`); let applied = 0; if (d <= td) { const r = await hrDue(R, x.id); applied = r.n ? 1 : 0; }
+    const mv = await db.prepare(`SELECT * FROM hr_moves WHERE id=?`).bind(id).first(); return J({ ok: true, id, applied: mv ? mv.applied : applied });
+  }
+  if (p[1] === 'moves' && p[2] && p[3] === 'del' && m === 'POST') {   // 아직 반영 전인 발령만 취소 — 지우는 문장의 조건으로 확인(그 사이 반영됐으면 409)
+    const mv = await db.prepare(`SELECT * FROM hr_moves WHERE id=?`).bind(p[2]).first(), x = mv ? await tgt(mv.uid) : null; if (!mv || !x || !aclCan(G0, u, 3, x)) return NF();
+    const r = await db.prepare(`DELETE FROM hr_moves WHERE id=? AND applied<>1`).bind(mv.id).run(); if (!r.meta || !r.meta.changes) return E('이미 반영된 발령은 취소할 수 없습니다. 「정정」으로 고쳐 주세요.', 409);
+    await audit(R, 'hr_move_del', `${mv.kind} ${x.lid} ${mv.d}`); return J({ ok: true });
+  }
+  return NF();
+}
+onRequest._t = { pushEncrypt, vapidJwt, pushKey, b64u, ub64, aclOf, aclCan, aclTop, aclAll, hrDue, G };   // 시험에서 표준 문서의 값과 맞춰 보기 위한 손잡이(요청으로는 닿지 않음)
 
