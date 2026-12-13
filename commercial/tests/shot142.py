@@ -37,7 +37,7 @@ async def main():
             sm=await A.inner_text('#rqMain [data-sum="amt"]');ln=await A.evaluate("[...document.querySelectorAll('#rqL .rqline li')].length");lt=await A.inner_text('#rqL')
             chk(sm=='870,000' and ln==1 and '전결' in lt and '정하늘' in lt,'내역 표 합계 870,000 → 결재선은 팀장 한 단계(전결)',[sm,ln,lt])
             await A.fill('#rqMain table [data-r="1"][data-c="amt"]','49,490,000');await A.wait_for_timeout(1000);ln2=await A.evaluate("[...document.querySelectorAll('#rqL .rqline li')].length");lt2=await A.inner_text('#rqL')
-            chk(await A.inner_text('#rqMain [data-sum="amt"]')=='50,000,000' and ln2==3 and '한도윤' in lt2,'합계 5,000만 원 → 팀장 · 본부장 · 대표이사로 결재선이 바로 바뀜',[ln2,lt2])
+            chk(await A.inner_text('#rqMain [data-sum="amt"]')=='50,000,000' and ln2==4 and '한도윤' in lt2 and '합의' in lt2,'합계 5,000만 원 → 팀장 · 본부장 · 재무팀 합의 · 대표이사로 결재선이 바로 바뀜',[ln2,lt2])
             await A.screenshot(path=os.path.join(HERE,'shot142_pc.png'),full_page=True)
             await A.click('#rqMain [data-opt="sec"] [data-v="open"]');await A.click('#rqMain [data-opt="recv"] [data-v="인사팀"]');await A.set_input_files('#rqFile','/tmp/견적서.pdf');await A.wait_for_selector('#rqMain .rqrel .appl:has-text("견적서.pdf")',timeout=10000)
             blk=await A.evaluate("JSON.stringify(__w.rqBlocks(document.querySelector('#rqMain .rqed')))");chk('"b"' in blk and '["공항 배너","b"]' in blk and '"t":"ul"' in blk,'서식 본문 → 정해진 덩어리(굵게 · 목록)',blk)
@@ -49,12 +49,12 @@ async def main():
             chk(r['t']=='1월 일본 노선 판촉물 제작' and '공항 배너' in r['ed'] and r['n2']=='49,490,000' and r['sec']=='open' and r['f']==1,'이어 쓰기: 제목 · 본문 · 표 · 보안 등급 · 첨부가 그대로',r)
             # 미리보기 인쇄
             await A.click('#rqMain [data-rq="print"]');await A.wait_for_selector('#wkPrn:not([hidden]) .wkpaper');pt=await A.inner_text('#wkPrn .wkpaper')
-            chk('품 의 서' in pt and '미리보기' in pt and '50,000,000' in pt and '합 계' in pt and '인사팀' in pt and '부서 공개' in pt and '견적서.pdf' in pt and await A.evaluate("document.querySelectorAll('#wkPrn .wkpstamp tr:first-child td').length")==4,'미리보기: 품의서 틀 · 결재란(기안 + 3칸) · 내역 표 합계 · 문서 정보',pt[:500])
+            chk('품 의 서' in pt and '미리보기' in pt and '50,000,000' in pt and '합 계' in pt and '인사팀' in pt and '부서 공개' in pt and '견적서.pdf' in pt and await A.evaluate("document.querySelectorAll('#wkPrn .wkpstamp tr:first-child td').length")==5,'미리보기: 품의서 틀 · 결재란(기안 + 4칸) · 내역 표 합계 · 문서 정보',pt[:500])
             await A.screenshot(path=os.path.join(HERE,'shot142_print.png'),full_page=False);await A.click('#wkPrX')
             # 올리기
             await A.click('#rqMain [data-rq="go"]');await A.wait_for_selector('#rqMain .rqcard',timeout=10000)
             st,j,_=call('GET','apv/docs?box=mine',None,cka);d=[x for x in j['docs'] if x['ttl']=='1월 일본 노선 판촉물 제작'];st,dj,_=call('GET','apv/docs/'+d[0]['id'],None,cka);st,gj,_=call('GET','gw/docs/'+d[0]['id'],None,cka);st,tj,_=call('GET','gw/tmp',None,cka)
-            chk(dj['doc']['body']['items']['sum']['amt']=='50000000' and len(dj['doc']['steps'])==3 and dj['doc']['sec']=='open' and gj['recvTo']==['인사팀'] and len(gj['files'])==1 and len(tj['rows'])==0 and dj['doc']['no'].startswith('영기-'),'올리기: 합계 · 결재선 3단계 · 부서 공개 · 수신 부서 · 첨부 · 부서 약호 번호, 임시 저장은 지워짐',[dj['doc'].get('no'),len(dj['doc']['steps']),gj.get('recvTo'),len(tj['rows'])])
+            chk(dj['doc']['body']['items']['sum']['amt']=='50000000' and len(dj['doc']['steps'])==4 and dj['doc']['sec']=='open' and gj['recvTo']==['인사팀'] and len(gj['files'])==1 and len(tj['rows'])==0 and dj['doc']['no'].startswith('영기-'),'올리기: 합계 · 결재선 4단계 · 부서 공개 · 수신 부서 · 첨부 · 부서 약호 번호, 임시 저장은 지워짐',[dj['doc'].get('no'),len(dj['doc']['steps']),gj.get('recvTo'),len(tj['rows'])])
             # 올라간 문서: 창에서 서식 본문 · 표가 보이고 인쇄
             await A.evaluate(f"__w.apvDocDlg('{d[0]['id']}')");await A.wait_for_selector('#mgDlg:not([hidden]) #apPrn');dt=await A.inner_text('#mgDc');chk('공항 배너' in dt and '50,000,000' in dt and '{' not in dt,'결재 문서 창: 서식 본문 · 내역 표가 글로 보임(날것의 자료 아님)',dt[:300])
             await A.click('#apPrn');await A.wait_for_selector('#wkPrn:not([hidden]) .wkpaper');pt2=await A.inner_text('#wkPrn .wkpaper');chk(d[0]['no'] in pt2 and '정하늘' in pt2 and '미리보기' not in pt2,'올라간 문서 인쇄: 문서 번호 · 결재자 이름',pt2[:300])

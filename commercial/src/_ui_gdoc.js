@@ -114,8 +114,8 @@ function ogModel(){const D=GS.depts||[],P=ogPeople(),by=n=>P.filter(u=>u.dept===
     return {nm:d.nm,head,parts,loose:rest.filter(u=>!u.part),all:all.length+(head&&!all.includes(head)?1:0)};};
   const hqs=hqD.map(h=>{const head=pick(h.head),staff=by(h.nm).filter(u=>!head||u.id!==head.id);by(h.nm).forEach(u=>used.add(u.id));if(head)used.add(head.id);
     const teams=D.filter(d=>d.hq===h.nm&&!isHq(d)).map(team);return {nm:h.nm,head,staff,teams,n:by(h.nm).length+teams.reduce((a,t)=>a+t.all,0)};});
-  const orphan=D.filter(d=>!isHq(d)&&!hqN.has(d.hq)).map(team);if(orphan.length)hqs.push({nm:tx('og.unassigned'),head:null,staff:[],teams:orphan,n:orphan.reduce((a,t)=>a+t.all,0),x:1});
-  let ceo=null;if(ceoD){ceo={nm:ceoD.nm,head:pick(ceoD.head),staff:by(ceoD.nm).filter(u=>u.id!==ceoD.head)};by(ceoD.nm).forEach(u=>used.add(u.id));if(ceo.head)used.add(ceo.head.id);}
+  const orphan=D.filter(d=>!isHq(d)&&!hqN.has(d.hq)&&!(ceoD&&d.hq===ceoD.nm)).map(team);if(orphan.length)hqs.push({nm:tx('og.unassigned'),head:null,staff:[],teams:orphan,n:orphan.reduce((a,t)=>a+t.all,0),x:1});
+  let ceo=null;if(ceoD){ceo={nm:ceoD.nm,head:pick(ceoD.head),staff:by(ceoD.nm).filter(u=>u.id!==ceoD.head),teams:D.filter(d=>d.hq===ceoD.nm&&!isHq(d)).map(team)};by(ceoD.nm).forEach(u=>used.add(u.id));if(ceo.head)used.add(ceo.head.id);}
   const none=P.filter(u=>!used.has(u.id));return {ceo,hqs,none,total:P.length};}
 const ogPer=(u,role,big)=>u?`<button class="ogp${big?' big':''}${OG.hot===u.id?' hot':''}" data-og="u" data-id="${esc(u.id)}">${gwAv(u.id,big?'lg':'')}<span class="ogpt"><b>${esc(u.nm)}</b><small>${esc(u.ttl||role||'')}</small></span></button>`:`<span class="ogp none"><span class="gwav ogav0" aria-hidden="true">–</span><span class="ogpt"><b>${esc(role)}</b><small>${tx('og.noPl')}</small></span></span>`;
 function ogTeam(t,c){const open=OG.open.has(t.nm),mem=t.parts.reduce((a,p)=>a+p.mem.length,0)+t.loose.length,stack=Math.min(3,Math.ceil(t.all/3));
@@ -129,7 +129,8 @@ function ogTeam(t,c){const open=OG.open.has(t.nm),mem=t.parts.reduce((a,p)=>a+p.
 function ogChart(){const M=ogModel(),el=$('ogMain'),w=el?el.clientWidth:1000,n=M.hqs.length,hz=n&&w>=n*232;
   return `<div class="ogtool"><span class="msg">${tx('og.n',M.total)}</span><span class="ogsp"></span><button class="btn sm" data-og="all" data-v="1">${tx('og.open')}</button><button class="btn sm" data-og="all" data-v="0">${tx('og.fold')}</button></div>
   <div class="ogstage ${hz?'hz':'vt'}" style="--n:${n}">
-    ${M.ceo?`<div class="ogceo"><div class="ogceoc"><span class="ogceol">${esc(M.ceo.nm)}</span>${ogPer(M.ceo.head,tx('og.ceo'),1)}${M.ceo.staff.length?`<div class="ogstaff">${M.ceo.staff.map(u=>ogPer(u)).join('')}</div>`:''}</div></div>`:''}
+    ${M.ceo?`<div class="ogceo"><div class="ogceoc"><span class="ogceol">${esc(M.ceo.nm)}</span>${ogPer(M.ceo.head,tx('og.ceo'),1)}${M.ceo.staff.length?`<div class="ogstaff">${M.ceo.staff.map(u=>ogPer(u)).join('')}</div>`:''}</div></div>
+      <div class="ogdirect${M.ceo.teams.length?'':' none'}"><div class="ogdxl">${M.ceo.teams.filter((_,i)=>i%2===0).map(t=>ogTeam(t,'#334155')).join('')}</div><span class="ogdsp" aria-hidden="true"></span><div class="ogdxr">${M.ceo.teams.filter((_,i)=>i%2===1).map(t=>ogTeam(t,'#334155')).join('')}</div></div>`:''}
     <div class="oglanes">${M.hqs.map((h,i)=>{const c=h.x?'#64748b':OGC[i%OGC.length];return `<section class="oglane${OG.sel===h.nm?' sel':''}" id="ogH-${esc(h.nm)}" style="--c:${c}">
       <div class="oghq"><div class="oghqt"><b>${esc(h.nm)}</b><span class="ogcnt">${h.n}</span></div>${h.head?ogPer(h.head,tx('og.hqh')):''}${h.staff.length?`<div class="ogstaff">${h.staff.map(u=>ogPer(u)).join('')}</div>`:''}</div>
       <div class="ogteams">${h.teams.map(t=>ogTeam(t,c)).join('')}</div></section>`;}).join('')}</div>

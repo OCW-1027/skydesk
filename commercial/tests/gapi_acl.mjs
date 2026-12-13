@@ -94,4 +94,14 @@ sq.prepare(`UPDATE users SET del=1 WHERE id=?`).run(P2.id); ck(!(await can(P2, '
 [st, j] = await call(AD, 'GET', 'sync?ev=0&cv='); const um = (j.users || []).find(x => x.id === MK.id), [, je] = await call(E1, 'GET', 'sync?ev=0&cv='), ue = (je.users || []).find(x => x.id === MK.id);
 ck(um && um.mk === 1 && ue && ue.mk === undefined, '사용자 목록의 메이커 표시는 관리자에게만', [um && um.mk, ue && ue.mk]);
 ck(aud('acl_maker') === 2 && aud('acl_req') >= 5 && aud('acl_req_rej') >= 2 && aud('acl_req_cancel') === 1, '감사 기록: 메이커 지정 · 요청 · 거절 · 취소', [aud('acl_maker'), aud('acl_req'), aud('acl_req_rej'), aud('acl_req_cancel')]);
+/* 3.46.0: 전사원 기본 권한(wk=a) + 본부 · 부서 · 개인 추가 — 실제 권한은 해당 줄 가운데 가장 넓은 것 */
+{ let [st, j] = await call(AD, 'POST', 'acl', { sys: 'mkt', lvl: 2, wk: 'a', who: 'x', scope: 'all' });
+  ck(st === 200 && await can(E1, 'mkt', 2, C1) && await can(C1, 'mkt', 2, E1) && !(await can(V1, 'mkt', 2, E1)) && sq.prepare(`SELECT who FROM acl WHERE sys='mkt' AND wk='a'`).get().who === '*', '전사원 기본 권한: 모든 직원(조회 전용 제외)에게 한 번에 적용, 대상은 「*」로 저장', [st, j]);
+  [st, j] = await call(AD, 'POST', 'acl', { sys: 'mkt', lvl: 3, wk: 'a', scope: 'all' }); ck(st === 400 && /본인/.test(j.err), '전사원 기본 권한은 조회(2단계)까지 — 편집 · 관리는 본부 · 부서 · 개인별로', [st, j.err]);
+  [st, j] = await call(AD, 'POST', 'acl', { sys: 'pay', lvl: 1, wk: 'a', scope: 'self' }); ck(st === 400, '급여 권한은 전사원에게도 줄 수 없음(사람에게만)', [st, j.err]);
+  [st] = await call(AD, 'POST', 'acl', { sys: 'mkt', lvl: 3, wk: 'h', who: '운항본부', scope: 'hq' });
+  ck(st === 200 && await can(C1, 'mkt', 3, C1) && !(await can(E1, 'mkt', 3, E1)) && await can(E1, 'mkt', 2, C1) && (await me(C1)).acl.mkt.lvl === 3 && (await me(E1)).acl.mkt.lvl === 2, '본부별 추가: 운항본부만 편집(3), 다른 본부는 전사원 기본(조회 2) 그대로', [st]);
+  [st] = await call(AD, 'POST', 'acl', { sys: 'mkt', lvl: 2, wk: 'a', scope: 'hq' }); ck(st === 200 && sq.prepare(`SELECT COUNT(*) n FROM acl WHERE sys='mkt' AND wk='a'`).get().n === 1 && !(await can(E1, 'mkt', 2, C1)) && await can(E1, 'mkt', 2, E2), '전사원 줄은 하나 — 다시 지정하면 바뀜(범위 전사 → 본부)');
+  [st, j] = await call(AD, 'GET', 'acl'); const ra = j.rows.find(r => r.sys === 'mkt' && r.wk === 'a'); [st] = await call(AD, 'POST', `acl/${ra.id}/del`);
+  ck(st === 200 && !(await can(E1, 'mkt', 2, E2)) && await can(C1, 'mkt', 3, C1), '전사원 기본 권한 해제 → 본부별로 준 권한만 남음', [st]); }
 console.log(`\n== gapi_acl: ${OKN} ok / ${BAD.length} FAIL`, BAD); process.exit(BAD.length ? 1 : 0);

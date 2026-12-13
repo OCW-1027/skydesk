@@ -47,7 +47,7 @@ async def main():
             chk('영업본부' in r['hq'] and '운항본부' in r['hq'] and r['heads']>=10,'조직도: 본부 → 부서 → 사람, 부서장 표시',r)
             await A.fill('#gOq','도쿄');await A.wait_for_timeout(200)
             r=await A.evaluate("[...document.querySelectorAll('.gp:not([hidden]) .gpn b')].map(x=>x.textContent)")
-            chk(sorted(r)==['노준혁','임소율'],'연락처 검색 「도쿄」',r)
+            chk(sorted(r)==['노준혁','사토 미유','임소율'],'연락처 검색 「도쿄」',r)
             # 내 휴대폰(비공개)
             await A.fill('#gMm','090-1111-2222');await A.click('#gMsv');await A.wait_for_timeout(500)
             # 사용자 B 발급

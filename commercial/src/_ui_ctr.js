@@ -1,0 +1,159 @@
+/* ══════════ 그룹웨어 · 계약(3.46.0) — 서버 ctr/*(표 판 16) ══════════
+   목록: 처리할 계약 · 내 계약 · 참여 계약 · 계약 대장 · 만료 임박. 상세: 계약 정보 · 처리 순서 · 본문 · 첨부 · 내용 지문(대조) · 처리 기록.
+   처리: 검토(완료 · 반려) · 서명(지문 확인 + 비밀번호 + 이름) · 열람 확인. 작성자: 등록 · 수정 · 발송 · 삭제 · 재작성. 관리: 무효 · 종료 처리. 완료 확인서 인쇄.
+   등록 · 수정은 창이 아닌 화면(실수로 닫히지 않음). 드롭다운 없이 칩 · 단추 */
+Object.assign(TX.ko,{'ct.ttl':'계약','ct.new':'계약 등록','ct.b.todo':'처리할 계약','ct.b.mine':'내 계약','ct.b.part':'참여 계약','ct.b.all':'계약 대장','ct.b.exp':'만료 임박',
+  'ct.st.draft':'작성 중','ct.st.run':'진행 중','ct.st.done':'체결 완료','ct.st.rej':'반려','ct.st.void':'무효','ct.k.rev':'검토','ct.k.sign':'서명','ct.k.view':'열람',
+  'ct.f.ttl':'계약명','ct.f.kind':'계약 종류','ct.f.party':'계약 상대방','ct.f.amt':'계약 금액','ct.f.ccy':'통화','ct.f.sd':'계약 시작일','ct.f.ed':'계약 종료일','ct.f.auto':'자동 연장','ct.f.notice':'해지 통보 기한(종료일 전, 일)',
+  'ct.f.body':'계약 본문','ct.f.steps':'처리 순서','ct.f.cc':'참조','ct.f.files':'첨부 파일','ct.f.no':'계약 번호','ct.f.by':'작성자','ct.f.period':'계약 기간','ct.f.hash':'내용 지문(SHA-256)',
+  'ct.addStep':'처리자 추가','ct.addCc':'참조자 추가','ct.pick':'사용자 선택','ct.save':'임시 보관','ct.send':'발송','ct.edit':'수정','ct.del':'삭제','ct.list':'목록',
+  'ct.ok.rev':'검토 완료','ct.ok.sign':'서명','ct.ok.view':'열람 확인','ct.rej':'반려','ct.void':'무효 처리','ct.redo':'재작성','ct.end':'종료 처리','ct.verify':'지문 대조','ct.print':'완료 확인서 인쇄',
+  'ct.q':'계약명 · 상대방 · 계약 번호 검색','ct.empty':'해당 계약이 없습니다.','ct.none':'—','ct.auto1':'자동 연장','ct.auto0':'연장 없음','ct.days':'{0}일 전 통보',
+  'ct.sendQ':'계약을 발송하시겠습니까? 발송 후에는 내용을 수정할 수 없으며, 내용 지문이 확정됩니다.','ct.delQ':'작성 중인 계약을 삭제하시겠습니까?','ct.redoQ':'계약을 재작성하시겠습니까? 판이 올라가고 처리 순서가 처음부터 다시 시작됩니다.',
+  'ct.okQ':'이 계약의 {0}을(를) 완료하시겠습니까?','ct.reason':'사유','ct.endD':'종료일','ct.signT':'전자서명','ct.signG':'아래 지문의 계약 내용에 서명합니다. 본인 확인을 위해 비밀번호와 이름을 입력하십시오.',
+  'ct.pw':'비밀번호','ct.nm':'이름(서명)','ct.saved':'저장되었습니다.','ct.sent':'발송되었습니다.','ct.done':'처리되었습니다.','ct.same1':'대조 결과: 발송 시 확정된 지문과 현재 내용이 일치합니다.','ct.same0':'대조 결과: 지문이 일치하지 않습니다. 관리자에게 문의하십시오.',
+  'ct.log':'처리 기록','ct.need':'서명자를 1명 이상 지정해 주세요.','ct.blocked':'현재 처리자가 퇴사 또는 조회 전용 계정입니다. 무효 처리 후 재작성해 주세요.','ct.endInfo':'종료 처리됨: {0} · {1}','ct.sig':'서명 정보','ct.rev':'{0}판',
+  'ct.cert':'계약 체결 완료 확인서','ct.now':'처리 중','ct.ki.sale':'매매','ct.ki.svc':'용역','ct.ki.sup':'공급','ct.ki.lease':'임대차','ct.ki.nda':'비밀유지','ct.ki.mou':'업무 제휴','ct.ki.agent':'대리점','ct.ki.etc':'기타',
+  'ct.stAll':'전체','ct.upl':'업로드','ct.n':'{0}건','ct.prog':'{0}/{1}단계'});
+Object.assign(TX.en,{'ct.ttl':'Contracts','ct.new':'New contract','ct.b.todo':'To process','ct.b.mine':'My contracts','ct.b.part':'Involved','ct.b.all':'Register','ct.b.exp':'Expiring',
+  'ct.st.draft':'Draft','ct.st.run':'In progress','ct.st.done':'Executed','ct.st.rej':'Rejected','ct.st.void':'Void','ct.k.rev':'Review','ct.k.sign':'Sign','ct.k.view':'View',
+  'ct.f.ttl':'Title','ct.f.kind':'Type','ct.f.party':'Counterparty','ct.f.amt':'Amount','ct.f.ccy':'Currency','ct.f.sd':'Start','ct.f.ed':'End','ct.f.auto':'Auto-renew','ct.f.notice':'Notice period (days before end)',
+  'ct.f.body':'Contract text','ct.f.steps':'Routing','ct.f.cc':'CC','ct.f.files':'Attachments','ct.f.no':'Contract no.','ct.f.by':'Drafter','ct.f.period':'Term','ct.f.hash':'Content fingerprint (SHA-256)',
+  'ct.addStep':'Add step','ct.addCc':'Add CC','ct.pick':'Select users','ct.save':'Save draft','ct.send':'Send','ct.edit':'Edit','ct.del':'Delete','ct.list':'List',
+  'ct.ok.rev':'Approve review','ct.ok.sign':'Sign','ct.ok.view':'Acknowledge','ct.rej':'Reject','ct.void':'Void','ct.redo':'Revise','ct.end':'Record end','ct.verify':'Verify','ct.print':'Print certificate',
+  'ct.q':'Search title, counterparty or number','ct.empty':'No contracts.','ct.none':'—','ct.auto1':'Auto-renew','ct.auto0':'No renewal','ct.days':'{0} days notice',
+  'ct.sendQ':'Send this contract? It can no longer be edited and its fingerprint is fixed.','ct.delQ':'Delete this draft?','ct.redoQ':'Revise this contract? The revision goes up and routing restarts.',
+  'ct.okQ':'Complete the {0} step?','ct.reason':'Reason','ct.endD':'End date','ct.signT':'E-signature','ct.signG':'You are signing the contract content with the fingerprint below. Enter your password and name to confirm.',
+  'ct.pw':'Password','ct.nm':'Name (signature)','ct.saved':'Saved.','ct.sent':'Sent.','ct.done':'Done.','ct.same1':'Verified: the current content matches the fingerprint fixed at sending.','ct.same0':'Mismatch: the fingerprint does not match. Contact an administrator.',
+  'ct.log':'History','ct.need':'Add at least one signer.','ct.blocked':'The current handler has left or is view-only. Void and revise the contract.','ct.endInfo':'Ended: {0} · {1}','ct.sig':'Signature','ct.rev':'Rev. {0}',
+  'ct.cert':'Contract execution certificate','ct.now':'In progress','ct.ki.sale':'Sale','ct.ki.svc':'Services','ct.ki.sup':'Supply','ct.ki.lease':'Lease','ct.ki.nda':'NDA','ct.ki.mou':'Partnership','ct.ki.agent':'Agency','ct.ki.etc':'Other',
+  'ct.stAll':'All','ct.upl':'Upload','ct.n':'{0}','ct.prog':'Step {0}/{1}'});
+const CT={box:'todo',rows:null,q:'',st:'',view:'list',doc:null,ed:null,todoN:0,seq:0};
+const CT_KINDS=['sale','svc','sup','lease','nda','mou','agent','etc'],CT_CCY=['KRW','JPY','USD','EUR','CNY'];
+const ctKindNm=k=>{const i=CT_KINDS.find(x=>tx('ct.ki.'+x)===k);return i?tx('ct.ki.'+i):k||'';};
+const ctPill=st=>`<span class="gwpill p-${st==='done'?'done':st==='run'?'run':st==='rej'?'rej':st==='draft'?'tmp':'wd'}">${tx('ct.st.'+st)}</span>`;
+const ctAmt=(a,c)=>{if(a===''||a==null)return tx('ct.none');const [i,f]=String(a).split('.');return `${i.replace(/\B(?=(\d{3})+(?!\d))/g,',')}${f?'.'+f:''} ${c||'KRW'}`;};
+const ctPer=r=>r.sd||r.ed?`${r.sd||'…'} ~ ${r.ed||'…'}`:tx('ct.none');
+const ctNm=id=>{const u=apvU(id)||(CT.doc&&CT.doc.who&&CT.doc.who[id]);return u?u.nm:'(알 수 없는 사용자)';};
+const ctT=t=>{if(!t)return '';const d=new Date(t),z=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`;};
+async function ctOpen(){const side=$('ctSide');if(!side)return;if(!GS.on){side.hidden=true;$('ctMain').innerHTML=`<div class="gwempty"><p>${tx('gw.login')}</p><button class="btn pri" data-ct="login">${tx('gw.loginBtn')}</button></div>`;return;}
+  side.hidden=false;if(CT.view==='list')ctLoad();else ctDraw();}
+function ctSide(){const B=['todo','mine','part','all','exp'],ic={todo:'inbox',mine:'pen',part:'share',all:'book',exp:'clock'};
+  $('ctSide').innerHTML=`<button class="btn pri gwnew" data-ct="new">${gwIc('plus')}<span>${tx('ct.new')}</span></button><nav class="gwnav">${B.map(b=>`<button data-ct="box" data-v="${b}" aria-current="${CT.view==='list'&&CT.box===b}">${gwIc(ic[b])}<span>${tx('ct.b.'+b)}</span>${b==='todo'&&CT.todoN?`<b class="gwcnt">${CT.todoN}</b>`:''}</button>`).join('')}</nav>`;}
+async function ctLoad(){const k=++CT.seq;CT.view='list';CT.rows=null;ctSide();ctDraw();
+  const qs=`box=${CT.box}${CT.q?'&q='+gE(CT.q):''}${CT.box==='all'&&CT.st?'&st='+CT.st:''}`;
+  const [r,t]=await Promise.all([gApi('GET','ctr/list?'+qs),CT.box==='todo'?null:gApi('GET','ctr/list?box=todo')]);if(k!==CT.seq)return;
+  CT.rows=r.ok?r.rows||[]:[];CT.err=r.ok?'':r.err||'';CT.todoN=CT.box==='todo'?CT.rows.length:t&&t.ok?(t.rows||[]).length:CT.todoN;ctSide();ctDraw();}
+function ctDraw(){const el=$('ctMain');if(!el)return;if(CT.view==='doc')return ctDocDraw();if(CT.view==='edit')return ctEdDraw();
+  $('ctTtl').textContent=tx('ct.b.'+CT.box);
+  const bk=CT.box+'|'+CT.st;if(CT.barK!==bk||!$('ctQ'))$('ctBar').innerHTML=`<input class="gwq ctq" id="ctQ" type="search" placeholder="${esc(tx('ct.q'))}" value="${esc(CT.q)}" aria-label="${esc(tx('ct.q'))}">${CT.box==='all'?`<div class="wkchips">${['','run','done','rej','void'].map(s=>`<button class="wkpick" data-ct="st" data-v="${s}" aria-pressed="${CT.st===s}">${s?tx('ct.st.'+s):tx('ct.stAll')}</button>`).join('')}</div>`:''}`;CT.barK=bk;
+  if(!CT.rows){el.innerHTML=`<div class="gwempty">${tx('gw.load')}</div>`;return;}
+  if(CT.err){el.innerHTML=`<div class="gwempty"><p>${esc(CT.err)}</p></div>`;return;}
+  el.innerHTML=CT.rows.length?`<p class="msg ctcnt">${tx('ct.n',CT.rows.length)}</p><div class="gwrows">${CT.rows.map(r=>`<div class="gwrow"><button class="gwrb ctrb" data-ct="open" data-id="${esc(r.id)}"><span class="gwrl">${ctPill(r.st)}</span>
+    <span class="gwrm"><small>${esc(r.no||tx('ct.st.draft'))}${r.kind?' · '+esc(ctKindNm(r.kind)):''}</small><b>${esc(r.ttl)}</b><small>${esc(r.party)} · ${esc(ctAmt(r.amt,r.ccy))} · ${esc(ctPer(r))}</small></span>
+    <span class="gwrr">${r.my?`<span class="gwtag r-acc">${tx('ct.k.'+r.my)}</span>`:r.st==='run'?`<small>${tx('ct.prog',r.cur,r.n)}</small>`:''}${CT.box==='exp'&&r.ed?`<small class="ctexp">~ ${esc(r.ed)}</small>`:''}</span></button></div>`).join('')}</div>`:`<div class="gwempty"><p>${tx('ct.empty')}</p></div>`;}
+/* ── 상세 ── */
+async function ctDoc(id){CT.view='doc';CT.doc=null;CT.vf=null;ctSide();ctDraw();const r=await gApi('GET','ctr/docs/'+gE(id));if(!r.ok){CT.view='list';noticeMsg(r.err||'계약을 열 수 없습니다.',1);ctLoad();return;}CT.doc=r;ctDraw();}
+function ctSteps(D){const d=D.doc;return `<ol class="ctsteps">${D.steps.map(s=>{const w=D.who[s.uid]||{},cur=d.st==='run'&&s.no===d.cur&&s.st==='wait',sig=s.sig;
+  return `<li class="s-${esc(s.st)}${cur?' cur':''}"><span class="ctsn">${s.no}</span>${gwAv(s.uid,'sm')}<span class="ctsm"><b>${esc(w.nm||ctNm(s.uid))}</b><small>${tx('ct.k.'+s.kind)}${w.dept?' · '+esc(w.dept):''}${w.gone?' · 퇴사/조회 전용':''}</small>
+    ${s.t?`<small>${s.st==='ok'?(s.kind==='sign'?'서명 완료':s.kind==='rev'?'검토 완료':'열람 확인'):s.st==='rej'?'반려':''} · ${ctT(s.t)}</small>`:cur?`<small class="ctnow">${tx('ct.now')}</small>`:''}
+    ${s.memo&&s.st==='rej'?`<q>${esc(s.memo)}</q>`:''}${sig?`<small class="ctsig">${tx('ct.sig')}: ${esc(sig.nm||'')} · 비밀번호 확인 · 지문 ${esc((s.hash||'').slice(0,12))}…</small>`:''}</span></li>`;}).join('')}</ol>`;}
+function ctDocDraw(){const el=$('ctMain'),D=CT.doc;CT.barK='';$('ctBar').innerHTML=`<button class="btn" data-ct="back">${tx('ct.list')}</button>`;
+  if(!D){$('ctTtl').textContent=tx('ct.ttl');el.innerHTML=`<div class="gwempty">${tx('gw.load')}</div>`;return;}
+  const d=D.doc,c=D.can,b=(k,lb,cls)=>`<button class="btn${cls?' '+cls:''}" data-ct="${k}">${lb}</button>`;$('ctTtl').textContent=d.no||tx('ct.st.draft');
+  const acts=[c.edit?b('edit',tx('ct.edit')):'',c.send?b('send',tx('ct.send'),'pri'):'',c.del?b('del',tx('ct.del'),'warn'):'',c.act?b('ok',tx('ct.ok.'+c.act),'pri'):'',c.act&&c.act!=='view'?b('rej',tx('ct.rej'),'warn'):'',
+    c.redo?b('redo',tx('ct.redo'),'pri'):'',c.void?b('void',tx('ct.void'),'warn'):'',c.end?b('end',tx('ct.end')):'',d.st!=='draft'?b('verify',tx('ct.verify')):'',d.st==='done'?b('print',tx('ct.print')):''].filter(Boolean).join('');
+  const row=(k,v)=>`<tr><th>${tx(k)}</th><td>${v}</td></tr>`;
+  el.innerHTML=`<article class="ctdoc"><header class="cthd">${ctPill(d.st)}<h3>${esc(d.ttl)}</h3><span class="msg">${tx('ct.rev',D.doc.rev||1)}</span></header>
+    ${D.blocked?`<p class="ctwarn">${tx('ct.blocked')}</p>`:''}${d.endMemo?`<p class="ctinfo">${tx('ct.endInfo',esc(d.endD||''),esc(d.endMemo))}</p>`:''}
+    <div class="ctacts">${acts}</div>
+    <div class="ctgrid"><table class="cttbl">${row('ct.f.no',esc(d.no||tx('ct.st.draft')))}${row('ct.f.kind',esc(ctKindNm(d.kind)||tx('ct.none')))}${row('ct.f.party',esc(d.party))}${row('ct.f.amt',esc(ctAmt(d.amt,d.ccy)))}
+      ${row('ct.f.period',esc(ctPer(d)))}${row('ct.f.auto',`${d.auto?tx('ct.auto1'):tx('ct.auto0')}${d.notice?' · '+tx('ct.days',d.notice):''}`)}${row('ct.f.by',esc(ctNm(d.by||'')))}
+      ${D.cc.length?row('ct.f.cc',D.cc.map(x=>esc(ctNm(x))).join(', ')):''}</table>
+      <section class="ctside"><h4>${tx('ct.f.steps')}</h4>${ctSteps(D)}</section></div>
+    ${d.hash?`<div class="cthash"><b>${tx('ct.f.hash')}</b><code>${esc(d.hash)}</code>${CT.vf?`<p class="${CT.vf.same?'ctok':'ctwarn'}">${tx(CT.vf.same?'ct.same1':'ct.same0')}</p>`:''}</div>`:''}
+    <section class="ctbody"><h4>${tx('ct.f.body')}</h4><div class="wkrich">${wkRich(d.body)||`<p class="msg">${tx('ct.none')}</p>`}</div></section>
+    ${D.files.length?`<section><h4>${tx('ct.f.files')}</h4><div class="gwfiles">${D.files.map(f=>`<a class="appl" href="/api/g/gw/files/${esc(f.id)}" target="_blank" rel="noopener">📎 ${esc(f.nm)} <small>${Math.max(1,Math.round(f.size/1024))} KB</small></a>`).join('')}</div></section>`:''}
+    ${D.log?`<details class="ctlog"><summary>${tx('ct.log')} (${D.log.length})</summary><ul>${D.log.map(l=>`<li><small>${ctT(l.t)}</small> <b>${esc(l.nm||'')}</b> ${esc(ctLogNm(l.act))}${l.note?' · '+esc(l.note):''}</li>`).join('')}</ul></details>`:''}
+  </article>`;}
+const ctLogNm=a=>({new:'등록',send:'발송',open:'열람',redo:'재작성',void:'무효 처리',end:'종료 처리',pw_fail:'비밀번호 오류',rev_ok:'검토 완료',rev_rej:'검토 반려',sign_ok:'서명 완료',sign_rej:'서명 반려',view_ok:'열람 확인'})[a]||a;
+/* 처리 창(사유 · 서명) */
+function ctAsk(title,html,go){msgDlg(title,`<div class="ctdlg">${html}<p class="msg" id="ctDm" role="status"></p><div class="ctdlgb"><button class="btn" data-ctd="x">취소</button><button class="btn pri" data-ctd="go">확인</button></div></div>`,
+  el=>{el.querySelector('[data-ctd="x"]').onclick=()=>msgDlgX();const g=el.querySelector('[data-ctd="go"]');g.onclick=async()=>{g.disabled=true;const m=el.querySelector('#ctDm'),e=await go(el);g.disabled=false;if(e){m.textContent=e;return;}msgDlgX();};});}
+async function ctPost(path,body,msg){const r=await gApi('POST','ctr/docs/'+gE(CT.doc.doc.id)+(path?'/'+path:''),body||{});if(!r.ok)return r.err||'처리하지 못했습니다.';noticeMsg(msg||tx('ct.done'));await ctDoc(CT.doc.doc.id);return '';}
+async function ctAct(k){const D=CT.doc;if(!D)return;const d=D.doc;
+  if(k==='back'){ctLoad();return;}
+  if(k==='edit'){ctEdit(D);return;}
+  if(k==='send'){if(!D.steps.some(s=>s.kind==='sign')){noticeMsg(tx('ct.need'),1);return;}if(!await ask(tx('ct.sendQ')))return;const e=await ctPost('send',{rev:d.rev},tx('ct.sent'));if(e)noticeMsg(e,1);return;}
+  if(k==='del'){if(!await ask(tx('ct.delQ')))return;const r=await gApi('POST',`ctr/docs/${gE(d.id)}/del`,{});if(!r.ok){noticeMsg(r.err||'삭제하지 못했습니다.',1);return;}noticeMsg('삭제되었습니다.');CT.box='mine';ctLoad();return;}
+  if(k==='redo'){if(!await ask(tx('ct.redoQ')))return;const r=await gApi('POST',`ctr/docs/${gE(d.id)}/redo`,{});if(!r.ok){noticeMsg(r.err||'처리하지 못했습니다.',1);return;}await ctDoc(d.id);if(CT.doc)ctEdit(CT.doc);return;}
+  if(k==='verify'){const r=await gApi('GET',`ctr/docs/${gE(d.id)}/verify`);if(!r.ok){noticeMsg(r.err||'대조하지 못했습니다.',1);return;}CT.vf=r;ctDraw();return;}
+  if(k==='print'){ctPrint();return;}
+  if(k==='ok'){const kd=D.can.act;
+    if(kd==='sign'){ctAsk(tx('ct.signT'),`<p>${tx('ct.signG')}</p><div class="cthash sm"><b>${tx('ct.f.hash')}</b><code>${esc(d.hash)}</code></div>
+      <label class="rqfld rqw"><span class="rqlb">${tx('ct.pw')}</span><input type="password" id="ctPw" autocomplete="current-password"></label><label class="rqfld rqw"><span class="rqlb">${tx('ct.nm')}</span><input id="ctNm" maxlength="40" placeholder="${esc((GS.me||{}).nm||'')}"></label>`,
+      async el=>ctPost('act',{act:'ok',hash:d.hash,pw:el.querySelector('#ctPw').value,name:el.querySelector('#ctNm').value.trim()},'서명되었습니다.'));return;}
+    if(!await ask(tx('ct.okQ',tx('ct.k.'+kd))))return;const e=await ctPost('act',{act:'ok',hash:d.hash},tx('ct.done'));if(e)noticeMsg(e,1);return;}
+  if(k==='rej'||k==='void'){ctAsk(tx(k==='rej'?'ct.rej':'ct.void'),`<label class="rqfld rqw"><span class="rqlb">${tx('ct.reason')} <i class="apreq">필수</i></span><textarea id="ctMemo" rows="3" maxlength="300"></textarea></label>`,
+    async el=>ctPost(k==='rej'?'act':'void',k==='rej'?{act:'rej',hash:d.hash,memo:el.querySelector('#ctMemo').value.trim()}:{memo:el.querySelector('#ctMemo').value.trim()}));return;}
+  if(k==='end'){ctAsk(tx('ct.end'),`<label class="rqfld"><span class="rqlb">${tx('ct.endD')}</span><input type="date" id="ctEd" value="${esc(d.ed||'')}"></label><label class="rqfld rqw"><span class="rqlb">${tx('ct.reason')} <i class="apreq">필수</i></span><textarea id="ctMemo" rows="2" maxlength="300"></textarea></label>`,
+    async el=>ctPost('end',{d:el.querySelector('#ctEd').value,memo:el.querySelector('#ctMemo').value.trim()}));return;}}
+function ctPrint(){const D=CT.doc;if(!D)return;const d=D.doc;let p=$('ctPrn');if(!p){p=document.createElement('div');p.id='ctPrn';document.body.appendChild(p);}
+  p.innerHTML=`<h1>${tx('ct.cert')}</h1><table><tr><th>${tx('ct.f.no')}</th><td>${esc(d.no)}</td></tr><tr><th>${tx('ct.f.ttl')}</th><td>${esc(d.ttl)}</td></tr><tr><th>${tx('ct.f.party')}</th><td>${esc(d.party)}</td></tr><tr><th>${tx('ct.f.amt')}</th><td>${esc(ctAmt(d.amt,d.ccy))}</td></tr><tr><th>${tx('ct.f.period')}</th><td>${esc(ctPer(d))}</td></tr><tr><th>${tx('ct.f.hash')}</th><td><code>${esc(d.hash)}</code></td></tr></table>
+    <h2>${tx('ct.f.steps')}</h2><table><tr><th>No.</th><th>구분</th><th>처리자</th><th>처리 일시</th><th>지문 일치</th></tr>${D.steps.map(s=>`<tr><td>${s.no}</td><td>${tx('ct.k.'+s.kind)}</td><td>${esc((D.who[s.uid]||{}).nm||'')}</td><td>${ctT(s.t)}</td><td>${s.hash&&s.hash===d.hash?'일치':'—'}</td></tr>`).join('')}</table>
+    <h2>${tx('ct.f.body')}</h2><div class="wkrich">${wkRich(d.body)}</div><p class="ctpf">SkyDesk Works · ${ctT(Date.now())} 출력</p>`;
+  document.body.classList.add('ctprinting');const off=()=>{document.body.classList.remove('ctprinting');removeEventListener('afterprint',off);};addEventListener('afterprint',off);try{window.print();}catch(e){}setTimeout(off,1500);}
+/* ── 등록 · 수정 화면 ── */
+function ctEdit(D){const d=D?D.doc:null;CT.ed={id:d?d.id:'',rev:d?d.rev:0,ttl:d?d.ttl:'',kind:d?d.kind:tx('ct.ki.svc'),party:d?d.party:'',amt:d?d.amt:'',ccy:d?d.ccy:'KRW',sd:d?d.sd:'',ed:d?d.ed:'',auto:d?!!d.auto:false,notice:d?d.notice||0:0,
+  body:d?d.body:null,steps:D?D.steps.map(s=>({kind:s.kind,uid:s.uid})):[],cc:D?D.cc.slice():[],files:D?D.files.slice():[],nf:[]};CT.view='edit';ctSide();ctDraw();}
+function ctEdKeep(){const E=CT.ed,v=id=>{const x=$(id);return x?x.value:'';};if(!$('ctEt'))return;E.ttl=v('ctEt').trim();E.party=v('ctEp').trim();E.amt=v('ctEa').replace(/[,\s]/g,'');E.sd=v('ctEs');E.ed=v('ctEe');E.notice=parseInt(v('ctEn'),10)||0;E.auto=!!($('ctEau')||{}).checked;
+  const ed=document.querySelector('#ctMain .sedarea');if(ed)E.body=sedBlocks(ed);}
+function ctEdDraw(){const el=$('ctMain'),E=CT.ed;CT.barK='';$('ctTtl').textContent=E.id?tx('ct.edit'):tx('ct.new');$('ctBar').innerHTML=`<button class="btn" data-ct="cancel">${tx('ct.list')}</button>`;
+  const chips=(k,L,cur,nm)=>`<div class="wkchips" data-cte="${k}">${L.map(x=>`<button type="button" class="wkpick" data-v="${esc(x)}" aria-pressed="${cur===(nm?nm(x):x)}">${esc(nm?nm(x):x)}</button>`).join('')}</div>`;
+  el.innerHTML=`<div class="ctform">
+    <label class="rqfld rqw"><span class="rqlb">${tx('ct.f.ttl')} <i class="apreq">필수</i></span><input id="ctEt" maxlength="80" value="${esc(E.ttl)}"></label>
+    <div class="rqfld rqw"><span class="rqlb">${tx('ct.f.kind')}</span>${chips('kind',CT_KINDS,E.kind,x=>tx('ct.ki.'+x))}</div>
+    <label class="rqfld rqw"><span class="rqlb">${tx('ct.f.party')} <i class="apreq">필수</i></span><input id="ctEp" maxlength="80" value="${esc(E.party)}"></label>
+    <div class="ctrow"><label class="rqfld"><span class="rqlb">${tx('ct.f.amt')}</span><input id="ctEa" inputmode="decimal" value="${esc(E.amt?String(E.amt).replace(/\B(?=(\d{3})+(?!\d))/g,','):'')}"></label><div class="rqfld"><span class="rqlb">${tx('ct.f.ccy')}</span>${chips('ccy',CT_CCY,E.ccy)}</div></div>
+    <div class="ctrow"><label class="rqfld"><span class="rqlb">${tx('ct.f.sd')}</span><input type="date" id="ctEs" value="${esc(E.sd)}"></label><label class="rqfld"><span class="rqlb">${tx('ct.f.ed')}</span><input type="date" id="ctEe" value="${esc(E.ed)}"></label>
+      <label class="rqfld"><span class="rqlb">${tx('ct.f.notice')}</span><input type="number" id="ctEn" min="0" max="365" value="${E.notice||0}"></label><label class="chk ctauto"><input type="checkbox" id="ctEau"${E.auto?' checked':''}>${tx('ct.f.auto')}</label></div>
+    <div class="rqfld rqw"><span class="rqlb">${tx('ct.f.steps')} <i class="apreq">필수</i></span><ol class="ctesteps">${E.steps.map((s,i)=>`<li>${gwAv(s.uid,'sm')}<b>${esc(ctNm(s.uid))}</b><div class="wkchips">${['rev','sign','view'].map(k=>`<button type="button" class="wkpick" data-ct="sk" data-i="${i}" data-v="${k}" aria-pressed="${s.kind===k}">${tx('ct.k.'+k)}</button>`).join('')}</div><span class="ctsp"></span><button type="button" class="btn sm" data-ct="sup" data-i="${i}" ${i?'':'disabled'} aria-label="위로">▲</button><button type="button" class="btn sm" data-ct="sdel" data-i="${i}">${tx('ct.del')}</button></li>`).join('')}</ol>
+      <button type="button" class="btn" data-ct="pick" data-v="step">${tx('ct.addStep')}</button></div>
+    <div class="rqfld rqw"><span class="rqlb">${tx('ct.f.cc')}</span><div class="ctcc">${E.cc.map((x,i)=>`<span class="gwtag">${esc(ctNm(x))} <button type="button" class="ctx" data-ct="ccdel" data-i="${i}" aria-label="${tx('ct.del')}">×</button></span>`).join('')}<button type="button" class="btn sm" data-ct="pick" data-v="cc">${tx('ct.addCc')}</button></div></div>
+    <div class="rqfld rqw">${sedHtml('ctbody',E.body&&E.body.b&&E.body.b.length?E.body:null,tx('ct.f.body'),{})}</div>
+    <div class="rqfld rqw"><span class="rqlb">${tx('ct.f.files')} <small class="msg">최대 20개</small></span><div class="gwfiles">${E.files.concat(E.nf).map(f=>`<span class="appl">📎 ${esc(f.nm)} <small>${Math.max(1,Math.round((f.size||0)/1024))} KB</small> <button type="button" class="ctx" data-ct="fdel" data-id="${esc(f.id)}" aria-label="${tx('ct.del')}">×</button></span>`).join('')}
+      <label class="btn sm">${tx('ct.upl')}<input type="file" id="ctFile" multiple hidden></label></div></div>
+    <p class="msg" id="ctEm" role="status"></p>
+    <div class="ctacts"><button class="btn pri" data-ct="esave">${tx('ct.save')}</button></div></div>`;}
+function ctPick(mode){ctEdKeep();const E=CT.ed,P=GS.users.filter(u=>(!u.bot||GS.demo)&&u.role!=='V'),sel=mode==='cc'?E.cc:[];
+  msgDlg(tx('ct.pick'),`<div class="ctpick">${msgPick(P,{id:'\u0000'},sel,true)}<div class="ctdlgb"><button class="btn" data-ctd="x">취소</button><button class="btn pri" data-ctd="go">확인</button></div></div>`,el=>{msgPickWire(el);
+    el.querySelector('[data-ctd="x"]').onclick=()=>msgDlgX();el.querySelector('[data-ctd="go"]').onclick=()=>{const ids=[...el.querySelectorAll('input[name="mgpk"]:checked')].map(x=>x.value);
+      if(mode==='cc')E.cc=ids;else ids.forEach(id=>{if(!E.steps.some(s=>s.uid===id))E.steps.push({kind:'sign',uid:id});});msgDlgX();ctEdDraw();};});}
+async function ctUpload(files){ctEdKeep();const E=CT.ed,m=$('ctEm');for(const f of files){if(E.files.length+E.nf.length>=20){m.textContent='첨부 파일은 최대 20개까지 등록할 수 있습니다.';break;}
+  m.textContent=`「${f.name}」 업로드 중…`;const b64=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.readAsDataURL(f);});const r=await gApi('POST','gw/files',{nm:f.name,b64});
+  if(!r.ok){m.textContent=r.err||`「${f.name}」을(를) 업로드하지 못했습니다.`;continue;}E.nf.push({id:r.id,nm:r.nm,size:r.size});m.textContent='';}ctEdDraw();}
+async function ctSave(){ctEdKeep();const E=CT.ed,m=$('ctEm'),b=document.querySelector('[data-ct="esave"]');const body={ttl:E.ttl,kind:E.kind,party:E.party,amt:E.amt,ccy:E.ccy,sd:E.sd,ed:E.ed,auto:E.auto?1:0,notice:E.notice,body:E.body||{b:[]},steps:E.steps,cc:E.cc,rev:E.rev};
+  if(!E.ttl){m.textContent='계약명을 입력해 주세요.';return;}if(!E.party){m.textContent='계약 상대방을 입력해 주세요.';return;}if(b)b.disabled=true;
+  const r=await gApi('POST',E.id?'ctr/docs/'+gE(E.id):'ctr/docs',body);if(!r.ok){if(b)b.disabled=false;m.textContent=r.err||'저장하지 못했습니다.';return;}const id=E.id||r.id;E.id=id;
+  if(E.nf.length){const f=await gApi('POST',`ctr/docs/${gE(id)}/files`,{files:E.nf.map(x=>x.id)});if(!f.ok){if(b)b.disabled=false;m.textContent=f.err||'첨부 파일을 등록하지 못했습니다.';return;}E.nf=[];}
+  noticeMsg(tx('ct.saved'));CT.ed=null;await ctDoc(id);}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-ct]');if(!b||!$('pCt')||$('pCt').hidden&&!b.closest('#mgDlg'))return;const k=b.dataset.ct;
+  if(k==='login'){go('msg');return;}
+  if(k==='box'){CT.box=b.dataset.v;CT.st='';CT.view='list';ctLoad();return;}
+  if(k==='st'){CT.st=b.dataset.v;ctLoad();return;}
+  if(k==='open'){ctDoc(b.dataset.id);return;}
+  if(k==='new'){ctEdit(null);return;}
+  if(k==='cancel'){CT.ed=null;if(CT.doc&&CT.doc.doc&&CT.doc.doc.id){CT.view='doc';ctDraw();}else ctLoad();return;}
+  if(k==='pick'){ctPick(b.dataset.v);return;}
+  if(k==='sk'){ctEdKeep();CT.ed.steps[+b.dataset.i].kind=b.dataset.v;ctEdDraw();return;}
+  if(k==='sup'){ctEdKeep();const i=+b.dataset.i,S=CT.ed.steps;if(i>0){[S[i-1],S[i]]=[S[i],S[i-1]];}ctEdDraw();return;}
+  if(k==='sdel'){ctEdKeep();CT.ed.steps.splice(+b.dataset.i,1);ctEdDraw();return;}
+  if(k==='ccdel'){ctEdKeep();CT.ed.cc.splice(+b.dataset.i,1);ctEdDraw();return;}
+  if(k==='fdel'){ctEdKeep();const E=CT.ed,id=b.dataset.id;if(E.nf.some(f=>f.id===id)){E.nf=E.nf.filter(f=>f.id!==id);gApi('POST',`gw/files/${gE(id)}/del`,{});ctEdDraw();return;}
+    const r=await gApi('POST',`ctr/docs/${gE(E.id)}/files/${gE(id)}/del`,{});if(r.ok)E.files=E.files.filter(f=>f.id!==id);else $('ctEm').textContent=r.err||'삭제하지 못했습니다.';ctEdDraw();return;}
+  if(k==='esave'){ctSave();return;}
+  ctAct(k);});
+document.addEventListener('click',e=>{const c=e.target.closest('[data-cte] .wkpick');if(!c||!CT.ed)return;ctEdKeep();const k=c.closest('[data-cte]').dataset.cte;if(k==='kind')CT.ed.kind=tx('ct.ki.'+c.dataset.v);if(k==='ccy')CT.ed.ccy=c.dataset.v;ctEdDraw();});
+document.addEventListener('change',e=>{if(e.target.id==='ctFile'&&e.target.files.length)ctUpload([...e.target.files]);});
+document.addEventListener('input',e=>{if(e.target.id==='ctQ'){CT.q=e.target.value;clearTimeout(CT.qt);CT.qt=setTimeout(ctLoad,250);}});
+window.__ct={CT,ctOpen,ctDoc};   // 시험용

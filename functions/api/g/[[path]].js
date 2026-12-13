@@ -550,14 +550,29 @@ const DEMO = [['P01', '정하늘', '영업기획팀', '', '팀장'], ['P02', '�
   ['P19', '권태호', '영업본부', '', '본부장'], ['P20', '배수연', '운항본부', '', '본부장'], ['P21', '조민재', '공항서비스본부', '', '본부장'], ['P22', '안지호', '경영지원본부', '', '본부장'],
   ['P23', '서강우', '운항승무팀', '', '기장'], ['P24', '민지혁', '운항승무팀', '', '기장'], ['P25', '차도윤', '운항승무팀', '', '기장'], ['P26', '유하람', '운항승무팀', '', '부기장'], ['P27', '남궁별', '운항승무팀', '', '부기장'], ['P28', '표준서', '운항승무팀', '', '부기장'],   // 판 14: 승무원(벨라에어 가상)
   ['P29', '하연서', '객실승무팀', '', '사무장'], ['P30', '송다인', '객실승무팀', '', '사무장'], ['P31', '구서윤', '객실승무팀', '', '사무장'], ['P32', '탁예나', '객실승무팀', '', '승무원'], ['P33', '봉수아', '객실승무팀', '', '승무원'], ['P34', '은채린', '객실승무팀', '', '승무원'],
-  ['P35', '여하윤', '객실승무팀', '', '승무원'], ['P36', '맹지안', '객실승무팀', '', '승무원'], ['P37', '편세아', '객실승무팀', '', '승무원'], ['P38', '육나경', '객실승무팀', '', '승무원'], ['P39', '한도윤', '대표이사실', '', '대표이사']];   // 3차: 본부장(부서 = 본부 이름 — 결재선의 두 번째 단계)
+  ['P35', '여하윤', '객실승무팀', '', '승무원'], ['P36', '맹지안', '객실승무팀', '', '승무원'], ['P37', '편세아', '객실승무팀', '', '승무원'], ['P38', '육나경', '객실승무팀', '', '승무원'], ['P39', '한도윤', '대표이사실', '', '대표이사'],
+  /* 3.46.0: 전 부서 가상 직원(대표 직속 · 새 부서 포함) */
+  ['P40', '윤서아', '대표이사실', '', '비서'], ['P41', '김도경', '경영전략실', '', '실장'], ['P42', '이하준', '경영전략실', '', '파트장'], ['P43', '정유나', '경영전략실', '', '대리'], ['P44', '최건우', '경영전략실', '', '파트장'],
+  ['P45', '문지환', '안전보안실', '', '실장'], ['P46', '서다은', '안전보안실', '', '파트장'], ['P47', '장민석', '안전보안실', '', '대리'], ['P48', '홍예준', '안전보안실', '', '파트장'],
+  ['P50', '고은비', '영업기획팀', '', '파트장'], ['P51', '염준호', '영업기획팀', '', '대리'], ['P52', '채하린', '영업기획팀', '', '사원'],
+  ['P53', '변재윤', '국제영업팀', '', '팀장'], ['P54', '신아린', '국제영업팀', '', '파트장'], ['P55', '길도하', '국제영업팀', '', '대리'], ['P56', '방서진', '국제영업팀', '', '파트장'], ['P57', '원지후', '국제영업팀', '', '사원'],
+  ['P58', '사토 미유', '도쿄지점', 'NRT', '사원'], ['P59', '다나카 겐타', '오사카지점', 'KIX', '대리'], ['P60', '나카무라 아이', '후쿠오카지점', 'FUK', '사원'],
+  ['P61', '탁현우', '운항통제실', '', '파트장'], ['P62', '엄소희', '운항통제실', '', '운항관리사'], ['P63', '금태윤', '정비통제팀', '', '파트장'], ['P64', '마준영', '정비통제팀', '', '파트장'], ['P65', '석하람', '정비통제팀', '', '정비사'],
+  ['P66', '육성민', '인천공항지점', 'ICN', '대리'], ['P67', '진다빈', '인천공항지점', 'ICN', '파트장'], ['P68', '하은결', '인천공항지점', 'ICN', '사원'], ['P69', '송재하', '김포공항지점', 'GMP', '대리'], ['P70', '국민서', '김포공항지점', 'GMP', '사원'],
+  ['P71', '류승호', '부산지점', 'PUS', '대리'], ['P72', '천유리', '제주지점', 'CJU', '사원'], ['P73', '표하진', '인사팀', '', '대리'], ['P74', '연지우', '인사팀', '', '사원'],
+  ['P75', '함지훈', '재무팀', '', '팀장'], ['P76', '소예린', '재무팀', '', '파트장'], ['P77', '제민혁', '재무팀', '', '대리'], ['P78', '인수빈', '재무팀', '', '파트장'],
+  ['P79', '위준서', '총무팀', '', '팀장'], ['P80', '명가은', '총무팀', '', '대리'], ['P81', '반태오', '총무팀', '', '사원'],
+  ['P82', '경시우', '정보시스템팀', '', '팀장'], ['P83', '설하윤', '정보시스템팀', '', '파트장'], ['P84', '노을찬', '정보시스템팀', '', '대리'], ['P85', '피지안', '정보시스템팀', '', '파트장'], ['P86', '범서율', '정보시스템팀', '', '사원']];   // 3차: 본부장(부서 = 본부 이름 — 결재선의 두 번째 단계)
 async function seed(R) {
   const db = R.db, me = R.me, t0 = now(), D = 864e5, at = (d, h, mi) => { const z = new Date(t0 - d * D + 9 * 3600e3); z.setUTCHours(h, mi, 0, 0); return Math.min(z.getTime() - 9 * 3600e3, t0 - 60000); };
   await unseed(db);
   const B = id => 'b_' + id, st = [];
-  const HQ = { 영업기획팀: '영업본부', 도쿄지점: '영업본부', 오사카지점: '영업본부', 후쿠오카지점: '영업본부', 운항통제실: '운항본부', 정비통제팀: '운항본부', 인천공항지점: '공항서비스본부', 김포공항지점: '공항서비스본부', 부산지점: '공항서비스본부', 제주지점: '공항서비스본부', 인사팀: '경영지원본부', 운항승무팀: '운항본부', 객실승무팀: '운항본부', 영업본부: '영업본부', 운항본부: '운항본부', 공항서비스본부: '공항서비스본부', 경영지원본부: '경영지원본부', 대표이사실: '대표이사실' };
-  const HEAD = { 영업기획팀: 'P01', 운항통제실: 'P04', 정비통제팀: 'P07', 인천공항지점: 'P09', 김포공항지점: 'P11', 부산지점: 'P12', 제주지점: 'P13', 도쿄지점: 'P14', 오사카지점: 'P16', 후쿠오카지점: 'P17', 인사팀: 'P18', 운항승무팀: 'P23', 객실승무팀: 'P29', 영업본부: 'P19', 운항본부: 'P20', 공항서비스본부: 'P21', 경영지원본부: 'P22', 대표이사실: 'P39' };
-  const PART = { P02: '노선기획파트', P03: '판매전략파트', P05: '운항관리파트', P06: '운항관리파트', P08: '라인정비파트', P10: '여객서비스파트' };   // 3.42: 파트(일부만)
+  const HQ = { 영업기획팀: '영업본부', 도쿄지점: '영업본부', 오사카지점: '영업본부', 후쿠오카지점: '영업본부', 운항통제실: '운항본부', 정비통제팀: '운항본부', 인천공항지점: '공항서비스본부', 김포공항지점: '공항서비스본부', 부산지점: '공항서비스본부', 제주지점: '공항서비스본부', 인사팀: '경영지원본부', 운항승무팀: '운항본부', 객실승무팀: '운항본부', 영업본부: '영업본부', 운항본부: '운항본부', 공항서비스본부: '공항서비스본부', 경영지원본부: '경영지원본부', 대표이사실: '대표이사실', 경영전략실: '대표이사실', 안전보안실: '대표이사실', 국제영업팀: '영업본부', 재무팀: '경영지원본부', 총무팀: '경영지원본부', 정보시스템팀: '경영지원본부' };
+  const HEAD = { 영업기획팀: 'P01', 운항통제실: 'P04', 정비통제팀: 'P07', 인천공항지점: 'P09', 김포공항지점: 'P11', 부산지점: 'P12', 제주지점: 'P13', 도쿄지점: 'P14', 오사카지점: 'P16', 후쿠오카지점: 'P17', 인사팀: 'P18', 운항승무팀: 'P23', 객실승무팀: 'P29', 영업본부: 'P19', 운항본부: 'P20', 공항서비스본부: 'P21', 경영지원본부: 'P22', 대표이사실: 'P39', 경영전략실: 'P41', 안전보안실: 'P45', 국제영업팀: 'P53', 재무팀: 'P75', 총무팀: 'P79', 정보시스템팀: 'P82' };
+  const PART = { P02: '노선기획파트', P03: '판매전략파트', P05: '운항관리파트', P06: '운항관리파트', P08: '라인정비파트', P10: '여객서비스파트',
+    P42: '전략기획파트', P43: '전략기획파트', P44: '투자관리파트', P46: '안전관리파트', P47: '안전관리파트', P48: '항공보안파트', P50: '판매전략파트', P51: '노선기획파트', P52: '판매전략파트',
+    P54: '일본영업파트', P55: '일본영업파트', P56: '동남아영업파트', P57: '동남아영업파트', P61: '운항통제파트', P62: '운항통제파트', P63: '라인정비파트', P64: '기술지원파트', P65: '기술지원파트',
+    P66: '여객서비스파트', P67: '수하물파트', P68: '수하물파트', P76: '회계파트', P77: '회계파트', P78: '자금파트', P83: '인프라파트', P84: '인프라파트', P85: '업무시스템파트', P86: '업무시스템파트' };   // 3.42: 파트 · 3.46.0: 전 부서   // 3.42: 파트(일부만)
   DEMO.forEach(([id, nm, dept, stn, ttl]) => st.push(db.prepare(`INSERT INTO users(id, lid, nm, dept, hq, part, stn, ttl, role, bot, demo, ct, u) VALUES(?,?,?,?,?,?,?,?,'E',1,1,?,?)`).bind(B(id), null, nm, dept, HQ[dept] || '', PART[id] || '', stn, ttl, t0 - 30 * D, t0)));
   Object.keys(HQ).forEach((d, i) => st.push(db.prepare(`INSERT INTO depts(nm, hq, head, ord, demo, del, u) VALUES(?,?,?,?,1,0,?) ON CONFLICT(nm) DO NOTHING`).bind(d, HQ[d], B(HEAD[d]), i, t0)));
   const md = me.dept || '영업기획팀'; st.push(db.prepare(`UPDATE users SET dept=?, hq=COALESCE(NULLIF(hq, ''), ?) WHERE id=?`).bind(md, HQ[md] || '', me.id));
@@ -643,8 +658,8 @@ async function seedHR(R, o) {
   q.push(db.prepare(`INSERT INTO wk_close(ym, st, by_uid, t, n) VALUES(?, 'closed', 'demo', ?, 0) ON CONFLICT(ym) DO NOTHING`).bind(ymP, t0),
     db.prepare(`INSERT INTO wk_month(uid, ym, ft, duty, ot, night, hol, lv, n, u) SELECT uid, ?, SUM(CASE WHEN aft>0 THEN aft ELSE ft END), SUM(CASE WHEN kind IN (${WK_WORK}) THEN (CASE WHEN ae_t>as_t AND as_t>0 THEN ae_t-as_t ELSE e-s END) ELSE 0 END), SUM(ot), SUM(night), SUM(hol), SUM(CASE WHEN kind='lv' THEN days ELSE 0 END), COUNT(*), ? FROM wk_duties WHERE ym=? AND st<>'cancel' AND uid IN (SELECT id FROM users WHERE demo=1) GROUP BY uid ON CONFLICT(uid, ym) DO NOTHING`).bind(ymP, t0, ymP));
   /* 4. 급여 기준 · 지난달 급여(확정 · 공개) — 그달 정기 작업이 이미 있으면 넣지 않음 */
-  const BASE = { 대표이사: [12000000], 본부장: [7500000], 팀장: [5200000], 지점장: [5200000], 통제실장: [5600000], 과장: [4300000], 대리: [3600000], 사원: [3000000], 운항관리사: [4000000], 정비사: [3800000], 기장: [8800000, 70000], 부기장: [5900000, 45000], 사무장: [3500000, 16000], 승무원: [2700000, 12000] };
-  const E0 = {}; o.DEMO.forEach(([id, , , , ttl], i) => { const b = BASE[ttl] || [3200000], head = ['팀장', '지점장', '통제실장', '본부장', '대표이사', '사무장'].includes(ttl) && !(ttl === '사무장' && id !== 'P29'), fam = 1 + (i % 4), emp = { base: b[0], allow: [{ k: 'meal', nm: '식대', amt: 200000, nontax: 'meal' }].concat(head ? [{ k: 'pos', nm: '직책수당', amt: ttl === '본부장' || ttl === '대표이사' ? 500000 : 300000, ord: 1 }] : []), fam, kids: Math.max(0, Math.min(fam - 1, i % 3)), pct: 100 };
+  const BASE = { 실장: [6200000], 파트장: [4600000], 비서: [3300000], 대표이사: [12000000], 본부장: [7500000], 팀장: [5200000], 지점장: [5200000], 통제실장: [5600000], 과장: [4300000], 대리: [3600000], 사원: [3000000], 운항관리사: [4000000], 정비사: [3800000], 기장: [8800000, 70000], 부기장: [5900000, 45000], 사무장: [3500000, 16000], 승무원: [2700000, 12000] };
+  const E0 = {}; o.DEMO.forEach(([id, , , , ttl], i) => { const b = BASE[ttl] || [3200000], head = ['팀장', '지점장', '통제실장', '본부장', '대표이사', '사무장', '실장'].includes(ttl) && !(ttl === '사무장' && id !== 'P29'), fam = 1 + (i % 4), emp = { base: b[0], allow: [{ k: 'meal', nm: '식대', amt: 200000, nontax: 'meal' }].concat(head ? [{ k: 'pos', nm: '직책수당', amt: ttl === '본부장' || ttl === '대표이사' ? 500000 : 300000, ord: 1 }] : []), fam, kids: Math.max(0, Math.min(fam - 1, i % 3)), pct: 100 };
     if (b[1]) { emp.fltRate = b[1]; emp.fltGuar = 0; } E0[B(id)] = emp; q.push(db.prepare(`INSERT INTO pay_emp(uid, ym, data, by_uid, t) VALUES(?,?,?,?,?) ON CONFLICT(uid, ym) DO NOTHING`).bind(B(id), '2020-01', JSON.stringify(emp), B('P18'), t0)); });
   await run();
   if (!(await db.prepare(`SELECT 1 AS x FROM pay_runs WHERE ym=? AND kind='reg' AND st<>'void'`).bind(ymP).first())) {
@@ -678,6 +693,25 @@ async function seedHR(R, o) {
     const d0 = Math.floor((t0 + 9 * H) / D) * D - 9 * H, bk = (n, item, by, day, h1, h2, ttl, st) => q.push(db.prepare(`INSERT INTO res_books(id, item, uid, s, e, ttl, memo, st, grp, by_uid, dec_t, dec_memo, t, u) VALUES(?,?,?,?,?,?,'',?,'','',0,'',?,?) ON CONFLICT(id) DO NOTHING`).bind('demo_rb_' + n, 'demo_res_' + item, B(by), d0 + day * D + h1 * H, d0 + day * D + h2 * H, ttl, st, t0, t0));
     bk(1, 'r1', 'P01', 1, 9, 10, '영업기획팀 주간 회의', 'ok'); bk(2, 'r1', 'P22', 1, 14, 16, '경영 회의', 'ok'); bk(3, 'r2', 'P18', 1, 10, 11, '신입 면접', 'ok'); bk(4, 'r3', 'P09', 2, 13, 14, '도쿄지점 화상 회의', 'ok');
     bk(5, 'c1', 'P02', 2, 9, 12, '여행사 방문(종로)', 'ok'); bk(6, 'c2', 'P29', 3, 5, 8, '새벽 편 승무원 이동', 'req'); bk(7, 'r1', 'P04', 3, 10, 12, '동계 운항 점검 회의', 'ok'); }
+  /* 6-3. 계약 · 전자서명(판 16): 완료(만료 임박) · 내 서명 차례 · 반려 · 작성 중 — 지문은 실제 보내기와 같은 방식으로 계산 */
+  { const td = new Date(t0 + KST).toISOString().slice(0, 10), yr = +td.slice(0, 4), addD = n => new Date(Date.parse(td + 'T00:00:00Z') + n * D).toISOString().slice(0, 10), U = x => x === 'ME' ? me.id : B(x);
+    const ctr = async (n, o) => { const id = 'demo_ct' + n, d = { id, ttl: o.ttl, kind: o.kind, party: o.party, amt: o.amt, ccy: o.ccy || 'KRW', s_d: o.sd, e_d: o.ed, auto: o.auto || 0, notice: o.notice || 0, body: JSON.stringify(rich(o.body)) }, S = o.steps.map(([kind, x], i) => ({ no: i + 1, kind, uid: U(x) }));
+      const sent = o.st !== 'draft', hash = sent ? await sha(ctrCanon(d, S, [])) : '', ts = t0 - (o.ago || 5) * D, dno = sent ? `CT-${yr}-${String(900 + n).padStart(4, '0')}` : '';
+      q.push(db.prepare(`INSERT INTO ctr_docs(id, dno, ttl, kind, party, amt, ccy, s_d, e_d, auto, notice, body, hash, files_h, st, cur, rev, by_uid, dept, hq, t, u, sent_t, done_t) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,'[]',?,?,1,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING`)
+        .bind(id, dno, d.ttl, d.kind, d.party, d.amt, d.ccy, d.s_d, d.e_d, d.auto, d.notice, d.body, hash, o.st, o.cur || 0, U(o.by), o.dept || '', o.hq || '', ts, t0 - (o.u || 1) * H, sent ? ts : 0, o.st === 'done' ? ts + 2 * D : 0));
+      S.forEach((x, i) => { const st = (o.done || [])[i] || 'wait', at = st === 'wait' ? 0 : ts + (i + 1) * 6 * H, sig = st === 'ok' && x.kind === 'sign' ? JSON.stringify({ nm: (DEMO.find(r => B(r[0]) === x.uid) || [0, me.nm])[1], how: 'pw' }) : '';
+        q.push(db.prepare(`INSERT INTO ctr_steps(doc, no, kind, uid, st, t, memo, hash, sig) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING`).bind(id, x.no, x.kind, x.uid, st, at, st === 'rej' ? o.rejMemo || '' : '', st === 'wait' ? '' : hash, sig));
+        if (st !== 'wait') q.push(db.prepare(`INSERT INTO ctr_log(doc, uid, act, t, note, hash, ip_h) VALUES(?,?,?,?,?,?,'')`).bind(id, x.uid, x.kind + '_' + st, at, `${x.no}단계`, hash)); });
+      (o.cc || []).forEach(x => q.push(db.prepare(`INSERT INTO ctr_cc(doc, uid) VALUES(?,?) ON CONFLICT DO NOTHING`).bind(id, U(x))));
+      q.push(db.prepare(`INSERT INTO ctr_log(doc, uid, act, t, note, hash, ip_h) VALUES(?,?,'new',?,?,'','')`).bind(id, U(o.by), ts - H, d.ttl)); if (sent) q.push(db.prepare(`INSERT INTO ctr_log(doc, uid, act, t, note, hash, ip_h) VALUES(?,?,'send',?,?,?,'')`).bind(id, U(o.by), ts, `${dno} 1판 · ${S.length}단계`, hash)); };
+    await ctr(1, { ttl: '(가상) 인천공항 지상조업 용역 계약', kind: '용역', party: '(가상) 스카이그라운드서비스', amt: '480000000', sd: `${yr}-01-01`, ed: addD(40), notice: 30, by: 'P09', dept: '인천공항지점', hq: '공항서비스본부', st: 'done', cur: 3, ago: 330,
+      steps: [['rev', 'P21'], ['sign', 'P09'], ['sign', 'P39']], done: ['ok', 'ok', 'ok'], cc: ['P18'], body: [H2('제1조(목적)'), P('본 계약은 인천국제공항에서 갑의 항공기에 대한 지상조업(수하물 · 램프 · 견인) 용역의 범위와 조건을 정한다.'), H2('제2조(계약 기간)'), P('계약 기간은 1년으로 하며, 만료 30일 전까지 서면 통보가 없으면 같은 조건으로 1년 연장한다.')] });
+    await ctr(2, { ttl: '(가상) 연말 프로모션 광고 대행 계약', kind: '용역', party: '(가상) 블루하늘커뮤니케이션', amt: '35000000', sd: addD(3), ed: addD(80), by: 'P01', dept: '영업기획팀', hq: '영업본부', st: 'run', cur: 2, ago: 1,
+      steps: [['rev', 'P19'], ['sign', 'ME'], ['view', 'P22']], done: ['ok'], body: [H2('제1조(업무 범위)'), P('을은 갑의 연말 프로모션(12/20 ~ 1/5) 온라인 광고 기획 · 집행 · 결과 보고를 수행한다.'), H2('제2조(대금)'), P('계약 금액은 3,500만 원(부가세 별도)이며, 결과 보고 승인 후 30일 이내에 지급한다.')] });
+    await ctr(3, { ttl: '(가상) 후쿠오카 판매 대리점 계약', kind: '대리점', party: '(가상) 하카타트래블', amt: '', sd: addD(10), ed: addD(375), auto: 1, notice: 60, by: 'P17', dept: '후쿠오카지점', hq: '영업본부', st: 'rej', cur: 1, ago: 3,
+      steps: [['rev', 'P19'], ['sign', 'P17']], done: ['rej'], rejMemo: '수수료율(제4조)을 본사 기준 7%로 맞춘 뒤 다시 올려 주세요.', body: [H2('제4조(판매 수수료)'), P('갑은 을이 판매한 항공권 운임의 8%를 판매 수수료로 지급한다.')] });
+    await ctr(4, { ttl: '(가상) 김포공항 라운지 임대차 계약(갱신)', kind: '임대차', party: '(가상) 한국공항운영', amt: '62000000', sd: addD(20), ed: addD(385), by: 'ME', st: 'draft', ago: 0,
+      steps: [['rev', 'P21'], ['sign', 'P39']], body: [H2('제1조(임대 대상)'), P('김포국제공항 국내선 청사 3층 라운지(약 210㎡)를 임차한다.')] }); }
   /* 7. 권한: 가상 직원에게 시연용 권한(인사팀 과장 = 인사 · 근태 · 급여 작성, 경영지원본부장 = 급여 책임, 운항관리사 = 승무원 스케줄) */
   [['hr', 3, 'P18'], ['att', 4, 'P18'], ['pay', 3, 'P18'], ['pay', 4, 'P22'], ['crew', 3, 'P05'], ['crew', 4, 'P04'], ['doc', 3, 'P18']].forEach(([sys, lvl, x]) => q.push(db.prepare(`INSERT INTO acl(id, sys, lvl, wk, who, scope, depts, by_uid, ok_uid, t, u) VALUES(?,?,?,'u',?,'all','',?,?,?,?) ON CONFLICT(sys, wk, who) DO NOTHING`).bind('demo_' + rid('ac', 6), sys, lvl, B(x), me.id, me.id, t0, t0)));
   await run();
@@ -1532,7 +1566,7 @@ async function aclOf(db, u, sys) {
   if (!u || u.del || !ACL_SYS.includes(sys)) return []; if (u.mk) return [{ lvl: 4, scope: 'all' }];
   const G = []; if (ACL_SELF.includes(sys)) G.push({ lvl: 1, scope: 'self' });
   if (u.role === 'V') return G;   // 조회 전용 계정은 기본값(내 것 보기)까지만
-  const rows = (await db.prepare(`SELECT lvl, scope, depts FROM acl WHERE sys=? AND ((wk='u' AND who=?) OR (wk='d' AND who=? AND who<>'') OR (wk='h' AND who=? AND who<>''))`).bind(sys, u.id, u.dept || '', u.hq || '').all()).results || [];
+  const rows = (await db.prepare(`SELECT lvl, scope, depts FROM acl WHERE sys=? AND (wk='a' OR (wk='u' AND who=?) OR (wk='d' AND who=? AND who<>'') OR (wk='h' AND who=? AND who<>''))`).bind(sys, u.id, u.dept || '', u.hq || '').all()).results || [];
   for (const r of rows) G.push({ lvl: r.lvl, scope: r.scope, depts: r.scope === 'list' ? new Set(jp(r.depts, [])) : null });
   if (ACL_HEAD.includes(sys)) { const mine = (await db.prepare(`SELECT nm, hq FROM depts WHERE del=0 AND head=?`).bind(u.id).all()).results || [];
     if (mine.length) { const D = new Set(mine.map(x => x.nm)), hqs = mine.filter(x => x.hq && x.hq === x.nm).map(x => x.nm);   // 본부 이름과 같은 부서의 장 = 본부장 → 그 본부의 모든 부서
@@ -1562,10 +1596,11 @@ async function aclPut(db, o, by, okUid) {
 }
 /* 요청 본문 → 권한 한 줄(검사) */
 async function aclParse(db, b) {
-  const sys = str(b.sys, 8), lvl = Number(b.lvl), wk = str(b.wk, 1), who = str(b.who, 60), scope = str(b.scope, 8);
-  if (!ACL_SYS.includes(sys)) return '시스템이 맞지 않습니다.'; if (![1, 2, 3, 4].includes(lvl)) return '단계는 1 ~ 4입니다.'; if (!['u', 'd', 'h'].includes(wk) || !who) return '대상(사용자 · 부서 · 본부)을 선택해 주세요.'; if (!ACL_SCOPE.includes(scope)) return '범위가 맞지 않습니다.';
+  const sys = str(b.sys, 8), lvl = Number(b.lvl), wk = str(b.wk, 1), who = wk === 'a' ? '*' : str(b.who, 60), scope = str(b.scope, 8);   // wk: a 전사원(기본) · h 본부 · d 부서 · u 개인 — 실제 권한은 해당되는 줄 가운데 가장 넓은 것
+  if (!ACL_SYS.includes(sys)) return '시스템이 맞지 않습니다.'; if (![1, 2, 3, 4].includes(lvl)) return '단계는 1 ~ 4입니다.'; if (!['a', 'u', 'd', 'h'].includes(wk) || !who) return '대상(전사원 · 본부 · 부서 · 사용자)을 선택해 주세요.'; if (!ACL_SCOPE.includes(scope)) return '범위가 맞지 않습니다.';
   if (wk === 'u') { const x = await db.prepare(`SELECT role FROM users WHERE id=? AND del=0 AND bot=0`).bind(who).first(); if (!x) return '그 사람을 찾을 수 없습니다.'; if (x.role === 'V') return '조회 전용 계정에는 권한을 줄 수 없습니다.'; }
   else if (wk === 'd') { if (!(await db.prepare(`SELECT 1 AS x FROM depts WHERE nm=? AND del=0`).bind(who).first())) return '그 부서를 찾을 수 없습니다.'; }
+  else if (wk === 'a') { if (lvl > 2) return '전사원 기본 권한은 「본인」 · 「조회」 단계까지만 지정할 수 있습니다. 편집 · 관리 권한은 본부 · 부서 · 개인별로 추가해 주세요.'; }
   else if (!(await db.prepare(`SELECT 1 AS x FROM depts WHERE hq=? AND del=0`).bind(who).first())) return '그 본부를 찾을 수 없습니다.';
   let depts = '';
   if (scope === 'list') { const L = [...new Set((Array.isArray(b.depts) ? b.depts : []).map(x => str(x, 40)).filter(Boolean))].slice(0, 200); if (!L.length) return '범위에 넣을 부서를 선택해 주세요.';
