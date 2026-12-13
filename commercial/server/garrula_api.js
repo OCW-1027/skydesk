@@ -144,12 +144,18 @@ const SCHEMA17 = [   // 판 18: 게시판 — 전사 공지 · 안전 보안 · 
   `CREATE TABLE IF NOT EXISTS brd_cmts(id TEXT PRIMARY KEY, post TEXT, uid TEXT, body TEXT, t INTEGER, del INTEGER DEFAULT 0)`,
   `CREATE INDEX IF NOT EXISTS brd_posts_b ON brd_posts(board, del, t)`, `CREATE INDEX IF NOT EXISTS brd_cmts_p ON brd_cmts(post, t)`
 ];
+const SCHEMA17B = [   // 판 18: 설문 — 대상(전 직원 · 부서 · 개인) · 질문(하나 고르기 · 여러 개 · 글 · 점수) · 마감 · 익명(응답에 사람을 남기지 않음) · 결과 공개 범위
+  `CREATE TABLE IF NOT EXISTS sv_surveys(id TEXT PRIMARY KEY, ttl TEXT, intro TEXT DEFAULT '', by_uid TEXT, aud TEXT DEFAULT '{"all":1}', anon INTEGER DEFAULT 0, res TEXT DEFAULT 'owner', due TEXT DEFAULT '', qs TEXT, st TEXT DEFAULT 'draft', n INTEGER DEFAULT 0, del INTEGER DEFAULT 0, t INTEGER, u INTEGER, open_t INTEGER DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS sv_done(sv TEXT, uid TEXT, t INTEGER, PRIMARY KEY(sv, uid))`,
+  `CREATE TABLE IF NOT EXISTS sv_ans(id TEXT PRIMARY KEY, sv TEXT, uid TEXT DEFAULT '', ans TEXT, t INTEGER)`,
+  `CREATE INDEX IF NOT EXISTS sv_ans_s ON sv_ans(sv)`
+];
 const BRD_DEF = [['b_notice', '전사 공지', 'notice', 'adm'], ['b_safety', '안전 · 보안 공지', 'notice', 'adm'], ['b_dept', '부서 게시판', 'dept', 'all'], ['b_event', '경조사', 'free', 'all'], ['b_free', '자유 게시판', 'free', 'all']];
 async function schema(db) {
   if (G.ok) return;
   let v = null; try { v = await db.prepare(`SELECT v FROM meta WHERE k='ver'`).first(); } catch (e) { v = null; }
   if (!v || +v.v < VER) {
-    await db.batch(SCHEMA.concat(SCHEMA7, SCHEMA8, SCHEMA9, SCHEMA10, SCHEMA11, SCHEMA12, SCHEMA13, SCHEMA14, SCHEMA15, SCHEMA16, SCHEMA17).map(s => db.prepare(s)));
+    await db.batch(SCHEMA.concat(SCHEMA7, SCHEMA8, SCHEMA9, SCHEMA10, SCHEMA11, SCHEMA12, SCHEMA13, SCHEMA14, SCHEMA15, SCHEMA16, SCHEMA17, SCHEMA17B).map(s => db.prepare(s)));
     for (const a of ALTER) { try { await db.prepare(a).run(); } catch (e) { } }   // 이미 있으면 건너뜀
     await db.batch([
       db.prepare(`INSERT INTO meta(k, v) VALUES('ipsalt', ?) ON CONFLICT(k) DO NOTHING`).bind(hex(rnd(16))),
@@ -223,6 +229,7 @@ async function handle(req, env, ctx) {
   if (p0 === 'doc') return docApi(R);   // 판 14: 문서 공간
   if (p0 === 'res') return resApi(R);   // 판 15: 자원 예약
   if (p0 === 'ctr') return ctrApi(R);   // 판 16: 계약 · 전자서명
+  if (p0 === 'sv') return svApi(R);   // 판 18: 설문
   if (p0 === 'brd') return brdApi(R);   // 판 18: 게시판   // 판 16: 계약 · 전자서명
   if (p0 === 'sync' && m === 'GET') return sync(R);
   if (p0 === 'chans') {
@@ -755,6 +762,16 @@ async function seedHR(R, o) {
     bp(8, 'b_free', 'P03', 8, '사내 송년회 장소 추천 받습니다', [P('30명 내외, 본사 근처 추천 부탁드립니다.')], { v: 31, cm: [['P02', '을지로 쪽 한식당 괜찮았습니다.'], ['P18', '예약은 인사팀에서 도와드리겠습니다.']] });
     bp(10, 'b_event', 'P18', 14, '[결혼] 영업기획팀 이서준 파트장', [P('영업기획팀 이서준 파트장이 이번 주 토요일 결혼합니다. 축하 부탁드립니다.'), P('장소: 서울 시내 예식장(상세는 인사팀 문의)')], { v: 58, cm: [['P01', '진심으로 축하합니다!']] });
     bp(9, 'b_free', 'P29', 70, '(사내 동호회) 등산 모임 회원 모집', [P('매월 셋째 주 토요일, 초보도 환영합니다.')], { v: 22 }); }
+  /* 6-5. 설문(판 18): 진행 중(송년회 투표, 내가 아직 응답 안 함) · 마감(시스템 만족도, 익명) */
+  { const td = new Date(t0 + KST).toISOString().slice(0, 10), addD = n => new Date(Date.parse(td + 'T00:00:00Z') + n * D).toISOString().slice(0, 10), ids = o.DEMO.map(r => r[0]);
+    const sv = (id, by, ttl, intro, qs, x) => q.push(db.prepare(`INSERT INTO sv_surveys(id, ttl, intro, by_uid, aud, anon, res, due, qs, st, n, t, u, open_t) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING`).bind('demo_' + id, ttl, intro, B(by), JSON.stringify({ all: 1 }), x.anon ? 1 : 0, x.res || 'all', x.due || '', JSON.stringify(qs), x.st, x.n, t0 - x.ago * D, t0 - x.ago * D, t0 - x.ago * D));
+    const ans = (id, uid, a, anon, i) => { q.push(db.prepare(`INSERT INTO sv_done(sv, uid, t) VALUES(?,?,?) ON CONFLICT DO NOTHING`).bind('demo_' + id, B(uid), t0 - i * H)); q.push(db.prepare(`INSERT INTO sv_ans(id, sv, uid, ans, t) VALUES(?,?,?,?,?)`).bind('demo_sa_' + id + '_' + uid, 'demo_' + id, anon ? '' : B(uid), JSON.stringify(a), anon ? 0 : t0 - i * H)); };
+    const Q1 = [{ k: 'q1', q: '송년회 날짜로 가능한 날을 모두 고르십시오.', type: 'multi', req: 1, opts: ['12/19(금)', '12/22(월)', '12/23(화)', '12/26(금)'] }, { k: 'q2', q: '선호하는 형태', type: 'one', opts: ['한식 회식', '뷔페', '사내 행사(케이터링)'], etc: 1 }, { k: 'q3', q: '하고 싶은 말', type: 'text' }];
+    const R1 = ids.slice(0, 38); sv('sv1', 'P18', '사내 송년회 일정 · 형태 투표', '12월 송년회 일정과 형태를 정하려고 합니다. 근무표를 확인하시고 응답해 주십시오.', Q1, { st: 'open', due: addD(4), ago: 3, n: R1.length });
+    R1.forEach((id, i) => ans('sv1', id, { q1: [Q1[0].opts[i % 4], Q1[0].opts[(i * 3 + 1) % 4]].filter((v, j, A) => A.indexOf(v) === j), q2: Q1[1].opts[i % 3], ...(i % 7 === 0 ? { q3: ['교대 근무자도 참석할 수 있게 1, 2부로 나눠 주세요.', '장소는 본사 근처가 좋겠습니다.', '경품 추첨 기대합니다!'][i % 3] } : {}) }, 0, i + 2));
+    const Q2 = [{ k: 'q1', q: '업무 시스템(SkyDesk Works) 전반 만족도', type: 'score', max: 5, req: 1 }, { k: 'q2', q: '가장 자주 쓰는 기능', type: 'one', opts: ['결재', '근태', '자원 예약', '게시판', '조직도'], req: 1 }, { k: 'q3', q: '개선이 필요한 점', type: 'text' }];
+    const R2 = ids.slice(0, 74); sv('sv2', 'P22', '업무 시스템 만족도 조사(익명)', '응답자는 기록되지 않습니다.', Q2, { st: 'closed', due: addD(-5), ago: 20, n: R2.length, anon: 1 });
+    R2.forEach((id, i) => ans('sv2', id, { q1: [5, 4, 4, 3, 5, 4, 2, 4][i % 8], q2: Q2[1].opts[[0, 0, 1, 2, 0, 3, 4, 1][i % 8]], ...(i % 9 === 0 ? { q3: ['휴대폰에서 결재선 보기가 편했으면 합니다.', '근태 신청 화면이 빨라졌으면 합니다.', '알림을 메신저로 받고 싶습니다.'][(i / 9) % 3] } : {}) }, 1, i + 30)); }
   /* 7. 권한: 가상 직원에게 시연용 권한(인사팀 과장 = 인사 · 근태 · 급여 작성, 경영지원본부장 = 급여 책임, 운항관리사 = 승무원 스케줄) */
   [['hr', 3, 'P18'], ['att', 4, 'P18'], ['pay', 3, 'P18'], ['pay', 4, 'P22'], ['crew', 3, 'P05'], ['crew', 4, 'P04'], ['doc', 3, 'P18']].forEach(([sys, lvl, x]) => q.push(db.prepare(`INSERT INTO acl(id, sys, lvl, wk, who, scope, depts, by_uid, ok_uid, t, u) VALUES(?,?,?,'u',?,'all','',?,?,?,?) ON CONFLICT(sys, wk, who) DO NOTHING`).bind('demo_' + rid('ac', 6), sys, lvl, B(x), me.id, me.id, t0, t0)));
   await run();
@@ -768,6 +785,7 @@ async function unseedHR(db) {
     db.prepare(`DELETE FROM hr_moves WHERE uid IN ${DU} OR ${dd('id')}`), db.prepare(`DELETE FROM hr_emp WHERE uid IN ${DU}`),
     db.prepare(`DELETE FROM ctr_steps WHERE ${dd('doc')}`), db.prepare(`DELETE FROM ctr_cc WHERE ${dd('doc')}`), db.prepare(`DELETE FROM ctr_log WHERE ${dd('doc')}`), db.prepare(`DELETE FROM ctr_docs WHERE ${dd('id')}`),
     db.prepare(`DELETE FROM res_books WHERE ${dd('item')} OR uid IN ${DU}`), db.prepare(`DELETE FROM res_items WHERE ${dd('id')}`),
+    db.prepare(`DELETE FROM sv_ans WHERE ${dd('sv')} OR (uid<>'' AND uid IN ${DU})`), db.prepare(`DELETE FROM sv_done WHERE ${dd('sv')} OR uid IN ${DU}`), db.prepare(`DELETE FROM sv_surveys WHERE ${dd('id')}`),
     db.prepare(`DELETE FROM brd_cmts WHERE ${dd('post')} OR uid IN ${DU}`), db.prepare(`DELETE FROM brd_likes WHERE ${dd('post')} OR uid IN ${DU}`), db.prepare(`DELETE FROM brd_reads WHERE ${dd('post')} OR uid IN ${DU}`), db.prepare(`DELETE FROM gw_blobs WHERE fid IN (SELECT id FROM gw_files WHERE substr(own,1,9)='brd:demo_')`), db.prepare(`DELETE FROM gw_files WHERE substr(own,1,9)='brd:demo_'`), db.prepare(`DELETE FROM brd_posts WHERE ${dd('id')}`),
     db.prepare(`DELETE FROM doc_vers WHERE ${dd('page')}`), db.prepare(`DELETE FROM doc_reads WHERE ${dd('page')} OR uid IN ${DU}`), db.prepare(`DELETE FROM doc_dl WHERE ${dd('page')}`), db.prepare(`DELETE FROM doc_locks WHERE ${dd('page')}`), db.prepare(`DELETE FROM doc_pages WHERE ${dd('id')}`),
     db.prepare(`DELETE FROM gw_blobs WHERE fid IN (SELECT id FROM gw_files WHERE substr(own,1,9)='doc:demo_')`), db.prepare(`DELETE FROM gw_files WHERE substr(own,1,9)='doc:demo_'`),
@@ -3021,6 +3039,84 @@ async function brdApi(R) {
     const r = await db.prepare(`UPDATE brd_posts SET ttl=?, body=?, pin=?, pin_until=?, imp=?, pub=?, end_d=?, pop=?, u=? WHERE id=? AND u=? AND del=0`).bind(v.ttl, v.body, v.pin, v.pu, v.imp, v.pub, v.ed, v.pop, t, x.id, Number(b.u) || 0).run();
     if (!r.meta.changes) return E('다른 사용자가 먼저 수정하였습니다. 새로 고침 후 다시 시도해 주세요.', 409); await audit(R, 'brd_post_edit', `${bd.nm} ${v.ttl}`); return J({ ok: true });
   }
+  return NF();
+}
+
+/* ══════════ 판 18: 설문 ══════════
+   만든 사람(작성 중 → 시작 → 마감). 대상: {all:1} 또는 {depts:[...], uids:[...]}. 익명이면 응답(sv_ans)에 사람을 남기지 않고, 참여 여부(sv_done)만 따로 둠.
+   결과: 만든 사람 · 관리자는 언제나, res='all'이면 대상자도(응답했거나 마감 후). 마감일이 지나면 자동으로 응답을 받지 않음 */
+const SV_T = ['one', 'multi', 'text', 'score'];
+function svQs(Q) {
+  if (!Array.isArray(Q) || !Q.length || Q.length > 30) return { err: '질문은 1 ~ 30개로 입력해 주세요.' }; const out = [], seen = new Set();
+  for (const q of Q) { const t = SV_T.includes(q && q.type) ? q.type : '', x = str(q && q.q, 200), k = str(q && q.k, 12) || 'q' + (out.length + 1);
+    if (!t || !x) return { err: '질문 내용과 유형을 모두 입력해 주세요.' }; if (seen.has(k) || !/^[a-z0-9_]{1,12}$/.test(k)) return { err: '질문 번호가 맞지 않습니다.' }; seen.add(k);
+    const o = { k, q: x, type: t }; if (q.req) o.req = 1;
+    if (t === 'one' || t === 'multi') { const op = Array.isArray(q.opts) ? q.opts.map(v => str(v, 80)).filter(Boolean) : []; if (op.length < 2 || op.length > 20 || new Set(op).size !== op.length) return { err: `「${x}」의 보기는 서로 다르게 2 ~ 20개로 입력해 주세요.` }; o.opts = op; if (q.etc) o.etc = 1; }
+    if (t === 'score') o.max = [5, 10].includes(+q.max) ? +q.max : 5;
+    out.push(o); }
+  return { qs: out };
+}
+function svAud(a) { if (!a || typeof a !== 'object' || a.all) return { all: 1 }; const depts = Array.isArray(a.depts) ? [...new Set(a.depts.map(x => str(x, 40)).filter(Boolean))].slice(0, 60) : [], uids = Array.isArray(a.uids) ? [...new Set(a.uids.map(x => str(x, 40)).filter(Boolean))].slice(0, 300) : []; return depts.length || uids.length ? { depts, uids } : { all: 1 }; }
+const svIn = (a, u) => a.all ? true : (a.depts || []).includes(u.dept || '') || (a.uids || []).includes(u.id);
+async function svPeople(db, a) { const R = (await db.prepare(`SELECT id, dept FROM users WHERE del=0 AND (bot=0 OR demo=1)`).all()).results || []; return R.filter(u => svIn(a, u)).map(u => u.id); }
+async function svApi(R) {
+  const p = R.path, m = R.m, db = R.db, u = R.me, b = R.body || {}, q = R.url.searchParams, t = now(), adm = u.role === 'A' || !!u.mk, td = await today(db);
+  const live = x => x.st === 'open' && (!x.due || x.due >= td), stOf = x => x.st === 'open' && x.due && x.due < td ? 'closed' : x.st;
+  const out = (x, done) => { const a = jp(x.aud, { all: 1 }); return { id: x.id, ttl: x.ttl, by: x.by_uid, st: stOf(x), due: x.due || '', anon: x.anon ? 1 : 0, res: x.res, n: x.n || 0, nq: (jp(x.qs, []) || []).length, aud: a, t: x.open_t || x.t, done: done ? 1 : 0 }; };
+  if (p[1] === 'list' && m === 'GET') {
+    const box = ['todo', 'all', 'mine'].includes(q.get('box')) ? q.get('box') : 'todo';
+    const rows = (await db.prepare(box === 'mine' ? `SELECT s.*, d.uid AS dn FROM sv_surveys s LEFT JOIN sv_done d ON d.sv=s.id AND d.uid=? WHERE s.del=0 AND s.by_uid=? ORDER BY s.u DESC LIMIT 200` : `SELECT s.*, d.uid AS dn FROM sv_surveys s LEFT JOIN sv_done d ON d.sv=s.id AND d.uid=? WHERE s.del=0 AND s.st<>'draft' ORDER BY s.open_t DESC LIMIT 300`).bind(...(box === 'mine' ? [u.id, u.id] : [u.id])).all()).results || [];
+    let L = box === 'mine' ? rows : rows.filter(x => svIn(jp(x.aud, { all: 1 }), u) || x.by_uid === u.id || adm); if (box === 'todo') L = L.filter(x => live(x) && !x.dn && svIn(jp(x.aud, { all: 1 }), u));
+    return J({ ok: true, rows: L.map(x => out(x, x.dn)) });
+  }
+  if (!p[1] && m === 'POST') {   // 등록 · 수정(작성 중일 때만)
+    if (u.role === 'V') return E('조회 전용 사용자는 설문을 만들 수 없습니다.', 403); const ttl = str(b.ttl, 100); if (!ttl) return E('설문 제목을 입력해 주세요.');
+    const Q = svQs(b.qs); if (Q.err) return E(Q.err); const due = str(b.due, 10); if (due && (!dOk(due) || due < td)) return E('마감일은 오늘 이후 날짜로 입력해 주세요.');
+    const cur = b.id ? await db.prepare(`SELECT * FROM sv_surveys WHERE id=? AND del=0`).bind(str(b.id, 40)).first() : null; if (b.id && !cur) return NF();
+    if (cur && cur.by_uid !== u.id && !adm) return E('만든 사람만 수정할 수 있습니다.', 403); if (cur && cur.st !== 'draft') return E('시작한 설문은 수정할 수 없습니다. 마감일만 바꿀 수 있습니다.', 409);
+    if (!cur && (await db.prepare(`SELECT COUNT(*) AS n FROM sv_surveys WHERE by_uid=? AND t>?`).bind(u.id, t - 864e5).first()).n >= 20) return E('설문은 하루 20개까지 만들 수 있습니다.', 429);
+    const id = cur ? cur.id : rid('sv'), aud = svAud(b.aud);
+    await db.prepare(`INSERT INTO sv_surveys(id, ttl, intro, by_uid, aud, anon, res, due, qs, st, t, u) VALUES(?,?,?,?,?,?,?,?,?,'draft',?,?) ON CONFLICT(id) DO UPDATE SET ttl=excluded.ttl, intro=excluded.intro, aud=excluded.aud, anon=excluded.anon, res=excluded.res, due=excluded.due, qs=excluded.qs, u=excluded.u`)
+      .bind(id, ttl, str(b.intro, 1000), cur ? cur.by_uid : u.id, JSON.stringify(aud), b.anon ? 1 : 0, b.res === 'all' ? 'all' : 'owner', due, JSON.stringify(Q.qs), cur ? cur.t : t, t).run();
+    return J({ ok: true, id });
+  }
+  const x = p[1] ? await db.prepare(`SELECT * FROM sv_surveys WHERE id=? AND del=0`).bind(p[1]).first() : null; if (!x) return NF();
+  const own = x.by_uid === u.id || adm, aud = jp(x.aud, { all: 1 }), inA = svIn(aud, u); if (!own && (x.st === 'draft' || !inA)) return NF();
+  const done = !!(await db.prepare(`SELECT 1 AS y FROM sv_done WHERE sv=? AND uid=?`).bind(x.id, u.id).first()), st = stOf(x), canRes = own || (x.res === 'all' && (done || st === 'closed'));
+  if (!p[2] && m === 'GET') { const mine = done && !x.anon ? await db.prepare(`SELECT ans FROM sv_ans WHERE sv=? AND uid=?`).bind(x.id, u.id).first() : null; const N = st === 'draft' ? 0 : (await svPeople(db, aud)).length;
+    return J({ ok: true, sv: Object.assign(out(x, done), { intro: x.intro || '', qs: jp(x.qs, []), total: N }), mine: mine ? jp(mine.ans, {}) : null, can: { edit: own && x.st === 'draft' ? 1 : 0, own: own ? 1 : 0, ans: live(x) && inA && !done && u.role !== 'V' ? 1 : 0, res: canRes ? 1 : 0 } }); }
+  if (p[2] === 'result' && m === 'GET') {
+    if (!canRes) return E(x.res === 'all' ? '응답한 뒤 또는 마감 후에 결과를 볼 수 있습니다.' : '결과는 만든 사람만 볼 수 있습니다.', 403);
+    const Q = jp(x.qs, []), A = ((await db.prepare(`SELECT uid, ans, t FROM sv_ans WHERE sv=? ORDER BY t`).bind(x.id).all()).results || []).map(r => ({ uid: x.anon ? '' : r.uid, a: jp(r.ans, {}) }));
+    const res = Q.map(qq => { const o = { k: qq.k, q: qq.q, type: qq.type, n: 0 }; const V = A.map(r => r.a[qq.k]).filter(v => v != null && v !== '' && !(Array.isArray(v) && !v.length)); o.n = V.length;
+      if (qq.type === 'one' || qq.type === 'multi') { o.opts = qq.opts.map(op => ({ op, c: V.filter(v => Array.isArray(v) ? v.includes(op) : v === op).length })); if (qq.etc) o.etc = A.filter(r => r.a[qq.k + '_etc']).map(r => ({ uid: r.uid, x: r.a[qq.k + '_etc'] })); }
+      if (qq.type === 'score') { o.max = qq.max; o.avg = V.length ? Math.round(V.reduce((s2, v) => s2 + +v, 0) / V.length * 100) / 100 : 0; o.dist = Array.from({ length: qq.max }, (_, i) => V.filter(v => +v === i + 1).length); }
+      if (qq.type === 'text') o.texts = A.filter(r => r.a[qq.k]).map(r => ({ uid: r.uid, x: r.a[qq.k] }));
+      return o; });
+    const ppl = await svPeople(db, aud), dn = new Set(((await db.prepare(`SELECT uid FROM sv_done WHERE sv=?`).bind(x.id).all()).results || []).map(r => r.uid));
+    return J({ ok: true, n: A.length, total: ppl.length, res, missing: own ? ppl.filter(id => !dn.has(id)) : [] });
+  }
+  if (m !== 'POST') return NF();
+  if (p[2] === 'ans') {
+    if (u.role === 'V') return E('조회 전용 사용자는 응답할 수 없습니다.', 403); if (!inA) return E('이 설문의 대상자가 아닙니다.', 403); if (!live(x)) return E('응답 기간이 아닙니다.', 409); if (done) return E('이미 응답하였습니다.', 409);
+    const Q = jp(x.qs, []), a = b.ans && typeof b.ans === 'object' ? b.ans : {}, o = {};
+    for (const qq of Q) { let v = a[qq.k];
+      if (qq.type === 'one') { if (v != null && v !== '' && !qq.opts.includes(v) && !(qq.etc && v === '__etc')) return E(`「${qq.q}」 보기를 다시 선택해 주세요.`); if (v) o[qq.k] = v; }
+      else if (qq.type === 'multi') { v = Array.isArray(v) ? [...new Set(v)] : []; if (v.some(y => !qq.opts.includes(y) && !(qq.etc && y === '__etc'))) return E(`「${qq.q}」 보기를 다시 선택해 주세요.`); if (v.length) o[qq.k] = v; }
+      else if (qq.type === 'score') { if (v != null && v !== '') { const n = parseInt(v, 10); if (!(n >= 1 && n <= qq.max)) return E(`「${qq.q}」 점수는 1 ~ ${qq.max}로 선택해 주세요.`); o[qq.k] = n; } }
+      else { const s2 = str(v, 2000); if (s2) o[qq.k] = s2; }
+      if (qq.etc) { const e2 = str(a[qq.k + '_etc'], 200); const picked = Array.isArray(o[qq.k]) ? o[qq.k].includes('__etc') : o[qq.k] === '__etc'; if (picked) { if (!e2) return E(`「${qq.q}」 기타 내용을 입력해 주세요.`); o[qq.k + '_etc'] = e2; } }
+      if (qq.req && o[qq.k] == null) return E(`「${qq.q}」은(는) 필수 질문입니다.`); }
+    const r = await db.prepare(`INSERT INTO sv_done(sv, uid, t) VALUES(?,?,?) ON CONFLICT DO NOTHING`).bind(x.id, u.id, t).run(); if (!r.meta.changes) return E('이미 응답하였습니다.', 409);
+    await db.batch([db.prepare(`INSERT INTO sv_ans(id, sv, uid, ans, t) VALUES(?,?,?,?,?)`).bind(rid('sa'), x.id, x.anon ? '' : u.id, JSON.stringify(o), x.anon ? 0 : t), db.prepare(`UPDATE sv_surveys SET n=(SELECT COUNT(*) FROM sv_done WHERE sv=?) WHERE id=?`).bind(x.id, x.id)]);
+    return J({ ok: true });
+  }
+  if (!own) return E('만든 사람만 처리할 수 있습니다.', 403);
+  if (p[2] === 'open') { if (x.st !== 'draft') return E('이미 시작한 설문입니다.', 409); if (x.due && x.due < td) return E('마감일이 지났습니다. 마감일을 고친 뒤 시작해 주세요.');
+    await db.prepare(`UPDATE sv_surveys SET st='open', open_t=?, u=? WHERE id=?`).bind(t, t, x.id).run(); await audit(R, 'sv_open', x.ttl); return J({ ok: true }); }
+  if (p[2] === 'close') { if (x.st !== 'open') return E('진행 중인 설문이 아닙니다.', 409); await db.prepare(`UPDATE sv_surveys SET st='closed', u=? WHERE id=?`).bind(t, x.id).run(); await audit(R, 'sv_close', x.ttl); return J({ ok: true }); }
+  if (p[2] === 'due') { const due = str(b.due, 10); if (due && (!dOk(due) || due < td)) return E('마감일은 오늘 이후 날짜로 입력해 주세요.'); await db.prepare(`UPDATE sv_surveys SET due=?, st=CASE WHEN st='closed' THEN 'open' ELSE st END, u=? WHERE id=?`).bind(due, t, x.id).run(); return J({ ok: true }); }
+  if (p[2] === 'del') { await db.batch([db.prepare(`UPDATE sv_surveys SET del=1, u=? WHERE id=?`).bind(t, x.id), db.prepare(`DELETE FROM sv_ans WHERE sv=?`).bind(x.id), db.prepare(`DELETE FROM sv_done WHERE sv=?`).bind(x.id)]); await audit(R, 'sv_del', x.ttl); return J({ ok: true }); }
   return NF();
 }
 

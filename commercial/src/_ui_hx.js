@@ -3,14 +3,14 @@
    커버: 인사말 · 오늘 처리할 일 수 · 공지 한 줄 · 보기(내 업무/영업/운송/기획/전체) · 기안 · 아침 브리핑.
    오른쪽: 오늘 · 다가오는 일정(자원 예약 + 업무 기한) · 바로 작성(양식) · 전사 공지. 그룹웨어 자료는 30초 동안 다시 받지 않음 */
 const HX={gw:null,at:0,busy:0,seq:0,f:'all'};
-Object.assign(HMCAT,{apv:['결재 대기',2,'gw'],ctr:['계약 처리',2,'gw'],rcv:['수신 문서',1,'gw'],cir:['회람 · 후결',0,'gw'],gdc:['열람 확인',1,'gw'],must:['필독 공지',1,'gw'],rsv:['자원 예약 승인',1,'gw']});
+Object.assign(HMCAT,{apv:['결재 대기',2,'gw'],ctr:['계약 처리',2,'gw'],rcv:['수신 문서',1,'gw'],cir:['회람 · 후결',0,'gw'],gdc:['열람 확인',1,'gw'],must:['필독 공지',1,'gw'],svy:['설문 응답',0,'gw'],rsv:['자원 예약 승인',1,'gw']});
 const HXF={all:'전체',gw:'결재 · 계약',ops:'운항 · 운송',sal:'영업',pln:'기획'};
 const hxOn=()=>typeof GS!=='undefined'&&GS.on&&!!window.__gsrv;
 async function hxLoad(force){if(!hxOn()){HX.gw=null;return;}if(HX.busy||(!force&&HX.gw&&Date.now()-HX.at<30e3))return;HX.busy=1;const k=++HX.seq,d0=new Date();d0.setHours(0,0,0,0);const t0=d0.getTime();
-  try{const [ib,ct,bk,it,nt,fm]=await Promise.all([gApi('GET','gw/inbox'),gApi('GET','ctr/list?box=todo'),gApi('GET',`res/books?from=${t0}&to=${t0+7*864e5}`),gApi('GET','res/items'),gApi('GET','brd/home'),gApi('GET','gw/forms')]);
+  try{const [ib,ct,bk,it,nt,fm,sv]=await Promise.all([gApi('GET','gw/inbox'),gApi('GET','ctr/list?box=todo'),gApi('GET',`res/books?from=${t0}&to=${t0+7*864e5}`),gApi('GET','res/items'),gApi('GET','brd/home'),gApi('GET','gw/forms'),gApi('GET','sv/list?box=todo')]);
     if(k!==HX.seq)return;const me=GS.me||{},inDept=uid=>{const x=GS.users.find(y=>y.id===uid);return uid===me.id||(!!x&&!!me.dept&&x.dept===me.dept);},items={};(it.ok?it.rows||[]:[]).forEach(x=>items[x.id]=x.nm);
     HX.gw={ib:ib.ok?ib:null,ct:ct.ok?ct.rows||[]:[],bk:(bk.ok?bk.rows||[]:[]).filter(b=>(b.st==='ok'||b.st==='req')&&inDept(b.uid)).map(b=>Object.assign({inm:items[b.item]||''},b)),
-      nt:nt.ok?(nt.notice||[]).slice(0,4):[],must:nt.ok?nt.must||[]:[],forms:fm.ok?fm.forms||[]:[],favs:fm.ok?fm.favs||[]:[]};HX.at=Date.now();
+      nt:nt.ok?(nt.notice||[]).slice(0,4):[],must:nt.ok?nt.must||[]:[],sv:sv&&sv.ok?sv.rows||[]:[],forms:fm.ok?fm.forms||[]:[],favs:fm.ok?fm.favs||[]:[]};HX.at=Date.now();
     if(ib.ok&&typeof wkBadge==='function'){WK.d=ib;wkBadge(ib.n);}}finally{HX.busy=0;}
   if($('pTodo')&&!$('pTodo').hidden){renderTodo();if(HX.gw&&typeof bdPopup==='function')bdPopup(HX.gw.must);}}
 function hxPing(){if(hxOn()&&!HX.gw&&$('pTodo')&&!$('pTodo').hidden)hxLoad();}
@@ -21,6 +21,7 @@ function hxItems(){const G=HX.gw;if(!G)return [];const I=[],ib=G.ib||{},bt=(a,id
   (ib.recv||[]).filter(x=>x.rst==='new').forEach(x=>I.push({c:'rcv',sv:1,t:`<b>${esc(x.ttl)}</b> · ${esc(x.fnm||'')} · 접수 대기`,b:bt('recv',x.id,'접수'),k:'1'}));
   (ib.res||[]).forEach(x=>I.push({c:'rsv',sv:1,t:`<b>${esc(x.ttl||'')}</b> · ${esc(x.inm||x.nm||'')} · ${esc((apvU(x.uid)||{}).nm||'')}`,b:bt('rsv',x.id,'승인 처리'),k:'1'}));
   (G.must||[]).forEach(x=>I.push({c:'must',sv:1,t:`<b>${esc(x.ttl)}</b> · ${esc(x.bnm||'')} · ${esc((apvU(x.by)||{}).nm||'')}${x.pinUntil?' · '+esc(x.pinUntil)+'까지':''}`,b:bt('bd',x.id,'열람',1),k:'2'}));
+  (G.sv||[]).forEach(x=>I.push({c:'svy',sv:0,t:`<b>${esc(x.ttl)}</b> · ${esc((apvU(x.by)||{}).nm||'')}${x.due?' · '+esc(x.due)+' 마감':''}`,b:bt('svy',x.id,'응답'),k:'3'}));
   (ib.doc||[]).forEach(x=>I.push({c:'gdc',sv:1,t:`<b>${esc(x.ttl)}</b> · ${esc(x.space||'')} ${x.rev||1}판`,b:bt('gdc',x.id,'열람 확인'),k:'2'}));
   [...(ib.circ||[]),...(ib.post||[])].forEach(x=>I.push({c:'cir',sv:0,t:`<b>${esc(x.ttl)}</b> · ${esc(x.fnm||'')}`,b:bt('cir',x.id,'열람'),k:'3'}));
   return I;}
@@ -45,5 +46,5 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-hx]');if(!
   if(a==='gdc'){if(typeof wkDocDlg==='function')wkDocDlg(id);return;}
   if(a==='rsv'){RS.mode='todo';go('rs');return;}if(a==='res'){RS.mode='grid';go('rs');return;}
   if(a==='new'){RQ.go={pick:1};go('rq');return;}if(a==='form'){RQ.go={form:id};go('rq');return;}if(a==='msg'){go('msg');return;}
-  if(a==='bd'){go('bd');setTimeout(()=>bdPost(id),200);return;}if(a==='bdall'){BD.sel='b_notice';BD.view='list';go('bd');return;}});
+  if(a==='bd'){go('bd');setTimeout(()=>bdPost(id),200);return;}if(a==='svy'){go('sv');setTimeout(()=>syDoc(id),200);return;}if(a==='bdall'){BD.sel='b_notice';BD.view='list';go('bd');return;}});
 setInterval(()=>{if(hxOn()&&$('pTodo')&&!$('pTodo').hidden&&!document.hidden)hxLoad();},60e3);
