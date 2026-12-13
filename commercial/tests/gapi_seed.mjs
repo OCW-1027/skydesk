@@ -29,7 +29,7 @@ sq.prepare(`INSERT INTO hr_emp(uid, eno, join_d, job, base, st, u) VALUES(?, 'R0
 sq.prepare(`INSERT INTO pay_emp(uid, ym, data, by_uid, t) VALUES(?, '2020-01', '{"base":3000000}', 'x', 1)`).run(RL.id); sq.prepare(`INSERT INTO wk_close(ym, st, by_uid, t) VALUES('2020-01', 'closed', ?, 1)`).run(MK.id); sq.prepare(`INSERT INTO wk_duties(id, uid, kind, s, e, src, st, ym, by_uid, t, u) VALUES('real1', ?, 'sh', 1, 2, 'att', 'done', '2020-01', 'x', 1, 1)`).run(RL.id);
 const n1 = (sql, ...a) => sq.prepare(sql).get(...a).n, cnt = t => n1(`SELECT COUNT(*) n FROM ${t}`), get = p => call(MK, 'GET', p);
 const H = 3600e3, D = 864e5, TZ = 9 * H, today0 = Math.floor((Date.now() + TZ) / D) * D - TZ, nowD = new Date(Date.now() + TZ), PY = nowD.getUTCMonth() === 0 ? nowD.getUTCFullYear() - 1 : nowD.getUTCFullYear(), PM = nowD.getUTCMonth() === 0 ? 12 : nowD.getUTCMonth(), ymP = `${PY}-${String(PM).padStart(2, '0')}`;
-const TABLES = ['hr_emp', 'hr_moves', 'cr_crew', 'cr_pairs', 'wk_duties', 'wk_month', 'wk_close', 'pay_emp', 'pay_runs', 'pay_slips', 'doc_pages', 'doc_vers', 'doc_reads', 'gw_circ', 'acl', 'apv_docs', 'users', 'depts'], snap = () => Object.fromEntries(TABLES.map(t => [t, cnt(t)]));
+const TABLES = ['hr_emp', 'hr_moves', 'cr_crew', 'cr_pairs', 'wk_duties', 'wk_month', 'wk_close', 'pay_emp', 'pay_runs', 'pay_slips', 'doc_pages', 'doc_vers', 'doc_reads', 'gw_circ', 'acl', 'apv_docs', 'users', 'depts', 'brd_posts', 'brd_cmts', 'brd_reads'], snap = () => Object.fromEntries(TABLES.map(t => [t, cnt(t)]));
 const before = snap();
 
 /* 1. 넣기 */
@@ -54,6 +54,7 @@ ck(j.circ === 1 && j.doc === 2 && j.apv === 1 && jb.rows.length === 1 && jb.rows
 [st, j] = await call(MK, 'POST', 'apv/docs', { form: 'f_pum', ttl: '대형 구매', body: { why: { b: [{ t: 'p', x: ['x'] }] }, items: [{ nm: '장비', amt: 60000000 }] } }); ck(st === 200 && j.doc.steps.map(x => x.acts[0].uid).join() === 'b_P01,b_P19,b_P75,b_P39', '5,000만 원 품의서는 팀장 → 본부장 → 재무팀장 합의 → 대표이사(가상)', [st, j.doc && j.doc.steps.map(s => s.kind + ':' + s.acts.map(a => a.uid))]);
 
 /* 5. 다시 넣어도 겹쳐 쌓이지 않음 */
+ck(s1.brd_posts === 9 && s1.brd_cmts === 4, '게시판 시연 글 9건 · 댓글 4건', [s1.brd_posts, s1.brd_cmts]);
 [st] = await call(MK, 'POST', 'admin/seed'); const s2 = snap(); ck(st === 200 && ['hr_emp', 'cr_crew', 'cr_pairs', 'pay_slips', 'doc_pages', 'users'].every(t => s2[t] === s1[t]), '다시 넣기를 또 눌러도 같은 양(먼저 지우고 넣음)', [s1, s2]);
 
 /* 6. 빼기: 가상 자료만 사라지고 실제 자료는 그대로 */
