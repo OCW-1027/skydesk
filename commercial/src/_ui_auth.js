@@ -51,7 +51,7 @@ async function lgSetup(){const nm=$('lgSuNm').value.trim(),dept=$('lgSuDept').va
   const x=A.users[id]=Object.assign(ex||{},{id,lid:(ex&&ex.lid)||lgNextLid(),nm,dept,role:'A',stn:'',rev:1,pin:'',u:Date.now()});delete x.tmp;delete x.del;delete x.pg;
   x.pin=await pinHash(id,p1);x.rc=await lgRcHash(x,rc);A.on=1;A.u=Date.now();dirty();
   LG.cur=x;LG.keep=false;$('lgIsBody').innerHTML=`<div class="lgkv"><span>ID</span><b class="mono">${esc(x.lid)}</b></div><div class="lgkv"><span>이름 · 부서</span><b>${lgMeLabel(x)}</b></div><div class="lgkv"><span>권한</span><b>관리자</b></div><div class="lgkv"><span>복구 코드</span><b class="mono">${rc}</b></div>`;
-  LG.issued=`SkyDesk Commercial 관리자 계정\nID: ${x.lid}\n복구 코드: ${rc}`;lgShow('issued');}
+  LG.issued=`SkyDesk 관리자 계정\nID: ${x.lid}\n복구 코드: ${rc}`;lgShow('issued');}
 /* 로그인 */
 async function lgLogin(){const id=$('lgId').value.trim(),pw=$('lgPw').value;
   if(Date.now()<LG.until)return lgMsg(`잠시 후 다시 시도해 주세요(${Math.ceil((LG.until-Date.now())/1000)}초).`);
@@ -108,7 +108,7 @@ async function acPwChange(){const x=meUser(),m=$('acMsg');if(!x)return;const p0=
   if(x.pin&&await pinHash(x.id,p0)!==x.pin){m.textContent='현재 비밀번호가 맞지 않습니다.';return;}if(p1.length<8){m.textContent='새 비밀번호는 8자 이상으로 정해 주세요.';return;}if(p1!==p2){m.textContent='새 비밀번호 확인이 일치하지 않습니다.';return;}
   x.pin=await pinHash(x.id,p1);delete x.tmp;delete x.auto;x.ed=1;x.u=Date.now();u().pin=x.pin;lgSessSet(x,lgKept());if(typeof audLog==='function')audLog('pw',x,'비밀번호 변경(본인)');['acP0','acP1','acP2'].forEach(k=>$(k).value='');dirty();saveNow();m.textContent='비밀번호를 바꿨습니다. 다음 로그인부터 새 비밀번호를 씁니다.';}
 async function acRcNew(){const x=meUser();if(!x||x.role!=='A')return;const rc=lgGenRc();x.rc=await lgRcHash(x,rc);x.u=Date.now();dirty();saveNow();$('acRcMsg').innerHTML=`새 복구 코드: <b class="mono">${rc}</b> — 이 화면을 닫으면 다시 볼 수 없습니다. 따로 적어 두세요. <button class="btn sm" id="acRcCp">복사</button>`;
-  $('acRcCp').onclick=()=>clip(`SkyDesk Commercial 관리자 복구 코드\nID: ${x.lid}\n복구 코드: ${rc}`).then(()=>{$('acRcCp').textContent='복사됨';}).catch(()=>{});}
+  $('acRcCp').onclick=()=>clip(`SkyDesk 관리자 복구 코드\nID: ${x.lid}\n복구 코드: ${rc}`).then(()=>{$('acRcCp').textContent='복사됨';}).catch(()=>{});}
 function lgWire(){if(LG.wired)return;LG.wired=1;
   const ent=(ids,fn)=>ids.forEach(k=>$(k).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fn();}}));
   $('lgSuGo').addEventListener('click',lgSetup);ent(['lgSuNm','lgSuDept','lgSuP1','lgSuP2'],lgSetup);

@@ -22,12 +22,12 @@ def MKT(web):
   return '\n'.join(l for l in t.split('\n') if not l.startswith('const MKT_B64'))
 def page(web):
   return f'''<!DOCTYPE html>
-<!-- SkyDesk Commercial · © 2026 ac-note.com. All rights reserved. -->
+<!-- SkyDesk Works · © 2026 ac-note.com. All rights reserved. -->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SkyDesk Commercial</title>
+<title>SkyDesk Works</title>
 <meta name="author" content="ac-note.com">
 <meta name="copyright" content="© 2026 ac-note.com">
 <link rel="preconnect" href="https://fonts.googleapis.com">

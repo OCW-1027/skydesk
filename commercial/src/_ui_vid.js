@@ -27,7 +27,7 @@ function vidPlay(k,inline){const M=vidMap(),v=k!=null?vidParse(M[k]):null,box=$(
   {const L=$('vidList'),on=L.querySelector('button.on');if(on){const lr=L.getBoundingClientRect(),br=on.getBoundingClientRect();if(br.top<lr.top)L.scrollTop-=lr.top-br.top;else if(br.bottom>lr.bottom)L.scrollTop+=br.bottom-lr.bottom;}}   /* 3.37.7(S32-03): 목록 안에서만 스크롤(재생 창을 밀지 않음) */
   const ch=VCH.find(x=>x[0]===k),ttl=ch?(k==='0'?'전체 영상':k==='00'?'시작 — '+ch[1]:vidNo(ch[0])+'편 '+ch[1]):'도움말 영상';$('vidTitle').textContent=ttl;
   const bar=$('vidBar');
-  if(!v){box.classList.remove('drv','card');bar.innerHTML='';box.innerHTML=`<div class="vidnone"><p><b>아직 영상 링크가 등록되지 않았습니다.</b></p><p class="msg">PC에 있는 영상 파일은 「SkyDesk Commercial\\SkyDesk_사용법\\도움말영상」 폴더에서 직접 열 수 있습니다.</p></div>`;$('vidOpenA').hidden=true;$('vidDlA').hidden=true;return;}
+  if(!v){box.classList.remove('drv','card');bar.innerHTML='';box.innerHTML=`<div class="vidnone"><p><b>아직 영상 링크가 등록되지 않았습니다.</b></p><p class="msg">PC에 있는 영상 파일은 「SkyDesk\\SkyDesk_사용법\\도움말영상」 폴더에서 직접 열 수 있습니다.</p></div>`;$('vidOpenA').hidden=true;$('vidDlA').hidden=true;return;}
   const nx=vidNext(k),nxc=nx?VCH.find(x=>x[0]===nx):null,touch=vidTouch()&&!inline&&v.kind!=='file';
   box.classList.toggle('card',touch);box.classList.toggle('drv',!touch&&v.kind==='drive');
   if(touch){const po=vidPoster(k),src=v.kind==='yt'?'유튜브':'구글 드라이브';

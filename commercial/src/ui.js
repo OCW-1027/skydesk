@@ -1035,7 +1035,7 @@ function popInit(){
         else if(popNo(p)&&PG[p]&&canPage(p)){go(p);ok=true;}}catch(_){ok=false;}
       try{window.focus();}catch(_){}try{if(e.source&&d.id)e.source.postMessage({sdpop:'ack',id:String(d.id),ok},POPORG());}catch(_){}});return;}   // 예약 입력 · 대시보드를 닫을 때도 단추 상태 맞춤
   const t=popNo(POP)||!(PG[POP]||POP==='dash')?(PAGES.find(canPage)||'chart'):POP;
-  document.body.classList.add('popwin');document.title=(POP==='entry'?'예약 입력':PGN[t]||t)+' — SkyDesk Commercial (새 창)';
+  document.body.classList.add('popwin');document.title=(POP==='entry'?'예약 입력':PGN[t]||t)+' — SkyDesk Works (새 창)';
   const bar=document.createElement('div');bar.className='popbar';bar.setAttribute('role','note');
   bar.innerHTML=`<b>${esc(POP==='entry'?'예약 입력':PGN[t]||t)}</b><span>${POPRO()?'보기 전용 창 — 이 브라우저는 대체 저장(IndexedDB를 쓸 수 없음)이라 새 창에서는 저장하지 않습니다. 자료 수정은 원래 창에서 하면 여기에 바로 반영됩니다':'새 창 — 여기서 고친 내용도 저장되고, 다른 창에서 저장한 내용은 여기에 바로 반영됩니다'}</span><span class="popat" id="popAt"></span><button class="btn sm" id="popMain">원래 창으로</button>`;
   $('appbar').appendChild(bar);
