@@ -170,7 +170,7 @@ function closePrn(){if($('prn').hidden)return;$('prn').hidden=true;document.body
 function doPrint(){const m=$('prMsg');if(!pr.R||!pr.R.html){m.textContent=(pr.R&&pr.R.err)||'인쇄할 내용이 없습니다.';return;}
   let fired=false;const on=()=>{fired=true;};window.addEventListener('beforeprint',on,{once:true});
   try{window.print();}catch(e){}
-  setTimeout(()=>{window.removeEventListener('beforeprint',on);if(!fired)m.textContent='이 화면에서는 인쇄 창을 열 수 없습니다. PC에 저장한 프로그램 파일(SkyDesk_Commercial.html)을 크롬이나 엣지로 열어 인쇄해 주세요.';},900);}
+  setTimeout(()=>{window.removeEventListener('beforeprint',on);if(!fired)m.textContent='이 화면에서는 인쇄 창을 열 수 없습니다. PC에 저장한 프로그램 파일(.html)을 크롬이나 엣지로 열어 인쇄해 주세요.';},900);}
 function initPrint(){
   const st=document.createElement('style');st.id='prPage';document.head.appendChild(st);
   $('prKind').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>prKind(b.dataset.v)));

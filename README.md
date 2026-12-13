@@ -1,6 +1,6 @@
-# SkyDesk Commercial
+# SkyDesk Works
 
-항공사 영업 · 기획 · 운항 업무 보조 도구(파일 하나짜리 웹 프로그램).
+항공사 업무 시스템(영업 · 기획 · 운항 · 운송 · 그룹웨어 · E-HR)(파일 하나짜리 웹 프로그램).
 
 - 배포 사이트: https://ocw-1027.github.io/skydesk/
 - 실시간 운항: GitHub Actions가 15분마다 공공데이터포털(인천국제공항공사 · 한국공항공사)에서 받아 `live-data` 브랜치의 `live.json`에 올립니다. 인증키는 저장소 Secrets(`DATA_GO_KR_KEY`)에만 있습니다.

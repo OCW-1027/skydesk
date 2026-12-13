@@ -1321,7 +1321,7 @@ body.lgon{overflow:hidden}
 }
 /* 처음 여는 동안: 반쯤 그려진 로그인 대신 흰 바탕에 이름만 */
 .lgpre{background:#fff}.lgpre>*{visibility:hidden}
-.lgpre:before{content:'SkyDesk Commercial';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;letter-spacing:.3px;color:#0f2e57;animation:lgpre 1.4s ease-in-out infinite alternate}
+.lgpre:before{content:'SkyDesk Works';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;letter-spacing:.3px;color:#0f2e57;animation:lgpre 1.4s ease-in-out infinite alternate}
 @media all{.lgpre[data-err]:before{content:attr(data-err);animation:none;color:#b42318;font-weight:600;padding:0 24px;text-align:center}}
 @keyframes lgpre{from{opacity:.35}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.lgpre:before{animation:none}}
