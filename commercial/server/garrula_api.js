@@ -553,7 +553,7 @@ async function admin(R) {
     if (p[3] === 'del' && m === 'POST') {
       if (x.id === R.me.id) return E('지금 로그인한 본인은 삭제할 수 없습니다.');
       if (x.role === 'A') { const n = await db.prepare(`SELECT COUNT(*) AS n FROM users WHERE role='A' AND del=0 AND bot=0`).first(); if (n.n <= 1) return E('마지막 관리자는 삭제할 수 없습니다.'); }
-      await db.batch([db.prepare(`UPDATE users SET del=1, u=? WHERE id=?`).bind(now(), x.id), db.prepare(`DELETE FROM sessions WHERE uid=?`).bind(x.id), db.prepare(`DELETE FROM push_subs WHERE uid=?`).bind(x.id), db.prepare(`DELETE FROM apv_deleg WHERE uid=? OR to_uid=?`).bind(x.id, x.id), bump(db)]); await apvDelegOff(R, x.id); await audit(R, 'user_del', x.lid); return J({ ok: true });
+      await db.batch([db.prepare(`UPDATE users SET del=1, u=? WHERE id=?`).bind(now(), x.id), db.prepare(`DELETE FROM sessions WHERE uid=?`).bind(x.id), db.prepare(`DELETE FROM push_subs WHERE uid=?`).bind(x.id), db.prepare(`DELETE FROM apv_deleg WHERE uid=? OR to_uid=?`).bind(x.id, x.id), bump(db)]); await audit(R, 'user_del', x.lid); await apvDelegOffSafe(R, x.id); return J({ ok: true });
     }
     if (!p[3] && m === 'POST') {
       const role = ['A', 'E', 'V'].includes(b.role) ? b.role : x.role;
@@ -812,7 +812,8 @@ async function apvCanRead(R, d) {
 }
 const APV_ST = { run: '진행 중', done: '승인 완료', rej: '반려', wd: '회수' };
 function apvCard(d, st, lines, as) { const c = { k: 'apv', doc: d.id, no: d.dno, st, ttl: `${st === 'todo' ? '[결재 요청]' : st === 'info' ? '[참조]' : st === 'done' ? '[승인 완료]' : st === 'rej' ? '[반려]' : '[결재]'} ${d.fnm} — ${d.ttl}`.slice(0, 80), ln: lines.filter(Boolean).map(x => String(x).slice(0, 120)).slice(0, 5) }; if (as) c.as = as; return c; }
-const apvMsg = (uid, d, st, lines, key, as, cond) => ({ ch: apvCh(uid), uid: 'sys', body: `${d.fnm} — ${d.ttl}`.slice(0, 200), card: apvCard(d, st, lines, as), ckey: key, once: 1, cond });
+const apvMsg = (uid, d, st, lines, key, as, cond) => { const card = apvCard(d, st, lines, as), k = st === 'todo' && /^apv:[^:]+:(\d+)/.exec(key || ''); if (k) card.sn = +k[1];   // 3.45.8: 요청 카드에 단계 번호 — 카드의 「승인」이 이 번호를 보내 지금 단계와 맞는지 서버가 확인
+  return { ch: apvCh(uid), uid: 'sys', body: `${d.fnm} — ${d.ttl}`.slice(0, 200), card, ckey: key, once: 1, cond }; };
 async function apvNotify(R, uid, d, st, lines, key, as, cond) { const mo = apvMsg(uid, d, st, lines, key, as, cond), id = await putMsg(R.db, mo); if (id) pushApv(R, uid, mo, id); return id; }   // 4차: 요청 · 결과 카드 → 웹 푸시(대신 처리 카드는 넣은 직후 다시 확인한 뒤 apvDelegRecheck가 보냄)   // once: 같은 채널 · 같은 열쇠의 카드가 이미 있으면 만들지 않음(msg_apv1)
 /* 3.45.3(S62-02): 요청 카드를 넣는 바로 그 순간의 조건 — 문서가 진행 중이고 지금 그 단계이며 그 자리(seat)가 아직 대기 중일 때만. 대신 처리 카드(to)는 그 자리 → 받는 사람의 유효한 위임이 있을 때만.
    승인 · 회수 · 위임 해제는 「상태를 먼저 바꾸고 → 그 뒤에 카드를 닫음」 순서라, 카드 넣기가 상태 변경보다 앞이면 뒤따르는 닫기가 닫고, 뒤면 이 조건에 걸려 넣지 않음 */
@@ -836,17 +837,16 @@ async function apvCardFix(R, rows) {
   const db = R.db, t = now(), L = [];
   for (const m of rows) { const c = jp(m.card, null), k = /^apv:([^:]+):(\d+)(?::d:(.+))?$/.exec(m.ckey || ''); if (!c || c.k !== 'apv' || c.st !== 'todo' || !k || !isApvCh(m.ch)) continue; const own = m.ch.slice(2); L.push({ m, c, doc: k[1], no: +k[2], own, seat: k[3] || own, dg: !!k[3] }); }
   if (!L.length) return [];
-  const ids = [...new Set(L.map(x => x.doc))], D = {}, A = {};
-  for (let i = 0; i < ids.length; i += 50) { const part = ids.slice(i, i + 50), q = part.map(() => '?').join(',');
-    ((await db.prepare(`SELECT id, st, cur FROM apv_docs WHERE id IN (${q})`).bind(...part).all()).results || []).forEach(d => D[d.id] = d);
-    ((await db.prepare(`SELECT doc, no, uid, st FROM apv_acts WHERE doc IN (${q})`).bind(...part).all()).results || []).forEach(a => A[a.doc + '|' + a.no + '|' + a.uid] = a.st); }
-  const st = [], out = [];
-  for (const x of L) { const d = D[x.doc] || { st: '' }, a = A[x.doc + '|' + x.no + '|' + x.seat];
-    x.c.st = a === 'ok' || a === 'rej' ? a : d.st === 'wd' ? 'wd' : 'skip'; const js = JSON.stringify(x.c);   // 닫힌 모양: 그 자리가 처리했으면 그 결과, 회수된 문서면 회수, 그 밖에는 「다른 사람이 처리 · 건너뜀」
+  /* 3.45.8(S67-01): 닫힌 모양(그 자리가 처리했으면 그 결과, 회수된 문서면 회수, 그 밖에는 「다른 사람이 처리 · 건너뜀」)도 닫는 문장 안에서 그 순간의 상태로 정함.
+     앞서 읽은 값으로 정하면, 읽은 뒤 저장된 승인 · 반려 · 회수의 카드가 「다른 사람이 처리」로 닫혔음 */
+  const st = [], out = [], SHAPE = `'"st":"' || COALESCE((SELECT a.st FROM apv_acts a WHERE a.doc=? AND a.no=? AND a.uid=? AND a.st IN ('ok','rej')), (SELECT 'wd' FROM apv_docs d WHERE d.id=? AND d.st='wd'), 'skip') || '"'`;
+  for (const x of L) {
     const live = x.dg ? `${apvWaitSql} AND EXISTS (SELECT 1 FROM apv_deleg g WHERE g.uid=? AND g.to_uid=? AND ${DELEG_ON})` : apvWaitSql, B = x.dg ? [x.doc, x.no, x.seat, x.seat, x.own, t, t] : [x.doc, x.no, x.seat];
-    st.push(db.prepare(`UPDATE msgs SET card=?, ev=(SELECT COALESCE(MAX(ev), 0) + 1 FROM msgs) WHERE id=? AND del=0 AND ${CARD_TODO} AND NOT (${live})`).bind(js, x.m.id, ...B)); out.push({ id: x.m.id, card: js }); }
-  const done = [];
-  for (let i = 0; i < st.length; i += 25) { const rs = await db.batch(st.slice(i, i + 25)); (rs || []).forEach((r, j) => { if (r && r.meta && r.meta.changes) done.push(out[i + j]); }); }
+    st.push(db.prepare(`UPDATE msgs SET card=replace(card, '"st":"todo"', ${SHAPE}), ev=(SELECT COALESCE(MAX(ev), 0) + 1 FROM msgs) WHERE id=? AND del=0 AND ${CARD_TODO} AND NOT (${live})`).bind(x.doc, x.no, x.seat, x.doc, x.m.id, ...B)); out.push(x.m.id); }
+  const ch = [];
+  for (let i = 0; i < st.length; i += 25) { const rs = await db.batch(st.slice(i, i + 25)); (rs || []).forEach((r, j) => { if (r && r.meta && r.meta.changes) ch.push(out[i + j]); }); }
+  const done = [];   // 고친 카드의 지금 모양을 다시 읽어 돌려줌(글 목록 응답에 그대로 실림)
+  for (let i = 0; i < ch.length; i += 50) { const part = ch.slice(i, i + 50); ((await db.prepare(`SELECT id, card FROM msgs WHERE id IN (${part.map(() => '?').join(',')})`).bind(...part).all()).results || []).forEach(r => done.push({ id: r.id, card: r.card })); }
   return done;
 }
 /* 한 문서의 열린 요청 카드를 맞춤(문서를 열거나 처리 · 회수를 시도할 때) */
@@ -855,6 +855,14 @@ async function apvDocCards(R, docId) {
   return rows.length ? (await apvCardFix(R, rows)).length : 0;
 }
 /* 지금 단계(cur)를 엶: 참조 단계는 알리고 바로 통과, 결재 · 합의 단계는 차례인 사람(과 부재 위임을 받은 사람)에게 요청 카드 */
+/* 결재자 한 명(a)에게 지금 단계의 요청 카드: 본인 카드 + 유효한 부재 위임이 있으면 대신 처리 카드. 넣는 조건(apvCond)과 한 장만(msg_apv1) 덕분에 몇 번 불러도 같음.
+   3.45.8(S67-04): 카드 한 장 넣기가 실패해도 단계 처리는 이어서(한 번 다시 해 봄). 빠진 카드는 문서를 열 때 apvAskMissing이 다시 넣음 */
+async function apvAsk(R, d, s, acts, a, who, pos, t) {
+  const db = R.db, docId = d.id;
+  for (let k = 0; k < 2; k++) { try { await apvNotify(R, a.uid, d, 'todo', [who, `${pos} · ${s.kind === 'agr' ? '합의' : '결재'}${acts.length > 1 ? (s.rule === 'any' ? ' · 한 명 처리' : ` · ${acts.length}명 모두`) : ''}`], `apv:${docId}:${d.cur}`, null, apvCond(docId, d.cur, a.uid)); break; } catch (e) { } }
+  try { const g = await db.prepare(`SELECT g.to_uid, u.nm FROM apv_deleg g JOIN users u ON u.id=g.uid WHERE g.uid=? AND ${DELEG_LIVE}`).bind(a.uid, t, t).first();
+    if (g && g.to_uid !== d.by_uid) { const mo = apvMsg(g.to_uid, d, 'todo', [who, `${pos} · ${s.kind === 'agr' ? '합의' : '결재'} · ${g.nm}님 부재로 대신 처리`], `apv:${docId}:${d.cur}:d:${a.uid}`, a.uid, apvCond(docId, d.cur, a.uid, g.to_uid)), mid = await putMsg(db, mo); try { await apvDelegRecheck(R, mid, a.uid, g.to_uid, '', mo); } catch (e) { try { await apvDelegRecheck(R, mid, a.uid, g.to_uid, '', mo); } catch (e2) { } } } } catch (e) { }   // 3.45.8(S67-04): 대신 처리 카드 · 확인 문장이 실패해도 다음 결재자 처리는 이어서
+}
 async function apvEnter(R, docId) {
   const db = R.db;
   for (let guard = 0; guard < APV_MAXSTEP + 2; guard++) {
@@ -870,9 +878,7 @@ async function apvEnter(R, docId) {
     }
     const bots = [];
     for (const a of acts.filter(x => x.st === 'wait')) {
-      await apvNotify(R, a.uid, d, 'todo', [who, `${pos} · ${s.kind === 'agr' ? '합의' : '결재'}${acts.length > 1 ? (s.rule === 'any' ? ' · 한 명 처리' : ` · ${acts.length}명 모두`) : ''}`], `apv:${docId}:${d.cur}`, null, apvCond(docId, d.cur, a.uid));
-      const g = await db.prepare(`SELECT g.to_uid, u.nm FROM apv_deleg g JOIN users u ON u.id=g.uid WHERE g.uid=? AND ${DELEG_LIVE}`).bind(a.uid, t, t).first();
-      if (g && g.to_uid !== d.by_uid) { const mo = apvMsg(g.to_uid, d, 'todo', [who, `${pos} · ${s.kind === 'agr' ? '합의' : '결재'} · ${g.nm}님 부재로 대신 처리`], `apv:${docId}:${d.cur}:d:${a.uid}`, a.uid, apvCond(docId, d.cur, a.uid, g.to_uid)); await apvDelegRecheck(R, await putMsg(db, mo), a.uid, g.to_uid, '', mo); }
+      await apvAsk(R, d, s, acts, a, who, pos, t);
       const b = await db.prepare(`SELECT id FROM users WHERE id=? AND bot=1 AND demo=1 AND del=0`).bind(a.uid).first(); if (b) bots.push(b.id);
     }
     bots.forEach((id, i) => later(R, 3000 + i * 1200, () => apvDo(R, docId, d.cur, id, id, 'ok', s.kind === 'agr' ? '이견 없습니다.' : '확인했습니다. 승인합니다.')));   // 시연: 가상 직원은 몇 초 뒤 스스로 처리
@@ -916,9 +922,22 @@ async function apvDo(R, docId, no, uid, actor, act, memo) {
 /* 읽을 수 없는 문서(예: 대신 처리 카드를 받았지만 그 사이 문서가 끝났거나 위임이 풀린 대리인)에 대한 요청은 404 — 그 전에 그 문서의 열린 요청 카드만 맞춰 둠(3.45.7).
    그 사람 채널에 남은 카드의 「문서 열기 · 승인」을 누르면 단추가 사라지게. 문서 내용은 돌려주지 않음 */
 async function apvGone(R, d) { if (d) { try { if (await apvDocCards(R, d.id)) await bump(R.db).run(); } catch (e) { } } return NF(); }
+/* 3.45.8(S67-04): 진행 중 문서의 지금 단계에서, 대기 중인데 요청 카드가 없는 자리(카드 넣기가 실패했던 경우)에 다시 넣음 — 문서를 열거나 처리 · 회수를 시도할 때 */
+async function apvAskMissing(R, d) {
+  if (!d || d.st !== 'run') return false; const db = R.db, S = await apvSteps(db, d.id), s = S.find(x => x.no === d.cur); if (!s || s.kind === 'ref') return false;
+  const acts = await apvActs(db, d.id, d.cur), key = `apv:${d.id}:${d.cur}`, t = now();
+  const have = new Set(((await db.prepare(`SELECT ch, ckey FROM msgs WHERE del=0 AND (ckey=? OR substr(ckey, 1, ?)=?)`).bind(key, key.length + 3, key + ':d:').all()).results || []).map(m => m.ckey === key ? m.ch.slice(2) : 'd|' + m.ckey.slice(key.length + 3)));
+  const g0 = ((await db.prepare(`SELECT g.uid FROM apv_deleg g WHERE ${DELEG_LIVE} AND g.to_uid<>?`).bind(t, t, d.by_uid).all()).results || []).map(x => x.uid), live = new Set(g0);
+  const miss = acts.filter(a => a.st === 'wait' && (!have.has(a.uid) || (live.has(a.uid) && !have.has('d|' + a.uid)))); if (!miss.length) return false;
+  const by = await db.prepare(`SELECT nm FROM users WHERE id=?`).bind(d.by_uid).first(), who = `기안 ${by ? by.nm : ''}${d.dept ? ' · ' + d.dept : ''}`, pos = `${d.cur}/${S.length}단계`;
+  const n0 = (await db.prepare(`SELECT COUNT(*) AS n FROM msgs WHERE del=0 AND (ckey=? OR substr(ckey, 1, ?)=?)`).bind(key, key.length + 3, key + ':d:').first()).n;
+  for (const a of miss) await apvAsk(R, d, s, acts, a, who, pos, t);
+  return (await db.prepare(`SELECT COUNT(*) AS n FROM msgs WHERE del=0 AND (ckey=? OR substr(ckey, 1, ?)=?)`).bind(key, key.length + 3, key + ':d:').first()).n !== n0;
+}
 async function apvHeal(R, d) {
   if (!d) return d; let ch = false;
   if (d.st === 'run' && await apvSettle(R, d.id, d.cur)) ch = true;
+  try { if (await apvAskMissing(R, await apvNow(R.db, d.id))) ch = true; } catch (e) { }
   try { if (await apvDocCards(R, d.id)) ch = true; } catch (e) { }   // 3.45.7(S66-02): 문서 상태와 맞지 않게 열려 있는 요청 카드도 이어서 닫음(끝난 문서 포함)
   if (ch) { await bump(R.db).run(); return apvNow(R.db, d.id); } return d;
 }
@@ -977,12 +996,15 @@ async function apvAct(R, id) {
   if (u.role === 'V') return E('조회 권한으로는 결재를 처리할 수 없습니다.', 403);
   if (!act) return E('처리 종류가 맞지 않습니다.'); if (act === 'rej' && !memo) return E('반려 · 반대 사유를 적어 주세요.');
   if (d.st !== 'run') { await apvHeal(R, d); return E('이미 끝난 문서입니다.', 409); }
+  /* 3.45.8(S67-02): 카드 · 화면이 보고 있던 단계(no)가 지금 단계와 다르면 처리하지 않음 — 앞 단계의 남은 카드를 눌렀는데 다음 단계의 대신 처리로 반영되는 일을 막음. no를 보내지 않는 예전 카드는 그대로 */
+  if (b.no != null && b.no !== '' && Number(b.no) !== d.cur) { await apvHeal(R, d); return E('그 단계는 이미 지나갔습니다. 문서를 다시 열어 확인해 주세요.', 409); }
   const w = (await apvActs(R.db, id, d.cur)).filter(a => a.st === 'wait'); let target = '';
   const as = typeof b.as === 'string' && b.as && b.as !== u.id ? b.as : '';
   if (!as && w.some(a => a.uid === u.id)) target = u.id;
   else if (d.by_uid !== u.id) for (const a of w) { if (as && a.uid !== as) continue; if (await delegOn(R.db, a.uid, u.id, t)) { target = a.uid; break; } }
-  if (!target) return E('지금 처리할 차례가 아닙니다.', 403);
+  if (!target) { await apvHeal(R, d); return E('지금 처리할 차례가 아닙니다.', 403); }   // 3.45.8(S67-02): 거절할 때도 그 문서의 남은 카드를 맞춤(카드 갱신이 실패해 남은 단추가 눌러서 사라지게)
   if (!(await apvDo(R, id, d.cur, target, u.id, act, memo))) { await apvHeal(R, await apvNow(R.db, id)); return E('이미 처리된 문서입니다.', 409); }
+  try { if (await apvDocCards(R, id)) await bump(R.db).run(); } catch (e) { }   // 처리에 성공했을 때도 앞 단계에 열려 남은 카드가 있으면 닫음
   await audit(R, act === 'ok' ? 'apv_ok' : 'apv_rej', d.dno + (target !== u.id ? ' 대결 ' + target : ''));
   return J({ ok: true, doc: await apvDetail(R, await apvNow(R.db, id)) });
 }
@@ -992,7 +1014,7 @@ async function apvWithdraw(R, id) {
   const blocked = await apvBlocked(R, d);
   const r = blocked ? await db.prepare(`UPDATE apv_docs SET st='wd', u=? WHERE id=? AND by_uid=? AND st='run' AND cur=?`).bind(t, id, u.id, d.cur).run()
     : await db.prepare(`UPDATE apv_docs SET st='wd', u=? WHERE id=? AND by_uid=? AND st='run' AND NOT EXISTS (SELECT 1 FROM apv_acts a WHERE a.doc=apv_docs.id AND a.st IN ('ok','rej') AND a.act_uid<>'sys')`).bind(t, id, u.id).run();
-  if (!r.meta || !r.meta.changes) return E('이미 처리가 시작돼 회수할 수 없습니다.', 409);
+  if (!r.meta || !r.meta.changes) { await apvHeal(R, await apvNow(db, id)); return E('이미 처리가 시작돼 회수할 수 없습니다.', 409); }
   await db.prepare(`UPDATE apv_acts SET st='skip', t=? WHERE doc=? AND st='wait'`).bind(t, id).run(); await apvCards(R, d, d.cur, 'wd');
   await bump(db).run(); await audit(R, 'apv_wd', d.dno);
   return J({ ok: true, doc: await apvDetail(R, await apvNow(db, id)) });
@@ -1003,12 +1025,14 @@ async function apvWithdraw(R, id) {
    이제는 쓰고 난 뒤에, 맡긴 사람(uid)이 지금 차례인 문서의 대신 처리 카드(ckey `apv:<문서>:<단계>:d:<맡긴 사람>`)를 **모든 채널에서** 찾아, 그 채널 주인에게 가는 유효한 위임(DELEG_ON)이 없는 카드만 닫음.
    → 요청이 어떤 순서로 겹쳐도 마지막에 저장된 위임의 대리인 카드만 열린 채 남음(카드 넣기는 apvCond가 「그 대리인에게 가는 유효한 위임」을 한 문장으로 확인).
    (S61-04) 문서별 열쇠로 찾으므로 그 채널에 다른 알림이 아무리 쌓여 있어도 빠지지 않음. (S61-02 · S64-01) 닫는 문장의 조건으로 확인하므로 닫는 도중 저장된 같은 대리인의 연장은 지킴 */
+/* 3.45.8(S67-04): 정리가 실패해도 이미 저장된 상태 변경(해제 · 삭제 · 만료)의 응답과 기록은 끝까지 — 남은 카드는 알림 채널 열기 · 카드 누르기 · 문서 열기 때 apvCardFix가 닫음 */
+async function apvDelegOffSafe(R, uid) { for (let k = 0; k < 2; k++) { try { await apvDelegOff(R, uid); return; } catch (e) { } } }
 async function apvDelegOff(R, uid) {
   /* 3.45.7(S66-01 · 02): 대상은 맡긴 사람이 결재자로 들어 있는 문서 가운데 진행 중이거나 최근 100일 안에 바뀐 문서의 대신 처리 카드(지금 차례가 아닌 단계 · 끝난 문서 포함 — 카드 갱신이 실패해 열려 남은 것도 여기서 닫힘).
      무엇을 닫을지는 apvCardFix가 정함: 그 자리가 지금 대기 중이 아니거나, 그 채널 주인에게 가는 유효한 위임이 없는 카드. 닫는 순간 이미 닫혀 있는 카드는 그대로 */
-  const db = R.db, suf = ':d:' + uid, t = now(), rows = [];
-  const keys = [...new Set(((await db.prepare(`SELECT a.doc, a.no FROM apv_acts a JOIN apv_docs d ON d.id=a.doc WHERE a.uid=? AND (d.st='run' OR d.u>?)`).bind(uid, t - 100 * 864e5).all()).results || []).map(x => `apv:${x.doc}:${x.no}${suf}`))];
-  for (let i = 0; i < keys.length; i += 50) { const part = keys.slice(i, i + 50); rows.push(...((await db.prepare(`SELECT id, ch, card, ckey FROM msgs WHERE del=0 AND ckey IN (${part.map(() => '?').join(',')}) AND ${CARD_TODO}`).bind(...part).all()).results || [])); }
+  /* 3.45.8(S67-03): 대상 카드를 한 문장으로 찾음(문서 수만큼 나눠 묻지 않음) — 열쇠 색인(msg_ckey)으로 열려 있는 대신 처리 카드만 */
+  const db = R.db, t = now();
+  const rows = (await db.prepare(`SELECT m.id, m.ch, m.card, m.ckey FROM apv_acts a JOIN apv_docs d ON d.id=a.doc JOIN msgs m ON m.ckey='apv:'||a.doc||':'||a.no||':d:'||a.uid WHERE a.uid=? AND (d.st='run' OR d.u>?) AND m.del=0 AND m.card LIKE '%"st":"todo"%'`).bind(uid, t - 100 * 864e5).all()).results || [];
   if (rows.length) await apvCardFix(R, rows);
 }
 /* 3.45.4(S63-02): 대신 처리 카드를 넣은 직후, 「지금」 시각으로 위임이 아직 유효한지 다시 확인 — 조건을 준비한 시각과 실제로 쓰인 시각 사이에 위임 기간이 끝났으면 방금 넣은 카드를 거둠(지움).
@@ -1030,7 +1054,8 @@ async function apvDelegCards(R, uid, to) {
     /* 3.45.3(S62-02): 닫힌 옛 카드 지우기와 새 카드 넣기를 한 묶음으로, 둘 다 「지금 이 문서가 그 자리에서 대기 중이고 이 위임이 유효할 때만」 — 목록을 읽은 뒤 승인 · 회수 · 위임 해제가 끝났으면 아무것도 바뀌지 않음(옛 카드도 그대로) */
     const c0 = apvCond(d.id, d.cur, uid, to), st = (closed[key] || []).map(id => db.prepare(`UPDATE msgs SET del=1, body='', ev=(SELECT COALESCE(MAX(ev), 0) + 1 FROM msgs) WHERE id=? AND ${c0.sql}`).bind(id, ...c0.bind));
     const had = st.length > 0, mo = apvMsg(to, d, 'todo', [`기안 부서 ${d.dept || ''}`, `${w ? w.nm : ''}님 부재로 대신 처리`], key, uid, c0), q = putMsgStmt(db, mo); st.push(q.stmt);
-    const rs = await db.batch(st), last = rs && rs[rs.length - 1]; if (last && last.meta && last.meta.changes) await apvDelegRecheck(R, q.id, uid, to, had ? JSON.stringify(Object.assign({}, mo.card, { st: 'skip' })) : '', mo);
+    /* 3.45.8(S67-04): 한 문서의 카드 문장이 실패해도 나머지 문서는 이어서(한 번 다시 해 봄). 넣은 직후 확인이 실패하면 카드는 넣은 조건(유효한 위임) 그대로 남고, 무효가 되면 apvCardFix가 닫음 */
+    for (let k = 0; k < 2; k++) { try { const rs = await db.batch(st), last = rs && rs[rs.length - 1]; if (last && last.meta && last.meta.changes) { try { await apvDelegRecheck(R, q.id, uid, to, had ? JSON.stringify(Object.assign({}, mo.card, { st: 'skip' })) : '', mo); } catch (e) { try { await apvDelegRecheck(R, q.id, uid, to, had ? JSON.stringify(Object.assign({}, mo.card, { st: 'skip' })) : '', mo); } catch (e2) { } } } break; } catch (e) { } }
   }
 }
 /* 나에게 맡겨진 위임의 시작 · 끝을 반영: 시작 시각이 지난 예정 위임 → 요청 카드, 기간이 끝났거나 맡긴 사람이 결재할 수 없게 된 위임 → 카드 닫기. 상태(ann)는 조건 붙은 UPDATE로 한 번만 넘어가므로 동기화가 겹쳐도 카드가 두 번 생기지 않음.
@@ -1040,8 +1065,8 @@ async function apvDelegTick(R) {
   const rows = (await db.prepare(`SELECT g.uid, g.ann, g.from_t, g.until_t, g.u, (SELECT COUNT(*) FROM users x WHERE x.id=g.uid AND x.del=0 AND x.role<>'V') AS okk FROM apv_deleg g WHERE g.to_uid=? AND g.ann<2 AND g.from_t<=?`).bind(u.id, t).all()).results || [];
   for (const g of rows) {
     const live = g.okk > 0 && g.until_t >= t, same = `uid=? AND to_uid=? AND from_t=? AND until_t=? AND u=?`, B = [g.uid, u.id, g.from_t, g.until_t, g.u];
-    if (live && g.ann === 0) { const r = await db.prepare(`UPDATE apv_deleg SET ann=1 WHERE ${same} AND ann=0`).bind(...B).run(); if (r.meta && r.meta.changes) { if (u.role !== 'V') await apvDelegCards(R, g.uid, u.id); ch = true; } }
-    else if (!live) { const r = await db.prepare(`UPDATE apv_deleg SET ann=2 WHERE ${same} AND ann<2`).bind(...B).run(); if (r.meta && r.meta.changes) { await apvDelegOff(R, g.uid); ch = true; } }
+    if (live && g.ann === 0) { const r = await db.prepare(`UPDATE apv_deleg SET ann=1 WHERE ${same} AND ann=0`).bind(...B).run(); if (r.meta && r.meta.changes) { if (u.role !== 'V') { try { await apvDelegCards(R, g.uid, u.id); } catch (e) { } } ch = true; } }
+    else if (!live) { const r = await db.prepare(`UPDATE apv_deleg SET ann=2 WHERE ${same} AND ann<2`).bind(...B).run(); if (r.meta && r.meta.changes) { await apvDelegOffSafe(R, g.uid); ch = true; } }
   }
   if (ch) await bump(db).run();
 }
@@ -1050,7 +1075,7 @@ async function apvDeleg(R) {
   if (R.m === 'GET') { const mine = await db.prepare(`SELECT to_uid, from_t, until_t FROM apv_deleg WHERE uid=? AND until_t>=? AND ann<2`).bind(u.id, t).first(), tome = (await db.prepare(`SELECT g.uid, g.from_t, g.until_t FROM apv_deleg g WHERE g.to_uid=? AND g.until_t>=? AND g.ann<2 AND EXISTS (SELECT 1 FROM users x WHERE x.id=g.uid AND x.del=0 AND x.role<>'V')`).bind(u.id, t).all()).results || [];
     return J({ ok: true, mine: mine ? { to: mine.to_uid, from: mine.from_t, until: mine.until_t } : null, tome: tome.map(x => ({ uid: x.uid, from: x.from_t, until: x.until_t })) }); }
   const b = R.body, to = str(b.to, 40);
-  if (!to) { await db.batch([db.prepare(`DELETE FROM apv_deleg WHERE uid=?`).bind(u.id), bump(db)]); await apvDelegOff(R, u.id); /* 3.45.6: 읽어 둔 이전 대리인이 아니라, 지운 뒤의 상태로 모든 대리인 카드를 정리 */ await audit(R, 'apv_deleg', '해제'); return J({ ok: true, mine: null }); }
+  if (!to) { await db.batch([db.prepare(`DELETE FROM apv_deleg WHERE uid=?`).bind(u.id), bump(db)]); await audit(R, 'apv_deleg', '해제'); await apvDelegOffSafe(R, u.id); /* 3.45.6: 읽어 둔 이전 대리인이 아니라, 지운 뒤의 상태로 모든 대리인 카드를 정리 */ return J({ ok: true, mine: null }); }
   if (u.role === 'V') return E('조회 권한으로는 설정할 수 없습니다.', 403);
   const p = await db.prepare(`SELECT id, nm, role FROM users WHERE id=? AND del=0 AND bot=0`).bind(to).first(); if (!p || p.id === u.id) return E('대신 처리할 사람을 골라 주세요.'); if (p.role === 'V') return E(`${p.nm}님은 조회 전용이라 대신 처리할 수 없습니다.`);
   const num = v => typeof v === 'number' && Number.isFinite(v) ? Math.floor(v) : typeof v === 'string' && /^\d{1,15}$/.test(v) ? parseInt(v, 10) : 0;
@@ -1058,9 +1083,9 @@ async function apvDeleg(R) {
   if (!(until > t) || until <= from || until - from > 90 * 864e5) return E('기간은 지금 이후로, 90일 안에서 정해 주세요.');
   const live = from <= t;
   await db.batch([db.prepare(`INSERT INTO apv_deleg(uid, to_uid, from_t, until_t, ann, u) VALUES(?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET to_uid=excluded.to_uid, from_t=excluded.from_t, until_t=excluded.until_t, ann=excluded.ann, u=excluded.u`).bind(u.id, to, from, until, live ? 1 : 0, t), bump(db)]);
-  await apvDelegOff(R, u.id);   // 3.45.6(S65-01): 저장한 뒤의 상태로 정리 — 지금 저장된 위임의 대리인이 아닌 사람에게 가 있던 카드, 시작을 뒤로 미룬 위임의 카드를 닫음(같은 대리인의 바로 유효한 위임이면 그대로)
   await audit(R, 'apv_deleg', `${p.nm} ~ ${new Date(until + 9 * 3600e3).toISOString().slice(0, 10)}`);
-  if (live) await apvDelegCards(R, u.id, to);   // 이미 내 차례인 문서를 위임받은 사람에게도 알림(시작이 뒤인 위임은 그 사람의 동기화 때 apvDelegTick이 알림)
+  await apvDelegOffSafe(R, u.id);   // 3.45.6(S65-01): 저장한 뒤의 상태로 정리 — 지금 저장된 위임의 대리인이 아닌 사람에게 가 있던 카드, 시작을 뒤로 미룬 위임의 카드를 닫음(같은 대리인의 바로 유효한 위임이면 그대로)
+  if (live) { try { await apvDelegCards(R, u.id, to); } catch (e) { } }   // 이미 내 차례인 문서를 위임받은 사람에게도 알림(시작이 뒤인 위임은 그 사람의 동기화 때 apvDelegTick이 알림)
   return J({ ok: true, mine: { to, from, until } });
 }
 async function apvApi(R) {
