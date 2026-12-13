@@ -2,7 +2,7 @@
 // 설계: 인계/Garrula_서버보안_설계서_v1_2026-12-10.md
 // 표준 Request/Response와 DB 어댑터(prepare · bind · first · all · run · batch)만 사용 → 사내 서버(Node.js)로 옮길 수 있음.
 // SQL은 SQLite · PostgreSQL 공통 문법(예외: audit의 AUTOINCREMENT — PostgreSQL은 SERIAL).
-const VER = 12, PW_ITER = 100000, IDLE = 12 * 3600e3, KEEP = 14 * 864e5, NOKEEP = 24 * 3600e3, TOUCH = 5 * 60e3;
+const VER = 13, PW_ITER = 100000, IDLE = 12 * 3600e3, KEEP = 14 * 864e5, NOKEEP = 24 * 3600e3, TOUCH = 5 * 60e3;
 const REACT = ['ok', '👍', '✅', '👀', '🙏', '🎉', '❤️', '😂', '😮', '😢', '🔥', '💯', '👏', '🙇', '🆗', '⏰', '📌', '🚀'], STATUS = ['', 'meet', 'out', 'trip', 'off', 'away', 'focus'], CARDK = ['aog', 'cnl', 'dly', 'ok'];
 const COMMON = ['12345678', '123456789', '1234567890', 'password', 'password1', 'qwerty123', '11111111', '00000000', 'abcd1234', 'qwertyui', '1q2w3e4r', 'iloveyou'];
 const enc = new TextEncoder(), G = { ok: 0 };
@@ -101,6 +101,12 @@ const SCHEMA12 = [   // 판 12: 그룹웨어 문서 — 임시 저장 · 즐겨�
   `CREATE TABLE IF NOT EXISTS gw_blobs(fid TEXT, no INTEGER, data TEXT, PRIMARY KEY(fid, no))`,
   `CREATE TABLE IF NOT EXISTS gw_seq(k TEXT PRIMARY KEY, n INTEGER)`
 ];
+const SCHEMA13 = [   // 판 13: 급여 — 급여 기준(적용 시작 달별) · 달 급여 작업 · 명세서(굳힌 결과)
+  `CREATE TABLE IF NOT EXISTS pay_emp(uid TEXT, ym TEXT, data TEXT, by_uid TEXT, t INTEGER, PRIMARY KEY(uid, ym))`,
+  `CREATE TABLE IF NOT EXISTS pay_runs(id TEXT PRIMARY KEY, ym TEXT, kind TEXT, seq INTEGER, st TEXT, cfg TEXT, year INTEGER, made_by TEXT, made_t INTEGER, req_t INTEGER DEFAULT 0, ok_by TEXT DEFAULT '', ok_t INTEGER DEFAULT 0, open_t INTEGER DEFAULT 0, n INTEGER DEFAULT 0, gross INTEGER DEFAULT 0, net INTEGER DEFAULT 0, rev INTEGER DEFAULT 1, note TEXT DEFAULT '', u INTEGER)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS pay_run_reg ON pay_runs(ym) WHERE kind='reg' AND st<>'void'`, `CREATE INDEX IF NOT EXISTS pay_run_ym ON pay_runs(ym, seq)`,
+  `CREATE TABLE IF NOT EXISTS pay_slips(run TEXT, uid TEXT, data TEXT, gross INTEGER, net INTEGER, note TEXT DEFAULT '', PRIMARY KEY(run, uid))`, `CREATE INDEX IF NOT EXISTS pay_slip_u ON pay_slips(uid)`
+];
 const ALTER = [`ALTER TABLE apv_docs ADD COLUMN sec TEXT DEFAULT 'line'`, `ALTER TABLE apv_docs ADD COLUMN keep INTEGER DEFAULT 5`, `ALTER TABLE apv_docs ADD COLUMN jeon INTEGER DEFAULT 0`, `ALTER TABLE apv_docs ADD COLUMN extra TEXT DEFAULT ''`, `ALTER TABLE depts ADD COLUMN code TEXT DEFAULT ''`,   // 판 12: 보안 등급 · 보존 연한 · 전결 여부 · 수신/관련 문서 · 부서 약호
   `ALTER TABLE wk_duties ADD COLUMN pos TEXT DEFAULT ''`, `ALTER TABLE wk_duties ADD COLUMN ack_t INTEGER DEFAULT 0`, `ALTER TABLE wk_duties ADD COLUMN ovr TEXT DEFAULT ''`,   // 판 11: 자리 · 수령 확인 시각 · 규정을 넘긴 사유
   `ALTER TABLE users ADD COLUMN mk INTEGER DEFAULT 0`,   // 판 8: 메이커(제작사 계정)
@@ -112,7 +118,7 @@ async function schema(db) {
   if (G.ok) return;
   let v = null; try { v = await db.prepare(`SELECT v FROM meta WHERE k='ver'`).first(); } catch (e) { v = null; }
   if (!v || +v.v < VER) {
-    await db.batch(SCHEMA.concat(SCHEMA7, SCHEMA8, SCHEMA9, SCHEMA10, SCHEMA11, SCHEMA12).map(s => db.prepare(s)));
+    await db.batch(SCHEMA.concat(SCHEMA7, SCHEMA8, SCHEMA9, SCHEMA10, SCHEMA11, SCHEMA12, SCHEMA13).map(s => db.prepare(s)));
     for (const a of ALTER) { try { await db.prepare(a).run(); } catch (e) { } }   // 이미 있으면 건너뜀
     await db.batch([
       db.prepare(`INSERT INTO meta(k, v) VALUES('ipsalt', ?) ON CONFLICT(k) DO NOTHING`).bind(hex(rnd(16))),
@@ -181,6 +187,7 @@ async function handle(req, env, ctx) {
   if (p0 === 'wk') return wkApi(R);   // 판 10: 근무 기록 · 달 마감
   if (p0 === 'crew') return crewApi(R);   // 판 11: 승무원 배정
   if (p0 === 'gw') return gwApi(R);   // 판 12: 그룹웨어 문서
+  if (p0 === 'pay') return payApi(R);   // 판 13: 급여 확정
   if (p0 === 'sync' && m === 'GET') return sync(R);
   if (p0 === 'chans') {
     if (!path[1] && m === 'POST') return chNew(R);
@@ -1590,7 +1597,8 @@ async function wkApi(R) {
   if (p[1] === 'close' && m === 'GET') return J({ ok: true, rows: ((await db.prepare(`SELECT ym, st, by_uid, t, n FROM wk_close ORDER BY ym DESC LIMIT 60`).all()).results || []).map(r => ({ ym: r.ym, st: r.st, by: r.by_uid, t: r.t, n: r.n })) });
   if ((p[1] === 'close' || p[1] === 'reopen') && m === 'POST') {   // 마감 · 다시 열기 — att 4(전사)
     if (!aclAll(GA, 4)) return NF(); const ym = str(b.ym, 7), t = now(); if (!ymOk(ym)) return E('달은 YYYY-MM으로 넣어 주세요.'); if (p[1] === 'close' && ym >= ymOf(t, tz)) return E('아직 끝나지 않은 달은 마감할 수 없습니다.');
-    if (p[1] === 'reopen') { const r = await db.prepare(`UPDATE wk_close SET st='open', by_uid=?, t=? WHERE ym=? AND st='closed'`).bind(u.id, t, ym).run(); if (!r.meta || !r.meta.changes) return E('마감된 달이 아닙니다.', 409); await bump(db).run(); await audit(R, 'wk_reopen', ym); return J({ ok: true }); }
+    if (p[1] === 'reopen') { const r = await db.prepare(`UPDATE wk_close SET st='open', by_uid=?, t=? WHERE ym=? AND st='closed' AND NOT EXISTS (SELECT 1 FROM pay_runs p WHERE p.ym=wk_close.ym AND p.st IN ('req','done','open'))`).bind(u.id, t, ym).run();   // 판 13: 급여가 확정 요청 · 확정된 달은 다시 열 수 없음(명세서의 근거가 바뀌지 않게)
+      if (!r.meta || !r.meta.changes) return E((await db.prepare(`SELECT 1 AS x FROM pay_runs WHERE ym=? AND st IN ('req','done','open')`).bind(ym).first()) ? '급여가 확정 요청 · 확정된 달은 다시 열 수 없습니다. 급여 쪽에서 정정 작업으로 처리해 주세요.' : '마감된 달이 아닙니다.', 409); await bump(db).run(); await audit(R, 'wk_reopen', ym); return J({ ok: true }); }
     /* 마감: 「열림 → 마감」으로 바꾸는 문장이 성공했을 때만, 같은 묶음에서 그달 집계를 새로 만듦(겹쳐 눌러도 한 번). 집계 = 취소되지 않은 줄, 실적 시각이 있으면 실적으로 */
     const me = `EXISTS (SELECT 1 FROM wk_close c WHERE c.ym=? AND c.st='closed' AND c.t=? AND c.by_uid=?)`, B = [ym, t, u.id];
     const rs = await db.batch([
@@ -2212,5 +2220,201 @@ async function gwApi(R) {
   }
   return NF();
 }
-onRequest._t = { CREWR, gwRich, gwTable, pushEncrypt, vapidJwt, pushKey, b64u, ub64, aclOf, aclCan, aclTop, aclAll, hrDue, G };   // 시험에서 표준 문서의 값과 맞춰 보기 위한 손잡이(요청으로는 닿지 않음)
+/* >>> 넣은 파일: src/pay_rules.js — 여기서 고치지 말고 원본을 고친 뒤 python3 server/embed.py (시험이 두 곳이 같은지 확인함) */
+// 급여 계산 규칙(한국 기준) — 순수 계산(저장 · 화면 없음). 화면과 서버가 같은 파일을 씀.  © ac-note.com
+// 근거: 근로소득세 = 「소득세법 시행령」 [별표 2] 근로소득 간이세액표(2026. 2. 27. 개정, 2026. 3. 1. 이후 원천징수분)의 계산 방식을 식으로 옮김 — 표의 금액과 맞는지 시험으로 대조.
+//       4대 보험 = 2026년 요율(국민연금 9.5% · 건강보험 7.19% · 장기요양 건강보험료의 13.14% · 고용보험 실업급여 1.8%), 국민연금 기준소득월액 41만 ~ 659만 원(2026. 7. ~ 2027. 6.).
+//       2027년 값은 rates(2027) — 국민연금 10%(법정), 건강보험 7.19%(동결), 장기요양 13.90%(위원회 의결), 고용보험은 인상안이 확정되지 않아 2026년 값 유지.
+//       가산수당 = 근로기준법 제56조(연장 · 야간 50%, 휴일 8시간 이내 50% · 초과 100%).
+// 요율 · 한도 · 수당 규칙은 모두 설정값. 실제 지급 전 세무 · 노무 담당 확인이 필요한 계산 도구이며 신고 · 납부를 대신하지 않음.
+const PAYR = (() => {
+  const fl10 = x => Math.floor((x + 1e-6) / 10) * 10, MAN = 10000;
+  const INS = {
+    2026: { np: { rate: 0.0475, lo: 410000, hi: 6590000 }, hi: { rate: 0.03595 }, ltc: { ofHi: 0.1314 }, ei: { rate: 0.009, er: 0.0115 }, note: '2026년 요율' },
+    2027: { np: { rate: 0.05, lo: 410000, hi: 6590000 }, hi: { rate: 0.03595 }, ltc: { ofHi: 0.139 }, ei: { rate: 0.009, er: 0.0115 }, note: '2027년: 국민연금 · 건강보험 확정, 장기요양 의결(시행령 개정 확인), 고용보험 인상안 미확정 · 국민연금 상하한은 2027. 7.에 바뀜' }
+  };
+  const DEFAULT = {
+    basis: '소득세법 시행령 별표 2(2026. 2. 27. 개정) · 2026년 4대 보험 요율 · 근로기준법 제56조',
+    ins: INS[2026],
+    tax: {   // 간이세액표 계산 방식
+      step: [[1500000, 5000], [3000000, 10000], [10000000, 20000]],   // 월급여 구간 폭(미만, 폭): 구간의 가운데 값으로 계산. 1,000만 원은 그 금액 그대로
+      pen: { rate: 0.045, lo: 290000, hi: 4490000 },                    // 표에 반영된 연금보험료 공제(실제 납부액과 다름 — 표를 만들 때의 기준)
+      per: 1500000,                                                     // 기본공제(1명당)
+      credit: { cut: 500000, r1: 0.55, r2: 0.30 },                      // 근로소득세액공제(표 기준): 산출세액 50만 원 이하 55%, 초과분 30%
+      kids: { one: 20830, two: 45830, more: 33330 },                    // 8세 이상 20세 이하 자녀 공제(월)
+      over: [[14000000, 0, 0.98 * 0.35, 25000, 10000000], [28000000, 1397000, 0.98 * 0.38, 0, 14000000], [30000000, 6610600, 0.98 * 0.40, 0, 28000000], [45000000, 7394600, 0.40, 0, 30000000], [87000000, 13394600, 0.42, 0, 45000000], [Infinity, 31034600, 0.45, 0, 87000000]],   // 1,000만 원 초과: [이하, 더하는 금액, 초과분 비율, 추가, 기준 금액]
+      min: 1000,                                                        // 표의 세액이 이 금액 미만이면 0
+      local: 0.1                                                        // 지방소득세 = 소득세의 10%
+    },
+    wage: { monthH: 209, ot: 1.5, night: 0.5, hol: 1.5, holOver: 2.0 },   // 통상시급 = 통상임금 ÷ 209. 연장 150% · 야간 가산 50% · 휴일 150%(8시간 초과분 200%)
+    nontax: { meal: 200000, car: 200000, care: 200000, abroad: 1000000 },   // 월 비과세 한도: 식대 · 자가운전보조 · 보육수당 · 국외근로(항공기 승무원의 국외 항행분은 세무 확인 뒤 적용)
+    flight: { rate: 0, guar: 0 }                                          // 비행수당: 시간당 금액 × max(승무시간, 보장 시간). 직급별 금액은 사람 자료에서 덮어씀
+  };
+  const isObj = x => x && typeof x === 'object' && !Array.isArray(x);
+  const merge = (a, b) => { if (!isObj(b)) return b === undefined ? a : b; const o = isObj(a) ? Object.assign({}, a) : {}; for (const k of Object.keys(b)) o[k] = merge(o[k], b[k]); return o; };
+  const config = over => merge(DEFAULT, over || {});
+  const rates = y => INS[y] || INS[2026];
+
+  /* 근로소득공제 · 기본세율(종합소득세율) */
+  const earnDed = A => A <= 500 * MAN ? A * 0.7 : A <= 1500 * MAN ? 350 * MAN + (A - 500 * MAN) * 0.4 : A <= 4500 * MAN ? 750 * MAN + (A - 1500 * MAN) * 0.15 : A <= 10000 * MAN ? 1200 * MAN + (A - 4500 * MAN) * 0.05 : Math.min(2000 * MAN, 1475 * MAN + (A - 10000 * MAN) * 0.02);
+  const BR = [[1400, 0.06, 0], [5000, 0.15, 84], [8800, 0.24, 624], [15000, 0.35, 1536], [30000, 0.38, 3706], [50000, 0.40, 9406], [100000, 0.42, 17406], [Infinity, 0.45, 38406]];
+  const baseTax = b => { if (b <= 0) return 0; let lo = 0; for (const [hi, r, acc] of BR) { if (b <= hi * MAN) return acc * MAN + (b - lo) * r; lo = hi * MAN; } return 0; };
+  /* 간이세액표의 「특별소득공제 및 특별세액공제 중 일부」 */
+  const specDed = (A, fam) => { const f = fam >= 3 ? 2 : fam - 1, base = [310, 360, 500][f] * MAN, add = fam >= 3 ? Math.max(0, A - 4000 * MAN) * 0.04 : 0;
+    if (A <= 3000 * MAN) return base + A * [0.04, 0.04, 0.07][f] + add;
+    if (A <= 4500 * MAN) return base + A * [0.04, 0.04, 0.07][f] - (A - 3000 * MAN) * 0.05 + add;
+    if (A <= 7000 * MAN) return base + A * [0.015, 0.02, 0.05][f] + add;
+    return base + A * [0.005, 0.01, 0.03][f] + add; };
+  /* 근로소득세액공제 한도(표에 반영된 기준 — 표의 금액과 대조해 확인): 총급여 5,500만 원 이하 66만, 7,000만 원 이하 66만 − 초과분의 1/2(최소 63만), 그 위 63만 − 초과분의 1/2(최소 50만) */
+  const creditCap = A => A <= 5500 * MAN ? 66 * MAN : A <= 7000 * MAN ? Math.max(63 * MAN, 66 * MAN - (A - 5500 * MAN) * 0.5) : Math.max(50 * MAN, 63 * MAN - (A - 7000 * MAN) * 0.5);
+  /* 표의 한 칸: 월급여 m(구간 가운데 값) · 공제대상가족 수 fam(1 ~ 11) */
+  function cell(m, fam, T) {
+    const A = m * 12, pen = Math.min(Math.max(m, T.pen.lo), T.pen.hi) * T.pen.rate * 12, b = A - earnDed(A) - fam * T.per - pen - specDed(A, fam), t = baseTax(b);
+    const cr = Math.min(t <= T.credit.cut ? t * T.credit.r1 : T.credit.cut * T.credit.r1 + (t - T.credit.cut) * T.credit.r2, creditCap(A));
+    const v = Math.max(0, fl10((t - cr) / 12)); return v < T.min ? 0 : v;   // 1,000원 미만은 표에서 0
+  }
+  /* 월 소득세(간이세액): pay = 월급여(비과세 · 학자금 제외), fam = 공제대상가족 수(본인 포함), kids = 그중 8 ~ 20세 자녀 수, pct = 80 · 100 · 120 */
+  function incomeTax(pay, fam, kids, pct, cfg) {
+    const T = (cfg || DEFAULT).tax; fam = Math.max(1, fam | 0); kids = Math.max(0, kids | 0); let tax;
+    const famTax = m => { if (fam <= 11) return cell(m, fam, T); const t11 = cell(m, 11, T), t10 = cell(m, 10, T); return Math.max(0, t11 - (t10 - t11) * (fam - 11)); };
+    if (pay > 10000000) { const row = T.over.find(r => pay <= r[0]); tax = fl10(famTax(10000000) + row[1] + (pay - row[4]) * row[2] + row[3]); }
+    else if (pay === 10000000) tax = famTax(pay);
+    else { let lo = 0, w = 5000; for (const [lt, ww] of T.step) if (pay < lt) { w = ww; break; } lo = Math.floor(pay / w) * w; tax = famTax(lo + w / 2); }
+    if (kids) tax = Math.max(0, tax - (kids === 1 ? T.kids.one : T.kids.two + (kids - 2) * T.kids.more));
+    return fl10(tax * (pct === 80 ? 0.8 : pct === 120 ? 1.2 : 1));
+  }
+  /* 4대 보험(근로자 · 회사): base = 보수월액(과세 급여). npBase · hiBase = 공단 고지 기준이 따로 있으면 그 값 */
+  function insurance(base, I, o) {
+    o = o || {}; const npB = Math.floor(Math.min(Math.max(o.npBase == null ? base : o.npBase, I.np.lo), I.np.hi) / 1000) * 1000, hiB = o.hiBase == null ? base : o.hiBase, eiB = o.eiBase == null ? base : o.eiBase;
+    const np = o.np === false ? 0 : fl10(npB * I.np.rate), hi = o.hi === false ? 0 : fl10(hiB * I.hi.rate), ltc = o.hi === false ? 0 : fl10(hiB * I.hi.rate * I.ltc.ofHi), ei = o.ei === false ? 0 : fl10(eiB * I.ei.rate);
+    return { np, hi, ltc, ei, sum: np + hi + ltc + ei, er: { np, hi, ltc, ei: o.ei === false ? 0 : fl10(eiB * I.ei.er) } };
+  }
+  /* 한 사람의 한 달 급여.
+     emp = { base: 기본급, allow: [{ k, nm, amt, ord: 통상임금에 넣는지, nontax: 'meal' | 'car' | 'care' | 'abroad' | true(전액 비과세) | 없음 }], fam, kids, pct, fltRate, fltGuar, npBase, hiBase, np, hi, ei }
+     inp = { otH, nightH, holH, holOverH, fltH, extra: [{ nm, amt, nontax }], ded: [{ nm, amt }], days: 그달 재직 일수, monthDays: 그달 일수 }
+     → { items, gross, nontax, taxable, ins, it, lit, dedSum, net, hourly } */
+  function calc(emp, inp, cfg0) {
+    const cfg = cfg0 || DEFAULT, W = cfg.wage, N = cfg.nontax, items = []; inp = inp || {};
+    const ratio = inp.days != null && inp.monthDays ? Math.min(1, inp.days / inp.monthDays) : 1, won = x => Math.round(x);   // 중도 입 · 퇴사: 날짜 비례
+    const add = (k, nm, amt, nontax) => { amt = won(amt); if (amt) items.push({ k, nm, amt, nontax: nontax || '' }); };
+    add('base', '기본급', (emp.base || 0) * ratio);
+    let ord = emp.base || 0; for (const a of emp.allow || []) { add(a.k || 'allow', a.nm, a.amt * ratio, a.nontax); if (a.ord) ord += a.amt; }
+    const hourly = ord / W.monthH;
+    add('ot', '연장근로수당', hourly * W.ot * (inp.otH || 0)); add('night', '야간근로 가산', hourly * W.night * (inp.nightH || 0));
+    add('hol', '휴일근로수당', hourly * (W.hol * (inp.holH || 0) + W.holOver * (inp.holOverH || 0)));
+    const fr = emp.fltRate == null ? cfg.flight.rate : emp.fltRate, fg = emp.fltGuar == null ? cfg.flight.guar : emp.fltGuar;
+    if (fr && (inp.fltH != null || fg)) add('flt', '비행수당', fr * Math.max(inp.fltH || 0, fg * ratio));
+    for (const x of inp.extra || []) add('extra', x.nm, x.amt, x.nontax);
+    const gross = items.reduce((s, i) => s + i.amt, 0), by = {}; let nontax = 0;
+    for (const i of items) if (i.nontax === true) nontax += i.amt; else if (i.nontax) by[i.nontax] = (by[i.nontax] || 0) + i.amt;
+    for (const k of Object.keys(by)) nontax += Math.min(by[k], N[k] == null ? 0 : N[k]);   // 한도를 넘는 부분은 과세
+    const taxable = gross - nontax, ins = insurance(taxable, cfg.ins, emp), it = incomeTax(taxable, emp.fam || 1, emp.kids || 0, emp.pct || 100, cfg), lit = fl10(it * cfg.tax.local);
+    const other = (inp.ded || []).reduce((s, d) => s + won(d.amt), 0), dedSum = ins.sum + it + lit + other;
+    return { items, gross, nontax, taxable, ins, it, lit, other, dedSum, net: gross - dedSum, hourly: Math.round(hourly) };
+  }
+  return { DEFAULT, config, rates, incomeTax, insurance, calc, _cell: (m, f) => cell(m, f, DEFAULT.tax) };
+})();
+if (typeof globalThis !== 'undefined') globalThis.PAYR = PAYR;
+/* <<< 넣은 파일 끝 */
+/* ── 판 13: 급여 확정 — 직원별 급여 기준(적용 시작 달) → 달 급여 작업(작성 → 확정 요청 → 책임자 확정 → 명세서 공개) ──
+   계산은 화면과 같은 파일(PAYR). 근무 시간은 달 마감 때 굳힌 집계(wk_month)만 읽음 — 그래서 근무 기록 달 마감이 먼저이고, 급여가 확정 요청된 달은 근무 기록을 다시 열 수 없음.
+   2인 통제: 확정 요청을 낸 사람과 확정하는 사람이 달라야 함(메이커 계정은 예외 — 기록에 남음). 확정은 「요청 상태 · 본 판(rev)이 그대로일 때」만 되는 한 문장.
+   확정 뒤에는 명세서를 고칠 수 없음 — 고칠 일이 있으면 정정 작업(kind = fix: 추가 지급 · 공제 줄만)을 새로 만들어 같은 절차로 확정.
+   계산 당시의 요율 · 회사 설정은 작업에 함께 보관(cfg), 사람별 결과(명세서)는 그대로 굳힘 — 뒤에 요율이나 급여 기준이 바뀌어도 지난 명세서는 변하지 않음.
+   권한: 급여 기준 = 그 사람에 대한 pay 3, 작업 만들기 · 계산 · 요청 = pay 3(전사), 확정 · 공개 · 설정 = pay 4(전사), 보기 = pay 2(범위), 본인은 공개된 자기 명세서 */
+const PAY_ST = ['draft', 'req', 'done', 'open', 'void'], PAY_PCT = [80, 100, 120];
+function payEmpParse(x) {
+  const int = (v, max) => Number.isInteger(v) && v >= 0 && v <= (max == null ? 1e9 : max), o = {}; if (!x || typeof x !== 'object') return '급여 기준의 형식이 맞지 않습니다.';
+  if (!int(x.base)) return '기본급은 0 이상의 정수(원)로 넣어 주세요.'; o.base = x.base; o.allow = [];
+  for (const a of Array.isArray(x.allow) ? x.allow.slice(0, 21) : []) { const k = str(a && a.k, 10) || 'allow', nm = str(a && a.nm, 20), nt = a && a.nontax === true ? true : str(a && a.nontax, 10); if (o.allow.length >= 20 || !/^[a-z0-9_]{1,10}$/.test(k) || !nm || !int(a.amt) || (nt !== true && nt && PAYR.DEFAULT.nontax[nt] == null)) return '수당은 이름 · 금액(원) · 비과세 종류를 확인해 주세요(20개까지).'; const r = { k, nm, amt: a.amt }; if (nt) r.nontax = nt; if (a.ord) r.ord = 1; o.allow.push(r); }
+  o.fam = x.fam == null ? 1 : x.fam; o.kids = x.kids == null ? 0 : x.kids; o.pct = x.pct == null ? 100 : x.pct; if (!int(o.fam, 11) || o.fam < 1 || !int(o.kids, 10) || o.kids > o.fam || !PAY_PCT.includes(o.pct)) return '공제대상 가족 수(1 ~ 11) · 자녀 수 · 원천징수 비율(80 · 100 · 120)을 확인해 주세요.';
+  for (const k of ['fltRate', 'npBase', 'hiBase']) if (x[k] != null) { if (!int(x[k])) return '비행수당 단가 · 보험료 기준 금액은 0 이상의 정수로 넣어 주세요.'; o[k] = x[k]; }
+  if (x.fltGuar != null) { if (typeof x.fltGuar !== 'number' || !(x.fltGuar >= 0 && x.fltGuar <= 300)) return '비행 보장 시간은 0 ~ 300으로 넣어 주세요.'; o.fltGuar = x.fltGuar; } if (x.ei === false) o.ei = false;
+  return o;
+}
+async function payCfg(db, year) { const over = jp(((await db.prepare(`SELECT v FROM settings WHERE k='pay_cfg'`).first()) || {}).v, {}) || {}; return { over, cfg: PAYR.config(Object.assign({ ins: PAYR.rates(year) }, over)) }; }
+function payCfgOk(o) {
+  if (!o || typeof o !== 'object' || Array.isArray(o) || JSON.stringify(o).length > 2000 || Object.keys(o).some(k => !['wage', 'nontax', 'flight'].includes(k))) return false;
+  for (const k of Object.keys(o)) { const v = o[k]; if (!v || typeof v !== 'object' || Array.isArray(v) || Object.keys(v).some(x => PAYR.DEFAULT[k][x] === undefined) || Object.values(v).some(x => typeof x !== 'number' || !Number.isFinite(x) || x < 0 || x > 1e8)) return false; }
+  try { const r = PAYR.calc({ base: 3000000, fam: 1 }, { otH: 10 }, PAYR.config(o)); return Number.isFinite(r.net) && r.net > 0 && r.net <= r.gross; } catch (e) { return false; }
+}
+/* 한 사람의 그달 명세: emp = 급여 기준, W = 그달 근무 집계, H = 입사 · 퇴사일, adj = 손으로 넣은 추가 지급 · 공제 → { inp, res } | null(그달에 재직하지 않음) */
+function payOne(emp, W, H, ym, cfg, adj) {
+  const y = +ym.slice(0, 4), mo = +ym.slice(5), md = new Date(Date.UTC(y, mo, 0)).getUTCDate(), first = ym + '-01', last = ym + '-' + String(md).padStart(2, '0'), jd = H && dOk(H.join_d) ? H.join_d : '', ld = H && dOk(H.leave_d) ? H.leave_d : '';
+  const a = jd && jd > first ? jd : first, b = ld && ld < last ? ld : last; if (a > b) return null; const days = +b.slice(8) - +a.slice(8) + 1, w = W || {};
+  const inp = { otH: (w.ot || 0) / 60, nightH: (w.night || 0) / 60, holH: (w.hol || 0) / 60, fltH: (w.ft || 0) / 3600e3, extra: (adj && adj.extra) || [], ded: (adj && adj.ded) || [] }; if (days < md) { inp.days = days; inp.monthDays = md; }
+  return { inp, res: PAYR.calc(emp, inp, cfg) };
+}
+const payAdj = (b, t) => { const out = { extra: [], ded: [] }; for (const [k, lim] of [['extra', 10], ['ded', 10]]) for (const x of Array.isArray(b[k]) ? b[k].slice(0, lim + 1) : []) { const nm = str(x && x.nm, 20), amt = x && x.amt, nt = x && x.nontax === true ? true : str(x && x.nontax, 10); if (out[k].length >= lim || !nm || !Number.isInteger(amt) || Math.abs(amt) > 1e9 || !amt || (k === 'extra' && nt !== true && nt && PAYR.DEFAULT.nontax[nt] == null) || (!t && amt < 0)) return null; const r = { nm, amt }; if (k === 'extra' && nt) r.nontax = nt; out[k].push(r); } return out; };
+async function payApi(R) {
+  const p = R.path, m = R.m, db = R.db, u = R.me, b = R.body || {}, q = R.url.searchParams, t = now(), GP = await aclOf(db, u, 'pay'), mk = aclAll(GP, 3), boss = !!u.mk || aclAll(GP, 4), seeAll = aclAll(GP, 2);
+  const userMap = async () => { const M = {}; ((await db.prepare(`SELECT id, nm, dept, hq FROM users WHERE bot=0`).all()).results || []).forEach(x => M[x.id] = x); return M; };
+  const runOut = (r, tot) => Object.assign({ id: r.id, ym: r.ym, kind: r.kind, seq: r.seq, st: r.st, year: r.year, madeBy: r.made_by || '', reqT: r.req_t || 0, okBy: r.ok_by || '', okT: r.ok_t || 0, openT: r.open_t || 0, n: r.n, rev: r.rev, note: r.note || '' }, tot ? { gross: r.gross, net: r.net } : {});
+  const slipOut = (s, nm) => { const d = jp(s.data, {}); return { run: s.run, uid: s.uid, nm: nm || '', gross: s.gross, net: s.net, note: s.note || '', emp: d.emp || {}, inp: d.inp || {}, res: d.res || {} }; };
+  const totals = id => db.prepare(`UPDATE pay_runs SET n=(SELECT COUNT(*) FROM pay_slips WHERE run=?), gross=(SELECT COALESCE(SUM(gross),0) FROM pay_slips WHERE run=?), net=(SELECT COALESCE(SUM(net),0) FROM pay_slips WHERE run=?), rev=rev+1, u=? WHERE id=?`).bind(id, id, id, t, id);
+  const runTry = async st => { try { await db.batch(st.concat([bump(db)])); return null; } catch (e) { if (crRace(e)) return E(CR_RACE, 409); throw e; } }, draftG = r => crGuard(db, `EXISTS (SELECT 1 FROM pay_runs WHERE id=? AND st='draft' AND rev=?)`, r.id, r.rev);
+  /* ── 설정(회사 수당 규칙 — 세금 · 보험 요율은 법정 값이라 여기서 바꾸지 않음) ── */
+  if (p[1] === 'cfg' && m === 'GET') { if (!seeAll && !mk) return NF(); const y = /^\d{4}$/.test(q.get('y') || '') ? +q.get('y') : new Date(t + 9 * 3600e3).getUTCFullYear(), C = await payCfg(db, y); return J({ ok: true, set: C.over, year: y, basis: C.cfg.basis, ins: C.cfg.ins, wage: C.cfg.wage, nontax: C.cfg.nontax, flight: C.cfg.flight, can: { set: boss ? 1 : 0 } }); }
+  if (p[1] === 'cfg' && m === 'POST') { if (!boss) return NF(); const o = b.set == null ? {} : b.set; if (!payCfgOk(o)) return E('설정 값이 맞지 않습니다.'); const v = JSON.stringify(o); await db.batch([db.prepare(`INSERT INTO settings(k, v, u) VALUES('pay_cfg', ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, u=excluded.u`).bind(v, t), bump(db)]); await audit(R, 'pay_cfg', v); return J({ ok: true }); }
+  /* ── 급여 기준 ── */
+  if (p[1] === 'emp' && m === 'GET') { const UM = await userMap(), x = UM[q.get('uid') || '']; if (!x || !aclCan(GP, u, 2, x)) return NF(); return J({ ok: true, uid: x.id, rows: ((await db.prepare(`SELECT ym, data, by_uid, t FROM pay_emp WHERE uid=? ORDER BY ym DESC LIMIT 60`).bind(x.id).all()).results || []).map(r => ({ ym: r.ym, data: jp(r.data, {}), by: r.by_uid, t: r.t })), can: { edit: aclCan(GP, u, 3, x) ? 1 : 0 } }); }
+  if (p[1] === 'emp' && m === 'POST') {   // 여러 사람 · 적용 시작 달별. 이미 확정 요청 · 확정된 달부터 적용하는 기준은 넣을 수 없음(지난 명세서와 어긋나지 않게)
+    const rows = Array.isArray(b.rows) ? b.rows.slice(0, 200) : []; if (!rows.length) return E('넣을 줄이 없습니다.'); const UM = await userMap(), st = [], bad = [], lock = ((await db.prepare(`SELECT MAX(ym) AS ym FROM pay_runs WHERE kind='reg' AND st IN ('req','done','open')`).first()) || {}).ym || '';
+    rows.forEach((x, i) => { const tu = UM[str(x && x.uid, 40)], ym = str(x && x.ym, 7); if (!tu || !aclCan(GP, u, 3, tu)) return bad.push([i, '권한 밖의 사람입니다.']); if (!ymOk(ym)) return bad.push([i, '적용 시작 달은 YYYY-MM으로 넣어 주세요.']); if (lock && ym <= lock) return bad.push([i, `${lock}까지는 급여가 확정(요청)되어 그 뒤 달부터 적용할 수 있습니다.`]); const v = payEmpParse(x); if (typeof v === 'string') return bad.push([i, v]);
+      st.push(db.prepare(`INSERT INTO pay_emp(uid, ym, data, by_uid, t) SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM pay_runs WHERE kind='reg' AND st IN ('req','done','open') AND ym>=?) ON CONFLICT(uid, ym) DO UPDATE SET data=excluded.data, by_uid=excluded.by_uid, t=excluded.t`).bind(tu.id, ym, JSON.stringify(v), u.id, t, ym)); });
+    if (bad.length) return J({ ok: false, err: '넣지 못한 줄이 있어 아무것도 저장하지 않았습니다.', bad }, 400); const rs = await db.batch(st.concat([bump(db)])), n = rs.slice(0, st.length).filter(r => r.meta && r.meta.changes).length; await audit(R, 'pay_emp', `${n}/${st.length}`); return n === st.length ? J({ ok: true, n }) : J({ ok: false, err: '그 사이 급여가 확정 요청되어 일부가 저장되지 않았습니다.', n }, 409);
+  }
+  /* ── 본인: 공개된 내 명세서 ── */
+  if (p[1] === 'my' && m === 'GET') { const rows = (await db.prepare(`SELECT s.*, r.ym, r.kind, r.seq, r.open_t FROM pay_slips s JOIN pay_runs r ON r.id=s.run WHERE s.uid=? AND r.st='open' ORDER BY r.ym DESC, r.seq DESC LIMIT 60`).bind(u.id).all()).results || []; return J({ ok: true, rows: rows.map(s => Object.assign(slipOut(s, u.nm), { ym: s.ym, kind: s.kind, seq: s.seq, openT: s.open_t })) }); }
+  /* ── 급여 작업 ── */
+  if (p[1] === 'runs' && !p[2] && m === 'GET') { if (!seeAll && !mk) return NF(); return J({ ok: true, rows: ((await db.prepare(`SELECT * FROM pay_runs WHERE st<>'void' ORDER BY ym DESC, seq DESC LIMIT 120`).all()).results || []).map(r => runOut(r, true)), can: { make: mk ? 1 : 0, ok: boss ? 1 : 0 } }); }
+  if (p[1] === 'runs' && !p[2] && m === 'POST') {
+    if (!mk) return NF(); const ym = str(b.ym, 7), kind = b.kind === 'fix' ? 'fix' : 'reg'; if (!ymOk(ym)) return E('달은 YYYY-MM으로 넣어 주세요.'); if (!(await db.prepare(`SELECT 1 AS x FROM wk_close WHERE ym=? AND st='closed'`).bind(ym).first())) return E('근무 기록의 달 마감이 먼저입니다.', 409);
+    const reg = await db.prepare(`SELECT id, st FROM pay_runs WHERE ym=? AND kind='reg' AND st<>'void'`).bind(ym).first(); if (kind === 'reg' && reg) return E('그달의 급여 작업이 이미 있습니다.', 409); if (kind === 'fix' && !(reg && (reg.st === 'done' || reg.st === 'open'))) return E('정정 작업은 그달 급여가 확정된 뒤에 만들 수 있습니다.', 409);
+    const year = +ym.slice(0, 4), C = await payCfg(db, year), id = rid('pr');
+    try { const r = await db.prepare(`INSERT INTO pay_runs(id, ym, kind, seq, st, cfg, year, made_by, made_t, n, gross, net, rev, note, u) SELECT ?,?,?,(SELECT COALESCE(MAX(seq),0)+1 FROM pay_runs WHERE ym=?),'draft',?,?,?,?,0,0,0,1,?,? WHERE EXISTS (SELECT 1 FROM wk_close WHERE ym=? AND st='closed')`).bind(id, ym, kind, ym, JSON.stringify({ over: C.over, ins: C.cfg.ins, wage: C.cfg.wage, nontax: C.cfg.nontax, flight: C.cfg.flight, basis: C.cfg.basis }), year, u.id, t, str(b.note, 120), t, ym).run(); if (!r.meta.changes) return E('근무 기록의 달 마감이 먼저입니다.', 409); }
+    catch (e) { if (/UNIQUE/i.test(String(e && e.message))) return E('그달의 급여 작업이 이미 있습니다.', 409); throw e; }
+    await bump(db).run(); await audit(R, 'pay_run_new', `${ym} ${kind}`); return J({ ok: true, id });
+  }
+  if (p[1] === 'runs' && p[2]) {
+    const r = await db.prepare(`SELECT * FROM pay_runs WHERE id=? AND st<>'void'`).bind(p[2]).first(); if (!r) return NF();
+    if (!p[3] && m === 'GET') {   // 볼 수 있는 사람의 명세만. 합계는 전사 범위일 때만
+      const UM = await userMap(), rows = ((await db.prepare(`SELECT * FROM pay_slips WHERE run=?`).bind(r.id).all()).results || []).filter(s => UM[s.uid] && aclCan(GP, u, 2, UM[s.uid])); if (!rows.length && !seeAll && !mk) return NF();
+      return J({ ok: true, run: Object.assign(runOut(r, seeAll || mk), { cfg: seeAll || mk ? jp(r.cfg, {}) : undefined }), slips: rows.map(s => slipOut(s, UM[s.uid].nm)).sort((a, c) => a.nm < c.nm ? -1 : 1), can: { edit: mk && r.st === 'draft' ? 1 : 0, req: mk && r.st === 'draft' && r.n > 0 ? 1 : 0, ok: boss && r.st === 'req' && (r.made_by !== u.id || !!u.mk) ? 1 : 0, open: boss && r.st === 'done' ? 1 : 0 } });
+    }
+    if (m !== 'POST') return NF(); const rev = b.rev, stale = () => E(CR_RACE, 409);
+    if (p[3] === 'calc') {   // 정기 작업: 급여 기준이 있는 재직자 전원을 다시 계산(손으로 넣은 추가 지급 · 공제는 유지)
+      if (!mk) return NF(); if (r.kind !== 'reg') return E('정정 작업은 사람별로 줄을 넣습니다.'); if (r.st !== 'draft') return E('작성 중인 작업만 계산할 수 있습니다.', 409); if (rev != null && rev !== r.rev) return stale();
+      const C = await payCfg(db, r.year), E0 = {}, W = {}, H = {}, A = {}, UM = await userMap();
+      ((await db.prepare(`SELECT p.uid, p.data FROM pay_emp p WHERE p.ym=(SELECT MAX(x.ym) FROM pay_emp x WHERE x.uid=p.uid AND x.ym<=?)`).bind(r.ym).all()).results || []).forEach(x => E0[x.uid] = jp(x.data, null));
+      ((await db.prepare(`SELECT * FROM wk_month WHERE ym=?`).bind(r.ym).all()).results || []).forEach(x => W[x.uid] = x); ((await db.prepare(`SELECT uid, join_d, leave_d FROM hr_emp`).all()).results || []).forEach(x => H[x.uid] = x);
+      ((await db.prepare(`SELECT uid, data, note FROM pay_slips WHERE run=?`).bind(r.id).all()).results || []).forEach(x => { const d = jp(x.data, {}); A[x.uid] = { extra: (d.inp && d.inp.extra) || [], ded: (d.inp && d.inp.ded) || [], note: x.note || '' }; });
+      const ins = []; for (const uid of Object.keys(E0)) { if (!E0[uid] || !UM[uid]) continue; const o = payOne(E0[uid], W[uid], H[uid], r.ym, C.cfg, A[uid]); if (!o) continue; ins.push(db.prepare(`INSERT INTO pay_slips(run, uid, data, gross, net, note) VALUES(?,?,?,?,?,?)`).bind(r.id, uid, JSON.stringify({ emp: E0[uid], inp: o.inp, res: o.res }), o.res.gross, o.res.net, (A[uid] && A[uid].note) || '')); }
+      if (!ins.length) return E('급여 기준이 있는 재직자가 없습니다.', 409); if (ins.length > 900) return E('한 번에 계산할 수 있는 인원을 넘었습니다.', 413);
+      const cf = JSON.stringify({ over: C.over, ins: C.cfg.ins, wage: C.cfg.wage, nontax: C.cfg.nontax, flight: C.cfg.flight, basis: C.cfg.basis });
+      const r0 = await runTry([draftG(r), crGuard(db, `EXISTS (SELECT 1 FROM wk_close WHERE ym=? AND st='closed')`, r.ym), db.prepare(`DELETE FROM pay_slips WHERE run=?`).bind(r.id)].concat(ins, [db.prepare(`UPDATE pay_runs SET cfg=? WHERE id=?`).bind(cf, r.id), totals(r.id)])); if (r0) return r0;
+      await audit(R, 'pay_calc', `${r.ym} ${ins.length}명`); const x = await db.prepare(`SELECT n, gross, net, rev FROM pay_runs WHERE id=?`).bind(r.id).first(); return J({ ok: true, n: x.n, gross: x.gross, net: x.net, rev: x.rev });
+    }
+    if (p[3] === 'slip') {   // 한 사람의 추가 지급 · 공제(작성 중일 때만). 정기 = 그 사람 명세를 다시 계산, 정정 = 그 줄만으로 된 명세
+      if (!mk) return NF(); if (r.st !== 'draft') return E('작성 중인 작업만 고칠 수 있습니다.', 409); if (rev != null && rev !== r.rev) return stale(); const uid = str(b.uid, 40), adj = payAdj(b, r.kind === 'fix'), note = str(b.note, 120); if (!adj) return E('추가 지급 · 공제는 이름과 금액(원, 정수)으로 10줄까지 넣어 주세요.');
+      let data, gross, net;
+      if (r.kind === 'reg') { const s = await db.prepare(`SELECT data FROM pay_slips WHERE run=? AND uid=?`).bind(r.id, uid).first(); if (!s) return E('이 작업에 없는 사람입니다. 먼저 계산해 주세요.', 409); const d = jp(s.data, {}), C = await payCfg(db, r.year), W = await db.prepare(`SELECT * FROM wk_month WHERE ym=? AND uid=?`).bind(r.ym, uid).first(), H = await db.prepare(`SELECT join_d, leave_d FROM hr_emp WHERE uid=?`).bind(uid).first(), o = payOne(d.emp, W, H, r.ym, C.cfg, adj); if (!o) return E('그달에 재직하지 않은 사람입니다.', 409); data = { emp: d.emp, inp: o.inp, res: o.res }; gross = o.res.gross; net = o.res.net; }
+      else { if (!(await db.prepare(`SELECT 1 AS x FROM pay_slips s JOIN pay_runs x ON x.id=s.run WHERE x.ym=? AND x.kind='reg' AND x.st IN ('done','open') AND s.uid=?`).bind(r.ym, uid).first())) return E('그달 급여 명세가 있는 사람만 정정할 수 있습니다.', 409); if (!adj.extra.length && !adj.ded.length) return E('정정할 줄을 넣어 주세요.'); if (note.length < 2) return E('정정 사유를 적어 주세요.');
+        gross = adj.extra.reduce((s, x) => s + x.amt, 0); const ded = adj.ded.reduce((s, x) => s + x.amt, 0); net = gross - ded; data = { emp: {}, inp: adj, res: { items: adj.extra.map(x => ({ k: 'fix', nm: x.nm, amt: x.amt, nontax: x.nontax || '' })), gross, other: ded, dedSum: ded, net, fix: 1 } }; }
+      const r0 = await runTry([draftG(r), db.prepare(`INSERT INTO pay_slips(run, uid, data, gross, net, note) VALUES(?,?,?,?,?,?) ON CONFLICT(run, uid) DO UPDATE SET data=excluded.data, gross=excluded.gross, net=excluded.net, note=excluded.note`).bind(r.id, uid, JSON.stringify(data), gross, net, note), totals(r.id)]); if (r0) return r0;
+      await audit(R, 'pay_slip', `${r.ym} ${uid}`); return J({ ok: true, gross, net, rev: r.rev + 1 });
+    }
+    /* 상태 바꾸기 — 모두 「지금 상태 · 본 판이 그대로일 때」만 되는 한 문장 */
+    const move = async (sql, ...bind) => { if (rev !== r.rev) return 0; const x = await db.prepare(sql).bind(...bind).run(); if (x.meta.changes) await bump(db).run(); return x.meta.changes; };
+    if (p[3] === 'req') { if (!mk) return NF(); if (!(await move(`UPDATE pay_runs SET st='req', made_by=?, req_t=?, rev=rev+1, u=? WHERE id=? AND st='draft' AND rev=? AND n>0 AND EXISTS (SELECT 1 FROM wk_close WHERE ym=pay_runs.ym AND st='closed')`, u.id, t, t, r.id, r.rev))) return E(r.st !== 'draft' ? '작성 중인 작업이 아닙니다.' : !r.n ? '명세서가 없습니다. 먼저 계산해 주세요.' : CR_RACE, 409); await audit(R, 'pay_req', `${r.ym} ${r.kind} ${r.n}명 실지급 ${r.net}`); return J({ ok: true }); }
+    if (p[3] === 'back') { if (!(boss || (mk && r.made_by === u.id))) return NF(); if (!(await move(`UPDATE pay_runs SET st='draft', rev=rev+1, u=? WHERE id=? AND st='req' AND rev=?`, t, r.id, r.rev))) return E(r.st !== 'req' ? '확정 요청 상태가 아닙니다.' : CR_RACE, 409); await audit(R, 'pay_back', `${r.ym} ${str(b.memo, 80)}`); return J({ ok: true }); }
+    if (p[3] === 'ok') { if (!boss) return NF(); if (r.st === 'req' && r.made_by === u.id && !u.mk) return E('확정 요청을 낸 사람은 확정할 수 없습니다. 다른 급여 책임자가 확정해 주세요.', 403);
+      if (!(await move(`UPDATE pay_runs SET st='done', ok_by=?, ok_t=?, rev=rev+1, u=? WHERE id=? AND st='req' AND rev=? AND (made_by<>? OR ?=1)`, u.id, t, t, r.id, r.rev, u.id, u.mk ? 1 : 0))) return E(r.st !== 'req' ? '확정 요청 상태가 아닙니다.' : CR_RACE, 409); await audit(R, 'pay_ok', `${r.ym} ${r.kind} ${r.n}명 총액 ${r.gross} 실지급 ${r.net}${r.made_by === u.id ? ' (메이커 단독 확정)' : ''}`); return J({ ok: true }); }
+    if (p[3] === 'open') { if (!boss) return NF(); if (!(await move(`UPDATE pay_runs SET st='open', open_t=?, rev=rev+1, u=? WHERE id=? AND st='done' AND rev=?`, t, t, r.id, r.rev))) return E(r.st !== 'done' ? '확정된 작업만 공개할 수 있습니다.' : CR_RACE, 409); await audit(R, 'pay_open', `${r.ym} ${r.kind}`);
+      await crNote(R, ((await db.prepare(`SELECT uid FROM pay_slips WHERE run=?`).bind(r.id).all()).results || []).map(s => ({ uid: s.uid, k: 'pay', ttl: `[급여 명세서] ${r.ym}${r.kind === 'fix' ? ' 정정' : ''}`, ln: ['내 급여에서 확인할 수 있습니다.'] }))); return J({ ok: true }); }
+    if (p[3] === 'void') { if (!(boss || mk)) return NF(); if (!(await move(`UPDATE pay_runs SET st='void', rev=rev+1, u=? WHERE id=? AND st IN ('draft','req') AND rev=?`, t, r.id, r.rev))) return E(r.st === 'done' || r.st === 'open' ? '확정된 작업은 없앨 수 없습니다. 정정 작업을 만들어 주세요.' : CR_RACE, 409); await db.prepare(`DELETE FROM pay_slips WHERE run=?`).bind(r.id).run(); await audit(R, 'pay_void', `${r.ym} ${r.kind}`); return J({ ok: true }); }
+  }
+  return NF();
+}
+onRequest._t = { CREWR, PAYR, payOne, gwRich, gwTable, pushEncrypt, vapidJwt, pushKey, b64u, ub64, aclOf, aclCan, aclTop, aclAll, hrDue, G };   // 시험에서 표준 문서의 값과 맞춰 보기 위한 손잡이(요청으로는 닿지 않음)
 
