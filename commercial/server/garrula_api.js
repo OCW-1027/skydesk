@@ -2,7 +2,7 @@
 // 설계: 인계/Garrula_서버보안_설계서_v1_2026-12-10.md
 // 표준 Request/Response와 DB 어댑터(prepare · bind · first · all · run · batch)만 사용 → 사내 서버(Node.js)로 옮길 수 있음.
 // SQL은 SQLite · PostgreSQL 공통 문법(예외: audit의 AUTOINCREMENT — PostgreSQL은 SERIAL).
-const VER = 15, PW_ITER = 100000, IDLE = 12 * 3600e3, KEEP = 14 * 864e5, NOKEEP = 24 * 3600e3, TOUCH = 5 * 60e3;
+const VER = 16, PW_ITER = 100000, IDLE = 12 * 3600e3, KEEP = 14 * 864e5, NOKEEP = 24 * 3600e3, TOUCH = 5 * 60e3;
 const REACT = ['ok', '👍', '✅', '👀', '🙏', '🎉', '❤️', '😂', '😮', '😢', '🔥', '💯', '👏', '🙇', '🆗', '⏰', '📌', '🚀'], STATUS = ['', 'meet', 'out', 'trip', 'off', 'away', 'focus'], CARDK = ['aog', 'cnl', 'dly', 'ok'];
 const COMMON = ['12345678', '123456789', '1234567890', 'password', 'password1', 'qwerty123', '11111111', '00000000', 'abcd1234', 'qwertyui', '1q2w3e4r', 'iloveyou'];
 const enc = new TextEncoder(), G = { ok: 0 };
@@ -127,12 +127,19 @@ const SCHEMA15 = [   // 판 15: 자원 예약 — 자원(회의실 · 차량 · 
   `CREATE TABLE IF NOT EXISTS res_items(id TEXT PRIMARY KEY, kind TEXT, nm TEXT, note TEXT DEFAULT '', appr INTEGER DEFAULT 0, mgr TEXT DEFAULT '[]', maxh INTEGER DEFAULT 0, ord INTEGER DEFAULT 0, del INTEGER DEFAULT 0, u INTEGER)`,
   `CREATE TABLE IF NOT EXISTS res_books(id TEXT PRIMARY KEY, item TEXT, uid TEXT, s INTEGER, e INTEGER, ttl TEXT, memo TEXT DEFAULT '', st TEXT DEFAULT 'ok', grp TEXT DEFAULT '', by_uid TEXT DEFAULT '', dec_t INTEGER DEFAULT 0, dec_memo TEXT DEFAULT '', t INTEGER, u INTEGER)`,
   `CREATE INDEX IF NOT EXISTS res_books_item ON res_books(item, s)`, `CREATE INDEX IF NOT EXISTS res_books_uid ON res_books(uid, s)`
+];
+const SCHEMA16 = [   // 판 16: 계약 · 전자서명 — 계약서(본문 · 첨부) → 검토 · 서명 · 열람 순서, 보낼 때 내용 지문(SHA-256)을 굳히고 서명마다 그 지문을 함께 남김, 문서별 기록(지우지 않음)
+  `CREATE TABLE IF NOT EXISTS ctr_docs(id TEXT PRIMARY KEY, dno TEXT DEFAULT '', ttl TEXT, kind TEXT DEFAULT '', party TEXT DEFAULT '', amt TEXT DEFAULT '', ccy TEXT DEFAULT 'KRW', s_d TEXT DEFAULT '', e_d TEXT DEFAULT '', auto INTEGER DEFAULT 0, notice INTEGER DEFAULT 0, body TEXT, hash TEXT DEFAULT '', files_h TEXT DEFAULT '[]', st TEXT DEFAULT 'draft', cur INTEGER DEFAULT 0, rev INTEGER DEFAULT 1, by_uid TEXT, dept TEXT DEFAULT '', hq TEXT DEFAULT '', t INTEGER, u INTEGER, sent_t INTEGER DEFAULT 0, done_t INTEGER DEFAULT 0, end_d TEXT DEFAULT '', end_memo TEXT DEFAULT '')`,
+  `CREATE TABLE IF NOT EXISTS ctr_steps(doc TEXT, no INTEGER, kind TEXT, uid TEXT, st TEXT DEFAULT 'wait', t INTEGER DEFAULT 0, memo TEXT DEFAULT '', hash TEXT DEFAULT '', sig TEXT DEFAULT '', PRIMARY KEY(doc, no))`,
+  `CREATE TABLE IF NOT EXISTS ctr_cc(doc TEXT, uid TEXT, PRIMARY KEY(doc, uid))`,
+  `CREATE TABLE IF NOT EXISTS ctr_log(id INTEGER PRIMARY KEY AUTOINCREMENT, doc TEXT, uid TEXT, act TEXT, t INTEGER, note TEXT DEFAULT '', hash TEXT DEFAULT '', ip_h TEXT DEFAULT '')`,
+  `CREATE INDEX IF NOT EXISTS ctr_steps_u ON ctr_steps(uid, st)`, `CREATE INDEX IF NOT EXISTS ctr_docs_by ON ctr_docs(by_uid, u)`, `CREATE INDEX IF NOT EXISTS ctr_log_d ON ctr_log(doc, id)`
 ];   // 3.42.3: 언급 자리별 대상(글을 고칠 때 어느 @가 누구였는지)   // 3.42: 파트 · 접속 표시   // 3.41: 상태 · 알림 끄기 · 언급   // 2차(VER 2): 본부 · 개인 휴대폰
 async function schema(db) {
   if (G.ok) return;
   let v = null; try { v = await db.prepare(`SELECT v FROM meta WHERE k='ver'`).first(); } catch (e) { v = null; }
   if (!v || +v.v < VER) {
-    await db.batch(SCHEMA.concat(SCHEMA7, SCHEMA8, SCHEMA9, SCHEMA10, SCHEMA11, SCHEMA12, SCHEMA13, SCHEMA14, SCHEMA15).map(s => db.prepare(s)));
+    await db.batch(SCHEMA.concat(SCHEMA7, SCHEMA8, SCHEMA9, SCHEMA10, SCHEMA11, SCHEMA12, SCHEMA13, SCHEMA14, SCHEMA15, SCHEMA16).map(s => db.prepare(s)));
     for (const a of ALTER) { try { await db.prepare(a).run(); } catch (e) { } }   // 이미 있으면 건너뜀
     await db.batch([
       db.prepare(`INSERT INTO meta(k, v) VALUES('ipsalt', ?) ON CONFLICT(k) DO NOTHING`).bind(hex(rnd(16))),
@@ -204,6 +211,7 @@ async function handle(req, env, ctx) {
   if (p0 === 'pay') return payApi(R);   // 판 13: 급여 확정
   if (p0 === 'doc') return docApi(R);   // 판 14: 문서 공간
   if (p0 === 'res') return resApi(R);   // 판 15: 자원 예약
+  if (p0 === 'ctr') return ctrApi(R);   // 판 16: 계약 · 전자서명
   if (p0 === 'sync' && m === 'GET') return sync(R);
   if (p0 === 'chans') {
     if (!path[1] && m === 'POST') return chNew(R);
@@ -681,6 +689,7 @@ async function unseedHR(db) {
     db.prepare(`DELETE FROM wk_close WHERE by_uid='demo' AND NOT EXISTS (SELECT 1 FROM pay_runs p WHERE p.ym=wk_close.ym AND p.st IN ('req','done','open'))`),
     db.prepare(`DELETE FROM wk_duties WHERE uid IN ${DU} OR (src='crew' AND ${dd('ref')})`), db.prepare(`DELETE FROM wk_month WHERE uid IN ${DU}`), db.prepare(`DELETE FROM cr_swaps WHERE a_uid IN ${DU} OR b_uid IN ${DU}`), db.prepare(`DELETE FROM cr_pairs WHERE ${dd('id')}`), db.prepare(`DELETE FROM cr_crew WHERE uid IN ${DU}`),
     db.prepare(`DELETE FROM hr_moves WHERE uid IN ${DU} OR ${dd('id')}`), db.prepare(`DELETE FROM hr_emp WHERE uid IN ${DU}`),
+    db.prepare(`DELETE FROM ctr_steps WHERE ${dd('doc')}`), db.prepare(`DELETE FROM ctr_cc WHERE ${dd('doc')}`), db.prepare(`DELETE FROM ctr_log WHERE ${dd('doc')}`), db.prepare(`DELETE FROM ctr_docs WHERE ${dd('id')}`),
     db.prepare(`DELETE FROM res_books WHERE ${dd('item')} OR uid IN ${DU}`), db.prepare(`DELETE FROM res_items WHERE ${dd('id')}`),
     db.prepare(`DELETE FROM doc_vers WHERE ${dd('page')}`), db.prepare(`DELETE FROM doc_reads WHERE ${dd('page')} OR uid IN ${DU}`), db.prepare(`DELETE FROM doc_dl WHERE ${dd('page')}`), db.prepare(`DELETE FROM doc_locks WHERE ${dd('page')}`), db.prepare(`DELETE FROM doc_pages WHERE ${dd('id')}`),
     db.prepare(`DELETE FROM gw_blobs WHERE fid IN (SELECT id FROM gw_files WHERE substr(own,1,9)='doc:demo_')`), db.prepare(`DELETE FROM gw_files WHERE substr(own,1,9)='doc:demo_'`),
@@ -2311,8 +2320,9 @@ async function gwApi(R) {
     const f = p[2] ? await db.prepare(`SELECT * FROM gw_files WHERE id=? AND del=0`).bind(p[2]).first() : null; if (!f) return NF();
     const mine = f.own === 'tmp:' + u.id && f.by_uid === u.id, doc = f.own.slice(0, 4) === 'apv:' ? await docOf(f.own.slice(4)) : null; let pgOk = false;
     if (f.own.slice(0, 4) === 'doc:') { const pg = await db.prepare(`SELECT * FROM doc_pages WHERE id=? AND del=0`).bind(f.own.slice(4)).first(), c = await docPageCan(R, pg); pgOk = !!pg && (c.write || (c.read && pg.pub_rev > 0 && !!pg.dl)); if (pgOk && !p[3] && m === 'GET') await audit(R, 'doc_file_get', `${pg.ttl} ${f.nm}`); }   // 판 14: 문서 공간의 첨부 — 고치는 사람, 또는 읽을 수 있고 내려받기가 허용된 공개 쪽
-    if (!mine && !doc && !pgOk) return NF();
-    if (p[3] === 'del' && m === 'POST') { if (!mine) return doc || pgOk ? E('문서에 붙은 파일은 지울 수 없습니다.', 409) : NF(); await db.batch([db.prepare(`DELETE FROM gw_blobs WHERE fid=?`).bind(f.id), db.prepare(`DELETE FROM gw_files WHERE id=? AND own=?`).bind(f.id, f.own)]); return J({ ok: true }); }
+    let ctOk = false; if (f.own.slice(0, 4) === 'ctr:') { const cd = await db.prepare(`SELECT * FROM ctr_docs WHERE id=?`).bind(f.own.slice(4)).first(); ctOk = !!cd && (await ctrCan(R, cd)).read; if (ctOk && !p[3] && m === 'GET') await db.prepare(`INSERT INTO ctr_log(doc, uid, act, t, note, hash, ip_h) VALUES(?,?,'file_get',?,?,?,?)`).bind(cd.id, u.id, t, f.nm, cd.hash || '', R.ip || '').run(); }   // 판 16: 계약서 첨부 — 계약을 읽을 수 있는 사람만, 내려받으면 기록
+    if (!mine && !doc && !pgOk && !ctOk) return NF();
+    if (p[3] === 'del' && m === 'POST') { if (!mine) return doc || pgOk || ctOk ? E('문서에 붙은 파일은 지울 수 없습니다.', 409) : NF(); await db.batch([db.prepare(`DELETE FROM gw_blobs WHERE fid=?`).bind(f.id), db.prepare(`DELETE FROM gw_files WHERE id=? AND own=?`).bind(f.id, f.own)]); return J({ ok: true }); }
     if (!p[3] && m === 'GET') { const s = ((await db.prepare(`SELECT data FROM gw_blobs WHERE fid=? ORDER BY no`).bind(f.id).all()).results || []).map(x => x.data).join(''), bin = atob(s), out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
       if (doc) await audit(R, 'gw_file_get', `${doc.dno} ${f.nm}`); return new Response(out, { status: 200, headers: { 'Content-Type': f.mime, 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(f.nm)}`, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, no-store', 'Content-Security-Policy': "default-src 'none'; sandbox" } }); }
     return NF();
@@ -2757,5 +2767,140 @@ async function resApi(R) {
   }
   return NF();
 }
-onRequest._t = { CREWR, PAYR, payOne, gwRich, gwTable, pushEncrypt, vapidJwt, pushKey, b64u, ub64, aclOf, aclCan, aclTop, aclAll, hrDue, G };   // 시험에서 표준 문서의 값과 맞춰 보기 위한 손잡이(요청으로는 닿지 않음)
+/* ── 판 16: 계약 · 전자서명 ──
+   흐름: 작성(draft) → 보내기(run: 순서대로 검토 rev · 서명 sign · 열람 view) → 완료(done) / 반려(rej) / 무효(void). 반려 · 무효는 고쳐서 다시 보낼 수 있음(판 rev이 오르고 순서가 처음부터).
+   지문: 보낼 때 「계약의 고유 id · 제목 · 종류 · 상대방 · 금액 · 기간 · 본문 · 첨부(파일마다 SHA-256) · 처리 순서」를 정해진 순서의 글로 만들어 SHA-256을 굳힘. 보낸 뒤에는 내용을 고칠 수 없음.
+         처리하는 사람은 자기가 본 지문을 함께 내야 하고(다르면 거절), 그 지문이 단계에 남음 → 「누가 · 언제 · 어느 내용에」 서명했는지 뒤에 대조할 수 있음. verify가 지금 저장된 내용으로 다시 계산해 대조함.
+   본인 확인: 서명 단계는 비밀번호를 다시 넣고 이름을 그대로 적어야 함(10분에 5번 틀리면 잠시 막음). 검토 · 열람은 로그인만.
+   동시 처리: 단계 처리 = 「내 차례 · 대기 · 문서가 진행 중 · 지문이 같을 때만」 되는 한 문장, 다음 단계로 넘기기 = 「그 처리가 방금 들어갔을 때만」 되는 한 문장(한 묶음). 넘기기만 빠진 경우는 문서를 열 때 바로잡음(ctrHeal).
+   권한: 누구나(조회 전용 제외) 계약을 올릴 수 있음. 읽기 = 올린 사람 · 순서에 있는 사람 · 참조 · ctr 2단계(범위). 무효 · 종료 기록 = 올린 사람 · ctr 3단계. 기록(ctr_log)은 올린 사람 · ctr 3단계가 봄 */
+const CTR_KIND = ['rev', 'sign', 'view'], CTR_KNM = { rev: '검토', sign: '서명', view: '열람' }, CTR_CCY = ['KRW', 'JPY', 'USD', 'EUR', 'CNY'];
+async function ctrFilesH(db, id) { const F = (await db.prepare(`SELECT id, nm, size FROM gw_files WHERE own=? AND del=0 ORDER BY id`).bind('ctr:' + id).all()).results || [], out = [];
+  for (const f of F) { const s = ((await db.prepare(`SELECT data FROM gw_blobs WHERE fid=? ORDER BY no`).bind(f.id).all()).results || []).map(x => x.data).join(''); out.push({ id: f.id, nm: f.nm, size: f.size, sha: await sha(s) }); } return out; }
+const ctrCanon = (d, steps, fh) => JSON.stringify(['ctr1', d.id, d.ttl, d.kind, d.party, d.amt, d.ccy, d.s_d, d.e_d, d.auto ? 1 : 0, d.notice || 0, d.body, fh.map(f => [f.id, f.nm, f.size, f.sha]), steps.map(s => [s.no, s.kind, s.uid])]);
+const ctrSteps = async (db, id) => (await db.prepare(`SELECT * FROM ctr_steps WHERE doc=? ORDER BY no`).bind(id).all()).results || [];
+const ctrLog = (R, id, act, note, hash) => R.db.prepare(`INSERT INTO ctr_log(doc, uid, act, t, note, hash, ip_h) VALUES(?,?,?,?,?,?,?)`).bind(id, R.me.id, act, now(), str(note || '', 300), hash || '', R.ip || '');
+async function ctrCan(R, d, X0) { const u = R.me, db = R.db, X = X0 || await aclOf(db, u, 'ctr'), tu = { id: d.by_uid, dept: d.dept || '', hq: d.hq || '' }, own = d.by_uid === u.id, mgr = u.role !== 'V' && aclCan(X, u, 3, tu);
+  let read = own || aclCan(X, u, 2, tu); if (!read && d.st !== 'draft') read = !!(await db.prepare(`SELECT 1 AS x FROM ctr_steps WHERE doc=? AND uid=? UNION ALL SELECT 1 FROM ctr_cc WHERE doc=? AND uid=? LIMIT 1`).bind(d.id, u.id, d.id, u.id).first()); return { read, own, mgr }; }
+/* 처리는 들어갔는데 넘기기만 빠진 문서를 바로잡음(같은 조건의 한 문장이라 여러 번 불러도 한 번만 바뀜) */
+/* 계약 번호 CT-연도-일련: 보내기에 성공한 쪽만 받음(동시에 두 번 눌러도 번호가 비지 않게). 번호 넣기가 빠졌으면 열 때 채움 */
+async function ctrNo(db, d, t) { const y = new Date(t + (await coTz(db)) * 3600e3).getUTCFullYear(), sq = await db.prepare(`INSERT INTO gw_seq(k, n) VALUES(?, 1) ON CONFLICT(k) DO UPDATE SET n=gw_seq.n+1 RETURNING n`).bind('ctr|' + y).first(), dno = `CT-${y}-${String(sq ? sq.n : 0).padStart(4, '0')}`;
+  await db.prepare(`UPDATE ctr_docs SET dno=? WHERE id=? AND dno=''`).bind(dno, d.id).run(); return (await db.prepare(`SELECT dno FROM ctr_docs WHERE id=?`).bind(d.id).first()).dno; }
+async function ctrHeal(db, d) { if (d.st !== 'draft' && !d.dno) { await ctrNo(db, d, d.sent_t || now()); d = await db.prepare(`SELECT * FROM ctr_docs WHERE id=?`).bind(d.id).first(); } if (d.st !== 'run') return d; const s = await db.prepare(`SELECT st, t FROM ctr_steps WHERE doc=? AND no=?`).bind(d.id, d.cur).first(); if (!s || s.st === 'wait') return d;
+  if (s.st === 'rej') await db.prepare(`UPDATE ctr_docs SET st='rej', u=? WHERE id=? AND st='run' AND cur=?`).bind(s.t, d.id, d.cur).run();
+  else await db.prepare(`UPDATE ctr_docs SET st=CASE WHEN cur>=(SELECT MAX(no) FROM ctr_steps WHERE doc=ctr_docs.id) THEN 'done' ELSE 'run' END, done_t=CASE WHEN cur>=(SELECT MAX(no) FROM ctr_steps WHERE doc=ctr_docs.id) THEN ? ELSE 0 END, cur=CASE WHEN cur>=(SELECT MAX(no) FROM ctr_steps WHERE doc=ctr_docs.id) THEN cur ELSE cur+1 END, u=? WHERE id=? AND st='run' AND cur=?`).bind(s.t, s.t, d.id, d.cur).run();
+  return await db.prepare(`SELECT * FROM ctr_docs WHERE id=?`).bind(d.id).first(); }
+async function ctrApi(R) {
+  const p = R.path, m = R.m, db = R.db, u = R.me, b = R.body || {}, q = R.url.searchParams, t = now(), X = await aclOf(db, u, 'ctr');
+  const rowOut = (d, n, my) => ({ id: d.id, no: d.dno || '', ttl: d.ttl, kind: d.kind || '', party: d.party || '', amt: d.amt || '', ccy: d.ccy || 'KRW', sd: d.s_d || '', ed: d.e_d || '', auto: d.auto ? 1 : 0, notice: d.notice || 0, st: d.st, cur: d.cur, n: n || 0, rev: d.rev, by: d.by_uid, dept: d.dept || '', t: d.t, u: d.u, sentT: d.sent_t || 0, doneT: d.done_t || 0, endD: d.end_d || '', my: my || '' });
+  const counts = async ids => { const N = {}; for (let i = 0; i < ids.length; i += 80) { const part = ids.slice(i, i + 80); ((await db.prepare(`SELECT doc, COUNT(*) AS n FROM ctr_steps WHERE doc IN (${part.map(() => '?').join(',')}) GROUP BY doc`).bind(...part).all()).results || []).forEach(x => N[x.doc] = x.n); } return N; };
+  /* 받은 값 → 저장할 값(작성 중일 때만 씀) */
+  const parse = async () => { const ttl = str(b.ttl, 80); if (!ttl) return '계약 제목을 입력해 주세요.'; const party = str(b.party, 80); if (!party) return '계약 상대방을 입력해 주세요.';
+    const r = gwRich(b.body == null ? { b: [] } : b.body); if (!r) return '본문의 형식이 맞지 않습니다(너무 길거나 지원하지 않는 서식).';
+    let amt = ''; if (b.amt != null && b.amt !== '') { amt = apvDec(b.amt); if (amt === null) return '계약 금액은 0 이상의 숫자로 넣어 주세요.'; } const ccy = CTR_CCY.includes(b.ccy) ? b.ccy : 'KRW';
+    const sd = str(b.sd, 10), ed = str(b.ed, 10); if ((sd && !dOk(sd)) || (ed && !dOk(ed))) return '계약 기간의 날짜가 맞지 않습니다.'; if (sd && ed && ed < sd) return '계약 종료일이 시작일보다 빠릅니다.';
+    const notice = Math.min(365, Math.max(0, parseInt(b.notice, 10) || 0)), S0 = Array.isArray(b.steps) ? b.steps : [], steps = [], seen = new Set(); if (S0.length > 12) return '처리 순서는 12단계까지 정할 수 있습니다.';
+    for (const x of S0) { const kind = x && CTR_KIND.includes(x.kind) ? x.kind : '', uid = str(x && x.uid, 40); if (!kind || !uid) return '처리 순서의 형식이 맞지 않습니다.'; if (seen.has(uid)) return '같은 사람을 순서에 두 번 넣을 수 없습니다.'; seen.add(uid); steps.push({ kind, uid }); }
+    const cc = [...new Set((Array.isArray(b.cc) ? b.cc : []).map(x => str(x, 40)).filter(x => x && !seen.has(x) && x !== u.id))].slice(0, 20), ids = [...seen, ...cc];
+    if (ids.length) { const ok = new Set(((await db.prepare(`SELECT id, role FROM users WHERE del=0 AND (bot=0 OR demo=1) AND id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all()).results || []).filter(w => w.role !== 'V' || cc.includes(w.id)).map(w => w.id)); if (ids.some(x => !ok.has(x))) return '순서 · 참조에 없는 사람이거나 조회 전용 계정이 있습니다.'; }
+    return { ttl, kind: str(b.kind, 30), party, amt, ccy, sd, ed, auto: b.auto ? 1 : 0, notice, body: JSON.stringify({ b: r.b }), steps, cc }; };
+  const lineSt = (id, v) => [db.prepare(`DELETE FROM ctr_steps WHERE doc=?`).bind(id), db.prepare(`DELETE FROM ctr_cc WHERE doc=?`).bind(id)].concat(v.steps.map((s, i) => db.prepare(`INSERT INTO ctr_steps(doc, no, kind, uid) VALUES(?,?,?,?)`).bind(id, i + 1, s.kind, s.uid)), v.cc.map(x => db.prepare(`INSERT INTO ctr_cc(doc, uid) VALUES(?,?)`).bind(id, x)));
+  /* 목록 */
+  if (p[1] === 'list' && m === 'GET') {
+    const box = q.get('box') || 'todo', find = str(q.get('q') || '', 40), like = find ? ` AND (instr(d.ttl, ?)>0 OR instr(d.party, ?)>0 OR instr(d.dno, ?)>0)` : '', fb = find ? [find, find, find] : []; let rows;
+    if (box === 'todo') rows = u.role === 'V' ? [] : (await db.prepare(`SELECT d.*, s.kind AS my FROM ctr_docs d JOIN ctr_steps s ON s.doc=d.id AND s.no=d.cur WHERE d.st='run' AND s.uid=? AND s.st='wait'${like} ORDER BY d.u LIMIT 200`).bind(u.id, ...fb).all()).results || [];
+    else if (box === 'mine') rows = (await db.prepare(`SELECT d.* FROM ctr_docs d WHERE d.by_uid=?${like} ORDER BY d.u DESC LIMIT 300`).bind(u.id, ...fb).all()).results || [];
+    else if (box === 'part') rows = (await db.prepare(`SELECT d.* FROM ctr_docs d WHERE d.st<>'draft' AND d.by_uid<>? AND (EXISTS (SELECT 1 FROM ctr_steps s WHERE s.doc=d.id AND s.uid=?) OR EXISTS (SELECT 1 FROM ctr_cc c WHERE c.doc=d.id AND c.uid=?))${like} ORDER BY d.u DESC LIMIT 300`).bind(u.id, u.id, u.id, ...fb).all()).results || [];
+    else if (box === 'all' || box === 'exp') {   // 대장: ctr 2단계(범위). exp = 끝난 계약 가운데 종료일이 가까운 것(기본 90일, 해지 통보 기한이 있으면 그만큼 앞당겨 봄)
+      const st = ['draft', 'run', 'done', 'rej', 'void'].includes(q.get('st')) ? q.get('st') : '', all = (await db.prepare(`SELECT d.* FROM ctr_docs d WHERE d.st<>'draft'${st ? ' AND d.st=?' : ''}${like} ORDER BY d.u DESC LIMIT 1000`).bind(...(st ? [st] : []), ...fb).all()).results || [];
+      rows = all.filter(d => d.by_uid === u.id || aclCan(X, u, 2, { id: d.by_uid, dept: d.dept || '', hq: d.hq || '' }));
+      if (box === 'exp') { const days = Math.min(366, Math.max(1, parseInt(q.get('days'), 10) || 90)), td = await today(db), lim = new Date(Date.parse(td + 'T00:00:00Z') + days * 864e5).toISOString().slice(0, 10); rows = rows.filter(d => d.st === 'done' && !d.end_d && d.e_d && d.e_d >= td && d.e_d <= lim).sort((a, c) => a.e_d < c.e_d ? -1 : 1); }
+    } else return NF();
+    const N = await counts(rows.map(r => r.id)); return J({ ok: true, box, rows: rows.map(d => rowOut(d, N[d.id], d.my)), can: { all: aclCan(X, u, 2, null) ? 1 : 0 } });
+  }
+  if (p[1] !== 'docs') return NF();
+  if (!p[2] && m === 'POST') {   // 새 계약(작성 중)
+    if (u.role === 'V') return E('조회 권한으로는 계약을 올릴 수 없습니다.', 403); const v = await parse(); if (typeof v === 'string') return E(v);
+    if ((await db.prepare(`SELECT COUNT(*) AS n FROM ctr_docs WHERE by_uid=? AND st='draft'`).bind(u.id).first()).n >= 50) return E('작성 중인 계약이 너무 많습니다. 쓰지 않는 것을 지워 주세요.', 429);
+    const id = rid('ct', 12); await db.batch([db.prepare(`INSERT INTO ctr_docs(id, ttl, kind, party, amt, ccy, s_d, e_d, auto, notice, body, st, cur, rev, by_uid, dept, hq, t, u) VALUES(?,?,?,?,?,?,?,?,?,?,?,'draft',0,1,?,?,?,?,?)`).bind(id, v.ttl, v.kind, v.party, v.amt, v.ccy, v.sd, v.ed, v.auto, v.notice, v.body, u.id, u.dept || '', u.hq || '', t, t)].concat(lineSt(id, v), [ctrLog(R, id, 'new', v.ttl), bump(db)])); return J({ ok: true, id, rev: 1 });
+  }
+  let d = p[2] ? await db.prepare(`SELECT * FROM ctr_docs WHERE id=?`).bind(p[2]).first() : null; if (!d) return NF(); const C = await ctrCan(R, d, X); if (!C.read) return NF(); d = await ctrHeal(db, d);
+  const S = await ctrSteps(db, d.id), curS = S.find(s => s.no === d.cur), myTurn = d.st === 'run' && u.role !== 'V' && curS && curS.uid === u.id && curS.st === 'wait';
+  const files = async () => (await db.prepare(`SELECT id, nm, size FROM gw_files WHERE own=? AND del=0 ORDER BY t`).bind('ctr:' + d.id).all()).results || [];
+  if (!p[3] && m === 'GET') {
+    const cc = ((await db.prepare(`SELECT uid FROM ctr_cc WHERE doc=?`).bind(d.id).all()).results || []).map(x => x.uid), ids = [...new Set([d.by_uid, ...S.map(s => s.uid), ...cc])], who = {};
+    if (ids.length) ((await db.prepare(`SELECT id, nm, dept, ttl, del, role FROM users WHERE id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all()).results || []).forEach(w => who[w.id] = { nm: w.nm, dept: w.dept || '', ttl: w.ttl || '', gone: w.del || w.role === 'V' ? 1 : 0 });
+    const log = C.own || C.mgr ? ((await db.prepare(`SELECT l.uid, l.act, l.t, l.note, l.hash, x.nm FROM ctr_log l LEFT JOIN users x ON x.id=l.uid WHERE l.doc=? ORDER BY l.id DESC LIMIT 300`).bind(d.id).all()).results || []).map(l => ({ uid: l.uid, nm: l.nm || '', act: l.act, t: l.t, note: l.note || '', hash: l.hash || '' })) : undefined;
+    if (d.st !== 'draft' && !C.own) await ctrLog(R, d.id, 'open', '', d.hash).run();   // 누가 열어 봤는지(작성자 본인 제외)
+    return J({ ok: true, doc: Object.assign(rowOut(d, S.length, myTurn ? curS.kind : ''), { body: jp(d.body, { b: [] }), hash: d.hash || '', endMemo: d.end_memo || '', filesH: d.st === 'draft' ? undefined : jp(d.files_h, []) }),
+      steps: S.map(s => ({ no: s.no, kind: s.kind, uid: s.uid, st: s.st, t: s.t || 0, memo: s.memo || '', hash: s.hash || '', sig: s.sig ? jp(s.sig, null) : null })), cc, who, files: await files(), log,
+      blocked: d.st === 'run' && curS && who[curS.uid] && who[curS.uid].gone ? 1 : 0,
+      can: { edit: C.own && d.st === 'draft' ? 1 : 0, send: C.own && d.st === 'draft' ? 1 : 0, act: myTurn ? curS.kind : '', void: (C.own || C.mgr) && d.st === 'run' ? 1 : 0, redo: C.own && (d.st === 'rej' || d.st === 'void') ? 1 : 0, end: (C.own || C.mgr) && d.st === 'done' && !d.end_d ? 1 : 0, del: C.own && d.st === 'draft' && !d.sent_t ? 1 : 0 } });
+  }
+  if (p[3] === 'verify' && m === 'GET') {   // 지금 저장된 내용으로 지문을 다시 계산해, 보낼 때 굳힌 지문 · 서명마다 남은 지문과 대조
+    if (d.st === 'draft') return E('아직 보내지 않은 계약입니다.', 409); const fh = await ctrFilesH(db, d.id), calc = await sha(ctrCanon(d, S, fh)), F0 = jp(d.files_h, []);
+    return J({ ok: true, same: calc === d.hash ? 1 : 0, hash: d.hash, calc, steps: S.filter(s => s.st === 'ok' || s.st === 'rej').map(s => ({ no: s.no, kind: s.kind, uid: s.uid, same: s.hash === d.hash && calc === d.hash ? 1 : 0 })), files: F0.map(f => { const n = fh.find(x => x.id === f.id); return { id: f.id, nm: f.nm, same: n && n.sha === f.sha && n.size === f.size ? 1 : 0 }; }), extra: fh.filter(x => !F0.some(f => f.id === x.id)).map(x => x.nm) });
+  }
+  if (m !== 'POST') return NF();
+  const stale = () => E('그 사이에 내용이 바뀌었습니다. 다시 불러와 주세요.', 409);
+  /* ── 작성 중: 고치기 · 첨부 · 지우기 · 보내기 ── */
+  if (!p[3]) { if (!C.own) return NF(); if (d.st !== 'draft') return E('보낸 계약은 고칠 수 없습니다. 무효로 돌린 뒤 고쳐서 다시 보내 주세요.', 409); const v = await parse(); if (typeof v === 'string') return E(v); if (b.rev !== d.rev) return stale();
+    try { await db.batch([crGuard(db, `EXISTS (SELECT 1 FROM ctr_docs WHERE id=? AND st='draft' AND rev=?)`, d.id, d.rev), db.prepare(`UPDATE ctr_docs SET ttl=?, kind=?, party=?, amt=?, ccy=?, s_d=?, e_d=?, auto=?, notice=?, body=?, u=? WHERE id=? AND st='draft' AND rev=?`).bind(v.ttl, v.kind, v.party, v.amt, v.ccy, v.sd, v.ed, v.auto, v.notice, v.body, t, d.id, d.rev)].concat(lineSt(d.id, v), [bump(db)])); } catch (e) { if (crRace(e)) return stale(); throw e; }
+    return J({ ok: true, rev: d.rev }); }
+  if (p[3] === 'files') { if (!C.own) return NF(); if (d.st !== 'draft') return E('보낸 계약의 첨부는 바꿀 수 없습니다.', 409);
+    if (p[4] && p[5] === 'del') { const r = await db.prepare(`UPDATE gw_files SET del=1 WHERE id=? AND own=? AND del=0 AND EXISTS (SELECT 1 FROM ctr_docs WHERE id=? AND st='draft')`).bind(p[4], 'ctr:' + d.id, d.id).run(); if (!r.meta.changes) return NF(); return J({ ok: true, files: await files() }); }
+    const ids = [...new Set((Array.isArray(b.files) ? b.files : []).map(x => str(x, 40)).filter(Boolean))]; if (!ids.length || ids.length > GW_FN) return E(`첨부는 한 번에 ${GW_FN}개까지 붙일 수 있습니다.`); if ((await files()).length + ids.length > 20) return E('한 계약에 첨부는 20개까지입니다.');
+    const r = await db.prepare(`UPDATE gw_files SET own=? WHERE own=? AND by_uid=? AND del=0 AND id IN (${ids.map(() => '?').join(',')}) AND EXISTS (SELECT 1 FROM ctr_docs WHERE id=? AND st='draft')`).bind('ctr:' + d.id, 'tmp:' + u.id, u.id, ...ids, d.id).run(); if (r.meta.changes !== ids.length) return J({ ok: false, err: '일부 파일을 찾을 수 없습니다. 다시 올려 주세요.', files: await files() }, 409); return J({ ok: true, files: await files() }); }
+  if (p[3] === 'del') { if (!C.own) return NF(); const r = await db.prepare(`DELETE FROM ctr_docs WHERE id=? AND st='draft' AND sent_t=0 AND by_uid=?`).bind(d.id, u.id).run(); if (!r.meta.changes) return E('한 번이라도 보낸 계약은 지울 수 없습니다(기록이 남아야 합니다).', 409);
+    await db.batch([db.prepare(`DELETE FROM ctr_steps WHERE doc=?`).bind(d.id), db.prepare(`DELETE FROM ctr_cc WHERE doc=?`).bind(d.id), db.prepare(`DELETE FROM ctr_log WHERE doc=?`).bind(d.id), db.prepare(`UPDATE gw_files SET del=1 WHERE own=?`).bind('ctr:' + d.id), bump(db)]); return J({ ok: true }); }
+  if (p[3] === 'send') {   // 보내기: 지문을 굳히고 첫 사람에게. 서명 단계가 하나는 있어야 함
+    if (!C.own) return NF(); if (d.st !== 'draft') return E('이미 보낸 계약입니다.', 409); if (b.rev !== d.rev) return stale(); if (!S.some(s => s.kind === 'sign')) return E('서명할 사람을 한 명 이상 넣어 주세요.'); if (!jp(d.body, { b: [] }).b.length && !(await files()).length) return E('본문을 쓰거나 계약서 파일을 붙여 주세요.');
+    const gone = (await db.prepare(`SELECT COUNT(*) AS n FROM ctr_steps s JOIN users x ON x.id=s.uid WHERE s.doc=? AND (x.del=1 OR x.role='V')`).bind(d.id).first()).n; if (gone) return E('순서에 퇴사했거나 조회 전용이 된 사람이 있습니다. 순서를 고쳐 주세요.');
+    const fh = await ctrFilesH(db, d.id), hash = await sha(ctrCanon(d, S, fh));
+    const r = await db.prepare(`UPDATE ctr_docs SET st='run', cur=1, hash=?, files_h=?, sent_t=?, done_t=0, u=? WHERE id=? AND st='draft' AND rev=? AND by_uid=?`).bind(hash, JSON.stringify(fh), t, t, d.id, d.rev, u.id).run(); if (!r.meta.changes) return stale();
+    const dno = d.dno || await ctrNo(db, d, t);
+    await db.batch([ctrLog(R, d.id, 'send', `${dno} ${d.rev}판 · ${S.length}단계`, hash), bump(db)]); await audit(R, 'ctr_send', `${dno} ${d.ttl}`);
+    await crNote(R, [{ uid: S[0].uid, k: 'ctr', ttl: `[계약 ${CTR_KNM[S[0].kind]} 요청] ${d.ttl}`, ln: [`${dno} · ${d.party}`, `${u.nm}님이 보냄`] }].filter(n => n.uid !== u.id)); return J({ ok: true, no: dno, hash });
+  }
+  /* ── 진행 중: 처리(검토 · 서명 · 열람) ── */
+  if (p[3] === 'act') {
+    if (!myTurn) return d.st === 'run' ? E('지금 내 차례가 아닙니다.', 409) : E('진행 중인 계약이 아닙니다.', 409); const act = b.act === 'ok' ? 'ok' : b.act === 'rej' ? 'rej' : '', memo = str(b.memo, 500); if (!act) return E('처리 종류가 맞지 않습니다.');
+    if (act === 'rej' && curS.kind === 'view') return E('열람 단계는 확인만 할 수 있습니다.'); if (act === 'rej' && memo.length < 2) return E('반려 사유를 적어 주세요.'); if (b.hash !== d.hash) return E('내가 본 내용과 지금 계약 내용이 다릅니다. 다시 불러와 확인해 주세요.', 409);
+    let sig = '';
+    if (curS.kind === 'sign' && act === 'ok') {   // 서명: 비밀번호 다시 확인 + 이름을 그대로 적기
+      if ((await db.prepare(`SELECT COUNT(*) AS n FROM ctr_log WHERE uid=? AND act='pw_fail' AND t>?`).bind(u.id, t - 10 * 60e3).first()).n >= 5) return E('비밀번호를 여러 번 틀렸습니다. 10분 뒤 다시 해 주세요.', 429);
+      if (!same(await pwHash(typeof b.pw === 'string' ? b.pw.slice(0, 200) : '', u.pw_salt, u.pw_iter), u.pw_hash)) { await ctrLog(R, d.id, 'pw_fail', '', d.hash).run(); return E('비밀번호가 맞지 않습니다.', 403); }
+      if (str(b.name, 40) !== u.nm) return E('서명란에 내 이름을 그대로 적어 주세요.'); sig = JSON.stringify({ nm: u.nm, lid: u.lid, dept: u.dept || '', ttl: u.ttl || '', how: 'pw' });
+    }
+    const last = `cur>=(SELECT MAX(no) FROM ctr_steps WHERE doc=ctr_docs.id)`, mine = `EXISTS (SELECT 1 FROM ctr_steps WHERE doc=? AND no=? AND uid=? AND st=? AND t=?)`, mb = [d.id, d.cur, u.id, act, t];
+    const r = await db.batch([
+      db.prepare(`UPDATE ctr_steps SET st=?, t=?, memo=?, hash=?, sig=? WHERE doc=? AND no=? AND uid=? AND st='wait' AND EXISTS (SELECT 1 FROM ctr_docs WHERE id=? AND st='run' AND cur=? AND hash=?)`).bind(act, t, memo, d.hash, sig, d.id, d.cur, u.id, d.id, d.cur, d.hash),
+      act === 'ok' ? db.prepare(`UPDATE ctr_docs SET st=CASE WHEN ${last} THEN 'done' ELSE 'run' END, done_t=CASE WHEN ${last} THEN ? ELSE 0 END, cur=CASE WHEN ${last} THEN cur ELSE cur+1 END, u=? WHERE id=? AND st='run' AND cur=? AND ${mine}`).bind(t, t, d.id, d.cur, ...mb)
+        : db.prepare(`UPDATE ctr_docs SET st='rej', u=? WHERE id=? AND st='run' AND cur=? AND ${mine}`).bind(t, d.id, d.cur, ...mb),
+      db.prepare(`INSERT INTO ctr_log(doc, uid, act, t, note, hash, ip_h) SELECT ?,?,?,?,?,?,? WHERE ${mine} AND NOT EXISTS (SELECT 1 FROM ctr_log WHERE doc=? AND uid=? AND act=? AND t=?)`).bind(d.id, u.id, curS.kind + '_' + act, t, `${d.cur}단계 ${memo}`.slice(0, 300), d.hash, R.ip || '', ...mb, d.id, u.id, curS.kind + '_' + act, t), bump(db)]);   // 같은 순간에 두 번 눌러도 기록은 한 줄
+    if (!r[0].meta.changes) return E(CR_RACE, 409);
+    const nd = await db.prepare(`SELECT * FROM ctr_docs WHERE id=?`).bind(d.id).first(), nx = S.find(s => s.no === d.cur + 1); await audit(R, 'ctr_' + curS.kind + '_' + act, `${d.dno} ${d.cur}단계`);
+    const N = []; if (act === 'rej') N.push({ uid: d.by_uid, k: 'ctr', ttl: `[계약 반려] ${d.ttl}`, ln: [`${d.dno} · ${u.nm} (${CTR_KNM[curS.kind]})`, `사유: ${memo}`] });
+    else if (nd.st === 'done') { const cc = ((await db.prepare(`SELECT uid FROM ctr_cc WHERE doc=?`).bind(d.id).all()).results || []).map(x => x.uid); [...new Set([d.by_uid, ...S.map(s => s.uid), ...cc])].forEach(uid => N.push({ uid, k: 'ctr', ttl: `[계약 완료] ${d.ttl}`, ln: [`${d.dno} · ${d.party}`, '모든 서명이 끝났습니다.'] })); }
+    else if (nx) N.push({ uid: nx.uid, k: 'ctr', ttl: `[계약 ${CTR_KNM[nx.kind]} 요청] ${d.ttl}`, ln: [`${d.dno} · ${d.party}`, `${d.cur}단계 ${u.nm} ${CTR_KNM[curS.kind]} 완료`] });
+    await crNote(R, N.filter(n => n.uid !== u.id)); return J({ ok: true, st: nd.st, cur: nd.cur });
+  }
+  if (p[3] === 'void') {   // 무효: 진행 중인 계약을 멈춤(올린 사람 · 계약 관리자). 끝난 계약은 무효로 돌릴 수 없음
+    if (!(C.own || C.mgr)) return NF(); const memo = str(b.memo, 300); if (memo.length < 2) return E('무효로 돌리는 사유를 적어 주세요.');
+    const r = await db.prepare(`UPDATE ctr_docs SET st='void', u=? WHERE id=? AND st='run'`).bind(t, d.id).run(); if (!r.meta.changes) return E(d.st === 'done' ? '서명이 끝난 계약은 무효로 돌릴 수 없습니다. 종료(해지) 기록을 남겨 주세요.' : '진행 중인 계약이 아닙니다.', 409);
+    await db.batch([ctrLog(R, d.id, 'void', memo, d.hash), bump(db)]); await audit(R, 'ctr_void', `${d.dno} ${memo}`);
+    await crNote(R, [...new Set([d.by_uid, ...S.filter(s => s.st !== 'wait' || s.no === d.cur).map(s => s.uid)])].filter(x => x !== u.id).map(uid => ({ uid, k: 'ctr', ttl: `[계약 무효] ${d.ttl}`, ln: [`${d.dno} · ${u.nm}`, `사유: ${memo}`] }))); return J({ ok: true });
+  }
+  if (p[3] === 'redo') {   // 반려 · 무효된 계약을 다시 작성 중으로: 판이 오르고 순서가 처음부터(앞 판의 처리 기록은 ctr_log에 남아 있음)
+    if (!C.own) return NF(); const r = await db.prepare(`UPDATE ctr_docs SET st='draft', cur=0, rev=rev+1, hash='', files_h='[]', u=? WHERE id=? AND st IN ('rej','void') AND rev=?`).bind(t, d.id, d.rev).run(); if (!r.meta.changes) return E('반려 · 무효된 계약만 다시 고칠 수 있습니다.', 409);
+    await db.batch([db.prepare(`UPDATE ctr_steps SET st='wait', t=0, memo='', hash='', sig='' WHERE doc=?`).bind(d.id), ctrLog(R, d.id, 'redo', `${d.rev + 1}판`), bump(db)]); return J({ ok: true, rev: d.rev + 1 });
+  }
+  if (p[3] === 'end') {   // 종료(만료 · 해지) 기록: 끝난 계약에 종료일과 사유를 남김(계약서 · 서명은 그대로)
+    if (!(C.own || C.mgr)) return NF(); const ed = str(b.d, 10), memo = str(b.memo, 300); if (!dOk(ed)) return E('종료일을 넣어 주세요.'); if (memo.length < 2) return E('종료 사유를 적어 주세요.');
+    const r = await db.prepare(`UPDATE ctr_docs SET end_d=?, end_memo=?, u=? WHERE id=? AND st='done' AND end_d=''`).bind(ed, memo, t, d.id).run(); if (!r.meta.changes) return E('서명이 끝났고 아직 종료 기록이 없는 계약만 종료할 수 있습니다.', 409);
+    await db.batch([ctrLog(R, d.id, 'end', `${ed} ${memo}`, d.hash), bump(db)]); await audit(R, 'ctr_end', `${d.dno} ${ed}`); return J({ ok: true });
+  }
+  return NF();
+}
+onRequest._t = { CREWR, PAYR, payOne, gwRich, gwTable, ctrCanon, sha, pushEncrypt, vapidJwt, pushKey, b64u, ub64, aclOf, aclCan, aclTop, aclAll, hrDue, G };   // 시험에서 표준 문서의 값과 맞춰 보기 위한 손잡이(요청으로는 닿지 않음)
 

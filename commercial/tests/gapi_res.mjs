@@ -25,7 +25,7 @@ async function mkUser(lid, nm, dept, role) { const [s1, r] = await call(MK, 'POS
 const AD = await mkUser('ad', '관리자', '경영지원팀', 'A'), GM = await mkUser('gm', '총무 담당', '총무팀'), GM2 = await mkUser('gm2', '총무 부담당', '총무팀'), A = await mkUser('ua', '직원 가', '영업기획팀'), B = await mkUser('ub', '직원 나', '재무팀'), V = await mkUser('uv', '조회 전용', '재무팀', 'V');
 const n1 = (sql, ...a) => sq.prepare(sql).get(...a).n, aud = a => n1(`SELECT COUNT(*) n FROM audit WHERE act=?`, a), notes = (U, re) => sq.prepare(`SELECT card FROM msgs WHERE ch=? ORDER BY rowid`).all('a:' + U.id).map(r => JSON.parse(r.card || '{}')).filter(c => c.k === 'res' && (!re || re.test(c.ttl)));
 const M5 = 5 * 60e3, H = 3600e3, D = 864e5, T0 = Math.ceil((Date.now() + 2 * H) / H) * H;   // 두 시간쯤 뒤의 정각
-[st, j] = await call(MK, 'GET', 'cfg'); ck(j.ver === 15, '표 판 15', j.ver);
+[st, j] = await call(MK, 'GET', 'cfg'); ck(j.ver === 16, '표 판 16', j.ver);
 /* 자원: 관리자만 만들고 고침 */
 [st] = await call(A, 'POST', 'res/items', { nm: '회의실', kind: 'room' }); const s0 = st;
 [st, j] = await call(AD, 'POST', 'res/items', { nm: '대회의실', kind: 'room', note: '7층' }); const ROOM = j.id;
@@ -35,7 +35,7 @@ let [s4] = await call(AD, 'POST', 'res/items', { nm: '차량 9', kind: 'car', ap
 ck(s0 === 404 && ROOM && s2 === 400 && s3 === 200 && s4 === 400 && j.rows.length === 3 && j.can.admin === 0 && j.rows.find(r => r.id === CAR).mgr.length === 2 && j.rows.every(r => r.can.approve === 0) && aud('res_item') === 3, '자원: 관리자만 만듦 · 같은 이름 거절 · 조회 전용은 담당자가 될 수 없음 · 누구나 목록을 봄', [s0, s2, s3, s4, j.rows]);
 /* 예약: 시각 규칙 */
 const book = (U, item, s, e, x) => call(U, 'POST', 'res/books', Object.assign({ item, s, e, ttl: '회의' }, x || {}));
-{ const bad = []; for (const [s, e, x] of [[T0 + 1, T0 + H], [T0 + H, T0 + H], [T0 + H, T0], [T0, T0 + 15 * D], [T0 - 3 * H, T0 - 2 * H], [T0 + 400 * D, T0 + 400 * D + H], ['x', T0], [T0, T0 + H, { ttl: '' }], [T0, T0 + H, { rep: { every: 'm', n: 3 } }], [T0, T0 + H, { rep: { every: 'd', n: 31 } }], [T0, T0 + 2 * D, { rep: { every: 'd', n: 3 } }]]) bad.push((await book(A, ROOM, s, e, x))[0]);
+{ const bad = []; for (const [s, e, x] of [[T0 + 1, T0 + H], [T0 + H, T0 + H], [T0 + H, T0], [T0, T0 + 15 * D], [T0 - 6 * H, T0 - 5 * H], [T0 + 400 * D, T0 + 400 * D + H], ['x', T0], [T0, T0 + H, { ttl: '' }], [T0, T0 + H, { rep: { every: 'm', n: 3 } }], [T0, T0 + H, { rep: { every: 'd', n: 31 } }], [T0, T0 + 2 * D, { rep: { every: 'd', n: 3 } }]]) bad.push((await book(A, ROOM, s, e, x))[0]);
   const [sv] = await book(V, ROOM, T0, T0 + H), [sx] = await book(A, 'nope', T0, T0 + H), [sm] = await book(A, CAR, T0, T0 + 13 * H);
   ck(bad.every(x => x === 400) && sv === 403 && sx === 400 && sm === 400 && n1(`SELECT COUNT(*) n FROM res_books`) === 0, '시각 규칙: 5분 단위 · 끝 > 시작 · 14일까지 · 지난 시간 · 1년 뒤 · 용도 필수 · 반복 규칙 · 자원의 최대 시간 · 조회 전용은 예약 못 함', [bad, sv, sx, sm]); }
 /* 겹침: 앞뒤로 붙는 것은 됨, 한 분이라도 겹치면 안 됨 */
