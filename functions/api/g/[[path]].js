@@ -137,12 +137,13 @@ const SCHEMA16 = [   // 판 16: 계약 · 전자서명 — 계약서(본문 · �
 ];   // 3.42.3: 언급 자리별 대상(글을 고칠 때 어느 @가 누구였는지)   // 3.42: 파트 · 접속 표시   // 3.41: 상태 · 알림 끄기 · 언급   // 2차(VER 2): 본부 · 개인 휴대폰
 const SCHEMA17 = [   // 판 18: 게시판 — 전사 공지 · 안전 보안 · 부서(글마다 작성자 부서 안에서만) · 자유, 필독(기한) · 중요, 열람 기록, 댓글, 첨부(gw_files own='brd:<글>')
   `CREATE TABLE IF NOT EXISTS brd_boards(id TEXT PRIMARY KEY, nm TEXT, kind TEXT DEFAULT 'free', wr TEXT DEFAULT 'all', mgr TEXT DEFAULT '[]', cmt INTEGER DEFAULT 1, ord INTEGER DEFAULT 0, del INTEGER DEFAULT 0, u INTEGER)`,
-  `CREATE TABLE IF NOT EXISTS brd_posts(id TEXT PRIMARY KEY, board TEXT, dept TEXT DEFAULT '', ttl TEXT, body TEXT, by_uid TEXT, pin INTEGER DEFAULT 0, pin_until TEXT DEFAULT '', imp INTEGER DEFAULT 0, cmts INTEGER DEFAULT 0, views INTEGER DEFAULT 0, nf INTEGER DEFAULT 0, del INTEGER DEFAULT 0, t INTEGER, u INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS brd_posts(id TEXT PRIMARY KEY, board TEXT, dept TEXT DEFAULT '', ttl TEXT, body TEXT, by_uid TEXT, pin INTEGER DEFAULT 0, pin_until TEXT DEFAULT '', imp INTEGER DEFAULT 0, cmts INTEGER DEFAULT 0, views INTEGER DEFAULT 0, nf INTEGER DEFAULT 0, likes INTEGER DEFAULT 0, pub INTEGER DEFAULT 0, end_d TEXT DEFAULT '', pop INTEGER DEFAULT 0, del INTEGER DEFAULT 0, t INTEGER, u INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS brd_likes(post TEXT, uid TEXT, t INTEGER, PRIMARY KEY(post, uid))`,
   `CREATE TABLE IF NOT EXISTS brd_reads(post TEXT, uid TEXT, t INTEGER, PRIMARY KEY(post, uid))`,
   `CREATE TABLE IF NOT EXISTS brd_cmts(id TEXT PRIMARY KEY, post TEXT, uid TEXT, body TEXT, t INTEGER, del INTEGER DEFAULT 0)`,
   `CREATE INDEX IF NOT EXISTS brd_posts_b ON brd_posts(board, del, t)`, `CREATE INDEX IF NOT EXISTS brd_cmts_p ON brd_cmts(post, t)`
 ];
-const BRD_DEF = [['b_notice', '전사 공지', 'notice', 'adm'], ['b_safety', '안전 · 보안 공지', 'notice', 'adm'], ['b_dept', '부서 게시판', 'dept', 'all'], ['b_free', '자유 게시판', 'free', 'all']];
+const BRD_DEF = [['b_notice', '전사 공지', 'notice', 'adm'], ['b_safety', '안전 · 보안 공지', 'notice', 'adm'], ['b_dept', '부서 게시판', 'dept', 'all'], ['b_event', '경조사', 'free', 'all'], ['b_free', '자유 게시판', 'free', 'all']];
 async function schema(db) {
   if (G.ok) return;
   let v = null; try { v = await db.prepare(`SELECT v FROM meta WHERE k='ver'`).first(); } catch (e) { v = null; }
@@ -751,6 +752,7 @@ async function seedHR(R, o) {
     bp(6, 'b_dept', 'P01', 26, '영업기획팀 주간 회의 자료(12월 2주)', [P('주간 예약률과 프로모션 진행 현황을 정리하였습니다. 회의 전 열람 부탁드립니다.')], { v: 6, cm: [['P02', '동남아 노선 수치 추가하였습니다.']] });
     bp(7, 'b_dept', 'P04', 40, '운항통제실 야간 근무 인수인계 양식 변경', [P('인수인계 항목에 「기상 특보」 · 「NOTAM 변경」 칸이 추가되었습니다.')], { v: 5 });
     bp(8, 'b_free', 'P03', 8, '사내 송년회 장소 추천 받습니다', [P('30명 내외, 본사 근처 추천 부탁드립니다.')], { v: 31, cm: [['P02', '을지로 쪽 한식당 괜찮았습니다.'], ['P18', '예약은 인사팀에서 도와드리겠습니다.']] });
+    bp(10, 'b_event', 'P18', 14, '[결혼] 영업기획팀 이서준 파트장', [P('영업기획팀 이서준 파트장이 이번 주 토요일 결혼합니다. 축하 부탁드립니다.'), P('장소: 서울 시내 예식장(상세는 인사팀 문의)')], { v: 58, cm: [['P01', '진심으로 축하합니다!']] });
     bp(9, 'b_free', 'P29', 70, '(사내 동호회) 등산 모임 회원 모집', [P('매월 셋째 주 토요일, 초보도 환영합니다.')], { v: 22 }); }
   /* 7. 권한: 가상 직원에게 시연용 권한(인사팀 과장 = 인사 · 근태 · 급여 작성, 경영지원본부장 = 급여 책임, 운항관리사 = 승무원 스케줄) */
   [['hr', 3, 'P18'], ['att', 4, 'P18'], ['pay', 3, 'P18'], ['pay', 4, 'P22'], ['crew', 3, 'P05'], ['crew', 4, 'P04'], ['doc', 3, 'P18']].forEach(([sys, lvl, x]) => q.push(db.prepare(`INSERT INTO acl(id, sys, lvl, wk, who, scope, depts, by_uid, ok_uid, t, u) VALUES(?,?,?,'u',?,'all','',?,?,?,?) ON CONFLICT(sys, wk, who) DO NOTHING`).bind('demo_' + rid('ac', 6), sys, lvl, B(x), me.id, me.id, t0, t0)));
@@ -765,7 +767,7 @@ async function unseedHR(db) {
     db.prepare(`DELETE FROM hr_moves WHERE uid IN ${DU} OR ${dd('id')}`), db.prepare(`DELETE FROM hr_emp WHERE uid IN ${DU}`),
     db.prepare(`DELETE FROM ctr_steps WHERE ${dd('doc')}`), db.prepare(`DELETE FROM ctr_cc WHERE ${dd('doc')}`), db.prepare(`DELETE FROM ctr_log WHERE ${dd('doc')}`), db.prepare(`DELETE FROM ctr_docs WHERE ${dd('id')}`),
     db.prepare(`DELETE FROM res_books WHERE ${dd('item')} OR uid IN ${DU}`), db.prepare(`DELETE FROM res_items WHERE ${dd('id')}`),
-    db.prepare(`DELETE FROM brd_cmts WHERE ${dd('post')} OR uid IN ${DU}`), db.prepare(`DELETE FROM brd_reads WHERE ${dd('post')} OR uid IN ${DU}`), db.prepare(`DELETE FROM gw_blobs WHERE fid IN (SELECT id FROM gw_files WHERE substr(own,1,9)='brd:demo_')`), db.prepare(`DELETE FROM gw_files WHERE substr(own,1,9)='brd:demo_'`), db.prepare(`DELETE FROM brd_posts WHERE ${dd('id')}`),
+    db.prepare(`DELETE FROM brd_cmts WHERE ${dd('post')} OR uid IN ${DU}`), db.prepare(`DELETE FROM brd_likes WHERE ${dd('post')} OR uid IN ${DU}`), db.prepare(`DELETE FROM brd_reads WHERE ${dd('post')} OR uid IN ${DU}`), db.prepare(`DELETE FROM gw_blobs WHERE fid IN (SELECT id FROM gw_files WHERE substr(own,1,9)='brd:demo_')`), db.prepare(`DELETE FROM gw_files WHERE substr(own,1,9)='brd:demo_'`), db.prepare(`DELETE FROM brd_posts WHERE ${dd('id')}`),
     db.prepare(`DELETE FROM doc_vers WHERE ${dd('page')}`), db.prepare(`DELETE FROM doc_reads WHERE ${dd('page')} OR uid IN ${DU}`), db.prepare(`DELETE FROM doc_dl WHERE ${dd('page')}`), db.prepare(`DELETE FROM doc_locks WHERE ${dd('page')}`), db.prepare(`DELETE FROM doc_pages WHERE ${dd('id')}`),
     db.prepare(`DELETE FROM gw_blobs WHERE fid IN (SELECT id FROM gw_files WHERE substr(own,1,9)='doc:demo_')`), db.prepare(`DELETE FROM gw_files WHERE substr(own,1,9)='doc:demo_'`),
     db.prepare(`DELETE FROM gw_circ WHERE uid IN ${DU} OR by_uid IN ${DU}`), db.prepare(`DELETE FROM gw_post WHERE uid IN ${DU} OR act_uid IN ${DU}`), db.prepare(`DELETE FROM gw_cmts WHERE uid IN ${DU}`),
@@ -2906,12 +2908,13 @@ async function brdApi(R) {
   const p = R.path, m = R.m, db = R.db, u = R.me, b = R.body || {}, q = R.url.searchParams, t = now(), adm = u.role === 'A' || !!u.mk;
   const td = await today(db), live = x => x.pin && (!x.pin_until || x.pin_until >= td);
   const deptOk = `(bd.kind<>'dept' OR ?=1 OR p.dept=?)`;   // 부서 게시판은 같은 부서 글만(관리자는 전부)
-  const rowOut = (x, rd) => ({ id: x.id, board: x.board, ttl: x.ttl, by: x.by_uid, dept: x.dept || '', t: x.t, u: x.u, pin: live(x) ? 1 : 0, pinUntil: x.pin_until || '', imp: x.imp ? 1 : 0, cmts: x.cmts || 0, views: x.views || 0, nf: x.nf || 0, read: rd ? 1 : 0 });
+  const pubOk = `(p.by_uid=? OR ?=1 OR bd.mgr LIKE ? OR (p.pub<=? AND (p.end_d='' OR p.end_d>=?)))`, pubA = () => [u.id, adm ? 1 : 0, '%"' + u.id + '"%', t, td];   // 예약 게시 · 게시 기간: 작성자 · 담당자 · 관리자는 미리 봄
+  const rowOut = (x, rd) => ({ id: x.id, board: x.board, ttl: x.ttl, by: x.by_uid, dept: x.dept || '', t: x.pub > x.t ? x.pub : x.t, u: x.u, pin: live(x) ? 1 : 0, pinUntil: x.pin_until || '', imp: x.imp ? 1 : 0, cmts: x.cmts || 0, views: x.views || 0, nf: x.nf || 0, likes: x.likes || 0, pub: x.pub || 0, endD: x.end_d || '', pop: x.pop ? 1 : 0, sched: x.pub > t ? 1 : 0, ended: x.end_d && x.end_d < td ? 1 : 0, read: rd ? 1 : 0 });
   /* 게시판 목록(안 읽은 글 수) */
   if (p[1] === 'boards') {
     if (!p[2] && m === 'GET') {
       const B = (await db.prepare(`SELECT * FROM brd_boards WHERE del=0 ORDER BY ord, nm`).all()).results || [], out = [];
-      for (const bd of B) { const c = await brdCan(R, null, bd), n = await db.prepare(`SELECT COUNT(*) AS n, SUM(CASE WHEN r.uid IS NULL THEN 1 ELSE 0 END) AS un FROM brd_posts p JOIN brd_boards bd ON bd.id=p.board LEFT JOIN brd_reads r ON r.post=p.id AND r.uid=? WHERE p.board=? AND p.del=0 AND p.t>? AND ${deptOk}`).bind(u.id, bd.id, t - 30 * 864e5, adm ? 1 : 0, u.dept || '').first();
+      for (const bd of B) { const c = await brdCan(R, null, bd), n = await db.prepare(`SELECT COUNT(*) AS n, SUM(CASE WHEN r.uid IS NULL THEN 1 ELSE 0 END) AS un FROM brd_posts p JOIN brd_boards bd ON bd.id=p.board LEFT JOIN brd_reads r ON r.post=p.id AND r.uid=? WHERE p.board=? AND p.del=0 AND p.t>? AND ${deptOk} AND ${pubOk}`).bind(u.id, bd.id, t - 30 * 864e5, adm ? 1 : 0, u.dept || '', ...pubA()).first();
         out.push({ id: bd.id, nm: bd.nm, kind: bd.kind, wr: bd.wr, mgr: jp(bd.mgr, []) || [], cmt: bd.cmt ? 1 : 0, ord: bd.ord || 0, n30: n.n || 0, unread: n.un || 0, can: { write: c.write ? 1 : 0, mgr: c.mgr ? 1 : 0 } }); }
       return J({ ok: true, rows: out, can: { admin: adm ? 1 : 0 } });
     }
@@ -2929,20 +2932,20 @@ async function brdApi(R) {
   }
   /* 홈: 최근 공지 · 안 읽은 필독 */
   if (p[1] === 'home' && m === 'GET') {
-    const R1 = (await db.prepare(`SELECT p.*, bd.nm AS bnm, r.uid AS rd FROM brd_posts p JOIN brd_boards bd ON bd.id=p.board AND bd.del=0 LEFT JOIN brd_reads r ON r.post=p.id AND r.uid=? WHERE p.del=0 AND bd.kind='notice' ORDER BY p.t DESC LIMIT 5`).bind(u.id).all()).results || [];
-    const R2 = (await db.prepare(`SELECT p.*, bd.nm AS bnm FROM brd_posts p JOIN brd_boards bd ON bd.id=p.board AND bd.del=0 WHERE p.del=0 AND p.pin=1 AND (p.pin_until='' OR p.pin_until>=?) AND ${deptOk} AND NOT EXISTS (SELECT 1 FROM brd_reads r WHERE r.post=p.id AND r.uid=?) ORDER BY p.t DESC LIMIT 20`).bind(td, adm ? 1 : 0, u.dept || '', u.id).all()).results || [];
+    const R1 = (await db.prepare(`SELECT p.*, bd.nm AS bnm, r.uid AS rd FROM brd_posts p JOIN brd_boards bd ON bd.id=p.board AND bd.del=0 LEFT JOIN brd_reads r ON r.post=p.id AND r.uid=? WHERE p.del=0 AND bd.kind='notice' AND p.pub<=? AND (p.end_d='' OR p.end_d>=?) ORDER BY MAX(p.t, p.pub) DESC LIMIT 5`).bind(u.id, t, td).all()).results || [];
+    const R2 = (await db.prepare(`SELECT p.*, bd.nm AS bnm FROM brd_posts p JOIN brd_boards bd ON bd.id=p.board AND bd.del=0 WHERE p.del=0 AND (p.pin=1 AND (p.pin_until='' OR p.pin_until>=?) OR p.pop=1) AND p.pub<=? AND (p.end_d='' OR p.end_d>=?) AND ${deptOk} AND NOT EXISTS (SELECT 1 FROM brd_reads r WHERE r.post=p.id AND r.uid=?) ORDER BY p.pop DESC, MAX(p.t, p.pub) DESC LIMIT 20`).bind(td, t, td, adm ? 1 : 0, u.dept || '', u.id).all()).results || [];
     return J({ ok: true, notice: R1.map(x => Object.assign(rowOut(x, x.rd), { bnm: x.bnm })), must: R2.map(x => Object.assign(rowOut(x, 0), { bnm: x.bnm })) });
   }
   if (p[1] !== 'posts') return NF();
   /* 목록 */
   if (!p[2] && m === 'GET') {
     const bd = await brdBoard(db, str(q.get('board'), 40)); if (!bd) return NF(); const c = await brdCan(R, null, bd);
-    const kw = str(q.get('q'), 40), pg = Math.max(0, Math.min(200, parseInt(q.get('p'), 10) || 0)), N = 20, w = [`p.board=?`, `p.del=0`, deptOk], a = [bd.id, adm ? 1 : 0, u.dept || ''];
+    const kw = str(q.get('q'), 40), pg = Math.max(0, Math.min(200, parseInt(q.get('p'), 10) || 0)), N = 20, w = [`p.board=?`, `p.del=0`, deptOk, pubOk], a = [bd.id, adm ? 1 : 0, u.dept || '', ...pubA()];
     if (kw) { w.push(`(p.ttl LIKE ? ESCAPE '\\' OR x.nm LIKE ? ESCAPE '\\')`); const k = '%' + kw.replace(/[\\%_]/g, s => '\\' + s) + '%'; a.push(k, k); }
     const base = `FROM brd_posts p JOIN brd_boards bd ON bd.id=p.board LEFT JOIN users x ON x.id=p.by_uid WHERE ${w.join(' AND ')}`;
     const tot = (await db.prepare(`SELECT COUNT(*) AS n ${base}`).bind(...a).first()).n || 0;
-    const pins = pg || kw ? [] : (await db.prepare(`SELECT p.*, r.uid AS rd ${base} AND p.pin=1 AND (p.pin_until='' OR p.pin_until>=?) ORDER BY p.t DESC LIMIT 10`.replace('FROM brd_posts p', 'FROM brd_posts p LEFT JOIN brd_reads r ON r.post=p.id AND r.uid=?')).bind(u.id, ...a, td).all()).results || [];
-    const rows = (await db.prepare(`SELECT p.*, r.uid AS rd ${base.replace('FROM brd_posts p', 'FROM brd_posts p LEFT JOIN brd_reads r ON r.post=p.id AND r.uid=?')} ORDER BY p.t DESC LIMIT ? OFFSET ?`).bind(u.id, ...a, N, pg * N).all()).results || [];
+    const pins = pg || kw ? [] : (await db.prepare(`SELECT p.*, r.uid AS rd ${base} AND p.pin=1 AND (p.pin_until='' OR p.pin_until>=?) AND p.pub<=? ORDER BY MAX(p.t, p.pub) DESC LIMIT 10`.replace('FROM brd_posts p', 'FROM brd_posts p LEFT JOIN brd_reads r ON r.post=p.id AND r.uid=?')).bind(u.id, ...a, td, t).all()).results || [];
+    const rows = (await db.prepare(`SELECT p.*, r.uid AS rd ${base.replace('FROM brd_posts p', 'FROM brd_posts p LEFT JOIN brd_reads r ON r.post=p.id AND r.uid=?')} ORDER BY MAX(p.t, p.pub) DESC LIMIT ? OFFSET ?`).bind(u.id, ...a, N, pg * N).all()).results || [];
     return J({ ok: true, board: { id: bd.id, nm: bd.nm, kind: bd.kind }, pins: pins.map(x => rowOut(x, x.rd)), rows: rows.map(x => rowOut(x, x.rd)), total: tot, page: pg, per: N, can: { write: c.write ? 1 : 0, mgr: c.mgr ? 1 : 0 } });
   }
   /* 등록 */
@@ -2950,26 +2953,32 @@ async function brdApi(R) {
     const ttl = str(b.ttl, 120); if (!ttl) return [null, '제목을 입력해 주세요.']; const body = gwRich(b.body == null ? { b: [] } : b.body); if (!body) return [null, '본문 형식이 올바르지 않습니다.'];
     if (JSON.stringify(body).length > 60000) return [null, '본문은 최대 40,000자까지 입력할 수 있습니다.'];
     const c = await brdCan(R, cur, bd), pin = b.pin ? 1 : 0, pu = str(b.pinUntil, 10); if (pin && !c.mgr) return [null, '필독 지정은 게시판 담당자 · 관리자만 할 수 있습니다.']; if (pu && !dOk(pu)) return [null, '필독 기한은 날짜(YYYY-MM-DD)로 입력해 주세요.'];
-    return [{ ttl, body: JSON.stringify(body), pin, pu: pin ? pu : '', imp: b.imp ? 1 : 0 }, ''];
+    const pop = b.pop ? 1 : 0; if (pop && !c.mgr) return [null, '팝업 공지는 게시판 담당자 · 관리자만 지정할 수 있습니다.'];
+    const ed = str(b.endD, 10); if (ed && !dOk(ed)) return [null, '게시 종료일은 날짜(YYYY-MM-DD)로 입력해 주세요.']; if (ed && ed < td) return [null, '게시 종료일은 오늘 이후로 입력해 주세요.'];
+    let pub = Number(b.pub) || 0; if (pub && (!Number.isFinite(pub) || pub > t + 90 * 864e5)) return [null, '예약 게시는 90일 이내로 지정해 주세요.']; if (cur && (cur.pub || 0) <= t) pub = cur.pub || 0; else if (pub <= t) pub = 0;   // 이미 게시된 글은 게시 시각을 바꾸지 않음
+    if (pub && ed && new Date(pub + 9 * 3600e3).toISOString().slice(0, 10) > ed) return [null, '게시 종료일이 예약 게시일보다 빠릅니다.'];
+    return [{ ttl, body: JSON.stringify(body), pin, pu: pin ? pu : '', imp: b.imp ? 1 : 0, pub, ed, pop }, ''];
   };
   if (!p[2] && m === 'POST') {
     const bd = await brdBoard(db, str(b.board, 40)); if (!bd) return NF(); const c = await brdCan(R, null, bd); if (!c.write) return E(bd.wr === 'adm' ? '이 게시판은 게시판 담당자 · 관리자만 작성할 수 있습니다.' : '게시글을 작성할 권한이 없습니다.', 403);
     if ((await db.prepare(`SELECT COUNT(*) AS n FROM brd_posts WHERE by_uid=? AND t>?`).bind(u.id, t - 3600e3).first()).n >= 30) return E('게시글은 1시간에 최대 30건까지 등록할 수 있습니다.', 429);
     const [v, e] = await parse(bd, null); if (!v) return E(e); const id = rid('bp'), ids = [...new Set((Array.isArray(b.files) ? b.files : []).map(x => str(x, 40)).filter(Boolean))].slice(0, 20);
-    const st = [db.prepare(`INSERT INTO brd_posts(id, board, dept, ttl, body, by_uid, pin, pin_until, imp, nf, t, u) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`).bind(id, bd.id, bd.kind === 'dept' ? (u.dept || '') : '', v.ttl, v.body, u.id, v.pin, v.pu, v.imp, 0, t, t),
+    const st = [db.prepare(`INSERT INTO brd_posts(id, board, dept, ttl, body, by_uid, pin, pin_until, imp, nf, pub, end_d, pop, t, u) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(id, bd.id, bd.kind === 'dept' ? (u.dept || '') : '', v.ttl, v.body, u.id, v.pin, v.pu, v.imp, 0, v.pub, v.ed, v.pop, t, t),
       db.prepare(`INSERT INTO brd_reads(post, uid, t) VALUES(?,?,?) ON CONFLICT DO NOTHING`).bind(id, u.id, t)];
     if (ids.length) st.push(db.prepare(`UPDATE gw_files SET own=? WHERE own=? AND by_uid=? AND del=0 AND id IN (${ids.map(() => '?').join(',')})`).bind('brd:' + id, 'tmp:' + u.id, u.id, ...ids));
     await db.batch(st); if (ids.length) await db.prepare(`UPDATE brd_posts SET nf=(SELECT COUNT(*) FROM gw_files WHERE own=? AND del=0) WHERE id=?`).bind('brd:' + id, id).run();
     await audit(R, 'brd_post', `${bd.nm} ${v.ttl}${v.pin ? ' 필독' : ''}`); return J({ ok: true, id });
   }
   const x = await db.prepare(`SELECT * FROM brd_posts WHERE id=? AND del=0`).bind(p[2]).first(); if (!x) return NF(); const bd = await brdBoard(db, x.board); if (!bd) return NF(); const c = await brdCan(R, x, bd); if (!c.read) return NF();
+  if (x.by_uid !== u.id && !c.mgr && (x.pub > t || (x.end_d && x.end_d < td))) return NF();   // 예약 게시 전 · 게시 종료 후에는 작성자 · 담당자만
   const files = async () => (await db.prepare(`SELECT id, nm, size FROM gw_files WHERE own=? AND del=0 ORDER BY t`).bind('brd:' + x.id).all()).results || [];
   if (!p[3] && m === 'GET') {
     const first = !(await db.prepare(`SELECT 1 AS y FROM brd_reads WHERE post=? AND uid=?`).bind(x.id, u.id).first());
     if (first) await db.batch([db.prepare(`INSERT INTO brd_reads(post, uid, t) VALUES(?,?,?) ON CONFLICT DO NOTHING`).bind(x.id, u.id, t), db.prepare(`UPDATE brd_posts SET views=views+1 WHERE id=?`).bind(x.id)]);
     const cm = (await db.prepare(`SELECT id, uid, body, t FROM brd_cmts WHERE post=? AND del=0 ORDER BY t LIMIT 300`).bind(x.id).all()).results || [];
     const nr = (await db.prepare(`SELECT COUNT(*) AS n FROM brd_reads WHERE post=?`).bind(x.id).first()).n || 0;
-    return J({ ok: true, post: Object.assign(rowOut(x, 1), { views: (x.views || 0) + (first ? 1 : 0), body: jp(x.body, { b: [] }), board: bd.id, bnm: bd.nm, kind: bd.kind, reads: nr }), files: await files(), cmts: cm.map(k => ({ id: k.id, uid: k.uid, x: k.body, t: k.t, mine: k.uid === u.id ? 1 : 0 })), can: { edit: c.edit ? 1 : 0, mgr: c.mgr ? 1 : 0, cmt: c.cmt ? 1 : 0, reads: (c.mgr || x.by_uid === u.id) ? 1 : 0 } });
+    const lk = !!(await db.prepare(`SELECT 1 AS y FROM brd_likes WHERE post=? AND uid=?`).bind(x.id, u.id).first());
+    return J({ ok: true, post: Object.assign(rowOut(x, 1), { views: (x.views || 0) + (first ? 1 : 0), body: jp(x.body, { b: [] }), board: bd.id, bnm: bd.nm, kind: bd.kind, reads: nr, liked: lk ? 1 : 0 }), files: await files(), cmts: cm.map(k => ({ id: k.id, uid: k.uid, x: k.body, t: k.t, mine: k.uid === u.id ? 1 : 0 })), can: { edit: c.edit ? 1 : 0, mgr: c.mgr ? 1 : 0, cmt: c.cmt ? 1 : 0, reads: (c.mgr || x.by_uid === u.id) ? 1 : 0 } });
   }
   if (p[3] === 'reads' && m === 'GET') {
     if (!c.mgr && x.by_uid !== u.id) return E('열람 현황은 작성자 · 게시판 담당자만 볼 수 있습니다.', 403);
@@ -2978,6 +2987,11 @@ async function brdApi(R) {
     return J({ ok: true, read: rd, unread: aud.map(y => y.id).filter(id => !rs.has(id)) });
   }
   if (m !== 'POST') return NF();
+  if (p[3] === 'like') {   // 좋아요: 누르면 켜고, 다시 누르면 끔
+    if (u.role === 'V') return E('조회 전용 사용자는 좋아요를 누를 수 없습니다.', 403); const on = !!(await db.prepare(`SELECT 1 AS y FROM brd_likes WHERE post=? AND uid=?`).bind(x.id, u.id).first());
+    await db.batch([on ? db.prepare(`DELETE FROM brd_likes WHERE post=? AND uid=?`).bind(x.id, u.id) : db.prepare(`INSERT INTO brd_likes(post, uid, t) VALUES(?,?,?) ON CONFLICT DO NOTHING`).bind(x.id, u.id, t), db.prepare(`UPDATE brd_posts SET likes=(SELECT COUNT(*) FROM brd_likes WHERE post=?) WHERE id=?`).bind(x.id, x.id)]);
+    return J({ ok: true, liked: on ? 0 : 1, likes: (await db.prepare(`SELECT likes FROM brd_posts WHERE id=?`).bind(x.id).first()).likes });
+  }
   if (p[3] === 'cmt') {
     if (p[4] && p[5] === 'del') { const k = await db.prepare(`SELECT * FROM brd_cmts WHERE id=? AND post=? AND del=0`).bind(p[4], x.id).first(); if (!k) return NF(); if (k.uid !== u.id && !c.mgr) return E('본인 댓글만 삭제할 수 있습니다.', 403);
       await db.batch([db.prepare(`UPDATE brd_cmts SET del=1 WHERE id=?`).bind(k.id), db.prepare(`UPDATE brd_posts SET cmts=(SELECT COUNT(*) FROM brd_cmts WHERE post=? AND del=0) WHERE id=?`).bind(x.id, x.id)]); return J({ ok: true }); }
@@ -2996,8 +3010,8 @@ async function brdApi(R) {
     await db.prepare(`UPDATE brd_posts SET nf=(SELECT COUNT(*) FROM gw_files WHERE own=? AND del=0), u=? WHERE id=?`).bind('brd:' + x.id, t, x.id).run(); return J({ ok: true, files: await files() });
   }
   if (!p[3]) {   // 수정 — 다른 사람이 먼저 고쳤으면(u가 다르면) 되돌림
-    const [v, e] = await parse(bd, x); if (!v) return E(e); if (!c.mgr && v.pin !== (x.pin ? 1 : 0)) return E('필독 지정은 게시판 담당자 · 관리자만 할 수 있습니다.');
-    const r = await db.prepare(`UPDATE brd_posts SET ttl=?, body=?, pin=?, pin_until=?, imp=?, u=? WHERE id=? AND u=? AND del=0`).bind(v.ttl, v.body, v.pin, v.pu, v.imp, t, x.id, Number(b.u) || 0).run();
+    const [v, e] = await parse(bd, x); if (!v) return E(e);
+    const r = await db.prepare(`UPDATE brd_posts SET ttl=?, body=?, pin=?, pin_until=?, imp=?, pub=?, end_d=?, pop=?, u=? WHERE id=? AND u=? AND del=0`).bind(v.ttl, v.body, v.pin, v.pu, v.imp, v.pub, v.ed, v.pop, t, x.id, Number(b.u) || 0).run();
     if (!r.meta.changes) return E('다른 사용자가 먼저 수정하였습니다. 새로 고침 후 다시 시도해 주세요.', 409); await audit(R, 'brd_post_edit', `${bd.nm} ${v.ttl}`); return J({ ok: true });
   }
   return NF();

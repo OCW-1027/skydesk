@@ -29,7 +29,7 @@ const doc = t => ({ b: [{ t: 'p', x: [t] }] }), ymd = d => new Date(Date.now() +
 [st, j] = await call(MK, 'GET', 'cfg'); ck(j.ver === 18, '표 판 18', j.ver);
 /* 기본 게시판 4개 */
 [st, j] = await call(A, 'GET', 'brd/boards'); const BD = Object.fromEntries((j.rows || []).map(r => [r.id, r]));
-ck(st === 200 && j.rows.length === 4 && BD.b_notice.can.write === 0 && BD.b_free.can.write === 1 && BD.b_dept.can.write === 1 && j.can.admin === 0, '기본 게시판 4개 · 공지는 직원이 못 씀', j);
+ck(st === 200 && j.rows.length === 5 && !!BD.b_event && BD.b_notice.can.write === 0 && BD.b_free.can.write === 1 && BD.b_dept.can.write === 1 && j.can.admin === 0, '기본 게시판 5개(경조사 포함) · 공지는 직원이 못 씀', j);
 /* 작성 권한 */
 const post = (U, board, ttl, x) => call(U, 'POST', 'brd/posts', Object.assign({ board, ttl, body: doc(ttl + ' 본문') }, x || {}));
 { const [s1] = await post(A, 'b_notice', '직원 공지'), [s2, r2] = await post(AD, 'b_notice', '전사 공지 1', { pin: 1, pinUntil: ymd(5), imp: 1 }), [s3] = await post(V, 'b_free', '조회 전용 글'), [s4] = await post(A, 'b_free', '필독 자유', { pin: 1 }), [s5] = await post(A, 'b_free', ''), [s6] = await post(AD, 'b_notice', '날짜 틀림', { pin: 1, pinUntil: '2026-13-40' }), [s7] = await post(A, 'nope', 'x');
@@ -68,4 +68,14 @@ const post = (U, board, ttl, x) => call(U, 'POST', 'brd/posts', Object.assign({ 
 /* 검색 · 쪽 */
 { for (let i = 0; i < 22; i++) await call(AD, 'POST', 'brd/posts', { board: 'b_free', ttl: '공지 테스트 ' + i, body: doc('') }); const [, p0] = await call(A, 'GET', 'brd/posts?board=b_free'), [, p1] = await call(A, 'GET', 'brd/posts?board=b_free&p=1'), [, q] = await call(A, 'GET', 'brd/posts?board=b_free&q=' + encodeURIComponent('테스트 1')), [, q2] = await call(A, 'GET', 'brd/posts?board=b_free&q=' + encodeURIComponent('관리자')), [, q3] = await call(A, 'GET', 'brd/posts?board=b_free&q=%25');
   ck(p0.rows.length === 20 && p1.rows.length === 2 && p0.total === 22 && q.rows.length === 11 && q2.total === 22 && q3.rows.length === 0, '목록 20건씩 · 제목 · 작성자 검색 · % 문자 그대로', [p0.total, p1.rows.length, q.rows.length, q2.rows.length, q3.rows.length]); }
+/* 좋아요 · 예약 게시 · 게시 기간 · 팝업 공지 */
+{ const [, f] = await post(A, 'b_event', '결혼합니다'), E1 = f.id; const [l1, r1] = await call(B, 'POST', `brd/posts/${E1}/like`), [l2, r2] = await call(A2, 'POST', `brd/posts/${E1}/like`), [l3, r3] = await call(B, 'POST', `brd/posts/${E1}/like`), [l4] = await call(V, 'POST', `brd/posts/${E1}/like`), [, g] = await call(A2, 'GET', 'brd/posts/' + E1);
+  ck(r1.liked === 1 && r2.likes === 2 && r3.liked === 0 && r3.likes === 1 && l4 === 403 && g.post.liked === 1 && g.post.likes === 1, '좋아요: 켜기 · 끄기 · 수 · 조회 전용 불가', [r1, r2, r3, l4, g.post.likes]); }
+{ const T = Date.now() + 3 * 864e5, [s1, r1] = await post(AD, 'b_notice', '예약 공지', { pub: T }), S1 = r1.id, [s2] = await post(AD, 'b_notice', '너무 먼 예약', { pub: Date.now() + 100 * 864e5 }), [s3] = await post(AD, 'b_notice', '종료일 틀림', { endD: ymd(-2) }), [s4] = await post(A, 'b_free', '팝업 시도', { pop: 1 });
+  const [, la] = await call(A2, 'GET', 'brd/posts?board=b_notice'), [ga] = await call(A2, 'GET', 'brd/posts/' + S1), [, lm] = await call(AD, 'GET', 'brd/posts?board=b_notice'), [, ha] = await call(A2, 'GET', 'brd/home');
+  ck(s1 === 200 && s2 === 400 && s3 === 400 && s4 === 400 && !la.rows.some(x => x.id === S1) && ga === 404 && lm.rows.find(x => x.id === S1).sched === 1 && !ha.notice.some(x => x.id === S1), '예약 게시: 직원에게는 게시 시각 전까지 안 보임 · 관리자는 「예약」으로 봄 · 90일 제한 · 팝업은 담당자만', [s1, s2, s3, s4, ga]);
+  sq.prepare(`UPDATE brd_posts SET pub=? WHERE id=?`).run(Date.now() - 1000, S1); const [, lb] = await call(A2, 'GET', 'brd/posts?board=b_notice'); ck(lb.rows.some(x => x.id === S1 && x.sched === 0), '예약 시각이 지나면 모두에게 보임', lb.rows.map(x => x.ttl));
+  const [, e] = await post(AD, 'b_notice', '기간 공지', { endD: ymd(1), pop: 1 }), [, h1] = await call(A2, 'GET', 'brd/home'); sq.prepare(`UPDATE brd_posts SET end_d=? WHERE id=?`).run(ymd(-1), e.id);
+  const [, lc] = await call(A2, 'GET', 'brd/posts?board=b_notice'), [gc] = await call(A2, 'GET', 'brd/posts/' + e.id), [gd, rd] = await call(AD, 'GET', 'brd/posts/' + e.id), [, h2] = await call(A2, 'GET', 'brd/home');
+  ck(h1.must[0].id === e.id && h1.must[0].pop === 1 && !lc.rows.some(x => x.id === e.id) && gc === 404 && gd === 200 && rd.post.ended === 1 && !h2.must.some(x => x.id === e.id), '게시 기간 · 팝업: 팝업 공지는 홈 필독 맨 앞 · 종료일이 지나면 직원에게 안 보임(작성자는 「게시 종료」로 봄)', [h1.must, gc, gd]); }
 console.log(`\n${OKN}건 통과, ${BAD.length}건 실패`); fs.unlinkSync(tmp); if (BAD.length) { console.log(BAD.join('\n')); process.exit(1); }

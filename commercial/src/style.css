@@ -2755,3 +2755,5 @@ button.ogc{font:inherit;color:inherit;text-align:left;cursor:pointer}button.ogc:
 .bdadm{width:100%;border-collapse:collapse;font-size:14px}.bdadm th{font-size:12px;color:#64748b;font-weight:600;text-align:center;padding:8px 10px;border-bottom:1px solid #e2e8f0;white-space:nowrap}
 .bdadm td{padding:10px;border-bottom:1px solid #eef2f6}.bdadm td:nth-child(2),.bdadm td:nth-child(5){text-align:center;white-space:nowrap}
 @media (max-width:700px){.bdadm thead{display:none}.bdadm tr{display:grid;grid-template-columns:1fr auto;border-bottom:1px solid #eef2f6;padding:8px 0}.bdadm td{border:0;padding:2px 8px}.bdadm td:nth-child(n+2):not(.bdadmb){font-size:12px;color:#64748b;text-align:left}.bdadm td.bdadmb{grid-row:1;grid-column:2}}
+.bdlike{display:flex;gap:10px;align-items:center;padding:4px 0 12px}.bdlike .btn.on{background:#fff1f2;border-color:#fda4af;color:#be123c}
+.bdpop h3{margin:6px 0 14px;font-size:18px;line-height:1.4;word-break:keep-all}

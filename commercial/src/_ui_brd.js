@@ -8,18 +8,19 @@ Object.assign(TX.ko,{'bd.ttl':'게시판','bd.new':'글쓰기','bd.adm':'게시�
   'bd.cmtPh':'댓글을 입력하세요','bd.cmtAdd':'댓글 등록','bd.cmtDel':'삭제','bd.noCmt':'이 게시판은 댓글을 사용하지 않습니다.','bd.prev':'이전','bd.next':'다음','bd.page':'{0} / {1}쪽','bd.upl':'업로드',
   'bd.k.notice':'공지','bd.k.dept':'부서','bd.k.free':'자유','bd.wr.adm':'담당자 · 관리자만 작성','bd.wr.all':'전 직원 작성','bd.cmtOn':'댓글 사용','bd.mgr':'담당자','bd.ord':'표시 순서','bd.addBoard':'게시판 등록',
   'bd.delBoard':'게시판 삭제','bd.delBoardQ':'이 게시판을 삭제하시겠습니까?','bd.nm':'게시판 이름','bd.kind':'종류','bd.wr':'작성 권한','bd.pickMgr':'담당자 지정','bd.mgrNone':'지정된 담당자가 없습니다.',
-  'bd.deptOnly':'같은 부서 직원만 열람합니다.','bd.until':'~{0}까지','bd.new1':'새 글','bd.n30':'최근 30일 {0}건'});
+  'bd.deptOnly':'같은 부서 직원만 열람합니다.','bd.like':'좋아요','bd.sched':'예약','bd.ended':'게시 종료','bd.f.pub':'예약 게시(비우면 바로 게시)','bd.f.end':'게시 종료일(비우면 계속)','bd.f.pop':'팝업 공지(홈 접속 시 창으로 표시)','bd.pop':'팝업 공지','bd.popHide':'오늘 하루 보지 않기','bd.popOpen':'자세히 보기','bd.pubAt':'{0} 게시 예정','bd.until':'~{0}까지','bd.new1':'새 글','bd.n30':'최근 30일 {0}건'});
 Object.assign(TX.en,{'bd.ttl':'Board','bd.new':'New post','bd.adm':'Manage boards','bd.q':'Search title or author','bd.must':'Must read','bd.imp':'Important','bd.views':'Views','bd.cmts':'Comments','bd.files':'Attachments',
   'bd.empty':'No posts.','bd.list':'List','bd.edit':'Edit','bd.del':'Delete','bd.delQ':'Delete this post?','bd.reads':'Read status','bd.readN':'Read {0}','bd.unreadN':'Unread {0}',
   'bd.f.board':'Board','bd.f.ttl':'Title','bd.f.body':'Body','bd.f.must':'Mark as must read','bd.f.until':'Must read until (blank = no end)','bd.f.imp':'Mark important','bd.save':'Post','bd.saveEd':'Save','bd.saved':'Posted.','bd.savedEd':'Saved.',
   'bd.cmtPh':'Write a comment','bd.cmtAdd':'Comment','bd.cmtDel':'Delete','bd.noCmt':'Comments are off for this board.','bd.prev':'Prev','bd.next':'Next','bd.page':'Page {0} of {1}','bd.upl':'Upload',
   'bd.k.notice':'Notice','bd.k.dept':'Department','bd.k.free':'Open','bd.wr.adm':'Managers and admins post','bd.wr.all':'Everyone posts','bd.cmtOn':'Allow comments','bd.mgr':'Managers','bd.ord':'Order','bd.addBoard':'Add board',
   'bd.delBoard':'Delete board','bd.delBoardQ':'Delete this board?','bd.nm':'Board name','bd.kind':'Type','bd.wr':'Who can post','bd.pickMgr':'Choose managers','bd.mgrNone':'No managers.',
-  'bd.deptOnly':'Only your department can read these posts.','bd.until':'until {0}','bd.new1':'New','bd.n30':'{0} in the last 30 days'});
+  'bd.deptOnly':'Only your department can read these posts.','bd.like':'Like','bd.sched':'Scheduled','bd.ended':'Ended','bd.f.pub':'Schedule (blank = post now)','bd.f.end':'End date (blank = no end)','bd.f.pop':'Pop-up notice (opens on home)','bd.pop':'Pop-up notice','bd.popHide':'Don’t show today','bd.popOpen':'Open','bd.pubAt':'Posts {0}','bd.until':'until {0}','bd.new1':'New','bd.n30':'{0} in the last 30 days'});
 const BD={boards:null,can:{},sel:'',view:'list',q:'',p:0,list:null,post:null,ed:null,seq:0};
 const bdT=t=>{if(!t)return '';const d=new Date(t),z=n=>String(n).padStart(2,'0'),td=new Date();return d.toDateString()===td.toDateString()?`${z(d.getHours())}:${z(d.getMinutes())}`:`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`;};
 const bdTf=t=>{if(!t)return '';const d=new Date(t),z=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`;};
 const bdNm=id=>{const u=apvU(id);return u?u.nm:'(알 수 없는 사용자)';},bdDept=id=>{const u=apvU(id);return u&&u.dept?u.dept:'';};
+const bdLoc=t=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`;};
 const bdB=id=>(BD.boards||[]).find(b=>b.id===id);
 async function bdOpen(){const side=$('bdSide');if(!side)return;if(!GS.on){side.hidden=true;$('bdMain').innerHTML=`<div class="gwempty"><p>${tx('gw.login')}</p><button class="btn pri" data-bd="login">${tx('gw.loginBtn')}</button></div>`;return;}
   side.hidden=false;await bdBoards();if(!BD.sel||!bdB(BD.sel))BD.sel=(BD.boards[0]||{}).id||'';bdSide();if(BD.view==='post'&&BD.post)bdDraw();else if(BD.view==='edit'&&BD.ed)bdDraw();else if(BD.view==='adm'&&BD.can.admin)bdDraw();else bdLoad();}
@@ -29,9 +30,9 @@ function bdSide(){const s=$('bdSide');if(!s)return;const W=(BD.boards||[]).some(
     ${BD.can.admin?`<h4>${tx('bd.adm')}</h4><button data-bd="adm" aria-current="${BD.view==='adm'}">${gwIc('book')}<span>${tx('bd.adm')}</span></button>`:''}</nav>`;}
 async function bdLoad(){const k=++BD.seq;BD.view='list';BD.list=null;bdDraw();if(!BD.sel){bdDraw();return;}
   const r=await gApi('GET',`brd/posts?board=${gE(BD.sel)}&p=${BD.p}${BD.q?'&q='+gE(BD.q):''}`);if(k!==BD.seq)return;BD.list=r.ok?r:{rows:[],pins:[],total:0,per:20,err:r.err||''};bdDraw();}
-function bdRow(r,pin){return `<div class="gwrow bdrow${r.read?'':' unread'}${pin?' pin':''}"><button class="gwrb" data-bd="open" data-id="${esc(r.id)}"><span class="gwrl">${pin?`<span class="gwpill p-rej">${tx('bd.must')}</span>`:r.imp?`<span class="gwpill p-run">${tx('bd.imp')}</span>`:r.read?'':`<span class="bddot" aria-label="${tx('bd.new1')}"></span>`}</span>
+function bdRow(r,pin){return `<div class="gwrow bdrow${r.read?'':' unread'}${pin?' pin':''}"><button class="gwrb" data-bd="open" data-id="${esc(r.id)}"><span class="gwrl">${r.sched?`<span class="gwpill p-tmp">${tx('bd.sched')}</span>`:r.ended?`<span class="gwpill p-wd">${tx('bd.ended')}</span>`:pin?`<span class="gwpill p-rej">${tx('bd.must')}</span>`:r.imp?`<span class="gwpill p-run">${tx('bd.imp')}</span>`:r.read?'':`<span class="bddot" aria-label="${tx('bd.new1')}"></span>`}</span>
   <span class="gwrm"><b>${esc(r.ttl)}${r.cmts?` <small class="bdcn">[${r.cmts}]</small>`:''}${r.nf?' <small aria-label="'+tx('bd.files')+'">📎</small>':''}</b><small>${esc(bdNm(r.by))}${bdDept(r.by)?' · '+esc(bdDept(r.by)):''}${pin&&r.pinUntil?' · '+tx('bd.until',esc(r.pinUntil)):''}</small></span>
-  <span class="gwrr"><small>${bdT(r.t)}</small><small>${tx('bd.views')} ${r.views||0}</small></span></button></div>`;}
+  <span class="gwrr"><small>${bdT(r.t)}</small><small>${tx('bd.views')} ${r.views||0}${r.likes?` · ♥ ${r.likes}`:''}</small></span></button></div>`;}
 function bdDraw(){const el=$('bdMain');if(!el)return;if(BD.view==='post')return bdPostDraw();if(BD.view==='edit')return bdEdDraw();if(BD.view==='adm')return bdAdmDraw();
   const b=bdB(BD.sel);$('bdTtl').textContent=b?b.nm:tx('bd.ttl');
   if(BD.barK!==BD.sel||!$('bdQ'))$('bdBar').innerHTML=`<input class="gwq bdq" id="bdQ" type="search" placeholder="${esc(tx('bd.q'))}" value="${esc(BD.q)}" aria-label="${esc(tx('bd.q'))}">${b&&b.can.write?`<button class="btn pri" data-bd="new">${tx('bd.new')}</button>`:''}`;BD.barK=BD.sel;
@@ -45,10 +46,11 @@ async function bdPost(id){BD.view='post';BD.post=null;bdDraw();const r=await gAp
 function bdPostDraw(){const el=$('bdMain'),D=BD.post;BD.barK='';$('bdBar').innerHTML=`<button class="btn" data-bd="back">${tx('bd.list')}</button>`;
   if(!D){$('bdTtl').textContent=tx('bd.ttl');el.innerHTML=`<div class="gwempty">${tx('gw.load')}</div>`;return;}
   const p=D.post,c=D.can,me=(GS.me||{}).id;$('bdTtl').textContent=p.bnm;
-  el.innerHTML=`<article class="bdpost"><header class="bdhd">${p.pin?`<span class="gwpill p-rej">${tx('bd.must')}</span>`:''}${p.imp?`<span class="gwpill p-run">${tx('bd.imp')}</span>`:''}<h3>${esc(p.ttl)}</h3>
+  el.innerHTML=`<article class="bdpost"><header class="bdhd">${p.sched?`<span class="gwpill p-tmp">${tx('bd.pubAt',bdTf(p.pub))}</span>`:''}${p.ended?`<span class="gwpill p-wd">${tx('bd.ended')}</span>`:''}${p.pop?`<span class="gwpill p-run">${tx('bd.pop')}</span>`:''}${p.pin?`<span class="gwpill p-rej">${tx('bd.must')}</span>`:''}${p.imp?`<span class="gwpill p-run">${tx('bd.imp')}</span>`:''}<h3>${esc(p.ttl)}</h3>
       <div class="bdmeta">${gwAv(p.by,'sm')}<b>${esc(bdNm(p.by))}</b><small>${esc(bdDept(p.by))}</small><small>${bdTf(p.t)}${p.u>p.t+60e3?' (수정 '+bdTf(p.u)+')':''}</small><small>${tx('bd.views')} ${p.views}</small>${p.pin&&p.pinUntil?`<small>${tx('bd.must')} ${tx('bd.until',esc(p.pinUntil))}</small>`:''}</div></header>
     <div class="ctacts">${c.edit?`<button class="btn" data-bd="edit">${tx('bd.edit')}</button><button class="btn warn" data-bd="del">${tx('bd.del')}</button>`:''}${c.reads?`<button class="btn" data-bd="reads">${tx('bd.reads')} · ${tx('bd.readN',p.reads)}</button>`:''}</div>
     <div class="wkrich bdbody">${wkRich(p.body)||''}</div>
+    <div class="bdlike"><button class="btn${p.liked?' on':''}" data-bd="like" aria-pressed="${p.liked?'true':'false'}">♥ ${tx('bd.like')} <b>${p.likes||0}</b></button>${p.endD&&!p.ended?`<small class="msg">${tx('bd.f.end').replace(/\(.*\)/,'')}: ${esc(p.endD)}</small>`:''}</div>
     ${D.files.length?`<section class="bdfiles"><h4>${tx('bd.files')}</h4><div class="gwfiles">${D.files.map(f=>`<a class="appl" href="/api/g/gw/files/${esc(f.id)}" target="_blank" rel="noopener">📎 ${esc(f.nm)} <small>${Math.max(1,Math.round(f.size/1024))} KB</small></a>`).join('')}</div></section>`:''}
     <section class="bdcmts"><h4>${tx('bd.cmts')} ${D.cmts.length}</h4><ul>${D.cmts.map(k=>`<li>${gwAv(k.uid,'sm')}<div><b>${esc(bdNm(k.uid))}</b> <small>${bdTf(k.t)}</small>${k.mine||c.mgr?` <button class="ctx" data-bd="cdel" data-id="${esc(k.id)}" aria-label="${tx('bd.cmtDel')}">×</button>`:''}<p>${esc(k.x)}</p></div></li>`).join('')}</ul>
       ${c.cmt?`<div class="bdcin"><textarea id="bdC" maxlength="1000" rows="2" placeholder="${esc(tx('bd.cmtPh'))}"></textarea><button class="btn pri" data-bd="cadd">${tx('bd.cmtAdd')}</button></div>`:bdB(p.board)&&!bdB(p.board).cmt?`<p class="msg">${tx('bd.noCmt')}</p>`:''}</section></article>`;}
@@ -58,8 +60,8 @@ async function bdReads(){const p=BD.post.post,r=await gApi('GET',`brd/posts/${gE
     el=>{el.querySelector('[data-bdd="x"]').onclick=()=>msgDlgX();});}
 /* ── 작성 · 수정 ── */
 function bdEdit(D){const b=bdB(BD.sel),W=(BD.boards||[]).filter(x=>x.can.write);if(!D&&!W.length)return;const p=D?D.post:null;
-  BD.ed={id:p?p.id:'',u:p?p.u:0,board:p?p.board:(b&&b.can.write?b.id:W[0].id),ttl:p?p.ttl:'',body:p?p.body:null,pin:p?!!p.pin:false,pu:p?p.pinUntil:'',imp:p?!!p.imp:false,files:D?D.files.slice():[],nf:[]};BD.view='edit';bdDraw();}
-function bdEdKeep(){const E=BD.ed;if(!E||!$('bdEt'))return;E.ttl=$('bdEt').value.trim();E.pin=!!($('bdEp')||{}).checked;E.pu=($('bdEu')||{}).value||'';E.imp=!!($('bdEi')||{}).checked;const ed=document.querySelector('#bdMain .sedarea');if(ed)E.body=sedBlocks(ed);}
+  BD.ed={id:p?p.id:'',u:p?p.u:0,board:p?p.board:(b&&b.can.write?b.id:W[0].id),ttl:p?p.ttl:'',body:p?p.body:null,pin:p?!!p.pin:false,pu:p?p.pinUntil:'',imp:p?!!p.imp:false,pub:p&&p.sched?p.pub:0,lockPub:!!(p&&!p.sched),endD:p?p.endD||'':'',pop:p?!!p.pop:false,files:D?D.files.slice():[],nf:[]};BD.view='edit';bdDraw();}
+function bdEdKeep(){const E=BD.ed;if(!E||!$('bdEt'))return;E.ttl=$('bdEt').value.trim();E.pin=!!($('bdEp')||{}).checked;E.pu=($('bdEu')||{}).value||'';E.imp=!!($('bdEi')||{}).checked;E.pop=!!($('bdEo')||{}).checked;E.endD=($('bdEd')||{}).value||'';const pv=($('bdEs')||{}).value;if($('bdEs'))E.pub=pv?new Date(pv).getTime()||0:0;const ed=document.querySelector('#bdMain .sedarea');if(ed)E.body=sedBlocks(ed);}
 function bdEdDraw(){const el=$('bdMain'),E=BD.ed,b=bdB(E.board)||{can:{}};BD.barK='';$('bdTtl').textContent=E.id?tx('bd.edit'):tx('bd.new');$('bdBar').innerHTML=`<button class="btn" data-bd="cancel">${tx('bd.list')}</button>`;
   const W=(BD.boards||[]).filter(x=>x.can.write);
   el.innerHTML=`<div class="ctform bdform">
@@ -67,6 +69,7 @@ function bdEdDraw(){const el=$('bdMain'),E=BD.ed,b=bdB(E.board)||{can:{}};BD.bar
     <label class="rqfld rqw"><span class="rqlb">${tx('bd.f.ttl')} <i class="apreq">필수</i></span><input id="bdEt" maxlength="120" value="${esc(E.ttl)}"></label>
     ${b.can.mgr?`<div class="ctrow"><label class="chk"><input type="checkbox" id="bdEp"${E.pin?' checked':''}>${tx('bd.f.must')}</label><label class="rqfld"><span class="rqlb">${tx('bd.f.until')}</span><input type="date" id="bdEu" value="${esc(E.pu||'')}"></label><label class="chk"><input type="checkbox" id="bdEi"${E.imp?' checked':''}>${tx('bd.f.imp')}</label></div>`
       :`<div class="ctrow"><label class="chk"><input type="checkbox" id="bdEi"${E.imp?' checked':''}>${tx('bd.f.imp')}</label></div>`}
+    <div class="ctrow">${E.lockPub?'':`<label class="rqfld"><span class="rqlb">${tx('bd.f.pub')}</span><input type="datetime-local" id="bdEs" step="300" value="${E.pub?bdLoc(E.pub):''}"></label>`}<label class="rqfld"><span class="rqlb">${tx('bd.f.end')}</span><input type="date" id="bdEd" value="${esc(E.endD||'')}"></label>${b.can.mgr?`<label class="chk"><input type="checkbox" id="bdEo"${E.pop?' checked':''}>${tx('bd.f.pop')}</label>`:''}</div>
     <div class="rqfld rqw">${sedHtml('bdbody',E.body&&E.body.b&&E.body.b.length?E.body:null,tx('bd.f.body'),{})}</div>
     <div class="rqfld rqw"><span class="rqlb">${tx('bd.files')} <small class="msg">최대 20개</small></span><div class="gwfiles">${E.files.concat(E.nf).map(f=>`<span class="appl">📎 ${esc(f.nm)} <small>${Math.max(1,Math.round((f.size||0)/1024))} KB</small> <button type="button" class="ctx" data-bd="fdel" data-id="${esc(f.id)}" aria-label="${tx('bd.del')}">×</button></span>`).join('')}
       <label class="btn sm">${tx('bd.upl')}<input type="file" id="bdFile" multiple hidden></label></div></div>
@@ -75,7 +78,7 @@ async function bdUpload(files){bdEdKeep();const E=BD.ed,m=$('bdEm');for(const f 
   m.textContent=`「${f.name}」 업로드 중…`;const b64=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.readAsDataURL(f);});const r=await gApi('POST','gw/files',{nm:f.name,b64});
   if(!r.ok){m.textContent=r.err||`「${f.name}」을(를) 업로드하지 못했습니다.`;continue;}E.nf.push({id:r.id,nm:r.nm,size:r.size});m.textContent='';}bdEdDraw();}
 async function bdSave(){bdEdKeep();const E=BD.ed,m=$('bdEm'),b=document.querySelector('[data-bd="esave"]');if(!E.ttl){m.textContent='제목을 입력해 주세요.';return;}if(b)b.disabled=true;
-  const body={board:E.board,ttl:E.ttl,body:E.body||{b:[]},pin:E.pin?1:0,pinUntil:E.pin?E.pu:'',imp:E.imp?1:0,u:E.u};if(!E.id)body.files=E.nf.map(x=>x.id);
+  const body={board:E.board,ttl:E.ttl,body:E.body||{b:[]},pin:E.pin?1:0,pinUntil:E.pin?E.pu:'',imp:E.imp?1:0,pub:E.pub||0,endD:E.endD||'',pop:E.pop?1:0,u:E.u};if(!E.id)body.files=E.nf.map(x=>x.id);
   const r=await gApi('POST',E.id?'brd/posts/'+gE(E.id):'brd/posts',body);if(!r.ok){if(b)b.disabled=false;m.textContent=r.err||'저장하지 못했습니다.';return;}const id=E.id||r.id;
   if(E.id&&E.nf.length){const f=await gApi('POST',`brd/posts/${gE(id)}/files`,{files:E.nf.map(x=>x.id)});if(!f.ok){if(b)b.disabled=false;m.textContent=f.err||'첨부 파일을 등록하지 못했습니다.';return;}}
   noticeMsg(tx(E.id?'bd.savedEd':'bd.saved'));BD.ed=null;BD.sel=E.board;bdPost(id);}
@@ -114,6 +117,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-bd]'
   if(k==='esave'){bdSave();return;}
   if(k==='del'){if(!await ask(tx('bd.delQ')))return;const r=await gApi('POST',`brd/posts/${gE(BD.post.post.id)}/del`,{});if(!r.ok){noticeMsg(r.err||'삭제하지 못했습니다.',1);return;}noticeMsg('삭제되었습니다.');BD.post=null;await bdBoards();bdSide();bdLoad();return;}
   if(k==='reads'){bdReads();return;}
+  if(k==='like'){b.disabled=true;const r=await gApi('POST',`brd/posts/${gE(BD.post.post.id)}/like`,{});b.disabled=false;if(!r.ok){noticeMsg(r.err||'처리하지 못했습니다.',1);return;}Object.assign(BD.post.post,{liked:r.liked,likes:r.likes});bdPostDraw();return;}
   if(k==='cadd'){const x=($('bdC')||{}).value||'';if(!x.trim())return;b.disabled=true;const r=await gApi('POST',`brd/posts/${gE(BD.post.post.id)}/cmt`,{x});b.disabled=false;if(!r.ok){noticeMsg(r.err||'댓글을 등록하지 못했습니다.',1);return;}bdPost(BD.post.post.id);return;}
   if(k==='cdel'){if(!await ask('이 댓글을 삭제하시겠습니까?'))return;const r=await gApi('POST',`brd/posts/${gE(BD.post.post.id)}/cmt/${gE(b.dataset.id)}/del`,{});if(!r.ok){noticeMsg(r.err||'삭제하지 못했습니다.',1);return;}bdPost(BD.post.post.id);return;}
   if(k==='badd'){bdBoardDlg('');return;}
@@ -121,4 +125,10 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-bd]'
   if(k==='bdel'){if(!await ask(tx('bd.delBoardQ')))return;const r=await gApi('POST',`brd/boards/${gE(b.dataset.id)}/del`,{});if(!r.ok){noticeMsg(r.err||'삭제하지 못했습니다.',1);return;}noticeMsg('삭제되었습니다.');await bdBoards();if(!bdB(BD.sel))BD.sel=(BD.boards[0]||{}).id||'';bdSide();bdAdmDraw();return;}});
 document.addEventListener('change',e=>{if(e.target.id==='bdFile'&&e.target.files.length)bdUpload([...e.target.files]);});
 document.addEventListener('input',e=>{if(e.target.id==='bdQ'){BD.q=e.target.value;BD.p=0;clearTimeout(BD.qt);BD.qt=setTimeout(bdLoad,250);}});
+/* 팝업 공지: 홈을 열 때 안 읽은 팝업 공지 한 건을 창으로(「오늘 하루 보지 않기」는 이 브라우저에만 저장) */
+function bdPopup(L){const P=(L||[]).filter(x=>x.pop);if(!P.length||!$('mgDlg')||!$('mgDlg').hidden)return;const day=new Date().toDateString();let hid={};try{hid=JSON.parse(localStorage.getItem('sd-bdpop')||'{}');}catch(e){}if(hid.d!==day)hid={d:day,ids:[]};
+  const x=P.find(p=>!hid.ids.includes(p.id));if(!x||BD.popShown===x.id)return;BD.popShown=x.id;
+  msgDlg(tx('bd.pop'),`<div class="bdpop" data-free="1"><p class="msg">${esc(x.bnm||'')} · ${esc(bdNm(x.by))} · ${bdTf(x.t)}</p><h3>${esc(x.ttl)}</h3><div class="ctdlgb"><button class="btn" data-bdp="hide">${tx('bd.popHide')}</button><button class="btn pri" data-bdp="open">${tx('bd.popOpen')}</button></div></div>`,el=>{
+    el.querySelector('[data-bdp="hide"]').onclick=()=>{hid.ids.push(x.id);try{localStorage.setItem('sd-bdpop',JSON.stringify(hid));}catch(e){}msgDlgX();};
+    el.querySelector('[data-bdp="open"]').onclick=()=>{msgDlgX();go('bd');setTimeout(()=>bdPost(x.id),200);};});}
 window.__bd={BD,bdOpen,bdPost};   // 시험용
