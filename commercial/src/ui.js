@@ -1073,7 +1073,7 @@ function popInit(){
 (function dlgGuard(){
   const isOv=t=>t&&t.nodeType===1&&t.id!=='cfm'&&!t.hasAttribute('data-free')&&(t.classList.contains('gdlg')||/Dlg$/.test(t.id||''));
   const FLD='input:not([type=hidden]):not([type=search]):not([readonly]):not([disabled]),textarea:not([readonly]):not([disabled]),[contenteditable="true"]';
-  const hasFld=ov=>[...ov.querySelectorAll(FLD)].some(x=>x.getClientRects().length&&!x.closest('[hidden]'));
+  const hasFld=ov=>!!ov.querySelector('[data-keep]')||[...ov.querySelectorAll(FLD)].some(x=>x.getClientRects().length&&!x.closest('[hidden]'));
   const openOv=()=>[...document.querySelectorAll('.gdlg,[id$="Dlg"]')].filter(x=>isOv(x)&&!x.hidden&&x.getClientRects().length).pop();
   function hint(ov){const b=ov.querySelector('.gbox,[role=dialog]')||ov.firstElementChild||ov;b.classList.remove('dlgshake');void b.offsetWidth;b.classList.add('dlgshake');
     let h=ov.querySelector(':scope > .dlghint');if(!h){h=document.createElement('div');h.className='dlghint';h.setAttribute('role','status');ov.appendChild(h);}
