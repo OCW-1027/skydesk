@@ -650,8 +650,8 @@ function renderTrash(){if(!$('trTbl'))return;const xs=trashList();$('trCount').t
 function runThin(manual){const r=thinSales(today());u().thinAt=today();if(r.removed)dirty();renderDataState();if(manual)$('thinMsg').textContent=r.removed?`오래된 기준일 기록 ${r.removed.toLocaleString()}건을 정리했습니다. 남은 기록 ${r.kept.toLocaleString()}건.`:'정리할 기록이 없습니다.';return r;}
 
 /* ── 작업 화면 탭 · 오른쪽 패널 · 보기 설정 ── */
-const PG={chart:'pgChart',todo:'pTodo',sched:'pSched',fleet:'pFleet',stn:'pStn',srp:'pSrp',skp:'pSkp',rtk:'pRtk',sft:'pSft',kpi:'pKpi',bud:'pBud',cfg:'pgCfg',itg:'pItg',adm:'pAdm',msg:'pgMsg',net:'pNet',slot:'pSlot',mkt:'pMkt',sup:'pSup',gpl:'pGpl',fare:'pFare',live:'pLive'};
-const GRP={home:['todo'],msg:['msg'],sal:['dash','entry','fare','gpl'],pln:['net','slot','mkt','sup'],ops:['chart','live'],tra:['stn','srp','skp','rtk','sft'],mgt:['kpi','bud'],ref:['sched','fleet','cfg','itg','adm']},gLast={};const grpOf=t=>{for(const g in GRP)if(GRP[g].includes(t))return g;return 'sal';},curPage=()=>!$('entry').hidden?'entry':!$('dash').hidden?'dash':curTab;let curTab='chart',lastSelD=null;
+const PG={chart:'pgChart',todo:'pTodo',sched:'pSched',fleet:'pFleet',stn:'pStn',srp:'pSrp',skp:'pSkp',rtk:'pRtk',sft:'pSft',kpi:'pKpi',bud:'pBud',cfg:'pgCfg',itg:'pItg',adm:'pAdm',msg:'pgMsg',net:'pNet',slot:'pSlot',mkt:'pMkt',sup:'pSup',gpl:'pGpl',fare:'pFare',live:'pLive',wk:'pWk'};
+const GRP={home:['todo'],msg:['msg'],wk:['wk'],sal:['dash','entry','fare','gpl'],pln:['net','slot','mkt','sup'],ops:['chart','live'],tra:['stn','srp','skp','rtk','sft'],mgt:['kpi','bud'],ref:['sched','fleet','cfg','itg','adm']},gLast={};const grpOf=t=>{for(const g in GRP)if(GRP[g].includes(t))return g;return 'sal';},curPage=()=>!$('entry').hidden?'entry':!$('dash').hidden?'dash':curTab;let curTab='chart',lastSelD=null;
 function showPage(t){for(const k in PG)$(PG[k]).hidden=k!==t;}
 function go(t){
   if(POP&&popNo(t)&&POPDONE){popMain(t);return;}
@@ -686,7 +686,8 @@ function go(t){
     else if(t==='cfg'){renderCfg();renderDataState();renderTrash();cfgDeptShow();}
     else if(t==='itg')renderItg();
     else if(t==='adm')renderAdm();
-    else if(t==='msg')msgOpen();}
+    else if(t==='msg')msgOpen();
+    else if(t==='wk')wkOpen();}
   syncTabs();histPush('');}
 /* ── 브라우저 「뒤로」: 화면 이동 · 도움말 · 영상을 방문 기록에 남겨, 뒤로 누르면 사이트를 나가지 않고 앞 화면으로 ── */
 const HIST={on:0,pop:0,skip:0,n:0,cur:null};

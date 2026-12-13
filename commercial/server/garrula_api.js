@@ -2236,10 +2236,30 @@ async function gwTodo(R) {
   try { o.doc = await docTodoN(R); } catch (e) { o.doc = 0; }   // 판 14: 확인이 필요한 문서
   o.n = Object.values(o).reduce((s, v) => s + v, 0); return o;
 }
+/* 판 14: 「할 일」 한 번에 — 결재 · 사후 보고 · 회람 · 수신 · 확인할 문서 · 스케줄 수령 확인 · 교대 요청 · 권한 승인. 하나가 실패해도 나머지는 보여 줌(빈 목록) */
+async function gwInbox(R) {
+  const db = R.db, u = R.me, t = now(), hd = await gwHeads(db, u.id), safe = async (fn, d) => { try { return await fn(); } catch (e) { return d; } }, all = async (sql, ...b) => (await db.prepare(sql).bind(...b).all()).results || [];
+  const brief = d => ({ id: d.id, no: d.dno, fnm: d.fnm, ttl: d.ttl, st: d.st, by: d.by_uid, dept: d.dept || '', t: d.t, u: d.u, cur: d.cur });
+  const apv = await safe(async () => u.role === 'V' ? [] : (await all(`SELECT d.* FROM apv_docs d WHERE ${APV_TODO} ORDER BY d.u LIMIT 50`, ...apvTodoB(u, t))).map(brief), []);
+  const post = await safe(async () => (await all(`SELECT g.no AS gno, g.act_uid, g.t AS gt, d.* FROM gw_post g JOIN apv_docs d ON d.id=g.doc WHERE g.uid=? AND g.ok_t=0 ORDER BY g.t LIMIT 50`, u.id)).map(r => Object.assign(brief(r), { by2: r.act_uid, at: r.gt })), []);
+  const circ = await safe(async () => (await all(`SELECT c.by_uid AS cby, c.t AS ct, d.* FROM gw_circ c JOIN apv_docs d ON d.id=c.doc WHERE c.uid=? AND c.read_t=0 ORDER BY c.t DESC LIMIT 50`, u.id)).map(r => Object.assign(brief(r), { from: r.cby, at: r.ct })), []);
+  const recv = await safe(async () => { const rows = await all(`SELECT r.id AS rid, r.dept AS rdept, r.st AS rst, r.owner, r.t AS rt, d.* FROM gw_recv r JOIN apv_docs d ON d.id=r.doc WHERE (r.st='acc' AND r.owner=?)${hd.length ? ` OR (r.st='new' AND r.dept IN (${hd.map(() => '?').join(',')}))` : ''} ORDER BY r.t LIMIT 50`, u.id, ...hd), mem = {};
+    for (const nm of [...new Set(rows.filter(r => r.rst === 'new').map(r => r.rdept))]) mem[nm] = (await all(`SELECT id, nm, ttl FROM users WHERE del=0 AND (bot=0 OR demo=1) AND dept=? ORDER BY nm LIMIT 60`, nm)).map(x => ({ id: x.id, nm: x.nm, ttl: x.ttl || '' }));
+    return rows.map(r => Object.assign(brief(r), { rid: r.rid, rdept: r.rdept, rst: r.rst, at: r.rt, mem: r.rst === 'new' ? mem[r.rdept] || [] : undefined })); }, []);
+  const doc = await safe(async () => { const X = await docCtx(R), S = (await all(`SELECT * FROM doc_spaces WHERE del=0`)).filter(sp => docCan(X, u, sp).read), nm = {}; S.forEach(sp => nm[sp.id] = sp.nm); if (!S.length) return [];
+    return (await all(`SELECT p.id, p.space, p.pub_ttl, p.ttl, p.pub_rev, p.pub_t FROM doc_pages p WHERE p.del=0 AND p.st='pub' AND p.ack=1 AND p.pub_rev>0 AND p.space IN (${S.map(() => '?').join(',')}) AND NOT EXISTS (SELECT 1 FROM doc_reads r WHERE r.page=p.id AND r.uid=? AND r.ack_rev>=p.pub_rev) ORDER BY p.pub_t DESC LIMIT 50`, ...S.map(x => x.id), u.id)).map(p => ({ id: p.id, space: nm[p.space] || '', ttl: p.pub_ttl || p.ttl, rev: p.pub_rev, at: p.pub_t })); }, []);
+  const ack = await safe(async () => (await all(`SELECT id, note, pos, s, e, st, kind FROM wk_duties WHERE uid=? AND src='crew' AND ref<>'' AND st IN ('pub','cancel') AND ack_t=0 AND e>? ORDER BY s LIMIT 90`, u.id, t - 30 * 864e5)).map(r => ({ id: r.id, code: r.note || '', pos: r.pos || '', s: r.s, e: r.e, st: r.st, kind: r.kind })), []);
+  const swap = await safe(async () => { const rows = await all(`SELECT * FROM cr_swaps WHERE b_uid=? AND st='req' ORDER BY t LIMIT 30`, u.id), D = {}, ids = [...new Set(rows.flatMap(x => [x.a_duty, x.b_duty]).filter(Boolean))];
+    if (ids.length) (await all(`SELECT id, note, pos, s, e FROM wk_duties WHERE id IN (${ids.map(() => '?').join(',')})`, ...ids)).forEach(r => D[r.id] = { code: r.note, pos: r.pos, s: r.s, e: r.e });
+    return rows.map(x => ({ id: x.id, from: x.a_uid, why: x.why || '', at: x.t, a: D[x.a_duty] || null, b: x.b_duty ? D[x.b_duty] || null : null })); }, []);
+  const o = await safe(() => gwTodo(R), {});
+  return J({ ok: true, t, apv, post, circ, recv, doc, ack, swap, acl: o.acl || 0, n: apv.length + post.length + circ.length + recv.length + doc.length + ack.length + swap.length + (o.acl || 0) });
+}
 async function gwApi(R) {
   const p = R.path, m = R.m, db = R.db, u = R.me, b = R.body || {}, q = R.url.searchParams, t = now();
   const docOf = async id => { const d = id ? await apvNow(db, id) : null; return d && await apvCanRead(R, d) ? d : null; }, onLine = async d => d.by_uid === u.id || !!(await db.prepare(`SELECT 1 AS x FROM apv_acts WHERE doc=? AND (uid=? OR act_uid=?) LIMIT 1`).bind(d.id, u.id, u.id).first());
   if (p[1] === 'todo' && m === 'GET') return J(Object.assign({ ok: true }, await gwTodo(R)));
+  if (p[1] === 'inbox' && m === 'GET') return gwInbox(R);   // 판 14: 「할 일」 화면 — 처리할 것 전부를 한 번에
   /* ── 양식(새 화면용) · 즐겨찾기 · 나의 결재선 ── */
   if (p[1] === 'forms' && m === 'GET') return J({ ok: true, forms: ((await db.prepare(`SELECT id, nm, spec, ord FROM apv_forms WHERE del=0 ORDER BY ord, nm`).all()).results || []).map(f => ({ id: f.id, nm: f.nm, spec: apvSpecOut(jp(f.spec, {})) })), favs: ((await db.prepare(`SELECT form FROM gw_favs WHERE uid=?`).bind(u.id).all()).results || []).map(x => x.form), sec: GW_SEC, keep: GW_KEEP, file: { max: GW_FMAX, n: GW_FN, ext: Object.keys(GW_MIME) } });
   if (p[1] === 'favs' && m === 'POST') { const f = await db.prepare(`SELECT id FROM apv_forms WHERE id=? AND del=0`).bind(str(b.form, 40)).first(); if (!f) return NF(); if (b.on) { if ((await db.prepare(`SELECT COUNT(*) AS n FROM gw_favs WHERE uid=?`).bind(u.id).first()).n >= 30) return E('즐겨찾기는 30개까지입니다.'); await db.prepare(`INSERT INTO gw_favs(uid, form) VALUES(?,?) ON CONFLICT DO NOTHING`).bind(u.id, f.id).run(); } else await db.prepare(`DELETE FROM gw_favs WHERE uid=? AND form=?`).bind(u.id, f.id).run(); return J({ ok: true }); }
