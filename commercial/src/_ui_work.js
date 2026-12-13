@@ -12,14 +12,17 @@ function wkBadge(n){const b=$('wkN');if(!b)return;b.hidden=!n;b.textContent=n>99
 async function wkPoll(){if(!GS.on||document.visibilityState!=='visible')return;const r=await gApi('GET','gw/todo');if(r.ok)wkBadge(r.n);}
 setInterval(wkPoll,60000);setTimeout(wkPoll,5000);
 function wkOpen(){wkRender();if(GS.on)wkLoad();}
-function wkAfter(){if(!$('pWk').hidden)wkLoad();else wkPoll();}
+function wkAfter(){if(!$('pWk').hidden)wkLoad();else wkPoll();if(typeof gwAfter==='function')gwAfter();}
 async function wkLoad(){if(!GS.on)return;const k=++WK.seq;WK.busy=1;wkRender();const r=await gApi('GET','gw/inbox');if(k!==WK.seq)return;WK.busy=0;
-  if(!r.ok){WK.err=r.err||'불러오지 못했습니다.';wkRender();return;}WK.err='';WK.d=r;wkBadge(r.n);wkRender();}
+  if(!r.ok){WK.err=r.err||'불러오지 못했습니다.';wkRender();return;}WK.err='';WK.d=r;wkBadge(r.n);wkRender();if(typeof gwSideSync==='function')gwSideSync();}
 /* 서식 있는 본문(서버가 정해진 덩어리만 받음) → HTML. 글은 모두 esc */
-function wkRuns(a){return (Array.isArray(a)?a:[a]).map(x=>{const s=typeof x==='string'?x:x&&x[0]||'',m=Array.isArray(x)?x[1]||'':'';let h=esc(s).replace(/\n/g,'<br>');if(m.includes('u'))h=`<u>${h}</u>`;if(m.includes('i'))h=`<i>${h}</i>`;if(m.includes('b'))h=`<b>${h}</b>`;return h;}).join('');}
-function wkRich(body){const B=body&&Array.isArray(body.b)?body.b:[];return B.map(k=>{const al=k.al==='c'?' class="al-c"':k.al==='r'?' class="al-r"':'';
+const WKC={R:'rxR',B:'rxB',G:'rxG',O:'rxO',M:'rxM'};   // 3.46.0 편집기: 색 · 크기 · 형광 · 취소선(서버 gwMk와 같은 글자)
+function wkRuns(a){return (Array.isArray(a)?a:[a]).map(x=>{const s=typeof x==='string'?x:x&&x[0]||'',m=Array.isArray(x)?x[1]||'':'';let h=esc(s).replace(/\n/g,'<br>');if(m.includes('s'))h=`<s>${h}</s>`;if(m.includes('u'))h=`<u>${h}</u>`;if(m.includes('i'))h=`<i>${h}</i>`;if(m.includes('b'))h=`<b>${h}</b>`;
+  const c=[...m].find(ch=>WKC[ch]),z=m.includes('L')?'rxL':m.includes('S')?'rxS':'';if(c||z)h=`<span class="${[c?WKC[c]:'',z].filter(Boolean).join(' ')}">${h}</span>`;if(m.includes('Y'))h=`<mark class="rxY">${h}</mark>`;return h;}).join('');}
+function wkList(k){const T=k.t,L=k.lv||[];let h='',d=-1;k.x.forEach((it,i)=>{const lv=Math.max(0,Math.min(L[i]||0,d+1));if(lv>d){while(d<lv){d++;h+=`<${T} class="lv${d}">`;}}else{h+='</li>';while(d>lv){h+=`</${T}></li>`;d--;}}h+=`<li>${wkRuns(it)}`;});h+='</li>';while(d>0){h+=`</${T}></li>`;d--;}return h+`</${T}>`;}
+function wkRich(body){const B=body&&Array.isArray(body.b)?body.b:[];return B.map(k=>{const cl=[k.al==='c'||k.al==='r'||k.al==='j'?'al-'+k.al:'',k.t==='p'&&k.ind?'ind'+k.ind:''].filter(Boolean).join(' '),al=cl?` class="${cl}"`:'';
   if(k.t==='p')return `<p${al}>${wkRuns(k.x)||'&nbsp;'}</p>`;if(k.t==='h1'||k.t==='h2'||k.t==='h3')return `<${k.t}${al}>${wkRuns(k.x)}</${k.t}>`;
-  if(k.t==='ul'||k.t==='ol')return `<${k.t}>${(k.x||[]).map(i=>`<li>${wkRuns(i)}</li>`).join('')}</${k.t}>`;
+  if(k.t==='ul'||k.t==='ol')return wkList(k);
   if(k.t==='tbl'){const R=k.x||[];return `<table>${R.map((r,i)=>`<tr>${r.map(c=>i===0&&k.hd?`<th>${wkRuns(c)}</th>`:`<td>${wkRuns(c)}</td>`).join('')}</tr>`).join('')}</table>`;}
   if(k.t==='hr')return '<hr>';return '';}).join('');}
 /* 한 줄 */

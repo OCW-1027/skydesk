@@ -80,7 +80,8 @@
   <nav class="tabs" id="tabs" role="tablist" aria-label="작업 화면">
     <button role="tab" data-tab="todo" data-g="home" id="tabTodo">홈<span class="tcnt" id="todoN" hidden></span></button>
     <button role="tab" data-tab="msg" data-g="msg" id="tabMsg">Garrula<span class="tcnt" id="msgN" hidden></span></button>
-    <button role="tab" data-tab="wk" data-g="wk" id="tabWk">결재함<span class="tcnt" id="wkN" hidden></span></button>
+    <button role="tab" data-tab="gw" data-g="wk" id="tabGw">홈</button>
+    <button role="tab" data-tab="wk" data-g="wk" id="tabWk">결재<span class="tcnt" id="wkN" hidden></span></button>
     <button role="tab" data-tab="rq" data-g="wk" id="tabRq">기안하기</button>
     <button role="tab" data-tab="dash" data-g="sal" id="dashBtn">영업 대시보드</button>
     <button role="tab" data-tab="entry" data-g="sal" id="tabEntry">예약 입력</button>
@@ -165,9 +166,12 @@
     <div class="hmkpi" id="hmKpi"></div>
     <div class="hmmain"><div class="hmcol"><div class="hmlist" id="tdGrid"></div><div class="hmlist hmact" id="hmAct"></div></div><div class="hmside" id="hmSide"></div></div>
   </section>
+  <section class="page" id="pGw" hidden><div class="gwpage" id="gwHome"></div></section>
   <section class="page" id="pWk" hidden>
-    <div class="wkpage"><div class="pghead wkhead"><h2>결재함</h2><span id="wkDate"></span><div class="wksum" id="wkSum"></div><div class="wkbar"><button class="btn" data-act="new">기안하기</button><button class="btn" data-act="deleg">부재 위임</button><button class="btn" data-act="reload">새로 고침</button></div></div>
-      <div id="wkMain"></div></div>
+    <div class="gwlay"><aside class="gwside" id="gwSide"></aside>
+      <div class="gwmain"><div class="gwhd"><h2 id="gwTtl">처리할 일</h2><span id="wkDate" class="msg"></span><div class="wksum" id="wkSum"></div><div class="wkbar"><button class="btn" data-act="deleg">부재 위임</button><button class="btn" data-act="reload">새로 고침</button></div></div>
+        <div class="gwtool" id="gwTool" hidden></div><div id="wkMain"></div><div id="gwList" hidden></div></div>
+      <div class="gwpv" id="gwPv" hidden></div></div>
   </section>
   <section class="page" id="pRq" hidden>
     <div class="wkpage"><div class="pghead wkhead"><h2>기안하기</h2><span class="msg">하려는 일을 고르면 필요한 칸만 나옵니다. 결재선은 조직도와 전결 규칙으로 자동으로 정해집니다.</span></div>

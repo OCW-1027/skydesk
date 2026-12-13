@@ -2174,14 +2174,17 @@ function gwNumKey(fields, k) { const i = k.indexOf('.'); if (i < 0) { const f = 
 function gwNumVal(vals, k) { const i = k.indexOf('.'); if (i < 0) return vals[k]; const v = vals[k.slice(0, i)]; return v && v.sum ? v.sum[k.slice(i + 1)] : undefined; }
 const gwQStr = q => { const a = q / 10000n, b = (q % 10000n).toString().padStart(4, '0').replace(/0+$/, ''); return b ? a + '.' + b : String(a); };
 /* 서식 있는 본문: HTML이 아니라 정해진 덩어리(문단 p · 제목 h1~h3 · 목록 ul/ol · 표 tbl · 구분선 hr)와 글 조각([글, 'biu' 가운데 표시])만 받음 — 화면은 글을 그대로 그리므로 끼워 넣기 공격이 성립하지 않음. → { b, n: 글자 수 } | null */
+/* 3.46.0 문서 편집기: 글자 표시 = b 굵게 · i 기울임 · u 밑줄 · s 취소선, 색 한 가지(R 빨강 · B 파랑 · G 초록 · O 주황 · M 회색), Y 형광, 크기 한 가지(L 크게 · S 작게). 정해진 글자만 남기고 겹치는 색 · 크기는 마지막 것 */
+function gwMk(m) { let c = '', z = '', o = ''; for (const ch of String(m).slice(0, 20)) { if ('biusY'.includes(ch)) { if (!o.includes(ch)) o += ch; } else if ('RBGOM'.includes(ch)) c = ch; else if ('LS'.includes(ch)) z = ch; } return [...(o + c + z)].sort().join(''); }
 function gwRich(v) {
   const B = v && typeof v === 'object' && Array.isArray(v.b) ? v.b : null; if (!B || B.length > 300) return null; const out = []; let size = 0;
   const runs = a => { if (typeof a === 'string') a = [a]; if (!Array.isArray(a) || a.length > 200) return null; const o = [];
-    for (const x of a) { let s, mk = ''; if (typeof x === 'string') s = x; else if (Array.isArray(x) && typeof x[0] === 'string' && (x[1] == null || typeof x[1] === 'string')) { s = x[0]; mk = [...new Set(x[1] || '')].filter(c => 'biu'.includes(c)).sort().join(''); } else return null;
+    for (const x of a) { let s, mk = ''; if (typeof x === 'string') s = x; else if (Array.isArray(x) && typeof x[0] === 'string' && (x[1] == null || typeof x[1] === 'string')) { s = x[0]; mk = gwMk(x[1] || ''); } else return null;
       s = s.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').slice(0, 4000); size += s.length; if (s) o.push(mk ? [s, mk] : s); } return o; };
   for (const k of B) { const t = k && typeof k === 'object' ? k.t : ''; let o;
-    if (t === 'p' || t === 'h1' || t === 'h2' || t === 'h3') { const x = runs(k.x == null ? [] : k.x); if (!x) return null; o = { t, x }; if (k.al === 'c' || k.al === 'r') o.al = k.al; }
-    else if (t === 'ul' || t === 'ol') { if (!Array.isArray(k.x) || !k.x.length || k.x.length > 100) return null; const it = []; for (const i of k.x) { const x = runs(i); if (!x) return null; it.push(x); } o = { t, x: it }; }
+    if (t === 'p' || t === 'h1' || t === 'h2' || t === 'h3') { const x = runs(k.x == null ? [] : k.x); if (!x) return null; o = { t, x }; if (k.al === 'c' || k.al === 'r' || k.al === 'j') o.al = k.al; if (t === 'p' && Number.isInteger(k.ind) && k.ind >= 1 && k.ind <= 4) o.ind = k.ind; }
+    else if (t === 'ul' || t === 'ol') { if (!Array.isArray(k.x) || !k.x.length || k.x.length > 100) return null; const it = []; for (const i of k.x) { const x = runs(i); if (!x) return null; it.push(x); } o = { t, x: it };
+      if (Array.isArray(k.lv)) { if (k.lv.length !== it.length || !k.lv.every(n => Number.isInteger(n) && n >= 0 && n <= 3)) return null; if (k.lv.some(n => n)) o.lv = k.lv.slice(); } }
     else if (t === 'tbl') { if (!Array.isArray(k.x) || !k.x.length || k.x.length > 60) return null; const rows = []; let w = 0; for (const r of k.x) { if (!Array.isArray(r) || !r.length || r.length > 12 || (w && r.length !== w)) return null; w = r.length; const cs = []; for (const c of r) { const x = runs(c == null ? [] : c); if (!x) return null; cs.push(x); } rows.push(cs); } o = { t, x: rows }; if (k.hd) o.hd = 1; }
     else if (t === 'hr') o = { t };
     else return null;

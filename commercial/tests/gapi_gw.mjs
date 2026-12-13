@@ -33,6 +33,11 @@ const RB = { b: [{ t: 'h1', x: ['제목'] }, { t: 'p', x: ['일반 글 ', ['굵�
 /* 0. 계산 부품 */
 { const r = T.gwRich(RB), bad = [{ b: [{ t: 'script', x: ['x'] }] }, { b: [{ t: 'p', x: [{ html: '<b>' }] }] }, { b: [{ t: 'tbl', x: [[['a'], ['b']], [['c']]] }] }, { b: 'x' }, null, { b: [{ t: 'p', x: ['가'.repeat(4000), '나'.repeat(4000), '다'.repeat(4000), '라'.repeat(4000), '마'.repeat(4000), '바'.repeat(4000), '사'.repeat(4000), '아'.repeat(4000), '자'.repeat(4000), '차'.repeat(4000), '카'.repeat(4000)] }] }].map(x => T.gwRich(x));
   ck(r && r.b.length === 5 && r.b[1].al === 'c' && JSON.stringify(r.b[1].x[2]) === '["<script>alert(1)</script>","iu"]' && bad.every(x => x === null) && T.gwRich({ b: [{ t: 'p', x: [['x', 'zb<']] }] }).b[0].x[0][1] === 'b', '서식 본문: 정해진 덩어리 · 표시(biu)만 받음 — 꼬리표 글은 글자 그대로, 모르는 덩어리 · 모양 · 너무 긴 글은 거절', [r && r.b.length, bad.map(x => x === null)]);
+{ const g = T.gwRich, mk = m => g({ b: [{ t: 'p', x: [['x', m]] }] }).b[0].x[0][1];   // 3.46.0 문서 편집기: 취소선 · 색 하나 · 형광 · 크기 하나, 양쪽 맞춤 · 들여쓰기, 목록 단계
+  const lv = g({ b: [{ t: 'ol', x: [['a'], ['b'], ['c']], lv: [0, 1, 2] }, { t: 'ul', x: [['a']], lv: [0] }] }), badLv = [{ b: [{ t: 'ol', x: [['a'], ['b']], lv: [0] }] }, { b: [{ t: 'ol', x: [['a']], lv: [4] }] }, { b: [{ t: 'ol', x: [['a']], lv: ['1'] }] }].map(g);
+  const p = g({ b: [{ t: 'p', x: ['a'], al: 'j', ind: 2 }, { t: 'p', x: ['b'], ind: 9 }, { t: 'h2', x: ['c'], ind: 2, al: 'x' }] }).b;
+  ck(mk('sbRGY') === 'GYbs' && mk('LSiu') === 'Siu' && mk('Mq<z') === 'M' && lv.b[0].lv.join() === '0,1,2' && !('lv' in lv.b[1]) && badLv.every(x => x === null) && p[0].al === 'j' && p[0].ind === 2 && !('ind' in p[1]) && !('ind' in p[2]) && !('al' in p[2]),
+    '문서 편집기 서식: 취소선 · 색(마지막 하나) · 형광 · 크기(마지막 하나)만, 양쪽 맞춤 · 들여쓰기 1~4(문단만), 목록 단계 0~3(줄 수와 같아야)', [mk('sbRGY'), mk('LSiu'), mk('Mq<z'), lv.b, badLv, p]); }
   const F = { label: '내역', max: 3, cols: [{ k: 'nm', label: '품목', type: 'text' }, { k: 'amt', label: '금액', type: 'num', sum: 1 }] }, t1 = T.gwTable(F, [{ nm: '가', amt: '1,000.5' }, {}, { nm: '나', amt: 2000 }]), t2 = T.gwTable(F, [{ amt: 'x' }]), t3 = T.gwTable(F, [{}, {}, {}, {}]), t4 = T.gwTable(F, [{ nm: 5 }]);
   ck(t1.rows.length === 2 && t1.sum.amt === '3000.5' && t1.rows[0].amt === '1000.5' && !!t2.err && !!t3.err && !!t4.err, '표 칸: 빈 줄은 버리고 합계는 서버가 더함(소수 정확히) · 숫자가 아닌 값 · 줄 수 초과 · 틀린 모양은 거절', [t1, t2.err, t3.err]); }
 
