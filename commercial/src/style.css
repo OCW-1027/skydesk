@@ -2701,3 +2701,37 @@ button.ogc{font:inherit;color:inherit;text-align:left;cursor:pointer}button.ogc:
 .actree{display:flex;flex-direction:column;gap:6px;margin-top:6px}.actree small{color:#64748b;font-size:11.5px}.acdlg{max-width:640px}
 @media (max-width:700px){.acul{max-width:none}.aculist{max-height:240px}}
 .actbl td{text-align:left;text-align-last:auto;letter-spacing:normal;word-spacing:normal}.actbl td.acops{text-align:right}
+/* ══ 3.46.0 조직도 v2 — 차분한 색 · 전 본부가 한 화면에 들어가는 크기 ══ */
+.ogstage{background:radial-gradient(circle at 1px 1px,rgba(15,23,42,.05) 1px,transparent 1.4px) 0 0/22px 22px,#fff;padding:6px 2px 24px}
+.ogceoc{background:#fff;color:#17212d;border:1px solid #cbd5e1;box-shadow:0 1px 2px rgba(15,23,42,.06),0 10px 24px -16px rgba(15,23,42,.35);transform:none;min-width:240px;max-width:320px;padding:12px 14px 10px;border-radius:14px}
+.ogceol{color:#64748b;opacity:1}.ogceoc .ogpt b{font-size:15px}.ogceoc .ogpt small{color:#64748b}.ogceoc .ogp:hover{background:#f1f5f9}
+.ogceoc .ogstaff{border-top:1px solid #e5e7eb}
+.ogceo::after,.ogstage.hz .oglanes::before,.ogstage.hz .oglane::before,.ogstage.vt .oglanes,.ogstage.vt .oglane::before,.ogdsp{border-color:#d7dde6}
+.ogdsp{background:#d7dde6}
+.oglanes{gap:10px}
+.oghq{background:#fff;color:#17212d;border:1px solid #d7dde6;border-top:3px solid var(--c);border-radius:12px;padding:9px 10px 8px;box-shadow:0 1px 2px rgba(15,23,42,.05),0 8px 18px -14px rgba(15,23,42,.35)}
+.oghqt{margin:0 2px 6px}.oghqt b{font-size:13.5px}
+.oghq .ogcnt,.ogtn .ogcnt{background:#f1f5f9;color:#475569}
+.oghq .ogp,.oghq .ogstaff .ogp{background:#f8fafc;border-radius:9px}.oghq .ogp:hover{background:#f1f5f9}.oghq .ogpt small{color:#64748b}
+.ogteams{margin:10px 0 0 8px;padding:2px 0 4px 10px;gap:9px;border-left-color:#d7dde6}
+.ogt::before{left:-12px;width:10px;top:18px;border-top-color:#d7dde6}
+.ogt{border-radius:11px;border-color:#e3e8ef;padding-bottom:6px}
+.ogt[data-st="1"],.ogt[data-st="2"],.ogt[data-st="3"]{box-shadow:0 1px 2px rgba(15,23,42,.05),0 3px 0 -1px #fff,0 3px 0 0 #e8ecf2,0 8px 14px -10px rgba(15,23,42,.25)}
+.ogt[data-st="3"]{box-shadow:0 1px 2px rgba(15,23,42,.05),0 3px 0 -1px #fff,0 3px 0 0 #e8ecf2,0 6px 0 -2px #fff,0 6px 0 -1px #e8ecf2,0 10px 16px -10px rgba(15,23,42,.25)}
+.ogth{background:none;border-top:0;border-radius:11px 11px 0 0}
+.ogtn{padding:7px 9px 4px;gap:6px}.ogtn::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c);flex:none;opacity:.85}
+.ogtn b{font-size:13px}.ogtl{padding:0 4px}
+.ogp{gap:7px;padding:3px 5px}.ogp .gwav{width:24px;height:24px;font-size:11px;box-shadow:0 0 0 2px #fff}
+.ogpt b{font-size:12.5px}.ogpt small{font-size:11px}
+.ogparts{margin:4px 7px 0;padding-top:4px;gap:3px}.ogpart{padding:3px 4px 2px;border-radius:8px;background:#f8fafc;border-color:#eef1f5}
+.ogpn{font-size:11px;color:#475569;padding:0 3px}.ogpart .gwav{width:20px;height:20px;font-size:10px}
+.ognopl{font-size:11px;padding:2px 4px}
+.ogmore{margin:6px 7px 0;width:calc(100% - 14px);padding:4px 6px;font-size:12px;border-radius:8px}
+.ogmem{margin:6px 7px 0;padding:6px}.ogmg{grid-template-columns:minmax(0,1fr)}
+.ogdirect{gap:0 22px;padding:10px 0 12px}.ogdirect .ogt{width:min(230px,100%)}.ogdxl,.ogdxr{gap:9px}
+.ogdxl .ogt::before{right:-23px;width:21px}.ogdxr .ogt::before{left:-23px;width:21px}
+.ogstage.hz .oglanes{padding-top:20px}.ogstage.hz .oglane::before{top:-20px;height:20px}
+.ogt.sel{border-color:#94a3b8;box-shadow:0 0 0 3px rgba(148,163,184,.35)}.oglane.sel .oghq{outline:2px solid #94a3b8;outline-offset:2px}
+.ogp.hot{background:#fef9c3}
+.ogpfh{background:#f8fafc;color:#17212d;border:1px solid #e2e8f0;box-shadow:none}.ogpfh small{color:#64748b;opacity:1}.ogpfh .gwav{box-shadow:0 0 0 3px #fff,0 4px 10px rgba(15,23,42,.18)}
+.ogstage .gwav,.ogpfh .gwav{filter:saturate(.5) brightness(1.05)}

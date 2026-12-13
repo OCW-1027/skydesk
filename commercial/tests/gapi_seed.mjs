@@ -34,9 +34,9 @@ const before = snap();
 
 /* 1. 넣기 */
 [st] = await call(MK, 'POST', 'admin/seed'); const s1 = snap();
-ck(st === 200 && n1(`SELECT COUNT(*) n FROM users WHERE demo=1`) === 85 && n1(`SELECT COUNT(*) n FROM hr_emp WHERE uid IN (SELECT id FROM users WHERE demo=1)`) === 85 && n1(`SELECT COUNT(*) n FROM cr_crew WHERE uid IN (SELECT id FROM users WHERE demo=1)`) === 16 && s1.cr_pairs > 40 && s1.pay_slips === 85 && s1.doc_pages === 3, '다시 넣기: 가상 직원 85명(전 부서 · 승무원 16명 · 대표 포함) · 인사 카드 · 승무원 명부 · 근무 묶음 · 급여 명세 85건 · 문서 3쪽', s1);
+ck(st === 200 && n1(`SELECT COUNT(*) n FROM users WHERE demo=1`) === 121 && n1(`SELECT COUNT(*) n FROM hr_emp WHERE uid IN (SELECT id FROM users WHERE demo=1)`) === 121 && n1(`SELECT COUNT(*) n FROM cr_crew WHERE uid IN (SELECT id FROM users WHERE demo=1)`) === 16 && s1.cr_pairs > 40 && s1.pay_slips === 121 && s1.doc_pages === 3, '다시 넣기: 가상 직원 121명(전 부서 · 승무원 16명 · 대표 포함) · 인사 카드 · 승무원 명부 · 근무 묶음 · 급여 명세 121건 · 문서 3쪽', s1);
 [st, j] = await get('hr/list'); const [, jc] = await get('crew/people'), [, jp] = await get(`crew/pairs?from=${today0}&to=${today0 + 14 * D}`);
-ck(j.rows.filter(x => x.eno.startsWith('VD')).length === 85 && j.rows.find(x => x.nm === '서강우').job === 'fc' && jc.rows.length === 17 && jc.rows.filter(x => x.rank === 'CAP').length === 3 && jp.rows.length >= 20 && jp.rows.some(x => x.crew.length === 5) && jp.rows.some(x => x.crew.length === 2), '인사 목록 · 승무원 명부(가상 16명 + 실제 1명)에 가상 직원이 보임 · 앞으로 2주 근무 묶음(오전은 5명 모두, 오후는 객실 자리가 빔)', [j.rows.length, jc.rows.length, jp.rows.length]);
+ck(j.rows.filter(x => x.eno.startsWith('VD')).length === 121 && j.rows.find(x => x.nm === '서강우').job === 'fc' && jc.rows.length === 17 && jc.rows.filter(x => x.rank === 'CAP').length === 3 && jp.rows.length >= 20 && jp.rows.some(x => x.crew.length === 5) && jp.rows.some(x => x.crew.length === 2), '인사 목록 · 승무원 명부(가상 16명 + 실제 1명)에 가상 직원이 보임 · 앞으로 2주 근무 묶음(오전은 5명 모두, 오후는 객실 자리가 빔)', [j.rows.length, jc.rows.length, jp.rows.length]);
 
 /* 2. 가상 승무원 근무가 규정에 맞음 · 휴가 겹침 한 건 */
 [st, j] = await get(`crew/check?from=${today0 - 40 * D}&to=${today0 + 14 * D}`); const viol = j.rows.flatMap(r => r.findings.filter(f => f.sev === 'v').map(f => r.nm + ' ' + f.code + ' ' + f.msg)), clash = j.rows.filter(r => r.clash.length);
@@ -46,7 +46,7 @@ const B1 = jp.rows.find(x => x.crew.length === 2); [st, j] = await get(`crew/can
 /* 3. 지난달 근무 기록 마감 · 급여 공개 */
 [st, j] = await get('wk/month?ym=' + ymP); const [, jr] = await get('pay/runs'), R1 = jr.rows.find(r => r.ym === ymP), [, jd] = await get('pay/runs/' + (R1 && R1.id));
 const capS = jd.slips && jd.slips.find(s => s.nm === '서강우'), pS = jd.slips && jd.slips.find(s => s.nm === '서지우');
-ck(j.closed === 1 && j.rows.length >= 17 && R1 && R1.st === 'open' && R1.n === 85 && jd.slips.reduce((x, s) => x + s.net, 0) === R1.net && capS.res.items.some(i => i.k === 'flt' && i.amt > 0) && pS.res.items.some(i => i.k === 'ot' && i.amt > 0) && pS.res.items.some(i => i.k === 'hol' && i.amt > 0), '지난달: 근무 기록 마감(가상 직원 집계) · 급여 확정 · 공개 — 기장은 비행수당, 공항 직원은 연장 · 휴일 수당이 계산됨', [j.closed, j.rows.length, R1, capS && capS.res.items, pS && pS.res.items]);
+ck(j.closed === 1 && j.rows.length >= 17 && R1 && R1.st === 'open' && R1.n === 121 && jd.slips.reduce((x, s) => x + s.net, 0) === R1.net && capS.res.items.some(i => i.k === 'flt' && i.amt > 0) && pS.res.items.some(i => i.k === 'ot' && i.amt > 0) && pS.res.items.some(i => i.k === 'hol' && i.amt > 0), '지난달: 근무 기록 마감(가상 직원 집계) · 급여 확정 · 공개 — 기장은 비행수당, 공항 직원은 연장 · 휴일 수당이 계산됨', [j.closed, j.rows.length, R1, capS && capS.res.items, pS && pS.res.items]);
 
 /* 4. 그룹웨어 · 문서 공간 · 할 일 */
 [st, j] = await get('gw/todo'); const [, jb] = await get('gw/box?k=circ'), [, jdp] = await get('gw/box?k=dept&dept=' + encodeURIComponent('영업기획팀')), [, ja] = await get('apv/docs?box=todo'), [, jdoc] = await get('doc/pages?space=ds_manual'), [, jg] = await get('gw/admin');
