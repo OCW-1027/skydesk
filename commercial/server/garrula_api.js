@@ -1863,6 +1863,16 @@ async function wkLeaveClash(R, d) {
 async function wkApi(R) {
   const p = R.path, m = R.m, db = R.db, u = R.me, b = R.body, q = R.url.searchParams, GA = await aclOf(db, u, 'att'), GC = await aclOf(db, u, 'crew'), tz = await coTz(db);
   const seeU = x => x.id === u.id || aclCan(GA, u, 2, x) || aclCan(GC, u, 2, x), users = async () => (await db.prepare(`SELECT id, nm, dept, hq FROM users WHERE bot=0 OR demo=1`).all()).results || [];
+  if (p[1] === 'leave' && m === 'GET') {   // 판 18: 연차 현황 — 입사일 기준 연차 연도. 1년 미만: 다 채운 달마다 1일(최대 11일), 1년 이상: 15일 + 3년차부터 2년마다 1일(최대 25일). 연차 · 반차만 차감
+    const x = await db.prepare(`SELECT id, nm, dept, hq FROM users WHERE id=? AND (bot=0 OR demo=1)`).bind(q.get('uid') || u.id).first(); if (!x || !(x.id === u.id || aclCan(GA, u, 2, x))) return NF();
+    const e = await db.prepare(`SELECT join_d FROM hr_emp WHERE uid=?`).bind(x.id).first(), jd = e && e.join_d; if (!jd || !dOk(jd)) return J({ ok: true, none: 1 });
+    const td = await today(db), [jy, jm, jdd] = jd.split('-').map(Number), [ty, tm, tdd] = td.split('-').map(Number); let mon = (ty - jy) * 12 + tm - jm; if (tdd < jdd) mon--; if (mon < 0) return J({ ok: true, none: 1 });
+    const yrs = Math.floor(mon / 12), pad = n => String(n).padStart(2, '0'), ann = k => `${jy + k}-${pad(jm)}-${pad(jdd)}`, from = yrs < 1 ? jd : ann(yrs), to = ann(yrs + 1);
+    const grant = yrs < 1 ? Math.min(11, mon) : Math.min(25, 15 + Math.floor((yrs - 1) / 2)), ms = d => Date.parse(d + 'T00:00:00Z') - tz * 3600e3, t = now();
+    const rows = (await db.prepare(`SELECT id, s, e, days, note, ref, st FROM wk_duties WHERE uid=? AND kind='lv' AND st<>'cancel' AND s>=? AND s<? ORDER BY s`).bind(x.id, ms(from), ms(to)).all()).results || [];
+    let used = 0, plan = 0; const L = rows.map(r => { const ded = /연차|반차/.test(r.note || '') ? 1 : 0; if (ded) { if (r.s < t) used += r.days; else plan += r.days; } return { s: r.s, e: r.e, days: r.days, note: r.note || '', ref: r.ref || '', ded }; });
+    return J({ ok: true, uid: x.id, join_d: jd, yrs, mon, from, to, grant, used, plan, left: grant - used - plan, rows: L });
+  }
   if (p[1] === 'duties' && !p[2] && m === 'GET') {   // 기간 · 사람으로 읽기 — 볼 수 있는 사람의 줄만
     const from = Number(q.get('from')), to = Number(q.get('to')), one = q.get('uid') || ''; if (!(from > 0 && to > from && to - from <= 400 * 864e5)) return E('기간(from · to)을 400일 안에서 지정해 주세요.');
     const ok = new Set((await users()).filter(seeU).map(x => x.id)); if (one && !ok.has(one)) return NF();

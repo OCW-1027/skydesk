@@ -43,4 +43,10 @@ sq.prepare(`INSERT INTO depts(nm, hq, head, ord, u) VALUES('영업기획팀','�
 { const [, r] = await call(B, 'POST', 'cert', { kind: 'emp', purpose: '제출' }), [j1] = await call(HR, 'POST', `cert/${r.id}/rej`, { memo: '' }), [j2] = await call(HR, 'POST', `cert/${r.id}/rej`, { memo: '입사일 확인 필요' }), [, my] = await call(B, 'GET', 'cert/my');
   const [, r2] = await call(B, 'POST', 'cert', { kind: 'emp', purpose: '제출' }), [x1] = await call(A, 'POST', `cert/${r2.id}/cancel`), [x2] = await call(B, 'POST', `cert/${r2.id}/cancel`), [x3] = await call(B, 'POST', `cert/${r2.id}/cancel`);
   ck(j1 === 400 && j2 === 200 && my.rows.find(x => x.id === r.id).memo === '입사일 확인 필요' && x1 === 404 && x2 === 200 && x3 === 409, '반려(사유 필수) · 본인만 취소 · 처리된 뒤 취소 불가', [j1, j2, x1, x2, x3]); }
+/* 판 18: 연차 현황(wk/leave) */
+{ const td = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), [ty] = td.split('-').map(Number), yrs = (td.slice(5) >= '03-02' ? ty : ty - 1) - 2019, grant = Math.min(25, 15 + Math.floor((yrs - 1) / 2));
+  const D = 864e5, now0 = Date.now(), ins = (s, days, note) => sq.prepare(`INSERT INTO wk_duties(id, uid, kind, s, e, days, src, ref, st, ym, note, by_uid, t, u) VALUES(?,?,'lv',?,?,?,'apv',?,'done','2026-01',?,'sys',?,?)`).run('lv' + s, A.id, s, s + days * D, days, 'ref' + s, note, now0, now0);
+  ins(now0 - 3 * D, 2, '연차'); ins(now0 - 5 * D, 0.5, '반차(오전)'); ins(now0 - 7 * D, 1, '병가'); ins(now0 + 5 * D, 1, '연차');
+  const [, r] = await call(A, 'GET', 'wk/leave'), [s2] = await call(B, 'GET', 'wk/leave?uid=' + A.id), [, r3] = await call(B, 'GET', 'wk/leave');
+  ck(r.grant === grant && r.used === 2.5 && r.plan === 1 && r.left === grant - 3.5 && r.rows.length === 4 && r.rows.filter(x => !x.ded).length === 1 && s2 === 404 && r3.none === 1, '연차 현황: 근속 연수별 발생 · 연차 · 반차만 차감(병가 제외) · 사용 · 예정 · 잔여 · 다른 사람은 근태 권한 필요', [r, s2, r3]); }
 console.log(`\n${OKN}건 통과, ${BAD.length}건 실패`); fs.unlinkSync(tmp); if (BAD.length) { console.log(BAD.join('\n')); process.exit(1); }
