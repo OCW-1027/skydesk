@@ -2828,3 +2828,11 @@ button.ogc{font:inherit;color:inherit;text-align:left;cursor:pointer}button.ogc:
 .atmob{display:none}.atlist{list-style:none;margin:0;padding:0}.atlist li{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #f1f5f9;font-size:13px}.atlist li small{color:#64748b;margin-left:auto}
 .atsum{border-top:1px solid #eef2f6;margin-top:12px;padding-top:12px}
 @media (max-width:900px){.atlay{grid-template-columns:1fr}.atlvl{grid-column:auto}.atcal{display:none}.atmob{display:block}.atnums.sm{grid-template-columns:repeat(3,1fr)}}
+/* 3.46.1 E-HR 인사 관리 */
+.hmlay{display:grid;grid-template-columns:minmax(280px,380px) minmax(0,1fr);gap:14px;max-width:1400px}.hmleft,.hmright{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px;min-width:0}
+.hmtool{display:flex;flex-direction:column;gap:8px}.hmrows{display:flex;flex-direction:column;max-height:68vh;overflow:auto;margin-top:6px}
+.hmrow{all:unset;cursor:pointer;display:flex;gap:10px;align-items:center;padding:7px 8px;border-radius:8px}.hmrow:hover{background:#f8fafc}.hmrow.sel{background:#eff6ff}.hmrow:focus-visible{outline:2px solid #2563eb}
+.hmrm{display:flex;flex-direction:column;flex:1;min-width:0}.hmrm small,.hmrr small{color:#64748b;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hmrr{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.hmcard{display:flex;flex-direction:column;gap:12px}.hmcard .mysec{border:1px solid #eef2f6}.hmdp{margin:-4px 0 8px}
+@media (max-width:900px){.hmlay{grid-template-columns:1fr}.hmrows{max-height:40vh}}
+.mysec .mytbl td{text-align:left}.mysec .mytbl td:first-child,.mysec .mytbl td:nth-child(2){white-space:nowrap}

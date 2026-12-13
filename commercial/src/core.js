@@ -410,6 +410,7 @@ const AUTH={ok:false,test:false};   // 로그인 상태(화면 안에서만 유�
 // 모든 권한 해제: 계정이 없으면 기본으로 켜짐(시연 · 혼자 쓰기), 계정이 생기면 관리자가 직접 켠 경우(1)만
 const openAll=()=>!!DB.ui&&(DB.ui.openAll===1||(DB.ui.openAll!==0&&!(DB.adm&&DB.adm.on&&Object.values(DB.adm.users||{}).some(x=>!x.del))));
 function canPage(k){if(k==='msg'&&DB.cfg&&DB.cfg.msgHide)return false;
+  if(k==='hrm')return typeof window!=='undefined'&&!!window.__gsrv&&(!!window.__gadm||(window.__hrLv||0)>=2);   // 3.46.1 인사 관리: 인사 권한 2(조회) 이상
   if(k==='acl'||k==='fm')return typeof window!=='undefined'&&!!window.__gsrv&&!!window.__gadm;   // 3.46.0 권한 관리: 서버 · 관리자(메이커)만
   if(k==='gw'||k==='wk'||k==='rq'||k==='gd'||k==='rs'||k==='ct'||k==='og'||k==='bd'||k==='sv'||k==='my'||k==='cert'||k==='att')return typeof window!=='undefined'&&!!window.__gsrv;   // 3.46.0 그룹웨어: 서버(Garrula)를 쓰는 사이트에서만 — 단독 파일 시연판에서는 숨김   // 3.38.0 업무 연락: 「설정 → 공통」에서 메뉴를 끌 수 있음
   if(k==='sup')return canPage('mkt');if(k==='itg')return canPage('cfg');if(k==='adm'){if(!(DB.adm&&DB.adm.on)||!loggedIn())return false;const x=meUser();return !!x&&x.role==='A';}   // 3.37.1: 「모든 권한 해제」와 무관하게 실제 로그인한 관리자만 · 3.37.0 관리자 페이지: 계정을 쓰는 상태의 관리자만
