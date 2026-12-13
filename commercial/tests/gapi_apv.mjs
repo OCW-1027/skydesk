@@ -6,15 +6,16 @@ const { onRequest } = await import(tmp);
 const _now = Date.now.bind(Date); let SKEW = 0; Date.now = () => _now() + SKEW;   // 시험 시계: SKEW를 올려 서버가 보는 시각을 앞으로(예정 위임 시작 · 끝)
 const sq = new DatabaseSync(':memory:'), norm = a => a.map(v => v === undefined ? null : typeof v === 'boolean' ? (v ? 1 : 0) : v);
 /* 시험용 끼어들기: HOOK = { re, fn } — 서버가 re에 맞는 문장을 실행하기 직전에 fn을 기다림(두 요청이 겹치는 순서를 만들 때). 묶음(batch) 안은 한 번에 실행되므로 끼어들지 않음 */
-let HOOK = null, HOOKB = null, HOOKA = null, FAILQ = null, INB = 0;   // FAILQ = { re, n }: re에 맞는 쓰기(묶음 밖)를 n번 실패시킴(카드 갱신이 실패하는 경우)
+let HOOK = null, HOOKB = null, HOOKA = null, FAILQ = null, FAILB = null, HOOKBT = null, INB = 0;   // FAILB = { re, n }: 묶음 안의 쓰기를 실패시킴(묶음 전체가 되돌려짐) — 3.45.8   // FAILQ = { re, n }: re에 맞는 쓰기(묶음 밖)를 n번 실패시킴(카드 갱신이 실패하는 경우)
  const hookA = async sql => { if (HOOKA && !INB && HOOKA.re.test(sql)) await HOOKA.fn(sql); };   // HOOKA: 읽기(first · all)가 끝난 직후에 불림(읽은 뒤 · 쓰기 전)
  const hook = async sql => { if (HOOK && !INB && HOOK.re.test(sql)) await HOOK.fn(sql); if (HOOKB && HOOKB.re.test(sql)) await HOOKB.fn(sql); };   // HOOKB: 묶음 안의 문장 직전에도 불림(조건을 묶은 뒤 · 실제로 쓰이기 직전) — fn은 DB를 쓰지 않고 시험 시계만 옮김
 class St { constructor(sql, args) { this.sql = sql; this.args = args || []; } bind(...a) { return new St(this.sql, norm(a)); }
   async first() { await hook(this.sql); const r = sq.prepare(this.sql).get(...this.args); await hookA(this.sql); return r === undefined ? null : { ...r }; }
   async all() { await hook(this.sql); const rs = sq.prepare(this.sql).all(...this.args).map(r => ({ ...r })); await hookA(this.sql); return { results: rs }; }
-  async run() { await hook(this.sql); if (FAILQ && !INB && FAILQ.n > 0 && FAILQ.re.test(this.sql)) { FAILQ.n--; FAILQ.hit = (FAILQ.hit || 0) + 1; throw new Error('시험용 실패'); } const r = sq.prepare(this.sql).run(...this.args); return { meta: { changes: Number(r.changes) } }; } }
+  async run() { await hook(this.sql); if (FAILQ && !INB && FAILQ.n > 0 && FAILQ.re.test(this.sql)) { FAILQ.n--; FAILQ.hit = (FAILQ.hit || 0) + 1; throw new Error('시험용 실패'); } if (FAILB && INB && FAILB.n > 0 && FAILB.re.test(this.sql)) { FAILB.n--; FAILB.hit = (FAILB.hit || 0) + 1; throw new Error('시험용 실패(묶음)'); } const r = sq.prepare(this.sql).run(...this.args); return { meta: { changes: Number(r.changes) } }; } }
 let BQ = Promise.resolve();   // 묶음은 한 번에 하나씩(D1의 batch처럼 서로 끼어들지 않음)
-const GDB = { prepare: s => new St(s), batch(list) { const run = async () => { INB++; sq.exec('BEGIN'); try { const o = []; for (const s of list) o.push(await s.run()); sq.exec('COMMIT'); return o; } catch (e) { sq.exec('ROLLBACK'); throw e; } finally { INB--; } }; const p = BQ.then(run, run); BQ = p.catch(() => { }); return p; } };
+const GDB = { prepare: s => new St(s), batch(list) { const run = async () => { INB++; sq.exec('BEGIN'); try { const o = []; for (const s of list) o.push(await s.run()); sq.exec('COMMIT'); return o; } catch (e) { sq.exec('ROLLBACK'); throw e; } finally { INB--; } }; const go = () => { const p = BQ.then(run, run); BQ = p.catch(() => { }); return p; };   // HOOKBT = { re, fn }: 첫 문장이 re에 맞는 묶음을 실행하기 직전에 멈춤(3.45.8)
+  if (HOOKBT && !INB && list.length && HOOKBT.re.test(list[0].sql)) { const h = HOOKBT; HOOKBT = null; return Promise.resolve(h.fn()).then(go); } return go(); } };
 const env = { GDB }, O = 'http://g.test', pend = [];
 async function call(S, m, p, body, hdr) {
   const h = Object.assign({ 'CF-Connecting-IP': '10.0.0.' + (S ? S.n : 9) }, S && S.ck ? { Cookie: S.ck } : {}, m === 'GET' ? {} : { 'X-G': '1', Origin: O, 'Content-Type': 'application/json' }, hdr || {});
@@ -263,7 +264,7 @@ SKEW += 61 * 60e3;   // 만료됨(아직 위임받은 사람의 동기화 전)
   [st, j] = await call(P1, 'GET', 'sync?ev=0&cv='); HOOK = null; const oc = openCards(P1, H1, G1), [, jd] = await call(P1, 'GET', 'apv/deleg'), [s1, j1] = await call(P1, 'GET', 'apv/docs/' + G1);
   ck(hit === 1 && st === 200 && jd.tome.some(x => x.uid === H1.id) && oc.length === 1 && oc[0].c.st === 'todo' && s1 === 200 && j1.doc.can.as === H1.id && (await call(P1, 'GET', 'apv/docs?box=todo'))[1].docs.some(d => d.id === G1), 'S61-02 만료를 읽은 동기화가 그 사이 저장된 연장 위임을 닫지 않음(위임 유효 · 카드 열림 · 결재할 문서에 있음)', [hit, jd.tome.length, oc.map(x => x.c.st), s1]); }
 SKEW += 61 * 60e3;   // 다시 만료
-{ let hit = 0; HOOK = { re: /SELECT doc, no, uid, st FROM apv_acts WHERE doc IN|SELECT id, (ch, card FROM msgs WHERE del=0 AND ckey IN|card FROM msgs WHERE ch=\? AND del=0)/, fn: async () => { HOOK = null; hit++; await call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 864e5 }); } };   // 만료 상태로 바꾼 뒤, 카드를 닫기 직전에 연장 저장이 끼어듦
+{ let hit = 0; HOOK = { re: /FROM apv_acts a JOIN apv_docs d ON d\.id=a\.doc JOIN msgs m|card FROM msgs WHERE ch=\? AND del=0/, fn: async () => { HOOK = null; hit++; await call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 864e5 }); } };   // 만료 상태로 바꾼 뒤, 카드를 닫기 직전에 연장 저장이 끼어듦
   [st, j] = await call(P1, 'GET', 'sync?ev=0&cv='); HOOK = null; await call(P1, 'GET', 'sync?ev=0&cv='); const oc = openCards(P1, H1, G1), [, jd] = await call(P1, 'GET', 'apv/deleg');
   ck(hit === 1 && jd.tome.some(x => x.uid === H1.id) && oc.length === 1 && oc[0].c.st === 'todo', 'S61-02 카드를 닫기 직전에 연장 저장이 끝난 경우에도 새 위임의 카드가 열려 있음', [hit, jd.tome.length, oc.map(x => x.c.st)]); }
 /* S61-03 같은 위임 저장이 겹쳐도 요청 카드는 한 장 */
@@ -442,7 +443,7 @@ SKEW += 61 * 60e3; await call(AD, 'GET', 'sync?ev=0&cv=');
   hit = 0; HOOKA = { re: SESS, fn: async () => { HOOKA = null; hit++; await call(Z1, 'POST', 'apv/deleg', { to: R1.id, until: Date.now() + 3600e3 }); } }; [st] = await call(AD, 'POST', `admin/users/${Z1.id}/del`); HOOKA = null; await call(P1, 'GET', 'sync?ev=0&cv='); await call(R1, 'GET', 'sync?ev=0&cv=');
   ck(hit === 1 && st === 200 && !!M2 && !zc(P1).includes('todo') && !zc(R1).includes('todo') && zc(R1).length === 1 && !(await todoHas(R1, M2)) && !(await todoHas(P1, M2)), 'S65-01 (5) 맡긴 사람 삭제가 쓰기 전에 그 사람이 대리인을 바꿈 → 삭제 뒤 두 대리인 모두 열린 카드 없음', [hit, st, zc(P1), zc(R1)]);
   /* (6) ~ (8) 멈추는 곳을 바꿈: 저장 뒤 · 정리 전 / 정리 뒤 · 카드 넣기 전 / 카드 넣은 뒤 · 다시 확인 전 */
-  const SWEEP = /SELECT d\.id, d\.cur FROM apv_docs d JOIN apv_acts a|SELECT a\.doc, a\.no FROM apv_acts a JOIN apv_docs d/, WQ = /SELECT d\.\* FROM apv_docs d JOIN apv_acts a ON a\.doc=d\.id AND a\.no=d\.cur WHERE d\.st='run' AND a\.uid=\? AND a\.st='wait' AND d\.by_uid<>\?/, RCK = /UPDATE msgs SET (del=1|card=\?)[\s\S]*card LIKE/;
+  const SWEEP = /SELECT d\.id, d\.cur FROM apv_docs d JOIN apv_acts a|FROM apv_acts a JOIN apv_docs d ON d\.id=a\.doc JOIN msgs m/, WQ = /SELECT d\.\* FROM apv_docs d JOIN apv_acts a ON a\.doc=d\.id AND a\.no=d\.cur WHERE d\.st='run' AND a\.uid=\? AND a\.st='wait' AND d\.by_uid<>\?/, RCK = /UPDATE msgs SET (del=1|card=\?)[\s\S]*card LIKE/;
   const both = async () => ({ p: await st2(P1, M1), r: await st2(R1, M1), m: await mine() }), open1 = x => x.cards.filter(c => c === 'todo').length === 1 && x.todo, none = x => !x.cards.includes('todo') && !x.todo;
   await call(H1, 'POST', 'apv/deleg', { to: '' });
   hit = 0; HOOK = { re: SWEEP, fn: async () => { HOOK = null; hit++; await call(H1, 'POST', 'apv/deleg', { to: R1.id, until: Date.now() + 3600e3 }); } }; await call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 3600e3 }); HOOK = null; let b6 = await both();
@@ -464,36 +465,83 @@ SKEW += 61 * 60e3; await call(AD, 'GET', 'sync?ev=0&cv=');
   const dgOn = () => call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 3600e3 }), dgOff = () => call(H1, 'POST', 'apv/deleg', { to: '' });
   await dgOff();
   /* S66-01 위임 해제 정리가 카드를 읽은 뒤 · 닫기 전에 승인 · 반려 · 회수 · 단계 넘김이 끝나면, 그 결과로 닫힌 카드 상태를 덮지 않음 */
-  { const PAUSE = /SELECT doc, no, uid, st FROM apv_acts WHERE doc IN|SELECT id, ch, card FROM msgs WHERE del=0 AND ckey IN \(/, got = [];
+  { const PAUSE = /FROM apv_acts a JOIN apv_docs d ON d\.id=a\.doc JOIN msgs m/, got = [];
     for (const [nm, fn, want, line] of [['승인', id => act(H1, id, 'ok'), 'ok'], ['반려', id => act(H1, id, 'rej', '사유'), 'rej'], ['회수', id => wd(A1, id), 'wd'], ['다음 단계로', id => act(H1, id, 'ok'), 'ok', [{ kind: 'apv', uids: [H1.id] }, { kind: 'apv', uids: [T1.id] }]]]) {
       await dgOn(); const id = await mk('정리 겹침: ' + nm, line), c0 = raw(P1, id); let hit = 0, s2 = 0, mid = [];
       HOOKA = { re: PAUSE, fn: async () => { HOOKA = null; hit++; [s2] = await fn(id); mid = raw(P1, id); } }; const [s1] = await dgOff(); HOOKA = null; const c1 = raw(P1, id);
       got.push(hit === 1 && s1 === 200 && s2 === 200 && c0.length === 1 && c0[0] === 'todo' && mid[0] === want && c1.length === 1 && c1[0] === want ? 1 : [nm, hit, s1, s2, c0, mid, c1]); if (line) await act(T1, id, 'ok'); }
     ck(got.every(x => x === 1), 'S66-01 해제 정리가 카드를 읽은 뒤 · 닫기 전에 승인 · 반려 · 회수 · 다음 단계로 넘김이 끝남 → 대리 카드가 그 결과(ok · rej · wd · ok)로 남음(skip으로 덮지 않음)', got.filter(x => x !== 1)); }
   /* S66-02 문서 처리는 저장됐는데 카드 갱신이 실패한 경우 */
-  const UPD = /UPDATE msgs SET card=\?/;
+  const UPD = /UPDATE msgs SET card=/;
   /* (가) 한 번만 실패: 바로 다시 해서 닫힘 — 요청은 200 */
-  await dgOn(); const W1 = await mk('카드 실패: 한 번'); FAILQ = { re: UPD, n: 1 }; [st, j] = await wd(A1, W1); const f1 = FAILQ.hit || 0; FAILQ = null;
+  await dgOn(); const W1 = await mk('카드 실패: 한 번'); FAILQ = { re: UPD, n: 1 }; [st, j] = await wd(A1, W1); const f1 = FAILQ.hit || 0; FAILQ = null; FAILB = null;
   ck(st === 200 && f1 === 1 && j.doc.st === 'wd' && raw(P1, W1).join() === 'wd' && raw(H1, W1).join() === 'wd', 'S66-02 회수 중 카드 갱신이 한 번 실패 → 요청은 200, 바로 다시 해서 본인 · 대리 카드 모두 닫힘(wd)', [st, f1, raw(P1, W1), raw(H1, W1)]);
   /* (나) 계속 실패해 열린 카드가 남음 → 위임 해제로 대리 카드 정리, 맡긴 사람이 알림 채널을 열면 본인 카드 정리 */
-  const W2 = await mk('카드 실패: 해제로 복구'), V1 = await mk('유효한 대기 문서'); FAILQ = { re: UPD, n: 99 }; [st, j] = await wd(A1, W2); const f2 = FAILQ.hit || 0; FAILQ = null; const stale = [raw(P1, W2).join(), raw(H1, W2).join()], [s409] = [(await call(P1, 'GET', 'apv/docs?box=todo'))[1].docs.some(d => d.id === W2)];
+  const W2 = await mk('카드 실패: 해제로 복구'), V1 = await mk('유효한 대기 문서'); FAILQ = { re: UPD, n: 99 }; FAILB = { re: UPD, n: 99 }; [st, j] = await wd(A1, W2); const f2 = FAILQ.hit || 0; FAILQ = null; FAILB = null; const stale = [raw(P1, W2).join(), raw(H1, W2).join()], [s409] = [(await call(P1, 'GET', 'apv/docs?box=todo'))[1].docs.some(d => d.id === W2)];
   ck(st === 200 && f2 >= 2 && j.doc.st === 'wd' && stale[0] === 'todo' && stale[1] === 'todo' && !s409, 'S66-02 카드 갱신이 계속 실패해도 회수는 200으로 끝남(문서 wd · 결재함에서 빠짐) — 카드만 열린 채 남음', [st, f2, stale]);
   await dgOff(); const a1 = [raw(P1, W2).join(), raw(P1, V1).join(), raw(H1, V1).join()]; const hc = await cardsOf(H1, W2), a2 = raw(H1, W2).join();
   ck(a1[0] === 'wd' && a1[1] === 'skip' && a1[2] === 'todo' && hc[0].st === 'wd' && a2 === 'wd', 'S66-02 위임 해제 → 끝난 문서의 열린 대리 카드가 닫힘(wd) · 유효한 대기 문서의 본인 카드는 그대로. 맡긴 사람이 알림 채널을 열면 본인 카드도 닫혀 보임', [a1, hc.map(c => c.st), a2]);
   /* (다) 열린 카드가 남은 뒤 회수를 다시 시도(409) → 그 문서의 카드가 정리됨 */
-  await dgOn(); const W3 = await mk('카드 실패: 다시 시도'); FAILQ = { re: UPD, n: 99 }; await wd(A1, W3); FAILQ = null; const b0 = [raw(P1, W3).join(), raw(H1, W3).join()]; const [s3] = await wd(A1, W3), b1 = [raw(P1, W3).join(), raw(H1, W3).join()];
+  await dgOn(); const W3 = await mk('카드 실패: 다시 시도'); FAILQ = { re: UPD, n: 99 }; FAILB = { re: UPD, n: 99 }; await wd(A1, W3); FAILQ = null; FAILB = null; const b0 = [raw(P1, W3).join(), raw(H1, W3).join()]; const [s3] = await wd(A1, W3), b1 = [raw(P1, W3).join(), raw(H1, W3).join()];
   ck(b0.join() === 'todo,todo' && s3 === 409 && b1.join() === 'wd,wd', 'S66-02 회수를 다시 시도하면 409(이미 끝남)이지만 그 문서의 열린 카드는 닫힘', [b0, s3, b1]);
   /* (라) 병렬(한 명만 처리) 단계에서 동료가 승인해 문서가 끝남 — 카드 갱신 실패 → 대리인이 알림 채널을 열면 닫혀 보이고, 유효한 대기 카드는 그대로 */
-  const W4 = await mk('카드 실패: 동료 승인', [{ kind: 'apv', rule: 'any', uids: [H1.id, T1.id] }]); const p0 = [raw(P1, W4).join(), raw(P1, V1).join()]; FAILQ = { re: UPD, n: 99 }; [st, j] = await act(T1, W4, 'ok'); FAILQ = null; const p1 = raw(P1, W4).join(), pc = await cardsOf(P1, W4), pv = await cardsOf(P1, V1), p2 = [raw(P1, W4).join(), raw(P1, V1).join()];
+  const W4 = await mk('카드 실패: 동료 승인', [{ kind: 'apv', rule: 'any', uids: [H1.id, T1.id] }]); const p0 = [raw(P1, W4).join(), raw(P1, V1).join()]; FAILQ = { re: UPD, n: 99 }; FAILB = { re: UPD, n: 99 }; [st, j] = await act(T1, W4, 'ok'); FAILQ = null; FAILB = null; const p1 = raw(P1, W4).join(), pc = await cardsOf(P1, W4), pv = await cardsOf(P1, V1), p2 = [raw(P1, W4).join(), raw(P1, V1).join()];
   ck(p0.join() === 'todo,todo' && st === 200 && j.doc.st === 'done' && p1 === 'todo' && pc[0].st === 'skip' && pv[0].st === 'todo' && p2.join() === 'skip,todo' && await todoHas(P1, V1) && !(await todoHas(P1, W4)), 'S66-02 동료 승인으로 끝난 문서의 대리 카드(갱신 실패로 열려 남음) → 대리인이 알림 채널을 열면 닫힘 · 유효한 대기 문서의 대리 카드는 열린 채 그대로', [p0, st, p1, pc.map(c => c.st), pv.map(c => c.st), p2]);
   /* (마) 다음 단계로 넘어간 문서: 이전 단계의 열린 카드 → 누가 문서를 열면 닫힘, 지금 단계 카드는 그대로 */
-  const W5 = await mk('카드 실패: 단계 넘김', [{ kind: 'apv', uids: [H1.id] }, { kind: 'apv', uids: [T1.id] }]); FAILQ = { re: UPD, n: 99 }; [st, j] = await act(H1, W5, 'ok'); FAILQ = null; const q0 = [raw(P1, W5).join(), raw(H1, W5).join(), raw(T1, W5).join()]; await call(A1, 'GET', 'apv/docs/' + W5); const q1 = [raw(P1, W5).join(), raw(H1, W5).join(), raw(T1, W5).join()];
+  const W5 = await mk('카드 실패: 단계 넘김', [{ kind: 'apv', uids: [H1.id] }, { kind: 'apv', uids: [T1.id] }]); FAILQ = { re: UPD, n: 99 }; FAILB = { re: UPD, n: 99 }; [st, j] = await act(H1, W5, 'ok'); FAILQ = null; FAILB = null; const q0 = [raw(P1, W5).join(), raw(H1, W5).join(), raw(T1, W5).join()]; await call(A1, 'GET', 'apv/docs/' + W5); const q1 = [raw(P1, W5).join(), raw(H1, W5).join(), raw(T1, W5).join()];
   ck(st === 200 && j.doc.cur === 2 && q0.join() === 'todo,todo,todo' && q1.join() === 'ok,ok,todo', 'S66-02 다음 단계로 넘어간 문서: 이전 단계의 열린 카드(본인 · 대리)는 문서를 열 때 처리 결과(ok)로 닫히고, 지금 단계 결재자의 카드는 그대로', [st, q0, q1]);
   /* (바) 대리인이 끝난 문서의 열린 카드에서 「승인」 · 「문서 열기」를 누름 → 404(읽을 수 없음)이지만 그 카드는 닫힘. 문서 내용은 돌려주지 않음 */
-  const W6 = await mk('카드 실패: 대리인이 누름'), W7 = await mk('카드 실패: 대리인이 엶'); FAILQ = { re: UPD, n: 99 }; await wd(A1, W6); await wd(A1, W7); FAILQ = null; const g0 = [raw(P1, W6).join(), raw(P1, W7).join()];
+  const W6 = await mk('카드 실패: 대리인이 누름'), W7 = await mk('카드 실패: 대리인이 엶'); FAILQ = { re: UPD, n: 99 }; FAILB = { re: UPD, n: 99 }; await wd(A1, W6); await wd(A1, W7); FAILQ = null; FAILB = null; const g0 = [raw(P1, W6).join(), raw(P1, W7).join()];
   const [g1, gj1] = await act(P1, W6, 'ok', '', H1.id), [g2, gj2] = await call(P1, 'GET', 'apv/docs/' + W7), g3 = [raw(P1, W6).join(), raw(P1, W7).join()];
   ck(g0.join() === 'todo,todo' && g1 === 404 && g2 === 404 && !gj1.doc && !gj2.doc && g3.join() === 'wd,wd', 'S66-02 대리인이 끝난 문서의 열린 카드에서 승인 · 문서 열기를 누르면 404이지만 그 카드는 닫힘(문서 내용은 주지 않음)', [g0, g1, g2, g3]);
   await dgOff(); await act(T1, W5, 'ok'); await act(H1, V1, 'ok'); }
+/* 10-10. 3.45.8: 별도 검수 67차 조치 */
+{ const A8 = await mkUser('a8', '기안자 8', '영업기획팀'), N8 = await mkUser('n8', '무관한 직원 8', '재무팀');
+  const mk = async (ttl, line) => (await draft(A8, 'f_exp', ttl, { amt: 2000000, use: 'x' }, line || [{ kind: 'apv', uids: [H1.id] }]))[1].id;
+  const raw = (U, id) => sq.prepare(`SELECT card, ckey FROM msgs WHERE ch=? AND del=0 AND ckey LIKE ?`).all('a:' + U.id, `apv:${id}:%`).filter(r => !r.ckey.endsWith(':end')).map(r => JSON.parse(r.card).st);
+  const card = (U, id) => sq.prepare(`SELECT card FROM msgs WHERE ch=? AND del=0 AND ckey=?`).all('a:' + U.id, `apv:${id}:1`).map(r => JSON.parse(r.card))[0];
+  const two = [{ kind: 'apv', uids: [H1.id] }, { kind: 'apv', uids: [T1.id] }], UPD8 = /UPDATE msgs SET card=/, ROWS = /SELECT id, ch, card, ckey FROM msgs WHERE del=0 AND ckey>=|SELECT m\.\* FROM msgs m WHERE/, CLOSE = /UPDATE msgs SET card=\?/;
+  await call(H1, 'POST', 'apv/deleg', { to: '' });
+  /* S67-01: 정리가 카드를 읽은 뒤 · 닫기 전에 승인 · 반려 · 회수가 상태를 저장하고 자기 카드를 닫기 직전이면 → 정리가 닫는 모양은 그 순간의 결과(ok · rej · wd) */
+  const r1 = [];
+  for (const [nm, trig, fn, want] of [['문서 열기 × 승인', id => call(A8, 'GET', 'apv/docs/' + id), id => act(H1, id, 'ok'), 'ok'], ['문서 열기 × 반려', id => call(A8, 'GET', 'apv/docs/' + id), id => act(H1, id, 'rej', '사유'), 'rej'],
+    ['결재자 알림 채널 × 회수', id => call(H1, 'GET', 'chans/' + encodeURIComponent('a:' + H1.id) + '/msgs'), id => wd(A8, id), 'wd'], ['권한 없는 사람의 404 × 승인', id => call(N8, 'GET', 'apv/docs/' + id), id => act(H1, id, 'ok'), 'ok']]) {
+    const id = await mk('모양 겹침: ' + nm); let hit = 0, ap = null, reached, gate; const rp = new Promise(r => { reached = r; }), gp = new Promise(r => { gate = r; });
+    HOOKBT = { re: /^UPDATE msgs SET card=/, fn: async () => { hit++; HOOK = { re: CLOSE, fn: async () => { HOOK = null; reached(); await gp; } }; ap = fn(id); await Promise.race([rp, ap.then(() => 0)]); } };   // 정리가 닫는 묶음을 실행하기 직전에, 처리가 상태를 저장하고 자기 카드를 닫기 직전까지 감
+    const [s1] = await trig(id); HOOKBT = null; gate(); const [s2] = ap ? await ap : [0]; HOOK = null; const c = raw(H1, id).join();
+    r1.push(hit === 1 && s2 === 200 && [200, 404].includes(s1) && c === want ? 1 : [nm, hit, s1, s2, c]); }
+  ck(r1.every(x => x === 1), 'S67-01 정리가 읽은 뒤 끝난 승인 · 반려 · 회수: 카드가 「다른 사람이 처리」가 아니라 실제 결과(ok · rej · wd)로 닫힘', r1.filter(x => x !== 1));
+  /* S67-02: 카드 쓰기가 계속 실패해 앞 단계 카드가 열려 남은 진행 중 문서 → 다시 누름(403) · 회수 시도(409)가 그 카드를 닫음 */
+  let id = await mk('다시 누름', two); FAILQ = { re: UPD8, n: 999 }; FAILB = { re: UPD8, n: 999 }; let [a0] = await act(H1, id, 'ok'); FAILQ = null; FAILB = null; const c0 = raw(H1, id).join(); let [a1, ja1] = await act(H1, id, 'ok');
+  ck(a0 === 200 && c0 === 'todo' && a1 === 403 && raw(H1, id).join() === 'ok', 'S67-02 단계가 넘어간 문서의 남은 카드: 「승인」을 다시 누르면(403) 닫힘', [a0, c0, a1, ja1.err, raw(H1, id)]); await act(T1, id, 'ok');
+  id = await mk('회수 시도', two); FAILQ = { re: UPD8, n: 999 }; FAILB = { re: UPD8, n: 999 }; await act(H1, id, 'ok'); FAILQ = null; FAILB = null; const d0 = raw(H1, id).join(); const [w1] = await wd(A8, id);
+  ck(d0 === 'todo' && w1 === 409 && raw(H1, id).join() === 'ok', 'S67-02 기안자의 회수 시도(409 — 처리가 시작됨)도 남은 카드를 닫음', [d0, w1, raw(H1, id)]); await act(T1, id, 'ok');
+  id = await mk('성공 처리', two); FAILQ = { re: UPD8, n: 2 }; await act(H1, id, 'ok'); FAILQ = null; ck(raw(H1, id).join() === 'ok', 'S67-02 묶음 밖 카드 쓰기가 두 번 실패해도, 처리에 성공한 요청 안에서 남은 카드를 닫음', raw(H1, id)); await act(T1, id, 'ok');
+  /* 카드의 단계 번호: 요청 카드에 sn, 지나간 단계 번호로 보낸 처리는 409 — 다음 단계의 대신 처리로 반영되지 않음 */
+  await call(T1, 'POST', 'apv/deleg', { to: H1.id, until: Date.now() + 3600e3 }); id = await mk('단계 번호', two); const k1 = card(H1, id);
+  FAILQ = { re: UPD8, n: 999 }; FAILB = { re: UPD8, n: 999 }; await act(H1, id, 'ok'); FAILQ = null; FAILB = null; const [n1, jn1] = await call(H1, 'POST', `apv/docs/${id}/act`, { act: 'ok', memo: '', as: '', no: 1 });
+  const [, jd] = await call(A8, 'GET', 'apv/docs/' + id);
+  ck(k1 && k1.sn === 1 && n1 === 409 && jd.doc.st === 'run' && jd.doc.cur === 2 && raw(H1, id).join() === 'ok,todo', '카드에 단계 번호(sn) · 지나간 단계 번호의 「승인」은 409이고 다음 단계의 대신 처리로 반영되지 않음(남은 카드는 닫힘)', [k1 && k1.sn, n1, jn1.err, jd.doc && [jd.doc.st, jd.doc.cur], raw(H1, id)]);
+  const [n2] = await call(H1, 'POST', `apv/docs/${id}/act`, { act: 'ok', memo: '', as: T1.id, no: 2 }), [, jd2] = await call(A8, 'GET', 'apv/docs/' + id);
+  ck(n2 === 200 && jd2.doc.st === 'done', '지금 단계 번호(2)로 보낸 대신 처리는 그대로 반영', [n2, jd2.doc && jd2.doc.st]); await call(T1, 'POST', 'apv/deleg', { to: '' });
+  /* S67-03: 위임 해제의 DB 호출 수가 문서 수와 상관없음 */
+  const cnt = async n => { const tt = Date.now(); for (let i = 0; i < n; i++) { const x = 'zz8_' + i; sq.prepare(`INSERT INTO apv_docs(id, dno, form, fnm, ttl, body, spec, by_uid, st, cur, t, u) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`).run(x, 'Z-' + i, 'f_exp', '지출', '호출 수 ' + i, '{}', '{}', 'zz8_by', 'done', 1, tt, tt); sq.prepare(`INSERT INTO apv_steps(doc, no, kind, rule) VALUES(?,?,?,?)`).run(x, 1, 'apv', 'all'); sq.prepare(`INSERT INTO apv_acts(doc, no, uid, st, act_uid, t) VALUES(?,?,?,?,?,?)`).run(x, 1, H1.id, 'ok', H1.id, tt); } await call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 3600e3 }); let q = 0; const P0 = GDB.prepare; GDB.prepare = sql => { q++; return P0(sql); }; await call(H1, 'POST', 'apv/deleg', { to: '' }); GDB.prepare = P0; return q; };
+  const q0 = await cnt(0), q1 = await cnt(300);
+  ck(q1 === q0, 'S67-03 위임 해제의 DB 호출 수가 최근 문서 300건이 늘어도 같음', [q0, q1]);
+  /* S67-04: 정리 · 카드 넣기가 실패해도 요청 · 기록은 끝까지, 빠진 카드는 문서를 열 때 다시 생김 */
+  await call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 3600e3 }); id = await mk('해제 정리 실패');
+  const au = a => sq.prepare(`SELECT COUNT(*) n FROM audit WHERE act=?`).get(a).n; let a2 = au('apv_deleg'); FAILB = { re: UPD8, n: 999 }; let [x1] = await call(H1, 'POST', 'apv/deleg', { to: '' }); FAILB = null;
+  const left = raw(P1, id).join(); await call(P1, 'GET', 'chans/' + encodeURIComponent('a:' + P1.id) + '/msgs');
+  ck(x1 === 200 && au('apv_deleg') === a2 + 1 && left === 'todo' && raw(P1, id).join() === 'skip', 'S67-04 해제 정리가 계속 실패해도 200 · 기록 남음 · 남은 대리 카드는 대리인이 알림 채널을 열면 닫힘', [x1, au('apv_deleg') - a2, left, raw(P1, id)]); await wd(A8, id);
+  const Z = await mkUser('z8', '삭제될 결재자 8', '재무팀'); await call(Z, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 3600e3 }); id = await mk('삭제 정리 실패', [{ kind: 'apv', uids: [Z.id] }]);
+  a2 = au('user_del'); FAILB = { re: UPD8, n: 999 }; [x1] = await call(AD, 'POST', `admin/users/${Z.id}/del`); FAILB = null;
+  ck(x1 === 200 && au('user_del') === a2 + 1, 'S67-04 맡긴 사람 삭제의 정리가 실패해도 200 · 기록 남음', [x1, au('user_del') - a2]); await wd(A8, id);
+  id = await mk('다음 단계 카드 실패', two); FAILQ = { re: /INSERT INTO msgs/, n: 2 }; [x1] = await act(H1, id, 'ok'); FAILQ = null; const miss = raw(T1, id).join();
+  const [, jt] = await call(T1, 'GET', 'apv/docs?box=todo'), [x2] = await call(T1, 'GET', 'apv/docs/' + id);
+  ck(x1 === 200 && miss === '' && jt.docs.some(d => d.id === id) && x2 === 200 && raw(T1, id).join() === 'todo', 'S67-04 다음 단계 요청 카드 넣기가 실패해도 200 · 결재함에 있고, 문서를 열면 카드가 다시 생김', [x1, miss, x2, raw(T1, id)]);
+  await act(T1, id, 'ok'); await call(H1, 'POST', 'apv/deleg', { to: '' });
+  const [x3] = await call(T1, 'GET', 'apv/docs/' + id); ck(x3 === 200 && raw(T1, id).join() === 'ok', '끝난 뒤 다시 열어도 카드가 더 생기지 않음', raw(T1, id));
+}
 /* 11. 시연 자료: 가상 직원이 몇 초 뒤 스스로 처리 */
 [st] = await call(AD, 'POST', 'admin/seed'); ck(st === 200, '시연 자료 넣기', st);
 [st, j] = await call(AD, 'GET', 'apv/docs?box=todo'); ck(j.docs.length === 1 && j.docs[0].fnm === '단체 특가 운임', '시연: 관리자가 합의할 문서 1건', j.docs && j.docs.map(d => d.ttl));
