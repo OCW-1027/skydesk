@@ -20,7 +20,7 @@ await call('POST', 'admin/seed'); [st, j] = await call('POST', 'msgs', { ch: 'op
 [st, j] = await call('GET', 'cfg'); ck(j.ver === 5, '옛 서버 표 판 5', j);
 [st, j] = await call('GET', 'sync?ev=0&cv='); const U0 = j.users.length, C0 = j.chans.map(c => c.id).sort().join(), M0 = sq.prepare(`SELECT COUNT(*) AS n FROM msgs`).get().n;
 fn = await load(NEW, 'new');
-[st, j] = await call('GET', 'cfg'); ck(j.ver === 10, '새 서버: 표 판 10', j);
+[st, j] = await call('GET', 'cfg'); ck(j.ver === 11, '새 서버: 표 판 11', j);
 { const mk = sq.prepare(`SELECT lid FROM users WHERE mk=1`).all(), [, ja] = await call('GET', 'acl/me'); ck(mk.length === 1 && ja.ok && ja.mk === 1 && ja.acl.pay.lvl === 4, '판 8: 가장 먼저 만든 관리자가 메이커 · 권한 표 생김', [mk, ja.mk]); }
 [st, j] = await call('GET', 'sync?ev=0&cv='); const C1 = j.chans.map(c => c.id).filter(x => x.slice(0, 2) !== 'a:').sort().join();
 ck(st === 200 && j.users.length === U0 && C1 === C0 && j.chans.some(c => c.k === 'apv') && j.apv && j.apv.todo === 0, '로그인 유지 · 사용자 · 채널 그대로 + 결재 알림 채널 추가', [st, j.users && j.users.length, U0]);
@@ -40,6 +40,6 @@ if (process.env.G_OLD6 && fs.existsSync(process.env.G_OLD6)) {
   await c2('POST', 'setup', { lid: 'admin', nm: '관리자', pw: 'Admin-pass-01', dept: '영업기획팀' }); await c2('POST', 'admin/seed'); let [s6, j6] = await c2('GET', 'cfg'); const v6 = j6.ver;
   [s6, j6] = await c2('POST', 'apv/docs', { form: 'f_leave', ttl: '판 6 문서', body: { kind: '연차', from: '2027-01-05', to: '2027-01-05' } }); const d6 = j6.id, n6 = sq2.prepare(`SELECT COUNT(*) AS n FROM msgs`).get().n, a6 = sq2.prepare(`SELECT COUNT(*) AS n FROM apv_docs`).get().n;
   f2 = await load(NEW, 'new7'); [s6, j6] = await c2('GET', 'cfg'); const v7 = j6.ver; const [s7, j7] = await c2('GET', 'apv/docs/' + d6), [s8, j8] = await c2('GET', 'push');
-  ck(v6 === 6 && v7 === 10 && sq2.prepare(`SELECT COUNT(*) AS n FROM users WHERE mk=1`).get().n === 1 && s7 === 200 && j7.doc.ttl === '판 6 문서' && sq2.prepare(`SELECT COUNT(*) AS n FROM apv_docs`).get().n === a6 && sq2.prepare(`SELECT COUNT(*) AS n FROM msgs`).get().n >= n6 && s8 === 200 && j8.subs.length === 0, '판 6(3.45.7) 자료 → 판 10: 로그인 유지 · 결재 문서 · 글 그대로 + 푸시 표 · 메이커 한 명', [v6, v7, s7, s8]);
+  ck(v6 === 6 && v7 === 11 && sq2.prepare(`SELECT COUNT(*) AS n FROM users WHERE mk=1`).get().n === 1 && s7 === 200 && j7.doc.ttl === '판 6 문서' && sq2.prepare(`SELECT COUNT(*) AS n FROM apv_docs`).get().n === a6 && sq2.prepare(`SELECT COUNT(*) AS n FROM msgs`).get().n >= n6 && s8 === 200 && j8.subs.length === 0, '판 6(3.45.7) 자료 → 판 10: 로그인 유지 · 결재 문서 · 글 그대로 + 푸시 표 · 메이커 한 명', [v6, v7, s7, s8]);
 }
 console.log(`\n== gapi_apv_mig: ${OKN} ok / ${BAD.length} FAIL`, BAD); process.exit(BAD.length ? 1 : 0);

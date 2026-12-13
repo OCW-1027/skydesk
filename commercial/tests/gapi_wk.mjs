@@ -51,7 +51,7 @@ ck(bad.length === 0 && sq.prepare(`SELECT COUNT(*) n FROM wk_duties`).get().n ==
 [st] = await put(CS, 'crew', [F1, Object.assign({}, F1, { kind: 'zz' })]); ck(st === 400 && sq.prepare(`SELECT COUNT(*) n FROM wk_duties`).get().n === 5, '묶음 중 하나가 틀리면 전체 거절');
 /* 2. 읽기: 볼 수 있는 사람의 줄만 */
 [st, j] = await get(E1, all); const [, jc] = await get(C1, all), [, jt] = await get(Tm, all), [, jh] = await get(HR1, all), [, js] = await get(CS, all), [s6] = await get(E1, all + '&uid=' + C1.id), [, ja] = await get(AD, all), [s7] = await get(E1, 'from=1&to=2&x=' ), [s8] = await get(HR1, `from=${at(1, 0)}&to=${at(1, 0) + 500 * 864e5}`);
-ck(j.rows.length === 2 && jc.rows.length === 2 && jt.rows.length === 3 && jh.rows.length === 5 && js.rows.length === 5 && s6 === 404 && ja.rows.length === 0 && s8 === 400, '읽기: 본인 2 · 부서장은 자기 부서 3 · 근태/스케줄 담당 전부 · 남의 것 404 · 시스템 관리자는 없음', [j.rows.length, jc.rows.length, jt.rows.length, jh.rows.length, js.rows.length, s6, ja.rows.length, s8]);
+ck(j.rows.length === 2 && jc.rows.length === 1 && jc.rows[0].st !== 'plan' && jt.rows.length === 3 && jh.rows.length === 5 && js.rows.length === 5 && s6 === 404 && ja.rows.length === 0 && s8 === 400, '읽기: 본인 2(승무원 본인은 짜는 중인 근무를 보지 못함 — 판 11) · 부서장은 자기 부서 3 · 근태/스케줄 담당 전부 · 남의 것 404 · 시스템 관리자는 없음', [j.rows.length, jc.rows.length, jt.rows.length, jh.rows.length, js.rows.length, s6, ja.rows.length, s8]);
 /* 3. 고치기 · 지우기: 자기 src의 줄만 */
 [st, j] = await put(CS, 'crew', [Object.assign({}, F1, { id: f1, as: at(3, 6, 10), ae: at(3, 16), st: 'done', legs: F1.legs.map((l, i) => Object.assign({}, l, i < 2 ? { adep: l.dep + 600e3, aarr: l.arr + 1800e3 } : {})) })]);
 ck(st === 200 && j.ids[0] === f1 && dr(f1).aft === 5 * H1 + 40 * 60e3 && dr(f1).as_t === at(3, 6, 10) && dr(f1).st === 'done' && sq.prepare(`SELECT COUNT(*) n FROM wk_duties`).get().n === 5, '실적 넣기(같은 줄 고침): 실적 승무시간 5:40', [st, j, dr(f1).aft]);
@@ -90,5 +90,5 @@ const [r0] = await call(HR1, 'POST', 'wk/reopen', { ym: ym1 }); [st] = await cal
 /* 달 경계: 회사 시각으로 가름 */
 [st, j] = await put(CS, 'crew', [Object.assign({}, F1, { s: Date.UTC(2027, 0, 31, 16, 0), e: Date.UTC(2027, 0, 31, 20, 0), legs: [] }), Object.assign({}, F1, { s: Date.UTC(2027, 0, 31, 14, 0), e: Date.UTC(2027, 0, 31, 20, 0), legs: [] })]); ck(st === 200 && dr(j.ids[0]).ym === '2027-02' && dr(j.ids[1]).ym === '2027-01', '달은 근무가 시작한 회사 시각의 달(UTC 1/31 16:00 = 2/1 01:00)', j.ids.map(i => dr(i).ym));
 [st, j] = await call(HRM, 'GET', 'wk/close'); ck(st === 200 && j.rows.length === 1 && j.rows[0].ym === ym1 && j.rows[0].st === 'closed' && j.rows[0].n === 3, '마감 목록', j.rows);
-[st, j] = await call(MK, 'GET', 'cfg'); ck(j.ver === 10, '표 판 10', j.ver);
+[st, j] = await call(MK, 'GET', 'cfg'); ck(j.ver === 11, '표 판 11', j.ver);
 console.log(`\n== gapi_wk: ${OKN} ok / ${BAD.length} FAIL`, BAD); process.exit(BAD.length ? 1 : 0);
