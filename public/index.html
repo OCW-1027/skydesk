@@ -11848,9 +11848,10 @@ function wkItems(d){const now=Date.now(),H=3600e3,docT=x=>`${esc(x.fnm)} — ${e
   for(const x of d.doc)L.push({sec:'doc',key:'doc:'+x.id,html:(u)=>wkRow(u,`${esc(x.space)} — ${esc(x.ttl)}`,`${x.rev}판 · ${x.rev>1?'개정':'제정'} ${wkAgo(x.at)}`,wkBtn('doc',x.id,'읽고 확인',1))});
   for(const x of d.ack)L.push({sec:'ack',urg:x.st==='cancel'?'취소됨':x.s-now<48*H?'곧 시작':'',key:'ack:'+x.id,html:(u)=>wkRow(u,`${x.st==='cancel'?'[취소] ':''}${esc(x.code||'근무')} · ${esc(x.pos)}`,wkSpan(x.s,x.e),wkBtn('ack',x.id,'확인',1))});
   for(const x of d.swap)L.push({sec:'swap',urg:x.a&&x.a.s-now<72*H?'곧 시작':'',key:'swap:'+x.id,html:(u)=>wkRow(u,`${wkWho(x.from)}님의 교대 요청`,`${x.a?esc(x.a.code)+' '+wkT(x.a.s):''}${x.b?' ↔ 내 근무 '+esc(x.b.code)+' '+wkT(x.b.s):' — 넘겨받기'}${x.why?' · '+esc(x.why):''}`,wkBtn('swOk',x.id,'수락',1)+wkBtn('swNo',x.id,'거절'))});
+  for(const x of d.res||[])L.push({sec:'res',urg:x.s-now<24*H?'곧 시작':'',key:'res:'+x.id,html:(u)=>wkRow(u,`${esc(x.nm)} — ${esc(x.ttl)}`,`${wkWho(x.uid)}${wkDept(x.uid)} · ${wkSpan(x.s,x.e)}`,wkBtn('resOk',x.id,'승인',1)+wkBtn('resNo',x.id,'반려'))});   // 판 15: 내가 승인할 자원 예약
   if(d.acl)L.push({sec:'acl',key:'acl',html:(u)=>wkRow(u,`급여 권한 승인 요청 ${d.acl}건`,'급여 담당 책임자의 승인을 기다리는 권한 요청',wkBtn('adm','','관리자 화면',1))});
   return L;}
-const WKSEC=[['apv','결재할 문서'],['recv','수신 문서'],['post','사후 보고'],['circ','회람'],['doc','확인할 문서'],['ack','스케줄 수령 확인'],['swap','교대 요청'],['acl','권한 승인']];
+const WKSEC=[['apv','결재할 문서'],['recv','수신 문서'],['post','사후 보고'],['circ','회람'],['doc','확인할 문서'],['ack','스케줄 수령 확인'],['swap','교대 요청'],['res','자원 예약 승인'],['acl','권한 승인']];
 function wkRender(){const box=$('wkMain');if(!box)return;const tday=$('wkDate');if(tday)tday.textContent=wkT(Date.now()).slice(0,9);
   if(!GS.on){box.innerHTML=`<div class="wksec"><div class="wkempty">업무 화면(할 일 · 결재 · 인사 · 스케줄 · 급여 · 문서)은 Garrula 계정으로 로그인해야 쓸 수 있습니다.<br><br><button class="btn pri" data-act="login">Garrula에서 로그인</button></div></div>`;$('wkSum').innerHTML='';return;}
   if(WK.err&&!WK.d){box.innerHTML=`<div class="wksec"><div class="wkempty">${esc(WK.err)}<br><br><button class="btn" data-act="reload">다시 불러오기</button></div></div>`;return;}
@@ -11888,6 +11889,8 @@ async function wkAct(b){const act=b.dataset.act,id=b.dataset.id||'',d=WK.d||{};
   if(act==='rBack'){wkMemoDlg('수신 문서 반송','우리 부서 소관이 아니면 사유와 함께 돌려보냅니다. 기안자에게 알림이 갑니다.','반송 사유','반송',1,async v=>wkDo(await gApi('POST',`gw/recv/${gE(id)}/back`,{memo:v}),'반송했습니다.'));return;}
   if(act==='rDone'){wkMemoDlg('처리 완료','처리 결과를 짧게 남기면 기안자에게 함께 전달됩니다.','처리 결과(선택)','처리 완료',0,async v=>wkDo(await gApi('POST',`gw/recv/${gE(id)}/done`,{memo:v}),'처리 완료로 바꿨습니다.'));return;}
   if(act==='ack'||act==='ackAll'){const ids=act==='ack'?[id]:(d.ack||[]).map(x=>x.id);wkDo(await gApi('POST','crew/ack',{ids}),ids.length>1?`근무 ${ids.length}건을 확인했습니다.`:'확인했습니다.');return;}
+  if(act==='resOk'){wkDo(await gApi('POST',`res/books/${gE(id)}/ok`,{}),'예약을 승인했습니다.');return;}
+  if(act==='resNo'){wkMemoDlg('자원 예약 반려','반려 사유를 적으면 예약한 사람에게 함께 전달됩니다.','반려 사유','반려',1,async v=>wkDo(await gApi('POST',`res/books/${gE(id)}/rej`,{memo:v}),'반려했습니다.'));return;}
   if(act==='swOk'){if(!await ask('교대 요청을 수락할까요?\n스케줄 담당이 승인하면 근무가 바뀝니다.'))return;wkDo(await gApi('POST',`crew/swaps/${gE(id)}/accept`),'수락했습니다. 스케줄 담당의 승인을 기다립니다.');return;}
   if(act==='swNo'){if(!await ask('교대 요청을 거절할까요?'))return;wkDo(await gApi('POST',`crew/swaps/${gE(id)}/decline`),'거절했습니다.');return;}}
 document.addEventListener('click',e=>{const b=e.target.closest('#pWk [data-act]');if(b)wkAct(b);});

@@ -2,7 +2,7 @@
 // 설계: 인계/Garrula_서버보안_설계서_v1_2026-12-10.md
 // 표준 Request/Response와 DB 어댑터(prepare · bind · first · all · run · batch)만 사용 → 사내 서버(Node.js)로 옮길 수 있음.
 // SQL은 SQLite · PostgreSQL 공통 문법(예외: audit의 AUTOINCREMENT — PostgreSQL은 SERIAL).
-const VER = 14, PW_ITER = 100000, IDLE = 12 * 3600e3, KEEP = 14 * 864e5, NOKEEP = 24 * 3600e3, TOUCH = 5 * 60e3;
+const VER = 15, PW_ITER = 100000, IDLE = 12 * 3600e3, KEEP = 14 * 864e5, NOKEEP = 24 * 3600e3, TOUCH = 5 * 60e3;
 const REACT = ['ok', '👍', '✅', '👀', '🙏', '🎉', '❤️', '😂', '😮', '😢', '🔥', '💯', '👏', '🙇', '🆗', '⏰', '📌', '🚀'], STATUS = ['', 'meet', 'out', 'trip', 'off', 'away', 'focus'], CARDK = ['aog', 'cnl', 'dly', 'ok'];
 const COMMON = ['12345678', '123456789', '1234567890', 'password', 'password1', 'qwerty123', '11111111', '00000000', 'abcd1234', 'qwertyui', '1q2w3e4r', 'iloveyou'];
 const enc = new TextEncoder(), G = { ok: 0 };
@@ -122,12 +122,17 @@ const ALTER = [`ALTER TABLE apv_docs ADD COLUMN sec TEXT DEFAULT 'line'`, `ALTER
   `ALTER TABLE users ADD COLUMN hq TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN mob TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN mob_open INTEGER DEFAULT 0`,   // 2차
   `ALTER TABLE users ADD COLUMN st TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN st_txt TEXT DEFAULT ''`, `ALTER TABLE ch_mem ADD COLUMN mute INTEGER DEFAULT 0`, `ALTER TABLE msgs ADD COLUMN ment TEXT DEFAULT ''`,   // 3.41: 상태 · 알림 끄기 · 언급
   `ALTER TABLE users ADD COLUMN part TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN seen INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN idle INTEGER DEFAULT 0`,   // 3.42: 파트 · 접속 표시
-  `ALTER TABLE msgs ADD COLUMN mord TEXT DEFAULT ''`];   // 3.42.3: 언급 자리별 대상(글을 고칠 때 어느 @가 누구였는지)   // 3.42: 파트 · 접속 표시   // 3.41: 상태 · 알림 끄기 · 언급   // 2차(VER 2): 본부 · 개인 휴대폰
+  `ALTER TABLE msgs ADD COLUMN mord TEXT DEFAULT ''`];
+const SCHEMA15 = [   // 판 15: 자원 예약 — 자원(회의실 · 차량 · 장비)과 예약. 겹침은 「넣는 한 문장」이 막음(두 사람이 동시에 잡아도 하나만), 담당자 승인 · 반려 · 취소 · 시간 옮기기
+  `CREATE TABLE IF NOT EXISTS res_items(id TEXT PRIMARY KEY, kind TEXT, nm TEXT, note TEXT DEFAULT '', appr INTEGER DEFAULT 0, mgr TEXT DEFAULT '[]', maxh INTEGER DEFAULT 0, ord INTEGER DEFAULT 0, del INTEGER DEFAULT 0, u INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS res_books(id TEXT PRIMARY KEY, item TEXT, uid TEXT, s INTEGER, e INTEGER, ttl TEXT, memo TEXT DEFAULT '', st TEXT DEFAULT 'ok', grp TEXT DEFAULT '', by_uid TEXT DEFAULT '', dec_t INTEGER DEFAULT 0, dec_memo TEXT DEFAULT '', t INTEGER, u INTEGER)`,
+  `CREATE INDEX IF NOT EXISTS res_books_item ON res_books(item, s)`, `CREATE INDEX IF NOT EXISTS res_books_uid ON res_books(uid, s)`
+];   // 3.42.3: 언급 자리별 대상(글을 고칠 때 어느 @가 누구였는지)   // 3.42: 파트 · 접속 표시   // 3.41: 상태 · 알림 끄기 · 언급   // 2차(VER 2): 본부 · 개인 휴대폰
 async function schema(db) {
   if (G.ok) return;
   let v = null; try { v = await db.prepare(`SELECT v FROM meta WHERE k='ver'`).first(); } catch (e) { v = null; }
   if (!v || +v.v < VER) {
-    await db.batch(SCHEMA.concat(SCHEMA7, SCHEMA8, SCHEMA9, SCHEMA10, SCHEMA11, SCHEMA12, SCHEMA13, SCHEMA14).map(s => db.prepare(s)));
+    await db.batch(SCHEMA.concat(SCHEMA7, SCHEMA8, SCHEMA9, SCHEMA10, SCHEMA11, SCHEMA12, SCHEMA13, SCHEMA14, SCHEMA15).map(s => db.prepare(s)));
     for (const a of ALTER) { try { await db.prepare(a).run(); } catch (e) { } }   // 이미 있으면 건너뜀
     await db.batch([
       db.prepare(`INSERT INTO meta(k, v) VALUES('ipsalt', ?) ON CONFLICT(k) DO NOTHING`).bind(hex(rnd(16))),
@@ -198,6 +203,7 @@ async function handle(req, env, ctx) {
   if (p0 === 'gw') return gwApi(R);   // 판 12: 그룹웨어 문서
   if (p0 === 'pay') return payApi(R);   // 판 13: 급여 확정
   if (p0 === 'doc') return docApi(R);   // 판 14: 문서 공간
+  if (p0 === 'res') return resApi(R);   // 판 15: 자원 예약
   if (p0 === 'sync' && m === 'GET') return sync(R);
   if (p0 === 'chans') {
     if (!path[1] && m === 'POST') return chNew(R);
@@ -657,6 +663,13 @@ async function seedHR(R, o) {
   page('ds_rule', '취업규칙 — 제3장 근무시간과 휴게', rich([H2('제12조(근무시간)'), P('일반직의 1일 근무시간은 휴게시간을 빼고 8시간, 1주 40시간으로 한다. 시업 · 종업 시각은 09:00 ~ 18:00을 기본으로 하되, 부서 사정에 따라 시차 출퇴근제를 둘 수 있다.'), H2('제13조(휴게)'), P('근무시간이 4시간이면 30분, 8시간이면 1시간 이상의 휴게시간을 근무 중에 준다.'), H2('제14조(교대 · 승무 근무)'), P('공항 · 운항 · 객실 부문의 교대 및 승무 근무는 별도의 근무표에 따르며, 승무원의 비행근무 · 휴식시간은 관계 법령과 회사 운항규정을 따른다.'), P('※ 시연용 가상 문서입니다(벨라에어).')]), 1, 'P18', '근무시간 휴게 승무');
   page('ds_manual', '객실승무원 업무 교범 — 3.2 비행 전 합동 브리핑', rich([P('목적: 운항 · 객실승무원이 비행 전 안전 · 서비스 정보를 같은 기준으로 공유한다.'), { t: 'ol', x: [['보고 시각에 브리핑실 집합(아래 표)'], ['기장 브리핑: 기상 · 예상 요란 · 비행 시간 · 비정상 절차'], ['사무장 브리핑: 탑승객 특이 사항(휠체어 · 비동반 소아 등) · 서비스 순서'], ['비상장비 점검 담당 구역 확인과 서명']] }, { t: 'tbl', hd: 1, x: [[['구분'], ['국제선'], ['국내선']], [['보고 시각'], ['출발 70분 전'], ['출발 60분 전']], [['브리핑 장소'], ['본사 브리핑실'], ['공항 승무원실']]] }, P('※ 시연용 가상 문서입니다(벨라에어).')]), 1, 'P29', '브리핑 객실 교범');
   page('ds_team', '영업기획팀 — 주간 회의 운영', rich([P('매주 화요일 09:00, 지점은 화상으로 참여합니다.'), { t: 'ul', x: [['지난주 예약률 · 판매 실적(일본 · 동남아 · 국내)'], ['프로모션 진행 현황'], ['단체 · 인센티브 문의']] }, P('회의록은 이 쪽 아래에 날짜별로 남깁니다.')]), 0, 'P01', '회의 영업');
+  /* 6-2. 자원 예약(판 15): 회의실 2 · 화상회의실 · 업무 차량 2(차량은 총무 담당 승인) · 빔 프로젝터. 이번 주 예약 몇 건 + 승인 대기 1건 */
+  { const it = (id, kind, nm, note, appr, mgr, ord) => q.push(db.prepare(`INSERT INTO res_items(id, kind, nm, note, appr, mgr, maxh, ord, del, u) VALUES(?,?,?,?,?,?,0,?,0,?) ON CONFLICT(id) DO NOTHING`).bind('demo_res_' + id, kind, nm, note, appr, JSON.stringify(mgr.map(B)), ord, t0));
+    it('r1', 'room', '대회의실(12명)', '본사 7층 · 화상 장비 · 화이트보드', 0, [], 1); it('r2', 'room', '소회의실 A(6명)', '본사 7층', 0, [], 2); it('r3', 'room', '화상회의실(4명)', '본사 6층 · 지점 화상 회의용', 0, [], 3);
+    it('c1', 'car', '업무 차량 1(승용 · 5인)', '본사 지하 2층 · 열쇠는 인사팀', 1, ['P18'], 4); it('c2', 'car', '업무 차량 2(승합 · 11인)', '인천공항지점 · 승무원 이동 지원', 1, ['P18'], 5); it('e1', 'etc', '빔 프로젝터', '인사팀 보관', 0, [], 6);
+    const d0 = Math.floor((t0 + 9 * H) / D) * D - 9 * H, bk = (n, item, by, day, h1, h2, ttl, st) => q.push(db.prepare(`INSERT INTO res_books(id, item, uid, s, e, ttl, memo, st, grp, by_uid, dec_t, dec_memo, t, u) VALUES(?,?,?,?,?,?,'',?,'','',0,'',?,?) ON CONFLICT(id) DO NOTHING`).bind('demo_rb_' + n, 'demo_res_' + item, B(by), d0 + day * D + h1 * H, d0 + day * D + h2 * H, ttl, st, t0, t0));
+    bk(1, 'r1', 'P01', 1, 9, 10, '영업기획팀 주간 회의', 'ok'); bk(2, 'r1', 'P22', 1, 14, 16, '경영 회의', 'ok'); bk(3, 'r2', 'P18', 1, 10, 11, '신입 면접', 'ok'); bk(4, 'r3', 'P09', 2, 13, 14, '도쿄지점 화상 회의', 'ok');
+    bk(5, 'c1', 'P02', 2, 9, 12, '여행사 방문(종로)', 'ok'); bk(6, 'c2', 'P29', 3, 5, 8, '새벽 편 승무원 이동', 'req'); bk(7, 'r1', 'P04', 3, 10, 12, '동계 운항 점검 회의', 'ok'); }
   /* 7. 권한: 가상 직원에게 시연용 권한(인사팀 과장 = 인사 · 근태 · 급여 작성, 경영지원본부장 = 급여 책임, 운항관리사 = 승무원 스케줄) */
   [['hr', 3, 'P18'], ['att', 4, 'P18'], ['pay', 3, 'P18'], ['pay', 4, 'P22'], ['crew', 3, 'P05'], ['crew', 4, 'P04'], ['doc', 3, 'P18']].forEach(([sys, lvl, x]) => q.push(db.prepare(`INSERT INTO acl(id, sys, lvl, wk, who, scope, depts, by_uid, ok_uid, t, u) VALUES(?,?,?,'u',?,'all','',?,?,?,?) ON CONFLICT(sys, wk, who) DO NOTHING`).bind('demo_' + rid('ac', 6), sys, lvl, B(x), me.id, me.id, t0, t0)));
   await run();
@@ -668,6 +681,7 @@ async function unseedHR(db) {
     db.prepare(`DELETE FROM wk_close WHERE by_uid='demo' AND NOT EXISTS (SELECT 1 FROM pay_runs p WHERE p.ym=wk_close.ym AND p.st IN ('req','done','open'))`),
     db.prepare(`DELETE FROM wk_duties WHERE uid IN ${DU} OR (src='crew' AND ${dd('ref')})`), db.prepare(`DELETE FROM wk_month WHERE uid IN ${DU}`), db.prepare(`DELETE FROM cr_swaps WHERE a_uid IN ${DU} OR b_uid IN ${DU}`), db.prepare(`DELETE FROM cr_pairs WHERE ${dd('id')}`), db.prepare(`DELETE FROM cr_crew WHERE uid IN ${DU}`),
     db.prepare(`DELETE FROM hr_moves WHERE uid IN ${DU} OR ${dd('id')}`), db.prepare(`DELETE FROM hr_emp WHERE uid IN ${DU}`),
+    db.prepare(`DELETE FROM res_books WHERE ${dd('item')} OR uid IN ${DU}`), db.prepare(`DELETE FROM res_items WHERE ${dd('id')}`),
     db.prepare(`DELETE FROM doc_vers WHERE ${dd('page')}`), db.prepare(`DELETE FROM doc_reads WHERE ${dd('page')} OR uid IN ${DU}`), db.prepare(`DELETE FROM doc_dl WHERE ${dd('page')}`), db.prepare(`DELETE FROM doc_locks WHERE ${dd('page')}`), db.prepare(`DELETE FROM doc_pages WHERE ${dd('id')}`),
     db.prepare(`DELETE FROM gw_blobs WHERE fid IN (SELECT id FROM gw_files WHERE substr(own,1,9)='doc:demo_')`), db.prepare(`DELETE FROM gw_files WHERE substr(own,1,9)='doc:demo_'`),
     db.prepare(`DELETE FROM gw_circ WHERE uid IN ${DU} OR by_uid IN ${DU}`), db.prepare(`DELETE FROM gw_post WHERE uid IN ${DU} OR act_uid IN ${DU}`), db.prepare(`DELETE FROM gw_cmts WHERE uid IN ${DU}`),
@@ -2237,6 +2251,7 @@ async function gwTodo(R) {
     ack: await one(`SELECT COUNT(*) AS n FROM wk_duties WHERE uid=? AND src='crew' AND ref<>'' AND st IN ('pub','cancel') AND ack_t=0 AND e>?`, u.id, t - 30 * 864e5), swap: await one(`SELECT COUNT(*) AS n FROM cr_swaps WHERE b_uid=? AND st='req'`, u.id),
     acl: u.mk || await one(`SELECT COUNT(*) AS n FROM acl a WHERE ${ACL_OWNER} AND a.who=?`, u.id) ? await one(`SELECT COUNT(*) AS n FROM acl_req WHERE st='wait' AND by_uid<>?`, u.mk ? '' : u.id) : 0 };
   try { o.doc = await docTodoN(R); } catch (e) { o.doc = 0; }   // 판 14: 확인이 필요한 문서
+  o.res = await one(`SELECT COUNT(*) AS n FROM res_books b JOIN res_items i ON i.id=b.item WHERE b.st='req' AND b.e>? AND i.del=0 AND ${RES_MINE}`, t, u.id, u.role === 'A' ? 1 : 0);   // 판 15: 내가 승인할 자원 예약
   o.n = Object.values(o).reduce((s, v) => s + v, 0); return o;
 }
 /* 판 14: 「할 일」 한 번에 — 결재 · 사후 보고 · 회람 · 수신 · 확인할 문서 · 스케줄 수령 확인 · 교대 요청 · 권한 승인. 하나가 실패해도 나머지는 보여 줌(빈 목록) */
@@ -2255,8 +2270,9 @@ async function gwInbox(R) {
   const swap = await safe(async () => { const rows = await all(`SELECT * FROM cr_swaps WHERE b_uid=? AND st='req' ORDER BY t LIMIT 30`, u.id), D = {}, ids = [...new Set(rows.flatMap(x => [x.a_duty, x.b_duty]).filter(Boolean))];
     if (ids.length) (await all(`SELECT id, note, pos, s, e FROM wk_duties WHERE id IN (${ids.map(() => '?').join(',')})`, ...ids)).forEach(r => D[r.id] = { code: r.note, pos: r.pos, s: r.s, e: r.e });
     return rows.map(x => ({ id: x.id, from: x.a_uid, why: x.why || '', at: x.t, a: D[x.a_duty] || null, b: x.b_duty ? D[x.b_duty] || null : null })); }, []);
+  const res = await safe(async () => (await all(`SELECT b.id, b.item, b.uid, b.s, b.e, b.ttl, b.t, i.nm FROM res_books b JOIN res_items i ON i.id=b.item WHERE b.st='req' AND b.e>? AND i.del=0 AND ${RES_MINE} ORDER BY b.s LIMIT 50`, t, u.id, u.role === 'A' ? 1 : 0)).map(r => ({ id: r.id, item: r.item, nm: r.nm, uid: r.uid, s: r.s, e: r.e, ttl: r.ttl, at: r.t })), []);   // 판 15
   const o = await safe(() => gwTodo(R), {});
-  return J({ ok: true, t, apv, post, circ, recv, doc, ack, swap, acl: o.acl || 0, n: apv.length + post.length + circ.length + recv.length + doc.length + ack.length + swap.length + (o.acl || 0) });
+  return J({ ok: true, t, apv, post, circ, recv, doc, ack, swap, res, acl: o.acl || 0, n: apv.length + post.length + circ.length + recv.length + doc.length + ack.length + swap.length + res.length + (o.acl || 0) });
 }
 async function gwApi(R) {
   const p = R.path, m = R.m, db = R.db, u = R.me, b = R.body || {}, q = R.url.searchParams, t = now();
@@ -2650,6 +2666,95 @@ async function docApi(R) {
   if (p[3] === 'files' && !p[4]) { const ids = [...new Set((Array.isArray(b.files) ? b.files : []).map(x => str(x, 40)).filter(Boolean))]; if (!ids.length || ids.length > GW_FN) return E(`첨부는 한 번에 ${GW_FN}개까지 붙일 수 있습니다.`); if ((await files()).length + ids.length > 30) return E('한 쪽에 첨부는 30개까지입니다.');
     const r = await db.batch([db.prepare(`UPDATE gw_files SET own=? WHERE own=? AND by_uid=? AND del=0 AND id IN (${ids.map(() => '?').join(',')})`).bind('doc:' + pg.id, 'tmp:' + u.id, u.id, ...ids), bump(db)]); if (r[0].meta.changes !== ids.length) return J({ ok: false, err: '일부 파일을 찾을 수 없습니다. 다시 올려 주세요.', n: r[0].meta.changes }, 409); await audit(R, 'doc_file', `${pg.ttl} +${ids.length}`); return J({ ok: true, files: await files() }); }
   if (p[3] === 'files' && p[4] && p[5] === 'del') { const r = await db.prepare(`UPDATE gw_files SET del=1 WHERE id=? AND own=? AND del=0`).bind(p[4], 'doc:' + pg.id).run(); if (!r.meta.changes) return NF(); await bump(db).run(); await audit(R, 'doc_file_del', `${pg.ttl} ${p[4]}`); return J({ ok: true }); }
+  return NF();
+}
+/* ── 판 15: 자원 예약 — 회의실 · 차량 · 장비 ──
+   겹침 막기: 예약을 넣는 문장 하나가 「그 자원 · 그 시간에 살아 있는 예약(승인 대기 · 확정)이 없을 때만」 넣음 → 두 사람이 같은 순간에 잡아도 하나만 들어감(묶음 · 잠금에 기대지 않음).
+   끝 시각 = 다음 예약의 시작 시각은 겹침이 아님. 승인 대기도 자리를 잡고 있음(반려 · 취소되면 풀림).
+   승인: 자원마다 「승인 필요」와 담당자(여러 명). 담당자가 없으면 관리자가 승인. 담당자 본인의 예약은 바로 확정. 승인 · 반려 · 취소 · 옮기기는 모두 「지금 상태가 그대로일 때만」 되는 한 문장.
+   반복: 매일 · 매주 최대 30회 — 회차마다 따로 넣어, 겹치는 회차만 빠지고 나머지는 잡힘(어느 날이 빠졌는지 돌려줌) */
+const RES_KIND = ['room', 'car', 'etc'], RES_STEP = 5 * 60e3, RES_MAX = 14 * 864e5, RES_AHEAD = 366 * 864e5, RES_LIVE = `('req','ok')`;
+const RES_MINE = `(EXISTS (SELECT 1 FROM json_each(i.mgr) WHERE value=?) OR (?=1 AND i.mgr='[]'))`;   // 내가 승인하는 자원: 담당자이거나, 담당자가 없는 자원의 관리자. 묶는 값: 나, 관리자 여부(1/0)
+async function resApi(R) {
+  const p = R.path, m = R.m, db = R.db, u = R.me, b = R.body || {}, q = R.url.searchParams, t = now(), adm = u.role === 'A' || !!u.mk;
+  const mgrOf = it => { const a = jp(it.mgr, []); return Array.isArray(a) ? a : []; }, isMgr = it => { const a = mgrOf(it); return a.includes(u.id) || (adm && !a.length) || !!u.mk; };
+  const itemOut = it => ({ id: it.id, kind: it.kind, nm: it.nm, note: it.note || '', appr: it.appr ? 1 : 0, mgr: mgrOf(it), maxh: it.maxh || 0, ord: it.ord || 0, can: { approve: isMgr(it) ? 1 : 0 } });
+  const tz = await coTz(db), when = (s, e) => { const f = x => { const d = new Date(x + tz * 3600e3), z = n => String(n).padStart(2, '0'); return `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${z(d.getUTCHours())}:${z(d.getUTCMinutes())}`; }, a = f(s), c = f(e); return a.split(' ')[0] === c.split(' ')[0] ? `${a} ~ ${c.split(' ')[1]}` : `${a} ~ ${c}`; };
+  const span = (s, e, it, free) => !Number.isInteger(s) || !Number.isInteger(e) || s % RES_STEP || e % RES_STEP ? '시각은 5분 단위로 정해 주세요.' : e <= s ? '끝 시각이 시작 시각보다 늦어야 합니다.' : e - s > RES_MAX ? '한 번에 14일까지 예약할 수 있습니다.' : it.maxh && e - s > it.maxh * 3600e3 ? `이 자원은 한 번에 ${it.maxh}시간까지 예약할 수 있습니다.` : !free && s < t - 10 * 60e3 ? '지난 시간은 예약할 수 없습니다.' : s > t + RES_AHEAD ? '1년 뒤까지만 예약할 수 있습니다.' : '';
+  const clash = async (item, s, e, skip) => { const c = await db.prepare(`SELECT b.id, b.uid, b.s, b.e, b.st, x.nm FROM res_books b LEFT JOIN users x ON x.id=b.uid WHERE b.item=? AND b.id<>? AND b.st IN ${RES_LIVE} AND b.s<? AND b.e>? ORDER BY b.s LIMIT 1`).bind(item, skip || '', e, s).first(); return c ? { id: c.id, uid: c.uid, nm: c.nm || '', s: c.s, e: c.e, st: c.st } : null; };
+  const row = (r, full) => Object.assign({ id: r.id, item: r.item, uid: r.uid, s: r.s, e: r.e, ttl: r.ttl, st: r.st, grp: r.grp || '', t: r.t }, full ? { memo: r.memo || '', by: r.by_uid || '', decT: r.dec_t || 0, decMemo: r.dec_memo || '' } : {});
+  /* 자원 */
+  if (p[1] === 'items') {
+    if (!p[2] && m === 'GET') return J({ ok: true, rows: ((await db.prepare(`SELECT * FROM res_items WHERE del=0 ORDER BY ord, nm`).all()).results || []).map(itemOut), can: { admin: adm ? 1 : 0 } });
+    if (!adm || m !== 'POST') return NF();
+    if (!p[2]) { const nm = str(b.nm, 30), kind = RES_KIND.includes(b.kind) ? b.kind : 'room'; if (!nm) return E('자원 이름을 입력해 주세요.'); const cur = b.id ? await db.prepare(`SELECT id FROM res_items WHERE id=? AND del=0`).bind(str(b.id, 40)).first() : null; if (b.id && !cur) return NF();
+      if (await db.prepare(`SELECT 1 AS x FROM res_items WHERE del=0 AND nm=? AND id<>?`).bind(nm, cur ? cur.id : '').first()) return E('같은 이름의 자원이 있습니다.'); if (!cur && (await db.prepare(`SELECT COUNT(*) AS n FROM res_items WHERE del=0`).first()).n >= 200) return E('자원은 200개까지 만들 수 있습니다.');
+      const ids = [...new Set((Array.isArray(b.mgr) ? b.mgr : []).map(x => str(x, 40)).filter(Boolean))].slice(0, 10); let mgr = [];
+      if (ids.length) { mgr = ((await db.prepare(`SELECT id FROM users WHERE del=0 AND role<>'V' AND (bot=0 OR demo=1) AND id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all()).results || []).map(x => x.id); if (mgr.length !== ids.length) return E('담당자는 승인할 수 있는 사람(조회 전용 제외)으로 골라 주세요.'); }
+      const maxh = Math.min(336, Math.max(0, parseInt(b.maxh, 10) || 0)), id = cur ? cur.id : rid('ri');
+      await db.batch([db.prepare(`INSERT INTO res_items(id, kind, nm, note, appr, mgr, maxh, ord, del, u) VALUES(?,?,?,?,?,?,?,?,0,?) ON CONFLICT(id) DO UPDATE SET kind=excluded.kind, nm=excluded.nm, note=excluded.note, appr=excluded.appr, mgr=excluded.mgr, maxh=excluded.maxh, ord=excluded.ord, u=excluded.u`).bind(id, kind, nm, str(b.note, 120), b.appr ? 1 : 0, JSON.stringify(mgr), maxh, Math.min(999, Math.max(0, parseInt(b.ord, 10) || 0)), t), bump(db)]);
+      await audit(R, 'res_item', `${nm} ${kind}${b.appr ? ' 승인 필요' : ''}`); return J({ ok: true, id }); }
+    if (p[3] === 'del') { const r = await db.prepare(`UPDATE res_items SET del=1, u=? WHERE id=? AND del=0 AND NOT EXISTS (SELECT 1 FROM res_books WHERE item=res_items.id AND st IN ${RES_LIVE} AND e>?)`).bind(t, p[2], t).run(); if (!r.meta.changes) return E('앞으로 잡힌 예약이 있는 자원은 지울 수 없습니다. 예약을 먼저 취소해 주세요.', 409); await bump(db).run(); await audit(R, 'res_item_del', p[2]); return J({ ok: true }); }
+    return NF();
+  }
+  /* 내 예약 · 내가 승인할 예약 */
+  if (p[1] === 'my' && m === 'GET') {
+    const mine = (await db.prepare(`SELECT * FROM res_books WHERE uid=? AND e>? ORDER BY s LIMIT 200`).bind(u.id, t - 30 * 864e5).all()).results || [];
+    const todo = u.role === 'V' ? [] : (await db.prepare(`SELECT b.* FROM res_books b JOIN res_items i ON i.id=b.item WHERE b.st='req' AND b.e>? AND i.del=0 AND ${RES_MINE} ORDER BY b.s LIMIT 100`).bind(t, u.id, adm ? 1 : 0).all()).results || [];
+    return J({ ok: true, t, mine: mine.map(r => row(r, 1)), todo: todo.map(r => row(r, 1)) });
+  }
+  if (p[1] !== 'books') return NF();
+  /* 기간의 예약 현황: 누가 · 언제 · 무슨 일로(메모는 본인 · 담당자만). 자원 하나 또는 전체, 62일까지 */
+  if (!p[2] && m === 'GET') {
+    const from = parseInt(q.get('from'), 10), to = parseInt(q.get('to'), 10), item = q.get('item') || ''; if (!Number.isInteger(from) || !Number.isInteger(to) || to <= from || to - from > 62 * 864e5) return E('기간은 62일까지 정해 주세요.');
+    const I = {}; ((await db.prepare(`SELECT * FROM res_items WHERE del=0`).all()).results || []).forEach(it => I[it.id] = it); if (item && !I[item]) return NF();
+    const rows = (await db.prepare(`SELECT * FROM res_books WHERE st IN ${RES_LIVE} AND s<? AND e>?${item ? ' AND item=?' : ''} ORDER BY s LIMIT 3000`).bind(to, from, ...(item ? [item] : [])).all()).results || [];
+    return J({ ok: true, t, rows: rows.filter(r => I[r.item]).map(r => row(r, r.uid === u.id || isMgr(I[r.item]))) });
+  }
+  /* 예약하기(반복 포함) */
+  if (!p[2] && m === 'POST') {
+    if (u.role === 'V') return E('조회 권한으로는 예약할 수 없습니다.', 403);
+    const it = await db.prepare(`SELECT * FROM res_items WHERE id=? AND del=0`).bind(str(b.item, 40)).first(); if (!it) return E('자원을 찾을 수 없습니다.');
+    const ttl = str(b.ttl, 60), memo = str(b.memo, 300); if (!ttl) return E('무슨 일로 쓰는지(용도)를 적어 주세요.');
+    const mg = isMgr(it), e0 = span(b.s, b.e, it, false); if (e0) return E(e0);
+    const rep = b.rep && typeof b.rep === 'object' ? b.rep : null, every = rep ? (rep.every === 'd' ? 864e5 : rep.every === 'w' ? 7 * 864e5 : 0) : 0, n = rep ? parseInt(rep.n, 10) : 1; if (rep && (!every || !Number.isInteger(n) || n < 2 || n > 30)) return E('반복은 매일 · 매주, 2 ~ 30회로 정해 주세요.'); if (rep && b.e - b.s > every) return E('반복 간격보다 긴 예약은 반복할 수 없습니다.');
+    if (b.s + every * ((rep ? n : 1) - 1) > t + RES_AHEAD) return E('1년 뒤까지만 예약할 수 있습니다.');
+    if ((await db.prepare(`SELECT COUNT(*) AS n FROM res_books WHERE uid=? AND st IN ${RES_LIVE} AND e>?`).bind(u.id, t).first()).n + (rep ? n : 1) > 60) return E('앞으로의 예약은 한 사람이 60건까지 잡을 수 있습니다. 지난 뒤 다시 예약하거나 쓰지 않는 예약을 취소해 주세요.', 429);
+    const st = it.appr && !mg ? 'req' : 'ok', grp = rep ? rid('rg') : '', done = [], miss = [];
+    for (let k = 0; k < (rep ? n : 1); k++) { const s = b.s + every * k, e = b.e + every * k, id = rid('rb', 12);
+      const r = await db.prepare(`INSERT INTO res_books(id, item, uid, s, e, ttl, memo, st, grp, t, u) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM res_items WHERE id=? AND del=0) AND NOT EXISTS (SELECT 1 FROM res_books WHERE item=? AND st IN ${RES_LIVE} AND s<? AND e>?)`).bind(id, it.id, u.id, s, e, ttl, memo, st, grp, t, t, it.id, it.id, e, s).run();
+      if (r.meta.changes) done.push({ id, s, e }); else miss.push({ s, e, by: await clash(it.id, s, e) }); }
+    if (!done.length) return J({ ok: false, err: rep ? '모든 회차가 다른 예약과 겹칩니다.' : '그 시간에는 이미 다른 예약이 있습니다.', clash: miss[0] ? miss[0].by : null, miss }, 409);
+    await bump(db).run(); await audit(R, 'res_book', `${it.nm} ${when(done[0].s, done[0].e)}${rep ? ` ×${done.length}/${n}` : ''} ${st}`);
+    if (st === 'req') { const to = mgrOf(it).length ? mgrOf(it) : ((await db.prepare(`SELECT id FROM users WHERE role='A' AND del=0 AND bot=0 LIMIT 10`).all()).results || []).map(x => x.id); await crNote(R, to.filter(x => x !== u.id).map(uid => ({ uid, k: 'res', ttl: `[자원 예약 승인 요청] ${it.nm}`, ln: [`${u.nm} · ${when(done[0].s, done[0].e)}${done.length > 1 ? ` 외 ${done.length - 1}회` : ''}`, ttl] }))); }
+    return J({ ok: true, st, grp, books: done, miss });
+  }
+  const bk = await db.prepare(`SELECT * FROM res_books WHERE id=?`).bind(p[2]).first(), it = bk ? await db.prepare(`SELECT * FROM res_items WHERE id=?`).bind(bk.item).first() : null; if (!bk || !it) return NF();
+  const mg = u.role !== 'V' && isMgr(it), own = bk.uid === u.id;
+  if (!p[3] && m === 'GET') { if (!own && !mg) return NF(); return J({ ok: true, book: row(bk, 1), item: itemOut(it) }); }
+  if (m !== 'POST') return NF();
+  const memo = str(b.memo, 200), tell = async (ttl, ln) => { if (bk.uid !== u.id) await crNote(R, [{ uid: bk.uid, k: 'res', ttl, ln }]); };
+  if (p[3] === 'ok' || p[3] === 'rej') {   // 승인 · 반려: 담당자만, 승인 대기일 때만
+    if (!mg) return NF(); if (p[3] === 'rej' && memo.length < 2) return E('반려 사유를 적어 주세요.');
+    const r = await db.prepare(`UPDATE res_books SET st=?, by_uid=?, dec_t=?, dec_memo=?, u=? WHERE id=? AND st='req'`).bind(p[3], u.id, t, memo, t, bk.id).run(); if (!r.meta.changes) return E(bk.st === 'req' ? CR_RACE : '승인 대기 중인 예약이 아닙니다.', 409);
+    await bump(db).run(); await audit(R, 'res_' + p[3], `${it.nm} ${when(bk.s, bk.e)} ${memo}`); await tell(`[자원 예약 ${p[3] === 'ok' ? '승인' : '반려'}] ${it.nm}`, [when(bk.s, bk.e) + ' · ' + bk.ttl, memo ? `${p[3] === 'ok' ? '메모' : '사유'}: ${memo}` : '']); return J({ ok: true, st: p[3] });
+  }
+  if (p[3] === 'cancel') {   // 취소: 본인(끝나기 전까지) 또는 담당자. 같은 반복의 뒤 회차까지 함께(all=1)
+    if (!own && !mg) return NF(); if (!mg && bk.e <= t) return E('이미 끝난 예약은 취소할 수 없습니다.', 409); if (!own && memo.length < 2) return E('취소 사유를 적어 주세요.');
+    const all = b.all && bk.grp ? 1 : 0, r = await db.prepare(`UPDATE res_books SET st='cancel', by_uid=?, dec_t=?, dec_memo=?, u=? WHERE st IN ${RES_LIVE} AND ${all ? `grp=? AND uid=? AND s>=?` : `id=?`}`).bind(u.id, t, memo, t, ...(all ? [bk.grp, bk.uid, bk.s] : [bk.id])).run();
+    if (!r.meta.changes) return E('이미 취소됐거나 반려된 예약입니다.', 409); await bump(db).run(); await audit(R, 'res_cancel', `${it.nm} ${when(bk.s, bk.e)}${all ? ` 외 ${r.meta.changes - 1}건` : ''} ${memo}`);
+    await tell(`[자원 예약 취소] ${it.nm}`, [when(bk.s, bk.e) + ' · ' + bk.ttl, memo ? `사유: ${memo}` : '']); return J({ ok: true, n: r.meta.changes });
+  }
+  if (p[3] === 'move') {   // 시간 옮기기 · 용도 고치기: 본인(시작 전) 또는 담당자. 옮긴 자리가 비어 있을 때만 되는 한 문장. 승인이 필요한 자원을 본인이 옮기면 다시 승인 대기
+    if (!own && !mg) return NF(); if (bk.st !== 'req' && bk.st !== 'ok') return E('취소됐거나 반려된 예약은 옮길 수 없습니다.', 409); if (!mg && bk.e <= t) return E('이미 끝난 예약은 옮길 수 없습니다.', 409);
+    const s = b.s == null ? bk.s : b.s, e = b.e == null ? bk.e : b.e, same = s === bk.s && e === bk.e, e0 = same ? '' : span(s, e, it, mg); if (e0) return E(e0); const ttl = b.ttl == null ? bk.ttl : str(b.ttl, 60); if (!ttl) return E('용도를 적어 주세요.');
+    const st = same ? bk.st : it.appr && !mg ? 'req' : 'ok';
+    const r = await db.prepare(`UPDATE res_books SET s=?, e=?, ttl=?, memo=?, st=?, u=? WHERE id=? AND st=? AND s=? AND e=? AND NOT EXISTS (SELECT 1 FROM res_books o WHERE o.item=res_books.item AND o.id<>res_books.id AND o.st IN ${RES_LIVE} AND o.s<? AND o.e>?)`).bind(s, e, ttl, b.memo == null ? bk.memo : str(b.memo, 300), st, t, bk.id, bk.st, bk.s, bk.e, e, s).run();
+    if (!r.meta.changes) { const c = await clash(it.id, s, e, bk.id); return J({ ok: false, err: c ? '옮기려는 시간에 이미 다른 예약이 있습니다.' : CR_RACE, clash: c }, 409); }
+    await bump(db).run(); await audit(R, 'res_move', `${it.nm} ${when(bk.s, bk.e)} → ${when(s, e)}`); if (!same) await tell(`[자원 예약 변경] ${it.nm}`, [`${when(bk.s, bk.e)} → ${when(s, e)}`, bk.ttl]);
+    if (st === 'req' && bk.st !== 'req') await crNote(R, mgrOf(it).filter(x => x !== u.id).map(uid => ({ uid, k: 'res', ttl: `[자원 예약 승인 요청] ${it.nm}`, ln: [`${u.nm} · ${when(s, e)} (시간 변경)`, ttl] })));
+    return J({ ok: true, st });
+  }
   return NF();
 }
 onRequest._t = { CREWR, PAYR, payOne, gwRich, gwTable, pushEncrypt, vapidJwt, pushKey, b64u, ub64, aclOf, aclCan, aclTop, aclAll, hrDue, G };   // 시험에서 표준 문서의 값과 맞춰 보기 위한 손잡이(요청으로는 닿지 않음)
