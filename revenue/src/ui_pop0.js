@@ -61,28 +61,51 @@ function mergeIdl(b,o,t,kf){const A=x=>Array.isArray(x)?x:[],key=e=>kf&&isObj(e)
     const mine=om.get(k);out.push(bm.has(k)&&same(bm.get(k),mine)?e:mine);}
   for(const e of o){const k=key(e);if(!tm.has(k)&&!bm.has(k))out.push(e);}   /* 이 탭의 새 항목(다른 탭이 지운 기존 항목은 되살리지 않음) */
   return out;}
-/* v0.20.8(R46-04): 일련번호 다시 매김 — 같은 저장본에서 두 탭이 각자 새 건을 만들면 같은 번호(같은 열쇠)가 붙음.
-   다른 탭이 먼저 확정했으면 이 탭이 새로 만든 번호를 그 뒤로 옮김(카운터 = 양쪽이 발행한 수의 합). 번호는 이 탭 상태 전체에서 함께 바꿈(기록 열쇠 · 문서 번호 · 처리 기록 문구).
-   이 탭 상태에 있는 「기준보다 큰 번호」는 모두 이 탭이 만든 것(다른 탭의 새 건은 아직 이 탭에 없음). 이미 있던 기록을 양쪽이 다르게 바꾼 경우(충돌 거절)와는 다름
-   c 카운터 경로 · hd 번호 앞부분(정규식) · pad 자릿수 · add 번호 = 카운터 + add · m 기록 묶음(n 필드를 가진 것) */
-const SEQF=[{c:'ops.seq.GVS',hd:'GV-\\d{4}-9',pad:2},{c:'ops.seq.CCA',hd:'CCA-\\d{4}-',pad:3},{c:'ops.seq.ACM',hd:'ACM-\\d{4}-',pad:3,m:'ops.acm'},{c:'ops.seq.BK',hd:'BK-\\d{4}-',pad:3,m:'ops.brk'},{c:'ops.seq.BG',hd:'BG-\\d{4}-',pad:3,m:'ops.bud'},
-  {c:'fix.seq',hd:'FX-\\d{4}-',pad:3},{c:'mst.seq',hd:'BM-\\d{4}-',pad:3,m:'mst.req'},{c:'auth.seq',hd:'AR-\\d{4}-',pad:3,add:40},{c:'cfg.seq',hd:'rv-n',pad:2,user:1}];
+/* 일련번호 다시 매김(v0.20.8 R46-04 · v0.20.9 R47-03에서 다시 씀) — 같은 저장본에서 두 탭이 각자 새 건을 만들면 같은 번호(같은 열쇠)가 붙음.
+   다른 탭이 먼저 확정했으면 이 탭이 새로 만든 건의 번호를 그 뒤로 옮김(카운터 = 양쪽이 발행한 수의 합).
+   v0.20.9: 상태 전체의 글자 치환을 하지 않음 — ① 그 기록 묶음에서 「기준에 없던 열쇠」(= 이 탭이 새로 만든 기록)의 열쇠 · 번호 필드(id · n)만 바꾸고
+   ② 이 탭이 이번에 새로 남긴 처리 기록(기준에 없던 줄)의 문구에 그 번호가 낱말로 들어 있을 때만 함께 바꿈. 다른 묶음의 같은 글자(예: 승인 번호 GV-2612-901) · 사용자가 적은 문구(메모 · 사유)는 건드리지 않음
+   c 카운터 경로 · m 기록 묶음 · re 번호 모양(앞부분, 숫자) · pad 자릿수 · add 번호 = 카운터 + add · fld 번호가 열쇠가 아니라 기록 안 필드인 묶음(화물 정정) */
+const SEQF=[{c:'ops.seq.GVS',m:'ops.gv',re:/^(GV-\d{4}-9)(\d+)$/,pad:2},{c:'ops.seq.CCA',m:'ops.cca',re:/^(CCA-\d{4}-)(\d+)$/,pad:3,fld:'id'},{c:'ops.seq.ACM',m:'ops.acm',re:/^(ACM-\d{4}-)(\d+)$/,pad:3},{c:'ops.seq.BK',m:'ops.brk',re:/^(BK-\d{4}-)(\d+)$/,pad:3},{c:'ops.seq.BG',m:'ops.bud',re:/^(BG-\d{4}-)(\d+)$/,pad:3},
+  {c:'fix.seq',m:'fix.req',re:/^(FX-\d{4}-)(\d+)$/,pad:3},{c:'mst.seq',m:'mst.req',re:/^(BM-\d{4}-)(\d+)$/,pad:3},{c:'auth.seq',m:'auth.req',re:/^(AR-\d{4}-)(\d+)$/,pad:3,add:40}];
 const at=(o,p)=>{for(const k of p.split('.')){if(o==null)return undefined;o=o[k];}return o;};
-const tokRe=hd=>new RegExp('(^|[^A-Za-z0-9-])('+hd+')(\\d+)(?!\\d)','g');
-/* used(S): 다른 탭 상태에서 이미 쓰는 증빙 번호 집합(자동 부여한 번호가 겹칠 때 다음 빈 번호로) — 없으면 건너뜀. 돌려주는 값 {o 다시 매긴 이 탭 상태, ren [[이전 번호, 새 번호]…]} */
-function reseq(b,o,t,used){const ren=[],sh=[];let js=null;
-  for(const F of SEQF){const b0=+at(b,F.c)||0,o0=+at(o,F.c)||0,t0=+at(t,F.c)||0;if(!(o0>b0&&t0>b0))continue;const off=t0-b0,add=F.add||0;sh.push([F,b0,o0,off]);
-    js=(js==null?JSON.stringify(o):js).replace(tokRe(F.hd),(m,pre,hd,num)=>{const n=+num-add;if(n<=b0||n>o0)return m;const id=hd+String(n+off+add).padStart(F.pad,'0');if(!F.user)ren.push([hd+num,id]);return pre+id;});}
-  if(js!=null)o=JSON.parse(js);
-  for(const [F,b0,o0,off] of sh){const ks=F.c.split('.'),last=ks.pop();let x=o;for(const k of ks)x=x[k];x[last]=o0+off;
-    if(F.m){const mp=at(o,F.m)||{},re=new RegExp('^'+F.hd+'(\\d+)$');for(const k in mp){const m=re.exec(k);if(m&&+m[1]>b0+off&&mp[k]&&typeof mp[k].n==='number')mp[k].n=+m[1];}}
-    if(F.user){const ad=at(o,'cfg.add');if(Array.isArray(ad))for(const u of ad){const m=/^x(\d+)$/.exec(u&&u.id||'');if(m&&+m[1]>b0&&+m[1]<=o0)u.id='x'+(+m[1]+off);}}}
-  /* 자동 부여한 증빙 번호(종류-연월-번호)가 다른 탭의 새 기안 · 등록 번호와 겹치면 다음 빈 번호로 */
-  if(used){try{const br=at(b,'auth.req')||{},or=at(o,'auth.req')||{},b0=+at(b,'auth.seq')||0,mv=new Map();let u=null;
-    for(const rid in or){const q=or[rid];if(br[rid]||!q||q.rev||!q.rec||!q.rec.id)continue;const m=/^([A-Z0-9]+-\d{4}-)(\d+)$/.exec(q.rec.id);if(!m||+m[2]<201+b0)continue;u=u||used(t);
-      let id=q.rec.id;if(u.has(id)){let n=+m[2];do{id=m[1]+(++n);}while(u.has(id));mv.set(q.rec.id,id);ren.push([q.rec.id,id]);}u.add(id);}
-    if(mv.size){let j2=JSON.stringify(o);for(const hd of new Set([...mv.keys()].map(k=>k.replace(/\d+$/,''))))j2=j2.replace(tokRe(hd.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')),(mm,pre,h,num)=>mv.has(h+num)?pre+mv.get(h+num):mm);o=JSON.parse(j2);}}catch(e){}}
-  return {o,ren:[...new Map(ren)]};}
+const setAt=(o,p,v)=>{const ks=p.split('.'),last=ks.pop();for(const k of ks)o=o[k];o[last]=v;};
+const escRe=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+/* 이 탭이 이번에 새로 남긴 처리 기록(기준에 없던 줄) — 순번 표시(_n)가 기준에 없거나, 표시가 없으면 내용이 기준에 없는 줄 */
+function newLogs(b,o,p){const lb=at(b,p)||[],lo=at(o,p)||[];if(!Array.isArray(lo))return [];const ns=new Set(),js=new Set();for(const e of lb){if(e&&e._n!=null)ns.add(e._n);else js.add(JSON.stringify(e));}
+  return lo.filter(e=>e&&typeof e==='object'&&(e._n!=null?!ns.has(e._n):!js.has(JSON.stringify(e))));}
+/* used(S): 다른 탭 상태에서 이미 쓰는 승인 번호 집합 — 자동 부여한 번호(기안의 aid 표시)가 겹칠 때 다음 빈 번호로. 돌려주는 값 {o 다시 매긴 이 탭 상태, ren [[이전 번호, 새 번호]…]} */
+function reseq(b,o,t,used){const ren=[];
+  for(const F of SEQF){const b0=+at(b,F.c)||0,o0=+at(o,F.c)||0,t0=+at(t,F.c)||0;if(!(o0>b0&&t0>b0))continue;const off=t0-b0,add=F.add||0,mp=at(o,F.m)||{},bm=at(b,F.m)||{},mv=[];
+    for(const k of Object.keys(mp)){if(k in bm)continue;const r=mp[k],m=F.re.exec(F.fld?String(r&&r[F.fld]||''):k);if(!m)continue;const n=+m[2]-add;if(n>b0&&n<=o0)mv.push([k,m[1],n]);}
+    mv.sort((x,y)=>y[2]-x[2]);   /* 큰 번호부터 옮겨 서로 덮지 않게 */
+    for(const [k,hd,n] of mv){const id=hd+String(n+off+add).padStart(F.pad,'0'),r=mp[k];
+      if(F.fld){ren.push([r[F.fld],id]);r[F.fld]=id;}
+      else{ren.push([k,id]);delete mp[k];mp[id]=r;if(r&&r.id===k)r.id=id;if(r&&typeof r.n==='number'&&r.n===n)r.n=n+off;}}
+    setAt(o,F.c,o0+off);}
+  /* 추가한 사용자(x번호 · rv-n번호): 이 탭이 새로 추가한 항목만 */
+  {const b0=+at(b,'cfg.seq')||0,o0=+at(o,'cfg.seq')||0,t0=+at(t,'cfg.seq')||0,ad=at(o,'cfg.add');if(o0>b0&&t0>b0&&Array.isArray(ad)){const off=t0-b0,bid=new Set((at(b,'cfg.add')||[]).map(u=>u&&u.id));
+      for(const u of ad){const m=/^x(\d+)$/.exec(u&&u.id||'');if(!m||bid.has(u.id)||!(+m[1]>b0&&+m[1]<=o0))continue;const n=+m[1],ou='rv-n'+String(n).padStart(2,'0');u.id='x'+(n+off);if(u.uid===ou){u.uid='rv-n'+String(n+off).padStart(2,'0');ren.push([ou,u.uid]);}}
+      setAt(o,'cfg.seq',o0+off);}}
+  /* 자동 부여한 승인 번호: 이 탭의 새 기안(aid 표시) 번호가 다른 탭 상태에서 이미 쓰이면 다음 빈 번호로. 직접 넣은 번호는 바꾸지 않음(겹치면 dups가 잡아 나중 상신을 거절) */
+  if(used){try{const br=at(b,'auth.req')||{},or=at(o,'auth.req')||{};let u=null;
+    for(const rid of Object.keys(or)){const q=or[rid];if(rid in br||!q||q.st!=='sub'||q.rev||!q.aid||!q.rec||!q.rec.id)continue;const m=/^(.+-)(\d+)$/.exec(q.rec.id);if(!m)continue;u=u||used(t);
+      let id=q.rec.id;if(u.has(id)){let n=+m[2];do{id=m[1]+(++n);}while(u.has(id));ren.push([q.rec.id,id]);q.rec=Object.assign({},q.rec,{id});}u.add(id);}}catch(e){}}
+  /* 이 탭이 이번에 남긴 처리 기록 문구(m) · 관리 기록 대상(tg)에 낱말로 들어 있는 번호만 함께 바꿈 */
+  if(ren.length){const rs=ren.map(([a,z])=>[new RegExp('(^|[^A-Za-z0-9-])'+escRe(a)+'(?![A-Za-z0-9-])','g'),z]),fix=(e,f)=>{if(typeof e[f]!=='string')return;let v=e[f];for(const [re,z] of rs)v=v.replace(re,(mm,pre)=>pre+z);e[f]=v;};
+    for(const e of newLogs(b,o,'log'))fix(e,'m');for(const e of newLogs(b,o,'cfg.alog'))fix(e,'tg');}
+  return {o,ren};}
+/* v0.20.9(R47-04 · 05): 합친 결과의 업무 중복 — 계산 모듈이 한 탭 안에서 막는 「같은 대상의 진행 중 문서는 하나」 규칙을 합친 뒤에도 확인.
+   두 탭이 같은 저장본에서 각자 상신하면 번호는 달라도 같은 대상의 문서가 둘 생김 → 다른 탭 상태에는 없던 중복이 합친 결과에 생기면 나중 저장을 거절(mergeIn).
+   규칙(계산 모듈의 dup · open과 같음): 승인 번호 새 기안끼리 · 이미 등록된 번호의 새 기안 / 같은 번호의 조건 변경 기안 / 같은 항목 · 대상의 기준 정보 변경 / 같은 정산 회차의 ACM / 추정 수익 기준 변경 / 같은 부서의 예산 / 같은 항공권의 정정 요청 */
+function dups(S){const out=new Set(),c=new Map(),add=k=>{c.set(k,(c.get(k)||0)+1);if(c.get(k)>1)out.add(k);};S=S||{};
+  const aq=at(S,'auth.req')||{},ar=at(S,'auth.rec')||{};for(const rid in aq){const q=aq[rid];if(!q||q.st!=='sub'||!q.rec||!q.rec.id)continue;if(q.rev)add('승인 번호 조건 변경 '+q.rec.id);else{add('승인 번호 '+q.rec.id);if(ar[q.rec.id])out.add('승인 번호 '+q.rec.id);}}
+  const mq=at(S,'mst.req')||{};for(const id in mq){const r=mq[id];if(r&&r.st==='sub')add('기준 정보 '+r.k+' '+r.key);}
+  const ac=at(S,'ops.acm')||{};for(const id in ac){const r=ac[id];if(r&&(r.st==='sub'||r.st==='iss'||r.st==='paid'))add('ACM '+r.bid);}
+  const bk=at(S,'ops.brk')||{};for(const id in bk){const r=bk[id];if(r&&r.st==='sub')add('추정 수익 기준');}
+  const bg=at(S,'ops.bud')||{};for(const id in bg){const r=bg[id];if(r&&r.st==='sub')add('예산 '+r.c);}
+  const fx=at(S,'fix.req')||{};for(const id in fx){const q=fx[id];if(!q||q.st!=='sub')continue;add('정정 요청 '+q.i);for(const j of (q.more||[]))add('정정 요청 '+j);}
+  return out;}
 let CF=null;   /* mergeC가 모으는 「같은 기록 충돌」 경로 */
 function merge3(b,o,t,p){p=p||'';
   if(same(b,o))return t;if(same(b,t))return o;
@@ -99,5 +122,5 @@ function merge3(b,o,t,p){p=p||'';
   return o;}
 /* v0.20.7: 합친 결과와 함께, 기록 묶음(REC)의 같은 기록을 양쪽이 다르게 바꾼 경로 목록(cf)을 돌려줌 */
 function mergeC(b,o,t){CF=[];try{const m=merge3(b,o,t,'');return {m,cf:CF};}finally{CF=null;}}
-window.RVPOP={pop,on:!!pop,ov:O,merge3,mergeC,reseq,LOGP:Object.keys(LOGS)};
+window.RVPOP={pop,on:!!pop,ov:O,merge3,mergeC,reseq,dups,LOGP:Object.keys(LOGS)};
 })();
