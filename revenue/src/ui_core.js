@@ -147,12 +147,14 @@ function absorb(st){const done=[];let n=0,ch=0;try{const pd=Array.isArray(st.pd)
     if(j.fo&&lg&&G&&G.S){const F=j.fo;if(F&&F.S&&F.asof===ASOF&&F.rev&&F.n==null&&lg.indexOf(F.rev)<0&&sG(F)!=null&&sG(F)>=(G.n||0)){
       /* v0.20.13(R51-01): 합칠 상태(st.S)가 이미 그 사본을 이어받았으면(이전 판 탭이 그 뒤 이어 쓴 최신 사본을 골랐음 — 그 사본이 남긴 처리 기록이 모두 있음) 다시 합치지 않음 · 목록에만 적음.
          이전: 따로 합쳐, 최신 사본에서 취소한 판매가 새 번호로 되살아나거나 같은 판매가 두 번 남았음 */
-      if(window.RVPOP.logsIn(G.S,F.S,st.S)){lg.push(F.rev);}
-      else{const r4=mergeIn(clone(G.S),clone(F.S),st.S,null);if(!r4.cf.length&&!r4.dup.length){st.S=r4.m;lg.push(F.rev);st.rev='pend';n++;}}}}
+      /* v0.20.14(R52-01): 이어받음은 잠금 안에서 고른 이전 판 사본(st.fc) 자체와 비교 — 그 사본에 앞 사본 뒤의 처리 기록이 더 있을 때만(logsAfter). 기록이 같으면 순서를 알 수 없어 합침(양쪽 변경 보존) —
+         같은 계보의 두 사본이므로 양쪽에 같은 내용으로 있는 기록은 같은 문서(F0 = 앞 사본) */
+      if(st.fc&&window.RVPOP.logsAfter(G.S,F.S,st.fc)){lg.push(F.rev);}
+      else{const r4=mergeIn(clone(G.S),clone(F.S),st.S,clone(F.S));if(!r4.cf.length&&!r4.dup.length){st.S=r4.m;lg.push(F.rev);st.rev='pend';n++;}}}}
     /* R50-02: 사본 표지가 있어도 목록 보존 범위 밖(확인할 수 없음)이면 이미 반영된 것으로 봄 */
     const fold=!!(j.fr&&lg&&lg.indexOf(j.fr)<0&&G&&j.fg!=null&&j.fg<(G.n||0)&&(lg.length>=LEGMAX||j.fg<gLgd(G)));
     /* R51-01: 화면이 받아들인 사본(fr · fb)도 — 합칠 상태가 그 사본을 이미 이어받았으면 사본을 출발점으로(이 탭의 변경분만) */
-    const fcont=!!(j.fr&&j.fb&&lg&&lg.indexOf(j.fr)<0&&!fold&&window.RVPOP.logsIn(JSON.parse(j.base),JSON.parse(j.fb),st.S));
+    const fcont=!!(j.fr&&j.fb&&lg&&lg.indexOf(j.fr)<0&&!fold&&st.fc&&window.RVPOP.logsAfter(JSON.parse(j.base),JSON.parse(j.fb),st.fc));
     const fa=!!(j.fr&&j.fb&&lg&&(lg.indexOf(j.fr)>=0||fold||fcont)),f0=j.fb?JSON.parse(j.fb):null;
     const r3=mergeIn(JSON.parse(fa?j.fb:j.base),j.S,st.S,f0);if(r3.cf.length||r3.dup.length)continue;
     st.S=r3.m;st.rev='pend';n++;if(j.fr&&lg&&!fold&&lg.indexOf(j.fr)<0)lg.push(j.fr);}
@@ -266,7 +268,7 @@ function prep(opt,r){let o=r.o?clone(r.o):null;
      새 건으로 다시 넣지 않고 「이미 반영된 것」처럼 사본을 출발점으로 삼음(이 탭의 변경분만 합침) */
   const fadOld=!!(FAD&&!opt.reset&&!fadIn&&r.g&&FAD.g!=null&&FAD.g<(r.g.n||0)&&((Array.isArray(r.gl)&&r.gl.length>=LEGMAX)||FAD.g<gLgd(r.g)));
   /* v0.20.13(R51-01): 잠금 안에서 고른 기준(o)이 이 화면이 받아들인 사본과 다른 이전 판 사본이고, 그 사본을 이미 이어받았으면(처리 기록이 모두 있음) 받아들인 사본을 출발점으로 */
-  const fadCont=!!(FAD&&!opt.reset&&!fadIn&&!fadOld&&r.foreign&&o&&o.S&&FAD.rev!==(o.rev||null)&&BASE!=null&&window.RVPOP.logsIn(JSON.parse(BASE),JSON.parse(FAD.js),o.S));
+  const fadCont=!!(FAD&&!opt.reset&&!fadIn&&!fadOld&&r.foreign&&o&&o.S&&FAD.rev!==(o.rev||null)&&BASE!=null&&window.RVPOP.logsAfter(JSON.parse(BASE),JSON.parse(FAD.js),o.S));
   if(!opt.reset&&(o.rev||null)!==REV&&BASE!=null){   /* 다른 탭이 먼저 저장 → 합침 */
     /* v0.20.10: 이 탭 화면이 이미 받아들인 바로 그 이전 판 사본이 기준(o)이면, 합치기의 출발점도 그 사본(이 탭 상태 = 그 사본 + 이 탭의 처리) — 확정 기록을 출발점으로 삼으면 그 사본의 새 건을 양쪽이 따로 만든 것으로 보게 됨 */
     /* v0.20.11(R49-01): 그 사본이 이미 확정 기록에 들어갔으면(다른 탭이 먼저 반영) 역시 그 사본이 출발점 — 이 탭의 변경분만 합침. 이전: 이 탭이 아는 확정본에서 합쳐, 같은 판매를 한 번 더 확정하거나 그사이 취소한 판매를 되살렸음 */
@@ -280,7 +282,7 @@ function prep(opt,r){let o=r.o?clone(r.o):null;
   const leg=(r.leg||[]).slice();if(FAD&&!opt.reset&&!fadOld&&leg.indexOf(FAD.rev)<0)leg.push(FAD.rev);
   /* 닫힌 탭의 남은 저장은 이 탭의 처리 다음 순서 — 이 탭 처리까지 반영한 상태에 합치고, 같은 기록이 겹치면 남은 저장 쪽을 버림(데모 초기화는 모두 버림 · 확정 뒤에 지움) */
   if(opt.reset)c.ab={done:pendKeys(),n:0,ch:0};
-  else{const st={S:S1,pd:o.pd,sd:o.sd,rg:o.rg,leg,g:r.g};c.ab=absorb(st);o.pd=st.pd;if(c.ab.n){S1=st.S;c.merged=true;}}
+  else{const st={S:S1,pd:o.pd,sd:o.sd,rg:o.rg,leg,g:r.g,fc:r.foreign&&r.o?r.o.S:null};   /* fc: 잠금 안에서 고른 이전 판 사본(R52-01) */c.ab=absorb(st);o.pd=st.pd;if(c.ab.n){S1=st.S;c.merged=true;}}
   /* v0.20.11(R49-01): 합친 결과가 확정 기록과 같으면(이 탭이 보탤 것이 없음 — 이미 반영된 이전 판 사본만 본 경우) 확정하지 않고 그 기록을 받아들임(저장 세대를 올리지 않음) */
   if(thJ!=null&&!c.ab.ch&&canon(S1)===thJ){c.noop=1;}
   if(c.merged){meBefore(S1.me);A.S=parseS({S:S1});seen(A.S);MERGE++;}
@@ -347,7 +349,7 @@ window.addEventListener('storage',e=>{if(e.key&&e.key.indexOf(PK)===0&&e.newValu
 const hasPend=()=>pendKeys().length>0;
 /* 부팅 때(잠금 안): 확정 기록 + 남은 저장 → 확정(일반 저장과 같은 읽기 · 확정 규칙 — R45-04). 확정하지 못하면 남은 저장은 그대로 — 다음에 다시 */
 async function absorbStored(){try{const r=await readTx();if(r.err)return;const o=r.o?clone(r.o):{asof:ASOF,rev:null,S:RV.newState(),rg:null,rt:0,pd:[],sd:[]};
-  o.leg=(r.leg||[]).slice();o.g=r.g;const ab=absorb(o);delete o.g;if(ab.ch){const c=pack(Object.assign({},r,{leg:o.leg}),{S:o.S,pd:o.pd,sd:o.sd||[],rg:o.rg||null,rt:o.rt||0});if(!(await commit(c,r)))return;}
+  o.leg=(r.leg||[]).slice();o.g=r.g;o.fc=r.foreign&&r.o?r.o.S:null;const ab=absorb(o);delete o.g;delete o.fc;if(ab.ch){const c=pack(Object.assign({},r,{leg:o.leg}),{S:o.S,pd:o.pd,sd:o.sd||[],rg:o.rg||null,rt:o.rt||0});if(!(await commit(c,r)))return;}
   dropKeys(ab.done);}catch(e){}}
 /* v0.20.8(R46-06): 남은 저장이 있으면 그 저장의 약속을 기다리고, 약속이 이미 끝났는데도 남은 저장이 있으면 한 박자(매크로 태스크) 쉬었다가 다시 봄 —
    끝난 약속을 마이크로 태스크로 되풀이해 기다리면 잠금 · IndexedDB 콜백이 실행되지 못해 화면이 멈춤 */

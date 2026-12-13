@@ -137,5 +137,9 @@ function merge3(b,o,t,p){p=p||'';
 function mergeC(b,o,t){CF=[];try{const m=merge3(b,o,t,'');return {m,cf:CF};}finally{CF=null;}}
 /* v0.20.13(R51-01): 사본 f가 기준 b 뒤에 남긴 처리 기록이 모두 상태 t에도 있으면 true — t가 이미 f를 이어받은 값(이전 판 탭이 f 뒤에 이어 쓴 사본 등)인지 확인. f에 새 기록이 없으면 false(확인할 수 없음) */
 function logsIn(b,f,t){const nl=newLogs(b||{},f||{},'log');if(!nl.length)return false;const h=new Set((at(t||{},'log')||[]).map(e=>JSON.stringify(e)));return nl.every(e=>h.has(JSON.stringify(e)));}
-window.RVPOP={pop,on:!!pop,ov:O,merge3,mergeC,reseq,dups,logsIn,LOGP:Object.keys(LOGS)};
+/* v0.20.14(R52-01): t가 f를 「이어 쓴」 값인지 — f가 b 뒤에 남긴 처리 기록이 모두 t에 있고, t에는 그 뒤의 처리 기록이 하나 이상 더 있을 때만 true.
+   처리 기록이 같으면(같은 판매 뒤 사용자 전환처럼 기록 없이 상태만 다른 두 사본) 순서를 알 수 없으므로 false — 합치기로 양쪽 변경을 보존 */
+function logsAfter(b,f,t){const nf=newLogs(b||{},f||{},'log');if(!nf.length)return false;const nt=newLogs(b||{},t||{},'log'),T=new Set(nt.map(e=>JSON.stringify(e))),Fs=new Set(nf.map(e=>JSON.stringify(e)));
+  for(const x of Fs)if(!T.has(x))return false;return T.size>Fs.size;}
+window.RVPOP={pop,on:!!pop,ov:O,merge3,mergeC,reseq,dups,logsIn,logsAfter,LOGP:Object.keys(LOGS)};
 })();

@@ -159,4 +159,7 @@ ok(M({clk:0},{clk:1},{clk:4}).clk===4&&M({},{clk:1},{clk:4}).clk===4,'R39-04 처
 // v0.20.13(R51-01): logsIn — 최신 사본이 앞 사본을 이어받았는지(앞 사본이 남긴 처리 기록이 모두 있음)
 {const LI=w.RVPOP.logsIn;const G={log:[{t:1,m:'a'}]},F1={log:[{t:1,m:'a'},{t:2,m:'판매 220,000원'}]},F2={log:[{t:1,m:'a'},{t:2,m:'판매 220,000원'},{t:3,m:'판매 취소'}]},X={log:[{t:1,m:'a'},{t:9,m:'다른 판매'}]};
  ok(LI(G,F1,F2)===true&&LI(G,F1,X)===false&&LI(G,G,F2)===false&&LI(G,F1,G)===false,'R51-01 logsIn: 이어 쓴 사본은 true · 따로 쓴 사본은 false · 새 기록이 없으면 false(확인할 수 없음)');}
+// v0.20.14(R52-01): logsAfter — 최신 사본에 앞 사본 뒤의 처리 기록이 더 있을 때만 「이어 씀」. 기록이 같으면 순서를 알 수 없음(false)
+{const LA=w.RVPOP.logsAfter;const G={log:[{t:1,m:'a'}]},A={log:[{t:1,m:'a'},{t:2,m:'판매'}],me:'u1'},B={log:[{t:1,m:'a'},{t:2,m:'판매'}],me:'u4'},C={log:[{t:1,m:'a'},{t:2,m:'판매'},{t:3,m:'판매 취소'}]};
+ ok(LA(G,A,C)===true&&LA(G,A,B)===false&&LA(G,B,A)===false&&LA(G,C,A)===false&&LA(G,G,C)===false,'R52-01 logsAfter: 기록이 더 있는 사본만 이어 씀 · 기록이 같은 두 사본(사용자 전환)은 순서를 알 수 없음');}
 console.log(F?'FAIL '+F:'ALL PASS');process.exit(F?1:0);

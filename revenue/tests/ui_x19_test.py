@@ -1124,6 +1124,39 @@ with sync_playwright() as p:
         want=([],1,0,0) if var=='취소' else ([220000,440000],2,660000,2)
         ok(pj and q1['amt']==want[0] and dl==want[1] and abs(abs(db)-want[2])<1 and pn==0 and vr and sc==want[3],
            f'R51-01 이전 판 탭이 판매 뒤 이어서 {var}한 최신 사본을 {path} 복구가 고름 — 남은 저장의 앞 사본(fo)을 다시 합치지 않음(판매 {want[0]} · 처리 기록 +{want[1]} · 선수금 {want[2]:,}) '+json.dumps([pj,q1['amt'],dl,db,pn,vr,sc],ensure_ascii=False))
+    # ── GPT 52차 조치(v0.20.14) ── R52-01: 이전 판 탭이 판매(A) 뒤 사용자 전환(B — 처리 기록은 A와 같음) — B를 받아들인 탭의 저장 · 이탈 복구에서 잠금 안 사본이 앞 사본 A로 보여도 B의 전환이 남음
+    def OLDSETME(uid):
+        o=cx4.new_page();o.goto(f'http://127.0.0.1:{PORT}/_v0204.html?asof={ASOF}#/dash');o.wait_for_function(RDY,timeout=60000);o.wait_for_timeout(400)
+        o.evaluate("id=>UI.ACT.setMe({id,stay:1})",uid);o.evaluate("UI.saveWait()");o.wait_for_timeout(300);o.goto('about:blank');o.close()
+    RQ="t=>UI.sdb.get().then(g=>{const q=g.S.ops.gv||{};return {me:g.S.me,acc:g.S.cfg.acc||[],sale:Object.values(q).filter(x=>x.buyer===t).length};})"
+    def R52(path):
+        global a4,b4,c4
+        tag=f'R52 {path} 구판 220'
+        a4.evaluate("UI.ACT.setMe({id:'u1',stay:1})");a4.evaluate("UI.saveWait()")   # 시작 사용자를 u1(처리 권한 있음)로 맞춤 — 앞 경로에서 바꾼 사용자가 남지 않게
+        SYNC3();STALE(b4,'sync')
+        if path=='저장 단계 이탈':GVF(a4,'R52 새 판 100',100000);a4.click(GVS);a4.evaluate("UI.saveWait()");a4.wait_for_timeout(300)
+        me0=a4.evaluate("UI.A.S.me");uid='u4' if me0!='u4' else 'u2';a4.close();c4.close()
+        OLDSELL(tag,220000);FA=b4.evaluate(f"localStorage.getItem('{KEY}')")
+        if not OLD204:return None
+        OLDSETME(uid);FB=b4.evaluate(f"localStorage.getItem('{KEY}')");B=json.loads(FB);accB=B['S']['cfg']['acc'][-1]
+        h4=cx4.new_page();h4.goto(f'http://127.0.0.1:{PORT}/vela_master.json');HOLD(h4)
+        b4.evaluate("o=>UI.__sync(JSON.parse(o))",FB);WAITOK(b4,"UI.pend()>0");scr=b4.evaluate("UI.A.S.me")
+        if path=='일반 저장':
+            STALE(b4,'old',FA);RELEASE();WAITOK(b4,"UI.pend()===0");b4.evaluate("UI.saveWait()");UNSTALE(b4);b4.wait_for_timeout(300)
+        else:
+            b4.goto('about:blank');h4.wait_for_function(PN+">0",timeout=20000);RELEASE()
+            e4=cx4.new_page();e4.on('pageerror',lambda e:errs.append(str(e)));e4.add_init_script("(()=>{const P=Storage.prototype,g=P.getItem,old="+json.dumps(FA)+";P.getItem=function(k){return k==='sdr-state-v5'&&this===localStorage?old:g.call(this,k);};})()")
+            e4.goto(URL+'#/dash');e4.wait_for_function(RDY,timeout=60000);WAITOK(e4,PN+"===0");e4.wait_for_timeout(500);e4.close()
+        f4=pg4();q=f4.evaluate(RQ,tag);cur=f4.evaluate("UI.A.S.me");pn=f4.evaluate(PN);vr=f4.evaluate(VER)
+        for x in list(cx4.pages):x.close()
+        a4=pg4();b4=pg4();c4=pg4()
+        return uid,scr,q['me'],cur,sum(1 for x in q['acc'] if x==accB),q['sale'],pn,vr
+    if OLD204:
+        for path in ('일반 저장','화면 사본 이탈','저장 단계 이탈'):
+            r=R52(path);uid=r[0]
+            ok(r[2]==uid and r[3]==uid and r[4]==1 and r[5]==1 and r[6]==0 and r[7] and (path=='저장 단계 이탈' or r[1]==uid),
+               f'R52-01 이전 판 탭의 판매 뒤 사용자 전환(처리 기록이 같은 두 사본) — {path}: 잠금 안 사본이 앞 사본으로 보여도 전환 · 접속 이력 한 건 · 판매 한 건 유지, 남은 저장 정리 '+json.dumps(r,ensure_ascii=False))
+    else:ok(True,'R52-01 실제 v0.20.4 이력이 없어 건너뜀(사용자 전환은 이전 판 화면으로만 만듦)')
     for q in list(cx4.pages):q.close()
     cx4.close()
     # R41-05: 원래 창 저장이 1.5초를 넘어도 새 창 안내와 원래 창 이동이 맞음 / 새 창이 취소한 요청은 열지 않음
