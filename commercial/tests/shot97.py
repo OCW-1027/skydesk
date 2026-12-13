@@ -29,7 +29,7 @@ async def main():
         # CSV
         await pg.evaluate("document.querySelector('#admTab button[data-v=\"ss\"]').click()")
         async with pg.expect_download() as dl:await pg.click('#admSsCsv')
-        d=await dl.value;pth=await d.path();txt=open(pth,encoding='utf-8-sig').read();chk(d.suggested_filename.startswith('SkyDesk_접속현황_') and '메이커' in txt and '마지막 접속' in txt,'접속 현황 CSV 내려받기',[d.suggested_filename,txt[:80]])
+        d=await dl.value;pth=await d.path();txt=open(pth,encoding='utf-8-sig').read();chk(d.suggested_filename.startswith('SkyDesk_접속현황_') and '메이커' in txt and '마지막 접속' in txt,'접속 현황 CSV 다운로드',[d.suggested_filename,txt[:80]])
         # 공지
         r=await pg.evaluate("""(async()=>{const o={};document.querySelector('#admTab button[data-v="nt"]').click();await new Promise(r=>setTimeout(r,80));
           document.getElementById('admNtT').value='12/15 팀 공유 폴더 점검';document.getElementById('admNtL').value='w';document.getElementById('admNtGo').click();await new Promise(r=>setTimeout(r,120));

@@ -1,11 +1,11 @@
 /* ══════════ 그룹웨어 · 문서(사규 · 매뉴얼 · 부서 문서)와 조직도(3.46.0) ══════════
    문서: 서버 doc/*(판 14) — 묶음(사규 · 교범 · 부서 문서 …) → 문서 목록(상위 · 하위 문서) → 읽기(공개된 판 · 개정 사유 · 첨부 · 읽고 확인 · 판 기록).
-   관리자: 등록 · 수정(문서 편집기) · 저장(판 누적) · 게시(사규 · 교범은 개정 사유) · 폐지/폐지 취소 · 삭제 · 조회 현황 · 첨부 올리기.
+   관리자: 등록 · 수정(문서 편집기) · 저장(판 누적) · 게시(사규 · 교범은 개정 사유) · 폐지/폐지 취소 · 삭제 · 조회 현황 · 첨부 업로드.
    같이 고치는 중이면 알림(2분 표시), 그 사이 남이 저장했으면 최신 판을 보여 주고 합치게 함.
    조직도: 본부 → 부서 나무 + 부서원(직책 · 부서장 표시) + 이름 · 부서로 찾기. 화면 글자는 한/영 문구표 */
 Object.assign(TX.ko,{'gd.ttl':'사규 · 매뉴얼','gd.q':'문서 검색(2자 이상)','gd.new':'등록','gd.empty':'등록된 문서가 없습니다.','gd.pick':'왼쪽에서 분류를, 가운데에서 문서를 선택하면 여기에 표시됩니다.','gd.k.rule':'사규','gd.k.manual':'교범 · 매뉴얼','gd.k.wiki':'문서','gd.k.ctr':'계약',
   'gd.st.pub':'게시','gd.st.draft':'작성 중','gd.st.old':'폐지','gd.rev':'{0}판','gd.est':'제정','gd.amd':'개정','gd.need':'열람 확인 필요','gd.acked':'열람 확인 완료','gd.ack':'열람 확인','gd.edit':'수정','gd.vers':'개정 이력','gd.reads':'조회 현황','gd.old':'폐지','gd.live':'폐지 취소','gd.del':'삭제',
-  'gd.files':'첨부 파일','gd.fileLim':'파일당 1.5MB · 문서당 30개까지','gd.up':'파일 첨부','gd.noDl':'다운로드 제한','gd.save':'저장','gd.pub':'게시','gd.cancel':'취소','gd.tt':'제목','gd.optAck':'열람 확인 요청','gd.optDl':'첨부 파일 다운로드 허용','gd.tags':'검색어(쉼표로 구분)','gd.parent':'상위 문서',
+  'gd.files':'첨부 파일','gd.fileLim':'파일당 1.5MB · 문서당 30개까지','gd.up':'파일 첨부','gd.noDl':'다운로드 제한','gd.save':'저장','gd.pub':'게시','gd.cancel':'취소','gd.tt':'제목','gd.optAck':'열람 확인 요청','gd.optDl':'첨부 파일 다운로드 허용','gd.tags':'검색 키워드(쉼표로 구분)','gd.parent':'상위 문서',
   'gd.note':'개정 사유','gd.noteQ':'게시하면 이 판이 열람자에게 공개됩니다. 개정 사유를 입력하십시오(최초 게시는 「제정」).','gd.saved':'저장되었습니다({0}판).','gd.pubd':'게시되었습니다.','gd.editing':'{0}님이 수정 중입니다.','gd.conflict':'{0}님이 먼저 저장하였습니다. 최신 판을 불러왔으니 변경 내용을 확인한 후 다시 수정하십시오.',
   'gd.cur':'현행','gd.view':'보기','gd.restore':'이 판으로 복원','gd.readN':'조회 {0}명 · 열람 확인 {1}명','gd.dlN':'다운로드 이력','gd.top':'(최상위)','gd.oldQ':'이 문서를 폐지하시겠습니까? 폐지된 문서도 열람은 가능합니다.','gd.delQ':'이 문서를 삭제하시겠습니까?',
   'og.ttl':'조직도','og.q':'이름 · 부서 · 직책 검색','og.n':'{0}명','og.head':'부서장','og.all':'전체','og.none':'해당 인원이 없습니다.'});
@@ -86,13 +86,13 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-gd]'
   if(a==='cancel'){gdLock(0);GD.mode='read';if(P&&P.id)gdPage(P.id);else{if(GD.tgt==='gdPvM')msgDlgX();GD.page=null;gdShow();}return;}
   if(a==='save'){gdSave();return;}if(a==='pub'){gdPubDlg();return;}if(a==='pubview'){gdPage(P.id,1);return;}
   if(a==='opt'||a==='par'){if(a==='par')b.parentNode.querySelectorAll('.wkpick').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));else b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'));return;}
-  if(a==='ack'){const r=await gApi('POST',`doc/pages/${gE(P.id)}/ack`);if(r.ok){noticeMsg(tx('gd.acked'));await gdLoad();gdPage(P.id);if(typeof wkPoll==='function')wkPoll();}return;}
+  if(a==='ack'){const r=await gApi('POST',`doc/pages/${gE(P.id)}/ack`);if(r.ok){noticeMsg('열람 확인되었습니다.');await gdLoad();gdPage(P.id);if(typeof wkPoll==='function')wkPoll();}return;}
   if(a==='dl'){const r=await gApi('POST',`doc/pages/${gE(P.id)}/dl/${gE(id)}`);if(!r.ok){noticeMsg(r.err||'다운로드하지 못했습니다.',1);return;}location.href='/api/g/'+r.url;return;}
   if(a==='fdel'){if(!await ask('이 첨부 파일을 삭제하시겠습니까?'))return;const r=await gApi('POST',`doc/pages/${gE(P.id)}/files/${gE(id)}/del`);if(r.ok)gdPage(P.id);return;}
   if(a==='vers'){gdVers();return;}if(a==='reads'){gdReads();return;}
   if(a==='ver'){const r=await gApi('GET',`doc/pages/${gE(P.id)}/vers/${gE(id)}`);if(!r.ok)return;msgDlg(`${r.ttl} · ${tx('gd.rev',r.rev)}`,`<p class="msg">${r.pubT?apvDt(r.pubT):''}${r.note?' · '+esc(r.note):''}</p><div class="wkdoc gdbody">${wkRich(r.body)}</div>`);return;}
-  if(a==='restore'){if(!await ask(`${id}판으로 복원하시겠습니까? 새 판으로 저장되며, 게시는 별도로 해야 합니다.`))return;const r=await gApi('POST',`doc/pages/${gE(P.id)}/restore`,{from:+id});if(!r.ok){noticeMsg(r.err||'복원하지 못했습니다.',1);return;}noticeMsg(tx('gd.saved',r.rev));await gdLoad();gdPage(P.id);return;}
-  if(a==='old'||a==='live'){if(a==='old'&&!await ask(tx('gd.oldQ')))return;const r=await gApi('POST',`doc/pages/${gE(P.id)}/${a}`,{});if(!r.ok){noticeMsg(r.err||'변경하지 못했습니다.',1);return;}await gdLoad();gdPage(P.id);return;}
+  if(a==='restore'){if(!await ask(`${id}판으로 복원하시겠습니까? 새 판으로 저장되며, 게시는 별도로 진행하셔야 합니다.`))return;const r=await gApi('POST',`doc/pages/${gE(P.id)}/restore`,{from:+id});if(!r.ok){noticeMsg(r.err||'복원하지 못했습니다.',1);return;}noticeMsg(tx('gd.saved',r.rev));await gdLoad();gdPage(P.id);return;}
+  if(a==='old'||a==='live'){if(a==='old'&&!await ask(tx('gd.oldQ')))return;const r=await gApi('POST',`doc/pages/${gE(P.id)}/${a}`,{});if(!r.ok){noticeMsg(r.err||'상태를 변경하지 못했습니다.',1);return;}await gdLoad();gdPage(P.id);return;}
   if(a==='del'){if(!await ask(tx('gd.delQ')))return;const r=await gApi('POST',`doc/pages/${gE(P.id)}/del`,{});if(!r.ok){noticeMsg(r.err||'삭제하지 못했습니다.',1);return;}if(GD.tgt==='gdPvM')msgDlgX();GD.sel='';GD.page=null;gdShow();gdLoad();return;}});
 /* ══ 조직도 ══ */
 const OG={sel:'',q:''};

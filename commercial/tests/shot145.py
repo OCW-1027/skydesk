@@ -28,7 +28,7 @@ async def main():
                 chk(r['sw']<=r['iw'] and not r['wrap'],f'{tag}: 가로 스크롤 없음 · 단추 글자 줄바꿈 없음',r)
             A=await open_as(cka,1440,900,'gd');await A.wait_for_selector('#gdList .gwrow',timeout=20000)
             s=await A.evaluate("({sp:[...document.querySelectorAll('#gdSide .gwnav button span')].map(x=>x.textContent),rows:[...document.querySelectorAll('#gdList .gwrow b')].map(x=>x.textContent),nw:!document.getElementById('gdNew').hidden,tabs:[...document.querySelectorAll('#tabs [data-g=\"wk\"]')].filter(x=>!x.hidden).map(x=>x.textContent.replace(/\\d+/g,''))})")
-            chk(len(s['sp'])>=2 and s['rows'] and s['nw'] and s['tabs']==['홈','결재','기안','사규 · 매뉴얼','조직도'],'사규 · 매뉴얼: 묶음 목록 · 쪽 목록 · 새 쪽 단추(관리자), 탭 5개',s)
+            chk(len(s['sp'])>=2 and s['rows'] and s['nw'] and s['tabs']==['그룹웨어 홈','결재','기안','사규 · 매뉴얼','자원 예약','조직도'],'사규 · 매뉴얼: 묶음 목록 · 쪽 목록 · 새 쪽 단추(관리자), 탭 5개',s)
             await A.click('#gdSide .gwnav button:has-text("사규")');await A.wait_for_selector('#gdList .gwrow',timeout=20000);await A.click('#gdList .gwrb:has-text("취업규칙")');await A.wait_for_selector('#gdPv .gdbody',timeout=20000)
             r=await A.evaluate("({h:document.querySelector('#gdPv h2').textContent,ack:!!document.querySelector('#gdPv [data-gd=ack]'),ed:!!document.querySelector('#gdPv [data-gd=edit]')})");chk('취업규칙' in r['h'] and r['ack'] and r['ed'],'쪽 열기: 공개된 판 · 읽고 확인 단추 · 고치기(관리자)',r)
             await A.click('#gdPv [data-gd=ack]');await A.wait_for_timeout(1200);r=await A.evaluate("({ack:!!document.querySelector('#gdPv [data-gd=ack]'),t:document.querySelector('#gdPv .gwwho').textContent})");chk(not r['ack'] and '열람 확인 완료' in r['t'],'읽고 확인 → 확인함으로 바뀜',r)

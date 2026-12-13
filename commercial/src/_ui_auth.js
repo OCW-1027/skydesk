@@ -22,7 +22,7 @@ function lgShow(v,msg,ok){LG.view=v;const L=$('login');L.hidden=false;L.classLis
   for(const k of ['setup','login','change','forgot','issued'])$('lg_'+k).hidden=k!==v;
   const m=$('lg_'+v).querySelector('.lgmsg');if(m){m.textContent=msg||'';m.classList.toggle('ok',!!ok);}
   if(v==='login'){$('lgId').value=$('lgId').value||'';$('lgKeep').checked=lgKept();$('lgN').textContent=`등록 계정 ${lgUsers().length}개`;}
-  if(v==='change'&&LG.cur){$('lgChWho').innerHTML=`${esc(LG.cur.lid||'')} · ${lgMeLabel(LG.cur)}`;$('lgChWhy').textContent=LG.cur.pin?'관리자가 발급한 임시 비밀번호입니다. 사용할 새 비밀번호를 정해 주세요.':'아직 비밀번호가 없는 계정입니다. 사용할 비밀번호를 정해 주세요.';}
+  if(v==='change'&&LG.cur){$('lgChWho').innerHTML=`${esc(LG.cur.lid||'')} · ${lgMeLabel(LG.cur)}`;$('lgChWhy').textContent=LG.cur.pin?'관리자가 발급한 임시 비밀번호입니다. 사용할 새 비밀번호를 지정해 주세요.':'아직 비밀번호가 없는 계정입니다. 사용할 비밀번호를 지정해 주세요.';}
   document.querySelectorAll('.lghub').forEach(b=>b.hidden=!canDir());
   setTimeout(()=>{const f=$('lg_'+v).querySelector('input:not([type=checkbox]):not([type=file])');if(f&&!('ontouchstart' in window))f.focus();},50);}
 function lgHide(){const L=$('login');L.hidden=true;L.classList.remove('lgpre');L.removeAttribute('aria-busy');document.body.classList.remove('lgon');}
@@ -45,7 +45,7 @@ function lgLogout(){if(TABOFF)return;try{gLogout();}catch(e){}{const mm=$('meMen
   $('lgId').value='';try{ntcBar();}catch(e){}lgShow('login','로그아웃했습니다.',1);}
 /* 처음 설정: 관리자 계정 */
 async function lgSetup(){const nm=$('lgSuNm').value.trim(),dept=$('lgSuDept').value.trim(),p1=$('lgSuP1').value,p2=$('lgSuP2').value;
-  if(!nm)return lgMsg('이름을 입력해 주세요.');if(p1.length<8)return lgMsg('비밀번호는 8자 이상으로 정해 주세요.');if(p1!==p2)return lgMsg('비밀번호 확인이 일치하지 않습니다.');
+  if(!nm)return lgMsg('이름을 입력해 주세요.');if(p1.length<8)return lgMsg('비밀번호는 8자 이상으로 지정해 주세요.');if(p1!==p2)return lgMsg('비밀번호 확인이 일치하지 않습니다.');
   const A=DB.adm=DB.adm||{on:0,u:0,users:{}};A.users=A.users||{};
   const ex=Object.values(A.users).find(x=>!x.del&&x.nm===nm);const id=ex?ex.id:lgNewId(),rc=lgGenRc();
   const x=A.users[id]=Object.assign(ex||{},{id,lid:(ex&&ex.lid)||lgNextLid(),nm,dept,role:'A',stn:'',rev:1,pin:'',u:Date.now()});delete x.tmp;delete x.del;delete x.pg;
@@ -63,13 +63,13 @@ async function lgLogin(){const id=$('lgId').value.trim(),pw=$('lgPw').value;
   lgEnter(x,LG.keep);}
 /* 첫 로그인 · 비밀번호 정하기 */
 async function lgChange(){const x=LG.cur;if(!x)return lgShow('login');const p1=$('lgChP1').value,p2=$('lgChP2').value;
-  if(p1.length<8)return lgMsg('비밀번호는 8자 이상으로 정해 주세요.');if(p1!==p2)return lgMsg('비밀번호 확인이 일치하지 않습니다.');
-  const h=await pinHash(x.id,p1);if(x.pin&&h===x.pin)return lgMsg('임시 비밀번호와 다른 비밀번호로 정해 주세요.');
+  if(p1.length<8)return lgMsg('비밀번호는 8자 이상으로 지정해 주세요.');if(p1!==p2)return lgMsg('비밀번호 확인이 일치하지 않습니다.');
+  const h=await pinHash(x.id,p1);if(x.pin&&h===x.pin)return lgMsg('임시 비밀번호와 다른 비밀번호로 지정해 주세요.');
   if(typeof audLog==='function')audLog('pw',x,'비밀번호 설정 · 변경');x.pin=h;delete x.tmp;x.u=Date.now();$('lgChP1').value='';$('lgChP2').value='';dirty();saveNow();lgEnter(x,LG.keep);}
 /* 비밀번호 재설정(관리자 복구 코드) */
 async function lgForgot(){const x=lgFind($('lgFgId').value),rc=$('lgFgRc').value,p1=$('lgFgP1').value,p2=$('lgFgP2').value;
   if(!x||x.role!=='A'||!x.rc||await lgRcHash(x,rc)!==x.rc)return lgMsg('ID 또는 복구 코드가 맞지 않습니다. 일반 사용자는 관리자에게 비밀번호 초기화를 요청하세요.');
-  if(p1.length<8)return lgMsg('비밀번호는 8자 이상으로 정해 주세요.');if(p1!==p2)return lgMsg('비밀번호 확인이 일치하지 않습니다.');
+  if(p1.length<8)return lgMsg('비밀번호는 8자 이상으로 지정해 주세요.');if(p1!==p2)return lgMsg('비밀번호 확인이 일치하지 않습니다.');
   if(typeof audLog==='function')audLog('recover',x,'복구 코드로 비밀번호 재설정');x.pin=await pinHash(x.id,p1);delete x.tmp;x.u=Date.now();dirty();saveNow();['lgFgRc','lgFgP1','lgFgP2'].forEach(k=>$(k).value='');$('lgId').value=x.lid||x.nm;lgShow('login');lgMsg('비밀번호를 다시 정했습니다. 새 비밀번호로 로그인하세요.',1);}
 /* 계정 받기: 팀 공유 폴더(읽기만) · 계정 파일 */
 async function lgFromHub(fromTeam){try{const h=await window.showDirectoryPicker({mode:'readwrite',id:'twhub'});let n=0;
@@ -93,7 +93,7 @@ function acGSave(){const x=meUser();if(!x)return;const v=$('acGlid').value.trim(
 async function acGRec(){const x=meUser(),m=$('acGRMsg');if(!x||x.role!=='A'||POP)return;m.dataset.k='1';
   if(typeof GS==='undefined'||!GS.cfg||!GS.cfg.on){m.textContent='Garrula 서버에 연결되지 않았습니다.';return;}
   const key=$('acGRk').value,lid=$('acGRid').value.trim(),p1=$('acGRp1').value,p2=$('acGRp2').value;
-  if(!key||!lid||!p1){m.textContent='복구 열쇠 · 관리자 ID · 새 비밀번호를 넣어 주세요.';return;}
+  if(!key||!lid||!p1){m.textContent='복구 열쇠 · 관리자 ID · 새 비밀번호를 입력해 주세요.';return;}
   if(!/^[A-Za-z0-9._-]{1,30}$/.test(lid)){m.textContent='관리자 ID는 영문 · 숫자 · . _ - 만 씁니다.';return;}
   if(p1!==p2){m.textContent='새 비밀번호 확인이 맞지 않습니다.';return;}
   const b=$('acGRb');b.disabled=true;m.textContent='처리하는 중입니다…';const r=await gApi('POST','recover',{key,lid,pw:p1});b.disabled=false;
@@ -105,7 +105,7 @@ async function acGRec(){const x=meUser(),m=$('acGRMsg');if(!x||x.role!=='A'||POP
   const gm=$('acGMsg');if(gm)gm.textContent=GS.on&&GS.me?`Garrula 로그인됨 · ${GS.me.nm}(${GS.me.lid||''})`:'Garrula 서버에는 아직 로그인하지 않았습니다.';try{gCfgInfo();msgBadge();}catch(e){}}
 function acGNow(){const x=meUser();if(typeof GS!=='undefined'){GS.local=0;GS.mkAuto=0;GS.mkBack=1;}go('msg');setTimeout(()=>{const i=$('gLid');if(i&&x&&(x.glid||x.lid))i.value=x.glid||x.lid;const p=$('gPw');if(p)p.focus();},300);}
 async function acPwChange(){const x=meUser(),m=$('acMsg');if(!x)return;const p0=$('acP0').value,p1=$('acP1').value,p2=$('acP2').value;
-  if(x.pin&&await pinHash(x.id,p0)!==x.pin){m.textContent='현재 비밀번호가 맞지 않습니다.';return;}if(p1.length<8){m.textContent='새 비밀번호는 8자 이상으로 정해 주세요.';return;}if(p1!==p2){m.textContent='새 비밀번호 확인이 일치하지 않습니다.';return;}
+  if(x.pin&&await pinHash(x.id,p0)!==x.pin){m.textContent='현재 비밀번호가 맞지 않습니다.';return;}if(p1.length<8){m.textContent='새 비밀번호는 8자 이상으로 지정해 주세요.';return;}if(p1!==p2){m.textContent='새 비밀번호 확인이 일치하지 않습니다.';return;}
   x.pin=await pinHash(x.id,p1);delete x.tmp;delete x.auto;x.ed=1;x.u=Date.now();u().pin=x.pin;lgSessSet(x,lgKept());if(typeof audLog==='function')audLog('pw',x,'비밀번호 변경(본인)');['acP0','acP1','acP2'].forEach(k=>$(k).value='');dirty();saveNow();m.textContent='비밀번호를 바꿨습니다. 다음 로그인부터 새 비밀번호를 씁니다.';}
 async function acRcNew(){const x=meUser();if(!x||x.role!=='A')return;const rc=lgGenRc();x.rc=await lgRcHash(x,rc);x.u=Date.now();dirty();saveNow();$('acRcMsg').innerHTML=`새 복구 코드: <b class="mono">${rc}</b> — 이 화면을 닫으면 다시 볼 수 없습니다. 따로 적어 두세요. <button class="btn sm" id="acRcCp">복사</button>`;
   $('acRcCp').onclick=()=>clip(`SkyDesk 관리자 복구 코드\nID: ${x.lid}\n복구 코드: ${rc}`).then(()=>{$('acRcCp').textContent='복사됨';}).catch(()=>{});}

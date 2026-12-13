@@ -1,5 +1,5 @@
 /* ══════════ 문서 편집기(3.46.0) — 기안문 · 품의서 · 시행문 · 사규 · 매뉴얼 · 게시판이 함께 씀 ══════════
-   보기 세 가지: 편집기(보이는 그대로) · HTML(원본 고치기) · 텍스트(마크다운 비슷한 글). 어느 쪽에서 고쳐도 저장은 같은 「정해진 덩어리」로만 —
+   보기 세 가지: 편집기(보이는 그대로) · HTML(원본 수정) · 텍스트(마크다운 비슷한 글). 어느 쪽에서 고쳐도 저장은 같은 「정해진 덩어리」로만 —
    문단 · 제목 1~3 · 목록(단계 0~3) · 표 · 구분선, 글자 표시(굵게 · 기울임 · 밑줄 · 취소선 · 색 5가지 · 형광 · 크게/작게), 정렬(좌 · 중 · 우 · 양쪽) · 들여쓰기 1~4.
    붙여 넣기(워드 · 한글 · 웹)는 이 덩어리로 바꿔서 살림 — 스크립트 · 그림 · 낯선 서식은 버림. 서버(gwRich)가 같은 규칙으로 다시 확인함.
    드롭다운 없이 단추만. 화면 글자는 한/영 문구표(TX) — 영어판 준비 */
@@ -9,9 +9,9 @@ const TX={ko:{
   'ed.p':'본문','ed.h1':'제목 1','ed.h2':'제목 2','ed.h3':'제목 3','ed.b':'굵게','ed.i':'기울임','ed.u':'밑줄','ed.s':'취소선',
   'ed.sm':'작은 글자','ed.lg':'큰 글자','ed.c0':'기본 색','ed.cR':'빨강','ed.cB':'파랑','ed.cG':'초록','ed.cO':'주황','ed.cM':'회색','ed.hl':'형광','ed.hl0':'형광 해제','ed.clr':'서식 해제',
   'ed.al':'왼쪽 맞춤','ed.ac':'가운데 맞춤','ed.ar':'오른쪽 맞춤','ed.aj':'양쪽 맞춤','ed.ul':'글머리 목록','ed.ol':'번호 목록','ed.in':'들여쓰기','ed.out':'내어쓰기',
-  'ed.tbl':'표','ed.hr':'구분선','ed.full':'전체 화면','ed.full0':'전체 화면 닫기','ed.tpl':'서식 불러오기',
+  'ed.tbl':'표','ed.hr':'구분선','ed.full':'전체 화면','ed.full0':'전체 화면 닫기','ed.tpl':'기본 문안 불러오기',
   'ed.t.ra':'위 행 추가','ed.t.rb':'아래 행 추가','ed.t.cl':'왼쪽 열 추가','ed.t.cr':'오른쪽 열 추가','ed.t.dr':'행 삭제','ed.t.dc':'열 삭제','ed.t.hd':'머리글 행','ed.t.del':'표 삭제','ed.t.lb':'표',
-  'ed.n':'{0}자','ed.max':'본문은 40,000자까지 입력할 수 있습니다','ed.htmlHint':'HTML 수정 후 「편집기」를 누르면 허용된 서식으로 정리됩니다. 스크립트 · 이미지 · 지원하지 않는 서식은 제외됩니다.',
+  'ed.n':'{0}자','ed.max':'본문은 최대 40,000자까지 입력할 수 있습니다.','ed.htmlHint':'HTML 수정 후 「편집기」를 누르면 허용된 서식으로 정리됩니다. 스크립트 · 이미지 · 지원하지 않는 서식은 제외됩니다.',
   'ed.txtHint':'# 제목 · - 글머리 기호 · 1. 번호(공백 2칸마다 1단계) · | 표 | · --- 구분선','ed.tblMax':'표는 최대 12열 × 60행입니다.',
   'tpl.pum':[['h2','1. 품의 목적'],['p',''],['h2','2. 추진 내용'],['ol',['','']],['h2','3. 소요 예산'],['p','아래 내역 표와 같습니다.'],['h2','4. 기대 효과'],['p',''],['h2','5. 붙임'],['p','']],
   'tpl.gian':[['p','1. 관련: '],['p','2. 위 호와 관련하여 아래와 같이 시행하고자 하오니 검토 후 재가하여 주시기 바랍니다.'],['ol',['','']],['p',''],['p','붙임  1부.  끝.']],
@@ -133,7 +133,7 @@ function sedCmd(w,c){const ed=w.querySelector('.sedarea');if(c==='full'){const o
   else if(c==='in'||c==='out'){const b=sedBlk(ed,sedSel(ed));if(b&&b.nodeName==='LI'){ex(c==='in'?'indent':'outdent');}else if(b&&/^(P|DIV)$/.test(b.nodeName)){const m=(b.className.match(/\bind([1-4])\b/)||[0,0])[1]*1,n=Math.max(0,Math.min(4,m+(c==='in'?1:-1)));b.classList.remove('ind1','ind2','ind3','ind4');if(n)b.classList.add('ind'+n);b.style.marginLeft='';}}
   else if(c==='hr')ex('insertHorizontalRule');
   else if(c==='tbl')ex('insertHTML',SDL.lang==='en'?'<table><tr><th>Item</th><th>Details</th><th>Note</th></tr><tr><td><br></td><td><br></td><td><br></td></tr><tr><td><br></td><td><br></td><td><br></td></tr></table><p><br></p>':'<table><tr><th>구분</th><th>내용</th><th>비고</th></tr><tr><td><br></td><td><br></td><td><br></td></tr><tr><td><br></td><td><br></td><td><br></td></tr></table><p><br></p>');
-  else if(c==='tpl'){const T=sedTpl(ed.dataset.tpl||'');if(!T)return;const put=()=>{ed.innerHTML=wkRich(T);sedCount(w);ed.dispatchEvent(new Event('input',{bubbles:true}));};if(!sedParse(ed).length)put();else ask(SDL.lang==='en'?'Replace the body with the template? What you wrote will be removed.':'서식을 불러오시겠습니까? 작성한 본문은 삭제됩니다.').then(ok=>{if(ok)put();});return;}
+  else if(c==='tpl'){const T=sedTpl(ed.dataset.tpl||'');if(!T)return;const put=()=>{ed.innerHTML=wkRich(T);sedCount(w);ed.dispatchEvent(new Event('input',{bubbles:true}));};if(!sedParse(ed).length)put();else ask(SDL.lang==='en'?'Replace the body with the template? What you wrote will be removed.':'기본 문안을 불러오시겠습니까? 작성 중인 본문은 대체됩니다.').then(ok=>{if(ok)put();});return;}
   sedCount(w);sedTblBar(w);ed.dispatchEvent(new Event('input',{bubbles:true}));}
 /* 표 다루기 */
 function sedTbl(w,c){const ed=w.querySelector('.sedarea'),cell=(sedSel(ed)||{}).closest&&sedSel(ed).closest('td,th');if(!cell||!ed.contains(cell))return;const tb=cell.closest('table'),tr=cell.parentNode,ci=[...tr.children].indexOf(cell),rows=[...tb.querySelectorAll('tr')].filter(r=>r.closest('table')===tb),W=Math.max(...rows.map(r=>r.children.length));

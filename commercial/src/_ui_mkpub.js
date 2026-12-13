@@ -22,7 +22,7 @@ function mkpCsv(txt){const sep=(txt.split('\n',5).join('\n').match(/\t/g)||[]).l
   row.push(cur);if(row.some(x=>x.trim()!==''))out.push(row);return out;}
 async function mkpInflate(u8){return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());}
 async function mkpXlsx(buf){const u=new Uint8Array(buf),dv=new DataView(buf);let e=-1;for(let i=u.length-22;i>=Math.max(0,u.length-70000);i--){if(dv.getUint32(i,true)===0x06054b50){e=i;break;}}
-  if(e<0)throw new Error('xlsx 파일을 읽지 못했습니다(압축 구조 없음). 옛 .xls 파일이면 엑셀에서 CSV로 저장하거나 표를 복사해 붙여 넣어 주세요.');
+  if(e<0)throw new Error('xlsx 파일을 읽지 못했습니다(압축 구조 없음). 옛 .xls 파일이면 엑셀에서 CSV로 저장하거나 표를 복사해 붙여 입력해 주세요.');
   const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const ent={};const td=new TextDecoder();
   for(let k=0;k<n;k++){const meth=dv.getUint16(p+10,true),cs=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),off=dv.getUint32(p+42,true);ent[td.decode(u.subarray(p+46,p+46+nl))]={meth,cs,off};p+=46+nl+xl+cl;}
   const get=async nm=>{const x=ent[nm];if(!x)return null;const ln=dv.getUint16(x.off+26,true),le=dv.getUint16(x.off+28,true),st=x.off+30+ln+le,d=u.subarray(st,st+x.cs);return td.decode(x.meth===8?await mkpInflate(d):d);};
@@ -135,7 +135,7 @@ async function mkpDraw(){const box=document.querySelector('#mkpDlg .gbox');if(!b
     if(ua.length)h+=`<p class="neg">알아보지 못한 항공사 ${ua.length}개(그대로 씀): ${esc(ua.slice(0,12).join(', '))}${ua.length>12?' …':''}</p>`;
     if(up.length)h+=`<p class="neg">알아보지 못한 공항 ${up.length}개(그 줄은 건너뜀): ${esc(up.slice(0,12).join(', '))}${up.length>12?' …':''}</p>`;
     h+=`<div class="fields"><button class="btn pri" id="mkpGo" ${newM.length?'':'disabled'}>가져오기</button></div></div>`;}
-  h+=`<h4 class="mkh4">가져온 자료 <small>이 컴퓨터(브라우저)에 저장</small></h4>${st.list.length?`<table class="mkptbl"><tr><th>파일</th><th>기간</th><th>한국 공항</th><th>줄</th><th>탑승객 보정</th><th></th></tr>${st.list.map((x,i)=>`<tr><td class="l">${esc(x.src)}</td><td>${x.months.length?mkYm(x.months[0])+' ~ '+mkYm(x.months[x.months.length-1]):''}</td><td>${esc(x.orgs.join(' · '))}</td><td>${x.rows.length.toLocaleString()}</td><td>${x.k&&x.k!==1?'× '+x.k.toFixed(3):'–'}</td><td><button class="btn sm" data-mkpdel="${i}">지우기</button></td></tr>`).join('')}</table>`:'<p class="msg">아직 없습니다.</p>'}</div>`;
+  h+=`<h4 class="mkh4">가져온 자료 <small>이 컴퓨터(브라우저)에 저장</small></h4>${st.list.length?`<table class="mkptbl"><tr><th>파일</th><th>기간</th><th>한국 공항</th><th>줄</th><th>탑승객 보정</th><th></th></tr>${st.list.map((x,i)=>`<tr><td class="l">${esc(x.src)}</td><td>${x.months.length?mkYm(x.months[0])+' ~ '+mkYm(x.months[x.months.length-1]):''}</td><td>${esc(x.orgs.join(' · '))}</td><td>${x.rows.length.toLocaleString()}</td><td>${x.k&&x.k!==1?'× '+x.k.toFixed(3):'–'}</td><td><button class="btn sm" data-mkpdel="${i}">삭제</button></td></tr>`).join('')}</table>`:'<p class="msg">아직 없습니다.</p>'}</div>`;
   box.innerHTML=h;
   $('mkpX').onclick=()=>{$('mkpDlg').hidden=true;};
   box.querySelectorAll('[data-pubadd]').forEach(b=>b.onclick=async()=>{b.disabled=true;await mkPubAddSet(b.dataset.pubadd,{have:+b.dataset.have,need:+b.dataset.need,at:today()});mkpDraw();});
@@ -168,7 +168,7 @@ function mkcDraw(){const box=document.querySelector('#mkcDlg .gbox'),D=MK.d;if(!
   let h=`<div class="ghead"><b>공급석 추정표</b><span class="hbtn"><button class="btn pri" id="mkcX">닫기</button></span></div><div class="mkpin">
   <p class="msg">공개 통계에는 공급석이 없어서 <b>편당 공급석 × 운항(여객기)</b>으로 계산합니다. 근거 순서: <b>노선 수동 값</b> → 항공사 수동 값(「모든 노선」 체크 시) → <b>노선 실적</b>(${mkYm(D.baseMx-11)} ~ ${mkYm(D.baseMx)} 같은 항공사 · 같은 노선의 편당 공급석) → 항공사 수동 값 → <b>항공사 평균</b>. 바꾸면 팀 공유 자료에도 저장됩니다.</p>
   <p class="msg">기본 자료로 시험한 정확도(${mkYm(D.baseMx-7)} ~ ${mkYm(D.baseMx)}을 앞 12개월 실적으로 추정): ${mkcBack(D)}</p>`;
-  if(!has)h+='<p class="neg">아직 붙인 공개 자료가 없습니다. 먼저 「공개 자료 가져오기」로 자료를 넣어 주세요. 표는 미리 채워 둘 수 있습니다.</p>';
+  if(!has)h+='<p class="neg">아직 붙인 공개 자료가 없습니다. 먼저 「공개 자료 가져오기」로 자료를 입력해 주세요. 표는 미리 채워 둘 수 있습니다.</p>';
   const list=has?als:Object.keys(D.spfA).sort((a,b)=>(D.alF[b]||0)-(D.alF[a]||0)).slice(0,60);
   h+=`<h4 class="mkh4">항공사 <small>편당 공급석 · 주력 기종</small></h4><div class="tscroll"><table class="mkptbl mkctbl"><tr><th>항공사</th><th>구분</th>${has?'<th>추정 구간 운항</th><th>근거(편수 비율)</th>':''}<th>실적 평균</th><th>주력 기종</th><th>좌석(편당)</th><th>모든 노선</th><th></th></tr>${list.map((a,ri)=>{const x=st[a],m=C.al[a]||{},ai=D.aInf[D.A.indexOf(a)]||{g:'X'};
     const pct=x?[1,3,2,4].filter(e=>x.e[e]>0).map(e=>`<span class="mke e${e}">${MKE_N[e]} ${(x.e[e]/x.f*100).toFixed(0)}%</span>`).join(' '):'';

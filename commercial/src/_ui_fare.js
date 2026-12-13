@@ -120,7 +120,7 @@ function svStat(wk,real){const c=real?svCfg():svC();if(!c)return {tot:0,done:0,r
 function svRender(){const c=svC(),smp=svSmp(),can=frCan()&&!smp,own=frOwn(),cw=svWeek();
   const wks=[];for(let i=0;i<13;i++)wks.push(dstr(dnum(cw)-7*i));if(!SV.wk||wks.indexOf(SV.wk)<0)SV.wk=cw;
   $('svWk').innerHTML=wks.map((w,i)=>`<option value="${w}">${w} (${DOWK[isoDow(dnum(w))]})${i===0?' — 이번 주':''}</option>`).join('');$('svWk').value=SV.wk;$('svCfgBtn').hidden=!frCan();$('svSmpNote').hidden=!smp;
-  if(!c){$('svGrid').innerHTML=`<div class="form wide"><p class="msg">조사할 노선이 아직 없습니다.${can?' 「조사 설정」에서 노선 · 경쟁사 · 조사 시점을 정해 주세요. 「운항 노선 자동 입력」를 누르면 운항 편이 많은 노선부터 채워집니다.':' 입력 권한이 있는 사람이 「조사 설정」을 해야 합니다.'}</p></div>`;$('svProg').textContent='';$('svState').textContent='';svTrend();if(can&&$('svCfg').hidden)svCfgOpen();return;}
+  if(!c){$('svGrid').innerHTML=`<div class="form wide"><p class="msg">조사할 노선이 아직 없습니다.${can?' 「조사 설정」에서 노선 · 경쟁사 · 조사 시점을 지정해 주세요. 「운항 노선 자동 입력」를 누르면 운항 편이 많은 노선부터 채워집니다.':' 입력 권한이 있는 사람이 「조사 설정」을 해야 합니다.'}</p></div>`;$('svProg').textContent='';$('svState').textContent='';svTrend();if(can&&$('svCfg').hidden)svCfgOpen();return;}
   const S=svStat(SV.wk);$('svProg').textContent=`${S.done} / ${S.tot}칸 입력${S.tot&&S.done>=S.tot?' — 완료':''}`;$('svState').textContent=`조사 요일 ${DOWK[+c.dow||1]}요일 · 시점 ${(c.pts||[]).map(p=>'D-'+p).join(' · ')} · ${c.cur||'KRW'}`;
   const W='일월화수목금토';
   $('svGrid').innerHTML=(c.rts||[]).map((r,ri)=>{const crs=[own].concat(r.cr||[]),A=(typeof aptOf==='function'&&aptOf(r.to))||{nm:r.to};

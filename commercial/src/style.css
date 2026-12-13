@@ -2497,3 +2497,25 @@ body.sedfull{overflow:hidden}
 .ogc>div{display:flex;flex-direction:column;min-width:0}.ogc b{font-size:13.5px}.ogc small{font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #pGd .gwlay:not(.pv) .gwmain,#pOg .gwmain{border-right:0}
 .gwside .gdq{flex:none;height:36px}
+/* ══ 3.46.0 자원 예약 — 일간 시간표(자원 × 07~22시), 좁으면 목록 ══ */
+#pRs{padding:0}#pRs .gwmain{border-right:0}
+.rsbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-left:auto}.rsbar .wkchips{margin:0}.rsdt{font-size:13.5px;white-space:nowrap}
+.rshint{margin:10px 16px 4px;font-size:12px}
+#rsMain{padding:0 0 16px}
+.rsg{margin:6px 16px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.rsgh,.rsgr{display:grid;grid-template-columns:150px minmax(0,1fr)}
+.rsgh{background:#f8fafc;border-bottom:1px solid var(--line)}.rsticks{display:grid;grid-template-columns:repeat(15,minmax(0,1fr))}.rsticks i{font-style:normal;font-size:10.5px;color:var(--muted);padding:5px 0 5px 3px;border-left:1px solid var(--line)}
+.rsgr{border-bottom:1px solid var(--line);min-height:54px}.rsgr:last-child{border-bottom:0}
+.rsgn{display:flex;flex-direction:column;justify-content:center;padding:6px 10px;font-size:12.5px;font-weight:600;border-right:1px solid var(--line);background:#fbfcfd;min-width:0;overflow-wrap:anywhere}.rsgn small{font-weight:400;font-size:10.5px;color:#b45309}
+.rsgc{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+.rsslot{border:0;border-left:1px solid #f1f3f6;background:transparent;cursor:pointer;padding:0;min-width:0}.rsslot.hh{border-left-color:var(--line)}.rsslot:hover{background:#eef5ff}.rsslot.past{background:repeating-linear-gradient(135deg,#fafbfc 0 4px,#f3f5f8 4px 8px);cursor:default}
+.rsbw{position:absolute;top:4px;bottom:4px;min-width:0;padding:0 1px;pointer-events:none}
+.rsb{pointer-events:auto;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;width:100%;height:100%;border:1px solid #9fc0ea;background:#e8f1fd;border-radius:6px;padding:2px 6px;text-align:left;overflow:hidden;cursor:pointer;min-width:0}
+.rsb b{font-size:10.5px;color:#1d4ed8;white-space:nowrap}.rsb span{font-size:11.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.rsb small{font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.rsb.me{background:#0f2e57;border-color:#0f2e57}.rsb.me b,.rsb.me span,.rsb.me small{color:#fff}
+.rsb.s-req{background:repeating-linear-gradient(135deg,#fff7e8 0 6px,#fdf0d6 6px 12px);border-color:#e7c07a}.rsb.s-req b{color:#b45309}.rsb.me.s-req span,.rsb.me.s-req small{color:var(--ink)}
+.rsnow{position:absolute;top:0;bottom:0;width:2px;background:#c8281c;pointer-events:none}
+.rslist{display:flex;flex-direction:column;gap:10px;padding:6px 12px}.rsl{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.rsl h4{display:flex;align-items:center;justify-content:space-between;margin:0;font-size:13px}.rsl .btn{white-space:nowrap}.rsl .rsb{height:auto;padding:6px 8px}
+.rsdlg .rsrow{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}.rsdlg input[type=date],.rsdlg input[type=time],.rsdlg input[type=number],.rsdlg input:not([type]){border:1px solid var(--line2);border-radius:6px;padding:6px 8px;font:inherit}
+.rsdlg .rqfld{margin-bottom:8px}.rsn input{width:80px}.rsrb{grid-template-columns:92px minmax(0,1fr) auto}

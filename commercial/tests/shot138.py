@@ -69,7 +69,7 @@ async def main():
         await A.click('#anGo');await A.wait_for_function("document.getElementById('mgDlg').hidden",timeout=10000);await A.wait_for_timeout(400)
         await A.click('.aprow');await A.wait_for_selector('.apdoc');chk(await A.evaluate("document.querySelectorAll('.apline .apstp').length==3&&!!document.getElementById('apWd')"),'올린 문서 보기: 3단계 · 처리 전이라 「회수」 가능')
         await A.click('#apWd');await A.click('#cfmOk');await A.wait_for_function("document.querySelector('.apdh .apst').textContent==='회수'",timeout=10000)
-        chk(await A.evaluate("!!document.getElementById('apRedo')&&!document.getElementById('apWd')"),'회수 → 「고쳐서 다시 올리기」');await A.click('#apX')
+        chk(await A.evaluate("!!document.getElementById('apRedo')&&!document.getElementById('apWd')"),'회수 → 「재기안」');await A.click('#apX')
         # 3.45.2(S61-01): 금액 칸에서 다른 칸으로 옮겨도 소수 넷째 자리가 남고, 전결 경계 바로 위(500,000.0004)에서 마지막 결재가 남음
         await A.click('#mgHead [data-act="apvnew"]');await A.wait_for_selector('#anGo');await A.select_option('#anF','f_exp');await A.wait_for_function("document.querySelectorAll('#anL .apstp').length==2",timeout=8000)
         await A.click('[data-k="amt"]');await A.keyboard.type('500000');await A.click('#anT');await A.wait_for_function("document.querySelectorAll('#anL .apstp').length==1",timeout=8000);v0=await A.input_value('[data-k="amt"]')
@@ -97,14 +97,14 @@ async def main():
         await A.evaluate("[...document.querySelectorAll('.mgcard.k-apv.s-todo [data-act=\"apvrejq\"]')].pop().click()");await A.wait_for_selector('#apMemo');await A.fill('#apMemo','영수증을 첨부해 주세요.');await A.click('#apRej')
         await A.wait_for_function("document.querySelector('.apdh .apst').textContent==='반려'",timeout=10000);await A.click('#apX');await A.wait_for_timeout(400)
         chk(await A.evaluate("document.querySelectorAll('.mgcard.k-apv.s-todo').length===0"),'반려 뒤 요청 카드의 단추가 사라짐')
-        # B(휴대폰): 반려 카드 → 문서 → 고쳐서 다시 올리기
+        # B(휴대폰): 반려 카드 → 문서 → 재기안
         await B.evaluate("(async()=>{await window.__g.sync()})()");await B.wait_for_timeout(400)
         await B.click('#mgSide [data-act="vapv"]');await B.wait_for_selector('.aptabs');await B.click('.aptabs [data-v="mine"]');await B.wait_for_selector('.aprow')
         r=await B.evaluate("(()=>({row:document.querySelector('.aprow').innerText.replace(/\\s+/g,' '),ov:document.documentElement.scrollWidth-innerWidth,tabs:document.querySelector('.aptabs').getBoundingClientRect().right<=innerWidth+1,nb:document.querySelector('#mgHead [data-act=\"apvnew\"]').getBoundingClientRect().right<=innerWidth}))()")
         chk('반려' in r['row'] and r['ov']<=0 and r['nb'],'휴대폰(390): 결재함 목록 · 가로 넘침 없음 · 「새 문서」 단추가 화면 안',r)
         await B.click('.aprow');await B.wait_for_selector('.apdoc')
         r=await B.evaluate("(()=>{const d=document.querySelector('#mgDlg .mgdb').getBoundingClientRect(),t=document.querySelector('.apfld').getBoundingClientRect();return {memo:document.querySelector('.apline').innerText.includes('영수증을 첨부해 주세요.'),redo:!!document.getElementById('apRedo'),dlg:d.left>=0&&d.right<=innerWidth+1,tbl:t.right<=d.right+1,sc:document.getElementById('mgDc').scrollWidth-document.getElementById('mgDc').clientWidth};})()")
-        chk(r['memo'] and r['redo'] and r['dlg'] and r['tbl'] and r['sc']<=0,'휴대폰: 문서 보기 — 반려 사유 · 「고쳐서 다시 올리기」 · 표가 창 안에 들어감',r)
+        chk(r['memo'] and r['redo'] and r['dlg'] and r['tbl'] and r['sc']<=0,'휴대폰: 문서 보기 — 반려 사유 · 「재기안」 · 표가 창 안에 들어감',r)
         await B.click('#apRedo');await B.wait_for_selector('#anGo');await B.wait_for_timeout(600)
         r=await B.evaluate("(()=>({f:document.getElementById('anF').value,t:document.getElementById('anT').value,amt:document.querySelector('[data-k=\"amt\"]').value,use:document.querySelector('[data-k=\"use\"]').value,sc:document.getElementById('mgDc').scrollWidth-document.getElementById('mgDc').clientWidth}))()")
         chk(r['f']=='f_exp' and r['t']=='출장비 정산' and r['amt']=='880,000' and r['use']=='도쿄 출장' and r['sc']<=0,'다시 올리기: 앞 문서 내용이 채워져 있음 · 휴대폰에서 넘침 없음',r)
@@ -160,11 +160,11 @@ async def main():
         st,j=await B.evaluate(api,['GET','apv/deleg']);chk(len(j.get('tome',[]))==1 and j['tome'][0]['uid']==aid,'B: 내가 대신 처리하는 결재 목록',j)
         await A.click('#adOff');await A.wait_for_function("!document.getElementById('adOff')",timeout=8000);chk(True,'부재 위임 해제');await A.click('#mgDx')
         # 관리자: 양식
-        await A.click('[data-act="org"]');await A.wait_for_selector('#gApF table');r=await A.evaluate("[...document.querySelectorAll('#gApF tr')].map(x=>x.innerText.replace(/\\s+/g,' '))");chk(len(r)==9 and any('품의서' in x and '금액 구간 3개' in x and '새 양식' in x for x in r) and await A.evaluate("document.querySelectorAll('#gApF [data-fe]').length===4"),'관리자: 결재 양식 표(8종 — 새 양식 4종은 「새 양식」으로 표시되고 예전 편집기의 고치기 단추가 없음)',r)
+        await A.click('[data-act="org"]');await A.wait_for_selector('#gApF table');r=await A.evaluate("[...document.querySelectorAll('#gApF tr')].map(x=>x.innerText.replace(/\\s+/g,' '))");chk(len(r)==46 and any('품의서' in x and '금액 구간 3개' in x and '새 양식' in x for x in r) and await A.evaluate("document.querySelectorAll('#gApF [data-fe]').length===4"),'관리자: 결재 양식 표(45종 — 새 양식 4종은 「새 양식」으로 표시되고 예전 편집기의 고치기 단추가 없음)',r)
         await A.click('#apfNew');await A.wait_for_selector('#afS');await A.fill('#afN','출장 신청');await A.fill('#afF [data-l]','출장지');await A.click('#afAdd');await A.wait_for_timeout(100)
         await A.evaluate("(()=>{const r=[...document.querySelectorAll('#afF .apfr')].pop();r.querySelector('[data-l]').value='예상 비용';const s=r.querySelector('[data-t]');s.value='num';s.dispatchEvent(new Event('change',{bubbles:true}));})()");await A.wait_for_timeout(150)
         await A.select_option('#afJk',index=1);await A.fill('#afJm','200000');await A.select_option('#afD','2');await A.click('#afS');await A.wait_for_selector('#gApF table',timeout=10000);await A.wait_for_timeout(300)
-        r=await A.evaluate("[...document.querySelectorAll('#gApF tr')].map(x=>x.innerText.replace(/\\s+/g,' ')).find(x=>x.includes('출장 신청'))||''")
+        r=await A.evaluate("[...document.querySelectorAll('#gApF tr')].map(x=>x.innerText.replace(/\\s+/g,' ')).find(x=>x.includes('출장 신청')&&x.includes('2개'))||''")
         chk('2개' in r and '2단계' in r and '200,000 이하' in r,'새 양식 저장 → 표에 표시(칸 2개 · 2단계 · 전결 20만 원)',r);await A.click('#mgDx')
         st,j=await B.evaluate(api,['GET','apv/forms']);chk(any(f['nm']=='출장 신청' for f in j['forms']),'B: 새 양식을 바로 쓸 수 있음')
         # 꾸미기(어두운 화면)에서도 보임
@@ -188,7 +188,7 @@ async def main():
         await A.click('#apWd');await A.click('#cfmOk');await A.wait_for_function("document.querySelector('.apdh .apst').textContent==='회수'",timeout=10000);await A.click('#apRedo');await A.wait_for_selector('#anGo');await A.wait_for_function("document.querySelectorAll('#anL .apstp').length==2",timeout=8000)
         v2=await A.input_value(f'[data-k="{K}"]');await A.click('#anGo');await A.wait_for_function("document.getElementById('mgDlg').hidden",timeout=10000);await A.wait_for_timeout(400)
         st,j=await A.evaluate(api,['GET','apv/docs?box=mine']);ds=[x for x in j['docs'] if x['ttl']=='상한 근처 금액' and x['st']=='run'];st,j=await A.evaluate(api,['GET','apv/docs/'+ds[0]['id']]) if ds else (0,{})
-        chk(v2=='9,999,999,999,999.0001' and len(ds)==1 and j['doc']['body'][K]=='9999999999999.0001' and len(j['doc']['steps'])==2 and j['doc']['prev']==d['id'],'S62-01 회수 → 고쳐서 다시 올리기: 금액 칸에 그대로 · 다시 올린 문서도 같은 금액 · 두 단계',[v2,len(ds),j.get('doc',{}).get('body')])
+        chk(v2=='9,999,999,999,999.0001' and len(ds)==1 and j['doc']['body'][K]=='9999999999999.0001' and len(j['doc']['steps'])==2 and j['doc']['prev']==d['id'],'S62-01 회수 → 재기안: 금액 칸에 그대로 · 다시 올린 문서도 같은 금액 · 두 단계',[v2,len(ds),j.get('doc',{}).get('body')])
         if ds:await A.evaluate(api,['POST','apv/docs/'+ds[0]['id']+'/withdraw',{}])
         # 3.45.5(S64-02): 예전(3.45.2)에 숫자로 저장된 전결 기준 1.234567 — 양식 표 · 고치기 창에 1.2345로 보이고, 이름만 바꿔 저장할 수 있음
         if fj:

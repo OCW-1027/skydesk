@@ -85,7 +85,7 @@ function actOpen(k,cat,txt){plnInit();const r=DB.act[k]&&!DB.act[k].del?DB.act[k
     <label class="fld" style="display:block"><span>결과 · 효과</span><textarea id="actRes" rows="2" style="width:100%" placeholder="완료 후 결과(예: 7일간 예약 +18명)">${esc(r?r.res||'':'')}</textarea></label>
     ${r&&r.b0!=null?`<p class="msg">조치 기록 때 예약 ${r.b0}명${actEff(r)?' → '+actEff(r):''}</p>`:''}
     <p class="msg">${r?`기록 ${esc(r.by||'')} ${tsTxt(r.u)}`:'저장하면 팀 공유 폴더로 함께 봅니다.'}</p>
-    <div style="display:flex;gap:6px;justify-content:flex-end">${r?'<button class="btn" id="actDel">기록 지우기</button>':''}<button class="btn pri" id="actSave">저장</button></div></div>`;
+    <div style="display:flex;gap:6px;justify-content:flex-end">${r?'<button class="btn" id="actDel">기록 삭제</button>':''}<button class="btn pri" id="actSave">저장</button></div></div>`;
   d.hidden=false;$('actX').onclick=()=>{d.hidden=true;};
   $('actSave').onclick=()=>{const o=Object.assign({},r||{k,c:cat,txt,at:Date.now(),b0:actLegB(k)});o.who=$('actWho').value.trim();o.due=$('actDue').value;o.st=$('actSt').value;o.what=$('actWhat').value.trim();o.res=$('actRes').value.trim();if(o.st==='d'&&!o.doneAt)o.doneAt=Date.now();delete o.del;
     planSave('act',k,o);dirty();try{saveNow();}catch(e){}d.hidden=true;try{renderTodo();}catch(e){}};

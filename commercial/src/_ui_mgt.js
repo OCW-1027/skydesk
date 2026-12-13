@@ -216,7 +216,7 @@ function budBulk(){const txt=$('bdBulk').value;if(!txt.trim())return;const P=mgP
     if(uo===null){amb.add('조직 「'+f[0].trim()+'」');return;}if(ac===null){amb.add('계정 「'+f[1].trim()+'」');return;}
     if(!uo){miss.add('조직 「'+f[0].trim()+'」');return;}if(!ac){miss.add('계정 「'+f[1].trim()+'」');return;}
     nums.forEach((x,i)=>{const s=x.replace(/[,\s원]/g,'');if(s==='')return;const v=+s;if(!isFinite(v))return;const lk=budLock(T.by[uo],P.ms[i],t);if(lk){lk==='마감'?skC++:skO++;return;}bdgPut(uo,fy,t,ac,i,v*un);n++;});});
-  budRender();$('bdMsg').textContent=`표 붙여 넣기: ${n}칸 저장${skC?` · 마감한 달 ${skC}칸은 건너뜀(마감 해제 뒤 다시)`:''}${skO?` · 조직이 없는 달(개편 전 · 후) ${skO}칸은 건너뜀`:''}${miss.size?` · 찾지 못한 이름 ${miss.size}개: ${[...miss].slice(0,6).join(', ')}${miss.size>6?' 외':''}`:''}${amb.size?` · 이름이 같은 곳이 여럿이라 저장하지 않음 ${amb.size}개: ${[...amb].slice(0,6).join(', ')} — 「상위 조직>이름」(예: 영업본부>서울지점)이나 조직 id · 계정 코드로 넣어 주세요`:''}.`;if(n)$('bdBulk').value='';}
+  budRender();$('bdMsg').textContent=`표 붙여 넣기: ${n}칸 저장${skC?` · 마감한 달 ${skC}칸은 건너뜀(마감 해제 뒤 다시)`:''}${skO?` · 조직이 없는 달(개편 전 · 후) ${skO}칸은 건너뜀`:''}${miss.size?` · 찾지 못한 이름 ${miss.size}개: ${[...miss].slice(0,6).join(', ')}${miss.size>6?' 외':''}`:''}${amb.size?` · 이름이 같은 곳이 여럿이라 저장하지 않음 ${amb.size}개: ${[...amb].slice(0,6).join(', ')} — 「상위 조직>이름」(예: 영업본부>서울지점)이나 조직 id · 계정 코드로 입력해 주세요`:''}.`;if(n)$('bdBulk').value='';}
 function budWire(){$('bdV').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;MG.bv=b.dataset.v;budRender();});
   $('bdK').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;MG.bk=b.dataset.v;budRender();});
   $('bdB').addEventListener('change',e=>{MG.bb=e.target.value;budRender();});
@@ -251,7 +251,7 @@ function cfgMgtRender(){const el=$('cfgMgt');if(!el)return;const C=mgCfg();
   cfgOrgRender();cfgAccRender();}
 function cfgMgtClick(e){const id=e.target.id;if(id!=='mgSave'&&id!=='mgReset')return;if(!cfgAdm()){$('mgMsg').textContent='관리자만 저장할 수 있습니다.';return;}
   if(id==='mgReset'){stPut('stc','mgt',{v:{fy:1,th:10,un:1000}});cfgMgtRender();$('mgMsg').textContent='기본값(10% · 천 원)으로 되돌렸습니다.';return;}
-  const th=+$('mgTh').value,un=+$('mgUn').value;if(!isFinite(th)||th<0||th>100){$('mgMsg').textContent='알림 기준은 0 ~ 100 사이 숫자로 넣어 주세요.';return;}
+  const th=+$('mgTh').value,un=+$('mgUn').value;if(!isFinite(th)||th<0||th>100){$('mgMsg').textContent='알림 기준은 0 ~ 100 사이 숫자로 입력해 주세요.';return;}
   stPut('stc','mgt',{v:{fy:1,th,un:[1,1000,1e6].includes(un)?un:1000}});$('mgMsg').textContent='저장했습니다. 팀에 공유됩니다.';}
 /* 조직: 이름 · 종류 · 상위 · 순서 · 시작 월 — 바꾸면 바로 저장. 없어지는 조직은 지우지 않고 「개편」(통합 · 분할 · 폐지)으로 끝냄 */
 function cfgOrgRender(){const el=$('cfgOrg');if(!el)return;const real=orgReal().length>0,T=real?orgTree():{L:[],by:{},ch:{}},adm=cfgAdm(),dis=adm?'':'disabled';
@@ -272,7 +272,7 @@ function cfgOrgRender(){const el=$('cfgOrg');if(!el)return;const real=orgReal().
 function orgReForm(){const k=$('orgReK').value,T=orgTree(),u=$('orgReU').value,bad=new Set(orgDesc(u,T)),M=$('orgReM').value||'0000-00',cand=T.L.filter(o=>!bad.has(o.id)&&orgOn(o,M));
   const sel=(i,v)=>`<select class="orgReS" data-i="${i}"><option value="">(고르기)</option>${cand.map(o=>`<option value="${esc(o.id)}"${o.id===v?' selected':''}>${'　'.repeat(o.dp)}${esc(o.nm)}</option>`).join('')}</select>`;
   $('orgReT').innerHTML=k==='x'?'<span class="msg">폐지: 이어받는 조직이 없습니다. 끝난 뒤에도 그 조직의 지난 금액은 「현재 조직 기준」에서 그 조직 줄(끝난 조직)로 남습니다.</span>':k==='m'?`<label class="fld"><span>이어받는 조직</span>${sel(0,'')}</label>`:[0,1,2,3].map(i=>`<div class="orgrep"><label class="fld"><span>이어받는 조직 ${i+1}</span>${sel(i,'')}</label><label class="fld fnum"><span>비율(%)</span><input type="number" class="orgReR" data-i="${i}" min="0" max="100" step="any" value="${i<2?50:''}"></label></div>`).join('')+'<span class="msg">비율 합계 100%. 지난 금액 · 옮기는 목표 · 예산을 이 비율로 나눕니다.</span>';
-  $('orgReBl').textContent=k==='x'?'지우기':'이어받는 조직으로 옮겨 더하기(분할은 비율대로)';}
+  $('orgReBl').textContent=k==='x'?'삭제':'이어받는 조직으로 옮겨 더하기(분할은 비율대로)';}
 /* 3.30.4(S6-01) · 3.30.5(S7-01): 금액 x를 비율 rs로 나눈 원 단위 몫 — 합계가 반드시 x와 같게.
    비율은 합으로 나눠 정규화(합이 100%에서 허용 오차만큼 벗어나도 원금이 늘거나 줄지 않음) → 0 쪽으로 버림 → 남은 원을 소수 부분이 큰 순서(같으면 앞 순서)로 1원씩 */
 function orgSplitAmt(x,rs){const tot=Math.round(+x||0),sg=tot<0?-1:1,ab=Math.abs(tot),sum=rs.reduce((a,b)=>a+(+b||0),0);if(!(sum>0))return rs.map(()=>0);

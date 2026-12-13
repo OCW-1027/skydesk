@@ -88,7 +88,7 @@ function tsvRows(t){const out=[];let row=[],cell='',q=false;for(let i=0;i<t.leng
   else if(ch==='"'&&cell==='')q=true;else if(ch==='\t'){row.push(cell);cell='';}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;row.push(cell);out.push(row);row=[];cell='';}else cell+=ch;}
   if(cell!==''||row.length){row.push(cell);out.push(row);}return out.map(r=>r.map(c=>c.replace(/\u00a0/g,' ').replace(/\s+/g,' ').trim()));}
 function slLvImport(){const m=$('slLvMsg'),rows=tsvRows($('slLvTxt').value);
-  const hi=rows.findIndex(r=>r.some(c=>/^airport\s*code$/i.test(c))&&r.some(c=>/level/i.test(c)));if(hi<0){m.textContent='제목 행(Airport Code · NS27 Level 등)을 찾지 못했습니다. IATA 엑셀의 시트 전체를 그대로 복사해 붙여 넣어 주세요.';return;}
+  const hi=rows.findIndex(r=>r.some(c=>/^airport\s*code$/i.test(c))&&r.some(c=>/level/i.test(c)));if(hi<0){m.textContent='제목 행(Airport Code · NS27 Level 등)을 찾지 못했습니다. IATA 엑셀의 시트 전체를 그대로 복사해 붙여 입력해 주세요.';return;}
   const H=rows[hi],ci=H.findIndex(c=>/^airport\s*code$/i.test(c)),lv=[];H.forEach((c,i)=>{const q=/^(N?[SW]\d\d)\s*level/i.exec(c);if(q)lv.push([q[1].toUpperCase().replace(/^([SW])/,'N$1'),i]);});
   if(!lv.length){m.textContent='시즌별 레벨 열(예: NS27 Level)을 찾지 못했습니다.';return;}
   const fi=re=>H.findIndex(c=>re.test(c)),cm=fi(/email/i),cp=fi(/portal/i),cw=fi(/website/i),cn=fi(/^notes?$/i),cc=fi(/^city/i),ct=fi(/country/i),g=(r,i)=>i<0||!r[i]||r[i]==='None'?'':r[i].replace(/\s+/g,' ');
