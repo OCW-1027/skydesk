@@ -65,7 +65,7 @@ async function wkDocDlg(id){const r=await gApi('GET','doc/pages/'+gE(id));if(!r.
     el.querySelectorAll('[data-f]').forEach(b=>b.addEventListener('click',async()=>{const x=await gApi('POST',`doc/pages/${gE(id)}/dl/${gE(b.dataset.f)}`);if(!x.ok){noticeMsg(x.err||'내려받지 못했습니다.',1);return;}location.href='/api/g/'+x.url;}));
     const a=el.querySelector('#wkAck');if(a)a.addEventListener('click',async()=>wkDo(await gApi('POST',`doc/pages/${gE(id)}/ack`),'확인했습니다.'));});}
 async function wkAct(b){const act=b.dataset.act,id=b.dataset.id||'',d=WK.d||{};
-  if(act==='login'){go('msg');return;}if(act==='new'){if(GS.on)apvNewDlg();else go('msg');return;}if(act==='deleg'){if(GS.on)apvDelegDlg();else go('msg');return;}if(act==='reload'){wkLoad();return;}if(act==='adm'){go('adm');return;}
+  if(act==='login'){go('msg');return;}if(act==='new'){go('rq');return;}if(act==='deleg'){if(GS.on)apvDelegDlg();else go('msg');return;}if(act==='reload'){wkLoad();return;}if(act==='adm'){go('adm');return;}
   if(act==='open'){apvDocDlg(id);return;}
   if(act==='circ'){await apvDocDlg(id);await gApi('GET','gw/docs/'+gE(id));wkLoad();return;}   // 회람은 열면 읽음
   if(act==='doc'){wkDocDlg(id);return;}
