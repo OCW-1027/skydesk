@@ -62,7 +62,7 @@ const A = await mkUser('a1', '김가람', '영업기획팀'), B = await mkUser('
 [st, j] = await call(AD, 'POST', 'admin/org', { rows: [{ lid: 'admin', nm: '관리자', hq: '경영지원본부', dept: '경영지원팀' }, { lid: 'a1', nm: '김가람', hq: '영업본부', dept: '영업기획팀' }, { lid: 'b1', nm: '이나래', hq: '영업본부', dept: '영업기획팀', head: 'Y' }, { lid: 'c1', nm: '박다온', hq: '운송본부', dept: '운송팀' }, { lid: 'h1', nm: '최본부', hq: '영업본부', dept: '영업본부', head: 'Y' }] }); ck(st === 200, '조직도', [st, j.err]);
 const devB = mkDev();
 { const [, c0] = await call(null, 'GET', 'cfg'), [s1, g1] = await call(B, 'GET', 'push'), [s2, r2] = await call(B, 'POST', 'push/sub', subBody(devB)), [s3] = await call(B, 'POST', 'push/test'), [s4, g4] = await call(AD, 'GET', 'push');
-  ck(c0.ver === 11 && c0.push === 0 && s1 === 200 && g1.on === 0 && g1.pk === '' && s2 === 503 && s3 === 503 && g4.set === 0, '열쇠가 없으면: cfg push 0 · 표 판 11 · 등록과 시험은 503(안내 문구) · 관리자에게 set 0', [c0, g1, s2, r2.err, s3]);
+  ck(c0.ver === 12 && c0.push === 0 && s1 === 200 && g1.on === 0 && g1.pk === '' && s2 === 503 && s3 === 503 && g4.set === 0, '열쇠가 없으면: cfg push 0 · 표 판 12 · 등록과 시험은 503(안내 문구) · 관리자에게 set 0', [c0, g1, s2, r2.err, s3]);
   const [, d] = await call(A, 'POST', 'dm', { uids: [B.id] }); await call(A, 'POST', 'msgs', { ch: d.id, x: '열쇠 없을 때 DM' }); await flush(); ck(SENT.length === 0, '열쇠가 없으면 글을 올려도 밖으로 나가는 요청이 없음', SENT.length);
   env.G_PUSH_KEY = 'abc.def'; const [, c1] = await call(null, 'GET', 'cfg'), [, g5] = await call(AD, 'GET', 'push'); ck(c1.push === 0 && g5.on === 0 && g5.set === 1, '모양이 틀린 열쇠: 꺼진 채(push 0), 관리자에게는 「값은 있음(set 1) · 쓸 수 없음(on 0)」', [c1.push, g5.on, g5.set]); }
 

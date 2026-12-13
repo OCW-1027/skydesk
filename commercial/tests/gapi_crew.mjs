@@ -38,7 +38,7 @@ const asg = (U, pairId, X, pos, extra) => call(U, 'POST', 'crew/assign', Object.
 
 /* 0. 넣은 규정 파일이 원본과 같음 · 표 판 */
 { const m = /\/\* >>> 넣은 파일: src\/crew_rules\.js[^\n]*\*\/\n([\s\S]*?)\n\/\* <<< 넣은 파일 끝 \*\//.exec(SRC), org = fs.readFileSync(path.join(ROOT, 'src', 'crew_rules.js'), 'utf8').replace(/\n+$/, '');
-  [st, j] = await call(MK, 'GET', 'cfg'); ck(!!m && m[1] === org && j.ver === 11 && typeof T.CREWR.canAssign === 'function', '서버에 넣은 규정 계산이 원본(src/crew_rules.js)과 글자까지 같음 · 표 판 11', [!!m, j.ver]); }
+  [st, j] = await call(MK, 'GET', 'cfg'); ck(!!m && m[1] === org && j.ver >= 11 && typeof T.CREWR.canAssign === 'function', '서버에 넣은 규정 계산이 원본(src/crew_rules.js)과 글자까지 같음 · 표 판 11', [!!m, j.ver]); }
 
 /* 1. 설정 */
 [st, j] = await call(K1, 'GET', 'crew/cfg'); const [s1] = await call(CS, 'POST', 'crew/cfg', { rules: {} }), [s2] = await call(CM, 'POST', 'crew/cfg', { rules: { fc: { rest: 5 } } }), [s3] = await call(CM, 'POST', 'crew/cfg', { rules: { zz: 1 } }), [s4] = await call(CM, 'POST', 'crew/cfg', { tz: { ICN: 99 } }), [s5] = await call(CM, 'POST', 'crew/cfg', { fill: { CAP: ['CC'] } });
