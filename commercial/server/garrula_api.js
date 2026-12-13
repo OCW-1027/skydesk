@@ -699,6 +699,8 @@ function apvSpec(s) {
   if (s.jeon && typeof s.jeon === 'object') { const k = str(s.jeon.k, 20), max = apvDec(s.jeon.max), f = fields.find(x => x.k === k); if (!f || f.type !== 'num' || max === null || apvQ(max) > APV_QMAX) return { err: '전결 기준은 숫자 칸과 금액(0 이상 10조 이하, 소수는 넷째 자리까지)으로 정해 주세요.' }; out.jeon = { k, max }; }   // 3.45.3: 기준 금액도 소수 글로 저장(예전에 숫자로 저장된 양식은 비교할 때 같은 규칙으로 읽음)
   return { spec: out };
 }
+/* 3.45.5(S64-02): 양식을 내보낼 때 예전에 숫자로 저장된 전결 기준을 「읽을 때와 같은 규칙」의 소수 글로 바꿔 줌 — 화면(양식 표 · 고치기 창)이 그 글을 그대로 보여 주고 다시 저장할 수 있게(1.234567 → "1.2345", 1e-8 → "0"). 비교 결과는 같음 */
+function apvSpecOut(sp) { if (sp && sp.jeon && typeof sp.jeon.max === 'number') { const d = apvDec(sp.jeon.max, 1); if (d !== null) sp.jeon.max = d; } return sp; }
 /* 달력에 실제로 있는 날짜인지(2027-02-29 같은 날짜는 거부) */
 const apvDay = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v); if (!m) return false; const y = +m[1], mo = +m[2], d = +m[3], x = new Date(Date.UTC(y, mo - 1, d)); return y >= 1900 && y <= 2200 && x.getUTCFullYear() === y && x.getUTCMonth() === mo - 1 && x.getUTCDate() === d; };
 /* 3.45.3(S62-01): 금액은 「소수 글」로 다룸 — 숫자형(배정밀도)은 10조 근처에서 소수 넷째 자리를 담지 못해, 저장 전에 소수가 사라지고 전결 기준 비교가 틀어졌음.
@@ -783,6 +785,11 @@ const apvSteps = async (db, docId) => (await db.prepare(`SELECT no, kind, rule F
 const apvActs = async (db, docId, no) => (await (no == null ? db.prepare(`SELECT no, uid, st, act_uid, memo, t FROM apv_acts WHERE doc=? ORDER BY no`).bind(docId) : db.prepare(`SELECT no, uid, st, act_uid, memo, t FROM apv_acts WHERE doc=? AND no=?`).bind(docId, no)).all()).results || [];
 /* 부재 위임이 지금 유효한지: 기간 안이고, 맡긴 사람이 아직 결재할 수 있는 사람(지워지지 않음 · 조회 전용 아님)일 때만 */
 const DELEG_LIVE = `g.ann<2 AND g.from_t<=? AND g.until_t>=? AND EXISTS (SELECT 1 FROM users x WHERE x.id=g.uid AND x.del=0 AND x.role<>'V')`;
+/* 3.45.5(S64-01) 카드를 닫거나 거둘 때 쓰는 조건: 「시작된(ann=1) 위임이 아직 끝나지 않음」 — 시작 시각(from_t)을 보지 않음.
+   닫는 쪽이 시각을 읽은 뒤 · 실제로 고치기 전에 같은 두 사람 사이의 새 위임(시작 = 그 저장 시각)이 저장되면, 읽어 둔 시각으로는 「아직 시작 전」으로 보여 새 위임의 카드까지 지웠음.
+   ann은 저장할 때 바로 유효하면 1, 시작이 뒤인 예약이면 0(시작 때 apvDelegTick이 1로), 끝나면 2 — 그래서 바로 유효한 연장 · 재등록(1)과 미래 시작 예약(0)이 갈림.
+   (시작 시각이 지났는데 아직 알리지 않은 예약 — ann=0 · from_t ≤ 지금 — 도 유효한 위임이므로 함께 인정. 묶는 값 2개: 지금, 지금) */
+const DELEG_ON = `g.ann<2 AND (g.ann=1 OR g.from_t<=?) AND g.until_t>=? AND EXISTS (SELECT 1 FROM users x WHERE x.id=g.uid AND x.del=0 AND x.role<>'V')`;
 const delegOn = (db, from, to, t) => db.prepare(`SELECT 1 AS x FROM apv_deleg g WHERE g.uid=? AND g.to_uid=? AND ${DELEG_LIVE}`).bind(from, to, t, t).first();
 async function apvCanRead(R, d) {
   const u = R.me; if (!d) return false; if (d.by_uid === u.id) return true;
@@ -948,7 +955,7 @@ async function apvDelegOff(R, uid, to) {
      (S61-02) 닫는 순간에 같은 두 사람 사이의 유효한 위임이 다시 생겨 있으면 닫지 않음: 한 문장의 조건으로 확인하므로, 만료 처리와 연장 저장이 겹쳐도 연장된 위임의 카드가 닫히지 않음 */
   const db = R.db, suf = ':d:' + uid, t = now(), rows = (await db.prepare(`SELECT id, card FROM msgs WHERE ch=? AND del=0 AND substr(ckey, 1, 4)='apv:' AND substr(ckey, length(ckey) - ? + 1)=?`).bind(apvCh(to), suf.length, suf).all()).results || [], st = [];
   for (const m of rows) { const c = jp(m.card, null); if (!c || c.k !== 'apv' || c.st !== 'todo') continue; c.st = 'skip';
-    st.push(db.prepare(`UPDATE msgs SET card=?, ev=(SELECT COALESCE(MAX(ev), 0) + 1 FROM msgs) WHERE id=? AND del=0 AND NOT EXISTS (SELECT 1 FROM apv_deleg g WHERE g.uid=? AND g.to_uid=? AND ${DELEG_LIVE})`).bind(JSON.stringify(c), m.id, uid, to, t + 300e3, t)); }   // 시작 시각은 5분 여유: 닫는 도중 막 저장된 위임(시작 = 저장 시각)도 유효한 것으로 봄
+    st.push(db.prepare(`UPDATE msgs SET card=?, ev=(SELECT COALESCE(MAX(ev), 0) + 1 FROM msgs) WHERE id=? AND del=0 AND NOT EXISTS (SELECT 1 FROM apv_deleg g WHERE g.uid=? AND g.to_uid=? AND ${DELEG_ON})`).bind(JSON.stringify(c), m.id, uid, to, t, t)); }   // 3.45.5: 시작 시각 5분 여유 대신 「시작된 위임(ann=1)이 남아 있는지」로 — 닫는 도중 막 저장된 위임은 지키고, 시작이 뒤인 예약은 닫음
   for (let i = 0; i < st.length; i += 25) await db.batch(st.slice(i, i + 25));
 }
 /* 맡긴 사람(uid)의 지금 차례 문서를 위임받은 사람(to)에게 「대신 처리」 요청 카드로 — 열려 있는 카드가 있으면 그대로, 닫힌 옛 카드는 지우고 새로 한 장(3.45.1 S60-02).
@@ -957,7 +964,7 @@ async function apvDelegOff(R, uid, to) {
    넣는 문장의 조건은 준비할 때의 시각으로 묶이므로, 쓰기가 늦어진 만큼의 틈은 쓰고 난 뒤의 시각으로 메움.
    closed = 닫힌 모양의 카드(글): 같은 묶음에서 닫힌 옛 카드를 지우고 새로 넣은 경우에는 지우지 않고 닫힌 카드로 되돌려, 옛 기록(닫힌 카드 한 장)이 그대로 남게 함 */
 async function apvDelegRecheck(R, mid, uid, to, closed) {
-  if (!mid) return; const t = now(), w = `WHERE id=? AND del=0 AND NOT EXISTS (SELECT 1 FROM apv_deleg g WHERE g.uid=? AND g.to_uid=? AND ${DELEG_LIVE})`, ev = `ev=(SELECT COALESCE(MAX(ev), 0) + 1 FROM msgs)`;
+  if (!mid) return; const t = now(), w = `WHERE id=? AND del=0 AND NOT EXISTS (SELECT 1 FROM apv_deleg g WHERE g.uid=? AND g.to_uid=? AND ${DELEG_ON})`, ev = `ev=(SELECT COALESCE(MAX(ev), 0) + 1 FROM msgs)`;   // 3.45.5(S64-01): 이 확인이 시각을 읽은 뒤 같은 대리인에게 새로 저장된(바로 유효한) 위임이 있으면 카드를 그대로 둠
   if (closed) await R.db.prepare(`UPDATE msgs SET card=?, ${ev} ${w}`).bind(closed, mid, uid, to, t, t).run();
   else await R.db.prepare(`UPDATE msgs SET del=1, body='', ${ev} ${w}`).bind(mid, uid, to, t, t).run();
 }
@@ -1006,7 +1013,7 @@ async function apvDeleg(R) {
 }
 async function apvApi(R) {
   const p = R.path, m = R.m, db = R.db;
-  if (p[1] === 'forms' && m === 'GET') return J({ ok: true, forms: ((await db.prepare(`SELECT id, nm, spec, ord FROM apv_forms WHERE del=0 ORDER BY ord, nm`).all()).results || []).map(f => ({ id: f.id, nm: f.nm, spec: jp(f.spec, {}) })) });
+  if (p[1] === 'forms' && m === 'GET') return J({ ok: true, forms: ((await db.prepare(`SELECT id, nm, spec, ord FROM apv_forms WHERE del=0 ORDER BY ord, nm`).all()).results || []).map(f => ({ id: f.id, nm: f.nm, spec: apvSpecOut(jp(f.spec, {})) })) });
   if (p[1] === 'line' && m === 'POST') { const f = await db.prepare(`SELECT * FROM apv_forms WHERE id=? AND del=0`).bind(str(R.body.form, 40)).first(); if (!f) return E('양식을 찾을 수 없습니다.'); const spec = jp(f.spec, null); if (!spec) return E('양식 설정이 맞지 않습니다.'); const B = apvBody(Object.assign({}, spec, { fields: (spec.fields || []).map(x => Object.assign({}, x, { req: 0 })) }), R.body.body), L = await apvAuto(R, spec, B.vals || {}); return J({ ok: true, steps: L.steps, jeon: L.jeon, edit: spec.edit ? 1 : 0 }); }
   if (p[1] === 'deleg') return apvDeleg(R);
   if (p[1] === 'docs') {
@@ -1020,7 +1027,7 @@ async function apvApi(R) {
 }
 async function apvAdminForms(R) {
   const db = R.db, p = R.path, b = R.body || {}, t = now();
-  if (R.m === 'GET') return J({ ok: true, forms: ((await db.prepare(`SELECT id, nm, spec, ord FROM apv_forms WHERE del=0 ORDER BY ord, nm`).all()).results || []).map(f => ({ id: f.id, nm: f.nm, ord: f.ord, spec: jp(f.spec, {}) })) });
+  if (R.m === 'GET') return J({ ok: true, forms: ((await db.prepare(`SELECT id, nm, spec, ord FROM apv_forms WHERE del=0 ORDER BY ord, nm`).all()).results || []).map(f => ({ id: f.id, nm: f.nm, ord: f.ord, spec: apvSpecOut(jp(f.spec, {})) })) });
   if (p[2] && p[3] === 'del') { const f = await db.prepare(`SELECT id, nm FROM apv_forms WHERE id=? AND del=0`).bind(p[2]).first(); if (!f) return NF(); await db.batch([db.prepare(`UPDATE apv_forms SET del=1, u=? WHERE id=?`).bind(t, f.id), bump(db)]); await audit(R, 'apv_form_del', f.nm); return J({ ok: true }); }
   const nm = str(b.nm, 30); if (!nm) return E('양식 이름을 입력해 주세요.'); const S = apvSpec(b.spec); if (S.err) return E(S.err);
   const cur = b.id ? await db.prepare(`SELECT id FROM apv_forms WHERE id=? AND del=0`).bind(str(b.id, 40)).first() : null; if (b.id && !cur) return NF();

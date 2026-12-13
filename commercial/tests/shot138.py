@@ -1,10 +1,13 @@
 # 3.45.0: Garrula 3차 결재 — 결재함 · 새 문서(자동 결재선 · 전결 · 결재선 고치기) · 승인 · 반려 · 다시 올리기 · 회수 · 부재 위임 · 알림 카드 · 관리자 양식 · 휴대폰 · 권한
 # 시험 서버: node tests/gsrv.mjs (D1 대신 Node 내장 SQLite). 서버 API 시험은 node tests/gapi_apv.mjs
-import asyncio,json,os,re,subprocess,time
+import asyncio,json,os,re,sqlite3,subprocess,time
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8838;URL=f'http://localhost:{PORT}/'
 async def main():
-    srv=subprocess.Popen(['node',os.path.join(HERE,'gsrv.mjs')],env=dict(os.environ,PORT=str(PORT)),stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1.5)
+    GDBF=f'/tmp/shot138_{os.getpid()}.db'
+    for x in (GDBF,GDBF+'-journal',GDBF+'-wal',GDBF+'-shm'):
+        if os.path.exists(x):os.remove(x)
+    srv=subprocess.Popen(['node',os.path.join(HERE,'gsrv.mjs')],env=dict(os.environ,PORT=str(PORT),G_DB=GDBF),stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1.5)
     off=subprocess.Popen(['node',os.path.join(HERE,'gsrv.mjs')],env=dict(os.environ,PORT=str(PORT+1),G_OFF='1'),stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     try:
       async with async_playwright() as p:
@@ -187,6 +190,17 @@ async def main():
         st,j=await A.evaluate(api,['GET','apv/docs?box=mine']);ds=[x for x in j['docs'] if x['ttl']=='상한 근처 금액' and x['st']=='run'];st,j=await A.evaluate(api,['GET','apv/docs/'+ds[0]['id']]) if ds else (0,{})
         chk(v2=='9,999,999,999,999.0001' and len(ds)==1 and j['doc']['body'][K]=='9999999999999.0001' and len(j['doc']['steps'])==2 and j['doc']['prev']==d['id'],'S62-01 회수 → 고쳐서 다시 올리기: 금액 칸에 그대로 · 다시 올린 문서도 같은 금액 · 두 단계',[v2,len(ds),j.get('doc',{}).get('body')])
         if ds:await A.evaluate(api,['POST','apv/docs/'+ds[0]['id']+'/withdraw',{}])
+        # 3.45.5(S64-02): 예전(3.45.2)에 숫자로 저장된 전결 기준 1.234567 — 양식 표 · 고치기 창에 1.2345로 보이고, 이름만 바꿔 저장할 수 있음
+        if fj:
+            cx=sqlite3.connect(GDBF,timeout=10);sp=json.loads(cx.execute("SELECT spec FROM apv_forms WHERE id=?",(fj[0]['id'],)).fetchone()[0]);sp['jeon']['max']=1.234567;cx.execute("UPDATE apv_forms SET spec=? WHERE id=?",(json.dumps(sp,ensure_ascii=False),fj[0]['id']));cx.commit();cx.close()
+            await A.click('[data-act="org"]');await A.wait_for_selector('#gApF table');r=await A.evaluate("[...document.querySelectorAll('#gApF tr')].map(x=>x.innerText.replace(/\\s+/g,' ')).find(x=>x.includes('큰 금액 품의'))||''")
+            await A.evaluate("[...document.querySelectorAll('#gApF [data-fe]')].find(b=>b.closest('tr').innerText.includes('큰 금액 품의')).click()");await A.wait_for_selector('#afS');v=await A.input_value('#afJm')
+            await A.fill('#afN','큰 금액 품의 고침');await A.click('#afS');await A.wait_for_timeout(1500)
+            if await A.evaluate("!!document.getElementById('afS')"):await A.click('#afX')   # 저장이 거절돼 고치기 창에 남아 있으면 취소(3.45.4 서버와 견줄 때)
+            await A.wait_for_selector('#gApF table',timeout=10000);await A.wait_for_timeout(300)
+            r2=await A.evaluate("[...document.querySelectorAll('#gApF tr')].map(x=>x.innerText.replace(/\\s+/g,' ')).find(x=>x.includes('큰 금액 품의 고침'))||''");st,j=await A.evaluate(api,['GET','admin/forms']);f2=[f for f in j['forms'] if f['id']==fj[0]['id']]
+            cx=sqlite3.connect(GDBF,timeout=10);raw=json.loads(cx.execute("SELECT spec FROM apv_forms WHERE id=?",(fj[0]['id'],)).fetchone()[0])['jeon']['max'];cx.close()
+            chk('1.2345 이하' in r and v=='1.2345' and '1.2345 이하' in r2 and len(f2)==1 and f2[0]['nm']=='큰 금액 품의 고침' and raw=='1.2345','S64-02 예전 숫자 기준 1.234567 양식: 표 · 고치기 창에 1.2345 → 이름만 바꿔 저장됨 · 저장된 기준은 소수 글 1.2345',[r,v,r2,raw]);await A.click('#mgDx')
         # 서버가 꺼진 곳(시연판): 결재 묶음 없음
         C=await page(1280,800,False,f'http://localhost:{PORT+1}/');await C.evaluate("go('msg')");await C.wait_for_timeout(800)
         chk(await C.evaluate("!document.querySelector('#mgSide .gapv')&&!!document.querySelector('#mgSide .mgci')"),'서버 없는 시연판: 결재 묶음이 나오지 않고 기존 화면 그대로')

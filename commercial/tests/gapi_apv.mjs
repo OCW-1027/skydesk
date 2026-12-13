@@ -342,7 +342,7 @@ SKEW += 61 * 60e3; await call(AD, 'GET', 'sync?ev=0&cv=');
   const setMax = mx => { const sp = JSON.parse(sq.prepare(`SELECT spec FROM apv_forms WHERE id=?`).get(FO).spec); sp.jeon.max = mx; sq.prepare(`UPDATE apv_forms SET spec=? WHERE id=?`).run(JSON.stringify(sp), FO); };   // 3.45.2가 저장하던 모양(숫자)으로 바꿔 둠
   const run = async list => { const got = []; for (const [v, n] of list) { const [, jl] = await call(A1, 'POST', 'apv/line', { form: FO, body: { amt: v } }); [st, j] = await draft(A1, FO, '옛 기준', { amt: v }); got.push(st === 200 && j.doc.steps.length === n && jl.steps.length === n && jl.jeon === (n === 1 ? 1 : 0) ? 1 : [v, st, j.doc && j.doc.steps.length, jl.steps && jl.steps.length, jl.jeon]); if (j.id) await wd(A1, j.id); } return got; };
   setMax(100000000000.5); let got = await run([['100000000000.4999', 1], ['100000000000.5', 1], ['100,000,000,000.5000', 1], ['100000000000.5001', 2], ['0', 1]]); const [, jf] = await call(AD, 'GET', 'admin/forms'), fo = jf.forms.find(f => f.id === FO);
-  ck(got.every(x => x === 1) && fo.spec.jeon.max === 100000000000.5, 'S63-01 숫자로 저장된 전결 기준 100,000,000,000.5: 바로 아래 · 같음은 전결(1단계), 0.0001 위는 2단계 — 미리 보기와 저장 모두', got.filter(x => x !== 1));
+  ck(got.every(x => x === 1) && fo.spec.jeon.max === '100000000000.5' && JSON.parse(sq.prepare(`SELECT spec FROM apv_forms WHERE id=?`).get(FO).spec).jeon.max === 100000000000.5, 'S63-01 숫자로 저장된 전결 기준 100,000,000,000.5: 바로 아래 · 같음은 전결(1단계), 0.0001 위는 2단계 — 미리 보기와 저장 모두(양식을 내보낼 때는 소수 글로 — 3.45.5)', got.filter(x => x !== 1));
   [st, j] = await draft(A1, FO, '옛 기준 다시', { amt: '100000000000.5' }); const RO = j.id; await wd(A1, RO); const [, jo] = await call(A1, 'GET', 'apv/docs/' + RO); [st, j] = await draft(A1, FO, '옛 기준 다시', jo.doc.body, undefined, { prev: RO });
   ck(st === 200 && j.doc.steps.length === 1 && j.doc.body.amt === '100000000000.5' && j.doc.prev === RO, 'S63-01 그 양식에서 회수한 문서를 다시 올려도 같은 금액 · 전결 그대로', [st, j.doc && j.doc.steps.length]); if (j.id) await wd(A1, j.id);
   setMax(9999999999999.5); got = await run([['9999999999999.5', 1], ['9999999999999.5001', 2]]); setMax(1000.123456); got = got.concat(await run([['1000.1234', 1], ['1000.1235', 2]])); setMax(1e13); got = got.concat(await run([['10000000000000', 1]])); setMax(1e-7); got = got.concat(await run([['0', 1], ['0.0001', 2]]));
@@ -368,6 +368,49 @@ SKEW += 61 * 60e3; await call(AD, 'GET', 'sync?ev=0&cv=');
   await call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 60e3 }); const c0 = openCards(P1, H1, E1); SKEW += 120e3; const [, js2] = await call(P1, 'GET', 'sync?ev=0&cv='), c1 = openCards(P1, H1, E1);
   ck(c0.length === 1 && c0[0].c.st === 'todo' && c1.length === 1 && c1[0].c.st === 'skip' && js2.apv.todo === 0, 'S63-02 기간 안에 만든 카드는 열려 있다가, 기간이 끝난 뒤 위임받은 사람의 다음 동기화에서 닫힘', [c0.map(x => x.c.st), c1.map(x => x.c.st), js2.apv]);
   await call(H1, 'POST', 'apv/deleg', { to: '' }); await act(H1, E1, 'ok'); }
+/* 10-7. GPT 64차 조치(3.45.5) */
+SKEW += 61 * 60e3; await call(AD, 'GET', 'sync?ev=0&cv=');
+/* S64-02 예전 숫자 기준(소수 5자리 이상 · 지수 표기)의 양식도 고치기 → 이름만 바꿔 저장할 수 있음, 전결 결과는 그대로 */
+{ const F0 = { fields: [{ k: 'amt', label: '금액', type: 'num', req: 1 }], depth: 2, jeon: { k: 'amt', max: '1' } }; const out = [];
+  for (const [mx, want, lo, hi] of [[1.234567, '1.2345', '1.2345', '1.2346'], [1e-8, '0', '0', '0.0001'], [100000000000.5, '100000000000.5', '100000000000.5', '100000000000.5001']]) {
+    [st, j] = await call(AD, 'POST', 'admin/forms', { nm: '옛 양식 ' + want, spec: F0 }); const id = j.id; const sp = JSON.parse(sq.prepare(`SELECT spec FROM apv_forms WHERE id=?`).get(id).spec); sp.jeon.max = mx; sq.prepare(`UPDATE apv_forms SET spec=? WHERE id=?`).run(JSON.stringify(sp), id);
+    const steps = async v => (await call(A1, 'POST', 'apv/line', { form: id, body: { amt: v } }))[1].steps.length, b = [await steps(lo), await steps(hi)];
+    const [, jf] = await call(AD, 'GET', 'admin/forms'), f = jf.forms.find(x => x.id === id), [, ju] = await call(A1, 'GET', 'apv/forms'), fu = ju.forms.find(x => x.id === id);
+    const [s2, j2] = await call(AD, 'POST', 'admin/forms', { id, nm: '옛 양식 고침 ' + want, spec: f.spec, ord: f.ord }), a = [await steps(lo), await steps(hi)], saved = JSON.parse(sq.prepare(`SELECT nm, spec FROM apv_forms WHERE id=?`).get(id).spec).jeon.max;
+    out.push(f.spec.jeon.max === want && fu.spec.jeon.max === want && s2 === 200 && saved === want && b[0] === 1 && b[1] === 2 && a[0] === 1 && a[1] === 2 ? 1 : [mx, f.spec.jeon.max, s2, j2.err, saved, b, a]); await call(AD, 'POST', `admin/forms/${id}/del`); }
+  ck(out.every(x => x === 1), 'S64-02 숫자 기준 1.234567 · 1e-8 · 100,000,000,000.5 양식: 내보낼 때 소수 글(1.2345 · 0 · …) → 그 값 그대로 이름만 바꿔 저장 200 · 저장 전후 전결 경계가 같음', out.filter(x => x !== 1));
+  const [s5] = await call(AD, 'POST', 'admin/forms', { nm: '새 기준 제한', spec: Object.assign({}, F0, { jeon: { k: 'amt', max: '1.234567' } }) }), [s6] = await call(AD, 'POST', 'admin/forms', { nm: '새 기준 제한', spec: Object.assign({}, F0, { jeon: { k: 'amt', max: 1.234567 } }) });
+  ck(s5 === 400 && s6 === 400, 'S64-02 새로 넣는 기준의 제한(소수 넷째 자리까지)은 그대로', [s5, s6]); }
+/* S64-01 거두는 쪽이 시각을 읽은 뒤 · 고치기 전에 같은 대리인에게 새 위임이 저장되면 열린 카드 한 장이 남음 */
+SKEW += 61 * 60e3; await call(AD, 'GET', 'sync?ev=0&cv=');
+{ const mk = async ttl => (await draft(A1, 'f_exp', ttl, { amt: 2000000, use: 'x' }, [{ kind: 'apv', uids: [H1.id] }]))[1].id, todoHas = async (U, id) => (await call(U, 'GET', 'apv/docs?box=todo'))[1].docs.some(d => d.id === id);
+  const RX = /UPDATE msgs SET (del=1|card=\?)[\s\S]*NOT EXISTS \(SELECT 1 FROM apv_deleg g/, INS = /INSERT INTO msgs[\s\S]*apv_deleg g/;
+  /* 한 번의 겹침: 카드가 쓰이기 직전에 시계가 만료 뒤로(HOOKB/HOOK) → 거두는 문장 직전에 inner() 실행 */
+  const race = async (start, inner, viaBatch) => { let n1 = 0, n2 = 0, r2 = null; const shift = () => { n1++; SKEW += 120e3; HOOK = { re: RX, fn: async () => { HOOK = null; n2++; SKEW += 10; r2 = await inner(); } }; };
+    if (viaBatch) HOOKB = { re: INS, fn: () => { HOOKB = null; shift(); } }; else HOOK = { re: INS, fn: async () => { HOOK = null; shift(); } };
+    const r1 = await start(); HOOK = null; HOOKB = null; return { n1, n2, s1: Array.isArray(r1) ? r1[0] : (r1 ? 200 : 0), s2: r2 ? r2[0] : 0, id: Array.isArray(r1) ? '' : r1 }; };
+  const again = () => call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 3600e3 }), later = () => call(H1, 'POST', 'apv/deleg', { to: P1.id, from: Date.now() + 1800e3, until: Date.now() + 3600e3 });
+  const state = async id => { const [, js] = await call(P1, 'GET', 'sync?ev=0&cv='), oc = openCards(P1, H1, id); return { cards: oc.map(x => x.c.st), todo: await todoHas(P1, id), n: js.apv.todo }; };
+  await call(H1, 'POST', 'apv/deleg', { to: '' });
+  /* (가) 위임 저장 경로 */
+  const G1 = await mk('연장 겹침: 위임 저장'); let r = await race(() => call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 60e3 }), again, 1), s0 = await state(G1);
+  ck(r.n1 === 1 && r.n2 === 1 && r.s1 === 200 && r.s2 === 200 && s0.cards.length === 1 && s0.cards[0] === 'todo' && s0.todo && s0.n >= 1, 'S64-01 위임 저장: 거두기 직전에 같은 대리인에게 새 위임 저장 → 열린 요청 카드 한 장 · 결재함에 있음(다음 동기화 뒤에도)', [r, s0]);
+  /* (나) 닫힌 옛 카드가 있던 문서 */
+  await call(H1, 'POST', 'apv/deleg', { to: '' }); const o1 = openCards(P1, H1, G1).map(x => x.c.st); r = await race(() => call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 60e3 }), again, 1); s0 = await state(G1);
+  ck(o1.length === 1 && o1[0] === 'skip' && r.n1 === 1 && r.n2 === 1 && s0.cards.length === 1 && s0.cards[0] === 'todo' && s0.todo, 'S64-01 닫힌 옛 카드가 있던 문서에서 같은 겹침 → 열린 카드 한 장(닫힌 카드로 되돌리지 않음)', [o1, r, s0]);
+  /* (다) 문서 기안 경로 */
+  await call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 60e3 }); r = await race(() => mk('연장 겹침: 기안'), again, 0); const G2 = r.id; s0 = await state(G2);
+  ck(r.n1 === 1 && r.n2 === 1 && !!G2 && r.s2 === 200 && s0.cards.length === 1 && s0.cards[0] === 'todo' && s0.todo, 'S64-01 문서 기안: 대리인 카드를 거두기 직전에 새 위임 저장 → 열린 대리 카드 한 장 · 결재함에 있음', [r, s0]);
+  /* (라) 새 위임이 미래 시작 예약이면 거둠 · 새 위임이 없으면 거둠 */
+  await call(H1, 'POST', 'apv/deleg', { to: '' }); const G3 = await mk('연장 겹침: 예약'); r = await race(() => call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 60e3 }), later, 1); s0 = await state(G3); const [, jd] = await call(H1, 'GET', 'apv/deleg');
+  ck(r.n1 === 1 && r.n2 === 1 && r.s2 === 200 && !s0.cards.includes('todo') && !s0.todo && jd.mine && jd.mine.from > Date.now(), 'S64-01 같은 겹침에서 새 위임이 미래 시작 예약이면 열린 카드가 남지 않음(시작 전에는 처리 불가)', [r, s0, jd.mine]);
+  SKEW += 1801e3; const s1 = await state(G3); ck(s1.cards.filter(x => x === 'todo').length === 1 && s1.todo, 'S64-01 그 예약이 시작되면 위임받은 사람의 동기화에서 요청 카드 한 장', s1);
+  await call(H1, 'POST', 'apv/deleg', { to: '' }); const G4 = await mk('연장 겹침: 새 위임 없음'); r = await race(() => call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 60e3 }), async () => [200], 1); s0 = await state(G4);
+  ck(r.n1 === 1 && r.n2 === 1 && s0.cards.length === 0 && !s0.todo, 'S64-01 새 위임이 없으면 예전대로 거둠(열린 카드 없음)', [r, s0]);
+  /* (마) 시작 시각은 지났지만 위임받은 사람이 아직 동기화하지 않은 예약(알림 전)에서 문서를 올림 → 대리인 카드가 바로 한 장(넣자마자 거두지 않음) */
+  await call(H1, 'POST', 'apv/deleg', { to: '' }); await call(H1, 'POST', 'apv/deleg', { to: P1.id, from: Date.now() + 600e3, until: Date.now() + 3600e3 }); SKEW += 601e3; const G5 = await mk('알림 전 예약'); const oc5 = openCards(P1, H1, G5), s5 = await state(G5);
+  ck(oc5.length === 1 && oc5[0].c.st === 'todo' && s5.cards.length === 1 && s5.cards[0] === 'todo' && s5.todo, 'S64-01 시작됐지만 아직 알리지 않은 예약 위임에서 문서를 올리면 대리인 카드가 바로 한 장 · 동기화 뒤에도 한 장', [oc5.map(x => x.c.st), s5]);
+  await call(H1, 'POST', 'apv/deleg', { to: '' }); for (const id of [G1, G2, G3, G4, G5]) if (id) await act(H1, id, 'ok'); }
 /* 11. 시연 자료: 가상 직원이 몇 초 뒤 스스로 처리 */
 [st] = await call(AD, 'POST', 'admin/seed'); ck(st === 200, '시연 자료 넣기', st);
 [st, j] = await call(AD, 'GET', 'apv/docs?box=todo'); ck(j.docs.length === 1 && j.docs[0].fnm === '단체 특가 운임', '시연: 관리자가 합의할 문서 1건', j.docs && j.docs.map(d => d.ttl));
