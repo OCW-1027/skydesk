@@ -541,7 +541,7 @@ async function admin(R) {
     if (p[3] === 'del' && m === 'POST') {
       if (x.id === R.me.id) return E('지금 로그인한 본인은 삭제할 수 없습니다.');
       if (x.role === 'A') { const n = await db.prepare(`SELECT COUNT(*) AS n FROM users WHERE role='A' AND del=0 AND bot=0`).first(); if (n.n <= 1) return E('마지막 관리자는 삭제할 수 없습니다.'); }
-      const dg = await db.prepare(`SELECT to_uid FROM apv_deleg WHERE uid=?`).bind(x.id).first(); await db.batch([db.prepare(`UPDATE users SET del=1, u=? WHERE id=?`).bind(now(), x.id), db.prepare(`DELETE FROM sessions WHERE uid=?`).bind(x.id), db.prepare(`DELETE FROM apv_deleg WHERE uid=? OR to_uid=?`).bind(x.id, x.id), bump(db)]); if (dg) await apvDelegOff(R, x.id, dg.to_uid); await audit(R, 'user_del', x.lid); return J({ ok: true });
+      await db.batch([db.prepare(`UPDATE users SET del=1, u=? WHERE id=?`).bind(now(), x.id), db.prepare(`DELETE FROM sessions WHERE uid=?`).bind(x.id), db.prepare(`DELETE FROM apv_deleg WHERE uid=? OR to_uid=?`).bind(x.id, x.id), bump(db)]); await apvDelegOff(R, x.id); await audit(R, 'user_del', x.lid); return J({ ok: true });
     }
     if (!p[3] && m === 'POST') {
       const role = ['A', 'E', 'V'].includes(b.role) ? b.role : x.role;
@@ -949,22 +949,27 @@ async function apvWithdraw(R, id) {
   return J({ ok: true, doc: await apvDetail(R, await apvNow(db, id)) });
 }
 /* 부재 위임(대결): 내 차례의 결재를 정한 기간 동안 다른 사람이 대신 처리. 한 단계만(위임받은 사람이 다시 넘기지 않음), 기안자 본인 문서는 대신 처리할 수 없음 */
-/* 위임을 풀거나 다른 사람으로 바꾸면, 전에 위임받은 사람에게 가 있던 「대신 처리」 요청 카드를 닫음(단추가 사라짐) */
-async function apvDelegOff(R, uid, to) {
-  /* 3.45.2(S61-04): 이 위임(맡긴 사람 → 위임받은 사람)의 카드만 먼저 골라 모두 처리 — 그 채널에 다른 알림이 아무리 쌓여 있어도 빠지지 않음.
-     (S61-02) 닫는 순간에 같은 두 사람 사이의 유효한 위임이 다시 생겨 있으면 닫지 않음: 한 문장의 조건으로 확인하므로, 만료 처리와 연장 저장이 겹쳐도 연장된 위임의 카드가 닫히지 않음 */
-  const db = R.db, suf = ':d:' + uid, t = now(), rows = (await db.prepare(`SELECT id, card FROM msgs WHERE ch=? AND del=0 AND substr(ckey, 1, 4)='apv:' AND substr(ckey, length(ckey) - ? + 1)=?`).bind(apvCh(to), suf.length, suf).all()).results || [], st = [];
-  for (const m of rows) { const c = jp(m.card, null); if (!c || c.k !== 'apv' || c.st !== 'todo') continue; c.st = 'skip';
-    st.push(db.prepare(`UPDATE msgs SET card=?, ev=(SELECT COALESCE(MAX(ev), 0) + 1 FROM msgs) WHERE id=? AND del=0 AND NOT EXISTS (SELECT 1 FROM apv_deleg g WHERE g.uid=? AND g.to_uid=? AND ${DELEG_ON})`).bind(JSON.stringify(c), m.id, uid, to, t, t)); }   // 3.45.5: 시작 시각 5분 여유 대신 「시작된 위임(ann=1)이 남아 있는지」로 — 닫는 도중 막 저장된 위임은 지키고, 시작이 뒤인 예약은 닫음
+/* 위임을 풀거나 다른 사람으로 바꾸거나 끝나면, 「대신 처리」 요청 카드 가운데 지금의 위임과 맞지 않는 것을 닫음(단추가 사라짐).
+   3.45.6(S65-01): 닫을 대상을 「저장 전에 읽어 둔 이전 대리인」으로 정하지 않음 — 읽기와 쓰기 사이에 다른 요청이 대리인을 바꿔 놓으면 그 대리인의 카드가 정리에서 빠졌음.
+   이제는 쓰고 난 뒤에, 맡긴 사람(uid)이 지금 차례인 문서의 대신 처리 카드(ckey `apv:<문서>:<단계>:d:<맡긴 사람>`)를 **모든 채널에서** 찾아, 그 채널 주인에게 가는 유효한 위임(DELEG_ON)이 없는 카드만 닫음.
+   → 요청이 어떤 순서로 겹쳐도 마지막에 저장된 위임의 대리인 카드만 열린 채 남음(카드 넣기는 apvCond가 「그 대리인에게 가는 유효한 위임」을 한 문장으로 확인).
+   (S61-04) 문서별 열쇠로 찾으므로 그 채널에 다른 알림이 아무리 쌓여 있어도 빠지지 않음. (S61-02 · S64-01) 닫는 문장의 조건으로 확인하므로 닫는 도중 저장된 같은 대리인의 연장은 지킴 */
+async function apvDelegOff(R, uid) {
+  const db = R.db, suf = ':d:' + uid, t = now(), st = [];
+  const keys = ((await db.prepare(`SELECT d.id, d.cur FROM apv_docs d JOIN apv_acts a ON a.doc=d.id AND a.no=d.cur WHERE d.st='run' AND a.uid=? AND a.st='wait'`).bind(uid).all()).results || []).map(d => `apv:${d.id}:${d.cur}${suf}`);
+  for (let i = 0; i < keys.length; i += 50) {
+    const part = keys.slice(i, i + 50), rows = (await db.prepare(`SELECT id, ch, card FROM msgs WHERE del=0 AND ckey IN (${part.map(() => '?').join(',')})`).bind(...part).all()).results || [];
+    for (const m of rows) { const c = jp(m.card, null); if (!c || c.k !== 'apv' || c.st !== 'todo' || !isApvCh(m.ch)) continue; c.st = 'skip';
+      st.push(db.prepare(`UPDATE msgs SET card=?, ev=(SELECT COALESCE(MAX(ev), 0) + 1 FROM msgs) WHERE id=? AND del=0 AND NOT EXISTS (SELECT 1 FROM apv_deleg g WHERE g.uid=? AND g.to_uid=? AND ${DELEG_ON})`).bind(JSON.stringify(c), m.id, uid, m.ch.slice(2), t, t)); }
+  }
   for (let i = 0; i < st.length; i += 25) await db.batch(st.slice(i, i + 25));
 }
-/* 맡긴 사람(uid)의 지금 차례 문서를 위임받은 사람(to)에게 「대신 처리」 요청 카드로 — 열려 있는 카드가 있으면 그대로, 닫힌 옛 카드는 지우고 새로 한 장(3.45.1 S60-02).
-   3.45.2(S61-04): 대기 문서 수에 한도를 두지 않고 모두. (S61-03) 카드 만들기는 「같은 채널 · 같은 열쇠의 지워지지 않은 카드가 없을 때만」(msg_apv1 + ON CONFLICT DO NOTHING)이라 저장이 겹쳐도 한 장 */
 /* 3.45.4(S63-02): 대신 처리 카드를 넣은 직후, 「지금」 시각으로 위임이 아직 유효한지 다시 확인 — 조건을 준비한 시각과 실제로 쓰인 시각 사이에 위임 기간이 끝났으면 방금 넣은 카드를 거둠(지움).
    넣는 문장의 조건은 준비할 때의 시각으로 묶이므로, 쓰기가 늦어진 만큼의 틈은 쓰고 난 뒤의 시각으로 메움.
+   아직 열려 있는(todo) 카드만 대상 — 그 사이 처리 · 회수 · 정리로 이미 닫힌 카드는 건드리지 않음(3.45.6).
    closed = 닫힌 모양의 카드(글): 같은 묶음에서 닫힌 옛 카드를 지우고 새로 넣은 경우에는 지우지 않고 닫힌 카드로 되돌려, 옛 기록(닫힌 카드 한 장)이 그대로 남게 함 */
 async function apvDelegRecheck(R, mid, uid, to, closed) {
-  if (!mid) return; const t = now(), w = `WHERE id=? AND del=0 AND NOT EXISTS (SELECT 1 FROM apv_deleg g WHERE g.uid=? AND g.to_uid=? AND ${DELEG_ON})`, ev = `ev=(SELECT COALESCE(MAX(ev), 0) + 1 FROM msgs)`;   // 3.45.5(S64-01): 이 확인이 시각을 읽은 뒤 같은 대리인에게 새로 저장된(바로 유효한) 위임이 있으면 카드를 그대로 둠
+  if (!mid) return; const t = now(), w = `WHERE id=? AND del=0 AND card LIKE '%"st":"todo"%' AND NOT EXISTS (SELECT 1 FROM apv_deleg g WHERE g.uid=? AND g.to_uid=? AND ${DELEG_ON})`, ev = `ev=(SELECT COALESCE(MAX(ev), 0) + 1 FROM msgs)`;   // 3.45.5(S64-01): 이 확인이 시각을 읽은 뒤 같은 대리인에게 새로 저장된(바로 유효한) 위임이 있으면 카드를 그대로 둠
   if (closed) await R.db.prepare(`UPDATE msgs SET card=?, ${ev} ${w}`).bind(closed, mid, uid, to, t, t).run();
   else await R.db.prepare(`UPDATE msgs SET del=1, body='', ${ev} ${w}`).bind(mid, uid, to, t, t).run();
 }
@@ -989,7 +994,7 @@ async function apvDelegTick(R) {
   for (const g of rows) {
     const live = g.okk > 0 && g.until_t >= t, same = `uid=? AND to_uid=? AND from_t=? AND until_t=? AND u=?`, B = [g.uid, u.id, g.from_t, g.until_t, g.u];
     if (live && g.ann === 0) { const r = await db.prepare(`UPDATE apv_deleg SET ann=1 WHERE ${same} AND ann=0`).bind(...B).run(); if (r.meta && r.meta.changes) { if (u.role !== 'V') await apvDelegCards(R, g.uid, u.id); ch = true; } }
-    else if (!live) { const r = await db.prepare(`UPDATE apv_deleg SET ann=2 WHERE ${same} AND ann<2`).bind(...B).run(); if (r.meta && r.meta.changes) { await apvDelegOff(R, g.uid, u.id); ch = true; } }
+    else if (!live) { const r = await db.prepare(`UPDATE apv_deleg SET ann=2 WHERE ${same} AND ann<2`).bind(...B).run(); if (r.meta && r.meta.changes) { await apvDelegOff(R, g.uid); ch = true; } }
   }
   if (ch) await bump(db).run();
 }
@@ -997,8 +1002,8 @@ async function apvDeleg(R) {
   const u = R.me, db = R.db, t = now();
   if (R.m === 'GET') { const mine = await db.prepare(`SELECT to_uid, from_t, until_t FROM apv_deleg WHERE uid=? AND until_t>=? AND ann<2`).bind(u.id, t).first(), tome = (await db.prepare(`SELECT g.uid, g.from_t, g.until_t FROM apv_deleg g WHERE g.to_uid=? AND g.until_t>=? AND g.ann<2 AND EXISTS (SELECT 1 FROM users x WHERE x.id=g.uid AND x.del=0 AND x.role<>'V')`).bind(u.id, t).all()).results || [];
     return J({ ok: true, mine: mine ? { to: mine.to_uid, from: mine.from_t, until: mine.until_t } : null, tome: tome.map(x => ({ uid: x.uid, from: x.from_t, until: x.until_t })) }); }
-  const b = R.body, to = str(b.to, 40), old = await db.prepare(`SELECT to_uid FROM apv_deleg WHERE uid=?`).bind(u.id).first();
-  if (!to) { await db.batch([db.prepare(`DELETE FROM apv_deleg WHERE uid=?`).bind(u.id), bump(db)]); if (old) await apvDelegOff(R, u.id, old.to_uid); await audit(R, 'apv_deleg', '해제'); return J({ ok: true, mine: null }); }
+  const b = R.body, to = str(b.to, 40);
+  if (!to) { await db.batch([db.prepare(`DELETE FROM apv_deleg WHERE uid=?`).bind(u.id), bump(db)]); await apvDelegOff(R, u.id); /* 3.45.6: 읽어 둔 이전 대리인이 아니라, 지운 뒤의 상태로 모든 대리인 카드를 정리 */ await audit(R, 'apv_deleg', '해제'); return J({ ok: true, mine: null }); }
   if (u.role === 'V') return E('조회 권한으로는 설정할 수 없습니다.', 403);
   const p = await db.prepare(`SELECT id, nm, role FROM users WHERE id=? AND del=0 AND bot=0`).bind(to).first(); if (!p || p.id === u.id) return E('대신 처리할 사람을 골라 주세요.'); if (p.role === 'V') return E(`${p.nm}님은 조회 전용이라 대신 처리할 수 없습니다.`);
   const num = v => typeof v === 'number' && Number.isFinite(v) ? Math.floor(v) : typeof v === 'string' && /^\d{1,15}$/.test(v) ? parseInt(v, 10) : 0;
@@ -1006,7 +1011,7 @@ async function apvDeleg(R) {
   if (!(until > t) || until <= from || until - from > 90 * 864e5) return E('기간은 지금 이후로, 90일 안에서 정해 주세요.');
   const live = from <= t;
   await db.batch([db.prepare(`INSERT INTO apv_deleg(uid, to_uid, from_t, until_t, ann, u) VALUES(?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET to_uid=excluded.to_uid, from_t=excluded.from_t, until_t=excluded.until_t, ann=excluded.ann, u=excluded.u`).bind(u.id, to, from, until, live ? 1 : 0, t), bump(db)]);
-  if (old && (old.to_uid !== to || !live)) await apvDelegOff(R, u.id, old.to_uid);   // 다른 사람으로 바꿨거나, 같은 사람이라도 시작을 뒤로 미뤘으면 열려 있던 카드를 닫음
+  await apvDelegOff(R, u.id);   // 3.45.6(S65-01): 저장한 뒤의 상태로 정리 — 지금 저장된 위임의 대리인이 아닌 사람에게 가 있던 카드, 시작을 뒤로 미룬 위임의 카드를 닫음(같은 대리인의 바로 유효한 위임이면 그대로)
   await audit(R, 'apv_deleg', `${p.nm} ~ ${new Date(until + 9 * 3600e3).toISOString().slice(0, 10)}`);
   if (live) await apvDelegCards(R, u.id, to);   // 이미 내 차례인 문서를 위임받은 사람에게도 알림(시작이 뒤인 위임은 그 사람의 동기화 때 apvDelegTick이 알림)
   return J({ ok: true, mine: { to, from, until } });

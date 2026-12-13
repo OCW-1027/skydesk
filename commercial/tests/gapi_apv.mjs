@@ -6,9 +6,10 @@ const { onRequest } = await import(tmp);
 const _now = Date.now.bind(Date); let SKEW = 0; Date.now = () => _now() + SKEW;   // 시험 시계: SKEW를 올려 서버가 보는 시각을 앞으로(예정 위임 시작 · 끝)
 const sq = new DatabaseSync(':memory:'), norm = a => a.map(v => v === undefined ? null : typeof v === 'boolean' ? (v ? 1 : 0) : v);
 /* 시험용 끼어들기: HOOK = { re, fn } — 서버가 re에 맞는 문장을 실행하기 직전에 fn을 기다림(두 요청이 겹치는 순서를 만들 때). 묶음(batch) 안은 한 번에 실행되므로 끼어들지 않음 */
-let HOOK = null, HOOKB = null, INB = 0; const hook = async sql => { if (HOOK && !INB && HOOK.re.test(sql)) await HOOK.fn(sql); if (HOOKB && HOOKB.re.test(sql)) await HOOKB.fn(sql); };   // HOOKB: 묶음 안의 문장 직전에도 불림(조건을 묶은 뒤 · 실제로 쓰이기 직전) — fn은 DB를 쓰지 않고 시험 시계만 옮김
+let HOOK = null, HOOKB = null, HOOKA = null, INB = 0; const hookA = async sql => { if (HOOKA && !INB && HOOKA.re.test(sql)) await HOOKA.fn(sql); };   // HOOKA: 한 줄 읽기(first)가 끝난 직후에 불림(읽은 뒤 · 쓰기 전)
+ const hook = async sql => { if (HOOK && !INB && HOOK.re.test(sql)) await HOOK.fn(sql); if (HOOKB && HOOKB.re.test(sql)) await HOOKB.fn(sql); };   // HOOKB: 묶음 안의 문장 직전에도 불림(조건을 묶은 뒤 · 실제로 쓰이기 직전) — fn은 DB를 쓰지 않고 시험 시계만 옮김
 class St { constructor(sql, args) { this.sql = sql; this.args = args || []; } bind(...a) { return new St(this.sql, norm(a)); }
-  async first() { await hook(this.sql); const r = sq.prepare(this.sql).get(...this.args); return r === undefined ? null : { ...r }; }
+  async first() { await hook(this.sql); const r = sq.prepare(this.sql).get(...this.args); await hookA(this.sql); return r === undefined ? null : { ...r }; }
   async all() { await hook(this.sql); return { results: sq.prepare(this.sql).all(...this.args).map(r => ({ ...r })) }; }
   async run() { await hook(this.sql); const r = sq.prepare(this.sql).run(...this.args); return { meta: { changes: Number(r.changes) } }; } }
 let BQ = Promise.resolve();   // 묶음은 한 번에 하나씩(D1의 batch처럼 서로 끼어들지 않음)
@@ -261,7 +262,7 @@ SKEW += 61 * 60e3;   // 만료됨(아직 위임받은 사람의 동기화 전)
   [st, j] = await call(P1, 'GET', 'sync?ev=0&cv='); HOOK = null; const oc = openCards(P1, H1, G1), [, jd] = await call(P1, 'GET', 'apv/deleg'), [s1, j1] = await call(P1, 'GET', 'apv/docs/' + G1);
   ck(hit === 1 && st === 200 && jd.tome.some(x => x.uid === H1.id) && oc.length === 1 && oc[0].c.st === 'todo' && s1 === 200 && j1.doc.can.as === H1.id && (await call(P1, 'GET', 'apv/docs?box=todo'))[1].docs.some(d => d.id === G1), 'S61-02 만료를 읽은 동기화가 그 사이 저장된 연장 위임을 닫지 않음(위임 유효 · 카드 열림 · 결재할 문서에 있음)', [hit, jd.tome.length, oc.map(x => x.c.st), s1]); }
 SKEW += 61 * 60e3;   // 다시 만료
-{ let hit = 0; HOOK = { re: /SELECT id, card FROM msgs WHERE ch=\? AND del=0/, fn: async () => { HOOK = null; hit++; await call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 864e5 }); } };   // 만료 상태로 바꾼 뒤, 카드를 닫기 직전에 연장 저장이 끼어듦
+{ let hit = 0; HOOK = { re: /SELECT id, (ch, card FROM msgs WHERE del=0 AND ckey IN|card FROM msgs WHERE ch=\? AND del=0)/, fn: async () => { HOOK = null; hit++; await call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 864e5 }); } };   // 만료 상태로 바꾼 뒤, 카드를 닫기 직전에 연장 저장이 끼어듦
   [st, j] = await call(P1, 'GET', 'sync?ev=0&cv='); HOOK = null; await call(P1, 'GET', 'sync?ev=0&cv='); const oc = openCards(P1, H1, G1), [, jd] = await call(P1, 'GET', 'apv/deleg');
   ck(hit === 1 && jd.tome.some(x => x.uid === H1.id) && oc.length === 1 && oc[0].c.st === 'todo', 'S61-02 카드를 닫기 직전에 연장 저장이 끝난 경우에도 새 위임의 카드가 열려 있음', [hit, jd.tome.length, oc.map(x => x.c.st)]); }
 /* S61-03 같은 위임 저장이 겹쳐도 요청 카드는 한 장 */
@@ -411,6 +412,50 @@ SKEW += 61 * 60e3; await call(AD, 'GET', 'sync?ev=0&cv=');
   await call(H1, 'POST', 'apv/deleg', { to: '' }); await call(H1, 'POST', 'apv/deleg', { to: P1.id, from: Date.now() + 600e3, until: Date.now() + 3600e3 }); SKEW += 601e3; const G5 = await mk('알림 전 예약'); const oc5 = openCards(P1, H1, G5), s5 = await state(G5);
   ck(oc5.length === 1 && oc5[0].c.st === 'todo' && s5.cards.length === 1 && s5.cards[0] === 'todo' && s5.todo, 'S64-01 시작됐지만 아직 알리지 않은 예약 위임에서 문서를 올리면 대리인 카드가 바로 한 장 · 동기화 뒤에도 한 장', [oc5.map(x => x.c.st), s5]);
   await call(H1, 'POST', 'apv/deleg', { to: '' }); for (const id of [G1, G2, G3, G4, G5]) if (id) await act(H1, id, 'ok'); }
+/* 10-8. GPT 65차 조치(3.45.6) — 대리인 변경 · 해제가 겹쳐도 마지막에 저장된 위임의 대리인 카드만 열려 있음 */
+SKEW += 61 * 60e3; await call(AD, 'GET', 'sync?ev=0&cv=');
+{ const mk = async ttl => (await draft(A1, 'f_exp', ttl, { amt: 2000000, use: 'x' }, [{ kind: 'apv', uids: [H1.id] }]))[1].id, todoHas = async (U, id) => (await call(U, 'GET', 'apv/docs?box=todo'))[1].docs.some(d => d.id === id);
+  /* 멈추는 곳: 「읽기는 끝났고 아직 쓰지 않은」 지점. 3.45.5까지의 서버는 쓰기 전에 지금의 대리인을 읽어 두었으므로 그 읽기 직후, 3.45.6부터는 그 읽기가 없어 로그인 확인 직후 */
+  const SESS = fs.readFileSync(FN, 'utf8').includes('SELECT to_uid FROM apv_deleg WHERE uid=?') ? /SELECT to_uid FROM apv_deleg WHERE uid=\?/ : /FROM sessions s JOIN users u/;
+  const st2 = async (U, id) => { await call(U, 'GET', 'sync?ev=0&cv='); return { cards: openCards(U, H1, id).map(x => x.c.st), todo: await todoHas(U, id) }; }, mine = async () => (await call(H1, 'GET', 'apv/deleg'))[1].mine;
+  const R1 = await mkUser('r1', '둘째 대리인', '재무팀'); await call(H1, 'POST', 'apv/deleg', { to: '' });
+  /* (1) 위임 없음 → 「P1 지정」이 쓰기 전에 멈춘 사이 「R1 지정」이 저장 · 카드 발송까지 끝남 → P1 지정 재개 */
+  const M1 = await mk('대리인 겹침 1'); let hit = 0, r2 = null;
+  HOOKA = { re: SESS, fn: async () => { HOOKA = null; hit++; r2 = await call(H1, 'POST', 'apv/deleg', { to: R1.id, until: Date.now() + 3600e3 }); } }; [st, j] = await call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 3600e3 }); HOOKA = null;
+  { const p = await st2(P1, M1), q = await st2(R1, M1), m = await mine();
+    ck(hit === 1 && st === 200 && r2[0] === 200 && m && m.to === P1.id && p.cards.length === 1 && p.cards[0] === 'todo' && p.todo && !q.cards.includes('todo') && q.cards.length === 1 && !q.todo, 'S65-01 (1) P1 지정이 쓰기 전에 R1 지정이 끝남 → 최종 위임 P1에게만 열린 카드 한 장, R1의 카드는 닫힘 · 결재함에도 없음(동기화 뒤에도)', [hit, st, r2 && r2[0], m, p, q]); }
+  /* (2) P1에게 위임 중 → 「해제」가 쓰기 전에 멈춘 사이 「R1로 변경」이 저장 · 카드 발송까지 끝남 → 해제 재개 */
+  hit = 0; r2 = null; HOOKA = { re: SESS, fn: async () => { HOOKA = null; hit++; r2 = await call(H1, 'POST', 'apv/deleg', { to: R1.id, until: Date.now() + 3600e3 }); } }; [st, j] = await call(H1, 'POST', 'apv/deleg', { to: '' }); HOOKA = null;
+  { const p = await st2(P1, M1), q = await st2(R1, M1), m = await mine();
+    ck(hit === 1 && st === 200 && r2[0] === 200 && !m && !p.cards.includes('todo') && !q.cards.includes('todo') && !p.todo && !q.todo && await todoHas(H1, M1), 'S65-01 (2) 해제가 쓰기 전에 R1로 변경이 끝남 → 위임 없음 · 두 대리인 모두 열린 카드 없음 · 맡긴 사람은 그대로 처리 가능', [hit, st, r2 && r2[0], m, p, q]); }
+  /* (3) 반대 순서: 「R1 지정」이 쓰기 전에 「P1 지정」이 끝남 → 마지막에 쓴 R1만 */
+  hit = 0; r2 = null; HOOKA = { re: SESS, fn: async () => { HOOKA = null; hit++; r2 = await call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 3600e3 }); } }; [st, j] = await call(H1, 'POST', 'apv/deleg', { to: R1.id, until: Date.now() + 3600e3 }); HOOKA = null;
+  { const p = await st2(P1, M1), q = await st2(R1, M1), m = await mine();
+    ck(hit === 1 && m && m.to === R1.id && q.cards.filter(x => x === 'todo').length === 1 && q.todo && !p.cards.includes('todo') && !p.todo, 'S65-01 (3) 순서를 바꿔도 마지막에 저장된 대리인(R1)에게만 열린 카드 한 장', [hit, m, p, q]); }
+  /* (4) 겹치지 않는 보통 순서: R1 → P1로 변경 → 해제 */
+  [st] = await call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 3600e3 }); const a1 = [await st2(P1, M1), await st2(R1, M1)]; await call(H1, 'POST', 'apv/deleg', { to: '' }); const a2 = [await st2(P1, M1), await st2(R1, M1)];
+  ck(a1[0].cards.filter(x => x === 'todo').length === 1 && a1[0].todo && !a1[1].cards.includes('todo') && !a1[1].todo && !a2[0].cards.includes('todo') && !a2[1].cards.includes('todo'), 'S65-01 (4) 보통 순서의 대리인 변경 · 해제는 예전대로(바뀐 사람에게만 한 장 → 해제하면 모두 닫힘)', [a1, a2]);
+  /* (5) 맡긴 사람 삭제가 겹침: 관리자의 삭제 요청이 쓰기 전에 그 사람이 대리인을 바꿈 → 삭제 뒤 어느 대리인에게도 열린 카드 없음 */
+  const Z1 = await mkUser('z1', '삭제될 결재자', '재무팀'); [st, j] = await draft(A1, 'f_exp', '삭제 겹침', { amt: 2000000, use: 'x' }, [{ kind: 'apv', uids: [Z1.id] }]); const M2 = j.id; await call(Z1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 3600e3 });
+  const zc = (U) => sq.prepare(`SELECT card FROM msgs WHERE ch=? AND del=0 AND ckey=?`).all('a:' + U.id, `apv:${M2}:1:d:${Z1.id}`).map(r => JSON.parse(r.card).st);
+  hit = 0; HOOKA = { re: SESS, fn: async () => { HOOKA = null; hit++; await call(Z1, 'POST', 'apv/deleg', { to: R1.id, until: Date.now() + 3600e3 }); } }; [st] = await call(AD, 'POST', `admin/users/${Z1.id}/del`); HOOKA = null; await call(P1, 'GET', 'sync?ev=0&cv='); await call(R1, 'GET', 'sync?ev=0&cv=');
+  ck(hit === 1 && st === 200 && !!M2 && !zc(P1).includes('todo') && !zc(R1).includes('todo') && zc(R1).length === 1 && !(await todoHas(R1, M2)) && !(await todoHas(P1, M2)), 'S65-01 (5) 맡긴 사람 삭제가 쓰기 전에 그 사람이 대리인을 바꿈 → 삭제 뒤 두 대리인 모두 열린 카드 없음', [hit, st, zc(P1), zc(R1)]);
+  /* (6) ~ (8) 멈추는 곳을 바꿈: 저장 뒤 · 정리 전 / 정리 뒤 · 카드 넣기 전 / 카드 넣은 뒤 · 다시 확인 전 */
+  const SWEEP = /SELECT d\.id, d\.cur FROM apv_docs d JOIN apv_acts a/, WQ = /SELECT d\.\* FROM apv_docs d JOIN apv_acts a ON a\.doc=d\.id AND a\.no=d\.cur WHERE d\.st='run' AND a\.uid=\? AND a\.st='wait' AND d\.by_uid<>\?/, RCK = /UPDATE msgs SET (del=1|card=\?)[\s\S]*card LIKE/;
+  const both = async () => ({ p: await st2(P1, M1), r: await st2(R1, M1), m: await mine() }), open1 = x => x.cards.filter(c => c === 'todo').length === 1 && x.todo, none = x => !x.cards.includes('todo') && !x.todo;
+  await call(H1, 'POST', 'apv/deleg', { to: '' });
+  hit = 0; HOOK = { re: SWEEP, fn: async () => { HOOK = null; hit++; await call(H1, 'POST', 'apv/deleg', { to: R1.id, until: Date.now() + 3600e3 }); } }; await call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 3600e3 }); HOOK = null; let b6 = await both();
+  ck(hit === 1 && b6.m && b6.m.to === R1.id && open1(b6.r) && none(b6.p), 'S65-01 (6) P1 지정이 저장 뒤 · 정리 전에 멈춘 사이 R1 지정이 끝남 → 마지막에 저장된 R1에게만 한 장', [hit, b6]);
+  hit = 0; HOOK = { re: WQ, fn: async () => { HOOK = null; hit++; await call(H1, 'POST', 'apv/deleg', { to: '' }); } }; await call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 3600e3 }); HOOK = null; b6 = await both();
+  ck(hit === 1 && !b6.m && none(b6.p) && none(b6.r), 'S65-01 (7) P1 지정이 정리 뒤 · 카드 넣기 전에 멈춘 사이 해제가 끝남 → 위임 없음 · 열린 카드 없음', [hit, b6]);
+  hit = 0; HOOK = { re: RCK, fn: async () => { HOOK = null; hit++; await call(H1, 'POST', 'apv/deleg', { to: R1.id, until: Date.now() + 3600e3 }); } }; await call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 3600e3 }); HOOK = null; b6 = await both();
+  ck(hit === 1 && b6.m && b6.m.to === R1.id && open1(b6.r) && none(b6.p), 'S65-01 (8) P1 지정이 카드를 넣은 뒤 · 다시 확인 전에 멈춘 사이 R1 지정이 끝남 → R1에게만 한 장, P1의 카드는 닫힘', [hit, b6]);
+  /* (9) 세 대리인이 연달아: P1 지정(정리 전에 멈춤) 안에서 R1 지정, 그 뒤 다시 P1 → 마지막 P1 */
+  const S1 = await mkUser('s1', '셋째 대리인', '재무팀'); await call(H1, 'POST', 'apv/deleg', { to: '' });
+  hit = 0; HOOK = { re: SWEEP, fn: async () => { HOOK = null; hit++; await call(H1, 'POST', 'apv/deleg', { to: R1.id, until: Date.now() + 3600e3 }); await call(H1, 'POST', 'apv/deleg', { to: S1.id, until: Date.now() + 3600e3 }); } }; await call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 3600e3 }); HOOK = null; b6 = await both(); const s9 = await st2(S1, M1);
+  ck(hit === 1 && b6.m && b6.m.to === S1.id && open1(s9) && none(b6.p) && none(b6.r), 'S65-01 (9) 세 대리인이 겹침(P1 지정 중 R1 → S1 지정이 끝남) → 마지막에 저장된 S1에게만 한 장', [hit, b6, s9]);
+  await call(H1, 'POST', 'apv/deleg', { to: '' });
+  if (M2) await wd(A1, M2); await act(H1, M1, 'ok'); }
 /* 11. 시연 자료: 가상 직원이 몇 초 뒤 스스로 처리 */
 [st] = await call(AD, 'POST', 'admin/seed'); ck(st === 200, '시연 자료 넣기', st);
 [st, j] = await call(AD, 'GET', 'apv/docs?box=todo'); ck(j.docs.length === 1 && j.docs[0].fnm === '단체 특가 운임', '시연: 관리자가 합의할 문서 1건', j.docs && j.docs.map(d => d.ttl));
