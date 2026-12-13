@@ -36,7 +36,7 @@ async def main():
                 r=await pg.evaluate("""()=>{const sw=document.documentElement.scrollWidth,iw=innerWidth,bt=[...document.querySelectorAll('#pWk .btn, #pWk .wkpick')].filter(x=>x.offsetParent).filter(x=>{const w=document.createTreeWalker(x,NodeFilter.SHOW_TEXT);let n,tops=[];while(n=w.nextNode()){if(!n.nodeValue.trim())continue;const r=document.createRange();r.selectNodeContents(n);for(const q of r.getClientRects())tops.push(q.top);}return tops.length&&Math.max(...tops)-Math.min(...tops)>6;}).map(x=>x.textContent.trim());return {sw,iw,wrap:bt,bg:getComputedStyle(document.querySelector('.wksec')).backgroundColor}}""")
                 chk(r['sw']<=r['iw'] and not r['wrap'] and r['bg']=='rgb(255, 255, 255)',f'{tag}: 가로 스크롤 없음 · 단추 글자 줄바꿈 없음 · 흰 바탕',r)
             A=await open_as(cka,1440,900);txt=await A.inner_text('#wkMain')
-            chk('결재할 문서' in txt and '회람' in txt and '확인할 문서' in txt and '단체 특가' in txt and '동계 성수기 근무 협조 요청' in txt and '취업규칙' in txt,'관리자(가상 자료): 결재 1 · 회람 1 · 확인할 문서 2가 보임',txt[:600])
+            chk('결재 대기' in txt and '회람' in txt and '열람 확인' in txt and '단체 특가' in txt and '동계 성수기 근무 협조 요청' in txt and '취업규칙' in txt,'관리자(가상 자료): 결재 1 · 회람 1 · 확인할 문서 2가 보임',txt[:600])
             n=await A.evaluate("document.getElementById('wkN').textContent");chk(n=='4','업무 탭 숫자 = 처리할 일 4건',n)
             await A.screenshot(path=os.path.join(HERE,'shot141_pc.png'),full_page=True);await layout(A,'PC')
             # 확인할 문서 읽고 확인
@@ -47,15 +47,15 @@ async def main():
             await A.click('#wkMain [data-act="circ"]');await A.wait_for_selector('#mgDlg:not([hidden])');await A.wait_for_timeout(600);await A.click('#mgDx');await A.wait_for_timeout(800)
             c3=await A.evaluate("document.querySelectorAll('#wkMain [data-act=\"circ\"]').length");chk(c3==0,'회람을 열어 읽으면 목록에서 빠짐',c3)
             # 승무원(휴대폰): 수령 확인
-            C=await open_as(ckc,390,844);t2=await C.inner_text('#wkMain');chk('먼저 처리할 것' in t2 and 'VL211' in t2 and 'CC' in t2,'승무원(휴대폰): 곧 시작하는 근무의 수령 확인이 맨 위에',t2[:400])
+            C=await open_as(ckc,390,844);t2=await C.inner_text('#wkMain');chk('긴급' in t2 and 'VL211' in t2 and 'CC' in t2,'승무원(휴대폰): 곧 시작하는 근무의 수령 확인이 맨 위에',t2[:400])
             await C.screenshot(path=os.path.join(HERE,'shot141_m.png'),full_page=True);await layout(C,'휴대폰')
-            await C.click('#wkMain [data-act="ack"]');await C.wait_for_timeout(900);t3=await C.inner_text('#wkMain');chk('VL211' not in t3 and '먼저 처리할 것' not in t3 and '확인할 문서' in t3,'수령 확인 → 그 근무가 빠지고(남은 것은 사규 · 교범 확인) 「먼저 처리할 것」이 사라짐',t3[:200])
+            await C.click('#wkMain [data-act="ack"]');await C.wait_for_timeout(900);t3=await C.inner_text('#wkMain');chk('VL211' not in t3 and '긴급' not in t3 and '열람 확인' in t3,'수령 확인 → 그 근무가 빠지고(남은 것은 사규 · 교범 확인) 「먼저 처리할 것」이 사라짐',t3[:200])
             st,j,_=call('GET',f'wk/duties?from={t0-D}&to={t0+7*D}&uid={cid}',None,ckc);chk(any(r['ack']==1 for r in j.get('rows',[])),'서버에 수령 확인이 기록됨',j)
             # 로그인하지 않은 상태
             cx=await b.new_context(viewport={'width':1280,'height':800});await cx.add_init_script('window.__SD_NOLOGIN__=true');N=await cx.new_page();N.on('pageerror',lambda e:E.append(str(e)));await N.route(re.compile(r'https://.*'),lambda r:r.abort());await N.goto(URL);await N.wait_for_function("typeof go==='function'",timeout=180000);await N.evaluate("go('wk')");await N.wait_for_timeout(500)
             t4=await N.inner_text('#wkMain');chk('Garrula 계정으로 로그인' in t4,'로그인 전: 로그인 안내',t4[:200])
             g=await A.evaluate("({g:[...document.querySelectorAll('#grps button')].filter(x=>!x.hidden).map(x=>x.textContent),t:[...document.querySelectorAll('#tabs [data-g=\"wk\"]')].filter(x=>!x.hidden).map(x=>x.textContent.replace(/\\d+/g,'')),brand:document.querySelector('.brand b').textContent,title:document.title})")
-            chk('그룹웨어' in g['g'] and g['t']==['홈','결재','기안하기','사규 · 매뉴얼','조직도'] and g['brand']=='SkyDeskWorks' and g['title']=='SkyDesk Works','이름 · 메뉴: SkyDesk Works · 그룹웨어 묶음(홈 · 결재 · 기안하기)',g)
+            chk('그룹웨어' in g['g'] and g['t']==['홈','결재','기안','사규 · 매뉴얼','조직도'] and g['brand']=='SkyDeskWorks' and g['title']=='SkyDesk Works','이름 · 메뉴: SkyDesk Works · 그룹웨어 묶음(홈 · 결재 · 기안하기)',g)
             cx=await b.new_context(viewport={'width':1280,'height':800});F=await cx.new_page();F.on('pageerror',lambda e:E.append(str(e)));await F.route(re.compile(r'https://.*'),lambda r:r.abort());await F.goto('file://'+os.path.join(HERE,'..','dist','index.html'));await F.wait_for_function("typeof go==='function'",timeout=180000);await F.wait_for_timeout(800)
             hid=await F.evaluate("[...document.querySelectorAll('#grps button')].filter(x=>!x.hidden).map(x=>x.textContent)");chk('그룹웨어' not in hid and '영업' in hid,'서버 없는 단독 파일 시연판: 그룹웨어 묶음이 보이지 않음',hid)
             await b.close()

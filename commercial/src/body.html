@@ -82,7 +82,7 @@
     <button role="tab" data-tab="msg" data-g="msg" id="tabMsg">Garrula<span class="tcnt" id="msgN" hidden></span></button>
     <button role="tab" data-tab="gw" data-g="wk" id="tabGw">홈</button>
     <button role="tab" data-tab="wk" data-g="wk" id="tabWk">결재<span class="tcnt" id="wkN" hidden></span></button>
-    <button role="tab" data-tab="rq" data-g="wk" id="tabRq">기안하기</button>
+    <button role="tab" data-tab="rq" data-g="wk" id="tabRq">기안</button>
     <button role="tab" data-tab="gd" data-g="wk" id="tabGd">사규 · 매뉴얼</button>
     <button role="tab" data-tab="og" data-g="wk" id="tabOg">조직도</button>
     <button role="tab" data-tab="dash" data-g="sal" id="dashBtn">영업 대시보드</button>
@@ -171,7 +171,7 @@
   <section class="page" id="pGw" hidden><div class="gwpage" id="gwHome"></div></section>
   <section class="page" id="pGd" hidden>
     <div class="gwlay"><aside class="gwside" id="gdSide"></aside>
-      <div class="gwmain"><div class="gwhd"><h2 id="gdTtl">사규 · 매뉴얼</h2><div class="wkbar"><button class="btn pri" data-gd="new" id="gdNew" hidden>새 쪽</button></div></div><div id="gdList"></div></div>
+      <div class="gwmain"><div class="gwhd"><h2 id="gdTtl">사규 · 매뉴얼</h2><div class="wkbar"><button class="btn pri" data-gd="new" id="gdNew" hidden>등록</button></div></div><div id="gdList"></div></div>
       <div class="gwpv" id="gdPv" hidden></div></div>
   </section>
   <section class="page" id="pOg" hidden>
@@ -180,12 +180,12 @@
   </section>
   <section class="page" id="pWk" hidden>
     <div class="gwlay"><aside class="gwside" id="gwSide"></aside>
-      <div class="gwmain"><div class="gwhd"><h2 id="gwTtl">처리할 일</h2><span id="wkDate" class="msg"></span><div class="wksum" id="wkSum"></div><div class="wkbar"><button class="btn" data-act="deleg">부재 위임</button><button class="btn" data-act="reload">새로 고침</button></div></div>
+      <div class="gwmain"><div class="gwhd"><h2 id="gwTtl">미결 업무</h2><span id="wkDate" class="msg"></span><div class="wksum" id="wkSum"></div><div class="wkbar"><button class="btn" data-act="deleg">부재 설정</button><button class="btn" data-act="reload">새로 고침</button></div></div>
         <div class="gwtool" id="gwTool" hidden></div><div id="wkMain"></div><div id="gwList" hidden></div></div>
       <div class="gwpv" id="gwPv" hidden></div></div>
   </section>
   <section class="page" id="pRq" hidden>
-    <div class="wkpage"><div class="pghead wkhead"><h2>기안하기</h2><span class="msg">하려는 일을 고르면 필요한 칸만 나옵니다. 결재선은 조직도와 전결 규칙으로 자동으로 정해집니다.</span></div>
+    <div class="wkpage"><div class="pghead wkhead"><h2>기안</h2><span class="msg">양식을 선택하면 해당 입력 항목이 표시됩니다. 결재선은 조직도와 전결 규정에 따라 자동 지정됩니다.</span></div>
       <div id="rqMain"></div></div>
   </section>
   <section class="page" id="pLive" hidden>

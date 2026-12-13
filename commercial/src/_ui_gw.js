@@ -2,24 +2,24 @@
    전 회사 그룹웨어 수준의 기능(결재 대기 · 진행 · 완료 · 반려 · 참조 · 회람 · 수신 · 부서 문서함 · 대장 · 임시 저장 · 의견 · 회람 보내기)을
    최신 업무 서비스 방식(왼쪽 문서함 · 목록 · 오른쪽 미리보기, 진행 단계 표시)으로. 넓은 화면은 목록 옆에 바로 열리고, 좁으면 창으로.
    서버는 이미 있는 apv/* · gw/* 만 씀. 화면 글자는 한/영 문구표(TX). 드롭다운 없이 단추 · 칩만 */
-Object.assign(TX.ko,{'gw.home':'홈','gw.todo':'처리할 일','gw.s.apv':'결재','gw.s.share':'수신 · 공유','gw.apv':'결재할 문서','gw.run':'진행 중인 내 문서','gw.mine':'기안한 문서','gw.done':'결재한 문서','gw.rej':'반려 · 회수','gw.ref':'참조 문서','gw.tmp':'임시 저장',
-  'gw.recv':'수신 문서','gw.circ':'회람','gw.post':'사후 보고','gw.dept':'부서 문서함','gw.reg':'문서 대장','gw.regr':'수신 대장','gw.new':'새 기안','gw.leave':'휴가 신청','gw.deleg':'부재 위임','gw.reload':'새로 고침',
-  'gw.q':'제목 · 번호 · 이름으로 찾기','gw.all':'전체','gw.month':'이번 달','gw.year':'올해','gw.empty':'문서가 없습니다.','gw.load':'불러오는 중…','gw.pick':'왼쪽 목록에서 문서를 고르면 여기에 열립니다.',
-  'gw.hi':'안녕하세요, {0}님','gw.todayN':'오늘 처리할 일 {0}건','gw.todayN0':'지금 처리할 일이 없습니다.','gw.k.apv':'결재할 문서','gw.k.recv':'접수할 수신 문서','gw.k.circ':'회람 · 사후 보고','gw.k.doc':'확인할 사규 · 매뉴얼',
-  'gw.h.apv':'결재할 문서','gw.h.mine':'내가 올린 문서','gw.h.forms':'자주 쓰는 양식','gw.h.docs':'확인할 사규 · 매뉴얼','gw.more':'모두 보기','gw.wait':'기다린 지 {0}','gw.step':'{0}/{1}단계',
-  'gw.st.run':'진행 중','gw.st.done':'완료','gw.st.rej':'반려','gw.st.wd':'회수','gw.st.tmp':'임시','gw.r.new':'접수 대기','gw.r.acc':'처리 중','gw.r.done':'처리 완료','gw.r.back':'반송','gw.unread':'안 읽음','gw.need':'확인 필요',
-  'gw.d.draft':'기안','gw.d.now':'지금 차례','gw.d.memo':'의견','gw.d.memoReq':'{0}할 때는 사유를 적어 주세요.','gw.d.ok':'승인','gw.d.rej':'반려','gw.d.agree':'동의','gw.d.oppose':'반대','gw.d.as':'{0}님의 부재 위임으로 대신 처리합니다.',
-  'gw.d.wd':'회수','gw.d.redo':'고쳐서 다시 올리기','gw.d.print':'인쇄','gw.d.circ':'회람 보내기','gw.d.files':'첨부','gw.d.rel':'관련 문서','gw.d.recvTo':'수신처','gw.d.circL':'회람 {0}명 · 읽음 {1}','gw.d.cmts':'의견','gw.d.cmtPh':'의견을 남기면 결재선 · 기안자가 함께 봅니다','gw.d.cmtGo':'남기기','gw.d.close':'닫기',
-  'gw.d.blocked':'지금 차례인 결재자가 없거나 조회 전용이 되어 진행할 수 없습니다. 회수한 뒤 결재선을 고쳐 다시 올려 주세요.','gw.d.wdQ':'이 문서를 회수할까요? 회수한 문서는 고쳐서 다시 올릴 수 있습니다.','gw.done1':'처리했습니다.','gw.login':'그룹웨어는 Garrula 계정으로 로그인해야 쓸 수 있습니다.','gw.loginBtn':'Garrula에서 로그인',
-  'gw.c.ttl':'회람 보내기','gw.c.lead':'끝난 문서를 부서 · 사람에게 돌려 읽게 합니다. 받은 사람이 열면 읽음으로 표시됩니다.','gw.c.depts':'부서 전체','gw.c.ppl':'사람','gw.c.q':'이름 · 부서로 찾기','gw.c.go':'회람 보내기','gw.c.sent':'{0}명에게 회람했습니다.'});
-Object.assign(TX.en,{'gw.home':'Home','gw.todo':'To-do','gw.s.apv':'Approvals','gw.s.share':'Received · Shared','gw.apv':'Awaiting my approval','gw.run':'My documents in progress','gw.mine':'Documents I drafted','gw.done':'Approved by me','gw.rej':'Returned · Withdrawn','gw.ref':'CC’d to me','gw.tmp':'Drafts',
-  'gw.recv':'Received','gw.circ':'Circulated','gw.post':'Post-approval notices','gw.dept':'Department archive','gw.reg':'Document register','gw.regr':'Receipt register','gw.new':'New document','gw.leave':'Request leave','gw.deleg':'Delegate','gw.reload':'Refresh',
+Object.assign(TX.ko,{'gw.home':'홈','gw.todo':'미결 업무','gw.s.apv':'결재','gw.s.share':'수신 · 공유','gw.apv':'결재 대기','gw.run':'결재 진행','gw.mine':'기안 문서','gw.done':'결재 완료','gw.rej':'반려 · 회수','gw.ref':'참조 문서','gw.tmp':'임시 보관',
+  'gw.recv':'수신 문서','gw.circ':'회람 문서','gw.post':'후결 문서','gw.dept':'부서 문서함','gw.reg':'발신 대장','gw.regr':'수신 대장','gw.new':'기안','gw.leave':'휴가 신청','gw.deleg':'부재 설정','gw.reload':'새로 고침',
+  'gw.q':'제목 · 문서 번호 · 기안자 검색','gw.all':'전체','gw.month':'이번 달','gw.year':'올해','gw.empty':'해당 문서가 없습니다.','gw.load':'불러오는 중…','gw.pick':'목록에서 문서를 선택하면 여기에 표시됩니다.',
+  'gw.hi':'안녕하세요, {0}님','gw.todayN':'미결 업무 {0}건','gw.todayN0':'미결 업무가 없습니다.','gw.k.apv':'결재 대기','gw.k.recv':'수신 접수 대기','gw.k.circ':'회람 · 후결','gw.k.doc':'열람 확인 대기',
+  'gw.h.apv':'결재 대기 문서','gw.h.mine':'상신 문서 진행 현황','gw.h.forms':'자주 쓰는 양식','gw.h.docs':'열람 확인 대기(사규 · 매뉴얼)','gw.more':'전체 보기','gw.wait':'{0} 경과','gw.step':'{0}/{1}단계',
+  'gw.st.run':'진행','gw.st.done':'완료','gw.st.rej':'반려','gw.st.wd':'회수','gw.st.tmp':'임시','gw.r.new':'접수 대기','gw.r.acc':'처리 중','gw.r.done':'처리 완료','gw.r.back':'반송','gw.unread':'미열람','gw.need':'열람 확인 필요',
+  'gw.d.draft':'기안','gw.d.now':'결재 차례','gw.d.memo':'결재 의견','gw.d.memoReq':'{0} 사유를 입력하십시오.','gw.d.ok':'승인','gw.d.rej':'반려','gw.d.agree':'동의','gw.d.oppose':'반대','gw.d.as':'{0}님 부재로 대결 처리합니다.',
+  'gw.d.wd':'회수','gw.d.redo':'재기안','gw.d.print':'인쇄','gw.d.circ':'회람 지정','gw.d.files':'첨부','gw.d.rel':'관련 문서','gw.d.recvTo':'수신처','gw.d.circL':'회람 {0}명 · 열람 {1}명','gw.d.cmts':'의견','gw.d.cmtPh':'의견을 입력하십시오. 기안자와 결재선 전원이 볼 수 있습니다.','gw.d.cmtGo':'등록','gw.d.close':'닫기',
+  'gw.d.blocked':'현재 결재자가 퇴사했거나 조회 전용 계정이 되어 결재를 진행할 수 없습니다. 회수 후 결재선을 수정하여 재기안하십시오.','gw.d.wdQ':'이 문서를 회수하시겠습니까? 회수한 문서는 수정 후 재기안할 수 있습니다.','gw.done1':'처리되었습니다.','gw.login':'그룹웨어는 Garrula 계정으로 로그인한 후 이용할 수 있습니다.','gw.loginBtn':'Garrula 로그인',
+  'gw.c.ttl':'회람 지정','gw.c.lead':'결재가 완료된 문서를 부서 또는 개인에게 회람합니다. 수신자가 문서를 열면 열람 처리됩니다.','gw.c.depts':'부서 단위','gw.c.ppl':'개인','gw.c.q':'이름 · 부서 검색','gw.c.go':'회람','gw.c.sent':'{0}명에게 회람하였습니다.'});
+Object.assign(TX.en,{'gw.home':'Home','gw.todo':'Pending','gw.s.apv':'Approvals','gw.s.share':'Received · Shared','gw.apv':'Awaiting approval','gw.run':'In progress','gw.mine':'My drafts','gw.done':'Approved','gw.rej':'Returned · Withdrawn','gw.ref':'CC’d to me','gw.tmp':'Saved drafts',
+  'gw.recv':'Received','gw.circ':'Circulated','gw.post':'Post-approval','gw.dept':'Department archive','gw.reg':'Outgoing register','gw.regr':'Receipt register','gw.new':'Draft','gw.leave':'Request leave','gw.deleg':'Out of office','gw.reload':'Refresh',
   'gw.q':'Search title, number or name','gw.all':'All','gw.month':'This month','gw.year':'This year','gw.empty':'No documents.','gw.load':'Loading…','gw.pick':'Select a document from the list to open it here.',
   'gw.hi':'Hello, {0}','gw.todayN':'{0} items need your attention today','gw.todayN0':'Nothing needs your attention right now.','gw.k.apv':'Awaiting approval','gw.k.recv':'To receive','gw.k.circ':'Circulated · Notices','gw.k.doc':'Rules · Manuals to confirm',
   'gw.h.apv':'Awaiting my approval','gw.h.mine':'My documents','gw.h.forms':'Frequent forms','gw.h.docs':'Rules · Manuals to confirm','gw.more':'View all','gw.wait':'Waiting {0}','gw.step':'Step {0}/{1}',
   'gw.st.run':'In progress','gw.st.done':'Approved','gw.st.rej':'Returned','gw.st.wd':'Withdrawn','gw.st.tmp':'Draft','gw.r.new':'To receive','gw.r.acc':'In handling','gw.r.done':'Handled','gw.r.back':'Sent back','gw.unread':'Unread','gw.need':'To confirm',
   'gw.d.draft':'Drafter','gw.d.now':'Now','gw.d.memo':'Comment','gw.d.memoReq':'Please give a reason to {0}.','gw.d.ok':'Approve','gw.d.rej':'Return','gw.d.agree':'Agree','gw.d.oppose':'Disagree','gw.d.as':'Acting on behalf of {0} (delegation).',
-  'gw.d.wd':'Withdraw','gw.d.redo':'Revise and resubmit','gw.d.print':'Print','gw.d.circ':'Circulate','gw.d.files':'Attachments','gw.d.rel':'Related documents','gw.d.recvTo':'Recipients','gw.d.circL':'Circulated to {0} · {1} read','gw.d.cmts':'Comments','gw.d.cmtPh':'Comments are visible to the drafter and approvers','gw.d.cmtGo':'Post','gw.d.close':'Close',
+  'gw.d.wd':'Withdraw','gw.d.redo':'Resubmit','gw.d.print':'Print','gw.d.circ':'Circulate','gw.d.files':'Attachments','gw.d.rel':'Related documents','gw.d.recvTo':'Recipients','gw.d.circL':'Circulated to {0} · {1} read','gw.d.cmts':'Comments','gw.d.cmtPh':'Comments are visible to the drafter and approvers','gw.d.cmtGo':'Post','gw.d.close':'Close',
   'gw.d.blocked':'The current approver is missing or read-only. Withdraw, fix the approval line and resubmit.','gw.d.wdQ':'Withdraw this document? You can revise and resubmit it.','gw.done1':'Done.','gw.login':'Sign in with your Garrula account to use Groupware.','gw.loginBtn':'Sign in to Garrula',
   'gw.c.ttl':'Circulate','gw.c.lead':'Share a completed document with departments or people. It is marked read when they open it.','gw.c.depts':'Whole department','gw.c.ppl':'People','gw.c.q':'Search name or department','gw.c.go':'Circulate','gw.c.sent':'Circulated to {0} people.'});
 const GW={tgt:'gwPv',box:'todo',rows:null,err:'',q:'',per:'all',sel:'',seq:0,doc:null,home:null,hseq:0};
@@ -51,7 +51,7 @@ function gwItem(b,r){const d=r.doc||r;const o={id:d.id,no:d.no||'',fnm:d.fnm||''
   if(b==='tmp'){const f=(RQ.forms||[]).find(x=>x.id===r.form);Object.assign(o,{id:'tmp:'+r.id,fnm:f?f.nm:'',ttl:r.ttl||'(제목 없음)',st:'tmp',by:(GS.me||{}).id,t:r.u});}
   else if(b==='recv'){o.tag=`<span class="gwtag r-${esc(r.st)}">${tx('gw.r.'+(r.st||'new'))}</span>`;o.t=r.t||o.t;o.extra=r.st==='new'?wkBtn('rAcc',r.rid,'접수',1)+wkBtn('rBack',r.rid,'반송'):r.st==='acc'&&r.owner===(GS.me||{}).id?wkBtn('rDone',r.rid,'처리 완료',1):'';}
   else if(b==='circ'){o.t=r.t||o.t;if(!r.read)o.tag=`<span class="gwtag new">${tx('gw.unread')}</span>`;}
-  else if(b==='post'){o.t=r.t||o.t;if(!r.ok){o.tag=`<span class="gwtag new">${tx('gw.need')}</span>`;o.extra=wkBtn('postOk',d.id,'확인',1);}}
+  else if(b==='post'){o.t=r.t||o.t;if(!r.ok){o.tag=`<span class="gwtag new">${tx('gw.need')}</span>`;o.extra=wkBtn('postOk',d.id,'후결 확인',1);}}
   else if(b==='regr'){Object.assign(o,{st:'',by:'',t:r.t});o.tag=`<span class="gwtag r-${esc(r.st)}">${tx('gw.r.'+(r.st||'new'))}</span>`;o.sub=`${esc(r.from||'')}${r.ownerNm?' → '+esc(r.ownerNm):''}`;}
   return o;}
 function gwRows(){const b=GW.box,q=GW.q.trim().toLowerCase(),now=new Date(),t0=GW.per==='month'?new Date(now.getFullYear(),now.getMonth(),1).getTime():GW.per==='year'?new Date(now.getFullYear(),0,1).getTime():0;
@@ -83,7 +83,7 @@ function gwDocDraw(){const pv=$(GW.tgt);if(!pv||!GW.doc)return;const {d,g}=GW.do
     <h2>${esc(d.ttl)}</h2><p class="gwwho">${gwAv(d.by,'sm')}<span>${gwNm(d.by)}<small> · ${esc(d.dept||'')} · ${apvDt(d.t)}</small></span></p>
     ${gwStep(d,g)}${d.blocked?`<p class="msg apwarn">${tx('gw.d.blocked')}</p>`:''}${act}
     ${small.length?`<dl class="gwdl">${small.map(f=>`<dt>${esc(f.label)}</dt><dd>${apvVal(f,d.body[f.k])}</dd>`).join('')}</dl>`:''}
-    ${wide.map(f=>`<section class="gwsec"><h4>${esc(f.label)}</h4>${apvVal(f,d.body[f.k])}</section>`).join('')}
+    ${wide.map(f=>`<section class="gwsec"><h4>${esc(f.label)}</h4>${apvVal(f,d.body[f.k])}</section>`).join('')}${d.doc&&d.doc.b&&d.doc.b.length?`<section class="gwsec"><h4>본문</h4><div class="wkdoc">${wkRich(d.doc)}</div></section>`:''}
     ${recv}${circ}${files}${rel}
     ${can.wd||redo?`<div class="gwab gwab2">${can.wd?`<button class="btn" data-gw="wd">${tx('gw.d.wd')}</button>`:''}${redo?`<button class="btn pri" data-gw="redo">${tx('gw.d.redo')}</button>`:''}</div>`:''}
     ${cm}</article>`;}
@@ -97,7 +97,7 @@ function gwCircDlg(){const {d}=GW.doc,me=GS.me||{},S={dp:new Set(),u:new Set(),q
     el.querySelector('#gcQ').addEventListener('input',e=>{S.q=e.target.value;drawP();});
     el.querySelector('#gcD').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;const v=b.dataset.v;S.dp.has(v)?S.dp.delete(v):S.dp.add(v);b.setAttribute('aria-pressed',String(S.dp.has(v)));});
     el.querySelector('#gcP').addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(!b)return;const v=b.dataset.u;S.u.has(v)?S.u.delete(v):S.u.add(v);b.setAttribute('aria-pressed',String(S.u.has(v)));});
-    el.querySelector('#gcGo').addEventListener('click',async()=>{const r=await gApi('POST',`gw/docs/${gE(d.id)}/circ`,{uids:[...S.u],depts:[...S.dp]});if(!r.ok){el.querySelector('#gcM').textContent=r.err||'보내지 못했습니다.';return;}noticeMsg(tx('gw.c.sent',r.n));msgDlgX();gwDoc(d.id);});});}
+    el.querySelector('#gcGo').addEventListener('click',async()=>{const r=await gApi('POST',`gw/docs/${gE(d.id)}/circ`,{uids:[...S.u],depts:[...S.dp]});if(!r.ok){el.querySelector('#gcM').textContent=r.err||'회람하지 못했습니다.';return;}noticeMsg(tx('gw.c.sent',r.n));msgDlgX();gwDoc(d.id);});});}
 /* ── 그룹웨어 홈 ── */
 async function gwHome(){const box=$('gwHome');if(!box)return;if(!GS.on){box.innerHTML=`<div class="gwempty"><p>${tx('gw.login')}</p><button class="btn pri" data-gw="login">${tx('gw.loginBtn')}</button></div>`;return;}
   if(!GW.home)box.innerHTML=`<div class="gwempty">${tx('gw.load')}</div>`;const k=++GW.hseq;
@@ -125,8 +125,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-gw]'
   if(a==='act'){gwAct(b.dataset.v);return;}if(a==='print'){wkPrintDoc(GW.doc.d);return;}if(a==='circ'){gwCircDlg();return;}
   if(a==='redo'){const d=GW.doc.d;(d.tpl||(d.fields||[]).some(f=>f.type==='rich'||f.type==='table'))?rqRedo(d):apvNewDlg(d);return;}
   if(a==='wd'){if(!await ask(tx('gw.d.wdQ')))return;const r=await gApi('POST',`apv/docs/${gE(GW.doc.d.id)}/withdraw`);if(!r.ok){noticeMsg(r.err||'회수하지 못했습니다.',1);return;}noticeMsg(tx('gw.done1'));GW.doc.d=r.doc;gwDocDraw();apvAfter();return;}
-  if(a==='cmt'){const t=$('gwCm'),v=t.value.trim();if(!v)return;const r=await gApi('POST',`gw/docs/${gE(GW.doc.d.id)}/cmts`,{body:v});if(!r.ok){noticeMsg(r.err||'남기지 못했습니다.',1);return;}gwDoc(GW.doc.d.id);return;}
-  if(a==='cdel'){if(!await ask('이 의견을 지울까요?'))return;const r=await gApi('POST',`gw/docs/${gE(GW.doc.d.id)}/cmts/${gE(id)}/del`);if(r.ok)gwDoc(GW.doc.d.id);return;}});
+  if(a==='cmt'){const t=$('gwCm'),v=t.value.trim();if(!v)return;const r=await gApi('POST',`gw/docs/${gE(GW.doc.d.id)}/cmts`,{body:v});if(!r.ok){noticeMsg(r.err||'등록하지 못했습니다.',1);return;}gwDoc(GW.doc.d.id);return;}
+  if(a==='cdel'){if(!await ask('이 의견을 삭제하시겠습니까?'))return;const r=await gApi('POST',`gw/docs/${gE(GW.doc.d.id)}/cmts/${gE(id)}/del`);if(r.ok)gwDoc(GW.doc.d.id);return;}});
 document.addEventListener('input',e=>{if(e.target.id==='gwQ'){GW.q=e.target.value;const p=e.target.selectionStart;gwList();const n=$('gwQ');n.focus();n.setSelectionRange(p,p);}});
 addEventListener('resize',()=>{if(!$('pWk')||$('pWk').hidden)return;clearTimeout(GW.rt);GW.rt=setTimeout(()=>{gwShowBox();if(GW.sel&&gwWide()&&GW.doc)gwDocDraw();},150);});
 function gwAfter(){if($('pGw')&&!$('pGw').hidden)gwHome();if($('pWk')&&!$('pWk').hidden){gwSideSync();if(GW.box!=='todo')gwLoad();if(GW.sel&&GW.doc&&gwWide())gwDoc(GW.sel);}if(GW.tgt==='gwPvM'&&$('gwPvM')&&GW.doc)gwDocDraw();}

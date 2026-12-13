@@ -7,15 +7,25 @@ const SDL={lang:(()=>{try{return localStorage.getItem('sdLang')==='en'?'en':'ko'
 const TX={ko:{
   'ed.mode.ed':'편집기','ed.mode.html':'HTML','ed.mode.txt':'텍스트','ed.undo':'되돌리기','ed.redo':'다시 하기',
   'ed.p':'본문','ed.h1':'제목 1','ed.h2':'제목 2','ed.h3':'제목 3','ed.b':'굵게','ed.i':'기울임','ed.u':'밑줄','ed.s':'취소선',
-  'ed.sm':'작은 글자','ed.lg':'큰 글자','ed.c0':'기본 색','ed.cR':'빨강','ed.cB':'파랑','ed.cG':'초록','ed.cO':'주황','ed.cM':'회색','ed.hl':'형광','ed.hl0':'형광 지우기','ed.clr':'서식 지우기',
+  'ed.sm':'작은 글자','ed.lg':'큰 글자','ed.c0':'기본 색','ed.cR':'빨강','ed.cB':'파랑','ed.cG':'초록','ed.cO':'주황','ed.cM':'회색','ed.hl':'형광','ed.hl0':'형광 해제','ed.clr':'서식 해제',
   'ed.al':'왼쪽 맞춤','ed.ac':'가운데 맞춤','ed.ar':'오른쪽 맞춤','ed.aj':'양쪽 맞춤','ed.ul':'글머리 목록','ed.ol':'번호 목록','ed.in':'들여쓰기','ed.out':'내어쓰기',
-  'ed.tbl':'표','ed.hr':'구분선','ed.full':'전체 화면','ed.full0':'전체 화면 닫기','ed.tpl':'기본 틀',
-  'ed.t.ra':'위에 줄','ed.t.rb':'아래에 줄','ed.t.cl':'왼쪽에 칸','ed.t.cr':'오른쪽에 칸','ed.t.dr':'줄 빼기','ed.t.dc':'칸 빼기','ed.t.hd':'머리글 줄','ed.t.del':'표 빼기','ed.t.lb':'표',
-  'ed.n':'{0}자','ed.max':'본문이 너무 깁니다(4만 자까지)','ed.htmlHint':'HTML을 고친 뒤 「편집기」를 누르면 정해진 서식으로 정리됩니다. 스크립트 · 그림 · 낯선 서식은 버려집니다.',
-  'ed.txtHint':'# 제목 · - 글머리 · 1. 번호(앞에 빈칸 두 개마다 한 단계) · | 표 | · --- 구분선','ed.tblMax':'표는 12칸 × 60줄까지입니다.',
+  'ed.tbl':'표','ed.hr':'구분선','ed.full':'전체 화면','ed.full0':'전체 화면 닫기','ed.tpl':'서식 불러오기',
+  'ed.t.ra':'위 행 추가','ed.t.rb':'아래 행 추가','ed.t.cl':'왼쪽 열 추가','ed.t.cr':'오른쪽 열 추가','ed.t.dr':'행 삭제','ed.t.dc':'열 삭제','ed.t.hd':'머리글 행','ed.t.del':'표 삭제','ed.t.lb':'표',
+  'ed.n':'{0}자','ed.max':'본문은 40,000자까지 입력할 수 있습니다','ed.htmlHint':'HTML 수정 후 「편집기」를 누르면 허용된 서식으로 정리됩니다. 스크립트 · 이미지 · 지원하지 않는 서식은 제외됩니다.',
+  'ed.txtHint':'# 제목 · - 글머리 기호 · 1. 번호(공백 2칸마다 1단계) · | 표 | · --- 구분선','ed.tblMax':'표는 최대 12열 × 60행입니다.',
   'tpl.pum':[['h2','1. 품의 목적'],['p',''],['h2','2. 추진 내용'],['ol',['','']],['h2','3. 소요 예산'],['p','아래 내역 표와 같습니다.'],['h2','4. 기대 효과'],['p',''],['h2','5. 붙임'],['p','']],
   'tpl.gian':[['p','1. 관련: '],['p','2. 위 호와 관련하여 아래와 같이 시행하고자 하오니 검토 후 재가하여 주시기 바랍니다.'],['ol',['','']],['p',''],['p','붙임  1부.  끝.']],
-  'tpl.sihang':[['p','1. 귀사의 무궁한 발전을 기원합니다.'],['p','2. '],['ol',['','']],['p',''],['p','붙임  1부.  끝.']]
+  'tpl.sihang':[['p','1. 귀사의 무궁한 발전을 기원합니다.'],['p','2. '],['ol',['','']],['p',''],['p','붙임  1부.  끝.']],
+  'tpl.f_minutes':[['h2','1. 안건'],['ol',['','']],['h2','2. 논의 내용'],['p',''],['h2','3. 결정 사항'],['ol',['']],['h2','4. 후속 조치(담당 · 기한)'],['ul',['']]],
+  'tpl.f_report':[['h2','1. 개요'],['p',''],['h2','2. 추진 실적'],['ul',['','']],['h2','3. 문제점 및 대책'],['p',''],['h2','4. 향후 계획'],['p','']],
+  'tpl.f_result':[['h2','1. 개요'],['p',''],['h2','2. 추진 결과'],['ul',['','']],['h2','3. 성과 및 시사점'],['p','']],
+  'tpl.f_coop':[['p','1. 관련: '],['p','2. 아래와 같이 업무 협조를 요청하오니 협조하여 주시기 바랍니다.'],['h3','가. 협조 내용'],['p',''],['h3','나. 회신 방법'],['p',''],['p','끝.']],
+  'tpl.f_tripd':[['h2','1. 출장 목적'],['p',''],['h2','2. 출장 일정'],['ol',['','']],['h2','3. 동행자'],['p','']],
+  'tpl.f_tripi':[['h2','1. 출장 목적'],['p',''],['h2','2. 출장 일정(현지 시각)'],['ol',['','']],['h2','3. 방문처 · 면담자'],['ul',['']],['h2','4. 동행자'],['p','']],
+  'tpl.f_triprep':[['h2','1. 출장 개요'],['p',''],['h2','2. 주요 활동'],['ol',['','']],['h2','3. 결과 및 후속 조치'],['p','']],
+  'tpl.f_safety':[['h2','1. 발생 개요(일시 · 장소 · 관련 편명)'],['p',''],['h2','2. 발생 경위'],['p',''],['h2','3. 원인(추정)'],['p',''],['h2','4. 재발 방지 제안'],['p','']],
+  'tpl.f_hire':[['h2','1. 채용 사유'],['p',''],['h2','2. 담당 업무'],['ul',['']],['h2','3. 자격 요건'],['ul',['','']],['h2','4. 우대 사항'],['ul',['']]],
+  'tpl.f_promo':[['h2','1. 목적'],['p',''],['h2','2. 집행 계획(매체 · 기간 · 대상)'],['ul',['','']],['h2','3. 기대 효과(예상 판매 · 탑승률)'],['p','']]
 },en:{
   'ed.mode.ed':'Editor','ed.mode.html':'HTML','ed.mode.txt':'Text','ed.undo':'Undo','ed.redo':'Redo',
   'ed.p':'Body','ed.h1':'Heading 1','ed.h2':'Heading 2','ed.h3':'Heading 3','ed.b':'Bold','ed.i':'Italic','ed.u':'Underline','ed.s':'Strikethrough',
@@ -123,7 +133,7 @@ function sedCmd(w,c){const ed=w.querySelector('.sedarea');if(c==='full'){const o
   else if(c==='in'||c==='out'){const b=sedBlk(ed,sedSel(ed));if(b&&b.nodeName==='LI'){ex(c==='in'?'indent':'outdent');}else if(b&&/^(P|DIV)$/.test(b.nodeName)){const m=(b.className.match(/\bind([1-4])\b/)||[0,0])[1]*1,n=Math.max(0,Math.min(4,m+(c==='in'?1:-1)));b.classList.remove('ind1','ind2','ind3','ind4');if(n)b.classList.add('ind'+n);b.style.marginLeft='';}}
   else if(c==='hr')ex('insertHorizontalRule');
   else if(c==='tbl')ex('insertHTML',SDL.lang==='en'?'<table><tr><th>Item</th><th>Details</th><th>Note</th></tr><tr><td><br></td><td><br></td><td><br></td></tr><tr><td><br></td><td><br></td><td><br></td></tr></table><p><br></p>':'<table><tr><th>구분</th><th>내용</th><th>비고</th></tr><tr><td><br></td><td><br></td><td><br></td></tr><tr><td><br></td><td><br></td><td><br></td></tr></table><p><br></p>');
-  else if(c==='tpl'){const T=sedTpl(ed.dataset.tpl||'');if(!T)return;const put=()=>{ed.innerHTML=wkRich(T);sedCount(w);ed.dispatchEvent(new Event('input',{bubbles:true}));};if(!sedParse(ed).length)put();else ask(SDL.lang==='en'?'Replace the body with the template? What you wrote will be removed.':'본문을 기본 틀로 바꿀까요? 지금 쓴 내용은 지워집니다.').then(ok=>{if(ok)put();});return;}
+  else if(c==='tpl'){const T=sedTpl(ed.dataset.tpl||'');if(!T)return;const put=()=>{ed.innerHTML=wkRich(T);sedCount(w);ed.dispatchEvent(new Event('input',{bubbles:true}));};if(!sedParse(ed).length)put();else ask(SDL.lang==='en'?'Replace the body with the template? What you wrote will be removed.':'서식을 불러오시겠습니까? 작성한 본문은 삭제됩니다.').then(ok=>{if(ok)put();});return;}
   sedCount(w);sedTblBar(w);ed.dispatchEvent(new Event('input',{bubbles:true}));}
 /* 표 다루기 */
 function sedTbl(w,c){const ed=w.querySelector('.sedarea'),cell=(sedSel(ed)||{}).closest&&sedSel(ed).closest('td,th');if(!cell||!ed.contains(cell))return;const tb=cell.closest('table'),tr=cell.parentNode,ci=[...tr.children].indexOf(cell),rows=[...tb.querySelectorAll('tr')].filter(r=>r.closest('table')===tb),W=Math.max(...rows.map(r=>r.children.length));

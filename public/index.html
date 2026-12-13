@@ -2601,7 +2601,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
     <button role="tab" data-tab="msg" data-g="msg" id="tabMsg">Garrula<span class="tcnt" id="msgN" hidden></span></button>
     <button role="tab" data-tab="gw" data-g="wk" id="tabGw">홈</button>
     <button role="tab" data-tab="wk" data-g="wk" id="tabWk">결재<span class="tcnt" id="wkN" hidden></span></button>
-    <button role="tab" data-tab="rq" data-g="wk" id="tabRq">기안하기</button>
+    <button role="tab" data-tab="rq" data-g="wk" id="tabRq">기안</button>
     <button role="tab" data-tab="gd" data-g="wk" id="tabGd">사규 · 매뉴얼</button>
     <button role="tab" data-tab="og" data-g="wk" id="tabOg">조직도</button>
     <button role="tab" data-tab="dash" data-g="sal" id="dashBtn">영업 대시보드</button>
@@ -2690,7 +2690,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
   <section class="page" id="pGw" hidden><div class="gwpage" id="gwHome"></div></section>
   <section class="page" id="pGd" hidden>
     <div class="gwlay"><aside class="gwside" id="gdSide"></aside>
-      <div class="gwmain"><div class="gwhd"><h2 id="gdTtl">사규 · 매뉴얼</h2><div class="wkbar"><button class="btn pri" data-gd="new" id="gdNew" hidden>새 쪽</button></div></div><div id="gdList"></div></div>
+      <div class="gwmain"><div class="gwhd"><h2 id="gdTtl">사규 · 매뉴얼</h2><div class="wkbar"><button class="btn pri" data-gd="new" id="gdNew" hidden>등록</button></div></div><div id="gdList"></div></div>
       <div class="gwpv" id="gdPv" hidden></div></div>
   </section>
   <section class="page" id="pOg" hidden>
@@ -2699,12 +2699,12 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
   </section>
   <section class="page" id="pWk" hidden>
     <div class="gwlay"><aside class="gwside" id="gwSide"></aside>
-      <div class="gwmain"><div class="gwhd"><h2 id="gwTtl">처리할 일</h2><span id="wkDate" class="msg"></span><div class="wksum" id="wkSum"></div><div class="wkbar"><button class="btn" data-act="deleg">부재 위임</button><button class="btn" data-act="reload">새로 고침</button></div></div>
+      <div class="gwmain"><div class="gwhd"><h2 id="gwTtl">미결 업무</h2><span id="wkDate" class="msg"></span><div class="wksum" id="wkSum"></div><div class="wkbar"><button class="btn" data-act="deleg">부재 설정</button><button class="btn" data-act="reload">새로 고침</button></div></div>
         <div class="gwtool" id="gwTool" hidden></div><div id="wkMain"></div><div id="gwList" hidden></div></div>
       <div class="gwpv" id="gwPv" hidden></div></div>
   </section>
   <section class="page" id="pRq" hidden>
-    <div class="wkpage"><div class="pghead wkhead"><h2>기안하기</h2><span class="msg">하려는 일을 고르면 필요한 칸만 나옵니다. 결재선은 조직도와 전결 규칙으로 자동으로 정해집니다.</span></div>
+    <div class="wkpage"><div class="pghead wkhead"><h2>기안</h2><span class="msg">양식을 선택하면 해당 입력 항목이 표시됩니다. 결재선은 조직도와 전결 규정에 따라 자동 지정됩니다.</span></div>
       <div id="rqMain"></div></div>
   </section>
   <section class="page" id="pLive" hidden>
@@ -11720,7 +11720,7 @@ function apvDocShow(d,focusMemo){const me=GS.me||{},can=d.can||{},agr=can.act===
   const line=d.steps.map(s=>{const cur=d.st==='run'&&s.no===d.cur;return `<li class="apstp${cur?' cur':''}${s.acts.every(a=>a.st!=='wait')?' fin':''}"><div class="apsh"><b>${s.no}</b><span>${APKIND[s.kind]||s.kind}${s.acts.length>1&&s.kind!=='ref'?(s.rule==='any'?' · 한 명만 처리하면 됨':' · 모두 처리해야 함'):''}</span>${cur?'<em>지금 차례</em>':''}</div>${s.acts.map(a=>`<div class="apsa a-${a.st}"><span class="apsl">${apvActLb(s.kind,a.st)}</span><span class="apsw">${apvWho(a.uid)}${a.by?` <small class="apby">(${esc(apvNm(a.by))} 대신 처리)</small>`:''}${a.memo?`<q>${esc(a.memo)}</q>`:''}</span>${a.t&&a.st!=='wait'&&a.st!=='skip'?`<time>${apvDt(a.t).slice(5)}</time>`:''}</div>`).join('')}</li>`;}).join('');
   const actBox=can.act?`<div class="apact">${can.as?`<p class="msg">${esc(apvNm(can.as))}님의 부재 위임으로 대신 처리합니다 — 기록에는 내 이름이 함께 남습니다.</p>`:''}<label class="fld fgrow"><span>의견(${agr?'반대':'반려'}할 때는 사유 필수)</span><textarea id="apMemo" rows="2" maxlength="500"></textarea></label><div class="mgdf"><span class="msg" id="apMsg"></span><button class="btn" id="apRej">${agr?'반대':'반려'}</button><button class="btn pri" id="apOk">${agr?'동의':'승인'}</button></div></div>`:'';
   const foot=`${d.blocked?'<p class="msg apwarn">지금 차례인 결재자가 삭제됐거나 조회 전용이 되어 진행할 수 없습니다. 회수한 뒤 결재선을 고쳐 다시 올려 주세요.</p>':''}<div class="mgdf">${d.prev&&d.by===me.id?`<button class="btn" id="apPrev">앞 문서 보기</button>`:''}${can.wd?'<button class="btn" id="apWd">회수</button>':''}${can.redo?'<button class="btn pri" id="apRedo">고쳐서 다시 올리기</button>':''}<button class="btn" id="apPrn">인쇄</button><button class="btn" id="apX">닫기</button></div>`;
-  msgDlg(`${d.fnm} · ${d.no}`,`<div class="apdoc"><div class="apdh">${apvChip(d.st)}<h3>${esc(d.ttl)}</h3></div><p class="apmeta">기안 ${apvWho(d.by)}${d.dept&&!(apvU(d.by)||{}).dept?' · '+esc(d.dept):''} · ${apvDt(d.t)}</p><table class="apfld">${flds}</table><h4>결재선</h4><ol class="apline">${line}</ol>${actBox}${foot}</div>`,el=>{
+  msgDlg(`${d.fnm} · ${d.no}`,`<div class="apdoc"><div class="apdh">${apvChip(d.st)}<h3>${esc(d.ttl)}</h3></div><p class="apmeta">기안 ${apvWho(d.by)}${d.dept&&!(apvU(d.by)||{}).dept?' · '+esc(d.dept):''} · ${apvDt(d.t)}</p><table class="apfld">${flds}</table>${d.doc&&d.doc.b&&d.doc.b.length?`<h4>본문</h4><div class="wkdoc">${wkRich(d.doc)}</div>`:''}<h4>결재선</h4><ol class="apline">${line}</ol>${actBox}${foot}</div>`,el=>{
     const go=async act=>{const memo=el.querySelector('#apMemo').value.trim(),m=el.querySelector('#apMsg');if(act==='rej'&&!memo){m.textContent=(agr?'반대':'반려')+' 사유를 적어 주세요.';el.querySelector('#apMemo').focus();return;}
       el.querySelectorAll('#apOk,#apRej').forEach(b=>b.disabled=true);const r=await gApi('POST',`apv/docs/${gE(d.id)}/act`,{act,memo,as:can.as||'',no:d.cur==null?'':d.cur});
       if(!r.ok){m.textContent=r.err||'처리하지 못했습니다.';el.querySelectorAll('#apOk,#apRej').forEach(b=>b.disabled=false);if(r.status===409)apvDocDlg(d.id);return;}noticeMsg('처리했습니다.');apvDocShow(r.doc);apvAfter();};
@@ -11734,7 +11734,7 @@ function apvPplList(skip){const m=new Map();GS.users.filter(p=>!skip.includes(p.
 async function apvNewDlg(prev){if(!GS.on)return;if(GS.me&&GS.me.role==='V'){noticeMsg('조회 권한으로는 결재 문서를 올릴 수 없습니다.',1);return;}
   const r=await gApi('GET','apv/forms');if(!r.ok){noticeMsg(r.err||'양식을 불러오지 못했습니다.',1);return;}AP.forms=r.forms||[];if(!AP.forms.length){noticeMsg('쓸 수 있는 양식이 없습니다. 관리자에게 알려 주세요.',1);return;}
   const S={form:(prev&&AP.forms.find(f=>f.id===prev.form)||AP.forms[0]).id,line:null,custom:false,auto:null,jeon:0,tm:0,seq:0};
-  msgDlg(prev?'고쳐서 다시 올리기':'새 결재 문서',`<div class="apnew"><div class="aphd"><label class="fld"><span>양식</span><select id="anF">${AP.forms.map(f=>`<option value="${esc(f.id)}"${f.id===S.form?' selected':''}>${esc(f.nm)}</option>`).join('')}</select></label><label class="fld fgrow"><span>제목</span><input id="anT" maxlength="80" value="${esc(prev?prev.ttl:'')}"></label></div><div id="anB" class="apflds"></div><h4>결재선</h4><div id="anL" class="apnl"></div><div class="mgdf"><span class="msg" id="anM"></span><button class="btn" id="anX">취소</button><button class="btn pri" id="anGo">올리기</button></div></div>`,el=>{
+  msgDlg(prev?'재기안':'새 결재 문서',`<div class="apnew"><div class="aphd"><label class="fld"><span>양식</span><select id="anF">${AP.forms.map(f=>`<option value="${esc(f.id)}"${f.id===S.form?' selected':''}>${esc(f.nm)}</option>`).join('')}</select></label><label class="fld fgrow"><span>제목</span><input id="anT" maxlength="80" value="${esc(prev?prev.ttl:'')}"></label></div><div id="anB" class="apflds"></div><h4>결재선</h4><div id="anL" class="apnl"></div><div class="mgdf"><span class="msg" id="anM"></span><button class="btn" id="anX">취소</button><button class="btn pri" id="anGo">올리기</button></div></div>`,el=>{
     const form=()=>AP.forms.find(f=>f.id===S.form),spec=()=>form().spec||{fields:[]};
     const vals=()=>{const o={};(spec().fields||[]).forEach(f=>{const i=el.querySelector(`[data-k="${f.k}"]`);if(i)o[f.k]=f.type==='num'?i.value.trim():i.value;   /* 숫자 칸은 입력한 글 그대로 보내 서버가 같은 규칙으로 확인(화면에서 수치를 바꾸지 않음) */});return o;};
     const drawB=()=>{const pv=prev&&prev.form===S.form?prev.body||{}:{};el.querySelector('#anB').innerHTML=(spec().fields||[]).map(f=>{const v=pv[f.k]==null?'':pv[f.k],lb=`<span>${esc(f.label)}${f.req?' <i class="apreq">필수</i>':''}</span>`,a=`data-k="${esc(f.k)}"`;
@@ -11840,59 +11840,59 @@ function wkRich(body){const B=body&&Array.isArray(body.b)?body.b:[];return B.map
 const wkRow=(tag,title,meta,btns,key)=>`<div class="wkrow"${key?` data-k="${esc(key)}"`:''}><div class="wkm"><b>${tag?`<span class="wktag">${esc(tag)}</span>`:''}${title}</b><small>${meta}</small></div><div class="wka">${btns}</div></div>`;
 const wkBtn=(act,id,label,pri,extra)=>`<button class="btn${pri?' pri':''}" data-act="${act}" data-id="${esc(id)}"${extra||''}>${label}</button>`;
 function wkItems(d){const now=Date.now(),H=3600e3,docT=x=>`${esc(x.fnm)} — ${esc(x.ttl)}`,L=[];
-  for(const x of d.apv)L.push({sec:'apv',urg:now-x.u>24*H?'하루 넘게 기다림':'',key:'apv:'+x.id,html:(u)=>wkRow(u,docT(x),`기안 ${wkWho(x.by)}${wkDept(x.by)} · ${esc(x.no)} · ${wkAgo(x.u)}`,wkBtn('open',x.id,'열고 처리',1))});
+  for(const x of d.apv)L.push({sec:'apv',urg:now-x.u>24*H?'24시간 경과':'',key:'apv:'+x.id,html:(u)=>wkRow(u,docT(x),`기안 ${wkWho(x.by)}${wkDept(x.by)} · ${esc(x.no)} · ${wkAgo(x.u)}`,wkBtn('open',x.id,'결재',1))});
   for(const x of d.recv)L.push({sec:'recv',urg:x.rst==='new'&&now-x.at>24*H?'접수 대기':'',key:'recv:'+x.rid,html:(u)=>wkRow(u,docT(x),x.rst==='new'?`${esc(x.rdept)} 수신 · 기안 ${wkWho(x.by)}${wkDept(x.by)} · ${wkAgo(x.at)}`:`내가 담당 · ${esc(x.rdept)} · ${esc(x.no)}`,
-    x.rst==='new'?wkBtn('open',x.id,'열기')+wkBtn('rAcc',x.rid,'접수',1)+wkBtn('rBack',x.rid,'반송'):wkBtn('open',x.id,'열기')+wkBtn('rDone',x.rid,'처리 완료',1))});
-  for(const x of d.post)L.push({sec:'post',key:'post:'+x.id,html:(u)=>wkRow(u,docT(x),`부재 중 ${wkWho(x.by2)}님이 대신 처리 · ${wkAgo(x.at)}`,wkBtn('open',x.id,'열기')+wkBtn('postOk',x.id,'확인',1))});
-  for(const x of d.circ)L.push({sec:'circ',key:'circ:'+x.id,html:(u)=>wkRow(u,docT(x),`${wkWho(x.from)}님이 회람${wkDept(x.from)} · ${wkAgo(x.at)}`,wkBtn('circ',x.id,'읽기',1))});
-  for(const x of d.doc)L.push({sec:'doc',key:'doc:'+x.id,html:(u)=>wkRow(u,`${esc(x.space)} — ${esc(x.ttl)}`,`${x.rev}판 · ${x.rev>1?'개정':'제정'} ${wkAgo(x.at)}`,wkBtn('doc',x.id,'읽고 확인',1))});
-  for(const x of d.ack)L.push({sec:'ack',urg:x.st==='cancel'?'취소됨':x.s-now<48*H?'곧 시작':'',key:'ack:'+x.id,html:(u)=>wkRow(u,`${x.st==='cancel'?'[취소] ':''}${esc(x.code||'근무')} · ${esc(x.pos)}`,wkSpan(x.s,x.e),wkBtn('ack',x.id,'확인',1))});
-  for(const x of d.swap)L.push({sec:'swap',urg:x.a&&x.a.s-now<72*H?'곧 시작':'',key:'swap:'+x.id,html:(u)=>wkRow(u,`${wkWho(x.from)}님의 교대 요청`,`${x.a?esc(x.a.code)+' '+wkT(x.a.s):''}${x.b?' ↔ 내 근무 '+esc(x.b.code)+' '+wkT(x.b.s):' — 넘겨받기'}${x.why?' · '+esc(x.why):''}`,wkBtn('swOk',x.id,'수락',1)+wkBtn('swNo',x.id,'거절'))});
+    x.rst==='new'?wkBtn('open',x.id,'보기')+wkBtn('rAcc',x.rid,'접수',1)+wkBtn('rBack',x.rid,'반송'):wkBtn('open',x.id,'보기')+wkBtn('rDone',x.rid,'처리 완료',1))});
+  for(const x of d.post)L.push({sec:'post',key:'post:'+x.id,html:(u)=>wkRow(u,docT(x),`${wkWho(x.by2)}님 대결 처리 · ${wkAgo(x.at)}`,wkBtn('open',x.id,'보기')+wkBtn('postOk',x.id,'후결 확인',1))});
+  for(const x of d.circ)L.push({sec:'circ',key:'circ:'+x.id,html:(u)=>wkRow(u,docT(x),`회람 ${wkWho(x.from)}${wkDept(x.from)} · ${wkAgo(x.at)}`,wkBtn('circ',x.id,'열람',1))});
+  for(const x of d.doc)L.push({sec:'doc',key:'doc:'+x.id,html:(u)=>wkRow(u,`${esc(x.space)} — ${esc(x.ttl)}`,`${x.rev}판 · ${x.rev>1?'개정':'제정'} ${wkAgo(x.at)}`,wkBtn('doc',x.id,'열람 확인',1))});
+  for(const x of d.ack)L.push({sec:'ack',urg:x.st==='cancel'?'취소됨':x.s-now<48*H?'곧 시작':'',key:'ack:'+x.id,html:(u)=>wkRow(u,`${x.st==='cancel'?'[취소] ':''}${esc(x.code||'근무')} · ${esc(x.pos)}`,wkSpan(x.s,x.e),wkBtn('ack',x.id,'수령 확인',1))});
+  for(const x of d.swap)L.push({sec:'swap',urg:x.a&&x.a.s-now<72*H?'곧 시작':'',key:'swap:'+x.id,html:(u)=>wkRow(u,`근무 교대 요청 — ${wkWho(x.from)}`,`${x.a?esc(x.a.code)+' '+wkT(x.a.s):''}${x.b?' ↔ 내 근무 '+esc(x.b.code)+' '+wkT(x.b.s):' — 근무 인수'}${x.why?' · '+esc(x.why):''}`,wkBtn('swOk',x.id,'수락',1)+wkBtn('swNo',x.id,'거절'))});
   for(const x of d.res||[])L.push({sec:'res',urg:x.s-now<24*H?'곧 시작':'',key:'res:'+x.id,html:(u)=>wkRow(u,`${esc(x.nm)} — ${esc(x.ttl)}`,`${wkWho(x.uid)}${wkDept(x.uid)} · ${wkSpan(x.s,x.e)}`,wkBtn('resOk',x.id,'승인',1)+wkBtn('resNo',x.id,'반려'))});   // 판 15: 내가 승인할 자원 예약
-  if(d.acl)L.push({sec:'acl',key:'acl',html:(u)=>wkRow(u,`급여 권한 승인 요청 ${d.acl}건`,'급여 담당 책임자의 승인을 기다리는 권한 요청',wkBtn('adm','','관리자 화면',1))});
+  if(d.acl)L.push({sec:'acl',key:'acl',html:(u)=>wkRow(u,`급여 권한 승인 요청 ${d.acl}건`,'급여 담당 책임자 승인 대기',wkBtn('adm','','관리자 화면',1))});
   return L;}
-const WKSEC=[['apv','결재할 문서'],['recv','수신 문서'],['post','사후 보고'],['circ','회람'],['doc','확인할 문서'],['ack','스케줄 수령 확인'],['swap','교대 요청'],['res','자원 예약 승인'],['acl','권한 승인']];
+const WKSEC=[['apv','결재 대기'],['recv','수신 문서'],['post','후결'],['circ','회람'],['doc','열람 확인'],['ack','근무 스케줄 수령 확인'],['swap','근무 교대 요청'],['res','자원 예약 승인'],['acl','권한 승인']];
 function wkRender(){const box=$('wkMain');if(!box)return;const tday=$('wkDate');if(tday)tday.textContent=wkT(Date.now()).slice(0,9);
-  if(!GS.on){box.innerHTML=`<div class="wksec"><div class="wkempty">업무 화면(할 일 · 결재 · 인사 · 스케줄 · 급여 · 문서)은 Garrula 계정으로 로그인해야 쓸 수 있습니다.<br><br><button class="btn pri" data-act="login">Garrula에서 로그인</button></div></div>`;$('wkSum').innerHTML='';return;}
+  if(!GS.on){box.innerHTML=`<div class="wksec"><div class="wkempty">그룹웨어는 Garrula 계정으로 로그인한 후 이용할 수 있습니다.<br><br><button class="btn pri" data-act="login">Garrula 로그인</button></div></div>`;$('wkSum').innerHTML='';return;}
   if(WK.err&&!WK.d){box.innerHTML=`<div class="wksec"><div class="wkempty">${esc(WK.err)}<br><br><button class="btn" data-act="reload">다시 불러오기</button></div></div>`;return;}
   if(!WK.d){box.innerHTML=`<div class="wksec"><div class="wkempty">불러오는 중…</div></div>`;return;}
   const L=wkItems(WK.d),U=L.filter(x=>x.urg),N={};L.forEach(x=>N[x.sec]=(N[x.sec]||0)+1);
-  $('wkSum').innerHTML=L.length?`${U.length?`<span class="wkpill urg">먼저 처리 ${U.length}</span>`:''}<span class="wkpill">전체 ${L.length}</span>`:'';
-  if(!L.length){box.innerHTML=`<div class="wksec"><div class="wkempty"><b>처리할 일이 없습니다.</b><br>결재 · 회람 · 수신 문서 · 확인할 문서 · 스케줄 공지가 오면 여기에 모입니다.</div></div>`;return;}
-  let h='';if(U.length)h+=`<section class="wksec urg"><h3>먼저 처리할 것 <span class="wkn">${U.length}</span></h3>${U.map(x=>x.html(x.urg)).join('')}</section>`;
+  $('wkSum').innerHTML=L.length?`${U.length?`<span class="wkpill urg">긴급 ${U.length}</span>`:''}<span class="wkpill">전체 ${L.length}</span>`:'';
+  if(!L.length){box.innerHTML=`<div class="wksec"><div class="wkempty"><b>미결 업무가 없습니다.</b><br>결재 · 회람 · 수신 문서 · 열람 확인 · 근무 스케줄 공지가 이곳에 표시됩니다.</div></div>`;return;}
+  let h='';if(U.length)h+=`<section class="wksec urg"><h3>긴급 <span class="wkn">${U.length}</span></h3>${U.map(x=>x.html(x.urg)).join('')}</section>`;
   for(const [k,nm] of WKSEC){const R=L.filter(x=>x.sec===k&&!x.urg);if(!R.length)continue;
-    h+=`<section class="wksec"><h3>${nm} <span class="wkn">${N[k]}</span>${k==='ack'&&WK.d.ack.length>1?wkBtn('ackAll','','모두 확인'):''}</h3>${R.map(x=>x.html('')).join('')}</section>`;}
+    h+=`<section class="wksec"><h3>${nm} <span class="wkn">${N[k]}</span>${k==='ack'&&WK.d.ack.length>1?wkBtn('ackAll','','일괄 수령 확인'):''}</h3>${R.map(x=>x.html('')).join('')}</section>`;}
   box.innerHTML=h;}
 /* 동작 */
 async function wkDo(r,okMsg){if(!r.ok){noticeMsg(r.err||'처리하지 못했습니다.',1);return false;}if(okMsg)noticeMsg(okMsg);msgDlgX();await wkLoad();return true;}
 function wkPickDlg(x){const M=x.mem||[],me=GS.me||{};let pick=M.some(p=>p.id===me.id)?me.id:(M[0]||{}).id||'';
-  msgDlg('수신 문서 접수',`<p><b>${esc(x.fnm)} — ${esc(x.ttl)}</b><br><small class="msg">${esc(x.rdept)} 수신 · ${esc(x.no)}</small></p><p class="msg">담당자를 골라 접수합니다. 담당자는 문서를 읽고 처리 완료를 누릅니다.</p>
+  msgDlg('수신 문서 접수',`<p><b>${esc(x.fnm)} — ${esc(x.ttl)}</b><br><small class="msg">${esc(x.rdept)} 수신 · ${esc(x.no)}</small></p><p class="msg">담당자를 지정하여 접수합니다. 담당자는 문서 확인 후 처리 완료합니다.</p>
     <div class="wkchips" id="wkPk">${M.map(p=>`<button class="wkpick" data-id="${esc(p.id)}" aria-pressed="${p.id===pick}">${esc(p.nm)}${p.ttl?` <small>${esc(p.ttl)}</small>`:''}</button>`).join('')||'<span class="msg">부서원이 없습니다.</span>'}</div>
-    <label class="fld fgrow"><span>메모(선택)</span><input id="wkMemo" maxlength="200" placeholder="담당자에게 남길 말"></label><div class="mgdf"><button class="btn pri" id="wkGo"${M.length?'':' disabled'}>접수</button></div>`,el=>{
+    <label class="fld fgrow"><span>메모(선택)</span><input id="wkMemo" maxlength="200" placeholder="담당자 전달 사항"></label><div class="mgdf"><button class="btn pri" id="wkGo"${M.length?'':' disabled'}>접수</button></div>`,el=>{
     el.querySelector('#wkPk').addEventListener('click',e=>{const b=e.target.closest('.wkpick');if(!b)return;pick=b.dataset.id;el.querySelectorAll('.wkpick').forEach(c=>c.setAttribute('aria-pressed',String(c===b)));});
-    el.querySelector('#wkGo').addEventListener('click',async()=>wkDo(await gApi('POST',`gw/recv/${gE(x.rid)}/accept`,{owner:pick,memo:el.querySelector('#wkMemo').value}),'접수했습니다.'));});}
+    el.querySelector('#wkGo').addEventListener('click',async()=>wkDo(await gApi('POST',`gw/recv/${gE(x.rid)}/accept`,{owner:pick,memo:el.querySelector('#wkMemo').value}),'접수되었습니다.'));});}
 function wkMemoDlg(title,lead,label,btn,need,go){msgDlg(title,`<p class="msg">${lead}</p><label class="fld fgrow"><span>${label}</span><input id="wkMemo" maxlength="200"></label><div class="mgdf"><span class="msg" id="wkM"></span><button class="btn pri" id="wkGo">${btn}</button></div>`,el=>{
-  el.querySelector('#wkGo').addEventListener('click',async()=>{const v=el.querySelector('#wkMemo').value.trim();if(need&&v.length<2){el.querySelector('#wkM').textContent='두 글자 이상 적어 주세요.';return;}await go(v);});});}
+  el.querySelector('#wkGo').addEventListener('click',async()=>{const v=el.querySelector('#wkMemo').value.trim();if(need&&v.length<2){el.querySelector('#wkM').textContent='2자 이상 입력하십시오.';return;}await go(v);});});}
 async function wkDocDlg(id){const r=await gApi('GET','doc/pages/'+gE(id));if(!r.ok){noticeMsg(r.err||'문서를 열지 못했습니다.',1);return;}const p=r.page,F=r.files||[];
   msgDlg(p.ttl,`<p class="msg">${p.rev}판${p.note?' · '+esc(p.note):''}${p.pubT?' · '+wkT(p.pubT):''}</p><div class="wkdoc">${wkRich(p.body)}</div>
-    ${F.length?`<h4>첨부</h4><ul class="wkfiles">${F.map(f=>`<li>${r.can.dl?`<button class="btn sm" data-f="${esc(f.id)}">${esc(f.nm)}</button>`:esc(f.nm)+' <small class="msg">(내려받기 금지)</small>'} <small class="msg">${Math.max(1,Math.round(f.size/1024))} KB</small></li>`).join('')}</ul>`:''}
-    <div class="mgdf">${r.can.ack?'<button class="btn pri" id="wkAck">읽고 확인했습니다</button>':'<span class="msg">확인을 마친 문서입니다.</span>'}</div>`,el=>{
-    el.querySelectorAll('[data-f]').forEach(b=>b.addEventListener('click',async()=>{const x=await gApi('POST',`doc/pages/${gE(id)}/dl/${gE(b.dataset.f)}`);if(!x.ok){noticeMsg(x.err||'내려받지 못했습니다.',1);return;}location.href='/api/g/'+x.url;}));
-    const a=el.querySelector('#wkAck');if(a)a.addEventListener('click',async()=>wkDo(await gApi('POST',`doc/pages/${gE(id)}/ack`),'확인했습니다.'));});}
+    ${F.length?`<h4>첨부</h4><ul class="wkfiles">${F.map(f=>`<li>${r.can.dl?`<button class="btn sm" data-f="${esc(f.id)}">${esc(f.nm)}</button>`:esc(f.nm)+' <small class="msg">(다운로드 제한)</small>'} <small class="msg">${Math.max(1,Math.round(f.size/1024))} KB</small></li>`).join('')}</ul>`:''}
+    <div class="mgdf">${r.can.ack?'<button class="btn pri" id="wkAck">열람 확인</button>':'<span class="msg">열람 확인이 완료된 문서입니다.</span>'}</div>`,el=>{
+    el.querySelectorAll('[data-f]').forEach(b=>b.addEventListener('click',async()=>{const x=await gApi('POST',`doc/pages/${gE(id)}/dl/${gE(b.dataset.f)}`);if(!x.ok){noticeMsg(x.err||'다운로드하지 못했습니다.',1);return;}location.href='/api/g/'+x.url;}));
+    const a=el.querySelector('#wkAck');if(a)a.addEventListener('click',async()=>wkDo(await gApi('POST',`doc/pages/${gE(id)}/ack`),'확인되었습니다.'));});}
 async function wkAct(b){const act=b.dataset.act,id=b.dataset.id||'',d=WK.d||{};
   if(act==='login'){go('msg');return;}if(act==='new'){go('rq');return;}if(act==='deleg'){if(GS.on)apvDelegDlg();else go('msg');return;}if(act==='reload'){wkLoad();return;}if(act==='adm'){go('adm');return;}
   if(act==='open'){apvDocDlg(id);return;}
   if(act==='circ'){await apvDocDlg(id);await gApi('GET','gw/docs/'+gE(id));wkLoad();return;}   // 회람은 열면 읽음
   if(act==='doc'){wkDocDlg(id);return;}
-  if(act==='postOk'){wkDo(await gApi('POST',`gw/docs/${gE(id)}/post`),'사후 보고를 확인했습니다.');return;}
+  if(act==='postOk'){wkDo(await gApi('POST',`gw/docs/${gE(id)}/post`),'후결 확인되었습니다.');return;}
   if(act==='rAcc'){const x=(d.recv||[]).find(r=>r.rid===id);if(x)wkPickDlg(x);return;}
-  if(act==='rBack'){wkMemoDlg('수신 문서 반송','우리 부서 소관이 아니면 사유와 함께 돌려보냅니다. 기안자에게 알림이 갑니다.','반송 사유','반송',1,async v=>wkDo(await gApi('POST',`gw/recv/${gE(id)}/back`,{memo:v}),'반송했습니다.'));return;}
-  if(act==='rDone'){wkMemoDlg('처리 완료','처리 결과를 짧게 남기면 기안자에게 함께 전달됩니다.','처리 결과(선택)','처리 완료',0,async v=>wkDo(await gApi('POST',`gw/recv/${gE(id)}/done`,{memo:v}),'처리 완료로 바꿨습니다.'));return;}
-  if(act==='ack'||act==='ackAll'){const ids=act==='ack'?[id]:(d.ack||[]).map(x=>x.id);wkDo(await gApi('POST','crew/ack',{ids}),ids.length>1?`근무 ${ids.length}건을 확인했습니다.`:'확인했습니다.');return;}
-  if(act==='resOk'){wkDo(await gApi('POST',`res/books/${gE(id)}/ok`,{}),'예약을 승인했습니다.');return;}
-  if(act==='resNo'){wkMemoDlg('자원 예약 반려','반려 사유를 적으면 예약한 사람에게 함께 전달됩니다.','반려 사유','반려',1,async v=>wkDo(await gApi('POST',`res/books/${gE(id)}/rej`,{memo:v}),'반려했습니다.'));return;}
-  if(act==='swOk'){if(!await ask('교대 요청을 수락할까요?\n스케줄 담당이 승인하면 근무가 바뀝니다.'))return;wkDo(await gApi('POST',`crew/swaps/${gE(id)}/accept`),'수락했습니다. 스케줄 담당의 승인을 기다립니다.');return;}
-  if(act==='swNo'){if(!await ask('교대 요청을 거절할까요?'))return;wkDo(await gApi('POST',`crew/swaps/${gE(id)}/decline`),'거절했습니다.');return;}}
+  if(act==='rBack'){wkMemoDlg('수신 문서 반송','소관 부서가 아닌 경우 사유를 입력하여 반송합니다. 기안자에게 통보됩니다.','반송 사유','반송',1,async v=>wkDo(await gApi('POST',`gw/recv/${gE(id)}/back`,{memo:v}),'반송되었습니다.'));return;}
+  if(act==='rDone'){wkMemoDlg('처리 완료','처리 결과를 입력하면 기안자에게 함께 통보됩니다.','처리 결과(선택)','처리 완료',0,async v=>wkDo(await gApi('POST',`gw/recv/${gE(id)}/done`,{memo:v}),'처리 완료되었습니다.'));return;}
+  if(act==='ack'||act==='ackAll'){const ids=act==='ack'?[id]:(d.ack||[]).map(x=>x.id);wkDo(await gApi('POST','crew/ack',{ids}),ids.length>1?`근무 ${ids.length}건을 확인했습니다.`:'확인되었습니다.');return;}
+  if(act==='resOk'){wkDo(await gApi('POST',`res/books/${gE(id)}/ok`,{}),'예약이 승인되었습니다.');return;}
+  if(act==='resNo'){wkMemoDlg('자원 예약 반려','반려 사유는 예약자에게 통보됩니다.','반려 사유','반려',1,async v=>wkDo(await gApi('POST',`res/books/${gE(id)}/rej`,{memo:v}),'반려되었습니다.'));return;}
+  if(act==='swOk'){if(!await ask('근무 교대 요청을 수락하시겠습니까?\n스케줄 담당자 승인 후 근무가 변경됩니다.'))return;wkDo(await gApi('POST',`crew/swaps/${gE(id)}/accept`),'수락되었습니다. 스케줄 담당자 승인 대기 중입니다.');return;}
+  if(act==='swNo'){if(!await ask('근무 교대 요청을 거절하시겠습니까?'))return;wkDo(await gApi('POST',`crew/swaps/${gE(id)}/decline`),'거절되었습니다.');return;}}
 document.addEventListener('click',e=>{const b=e.target.closest('#pWk [data-act]');if(b)wkAct(b);});
 /* 메신저 창(결재 문서 · 문서 읽기에 씀)은 Garrula 화면 안에 있어, 다른 화면에서 열면 보이지 않음 → 문서 맨 아래로 옮겨 어느 화면에서나 보이게(모양 · 동작은 그대로) */
 {const mg=$('mgDlg');if(mg&&mg.parentNode!==document.body)document.body.appendChild(mg);}
@@ -11906,15 +11906,25 @@ const SDL={lang:(()=>{try{return localStorage.getItem('sdLang')==='en'?'en':'ko'
 const TX={ko:{
   'ed.mode.ed':'편집기','ed.mode.html':'HTML','ed.mode.txt':'텍스트','ed.undo':'되돌리기','ed.redo':'다시 하기',
   'ed.p':'본문','ed.h1':'제목 1','ed.h2':'제목 2','ed.h3':'제목 3','ed.b':'굵게','ed.i':'기울임','ed.u':'밑줄','ed.s':'취소선',
-  'ed.sm':'작은 글자','ed.lg':'큰 글자','ed.c0':'기본 색','ed.cR':'빨강','ed.cB':'파랑','ed.cG':'초록','ed.cO':'주황','ed.cM':'회색','ed.hl':'형광','ed.hl0':'형광 지우기','ed.clr':'서식 지우기',
+  'ed.sm':'작은 글자','ed.lg':'큰 글자','ed.c0':'기본 색','ed.cR':'빨강','ed.cB':'파랑','ed.cG':'초록','ed.cO':'주황','ed.cM':'회색','ed.hl':'형광','ed.hl0':'형광 해제','ed.clr':'서식 해제',
   'ed.al':'왼쪽 맞춤','ed.ac':'가운데 맞춤','ed.ar':'오른쪽 맞춤','ed.aj':'양쪽 맞춤','ed.ul':'글머리 목록','ed.ol':'번호 목록','ed.in':'들여쓰기','ed.out':'내어쓰기',
-  'ed.tbl':'표','ed.hr':'구분선','ed.full':'전체 화면','ed.full0':'전체 화면 닫기','ed.tpl':'기본 틀',
-  'ed.t.ra':'위에 줄','ed.t.rb':'아래에 줄','ed.t.cl':'왼쪽에 칸','ed.t.cr':'오른쪽에 칸','ed.t.dr':'줄 빼기','ed.t.dc':'칸 빼기','ed.t.hd':'머리글 줄','ed.t.del':'표 빼기','ed.t.lb':'표',
-  'ed.n':'{0}자','ed.max':'본문이 너무 깁니다(4만 자까지)','ed.htmlHint':'HTML을 고친 뒤 「편집기」를 누르면 정해진 서식으로 정리됩니다. 스크립트 · 그림 · 낯선 서식은 버려집니다.',
-  'ed.txtHint':'# 제목 · - 글머리 · 1. 번호(앞에 빈칸 두 개마다 한 단계) · | 표 | · --- 구분선','ed.tblMax':'표는 12칸 × 60줄까지입니다.',
+  'ed.tbl':'표','ed.hr':'구분선','ed.full':'전체 화면','ed.full0':'전체 화면 닫기','ed.tpl':'서식 불러오기',
+  'ed.t.ra':'위 행 추가','ed.t.rb':'아래 행 추가','ed.t.cl':'왼쪽 열 추가','ed.t.cr':'오른쪽 열 추가','ed.t.dr':'행 삭제','ed.t.dc':'열 삭제','ed.t.hd':'머리글 행','ed.t.del':'표 삭제','ed.t.lb':'표',
+  'ed.n':'{0}자','ed.max':'본문은 40,000자까지 입력할 수 있습니다','ed.htmlHint':'HTML 수정 후 「편집기」를 누르면 허용된 서식으로 정리됩니다. 스크립트 · 이미지 · 지원하지 않는 서식은 제외됩니다.',
+  'ed.txtHint':'# 제목 · - 글머리 기호 · 1. 번호(공백 2칸마다 1단계) · | 표 | · --- 구분선','ed.tblMax':'표는 최대 12열 × 60행입니다.',
   'tpl.pum':[['h2','1. 품의 목적'],['p',''],['h2','2. 추진 내용'],['ol',['','']],['h2','3. 소요 예산'],['p','아래 내역 표와 같습니다.'],['h2','4. 기대 효과'],['p',''],['h2','5. 붙임'],['p','']],
   'tpl.gian':[['p','1. 관련: '],['p','2. 위 호와 관련하여 아래와 같이 시행하고자 하오니 검토 후 재가하여 주시기 바랍니다.'],['ol',['','']],['p',''],['p','붙임  1부.  끝.']],
-  'tpl.sihang':[['p','1. 귀사의 무궁한 발전을 기원합니다.'],['p','2. '],['ol',['','']],['p',''],['p','붙임  1부.  끝.']]
+  'tpl.sihang':[['p','1. 귀사의 무궁한 발전을 기원합니다.'],['p','2. '],['ol',['','']],['p',''],['p','붙임  1부.  끝.']],
+  'tpl.f_minutes':[['h2','1. 안건'],['ol',['','']],['h2','2. 논의 내용'],['p',''],['h2','3. 결정 사항'],['ol',['']],['h2','4. 후속 조치(담당 · 기한)'],['ul',['']]],
+  'tpl.f_report':[['h2','1. 개요'],['p',''],['h2','2. 추진 실적'],['ul',['','']],['h2','3. 문제점 및 대책'],['p',''],['h2','4. 향후 계획'],['p','']],
+  'tpl.f_result':[['h2','1. 개요'],['p',''],['h2','2. 추진 결과'],['ul',['','']],['h2','3. 성과 및 시사점'],['p','']],
+  'tpl.f_coop':[['p','1. 관련: '],['p','2. 아래와 같이 업무 협조를 요청하오니 협조하여 주시기 바랍니다.'],['h3','가. 협조 내용'],['p',''],['h3','나. 회신 방법'],['p',''],['p','끝.']],
+  'tpl.f_tripd':[['h2','1. 출장 목적'],['p',''],['h2','2. 출장 일정'],['ol',['','']],['h2','3. 동행자'],['p','']],
+  'tpl.f_tripi':[['h2','1. 출장 목적'],['p',''],['h2','2. 출장 일정(현지 시각)'],['ol',['','']],['h2','3. 방문처 · 면담자'],['ul',['']],['h2','4. 동행자'],['p','']],
+  'tpl.f_triprep':[['h2','1. 출장 개요'],['p',''],['h2','2. 주요 활동'],['ol',['','']],['h2','3. 결과 및 후속 조치'],['p','']],
+  'tpl.f_safety':[['h2','1. 발생 개요(일시 · 장소 · 관련 편명)'],['p',''],['h2','2. 발생 경위'],['p',''],['h2','3. 원인(추정)'],['p',''],['h2','4. 재발 방지 제안'],['p','']],
+  'tpl.f_hire':[['h2','1. 채용 사유'],['p',''],['h2','2. 담당 업무'],['ul',['']],['h2','3. 자격 요건'],['ul',['','']],['h2','4. 우대 사항'],['ul',['']]],
+  'tpl.f_promo':[['h2','1. 목적'],['p',''],['h2','2. 집행 계획(매체 · 기간 · 대상)'],['ul',['','']],['h2','3. 기대 효과(예상 판매 · 탑승률)'],['p','']]
 },en:{
   'ed.mode.ed':'Editor','ed.mode.html':'HTML','ed.mode.txt':'Text','ed.undo':'Undo','ed.redo':'Redo',
   'ed.p':'Body','ed.h1':'Heading 1','ed.h2':'Heading 2','ed.h3':'Heading 3','ed.b':'Bold','ed.i':'Italic','ed.u':'Underline','ed.s':'Strikethrough',
@@ -12022,7 +12032,7 @@ function sedCmd(w,c){const ed=w.querySelector('.sedarea');if(c==='full'){const o
   else if(c==='in'||c==='out'){const b=sedBlk(ed,sedSel(ed));if(b&&b.nodeName==='LI'){ex(c==='in'?'indent':'outdent');}else if(b&&/^(P|DIV)$/.test(b.nodeName)){const m=(b.className.match(/\bind([1-4])\b/)||[0,0])[1]*1,n=Math.max(0,Math.min(4,m+(c==='in'?1:-1)));b.classList.remove('ind1','ind2','ind3','ind4');if(n)b.classList.add('ind'+n);b.style.marginLeft='';}}
   else if(c==='hr')ex('insertHorizontalRule');
   else if(c==='tbl')ex('insertHTML',SDL.lang==='en'?'<table><tr><th>Item</th><th>Details</th><th>Note</th></tr><tr><td><br></td><td><br></td><td><br></td></tr><tr><td><br></td><td><br></td><td><br></td></tr></table><p><br></p>':'<table><tr><th>구분</th><th>내용</th><th>비고</th></tr><tr><td><br></td><td><br></td><td><br></td></tr><tr><td><br></td><td><br></td><td><br></td></tr></table><p><br></p>');
-  else if(c==='tpl'){const T=sedTpl(ed.dataset.tpl||'');if(!T)return;const put=()=>{ed.innerHTML=wkRich(T);sedCount(w);ed.dispatchEvent(new Event('input',{bubbles:true}));};if(!sedParse(ed).length)put();else ask(SDL.lang==='en'?'Replace the body with the template? What you wrote will be removed.':'본문을 기본 틀로 바꿀까요? 지금 쓴 내용은 지워집니다.').then(ok=>{if(ok)put();});return;}
+  else if(c==='tpl'){const T=sedTpl(ed.dataset.tpl||'');if(!T)return;const put=()=>{ed.innerHTML=wkRich(T);sedCount(w);ed.dispatchEvent(new Event('input',{bubbles:true}));};if(!sedParse(ed).length)put();else ask(SDL.lang==='en'?'Replace the body with the template? What you wrote will be removed.':'서식을 불러오시겠습니까? 작성한 본문은 삭제됩니다.').then(ok=>{if(ok)put();});return;}
   sedCount(w);sedTblBar(w);ed.dispatchEvent(new Event('input',{bubbles:true}));}
 /* 표 다루기 */
 function sedTbl(w,c){const ed=w.querySelector('.sedarea'),cell=(sedSel(ed)||{}).closest&&sedSel(ed).closest('td,th');if(!cell||!ed.contains(cell))return;const tb=cell.closest('table'),tr=cell.parentNode,ci=[...tr.children].indexOf(cell),rows=[...tb.querySelectorAll('tr')].filter(r=>r.closest('table')===tb),W=Math.max(...rows.map(r=>r.children.length));
@@ -12053,33 +12063,33 @@ window.__sed={sedHtml,sedBlocks,sedParse,sedFromHtml,sedFromTxt,sedToTxt,sedMode
    보안 등급 · 보존 연한 · 수신 부서 · 관련 문서 · 첨부 · 임시 저장 · 나의 결재선 · 결재란이 찍힌 인쇄(브라우저의 PDF 저장 포함).
    드롭다운 없이 단추 · 칩만. 서식 본문은 정해진 덩어리(문단 · 제목 · 목록 · 표 · 구분선, 굵게 · 기울임 · 밑줄)로만 저장 — 붙여 넣은 글의 서식 · 그림은 버림 */
 const RQ={forms:null,favs:[],tmps:[],form:'',q:'',st:null,seq:0};
-const RQSEC={line:'결재선만',open:'부서 공개',conf:'대외비'},RQKEEP={1:'1년',3:'3년',5:'5년',10:'10년',0:'영구'};
+const RQSEC={line:'결재선 한정',open:'부서 공개',conf:'대외비'},RQKEEP={1:'1년',3:'3년',5:'5년',10:'10년',0:'영구'};
 const rqForm=()=>(RQ.forms||[]).find(f=>f.id===RQ.form),rqSpec=()=>(rqForm()||{}).spec||{fields:[]};
-async function rqOpen(){if(!GS.on){$('rqMain').innerHTML=`<div class="wksec"><div class="wkempty">문서를 쓰려면 Garrula 계정으로 로그인해야 합니다.<br><br><button class="btn pri" data-rq="login">Garrula에서 로그인</button></div></div>`;return;}
+async function rqOpen(){if(!GS.on){$('rqMain').innerHTML=`<div class="wksec"><div class="wkempty">기안하려면 Garrula 계정으로 로그인하십시오.<br><br><button class="btn pri" data-rq="login">Garrula에서 로그인</button></div></div>`;return;}
   const [f,t]=await Promise.all([gApi('GET','gw/forms'),gApi('GET','gw/tmp')]);if(!f.ok){$('rqMain').innerHTML=`<div class="wksec"><div class="wkempty">${esc(f.err||'양식을 불러오지 못했습니다.')}</div></div>`;return;}
   RQ.forms=f.forms||[];RQ.favs=f.favs||[];RQ.file=f.file||{max:1500000,n:10,ext:[]};RQ.tmps=t.ok?t.rows||[]:[];
-  if(RQ.redo){const d=RQ.redo;RQ.redo=null;if(RQ.forms.some(x=>x.id===d.form)){rqStart(d.form,{ttl:d.ttl,data:{body:d.body,prev:d.id,sec:d.sec,keep:d.keep}});return;}}
+  if(RQ.redo){const d=RQ.redo;RQ.redo=null;if(RQ.forms.some(x=>x.id===d.form)){rqStart(d.form,{ttl:d.ttl,data:{body:d.body,doc:d.doc||null,prev:d.id,sec:d.sec,keep:d.keep}});return;}}
   if(RQ.go){const g=RQ.go;RQ.go=null;if(g.tmp){const x=RQ.tmps.find(y=>y.id===g.tmp);if(x){rqStart(x.form,x);return;}}if(g.form&&RQ.forms.some(x=>x.id===g.form)){rqStart(g.form);return;}if(g.pick){RQ.st=null;rqPick();return;}}   // 그룹웨어 홈 · 결재 화면에서 바로 쓰기 · 이어 쓰기
   if(RQ.st&&rqForm())rqDraw();else rqPick();}
 /* 반려 · 회수된 서식 문서를 고쳐서 다시 올리기 → 이 화면에서(본문 · 표를 그대로 채움) */
 function rqRedo(d){msgDlgX();RQ.redo=d;RQ.st=null;go('rq');}
 /* ── 1. 고르기 ── */
-function rqPick(){RQ.st=null;RQ.form='';const q=RQ.q.trim(),F=RQ.forms.filter(f=>!q||f.nm.includes(q)||(f.spec.cat||'').includes(q)),cats=[...new Set(F.map(f=>f.spec.cat||'기타'))],card=f=>`<button class="rqcard" data-rq="pick" data-id="${esc(f.id)}"><b>${esc(f.nm)}</b><small>${esc(rqDesc(f.spec))}</small></button>`;
+function rqPick(){RQ.st=null;RQ.form='';const q=RQ.q.trim(),F=RQ.forms.filter(f=>!q||f.nm.includes(q)||(f.spec.cat||'').includes(q)),cats=[...new Set(F.map(f=>f.spec.cat||'기타'))].sort((a,b)=>{const O=['일반','지출','출장','근태','인사','총무','영업','운항 · 안전'],i=x=>{const n=O.indexOf(x);return n<0?99:n;};return i(a)-i(b);}),card=f=>`<button class="rqcard" data-rq="pick" data-id="${esc(f.id)}"><b>${esc(f.nm)}</b><small>${esc(rqDesc(f.spec))}</small></button>`;
   const fav=F.filter(f=>RQ.favs.includes(f.id));
-  $('rqMain').innerHTML=`<div class="rqpick"><h3>무엇을 하려고 하나요?</h3><input class="rqq" id="rqQ" placeholder="양식 찾기(예: 품의, 휴가, 기안)" value="${esc(RQ.q)}" aria-label="양식 찾기">
-    ${RQ.tmps.length?`<section class="wksec"><h3>임시 저장한 문서 <span class="wkn">${RQ.tmps.length}</span></h3>${RQ.tmps.map(x=>{const f=RQ.forms.find(y=>y.id===x.form);return wkRow('',esc(x.ttl||'(제목 없음)'),`${esc(f?f.nm:'없어진 양식')} · ${wkAgo(x.u)}`,`${f?`<button class="btn pri" data-rq="tmp" data-id="${esc(x.id)}">이어 쓰기</button>`:''}<button class="btn" data-rq="tmpDel" data-id="${esc(x.id)}">지우기</button>`);}).join('')}</section>`:''}
+  $('rqMain').innerHTML=`<div class="rqpick"><h3>양식 선택</h3><input class="rqq" id="rqQ" placeholder="양식 검색(예: 품의, 휴가, 출장)" value="${esc(RQ.q)}" aria-label="양식 검색">
+    ${RQ.tmps.length?`<section class="wksec"><h3>임시 보관 문서 <span class="wkn">${RQ.tmps.length}</span></h3>${RQ.tmps.map(x=>{const f=RQ.forms.find(y=>y.id===x.form);return wkRow('',esc(x.ttl||'(제목 없음)'),`${esc(f?f.nm:'없어진 양식')} · ${wkAgo(x.u)}`,`${f?`<button class="btn pri" data-rq="tmp" data-id="${esc(x.id)}">불러오기</button>`:''}<button class="btn" data-rq="tmpDel" data-id="${esc(x.id)}">삭제</button>`);}).join('')}</section>`:''}
     ${fav.length?`<h4>즐겨찾기</h4><div class="rqcards">${fav.map(card).join('')}</div>`:''}
-    ${cats.map(c=>`<h4>${esc(c)}</h4><div class="rqcards">${F.filter(f=>(f.spec.cat||'기타')===c).map(card).join('')}</div>`).join('')||'<p class="msg">찾는 양식이 없습니다.</p>'}</div>`;
+    ${cats.map(c=>`<h4>${esc(c)}</h4><div class="rqcards">${F.filter(f=>(f.spec.cat||'기타')===c).map(card).join('')}</div>`).join('')||'<p class="msg">검색된 양식이 없습니다.</p>'}</div>`;
   const qi=$('rqQ');qi.addEventListener('input',()=>{RQ.q=qi.value;const p=qi.selectionStart;rqPick();const n=$('rqQ');n.focus();n.setSelectionRange(p,p);});}
-const rqDesc=s=>{const F=s.fields||[];if(s.tpl==='gian')return '수신 · 본문 · 붙임 — 내부 결재 문서';if(s.tpl==='pum')return '품의 사유 · 내역 표 · 금액에 따라 전결';if(s.tpl==='sihang')return '대외 발송 공문';return F.slice(0,3).map(f=>f.label).join(' · ')+(F.length>3?' …':'');};
+const rqDesc=s=>{const F=s.fields||[];if(s.tpl==='gian')return '수신 · 본문 · 붙임 — 내부 결재';if(s.tpl==='pum')return '품의 사유 · 내역 · 금액별 전결';if(s.tpl==='sihang')return '대외 발송 공문';return F.slice(0,3).map(f=>f.label).join(' · ')+(F.length>3?' …':'');};
 /* ── 2. 쓰기 ── */
 function rqStart(id,from){const f=RQ.forms.find(x=>x.id===id);if(!f)return;RQ.form=id;const s=f.spec,d=from&&from.data||{};
-  RQ.st={ttl:from?from.ttl||'':'',vals:Object.assign({},d.body||{}),sec:d.sec||s.sec||'line',keep:d.keep!=null?d.keep:(s.keep!=null?s.keep:5),recv:d.recv||[],rel:d.rel||[],files:d.files||[],line:d.line||null,lineNm:d.lineNm||'',tmp:from&&from.id||'',auto:null,jeon:0,tm:0,prev:d.prev||''};
+  RQ.st={ttl:from?from.ttl||'':'',vals:Object.assign({},d.body||{}),sec:d.sec||s.sec||'line',keep:d.keep!=null?d.keep:(s.keep!=null?s.keep:5),recv:d.recv||[],rel:d.rel||[],files:d.files||[],line:d.line||null,lineNm:d.lineNm||'',tmp:from&&from.id||'',auto:null,jeon:0,tm:0,prev:d.prev||'',doc:d.doc||null};
   (s.fields||[]).forEach(fd=>{if(fd.type==='table'&&!Array.isArray(RQ.st.vals[fd.k]))RQ.st.vals[fd.k]=(RQ.st.vals[fd.k]&&RQ.st.vals[fd.k].rows)||[{}];});rqDraw();rqLine();}
 function rqDraw(){const f=rqForm(),s=f.spec,S=RQ.st,fav=RQ.favs.includes(f.id);
   const fld=fd=>{const lb=`<span class="rqlb">${esc(fd.label)}${fd.req?' <i class="apreq">필수</i>':''}</span>`,v=S.vals[fd.k]==null?'':S.vals[fd.k],a=`data-k="${esc(fd.k)}"`;
     if(fd.type==='rich')return `<div class="rqfld rqw rqx">${lb}${sedHtml(fd.k,v&&v.b?v:null,fd.label,{tpl:s.tpl||''})}</div>`;
-    if(fd.type==='table'){const R=S.vals[fd.k]||[{}];return `<div class="rqfld rqw rqx">${lb}<table class="rqtbl" ${a}><tr>${fd.cols.map(c=>`<th>${esc(c.label)}</th>`).join('')}<th></th></tr>${R.map((r,i)=>`<tr>${fd.cols.map(c=>`<td><input data-r="${i}" data-c="${esc(c.k)}" value="${esc(c.type==='num'?apvNumFmt(r[c.k]==null?'':r[c.k]):r[c.k]||'')}"${c.type==='num'?' inputmode="decimal" class="apnum"':''} aria-label="${esc(c.label)} ${i+1}"></td>`).join('')}<td><button class="mgsm" data-rx="${i}" aria-label="줄 지우기">✕</button></td></tr>`).join('')}<tr class="rqsum">${fd.cols.map((c,j)=>`<td>${c.sum?`<b data-sum="${esc(c.k)}">${rqSum(R,c.k)}</b>`:j===0?'합계':''}</td>`).join('')}<td></td></tr></table><button class="btn sm" data-addrow="${esc(fd.k)}">＋ 줄 더하기</button></div>`;}
+    if(fd.type==='table'){const R=S.vals[fd.k]||[{}];return `<div class="rqfld rqw rqx">${lb}<table class="rqtbl" ${a}><tr>${fd.cols.map(c=>`<th>${esc(c.label)}</th>`).join('')}<th></th></tr>${R.map((r,i)=>`<tr>${fd.cols.map(c=>`<td><input data-r="${i}" data-c="${esc(c.k)}" value="${esc(c.type==='num'?apvNumFmt(r[c.k]==null?'':r[c.k]):r[c.k]||'')}"${c.type==='num'?' inputmode="decimal" class="apnum"':''} aria-label="${esc(c.label)} ${i+1}"></td>`).join('')}<td><button class="mgsm" data-rx="${i}" aria-label="행 삭제">✕</button></td></tr>`).join('')}<tr class="rqsum">${fd.cols.map((c,j)=>`<td>${c.sum?`<b data-sum="${esc(c.k)}">${rqSum(R,c.k)}</b>`:j===0?'합계':''}</td>`).join('')}<td></td></tr></table><button class="btn sm" data-addrow="${esc(fd.k)}">＋ 행 추가</button></div>`;}
     if(fd.type==='sel')return `<div class="rqfld">${lb}<div class="wkchips" ${a}>${fd.opts.map(o=>`<button class="wkpick" data-sel="${esc(o)}" aria-pressed="${o===v}">${esc(o)}</button>`).join('')}</div></div>`;
     if(fd.type==='area')return `<label class="rqfld rqw">${lb}<textarea ${a} rows="3" maxlength="2000">${esc(v)}</textarea></label>`;
     if(fd.type==='date')return `<label class="rqfld">${lb}<input type="date" ${a} value="${esc(v)}"></label>`;
@@ -12088,66 +12098,66 @@ function rqDraw(){const f=rqForm(),s=f.spec,S=RQ.st,fav=RQ.favs.includes(f.id);
   const chips=(k,O,cur)=>`<div class="wkchips" data-opt="${k}">${(k==='keep'?['1','3','5','10','0']:Object.keys(O)).map(x=>`<button class="wkpick" data-v="${esc(x)}" aria-pressed="${String(x)===String(cur)}">${esc(O[x])}</button>`).join('')}</div>`;
   const deps=(GS.depts||[]).map(d=>d.nm).filter(n=>n!==(GS.me||{}).dept);
   const me=GS.me||{},td=new Date(),day=`${td.getFullYear()}. ${td.getMonth()+1}. ${td.getDate()}.`;
-  $('rqMain').innerHTML=`<div class="rqbox rqdoc"><div class="rqhd"><button class="btn" data-rq="back">← 양식 고르기</button><h3>${esc(f.nm)}</h3><button class="btn sm" data-rq="fav" aria-pressed="${fav}">${fav?'★ 즐겨찾기':'☆ 즐겨찾기'}</button></div>
-    ${S.prev?'<p class="msg">반려 · 회수된 문서를 고쳐서 다시 올립니다.</p>':''}
+  $('rqMain').innerHTML=`<div class="rqbox rqdoc"><div class="rqhd"><button class="btn" data-rq="back">← 양식 선택</button><h3>${esc(f.nm)}</h3><button class="btn sm" data-rq="fav" aria-pressed="${fav}">${fav?'★ 즐겨찾기':'☆ 즐겨찾기'}</button></div>
+    ${S.prev?'<p class="msg">반려 · 회수된 문서를 수정하여 재기안합니다.</p>':''}
     <div class="rqgrid"><article class="rqpaper" aria-label="문서">
       <div class="rqph"><div class="rqpt">${esc(RQTPL[s.tpl]||f.nm)}</div><div class="rqstamp" id="rqStamp" aria-label="결재란"></div></div>
-      <table class="rqinfo"><tr><th>문서 번호</th><td class="msg">올리면 자동으로 붙습니다</td><th>기안일</th><td>${day}</td></tr><tr><th>기안 부서</th><td>${esc(me.dept||'')}</td><th>기안자</th><td>${esc(me.nm||'')}${me.ttl?' '+esc(me.ttl):''}</td></tr><tr><th>보존 연한</th><td id="rqIK">${esc(RQKEEP[S.keep]||'')}</td><th>보안 등급</th><td id="rqIS">${esc(RQSEC[S.sec]||'')}</td></tr></table>
+      <table class="rqinfo"><tr><th>문서 번호</th><td class="msg">상신 시 자동 부여</td><th>기안일</th><td>${day}</td></tr><tr><th>기안 부서</th><td>${esc(me.dept||'')}</td><th>기안자</th><td>${esc(me.nm||'')}${me.ttl?' '+esc(me.ttl):''}</td></tr><tr><th>보존 연한</th><td id="rqIK">${esc(RQKEEP[S.keep]||'')}</td><th>보안 등급</th><td id="rqIS">${esc(RQSEC[S.sec]||'')}</td></tr></table>
       <label class="rqfld rqw rqtt"><span class="rqlb">제목 <i class="apreq">필수</i></span><input id="rqT" maxlength="80" value="${esc(S.ttl)}" placeholder="문서 제목"></label>
-      <div class="rqflds">${(s.fields||[]).map(fld).join('')}</div></article>
+      <div class="rqflds">${(s.fields||[]).map(fld).join('')}${(s.fields||[]).some(x=>x.type==='rich')?'':`<div class="rqfld rqw rqx"><span class="rqlb">본문</span>${sedHtml('__doc',S.doc&&S.doc.b&&S.doc.b.length?S.doc:null,'본문',{tpl:f.id})}</div>`}</div></article>
     <aside class="rqside">
     <section class="wksec rqpad"><h4>결재선</h4><div id="rqL"></div></section>
-    <section class="wksec rqpad"><h4>문서 정보</h4><div class="rqfld rqw"><span class="rqlb">보안 등급</span>${chips('sec',RQSEC,S.sec)}<small class="msg">결재선만 = 기안자 · 결재선 · 회람 · 수신 부서만 · 부서 공개 = 끝난 뒤 우리 부서원도 · 대외비 = 회람할 수 없고 대장에서 제목을 가림</small></div>
+    <section class="wksec rqpad"><h4>문서 정보</h4><div class="rqfld rqw"><span class="rqlb">보안 등급</span>${chips('sec',RQSEC,S.sec)}<small class="msg">결재선 한정 = 기안자 · 결재선 · 회람 · 수신 부서만 열람 · 부서 공개 = 결재 완료 후 소속 부서원도 열람 · 대외비 = 회람 불가, 대장에서 제목 비공개</small></div>
       <div class="rqfld rqw"><span class="rqlb">보존 연한</span>${chips('keep',RQKEEP,S.keep)}</div>
-      ${s.recv?`<div class="rqfld rqw"><span class="rqlb">수신 부서 <small class="msg">결재가 끝나면 그 부서로 전달됩니다</small></span><div class="wkchips" data-opt="recv">${deps.map(n=>`<button class="wkpick" data-v="${esc(n)}" aria-pressed="${S.recv.includes(n)}">${esc(n)}</button>`).join('')||'<span class="msg">조직도에 다른 부서가 없습니다.</span>'}</div></div>`:''}</section>
-    <section class="wksec rqpad"><h4>관련 근거 · 첨부</h4><div class="rqfld rqw"><span class="rqlb">관련 문서</span><div class="rqrel">${S.rel.map(x=>`<span class="appl">${esc(x.no)} ${esc(x.ttl)}<button data-relx="${esc(x.id)}" aria-label="빼기">✕</button></span>`).join('')}<button class="btn sm" data-rq="rel">＋ 끝난 문서 붙이기</button></div></div>
-      ${s.files===0?'':`<div class="rqfld rqw"><span class="rqlb">첨부 <small class="msg">${RQ.file.n}개까지 · 한 개 ${(RQ.file.max/1e6).toFixed(1)}MB까지</small></span><div class="rqrel">${S.files.map(x=>`<span class="appl">📎 ${esc(x.nm)} <small>${Math.max(1,Math.round(x.size/1024))} KB</small><button data-filex="${esc(x.id)}" aria-label="빼기">✕</button></span>`).join('')}<label class="btn sm rqup">＋ 파일 올리기<input type="file" id="rqFile" multiple hidden></label></div></div>`}</section>
-    <div class="rqfoot"><span class="msg" id="rqM"></span><button class="btn" data-rq="save">임시 저장</button><button class="btn" data-rq="print">미리보기 · 인쇄</button><button class="btn pri" data-rq="go">올리기</button></div></aside></div></div>`;
+      ${s.recv?`<div class="rqfld rqw"><span class="rqlb">수신 부서 <small class="msg">결재 완료 후 해당 부서로 발송됩니다</small></span><div class="wkchips" data-opt="recv">${deps.map(n=>`<button class="wkpick" data-v="${esc(n)}" aria-pressed="${S.recv.includes(n)}">${esc(n)}</button>`).join('')||'<span class="msg">조직도에 다른 부서가 없습니다.</span>'}</div></div>`:''}</section>
+    <section class="wksec rqpad"><h4>관련 근거 · 첨부</h4><div class="rqfld rqw"><span class="rqlb">관련 문서</span><div class="rqrel">${S.rel.map(x=>`<span class="appl">${esc(x.no)} ${esc(x.ttl)}<button data-relx="${esc(x.id)}" aria-label="삭제">✕</button></span>`).join('')}<button class="btn sm" data-rq="rel">＋ 관련 문서 추가</button></div></div>
+      ${s.files===0?'':`<div class="rqfld rqw"><span class="rqlb">첨부 <small class="msg">${RQ.file.n}개까지 · 한 개 ${(RQ.file.max/1e6).toFixed(1)}MB까지</small></span><div class="rqrel">${S.files.map(x=>`<span class="appl">📎 ${esc(x.nm)} <small>${Math.max(1,Math.round(x.size/1024))} KB</small><button data-filex="${esc(x.id)}" aria-label="삭제">✕</button></span>`).join('')}<label class="btn sm rqup">＋ 파일 첨부<input type="file" id="rqFile" multiple hidden></label></div></div>`}</section>
+    <div class="rqfoot"><span class="msg" id="rqM"></span><button class="btn" data-rq="save">임시 보관</button><button class="btn" data-rq="print">미리보기 · 인쇄</button><button class="btn pri" data-rq="go">상신</button></div></aside></div></div>`;
   rqLineDraw();}
 const rqSum=(R,k)=>{let q=0n;for(const r of R){const v=String(r[k]==null?'':r[k]).replace(/,/g,'').trim();if(/^\d{1,14}(\.\d{1,4})?$/.test(v)){const [a,b='']=v.split('.');q+=BigInt(a)*10000n+BigInt((b+'0000').slice(0,4));}}const a=q/10000n,b=(q%10000n).toString().padStart(4,'0').replace(/0+$/,'');return apvNumFmt(b?a+'.'+b:String(a));};
 /* 서식 본문: 편집기 → 정해진 덩어리 */
 const rqBlocks=ed=>sedBlocks(ed);   // 3.46.0: 문서 편집기(_ui_editor.js)가 읽음 — HTML · 텍스트 보기에서 고친 것도 함께
 function rqVals(){const S=RQ.st,o={};(rqSpec().fields||[]).forEach(fd=>{const el=document.querySelector(`#rqMain [data-k="${CSS.escape(fd.k)}"]`);if(!el)return;
   if(fd.type==='rich')o[fd.k]=rqBlocks(el);else if(fd.type==='table')o[fd.k]=(S.vals[fd.k]||[]).filter(r=>Object.values(r).some(v=>String(v||'').trim()));else if(fd.type==='sel')o[fd.k]=S.vals[fd.k]||'';else o[fd.k]=el.value;});return o;}
-function rqKeep(){const S=RQ.st;if(!S||!document.querySelector('#rqMain #rqT'))return;S.ttl=$('rqT').value;const v=rqVals();(rqSpec().fields||[]).forEach(fd=>{if(fd.type!=='table')S.vals[fd.k]=v[fd.k];});}
+function rqKeep(){const S=RQ.st;if(!S||!document.querySelector('#rqMain #rqT'))return;S.ttl=$('rqT').value;const v=rqVals();(rqSpec().fields||[]).forEach(fd=>{if(fd.type!=='table')S.vals[fd.k]=v[fd.k];});const de=document.querySelector('#rqMain [data-k="__doc"]');if(de)S.doc=sedBlocks(de);}   // 판 17: 양식 공통 본문
 /* 결재선: 자동(금액이 바뀌면 다시) · 나의 결재선 적용 */
 async function rqLine(){const S=RQ.st;if(!S)return;const k=++RQ.seq,r=await gApi('POST','apv/line',{form:RQ.form,body:rqVals()});if(k!==RQ.seq||RQ.st!==S)return;S.auto=r.ok?r.steps||[]:[];S.jeon=r.ok?r.jeon:0;if(!RQ.lines){const L=await gApi('GET','gw/lines');RQ.lines=L.ok?L.rows||[]:[];}rqLineDraw();}
 /* 종이 위 결재란(쓰는 중 미리보기): 기안 + 결재 · 합의 자리. 직책이 있으면 직책, 없으면 결재/합의 */
 function rqStampDraw(L){const el=$('rqStamp');if(!el)return;const me=GS.me||{},seats=[{h:'기안',nm:me.nm||''}];(L||[]).filter(s=>s.kind!=='ref').forEach(s=>s.uids.forEach(id=>{const p=apvU(id)||{};seats.push({h:p.ttl||APKIND[s.kind],nm:p.nm||'',agr:s.kind==='agr'});}));
   el.innerHTML=L?`<table><tr>${seats.map(x=>`<th${x.agr?' class="agr"':''}>${esc(x.h)}</th>`).join('')}</tr><tr>${seats.map((x,i)=>`<td>${i?'':'<i class="rqsg">'}${esc(x.nm)}${i?'':'</i>'}</td>`).join('')}</tr></table>`:'';}
 function rqLineDraw(){const box=$('rqL'),S=RQ.st;if(!box||!S)return;const L=S.line||S.auto,edit=!!rqSpec().edit;rqStampDraw(L);
-  if(!L){box.innerHTML='<p class="msg">결재선을 만드는 중…</p>';return;}
-  box.innerHTML=(L.length?`<ol class="rqline">${L.map((s,i)=>`<li><b>${i+1}</b><span class="rqk">${APKIND[s.kind]}</span>${s.uids.map(id=>`<span class="appl">${wkWho(id)}</span>`).join('')}${s.uids.length>1&&s.kind!=='ref'?`<small class="msg">${s.rule==='any'?'한 명만':'모두'}</small>`:''}</li>`).join('')}</ol>`:'<p class="msg apwarn">조직도에 부서장이 없어 결재선을 자동으로 만들 수 없습니다.</p>')
-    +`<p class="msg">${S.line?`나의 결재선 「${esc(S.lineNm)}」을 씁니다.`:S.jeon?'전결: 금액 기준에 따라 결재 단계를 줄였습니다.':'조직도와 전결 규칙에 따라 자동으로 정했습니다.'}</p>`
-    +(edit?`<div class="wkchips"><button class="wkpick" data-ln="" aria-pressed="${!S.line}">자동</button>${(RQ.lines||[]).map(x=>`<button class="wkpick" data-ln="${esc(x.id)}" aria-pressed="${S.lineNm===x.nm&&!!S.line}">${esc(x.nm)}</button>`).join('')}<button class="btn sm" data-rq="lineSave">나의 결재선으로 저장</button></div>`:'<p class="msg">이 양식은 결재선이 정해져 있습니다.</p>');}
+  if(!L){box.innerHTML='<p class="msg">결재선 지정 중…</p>';return;}
+  box.innerHTML=(L.length?`<ol class="rqline">${L.map((s,i)=>`<li><b>${i+1}</b><span class="rqk">${APKIND[s.kind]}</span>${s.uids.map(id=>`<span class="appl">${wkWho(id)}</span>`).join('')}${s.uids.length>1&&s.kind!=='ref'?`<small class="msg">${s.rule==='any'?'한 명만':'모두'}</small>`:''}</li>`).join('')}</ol>`:'<p class="msg apwarn">조직도에 부서장이 지정되지 않아 결재선을 자동 지정할 수 없습니다.</p>')
+    +`<p class="msg">${S.line?`나의 결재선 「${esc(S.lineNm)}」 적용`:S.jeon?'전결: 금액 기준에 따라 결재 단계가 조정되었습니다.':'조직도와 전결 규정에 따라 자동 지정되었습니다.'}</p>`
+    +(edit?`<div class="wkchips"><button class="wkpick" data-ln="" aria-pressed="${!S.line}">자동</button>${(RQ.lines||[]).map(x=>`<button class="wkpick" data-ln="${esc(x.id)}" aria-pressed="${S.lineNm===x.nm&&!!S.line}">${esc(x.nm)}</button>`).join('')}<button class="btn sm" data-rq="lineSave">나의 결재선으로 저장</button></div>`:'<p class="msg">이 양식은 결재선이 고정되어 있습니다.</p>');}
 /* 관련 문서 고르기: 내가 볼 수 있는 끝난 문서(내가 올린 것 · 내가 결재한 것) */
 async function rqRelDlg(){const [a,b]=await Promise.all([gApi('GET','apv/docs?box=mine'),gApi('GET','apv/docs?box=done')]),M=new Map();[...(a.docs||[]),...(b.docs||[])].filter(d=>d.st==='done').forEach(d=>M.set(d.id,d));const S=RQ.st,L=[...M.values()].sort((x,y)=>y.u-x.u).slice(0,60);
-  msgDlg('관련 문서 붙이기',L.length?`<p class="msg">내가 올렸거나 결재한, 끝난 문서만 붙일 수 있습니다(10건까지).</p><div class="wkchips rqrelpick">${L.map(d=>`<button class="wkpick" data-id="${esc(d.id)}" data-no="${esc(d.no)}" data-t="${esc(d.ttl)}" aria-pressed="${S.rel.some(x=>x.id===d.id)}">${esc(d.no)} · ${esc(d.ttl)}</button>`).join('')}</div><div class="mgdf"><button class="btn pri" id="rqRelOk">붙이기</button></div>`:'<p class="msg">붙일 수 있는 끝난 문서가 없습니다.</p>',el=>{
+  msgDlg('관련 문서 추가',L.length?`<p class="msg">본인이 기안 · 결재한 완료 문서만 추가할 수 있습니다(최대 10건).</p><div class="wkchips rqrelpick">${L.map(d=>`<button class="wkpick" data-id="${esc(d.id)}" data-no="${esc(d.no)}" data-t="${esc(d.ttl)}" aria-pressed="${S.rel.some(x=>x.id===d.id)}">${esc(d.no)} · ${esc(d.ttl)}</button>`).join('')}</div><div class="mgdf"><button class="btn pri" id="rqRelOk">추가</button></div>`:'<p class="msg">추가할 수 있는 완료 문서가 없습니다.</p>',el=>{
     el.querySelectorAll('.rqrelpick .wkpick').forEach(b=>b.addEventListener('click',()=>b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'))));
     const ok=el.querySelector('#rqRelOk');if(ok)ok.addEventListener('click',()=>{rqKeep();S.rel=[...el.querySelectorAll('.rqrelpick .wkpick[aria-pressed="true"]')].slice(0,10).map(b=>({id:b.dataset.id,no:b.dataset.no,ttl:b.dataset.t}));msgDlgX();rqDraw();});});}
-async function rqUpload(files){const S=RQ.st,m=$('rqM');for(const f of files){if(S.files.length>=RQ.file.n){m.textContent=`첨부는 ${RQ.file.n}개까지입니다.`;break;}if(f.size>RQ.file.max){m.textContent=`「${f.name}」은(는) 너무 큽니다.`;continue;}
-  m.textContent=`「${f.name}」 올리는 중…`;const b64=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.readAsDataURL(f);});const r=await gApi('POST','gw/files',{nm:f.name,b64});
-  if(!r.ok){m.textContent=r.err||`「${f.name}」을(를) 올리지 못했습니다.`;continue;}rqKeep();S.files.push({id:r.id,nm:r.nm,size:r.size});m.textContent='';}rqDraw();}
-function rqData(){rqKeep();const S=RQ.st;return {body:rqVals(),sec:S.sec,keep:S.keep,recv:S.recv,rel:S.rel,files:S.files,line:S.line,lineNm:S.lineNm,prev:S.prev};}
-async function rqSave(){const S=RQ.st,d=rqData(),r=await gApi('POST','gw/tmp',{id:S.tmp||undefined,form:RQ.form,ttl:S.ttl,data:d});if(!r.ok){$('rqM').textContent=r.err||'임시 저장하지 못했습니다.';return;}S.tmp=r.id;RQ.tmps=[{id:r.id,form:RQ.form,ttl:S.ttl,data:d,u:Date.now()}].concat(RQ.tmps.filter(x=>x.id!==r.id));noticeMsg('임시 저장했습니다.');$('rqM').textContent='임시 저장 '+wkT(Date.now()).slice(10);}
+async function rqUpload(files){const S=RQ.st,m=$('rqM');for(const f of files){if(S.files.length>=RQ.file.n){m.textContent=`첨부는 ${RQ.file.n}개까지입니다.`;break;}if(f.size>RQ.file.max){m.textContent=`「${f.name}」은(는) 허용 용량을 초과합니다.`;continue;}
+  m.textContent=`「${f.name}」 상신 중…`;const b64=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.readAsDataURL(f);});const r=await gApi('POST','gw/files',{nm:f.name,b64});
+  if(!r.ok){m.textContent=r.err||`「${f.name}」을(를) 업로드하지 못했습니다.`;continue;}rqKeep();S.files.push({id:r.id,nm:r.nm,size:r.size});m.textContent='';}rqDraw();}
+function rqData(){rqKeep();const S=RQ.st;return {body:rqVals(),doc:S.doc||null,sec:S.sec,keep:S.keep,recv:S.recv,rel:S.rel,files:S.files,line:S.line,lineNm:S.lineNm,prev:S.prev};}
+async function rqSave(){const S=RQ.st,d=rqData(),r=await gApi('POST','gw/tmp',{id:S.tmp||undefined,form:RQ.form,ttl:S.ttl,data:d});if(!r.ok){$('rqM').textContent=r.err||'임시 보관하지 못했습니다.';return;}S.tmp=r.id;RQ.tmps=[{id:r.id,form:RQ.form,ttl:S.ttl,data:d,u:Date.now()}].concat(RQ.tmps.filter(x=>x.id!==r.id));noticeMsg('임시 보관되었습니다.');$('rqM').textContent='임시 보관 '+wkT(Date.now()).slice(10);}
 async function rqGo(){const S=RQ.st,d=rqData(),m=$('rqM'),b=document.querySelector('#rqMain [data-rq="go"]');if(!S.ttl.trim()){m.textContent='제목을 입력해 주세요.';$('rqT').focus();return;}
-  b.disabled=true;const r=await gApi('POST','apv/docs',{form:RQ.form,ttl:S.ttl,body:d.body,sec:S.sec,keep:+S.keep,recv:S.recv,rel:S.rel.map(x=>x.id),files:S.files.map(x=>x.id),tmp:S.tmp,line:S.line,prev:S.prev});b.disabled=false;
-  if(!r.ok){m.textContent=r.err||'올리지 못했습니다.';return;}noticeMsg(`결재 문서를 올렸습니다 — ${r.no}`);RQ.st=null;RQ.tmps=RQ.tmps.filter(x=>x.id!==S.tmp);rqPick();apvAfter();}
+  b.disabled=true;const r=await gApi('POST','apv/docs',{form:RQ.form,ttl:S.ttl,body:d.body,doc:d.doc,sec:S.sec,keep:+S.keep,recv:S.recv,rel:S.rel.map(x=>x.id),files:S.files.map(x=>x.id),tmp:S.tmp,line:S.line,prev:S.prev});b.disabled=false;
+  if(!r.ok){m.textContent=r.err||'상신하지 못했습니다.';return;}noticeMsg(`상신되었습니다 — ${r.no}`);RQ.st=null;RQ.tmps=RQ.tmps.filter(x=>x.id!==S.tmp);rqPick();apvAfter();}
 /* 이벤트 */
 document.addEventListener('click',async e=>{const root=e.target.closest('#pRq');if(!root)return;const b=e.target.closest('button');if(!b)return;const S=RQ.st,act=b.dataset.rq;
-  if(act==='login'){go('msg');return;}if(act==='pick'){rqStart(b.dataset.id);return;}if(act==='back'){if(S&&!await ask('쓰던 내용은 임시 저장하지 않으면 사라집니다. 양식 고르기로 돌아갈까요?'))return;rqPick();return;}
+  if(act==='login'){go('msg');return;}if(act==='pick'){rqStart(b.dataset.id);return;}if(act==='back'){if(S&&!await ask('작성 중인 내용은 임시 보관하지 않으면 삭제됩니다. 양식 선택 화면으로 이동하시겠습니까?'))return;rqPick();return;}
   if(act==='tmp'){const x=RQ.tmps.find(y=>y.id===b.dataset.id);if(x)rqStart(x.form,x);return;}
-  if(act==='tmpDel'){if(!await ask('임시 저장한 문서를 지울까요?'))return;const r=await gApi('POST',`gw/tmp/${gE(b.dataset.id)}/del`);if(r.ok){RQ.tmps=RQ.tmps.filter(x=>x.id!==b.dataset.id);rqPick();}return;}
+  if(act==='tmpDel'){if(!await ask('임시 보관 문서를 삭제하시겠습니까?'))return;const r=await gApi('POST',`gw/tmp/${gE(b.dataset.id)}/del`);if(r.ok){RQ.tmps=RQ.tmps.filter(x=>x.id!==b.dataset.id);rqPick();}return;}
   if(!S)return;
   if(act==='fav'){const on=!RQ.favs.includes(RQ.form),r=await gApi('POST','gw/favs',{form:RQ.form,on:on?1:0});if(r.ok){RQ.favs=on?RQ.favs.concat(RQ.form):RQ.favs.filter(x=>x!==RQ.form);rqKeep();rqDraw();}return;}
   if(act==='rel'){rqRelDlg();return;}if(act==='save'){rqSave();return;}if(act==='go'){rqGo();return;}if(act==='print'){const d=rqData();wkPrint(rqPreviewDoc(d));return;}
-  if(act==='lineSave'){const L=S.line||S.auto;if(!L||!L.length)return;wkMemoDlg('나의 결재선 저장','지금 결재선을 이름을 붙여 저장합니다. 다음부터 칩 하나로 고를 수 있습니다.','이름','저장',1,async v=>{const r=await gApi('POST','gw/lines',{nm:v,steps:L});if(!r.ok){noticeMsg(r.err||'저장하지 못했습니다.',1);return;}msgDlgX();RQ.lines=null;noticeMsg('나의 결재선을 저장했습니다.');rqLine();});return;}
+  if(act==='lineSave'){const L=S.line||S.auto;if(!L||!L.length)return;wkMemoDlg('나의 결재선 저장','현재 결재선을 이름을 정해 저장합니다. 다음 기안부터 바로 선택할 수 있습니다.','이름','저장',1,async v=>{const r=await gApi('POST','gw/lines',{nm:v,steps:L});if(!r.ok){noticeMsg(r.err||'저장하지 못했습니다.',1);return;}msgDlgX();RQ.lines=null;noticeMsg('나의 결재선이 저장되었습니다.');rqLine();});return;}
   if(b.dataset.ln!=null){const x=(RQ.lines||[]).find(y=>y.id===b.dataset.ln);S.line=x?x.steps:null;S.lineNm=x?x.nm:'';rqLineDraw();return;}
   if(b.dataset.sel!=null){const box=b.closest('[data-k]');S.vals[box.dataset.k]=b.dataset.sel;box.querySelectorAll('.wkpick').forEach(c=>c.setAttribute('aria-pressed',String(c===b)));return;}
   if(b.closest('[data-opt]')){const k=b.closest('[data-opt]').dataset.opt,v=b.dataset.v;if(k==='recv'){S.recv=S.recv.includes(v)?S.recv.filter(x=>x!==v):S.recv.concat(v).slice(0,10);b.setAttribute('aria-pressed',String(S.recv.includes(v)));}else{S[k]=k==='keep'?+v:v;b.parentNode.querySelectorAll('.wkpick').forEach(c=>c.setAttribute('aria-pressed',String(c===b)));const ik=$('rqIK'),is=$('rqIS');if(ik)ik.textContent=RQKEEP[S.keep]||'';if(is)is.textContent=RQSEC[S.sec]||'';}return;}
   if(b.dataset.relx!=null){rqKeep();S.rel=S.rel.filter(x=>x.id!==b.dataset.relx);rqDraw();return;}
   if(b.dataset.filex!=null){rqKeep();const id=b.dataset.filex;S.files=S.files.filter(x=>x.id!==id);gApi('POST',`gw/files/${gE(id)}/del`);rqDraw();return;}
-  if(b.dataset.addrow!=null){rqKeep();const k=b.dataset.addrow,fd=rqSpec().fields.find(x=>x.k===k);if(S.vals[k].length>=(fd.max||30)){$('rqM').textContent=`${fd.max||30}줄까지 넣을 수 있습니다.`;return;}S.vals[k].push({});rqDraw();const t=document.querySelector(`#rqMain table[data-k="${CSS.escape(k)}"] tr:nth-last-child(2) input`);if(t)t.focus();return;}
+  if(b.dataset.addrow!=null){rqKeep();const k=b.dataset.addrow,fd=rqSpec().fields.find(x=>x.k===k);if(S.vals[k].length>=(fd.max||30)){$('rqM').textContent=`${fd.max||30}행까지 입력할 수 있습니다.`;return;}S.vals[k].push({});rqDraw();const t=document.querySelector(`#rqMain table[data-k="${CSS.escape(k)}"] tr:nth-last-child(2) input`);if(t)t.focus();return;}
   if(b.dataset.rx!=null){rqKeep();const k=b.closest('table').dataset.k;S.vals[k].splice(+b.dataset.rx,1);if(!S.vals[k].length)S.vals[k].push({});rqDraw();rqLine();return;}
 });
 document.addEventListener('input',e=>{const t=e.target;if(!t.closest||!t.closest('#pRq'))return;const S=RQ.st;if(!S)return;
@@ -12157,24 +12167,24 @@ document.addEventListener('input',e=>{const t=e.target;if(!t.closest||!t.closest
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='rqFile'){rqUpload([...t.files]);t.value='';return;}if(t.closest&&t.closest('#pRq')&&t.classList.contains('apnum'))t.value=apvNumFmt(t.value);});
 /* ══ 인쇄(결재란이 찍힌 문서) — 쓰는 중인 문서의 미리보기 · 올라간 문서 모두 같은 틀. 브라우저의 「PDF로 저장」으로 PDF도 됨 ══ */
 const RQTPL={gian:'기 안 문',pum:'품 의 서',sihang:'시 행 문'};
-function rqPreviewDoc(d){const f=rqForm(),me=GS.me||{},L=(d.line||RQ.st.auto||[]);return {no:'(올리면 번호가 붙습니다)',fnm:f.nm,ttl:RQ.st.ttl,tpl:f.spec.tpl||'',dept:me.dept||'',by:me.id,t:Date.now(),keep:d.keep,sec:d.sec,body:d.body,fields:f.spec.fields||[],steps:L.map(s=>({kind:s.kind,acts:s.uids.map(uid=>({uid,st:'wait'}))})),recv:d.recv,files:d.files,rel:d.rel,draft:1};}
+function rqPreviewDoc(d){const f=rqForm(),me=GS.me||{},L=(d.line||RQ.st.auto||[]);return {no:'(상신 시 자동 부여)',fnm:f.nm,ttl:RQ.st.ttl,tpl:f.spec.tpl||'',dept:me.dept||'',by:me.id,t:Date.now(),keep:d.keep,sec:d.sec,body:d.body,doc:d.doc,fields:f.spec.fields||[],steps:L.map(s=>({kind:s.kind,acts:s.uids.map(uid=>({uid,st:'wait'}))})),recv:d.recv,files:d.files,rel:d.rel,draft:1};}
 function wkPrintVal(f,v){if(v==null||v==='')return '';if(f.type==='rich')return wkRich(v);if(f.type==='table'){const R=Array.isArray(v)?v:v.rows||[],sum=v.sum||{};return `<table class="wkptbl"><tr>${f.cols.map(c=>`<th>${esc(c.label)}</th>`).join('')}</tr>${R.map(r=>`<tr>${f.cols.map(c=>`<td class="${c.type==='num'?'n':''}">${esc(c.type==='num'?apvNumFmt(r[c.k]==null?'':r[c.k]):r[c.k]||'')}</td>`).join('')}</tr>`).join('')}${f.cols.some(c=>c.sum)?`<tr class="sum">${f.cols.map((c,j)=>`<td class="${c.type==='num'?'n':''}">${c.sum?esc(apvNumFmt(sum[c.k]!=null?sum[c.k]:rqSum(R,c.k))):j===0?'합 계':''}</td>`).join('')}</tr>`:''}</table>`;}
   return f.type==='num'?esc(apvNumFmt(v)):esc(v).replace(/\n/g,'<br>');}
 function wkPrint(d,who){who=who||{};const W=id=>who[id]||apvU(id)||{nm:'(없는 사용자)'},day=t=>{const x=new Date(t);return `${x.getFullYear()}.${x.getMonth()+1}.${x.getDate()}`;},by=W(d.by);
   const seats=[{ttl:'기안',nm:by.nm,pos:by.ttl||'',st:'ok',t:d.t}];(d.steps||[]).filter(s=>s.kind!=='ref').forEach(s=>s.acts.forEach(a=>{const p=W(a.uid),q=a.by?W(a.by):null;seats.push({ttl:s.kind==='agr'?'합의':'결재',nm:p.nm,pos:p.ttl||'',st:a.st,t:a.t,dae:q?q.nm:''});}));
   const last=[...seats].reverse().find(x=>x.ttl==='결재'),stamp=x=>x.st==='ok'?(x.dae?`<i class="dae">대결</i>${esc(x.dae)}`:esc(x.nm)):x.st==='rej'?'<i class="rej">반려</i>':x.st==='skip'?'—':x.st==='wait'?`<span class="wt">${esc(x.nm)}</span>`:'';
   const refs=(d.steps||[]).filter(s=>s.kind==='ref').flatMap(s=>s.acts.map(a=>W(a.uid).nm)),F=d.fields||[],B=d.body||{},has=k=>F.some(f=>f.k===k),tpl=d.tpl||'';
-  const main=F.filter(f=>!['to','via','ref','att','sender'].includes(f.k)||!tpl).map(f=>tpl&&(f.type==='rich'||f.type==='table')?`<div class="wkpsec">${f.type==='rich'?'':`<h5>${esc(f.label)}</h5>`}${wkPrintVal(f,B[f.k])}</div>`:`<tr><th>${esc(f.label)}</th><td>${wkPrintVal(f,B[f.k])}</td></tr>`),rowsT=main.filter(x=>x.startsWith('<tr>')),blocks=main.filter(x=>!x.startsWith('<tr>'));
-  const html=`<div class="wkpaper">${d.draft?'<div class="wkpdraft">미리보기 — 아직 올리지 않은 문서</div>':''}<h1>${esc(RQTPL[tpl]||d.fnm)}</h1>
+  const main=F.filter(f=>!['to','via','ref','att','sender'].includes(f.k)||!tpl).map(f=>(f.type==='rich'||f.type==='table')?`<div class="wkpsec">${f.type==='rich'&&tpl?'':`<h5>${esc(f.label)}</h5>`}${wkPrintVal(f,B[f.k])}</div>`:`<tr><th>${esc(f.label)}</th><td>${wkPrintVal(f,B[f.k])}</td></tr>`),rowsT=main.filter(x=>x.startsWith('<tr>')),blocks=main.filter(x=>!x.startsWith('<tr>')).concat(d.doc&&d.doc.b&&d.doc.b.length?[`<div class="wkpsec">${wkRich(d.doc)}</div>`]:[]);
+  const html=`<div class="wkpaper">${d.draft?'<div class="wkpdraft">미리보기 — 상신 전 문서</div>':''}<h1>${esc(RQTPL[tpl]||d.fnm)}</h1>
     <table class="wkpstamp"><tr><th rowspan="3" class="v">결<br>재</th>${seats.map(x=>`<td class="h">${esc(x.ttl)}${x===last&&d.jeon?' <i class="jeon">전결</i>':''}</td>`).join('')}</tr><tr>${seats.map(x=>`<td class="s">${stamp(x)}</td>`).join('')}</tr><tr>${seats.map(x=>`<td class="d">${esc(x.pos)}<br>${x.st==='ok'||x.st==='rej'?day(x.t||d.t):''}</td>`).join('')}</tr></table>
-    <table class="wkpinfo"><tr><th>문서 번호</th><td>${esc(d.no)}</td><th>기안일</th><td>${day(d.t)}</td></tr><tr><th>기안 부서</th><td>${esc(d.dept)}</td><th>기안자</th><td>${esc(by.nm)}${by.ttl?' '+esc(by.ttl):''}</td></tr><tr><th>보존 연한</th><td>${esc(RQKEEP[d.keep]||'5년')}</td><th>보안 등급</th><td>${esc(RQSEC[d.sec]||'결재선만')}</td></tr>
+    <table class="wkpinfo"><tr><th>문서 번호</th><td>${esc(d.no)}</td><th>기안일</th><td>${day(d.t)}</td></tr><tr><th>기안 부서</th><td>${esc(d.dept)}</td><th>기안자</th><td>${esc(by.nm)}${by.ttl?' '+esc(by.ttl):''}</td></tr><tr><th>보존 연한</th><td>${esc(RQKEEP[d.keep]||'5년')}</td><th>보안 등급</th><td>${esc(RQSEC[d.sec]||'결재선 한정')}</td></tr>
       ${tpl&&has('to')?`<tr><th>수신</th><td colspan="3">${esc(B.to||'')}</td></tr>`:''}${tpl&&has('via')?`<tr><th>경유</th><td colspan="3">${esc(B.via||'')}</td></tr>`:''}${tpl&&has('ref')&&B.ref?`<tr><th>참조</th><td colspan="3">${esc(B.ref)}</td></tr>`:''}${refs.length?`<tr><th>참조</th><td colspan="3">${refs.map(esc).join(', ')}</td></tr>`:''}${d.recv&&d.recv.length?`<tr><th>수신 부서</th><td colspan="3">${d.recv.map(esc).join(', ')}</td></tr>`:''}
       <tr><th>제목</th><td colspan="3" class="ttl">${esc(d.ttl)}</td></tr></table>
     ${rowsT.length?`<table class="wkpflds">${rowsT.join('')}</table>`:''}${blocks.join('')}
     ${tpl&&has('att')&&B.att?`<p class="wkpatt">붙임 &nbsp;${esc(B.att).replace(/\n/g,'<br>')}&nbsp;&nbsp;끝.</p>`:''}${d.files&&d.files.length?`<p class="wkpatt">첨부 파일 ${d.files.map(x=>esc(x.nm)).join(', ')}</p>`:''}${d.rel&&d.rel.length?`<p class="wkpatt">관련 문서 ${d.rel.map(x=>esc(x.no)+' '+esc(x.ttl)).join(', ')}</p>`:''}
     ${tpl==='sihang'&&B.sender?`<p class="wkpsender">${esc(B.sender)}</p>`:''}<p class="wkpfoot">${esc(d.no)} · SkyDesk · 출력 ${day(Date.now())}</p></div>`;
   let ov=$('wkPrn');if(!ov){ov=document.createElement('div');ov.id='wkPrn';ov.className='wkprn';document.body.appendChild(ov);}
-  ov.innerHTML=`<div class="wkpbar"><b>인쇄 미리보기</b><span class="msg">「인쇄」에서 대상을 「PDF로 저장」으로 고르면 PDF 파일이 됩니다.</span><button class="btn pri" id="wkPrGo">인쇄</button><button class="btn" id="wkPrX">닫기</button></div>${html}`;ov.hidden=false;document.body.classList.add('wkprinting');
+  ov.innerHTML=`<div class="wkpbar"><b>인쇄 미리보기</b><span class="msg">인쇄 대상에서 「PDF로 저장」을 선택하면 PDF 파일로 저장됩니다.</span><button class="btn pri" id="wkPrGo">인쇄</button><button class="btn" id="wkPrX">닫기</button></div>${html}`;ov.hidden=false;document.body.classList.add('wkprinting');
   $('wkPrGo').onclick=()=>window.print();$('wkPrX').onclick=()=>{ov.hidden=true;document.body.classList.remove('wkprinting');};}
 /* 올라간 문서 인쇄: 결재 문서 창의 「인쇄」 */
 async function wkPrintDoc(d){const g=await gApi('GET','gw/docs/'+gE(d.id));const x=g.ok?g:{};wkPrint(Object.assign({},d,{sec:x.sec||d.sec,keep:x.keep!=null?x.keep:d.keep,jeon:x.jeon||d.jeon,recv:x.recvTo||[],files:x.files||[],rel:x.rel||[]}),x.who);}
@@ -12184,24 +12194,24 @@ window.__w={rqBlocks,rqPick,rqStart,apvDocDlg,wkPrint,wkRich,wkLoad};   // 시�
    전 회사 그룹웨어 수준의 기능(결재 대기 · 진행 · 완료 · 반려 · 참조 · 회람 · 수신 · 부서 문서함 · 대장 · 임시 저장 · 의견 · 회람 보내기)을
    최신 업무 서비스 방식(왼쪽 문서함 · 목록 · 오른쪽 미리보기, 진행 단계 표시)으로. 넓은 화면은 목록 옆에 바로 열리고, 좁으면 창으로.
    서버는 이미 있는 apv/* · gw/* 만 씀. 화면 글자는 한/영 문구표(TX). 드롭다운 없이 단추 · 칩만 */
-Object.assign(TX.ko,{'gw.home':'홈','gw.todo':'처리할 일','gw.s.apv':'결재','gw.s.share':'수신 · 공유','gw.apv':'결재할 문서','gw.run':'진행 중인 내 문서','gw.mine':'기안한 문서','gw.done':'결재한 문서','gw.rej':'반려 · 회수','gw.ref':'참조 문서','gw.tmp':'임시 저장',
-  'gw.recv':'수신 문서','gw.circ':'회람','gw.post':'사후 보고','gw.dept':'부서 문서함','gw.reg':'문서 대장','gw.regr':'수신 대장','gw.new':'새 기안','gw.leave':'휴가 신청','gw.deleg':'부재 위임','gw.reload':'새로 고침',
-  'gw.q':'제목 · 번호 · 이름으로 찾기','gw.all':'전체','gw.month':'이번 달','gw.year':'올해','gw.empty':'문서가 없습니다.','gw.load':'불러오는 중…','gw.pick':'왼쪽 목록에서 문서를 고르면 여기에 열립니다.',
-  'gw.hi':'안녕하세요, {0}님','gw.todayN':'오늘 처리할 일 {0}건','gw.todayN0':'지금 처리할 일이 없습니다.','gw.k.apv':'결재할 문서','gw.k.recv':'접수할 수신 문서','gw.k.circ':'회람 · 사후 보고','gw.k.doc':'확인할 사규 · 매뉴얼',
-  'gw.h.apv':'결재할 문서','gw.h.mine':'내가 올린 문서','gw.h.forms':'자주 쓰는 양식','gw.h.docs':'확인할 사규 · 매뉴얼','gw.more':'모두 보기','gw.wait':'기다린 지 {0}','gw.step':'{0}/{1}단계',
-  'gw.st.run':'진행 중','gw.st.done':'완료','gw.st.rej':'반려','gw.st.wd':'회수','gw.st.tmp':'임시','gw.r.new':'접수 대기','gw.r.acc':'처리 중','gw.r.done':'처리 완료','gw.r.back':'반송','gw.unread':'안 읽음','gw.need':'확인 필요',
-  'gw.d.draft':'기안','gw.d.now':'지금 차례','gw.d.memo':'의견','gw.d.memoReq':'{0}할 때는 사유를 적어 주세요.','gw.d.ok':'승인','gw.d.rej':'반려','gw.d.agree':'동의','gw.d.oppose':'반대','gw.d.as':'{0}님의 부재 위임으로 대신 처리합니다.',
-  'gw.d.wd':'회수','gw.d.redo':'고쳐서 다시 올리기','gw.d.print':'인쇄','gw.d.circ':'회람 보내기','gw.d.files':'첨부','gw.d.rel':'관련 문서','gw.d.recvTo':'수신처','gw.d.circL':'회람 {0}명 · 읽음 {1}','gw.d.cmts':'의견','gw.d.cmtPh':'의견을 남기면 결재선 · 기안자가 함께 봅니다','gw.d.cmtGo':'남기기','gw.d.close':'닫기',
-  'gw.d.blocked':'지금 차례인 결재자가 없거나 조회 전용이 되어 진행할 수 없습니다. 회수한 뒤 결재선을 고쳐 다시 올려 주세요.','gw.d.wdQ':'이 문서를 회수할까요? 회수한 문서는 고쳐서 다시 올릴 수 있습니다.','gw.done1':'처리했습니다.','gw.login':'그룹웨어는 Garrula 계정으로 로그인해야 쓸 수 있습니다.','gw.loginBtn':'Garrula에서 로그인',
-  'gw.c.ttl':'회람 보내기','gw.c.lead':'끝난 문서를 부서 · 사람에게 돌려 읽게 합니다. 받은 사람이 열면 읽음으로 표시됩니다.','gw.c.depts':'부서 전체','gw.c.ppl':'사람','gw.c.q':'이름 · 부서로 찾기','gw.c.go':'회람 보내기','gw.c.sent':'{0}명에게 회람했습니다.'});
-Object.assign(TX.en,{'gw.home':'Home','gw.todo':'To-do','gw.s.apv':'Approvals','gw.s.share':'Received · Shared','gw.apv':'Awaiting my approval','gw.run':'My documents in progress','gw.mine':'Documents I drafted','gw.done':'Approved by me','gw.rej':'Returned · Withdrawn','gw.ref':'CC’d to me','gw.tmp':'Drafts',
-  'gw.recv':'Received','gw.circ':'Circulated','gw.post':'Post-approval notices','gw.dept':'Department archive','gw.reg':'Document register','gw.regr':'Receipt register','gw.new':'New document','gw.leave':'Request leave','gw.deleg':'Delegate','gw.reload':'Refresh',
+Object.assign(TX.ko,{'gw.home':'홈','gw.todo':'미결 업무','gw.s.apv':'결재','gw.s.share':'수신 · 공유','gw.apv':'결재 대기','gw.run':'결재 진행','gw.mine':'기안 문서','gw.done':'결재 완료','gw.rej':'반려 · 회수','gw.ref':'참조 문서','gw.tmp':'임시 보관',
+  'gw.recv':'수신 문서','gw.circ':'회람 문서','gw.post':'후결 문서','gw.dept':'부서 문서함','gw.reg':'발신 대장','gw.regr':'수신 대장','gw.new':'기안','gw.leave':'휴가 신청','gw.deleg':'부재 설정','gw.reload':'새로 고침',
+  'gw.q':'제목 · 문서 번호 · 기안자 검색','gw.all':'전체','gw.month':'이번 달','gw.year':'올해','gw.empty':'해당 문서가 없습니다.','gw.load':'불러오는 중…','gw.pick':'목록에서 문서를 선택하면 여기에 표시됩니다.',
+  'gw.hi':'안녕하세요, {0}님','gw.todayN':'미결 업무 {0}건','gw.todayN0':'미결 업무가 없습니다.','gw.k.apv':'결재 대기','gw.k.recv':'수신 접수 대기','gw.k.circ':'회람 · 후결','gw.k.doc':'열람 확인 대기',
+  'gw.h.apv':'결재 대기 문서','gw.h.mine':'상신 문서 진행 현황','gw.h.forms':'자주 쓰는 양식','gw.h.docs':'열람 확인 대기(사규 · 매뉴얼)','gw.more':'전체 보기','gw.wait':'{0} 경과','gw.step':'{0}/{1}단계',
+  'gw.st.run':'진행','gw.st.done':'완료','gw.st.rej':'반려','gw.st.wd':'회수','gw.st.tmp':'임시','gw.r.new':'접수 대기','gw.r.acc':'처리 중','gw.r.done':'처리 완료','gw.r.back':'반송','gw.unread':'미열람','gw.need':'열람 확인 필요',
+  'gw.d.draft':'기안','gw.d.now':'결재 차례','gw.d.memo':'결재 의견','gw.d.memoReq':'{0} 사유를 입력하십시오.','gw.d.ok':'승인','gw.d.rej':'반려','gw.d.agree':'동의','gw.d.oppose':'반대','gw.d.as':'{0}님 부재로 대결 처리합니다.',
+  'gw.d.wd':'회수','gw.d.redo':'재기안','gw.d.print':'인쇄','gw.d.circ':'회람 지정','gw.d.files':'첨부','gw.d.rel':'관련 문서','gw.d.recvTo':'수신처','gw.d.circL':'회람 {0}명 · 열람 {1}명','gw.d.cmts':'의견','gw.d.cmtPh':'의견을 입력하십시오. 기안자와 결재선 전원이 볼 수 있습니다.','gw.d.cmtGo':'등록','gw.d.close':'닫기',
+  'gw.d.blocked':'현재 결재자가 퇴사했거나 조회 전용 계정이 되어 결재를 진행할 수 없습니다. 회수 후 결재선을 수정하여 재기안하십시오.','gw.d.wdQ':'이 문서를 회수하시겠습니까? 회수한 문서는 수정 후 재기안할 수 있습니다.','gw.done1':'처리되었습니다.','gw.login':'그룹웨어는 Garrula 계정으로 로그인한 후 이용할 수 있습니다.','gw.loginBtn':'Garrula 로그인',
+  'gw.c.ttl':'회람 지정','gw.c.lead':'결재가 완료된 문서를 부서 또는 개인에게 회람합니다. 수신자가 문서를 열면 열람 처리됩니다.','gw.c.depts':'부서 단위','gw.c.ppl':'개인','gw.c.q':'이름 · 부서 검색','gw.c.go':'회람','gw.c.sent':'{0}명에게 회람하였습니다.'});
+Object.assign(TX.en,{'gw.home':'Home','gw.todo':'Pending','gw.s.apv':'Approvals','gw.s.share':'Received · Shared','gw.apv':'Awaiting approval','gw.run':'In progress','gw.mine':'My drafts','gw.done':'Approved','gw.rej':'Returned · Withdrawn','gw.ref':'CC’d to me','gw.tmp':'Saved drafts',
+  'gw.recv':'Received','gw.circ':'Circulated','gw.post':'Post-approval','gw.dept':'Department archive','gw.reg':'Outgoing register','gw.regr':'Receipt register','gw.new':'Draft','gw.leave':'Request leave','gw.deleg':'Out of office','gw.reload':'Refresh',
   'gw.q':'Search title, number or name','gw.all':'All','gw.month':'This month','gw.year':'This year','gw.empty':'No documents.','gw.load':'Loading…','gw.pick':'Select a document from the list to open it here.',
   'gw.hi':'Hello, {0}','gw.todayN':'{0} items need your attention today','gw.todayN0':'Nothing needs your attention right now.','gw.k.apv':'Awaiting approval','gw.k.recv':'To receive','gw.k.circ':'Circulated · Notices','gw.k.doc':'Rules · Manuals to confirm',
   'gw.h.apv':'Awaiting my approval','gw.h.mine':'My documents','gw.h.forms':'Frequent forms','gw.h.docs':'Rules · Manuals to confirm','gw.more':'View all','gw.wait':'Waiting {0}','gw.step':'Step {0}/{1}',
   'gw.st.run':'In progress','gw.st.done':'Approved','gw.st.rej':'Returned','gw.st.wd':'Withdrawn','gw.st.tmp':'Draft','gw.r.new':'To receive','gw.r.acc':'In handling','gw.r.done':'Handled','gw.r.back':'Sent back','gw.unread':'Unread','gw.need':'To confirm',
   'gw.d.draft':'Drafter','gw.d.now':'Now','gw.d.memo':'Comment','gw.d.memoReq':'Please give a reason to {0}.','gw.d.ok':'Approve','gw.d.rej':'Return','gw.d.agree':'Agree','gw.d.oppose':'Disagree','gw.d.as':'Acting on behalf of {0} (delegation).',
-  'gw.d.wd':'Withdraw','gw.d.redo':'Revise and resubmit','gw.d.print':'Print','gw.d.circ':'Circulate','gw.d.files':'Attachments','gw.d.rel':'Related documents','gw.d.recvTo':'Recipients','gw.d.circL':'Circulated to {0} · {1} read','gw.d.cmts':'Comments','gw.d.cmtPh':'Comments are visible to the drafter and approvers','gw.d.cmtGo':'Post','gw.d.close':'Close',
+  'gw.d.wd':'Withdraw','gw.d.redo':'Resubmit','gw.d.print':'Print','gw.d.circ':'Circulate','gw.d.files':'Attachments','gw.d.rel':'Related documents','gw.d.recvTo':'Recipients','gw.d.circL':'Circulated to {0} · {1} read','gw.d.cmts':'Comments','gw.d.cmtPh':'Comments are visible to the drafter and approvers','gw.d.cmtGo':'Post','gw.d.close':'Close',
   'gw.d.blocked':'The current approver is missing or read-only. Withdraw, fix the approval line and resubmit.','gw.d.wdQ':'Withdraw this document? You can revise and resubmit it.','gw.done1':'Done.','gw.login':'Sign in with your Garrula account to use Groupware.','gw.loginBtn':'Sign in to Garrula',
   'gw.c.ttl':'Circulate','gw.c.lead':'Share a completed document with departments or people. It is marked read when they open it.','gw.c.depts':'Whole department','gw.c.ppl':'People','gw.c.q':'Search name or department','gw.c.go':'Circulate','gw.c.sent':'Circulated to {0} people.'});
 const GW={tgt:'gwPv',box:'todo',rows:null,err:'',q:'',per:'all',sel:'',seq:0,doc:null,home:null,hseq:0};
@@ -12233,7 +12243,7 @@ function gwItem(b,r){const d=r.doc||r;const o={id:d.id,no:d.no||'',fnm:d.fnm||''
   if(b==='tmp'){const f=(RQ.forms||[]).find(x=>x.id===r.form);Object.assign(o,{id:'tmp:'+r.id,fnm:f?f.nm:'',ttl:r.ttl||'(제목 없음)',st:'tmp',by:(GS.me||{}).id,t:r.u});}
   else if(b==='recv'){o.tag=`<span class="gwtag r-${esc(r.st)}">${tx('gw.r.'+(r.st||'new'))}</span>`;o.t=r.t||o.t;o.extra=r.st==='new'?wkBtn('rAcc',r.rid,'접수',1)+wkBtn('rBack',r.rid,'반송'):r.st==='acc'&&r.owner===(GS.me||{}).id?wkBtn('rDone',r.rid,'처리 완료',1):'';}
   else if(b==='circ'){o.t=r.t||o.t;if(!r.read)o.tag=`<span class="gwtag new">${tx('gw.unread')}</span>`;}
-  else if(b==='post'){o.t=r.t||o.t;if(!r.ok){o.tag=`<span class="gwtag new">${tx('gw.need')}</span>`;o.extra=wkBtn('postOk',d.id,'확인',1);}}
+  else if(b==='post'){o.t=r.t||o.t;if(!r.ok){o.tag=`<span class="gwtag new">${tx('gw.need')}</span>`;o.extra=wkBtn('postOk',d.id,'후결 확인',1);}}
   else if(b==='regr'){Object.assign(o,{st:'',by:'',t:r.t});o.tag=`<span class="gwtag r-${esc(r.st)}">${tx('gw.r.'+(r.st||'new'))}</span>`;o.sub=`${esc(r.from||'')}${r.ownerNm?' → '+esc(r.ownerNm):''}`;}
   return o;}
 function gwRows(){const b=GW.box,q=GW.q.trim().toLowerCase(),now=new Date(),t0=GW.per==='month'?new Date(now.getFullYear(),now.getMonth(),1).getTime():GW.per==='year'?new Date(now.getFullYear(),0,1).getTime():0;
@@ -12265,7 +12275,7 @@ function gwDocDraw(){const pv=$(GW.tgt);if(!pv||!GW.doc)return;const {d,g}=GW.do
     <h2>${esc(d.ttl)}</h2><p class="gwwho">${gwAv(d.by,'sm')}<span>${gwNm(d.by)}<small> · ${esc(d.dept||'')} · ${apvDt(d.t)}</small></span></p>
     ${gwStep(d,g)}${d.blocked?`<p class="msg apwarn">${tx('gw.d.blocked')}</p>`:''}${act}
     ${small.length?`<dl class="gwdl">${small.map(f=>`<dt>${esc(f.label)}</dt><dd>${apvVal(f,d.body[f.k])}</dd>`).join('')}</dl>`:''}
-    ${wide.map(f=>`<section class="gwsec"><h4>${esc(f.label)}</h4>${apvVal(f,d.body[f.k])}</section>`).join('')}
+    ${wide.map(f=>`<section class="gwsec"><h4>${esc(f.label)}</h4>${apvVal(f,d.body[f.k])}</section>`).join('')}${d.doc&&d.doc.b&&d.doc.b.length?`<section class="gwsec"><h4>본문</h4><div class="wkdoc">${wkRich(d.doc)}</div></section>`:''}
     ${recv}${circ}${files}${rel}
     ${can.wd||redo?`<div class="gwab gwab2">${can.wd?`<button class="btn" data-gw="wd">${tx('gw.d.wd')}</button>`:''}${redo?`<button class="btn pri" data-gw="redo">${tx('gw.d.redo')}</button>`:''}</div>`:''}
     ${cm}</article>`;}
@@ -12279,7 +12289,7 @@ function gwCircDlg(){const {d}=GW.doc,me=GS.me||{},S={dp:new Set(),u:new Set(),q
     el.querySelector('#gcQ').addEventListener('input',e=>{S.q=e.target.value;drawP();});
     el.querySelector('#gcD').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;const v=b.dataset.v;S.dp.has(v)?S.dp.delete(v):S.dp.add(v);b.setAttribute('aria-pressed',String(S.dp.has(v)));});
     el.querySelector('#gcP').addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(!b)return;const v=b.dataset.u;S.u.has(v)?S.u.delete(v):S.u.add(v);b.setAttribute('aria-pressed',String(S.u.has(v)));});
-    el.querySelector('#gcGo').addEventListener('click',async()=>{const r=await gApi('POST',`gw/docs/${gE(d.id)}/circ`,{uids:[...S.u],depts:[...S.dp]});if(!r.ok){el.querySelector('#gcM').textContent=r.err||'보내지 못했습니다.';return;}noticeMsg(tx('gw.c.sent',r.n));msgDlgX();gwDoc(d.id);});});}
+    el.querySelector('#gcGo').addEventListener('click',async()=>{const r=await gApi('POST',`gw/docs/${gE(d.id)}/circ`,{uids:[...S.u],depts:[...S.dp]});if(!r.ok){el.querySelector('#gcM').textContent=r.err||'회람하지 못했습니다.';return;}noticeMsg(tx('gw.c.sent',r.n));msgDlgX();gwDoc(d.id);});});}
 /* ── 그룹웨어 홈 ── */
 async function gwHome(){const box=$('gwHome');if(!box)return;if(!GS.on){box.innerHTML=`<div class="gwempty"><p>${tx('gw.login')}</p><button class="btn pri" data-gw="login">${tx('gw.loginBtn')}</button></div>`;return;}
   if(!GW.home)box.innerHTML=`<div class="gwempty">${tx('gw.load')}</div>`;const k=++GW.hseq;
@@ -12307,31 +12317,31 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-gw]'
   if(a==='act'){gwAct(b.dataset.v);return;}if(a==='print'){wkPrintDoc(GW.doc.d);return;}if(a==='circ'){gwCircDlg();return;}
   if(a==='redo'){const d=GW.doc.d;(d.tpl||(d.fields||[]).some(f=>f.type==='rich'||f.type==='table'))?rqRedo(d):apvNewDlg(d);return;}
   if(a==='wd'){if(!await ask(tx('gw.d.wdQ')))return;const r=await gApi('POST',`apv/docs/${gE(GW.doc.d.id)}/withdraw`);if(!r.ok){noticeMsg(r.err||'회수하지 못했습니다.',1);return;}noticeMsg(tx('gw.done1'));GW.doc.d=r.doc;gwDocDraw();apvAfter();return;}
-  if(a==='cmt'){const t=$('gwCm'),v=t.value.trim();if(!v)return;const r=await gApi('POST',`gw/docs/${gE(GW.doc.d.id)}/cmts`,{body:v});if(!r.ok){noticeMsg(r.err||'남기지 못했습니다.',1);return;}gwDoc(GW.doc.d.id);return;}
-  if(a==='cdel'){if(!await ask('이 의견을 지울까요?'))return;const r=await gApi('POST',`gw/docs/${gE(GW.doc.d.id)}/cmts/${gE(id)}/del`);if(r.ok)gwDoc(GW.doc.d.id);return;}});
+  if(a==='cmt'){const t=$('gwCm'),v=t.value.trim();if(!v)return;const r=await gApi('POST',`gw/docs/${gE(GW.doc.d.id)}/cmts`,{body:v});if(!r.ok){noticeMsg(r.err||'등록하지 못했습니다.',1);return;}gwDoc(GW.doc.d.id);return;}
+  if(a==='cdel'){if(!await ask('이 의견을 삭제하시겠습니까?'))return;const r=await gApi('POST',`gw/docs/${gE(GW.doc.d.id)}/cmts/${gE(id)}/del`);if(r.ok)gwDoc(GW.doc.d.id);return;}});
 document.addEventListener('input',e=>{if(e.target.id==='gwQ'){GW.q=e.target.value;const p=e.target.selectionStart;gwList();const n=$('gwQ');n.focus();n.setSelectionRange(p,p);}});
 addEventListener('resize',()=>{if(!$('pWk')||$('pWk').hidden)return;clearTimeout(GW.rt);GW.rt=setTimeout(()=>{gwShowBox();if(GW.sel&&gwWide()&&GW.doc)gwDocDraw();},150);});
 function gwAfter(){if($('pGw')&&!$('pGw').hidden)gwHome();if($('pWk')&&!$('pWk').hidden){gwSideSync();if(GW.box!=='todo')gwLoad();if(GW.sel&&GW.doc&&gwWide())gwDoc(GW.sel);}if(GW.tgt==='gwPvM'&&$('gwPvM')&&GW.doc)gwDocDraw();}
 window.__gw={GW,gwOpen,gwHome,gwDoc,gwLoad};   // 시험용
 
 /* ══════════ 그룹웨어 · 문서(사규 · 매뉴얼 · 부서 문서)와 조직도(3.46.0) ══════════
-   문서: 서버 doc/*(판 14) — 묶음(사규 · 교범 · 부서 문서 …) → 쪽 목록(윗쪽 · 아랫쪽) → 읽기(공개된 판 · 개정 사유 · 첨부 · 읽고 확인 · 판 기록).
-   고치는 사람: 새 쪽 · 고치기(문서 편집기) · 저장(판이 쌓임) · 공개(사규 · 교범은 개정 사유) · 폐지/되살리기 · 지우기 · 읽음 현황 · 첨부 올리기.
+   문서: 서버 doc/*(판 14) — 묶음(사규 · 교범 · 부서 문서 …) → 문서 목록(상위 · 하위 문서) → 읽기(공개된 판 · 개정 사유 · 첨부 · 읽고 확인 · 판 기록).
+   관리자: 등록 · 수정(문서 편집기) · 저장(판 누적) · 게시(사규 · 교범은 개정 사유) · 폐지/폐지 취소 · 삭제 · 조회 현황 · 첨부 올리기.
    같이 고치는 중이면 알림(2분 표시), 그 사이 남이 저장했으면 최신 판을 보여 주고 합치게 함.
    조직도: 본부 → 부서 나무 + 부서원(직책 · 부서장 표시) + 이름 · 부서로 찾기. 화면 글자는 한/영 문구표 */
-Object.assign(TX.ko,{'gd.ttl':'사규 · 매뉴얼','gd.q':'문서 찾기(두 글자 이상)','gd.new':'새 쪽','gd.empty':'쪽이 없습니다.','gd.pick':'왼쪽에서 묶음을, 가운데에서 쪽을 고르면 여기에 열립니다.','gd.k.rule':'사규','gd.k.manual':'교범 · 매뉴얼','gd.k.wiki':'문서','gd.k.ctr':'계약',
-  'gd.st.pub':'공개','gd.st.draft':'작성 중','gd.st.old':'폐지','gd.rev':'{0}판','gd.est':'제정','gd.amd':'개정','gd.need':'확인 필요','gd.acked':'확인함','gd.ack':'읽고 확인했습니다','gd.edit':'고치기','gd.vers':'판 기록','gd.reads':'읽음 현황','gd.old':'폐지','gd.live':'되살리기','gd.del':'지우기',
-  'gd.files':'첨부','gd.up':'첨부 올리기','gd.noDl':'내려받기 금지','gd.save':'저장','gd.pub':'공개','gd.cancel':'그만 고치기','gd.tt':'제목','gd.optAck':'읽는 사람에게 확인 받기','gd.optDl':'읽는 사람도 첨부 내려받기','gd.tags':'찾기용 낱말(쉼표로)','gd.parent':'윗쪽',
-  'gd.note':'개정 사유','gd.noteQ':'공개하면 읽는 사람에게 이 판이 보입니다. 개정 사유를 적어 주세요(첫 공개는 「제정」).','gd.saved':'저장했습니다({0}판).','gd.pubd':'공개했습니다.','gd.editing':'{0}님이 지금 고치는 중입니다.','gd.conflict':'그 사이에 {0}님이 저장했습니다. 최신 판을 불러왔으니 바뀐 내용을 확인하고 다시 고쳐 주세요.',
-  'gd.cur':'공개 중','gd.view':'보기','gd.restore':'이 판으로 되돌리기','gd.readN':'열어 본 사람 {0}명 · 확인 {1}명','gd.dlN':'내려받기 기록','gd.top':'(맨 위)','gd.oldQ':'이 쪽을 폐지할까요? 폐지된 쪽도 읽을 수는 있습니다.','gd.delQ':'이 쪽을 지울까요?',
-  'og.ttl':'조직도','og.q':'이름 · 부서 · 직책으로 찾기','og.n':'{0}명','og.head':'부서장','og.all':'전체','og.none':'사람이 없습니다.'});
-Object.assign(TX.en,{'gd.ttl':'Rules · Manuals','gd.q':'Search documents (2+ characters)','gd.new':'New page','gd.empty':'No pages.','gd.pick':'Choose a collection on the left and a page in the middle to open it here.','gd.k.rule':'Rules','gd.k.manual':'Manuals','gd.k.wiki':'Documents','gd.k.ctr':'Contracts',
+Object.assign(TX.ko,{'gd.ttl':'사규 · 매뉴얼','gd.q':'문서 검색(2자 이상)','gd.new':'등록','gd.empty':'등록된 문서가 없습니다.','gd.pick':'왼쪽에서 분류를, 가운데에서 문서를 선택하면 여기에 표시됩니다.','gd.k.rule':'사규','gd.k.manual':'교범 · 매뉴얼','gd.k.wiki':'문서','gd.k.ctr':'계약',
+  'gd.st.pub':'게시','gd.st.draft':'작성 중','gd.st.old':'폐지','gd.rev':'{0}판','gd.est':'제정','gd.amd':'개정','gd.need':'열람 확인 필요','gd.acked':'열람 확인 완료','gd.ack':'열람 확인','gd.edit':'수정','gd.vers':'개정 이력','gd.reads':'조회 현황','gd.old':'폐지','gd.live':'폐지 취소','gd.del':'삭제',
+  'gd.files':'첨부 파일','gd.fileLim':'파일당 1.5MB · 문서당 30개까지','gd.up':'파일 첨부','gd.noDl':'다운로드 제한','gd.save':'저장','gd.pub':'게시','gd.cancel':'취소','gd.tt':'제목','gd.optAck':'열람 확인 요청','gd.optDl':'첨부 파일 다운로드 허용','gd.tags':'검색어(쉼표로 구분)','gd.parent':'상위 문서',
+  'gd.note':'개정 사유','gd.noteQ':'게시하면 이 판이 열람자에게 공개됩니다. 개정 사유를 입력하십시오(최초 게시는 「제정」).','gd.saved':'저장되었습니다({0}판).','gd.pubd':'게시되었습니다.','gd.editing':'{0}님이 수정 중입니다.','gd.conflict':'{0}님이 먼저 저장하였습니다. 최신 판을 불러왔으니 변경 내용을 확인한 후 다시 수정하십시오.',
+  'gd.cur':'현행','gd.view':'보기','gd.restore':'이 판으로 복원','gd.readN':'조회 {0}명 · 열람 확인 {1}명','gd.dlN':'다운로드 이력','gd.top':'(최상위)','gd.oldQ':'이 문서를 폐지하시겠습니까? 폐지된 문서도 열람은 가능합니다.','gd.delQ':'이 문서를 삭제하시겠습니까?',
+  'og.ttl':'조직도','og.q':'이름 · 부서 · 직책 검색','og.n':'{0}명','og.head':'부서장','og.all':'전체','og.none':'해당 인원이 없습니다.'});
+Object.assign(TX.en,{'gd.ttl':'Rules · Manuals','gd.q':'Search documents (2+ characters)','gd.new':'New','gd.empty':'No documents.','gd.pick':'Select a category on the left and a document in the middle.','gd.k.rule':'Rules','gd.k.manual':'Manuals','gd.k.wiki':'Documents','gd.k.ctr':'Contracts',
   'gd.st.pub':'Published','gd.st.draft':'Draft','gd.st.old':'Retired','gd.rev':'Rev. {0}','gd.est':'Enacted','gd.amd':'Amended','gd.need':'To confirm','gd.acked':'Confirmed','gd.ack':'I have read this','gd.edit':'Edit','gd.vers':'History','gd.reads':'Read status','gd.old':'Retire','gd.live':'Restore','gd.del':'Delete',
-  'gd.files':'Attachments','gd.up':'Attach files','gd.noDl':'Download disabled','gd.save':'Save','gd.pub':'Publish','gd.cancel':'Stop editing','gd.tt':'Title','gd.optAck':'Ask readers to confirm','gd.optDl':'Readers may download attachments','gd.tags':'Search keywords (comma separated)','gd.parent':'Parent page',
+  'gd.files':'Attachments','gd.fileLim':'Up to 1.5 MB per file · 30 per document','gd.up':'Attach files','gd.noDl':'Download disabled','gd.save':'Save','gd.pub':'Publish','gd.cancel':'Stop editing','gd.tt':'Title','gd.optAck':'Ask readers to confirm','gd.optDl':'Readers may download attachments','gd.tags':'Search keywords (comma separated)','gd.parent':'Parent document',
   'gd.note':'Reason for change','gd.noteQ':'Publishing shows this revision to readers. Enter the reason for the change (first publication: “Enacted”).','gd.saved':'Saved (rev. {0}).','gd.pubd':'Published.','gd.editing':'{0} is editing this page now.','gd.conflict':'{0} saved in the meantime. The latest revision is loaded — check the changes and edit again.',
-  'gd.cur':'Live','gd.view':'View','gd.restore':'Restore this revision','gd.readN':'Opened by {0} · confirmed by {1}','gd.dlN':'Download log','gd.top':'(top level)','gd.oldQ':'Retire this page? Retired pages can still be read.','gd.delQ':'Delete this page?',
+  'gd.cur':'Live','gd.view':'View','gd.restore':'Restore this revision','gd.readN':'Opened by {0} · confirmed by {1}','gd.dlN':'Download log','gd.top':'(top level)','gd.oldQ':'Retire this document? Retired documents remain readable.','gd.delQ':'Delete this document?',
   'og.ttl':'Organization','og.q':'Search name, department or title','og.n':'{0} people','og.head':'Head','og.all':'All','og.none':'No people.'});
-const GD={spaces:null,can:{},sp:'',rows:null,canW:0,sel:'',page:null,mode:'read',q:'',hits:null,seq:0,lk:0,tgt:'gdPv'};
+const GD={nf:[],spaces:null,can:{},sp:'',rows:null,canW:0,sel:'',page:null,mode:'read',q:'',hits:null,seq:0,lk:0,tgt:'gdPv'};
 const gdWide=()=>matchMedia('(min-width:1280px)').matches;
 async function gdOpen(){const side=$('gdSide');if(!side)return;if(!GS.on){side.hidden=true;$('gdList').innerHTML=`<div class="gwempty"><p>${tx('gw.login')}</p><button class="btn pri" data-gd="login">${tx('gw.loginBtn')}</button></div>`;return;}
   side.hidden=false;const r=await gApi('GET','doc/spaces');GD.spaces=r.ok?r.rows||[]:[];GD.can=r.ok?r.can||{}:{};if(!GD.sp||!GD.spaces.some(s=>s.id===GD.sp))GD.sp=(GD.spaces[0]||{}).id||'';gdSide();gdShow();if(GD.sp)gdLoad();else gdList();}
@@ -12352,58 +12362,64 @@ function gdDraw(){const pv=$(GD.tgt);if(!pv||!GD.page)return;const r=GD.page,p=r
   pv.innerHTML=`<article class="gwdoc gdoc"><div class="gwdh">${stp}<span class="msg">${esc(sp.nm||'')} · ${tx('gd.rev',p.rev)}${r.work?'':''}</span><span class="gwsp"></span>${c.write?`<button class="btn sm" data-gd="edit">${tx('gd.edit')}</button>`:''}<button class="btn sm" data-gd="vers">${tx('gd.vers')}</button>${c.write?`<button class="btn sm" data-gd="reads">${tx('gd.reads')}</button>`:''}<button class="gwx" data-gd="pvx" aria-label="${esc(tx('gw.d.close'))}">✕</button></div>
     ${(r.editing||[]).length?`<p class="gdwarn">${tx('gd.editing',esc(r.editing.map(x=>x.nm).join(', ')))}</p>`:''}
     <h2>${esc(p.ttl)}</h2><p class="gwwho"><span class="msg">${p.pubT?`${tx(p.rev>1?'gd.amd':'gd.est')} ${apvDt(p.pubT)}`:tx('gd.st.draft')}${p.note?' · '+esc(p.note):''}${p.ack?` · ${p.myAck>=p.pubRev&&p.pubRev?tx('gd.acked'):tx('gd.need')}`:''}</span></p>
-    ${r.work&&p.pubRev&&p.pubRev!==p.rev?`<p class="gdwarn">작업본 ${p.rev}판을 보고 있습니다(공개 중 ${p.pubRev}판). <button class="gwlink" data-gd="pubview">공개된 판 보기</button></p>`:''}
+    ${r.work&&p.pubRev&&p.pubRev!==p.rev?`<p class="gdwarn">작성 중인 ${p.rev}판입니다(현행 ${p.pubRev}판). <button class="gwlink" data-gd="pubview">현행 판 보기</button></p>`:''}
     <div class="wkdoc gdbody">${wkRich(p.body)}</div>
     ${F.length||c.write?`<h4>${tx('gd.files')}</h4><div class="gwfiles">${F.map(f=>`${c.dl?`<button class="appl" data-gd="dl" data-id="${esc(f.id)}">📎 ${esc(f.nm)} <small>${Math.max(1,Math.round(f.size/1024))} KB</small></button>`:`<span class="appl">📎 ${esc(f.nm)} <small>${tx('gd.noDl')}</small></span>`}${c.write?`<button class="gwlink" data-gd="fdel" data-id="${esc(f.id)}">✕</button>`:''}`).join('')}${c.write?`<label class="btn sm">${tx('gd.up')}<input type="file" id="gdFile" multiple hidden></label>`:''}</div>`:''}
     ${c.ack?`<div class="gwab gwab2"><button class="btn pri" data-gd="ack">${tx('gd.ack')}</button></div>`:''}
     ${c.write?`<div class="gwab gwab2">${p.st==='pub'?`<button class="btn" data-gd="old">${tx('gd.old')}</button>`:p.st==='old'?`<button class="btn" data-gd="live">${tx('gd.live')}</button>`:''}<button class="btn" data-gd="del">${tx('gd.del')}</button>${p.st!=='old'&&p.rev!==p.pubRev?`<button class="btn pri" data-gd="pub">${tx('gd.pub')}</button>`:''}</div>`:''}
     <div id="gdX"></div></article>`;}
-/* 고치기 · 새 쪽 */
+/* 등록 · 수정 */
 function gdEditDraw(){const pv=$(GD.tgt),r=GD.page||{page:{ttl:'',body:{b:[]},ack:0,dl:1,tags:'',parent:''},files:[]},p=r.page,isNew=!p.id;
   const par=(GD.rows||[]).filter(x=>x.id!==p.id);
   pv.innerHTML=`<article class="gwdoc gdoc gded"><div class="gwdh"><span class="gwpill p-tmp">${isNew?tx('gd.new'):tx('gd.edit')+' · '+tx('gd.rev',p.rev)}</span><span class="gwsp"></span><button class="btn sm" data-gd="cancel">${tx('gd.cancel')}</button><button class="btn sm pri" data-gd="save">${tx('gd.save')}</button></div>
     ${(r.editing||[]).length?`<p class="gdwarn">${tx('gd.editing',esc(r.editing.map(x=>x.nm).join(', ')))}</p>`:''}
     <label class="rqfld rqw rqtt"><span class="rqlb">${tx('gd.tt')}</span><input id="gdT" maxlength="80" value="${esc(p.ttl)}"></label>
     ${sedHtml('gdbody',p.body&&p.body.b&&p.body.b.length?p.body:null,tx('gd.tt'),{})}
+    <div class="rqfld rqw gdef"><span class="rqlb">${tx('gd.files')}</span><div class="gwfiles" id="gdEF">${gdEFiles()}</div></div>
     <div class="gdopts"><div class="wkchips"><button class="wkpick" data-gd="opt" data-k="ack" aria-pressed="${!!p.ack}">${tx('gd.optAck')}</button><button class="wkpick" data-gd="opt" data-k="dl" aria-pressed="${p.dl!==0}">${tx('gd.optDl')}</button></div>
       <label class="rqfld rqw"><span class="rqlb">${tx('gd.tags')}</span><input id="gdTags" maxlength="80" value="${esc(p.tags||'')}"></label>
       ${par.length?`<div class="rqfld rqw"><span class="rqlb">${tx('gd.parent')}</span><div class="wkchips" id="gdPar"><button class="wkpick" data-gd="par" data-id="" aria-pressed="${!p.parent}">${tx('gd.top')}</button>${par.slice(0,40).map(x=>`<button class="wkpick" data-gd="par" data-id="${esc(x.id)}" aria-pressed="${p.parent===x.id}">${esc(x.ttl)}</button>`).join('')}</div></div>`:''}</div>
     <p class="msg" id="gdM"></p></article>`;}
+/* 등록 · 수정 화면의 첨부: 이미 등록된 문서는 바로 첨부, 새 문서는 저장할 때 함께 첨부 */
+function gdEFiles(){const p=(GD.page&&GD.page.page)||{},F=p.id?(GD.page.files||[]):GD.nf;return F.map(f=>`<span class="appl">📎 ${esc(f.nm)} <small>${Math.max(1,Math.round(f.size/1024))} KB</small><button data-gd="efdel" data-id="${esc(f.id)}" aria-label="${esc(tx('gd.del'))}">✕</button></span>`).join('')+`<label class="btn sm">${tx('gd.up')}<input type="file" id="gdFileE" multiple hidden></label><small class="msg">${tx('gd.fileLim')}</small>`;}
+async function gdEUpload(files){const p=(GD.page&&GD.page.page)||{},ids=[];for(const f of files){if(f.size>1500000){noticeMsg(`「${f.name}」은(는) 허용 용량을 초과합니다.`,1);continue;}const b64=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.readAsDataURL(f);});const r=await gApi('POST','gw/files',{nm:f.name,b64});if(r.ok){ids.push(r.id);if(!p.id)GD.nf.push({id:r.id,nm:r.nm,size:r.size});}else noticeMsg(r.err||`「${f.name}」을(를) 업로드하지 못했습니다.`,1);}
+  if(p.id&&ids.length){const r=await gApi('POST',`doc/pages/${gE(p.id)}/files`,{files:ids});if(!r.ok)noticeMsg(r.err||'첨부하지 못했습니다.',1);else GD.page.files=r.files||GD.page.files;}const el=$('gdEF');if(el)el.innerHTML=gdEFiles();}
 async function gdLock(on){clearInterval(GD.lk);GD.lk=0;const p=GD.page&&GD.page.page;if(!p||!p.id)return;if(on){const ping=async()=>{const r=await gApi('POST',`doc/pages/${gE(p.id)}/edit`,{});if(r.ok&&GD.page){GD.page.editing=r.editing||[];const w=document.querySelector(`#${GD.tgt} .gdwarn`);if(!w&&r.editing&&r.editing.length&&GD.mode==='edit'){const h=document.querySelector(`#${GD.tgt} .gwdh`);if(h)h.insertAdjacentHTML('afterend',`<p class="gdwarn">${tx('gd.editing',esc(r.editing.map(x=>x.nm).join(', ')))}</p>`);}}};ping();GD.lk=setInterval(ping,60000);}else gApi('POST',`doc/pages/${gE(p.id)}/edit`,{off:1});}
 async function gdSave(){const p=(GD.page&&GD.page.page)||{},m=$('gdM'),ttl=$('gdT').value.trim(),ed=document.querySelector(`#${GD.tgt} .sedarea`),body=sedBlocks(ed),opt=k=>document.querySelector(`#${GD.tgt} [data-gd="opt"][data-k="${k}"]`).getAttribute('aria-pressed')==='true',par=document.querySelector(`#${GD.tgt} [data-gd="par"][aria-pressed="true"]`);
   const pl={ttl,body,tags:$('gdTags').value,ack:opt('ack')?1:0,dl:opt('dl')?1:0};if(par)pl.parent=par.dataset.id;
-  if(!p.id){const r=await gApi('POST','doc/pages',Object.assign({space:GD.sp},pl));if(!r.ok){m.textContent=r.err||'저장하지 못했습니다.';return;}noticeMsg(tx('gd.saved',r.rev));await gdLoad();gdPage(r.id);return;}
+  if(!p.id){const r=await gApi('POST','doc/pages',Object.assign({space:GD.sp},pl));if(!r.ok){m.textContent=r.err||'저장하지 못했습니다.';return;}if(GD.nf.length){const f=await gApi('POST',`doc/pages/${gE(r.id)}/files`,{files:GD.nf.map(x=>x.id)});if(!f.ok)noticeMsg(f.err||'첨부하지 못했습니다.',1);}GD.nf=[];noticeMsg(tx('gd.saved',r.rev));await gdLoad();gdPage(r.id);return;}
   const r=await gApi('POST','doc/pages/'+gE(p.id),Object.assign({rev:p.rev},pl));
   if(!r.ok){if(r.status===409&&r.cur){m.textContent=tx('gd.conflict',esc(r.cur.byNm||''));GD.page.page=Object.assign({},p,{rev:r.cur.rev,ttl:r.cur.ttl,body:r.cur.body});gdEditDraw();$('gdM').textContent=tx('gd.conflict',r.cur.byNm||'');return;}m.textContent=r.err||'저장하지 못했습니다.';return;}
   noticeMsg(tx('gd.saved',r.rev));gdLock(0);await gdLoad();gdPage(p.id);}
 function gdPubDlg(){const p=GD.page.page;msgDlg(tx('gd.pub'),`<p class="msg">${tx('gd.noteQ')}</p><label class="fld fgrow"><span>${tx('gd.note')}</span><input id="gdNote" maxlength="200" value="${p.pubRev?'':esc(tx('gd.est'))}"></label><div class="mgdf"><span class="msg" id="gdNm"></span><button class="btn pri" id="gdGo">${tx('gd.pub')}</button></div>`,el=>{
-  el.querySelector('#gdGo').addEventListener('click',async()=>{const r=await gApi('POST',`doc/pages/${gE(p.id)}/pub`,{rev:p.rev,note:el.querySelector('#gdNote').value.trim()});if(!r.ok){el.querySelector('#gdNm').textContent=r.err||'공개하지 못했습니다.';return;}msgDlgX();noticeMsg(tx('gd.pubd'));await gdLoad();gdPage(p.id);});});}
+  el.querySelector('#gdGo').addEventListener('click',async()=>{const r=await gApi('POST',`doc/pages/${gE(p.id)}/pub`,{rev:p.rev,note:el.querySelector('#gdNote').value.trim()});if(!r.ok){el.querySelector('#gdNm').textContent=r.err||'게시하지 못했습니다.';return;}msgDlgX();noticeMsg(tx('gd.pubd'));await gdLoad();gdPage(p.id);});});}
 async function gdVers(){const p=GD.page.page,r=await gApi('GET',`doc/pages/${gE(p.id)}/vers`);if(!r.ok){noticeMsg(r.err||'불러오지 못했습니다.',1);return;}const c=GD.page.can||{};
   $('gdX').innerHTML=`<section class="gwcm"><h4>${tx('gd.vers')}</h4><div class="gdvers">${(r.rows||[]).map(v=>`<div class="gdv"><b>${tx('gd.rev',v.rev)}</b>${v.cur?` <span class="gwtag r-done">${tx('gd.cur')}</span>`:''}<span class="msg">${v.pubT?apvDt(v.pubT)+' · ':''}${esc(v.byNm||'')}${v.note?' · '+esc(v.note):''}</span><span class="gwsp"></span><button class="btn sm" data-gd="ver" data-id="${v.rev}">${tx('gd.view')}</button>${c.write&&!v.cur?`<button class="btn sm" data-gd="restore" data-id="${v.rev}">${tx('gd.restore')}</button>`:''}</div>`).join('')}</div></section>`;}
 async function gdReads(){const p=GD.page.page,r=await gApi('GET',`doc/pages/${gE(p.id)}/reads`);if(!r.ok){noticeMsg(r.err||'불러오지 못했습니다.',1);return;}
   $('gdX').innerHTML=`<section class="gwcm"><h4>${tx('gd.reads')} <small>${tx('gd.readN',r.reads.length,r.acked)}</small></h4><div class="gdvers">${r.reads.map(x=>`<div class="gdv">${gwAv(x.uid,'xs')}<b>${esc(x.nm)}</b><span class="msg">${esc(x.dept)} · ${tx('gd.rev',x.rev)} · ${gwDay(x.t)}</span><span class="gwsp"></span>${x.ackRev>=r.pubRev&&r.pubRev?`<span class="gwtag r-done">${tx('gd.acked')}</span>`:''}</div>`).join('')||`<p class="gwnone">${tx('gw.empty')}</p>`}</div>
     ${r.dls.length?`<h4>${tx('gd.dlN')}</h4><div class="gdvers">${r.dls.map(x=>`<div class="gdv"><b>${esc(x.nm)}</b><span class="msg">${esc(x.file)} · ${gwDay(x.t)}</span></div>`).join('')}</div>`:''}</section>`;}
-async function gdUpload(files){const p=GD.page.page,ids=[];for(const f of files){if(f.size>1500000){noticeMsg(`「${f.name}」은(는) 너무 큽니다.`,1);continue;}const b64=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.readAsDataURL(f);});const r=await gApi('POST','gw/files',{nm:f.name,b64});if(r.ok)ids.push(r.id);else noticeMsg(r.err||`「${f.name}」을(를) 올리지 못했습니다.`,1);}
-  if(!ids.length)return;const r=await gApi('POST',`doc/pages/${gE(p.id)}/files`,{files:ids});if(!r.ok){noticeMsg(r.err||'붙이지 못했습니다.',1);}gdPage(p.id);}
-document.addEventListener('change',e=>{if(e.target.id==='gdFile'){gdUpload([...e.target.files]);e.target.value='';}});
+async function gdUpload(files){const p=GD.page.page,ids=[];for(const f of files){if(f.size>1500000){noticeMsg(`「${f.name}」은(는) 허용 용량을 초과합니다.`,1);continue;}const b64=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.readAsDataURL(f);});const r=await gApi('POST','gw/files',{nm:f.name,b64});if(r.ok)ids.push(r.id);else noticeMsg(r.err||`「${f.name}」을(를) 업로드하지 못했습니다.`,1);}
+  if(!ids.length)return;const r=await gApi('POST',`doc/pages/${gE(p.id)}/files`,{files:ids});if(!r.ok){noticeMsg(r.err||'첨부하지 못했습니다.',1);}gdPage(p.id);}
+document.addEventListener('change',e=>{if(e.target.id==='gdFile'){gdUpload([...e.target.files]);e.target.value='';}if(e.target.id==='gdFileE'){gdEUpload([...e.target.files]);e.target.value='';}});
 document.addEventListener('input',async e=>{if(e.target.id!=='gdQ')return;GD.q=e.target.value;clearTimeout(GD.qt);GD.qt=setTimeout(async()=>{const q=GD.q.trim();if(q.length<2){GD.hits=null;gdSide();gdList();const n=$('gdQ');n.focus();n.setSelectionRange(n.value.length,n.value.length);return;}
   const r=await gApi('GET','doc/search?q='+gE(q));GD.hits=r.ok?r.rows||[]:[];gdSide();gdList();const n=$('gdQ');n.focus();n.setSelectionRange(n.value.length,n.value.length);},300);});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-gd]');if(!b||!b.closest('#pGd,#gdPvM'))return;const a=b.dataset.gd,id=b.dataset.id||'',P=GD.page&&GD.page.page;
   if(a==='login'){go('msg');return;}if(a==='sp'){GD.sp=id;GD.q='';GD.sel='';GD.page=null;gdSide();gdShow();gdLoad();return;}if(a==='pg'){gdPage(id);return;}
   if(a==='pvx'){if(GD.tgt==='gdPvM'){msgDlgX();GD.sel='';return;}GD.sel='';GD.page=null;gdLock(0);gdShow();gdList();return;}
-  if(a==='new'){GD.page=null;GD.mode='edit';GD.sel='';GD.tgt=gdWide()?'gdPv':'gdPvM';if(GD.tgt==='gdPvM')msgDlg(tx('gd.new'),'<div id="gdPvM" class="gwpvm"></div>',()=>gdEditDraw());else gdEditDraw();return;}
+  if(a==='efdel'){const p=(GD.page&&GD.page.page)||{};if(p.id){if(!await ask('이 첨부 파일을 삭제하시겠습니까?'))return;const r=await gApi('POST',`doc/pages/${gE(p.id)}/files/${gE(id)}/del`);if(r.ok)GD.page.files=(GD.page.files||[]).filter(f=>f.id!==id);}else{GD.nf=GD.nf.filter(f=>f.id!==id);gApi('POST',`gw/files/${gE(id)}/del`);}const el=$('gdEF');if(el)el.innerHTML=gdEFiles();return;}
+  if(a==='new'){GD.nf=[];GD.page=null;GD.mode='edit';GD.sel='';GD.tgt=gdWide()?'gdPv':'gdPvM';if(GD.tgt==='gdPvM')msgDlg(tx('gd.new'),'<div id="gdPvM" class="gwpvm"></div>',()=>gdEditDraw());else gdEditDraw();return;}
   if(a==='edit'){const r=await gApi('GET','doc/pages/'+gE(P.id));if(!r.ok)return;GD.page=r;GD.mode='edit';gdEditDraw();gdLock(1);return;}
   if(a==='cancel'){gdLock(0);GD.mode='read';if(P&&P.id)gdPage(P.id);else{if(GD.tgt==='gdPvM')msgDlgX();GD.page=null;gdShow();}return;}
   if(a==='save'){gdSave();return;}if(a==='pub'){gdPubDlg();return;}if(a==='pubview'){gdPage(P.id,1);return;}
   if(a==='opt'||a==='par'){if(a==='par')b.parentNode.querySelectorAll('.wkpick').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));else b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'));return;}
   if(a==='ack'){const r=await gApi('POST',`doc/pages/${gE(P.id)}/ack`);if(r.ok){noticeMsg(tx('gd.acked'));await gdLoad();gdPage(P.id);if(typeof wkPoll==='function')wkPoll();}return;}
-  if(a==='dl'){const r=await gApi('POST',`doc/pages/${gE(P.id)}/dl/${gE(id)}`);if(!r.ok){noticeMsg(r.err||'내려받지 못했습니다.',1);return;}location.href='/api/g/'+r.url;return;}
-  if(a==='fdel'){if(!await ask('이 첨부를 뺄까요?'))return;const r=await gApi('POST',`doc/pages/${gE(P.id)}/files/${gE(id)}/del`);if(r.ok)gdPage(P.id);return;}
+  if(a==='dl'){const r=await gApi('POST',`doc/pages/${gE(P.id)}/dl/${gE(id)}`);if(!r.ok){noticeMsg(r.err||'다운로드하지 못했습니다.',1);return;}location.href='/api/g/'+r.url;return;}
+  if(a==='fdel'){if(!await ask('이 첨부 파일을 삭제하시겠습니까?'))return;const r=await gApi('POST',`doc/pages/${gE(P.id)}/files/${gE(id)}/del`);if(r.ok)gdPage(P.id);return;}
   if(a==='vers'){gdVers();return;}if(a==='reads'){gdReads();return;}
   if(a==='ver'){const r=await gApi('GET',`doc/pages/${gE(P.id)}/vers/${gE(id)}`);if(!r.ok)return;msgDlg(`${r.ttl} · ${tx('gd.rev',r.rev)}`,`<p class="msg">${r.pubT?apvDt(r.pubT):''}${r.note?' · '+esc(r.note):''}</p><div class="wkdoc gdbody">${wkRich(r.body)}</div>`);return;}
-  if(a==='restore'){if(!await ask(`${id}판으로 되돌릴까요? 새 판으로 쌓이고, 공개는 따로 해야 합니다.`))return;const r=await gApi('POST',`doc/pages/${gE(P.id)}/restore`,{from:+id});if(!r.ok){noticeMsg(r.err||'되돌리지 못했습니다.',1);return;}noticeMsg(tx('gd.saved',r.rev));await gdLoad();gdPage(P.id);return;}
-  if(a==='old'||a==='live'){if(a==='old'&&!await ask(tx('gd.oldQ')))return;const r=await gApi('POST',`doc/pages/${gE(P.id)}/${a}`,{});if(!r.ok){noticeMsg(r.err||'바꾸지 못했습니다.',1);return;}await gdLoad();gdPage(P.id);return;}
-  if(a==='del'){if(!await ask(tx('gd.delQ')))return;const r=await gApi('POST',`doc/pages/${gE(P.id)}/del`,{});if(!r.ok){noticeMsg(r.err||'지우지 못했습니다.',1);return;}if(GD.tgt==='gdPvM')msgDlgX();GD.sel='';GD.page=null;gdShow();gdLoad();return;}});
+  if(a==='restore'){if(!await ask(`${id}판으로 복원하시겠습니까? 새 판으로 저장되며, 게시는 별도로 해야 합니다.`))return;const r=await gApi('POST',`doc/pages/${gE(P.id)}/restore`,{from:+id});if(!r.ok){noticeMsg(r.err||'복원하지 못했습니다.',1);return;}noticeMsg(tx('gd.saved',r.rev));await gdLoad();gdPage(P.id);return;}
+  if(a==='old'||a==='live'){if(a==='old'&&!await ask(tx('gd.oldQ')))return;const r=await gApi('POST',`doc/pages/${gE(P.id)}/${a}`,{});if(!r.ok){noticeMsg(r.err||'변경하지 못했습니다.',1);return;}await gdLoad();gdPage(P.id);return;}
+  if(a==='del'){if(!await ask(tx('gd.delQ')))return;const r=await gApi('POST',`doc/pages/${gE(P.id)}/del`,{});if(!r.ok){noticeMsg(r.err||'삭제하지 못했습니다.',1);return;}if(GD.tgt==='gdPvM')msgDlgX();GD.sel='';GD.page=null;gdShow();gdLoad();return;}});
 /* ══ 조직도 ══ */
 const OG={sel:'',q:''};
 function ogTree(){const D=GS.depts||[],hq=new Set(D.filter(d=>d.hq===d.nm).map(d=>d.nm)),kids=n=>D.filter(d=>d.hq===n&&d.nm!==n),top=D.filter(d=>!d.hq||(!hq.has(d.hq)&&d.hq!==d.nm)||hq.has(d.nm));
