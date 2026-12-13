@@ -2,7 +2,7 @@
 // 설계: 인계/Garrula_서버보안_설계서_v1_2026-12-10.md
 // 표준 Request/Response와 DB 어댑터(prepare · bind · first · all · run · batch)만 사용 → 사내 서버(Node.js)로 옮길 수 있음.
 // SQL은 SQLite · PostgreSQL 공통 문법(예외: audit의 AUTOINCREMENT — PostgreSQL은 SERIAL).
-const VER = 7, PW_ITER = 100000, IDLE = 12 * 3600e3, KEEP = 14 * 864e5, NOKEEP = 24 * 3600e3, TOUCH = 5 * 60e3;
+const VER = 8, PW_ITER = 100000, IDLE = 12 * 3600e3, KEEP = 14 * 864e5, NOKEEP = 24 * 3600e3, TOUCH = 5 * 60e3;
 const REACT = ['ok', '👍', '✅', '👀', '🙏', '🎉', '❤️', '😂', '😮', '😢', '🔥', '💯', '👏', '🙇', '🆗', '⏰', '📌', '🚀'], STATUS = ['', 'meet', 'out', 'trip', 'off', 'away', 'focus'], CARDK = ['aog', 'cnl', 'dly', 'ok'];
 const COMMON = ['12345678', '123456789', '1234567890', 'password', 'password1', 'qwerty123', '11111111', '00000000', 'abcd1234', 'qwertyui', '1q2w3e4r', 'iloveyou'];
 const enc = new TextEncoder(), G = { ok: 0 };
@@ -59,7 +59,14 @@ const SCHEMA7 = [   // 4차(판 7): 웹 푸시 — 알림 받을 기기 · 사�
   `CREATE INDEX IF NOT EXISTS push_uid ON push_subs(uid)`,
   `CREATE TABLE IF NOT EXISTS push_prefs(uid TEXT PRIMARY KEY, dm INTEGER DEFAULT 1, ment INTEGER DEFAULT 1, apv INTEGER DEFAULT 1, hide INTEGER DEFAULT 0, u INTEGER)`
 ];
-const ALTER = [`ALTER TABLE users ADD COLUMN hq TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN mob TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN mob_open INTEGER DEFAULT 0`,   // 2차
+const SCHEMA8 = [   // 판 8: 권한 — 시스템 × 단계 × 범위. 급여(pay) 권한은 요청(acl_req) → 급여 담당 책임자 승인 뒤에 생김
+  `CREATE TABLE IF NOT EXISTS acl(id TEXT PRIMARY KEY, sys TEXT, lvl INTEGER, wk TEXT, who TEXT, scope TEXT, depts TEXT DEFAULT '', by_uid TEXT, ok_uid TEXT DEFAULT '', t INTEGER, u INTEGER)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS acl_one ON acl(sys, wk, who)`,
+  `CREATE TABLE IF NOT EXISTS acl_req(id TEXT PRIMARY KEY, sys TEXT, lvl INTEGER, wk TEXT, who TEXT, scope TEXT, depts TEXT DEFAULT '', by_uid TEXT, t INTEGER, st TEXT, ok_uid TEXT DEFAULT '', ok_t INTEGER DEFAULT 0, memo TEXT DEFAULT '')`,
+  `CREATE INDEX IF NOT EXISTS acl_req_st ON acl_req(st, t)`
+];
+const ALTER = [`ALTER TABLE users ADD COLUMN mk INTEGER DEFAULT 0`,   // 판 8: 메이커(제작사 계정)
+  `ALTER TABLE users ADD COLUMN hq TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN mob TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN mob_open INTEGER DEFAULT 0`,   // 2차
   `ALTER TABLE users ADD COLUMN st TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN st_txt TEXT DEFAULT ''`, `ALTER TABLE ch_mem ADD COLUMN mute INTEGER DEFAULT 0`, `ALTER TABLE msgs ADD COLUMN ment TEXT DEFAULT ''`,   // 3.41: 상태 · 알림 끄기 · 언급
   `ALTER TABLE users ADD COLUMN part TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN seen INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN idle INTEGER DEFAULT 0`,   // 3.42: 파트 · 접속 표시
   `ALTER TABLE msgs ADD COLUMN mord TEXT DEFAULT ''`];   // 3.42.3: 언급 자리별 대상(글을 고칠 때 어느 @가 누구였는지)   // 3.42: 파트 · 접속 표시   // 3.41: 상태 · 알림 끄기 · 언급   // 2차(VER 2): 본부 · 개인 휴대폰
@@ -67,11 +74,12 @@ async function schema(db) {
   if (G.ok) return;
   let v = null; try { v = await db.prepare(`SELECT v FROM meta WHERE k='ver'`).first(); } catch (e) { v = null; }
   if (!v || +v.v < VER) {
-    await db.batch(SCHEMA.concat(SCHEMA7).map(s => db.prepare(s)));
+    await db.batch(SCHEMA.concat(SCHEMA7, SCHEMA8).map(s => db.prepare(s)));
     for (const a of ALTER) { try { await db.prepare(a).run(); } catch (e) { } }   // 이미 있으면 건너뜀
     await db.batch([
       db.prepare(`INSERT INTO meta(k, v) VALUES('ipsalt', ?) ON CONFLICT(k) DO NOTHING`).bind(hex(rnd(16))),
       db.prepare(`INSERT INTO meta(k, v) VALUES('cv', ?) ON CONFLICT(k) DO NOTHING`).bind(String(now())),
+      db.prepare(`UPDATE users SET mk=1 WHERE id=(SELECT id FROM users WHERE role='A' AND bot=0 AND del=0 ORDER BY ct, id LIMIT 1) AND NOT EXISTS (SELECT 1 FROM users WHERE mk=1 AND del=0)`),   // 판 8: 메이커가 없으면 가장 먼저 만든 관리자
       db.prepare(`INSERT INTO meta(k, v) VALUES('ver', ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).bind(String(VER))
     ].concat(APV_FORMS.map(([id, nm, spec], i) => db.prepare(`INSERT INTO apv_forms(id, nm, spec, ord, u) VALUES(?,?,?,?,?) ON CONFLICT(id) DO NOTHING`).bind(id, nm, JSON.stringify(spec), i, now()))));   // 3차: 기본 양식 4종(이미 있으면 그대로 — 관리자가 고친 것을 덮지 않음)
   }
@@ -128,6 +136,7 @@ async function handle(req, env, ctx) {
   if (p0 === 'sessions' && path[1] === 'clear' && m === 'POST') { await db.batch([db.prepare(`DELETE FROM sessions WHERE uid=? AND th<>?`).bind(R.me.id, R.th), db.prepare(`DELETE FROM push_subs WHERE uid=? AND (sth IS NULL OR sth<>?)`).bind(R.me.id, R.th)]); return J({ ok: true }); }
   if (p0 === 'me' && path[1] === 'away' && m === 'POST') { await db.prepare(`UPDATE users SET seen=0 WHERE id=?`).bind(R.me.id).run(); return J({ ok: true }); }   // 4차: 앱을 닫거나 가릴 때 화면이 알림 — 「보고 있는 중」 표시를 바로 내려 그 뒤의 글이 푸시로 가게(다른 기기가 켜져 있으면 그 기기의 다음 동기화가 다시 올림)
   if (p0 === 'push') return pushApi(R);
+  if (p0 === 'acl') return aclApi(R);   // 판 8: 권한
   if (p0 === 'sync' && m === 'GET') return sync(R);
   if (p0 === 'chans') {
     if (!path[1] && m === 'POST') return chNew(R);
@@ -166,7 +175,7 @@ async function newSession(R, uid, keep) {
   return cookie(tok, keep);
 }
 const audit = (R, act, tgt, uid) => R.db.prepare(`INSERT INTO audit(t, uid, act, tgt, ip_h, ua) VALUES(?,?,?,?,?,?)`).bind(now(), N(uid || (R.me && R.me.id) || ''), act, str(tgt || '', 200), R.ip, R.ua).run();
-function pub(u, self) { const o = { id: u.id, nm: u.nm, dept: u.dept || '', hq: u.hq || '', part: u.part || '', ttl: u.ttl || '', stn: u.stn || '', role: u.role, bot: u.bot ? 1 : 0, email: u.email || '', tel: u.tel || '', mob: u.mob_open || self ? u.mob || '' : '', st: u.st || '', stt: u.st_txt || '', inv: u.pw_hash || u.bot ? 0 : 1 }; if (self) { o.lid = u.lid; o.must_change = u.must_change ? 1 : 0; o.mob_open = u.mob_open ? 1 : 0; } return o; }
+function pub(u, self) { const o = { id: u.id, nm: u.nm, dept: u.dept || '', hq: u.hq || '', part: u.part || '', ttl: u.ttl || '', stn: u.stn || '', role: u.role, bot: u.bot ? 1 : 0, email: u.email || '', tel: u.tel || '', mob: u.mob_open || self ? u.mob || '' : '', st: u.st || '', stt: u.st_txt || '', inv: u.pw_hash || u.bot ? 0 : 1 }; if (self) { o.lid = u.lid; o.must_change = u.must_change ? 1 : 0; o.mob_open = u.mob_open ? 1 : 0; if (u.mk) o.mk = 1; } return o; }
 function pwBad(pw, lid) { if (typeof pw !== 'string' || pw.length < 8) return '비밀번호는 8자 이상으로 정해 주세요.'; if (pw.length > 200) return '비밀번호가 너무 깁니다.'; const l = pw.toLowerCase(); if (lid && l === String(lid).toLowerCase()) return 'ID와 같은 비밀번호는 쓸 수 없습니다.'; if (COMMON.includes(l)) return '너무 흔한 비밀번호입니다. 다른 비밀번호로 정해 주세요.'; return ''; }
 async function setPw(pw) { const salt = hex(rnd(16)); return { salt, hash: await pwHash(pw, salt, PW_ITER), iter: PW_ITER }; }
 const lidOk = s => /^[A-Za-z0-9._-]{1,30}$/.test(s);
@@ -177,7 +186,7 @@ async function setup(R) {
   if (!lidOk(lid)) return E('ID는 영문 · 숫자 · . _ - 로 30자까지 정해 주세요.'); if (!nm) return E('이름을 입력해 주세요.');
   const bad = pwBad(b.pw, lid); if (bad) return E(bad);
   const P = await setPw(b.pw), id = rid('u'), t = now();
-  const r = await R.db.prepare(`INSERT INTO users(id, lid, nm, dept, role, pw_salt, pw_hash, pw_iter, must_change, ct, u) SELECT ?,?,?,?,'A',?,?,?,0,?,? WHERE NOT EXISTS (SELECT 1 FROM users WHERE bot=0 AND del=0)`).bind(id, lid, nm, dept, P.salt, P.hash, P.iter, t, t).run();
+  const r = await R.db.prepare(`INSERT INTO users(id, lid, nm, dept, role, mk, pw_salt, pw_hash, pw_iter, must_change, ct, u) SELECT ?,?,?,?,'A',1,?,?,?,0,?,? WHERE NOT EXISTS (SELECT 1 FROM users WHERE bot=0 AND del=0)`).bind(id, lid, nm, dept, P.salt, P.hash, P.iter, t, t).run();
   if (!r.meta || !r.meta.changes) return E('이미 관리자가 있습니다. 로그인해 주세요.', 409);
   await bump(R.db).run(); await audit(R, 'setup', lid, id);
   const ck = await newSession(R, id, !!b.keep);
@@ -297,7 +306,7 @@ async function presence(R, t) {
 }
 async function chanList(R) {
   const u = R.me, db = R.db, f = fixedOf(u);
-  const users = ((await db.prepare(`SELECT * FROM users WHERE del=0 ORDER BY dept, nm`).all()).results || []).map(x => { const o = pub(x); if (u.role === 'A') { o.lid = x.lid; o.must_change = x.must_change ? 1 : 0; } return o; });
+  const users = ((await db.prepare(`SELECT * FROM users WHERE del=0 ORDER BY dept, nm`).all()).results || []).map(x => { const o = pub(x); if (u.role === 'A') { o.lid = x.lid; if (x.mk) o.mk = 1; o.must_change = x.must_change ? 1 : 0; } return o; });
   const MU = {}; ((await db.prepare(`SELECT ch FROM ch_mem WHERE uid=? AND mute=1`).bind(u.id).all()).results || []).forEach(x => MU[x.ch] = 1);
   const W0 = myChWhere(u, 'p'), PN = {}; ((await db.prepare(`SELECT p.ch, p.msg FROM pins p JOIN msgs m ON m.id=p.msg WHERE m.del=0 AND ${W0.sql} ORDER BY p.t`).bind(...W0.args).all()).results || []).forEach(x => (PN[x.ch] || (PN[x.ch] = [])).push(x.msg));
   const cs = (await db.prepare(`SELECT c.id, c.nm, c.kind, c.topic, c.by_uid, c.demo, cm.mem, cm.last_read FROM channels c LEFT JOIN ch_mem cm ON cm.ch=c.id AND cm.uid=? WHERE c.del=0 AND (cm.mem=1 OR c.kind='pub')`).bind(u.id).all()).results || [];
@@ -550,13 +559,16 @@ async function admin(R) {
     if (p[3] === 'reset' && m === 'POST') {
       let lid = x.lid; if (!lid) { lid = str(b.lid, 30); if (!lidOk(lid)) return E('로그인 ID(사번)를 정해 주세요. 영문 · 숫자 · . _ - 30자까지.'); const dup = await db.prepare(`SELECT 1 AS x FROM users WHERE lower(lid)=lower(?)`).bind(lid).first(); if (dup) return E('이미 쓰는 ID입니다.'); }
       const tmp = tmpPw(), P = await setPw(tmp); await db.batch([db.prepare(`UPDATE users SET lid=?, pw_salt=?, pw_hash=?, pw_iter=?, must_change=1, u=? WHERE id=?`).bind(lid, P.salt, P.hash, P.iter, now(), x.id), bump(db), db.prepare(`DELETE FROM sessions WHERE uid=?`).bind(x.id), db.prepare(`DELETE FROM push_subs WHERE uid=?`).bind(x.id)]); await audit(R, 'user_reset', x.lid); return J({ ok: true, tmp }); }
+    if (p[3] === 'maker' && m === 'POST') return aclMaker(R, x);   // 판 8: 메이커 지정 · 해제(메이커만)
     if (p[3] === 'del' && m === 'POST') {
       if (x.id === R.me.id) return E('지금 로그인한 본인은 삭제할 수 없습니다.');
+      if (x.mk) return E('메이커 계정은 삭제할 수 없습니다. 메이커 지정을 먼저 풀어 주세요.');
       if (x.role === 'A') { const n = await db.prepare(`SELECT COUNT(*) AS n FROM users WHERE role='A' AND del=0 AND bot=0`).first(); if (n.n <= 1) return E('마지막 관리자는 삭제할 수 없습니다.'); }
       await db.batch([db.prepare(`UPDATE users SET del=1, u=? WHERE id=?`).bind(now(), x.id), db.prepare(`DELETE FROM sessions WHERE uid=?`).bind(x.id), db.prepare(`DELETE FROM push_subs WHERE uid=?`).bind(x.id), db.prepare(`DELETE FROM apv_deleg WHERE uid=? OR to_uid=?`).bind(x.id, x.id), bump(db)]); await audit(R, 'user_del', x.lid); await apvDelegOffSafe(R, x.id); return J({ ok: true });
     }
     if (!p[3] && m === 'POST') {
       const role = ['A', 'E', 'V'].includes(b.role) ? b.role : x.role;
+      if (x.mk && role !== 'A') return E('메이커 계정은 관리자여야 합니다. 메이커 지정을 먼저 풀어 주세요.');
       if (x.role === 'A' && role !== 'A') { const n = await db.prepare(`SELECT COUNT(*) AS n FROM users WHERE role='A' AND del=0 AND bot=0`).first(); if (n.n <= 1) return E('마지막 관리자의 권한은 바꿀 수 없습니다.'); }
       const nd = b.dept != null ? orgNm(str(b.dept, 40)) : x.dept, hq = await db.prepare(`SELECT hq FROM depts WHERE nm=? AND del=0`).bind(nd).first();
       const st = [db.prepare(`UPDATE users SET hq=?, part=?, nm=?, dept=?, ttl=?, stn=?, role=?, email=?, tel=?, u=? WHERE id=?`).bind(hq ? hq.hq : '', b.part != null ? orgNm(str(b.part, 40)) : (b.dept != null && nd !== x.dept ? '' : x.part || ''), str(b.nm, 40) || x.nm, nd, b.ttl != null ? str(b.ttl, 30) : x.ttl, b.stn != null ? stnsOf({ stn: str(b.stn, 40) }).join(',') : x.stn, role, b.email != null ? str(b.email, 80) : x.email, b.tel != null ? str(b.tel, 30) : x.tel, now(), x.id), bump(db)];
@@ -611,7 +623,7 @@ async function orgImport(R) {
   const st = ops.filter(o => !o.sys);
   st.push(db.prepare(`UPDATE depts SET del=1, u=?`).bind(t));
   Object.values(D).forEach((d, i) => st.push(db.prepare(`INSERT INTO depts(nm, hq, head, ord, del, u) VALUES(?,?,?,?,0,?) ON CONFLICT(nm) DO UPDATE SET hq=excluded.hq, head=excluded.head, ord=excluded.ord, del=0, u=excluded.u`).bind(d.nm, d.hq, d.head, i, t)));
-  if (retire) U.forEach(x => { if (!seen.has(x.id) && x.id !== R.me.id) { st.push(db.prepare(`UPDATE users SET del=1, u=? WHERE id=?`).bind(t, x.id)); st.push(db.prepare(`DELETE FROM sessions WHERE uid=?`).bind(x.id)); st.push(db.prepare(`DELETE FROM push_subs WHERE uid=?`).bind(x.id)); st.push(db.prepare(`DELETE FROM apv_deleg WHERE to_uid=?`).bind(x.id)); } });   // 퇴사자가 맡긴 위임은 줄을 남겨 두고(삭제된 사람이라 무효) 위임받은 사람의 다음 동기화에서 카드를 닫음(apvDelegTick)
+  if (retire) U.forEach(x => { if (!seen.has(x.id) && x.id !== R.me.id && !x.mk) { st.push(db.prepare(`UPDATE users SET del=1, u=? WHERE id=?`).bind(t, x.id)); st.push(db.prepare(`DELETE FROM sessions WHERE uid=?`).bind(x.id)); st.push(db.prepare(`DELETE FROM push_subs WHERE uid=?`).bind(x.id)); st.push(db.prepare(`DELETE FROM apv_deleg WHERE to_uid=?`).bind(x.id)); } });   // 퇴사자가 맡긴 위임은 줄을 남겨 두고(삭제된 사람이라 무효) 위임받은 사람의 다음 동기화에서 카드를 닫음(apvDelegTick)
   st.push(bump(db));
   for (let i = 0; i < st.length; i += 50) await db.batch(st.slice(i, i + 50));
   for (const o of ops.filter(o => o.sys)) await sysMsg(db, o.ch, o.x);
@@ -1252,5 +1264,106 @@ async function pushApi(R) {
   }
   return NF();
 }
-onRequest._t = { pushEncrypt, vapidJwt, pushKey, b64u, ub64 };   // 시험에서 표준 문서의 값과 맞춰 보기 위한 손잡이(요청으로는 닿지 않음)
+/* ── 판 8: 권한(시스템 × 단계 × 범위) ──
+   권한 한 줄 = acl(sys, lvl, wk, who, scope, depts). wk: u 사람 · d 부서 · h 본부. lvl: 1 내 것만 · 2 범위 보기 · 3 범위 편집 · 4 관리. scope: self · dept(내 부서) · hq(내 본부) · all · list(depts에 적은 부서).
+   기본값(줄이 없어도): 모든 직원은 인사 · 근태 · 급여 · 교육 · 스케줄의 「내 것 보기」, 부서장은 자기 부서(본부장은 본부 전체)의 근태 · 교육 · 스케줄 보기 — 부서장은 조직도(depts.head)에서 그때그때 계산.
+   메이커(users.mk = 1, 제작사 계정)는 모든 시스템 · 모든 범위(4 · all). 시스템 관리자(A)는 권한을 줄 수 있지만 자동으로 보이는 것은 없음.
+   급여(pay): 관리자가 주면 바로 생기지 않고 요청(acl_req)이 됨 → 급여 담당 책임자(pay 4 · all)나 메이커가 승인해야 생김. 요청한 사람은 승인할 수 없음. 첫 급여 담당 책임자는 메이커가 지정.
+   화면의 메뉴 숨김과 별개로, 각 시스템의 모든 요청이 aclOf → aclCan으로 다시 확인함 */
+const ACL_SYS = ['gw', 'doc', 'ctr', 'hr', 'att', 'pay', 'trn', 'crew', 'mkt', 'ops', 'com', 'rev'], ACL_SELF = ['hr', 'att', 'pay', 'trn', 'crew'], ACL_HEAD = ['att', 'trn', 'crew'], ACL_2MAN = ['pay'];
+const ACL_SCOPE = ['self', 'dept', 'hq', 'all', 'list'], ACL_OWNER = `a.sys='pay' AND a.lvl=4 AND a.scope='all' AND a.wk='u' AND EXISTS (SELECT 1 FROM users x WHERE x.id=a.who AND x.del=0 AND x.bot=0)`;
+/* 이 사람(u = users의 한 줄)이 시스템 sys에서 가진 권한 묶음 → [{ lvl, scope, depts: Set }] */
+async function aclOf(db, u, sys) {
+  if (!u || u.del || !ACL_SYS.includes(sys)) return []; if (u.mk) return [{ lvl: 4, scope: 'all' }];
+  const G = []; if (ACL_SELF.includes(sys)) G.push({ lvl: 1, scope: 'self' });
+  if (u.role === 'V') return G;   // 조회 전용 계정은 기본값(내 것 보기)까지만
+  const rows = (await db.prepare(`SELECT lvl, scope, depts FROM acl WHERE sys=? AND ((wk='u' AND who=?) OR (wk='d' AND who=? AND who<>'') OR (wk='h' AND who=? AND who<>''))`).bind(sys, u.id, u.dept || '', u.hq || '').all()).results || [];
+  for (const r of rows) G.push({ lvl: r.lvl, scope: r.scope, depts: r.scope === 'list' ? new Set(jp(r.depts, [])) : null });
+  if (ACL_HEAD.includes(sys)) { const mine = (await db.prepare(`SELECT nm, hq FROM depts WHERE del=0 AND head=?`).bind(u.id).all()).results || [];
+    if (mine.length) { const D = new Set(mine.map(x => x.nm)), hqs = mine.filter(x => x.hq && x.hq === x.nm).map(x => x.nm);   // 본부 이름과 같은 부서의 장 = 본부장 → 그 본부의 모든 부서
+      if (hqs.length) ((await db.prepare(`SELECT nm FROM depts WHERE del=0 AND hq IN (${hqs.map(() => '?').join(',')})`).bind(...hqs).all()).results || []).forEach(x => D.add(x.nm));
+      G.push({ lvl: 2, scope: 'list', depts: D }); } }
+  return G;
+}
+/* 권한 묶음 G로, 대상 사람 tu(users의 한 줄 — id · dept · hq)에 대해 need 단계 이상을 할 수 있는지. tu가 없으면 전사 범위일 때만 참 */
+function aclCan(G, u, need, tu) {
+  for (const g of G) { if (g.lvl < need) continue; if (g.scope === 'all') return true; if (!tu) continue;
+    if (g.scope === 'self' ? tu.id === u.id : g.scope === 'dept' ? !!u.dept && tu.dept === u.dept : g.scope === 'hq' ? !!u.hq && tu.hq === u.hq : g.scope === 'list' ? g.depts.has(tu.dept) : false) return true; }
+  return false;
+}
+const aclTop = G => G.reduce((o, g) => { const w = ACL_SCOPE.indexOf(g.scope === 'list' ? 'dept' : g.scope); return g.lvl > o.lvl || (g.lvl === o.lvl && w > o.w) ? { lvl: g.lvl, scope: g.scope, w } : o; }, { lvl: 0, scope: '', w: -1 });
+const aclAll = (G, need) => G.some(g => g.lvl >= need && g.scope === 'all');   // 전사 범위로 그 단계가 있는지(설정 · 마감 같은 시스템 단위 일)
+const aclRow = r => ({ id: r.id, sys: r.sys, lvl: r.lvl, wk: r.wk, who: r.who, scope: r.scope, depts: r.scope === 'list' ? jp(r.depts, []) : [], by: r.by_uid, ok: r.ok_uid || '', t: r.t });
+/* 권한 한 줄 넣기 · 바꾸기(같은 시스템 · 같은 대상은 한 줄). 급여 담당 책임자가 한 명도 남지 않게 되는 변경은 문장의 조건으로 막음 → 'ok' | 'last' */
+async function aclPut(db, o, by, okUid) {
+  const t = now(), owner = o.sys === 'pay' && o.lvl === 4 && o.scope === 'all' && o.wk === 'u';
+  for (let k = 0; k < 2; k++) {
+    const r = await db.prepare(`UPDATE acl SET lvl=?, scope=?, depts=?, by_uid=?, ok_uid=?, u=? WHERE sys=? AND wk=? AND who=?${owner ? '' : ` AND NOT (sys='pay' AND lvl=4 AND scope='all' AND wk='u' AND (SELECT COUNT(*) FROM acl a WHERE ${ACL_OWNER}) <= 1)`}`).bind(o.lvl, o.scope, o.depts, by, okUid || '', t, o.sys, o.wk, o.who).run();
+    if (r.meta && r.meta.changes) return 'ok';
+    const i = await db.prepare(`INSERT INTO acl(id, sys, lvl, wk, who, scope, depts, by_uid, ok_uid, t, u) VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(sys, wk, who) DO NOTHING`).bind(rid('ac'), o.sys, o.lvl, o.wk, o.who, o.scope, o.depts, by, okUid || '', t, t).run();
+    if (i.meta && i.meta.changes) return 'ok';   // 둘 다 안 바뀜 = 이미 있는 줄인데 조건(마지막 책임자)에 걸렸거나, 방금 다른 요청이 넣음 → 한 번 더
+  }
+  return 'last';
+}
+/* 요청 본문 → 권한 한 줄(검사) */
+async function aclParse(db, b) {
+  const sys = str(b.sys, 8), lvl = Number(b.lvl), wk = str(b.wk, 1), who = str(b.who, 60), scope = str(b.scope, 8);
+  if (!ACL_SYS.includes(sys)) return '시스템이 맞지 않습니다.'; if (![1, 2, 3, 4].includes(lvl)) return '단계는 1 ~ 4입니다.'; if (!['u', 'd', 'h'].includes(wk) || !who) return '받는 쪽(사람 · 부서 · 본부)을 골라 주세요.'; if (!ACL_SCOPE.includes(scope)) return '범위가 맞지 않습니다.';
+  if (wk === 'u') { const x = await db.prepare(`SELECT role FROM users WHERE id=? AND del=0 AND bot=0`).bind(who).first(); if (!x) return '그 사람을 찾을 수 없습니다.'; if (x.role === 'V') return '조회 전용 계정에는 권한을 줄 수 없습니다.'; }
+  else if (wk === 'd') { if (!(await db.prepare(`SELECT 1 AS x FROM depts WHERE nm=? AND del=0`).bind(who).first())) return '그 부서를 찾을 수 없습니다.'; }
+  else if (!(await db.prepare(`SELECT 1 AS x FROM depts WHERE hq=? AND del=0`).bind(who).first())) return '그 본부를 찾을 수 없습니다.';
+  let depts = '';
+  if (scope === 'list') { const L = [...new Set((Array.isArray(b.depts) ? b.depts : []).map(x => str(x, 40)).filter(Boolean))].slice(0, 200); if (!L.length) return '범위에 넣을 부서를 골라 주세요.';
+    const ok = new Set(((await db.prepare(`SELECT nm FROM depts WHERE del=0`).all()).results || []).map(x => x.nm)); if (L.some(x => !ok.has(x))) return '없는 부서가 들어 있습니다.'; depts = JSON.stringify(L); }
+  if (lvl === 1 && scope !== 'self') return '「내 것만」 단계의 범위는 본인입니다.'; if (lvl > 1 && scope === 'self') return '보기 · 편집 · 관리 단계에는 범위(부서 · 본부 · 전사 · 지정 부서)를 정해 주세요.';
+  if (sys === 'pay' && wk !== 'u') return '급여 권한은 사람에게만 줄 수 있습니다.';
+  return { sys, lvl, wk, who, scope, depts };
+}
+async function aclMaker(R, x) {   // 메이커 지정 · 해제 — 메이커만. 마지막 메이커는 풀 수 없음(조건 한 문장)
+  if (!R.me.mk) return NF(); const on = !!R.body.on, db = R.db;
+  if (on) { if (x.role !== 'A' || x.bot) return E('메이커는 관리자 계정이어야 합니다.'); await db.batch([db.prepare(`UPDATE users SET mk=1, u=? WHERE id=? AND del=0 AND role='A'`).bind(now(), x.id), bump(db)]); }
+  else { const r = await db.prepare(`UPDATE users SET mk=0, u=? WHERE id=? AND (SELECT COUNT(*) FROM users m WHERE m.mk=1 AND m.del=0) > 1`).bind(now(), x.id).run(); if (!r.meta || !r.meta.changes) return E('마지막 메이커는 풀 수 없습니다.'); await bump(db).run(); }
+  await audit(R, 'acl_maker', `${x.lid} ${on ? 'on' : 'off'}`); return J({ ok: true });
+}
+async function aclApi(R) {
+  const p = R.path, m = R.m, db = R.db, u = R.me, adm = u.role === 'A' || !!u.mk;
+  if (p[1] === 'me' && m === 'GET') { const o = {}; for (const sys of ACL_SYS) { const t = aclTop(await aclOf(db, u, sys)); if (t.lvl) o[sys] = { lvl: t.lvl, scope: t.scope }; } return J({ ok: true, mk: u.mk ? 1 : 0, acl: o }); }
+  const owner = !!u.mk || aclAll(await aclOf(db, u, 'pay'), 4);   // 급여 담당 책임자(또는 메이커)
+  if (!adm && !owner) return NF();
+  if (!p[1] && m === 'GET') {   // 권한 표 + 기다리는 요청. 관리자가 아닌 급여 담당 책임자에게는 급여 줄만
+    const rows = ((await db.prepare(`SELECT * FROM acl ORDER BY sys, wk, who`).all()).results || []).filter(r => adm || ACL_2MAN.includes(r.sys)).map(aclRow);
+    const req = ((await db.prepare(`SELECT * FROM acl_req WHERE st='wait' ORDER BY t`).all()).results || []).map(r => Object.assign(aclRow(r), { st: r.st }));
+    return J({ ok: true, rows, req, sys: ACL_SYS, can: { grant: adm ? 1 : 0, approve: owner ? 1 : 0, direct: u.mk ? 1 : 0 } });
+  }
+  if (!p[1] && m === 'POST') {   // 주기 · 바꾸기 — 관리자 · 메이커
+    if (!adm) return NF(); const o = await aclParse(db, R.body); if (typeof o === 'string') return E(o);
+    if (ACL_2MAN.includes(o.sys) && !u.mk) {   // 급여: 요청으로 — 같은 대상의 기다리는 요청은 하나(새 것으로 바꿈)
+      const id = rid('aq'), t = now();
+      await db.batch([db.prepare(`UPDATE acl_req SET st='cancel', ok_t=? WHERE sys=? AND wk=? AND who=? AND st='wait'`).bind(t, o.sys, o.wk, o.who), db.prepare(`INSERT INTO acl_req(id, sys, lvl, wk, who, scope, depts, by_uid, t, st) VALUES(?,?,?,?,?,?,?,?,?,'wait')`).bind(id, o.sys, o.lvl, o.wk, o.who, o.scope, o.depts, u.id, t), bump(db)]);
+      await audit(R, 'acl_req', `${o.sys} ${o.lvl} ${o.wk}:${o.who} ${o.scope}`); return J({ ok: true, req: id, wait: 1 });
+    }
+    const r = await aclPut(db, o, u.id, u.mk ? u.id : ''); if (r === 'last') return E('급여 담당 책임자가 한 명도 남지 않게 됩니다. 다른 책임자를 먼저 지정해 주세요.', 409);
+    await bump(db).run(); await audit(R, 'acl_set', `${o.sys} ${o.lvl} ${o.wk}:${o.who} ${o.scope}`); return J({ ok: true });
+  }
+  if (p[1] === 'req' && p[2] && m === 'POST' && ['ok', 'rej', 'cancel'].includes(p[3])) {
+    const q = await db.prepare(`SELECT * FROM acl_req WHERE id=?`).bind(p[2]).first(); if (!q) return NF(); const t = now();
+    if (p[3] === 'cancel') { if (q.by_uid !== u.id && !u.mk) return NF(); const r = await db.prepare(`UPDATE acl_req SET st='cancel', ok_uid=?, ok_t=? WHERE id=? AND st='wait'`).bind(u.id, t, q.id).run(); if (!r.meta || !r.meta.changes) return E('이미 처리된 요청입니다.', 409); await bump(db).run(); await audit(R, 'acl_req_cancel', q.id); return J({ ok: true }); }
+    if (!owner) return NF(); if (q.by_uid === u.id && !u.mk) return E('요청한 사람은 승인 · 거절할 수 없습니다. 다른 급여 담당 책임자가 처리해야 합니다.', 403);
+    if (p[3] === 'rej') { const r = await db.prepare(`UPDATE acl_req SET st='rej', ok_uid=?, ok_t=?, memo=? WHERE id=? AND st='wait'`).bind(u.id, t, str(R.body.memo, 200), q.id).run(); if (!r.meta || !r.meta.changes) return E('이미 처리된 요청입니다.', 409); await bump(db).run(); await audit(R, 'acl_req_rej', q.id); return J({ ok: true }); }
+    /* 승인: 요청을 「기다림 → 승인」으로 바꾸는 한 문장이 성공한 요청만 권한을 만듦(두 사람이 동시에 눌러도 한 번). 대상이 그 사이 없어졌으면 만들지 않음 */
+    const o = await aclParse(db, { sys: q.sys, lvl: q.lvl, wk: q.wk, who: q.who, scope: q.scope, depts: jp(q.depts, []) }); if (typeof o === 'string') { await db.prepare(`UPDATE acl_req SET st='cancel', ok_uid=?, ok_t=?, memo=? WHERE id=? AND st='wait'`).bind(u.id, t, o.slice(0, 200), q.id).run(); await bump(db).run(); return E('요청 내용이 지금 조직과 맞지 않아 취소했습니다: ' + o, 409); }
+    const r = await db.prepare(`UPDATE acl_req SET st='ok', ok_uid=?, ok_t=? WHERE id=? AND st='wait' AND (by_uid<>? OR ?=1)`).bind(u.id, t, q.id, u.id, u.mk ? 1 : 0).run(); if (!r.meta || !r.meta.changes) return E('이미 처리된 요청입니다.', 409);
+    const pr = await aclPut(db, o, q.by_uid, u.id);
+    if (pr === 'last') { await db.prepare(`UPDATE acl_req SET st='rej', memo=? WHERE id=? AND st='ok' AND ok_uid=?`).bind('급여 담당 책임자가 한 명도 남지 않게 됨', q.id, u.id).run(); await bump(db).run(); return E('급여 담당 책임자가 한 명도 남지 않게 되어 반영하지 않았습니다.', 409); }
+    await bump(db).run(); await audit(R, 'acl_req_ok', `${q.id} ${o.sys} ${o.lvl} ${o.wk}:${o.who}`); return J({ ok: true });
+  }
+  if (p[1] && p[2] === 'del' && m === 'POST') {   // 빼기 — 관리자 · 메이커. 마지막 급여 담당 책임자는 뺄 수 없음
+    if (!adm) return NF(); const x = await db.prepare(`SELECT * FROM acl WHERE id=?`).bind(p[1]).first(); if (!x) return NF();
+    const r = await db.prepare(`DELETE FROM acl WHERE id=? AND NOT (sys='pay' AND lvl=4 AND scope='all' AND wk='u' AND (SELECT COUNT(*) FROM acl a WHERE ${ACL_OWNER}) <= 1)`).bind(x.id).run();
+    if (!r.meta || !r.meta.changes) return E('마지막 급여 담당 책임자의 권한은 뺄 수 없습니다. 다른 책임자를 먼저 지정해 주세요.', 409);
+    await bump(db).run(); await audit(R, 'acl_del', `${x.sys} ${x.lvl} ${x.wk}:${x.who}`); return J({ ok: true });
+  }
+  return NF();
+}
+onRequest._t = { pushEncrypt, vapidJwt, pushKey, b64u, ub64, aclOf, aclCan, aclTop, aclAll };   // 시험에서 표준 문서의 값과 맞춰 보기 위한 손잡이(요청으로는 닿지 않음)
 
