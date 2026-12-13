@@ -987,12 +987,23 @@ async function init(){
 }
 /* 3.44.0: 화면 분리(여러 모니터) — 원래 창의 「새 창」 단추로 지금 화면만 새 창에. 같은 화면은 같은 창 하나(이름 sdpop_<화면>)로 다시 앞으로 */
 function popCur(){return !$('entry').hidden?'entry':!$('dash').hidden?'dash':curTab;}
+/* 3.46.0: 그룹웨어 화면 이름 · 「지금 보고 있는 것」(문서함 · 문서 · 계약 · 사규 쪽 · 예약 날짜 등)을 새 창에 그대로 */
+const PGWN={wk:'결재',rq:'기안',gd:'사규 · 매뉴얼',ct:'계약',rs:'자원 예약',og:'조직도',acl:'권한 관리',gw:'홈'},pgNm=t=>t==='entry'?'예약 입력':PGN[t]||PGWN[t]||t,POPSRV=new Set(['wk','rq','gd','ct','rs','og','acl']);
+function popState(t){try{if(t==='wk')return {box:GW.box,sel:GW.sel||''};if(t==='ct')return {box:CT.box,doc:CT.view==='doc'&&CT.doc&&CT.doc.doc?CT.doc.doc.id:''};if(t==='gd')return {sp:GD.sp||'',sel:GD.sel||''};
+  if(t==='rs')return {mode:RS.mode,sel:RS.sel||'',d:RS.d||0,view:RS.view};if(t==='og')return {sel:OG.sel||''};if(t==='acl')return {sys:AC.sys,view:AC.view,uid:AC.uid||''};}catch(e){}return null;}
+function popApply(t,s){if(!s||typeof s!=='object')return;const str=v=>typeof v==='string'&&v.length<80?v:'';try{
+  if(t==='wk'){GW.box=str(s.box)||GW.box;GW.sel='';if(typeof gwOpen==='function')gwOpen();if(str(s.sel))setTimeout(()=>{try{gwDoc(str(s.sel));}catch(_){}} ,400);}
+  else if(t==='ct'){if(str(s.box))CT.box=str(s.box);if(str(s.doc))ctDoc(str(s.doc));else{CT.view='list';ctLoad();}}
+  else if(t==='gd'){if(str(s.sp))GD.sp=str(s.sp);gdOpen().then(()=>{if(str(s.sel))gdPage(str(s.sel));});}
+  else if(t==='rs'){if(['grid','my','todo','adm'].includes(s.mode))RS.mode=s.mode;RS.sel=str(s.sel);if(Number.isFinite(s.d)&&s.d>0)RS.d=s.d;if(s.view==='week'||s.view==='day')RS.view=s.view;rsOpen();}
+  else if(t==='og'){if(str(s.sel))ogFocus(str(s.sel),'');}
+  else if(t==='acl'){if(AC_SYS.includes(s.sys))AC.sys=s.sys;if(['sys','user','req'].includes(s.view))AC.view=s.view;AC.uid=str(s.uid);acOpen();}}catch(e){}}
 function popOpen(t){t=t||popCur();if(popNo(t)||!(PG[t]||t==='dash'||t==='entry')){noticeMsg('설정 · 관리자 화면은 새 창으로 나누지 않습니다 — 원래 창에서 써 주세요.',1);return;}
-  const url=location.pathname+'?pop='+t,feat='popup=yes,width='+Math.min(1400,screen.availWidth||1400)+',height='+Math.min(900,screen.availHeight||900);
-  let w=POPW[t];if(w&&!w.closed){try{w.focus();}catch(e){}return;}   // 3.44.4(S44-04): 이미 열린 창은 다시 띄우지 않고 앞으로만(날짜 · 위치 유지)
-  w=window.open('','sdpop_'+t,feat);if(w){let blank=true;try{blank=!w.location.href||w.location.href==='about:blank';}catch(e){blank=false;}if(blank)w.location.href=url;POPW[t]=w;}   // 원래 창을 새로 고친 뒤에도 같은 이름의 열린 창은 그대로
+  const st=popState(t),url=location.pathname+'?pop='+t+(st?'&s='+encodeURIComponent(JSON.stringify(st)):''),feat='popup=yes,width='+Math.min(1400,screen.availWidth||1400)+',height='+Math.min(900,screen.availHeight||900);
+  let w=POPW[t];if(w&&!w.closed){try{if(st)w.postMessage({sdpop:'nav',s:st},POPORG());w.focus();}catch(e){}return;}   // 이미 열린 창: 지금 보고 있는 것으로 옮기고 앞으로   // 3.44.4(S44-04): 이미 열린 창은 다시 띄우지 않고 앞으로만(날짜 · 위치 유지)
+  w=window.open('','sdpop_'+t,feat);if(w){let blank=true;try{blank=!w.location.href||w.location.href==='about:blank';}catch(e){blank=false;}if(blank)w.location.href=url;else if(st){try{w.postMessage({sdpop:'nav',s:st},POPORG());}catch(e){}}POPW[t]=w;}   // 원래 창을 새로 고친 뒤에도 같은 이름의 열린 창은 그대로
   if(!w){noticeMsg('브라우저가 새 창을 막았습니다 — 주소창 오른쪽의 팝업 차단 표시를 눌러 이 사이트를 허용한 뒤 다시 눌러 주세요.',1);return;}try{w.focus();}catch(e){}}
-function popBtnSync(){const b=$('popBtn');if(!b)return;const t=popCur(),no=popNo(t);b.disabled=no;b.title=no?'설정 · 관리자 화면은 새 창으로 나누지 않습니다':`「${t==='entry'?'예약 입력':PGN[t]||t}」 화면을 새 창으로 — 다른 모니터로 옮겨 함께 쓸 수 있습니다(새 창에서도 입력 · 저장)`;}
+function popBtnSync(){const b=$('popBtn');if(!b)return;const t=popCur(),no=popNo(t);b.disabled=no;b.title=no?'설정 · 관리자 화면은 새 창으로 나누지 않습니다':`「${pgNm(t)}」 화면을 새 창으로 — 다른 모니터로 옮겨 함께 쓸 수 있습니다(새 창에서도 입력 · 저장)`;}
 let popRT=0,popRAt=0,popBusy=false,POPDONE=false;const POPW={};
 /* 3.44.5: 같은 브라우저에서 SkyDesk 본 창(탭)을 둘 이상 열면 마지막에 연 탭만 저장 — 앞서 연 탭은 잠금.
    저장은 자료 전체(db)를 한 번에 쓰므로, 오래된 탭이 저장하면 다른 탭에서 만든 계정 · 입력이 지워졌음(사용자 12/11 SD0001 사라짐) */
@@ -1041,12 +1052,17 @@ function popInit(){
         else if(popNo(p)&&PG[p]&&canPage(p)){go(p);ok=true;}}catch(_){ok=false;}
       try{window.focus();}catch(_){}try{if(e.source&&d.id)e.source.postMessage({sdpop:'ack',id:String(d.id),ok},POPORG());}catch(_){}});return;}   // 예약 입력 · 대시보드를 닫을 때도 단추 상태 맞춤
   const t=popNo(POP)||!(PG[POP]||POP==='dash')?(PAGES.find(canPage)||'chart'):POP;
-  document.body.classList.add('popwin');document.title=(POP==='entry'?'예약 입력':PGN[t]||t)+' — SkyDesk Works (새 창)';
+  document.body.classList.add('popwin');document.title=pgNm(POP==='entry'?'entry':t)+' — SkyDesk Works (새 창)';
   const bar=document.createElement('div');bar.className='popbar';bar.setAttribute('role','note');
-  bar.innerHTML=`<b>${esc(POP==='entry'?'예약 입력':PGN[t]||t)}</b><span>${POPRO()?'보기 전용 창 — 이 브라우저는 대체 저장(IndexedDB를 쓸 수 없음)이라 새 창에서는 저장하지 않습니다. 자료 수정은 원래 창에서 하면 여기에 바로 반영됩니다':'새 창 — 여기서 고친 내용도 저장되고, 다른 창에서 저장한 내용은 여기에 바로 반영됩니다'}</span><span class="popat" id="popAt"></span><button class="btn sm" id="popMain">원래 창으로</button>`;
+  bar.innerHTML=`<b>${esc(pgNm(POP==='entry'?'entry':t))}</b><span>${POPRO()?'보기 전용 창 — 이 브라우저는 대체 저장(IndexedDB를 쓸 수 없음)이라 새 창에서는 저장하지 않습니다. 자료 수정은 원래 창에서 하면 여기에 바로 반영됩니다':'새 창 — 여기서 고친 내용도 저장되고, 다른 창에서 저장한 내용은 여기에 바로 반영됩니다'}</span><span class="popat" id="popAt"></span><button class="btn sm" id="popMain">원래 창으로</button>`;
   $('appbar').appendChild(bar);
   $('popMain').addEventListener('click',()=>{try{if(window.opener&&!window.opener.closed){window.opener.focus();return;}}catch(e){}window.open(location.pathname,'_blank');});
-  go(t);if(POP==='entry'&&!popNo('entry')&&canPage('entry'))openEntry();POPDONE=true;
+  /* 3.46.0: 그룹웨어 화면은 서버 연결(로그인 · 설정 읽기)이 끝난 뒤에야 열 수 있음 — 그 전에 열면 첫 화면으로 바뀌던 문제. 준비될 때까지(최대 20초) 기다렸다가 그 화면 + 보던 것을 엶 */
+  const S0=(()=>{try{const v=new URLSearchParams(location.search).get('s');return v?JSON.parse(v):null;}catch(e){return null;}})();
+  if(POPSRV.has(t)&&!canPage(t)){const pg=$(PG[t]);document.querySelectorAll('section.page').forEach(x=>x.hidden=x!==pg);if(pg)pg.hidden=false;const t0=Date.now(),iv=setInterval(()=>{if(canPage(t)&&(typeof GS==='undefined'||GS.on||t==='msg')){clearInterval(iv);go(t);popApply(t,S0);}else if(Date.now()-t0>20000){clearInterval(iv);go(t);}},200);}
+  else{go(t);popApply(t,S0);}
+  if(POP==='entry'&&!popNo('entry')&&canPage('entry'))openEntry();POPDONE=true;
+  window.addEventListener('message',e=>{const d=e.data;if(!popOrgOk(e.origin)||!d||d.sdpop!=='nav')return;try{if(e.source!==window.opener)return;}catch(_){return;}if(curTab!==t)go(t);popApply(t,d.s);});
   window.addEventListener('message',e=>{const d=e.data;if(!popOrgOk(e.origin)||!d||d.sdpop!=='ack'||!popAckW||d.id!==popAckW.id)return;popAckW.f(d);});   // 3.44.6(S45-02)
   if(POPBC)POPBC.onmessage=e=>{const d=e.data||{};if(d.t==='logout'||(d.t==='auth'&&d.i&&d.i!==u().uid)){popLock();return;}winSyncOn(e);};
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!POPBC)popReload();});}
