@@ -83,6 +83,8 @@
     <button role="tab" data-tab="gw" data-g="wk" id="tabGw">홈</button>
     <button role="tab" data-tab="wk" data-g="wk" id="tabWk">결재<span class="tcnt" id="wkN" hidden></span></button>
     <button role="tab" data-tab="rq" data-g="wk" id="tabRq">기안하기</button>
+    <button role="tab" data-tab="gd" data-g="wk" id="tabGd">사규 · 매뉴얼</button>
+    <button role="tab" data-tab="og" data-g="wk" id="tabOg">조직도</button>
     <button role="tab" data-tab="dash" data-g="sal" id="dashBtn">영업 대시보드</button>
     <button role="tab" data-tab="entry" data-g="sal" id="tabEntry">예약 입력</button>
     <button role="tab" data-tab="fare" data-g="sal" id="tabFare">운임 비교</button>
@@ -167,6 +169,15 @@
     <div class="hmmain"><div class="hmcol"><div class="hmlist" id="tdGrid"></div><div class="hmlist hmact" id="hmAct"></div></div><div class="hmside" id="hmSide"></div></div>
   </section>
   <section class="page" id="pGw" hidden><div class="gwpage" id="gwHome"></div></section>
+  <section class="page" id="pGd" hidden>
+    <div class="gwlay"><aside class="gwside" id="gdSide"></aside>
+      <div class="gwmain"><div class="gwhd"><h2 id="gdTtl">사규 · 매뉴얼</h2><div class="wkbar"><button class="btn pri" data-gd="new" id="gdNew" hidden>새 쪽</button></div></div><div id="gdList"></div></div>
+      <div class="gwpv" id="gdPv" hidden></div></div>
+  </section>
+  <section class="page" id="pOg" hidden>
+    <div class="gwlay"><aside class="gwside" id="ogSide"></aside>
+      <div class="gwmain"><div class="gwhd"><h2 id="ogTtl">조직도</h2><span class="msg" id="ogN"></span></div><div id="ogMain"></div></div></div>
+  </section>
   <section class="page" id="pWk" hidden>
     <div class="gwlay"><aside class="gwside" id="gwSide"></aside>
       <div class="gwmain"><div class="gwhd"><h2 id="gwTtl">처리할 일</h2><span id="wkDate" class="msg"></span><div class="wksum" id="wkSum"></div><div class="wkbar"><button class="btn" data-act="deleg">부재 위임</button><button class="btn" data-act="reload">새로 고침</button></div></div>

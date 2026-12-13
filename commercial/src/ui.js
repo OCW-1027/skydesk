@@ -650,8 +650,8 @@ function renderTrash(){if(!$('trTbl'))return;const xs=trashList();$('trCount').t
 function runThin(manual){const r=thinSales(today());u().thinAt=today();if(r.removed)dirty();renderDataState();if(manual)$('thinMsg').textContent=r.removed?`오래된 기준일 기록 ${r.removed.toLocaleString()}건을 정리했습니다. 남은 기록 ${r.kept.toLocaleString()}건.`:'정리할 기록이 없습니다.';return r;}
 
 /* ── 작업 화면 탭 · 오른쪽 패널 · 보기 설정 ── */
-const PG={chart:'pgChart',todo:'pTodo',sched:'pSched',fleet:'pFleet',stn:'pStn',srp:'pSrp',skp:'pSkp',rtk:'pRtk',sft:'pSft',kpi:'pKpi',bud:'pBud',cfg:'pgCfg',itg:'pItg',adm:'pAdm',msg:'pgMsg',net:'pNet',slot:'pSlot',mkt:'pMkt',sup:'pSup',gpl:'pGpl',fare:'pFare',live:'pLive',gw:'pGw',wk:'pWk',rq:'pRq'};
-const GRP={home:['todo'],msg:['msg'],wk:['gw','wk','rq'],sal:['dash','entry','fare','gpl'],pln:['net','slot','mkt','sup'],ops:['chart','live'],tra:['stn','srp','skp','rtk','sft'],mgt:['kpi','bud'],ref:['sched','fleet','cfg','itg','adm']},gLast={};const grpOf=t=>{for(const g in GRP)if(GRP[g].includes(t))return g;return 'sal';},curPage=()=>!$('entry').hidden?'entry':!$('dash').hidden?'dash':curTab;let curTab='chart',lastSelD=null;
+const PG={chart:'pgChart',todo:'pTodo',sched:'pSched',fleet:'pFleet',stn:'pStn',srp:'pSrp',skp:'pSkp',rtk:'pRtk',sft:'pSft',kpi:'pKpi',bud:'pBud',cfg:'pgCfg',itg:'pItg',adm:'pAdm',msg:'pgMsg',net:'pNet',slot:'pSlot',mkt:'pMkt',sup:'pSup',gpl:'pGpl',fare:'pFare',live:'pLive',gw:'pGw',wk:'pWk',rq:'pRq',gd:'pGd',og:'pOg'};
+const GRP={home:['todo'],msg:['msg'],wk:['gw','wk','rq','gd','og'],sal:['dash','entry','fare','gpl'],pln:['net','slot','mkt','sup'],ops:['chart','live'],tra:['stn','srp','skp','rtk','sft'],mgt:['kpi','bud'],ref:['sched','fleet','cfg','itg','adm']},gLast={};const grpOf=t=>{for(const g in GRP)if(GRP[g].includes(t))return g;return 'sal';},curPage=()=>!$('entry').hidden?'entry':!$('dash').hidden?'dash':curTab;let curTab='chart',lastSelD=null;
 function showPage(t){for(const k in PG)$(PG[k]).hidden=k!==t;}
 function go(t){
   if(POP&&popNo(t)&&POPDONE){popMain(t);return;}
@@ -688,6 +688,8 @@ function go(t){
     else if(t==='adm')renderAdm();
     else if(t==='msg')msgOpen();
     else if(t==='gw')gwHome();
+    else if(t==='gd')gdOpen();
+    else if(t==='og')ogOpen();
     else if(t==='wk')gwOpen();
     else if(t==='rq')rqOpen();}
   syncTabs();histPush('');}
