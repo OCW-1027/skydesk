@@ -139,8 +139,11 @@ function absorb(st){const done=[];let n=0,ch=0;try{const pd=Array.isArray(st.pd)
     if(j.sid&&Array.isArray(st.sd)&&st.sd.indexOf(j.sid)>=0)continue;
     pd.push(id);ch++;
     if((j.rg||null)!==(st.rg||null))continue;
-    const r3=mergeIn(JSON.parse(j.base),j.S,st.S);if(r3.cf.length||r3.dup.length)continue;
-    st.S=r3.m;st.rev='pend';n++;}
+    /* v0.20.11(R49-01): 이전 판 사본을 받아들인 화면에서 남긴 저장(fr · fb) — 그 사본이 이미 확정 기록에 들어갔으면(넘어선 목록 leg) 사본을 출발점으로 삼아 이 탭의 변경분만 합침.
+       아직 안 들어갔으면 이전처럼 기준에서 합치고(사본 내용도 함께 확정) 넘어선 목록에 적음 */
+    const lg=Array.isArray(st.leg)?st.leg:null,fa=!!(j.fr&&j.fb&&lg&&lg.indexOf(j.fr)>=0),f0=j.fb?JSON.parse(j.fb):null;
+    const r3=mergeIn(JSON.parse(fa?j.fb:j.base),j.S,st.S,f0);if(r3.cf.length||r3.dup.length)continue;
+    st.S=r3.m;st.rev='pend';n++;if(j.fr&&lg&&lg.indexOf(j.fr)<0)lg.push(j.fr);}
   trimPd(pd);}catch(e){}return {done,n,ch};}
 /* v0.20.4(R42-02): 처리 표지는 최근 50건으로 자르되, 열쇠가 아직 남아 있는 남은 저장의 표지는 지우기가 확인될 때까지 자르지 않음 */
 function trimPd(pd){if(pd.length<=50)return;const live=new Set();for(const k of pendKeys()){try{const j=JSON.parse(localStorage.getItem(k)||'null');if(j)live.add(j.id||(k+':'+(j.t||0)));}catch(e){}}
@@ -194,20 +197,22 @@ function pick(lo,g,mk){
        사본이 없음 · 읽지 못함 · 뒤처짐 · 확인할 수 없는 n 없는 값이면 확정 기록을 만들지 않음(mig — 데모 초기화만 이 상태에서 새로 시작할 수 있음) */
     if(mk&&mk.n!=null&&!(lo&&lo.rev&&(lo.rev===mk.rev||(lo.n!=null&&lo.n>mk.n))))return {err:1,mig:1,n0:mk.n,leg:leg.slice(-50)};
     if(lo&&lo.n==null&&lo.rev&&leg.indexOf(lo.rev)<0)leg.push(lo.rev);
-    return {o:use(lo),n0:Math.max((lo&&lo.n)||0,(mk&&mk.n)||0),leg:leg.slice(-50)};}
+    return {o:use(lo),n0:Math.max((lo&&lo.n)||0,(mk&&mk.n)||0),leg:leg.slice(-50),gl:[]};}
   const leg=Array.isArray(g.leg)?g.leg:[];
   const newer=!!(lo&&lo.rev&&lo.rev!==g.rev&&(lo.n==null?(sG(lo)!=null&&sG(lo)>=(g.n||0)&&leg.indexOf(lo.rev)<0):lo.n>(g.n||0)));
   /* v0.20.10(R48-06): 사본을 기준으로 삼더라도 초기화 세대 · 초기화 시각 · 남은 저장 처리 목록은 확정 기록의 것을 이어받음(이전 판 탭이 쓴 사본에는 없음 — 잃으면 초기화 전 양식 · 남은 저장이 되살아남).
      rec: 확정 기록 자체 — 저장이 거절 · 실패했을 때 화면을 되돌릴 값(확정되지 않은 사본으로 되돌리지 않음) */
-  if(newer){const u=use(lo);return {o:u&&Object.assign({},u,{rg:g.rg||null,rt:g.rt||0,pd:g.pd||[],sd:g.sd||[]}),rec:use(g),n0:Math.max(g.n||0,lo.n||0),leg:lo.n==null?leg.concat([lo.rev]).slice(-50):leg,foreign:1};}
-  return {o:use(g),n0:g.n||0,leg};}
+  if(newer){const u=use(lo);return {o:u&&Object.assign({},u,{rg:g.rg||null,rt:g.rt||0,pd:g.pd||[],sd:g.sd||[]}),rec:use(g),n0:Math.max(g.n||0,lo.n||0),leg:lo.n==null?leg.concat([lo.rev]).slice(-50):leg,gl:leg,foreign:1};}
+  return {o:use(g),n0:g.n||0,leg,gl:leg};}   /* gl: 확정 기록에 적힌 넘어선 목록 그대로(이미 확정 기록에 들어간 이전 판 사본 — R49-01) */
 /* 잠금 안 읽기 */
 async function readTx(fo){const g=await SDB.get();if(g===false)return {err:1};
-  if(g===undefined){const lo=lsAny();if(idbMode(lo))return {err:1};return {o:use(lo),idb:false,n0:(lo&&lo.n)||0,leg:[]};}   /* R46-01 */
+  if(g===undefined){const lo=lsAny();if(idbMode(lo))return {err:1};return {o:use(lo),idb:false,n0:(lo&&lo.n)||0,leg:[],gl:[]};}   /* R46-01 */
   let mk=null;if(g===null){mk=await SDB.old();if(mk===false||mk===undefined)return {err:1};}
   const r=pick(fo&&g?fo:lsAny(),g,mk);return Object.assign(r,{idb:true});}   /* fo: 화면 불러오기 때 이 탭이 실제로 본 이전 판 사본(그 뒤 사본이 다르게 읽혀도 그 값으로 판단 — R48-01) */
 const newRev=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const clone=x=>JSON.parse(JSON.stringify(x));
+/* 열쇠 순서와 무관한 비교용 문자열(v0.20.11) */
+const canon=x=>JSON.stringify(x,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,q)=>(a[q]=v[q],a),{}):v);
 function pack(r,b){const rev=newRev(),n=(r.n0||0)+1;if(b.S)b.S._g=n;return {rev,n,js:JSON.stringify({f:2,cp:r.idb?1:0,asof:ASOF,rev,n,rg:b.rg||null,rt:b.rt||0,pd:b.pd||[],sd:b.sd||[],leg:r.leg||[],S:b.S})};}
 /* 다른 탭 알림(사본을 쓰지 못했거나 늦게 보일 때도 전달) */
 const BCS=(()=>{try{return window.RVPOP.on||!window.BroadcastChannel?null:new BroadcastChannel('sdr-sync');}catch(e){return null;}})();
@@ -238,20 +243,30 @@ function prep(opt,r){let o=r.o?clone(r.o):null;
   if(!opt.reset&&BASE!=null&&(o.rg||null)!==(RG||null)){c.rej='reset';return c;}
   MINE=JSON.stringify(A.S);MINESID=LASTSID;
   let S1=A.S;
+  /* v0.20.11(R49-01): 이 탭 화면이 받아들인 이전 판 사본(FAD)이 이미 확정 기록에 들어갔는지 — 확정 기록의 넘어선 목록(gl)으로 잠금 안에서 확인 */
+  const fadIn=!!(FAD&&!opt.reset&&Array.isArray(r.gl)&&r.gl.indexOf(FAD.rev)>=0);let thJ=null;
   if(!opt.reset&&(o.rev||null)!==REV&&BASE!=null){   /* 다른 탭이 먼저 저장 → 합침 */
     /* v0.20.10: 이 탭 화면이 이미 받아들인 바로 그 이전 판 사본이 기준(o)이면, 합치기의 출발점도 그 사본(이 탭 상태 = 그 사본 + 이 탭의 처리) — 확정 기록을 출발점으로 삼으면 그 사본의 새 건을 양쪽이 따로 만든 것으로 보게 됨 */
-    const b3=r.foreign&&FAD&&FAD.rev===(o.rev||null)?JSON.parse(FAD.js):JSON.parse(BASE);
-    const r3=mergeIn(b3,JSON.parse(MINE),clone(parseS(o)),FAD?JSON.parse(FAD.js):null);
+    /* v0.20.11(R49-01): 그 사본이 이미 확정 기록에 들어갔으면(다른 탭이 먼저 반영) 역시 그 사본이 출발점 — 이 탭의 변경분만 합침. 이전: 이 탭이 아는 확정본에서 합쳐, 같은 판매를 한 번 더 확정하거나 그사이 취소한 판매를 되살렸음 */
+    const b3=fadIn||(r.foreign&&FAD&&FAD.rev===(o.rev||null))?JSON.parse(FAD.js):JSON.parse(BASE);
+    const th=clone(parseS(o));if(!r.foreign)thJ=canon(th);
+    const r3=mergeIn(b3,JSON.parse(MINE),th,FAD?JSON.parse(FAD.js):null);
     if(r3.cf.length){c.rej='conflict';c.cf=r3.cf;return c;}   /* ⑤ 같은 기록을 다른 탭이 먼저 바꿈 */
     if(r3.dup.length){c.rej='dup';c.dup=r3.dup;return c;}   /* 같은 대상의 문서를 다른 탭이 먼저 상신(v0.20.9) */
     S1=r3.m;c.merged=true;c.ren=r3.ren;}
+  /* 이 탭이 받아들인 이전 판 사본은 이번 확정으로 확정 기록에 들어감 — 넘어선 목록에 적어 다른 탭 · 남은 저장이 다시 반영하지 않게 */
+  const leg=(r.leg||[]).slice();if(FAD&&!opt.reset&&leg.indexOf(FAD.rev)<0)leg.push(FAD.rev);
   /* 닫힌 탭의 남은 저장은 이 탭의 처리 다음 순서 — 이 탭 처리까지 반영한 상태에 합치고, 같은 기록이 겹치면 남은 저장 쪽을 버림(데모 초기화는 모두 버림 · 확정 뒤에 지움) */
   if(opt.reset)c.ab={done:pendKeys(),n:0,ch:0};
-  else{const st={S:S1,pd:o.pd,sd:o.sd,rg:o.rg};c.ab=absorb(st);o.pd=st.pd;if(c.ab.n){S1=st.S;c.merged=true;}}
+  else{const st={S:S1,pd:o.pd,sd:o.sd,rg:o.rg,leg};c.ab=absorb(st);o.pd=st.pd;if(c.ab.n){S1=st.S;c.merged=true;}}
+  /* v0.20.11(R49-01): 합친 결과가 확정 기록과 같으면(이 탭이 보탤 것이 없음 — 이미 반영된 이전 판 사본만 본 경우) 확정하지 않고 그 기록을 받아들임(저장 세대를 올리지 않음) */
+  if(thJ!=null&&!c.ab.ch&&canon(S1)===thJ){c.noop=1;}
   if(c.merged){meBefore(S1.me);A.S=parseS({S:S1});seen(A.S);MERGE++;}
   const sd=(Array.isArray(o.sd)?o.sd:[]).slice(-199);if(LASTSID&&!opt.reset)sd.push(LASTSID);
   c.t0=Date.now();c.rg=opt.reset?newRev():(o.rg||null);c.rt=opt.reset?c.t0:(o.rt||0);
-  Object.assign(c,pack(r,{S:A.S,pd:opt.reset?[]:(o.pd||[]),sd:opt.reset?[]:sd,rg:c.rg,rt:c.rt}));c.leg=r.leg||[];
+  const rl=Object.assign({},r,{leg:leg.slice(-50)});
+  if(c.noop){c.rev=o.rev||null;c.n=r.n0||0;c.leg=rl.leg;return c;}
+  Object.assign(c,pack(rl,{S:A.S,pd:opt.reset?[]:(o.pd||[]),sd:opt.reset?[]:sd,rg:c.rg,rt:c.rt}));c.leg=rl.leg;
   return c;}
 /* 저장 3단계(동기): 확정 뒤 정리 · 안내 */
 function done(c){const opt=c.opt;REV=c.rev;RG=c.rg;RTM=c.rt;NGEN=c.n;if(c.leg)LEG=c.leg;BASE=JSON.stringify(A.S);seen(A.S);MINE=null;FAD=null;
@@ -276,12 +291,13 @@ function fail(opt,o,me0,why){TQ=null;MINE=null;let ch=0;FAILT++;Promise.resolve(
   if(opt.after)try{opt.after(false);}catch(x){}
   if(why&&RJT[why]&&!opt.reset){toastNow(RJT[why]);return false;}
   if(ch===1&&!opt.reset){toastNow('저장하지 못했습니다. 방금 처리는 반영되지 않았고, 다른 탭에서 바꾼 사용자로 화면을 다시 표시했습니다(이전 사용자의 입력 창은 닫음).');return false;}
+  if(opt.quiet&&!opt.reset){toastNow('다른 탭에서 저장한 내용을 확정하지 못했습니다. 다음 처리 때 다시 반영합니다. 입력하던 내용은 그대로입니다.');return false;}   /* v0.20.11: 사용자 처리가 아닌 자동 저장(이전 판 사본 반영 등)의 실패 */
   toastNow(opt.reset?'초기화하지 못했습니다. 브라우저 저장 공간을 확인하십시오. 기존 자료와 첨부는 그대로입니다.':'저장하지 못했습니다. 브라우저 저장 공간을 확인하십시오. 방금 처리는 반영되지 않았습니다.');return false;}
 /* 잠금이 없는 브라우저: localStorage가 확정 장소, 동기 */
 function saveRun(opt){opt=opt||{};const me0=A.S&&A.S.me;const lo=lsAny(),r={o:use(lo),idb:false,n0:(lo&&lo.n)||0,leg:[]};
   /* v0.20.9(R47-01): 이 프로필이 IndexedDB를 확정 장소로 쓴 적이 있으면, 잠금(Web Locks)을 쓸 수 없는 탭도 사본에 확정하지 않고 거절 — 확정 기록을 읽을 수 없기는 IndexedDB를 못 여는 탭과 같음 */
   if(idbMode(lo))return fail(opt,null,me0,'read');
-  try{const c=prep(opt,r);if(c.rej)return fail(opt,r.o,me0,c.rej);localStorage.setItem(KEY,c.js);try{if(BCS)BCS.postMessage({n:c.n,rev:c.rev});}catch(e){}return done(c);}catch(e){return fail(opt,r.o,me0);}}
+  try{const c=prep(opt,r);if(c.rej)return fail(opt,r.o,me0,c.rej);if(!c.noop){localStorage.setItem(KEY,c.js);try{if(BCS)BCS.postMessage({n:c.n,rev:c.rev});}catch(e){}}return done(c);}catch(e){return fail(opt,r.o,me0);}}
 /* 잠금 안: 확정 기록 읽기 → 합치기 → 확정 */
 async function saveRunL(opt){opt=opt||{};const me0=A.S&&A.S.me;let r=null;
   try{r=await readTx(opt.foreign);
@@ -289,7 +305,7 @@ async function saveRunL(opt){opt=opt||{};const me0=A.S&&A.S.me;let r=null;
     if(r.err)return fail(opt,null,me0,'read');
     const back=r.foreign?r.rec:r.o;   /* 되돌릴 값은 확정 기록(R48-01) */
     const c=prep(opt,r);if(c.rej)return fail(opt,back,me0,c.rej);
-    if(!(await commit(c,r)))return fail(opt,back,me0);
+    if(!c.noop&&!(await commit(c,r)))return fail(opt,back,me0);
     return done(c);}
   catch(e){return fail(opt,r&&(r.foreign?r.rec:r.o),me0);}}
 /* 저장: 잠금이 있으면 잠금 안에서(결과는 U.saveWait), 없으면 바로 실행해 결과(true/false)를 돌려줌. 보기 전용 창은 false */
@@ -298,7 +314,7 @@ function saveS(opt){if(window.RVPOP.on)return false;
   if(navigator.locks&&navigator.locks.request){SAVEP=navigator.locks.request(LOCKN,async()=>{try{return await saveRunL(opt);}finally{fin();}}).catch(()=>{fin();return false;});return true;}
   let ok=false;try{ok=saveRun(opt);}finally{fin();}SAVEP=Promise.resolve(ok);return ok;}   /* 잠금 없는 경로도 UI.saveWait()가 결과를 돌려줌(v0.20.9) */
 /* 창을 떠날 때 저장이 남아 있으면 이 탭의 「남은 저장」(기준 상태 · 합치기 전 이 탭 상태 · 저장 번호 · 초기화 세대)만 적어 둠 — 다른 탭 · 다음 부팅이 잠금 안에서 처리 */
-window.addEventListener('pagehide',()=>{if(PEND>0&&!window.RVPOP.on&&BASE!=null){try{localStorage.setItem(PK+TABID,'{"asof":'+JSON.stringify(ASOF)+',"base":'+JSON.stringify(BASE)+',"S":'+(MINE&&MINESID===LASTSID?MINE:JSON.stringify(A.S))+',"t":'+Date.now()+',"id":'+JSON.stringify(TABID+':'+Date.now().toString(36))+',"sid":'+JSON.stringify(LASTSID)+',"rg":'+JSON.stringify(RG||null)+'}');}catch(e){}}});
+window.addEventListener('pagehide',()=>{if(PEND>0&&!window.RVPOP.on&&BASE!=null){try{localStorage.setItem(PK+TABID,'{"asof":'+JSON.stringify(ASOF)+',"base":'+JSON.stringify(BASE)+',"S":'+(MINE&&MINESID===LASTSID?MINE:JSON.stringify(A.S))+',"t":'+Date.now()+',"id":'+JSON.stringify(TABID+':'+Date.now().toString(36))+',"sid":'+JSON.stringify(LASTSID)+',"rg":'+JSON.stringify(RG||null)+(FAD?',"fr":'+JSON.stringify(FAD.rev)+',"fb":'+JSON.stringify(FAD.js):'')+'}');}catch(e){}}});   /* fr · fb: 이 화면이 받아들인 이전 판 사본(R49-01) */
 let JW=false;window.addEventListener('pagehide',()=>{if(PEND>0&&!window.RVPOP.on)JW=true;});
 window.addEventListener('pageshow',e=>{if(e.persisted&&JW){try{location.reload();}catch(x){}}});   /* 뒤로 가기로 돌아온 탭: 남긴 저장은 다른 탭 · 다시 연 이 탭이 잠금 안에서 합침 — 이 탭은 새로 읽음 */
 /* 다른 탭이 닫히며 남긴 저장이 있으면 이 탭이 잠금 안에서 합침 */
@@ -306,7 +322,7 @@ window.addEventListener('storage',e=>{if(e.key&&e.key.indexOf(PK)===0&&e.newValu
 const hasPend=()=>pendKeys().length>0;
 /* 부팅 때(잠금 안): 확정 기록 + 남은 저장 → 확정(일반 저장과 같은 읽기 · 확정 규칙 — R45-04). 확정하지 못하면 남은 저장은 그대로 — 다음에 다시 */
 async function absorbStored(){try{const r=await readTx();if(r.err)return;const o=r.o?clone(r.o):{asof:ASOF,rev:null,S:RV.newState(),rg:null,rt:0,pd:[],sd:[]};
-  const ab=absorb(o);if(ab.ch){const c=pack(r,{S:o.S,pd:o.pd,sd:o.sd||[],rg:o.rg||null,rt:o.rt||0});if(!(await commit(c,r)))return;}
+  o.leg=(r.leg||[]).slice();const ab=absorb(o);if(ab.ch){const c=pack(Object.assign({},r,{leg:o.leg.slice(-50)}),{S:o.S,pd:o.pd,sd:o.sd||[],rg:o.rg||null,rt:o.rt||0});if(!(await commit(c,r)))return;}
   dropKeys(ab.done);}catch(e){}}
 /* v0.20.8(R46-06): 남은 저장이 있으면 그 저장의 약속을 기다리고, 약속이 이미 끝났는데도 남은 저장이 있으면 한 박자(매크로 태스크) 쉬었다가 다시 봄 —
    끝난 약속을 마이크로 태스크로 되풀이해 기다리면 잠금 · IndexedDB 콜백이 실행되지 못해 화면이 멈춤 */
@@ -471,9 +487,10 @@ const blockStale=(e,el)=>{e.preventDefault();e.stopImmediatePropagation();const 
 U.VIEWACT=new Set(['set','go','sheetX','term','why','introX','popMain','popBack','popOpen','lang','print','calPrint','calGo','gridCsv','repCsv','glCsv','sampleCsv','masterDl','attView','dsrView','hvPlay','txClear','ccPick','tip']);
 U.pendNote=()=>{toastNow('저장 중입니다. 잠시 뒤 최신 화면에서 다시 처리하십시오.');SAVEP.then(()=>{if(A.D&&!PEND){U.sync();U.render();}});};   /* 비동기 처리(첨부 확인 뒤 등)도 씀(R41-02) */
 const pendBlock=e=>{e.preventDefault();e.stopImmediatePropagation();U.pendNote();};
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act]');if(!b)return;if(PEND>0&&!U.VIEWACT.has(b.dataset.act)){pendBlock(e);return;}if(U.sync())syncNote();if(stale(b))blockStale(e,b);},true);
-document.addEventListener('submit',e=>{if(PEND>0&&e.target&&e.target.id!=='findF'){pendBlock(e);return;}if(U.sync())syncNote();if(stale(e.target))blockStale(e,e.target);},true);
-document.addEventListener('change',e=>{const t=e.target;if(!t||!(t.type==='file'||(t.closest&&t.closest('select[data-perm]'))))return;if(PEND>0){try{if(t.type==='file')t.value='';}catch(x){}pendBlock(e);return;}if(U.sync())syncNote();},true);
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act]');if(!b)return;if(PEND>0&&!U.VIEWACT.has(b.dataset.act)){pendBlock(e);return;}const sy=U.sync();if(PEND>0&&!U.VIEWACT.has(b.dataset.act)){pendBlock(e);return;}if(sy)syncNote();if(stale(b))blockStale(e,b);},true);
+/* v0.20.11(R49-03): 불러오기(U.sync)가 저장을 시작했으면(이전 판 사본을 본 탭이 곧바로 확정) 그 저장이 끝날 때까지 이 처리도 실행하지 않음 — 입력은 그대로 둠 */
+document.addEventListener('submit',e=>{const ok=!(e.target&&e.target.id==='findF');if(PEND>0&&ok){pendBlock(e);return;}const sy=U.sync();if(PEND>0&&ok){pendBlock(e);return;}if(sy)syncNote();if(stale(e.target))blockStale(e,e.target);},true);
+document.addEventListener('change',e=>{const t=e.target;if(!t||!(t.type==='file'||(t.closest&&t.closest('select[data-perm]'))))return;if(PEND>0){try{if(t.type==='file')t.value='';}catch(x){}pendBlock(e);return;}const sy=U.sync();if(PEND>0){try{if(t.type==='file')t.value='';}catch(x){}pendBlock(e);return;}if(sy)syncNote();},true);
 /* 다른 탭이 저장하면 불러와 화면을 다시 그림. 이 화면에 입력 중인 값이 있으면 지우지 않도록 다시 그리지 않고 알림만(처리 단추를 누를 때 최신 상태로 처리) */
 const typing=()=>{const f=document.activeElement;if(f&&f.closest&&f.closest('#pg,#sheet')&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName))return true;
   return [...document.querySelectorAll('#pg input,#pg textarea,#pg select')].some(e=>e.type==='checkbox'||e.type==='radio'?e.checked!==e.defaultChecked:e.tagName==='SELECT'?[...e.options].some(o=>o.selected!==o.defaultSelected):e.type==='file'?!!(e.files&&e.files.length):e.value!==e.defaultValue);};

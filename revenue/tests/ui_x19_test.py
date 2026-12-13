@@ -943,7 +943,7 @@ with sync_playwright() as p:
     q0=c4.evaluate("UI.sdb.get().then(g=>[g.n,g.S.ops.seq.GVS])");STALE(c4,'sync');OLDSELL('R48-01 구판 190',190000)
     WAITOK(a4,"UI.pend()===0&&Object.values((UI.A.S.ops||{}).gv||{}).some(x=>x.buyer==='R48-01 구판 190')");WAITOK(b4,"UI.pend()===0&&Object.values((UI.A.S.ops||{}).gv||{}).some(x=>x.buyer==='R48-01 구판 190')");SETTLE(a4,b4);UNSTALE(c4);c4.evaluate("UI.sync()")
     r=c4.evaluate("UI.sdb.get().then(g=>[Object.values(g.S.ops.gv).filter(x=>x.buyer==='R48-01 구판 190').length,g.S.ops.seq.GVS,g.n,g.S.log.filter(x=>/상품권 판매를 등록했습니다 — 190,000원/.test(x.m)).length])")
-    ok(r[0]==1 and r[1]==q0[1]+1 and r[2]>q0[0] and r[3]==1 and c4.evaluate(VER),'R48-01 두 탭이 동시에 이전 판 사본을 봄 — 판매 · 처리 기록 한 건, 카운터 +1 '+json.dumps([q0,r]))
+    ok(r[0]==1 and r[1]==q0[1]+1 and r[2]==q0[0]+1 and r[3]==1 and c4.evaluate(VER),'R48-01 두 탭이 동시에 이전 판 사본을 봄 — 판매 · 처리 기록 한 건, 카운터 +1, 저장 세대 +1(v0.20.11 — 뒤 탭은 확정하지 않음) '+json.dumps([q0,r]))
     # R48-06: 초기화 뒤 이전 판 탭의 사본을 받아도 초기화 세대 · 시각을 잃지 않음 — 초기화 전에 열어 둔 양식이 남긴 저장은 버려지고 초기화 뒤 판매만 남음
     BOTH();GVF(b4,'R48-06 초기화 전 400',400000);STALE(b4,'sync')
     a4.evaluate("UI.ACT.reset()");SETTLE(a4);a4.wait_for_timeout(400);rg1=a4.evaluate("UI.sdb.get().then(g=>[g.rg,g.rt>0])")
@@ -981,6 +981,66 @@ with sync_playwright() as p:
     d4.wait_for_timeout(300);t=TL(d4);r=[d4.evaluate("UI.saveWait()"),d4.evaluate("!!UI.A.S.auth.rec['PR-TESTC']"),d4.evaluate("document.querySelector('#toast').innerText")]
     ok(r[0] is False and r[1] is False and '저장소를 읽지 못해' in r[2] and '등록 —' not in t and '등록했습니다' not in t,'R48-02 잠금 없는 탭의 파일 등록 — 저장 거절 안내 유지(등록 완료 안내가 덮지 않음) · 등록되지 않음 '+json.dumps([r,t],ensure_ascii=False))
     d4.close()
+    # ── GPT 49차 조치(v0.20.11) ──
+    BAL="UI.A.L.bal[RV.AI[2500]]"
+    def SYNC3():   # 세 탭 모두 저장이 끝난 뒤 확정 기록과 같은 화면이 될 때까지(늦게 끝난 저장 · 알림이 시험 사이에 끼지 않게)
+        for _ in range(3):
+            for q in (a4,b4,c4):q.wait_for_function("UI.pend()===0",timeout=30000);q.evaluate("UI.saveWait()")
+            a4.wait_for_timeout(300)
+            for q in (a4,b4,c4):q.evaluate("UI.sync()")
+            a4.wait_for_timeout(300);g=c4.evaluate("UI.sdb.get().then(g=>g.rev)")
+            if all(q.evaluate("UI.rev()")==g for q in (a4,b4,c4)):return
+        a4.wait_for_timeout(300)
+    def OLDCANCEL(buyer):   # 이전 판 탭(v0.20.4)에서 판매 등록 취소(실제 그 판의 동작)
+        if OLD204:
+            o=cx4.new_page();o.goto(f'http://127.0.0.1:{PORT}/_v0204.html?asof={ASOF}#/ac-gv');o.wait_for_function(RDY,timeout=60000);o.wait_for_timeout(400)
+            o.evaluate("b=>{const q=UI.A.S.ops.gv,id=Object.keys(q).find(k=>q[k].buyer===b);UI.ACT.gvX({id});}",buyer);o.evaluate("UI.saveWait()");o.wait_for_timeout(300);o.goto('about:blank');o.close();return
+        c4.evaluate(f"""b=>{{const o=JSON.parse(localStorage.getItem('{KEY}')),S=o.S,q=S.ops.gv,id=Object.keys(q).find(k=>q[k].buyer===b);delete q[id];S.v=(S.v||0)+1;
+          Storage.prototype.setItem.call(localStorage,'{KEY}',JSON.stringify({{asof:o.asof,rev:'old'+Date.now().toString(36),S,pd:o.pd||[]}}));}}""",buyer)
+    GVB="t=>UI.sdb.get().then(g=>{const q=(g&&g.S.ops&&g.S.ops.gv)||{};const ks=Object.keys(q).filter(k=>q[k].buyer.indexOf(t)===0);return {ids:ks.sort(),amt:ks.map(k=>q[k].amt).sort((a,b)=>a-b),seq:((g.S.ops||{}).seq||{}).GVS||0,n:g.n,log:g.S.log.filter(x=>x.m.indexOf('상품권 판매를 등록했습니다')===0).length};})"
+    # R49-01(문서 이탈): 두 탭이 같은 이전 판 사본을 본 뒤, 잠금을 잡아 둔 사이 한 탭이 문서를 떠남 → 그 판매는 한 번만 확정(번호 · 처리 기록 · 선수금 한 건)
+    SYNC3();q0=c4.evaluate(GVB,'R49-01 구판 220');bal0=a4.evaluate(BAL)-0
+    STALE(a4,'sync');STALE(b4,'sync');STALE(c4,'sync');OLDSELL('R49-01 구판 220',220000)
+    HOLD(c4);UNSTALE(a4);UNSTALE(b4);a4.evaluate("UI.sync()");b4.evaluate("UI.sync()");WAITOK(a4,"UI.pend()>0");WAITOK(b4,"UI.pend()>0")
+    b4.goto('about:blank');c4.wait_for_function(PN+">0",timeout=20000);SETTLE(a4);a4.wait_for_timeout(500);WAITOK(a4,"UI.pend()===0");a4.evaluate("UI.saveWait()")
+    UNSTALE(c4);b4.close();b4=pg4();WAITOK(b4,PN+"===0");SETTLE(b4)
+    q1=c4.evaluate(GVB,'R49-01 구판 220');e4=pg4('ac-gv');bal1=e4.evaluate(BAL)-0;sc=e4.evaluate("document.querySelector('#pg').innerText.split('R49-01 구판 220').length-1");pn=e4.evaluate(PN)
+    ok(q1['amt']==[220000] and len(q1['ids'])==1 and q1['seq']==q0['seq']+1 and q1['log']==q0['log']+1 and abs(abs(bal1-bal0)-220000)<1 and sc==1 and pn==0 and e4.evaluate(VER),
+       'R49-01 두 탭이 같은 이전 판 사본을 본 뒤 한 탭이 문서를 떠남 — 판매 · 처리 기록 · 선수금 한 번만, 남은 저장 정리 '+json.dumps([q0,q1,bal1-bal0,sc,pn],ensure_ascii=False))
+    e4.close()
+    # R49-01(취소 뒤 늦은 재관찰): A가 그 판매를 확정하고 취소한 뒤, B가 같은 사본을 늦게 읽어도 판매가 되살아나지 않음 · 저장 세대도 그대로
+    SYNC3();dg=[q.evaluate("UI.rev()") for q in (a4,b4,c4)]+[c4.evaluate("UI.sdb.get().then(g=>[g.rev,g.n])")]
+    STALE(a4,'sync');STALE(b4,'sync');STALE(c4,'sync');OLDSELL('R49-01 취소 240',240000);FJ=c4.evaluate(f"localStorage.getItem('{KEY}')");dg.append(json.loads(FJ)['S'].get('_g'))
+    UNSTALE(a4);a4.evaluate("UI.sync()");WAITOK(a4,"UI.pend()===0&&Object.values((UI.A.S.ops||{}).gv||{}).some(x=>x.buyer==='R49-01 취소 240')");a4.evaluate("UI.saveWait()")
+    ida=a4.evaluate("(()=>{const q=UI.A.S.ops.gv;return Object.keys(q).find(k=>q[k].buyer==='R49-01 취소 240')||null;})()")
+    if ida:a4.evaluate("id=>UI.ACT.gvX({id})",ida);a4.evaluate("UI.saveWait()")
+    qa=c4.evaluate(GVB,'R49-01 취소 240')
+    UNSTALE(b4);sy=b4.evaluate("o=>UI.sync(JSON.parse(o))",FJ);WAITOK(b4,"UI.pend()===0");b4.evaluate("UI.saveWait()");b4.wait_for_timeout(300)
+    qb=c4.evaluate(GVB,'R49-01 취소 240');UNSTALE(c4);e4=pg4('ac-gv');sc=e4.evaluate("document.querySelector('#pg').innerText.includes('R49-01 취소 240')")
+    ok(bool(ida) and sy is True and qa['amt']==[] and qb['amt']==[] and qb['n']==qa['n'] and not sc,'R49-01 확정 · 취소한 이전 판 판매를 다른 탭이 같은 사본으로 늦게 읽어도(그 탭 화면이 사본을 받아들임) 되살아나지 않음 · 저장 세대 그대로 '+json.dumps([ida,sy,qa,qb,sc,dg],ensure_ascii=False))
+    e4.close()
+    # R49-02: 이전 판 탭이 두 건을 취소한 뒤 남은 904 · 905 · 906 상당 판매 3건(140,000 · 150,000 · 160,000원) — 다른 탭이 먼저 한 건을 확정한 뒤 반영해도 세 건 모두 다른 번호로 남음
+    SYNC3();OLDC=a4.evaluate(f"localStorage.getItem('{KEY}')");q0=c4.evaluate(GVB,'R49-02');bal0=a4.evaluate(BAL)-0
+    STALE(a4,'sync');STALE(b4,'sync');STALE(c4,'sync')
+    for nm,am in (('R49-02 취소1',110000),('R49-02 취소2',120000),('R49-02 구판 140',140000),('R49-02 구판 150',150000),('R49-02 구판 160',160000)):OLDSELL(nm,am)
+    OLDCANCEL('R49-02 취소1');OLDCANCEL('R49-02 취소2');FJ=c4.evaluate(f"localStorage.getItem('{KEY}')")
+    UNSTALE(b4);STALE(b4,'old',OLDC);GVF(b4,'R49-02 다른 탭 220',220000);b4.click(GVS);rb=b4.evaluate("UI.saveWait()");UNSTALE(b4);STALE(b4,'sync')
+    UNSTALE(a4);a4.evaluate("o=>UI.sync(JSON.parse(o))",FJ);WAITOK(a4,"UI.pend()===0");ra=a4.evaluate("UI.saveWait()");a4.wait_for_timeout(300)
+    UNSTALE(b4);UNSTALE(c4);q1=c4.evaluate(GVB,'R49-02');e4=pg4('ac-gv');bal1=e4.evaluate(BAL)-0;sc=e4.evaluate("['R49-02 구판 140','R49-02 구판 150','R49-02 구판 160','R49-02 다른 탭 220'].map(x=>document.querySelector('#pg').innerText.includes(x))")
+    ok(rb is True and q1['amt']==[140000,150000,160000,220000] and len(set(q1['ids']))==4 and abs(abs(bal1-bal0)-670000)<1 and sc==[True]*4 and e4.evaluate(VER),
+       'R49-02 다른 탭이 먼저 확정한 뒤 이전 판 사본의 판매 3건(새 번호가 원래 번호와 겹침)을 반영 — 4건 모두 다른 번호 · 선수금 +670,000 '+json.dumps([rb,ra,q0,q1,bal1-bal0,sc],ensure_ascii=False))
+    e4.close()
+    # R49-03: 이전 판 사본을 아직 읽지 않은 화면에서 양식 제출 → 제출 순간 그 사본을 처음 읽어 저장이 시작되면 제출은 실행하지 않고 입력 유지(그 저장의 첫 쓰기가 실패해도 제출이 사라지지 않음)
+    SYNC3();STALE(a4,'sync');STALE(b4,'sync');STALE(c4,'sync');OLDSELL('R49-03 구판 250',250000)
+    GVF(a4,'R49-03 새 판 330',330000);TC(a4)
+    a4.evaluate("(()=>{const I=IDBObjectStore.prototype,p=I.put;let n=0;I.put=function(...a){const q=p.apply(this,a);if(this.name==='kv'&&n++===0){try{this.transaction.abort();}catch(e){}}return q;};})()")
+    UNSTALE(a4);a4.click(GVS);a4.wait_for_timeout(200);WAITOK(a4,"UI.pend()===0");a4.evaluate("UI.saveWait()");a4.wait_for_timeout(300)
+    f1=a4.evaluate("(()=>{const f=document.querySelector('#gvF');return [!!f&&!document.querySelector('#sheet').hidden,f?f.querySelector('input[name=amt]').value:null];})()");t1=TL(a4);q1=c4.evaluate(GVB,'R49-03')
+    f2=None;r2=None
+    if f1[0]:TC(a4);a4.click(GVS);r2=a4.evaluate("UI.saveWait()");a4.wait_for_timeout(300);f2=TL(a4)
+    UNSTALE(b4);UNSTALE(c4);q2=c4.evaluate(GVB,'R49-03')
+    ok(f1==[True,'330000'] and '저장 중입니다' in t1 and 330000 not in q1['amt'] and r2 is True and q2['amt']==[250000,330000] and '반영되지 않았' not in (f2 or 'x') and '저장하지 못했' not in (f2 or 'x'),
+       'R49-03 제출 순간 이전 판 사본을 처음 읽어 저장이 시작되면 제출을 막고 입력 유지 — 그 저장이 실패해도 다시 제출하면 두 판매 모두 확정 '+json.dumps([f1,t1,q1,r2,f2,q2],ensure_ascii=False))
     for q in list(cx4.pages):q.close()
     cx4.close()
     # R41-05: 원래 창 저장이 1.5초를 넘어도 새 창 안내와 원래 창 이동이 맞음 / 새 창이 취소한 요청은 열지 않음

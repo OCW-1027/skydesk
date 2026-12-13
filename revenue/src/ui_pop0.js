@@ -81,10 +81,13 @@ function reseq(b,o,t,used,F0){const ren=[];   /* F0: 이 탭 화면이 받아들
       /* v0.20.10: 이 탭이 만든 것이 아니라 이전 판 사본에서 받은 새 기록(F0에 같은 내용으로 있음)이 다른 탭 상태에도 같은 열쇠 · 같은 내용으로 있으면 「같은 문서」 — 옮기지 않고 발행 수에서도 뺌.
          (이 탭이 직접 만든 기록은 내용이 우연히 같아도 별개 문서 — 다음 번호로 옮김) */
       if(k in fm&&k in tm&&same(fm[k],r)&&same(tm[k],r)){sh++;continue;}mv.push([k,m[1],n]);}
-    mv.sort((x,y)=>y[2]-x[2]);   /* 큰 번호부터 옮겨 서로 덮지 않게. 새 번호 = 다른 탭 카운터 뒤로 이 탭의 새 기록 순서대로 */
-    mv.forEach(([k,hd,n],i)=>{const nn=t0+(mv.length-i),id=hd+String(nn+add).padStart(F.pad,'0'),r=mp[k];if(nn===n)return;
-      if(F.fld){ren.push([r[F.fld],id]);r[F.fld]=id;}
-      else{ren.push([k,id]);delete mp[k];mp[id]=r;if(r&&r.id===k)r.id=id;if(r&&typeof r.n==='number'&&r.n===n)r.n=nn;}});
+    mv.sort((x,y)=>y[2]-x[2]);   /* 새 번호 = 다른 탭 카운터 뒤로 이 탭의 새 기록 순서대로 */
+    /* v0.20.11(R49-02): 옮길 기록과 번호 대응표를 먼저 모두 확보한 뒤, 옮길 열쇠를 전부 비우고 새 열쇠에 기록함
+       (이전: 하나씩 옮겨, 906→905가 아직 옮기지 않은 905를 덮고 이어 904도 덮였음 — 새 번호가 다른 새 기록의 원래 번호와 겹칠 때) */
+    const plan=mv.map(([k,hd,n],i)=>{const nn=t0+(mv.length-i);return {k,n,nn,id:hd+String(nn+add).padStart(F.pad,'0'),r:mp[k]};}).filter(x=>x.nn!==x.n);
+    if(F.fld){for(const x of plan){ren.push([x.r[F.fld],x.id]);x.r[F.fld]=x.id;}}
+    else{for(const x of plan)delete mp[x.k];
+      for(const x of plan){const r=x.r;ren.push([x.k,x.id]);mp[x.id]=r;if(r&&r.id===x.k)r.id=x.id;if(r&&typeof r.n==='number'&&r.n===x.n)r.n=x.nn;}}
     setAt(o,F.c,Math.max(t0+mv.length,t0+(o0-b0)-sh));}
   /* 추가한 사용자(x번호 · rv-n번호): 이 탭이 새로 추가한 항목만 */
   {const b0=+at(b,'cfg.seq')||0,o0=+at(o,'cfg.seq')||0,t0=+at(t,'cfg.seq')||0,ad=at(o,'cfg.add');if(o0>b0&&t0>b0&&Array.isArray(ad)){const off=t0-b0,bid=new Set((at(b,'cfg.add')||[]).map(u=>u&&u.id)),tu=new Map((at(t,'cfg.add')||[]).map(u=>[u&&u.id,u]));
@@ -98,7 +101,10 @@ function reseq(b,o,t,used,F0){const ren=[];   /* F0: 이 탭 화면이 받아들
     for(const rid of Object.keys(or)){const q=or[rid];if(rid in br||!q||q.st!=='sub'||q.rev||!q.aid||!q.rec||!q.rec.id)continue;if(F0&&rid in tq0&&same(tq0[rid],q)&&same((at(F0,'auth.req')||{})[rid],q))continue;const m=/^(.+-)(\d+)$/.exec(q.rec.id);if(!m)continue;u=u||all();
       let id=q.rec.id;if(u.has(id)){let n=+m[2];do{id=m[1]+(++n);}while(u.has(id));ren.push([q.rec.id,id]);q.rec=Object.assign({},q.rec,{id});}u.add(id);}}catch(e){}}
   /* 이 탭이 이번에 남긴 처리 기록 문구(m) · 관리 기록 대상(tg)에 낱말로 들어 있는 번호만 함께 바꿈 */
-  if(ren.length){const rs=ren.map(([a,z])=>[new RegExp('(^|[^A-Za-z0-9-])'+escRe(a)+'(?![A-Za-z0-9-])','g'),z]),fix=(e,f)=>{if(typeof e[f]!=='string')return;let v=e[f];for(const [re,z] of rs)v=v.replace(re,(mm,pre)=>pre+z);e[f]=v;};
+  /* v0.20.11(R49-02): 원래 문구에서 한 번에 치환(이전: 대응을 하나씩 차례로 적용해 906→905로 바꾼 번호가 다음 대응 905→904에서 다시 바뀌었음) */
+  if(ren.length){const tbl=new Map();for(const [a,z] of ren)if(!tbl.has(a))tbl.set(a,z);
+    const re=new RegExp('(^|[^A-Za-z0-9-])('+[...tbl.keys()].sort((x,y)=>y.length-x.length).map(escRe).join('|')+')(?![A-Za-z0-9-])','g'),
+      fix=(e,f)=>{if(typeof e[f]!=='string')return;e[f]=e[f].replace(re,(mm,pre,a)=>pre+tbl.get(a));};
     for(const e of newLogs(b,o,'log'))fix(e,'m');for(const e of newLogs(b,o,'cfg.alog'))fix(e,'tg');}
   return {o,ren};}
 /* v0.20.9(R47-04 · 05): 합친 결과의 업무 중복 — 계산 모듈이 한 탭 안에서 막는 「같은 대상의 진행 중 문서는 하나」 규칙을 합친 뒤에도 확인.

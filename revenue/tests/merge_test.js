@@ -145,4 +145,15 @@ ok(M({clk:0},{clk:1},{clk:4}).clk===4&&M({},{clk:1},{clk:4}).clk===4,'R39-04 처
  ok(m.cf.length===0&&Object.keys(m.m.ops.gv).sort().join()==='GV-2612-901,GV-2612-902,GV-2612-903'&&m.m.ops.gv['GV-2612-901'].buyer==='구판'&&m.m.ops.gv['GV-2612-902'].buyer==='다른 탭'&&m.m.ops.gv['GV-2612-903'].buyer==='이 탭'&&m.m.ops.seq.GVS===3,'reseq(F0): 이전 판 사본에서 받은 판매는 한 건으로 · 이 탭의 판매만 다음 번호 · 카운터 3');
  const o2=J(b),t2=J(b);o2.ops.seq.GVS=1;o2.ops.gv['GV-2612-901']={amt:1,buyer:'같음'};t2.ops.seq.GVS=1;t2.ops.gv['GV-2612-901']={amt:1,buyer:'같음'};r=RS(b,J(o2),t2);m=MC(b,r.o,t2);
  ok(Object.keys(m.m.ops.gv).length===2&&m.m.ops.seq.GVS===2,'reseq: 두 탭이 각자 만든 기록은 내용이 같아도 별개 문서(둘 다 남음)');}
+// v0.20.11(R49-02): 새 번호가 아직 옮기지 않은 다른 새 기록의 원래 번호와 겹침(906→905 · 905→904 · 904→903) — 세 판매 모두 남고 처리 기록 번호는 한 번만 바뀜
+{const RS=w.RVPOP.reseq,MC=w.RVPOP.mergeC,Q=JSON.stringify;
+ const b={ops:{seq:{GVS:1},gv:{'GV-2612-901':{amt:1,buyer:'기존'}}},log:[],clk:0};
+ const o=J(b);o.ops.seq.GVS=6;o.ops.gv['GV-2612-904']={amt:140000,buyer:'구판 140'};o.ops.gv['GV-2612-905']={amt:150000,buyer:'구판 150'};o.ops.gv['GV-2612-906']={amt:160000,buyer:'구판 160'};
+ o.log.push({t:1,m:'판매 GV-2612-904'},{t:2,m:'판매 GV-2612-905'},{t:3,m:'판매 GV-2612-906 (GV-2612-905 다음)'});
+ const t=J(b);t.ops.seq.GVS=2;t.ops.gv['GV-2612-902']={amt:220000,buyer:'다른 탭'};
+ const r=RS(b,J(o),t),m=MC(b,r.o,t),g=m.m.ops.gv,sum=Object.values(g).reduce((a,x)=>a+x.amt,0);
+ ok(m.cf.length===0&&Object.keys(g).sort().join()==='GV-2612-901,GV-2612-902,GV-2612-903,GV-2612-904,GV-2612-905'&&g['GV-2612-903'].buyer==='구판 140'&&g['GV-2612-904'].buyer==='구판 150'&&g['GV-2612-905'].buyer==='구판 160'&&sum===1+220000+450000&&m.m.ops.seq.GVS>=5,'R49-02 새 번호가 다른 새 기록의 원래 번호와 겹쳐도 세 판매 모두 남음(합계 +450,000)');
+ ok(Q(m.m.log.map(x=>x.m))===Q(['판매 GV-2612-903','판매 GV-2612-904','판매 GV-2612-905 (GV-2612-904 다음)']),'R49-02 처리 기록 번호는 원래 문구에서 한 번만 바뀜(연쇄 치환 없음)');
+ const o2=J(b);o2.ops.seq.GVS=3;o2.ops.gv['GV-2612-902']={amt:5,buyer:'a'};o2.ops.gv['GV-2612-903']={amt:6,buyer:'b'};const t2=J(b);t2.ops.seq.GVS=2;t2.ops.gv['GV-2612-902']={amt:7,buyer:'c'};
+ const m2=MC(b,RS(b,J(o2),t2).o,t2);ok(m2.cf.length===0&&Object.keys(m2.m.ops.gv).length===4&&m2.m.ops.gv['GV-2612-903'].buyer==='a'&&m2.m.ops.gv['GV-2612-904'].buyer==='b','R49-02 연속 번호(902 · 903 → 903 · 904)도 둘 다 남음');}
 console.log(F?'FAIL '+F:'ALL PASS');process.exit(F?1:0);

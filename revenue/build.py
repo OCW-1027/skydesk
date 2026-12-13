@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """SkyDesk Revenue — 한 파일 HTML로 묶기: python3 build.py"""
 import pathlib,re,sys
-B='0.20.10'
+B='0.20.11'
 R=pathlib.Path(__file__).parent;S=R/'src'
 rd=lambda n:(S/n).read_text(encoding='utf-8')
 import json
