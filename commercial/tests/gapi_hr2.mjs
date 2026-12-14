@@ -114,4 +114,10 @@ sq.prepare(`UPDATE apv_forms SET spec=json_remove(json_remove(spec, '$.recvDef')
 { sq.exec(`ALTER TABLE depts DROP COLUMN area`); sq.prepare(`UPDATE apv_forms SET spec=json_remove(json_remove(spec, '$.recvDef'), '$.self') WHERE id='f_leave'`).run(); T.G.ok = 0; T.G.wait = 0; await get('crew/people');
   let ar = 1; try { sq.prepare(`SELECT area FROM depts LIMIT 1`).all(); } catch (e) { ar = 0; } const sp = JSON.parse(sq.prepare(`SELECT spec FROM apv_forms WHERE id='f_leave'`).get().spec);
   ck(ar && sp.self && sp.recvDef, 'W510-04 판 26으로 잘못 기록된 DB도 area 칸 · 휴가 양식 기본값을 다시 넣음', { ar, self: sp.self, recvDef: sp.recvDef }); }
+/* W513-01: 판 26 DB 보완 중 휴가 양식 갱신만 실패 → 다음 시도(1분 뒤)에 양식까지 마저 넣음 */
+{ sq.exec(`ALTER TABLE depts DROP COLUMN area`); sq.prepare(`UPDATE apv_forms SET spec=json_remove(json_remove(spec, '$.recvDef'), '$.self') WHERE id='f_leave'`).run();
+  const P0 = GDB.prepare; GDB.prepare = q => /UPDATE apv_forms/.test(q) ? P0('SELECT * FROM __nope') : P0(q); T.G.ok = 0; T.G.wait = 0; await get('crew/people'); GDB.prepare = P0;
+  const sp1 = JSON.parse(sq.prepare(`SELECT spec FROM apv_forms WHERE id='f_leave'`).get().spec), fx1 = sq.prepare(`SELECT v FROM meta WHERE k='fix26'`).get();
+  T.G.ok = 0; T.G.wait = 0; await get('crew/people'); const sp2 = JSON.parse(sq.prepare(`SELECT spec FROM apv_forms WHERE id='f_leave'`).get().spec), fx2 = sq.prepare(`SELECT v FROM meta WHERE k='fix26'`).get();
+  ck(!sp1.self && fx1 && fx1.v === '1' && sp2.self && sp2.recvDef && !fx2, 'W513-01 보완 중 양식 갱신이 실패해도 표시(fix26)를 남겨 다음에 마저 넣음', { sp1: !!sp1.self, fx1, sp2: !!sp2.self, fx2 }); }
 console.log(`\n== gapi_hr2: ${BAD.length ? 'FAIL ' + BAD.length : '모두 통과 ' + OKN}`, BAD); if (BAD.length) process.exit(1);

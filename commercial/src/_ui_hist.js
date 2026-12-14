@@ -23,7 +23,8 @@ const SUBV={
   sv:{get:()=>subJ({b:SY.box,v:SY.view,id:SY.view==='doc'||SY.view==='res'?SUBID.sv||'':SY.view==='edit'&&SY.ed?SY.ed.id||'':''}),
     set:async s=>{const o=JSON.parse(s);SY.box=o.b;
       if(o.v==='edit'){if(o.id){await syDoc(o.id);if(SY.cur)syEdit(SY.cur);}else syEdit(null);return;}
-      if(o.v==='doc'&&o.id){syDoc(o.id);return;}SY.view=o.v==='res'?'list':o.v;SY.cur=null;SY.ed=null;syLoad();}},
+      if((o.v==='doc'||o.v==='res')&&o.id){await syDoc(o.id);if(o.v==='res'&&SY.cur&&SY.cur.sv&&SY.cur.sv.id===o.id)syRes();return;}   /* W513-03: 결과 화면도 되살림 */
+      SY.view=o.v==='res'?'list':o.v;SY.cur=null;SY.ed=null;syLoad();}},
   ct:{get:()=>subJ({b:CT.box,v:CT.view,id:CT.view==='doc'?SUBID.ct||'':CT.view==='edit'&&CT.ed?CT.ed.id||'':''}),
     set:async s=>{const o=JSON.parse(s);CT.box=o.b;
       if(o.v==='edit'){if(o.id){await ctDoc(o.id);if(CT.doc)ctEdit(CT.doc);}else ctEdit(null);return;}
@@ -54,11 +55,17 @@ function histSubFix(i){try{const c=history.state||{};if(!c.sd||c.i!==i||c.ov)ret
 function histSubTick(pg0){if(!HIST.on||HIST.pop)return;try{if(ovOpen(1).some(e=>!(e.id==='mgDlg'&&e.querySelector('.gwpvm'))))return;   /* 창(확인 · 인쇄 · 입력 창 등)이 떠 있으면 기록을 건드리지 않음 — 뒤로가 그 창을 닫아 버리지 않게(휴대폰 문서 창만 예외) */
   const pg=curPage(),a=SUBV[pg];if(!a||pg!==pg0)return;const sv=a.get(),c=history.state||{};if(!c.sd||c.root||c.pg!==pg||c.ov)return;
     if(c.sv==null){const st=Object.assign({},c,{sv});history.replaceState(st,'');HIST.cur=st;HLOG[st.i]=st;return;}if(c.sv===sv)return;
-    const p=c.prv!=null?HLOG[c.prv]:null;if(p&&p.pg===pg&&!p.ov&&p.sv===sv){history.back();return;}
+    const p=c.prv!=null?HLOG[c.prv]:null;if(p&&p.pg===pg&&!p.ov&&p.sv===sv){delete HDRAFT[c.i];history.back();return;}   /* 「목록」 · 저장 뒤 돌아가기 = 작성 끝 → 보관한 내용 버림 */
+    histDraftSave(c);
     const st={sd:1,pg,ov:'',sv,i:++HIST.n,prv:c.i};history.pushState(st,'');HIST.cur=st;HLOG[st.i]=st;}catch(e){}}
 /* 클릭 바로 뒤와 불러오기가 끝날 즈음 한 번 더 살핌(상세는 불러온 뒤에 위치가 정해지는 곳이 있음). 다른 화면으로 가는 클릭은 histPush가 맡음 */
 document.addEventListener('click',e=>{if(!HIST.on||HIST.pop||!e.target.closest('section.page,#mgDlg'))return;const pg0=curPage();setTimeout(()=>histSubTick(pg0),0);setTimeout(()=>histSubTick(pg0),900);},true);
 /* 뒤로 · 앞으로로 온 기록의 화면 안 위치로 되돌림 — ui.js의 popstate가 화면을 맞춘 뒤 부름 */
-function histSubRestore(s){try{const a=SUBV[s.pg];if(!a||s.sv==null||s.pg!==curPage())return;if(a.get()!==s.sv)a.set(s.sv);}catch(e){console.error(e);}}
+/* W513-02: 작성 화면(v=edit)을 떠날 때 쓰던 내용을 그 기록 칸에 잠시 보관 → 뒤로 · 앞으로로 돌아오면 다시 채움(저장 · 취소 뒤 다시 열면 새로) */
+const HDRAFT={},isEd=sv=>{try{return JSON.parse(sv).v==='edit';}catch(e){return false;}};
+const edFields=pg=>{const sec=document.getElementById('p'+pg[0].toUpperCase()+pg.slice(1));return sec?[...sec.querySelectorAll('input:not([type=file]):not([type=search]):not([type=hidden]),textarea,select,[contenteditable=true]')].filter(x=>x.offsetParent||x.getClientRects().length):[];};
+function histDraftSave(st){try{if(!st||!st.sv||!isEd(st.sv))return;HDRAFT[st.i]=edFields(st.pg).map(x=>x.isContentEditable?{h:x.innerHTML}:x.type==='checkbox'||x.type==='radio'?{c:x.checked}:{v:x.value});}catch(e){}}
+function histDraftLoad(st){try{const D=HDRAFT[st.i];if(!D)return;const F=edFields(st.pg);if(F.length!==D.length)return;F.forEach((x,k)=>{const d=D[k];if('h' in d)x.innerHTML=d.h;else if('c' in d)x.checked=d.c;else x.value=d.v;});}catch(e){}}
+function histSubRestore(s){try{const a=SUBV[s.pg];if(!a||s.sv==null||s.pg!==curPage())return;if(a.get()!==s.sv){const r=a.set(s.sv);if(isEd(s.sv))Promise.resolve(r).then(()=>setTimeout(()=>histDraftLoad(s),60));}}catch(e){console.error(e);}}
 /* ui.js(바깥)의 histPush · popstate가 쓰도록 내보냄(이 파일은 블록 안에 들어감) */
-Object.assign(window,{SUBV,HLOG,histSubFix,histSubRestore,histSubTick,__curPage:()=>curPage()});
+Object.assign(window,{SUBV,HLOG,histSubFix,histSubRestore,histSubTick,histDraftSave,__curPage:()=>curPage()});

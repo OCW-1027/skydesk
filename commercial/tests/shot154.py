@@ -26,7 +26,9 @@ async def main():
             async def layout(pg,tag,sel):
                 r=await pg.evaluate("""(sel)=>{const sw=document.documentElement.scrollWidth,iw=innerWidth,bt=[...document.querySelectorAll(sel+' .btn,'+sel+' .wkpick,'+sel+' .gwnav button')].filter(x=>x.offsetParent).filter(x=>{const w=document.createTreeWalker(x,NodeFilter.SHOW_TEXT);let n,tops=[];while(n=w.nextNode()){if(!n.nodeValue.trim())continue;const r=document.createRange();r.selectNodeContents(n);for(const q of r.getClientRects())tops.push(q.top);}return tops.length&&Math.max(...tops)-Math.min(...tops)>6;}).map(x=>x.textContent.trim());return {sw,iw,wrap:bt}}""",sel)
                 chk(r['sw']<=r['iw'] and not r['wrap'],f'{tag}: 가로 스크롤 없음 · 단추 글자 줄바꿈 없음',r)
-            A=await open_as(cka,1440,900,'todo');await A.wait_for_function("document.querySelector('#pTodo [data-hx=\"svy\"]')",timeout=30000)
+            A=await open_as(cka,1440,900,'todo');await A.wait_for_function("document.querySelector('#pTodo [data-hx]')",timeout=30000)
+            await A.evaluate("(()=>{if(!document.querySelector('#pTodo [data-hx=\"svy\"]')){const b=document.querySelector('#pTodo [data-more=\"all\"]');if(b)b.click();}})()")   # 시간대에 따라 설문이 「나머지 n건」 안에 접혀 있을 수 있음
+            await A.wait_for_function("document.querySelector('#pTodo [data-hx=\"svy\"]')",timeout=30000)
             await A.click('#pTodo [data-hx="svy"]');await A.wait_for_selector('#syMain .sydoc .syq',timeout=15000);t=await A.inner_text('#syMain')
             chk('송년회' in t and '응답 38 /' in t and '응답 제출' in t,'홈 「설문 응답」 → 진행 중 설문 응답 화면',t[:200])
             await layout(A,'설문 응답 PC','#pSy')

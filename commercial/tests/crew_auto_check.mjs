@@ -36,5 +36,8 @@ ck(pv === 0 && ov === 0 && over === 0 && off === 0, '사람마다 CREWR 독립 �
 { const mk = (d0) => { const s = d0 + 8 * H; return { code: 'X', kind: 'flt', s, e: s + 7 * H, ft: 4, legs: [{ k: 'a' + d0, fl: 'TW1', from: 'ICN', to: 'NRT', dep: s + H, arr: s + 3 * H, dh: 0 }, { k: 'b' + d0, fl: 'TW2', from: 'NRT', to: 'ICN', dep: s + 4 * H, arr: s + 6 * H, dh: 0 }], comp: '', restCls: 0, ccExtra: 0, acType: 'A321' }; };
   const d1 = mk(Date.UTC(2027, 0, 30) - 9 * H), d2 = mk(Date.UTC(2027, 1, 2) - 9 * H), rot = { code: 'CAPX', kind: 'flt', base: 'SEL', fleet: 'NB', rk: 'ICN-NRT', cat: 'S', s: d1.s, e: d2.e, ft: 8, days: 4, need: { CC: 1 }, duties: [d1, d2] };
   const run = cap => CREWA.roster({ rots: [rot], crew: [{ uid: 'c1', job: 'cc', rank: 'CC', base: 'ICN', types: [], on: 1, cap, away: [] }], busy: {}, from, to }, {}, { tz }).asg.length;
+  const e1 = mk(Date.UTC(2026, 11, 9) - 9 * H), e2 = mk(Date.UTC(2027, 0, 2) - 9 * H), rot2 = Object.assign({}, rot, { code: 'FARX', s: e1.s, e: e2.e, duties: [e1, e2] });
+  const n2 = CREWA.roster({ rots: [rot2], crew: [{ uid: 'c2', job: 'cc', rank: 'CC', base: 'ICN', types: [], on: 1, cap: 0, away: [] }], busy: {}, from: Date.UTC(2026, 11, 1) - 9 * H, to: Date.UTC(2027, 0, 1) - 9 * H }, {}, { tz }).asg.length;
+  ck(n2 === 1, 'W512-01 떨어진 두 근무(12/9 · 1/2)를 연속 근무로 세지 않음', n2);
   ck(run(4) === 1 && run(3) === 0 && run(0) === 1, 'W490-07 월 한도는 달마다: 1월 4 · 2월 4시간 → 한도 4 배정 · 한도 3 제외', [run(4), run(3), run(0)]); }
 console.log(`\n== crew_auto_check: ${OKN} ok / ${BAD.length} FAIL`, BAD); process.exit(BAD.length ? 1 : 0);

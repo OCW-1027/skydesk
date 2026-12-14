@@ -19,6 +19,10 @@ async def main():
 
         async def busy(pg,t=240000):
             await pg.wait_for_timeout(300);await pg.wait_for_function("!document.querySelector('#cwMain .cwbusy')",timeout=t)
+        async def poWait(P,PO,n,ms=20000):   # W512-06: 자동 비교 요청이 나갈 때까지(최대 20초) 기다린 뒤 응답 · 화면 반영까지
+            t=0
+            while len(PO)<n and t<ms: await P.wait_for_timeout(250);t+=250
+            await idle(P)
         async def idle(P):   # W490-10: 서버 요청이 모두 끝나고 화면이 그려질 때까지(고정 대기 대신)
             await P.wait_for_timeout(300);await P.wait_for_function("!(window.__gApiN>0) && !/불러오는 중|맞춰 보는 중|비교하는 중/.test((document.getElementById('cwMain')||{}).innerText||'')",timeout=60000);await P.wait_for_timeout(400)
         async def cfm(pg):
@@ -122,10 +126,10 @@ async def main():
             PO=[];A.on('request',lambda r:PO.append(r.url) if r.method=='POST' and 'crew/alerts' in r.url and not re.search(r'alerts/.',r.url) else None)
             await A.evaluate("window.__bcSig0=__cwT.cwBcSig();window.__bcEditT=Date.now()-31000");await A.wait_for_timeout(7000);n0=len(PO)
             await A.evaluate("window.__bcEditT=Date.now()-5000");await A.wait_for_timeout(7000);n1=len(PO)
-            await A.evaluate("()=>{const a=dnum('2027-01-11')*1440,l=genLegs(a,a+1440).filter(l=>l.from==='KWJ'&&!l.cnl)[0];DB.inst[l.id]=Object.assign(DB.inst[l.id]||{},{dt:25});grpTouch();window.__bcEditT=Date.now()-31000;}");await A.wait_for_timeout(7000);n2=len(PO)
+            await A.evaluate("()=>{const a=dnum('2027-01-11')*1440,l=genLegs(a,a+1440).filter(l=>l.from==='KWJ'&&!l.cnl)[0];DB.inst[l.id]=Object.assign(DB.inst[l.id]||{},{dt:25});grpTouch();window.__bcEditT=Date.now()-31000;}");await poWait(A,PO,1);n2=len(PO)
             chk(n0==0 and n1==0 and n2==1,'W480-11 편 자료 그대로면 비교 안 함 · 고친 지 30초 전이면 기다림 · 30초 지나면 한 번 비교',[n0,n1,n2])
             # W482-04: 25분 → 26분처럼 한 글자만 바뀌어도 다시 비교(전체 대조)
-            await A.evaluate("()=>{const a=dnum('2027-01-11')*1440,l=genLegs(a,a+1440).filter(l=>l.from==='KWJ'&&!l.cnl)[0];DB.inst[l.id].dt=26;grpTouch();window.__bcEditT=Date.now()-31000;}");await A.wait_for_timeout(7000);n3=len(PO)
+            await A.evaluate("()=>{const a=dnum('2027-01-11')*1440,l=genLegs(a,a+1440).filter(l=>l.from==='KWJ'&&!l.cnl)[0];DB.inst[l.id].dt=26;grpTouch();window.__bcEditT=Date.now()-31000;}");await poWait(A,PO,2);n3=len(PO)
             await A.evaluate("window.__bcEditT=Date.now()-31000");await A.wait_for_timeout(7000);n4=len(PO)
             st,al5,_=call('GET','crew/alerts',None,cka);chk(n3==2 and n4==2 and any('+26' in json.dumps(x['info']) or (x['info'].get('dep',0)-x['info'].get('dep0',0))==26*60000 for x in al5['rows']),'W482-04 25분 → 26분(한 글자)도 감지해 다시 비교 · 같은 자료로는 다시 안 함',[n3,n4,[x['info'] for x in al5['rows'] if x['kind']=='time'][:2]])
             st,mo,_=call('GET','crew/month?ym=2027-01',None,cka);chk('KWJ' in mo.get('scope',[]),'W482-02 등록을 마친 달 · 기지 기록(1월 · 광주)',mo.get('scope'))

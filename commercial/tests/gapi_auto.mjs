@@ -221,6 +221,8 @@ const srvLegs = async () => { const got = []; let after = ''; do { const [, r] =
   ck(s6a === 409 && (j6a.bad || []).some(x => /월 편성 한도/.test(x.why)) && s6b === 200 && ovr && ovr.ovr === '대체 인력 없음', 'W490-06 시간을 늘려 한도를 넘으면 사유 없이 저장 안 됨 · 관리 권한 + 사유면 저장', [s6a, j6a.bad, s6b, ovr]);
   /* 09: 소수 한도는 저장 안 함(0.9 → 0 으로 한도가 풀리던 문제) */
   const [s9a] = await call(CS, 'POST', 'crew/people', { rows: [{ uid: V[4], rank: 'CC', types: [], cap: 0.9 }] }), [s9b] = await call(CS, 'POST', 'crew/people', { rows: [{ uid: V[4], rank: 'CC', types: [], cap: 200.9 }] }), cp = sq.prepare(`SELECT cap FROM cr_crew WHERE uid=?`).get(V[4]).cap;
+  const [s9c] = await call(CS, 'POST', 'crew/people', { rows: [{ uid: V[4], rank: 'CC', types: [], cap: '' }] }), [s9d] = await call(CS, 'POST', 'crew/people', { rows: [{ uid: V[4], rank: 'CC', types: [], cap: false }] }), [s9e] = await call(CS, 'POST', 'crew/people', { rows: [{ uid: V[4], rank: 'CC', types: [] }] }), cp2 = sq.prepare(`SELECT cap FROM cr_crew WHERE uid=?`).get(V[4]).cap;
+  ck(s9c === 400 && s9d === 400 && s9e === 200 && cp2 === 5, 'W512-05 빈 값 · false는 거절, 값을 안 보내면 기존 한도 유지', [s9c, s9d, s9e, cp2]);
   ck(s9a === 400 && s9b === 400 && cp === 5, 'W490-09 월 한도는 0 ~ 200 정수만(0.9 · 200.9 거절, 기존 5 유지)', [s9a, s9b, cp]); }
 /* ── 지난 기간 집계 · 다시 만들기 · 명부 지우기 ── */
 { const pubN = n1(`SELECT COUNT(*) n FROM wk_duties WHERE src='crew' AND st='pub'`); const [s1, h] = await call(CS, 'GET', `crew/hist?from=${from}&to=${to}`); ck(s1 === 200 && h.rows.length > 10 && h.rows.every(r => r[0] && r[2] >= 0) && h.rows.some(r => r[1] === 'SBY') && h.rows.some(r => /CJU/.test(r[1])), '지난 기간 집계: 사람 × 노선 열쇠별 횟수 · 승무시간 · 대기', h.rows.slice(0, 2));

@@ -736,6 +736,7 @@ function histInit(){try{const r={sd:1,root:1,i:0};history.replaceState(r,'');HIS
       HIST.cur=s;
       if(s.root){noticeMsg('뒤로를 한 번 더 누르면 SkyDesk에서 나갑니다.');return;}
       if(!s.sd)return;
+      if(window.histDraftSave)histDraftSave(prev);   /* W513-02: 떠나는 작성 화면의 내용 보관 */
       if(s.pg&&s.pg!==curPage())go(s.pg);
       if(typeof histSubRestore==='function')histSubRestore(s);   /* 3.51.1: 화면 안의 위치(메뉴 · 상세)도 되돌림 */
       /* 기록이 가리키는 창을 되살림: 도움말, 영상(도움말 위) — 화면과 기록을 맞춰 다음 뒤로가 그 창을 닫게(3.45.4: 영상도 되살림) */
