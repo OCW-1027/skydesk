@@ -3,6 +3,7 @@
    Cloudflare D1 아끼기: 범위(기지) 칩 기본 = 가장 작은 기지, 저장 전마다 예상 저장 행 수 · 오늘 남은 한도를 보여 주고, 묶음은 마지막 묶음에서만 화면 갱신 신호(bump) */
 const CW_BASES=['SEL','PUS','TAE','CJJ','KWJ'],CW_BNM={SEL:'서울(인천 · 김포)',PUS:'부산',TAE:'대구',CJJ:'청주',KWJ:'광주'},CW_FLT={NB:'B737',A330:'A330',B777:'B777'},CW_TY={NB:['B738','B38M'],A330:['A332','A333','A339'],B777:['B77W']};
 const cwN=n=>Number(n||0).toLocaleString();
+const cwRefT=p=>(p.legs&&p.legs[0]&&p.legs[0].dep)||p.s;   /* 근무의 기준 시각: 첫 구간 출발(구간 없으면 출근) — 서버 CR_REF와 같음 */
 /* 바차트(PDC) 편 → 엔진 입력. genLegs는 분 단위 */
 function cwBcLegs(lo,hi){if(typeof genLegs!=='function'||!DB||!DB.pats)return null;const L=genLegs(Math.floor(lo/6e4),Math.ceil(hi/6e4));
   return L.map(l=>{const t=l.tail&&l.tail!=='TRAY'&&tailById(l.tail);return {k:l.id,fn:l.fn,from:l.from,to:l.to,dep:l.dep*6e4,arr:l.arr*6e4,ty:t?t.type:l.ty,kind:l.kind||'S',cnl:l.cnl?1:0,seats:seatsOf(l),dom:isKR(l.from)&&isKR(l.to)?1:0};});}
@@ -24,7 +25,7 @@ async function cwMoGen(){const [lo,hi]=cwMoRange(),L=cwBcLegs(lo-9*cwDy,hi+8*cwD
   /* W480-06: 로테이션 근무가 모두 있으면 건너뜀, 일부만 있으면(등록 중단) 빠진 근무만 이어서 등록, 다른 페어링이 그 편을 이미 가졌으면 건너뜀 */
   const have=new Set(S.rows.filter(p=>p.rot).map(p=>p.rot+'|'+p.code)),sel=R.filter(inS),fresh=[],resume=[];let part=0;
   const skip=[];for(const r of sel){if(r.bad||r.chk){skip.push(r);continue;}   /* W480-13 · 14: 규정을 넘거나 기지와 이어지지 않는 로테이션은 등록 · 필요 인원 · 자동 배정에서 뺌 */const H=r.duties.filter(d=>have.has(r.code+'|'+d.code));if(H.length===r.duties.length)continue;if(H.length){const miss=r.duties.filter(d=>!have.has(r.code+'|'+d.code));if(miss.some(d=>d.legs.some(l=>!l.dh&&cov.has(l.k)))){part++;continue;}resume.push(Object.assign({},r,{duties:miss}));continue;}if(r.duties.some(d=>d.legs.some(l=>!l.dh&&cov.has(l.k)))){part++;continue;}fresh.push(r);}
-  const SB=CREWA.standbyGen(sel,{},{from:lo,to:hi}),sbIn=new Set(S.rows.filter(p=>p.kind==='hsb').map(p=>p.code));
+  const SB=CREWA.standbyGen(sel.filter(r=>!r.bad&&!r.chk),{},{from:lo,to:hi}),   /* W482-07: 편성할 수 없는 로테이션 때문에 대기 근무를 만들지 않음 */sbIn=new Set(S.rows.filter(p=>p.kind==='hsb').map(p=>p.code));
   const sbF=SB.filter(r=>!sbIn.has(r.code)),rows=fresh.concat(resume,sbF).flatMap(cwRowsOf);
   CW.moGen={R,sel,fresh,resume,part,skip,SB:sbF,rows,ms:Date.now()-t0,legs:L.filter(l=>l.dep>=lo&&l.dep<hi),sz:CREWA.sizing(sel.filter(r=>!r.bad&&!r.chk),{},{from:lo,to:hi})};CW.moBusy='';cwDraw();}
 const cwRowsOf=R=>R.duties.map(d=>({code:d.code,rot:R.code,kind:d.kind,s:d.s,e:d.e,legs:d.legs,comp:d.comp,restCls:d.restCls,ccExtra:d.ccExtra,acType:d.acType,base:R.base,need:R.need,rk:R.rk,cat:R.cat,src:'bc',posn:R.pos?(R.pos.kind+'>'+R.pos.to):R.posOut?('out:'+R.posOut.kind+'<'+R.posOut.from):''}));
@@ -33,7 +34,7 @@ async function cwMoPut(){const G=CW.moGen;if(!G||!G.rows.length)return;const n=G
   const B=[];let cur=[];for(let i=0;i<n;){let j=i;while(j<n&&G.rows[j].rot===G.rows[i].rot)j++;const g=G.rows.slice(i,j);if(cur.length&&cur.length+g.length>250){B.push(cur);cur=[];}cur=cur.concat(g);i=j;}if(cur.length)B.push(cur);
   let done=0;for(let bi=0;bi<B.length;bi++){CW.moBusy=`페어링 등록 중… ${cwN(done)} / ${cwN(n)}`;cwDraw();const part=B[bi],r=await gApi('POST','crew/pairs',{rows:part,more:bi<B.length-1?1:0});
     if(!r.ok){CW.moBusy='';noticeMsg(`${cwN(done)}줄까지 등록했습니다. ${r.err||'나머지를 등록하지 못했습니다.'}${r.bad?' — '+r.bad.slice(0,2).map(x=>x[1]).join(' / '):''}`,1);break;}done+=part.length;}
-  CW.moBusy='';CW.moGen=null;if(done===n)noticeMsg(`페어링 ${cwN(n)}줄을 등록했습니다.`);cwLoad();}
+  CW.moBusy='';CW.moGen=null;if(done===n){const ym=cwIso(cwMoRange()[0]).slice(0,7);for(const b of (CW.moScope==='ALL'?CW_BASES:[CW.moScope]))await gApi('POST','crew/month',{ym,scope:b});noticeMsg(`페어링 ${cwN(n)}줄을 등록했습니다.`);}cwLoad();}   /* W482-02: 등록을 마친 달 · 기지를 기록 — 편성 필요는 이 범위만 비교 */
 /* ── ② 승무원: 필요 인원 대 명부(실제 + 가상) ── */
 function cwMoNeed(){const G=CW.moGen;if(!G)return null;const have={};(CW.moPool||[]).forEach(x=>{const t=jpS(x.types),fl=x.job==='fc'?(Object.keys(CW_TY).find(f=>CW_TY[f].some(y=>t.includes(y)))||''):'*',k=cwBaseOf(x.base)+'|'+fl+'|'+x.rank;have[k]=(have[k]||0)+x.n;});
   return G.sz.map(g=>Object.assign({},g,{have:have[g.base+'|'+g.fleet+'|'+g.pos]||0}));}
@@ -49,14 +50,14 @@ async function cwMoRun(){const [lo,hi]=cwMoRange(),k=CW.seq;CW.moBusy='페어링
   const [P,pp,du,hs]=await Promise.all([cwPaged(`crew/pairs?lite=1&from=${lo-9*cwDy}&to=${hi+8*cwDy}`),gApi('GET','crew/people'),cwPaged(`crew/duties?from=${lo-36*cwDy}&to=${hi+8*cwDy}`),gApi('GET',`crew/hist?from=${lo-92*cwDy}&to=${lo}`)]);
   if(P.err||!pp.ok||du.err){CW.moBusy='';noticeMsg(P.err||pp.err||du.err||'불러오지 못했습니다.',1);cwDraw();return;}
   const G={};for(const p of P.rows){const key=p.rot||p.code;(G[key]=G[key]||[]).push(p);}const fleetOf=f=>{for(const x in CREWA.DEF.fleets)if(CREWA.DEF.fleets[x].includes(f))return x;return 'NB';};
-  const rots=[],PID={};for(const key of Object.keys(G)){const L=G[key].sort((a,b)=>a.s-b.s),f=L[0];if(f.s<lo||f.s>=hi)continue;const base=cwBaseOf(f.base||'');if(CW.moScope!=='ALL'&&base!==CW.moScope)continue;
+  const rots=[],PID={};for(const key of Object.keys(G)){const L=G[key].sort((a,b)=>a.s-b.s),f=L[0];if(!L.some(x=>{const r=cwRefT(x);return r>=lo&&r<hi;}))continue;   /* W482-01: 그 달에 시작하는 근무(첫 구간 출발 기준)가 있는 로테이션 — 확정과 같은 기준 */const base=cwBaseOf(f.base||'');if(CW.moScope!=='ALL'&&base!==CW.moScope)continue;
     const fix={};for(const pos of ['CAP','FO','PUR','CC']){const v=(f.fill||{})[pos];const n=v?v[0]+v[1]:0;if(n)fix[pos]=Array(n).fill('');}const open=['CAP','FO','PUR','CC'].some(pos=>(f.need[pos]||0)>(fix[pos]||[]).length);if(!open)continue;
     const R={code:key,kind:f.kind==='hsb'?'hsb':'flt',base,fleet:f.kind==='hsb'?(f.code.slice(5,7)==='A3'?'A330':f.code.slice(5,7)==='B7'?'B777':'NB'):fleetOf(f.acType),rk:f.rk||key,cat:f.cat,s:L[0].s,e:L[L.length-1].e,ft:L.reduce((s,x)=>s+(x.ft||0),0)/36e5,days:Math.floor((L[L.length-1].e-1+cwTz())/cwDy)-Math.floor((L[0].s+cwTz())/cwDy)+1,need:f.need,
       duties:L.map(x=>({code:x.code,kind:x.kind,s:x.s,e:x.e,ft:(x.ft||0)/36e5,comp:x.comp,restCls:x.restCls,ccExtra:x.ccExtra,acType:x.acType,legs:x.legs}))};L.forEach(x=>PID[x.code]=x.id);rots.push(R);CW.moFix=CW.moFix||{};CW.moFix[key]=fix;}
   if(!rots.length){CW.moBusy='';CW.moOut={empty:1};cwDraw();return;}
   const busy={};for(const x of du.rows)(busy[x[1]]=busy[x[1]]||[]).push({id:x[0],kind:x[2],s:x[3],e:x[4],comp:x[8],restCls:x[9],ccExtra:x[10],acType:x[11],legs:x[12].map(l=>({dep:l[0],arr:l[1],from:l[2],to:l[3],dh:l[4]}))});
   const hist={};if(hs.ok)for(const [uid,rk,n,ft,,sby] of hs.rows){const h=hist[uid]=hist[uid]||{ft:0,rk:{},sby:0};h.ft+=ft/36e5/3;if(rk&&rk!=='SBY')h.rk[rk]=(h.rk[rk]||0)+n;h.sby+=sby;}
-  const crew=pp.rows.filter(x=>x.on).map(x=>({uid:x.uid,job:x.job,rank:x.rank,base:x.base,types:x.types,on:1})),fixed={};rots.forEach(r=>fixed[r.code]=CW.moFix[r.code]);
+  const crew=pp.rows.filter(x=>x.on).map(x=>({uid:x.uid,job:x.job,rank:x.rank,base:x.base,types:x.types,on:1,cap:x.cap||0,away:x.away||[]})),fixed={};rots.forEach(r=>fixed[r.code]=CW.moFix[r.code]);
   const inp={rots,crew,busy,hist,fixed,from:lo,to:hi},S=CREWA.rosterInit(inp,{},{tz:cwBcTz(lo)}),Q=CREWA.rosterPlan(inp,S);
   for(let i=0;i<Q.length;i+=40){if(k!==CW.seq){CW.moBusy='';return;}CW.moBusy=`자동 배정 중… 로테이션 ${cwN(i)} / ${cwN(Q.length)}`;cwDraw();await new Promise(r=>setTimeout(r,0));for(const R of Q.slice(i,i+40))CREWA.rosterOne(S,R);}
   const RM={};rots.forEach(r=>RM[r.code]=r);const rows=S.out.asg.flatMap(a=>RM[a.rot].duties.map(d=>({pair:PID[d.code],pos:a.pos,uid:a.uid,sby:a.sby||undefined}))).filter(x=>x.pair).sort((a,b)=>a.uid<b.uid?-1:a.uid>b.uid?1:0);
@@ -110,24 +111,32 @@ function cwMo(el){const I=CW.moI,[lo,hi]=cwMoRange(),ym=cwYm(lo);$('cwTtl').text
 let CW_AL_SIG='',CW_AL_T=0;
 async function cwAlScan(quiet){if(!cwCan('view')||typeof genLegs!=='function'||!DB||!DB.pats)return null;const lo=cwStart(cwNow()),hi=Math.min(cwMonth(cwNow(),2),lo+60*cwDy);
   const S=await cwPaged(`crew/pairs?lite=1&from=${lo-2*cwDy}&to=${hi}`);if(S.err)return null;const srv=[],act=new Set();
-  const ymK=ms=>cwIso(ms).slice(0,7);for(const p of S.rows){if(p.src==='bc'&&(!p.rot||p.code===p.rot||/\/1$/.test(p.code))){const op=(p.legs||[]).filter(l=>!l.dh);act.add(cwBaseOf(p.base)+'|'+ymK(op.length?Math.min(...op.map(l=>l.dep)):p.s+3*cwH));}   /* 바차트로 편성한 달 · 기지만 비교. W480-02: 달은 로테이션 첫 운항편의 출발로 정함(1월 1일 새벽 편의 쇼업이 12월 31일이어도 12월을 편성한 것으로 보지 않음) */
+  const ymK=ms=>cwIso(ms).slice(0,7);const yms=[];for(let m=cwMonth(lo,-1);m<hi;m=cwMonth(m,1))yms.push(cwIso(m).slice(0,7));const MS=await Promise.all(yms.map(ym=>gApi('GET',`crew/month?ym=${ym}`)));const cnt={},hasScope=new Set();
+  MS.forEach((r,i)=>{if(r.ok&&r.scope&&r.scope.length){hasScope.add(yms[i]);r.scope.forEach(b=>act.add(b+'|'+yms[i]));}});   /* W482-02: 등록을 마친 달 · 기지(서버 기록)만 비교 */
+  for(const p of S.rows){if(p.src==='bc'){const k=cwBaseOf(p.base)+'|'+ymK(cwRefT(p));cnt[k]=(cnt[k]||0)+1;}}if(!hasScope.size)for(const k in cnt)if(cnt[k]>=20)act.add(k);   /* 기록이 하나도 없는 옛 자료(3.48 이전 등록)만: 그 달 · 기지에 페어링이 20개 이상일 때(달 경계 로테이션 몇 개로 한 달 전체를 켜지 않게) */
+  for(const p of S.rows){   /* 바차트로 편성한 달 · 기지만 비교. W480-02: 달은 로테이션 첫 운항편의 출발로 정함(1월 1일 새벽 편의 쇼업이 12월 31일이어도 12월을 편성한 것으로 보지 않음) */
   const n=Object.values(p.fill||{}).reduce((s,v)=>s+v[0]+v[1],0);for(const l of p.legs||[])if(l.k&&!l.dh)srv.push({k:l.k,fl:l.fl,from:l.from,to:l.to,dep:l.dep,arr:l.arr,pair:p.id,code:p.code,rot:p.rot,acType:p.acType,n});}
   if(!act.size)return {items:[],lo,hi};
   /* 그 편을 어느 기지 승무원이 타는지는 지금 바차트로 그 달 로테이션을 만들어 봐야 앎 — 편성한 기지 몫인 편만 비교(다른 기지 몫은 그 기지를 편성할 때) */
   const own=new Map(),tz=cwBcTz(lo);for(const ym of new Set([...act].map(x=>x.split('|')[1]))){const m0=Date.UTC(+ym.slice(0,4),+ym.slice(5,7)-1,1)-cwTz(),m1=cwMonth(m0,1);for(const r of CREWA.pairGen(cwBcLegs(m0-9*cwDy,m1+8*cwDy),{},{from:m0,to:m1,tz}))for(const d of r.duties)for(const l of d.legs)if(!l.dh&&!own.has(l.k))own.set(l.k,r.base);}
   const sk=new Set(srv.map(x=>x.k)),cur=cwBcLegs(lo-cwDy,hi+cwDy).filter(l=>sk.has(l.k)||act.has((own.get(l.k)||'')+'|'+ymK(l.dep))),D=CREWA.diffLegs(cur,srv,{},{from:lo,to:hi});
   let all=D.map(x=>({id:(x.kind+':'+x.k+':'+Math.round(x.dep/6e4)+(x.kind==='time'?'-'+Math.round((x.arr||0)/6e4):x.kind==='type'?'-'+(x.ty||''):'')).slice(0,90),   /* W480-08: 도착 시각 · 세부 기종이 달라져도 새 변경으로 */kind:x.kind,k:x.k,d:x.dep,info:{fn:x.fn,from:x.from,to:x.to,dep:x.dep,arr:x.arr||0,dep0:x.dep0||0,arr0:x.arr0||0,ty:x.ty||'',ty0:x.ty0||'',code:x.code||'',pair:x.pair||'',fl:x.fleet||0,n:x.n||0,irr:x.irr||0}}));
+  /* W482-03: 추가편으로 만든 페어링이 아직 덜 채워졌으면(배정 실패 · 일부 배정) 그 추가편 알림은 열어 둠 — 담당자가 「처리 완료」를 누르거나 다 채워질 때까지 */
+  { const OA=await gApi('GET','crew/alerts'),PB={};for(const p of S.rows)PB[p.id]=p;const has=new Set(all.map(x=>x.id)),L2=new Map(srv.map(x=>[x.k,x]));
+    if(OA.ok)for(const a of OA.rows){if(a.kind!=='add'||has.has(a.id)||!a.d||a.d<lo||a.d>=hi)continue;const sl=L2.get(a.k),p=sl&&PB[sl.pair];if(!p)continue;const need=Object.values(p.need||{}).reduce((t,v)=>t+(+v||0),0),got=Object.values(p.fill||{}).reduce((t,v)=>t+v[0]+v[1],0);if(got<need)all.push({id:a.id,kind:'add',k:a.k,d:a.d,info:Object.assign({},a.info,{pair:p.id,code:p.code,n:got})});}
+    all.sort((x,y)=>x.d-y.d);}
   /* W480-10: 500건이 넘으면 501번째 변경 앞까지만 보내고 그 시각까지만 비교(뒤쪽 열린 알림이 「되돌림」으로 잘못 닫히지 않게) */
   let to2=hi;if(all.length>500){to2=all[500].d;all=all.filter(x=>x.d<to2);}const items=all,sig=to2+'|'+items.map(x=>x.id).join(',');
   if(sig!==CW_AL_SIG){const r=await gApi('POST','crew/alerts',{from:lo,to:to2,items});if(r.ok){CW_AL_SIG=sig;if(!quiet&&r.added)noticeMsg(`바차트 변경 ${r.added}건 — 승무원 편성이 필요합니다.`);if(!quiet&&to2<hi)noticeMsg(`바뀐 편이 500건이 넘어 ${cwDay(to2)} 앞까지만 올렸습니다. 처리한 뒤 다시 맞춰 보세요.`,1);}}   /* 바뀐 것이 없으면 서버에 쓰지 않음 */
+  try{window.__bcSig0=cwBcSig();}catch(e){}   /* 방금 비교한 편 자료를 기준값으로 — 같은 자료로 다시 자동 비교하지 않게 */
   return {items,lo,hi};}
 /* W480-11: 이 기기에서 바차트를 직접 고친 뒤 30초 동안 더 고치지 않으면 한 번 비교(스케줄 담당 · 로그인). 팀 공유로 받은 변경 · 보기 설정은 제외 — 편 자료(패턴 · 편별 변경)가 실제로 바뀐 때만 */
-const cwBcSig=()=>{try{const t=JSON.stringify([DB.pats,DB.inst]);let h=0;for(let i=0;i<t.length;i+=7)h=(h*31+t.charCodeAt(i))|0;return t.length+':'+h;}catch(e){return '';}};
-(()=>{let seen=0,sig='';setInterval(async()=>{try{const e=window.__bcEditT||0;if(!e||e<=seen||Date.now()-e<30e3||!GS||!GS.on||typeof genLegs!=='function')return;seen=e;
-  const g=cwBcSig();if(!sig)sig=window.__bcSig0||'';if(!g||g===sig)return;   /* 편 자료가 그대로면(보기 설정 등) 비교하지 않음 */
-  if(!CW.cfg){const c=await gApi('GET','crew/cfg');if(!c.ok)return;CW.cfg=c;}if(!cwCan('plan'))return;sig=g;CW_AL_T=Date.now();const r=await cwAlScan(0);if(r&&$('pCrw')&&!$('pCrw').hidden)cwSide();}catch(e){}},5e3);})();
-(()=>{const s0=()=>{try{if(typeof DB!=='undefined'&&DB&&DB.pats)window.__bcSig0=cwBcSig();}catch(e){}};setTimeout(s0,3000);})();
-async function cwAlLoad(k){if(CW.alScanNow&&CW.alSt!=='done'){CW.alScanNow=0;await cwAlScan(0);}const r=await gApi('GET',`crew/alerts${CW.alSt==='done'?'?st=done':''}`);if(k!==CW.seq)return;CW.al=r.ok?r.rows:null;CW.err=r.ok?null:r.err;if(CW.alSt!=='done')CW.alN=CW.al?CW.al.length:0;}
+const cwBcSig=()=>{try{const t=JSON.stringify([DB.pats,DB.inst]);let h=0x811c9dc5,g=0;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);h=Math.imul(h^c,16777619);g=(g*31+c)|0;}return t.length+':'+(h>>>0).toString(36)+':'+(g>>>0).toString(36);}catch(e){return '';}};   /* W482-04: 전체 글자를 모두 대조(두 가지 해시) — 20분 → 30분 같은 한 글자 변경도 잡음 */
+(()=>{let seen=0;setInterval(async()=>{try{const e=window.__bcEditT||0;if(!e||e<=seen||Date.now()-e<30e3||!GS||!GS.on||typeof genLegs!=='function')return;seen=e;
+  const g=cwBcSig();if(!g||g===(window.__bcSig0||''))return;   /* 편 자료가 그대로면(보기 설정 등) 비교하지 않음 */
+  if(!CW.cfg){const c=await gApi('GET','crew/cfg');if(!c.ok)return;CW.cfg=c;}if(!cwCan('plan'))return;window.__bcSig0=g;CW_AL_T=Date.now();const r=await cwAlScan(0);if(r&&$('pCrw')&&!$('pCrw').hidden)cwSide();}catch(e){}},5e3);})();
+(()=>{const s0=()=>{try{if(window.__bcSig0==null&&typeof DB!=='undefined'&&DB&&DB.pats)window.__bcSig0=cwBcSig();}catch(e){}};setTimeout(s0,3000);})();   /* 기준값 = 마지막으로 비교(또는 처음 연)한 때의 편 자료 */
+async function cwAlLoad(k){if(CW.alScanNow&&CW.alSt!=='done'){CW.alScanNow=0;await cwAlScan(0);}const [r,h]=await Promise.all([gApi('GET',`crew/alerts${CW.alSt==='done'?'?st=done':''}`),CW.alSt==='done'?Promise.resolve({ok:true,rows:[]}):gApi('GET','crew/hrconf')]);if(k!==CW.seq)return;CW.al=r.ok?r.rows:null;CW.hc=h.ok?h.rows:[];CW.err=r.ok?null:r.err;if(CW.alSt!=='done')CW.alN=(CW.al?CW.al.length:0)+CW.hc.length;}
 const CW_ALK={add:['추가편','plan'],cnl:['결항','cancel'],time:['시각 변경','pub'],type:['기재 변경','done']};
 function cwAl(el){$('cwTtl').textContent='편성 필요';$('cwBar').innerHTML=`<button class="btn sm" data-cw="alscan">바차트와 다시 맞춰 보기</button>`;const A=CW.al,ch=(v,l)=>`<button class="wkpick sm" data-cw="alst" data-v="${v}" aria-pressed="${(CW.alSt||'')===v}">${l}</button>`;
   if(!A){el.innerHTML=`<div class="gwempty"><p>${esc(CW.err||'불러오지 못했습니다.')}</p></div>`;return;}
@@ -135,7 +144,7 @@ function cwAl(el){$('cwTtl').textContent='편성 필요';$('cwBar').innerHTML=`<
     const dm=v=>`${v>0?'+':''}${Math.round(v/6e4)}분`,what=a.kind==='time'?`출발 ${cwHm(I.dep0)} → <b>${cwHm(I.dep)}</b>${I.dep!==I.dep0?`(${dm(I.dep-I.dep0)})`:''} · 도착 ${cwHm(I.arr0)} → <b>${cwHm(I.arr)}</b>${I.arr!==I.arr0?`(${dm(I.arr-I.arr0)})`:''}`:a.kind==='type'?`${esc(I.ty0)} → <b>${esc(I.ty)}</b>${I.fl?' · 자격 묶음이 달라 운항승무원 자격 다시 확인':' · 같은 자격 묶음(좌석 · 객실 인원 확인)'}`:a.kind==='add'?`${cwHm(I.dep)} ~ ${cwHm(I.arr)}${I.irr?' · 부정기':''}`:I.code?`페어링 ${esc(I.code)}`:'';
     const acts=CW.alSt==='done'?`<small class="msg">${esc(a.how||'')} · ${esc(a.doneBy||'')} <span class="tnd">${a.doneT?cwDay(a.doneT):''}</span></small>`:cwCan('plan')?(a.kind==='add'?`<button class="btn sm pri" data-cw="aladd" data-id="${esc(a.id)}">페어링 생성 · 자동 배정${soon?'(대기 호출)':''}</button>`:I.pair?`<button class="btn sm pri" data-cw="alfix" data-id="${esc(a.id)}">${a.kind==='time'?'시각 반영':a.kind==='type'?'기재 반영':'페어링 취소'}</button><button class="btn sm" data-cw="alopen" data-v="${esc(I.pair)}">페어링 열기</button>`:'')+`<button class="btn sm" data-cw="aldone" data-id="${esc(a.id)}">처리 완료</button>`:'';
     return `<div class="cwal${soon&&CW.alSt!=='done'?' soon':''}"><div>${cwPill(cl,nm)} <b>${esc(I.fn)}</b> ${esc(I.from)} → ${esc(I.to)} <span class="tnd">${when}</span><p class="msg">${what}${I.n?` · 배정된 승무원 ${I.n}명`:''}${soon&&CW.alSt!=='done'?' · 48시간 안':''}</p></div><div class="cwda">${acts}</div></div>`;};
-  el.innerHTML=`<div class="wkchips">${ch('','처리할 것')}${ch('done','처리한 것')}</div><p class="msg">바차트(통제 · 영업이 함께 쓰는 PDC)에서 확정된 달의 편이 추가 · 결항 · 시각 변경 · 기재 변경되면 여기에 쌓입니다. 바차트에서 되돌리면 저절로 닫힙니다.</p>${A.map(row).join('')||'<p class="msg">처리할 변경이 없습니다.</p>'}`;}
+  el.innerHTML=`<div class="wkchips">${ch('','처리할 것')}${ch('done','처리한 것')}</div><p class="msg">바차트(통제 · 영업이 함께 쓰는 PDC)에서 확정된 달의 편이 추가 · 결항 · 시각 변경 · 기재 변경되면 여기에 쌓입니다. 바차트에서 되돌리면 저절로 닫힙니다.</p>${CW.alSt!=='done'&&(CW.hc||[]).length?`<h4 class="cwhcH">인사 변동으로 바꿔야 할 근무 ${cwN(CW.hc.length)}건 <small class="msg">입사 전 · 휴직 · 퇴직 · 정직 기간에 남아 있는 배정</small></h4>${CW.hc.map(c=>`<div class="cwal${c.s-cwNow()<48*cwH?' soon':''}"><div>${cwPill('cancel','인사 변동')} <b>${esc(c.nm)}</b> ${esc(c.code)} · ${CW_POS[c.pos]||esc(c.pos)} <span class="tnd">${cwDay(c.s)} ${cwHm(c.s)}</span><p class="msg">${esc(c.why)} · ${c.st==='pub'?'확정된 근무':'작성 중'}</p></div><div class="cwda">${cwCan('plan')?`<button class="btn sm pri" data-cw="hcfix" data-id="${esc(c.id)}">자동 교체</button><button class="btn sm" data-cw="hcopen" data-id="${esc(c.id)}">페어링 열기</button>`:''}</div></div>`).join('')}<h4 class="cwhcH">바차트 변경</h4>`:''}${A.map(row).join('')||'<p class="msg">처리할 변경이 없습니다.</p>'}`;}
 /* 시각 변경 · 기재 변경 · 결항 → 그 페어링에 반영(배정된 승무원은 서버가 사람마다 규정 · 겹침 · 기종을 다시 점검 — 안 맞으면 바꾸지 않음) */
 async function cwAlFix(id){const a=(CW.al||[]).find(x=>x.id===id);if(!a)return;const I=a.info;
   const g=await gApi('GET',`crew/pairs?from=${I.dep-2*cwDy}&to=${I.dep+cwDy}`);if(!g.ok){noticeMsg(g.err||'페어링을 불러오지 못했습니다.',1);return;}
@@ -151,7 +160,9 @@ async function cwAlFix(id){const a=(CW.al||[]).find(x=>x.id===id);if(!a)return;c
     b.s=s0+(L[0].dep-f0);b.e=e0+(L[L.length-1].arr-l0);   /* 출근(출발 전) · 퇴근(도착 뒤) 간격은 그대로 */
     if(L.some((l,j)=>!(l.arr>l.dep)||(j&&l.dep<L[j-1].arr))){const nx=L.findIndex((l,j)=>j&&l.dep<L[j-1].arr);noticeMsg(`바뀐 시각이 ${nx>0?`다음 구간 ${L[nx].fl}(${cwHm(L[nx].dep)} 출발)`:'앞뒤 구간'}과 겹칩니다. 바차트에서 그 편 시각도 고친 뒤 다시 맞춰 보거나, 「페어링 열기」에서 고쳐 주세요.`,1);return;}
     q=`${P.code}의 시각을 바꾸시겠습니까?\n${T.map(x=>`${x.info.fn} ${cwHm(x.info.dep0)} → ${cwHm(x.info.dep)}(도착 ${cwHm(x.info.arr)})`).join('\n')}`;}
-  else{b.acType=I.ty;q=`${P.code}의 기재를 ${I.ty0} → ${I.ty}로 바꾸시겠습니까?`;}
+  else{const C=new Map((cwBcLegs(P.s-cwDy,P.e+cwDy)||[]).map(l=>[l.k,l])),tyO=l=>(CREWA.DEF.typeOf[l.ty]||l.ty),diff=L.filter(l=>!l.dh&&l.k&&C.has(l.k)&&tyO(C.get(l.k))!==I.ty);   /* W482-05: 페어링에 기종은 하나 — 운항 구간이 모두 같은 기종으로 바뀐 때만 */
+    if(diff.length){noticeMsg(`${P.code}의 다른 구간(${diff.map(l=>`${l.fl} ${tyO(C.get(l.k))}`).join(' · ')})은 ${I.ty}가 아니라 자동으로 반영할 수 없습니다. 「페어링 열기」에서 기종이 다른 구간을 별도 페어링으로 나눠 주세요.`,1);return;}
+    b.acType=I.ty;q=`${P.code}의 기재를 ${I.ty0} → ${I.ty}로 바꾸시겠습니까?`;}
   if(!await ask(q+(n?`\n배정된 승무원 ${n}명은 바뀐 내용으로 규정 · 기종 자격을 다시 점검합니다.${pubN?` 확정된 ${pubN}명은 다시 확인을 받아야 합니다.`:''}`:'')))return;
   const r=await gApi('POST',`crew/pairs/${P.id}`,b);
   if(!r.ok){const B=r.bad||[];noticeMsg(B.length?`바꾼 내용으로는 배정을 유지할 수 없는 사람이 있어 반영하지 않았습니다: ${B.slice(0,5).map(x=>`${x.nm}(${x.why})`).join(', ')}${B.length>5?` 외 ${B.length-5}명`:''}. 「페어링 열기」에서 사람을 바꾼 뒤 다시 반영해 주세요.`:(r.err||'반영하지 못했습니다.'),1);return;}
@@ -166,4 +177,28 @@ async function cwAlAdd(id){const a=(CW.al||[]).find(x=>x.id===id);if(!a)return;c
   const o=CREWA.roster({rots:[r0],crew:(pp.rows||[]).filter(x=>x.on),busy,from:cwMonth(r0.s,0),to:cwMonth(r0.s,1)},{},{tz:cwBcTz(r0.s),callout:I.dep-cwNow()<48*cwH?1:0});
   const ar=o.asg.flatMap(x=>r0.duties.map(d=>({pair:PID[d.code],pos:x.pos,uid:x.uid,sby:x.sby||undefined})));let n=0;if(ar.length){const r=await gApi('POST','crew/plan',{rows:ar});if(!r.ok){noticeMsg(`페어링 ${r0.code}는 만들었지만 배정을 저장하지 못했습니다: ${r.err||'오류'}. 알림은 그대로 두었습니다 — 페어링에서 배정해 주세요.`,1);cwLoad();return;}n=r.n;}   /* W480-07: 배정 저장이 실패하면 알림을 닫지 않음 */
   await gApi('POST',`crew/alerts/${encodeURIComponent(id)}`,{how:`페어링 ${r0.code} 생성 · 자동 배정 ${n}명`});noticeMsg(`페어링 ${r0.code}를 만들고 ${n}명을 배정했습니다(작성 중).${o.open.length?` 미배정 ${o.open.reduce((s,x)=>s+x.n,0)}자리 — 페어링에서 수동 배정해 주세요.`:''} 확정은 스케줄 계획에서 해 주세요.`);cwLoad();}
+/* ── 3.49.0 승무원 명부: 등급 · 기종(운항) · 보직자 월 편성 한도 · 인사 변동으로 근무할 수 없는 기간(입사 전 · 휴직 · 퇴직 · 정직 — 인사 발령에서 옴) ── */
+const CW_RK={fc:['CAP','FO'],cc:['PUR','CC']},CW_TYS=['B738','B38M','A332','A333','A339','B77W'];
+function cwRs(el){$('cwTtl').textContent='승무원 명부';const P0=CW.rsP;if(!P0){el.innerHTML=`<div class="gwempty"><p>${esc(CW.err||'명부를 불러오지 못했습니다.')}</p></div>`;return;}
+  const q=(CW.rsQ||'').trim(),F=cwPeople().filter(p=>(!q||(p.nm||'').includes(q))&&(!CW.rsF||(CW.rsF==='cap'?p.cap>0:CW.rsF==='away'?(p.away||[]).length:CW.rsF==='nq'?(p.job==='fc'&&!(p.types||[]).length):1))),PG=60,pgN=Math.max(1,Math.ceil(F.length/PG)),pg=Math.min(CW.rsPg||0,pgN-1),V=F.slice(pg*PG,pg*PG+PG);CW.rsPg=pg;
+  const ch=(v,l)=>`<button class="wkpick sm" data-cw="rsf" data-v="${v}" aria-pressed="${(CW.rsF||'')===v}">${l}</button>`,ed=cwCan('plan');
+  const pager=pgN>1?`<div class="cwpager"><button class="btn sm" data-cw="rspg" data-v="-1" aria-label="이전 쪽"${pg?'':' disabled'}>◀</button><span class="tnd">${pg+1} / ${pgN}쪽</span><button class="btn sm" data-cw="rspg" data-v="1" aria-label="다음 쪽"${pg<pgN-1?'':' disabled'}>▶</button><small class="msg">${cwN(F.length)}명</small></div>`:'';
+  const aw=p=>(p.away||[]).map(a=>`<span class="gwpill cw-cancel">${esc(a[2])}</span>`).join(' ');
+  const row=p=>{const E=CW.rsEd===p.uid;if(!E)return `<tr><td><b>${esc(p.nm)}</b><small>${esc(p.dept||'')}${p.base?' · '+esc(p.base):''}</small></td><td>${CW_POS[p.rank]||p.rank||'—'}</td><td>${p.job==='fc'?((p.types||[]).map(esc).join(' · ')||'<span class="cwwarn">자격 미지정</span>'):'—'}</td><td class="cwnw">${p.cap?`<b>${p.cap}시간</b>`:'—'}</td><td>${aw(p)||'—'}</td><td>${ed?`<button class="btn sm" data-cw="rsed" data-v="${esc(p.uid)}">수정</button>`:''}</td></tr>`;
+    const X=CW.rsX;return `<tr class="cwrsed"><td><b>${esc(p.nm)}</b><small>${esc(p.dept||'')}</small></td><td colspan="5"><div class="wkchips">${CW_RK[p.job].map(r=>`<button class="wkpick sm" data-cw="rsrk" data-v="${r}" aria-pressed="${X.rank===r}">${CW_POS[r]}</button>`).join('')}</div>
+      ${p.job==='fc'?`<div class="wkchips">${CW_TYS.map(t=>`<button class="wkpick sm" data-cw="rsty" data-v="${t}" aria-pressed="${X.types.includes(t)}">${t}</button>`).join('')}</div>`:''}
+      <label class="rqfld cwcap"><span class="rqlb">보직자 월 편성 한도(시간, 0 = 없음)</span><input id="cwRsCap" type="number" min="0" max="200" step="1" value="${X.cap||0}"></label>
+      <div class="ctacts"><button class="btn sm pri" data-cw="rssave">저장</button><button class="btn sm" data-cw="rsx">닫기</button></div></td></tr>`;};
+  el.innerHTML=`${cwFilt()}<div class="wkchips">${ch('','전체')}${ch('cap','보직자(월 한도)')}${ch('away','근무할 수 없는 기간 있음')}${ch('nq','기종 자격 미지정')}</div>
+    <div class="cwlgq cwbdq"><input id="cwRsQ" maxlength="20" placeholder="승무원 이름 검색" value="${esc(q)}">${q?'<button class="btn sm" data-cw="rsqx">지우기</button>':''}</div>
+    <p class="msg">근무할 수 없는 기간은 인사 발령(입사 · 휴직 · 복직 · 퇴직 · 징계 정직)에서 자동으로 옵니다. 자동 배정 · 수동 배정 모두 이 기간은 빼고, 보직자는 월 한도까지만 배정합니다.</p>
+    ${pager}<table class="mytbl cwrs"><thead><tr><th>승무원</th><th>등급</th><th>기종 자격</th><th>월 한도</th><th>근무할 수 없는 기간</th><th></th></tr></thead><tbody>${V.map(row).join('')||'<tr><td colspan="6">조건에 맞는 승무원이 없습니다.</td></tr>'}</tbody></table>${pager}`;}
+async function cwRsSave(){const p=(CW.rsP||[]).find(x=>x.uid===CW.rsEd),X=CW.rsX;if(!p||!X)return;const cap=Math.floor(Number(($('cwRsCap')||{}).value||0));if(!(cap>=0&&cap<=200)){noticeMsg('월 편성 한도는 0 ~ 200시간으로 입력해 주세요.',1);return;}
+  const r=await gApi('POST','crew/people',{rows:[{uid:p.uid,rank:X.rank,types:X.types,cap}]});if(!r.ok){noticeMsg((r.bad&&r.bad[0]&&r.bad[0][1])||r.err||'저장하지 못했습니다.',1);return;}Object.assign(p,{rank:X.rank,types:X.types,cap});CW.rsEd='';noticeMsg(`${p.nm}님 명부를 저장했습니다.`);cwDraw();}
+/* 3.49.0 인사 변동으로 바꿔야 할 근무 → 자동 교체(배정 후보 1순위로) */
+async function cwHcFix(id){const c=(CW.hc||[]).find(x=>x.id===id);if(!c)return;const cd=await gApi('GET',`crew/cand?pair=${encodeURIComponent(c.pair)}&pos=${c.pos}`);if(!cd.ok){noticeMsg(cd.err||'배정 후보를 불러오지 못했습니다.',1);return;}
+  const b=(cd.rows||[]).find(x=>x.ok);if(!b){noticeMsg('규정에 맞는 교체 후보가 없습니다. 「페어링 열기」에서 직접 정해 주세요.',1);return;}
+  if(!await ask(`${c.code} ${CW_POS[c.pos]||c.pos}: ${c.nm} → ${b.nm}(최근 28일 비행 ${cwHrs(b.ft28)})로 바꾸시겠습니까?${c.st==='pub'?`\n확정된 근무라 ${c.nm}님에게 취소 알림이 가고, ${b.nm}님은 작성 중으로 들어갑니다(스케줄 확정 때 알림).`:''}`))return;
+  const u=await gApi('POST','crew/unassign',{id:c.id});if(!u.ok){noticeMsg(u.err||'배정 해제를 하지 못했습니다.',1);return;}const a=await gApi('POST','crew/assign',{pair:c.pair,pos:c.pos,uid:b.uid});
+  noticeMsg(a.ok?`${c.code}: ${c.nm} → ${b.nm}로 바꿨습니다.`:`${c.nm}님은 해제했지만 ${b.nm}님 배정은 하지 못했습니다(${a.err||'오류'}). 페어링에서 배정해 주세요.`,!a.ok);cwLoad();}
 window.__CW=CW;window.__cwLoad=()=>cwLoad();window.__cwDraw=()=>cwDraw();window.__cwT={cwRowsOf,cwBcSig};   // 시험용

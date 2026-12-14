@@ -180,7 +180,7 @@ const CREWA = (() => {
     const grp = b => baseOf[b] || b, known = opt.known == null ? (inp.from || 0) - 40 * D : opt.known;
     const P = {}, list = [];
     for (const c of inp.crew) { if (c.on === 0) continue; const h = (inp.hist || {})[c.uid] || {}, fl = new Set((c.types || []).map(t => fleetOf[t] || t));
-      const p = { uid: c.uid, job: c.job, rank: c.rank, base: grp(c.base || ''), rawBase: c.base || '', fleets: fl, anyType: c.job === 'cc' && !fl.size, duties: [], ft: 0, days: new Set(), inM: 0, rk: {}, n: 0, early: 0, night: 0, wkend: 0, sby: 0, h, bad: null, per: { id: c.uid, role: c.job === 'cc' ? 'cc' : 'fc', base: c.base || '', quals: [] } };
+      const p = { uid: c.uid, job: c.job, rank: c.rank, base: grp(c.base || ''), rawBase: c.base || '', fleets: fl, anyType: c.job === 'cc' && !fl.size, duties: [], ft: 0, cap: c.cap > 0 ? c.cap : 0, aw: (c.away || []).filter(a => a && a[1] > a[0]), days: new Set(), inM: 0, rk: {}, n: 0, early: 0, night: 0, wkend: 0, sby: 0, h, bad: null, per: { id: c.uid, role: c.job === 'cc' ? 'cc' : 'fc', base: c.base || '', quals: [] } };
       for (const d of ((inp.busy || {})[c.uid] || [])) addDuty(p, Object.assign({ fixed: 1 }, d), null);
       P[c.uid] = p; list.push(p); }
     function addDuty(p, d, rot) { let i = p.duties.length; while (i > 0 && p.duties[i - 1].s > d.s) i--; p.duties.splice(i, 0, d);
@@ -211,13 +211,14 @@ const CREWA = (() => {
         const cross = p.base !== R.base; if (cross && !(cfg.crossBase || S.opt.crossBase)) continue;
         /* 겹침 · 앞뒤 휴식(빠른 점검) */
         const L = p.duties; let i = 0, lo = 0, hi = L.length; while (lo < hi) { const m = (lo + hi) >> 1; if (L[m].s < R.s) lo = m + 1; else hi = m; } i = lo;
+        if (p.aw.length && p.aw.some(a => a[1] > R.s && a[0] < R.e)) { why.busy++; continue; }   /* 3.49.0 인사 변동: 입사 전 · 휴직 · 퇴직 · 정직 기간은 배정하지 않음 */
         const prev = L[i - 1], next = L[i]; let sbyHit = null;
         if (prev && prev.e > R.s) { if (S.opt.callout && prev.kind === 'hsb' && !prev.fixedHard) sbyHit = prev; else { why.busy++; continue; } }
         if (next && next.s < R.e) { if (S.opt.callout && next.kind === 'hsb' && !next.fixedHard && !sbyHit && !(L[i + 1] && L[i + 1].s < R.e)) sbyHit = next; else { why.busy++; continue; } }
         if (!isSby) { const pv = sbyHit === prev ? L[i - 2] : prev, nx = sbyHit === next ? L[i + 1] : next; if ((pv && pv.e + restOf(p.per.role, pv) > R.s) || (nx && lastFlt && R.e + restOf(p.per.role, lastFlt) > nx.s)) { why.rest++; continue; } }
         else if (prev && prev.kind === 'flt' && prev.e + restOf(p.per.role, prev) > R.s) { why.rest++; continue; }
         /* 달 상한: 승무시간 · 휴무일 · 연속 근무 */
-        if (!isSby) { if (p.ft + R.ft > cfg.ftCap[job] + 1e-9) { why.cap++; continue; }
+        if (!isSby) { if (p.ft + R.ft > (p.cap ? Math.min(p.cap, cfg.ftCap[job]) : cfg.ftCap[job]) + 1e-9) { why.cap++; continue; }   /* 3.49.0: 보직자는 사람별 월 편성 한도까지만 */
           let add = 0; for (let n = Math.max(d0, S.mLo); n <= Math.min(d1, S.mHi - 1); n++) if (!p.days.has(n)) add++; if (S.monthDays && p.inM + add > S.monthDays - cfg.minOff) { why.cap++; continue; }
           let run = d1 - d0 + 1; for (let n = d0 - 1; p.days.has(n); n--) run++; for (let n = d1 + 1; p.days.has(n); n++) run++; if (run > cfg.maxConsec) { why.cap++; continue; } }
         const tgt = cfg.target[job], hr = (p.h.rk || {})[R.rk] || 0;
