@@ -129,4 +129,4 @@ function wkPrint(d,who){who=who||{};const W=id=>who[id]||apvU(id)||{nm:'(알 수
   $('wkPrGo').onclick=()=>window.print();$('wkPrX').onclick=()=>{ov.hidden=true;document.body.classList.remove('wkprinting');};}
 /* 올라간 문서 인쇄: 결재 문서 창의 「인쇄」 */
 async function wkPrintDoc(d){const g=await gApi('GET','gw/docs/'+gE(d.id));const x=g.ok?g:{};wkPrint(Object.assign({},d,{sec:x.sec||d.sec,keep:x.keep!=null?x.keep:d.keep,jeon:x.jeon||d.jeon,recv:x.recvTo||[],files:x.files||[],rel:x.rel||[]}),x.who);}
-window.__w={rqBlocks,rqPick,rqStart,apvDocDlg,wkPrint,wkRich,wkLoad};   // 시험용(화면 함수는 감싼 범위 안에 있음)
+window.__w={rqBlocks,rqPick,rqStart,apvDocDlg,apvNewDlg,wkPrint,wkRich,wkLoad};   // 시험용(화면 함수는 감싼 범위 안에 있음)

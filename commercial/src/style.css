@@ -2855,3 +2855,4 @@ button.ogc{font:inherit;color:inherit;text-align:left;cursor:pointer}button.ogc:
 .pyq{margin:8px 0;max-width:280px}.pytbl td:nth-child(n+2):nth-child(-n+4){text-align:right}.pytbl td:last-child{text-align:left}
 .pyadj{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}.pyl{display:flex;gap:6px;align-items:center}.pyl input{border:1px solid #cbd5e1;border-radius:6px;padding:5px 8px;font:inherit;min-width:0}.pyl [data-n]{flex:2}.pyl [data-a]{flex:1;text-align:right}.pyadj>.btn{align-self:flex-start}
 @media (max-width:700px){.pysum{grid-template-columns:repeat(2,1fr)}.pytbl thead{display:none}.pytbl tr{display:grid;grid-template-columns:repeat(3,1fr);padding:6px 0;border-bottom:1px solid #eef2f6}.pytbl td{border:0;font-size:12px}.pytbl td:first-child,.pytbl td:last-child{grid-column:1/4;text-align:left}}
+.apgo{display:flex;justify-content:flex-end;padding:4px 10px}

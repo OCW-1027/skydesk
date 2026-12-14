@@ -169,7 +169,7 @@ function msgSideHtml(C,me){const ur=c=>{const n=c.in?msgUnread(c,me):0;return n?
     g=(t,xs,act)=>xs.length||act?`<div class="mgg"><div class="mggh"><span>${t}</span>${act||''}</div>${xs.map(it).join('')}</div>`:'';
   const mine=C.filter(c=>c.in);
   const sid=msgSelfId(me),self=`<button class="mgci gself${sid&&sid===MSG.c&&!MSG.view?' on':''}" data-act="self"><span class="mgcn"><i>📝</i>나에게 보내기<small>메모 · 할 일</small></span></button>`;
-  const apv=GS.on?`<div class="mgg"><div class="mggh"><span>결재</span><button class="mgsm" data-act="apvnew">+ 새 문서</button></div><button class="mgci gapv${MSG.view==='apv'?' on':''}" data-act="vapv"><span class="mgcn"><i>🗂</i>결재함</span>${apvTodo()?`<span class="mgur">${apvTodo()}</span>`:''}</button>${mine.filter(c=>c.k==='apv').map(it).join('')}</div>`:'';
+  const apv=GS.on?`<div class="mgg"><div class="mggh"><span>결재</span><button class="mgsm" data-act="apvnew">+ 기안</button></div><button class="mgci gapv${MSG.view==='apv'?' on':''}" data-act="vapv"><span class="mgcn"><i>🗂</i>결재함</span>${apvTodo()?`<span class="mgur">${apvTodo()}</span>`:''}</button>${mine.filter(c=>c.k==='apv').map(it).join('')}</div>`:'';
   return g('공지 · 운항',mine.filter(c=>c.k==='all'||c.k==='ops'))+apv+g('본부 · 부서 · 파트 · 공항',mine.filter(c=>c.k==='hq'||c.k==='dept'||c.k==='part'||c.k==='stn'))
     +g('채널',mine.filter(c=>c.k==='pub'||c.k==='priv'),`<button class="mgsm" data-act="new">+ 만들기</button><button class="mgsm" data-act="browse">둘러보기</button>`)
     +g('1:1 대화',mine.filter(c=>c.k==='dm'&&!msgIsSelf(c,me)).sort((a,b)=>(b.lt||0)-(a.lt||0)),`<button class="mgsm" data-act="dm">+ 대화</button>`).replace('</span><button class="mgsm" data-act="dm">+ 대화</button></div>','</span><button class="mgsm" data-act="dm">+ 대화</button></div>'+self)
@@ -274,8 +274,10 @@ function msgOrgDlg(){if(GS.on)return gOrgDlg();const M=msgD(),P=msgPeople(),adm=
 /* ── 연결 ── */
 function msgWire(){const pg=$('pgMsg');if(!pg)return;
   pg.addEventListener('click',e=>{const b=e.target.closest('[data-c],[data-act]');if(!b||!pg.contains(b))return;const a=b.dataset.act,P=b.closest('.mgp');
-    if(a==='vapv'){apvOpen();return;}if(a==='apvnew'){apvNewDlg();return;}if(a==='apvdeleg'){apvDelegDlg();return;}if(a==='apvbox'){AP.box=b.dataset.v;AP.docs=null;msgRender();apvLoad();return;}
-    if(a==='apvopen'){apvDocDlg(b.dataset.doc);return;}if(a==='apvrejq'){apvDocDlg(b.dataset.doc,1);return;}if(a==='apvokq'){apvQuickOk(b);return;}
+    if(a==='vapv'){apvOpen();return;}if(a==='apvnew'){if($('pRq')&&canPage('rq')){go('rq');return;}apvNewDlg();return;}if(a==='gowk'){GW.box=AP.box==='todo'?'apv':AP.box==='mine'?'mine':AP.box==='ref'?'ref':'done';GW.sel='';go('wk');return;}if(a==='apvdeleg'){apvDelegDlg();return;}if(a==='apvbox'){AP.box=b.dataset.v;AP.docs=null;msgRender();apvLoad();return;}
+    /* 3.46.2 B9: 「+ 기안」은 기안 화면으로, 알림 카드 「열기」는 결재 화면에서(빠른 승인 · 반려는 메신저 그대로), 결재함 목록(apvq)은 메신저 안의 빠른 처리 창 */
+    if(a==='apvq'){apvDocDlg(b.dataset.doc);return;}
+    if(a==='apvopen'){if($('pWk')&&canPage('wk')&&typeof gwDoc==='function'){const id=b.dataset.doc;GW.box='apv';GW.sel='';go('wk');setTimeout(()=>{try{gwDoc(id);}catch(_){}},350);return;}apvDocDlg(b.dataset.doc);return;}if(a==='apvrejq'){apvDocDlg(b.dataset.doc,1);return;}if(a==='apvokq'){apvQuickOk(b);return;}
     if(a==='self'){msgSelf();return;}if(a==='mepop'){msgMePop(b);return;}if(a==='srvback'){gBackSrv();return;}if(a==='look'){gLookDlg();return;}
     if(a==='sf'){MSG.sf=b.dataset.v||'';msgRender();return;}if(a==='addtodo'){const i=$('mgIn');i.value=(i.value?i.value.replace(/\s*$/,'\n'):'')+'[ ] ';i.dispatchEvent(new Event('input'));i.focus();return;}
     if(b.classList.contains('mgci')){MSG.view='';MSG.c=b.dataset.c;MSG.th='';MSG.hl='';MSG.q='';$('mgQ').value='';MSG.mob='chat';msgRender();return;}
