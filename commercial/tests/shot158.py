@@ -1,0 +1,49 @@
+# 3.46.2 E-HR 교육 관리대장 — 과정별 요약 · 과정 선택 · 상태 칩 · 여러 명 이수 등록 · 확인 대기 · 외부 교육 신고 · 과정 등록 · 휴대폰
+import asyncio,json,os,re,subprocess,time,urllib.request,urllib.parse
+from playwright.async_api import async_playwright
+HERE=os.path.dirname(os.path.abspath(__file__));PORT=8815;URL=f'http://localhost:{PORT}/'
+async def main():
+    bad=[];E=[]
+    def chk(c,m,x=None):
+        print(('ok   ' if c else 'FAIL ')+m+('' if c or x is None else ' '+json.dumps(x,ensure_ascii=False)[:600]))
+        if not c:bad.append(m)
+    srv=subprocess.Popen(['node',os.path.join(HERE,'gsrv.mjs')],env=dict(os.environ,PORT=str(PORT)),stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1.5)
+    H={'X-G':'1','Origin':f'http://localhost:{PORT}','Content-Type':'application/json'}
+    def call(m,pth,body=None,ck=None):
+        rq=urllib.request.Request(f'http://localhost:{PORT}/api/g/'+urllib.parse.quote(pth,safe='/?=&%'),method=m,data=json.dumps(body).encode() if body is not None else None,headers=dict(H,**({'Cookie':ck} if ck else {})))
+        try:
+            with urllib.request.urlopen(rq) as r:return r.status,json.loads(r.read()),r.headers.get('Set-Cookie')
+        except urllib.error.HTTPError as e:return e.code,json.loads(e.read() or b'{}'),None
+    try:
+        st,j,c=call('POST','setup',{'lid':'admin','nm':'오창우','dept':'영업기획팀','pw':'Garrula-2026'});cka=c.split(';')[0];call('POST','admin/seed',{},cka)
+        async with async_playwright() as p:
+            b=await p.chromium.launch()
+            async def open_as(ck,w,h,page):
+                cx=await b.new_context(viewport={'width':w,'height':h});await cx.add_init_script('window.__SD_NOLOGIN__=true')
+                await cx.add_cookies([{'name':'gs','value':ck.split('=',1)[1],'domain':'localhost','path':'/api/g','httpOnly':True,'secure':True}])
+                pg=await cx.new_page();pg.on('pageerror',lambda e:E.append(str(e)));pg.on('dialog',lambda d:asyncio.ensure_future(d.dismiss()));await pg.route(re.compile(r'https://.*'),lambda r:r.abort());await pg.goto(URL)
+                await pg.wait_for_function("window.__g&&window.__g.GS.on",timeout=180000);await pg.evaluate(f"go('{page}')");await pg.wait_for_timeout(1200);return pg
+            async def layout(pg,tag,sel):
+                r=await pg.evaluate("""(sel)=>{const sw=document.documentElement.scrollWidth,iw=innerWidth,bt=[...document.querySelectorAll(sel+' .btn,'+sel+' .wkpick,'+sel+' .gwnav button')].filter(x=>x.offsetParent).filter(x=>{const w=document.createTreeWalker(x,NodeFilter.SHOW_TEXT);let n,tops=[];while(n=w.nextNode()){if(!n.nodeValue.trim())continue;const r=document.createRange();r.selectNodeContents(n);for(const q of r.getClientRects())tops.push(q.top);}return tops.length&&Math.max(...tops)-Math.min(...tops)>6;}).map(x=>x.textContent.trim());return {sw,iw,wrap:bt}}""",sel)
+                chk(r['sw']<=r['iw'] and not r['wrap'],f'{tag}: 가로 스크롤 없음 · 단추 글자 줄바꿈 없음',r)
+            A=await open_as(cka,1440,900,'trn');await A.wait_for_selector('#tnMain .tnsum',timeout=20000);r=await A.evaluate("({side:[...document.querySelectorAll('#tnSide .gwnav button span')].map(x=>x.textContent),tabs:[...document.querySelectorAll('#tabs button:not([hidden])')].map(x=>x.textContent)})")
+            chk(r['side']==['내 교육','교육 관리대장','확인 대기','과정 관리'] and '교육' in r['tabs'],'교육: 관리자 메뉴 4개 · 인사 묶음 탭',r)
+            await A.click('#tnSide [data-v="lg"]');await A.wait_for_selector('.tntbl',timeout=20000);r=await A.evaluate("[...document.querySelectorAll('.tntbl tbody tr')].map(x=>x.innerText.replace(/\\s+/g,' '))")
+            chk(len(r)==9 and any('정기 항공 보안 교육' in x for x in r),'대장: 과정 9개 요약',r[:3]);await layout(A,'교육 대장 PC','#pTrn')
+            await A.click('.tnlink:has-text("정기 항공 보안 교육")');await A.wait_for_selector('#tnMain .tnrow');n0=await A.evaluate("document.querySelectorAll('#tnMain .tnrow').length")
+            await A.click('[data-tn="st"][data-v="exp"]');await A.wait_for_timeout(200);n1=await A.evaluate("document.querySelectorAll('#tnMain .tnrow').length");st_=await A.evaluate("[...new Set([...document.querySelectorAll('#tnMain .tnrow .gwpill')].map(x=>x.textContent))]")
+            chk(n0>=110 and 0<n1<n0 and st_==['만료'],'과정 선택 → 사람별 상태 · 「만료」 칩',[n0,n1,st_])
+            await A.check('#tnAll');await A.wait_for_timeout(200);bt=await A.inner_text('[data-tn="bulk"]');await A.click('[data-tn="bulk"]');await A.click('#cfmOk');await A.wait_for_timeout(2500)
+            await A.click('[data-tn="st"][data-v="exp"]');await A.wait_for_timeout(300);n2=await A.evaluate("document.querySelectorAll('#tnMain .tnrow').length");chk(f'{n1}명' in bt and n2==0,'만료자 전체 선택 → 이수 등록 → 만료 0명',[bt,n2])
+            await A.screenshot(path=os.path.join(HERE,'shot158_pc.png'),full_page=True)
+            await A.click('#tnSide [data-v="pend"]');await A.wait_for_selector('#tnMain [data-tn="pok"]',timeout=10000);await A.click('[data-tn="pok"]');await A.wait_for_timeout(1500);t=await A.inner_text('#tnMain');chk('확인할 신고가 없습니다' in t,'확인 대기: 확인 처리',t[:80])
+            await A.click('#tnSide [data-tn="self"]');await A.wait_for_selector('#tnSn');await A.fill('#tnSn','(시험) 외부 온라인 교육');await A.click('[data-tn="sgo"]');await A.wait_for_selector('.tnsum',timeout=10000);t=await A.inner_text('#tnMain');chk('외부' in t or '이수 기록' in t,'외부 교육 신고(관리자는 바로 등록)',t[:100])
+            await A.click('#tnSide [data-v="crs"]');await A.wait_for_selector('[data-tn="cnew"]');await A.click('[data-tn="cnew"]');await A.fill('#tnCn','(시험) 기내 화재 대응');await A.click('[data-tn="cjob"][data-v="cc"]');await A.click('[data-tn="csave"]');await A.wait_for_timeout(1500)
+            t=await A.inner_text('#tnMain');chk('(시험) 기내 화재 대응' in t and '객실승무' in t,'과정 등록: 대상 직군',t[:300]);await layout(A,'과정 관리 PC','#pTrn')
+            M=await open_as(cka,390,844,'trn');await M.wait_for_selector('#tnMain .tnsum',timeout=20000);await layout(M,'내 교육 휴대폰','#pTrn');await M.click('#tnSide [data-v="lg"]');await M.wait_for_selector('.tntbl',timeout=20000);await layout(M,'교육 대장 휴대폰','#pTrn');await M.screenshot(path=os.path.join(HERE,'shot158_m.png'),full_page=True)
+            await b.close()
+        chk(not E,'화면 오류 없음',E[:5])
+    finally:
+        srv.terminate()
+    print(f'\n== shot158: {"FAIL "+str(len(bad)) if bad else "모두 통과"}',bad)
+asyncio.run(main())

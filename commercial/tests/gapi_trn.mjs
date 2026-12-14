@@ -1,0 +1,43 @@
+import { fileURLToPath } from 'node:url'; import fs from 'node:fs'; import path from 'node:path'; import { DatabaseSync } from 'node:sqlite';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const FN = process.env.G_FN || path.join(ROOT, 'server', 'garrula_api.js'), tmp = '/tmp/garrula_trn_' + process.pid + '.mjs'; fs.writeFileSync(tmp, fs.readFileSync(FN, 'utf8'));
+const { onRequest } = await import(tmp), T = onRequest._t;
+const sq = new DatabaseSync(':memory:'), norm = a => a.map(v => v === undefined ? null : typeof v === 'boolean' ? (v ? 1 : 0) : v);
+class St { constructor(sql, args) { this.sql = sql; this.args = args || []; } bind(...a) { return new St(this.sql, norm(a)); }
+  async first() { const r = sq.prepare(this.sql).get(...this.args); return r === undefined ? null : { ...r }; }
+  async all() { return { results: sq.prepare(this.sql).all(...this.args).map(r => ({ ...r })) }; }
+  async run() { const r = sq.prepare(this.sql).run(...this.args); return { meta: { changes: Number(r.changes) } }; } }
+let BQ = Promise.resolve();
+const GDB = { prepare: s => new St(s), batch(list) { const run = async () => { sq.exec('BEGIN'); try { const o = []; for (const s of list) o.push(await s.run()); sq.exec('COMMIT'); return o; } catch (e) { sq.exec('ROLLBACK'); throw e; } }; const p = BQ.then(run, run); BQ = p.catch(() => { }); return p; } };
+const env = { GDB }, O = 'https://g.test';
+async function raw(S, m, p, body, hdr) {
+  const h = Object.assign({ 'CF-Connecting-IP': '10.0.0.' + (S ? S.n : 9) }, S && S.ck ? { Cookie: S.ck } : {}, m === 'GET' ? {} : { 'X-G': '1', Origin: O, 'Content-Type': 'application/json' }, hdr || {});
+  const r = await onRequest({ request: new Request(O + '/api/g/' + p, { method: m, headers: h, body: m === 'GET' ? undefined : typeof body === 'string' ? body : JSON.stringify(body || {}) }), env, waitUntil: () => { } });
+  const sc = r.headers.get('Set-Cookie'); if (sc && S) { const mm = /gs=([0-9a-f]{64})/.exec(sc); if (mm) S.ck = 'gs=' + mm[1]; } return r;
+}
+async function call(S, m, p, body) { const r = await raw(S, m, p, body); let j = {}; try { j = await r.json(); } catch (e) { } return [r.status, j]; }
+let OKN = 0; const BAD = [];
+const ck = (c, m, x) => { console.log((c ? 'ok   ' : 'FAIL ') + m + (c || x === undefined ? '' : ' ' + JSON.stringify(x).slice(0, 700))); if (c) OKN++; else BAD.push(m); };
+let sn = 1; const S = () => ({ n: sn++, ck: '' });
+const MK = S(); let [st, j] = await call(MK, 'POST', 'setup', { lid: 'maker', nm: '사장님', pw: 'Maker-pass-01', dept: '경영지원팀' }); MK.id = sq.prepare(`SELECT id FROM users WHERE lid='maker'`).get().id;
+async function mkUser(lid, nm, dept, role) { const [s1, r] = await call(MK, 'POST', 'admin/users', { lid, nm, dept, role: role || 'E' }); if (s1 !== 200) throw new Error('user ' + lid + JSON.stringify(r)); const U = S(); await call(U, 'POST', 'login', { lid, pw: r.tmp }); const [s2] = await call(U, 'POST', 'pw', { old: r.tmp, pw: 'New-pass-' + lid + '-9' }); if (s2 !== 200) throw new Error('pw ' + lid); U.id = sq.prepare(`SELECT id FROM users WHERE lid=?`).get(lid).id; U.nm = nm; return U; }
+// 판 18: 교육 관리대장 — 과정 관리 권한 · 대상(직군) · 만료일 계산 · 상태(유효 · 임박 · 만료 · 미이수) · 일괄 등록 · 본인 신고 → 확인 · 범위. 실행: node tests/gapi_trn.mjs
+const AD = await mkUser('ad', '관리자', '경영지원팀', 'A'), TR = await mkUser('tr', '교육 담당', '인사팀'), A = await mkUser('ua', '직원 가', '영업기획팀'), C = await mkUser('uc', '객실 승무원', '객실승무팀'), B = await mkUser('ub', '직원 나', '재무팀');
+await call(AD, 'POST', 'acl', { sys: 'trn', lvl: 3, wk: 'u', who: TR.id, scope: 'all' }); await call(AD, 'POST', 'hr/emp', { uid: C.id, job: 'cc' });
+sq.prepare(`INSERT INTO hr_emp(uid, job, u) VALUES(?, 'cc', 0) ON CONFLICT(uid) DO UPDATE SET job='cc'`).run(C.id);
+const ymd = d => new Date(Date.now() + 9 * 3600e3 + d * 864e5).toISOString().slice(0, 10);
+{ const [s1] = await call(A, 'POST', 'trn/courses', { nm: 'x' }), [s2, r2] = await call(TR, 'POST', 'trn/courses', { nm: '보안 교육', cat: 'safety', valid_m: 12, hours: 4 }), [s3, r3] = await call(AD, 'POST', 'trn/courses', { nm: '비상 탈출 훈련', cat: 'qual', valid_m: 12, tgt: { jobs: ['cc'] } }), [s4] = await call(AD, 'POST', 'trn/courses', { nm: '보안 교육' }), [s5] = await call(AD, 'POST', 'trn/courses', { nm: 'y', tgt: { jobs: [] } }), [s6] = await call(AD, 'POST', 'trn/courses', { nm: 'z', valid_m: 200 });
+  globalThis.SEC = r2.id; globalThis.EMR = r3.id; ck(s1 === 403 && s2 === 200 && s3 === 200 && s4 === 400 && s5 === 400 && s6 === 400, '과정 관리: 관리자 · 전사 교육 담당만 · 이름 중복 · 대상 · 유효 기간 검사', [s1, s2, s3, s4, s5, s6]); }
+{ const [, ma] = await call(A, 'GET', 'trn/my'), [, mc] = await call(C, 'GET', 'trn/my');
+  ck(ma.req.length === 1 && ma.req[0].st === 'none' && mc.req.length === 2 && ma.can.ledger === 0, '대상: 전 직원 과정 + 객실 승무원만 비상 탈출', [ma.req.map(x => x.nm), mc.req.map(x => x.nm)]); }
+{ const [s1] = await call(A, 'POST', 'trn/recs', { course: SEC, d: ymd(-10), uids: [B.id] }), [s2, r2] = await call(TR, 'POST', 'trn/recs', { course: SEC, d: ymd(-340), uids: [A.id, B.id, C.id] }), [s3] = await call(TR, 'POST', 'trn/recs', { course: SEC, d: ymd(3), uids: [A.id] }), [s4] = await call(TR, 'POST', 'trn/recs', { course: EMR, d: ymd(-400), uids: [C.id] });
+  const [, ma] = await call(A, 'GET', 'trn/my'), [, mc] = await call(C, 'GET', 'trn/my'), sec = mc.req.find(x => x.id === SEC), emr = mc.req.find(x => x.id === EMR);
+  ck(s1 === 403 && s2 === 200 && r2.n === 3 && s3 === 400 && s4 === 200 && ma.req[0].st === 'soon' && sec.st === 'soon' && emr.st === 'exp' && sec.exp > sec.d, '이수 등록: 담당만 · 여러 명 한 번에 · 미래 날짜 거절 · 만료일 = 이수일 + 12개월 · 임박(60일) · 만료', [s1, s2, s3, s4, ma.req[0], emr]); }
+{ const [s1, r1] = await call(B, 'POST', 'trn/recs', { course: SEC, d: ymd(-2), note: '외부 교육' }), [, l] = await call(TR, 'GET', 'trn/ledger'), [, mb0] = await call(B, 'GET', 'trn/my');
+  const pid = l.pend[0] && l.pend[0].id, [o1] = await call(A, 'POST', `trn/recs/${pid}/ok`), [o2] = await call(TR, 'POST', `trn/recs/${pid}/ok`), [, mb] = await call(B, 'GET', 'trn/my');
+  ck(s1 === 200 && r1.st === 'req' && l.pend.length === 1 && mb0.req[0].st === 'soon' && o1 === 404 && o2 === 200 && mb.req[0].st === 'ok', '본인 신고: 확인 대기(상태에 반영 안 됨) → 담당 확인 후 유효', [s1, r1, l.pend, o1, o2, mb.req[0]]); }
+{ const [s1] = await call(A, 'GET', 'trn/ledger'), [, l] = await call(TR, 'GET', 'trn/ledger'), rc = l.rows.find(x => x.uid === C.id), ra = l.rows.find(x => x.uid === A.id);
+  ck(s1 === 403 && l.rows.length >= 5 && rc.c[EMR].st === 'exp' && !ra.c[EMR] && ra.c[SEC].st === 'soon', '대장: 담당만 · 사람 × 과정(대상 아닌 과정은 비움)', [s1, rc, ra]); }
+{ const [, my] = await call(A, 'GET', 'trn/my'), rid0 = my.recs[0].id, [d1] = await call(B, 'POST', `trn/recs/${rid0}/del`), [d2] = await call(TR, 'POST', `trn/recs/${rid0}/del`), [, my2] = await call(A, 'GET', 'trn/my');
+  ck(d1 === 404 && d2 === 200 && my2.req[0].st === 'none', '삭제: 담당만 · 삭제하면 미이수로', [d1, d2]); }
+console.log(`\n${OKN}건 통과, ${BAD.length}건 실패`); fs.unlinkSync(tmp); if (BAD.length) { console.log(BAD.join('\n')); process.exit(1); }

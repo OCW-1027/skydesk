@@ -151,7 +151,11 @@ const SCHEMA17B = [   // 판 18: 설문 — 대상(전 직원 · 부서 · 개�
   `CREATE INDEX IF NOT EXISTS sv_ans_s ON sv_ans(sv)`,
   /* 판 18: 제증명 — 신청 → 인사 담당(hr 3) 확인 → 발급(발급 번호 · 내용 지문). 발급 때의 인사 정보를 그대로 남김(나중에 발령이 바뀌어도 증명서는 그대로) */
   `CREATE TABLE IF NOT EXISTS cert_reqs(id TEXT PRIMARY KEY, uid TEXT, kind TEXT, purpose TEXT DEFAULT '', sub TEXT DEFAULT '', st TEXT DEFAULT 'req', no TEXT DEFAULT '', hash TEXT DEFAULT '', data TEXT DEFAULT '{}', by_uid TEXT DEFAULT '', memo TEXT DEFAULT '', prints INTEGER DEFAULT 0, t INTEGER, dec_t INTEGER DEFAULT 0, demo INTEGER DEFAULT 0)`,
-  `CREATE INDEX IF NOT EXISTS cert_u ON cert_reqs(uid, t)`
+  `CREATE INDEX IF NOT EXISTS cert_u ON cert_reqs(uid, t)`,
+  /* 판 18: 교육 관리대장 — 과정(유효 개월 · 대상 직군 · 부서) · 이수 기록(이수일 → 만료일). 본인 신고(외부 교육)는 확인 대기 → 교육 담당(trn 3)이 확인 */
+  `CREATE TABLE IF NOT EXISTS trn_courses(id TEXT PRIMARY KEY, nm TEXT, cat TEXT DEFAULT 'job', valid_m INTEGER DEFAULT 0, tgt TEXT DEFAULT '{"all":1}', hours REAL DEFAULT 0, prov TEXT DEFAULT '', law TEXT DEFAULT '', ord INTEGER DEFAULT 0, del INTEGER DEFAULT 0, u INTEGER, demo INTEGER DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS trn_recs(id TEXT PRIMARY KEY, uid TEXT, course TEXT, d TEXT, exp TEXT DEFAULT '', hours REAL DEFAULT 0, res TEXT DEFAULT 'pass', note TEXT DEFAULT '', st TEXT DEFAULT 'ok', by_uid TEXT DEFAULT '', t INTEGER, del INTEGER DEFAULT 0, demo INTEGER DEFAULT 0)`,
+  `CREATE INDEX IF NOT EXISTS trn_recs_u ON trn_recs(uid, course, d)`
 ];
 const BRD_DEF = [['b_notice', '전사 공지', 'notice', 'adm'], ['b_safety', '안전 · 보안 공지', 'notice', 'adm'], ['b_dept', '부서 게시판', 'dept', 'all'], ['b_event', '경조사', 'free', 'all'], ['b_free', '자유 게시판', 'free', 'all']];
 async function schema(db) {
@@ -233,7 +237,8 @@ async function handle(req, env, ctx) {
   if (p0 === 'res') return resApi(R);   // 판 15: 자원 예약
   if (p0 === 'ctr') return ctrApi(R);   // 판 16: 계약 · 전자서명
   if (p0 === 'sv') return svApi(R);   // 판 18: 설문
-  if (p0 === 'cert') return certApi(R);   // 판 18: 제증명   // 판 18: 설문
+  if (p0 === 'cert') return certApi(R);   // 판 18: 제증명
+  if (p0 === 'trn') return trnApi(R);   // 판 18: 교육 관리대장   // 판 18: 제증명   // 판 18: 설문
   if (p0 === 'brd') return brdApi(R);   // 판 18: 게시판   // 판 16: 계약 · 전자서명
   if (p0 === 'sync' && m === 'GET') return sync(R);
   if (p0 === 'chans') {
@@ -779,6 +784,15 @@ async function seedHR(R, o) {
   /* 6-6. 제증명(판 18): 회사 정보가 비어 있을 때만 가상 회사 정보를 넣음(빼기에서 함께 지움) · 대기 신청 2건 */
   { const co = await db.prepare(`SELECT v FROM settings WHERE k='co_nm'`).first(); if (!co || !co.v) [['co_nm', '(가상) 벨라에어 주식회사'], ['co_ceo', '(가상) 한승원'], ['co_addr', '(가상) 서울특별시 강서구 공항대로 000'], ['co_tel', '02-000-0000'], ['co_demo', '1']].forEach(([k, v]) => q.push(db.prepare(`INSERT INTO settings(k, v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).bind(k, v)));
     [['ce1', 'P03', 'emp', '은행 제출(대출)', '(가상) 하늘은행'], ['ce2', 'P29', 'career', '비자 신청', '(가상) 주한 일본대사관']].forEach(([id, by, kind, pur, sub], i) => q.push(db.prepare(`INSERT INTO cert_reqs(id, uid, kind, purpose, sub, st, t, demo) VALUES(?,?,?,?,?,'req',?,1) ON CONFLICT(id) DO NOTHING`).bind('demo_' + id, B(by), kind, pur, sub, t0 - (i + 1) * 5 * H))); }
+  /* 6-7. 교육 관리대장(판 18): 과정 9개 + 가상 직원 이수 기록(일부 만료 · 임박 · 미이수) */
+  { const td = new Date(t0 + KST).toISOString().slice(0, 10), addD = n => new Date(Date.parse(td + 'T00:00:00Z') + n * D).toISOString().slice(0, 10);
+    const CS = [['tc_sec', '정기 항공 보안 교육', 'safety', 12, { all: 1 }, 4, '항공보안법'], ['tc_safe', '안전관리시스템(SMS) 교육', 'safety', 24, { all: 1 }, 4, '항공안전법'], ['tc_harass', '직장 내 성희롱 예방 교육', 'law', 12, { all: 1 }, 1, '남녀고용평등법'], ['tc_priv', '개인정보 보호 교육', 'law', 12, { all: 1 }, 1, '개인정보 보호법'],
+      ['tc_dg', '위험물 취급 교육', 'qual', 24, { jobs: ['gs', 'cc', 'fc'] }, 8, '항공안전법'], ['tc_emer', '비상 탈출 · 비상 장비 정기 훈련', 'qual', 12, { jobs: ['cc', 'fc'] }, 8, '운항규정'], ['tc_crm', 'CRM(승무원 자원 관리)', 'qual', 12, { jobs: ['fc', 'cc'] }, 4, '운항규정'], ['tc_mxhf', '정비 인적 요인 교육', 'qual', 24, { jobs: ['mx'] }, 4, '정비규정'], ['tc_ramp', '램프 안전 · 지상 조업 안전', 'qual', 12, { jobs: ['gs'] }, 4, '지상조업 안전 기준']];
+    CS.forEach(([id, nm, cat, vm, tg, h, law], i) => q.push(db.prepare(`INSERT INTO trn_courses(id, nm, cat, valid_m, tgt, hours, prov, law, ord, u, demo) VALUES(?,?,?,?,?,?,?,?,?,?,1) ON CONFLICT(id) DO NOTHING`).bind('demo_' + id, nm, cat, vm, JSON.stringify(tg), h, '사내 교육원', law, i * 10, t0)));
+    let n = 0; o.DEMO.forEach(([id], k) => CS.forEach(([cid, , , vm, tg]) => { const j = JOB(id); if (!(tg.all || (tg.jobs || []).includes(j))) return; const h = (k * 7 + cid.length * 3) % 23; if (h === 0) return;   // 일부는 미이수
+      const ago = h === 1 ? vm * 30 + 20 : h === 2 ? vm * 30 - 30 : 30 + (h * 13) % Math.max(31, vm * 30 - 90), d = addD(-ago); n++;
+      q.push(db.prepare(`INSERT INTO trn_recs(id, uid, course, d, exp, hours, res, note, st, by_uid, t, demo) VALUES(?,?,?,?,?,?,'pass','',?,?,?,1) ON CONFLICT(id) DO NOTHING`).bind(`demo_tr_${id}_${cid}`, B(id), 'demo_' + cid, d, vm ? trnAdd(d, vm) : '', 4, 'ok', B('P18'), t0 - ago * D)); }));
+    q.push(db.prepare(`INSERT INTO trn_recs(id, uid, course, d, exp, hours, res, note, st, by_uid, t, demo) VALUES(?,?,?,?,?,?,'pass',?,'req',?,?,1) ON CONFLICT(id) DO NOTHING`).bind('demo_tr_req1', B('P05'), 'demo_tc_priv', addD(-3), trnAdd(addD(-3), 12), 1, '외부 온라인 교육 수료증 첨부 예정', B('P05'), t0 - 3 * D)); }
   /* 7. 권한: 가상 직원에게 시연용 권한(인사팀 과장 = 인사 · 근태 · 급여 작성, 경영지원본부장 = 급여 책임, 운항관리사 = 승무원 스케줄) */
   [['hr', 3, 'P18'], ['att', 4, 'P18'], ['pay', 3, 'P18'], ['pay', 4, 'P22'], ['crew', 3, 'P05'], ['crew', 4, 'P04'], ['doc', 3, 'P18']].forEach(([sys, lvl, x]) => q.push(db.prepare(`INSERT INTO acl(id, sys, lvl, wk, who, scope, depts, by_uid, ok_uid, t, u) VALUES(?,?,?,'u',?,'all','',?,?,?,?) ON CONFLICT(sys, wk, who) DO NOTHING`).bind('demo_' + rid('ac', 6), sys, lvl, B(x), me.id, me.id, t0, t0)));
   await run();
@@ -792,6 +806,7 @@ async function unseedHR(db) {
     db.prepare(`DELETE FROM hr_moves WHERE uid IN ${DU} OR ${dd('id')}`), db.prepare(`DELETE FROM hr_emp WHERE uid IN ${DU}`),
     db.prepare(`DELETE FROM ctr_steps WHERE ${dd('doc')}`), db.prepare(`DELETE FROM ctr_cc WHERE ${dd('doc')}`), db.prepare(`DELETE FROM ctr_log WHERE ${dd('doc')}`), db.prepare(`DELETE FROM ctr_docs WHERE ${dd('id')}`),
     db.prepare(`DELETE FROM res_books WHERE ${dd('item')} OR uid IN ${DU}`), db.prepare(`DELETE FROM res_items WHERE ${dd('id')}`),
+    db.prepare(`DELETE FROM trn_recs WHERE demo=1 OR uid IN ${DU}`), db.prepare(`DELETE FROM trn_courses WHERE demo=1 AND id NOT IN (SELECT course FROM trn_recs)`),
     db.prepare(`DELETE FROM cert_reqs WHERE demo=1 OR uid IN ${DU}`), db.prepare(`DELETE FROM settings WHERE k IN ('co_nm','co_ceo','co_addr','co_tel') AND (SELECT v FROM settings WHERE k='co_demo')='1'`), db.prepare(`DELETE FROM settings WHERE k='co_demo'`),
     db.prepare(`DELETE FROM sv_ans WHERE ${dd('sv')} OR (uid<>'' AND uid IN ${DU})`), db.prepare(`DELETE FROM sv_done WHERE ${dd('sv')} OR uid IN ${DU}`), db.prepare(`DELETE FROM sv_surveys WHERE ${dd('id')}`),
     db.prepare(`DELETE FROM brd_cmts WHERE ${dd('post')} OR uid IN ${DU}`), db.prepare(`DELETE FROM brd_likes WHERE ${dd('post')} OR uid IN ${DU}`), db.prepare(`DELETE FROM brd_reads WHERE ${dd('post')} OR uid IN ${DU}`), db.prepare(`DELETE FROM gw_blobs WHERE fid IN (SELECT id FROM gw_files WHERE substr(own,1,9)='brd:demo_')`), db.prepare(`DELETE FROM gw_files WHERE substr(own,1,9)='brd:demo_'`), db.prepare(`DELETE FROM brd_posts WHERE ${dd('id')}`),
@@ -3186,6 +3201,66 @@ async function certApi(R) {
     const d = { no, kind: x.kind, nm: tu.nm, eno: e.eno || '', dept: tu.dept || '', ttl: tu.ttl || '', join_d: e.join_d, leave_d: e.leave_d || '', purpose: x.purpose, sub: x.sub, issued: td, co_nm: co.co_nm, co_ceo: co.co_ceo, co_addr: co.co_addr, co_tel: co.co_tel, hist };
     const h = await sha(certCanon(d)), r = await db.prepare(`UPDATE cert_reqs SET st='ok', no=?, hash=?, data=?, by_uid=?, dec_t=? WHERE id=? AND st='req'`).bind(no, h, JSON.stringify(d), u.id, t, x.id).run();
     if (!r.meta.changes) return E('이미 처리된 신청입니다.', 409); await audit(R, 'cert_ok', no); return J({ ok: true, no });
+  }
+  return NF();
+}
+
+/* ══════════ 판 18: 교육 관리대장 ══════════
+   과정: cat law(법정 의무) · safety(안전 · 보안) · job(직무) · qual(자격 · 정기 훈련), valid_m = 유효 개월(0 = 한 번 이수로 끝), tgt = {all:1} 또는 {jobs:[], depts:[]}.
+   상태: ok(유효) · soon(만료 60일 이내) · exp(만료) · none(대상인데 이수 기록 없음). 최신 「합격 · 확인됨」 기록 기준.
+   권한: 본인 기록은 누구나 열람(ACL_SELF trn), 대장 열람 trn 2, 이수 등록 · 확인 · 삭제 trn 3(범위 안), 과정 관리는 관리자 또는 trn 3 전사 범위 */
+const TRN_CAT = { law: '법정 의무', safety: '안전 · 보안', job: '직무', qual: '자격 · 정기 훈련' };
+const trnAdd = (d, m) => { if (!m) return ''; const [y, mo, dd] = d.split('-').map(Number), x = new Date(Date.UTC(y, mo - 1 + m, dd)); if (x.getUTCDate() !== dd) x.setUTCDate(0); return x.toISOString().slice(0, 10); };
+const trnTgt = (c, x) => { const g = jp(c.tgt, { all: 1 }); return g.all || (g.jobs || []).includes(x.job || 'gen') || (g.depts || []).includes(x.dept || ''); };
+function trnSt(c, recs, td, soon) { const r = recs.filter(y => y.course === c.id && y.st === 'ok' && y.res === 'pass' && !y.del).sort((a, b) => a.d < b.d ? 1 : -1)[0]; if (!r) return { st: 'none' };
+  return { st: !r.exp ? 'ok' : r.exp < td ? 'exp' : r.exp <= soon ? 'soon' : 'ok', d: r.d, exp: r.exp, rid: r.id }; }
+async function trnApi(R) {
+  const p = R.path, m = R.m, db = R.db, u = R.me, b = R.body || {}, q = R.url.searchParams, t = now(), adm = u.role === 'A' || !!u.mk, G = await aclOf(db, u, 'trn'), top = aclTop(G);
+  const td = await today(db), soon = (() => { const x = new Date(Date.parse(td + 'T00:00:00Z') + 60 * 864e5); return x.toISOString().slice(0, 10); })(), mgr = adm || (top.lvl >= 3 && top.scope === 'all');
+  const courses = async () => ((await db.prepare(`SELECT * FROM trn_courses WHERE del=0 ORDER BY ord, nm`).all()).results || []);
+  const cOut = c => ({ id: c.id, nm: c.nm, cat: c.cat, valid_m: c.valid_m, tgt: jp(c.tgt, { all: 1 }), hours: c.hours, prov: c.prov, law: c.law, ord: c.ord });
+  const people = async () => ((await db.prepare(`SELECT x.id, x.nm, x.dept, x.hq, x.ttl, COALESCE(e.job,'gen') AS job FROM users x LEFT JOIN hr_emp e ON e.uid=x.id WHERE x.del=0 AND (x.bot=0 OR x.demo=1) ORDER BY x.hq, x.dept, x.nm`).all()).results || []);
+  if (p[1] === 'my' && m === 'GET') {
+    const me = (await people()).find(x => x.id === u.id) || { id: u.id, job: 'gen', dept: u.dept }, C = await courses(), recs = (await db.prepare(`SELECT * FROM trn_recs WHERE uid=? AND del=0 ORDER BY d DESC`).bind(u.id).all()).results || [];
+    return J({ ok: true, req: C.filter(c => trnTgt(c, me)).map(c => Object.assign(cOut(c), trnSt(c, recs, td, soon))), recs: recs.map(r => ({ id: r.id, course: r.course, cnm: (C.find(c => c.id === r.course) || {}).nm || '(삭제된 과정)', d: r.d, exp: r.exp, hours: r.hours, res: r.res, note: r.note, st: r.st })), courses: C.map(cOut), can: { ledger: top.lvl >= 2 ? 1 : 0, edit: top.lvl >= 3 ? 1 : 0, mgr: mgr ? 1 : 0 } });
+  }
+  if (p[1] === 'courses') {
+    if (m === 'GET') return J({ ok: true, rows: (await courses()).map(cOut), cats: TRN_CAT });
+    if (m !== 'POST' || !mgr) return E('과정 관리는 관리자 또는 전사 교육 담당만 할 수 있습니다.', 403);
+    if (p[2] && p[3] === 'del') { const r = await db.prepare(`UPDATE trn_courses SET del=1, u=? WHERE id=? AND del=0`).bind(t, p[2]).run(); if (!r.meta.changes) return NF(); await audit(R, 'trn_course_del', p[2]); return J({ ok: true }); }
+    const nm = str(b.nm, 60); if (!nm) return E('과정 이름을 입력해 주세요.'); const cat = TRN_CAT[b.cat] ? b.cat : 'job', vm = parseInt(b.valid_m, 10) || 0; if (vm < 0 || vm > 120) return E('유효 기간은 0 ~ 120개월로 입력해 주세요.');
+    const g = b.tgt && !b.tgt.all ? { jobs: (Array.isArray(b.tgt.jobs) ? b.tgt.jobs : []).filter(j => HR_JOB.includes(j)), depts: (Array.isArray(b.tgt.depts) ? b.tgt.depts : []).map(x => str(x, 40)).filter(Boolean).slice(0, 60) } : { all: 1 };
+    if (!g.all && !g.jobs.length && !g.depts.length) return E('대상 직군이나 부서를 한 가지 이상 지정해 주세요.');
+    const cur = b.id ? await db.prepare(`SELECT id FROM trn_courses WHERE id=? AND del=0`).bind(str(b.id, 40)).first() : null; if (b.id && !cur) return NF();
+    if (await db.prepare(`SELECT 1 AS x FROM trn_courses WHERE del=0 AND nm=? AND id<>?`).bind(nm, cur ? cur.id : '').first()) return E('같은 이름의 과정이 있습니다.');
+    const id = cur ? cur.id : rid('tc'), hours = Math.max(0, Math.min(999, +b.hours || 0));
+    await db.prepare(`INSERT INTO trn_courses(id, nm, cat, valid_m, tgt, hours, prov, law, ord, u) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET nm=excluded.nm, cat=excluded.cat, valid_m=excluded.valid_m, tgt=excluded.tgt, hours=excluded.hours, prov=excluded.prov, law=excluded.law, ord=excluded.ord, u=excluded.u`)
+      .bind(id, nm, cat, vm, JSON.stringify(g), hours, str(b.prov, 60), str(b.law, 80), Math.max(0, Math.min(999, parseInt(b.ord, 10) || 0)), t).run();
+    await audit(R, 'trn_course', nm); return J({ ok: true, id });
+  }
+  if (p[1] === 'ledger' && m === 'GET') {   // 대장: 범위 안 사람 × 과정 상태
+    if (top.lvl < 2) return E('교육 관리대장은 교육 담당(열람 권한)만 볼 수 있습니다.', 403);
+    const C = await courses(), P = (await people()).filter(x => aclCan(G, u, 2, x)), ids = new Set(P.map(x => x.id));
+    const recs = ((await db.prepare(`SELECT * FROM trn_recs WHERE del=0`).all()).results || []).filter(r => ids.has(r.uid)), by = {}; recs.forEach(r => (by[r.uid] = by[r.uid] || []).push(r));
+    const rows = P.map(x => ({ uid: x.id, nm: x.nm, dept: x.dept || '', hq: x.hq || '', ttl: x.ttl || '', job: x.job, c: Object.fromEntries(C.filter(c => trnTgt(c, x)).map(c => [c.id, trnSt(c, by[x.id] || [], td, soon)])) }));
+    const pend = recs.filter(r => r.st === 'req').map(r => ({ id: r.id, uid: r.uid, course: r.course, d: r.d, hours: r.hours, note: r.note, t: r.t }));
+    return J({ ok: true, courses: C.map(cOut), rows, pend, td, can: { edit: top.lvl >= 3 ? 1 : 0, mgr: mgr ? 1 : 0 } });
+  }
+  if (p[1] === 'recs' && !p[2] && m === 'POST') {   // 이수 등록(여러 명 한 번에) 또는 본인 신고
+    const c = await db.prepare(`SELECT * FROM trn_courses WHERE id=? AND del=0`).bind(str(b.course, 40)).first(); if (!c) return E('과정을 선택해 주세요.');
+    const d = str(b.d, 10); if (!dOk(d) || d > td) return E('이수일은 오늘 이전 날짜로 입력해 주세요.'); const res = b.res === 'fail' ? 'fail' : 'pass', hours = Math.max(0, Math.min(999, b.hours == null ? c.hours : +b.hours || 0)), note = str(b.note, 200);
+    const uids = [...new Set((Array.isArray(b.uids) ? b.uids : [u.id]).map(x => str(x, 40)).filter(Boolean))].slice(0, 300); if (!uids.length) return E('대상자를 선택해 주세요.');
+    const self = uids.length === 1 && uids[0] === u.id && top.lvl < 3; const P = await people(), st = [];
+    for (const id of uids) { const x = P.find(y => y.id === id); if (!x) return E('대상자를 찾을 수 없습니다.'); if (!self && !aclCan(G, u, 3, x)) return E(`${x.nm}님의 교육 기록을 등록할 권한이 없습니다.`, 403);
+      st.push(db.prepare(`INSERT INTO trn_recs(id, uid, course, d, exp, hours, res, note, st, by_uid, t) VALUES(?,?,?,?,?,?,?,?,?,?,?)`).bind(rid('tr'), id, c.id, d, res === 'pass' ? trnAdd(d, c.valid_m) : '', hours, res, note, self ? 'req' : 'ok', u.id, t)); }
+    await db.batch(st); await audit(R, self ? 'trn_self' : 'trn_rec', `${c.nm} ${uids.length}명 ${d}`); return J({ ok: true, n: uids.length, st: self ? 'req' : 'ok' });
+  }
+  if (p[1] === 'recs' && p[2] && m === 'POST') {
+    const r = await db.prepare(`SELECT * FROM trn_recs WHERE id=? AND del=0`).bind(p[2]).first(); if (!r) return NF(); const x = (await people()).find(y => y.id === r.uid); if (!x) return NF();
+    const own = r.uid === u.id && r.st === 'req';
+    if (p[3] === 'del') { if (!own && !aclCan(G, u, 3, x)) return NF(); await db.prepare(`UPDATE trn_recs SET del=1 WHERE id=?`).bind(r.id).run(); await audit(R, 'trn_del', r.id); return J({ ok: true }); }
+    if (p[3] === 'ok' || p[3] === 'rej') { if (!aclCan(G, u, 3, x)) return NF(); if (r.st !== 'req') return E('확인 대기 중인 기록이 아닙니다.', 409); if (r.uid === u.id && !adm) return E('본인 신고는 다른 담당자가 확인해야 합니다.', 403);
+      await db.prepare(`UPDATE trn_recs SET st=?, by_uid=?, note=CASE WHEN ?='' THEN note ELSE ? END WHERE id=? AND st='req'`).bind(p[3] === 'ok' ? 'ok' : 'rej', u.id, str(b.memo, 200), str(b.memo, 200), r.id).run(); await audit(R, 'trn_' + p[3], r.id); return J({ ok: true }); }
   }
   return NF();
 }

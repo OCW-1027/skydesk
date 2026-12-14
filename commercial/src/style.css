@@ -2836,3 +2836,15 @@ button.ogc{font:inherit;color:inherit;text-align:left;cursor:pointer}button.ogc:
 .hmcard{display:flex;flex-direction:column;gap:12px}.hmcard .mysec{border:1px solid #eef2f6}.hmdp{margin:-4px 0 8px}
 @media (max-width:900px){.hmlay{grid-template-columns:1fr}.hmrows{max-height:40vh}}
 .mysec .mytbl td{text-align:left}.mysec .mytbl td:first-child,.mysec .mytbl td:nth-child(2){white-space:nowrap}
+/* 3.46.2 E-HR 교육 관리대장 */
+.gwpill.tn-ok{background:#dcfce7;color:#166534}.gwpill.tn-soon{background:#fef3c7;color:#92400e}.gwpill.tn-exp{background:#fee2e2;color:#991b1b}.gwpill.tn-none{background:#f1f5f9;color:#475569}
+.tnsum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px;max-width:640px}.tnsum div{border-radius:10px;padding:10px;text-align:center;background:#f8fafc}.tnsum small{display:block;font-size:12px;color:#64748b}.tnsum b{font-size:24px}
+.tnsum .tn-soon b{color:#b45309}.tnsum .tn-exp b,.tnsum .tn-none b{color:#b91c1c}.tnsum .tn-ok b{color:#15803d}
+.tnrow{cursor:default}.tnrow:hover{background:none}.tnact{display:flex;gap:6px}
+.tntbl{width:100%;border-collapse:collapse;background:#fff;border:1px solid #e2e8f0;border-radius:10px;font-size:13px;margin-top:6px}.tntbl th{font-size:12px;color:#64748b;font-weight:600;text-align:center;padding:8px;border-bottom:1px solid #e2e8f0;white-space:nowrap}
+.tntbl td{padding:8px;border-bottom:1px solid #f1f5f9;text-align:center;font-variant-numeric:tabular-nums}.tntbl td:first-child{text-align:left}.tntbl td.w{color:#b45309;font-weight:700}.tntbl td.e{color:#b91c1c;font-weight:700}
+.tnlink{all:unset;cursor:pointer;display:flex;flex-direction:column}.tnlink b{color:#1d4ed8}.tnlink small{color:#64748b;font-size:12px}.tnlink:focus-visible{outline:2px solid #2563eb}
+.tnrate{display:inline-block;width:60px;height:8px;background:#e2e8f0;border-radius:4px;overflow:hidden;margin-right:6px;vertical-align:middle}.tnrate i{display:block;height:100%;background:#22c55e}
+.tnh{margin:0 0 8px;font-size:17px}.tnh small{font-weight:400;margin-left:6px}.tnbulk{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin:10px 0;padding:10px;background:#f8fafc;border-radius:10px}.tnbulk .rqfld input{width:140px}.tnbulk .btn{white-space:nowrap}
+@media (max-width:700px){.tnsum{grid-template-columns:repeat(2,1fr)}.tntbl thead{display:none}.tntbl tr{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid #eef2f6;padding:6px 0}.tntbl td{border:0;padding:3px 6px;font-size:12px}.tntbl td:first-child{grid-column:1/4}.tntbl td:nth-child(2)::before{content:'대상 '}.tntbl td:nth-child(3)::before{content:'유효 '}.tntbl td:nth-child(4)::before{content:'임박 '}.tntbl td:nth-child(5)::before{content:'만료 '}.tntbl td:nth-child(6)::before{content:'미이수 '}}
+#tnMain{padding:4px 14px 14px}#fmMain{padding:4px 14px 14px}#ceMain>.ctform,#ceMain>.gwempty{padding:4px 14px}

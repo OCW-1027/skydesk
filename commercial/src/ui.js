@@ -650,8 +650,8 @@ function renderTrash(){if(!$('trTbl'))return;const xs=trashList();$('trCount').t
 function runThin(manual){const r=thinSales(today());u().thinAt=today();if(r.removed)dirty();renderDataState();if(manual)$('thinMsg').textContent=r.removed?`오래된 기준일 기록 ${r.removed.toLocaleString()}건을 정리했습니다. 남은 기록 ${r.kept.toLocaleString()}건.`:'정리할 기록이 없습니다.';return r;}
 
 /* ── 작업 화면 탭 · 오른쪽 패널 · 보기 설정 ── */
-const PG={chart:'pgChart',todo:'pTodo',sched:'pSched',fleet:'pFleet',stn:'pStn',srp:'pSrp',skp:'pSkp',rtk:'pRtk',sft:'pSft',kpi:'pKpi',bud:'pBud',cfg:'pgCfg',itg:'pItg',adm:'pAdm',msg:'pgMsg',net:'pNet',slot:'pSlot',mkt:'pMkt',sup:'pSup',gpl:'pGpl',fare:'pFare',live:'pLive',gw:'pGw',wk:'pWk',rq:'pRq',gd:'pGd',og:'pOg',rs:'pRs',ct:'pCt',acl:'pAcl',bd:'pBd',fm:'pFm',sv:'pSy',my:'pMy',cert:'pCert',att:'pAtt',hrm:'pHrm'};
-const GRP={home:['todo'],msg:['msg'],wk:['wk','rq','bd','sv','gd','ct','rs','og'],hr:['my','att','cert','hrm'],sal:['dash','entry','fare','gpl'],pln:['net','slot','mkt','sup'],ops:['chart','live'],tra:['stn','srp','skp','rtk','sft'],mgt:['kpi','bud'],ref:['sched','fleet','cfg','itg','adm','acl','fm']},gLast={};const grpOf=t=>{for(const g in GRP)if(GRP[g].includes(t))return g;return 'sal';},curPage=()=>!$('entry').hidden?'entry':!$('dash').hidden?'dash':curTab;let curTab='chart',lastSelD=null;
+const PG={chart:'pgChart',todo:'pTodo',sched:'pSched',fleet:'pFleet',stn:'pStn',srp:'pSrp',skp:'pSkp',rtk:'pRtk',sft:'pSft',kpi:'pKpi',bud:'pBud',cfg:'pgCfg',itg:'pItg',adm:'pAdm',msg:'pgMsg',net:'pNet',slot:'pSlot',mkt:'pMkt',sup:'pSup',gpl:'pGpl',fare:'pFare',live:'pLive',gw:'pGw',wk:'pWk',rq:'pRq',gd:'pGd',og:'pOg',rs:'pRs',ct:'pCt',acl:'pAcl',bd:'pBd',fm:'pFm',sv:'pSy',my:'pMy',cert:'pCert',att:'pAtt',hrm:'pHrm',trn:'pTrn'};
+const GRP={home:['todo'],msg:['msg'],wk:['wk','rq','bd','sv','gd','ct','rs','og'],hr:['my','att','trn','cert','hrm'],sal:['dash','entry','fare','gpl'],pln:['net','slot','mkt','sup'],ops:['chart','live'],tra:['stn','srp','skp','rtk','sft'],mgt:['kpi','bud'],ref:['sched','fleet','cfg','itg','adm','acl','fm']},gLast={};const grpOf=t=>{for(const g in GRP)if(GRP[g].includes(t))return g;return 'sal';},curPage=()=>!$('entry').hidden?'entry':!$('dash').hidden?'dash':curTab;let curTab='chart',lastSelD=null;
 function showPage(t){for(const k in PG)$(PG[k]).hidden=k!==t;}
 function go(t){
   if(POP&&popNo(t)&&POPDONE){popMain(t);return;}
@@ -700,6 +700,7 @@ function go(t){
     else if(t==='cert')ceOpen();
     else if(t==='att')atOpen();
     else if(t==='hrm')hmOpen();
+    else if(t==='trn')tnOpen();
     else if(t==='wk')gwOpen();
     else if(t==='rq')rqOpen();}
   syncTabs();histPush('');}
@@ -995,7 +996,7 @@ async function init(){
 /* 3.44.0: 화면 분리(여러 모니터) — 원래 창의 「새 창」 단추로 지금 화면만 새 창에. 같은 화면은 같은 창 하나(이름 sdpop_<화면>)로 다시 앞으로 */
 function popCur(){return !$('entry').hidden?'entry':!$('dash').hidden?'dash':curTab;}
 /* 3.46.0: 그룹웨어 화면 이름 · 「지금 보고 있는 것」(문서함 · 문서 · 계약 · 사규 쪽 · 예약 날짜 등)을 새 창에 그대로 */
-const PGWN={wk:'결재',rq:'기안',gd:'사규 · 매뉴얼',ct:'계약',rs:'자원 예약',bd:'게시판',sv:'설문',my:'내 정보',att:'근태',cert:'제증명',hrm:'인사 관리',og:'조직도',acl:'권한 관리',fm:'양식 관리',gw:'홈'},pgNm=t=>t==='entry'?'예약 입력':PGN[t]||PGWN[t]||t,POPSRV=new Set(['wk','rq','gd','ct','rs','og','acl','bd','fm','sv','my','cert','att','hrm']);
+const PGWN={wk:'결재',rq:'기안',gd:'사규 · 매뉴얼',ct:'계약',rs:'자원 예약',bd:'게시판',sv:'설문',my:'내 정보',att:'근태',cert:'제증명',hrm:'인사 관리',trn:'교육',og:'조직도',acl:'권한 관리',fm:'양식 관리',gw:'홈'},pgNm=t=>t==='entry'?'예약 입력':PGN[t]||PGWN[t]||t,POPSRV=new Set(['wk','rq','gd','ct','rs','og','acl','bd','fm','sv','my','cert','att','hrm','trn']);
 function popState(t){try{if(t==='wk')return {box:GW.box,sel:GW.sel||''};if(t==='ct')return {box:CT.box,doc:CT.view==='doc'&&CT.doc&&CT.doc.doc?CT.doc.doc.id:''};if(t==='gd')return {sp:GD.sp||'',sel:GD.sel||''};
   if(t==='rs')return {mode:RS.mode,sel:RS.sel||'',d:RS.d||0,view:RS.view};if(t==='og')return {sel:OG.sel||''};if(t==='sv')return {box:SY.box,id:SY.view==='doc'&&SY.cur?SY.cur.sv.id:''};if(t==='bd')return {sel:BD.sel||'',post:BD.view==='post'&&BD.post?BD.post.post.id:''};if(t==='acl')return {sys:AC.sys,view:AC.view,uid:AC.uid||''};}catch(e){}return null;}
 function popApply(t,s){if(!s||typeof s!=='object')return;const str=v=>typeof v==='string'&&v.length<80?v:'';try{
