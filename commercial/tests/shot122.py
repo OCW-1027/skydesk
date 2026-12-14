@@ -101,8 +101,9 @@ async def main():
         c2,q2,R2=await login('SD0001')
         await q2.evaluate("go('msg')");await q2.wait_for_timeout(800)
         w=await q2.evaluate("({gate:document.getElementById('mgGate').hidden,msg:(document.getElementById('gMsg')||{}).textContent||'',lid:(document.getElementById('gLid')||{}).value})")
-        ck(len(R2)==1,'S44-07 연결한 메이커는 자동 로그인 시도(1회)',len(R2))
-        ck(not w['gate'] and '자동 로그인이 되지 않았습니다' in w['msg'] and w['lid']=='SD0001','S44-09 비밀번호가 달라 거부되면 Garrula 화면에 안내 · ID 채움',w)
+        # 3.50.0 로그인 하나로: 시연 계정(메이커)의 비밀번호를 서버에 보내 보지 않음 — 서버 계정은 자기 ID · 비밀번호로만(옛 「연결 ID」 자동 로그인 폐지)
+        ck(len(R2)==0,'3.50.0 연결 ID가 있어도 메이커 비밀번호로 서버 로그인을 시도하지 않음',len(R2))
+        ck(not w['gate'] and w['lid']=='SD0001','3.50.0 Garrula 화면에는 서버 로그인 칸(ID 채움)',w)
         await c2.close()
         await b.close()
     finally:

@@ -1,0 +1,108 @@
+# 3.50.0 로그인 하나로 — 서버가 있는 사이트: 첫 관리자 만들기 · 서버 로그인 · 다른 기기에서도 같은 ID/비밀번호 · 새로 고침 자동 진입 · 계정 발급(임시 비밀번호 → 새 비밀번호) ·
+#   권한(사용 화면 · 매출) 서버 저장 · 바뀌면 바로 반영 · 비밀번호 초기화 → 다른 기기 로그인 끊김 · 시연 계정(메이커) 문 · 옛 계정 정리 · 오프라인 · 복구 열쇠 · 휴대폰
+import asyncio,json,os,re,subprocess,time,urllib.request,urllib.parse
+from playwright.async_api import async_playwright
+HERE=os.path.dirname(os.path.abspath(__file__));PORT=8836;URL=f'http://localhost:{PORT}/'
+PW_A='Admin-pass-2026';PW_B='Staff-pass-2026';PW_R='Recov-pass-2026';RKEY='test-recovery-key-0123456789'
+async def main():
+    bad=[];E=[]
+    def chk(c,m,x=None):
+        print(('ok   ' if c else 'FAIL ')+m+('' if c or x is None else ' '+json.dumps(x,ensure_ascii=False)[:700]))
+        if not c:bad.append(m)
+    srv=subprocess.Popen(['node',os.path.join(HERE,'gsrv.mjs')],env=dict(os.environ,PORT=str(PORT),G_RECOVERY=RKEY),stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1.5)
+    def get(pth):
+        with urllib.request.urlopen(f'http://localhost:{PORT}/api/g/'+pth) as r:return json.loads(r.read())
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch()
+            async def dev(w=1440,h=900,init=None):
+                cx=await b.new_context(viewport={'width':w,'height':h})
+                if init:await cx.add_init_script(init)
+                pg=await cx.new_page();pg.on('pageerror',lambda e:E.append(str(e)));pg.on('dialog',lambda d:asyncio.ensure_future(d.dismiss()));await pg.route(re.compile(r'https://.*'),lambda r:r.abort());await pg.goto(URL,wait_until='domcontentloaded')
+                await pg.wait_for_function("!document.getElementById('login').classList.contains('lgpre')||document.getElementById('login').hidden",timeout=180000);return cx,pg
+            vis=lambda pg:pg.evaluate("({hidden:document.getElementById('login').hidden,view:['setup','login','change','forgot','issued'].find(k=>!document.getElementById('lg_'+k).hidden)||'',msg:[...document.querySelectorAll('#login section:not([hidden]) .lgmsg')].map(x=>x.textContent).join(''),me:(document.getElementById('meNm')||{}).innerText||'',gon:!!(window.__g&&window.__g.GS.on),uid:(DB.ui||{}).uid||''})")
+            async def login(pg,i,pw,keep=False):
+                await pg.fill('#lgId',i);await pg.fill('#lgPw',pw)
+                if keep:await pg.check('#lgKeep')
+                await pg.click('#lgGo');await pg.wait_for_timeout(1800);return await vis(pg)
+            async def cfm(pg):
+                await pg.wait_for_selector('#cfm:not([hidden])',timeout=15000);q=await pg.inner_text('#cfmMsg');await pg.click('#cfmOk');return q
+            async def layout(pg,tag):
+                r=await pg.evaluate("({sw:document.documentElement.scrollWidth,iw:innerWidth,wrap:[...document.querySelectorAll('#login section:not([hidden]) button')].filter(x=>x.offsetParent&&x.getBoundingClientRect().height>60).map(x=>x.innerText)})")
+                chk(r['sw']<=r['iw'] and not r['wrap'],f'{tag}: 가로 스크롤 없음 · 단추 글자 줄바꿈 없음',r)
+            # ① 새 서버: 첫 관리자 만들기 화면(서버) → 발급 → 시작
+            cA,A=await dev();v=await vis(A)
+            r=await A.evaluate("({id:!document.getElementById('lgSuIdW').hidden,hub:[...document.querySelectorAll('#lg_setup .lgrow')].every(x=>x.hidden),p:document.getElementById('lgSuP').textContent})")
+            chk(v['view']=='setup' and r['id'] and r['hub'] and '서버' in r['p'],'새 서버: 첫 관리자 만들기(ID 칸 · 팀 폴더 줄 없음 · 서버 안내)',[v,r]);await layout(A,'첫 관리자 PC')
+            await A.fill('#lgSuNm','오창우');await A.fill('#lgSuDept','영업기획팀');await A.fill('#lgSuP1',PW_A);await A.fill('#lgSuP2',PW_A);await A.uncheck('#lgSuSeed');await A.click('#lgSuGo');await A.wait_for_timeout(2000);v=await vis(A)
+            t=await A.inner_text('#lg_issued');chk(v['view']=='issued' and 'SD0001' in t and '복구 코드' not in t and 'G_RECOVERY' in t,'발급 화면: ID SD0001 · 복구는 서버 복구 열쇠 안내',[v,t[:200]])
+            await A.click('#lgIsGo');await A.wait_for_timeout(2500);v=await vis(A);c=get('cfg')
+            chk(v['hidden'] and '오창우' in v['me'] and v['gon'] and v['uid'].startswith('G') and c['setup'] is False,'시작: 사이트 · Garrula 한 번에 로그인(서버 계정 사본으로)',[v,c])
+            r=await A.evaluate("({role:myRole(),rev:canRev(),adm:canPage('adm'),srv:meUser().srv,pin:meUser().pin})");chk(r=={'role':'A','rev':True,'adm':True,'srv':1,'pin':''},'관리자 권한 · 사본에는 비밀번호 없음',r)
+            # ② 새로 고침 → 로그인 화면 없이 그대로
+            await A.reload(wait_until='domcontentloaded');await A.wait_for_function("document.getElementById('login').hidden",timeout=60000);v=await vis(A);chk(v['hidden'] and '오창우' in v['me'],'새로 고침: 로그인 유지(서버 세션)',v)
+            # ③ 다른 기기(새 브라우저): 이 기기에 계정이 없어도 같은 ID · 비밀번호로
+            cB,B=await dev();v=await vis(B);chk(v['view']=='login' and await B.evaluate("document.querySelector('#login .lgmore').hidden"),'다른 기기: 로그인 화면(계정 파일 받기 없음)',v)
+            v=await login(B,'sd0001','Wrong-pass-0000');chk(not v['hidden'] and '맞지 않습니다' in v['msg'],'틀린 비밀번호: 서버가 거절',v)
+            v=await login(B,'sd0001',PW_A);chk(v['hidden'] and '오창우' in v['me'] and v['gon'],'다른 기기에서도 같은 ID · 비밀번호(대소문자 무관)',v);await layout(B,'로그인 뒤')
+            # ④ 관리자가 계정 발급(입력 · 화면 3개 · 매출 안 봄) → 임시 비밀번호
+            await A.click('#meBtn');await A.click('#meAcct');await A.wait_for_timeout(400);t=await A.inner_text('#tmAcct');chk('서버 계정입니다' in t and await A.evaluate("document.getElementById('acGF').hidden&&document.getElementById('acRcF').hidden"),'내 계정: 서버 계정 안내 · Garrula 연결/복구 코드 칸 없음',t[:200])
+            await A.click('#tmTab [data-v="users"]');await A.wait_for_selector('#usTbl [data-se]',timeout=20000);t=await A.inner_text('#tmUsers');chk('서버 한 곳' in t and 'SD0001' in t and '시연 계정(메이커)' in t and '보안 기록' in t and '첫 관리자 등록' in t,'사용자 · 권한: 서버 계정 목록 · 시연 계정 문 · 서버 보안 기록',t[:300])
+            await A.fill('#usNm','김입력');await A.fill('#usDept','운송팀');await A.select_option('#usRole','E');await A.fill('#usStn','fuk, kix')
+            await A.evaluate("document.querySelectorAll('#usPg [data-pg]').forEach(i=>{i.checked=['todo','chart','msg'].includes(i.dataset.pg);})");await A.click('#usSave');await A.wait_for_selector('#usIss:not([hidden])',timeout=15000)
+            iss=await A.inner_text('#usIss');tmp=re.search(r'임시 비밀번호\s*(\S+)',iss).group(1);chk('SD0002' in iss and len(tmp)>=8,'ID 발급: SD0002 · 임시 비밀번호',iss[:200])
+            await A.wait_for_function("document.getElementById('usTbl').innerText.includes('김입력')",timeout=15000);t=await A.inner_text('#usTbl');chk('임시 비밀번호' in t and 'FUK,KIX' in t.replace(' ','') and '3 / ' in t,'목록: 담당 공항 · 사용 화면 3개 · 상태 임시 비밀번호',t[-300:])
+            # ⑤ 세 번째 기기: 임시 비밀번호 → 새 비밀번호 → 권한 적용
+            cC,C=await dev();v=await login(C,'SD0002',tmp);chk(v['view']=='change' and not v['hidden'],'임시 비밀번호 로그인 → 비밀번호 정하기',v)
+            await C.fill('#lgChP1',PW_B);await C.fill('#lgChP2',PW_B);await C.click('#lgChGo');await C.wait_for_timeout(2500);v=await vis(C)
+            r=await C.evaluate("({role:myRole(),rev:canRev(),dash:canPage('dash'),chart:canPage('chart'),adm:canPage('adm'),stn:myStn()})")
+            chk(v['hidden'] and '김입력' in v['me'] and r=={'role':'E','rev':False,'dash':False,'chart':True,'adm':False,'stn':['FUK','KIX']},'새 비밀번호로 시작 · 서버 권한 적용(입력 · FUK/KIX · 화면 3개 · 매출 안 봄)',[v,r])
+            # ⑥ 관리자가 권한 수정(매출 보기 켬 · 전체 화면) → 그 사람 화면에 바로 반영
+            await A.click('#usTbl tr:has-text("김입력") [data-se]');await A.check('#usRev');await A.evaluate("document.querySelectorAll('#usPg [data-pg]').forEach(i=>{i.checked=true;})");await A.click('#usSave');await A.wait_for_timeout(1500)
+            await C.evaluate("window.__g.sync()");await C.wait_for_timeout(1500);r=await C.evaluate("({rev:canRev(),dash:canPage('dash')})");chk(r=={'rev':True,'dash':True},'권한 수정 → 다음 동기화에 그 사람 화면에 반영(다시 로그인 불필요)',r)
+            # ⑦ 비밀번호 초기화 → 그 사람의 로그인이 끊기고 로그인 화면으로
+            await A.click('#usTbl tr:has-text("김입력") [data-sp]');q=await cfm(A);await A.wait_for_selector('#usIss:not([hidden])',timeout=15000);tmp2=re.search(r'임시 비밀번호\s*(\S+)',await A.inner_text('#usIss')).group(1)
+            await C.evaluate("window.__g.sync()");await C.wait_for_timeout(1500);v=await vis(C);chk('끊깁니다' in q and not v['hidden'] and v['view']=='login' and '다시 로그인' in v['msg'],'비밀번호 초기화 → 다른 기기 로그인 끊김 · 로그인 화면',[q[:80],v])
+            v=await login(C,'SD0002',PW_B);chk(not v['hidden'] and '맞지 않습니다' in v['msg'],'초기화 전 비밀번호는 못 씀',v)
+            # ⑧ 시연 계정(메이커) 문: 켜져 있으면 들어감(이 기기 시연판) → 관리자가 끄면 모든 기기에서 막힘
+            v=await login(C,'1','1');r=await C.evaluate("({id:meUser()&&meUser().id,local:window.__g.GS.local,gon:window.__g.GS.on})");chk(v['hidden'] and r['id']=='MAKER' and not r['gon'],'시연 계정(메이커): 이 기기 시연판으로 들어감(서버 로그인 아님)',[v,r])
+            await C.click('#meBtn');await C.click('#meAcct');await C.click('#tmTab [data-v="users"]');await C.wait_for_timeout(600);t=await C.inner_text('#tmUsers');tb=await C.inner_text('#usTbl');chk('시연 계정(메이커)입니다' in t and '오창우' not in tb and '김입력' not in tb and await C.evaluate("document.getElementById('usSave').disabled&&document.getElementById('usSrvBox').hidden"),'메이커는 서버 계정 목록을 볼 수 없음 · 발급 단추 잠김',tb[:200])
+            await A.uncheck('#usDemo');await A.wait_for_timeout(800);chk(get('cfg')['demo']==0,'관리자가 시연 계정 문을 닫음(서버 설정)')
+            cD,D=await dev();v=await login(D,'1','1');chk(not v['hidden'] and '시연 계정' in v['msg'],'문이 닫히면 메이커 로그인 거절',v)
+            # ⑨ 옛 계정(이 기기 전용): 같은 ID는 서버 계정으로 바뀌고, 옛 비밀번호로는 못 들어감 · 다른 옛 계정은 옮기기
+            init="""(()=>{const H=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(x=>x.toString(16).padStart(2,'0')).join('');window.__old=async()=>{const A=DB.adm;A.users.UOLD1={id:'UOLD1',lid:'SD0001',nm:'ac-note',dept:'개발자',role:'A',stn:'',rev:1,pin:await H('tw|UOLD1|Old-local-pass-1'),u:1000};A.users.UOLD2={id:'UOLD2',lid:'SD0007',nm:'박옛날',dept:'영업부',role:'E',stn:'FUK',rev:0,pg:'todo,chart',pin:await H('tw|UOLD2|Old-local-pass-2'),u:1000};};})()"""
+            cF,F=await dev(init=init);await F.evaluate("window.__old()");v=await login(F,'SD0001','Old-local-pass-1');chk(not v['hidden'] and '맞지 않습니다' in v['msg'],'옛 계정의 옛 비밀번호로는 로그인 안 됨(서버만 확인)',v)
+            v=await login(F,'SD0007','Old-local-pass-2');chk(not v['hidden'],'서버에 없는 옛 계정은 로그인 안 됨',v)
+            v=await login(F,'SD0001',PW_A);r=await F.evaluate("({old:DB.adm.users.UOLD1.del,n:Object.values(DB.adm.users).filter(x=>!x.del&&(x.lid||'').toUpperCase()==='SD0001').length,me:meUser().id})");chk(v['hidden'] and r['old']==1 and r['n']==1 and r['me'].startswith('G'),'서버 계정으로 로그인 → 같은 ID의 옛 계정은 사용 중지(ID 하나만 남음)',[v,r])
+            await F.click('#meBtn');await F.click('#meAcct');await F.click('#tmTab [data-v="users"]');await F.wait_for_selector('#usOldMv',timeout=20000);t=await F.inner_text('#usSrvBox');chk('옛 계정 1개' in t and '박옛날' in t,'이 기기에만 있는 옛 계정 표시',t[:300])
+            await F.click('#usOldMv');await cfm(F);await F.wait_for_function("(document.getElementById('usSrvBox').innerText||'').includes('옮긴 계정의 임시 비밀번호')",timeout=20000);t=await F.inner_text('#usSrvBox')
+            await F.wait_for_function("document.getElementById('usTbl').innerText.includes('박옛날')",timeout=15000);u7=await F.inner_text('#usTbl tr:has-text("박옛날")');chk('SD0007' in t and 'SD0007' in u7 and 'FUK' in u7 and '2 / ' in u7 and await F.evaluate("DB.adm.users.UOLD2.del")==1,'옛 계정 옮기기: 서버에 같은 ID · 권한으로 생성 · 임시 비밀번호 표시 · 이 기기 것은 정리',[t[-200:],u7])
+            # ⑩ 오프라인(서버에 닿지 못함): 서버를 쓰던 주소에서는 옛 계정으로 들어가지 못함
+            cG,G=await dev(init=init+";try{localStorage.setItem('sdSrv','1')}catch(e){}");await cG.close()
+            cG=await b.new_context(viewport={'width':1440,'height':900});await cG.add_init_script(init+";try{localStorage.setItem('sdSrv','1')}catch(e){}");G=await cG.new_page();await G.route(re.compile(r'.*/api/g/.*'),lambda r:r.abort());await G.goto(URL,wait_until='domcontentloaded')
+            await G.wait_for_function("!document.getElementById('login').classList.contains('lgpre')",timeout=60000);await G.evaluate("window.__old()");v=await vis(G);chk(v['view']=='login' and '연결하지 못했습니다' in v['msg'],'오프라인: 로그인 화면 · 연결 안내',v)
+            v=await login(G,'SD0007','Old-local-pass-2');chk(not v['hidden'] and '연결하지 못했습니다' in v['msg'],'오프라인에서 옛 계정 로그인 안 됨',v)
+            v=await login(G,'1','1');chk(v['hidden'],'오프라인 · 문이 열려 있던 기기: 시연 계정은 들어감(이 기기 시연판)',v)
+            await G.evaluate("localStorage.setItem('sdDemo','0')");await G.reload(wait_until='domcontentloaded');await G.wait_for_function("!document.getElementById('login').classList.contains('lgpre')",timeout=60000)
+            v=await vis(G)
+            if v['hidden']:
+                await G.click('#meBtn');await G.click('#meOut');await G.wait_for_timeout(800)
+            v=await login(G,'1','1');chk(not v['hidden'] and '시연 계정' in v['msg'],'오프라인 · 문을 닫아 둔 기기: 연결을 끊어도 시연 계정으로 못 들어감',v)
+            # ⑪ 관리자 비밀번호 분실: 서버 복구 열쇠로 다시 정하기
+            cH,Hh=await dev();await Hh.click('#lgForgotL');r=await Hh.evaluate("({l:document.getElementById('lgFgRcL').textContent,ty:document.getElementById('lgFgRc').type,p:document.getElementById('lgFgP').textContent})");chk(r['l']=='서버 복구 열쇠' and r['ty']=='password' and 'G_RECOVERY' in r['p'],'비밀번호 다시 정하기: 서버 복구 열쇠 칸(가림)',r)
+            await Hh.fill('#lgFgId','SD0001');await Hh.fill('#lgFgRc','wrong-key-0000000000');await Hh.fill('#lgFgP1',PW_R);await Hh.fill('#lgFgP2',PW_R);await Hh.click('#lgFgGo');await Hh.wait_for_timeout(1500);v=await vis(Hh);chk(v['view']=='forgot' and '맞지 않습니다' in v['msg'],'틀린 복구 열쇠 거절',v)
+            await Hh.fill('#lgFgRc',RKEY);await Hh.fill('#lgFgP1',PW_R);await Hh.fill('#lgFgP2',PW_R);await Hh.click('#lgFgGo');await Hh.wait_for_timeout(1800);v=await vis(Hh);chk(v['view']=='login' and '다시 정했습니다' in v['msg'],'복구 열쇠로 새 비밀번호',v)
+            v=await login(Hh,'SD0001',PW_R,keep=True);chk(v['hidden'] and '오창우' in v['me'],'새 비밀번호로 로그인',v)
+            await A.evaluate("window.__g.sync()");await A.wait_for_timeout(1500);v=await vis(A);chk(not v['hidden'] and v['view']=='login','복구하면 그 계정의 다른 기기 로그인은 끊김',v)
+            # ⑫ Garrula에서 로그아웃 = 사이트도 로그아웃 · 다시 로그인 화면
+            await Hh.evaluate("go('msg')");await Hh.wait_for_timeout(800);await Hh.click('#meBtn');await Hh.click('#meOut');await Hh.wait_for_timeout(1500);v=await vis(Hh);chk(not v['hidden'] and v['view']=='login' and not v['gon'],'로그아웃: 사이트 · Garrula 함께',v)
+            await Hh.reload(wait_until='domcontentloaded');await Hh.wait_for_function("!document.getElementById('login').classList.contains('lgpre')",timeout=60000);v=await vis(Hh);chk(not v['hidden'] and v['view']=='login','로그아웃 뒤 새로 고침: 로그인 화면',v)
+            # ⑬ 휴대폰
+            cM,M=await dev(390,844);v=await vis(M);await layout(M,'로그인 휴대폰');await M.screenshot(path=os.path.join(HERE,'shot166_m.png'));v=await login(M,'SD0001',PW_R);chk(v['hidden'],'휴대폰 로그인',v)
+            await b.close()
+        chk(not E,'화면 오류 없음',E[:5])
+    finally:
+        srv.terminate()
+    print(f'\n== shot166: {"FAIL "+str(len(bad)) if bad else "모두 통과"}',bad)
+    if bad: import sys;sys.exit(1)
+asyncio.run(main())

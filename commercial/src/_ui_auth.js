@@ -23,7 +23,7 @@ function lgShow(v,msg,ok){LG.view=v;const L=$('login');L.hidden=false;L.classLis
   const m=$('lg_'+v).querySelector('.lgmsg');if(m){m.textContent=msg||'';m.classList.toggle('ok',!!ok);}
   if(v==='login'){$('lgId').value=$('lgId').value||'';$('lgKeep').checked=lgKept();$('lgN').textContent=`등록 계정 ${lgUsers().length}개`;}
   if(v==='change'&&LG.cur){$('lgChWho').innerHTML=`${esc(LG.cur.lid||'')} · ${lgMeLabel(LG.cur)}`;$('lgChWhy').textContent=LG.cur.pin?'관리자가 발급한 임시 비밀번호입니다. 사용할 새 비밀번호를 지정해 주세요.':'아직 비밀번호가 없는 계정입니다. 사용할 비밀번호를 지정해 주세요.';}
-  document.querySelectorAll('.lghub').forEach(b=>b.hidden=!canDir());
+  document.querySelectorAll('.lghub').forEach(b=>b.hidden=!canDir());try{lgSrvUi(v);}catch(e){}
   setTimeout(()=>{const f=$('lg_'+v).querySelector('input:not([type=checkbox]):not([type=file])');if(f&&!('ontouchstart' in window))f.focus();},50);}
 function lgHide(){const L=$('login');L.hidden=true;L.classList.remove('lgpre');L.removeAttribute('aria-busy');document.body.classList.remove('lgon');}
 function lgMsg(t,ok){const m=$('lg_'+LG.view).querySelector('.lgmsg');if(m){m.textContent=t;m.classList.toggle('ok',!!ok);}}
@@ -40,12 +40,13 @@ function lgEnter(x,keep,silent){AUTH.ok=true;if(!POP&&!TABOFF)try{POPBC&&POPBC.p
 function lgMigrate(){const xs=Object.values(DB.adm.users).filter(x=>!x.del&&!x.lid).sort((a,b)=>a.id<b.id?-1:1);if(!xs.length)return;for(const x of xs){x.lid=lgNextLid();x.u=Date.now();}dirty();}
 function meBtnSet(){const b=$('meBtn'),x=AUTH.ok?meUser():null;b.hidden=!x;if(x)$('meNm').innerHTML=lgMeLabel(x);}
 /* 로그아웃 */
-function lgLogout(){if(TABOFF)return;try{gLogout();}catch(e){}{const mm=$('meMenu');if(mm)mm.hidden=true;}if(typeof audLog==='function')audLog('logout',(()=>{try{return meUser();}catch(e){return null;}})()||{nm:u().me||''},'로그아웃');lgSessClear();if(!POP&&!TABOFF)try{POPBC&&POPBC.postMessage({t:'logout'});}catch(e){}AUTH.ok=false;u().pin='';u().uid='';LG.cur=null;dirty();
+function lgLogout(){if(TABOFF)return;try{gLogout();}catch(e){}{const mm=$('meMenu');if(mm)mm.hidden=true;}if(typeof audLog==='function')audLog('logout',(()=>{try{return meUser();}catch(e){return null;}})()||{nm:u().me||''},'로그아웃');lgSessClear();if(!POP&&!TABOFF)try{POPBC&&POPBC.postMessage({t:'logout'});}catch(e){}AUTH.ok=false;AUTH.srv=0;LG.old='';u().pin='';u().uid='';LG.cur=null;dirty();
   ['team','dash','entry','help','gdlg'].forEach(id=>{const e=$(id);if(e)e.hidden=true;});document.body.classList.remove('modal');meBtnSet();try{pgGuard();}catch(e){}
   $('lgId').value='';try{ntcBar();}catch(e){}lgShow('login','로그아웃했습니다.',1);}
 /* 처음 설정: 관리자 계정 */
 async function lgSetup(){const nm=$('lgSuNm').value.trim(),dept=$('lgSuDept').value.trim(),p1=$('lgSuP1').value,p2=$('lgSuP2').value;
   if(!nm)return lgMsg('이름을 입력해 주세요.');if(p1.length<8)return lgMsg('비밀번호는 8자 이상으로 지정해 주세요.');if(p1!==p2)return lgMsg('비밀번호 확인이 일치하지 않습니다.');
+  if(lgSrv())return lgSetupSrv(nm,dept,p1);
   const A=DB.adm=DB.adm||{on:0,u:0,users:{}};A.users=A.users||{};
   const ex=Object.values(A.users).find(x=>!x.del&&x.nm===nm);const id=ex?ex.id:lgNewId(),rc=lgGenRc();
   const x=A.users[id]=Object.assign(ex||{},{id,lid:(ex&&ex.lid)||lgNextLid(),nm,dept,role:'A',stn:'',rev:1,pin:'',u:Date.now()});delete x.tmp;delete x.del;delete x.pg;
@@ -56,8 +57,10 @@ async function lgSetup(){const nm=$('lgSuNm').value.trim(),dept=$('lgSuDept').va
 async function lgLogin(){const id=$('lgId').value.trim(),pw=$('lgPw').value;
   if(Date.now()<LG.until)return lgMsg(`잠시 후 다시 시도해 주세요(${Math.ceil((LG.until-Date.now())/1000)}초).`);
   if(!id)return lgMsg('ID를 입력해 주세요.');
+  if(lgSrv())return lgLoginSrv(id,pw);
   const x=lgFind(id),bad=()=>{if(typeof audLog==='function')audLog('fail',x||{nm:id},'로그인 실패'+(LG.fail+1>=5?' · 30초 잠금':''));LG.fail++;$('lgPw').value='';if(LG.fail>=5){LG.fail=0;LG.until=Date.now()+30000;return lgMsg('5회 연속으로 맞지 않아 30초 동안 로그인할 수 없습니다.');}lgMsg('ID 또는 비밀번호가 맞지 않습니다.');};
-  if(!x)return bad();if(x.pin&&await pinHash(x.id,pw)!==x.pin){   /* 같은 로그인 ID가 둘 이상(다른 기기 · 탭 자료가 합쳐진 경우)이면 비밀번호가 맞는 쪽으로 */
+  if(!x)return bad();if(x.srv){$('lgPw').value='';return lgMsg('서버 계정입니다. 서버에 연결된 사이트(인터넷 주소)에서 로그인해 주세요. 이 파일판에서는 쓸 수 없습니다.');}   /* 3.50.0: 서버 계정의 사본은 비밀번호가 없음 — 여기서 새로 정하지 못하게 */
+  if(x.pin&&await pinHash(x.id,pw)!==x.pin){   /* 같은 로그인 ID가 둘 이상(다른 기기 · 탭 자료가 합쳐진 경우)이면 비밀번호가 맞는 쪽으로 */
     const K=String(id).trim().toUpperCase(),C=lgUsers().filter(y=>y!==x&&(y.lid||'').toUpperCase()===K);let hit=null;for(const y of C)if(y.pin&&await pinHash(y.id,pw)===y.pin){hit=y;break;}if(!hit)return bad();return lgAfterPw(hit,id,pw);}
   return lgAfterPw(x,id,pw);}
 function lgAfterPw(x,id,pw){
@@ -67,10 +70,11 @@ function lgAfterPw(x,id,pw){
 /* 첫 로그인 · 비밀번호 정하기 */
 async function lgChange(){const x=LG.cur;if(!x)return lgShow('login');const p1=$('lgChP1').value,p2=$('lgChP2').value;
   if(p1.length<8)return lgMsg('비밀번호는 8자 이상으로 지정해 주세요.');if(p1!==p2)return lgMsg('비밀번호 확인이 일치하지 않습니다.');
+  if(x.srv)return lgChangeSrv(p1);
   const h=await pinHash(x.id,p1);if(x.pin&&h===x.pin)return lgMsg('임시 비밀번호와 다른 비밀번호로 지정해 주세요.');
   if(typeof audLog==='function')audLog('pw',x,'비밀번호 설정 · 변경');x.pin=h;delete x.tmp;x.u=Date.now();$('lgChP1').value='';$('lgChP2').value='';dirty();saveNow();lgEnter(x,LG.keep);}
 /* 비밀번호 재설정(관리자 복구 코드) */
-async function lgForgot(){const x=lgFind($('lgFgId').value),rc=$('lgFgRc').value,p1=$('lgFgP1').value,p2=$('lgFgP2').value;
+async function lgForgot(){if(lgSrv())return lgForgotSrv();const x=lgFind($('lgFgId').value),rc=$('lgFgRc').value,p1=$('lgFgP1').value,p2=$('lgFgP2').value;
   if(!x||x.role!=='A'||!x.rc||await lgRcHash(x,rc)!==x.rc)return lgMsg('ID 또는 복구 코드가 맞지 않습니다. 일반 사용자는 관리자에게 비밀번호 초기화를 요청하세요.');
   if(p1.length<8)return lgMsg('비밀번호는 8자 이상으로 지정해 주세요.');if(p1!==p2)return lgMsg('비밀번호 확인이 일치하지 않습니다.');
   if(typeof audLog==='function')audLog('recover',x,'복구 코드로 비밀번호 재설정');x.pin=await pinHash(x.id,p1);delete x.tmp;x.u=Date.now();dirty();saveNow();['lgFgRc','lgFgP1','lgFgP2'].forEach(k=>$(k).value='');$('lgId').value=x.lid||x.nm;lgShow('login');lgMsg('비밀번호를 다시 정했습니다. 새 비밀번호로 로그인하세요.',1);}
@@ -88,7 +92,8 @@ function lgExport(){const A=DB.adm,o={type:'skydesk-accounts',ver:1,at:Date.now(
 /* 내 계정 탭 */
 function renderAcct(){const x=AUTH.ok?meUser():null;if(!x){$('acInfo').innerHTML='<div class="msg">로그인하지 않았습니다.</div>';return;}
   $('acInfo').innerHTML=`<div class="lgkv"><span>ID</span><b class="mono">${esc(x.lid||'–')}</b></div><div class="lgkv"><span>이름</span><b>${esc(x.nm)}</b></div><div class="lgkv"><span>부서</span><b>${esc(x.dept||'–')}</b></div><div class="lgkv"><span>권한</span><b>${ROLE[x.role]}</b></div><div class="lgkv"><span>담당 공항</span><b>${x.role==='E'?esc(x.stn||'전체'):'전체'}</b></div><div class="lgkv"><span>매출</span><b>${x.role==='A'||x.rev?'보기 · 입력':'보이지 않음'}</b></div><div class="lgkv"><span>로그인 유지</span><b>${lgKept()?'이 기기에서 유지':'창을 닫으면 로그아웃'}</b></div>`;
-  $('acRcF').hidden=x.role!=='A';const gi=$('acGlid');if(gi&&document.activeElement!==gi)gi.value=x.glid||'';const gm=$('acGMsg');if(gm)gm.textContent=typeof GS!=='undefined'&&GS.on&&GS.me?`Garrula 로그인됨 · ${GS.me.nm}(${GS.me.lid||''})`:'Garrula 서버에는 아직 로그인하지 않았습니다.';
+  {const sv=lgSrv(),f=$('acGF');if(f)f.hidden=sv;$('acRcF').hidden=sv||x.role!=='A';const pf=$('acPw').closest('.form');if(pf)pf.hidden=sv&&!x.srv;const pn=$('acSrvNote');if(pn){pn.hidden=!sv;pn.textContent=x.srv?'서버 계정입니다 — 어느 기기에서 로그인해도 같은 ID · 비밀번호를 씁니다. 여기서 바꾼 비밀번호는 Garrula(메신저) · 그룹웨어에도 그대로 적용되고, 다른 기기의 로그인은 끊깁니다.':'이 기기 시연 계정(메이커)입니다. 서버에 저장되지 않으며 다른 사람과 오가지 않습니다. 실제 업무는 발급받은 ID로 로그인해 주세요.';}}
+  if(!lgSrv())$('acRcF').hidden=x.role!=='A';const gi=$('acGlid');if(gi&&document.activeElement!==gi)gi.value=x.glid||'';const gm=$('acGMsg');if(gm)gm.textContent=typeof GS!=='undefined'&&GS.on&&GS.me?`Garrula 로그인됨 · ${GS.me.nm}(${GS.me.lid||''})`:'Garrula 서버에는 아직 로그인하지 않았습니다.';
   const rf=$('acGRF');if(rf){const on=typeof GS!=='undefined'&&GS.cfg&&GS.cfg.on;rf.hidden=x.role!=='A'||!on;const ri=$('acGRid');if(ri&&!ri.value&&document.activeElement!==ri)ri.value=x.glid||(x.id===LG_MAKER?'':x.lid||'');const rm=$('acGRMsg');if(rm&&!rm.dataset.k)rm.textContent=on&&!GS.cfg.rec?'서버에 복구 열쇠가 아직 없습니다 — Cloudflare에 G_RECOVERY(16자 이상)를 넣은 뒤 다시 배포해야 쓸 수 있습니다.':'';}}
 /* 3.44.2: Garrula 연결 — 계정마다 Garrula 서버 ID(glid). SkyDesk 로그인 때 glid(없으면 SkyDesk ID)와 같은 비밀번호로 Garrula에도 로그인 */
 function acGSave(){const x=meUser();if(!x)return;const v=$('acGlid').value.trim();if(v&&!/^[A-Za-z0-9._-]{1,30}$/.test(v)){$('acGMsg').textContent='Garrula ID는 영문 · 숫자 · . _ - 만 씁니다.';return;}x.glid=v;delete x.auto;x.ed=1;x.u=Date.now();dirty();saveNow();$('acGMsg').textContent=v?`저장했습니다 — 다음 SkyDesk 로그인부터 ${v}(같은 비밀번호)로 Garrula에도 함께 로그인합니다.`:'지웠습니다 — SkyDesk ID로 Garrula 로그인을 시도합니다.';}
@@ -108,6 +113,7 @@ async function acGRec(){const x=meUser(),m=$('acGRMsg');if(!x||x.role!=='A'||POP
   const gm=$('acGMsg');if(gm)gm.textContent=GS.on&&GS.me?`Garrula 로그인됨 · ${GS.me.nm}(${GS.me.lid||''})`:'Garrula 서버에는 아직 로그인하지 않았습니다.';try{gCfgInfo();msgBadge();}catch(e){}}
 function acGNow(){const x=meUser();if(typeof GS!=='undefined'){GS.local=0;GS.mkAuto=0;GS.mkBack=1;}go('msg');setTimeout(()=>{const i=$('gLid');if(i&&x&&(x.glid||x.lid))i.value=x.glid||x.lid;const p=$('gPw');if(p)p.focus();},300);}
 async function acPwChange(){const x=meUser(),m=$('acMsg');if(!x)return;const p0=$('acP0').value,p1=$('acP1').value,p2=$('acP2').value;
+  if(x.srv){if(p1.length<8){m.textContent='새 비밀번호는 8자 이상으로 지정해 주세요.';return;}if(p1!==p2){m.textContent='새 비밀번호 확인이 일치하지 않습니다.';return;}const r=await gApi('POST','pw',{old:p0,pw:p1});if(!r.ok){m.textContent=r.err||'바꾸지 못했습니다.';return;}['acP0','acP1','acP2'].forEach(k=>$(k).value='');if(typeof audLog==='function')audLog('pw',x,'비밀번호 변경(본인 · 서버)');m.textContent='비밀번호를 바꿨습니다. 다른 기기에서 로그인해 있던 것은 끊겼습니다.';return;}
   if(x.pin&&await pinHash(x.id,p0)!==x.pin){m.textContent='현재 비밀번호가 맞지 않습니다.';return;}if(p1.length<8){m.textContent='새 비밀번호는 8자 이상으로 지정해 주세요.';return;}if(p1!==p2){m.textContent='새 비밀번호 확인이 일치하지 않습니다.';return;}
   x.pin=await pinHash(x.id,p1);delete x.tmp;delete x.auto;x.ed=1;x.u=Date.now();u().pin=x.pin;lgSessSet(x,lgKept());if(typeof audLog==='function')audLog('pw',x,'비밀번호 변경(본인)');['acP0','acP1','acP2'].forEach(k=>$(k).value='');dirty();saveNow();m.textContent='비밀번호를 바꿨습니다. 다음 로그인부터 새 비밀번호를 씁니다.';}
 async function acRcNew(){const x=meUser();if(!x||x.role!=='A')return;const rc=lgGenRc();x.rc=await lgRcHash(x,rc);x.u=Date.now();dirty();saveNow();$('acRcMsg').innerHTML=`새 복구 코드: <b class="mono">${rc}</b> — 이 화면을 닫으면 다시 볼 수 없습니다. 따로 적어 두세요. <button class="btn sm" id="acRcCp">복사</button>`;
@@ -119,7 +125,8 @@ function lgWire(){if(LG.wired)return;LG.wired=1;
   $('lgChGo').addEventListener('click',lgChange);ent(['lgChP1','lgChP2'],lgChange);$('lgChBack').addEventListener('click',()=>{LG.cur=null;lgShow('login');});
   $('lgFgGo').addEventListener('click',lgForgot);ent(['lgFgId','lgFgRc','lgFgP1','lgFgP2'],lgForgot);$('lgFgBack').addEventListener('click',()=>lgShow('login'));
   $('lgForgotL').addEventListener('click',()=>{$('lgFgId').value=$('lgId').value;lgShow('forgot');});
-  $('lgIsGo').addEventListener('click',()=>{if(LG.cur)lgEnter(LG.cur,false);});
+  $('lgIsGo').addEventListener('click',()=>{if(LG.cur&&LG.cur.srvMe){const me=LG.cur.srvMe;LG.cur=null;gStart(me);lgEnterSrv(me,false);return;}if(LG.cur)lgEnter(LG.cur,false);});
+  {const b=$('lgSuBack');if(b)b.addEventListener('click',()=>lgShow('login'));const f=$('lgSuFirst');if(f)f.addEventListener('click',()=>lgShow('setup'));}
   $('lgIsCp').addEventListener('click',()=>clip(LG.issued||'').then(()=>{$('lgIsCp').textContent='복사됨';}).catch(()=>{}));
   document.querySelectorAll('.lghub').forEach(b=>b.addEventListener('click',()=>lgFromHub(false)));
   document.querySelectorAll('.lgfile').forEach(i=>i.addEventListener('change',()=>{lgFromFile(i.files[0]);i.value='';}));
@@ -131,6 +138,75 @@ function lgWire(){if(LG.wired)return;LG.wired=1;
   document.addEventListener('click',e=>{if(!mm.hidden&&!mm.contains(e.target))mClose();});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!mm.hidden){mClose();mb.focus();}});window.addEventListener('resize',()=>{if(!mm.hidden)mClose();});window.addEventListener('scroll',()=>{if(!mm.hidden)mClose();},{passive:true});
   $('acOut').addEventListener('click',lgLogout);$('acPw').addEventListener('click',acPwChange);$('acRc').addEventListener('click',acRcNew);$('acGSave').addEventListener('click',acGSave);$('acGNow').addEventListener('click',acGNow);$('acGRb').addEventListener('click',acGRec);
 }
+/* ═════════ 3.50.0 로그인 하나로 ═════════
+   서버(Garrula · D1)가 있는 사이트에서는 계정 · 비밀번호를 서버만 확인한다(POST login → 쿠키 세션). 어느 기기 · 어느 탭에서도 같은 ID · 비밀번호.
+   · 로그인하면 서버가 준 내 정보(이름 · 부서 · 권한 · 담당 공항 · 매출 · 사용 화면)를 이 기기의 계정 목록에 「서버 계정 사본」(srv:1, 비밀번호 없음)으로 넣어 기존 권한 코드를 그대로 씀. 사본은 로그인 · 동기화 때마다 서버 값으로 덮음
+   · 이 기기에만 있던 옛 계정(같은 ID)은 사용 중지. 옛 계정으로는 서버 사이트에 로그인할 수 없음(파일판 · 서버 없는 화면에서는 종전대로)
+   · 예외 하나: 이 기기 시연 계정 「메이커」(ID 1) — 서버에 닿지 않는 시연판으로만 들어감. 관리자가 「사용자 · 권한」에서 끌 수 있음(서버 설정 demo)
+   · 서버를 한 번이라도 쓴 주소에서 서버에 닿지 못하면(오프라인) 옛 계정으로 들어가지 못하게 로그인 화면에 머묾 */
+const lgSrv=()=>!!(typeof GS!=='undefined'&&GS.cfg&&GS.cfg.on)||!!LG.off;
+const lgSrvIn=()=>{try{const x=AUTH.ok&&!AUTH.test&&meUser();return !!(x&&x.srv);}catch(e){return false;}};
+function lgMirror(me){const A=DB.adm=DB.adm||{on:0,u:0,users:{}};A.users=A.users||{};const id='G'+me.id,t=Date.now(),role=['A','E','V'].includes(me.role)?me.role:'E';
+  const n={id,lid:me.lid||'',nm:me.nm||'',dept:me.dept||'',role,stn:String(me.stn||'').split(/[^A-Za-z]+/).filter(Boolean).join(', ').toUpperCase(),rev:role==='A'||me.rev?1:0,srv:1,pin:''};if(role!=='A'&&me.pg!=null&&me.pg!=='')n.pg=me.pg;
+  const o=A.users[id],K=x=>JSON.stringify([x.lid,x.nm,x.dept,x.role,x.stn,x.rev?1:0,x.pg==null?null:x.pg,x.srv?1:0,x.del?1:0,x.pin||'']);let ch=false;
+  if(!o||K(o)!==K(n)){A.users[id]=Object.assign(n,{u:t,ed:1});ch=true;}
+  for(const k in A.users){const x=A.users[k];if(!x||x.del||x.srv||x.id===LG_MAKER||!x.lid||!n.lid||String(x.lid).toUpperCase()!==n.lid.toUpperCase())continue;   /* 같은 ID의 옛 계정(이 기기 전용)은 서버 계정으로 바뀜 */
+    x.del=1;x.u=t;x.ed=1;ch=true;try{audLog('perm',x,'서버 계정으로 전환 — 이 기기의 옛 계정 사용 중지');}catch(e){}}
+  if(!A.on){A.on=1;A.u=Math.max(A.u||0,t);ch=true;}if(ch)dirty();return A.users[id];}
+function lgEnterSrv(me,keep,silent){const x=lgMirror(me);AUTH.srv=1;LG.off=0;if(typeof GS!=='undefined'){GS.local=0;GS.mkAuto=0;try{gLookApply();gCfgInfo();}catch(e){}}lgEnter(x,keep,silent);}
+/* Garrula 화면에서 로그인했을 때: 사이트도 그 계정으로(한 계정) */
+function lgSrvAdopt(me,keep){if(AUTH.test||!me)return;const was=AUTH.ok,x=was&&meUser();if(x&&x.id==='G'+me.id)return;lgEnterSrv(me,!!keep,was);if(was)try{noticeMsg(`${me.nm}(${me.lid||''}) 계정으로 로그인했습니다. 사이트 전체가 이 계정으로 바뀌었습니다.`);}catch(e){}}
+/* 동기화로 내 정보가 바뀌어 오면(관리자가 권한 · 담당 공항 · 사용 화면을 고침) 바로 반영 */
+function lgSrvSync(me){if(!me||!lgSrvIn())return;const x=meUser();if(x.id!=='G'+me.id)return;const k=JSON.stringify([x.nm,x.dept,x.role,x.stn,x.rev,x.pg]),y=lgMirror(me);if(JSON.stringify([y.nm,y.dept,y.role,y.stn,y.rev,y.pg])===k)return;u().me=y.nm;meBtnSet();try{fillRev();pgGuard();refresh();}catch(e){}try{noticeMsg('관리자가 내 계정 정보(권한 · 담당 공항 · 사용 화면)를 바꿔 화면에 반영했습니다.');}catch(e){}}
+/* 서버 로그인이 끝났을 때(다른 기기에서 비밀번호 변경 · 관리자가 초기화 · 기한 만료): 사이트도 잠금 */
+function lgSrvLost(msg){if(!lgSrvIn()||TABOFF)return;lgSessClear();AUTH.ok=false;AUTH.srv=0;u().pin='';u().uid='';LG.cur=null;
+  ['team','dash','entry','help','gdlg'].forEach(id=>{const e=$(id);if(e)e.hidden=true;});document.body.classList.remove('modal');meBtnSet();try{pgGuard();}catch(e){}$('lgId').value='';try{ntcBar();}catch(e){}lgShow('login',msg||'로그인이 끝났습니다. 다시 로그인해 주세요.');}
+/* 로그인 화면의 글 · 칸을 서버 방식에 맞춤 */
+function lgSrvUi(v){const sv=lgSrv(),S=(id,fn)=>{const e=$(id);if(e)fn(e);},cfg=typeof GS!=='undefined'&&GS.cfg||{};
+  document.querySelectorAll('#login .lgmore,#login .lgsep,#lg_setup .lgrow').forEach(e=>e.hidden=sv);
+  S('lgSuIdW',e=>e.hidden=!sv);S('lgSuSeedW',e=>e.hidden=!sv);S('lgSuBack',e=>e.hidden=!sv);S('lgSuFirst',e=>e.hidden=!(sv&&cfg.setup));
+  S('lgSuP',e=>e.textContent=sv?'이 서버에 아직 계정이 없습니다. 첫 관리자를 만들면 이 화면은 다시 나오지 않습니다. 만든 ID와 비밀번호는 어느 기기에서나 같습니다.':'이 기기에 등록된 계정이 없습니다. 처음 사용한다면 관리자 계정을 만드세요. ID는 자동으로 발급됩니다.');
+  S('lgFgP',e=>e.textContent=sv?'일반 사용자는 관리자에게 「비밀번호 초기화」를 요청해 주세요(임시 비밀번호를 받습니다). 관리자는 서버 복구 열쇠(Cloudflare에 넣어 둔 G_RECOVERY)로 새 비밀번호를 지정할 수 있습니다.':'관리자는 계정을 만들 때 받은 복구 코드로 비밀번호를 다시 정할 수 있습니다. 일반 사용자는 관리자에게 비밀번호 초기화를 요청하세요.');
+  S('lgFgRcL',e=>e.textContent=sv?'서버 복구 열쇠':'복구 코드');S('lgFgRc',e=>{e.type=sv?'password':'text';e.placeholder=sv?'':'XXXX-XXXX-XXXX';if(sv){e.setAttribute('autocomplete','off');e.setAttribute('autocapitalize','off');}});S('lgIsP',e=>e.hidden=sv);S('lgIsPS',e=>e.hidden=!sv);
+  if(v==='change'&&LG.cur&&LG.cur.srv)S('lgChWhy',e=>e.textContent='관리자가 발급한 임시 비밀번호입니다. 사용할 새 비밀번호(8자 이상)를 지정해 주세요.');}
+async function lgLoginSrv(id,pw){const mk=DB.adm&&DB.adm.users&&DB.adm.users[LG_MAKER],cfg=typeof GS!=='undefined'&&GS.cfg;
+  /* 이 기기 시연 계정(메이커): 서버에 묻지 않고 이 기기에서 확인 — 서버 계정이 아님 */
+  if(mk&&!mk.del&&mk.pin&&String(mk.lid||'').toUpperCase()===id.toUpperCase()&&await pinHash(mk.id,pw)===mk.pin){$('lgPw').value='';
+    let dOff=false;try{dOff=cfg&&cfg.on?cfg.demo===0:localStorage.getItem('sdDemo')==='0';}catch(e){}   /* 서버에 닿지 못할 때는 마지막으로 확인한 설정을 따름(문을 닫아 둔 사이트에서 연결을 끊고 들어가지 못하게) */
+    if(dOff)return lgMsg('이 사이트는 시연 계정(메이커)을 쓰지 않습니다. 발급받은 ID로 로그인해 주세요.');
+    LG.fail=0;LG.keep=$('lgKeep').checked;if(mk.tmp){LG.cur=mk;return lgShow('change');}return lgEnter(mk,LG.keep);}
+  const b=$('lgGo');b.disabled=true;lgMsg('확인하는 중입니다…',1);
+  try{if(!cfg||!cfg.on){GS.boot=0;await gInit();if(GS.cfg&&GS.cfg.on&&GS.on&&GS.me){$('lgPw').value='';return lgEnterSrv(GS.me,lgKept());}}   /* 연결이 돌아왔고 로그인도 살아 있으면 그대로 들어감 */
+    if(!GS.cfg||!GS.cfg.on){$('lgPw').value='';return lgMsg('서버에 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.');}
+    LG.keep=$('lgKeep').checked;const r=await gApi('POST','login',{lid:id,pw,keep:LG.keep});$('lgPw').value='';
+    if(!r.ok)return lgMsg(r.err||'ID 또는 비밀번호가 맞지 않습니다.');
+    lgMsg('');GS.local=0;GS.mkAuto=0;GS.msg='';GS.me=r.me;try{localStorage.setItem('sdSrv','1');}catch(e){}
+    if(r.me.must_change){LG.cur={srv:1,lid:r.me.lid,nm:r.me.nm,dept:r.me.dept,pin:'tmp'};LG.old=pw;return lgShow('change');}
+    gStart(r.me);lgEnterSrv(r.me,LG.keep);
+  }finally{b.disabled=false;}}
+async function lgChangeSrv(p1){const b=$('lgChGo');b.disabled=true;try{const r=await gApi('POST','pw',{old:LG.old||'',pw:p1});if(!r.ok)return lgMsg(r.status===401?'로그인이 끝났습니다. 임시 비밀번호로 다시 로그인해 주세요.':(r.err||'바꾸지 못했습니다.'));
+    LG.old='';LG.cur=null;$('lgChP1').value='';$('lgChP2').value='';const me=GS.me;if(!me)return lgShow('login','비밀번호를 정했습니다. 새 비밀번호로 로그인해 주세요.',1);me.must_change=0;gStart(me);lgEnterSrv(me,LG.keep);}finally{b.disabled=false;}}
+async function lgForgotSrv(){const lid=$('lgFgId').value.trim(),key=$('lgFgRc').value,p1=$('lgFgP1').value,p2=$('lgFgP2').value;
+  if(!lid||!key)return lgMsg('관리자 ID와 서버 복구 열쇠를 입력해 주세요. 일반 사용자는 관리자에게 비밀번호 초기화를 요청해 주세요.');if(p1.length<8)return lgMsg('비밀번호는 8자 이상으로 지정해 주세요.');if(p1!==p2)return lgMsg('비밀번호 확인이 일치하지 않습니다.');
+  if(!GS.cfg||!GS.cfg.on)return lgMsg('서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.');
+  const r=await gApi('POST','recover',{key,lid,pw:p1});['lgFgRc','lgFgP1','lgFgP2'].forEach(k=>$(k).value='');if(!r.ok)return lgMsg(r.err||'다시 정하지 못했습니다.');
+  if(GS.cfg)GS.cfg.setup=false;$('lgId').value=r.lid||lid;lgShow('login');lgMsg('비밀번호를 다시 정했습니다. 새 비밀번호로 로그인하세요.',1);}
+async function lgSetupSrv(nm,dept,p1){const lid=(($('lgSuId')||{}).value||'').trim()||'SD0001';if(!/^[A-Za-z0-9._-]{1,30}$/.test(lid))return lgMsg('ID는 영문 · 숫자 · . _ - 로 30자 이내로 지정해 주세요.');
+  if(!GS.cfg||!GS.cfg.on)return lgMsg('서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.');
+  const b=$('lgSuGo');b.disabled=true;try{const r=await gApi('POST','setup',{lid,nm,dept,pw:p1});if(!r.ok)return lgMsg(r.status===409?'이미 관리자가 있습니다. 「로그인 화면으로」를 눌러 로그인해 주세요.':(r.err||'만들지 못했습니다.'));
+    GS.cfg.setup=false;GS.me=r.me;['lgSuP1','lgSuP2'].forEach(k=>$(k).value='');try{localStorage.setItem('sdSrv','1');}catch(e){}
+    if(($('lgSuSeed')||{}).checked)await gApi('POST','admin/seed');
+    LG.cur={srvMe:r.me};LG.keep=false;$('lgIsBody').innerHTML=`<div class="lgkv"><span>ID</span><b class="mono">${esc(r.me.lid)}</b></div><div class="lgkv"><span>이름 · 부서</span><b>${lgMeLabel(r.me)}</b></div><div class="lgkv"><span>권한</span><b>관리자</b></div>`;
+    LG.issued=`SkyDesk Works 관리자 계정\nID: ${r.me.lid}`;lgShow('issued');}finally{b.disabled=false;}}
+/* 사이트를 열 때: 서버 답을 기다렸다가(최대 6초) — 로그인이 살아 있으면 바로 들어가고, 아니면 로그인(또는 첫 관리자 만들기) 화면 */
+async function lgBoot(){const t0=Date.now();while(typeof GS!=='undefined'&&!GS.boot&&Date.now()-t0<6000)await new Promise(r=>setTimeout(r,50));
+  let seen=false;try{seen=localStorage.getItem('sdSrv')==='1';}catch(e){}const cfg=typeof GS!=='undefined'&&GS.cfg;
+  if(cfg&&cfg.on){try{localStorage.setItem('sdSrv','1');localStorage.setItem('sdDemo',cfg.demo===0?'0':'1');}catch(e){}
+    if(GS.me&&!GS.me.must_change)return lgEnterSrv(GS.me,lgKept(),true);
+    if(GS.me)return lgShow('login','임시 비밀번호로 다시 로그인한 뒤 새 비밀번호를 지정해 주세요.');
+    return lgShow(cfg.setup?'setup':'login');}
+  if(typeof GS!=='undefined'&&((seen&&GS.cfgNet)||!GS.boot)){LG.off=1;return lgShow('login','서버에 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 로그인해 주세요.');}   /* 서버를 쓰던 주소: 연결이 안 될 때 옛 계정으로 들어가지 못하게 */
+  authGo();}
 /* 3.36.0: 기본 계정 「메이커」(관리자, ID 1) — 없으면 만들고 로그인 화면을 항상 띄움. 처음 비밀번호는 1(바꾸면 바꾼 값 유지 · 지운 계정은 다시 만들지 않음)
    서버 없는 화면 잠금이라 실제 보안 장치는 아님 */
 const LG_MAKER='MAKER';
@@ -139,7 +215,7 @@ async function lgMakerEnsure(){if(!LG_MKDEF)LG_MKDEF=await pinHash(LG_MAKER,'1')
   const x=A.users[LG_MAKER]={id:LG_MAKER,lid:'1',nm:'메이커',dept:'',role:'A',stn:'',rev:1,pin:'',u:1,auto:1};x.pin=await pinHash(LG_MAKER,'1');if(!A.on){A.on=1;A.u=Math.max(A.u||0,1);}dirty();return true;}   // 3.37.1: 자동 생성분은 시각 1 — 공유 · 계정 파일의 실제 변경(비밀번호 · 삭제)이 항상 이김
 function authStart(){lgWire();
   if(window.__SD_NOLOGIN__===true){AUTH.test=true;lgHide();pinHash(LG_MAKER,'1').then(h=>{LG_MKDEF=h;}).catch(()=>{});return;}   // 자동 시험용(브라우저 시작 전에 주입할 때만)
-  lgMakerEnsure().catch(()=>{}).then(authGo);}
+  lgMakerEnsure().catch(()=>{}).then(()=>/^https?:$/.test(location.protocol)?lgBoot():authGo());}
 function authGo(){
   if(!lgHasAcc()){lgHide();return;}   // 계정이 없으면(기본 계정을 지운 경우 등) 로그인 없이 바로 시작
   const s=lgSessGet(),x=s&&DB.adm.users[s.i];
