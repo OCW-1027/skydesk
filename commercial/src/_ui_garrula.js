@@ -2,7 +2,9 @@
    PC 파일판(file://)이나 서버가 꺼진 사이트는 지금처럼 서버 없이 동작(업무 연락 1단계). 로그인은 서버 세션(쿠키, 화면에서 읽을 수 없음) */
 const GS={depts:[],links:'',emoji:[],emv:'',saved:new Set(),view:null,cfg:null,on:false,me:null,users:[],chans:[],msgs:{},un:{},rd:{},loaded:{},ev:0,cv:'',demo:0,tm:0,busy:0,act:Date.now(),edit:'',local:0,msg:''};
 const gE=encodeURIComponent;
-async function gApi(m,p,body){const o={method:m,credentials:'same-origin',headers:{}};
+/* 진행 중인 서버 요청 수(시험이 화면 갱신이 끝났는지 기다릴 때 씀 — W490-10) */
+async function gApi(m,p,body){window.__gApiN=(window.__gApiN||0)+1;try{return await gApi0(m,p,body);}finally{window.__gApiN--;}}
+async function gApi0(m,p,body){const o={method:m,credentials:'same-origin',headers:{}};
   if(m!=='GET'){o.headers['X-G']='1';if(m!=='DELETE'){o.headers['Content-Type']='application/json';o.body=JSON.stringify(body||{});}}
   let r;try{r=await fetch('/api/g/'+p,o);}catch(e){return {ok:false,err:'서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.',net:1};}
   let j={};try{j=await r.json();}catch(e){}

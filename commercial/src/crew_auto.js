@@ -178,12 +178,14 @@ const CREWA = (() => {
     opt = opt || {}; const cfg = config(cfgIn), rules = CREWR.config(opt.rules || {}), tz = cfg.tz, baseOf = invert(cfg.bases), fleetOf = invert(cfg.fleets), FILL = opt.fill || { CAP: ['CAP'], FO: ['FO'], PUR: ['PUR'], CC: ['CC', 'PUR'] };
     const mLo = inp.from == null ? -Infinity : dayNo(inp.from, tz), mHi = inp.to == null ? Infinity : dayNo(inp.to, tz);
     const grp = b => baseOf[b] || b, known = opt.known == null ? (inp.from || 0) - 40 * D : opt.known;
+    const ymOf = d => d.ym || ymd(d.s, tz).slice(0, 7);
     const P = {}, list = [];
     for (const c of inp.crew) { if (c.on === 0) continue; const h = (inp.hist || {})[c.uid] || {}, fl = new Set((c.types || []).map(t => fleetOf[t] || t));
-      const p = { uid: c.uid, job: c.job, rank: c.rank, base: grp(c.base || ''), rawBase: c.base || '', fleets: fl, anyType: c.job === 'cc' && !fl.size, duties: [], ft: 0, cap: c.cap > 0 ? c.cap : 0, aw: (c.away || []).filter(a => a && a[1] > a[0]), days: new Set(), inM: 0, rk: {}, n: 0, early: 0, night: 0, wkend: 0, sby: 0, h, bad: null, per: { id: c.uid, role: c.job === 'cc' ? 'cc' : 'fc', base: c.base || '', quals: [] } };
+      const p = { uid: c.uid, job: c.job, rank: c.rank, base: grp(c.base || ''), rawBase: c.base || '', fleets: fl, anyType: c.job === 'cc' && !fl.size, duties: [], ft: 0, mft: {}, cap: c.cap > 0 ? c.cap : 0, aw: (c.away || []).filter(a => a && a[1] > a[0]), days: new Set(), inM: 0, rk: {}, n: 0, early: 0, night: 0, wkend: 0, sby: 0, h, bad: null, per: { id: c.uid, role: c.job === 'cc' ? 'cc' : 'fc', base: c.base || '', quals: [] } };
       for (const d of ((inp.busy || {})[c.uid] || [])) addDuty(p, Object.assign({ fixed: 1 }, d), null);
       P[c.uid] = p; list.push(p); }
     function addDuty(p, d, rot) { let i = p.duties.length; while (i > 0 && p.duties[i - 1].s > d.s) i--; p.duties.splice(i, 0, d);
+      if (d.kind === 'flt') { const k = ymOf(d); p.mft[k] = (p.mft[k] || 0) + (rot ? d.ftH || 0 : (d.legs || []).filter(l => !l.dh).reduce((s, l) => s + l.arr - l.dep, 0) / H); }   /* W490-07: 보직자 월 한도는 달마다 따로(서버 crMonFt와 같게) */
       if (d.kind !== 'off' && d.kind !== 'lv' && d.kind !== 'hsb') for (let n = dayNo(d.s, tz); n <= dayNo(d.e - 1, tz); n++) if (!p.days.has(n)) { p.days.add(n); if (n >= mLo && n < mHi) p.inM++; }
       if (rot) { p.n++; p.ft += rot.kind === 'hsb' ? 0 : d.ftH || 0; } else if (d.kind === 'flt' && d.s >= (inp.from || 0) && d.s < (inp.to || Infinity)) p.ft += (d.legs || []).filter(l => !l.dh).reduce((s, l) => s + l.arr - l.dep, 0) / H; }
     const baseKeys = p => { p.bad = new Set(CREWR.checkPerson(p.per, p.duties, rules, { tz: opt.tz || {}, known }).findings.filter(f => f.sev === 'v').map(f => f.code + '|' + f.duty)); };
@@ -191,13 +193,13 @@ const CREWA = (() => {
     const HA = {}; for (const p of list) { const k = p.job + '|' + p.rank, a = HA[k] = HA[k] || { s: 0, n: 0 }; if (p.h.ft != null) { a.s += p.h.ft; a.n++; } }
     for (const p of list) { const a = HA[p.job + '|' + p.rank]; p.hdev = p.h.ft != null && a.n ? (p.h.ft - a.s / a.n) / cfg.target[p.job === 'cc' ? 'cc' : 'fc'] : 0; }
     const by = { fc: list.filter(p => p.job === 'fc'), cc: list.filter(p => p.job === 'cc') };
-    return { cfg, rules, tz, P, list, by, FILL, grp, known, addDuty, baseKeys, opt, inp, mLo, mHi, exp: {}, out: { asg: [], open: [] } };
+    return { cfg, rules, tz, P, list, by, FILL, grp, known, addDuty, ymOf, baseKeys, opt, inp, mLo, mHi, exp: {}, out: { asg: [], open: [] } };
   }
   const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; };
   /* 로테이션 한 개 배정. 반환: 채운 수 */
   function rosterOne(S, R) {
-    const { cfg, rules, tz, FILL, inp } = S, W = cfg.w, isSby = R.kind === 'hsb', mdays = S.mdays || 30, fixed = (inp.fixed || {})[R.code] || {};
-    const rd = R.duties.map((d, i) => ({ id: R.code + '#' + i, kind: d.kind, s: d.s, e: d.e, legs: (d.legs || []).map(l => ({ dep: l.dep, arr: l.arr, from: l.from, to: l.to, dh: l.dh ? 1 : 0 })), comp: d.comp || '', restCls: d.restCls || 0, ccExtra: d.ccExtra || 0, acType: d.acType || '', ftH: d.ft || 0 }));
+    const { cfg, rules, tz, FILL, inp, ymOf } = S, W = cfg.w, isSby = R.kind === 'hsb', mdays = S.mdays || 30, fixed = (inp.fixed || {})[R.code] || {};
+    const rd = R.duties.map((d, i) => ({ id: R.code + '#' + i, kind: d.kind, s: d.s, e: d.e, legs: (d.legs || []).map(l => ({ dep: l.dep, arr: l.arr, from: l.from, to: l.to, dh: l.dh ? 1 : 0 })), comp: d.comp || '', restCls: d.restCls || 0, ccExtra: d.ccExtra || 0, acType: d.acType || '', ftH: d.ft || 0, ym: d.ym || '' }));
     const d0 = dayNo(R.s, tz), d1 = dayNo(R.e - 1, tz), early = hourOf(R.s, tz) < 6 ? 1 : 0, night = R.duties.some(d => { const h = hourOf(d.e, tz); return h < 5 || h >= 23; }) ? 1 : 0, wk = [0, 6].includes(new Date(R.s + tz * H).getUTCDay()) ? 1 : 0;
     const lastFlt = [...R.duties].reverse().find(d => d.kind === 'flt');
     const restOf = (role, d) => d.kind !== 'flt' ? 0 : (role === 'fc' ? CREWR.restNeed(rules.fc.rest, ((d.fdpE || Math.max(d.s, ...(d.legs || []).map(l => l.arr))) - d.s) / H) : CCROW(rules, d.ccExtra | 0).rest) * H;
@@ -218,7 +220,8 @@ const CREWA = (() => {
         if (!isSby) { const pv = sbyHit === prev ? L[i - 2] : prev, nx = sbyHit === next ? L[i + 1] : next; if ((pv && pv.e + restOf(p.per.role, pv) > R.s) || (nx && lastFlt && R.e + restOf(p.per.role, lastFlt) > nx.s)) { why.rest++; continue; } }
         else if (prev && prev.kind === 'flt' && prev.e + restOf(p.per.role, prev) > R.s) { why.rest++; continue; }
         /* 달 상한: 승무시간 · 휴무일 · 연속 근무 */
-        if (!isSby) { if (p.ft + R.ft > (p.cap ? Math.min(p.cap, cfg.ftCap[job]) : cfg.ftCap[job]) + 1e-9) { why.cap++; continue; }   /* 3.49.0: 보직자는 사람별 월 편성 한도까지만 */
+        if (!isSby) { if (p.ft + R.ft > cfg.ftCap[job] + 1e-9) { why.cap++; continue; }
+          if (p.cap) { const add = {}; for (const d of rd) if (d.kind === 'flt') add[ymOf(d)] = (add[ymOf(d)] || 0) + d.ftH; if (Object.keys(add).some(k => (p.mft[k] || 0) + add[k] > p.cap + 1e-9)) { why.cap++; continue; } }   /* 3.49.0 · W490-07: 보직자 월 편성 한도 — 달을 걸친 근무는 달마다 나눠서 */
           let add = 0; for (let n = Math.max(d0, S.mLo); n <= Math.min(d1, S.mHi - 1); n++) if (!p.days.has(n)) add++; if (S.monthDays && p.inM + add > S.monthDays - cfg.minOff) { why.cap++; continue; }
           let run = d1 - d0 + 1; for (let n = d0 - 1; p.days.has(n); n--) run++; for (let n = d1 + 1; p.days.has(n); n++) run++; if (run > cfg.maxConsec) { why.cap++; continue; } }
         const tgt = cfg.target[job], hr = (p.h.rk || {})[R.rk] || 0;

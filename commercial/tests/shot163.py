@@ -19,6 +19,8 @@ async def main():
 
         async def busy(pg,t=240000):
             await pg.wait_for_timeout(300);await pg.wait_for_function("!document.querySelector('#cwMain .cwbusy')",timeout=t)
+        async def idle(P):   # W490-10: 서버 요청이 모두 끝나고 화면이 그려질 때까지(고정 대기 대신)
+            await P.wait_for_timeout(300);await P.wait_for_function("!(window.__gApiN>0) && !/불러오는 중|맞춰 보는 중|비교하는 중/.test((document.getElementById('cwMain')||{}).innerText||'')",timeout=60000);await P.wait_for_timeout(400)
         async def cfm(pg):
             await pg.wait_for_selector('#cfm:not([hidden])',timeout=15000);q=await pg.inner_text('#cfmMsg');await pg.click('#cfmOk');return q
         def month():
@@ -86,14 +88,14 @@ async def main():
             await A.click('[data-cw="aladd"]');await cfm(A);await A.wait_for_timeout(6000);await A.wait_for_selector('.cwal',timeout=30000)
             st,al2,_=call('GET','crew/alerts',None,cka);st,ps,_=call('GET','crew/pairs?from=%d&to=%d'%(1799587800000,1799760600000),None,cka);px=[x for x in ps['rows'] if 'TW9901' in x['code']]
             nt=await A.evaluate("(document.getElementById('notice')||document.body).innerText")
-            chk(len(al2['rows'])==1 and px and len(px[0]['crew'])>=2 and all(c['st']=='plan' for c in px[0]['crew']) and [l['fl'] for l in px[0]['legs']]==['TW9901','TW9902'],'추가편 → 왕복 페어링 생성(TW9901 · TW9902) · 자동 배정(작성 중) · 알림 처리',[len(al2['rows']),px and [px[0]['code'],len(px[0]['crew']),[l['fl'] for l in px[0]['legs']]]])
+            chk(px and len(px[0]['crew'])>=2 and all(c['st']=='plan' for c in px[0]['crew']) and [l['fl'] for l in px[0]['legs']]==['TW9901','TW9902'] and (len(al2['rows'])==1 if len(px[0]['crew'])>=sum(px[0]['need'].values()) else any(x['kind']=='add' and 'TW9901' in x['k'] for x in al2['rows'])),'추가편 → 왕복 페어링 생성(TW9901 · TW9902) · 자동 배정(작성 중) · W490-02 빈 자리가 남으면 알림 유지(다 채우면 닫힘)',[len(al2['rows']),px and [px[0]['code'],len(px[0]['crew']),[l['fl'] for l in px[0]['legs']]]])
             # 시각 변경 반영: 확정된 페어링의 구간 시각을 바꾸고 배정 승무원은 서버가 다시 점검
             t=await A.inner_text('#cwMain');chk('시각 반영' in t and '페어링 취소' not in t,'시각 변경 알림에 「시각 반영」 단추',t[:300])
             await A.click('[data-cw="alfix"]');await A.wait_for_timeout(2500);nt0=await A.evaluate("(document.getElementById('toastBox')||{}).innerText||''");chk('다음 구간' in nt0 and '겹칩니다' in nt0,'다음 편이 그대로면 겹친다고 알리고 바꾸지 않음',nt0[-200:])
             # 같은 기재 다음 편도 50분 지연 → 다시 맞춰 보기 → 같은 페어링 시각 변경 2건을 한 번에 반영
             st,psx,_=call('GET','crew/pairs?from=%d&to=%d'%(1799418600000,1799591400000),None,cka);PX=[x for x in psx['rows'] if x['st']=='open' and any(l.get('k')==info for l in x['legs'])][0];ix=[l.get('k') for l in PX['legs']].index(info);NK=[l['k'] for l in PX['legs'][ix+1:] if l.get('k')];nk=','.join(NK)
             await A.evaluate("ks=>{for(const k of ks)DB.inst[k]=Object.assign(DB.inst[k]||{},{dt:50});if(typeof grpTouch==='function')grpTouch();}",NK)
-            await A.click('[data-cw="alscan"]');await cfm(A);await A.wait_for_timeout(4000);t=await A.inner_text('#cwMain');chk(t.count('시각 변경')>=2,f'같은 기재 뒤 편({nk}) 지연도 감지',t[:300])
+            await A.click('[data-cw="alscan"]');await cfm(A);await idle(A);t=await A.inner_text('#cwMain');chk(t.count('시각 변경')>=2,f'같은 기재 뒤 편({nk}) 지연도 감지',t[:300])
             await A.click('[data-cw="alfix"]');q=await cfm(A);await A.wait_for_timeout(3000);st,al3,_=call('GET','crew/alerts',None,cka);nt=await A.evaluate("(document.getElementById('toastBox')||{}).innerText||''")
             st,ps,_=call('GET','crew/pairs?from=%d&to=%d'%(1799418600000,1799591400000),None,cka);hit=[l for x in ps['rows'] if x['st']=='open' for l in x['legs'] if l.get('k')==info]
             chk('규정' in q and q.count('→')==4 and not any(x['kind']=='time' for x in al3['rows']) and hit,'시각 반영: 확인 창에 4편 · 재점검 안내 · 같은 페어링 시각 알림 4건 모두 닫힘',[q[:200],[x['kind'] for x in al3['rows']],nt[-200:]])
@@ -107,7 +109,7 @@ async def main():
             chk(tgt is not None,'결항 시험용 당일 왕복 근무 찾음',[x['code'] for x in ps0['rows']][:8])
             if tgt:
                 ks=[l['k'] for l in tgt['legs'] if not l.get('dh')];await A.evaluate("ks=>{for(const k of ks)DB.inst[k]=Object.assign(DB.inst[k]||{},{c:1});if(typeof grpTouch==='function')grpTouch();}",ks)
-                await A.click('[data-cw="alscan"]');await cfm(A);await A.wait_for_timeout(4000);t=await A.inner_text('#cwMain');chk(t.count('결항')>=2 and '페어링 취소' in t,'결항 2건 감지 · 「페어링 취소」 단추',t[:400])
+                await A.click('[data-cw="alscan"]');await cfm(A);await idle(A);t=await A.inner_text('#cwMain');chk(t.count('결항')>=2 and '페어링 취소' in t,'결항 2건 감지 · 「페어링 취소」 단추',t[:400])
                 await A.click('.cwal:has-text("결항") [data-cw="alfix"]');q=await cfm(A);await A.wait_for_timeout(3000)
                 st,ps1,_=call('GET','crew/pairs?from=%d&to=%d'%(1799418600000,1799591400000),None,cka);g=[x for x in ps1['rows'] if x['id']==tgt['id']];st,al4,_=call('GET','crew/alerts',None,cka)
                 chk('취소 알림' in q and g and g[0]['st']=='cancel' and not any(x['kind']=='cnl' for x in al4['rows']),'페어링 취소: 확정 승무원 취소 알림 안내 · 페어링 취소 · 왕복 두 알림 모두 닫힘',[q[:140],g and g[0]['st'],[x['kind'] for x in al4['rows']]])
@@ -129,10 +131,10 @@ async def main():
             st,mo,_=call('GET','crew/month?ym=2027-01',None,cka);chk('KWJ' in mo.get('scope',[]),'W482-02 등록을 마친 달 · 기지 기록(1월 · 광주)',mo.get('scope'))
             # W482-03: 추가편 페어링은 만들었는데 배정이 한도로 실패 → 다시 맞춰 봐도 알림 유지
             await A.evaluate("""()=>{DB.pats.push({id:'PX3',sn:'*',fn:'TW9903',fr:'KWJ',to:'CJU',dep:600,arr:655,dow:'1234567',ty:'NB',ef:'2027-01-14',et:'2027-01-14',src:'P',kind:'C'},{id:'PX4',sn:'*',fn:'TW9904',fr:'CJU',to:'KWJ',dep:735,arr:790,dow:'1234567',ty:'NB',ef:'2027-01-14',et:'2027-01-14',src:'P',kind:'C'});grpTouch();}""")
-            await A.evaluate("__CW.view='al';__CW.alSt='';__cwLoad()");await A.wait_for_selector('[data-cw="alscan"]',timeout=30000);await A.click('[data-cw="alscan"]');await cfm(A);await A.wait_for_timeout(4000)
+            await A.evaluate("__CW.view='al';__CW.alSt='';__cwLoad()");await A.wait_for_selector('[data-cw="alscan"]',timeout=30000);await A.click('[data-cw="alscan"]');await cfm(A);await idle(A)
             mo=month();u0=mo['budget']['used'];call('POST','crew/month',{'ym':'2027-01','wcap':u0+3},cka)
-            await A.click('.cwal:has-text("TW9903") [data-cw="aladd"]');await cfm(A);await A.wait_for_timeout(4000);nt=await A.evaluate("(document.getElementById('toastBox')||{}).innerText||''")
-            await A.wait_for_selector('[data-cw="alscan"]',timeout=30000);await A.click('[data-cw="alscan"]');await cfm(A);await A.wait_for_timeout(4000);st,al6,_=call('GET','crew/alerts',None,cka)
+            await A.click('.cwal:has-text("TW9903") [data-cw="aladd"]');await cfm(A);await idle(A);nt=await A.evaluate("(document.getElementById('toastBox')||{}).innerText||''")
+            await A.wait_for_selector('[data-cw="alscan"]',timeout=30000);await A.click('[data-cw="alscan"]');await cfm(A);await idle(A);st,al6,_=call('GET','crew/alerts',None,cka)
             call('POST','crew/month',{'ym':'2027-01','wcap':50000},cka)
             chk('배정을 저장하지 못했습니다' in nt and any(x['kind']=='add' and 'TW9903' in x['k'] for x in al6['rows']),'W482-03 추가편 배정 실패 → 다시 맞춰 봐도 추가편 알림 유지',[nt[-160:],[x['k'] for x in al6['rows']]])
             st,lg,_=call('GET','crew/log?act=bc',None,cka);chk(any(x['act']=='cr_alert' for x in lg['rows']),'수정 이력: 바차트 변경 기록')

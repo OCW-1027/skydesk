@@ -70,6 +70,12 @@ async def main():
             r=await C.evaluate("({side:[...document.querySelectorAll('#cwSide .gwnav button span')].map(x=>x.textContent),duty:[...document.querySelectorAll('.cwduty')].map(x=>x.innerText.replace(/\\s+/g,' ')),ack:!!document.querySelector('#cwBar [data-cw=ackall]')})")
             chk(r['side']==['내 스케줄','근무 교환'] and any('T162-TEST' in x and '미확인' in x for x in r['duty']) and r['ack'],'승무원: 내 스케줄 · 공지된 근무 · 수령 확인 대기',r);await layout(C,'내 스케줄 PC','#pCrw')
             await C.click('#cwBar [data-cw=ackall]');await C.wait_for_timeout(1500);t=await C.inner_text('#cwMain');chk('미확인' not in t,'수령 확인 → 표시 없어짐')
+            # 날짜에 따라 시연 근무가 그 시간에 겹칠 수 있음 — 받을 사람(탁예나)의 겹치는 근무를 비워 둠(시험 전제)
+            st,pp,_=call('GET','crew/people',None,cka);tk=[x['uid'] for x in pp['rows'] if x['nm']=='탁예나']
+            if tk:
+                st,dd,_=call('GET','crew/duties?from=%d&to=%d'%(ps-86400000*2,ps+86400000*2),None,cka)
+                for x in (dd.get('rows') or []):
+                    if x[1]==tk[0] and x[4]>ps-86400000 and x[3]<ps+86400000: call('POST','crew/unassign',{'id':x[0]},cka)
             await C.click('[data-cw="give"]');await C.wait_for_selector('#cwGq');await C.fill('#cwGq','탁');await C.wait_for_timeout(200);await C.click('[data-cw="gto"]');await C.fill('#cwGw','(시험) 가족 행사');await C.click('[data-cw="gsend"]');await C.wait_for_timeout(2000)
             t=await C.inner_text('#cwMain');chk('탁예나' in t and '상대 수락 대기' in t,'교대 요청: 넘겨주기 → 보낸 요청에 「상대 수락 대기」',t[:300]);await layout(C,'교대 요청 PC','#pCrw')
             M=await open_as(ckc,390,844,'crw');await M.wait_for_selector('.cwduty',timeout=30000);await layout(M,'내 스케줄 휴대폰','#pCrw')
