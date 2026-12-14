@@ -48,4 +48,8 @@ const ymd = d => new Date(Date.now() + 9 * 3600e3 + d * 864e5).toISOString().sli
   await call(TR, 'POST', 'trn/open', { on: 1 }); const [s3, pc2] = await call(A, 'GET', `trn/person/${C.id}`); ck(s3 === 200 && pc2.req.some(x => x.st), '전 직원 열람이면 다른 사람 개인 교육대장도 열람', s3);
   const [, v1] = await call(A, 'GET', `trn/verify?uid=${C.id}&d=${pc2.td}&code=${pc2.code}`); await call(TR, 'POST', 'trn/recs', { course: pc2.req[0].id, uids: [C.id], d: pc2.td });
   const [, v2] = await call(A, 'GET', `trn/verify?uid=${C.id}&d=${pc2.td}&code=${pc2.code}`); ck(v1.same === 1 && v2.same === 0, '확인 코드: 출력 그대로면 같음 · 기록이 바뀌면 다름', [v1, v2]); }
+{ const [, my0] = await call(B, 'GET', 'trn/my'), cs = my0.req[0].id, [s1] = await call(TR, 'POST', 'trn/recs', { course: cs, uids: [B.id], d: '2025-03-10', d2: '2025-03-11', unit: 'd', hours: 2, place: '국토교통성', instr: '외부 강사', area: 'ovs' }), [s2] = await call(TR, 'POST', 'trn/recs', { course: cs, uids: [B.id], d: '2025-12-01', place: '온라인', kind: 'recur' });
+  const [, my] = await call(B, 'GET', 'trn/my'), R = my.recs.filter(r => r.course === cs).sort((a, c) => a.d < c.d ? -1 : 1), [s3] = await call(TR, 'POST', 'trn/recs', { course: cs, uids: [B.id], d: '2025-03-10', d2: '2025-01-01' });
+  ck(s1 === 200 && s2 === 200 && R.length >= 2 && R[0].kind === '' && R[0].area === 'ovs' && R[0].unit === 'd' && R[0].d2 === '2025-03-11' && R[0].place === '국토교통성' && R.some(r => r.kind === 'recur') && s3 === 400,
+    '3.47.1 카드 항목: 장소 · 강사 · 국내/해외 · 일 단위 · 종료일, 초기/보수 지정 저장(미지정은 비움 — 화면이 날짜순 판단), 종료일이 시작일보다 앞이면 거절', [s1, s2, s3, R]); }
 console.log(`\n${OKN}건 통과, ${BAD.length}건 실패`); fs.unlinkSync(tmp); if (BAD.length) { console.log(BAD.join('\n')); process.exit(1); }

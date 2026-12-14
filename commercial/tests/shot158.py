@@ -59,7 +59,7 @@ async def main():
             if await A.query_selector('#tnBar [data-tn="course"][data-v=""]'):await A.click('#tnBar [data-tn="course"][data-v=""]')
             await A.wait_for_selector('#tnPq');await A.fill('#tnPq','탁');await A.wait_for_timeout(300);await A.click('.tnfind [data-tn="pc"]');await A.wait_for_selector('.tnpaper',timeout=15000)
             r=await A.evaluate("({t:document.querySelector('.tnpaper').innerText,code:document.querySelector('.tnpfoot b').textContent,bar:document.querySelector('#tnBar').innerText})")
-            chk('개인 교육대장' in r['t'] and 'Individual Training Record' in r['t'] and '탁예나' in r['t'] and len(r['code'])==12 and '교육 관리대장' in r['bar'],'개인 교육대장: 이름 찾기 → 한/영 병기 · 확인 코드 · 대장으로 돌아가기',r['t'][:200]);await layout(A,'개인 교육대장 PC','#pTrn')
+            chk('개인 교육기록 카드' in r['t'] and 'Individual Training Record' in r['t'] and 'INITIAL' in r['t'] and '다음 보수교육' in r['t'] and '탁예나' in r['t'] and len(r['code'])==12 and '교육 관리대장' in r['bar'],'개인 교육대장: 이름 찾기 → 한/영 병기 · 확인 코드 · 대장으로 돌아가기',r['t'][:200]);await layout(A,'개인 교육대장 PC','#pTrn')
             await A.screenshot(path=os.path.join(HERE,'shot158_person.png'),full_page=True)
             await A.fill('#tnVc',r['code']);await A.click('[data-tn="pver"]');await A.wait_for_timeout(800);chk('같습니다' in await A.inner_text('#tnVm'),'출력본 확인: 같음')
             await A.click('[data-tn="pprint"]');await A.wait_for_selector('#wkPrn .tnpaper');await A.click('#tnPrX');chk(await A.evaluate("document.querySelector('#wkPrn').hidden"),'인쇄 미리보기 닫기')

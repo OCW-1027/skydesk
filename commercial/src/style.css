@@ -2912,9 +2912,17 @@ button.ogc{font:inherit;color:inherit;text-align:left;cursor:pointer}button.ogc:
 .tnpwrap{max-width:900px}.tnpaper{font-size:12.5px;color:#0f172a}.tnpaper h2{font-size:20px;margin:0 0 12px;text-align:center}.tnpaper h2 small,.tnpaper h3 small{font-size:12px;color:#64748b;font-weight:500;margin-left:6px}
 .tnpaper h3{font-size:14px;margin:16px 0 6px}.tnpaper small{display:block;font-size:10.5px;color:#64748b;font-weight:400}
 .tnpinfo,.tnptbl{width:100%;border-collapse:collapse}.tnpinfo th,.tnpinfo td,.tnptbl th,.tnptbl td{border:1px solid #cbd5e1;padding:5px 7px;text-align:left;vertical-align:top}
-.tnpinfo th,.tnptbl th{background:#f1f5f9;font-weight:600;width:auto;white-space:nowrap}.tnpinfo th{width:16%}.tnptbl td:nth-child(n+3){white-space:nowrap}
+.tnpinfo th,.tnptbl th{background:#f1f5f9;font-weight:600;width:auto;white-space:nowrap}.tnpinfo th{width:16%}
 .tnptbl tr.tnp-exp td:last-child b,.tnptbl tr.tnp-none td:last-child b{color:#b91c1c}.tnptbl tr.tnp-soon td:last-child b{color:#b45309}.tnptbl tr.tnp-ok td:last-child b{color:#15803d}
 .tnpfoot{margin-top:12px;font-size:11px;color:#475569;border-top:1px solid #e2e8f0;padding-top:8px}
 .tnver{max-width:900px;margin:12px auto 0}.tnverf{display:flex;gap:6px;flex-wrap:wrap}.tnverf input{min-width:0}.tnvok{color:#15803d;font-weight:600}
-@media (max-width:700px){.tnpaper{font-size:12px}.tnptbl th:nth-child(2),.tnptbl td:nth-child(2),.tnptbl th:nth-child(3),.tnptbl td:nth-child(3){display:none}.tnptbl td:nth-child(n+3){white-space:normal}.tnpinfo th{width:auto}}
-@media print{.tnptbl th:nth-child(2),.tnptbl td:nth-child(2),.tnptbl th:nth-child(3),.tnptbl td:nth-child(3){display:table-cell!important}}
+/* 3.47.1 개인 교육기록 카드 */
+.tnphead{display:flex;gap:12px;align-items:stretch;margin:0 0 12px}.tnphead .tnpinfo{flex:1}
+.tnpphoto{width:96px;min-height:120px;border:1px solid #cbd5e1;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f8fafc;flex:none}.tnpphoto img{width:100%;height:100%;object-fit:cover}.tnpphoto span{font-size:30px;color:#94a3b8;font-weight:700}
+.tnpcard td,.tnpcard th{font-size:11.5px}.tnpcard td{white-space:normal}.tnpcat{background:#f1f5f9;width:62px;text-align:center!important;vertical-align:middle!important}.tnpcrs{min-width:130px;background:#fcfdfe}
+.tnpst{display:inline-block;margin-top:3px;font-size:10.5px;border-radius:4px;padding:0 5px}.tnpst.tnp-ok{background:#dcfce7;color:#166534}.tnpst.tnp-soon{background:#fef3c7;color:#92400e}.tnpst.tnp-exp,.tnpst.tnp-none{background:#fee2e2;color:#991b1b}
+.tnpnone{color:#b91c1c}.tnpreq td{color:#64748b;font-style:italic}
+.tnbulk2{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;margin:6px 0 4px;padding:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px}.tnbulk2 input{max-width:180px}
+@media (max-width:700px){.tnpaper{font-size:12px}.tnpcard .tnm{display:none}.tnpinfo th{width:auto}.tnpphoto{width:64px;min-height:84px}.tnphead{flex-direction:row}}
+@media print{.tnpcard .tnm{display:table-cell!important}}
+.tnpcard td.tnd{white-space:nowrap}

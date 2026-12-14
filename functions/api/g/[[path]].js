@@ -2,7 +2,7 @@
 // 설계: 인계/Garrula_서버보안_설계서_v1_2026-12-10.md
 // 표준 Request/Response와 DB 어댑터(prepare · bind · first · all · run · batch)만 사용 → 사내 서버(Node.js)로 옮길 수 있음.
 // SQL은 SQLite · PostgreSQL 공통 문법(예외: audit의 AUTOINCREMENT — PostgreSQL은 SERIAL).
-const VER = 19, PW_ITER = 100000, IDLE = 12 * 3600e3, KEEP = 14 * 864e5, NOKEEP = 24 * 3600e3, TOUCH = 5 * 60e3;
+const VER = 20, PW_ITER = 100000, IDLE = 12 * 3600e3, KEEP = 14 * 864e5, NOKEEP = 24 * 3600e3, TOUCH = 5 * 60e3;
 const REACT = ['ok', '👍', '✅', '👀', '🙏', '🎉', '❤️', '😂', '😮', '😢', '🔥', '💯', '👏', '🙇', '🆗', '⏰', '📌', '🚀'], STATUS = ['', 'meet', 'out', 'trip', 'off', 'away', 'focus'], CARDK = ['aog', 'cnl', 'dly', 'ok'];
 const COMMON = ['12345678', '123456789', '1234567890', 'password', 'password1', 'qwerty123', '11111111', '00000000', 'abcd1234', 'qwertyui', '1q2w3e4r', 'iloveyou'];
 const enc = new TextEncoder(), G = { ok: 0 };
@@ -120,7 +120,9 @@ const ALTER = [`ALTER TABLE apv_docs ADD COLUMN sec TEXT DEFAULT 'line'`, `ALTER
   `ALTER TABLE wk_duties ADD COLUMN pos TEXT DEFAULT ''`, `ALTER TABLE wk_duties ADD COLUMN ack_t INTEGER DEFAULT 0`, `ALTER TABLE wk_duties ADD COLUMN ovr TEXT DEFAULT ''`,   // 판 11: 자리 · 수령 확인 시각 · 규정을 넘긴 사유
   `ALTER TABLE users ADD COLUMN mk INTEGER DEFAULT 0`,   // 판 8: 메이커(제작사 계정)
   `ALTER TABLE apv_forms ADD COLUMN hid INTEGER DEFAULT 0`,
-  `CREATE UNIQUE INDEX IF NOT EXISTS cert_no ON cert_reqs(no) WHERE no<>''`,   // W461-01: 발급 번호 중복 막기(이미 겹친 번호가 있으면 건너뜀 — 발급 때 다시 계산은 그대로)   // 판 18: 양식 숨김(기안 목록에서 뺌, 진행 중 문서는 그대로)
+  `CREATE UNIQUE INDEX IF NOT EXISTS cert_no ON cert_reqs(no) WHERE no<>''`,
+  /* 판 20(3.47.1): 개인 교육기록 카드 항목 — 장소 · 강사 · 국내/해외 · 초기/보수 · 종료일(여러 날 교육) · 시간 단위(시간/일) */
+  `ALTER TABLE trn_recs ADD COLUMN place TEXT DEFAULT ''`, `ALTER TABLE trn_recs ADD COLUMN instr TEXT DEFAULT ''`, `ALTER TABLE trn_recs ADD COLUMN area TEXT DEFAULT ''`, `ALTER TABLE trn_recs ADD COLUMN kind TEXT DEFAULT ''`, `ALTER TABLE trn_recs ADD COLUMN d2 TEXT DEFAULT ''`, `ALTER TABLE trn_recs ADD COLUMN unit TEXT DEFAULT 'h'`,   // W461-01: 발급 번호 중복 막기(이미 겹친 번호가 있으면 건너뜀 — 발급 때 다시 계산은 그대로)   // 판 18: 양식 숨김(기안 목록에서 뺌, 진행 중 문서는 그대로)
   `ALTER TABLE users ADD COLUMN hq TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN mob TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN mob_open INTEGER DEFAULT 0`,   // 2차
   `ALTER TABLE users ADD COLUMN st TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN st_txt TEXT DEFAULT ''`, `ALTER TABLE ch_mem ADD COLUMN mute INTEGER DEFAULT 0`, `ALTER TABLE msgs ADD COLUMN ment TEXT DEFAULT ''`,   // 3.41: 상태 · 알림 끄기 · 언급
   `ALTER TABLE users ADD COLUMN part TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN seen INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN idle INTEGER DEFAULT 0`,   // 3.42: 파트 · 접속 표시
@@ -792,7 +794,9 @@ async function seedHR(R, o) {
     CS.forEach(([id, nm, cat, vm, tg, h, law], i) => q.push(db.prepare(`INSERT INTO trn_courses(id, nm, cat, valid_m, tgt, hours, prov, law, ord, u, demo) VALUES(?,?,?,?,?,?,?,?,?,?,1) ON CONFLICT(id) DO NOTHING`).bind('demo_' + id, nm, cat, vm, JSON.stringify(tg), h, '사내 교육원', law, i * 10, t0)));
     let n = 0; o.DEMO.forEach(([id], k) => CS.forEach(([cid, , , vm, tg]) => { const j = JOB(id); if (!(tg.all || (tg.jobs || []).includes(j))) return; const h = (k * 7 + cid.length * 3) % 23; if (h === 0) return;   // 일부는 미이수
       const ago = h === 1 ? vm * 30 + 20 : h === 2 ? vm * 30 - 30 : 30 + (h * 13) % Math.max(31, vm * 30 - 90), d = addD(-ago); n++;
-      q.push(db.prepare(`INSERT INTO trn_recs(id, uid, course, d, exp, hours, res, note, st, by_uid, t, demo) VALUES(?,?,?,?,?,?,'pass','',?,?,?,1) ON CONFLICT(id) DO NOTHING`).bind(`demo_tr_${id}_${cid}`, B(id), 'demo_' + cid, d, vm ? trnAdd(d, vm) : '', 4, 'ok', B('P18'), t0 - ago * D)); }));
+      const PL = ['본사 교육원', '온라인', '인천 교육장', '김포 교육장'][(k + h) % 4];
+      if (h % 5 === 3) { const d0 = addD(-ago - vm * 30); q.push(db.prepare(`INSERT INTO trn_recs(id, uid, course, d, exp, hours, res, note, st, by_uid, t, demo, place, instr, area, kind, unit) VALUES(?,?,?,?,?,?,'pass','',?,?,?,1,?,?,'dom','init','h') ON CONFLICT(id) DO NOTHING`).bind(`demo_tr0_${id}_${cid}`, B(id), 'demo_' + cid, d0, vm ? trnAdd(d0, vm) : '', 4, 'ok', B('P18'), t0 - (ago + vm * 30) * D, '본사 교육원', '(가상) 교육 담당')); }
+      q.push(db.prepare(`INSERT INTO trn_recs(id, uid, course, d, exp, hours, res, note, st, by_uid, t, demo, place, instr, area, kind, unit) VALUES(?,?,?,?,?,?,'pass','',?,?,?,1,?,?,?,?,'h') ON CONFLICT(id) DO NOTHING`).bind(`demo_tr_${id}_${cid}`, B(id), 'demo_' + cid, d, vm ? trnAdd(d, vm) : '', 4, 'ok', B('P18'), t0 - ago * D, PL, PL === '온라인' ? '(가상) 온라인 과정' : '(가상) 교육 담당', h % 7 === 4 ? 'ovs' : 'dom', h % 5 === 3 ? 'recur' : 'init')); }));
     q.push(db.prepare(`INSERT INTO trn_recs(id, uid, course, d, exp, hours, res, note, st, by_uid, t, demo) VALUES(?,?,?,?,?,?,'pass',?,'req',?,?,1) ON CONFLICT(id) DO NOTHING`).bind('demo_tr_req1', B('P05'), 'demo_tc_priv', addD(-3), trnAdd(addD(-3), 12), 1, '외부 온라인 교육 수료증 첨부 예정', B('P05'), t0 - 3 * D)); }
   /* 7. 권한: 가상 직원에게 시연용 권한(인사팀 과장 = 인사 · 근태 · 급여 작성, 경영지원본부장 = 급여 책임, 운항관리사 = 승무원 스케줄) */
   [['hr', 3, 'P18'], ['att', 4, 'P18'], ['pay', 3, 'P18'], ['pay', 4, 'P22'], ['crew', 3, 'P05'], ['crew', 4, 'P04'], ['doc', 3, 'P18']].forEach(([sys, lvl, x]) => q.push(db.prepare(`INSERT INTO acl(id, sys, lvl, wk, who, scope, depts, by_uid, ok_uid, t, u) VALUES(?,?,?,'u',?,'all','',?,?,?,?) ON CONFLICT(sys, wk, who) DO NOTHING`).bind('demo_' + rid('ac', 6), sys, lvl, B(x), me.id, me.id, t0, t0)));
@@ -3229,6 +3233,7 @@ const trnAdd = (d, m) => { if (!m) return ''; const [y, mo, dd] = d.split('-').m
 const trnTgt = (c, x) => { const g = jp(c.tgt, { all: 1 }); return g.all || (g.jobs || []).includes(x.job || 'gen') || (g.depts || []).includes(x.dept || ''); };
 /* 3.47.0 개인 교육대장 확인 코드: 사람 · 출력일 · 그날까지의 확정 이수 기록(과정 · 이수일 · 만료일 · 결과)으로 계산 — 출력 뒤 기록이 바뀌면 다른 값 */
 async function trnFp(uid, d, recs) { return (await sha('trn|' + uid + '|' + d + '|' + recs.filter(r => r.st === 'ok' && r.d <= d).map(r => [r.course, r.d, r.exp || '', r.res].join(',')).sort().join(';'))).slice(0, 12); }
+const trnRec = (r, C) => ({ id: r.id, course: r.course, cnm: (C.find(c => c.id === r.course) || {}).nm || '(삭제된 과정)', d: r.d, d2: r.d2 || '', exp: r.exp, hours: r.hours, unit: r.unit === 'd' ? 'd' : 'h', res: r.res, note: r.note, st: r.st, place: r.place || '', instr: r.instr || '', area: r.area || '', kind: r.kind || '' });
 function trnSt(c, recs, td, soon) { const r = recs.filter(y => y.course === c.id && y.st === 'ok' && y.res === 'pass' && !y.del).sort((a, b) => a.d < b.d ? 1 : -1)[0]; if (!r) return { st: 'none' };
   return { st: !r.exp ? 'ok' : r.exp < td ? 'exp' : r.exp <= soon ? 'soon' : 'ok', d: r.d, exp: r.exp, rid: r.id }; }
 async function trnApi(R) {
@@ -3240,7 +3245,7 @@ async function trnApi(R) {
   const people = async () => ((await db.prepare(`SELECT x.id, x.nm, x.dept, x.hq, x.ttl, COALESCE(e.job,'gen') AS job FROM users x LEFT JOIN hr_emp e ON e.uid=x.id WHERE x.del=0 AND (x.bot=0 OR x.demo=1) ORDER BY x.hq, x.dept, x.nm`).all()).results || []);
   if (p[1] === 'my' && m === 'GET') {
     const me = (await people()).find(x => x.id === u.id) || { id: u.id, job: 'gen', dept: u.dept }, C = await courses(), recs = (await db.prepare(`SELECT * FROM trn_recs WHERE uid=? AND del=0 ORDER BY d DESC`).bind(u.id).all()).results || [];
-    return J({ ok: true, req: C.filter(c => trnTgt(c, me)).map(c => Object.assign(cOut(c), trnSt(c, recs, td, soon))), recs: recs.map(r => ({ id: r.id, course: r.course, cnm: (C.find(c => c.id === r.course) || {}).nm || '(삭제된 과정)', d: r.d, exp: r.exp, hours: r.hours, res: r.res, note: r.note, st: r.st })), courses: C.map(cOut), can: { ledger: (open || top.lvl >= 2) ? 1 : 0, open: open ? 1 : 0, edit: top.lvl >= 3 ? 1 : 0, mgr: mgr ? 1 : 0 } });
+    return J({ ok: true, req: C.filter(c => trnTgt(c, me)).map(c => Object.assign(cOut(c), trnSt(c, recs, td, soon))), recs: recs.map(r => trnRec(r, C)), courses: C.map(cOut), can: { ledger: (open || top.lvl >= 2) ? 1 : 0, open: open ? 1 : 0, edit: top.lvl >= 3 ? 1 : 0, mgr: mgr ? 1 : 0 } });
   }
   if (p[1] === 'courses') {
     if (m === 'GET') return J({ ok: true, rows: (await courses()).map(cOut), cats: TRN_CAT });
@@ -3268,7 +3273,7 @@ async function trnApi(R) {
     const x = (await people()).find(y => y.id === p[2]); if (!x || (x.id !== u.id && !open && !aclCan(G, u, 2, x))) return NF();
     const e = await db.prepare(`SELECT eno, join_d, etype, grade, base FROM hr_emp WHERE uid=?`).bind(x.id).first() || {}, C = await courses(), recs = (await db.prepare(`SELECT * FROM trn_recs WHERE uid=? AND del=0 ORDER BY d DESC, t DESC`).bind(x.id).all()).results || [];
     const fp = await trnFp(x.id, td, recs), out = { ok: true, td, at: t, code: fp, person: { uid: x.id, nm: x.nm, dept: x.dept || '', hq: x.hq || '', ttl: x.ttl || '', job: x.job, eno: e.eno || '', join_d: e.join_d || '', base: e.base || '' },
-      req: C.filter(c => trnTgt(c, x)).map(c => Object.assign(cOut(c), trnSt(c, recs, td, soon))), recs: recs.map(r => ({ id: r.id, course: r.course, cnm: (C.find(c => c.id === r.course) || {}).nm || '(삭제된 과정)', d: r.d, exp: r.exp, hours: r.hours, res: r.res, note: r.note, st: r.st })) };
+      req: C.filter(c => trnTgt(c, x)).map(c => Object.assign(cOut(c), trnSt(c, recs, td, soon))), recs: recs.map(r => trnRec(r, C)) };
     await audit(R, 'trn_person', x.id === u.id ? 'self' : x.nm); return J(out);
   }
   if (p[1] === 'verify' && m === 'GET') {   // 출력본 확인: 출력일 · 확인 코드가 지금 기록으로 다시 계산한 값과 같은지(기록이 바뀌었으면 다름)
@@ -3283,10 +3288,13 @@ async function trnApi(R) {
   if (p[1] === 'recs' && !p[2] && m === 'POST') {   // 이수 등록(여러 명 한 번에) 또는 본인 신고
     const c = await db.prepare(`SELECT * FROM trn_courses WHERE id=? AND del=0`).bind(str(b.course, 40)).first(); if (!c) return E('과정을 선택해 주세요.');
     const d = str(b.d, 10); if (!dOk(d) || d > td) return E('이수일은 오늘 이전 날짜로 입력해 주세요.'); const res = b.res === 'fail' ? 'fail' : 'pass', hours = Math.max(0, Math.min(999, b.hours == null ? c.hours : +b.hours || 0)), note = str(b.note, 200);
+    const d2 = b.d2 ? str(b.d2, 10) : ''; if (d2 && (!dOk(d2) || d2 < d || d2 > td || Date.parse(d2) - Date.parse(d) > 90 * 864e5)) return E('종료일은 시작일부터 90일 안, 오늘 이전 날짜로 입력해 주세요.');
+    const place = str(b.place, 40), instr = str(b.instr, 40), area = ['dom', 'ovs'].includes(b.area) ? b.area : '', unit = b.unit === 'd' ? 'd' : 'h', kind0 = ['init', 'recur'].includes(b.kind) ? b.kind : '';
+
     const uids = [...new Set((Array.isArray(b.uids) ? b.uids : [u.id]).map(x => str(x, 40)).filter(Boolean))].slice(0, 300); if (!uids.length) return E('대상자를 선택해 주세요.');
     const self = uids.length === 1 && uids[0] === u.id && top.lvl < 3; const P = await people(), st = [];
     for (const id of uids) { const x = P.find(y => y.id === id); if (!x) return E('대상자를 찾을 수 없습니다.'); if (!self && !aclCan(G, u, 3, x)) return E(`${x.nm}님의 교육 기록을 등록할 권한이 없습니다.`, 403);
-      st.push(db.prepare(`INSERT INTO trn_recs(id, uid, course, d, exp, hours, res, note, st, by_uid, t) VALUES(?,?,?,?,?,?,?,?,?,?,?)`).bind(rid('tr'), id, c.id, d, res === 'pass' ? trnAdd(d, c.valid_m) : '', hours, res, note, self ? 'req' : 'ok', u.id, t)); }
+      st.push(db.prepare(`INSERT INTO trn_recs(id, uid, course, d, exp, hours, res, note, st, by_uid, t, place, instr, area, kind, d2, unit) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(rid('tr'), id, c.id, d, res === 'pass' ? trnAdd(d2 || d, c.valid_m) : '', hours, res, note, self ? 'req' : 'ok', u.id, t, place, instr, area, kind0, d2, unit)); }   // 초기/보수를 지정하지 않으면 비워 둠 — 화면이 날짜순으로 판단(그 과정의 가장 이른 기록 = 초기)
     await db.batch(st); await audit(R, self ? 'trn_self' : 'trn_rec', `${c.nm} ${uids.length}명 ${d}`); return J({ ok: true, n: uids.length, st: self ? 'req' : 'ok' });
   }
   if (p[1] === 'recs' && p[2] && m === 'POST') {
