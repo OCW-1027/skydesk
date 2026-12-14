@@ -33,7 +33,11 @@ async def main():
             while(prev&&!vis(prev))prev=prev.previousElementSibling;if(!prev||prev.parentElement===b.parentElement&&getComputedStyle(b.parentElement).display.includes('flex'))continue;
             const a=prev.getBoundingClientRect(),r=b.getBoundingClientRect();if(a.right<r.left||a.left>r.right)continue;const g=r.top-a.bottom;
             if(g>=0&&g<6&&!['P','SPAN','LABEL','SMALL'].includes(prev.tagName))out.push({k:'붙은 단추('+Math.round(g)+'px)',t,at:where(b)+' ← '+(prev.className||prev.tagName).toString().slice(0,20)});}
-          if(document.documentElement.scrollWidth>innerWidth+1)out.push({k:'가로 넘침',t:document.documentElement.scrollWidth+'>'+innerWidth,at:''});return out;}"""
+          if(document.documentElement.scrollWidth>innerWidth+1)out.push({k:'가로 넘침',t:document.documentElement.scrollWidth+'>'+innerWidth,at:''});
+          /* 3.51.5(사장님 12/15 승무원 명부 「수정」 단추가 오른쪽에서 잘림): 화면 밖으로 나가 잘린 요소 — 부모는 화면 안인데 자기는 오른쪽으로 넘침 */
+          const W=innerWidth;let k=0;for(const e of document.querySelectorAll('section.page:not([hidden]) *, dialog[open] *, .mgdlg:not([hidden]) *')){if(k>=6)break;const r=e.getBoundingClientRect();if(r.width<4||r.height<4||r.left>=W)continue;const pr=e.parentElement&&e.parentElement.getBoundingClientRect();
+            if(r.right>W+2&&pr&&pr.right<=W+2&&getComputedStyle(e).position!=='fixed'&&!e.closest('.gantt,.bc,canvas,svg')){k++;out.push({k:'잘림',t:(e.tagName+'.'+(e.className||'').toString().split(' ')[0]+' '+nm(e)).slice(0,40),at:where(e)+' '+Math.round(r.right)+'>'+W});}}
+          return out;}"""
         RES={};LAY={}
         async def scan(pg,tag):
             r=await pg.evaluate(JS,tag);u={}
@@ -73,6 +77,11 @@ async def main():
                 try:
                     await A.evaluate("go('crw')");await A.wait_for_timeout(2000);await jc(A,'#cwSide [data-v="mo"]');await A.wait_for_selector('.cwbudget',timeout=15000);await scan(A,dv+' 월간 편성');await jc(A,'#cwSide [data-v="lm"]');await A.wait_for_selector('.cwlm',timeout=15000);await scan(A,dv+' 지난달 스케줄');await jc(A,'#cwSide [data-v="lg"]');await A.wait_for_timeout(2000);await scan(A,dv+' 수정 이력');await jc(A,'#cwSide [data-v="pb"]');await A.wait_for_selector('.cwboard',timeout=15000);await scan(A,dv+' 확정 스케줄');await jc(A,'#cwSide [data-v="pl"]');await A.wait_for_selector('.cwpr',timeout=15000);await scan(A,dv+' 근무 묶음');await A.click('.cwpr');await A.wait_for_selector('.cwposs');await scan(A,dv+' 묶음 상세')
                 except Exception as e: err('crw',str(e)[:100])
+                try:   # 3.51.5: 승무원 스케줄 모든 하위 메뉴(명부 · 페어링 · 규정 점검 …)
+                    await A.evaluate("go('crw')");await A.wait_for_timeout(2000)
+                    for v in await A.evaluate("[...document.querySelectorAll('#cwSide [data-v]')].map(e=>e.dataset.v)"):
+                        await jc(A,f'#cwSide [data-v="{v}"]');await A.wait_for_timeout(2200);await scan(A,dv+' 승무원 '+v)
+                except Exception as e: err('crw all',str(e)[:100])
                 try:
                     for bx in ('reg','done','mine','apv'):
                         await A.evaluate("go('wk')");await A.wait_for_timeout(1500);await jc(A,f'#gwSide [data-box="{bx}"]');await A.wait_for_timeout(2000);rows=await A.query_selector_all('section.page:not([hidden]) [data-gw="doc"]')
