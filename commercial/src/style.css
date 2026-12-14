@@ -2931,3 +2931,16 @@ button.ogc{font:inherit;color:inherit;text-align:left;cursor:pointer}button.ogc:
 /* W463-04: 급여 명세표 휴대폰 항목명 */
 @media (max-width:700px){.pytbl td:nth-child(2)::before{content:'지급 '}.pytbl td:nth-child(3)::before{content:'공제 '}.pytbl td:nth-child(4)::before{content:'실지급 '}}
 .tnrdel{display:block;margin-top:4px;font-size:11px;padding:1px 6px}@media print{.tnrdel{display:none!important}}.tnreap{background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px}
+.mytbl td.tnd,.tnd{white-space:nowrap}
+/* W472-10 휴대폰 교육기록 카드: 과정별 카드(인쇄 · PC는 표) */
+.tnmob{display:none}
+.tnmcat{font-size:13px;margin:12px 0 6px;padding:4px 8px;background:#f1f5f9;border-radius:6px}.tnmcat small{display:inline;color:#64748b}
+.tnmcrs{border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;margin:0 0 8px}.tnmh{display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap}.tnmh .tnpst{margin:0}
+.tnmrow{display:flex;flex-wrap:wrap;gap:2px 10px;padding:6px 0 2px;border-top:1px dashed #e2e8f0;margin-top:6px;font-size:12px}.tnmrow small{flex-basis:100%;margin:0}.tnmrow i{font-style:normal}.tnmrow .tnd{white-space:nowrap}.tnmrow .tnrdel{margin-left:auto}
+@media screen and (max-width:700px){.tnpaper .tnpcard{display:none}.tnpaper .tnmob{display:block}.tnpinfo,.tnpinfo tbody,.tnpinfo tr{display:block}.tnpinfo th,.tnpinfo td{display:inline-block;border:0;padding:2px 4px;background:none}.tnpinfo tr{border-bottom:1px solid #e2e8f0}.tnpinfo th{color:#64748b;font-weight:600}.tnpinfo td{min-width:0;word-break:break-word}.tnpinfo th small{display:none}#wkPrn .tnpaper{max-width:100%}}
+/* 3.47.3 승무원 스케줄: 지난달 스케줄 · 수정 이력 */
+.gwpill.cw-hi{background:#fee2e2;color:#991b1b}.gwpill.cw-lo{background:#e0f2fe;color:#075985}
+.cwlm td small{display:block;color:#64748b;font-size:11px}.cwlm .cwnw,.cwlm td:nth-child(2),.cwlm td:nth-child(3){white-space:nowrap}.cwlm .cwk{margin:1px 2px;display:inline-block}
+.cwlgq{display:flex;gap:6px;margin:6px 0;max-width:460px}.cwlgq input{flex:1;min-width:0}
+.cwlg{display:grid;grid-template-columns:48px auto 1fr auto;gap:8px;align-items:center;padding:7px 4px;border-bottom:1px solid #eef2f7;font-size:13px}.cwlgt{color:#475569;white-space:nowrap;font-variant-numeric:tabular-nums}.cwlg .gwpill{white-space:nowrap}.cwlgx{min-width:0;word-break:break-word}.cwlgb{color:#64748b;white-space:nowrap}
+@media (max-width:700px){.cwlm .cwm{display:none}.cwlg{grid-template-columns:44px 1fr;row-gap:2px}.cwlg .gwpill{justify-self:start}.cwlgx{grid-column:1/-1}.cwlgb{grid-column:1/-1}}

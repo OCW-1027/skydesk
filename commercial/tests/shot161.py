@@ -30,6 +30,8 @@ async def main():
             s=await A.evaluate("[...document.querySelectorAll('#gdSide .gwnav button span')].map(x=>x.textContent)");chk(all(x in s for x in ['확인 필요','작성 중','폐지 문서','분류 관리']),'왼쪽: 보관함 3개 · 분류 관리(관리자)',s)
             await A.click('#gdList .gwrb');await A.wait_for_selector('#gdPv [data-gd="sum"]',timeout=15000);await A.click('#gdPv [data-gd="sum"]');await A.wait_for_selector('#gdPv .gdsum');n=await A.evaluate("document.querySelectorAll('#gdPv .gdsum li').length+document.querySelectorAll('#gdPv .gdsum p').length")
             chk(n>=2,'요약 보기: 조문 제목 · 첫 문장',n);await A.click('#gdPv [data-gd="sum"]');await A.wait_for_selector('#gdPv .gdbody')
+            r=await A.evaluate("(()=>{const a=window.__gdSum({body:{b:[{t:'p',x:'제목 없이 시작하는 문단입니다. 둘째 문장은 빠져야 합니다.'}]}});const c=window.__gdSum({body:{b:[{t:'h2',x:'제1조 목적'},{x:[['굵은 글자',{b:1}],'로 시작. 다음 문장.']}]}});return {a,c,g:typeof window.cur}})()")
+            chk('제목 없이 시작하는 문단입니다.' in r['a'] and '둘째' not in r['a'] and '제1조 목적' in r['c'] and '굵은 글자로 시작.' in r['c'] and '다음 문장' not in r['c'] and r['g']=='undefined','W472-12 요약 보기: 문단만 있는 문서 · 서식 글자 첫 문장(전역 변수 새지 않음)',r)
             for k,nm in [('ack','확인 필요'),('draft','작성 중'),('old','폐지 문서')]:
                 await A.click(f'#gdSide [data-gd="box"][data-v="{k}"]');await A.wait_for_timeout(1000);t=await A.inner_text('#gdTtl');chk(t==nm,f'보관함 「{nm}」 열림',t)
             await A.click('#gdSide [data-gd="spadm"]');await A.wait_for_selector('.gdadm');n0=await A.evaluate("document.querySelectorAll('.gdadm .fmrow').length");await layout(A,'분류 관리 PC','#pGd')

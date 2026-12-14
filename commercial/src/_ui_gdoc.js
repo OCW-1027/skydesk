@@ -167,10 +167,11 @@ addEventListener('resize',()=>{if(!$('pGd')||$('pGd').hidden)return;clearTimeout
 window.__gd={GD,gdOpen,gdPage,ogOpen,OG,ogModel};   // 시험용
 
 /* ══ 3.46.2 B7 사규 보강: 요약 보기 · 보관함 · 분류 관리 ══ */
-function gdSum(p){const B=(p.body&&p.body.b)||[],txt=x=>(Array.isArray(x)?x:[x]).map(y=>typeof y==='string'?y:Array.isArray(y)?String(y[0]||''):(y&&(y.x||y.t))||'').join('').trim(),sent=t=>{const m=t.match(/^[\s\S]*?[.!?。](?=\s|$)/);return (m?m[0]:t).trim();},H=[];   // W463-12: 서식 글자(굵게 등 [글자, 서식])도 읽고, 첫 문장까지만let cur=null;
+function gdSum(p){const B=(p.body&&p.body.b)||[],txt=x=>(Array.isArray(x)?x:[x]).map(y=>typeof y==='string'?y:Array.isArray(y)?String(y[0]||''):(y&&(y.x||y.t))||'').join('').trim(),sent=t=>{const m=t.match(/^[\s\S]*?[.!?。](?=\s|$)/);return (m?m[0]:t).trim();},H=[];let cur=null;   // W463-12: 서식 글자(굵게 등 [글자, 서식])도 읽고, 첫 문장까지만 · W472-12: 주석 뒤에 붙어 막혔던 let cur=null 복구
+
   B.forEach(k=>{if(/^h[1-4]$/.test(k.t||'')){cur={h:txt(k.x),lv:+k.t[1],p:''};H.push(cur);}else if(cur&&!cur.p&&(k.t==='p'||!k.t)){cur.p=sent(txt(k.x)).slice(0,120);}});
-  const first=B.find(k=>k.t==='p');
-  return `<div class="gdsum"><p class="msg">조문 제목과 첫 문장만 보여 줍니다. 전체 내용은 「요약 보기」를 다시 누르십시오.</p>${H.length?`<ol>${H.map(x=>`<li class="lv${x.lv}"><b>${esc(x.h)}</b>${x.p?`<span>${esc(x.p)}${x.p.length>=120?'…':''}</span>`:''}</li>`).join('')}</ol>`:`<p>${esc(first?txt(first.x).slice(0,300):'요약할 제목이 없습니다.')}</p>`}</div>`;}
+  const first=B.find(k=>(k.t==='p'||!k.t)&&txt(k.x));   // W472-12: 제목 없이 문단만 있는 문서도 첫 문장
+  return `<div class="gdsum"><p class="msg">조문 제목과 첫 문장만 보여 줍니다. 전체 내용은 「요약 보기」를 다시 누르십시오.</p>${H.length?`<ol>${H.map(x=>`<li class="lv${x.lv}"><b>${esc(x.h)}</b>${x.p?`<span>${esc(x.p)}${x.p.length>=120?'…':''}</span>`:''}</li>`).join('')}</ol>`:`<p>${esc(first?sent(txt(first.x)).slice(0,300):'요약할 제목이 없습니다.')}</p>`}</div>`;}
 async function gdBox(k){GD.box=k;GD.sel='';GD.hits=null;gdSide();const el=$('gdList');if(k==='adm'){gdList();return;}el.innerHTML=`<div class="gwempty">${tx('gw.load')}</div>`;$('gdNew').hidden=true;
   const r=await gApi('GET','doc/box?k='+k);if(GD.box!==k)return;const L=r.ok?r.rows||[]:[];if(k==='ack'){GD.ackN=L.length;gdSide();}
   $('gdTtl').textContent={ack:'확인 필요',draft:'작성 중',old:'폐지 문서'}[k];
@@ -200,3 +201,4 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-gd]'
   if(k==='spdel'){if(!await ask('이 분류를 삭제하시겠습니까?'))return;const r=await gApi('POST',`doc/spaces/${gE(b.dataset.id)}/del`,{});if(!r.ok){noticeMsg(r.err||'삭제하지 못했습니다.',1);return;}noticeMsg('분류를 삭제했습니다.');await gdOpen();GD.box='adm';gdSide();gdList();}});
 
 async function gdAckN(){const r=await gApi('GET','doc/box?k=ack');if(r.ok){GD.ackN=(r.rows||[]).length;gdSide();}}   // W463-15: 확인 필요 건수 바로 갱신
+window.__gdSum=gdSum;   // 시험용(요약 보기 단위 점검)

@@ -35,22 +35,22 @@ function wkItems(d){const now=Date.now(),H=3600e3,docT=x=>`${esc(x.fnm)} — ${e
   for(const x of d.post)L.push({sec:'post',key:'post:'+x.id,html:(u)=>wkRow(u,docT(x),`${wkWho(x.by2)}님 대결 처리 · ${wkAgo(x.at)}`,wkBtn('open',x.id,'열람')+wkBtn('postOk',x.id,'후결 확인',1))});
   for(const x of d.circ)L.push({sec:'circ',key:'circ:'+x.id,html:(u)=>wkRow(u,docT(x),`회람 ${wkWho(x.from)}${wkDept(x.from)} · ${wkAgo(x.at)}`,wkBtn('circ',x.id,'열람',1))});
   for(const x of d.doc)L.push({sec:'doc',key:'doc:'+x.id,html:(u)=>wkRow(u,`${esc(x.space)} — ${esc(x.ttl)}`,`${x.rev}판 · ${x.rev>1?'개정':'제정'} ${wkAgo(x.at)}`,wkBtn('doc',x.id,'열람 확인',1))});
-  for(const x of d.ack)L.push({sec:'ack',urg:x.st==='cancel'?'취소':x.s-now<48*H?'시작 임박':'',key:'ack:'+x.id,html:(u)=>wkRow(u,`${x.st==='cancel'?'[취소] ':''}${esc(x.code||'근무')} · ${esc(x.pos)}`,wkSpan(x.s,x.e),wkBtn('ack',x.id,'수령 확인',1))});
-  for(const x of d.swap)L.push({sec:'swap',urg:x.a&&x.a.s-now<72*H?'시작 임박':'',key:'swap:'+x.id,html:(u)=>wkRow(u,`근무 교대 요청 — ${wkWho(x.from)}`,`${x.a?esc(x.a.code)+' '+wkT(x.a.s):''}${x.b?' ↔ 본인 근무 '+esc(x.b.code)+' '+wkT(x.b.s):' — 근무 인수'}${x.why?' · '+esc(x.why):''}`,wkBtn('swOk',x.id,'수락',1)+wkBtn('swNo',x.id,'거절'))});
+  for(const x of d.ack)L.push({sec:'ack',urg:x.st==='cancel'?'취소':x.s-now<48*H?'시작 임박':'',key:'ack:'+x.id,html:(u)=>wkRow(u,`${x.st==='cancel'?'[취소] ':''}${esc(x.code||'근무')} · ${esc(x.pos)}`,wkSpan(x.s,x.e),wkBtn('ack',x.id,'스케줄 확인',1))});
+  for(const x of d.swap)L.push({sec:'swap',urg:x.a&&x.a.s-now<72*H?'시작 임박':'',key:'swap:'+x.id,html:(u)=>wkRow(u,`근무 교환 요청 — ${wkWho(x.from)}`,`${x.a?esc(x.a.code)+' '+wkT(x.a.s):''}${x.b?' ↔ 본인 근무 '+esc(x.b.code)+' '+wkT(x.b.s):' — 근무 인수'}${x.why?' · '+esc(x.why):''}`,wkBtn('swOk',x.id,'수락',1)+wkBtn('swNo',x.id,'거절'))});
   for(const x of d.res||[])L.push({sec:'res',urg:x.s-now<24*H?'시작 임박':'',key:'res:'+x.id,html:(u)=>wkRow(u,`${esc(x.nm)} — ${esc(x.ttl)}`,`${wkWho(x.uid)}${wkDept(x.uid)} · ${wkSpan(x.s,x.e)}`,wkBtn('resOk',x.id,'승인',1)+wkBtn('resNo',x.id,'반려'))});   // 판 15: 내가 승인할 자원 예약
   if(d.acl)L.push({sec:'acl',key:'acl',html:(u)=>wkRow(u,`급여 권한 승인 요청 ${d.acl}건`,'급여 담당 책임자 승인 대기',wkBtn('adm','','관리자 화면',1))});
   return L;}
-const WKSEC=[['apv','결재 대기'],['recv','수신 문서'],['post','후결 문서'],['circ','회람 문서'],['doc','열람 확인'],['ack','근무 스케줄 수령 확인'],['swap','근무 교대 요청'],['res','자원 예약 승인'],['acl','권한 승인']];
+const WKSEC=[['apv','결재 대기'],['recv','수신 문서'],['post','후결 문서'],['circ','회람 문서'],['doc','열람 확인'],['ack','스케줄 확인(Acknowledge)'],['swap','근무 교환 요청'],['res','자원 예약 승인'],['acl','권한 승인']];
 function wkRender(){const box=$('wkMain');if(!box)return;const tday=$('wkDate');if(tday)tday.textContent=wkT(Date.now()).slice(0,9);
   if(!GS.on){box.innerHTML=`<div class="wksec"><div class="wkempty">그룹웨어는 Garrula 계정으로 로그인한 후 이용할 수 있습니다.<br><br><button class="btn pri" data-act="login">Garrula 로그인</button></div></div>`;$('wkSum').innerHTML='';return;}
   if(WK.err&&!WK.d){box.innerHTML=`<div class="wksec"><div class="wkempty">${esc(WK.err)}<br><br><button class="btn" data-act="reload">새로 고침</button></div></div>`;return;}
   if(!WK.d){box.innerHTML=`<div class="wksec"><div class="wkempty">불러오는 중…</div></div>`;return;}
   const L=wkItems(WK.d),U=L.filter(x=>x.urg),N={};L.forEach(x=>N[x.sec]=(N[x.sec]||0)+1);
   $('wkSum').innerHTML=L.length?`${U.length?`<span class="wkpill urg">긴급 ${U.length}</span>`:''}<span class="wkpill">전체 ${L.length}</span>`:'';
-  if(!L.length){box.innerHTML=`<div class="wksec"><div class="wkempty"><b>미결 업무가 없습니다.</b><br>결재 · 회람 · 수신 문서 · 열람 확인 · 근무 스케줄 공지가 이곳에 표시됩니다.</div></div>`;return;}
+  if(!L.length){box.innerHTML=`<div class="wksec"><div class="wkempty"><b>미결 업무가 없습니다.</b><br>결재 · 회람 · 수신 문서 · 열람 확인 · 확정된 근무 스케줄이 이곳에 표시됩니다.</div></div>`;return;}
   let h='';if(U.length)h+=`<section class="wksec urg"><h3>긴급 <span class="wkn">${U.length}</span></h3>${U.map(x=>x.html(x.urg)).join('')}</section>`;
   for(const [k,nm] of WKSEC){const R=L.filter(x=>x.sec===k&&!x.urg);if(!R.length)continue;
-    h+=`<section class="wksec"><h3>${nm} <span class="wkn">${N[k]}</span>${k==='ack'&&WK.d.ack.length>1?wkBtn('ackAll','','일괄 수령 확인'):''}</h3>${R.map(x=>x.html('')).join('')}</section>`;}
+    h+=`<section class="wksec"><h3>${nm} <span class="wkn">${N[k]}</span>${k==='ack'&&WK.d.ack.length>1?wkBtn('ackAll','','일괄 스케줄 확인'):''}</h3>${R.map(x=>x.html('')).join('')}</section>`;}
   box.innerHTML=h;}
 /* 동작 */
 async function wkDo(r,okMsg){if(!r.ok){noticeMsg(r.err||'처리하지 못했습니다.',1);return false;}if(okMsg)noticeMsg(okMsg);msgDlgX();await wkLoad();return true;}
@@ -77,11 +77,11 @@ async function wkAct(b){const act=b.dataset.act,id=b.dataset.id||'',d=WK.d||{};
   if(act==='rAcc'){const x=(d.recv||[]).find(r=>r.rid===id);if(x)wkPickDlg(x);return;}
   if(act==='rBack'){wkMemoDlg('수신 문서 반송','소관 부서가 아닌 경우 사유를 입력하여 반송합니다. 기안자에게 통보됩니다.','반송 사유','반송',1,async v=>wkDo(await gApi('POST',`gw/recv/${gE(id)}/back`,{memo:v}),'반송되었습니다.'));return;}
   if(act==='rDone'){wkMemoDlg('처리 완료','처리 결과를 입력하면 기안자에게 함께 통보됩니다.','처리 결과(선택)','처리 완료',0,async v=>wkDo(await gApi('POST',`gw/recv/${gE(id)}/done`,{memo:v}),'처리 완료되었습니다.'));return;}
-  if(act==='ack'||act==='ackAll'){const ids=act==='ack'?[id]:(d.ack||[]).map(x=>x.id);wkDo(await gApi('POST','crew/ack',{ids}),ids.length>1?`근무 ${ids.length}건이 수령 확인되었습니다.`:'확인되었습니다.');return;}
+  if(act==='ack'||act==='ackAll'){const ids=act==='ack'?[id]:(d.ack||[]).map(x=>x.id);wkDo(await gApi('POST','crew/ack',{ids}),ids.length>1?`근무 ${ids.length}건이 스케줄 확인되었습니다.`:'확인되었습니다.');return;}
   if(act==='resOk'){wkDo(await gApi('POST',`res/books/${gE(id)}/ok`,{}),'예약이 승인되었습니다.');return;}
   if(act==='resNo'){wkMemoDlg('자원 예약 반려','반려 사유는 예약자에게 통보됩니다.','반려 사유','반려',1,async v=>wkDo(await gApi('POST',`res/books/${gE(id)}/rej`,{memo:v}),'반려되었습니다.'));return;}
-  if(act==='swOk'){if(!await ask('근무 교대 요청을 수락하시겠습니까?\n스케줄 담당자 승인 후 근무가 변경됩니다.'))return;wkDo(await gApi('POST',`crew/swaps/${gE(id)}/accept`),'수락되었습니다. 스케줄 담당자 승인 대기 중입니다.');return;}
-  if(act==='swNo'){if(!await ask('근무 교대 요청을 거절하시겠습니까?'))return;wkDo(await gApi('POST',`crew/swaps/${gE(id)}/decline`),'거절되었습니다.');return;}}
+  if(act==='swOk'){if(!await ask('근무 교환 요청을 수락하시겠습니까?\n스케줄 담당자 승인 후 근무가 변경됩니다.'))return;wkDo(await gApi('POST',`crew/swaps/${gE(id)}/accept`),'수락되었습니다. 스케줄 담당자 승인 대기 중입니다.');return;}
+  if(act==='swNo'){if(!await ask('근무 교환 요청을 거절하시겠습니까?'))return;wkDo(await gApi('POST',`crew/swaps/${gE(id)}/decline`),'거절되었습니다.');return;}}
 document.addEventListener('click',e=>{const b=e.target.closest('#pWk [data-act]');if(b)wkAct(b);});
 /* 메신저 창(결재 문서 · 문서 읽기에 씀)은 Garrula 화면 안에 있어, 다른 화면에서 열면 보이지 않음 → 문서 맨 아래로 옮겨 어느 화면에서나 보이게(모양 · 동작은 그대로) */
 {const mg=$('mgDlg');if(mg&&mg.parentNode!==document.body)document.body.appendChild(mg);}

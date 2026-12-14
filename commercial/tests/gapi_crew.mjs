@@ -57,6 +57,7 @@ ck(j.rows.length === 9 && jk.rows.length === 1 && jk.rows[0].rank === 'CAP' && j
 /* 3. 근무 묶음 */
 const P1 = await mkPair(flt('P-101', 0, 6, 12)); let p1 = pair(P1);
 ck(p1.comp === 'C1F1' && p1.ft === 4 * H && p1.rev === 1 && JSON.parse(p1.need).CC === 2 && p1.st === 'open', '묶음 만들기: 편성(C1F1)은 자리 수에서, 승무시간은 구간에서 서버가 계산', [p1.comp, p1.ft / H]);
+{ const L13 = Array.from({ length: 13 }, (_, i) => ({ fl: 'X' + i, dep: at(0, 6.5 + i * 0.5), arr: at(0, 6.75 + i * 0.5), from: 'ICN', to: 'GMP' })); const [s13, r13] = await call(CS, 'POST', 'crew/pairs', { rows: [Object.assign(flt('P-L13', 0, 6, 14), { legs: L13 })] }); ck(s13 === 400 && /12개/.test(JSON.stringify(r13)), 'W472-02 구간 13개는 거절(몰래 12개만 저장하지 않음)', [s13, r13]); }
 { const bad = []; for (const x of [{ code: 'x' }, { need: {} }, { need: { CAP: 30 } }, { need: { ZZ: 1 } }, { legs: [] }, { kind: 'lv' }, { e: at(0, 5) }, { base: '12' }]) { const [s] = await call(CS, 'POST', 'crew/pairs', { rows: [Object.assign(flt('P-BAD', 0, 6, 12), x)] }); if (s !== 400) bad.push([s, x]); }
   const [sa] = await call(K1, 'POST', 'crew/pairs', { rows: [flt('P-NO', 0, 6, 12)] }), [sb] = await call(CS, 'POST', 'crew/pairs', { rows: [flt('P-OK', 0, 6, 12), Object.assign(flt('P-BAD', 0, 6, 12), { code: '' })] });
   ck(bad.length === 0 && sa === 404 && sb === 400 && n1(`SELECT COUNT(*) n FROM cr_pairs`) === 1, '틀린 묶음 8가지는 400 · 권한 없으면 404 · 하나라도 틀리면 아무것도 저장하지 않음', [bad, sa, sb]); }
@@ -77,7 +78,7 @@ const P2 = await mkPair(flt('P-201', 0, 10, 15)), P3 = await mkPair(flt('P-202',
 [st, j] = await asg(CS, P3, K1, 'CAP'); const fr = j.findings || [];
 ck(st === 409 && fr.some(f => f.code === 'FC_REST' && f.sev === 'v') && !row(j.id || ''), '휴식 부족(3시간 뒤 다음 비행)은 409 + 위반 사유', [st, j]);
 const [s15, j15] = await asg(CS, P3, K1, 'CAP', { force: 1, why: '대체 인원 없음' }), [s16] = await asg(CM, P3, K1, 'CAP', { force: 1, why: '' }), [s17, j17] = await asg(CM, P3, K1, 'CAP', { force: 1, why: '대체 인원 없음 · 운항본부장 승인' });
-ck(s15 === 403 && j15.findings.length > 0 && s16 === 403 && s17 === 200 && j17.forced === 1 && /운항본부장/.test(row(j17.id).ovr) && /규정 넘김.*FC_REST/.test(sq.prepare(`SELECT tgt FROM audit WHERE act='cr_assign' ORDER BY t DESC, rowid DESC LIMIT 1`).get().tgt), '규정 넘기기: crew 3은 403 · 사유 없으면 403 · crew 4 + 사유면 배정되고 사유 · 위반 코드가 기록에 남음', [s15, s16, s17]);
+ck(s15 === 403 && j15.findings.length > 0 && s16 === 403 && s17 === 200 && j17.forced === 1 && /운항본부장/.test(row(j17.id).ovr) && /규정 예외.*FC_REST/.test(sq.prepare(`SELECT tgt FROM audit WHERE act='cr_assign' ORDER BY t DESC, rowid DESC LIMIT 1`).get().tgt), '규정 넘기기: crew 3은 403 · 사유 없으면 403 · crew 4 + 사유면 배정되고 사유 · 위반 코드가 기록에 남음', [s15, s16, s17]);
 const a3 = j17.id; [st, j] = await asg(CS, P4, K1, 'CAP'); ck(st === 200, '다음 날 충분히 쉰 뒤의 근무는 배정됨', [st, j]); const a4 = j.id;
 sq.prepare(`INSERT INTO wk_duties(id, uid, kind, s, e, days, src, ref, st, ym, by_uid, t, u) VALUES('lv1', ?, 'lv', ?, ?, 1, 'apv', 'doc1', 'done', '2099-01', 'sys', 1, 1)`).run(C2.id, at(1, 0), at(2, 0));
 [st, j] = await asg(CS, P4, C2, 'CC'); ck(st === 409 && j.overlap[0].kind === 'lv', '휴가 날에는 배정할 수 없음(겹침)', [st, j]);
@@ -104,7 +105,7 @@ ck(j.rows.length === 0 && jp1.rows.length === 0 && jp2.rows.find(x => x.id === P
 const [sp0] = await call(K1, 'POST', 'crew/publish', { from: at(-1, 0), to: at(20, 0) }), [sp1, jq1] = await call(CB, 'POST', 'crew/publish', { from: at(-1, 0), to: at(20, 0) });
 ck(sp0 === 200 && sp1 === 200 && jq1.people === 3 && jq1.skipped > 0 && row(a1).st === 'plan' && n1(`SELECT COUNT(*) n FROM wk_duties WHERE st='pub'`) === 3 && notes(PU).length === 1 && notes(K1).length === 0, '공지: 권한 범위의 사람만(부서 담당 → 객실팀 3명) · 권한 없는 사람이 눌러도 아무 일 없음', [sp0, jq1]);
 [st, j] = await call(CS, 'POST', 'crew/publish', { from: at(-1, 0), to: at(20, 0) }); const [, jq2] = await call(CS, 'POST', 'crew/publish', { from: at(-1, 0), to: at(20, 0) }), [sq3] = await call(CS, 'POST', 'crew/publish', { from: at(0, 0), to: at(90, 0) });
-ck(st === 200 && j.n === 6 && j.people === 3 && jq2.n === 0 && sq3 === 400 && n1(`SELECT COUNT(*) n FROM wk_duties WHERE src='crew' AND st='plan'`) === 0 && notes(K1).length === 1 && /스케줄 공지/.test(notes(K1)[0].ttl) && /3건/.test(notes(K1)[0].ln[0]), '전사 공지: 남은 사람 전부 · 사람마다 알림 한 장(건수) · 다시 눌러도 그대로 · 62일 넘는 기간은 400', [j, jq2, sq3]);
+ck(st === 200 && j.n === 6 && j.people === 3 && jq2.n === 0 && sq3 === 400 && n1(`SELECT COUNT(*) n FROM wk_duties WHERE src='crew' AND st='plan'`) === 0 && notes(K1).length === 1 && /스케줄 확정/.test(notes(K1)[0].ttl) && /3건/.test(notes(K1)[0].ln[0]), '전사 공지: 남은 사람 전부 · 사람마다 알림 한 장(건수) · 다시 눌러도 그대로 · 62일 넘는 기간은 400', [j, jq2, sq3]);
 [, j] = await call(K1, 'GET', 'wk/duties?' + rng); const [, jp3] = await call(K1, 'GET', 'crew/pairs?' + rng), [, jp4] = await call(E1, 'GET', 'crew/pairs?' + rng);
 ck(j.rows.length === 3 && j.rows.every(x => x.st === 'pub' && x.ack === 0) && jp3.rows.length === 3 && jp3.rows.find(x => x.id === P1).crew.length === 5 && jp3.rows.find(x => x.id === P1).crew.every(x => x.ovr === '') && jp4.rows.length === 0, '공지 뒤: 본인이 내 근무와 같이 타는 사람을 봄(사유 글은 담당만) · 남은 보지 못함', [j.rows.length, jp3.rows.length]);
 [st, j] = await call(K1, 'POST', 'crew/ack', { ids: [a1, a3, row(a4).id, 'nope'] }); const [, ja2] = await call(K2, 'POST', 'crew/ack', { ids: [a1] }), [, ja3] = await call(K1, 'POST', 'crew/ack', { ids: [a1] });
@@ -147,14 +148,14 @@ const X1 = await mkPair(flt('S-601', 10, 6, 12)), X2 = await mkPair(flt('S-602',
 const d = async (P, X, pos) => { const [s, r] = await asg(CS, P, X, pos); if (s !== 200) throw new Error('asg ' + JSON.stringify(r)); return r.id; };
 const xc1 = await d(X1, C1, 'CC'), xc2 = await d(X2, C2, 'CC'), xk1 = await d(X1, K1, 'CAP'), xk2 = await d(X2, K2, 'CAP'), x3c = await d(X3, C3.id ? PU : PU, 'PUR');
 const sw = (U, body) => call(U, 'POST', 'crew/swaps', body), swAct = (U, id, act, body) => call(U, 'POST', `crew/swaps/${id}/${act}`, body);
-[st, j] = await sw(C1, { mine: xc1, to: C2.id, theirs: xc2 }); ck(st === 409 && /공지된 근무만/.test(j.err), '짜는 중인 근무는 교대를 요청할 수 없음', [st, j]);
+[st, j] = await sw(C1, { mine: xc1, to: C2.id, theirs: xc2 }); ck(st === 409 && /확정\(발행\)된 근무만/.test(j.err), '짜는 중인 근무는 교대를 요청할 수 없음', [st, j]);
 await call(CS, 'POST', 'crew/publish', { from: at(9, 0), to: at(14, 0) });
 { const r = []; r.push((await sw(C1, { mine: xc2, to: C2.id, theirs: xc1 }))[0], (await sw(C1, { mine: xc1, to: C1.id }))[0], (await sw(C1, { mine: xc1, to: K2.id, theirs: xk2 }))[0], (await sw(C1, { mine: xc1, to: PU.id, theirs: x3c }))[0], (await sw(E1, { mine: xc1, to: C2.id }))[0], (await sw(K1, { mine: xk1, to: K2.id, theirs: xk1 }))[0]);
   ck(JSON.stringify(r) === '[409,400,409,409,400,409]', '안 되는 교대: 남의 근무 · 자기 자신 · 직군이 다른 사람 · 등급이 맞지 않는 자리 · 승무원 아님 · 상대 근무가 아님', r); }
 [st, j] = await sw(C1, { mine: xc1, to: C2.id, theirs: xc2, why: '가족 행사' }); const w1 = j.id, [s30] = await sw(C2, { mine: xc2, to: C1.id, theirs: xc1 }), [s31] = await sw(C1, { mine: xc1, to: C2.id });
-ck(st === 200 && s30 === 409 && s31 === 409 && notes(C2).some(c => /교대 요청/.test(c.ttl) && /가족 행사/.test(c.ln.join(' '))), '교대 요청: 상대에게 알림 · 이미 요청이 걸린 근무는 다시 요청할 수 없음', [st, s30, s31]);
+ck(st === 200 && s30 === 409 && s31 === 409 && notes(C2).some(c => /근무 교환 요청/.test(c.ttl) && /가족 행사/.test(c.ln.join(' '))), '교대 요청: 상대에게 알림 · 이미 요청이 걸린 근무는 다시 요청할 수 없음', [st, s30, s31]);
 const [s32] = await swAct(CS, w1, 'ok'), [s33] = await swAct(C1, w1, 'accept'), [s34] = await swAct(C2, w1, 'accept'), [s35] = await swAct(C2, w1, 'accept'), [s36] = await swAct(C1, w1, 'ok'), [s37] = await swAct(CB, w1, 'ok');
-ck(s32 === 409 && s33 === 404 && s34 === 200 && s35 === 409 && s36 === 404 && s37 === 200 && row(xc1).uid === C2.id && row(xc2).uid === C1.id && row(xc1).ack_t === 0 && sq.prepare(`SELECT st FROM cr_swaps WHERE id=?`).get(w1).st === 'ok' && notes(C1).some(c => /교대 승인/.test(c.ttl)) && aud('cr_swap_ok') === 1, '교대 흐름: 수락 전 승인 409 · 상대만 수락 · 승무원은 승인 못 함 · 담당 승인으로 두 근무의 사람이 서로 바뀜 + 알림', [s32, s33, s34, s35, s36, s37]);
+ck(s32 === 409 && s33 === 404 && s34 === 200 && s35 === 409 && s36 === 404 && s37 === 200 && row(xc1).uid === C2.id && row(xc2).uid === C1.id && row(xc1).ack_t === 0 && sq.prepare(`SELECT st FROM cr_swaps WHERE id=?`).get(w1).st === 'ok' && notes(C1).some(c => /근무 교환 승인/.test(c.ttl)) && aud('cr_swap_ok') === 1, '교대 흐름: 수락 전 승인 409 · 상대만 수락 · 승무원은 승인 못 함 · 담당 승인으로 두 근무의 사람이 서로 바뀜 + 알림', [s32, s33, s34, s35, s36, s37]);
 [, j] = await call(C1, 'GET', 'crew/swaps'); const [, jl] = await call(CS, 'GET', 'crew/swaps'); ck(j.mine.length === 1 && j.mine[0].st === 'ok' && j.mine[0].aDuty.code === 'S-601' && j.names[C2.id] === '객실 둘' && jl.todo.length === 0, '교대 목록: 내 요청 · 근무 요약 · 이름');
 /* 넘겨주기 · 거절 · 취소 · 규정 */
 [st, j] = await sw(K1, { mine: xk1, to: K2.id }); const w2 = j.id, [s40] = await swAct(K2, w2, 'decline'); [, j] = await sw(K1, { mine: xk1, to: K2.id }); const w3 = j.id, [s41] = await swAct(K2, w3, 'cancel'), [s42] = await swAct(K1, w3, 'cancel'), [s43] = await swAct(K2, w3, 'accept');
@@ -190,4 +191,10 @@ ck(todoN === 1 && st === 200 && row(xk1).uid === K2.id && n1(`SELECT COUNT(*) n 
 
 /* 14. 달 마감으로 이어짐: 배정된 근무가 근무 기록 집계에 들어가는 줄(src = crew)임 */
 ck(n1(`SELECT COUNT(*) n FROM wk_duties WHERE src='crew' AND ref<>'' AND ym IS NOT NULL AND ft>0`) > 10 && n1(`SELECT COUNT(*) n FROM wk_duties WHERE src='crew' AND ref<>'' AND (pos='' OR ym='')`) === 0, '배정된 줄은 모두 달(ym) · 자리 · 승무시간을 가진 근무 기록');
+/* 15. 판 22 수정 이력(crew/log) */
+{ const [s0, l0] = await call(CS, 'GET', `crew/log?from=${Date.now() - 864e5}&to=${Date.now() + 6e4}`), acts = new Set((l0.rows || []).map(x => x.act));
+  const [s1] = await call(K1, 'GET', 'crew/log'), [s2, l2] = await call(CS, 'GET', `crew/log?from=${Date.now() - 864e5}&to=${Date.now() + 6e4}&act=asg`), [s3, l3] = await call(CS, 'GET', `crew/log?from=${Date.now() - 864e5}&to=${Date.now() + 6e4}&q=P-101`);
+  const [s4] = await call(CS, 'GET', `crew/log?from=${Date.now() - 200 * 864e5}&to=${Date.now()}`), [s5, l5] = await call(CS, 'GET', `crew/log?from=${Date.now() - 864e5}&to=${Date.now() + 6e4}&q=${encodeURIComponent('%')}`);
+  ck(s0 === 200 && ['cr_pair_new', 'cr_assign', 'cr_unassign', 'cr_publish', 'cr_ack', 'cr_swap_req', 'cr_swap_accept'].every(a => acts.has(a)) && !acts.has('cr_people') && l0.rows.every(x => x.by) && /^[A-Z]+-\d/.test((l0.rows.find(x => x.act === 'cr_pair_new') || {}).tgt || '') && s1 === 404 && s2 === 200 && l2.rows.length > 0 && l2.rows.every(x => ['cr_assign', 'cr_unassign'].includes(x.act)) && s3 === 200 && l3.rows.length > 0 && l3.rows.every(x => x.tgt.includes('P-101')) && s4 === 400 && s5 === 200 && l5.rows.length === 0,
+    '판 22 수정 이력: 등록 · 배정 · 해제 · 확정 · 스케줄 확인 · 교환이 누가 · 언제와 함께 남음 · 구분 · 검색 · 승무원은 404 · 100일 넘으면 400 · % 는 글자로', [s0, (l0.rows||[]).filter(x=>!x.by||x.act==='cr_pair_new').slice(0,4), s1, s2, s3, l3.rows && l3.rows.length, s4, s5, l5.rows && l5.rows.length]); }
 console.log(`\n== gapi_crew: ${OKN} ok / ${BAD.length} FAIL`, BAD); process.exit(BAD.length ? 1 : 0);
