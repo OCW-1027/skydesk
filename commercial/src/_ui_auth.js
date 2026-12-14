@@ -57,7 +57,10 @@ async function lgLogin(){const id=$('lgId').value.trim(),pw=$('lgPw').value;
   if(Date.now()<LG.until)return lgMsg(`잠시 후 다시 시도해 주세요(${Math.ceil((LG.until-Date.now())/1000)}초).`);
   if(!id)return lgMsg('ID를 입력해 주세요.');
   const x=lgFind(id),bad=()=>{if(typeof audLog==='function')audLog('fail',x||{nm:id},'로그인 실패'+(LG.fail+1>=5?' · 30초 잠금':''));LG.fail++;$('lgPw').value='';if(LG.fail>=5){LG.fail=0;LG.until=Date.now()+30000;return lgMsg('5회 연속으로 맞지 않아 30초 동안 로그인할 수 없습니다.');}lgMsg('ID 또는 비밀번호가 맞지 않습니다.');};
-  if(!x)return bad();if(x.pin&&await pinHash(x.id,pw)!==x.pin)return bad();
+  if(!x)return bad();if(x.pin&&await pinHash(x.id,pw)!==x.pin){   /* 같은 로그인 ID가 둘 이상(다른 기기 · 탭 자료가 합쳐진 경우)이면 비밀번호가 맞는 쪽으로 */
+    const K=String(id).trim().toUpperCase(),C=lgUsers().filter(y=>y!==x&&(y.lid||'').toUpperCase()===K);let hit=null;for(const y of C)if(y.pin&&await pinHash(y.id,pw)===y.pin){hit=y;break;}if(!hit)return bad();return lgAfterPw(hit,id,pw);}
+  return lgAfterPw(x,id,pw);}
+function lgAfterPw(x,id,pw){
   LG.fail=0;$('lgPw').value='';LG.keep=$('lgKeep').checked;try{if(!(x.id===LG_MAKER&&!x.glid))gAutoLogin(x.glid||x.lid||id,pw,LG.keep);}catch(e){}   /* 3.44.4(S44-07): 연결 ID 없는 메이커는 자동 서버 로그인 안 함(시연판) */   /* 3.39.0 Garrula: 같은 비밀번호면 함께 로그인 · 3.44.2: Garrula ID(glid)가 있으면 그 ID로 */
   if(!x.pin||x.tmp){LG.cur=x;return lgShow('change');}
   lgEnter(x,LG.keep);}
