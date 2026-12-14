@@ -2,7 +2,7 @@
 // 설계: 인계/Garrula_서버보안_설계서_v1_2026-12-10.md
 // 표준 Request/Response와 DB 어댑터(prepare · bind · first · all · run · batch)만 사용 → 사내 서버(Node.js)로 옮길 수 있음.
 // SQL은 SQLite · PostgreSQL 공통 문법(예외: audit의 AUTOINCREMENT — PostgreSQL은 SERIAL).
-const VER = 18, PW_ITER = 100000, IDLE = 12 * 3600e3, KEEP = 14 * 864e5, NOKEEP = 24 * 3600e3, TOUCH = 5 * 60e3;
+const VER = 19, PW_ITER = 100000, IDLE = 12 * 3600e3, KEEP = 14 * 864e5, NOKEEP = 24 * 3600e3, TOUCH = 5 * 60e3;
 const REACT = ['ok', '👍', '✅', '👀', '🙏', '🎉', '❤️', '😂', '😮', '😢', '🔥', '💯', '👏', '🙇', '🆗', '⏰', '📌', '🚀'], STATUS = ['', 'meet', 'out', 'trip', 'off', 'away', 'focus'], CARDK = ['aog', 'cnl', 'dly', 'ok'];
 const COMMON = ['12345678', '123456789', '1234567890', 'password', 'password1', 'qwerty123', '11111111', '00000000', 'abcd1234', 'qwertyui', '1q2w3e4r', 'iloveyou'];
 const enc = new TextEncoder(), G = { ok: 0 };
@@ -119,7 +119,8 @@ function DOC_SEED_SQL() { return [['ds_rule', '사규', 'rule', 0], ['ds_manual'
 const ALTER = [`ALTER TABLE apv_docs ADD COLUMN sec TEXT DEFAULT 'line'`, `ALTER TABLE apv_docs ADD COLUMN keep INTEGER DEFAULT 5`, `ALTER TABLE apv_docs ADD COLUMN jeon INTEGER DEFAULT 0`, `ALTER TABLE apv_docs ADD COLUMN extra TEXT DEFAULT ''`, `ALTER TABLE depts ADD COLUMN code TEXT DEFAULT ''`,   // 판 12: 보안 등급 · 보존 연한 · 전결 여부 · 수신/관련 문서 · 부서 약호
   `ALTER TABLE wk_duties ADD COLUMN pos TEXT DEFAULT ''`, `ALTER TABLE wk_duties ADD COLUMN ack_t INTEGER DEFAULT 0`, `ALTER TABLE wk_duties ADD COLUMN ovr TEXT DEFAULT ''`,   // 판 11: 자리 · 수령 확인 시각 · 규정을 넘긴 사유
   `ALTER TABLE users ADD COLUMN mk INTEGER DEFAULT 0`,   // 판 8: 메이커(제작사 계정)
-  `ALTER TABLE apv_forms ADD COLUMN hid INTEGER DEFAULT 0`,   // 판 18: 양식 숨김(기안 목록에서 뺌, 진행 중 문서는 그대로)
+  `ALTER TABLE apv_forms ADD COLUMN hid INTEGER DEFAULT 0`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS cert_no ON cert_reqs(no) WHERE no<>''`,   // W461-01: 발급 번호 중복 막기(이미 겹친 번호가 있으면 건너뜀 — 발급 때 다시 계산은 그대로)   // 판 18: 양식 숨김(기안 목록에서 뺌, 진행 중 문서는 그대로)
   `ALTER TABLE users ADD COLUMN hq TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN mob TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN mob_open INTEGER DEFAULT 0`,   // 2차
   `ALTER TABLE users ADD COLUMN st TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN st_txt TEXT DEFAULT ''`, `ALTER TABLE ch_mem ADD COLUMN mute INTEGER DEFAULT 0`, `ALTER TABLE msgs ADD COLUMN ment TEXT DEFAULT ''`,   // 3.41: 상태 · 알림 끄기 · 언급
   `ALTER TABLE users ADD COLUMN part TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN seen INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN idle INTEGER DEFAULT 0`,   // 3.42: 파트 · 접속 표시
@@ -151,7 +152,7 @@ const SCHEMA17B = [   // 판 18: 설문 — 대상(전 직원 · 부서 · 개�
   `CREATE INDEX IF NOT EXISTS sv_ans_s ON sv_ans(sv)`,
   /* 판 18: 제증명 — 신청 → 인사 담당(hr 3) 확인 → 발급(발급 번호 · 내용 지문). 발급 때의 인사 정보를 그대로 남김(나중에 발령이 바뀌어도 증명서는 그대로) */
   `CREATE TABLE IF NOT EXISTS cert_reqs(id TEXT PRIMARY KEY, uid TEXT, kind TEXT, purpose TEXT DEFAULT '', sub TEXT DEFAULT '', st TEXT DEFAULT 'req', no TEXT DEFAULT '', hash TEXT DEFAULT '', data TEXT DEFAULT '{}', by_uid TEXT DEFAULT '', memo TEXT DEFAULT '', prints INTEGER DEFAULT 0, t INTEGER, dec_t INTEGER DEFAULT 0, demo INTEGER DEFAULT 0)`,
-  `CREATE INDEX IF NOT EXISTS cert_u ON cert_reqs(uid, t)`, `CREATE UNIQUE INDEX IF NOT EXISTS cert_no ON cert_reqs(no) WHERE no<>''`,   // W461-01: 발급 번호 중복 막기
+  `CREATE INDEX IF NOT EXISTS cert_u ON cert_reqs(uid, t)`,
   /* 판 18: 교육 관리대장 — 과정(유효 개월 · 대상 직군 · 부서) · 이수 기록(이수일 → 만료일). 본인 신고(외부 교육)는 확인 대기 → 교육 담당(trn 3)이 확인 */
   `CREATE TABLE IF NOT EXISTS trn_courses(id TEXT PRIMARY KEY, nm TEXT, cat TEXT DEFAULT 'job', valid_m INTEGER DEFAULT 0, tgt TEXT DEFAULT '{"all":1}', hours REAL DEFAULT 0, prov TEXT DEFAULT '', law TEXT DEFAULT '', ord INTEGER DEFAULT 0, del INTEGER DEFAULT 0, u INTEGER, demo INTEGER DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS trn_recs(id TEXT PRIMARY KEY, uid TEXT, course TEXT, d TEXT, exp TEXT DEFAULT '', hours REAL DEFAULT 0, res TEXT DEFAULT 'pass', note TEXT DEFAULT '', st TEXT DEFAULT 'ok', by_uid TEXT DEFAULT '', t INTEGER, del INTEGER DEFAULT 0, demo INTEGER DEFAULT 0)`,

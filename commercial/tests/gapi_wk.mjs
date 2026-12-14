@@ -90,5 +90,5 @@ const [r0] = await call(HR1, 'POST', 'wk/reopen', { ym: ym1 }); [st] = await cal
 /* 달 경계: 회사 시각으로 가름 */
 [st, j] = await put(CS, 'crew', [Object.assign({}, F1, { s: Date.UTC(2027, 0, 31, 16, 0), e: Date.UTC(2027, 0, 31, 20, 0), legs: [] }), Object.assign({}, F1, { s: Date.UTC(2027, 0, 31, 14, 0), e: Date.UTC(2027, 0, 31, 20, 0), legs: [] })]); ck(st === 200 && dr(j.ids[0]).ym === '2027-02' && dr(j.ids[1]).ym === '2027-01', '달은 근무가 시작한 회사 시각의 달(UTC 1/31 16:00 = 2/1 01:00)', j.ids.map(i => dr(i).ym));
 [st, j] = await call(HRM, 'GET', 'wk/close'); ck(st === 200 && j.rows.length === 1 && j.rows[0].ym === ym1 && j.rows[0].st === 'closed' && j.rows[0].n === 3, '마감 목록', j.rows);
-[st, j] = await call(MK, 'GET', 'cfg'); ck(j.ver === 18, '표 판 18', j.ver);
+[st, j] = await call(MK, 'GET', 'cfg'); ck(j.ver === 19, '표 판 19', j.ver);
 console.log(`\n== gapi_wk: ${OKN} ok / ${BAD.length} FAIL`, BAD); process.exit(BAD.length ? 1 : 0);

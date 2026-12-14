@@ -26,7 +26,7 @@ const AD = await mkUser('ad', '관리자', '경영지원팀', 'A'), LG = await m
 const pwOf = lid => 'New-pass-' + lid + '-9';
 const n1 = (sql, ...a) => sq.prepare(sql).get(...a).n, aud = a => n1(`SELECT COUNT(*) n FROM audit WHERE act=?`, a), notes = (U, re) => sq.prepare(`SELECT card FROM msgs WHERE ch=? ORDER BY rowid`).all('a:' + U.id).map(r => JSON.parse(r.card || '{}')).filter(c => c.k === 'ctr' && (!re || re.test(c.ttl))), log = (id, act) => n1(`SELECT COUNT(*) n FROM ctr_log WHERE doc=? AND act=?`, id, act), row = id => sq.prepare(`SELECT * FROM ctr_docs WHERE id=?`).get(id);
 const b64 = s => Buffer.from(s).toString('base64'), up = async (U, nm, data) => (await call(U, 'POST', 'gw/files', { nm, b64: b64(data) }))[1].id;
-[st, j] = await call(MK, 'GET', 'cfg'); ck(j.ver === 18, '표 판 18', j.ver);
+[st, j] = await call(MK, 'GET', 'cfg'); ck(j.ver === 19, '표 판 19', j.ver);
 await call(MK, 'POST', 'acl', { sys: 'ctr', lvl: 3, wk: 'u', who: LG.id, scope: 'all' });
 const BODY = { b: [{ t: 'h2', x: ['제1조(목적)'] }, { t: 'p', x: ['갑과 을은 지상 조업 업무에 관하여 다음과 같이 계약한다.'] }] };
 const base = x => Object.assign({ ttl: '지상 조업 위탁 계약', kind: '용역', party: '(주)한빛에어서비스', amt: '120,000,000', ccy: 'KRW', sd: '2027-01-01', ed: '2027-12-31', auto: 1, notice: 60, body: BODY, steps: [{ kind: 'rev', uid: LG.id }, { kind: 'sign', uid: TL.id }, { kind: 'sign', uid: CEO.id }, { kind: 'view', uid: FI.id }], cc: [Z.id] }, x || {});
