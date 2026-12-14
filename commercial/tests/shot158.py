@@ -40,6 +40,20 @@ async def main():
             await A.click('#tnSide [data-tn="self"]');await A.wait_for_selector('#tnSn');await A.fill('#tnSn','(시험) 외부 온라인 교육');await A.click('[data-tn="sgo"]');await A.wait_for_selector('.tnsum',timeout=10000);t=await A.inner_text('#tnMain');chk('외부' in t or '이수 기록' in t,'외부 교육 신고(관리자는 바로 등록)',t[:100])
             await A.click('#tnSide [data-v="crs"]');await A.wait_for_selector('[data-tn="cnew"]');await A.click('[data-tn="cnew"]');await A.fill('#tnCn','(시험) 기내 화재 대응');await A.click('[data-tn="cjob"][data-v="cc"]');await A.click('[data-tn="csave"]');await A.wait_for_timeout(1500)
             t=await A.inner_text('#tnMain');chk('(시험) 기내 화재 대응' in t and '객실승무' in t,'과정 등록: 대상 직군',t[:300]);await layout(A,'과정 관리 PC','#pTrn')
+            # 3.46.3: 일반 직원도 대장 열람(조회만) · 공개 범위 칩
+            st,j,_=call('POST','admin/users',{'lid':'t158u','nm':'시험 직원','dept':'영업기획팀','role':'E'},cka);pw=j.get('tmp') or ''
+            st,j,cku=call('POST','login',{'lid':'t158u','pw':pw});cku=cku.split(';')[0] if cku else ''
+            if cku:
+                st,j,c2=call('POST','pw',{'old':pw,'pw':'New-pass-t158u-9'},cku);cku=c2.split(';')[0] if c2 else cku
+            if cku:
+                U=await open_as(cku,1440,900,'trn');await U.wait_for_selector('#tnSide [data-v="lg"]',timeout=20000);await U.click('#tnSide [data-v="lg"]');await U.wait_for_selector('.tntbl',timeout=20000)
+                r=await U.evaluate("({rows:document.querySelectorAll('.tntbl tbody tr').length,side:[...document.querySelectorAll('#tnSide .gwnav button span')].map(x=>x.textContent)})")
+                chk(r['rows']==10 and r['side']==['내 교육','교육 관리대장'],'일반 직원: 교육 관리대장 열람(감사 대비) · 관리 메뉴 없음',r)
+                await U.click('.tnlink:has-text("정기 항공 보안 교육")');await U.wait_for_selector('#tnMain .tnrow');chk(await U.evaluate("!document.querySelector('[data-tn=\"bulk\"],#tnAll')"),'일반 직원: 이수 등록 단추 없음')
+            else: chk(False,'시험 직원 로그인',j)
+            await A.click('#tnSide [data-v="crs"]');await A.wait_for_selector('[data-tn="open"]');chk(await A.evaluate("document.querySelector('[data-tn=\"open\"][data-v=\"1\"]').getAttribute('aria-pressed')")=='true','과정 관리: 공개 범위 기본 「전 직원 열람」')
+            await A.click('[data-tn="open"][data-v="0"]');await A.wait_for_timeout(1200);st,j,_=call('GET','trn/my',None,cku) if cku else (0,{},None);chk(j.get('can',{}).get('ledger')==0,'「교육 담당만」으로 바꾸면 일반 직원 대장 메뉴 없음',j.get('can'))
+            await A.click('[data-tn="open"][data-v="1"]');await A.wait_for_timeout(800)
             M=await open_as(cka,390,844,'trn');await M.wait_for_selector('#tnMain .tnsum',timeout=20000);await layout(M,'내 교육 휴대폰','#pTrn');await M.click('#tnSide [data-v="lg"]');await M.wait_for_selector('.tntbl',timeout=20000);await layout(M,'교육 대장 휴대폰','#pTrn');await M.screenshot(path=os.path.join(HERE,'shot158_m.png'),full_page=True)
             await b.close()
         chk(not E,'화면 오류 없음',E[:5])

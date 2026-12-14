@@ -3232,12 +3232,13 @@ function trnSt(c, recs, td, soon) { const r = recs.filter(y => y.course === c.id
 async function trnApi(R) {
   const p = R.path, m = R.m, db = R.db, u = R.me, b = R.body || {}, q = R.url.searchParams, t = now(), adm = u.role === 'A' || !!u.mk, G = await aclOf(db, u, 'trn'), top = aclTop(G);
   const td = await today(db), soon = (() => { const x = new Date(Date.parse(td + 'T00:00:00Z') + 60 * 864e5); return x.toISOString().slice(0, 10); })(), mgr = adm || (top.lvl >= 3 && top.scope === 'all');
+  const om = await db.prepare(`SELECT v FROM meta WHERE k='trn_open'`).first(), open = !om || om.v !== '0';   // 3.46.3: 교육 관리대장 전사원 열람(감사 대비, 기본 켬) — 끄면 교육 담당만
   const courses = async () => ((await db.prepare(`SELECT * FROM trn_courses WHERE del=0 ORDER BY ord, nm`).all()).results || []);
   const cOut = c => ({ id: c.id, nm: c.nm, cat: c.cat, valid_m: c.valid_m, tgt: jp(c.tgt, { all: 1 }), hours: c.hours, prov: c.prov, law: c.law, ord: c.ord });
   const people = async () => ((await db.prepare(`SELECT x.id, x.nm, x.dept, x.hq, x.ttl, COALESCE(e.job,'gen') AS job FROM users x LEFT JOIN hr_emp e ON e.uid=x.id WHERE x.del=0 AND (x.bot=0 OR x.demo=1) ORDER BY x.hq, x.dept, x.nm`).all()).results || []);
   if (p[1] === 'my' && m === 'GET') {
     const me = (await people()).find(x => x.id === u.id) || { id: u.id, job: 'gen', dept: u.dept }, C = await courses(), recs = (await db.prepare(`SELECT * FROM trn_recs WHERE uid=? AND del=0 ORDER BY d DESC`).bind(u.id).all()).results || [];
-    return J({ ok: true, req: C.filter(c => trnTgt(c, me)).map(c => Object.assign(cOut(c), trnSt(c, recs, td, soon))), recs: recs.map(r => ({ id: r.id, course: r.course, cnm: (C.find(c => c.id === r.course) || {}).nm || '(삭제된 과정)', d: r.d, exp: r.exp, hours: r.hours, res: r.res, note: r.note, st: r.st })), courses: C.map(cOut), can: { ledger: top.lvl >= 2 ? 1 : 0, edit: top.lvl >= 3 ? 1 : 0, mgr: mgr ? 1 : 0 } });
+    return J({ ok: true, req: C.filter(c => trnTgt(c, me)).map(c => Object.assign(cOut(c), trnSt(c, recs, td, soon))), recs: recs.map(r => ({ id: r.id, course: r.course, cnm: (C.find(c => c.id === r.course) || {}).nm || '(삭제된 과정)', d: r.d, exp: r.exp, hours: r.hours, res: r.res, note: r.note, st: r.st })), courses: C.map(cOut), can: { ledger: (open || top.lvl >= 2) ? 1 : 0, open: open ? 1 : 0, edit: top.lvl >= 3 ? 1 : 0, mgr: mgr ? 1 : 0 } });
   }
   if (p[1] === 'courses') {
     if (m === 'GET') return J({ ok: true, rows: (await courses()).map(cOut), cats: TRN_CAT });
@@ -3254,12 +3255,16 @@ async function trnApi(R) {
     await audit(R, 'trn_course', nm); return J({ ok: true, id });
   }
   if (p[1] === 'ledger' && m === 'GET') {   // 대장: 범위 안 사람 × 과정 상태
-    if (top.lvl < 2) return E('교육 관리대장은 교육 담당(열람 권한)만 볼 수 있습니다.', 403);
-    const C = await courses(), P = (await people()).filter(x => aclCan(G, u, 2, x)), ids = new Set(P.map(x => x.id));
+    if (top.lvl < 2 && !open) return E('교육 관리대장은 교육 담당(열람 권한)만 볼 수 있습니다.', 403);
+    const C = await courses(), P = (await people()).filter(x => open || aclCan(G, u, 2, x)), ids = new Set(P.map(x => x.id));
     const recs = ((await db.prepare(`SELECT * FROM trn_recs WHERE del=0`).all()).results || []).filter(r => ids.has(r.uid)), by = {}; recs.forEach(r => (by[r.uid] = by[r.uid] || []).push(r));
     const rows = P.map(x => ({ uid: x.id, nm: x.nm, dept: x.dept || '', hq: x.hq || '', ttl: x.ttl || '', job: x.job, c: Object.fromEntries(C.filter(c => trnTgt(c, x)).map(c => [c.id, trnSt(c, by[x.id] || [], td, soon)])) }));
-    const pend = recs.filter(r => r.st === 'req').map(r => ({ id: r.id, uid: r.uid, course: r.course, d: r.d, hours: r.hours, note: r.note, t: r.t }));
-    return J({ ok: true, courses: C.map(cOut), rows, pend, td, can: { edit: top.lvl >= 3 ? 1 : 0, mgr: mgr ? 1 : 0 } });
+    const pend = recs.filter(r => r.st === 'req' && top.lvl >= 3 && P.some(x => x.id === r.uid && aclCan(G, u, 3, x))).map(r => ({ id: r.id, uid: r.uid, course: r.course, d: r.d, hours: r.hours, note: r.note, t: r.t }));
+    return J({ ok: true, courses: C.map(cOut), rows, pend, td, open: open ? 1 : 0, can: { edit: top.lvl >= 3 ? 1 : 0, mgr: mgr ? 1 : 0 } });
+  }
+  if (p[1] === 'open' && m === 'POST') {   // 전사원 열람 켜기 · 끄기(과정 관리 권한)
+    if (!mgr) return E('설정은 관리자 또는 전사 교육 담당만 바꿀 수 있습니다.', 403);
+    const on = b.on ? '1' : '0'; await db.prepare(`INSERT INTO meta(k, v) VALUES('trn_open', ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).bind(on).run(); await audit(R, 'trn_open', on); return J({ ok: true, open: +on });
   }
   if (p[1] === 'recs' && !p[2] && m === 'POST') {   // 이수 등록(여러 명 한 번에) 또는 본인 신고
     const c = await db.prepare(`SELECT * FROM trn_courses WHERE id=? AND del=0`).bind(str(b.course, 40)).first(); if (!c) return E('과정을 선택해 주세요.');
