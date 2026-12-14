@@ -223,7 +223,7 @@ main.wide{max-width:1320px;padding-top:22px}
 .sheet-b h2{padding-right:30px}.sheet-b .x{position:absolute;right:12px;top:10px;width:36px;height:36px;border:0;background:none;font-size:24px;line-height:1;cursor:pointer;color:var(--ink3);border-radius:8px}
 .sheet-b .x:hover{background:var(--tint)}.calc{font-size:14px}.calc td{padding:6px 8px}.calc td:last-child{text-align:right;white-space:nowrap;font-weight:680}.calc tr.sum td{border-top:1.5px solid var(--ink);font-weight:780}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:70;background:var(--ink);color:#fff;border-radius:10px;padding:11px 16px;font-size:14px;display:flex;gap:14px;align-items:center;max-width:min(92vw,620px);box-shadow:0 8px 26px rgba(0,0,0,.2)}
-.toast[hidden]{display:none}.toast button{border:0;background:none;color:#9be0c8;font-weight:760;cursor:pointer;white-space:nowrap;padding:0}
+.toast[hidden]{display:none}.toast .tn2{display:block;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.25)}.toast button{border:0;background:none;color:#9be0c8;font-weight:760;cursor:pointer;white-space:nowrap;padding:0}
 /* v0.4 판매 보고(DSR): 사용자 전환 · 결재선 · 자동 대조 · 증빙 · 작성 양식 */
 .whob{display:flex;align-items:center;gap:9px;border:1px solid transparent;background:none;padding:4px 8px 4px 4px;border-radius:999px;cursor:pointer;text-align:left;color:inherit}
 .whob:hover{background:var(--tint);border-color:var(--line)}

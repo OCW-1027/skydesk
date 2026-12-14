@@ -1031,15 +1031,95 @@ with sync_playwright() as p:
     STALE(a4,'sync');STALE(c4,'sync');OLDSELL('P4 구판 260',260000)   # 이전 판 화면은 부팅 때 같은 잠금을 쓰므로 잠금을 잡기 전에
     h4=cx4.new_page();h4.goto(f'http://127.0.0.1:{PORT}/vela_master.json');HOLD(h4)
     GVF(b4,'P4 이 판 120',120000);b4.click(GVS);WAITOK(b4,"UI.pend()>0");b4.goto('about:blank');h4.wait_for_function(PN+">0",timeout=20000);RELEASE()
-    e4=pg4('ac-gv');WAITOK(e4,PN+"===0");e4.wait_for_timeout(500);q=e4.evaluate(QA,'P4');bal1=e4.evaluate(BAL)-0;pn=e4.evaluate(PN);vr=e4.evaluate(VER);g=e4.evaluate(NOLD);e4.close();UNSTALE(a4);UNSTALE(c4)
+    e4=pg4('ac-gv');WAITOK(e4,PN+"===0");e4.wait_for_timeout(500);q=e4.evaluate(QA,'P4');bal1=e4.evaluate(BAL)-0;pn=e4.evaluate(PN);vr=e4.evaluate(VER);g=e4.evaluate(NOLD);n4=CNT(e4)+CNT(a4)+CNT(c4);e4.close();UNSTALE(a4);UNSTALE(c4)   # 남은 저장을 복구한 탭(열린 탭 a4 · c4 또는 새 탭 e4)에 안내
     for x in list(cx4.pages):x.close()
     a4=pg4();b4=pg4();c4=pg4()
-    ok(q['amt']==[120000] and abs(abs(bal1-bal0)-120000)<1 and pn==0 and vr and g[1],'P4 떠난 탭의 남은 저장은 부팅 복구로 확정 · 그사이 이전 판 사본(260,000)은 반영하지 않음 '+json.dumps([q['amt'],bal1-bal0,pn,g],ensure_ascii=False))
+    ok(q['amt']==[120000] and abs(abs(bal1-bal0)-120000)<1 and pn==0 and vr and g[1] and n4>=1,'P4 떠난 탭의 남은 저장은 부팅 복구로 확정 · 그사이 이전 판 사본(260,000)은 반영하지 않음 · 남은 저장을 복구한 탭에 안내(v0.20.19 R57-04 — 이 판 탭이 모두 떠난 경우는 R57-04 시험) '+json.dumps([q['amt'],bal1-bal0,pn,g,n4],ensure_ascii=False))
     # P5: 같은 이전 판 사본은 몇 번 다시 보아도 안내 한 번 · 화면 불러오기는 false
     SYNC3();TC(b4);STALE(a4,'sync');STALE(c4,'sync');OLDSELL('P5 구판 100',100000);b4.wait_for_timeout(600)
     n5a=CNT(b4);sy=[b4.evaluate("UI.sync()") for _ in range(3)];b4.wait_for_timeout(300);n5=CNT(b4);UNSTALE(a4);UNSTALE(c4)
     a4.evaluate("UI.act('P5 정리',S=>{S.dl.p5=1;})");a4.evaluate("UI.saveWait()");SYNC3()
     ok(sy==[False,False,False] and n5a>=1 and n5==n5a,'P5 같은 이전 판 사본 — 다시 불러와도 받아들이지 않고 안내도 되풀이하지 않음 '+json.dumps([sy,n5a,n5]))
+    # ── GPT 57차 조치(v0.20.19) ── 이전 판 사본이 「확정 기록을 아직 모르는」 경로로 들어오지 않게 · 안내가 저장 결과 안내와 함께 남게
+    OLDE='older SkyDesk Revenue tab'
+    def OLDW(q,tag,me='u4'):   # 이전 판 탭이 쓴 것과 같은 형식(n 없음)의 사본 — 판매 1건과 사용자 전환이 담긴 값(정책상 반영되지 않으므로 형식만 같으면 됨)
+        q.evaluate(f"""a=>{{const o=JSON.parse(localStorage.getItem('{KEY}')),S=o.S,T=(window.UI&&UI.A&&UI.A.D)?UI.A.D.T:0;S.ops=S.ops||{{}};S.ops.gv=S.ops.gv||{{}};S.ops.seq=S.ops.seq||{{}};S.ops.seq.GVS=(S.ops.seq.GVS||0)+1;
+          S.ops.gv['GV-OLD-'+Date.now().toString(36)]={{day:T,buyer:a[0],amt:260000,by:a[1],memo:''}};S.me=a[1];S.log.push({{t:Date.now(),m:'상품권 판매를 등록했습니다 — 260,000원',u:a[1]}});
+          Storage.prototype.setItem.call(localStorage,'{KEY}',JSON.stringify({{asof:o.asof,rev:'oldw'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),S,pd:o.pd||[]}}));}}""",[tag,me])
+    SALE="t=>UI.sdb.get().then(g=>{const q=g.S.ops.gv||{};const ks=Object.keys(q).filter(k=>q[k].buyer.indexOf(t)===0);return {me:g.S.me,s:ks.map(k=>[q[k].amt,q[k].by]).sort(),u:g.S.log.filter(x=>typeof x.m==='string'&&/상품권 판매를 등록했습니다 — 330,000원/.test(x.m)).map(x=>x.u).slice(-1)};})"
+    IDBF="(()=>{window.__idbf=window.__idbf==null?%d:window.__idbf;const P=IDBObjectStore.prototype,G=P.get;P.get=function(k){if(this.name==='kv'&&k==='rec2'&&window.__idbf>0){window.__idbf--;throw new DOMException('x','AbortError');}return G.call(this,k);};})()"
+    # R57-01: 부팅 때 확정 기록 첫 읽기만 실패 — 다시 읽어 확정 기록으로 시작(u4 · 이전 판 판매가 화면에 들어오지 않음), 새 판매는 u1
+    U1();SYNC3();a4.close();b4.close();c4.close()
+    z=pg4('ac-gv');OLDW(z,'Q1 구판 260');z.close()
+    e4=cx4.new_page();e4.on('pageerror',lambda e:errs.append(str(e)));e4.add_init_script(IDBF%1);e4.goto(URL+'#/ac-gv');e4.wait_for_function(RDY,timeout=60000);e4.wait_for_timeout(600)
+    s0=e4.evaluate("[UI.A.S.me,Object.values((UI.A.S.ops||{}).gv||{}).some(x=>x.buyer==='Q1 구판 260'),window.__idbf]");n1=CNT(e4)
+    GVF(e4,'Q1 이 판 330',330000);e4.click(GVS);r1=e4.evaluate("UI.saveWait()");q1=e4.evaluate(SALE,'Q1');e4.close()
+    ok(s0==['u1',False,0] and n1==1 and r1 is True and q1['me']=='u1' and q1['s']==[[330000,'u1']] and q1['u']==['u1'],'R57-01 부팅 때 확정 기록 첫 읽기 실패 — 다시 읽어 확정 기록(u1)으로 시작 · 이전 판 판매 · u4 들어오지 않음 · 안내 1회 · 새 판매 등록자 · 처리 기록 u1 '+json.dumps([s0,n1,r1,q1],ensure_ascii=False))
+    # R57-01(계속 실패): 처리를 막은 채 다시 읽음 — 막힌 동안 저장 없음, 읽기가 돌아오면 확정 기록으로 다시 만들고 그 뒤 처리는 u1
+    z=pg4('ac-gv');OLDW(z,'Q1b 구판 260');g0=z.evaluate("UI.sdb.get().then(g=>g.n)");z.close()
+    e4=cx4.new_page();e4.on('pageerror',lambda e:errs.append(str(e)));e4.add_init_script(IDBF%100000);e4.goto(URL+'#/ac-gv');e4.wait_for_function(RDY,timeout=60000);e4.wait_for_timeout(600)
+    s0=e4.evaluate("[UI.A.S.me,Object.values((UI.A.S.ops||{}).gv||{}).some(x=>x.buyer==='Q1b 구판 260')]")
+    TC(e4);GVF(e4,'Q1b 이 판 330',330000);e4.click(GVS);e4.wait_for_timeout(400);tb=TL(e4);pb=e4.evaluate("UI.pend()")
+    e4.evaluate("window.__idbf=0");e4.wait_for_function("UI.A.S.ops&&Object.keys(UI.A.S.ops.gv||{}).length>0&&UI.rev()!=null",timeout=20000);e4.wait_for_timeout(300)
+    s1=e4.evaluate("[UI.A.S.me,Object.values((UI.A.S.ops||{}).gv||{}).some(x=>x.buyer==='Q1b 구판 260')]");g1=e4.evaluate("UI.sdb.get().then(g=>g.n)")
+    GVF(e4,'Q1b 이 판 330',330000);e4.click(GVS);r1=e4.evaluate("UI.saveWait()");q1=e4.evaluate(SALE,'Q1b');e4.close()
+    ok(s0[1] is False and '저장소를 읽지 못해' in tb and pb==0 and g1==g0 and s1==['u1',False] and r1 is True and q1['s']==[[330000,'u1']] and q1['u']==['u1'],'R57-01 확정 기록 읽기가 계속 실패 — 이전 판 사본으로 시작하지 않고 처리 막음(저장 없음) · 읽기가 돌아오면 확정 기록으로 다시 만든 뒤 처리는 u1 '+json.dumps([s0,tb,pb,g0,g1,s1,r1,q1],ensure_ascii=False))
+    a4=pg4();b4=pg4();c4=pg4()
+    # R57-03: 보기 전용 새 창 — 이전 판 사본이 있어도 확정 기록으로 열림(원래 창과 같은 판매 · 전표) · 안내 · 공용 저장소에 쓰지 않음
+    U1();SYNC3();TC(a4);a4.evaluate("location.hash='#/dash'");a4.wait_for_timeout(300);OLDW(c4,'Q3 구판 260');a4.wait_for_timeout(800)
+    lsb=a4.evaluate("JSON.stringify(Object.keys(localStorage).sort().map(k=>[k,k.startsWith('sdr-state')?0:localStorage.getItem(k)]))")
+    with cx4.expect_page() as pi:a4.click('#popBtn')
+    pv=pi.value;pv.wait_for_function(RDY,timeout=60000);pv.wait_for_timeout(900)
+    v=[pv.evaluate("Object.values((UI.A.S.ops||{}).gv||{}).some(x=>x.buyer==='Q3 구판 260')"),pv.evaluate(BAL)-0,a4.evaluate(BAL)-0,pv.evaluate("k=>(window.__tl||[]).filter(x=>x.indexOf(k)>=0).length",OLDK),
+       pv.evaluate("document.querySelector('#pg').innerText.includes('Q3 구판 260')")]
+    pv.evaluate("UI.reloadS()");v2=pv.evaluate("Object.values((UI.A.S.ops||{}).gv||{}).some(x=>x.buyer==='Q3 구판 260')")
+    lsa=a4.evaluate("JSON.stringify(Object.keys(localStorage).sort().map(k=>[k,k.startsWith('sdr-state')?0:localStorage.getItem(k)]))");pv.close()
+    ok(v[0] is False and abs(v[1]-v[2])<1 and v[3]==1 and v[4] is False and v2 is False and lsa==lsb,'R57-03 보기 전용 새 창 — 확정 기록으로 열려 원래 창과 판매 · 전표 같음, 이전 판 판매 없음 · 안내 1회 · 되돌리기도 확정 값 · 공용 저장소 쓰기 없음 '+json.dumps(v+[v2,lsa==lsb],ensure_ascii=False))
+    a4.evaluate("UI.act('Q3 정리',S=>{S.dl.q3=1;})");a4.evaluate("UI.saveWait()")
+    # R57-04: 남은 저장 부팅 복구 — 그사이 이전 판 사본(이 판 탭이 모두 떠난 뒤)에 대한 안내가 한국어 · 영어 모두 한 번
+    for lang in ('ko','en'):
+        U1();SYNC3();tg=f'Q4 {lang}'
+        h4=cx4.new_page();h4.goto(f'http://127.0.0.1:{PORT}/vela_master.json');HOLD(h4)
+        GVF(b4,tg+' 이 판 120',120000);b4.click(GVS);WAITOK(b4,"UI.pend()>0");b4.goto('about:blank');h4.wait_for_function(PN+">0",timeout=20000)
+        a4.close();c4.close();b4.close()
+        h4.evaluate(f"""()=>{{const o=JSON.parse(localStorage.getItem('{KEY}'));delete o.n;delete o.cp;delete o.f;o.rev='oldq4'+Date.now().toString(36);o.S.me='u4';o.S.dl.q4old=1;localStorage.setItem('{KEY}',JSON.stringify(o));}}""");RELEASE()
+        e4=cx4.new_page();e4.on('pageerror',lambda e:errs.append(str(e)));e4.goto(URL+('&lang=en' if lang=='en' else '')+'#/ac-gv');e4.wait_for_function(RDY,timeout=60000);WAITOK(e4,PN+"===0");e4.wait_for_timeout(900)
+        k=OLDE if lang=='en' else OLDK;n4=e4.evaluate("k=>(window.__tl||[]).filter(x=>x.indexOf(k)>=0).length",k);q=e4.evaluate(QA,tg);pn=e4.evaluate(PN);ol=e4.evaluate("UI.sdb.get().then(g=>[g.S.dl.q4old||0,g.S.me])")
+        for x in list(cx4.pages):x.close()
+        a4=pg4();b4=pg4();c4=pg4()
+        ok(n4==1 and q['amt']==[120000] and pn==0 and ol==[0,'u1'],f'R57-04({lang}) 남은 저장 부팅 복구 — 이 판 판매 복구 · 이전 판 사본 반영 안 함 · 안내 1회 '+json.dumps([n4,q['amt'],pn,ol],ensure_ascii=False))
+    for x in list(cx4.pages):x.close()
+    z=cx4.new_page();z.goto(URL+'&lang=ko#/dash');z.wait_for_function(RDY,timeout=60000);z.close()   # 영어 화면 시험이 남긴 언어 설정을 한국어로
+    a4=pg4();b4=pg4();c4=pg4()
+    # R57-05: 잠금 안에서 처음 본 이전 판 사본 — 안내가 저장 결과 안내와 함께 남음(단독 저장: 실행 취소 단추 유지 · 합쳐 저장 · 쓰기 실패)
+    ENT="k=>(window.__tl||[]).filter(x=>x.indexOf(k)>=0)"
+    U1();SYNC3();TC(a4);h4=cx4.new_page();h4.goto(f'http://127.0.0.1:{PORT}/vela_master.json');HOLD(h4)
+    GVF(a4,'Q5a 이 판 330',330000);a4.click(GVS);WAITOK(a4,"UI.pend()>0");STALE(b4,'sync');STALE(c4,'sync');OLDW(c4,'Q5a 구판 260');a4.wait_for_function("(()=>{const o=JSON.parse(localStorage.getItem('sdr-state-v5')||'null');return !!o&&o.n==null;})()",timeout=10000);RELEASE();WAITOK(a4,"UI.pend()===0");a4.wait_for_timeout(200)
+    ea=a4.evaluate(ENT,OLDK);ud=a4.evaluate("!!document.querySelector('#toast [data-act=undo]')&&!document.querySelector('#toast').hidden");qa=a4.evaluate(QA,'Q5a');UNSTALE(b4);UNSTALE(c4);h4.close()
+    ok(len(ea)==1 and '상품권 판매를 등록했습니다' in ea[0] and ud and qa['amt']==[330000],'R57-05 단독 저장 — 판매 등록 안내와 이전 판 안내가 함께 · 실행 취소 단추 유지 '+json.dumps([ea,ud,qa['amt']],ensure_ascii=False))
+    U1();SYNC3();STALE(b4,'sync');GVF(a4,'Q5b A 140',140000);a4.click(GVS);SETTLE(a4)
+    TC(b4);h4=cx4.new_page();h4.goto(f'http://127.0.0.1:{PORT}/vela_master.json');HOLD(h4)
+    GVF(b4,'Q5b B 330',330000);b4.click(GVS);WAITOK(b4,"UI.pend()>0");STALE(a4,'sync');STALE(c4,'sync');OLDW(c4,'Q5b 구판 260');b4.wait_for_function("(()=>{const o=JSON.parse(localStorage.getItem('sdr-state-v5')||'null');return !!o&&o.n==null;})()",timeout=10000);RELEASE();WAITOK(b4,"UI.pend()===0");b4.wait_for_timeout(200)
+    eb=b4.evaluate(ENT,OLDK);qb=b4.evaluate(QA,'Q5b');UNSTALE(a4);UNSTALE(b4);UNSTALE(c4);h4.close()
+    ok(len(eb)==1 and '합쳐 저장' in eb[0] and qb['amt']==[140000,330000],'R57-05 두 탭 합쳐 저장 — 합쳐 저장 안내와 이전 판 안내가 함께 '+json.dumps([eb,qb['amt']],ensure_ascii=False))
+    U1();SYNC3();TC(a4);h4=cx4.new_page();h4.goto(f'http://127.0.0.1:{PORT}/vela_master.json');HOLD(h4)
+    GVF(a4,'Q5c 이 판 330',330000);a4.click(GVS);WAITOK(a4,"UI.pend()>0");STALE(b4,'sync');STALE(c4,'sync');OLDW(c4,'Q5c 구판 260');a4.wait_for_function("(()=>{const o=JSON.parse(localStorage.getItem('sdr-state-v5')||'null');return !!o&&o.n==null;})()",timeout=10000);a4.evaluate(QF);RELEASE();WAITOK(a4,"UI.pend()===0");a4.wait_for_timeout(200);a4.evaluate(QR)
+    ec=a4.evaluate(ENT,OLDK);qc=a4.evaluate(QA,'Q5c');sy=[a4.evaluate("UI.sync()") for _ in range(3)];a4.wait_for_timeout(300);ec2=a4.evaluate(ENT,OLDK);UNSTALE(b4);UNSTALE(c4);h4.close()
+    ok(len(ec)==1 and '저장하지 못했습니다' in ec[0] and qc['amt']==[] and sy==[False,False,False] and len(ec2)==1,'R57-05 쓰기 실패 — 실패 안내와 이전 판 안내가 함께 · 같은 사본은 다시 안내하지 않음 '+json.dumps([ec,qc['amt'],sy,len(ec2)],ensure_ascii=False))
+    a4.evaluate("UI.act('Q5 정리',S=>{S.dl.q5=1;})");a4.evaluate("UI.saveWait()");SYNC3()
+    # R57-02: 확정 기록이 없는 프로필에서 연 두 탭 — B는 A의 첫 확정 알림을 아직 못 받음. 이전 판 사본(u4 · 판매)을 B가 불러와도 받아들이지 않고 확정 기록을 읽어 u1로
+    cx5=b.new_context(viewport={'width':1440,'height':900});NOFONT(cx5);cx5.add_init_script(TREC)
+    def pg5(h='ac-gv'):
+        q=cx5.new_page();q.on('pageerror',lambda e:errs.append(str(e)));q.goto(URL+'#/'+h);q.wait_for_function(RDY,timeout=60000);q.wait_for_timeout(300);return q
+    a5=pg5();b5=pg5();n0=b5.evaluate("UI.sdb.get()")
+    STALE(b5,'sync');GVF(a5,'Q2 A 110',110000);a5.click(GVS);a5.evaluate("UI.saveWait()");a5.wait_for_timeout(300)
+    OLDW(a5,'Q2 구판 260');TC(b5)
+    sy=b5.evaluate("UI.__sync()");me1=b5.evaluate("UI.A.S.me");b5.wait_for_timeout(800);UNSTALE(b5);b5.evaluate("UI.sync()");b5.wait_for_timeout(800)   # 알림이 늦게 와 다시 불러올 때도 확정 기록을 읽어 그 값으로
+    s2=b5.evaluate("[UI.A.S.me,Object.values(UI.A.S.ops.gv||{}).some(x=>x.buyer==='Q2 구판 260'),Object.values(UI.A.S.ops.gv||{}).some(x=>x.buyer==='Q2 A 110')]");n2=CNT(b5)
+    GVF(b5,'Q2 B 330',330000);b5.click(GVS);r2=b5.evaluate("UI.saveWait()");q2=b5.evaluate(SALE,'Q2')
+    cx5.close()
+    ok(n0 is None and sy is False and me1=='u1' and s2==['u1',False,True] and n2==1 and r2 is True and q2['me']=='u1' and q2['s']==[[110000,'u1'],[330000,'u1']] and q2['u']==['u1'],
+       'R57-02 첫 확정 알림이 늦은 탭 — 이전 판 사본을 받아들이지 않고(false) 확정 기록을 읽어 u1 · A의 판매로, 안내 1회 · 새 판매 등록자 · 처리 기록 u1 '+json.dumps([n0,sy,me1,s2,n2,r2,q2],ensure_ascii=False))
     for q in list(cx4.pages):q.close()
     cx4.close()
     # R41-05: 원래 창 저장이 1.5초를 넘어도 새 창 안내와 원래 창 이동이 맞음 / 새 창이 취소한 요청은 열지 않음
