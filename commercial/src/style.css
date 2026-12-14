@@ -2944,3 +2944,13 @@ button.ogc{font:inherit;color:inherit;text-align:left;cursor:pointer}button.ogc:
 .cwlgq{display:flex;gap:6px;margin:6px 0;max-width:460px}.cwlgq input{flex:1;min-width:0}
 .cwlg{display:grid;grid-template-columns:48px auto 1fr auto;gap:8px;align-items:center;padding:7px 4px;border-bottom:1px solid #eef2f7;font-size:13px}.cwlgt{color:#475569;white-space:nowrap;font-variant-numeric:tabular-nums}.cwlg .gwpill{white-space:nowrap}.cwlgx{min-width:0;word-break:break-word}.cwlgb{color:#64748b;white-space:nowrap}
 @media (max-width:700px){.cwlm .cwm{display:none}.cwlg{grid-template-columns:44px 1fr;row-gap:2px}.cwlg .gwpill{justify-self:start}.cwlgx{grid-column:1/-1}.cwlgb{grid-column:1/-1}}
+/* 3.48.0 월간 편성 · 편성 필요 */
+.cwbusy{background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;border-radius:8px;padding:8px 12px;margin:0 0 10px;font-weight:600}
+.cwbudget{border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin:8px 0 12px;background:#fff;display:grid;gap:6px}.cwbudget small{display:block;color:#64748b;font-size:11.5px;margin-top:2px}
+.cwbbar{height:8px;background:#f1f5f9;border-radius:6px;overflow:hidden}.cwbbar i{display:block;height:100%;background:#2563eb}
+.cwbudget .cwfr{display:flex;gap:6px;align-items:center}.cwbudget input{max-width:140px}
+.cwbud{font-size:12px;color:#475569}.cwbud.over{color:#b91c1c;font-weight:600}
+.cwstep h4{margin:0 0 6px}.cwact{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.cwul{margin:6px 0;padding-left:18px;font-size:13px}
+.cwscope{align-items:center}.cwmtbl td,.cwmtbl th{text-align:center!important}.cwmtbl .cwneg{color:#b91c1c;font-weight:600}.cwmtbl .cwnw{white-space:nowrap}.cwhr p{margin:4px 0;font-size:13px}
+.cwal{display:flex;gap:10px;justify-content:space-between;align-items:center;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin:0 0 8px;background:#fff}.cwal.soon{border-color:#fca5a5;background:#fff7f7}.cwal p{margin:2px 0 0}.cwal .tnd{white-space:nowrap}
+@media (max-width:700px){.cwal{flex-direction:column;align-items:stretch}.cwal .cwda{justify-content:flex-end}.cwmtbl{font-size:12px}.cwmtbl td,.cwmtbl th{padding:5px 3px}}

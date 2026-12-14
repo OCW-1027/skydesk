@@ -44,7 +44,7 @@ const ymd = d => new Date(Date.now() + 9 * 3600e3 + d * 864e5).toISOString().sli
 { const [, my] = await call(A, 'GET', 'trn/my'), rid0 = my.recs[0].id, [d1] = await call(B, 'POST', `trn/recs/${rid0}/del`), [d2] = await call(TR, 'POST', `trn/recs/${rid0}/del`), [, my2] = await call(A, 'GET', 'trn/my');
   ck(d1 === 404 && d2 === 200 && my2.req[0].st === 'none', '삭제: 담당만 · 삭제하면 미이수로', [d1, d2]); }
 { const [s1, pa] = await call(A, 'GET', `trn/person/${A.id}`), [s2, pc] = await call(A, 'GET', `trn/person/${C.id}`);
-  ck(s1 === 200 && pa.person.nm === '직원 가' && /^t2[0-9a-f]{10}$/.test(pa.code) && s2 === 404, '3.47.0 개인 교육대장: 본인 열람 · 「교육 담당만」일 때 남의 것은 안 보임', [s1, s2]);
+  ck(s1 === 200 && pa.person.nm === '직원 가' && /^t3[0-9a-f]{10}$/.test(pa.code) && s2 === 404, '3.47.0 개인 교육대장: 본인 열람 · 「교육 담당만」일 때 남의 것은 안 보임', [s1, s2]);
   await call(TR, 'POST', 'trn/open', { on: 1 }); const [s3, pc2] = await call(A, 'GET', `trn/person/${C.id}`); ck(s3 === 200 && pc2.req.some(x => x.st), '전 직원 열람이면 다른 사람 개인 교육대장도 열람', s3);
   const [, v1] = await call(A, 'GET', `trn/verify?uid=${C.id}&d=${pc2.td}&code=${pc2.code}`); await call(TR, 'POST', 'trn/recs', { course: pc2.req[0].id, uids: [C.id], d: pc2.td });
   const [, v2] = await call(A, 'GET', `trn/verify?uid=${C.id}&d=${pc2.td}&code=${pc2.code}`); ck(v1.same === 1 && v2.same === 0, '확인 코드: 출력 그대로면 같음 · 기록이 바뀌면 다름', [v1, v2]); }
@@ -67,5 +67,12 @@ const ymd = d => new Date(Date.now() + 9 * 3600e3 + d * 864e5).toISOString().sli
   const [, v] = await call(A, 'GET', `trn/verify?uid=${A.id}&d=${p1.td}&code=${p1.code}`);
   const legs = Array.from({ length: 13 }, (_, i) => ({ fl: 'X' + i, dep: Date.parse('2026-03-01T00:00:00Z') + i * 3600e3, arr: Date.parse('2026-03-01T00:30:00Z') + i * 3600e3, from: 'ICN', to: 'GMP' })), s0 = Date.parse('2026-03-01T00:00:00Z') - 3600e3;
   const r13 = T.crewParse ? null : null;
-  ck(/^t2[0-9a-f]{10}$/.test(p1.code) && v.same === 0, 'W472-04 확인 코드 2판: 장소 · 시간 · 단위 · 국내/해외 · 초기/보수가 바뀌면 「다름」', [p1.code, v]); }
+  ck(/^t3[0-9a-f]{10}$/.test(p1.code) && v.same === 0, 'W472-04 확인 코드 2판: 장소 · 시간 · 단위 · 국내/해외 · 초기/보수가 바뀌면 「다름」', [p1.code, v]); }
+{ // W473-01: 등록 과정의 이름 · 장소의 쉼표처럼 카드에 보이는 값이 바뀌면 다름 · 이전 방식(t2) 코드는 「다시 출력」
+  const [, c] = await call(TR, 'POST', 'trn/courses', { nm: '변경전 과정', cat: 'job', valid_m: 12, tgt: { all: 1 }, hours: 1 }); await call(TR, 'POST', 'trn/recs', { course: c.id, uids: [A.id], d: '2025-08-01', place: '서울,본사' });
+  const [, p0] = await call(A, 'GET', `trn/person/${A.id}`); await call(TR, 'POST', 'trn/courses', { id: c.id, nm: '변경후 과정', cat: 'job', valid_m: 12, tgt: { all: 1 }, hours: 1 });
+  const [, v1] = await call(A, 'GET', `trn/verify?uid=${A.id}&d=${p0.td}&code=${p0.code}`), [, p1] = await call(A, 'GET', `trn/person/${A.id}`);
+  const rid1 = sq.prepare(`SELECT id FROM trn_recs WHERE course=? AND del=0`).get(c.id).id; sq.prepare(`UPDATE trn_recs SET place='서울 본사' WHERE id=?`).run(rid1);
+  const [, v2] = await call(A, 'GET', `trn/verify?uid=${A.id}&d=${p1.td}&code=${p1.code}`), [, v3] = await call(A, 'GET', `trn/verify?uid=${A.id}&d=${p1.td}&code=t2abcdef0123`);
+  ck(/^t3/.test(p0.code) && v1.same === 0 && p1.code !== p0.code && v2.same === 0 && v3.same === 0 && v3.old === 1, 'W473-01 확인 코드 3판: 과정 이름 변경 · 장소 「서울,본사」 → 「서울 본사」도 「다름」 · 이전 방식 코드는 다시 출력 안내', [p0.code, v1, v2, v3]); }
 console.log(`\n${OKN}건 통과, ${BAD.length}건 실패`); fs.unlinkSync(tmp); if (BAD.length) { console.log(BAD.join('\n')); process.exit(1); }

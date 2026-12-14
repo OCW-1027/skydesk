@@ -17,14 +17,17 @@ const cwFill=(p,pubOnly)=>{const n={};(p.crew||[]).filter(c=>c.st!=='cancel'&&(!
 const cwLegs=p=>(p.legs||[]).map(l=>`${esc(l.fl||'')} ${esc(l.from)}→${esc(l.to)} ${cwHm(l.dep)}–${cwHm(l.arr)}${l.dh?' (편승)':''}`).join(' · ');
 async function cwOpen(){const side=$('cwSide');if(!side)return;if(!GS.on){side.hidden=true;$('cwMain').innerHTML=`<div class="gwempty"><p>${tx('gw.login')}</p></div>`;return;}side.hidden=false;
   if(!CW.cfg){const c=await gApi('GET','crew/cfg');CW.cfg=c.ok?c:{tz:9,can:{}};}if(!CW.d0){CW.d0=cwStart(cwNow());CW.days=innerWidth<700?3:14;}
-  if(CW.view==='my'&&cwCan('view')&&!CW.my&&!['fc','cc'].includes(window.__job||''))CW.view='bd';cwLoad();}
+  if(CW.view==='my'&&cwCan('view')&&!CW.my&&!['fc','cc'].includes(window.__job||''))CW.view='bd';cwLoad();
+  if(cwCan('view')&&CW.alN==null)gApi('GET','crew/alerts').then(r=>{if(r.ok){CW.alN=r.rows.length;cwSide();}});}
 async function cwLoad(){const k=++CW.seq,v=CW.view,me=cwMe();if(cwNarrow()&&CW.days>3)CW.days=3;cwSide();$('cwMain').innerHTML=`<div class="gwempty">${tx('gw.load')}</div>`;$('cwBar').innerHTML='';
   const now0=cwStart(cwNow());
   if(v==='my'||v==='give'){const tn=cwNow(),[p,c,c0,s]=await Promise.all([gApi('GET',`crew/pairs?from=${now0-7*cwDy}&to=${now0+35*cwDy}`),gApi('GET',`crew/check?from=${now0}&to=${now0+28*cwDy}&uids=${encodeURIComponent(me)}`),gApi('GET',`crew/check?from=${tn-28*cwDy}&to=${tn}&uids=${encodeURIComponent(me)}`),gApi('GET','crew/swaps')]);if(k!==CW.seq)return;
     /* W472-07: 내 스케줄은 담당을 겸해도 확정된 근무만(작성 중 제외) · W472-01: 최근 28일은 지금 시각 기준(앞으로 28일 점검과 분리) */
     const mine=x=>(x.crew||[]).find(c=>c.uid===me&&c.st!=='plan');CW.my={rows:(p.ok?p.rows:[]).map(x=>Object.assign(x,{me:mine(x)})).filter(x=>x.me),chk:c.ok?(c.rows||[]).find(r=>r.uid===me)||null:null,past:c0.ok?(c0.rows||[]).find(r=>r.uid===me)||null:null};CW.sw=s.ok?s:null;}
   else if(v==='sw'){const s=await gApi('GET','crew/swaps');if(k!==CW.seq)return;CW.sw=s.ok?s:null;}
-  else if(v==='lm'){if(!CW.lm)CW.lm=cwMonth(cwNow(),-1);const lo=CW.lm,hi=cwMonth(lo,1),[p,pp]=await Promise.all([gApi('GET',`crew/pairs?from=${lo}&to=${hi}`),CW.people?Promise.resolve({ok:true,rows:CW.people}):gApi('GET','crew/people')]);if(k!==CW.seq)return;CW.lmPairs=p.ok?p.rows:null;CW.err=p.ok?null:p.err;if(pp.ok)CW.people=pp.rows;}
+  else if(v==='mo'){await cwMoLoad(k);if(k!==CW.seq)return;}
+  else if(v==='al'){await cwAlLoad(k);if(k!==CW.seq)return;}
+  else if(v==='lm'){if(!CW.lm)CW.lm=cwMonth(cwNow(),-1);const lo=CW.lm,hi=cwMonth(lo,1),[h,pp]=await Promise.all([gApi('GET',`crew/hist?from=${lo}&to=${hi}`),CW.people?Promise.resolve({ok:true,rows:CW.people}):gApi('GET','crew/people')]);if(k!==CW.seq)return;CW.lmH=h.ok?h:null;CW.err=h.ok?null:h.err;if(pp.ok)CW.people=pp.rows;}   /* 판 23: 사람 × 노선 집계(서버) — 수천 명도 한 번에 */
   else if(v==='lg'){const hi=cwNow()+6e4,lo=hi-(CW.lgD||30)*cwDy,r=await gApi('GET',`crew/log?from=${lo}&to=${hi}${CW.lgA?'&act='+CW.lgA:''}${CW.lgQ?'&q='+encodeURIComponent(CW.lgQ):''}`);if(k!==CW.seq)return;CW.log=r.ok?r:null;CW.err=r.ok?null:r.err;}
   else if(v==='bd'||v==='pl'||v==='pb'){const [p,pp]=await Promise.all([gApi('GET',`crew/pairs?from=${CW.d0}&to=${CW.d0+CW.days*cwDy}`),CW.people?Promise.resolve({ok:true,rows:CW.people}):gApi('GET','crew/people')]);if(k!==CW.seq)return;CW.pairs=p.ok?p.rows:null;CW.err=p.ok?null:p.err;if(pp.ok)CW.people=pp.rows;}
   else if(v==='pd'){const p=await gApi('GET',`crew/pairs?from=${CW.d0-40*cwDy}&to=${CW.d0+60*cwDy}`);if(k!==CW.seq)return;CW.pairs=p.ok?p.rows:CW.pairs;}
@@ -33,9 +36,9 @@ async function cwLoad(){const k=++CW.seq,v=CW.view,me=cwMe();if(cwNarrow()&&CW.d
       CW.chk={ok:1,rows,part:err?1:0};CW.err=err||null;}else{CW.chk=null;CW.err=c.err;}}
   cwSide();cwDraw();}
 function cwSide(){const s=$('cwSide');if(!s)return;const sw=CW.sw||{},nIn=(sw.mine||[]).filter(x=>x.b===cwMe()&&x.st==='req').length+(sw.todo||[]).length,isCrew=['fc','cc'].includes(window.__job||'');
-  const B=[...(isCrew||!cwCan('view')?[['my','clock','내 스케줄']]:[]),...(cwCan('view')?[['pb','eye','확정 스케줄'],['bd','tray','스케줄 계획'],['pl','folder','페어링'],['lm','book','지난달 스케줄'],['lg','doc','수정 이력'],['ck','check','규정 점검']]:[]),['sw','share','근무 교환']];
-  s.innerHTML=`${cwCan('plan')?`<button class="btn pri gwnew" data-cw="new">${gwIc('plus')}<span>페어링 등록</span></button>`:''}<nav class="gwnav">${B.map(([k,ic,nm])=>`<button data-cw="v" data-v="${k}" aria-current="${CW.view===k||(k==='pl'&&CW.view==='pd')}">${gwIc(ic)}<span>${nm}</span>${k==='sw'&&nIn?`<b class="gwcnt">${nIn}</b>`:''}</button>`).join('')}</nav>`;}
-function cwDraw(){const el=$('cwMain'),v=CW.view;if(v==='my')return cwMy(el);if(v==='give')return cwGive(el);if(v==='sw')return cwSw(el);if(v==='bd'||v==='pb')return cwBd(el);if(v==='lm')return cwLm(el);if(v==='lg')return cwLg(el);if(v==='pl')return cwPl(el);if(v==='pd')return cwPd(el);if(v==='new')return cwNew(el);if(v==='ck')return cwCk(el);}
+  const B=[...(isCrew||!cwCan('view')?[['my','clock','내 스케줄']]:[]),...(cwCan('plan')?[['mo','tray','월간 편성']]:[]),...(cwCan('view')?[['al','bell','편성 필요'],['pb','eye','확정 스케줄'],['bd','tray','스케줄 계획'],['pl','folder','페어링'],['lm','book','지난달 스케줄'],['lg','doc','수정 이력'],['ck','check','규정 점검']]:[]),['sw','share','근무 교환']];
+  s.innerHTML=`${cwCan('plan')?`<button class="btn pri gwnew" data-cw="new">${gwIc('plus')}<span>페어링 등록</span></button>`:''}<nav class="gwnav">${B.map(([k,ic,nm])=>`<button data-cw="v" data-v="${k}" aria-current="${CW.view===k||(k==='pl'&&CW.view==='pd')}">${gwIc(ic)}<span>${nm}</span>${k==='sw'&&nIn?`<b class="gwcnt">${nIn}</b>`:''}${k==='al'&&CW.alN?`<b class="gwcnt">${CW.alN}</b>`:''}</button>`).join('')}</nav>`;}
+function cwDraw(){const el=$('cwMain'),v=CW.view;if(v==='my')return cwMy(el);if(v==='give')return cwGive(el);if(v==='sw')return cwSw(el);if(v==='bd'||v==='pb')return cwBd(el);if(v==='lm')return cwLm(el);if(v==='mo')return cwMo(el);if(v==='al')return cwAl(el);if(v==='lg')return cwLg(el);if(v==='pl')return cwPl(el);if(v==='pd')return cwPd(el);if(v==='new')return cwNew(el);if(v==='ck')return cwCk(el);}
 /* ── 기간 고르기(보드 · 페어링 · 규정 점검) ── */
 function cwNarrow(){return innerWidth<700;}
 function cwRange(){if(cwNarrow()&&CW.days>3)CW.days=3;   /* W472-09: 휴대폰은 3일씩 — 7 · 14일은 칸이 좁아 날짜 · 근무명이 겹침 */
@@ -48,7 +51,7 @@ function cwMy(el){$('cwTtl').textContent='내 스케줄';const M=CW.my||{rows:[]
   const card=(l,v,sub)=>`<div class="cwkpi"><small>${l}</small><b>${v}</b>${sub?`<span>${sub}</span>`:''}</div>`;
   const kp=`<div class="cwkpis">${card('다음 근무',nx?esc(nx.code):'없음',nx?`${cwDay(nx.s)} ${cwHm(nx.s)} 쇼업`:'')}${card('스케줄 확인 대기',un.length+'건',un.length?'확정 · 변경된 근무':'')}${card('최근 28일 비행',st0.ft28!=null?cwHrs(st0.ft28):'-','오늘까지')}${card('규정 확인',V.length?`위반 ${V.length}`:W.length?`확인 ${W.length}`:'이상 없음','앞으로 28일')}</div>`;
   const fl=V.concat(W).length?`<section class="mysec"><h4>규정 확인 사항</h4><ul class="cwfind">${V.concat(W).map(f=>`<li class="${f.sev==='v'?'v':'w'}">${esc(f.msg||f.code)}</li>`).join('')}</ul></section>`:'';
-  let last='';const rows=R.map(x=>{const d=cwYmd(x.s),hd=d!==last?`<h5 class="cwdh${cwYmd(now)===d?' today':''}">${cwDay(x.s)}${cwYmd(now)===d?' · 오늘':''}</h5>`:'';last=d;const m=x.me,mates=(x.crew||[]).filter(c=>c.uid!==m.uid&&c.st!=='cancel'),past=x.e<=now,canGive=m.st==='pub'&&x.s>now;
+  let last='';const rows=R.map(x=>{const d=cwYmd(x.s),hd=d!==last?`<h5 class="cwdh${cwYmd(now)===d?' today':''}">${cwDay(x.s)}${cwYmd(now)===d?' · 오늘':''}</h5>`:'';last=d;const m=x.me,mates=(x.crew||[]).filter(c=>c.uid!==m.uid&&(c.st==='pub'||c.st==='done'))   /* W473-02: 동승자는 확정 · 운항 완료만 */,past=x.e<=now,canGive=m.st==='pub'&&x.s>now;
     return `${hd}<div class="cwduty${past?' past':''}${m.st==='cancel'?' cancel':''}"><div class="cwdt"><b>${cwHm(x.s)}</b><small>${cwHm(x.e)}</small></div><div class="cwdb"><div class="cwdl"><b>${esc(x.code)}</b><span class="cwk">${CW_K[x.kind]||x.kind}</span>${x.acType?`<span class="cwk">${esc(x.acType)}</span>`:''}<span class="cwk">${CW_POS[m.pos]||m.pos}</span>${cwPill(m.st)}${m.st!=='plan'&&!m.ack?'<span class="gwpill cw-un">미확인</span>':''}</div>
       ${x.legs&&x.legs.length?`<div class="cwlegs">${cwLegs(x)}</div>`:''}${mates.length?`<div class="cwmates">함께: ${mates.map(c=>`${esc(c.nm)}(${CW_POS[c.pos]||c.pos})`).join(', ')}</div>`:''}</div>
       <div class="cwda">${m.st!=='plan'&&!m.ack?`<button class="btn sm" data-cw="ack" data-id="${esc(m.id)}">스케줄 확인</button>`:''}${canGive?`<button class="btn sm" data-cw="give" data-id="${esc(x.id)}">근무 교환</button>`:''}</div></div>`;}).join('');
@@ -86,16 +89,20 @@ function cwMonth(ms,add){const d=new Date(ms+cwTz());return Date.UTC(d.getUTCFul
 const cwYm=ms=>{const d=new Date(ms+cwTz());return `${d.getUTCFullYear()}년 ${d.getUTCMonth()+1}월`;};
 function cwLm(el){$('cwTtl').textContent='지난달 스케줄';const lo=CW.lm,hi=cwMonth(lo,1),cur=cwMonth(cwNow(),0);
   const nav=`<div class="cwrange"><button class="btn sm" data-cw="lmmv" data-v="-1" aria-label="이전 달">◀</button><b>${cwYm(lo)}</b><button class="btn sm" data-cw="lmmv" data-v="1" aria-label="다음 달"${hi>=cur?' disabled':''}>▶</button><small class="msg">확정 · 운항 완료된 근무 기준</small></div>`;
-  if(!CW.lmPairs){el.innerHTML=`${nav}<div class="gwempty"><p>${esc(CW.err||'스케줄을 불러오지 못했습니다.')}</p></div>`;return;}
-  const S={};cwPeople().forEach(p=>S[p.uid]={p,n:0,fl:0,ft:0,dt:0,rt:{}});
-  CW.lmPairs.filter(p=>p.st!=='cancel').forEach(p=>(p.crew||[]).filter(c=>c.st==='pub'||c.st==='done').forEach(c=>{const x=S[c.uid];if(!x)return;x.n++;x.dt+=Math.max(0,p.e-p.s);if(p.kind==='flt'||p.kind==='dh'){x.fl++;x.ft+=p.kind==='flt'?(p.ft||0):0;const r=p.rot||(p.legs||[]).map(l=>l.to).filter(Boolean).slice(0,3).join('-')||p.code;x.rt[r]=(x.rt[r]||0)+1;}}));
+  if(!CW.lmH){el.innerHTML=`${nav}<div class="gwempty"><p>${esc(CW.err||'스케줄을 불러오지 못했습니다.')}</p></div>`;return;}
+  const S={};cwPeople().forEach(p=>S[p.uid]={p,n:0,fl:0,ft:0,dt:0,sby:0,rt:{}});
+  for(const [uid,rk,n,ft,du,sby,d,fl] of CW.lmH.rows){const x=S[uid];if(!x)continue;x.n+=d;x.fl+=fl;x.ft+=ft;x.dt+=du;x.sby+=sby;if(rk&&rk!=='SBY'&&n)x.rt[rk]=(x.rt[rk]||0)+n;}   /* W473-04: 노선 열쇠 = 바차트 로테이션은 기지 밖 공항, 직접 등록은 전체 경로 */
   const L=Object.values(S),act=L.filter(x=>x.n),avg=act.length?act.reduce((a,x)=>a+x.ft,0)/act.length:0,mx=act.length?Math.max(...act.map(x=>x.ft)):0,mn=act.length?Math.min(...act.map(x=>x.ft)):0;
-  const R=L.slice().sort(CW.lmS==='ft'?(a,b)=>b.ft-a.ft:CW.lmS==='lo'?(a,b)=>a.ft-b.ft:()=>0);
+  const q=(CW.lmQ||'').trim(),R=L.filter(x=>!q||(x.p.nm||'').includes(q)).sort(CW.lmS==='ft'?(a,b)=>b.ft-a.ft:CW.lmS==='lo'?(a,b)=>a.ft-b.ft:()=>0),N=CW.lmN||100;
   const tag=x=>!avg||!x.n?'':x.ft>avg*1.2?'<span class="gwpill cw-hi">많음</span>':x.ft<avg*0.8?'<span class="gwpill cw-lo">적음</span>':'';
   const chip=(v,l)=>`<button class="wkpick sm" data-cw="lms" data-v="${v}" aria-pressed="${(CW.lmS||'')===v}">${l}</button>`;
-  el.innerHTML=`${nav}${cwFilt()}<div class="cwkpis"><div class="cwkpi"><small>근무한 승무원</small><b>${act.length}명</b></div><div class="cwkpi"><small>평균 비행시간</small><b>${cwDur(avg)}</b></div><div class="cwkpi"><small>최대 · 최소</small><b>${cwDur(mx)} · ${cwDur(mn)}</b></div><div class="cwkpi"><small>편차(최대 − 최소)</small><b>${cwDur(mx-mn)}</b></div></div>
-    <div class="wkchips">${chip('','기본 순')}${chip('ft','비행시간 많은 순')}${chip('lo','비행시간 적은 순')}</div><p class="msg">평균보다 20% 넘게 많거나 적으면 표시합니다. 다음 달 배정 균형을 맞출 때 참고하십시오.</p>
-    <table class="mytbl cwlm"><thead><tr><th>승무원</th><th>근무</th><th>비행</th><th>비행시간(Block)</th><th>근무시간(Duty)</th><th class="cwm">노선별 횟수</th></tr></thead><tbody>${R.map(x=>`<tr><td><b>${esc(x.p.nm)}</b><small>${CW_POS[x.p.rank]||x.p.rank||''}${x.p.base?' · '+esc(x.p.base):''}</small></td><td>${x.n}</td><td>${x.fl}</td><td class="cwnw">${cwDur(x.ft)} ${tag(x)}</td><td class="cwnw">${cwDur(x.dt)}</td><td class="cwm">${Object.entries(x.rt).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([r,n])=>`<span class="cwk">${esc(r)} ${n}</span>`).join(' ')||'—'}</td></tr>`).join('')||'<tr><td colspan="6">승무원이 없습니다.</td></tr>'}</tbody></table>`;}
+  const rts=x=>{const E=Object.entries(x.rt).sort((a,b)=>b[1]-a[1]),open=CW.lmOpen===x.p.uid,show=open?E:E.slice(0,5);   /* W473-05: 전부 — 5개가 넘으면 「외 n」 펼치기 */
+    return show.map(([r,n])=>`<span class="cwk">${esc(r)} ${n}</span>`).join(' ')+(E.length>5?` <button class="btn sm" data-cw="lmopen" data-v="${esc(x.p.uid)}">${open?'접기':`외 ${E.length-5}`}</button>`:'')||'—';};
+  el.innerHTML=`${nav}${cwFilt()}<div class="cwkpis"><div class="cwkpi"><small>근무한 승무원</small><b>${act.length.toLocaleString()}명</b></div><div class="cwkpi"><small>평균 비행시간</small><b>${cwDur(avg)}</b></div><div class="cwkpi"><small>최대 · 최소</small><b>${cwDur(mx)} · ${cwDur(mn)}</b></div><div class="cwkpi"><small>편차(최대 − 최소)</small><b>${cwDur(mx-mn)}</b></div></div>
+    <div class="wkchips">${chip('','기본 순')}${chip('ft','비행시간 많은 순')}${chip('lo','비행시간 적은 순')}</div><div class="cwlgq"><input id="cwLmQ" maxlength="20" placeholder="승무원 이름 검색" value="${esc(q)}"></div><p class="msg">평균보다 20% 넘게 많거나 적으면 표시합니다. 다음 달 배정 균형을 맞출 때 참고하십시오.</p>
+    <table class="mytbl cwlm"><thead><tr><th>승무원</th><th>근무</th><th>비행</th><th>비행시간(Block)</th><th>근무시간(Duty)</th><th class="cwm">노선별 횟수</th></tr></thead><tbody>${R.slice(0,N).map(x=>`<tr><td><b>${esc(x.p.nm)}</b><small>${CW_POS[x.p.rank]||x.p.rank||''}${x.p.base?' · '+esc(x.p.base):''}</small></td><td>${x.n}${x.sby?`<small>대기 ${x.sby}</small>`:''}</td><td>${x.fl}</td><td class="cwnw">${cwDur(x.ft)} ${tag(x)}</td><td class="cwnw">${cwDur(x.dt)}</td><td class="cwm">${rts(x)}</td></tr>`).join('')||'<tr><td colspan="6">승무원이 없습니다.</td></tr>'}</tbody></table>
+    ${R.length>N?`<p class="msg">${N.toLocaleString()} / ${R.length.toLocaleString()}명 <button class="btn sm" data-cw="lmmore">더 보기</button></p>`:''}`;}
+
 /* ── 수정 이력: 누가 · 언제 · 어떤 페어링을 · 무엇을 바꿨는지(감사 기록) ── */
 const CW_LG={cr_pair_new:'페어링 등록',cr_pair_put:'페어링 변경',cr_pair_del:'페어링 삭제',cr_actual:'실적 입력',cr_assign:'배정',cr_unassign:'배정 해제',cr_publish:'스케줄 확정(발행)',cr_ack:'스케줄 확인',cr_swap_req:'교환 요청',cr_swap_accept:'교환 수락',cr_swap_decline:'교환 거절',cr_swap_cancel:'교환 요청 취소',cr_swap_rej:'교환 반려',cr_swap_ok:'교환 승인',cr_cfg:'규정 설정 변경'};
 const CW_LGC={cr_pair_del:'cancel',cr_unassign:'cancel',cr_swap_rej:'cancel',cr_swap_decline:'cancel',cr_swap_cancel:'cancel',cr_publish:'pub',cr_swap_ok:'pub',cr_ack:'done'};
@@ -117,8 +124,9 @@ function cwPl(el){$('cwTtl').textContent='페어링';if(cwCan('plan'))$('cwBar')
       <span class="cwseats">${CW_PO.filter(k=>p.need[k]).map(k=>`<span class="cwseat${(F.n[k]||0)<p.need[k]?' gap':''}">${CW_POS[k]} ${F.n[k]||0}/${p.need[k]}</span>`).join('')}</span></button>`;}).join('');
   el.innerHTML=`${cwRange()}<div class="wkchips">${chip(0,'전체')}${chip(1,'미배정 있음')}${CW.dayI!=null?`<button class="wkpick sm" data-cw="dayall" aria-pressed="true">${cwDay(CW.d0+CW.dayI*cwDy)}만 ✕</button>`:''}</div>${rows||'<p class="msg">해당하는 페어링이 없습니다.</p>'}`;}
 /* ── 페어링 상세: 자리 · 배정 · 배정 후보 ── */
-function cwPd(el){const p=(CW.pairs||[]).find(x=>x.id===CW.sel);$('cwTtl').textContent=p?`페어링 ${p.code}`:'페어링';$('cwBar').innerHTML=`<button class="btn sm" data-cw="v" data-v="${CW.back||'pl'}">목록</button>${p&&cwCan('plan')&&p.st==='open'?`<button class="btn sm warn" data-cw="pdel">페어링 삭제(결항)</button>`:''}`;
-  if(!p){el.innerHTML='<div class="gwempty"><p>페어링을 찾을 수 없습니다.</p></div>';return;}const F=cwFill(p),plan=cwCan('plan');
+function cwPd(el){const RO=CW.back==='pb',p0=(CW.pairs||[]).find(x=>x.id===CW.sel),p=p0&&RO?Object.assign({},p0,{crew:(p0.crew||[]).filter(c=>c.st==='pub'||c.st==='done')}):p0;   /* W473-03: 확정 스케줄에서 들어오면 조회 전용 · 확정 배정만 */
+  $('cwTtl').textContent=p?`페어링 ${p.code}`:'페어링';$('cwBar').innerHTML=`<button class="btn sm" data-cw="v" data-v="${CW.back||'pl'}">목록</button>${p&&!RO&&cwCan('plan')&&p.st==='open'?`<button class="btn sm warn" data-cw="pdel">페어링 삭제(결항)</button>`:''}`;
+  if(!p){el.innerHTML='<div class="gwempty"><p>페어링을 찾을 수 없습니다.</p></div>';return;}const F=cwFill(p),plan=cwCan('plan')&&!RO;
   const seat=k=>{const on=(p.crew||[]).filter(c=>c.pos===k&&c.st!=='cancel'),em=Math.max(0,p.need[k]-on.length);
     return `<div class="cwpos"><h5>${CW_POS[k]} <small>${on.length}/${p.need[k]}</small></h5>${on.map(c=>`<div class="cwas"><b>${esc(c.nm)}</b>${cwPill(c.st)}${c.st!=='plan'?(c.ack?'<span class="gwpill cw-ok">스케줄 확인</span>':'<span class="gwpill cw-un">미확인</span>'):''}${c.ovr?`<span class="gwpill cw-ovr" title="${esc(c.ovr)}">규정 예외</span>`:''}${plan&&c.st!=='done'?`<button class="btn sm" data-cw="un" data-id="${esc(c.id)}" data-st="${c.st}">배정 해제</button>`:''}</div>`).join('')}
       ${[...Array(em)].map(()=>`<div class="cwas empty"><span>미배정</span>${plan?`<button class="btn sm${CW.pos===k?' pri':''}" data-cw="cand" data-v="${k}">배정 후보 보기</button>`:''}</div>`).join('')}</div>`;};
@@ -152,17 +160,28 @@ function cwCk(el){$('cwTtl').textContent='규정 점검';const C=CW.chk;if(!C){e
   el.innerHTML=`${cwRange()}<div class="cwkpis">${[['위반','v'],['확인 필요','w'],['휴가 겹침','c'],['미확인','u']].map(([l,k])=>`<div class="cwkpi${tot(k)&&k!=='w'?' bad':''}"><small>${l}</small><b>${tot(k)}</b></div>`).join('')}</div>
     <table class="mytbl cwck"><thead><tr><th>승무원</th><th>위반</th><th>확인</th><th>휴가 겹침</th><th>미확인</th><th>기간 끝 28일 비행</th></tr></thead><tbody>${R.map(({r,v,w})=>`<tr class="cwckr${v||r.clash.length?' bad':''}" data-cw="ckx" data-v="${esc(r.uid)}"><td><b>${esc(r.nm)}</b></td><td>${v||''}</td><td>${w||''}</td><td>${r.clash.length||''}</td><td>${r.unack||''}</td><td>${cwHrs((r.stat||{}).ft28)}</td></tr>${CW.open===r.uid&&(r.findings.length||r.clash.length)?`<tr class="cwckd"><td colspan="6"><ul class="cwfind">${r.findings.map(f=>`<li class="${f.sev==='v'?'v':'w'}">${esc(f.msg||f.code)}</li>`).join('')}${r.clash.map(c=>`<li class="v">${c.kind==='lv'?'휴가':'휴무'}와 근무가 겹침 · ${cwDay(c.s)} ${cwHm(c.s)}–${cwHm(c.e)}</li>`).join('')}</ul></td></tr>`:''}`).join('')}</tbody></table><p class="msg">${R.length}명${C.part?` — 일부만 불러왔습니다(${esc(CW.err||'')}). 합계는 불러온 인원 기준입니다.`:' 전원'}</p>`;}
 /* ── 동작 ── */
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='cwLgQ'){e.preventDefault();CW.lgQ=(e.target.value||'').trim();cwLoad();}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='cwLgQ'){e.preventDefault();CW.lgQ=(e.target.value||'').trim();cwLoad();}if(e.key==='Enter'&&e.target.id==='cwLmQ'){e.preventDefault();CW.lmQ=(e.target.value||'').trim();CW.lmN=100;cwDraw();const n=$('cwLmQ');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length);}}});
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='cwGq'){CW.gq=t.value;const p=t.selectionStart;cwGive($('cwMain'));const n=$('cwGq');if(n){n.focus();n.setSelectionRange(p,p);}}else if(t.id==='cwGw')CW.gw=t.value;});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-cw]');if(!b||!b.closest('#pCrw'))return;const k=b.dataset.cw,v=b.dataset.v,id=b.dataset.id;
   if(k==='v'){CW.view=v;CW.cand=null;CW.pos='';if(v!=='pl')CW.dayI=null;cwLoad();return;}
-  if(k==='days'){CW.days=+v;CW.dayI=null;cwLoad();return;}if(k==='mv'){CW.d0+=(+v)*CW.days*cwDy;CW.dayI=null;cwLoad();return;}if(k==='today'){CW.d0=cwStart(cwNow());CW.dayI=null;cwLoad();return;}
+  if(k==='days'){CW.days=+v;CW.dayI=null;cwLoad();return;}if(k==='mv'){if(cwNarrow()&&CW.days>3)CW.days=3;CW.d0+=(+v)*CW.days*cwDy;   /* W473-08: 이동 거리 계산 전에 기간 확정 */
+    CW.dayI=null;cwLoad();return;}if(k==='today'){CW.d0=cwStart(cwNow());CW.dayI=null;cwLoad();return;}
   if(k==='job'||k==='base'){CW[k]=CW[k]===v?'':v;if(k==='job'&&!v)CW.base='';cwDraw();return;}
   if(k==='empty'){CW.empty=+v;cwDraw();return;}
-  if(k==='lmmv'){const n=cwMonth(CW.lm,+v);if(n>=cwMonth(cwNow(),0))return;CW.lm=n;cwLoad();return;}if(k==='lms'){CW.lmS=v;cwDraw();return;}
+  if(k==='momv'){CW.moYm=cwMonth(CW.moYm,+v);CW.moGen=null;CW.moOut=null;cwLoad();return;}if(k==='mosc'){CW.moScope=v;CW.moGen=null;CW.moOut=null;cwDraw();return;}
+  if(k==='mogen'){cwMoGen();return;}if(k==='mogenx'){CW.moGen=null;cwDraw();return;}if(k==='moput'){cwMoPut();return;}if(k==='mofill'){cwMoFill();return;}if(k==='mopooldel'){cwMoPoolDel();return;}
+  if(k==='morun'){cwMoRun();return;}if(k==='morunx'){CW.moOut=null;cwDraw();return;}if(k==='mosave'){cwMoSave();return;}
+  if(k==='moclr'){const [lo,hi]=cwMoRange();if(!await ask(`${cwYm(lo)}의 작성 중 배정을 모두 지우시겠습니까? 확정된 배정은 그대로입니다.`))return;const r=await gApi('POST','crew/gen/clear',{from:lo,to:hi,plan:1});noticeMsg(r.ok?`작성 중 배정 ${cwN(r.duties)}건을 지웠습니다.`:(r.err||'지우지 못했습니다.'),r.ok?0:1);cwLoad();return;}
+  if(k==='mopub'){const [lo]=cwMoRange(),I=CW.moI||{};if(!await ask(`${cwYm(lo)} 스케줄을 확정(발행)하시겠습니까?\n작성 중 ${cwN(I.plan)}건이 확정되고 승무원에게 알림이 갑니다.`))return;const r=await gApi('POST','crew/month',{ym:cwIso(lo).slice(0,7),act:'pub'});noticeMsg(r.ok?`확정(발행)되었습니다 — ${cwN(r.n)}건 · ${cwN(r.people)}명.`:(r.err||'확정하지 못했습니다.'),r.ok?0:1);cwLoad();return;}
+  if(k==='modue'){const [lo]=cwMoRange(),r=await gApi('POST','crew/month',{ym:cwIso(lo).slice(0,7),due:$('cwDue').value});noticeMsg(r.ok?'확정 기한을 저장했습니다.':(r.err||'저장하지 못했습니다.'),r.ok?0:1);cwLoad();return;}
+  if(k==='mowcap'){const [lo]=cwMoRange(),r=await gApi('POST','crew/month',{ym:cwIso(lo).slice(0,7),wcap:+$('cwWcap').value});noticeMsg(r.ok?'하루 저장 한도를 바꿨습니다.':(r.err||'저장하지 못했습니다.'),r.ok?0:1);cwLoad();return;}
+  if(k==='alst'){CW.alSt=v;cwLoad();return;}if(k==='alscan'){if(!await ask('이 기기의 바차트 자료로 다시 맞춰 보시겠습니까?\n팀 공유로 최신 바차트를 받은 상태인지 확인해 주세요. 바차트에서 사라진 변경은 저절로 닫힙니다.'))return;CW_AL_SIG='';CW.alScanNow=1;cwLoad();return;}if(k==='aladd'){cwAlAdd(id);return;}
+  if(k==='aldone'){if(!await ask('이 변경을 처리 완료로 표시하시겠습니까?'))return;const r=await gApi('POST',`crew/alerts/${encodeURIComponent(id)}`,{how:'수동 처리'});if(!r.ok)noticeMsg(r.err||'처리하지 못했습니다.',1);cwLoad();return;}
+  if(k==='alopen'){const a=(CW.al||[]).find(x=>x.info.pair===v);CW.d0=cwStart(a?a.info.dep:cwNow());CW.back='al';CW.sel=v;CW.cand=null;CW.pos='';CW.view='pd';cwLoad();return;}
+  if(k==='lmmv'){const n=cwMonth(CW.lm,+v);if(n>=cwMonth(cwNow(),0))return;CW.lm=n;CW.lmN=100;cwLoad();return;}if(k==='lms'){CW.lmS=v;cwDraw();return;}if(k==='lmopen'){CW.lmOpen=CW.lmOpen===v?'':v;cwDraw();return;}if(k==='lmmore'){CW.lmN=(CW.lmN||100)+200;cwDraw();return;}
   if(k==='lgD'){CW.lgD=+v;cwLoad();return;}if(k==='lgA'){CW.lgA=v;cwLoad();return;}if(k==='lgq'){CW.lgQ=($('cwLgQ').value||'').trim();cwLoad();return;}if(k==='lgx'){CW.lgQ='';cwLoad();return;}if(k==='dayall'){CW.dayI=null;cwDraw();return;}
   if(k==='gapday'){CW.view='pl';CW.empty=1;CW.dayI=+v;cwSide();cwDraw();return;}
-  if(k==='pair'){CW.back=CW.view==='bd'?'bd':'pl';CW.sel=id;CW.cand=null;CW.pos='';CW.view='pd';cwSide();cwDraw();return;}
+  if(k==='pair'){CW.back=['bd','pb'].includes(CW.view)?CW.view:'pl';CW.sel=id;CW.cand=null;CW.pos='';CW.view='pd';cwSide();cwDraw();return;}
   if(k==='ack'||k==='ackall'){const ids=k==='ack'?[id]:(CW.my.rows||[]).filter(x=>x.me.st!=='plan'&&!x.me.ack).map(x=>x.me.id);let n=0,err='';for(let i=0;i<ids.length;i+=90){const r=await gApi('POST','crew/ack',{ids:ids.slice(i,i+90)});if(!r.ok){err=r.err||'처리하지 못했습니다.';break;}n+=r.n;}   /* W472-08: 90건씩 나눠 보내고 건수 대조 */
     if(err||n<ids.length){noticeMsg(`${ids.length}건 가운데 ${n}건만 스케줄 확인되었습니다. ${err||'다시 눌러 주세요.'}`,1);cwLoad();return;}noticeMsg(`스케줄 확인되었습니다(${n}건).`);cwLoad();return;}
   if(k==='give'){CW.give=id;CW.gto='';CW.gq='';CW.gw='';CW.view='give';cwGive($('cwMain'));return;}
@@ -197,3 +216,6 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-cw]'
     const r=await gApi('POST','crew/pairs',{rows:[{code:E.code,kind:E.kind,s,e:e2,legs,acType:E.ac,base:E.base,need:E.need,note:E.note}]});if(!r.ok){m.textContent=(r.bad&&r.bad[0]?r.bad[0][1]:r.err)||'등록하지 못했습니다.';return;}
     noticeMsg('페어링이 등록되었습니다. 미배정 자리에 승무원을 배정해 주세요.');CW.d0=cwStart(s);if(CW.days<7)CW.days=7;CW.sel=r.ids[0];CW.back='pl';CW.view='pd';CW.ed=null;cwLoad();return;}
 });
+
+/* W473-08: 화면 너비가 700px 경계를 넘으면 바로 다시 그림(휴대폰 = 3일) */
+(()=>{let nw=innerWidth<700,tm=0;addEventListener('resize',()=>{clearTimeout(tm);tm=setTimeout(()=>{const n=innerWidth<700;if(n===nw)return;nw=n;const pg=$('pCrw');if(!pg||pg.hidden||!CW.d0)return;CW.days=n?3:Math.max(CW.days,7);if(['bd','pb','pl','ck'].includes(CW.view))cwLoad();},150);});})();

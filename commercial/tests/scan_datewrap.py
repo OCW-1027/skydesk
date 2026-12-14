@@ -55,12 +55,13 @@ async def main():
                     await A.click('[data-tn="pprint"]');await A.wait_for_timeout(800);await scan(A,dv+' 교육대장 인쇄 미리보기');await A.click('#tnPrX')
                 except Exception as e: err('trn2',str(e)[:100])
                 try:
-                    await A.evaluate("go('crw')");await A.wait_for_timeout(2000);await jc(A,'#cwSide [data-v="lm"]');await A.wait_for_selector('.cwlm',timeout=15000);await scan(A,dv+' 지난달 스케줄');await jc(A,'#cwSide [data-v="lg"]');await A.wait_for_timeout(2000);await scan(A,dv+' 수정 이력');await jc(A,'#cwSide [data-v="pb"]');await A.wait_for_selector('.cwboard',timeout=15000);await scan(A,dv+' 확정 스케줄');await jc(A,'#cwSide [data-v="pl"]');await A.wait_for_selector('.cwpr',timeout=15000);await scan(A,dv+' 근무 묶음');await A.click('.cwpr');await A.wait_for_selector('.cwposs');await scan(A,dv+' 묶음 상세')
+                    await A.evaluate("go('crw')");await A.wait_for_timeout(2000);await jc(A,'#cwSide [data-v="mo"]');await A.wait_for_selector('.cwbudget',timeout=15000);await scan(A,dv+' 월간 편성');await jc(A,'#cwSide [data-v="lm"]');await A.wait_for_selector('.cwlm',timeout=15000);await scan(A,dv+' 지난달 스케줄');await jc(A,'#cwSide [data-v="lg"]');await A.wait_for_timeout(2000);await scan(A,dv+' 수정 이력');await jc(A,'#cwSide [data-v="pb"]');await A.wait_for_selector('.cwboard',timeout=15000);await scan(A,dv+' 확정 스케줄');await jc(A,'#cwSide [data-v="pl"]');await A.wait_for_selector('.cwpr',timeout=15000);await scan(A,dv+' 근무 묶음');await A.click('.cwpr');await A.wait_for_selector('.cwposs');await scan(A,dv+' 묶음 상세')
                 except Exception as e: err('crw',str(e)[:100])
                 try:
                     for bx in ('reg','done','mine','apv'):
                         await A.evaluate("go('wk')");await A.wait_for_timeout(1500);await jc(A,f'#gwSide [data-box="{bx}"]');await A.wait_for_timeout(2000);rows=await A.query_selector_all('section.page:not([hidden]) [data-gw="doc"]')
                         print('box',bx,len(rows))
+                        if bx=='apv' and not rows: err('wk: 결재 문서가 하나도 없음')
                         if rows: await rows[0].click();await A.wait_for_timeout(2500);await scan(A,dv+' 결재 문서 '+bx);break
                 except Exception as e: err('wk',str(e)[:100])
                 try:
@@ -81,7 +82,12 @@ async def main():
                         if o: await jc(A,'section.page:not([hidden]) [data-ce="open"]');await A.wait_for_timeout(1500);found=True;break
                     if found:
                         await scan(A,dv+' 증명서');pr=await A.query_selector('[data-ce="print"]')
-                        if pr: await pr.evaluate('e=>e.click()');await A.wait_for_timeout(1000);await scan(A,dv+' 증명서 인쇄');await A.evaluate("document.body.classList.remove('wkprinting');const w=document.getElementById('wkPrn');if(w)w.hidden=true")
+                        if not pr: err('cert: 인쇄 단추 없음')
+                        if pr:   # W473-11: 인쇄 창을 닫지 않게 한 뒤 인쇄 영역 안에서 측정 · 날짜 수 확인
+                            await A.evaluate("window.print=()=>{};window.__st=window.setTimeout;window.setTimeout=(f,t)=>t===1500?0:window.__st(f,t)");await pr.evaluate('e=>e.click()');await A.wait_for_timeout(500);await A.emulate_media(media='print')
+                            nd=await A.evaluate("(()=>{const w=document.getElementById('wkPrn');return w&&!w.hidden&&w.offsetParent!==null?(w.innerText.match(/\\d{4}년\\s*\\d{1,2}월\\s*\\d{1,2}일/g)||[]).length:-1})()")
+                            if nd<2: err('cert: 인쇄 영역의 날짜 '+str(nd)+'개')
+                            await scan(A,dv+' 증명서 인쇄');await A.emulate_media(media='screen');await A.evaluate("window.setTimeout=window.__st");await A.evaluate("document.body.classList.remove('wkprinting');const w=document.getElementById('wkPrn');if(w)w.hidden=true")
                     else: err('cert: 열 증명서 없음')
                 except Exception as e: err('cert',str(e)[:100])
                 try:
