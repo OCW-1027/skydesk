@@ -2926,3 +2926,4 @@ button.ogc{font:inherit;color:inherit;text-align:left;cursor:pointer}button.ogc:
 @media (max-width:700px){.tnpaper{font-size:12px}.tnpcard .tnm{display:none}.tnpinfo th{width:auto}.tnpphoto{width:64px;min-height:84px}.tnphead{flex-direction:row}}
 @media print{.tnpcard .tnm{display:table-cell!important}}
 .tnpcard td.tnd{white-space:nowrap}
+.tnfree[hidden]{display:none!important}

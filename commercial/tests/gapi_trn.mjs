@@ -52,4 +52,6 @@ const ymd = d => new Date(Date.now() + 9 * 3600e3 + d * 864e5).toISOString().sli
   const [, my] = await call(B, 'GET', 'trn/my'), R = my.recs.filter(r => r.course === cs).sort((a, c) => a.d < c.d ? -1 : 1), [s3] = await call(TR, 'POST', 'trn/recs', { course: cs, uids: [B.id], d: '2025-03-10', d2: '2025-01-01' });
   ck(s1 === 200 && s2 === 200 && R.length >= 2 && R[0].kind === '' && R[0].area === 'ovs' && R[0].unit === 'd' && R[0].d2 === '2025-03-11' && R[0].place === '국토교통성' && R.some(r => r.kind === 'recur') && s3 === 400,
     '3.47.1 카드 항목: 장소 · 강사 · 국내/해외 · 일 단위 · 종료일, 초기/보수 지정 저장(미지정은 비움 — 화면이 날짜순 판단), 종료일이 시작일보다 앞이면 거절', [s1, s2, s3, R]); }
+{ const [s1, r1] = await call(A, 'POST', 'trn/recs', { title: '일본 국토교통성 항공보안 인스트럭터', d: '2025-05-20', d2: '2025-05-21', unit: 'd', hours: 2, area: 'ovs', valid_m: 12 }), [s0] = await call(A, 'POST', 'trn/recs', { d: '2025-05-20' }), [, my] = await call(A, 'GET', 'trn/my'), x = my.recs.find(r => r.title);
+  ck(s1 === 200 && r1.st === 'req' && s0 === 400 && x && x.cnm === '일본 국토교통성 항공보안 인스트럭터' && x.exp === '2026-05-21' && x.st === 'req', '3.47.1 개인이 과정 목록에 없는 교육 추가 → 확인 대기 · 유효 기간이면 만료일(종료일 기준)', [s1, r1, s0, x]); }
 console.log(`\n${OKN}건 통과, ${BAD.length}건 실패`); fs.unlinkSync(tmp); if (BAD.length) { console.log(BAD.join('\n')); process.exit(1); }

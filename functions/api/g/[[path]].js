@@ -122,7 +122,7 @@ const ALTER = [`ALTER TABLE apv_docs ADD COLUMN sec TEXT DEFAULT 'line'`, `ALTER
   `ALTER TABLE apv_forms ADD COLUMN hid INTEGER DEFAULT 0`,
   `CREATE UNIQUE INDEX IF NOT EXISTS cert_no ON cert_reqs(no) WHERE no<>''`,
   /* 판 20(3.47.1): 개인 교육기록 카드 항목 — 장소 · 강사 · 국내/해외 · 초기/보수 · 종료일(여러 날 교육) · 시간 단위(시간/일) */
-  `ALTER TABLE trn_recs ADD COLUMN place TEXT DEFAULT ''`, `ALTER TABLE trn_recs ADD COLUMN instr TEXT DEFAULT ''`, `ALTER TABLE trn_recs ADD COLUMN area TEXT DEFAULT ''`, `ALTER TABLE trn_recs ADD COLUMN kind TEXT DEFAULT ''`, `ALTER TABLE trn_recs ADD COLUMN d2 TEXT DEFAULT ''`, `ALTER TABLE trn_recs ADD COLUMN unit TEXT DEFAULT 'h'`,   // W461-01: 발급 번호 중복 막기(이미 겹친 번호가 있으면 건너뜀 — 발급 때 다시 계산은 그대로)   // 판 18: 양식 숨김(기안 목록에서 뺌, 진행 중 문서는 그대로)
+  `ALTER TABLE trn_recs ADD COLUMN place TEXT DEFAULT ''`, `ALTER TABLE trn_recs ADD COLUMN instr TEXT DEFAULT ''`, `ALTER TABLE trn_recs ADD COLUMN area TEXT DEFAULT ''`, `ALTER TABLE trn_recs ADD COLUMN kind TEXT DEFAULT ''`, `ALTER TABLE trn_recs ADD COLUMN d2 TEXT DEFAULT ''`, `ALTER TABLE trn_recs ADD COLUMN unit TEXT DEFAULT 'h'`, `ALTER TABLE trn_recs ADD COLUMN title TEXT DEFAULT ''`,   // title: 과정 목록에 없는 교육(개인이 추가 — 카드의 「기타 교육」)   // W461-01: 발급 번호 중복 막기(이미 겹친 번호가 있으면 건너뜀 — 발급 때 다시 계산은 그대로)   // 판 18: 양식 숨김(기안 목록에서 뺌, 진행 중 문서는 그대로)
   `ALTER TABLE users ADD COLUMN hq TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN mob TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN mob_open INTEGER DEFAULT 0`,   // 2차
   `ALTER TABLE users ADD COLUMN st TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN st_txt TEXT DEFAULT ''`, `ALTER TABLE ch_mem ADD COLUMN mute INTEGER DEFAULT 0`, `ALTER TABLE msgs ADD COLUMN ment TEXT DEFAULT ''`,   // 3.41: 상태 · 알림 끄기 · 언급
   `ALTER TABLE users ADD COLUMN part TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN seen INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN idle INTEGER DEFAULT 0`,   // 3.42: 파트 · 접속 표시
@@ -3232,8 +3232,8 @@ const TRN_CAT = { law: '법정 의무', safety: '안전 · 보안', job: '직무
 const trnAdd = (d, m) => { if (!m) return ''; const [y, mo, dd] = d.split('-').map(Number), x = new Date(Date.UTC(y, mo - 1 + m, dd)); if (x.getUTCDate() !== dd) x.setUTCDate(0); return x.toISOString().slice(0, 10); };
 const trnTgt = (c, x) => { const g = jp(c.tgt, { all: 1 }); return g.all || (g.jobs || []).includes(x.job || 'gen') || (g.depts || []).includes(x.dept || ''); };
 /* 3.47.0 개인 교육대장 확인 코드: 사람 · 출력일 · 그날까지의 확정 이수 기록(과정 · 이수일 · 만료일 · 결과)으로 계산 — 출력 뒤 기록이 바뀌면 다른 값 */
-async function trnFp(uid, d, recs) { return (await sha('trn|' + uid + '|' + d + '|' + recs.filter(r => r.st === 'ok' && r.d <= d).map(r => [r.course, r.d, r.exp || '', r.res].join(',')).sort().join(';'))).slice(0, 12); }
-const trnRec = (r, C) => ({ id: r.id, course: r.course, cnm: (C.find(c => c.id === r.course) || {}).nm || '(삭제된 과정)', d: r.d, d2: r.d2 || '', exp: r.exp, hours: r.hours, unit: r.unit === 'd' ? 'd' : 'h', res: r.res, note: r.note, st: r.st, place: r.place || '', instr: r.instr || '', area: r.area || '', kind: r.kind || '' });
+async function trnFp(uid, d, recs) { return (await sha('trn|' + uid + '|' + d + '|' + recs.filter(r => r.st === 'ok' && r.d <= d).map(r => [r.course || 't:' + (r.title || ''), r.d, r.exp || '', r.res].join(',')).sort().join(';'))).slice(0, 12); }
+const trnRec = (r, C) => ({ id: r.id, course: r.course, cnm: r.course ? (C.find(c => c.id === r.course) || {}).nm || '(삭제된 과정)' : r.title || '(기타 교육)', title: r.title || '', d: r.d, d2: r.d2 || '', exp: r.exp, hours: r.hours, unit: r.unit === 'd' ? 'd' : 'h', res: r.res, note: r.note, st: r.st, place: r.place || '', instr: r.instr || '', area: r.area || '', kind: r.kind || '' });
 function trnSt(c, recs, td, soon) { const r = recs.filter(y => y.course === c.id && y.st === 'ok' && y.res === 'pass' && !y.del).sort((a, b) => a.d < b.d ? 1 : -1)[0]; if (!r) return { st: 'none' };
   return { st: !r.exp ? 'ok' : r.exp < td ? 'exp' : r.exp <= soon ? 'soon' : 'ok', d: r.d, exp: r.exp, rid: r.id }; }
 async function trnApi(R) {
@@ -3286,7 +3286,8 @@ async function trnApi(R) {
     const on = b.on ? '1' : '0'; await db.prepare(`INSERT INTO meta(k, v) VALUES('trn_open', ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).bind(on).run(); await audit(R, 'trn_open', on); return J({ ok: true, open: +on });
   }
   if (p[1] === 'recs' && !p[2] && m === 'POST') {   // 이수 등록(여러 명 한 번에) 또는 본인 신고
-    const c = await db.prepare(`SELECT * FROM trn_courses WHERE id=? AND del=0`).bind(str(b.course, 40)).first(); if (!c) return E('과정을 선택해 주세요.');
+    const title = b.course ? '' : str(b.title, 60), c = b.course ? await db.prepare(`SELECT * FROM trn_courses WHERE id=? AND del=0`).bind(str(b.course, 40)).first() : title ? { id: '', nm: title, hours: 0, valid_m: Math.max(0, Math.min(120, parseInt(b.valid_m, 10) || 0)) } : null;   // 3.47.1 과정 목록에 없는 교육: 교육 이름 · 유효 기간(선택)
+    if (!c) return E(b.course ? '과정을 선택해 주세요.' : '과정을 고르거나 교육 이름을 입력해 주세요.');
     const d = str(b.d, 10); if (!dOk(d) || d > td) return E('이수일은 오늘 이전 날짜로 입력해 주세요.'); const res = b.res === 'fail' ? 'fail' : 'pass', hours = Math.max(0, Math.min(999, b.hours == null ? c.hours : +b.hours || 0)), note = str(b.note, 200);
     const d2 = b.d2 ? str(b.d2, 10) : ''; if (d2 && (!dOk(d2) || d2 < d || d2 > td || Date.parse(d2) - Date.parse(d) > 90 * 864e5)) return E('종료일은 시작일부터 90일 안, 오늘 이전 날짜로 입력해 주세요.');
     const place = str(b.place, 40), instr = str(b.instr, 40), area = ['dom', 'ovs'].includes(b.area) ? b.area : '', unit = b.unit === 'd' ? 'd' : 'h', kind0 = ['init', 'recur'].includes(b.kind) ? b.kind : '';
@@ -3294,7 +3295,7 @@ async function trnApi(R) {
     const uids = [...new Set((Array.isArray(b.uids) ? b.uids : [u.id]).map(x => str(x, 40)).filter(Boolean))].slice(0, 300); if (!uids.length) return E('대상자를 선택해 주세요.');
     const self = uids.length === 1 && uids[0] === u.id && top.lvl < 3; const P = await people(), st = [];
     for (const id of uids) { const x = P.find(y => y.id === id); if (!x) return E('대상자를 찾을 수 없습니다.'); if (!self && !aclCan(G, u, 3, x)) return E(`${x.nm}님의 교육 기록을 등록할 권한이 없습니다.`, 403);
-      st.push(db.prepare(`INSERT INTO trn_recs(id, uid, course, d, exp, hours, res, note, st, by_uid, t, place, instr, area, kind, d2, unit) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(rid('tr'), id, c.id, d, res === 'pass' ? trnAdd(d2 || d, c.valid_m) : '', hours, res, note, self ? 'req' : 'ok', u.id, t, place, instr, area, kind0, d2, unit)); }   // 초기/보수를 지정하지 않으면 비워 둠 — 화면이 날짜순으로 판단(그 과정의 가장 이른 기록 = 초기)
+      st.push(db.prepare(`INSERT INTO trn_recs(id, uid, course, d, exp, hours, res, note, st, by_uid, t, place, instr, area, kind, d2, unit, title) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(rid('tr'), id, c.id, d, res === 'pass' ? trnAdd(d2 || d, c.valid_m) : '', hours, res, note, self ? 'req' : 'ok', u.id, t, place, instr, area, kind0, d2, unit, title)); }   // 초기/보수를 지정하지 않으면 비워 둠 — 화면이 날짜순으로 판단(그 과정의 가장 이른 기록 = 초기)
     await db.batch(st); await audit(R, self ? 'trn_self' : 'trn_rec', `${c.nm} ${uids.length}명 ${d}`); return J({ ok: true, n: uids.length, st: self ? 'req' : 'ok' });
   }
   if (p[1] === 'recs' && p[2] && m === 'POST') {
