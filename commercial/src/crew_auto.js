@@ -12,7 +12,7 @@ const CREWA = (() => {
     ccPer: 50, ccAdd: { dom: 0, reg: 0, mid: 0, lh: 0 },   // 객실: 좌석 ccPer석당 1명(사무장 포함) + 구분별 회사 추가 인원
     restFac: { A332: 1, A333: 1, A339: 1, B77W: 1 },        // 기내 휴식시설 등급(없는 기종은 12시간 초과 승무 불가)
     bases: { SEL: ['ICN', 'GMP'], PUS: ['PUS'], TAE: ['TAE'], CJJ: ['CJJ'], KWJ: ['KWJ'] },   // 승무원 기지(같은 묶음은 한 기지로 봄)
-    fleets: { NB: ['NB', 'B738', 'B38M'], A330: ['A332', 'A333', 'A339'], B777: ['B77W'] },   // 운항승무원 자격 묶음
+    fleets: (typeof CREWR !== 'undefined' && CREWR.FLEETS) || { NB: ['NB', 'B738', 'B38M'], A330: ['A332', 'A333', 'A339'], B777: ['B77W'] },   // 운항승무원 자격 묶음(W480-12: 서버와 같은 표 = CREWR.FLEETS)
     typeOf: { NB: 'B738' },              // 기재가 정해지지 않은 편의 기종
     target: { fc: 70, cc: 75 },          // 한 사람의 달 승무시간 목표(시간) — 필요 인원 계산 · 균형 기준
     workDays: 19, reserve: 0.18,         // 한 달 근무일(휴무 · 연차 · 교육 제외) · 예비율(대기 · 병가 · 교육)
@@ -143,8 +143,8 @@ const CREWA = (() => {
       const cat = dom ? 'dom' : mx < 4 ? 'reg' : mx < 7 ? 'mid' : 'lh', outs = []; for (const l of op) for (const ap of [l.from, l.to]) if (baseOf[ap] !== P.base && !outs.includes(ap)) outs.push(ap);
       const comp = fl.some(d => d.comp !== 'C1F1') ? cfg.aug : 'C1F1', m = /^C(\d)(?:F(\d))?/.exec(comp), ex = Math.max(0, ...fl.map(d => d.ccExtra)), seats = Math.max(...fl.map(d => d.seats), 0);
       const cab = Math.max(1, Math.ceil(seats / cfg.ccPer)) + ex + (cfg.ccAdd[cat] || 0);
-      out.push({ code, base: P.base, home: P.home, fleet: f0.fleet, acType: f0.ty, cat, rk: outs.slice(0, 3).join('-') || P.base, s: P.duties[0].s, e: P.duties[P.duties.length - 1].e, ft: ftH, days: dayNo(P.duties[P.duties.length - 1].e - 1, cfg.tz) - dayNo(P.duties[0].s, cfg.tz) + 1,
-        need: { CAP: +m[1], FO: +(m[2] || 0), PUR: 1, CC: cab - 1 }, pos: P.pos || null, posOut: P.posOut || null, bad: P.bad || '',
+      out.push({ code, base: P.base, home: P.home, fleet: f0.fleet, acType: f0.ty, cat, rk: outs.slice(0, 12).join('-') || P.base, s: P.duties[0].s, e: P.duties[P.duties.length - 1].e, ft: ftH, days: dayNo(P.duties[P.duties.length - 1].e - 1, cfg.tz) - dayNo(P.duties[0].s, cfg.tz) + 1,
+        need: { CAP: +m[1], FO: +(m[2] || 0), PUR: 1, CC: cab - 1 }, pos: P.pos || null, posOut: P.posOut || null, bad: P.bad || '', chk: !opt.defBase && !op.some(l => baseOf[l.from] || baseOf[l.to]) ? '기지 · 이동 확인 필요 — 승무원 기지 공항과 이어지는 편이 없습니다.' : '',
         duties: P.duties.map((d, i) => ({ code: P.duties.length > 1 ? code + '/' + (i + 1) : code, kind: d.kind, s: d.s, e: d.e, ft: d.ft, comp: d.kind === 'flt' ? d.comp : '', restCls: d.restCls, ccExtra: d.ccExtra, acType: d.ty, legs: d.legs.map(l => ({ fl: l.fl, k: l.k, dep: l.dep, arr: l.arr, from: l.from, to: l.to, dh: l.dh ? 1 : 0 })) })) });
     }
     out.sort((a, b) => a.s - b.s || (a.code < b.code ? -1 : 1));
@@ -261,7 +261,7 @@ const CREWA = (() => {
     for (const l of cur) { if (l.cnl || l.dep < from || l.dep >= to) continue; const s = S.get(l.k), ty = cfg.typeOf[l.ty] || l.ty;
       if (!s) { out.push({ kind: 'add', k: l.k, fn: l.fn, from: l.from, to: l.to, dep: l.dep, arr: l.arr, ty, irr: l.kind && l.kind !== 'S' ? 1 : 0 }); continue; }
       if (Math.abs(l.dep - s.dep) > tol || Math.abs(l.arr - s.arr) > tol) out.push({ kind: 'time', k: l.k, fn: l.fn, from: l.from, to: l.to, dep: l.dep, arr: l.arr, dep0: s.dep, arr0: s.arr, pair: s.pair, code: s.code, n: s.n || 0 });
-      if (s.acType && ty && (fleetOf[ty] || ty) !== (fleetOf[s.acType] || s.acType)) out.push({ kind: 'type', k: l.k, fn: l.fn, from: l.from, to: l.to, dep: l.dep, ty, ty0: s.acType, pair: s.pair, code: s.code, n: s.n || 0 }); }
+      if (s.acType && ty && ty !== s.acType) out.push({ kind: 'type', fleet: (fleetOf[ty] || ty) !== (fleetOf[s.acType] || s.acType) ? 1 : 0, k: l.k, fn: l.fn, from: l.from, to: l.to, dep: l.dep, ty, ty0: s.acType, pair: s.pair, code: s.code, n: s.n || 0 }); }
     for (const s of srv) { if (s.dh || s.dep < from || s.dep >= to) continue; const l = C.get(s.k); if (!l || l.cnl) out.push({ kind: 'cnl', k: s.k, fn: s.fl || (s.k || '').split('|')[0], from: s.from, to: s.to, dep: s.dep, arr: s.arr, pair: s.pair, code: s.code, n: s.n || 0, gone: l ? 0 : 1 }); }
     return out.sort((a, b) => a.dep - b.dep || (a.k < b.k ? -1 : 1));
   }

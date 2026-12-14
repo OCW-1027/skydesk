@@ -74,12 +74,13 @@ async def main():
             t=await C.inner_text('#cwMain');chk('탁예나' in t and '상대 수락 대기' in t,'교대 요청: 넘겨주기 → 보낸 요청에 「상대 수락 대기」',t[:300]);await layout(C,'교대 요청 PC','#pCrw')
             M=await open_as(ckc,390,844,'crw');await M.wait_for_selector('.cwduty',timeout=30000);await layout(M,'내 스케줄 휴대폰','#pCrw')
             M2=await open_as(cka,390,844,'crw');await M2.wait_for_selector('.cwboard',timeout=30000);r=await M2.evaluate("document.querySelectorAll('.cwhd>div').length");chk(r==4,'휴대폰 보드: 3일',r);r=await M2.evaluate("({ch:document.querySelectorAll('#cwBar [data-cw=days]').length,sw:document.querySelector('#cwMain').scrollWidth,cw:document.querySelector('#cwMain').clientWidth})");chk(r['ch']==0 and r['sw']<=r['cw']+1,'W472-09 휴대폰: 7 · 14일 칩 없음 · 가로 넘침 없음',r)
-            d0=await M2.inner_text('#cwMain .cwrange b');await M2.click('#cwMain .cwrange [data-cw=mv][data-v="1"]');await M2.wait_for_timeout(1500);d1=await M2.inner_text('#cwMain .cwrange b');r=await M2.evaluate("document.querySelectorAll('.cwhd>div').length")
-            import datetime as _dt;f=lambda t:int(re.match(r'(\d+)/(\d+)',t).group(2));chk(r==4 and (f(d1)-f(d0))%31 in (3,) or (r==4 and f(d1)<f(d0) and f(d1)+31-f(d0) in (3,4,5,6)),'W473-12 휴대폰 실제 ▶ 단추: 3일 이동 · 3일 유지',[d0,d1,r])
+            # W480-17: 화면 글자가 아니라 실제 달력 날짜(보드 시작 시각)로 차이를 셈 — 월말에도 정확히 3일
+            q0=await M2.evaluate("__CW.d0");await M2.click('#cwMain .cwrange [data-cw=mv][data-v="1"]');await M2.wait_for_timeout(1500);q1=await M2.evaluate("__CW.d0");r=await M2.evaluate("document.querySelectorAll('.cwhd>div').length")
+            chk(r==4 and q1-q0==3*86400000,'W473-12 휴대폰 실제 ▶ 단추: 정확히 3일 이동 · 3일 유지',[q0,q1,r])
             # W473-08: PC 14일 → 390px로 줄이면 바로 3일, ▶는 3일씩
             W=await open_as(cka,1440,900,'crw');await W.wait_for_selector('.cwboard',timeout=30000);await W.click('[data-cw="days"][data-v="14"]');await W.wait_for_timeout(1500);await W.set_viewport_size({'width':390,'height':844});await W.wait_for_timeout(2500)
-            r=await W.evaluate("({n:document.querySelectorAll('.cwhd>div').length,ch:document.querySelectorAll('[data-cw=days]').length})");e0=await W.inner_text('#cwMain .cwrange b');await W.click('#cwMain .cwrange [data-cw=mv][data-v="1"]');await W.wait_for_timeout(1500);e1=await W.inner_text('#cwMain .cwrange b')
-            chk(r['n']==4 and r['ch']==0 and (f(e1)-f(e0))%31==3,'W473-08 PC 14일 → 휴대폰 너비: 바로 3일 · 칩 없음 · ▶ 3일 이동',[r,e0,e1])
+            r=await W.evaluate("({n:document.querySelectorAll('.cwhd>div').length,ch:document.querySelectorAll('[data-cw=days]').length})");e0=await W.evaluate("__CW.d0");await W.click('#cwMain .cwrange [data-cw=mv][data-v="1"]');await W.wait_for_timeout(1500);e1=await W.evaluate("__CW.d0")
+            chk(r['n']==4 and r['ch']==0 and e1-e0==3*86400000,'W473-08 PC 14일 → 휴대폰 너비: 바로 3일 · 칩 없음 · ▶ 정확히 3일 이동',[r,e0,e1])
             t=await M.inner_text('#cwMain');chk('오늘까지' in t,'W472-01 내 스케줄: 최근 28일은 오늘까지 기준',t[:200]);await layout(M2,'스케줄 보드 휴대폰','#pCrw')
             await M2.evaluate("document.querySelector('#cwSide [data-v=lm]').click()");await M2.wait_for_selector('.cwlm',timeout=15000);await layout(M2,'지난달 스케줄 휴대폰','#pCrw')
             await M2.evaluate("document.querySelector('#cwSide [data-v=lg]').click()");await M2.wait_for_selector('.cwlg',timeout=15000);await layout(M2,'수정 이력 휴대폰','#pCrw');await M2.screenshot(path=os.path.join(HERE,'shot162_mlg.png'))

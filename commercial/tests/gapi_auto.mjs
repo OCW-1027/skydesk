@@ -10,7 +10,8 @@ class St { constructor(sql, args) { this.sql = sql; this.args = args || []; } bi
   async first() { NQ++; const r = sq.prepare(this.sql).get(...this.args); return r === undefined ? null : { ...r }; }
   async all() { NQ++; return { results: sq.prepare(this.sql).all(...this.args).map(r => ({ ...r })) }; }
   async run() { NQ++; const r = sq.prepare(this.sql).run(...this.args); return { meta: { changes: Number(r.changes) } }; } }
-const GDB = { prepare: s => new St(s), async batch(list) { NQ++; sq.exec('BEGIN'); try { const o = []; for (const s of list) { const r = sq.prepare(s.sql).run(...s.args); o.push({ meta: { changes: Number(r.changes) } }); } sq.exec('COMMIT'); return o; } catch (e) { sq.exec('ROLLBACK'); throw e; } } };
+let GATE = null;   // 동시성 시험: 두 요청이 모두 읽은 뒤에 쓰게 맞춤
+const GDB = { prepare: s => new St(s), async batch(list) { if (GATE) await GATE; NQ++; sq.exec('BEGIN'); try { const o = []; for (const s of list) { const r = sq.prepare(s.sql).run(...s.args); o.push({ meta: { changes: Number(r.changes) } }); } sq.exec('COMMIT'); return o; } catch (e) { sq.exec('ROLLBACK'); throw e; } } };
 const env = { GDB }, O = 'https://g.test'; let MAXQ = 0;
 async function call(S, m, p, body) { const q0 = NQ;
   const h = Object.assign({ 'CF-Connecting-IP': '10.0.0.' + (S ? S.n : 9) }, S && S.ck ? { Cookie: S.ck } : {}, m === 'GET' ? {} : { 'X-G': '1', Origin: O, 'Content-Type': 'application/json' });
@@ -77,6 +78,14 @@ ck(OUT.stats.fill === 1 && OUT.asg.length > 0 && !OUT.asg.some(a => a.uid === NE
 { const [, m0] = await call(CS, 'GET', `crew/month?ym=${YM}`), [s5, j5] = await call(CS, 'POST', 'crew/month', { ym: YM, act: 'pub' }), [, m1] = await call(CS, 'GET', `crew/month?ym=${YM}`), [s6, j6] = await call(CS, 'POST', 'crew/month', { ym: YM, act: 'pub' });
   ck(m0.st === 'draft' && m0.due === '2026-12-20' && m0.plan > 0 && m0.pub === 0 && s5 === 200 && j5.n === m0.plan && m1.st === 'pub' && m1.plan === 0 && m1.pub === m0.plan && m1.pubBy === '스케줄 담당' && j6.n === 0 && n1(`SELECT COUNT(*) n FROM wk_duties WHERE st='pub' AND ack_t=0 AND uid IN (SELECT id FROM users WHERE demo=2)`) === 0,
     `월간 확정: 기한 기본 = 전달 20일 · 한 번에 ${j5.n}건 ${j5.people}명 확정 · 다시 눌러도 그대로 · 가상 승무원은 확인된 것으로`, [m0, j5, m1.st]);
+  /* W480-01: 월간 확정 범위 = 그 달에 근무가 있는 로테이션 전체(달 넘는 근무 포함) · 로테이션 번호 없는 독립 근무는 그 달 시작만 · 화면 집계도 같은 조건 */
+  { await call(MK, 'POST', 'crew/pool', { rows: [{ job: 'cc', rank: 'CC', base: 'TAE', types: [], n: 1 }] }); const cc = sq.prepare(`SELECT u.id AS uid FROM users u JOIN hr_emp e ON e.uid=u.id AND e.job='cc' AND e.st='on' WHERE u.demo=2 AND NOT EXISTS (SELECT 1 FROM wk_duties w WHERE w.uid=u.id AND w.st<>'cancel' AND w.e>? AND w.s<?) LIMIT 1`).get(from - 6 * D, from + 4 * D);
+    const mk = (c, rot, s, a, b) => ({ code: c, rot, kind: 'flt', s, e: s + 6 * H, acType: 'B738', base: 'TAE', need: { CC: 1 }, legs: [{ fl: 'TW8', dep: s + 2 * H, arr: s + 5 * H, from: a, to: b }] });
+    const [sp, rp] = await call(CS, 'POST', 'crew/pairs', { rows: [mk('IND-1228', '', from - 4 * D + H, 'TAE', 'TAE'), mk('XP-1231/1', 'XP-1231', from - D + H, 'TAE', 'CJU'), mk('XP-1231/2', 'XP-1231', from + H, 'CJU', 'TAE'), mk('XN-0131/1', 'XN-0131', to - D + H, 'TAE', 'CJU'), mk('XN-0131/2', 'XN-0131', to + H, 'CJU', 'TAE')] });
+    const [sq2, jq] = await call(CS, 'POST', 'crew/plan', { rows: rp.ids.map(id => ({ pair: id, pos: 'CC', uid: cc.uid })) }), [, mA] = await call(CS, 'GET', `crew/month?ym=${YM}`);
+    const [sp8, j8] = await call(CS, 'POST', 'crew/month', { ym: YM, act: 'pub' }), stOf = id => sq.prepare(`SELECT st FROM wk_duties WHERE ref=? AND st<>'cancel'`).get(id).st;
+    ck(sp === 200 && jq.n === 5 && mA.plan === 4 && j8.n === 4 && stOf(rp.ids[0]) === 'plan' && rp.ids.slice(1).every(id => stOf(id) === 'pub'), 'W480-01 월간 확정: 12/31~1/1 · 1/31~2/1 로테이션은 앞뒤 근무까지 함께 확정 · 12/28 독립 근무는 작성 중 그대로 · 화면 집계(4) = 확정 건수', [sp, jq.n, jq.bad, mA.plan, j8, rp.ids.map(stOf)]);
+    for (const id of rp.ids) await call(CS, 'POST', `crew/pairs/${id}/del`, { all: 1 }); }
   const [s7] = await call(CS, 'POST', 'crew/month', { ym: YM, due: '2026-12-18' }), [, m2] = await call(CS, 'GET', `crew/month?ym=${YM}`); ck(s7 === 200 && m2.due === '2026-12-18' && !m2.dueDflt, '확정 기한 바꾸기', m2.due); }
 /* ── 바차트 변경 → 편성 필요 알림 ── */
 const srvLegs = async () => { const got = []; let after = ''; do { const [, r] = await call(CS, 'GET', `crew/pairs?lite=1&from=${from - 9 * D}&to=${to + 9 * D}&after=${after}`); got.push(...r.rows); after = r.next; } while (after); return got.flatMap(x => x.legs.map(l => Object.assign({}, l, { pair: x.id, code: x.code, rot: x.rot, acType: x.acType, n: Object.values(x.fill).reduce((s, v) => s + v[0] + v[1], 0) }))); };
@@ -99,6 +108,52 @@ const srvLegs = async () => { const got = []; let after = ''; do { const [, r] =
   const [s11] = await call(CS, 'POST', `crew/alerts/${encodeURIComponent(items.find(x => x.kind === 'add').id)}`, { how: '자동 배정' }), [, al2] = await call(CS, 'GET', 'crew/alerts');
   const back = items.filter(x => x.kind !== 'time'), [, j12] = await call(CS, 'POST', 'crew/alerts', { from, to: wTo, items: back }), [, al3] = await call(CS, 'GET', 'crew/alerts'), [, lg] = await call(CS, 'GET', `crew/log?act=bc`);
   ck(s11 === 200 && al2.rows.length === 3 && j12.closed === 1 && al3.rows.length === 2 && lg.rows.some(x => x.act === 'cr_alert') && lg.rows.some(x => x.act === 'cr_alert_done'), '알림 처리: 처리하면 닫힘 · 바차트에서 되돌린 변경은 저절로 닫힘 · 수정 이력에 남음', [al2.rows.length, j12, al3.rows.length]); }
+/* ── W480 동시성 · 한도 · 알림 재발 ── */
+{ const today = () => new Date(Date.now() + 9 * H).toISOString().slice(0, 10), setUsed = n => sq.prepare(`INSERT INTO settings(k, v, u) VALUES('crew_wq', ?, 0) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).run(today() + ':' + n), used = () => Number(String(sq.prepare(`SELECT v FROM settings WHERE k='crew_wq'`).get().v).split(':')[1]);
+  const [, cap0] = await call(MK, 'GET', `crew/month?ym=${YM}`); await call(MK, 'POST', 'crew/month', { ym: YM, wcap: 1000000 }); setUsed(0);
+  const [sP] = await call(MK, 'POST', 'crew/pool', { rows: [{ job: 'cc', rank: 'CC', base: 'TAE', types: [], n: 4 }] }), V = sq.prepare(`SELECT u.id FROM users u JOIN hr_emp e ON e.uid=u.id WHERE u.demo=2 AND e.job='cc' ORDER BY e.eno DESC LIMIT 4`).all().map(x => x.id);
+  const d0 = to + 12 * D, mk = (c, kind, s, e, src) => ({ code: c, kind, s, e, acType: 'B738', base: 'TAE', need: { CC: 1 }, src: src || '', legs: kind === 'flt' ? [{ fl: 'TW7', dep: s + H, arr: e - H / 2, from: 'TAE', to: 'TAE' }] : [] });
+  /* W480-03: 같은 자리에 두 사람을 동시에 */
+  const [, pr] = await call(CS, 'POST', 'crew/pairs', { rows: [mk('CC1', 'flt', d0, d0 + 5 * H)] }), gate = () => { GATE = new Promise(r => setTimeout(() => { GATE = null; r(); }, 300)); }; gate(); const RR = await Promise.all([call(CS, 'POST', 'crew/plan', { rows: [{ pair: pr.ids[0], pos: 'CC', uid: V[0] }] }), call(CS, 'POST', 'crew/plan', { rows: [{ pair: pr.ids[0], pos: 'CC', uid: V[1] }] })]);
+  ck(n1(`SELECT COUNT(*) n FROM wk_duties WHERE ref=? AND st<>'cancel'`, pr.ids[0]) === 1 && RR.filter(([st2, j2]) => st2 === 200 && j2.n === 1).length === 1 && RR.some(([st2]) => st2 === 409), 'W480-03 동시 배정: 한 자리에 한 명만 · 뒤 요청은 409(다시 불러오기 안내)', RR.map(x => [x[0], x[1].n, x[1].err]));
+  /* W480-04: 거절된 호출 줄 때문에 대기 근무가 지워지지 않음 */
+  const d1 = d0 + 3 * D, [, p4] = await call(CS, 'POST', 'crew/pairs', { rows: [mk('SB4', 'hsb', d1, d1 + 2 * H), mk('GD4', 'gnd', d1 + 2 * H, d1 + 4 * H), mk('FL4', 'flt', d1 + H, d1 + 3 * H), mk('NX4', 'flt', d1 + 4 * D, d1 + 4 * D + 5 * H)] });
+  await call(CS, 'POST', 'crew/plan', { rows: [{ pair: p4.ids[0], pos: 'CC', uid: V[2] }, { pair: p4.ids[1], pos: 'CC', uid: V[2] }] }); const sbId = sq.prepare(`SELECT id FROM wk_duties WHERE ref=?`).get(p4.ids[0]).id;
+  const [s4b, j4b] = await call(CS, 'POST', 'crew/plan', { rows: [{ pair: p4.ids[2], pos: 'CC', uid: V[2], sby: sbId }, { pair: p4.ids[3], pos: 'CC', uid: V[2] }] });
+  ck(s4b === 200 && j4b.n === 1 && j4b.bad.length === 1 && n1(`SELECT COUNT(*) n FROM wk_duties WHERE id=? AND st<>'cancel'`, sbId) === 1, 'W480-04 호출 줄이 거절되면 대기 근무는 그대로 · 다른 정상 줄만 저장', [s4b, j4b]);
+  /* W480-05: 하루 한도 동시 저장 — 더하기 + 같은 묶음 안 확인 */
+  await call(MK, 'POST', 'crew/month', { ym: YM, wcap: 1000 }); setUsed(0); const big = k => [...Array(200)].map((_, i) => mk(`QA${k}-${i}`, 'flt', d0 + 20 * D + i * 6 * H, d0 + 20 * D + i * 6 * H + 4 * H, 'bc'));
+  gate(); const R5 = await Promise.all([call(CS, 'POST', 'crew/pairs', { rows: big('A') }), call(CS, 'POST', 'crew/pairs', { rows: big('B') })]);
+  ck(R5.filter(x => x[0] === 200).length === 1 && R5.some(x => x[0] === 409 || x[0] === 429) && used() === 600 && n1(`SELECT COUNT(*) n FROM cr_pairs WHERE code LIKE 'QA%'`) === 200, 'W480-05 동시 저장: 한도 1,000행 안에서 한 요청(600행)만 · 사용량 600 그대로 기록', [R5.map(x => x[0]), used()]);
+  /* W480-09: 작은 바차트 등록도 셈 · 손 등록은 안 셈 · 지울 것 없으면 안 셈 */
+  setUsed(0); await call(CS, 'POST', 'crew/pairs', { rows: [mk('QB-1', 'flt', d0 + 60 * D, d0 + 60 * D + 4 * H, 'bc')] }); const u1 = used(); await call(CS, 'POST', 'crew/pairs', { rows: [mk('QM-1', 'flt', d0 + 61 * D, d0 + 61 * D + 4 * H)] }); const u2 = used();
+  const [sc0, jc0] = await call(CS, 'POST', 'crew/gen/clear', { from: d0 + 90 * D, to: d0 + 95 * D }), u3 = used();
+  ck(u1 === 3 && u2 === 3 && sc0 === 200 && jc0.duties === 0 && u3 === 3, 'W480-09 바차트 1줄 등록 3행 · 손 등록 0행 · 지울 것 없는 다시 만들기 0행', [u1, u2, jc0, u3]);
+  /* W480-08: 되돌림으로 닫힌 알림이 다시 생기면 다시 엶 · 내용이 바뀌면 갱신 · 처리한 뒤 사라졌다 다시 생겨도 엶 */
+  await call(MK, 'POST', 'crew/month', { ym: YM, wcap: 1000000 }); const f8 = to + 1 * D, t8 = f8 + 10 * D, it = (i, arr) => ({ id: 'time:QA' + i + '|x:' + (f8 + i * H) / 6e4, kind: 'time', k: 'QA' + i + '|x', d: f8 + i * H, info: { fn: 'QA' + i, dep: f8 + i * H, arr: arr || f8 + i * H + H } });
+  const L10 = [...Array(10)].map((_, i) => it(i)), [, a1] = await call(CS, 'POST', 'crew/alerts', { from: f8, to: t8, items: L10 }), [, a2] = await call(CS, 'POST', 'crew/alerts', { from: f8, to: t8, items: [] }), [, a3] = await call(CS, 'POST', 'crew/alerts', { from: f8, to: t8, items: L10 });
+  const L10b = L10.map((x, i) => i ? x : it(0, f8 + 3 * H)), [, a4] = await call(CS, 'POST', 'crew/alerts', { from: f8, to: t8, items: L10b }), inf0 = JSON.parse(sq.prepare(`SELECT info FROM cr_alerts WHERE id=?`).get(L10[0].id).info);
+  await call(CS, 'POST', `crew/alerts/${encodeURIComponent(L10[1].id)}`, { how: '시각 반영' }); await call(CS, 'POST', 'crew/alerts', { from: f8, to: t8, items: L10b.filter((x, i) => i !== 1) }); const [, a6] = await call(CS, 'POST', 'crew/alerts', { from: f8, to: t8, items: L10b });
+  const op = () => n1(`SELECT COUNT(*) n FROM cr_alerts WHERE id LIKE 'time:QA%' AND st='open'`);
+  ck(a1.added === 10 && a2.closed === 10 && a3.added === 10 && a4.added === 1 && inf0.arr === f8 + 3 * H && a6.added === 1 && op() === 10, 'W480-08 같은 변경 재발 → 다시 열림(10건) · 도착만 바뀌어도 내용 갱신 · 처리 뒤 사라졌다 다시 생기면 다시 엶', [a1, a2, a3, a4, a6, op()]);
+  /* W480-16: 사번은 가장 큰 번호 다음부터 — 지운 뒤 다시 만들어도 겹치지 않음 */
+  const mx = () => sq.prepare(`SELECT MAX(eno) AS m, COUNT(*) AS n, COUNT(DISTINCT eno) AS d FROM hr_emp WHERE eno LIKE 'VC%'`).get(); const b16 = mx(); { const lo1 = sq.prepare(`SELECT uid FROM hr_emp WHERE eno LIKE 'VC%' AND uid NOT IN (SELECT uid FROM wk_duties) ORDER BY eno LIMIT 1`).get().uid; for (const tb of ['cr_crew', 'hr_emp']) sq.prepare(`DELETE FROM ${tb} WHERE uid=?`).run(lo1); sq.prepare(`DELETE FROM users WHERE id=?`).run(lo1); }
+  const [s16] = await call(MK, 'POST', 'crew/pool', { rows: [{ job: 'cc', rank: 'CC', base: 'TAE', types: [], n: 2 }] }), a16 = mx(); ck(s16 === 200 && a16.n === a16.d && a16.m > b16.m, 'W480-16 사번 겹침 없음(한 명 지운 뒤 2명 추가)', [s16, b16, a16]);
+  /* W480-12: 기종 자격 묶음 — B38M 자격 부기장은 B738 편 가능(엔진과 같음) · A332 자격은 불가 */
+  { await call(MK, 'POST', 'crew/pool', { rows: [{ job: 'fc', rank: 'FO', base: 'TAE', types: ['B38M'], n: 1 }, { job: 'fc', rank: 'FO', base: 'TAE', types: ['A332'], n: 1 }] });
+    const F2 = sq.prepare(`SELECT u.id, c.types FROM users u JOIN cr_crew c ON c.uid=u.id JOIN hr_emp e ON e.uid=u.id WHERE u.demo=2 ORDER BY e.eno DESC LIMIT 2`).all(), m38 = F2.find(x => /B38M/.test(x.types)).id, a32 = F2.find(x => /A332/.test(x.types)).id, s12 = d0 + 50 * D;
+    const [, p12] = await call(CS, 'POST', 'crew/pairs', { rows: [{ code: 'Q12A', kind: 'flt', s: s12, e: s12 + 5 * H, acType: 'B738', base: 'TAE', need: { FO: 2 }, legs: [{ fl: 'TW5', dep: s12 + 2 * H, arr: s12 + 4 * H, from: 'TAE', to: 'CJU' }] }] });
+    const [, j12] = await call(CS, 'POST', 'crew/plan', { rows: [{ pair: p12.ids[0], pos: 'FO', uid: m38 }, { pair: p12.ids[0], pos: 'FO', uid: a32 }] });
+    const dl = CREWA.diffLegs([{ k: 'x1', fn: 'X1', from: 'TAE', to: 'CJU', dep: 1, arr: 2, ty: 'B38M' }], [{ k: 'x1', fl: 'X1', from: 'TAE', to: 'CJU', dep: 1, arr: 2, acType: 'B738' }]);
+    ck(j12.n === 1 && j12.bad.length === 1 && /A332|B738/.test(j12.bad[0][1]) && dl.length === 1 && dl[0].kind === 'type' && dl[0].fleet === 0, 'W480-12 B38M 자격 → B738 편 배정(서버 = 엔진) · A332 자격은 거절 · B738→B38M 세부 기종 변경도 알림(자격 묶음 같음 표시)', [j12, dl]); }
+  /* W480-13: 근무 하나로도 규정을 넘는 페어링은 서버가 등록 거절 */
+  { const s13 = d0 + 55 * D, [s13s, j13] = await call(CS, 'POST', 'crew/pairs', { rows: [{ code: 'Q13', kind: 'flt', s: s13, e: s13 + 20 * H, acType: 'B738', base: 'KWJ', need: { CAP: 1, FO: 1, PUR: 1 }, src: 'bc', legs: [{ fl: 'TW4', dep: s13 + 2 * H, arr: s13 + 19 * H, from: 'KWJ', to: 'CJU' }] }] });
+    ck(s13s === 400 && /규정을 넘는 근무/.test(JSON.stringify(j13.bad)) && n1(`SELECT COUNT(*) n FROM cr_pairs WHERE code='Q13'`) === 0, 'W480-13 17시간 한 구간 페어링은 서버가 등록 거절', [s13s, j13]); }
+  /* W480-15: 12구간 직접 등록도 노선 열쇠가 잘리지 않음 */
+  { const AP = 'ICN-CJU-GMP-KWJ-TAE-PUS-CJJ-RSU-USN-WJU-HIN-KPO-GMP'.split('-'), s15 = d0 + 40 * D, L15 = AP.slice(1).map((ap, i) => ({ fl: 'TW6' + i, dep: s15 + 2 * H + i * 40 * 60e3, arr: s15 + 2 * H + i * 40 * 60e3 + 30 * 60e3, from: AP[i], to: ap }));
+    const [s15s, j15] = await call(CS, 'POST', 'crew/pairs', { rows: [{ code: 'R12', kind: 'flt', s: s15, e: L15[11].arr + H, acType: 'B738', base: 'GMP', need: { CC: 1 }, legs: L15 }] }), rk = s15s === 200 ? sq.prepare(`SELECT rk FROM cr_pairs WHERE id=?`).get(j15.ids[0]).rk : '';
+    ck(rk === AP.join('-'), 'W480-15 12구간 노선 열쇠 전체 보존(53자)', [s15s, j15.err, rk]); }
+  await call(MK, 'POST', 'crew/month', { ym: YM, wcap: cap0.budget.cap }); }
 /* ── 지난 기간 집계 · 다시 만들기 · 명부 지우기 ── */
 { const pubN = n1(`SELECT COUNT(*) n FROM wk_duties WHERE src='crew' AND st='pub'`); const [s1, h] = await call(CS, 'GET', `crew/hist?from=${from}&to=${to}`); ck(s1 === 200 && h.rows.length > 10 && h.rows.every(r => r[0] && r[2] >= 0) && h.rows.some(r => r[1] === 'SBY') && h.rows.some(r => /CJU/.test(r[1])), '지난 기간 집계: 사람 × 노선 열쇠별 횟수 · 승무시간 · 대기', h.rows.slice(0, 2));
   const [s2, c2] = await call(CS, 'POST', 'crew/gen/clear', { from, to }), left = n1(`SELECT COUNT(*) n FROM cr_pairs WHERE src='bc'`); ck(s2 === 200 && c2.pairs <= 3 && c2.duties === 6 && left > 100 && n1(`SELECT COUNT(*) n FROM wk_duties WHERE src='crew' AND st='pub'`) > 500, '다시 만들기 지우기: 작성 중 배정과 배정 없는 페어링만 지움 — 확정된 배정이 있는 페어링은 그대로', [c2, left]);

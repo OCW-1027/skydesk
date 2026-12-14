@@ -2956,3 +2956,5 @@ button.ogc{font:inherit;color:inherit;text-align:left;cursor:pointer}button.ogc:
 @media (max-width:700px){.cwal{flex-direction:column;align-items:stretch}.cwal .cwda{justify-content:flex-end}.cwmtbl{font-size:12px}.cwmtbl td,.cwmtbl th{padding:5px 3px}}
 .cwbdq{max-width:560px;flex-wrap:wrap}.cwbdq .wkpick{white-space:nowrap}
 .cwpager{display:flex;align-items:center;gap:8px;margin:6px 0;flex-wrap:wrap}.cwpager .tnd{white-space:nowrap;font-weight:600}.cwpager small{white-space:nowrap}
+.cwk{overflow-wrap:anywhere}
+.cwwarn{color:#b45309}
