@@ -2856,3 +2856,6 @@ button.ogc{font:inherit;color:inherit;text-align:left;cursor:pointer}button.ogc:
 .pyadj{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}.pyl{display:flex;gap:6px;align-items:center}.pyl input{border:1px solid #cbd5e1;border-radius:6px;padding:5px 8px;font:inherit;min-width:0}.pyl [data-n]{flex:2}.pyl [data-a]{flex:1;text-align:right}.pyadj>.btn{align-self:flex-start}
 @media (max-width:700px){.pysum{grid-template-columns:repeat(2,1fr)}.pytbl thead{display:none}.pytbl tr{display:grid;grid-template-columns:repeat(3,1fr);padding:6px 0;border-bottom:1px solid #eef2f6}.pytbl td{border:0;font-size:12px}.pytbl td:first-child,.pytbl td:last-child{grid-column:1/4;text-align:left}}
 .apgo{display:flex;justify-content:flex-end;padding:4px 10px}
+/* 3.46.2 B7 사규 보강 */
+.gdsum{border:1px solid #e2e8f0;border-radius:10px;padding:12px 16px;background:#fbfcfe}.gdsum ol{margin:6px 0 0;padding-left:18px}.gdsum li{margin:6px 0}.gdsum li b{display:block}.gdsum li span{display:block;color:#475569;font-size:13px}.gdsum li.lv3,.gdsum li.lv4{margin-left:16px;font-size:13px}
+.gdadm{padding:8px 4px}.gdadm .ctacts{margin:6px 0}

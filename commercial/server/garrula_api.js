@@ -2797,6 +2797,13 @@ async function docApi(R) {
   if (p[1] === 'search' && m === 'GET') { const s = str(q.get('q') || '', 40); if (s.length < 2) return E('검색어를 2자 이상 입력해 주세요.'); const SP = (await spaces()).filter(sp => docCan(X, u, sp).read), ids = SP.map(sp => sp.id); if (!ids.length) return J({ ok: true, rows: [] });
     const rows = (await db.prepare(`SELECT p.id, p.space, p.ttl, p.u, p.pub_t, CASE WHEN instr(v.ttl, ?)>0 THEN 1 ELSE 0 END AS hit FROM doc_pages p JOIN doc_vers v ON v.page=p.id AND v.rev=p.pub_rev WHERE p.del=0 AND p.st='pub' AND p.pub_rev>0 AND p.space IN (${ids.map(() => '?').join(',')}) AND (instr(v.ttl, ?)>0 OR instr(v.body, ?)>0 OR instr(p.tags, ?)>0) ORDER BY hit DESC, p.pub_t DESC LIMIT 50`).bind(s, ...ids, s, s, s).all()).results || [];
     return J({ ok: true, rows: rows.map(r => ({ id: r.id, space: r.space, ttl: r.ttl, pubT: r.pub_t || 0, inTitle: r.hit })) }); }
+  if (p[1] === 'box' && m === 'GET') {   // 판 18 · B7: 보관함 — ack(확인이 필요한 공개 문서) · draft(쓸 수 있는 분류의 작성 중 · 미공개 수정) · old(폐지 문서)
+    const k = ['ack', 'draft', 'old'].includes(q.get('k')) ? q.get('k') : 'ack', SP = (await spaces()).map(sp => ({ sp, c: docCan(X, u, sp) })).filter(x => k === 'draft' ? x.c.write : x.c.read), ids = SP.map(x => x.sp.id); if (!ids.length) return J({ ok: true, rows: [] });
+    const IN = ids.map(() => '?').join(','), sql = k === 'ack' ? `SELECT p.* FROM doc_pages p LEFT JOIN doc_reads r ON r.page=p.id AND r.uid=? WHERE p.del=0 AND p.st='pub' AND p.ack=1 AND p.pub_rev>0 AND COALESCE(r.ack_rev,0)<p.pub_rev AND p.space IN (${IN}) ORDER BY p.pub_t DESC LIMIT 300`
+      : k === 'draft' ? `SELECT p.* FROM doc_pages p WHERE p.del=0 AND p.st<>'old' AND p.rev>p.pub_rev AND p.space IN (${IN}) ORDER BY p.u DESC LIMIT 300` : `SELECT p.* FROM doc_pages p WHERE p.del=0 AND p.st='old' AND p.pub_rev>0 AND p.space IN (${IN}) ORDER BY p.u DESC LIMIT 300`;
+    const rows = (await db.prepare(sql).bind(...(k === 'ack' ? [u.id] : []), ...ids).all()).results || [];
+    return J({ ok: true, rows: rows.map(g => ({ id: g.id, space: g.space, ttl: k === 'draft' ? g.ttl : (g.pub_ttl || g.ttl), pubT: k === 'draft' ? g.u : (g.pub_t || g.u), by: g.by_uid, st: g.st, rev: g.rev, pubRev: g.pub_rev })) });
+  }
   if (p[1] !== 'pages') return NF();
   if (!p[2] && m === 'GET') {   // 묶음의 쪽 목록: 읽는 사람 = 공개된 쪽(폐지 포함), 고치는 사람 = 전부
     const sp = await db.prepare(`SELECT * FROM doc_spaces WHERE id=? AND del=0`).bind(q.get('space') || '').first(), c = sp ? docCan(X, u, sp) : { read: false }; if (!c.read) return NF(); const M = {};
