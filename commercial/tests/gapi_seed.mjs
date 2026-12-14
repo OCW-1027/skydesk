@@ -55,6 +55,7 @@ ck(j.circ === 1 && j.doc === 2 && j.apv === 1 && jb.rows.length === 1 && jb.rows
 
 /* 5. 다시 넣어도 겹쳐 쌓이지 않음 */
 ck(s1.brd_posts === 10 && s1.brd_cmts === 5 && s1.sv_surveys === 2 && s1.sv_done === 112 && s1.cert_reqs === 2 && s1.trn_courses === 9 && s1.trn_recs > 300, '게시판 시연 글 10건 · 댓글 5건 · 설문 2건(응답 112) · 제증명 신청 2건 · 교육 과정 9개 · 이수 기록', [s1.brd_posts, s1.brd_cmts]);
+{ const n = sq.prepare(`SELECT COUNT(*) n FROM sv_ans WHERE sv='demo_sv2'`).get().n, bad = sq.prepare(`SELECT COUNT(*) n FROM sv_ans WHERE sv='demo_sv2' AND (id GLOB '*P[0-9]*' OR uid<>'' OR t<>0)`).get().n; ck(n === 74 && bad === 0, 'W461-10 시연 익명 설문: 답변 번호에 직원 코드 없음', [n, bad]); }
 [st] = await call(MK, 'POST', 'admin/seed'); const s2 = snap(); ck(st === 200 && ['hr_emp', 'cr_crew', 'cr_pairs', 'pay_slips', 'doc_pages', 'users'].every(t => s2[t] === s1[t]), '다시 넣기를 또 눌러도 같은 양(먼저 지우고 넣음)', [s1, s2]);
 
 /* 6. 빼기: 가상 자료만 사라지고 실제 자료는 그대로 */

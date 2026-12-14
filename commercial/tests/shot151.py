@@ -72,5 +72,7 @@ async def main():
         chk(not E,'화면 오류 없음',E[:5])
     finally:
         srv.terminate()
+    import sys as _s
     print(f'\n== shot151: {"FAIL "+str(len(bad)) if bad else "모두 통과"}',bad)
+    if bad: _s.exit(1)
 asyncio.run(main())

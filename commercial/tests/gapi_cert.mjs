@@ -49,4 +49,25 @@ sq.prepare(`INSERT INTO depts(nm, hq, head, ord, u) VALUES('영업기획팀','�
   ins(now0 - 3 * D, 2, '연차'); ins(now0 - 5 * D, 0.5, '반차(오전)'); ins(now0 - 7 * D, 1, '병가'); ins(now0 + 5 * D, 1, '연차');
   const [, r] = await call(A, 'GET', 'wk/leave'), [s2] = await call(B, 'GET', 'wk/leave?uid=' + A.id), [, r3] = await call(B, 'GET', 'wk/leave');
   ck(r.grant === grant && r.used === 2.5 && r.plan === 1 && r.left === grant - 3.5 && r.rows.length === 4 && r.rows.filter(x => !x.ded).length === 1 && s2 === 404 && r3.none === 1, '연차 현황: 근속 연수별 발생 · 연차 · 반차만 차감(병가 제외) · 사용 · 예정 · 잔여 · 다른 사람은 근태 권한 필요', [r, s2, r3]); }
+/* GPT 검수 W461 조치 */
+{ // W461-01: 동시 발급 — 번호가 겹치지 않음
+  const [, a] = await call(A, 'POST', 'cert', { kind: 'emp', purpose: '동시 1' }), [, b2] = await call(A, 'POST', 'cert', { kind: 'emp', purpose: '동시 2' });
+  const R2 = await Promise.all([call(HR, 'POST', `cert/${a.id}/ok`), call(HR, 'POST', `cert/${b2.id}/ok`)]), nos = R2.map(x => x[1].no);
+  const v = await Promise.all(R2.map(async (x, i) => { const [, g] = await call(A, 'GET', 'cert/' + [a.id, b2.id][i]); return (await call(B, 'GET', `cert/verify?no=${g.c.no}&h=${g.c.hash.slice(0, 12)}`))[1].valid; }));
+  ck(R2.every(x => x[0] === 200) && nos[0] !== nos[1] && v.every(x => x === 1), 'W461-01 동시 발급: 서로 다른 번호 · 둘 다 유효', [nos, v]); }
+{ // W461-03: 주소 · 대표 전화도 지문에
+  const [, a] = await call(A, 'POST', 'cert', { kind: 'emp', purpose: '주소 시험' }); await call(HR, 'POST', `cert/${a.id}/ok`); const [, g] = await call(A, 'GET', 'cert/' + a.id);
+  sq.prepare(`UPDATE cert_reqs SET data=json_set(data, '$.co_addr', '다른 주소') WHERE id=?`).run(a.id); const [, v] = await call(B, 'GET', `cert/verify?no=${g.c.no}&h=${g.c.hash.slice(0, 12)}`);
+  ck(g.c.data.cv === 2 && v.valid === 0, 'W461-03 주소를 바꾸면 무효', [g.c.data.cv, v]); }
+{ // W461-08: 본인 신청은 발급 · 반려 단추 없음
+  const [, a] = await call(HR, 'POST', 'cert', { kind: 'emp', purpose: '본인' }), [, g] = await call(HR, 'GET', 'cert/' + a.id);
+  ck(g.can.dec === 0 && g.can.cancel === 1, 'W461-08 본인 신청: 처리 단추 없음 · 취소만', g.can); }
+{ // W461-02: 직접 저장하면 시연 표시가 지워짐
+  sq.prepare(`INSERT INTO settings(k, v) VALUES('co_demo','1') ON CONFLICT(k) DO UPDATE SET v='1'`).run(); await call(AD, 'POST', 'cert/co', { co_nm: '진짜 항공', co_ceo: '대표' });
+  const n = sq.prepare(`SELECT COUNT(*) n FROM settings WHERE k='co_demo'`).get().n; ck(n === 0, 'W461-02 회사 정보를 직접 저장하면 시연 표시 삭제', n); }
+{ // W461-04 · 07: 기념일을 걸친 휴가 나눠 셈 · 2월 29일 입사자
+  const D = 864e5, td = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), jd = (+td.slice(0, 4) - 6) + td.slice(4), start = Date.parse(td + 'T00:00:00Z') - 9 * 3600e3 - D;
+  await call(HR, 'POST', 'hr/emp', { uid: B.id, join_d: jd }); sq.prepare(`INSERT INTO wk_duties(id, uid, kind, s, e, days, src, ref, st, ym, note, by_uid, t, u) VALUES('lvx', ?, 'lv', ?, ?, 2, 'apv', 'refx', 'done', '2026-01', '연차', 'sys', 0, 0)`).run(B.id, start, start + 2 * D);
+  const [, r] = await call(B, 'GET', 'wk/leave'); await call(HR, 'POST', 'hr/emp', { uid: B.id, join_d: '2024-02-29' }); const [, r2] = await call(B, 'GET', 'wk/leave'), okD = d => !isNaN(Date.parse(d + 'T00:00:00Z')) && new Date(Date.parse(d + 'T00:00:00Z')).toISOString().slice(0, 10) === d;
+  ck(r.from === td && r.used + r.plan === 1 && okD(r2.from) && okD(r2.to), 'W461-04 기념일을 걸친 2일 휴가는 새 연도에 1일만 · W461-07 2월 29일 입사자도 실제 날짜', [r.from, r.used, r.plan, r2.from, r2.to]); }
 console.log(`\n${OKN}건 통과, ${BAD.length}건 실패`); fs.unlinkSync(tmp); if (BAD.length) { console.log(BAD.join('\n')); process.exit(1); }

@@ -30,7 +30,7 @@ async def main():
             import datetime;now=datetime.datetime.now();d0=datetime.datetime(now.year,now.month,min(now.day,20),9,0);ms=lambda d:int(d.timestamp()*1000)
             st,j,_=call('POST','wk/duties',{'src':'shift','rows':[{'uid':uid,'kind':'sh','s':ms(d0),'e':ms(d0)+9*3600000}]},cka);chk(st==200,'근무 기록 입력(교대)',j)
             A=await open_as(cka,1440,900,'att');await A.wait_for_selector('#atMain .atnums',timeout=20000);r=await A.evaluate("({nums:[...document.querySelectorAll('.atlv .atnums b')].map(x=>x.textContent),cal:document.querySelectorAll('.atd:not(.x)').length,sh:document.querySelectorAll('.atd .atc.k-sh').length,tabs:[...document.querySelectorAll('#tabs button:not([hidden])')].map(x=>x.textContent)})")
-            chk(r['nums'][0]=='21' and r['nums'][3]=='21' and r['cal']>=28 and r['sh']==1 and r['tabs']==['내 정보','근태','제증명'],'근태: 연차 21일(근속 14년) · 달력에 교대 근무 · 인사 탭 3개',r)
+            chk(r['nums'][0]=='21' and r['nums'][3]=='21' and r['cal']>=28 and r['sh']==1 and r['tabs'][:3]==['내 정보','근태','교육'] and '인사 관리' in r['tabs'],'근태: 연차 21일(근속 14년) · 달력에 교대 근무 · 인사 탭(관리자는 인사 관리까지)',r)
             await layout(A,'근태 PC','#pAtt');await A.screenshot(path=os.path.join(HERE,'shot156_pc.png'),full_page=True)
             t0=await A.inner_text('.atmh h4');await A.click('[data-at="mv"][data-v="-1"]');await A.wait_for_timeout(1200);t1=await A.inner_text('.atmh h4');chk(t0!=t1,'이전 달로 이동',[t0,t1]);await A.click('[data-at="now"]');await A.wait_for_timeout(1000)
             await A.click('[data-at="form"][data-id="f_leave"]');await A.wait_for_selector('#rqT',timeout=15000);t=await A.inner_text('#rqMain');chk('휴가' in t,'휴가 신청 → 기안 화면 휴가 신청 양식',t[:80])
@@ -39,5 +39,7 @@ async def main():
         chk(not E,'화면 오류 없음',E[:5])
     finally:
         srv.terminate()
+    import sys as _s
     print(f'\n== shot156: {"FAIL "+str(len(bad)) if bad else "모두 통과"}',bad)
+    if bad: _s.exit(1)
 asyncio.run(main())

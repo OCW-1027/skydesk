@@ -151,7 +151,7 @@ const SCHEMA17B = [   // 판 18: 설문 — 대상(전 직원 · 부서 · 개�
   `CREATE INDEX IF NOT EXISTS sv_ans_s ON sv_ans(sv)`,
   /* 판 18: 제증명 — 신청 → 인사 담당(hr 3) 확인 → 발급(발급 번호 · 내용 지문). 발급 때의 인사 정보를 그대로 남김(나중에 발령이 바뀌어도 증명서는 그대로) */
   `CREATE TABLE IF NOT EXISTS cert_reqs(id TEXT PRIMARY KEY, uid TEXT, kind TEXT, purpose TEXT DEFAULT '', sub TEXT DEFAULT '', st TEXT DEFAULT 'req', no TEXT DEFAULT '', hash TEXT DEFAULT '', data TEXT DEFAULT '{}', by_uid TEXT DEFAULT '', memo TEXT DEFAULT '', prints INTEGER DEFAULT 0, t INTEGER, dec_t INTEGER DEFAULT 0, demo INTEGER DEFAULT 0)`,
-  `CREATE INDEX IF NOT EXISTS cert_u ON cert_reqs(uid, t)`,
+  `CREATE INDEX IF NOT EXISTS cert_u ON cert_reqs(uid, t)`, `CREATE UNIQUE INDEX IF NOT EXISTS cert_no ON cert_reqs(no) WHERE no<>''`,   // W461-01: 발급 번호 중복 막기
   /* 판 18: 교육 관리대장 — 과정(유효 개월 · 대상 직군 · 부서) · 이수 기록(이수일 → 만료일). 본인 신고(외부 교육)는 확인 대기 → 교육 담당(trn 3)이 확인 */
   `CREATE TABLE IF NOT EXISTS trn_courses(id TEXT PRIMARY KEY, nm TEXT, cat TEXT DEFAULT 'job', valid_m INTEGER DEFAULT 0, tgt TEXT DEFAULT '{"all":1}', hours REAL DEFAULT 0, prov TEXT DEFAULT '', law TEXT DEFAULT '', ord INTEGER DEFAULT 0, del INTEGER DEFAULT 0, u INTEGER, demo INTEGER DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS trn_recs(id TEXT PRIMARY KEY, uid TEXT, course TEXT, d TEXT, exp TEXT DEFAULT '', hours REAL DEFAULT 0, res TEXT DEFAULT 'pass', note TEXT DEFAULT '', st TEXT DEFAULT 'ok', by_uid TEXT DEFAULT '', t INTEGER, del INTEGER DEFAULT 0, demo INTEGER DEFAULT 0)`,
@@ -774,7 +774,7 @@ async function seedHR(R, o) {
   /* 6-5. 설문(판 18): 진행 중(송년회 투표, 내가 아직 응답 안 함) · 마감(시스템 만족도, 익명) */
   { const td = new Date(t0 + KST).toISOString().slice(0, 10), addD = n => new Date(Date.parse(td + 'T00:00:00Z') + n * D).toISOString().slice(0, 10), ids = o.DEMO.map(r => r[0]);
     const sv = (id, by, ttl, intro, qs, x) => q.push(db.prepare(`INSERT INTO sv_surveys(id, ttl, intro, by_uid, aud, anon, res, due, qs, st, n, t, u, open_t) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING`).bind('demo_' + id, ttl, intro, B(by), JSON.stringify({ all: 1 }), x.anon ? 1 : 0, x.res || 'all', x.due || '', JSON.stringify(qs), x.st, x.n, t0 - x.ago * D, t0 - x.ago * D, t0 - x.ago * D));
-    const ans = (id, uid, a, anon, i) => { q.push(db.prepare(`INSERT INTO sv_done(sv, uid, t) VALUES(?,?,?) ON CONFLICT DO NOTHING`).bind('demo_' + id, B(uid), t0 - i * H)); q.push(db.prepare(`INSERT INTO sv_ans(id, sv, uid, ans, t) VALUES(?,?,?,?,?)`).bind('demo_sa_' + id + '_' + uid, 'demo_' + id, anon ? '' : B(uid), JSON.stringify(a), anon ? 0 : t0 - i * H)); };
+    const ans = (id, uid, a, anon, i) => { q.push(db.prepare(`INSERT INTO sv_done(sv, uid, t) VALUES(?,?,?) ON CONFLICT DO NOTHING`).bind('demo_' + id, B(uid), t0 - i * H)); q.push(db.prepare(`INSERT INTO sv_ans(id, sv, uid, ans, t) VALUES(?,?,?,?,?)`).bind('demo_sa_' + id + '_' + (anon ? 'a' + String(i).padStart(3, '0') : uid), 'demo_' + id, anon ? '' : B(uid), JSON.stringify(a), anon ? 0 : t0 - i * H)); };
     const Q1 = [{ k: 'q1', q: '송년회 날짜로 가능한 날을 모두 고르십시오.', type: 'multi', req: 1, opts: ['12/19(금)', '12/22(월)', '12/23(화)', '12/26(금)'] }, { k: 'q2', q: '선호하는 형태', type: 'one', opts: ['한식 회식', '뷔페', '사내 행사(케이터링)'], etc: 1 }, { k: 'q3', q: '하고 싶은 말', type: 'text' }];
     const R1 = ids.slice(0, 38); sv('sv1', 'P18', '사내 송년회 일정 · 형태 투표', '12월 송년회 일정과 형태를 정하려고 합니다. 근무표를 확인하시고 응답해 주십시오.', Q1, { st: 'open', due: addD(4), ago: 3, n: R1.length });
     R1.forEach((id, i) => ans('sv1', id, { q1: [Q1[0].opts[i % 4], Q1[0].opts[(i * 3 + 1) % 4]].filter((v, j, A) => A.indexOf(v) === j), q2: Q1[1].opts[i % 3], ...(i % 7 === 0 ? { q3: ['교대 근무자도 참석할 수 있게 1, 2부로 나눠 주세요.', '장소는 본사 근처가 좋겠습니다.', '경품 추첨 기대합니다!'][i % 3] } : {}) }, 0, i + 2));
@@ -1882,10 +1882,11 @@ async function wkApi(R) {
     const x = await db.prepare(`SELECT id, nm, dept, hq FROM users WHERE id=? AND (bot=0 OR demo=1)`).bind(q.get('uid') || u.id).first(); if (!x || !(x.id === u.id || aclCan(GA, u, 2, x))) return NF();
     const e = await db.prepare(`SELECT join_d FROM hr_emp WHERE uid=?`).bind(x.id).first(), jd = e && e.join_d; if (!jd || !dOk(jd)) return J({ ok: true, none: 1 });
     const td = await today(db), [jy, jm, jdd] = jd.split('-').map(Number), [ty, tm, tdd] = td.split('-').map(Number); let mon = (ty - jy) * 12 + tm - jm; if (tdd < jdd) mon--; if (mon < 0) return J({ ok: true, none: 1 });
-    const yrs = Math.floor(mon / 12), pad = n => String(n).padStart(2, '0'), ann = k => `${jy + k}-${pad(jm)}-${pad(jdd)}`, from = yrs < 1 ? jd : ann(yrs), to = ann(yrs + 1);
+    const yrs = Math.floor(mon / 12), pad = n => String(n).padStart(2, '0'), ann = k => { const y = jy + k, last = new Date(Date.UTC(y, jm, 0)).getUTCDate(); return `${y}-${pad(jm)}-${pad(Math.min(jdd, last))}`; }, from = yrs < 1 ? jd : ann(yrs), to = ann(yrs + 1);   // W461-07: 2월 29일 입사자는 평년에 2월 28일
     const grant = yrs < 1 ? Math.min(11, mon) : Math.min(25, 15 + Math.floor((yrs - 1) / 2)), ms = d => Date.parse(d + 'T00:00:00Z') - tz * 3600e3, t = now();
-    const rows = (await db.prepare(`SELECT id, s, e, days, note, ref, st FROM wk_duties WHERE uid=? AND kind='lv' AND st<>'cancel' AND s>=? AND s<? ORDER BY s`).bind(x.id, ms(from), ms(to)).all()).results || [];
-    let used = 0, plan = 0; const L = rows.map(r => { const ded = /연차|반차/.test(r.note || '') ? 1 : 0; if (ded) { if (r.s < t) used += r.days; else plan += r.days; } return { s: r.s, e: r.e, days: r.days, note: r.note || '', ref: r.ref || '', ded }; });
+    const F = ms(from), T = ms(to), rows = (await db.prepare(`SELECT id, s, e, days, note, ref, st FROM wk_duties WHERE uid=? AND kind='lv' AND st<>'cancel' AND s<? AND e>? ORDER BY s`).bind(x.id, T, F).all()).results || [];
+    let used = 0, plan = 0; const L = rows.map(r => { const ded = /연차|반차/.test(r.note || '') ? 1 : 0, span = Math.max(1, Math.round((r.e - r.s) / 864e5)), inP = r.days < 1 ? (r.s >= F && r.s < T ? r.days : 0) : Math.round((Math.min(r.e, T) - Math.max(r.s, F)) / 864e5) * (r.days / span);   // W461-04: 기념일을 걸친 휴가는 연차 연도별로 나눠 셈
+      const dd = Math.round(inP * 100) / 100; if (ded && dd > 0) { if (r.s < t) used += dd; else plan += dd; } return { s: r.s, e: r.e, days: dd, note: r.note || '', ref: r.ref || '', ded }; }).filter(r => r.days > 0);
     return J({ ok: true, uid: x.id, join_d: jd, yrs, mon, from, to, grant, used, plan, left: grant - used - plan, rows: L });
   }
   if (p[1] === 'duties' && !p[2] && m === 'GET') {   // 기간 · 사람으로 읽기 — 볼 수 있는 사람의 줄만
@@ -3165,7 +3166,7 @@ async function svApi(R) {
    발급 시 그때의 인사 정보 · 회사 정보를 data에 남기고, 발급 번호와 내용 지문(SHA-256)을 붙임 — 진위 확인은 번호 + 지문 앞 12자리. 회사 정보는 관리자가 입력 */
 const CERT_K = { emp: '재직증명서', career: '경력증명서' };
 async function certCo(db) { const R = (await db.prepare(`SELECT k, v FROM settings WHERE k IN ('co_nm','co_ceo','co_addr','co_tel')`).all()).results || [], o = { co_nm: '', co_ceo: '', co_addr: '', co_tel: '' }; R.forEach(x => o[x.k] = x.v || ''); return o; }
-const certCanon = d => JSON.stringify([d.no, d.kind, d.nm, d.eno, d.dept, d.ttl, d.join_d, d.leave_d || '', d.purpose, d.sub, d.issued, d.co_nm, d.co_ceo, (d.hist || []).map(h => [h.d, h.kind, h.dept || '', h.ttl || ''])]);
+const certCanon = d => JSON.stringify([d.no, d.kind, d.nm, d.eno, d.dept, d.ttl, d.join_d, d.leave_d || '', d.purpose, d.sub, d.issued, d.co_nm, d.co_ceo, (d.hist || []).map(h => [h.d, h.kind, h.dept || '', h.ttl || ''])].concat(d.cv >= 2 ? [d.co_addr || '', d.co_tel || ''] : []));   // W461-03: 2판부터 주소 · 대표 전화도 지문에(이미 발급된 1판은 그대로 유효)
 async function certApi(R) {
   const p = R.path, m = R.m, db = R.db, u = R.me, b = R.body || {}, q = R.url.searchParams, t = now(), adm = u.role === 'A' || !!u.mk, G = await aclOf(db, u, 'hr');
   const usr = async id => await db.prepare(`SELECT * FROM users WHERE id=? AND (bot=0 OR demo=1)`).bind(id).first();
@@ -3173,7 +3174,7 @@ async function certApi(R) {
   if (p[1] === 'co') {
     if (m === 'GET') return J({ ok: true, co: await certCo(db), can: { edit: adm ? 1 : 0 } });
     if (m !== 'POST' || !adm) return NF(); const V = { co_nm: str(b.co_nm, 60), co_ceo: str(b.co_ceo, 30), co_addr: str(b.co_addr, 120), co_tel: str(b.co_tel, 30) };
-    await db.batch(Object.entries(V).map(([k, v]) => db.prepare(`INSERT INTO settings(k, v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).bind(k, v))); await audit(R, 'cert_co', V.co_nm); return J({ ok: true });
+    await db.batch(Object.entries(V).map(([k, v]) => db.prepare(`INSERT INTO settings(k, v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).bind(k, v)).concat([db.prepare(`DELETE FROM settings WHERE k='co_demo'`)])); await audit(R, 'cert_co', V.co_nm); return J({ ok: true });   // W461-02: 직접 저장하면 시연 표시를 지움(빼기에서 지우지 않음)
   }
   if (p[1] === 'my' && m === 'GET') return J({ ok: true, rows: ((await db.prepare(`SELECT * FROM cert_reqs WHERE uid=? ORDER BY t DESC LIMIT 100`).bind(u.id).all()).results || []).map(x => out(x)), kinds: CERT_K, handler: aclTop(G).lvl >= 3 ? 1 : 0 });
   if (p[1] === 'todo' && m === 'GET') {   // 처리할 신청(대기) + 최근 처리분
@@ -3194,7 +3195,7 @@ async function certApi(R) {
   }
   const x = p[1] ? await db.prepare(`SELECT * FROM cert_reqs WHERE id=?`).bind(p[1]).first() : null; if (!x) return NF(); const tu = await usr(x.uid); if (!tu) return NF();
   const mine = x.uid === u.id, hand = aclCan(G, u, 3, tu); if (!mine && !hand) return NF();
-  if (!p[2] && m === 'GET') return J({ ok: true, c: out(x, x.st === 'ok'), who: { nm: tu.nm, dept: tu.dept || '', ttl: tu.ttl || '' }, can: { dec: hand && x.st === 'req' ? 1 : 0, cancel: mine && x.st === 'req' ? 1 : 0, print: mine && x.st === 'ok' ? 1 : 0 } });
+  if (!p[2] && m === 'GET') return J({ ok: true, c: out(x, x.st === 'ok'), who: { nm: tu.nm, dept: tu.dept || '', ttl: tu.ttl || '' }, can: { dec: hand && x.st === 'req' && (!mine || adm) ? 1 : 0, cancel: mine && x.st === 'req' ? 1 : 0, print: mine && x.st === 'ok' ? 1 : 0 } });
   if (m !== 'POST') return NF();
   if (p[2] === 'cancel') { if (!mine || x.st !== 'req') return E('처리 대기 중인 본인 신청만 취소할 수 있습니다.', 409); await db.prepare(`UPDATE cert_reqs SET st='cancel', dec_t=? WHERE id=?`).bind(t, x.id).run(); return J({ ok: true }); }
   if (p[2] === 'print') { if (!mine || x.st !== 'ok') return NF(); await db.prepare(`UPDATE cert_reqs SET prints=prints+1 WHERE id=?`).bind(x.id).run(); await audit(R, 'cert_print', x.no); return J({ ok: true }); }
@@ -3203,11 +3204,17 @@ async function certApi(R) {
     if (p[2] === 'rej') { const memo = str(b.memo, 200); if (!memo) return E('반려 사유를 입력해 주세요.'); const r = await db.prepare(`UPDATE cert_reqs SET st='rej', memo=?, by_uid=?, dec_t=? WHERE id=? AND st='req'`).bind(memo, u.id, t, x.id).run(); if (!r.meta.changes) return E('이미 처리된 신청입니다.', 409); await audit(R, 'cert_rej', x.id); return J({ ok: true }); }
     const co = await certCo(db); if (!co.co_nm || !co.co_ceo) return E('회사 정보(회사명 · 대표자)가 입력되지 않았습니다. 「회사 정보」에서 먼저 입력해 주세요.');
     const e = await db.prepare(`SELECT * FROM hr_emp WHERE uid=?`).bind(tu.id).first() || {}; if (!e.join_d) return E('인사 카드에 입사일이 없습니다. 인사 카드를 먼저 확인해 주세요.');
-    const td = await today(db), yr = td.slice(0, 4), seq = ((await db.prepare(`SELECT COUNT(*) AS n FROM cert_reqs WHERE no LIKE ?`).bind(`CERT-${yr}-%`).first()).n || 0) + 1, no = `CERT-${yr}-${String(seq).padStart(4, '0')}`;
+    const td = await today(db), yr = td.slice(0, 4);
     const hist = x.kind === 'career' ? ((await db.prepare(`SELECT d, kind, chg FROM hr_moves WHERE uid=? AND applied=1 AND kind<>'fix' ORDER BY d, t`).bind(tu.id).all()).results || []).map(h => { const c = jp(h.chg, {}); return { d: h.d, kind: h.kind, dept: c.dept || '', ttl: c.ttl || '' }; }) : [];
-    const d = { no, kind: x.kind, nm: tu.nm, eno: e.eno || '', dept: tu.dept || '', ttl: tu.ttl || '', join_d: e.join_d, leave_d: e.leave_d || '', purpose: x.purpose, sub: x.sub, issued: td, co_nm: co.co_nm, co_ceo: co.co_ceo, co_addr: co.co_addr, co_tel: co.co_tel, hist };
-    const h = await sha(certCanon(d)), r = await db.prepare(`UPDATE cert_reqs SET st='ok', no=?, hash=?, data=?, by_uid=?, dec_t=? WHERE id=? AND st='req'`).bind(no, h, JSON.stringify(d), u.id, t, x.id).run();
-    if (!r.meta.changes) return E('이미 처리된 신청입니다.', 409); await audit(R, 'cert_ok', no); return J({ ok: true, no });
+    for (let k = 0; k < 6; k++) {   // W461-01: 번호는 그해 가장 큰 번호 + 1, 같은 번호가 이미 있으면(동시 발급) 다시 계산
+      const mx = (await db.prepare(`SELECT MAX(CAST(substr(no, 11) AS INTEGER)) AS n FROM cert_reqs WHERE no LIKE ?`).bind(`CERT-${yr}-%`).first()).n || 0, no = `CERT-${yr}-${String(mx + 1).padStart(4, '0')}`;
+      const d = { cv: 2, no, kind: x.kind, nm: tu.nm, eno: e.eno || '', dept: tu.dept || '', ttl: tu.ttl || '', join_d: e.join_d, leave_d: e.leave_d || '', purpose: x.purpose, sub: x.sub, issued: td, co_nm: co.co_nm, co_ceo: co.co_ceo, co_addr: co.co_addr, co_tel: co.co_tel, hist };
+      const h = await sha(certCanon(d)); let r;
+      try { r = await db.prepare(`UPDATE cert_reqs SET st='ok', no=?, hash=?, data=?, by_uid=?, dec_t=? WHERE id=? AND st='req'`).bind(no, h, JSON.stringify(d), u.id, t, x.id).run(); }
+      catch (er) { if (/UNIQUE/i.test(String(er && er.message))) continue; throw er; }
+      if (!r.meta.changes) return E('이미 처리된 신청입니다.', 409); await audit(R, 'cert_ok', no); return J({ ok: true, no });
+    }
+    return E('다른 증명서가 동시에 발급되고 있습니다. 잠시 후 다시 시도해 주세요.', 409);
   }
   return NF();
 }

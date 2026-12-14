@@ -16,7 +16,7 @@ function alTree(){const M=ogModel(),q=AL.q.trim().toLowerCase();
   return (M.ceo?unit('c:'+M.ceo.nm,M.ceo.nm,M.ceo.head,M.ceo.staff,M.ceo.teams):'')+M.hqs.map(h=>unit('h:'+h.nm,h.nm,h.head,h.staff,h.teams)).join('')+(M.none.length?unit('x:none',tx('og.unassigned'),null,M.none,[]):'');}
 function alLine(){const R=AL.rows;if(!R.length)return '<p class="msg">왼쪽 조직도에서 사람을 골라 [결재] · [합의] · [참조]를 누르십시오.</p>';let n=0;
   return `<ol class="alline">${R.map((r,i)=>{const u=apvU(r.uid)||{};if(r.kind!=='ref')n++;return `<li class="k-${r.kind}"><b class="aln">${r.kind==='ref'?'참조':n}</b>${gwAv(r.uid,'sm')}<span class="alpt"><b>${esc(u.nm||'')}</b><small>${esc(u.dept||'')} ${esc(u.ttl||'')}</small></span>
-    <span class="wkchips">${['apv','agr','ref'].map(k=>`<button type="button" class="wkpick sm" data-al="kind" data-i="${i}" data-k="${k}" aria-pressed="${r.kind===k}">${APKIND[k]}</button>`).join('')}</span>
+    <span class="wkchips">${['apv','agr','ref'].map(k=>`<button type="button" class="wkpick sm" data-al="kind" data-i="${i}" data-k="${k}" aria-pressed="${r.kind===k}"${u.role==='V'&&k!=='ref'?' disabled title="조회 전용 사용자는 참조만 지정할 수 있습니다"':''}>${APKIND[k]}</button>`).join('')}</span>
     <span class="alord"><button type="button" class="btn sm" data-al="up" data-i="${i}" ${i?'':'disabled'} aria-label="위로">▲</button><button type="button" class="btn sm" data-al="dn" data-i="${i}" ${i<R.length-1?'':'disabled'} aria-label="아래로">▼</button><button type="button" class="ctx" data-al="del" data-i="${i}" aria-label="빼기">×</button></span></li>`;}).join('')}</ol>`;}
 function alDraw(){const t=$('alTree'),l=$('alLine');if(t)t.innerHTML=alTree();if(l)l.innerHTML=alLine();const m=$('alM');if(m)m.textContent='';}
 function alSort(){const main=AL.rows.filter(r=>r.kind!=='ref'),ref=AL.rows.filter(r=>r.kind==='ref');AL.rows=main.concat(ref);}
@@ -29,7 +29,7 @@ function apvLineDlg(L,onOk){AL.rows=alFlat(L);AL.q='';AL.onOk=onOk;const me=(GS.
     el.querySelector('.aldlg').addEventListener('click',e=>{const b=e.target.closest('[data-al]');if(!b)return;const k=b.dataset.al,i=+b.dataset.i,R=AL.rows;
       if(k==='tog'){const id=b.dataset.id;if(AL.open.has(id))AL.open.delete(id);else AL.open.add(id);$('alTree').innerHTML=alTree();return;}
       if(k==='add'){const id=b.dataset.id,x=R.find(r=>r.uid===id);if(x){if(x.kind===b.dataset.k)AL.rows=R.filter(r=>r!==x);else x.kind=b.dataset.k;}else{if(R.length>=20){$('alM').textContent='결재선은 20명까지 지정할 수 있습니다.';return;}R.push({kind:b.dataset.k,uid:id});}alSort();alDraw();return;}
-      if(k==='kind'){R[i].kind=b.dataset.k;alSort();alDraw();return;}
+      if(k==='kind'){if(b.dataset.k!=='ref'&&(apvU(R[i].uid)||{}).role==='V')return;R[i].kind=b.dataset.k;alSort();alDraw();return;}
       if(k==='up'&&i>0){[R[i-1],R[i]]=[R[i],R[i-1]];alSort();alDraw();return;}if(k==='dn'&&i<R.length-1){[R[i+1],R[i]]=[R[i],R[i+1]];alSort();alDraw();return;}
       if(k==='del'){R.splice(i,1);alDraw();return;}
       if(k==='x'){msgDlgX();return;}
