@@ -162,4 +162,19 @@ ok(M({clk:0},{clk:1},{clk:4}).clk===4&&M({},{clk:1},{clk:4}).clk===4,'R39-04 처
 // v0.20.14(R52-01): logsAfter — 최신 사본에 앞 사본 뒤의 처리 기록이 더 있을 때만 「이어 씀」. 기록이 같으면 순서를 알 수 없음(false)
 {const LA=w.RVPOP.logsAfter;const G={log:[{t:1,m:'a'}]},A={log:[{t:1,m:'a'},{t:2,m:'판매'}],me:'u1'},B={log:[{t:1,m:'a'},{t:2,m:'판매'}],me:'u4'},C={log:[{t:1,m:'a'},{t:2,m:'판매'},{t:3,m:'판매 취소'}]};
  ok(LA(G,A,C)===true&&LA(G,A,B)===false&&LA(G,B,A)===false&&LA(G,C,A)===false&&LA(G,G,C)===false,'R52-01 logsAfter: 기록이 더 있는 사본만 이어 씀 · 기록이 같은 두 사본(사용자 전환)은 순서를 알 수 없음');}
+// v0.20.17(R55-01): logsHead — 사본의 앞쪽 처리 기록 일부만 상대에 있어도(앞 사본이 먼저 확정됨) 같은 계보. 뒤 기록만 있으면(순서가 섞임) false
+{const LH=w.RVPOP.logsHead;const G={log:[{t:1,m:'a'}]},F1={log:[{t:1,m:'a'},{t:2,m:'판매 220'}]},F2={log:[{t:1,m:'a'},{t:2,m:'판매 220'},{t:3,m:'판매 440'}]},T3={log:[{t:1,m:'a'},{t:3,m:'판매 440'}]},X={log:[{t:1,m:'a'},{t:9,m:'다른 판매'}]};
+ ok(LH(G,F2,F1)===true&&LH(G,F1,F2)===true&&LH(G,F2,T3)===false&&LH(G,F2,X)===false&&LH(G,G,F2)===false,'R55-01 logsHead: 앞쪽 일부가 있으면 true · 전부 있으면 true · 뒤 기록만 있거나 따로 쓴 사본은 false');}
+// v0.20.17(R55-01): reseq — 사본의 공통 판매가 다른 탭에서 이미 다른 번호로 확정됐으면 그 번호를 같은 문서로, 사본의 새 판매만 다음 번호로
+{const RS=w.RVPOP.reseq,MC=w.RVPOP.mergeC;
+ const b={ops:{seq:{GVS:1},gv:{'GV-2612-901':{amt:1}}},fix:{seq:0,req:{}},mst:{seq:0,req:{}},auth:{seq:0,rec:{},req:{}},cfg:{seq:0,add:[],roles:['r1']},log:[],clk:0};
+ const S220={buyer:'B',amt:220000,by:'u1'},S440={buyer:'B',amt:440000,by:'u1'},S100={buyer:'A',amt:100000,by:'u1'};
+ const F=J(b);F.ops.seq.GVS=3;F.ops.gv['GV-2612-902']=J(S220);F.ops.gv['GV-2612-903']=J(S440);
+ const t=J(b);t.ops.seq.GVS=3;t.ops.gv['GV-2612-902']=J(S100);t.ops.gv['GV-2612-903']=J(S220);
+ let r=RS(b,J(F),t,null,J(F)),m=MC(b,r.o,t),g=m.m.ops.gv;
+ ok(m.cf.length===0&&Object.keys(g).sort().join()==='GV-2612-901,GV-2612-902,GV-2612-903,GV-2612-904'&&g['GV-2612-902'].amt===100000&&g['GV-2612-903'].amt===220000&&g['GV-2612-904'].amt===440000&&m.m.ops.seq.GVS===4,'R55-01 reseq: 번호가 옮겨진 공통 판매는 한 건(903) · 새 판매만 904 · 카운터 4');
+ const t2=J(b);t2.ops.seq.GVS=2;t2.ops.gv['GV-2612-902']=J(S220);r=RS(b,J(F),t2,null,J(F));m=MC(b,r.o,t2);g=m.m.ops.gv;
+ ok(m.cf.length===0&&Object.keys(g).length===3&&g['GV-2612-902'].amt===220000&&g['GV-2612-903'].amt===440000&&m.m.ops.seq.GVS===3,'R55-01 reseq: 같은 번호로 확정된 공통 판매 한 건 · 새 판매 903');
+ r=RS(b,J(F),t,null,null);m=MC(b,r.o,t);
+ ok(Object.keys(m.m.ops.gv).length===5,'R55-01 reseq: 같은 문서 기준(F0)이 없으면 내용이 같아도 별개(이전 동작 — 따로 등록한 판매 보존)');}
 console.log(F?'FAIL '+F:'ALL PASS');process.exit(F?1:0);

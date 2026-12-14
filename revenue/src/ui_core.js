@@ -230,7 +230,8 @@ async function readTx(fo){const g=await SDB.get();if(g===false)return {err:1};
 const newRev=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const clone=x=>JSON.parse(JSON.stringify(x));
 /* v0.20.16(R54-01 · 02): 같은 문서 판정 기준 — 이 쪽이 받은 이전 판 사본 f의 처리 기록이 상대 t에도 모두 있으면 f(같은 처리에서 나온 기록), 아니면 null */
-const sameSrc=(b,f,t)=>window.RVPOP.logsIn(b,f,t)?clone(f):null;
+/* v0.20.17(R55-01): 사본의 처리 기록이 모두 있을 때뿐 아니라 앞쪽 일부만 있을 때도(앞 사본을 다른 탭이 먼저 확정) 그 사본이 같은 문서 기준 — 기록별 판정은 reseq가 열쇠 · 내용으로(상대에 없는 뒤쪽 기록은 새 기록) */
+const sameSrc=(b,f,t)=>window.RVPOP.logsHead(b,f,t)?clone(f):null;
 /* 열쇠 순서와 무관한 비교용 문자열(v0.20.11) */
 const canon=x=>JSON.stringify(x,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,q)=>(a[q]=v[q],a),{}):v);
 /* v0.20.12(R50-02): 넘어선 목록(leg)은 최근 50개 — 잘라 낼 때마다 그 확정의 세대를 lgd(목록 보존 하한)로 적음. 세대 표시가 lgd보다 낮은 이전 판 사본은 이미 반영된 뒤 목록에서 빠졌을 수 있어 확인할 수 없음 */

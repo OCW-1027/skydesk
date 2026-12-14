@@ -76,15 +76,23 @@ function newLogs(b,o,p){const lb=at(b,p)||[],lo=at(o,p)||[];if(!Array.isArray(lo
   return lo.filter(e=>e&&typeof e==='object'&&(e._n!=null?!ns.has(e._n):!js.has(JSON.stringify(e))));}
 /* used(S): 다른 탭 상태에서 이미 쓰는 승인 번호 집합 — 자동 부여한 번호(기안의 aid 표시)가 겹칠 때 다음 빈 번호로. 돌려주는 값 {o 다시 매긴 이 탭 상태, ren [[이전 번호, 새 번호]…]} */
 function reseq(b,o,t,used,F0){const ren=[];   /* F0: 이 탭 화면이 받아들인 이전 판 사본의 상태(있을 때만) — 그 사본에서 온 새 기록이 다른 탭 상태에도 같은 내용으로 있으면 같은 문서 */
-  for(const F of SEQF){const b0=+at(b,F.c)||0,o0=+at(o,F.c)||0,t0=+at(t,F.c)||0;if(!(o0>b0&&t0>b0))continue;const add=F.add||0,mp=at(o,F.m)||{},bm=at(b,F.m)||{},tm=at(t,F.m)||{},fm=(F0&&at(F0,F.m))||{},mv=[];let sh=0;
+  for(const F of SEQF){const b0=+at(b,F.c)||0,o0=+at(o,F.c)||0,t0=+at(t,F.c)||0;if(!(o0>b0&&t0>b0))continue;const add=F.add||0,mp=at(o,F.m)||{},bm=at(b,F.m)||{},tm=at(t,F.m)||{},fm=(F0&&at(F0,F.m))||{},mv=[],cd=[],SH=new Set(),XU=new Set();let sh=0;
     for(const k of Object.keys(mp)){if(k in bm)continue;const r=mp[k],m=F.re.exec(F.fld?String(r&&r[F.fld]||''):k);if(!m)continue;const n=+m[2]-add;if(!(n>b0&&n<=o0))continue;
       /* v0.20.10: 이 탭이 만든 것이 아니라 이전 판 사본에서 받은 새 기록(F0에 같은 내용으로 있음)이 다른 탭 상태에도 같은 열쇠 · 같은 내용으로 있으면 「같은 문서」 — 옮기지 않고 발행 수에서도 뺌.
          (이 탭이 직접 만든 기록은 내용이 우연히 같아도 별개 문서 — 다음 번호로 옮김) */
-      if(k in fm&&k in tm&&same(fm[k],r)&&same(tm[k],r)){sh++;continue;}mv.push([k,m[1],n]);}
+      if(k in fm&&k in tm&&same(fm[k],r)&&same(tm[k],r)){sh++;SH.add(k);continue;}
+      /* v0.20.17(R55-01): 사본에서 온 기록(F0에 같은 열쇠 · 같은 내용)이 다른 탭 상태에서는 다른 번호로 옮겨져 있을 수 있음 — 아래에서 내용으로 찾음 */
+      if(F0&&!F.fld&&k in fm&&same(fm[k],r)){cd.push([k,m[1],n]);continue;}mv.push([k,m[1],n]);}
+    /* v0.20.17(R55-01): 다른 탭이 사본의 기록을 먼저 확정하면서 번호를 옮겼으면(그 탭의 새 기록과 번호가 겹쳐) 같은 내용의 「다른 탭 새 기록」(기준에 없음 · 아직 짝이 없음)을 같은 문서로 보고 그 번호를 씀.
+       짝은 한 건씩만 — 같은 내용이 여럿이어도 짝지은 수만큼만 같은 문서. 찾지 못하면 이 탭의 새 기록처럼 다음 번호로 */
+    const xk=[];cd.sort((x,y)=>x[2]-y[2]);
+    for(const c of cd){const r=mp[c[0]];let hit=null;
+      for(const k2 of Object.keys(tm)){if(k2 in bm||SH.has(k2)||XU.has(k2)||!same(tm[k2],r))continue;const m2=F.re.exec(k2);if(!m2||m2[1]!==c[1]||!(+m2[2]-add>b0))continue;hit=[k2,+m2[2]-add];break;}
+      if(hit){XU.add(hit[0]);sh++;if(hit[0]!==c[0])xk.push({k:c[0],n:c[2],nn:hit[1],id:hit[0],r});}else mv.push(c);}
     mv.sort((x,y)=>y[2]-x[2]);   /* 새 번호 = 다른 탭 카운터 뒤로 이 탭의 새 기록 순서대로 */
     /* v0.20.11(R49-02): 옮길 기록과 번호 대응표를 먼저 모두 확보한 뒤, 옮길 열쇠를 전부 비우고 새 열쇠에 기록함
        (이전: 하나씩 옮겨, 906→905가 아직 옮기지 않은 905를 덮고 이어 904도 덮였음 — 새 번호가 다른 새 기록의 원래 번호와 겹칠 때) */
-    const plan=mv.map(([k,hd,n],i)=>{const nn=t0+(mv.length-i);return {k,n,nn,id:hd+String(nn+add).padStart(F.pad,'0'),r:mp[k]};}).filter(x=>x.nn!==x.n);
+    const plan=mv.map(([k,hd,n],i)=>{const nn=t0+(mv.length-i);return {k,n,nn,id:hd+String(nn+add).padStart(F.pad,'0'),r:mp[k]};}).filter(x=>x.nn!==x.n).concat(xk);
     if(F.fld){for(const x of plan){ren.push([x.r[F.fld],x.id]);x.r[F.fld]=x.id;}}
     else{for(const x of plan)delete mp[x.k];
       for(const x of plan){const r=x.r;ren.push([x.k,x.id]);mp[x.id]=r;if(r&&r.id===x.k)r.id=x.id;if(r&&typeof r.n==='number'&&r.n===x.n)r.n=x.nn;}}
@@ -137,9 +145,13 @@ function merge3(b,o,t,p){p=p||'';
 function mergeC(b,o,t){CF=[];try{const m=merge3(b,o,t,'');return {m,cf:CF};}finally{CF=null;}}
 /* v0.20.13(R51-01): 사본 f가 기준 b 뒤에 남긴 처리 기록이 모두 상태 t에도 있으면 true — t가 이미 f를 이어받은 값(이전 판 탭이 f 뒤에 이어 쓴 사본 등)인지 확인. f에 새 기록이 없으면 false(확인할 수 없음) */
 function logsIn(b,f,t){const nl=newLogs(b||{},f||{},'log');if(!nl.length)return false;const h=new Set((at(t||{},'log')||[]).map(e=>JSON.stringify(e)));return nl.every(e=>h.has(JSON.stringify(e)));}
+/* v0.20.17(R55-01): f가 b 뒤에 남긴 처리 기록 중 앞쪽 일부(하나 이상)가 t에 있고, t에 없는 기록은 모두 그 뒤에 있을 때 true —
+   t가 f의 앞 사본(같은 탭이 이어 쓴 사본)을 이미 반영했다는 근거. 전부 있으면 logsIn과 같음. 순서가 섞이면(앞 기록은 없고 뒤 기록만 있음) false */
+function logsHead(b,f,t){const nl=newLogs(b||{},f||{},'log');if(!nl.length)return false;const h=new Set((at(t||{},'log')||[]).map(e=>JSON.stringify(e)));let k=0;while(k<nl.length&&h.has(JSON.stringify(nl[k])))k++;
+  if(!k)return false;for(let i=k;i<nl.length;i++)if(h.has(JSON.stringify(nl[i])))return false;return true;}
 /* v0.20.14(R52-01): t가 f를 「이어 쓴」 값인지 — f가 b 뒤에 남긴 처리 기록이 모두 t에 있고, t에는 그 뒤의 처리 기록이 하나 이상 더 있을 때만 true.
    처리 기록이 같으면(같은 판매 뒤 사용자 전환처럼 기록 없이 상태만 다른 두 사본) 순서를 알 수 없으므로 false — 합치기로 양쪽 변경을 보존 */
 function logsAfter(b,f,t){const nf=newLogs(b||{},f||{},'log');if(!nf.length)return false;const nt=newLogs(b||{},t||{},'log'),T=new Set(nt.map(e=>JSON.stringify(e))),Fs=new Set(nf.map(e=>JSON.stringify(e)));
   for(const x of Fs)if(!T.has(x))return false;return T.size>Fs.size;}
-window.RVPOP={pop,on:!!pop,ov:O,merge3,mergeC,reseq,dups,logsIn,logsAfter,LOGP:Object.keys(LOGS)};
+window.RVPOP={pop,on:!!pop,ov:O,merge3,mergeC,reseq,dups,logsIn,logsHead,logsAfter,LOGP:Object.keys(LOGS)};
 })();

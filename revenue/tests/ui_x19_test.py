@@ -1260,6 +1260,36 @@ with sync_playwright() as p:
         r=R54B(path)
         ok(r[0] is True and r[1]==1 and r[2]=='u4' and r[3]=='u4' and r[4]==1 and abs(abs(r[5])-220000)<1 and r[6]==0 and r[7],
            f'R54-02 다른 탭이 F1(판매)을 먼저 확정한 뒤 F2(같은 판매 + 사용자 전환)를 받아들인 탭 — {path}: 판매 한 건 · 선수금 220,000 · u4 · 접속 이력 한 건 '+json.dumps(r,ensure_ascii=False))
+    # ── GPT 55차 조치(v0.20.17) ── R55-01: 이전 판 탭이 판매 220,000(F1) 뒤 같은 탭에서 440,000을 더 판매(F2). 다른 탭이 F1만 먼저 확정한 뒤 F2를 받아들인 탭이 저장 · 이탈
+    #   번호이동: 그 전에 다른 탭이 자기 판매(구매처 「… 자체」 100,000 — 앞 글자가 같아 판매 목록 조회에 함께 잡힘)를 먼저 확정해, F1의 220,000은 다음 번호로 옮겨져 확정됨
+    def R55(path,renum):
+        global a4,b4,c4
+        tag=f'R55-01 {path}{" 번호이동" if renum else ""} 구판'
+        U1();SYNC3();e0=pg4('ac-gv');bal0=e0.evaluate(BAL)-0;q0=e0.evaluate(QA,tag);own0=e0.evaluate(QA,tag+' 자체');e0.close()
+        L0=b4.evaluate(f"localStorage.getItem('{KEY}')")
+        STALE(a4,'sync');STALE(b4,'sync');STALE(c4,'sync')
+        OLDSELL(tag,220000);FJ1=b4.evaluate(f"localStorage.getItem('{KEY}')");OLDSELL(tag,440000);FJ2=b4.evaluate(f"localStorage.getItem('{KEY}')")
+        c4.evaluate(f"j=>Storage.prototype.setItem.call(localStorage,'{KEY}',j)",L0)   # 잠금 순서 제어: F1이 먼저 확정되도록 공용 사본을 판매 전으로
+        if renum:
+            GVF(a4,tag+' 자체',100000);a4.click(GVS);WAITOK(a4,"UI.pend()===0");a4.evaluate("UI.saveWait()");a4.wait_for_timeout(300)
+        a4.close()
+        c4.evaluate("o=>UI.__sync(JSON.parse(o))",FJ1);WAITOK(c4,"UI.pend()===0");c4.evaluate("UI.saveWait()");c4.wait_for_timeout(300)
+        mid=c4.evaluate(QA,tag);c4.close()
+        if path=='일반 저장':
+            sy=b4.evaluate("o=>UI.__sync(JSON.parse(o))",FJ2);WAITOK(b4,"UI.pend()===0");b4.evaluate("UI.saveWait()");b4.wait_for_timeout(300)
+        else:
+            h4=cx4.new_page();h4.goto(f'http://127.0.0.1:{PORT}/vela_master.json');HOLD(h4)
+            sy=b4.evaluate("o=>UI.__sync(JSON.parse(o))",FJ2);WAITOK(b4,"UI.pend()>0");b4.goto('about:blank');h4.wait_for_function(PN+">0",timeout=20000);RELEASE()
+            e4=pg4('ac-gv');WAITOK(e4,PN+"===0");e4.wait_for_timeout(500);e4.close()
+        f4=pg4('ac-gv');q=f4.evaluate(QA,tag);own=f4.evaluate(QA,tag+' 자체');bal1=f4.evaluate(BAL)-0;pn=f4.evaluate(PN);vr=f4.evaluate(VER)
+        for x in list(cx4.pages):x.close()
+        a4=pg4();b4=pg4();c4=pg4()
+        return sy,mid['amt'],[a for a in q['amt']],len(own['amt'])-len(own0['amt']),q['logs']-q0['logs'],bal1-bal0,pn,vr
+    for renum in (False,True):
+        for path in ('일반 저장','화면 사본 이탈 · 부팅 복구'):
+            r=R55(path,renum);exp=660000+(100000 if renum else 0);nl=2+(1 if renum else 0)
+            ok(r[0] is True and r[1]==([100000,220000] if renum else [220000]) and r[2]==([100000,220000,440000] if renum else [220000,440000]) and r[3]==(1 if renum else 0) and r[4]==nl and abs(abs(r[5])-exp)<1 and r[6]==0 and r[7],
+               f'R55-01 이전 판 탭의 판매 220,000(F1) 뒤 440,000 추가(F2) — 다른 탭이 F1{"을 다른 번호로" if renum else "만"} 먼저 확정 · {path}: 판매 두 건 · 처리 기록 {nl}건 · 전표 합계 {exp:,} · 남은 저장 0 '+json.dumps(r,ensure_ascii=False))
     for q in list(cx4.pages):q.close()
     cx4.close()
     # R41-05: 원래 창 저장이 1.5초를 넘어도 새 창 안내와 원래 창 이동이 맞음 / 새 창이 취소한 요청은 열지 않음
