@@ -110,15 +110,15 @@ function orgHqOf(nm){const d=(GS.depts||[]).find(x=>x.nm===nm);return d?(d.hq||d
 /* x = {dept, hq} 가 범위 안인지 */
 function orgIn(st,x){if(!st)return true;const dp=x.dept||'',hq=x.hq||orgHqOf(dp)||dp;if(st.dp)return dp===st.dp;if(st.hq&&hq!==st.hq)return false;if(st.ar&&orgArea(dp)!==st.ar)return false;return true;}
 /* 칩 줄 3개 — 사람 목록(rows: {dept,hq})으로 인원 수를 붙임. k = data 속성 이름(화면마다 다르게) */
-function orgPickHTML(st,rows,k){const D=(GS.depts||[]),cnt=f=>rows.filter(f).length,hqOf=x=>x.hq||orgHqOf(x.dept)||x.dept||'';
+function orgPickHTML(st,rows0,k,ex){const D=(GS.depts||[]),rows=ex?rows0.concat(Object.entries(ex).flatMap(([d,n])=>Array.from({length:n},()=>({dept:d,hq:orgHqOf(d)})))):rows0,cnt=f=>rows.filter(f).length,hqOf=x=>x.hq||orgHqOf(x.dept)||x.dept||'';   /* ex = {부서: 인원} — 목록에 아직 없는 인원(가상 승무원)도 칩 · 인원에 셈(W510-09) */
   const inAr=x=>!st.ar||orgArea(x.dept)===st.ar,H=[...new Set(rows.filter(inAr).map(hqOf).filter(Boolean))].sort((a,b)=>{const ia=D.findIndex(d=>d.nm===a),ib=D.findIndex(d=>d.nm===b);return (ia<0?999:ia)-(ib<0?999:ib);});
-  const ix=n=>{const i=D.findIndex(d=>d.nm===n);return i<0?999:i;},P=st.hq?[...new Set(rows.filter(x=>inAr(x)&&hqOf(x)===st.hq).map(x=>x.dept).filter(Boolean))].sort((a,b)=>(a===st.hq?-1:b===st.hq?1:ix(a)-ix(b))):[];
+  const hq1=st.hq||(H.length===1?H[0]:''),ix=n=>{const i=D.findIndex(d=>d.nm===n);return i<0?999:i;},P=hq1?[...new Set(rows.filter(x=>inAr(x)&&hqOf(x)===hq1).map(x=>x.dept).filter(Boolean))].sort((a,b)=>(a===hq1?-1:b===hq1?1:ix(a)-ix(b))):[];   /* 본부가 하나면 부서 칩을 바로(W510-09) */
   const chip=(t,v,l,n,on)=>`<button type="button" class="wkpick sm" data-${k}="${t}" data-v="${esc(v)}" aria-pressed="${on}">${esc(l)}${n!=null?` <small>${n}</small>`:''}</button>`;
   return `<div class="orgpick"><div class="wkchips">${[['','전체'],['dom','국내'],['ovs','해외']].map(([v,l])=>chip('ar',v,l,cnt(x=>!v||orgArea(x.dept)===v),(st.ar||'')===v)).join('')}</div>
     ${H.length>1||st.hq?`<div class="wkchips">${chip('hq','','본부 전체',null,!st.hq)}${H.map(h=>chip('hq',h,h,cnt(x=>inAr(x)&&hqOf(x)===h),st.hq===h)).join('')}</div>`:''}
     ${P.length?`<div class="wkchips">${chip('dp','','부서 전체',null,!st.dp)}${P.map(d=>chip('dp',d,d,cnt(x=>x.dept===d),st.dp===d)).join('')}</div>`:''}</div>`;}
 /* 칩을 누르면 st를 고치고 true */
-function orgPickSet(st,t,v){if(t==='ar'){st.ar=v;st.hq='';st.dp='';}else if(t==='hq'){st.hq=v;st.dp='';}else if(t==='dp')st.dp=v;else return false;return true;}
+function orgPickSet(st,t,v){if(t==='dp'&&v&&!st.hq)st.hq=orgHqOf(v);if(t==='ar'){st.ar=v;st.hq='';st.dp='';}else if(t==='hq'){st.hq=v;st.dp='';}else if(t==='dp')st.dp=v;else return false;return true;}
 const OGC=['#3b5b8c','#3f7a6e','#5f5a8f','#8a6a3d','#4a6f8a','#7a5566','#5b7347','#6b7280'];   // 3.46.0: 차분한 본부 색(점 · 가는 선에만 씀)
 const ogPeople=()=>GS.users.filter(u=>!u.bot||GS.demo);
 const ogIsPl=u=>/파트장|part\s*lead/i.test(u.ttl||'');

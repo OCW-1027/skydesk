@@ -71,4 +71,43 @@ const lv = sq.prepare(`SELECT * FROM wk_duties WHERE uid=? AND kind='lv' AND src
 [st, j] = await call(MK, 'POST', 'admin/forms', { id: 'f_leave', nm: '휴가 신청', spec: Object.assign({}, JSON.parse(sq.prepare(`SELECT spec FROM apv_forms WHERE id='f_leave'`).get().spec), { self: { k: 'kind', v: ['없는 값'] } }) }); ck(st === 400 && /본인 전결/.test(j.err || ''), '본인 전결 값은 그 칸의 값만', j);
 sq.prepare(`UPDATE apv_forms SET spec=json_remove(json_remove(spec, '$.recvDef'), '$.self') WHERE id IN ('f_leave','f_exp')`).run(); sq.prepare(`UPDATE apv_forms SET spec=json_set(spec, '$.recvDef', json('["총무팀"]')) WHERE id='f_buy'`).run(); sq.prepare(`UPDATE meta SET v='25' WHERE k='ver'`).run(); T.G.ok = 0; await get('cfg');
 { const sp = id => JSON.parse(sq.prepare(`SELECT spec FROM apv_forms WHERE id=?`).get(id).spec); ck(sp('f_exp').recvDef?.[0] === '재무팀' && sp('f_leave').self?.v?.[0] === '경조 휴가' && sp('f_buy').recvDef?.[0] === '총무팀', '판 26 올리기: 기존 양식에 기본값을 넣되 관리자가 정한 값은 그대로', [sp('f_exp').recvDef, sp('f_buy').recvDef]); }
+/* ══ W510 고침(3.51.1) ══ */
+{ const mx = n1(`SELECT MAX(CAST(eno AS INTEGER)) n FROM hr_emp WHERE eno<>'' AND eno NOT GLOB '*[^0-9]*'`), nx = new Date(Date.now() + 9 * 3600e3).getUTCFullYear() + 1;
+  [st, j] = await call(MK, 'POST', 'hr/join', { nm: '내년 입사', dept: '인사팀', join_d: `${nx}-02-01`, ttl: '사원' }); ck(st === 200 && +j.eno === mx + 1, 'W510-06 입사 연도가 바뀌어도 사번은 최댓값+1', [mx, j.eno]); }
+[st, j] = await call(MK, 'POST', 'hr/moves', { uid: fo, d: ymd(60), kind: 'leave', chg: { ltype: 'sick', d2: ymd(60) } }); ck(st === 400 && /복직 예정일/.test(j.err || ''), 'W510-07 복직 예정일이 휴직일과 같으면 거절', [st, j]);
+[st, j] = await call(MK, 'POST', 'crew/pool', { rows: [{ job: 'cc', rank: 'CC', base: 'ICN', n: 40, types: [] }, { job: 'fc', rank: 'FO', base: 'ICN', n: 4, types: ['A321'] }] }); ck(st === 200 && j.n === 44, '가상 승무원 44명', j);
+{ const tk = sq.prepare(`SELECT id FROM users WHERE nm='탁예나'`).get().id, w = sq.prepare(`SELECT * FROM wk_duties WHERE id='wd_t1'`).get();
+  if (w) { const ins = sq.prepare(`INSERT INTO wk_duties(id, uid, kind, s, e, days, src, ref, st, ym, note, by_uid, t, u) VALUES(?, ?, 'lv', ?, ?, 1, 'apv', ?, 'done', '2099-01', '연차', 'sys', 1, 1)`); sq.exec('BEGIN'); for (let i = 0; i < 5100; i++) ins.run('wd_x' + i, MK.id, Date.now() + 400 * 864e5 + i * 60e3, Date.now() + 400 * 864e5 + i * 60e3 + 30e3, 'doc_x' + i); sq.exec('COMMIT');
+    sq.prepare(`DELETE FROM wk_duties WHERE id='wd_t1'`).run(); sq.prepare(`INSERT INTO wk_duties(id, uid, kind, s, e, days, src, ref, st, ym, note, by_uid, t, u) VALUES('wd_t1', ?, 'lv', ?, ?, 1, 'apv', 'doc_t1', 'done', '2099-01', '경조 휴가', 'sys', 1, 1)`).run(tk, w.s, w.e);
+    const [s9, j9] = await get('crew/hrconf'); ck(s9 === 200 && j9.rows.some(x => x.uid === tk && /휴가/.test(x.why)), 'W510-01 휴가가 5,000건을 넘어도 뒤쪽 휴가의 근무 충돌이 보임', j9.rows.filter(x => x.uid === tk));
+    const [s8, j8] = await get('crew/people'); const p8 = (j8.rows || []).find(x => x.uid === tk); ck(p8 && p8.away.some(a => /경조 휴가/.test(a[2])), 'W510-01 명부의 휴가 표시도 끝까지', p8 && p8.away);
+    sq.prepare(`DELETE FROM wk_duties WHERE id LIKE 'wd_x%'`).run();
+    const D1 = await mkUser('dsc', '객실1 스케줄 담당', '객실승무1팀'), D2 = await mkUser('dso', '영업 스케줄 담당', '영업기획팀');
+    for (const [D, i] of [[D1, 1], [D2, 2]]) sq.prepare(`INSERT INTO acl(id, sys, lvl, wk, who, scope, depts, by_uid, ok_uid, t, u) VALUES(?, 'crew', 3, 'u', ?, 'dept', '', ?, '', 1, 1)`).run('acl_t' + i, D.id, MK.id);
+    const [a1, b1] = await call(D1, 'GET', 'crew/hrconf'), [a2, b2] = await call(D2, 'GET', 'crew/hrconf');
+    ck(a1 === 200 && b1.rows.some(x => x.uid === tk), 'W510-02 부서 담당자에게 소속 승무원의 휴가 충돌이 보임', [a1, (b1.rows || []).length]);
+    ck(a2 !== 200 || !b2.rows.some(x => x.uid === tk), 'W510-02 다른 부서 담당자에게는 안 보임', [a2, (b2.rows || []).length]); }
+  else ck(false, 'wd_t1 없음'); }
+{ const hm = await mkUser('hrd', '인사팀 담당', '인사팀'), so = await mkUser('hro', '영업 인사 담당', '영업기획팀');
+  sq.prepare(`DELETE FROM acl WHERE sys='hr' AND wk IN ('u','d','h')`).run();
+  sq.prepare(`INSERT INTO acl(id, sys, lvl, wk, who, scope, depts, by_uid, ok_uid, t, u) VALUES('acl_h1', 'hr', 3, 'd', '인사팀', 'all', '', ?, '', 1, 1)`).run(MK.id);
+  sq.prepare(`INSERT INTO acl(id, sys, lvl, wk, who, scope, depts, by_uid, ok_uid, t, u) VALUES('acl_h2', 'hr', 3, 'u', ?, 'dept', '', ?, '', 1, 1)`).run(so.id, MK.id);
+  [st, j] = await call(EV, 'POST', 'apv/line', { form: 'f_leave', body: { kind: '경조 휴가', from: ymd(50), to: ymd(50) } }); const R5 = (j.steps[0] || {}).uids || [], hrM = sq.prepare(`SELECT id FROM users WHERE dept='인사팀' AND del=0`).all().map(x => x.id);
+  ck(st === 200 && j.self === 1 && R5.some(x => hrM.includes(x)) && !R5.includes(so.id), 'W510-05 부서 단위로 받은 인사 담당은 참조, 다른 부서만 맡은 개인은 빠짐', { R5, so: so.id, hm: hm.id }); }
+{ const pd = '객실승무1팀', tot = n1(`SELECT COUNT(*) n FROM users u JOIN hr_emp e ON e.uid=u.id WHERE u.del=0 AND u.demo=2 AND u.dept=?`, pd), one = sq.prepare(`SELECT nm FROM users WHERE demo=2 AND dept=? AND del=0 LIMIT 1`).get(pd);
+  [st, j] = await get('hr/list?pool=' + encodeURIComponent(pd)); ck(st === 200 && j.pool === 1 && j.total === tot && j.rows.length === tot && j.more === 0, 'W510-10 부서 가상 명부: 전체 건수 · 다음 쪽', [j.total, tot, (j.rows || []).length, j.more]);
+  [st, j] = await get('hr/list?pool=' + encodeURIComponent(pd) + '&q=' + encodeURIComponent(one.nm)); ck(st === 200 && j.rows.length >= 1 && j.rows.every(x => x.nm.includes(one.nm)), 'W510-10 이름 검색은 서버에서', j.rows && j.rows.length);
+  [st, j] = await get('hr/list?pool=' + encodeURIComponent(pd) + '&off=' + tot); ck(st === 200 && j.rows.length === 0 && j.more === 0, 'W510-10 쪽 넘김(off)', j); }
+{ const sp = await mkUser('sup', '객실 지원 직원', '객실승무2팀'), c9 = await mkUser('c9', '기내서비스 승무원', '인사팀');
+  sq.prepare(`UPDATE users SET hq='객실본부' WHERE id IN (?, ?)`).run(sp.id, c9.id); sq.prepare(`UPDATE users SET dept='객실서비스팀' WHERE id=?`).run(c9.id);
+  sq.prepare(`INSERT INTO hr_emp(uid, eno, job, st, u) VALUES(?, 'R0092', 'gen', 'on', 1) ON CONFLICT(uid) DO UPDATE SET job='gen'`).run(sp.id); sq.prepare(`INSERT INTO hr_emp(uid, eno, job, st, u) VALUES(?, 'R0093', 'cc', 'on', 1) ON CONFLICT(uid) DO UPDATE SET job='cc', st='on'`).run(c9.id);
+  [st, j] = await call(EV, 'GET', 'crew/mates'); const M = (j.rows || []).map(x => x.id);
+  ck(st === 200 && M.includes(c9.id) && !M.includes(sp.id) && !M.includes(EV.id), 'W510-11 근무 양도 상대 = 같은 본부의 실제 객실승무원(부서명과 관계없이) · 지원직 제외', { st, n: M.length, c9: M.includes(c9.id), sp: M.includes(sp.id) }); }
+/* W510-03 · 04: 판 25 → 26 이전 */
+{ sq.prepare(`DELETE FROM depts WHERE nm IN ('객실승무3팀', '객실본부')`).run(); sq.prepare(`UPDATE meta SET v='25' WHERE k='ver'`).run(); T.G.ok = 0; T.G.retry = 0; await get('crew/people');
+  const dp = sq.prepare(`SELECT del FROM depts WHERE nm='객실승무3팀'`).get(), orph = n1(`SELECT COUNT(*) n FROM users u WHERE u.demo=2 AND u.del=0 AND u.dept<>'' AND NOT EXISTS (SELECT 1 FROM depts d WHERE d.nm=u.dept AND d.del=0)`);
+  ck(dp && dp.del === 0 && orph === 0 && sq.prepare(`SELECT v FROM meta WHERE k='ver'`).get().v === '26', 'W510-03 옮긴 가상 승무원의 팀 · 객실본부가 조직표에 생김(소속 없는 인원 0)', { dp, orph });
+  const vic = sq.prepare(`SELECT id, dept FROM users WHERE demo=2 AND del=0 LIMIT 1`).get(); sq.prepare(`UPDATE users SET dept='유령팀' WHERE id=?`).run(vic.id); sq.prepare(`UPDATE meta SET v='25' WHERE k='ver'`).run(); T.G.ok = 0; T.G.retry = 0;
+  await get('crew/people'); ck(sq.prepare(`SELECT v FROM meta WHERE k='ver'`).get().v === '25', 'W510-04 필수 이전이 덜 되면 판 번호를 올리지 않음(다음 요청에서 다시)');
+  sq.prepare(`UPDATE users SET dept=? WHERE id=?`).run(vic.dept, vic.id); T.G.ok = 0; await get('crew/people'); ck(sq.prepare(`SELECT v FROM meta WHERE k='ver'`).get().v === '26', 'W510-04 고쳐지면 다음 요청에서 판 26'); }
 console.log(`\n== gapi_hr2: ${BAD.length ? 'FAIL ' + BAD.length : '모두 통과 ' + OKN}`, BAD); if (BAD.length) process.exit(1);

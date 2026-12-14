@@ -28,7 +28,7 @@ async def main():
                 chk(r['sw']<=r['iw'] and not r['wrap'],f'{tag}: 가로 스크롤 없음 · 단추 글자 줄바꿈 없음',r)
             A=await open_as(cka,1440,900,'acl');await A.wait_for_function("window.__gadm===true",timeout=30000);await A.evaluate("go('acl')");await A.wait_for_function("document.querySelector('#acMain .acbase')",timeout=30000)
             r=await A.evaluate("({tab:!!document.querySelector('#tabs [data-tab=acl]:not([hidden])'),side:[...document.querySelectorAll('#acSide .gwnav button span')].map(x=>x.textContent),bars:document.querySelectorAll('.acbar').length})")
-            chk(r['tab'] and '그룹웨어' in r['side'] and '사람별 실제 권한' in r['side'] and r['bars']>=4,'권한 관리: 관리자에게만 탭 · 시스템 12개 · 사람별 보기 · 미리 보기(본부별 막대)',r)
+            chk(r['tab'] and '그룹웨어' in r['side'] and '직원별 권한 현황' in r['side'] and r['bars']>=4,'권한 관리: 관리자에게만 탭 · 시스템 12개 · 사람별 보기 · 미리 보기(본부별 막대)',r)
             await A.click('#acSide [data-v="doc"]');await A.wait_for_timeout(300);await A.click('#acBl [data-v="2"]');await A.click('#acBs [data-v="all"]');await A.click('[data-ac="base"]');await A.click('#cfmOk');await A.wait_for_timeout(1500)
             p=await A.evaluate("[...document.querySelectorAll('.acbt i')].map(x=>x.title)");chk(any(t.startswith('조회') for t in p),'전사원 기본 「조회(전사)」 저장 → 미리 보기에 조회 인원 표시',p[:6])
             await A.click('[data-ac="add"][data-v="h"]');await A.wait_for_selector('#acTg');await A.click('#acTg [data-v="운항본부"]');await A.click('#acLv [data-v="3"]');await A.click('#acSc [data-v="hq"]');await A.click('[data-acd="go"]');await A.wait_for_timeout(1500)

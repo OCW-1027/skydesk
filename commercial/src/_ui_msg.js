@@ -207,9 +207,24 @@ const msgReal=()=>!!(DB.adm&&DB.adm.on&&Object.values(DB.adm.users||{}).filter(x
 /* ── 대화상자 ── */
 function msgDlg(t,html,wire){$('mgDt').textContent=t;$('mgDc').innerHTML=html;$('mgDlg').hidden=false;if(wire)wire($('mgDc'));}
 function msgDlgX(){$('mgDlg').hidden=true;}
-function msgPick(P,me,sel,multi){const D={};P.filter(p=>p.id!==me.id).forEach(p=>(D[p.dept]=D[p.dept]||[]).push(p));
-  return `<input class="mgpq" type="search" placeholder="이름 · 부서 검색"><div class="mgpick">${Object.keys(D).sort((a,b)=>a.localeCompare(b,'ko')).map(d=>`<div class="mgpd">${esc(d)}</div>`+D[d].map(p=>`<label class="mgpp" data-s="${esc((p.nm+' '+p.dept+' '+p.ttl).toLowerCase())}"><input type="${multi?'checkbox':'radio'}" name="mgpk" value="${esc(p.id)}"${sel.includes(p.id)?' checked':''}>${msgAv(p,p.id)}<span><b>${esc(p.nm)}</b> <small>${esc([p.ttl,p.stn].filter(Boolean).join(' · '))}</small></span></label>`).join('')).join('')}</div>`;}
-function msgPickWire(el){const q=el.querySelector('.mgpq');if(q)q.addEventListener('input',()=>{const v=q.value.trim().toLowerCase();el.querySelectorAll('.mgpp').forEach(x=>x.hidden=!!v&&!x.dataset.s.includes(v));el.querySelectorAll('.mgpd').forEach(d=>{let n=d.nextElementSibling,any=false;while(n&&n.classList.contains('mgpp')){if(!n.hidden)any=true;n=n.nextElementSibling;}d.hidden=!any;});});}
+/* 사람 고르기(3.51.1 다시 디자인 — 사장님 12/14 「이쁘지 않다」): 검색 · 고른 사람 칩 · 부서 묶음(인원 · 모두 선택) · 이름+직책 줄 · 오른쪽 둥근 고름 표시.
+   어느 창에 들어가도 모양이 같도록 입력 상자 공통 규칙(.rqfld input 등)의 영향을 받지 않게 .mgpw 안에서 따로 정함. 쓰는 곳: 메시지 채널 · 1:1 · 초대, 권한 개인 추가, 계약 · 설문 · 게시판 대상 */
+function msgPick(P,me,sel,multi){const D={};P.filter(p=>p.id!==me.id).forEach(p=>(D[p.dept||'소속 없음']=D[p.dept||'소속 없음']||[]).push(p));
+  return `<div class="mgpw${multi?' multi':''}"><div class="mgpsrch">${gwIc('search')}<input class="mgpq" type="search" placeholder="이름 · 부서 · 직책 검색" aria-label="사람 검색"></div>
+    ${multi?`<div class="mgpsel"><span class="mgpn">고른 사람 <b>0</b>명</span><div class="mgpchips"></div><button type="button" class="mgpclr" hidden>모두 해제</button></div>`:''}
+    <div class="mgpick">${Object.keys(D).sort((a,b)=>a.localeCompare(b,'ko')).map(d=>`<div class="mgpd"><span>${esc(d)}</span><small>${D[d].length}명</small>${multi?`<button type="button" class="mgpall">모두 선택</button>`:''}</div>`+D[d].map(p=>`<label class="mgpp" data-s="${esc((p.nm+' '+p.dept+' '+p.ttl).toLowerCase())}" data-nm="${esc(p.nm)}"><input type="${multi?'checkbox':'radio'}" name="mgpk" value="${esc(p.id)}"${sel.includes(p.id)?' checked':''}>${msgAv(p,p.id)}<span class="mgpt"><b>${esc(p.nm)}</b><small>${esc([p.ttl,p.stn].filter(Boolean).join(' · '))}</small></span></label>`).join('')).join('')}<p class="mgpnone" hidden>찾는 사람이 없습니다.</p></div></div>`;}
+function msgPickWire(el){const w=el.querySelector('.mgpw')||el,q=w.querySelector('.mgpq'),rows=()=>[...w.querySelectorAll('.mgpp')];
+  const grp=d=>{const r=[];let n=d.nextElementSibling;while(n&&n.classList.contains('mgpp')){r.push(n);n=n.nextElementSibling;}return r;};
+  const sync=()=>{rows().forEach(x=>x.classList.toggle('on',x.querySelector('input').checked));
+    w.querySelectorAll('.mgpd').forEach(d=>{const r=grp(d).filter(x=>!x.hidden),b=d.querySelector('.mgpall');if(b)b.textContent=r.length&&r.every(x=>x.classList.contains('on'))?'모두 해제':'모두 선택';});
+    const S=w.querySelector('.mgpsel');if(!S)return;const on=rows().filter(x=>x.classList.contains('on'));S.querySelector('.mgpn b').textContent=on.length;S.querySelector('.mgpclr').hidden=!on.length;
+    S.querySelector('.mgpchips').innerHTML=on.slice(0,30).map(x=>`<button type="button" class="mgpc" data-id="${esc(x.querySelector('input').value)}" aria-label="${esc(x.dataset.nm)} 빼기">${esc(x.dataset.nm)}<i aria-hidden="true">×</i></button>`).join('')+(on.length>30?`<small>외 ${on.length-30}명</small>`:'');};
+  if(q)q.addEventListener('input',()=>{const v=q.value.trim().toLowerCase();rows().forEach(x=>x.hidden=!!v&&!x.dataset.s.includes(v));let any=false;w.querySelectorAll('.mgpd').forEach(d=>{const s=grp(d).some(x=>!x.hidden);d.hidden=!s;if(s)any=true;});const n=w.querySelector('.mgpnone');if(n)n.hidden=any;sync();});
+  w.addEventListener('change',e=>{if(e.target.name==='mgpk')sync();});
+  w.addEventListener('click',e=>{const a=e.target.closest('.mgpall');if(a){const r=grp(a.closest('.mgpd')).filter(x=>!x.hidden),on=!r.every(x=>x.classList.contains('on'));r.forEach(x=>{x.querySelector('input').checked=on;});sync();return;}
+    const c=e.target.closest('.mgpc');if(c){const i=w.querySelector(`input[name=mgpk][value="${CSS.escape(c.dataset.id)}"]`);if(i)i.checked=false;sync();return;}
+    if(e.target.closest('.mgpclr')){rows().forEach(x=>{x.querySelector('input').checked=false;});sync();}});
+  sync();}
 function msgNewDlg(){const P=msgPeople(),me=msgMe(P);
   msgDlg('채널 만들기',`<label class="fld"><span>채널 이름</span><input id="mgNm" maxlength="40" placeholder="예: 동계-성수기-대응"></label><label class="fld"><span>설명(선택)</span><input id="mgTp" maxlength="80"></label>
     <div class="seg" id="mgKd"><button data-v="pub" aria-pressed="true">공개 — 누구나 참여</button><button data-v="priv" aria-pressed="false">초대한 사람만</button></div><h4>함께할 사람</h4>${msgPick(P,me,[],1)}<div class="mgdf"><span class="msg" id="mgDm"></span><button class="btn pri" id="mgMk">만들기</button></div>`,el=>{msgPickWire(el);

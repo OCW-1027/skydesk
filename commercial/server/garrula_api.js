@@ -119,6 +119,7 @@ function DOC_SEED_SQL() { return [['ds_rule', '사규', 'rule', 0], ['ds_manual'
 const ALTER = [`ALTER TABLE depts ADD COLUMN area TEXT DEFAULT ''`,   // 판 26: 국내(dom) · 해외(ovs) — 비면 소속 공항으로 판단
   `UPDATE users SET dept=CASE WHEN EXISTS (SELECT 1 FROM cr_crew c WHERE c.uid=users.id AND c.types LIKE '%A33%') THEN '운항승무2팀' ELSE '운항승무1팀' END, hq='운항본부', part=CASE WHEN (SELECT rnk FROM cr_crew c WHERE c.uid=users.id)='CAP' THEN '기장파트' ELSE '부기장파트' END WHERE demo=2 AND dept='운항승무팀'`,
   `UPDATE users SET dept='객실승무' || (1 + rowid % 4) || '팀', hq='객실본부', part=(1 + (rowid / 4) % 2) || '파트' WHERE demo=2 AND dept='객실승무팀'`,   // 판 26: 예전에 만든 가상 승무원을 새 팀 · 파트로
+  `INSERT INTO depts(nm, hq, head, ord, demo, del, u, area) SELECT column1, column2, '', column3, 1, 0, 0, 'dom' FROM (VALUES ('객실본부', '객실본부', 900), ('운항승무1팀', '운항본부', 901), ('운항승무2팀', '운항본부', 902), ('객실승무1팀', '객실본부', 903), ('객실승무2팀', '객실본부', 904), ('객실승무3팀', '객실본부', 905), ('객실승무4팀', '객실본부', 906)) WHERE EXISTS (SELECT 1 FROM users WHERE demo=2 AND del=0 AND dept IN ('운항승무1팀','운항승무2팀','객실승무1팀','객실승무2팀','객실승무3팀','객실승무4팀')) ON CONFLICT(nm) DO UPDATE SET del=0 WHERE depts.demo=1`,   // W510-03: 옮긴 가상 승무원의 새 팀 · 객실본부가 조직표에 있게(실제 조직이 쓰는 같은 이름은 그대로)
 `ALTER TABLE apv_docs ADD COLUMN sec TEXT DEFAULT 'line'`, `ALTER TABLE apv_docs ADD COLUMN keep INTEGER DEFAULT 5`, `ALTER TABLE apv_docs ADD COLUMN jeon INTEGER DEFAULT 0`, `ALTER TABLE apv_docs ADD COLUMN extra TEXT DEFAULT ''`, `ALTER TABLE depts ADD COLUMN code TEXT DEFAULT ''`,   // 판 12: 보안 등급 · 보존 연한 · 전결 여부 · 수신/관련 문서 · 부서 약호
   `ALTER TABLE wk_duties ADD COLUMN pos TEXT DEFAULT ''`, `ALTER TABLE wk_duties ADD COLUMN ack_t INTEGER DEFAULT 0`, `ALTER TABLE wk_duties ADD COLUMN ovr TEXT DEFAULT ''`,   // 판 11: 자리 · 수령 확인 시각 · 규정을 넘긴 사유
   `ALTER TABLE users ADD COLUMN mk INTEGER DEFAULT 0`,   // 판 8: 메이커(제작사 계정)
@@ -185,6 +186,11 @@ async function schema(db) {
     await db.batch(SCHEMA.concat(SCHEMA7, SCHEMA8, SCHEMA9, SCHEMA10, SCHEMA11, SCHEMA12, SCHEMA13, SCHEMA14, SCHEMA15, SCHEMA16, SCHEMA17, SCHEMA17B).map(s => db.prepare(s)));
     for (const a of ALTER) { try { await db.prepare(a).run(); } catch (e) { } }   // 이미 있으면 건너뜀
     for (const a of APV26_SQL()) { try { await db.prepare(a).run(); } catch (e) { } }
+    /* W510-04: 판 26 필수 항목이 실제로 들어갔는지 확인한 뒤에만 판 번호를 기록(실패하면 다음 요청에서 다시) */
+    let ok26 = true; try { await db.prepare(`SELECT area FROM depts LIMIT 1`).all(); } catch (e) { ok26 = false; }
+    if (ok26 && (!v || +v.v < 26)) { try { const fl = await db.prepare(`SELECT json_extract(spec, '$.self') AS sf, json_extract(spec, '$.recvDef') AS rd FROM apv_forms WHERE id='f_leave' AND json_valid(spec)`).first(); if (fl && (fl.sf == null || fl.rd == null)) ok26 = false;
+      const orphan = await db.prepare(`SELECT COUNT(*) AS n FROM users u WHERE u.demo=2 AND u.del=0 AND u.dept<>'' AND NOT EXISTS (SELECT 1 FROM depts d WHERE d.nm=u.dept AND d.del=0) AND EXISTS (SELECT 1 FROM depts WHERE demo=1 AND del=0)`).first(); if (orphan && orphan.n) ok26 = false; } catch (e) { ok26 = false; } }
+    if (!ok26 && (G.retry = (G.retry || 0) + 1) <= 3) return;   // 같은 서버 한 벌에서 세 번까지 다시 시도 — 그래도 안 되면 판을 기록하고 진행(요청마다 표 만들기를 되풀이하지 않게)
     await db.batch([
       db.prepare(`INSERT INTO meta(k, v) VALUES('ipsalt', ?) ON CONFLICT(k) DO NOTHING`).bind(hex(rnd(16))),
       db.prepare(`INSERT INTO meta(k, v) VALUES('cv', ?) ON CONFLICT(k) DO NOTHING`).bind(String(now())),
@@ -1185,7 +1191,10 @@ async function apvPeople(db) { const m = new Map(); ((await db.prepare(`SELECT i
 async function apvSelfRefs(R, P, D) {   // 판 26: 본인 전결 참조 — 소속 팀장 · 같은 파트의 파트장 · 인사 담당(인사 권한 3 이상, 없으면 인사팀장)
   const u = R.me, out = [], add = id => { if (id && id !== u.id && P.has(id) && !P.get(id).inv && !out.includes(id)) out.push(id); }, row = D[u.dept];
   if (row) add(row.head); if (u.part) ((await R.db.prepare(`SELECT id FROM users WHERE del=0 AND dept=? AND part=? AND ttl LIKE '%파트장%' LIMIT 3`).bind(u.dept || '', u.part).all()).results || []).forEach(x => add(x.id));
-  const hr = ((await R.db.prepare(`SELECT a.who FROM acl a JOIN users x ON x.id=a.who AND x.del=0 WHERE a.sys='hr' AND a.lvl>=3 AND a.wk='u' ORDER BY a.who LIMIT 3`).all()).results || []).map(x => x.who).filter(id => P.has(id) && !P.get(id).inv);
+  /* W510-05: 인사 권한 3 이상을 개인 · 부서 · 본부로 받은 사람을 모두 모은 뒤, 그 사람의 실제 권한 범위에 기안자가 드는지 확인(인사팀 소속 먼저, 최대 3명) */
+  const AR = (await R.db.prepare(`SELECT wk, who FROM acl WHERE sys='hr' AND lvl>=3 AND wk IN ('u','d','h') AND who<>''`).all()).results || [], cand = new Map();
+  for (const a of AR) { const q = a.wk === 'u' ? `SELECT * FROM users WHERE id=? AND del=0 AND bot=0` : a.wk === 'd' ? `SELECT * FROM users WHERE dept=? AND del=0 AND bot=0 LIMIT 50` : `SELECT * FROM users WHERE hq=? AND del=0 AND bot=0 LIMIT 50`; ((await R.db.prepare(q).bind(a.who).all()).results || []).forEach(x => cand.set(x.id, x)); }
+  const hr = []; for (const x of [...cand.values()].sort((a, b) => (/^인사/.test(b.dept || '') ? 1 : 0) - (/^인사/.test(a.dept || '') ? 1 : 0) || (a.ct || 0) - (b.ct || 0)).slice(0, 40)) { if (x.id === u.id || !P.has(x.id) || P.get(x.id).inv) continue; if (aclCan(await aclOf(R.db, x, 'hr'), x, 3, u)) hr.push(x.id); if (hr.length >= 3) break; }
   if (hr.length) hr.forEach(add); else for (const nm of Object.keys(D)) if (/^인사/.test(nm)) add(D[nm].head);
   return out.slice(0, 10);
 }
@@ -1865,7 +1874,10 @@ async function hrApi(R) {
   }
   if (p[1] === 'list' && m === 'GET') {   // 볼 수 있는 사람만 돌려줌(전체를 받아 화면에서 가리지 않음)
     const all = (await db.prepare(`SELECT u.id, u.nm, u.dept, u.hq, u.part, u.ttl, u.stn, e.eno, e.join_d, e.etype, e.job, e.grade, e.base, e.st FROM users u LEFT JOIN hr_emp e ON e.uid=u.id WHERE u.del=0 AND (u.bot=0 OR u.demo=1) ORDER BY u.dept, u.nm`).all()).results || [];
-    { const pd = orgNm(str(R.url.searchParams.get('pool'), 40)); if (pd) all.push(...(((await db.prepare(`SELECT u.id, u.nm, u.dept, u.hq, u.part, u.ttl, u.stn, e.eno, e.join_d, e.etype, e.job, e.grade, e.base, e.st FROM users u JOIN hr_emp e ON e.uid=u.id WHERE u.del=0 AND u.demo=2 AND u.dept=? ORDER BY u.part, e.eno LIMIT 600`).bind(pd).all()).results) || [])); }   // 3.51.0: 가상 승무원은 팀을 고를 때만
+    { const sp = R.url.searchParams, pd = orgNm(str(sp.get('pool'), 40));   // W510-10: 가상 승무원은 부서를 고를 때만 · 그 부서만 · 쪽 단위(600명) · 이름/사번 검색은 서버에서 전체 대상
+      if (pd) { const off = Math.max(0, Math.min(1e6, parseInt(sp.get('off'), 10) || 0)), qq = str(sp.get('q'), 40), W2 = `u.del=0 AND u.demo=2 AND u.dept=?${qq ? ` AND (u.nm LIKE ? OR e.eno LIKE ?)` : ''}`, B2 = qq ? [pd, '%' + qq + '%', '%' + qq + '%'] : [pd];
+        const rows = ((await db.prepare(`SELECT u.id, u.nm, u.dept, u.hq, u.part, u.ttl, u.stn, e.eno, e.join_d, e.etype, e.job, e.grade, e.base, e.st FROM users u JOIN hr_emp e ON e.uid=u.id WHERE ${W2} ORDER BY u.part, e.eno, u.id LIMIT 600 OFFSET ?`).bind(...B2, off).all()).results) || [], tot = (await db.prepare(`SELECT COUNT(*) AS n FROM users u JOIN hr_emp e ON e.uid=u.id WHERE ${W2}`).bind(...B2).first()).n;
+        const vis = rows.filter(x => aclCan(G0, u, 2, x)); return J({ ok: true, pool: 1, total: vis.length === rows.length ? tot : vis.length + off, off, more: vis.length === rows.length && off + rows.length < tot ? 1 : 0, rows: vis.map(x => ({ uid: x.id, nm: x.nm, dept: x.dept || '', hq: x.hq || '', part: x.part || '', ttl: x.ttl || '', stn: x.stn || '', eno: x.eno || '', join_d: x.join_d || '', etype: x.etype || '', job: x.job || 'gen', grade: x.grade || '', base: x.base || '', st: x.st || 'on', pool: 1 })) }); } }
     return J({ ok: true, rows: all.filter(x => aclCan(G0, u, x.id === u.id ? 1 : 2, x)).map(x => ({ uid: x.id, nm: x.nm, dept: x.dept || '', hq: x.hq || '', part: x.part || '', ttl: x.ttl || '', stn: x.stn || '', eno: x.eno || '', join_d: x.join_d || '', etype: x.etype || '', job: x.job || 'gen', grade: x.grade || '', base: x.base || '', st: x.st || 'on' })) });
   }
   if (p[1] === 'emp' && m === 'POST') {   // 인사 카드의 고정 항목(사번 · 입사일 · 고용 형태) — hr 3. 소속 · 직급 등은 발령으로
@@ -1883,7 +1895,7 @@ async function hrApi(R) {
     const dr = await db.prepare(`SELECT nm, hq FROM depts WHERE nm=? AND del=0`).bind(dept).first(); if (!dr) return E('부서를 찾을 수 없습니다. 조직도에 있는 부서를 입력해 주세요.');
     if (!aclCan(G0, u, 3, { id: '', dept: dr.nm, hq: dr.hq })) return E('이 부서의 입사를 등록할 권한이 없습니다.', 403);
     let eno = str(b.eno, 20); if (eno) { if (await db.prepare(`SELECT 1 AS x FROM hr_emp WHERE eno=?`).bind(eno).first()) return E('이미 쓰는 사번입니다.'); }
-    else { const r = await db.prepare(`SELECT MAX(CAST(eno AS INTEGER)) AS n FROM hr_emp WHERE eno<>'' AND eno NOT GLOB '*[^0-9]*'`).first(), y = +jd.slice(0, 4); eno = String(r && r.n ? Math.max(r.n + 1, y * 1000 + 1) : y * 1000 + 1); }
+    else { const r = await db.prepare(`SELECT MAX(CAST(eno AS INTEGER)) AS n FROM hr_emp WHERE eno<>'' AND eno NOT GLOB '*[^0-9]*'`).first(), y = +jd.slice(0, 4); eno = String(r && r.n ? r.n + 1 : y * 1000 + 1); }   // W510-06: 숫자 사번이 있으면 이어서, 없을 때만 입사 연도×1000+1
     let rank = '', types = []; if (job === 'fc' || job === 'cc') { rank = str(b.rank, 4); if (!CR_RANK[job].includes(rank)) return E('승무원 등급을 골라 주세요.'); types = Array.isArray(b.types) ? [...new Set(b.types.map(y => str(y, 6).toUpperCase()).filter(y => /^[A-Z0-9]{2,6}$/.test(y)))].slice(0, 10) : []; if (job === 'fc' && !types.length) return E('운항승무원은 기종 자격을 한 가지 이상 입력해 주세요.'); }
     const lid = await nextLid(db), tmp = tmpPw(), P = await setPw(tmp), id = rid('u'), t = now(), ttl = str(b.ttl, 30), part = orgNm(str(b.part, 40)), base = str(b.base, 4).toUpperCase(), stn = stnsOf({ stn: str(b.stn, 40) }).join(',');
     const st = [db.prepare(`INSERT INTO users(id, lid, nm, dept, hq, part, ttl, stn, role, pw_salt, pw_hash, pw_iter, must_change, ct, u) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,1,?,?)`).bind(id, lid, nm, dr.nm, dr.hq || '', part, ttl, stn, role, P.salt, P.hash, P.iter, t, t),
@@ -1904,7 +1916,8 @@ async function hrApi(R) {
     const c = await hrChg(db, kind, b.chg); if (typeof c === 'string') return E(c);
     /* 이미 반영된 더 뒤 날짜의 발령이 있으면, 앞 날짜 발령을 지금 반영해 최신 값을 덮지 않게 막음(정정은 지금 값 자체를 고치는 것이라 예외) */
     if (kind === 'disc' && c.d2 && c.d2 < d) return E('정직이 끝나는 날은 시작일과 같거나 뒤여야 합니다.');
-    if ((kind === 'disp' || kind === 'leave') && c.d2 && c.d2 < d) return E(kind === 'disp' ? '파견 종료일은 시작일과 같거나 뒤여야 합니다.' : '복직 예정일은 휴직일 뒤여야 합니다.');
+    if (kind === 'disp' && c.d2 && c.d2 < d) return E('파견 종료일은 시작일과 같거나 뒤여야 합니다.');
+    if (kind === 'leave' && c.d2 && c.d2 <= d) return E('복직 예정일은 휴직일 뒤여야 합니다.');   // W510-07
     if (kind !== 'fix' && kind !== 'disc' && kind !== 'disp') { const later = await db.prepare(`SELECT d FROM hr_moves WHERE uid=? AND applied=1 AND d>? ORDER BY d DESC LIMIT 1`).bind(x.id, d).first(); if (later) return E(`${later.d}자로 이미 반영된 발령이 있습니다. 그보다 앞 날짜의 내용은 「정정」으로 업로드해 주세요.`, 409); }
     const id = rid('mv'), t = now();
     await db.prepare(`INSERT INTO hr_moves(id, uid, d, kind, chg, note, doc, by_uid, applied, t) VALUES(?,?,?,?,?,?,?,?,0,?)`).bind(id, x.id, d, kind, JSON.stringify(c), str(b.note, 200), str(b.doc, 40), u.id, t).run();
@@ -2257,7 +2270,9 @@ async function crAway(db, uids, tz) {
   /* 판 26: 결재가 끝난 휴가(경조 휴가 · 연차 · 병가 …)도 그 기간은 배정하지 않음 — 이미 잡힌 근무는 「편성 필요 → 인사 · 휴가 변동」으로 */
   const t0 = now() - 2 * 864e5;
   for (let i = 0; i < (ids ? ids.length : 1); i += 80) { const part = ids ? ids.slice(i, i + 80) : null, IN = part ? `uid IN (${part.map(() => '?').join(',')})` : W;
-    ((await db.prepare(`SELECT uid, s, e, note FROM wk_duties WHERE ${IN} AND kind='lv' AND st<>'cancel' AND e>? ORDER BY uid, s LIMIT 5000`).bind(...(part || []), t0).all()).results || []).forEach(r => { const L = M.get(r.uid) || M.set(r.uid, []).get(r.uid); L.push({ s: r.s, e: r.e, why: `휴가(${r.note || '휴가'})`, lv: 1 }); }); }
+    for (let last = 0, g = 0; g < 400; g++) {   // W510-01: 건수 제한 없이 끝까지(행 번호 순으로 5,000건씩)
+      const rows = (await db.prepare(`SELECT rowid AS r, uid, s, e, note FROM wk_duties WHERE ${IN} AND kind='lv' AND st<>'cancel' AND e>? AND rowid>? ORDER BY rowid LIMIT 5000`).bind(...(part || []), t0, last).all()).results || [];
+      rows.forEach(r => { const L = M.get(r.uid) || M.set(r.uid, []).get(r.uid); L.push({ s: r.s, e: r.e, why: `휴가(${r.note || '휴가'})`, lv: 1 }); }); if (rows.length < 5000) break; last = rows[rows.length - 1].r; } }
   return M;
 }
 const crAwayHit = (A, s, e) => (A || []).find(a => a.e > s && a.s < e) || null;
@@ -2354,11 +2369,17 @@ async function crewApi(R) {
   /* ── 승무원 명부: 등급 · 기종 ── */
   if (p[1] === 'people' && m === 'GET') { const AWp = top >= 2 ? await crAway(db, null, await coTz(db)) : new Map(), lim = t - 40 * 864e5; return J({ ok: true, rows: (await crPeople(db)).filter(x => aclCan(GC, u, x.id === u.id ? 1 : 2, x)).map(x => { const o = crP(x), A = (AWp.get(x.id) || []).filter(a => a.e > lim); if (A.length) o.away = A.map(a => [a.s, a.e, a.why]); return o; }) }); }   // 3.49.0: 근무할 수 없는 기간(인사 변동) · 보직자 한도
   /* 3.49.0 인사 변동과 겹친 근무: 입사 전 · 휴직 · 퇴직 · 정직 기간에 남아 있는 작성 중 · 확정 배정(앞으로의 근무만) — 편성 필요 화면에서 교체 */
+  if (p[1] === 'mates' && m === 'GET') {   // W510-11: 근무 양도 상대 — 나와 같은 직군(운항 · 객실) 승무원 명부 가운데 같은 본부(본부가 없으면 같은 부서), 로그인할 수 있는 사람만
+    const me = await db.prepare(`SELECT e.job, x.dept, x.hq FROM hr_emp e JOIN users x ON x.id=e.uid WHERE e.uid=?`).bind(u.id).first(); if (!me || !['fc', 'cc'].includes(me.job)) return J({ ok: true, rows: [] });
+    const qq = str(q.get('q'), 20), scope = me.hq ? `x.hq=?` : `x.dept=?`;
+    const rows = (await db.prepare(`SELECT x.id, x.nm, x.dept, x.ttl FROM users x JOIN hr_emp e ON e.uid=x.id AND e.job=? AND e.st='on' WHERE x.id<>? AND x.del=0 AND (x.bot=0 OR x.demo=1) AND ${scope}${qq ? ' AND x.nm LIKE ?' : ''} ORDER BY x.dept, x.nm LIMIT 40`).bind(me.job, u.id, me.hq || me.dept || '', ...(qq ? ['%' + qq + '%'] : [])).all()).results || [];
+    return J({ ok: true, rows });
+  }
   if (p[1] === 'hrconf' && m === 'GET') {
     if (top < 2) return NF(); const AWa = await crAway(db, null, tz), U = [...AWa.keys()].filter(id => AWa.get(id).some(a => a.e > t)), out = [];
     for (let i = 0; i < U.length && out.length < 300; i += 80) { const part = U.slice(i, i + 80);
-      for (const r of (await db.prepare(`SELECT w.id, w.uid, w.s, w.e, w.st, w.pos, w.ref, w.note, x.nm FROM wk_duties w JOIN users x ON x.id=w.uid WHERE w.uid IN (${part.map(() => '?').join(',')}) AND w.src='crew' AND w.ref<>'' AND w.st IN ('plan','pub') AND w.e>? ORDER BY w.s LIMIT 2000`).bind(...part, t).all()).results || []) {
-        const a = crAwayHit(AWa.get(r.uid), r.s, r.e); if (a && aclCan(GC, u, 2, { id: r.uid })) out.push({ id: r.id, uid: r.uid, nm: r.nm, pair: r.ref, code: r.note, pos: r.pos, s: r.s, e: r.e, st: r.st, why: a.why }); } }
+      for (const r of (await db.prepare(`SELECT w.id, w.uid, w.s, w.e, w.st, w.pos, w.ref, w.note, x.nm, x.dept, x.hq FROM wk_duties w JOIN users x ON x.id=w.uid WHERE w.uid IN (${part.map(() => '?').join(',')}) AND w.src='crew' AND w.ref<>'' AND w.st IN ('plan','pub') AND w.e>? ORDER BY w.s LIMIT 2000`).bind(...part, t).all()).results || []) {
+        const a = crAwayHit(AWa.get(r.uid), r.s, r.e); if (a && aclCan(GC, u, 2, { id: r.uid, dept: r.dept || '', hq: r.hq || '' })) out.push({ id: r.id, uid: r.uid, nm: r.nm, pair: r.ref, code: r.note, pos: r.pos, s: r.s, e: r.e, st: r.st, why: a.why }); } }
     return J({ ok: true, rows: out.sort((a, c) => a.s - c.s).slice(0, 300) });
   }
   if (p[1] === 'people' && m === 'POST') {

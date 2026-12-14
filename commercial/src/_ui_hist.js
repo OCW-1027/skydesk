@@ -1,0 +1,59 @@
+/* ══════════ 3.51.1 화면 안 이동도 「뒤로」 기록에(사장님 12/14 — 승무원 스케줄 안에서 뒤로 누르면 바차트로 가 버림) ══════════
+   화면(페이지) 이동은 histPush가 기록하고, 화면 안의 메뉴 · 상세 · 등록 화면 이동은 여기서 기록한다.
+   SUBV[화면] = { get(): 지금 화면 안 위치를 나타내는 글(같으면 같은 위치), set(글): 그 위치로 되돌림 }.
+   클릭 뒤 위치 글이 바뀌면 방문 기록을 한 칸 남긴다(sv). 뒤로 · 앞으로로 그 칸에 오면 set으로 되돌린다.
+   새 화면을 만들면 여기에 한 줄 넣고, tests/shot168.py(뒤로 점검)에 그 화면을 넣는다. */
+const SUBID={};
+const subJ=o=>JSON.stringify(o);
+const SUBV={
+  crw:{get:()=>subJ({v:CW.view,sel:CW.view==='pd'?CW.sel:'',d0:CW.view==='pd'?CW.d0:0,give:CW.view==='give'?CW.give:''}),
+    set:s=>{const o=JSON.parse(s);CW.view=o.v;if(o.v==='pd'){CW.sel=o.sel;CW.d0=o.d0;}if(o.v==='give')CW.give=o.give;CW.cand=null;CW.pos='';cwLoad();}},
+  hrm:{get:()=>subJ({sel:HM.sel||'',join:!HM.sel&&!!HM.jn}),
+    set:s=>{const o=JSON.parse(s);if(o.join){HM.jiss=null;hmJoin();return;}if(o.sel){HM.mv=null;hmCard(o.sel);return;}HM.sel='';HM.jn=null;const c=$('hmCard');if(c)c.innerHTML='<div class="gwempty"><p>왼쪽에서 직원을 선택하면 인사 카드와 발령을 관리할 수 있습니다.</p></div>';document.querySelectorAll('#hmRows .hmrow').forEach(b=>b.classList.remove('sel'));}},
+  pay:{get:()=>subJ({v:PY.view,id:PY.view==='run'?SUBID.pay||'':''}),
+    set:s=>{const o=JSON.parse(s);if(o.v==='run'&&o.id){pyRun(o.id);return;}PY.view=o.v;PY.cur=null;pyLoad();}},
+  trn:{get:()=>subJ({v:TN.view,pu:TN.view==='pc'?TN.pu:'',c:TN.course||''}),
+    set:s=>{const o=JSON.parse(s);TN.view=o.v;TN.pu=o.pu;TN.course=o.c;tnLoad();}},
+  cert:{get:()=>subJ({v:CE.view,id:CE.view==='doc'?SUBID.cert||'':''}),
+    set:s=>{const o=JSON.parse(s);if(o.v==='doc'&&o.id){ceDoc(o.id);return;}CE.view=o.v;CE.cur=null;ceLoad();}},
+  bd:{get:()=>subJ({sel:BD.sel,v:BD.view,id:BD.view==='post'?SUBID.bd||'':''}),
+    set:s=>{const o=JSON.parse(s);BD.sel=o.sel;if(o.v==='post'&&o.id){bdPost(o.id);return;}BD.view=o.v==='edit'||o.v==='post'?'list':o.v;BD.post=null;BD.ed=null;bdLoad();}},
+  sv:{get:()=>subJ({b:SY.box,v:SY.view,id:SY.view==='doc'||SY.view==='res'?SUBID.sv||'':''}),
+    set:s=>{const o=JSON.parse(s);SY.box=o.b;if(o.v==='doc'&&o.id){syDoc(o.id);return;}SY.view=o.v==='edit'||o.v==='res'?'list':o.v;SY.cur=null;SY.ed=null;syLoad();}},
+  ct:{get:()=>subJ({b:CT.box,v:CT.view,id:CT.view==='doc'?SUBID.ct||'':''}),
+    set:s=>{const o=JSON.parse(s);CT.box=o.b;if(o.v==='doc'&&o.id){ctDoc(o.id);return;}CT.view=o.v==='edit'?'list':o.v;CT.doc=null;CT.ed=null;ctLoad();}},
+  rs:{get:()=>subJ({v:RS.view,sel:RS.sel||''}),
+    set:s=>{const o=JSON.parse(s);RS.view=o.v;RS.sel=o.sel;rsLoad();}},
+  gd:{get:()=>subJ({sp:GD.sp||'',sel:GD.sel&&(gdWide()||($('gdPvM')&&!$('mgDlg').hidden))?GD.sel:''}),
+   
+    set:s=>{const o=JSON.parse(s);GD.sp=o.sp;const sel=o.sel;GD.sel='';Promise.resolve(gdLoad()).then(()=>{if(sel)gdPage(sel);});}},
+  wk:{get:()=>subJ({b:GW.box,sel:GW.sel&&(gwWide()||($('gwPvM')&&!$('mgDlg').hidden))?GW.sel:''}),   // 휴대폰은 문서를 창으로 보여 줌 — 창이 닫혀 있으면 목록 위치
+   
+    set:s=>{const o=JSON.parse(s);GW.box=o.b;GW.sel='';GW.doc=null;try{gwSideSync();}catch(e){}Promise.resolve(gwLoad()).then(()=>{if(o.sel)gwDoc(o.sel);});}},
+  rq:{get:()=>subJ({f:RQ.form&&RQ.st?RQ.form:''}),
+    set:s=>{const o=JSON.parse(s);if(o.f){rqStart(o.f);return;}RQ.form='';RQ.st=null;rqPick();}},
+  fm:{get:()=>subJ({v:FM.view,id:FM.view==='edit'&&FM.ed?FM.ed.id||'new':''}),
+    set:s=>{const o=JSON.parse(s);if(o.v==='edit'){const f=(FM.rows||[]).find(x=>x.id===o.id);fmEdit(f||null);return;}FM.view='list';FM.ed=null;fmDraw();}},
+  acl:{get:()=>subJ({sys:AC.sys,v:AC.view,u:AC.uid||''}),
+    set:s=>{const o=JSON.parse(s);AC.sys=o.sys;AC.view=o.v;AC.uid=o.u;acDraw();}},
+  og:{get:()=>subJ({sel:OG.sel||''}),
+    set:s=>{const o=JSON.parse(s);if(o.sel)ogFocus(o.sel,'');else{OG.sel='';OG.hot='';ogList();}}}
+};
+/* 상세를 여는 함수가 받은 번호를 기억(화면 상태에는 번호가 남지 않는 곳) */
+{const w=(f,pg)=>function(id){SUBID[pg]=id;return f.apply(this,arguments);};
+  pyRun=w(pyRun,'pay');ceDoc=w(ceDoc,'cert');bdPost=w(bdPost,'bd');syDoc=w(syDoc,'sv');ctDoc=w(ctDoc,'ct');}
+/* 기록 칸들(번호 → 칸) — 화면 안 「목록」 단추로 바로 앞 칸과 같은 위치가 되면 새 칸을 쌓지 않고 뒤로 간 것으로 침 */
+const HLOG={};
+/* 화면에 막 들어왔을 때: 불러오기가 끝난 뒤의 위치로 그 칸을 고쳐 둠(새 칸을 쌓지 않음) */
+function histSubFix(i){try{const c=history.state||{};if(!c.sd||c.i!==i||c.ov)return;const a=SUBV[c.pg];if(!a||c.pg!==curPage())return;const sv=a.get();if(c.sv===sv)return;const st=Object.assign({},c,{sv});history.replaceState(st,'');HIST.cur=st;HLOG[st.i]=st;}catch(e){}}
+function histSubTick(pg0){if(!HIST.on||HIST.pop)return;try{if(ovOpen(1).some(e=>!(e.id==='mgDlg'&&e.querySelector('.gwpvm'))))return;   /* 창(확인 · 인쇄 · 입력 창 등)이 떠 있으면 기록을 건드리지 않음 — 뒤로가 그 창을 닫아 버리지 않게(휴대폰 문서 창만 예외) */
+  const pg=curPage(),a=SUBV[pg];if(!a||pg!==pg0)return;const sv=a.get(),c=history.state||{};if(!c.sd||c.root||c.pg!==pg||c.ov)return;
+    if(c.sv==null){const st=Object.assign({},c,{sv});history.replaceState(st,'');HIST.cur=st;HLOG[st.i]=st;return;}if(c.sv===sv)return;
+    const p=c.prv!=null?HLOG[c.prv]:null;if(p&&p.pg===pg&&!p.ov&&p.sv===sv){history.back();return;}
+    const st={sd:1,pg,ov:'',sv,i:++HIST.n,prv:c.i};history.pushState(st,'');HIST.cur=st;HLOG[st.i]=st;}catch(e){}}
+/* 클릭 바로 뒤와 불러오기가 끝날 즈음 한 번 더 살핌(상세는 불러온 뒤에 위치가 정해지는 곳이 있음). 다른 화면으로 가는 클릭은 histPush가 맡음 */
+document.addEventListener('click',e=>{if(!HIST.on||HIST.pop||!e.target.closest('section.page,#mgDlg'))return;const pg0=curPage();setTimeout(()=>histSubTick(pg0),0);setTimeout(()=>histSubTick(pg0),900);},true);
+/* 뒤로 · 앞으로로 온 기록의 화면 안 위치로 되돌림 — ui.js의 popstate가 화면을 맞춘 뒤 부름 */
+function histSubRestore(s){try{const a=SUBV[s.pg];if(!a||s.sv==null||s.pg!==curPage())return;if(a.get()!==s.sv)a.set(s.sv);}catch(e){console.error(e);}}
+/* ui.js(바깥)의 histPush · popstate가 쓰도록 내보냄(이 파일은 블록 안에 들어감) */
+Object.assign(window,{SUBV,HLOG,histSubFix,histSubRestore,histSubTick,__curPage:()=>curPage()});

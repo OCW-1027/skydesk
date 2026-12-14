@@ -2,7 +2,7 @@
    승무원: 내 스케줄(앞으로 5주 · 지난 1주, 스케줄 확인, 동승자, 누적 시간 · 확인 사항) · 근무 교환(근무 양도 · 받은 요청 수락/거절 · 보낸 요청 취소)
    스케줄 담당(crew 2 이상): 스케줄 계획(사람 × 날짜, 미배정 수) · 페어링(미배정 · 배정 후보 · 배정 · 배정 해제 · 확정) · 페어링 등록(crew 3) · 규정 점검 · 교환 승인
    규정 점검은 서버가 함(위반이면 409 + 사유). 규정을 넘긴 배정은 관리 권한(crew 4) + 사유. 시각은 회사 기준 시간대(설정 tz)로 표시 */
-const CW={view:'my',seq:0,cfg:null,d0:0,days:0,job:'',base:'',empty:0,pairs:null,people:null,my:null,chk:null,sw:null,sel:'',pos:'',cand:null,err:null,ed:null,open:'',give:null};
+const CW={mates:null,mq:null,mseq:0,view:'my',seq:0,cfg:null,d0:0,days:0,job:'',base:'',empty:0,pairs:null,people:null,my:null,chk:null,sw:null,sel:'',pos:'',cand:null,err:null,ed:null,open:'',give:null};
 const CW_K={flt:'비행',dh:'편승',gnd:'지상 근무',trn:'교육',asb:'공항 대기',hsb:'자택 대기'},CW_POS={CAP:'기장',FO:'부기장',PUR:'사무장',CC:'객실'},CW_PO=['CAP','FO','PUR','CC'];
 const CW_ST={plan:'작성 중',pub:'확정',done:'운항 완료',cancel:'취소'},CW_SW={req:'상대 수락 대기',acc:'승인 대기',ok:'승인',rej:'반려',cancel:'취소',void:'근무 변경으로 닫힘'},CW_WD=['일','월','화','수','목','금','토'];
 const cwH=3600e3,cwDy=864e5,cwTz=()=>((CW.cfg||{}).tz==null?9:CW.cfg.tz)*cwH,cwCan=k=>!!((CW.cfg||{}).can||{})[k];
@@ -59,9 +59,10 @@ function cwMy(el){$('cwTtl').textContent='내 스케줄';const M=CW.my||{rows:[]
   el.innerHTML=kp+fl+`<section class="mysec"><h4>근무(지난 1주 ~ 앞으로 5주)</h4>${rows||'<p class="msg">확정된 근무가 없습니다.</p>'}</section>`;}
 /* ── 근무 교환: 근무 양도 ── */
 function cwGive(el){const x=(CW.my&&CW.my.rows||[]).find(r=>r.id===CW.give);$('cwTtl').textContent='근무 교환';if(!x){CW.view='my';return cwMy(el);}const me=(GS.users||[]).find(u=>u.id===cwMe())||{},q=(CW.gq||'').trim();
-  const U=(GS.users||[]).filter(u=>u.id!==cwMe()&&u.id!=='sys'&&u.dept&&(u.dept===me.dept||(me.hq&&u.hq===me.hq&&/승무/.test(u.dept)))&&(!q||(u.nm||'').includes(q))).slice(0,40);   // 3.51.0: 승무원은 같은 본부(객실 1 ~ 4팀 등)까지
+  if(!CW.mates||CW.mq!==q){CW.mq=q;const k=++CW.mseq;gApi('GET','crew/mates'+(q?'?q='+gE(q):'')).then(r=>{if(k!==CW.mseq)return;CW.mates=r.ok?r.rows:[];if(CW.view==='give')cwGive($('cwMain'));});}
+  const U=(CW.mates||[]).filter(u=>!q||(u.nm||'').includes(q)).slice(0,40);   // W510-11: 서버의 승무원 명부(같은 직군 · 같은 본부) 기준
   el.innerHTML=`<div class="cwform"><section class="mysec"><h4>양도할 근무</h4><p><b>${esc(x.code)}</b> · ${cwDay(x.s)} ${cwHm(x.s)} ~ ${cwHm(x.e)} · ${CW_POS[x.me.pos]||x.me.pos}</p>${x.legs&&x.legs.length?`<p class="cwlegs">${cwLegs(x)}</p>`:''}</section>
-    <section class="mysec"><h4>받을 승무원(같은 본부)</h4><input class="cwq" id="cwGq" placeholder="승무원 이름 검색" value="${esc(CW.gq||'')}"><div class="wkchips cwppl">${U.map(u=>`<button class="wkpick sm" data-cw="gto" data-v="${esc(u.id)}" aria-pressed="${CW.gto===u.id}">${esc(u.nm)}</button>`).join('')||'<p class="msg">검색 결과가 없습니다.</p>'}</div></section>
+    <section class="mysec"><h4>받을 승무원(같은 본부 · 같은 직군)</h4><input class="cwq" id="cwGq" placeholder="승무원 이름 검색" value="${esc(CW.gq||'')}"><div class="wkchips cwppl">${U.map(u=>`<button class="wkpick sm" data-cw="gto" data-v="${esc(u.id)}" aria-pressed="${CW.gto===u.id}">${esc(u.nm)}</button>`).join('')||'<p class="msg">검색 결과가 없습니다.</p>'}</div></section>
     <section class="mysec"><h4>사유</h4><input id="cwGw" maxlength="120" placeholder="예: 가족 행사" value="${esc(CW.gw||'')}"></section>
     <p class="msg">상대가 수락하면 스케줄 담당이 규정을 다시 점검해 승인합니다. 승인 전까지는 내 근무 그대로입니다.</p><p class="msg apwarn" id="cwGm"></p>
     <div class="ctacts"><button class="btn" data-cw="v" data-v="my">취소</button><button class="btn pri" data-cw="gsend">요청</button></div></div>`;}
@@ -194,7 +195,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-cw]'
   if(k==='pair'){CW.back=['bd','pb'].includes(CW.view)?CW.view:'pl';CW.sel=id;CW.cand=null;CW.pos='';CW.view='pd';cwSide();cwDraw();return;}
   if(k==='ack'||k==='ackall'){const ids=k==='ack'?[id]:(CW.my.rows||[]).filter(x=>x.me.st!=='plan'&&!x.me.ack).map(x=>x.me.id);let n=0,err='';for(let i=0;i<ids.length;i+=90){const r=await gApi('POST','crew/ack',{ids:ids.slice(i,i+90)});if(!r.ok){err=r.err||'처리하지 못했습니다.';break;}n+=r.n;}   /* W472-08: 90건씩 나눠 보내고 건수 대조 */
     if(err||n<ids.length){noticeMsg(`${ids.length}건 가운데 ${n}건만 스케줄 확인되었습니다. ${err||'다시 눌러 주세요.'}`,1);cwLoad();return;}noticeMsg(`스케줄 확인되었습니다(${n}건).`);cwLoad();return;}
-  if(k==='give'){CW.give=id;CW.gto='';CW.gq='';CW.gw='';CW.view='give';cwGive($('cwMain'));return;}
+  if(k==='give'){CW.give=id;CW.gto='';CW.gq='';CW.gw='';CW.mates=null;CW.mq=null;CW.view='give';cwGive($('cwMain'));return;}
   if(k==='gto'){CW.gto=CW.gto===v?'':v;cwGive($('cwMain'));return;}
   if(k==='gsend'){const x=(CW.my.rows||[]).find(r=>r.id===CW.give);if(!CW.gto){$('cwGm').textContent='받을 사람을 선택해 주세요.';return;}const r=await gApi('POST','crew/swaps',{mine:x.me.id,to:CW.gto,why:CW.gw||''});
     if(!r.ok){$('cwGm').textContent=(r.err||'요청하지 못했습니다.')+(r.findings?' '+Object.values(r.findings).flat().filter(f=>f.sev==='v').map(f=>f.msg).join(' / '):'');return;}noticeMsg('근무 교환을 보냈습니다. 상대가 수락하면 스케줄 담당이 승인합니다.');CW.view='sw';cwLoad();return;}
