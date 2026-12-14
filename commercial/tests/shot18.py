@@ -28,7 +28,7 @@ async def main():
         # 슬롯 등급 보기
         await pg.click('#ntMode button[data-v="sl"]');await pg.wait_for_timeout(300);print('7 slot legend:',(await pg.inner_text('#ntLeg'))[:40])
         # 화면 권한
-        await pg.click('#teamBtn');await pg.click('#tmTab button[data-v="users"]');await pg.wait_for_timeout(200)
+        await pg.evaluate("go('chart')");await pg.click('#teamBtn');await pg.click('#tmTab button[data-v="users"]');await pg.wait_for_timeout(200)
         await pg.fill('#usNm','관리');await pg.click('#usSave');await pg.wait_for_timeout(300)
         await pg.fill('#usNm','일반');await pg.select_option('#usRole','E')
         for k in ['dash','net','sched','fleet','cfg']:await pg.uncheck(f'#usPg [data-pg="{k}"]')

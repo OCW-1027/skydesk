@@ -1,18 +1,19 @@
 /* ══════════ E-HR · 교육 관리대장(3.46.2) — 서버 trn/*(표 판 18) ══════════
    내 교육(대상 과정별 유효 · 임박 · 만료 · 미이수, 이수 기록, 외부 교육 신고) · 교육 관리대장(과정별 요약 → 과정을 고르면 사람별 상태, 여러 명 이수 등록, CSV 다운로드) ·
    확인 대기(본인 신고 확인 · 반려) · 과정 관리(관리자 · 전사 교육 담당). 가로 표가 넓어지지 않게 「과정 하나씩」 보는 방식 */
-const TN={view:'my',my:null,lg:null,course:'',hq:'',st:'',chk:new Set(),seq:0,ed:null};
+const TN={pu:'',pc:null,pfrom:'my',pq:'',view:'my',my:null,lg:null,course:'',hq:'',st:'',chk:new Set(),seq:0,ed:null};
 const TN_CAT={law:'법정 의무',safety:'안전 · 보안',job:'직무',qual:'자격 · 정기 훈련'},TN_ST={ok:'유효',soon:'만료 임박',exp:'만료',none:'미이수'};
 const tnPill=s=>`<span class="gwpill tn-${s}">${TN_ST[s]||s}</span>`,tnValid=m=>m?`${m}개월`:'기한 없음';
 const tnToday=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 async function tnOpen(){const side=$('tnSide');if(!side)return;if(!GS.on){side.hidden=true;$('tnMain').innerHTML=`<div class="gwempty"><p>${tx('gw.login')}</p></div>`;return;}side.hidden=false;tnLoad();}
 async function tnLoad(){const k=++TN.seq,v=TN.view;tnSide();$('tnMain').innerHTML=`<div class="gwempty">${tx('gw.load')}</div>`;
   const my=await gApi('GET','trn/my');if(k!==TN.seq)return;TN.my=my.ok?my:{req:[],recs:[],courses:[],can:{}};
+  if(v==='pc'){const r=await gApi('GET','trn/person/'+encodeURIComponent(TN.pu||GS.me.id));if(k!==TN.seq)return;TN.pc=r.ok?r:{err:r.err||'개인 교육대장을 불러오지 못했습니다.'};}
   if((v==='lg'||v==='pend')&&TN.my.can.ledger){const l=await gApi('GET','trn/ledger');if(k!==TN.seq)return;TN.lg=l.ok?l:null;}tnSide();tnDraw();}
 function tnSide(){const s=$('tnSide');if(!s)return;const c=(TN.my||{}).can||{},pn=TN.lg?TN.lg.pend.length:0;
-  const B=[['my','book','내 교육'],...(c.ledger?[['lg','folder','교육 관리대장']]:[]),...(c.edit?[['pend','inbox','확인 대기']]:[]),...(c.mgr?[['crs','pen','과정 관리']]:[])];
+  const B=[['my','book','내 교육'],['pc','doc','개인 교육대장'],...(c.ledger?[['lg','folder','교육 관리대장']]:[]),...(c.edit?[['pend','inbox','확인 대기']]:[]),...(c.mgr?[['crs','pen','과정 관리']]:[])];
   s.innerHTML=`<button class="btn pri gwnew" data-tn="self">${gwIc('plus')}<span>외부 교육 신고</span></button><nav class="gwnav">${B.map(([k,ic,nm])=>`<button data-tn="v" data-v="${k}" aria-current="${TN.view===k}">${gwIc(ic)}<span>${nm}</span>${k==='pend'&&pn?`<b class="gwcnt">${pn}</b>`:''}</button>`).join('')}</nav>`;}
-function tnDraw(){const el=$('tnMain'),v=TN.view;$('tnBar').innerHTML='';if(v==='my')return tnMy(el);if(v==='lg')return tnLg(el);if(v==='pend')return tnPend(el);if(v==='crs')return tnCrs(el);if(v==='self')return tnSelf(el);if(v==='ced')return tnCed(el);}
+function tnDraw(){const el=$('tnMain'),v=TN.view;$('tnBar').innerHTML='';if(v==='my')return tnMy(el);if(v==='lg')return tnLg(el);if(v==='pend')return tnPend(el);if(v==='crs')return tnCrs(el);if(v==='self')return tnSelf(el);if(v==='ced')return tnCed(el);if(v==='pc')return tnPc(el);}
 function tnMy(el){const M=TN.my;$('tnTtl').textContent='내 교육';const n=s=>M.req.filter(x=>x.st===s).length;
   el.innerHTML=`<div class="tnsum">${['ok','soon','exp','none'].map(s=>`<div class="tn-${s}"><small>${TN_ST[s]}</small><b>${n(s)}</b></div>`).join('')}</div>
     <section class="mysec"><h4>이수해야 할 교육 ${M.req.length}개</h4>${M.req.length?`<div class="gwrows">${M.req.map(c=>`<div class="gwrow"><div class="gwrb tnrow"><span class="gwrl">${tnPill(c.st)}</span><span class="gwrm"><b>${esc(c.nm)}</b><small>${TN_CAT[c.cat]||''} · 유효 ${tnValid(c.valid_m)}${c.law?' · '+esc(c.law):''}</small></span><span class="gwrr"><small>${c.d?'이수 '+esc(c.d):'이수 기록 없음'}</small><small>${c.exp?'만료 '+esc(c.exp):''}</small></span></div></div>`).join('')}</div>`:'<p class="msg">지정된 교육이 없습니다.</p>'}</section>
@@ -22,14 +23,15 @@ function tnLg(el){const L=TN.lg;$('tnTtl').textContent='교육 관리대장';if(
   const hq=`<div class="wkchips">${chip('hq','',TN.hq,'전체 본부')}${H.map(h=>chip('hq',h,TN.hq,h)).join('')}</div>`;
   if(!TN.course){const S=L.courses.map(c=>{const A=R.filter(r=>r.c[c.id]),n=s=>A.filter(r=>r.c[c.id].st===s).length;return {c,t:A.length,ok:n('ok'),soon:n('soon'),exp:n('exp'),none:n('none')};});
     $('tnBar').innerHTML=`<button class="btn sm" data-tn="csv">CSV 다운로드</button>`;
-    el.innerHTML=`${hq}<p class="msg">과정을 누르면 사람별 상태를 보고 여러 명의 이수를 한 번에 등록할 수 있습니다. 기준일 ${esc(L.td)} · 만료 임박 = 60일 이내.</p>
+    const pq=(TN.pq||'').trim(),PF=pq?L.rows.filter(r=>(r.nm||'').includes(pq)||(r.dept||'').includes(pq)).slice(0,20):[];
+    el.innerHTML=`<div class="tnfind"><input id="tnPq" placeholder="이름 · 부서로 개인 교육대장 찾기" value="${esc(TN.pq||'')}">${pq?`<div class="wkchips">${PF.map(r=>`<button class="wkpick sm" data-tn="pc" data-v="${esc(r.uid)}">${esc(r.nm)} · ${esc(r.dept)}</button>`).join('')||'<span class="msg">찾는 사람이 없습니다.</span>'}</div>`:''}</div>${hq}<p class="msg">과정을 누르면 사람별 상태를 보고 여러 명의 이수를 한 번에 등록할 수 있습니다. 기준일 ${esc(L.td)} · 만료 임박 = 60일 이내.</p>
       <table class="tntbl"><thead><tr><th>과정</th><th>대상</th><th>유효</th><th>만료 임박</th><th>만료</th><th>미이수</th><th>이수율</th></tr></thead><tbody>${S.map(x=>`<tr><td><button class="tnlink" data-tn="course" data-v="${esc(x.c.id)}"><b>${esc(x.c.nm)}</b><small>${TN_CAT[x.c.cat]||''} · ${tnValid(x.c.valid_m)}</small></button></td><td>${x.t}명</td><td>${x.ok}</td><td class="${x.soon?'w':''}">${x.soon}</td><td class="${x.exp?'e':''}">${x.exp}</td><td class="${x.none?'e':''}">${x.none}</td><td><span class="tnrate"><i style="width:${x.t?Math.round(x.ok/x.t*100):0}%"></i></span>${x.t?Math.round(x.ok/x.t*100):0}%</td></tr>`).join('')}</tbody></table>`;return;}
   const c=L.courses.find(x=>x.id===TN.course)||{},A=R.filter(r=>r.c[TN.course]&&(!TN.st||r.c[TN.course].st===TN.st)),ed=L.can.edit;[...TN.chk].forEach(id=>{if(!A.some(r=>r.uid===id))TN.chk.delete(id);});
   $('tnBar').innerHTML=`<button class="btn sm" data-tn="course" data-v="">과정 목록</button><button class="btn sm" data-tn="csv">CSV 다운로드</button>`;
   el.innerHTML=`<h3 class="tnh">${esc(c.nm||'')} <small class="msg">${TN_CAT[c.cat]||''} · 유효 ${tnValid(c.valid_m)}${c.law?' · '+esc(c.law):''}</small></h3>${hq}
     <div class="wkchips">${chip('st','',TN.st,'전체')}${['exp','none','soon','ok'].map(s=>chip('st',s,TN.st,TN_ST[s])).join('')}</div>
     ${ed?`<div class="tnbulk"><label class="chk"><input type="checkbox" id="tnAll"${TN.chk.size&&TN.chk.size===A.length?' checked':''}>전체 선택</label><label class="rqfld"><span class="rqlb">이수일</span><input type="date" id="tnD" value="${TN.bd||tnToday()}"></label><label class="rqfld"><span class="rqlb">시간</span><input id="tnH" inputmode="decimal" maxlength="5" value="${TN.bh!=null?esc(TN.bh):(c.hours||0)}"></label><button class="btn pri" data-tn="bulk" ${TN.chk.size?'':'disabled'}>선택 ${TN.chk.size}명 이수 등록</button></div>`:''}
-    <p class="msg">${A.length}명</p><div class="gwrows">${A.map(r=>{const x=r.c[TN.course];return `<div class="gwrow${ed?' ck':''}">${ed?`<label class="gwck"><input type="checkbox" data-tnck="${esc(r.uid)}"${TN.chk.has(r.uid)?' checked':''} aria-label="${esc(r.nm)}"></label>`:''}<div class="gwrb tnrow"><span class="gwrl">${tnPill(x.st)}</span><span class="gwrm"><b>${esc(r.nm)}</b><small>${esc(r.dept)} · ${esc(r.ttl)}</small></span><span class="gwrr"><small>${x.d?'이수 '+esc(x.d):'—'}</small><small>${x.exp?'만료 '+esc(x.exp):''}</small></span></div></div>`;}).join('')||'<p class="msg">해당하는 사람이 없습니다.</p>'}</div>`;}
+    <p class="msg">${A.length}명</p><div class="gwrows">${A.map(r=>{const x=r.c[TN.course];return `<div class="gwrow${ed?' ck':''}">${ed?`<label class="gwck"><input type="checkbox" data-tnck="${esc(r.uid)}"${TN.chk.has(r.uid)?' checked':''} aria-label="${esc(r.nm)}"></label>`:''}<div class="gwrb tnrow"><span class="gwrl">${tnPill(x.st)}</span><span class="gwrm"><button class="tnlink tnpl" data-tn="pc" data-v="${esc(r.uid)}" title="개인 교육대장"><b>${esc(r.nm)}</b></button><small>${esc(r.dept)} · ${esc(r.ttl)}</small></span><span class="gwrr"><small>${x.d?'이수 '+esc(x.d):'—'}</small><small>${x.exp?'만료 '+esc(x.exp):''}</small></span></div></div>`;}).join('')||'<p class="msg">해당하는 사람이 없습니다.</p>'}</div>`;}
 function tnPend(el){const L=TN.lg;$('tnTtl').textContent='확인 대기';const P=L?L.pend:[],cn=id=>((L&&L.courses.find(c=>c.id===id))||{}).nm||'';
   el.innerHTML=P.length?`<p class="msg">직원이 직접 신고한 외부 교육 이수 기록입니다. 수료증 등을 확인한 뒤 처리해 주십시오.</p><div class="gwrows">${P.map(r=>`<div class="gwrow"><div class="gwrb tnrow"><span class="gwrm"><b>${esc((apvU(r.uid)||{}).nm||'')} · ${esc(cn(r.course))}</b><small>이수일 ${esc(r.d)} · ${r.hours}시간${r.note?' · '+esc(r.note):''}</small></span><span class="tnact"><button class="btn sm pri" data-tn="pok" data-id="${esc(r.id)}">확인</button><button class="btn sm warn" data-tn="prej" data-id="${esc(r.id)}">반려</button></span></div></div>`).join('')}</div>`:'<div class="gwempty"><p>확인할 신고가 없습니다.</p></div>';}
 function tnSelf(el){$('tnTtl').textContent='외부 교육 신고';const C=TN.my.courses;TN.sc=TN.sc||(C[0]||{}).id;
@@ -54,7 +56,7 @@ document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.
   if(t.id==='tnAll'){const L=TN.lg;tnKeepBulk();if(t.checked)L.rows.filter(r=>(!TN.hq||r.hq===TN.hq)&&r.c[TN.course]&&(!TN.st||r.c[TN.course].st===TN.st)).forEach(r=>TN.chk.add(r.uid));else TN.chk.clear();tnDraw();}});
 function tnKeepBulk(){if($('tnD')){TN.bd=$('tnD').value;TN.bh=$('tnH').value;}}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-tn]');if(!b||!b.closest('#pTrn'))return;const k=b.dataset.tn,v=b.dataset.v;
-  if(k==='v'){TN.view=v;TN.ed=null;if(v==='lg'||v==='pend')tnLoad();else{tnSide();tnDraw();}return;}if(k==='self'){TN.view='self';tnSide();tnDraw();return;}
+  if(k==='v'){TN.view=v;TN.ed=null;if(v==='pc'){TN.pu='';TN.pfrom='my';tnLoad();}else if(v==='lg'||v==='pend')tnLoad();else{tnSide();tnDraw();}return;}if(k==='self'){TN.view='self';tnSide();tnDraw();return;}
   if(k==='hq'){TN.hq=v;TN.chk.clear();tnDraw();return;}if(k==='st'){TN.st=v;TN.chk.clear();tnDraw();return;}if(k==='course'){TN.bh=null;TN.course=v;TN.st='';TN.chk.clear();tnDraw();return;}if(k==='csv'){tnCsv();return;}
   if(k==='bulk'){const d=$('tnD').value,h=$('tnH').value;if(!await ask(`선택한 ${TN.chk.size}명의 이수를 ${d}자로 등록하시겠습니까?`))return;const r=await gApi('POST','trn/recs',{course:TN.course,d,hours:+h||0,uids:[...TN.chk]});if(!r.ok){noticeMsg(r.err||'등록하지 못했습니다.',1);return;}noticeMsg(`${r.n}명의 이수를 등록했습니다.`);TN.chk.clear();tnLoad();return;}
   if(k==='pok'||k==='prej'){const r=await gApi('POST',`trn/recs/${gE(b.dataset.id)}/${k==='pok'?'ok':'rej'}`,{});if(!r.ok){noticeMsg(r.err||'처리하지 못했습니다.',1);return;}noticeMsg(k==='pok'?'확인했습니다. 이수 기록에 반영됩니다.':'반려했습니다.');tnLoad();return;}
@@ -66,3 +68,32 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-tn]'
   if(k==='open'){const on=v==='1';if(on===!!TN.my.can.open)return;const r=await gApi('POST','trn/open',{on});if(!r.ok){noticeMsg(r.err||'저장하지 못했습니다.',1);return;}TN.my.can.open=r.open;TN.my.can.ledger=r.open||TN.my.can.edit||TN.my.can.ledger;tnSide();tnDraw();return;}
   if(k==='csave'){tnCKeep();const E=TN.ed;if(!E.nm){$('tnCm').textContent='과정 이름을 입력해 주세요.';return;}const r=await gApi('POST','trn/courses',{id:E.id,nm:E.nm,cat:E.cat,valid_m:E.valid_m,tgt:E.tgt,hours:+E.hours||0,law:E.law,prov:E.prov,ord:E.ord||0});if(!r.ok){$('tnCm').textContent=r.err||'저장하지 못했습니다.';return;}noticeMsg('과정을 저장했습니다.');TN.ed=null;TN.view='crs';tnLoad();return;}});
 window.__tn={TN,tnOpen};   // 시험용
+
+/* ── 3.47.0 개인 교육대장(감사 대비 한 사람 한 장 · 한/영 병기 · 인쇄 · PDF · 확인 코드) ── */
+const TN_STE={ok:'Valid',soon:'Expiring',exp:'Expired',none:'Not completed'},TN_CATE={law:'Statutory',safety:'Safety · Security',job:'Job',qual:'Qualification · Recurrent'},TN_JOBE={gen:'General',fc:'Flight crew',cc:'Cabin crew',mx:'Maintenance',gs:'Ground service',oc:'Operations control'};
+function tnPaper(D){const P=D.person,dt=new Date(D.at),ts=`${D.td} ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}`,bl=(k,e)=>`${k}<small>${e}</small>`;
+  return `<div class="tnpaper"><h2>개인 교육대장 <small>Individual Training Record</small></h2>
+    <table class="tnpinfo"><tr><th>${bl('성명','Name')}</th><td>${esc(P.nm)}</td><th>${bl('사번','Employee No.')}</th><td>${esc(P.eno||'—')}</td></tr>
+      <tr><th>${bl('소속','Department')}</th><td>${esc([P.hq,P.dept].filter(Boolean).join(' · '))}</td><th>${bl('직위','Title')}</th><td>${esc(P.ttl||'—')}</td></tr>
+      <tr><th>${bl('직군','Job group')}</th><td>${esc((MY_JOB||{})[P.job]||P.job)} <small>${TN_JOBE[P.job]||''}</small></td><th>${bl('입사일','Date joined')}</th><td>${esc(P.join_d||'—')}</td></tr></table>
+    <h3>과정별 현황 <small>Training status by course</small></h3>
+    <table class="tnptbl"><thead><tr><th>${bl('과정','Course')}</th><th>${bl('구분','Category')}</th><th>${bl('유효 기간','Validity')}</th><th>${bl('최근 이수','Last completed')}</th><th>${bl('만료일','Expiry')}</th><th>${bl('상태','Status')}</th></tr></thead>
+      <tbody>${D.req.map(c=>`<tr class="tnp-${c.st}"><td>${esc(c.nm)}${c.law?`<small>${esc(c.law)}</small>`:''}</td><td>${TN_CAT[c.cat]||''}<small>${TN_CATE[c.cat]||''}</small></td><td>${c.valid_m?c.valid_m+'개월':'—'}<small>${c.valid_m?c.valid_m+' months':'No expiry'}</small></td><td>${esc(c.d||'—')}</td><td>${esc(c.exp||'—')}</td><td><b>${TN_ST[c.st]}</b><small>${TN_STE[c.st]}</small></td></tr>`).join('')||`<tr><td colspan="6">대상 과정이 없습니다. <small>No required courses</small></td></tr>`}</tbody></table>
+    <h3>이수 이력 <small>Training history</small></h3>
+    <table class="tnptbl"><thead><tr><th>${bl('이수일','Date')}</th><th>${bl('과정','Course')}</th><th>${bl('시간','Hours')}</th><th>${bl('결과','Result')}</th><th>${bl('만료일','Expiry')}</th><th>${bl('확인','Verified')}</th></tr></thead>
+      <tbody>${D.recs.map(r=>`<tr><td>${esc(r.d)}</td><td>${esc(r.cnm)}${r.note?`<small>${esc(r.note)}</small>`:''}</td><td>${r.hours}</td><td>${r.res==='pass'?'이수<small>Pass</small>':'미달<small>Fail</small>'}</td><td>${esc(r.exp||'—')}</td><td>${r.st==='ok'?'확인<small>Verified</small>':r.st==='req'?'확인 대기<small>Pending</small>':'반려<small>Rejected</small>'}</td></tr>`).join('')||`<tr><td colspan="6">이수 기록이 없습니다. <small>No records</small></td></tr>`}</tbody></table>
+    <p class="tnpfoot">출력 일시 Issued ${esc(ts)} · 확인 코드 Verification code <b>${esc(D.code)}</b> · 출력 뒤 기록이 바뀌면 확인 코드가 달라집니다(SkyDesk Works → 인사 → 교육 → 개인 교육대장 → 출력본 확인).</p></div>`;}
+function tnPc(el){const D=TN.pc;$('tnTtl').textContent='개인 교육대장';
+  $('tnBar').innerHTML=`${TN.pfrom==='lg'?`<button class="btn sm" data-tn="v" data-v="lg">교육 관리대장</button>`:''}${D&&D.person?`<button class="btn sm pri" data-tn="pprint">인쇄 · PDF 저장</button>`:''}`;
+  if(!D||!D.person){el.innerHTML=`<div class="gwempty"><p>${esc((D&&D.err)||'개인 교육대장을 불러오지 못했습니다.')}</p></div>`;return;}
+  el.innerHTML=`<div class="wkpaper tnpwrap">${tnPaper(D)}</div><section class="mysec tnver"><h4>출력본 확인</h4><p class="msg">감사 등에서 받은 출력본의 출력일과 확인 코드를 넣으면, 그 뒤 기록이 바뀌었는지 확인합니다.</p>
+    <div class="tnverf"><input type="date" id="tnVd" value="${esc(D.td)}" aria-label="출력일"><input id="tnVc" maxlength="12" placeholder="확인 코드 12자리" aria-label="확인 코드"><button class="btn" data-tn="pver">확인</button></div><p class="msg" id="tnVm"></p></section>`;}
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='tnPq'){TN.pq=t.value;const p=t.selectionStart;tnDraw();const n=$('tnPq');if(n){n.focus();n.setSelectionRange(p,p);}}});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-tn]');if(!b||!b.closest('#pTrn'))return;const k=b.dataset.tn;
+  if(k==='pc'){e.stopImmediatePropagation();TN.pfrom=TN.view==='lg'?'lg':'my';TN.pu=b.dataset.v||'';TN.view='pc';tnLoad();return;}
+  if(k==='pprint'){const w=$('wkPrn')||(()=>{const d=document.createElement('div');d.id='wkPrn';d.className='wkprn';document.body.appendChild(d);return d;})();
+    w.innerHTML=`<div class="wkpbar"><b>인쇄 미리보기</b><span class="msg">인쇄 대상에서 「PDF로 저장」을 선택하면 PDF 파일로 저장됩니다.</span><button class="btn pri" id="tnPrGo">인쇄</button><button class="btn" id="tnPrX">닫기</button></div><div class="wkpaper">${tnPaper(TN.pc)}</div>`;w.hidden=false;document.body.classList.add('wkprinting');
+    $('tnPrGo').onclick=()=>window.print();$('tnPrX').onclick=()=>{w.hidden=true;document.body.classList.remove('wkprinting');};return;}
+  if(k==='pver'){const d=$('tnVd').value,c=$('tnVc').value.trim(),m=$('tnVm');if(!d||c.length<6){m.textContent='출력일과 확인 코드를 입력해 주세요.';return;}const r=await gApi('GET',`trn/verify?uid=${encodeURIComponent(TN.pc.person.uid)}&d=${d}&code=${encodeURIComponent(c)}`);
+    m.textContent=!r.ok?(r.err||'확인하지 못했습니다.'):r.same?'✓ 출력본과 지금 기록이 같습니다.':'✕ 출력 뒤 기록이 바뀌었거나 확인 코드가 맞지 않습니다.';m.className='msg '+(r.ok&&r.same?'tnvok':'apwarn');return;}
+},true);

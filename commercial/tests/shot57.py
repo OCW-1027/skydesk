@@ -11,7 +11,7 @@ async def main():
         print('1 3.36.0 기본 계정 → login shown:',not await pg.evaluate("document.getElementById('login').hidden"),'| saveState:',repr(await pg.inner_text('#saveState')))
         await pg.fill('#lgId','1');await pg.fill('#lgPw','1');await pg.click('#lgGo');await pg.wait_for_timeout(1200);print('  maker in:',await pg.evaluate("document.getElementById('login').hidden"))
         await pg.evaluate("(()=>{const D=__tw.DB();D.adm.users.MAKER.del=1;D.adm.on=0;__tw.f().saveNow();})()");await pg.wait_for_timeout(600)   # 메이커를 지운 상태 = 예전 「첫 관리자 발급」 흐름
-        await pg.click('#teamBtn');await pg.click('#tmTab button[data-v="users"]');print('  note:',(await pg.inner_text('#usNote'))[:60],'| btn:',await pg.inner_text('#usSave'))
+        await pg.evaluate("go('chart')");await pg.click('#teamBtn');await pg.click('#tmTab button[data-v="users"]');print('  note:',(await pg.inner_text('#usNote'))[:60],'| btn:',await pg.inner_text('#usSave'))
         await pg.fill('#usNm','오창우');await pg.fill('#usDept','도쿄지사');await pg.click('#usSave');await pg.wait_for_timeout(400)
         t=await pg.inner_text('#usIss');pw=re.search(r'임시 비밀번호\s*(\S+)',t).group(1);rc=re.search(r'복구 코드\s*(\S+)',t).group(1);print('2 issued:',t.split('\n')[0],'| rc len',len(rc))
         await pg.click('#tmTab button[data-v="users"]');await pg.fill('#usNm','김영업');await pg.fill('#usDept','영업부');await pg.click('#usSave');await pg.wait_for_timeout(400)

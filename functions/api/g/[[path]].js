@@ -1709,7 +1709,7 @@ async function aclMaker(R, x) {   // 메이커 지정 · 해제 — 메이커만
 }
 async function aclApi(R) {
   const p = R.path, m = R.m, db = R.db, u = R.me, adm = u.role === 'A' || !!u.mk;
-  if (p[1] === 'me' && m === 'GET') { const o = {}; for (const sys of ACL_SYS) { const t = aclTop(await aclOf(db, u, sys)); if (t.lvl) o[sys] = { lvl: t.lvl, scope: t.scope }; } return J({ ok: true, mk: u.mk ? 1 : 0, acl: o }); }
+  if (p[1] === 'me' && m === 'GET') { const o = {}; for (const sys of ACL_SYS) { const t = aclTop(await aclOf(db, u, sys)); if (t.lvl) o[sys] = { lvl: t.lvl, scope: t.scope }; } const ej = await db.prepare(`SELECT job FROM hr_emp WHERE uid=?`).bind(u.id).first(); return J({ ok: true, mk: u.mk ? 1 : 0, acl: o, job: ej ? ej.job || '' : '' }); }   // 3.47.0: 직군(승무원 스케줄 탭 표시용)
   const owner = !!u.mk || aclAll(await aclOf(db, u, 'pay'), 4);   // 급여 담당 책임자(또는 메이커)
   if (!adm && !owner) return NF();
   if (!p[1] && m === 'GET') {   // 권한 표 + 기다리는 요청. 관리자가 아닌 급여 담당 책임자에게는 급여 줄만
@@ -2187,7 +2187,7 @@ async function crewApi(R) {
   const voidSw = id => db.prepare(`UPDATE cr_swaps SET st='void', ok_t=?, memo='근무가 바뀌어 닫힘' WHERE st IN ('req','acc') AND (a_duty=? OR b_duty=?)`).bind(t, id, id);
   const byUid = async (ids, lo, hi) => { const M = {}; for (let i = 0; i < ids.length; i += 80) { const part = ids.slice(i, i + 80); ((await db.prepare(`SELECT * FROM wk_duties WHERE uid IN (${part.map(() => '?').join(',')}) AND st<>'cancel' AND e>? AND s<? ORDER BY s`).bind(...part, lo, hi).all()).results || []).forEach(r => (M[r.uid] = M[r.uid] || []).push(r)); } return M; };
   /* ── 설정: 회사 규정 값 · 공항 시차 · 자리별 설 수 있는 등급 ── */
-  if (p[1] === 'cfg' && m === 'GET') { const C = await crCfg(db); return J({ ok: true, set: C.raw, fill: C.fill, basis: C.cfg.basis, pos: CR_POS, rank: CR_RANK, can: { set: aclAll(GC, 4) ? 1 : 0, plan: top >= 3 ? 1 : 0 } }); }
+  if (p[1] === 'cfg' && m === 'GET') { const C = await crCfg(db); return J({ ok: true, set: C.raw, fill: C.fill, basis: C.cfg.basis, pos: CR_POS, rank: CR_RANK, tz, now: t, can: { set: aclAll(GC, 4) ? 1 : 0, plan: top >= 3 ? 1 : 0, view: top >= 2 ? 1 : 0, force: top >= 4 ? 1 : 0 } }); }
   if (p[1] === 'cfg' && m === 'POST') {
     if (!aclAll(GC, 4)) return NF(); const rules = b.rules == null ? {} : b.rules, tzs = b.tz == null ? {} : b.tz, fill = b.fill == null ? {} : b.fill;
     if (!crRulesOk(rules)) return E('규정 값이 맞지 않습니다. 숫자와 표의 모양을 확인해 주세요.');
@@ -3227,6 +3227,8 @@ async function certApi(R) {
 const TRN_CAT = { law: '법정 의무', safety: '안전 · 보안', job: '직무', qual: '자격 · 정기 훈련' };
 const trnAdd = (d, m) => { if (!m) return ''; const [y, mo, dd] = d.split('-').map(Number), x = new Date(Date.UTC(y, mo - 1 + m, dd)); if (x.getUTCDate() !== dd) x.setUTCDate(0); return x.toISOString().slice(0, 10); };
 const trnTgt = (c, x) => { const g = jp(c.tgt, { all: 1 }); return g.all || (g.jobs || []).includes(x.job || 'gen') || (g.depts || []).includes(x.dept || ''); };
+/* 3.47.0 개인 교육대장 확인 코드: 사람 · 출력일 · 그날까지의 확정 이수 기록(과정 · 이수일 · 만료일 · 결과)으로 계산 — 출력 뒤 기록이 바뀌면 다른 값 */
+async function trnFp(uid, d, recs) { return (await sha('trn|' + uid + '|' + d + '|' + recs.filter(r => r.st === 'ok' && r.d <= d).map(r => [r.course, r.d, r.exp || '', r.res].join(',')).sort().join(';'))).slice(0, 12); }
 function trnSt(c, recs, td, soon) { const r = recs.filter(y => y.course === c.id && y.st === 'ok' && y.res === 'pass' && !y.del).sort((a, b) => a.d < b.d ? 1 : -1)[0]; if (!r) return { st: 'none' };
   return { st: !r.exp ? 'ok' : r.exp < td ? 'exp' : r.exp <= soon ? 'soon' : 'ok', d: r.d, exp: r.exp, rid: r.id }; }
 async function trnApi(R) {
@@ -3261,6 +3263,18 @@ async function trnApi(R) {
     const rows = P.map(x => ({ uid: x.id, nm: x.nm, dept: x.dept || '', hq: x.hq || '', ttl: x.ttl || '', job: x.job, c: Object.fromEntries(C.filter(c => trnTgt(c, x)).map(c => [c.id, trnSt(c, by[x.id] || [], td, soon)])) }));
     const pend = recs.filter(r => r.st === 'req' && top.lvl >= 3 && P.some(x => x.id === r.uid && aclCan(G, u, 3, x))).map(r => ({ id: r.id, uid: r.uid, course: r.course, d: r.d, hours: r.hours, note: r.note, t: r.t }));
     return J({ ok: true, courses: C.map(cOut), rows, pend, td, open: open ? 1 : 0, can: { edit: top.lvl >= 3 ? 1 : 0, mgr: mgr ? 1 : 0 } });
+  }
+  if (p[1] === 'person' && p[2] && m === 'GET') {   // 3.47.0 개인 교육대장: 한 사람의 과정별 상태 + 전체 이수 이력(감사 대비 출력용). 본인 · 전 직원 열람이 켜져 있으면 누구나 · 꺼져 있으면 교육 담당(범위 안)
+    const x = (await people()).find(y => y.id === p[2]); if (!x || (x.id !== u.id && !open && !aclCan(G, u, 2, x))) return NF();
+    const e = await db.prepare(`SELECT eno, join_d, etype, grade, base FROM hr_emp WHERE uid=?`).bind(x.id).first() || {}, C = await courses(), recs = (await db.prepare(`SELECT * FROM trn_recs WHERE uid=? AND del=0 ORDER BY d DESC, t DESC`).bind(x.id).all()).results || [];
+    const fp = await trnFp(x.id, td, recs), out = { ok: true, td, at: t, code: fp, person: { uid: x.id, nm: x.nm, dept: x.dept || '', hq: x.hq || '', ttl: x.ttl || '', job: x.job, eno: e.eno || '', join_d: e.join_d || '', base: e.base || '' },
+      req: C.filter(c => trnTgt(c, x)).map(c => Object.assign(cOut(c), trnSt(c, recs, td, soon))), recs: recs.map(r => ({ id: r.id, course: r.course, cnm: (C.find(c => c.id === r.course) || {}).nm || '(삭제된 과정)', d: r.d, exp: r.exp, hours: r.hours, res: r.res, note: r.note, st: r.st })) };
+    await audit(R, 'trn_person', x.id === u.id ? 'self' : x.nm); return J(out);
+  }
+  if (p[1] === 'verify' && m === 'GET') {   // 출력본 확인: 출력일 · 확인 코드가 지금 기록으로 다시 계산한 값과 같은지(기록이 바뀌었으면 다름)
+    const uid = str(q.get('uid'), 40), d = str(q.get('d'), 10), code = str(q.get('code'), 20).toLowerCase(); if (!uid || !dOk(d) || !code) return E('사람 · 출력일 · 확인 코드를 모두 입력해 주세요.');
+    const x = (await people()).find(y => y.id === uid); if (!x || (x.id !== u.id && !open && !aclCan(G, u, 2, x))) return NF();
+    const recs = (await db.prepare(`SELECT * FROM trn_recs WHERE uid=? AND del=0 ORDER BY d DESC, t DESC`).bind(uid).all()).results || []; return J({ ok: true, same: (await trnFp(uid, d, recs)) === code ? 1 : 0 });
   }
   if (p[1] === 'open' && m === 'POST') {   // 전사원 열람 켜기 · 끄기(과정 관리 권한)
     if (!mgr) return E('설정은 관리자 또는 전사 교육 담당만 바꿀 수 있습니다.', 403);

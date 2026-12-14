@@ -26,7 +26,7 @@ async def main():
         await pg.goto(URL);await pg.wait_for_function("typeof DB!=='undefined'&&!!DB&&Array.isArray(DB.tails)",timeout=180000);await pg.wait_for_timeout(800)
         await pg.evaluate("""(()=>{DB.adm={on:1,u:500,users:{MAKER:{id:'MAKER',lid:'1',nm:'메이커',dept:'',role:'A',stn:'',rev:1,pin:'p0',u:1000,ed:1},U1:{id:'U1',lid:'SD0002',nm:'운항',dept:'운항',role:'E',stn:'',rev:0,pin:'p1',u:1000,ed:1}}};DB.ui.uid='MAKER';DB.ui.me='메이커';DB.ui.pin='p0';})()""")
         # 1) 폴더 A 연결
-        await pg.click('#teamBtn');await pg.wait_for_timeout(200);await pg.click('#hbPick');await pg.wait_for_timeout(2500)
+        await pg.evaluate("go('chart')");await pg.click('#teamBtn');await pg.wait_for_timeout(200);await pg.click('#hbPick');await pg.wait_for_timeout(2500)
         r=await pg.evaluate("(()=>({a:!!window.__fs.A['_관리.json'],wa:window.__w.A.filter(n=>n==='_관리.json').length}))()")
         chk(r['a'] and r['wa']==1,'폴더 A에 계정 파일 생성',r)
         # 2) 계정 저장 → A 쓰기를 붙잡아 둠

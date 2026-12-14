@@ -9,7 +9,7 @@ async def main():
         b=await p.chromium.launch();errs=[];cx=await b.new_context(viewport={'width':1440,'height':900});await cx.add_init_script(FAKE);pg=await cx.new_page()
         pg.on('console',lambda m: errs.append(m.text) if m.type=='error' else None);pg.on('pageerror',lambda e: errs.append('PAGEERR '+str(e)))
         await pg.add_init_script('window.__SD_NOLOGIN__=true');await pg.goto(URL if URL.startswith('file:///') else URL.replace('file://','file:///'));await pg.wait_for_function("typeof DB!=='undefined'&&!!DB&&Array.isArray(DB.tails)",timeout=180000);await pg.wait_for_timeout(600)   # 3.33.1: 상대 경로 · DB 준비 대기(GPT 21차 — Windows)
-        await pg.evaluate("DB.ui.me='김대리'");await pg.click('#teamBtn');await pg.wait_for_timeout(200)
+        await pg.evaluate("DB.ui.me='김대리'");await pg.evaluate("go('chart')");await pg.click('#teamBtn');await pg.wait_for_timeout(200)
         dev=await pg.evaluate("DB.ui.dev")
         # 예전 방식 내 파일 + 떠난 사람(박과장) 기록을 미리 넣어 둠
         await pg.evaluate("""d=>{window.__files['입력_김대리_'+d+'_2026-12.json']={txt:JSON.stringify({type:'tw-hub-data',ver:1,by:'김대리',dev:d,sales:{'TW203|2026-12-05|ICN':{'2026-11-01':{b:50,u:5,by:'김대리'}}},n:1,mu:5}),lm:Date.now()};

@@ -43,4 +43,9 @@ const ymd = d => new Date(Date.now() + 9 * 3600e3 + d * 864e5).toISOString().sli
   ck(s1 === 403 && l.rows.length >= 5 && rc.c[EMR].st === 'exp' && !ra.c[EMR] && ra.c[SEC].st === 'soon', '대장: 담당만 · 사람 × 과정(대상 아닌 과정은 비움)', [s1, rc, ra]); }
 { const [, my] = await call(A, 'GET', 'trn/my'), rid0 = my.recs[0].id, [d1] = await call(B, 'POST', `trn/recs/${rid0}/del`), [d2] = await call(TR, 'POST', `trn/recs/${rid0}/del`), [, my2] = await call(A, 'GET', 'trn/my');
   ck(d1 === 404 && d2 === 200 && my2.req[0].st === 'none', '삭제: 담당만 · 삭제하면 미이수로', [d1, d2]); }
+{ const [s1, pa] = await call(A, 'GET', `trn/person/${A.id}`), [s2, pc] = await call(A, 'GET', `trn/person/${C.id}`);
+  ck(s1 === 200 && pa.person.nm === '직원 가' && pa.code.length === 12 && s2 === 404, '3.47.0 개인 교육대장: 본인 열람 · 「교육 담당만」일 때 남의 것은 안 보임', [s1, s2]);
+  await call(TR, 'POST', 'trn/open', { on: 1 }); const [s3, pc2] = await call(A, 'GET', `trn/person/${C.id}`); ck(s3 === 200 && pc2.req.some(x => x.st), '전 직원 열람이면 다른 사람 개인 교육대장도 열람', s3);
+  const [, v1] = await call(A, 'GET', `trn/verify?uid=${C.id}&d=${pc2.td}&code=${pc2.code}`); await call(TR, 'POST', 'trn/recs', { course: pc2.req[0].id, uids: [C.id], d: pc2.td });
+  const [, v2] = await call(A, 'GET', `trn/verify?uid=${C.id}&d=${pc2.td}&code=${pc2.code}`); ck(v1.same === 1 && v2.same === 0, '확인 코드: 출력 그대로면 같음 · 기록이 바뀌면 다름', [v1, v2]); }
 console.log(`\n${OKN}건 통과, ${BAD.length}건 실패`); fs.unlinkSync(tmp); if (BAD.length) { console.log(BAD.join('\n')); process.exit(1); }

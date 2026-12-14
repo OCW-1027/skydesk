@@ -19,7 +19,7 @@ async def main():
           const A=base();A.U1.dept='운항 A';A.U1.u=2000;A.U1.pg=undefined;DB.adm={on:1,u:500,users:A};DB.ui.uid='MAKER';DB.ui.me='메이커';DB.ui.pin='p0';
           const B=base();B.U2.dept='영업 B';B.U2.u=2000;window.__files['_관리.json']={txt:JSON.stringify({type:'tw-hub-adm',ver:1,adm:{on:1,u:500,users:B}}),lm:Date.now()};
           window.__w=[];const o=window.__dir.getFileHandle;window.__dir.getFileHandle=async(n,x)=>{if(x&&x.create)window.__w.push(n);return o.call(window.__dir,n,x);};})()""")
-        await pg.click('#teamBtn');await pg.wait_for_timeout(200);await pg.click('#hbPick');await pg.wait_for_timeout(2500);await pg.click('#tmClose')
+        await pg.evaluate("go('chart')");await pg.click('#teamBtn');await pg.wait_for_timeout(200);await pg.click('#hbPick');await pg.wait_for_timeout(2500);await pg.click('#tmClose')
         r=await pg.evaluate("""(()=>{const f=JSON.parse(window.__files['_관리.json'].txt).adm.users;return {local:[DB.adm.users.U1.dept,DB.adm.users.U2.dept],file:[f.U1.dept,f.U2.dept],w:window.__w.filter(n=>n==='_관리.json').length};})()""")
         chk(r['local']==['운항 A','영업 B'],'S31-01 기기 A 로컬: 두 변경 모두',r)
         chk(r['file']==['운항 A','영업 B'] and r['w']>=1,'S31-01 공유 파일(_관리.json)에 두 변경 모두 다시 씀',r)

@@ -75,7 +75,7 @@ async def main():
         await pg.click('#mgFeed .mgcard [data-act="go"]');await pg.wait_for_timeout(600)
         chk(await pg.evaluate("!document.getElementById('pgChart').hidden&&document.getElementById('pgMsg').hidden"),'카드 「바차트에서 보기」 → 바차트')
         # 팀 공유 폴더: 내가 쓴 것만(시연 자료 제외) 연락_ 파일 · 다른 사람 파일 합침
-        await pg.evaluate("DB.ui.uid='';");await pg.click('#teamBtn');await pg.wait_for_timeout(200);await pg.click('#hbPick');await pg.wait_for_timeout(2500);await pg.click('#tmClose')
+        await pg.evaluate("DB.ui.uid='';");await pg.evaluate("go('chart')");await pg.click('#teamBtn');await pg.wait_for_timeout(200);await pg.click('#hbPick');await pg.wait_for_timeout(2500);await pg.click('#tmClose')
         r=await pg.evaluate("""(()=>{const nm=Object.keys(window.__files).find(n=>n.indexOf('연락_')===0);if(!nm)return null;const o=JSON.parse(window.__files[nm].txt);return {nm,ps:Object.values(o.ps).map(p=>p.x||p.cd&&p.cd.ttl),demo:Object.values(o.ps).some(p=>p.demo)||Object.values(o.ppl).some(p=>p.demo)};})()""")
         chk(r and any('내일 회의' in (x or '') for x in r['ps']) and not r['demo'],'공유 폴더 「연락_」 파일: 내가 쓴 글 · 시연 자료 제외',r)
         await pg.evaluate("""(()=>{const t=Date.now();window.__files['연락_다른사람_zz99.json']={txt:JSON.stringify({type:'tw-hub-msg',ver:1,by:'다른사람',ppl:{},ch:{},rx:{},ps:{x1:{id:'x1',c:'d:영업기획팀',by:'P02',nm:'이서준',t,x:'다른 기기에서 보낸 글',p:'',cd:null,u:t,w:'다른사람'}}}),lm:t};document.getElementById('hbNow').click();})()""")
