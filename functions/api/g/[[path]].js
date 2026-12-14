@@ -296,7 +296,10 @@ async function newSession(R, uid, keep) {
 const audit = (R, act, tgt, uid) => R.db.prepare(`INSERT INTO audit(t, uid, act, tgt, ip_h, ua) VALUES(?,?,?,?,?,?)`).bind(now(), N(uid || (R.me && R.me.id) || ''), act, str(tgt || '', 200), R.ip, R.ua).run();
 function pub(u, self) { const o = { id: u.id, nm: u.nm, dept: u.dept || '', hq: u.hq || '', part: u.part || '', ttl: u.ttl || '', stn: u.stn || '', role: u.role, bot: u.bot ? 1 : 0, email: u.email || '', tel: u.tel || '', mob: u.mob_open || self ? u.mob || '' : '', st: u.st || '', stt: u.st_txt || '', inv: u.pw_hash || u.bot ? 0 : 1 }; if (self) { o.lid = u.lid; o.must_change = u.must_change ? 1 : 0; o.mob_open = u.mob_open ? 1 : 0; if (u.mk) o.mk = 1; o.rev = u.role === 'A' || u.rev ? 1 : 0; o.pg = u.role === 'A' || u.pg == null || u.pg === '' ? null : u.pg; } return o; }
 /* 판 25: 사용 화면 목록 — 영문 소문자 화면 이름을 쉼표로(없음 · 빈 값 = 전체). 맞지 않으면 false */
-const pgNorm = v => { if (v == null || v === '') return null; const L = String(v).split(',').map(x => x.trim()).filter(Boolean); if (!L.length) return null; if (L.length > 60 || L.some(x => !/^[a-z]{2,8}$/.test(x))) return false; return [...new Set(L)].join(','); };
+const PG_KEYS = ['todo', 'msg', 'dash', 'entry', 'fare', 'gpl', 'net', 'slot', 'mkt', 'sup', 'chart', 'stn', 'srp', 'skp', 'rtk', 'sft', 'kpi', 'bud', 'live', 'sched', 'fleet', 'cfg', 'itg', 'adm'];   // 판 25.1(W500-04): 사이트 화면(core.js PGN)과 같은 목록 — 시험이 대조
+const pgNorm = v => { if (v == null || v === '') return null; const L = String(v).split(',').map(x => x.trim()).filter(Boolean); if (!L.length) return null; if (L.length > 60 || L.some(x => !PG_KEYS.includes(x))) return false; return [...new Set(L)].join(','); };
+/* 판 25.1(W500-02): 다음 SD 번호 — 지운 계정의 번호도 다시 쓰지 않으므로 모든 계정 기준 최댓값 + 1 */
+async function nextLid(db) { const r = ((await db.prepare(`SELECT lid FROM users WHERE lid LIKE 'SD%'`).all()).results || []); let mx = 0; for (const x of r) { const m = /^SD(\d{1,9})$/i.exec(x.lid || ''); if (m) mx = Math.max(mx, +m[1]); } return 'SD' + String(mx + 1).padStart(4, '0'); }
 function pwBad(pw, lid) { if (typeof pw !== 'string' || pw.length < 8) return '비밀번호는 8자 이상으로 지정해 주세요.'; if (pw.length > 200) return '비밀번호가 너무 깁니다.'; const l = pw.toLowerCase(); if (lid && l === String(lid).toLowerCase()) return 'ID와 같은 비밀번호는 쓸 수 없습니다.'; if (COMMON.includes(l)) return '너무 흔한 비밀번호입니다. 다른 비밀번호로 지정해 주세요.'; return ''; }
 async function setPw(pw) { const salt = hex(rnd(16)); return { salt, hash: await pwHash(pw, salt, PW_ITER), iter: PW_ITER }; }
 const lidOk = s => /^[A-Za-z0-9._-]{1,30}$/.test(s);
@@ -857,21 +860,21 @@ async function admin(R) {
   const db = R.db, p = R.path, m = R.m, b = R.body || {};
   if (p[1] === 'users' && !p[2] && m === 'GET') return J({ ok: true, users: ((await db.prepare(`SELECT * FROM users WHERE del=0 AND bot=0 ORDER BY dept, nm`).all()).results || []).map(x => Object.assign(pub(x), { lid: x.lid, must_change: x.must_change ? 1 : 0, mob_open: x.mob_open ? 1 : 0, rev: x.rev ? 1 : 0, pg: x.pg == null || x.pg === '' ? null : x.pg, mk: x.mk ? 1 : 0, u: x.u || 0 })) });
   if (p[1] === 'users' && !p[2] && m === 'POST') {
-    const lid = str(b.lid, 30), nm = str(b.nm, 40), role = ['A', 'E', 'V'].includes(b.role) ? b.role : 'E';
+    const auto = !!b.auto, nm = str(b.nm, 40), role = ['A', 'E', 'V'].includes(b.role) ? b.role : 'E'; let lid = auto ? await nextLid(db) : str(b.lid, 30);
     if (!lidOk(lid)) return E('ID는 영문 · 숫자 · . _ - 로 30자 이내로 지정해 주세요.'); if (!nm) return E('이름을 입력해 주세요.');
     const dup = await db.prepare(`SELECT 1 AS x FROM users WHERE lower(lid)=lower(?)`).bind(lid).first(); if (dup) return E('이미 쓰는 ID입니다.');
-    const pg0 = pgNorm(b.pg); if (pg0 === false) return E('사용 화면 목록이 맞지 않습니다.');
+    const pg0 = pgNorm(b.pg); if (pg0 === false) return E('사용 화면 목록이 맞지 않습니다. 지금 판에 없는 화면 이름이 들어 있습니다.');
     const tmp = tmpPw(), P = await setPw(tmp), id = rid('u'), t = now();
     const hq0 = await db.prepare(`SELECT hq FROM depts WHERE nm=? AND del=0`).bind(str(b.dept, 40)).first();
-    await db.prepare(`INSERT INTO users(id, lid, nm, dept, hq, part, ttl, stn, role, email, tel, pw_salt, pw_hash, pw_iter, must_change, ct, u, rev, pg) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?,?,?)`).bind(id, lid, nm, orgNm(str(b.dept, 40)), hq0 ? hq0.hq : '', orgNm(str(b.part, 40)), str(b.ttl, 30), stnsOf({ stn: str(b.stn, 40) }).join(','), role, str(b.email, 80), str(b.tel, 30), P.salt, P.hash, P.iter, t, t, b.rev ? 1 : 0, pg0).run();
+    for (let k = 0; ; k++) { try { await db.prepare(`INSERT INTO users(id, lid, nm, dept, hq, part, ttl, stn, role, email, tel, pw_salt, pw_hash, pw_iter, must_change, ct, u, rev, pg) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?,?,?)`).bind(id, lid, nm, orgNm(str(b.dept, 40)), hq0 ? hq0.hq : '', orgNm(str(b.part, 40)), str(b.ttl, 30), stnsOf({ stn: str(b.stn, 40) }).join(','), role, str(b.email, 80), str(b.tel, 30), P.salt, P.hash, P.iter, t, t, b.rev ? 1 : 0, pg0).run(); break; } catch (e) { if (!auto || k >= 4 || !/UNIQUE/i.test(String(e && e.message))) { if (/UNIQUE/i.test(String(e && e.message))) return E('이미 쓰는 ID입니다.'); throw e; } lid = await nextLid(db); } }   // 판 25.1: 동시에 자동 발급하면 다음 번호로
     await bump(db).run(); await audit(R, 'user_new', lid);
-    return J({ ok: true, id, tmp });
+    return J({ ok: true, id, tmp, lid });
   }
   if (p[1] === 'users' && p[2]) {
     const x = await db.prepare(`SELECT * FROM users WHERE id=? AND del=0 AND bot=0`).bind(p[2]).first(); if (!x) return NF();
     if (p[3] === 'reset' && m === 'POST') {
-      let lid = x.lid; if (!lid) { lid = str(b.lid, 30); if (!lidOk(lid)) return E('로그인 ID(사번)를 지정해 주세요. 영문 · 숫자 · . _ - 30자까지.'); const dup = await db.prepare(`SELECT 1 AS x FROM users WHERE lower(lid)=lower(?)`).bind(lid).first(); if (dup) return E('이미 쓰는 ID입니다.'); }
-      const tmp = tmpPw(), P = await setPw(tmp); await db.batch([db.prepare(`UPDATE users SET lid=?, pw_salt=?, pw_hash=?, pw_iter=?, must_change=1, u=? WHERE id=?`).bind(lid, P.salt, P.hash, P.iter, now(), x.id), bump(db), db.prepare(`DELETE FROM sessions WHERE uid=?`).bind(x.id), db.prepare(`DELETE FROM push_subs WHERE uid=?`).bind(x.id)]); await audit(R, 'user_reset', x.lid); return J({ ok: true, tmp }); }
+      let lid = x.lid; if (!lid) { lid = b.auto ? await nextLid(db) : str(b.lid, 30); if (!lidOk(lid)) return E('로그인 ID(사번)를 지정해 주세요. 영문 · 숫자 · . _ - 30자까지.'); const dup = await db.prepare(`SELECT 1 AS x FROM users WHERE lower(lid)=lower(?)`).bind(lid).first(); if (dup) return E('이미 쓰는 ID입니다.'); }
+      const tmp = tmpPw(), P = await setPw(tmp); await db.batch([db.prepare(`UPDATE users SET lid=?, pw_salt=?, pw_hash=?, pw_iter=?, must_change=1, u=? WHERE id=?`).bind(lid, P.salt, P.hash, P.iter, now(), x.id), bump(db), db.prepare(`DELETE FROM sessions WHERE uid=?`).bind(x.id), db.prepare(`DELETE FROM push_subs WHERE uid=?`).bind(x.id)]); await audit(R, 'user_reset', lid); return J({ ok: true, tmp, lid }); }
     if (p[3] === 'maker' && m === 'POST') return aclMaker(R, x);   // 판 8: 메이커 지정 · 해제(메이커만)
     if (p[3] === 'del' && m === 'POST') {
       if (x.id === R.me.id) return E('지금 로그인한 본인은 삭제할 수 없습니다.');
@@ -884,7 +887,7 @@ async function admin(R) {
       if (x.mk && role !== 'A') return E('메이커 계정은 관리자여야 합니다. 메이커 지정을 먼저 풀어 주세요.');
       if (x.role === 'A' && role !== 'A') { const n = await db.prepare(`SELECT COUNT(*) AS n FROM users WHERE role='A' AND del=0 AND bot=0`).first(); if (n.n <= 1) return E('마지막 관리자의 권한은 바꿀 수 없습니다.'); }
       const nd = b.dept != null ? orgNm(str(b.dept, 40)) : x.dept, hq = await db.prepare(`SELECT hq FROM depts WHERE nm=? AND del=0`).bind(nd).first();
-      const pg1 = b.pg === undefined ? (x.pg == null ? null : x.pg) : pgNorm(b.pg); if (pg1 === false) return E('사용 화면 목록이 맞지 않습니다.'); const rev1 = b.rev == null ? (x.rev ? 1 : 0) : (b.rev ? 1 : 0);
+      const pg1 = b.pg === undefined ? (x.pg == null ? null : x.pg) : pgNorm(b.pg); if (pg1 === false) return E('사용 화면 목록이 맞지 않습니다. 지금 판에 없는 화면 이름이 들어 있습니다.'); const rev1 = b.rev == null ? (x.rev ? 1 : 0) : (b.rev ? 1 : 0);
       const st = [db.prepare(`UPDATE users SET rev=?, pg=?, hq=?, part=?, nm=?, dept=?, ttl=?, stn=?, role=?, email=?, tel=?, u=? WHERE id=?`).bind(rev1, pg1, hq ? hq.hq : '', b.part != null ? orgNm(str(b.part, 40)) : (b.dept != null && nd !== x.dept ? '' : x.part || ''), str(b.nm, 40) || x.nm, nd, b.ttl != null ? str(b.ttl, 30) : x.ttl, b.stn != null ? stnsOf({ stn: str(b.stn, 40) }).join(',') : x.stn, role, b.email != null ? str(b.email, 80) : x.email, b.tel != null ? str(b.tel, 30) : x.tel, now(), x.id), bump(db)];
       if (role !== x.role) st.push(db.prepare(`DELETE FROM sessions WHERE uid=? AND th<>?`).bind(x.id, R.th || ''));
       { const c = {}, np = b.part != null ? orgNm(str(b.part, 40)) : (b.dept != null && nd !== x.dept ? '' : x.part || ''), nt = b.ttl != null ? str(b.ttl, 30) : x.ttl, ns = b.stn != null ? stnsOf({ stn: str(b.stn, 40) }).join(',') : x.stn;   // 판 9: 이력이 끊기지 않게

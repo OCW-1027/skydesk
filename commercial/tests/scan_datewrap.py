@@ -1,3 +1,4 @@
+# 3.50.1 + 단추 글자 줄바꿈 · 위 칸에 붙은 단추(간격 6px 미만) · 가로 넘침 점검(사장님 12/14 「인사 카드 저장이 너무 붙어 있음」)
 # 3.47.1 날짜 · 기간 · 시각 범위 줄바꿈 점검 — 그룹웨어 · 인사 · 교육 · 승무원 · 결재 문서 · 교육대장 인쇄(PC · 휴대폰). 줄바꿈된 날짜가 있으면 종료 코드 1
 # 3.47.0 운항 · 승무원 스케줄 — 스케줄 보드 · 빈 자리 · 추천 · 배정 · 공지 · 점검표 · 묶음 등록 · 승무원 본인(내 스케줄 · 수령 확인 · 교대 요청) · 휴대폰
 import asyncio,json,os,re,subprocess,time,urllib.request,urllib.parse
@@ -22,11 +23,26 @@ async def main():
         JS="""(tag)=>{const re=/\\d{4}년\\s*\\d{1,2}월\\s*\\d{1,2}일|\\d{4}[-.]\\d{1,2}[-.]\\d{1,2}(?:\\s*~\\s*\\d{1,2}[-.]\\d{1,2})?|\\d{1,2}\\/\\d{1,2}(?:\\s*\\([월화수목금토일]\\))?|\\d{1,2}:\\d{2}\\s*[~–-]\\s*\\d{1,2}:\\d{2}/g,out=[];const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
           while((n=w.nextNode())){const el=n.parentElement;if(!el||!el.offsetParent&&getComputedStyle(el).position!=='fixed')continue;const s=n.nodeValue;let m;re.lastIndex=0;while((m=re.exec(s))){const r=document.createRange();r.setStart(n,m.index);r.setEnd(n,m.index+m[0].length);const R=[...r.getClientRects()].filter(x=>x.width>0);const tops=[...new Set(R.map(x=>Math.round(x.top)))];if(tops.length>1){let p=el,cl=[];for(let i=0;i<4&&p;i++,p=p.parentElement)cl.push((p.tagName.toLowerCase())+(p.className&&typeof p.className==='string'?'.'+p.className.split(' ')[0]:''));out.push({t:m[0],at:cl.join('<')});}}}
           return out;}"""
-        RES={}
+        LJS="""()=>{const out=[],vis=e=>{if(!e)return false;const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'&&e.closest('[hidden]')===null;};
+          const nm=e=>(e.innerText||e.value||'').trim().replace(/\\s+/g,' ').slice(0,24),where=e=>{const s=e.closest('section,.page,.gwmain,dialog,.modal,[role=dialog]');return (s&&(s.id||s.className||'').toString().slice(0,24))||''};
+          for(const b of document.querySelectorAll('button,.btn,a.btn')){if(!vis(b))continue;const t=nm(b);if(!t)continue;
+            const blk=[...b.querySelectorAll('*')].some(c=>{const d=getComputedStyle(c).display;return d==='block'||d==='flex'||d==='grid'||d==='table'||d==='list-item';});   /* 카드형 단추(목록 줄)는 여러 줄이 정상 */
+            if(!blk){const h0=b.getBoundingClientRect().height,ws=b.style.whiteSpace;b.style.whiteSpace='nowrap';const h1=b.getBoundingClientRect().height;b.style.whiteSpace=ws;if(h0-h1>4)out.push({k:'단추 줄바꿈',t,at:where(b)});}
+            if(!b.matches('.btn.pri,.btn.danger,.btn:not(.sm):not(.chip)'))continue;
+            let prev=b.previousElementSibling,host=b;while(!prev&&host.parentElement&&getComputedStyle(host.parentElement).display.includes('flex')&&host.parentElement.children.length<=6){host=host.parentElement;prev=host.previousElementSibling;}
+            while(prev&&!vis(prev))prev=prev.previousElementSibling;if(!prev||prev.parentElement===b.parentElement&&getComputedStyle(b.parentElement).display.includes('flex'))continue;
+            const a=prev.getBoundingClientRect(),r=b.getBoundingClientRect();if(a.right<r.left||a.left>r.right)continue;const g=r.top-a.bottom;
+            if(g>=0&&g<6&&!['P','SPAN','LABEL','SMALL'].includes(prev.tagName))out.push({k:'붙은 단추('+Math.round(g)+'px)',t,at:where(b)+' ← '+(prev.className||prev.tagName).toString().slice(0,20)});}
+          if(document.documentElement.scrollWidth>innerWidth+1)out.push({k:'가로 넘침',t:document.documentElement.scrollWidth+'>'+innerWidth,at:''});return out;}"""
+        RES={};LAY={}
         async def scan(pg,tag):
             r=await pg.evaluate(JS,tag);u={}
             for x in r:u.setdefault(x['at'],x['t'])
-            RES[tag]=u;print('##',tag,await pg.evaluate("document.body.innerText.match(/\\d{4}-\\d{2}-\\d{2}/g)?.length||0"),len(r),json.dumps(u,ensure_ascii=False)[:900])
+            RES[tag]=u;l=await pg.evaluate(LJS);lu={}
+            for x in l:lu.setdefault(x['k']+' '+x['t'],x['at'])
+            LAY[tag]=lu
+            if lu:print('## 배치',tag,json.dumps(lu,ensure_ascii=False)[:900])
+            print('##',tag,await pg.evaluate("document.body.innerText.match(/\\d{4}-\\d{2}-\\d{2}/g)?.length||0"),len(r),json.dumps(u,ensure_ascii=False)[:900])
         async with async_playwright() as p:
             b=await p.chromium.launch()
             async def jc(pg,sel,i=0):
@@ -90,11 +106,21 @@ async def main():
                             await scan(A,dv+' 증명서 인쇄');await A.emulate_media(media='screen');await A.evaluate("window.setTimeout=window.__st");await A.evaluate("document.body.classList.remove('wkprinting');const w=document.getElementById('wkPrn');if(w)w.hidden=true")
                     else: err('cert: 열 증명서 없음')
                 except Exception as e: err('cert',str(e)[:100])
+                try:   # 인사 관리 → 직원 인사 카드
+                    await A.evaluate("go('hrm')");await A.wait_for_timeout(2000);await jc(A,'section.page:not([hidden]) [data-hm="sel"]');await A.wait_for_timeout(1800);await scan(A,dv+' 인사 카드')
+                except Exception as e: err('hrm card',str(e)[:100])
+                for pgk in ('wk','bd','sv','ct','rs','trn','cert','crw','pay'):   # 3.50.1: 등록 · 신청 · 기안 화면(입력 칸 · 저장 단추 간격) — 화면마다 새 창에서
+                    try:
+                        N=await open_as(cka,w,h,pgk);await N.wait_for_timeout(2000)
+                        if await N.evaluate("(()=>{const b=document.querySelector('section.page:not([hidden]) .gwnew, section.page:not([hidden]) [data-v=\"new\"]');if(!b||!b.offsetParent)return 0;b.click();return 1})()"):
+                            await N.wait_for_timeout(2000);await scan(N,dv+' '+pgk+' 새로')
+                        await N.context.close()
+                    except Exception as e: err(pgk+' 새로',str(e)[:100])
                 try:
                     await A.evaluate("go('my')");await A.wait_for_timeout(2000);await scan(A,dv+' 내 정보')
                 except Exception as e: err('my',str(e)[:100])
             await b.close()
-        bad=[k for k,v in RES.items() if v]+['ERR '+x for x in ERRS];print('\n== scan_datewrap:', '모두 통과' if not bad else 'FAIL '+str(bad))
+        bad=[k for k,v in RES.items() if v]+['배치 '+k for k,v in LAY.items() if v]+['ERR '+x for x in ERRS];print('\n== scan_datewrap:', '모두 통과' if not bad else 'FAIL '+str(bad))
         if bad: import sys;sys.exit(1)
     finally:
         srv.terminate()

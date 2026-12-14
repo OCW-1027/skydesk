@@ -2961,3 +2961,5 @@ button.ogc{font:inherit;color:inherit;text-align:left;cursor:pointer}button.ogc:
 .cwhcH{margin:14px 0 6px;font-size:15px}.cwrs td small{display:block;color:#64748b}.cwrsed td{background:#f8fafc}.cwcap{max-width:280px}
 .ussrv{margin-top:14px;padding-top:10px;border-top:1px solid #e2e8f0}.ussrv h3{margin:10px 0 6px;font-size:14px}.ussrv .btn{white-space:nowrap}
 table.usold{width:auto;min-width:320px;margin:6px 0}table.usold td,table.usold th{padding:4px 10px}
+/* 3.50.1: 입력 칸 · 칩 바로 아래의 저장 단추가 붙지 않게(사장님 12/14 「인사 카드 저장이 너무 붙어 있음」) */
+:is(.rqfld,.fields,.chips,.rqw)+.ctacts{margin-top:14px}

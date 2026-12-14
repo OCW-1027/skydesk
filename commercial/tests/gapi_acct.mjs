@@ -57,6 +57,17 @@ ck(!JSON.stringify(j.rows).includes('Wrong-pass') && !JSON.stringify(j.rows).inc
 [st, j] = await call(MK, 'POST', `admin/users/${uid}/reset`, {}); const TP2 = j.tmp; let [s9] = await call(U, 'GET', 'me'); ck(st === 200 && TP2 && s9 === 401, '비밀번호 초기화 → 기존 세션 401', [st, s9]);
 [st, j] = await call(MK, 'POST', `admin/users/${uid}/del`, {}); const Y = S(); let [s8, j8] = await call(Y, 'POST', 'login', { lid: 'SD0002', pw: TP2 }); ck(st === 200 && s8 !== 200, '삭제된 계정은 로그인 불가', [st, s8, j8]);
 [st, j] = await call(MK, 'POST', 'admin/users', { lid: 'sd0002', nm: '새 사람', role: 'E' }); ck(st !== 200 && /이미 쓰는 ID/.test(j.err || ''), '지운 ID는 다시 발급되지 않음(화면은 다음 번호로)', [st, j]);
+// 판 25.1 W500-02: 다음 번호는 서버가(지운 번호 포함) · 30개 넘게 지워도 계속
+{ const ids = []; for (let i = 0; i < 32; i++) { const [s1, r1] = await call(MK, 'POST', 'admin/users', { auto: 1, nm: '연속' + i, role: 'E' }); if (s1 !== 200) { ids.push('X' + JSON.stringify(r1)); break; } ids.push(r1.lid); await call(MK, 'POST', `admin/users/${sq.prepare(`SELECT id FROM users WHERE lid=?`).get(r1.lid).id}/del`, {}); }
+  const nums = ids.map(x => +(/^SD(\d+)$/.exec(x) || [0, -1])[1]); ck(ids.length === 32 && nums.every((n, i) => i === 0 || n === nums[i - 1] + 1), '자동 발급: 지운 번호 32개를 넘어 계속 다음 번호', ids.slice(-3));
+  const [s2, r2] = await call(MK, 'POST', 'admin/users', { auto: 1, nm: '다음 사람', role: 'E' }); ck(s2 === 200 && +r2.lid.slice(2) === nums[31] + 1 && /^SD\d{4,}$/.test(r2.lid), '지운 번호 다음으로 발급 · 응답에 lid', r2.lid);
+  sq.prepare(`INSERT INTO users(id, lid, nm, role, pw_salt, pw_hash, pw_iter, ct, u) VALUES('u_nolid', NULL, 'ID 없는 사람', 'E', '', '', 1, 1, 1)`).run();
+  const [s3, r3] = await call(MK, 'POST', 'admin/users/u_nolid/reset', { auto: 1 }); ck(s3 === 200 && +r3.lid.slice(2) === +r2.lid.slice(2) + 1 && sq.prepare(`SELECT lid FROM users WHERE id='u_nolid'`).get().lid === r3.lid, 'ID 없는 계정 초기화도 같은 규칙으로 번호', r3.lid); }
+// 판 25.1 W500-04: 아는 화면 이름만 · 사이트 화면 목록과 서버 목록이 같음
+{ const [s1, j1] = await call(MK, 'POST', 'admin/users', { auto: 1, nm: '없는 화면', role: 'E', pg: 'todo,zzzz' }); ck(s1 === 400 && /없는 화면/.test(j1.err || ''), '모르는 화면 이름(zzzz)은 거절', [s1, j1]);
+  const core = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'core.js'), 'utf8'), m = /const PGN=\{([^}]*)\}/.exec(core), keys = [...m[1].matchAll(/(\w+):'/g)].map(x => x[1]);
+  const srv = fs.readFileSync(FN, 'utf8'), sk = JSON.parse(/const PG_KEYS = (\[[^\]]*\])/.exec(srv)[1].replace(/'/g, '"'));
+  ck(keys.length > 10 && keys.join(',') === sk.join(','), '서버 PG_KEYS = 사이트 PGN 화면 목록(순서 포함)', [keys.join(','), sk.join(',')]); }
 // 옛 판(24) 자료에 새 서버: 열 추가 · 기존 계정은 rev 0 · pg 전체
 { const OLD = process.env.G_OLD24 || '/tmp/garrula_v24.js'; if (fs.existsSync(OLD)) { const t2 = '/tmp/garrula_acct_old_' + process.pid + '.mjs'; fs.writeFileSync(t2, fs.readFileSync(OLD, 'utf8')); const o = (await import(t2)).onRequest, sq2 = new DatabaseSync(':memory:');
     class S2 { constructor(sql, a) { this.sql = sql; this.a = a || []; } bind(...a) { return new S2(this.sql, norm(a)); } async first() { const r = sq2.prepare(this.sql).get(...this.a); return r === undefined ? null : { ...r }; } async all() { return { results: sq2.prepare(this.sql).all(...this.a).map(r => ({ ...r })) }; } async run() { const r = sq2.prepare(this.sql).run(...this.a); return { meta: { changes: Number(r.changes) } }; } }
