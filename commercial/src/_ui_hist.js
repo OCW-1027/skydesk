@@ -16,17 +16,22 @@ const SUBV={
     set:s=>{const o=JSON.parse(s);TN.view=o.v;TN.pu=o.pu;TN.course=o.c;tnLoad();}},
   cert:{get:()=>subJ({v:CE.view,id:CE.view==='doc'?SUBID.cert||'':''}),
     set:s=>{const o=JSON.parse(s);if(o.v==='doc'&&o.id){ceDoc(o.id);return;}CE.view=o.v;CE.cur=null;ceLoad();}},
-  bd:{get:()=>subJ({sel:BD.sel,v:BD.view,id:BD.view==='post'?SUBID.bd||'':''}),
-    set:s=>{const o=JSON.parse(s);BD.sel=o.sel;if(o.v==='post'&&o.id){bdPost(o.id);return;}BD.view=o.v==='edit'||o.v==='post'?'list':o.v;BD.post=null;BD.ed=null;bdLoad();}},
-  sv:{get:()=>subJ({b:SY.box,v:SY.view,id:SY.view==='doc'||SY.view==='res'?SUBID.sv||'':''}),
-    set:s=>{const o=JSON.parse(s);SY.box=o.b;if(o.v==='doc'&&o.id){syDoc(o.id);return;}SY.view=o.v==='edit'||o.v==='res'?'list':o.v;SY.cur=null;SY.ed=null;syLoad();}},
-  ct:{get:()=>subJ({b:CT.box,v:CT.view,id:CT.view==='doc'?SUBID.ct||'':''}),
-    set:s=>{const o=JSON.parse(s);CT.box=o.b;if(o.v==='doc'&&o.id){ctDoc(o.id);return;}CT.view=o.v==='edit'?'list':o.v;CT.doc=null;CT.ed=null;ctLoad();}},
+  bd:{get:()=>subJ({sel:BD.sel,v:BD.view,id:BD.view==='post'?SUBID.bd||'':BD.view==='edit'&&BD.ed?BD.ed.id||'':''}),
+    set:async s=>{const o=JSON.parse(s);BD.sel=o.sel;   /* W511-04: 작성 화면도 되살림(새 글 · 고치던 글) */
+      if(o.v==='edit'){if(o.id){await bdPost(o.id);if(BD.post)bdEdit(BD.post);}else{if(!BD.boards)await bdLoad();bdEdit(null);}return;}
+      if(o.v==='post'&&o.id){bdPost(o.id);return;}BD.view=o.v==='res'?'list':o.v;BD.post=null;BD.ed=null;bdLoad();}},
+  sv:{get:()=>subJ({b:SY.box,v:SY.view,id:SY.view==='doc'||SY.view==='res'?SUBID.sv||'':SY.view==='edit'&&SY.ed?SY.ed.id||'':''}),
+    set:async s=>{const o=JSON.parse(s);SY.box=o.b;
+      if(o.v==='edit'){if(o.id){await syDoc(o.id);if(SY.cur)syEdit(SY.cur);}else syEdit(null);return;}
+      if(o.v==='doc'&&o.id){syDoc(o.id);return;}SY.view=o.v==='res'?'list':o.v;SY.cur=null;SY.ed=null;syLoad();}},
+  ct:{get:()=>subJ({b:CT.box,v:CT.view,id:CT.view==='doc'?SUBID.ct||'':CT.view==='edit'&&CT.ed?CT.ed.id||'':''}),
+    set:async s=>{const o=JSON.parse(s);CT.box=o.b;
+      if(o.v==='edit'){if(o.id){await ctDoc(o.id);if(CT.doc)ctEdit(CT.doc);}else ctEdit(null);return;}
+      if(o.v==='doc'&&o.id){ctDoc(o.id);return;}CT.view=o.v;CT.doc=null;CT.ed=null;ctLoad();}},
   rs:{get:()=>subJ({v:RS.view,sel:RS.sel||''}),
     set:s=>{const o=JSON.parse(s);RS.view=o.v;RS.sel=o.sel;rsLoad();}},
-  gd:{get:()=>subJ({sp:GD.sp||'',sel:GD.sel&&(gdWide()||($('gdPvM')&&!$('mgDlg').hidden))?GD.sel:''}),
-   
-    set:s=>{const o=JSON.parse(s);GD.sp=o.sp;const sel=o.sel;GD.sel='';Promise.resolve(gdLoad()).then(()=>{if(sel)gdPage(sel);});}},
+  gd:{get:()=>subJ({sp:GD.sp||'',box:GD.box||'',sel:GD.sel&&(gdWide()||($('gdPvM')&&!$('mgDlg').hidden))?GD.sel:''}),   // W511-05: 보관함(확인 필요 · 작성 중 · 폐지)도 따로
+    set:async s=>{const o=JSON.parse(s);GD.sp=o.sp;const sel=o.sel;GD.sel='';if(o.box)await gdBox(o.box);else await gdLoad();if(sel)gdPage(sel);}},
   wk:{get:()=>subJ({b:GW.box,sel:GW.sel&&(gwWide()||($('gwPvM')&&!$('mgDlg').hidden))?GW.sel:''}),   // 휴대폰은 문서를 창으로 보여 줌 — 창이 닫혀 있으면 목록 위치
    
     set:s=>{const o=JSON.parse(s);GW.box=o.b;GW.sel='';GW.doc=null;try{gwSideSync();}catch(e){}Promise.resolve(gwLoad()).then(()=>{if(o.sel)gwDoc(o.sel);});}},
