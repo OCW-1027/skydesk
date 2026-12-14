@@ -27,12 +27,12 @@ async def main():
             chk(await top('team') and not r['help'] and r['acct'] and r['pw'],f'{nm}: 도움말에서 「내 계정 · 비밀번호 변경」 → 설정 창(내 계정)이 맨 위에 보임 · 비밀번호 칸 보임',r)
             await pg.click('#tmClose');await pg.wait_for_timeout(300)
             # 2. 도움말이 열린 채 「팀 공유」, 다시 누르면 닫힘
-            await pg.click('#helpBtn');await pg.wait_for_timeout(400);await pg.evaluate("go('chart')");await pg.click('#teamBtn');await pg.wait_for_timeout(600)
+            await pg.click('#helpBtn');await pg.wait_for_timeout(400);await pg.click('#teamBtn');await pg.wait_for_timeout(600)
             chk(await top('team') and await pg.evaluate("document.getElementById('help').hidden"),f'{nm}: 도움말에서 「팀 공유」 → 설정 창이 맨 위에 보임')
-            await pg.evaluate("go('chart')");await pg.click('#teamBtn');await pg.wait_for_timeout(400);chk(await pg.evaluate("document.getElementById('team').hidden"),f'{nm}: 「팀 공유」를 다시 누르면 닫힘')
+            await pg.click('#teamBtn');await pg.wait_for_timeout(400);chk(await pg.evaluate("document.getElementById('team').hidden"),f'{nm}: 「팀 공유」를 다시 누르면 닫힘')
             await pg.click('#helpBtn');await pg.wait_for_timeout(400);await pg.click('#helpBtn');await pg.wait_for_timeout(400);chk(await pg.evaluate("document.getElementById('help').hidden"),f'{nm}: 「도움말」을 다시 누르면 닫힘')
             # 3. 설정 창 위에 도움말을 열었다 닫아도 설정 창은 그대로(「뒤로」 기록 준비가 두 번 돼 닫히던 것)
-            await pg.evaluate("go('chart')");await pg.click('#teamBtn');await pg.wait_for_timeout(400);await pg.click('#helpBtn');await pg.wait_for_timeout(400);ok1=await top('help');await pg.click('#helpClose');await pg.wait_for_timeout(600)
+            await pg.click('#teamBtn');await pg.wait_for_timeout(400);await pg.click('#helpBtn');await pg.wait_for_timeout(400);ok1=await top('help');await pg.click('#helpClose');await pg.wait_for_timeout(600)
             chk(ok1 and await top('team'),f'{nm}: 설정 창 위에 도움말을 열었다 닫아도 설정 창이 남아 있음');await pg.click('#tmClose');await pg.wait_for_timeout(300)
             # 4. 도움말을 다시 열면 「맨 위로」 단추는 내려가기 전에는 보이지 않음
             await pg.click('#helpBtn');await pg.wait_for_timeout(300);await pg.evaluate("document.getElementById('helpBody').scrollTop=2000");await pg.wait_for_timeout(300);s1=await pg.evaluate("!document.getElementById('helpTop').hidden")
@@ -42,7 +42,7 @@ async def main():
             await pg.evaluate("go('stn')");await pg.wait_for_timeout(400)
             pb=await pg.evaluate("(()=>{const b=[...document.querySelectorAll('#pStn button')].find(x=>/인쇄/.test(x.textContent)&&x.getBoundingClientRect().width>0);if(b){b.click();return true;}return false;})()");await pg.wait_for_timeout(500)
             if pb and await pg.evaluate("!document.getElementById('prn').hidden"):
-                await pg.evaluate("go('chart')");await pg.click('#teamBtn');await pg.wait_for_timeout(500);chk(await top('team'),f'{nm}: 인쇄 미리 보기에서 「팀 공유」 → 설정 창이 맨 위에 보임');await pg.click('#tmClose')
+                await pg.click('#teamBtn');await pg.wait_for_timeout(500);chk(await top('team'),f'{nm}: 인쇄 미리 보기에서 「팀 공유」 → 설정 창이 맨 위에 보임');await pg.click('#tmClose')
             else:chk(True,f'{nm}: (인쇄 미리 보기 단추 없음 — 건너뜀)')
             # 6. 예약 입력 「변경 이력」 단추
             await pg.evaluate("go('entry')");await pg.wait_for_timeout(700)
