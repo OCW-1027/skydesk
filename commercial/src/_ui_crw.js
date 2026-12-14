@@ -59,9 +59,9 @@ function cwMy(el){$('cwTtl').textContent='내 스케줄';const M=CW.my||{rows:[]
   el.innerHTML=kp+fl+`<section class="mysec"><h4>근무(지난 1주 ~ 앞으로 5주)</h4>${rows||'<p class="msg">확정된 근무가 없습니다.</p>'}</section>`;}
 /* ── 근무 교환: 근무 양도 ── */
 function cwGive(el){const x=(CW.my&&CW.my.rows||[]).find(r=>r.id===CW.give);$('cwTtl').textContent='근무 교환';if(!x){CW.view='my';return cwMy(el);}const me=(GS.users||[]).find(u=>u.id===cwMe())||{},q=(CW.gq||'').trim();
-  const U=(GS.users||[]).filter(u=>u.id!==cwMe()&&u.id!=='sys'&&u.dept&&u.dept===me.dept&&(!q||(u.nm||'').includes(q))).slice(0,40);
+  const U=(GS.users||[]).filter(u=>u.id!==cwMe()&&u.id!=='sys'&&u.dept&&(u.dept===me.dept||(me.hq&&u.hq===me.hq&&/승무/.test(u.dept)))&&(!q||(u.nm||'').includes(q))).slice(0,40);   // 3.51.0: 승무원은 같은 본부(객실 1 ~ 4팀 등)까지
   el.innerHTML=`<div class="cwform"><section class="mysec"><h4>양도할 근무</h4><p><b>${esc(x.code)}</b> · ${cwDay(x.s)} ${cwHm(x.s)} ~ ${cwHm(x.e)} · ${CW_POS[x.me.pos]||x.me.pos}</p>${x.legs&&x.legs.length?`<p class="cwlegs">${cwLegs(x)}</p>`:''}</section>
-    <section class="mysec"><h4>받을 승무원(같은 부서)</h4><input class="cwq" id="cwGq" placeholder="승무원 이름 검색" value="${esc(CW.gq||'')}"><div class="wkchips cwppl">${U.map(u=>`<button class="wkpick sm" data-cw="gto" data-v="${esc(u.id)}" aria-pressed="${CW.gto===u.id}">${esc(u.nm)}</button>`).join('')||'<p class="msg">검색 결과가 없습니다.</p>'}</div></section>
+    <section class="mysec"><h4>받을 승무원(같은 본부)</h4><input class="cwq" id="cwGq" placeholder="승무원 이름 검색" value="${esc(CW.gq||'')}"><div class="wkchips cwppl">${U.map(u=>`<button class="wkpick sm" data-cw="gto" data-v="${esc(u.id)}" aria-pressed="${CW.gto===u.id}">${esc(u.nm)}</button>`).join('')||'<p class="msg">검색 결과가 없습니다.</p>'}</div></section>
     <section class="mysec"><h4>사유</h4><input id="cwGw" maxlength="120" placeholder="예: 가족 행사" value="${esc(CW.gw||'')}"></section>
     <p class="msg">상대가 수락하면 스케줄 담당이 규정을 다시 점검해 승인합니다. 승인 전까지는 내 근무 그대로입니다.</p><p class="msg apwarn" id="cwGm"></p>
     <div class="ctacts"><button class="btn" data-cw="v" data-v="my">취소</button><button class="btn pri" data-cw="gsend">요청</button></div></div>`;}

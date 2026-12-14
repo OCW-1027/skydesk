@@ -74,7 +74,7 @@ async def main():
             # 쪽 넘김 화면: 보기용 사람 130명을 화면 자료에만 더해 봄(서버 저장 없음)
             await A.evaluate("__CW.people=__CW.people.concat([...Array(130)].map((_,i)=>({uid:'zz'+i,nm:'시험'+String(i).padStart(3,'0'),job:'cc',base:'KWJ',rank:'CC',on:1})));__CW.bdPg=0;__cwDraw()")
             r=await A.evaluate("({rows:document.querySelectorAll('.cwboard .cwgr:not(.cwhd)').length,t:(document.querySelector('.cwpager')||{}).innerText||''})");chk(r['rows']==60 and '1 / 3쪽' in r['t'],'170명: 60명씩 3쪽',r)
-            await A.click('.cwpager [data-cw="bdpg"][data-v="1"]');await A.click('.cwpager [data-cw="bdpg"][data-v="1"]');r=await A.evaluate("({rows:document.querySelectorAll('.cwboard .cwgr:not(.cwhd)').length,t:document.querySelector('.cwpager').innerText})");chk(r['rows']==50 and '3 / 3쪽' in r['t'] and '121–170' in r['t'],'마지막 쪽: 50명',r)
+            await A.click('.cwpager [data-cw="bdpg"][data-v="1"]');await A.click('.cwpager [data-cw="bdpg"][data-v="1"]');r=await A.evaluate("({rows:document.querySelectorAll('.cwboard .cwgr:not(.cwhd)').length,t:document.querySelector('.cwpager').innerText})");chk(r['rows']==52 and '3 / 3쪽' in r['t'] and '121–172' in r['t'],'마지막 쪽: 52명(3.51.0 시연 승무원 2명 추가)',r)
             await layout(A,'확정 스케줄 쪽 넘김 PC','#pCrw');await A.evaluate("__CW.people=null")
             # 바차트 변경: 광주 편 50분 지연 + 부정기 왕복 추가
             info=await A.evaluate("""()=>{const a=dnum('2027-01-10')*1440,L=genLegs(a,a+1440).filter(l=>l.from==='KWJ'&&!l.cnl);const l=L[0];DB.inst[l.id]=Object.assign(DB.inst[l.id]||{},{dt:50});

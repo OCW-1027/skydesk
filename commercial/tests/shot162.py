@@ -17,7 +17,7 @@ async def main():
     try:
         st,j,c=call('POST','setup',{'lid':'admin','nm':'오창우','dept':'영업기획팀','pw':'Garrula-2026'});cka=c.split(';')[0];call('POST','admin/seed',{},cka)
         # 시험 승무원(객실): 계정 → 직군 정정 발령(cc) → 등급 CC
-        st,j,_=call('POST','admin/users',{'lid':'t162c','nm':'시험 승무원','dept':'객실승무팀','role':'E'},cka);uid=j.get('id');pw=j.get('tmp') or ''
+        st,j,_=call('POST','admin/users',{'lid':'t162c','nm':'시험 승무원','dept':'객실승무1팀','role':'E'},cka);uid=j.get('id');pw=j.get('tmp') or ''
         st,j,ckc=call('POST','login',{'lid':'t162c','pw':pw});ckc=ckc.split(';')[0];st,j,c2=call('POST','pw',{'old':pw,'pw':'New-pass-t162c-9'},ckc);ckc=c2.split(';')[0] if c2 else ckc
         import datetime;td=(datetime.datetime.utcnow()+datetime.timedelta(hours=9)).strftime('%Y-%m-%d')
         st,j,_=call('POST','hr/moves',{'uid':uid,'d':td,'kind':'fix','chg':{'job':'cc'}},cka);chk(st==200,'시험 승무원 직군 정정(객실)',j)
@@ -36,7 +36,7 @@ async def main():
             r=await A.evaluate("({side:[...document.querySelectorAll('#cwSide .gwnav button span')].map(x=>x.textContent),rows:document.querySelectorAll('.cwboard .cwgr:not(.cwhd)').length,cells:document.querySelectorAll('.cwcell').length,gap:document.querySelectorAll('.cwgap').length,tab:!!document.querySelector('#tabCrw:not([hidden])')})")
             chk(r['tab'] and r['side']==['월간 편성','편성 필요','확정 스케줄','스케줄 계획','페어링','지난달 스케줄','수정 이력','규정 점검','승무원 명부','근무 교환'] and r['rows']>=16 and r['cells']>20 and r['gap']>0,'보드: 운항 탭 · 메뉴 · 승무원 행 · 근무 칸 · 빈 자리',r);await layout(A,'스케줄 보드 PC','#pCrw')
             await A.screenshot(path=os.path.join(HERE,'shot162_board.png'),full_page=True)
-            await A.click('[data-cw="job"][data-v="fc"]');await A.wait_for_timeout(200);n=await A.evaluate("document.querySelectorAll('.cwboard .cwgr:not(.cwhd)').length");chk(n==6,'직군 칩 「운항」 → 6명',n);await A.click('[data-cw="job"][data-v=""]')
+            await A.click('[data-cw="job"][data-v="fc"]');await A.wait_for_timeout(200);n=await A.evaluate("document.querySelectorAll('.cwboard .cwgr:not(.cwhd)').length");chk(n==7,'직군 칩 「운항」 → 7명(3.51.0 운항승무2팀장 추가)',n);await A.click('[data-cw="job"][data-v=""]')
             await A.click('.cwgap');await A.wait_for_selector('.cwpr',timeout=10000);r=await A.evaluate("({n:document.querySelectorAll('.cwpr').length,gap:document.querySelectorAll('.cwpr .cwseat.gap').length,ttl:document.querySelector('#cwTtl').textContent})")
             chk(r['ttl']=='페어링' and r['n']>0 and r['gap']>=r['n'],'빈 자리 → 그날 빈 자리 있는 묶음만',r)
             await A.click('.cwpr');await A.wait_for_selector('.cwposs');await A.click('[data-cw="cand"]');await A.wait_for_selector('.cwcand',timeout=15000)

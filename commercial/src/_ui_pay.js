@@ -1,7 +1,7 @@
 /* ══════════ E-HR · 급여 작업(3.46.2) — 서버 pay/runs · wk/close(이미 있음) ══════════
    순서: ① 근태 마감(전사 근태 담당) → ② 급여 작업 만들기(정기 · 정정) → ③ 계산 · 사람별 추가 지급/공제 → ④ 확정 요청(급여 담당) → ⑤ 확정(다른 급여 책임자, 2인 확인) → ⑥ 공개(직원 명세서에 표시).
    금액 계산 · 권한 판단은 모두 서버. 화면은 서버의 can 값으로만 단추를 보임 */
-const PY={view:'list',runs:null,close:null,cur:null,q:'',seq:0};
+const PY={view:'list',runs:null,close:null,cur:null,q:'',seq:0,org:{ar:'',hq:'',dp:''}};
 const PY_ST={draft:'작성 중',req:'확정 요청',done:'확정',open:'공개'},PY_STEP=['draft','req','done','open'];
 const pyWon=n=>(Math.round(+n||0)).toLocaleString('ko-KR');
 const pyPill=st=>`<span class="gwpill p-${st==='open'?'done':st==='done'?'run':st==='req'?'tmp':'wd'}">${PY_ST[st]||st}</span>`;
@@ -24,12 +24,20 @@ function pyDraw(){const el=$('pyMain'),v=PY.view;$('pyBar').innerHTML='';
   $('pyTtl').textContent='급여 작업';if(!PY.runs){el.innerHTML=`<div class="gwempty"><p>${esc(PY.err||tx('gw.load'))}</p></div>`;return;}
   el.innerHTML=PY.runs.length?`<div class="gwrows">${PY.runs.map(r=>`<div class="gwrow"><button class="gwrb" data-py="run" data-id="${esc(r.id)}"><span class="gwrl">${pyPill(r.st)}</span><span class="gwrm"><b>${esc(r.ym)} ${r.kind==='fix'?'정정':'정기 급여'}${r.seq>1?' ('+r.seq+'차)':''}</b><small>${r.n}명${r.note?' · '+esc(r.note):''}${r.madeBy?' · 작성 '+esc((apvU(r.madeBy)||{}).nm||''):''}${r.okBy?' · 확정 '+esc((apvU(r.okBy)||{}).nm||''):''}</small></span><span class="gwrr">${r.gross!=null?`<small>지급 ${pyWon(r.gross)}원</small><b>실지급 ${pyWon(r.net)}원</b>`:''}</span></button></div>`).join('')}</div>`:`<div class="gwempty"><p>급여 작업이 없습니다.</p><button class="btn pri" data-py="v" data-v="new">새 작업</button></div>`;}
 async function pyRun(id){PY.view='run';pySide();$('pyMain').innerHTML=`<div class="gwempty">${tx('gw.load')}</div>`;const r=await gApi('GET','pay/runs/'+gE(id));if(!r.ok){noticeMsg(r.err||'열 수 없습니다.',1);PY.view='list';pyLoad();return;}PY.cur=r;pyRunDraw();}
-function pyRunDraw(){const el=$('pyMain'),D=PY.cur,R=D.run,c=D.can,q=PY.q.trim().toLowerCase(),S=D.slips.filter(s=>!q||s.nm.toLowerCase().includes(q)),i=PY_STEP.indexOf(R.st);
+const pyWho=s=>{const u=apvU(s.uid)||{};return {dept:u.dept||'',hq:u.hq||''};};
+/* 3.51.0: 본부(또는 부서)별 소계 — 조직을 고르면 그 아래 단위로 */
+function pySub(S){const by=PY.org.hq?(x=>x.dept||'(부서 없음)'):(x=>x.hq||orgHqOf(x.dept)||x.dept||'(소속 없음)'),M=new Map();S.forEach(s=>{const k=by(pyWho(s)),o=M.get(k)||{n:0,g:0,d:0,t:0};o.n++;o.g+=+s.gross||0;o.d+=+((s.res||{}).dedSum)||0;o.t+=+s.net||0;M.set(k,o);});
+  if(M.size<2)return '';return `<table class="tntbl pysub"><thead><tr><th>${PY.org.hq?'부서':'본부'}</th><th>인원</th><th>지급 합계</th><th>공제 합계</th><th>실지급</th></tr></thead><tbody>${[...M].map(([k,o])=>`<tr><td>${PY.org.hq?`<button class="tnlink" data-py="og" data-t="dp" data-v="${esc(k)}"><b>${esc(k)}</b></button>`:`<button class="tnlink" data-py="og" data-t="hq" data-v="${esc(k)}"><b>${esc(k)}</b></button>`}</td><td>${o.n}명</td><td>${pyWon(o.g)}</td><td>${pyWon(o.d)}</td><td><b>${pyWon(o.t)}</b></td></tr>`).join('')}</tbody></table>`;}
+function pyRunDraw(){const el=$('pyMain'),D=PY.cur,R=D.run,c=D.can,q=PY.q.trim().toLowerCase(),S0=D.slips.filter(s=>orgIn(PY.org,pyWho(s))),S=S0.filter(s=>!q||s.nm.toLowerCase().includes(q)),i=PY_STEP.indexOf(R.st),scoped=!!(PY.org.ar||PY.org.hq||PY.org.dp);
   $('pyTtl').textContent=`${R.ym} ${R.kind==='fix'?'정정':'정기 급여'}`;$('pyBar').innerHTML=`<button class="btn sm" data-py="v" data-v="list">목록</button>`;
   el.innerHTML=`<ol class="pysteps">${PY_STEP.map((s,j)=>`<li class="${j<i?'done':j===i?'cur':''}">${PY_ST[s]}</li>`).join('')}</ol>
     <div class="pysum"><div><small>인원</small><b>${R.n}명</b></div>${R.gross!=null?`<div><small>지급 합계</small><b>${pyWon(R.gross)}</b></div><div><small>실지급 합계</small><b>${pyWon(R.net)}</b></div>`:''}<div><small>작성</small><b>${esc((apvU(R.madeBy)||{}).nm||'—')}</b></div><div><small>확정</small><b>${esc((apvU(R.okBy)||{}).nm||'—')}</b></div></div>
     <div class="ctacts">${c.edit&&R.kind==='reg'?'<button class="btn pri" data-py="calc">계산</button>':''}${c.edit&&R.kind==='fix'?'<button class="btn pri" data-py="fadd">대상자 추가</button>':''}${c.req?'<button class="btn pri" data-py="req">확정 요청</button>':''}${R.st==='req'?'<button class="btn" data-py="back">작성 중으로 되돌리기</button>':''}${c.ok?'<button class="btn pri" data-py="ok">확정</button>':''}${c.open?'<button class="btn pri" data-py="open">명세서 공개</button>':''}${R.st==='draft'||R.st==='req'?'<button class="btn warn" data-py="void">작업 취소</button>':''}</div>
     ${R.st==='req'&&!c.ok?'<p class="msg">확정은 확정을 요청한 사람이 아닌 다른 급여 책임자가 합니다(2인 확인).</p>':''}
+    <h4 class="pyh">조직별 보기 <small class="msg">국내/해외 → 본부 → 부서를 골라 나눠서 확인 · 조정합니다. 계산 · 확정 · 공개는 작업 전체에 적용됩니다.</small></h4>
+    ${orgPickHTML(PY.org,D.slips.map(pyWho),'pyo')}
+    ${scoped?`<div class="pysum pysum2"><div><small>고른 조직 인원</small><b>${S0.length}명</b></div><div><small>지급 합계</small><b>${pyWon(S0.reduce((a,s)=>a+(+s.gross||0),0))}</b></div><div><small>실지급 합계</small><b>${pyWon(S0.reduce((a,s)=>a+(+s.net||0),0))}</b></div></div>`:''}
+    ${PY.org.dp?'':pySub(S0)}
     <input class="gwq pyq" id="pyQ" type="search" placeholder="이름 검색" value="${esc(PY.q)}" aria-label="이름 검색">
     <table class="tntbl pytbl"><thead><tr><th>이름</th><th>지급 합계</th><th>공제 합계</th><th>실지급</th><th>비고</th></tr></thead><tbody>${S.map(s=>`<tr><td><button class="tnlink" data-py="slip" data-uid="${esc(s.uid)}"><b>${esc(s.nm)}</b><small>${esc((apvU(s.uid)||{}).dept||'')}</small></button></td><td>${pyWon(s.gross)}</td><td>${pyWon((s.res||{}).dedSum)}</td><td><b>${pyWon(s.net)}</b></td><td>${esc(s.note||'')}${(s.inp&&((s.inp.extra||[]).length||(s.inp.ded||[]).length))?' <span class="gwpill p-run">조정</span>':''}</td></tr>`).join('')||`<tr><td colspan="5"><span class="msg">${R.kind==='fix'?'정정할 직원이 없습니다. 「대상자 추가」를 눌러 그달 정기 급여 명세가 있는 직원을 고르세요.':'명세가 없습니다. 「계산」을 눌러 주세요.'}</span></td></tr>`}</tbody></table><div id="pyFadd"></div>`;}
 function pySlip(uid,nm){const D=PY.cur,s=D.slips.find(x=>x.uid===uid)||(D.run.kind==='fix'&&nm?{uid,nm,gross:0,net:0,res:{fix:1,items:[]},inp:{},note:''}:null);if(!s)return;const fx=D.run.kind==='fix';const r=s.res||{},I=r.ins||{},ed=D.can.edit,inp=s.inp||{},row=(k,v)=>`<tr><th>${k}</th><td>${pyWon(v)}원</td></tr>`;
@@ -43,7 +51,9 @@ function pySlip(uid,nm){const D=PY.cur,s=D.slips.find(x=>x.uid===uid)||(D.run.ki
         const E1=get('extra'),E2=get('ded');if(bad){$('pySm').textContent=bad;return;}
         const r2=await gApi('POST',`pay/runs/${gE(D.run.id)}/slip`,{uid,extra:E1,ded:E2,note:$('pySn').value.trim(),rev:D.run.rev});if(!r2.ok){$('pySm').textContent=r2.err||'저장하지 못했습니다.';return;}msgDlgX();noticeMsg('저장하고 다시 계산했습니다.');pyRun(D.run.id);}});});}
 document.addEventListener('input',e=>{if(e.target.id==='pyQ'){PY.q=e.target.value;const p=e.target.selectionStart;pyRunDraw();const n=$('pyQ');n.focus();n.setSelectionRange(p,p);}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pyo]');if(!b||!b.closest('#pPay'))return;if(orgPickSet(PY.org,b.dataset.pyo,b.dataset.v)&&PY.cur)pyRunDraw();});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-py]');if(!b||!b.closest('#pPay'))return;const k=b.dataset.py;
+  if(k==='og'){orgPickSet(PY.org,b.dataset.t,b.dataset.v);if(b.dataset.t==='dp'&&!PY.org.hq)PY.org.hq=orgHqOf(b.dataset.v);pyRunDraw();return;}
   if(k==='v'){PY.view=b.dataset.v;PY.cur=null;if(PY.view==='list'||!PY.close)pyLoad();else{pySide();pyDraw();}return;}if(k==='run'){PY.q='';pyRun(b.dataset.id);return;}if(k==='nk'){if($('pyNm')){PY.nym=$('pyNm').value;PY.nnote=$('pyNn').value;}PY.nk=b.dataset.v;pyDraw();return;}if(k==='slip'){pySlip(b.dataset.uid);return;}
   if(k==='fadd'){const D=PY.cur,box=$('pyFadd');const rr=await gApi('GET','pay/runs');if(rr.ok)PY.runs=rr.rows||[];const reg=(PY.runs||[]).find(x=>x.ym===D.run.ym&&x.kind==='reg'&&(x.st==='done'||x.st==='open'));if(!reg){box.innerHTML='<p class="msg apwarn">그달에 확정된 정기 급여가 없습니다.</p>';return;}
     const g=await gApi('GET','pay/runs/'+gE(reg.id));if(!g.ok){box.innerHTML=`<p class="msg apwarn">${esc(g.err||'정기 급여 명세를 불러오지 못했습니다.')}</p>`;return;}const on=new Set(D.slips.map(x=>x.uid));PY.fq=PY.fq||'';

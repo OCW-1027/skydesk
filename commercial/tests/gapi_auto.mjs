@@ -177,7 +177,7 @@ const srvLegs = async () => { const got = []; let after = ''; do { const [, r] =
 { const dstr = ms => new Date(ms + 9 * H).toISOString().slice(0, 10), U = [];
   for (const k of ['h1', 'h2', 'h3']) { const x = await mkUser(k, '인사' + k, '운항관리팀'); sq.prepare(`INSERT INTO hr_emp(uid, job, base, st, join_d, u) VALUES(?, 'cc', 'TAE', 'on', '2020-01-01', 0) ON CONFLICT(uid) DO UPDATE SET job='cc', base='TAE', st='on', join_d='2020-01-01'`).run(x.id); U.push(x.id); }
   const dx = to + 70 * D, mk = (c, s, ftH) => ({ code: c, kind: 'flt', s, e: s + (ftH + 3) * H, acType: 'B738', base: 'TAE', need: { CC: 1 }, legs: [{ fl: 'TW3', dep: s + 2 * H, arr: s + (2 + ftH) * H, from: 'TAE', to: 'CJU' }] });
-  const [, mv1] = await call(MK, 'POST', 'hr/moves', { uid: U[0], d: dstr(dx - 2 * D), kind: 'leave', chg: {}, note: '육아휴직' });
+  const [, mv1] = await call(MK, 'POST', 'hr/moves', { uid: U[0], d: dstr(dx - 2 * D), kind: 'leave', chg: { ltype: 'child' }, note: '육아휴직' });
   const [, pA] = await call(CS, 'POST', 'crew/pairs', { rows: [mk('HA1', dx, 4), mk('HA2', dx + 3 * D, 4), mk('HA3', dx + 6 * D, 4)] });
   const [, j1] = await call(CS, 'POST', 'crew/plan', { rows: [{ pair: pA.ids[0], pos: 'CC', uid: U[0] }] }), [s1b, j1b] = await call(CS, 'POST', 'crew/assign', { pair: pA.ids[0], pos: 'CC', uid: U[0] });
   ck(mv1 && mv1.ok && mv1.applied === 0 && j1.n === 0 && /휴직/.test(j1.bad[0][1]) && s1b === 409 && /휴직/.test(j1b.err), '3.49.0 예정 휴직 발령 → 그 기간 배정 거절(자동 · 수동 모두)', [mv1, j1, j1b]);

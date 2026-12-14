@@ -35,10 +35,10 @@ async def main():
             for k,nm in [('ack','확인 필요'),('draft','작성 중'),('old','폐지 문서')]:
                 await A.click(f'#gdSide [data-gd="box"][data-v="{k}"]');await A.wait_for_timeout(1000);t=await A.inner_text('#gdTtl');chk(t==nm,f'보관함 「{nm}」 열림',t)
             await A.click('#gdSide [data-gd="spadm"]');await A.wait_for_selector('.gdadm');n0=await A.evaluate("document.querySelectorAll('.gdadm .fmrow').length");await layout(A,'분류 관리 PC','#pGd')
-            await A.click('[data-gd="spnew"]');await A.wait_for_selector('#gdSn');await A.fill('#gdSn','(시험) 객실 매뉴얼');await A.click('[data-gs="kind"][data-v="manual"]');await A.click('[data-gs="rall"][data-v="0"]');await A.click('[data-gs="rd"][data-v="객실승무팀"]');await A.click('[data-gs="wd"][data-v="객실승무팀"]')
+            await A.click('[data-gd="spnew"]');await A.wait_for_selector('#gdSn');await A.fill('#gdSn','(시험) 객실 매뉴얼');await A.click('[data-gs="kind"][data-v="manual"]');await A.click('[data-gs="rall"][data-v="0"]');await A.click('[data-gs="rd"][data-v="객실승무1팀"]');await A.click('[data-gs="wd"][data-v="객실승무1팀"]')
             await A.mouse.click(5,5);await A.wait_for_timeout(200);g=await A.evaluate("!document.getElementById('mgDlg').hidden");chk(g,'분류 등록 창: 바깥을 눌러도 닫히지 않음',g)
             await A.click('[data-gs="go"]');await A.wait_for_timeout(2000);r=await A.evaluate("({n:document.querySelectorAll('.gdadm .fmrow').length,t:document.querySelector('.gdadm').innerText,side:[...document.querySelectorAll('#gdSide .gwnav button span')].map(x=>x.textContent)})")
-            chk(r['n']==n0+1 and '객실승무팀' in r['t'] and '(시험) 객실 매뉴얼' in r['side'],'분류 등록: 열람 · 작성 부서 · 왼쪽 목록에 추가',r)
+            chk(r['n']==n0+1 and '객실승무1팀' in r['t'] and '(시험) 객실 매뉴얼' in r['side'],'분류 등록: 열람 · 작성 부서 · 왼쪽 목록에 추가',r)
             o0=await A.evaluate("[...document.querySelectorAll('.gdadm .fmnm b')].map(x=>x.textContent)");await A.locator('.gdadm [data-gd="spmv"][data-v="-1"]').last.click();await A.wait_for_timeout(2500);o1=await A.evaluate("[...document.querySelectorAll('.gdadm .fmnm b')].map(x=>x.textContent)")
             chk(len(o0)>=2 and o1[-2]==o0[-1] and o1[-1]==o0[-2],'W463-16 분류 순서: ▲로 마지막 분류를 한 칸 위로',[o0,o1])
             await A.screenshot(path=os.path.join(HERE,'shot161_pc.png'))

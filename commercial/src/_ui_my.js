@@ -2,7 +2,7 @@
    내 정보: 인사 카드(사번 · 입사일 · 근속 · 고용 형태 · 직군 · 근무지) · 연락처(본인이 수정) · 발령 이력 · 내 권한 · 급여 명세서.
    제증명: 신청(재직 · 경력) → 인사 담당 발급 · 반려 → 본인 인쇄(발급 번호 · 확인 코드). 진위 확인 · 회사 정보(관리자) */
 const MY={d:null,seq:0},CE={view:'my',rows:null,cur:null,co:null,seq:0};
-const MY_ET={reg:'정규직',con:'계약직',disp:'파견',intern:'인턴','':'—'},MY_JOB={gen:'일반직',fc:'운항승무',cc:'객실승무',mx:'정비',gs:'공항 지상',oc:'운항관리'},MY_MV={join:'입사',move:'이동',promo:'승진',leave:'휴직',back:'복직',out:'퇴직',fix:'정정',disc:'징계'};
+const MY_ET={reg:'정규직',con:'계약직',disp:'파견',intern:'인턴','':'—'},MY_JOB={gen:'일반직',fc:'운항승무',cc:'객실승무',mx:'정비',gs:'공항 지상',oc:'운항관리'},MY_MV={disp:'파견',join:'입사',move:'이동',promo:'승진',leave:'휴직',back:'복직',out:'퇴직',fix:'정정',disc:'징계'};
 const myTen=d=>{if(!d)return '';const a=new Date(d+'T00:00:00'),n=new Date();let m=(n.getFullYear()-a.getFullYear())*12+n.getMonth()-a.getMonth();if(n.getDate()<a.getDate())m--;return m<0?'':`${Math.floor(m/12)}년 ${m%12}개월`;};
 const myWon=n=>(Math.round(+n||0)).toLocaleString('ko-KR')+'원';
 async function myOpen(){const el=$('myMain');if(!el)return;if(!GS.on){el.innerHTML=`<div class="gwempty"><p>${tx('gw.login')}</p><button class="btn pri" data-my="login">${tx('gw.loginBtn')}</button></div>`;return;}

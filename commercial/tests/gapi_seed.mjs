@@ -34,9 +34,11 @@ const before = snap();
 
 /* 1. 넣기 */
 [st] = await call(MK, 'POST', 'admin/seed'); const s1 = snap();
-ck(st === 200 && n1(`SELECT COUNT(*) n FROM users WHERE demo=1`) === 121 && n1(`SELECT COUNT(*) n FROM hr_emp WHERE uid IN (SELECT id FROM users WHERE demo=1)`) === 121 && n1(`SELECT COUNT(*) n FROM cr_crew WHERE uid IN (SELECT id FROM users WHERE demo=1)`) === 16 && s1.cr_pairs > 40 && s1.pay_slips === 121 && s1.doc_pages === 3, '다시 넣기: 가상 직원 121명(전 부서 · 승무원 16명 · 대표 포함) · 인사 카드 · 승무원 명부 · 근무 묶음 · 급여 명세 121건 · 문서 3쪽', s1);
+ck(st === 200 && n1(`SELECT COUNT(*) n FROM users WHERE demo=1`) === 124 && n1(`SELECT COUNT(*) n FROM hr_emp WHERE uid IN (SELECT id FROM users WHERE demo=1)`) === 124 && n1(`SELECT COUNT(*) n FROM cr_crew WHERE uid IN (SELECT id FROM users WHERE demo=1)`) === 18 && s1.cr_pairs > 40 && s1.pay_slips === 124 && s1.doc_pages === 3, '다시 넣기: 가상 직원 124명(전 부서 · 승무원 18명 · 대표 · 객실본부 포함) · 인사 카드 · 승무원 명부 · 근무 묶음 · 급여 명세 124건 · 문서 3쪽', s1);
+{ const dp = nm => sq.prepare(`SELECT nm, hq, head, area FROM depts WHERE nm=? AND del=0`).get(nm);
+  ck(dp('운항승무1팀')?.hq === '운항본부' && dp('운항승무2팀')?.hq === '운항본부' && dp('객실본부')?.hq === '객실본부' && [1, 2, 3, 4].every(i => dp('객실승무' + i + '팀')?.hq === '객실본부') && !dp('운항승무팀') && !dp('객실승무팀') && dp('도쿄지점').area === 'ovs' && dp('인사팀').area === 'dom', '조직: 운항승무 1 · 2팀 · 객실본부 객실승무 1 ~ 4팀 · 해외 지점 구분', [dp('운항승무2팀'), dp('도쿄지점')]); }
 [st, j] = await get('hr/list'); const [, jc] = await get('crew/people'), [, jp] = await get(`crew/pairs?from=${today0}&to=${today0 + 14 * D}`);
-ck(j.rows.filter(x => x.eno.startsWith('VD')).length === 121 && j.rows.find(x => x.nm === '서강우').job === 'fc' && jc.rows.length === 17 && jc.rows.filter(x => x.rank === 'CAP').length === 3 && jp.rows.length >= 20 && jp.rows.some(x => x.crew.length === 5) && jp.rows.some(x => x.crew.length === 2), '인사 목록 · 승무원 명부(가상 16명 + 실제 1명)에 가상 직원이 보임 · 앞으로 2주 근무 묶음(오전은 5명 모두, 오후는 객실 자리가 빔)', [j.rows.length, jc.rows.length, jp.rows.length]);
+ck(j.rows.filter(x => x.eno.startsWith('VD')).length === 124 && j.rows.find(x => x.nm === '서강우').job === 'fc' && jc.rows.length === 19 && jc.rows.filter(x => x.rank === 'CAP').length === 4 && jp.rows.length >= 20 && jp.rows.some(x => x.crew.length === 5) && jp.rows.some(x => x.crew.length === 2), '인사 목록 · 승무원 명부(가상 18명 + 실제 1명)에 가상 직원이 보임 · 앞으로 2주 근무 묶음(오전은 5명 모두, 오후는 객실 자리가 빔)', [j.rows.length, jc.rows.length, jp.rows.length]);
 
 /* 2. 가상 승무원 근무가 규정에 맞음 · 휴가 겹침 한 건 */
 [st, j] = await get(`crew/check?from=${today0 - 40 * D}&to=${today0 + 14 * D}`); const viol = j.rows.flatMap(r => r.findings.filter(f => f.sev === 'v').map(f => r.nm + ' ' + f.code + ' ' + f.msg)), clash = j.rows.filter(r => r.clash.length);
@@ -46,7 +48,7 @@ const B1 = jp.rows.find(x => x.crew.length === 2); [st, j] = await get(`crew/can
 /* 3. 지난달 근무 기록 마감 · 급여 공개 */
 [st, j] = await get('wk/month?ym=' + ymP); const [, jr] = await get('pay/runs'), R1 = jr.rows.find(r => r.ym === ymP), [, jd] = await get('pay/runs/' + (R1 && R1.id));
 const capS = jd.slips && jd.slips.find(s => s.nm === '서강우'), pS = jd.slips && jd.slips.find(s => s.nm === '서지우');
-ck(j.closed === 1 && j.rows.length >= 17 && R1 && R1.st === 'open' && R1.n === 121 && jd.slips.reduce((x, s) => x + s.net, 0) === R1.net && capS.res.items.some(i => i.k === 'flt' && i.amt > 0) && pS.res.items.some(i => i.k === 'ot' && i.amt > 0) && pS.res.items.some(i => i.k === 'hol' && i.amt > 0), '지난달: 근무 기록 마감(가상 직원 집계) · 급여 확정 · 공개 — 기장은 비행수당, 공항 직원은 연장 · 휴일 수당이 계산됨', [j.closed, j.rows.length, R1, capS && capS.res.items, pS && pS.res.items]);
+ck(j.closed === 1 && j.rows.length >= 17 && R1 && R1.st === 'open' && R1.n === 124 && jd.slips.reduce((x, s) => x + s.net, 0) === R1.net && capS.res.items.some(i => i.k === 'flt' && i.amt > 0) && pS.res.items.some(i => i.k === 'ot' && i.amt > 0) && pS.res.items.some(i => i.k === 'hol' && i.amt > 0), '지난달: 근무 기록 마감(가상 직원 집계) · 급여 확정 · 공개 — 기장은 비행수당, 공항 직원은 연장 · 휴일 수당이 계산됨', [j.closed, j.rows.length, R1, capS && capS.res.items, pS && pS.res.items]);
 
 /* 4. 그룹웨어 · 문서 공간 · 할 일 */
 [st, j] = await get('gw/todo'); const [, jb] = await get('gw/box?k=circ'), [, jdp] = await get('gw/box?k=dept&dept=' + encodeURIComponent('영업기획팀')), [, ja] = await get('apv/docs?box=todo'), [, jdoc] = await get('doc/pages?space=ds_manual'), [, jg] = await get('gw/admin');
@@ -62,4 +64,18 @@ ck(s1.brd_posts === 10 && s1.brd_cmts === 5 && s1.sv_surveys === 2 && s1.sv_done
 [st] = await call(MK, 'POST', 'admin/unseed'); const s3 = snap(), left = TABLES.filter(t => s3[t] !== before[t] && !['apv_docs', 'acl'].includes(t));
 ck(st === 200 && left.length === 0 && n1(`SELECT COUNT(*) n FROM wk_duties WHERE id='real1'`) === 1 && n1(`SELECT COUNT(*) n FROM pay_emp WHERE uid=?`, RL.id) === 1 && n1(`SELECT COUNT(*) n FROM cr_crew WHERE uid=?`, RL.id) === 1 && n1(`SELECT COUNT(*) n FROM wk_close WHERE ym=?`, ymP) === 0 && n1(`SELECT COUNT(*) n FROM settings WHERE k='gw_top' AND v<>''`) === 0 && n1(`SELECT COUNT(*) n FROM acl WHERE who LIKE 'b_%'`) === 0, '빼기: 새 시스템의 가상 자료가 모두 사라짐(달 마감 · 최종 결재권자 · 권한 포함) · 실제 직원의 인사 · 근무 · 급여 기준은 그대로', [left, before, s3]);
 ck(n1(`SELECT COUNT(*) n FROM apv_docs WHERE by_uid=?`, MK.id) === 0 && n1(`SELECT COUNT(*) n FROM msgs WHERE card LIKE '%"k":"gw"%'`) === 0, '가상 결재자가 들어 있던 내 문서와 가상 회람 카드도 함께 지워짐');
+// 3.51.0 조직 개편: 운항승무 1 · 2팀(운항본부) · 객실본부 객실승무 1 ~ 4팀 · 해외 지점 area · 가상 승무원 팀 · 파트 · org/pool
+{ 
+  const [sg] = await call(MK, 'POST', 'crew/pool', { rows: [{ job: 'fc', rank: 'CAP', base: 'ICN', n: 3, types: ['A330'] }, { job: 'fc', rank: 'FO', base: 'ICN', n: 2, types: ['A321'] }, { job: 'cc', rank: 'CC', base: 'ICN', n: 8, types: [] }] });
+  const pool = sq.prepare(`SELECT u.dept, u.part, u.hq, c.rnk FROM users u JOIN cr_crew c ON c.uid=u.id WHERE u.demo=2`).all();
+  ck(sg === 200 && pool.length === 13 && pool.filter(x => x.dept === '운항승무2팀' && x.part === '기장파트').length === 3 && pool.filter(x => x.dept === '운항승무1팀' && x.part === '부기장파트').length === 2 && [1, 2, 3, 4].every(i => pool.filter(x => x.dept === '객실승무' + i + '팀' && x.hq === '객실본부').length === 2), '가상 승무원: 기종별 운항 팀 · 기장/부기장 파트 · 객실 1 ~ 4팀 고르게', pool.map(x => x.dept + '/' + x.part));
+  let [s2, j2] = await call(MK, 'GET', 'org/pool'); const c2 = (j2.counts || []).filter(x => x.dept === '객실승무1팀').reduce((a, x) => a + x.n, 0);
+  let [s3, j3] = await call(MK, 'GET', 'org/pool?dept=' + encodeURIComponent('운항승무2팀'));
+  ck(s2 === 200 && c2 === 2 && s3 === 200 && j3.rows.length === 3 && j3.rows.every(x => x.ttl === '기장' && x.eno.startsWith('VC')), 'org/pool: 팀 · 파트별 인원 · 팀 사람(사번)', [c2, j3.rows]);
+  let [s4, j4] = await call(MK, 'GET', 'hr/list'); let [s5, j5] = await call(MK, 'GET', 'hr/list?pool=' + encodeURIComponent('객실승무3팀'));
+  ck(!j4.rows.some(x => x.eno.startsWith('VC')) && j5.rows.filter(x => x.eno.startsWith('VC')).length === 2, '인사 목록: 가상 승무원은 부서를 고를 때만', [j4.rows.length, j5.rows.length]);
+  const vc = j5.rows.find(x => x.eno.startsWith('VC')); let [s6] = await call(MK, 'GET', 'hr/emp?uid=' + vc.uid); ck(s6 === 200, '가상 승무원 인사 카드 열기', s6);
+  sq.prepare(`UPDATE users SET dept='객실승무팀', hq='운항본부', part='' WHERE demo=2`).run(); sq.prepare(`UPDATE meta SET v='25' WHERE k='ver'`).run();
+  const oldDp = sq.prepare(`SELECT COUNT(*) n FROM users WHERE demo=2 AND dept='객실승무팀'`).get().n; T.G.ok = 0; await call(MK, 'GET', 'cfg');   // 판 25 → 26 올리기: 예전 이름의 가상 승무원을 새 팀으로
+  ck(oldDp === 13 && sq.prepare(`SELECT COUNT(*) n FROM users WHERE demo=2 AND dept LIKE '객실승무_팀' AND hq='객실본부' AND part LIKE '_파트'`).get().n === 13, '판 26 올리기: 예전 「객실승무팀」 가상 승무원을 객실승무 1 ~ 4팀으로', oldDp); }
 console.log(`\n== gapi_seed: ${OKN} ok / ${BAD.length} FAIL`, BAD); process.exit(BAD.length ? 1 : 0);

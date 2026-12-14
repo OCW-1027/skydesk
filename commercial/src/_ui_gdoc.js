@@ -101,30 +101,50 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-gd]'
    입체감: 층층이 쌓인 카드(팀원 수만큼 뒤에 겹친 종이) · 본부 색 머리띠 · 연결선. 넓은 화면은 본부가 가로로 나란히, 좁으면 세로로 */
 Object.assign(TX.ko,{'og.ceo':'대표','og.hqh':'본부장','og.tlead':'팀장','og.plead':'파트장','og.noPl':'파트장 미지정','og.direct':'직속','og.mem':'팀원 {0}명','og.show':'팀원 보기','og.hide':'접기','og.open':'모두 펼치기','og.fold':'모두 접기','og.where':'조직도에서 위치 보기','og.dm':'메시지','og.unassigned':'미배치','og.res':'검색 결과 {0}명','og.mail':'이메일','og.tel':'내선','og.mob':'휴대전화','og.path':'소속'});
 Object.assign(TX.en,{'og.ceo':'CEO','og.hqh':'Division head','og.tlead':'Team lead','og.plead':'Part lead','og.noPl':'No part lead','og.direct':'Direct','og.mem':'{0} members','og.show':'Show members','og.hide':'Hide','og.open':'Expand all','og.fold':'Collapse all','og.where':'Show in chart','og.dm':'Message','og.unassigned':'Unassigned','og.res':'{0} results','og.mail':'Email','og.tel':'Ext.','og.mob':'Mobile','og.path':'Unit'});
-const OG={sel:'',q:'',open:new Set(),hot:''};
+const OG={sel:'',q:'',open:new Set(),hot:'',pc:null,pm:{}};   // 3.51.0 pc = 가상 승무원 팀 · 파트별 인원, pm = 펼친 팀의 가상 승무원
+/* ── 3.51.0 조직 범위 고르기(급여 · 인사 공용): 국내/해외 → 본부 → 부서 칩. st = {ar, hq, dp} ──
+   부서의 국내/해외는 조직 정보(area)가 있으면 그것, 없으면 소속 직원의 담당 공항(한국 밖 공항이면 해외) */
+const ORG_KR=new Set(['ICN','GMP','PUS','CJU','TAE','CJJ','KWJ','RSU','USN','MWX','KPO','WJU','YNY','HIN','KUV','KAG']);
+function orgArea(nm){const d=(GS.depts||[]).find(x=>x.nm===nm);if(d&&d.area)return d.area;const st=(GS.users||[]).filter(u=>u.dept===nm).flatMap(u=>String(u.stn||'').split(',').filter(Boolean));return st.length&&st.every(s=>!ORG_KR.has(s))?'ovs':'dom';}
+function orgHqOf(nm){const d=(GS.depts||[]).find(x=>x.nm===nm);return d?(d.hq||d.nm):'';}
+/* x = {dept, hq} 가 범위 안인지 */
+function orgIn(st,x){if(!st)return true;const dp=x.dept||'',hq=x.hq||orgHqOf(dp)||dp;if(st.dp)return dp===st.dp;if(st.hq&&hq!==st.hq)return false;if(st.ar&&orgArea(dp)!==st.ar)return false;return true;}
+/* 칩 줄 3개 — 사람 목록(rows: {dept,hq})으로 인원 수를 붙임. k = data 속성 이름(화면마다 다르게) */
+function orgPickHTML(st,rows,k){const D=(GS.depts||[]),cnt=f=>rows.filter(f).length,hqOf=x=>x.hq||orgHqOf(x.dept)||x.dept||'';
+  const inAr=x=>!st.ar||orgArea(x.dept)===st.ar,H=[...new Set(rows.filter(inAr).map(hqOf).filter(Boolean))].sort((a,b)=>{const ia=D.findIndex(d=>d.nm===a),ib=D.findIndex(d=>d.nm===b);return (ia<0?999:ia)-(ib<0?999:ib);});
+  const ix=n=>{const i=D.findIndex(d=>d.nm===n);return i<0?999:i;},P=st.hq?[...new Set(rows.filter(x=>inAr(x)&&hqOf(x)===st.hq).map(x=>x.dept).filter(Boolean))].sort((a,b)=>(a===st.hq?-1:b===st.hq?1:ix(a)-ix(b))):[];
+  const chip=(t,v,l,n,on)=>`<button type="button" class="wkpick sm" data-${k}="${t}" data-v="${esc(v)}" aria-pressed="${on}">${esc(l)}${n!=null?` <small>${n}</small>`:''}</button>`;
+  return `<div class="orgpick"><div class="wkchips">${[['','전체'],['dom','국내'],['ovs','해외']].map(([v,l])=>chip('ar',v,l,cnt(x=>!v||orgArea(x.dept)===v),(st.ar||'')===v)).join('')}</div>
+    ${H.length>1||st.hq?`<div class="wkchips">${chip('hq','','본부 전체',null,!st.hq)}${H.map(h=>chip('hq',h,h,cnt(x=>inAr(x)&&hqOf(x)===h),st.hq===h)).join('')}</div>`:''}
+    ${P.length?`<div class="wkchips">${chip('dp','','부서 전체',null,!st.dp)}${P.map(d=>chip('dp',d,d,cnt(x=>x.dept===d),st.dp===d)).join('')}</div>`:''}</div>`;}
+/* 칩을 누르면 st를 고치고 true */
+function orgPickSet(st,t,v){if(t==='ar'){st.ar=v;st.hq='';st.dp='';}else if(t==='hq'){st.hq=v;st.dp='';}else if(t==='dp')st.dp=v;else return false;return true;}
 const OGC=['#3b5b8c','#3f7a6e','#5f5a8f','#8a6a3d','#4a6f8a','#7a5566','#5b7347','#6b7280'];   // 3.46.0: 차분한 본부 색(점 · 가는 선에만 씀)
 const ogPeople=()=>GS.users.filter(u=>!u.bot||GS.demo);
 const ogIsPl=u=>/파트장|part\s*lead/i.test(u.ttl||'');
 /* 조직 모양: {ceo, hqs:[{nm, head, staff, teams:[{nm, head, parts:[{nm, lead, mem}], loose, all}]}], none} */
 function ogModel(){const D=GS.depts||[],P=ogPeople(),by=n=>P.filter(u=>u.dept===n),pick=id=>P.find(u=>u.id===id)||null,used=new Set();
   const isHq=d=>d.hq===d.nm,ceoD=D.find(d=>isHq(d)&&/대표|사장|CEO|president/i.test(d.nm)),hqD=D.filter(d=>isHq(d)&&d!==ceoD),hqN=new Set(hqD.map(d=>d.nm));
-  const team=d=>{const all=by(d.nm),head=pick(d.head)&&all.some(u=>u.id===d.head)?pick(d.head):pick(d.head),rest=all.filter(u=>!head||u.id!==head.id),pn=[...new Set(rest.map(u=>u.part).filter(Boolean))];
+  const team=d=>{const all=by(d.nm),head=pick(d.head)&&all.some(u=>u.id===d.head)?pick(d.head):pick(d.head),pm=OG.pm[d.nm]||[],rest=all.filter(u=>!head||u.id!==head.id).concat(pm),pc=(OG.pc||[]).filter(x=>x.dept===d.nm),pool=pc.reduce((a,x)=>a+x.n,0),pn=[...new Set(rest.map(u=>u.part).concat(pc.map(x=>x.part)).filter(Boolean))];
     all.forEach(u=>used.add(u.id));if(head)used.add(head.id);
-    const parts=pn.map(n=>{const m=rest.filter(u=>u.part===n),lead=m.find(ogIsPl)||null;return {nm:n,lead,mem:m.filter(u=>u!==lead)};});
-    return {nm:d.nm,head,parts,loose:rest.filter(u=>!u.part),all:all.length+(head&&!all.includes(head)?1:0)};};
+    const parts=pn.map(n=>{const m=rest.filter(u=>u.part===n),lead=m.find(ogIsPl)||null,pn2=pc.filter(x=>x.part===n).reduce((a,x)=>a+x.n,0);return {nm:n,lead,mem:m.filter(u=>u!==lead),cnt:m.filter(u=>!u.pool).length+pn2};});
+    return {nm:d.nm,head,parts,loose:rest.filter(u=>!u.part),all:all.length+(head&&!all.includes(head)?1:0)+pool,pool,pmore:pm.more||0};};
   const hqs=hqD.map(h=>{const head=pick(h.head),staff=by(h.nm).filter(u=>!head||u.id!==head.id);by(h.nm).forEach(u=>used.add(u.id));if(head)used.add(head.id);
     const teams=D.filter(d=>d.hq===h.nm&&!isHq(d)).map(team);return {nm:h.nm,head,staff,teams,n:by(h.nm).length+teams.reduce((a,t)=>a+t.all,0)};});
   const orphan=D.filter(d=>!isHq(d)&&!hqN.has(d.hq)&&!(ceoD&&d.hq===ceoD.nm)).map(team);if(orphan.length)hqs.push({nm:tx('og.unassigned'),head:null,staff:[],teams:orphan,n:orphan.reduce((a,t)=>a+t.all,0),x:1});
   let ceo=null;if(ceoD){ceo={nm:ceoD.nm,head:pick(ceoD.head),staff:by(ceoD.nm).filter(u=>u.id!==ceoD.head),teams:D.filter(d=>d.hq===ceoD.nm&&!isHq(d)).map(team)};by(ceoD.nm).forEach(u=>used.add(u.id));if(ceo.head)used.add(ceo.head.id);}
-  const none=P.filter(u=>!used.has(u.id));return {ceo,hqs,none,total:P.length};}
+  const none=P.filter(u=>!used.has(u.id));return {ceo,hqs,none,total:P.length+(OG.pc||[]).filter(x=>D.some(d=>d.nm===x.dept)).reduce((a,x)=>a+x.n,0)};}
+/* 3.51.0: 가상 승무원 — 팀 · 파트 인원은 한 번, 사람은 팀을 펼칠 때 */
+async function ogPoolLoad(){if(OG.pc)return;OG.pc=[];const r=await gApi('GET','org/pool');OG.pc=r.ok?r.counts||[]:[];if(OG.pc.length&&$('ogMain')&&!$('pOg').hidden)ogOpen();}
+async function ogPoolTeam(nm){if(OG.pm[nm]||!(OG.pc||[]).some(x=>x.dept===nm))return;OG.pm[nm]=[];const r=await gApi('GET','org/pool?dept='+gE(nm));const L=(r.ok?r.rows:[]).map(x=>Object.assign(x,{dept:nm,pool:1}));L.more=r.more||0;OG.pm[nm]=L;if(OG.open.has(nm))ogList();}
 const ogPer=(u,role,big)=>u?`<button class="ogp${big?' big':''}${OG.hot===u.id?' hot':''}" data-og="u" data-id="${esc(u.id)}">${gwAv(u.id,big?'lg':'')}<span class="ogpt"><b>${esc(u.nm)}</b><small>${esc(u.ttl||role||'')}</small></span></button>`:`<span class="ogp none"><span class="gwav ogav0" aria-hidden="true">–</span><span class="ogpt"><b>${esc(role)}</b><small>${tx('og.noPl')}</small></span></span>`;
-function ogTeam(t,c){const open=OG.open.has(t.nm),mem=t.parts.reduce((a,p)=>a+p.mem.length,0)+t.loose.length,stack=Math.min(3,Math.ceil(t.all/3));
+function ogTeam(t,c){const open=OG.open.has(t.nm);if(open&&t.pool)ogPoolTeam(t.nm);const mem=Math.max(t.parts.reduce((a,p)=>a+p.mem.length,0)+t.loose.length,t.all-(t.head?1:0)-t.parts.filter(p=>p.lead).length),stack=Math.min(3,Math.ceil(t.all/3));
   return `<article class="ogt${open?' open':''}${OG.sel===t.nm?' sel':''}" data-st="${stack}" id="ogT-${esc(t.nm)}" style="--c:${c}">
     <header class="ogth"><button class="ogtn" data-og="tog" data-id="${esc(t.nm)}" aria-expanded="${open}"><b>${esc(t.nm)}</b><span class="ogcnt">${t.all}</span></button></header>
     <div class="ogtl">${t.head?ogPer(t.head,tx('og.tlead')):''}</div>
-    ${t.parts.length?`<div class="ogparts">${t.parts.map(p=>`<div class="ogpart"><span class="ogpn">${esc(p.nm)}<small>${p.mem.length+(p.lead?1:0)}</small></span>${p.lead?ogPer(p.lead,tx('og.plead')):`<span class="ognopl">${tx('og.noPl')}</span>`}</div>`).join('')}</div>`:''}
+    ${t.parts.length?`<div class="ogparts">${t.parts.map(p=>`<div class="ogpart"><span class="ogpn">${esc(p.nm)}<small>${p.cnt+(p.lead?1:0)}</small></span>${p.lead?ogPer(p.lead,tx('og.plead')):`<span class="ognopl">${tx('og.noPl')}</span>`}</div>`).join('')}</div>`:''}
     ${mem?`<button class="ogmore" data-og="tog" data-id="${esc(t.nm)}" aria-expanded="${open}"><span>${open?tx('og.hide'):tx('og.mem',mem)}</span>${gwIc(open?'up':'down')}</button>`:''}
-    ${open&&mem?`<div class="ogmem">${t.parts.filter(p=>p.mem.length).map(p=>`<h5>${esc(p.nm)}</h5><div class="ogmg">${p.mem.map(u=>ogPer(u)).join('')}</div>`).join('')}${t.loose.length?`<h5>${t.parts.length?tx('og.direct'):esc(t.nm)}</h5><div class="ogmg">${t.loose.map(u=>ogPer(u)).join('')}</div>`:''}</div>`:''}
+    ${open&&t.pool&&!(OG.pm[t.nm]||[]).length?`<p class="msg ogpoolw">${tx('gw.load')}</p>`:''}${open&&t.pmore?`<p class="msg">가상 승무원은 600명까지 표시합니다 — 나머지는 인사 관리 · 승무원 명부에서 검색해 주세요.</p>`:''}${open&&mem?`<div class="ogmem">${t.parts.filter(p=>p.mem.length).map(p=>`<h5>${esc(p.nm)}</h5><div class="ogmg">${p.mem.map(u=>ogPer(u)).join('')}</div>`).join('')}${t.loose.length?`<h5>${t.parts.length?tx('og.direct'):esc(t.nm)}</h5><div class="ogmg">${t.loose.map(u=>ogPer(u)).join('')}</div>`:''}</div>`:''}
   </article>`;}
 function ogChart(){const M=ogModel(),el=$('ogMain'),w=el?el.clientWidth:1000,n=M.hqs.length,hz=n&&w>=n*184;
   return `<div class="ogtool"><span class="msg">${tx('og.n',M.total)}</span><span class="ogsp"></span><button class="btn sm" data-og="all" data-v="1">${tx('og.open')}</button><button class="btn sm" data-og="all" data-v="0">${tx('og.fold')}</button></div>
@@ -137,9 +157,9 @@ function ogChart(){const M=ogModel(),el=$('ogMain'),w=el?el.clientWidth:1000,n=M
     ${M.none.length?`<div class="ognone"><h5>${tx('og.unassigned')}</h5><div class="ogmg">${M.none.map(u=>ogPer(u)).join('')}</div></div>`:''}
   </div>`;}
 function ogTree(){const D=GS.depts||[],hq=new Set(D.filter(d=>d.hq===d.nm).map(d=>d.nm)),kids=n=>D.filter(d=>d.hq===n&&d.nm!==n),top=D.filter(d=>!d.hq||(!hq.has(d.hq)&&d.hq!==d.nm)||hq.has(d.nm));
-  const cnt=n=>ogPeople().filter(u=>u.dept===n).length,btn=(d,lv)=>`<button data-og="dept" data-id="${esc(d.nm)}" aria-current="${OG.sel===d.nm}" style="padding-left:${9+lv*16}px">${gwIc(lv?'folder':'book')}<span>${esc(d.nm)}</span><small class="gdk">${cnt(d.nm)||''}</small></button>`;
+  const cnt=n=>ogPeople().filter(u=>u.dept===n).length+(OG.pc||[]).filter(x=>x.dept===n).reduce((a,x)=>a+x.n,0),btn=(d,lv)=>`<button data-og="dept" data-id="${esc(d.nm)}" aria-current="${OG.sel===d.nm}" style="padding-left:${9+lv*16}px">${gwIc(lv?'folder':'book')}<span>${esc(d.nm)}</span><small class="gdk">${cnt(d.nm)||''}</small></button>`;
   return `<button data-og="dept" data-id="" aria-current="${!OG.sel}">${gwIc('share')}<span>${tx('og.all')}</span><small class="gdk">${ogPeople().length}</small></button>`+top.map(d=>btn(d,0)+(hq.has(d.nm)?kids(d.nm).map(k=>btn(k,1)).join(''):'')).join('');}
-function ogOpen(){const s=$('ogSide'),m=$('ogMain');if(!s)return;if(!GS.on){s.hidden=true;m.innerHTML=`<div class="gwempty"><p>${tx('gw.login')}</p><button class="btn pri" data-og="login">${tx('gw.loginBtn')}</button></div>`;return;}s.hidden=false;
+function ogOpen(){const s=$('ogSide'),m=$('ogMain');if(!s)return;if(GS.on&&!OG.pc)ogPoolLoad();if(!GS.on){s.hidden=true;m.innerHTML=`<div class="gwempty"><p>${tx('gw.login')}</p><button class="btn pri" data-og="login">${tx('gw.loginBtn')}</button></div>`;return;}s.hidden=false;
   s.innerHTML=`<input class="gwq gdq" id="ogQ" type="search" placeholder="${esc(tx('og.q'))}" value="${esc(OG.q)}" aria-label="${esc(tx('og.q'))}"><nav class="gwnav ognav">${ogTree()}</nav>`;ogList();}
 function ogList(){const m=$('ogMain');if(!m)return;const q=OG.q.trim().toLowerCase();$('ogTtl').textContent=tx('og.ttl');
   if(!q){$('ogN').textContent='';m.innerHTML=ogChart();return;}
@@ -150,11 +170,11 @@ function ogFocus(nm,uid){OG.sel=nm||'';OG.hot=uid||'';if(nm&&!(GS.depts||[]).som
   const s=$('ogSide');if(s)s.querySelectorAll('[data-og="dept"]').forEach(b=>b.setAttribute('aria-current',String((b.dataset.id||'')===(nm||''))));
   const t=uid?document.querySelector(`#ogMain .ogp[data-id="${CSS.escape(uid)}"]`):nm?document.getElementById('ogT-'+nm)||document.getElementById('ogH-'+nm):null;
   if(t)t.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});else if(!nm)$('ogMain').scrollIntoView({block:'start'});}
-function ogProfile(id){const u=GS.users.find(x=>x.id===id);if(!u)return;const D=GS.depts||[],d=D.find(x=>x.nm===u.dept),role=d&&d.head===u.id?(d.hq===d.nm?(/대표|사장/.test(d.nm)?tx('og.ceo'):tx('og.hqh')):tx('og.tlead')):ogIsPl(u)?tx('og.plead'):'';
+function ogProfile(id){let u=GS.users.find(x=>x.id===id);if(!u){const p=Object.values(OG.pm).flat().find(x=>x.id===id);if(!p)return;u={id:p.id,nm:p.nm,ttl:p.ttl,dept:p.dept,part:p.part,hq:orgHqOf(p.dept),pool:1};}const D=GS.depts||[],d=D.find(x=>x.nm===u.dept),role=d&&d.head===u.id?(d.hq===d.nm?(/대표|사장/.test(d.nm)?tx('og.ceo'):tx('og.hqh')):tx('og.tlead')):ogIsPl(u)?tx('og.plead'):'';
   const path=[u.hq&&u.hq!==u.dept?u.hq:'',u.dept,u.part].filter(Boolean),me=GS.me&&GS.me.id===u.id,row=(k,v)=>v?`<div><dt>${tx(k)}</dt><dd>${esc(v)}</dd></div>`:'';
   msgDlg(u.nm,`<div class="ogpf"><div class="ogpfh" style="--c:${OGC[Math.max(0,(GS.depts||[]).filter(x=>x.hq===x.nm&&!/대표|사장/.test(x.nm)).findIndex(x=>x.nm===(u.hq||u.dept)))%OGC.length]}">${gwAv(u.id,'xl')}<div><b>${esc(u.nm)}</b><small>${esc(u.ttl||'')}${role&&role!==u.ttl?` · ${esc(role)}`:''}</small></div></div>
-    <dl class="ogdl">${row('og.path',path.join(' › '))}${row('og.mail',u.email)}${row('og.tel',u.tel)}${row('og.mob',u.mob)}</dl>
-    <div class="ogpfb">${me?'':`<button class="btn pri" id="ogDm">${tx('og.dm')}</button>`}<button class="btn" id="ogWhere">${tx('og.where')}</button></div></div>`,
+    <dl class="ogdl">${row('og.path',path.join(' › '))}${u.pool?`<div><dt>구분</dt><dd>가상 승무원(승무원 스케줄 시연용 · 로그인 없음)</dd></div>`:''}${row('og.mail',u.email)}${row('og.tel',u.tel)}${row('og.mob',u.mob)}</dl>
+    <div class="ogpfb">${me||u.pool?'':`<button class="btn pri" id="ogDm">${tx('og.dm')}</button>`}<button class="btn" id="ogWhere">${tx('og.where')}</button></div></div>`,
     el=>{const b=el.querySelector('#ogDm');if(b)b.onclick=()=>{msgDlgX();go('msg');setTimeout(()=>msgOpenDm(u.id),60);};el.querySelector('#ogWhere').onclick=()=>{msgDlgX();ogFocus(u.dept,u.id);};});}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-og]');if(!b)return;const k=b.dataset.og;if(k==='login'){go('msg');return;}
   if(k==='u'){ogProfile(b.dataset.id);return;}

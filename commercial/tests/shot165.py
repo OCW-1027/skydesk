@@ -21,7 +21,7 @@ async def main():
         now=int(time.time()*1000);D=86400000;Hh=3600000;d0=(now//D+20)*D;dstr=lambda ms:time.strftime('%Y-%m-%d',time.gmtime((ms+9*Hh)/1000))
         mk=lambda c,s:{'code':c,'kind':'flt','s':s,'e':s+7*Hh,'acType':'B738','base':cc[0]['base'] or 'ICN','need':{'CC':1},'legs':[{'fl':'TW3','dep':s+2*Hh,'arr':s+6*Hh,'from':'ICN','to':'CJU'}]}
         st,pr,_=call('POST','crew/pairs',{'rows':[mk('HR1',d0)]},cka);X=cc[0];st,a1,_=call('POST','crew/assign',{'pair':pr['ids'][0],'pos':'CC','uid':X['uid']},cka)
-        st,mv,_=call('POST','hr/moves',{'uid':X['uid'],'d':dstr(d0-D),'kind':'leave','chg':{},'note':'휴직'},cka);st,hc,_=call('GET','crew/hrconf',None,cka)
+        st,mv,_=call('POST','hr/moves',{'uid':X['uid'],'d':dstr(d0-D),'kind':'leave','chg':{'ltype':'child'},'note':'휴직'},cka);st,hc,_=call('GET','crew/hrconf',None,cka)
         chk(a1.get('ok') and mv.get('ok') and any(r['uid']==X['uid'] for r in hc['rows']),'준비: 배정 뒤 예정 휴직 발령 → 인사 변동 1건',[a1,mv,hc['rows'][:1]])
         async with async_playwright() as p:
             b=await p.chromium.launch()
@@ -39,9 +39,9 @@ async def main():
             t=await A.inner_text('#cwSide');chk('승무원 명부' in t,'메뉴: 승무원 명부',t[:200])
             # 편성 필요: 인사 변동 → 자동 교체
             await A.click('#cwSide [data-v="al"]');await A.wait_for_selector('.cwhcH',timeout=30000);t=await A.inner_text('#cwMain')
-            chk('인사 변동으로 바꿔야 할 근무 1건' in t and X['nm'] in t and '휴직' in t,'편성 필요: 인사 변동 카드(이름 · 페어링 · 휴직)',t[:300])
+            chk('인사 · 휴가 변동으로 바꿔야 할 근무 2건' in t and X['nm'] in t and '휴직' in t and '휴가(연차)' in t,'편성 필요: 인사 · 휴가 변동 카드(휴직 + 시연 자료의 승인된 연차와 겹친 근무 = 2건)',t[:300])
             await layout(A,'편성 필요(인사 변동) PC','#pCrw');await A.screenshot(path=os.path.join(HERE,'shot165_hc.png'),full_page=True)
-            await A.click('[data-cw="hcfix"]');q=await cfm(A);await A.wait_for_timeout(2500);st,hc2,_=call('GET','crew/hrconf',None,cka);st,ps,_=call('GET','crew/pairs?from=%d&to=%d'%(d0-D,d0+D),None,cka);P=[x for x in ps['rows'] if x['id']==pr['ids'][0]][0]
+            await A.evaluate("(n=>[...document.querySelectorAll('.cwhc, .cwal, article')].find(c=>c.innerText.includes(n)&&c.querySelector('[data-cw=hcfix]')).querySelector('[data-cw=hcfix]').click())("+json.dumps(X['nm'])+")");q=await cfm(A);await A.wait_for_timeout(2500);st,hc2,_=call('GET','crew/hrconf',None,cka);st,ps,_=call('GET','crew/pairs?from=%d&to=%d'%(d0-D,d0+D),None,cka);P=[x for x in ps['rows'] if x['id']==pr['ids'][0]][0]
             cr=[c for c in P['crew'] if c['st']!='cancel']
             chk(X['nm'] in q and '→' in q and not any(r['uid']==X['uid'] for r in hc2['rows']) and len(cr)==1 and cr[0]['uid']!=X['uid'],'자동 교체: 확인 창(A → B) · 휴직자 해제 · 다른 사람 배정 · 인사 변동 0건',[q[:120],cr])
             # 승무원 명부: 근무할 수 없는 기간 · 월 한도 저장

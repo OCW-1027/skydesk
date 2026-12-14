@@ -24,7 +24,7 @@ function rqPick(){RQ.st=null;RQ.form='';const q=RQ.q.trim(),F=RQ.forms.filter(f=
 const rqDesc=s=>{const F=s.fields||[];if(s.tpl==='gian')return '수신 · 본문 · 붙임 — 내부 결재';if(s.tpl==='pum')return '품의 사유 · 내역 · 금액별 전결';if(s.tpl==='sihang')return '대외 발송 공문';return F.slice(0,3).map(f=>f.label).join(' · ')+(F.length>3?' …':'');};
 /* ── 2. 쓰기 ── */
 function rqStart(id,from){const f=RQ.forms.find(x=>x.id===id);if(!f)return;RQ.form=id;const s=f.spec,d=from&&from.data||{};
-  RQ.st={ttl:from?from.ttl||'':'',vals:Object.assign({},d.body||{}),sec:d.sec||s.sec||'line',keep:d.keep!=null?d.keep:(s.keep!=null?s.keep:5),recv:d.recv||[],rel:d.rel||[],files:d.files||[],line:d.line||null,lineNm:d.lineNm||'',tmp:from&&from.id||'',auto:null,jeon:0,tm:0,prev:d.prev||'',doc:d.doc||null};
+  RQ.st={ttl:from?from.ttl||'':'',vals:Object.assign({},d.body||{}),sec:d.sec||s.sec||'line',keep:d.keep!=null?d.keep:(s.keep!=null?s.keep:5),recv:d.recv||(Array.isArray(s.recvDef)?s.recvDef.filter(x=>(GS.depts||[]).some(y=>y.nm===x)&&x!==(GS.me||{}).dept):[]),rel:d.rel||[],files:d.files||[],line:d.line||null,lineNm:d.lineNm||'',tmp:from&&from.id||'',auto:null,jeon:0,tm:0,prev:d.prev||'',doc:d.doc||null};
   (s.fields||[]).forEach(fd=>{if(fd.type==='table'&&!Array.isArray(RQ.st.vals[fd.k]))RQ.st.vals[fd.k]=(RQ.st.vals[fd.k]&&RQ.st.vals[fd.k].rows)||[{}];});rqDraw();rqLine();}
 function rqDraw(){const f=rqForm(),s=f.spec,S=RQ.st,fav=RQ.favs.includes(f.id);
   const fld=fd=>{const lb=`<span class="rqlb">${esc(fd.label)}${fd.req?' <i class="apreq">필수</i>':''}</span>`,v=S.vals[fd.k]==null?'':S.vals[fd.k],a=`data-k="${esc(fd.k)}"`;
@@ -61,11 +61,12 @@ function rqVals(){const S=RQ.st,o={};(rqSpec().fields||[]).forEach(fd=>{const el
   if(fd.type==='rich')o[fd.k]=rqBlocks(el);else if(fd.type==='table')o[fd.k]=(S.vals[fd.k]||[]).filter(r=>Object.values(r).some(v=>String(v||'').trim()));else if(fd.type==='sel')o[fd.k]=S.vals[fd.k]||'';else o[fd.k]=el.value;});return o;}
 function rqKeep(){const S=RQ.st;if(!S||!document.querySelector('#rqMain #rqT'))return;S.ttl=$('rqT').value;const v=rqVals();(rqSpec().fields||[]).forEach(fd=>{if(fd.type!=='table')S.vals[fd.k]=v[fd.k];});const de=document.querySelector('#rqMain [data-k="__doc"]');if(de)S.doc=sedBlocks(de);}   // 판 17: 양식 공통 본문
 /* 결재선: 자동(금액이 바뀌면 다시) · 나의 결재선 적용 */
-async function rqLine(){const S=RQ.st;if(!S)return;const k=++RQ.seq,r=await gApi('POST','apv/line',{form:RQ.form,body:rqVals()});if(k!==RQ.seq||RQ.st!==S)return;S.auto=r.ok?r.steps||[]:[];S.jeon=r.ok?r.jeon:0;if(!RQ.lines){const L=await gApi('GET','gw/lines');RQ.lines=L.ok?L.rows||[]:[];}rqLineDraw();}
+async function rqLine(){const S=RQ.st;if(!S)return;const k=++RQ.seq,r=await gApi('POST','apv/line',{form:RQ.form,body:rqVals()});if(k!==RQ.seq||RQ.st!==S)return;S.auto=r.ok?r.steps||[]:[];S.jeon=r.ok?r.jeon:0;S.self=r.ok?r.self||0:0;if(!RQ.lines){const L=await gApi('GET','gw/lines');RQ.lines=L.ok?L.rows||[]:[];}rqLineDraw();}
 /* 종이 위 결재란(쓰는 중 미리보기): 기안 + 결재 · 합의 자리. 직책이 있으면 직책, 없으면 결재/합의 */
 function rqStampDraw(L){const el=$('rqStamp');if(!el)return;const me=GS.me||{},seats=[{h:'기안',nm:me.nm||''}];(L||[]).filter(s=>s.kind!=='ref').forEach(s=>s.uids.forEach(id=>{const p=apvU(id)||{};seats.push({h:p.ttl||APKIND[s.kind],nm:p.nm||'',agr:s.kind==='agr'});}));
   el.innerHTML=L?`<table><tr>${seats.map(x=>`<th${x.agr?' class="agr"':''}>${esc(x.h)}</th>`).join('')}</tr><tr>${seats.map((x,i)=>`<td>${i?'':'<i class="rqsg">'}${esc(x.nm)}${i?'':'</i>'}</td>`).join('')}</tr></table>`:'';}
-function rqLineDraw(){const box=$('rqL'),S=RQ.st;if(!box||!S)return;const L=S.line||S.auto,edit=!!rqSpec().edit;rqStampDraw(L);
+function rqLineDraw(){const box=$('rqL'),S=RQ.st;if(!box||!S)return;const L=S.self?S.auto:S.line||S.auto,edit=!!rqSpec().edit&&!S.self;rqStampDraw(L);
+  if(S.self){box.innerHTML=`<p class="msg apself"><b>본인 전결</b> — 결재 없이 상신하면 바로 완료됩니다(사내 전결 규정).${L&&L.length?` 참조: ${L.flatMap(s=>s.uids).map(id=>wkWho(id)).join(', ')}`:''}</p>`;return;}
   if(!L){box.innerHTML='<p class="msg">결재선 지정 중…</p>';return;}
   box.innerHTML=(L.length?`<ol class="rqline">${L.map((s,i)=>`<li><b>${i+1}</b><span class="rqk">${APKIND[s.kind]}</span>${s.uids.map(id=>`<span class="appl">${wkWho(id)}</span>`).join('')}${s.uids.length>1&&s.kind!=='ref'?`<small class="msg">${s.rule==='any'?'1인 처리':'전원 처리'}</small>`:''}</li>`).join('')}</ol>`:'<p class="msg apwarn">조직도에 부서장이 지정되지 않아 결재선을 자동 지정할 수 없습니다.</p>')
     +`<p class="msg">${S.line&&S.lineNm==='직접 지정'?'결재선을 직접 지정하였습니다.':S.line?`나의 결재선 「${esc(S.lineNm)}」 적용`:S.jeon?'전결: 금액 기준에 따라 결재 단계가 조정되었습니다.':'조직도와 전결 규정에 따라 자동 지정되었습니다.'}</p>`
@@ -94,7 +95,7 @@ document.addEventListener('click',async e=>{const root=e.target.closest('#pRq');
   if(act==='lineEd'){apvLineDlg(S.line||S.auto||[],st=>{S.line=st;S.lineNm='직접 지정';rqLineDraw();});return;}
   if(act==='lineSave'){const L=S.line||S.auto;if(!L||!L.length)return;wkMemoDlg('나의 결재선 저장','현재 결재선에 이름을 지정하여 저장합니다. 다음 기안부터 바로 선택할 수 있습니다.','이름','저장',1,async v=>{const r=await gApi('POST','gw/lines',{nm:v,steps:L});if(!r.ok){noticeMsg(r.err||'저장하지 못했습니다.',1);return;}msgDlgX();RQ.lines=null;noticeMsg('나의 결재선이 저장되었습니다.');rqLine();});return;}
   if(b.dataset.ln!=null){const x=(RQ.lines||[]).find(y=>y.id===b.dataset.ln);S.line=x?x.steps:null;S.lineNm=x?x.nm:'';rqLineDraw();return;}
-  if(b.dataset.sel!=null){const box=b.closest('[data-k]');S.vals[box.dataset.k]=b.dataset.sel;box.querySelectorAll('.wkpick').forEach(c=>c.setAttribute('aria-pressed',String(c===b)));return;}
+  if(b.dataset.sel!=null){const box=b.closest('[data-k]');S.vals[box.dataset.k]=b.dataset.sel;box.querySelectorAll('.wkpick').forEach(c=>c.setAttribute('aria-pressed',String(c===b)));const sf=rqSpec().self;if(sf&&sf.k===box.dataset.k)rqLine();return;}   // 3.51.0 본인 전결 값을 고르면 결재선 다시
   if(b.closest('[data-opt]')){const k=b.closest('[data-opt]').dataset.opt,v=b.dataset.v;if(k==='recv'){S.recv=S.recv.includes(v)?S.recv.filter(x=>x!==v):S.recv.concat(v).slice(0,10);b.setAttribute('aria-pressed',String(S.recv.includes(v)));}else{S[k]=k==='keep'?+v:v;b.parentNode.querySelectorAll('.wkpick').forEach(c=>c.setAttribute('aria-pressed',String(c===b)));const ik=$('rqIK'),is=$('rqIS');if(ik)ik.textContent=RQKEEP[S.keep]||'';if(is)is.textContent=RQSEC[S.sec]||'';}return;}
   if(b.dataset.relx!=null){rqKeep();S.rel=S.rel.filter(x=>x.id!==b.dataset.relx);rqDraw();return;}
   if(b.dataset.filex!=null){rqKeep();const id=b.dataset.filex;S.files=S.files.filter(x=>x.id!==id);gApi('POST',`gw/files/${gE(id)}/del`);rqDraw();return;}

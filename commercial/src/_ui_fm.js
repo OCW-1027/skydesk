@@ -49,6 +49,8 @@ function fmEdDraw(){const el=$('fmMain'),E=FM.ed,S=E.spec,F=S.fields||[];$('fmTt
       <button type="button" class="btn sm" data-fm="fadd">칸 추가</button></section>
     <section class="fmsec"><h3>결재선 규칙</h3>
       <div class="rqfld rqw"><span class="rqlb">결재 단계 수(기안자 부서장부터 차례로)</span><div class="wkchips">${[1,2,3,4,5].map(n=>chip('depth',n,S.depth||1,n+'단계')).join('')}</div></div>
+      <div class="rqfld rqw"><span class="rqlb">기본 수신 부서(기안 화면에 미리 지정 — 기안자가 바꿀 수 있음)</span><div class="wkchips fmdeps">${deps.map(d=>`<button type="button" class="wkpick sm" data-fmc="rdef" data-v="${esc(d)}" aria-pressed="${(S.recvDef||[]).includes(d)}">${esc(d)}</button>`).join('')}</div></div>
+      ${(S.fields||[]).some(f=>f.type==='sel')?`<div class="rqfld rqw"><span class="rqlb">본인 전결(이 값을 고르면 결재 없이 완료 · 소속 팀장 · 파트장 · 인사 담당 참조)</span><div class="wkchips">${(S.fields||[]).filter(f=>f.type==='sel').flatMap(f=>(f.opts||[]).map(o=>`<button type="button" class="wkpick sm" data-fmc="self" data-k="${esc(f.k)}" data-v="${esc(o)}" aria-pressed="${!!(S.self&&S.self.k===f.k&&(S.self.v||[]).includes(o))}">${esc(f.label)}: ${esc(o)}</button>`)).join('')}</div></div>`:''}
       <div class="rqfld rqw"><span class="rqlb">합의 부서(그 부서장이 마지막 결재 앞에서 합의)</span><div class="wkchips fmdeps">${deps.map(d=>`<button type="button" class="wkpick sm" data-fmc="agr" data-v="${esc(d)}" aria-pressed="${(S.agr||[]).includes(d)}">${esc(d)}</button>`).join('')}</div></div>
       <div class="ctrow"><label class="chk"><input type="checkbox" id="fmAb"${S.agr_block===0?'':' checked'}>합의 단계에서 반려하면 문서를 반려 처리</label><label class="chk"><input type="checkbox" id="fmEe"${S.edit?' checked':''}>기안자가 결재선을 수정할 수 있음</label></div></section>
     <section class="fmsec"><h3>전결 단계표</h3>
@@ -64,6 +66,8 @@ async function fmMove(id,d){const R=FM.rows,i=R.findIndex(f=>f.id===id),j=i+d;if
 document.addEventListener('click',async e=>{const c=e.target.closest('[data-fmc]');if(c&&FM.ed&&c.closest('#pFm')){fmKeep();const S=FM.ed.spec,g=c.dataset.fmc,v=c.dataset.v,i=+c.dataset.i;
     if(g==='cat'){S.cat=v;FM.ed.newCat='';}else if(g==='tpl'){if(v)S.tpl=v;else delete S.tpl;}else if(g==='sec')S.sec=v;else if(g==='keep')S.keep=+v;else if(g==='depth')S.depth=+v;
     else if(g==='agr'){S.agr=S.agr||[];S.agr=S.agr.includes(v)?S.agr.filter(x=>x!==v):S.agr.concat([v]);}
+    else if(g==='rdef'){const r=S.recvDef||[];S.recvDef=r.includes(v)?r.filter(x=>x!==v):r.concat([v]).slice(0,10);if(S.recvDef.length)S.recv=1;else delete S.recvDef;}
+    else if(g==='self'){const k=c.dataset.k;if(!S.self||S.self.k!==k)S.self={k,v:[]};S.self.v=S.self.v.includes(v)?S.self.v.filter(x=>x!==v):S.self.v.concat([v]);if(!S.self.v.length)delete S.self;}
     else if(g==='ft'){const f=S.fields[i];f.type=v;if(v==='sel'&&!f.opts)f.opts=[];if(v!=='sel')delete f.opts;if(v==='table'&&!f.cols)f.cols=[{k:'c1',label:'항목',type:'text'},{k:'c2',label:'금액(원)',type:'num',sum:1}];if(v!=='table'){delete f.cols;delete f.max;}
       if(S.jeon&&S.jeon.tiers&&!fmNumKeys(S.fields).some(x=>x[0]===S.jeon.k))delete S.jeon;}
     else if(g==='ct'){const col=S.fields[i].cols[+c.dataset.c];col.type=v;if(v!=='num')delete col.sum;if(S.jeon&&S.jeon.tiers&&!fmNumKeys(S.fields).some(x=>x[0]===S.jeon.k))delete S.jeon;}

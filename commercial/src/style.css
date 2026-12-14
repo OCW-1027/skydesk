@@ -2963,3 +2963,13 @@ button.ogc{font:inherit;color:inherit;text-align:left;cursor:pointer}button.ogc:
 table.usold{width:auto;min-width:320px;margin:6px 0}table.usold td,table.usold th{padding:4px 10px}
 /* 3.50.1: 입력 칸 · 칩 바로 아래의 저장 단추가 붙지 않게(사장님 12/14 「인사 카드 저장이 너무 붙어 있음」) */
 :is(.rqfld,.fields,.chips,.rqw)+.ctacts{margin-top:14px}
+/* 3.51.0 조직 범위 고르기(급여 · 인사) */
+.orgpick{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px}.orgpick .wkpick small{color:#64748b;font-weight:400}
+.pyh{margin:14px 0 4px;font-size:14px}.pyh small{font-weight:400;margin-left:6px}
+.pysum2{grid-template-columns:repeat(3,1fr)}.pysub{margin:4px 0 12px}
+@media (max-width:700px){.pysum2{grid-template-columns:repeat(2,1fr)}.pysub thead{display:none}.pysub tr{display:grid;grid-template-columns:repeat(2,1fr);padding:6px 0;border-bottom:1px solid #eef2f6}.pysub td{border:0;padding:2px 6px;white-space:nowrap}}
+.orgpick .wkchips{margin:0}.orgpick .wkpick[aria-pressed="true"] small{color:inherit;opacity:.85}
+.apself{background:#f0f9ff;border:1px solid #cfe3f3;border-radius:8px;padding:8px 10px;color:#0f3a5f}
+.hmjoinb{width:100%;margin-bottom:8px;white-space:nowrap}
+/* 3.51.0: 칩 묶음이 이어지는 입력 칸 사이 간격(라벨이 위 칩에 붙지 않게) */
+.hmcard .rqfld.rqw+.rqfld.rqw,.hmcard .rqfld.rqw+.ctrow,.hmcard .ctrow+.rqfld.rqw,.hmcard .hmdp+.ctrow{margin-top:10px}.hmcard .hmdp{margin-top:6px}
