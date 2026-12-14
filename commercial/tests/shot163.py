@@ -50,6 +50,21 @@ async def main():
             chk(fill>=95 and nrow>100,f'③ 자동 배정 미리 보기: 충원율 {fill}% · {nrow}줄',t[t.find('③'):t.find('④')][:400]);await layout(A,'자동 배정 결과 PC','#pCrw');await A.evaluate("document.querySelector('.cwmtbl').scrollIntoView()");await A.screenshot(path=os.path.join(HERE,'shot163_run.png'))
             await A.click('[data-cw="mosave"]');await cfm(A);await busy(A);M=month();chk(M['plan']>=nrow*0.98,f'작성 중으로 저장: 서버 재점검 통과 {M["plan"]}줄',M)
             await A.click('[data-cw="mopub"]');q=await cfm(A);await A.wait_for_timeout(2500);M=month();chk('확정(발행)' in q and M['st']=='pub' and M['plan']==0 and M['pub']>=nrow*0.98,'④ 월간 확정: 작성 중 → 확정 · 달 상태 확정',[q[:80],M['st'],M['plan'],M['pub']])
+            # 확정 스케줄: 수천 명 대비 — 60명씩 쪽 나눔 · 이름 검색 · 근무 있는 사람만
+            await A.evaluate("__CW.view='pb';__CW.d0=Date.UTC(2027,0,10)-9*3600000;__CW.days=7;__CW.bdPg=0;__CW.bdQ='';__CW.bdOnly=false;__cwLoad()");await A.wait_for_selector('.cwboard',timeout=30000)
+            r=await A.evaluate("({tot:+document.querySelector('.cwhd .cwnm').textContent.replace(/[^0-9]/g,''),rows:document.querySelectorAll('.cwboard .cwgr:not(.cwhd)').length,pg:!!document.querySelector('.cwpager'),cells:document.querySelectorAll('.cwboard .cwcell').length})")
+            chk(r['rows']==min(60,r['tot']) and r['pg']==(r['tot']>60) and r['cells']>0,f'확정 스케줄: {r["tot"]}명 중 한 쪽 {r["rows"]}명 · 쪽 넘김 {"있음" if r["pg"] else "없음(60명 이하)"}',r)
+            if r['pg']:
+                await A.click('.cwpager [data-cw="bdpg"][data-v="1"]');t=await A.inner_text('.cwpager');chk('2 /' in t,'다음 쪽으로 넘김',t)
+            await A.click('[data-cw="bdonly"]');r2=await A.evaluate("+document.querySelector('.cwhd .cwnm').textContent.replace(/[^0-9]/g,'')");chk(0<r2<=r['tot'],f'근무 있는 사람만: {r2}명',[r2,r['tot']])
+            nm=await A.evaluate("document.querySelector('.cwboard .cwgr:not(.cwhd) .cwnm b').textContent");await A.fill('#cwBdQ',nm);await A.press('#cwBdQ','Enter');await A.wait_for_timeout(300)
+            r3=await A.evaluate("[...document.querySelectorAll('.cwboard .cwgr:not(.cwhd) .cwnm b')].map(x=>x.textContent)");chk(r3 and all(nm in x for x in r3),f'이름 검색: {nm}',r3[:5])
+            await layout(A,'확정 스케줄 PC','#pCrw');await A.click('[data-cw="bdqx"]');await A.click('[data-cw="bdonly"]')
+            # 쪽 넘김 화면: 보기용 사람 130명을 화면 자료에만 더해 봄(서버 저장 없음)
+            await A.evaluate("__CW.people=__CW.people.concat([...Array(130)].map((_,i)=>({uid:'zz'+i,nm:'시험'+String(i).padStart(3,'0'),job:'cc',base:'KWJ',rank:'CC',on:1})));__CW.bdPg=0;__cwDraw()")
+            r=await A.evaluate("({rows:document.querySelectorAll('.cwboard .cwgr:not(.cwhd)').length,t:(document.querySelector('.cwpager')||{}).innerText||''})");chk(r['rows']==60 and '1 / 3쪽' in r['t'],'170명: 60명씩 3쪽',r)
+            await A.click('.cwpager [data-cw="bdpg"][data-v="1"]');await A.click('.cwpager [data-cw="bdpg"][data-v="1"]');r=await A.evaluate("({rows:document.querySelectorAll('.cwboard .cwgr:not(.cwhd)').length,t:document.querySelector('.cwpager').innerText})");chk(r['rows']==50 and '3 / 3쪽' in r['t'] and '121–170' in r['t'],'마지막 쪽: 50명',r)
+            await layout(A,'확정 스케줄 쪽 넘김 PC','#pCrw');await A.evaluate("__CW.people=null")
             # 바차트 변경: 광주 편 50분 지연 + 부정기 왕복 추가
             info=await A.evaluate("""()=>{const a=dnum('2027-01-10')*1440,L=genLegs(a,a+1440).filter(l=>l.from==='KWJ'&&!l.cnl);const l=L[0];DB.inst[l.id]=Object.assign(DB.inst[l.id]||{},{dt:50});
               DB.pats.push({id:'PX1',sn:'*',fn:'TW9901',fr:'KWJ',to:'CJU',dep:600,arr:655,dow:'1234567',ty:'NB',ef:'2027-01-12',et:'2027-01-12',src:'P',kind:'C'},{id:'PX2',sn:'*',fn:'TW9902',fr:'CJU',to:'KWJ',dep:735,arr:790,dow:'1234567',ty:'NB',ef:'2027-01-12',et:'2027-01-12',src:'P',kind:'C'});if(typeof grpTouch==='function')grpTouch();return l.id;}""")
@@ -61,9 +76,33 @@ async def main():
             st,al2,_=call('GET','crew/alerts',None,cka);st,ps,_=call('GET','crew/pairs?from=%d&to=%d'%(1799587800000,1799760600000),None,cka);px=[x for x in ps['rows'] if 'TW9901' in x['code']]
             nt=await A.evaluate("(document.getElementById('notice')||document.body).innerText")
             chk(len(al2['rows'])==1 and px and len(px[0]['crew'])>=2 and all(c['st']=='plan' for c in px[0]['crew']) and [l['fl'] for l in px[0]['legs']]==['TW9901','TW9902'],'추가편 → 왕복 페어링 생성(TW9901 · TW9902) · 자동 배정(작성 중) · 알림 처리',[len(al2['rows']),px and [px[0]['code'],len(px[0]['crew']),[l['fl'] for l in px[0]['legs']]]])
+            # 시각 변경 반영: 확정된 페어링의 구간 시각을 바꾸고 배정 승무원은 서버가 다시 점검
+            t=await A.inner_text('#cwMain');chk('시각 반영' in t and '페어링 취소' not in t,'시각 변경 알림에 「시각 반영」 단추',t[:300])
+            await A.click('[data-cw="alfix"]');await A.wait_for_timeout(2500);nt0=await A.evaluate("(document.getElementById('toastBox')||{}).innerText||''");chk('다음 구간' in nt0 and '겹칩니다' in nt0,'다음 편이 그대로면 겹친다고 알리고 바꾸지 않음',nt0[-200:])
+            # 같은 기재 다음 편도 50분 지연 → 다시 맞춰 보기 → 같은 페어링 시각 변경 2건을 한 번에 반영
+            st,psx,_=call('GET','crew/pairs?from=%d&to=%d'%(1799418600000,1799591400000),None,cka);PX=[x for x in psx['rows'] if x['st']=='open' and any(l.get('k')==info for l in x['legs'])][0];ix=[l.get('k') for l in PX['legs']].index(info);NK=[l['k'] for l in PX['legs'][ix+1:] if l.get('k')];nk=','.join(NK)
+            await A.evaluate("ks=>{for(const k of ks)DB.inst[k]=Object.assign(DB.inst[k]||{},{dt:50});if(typeof grpTouch==='function')grpTouch();}",NK)
+            await A.click('[data-cw="alscan"]');await cfm(A);await A.wait_for_timeout(4000);t=await A.inner_text('#cwMain');chk(t.count('시각 변경')>=2,f'같은 기재 뒤 편({nk}) 지연도 감지',t[:300])
+            await A.click('[data-cw="alfix"]');q=await cfm(A);await A.wait_for_timeout(3000);st,al3,_=call('GET','crew/alerts',None,cka);nt=await A.evaluate("(document.getElementById('toastBox')||{}).innerText||''")
+            st,ps,_=call('GET','crew/pairs?from=%d&to=%d'%(1799418600000,1799591400000),None,cka);hit=[l for x in ps['rows'] if x['st']=='open' for l in x['legs'] if l.get('k')==info]
+            chk('규정' in q and q.count('→')==4 and not any(x['kind']=='time' for x in al3['rows']) and hit,'시각 반영: 확인 창에 4편 · 재점검 안내 · 같은 페어링 시각 알림 4건 모두 닫힘',[q[:200],[x['kind'] for x in al3['rows']],nt[-200:]])
+            st,ps0,_=call('GET','crew/pairs?from=%d&to=%d'%(1799418600000,1799591400000),None,cka);T=[x for x in ps0['rows'] if x['st']=='open' and x['legs'] and x['legs'][0].get('k')==info]
+            chk(T and abs(T[0]['legs'][0]['dep']-T[0]['s']-(2*3600000))<=60000,'시각 반영: 첫 구간이면 출근 시각도 같이 밀림(출발 2시간 전 유지)',T[:1] and [T[0]['s'],T[0]['legs'][0]['dep']])
+            # 결항 반영: 광주 당일 왕복 근무(확정) 두 구간을 바차트에서 결항 → 다시 맞춰 보기 → 페어링 취소
+            tgt=None
+            for x in ps0['rows']:
+                op=[l for l in x['legs'] if not l.get('dh')]
+                if x['st']=='open' and x['kind']=='flt' and len(op)==2 and op[0]['from']==op[1]['to'] and all(l.get('k') for l in op) and x['legs'][0].get('k')!=info:tgt=x;break
+            chk(tgt is not None,'결항 시험용 당일 왕복 근무 찾음',[x['code'] for x in ps0['rows']][:8])
+            if tgt:
+                ks=[l['k'] for l in tgt['legs'] if not l.get('dh')];await A.evaluate("ks=>{for(const k of ks)DB.inst[k]=Object.assign(DB.inst[k]||{},{c:1});if(typeof grpTouch==='function')grpTouch();}",ks)
+                await A.click('[data-cw="alscan"]');await cfm(A);await A.wait_for_timeout(4000);t=await A.inner_text('#cwMain');chk(t.count('결항')>=2 and '페어링 취소' in t,'결항 2건 감지 · 「페어링 취소」 단추',t[:400])
+                await A.click('.cwal:has-text("결항") [data-cw="alfix"]');q=await cfm(A);await A.wait_for_timeout(3000)
+                st,ps1,_=call('GET','crew/pairs?from=%d&to=%d'%(1799418600000,1799591400000),None,cka);g=[x for x in ps1['rows'] if x['id']==tgt['id']];st,al4,_=call('GET','crew/alerts',None,cka)
+                chk('취소 알림' in q and g and g[0]['st']=='cancel' and not any(x['kind']=='cnl' for x in al4['rows']),'페어링 취소: 확정 승무원 취소 알림 안내 · 페어링 취소 · 왕복 두 알림 모두 닫힘',[q[:140],g and g[0]['st'],[x['kind'] for x in al4['rows']]])
             st,lg,_=call('GET','crew/log?act=bc',None,cka);chk(any(x['act']=='cr_alert' for x in lg['rows']),'수정 이력: 바차트 변경 기록')
             M2=await open_as(cka,390,844,'crw');await M2.evaluate("__CW.view='mo';__CW.moYm=null;__cwLoad()");await M2.wait_for_selector('.cwbudget',timeout=30000);await layout(M2,'월간 편성 휴대폰','#pCrw')
-            await M2.evaluate("__CW.view='al';__cwLoad()");await M2.wait_for_selector('.cwal',timeout=60000);await layout(M2,'편성 필요 휴대폰','#pCrw');await M2.screenshot(path=os.path.join(HERE,'shot163_mal.png'),full_page=True)
+            await M2.evaluate("__CW.view='al';__CW.alSt='done';__cwLoad()");await M2.wait_for_selector('.cwal',timeout=60000);await layout(M2,'편성 필요 휴대폰','#pCrw');await M2.screenshot(path=os.path.join(HERE,'shot163_mal.png'),full_page=True)
             await b.close()
         chk(not E,'화면 오류 없음',E[:5])
     finally:

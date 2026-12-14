@@ -2954,3 +2954,5 @@ button.ogc{font:inherit;color:inherit;text-align:left;cursor:pointer}button.ogc:
 .cwscope{align-items:center}.cwmtbl td,.cwmtbl th{text-align:center!important}.cwmtbl .cwneg{color:#b91c1c;font-weight:600}.cwmtbl .cwnw{white-space:nowrap}.cwhr p{margin:4px 0;font-size:13px}
 .cwal{display:flex;gap:10px;justify-content:space-between;align-items:center;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin:0 0 8px;background:#fff}.cwal.soon{border-color:#fca5a5;background:#fff7f7}.cwal p{margin:2px 0 0}.cwal .tnd{white-space:nowrap}
 @media (max-width:700px){.cwal{flex-direction:column;align-items:stretch}.cwal .cwda{justify-content:flex-end}.cwmtbl{font-size:12px}.cwmtbl td,.cwmtbl th{padding:5px 3px}}
+.cwbdq{max-width:560px;flex-wrap:wrap}.cwbdq .wkpick{white-space:nowrap}
+.cwpager{display:flex;align-items:center;gap:8px;margin:6px 0;flex-wrap:wrap}.cwpager .tnd{white-space:nowrap;font-weight:600}.cwpager small{white-space:nowrap}
