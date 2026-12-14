@@ -68,6 +68,9 @@ ck(!JSON.stringify(j.rows).includes('Wrong-pass') && !JSON.stringify(j.rows).inc
   const core = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'core.js'), 'utf8'), m = /const PGN=\{([^}]*)\}/.exec(core), keys = [...m[1].matchAll(/(\w+):'/g)].map(x => x[1]);
   const srv = fs.readFileSync(FN, 'utf8'), sk = JSON.parse(/const PG_KEYS = (\[[^\]]*\])/.exec(srv)[1].replace(/'/g, '"'));
   ck(keys.length > 10 && keys.join(',') === sk.join(','), '서버 PG_KEYS = 사이트 PGN 화면 목록(순서 포함)', [keys.join(','), sk.join(',')]); }
+// 3.51.0: 「메이커」 · 「1」 · 「maker」로 들어오면 메이커 계정(비밀번호는 그 계정 것) · 다른 사람 비밀번호로는 안 됨
+{ const pwM = 'Maker-pass-01', W = S(); let [s1, r1] = await call(W, 'POST', 'login', { lid: '메이커', pw: pwM }); const [s2, r2] = await call(S(), 'POST', 'login', { lid: '1', pw: pwM }), [s3] = await call(S(), 'POST', 'login', { lid: '1', pw: 'Wrong-pass-0000' }), [s4] = await call(S(), 'POST', 'login', { lid: 'MAKER', pw: pwM });
+  ck(s1 === 200 && r1.me.mk === 1 && r1.me.id === MK.id && s2 === 200 && r2.me.mk === 1 && s3 !== 200 && s4 === 200, '메이커 별칭(메이커 · 1 · maker) → 메이커 계정 · 틀린 비밀번호 거절', [s1, r1.me && r1.me.mk, s2, s3, s4]); }
 // 옛 판(24) 자료에 새 서버: 열 추가 · 기존 계정은 rev 0 · pg 전체
 { const OLD = process.env.G_OLD24 || '/tmp/garrula_v24.js'; if (fs.existsSync(OLD)) { const t2 = '/tmp/garrula_acct_old_' + process.pid + '.mjs'; fs.writeFileSync(t2, fs.readFileSync(OLD, 'utf8')); const o = (await import(t2)).onRequest, sq2 = new DatabaseSync(':memory:');
     class S2 { constructor(sql, a) { this.sql = sql; this.a = a || []; } bind(...a) { return new S2(this.sql, norm(a)); } async first() { const r = sq2.prepare(this.sql).get(...this.a); return r === undefined ? null : { ...r }; } async all() { return { results: sq2.prepare(this.sql).all(...this.a).map(r => ({ ...r })) }; } async run() { const r = sq2.prepare(this.sql).run(...this.a); return { meta: { changes: Number(r.changes) } }; } }

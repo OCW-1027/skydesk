@@ -65,6 +65,10 @@ async def main():
             await A.click('#usTbl tr:has-text("김입력") [data-sp]');q=await cfm(A);await A.wait_for_selector('#usIss:not([hidden])',timeout=15000);tmp2=re.search(r'임시 비밀번호\s*(\S+)',await A.inner_text('#usIss')).group(1)
             await C.evaluate("window.__g.sync()");await C.wait_for_timeout(1500);v=await vis(C);chk('끊깁니다' in q and not v['hidden'] and v['view']=='login' and '다시 로그인' in v['msg'],'비밀번호 초기화 → 다른 기기 로그인 끊김 · 로그인 화면',[q[:80],v])
             v=await login(C,'SD0002',PW_B);chk(not v['hidden'] and '맞지 않습니다' in v['msg'],'초기화 전 비밀번호는 못 씀',v)
+            # ⑦-2 3.51.0: ID 「1」(메이커) + 서버 비밀번호 → 서버의 메이커 계정(최상위 관리자)으로
+            cK,K=await dev();v=await login(K,'1',PW_A);r=await K.evaluate("({gon:window.__g.GS.on,mk:!!(window.__g.GS.me&&window.__g.GS.me.mk),id:meUser().id,adm:canPage('adm'),acl:canPage('acl'),hrm:canPage('hrm'),pay:canPage('pay')})")
+            chk(v['hidden'] and '오창우' in v['me'] and r['gon'] and r['mk'] and r['id'].startswith('G') and r['adm'] and r['acl'] and r['hrm'] and r['pay'],'메이커(ID 1) + 서버 비밀번호 → 서버 메이커 계정 · 모든 메뉴',[v,r])
+            await K.click('#meBtn');await K.click('#meAcct');await K.wait_for_timeout(400);t=await K.inner_text('#acInfo');chk('메이커(최상위 관리자' in t,'내 계정: 메이커(최상위 관리자) 표시',t[:200]);await cK.close()
             # ⑧ 시연 계정(메이커) 문: 켜져 있으면 들어감(이 기기 시연판) → 관리자가 끄면 모든 기기에서 막힘
             v=await login(C,'1','1');r=await C.evaluate("({id:meUser()&&meUser().id,local:window.__g.GS.local,gon:window.__g.GS.on})");chk(v['hidden'] and r['id']=='MAKER' and not r['gon'],'시연 계정(메이커): 이 기기 시연판으로 들어감(서버 로그인 아님)',[v,r])
             await C.click('#meBtn');await C.click('#meAcct');await C.click('#tmTab [data-v="users"]');await C.wait_for_timeout(600);t=await C.inner_text('#tmUsers');tb=await C.inner_text('#usTbl');chk('시연 계정(메이커)입니다' in t and '오창우' not in tb and '김입력' not in tb and await C.evaluate("document.getElementById('usSave').disabled&&document.getElementById('usSrvBox').hidden"),'메이커는 서버 계정 목록을 볼 수 없음 · 발급 단추 잠김',tb[:200])

@@ -91,7 +91,7 @@ function lgExport(){const A=DB.adm,o={type:'skydesk-accounts',ver:1,at:Date.now(
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download=`SkyDesk_계정_${today()}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);return true;}catch(e){return false;}}
 /* 내 계정 탭 */
 function renderAcct(){const x=AUTH.ok?meUser():null;if(!x){$('acInfo').innerHTML='<div class="msg">로그인하지 않았습니다.</div>';return;}
-  $('acInfo').innerHTML=`<div class="lgkv"><span>ID</span><b class="mono">${esc(x.lid||'–')}</b></div><div class="lgkv"><span>이름</span><b>${esc(x.nm)}</b></div><div class="lgkv"><span>부서</span><b>${esc(x.dept||'–')}</b></div><div class="lgkv"><span>권한</span><b>${ROLE[x.role]}</b></div><div class="lgkv"><span>담당 공항</span><b>${x.role==='E'?esc(x.stn||'전체'):'전체'}</b></div><div class="lgkv"><span>매출</span><b>${x.role==='A'||x.rev?'보기 · 입력':'보이지 않음'}</b></div><div class="lgkv"><span>로그인 유지</span><b>${lgKept()?'이 기기에서 유지':x.srv?'유지 안 함 — 사용을 마치면 로그아웃을 눌러 주세요':'창을 닫으면 로그아웃'}</b></div>`;
+  $('acInfo').innerHTML=`<div class="lgkv"><span>ID</span><b class="mono">${esc(x.lid||'–')}</b></div><div class="lgkv"><span>이름</span><b>${esc(x.nm)}</b></div><div class="lgkv"><span>부서</span><b>${esc(x.dept||'–')}</b></div><div class="lgkv"><span>권한</span><b>${x.srv&&typeof GS!=='undefined'&&GS.me&&GS.me.mk?'메이커(최상위 관리자 — 모든 기능)':ROLE[x.role]}</b></div><div class="lgkv"><span>담당 공항</span><b>${x.role==='E'?esc(x.stn||'전체'):'전체'}</b></div><div class="lgkv"><span>매출</span><b>${x.role==='A'||x.rev?'보기 · 입력':'보이지 않음'}</b></div><div class="lgkv"><span>로그인 유지</span><b>${lgKept()?'이 기기에서 유지':x.srv?'유지 안 함 — 사용을 마치면 로그아웃을 눌러 주세요':'창을 닫으면 로그아웃'}</b></div>`;
   {const sv=lgSrv(),f=$('acGF');if(f)f.hidden=sv;$('acRcF').hidden=sv||x.role!=='A';const pf=$('acPw').closest('.form');if(pf)pf.hidden=sv&&!x.srv;const pn=$('acSrvNote');if(pn){pn.hidden=!sv;pn.textContent=x.srv?'서버 계정입니다 — 어느 기기에서 로그인해도 같은 ID · 비밀번호를 씁니다. 여기서 바꾼 비밀번호는 Garrula(메신저) · 그룹웨어에도 그대로 적용되고, 다른 기기의 로그인은 끊깁니다.':'이 기기 시연 계정(메이커)입니다. 서버에 저장되지 않으며 다른 사람과 오가지 않습니다. 실제 업무는 발급받은 ID로 로그인해 주세요.';}}
   if(!lgSrv())$('acRcF').hidden=x.role!=='A';const gi=$('acGlid');if(gi&&document.activeElement!==gi)gi.value=x.glid||'';const gm=$('acGMsg');if(gm)gm.textContent=typeof GS!=='undefined'&&GS.on&&GS.me?`Garrula 로그인됨 · ${GS.me.nm}(${GS.me.lid||''})`:'Garrula 서버에는 아직 로그인하지 않았습니다.';
   const rf=$('acGRF');if(rf){const on=typeof GS!=='undefined'&&GS.cfg&&GS.cfg.on;rf.hidden=x.role!=='A'||!on;const ri=$('acGRid');if(ri&&!ri.value&&document.activeElement!==ri)ri.value=x.glid||(x.id===LG_MAKER?'':x.lid||'');const rm=$('acGRMsg');if(rm&&!rm.dataset.k)rm.textContent=on&&!GS.cfg.rec?'서버에 복구 열쇠가 아직 없습니다 — Cloudflare에 G_RECOVERY(16자 이상)를 넣은 뒤 다시 배포해야 쓸 수 있습니다.':'';}}
@@ -171,18 +171,24 @@ function lgSrvUi(v){const sv=lgSrv(),S=(id,fn)=>{const e=$(id);if(e)fn(e);},cfg=
   if(v==='change'&&LG.cur&&LG.cur.srv)S('lgChWhy',e=>e.textContent='관리자가 발급한 임시 비밀번호입니다. 사용할 새 비밀번호(8자 이상)를 지정해 주세요.');}
 async function lgLoginSrv(id,pw){const mk=DB.adm&&DB.adm.users&&DB.adm.users[LG_MAKER],cfg=typeof GS!=='undefined'&&GS.cfg;
   /* 이 기기 시연 계정(메이커): 서버에 묻지 않고 이 기기에서 확인 — 서버 계정이 아님 */
-  if(mk&&!mk.del&&mk.pin&&String(mk.lid||'').toUpperCase()===id.toUpperCase()&&await pinHash(mk.id,pw)===mk.pin){$('lgPw').value='';
+  /* 3.51.0: 「메이커」(ID 1)에 서버 비밀번호(8자 이상)를 넣으면 서버의 메이커 계정(최상위 관리자 — 모든 기능)으로 로그인. 짧은 시연 비밀번호면 이 기기 시연판 */
+  const localMk=!!(mk&&!mk.del&&mk.pin&&String(mk.lid||'').toUpperCase()===id.toUpperCase()&&await pinHash(mk.id,pw)===mk.pin);
+  if(localMk&&(pw.length<8||!(cfg&&cfg.on)))return lgDemoIn(mk);
+  const r0=await lgLoginSrvCall(id,pw);if(r0!=='fail')return;if(localMk)return lgDemoIn(mk);lgMsg(LG.srvErr||'ID 또는 비밀번호가 맞지 않습니다.');}
+function lgDemoIn(mk){const cfg=typeof GS!=='undefined'&&GS.cfg;{$('lgPw').value='';
     let dOff=false;try{dOff=cfg&&cfg.on?cfg.demo===0:localStorage.getItem('sdDemo')==='0';}catch(e){}   /* 서버에 닿지 못할 때는 마지막으로 확인한 설정을 따름(문을 닫아 둔 사이트에서 연결을 끊고 들어가지 못하게) */
     if(dOff)return lgMsg('이 사이트는 시연 계정(메이커)을 쓰지 않습니다. 발급받은 ID로 로그인해 주세요.');
-    LG.fail=0;LG.keep=$('lgKeep').checked;if(mk.tmp){LG.cur=mk;return lgShow('change');}return lgEnter(mk,LG.keep);}
+    LG.fail=0;LG.keep=$('lgKeep').checked;if(mk.tmp){LG.cur=mk;return lgShow('change');}return lgEnter(mk,LG.keep);}}
+/* 서버 로그인 — 비밀번호가 틀려 거절되면 'fail'(메시지는 LG.srvErr), 그 밖에는 화면 처리까지 하고 'done' */
+async function lgLoginSrvCall(id,pw){const cfg=typeof GS!=='undefined'&&GS.cfg;LG.srvErr='';
   const b=$('lgGo');b.disabled=true;lgMsg('확인하는 중입니다…',1);
-  try{if(!cfg||!cfg.on){GS.boot=0;await gInit();if(GS.cfg&&GS.cfg.on&&GS.on&&GS.me){$('lgPw').value='';return lgEnterSrv(GS.me,lgKept());}}   /* 연결이 돌아왔고 로그인도 살아 있으면 그대로 들어감 */
-    if(!GS.cfg||!GS.cfg.on){$('lgPw').value='';return lgMsg('서버에 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.');}
+  try{if(!cfg||!cfg.on){GS.boot=0;await gInit();if(GS.cfg&&GS.cfg.on&&GS.on&&GS.me){$('lgPw').value='';lgEnterSrv(GS.me,lgKept());return 'done';}}   /* 연결이 돌아왔고 로그인도 살아 있으면 그대로 들어감 */
+    if(!GS.cfg||!GS.cfg.on){$('lgPw').value='';lgMsg('서버에 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.');return 'done';}
     LG.keep=$('lgKeep').checked;const r=await gApi('POST','login',{lid:id,pw,keep:LG.keep});$('lgPw').value='';
-    if(!r.ok)return lgMsg(r.err||'ID 또는 비밀번호가 맞지 않습니다.');
+    if(!r.ok){if(r.status===429||r.net){lgMsg(r.err||'잠시 후 다시 시도해 주세요.');return 'done';}LG.srvErr=r.err||'ID 또는 비밀번호가 맞지 않습니다.';lgMsg('');return 'fail';}
     lgMsg('');GS.local=0;GS.mkAuto=0;GS.msg='';GS.me=r.me;try{localStorage.setItem('sdSrv','1');}catch(e){}
-    if(r.me.must_change){LG.cur={srv:1,lid:r.me.lid,nm:r.me.nm,dept:r.me.dept,pin:'tmp'};LG.old=pw;return lgShow('change');}
-    gStart(r.me);lgEnterSrv(r.me,LG.keep);
+    if(r.me.must_change){LG.cur={srv:1,lid:r.me.lid,nm:r.me.nm,dept:r.me.dept,pin:'tmp'};LG.old=pw;lgShow('change');return 'done';}
+    gStart(r.me);lgEnterSrv(r.me,LG.keep);return 'done';
   }finally{b.disabled=false;}}
 async function lgChangeSrv(p1){const b=$('lgChGo');b.disabled=true;try{const r=await gApi('POST','pw',{old:LG.old||'',pw:p1});if(!r.ok)return lgMsg(r.status===401?'로그인이 끝났습니다. 임시 비밀번호로 다시 로그인해 주세요.':(r.err||'바꾸지 못했습니다.'));
     LG.old='';LG.cur=null;$('lgChP1').value='';$('lgChP2').value='';const me=GS.me;if(!me)return lgShow('login','비밀번호를 정했습니다. 새 비밀번호로 로그인해 주세요.',1);me.must_change=0;gStart(me);lgEnterSrv(me,LG.keep);}finally{b.disabled=false;}}

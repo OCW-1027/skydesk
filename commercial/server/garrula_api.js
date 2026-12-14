@@ -366,7 +366,8 @@ async function login(R) {
   const b = R.body, lid = str(b.lid, 30), pw = typeof b.pw === 'string' ? b.pw.slice(0, 200) : '', t = now(), ka = 'u:' + lid.toLowerCase(), ki = 'i:' + R.ip;
   const L = (await R.db.prepare(`SELECT k, n, until, first FROM auth_fail WHERE k IN (?, ?)`).bind(ka, ki).all()).results || [];
   const lk = L.find(x => x.until > t); if (lk) return J({ ok: false, err: `잠시 후 다시 시도해 주세요(${Math.ceil((lk.until - t) / 1000)}초).`, wait: Math.ceil((lk.until - t) / 1000) }, 429);
-  const u = lid ? await R.db.prepare(`SELECT * FROM users WHERE lower(lid)=lower(?) AND del=0 AND bot=0`).bind(lid).first() : null;
+  let u = lid ? await R.db.prepare(`SELECT * FROM users WHERE lower(lid)=lower(?) AND del=0 AND bot=0`).bind(lid).first() : null;
+  if (!u && /^(1|메이커|maker)$/i.test(lid)) u = await R.db.prepare(`SELECT * FROM users WHERE mk=1 AND del=0 AND bot=0 ORDER BY ct, id LIMIT 1`).first();   // 판 26: 「메이커」(ID 1)로 들어오면 메이커 계정(최상위 관리자) — 비밀번호는 그 계정의 서버 비밀번호
   const h = await pwHash(pw, u ? u.pw_salt : 'garrula-dummy-salt-000000000000', u ? u.pw_iter : PW_ITER);
   if (!u || !same(h, u.pw_hash)) {
     const A = L.find(x => x.k === ka), I = L.find(x => x.k === ki), na = (A ? A.n : 0) + 1, ifr = I && t - I.first < 600e3 ? I.first : t, ni = I && t - I.first < 600e3 ? I.n + 1 : 1;
