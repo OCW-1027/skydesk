@@ -2,7 +2,7 @@
 // 설계: 인계/Garrula_서버보안_설계서_v1_2026-12-10.md
 // 표준 Request/Response와 DB 어댑터(prepare · bind · first · all · run · batch)만 사용 → 사내 서버(Node.js)로 옮길 수 있음.
 // SQL은 SQLite · PostgreSQL 공통 문법(예외: audit의 AUTOINCREMENT — PostgreSQL은 SERIAL).
-const VER = 20, PW_ITER = 100000, IDLE = 12 * 3600e3, KEEP = 14 * 864e5, NOKEEP = 24 * 3600e3, TOUCH = 5 * 60e3;
+const VER = 21, PW_ITER = 100000, IDLE = 12 * 3600e3, KEEP = 14 * 864e5, NOKEEP = 24 * 3600e3, TOUCH = 5 * 60e3;
 const REACT = ['ok', '👍', '✅', '👀', '🙏', '🎉', '❤️', '😂', '😮', '😢', '🔥', '💯', '👏', '🙇', '🆗', '⏰', '📌', '🚀'], STATUS = ['', 'meet', 'out', 'trip', 'off', 'away', 'focus'], CARDK = ['aog', 'cnl', 'dly', 'ok'];
 const COMMON = ['12345678', '123456789', '1234567890', 'password', 'password1', 'qwerty123', '11111111', '00000000', 'abcd1234', 'qwertyui', '1q2w3e4r', 'iloveyou'];
 const enc = new TextEncoder(), G = { ok: 0 };
@@ -122,7 +122,8 @@ const ALTER = [`ALTER TABLE apv_docs ADD COLUMN sec TEXT DEFAULT 'line'`, `ALTER
   `ALTER TABLE apv_forms ADD COLUMN hid INTEGER DEFAULT 0`,
   `CREATE UNIQUE INDEX IF NOT EXISTS cert_no ON cert_reqs(no) WHERE no<>''`,
   /* 판 20(3.47.1): 개인 교육기록 카드 항목 — 장소 · 강사 · 국내/해외 · 초기/보수 · 종료일(여러 날 교육) · 시간 단위(시간/일) */
-  `ALTER TABLE trn_recs ADD COLUMN place TEXT DEFAULT ''`, `ALTER TABLE trn_recs ADD COLUMN instr TEXT DEFAULT ''`, `ALTER TABLE trn_recs ADD COLUMN area TEXT DEFAULT ''`, `ALTER TABLE trn_recs ADD COLUMN kind TEXT DEFAULT ''`, `ALTER TABLE trn_recs ADD COLUMN d2 TEXT DEFAULT ''`, `ALTER TABLE trn_recs ADD COLUMN unit TEXT DEFAULT 'h'`, `ALTER TABLE trn_recs ADD COLUMN title TEXT DEFAULT ''`,   // title: 과정 목록에 없는 교육(개인이 추가 — 카드의 「기타 교육」)   // W461-01: 발급 번호 중복 막기(이미 겹친 번호가 있으면 건너뜀 — 발급 때 다시 계산은 그대로)   // 판 18: 양식 숨김(기안 목록에서 뺌, 진행 중 문서는 그대로)
+  `ALTER TABLE trn_recs ADD COLUMN place TEXT DEFAULT ''`, `ALTER TABLE trn_recs ADD COLUMN instr TEXT DEFAULT ''`, `ALTER TABLE trn_recs ADD COLUMN area TEXT DEFAULT ''`, `ALTER TABLE trn_recs ADD COLUMN kind TEXT DEFAULT ''`, `ALTER TABLE trn_recs ADD COLUMN d2 TEXT DEFAULT ''`, `ALTER TABLE trn_recs ADD COLUMN unit TEXT DEFAULT 'h'`, `ALTER TABLE trn_recs ADD COLUMN title TEXT DEFAULT ''`,
+  `CREATE TABLE IF NOT EXISTS cert_seq(y TEXT PRIMARY KEY, n INTEGER NOT NULL)`,   // 판 21(W463-01): 증명서 연도별 일련번호 — 한 문장으로 올리고 받음(기존 번호가 겹친 DB에서도 새 번호는 안 겹침)   // title: 과정 목록에 없는 교육(개인이 추가 — 카드의 「기타 교육」)   // W461-01: 발급 번호 중복 막기(이미 겹친 번호가 있으면 건너뜀 — 발급 때 다시 계산은 그대로)   // 판 18: 양식 숨김(기안 목록에서 뺌, 진행 중 문서는 그대로)
   `ALTER TABLE users ADD COLUMN hq TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN mob TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN mob_open INTEGER DEFAULT 0`,   // 2차
   `ALTER TABLE users ADD COLUMN st TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN st_txt TEXT DEFAULT ''`, `ALTER TABLE ch_mem ADD COLUMN mute INTEGER DEFAULT 0`, `ALTER TABLE msgs ADD COLUMN ment TEXT DEFAULT ''`,   // 3.41: 상태 · 알림 끄기 · 언급
   `ALTER TABLE users ADD COLUMN part TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN seen INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN idle INTEGER DEFAULT 0`,   // 3.42: 파트 · 접속 표시
@@ -1886,7 +1887,7 @@ async function wkApi(R) {
   if (p[1] === 'leave' && m === 'GET') {   // 판 18: 연차 현황 — 입사일 기준 연차 연도. 1년 미만: 다 채운 달마다 1일(최대 11일), 1년 이상: 15일 + 3년차부터 2년마다 1일(최대 25일). 연차 · 반차만 차감
     const x = await db.prepare(`SELECT id, nm, dept, hq FROM users WHERE id=? AND (bot=0 OR demo=1)`).bind(q.get('uid') || u.id).first(); if (!x || !(x.id === u.id || aclCan(GA, u, 2, x))) return NF();
     const e = await db.prepare(`SELECT join_d FROM hr_emp WHERE uid=?`).bind(x.id).first(), jd = e && e.join_d; if (!jd || !dOk(jd)) return J({ ok: true, none: 1 });
-    const td = await today(db), [jy, jm, jdd] = jd.split('-').map(Number), [ty, tm, tdd] = td.split('-').map(Number); let mon = (ty - jy) * 12 + tm - jm; if (tdd < jdd) mon--; if (mon < 0) return J({ ok: true, none: 1 });
+    const td = await today(db), [jy, jm, jdd] = jd.split('-').map(Number), [ty, tm, tdd] = td.split('-').map(Number); let mon = (ty - jy) * 12 + tm - jm; if (tdd < Math.min(jdd, new Date(Date.UTC(ty, tm, 0)).getUTCDate())) mon--;   // W461-07 남은 부분: 평년 2월 28일이 2월 29일 입사자의 기념일 if (mon < 0) return J({ ok: true, none: 1 });
     const yrs = Math.floor(mon / 12), pad = n => String(n).padStart(2, '0'), ann = k => { const y = jy + k, last = new Date(Date.UTC(y, jm, 0)).getUTCDate(); return `${y}-${pad(jm)}-${pad(Math.min(jdd, last))}`; }, from = yrs < 1 ? jd : ann(yrs), to = ann(yrs + 1);   // W461-07: 2월 29일 입사자는 평년에 2월 28일
     const grant = yrs < 1 ? Math.min(11, mon) : Math.min(25, 15 + Math.floor((yrs - 1) / 2)), ms = d => Date.parse(d + 'T00:00:00Z') - tz * 3600e3, t = now();
     const F = ms(from), T = ms(to), rows = (await db.prepare(`SELECT id, s, e, days, note, ref, st FROM wk_duties WHERE uid=? AND kind='lv' AND st<>'cancel' AND s<? AND e>? ORDER BY s`).bind(x.id, T, F).all()).results || [];
@@ -3212,7 +3213,7 @@ async function certApi(R) {
     const td = await today(db), yr = td.slice(0, 4);
     const hist = x.kind === 'career' ? ((await db.prepare(`SELECT d, kind, chg FROM hr_moves WHERE uid=? AND applied=1 AND kind<>'fix' ORDER BY d, t`).bind(tu.id).all()).results || []).map(h => { const c = jp(h.chg, {}); return { d: h.d, kind: h.kind, dept: c.dept || '', ttl: c.ttl || '' }; }) : [];
     for (let k = 0; k < 6; k++) {   // W461-01: 번호는 그해 가장 큰 번호 + 1, 같은 번호가 이미 있으면(동시 발급) 다시 계산
-      const mx = (await db.prepare(`SELECT MAX(CAST(substr(no, 11) AS INTEGER)) AS n FROM cert_reqs WHERE no LIKE ?`).bind(`CERT-${yr}-%`).first()).n || 0, no = `CERT-${yr}-${String(mx + 1).padStart(4, '0')}`;
+      const sq = await db.prepare(`INSERT INTO cert_seq(y, n) VALUES(?1, COALESCE((SELECT MAX(CAST(substr(no, 11) AS INTEGER)) FROM cert_reqs WHERE no LIKE ?2), 0) + 1) ON CONFLICT(y) DO UPDATE SET n = MAX(cert_seq.n, COALESCE((SELECT MAX(CAST(substr(no, 11) AS INTEGER)) FROM cert_reqs WHERE no LIKE ?2), 0)) + 1 RETURNING n`).bind(yr, `CERT-${yr}-%`).first(), no = `CERT-${yr}-${String(sq.n).padStart(4, '0')}`;   // W463-01
       const d = { cv: 2, no, kind: x.kind, nm: tu.nm, eno: e.eno || '', dept: tu.dept || '', ttl: tu.ttl || '', join_d: e.join_d, leave_d: e.leave_d || '', purpose: x.purpose, sub: x.sub, issued: td, co_nm: co.co_nm, co_ceo: co.co_ceo, co_addr: co.co_addr, co_tel: co.co_tel, hist };
       const h = await sha(certCanon(d)); let r;
       try { r = await db.prepare(`UPDATE cert_reqs SET st='ok', no=?, hash=?, data=?, by_uid=?, dec_t=? WHERE id=? AND st='req'`).bind(no, h, JSON.stringify(d), u.id, t, x.id).run(); }
@@ -3259,7 +3260,11 @@ async function trnApi(R) {
     const id = cur ? cur.id : rid('tc'), hours = Math.max(0, Math.min(999, +b.hours || 0));
     await db.prepare(`INSERT INTO trn_courses(id, nm, cat, valid_m, tgt, hours, prov, law, ord, u) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET nm=excluded.nm, cat=excluded.cat, valid_m=excluded.valid_m, tgt=excluded.tgt, hours=excluded.hours, prov=excluded.prov, law=excluded.law, ord=excluded.ord, u=excluded.u`)
       .bind(id, nm, cat, vm, JSON.stringify(g), hours, str(b.prov, 60), str(b.law, 80), Math.max(0, Math.min(999, parseInt(b.ord, 10) || 0)), t).run();
-    await audit(R, 'trn_course', nm); return J({ ok: true, id });
+    let re = 0; if (cur && b.reapply) {   // W463-05: 유효 기간을 바꾸면(선택) 기존 확정 이수 기록의 만료일을 새 기준으로 다시 계산 — 종료일이 있으면 종료일 기준
+      const RS = (await db.prepare(`SELECT id, d, d2, exp FROM trn_recs WHERE course=? AND del=0 AND res='pass'`).bind(id).all()).results || [], st = [];
+      for (const r of RS) { const nx = trnAdd(r.d2 || r.d, vm); if (nx !== (r.exp || '')) st.push(db.prepare(`UPDATE trn_recs SET exp=? WHERE id=?`).bind(nx, r.id)); }
+      for (let i = 0; i < st.length; i += 80) await db.batch(st.slice(i, i + 80)); re = st.length; }
+    await audit(R, 'trn_course', nm + (re ? ` 만료일 다시 계산 ${re}건` : '')); return J({ ok: true, id, re });
   }
   if (p[1] === 'ledger' && m === 'GET') {   // 대장: 범위 안 사람 × 과정 상태
     if (top.lvl < 2 && !open) return E('교육 관리대장은 교육 담당(열람 권한)만 볼 수 있습니다.', 403);
@@ -3272,7 +3277,7 @@ async function trnApi(R) {
   if (p[1] === 'person' && p[2] && m === 'GET') {   // 3.47.0 개인 교육대장: 한 사람의 과정별 상태 + 전체 이수 이력(감사 대비 출력용). 본인 · 전 직원 열람이 켜져 있으면 누구나 · 꺼져 있으면 교육 담당(범위 안)
     const x = (await people()).find(y => y.id === p[2]); if (!x || (x.id !== u.id && !open && !aclCan(G, u, 2, x))) return NF();
     const e = await db.prepare(`SELECT eno, join_d, etype, grade, base FROM hr_emp WHERE uid=?`).bind(x.id).first() || {}, C = await courses(), recs = (await db.prepare(`SELECT * FROM trn_recs WHERE uid=? AND del=0 ORDER BY d DESC, t DESC`).bind(x.id).all()).results || [];
-    const fp = await trnFp(x.id, td, recs), out = { ok: true, td, at: t, code: fp, person: { uid: x.id, nm: x.nm, dept: x.dept || '', hq: x.hq || '', ttl: x.ttl || '', job: x.job, eno: e.eno || '', join_d: e.join_d || '', base: e.base || '' },
+    const fp = await trnFp(x.id, td, recs), out = { ok: true, td, at: t, code: fp, can: { edit: aclCan(G, u, 3, x) ? 1 : 0 }, person: { uid: x.id, nm: x.nm, dept: x.dept || '', hq: x.hq || '', ttl: x.ttl || '', job: x.job, eno: e.eno || '', join_d: e.join_d || '', base: e.base || '' },
       req: C.filter(c => trnTgt(c, x)).map(c => Object.assign(cOut(c), trnSt(c, recs, td, soon))), recs: recs.map(r => trnRec(r, C)) };
     await audit(R, 'trn_person', x.id === u.id ? 'self' : x.nm); return J(out);
   }
@@ -3292,7 +3297,7 @@ async function trnApi(R) {
     const d2 = b.d2 ? str(b.d2, 10) : ''; if (d2 && (!dOk(d2) || d2 < d || d2 > td || Date.parse(d2) - Date.parse(d) > 90 * 864e5)) return E('종료일은 시작일부터 90일 안, 오늘 이전 날짜로 입력해 주세요.');
     const place = str(b.place, 40), instr = str(b.instr, 40), area = ['dom', 'ovs'].includes(b.area) ? b.area : '', unit = b.unit === 'd' ? 'd' : 'h', kind0 = ['init', 'recur'].includes(b.kind) ? b.kind : '';
 
-    const uids = [...new Set((Array.isArray(b.uids) ? b.uids : [u.id]).map(x => str(x, 40)).filter(Boolean))].slice(0, 300); if (!uids.length) return E('대상자를 선택해 주세요.');
+    const uids = [...new Set((Array.isArray(b.uids) ? b.uids : [u.id]).map(x => str(x, 40)).filter(Boolean))]; if (!uids.length) return E('대상자를 선택해 주세요.'); if (uids.length > 300) return E('한 번에 300명까지 등록할 수 있습니다. 나눠서 등록해 주세요.');   // W463-07: 넘치는 인원을 몰래 빼지 않음
     const self = uids.length === 1 && uids[0] === u.id && top.lvl < 3; const P = await people(), st = [];
     for (const id of uids) { const x = P.find(y => y.id === id); if (!x) return E('대상자를 찾을 수 없습니다.'); if (!self && !aclCan(G, u, 3, x)) return E(`${x.nm}님의 교육 기록을 등록할 권한이 없습니다.`, 403);
       st.push(db.prepare(`INSERT INTO trn_recs(id, uid, course, d, exp, hours, res, note, st, by_uid, t, place, instr, area, kind, d2, unit, title) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(rid('tr'), id, c.id, d, res === 'pass' ? trnAdd(d2 || d, c.valid_m) : '', hours, res, note, self ? 'req' : 'ok', u.id, t, place, instr, area, kind0, d2, unit, title)); }   // 초기/보수를 지정하지 않으면 비워 둠 — 화면이 날짜순으로 판단(그 과정의 가장 이른 기록 = 초기)

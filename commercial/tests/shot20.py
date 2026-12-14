@@ -50,4 +50,12 @@ async def main():
         print('7 reopen first page:',await pg2.evaluate("[...document.querySelectorAll('#tabs button')].find(b=>b.getAttribute('aria-selected')==='true').dataset.tab"),'| far kept:',await pg2.evaluate("Object.values(DB.far||{}).filter(x=>!x.del).length"))
         await pg2.screenshot(path='/tmp/rw/fare_home.png')
         print('errs',errs);await b.close()
+# W461-11: 실패(FAIL 줄 · 예외)가 있으면 종료 코드 1
+import builtins as _bi,sys as _sy
+_FAILS=[];_P0=_bi.print
+def _pr(*a,**k):
+    if a and isinstance(a[0],str) and a[0].lstrip().startswith('FAIL'):_FAILS.append(a[0])
+    _P0(*a,**k)
+_bi.print=_pr
 asyncio.run(main())
+if _FAILS:_sy.exit(1)

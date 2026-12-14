@@ -78,15 +78,15 @@ document.addEventListener('change',e=>{if(e.target.id==='gdFile'){gdUpload([...e
 document.addEventListener('input',async e=>{if(e.target.id!=='gdQ')return;GD.q=e.target.value;clearTimeout(GD.qt);GD.qt=setTimeout(async()=>{const q=GD.q.trim();if(q.length<2){GD.hits=null;gdSide();gdList();const n=$('gdQ');n.focus();n.setSelectionRange(n.value.length,n.value.length);return;}
   const r=await gApi('GET','doc/search?q='+gE(q));GD.hits=r.ok?r.rows||[]:[];gdSide();gdList();const n=$('gdQ');n.focus();n.setSelectionRange(n.value.length,n.value.length);},300);});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-gd]');if(!b||!b.closest('#pGd,#gdPvM'))return;const a=b.dataset.gd,id=b.dataset.id||'',P=GD.page&&GD.page.page;
-  if(a==='login'){go('msg');return;}if(a==='sp'){GD.box='';GD.sp=id;GD.q='';GD.sel='';GD.page=null;gdSide();gdShow();gdLoad();return;}if(a==='pg'){gdPage(id);return;}
-  if(a==='pvx'){if(GD.tgt==='gdPvM'){msgDlgX();GD.sel='';return;}GD.sel='';GD.page=null;gdLock(0);gdShow();gdList();return;}
+  if(a==='login'){go('msg');return;}if(a==='sp'){GD.box='';GD.sp=id;GD.q='';GD.sel='';GD.page=null;gdSide();gdShow();gdLoad();return;}if(a==='pg'){gdPage(id,GD.box==='ack'||GD.box==='old');return;}   // W463-11: 확인 필요 · 폐지 보관함은 공개된 판을 엶
+  if(a==='pvx'){if(GD.tgt==='gdPvM'){msgDlgX();GD.sel='';return;}GD.sel='';GD.page=null;gdLock(0);gdShow();if(GD.box&&GD.box!=='adm')gdBox(GD.box);else gdList();return;}   // W463-15: 보관함에서 연 문서를 닫으면 그 보관함으로
   if(a==='efdel'){const p=(GD.page&&GD.page.page)||{};if(p.id){if(!await ask('이 첨부 파일을 삭제하시겠습니까?'))return;const r=await gApi('POST',`doc/pages/${gE(p.id)}/files/${gE(id)}/del`);if(r.ok)GD.page.files=(GD.page.files||[]).filter(f=>f.id!==id);}else{GD.nf=GD.nf.filter(f=>f.id!==id);gApi('POST',`gw/files/${gE(id)}/del`);}const el=$('gdEF');if(el)el.innerHTML=gdEFiles();return;}
   if(a==='new'){GD.nf=[];GD.page=null;GD.mode='edit';GD.sel='';GD.tgt=gdWide()?'gdPv':'gdPvM';if(GD.tgt==='gdPvM')msgDlg(tx('gd.new'),'<div id="gdPvM" class="gwpvm"></div>',()=>gdEditDraw());else gdEditDraw();return;}
   if(a==='edit'){const r=await gApi('GET','doc/pages/'+gE(P.id));if(!r.ok)return;GD.page=r;GD.mode='edit';gdEditDraw();gdLock(1);return;}
   if(a==='cancel'){gdLock(0);GD.mode='read';if(P&&P.id)gdPage(P.id);else{if(GD.tgt==='gdPvM')msgDlgX();GD.page=null;gdShow();}return;}
   if(a==='save'){gdSave();return;}if(a==='pub'){gdPubDlg();return;}if(a==='pubview'){gdPage(P.id,1);return;}
   if(a==='opt'||a==='par'){if(a==='par')b.parentNode.querySelectorAll('.wkpick').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));else b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'));return;}
-  if(a==='ack'){const r=await gApi('POST',`doc/pages/${gE(P.id)}/ack`);if(r.ok){noticeMsg('열람 확인되었습니다.');await gdLoad();gdPage(P.id);if(typeof wkPoll==='function')wkPoll();}return;}
+  if(a==='ack'){const r=await gApi('POST',`doc/pages/${gE(P.id)}/ack`);if(r.ok){noticeMsg('열람 확인되었습니다.');if(GD.box&&GD.box!=='adm'){const bx=GD.box;await gdBox(bx);gdPage(P.id,bx==='ack'||bx==='old');}else{await gdLoad();gdPage(P.id);}gdAckN();if(typeof wkPoll==='function')wkPoll();}return;}
   if(a==='dl'){const r=await gApi('POST',`doc/pages/${gE(P.id)}/dl/${gE(id)}`);if(!r.ok){noticeMsg(r.err||'다운로드하지 못했습니다.',1);return;}location.href='/api/g/'+r.url;return;}
   if(a==='fdel'){if(!await ask('이 첨부 파일을 삭제하시겠습니까?'))return;const r=await gApi('POST',`doc/pages/${gE(P.id)}/files/${gE(id)}/del`);if(r.ok)gdPage(P.id);return;}
   if(a==='vers'){gdVers();return;}if(a==='reads'){gdReads();return;}
@@ -167,8 +167,8 @@ addEventListener('resize',()=>{if(!$('pGd')||$('pGd').hidden)return;clearTimeout
 window.__gd={GD,gdOpen,gdPage,ogOpen,OG,ogModel};   // 시험용
 
 /* ══ 3.46.2 B7 사규 보강: 요약 보기 · 보관함 · 분류 관리 ══ */
-function gdSum(p){const B=(p.body&&p.body.b)||[],txt=x=>(Array.isArray(x)?x:[x]).map(y=>typeof y==='string'?y:(y&&(y.x||y.t))||'').join('').trim(),H=[];let cur=null;
-  B.forEach(k=>{if(/^h[1-4]$/.test(k.t||'')){cur={h:txt(k.x),lv:+k.t[1],p:''};H.push(cur);}else if(cur&&!cur.p&&(k.t==='p'||!k.t)){cur.p=txt(k.x).slice(0,120);}});
+function gdSum(p){const B=(p.body&&p.body.b)||[],txt=x=>(Array.isArray(x)?x:[x]).map(y=>typeof y==='string'?y:Array.isArray(y)?String(y[0]||''):(y&&(y.x||y.t))||'').join('').trim(),sent=t=>{const m=t.match(/^[\s\S]*?[.!?。](?=\s|$)/);return (m?m[0]:t).trim();},H=[];   // W463-12: 서식 글자(굵게 등 [글자, 서식])도 읽고, 첫 문장까지만let cur=null;
+  B.forEach(k=>{if(/^h[1-4]$/.test(k.t||'')){cur={h:txt(k.x),lv:+k.t[1],p:''};H.push(cur);}else if(cur&&!cur.p&&(k.t==='p'||!k.t)){cur.p=sent(txt(k.x)).slice(0,120);}});
   const first=B.find(k=>k.t==='p');
   return `<div class="gdsum"><p class="msg">조문 제목과 첫 문장만 보여 줍니다. 전체 내용은 「요약 보기」를 다시 누르십시오.</p>${H.length?`<ol>${H.map(x=>`<li class="lv${x.lv}"><b>${esc(x.h)}</b>${x.p?`<span>${esc(x.p)}${x.p.length>=120?'…':''}</span>`:''}</li>`).join('')}</ol>`:`<p>${esc(first?txt(first.x).slice(0,300):'요약할 제목이 없습니다.')}</p>`}</div>`;}
 async function gdBox(k){GD.box=k;GD.sel='';GD.hits=null;gdSide();const el=$('gdList');if(k==='adm'){gdList();return;}el.innerHTML=`<div class="gwempty">${tx('gw.load')}</div>`;$('gdNew').hidden=true;
@@ -179,7 +179,7 @@ async function gdBox(k){GD.box=k;GD.sel='';GD.hits=null;gdSide();const el=$('gdL
 const GD_KIND=Object.fromEntries(['rule','manual','wiki','ctr'].map(k=>[k,tx('gd.k.'+k)]));
 function gdSpAdm(el){$('gdNew').hidden=true;const S=GD.spaces||[];
   el.innerHTML=`<div class="gdadm"><p class="msg">문서 분류(사규 · 매뉴얼 등)와 분류별 열람 · 작성 부서를 관리합니다. 문서가 남아 있는 분류는 삭제할 수 없습니다.</p><div class="ctacts"><button class="btn pri sm" data-gd="spnew">분류 등록</button></div>
-    <div class="fmrows">${S.map(x=>`<div class="fmrow"><span class="fmnm"><b>${esc(x.nm)}</b><small>${GD_KIND[x.kind]||x.kind} · 열람 ${x.read&&!x.read.all?(x.read.depts||[]).join(', ')||'지정 부서 없음':'전 직원'} · 작성 ${(x.write&&x.write.depts||[]).join(', ')||'문서 관리자만'}</small></span><span class="fmbt"><button class="btn sm" data-gd="spedit" data-id="${esc(x.id)}">수정</button><button class="btn sm warn" data-gd="spdel" data-id="${esc(x.id)}">삭제</button></span></div>`).join('')}</div></div>`;}
+    <div class="fmrows">${S.map(x=>`<div class="fmrow"><span class="fmnm"><b>${esc(x.nm)}</b><small>${GD_KIND[x.kind]||x.kind} · 열람 ${x.read&&!x.read.all?(x.read.depts||[]).join(', ')||'지정 부서 없음':'전 직원'} · 작성 ${(x.write&&x.write.depts||[]).join(', ')||'문서 관리자만'}</small></span><span class="fmbt"><button class="btn sm" data-gd="spmv" data-v="-1" data-id="${esc(x.id)}" aria-label="위로"${S.indexOf(x)===0?' disabled':''}>▲</button><button class="btn sm" data-gd="spmv" data-v="1" data-id="${esc(x.id)}" aria-label="아래로"${S.indexOf(x)===S.length-1?' disabled':''}>▼</button><button class="btn sm" data-gd="spedit" data-id="${esc(x.id)}">수정</button><button class="btn sm warn" data-gd="spdel" data-id="${esc(x.id)}">삭제</button></span></div>`).join('')}</div></div>`;}
 function gdSpDlg(x){const S={nm:x?x.nm:'',kind:x?x.kind:'rule',rall:!x||!x.read||!!x.read.all,rd:x&&x.read&&x.read.depts?x.read.depts.slice():[],wd:x&&x.write&&x.write.depts?x.write.depts.slice():[]},D=(GS.depts||[]).map(d=>d.nm);
   const draw=el=>{el.innerHTML=`<div class="gdspd" data-keep="1"><label class="rqfld rqw"><span class="rqlb">분류 이름 <i class="apreq">필수</i></span><input id="gdSn" maxlength="30" value="${esc(S.nm)}"></label>
     <div class="rqfld rqw"><span class="rqlb">종류</span><div class="wkchips">${Object.entries(GD_KIND).map(([k,l])=>`<button type="button" class="wkpick sm" data-gs="kind" data-v="${k}" aria-pressed="${S.kind===k}">${l}</button>`).join('')}</div></div>
@@ -193,5 +193,10 @@ function gdSpDlg(x){const S={nm:x?x.nm:'',kind:x?x.kind:'rule',rall:!x||!x.read|
   msgDlg(x?'분류 수정':'분류 등록','',draw);}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-gd]');if(!b||!b.closest('#pGd'))return;const k=b.dataset.gd;
   if(k==='box'){gdBox(b.dataset.v);return;}if(k==='spadm'){GD.box='adm';GD.hits=null;gdSide();gdList();return;}if(k==='sum'){GD.sum=!GD.sum;gdDraw();return;}
-  if(k==='spnew'){gdSpDlg(null);return;}if(k==='spedit'){gdSpDlg((GD.spaces||[]).find(x=>x.id===b.dataset.id));return;}
+  if(k==='spnew'){gdSpDlg(null);return;}
+  if(k==='spmv'){const S=(GD.spaces||[]).slice(),i=S.findIndex(x=>x.id===b.dataset.id),j=i+(+b.dataset.v);if(i<0||j<0||j>=S.length)return;[S[i],S[j]]=[S[j],S[i]];   /* W463-16: 분류 순서 — 바뀐 두 분류를 새 순서 값으로 저장 */
+    for(const [n,x] of S.entries()){if((x.ord||0)===n*10)continue;const r=await gApi('POST','doc/spaces',{id:x.id,nm:x.nm,kind:x.kind,read:x.read&&!x.read.all?{depts:x.read.depts||[]}:{all:1},write:{depts:(x.write&&x.write.depts)||[]},ord:n*10});if(!r.ok){noticeMsg(r.err||'순서를 저장하지 못했습니다.',1);break;}}
+    await gdOpen();GD.box='adm';gdSide();gdList();return;}if(k==='spedit'){gdSpDlg((GD.spaces||[]).find(x=>x.id===b.dataset.id));return;}
   if(k==='spdel'){if(!await ask('이 분류를 삭제하시겠습니까?'))return;const r=await gApi('POST',`doc/spaces/${gE(b.dataset.id)}/del`,{});if(!r.ok){noticeMsg(r.err||'삭제하지 못했습니다.',1);return;}noticeMsg('분류를 삭제했습니다.');await gdOpen();GD.box='adm';gdSide();gdList();}});
+
+async function gdAckN(){const r=await gApi('GET','doc/box?k=ack');if(r.ok){GD.ackN=(r.rows||[]).length;gdSide();}}   // W463-15: 확인 필요 건수 바로 갱신

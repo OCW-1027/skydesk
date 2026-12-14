@@ -54,4 +54,10 @@ const ymd = d => new Date(Date.now() + 9 * 3600e3 + d * 864e5).toISOString().sli
     '3.47.1 카드 항목: 장소 · 강사 · 국내/해외 · 일 단위 · 종료일, 초기/보수 지정 저장(미지정은 비움 — 화면이 날짜순 판단), 종료일이 시작일보다 앞이면 거절', [s1, s2, s3, R]); }
 { const [s1, r1] = await call(A, 'POST', 'trn/recs', { title: '일본 국토교통성 항공보안 인스트럭터', d: '2025-05-20', d2: '2025-05-21', unit: 'd', hours: 2, area: 'ovs', valid_m: 12 }), [s0] = await call(A, 'POST', 'trn/recs', { d: '2025-05-20' }), [, my] = await call(A, 'GET', 'trn/my'), x = my.recs.find(r => r.title);
   ck(s1 === 200 && r1.st === 'req' && s0 === 400 && x && x.cnm === '일본 국토교통성 항공보안 인스트럭터' && x.exp === '2026-05-21' && x.st === 'req', '3.47.1 개인이 과정 목록에 없는 교육 추가 → 확인 대기 · 유효 기간이면 만료일(종료일 기준)', [s1, r1, s0, x]); }
+{ const [, c] = await call(TR, 'POST', 'trn/courses', { nm: 'W463-05 시험 과정', cat: 'job', valid_m: 12, tgt: { all: 1 }, hours: 1 }); await call(TR, 'POST', 'trn/recs', { course: c.id, uids: [A.id], d: '2025-09-01' });
+  const ex = () => sq.prepare(`SELECT exp FROM trn_recs WHERE course=? AND uid=? AND del=0`).get(c.id, A.id).exp, e0 = ex();
+  const [, r1] = await call(TR, 'POST', 'trn/courses', { id: c.id, nm: 'W463-05 시험 과정', cat: 'job', valid_m: 24, tgt: { all: 1 }, hours: 1 }), e1 = ex();
+  const [, r2] = await call(TR, 'POST', 'trn/courses', { id: c.id, nm: 'W463-05 시험 과정', cat: 'job', valid_m: 36, tgt: { all: 1 }, hours: 1, reapply: 1 }), e2 = ex();
+  const [s3, r3] = await call(TR, 'POST', 'trn/recs', { course: c.id, uids: Array.from({ length: 301 }, (_, i) => 'u' + i), d: '2025-09-01' });
+  ck(e0 === '2026-09-01' && e1 === e0 && !r1.re && e2 === '2028-09-01' && r2.re === 1 && s3 === 400 && /300명/.test(r3.err), 'W463-05 유효 기간 변경: 선택하면 기존 만료일 재계산 · W463-07 301명 이상은 거절(몰래 빼지 않음)', [e0, e1, e2, r2.re, s3, r3.err]); }
 console.log(`\n${OKN}건 통과, ${BAD.length}건 실패`); fs.unlinkSync(tmp); if (BAD.length) { console.log(BAD.join('\n')); process.exit(1); }

@@ -33,4 +33,12 @@ async def main():
         pg2=await cx.new_page();await pg2.goto(URL);await pg2.wait_for_timeout(1800);print('11 keep → new tab login hidden:',await pg2.evaluate("document.getElementById('login').hidden"))
         m=await b.new_context(**p.devices['Galaxy S9+']);mp=await m.new_page();await mp.goto(URL);await mp.wait_for_timeout(1500);print('12 mobile fresh login hidden:',await mp.evaluate("document.getElementById('login').hidden"))
         print('errs',E);await b.close()
+# W461-11: 실패(FAIL 줄 · 예외)가 있으면 종료 코드 1
+import builtins as _bi,sys as _sy
+_FAILS=[];_P0=_bi.print
+def _pr(*a,**k):
+    if a and isinstance(a[0],str) and a[0].lstrip().startswith('FAIL'):_FAILS.append(a[0])
+    _P0(*a,**k)
+_bi.print=_pr
 asyncio.run(main())
+if _FAILS:_sy.exit(1)

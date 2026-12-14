@@ -54,4 +54,12 @@ async def main():
         await mp.add_init_script('window.__SD_NOLOGIN__=true');await mp.goto(URL);await mp.wait_for_timeout(1500)
         await mp.evaluate("go('sft')");await mp.wait_for_timeout(400);await mp.click('#sfSample');await mp.wait_for_timeout(500);await mp.screenshot(path='/tmp/sf_m.png')
         print('errs',E);await b.close()
+# W461-11: 실패(FAIL 줄 · 예외)가 있으면 종료 코드 1
+import builtins as _bi,sys as _sy
+_FAILS=[];_P0=_bi.print
+def _pr(*a,**k):
+    if a and isinstance(a[0],str) and a[0].lstrip().startswith('FAIL'):_FAILS.append(a[0])
+    _P0(*a,**k)
+_bi.print=_pr
 asyncio.run(main())
+if _FAILS:_sy.exit(1)

@@ -55,6 +55,11 @@ sq.prepare(`INSERT INTO depts(nm, hq, head, ord, u) VALUES('영업기획팀','�
   const R2 = await Promise.all([call(HR, 'POST', `cert/${a.id}/ok`), call(HR, 'POST', `cert/${b2.id}/ok`)]), nos = R2.map(x => x[1].no);
   const v = await Promise.all(R2.map(async (x, i) => { const [, g] = await call(A, 'GET', 'cert/' + [a.id, b2.id][i]); return (await call(B, 'GET', `cert/verify?no=${g.c.no}&h=${g.c.hash.slice(0, 12)}`))[1].valid; }));
   ck(R2.every(x => x[0] === 200) && nos[0] !== nos[1] && v.every(x => x === 1), 'W461-01 동시 발급: 서로 다른 번호 · 둘 다 유효', [nos, v]); }
+{ // W463-01: 기존 번호가 겹쳐 고유 색인이 없는 DB에서도 새 동시 발급 번호는 서로 다름
+  sq.exec(`DROP INDEX IF EXISTS cert_no`); const yr = new Date().getFullYear(), dup = `CERT-${yr}-0900`; sq.prepare(`UPDATE cert_reqs SET no=? WHERE id IN (SELECT id FROM cert_reqs WHERE st='ok' LIMIT 2)`).run(dup);
+  const [, a] = await call(A, 'POST', 'cert', { kind: 'emp', purpose: '동시 3' }), [, b2] = await call(A, 'POST', 'cert', { kind: 'emp', purpose: '동시 4' });
+  const R2 = await Promise.all([call(HR, 'POST', `cert/${a.id}/ok`), call(HR, 'POST', `cert/${b2.id}/ok`)]), nos = R2.map(x => x[1].no);
+  ck(R2.every(x => x[0] === 200) && nos[0] !== nos[1] && nos.every(n => n > dup), 'W463-01 겹친 번호가 있는 DB: 새 동시 발급 번호는 서로 다르고 기존 최대 다음', nos); }
 { // W461-03: 주소 · 대표 전화도 지문에
   const [, a] = await call(A, 'POST', 'cert', { kind: 'emp', purpose: '주소 시험' }); await call(HR, 'POST', `cert/${a.id}/ok`); const [, g] = await call(A, 'GET', 'cert/' + a.id);
   sq.prepare(`UPDATE cert_reqs SET data=json_set(data, '$.co_addr', '다른 주소') WHERE id=?`).run(a.id); const [, v] = await call(B, 'GET', `cert/verify?no=${g.c.no}&h=${g.c.hash.slice(0, 12)}`);
@@ -70,4 +75,7 @@ sq.prepare(`INSERT INTO depts(nm, hq, head, ord, u) VALUES('영업기획팀','�
   await call(HR, 'POST', 'hr/emp', { uid: B.id, join_d: jd }); sq.prepare(`INSERT INTO wk_duties(id, uid, kind, s, e, days, src, ref, st, ym, note, by_uid, t, u) VALUES('lvx', ?, 'lv', ?, ?, 2, 'apv', 'refx', 'done', '2026-01', '연차', 'sys', 0, 0)`).run(B.id, start, start + 2 * D);
   const [, r] = await call(B, 'GET', 'wk/leave'); await call(HR, 'POST', 'hr/emp', { uid: B.id, join_d: '2024-02-29' }); const [, r2] = await call(B, 'GET', 'wk/leave'), okD = d => !isNaN(Date.parse(d + 'T00:00:00Z')) && new Date(Date.parse(d + 'T00:00:00Z')).toISOString().slice(0, 10) === d;
   ck(r.from === td && r.used + r.plan === 1 && okD(r2.from) && okD(r2.to), 'W461-04 기념일을 걸친 2일 휴가는 새 연도에 1일만 · W461-07 2월 29일 입사자도 실제 날짜', [r.from, r.used, r.plan, r2.from, r2.to]); }
+{ // W461-07(재확인): 2월 29일 입사자 — 평년 2월 28일 당일에 1년차가 시작
+  const real = Date.now; Date.now = () => Date.parse('2025-02-28T03:00:00Z'); const [, r] = await call(B, 'GET', 'wk/leave'); Date.now = () => Date.parse('2025-02-27T03:00:00Z'); const [, r0] = await call(B, 'GET', 'wk/leave'); Date.now = real;
+  ck(r.from === '2025-02-28' && r.to === '2026-02-28' && r.grant === 15 && r0.from === '2024-02-29', 'W461-07 평년 2월 28일 = 기념일(그날부터 15일) · 전날은 아직 첫해', [r.from, r.to, r.grant, r0.from]); }
 console.log(`\n${OKN}건 통과, ${BAD.length}건 실패`); fs.unlinkSync(tmp); if (BAD.length) { console.log(BAD.join('\n')); process.exit(1); }

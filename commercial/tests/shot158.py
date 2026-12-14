@@ -38,7 +38,8 @@ async def main():
             await A.screenshot(path=os.path.join(HERE,'shot158_pc.png'),full_page=True)
             await A.click('#tnSide [data-v="pend"]');await A.wait_for_selector('#tnMain [data-tn="pok"]',timeout=10000);await A.click('[data-tn="pok"]');await A.wait_for_timeout(1500);t=await A.inner_text('#tnMain');chk('확인할 신고가 없습니다' in t,'확인 대기: 확인 처리',t[:80])
             await A.click('#tnSide [data-tn="self"]');await A.wait_for_selector('#tnSn');await A.fill('#tnSn','(시험) 외부 온라인 교육');await A.click('[data-tn="sgo"]');await A.wait_for_selector('.tnsum',timeout=10000);t=await A.inner_text('#tnMain');chk('외부' in t or '이수 기록' in t,'외부 교육 신고(관리자는 바로 등록)',t[:100])
-            await A.click('#tnSide [data-v="crs"]');await A.wait_for_selector('[data-tn="cnew"]');await A.click('[data-tn="cnew"]');await A.fill('#tnCn','(시험) 기내 화재 대응');await A.click('[data-tn="cjob"][data-v="cc"]');await A.click('[data-tn="csave"]');await A.wait_for_timeout(1500)
+            await A.click('#tnSide [data-v="crs"]');await A.wait_for_selector('[data-tn="cnew"]');await A.click('[data-tn="cnew"]');await A.fill('#tnCn','(시험) 기내 화재 대응');await A.click('[data-tn="cjob"][data-v="cc"]');await A.fill('#tnCdq','정비');await A.wait_for_timeout(200);await A.click('#tnCdl [data-tn="cdept"]');await A.wait_for_timeout(300)
+            dsel=await A.evaluate("[...document.querySelectorAll('[data-tn=\"cdept\"][aria-pressed=\"true\"]')].map(x=>x.textContent)");chk(len(dsel)==1 and '정비' in dsel[0],'W463-09 과정 등록: 대상 부서 칩 선택',dsel);await A.click('[data-tn="csave"]');await A.wait_for_timeout(1500)
             t=await A.inner_text('#tnMain');chk('(시험) 기내 화재 대응' in t and '객실승무' in t,'과정 등록: 대상 직군',t[:300]);await layout(A,'과정 관리 PC','#pTrn')
             # 3.46.3: 일반 직원도 대장 열람(조회만) · 공개 범위 칩
             st,j,_=call('POST','admin/users',{'lid':'t158u','nm':'시험 직원','dept':'영업기획팀','role':'E'},cka);pw=j.get('tmp') or ''
@@ -67,6 +68,7 @@ async def main():
             await A.fill('#tnVc',r['code']);await A.click('[data-tn="pver"]');await A.wait_for_timeout(800);chk('같습니다' in await A.inner_text('#tnVm'),'출력본 확인: 같음')
             await A.click('[data-tn="pprint"]');await A.wait_for_selector('#wkPrn .tnpaper');await A.click('#tnPrX');chk(await A.evaluate("document.querySelector('#wkPrn').hidden"),'인쇄 미리보기 닫기')
             await A.click('#tnSide [data-v="pc"]');await A.wait_for_timeout(1500);chk('오창우' in await A.inner_text('.tnpaper'),'메뉴 「개인 교육대장」 → 내 것')
+            n0=await A.evaluate("document.querySelectorAll('.tnpaper .tnrdel').length");await A.click('.tnpaper .tnrdel');await A.click('#cfmOk');await A.wait_for_timeout(1800);n1=await A.evaluate("document.querySelectorAll('.tnpaper .tnrdel').length");chk(n0>=1 and n1==n0-1,'W463-10 카드에서 이수 기록 등록 취소',[n0,n1])
             M=await open_as(cka,390,844,'trn');await M.wait_for_selector('#tnMain .tnsum',timeout=20000);await layout(M,'내 교육 휴대폰','#pTrn');await M.click('#tnSide [data-v="lg"]');await M.wait_for_selector('.tntbl',timeout=20000);await M.click('#tnSide [data-v="pc"]');await M.wait_for_selector('.tnpaper',timeout=15000);await layout(M,'개인 교육대장 휴대폰','#pTrn');await M.click('#tnSide [data-v="lg"]');await M.wait_for_selector('.tntbl',timeout=20000);await layout(M,'교육 대장 휴대폰','#pTrn');await M.screenshot(path=os.path.join(HERE,'shot158_m.png'),full_page=True)
             await b.close()
         chk(not E,'화면 오류 없음',E[:5])

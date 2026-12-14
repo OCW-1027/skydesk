@@ -30,4 +30,12 @@ async def main():
         await pg.evaluate("(document.querySelector('[data-sxv=rpt]')||[...document.querySelectorAll('#dash button')].find(b=>b.textContent.trim()==='보고서')).click()");await pg.wait_for_timeout(5000)
         t=await pg.inner_text('#rpView');i=t.find('노선 · 항공사별 탑승률(');print('rp msg:',t[i:i+200].replace('\n',' | '));j=t.find('노선 · 항공사별 탑승률(주간)');print('rp ax:',t[j:j+250].replace('\n',' | '))
         print('errs',E);await b.close()
+# W461-11: 실패(FAIL 줄 · 예외)가 있으면 종료 코드 1
+import builtins as _bi,sys as _sy
+_FAILS=[];_P0=_bi.print
+def _pr(*a,**k):
+    if a and isinstance(a[0],str) and a[0].lstrip().startswith('FAIL'):_FAILS.append(a[0])
+    _P0(*a,**k)
+_bi.print=_pr
 asyncio.run(main())
+if _FAILS:_sy.exit(1)

@@ -15,7 +15,7 @@ async def main():
             with urllib.request.urlopen(rq) as r:return r.status,json.loads(r.read()),r.headers.get('Set-Cookie')
         except urllib.error.HTTPError as e:return e.code,json.loads(e.read() or b'{}'),None
     try:
-        st,j,c=call('GET','cfg');chk(j.get('ver')==20,'서버 표 판 20',j)
+        st,j,c=call('GET','cfg');chk(j.get('ver')==21,'서버 표 판 21',j)
         st,j,c=call('POST','setup',{'lid':'admin','nm':'오창우','dept':'영업기획팀','pw':'Garrula-2026'});cka=c.split(';')[0]
         def user(lid,nm,dept,**kw):
             st,j,_=call('POST','admin/users',dict({'lid':lid,'nm':nm,'dept':dept},**kw),cka);tmp=j['tmp']
@@ -87,4 +87,12 @@ async def main():
             chk(not E,'페이지 오류 없음',E[:3]);await b.close()
     finally: srv.terminate()
     print('결과:', '통과' if not bad else '실패 %d건'%len(bad), bad)
+# W461-11: 실패(FAIL 줄 · 예외)가 있으면 종료 코드 1
+import builtins as _bi,sys as _sy
+_FAILS=[];_P0=_bi.print
+def _pr(*a,**k):
+    if a and isinstance(a[0],str) and a[0].lstrip().startswith('FAIL'):_FAILS.append(a[0])
+    _P0(*a,**k)
+_bi.print=_pr
 asyncio.run(main())
+if _FAILS:_sy.exit(1)

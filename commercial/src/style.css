@@ -2846,7 +2846,7 @@ button.ogc{font:inherit;color:inherit;text-align:left;cursor:pointer}button.ogc:
 .tnlink{all:unset;cursor:pointer;display:flex;flex-direction:column}.tnlink b{color:#1d4ed8}.tnlink small{color:#64748b;font-size:12px}.tnlink:focus-visible{outline:2px solid #2563eb}
 .tnrate{display:inline-block;width:60px;height:8px;background:#e2e8f0;border-radius:4px;overflow:hidden;margin-right:6px;vertical-align:middle}.tnrate i{display:block;height:100%;background:#22c55e}
 .tnh{margin:0 0 8px;font-size:17px}.tnh small{font-weight:400;margin-left:6px}.tnbulk{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin:10px 0;padding:10px;background:#f8fafc;border-radius:10px}.tnbulk .rqfld input{width:140px}.tnbulk .btn{white-space:nowrap}
-@media (max-width:700px){.tnsum{grid-template-columns:repeat(2,1fr)}.tntbl thead{display:none}.tntbl tr{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid #eef2f6;padding:6px 0}.tntbl td{border:0;padding:3px 6px;font-size:12px}.tntbl td:first-child{grid-column:1/4}.tntbl td:nth-child(2)::before{content:'대상 '}.tntbl td:nth-child(3)::before{content:'유효 '}.tntbl td:nth-child(4)::before{content:'임박 '}.tntbl td:nth-child(5)::before{content:'만료 '}.tntbl td:nth-child(6)::before{content:'미이수 '}}
+@media (max-width:700px){.tnsum{grid-template-columns:repeat(2,1fr)}.tntbl thead{display:none}.tntbl tr{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid #eef2f6;padding:6px 0}.tntbl td{border:0;padding:3px 6px;font-size:12px}.tntbl td:first-child{grid-column:1/4}#pTrn .tntbl:not(.pytbl) td:nth-child(2)::before{content:'대상 '}#pTrn .tntbl:not(.pytbl) td:nth-child(3)::before{content:'유효 '}#pTrn .tntbl:not(.pytbl) td:nth-child(4)::before{content:'임박 '}#pTrn .tntbl:not(.pytbl) td:nth-child(5)::before{content:'만료 '}#pTrn .tntbl:not(.pytbl) td:nth-child(6)::before{content:'미이수 '}}
 #tnMain{padding:4px 14px 14px}#fmMain{padding:4px 14px 14px}#ceMain>.ctform,#ceMain>.gwempty{padding:4px 14px}
 /* 3.46.2 급여 작업 */
 #pyMain{padding:4px 14px 14px}.pyflow{font-size:12px;line-height:1.6;padding:8px 4px}
@@ -2927,3 +2927,7 @@ button.ogc{font:inherit;color:inherit;text-align:left;cursor:pointer}button.ogc:
 @media print{.tnpcard .tnm{display:table-cell!important}}
 .tnpcard td.tnd{white-space:nowrap}
 .tnfree[hidden]{display:none!important}
+
+/* W463-04: 급여 명세표 휴대폰 항목명 */
+@media (max-width:700px){.pytbl td:nth-child(2)::before{content:'지급 '}.pytbl td:nth-child(3)::before{content:'공제 '}.pytbl td:nth-child(4)::before{content:'실지급 '}}
+.tnrdel{display:block;margin-top:4px;font-size:11px;padding:1px 6px}@media print{.tnrdel{display:none!important}}.tnreap{background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px}

@@ -37,6 +37,8 @@ async def main():
             await A.mouse.click(5,5);await A.wait_for_timeout(200);g=await A.evaluate("!document.getElementById('mgDlg').hidden");chk(g,'분류 등록 창: 바깥을 눌러도 닫히지 않음',g)
             await A.click('[data-gs="go"]');await A.wait_for_timeout(2000);r=await A.evaluate("({n:document.querySelectorAll('.gdadm .fmrow').length,t:document.querySelector('.gdadm').innerText,side:[...document.querySelectorAll('#gdSide .gwnav button span')].map(x=>x.textContent)})")
             chk(r['n']==n0+1 and '객실승무팀' in r['t'] and '(시험) 객실 매뉴얼' in r['side'],'분류 등록: 열람 · 작성 부서 · 왼쪽 목록에 추가',r)
+            o0=await A.evaluate("[...document.querySelectorAll('.gdadm .fmnm b')].map(x=>x.textContent)");await A.locator('.gdadm [data-gd="spmv"][data-v="-1"]').last.click();await A.wait_for_timeout(2500);o1=await A.evaluate("[...document.querySelectorAll('.gdadm .fmnm b')].map(x=>x.textContent)")
+            chk(len(o0)>=2 and o1[-2]==o0[-1] and o1[-1]==o0[-2],'W463-16 분류 순서: ▲로 마지막 분류를 한 칸 위로',[o0,o1])
             await A.screenshot(path=os.path.join(HERE,'shot161_pc.png'))
             M=await open_as(cka,390,844,'gd');await M.wait_for_selector('#gdList .gwrow',timeout=30000);await layout(M,'사규 휴대폰','#pGd')
             await b.close()
