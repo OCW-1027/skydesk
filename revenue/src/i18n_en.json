@@ -3640,5 +3640,6 @@
 "저장소를 읽지 못해 저장하지 않았습니다. 잠시 뒤 다시 처리하십시오.": "The storage could not be read, so nothing was saved. Please try again in a moment.",
 "데모가 초기화되어 이전 화면의 처리를 실행하지 않았습니다. 최신 화면에서 다시 처리하십시오.": "The demo was reset, so the action from the previous screen was not run. Please try again on the refreshed screen.",
 "자료는 초기 상태로 복원했지만 첨부 정리는 완료하지 못했습니다. 다른 탭이나 다음에 열 때 이어서 정리합니다.": "Data was restored to the initial state, but clearing attachments did not finish. It will continue in another tab or the next time the app is opened.",
-"다른 탭에서 저장한 내용을 이 탭에서 확정하지 못했습니다. 입력하던 내용은 그대로입니다.": "This tab could not commit the changes saved in another tab. What you were entering is kept."
+"다른 탭에서 저장한 내용을 이 탭에서 확정하지 못했습니다. 입력하던 내용은 그대로입니다.": "This tab could not commit the changes saved in another tab. What you were entering is kept.",
+"이전 판 SkyDesk Revenue 탭에서 저장한 내용은 이 판과 함께 쓸 수 없어 반영하지 않았습니다. 이전 판 탭은 새로 고쳐 이 판으로 열고, 그 탭에서 입력한 내용은 다시 입력해 주십시오.": "Changes saved in an older SkyDesk Revenue tab cannot be used together with this version and were not applied. Reload the older tab to open this version, and enter those changes again there."
 }

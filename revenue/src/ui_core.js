@@ -96,10 +96,12 @@ const gen=(o,cur)=>o.n!=null?o.n:Math.max(cur||0,(o.S&&typeof o.S._g==='number')
 let REV=null,RG,NGEN=0,RTM=0,LEG=[];   /* REV 저장본 표지 · RG 이 탭이 읽은 확정본의 초기화 세대(읽기 전 undefined) · NGEN 저장 세대 · RTM 초기화 확정 시각 · LEG 이미 넘어선 이전 판 값(v0.20.7) */
 const parseS=o=>{const S=Object.assign(RV.newState(),o.S),c0=RV.newCfg();S.cfg=Object.assign(c0,S.cfg||{});S.cfg.menu=Object.assign(RV.newCfg().menu,S.cfg.menu||{});return S;};
 /* 처음 읽기(부팅) · 보기 전용 창의 다시 읽기 — 부팅 때 읽어 둔 확정 기록(BOOTREC)이 있으면 그것을 기준으로(pick) */
-let BOOTREC,BOOTF=0,FREV=null,FAD=null,FO=null;   /* FAD: 화면이 받아들인 이전 판 사본 {rev, js(그 상태)} */
+let BOOTREC,BOOTF=0,FREV=null,FAD=null,FO=null,OLDB=0;const OLDN=new Set();   /* v0.20.18: OLDN 이미 안내한 이전 판 사본(rev) · OLDB 부팅 때 안내할 것이 있음 */
+const OLDMSG='이전 판 SkyDesk Revenue 탭에서 저장한 내용은 이 판과 함께 쓸 수 없어 반영하지 않았습니다. 이전 판 탭은 새로 고쳐 이 판으로 열고, 그 탭에서 입력한 내용은 다시 입력해 주십시오.';
+function oldTab(o){if(!o||!o.rev||OLDN.has(o.rev))return;OLDN.add(o.rev);U.toast(OLDMSG);}   /* FAD: 화면이 받아들인 이전 판 사본 {rev, js(그 상태)} */
    /* BOOTF 부팅 때 이전 판 사본의 변경분을 확정해야 함 · FREV 이 탭이 이미 처리한 이전 판 사본의 rev
       FAD.g 그 사본의 세대 표시(S._g) · FO 화면은 바꾸지 않고 저장 단계에 맡긴 이전 판 사본(v0.20.12 — 떠날 때 남은 저장에 함께 적음) */
-function loadS(){let o=null,r=null,g=BOOTREC;BOOTREC=undefined;try{r=pick(lsAny(),g&&typeof g==='object'?g:null);o=r.o;}catch(e){}
+function loadS(){let o=null,r=null,g=BOOTREC;BOOTREC=undefined;try{r=pick(lsAny(),g&&typeof g==='object'?g:null);o=r.o;if(r.oldc){const lo=lsAny();if(lo&&lo.rev&&!OLDN.has(lo.rev)){OLDN.add(lo.rev);OLDB=1;}}}catch(e){}
   /* v0.20.10(R48-01 · 06): 확정 기록에서 이어 쓴 이전 판 사본으로 시작할 때 — 화면은 그 값, 기준(BASE · REV · 초기화 세대 · 저장 세대)은 확정 기록. 부팅 직후 그 변경분을 확정(BOOTF) */
   if(o&&r.foreign&&r.rec){const R=r.rec;REV=R.rev||null;RG=R.rg||null;RTM=R.rt||0;NGEN=R.n||0;LEG=Array.isArray(R.leg)?R.leg:[];BASE=JSON.stringify(parseS(R));FREV=o.rev;BOOTF=1;const S=parseS(o);FAD={rev:o.rev,js:JSON.stringify(S),g:sG(o)};seen(S);return S;}
   if(o){REV=o.rev||null;RG=o.rg||null;RTM=o.rt||0;NGEN=gen(o,0);LEG=Array.isArray(o.leg)?o.leg:[];const S=parseS(o);BASE=JSON.stringify(S);seen(S);return S;}
@@ -217,11 +219,14 @@ function pick(lo,g,mk){
     if(lo&&lo.n==null&&lo.rev&&leg.indexOf(lo.rev)<0)leg.push(lo.rev);
     return {o:use(lo),n0:Math.max((lo&&lo.n)||0,(mk&&mk.n)||0),leg:leg.slice(-50),gl:[]};}
   const leg=Array.isArray(g.leg)?g.leg:[];
-  const newer=!!(lo&&lo.rev&&lo.rev!==g.rev&&(lo.n==null?(sG(lo)!=null&&sG(lo)>=(g.n||0)&&leg.indexOf(lo.rev)<0):lo.n>(g.n||0)));
+  /* v0.20.18(GPT 56차 — 사장님 결정): 확정 기록이 있으면 n 없는 사본(이전 판 탭이 쓴 값)은 받아들이지도 합치지도 않음 — 이전 판 탭과의 동시 사용은 지원하지 않음.
+     확정 기록에 아직 반영되지 않은 그런 사본이 보이면 oldc로 알려 안내만 함. 확정 기록이 없을 때(이관)는 위처럼 그 사본에서 시작 */
+  const oldc=!!(lo&&lo.rev&&lo.rev!==g.rev&&lo.n==null&&leg.indexOf(lo.rev)<0);
+  const newer=!!(lo&&lo.rev&&lo.rev!==g.rev&&lo.n!=null&&lo.n>(g.n||0));
   /* v0.20.10(R48-06): 사본을 기준으로 삼더라도 초기화 세대 · 초기화 시각 · 남은 저장 처리 목록은 확정 기록의 것을 이어받음(이전 판 탭이 쓴 사본에는 없음 — 잃으면 초기화 전 양식 · 남은 저장이 되살아남).
      rec: 확정 기록 자체 — 저장이 거절 · 실패했을 때 화면을 되돌릴 값(확정되지 않은 사본으로 되돌리지 않음) */
   if(newer){const u=use(lo);return {o:u&&Object.assign({},u,{rg:g.rg||null,rt:g.rt||0,pd:g.pd||[],sd:g.sd||[]}),rec:use(g),n0:Math.max(g.n||0,lo.n||0),leg:lo.n==null?leg.concat([lo.rev]):leg,gl:leg,g,foreign:1};}
-  return {o:use(g),n0:g.n||0,leg,gl:leg,g};}   /* gl: 확정 기록에 적힌 넘어선 목록 그대로(이미 확정 기록에 들어간 이전 판 사본 — R49-01) */
+  return {o:use(g),n0:g.n||0,leg,gl:leg,g,oldc};}   /* gl: 확정 기록에 적힌 넘어선 목록 그대로(이미 확정 기록에 들어간 이전 판 사본 — R49-01) */
 /* 잠금 안 읽기 */
 async function readTx(fo){const g=await SDB.get();if(g===false)return {err:1};
   if(g===undefined){const lo=lsAny();if(idbMode(lo))return {err:1};return {o:use(lo),idb:false,n0:(lo&&lo.n)||0,leg:[],gl:[],g:use(lo)};}   /* R46-01 */
@@ -335,7 +340,7 @@ function saveRun(opt){opt=opt||{};const me0=A.S&&A.S.me;const lo=lsAny(),r={o:us
   try{const c=prep(opt,r);if(c.rej)return fail(opt,r.o,me0,c.rej);if(!c.noop){localStorage.setItem(KEY,c.js);try{if(BCS)BCS.postMessage({n:c.n,rev:c.rev});}catch(e){}}return done(c);}catch(e){return fail(opt,r.o,me0);}}
 /* 잠금 안: 확정 기록 읽기 → 합치기 → 확정 */
 async function saveRunL(opt){opt=opt||{};const me0=A.S&&A.S.me;let r=null;
-  try{r=await readTx(opt.foreign);
+  try{r=await readTx(opt.foreign);if(r&&r.oldc)try{oldTab(lsAny());}catch(x){}   /* v0.20.18: 확정 기록에 없는 이전 판 사본은 합치지 않음 — 안내만 */
     if(r.err&&r.mig&&opt.reset)r={o:null,idb:true,n0:r.n0||0,leg:r.leg||[]};   /* 이관할 사본을 확인할 수 없는 프로필: 데모 초기화는 허용(R47-02) */
     if(r.err)return fail(opt,null,me0,'read');
     const back=r.foreign?r.rec:r.o;   /* 되돌릴 값은 확정 기록(R48-01) */
@@ -373,6 +378,7 @@ U.saveS=saveS;
    첨부 저장이 끝났을 때 고를 때와 값이 다르면(중간에 원래 사용자로 돌아왔더라도) 붙이지 않음 */
 U.meGen=0;
 U.sync=src=>{if(!A.D||!A.S||PEND>0)return false;try{const o=src||lsAny();if(!o||o.asof!==ASOF||!o.S||(o.rev||null)===REV)return false;
+  if(o.n==null&&NGEN>0){if(LEG.indexOf(o.rev)<0)oldTab(o);return false;}   /* v0.20.18: 확정 기록이 있는 프로필에서 이전 판 탭이 쓴 값 — 받아들이지 않고 안내만(이전 판 탭과 동시 사용 제외) */
   if(o.n!=null?o.n<NGEN:(NGEN>0&&!(sG(o)!=null&&sG(o)>=NGEN&&LEG.indexOf(o.rev)<0)))return false;   /* 이미 지나간 저장 세대 · 지금 확정본에서 이어지지 않은 이전 판 값(늦게 보인 사본 — R46-03) */
   if(o.n==null&&NGEN>0){if(o.rev===FREV)return false;return foreignIn(o);}   /* 확정 기록이 있는 프로필에서 이전 판 탭이 쓴 값 */
   adopt(o);U.syncHooks.forEach(f=>{try{f();}catch(e){}});return true;}catch(e){return false;}};
@@ -557,5 +563,5 @@ U.boot=()=>{$('#asof').textContent=ASOF+' ('+DW[dowOf(RV.dnum(ASOF))]+')';
     /* v0.20.2(R40-01): 닫힌 탭이 남긴 저장이 있으면 화면을 만들기 전에 잠금 안에서 저장본에 먼저 합침(그 뒤에 읽고 시연 복원 등 이 탭 처리) */
     /* v0.20.7: 그다음 확정 기록을 읽어 화면의 기준으로(사본이 늦거나 비어 있어도 확정본으로 시작) · 초기화 전 첨부 정리가 남았으면 이어서 */
     const pre=(!window.RVPOP.on&&hasPend()&&navigator.locks&&navigator.locks.request)?navigator.locks.request(LOCKN,()=>absorbStored()).catch(()=>{}):Promise.resolve();
-    pre.then(()=>SDB.get()).then(g=>{BOOTREC=g;},()=>{}).then(()=>{go();if(BOOTF){BOOTF=0;if(!window.RVPOP.on)saveS({quiet:1});}U.attSweep();});},30);};
+    pre.then(()=>SDB.get()).then(g=>{BOOTREC=g;},()=>{}).then(()=>{go();if(BOOTF){BOOTF=0;if(!window.RVPOP.on)saveS({quiet:1});}if(OLDB){OLDB=0;U.toast(OLDMSG);}U.attSweep();});},30);};
 })();

@@ -305,13 +305,19 @@ async def main():
                     # v0.11.8(GPT 22차) R22-01: 저장이 늦는 동안 다른 탭에서 데모 초기화(사용자 같음) → 양식 닫힘 · 첨부 안 붙음 · 저장소에 파일 안 남음
                     CNT="new Promise(r=>{const q=indexedDB.open('sdr-att',1);q.onsuccess=()=>{const t=q.result.transaction('f','readonly').objectStore('f').count();t.onsuccess=()=>r(t.result);t.onerror=()=>r(-1);};q.onerror=()=>r(-1);})"
                     await pg.evaluate("UI.ACT.setMe({id:'u1'});UI.ACT.anNew()");await pg.wait_for_timeout(400);await p3.evaluate("UI.sync()")
-                    await pg.evaluate("UI.att.put=async(id,d)=>{await new Promise(r=>setTimeout(r,2500));return window.__p0(id,d);}")
+                    # v0.20.18(R56-04): 고정 지연 대신 시험이 첨부 저장을 붙잡아 두었다가(초기화 안내 확인 뒤) 직접 풂 — 부하가 큰 환경에서도 안내 순서가 바뀌지 않음
+                    await pg.evaluate("window.__gate=null;window.__gated=0;UI.att.put=async(id,d)=>{window.__gated++;await new Promise(r=>{window.__gate=r;setTimeout(r,30000);});return window.__p0(id,d);}")
                     await pg.set_input_files('#sheet input[data-attin=an]',dict(PDF,name='rst.pdf'));await pg.wait_for_timeout(200)
-                    await p3.evaluate("UI.sync();UI.ACT.reset()");await p3.evaluate("UI.saveWait()");await pg.wait_for_timeout(500)
-                    r0=await pg.evaluate("({open:!document.querySelector('#sheet').hidden,me:UI.A.S.me,t:document.querySelector('#toast').textContent})")
-                    await pg.wait_for_timeout(2600)
-                    r=await pg.evaluate(f"(async()=>({{n:(UI.A.attTmp.an||[]).length,c:await {CNT}}}))()")
-                    if r0['open'] or r0['me']!='u1' or '입력 창을 닫았습니다' not in r0['t'] or r['n'] or r['c']!=0:bad.append(name+' R22-01 다른 탭 초기화 뒤 기안 첨부 '+json.dumps([r0,r],ensure_ascii=False))
+                    await p3.evaluate("UI.sync();UI.ACT.reset()");await p3.evaluate("UI.saveWait()")
+                    try:await pg.wait_for_function("document.querySelector('#toast').textContent.includes('입력 창을 닫았습니다')",timeout=10000)
+                    except Exception:pass
+                    r0=await pg.evaluate("({open:!document.querySelector('#sheet').hidden,me:UI.A.S.me,t:document.querySelector('#toast').textContent,g:window.__gated})")
+                    await pg.evaluate("window.__gate&&window.__gate()")
+                    try:await pg.wait_for_function("document.querySelector('#toast').textContent.includes('양식이 바뀌어')",timeout=10000)
+                    except Exception:pass
+                    await pg.wait_for_timeout(300)
+                    r=await pg.evaluate(f"(async()=>({{n:(UI.A.attTmp.an||[]).length,c:await {CNT},t:document.querySelector('#toast').textContent}}))()")
+                    if r0['open'] or r0['me']!='u1' or '입력 창을 닫았습니다' not in r0['t'] or r['n'] or r['c']!=0 or (r0['g'] and '양식이 바뀌어' not in r['t']):bad.append(name+' R22-01 다른 탭 초기화 뒤 기안 첨부(초기화 안내 → 첨부 거절 안내 순서) '+json.dumps([r0,r],ensure_ascii=False))
                     # 판매 보고 첨부도 같음
                     await pg.evaluate(f"UI.ACT.setMe({{id:'{TW}'}});location.hash='{DK}'");await pg.wait_for_timeout(500);await p3.evaluate("UI.sync()")
                     await pg.evaluate("window.__e0=UI.A.dsrEdit")
