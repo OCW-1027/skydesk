@@ -34,13 +34,20 @@ async def main():
                 await A.click('.hmcki >> nth=0');await A.wait_for_timeout(1200);await A.click('[data-hm=cktab][data-v=out]');await A.wait_for_timeout(300)
                 r=await A.evaluate("({ed:document.getElementById('hmEd').value,mn:document.getElementById('hmMn').value,tt:(document.getElementById('hmMttl')||{}).value})")
                 chk(r=={'ed':'2030-03-31','mn':'비고 유지 확인','tt':'과장'},f'{dv}: 체크리스트 완료 · 구분 전환 뒤에도 계약 만료일 · 발령 입력 유지(W528-19)',r)
-                r=await A.evaluate("(()=>{const t=document.querySelector('.hmmvtbl');const tr=[...t.querySelectorAll('tbody tr')].find(x=>x.querySelector('[data-hm=mdoc]'));return {re:!!tr.querySelector('[data-hm=mapv]'),del:!!tr.querySelector('[data-hm=mdel]'),run:tr.textContent.includes('결재 진행 중'),doc:!!tr.querySelector('[data-hm=mdoc]')};})()")
-                chk(r=={'re':False,'del':False,'run':True,'doc':True},f'{dv}: 진행 중인 품의 — 재품의 · 취소 단추 없음, 「결재 진행 중」 · 결재 문서(W528-08 · 09)',r)
+                pass   # 시연 결재자(가상 직원)가 품의를 자동 처리하면 휴대폰 차례에는 진행 중 품의가 없을 수 있음(GPT 3.66.2 · 3.66.3 간헐 TypeError 원인)
+                r=await A.evaluate("(()=>{const t=document.querySelector('.hmmvtbl');const tr=[...t.querySelectorAll('tbody tr')].find(x=>x.textContent.includes('결재 진행 중'));if(!tr)return null;return {re:!!tr.querySelector('[data-hm=mapv]'),del:!!tr.querySelector('[data-hm=mdel]'),run:true,doc:!!tr.querySelector('[data-hm=mdoc]')};})()")
+                if r is None and dv=='폰':print('ok   폰: 진행 중 품의가 시연 결재자에게 이미 처리됨 — 이 확인은 PC에서만')
+                else:chk(r=={'re':False,'del':False,'run':True,'doc':True},f'{dv}: 진행 중인 품의 — 재품의 · 취소 단추 없음, 「결재 진행 중」 · 결재 문서(W528-08 · 09)',r)
                 if dv=='폰':
                     await A.evaluate("document.querySelector('.hmmvtbl').scrollIntoView()");await A.wait_for_timeout(300)
                     r=await A.evaluate("({sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth,mx:Math.max(...[...document.querySelectorAll('.hmmvtbl td, .hmmvtbl .btn')].map(e=>e.getBoundingClientRect().right))})")
                     chk(r['sw']<=r['cw'] and r['mx']<=390,'폰: 발령 이력 카드 — 오른쪽 넘침 없음(W528-17)',r);await A.screenshot(path=os.path.join(HERE,'shot179_phmv.png'))
                 else:
+                    async def slow(rt):
+                        await asyncio.sleep(1.8);await rt.continue_()
+                    await A.route(re.compile(r'.*/api/g/hr/emp\?uid=.*'),slow);await A.click(f'#hmRows .hmrow[data-id="{P["id"]}"]');await A.wait_for_timeout(160);await A.click('[data-hm=bulk]');await A.wait_for_timeout(2600)
+                    r=await A.evaluate("({f:document.querySelectorAll('#hbF').length,eno:!!document.getElementById('hmEno')})");chk(r=={'f':1,'eno':False},'PC: 인사 카드 응답이 늦게 와도 일괄 등록 화면 유지(W530-05)',r)
+                    await A.unroute(re.compile(r'.*/api/g/hr/emp\?uid=.*'));await A.click(f'#hmRows .hmrow[data-id="{P["id"]}"]');await A.wait_for_selector('#hmMapv',timeout=15000);await A.click('[data-hm=mk][data-v=promo]');await A.fill('#hmMttl','과장')
                     await A.check('#hmMapv');await A.click('[data-hm=mgo]');await A.wait_for_function("window.__rq&&window.__rq.RQ.st&&window.__rq.RQ.st.hrmv",timeout=20000)
                     h0=await A.evaluate("window.__rq.RQ.st.hrmv");await A.click('#rqMain [data-rq=save]');await A.wait_for_timeout(1500)
                     r=await A.evaluate("(()=>{const {RQ,rqStart}=window.__rq,x=RQ.tmps[0];RQ.st=null;rqStart(x.form,x);return {h:RQ.st.hrmv,d:x.data.hrmv};})()")
