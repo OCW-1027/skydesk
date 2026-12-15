@@ -144,4 +144,7 @@ sq.prepare(`UPDATE apv_forms SET spec=json_remove(json_remove(spec, '$.recvDef')
 { sq.prepare(`UPDATE apv_forms SET spec=json_remove(json_remove(spec, '$.recvDef'), '$.self') WHERE id='f_leave'`).run(); sq.prepare(`DELETE FROM meta WHERE k='fix26'`).run(); T.G.ok = 0; T.G.wait = 0; await get('crew/people');
   const sp = JSON.parse(sq.prepare(`SELECT spec FROM apv_forms WHERE id='f_leave'`).get().spec), fx = sq.prepare(`SELECT v FROM meta WHERE k='fix26'`).get();
   ck(sp.self && sp.recvDef && !fx, 'W513-01 휴가 양식 기본값만 빠진 판 26도 시작 때 보완', { self: !!sp.self, fx }); }
+/* W519-01: 같은 이름 · 부서 · 입사일 두 줄(한쪽만 사번 · 둘 다 없음)은 묶음 안에서 거절, 사번이 서로 다르면 두 사람 */
+{ const d = ymd(1), [a] = await call(MK, 'POST', 'hr/joins', { rows: [{ nm: '중복 가', dept: '인사팀', join_d: d, eno: '990001' }, { nm: '중복 가', dept: '인사팀', join_d: d }] }), [b2] = await call(MK, 'POST', 'hr/joins', { rows: [{ nm: '중복 나', dept: '인사팀', join_d: d }, { nm: '중복 나', dept: '인사팀', join_d: d }] }), [c, jc] = await call(MK, 'POST', 'hr/joins', { rows: [{ nm: '중복 다', dept: '인사팀', join_d: d, eno: '990011' }, { nm: '중복 다', dept: '인사팀', join_d: d, eno: '990012' }] });
+  ck(a === 400 && b2 === 400 && c === 200 && jc.n === 2, 'W519-01 묶음 안 같은 직원 두 줄은 거절(사번이 서로 다르면 두 사람)', [a, b2, c, jc.n]); }
 console.log(`\n== gapi_hr2: ${BAD.length ? 'FAIL ' + BAD.length : '모두 통과 ' + OKN}`, BAD); if (BAD.length) process.exit(1);

@@ -1920,7 +1920,7 @@ async function hrApi(R) {
     const rows = Array.isArray(b.rows) ? b.rows : []; if (!rows.length) return E('등록할 줄이 없습니다.'); if (rows.length > 100) return E('한 번에 100명까지 보낼 수 있습니다.');   /* W517-04: 자르지 않고 거절 */
     /* W517-01 · 02: 이미 등록된 사람(이름 · 부서 · 입사일이 같고, 사번을 적었으면 사번도 같음)은 건너뜀 — 응답이 끊긴 뒤 다시 누르거나 고친 파일을 다시 올려도 두 번 들어가지 않음 */
     const NMS = [...new Set(rows.map(x => str(x && x.nm, 40)).filter(Boolean))], OLD = new Map(); for (let i = 0; i < NMS.length; i += 90) { const part = NMS.slice(i, i + 90); ((await db.prepare(`SELECT u.nm, u.dept, e.join_d, e.eno FROM users u JOIN hr_emp e ON e.uid=u.id WHERE u.del=0 AND u.nm IN (${part.map(() => '?').join(',')})`).bind(...part).all()).results || []).forEach(r => { const k = r.nm + '|' + r.dept + '|' + r.join_d; (OLD.get(k) || OLD.set(k, []).get(k)).push(r.eno); }); }
-    const skip = [];
+    const skip = [], INB = new Map();
     const DP = new Map(((await db.prepare(`SELECT nm, hq FROM depts WHERE del=0`).all()).results || []).map(x => [x.nm, x])), ENO = new Set(), bad = [], st = [], t = now(), done = [];
     const mx = await db.prepare(`SELECT MAX(CAST(eno AS INTEGER)) AS n FROM hr_emp WHERE eno<>'' AND eno NOT GLOB '*[^0-9]*'`).first(); let nx = mx && mx.n != null ? mx.n + 1 : 0;
     const want = rows.map(x => str(x && x.eno, 20)).filter(Boolean); if (want.length) for (let i = 0; i < want.length; i += 90) { const part = want.slice(i, i + 90); ((await db.prepare(`SELECT eno FROM hr_emp WHERE eno IN (${part.map(() => '?').join(',')})`).bind(...part).all()).results || []).forEach(r => ENO.add(r.eno)); }
@@ -1928,6 +1928,7 @@ async function hrApi(R) {
       if (!nm) return bad.push([i, '이름이 없습니다.']); if (!dr) return bad.push([i, `부서 「${str(x.dept, 40)}」를 조직도에서 찾을 수 없습니다.`]); if (jd.length !== 10 || !dOk(jd)) return bad.push([i, '입사일은 YYYY-MM-DD로 입력해 주세요.']);   /* W517-08: 뒤에 붙은 글자도 거절 */
       if (!HR_JOB.includes(job)) return bad.push([i, '직군 값이 맞지 않습니다.']); if (!HR_ETYPE.includes(et) || !et) return bad.push([i, '고용 형태 값이 맞지 않습니다.']);   /* W517-03: 틀린 값은 기본값으로 바꾸지 않고 거절 */
       { const ex = OLD.get(nm + '|' + dr.nm + '|' + jd), e0 = str(x.eno, 20); if (ex && (!e0 || ex.includes(e0))) return skip.push({ i, nm, eno: e0 || ex[0] }); }
+      { const kk = nm + '|' + dr.nm + '|' + jd, e0 = str(x.eno, 20), pv = INB.get(kk) || []; if (pv.some(y => !(y && e0 && y !== e0))) return bad.push([i, '같은 직원이 이 묶음에 두 번 있습니다(사번이 서로 다를 때만 다른 사람).']); pv.push(e0); INB.set(kk, pv); }   /* W519-01 */
       if (!aclCan(G0, u, 3, { id: '', dept: dr.nm, hq: dr.hq })) return bad.push([i, '이 부서의 입사를 등록할 권한이 없습니다.']);
       let eno = str(x.eno, 20); if (eno) { if (ENO.has(eno)) return bad.push([i, `사번 ${eno}은(는) 이미 쓰고 있습니다.`]); } else { if (!nx) nx = +jd.slice(0, 4) * 1000 + 1; while (ENO.has(String(nx))) nx++; eno = String(nx++); } ENO.add(eno);
       let rank = '', types = []; if (job === 'fc' || job === 'cc') { rank = str(x.rank, 4); if (!CR_RANK[job].includes(rank)) return bad.push([i, '승무원 등급이 맞지 않습니다(운항: CAP · FO, 객실: PUR · CC).']); types = Array.isArray(x.types) ? [...new Set(x.types.map(y => str(y, 6).toUpperCase()).filter(y => /^[A-Z0-9]{2,6}$/.test(y)))].slice(0, 10) : []; if (job === 'fc' && !types.length) return bad.push([i, '운항승무원은 기종 자격이 필요합니다.']); }

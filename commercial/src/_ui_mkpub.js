@@ -15,11 +15,11 @@ const MKP={dlg:null,raw:null,cols:[],map:null,src:'',prev:null};
 /* ---------- 파일 읽기: CSV(UTF-8 · EUC-KR) · 탭 · xlsx ---------- */
 function mkpDecode(buf){try{return new TextDecoder('utf-8',{fatal:true}).decode(buf).replace(/^﻿/,'');}catch(e){try{return new TextDecoder('euc-kr').decode(buf);}catch(e2){return new TextDecoder().decode(buf);}}}
 function mkpCsv(txt){const sep=(txt.split('\n',5).join('\n').match(/\t/g)||[]).length>(txt.split('\n',5).join('\n').match(/,/g)||[]).length/2?'\t':',';
-  const out=[];let row=[],cur='',q=false;for(let i=0;i<txt.length;i++){const c=txt[i];
-    if(q){if(c==='"'){if(txt[i+1]==='"'){cur+='"';i++;}else q=false;}else cur+=c;continue;}
+  const out=[];let row=[],cur='',q=false,ln=1,lnN=1;for(let i=0;i<txt.length;i++){const c=txt[i];
+    if(q){if(c==='"'){if(txt[i+1]==='"'){cur+='"';i++;}else q=false;}else{if(c==='\n')lnN++;cur+=c;}continue;}
     if(c==='"'){q=true;continue;}if(c===sep){row.push(cur);cur='';continue;}
-    if(c==='\n'||c==='\r'){if(c==='\r'&&txt[i+1]==='\n')i++;row.push(cur);cur='';if(row.some(x=>x.trim()!==''))out.push(row);row=[];continue;}cur+=c;}
-  row.push(cur);if(row.some(x=>x.trim()!==''))out.push(row);return out;}
+    if(c==='\n'||c==='\r'){if(c==='\r'&&txt[i+1]==='\n')i++;row.push(cur);cur='';if(row.some(x=>x.trim()!==''))out.push(Object.assign(row,{ln}));row=[];ln=lnN+1;lnN++;continue;}cur+=c;}
+  row.push(cur);if(row.some(x=>x.trim()!==''))out.push(Object.assign(row,{ln}));return out;}   /* W519-05: 각 줄에 원래 행 번호(ln) */
 async function mkpInflate(u8){return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());}
 async function mkpXlsx(buf){const u=new Uint8Array(buf),dv=new DataView(buf);let e=-1;for(let i=u.length-22;i>=Math.max(0,u.length-70000);i--){if(dv.getUint32(i,true)===0x06054b50){e=i;break;}}
   if(e<0)throw new Error('xlsx 파일을 읽지 못했습니다(압축 구조 없음). 옛 .xls 파일이면 엑셀에서 CSV로 저장하거나 표를 복사해 붙여 입력해 주세요.');
@@ -34,12 +34,12 @@ async function mkpXlsx(buf){const u=new Uint8Array(buf),dv=new DataView(buf);let
   const sh=await get(sheet);if(!sh)throw new Error('첫 번째 시트를 찾지 못했습니다.');
   const rows=[];const colN=s=>{let v=0;for(const ch of s.replace(/\d+/g,''))v=v*26+ch.charCodeAt(0)-64;return v-1;};
   // 큰 시트도 빠르게: 정규식으로 셀만 읽음
-  const reRow=/<row\b[^>]*>([\s\S]*?)<\/row>/g,reC=/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;let m;
-  while((m=reRow.exec(sh))){const r=[];let c;reC.lastIndex=0;while((c=reC.exec(m[1]))){const at=c[1],ref=(/r="([A-Z]+)\d*"/.exec(at)||[])[1],t=(/t="(\w+)"/.exec(at)||[])[1],body=c[2]||'';
+  const reRow=/<row\b([^>]*)>([\s\S]*?)<\/row>/g,reC=/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;let m;
+  while((m=reRow.exec(sh))){const r=[],rn=+((/\br="(\d+)"/.exec(m[1])||[])[1]||0);let c;reC.lastIndex=0;while((c=reC.exec(m[2]))){const at=c[1],ref=(/r="([A-Z]+)\d*"/.exec(at)||[])[1],t=(/t="(\w+)"/.exec(at)||[])[1],body=c[2]||'';
       let v=(/<v>([\s\S]*?)<\/v>/.exec(body)||[])[1];if(t==='s')v=ss[+v];else if(t==='inlineStr')v=(body.match(/<t[^>]*>([\s\S]*?)<\/t>/g)||[]).map(x=>x.replace(/<[^>]+>/g,'')).join('');
       if(v==null)v='';v=String(v).replace(/&#x([0-9a-f]+);/gi,(_,h)=>String.fromCodePoint(parseInt(h,16))).replace(/&#(\d+);/g,(_,d)=>String.fromCodePoint(+d)).replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'");
       const ci=ref?colN(ref):r.length;while(r.length<ci)r.push('');r[ci]=v;}
-    if(r.some(x=>String(x).trim()!==''))rows.push(r.map(x=>String(x)));}
+    if(r.some(x=>String(x).trim()!==''))rows.push(Object.assign(r.map(x=>String(x)),{ln:rn||rows.length+1}));}
   return rows;}
 
 /* ---------- 열 알아보기 ---------- */

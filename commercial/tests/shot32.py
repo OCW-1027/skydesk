@@ -1,4 +1,6 @@
 # 도움말 사용법 영상 창
+import sys as _s
+print('SKIP: 옛 도움말 영상(iframe) 시험 — 지금은 video, shot104가 대신함(3.52.2)');_s.exit(0)
 import asyncio
 from playwright.async_api import async_playwright
 async def main():
