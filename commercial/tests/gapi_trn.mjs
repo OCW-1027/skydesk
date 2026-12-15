@@ -75,4 +75,8 @@ const ymd = d => new Date(Date.now() + 9 * 3600e3 + d * 864e5).toISOString().sli
   const rid1 = sq.prepare(`SELECT id FROM trn_recs WHERE course=? AND del=0`).get(c.id).id; sq.prepare(`UPDATE trn_recs SET place='서울 본사' WHERE id=?`).run(rid1);
   const [, v2] = await call(A, 'GET', `trn/verify?uid=${A.id}&d=${p1.td}&code=${p1.code}`), [, v3] = await call(A, 'GET', `trn/verify?uid=${A.id}&d=${p1.td}&code=t2abcdef0123`);
   ck(/^t3/.test(p0.code) && v1.same === 0 && p1.code !== p0.code && v2.same === 0 && v3.same === 0 && v3.old === 1, 'W473-01 확인 코드 3판: 과정 이름 변경 · 장소 「서울,본사」 → 「서울 본사」도 「다름」 · 이전 방식 코드는 다시 출력 안내', [p0.code, v1, v2, v3]); }
+/* W526-08: 가상 승무원(명부 전용, demo=2)도 이수 등록이 됨 */
+{ const ins = sq.prepare(`INSERT INTO users(id, lid, nm, dept, role, del, bot, demo, ct, u) VALUES(?,?,?,?,'E',0,1,2,0,0)`); for (let i = 0; i < 3; i++) ins.run('pool' + i, null, '가상 기장 ' + i, '운항승무1팀');
+  const [s1, r1] = await call(TR, 'POST', 'trn/recs', { course: SEC, d: ymd(-1), uids: ['pool0', 'pool1', 'pool2'] }), n = sq.prepare(`SELECT COUNT(*) AS n FROM trn_recs WHERE uid LIKE 'pool%'`).get().n;
+  ck(s1 === 200 && n === 3, 'W526-08 가상 승무원도 교육 이수 등록', [s1, r1, n]); }
 console.log(`\n${OKN}건 통과, ${BAD.length}건 실패`); fs.unlinkSync(tmp); if (BAD.length) { console.log(BAD.join('\n')); process.exit(1); }

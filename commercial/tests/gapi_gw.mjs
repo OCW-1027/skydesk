@@ -164,4 +164,21 @@ ck(j.forms.find(f => f.id === 'f_exp').spec.cat === '지출' && j.forms.length =
   const [a5, jf] = await call(G1, 'POST', 'admin/forms', { nm: '총무 협조 요청', spec: SP }), [a6] = await call(G1, 'POST', 'admin/forms', { nm: '틀린 결재선', spec: Object.assign({}, SP, { lineDef: [{ kind: 'zz', uids: [TL.id] }] }) }), [, gf] = await call(E1, 'GET', 'gw/forms'), sp = ((gf.forms || []).find(f => f.id === jf.id) || {}).spec || {};
   ck(a0 === 404 && a1 === 200 && a2 === 400 && me.fm === 1 && a3 === 200 && fl.forms.length > 5 && a4 === 404 && a5 === 200 && a6 === 400 && sp.body0 && sp.body0.b.length === 2 && sp.lineDef.length === 2 && sp.recvUDef[0] === F1.id && sp.ccUDef[0] === G1.id,
     '3.57.0 양식 관리 담당자(관리자가 지정 · 다른 관리 기능은 404) · 본문 틀 · 기본 결재선 · 기본 수신인/참조인 저장', [a0, a1, a2, me.fm, a3, a4, a5, a6, Object.keys(sp)]); }
+const xt = j => j && j.id ? JSON.parse((doc(j.id) || {}).extra || '{}') : { err: j && j.err };
+/* W526-01 · 03 · 09: 지정을 끈 양식은 기본값도 안 씀 · 참조 부서 300명 넘어도 전부 · ccD를 안 보낼 때만 기본 참조 부서 */
+{ const ins = sq.prepare(`INSERT INTO users(id, lid, nm, dept, role, del, bot, demo, ct, u) VALUES(?,?,?,?,'E',0,0,0,0,0)`); for (let i = 0; i < 305; i++) ins.run('ccbig' + i, 'ccbig' + i, '참조 대상 ' + i, '대량참조팀');
+  sq.prepare(`INSERT INTO depts(nm, hq, head, ord, u) VALUES('대량참조팀', '', '', 0, 0) ON CONFLICT(nm) DO NOTHING`).run();
+  const [s1, j1] = await draft(E1, 'f_gian', '대량 참조', { body: RB }, { ccD: ['대량참조팀'] }); await act(TL, j1.id, 'ok'); await act(BH, j1.id, 'ok'); const n1 = sq.prepare(`SELECT COUNT(*) AS n FROM gw_circ WHERE doc=? AND by_uid='@cc' AND uid LIKE 'ccbig%'`).get(j1.id).n;
+  const sp0 = sq.prepare(`SELECT spec FROM apv_forms WHERE id='f_gian'`).get().spec, sp = JSON.parse(sp0); sp.recvDef = ['총무팀']; sp.ccDef = ['총무팀']; sq.prepare(`UPDATE apv_forms SET spec=? WHERE id='f_gian'`).run(JSON.stringify(sp));
+  const [s2, j2] = await draft(E1, 'f_gian', '기본 참조만', { body: RB }, { recvU: [F1.id] }), x2 = xt(j2), [s3, j3] = await draft(E1, 'f_gian', '참조 해제', { body: RB }, { ccD: [] }), x3 = xt(j3);
+  sp.noRecv = 1; sq.prepare(`UPDATE apv_forms SET spec=? WHERE id='f_gian'`).run(JSON.stringify(sp));
+  const [s4, j4] = await draft(G1, 'f_gian', '지정 끔 생략', { body: RB }, {}), x4 = xt(j4), [s5] = await draft(G1, 'f_gian', '지정 끔 보냄', { body: RB }, { recv: ['총무팀'] }), [s6] = await draft(G1, 'f_gian', '지정 끔 빈값', { body: RB }, { recv: [], recvU: [], ccD: [], ccU: [] });
+  sq.prepare(`UPDATE apv_forms SET spec=? WHERE id='f_gian'`).run(sp0);
+  ck(s1 === 200 && n1 === 305 && s2 === 200 && (x2.ccD || [])[0] === '총무팀' && s3 === 200 && !(x3.ccD || []).length && s4 === 200 && !(x4.recv || []).length && !x4.ccD && s5 === 400 && s6 === 200,
+    'W526-01 · 03 · 09: 참조 부서 305명 전부 · 수신인만 보내도 기본 참조 부서 유지 · 빈 배열은 해제 · 지정을 끈 양식은 기본값 안 씀(보내면 400)', [s1, n1, s2, x2.ccD, s3, x3.ccD, s4, x4, s5, s6]); }
+/* W526-06: 내려받기 한 번에 감사 기록 하나 — 작은 파일(정보 → 바로 받기) · 큰 파일(정보 → 조각) */
+{ const small = (await call(G1, 'POST', 'gw/files', { nm: '작은.txt', b64: Buffer.from('abc').toString('base64') }))[1].id, raw1 = Buffer.alloc(1700000, 7), B1 = raw1.toString('base64'), [, jb] = await call(G1, 'POST', 'gw/files', { nm: '큰.pdf', b64: B1.slice(0, 900000), size: raw1.length }); for (let k = 1; k < jb.parts; k++) await call(G1, 'POST', `gw/files/${jb.id}/part`, { no: k, b64: B1.slice(k * 900000, (k + 1) * 900000) });
+  const [sd, jd] = await draft(G1, 'f_gian', '첨부 기록', { body: RB }, { files: [small, jb.id] }), a0 = aud('gw_file_get'); await call(G1, 'GET', `gw/files/${small}/meta`); await raw(G1, 'GET', `gw/files/${small}`); const a1 = aud('gw_file_get');
+  const [ms, mt] = await call(G1, 'GET', `gw/files/${jb.id}/meta`); for (let k = 0; k < mt.parts; k++) await call(G1, 'GET', `gw/files/${jb.id}/part/${k}`); const a2 = aud('gw_file_get');
+  ck(sd === 200 && a1 === a0 + 1 && a2 === a1 + 1, 'W526-06 내려받기 한 번 = 감사 기록 하나(작은 파일 · 나눠 받기)', [sd, jd.err, a0, a1, a2, ms, mt, jb]); }
 console.log(`\n== gapi_gw: ${OKN} ok / ${BAD.length} FAIL`, BAD); process.exit(BAD.length ? 1 : 0);

@@ -74,7 +74,7 @@ function bdEdDraw(){const el=$('bdMain'),E=BD.ed,b=bdB(E.board)||{can:{}};BD.bar
     <div class="rqfld rqw"><span class="rqlb">${tx('bd.files')} <small class="msg">최대 20개</small></span><div class="gwfiles">${E.files.concat(E.nf).map(f=>`<span class="appl">📎 ${esc(f.nm)} <small>${Math.max(1,Math.round((f.size||0)/1024))} KB</small> <button type="button" class="ctx" data-bd="fdel" data-id="${esc(f.id)}" aria-label="${tx('bd.del')}">×</button></span>`).join('')}
       <label class="btn sm">${tx('bd.upl')}<input type="file" id="bdFile" multiple hidden></label></div></div>
     <p class="msg" id="bdEm" role="status"></p><div class="ctacts"><button class="btn pri" data-bd="esave">${E.id?tx('bd.saveEd'):tx('bd.save')}</button></div></div>`;}
-async function bdUpload(files){bdEdKeep();const E=BD.ed,m=$('bdEm');for(const f of files){if(E.files.length+E.nf.length>=20){m.textContent='첨부 파일은 최대 20개까지 등록할 수 있습니다.';break;}
+async function bdUpload(files){bdEdKeep();const E=BD.ed,m=$('bdEm');const N=Math.min(20,(await gwFcfg()).n);for(const f of files){if(E.files.length+E.nf.length>=N){m.textContent=`첨부 파일은 최대 ${N}개까지 등록할 수 있습니다.`;break;}
   m.textContent=`「${f.name}」 업로드 중…`;const b64=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.readAsDataURL(f);});const r=await gwUpB64(f,b64);
   if(!r.ok){m.textContent=r.err||`「${f.name}」을(를) 업로드하지 못했습니다.`;continue;}E.nf.push({id:r.id,nm:r.nm,size:r.size});m.textContent='';}bdEdDraw();}
 async function bdSave(){bdEdKeep();const E=BD.ed,m=$('bdEm'),b=document.querySelector('[data-bd="esave"]');if(!E.ttl){m.textContent='제목을 입력해 주세요.';return;}if(b)b.disabled=true;

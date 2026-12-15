@@ -129,7 +129,7 @@ function ctPick(mode){ctEdKeep();const E=CT.ed,P=GS.users.filter(u=>(!u.bot||GS.
   msgDlg(tx('ct.pick'),`<div class="ctpick">${msgPick(P,{id:'\u0000'},sel,true)}<div class="ctdlgb"><button class="btn" data-ctd="x">취소</button><button class="btn pri" data-ctd="go">확인</button></div></div>`,el=>{msgPickWire(el);
     el.querySelector('[data-ctd="x"]').onclick=()=>msgDlgX();el.querySelector('[data-ctd="go"]').onclick=()=>{const ids=[...el.querySelectorAll('input[name="mgpk"]:checked')].map(x=>x.value);
       if(mode==='cc')E.cc=ids;else ids.forEach(id=>{if(!E.steps.some(s=>s.uid===id))E.steps.push({kind:'sign',uid:id});});msgDlgX();ctEdDraw();};});}
-async function ctUpload(files){ctEdKeep();const E=CT.ed,m=$('ctEm');for(const f of files){if(E.files.length+E.nf.length>=20){m.textContent='첨부 파일은 최대 20개까지 등록할 수 있습니다.';break;}
+async function ctUpload(files){ctEdKeep();const E=CT.ed,m=$('ctEm');const N=Math.min(20,(await gwFcfg()).n);for(const f of files){if(E.files.length+E.nf.length>=N){m.textContent=`첨부 파일은 최대 ${N}개까지 등록할 수 있습니다.`;break;}
   m.textContent=`「${f.name}」 업로드 중…`;const b64=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.readAsDataURL(f);});const r=await gwUpB64(f,b64);
   if(!r.ok){m.textContent=r.err||`「${f.name}」을(를) 업로드하지 못했습니다.`;continue;}E.nf.push({id:r.id,nm:r.nm,size:r.size});m.textContent='';}ctEdDraw();}
 async function ctSave(){ctEdKeep();const E=CT.ed,m=$('ctEm'),b=document.querySelector('[data-ct="esave"]');const body={ttl:E.ttl,kind:E.kind,party:E.party,amt:E.amt,ccy:E.ccy,sd:E.sd,ed:E.ed,auto:E.auto?1:0,notice:E.notice,body:E.body||{b:[]},steps:E.steps,cc:E.cc,rev:E.rev};

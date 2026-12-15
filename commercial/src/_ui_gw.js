@@ -152,3 +152,6 @@ async function gwDown(id){const m=await gApi('GET',`gw/files/${encodeURIComponen
   const B=[];for(let i=0;i<m.parts;i++){noticeMsg(`「${m.nm}」 받는 중… ${i+1} / ${m.parts}`);const r=await gApi('GET',`gw/files/${encodeURIComponent(id)}/part/${i}`);if(!r.ok){noticeMsg(r.err||'파일을 받지 못했습니다.',1);return;}const bin=atob(r.b64),u=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)u[j]=bin.charCodeAt(j);B.push(u);}
   const url=URL.createObjectURL(new Blob(B,{type:m.mime||'application/octet-stream'})),a=document.createElement('a');a.href=url;a.download=m.nm;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),6e4);noticeMsg(`「${m.nm}」을(를) 받았습니다.`);}
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="/api/g/gw/files/"]');if(!a||e.ctrlKey||e.metaKey)return;const id=decodeURIComponent((a.getAttribute('href').split('/')[5]||'').split('?')[0]);if(!id)return;e.preventDefault();gwDown(id);});
+
+/* W526-05: 회사 첨부 한도(크기 · 개수) — 게시판 · 계약 · 사규 화면 안내와 개수 검사에 씀 */
+let GWF=null,GWFp=null;async function gwFcfg(){if(GWF)return GWF;if(!GWFp)GWFp=gApi('GET','gw/fcfg').then(r=>{GWF=r.ok&&r.file?r.file:{max:1500000,n:10};GWFp=null;return GWF;});return GWFp;}window.__gwF=()=>GWF||{max:1500000,n:10};

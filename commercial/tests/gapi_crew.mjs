@@ -175,11 +175,18 @@ ck(todoN === 1 && st === 200 && row(xk1).uid === K2.id && n1(`SELECT COUNT(*) n 
   ck(sq.prepare(`SELECT st FROM cr_swaps WHERE id=?`).get(w6).st === 'void' && s52 === 409, '교대 요청이 걸린 근무를 풀면 요청이 저절로 닫힘'); }
 
 /* 13. 실적 · 묶음 취소 */
-{ const Z1 = await mkPair(flt('Z-801', 20, 6, 12)), z1 = await d(Z1, K1, 'CAP'), z2 = await d(Z1, C3.id && C1, 'CC'); const L = JSON.parse(pair(Z1).legs), act = { as: at(20, 6, 10), ae: at(20, 12, 40), legs: [{ adep: L[0].dep + 20 * 60e3, aarr: L[0].arr + 30 * 60e3 }, { adep: L[1].dep + 30 * 60e3, aarr: L[1].arr + 40 * 60e3 }] };
-  const [sa] = await call(CS, 'POST', `crew/pairs/${Z1}/actual`, act); await call(CS, 'POST', 'crew/publish', { from: at(19, 0), to: at(22, 0) }); const [sb] = await call(CS, 'POST', `crew/pairs/${Z1}/actual`, Object.assign({}, act, { legs: [act.legs[0]] })), [sc, jc] = await call(CS, 'POST', `crew/pairs/${Z1}/actual`, act), [sd] = await call(K1, 'POST', `crew/pairs/${Z1}/actual`, act);
+{ const Z1 = await mkPair(flt('Z-801', -6, 6, 12)), z1 = await d(Z1, K1, 'CAP'), z2 = await d(Z1, C3.id && C1, 'CC'); const L = JSON.parse(pair(Z1).legs), act = { as: at(-6, 6, 10), ae: at(-6, 12, 40), legs: [{ adep: L[0].dep + 20 * 60e3, aarr: L[0].arr + 30 * 60e3 }, { adep: L[1].dep + 30 * 60e3, aarr: L[1].arr + 40 * 60e3 }] };
+  const [sa] = await call(CS, 'POST', `crew/pairs/${Z1}/actual`, act); await call(CS, 'POST', 'crew/publish', { from: at(-7, 0), to: at(-5, 0) }); const [sb] = await call(CS, 'POST', `crew/pairs/${Z1}/actual`, Object.assign({}, act, { legs: [act.legs[0]] })), [sc, jc] = await call(CS, 'POST', `crew/pairs/${Z1}/actual`, act), [sd] = await call(K1, 'POST', `crew/pairs/${Z1}/actual`, act);
   ck(sa === 409 && sb === 400 && sc === 200 && jc.n === 2 && sd === 404 && row(z1).st === 'done' && row(z1).as_t === act.as && row(z1).aft === pair(Z1).ft + 20 * 60e3 && JSON.parse(row(z2).legs)[1].aarr === L[1].arr + 40 * 60e3, '실적 시각: 공지된 배정 전부에 같은 값 · 실적 승무시간 계산 · 끝난 근무로 바뀜 / 공지 전 409 · 구간 수가 다르면 400', [sa, sb, sc, jc, sd]);
   { const [g1, j1] = await call(CS, 'GET', `crew/pairs/${Z1}/actual`), [g2] = await call(K1, 'GET', `crew/pairs/${Z1}/actual`), [g3, j3] = await call(CS, 'GET', `crew/pairs/${await mkPair(flt('Z-802', 21, 6, 12))}/actual`);
     ck(g1 === 200 && j1.n === 2 && j1.m === 2 && j1.as === act.as && j1.ae === act.ae && j1.legs[1].aarr === act.legs[1].aarr && g2 === 404 && g3 === 200 && j3.n === 0, '3.55.0 실적 보기: 출근 · 퇴근 · 구간 블록 시각, 승무원 본인은 404, 실적 없으면 n 0', [g1, j1, g2, g3, j3]); }
+  { const Z3 = await mkPair(flt('Z-803', -5, 6, 12)); await d(Z3, K2, 'CAP'); await call(CS, 'POST', 'crew/publish', { from: at(-6, 0), to: at(-4, 0) }); const L3 = JSON.parse(pair(Z3).legs), base = { as: at(-5, 6), ae: at(-5, 12, 30) };
+    const [w1] = await call(CS, 'POST', `crew/pairs/${Z3}/actual`, Object.assign({}, base, { legs: [{ adep: L3[0].dep, aarr: L3[1].dep + 60e3 }, { adep: L3[1].dep, aarr: L3[1].arr }] }));   // 겹침
+    const [w2] = await call(CS, 'POST', `crew/pairs/${Z3}/actual`, Object.assign({}, base, { legs: [{ adep: at(-5, 5), aarr: L3[0].arr }, { adep: L3[1].dep, aarr: L3[1].arr }] }));   // 출근 전 블록
+    const Z4 = await mkPair(flt('Z-804', 2, 6, 12)); await d(Z4, K2, 'CAP'); await call(CS, 'POST', 'crew/publish', { from: at(1, 0), to: at(3, 0) }); const L4 = JSON.parse(pair(Z4).legs);
+    const [w3] = await call(CS, 'POST', `crew/pairs/${Z4}/actual`, { as: at(2, 6), ae: at(2, 12), legs: L4.map(l => ({ adep: l.dep, aarr: l.arr })) });   // 앞날 근무
+    const [w4, j4] = await call(CS, 'POST', `crew/pairs/${Z3}/actual`, Object.assign({}, base, { legs: L3.map(l => ({ adep: l.dep, aarr: l.arr })) }));
+    ck(w1 === 400 && w2 === 400 && w3 === 400 && w4 === 200 && j4.n === 1, 'W526-02 실적: 구간 겹침 · 근무 밖 블록 · 출근 6시간 전보다 이른 입력 400, 맞는 값 200', [w1, w2, w3, w4]); }
   const [se] = await call(CS, 'POST', 'crew/unassign', { id: z1 }), [sf] = await call(CS, 'POST', `crew/pairs/${Z1}/del`, { all: 1 }); ck(se === 409 && sf === 409, '끝난 근무는 풀거나 묶음을 취소할 수 없음', [se, sf]);
   const Z2 = await mkPair(flt('Z-802', 22, 6, 12)), z3 = await d(Z2, K1, 'CAP'), z4 = await d(Z2, C1, 'CC'); await call(CB, 'POST', 'crew/publish', { from: at(21, 0), to: at(23, 0) }); const nk = notes(C1).length;
   const [sg, jg] = await call(CS, 'POST', `crew/pairs/${Z2}/del`, {}), [sh, jh] = await call(CS, 'POST', `crew/pairs/${Z2}/del`, { all: 1 }), [si] = await asg(CS, Z2, K2, 'CAP'), [sj] = await call(CS, 'POST', 'crew/pairs/' + Z2, flt('Z-802', 22, 7, 12));
@@ -249,4 +256,10 @@ ck(n1(`SELECT COUNT(*) n FROM wk_duties WHERE src='crew' AND ref<>'' AND ym IS N
   ck(c1 === 200 && r1 === 200 && aw(K2.id).some(a => /교육 미이수\(정기 훈련/.test(a[2])) && aw(K1.id).some(a => /교육 만료\(정기 훈련/.test(a[2])) && !aw(PU.id).some(a => /교육/.test(a[2])) && a1 === 409 && /교육 미이수/.test(e1.err) && a2 === 409 && /교육 만료/.test(e2.err) && a3 === 200,
     '3.59.0 승무 배정 필수 교육: 미이수 · 만료 뒤로 배정 불가(운항 대상만, 객실은 그대로)', [c1, r1, aw(K2.id), aw(K1.id), a1, e1.err, a2, e2.err, a3]);
   await call(MK, 'POST', `trn/courses/${jc.id}/del`, {}); }
+/* W526-07: 확정 · 확인한 근무에서 기종만 바꿔도 알림 · 확정 후 변경 목록(원래 → 새 기종) */
+{ const p3 = await mkPair(flt('CG7', 56, 9, 15, { need: { CAP: 1 } })), YM7 = new Date(at(56, 9) + TZ).toISOString().slice(0, 7), [, a7] = await asg(CS, p3, K2, 'CAP'); await call(CS, 'POST', 'crew/month', { ym: YM7, act: 'pub' });
+  sq.prepare(`UPDATE wk_duties SET pub0=(SELECT pub_t FROM cr_month WHERE ym=?), ack_t=? WHERE id=?`).run(YM7, Date.now() - 4000, a7.id); const n0 = notes(K2).length, o = pair(p3);
+  const [s1] = await call(CS, 'POST', `crew/pairs/${p3}`, Object.assign(flt('CG7', 56, 9, 15, { need: { CAP: 1 } }), { acType: 'B738', rev: o.rev })), w = sq.prepare(`SELECT ack_t, ac_type FROM wk_duties WHERE id=?`).get(a7.id), nn = notes(K2).slice(n0).map(c => c.ttl + ' ' + (c.ln || []).join(' / '));
+  const [, jc] = await call(CS, 'GET', `crew/chg?ym=${YM7}`), r7 = (jc.rows || []).find(r => r.code === 'CG7');
+  ck(s1 === 200 && w.ac_type === 'B738' && w.ack_t === 0 && nn.length === 1 && /A333 → B738/.test(nn[0]) && r7 && r7.k.includes('type') && r7.oac === 'A333' && r7.ac === 'B738', 'W526-07 기종만 바꿔도 확인 풀림 · 알림(원래 → 새 기종) · 확정 후 변경 목록에 「기종 · 구간 변경」', [s1, w, nn, r7]); }
 console.log(`\n== gapi_crew: ${OKN} ok / ${BAD.length} FAIL`, BAD); process.exit(BAD.length ? 1 : 0);

@@ -60,18 +60,18 @@ async function cwMoRun(){await cwCfgSync();const [lo,hi]=cwMoRange(),k=CW.seq;CW
   const P=P1.err||P2.err?{err:P1.err||P2.err}:{rows:P1.rows.concat(P2.rows)};
   if(P.err||!pp.ok||du.err){CW.moBusy='';noticeMsg(P.err||pp.err||du.err||'불러오지 못했습니다.',1);cwDraw();return;}
   const G={};for(const p of P.rows){const key=p.rot||p.code;(G[key]=G[key]||[]).push(p);}const fleetOf=f=>{for(const x in CREWA.DEF.fleets)if(CREWA.DEF.fleets[x].includes(f))return x;return 'NB';};
-  const rots=[],PID={};for(const key of Object.keys(G)){const L=G[key].sort((a,b)=>a.s-b.s),f=L[0];if(!L.some(x=>{const r=cwRefT(x);return r>=lo&&r<hi;}))continue;   /* W482-01: 그 달에 시작하는 근무(첫 구간 출발 기준)가 있는 로테이션 — 확정과 같은 기준 */const base=cwBaseOf(f.base||'');if(CW.moScope!=='ALL'&&base!==CW.moScope)continue;
-    const fix={};for(const pos of ['CAP','FO','PUR','CC']){const v=(f.fill||{})[pos];const n=v?v[0]+v[1]:0;if(n)fix[pos]=Array(n).fill('');}const open=['CAP','FO','PUR','CC'].some(pos=>(f.need[pos]||0)>(fix[pos]||[]).length);if(!open)continue;
+  const rots=[],PID={};let prevN=0;for(const key of Object.keys(G)){const L=G[key].sort((a,b)=>a.s-b.s),f=L[0],inM=L.some(x=>{const r=cwRefT(x);return r>=lo&&r<hi;}),prv=!inM&&L.some(x=>x.e>lo&&x.s<hi);if(!inM&&!prv)continue;   /* W526-17: 전월에 시작해 이 달에 걸친 로테이션은 따로 셈(함께 배정을 고르면 포함) */   /* W482-01: 그 달에 시작하는 근무(첫 구간 출발 기준)가 있는 로테이션 — 확정과 같은 기준 */const base=cwBaseOf(f.base||'');if(CW.moScope!=='ALL'&&base!==CW.moScope)continue;
+    const fix={};for(const pos of ['CAP','FO','PUR','CC']){const v=(f.fill||{})[pos];const n=v?v[0]+v[1]:0;if(n)fix[pos]=Array(n).fill('');}const open=['CAP','FO','PUR','CC'].some(pos=>(f.need[pos]||0)>(fix[pos]||[]).length);if(!open)continue;if(prv&&!CW.moPrev){prevN++;continue;}
     const R={code:key,kind:f.kind==='hsb'?'hsb':'flt',base,fleet:f.kind==='hsb'?(f.code.slice(5,7)==='A3'?'A330':f.code.slice(5,7)==='B7'?'B777':'NB'):fleetOf(f.acType),rk:f.rk||key,cat:f.cat,s:L[0].s,e:L[L.length-1].e,ft:L.reduce((s,x)=>s+(x.ft||0),0)/36e5,days:Math.floor((L[L.length-1].e-1+cwTz())/cwDy)-Math.floor((L[0].s+cwTz())/cwDy)+1,need:f.need,
       duties:L.map(x=>({code:x.code,kind:x.kind,s:x.s,e:x.e,ft:(x.ft||0)/36e5,comp:x.comp,restCls:x.restCls,ccExtra:x.ccExtra,acType:x.acType,legs:x.legs,ym:x.ym||""}))};L.forEach(x=>PID[x.code]=x.id);rots.push(R);CW.moFix=CW.moFix||{};CW.moFix[key]=fix;}
-  if(!rots.length){CW.moBusy='';CW.moOut={empty:1};cwDraw();return;}
+  if(!rots.length){CW.moBusy='';CW.moOut={empty:1,prevN};cwDraw();return;}
   const busy={};for(const x of du.rows)(busy[x[1]]=busy[x[1]]||[]).push({id:x[0],kind:x[2],s:x[3],e:x[4],comp:x[8],restCls:x[9],ccExtra:x[10],acType:x[11],legs:x[12].map(l=>({dep:l[0],arr:l[1],from:l[2],to:l[3],dh:l[4]}))});
   const hist={};if(hs.ok)for(const [uid,rk,n,ft,,sby] of hs.rows){const h=hist[uid]=hist[uid]||{ft:0,rk:{},sby:0};h.ft+=ft/36e5/3;if(rk&&rk!=='SBY')h.rk[rk]=(h.rk[rk]||0)+n;h.sby+=sby;}
   const crew=pp.rows.filter(x=>x.on).map(x=>({uid:x.uid,job:x.job,rank:x.rank,base:x.base,types:x.types,on:1,cap:x.cap||0,away:x.away||[]})),fixed={};rots.forEach(r=>fixed[r.code]=CW.moFix[r.code]);
   const inp={rots,crew,busy,hist,fixed,from:lo,to:hi},S=CREWA.rosterInit(inp,cwAuto(),{tz:cwBcTz(lo)}),Q=CREWA.rosterPlan(inp,S);
   for(let i=0;i<Q.length;i+=40){if(k!==CW.seq){CW.moBusy='';return;}CW.moBusy=`자동 배정 중… 로테이션 ${cwN(i)} / ${cwN(Q.length)}`;cwDraw();await new Promise(r=>setTimeout(r,0));for(const R of Q.slice(i,i+40))CREWA.rosterOne(S,R);}
   const RM={};rots.forEach(r=>RM[r.code]=r);const rows=S.out.asg.flatMap(a=>RM[a.rot].duties.map((d,j)=>({pair:PID[d.code],pos:a.pos,uid:a.uid,sby:(a.sbys?a.sbys[j]:a.sby)||undefined}))).filter(x=>x.pair).sort((a,b)=>a.uid<b.uid?-1:a.uid>b.uid?1:0);
-  CW.moOut={sig:cwCfgSig(),asg:S.out.asg,open:S.out.open,stats:CREWA.rosterStats(S,Q),rows,nRot:rots.length};CW.moBusy='';cwDraw();}
+  CW.moOut={sig:cwCfgSig(),asg:S.out.asg,open:S.out.open,stats:CREWA.rosterStats(S,Q),rows,nRot:rots.length,prevN,prev:CW.moPrev?1:0};CW.moBusy='';cwDraw();}
 async function cwMoSave(){const O=CW.moOut;if(!O||!O.rows.length)return;const n=O.rows.length;if(!await ask(`자동 배정 ${cwN(n)}줄을 「작성 중」으로 저장하시겠습니까?\n서버가 규정을 다시 점검하고, 걸린 줄은 저장하지 않고 알려 드립니다. (예상 저장 약 ${cwN(n*cwWc().duty)}행)`))return;
   if(await cwCfgSync()||O.sig!==cwCfgSig()){CW.moOut=null;noticeMsg('계산한 뒤에 규정 값이 바뀌었습니다. ③ 자동 배정을 다시 해 주세요.',1);cwDraw();return;}   /* W524-03 */
   let i=0,ok=0;const bad=[];while(i<n){const us=new Set();let e=i;while(e<n&&e-i<600){us.add(O.rows[e].uid);if(us.size>40)break;e++;}CW.moBusy=`저장 중… ${cwN(i)} / ${cwN(n)}`;cwDraw();
@@ -107,10 +107,11 @@ function cwMo(el){const I=CW.moI,[lo,hi]=cwMoRange(),ym=cwYm(lo);$('cwTtl').text
   s2+=`</section>`;
   /* ③ */
   let s3=`<section class="mysec cwstep"><h4>③ 자동 배정</h4><p class="msg">규정 · 자격 · 기지 · 휴가 · 이미 정한 근무는 반드시 지키고, 달 비행시간 · 지난 3개월 편차 · 노선별 횟수 · 이른 출근 · 야간 · 주말 · 대기 횟수가 고르게 되도록 빈 자리만 채웁니다.</p>`;
+  const pv=O&&O.prevN?`<div class="cwprev"><p><b>전월에 시작한 로테이션 ${cwN(O.prevN)}개</b>가 이 달 운항편에 걸쳐 있는데 비어 있습니다. 첫 출발이 전월이라 전월 편성 대상입니다(전월을 편성하지 않았다면 함께 배정하세요).</p><button class="btn sm" data-cw="moprev"${dis}>전월 시작분도 함께 배정</button></div>`:O&&O.prev?'<p class="msg">전월에 시작해 이 달에 걸친 로테이션도 함께 배정했습니다.</p>':'';   /* W526-17 */
   if(!O)s3+=`<div class="cwact"><button class="btn pri" data-cw="morun"${dis}>자동 배정 미리 보기</button><button class="btn" data-cw="moclr"${dis}>작성 중 배정 삭제</button></div>`;
-  else if(O.empty)s3+=`<p class="msg">이 범위에 빈 자리가 있는 페어링이 없습니다.</p><button class="btn" data-cw="morunx">닫기</button>`;
+  else if(O.empty)s3+=`<p class="msg">이 범위에 빈 자리가 있는 페어링이 없습니다.</p>${pv}<button class="btn" data-cw="morunx">닫기</button>`;
   else{const st=O.stats,why={};O.open.forEach(o=>{const t=Object.entries(o.why).sort((a,b)=>b[1]-a[1])[0];const k=t&&t[1]?{qual:'자격',busy:'근무 · 휴가',rest:'휴식',cap:'달 한도 · 휴무',rule:'규정'}[t[0]]:'인원 부족';why[k]=(why[k]||0)+o.n;});
-    s3+=`<p>로테이션 ${cwN(O.nRot)}개 · 배정 <b>${cwN(O.asg.length)}</b>건 · 충원율 <b>${(st.fill*100).toFixed(1)}%</b>${st.open?` · 미배정 ${cwN(st.open)}자리(${Object.entries(why).map(([k,n])=>`${k} ${n}`).join(' · ')})`:''}</p>
+    s3+=pv+`<p>로테이션 ${cwN(O.nRot)}개 · 배정 <b>${cwN(O.asg.length)}</b>건 · 충원율 <b>${(st.fill*100).toFixed(1)}%</b>${st.open?` · 미배정 ${cwN(st.open)}자리(${Object.entries(why).map(([k,n])=>`${k} ${n}`).join(' · ')})`:''}</p>
     <table class="mytbl cwmtbl"><thead><tr><th>기지</th><th>자리</th><th>인원</th><th>배정된 사람</th><th>비행시간 최소 · 평균 · 최대</th><th>편차</th></tr></thead><tbody>${st.groups.filter(g=>g.used).map(g=>`<tr><td>${esc(g.base)}</td><td>${CW_POS[g.rank]||g.rank}</td><td>${cwN(g.n)}</td><td>${cwN(g.used)}</td><td class="cwnw">${cwHrs(g.ftMin)} · ${cwHrs(g.ftAvg)} · ${cwHrs(g.ftMax)}</td><td>${cwHrs(g.ftSd)}</td></tr>`).join('')}</tbody></table>
     <div class="cwact"><button class="btn pri" data-cw="mosave"${dis}>작성 중으로 저장(${cwN(O.rows.length)}줄)</button>${cwBudgetTxt(O.rows.length*w.duty)}<button class="btn" data-cw="morunx"${dis}>닫기</button></div>`;}
   s3+=`</section>`;
@@ -312,7 +313,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-crl]
     w.innerHTML=`<div class="wkpbar"><b>GD 미리보기</b><span class="msg">인쇄 대상에서 「PDF로 저장」을 고르면 PDF로 저장됩니다.</span><button class="btn pri" id="gdPrGo">인쇄</button><button class="btn" id="gdPrX">닫기</button></div><div class="wkpaper">${crGdHtml(l,D)}</div>`;w.hidden=false;document.body.classList.add('wkprinting');
     const off=()=>{w.hidden=true;document.body.classList.remove('wkprinting');};$('gdPrX').onclick=off;$('gdPrGo').onclick=()=>window.print();return;}});
 /* ── 3.54.0 확정 후 변경: 처음 월간 확정(발행)본과 비교 — 더해진 근무 · 취소 · 시각 변경 · 사람 교체, 확인 여부, 확인 요청 다시 보내기 ── */
-const CW_CGK={add:['pub','더해짐'],cancel:['cancel','취소'],time:['un','시각 변경'],who:['ap','사람 교체']};
+const CW_CGK={add:['pub','추가'],cancel:['cancel','취소'],time:['un','시각 변경'],type:['un','기종 · 구간 변경'],who:['ap','인원 교체']};
 function cwCg(el){$('cwTtl').textContent='확정 후 변경';const lo=CW.cgM,cur=cwMonth(cwNow(),0),D=CW.cg;
   const dt=ms=>`${cwIso(ms).slice(5,10).replace('-','/')} ${cwHm(ms)}`;
   const nav=`<div class="cwrange"><button class="btn sm" data-cw="cgmv" data-v="-1" aria-label="이전 달">◀</button><b>${cwYm(lo)}</b><button class="btn sm" data-cw="cgmv" data-v="1" aria-label="다음 달"${lo>=cwMonth(cur,3)?' disabled':''}>▶</button></div>`;
@@ -321,11 +322,11 @@ function cwCg(el){$('cwTtl').textContent='확정 후 변경';const lo=CW.cgM,cur
   const A=D.rows,cnt=k=>A.filter(r=>r.k.includes(k)).length,un=A.filter(r=>!r.ack&&!r.demo&&(r.st==='pub'||r.st==='cancel')),unP=new Set(un.map(r=>r.uid)).size;
   const tile=(k,n)=>`<button class="cgt${(CW.cgF||'')===k?' on':''}" data-cw="cgf" data-v="${(CW.cgF||'')===k?'':k}"><b>${n.toLocaleString()}</b><small>${CW_CGK[k][1]}</small></button>`;
   const head=`<div class="cgsum"><p class="msg">처음 확정 ${dt(D.pubT)}${D.pubBy?` · ${esc(D.pubBy)}`:''} 기준으로 바뀐 근무입니다.</p>
-    <div class="cgtiles">${tile('add',cnt('add'))}${tile('cancel',cnt('cancel'))}${tile('time',cnt('time'))}${tile('who',cnt('who'))}<button class="cgt warn${CW.cgF==='un'?' on':''}" data-cw="cgf" data-v="${CW.cgF==='un'?'':'un'}"><b>${unP.toLocaleString()}</b><small>미확인(명)</small></button></div>
+    <div class="cgtiles">${tile('add',cnt('add'))}${tile('cancel',cnt('cancel'))}${tile('time',cnt('time'))}${tile('type',cnt('type'))}${tile('who',cnt('who'))}<button class="cgt warn${CW.cgF==='un'?' on':''}" data-cw="cgf" data-v="${CW.cgF==='un'?'':'un'}"><b>${unP.toLocaleString()}</b><small>미확인(명)</small></button></div>
     ${cwCan('plan')&&unP?`<button class="btn sm" data-cw="cgrm" data-v="${unP}">미확인 ${unP.toLocaleString()}명에게 확인 요청</button>`:''}</div>`;
   const F=CW.cgF||'',R=A.filter(r=>!F?1:F==='un'?(!r.ack&&!r.demo&&(r.st==='pub'||r.st==='cancel')):r.k.includes(F)),G=CW.cgG||'d',N=CW.cgN||200;
   const gc=(v,l)=>`<button class="wkpick sm" data-cw="cgg" data-v="${v}" aria-pressed="${G===v}">${l}</button>`;
-  const det=r=>[r.k.includes('time')?`<span class="cgdx">원래 <span class="nw">${dt(r.os)} ~ ${cwHm(r.oe)}</span> → <span class="nw">${dt(r.s)} ~ ${cwHm(r.e)}</span></span>`:'',r.k.includes('who')?`<span class="cgdx">원래 ${esc(r.onm||'(알 수 없음)')} → ${esc(r.nm)}</span>`:''].join('');
+  const det=r=>[r.k.includes('time')?`<span class="cgdx">원래 <span class="nw">${dt(r.os)} ~ ${cwHm(r.oe)}</span> → <span class="nw">${dt(r.s)} ~ ${cwHm(r.e)}</span></span>`:'',r.k.includes('who')?`<span class="cgdx">원래 ${esc(r.onm||'(알 수 없음)')} → ${esc(r.nm)}</span>`:'',r.k.includes('type')?`<span class="cgdx">${r.oac!==r.ac?`기종 ${esc(r.oac||'—')} → ${esc(r.ac||'—')}`:''}${r.lgc?`${r.oac!==r.ac?' · ':''}구간 변경`:''}</span>`:''].join('');
   const row=(r,showNm)=>`<div class="cgr"><span class="cgw"><b>${dt(r.s)}</b><small>~ ${cwHm(r.e)}</small></span><span class="cgb"><span class="cgl"><b>${esc(r.code||'')}</b>${r.k.map(k=>cwPill(CW_CGK[k][0],CW_CGK[k][1])).join('')}${r.demo?'':r.ack?'<span class="gwpill cw-ok">확인</span>':'<span class="gwpill cw-un">미확인</span>'}</span>${showNm?`<span class="cgp">${esc(r.nm)} <small>${esc(CW_POS[r.pos]||r.pos||'')}${r.dept?' · '+esc(r.dept):''}</small></span>`:`<span class="cgp"><small>${esc(CW_POS[r.pos]||r.pos||'')}</small></span>`}${det(r)}</span></div>`;
   let body='';
   if(G==='p'){const M=new Map();R.forEach(r=>{if(!M.has(r.uid))M.set(r.uid,[]);M.get(r.uid).push(r);});const P=[...M].sort((a,b)=>b[1].length-a[1].length||a[1][0].nm.localeCompare(b[1][0].nm));let used=0;
