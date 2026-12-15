@@ -76,26 +76,28 @@ function hmJoinDraw(){const box=$('hmCard'),J=HM.jn;if(!box||!J)return;document.
 /* ── 3.51.7 직원 일괄 등록(엑셀 .xlsx · CSV): 양식 받기 → 파일 고르기 → 미리 보기 · 틀린 줄 → 100명씩 등록(서버 hr/joins). 로그인 계정은 사용자 · 권한에서 따로 발급 ── */
 const HB_COL=[['nm','이름',1],['dept','부서',1],['join_d','입사일',1],['job','직군',0],['ttl','직급 · 직책',0],['part','파트',0],['eno','사번',0],['etype','고용 형태',0],['base','기지',0],['rank','승무원 등급',0],['types','기종 자격',0]];
 const hbKey=(map,v)=>{v=String(v||'').trim();if(!v)return '';const e=Object.entries(map).find(([k,l])=>k===v||l===v||l.replace(/\s/g,'')===v.replace(/\s/g,''));return e?e[0]:null;};
-const hbDate=v=>{v=String(v||'').trim();if(/^\d{5}(\.\d+)?$/.test(v))return new Date(Date.UTC(1899,11,30)+Math.floor(+v)*864e5).toISOString().slice(0,10);const m=v.match(/^(\d{4})[-./년\s]+(\d{1,2})[-./월\s]+(\d{1,2})/);return m?`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`:v;};
+const hbDate=v=>{v=String(v||'').trim();if(/^\d{5}(\.\d+)?$/.test(v))return new Date(Date.UTC(1899,11,30)+Math.floor(+v)*864e5).toISOString().slice(0,10);const m=v.match(/^(\d{4})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})\s*일?(?:\s+\d{1,2}:\d{2}(?::\d{2})?)?$/);return m?`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`:v;};   /* W517-08: 글자 전체가 날짜 모양일 때만(뒤에 다른 글자가 붙으면 그대로 두어 서버가 거절) */
 function hbParse(rows){const H=(rows[0]||[]).map(x=>String(x).replace(/[\s*·]/g,'')),ix={};HB_COL.forEach(([k,l])=>{const j=H.indexOf(l.replace(/[\s·]/g,''));if(j>=0)ix[k]=j;});
   if(!('nm' in ix)||!('dept' in ix)||!('join_d' in ix))return {err:'첫 줄(제목 줄)에 「이름 · 부서 · 입사일」 칸이 있어야 합니다. 「양식 받기」로 받은 파일에 입력해 주세요.'};
-  const RK={CAP:'기장',FO:'부기장',PUR:'사무장',CC:'승무원'},out=[];rows.slice(1).forEach((r,n)=>{const g=k=>k in ix?String(r[ix[k]]||'').trim():'';if(!g('nm')&&!g('dept'))return;
-    const job=hbKey(MY_JOB,g('job')),et=hbKey(MY_ET,g('etype')),rk=hbKey(RK,g('rank')),e=[];if(job===null)e.push('직군');if(et===null)e.push('고용 형태');if(g('rank')&&rk===null)e.push('승무원 등급');
-    out.push({line:n+2,nm:g('nm'),dept:g('dept'),join_d:hbDate(g('join_d')),job:job||'gen',ttl:g('ttl'),part:g('part'),eno:g('eno'),etype:et||'reg',base:g('base'),rank:rk||'',types:g('types').split(/[,\s/]+/).filter(Boolean),err:e.length?e.join(' · ')+' 값이 맞지 않습니다':''});});return {rows:out};}
+  const RK={CAP:'기장',FO:'부기장',PUR:'사무장',CC:'승무원'},out=[];const seen=new Set();rows.slice(1).forEach((r,n)=>{const g=k=>k in ix?String(r[ix[k]]||'').trim():'';if(!r.some(x=>String(x||'').trim()))return;   /* W517-07: 완전히 빈 줄만 건너뜀 */
+    const job=hbKey(MY_JOB,g('job')),et=hbKey(MY_ET,g('etype')),rk=hbKey(RK,g('rank')),e=[],jd=hbDate(g('join_d'));if(!g('nm'))e.push('이름이 없습니다');if(!g('dept'))e.push('부서가 없습니다');if(!/^\d{4}-\d{2}-\d{2}$/.test(jd))e.push('입사일 형식이 맞지 않습니다');
+    const v=[];if(job===null)v.push('직군');if(et===null)v.push('고용 형태');if(g('rank')&&rk===null)v.push('승무원 등급');if(v.length)e.push(v.join(' · ')+' 값이 맞지 않습니다');
+    const key=[g('nm'),g('dept'),jd,g('eno')].join('|');if(g('nm')&&seen.has(key))e.push('같은 파일에 같은 직원이 두 번 있습니다');seen.add(key);
+    out.push({line:n+2,nm:g('nm'),dept:g('dept'),join_d:jd,job:job||'gen',ttl:g('ttl'),part:g('part'),eno:g('eno'),etype:et||'reg',base:g('base'),rank:rk||'',types:g('types').split(/[,\s/]+/).filter(Boolean),err:e.join(' · ')});});return {rows:out};}
 function hbTpl(){const head=HB_COL.map(c=>c[1]).join(','),ex=['홍길동','객실승무1팀','2027-01-05','객실승무','승무원','1파트','','정규직','ICN','승무원',''].join(','),ex2=['김하늘','운항승무1팀','2027-01-05','운항승무','부기장','부기장파트','','정규직','ICN','부기장','A321'].join(',');
   const b=new Blob(['\ufeff'+head+'\n'+ex+'\n'+ex2+'\n'],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='직원_일괄등록_양식.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
-async function hbFile(f){const B=HM.bk;B.msg='';B.rows=null;try{let rows;if(/\.xlsx$/i.test(f.name)){if(typeof mkpXlsx!=='function')throw new Error('이 화면에서는 xlsx를 읽을 수 없습니다. CSV로 저장해 올려 주세요.');rows=await mkpXlsx(await f.arrayBuffer());}
+async function hbFile(f){const B=HM.bk;B.msg='';B.rows=null;B.res='';   /* W517-09: 새 파일이면 지난 결과 문구를 지움 */try{let rows;if(/\.xlsx$/i.test(f.name)){if(typeof mkpXlsx!=='function')throw new Error('이 화면에서는 xlsx를 읽을 수 없습니다. CSV로 저장해 올려 주세요.');rows=await mkpXlsx(await f.arrayBuffer());}
     else{const u8=new Uint8Array(await f.arrayBuffer());let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(u8);}catch(e){t=new TextDecoder('euc-kr').decode(u8);}rows=mkpCsv(t.replace(/^\ufeff/,''));}
     const r=hbParse(rows);if(r.err)B.msg=r.err;else{B.rows=r.rows;B.fn=f.name;if(r.rows.length>5000){B.rows=null;B.msg='한 번에 5,000명까지 올릴 수 있습니다. 파일을 나눠 주세요.';}}}catch(e){B.msg=e.message||'파일을 읽지 못했습니다.';}hbDraw();}
 function hbDraw(){const box=$('hmCard'),B=HM.bk;if(!box||!B)return;document.querySelectorAll('#hmRows .hmrow').forEach(b=>b.classList.remove('sel'));const R=B.rows||[],nb=R.filter(x=>x.err).length,RK={CAP:'기장',FO:'부기장',PUR:'사무장',CC:'승무원'};
   box.innerHTML=`<div class="hmcard"><section class="mysec"><h4>직원 일괄 등록 <small class="msg">엑셀(.xlsx) · CSV</small></h4>
     <p class="msg">① 「양식 받기」로 받은 파일에 한 줄에 한 명씩 입력 → ② 파일 고르기 → ③ 확인 후 등록. 필수: 이름 · 부서(조직도 이름 그대로) · 입사일. 사번을 비우면 자동으로 이어서 붙습니다. 운항 · 객실승무원은 승무원 등급(운항은 기종 자격도)을 넣으면 승무원 명부에도 들어갑니다.</p>
     <p class="msg">로그인 계정(ID · 임시 비밀번호)은 만들지 않습니다. 필요한 사람만 기준 정보 → 사용자 · 권한에서 발급해 주세요.</p>
-    <div class="ctacts hbtop"><button class="btn" data-hm="btpl">양식 받기</button><label class="btn">파일 고르기<input type="file" id="hbF" accept=".xlsx,.csv,text/csv" hidden></label>${B.fn?`<small class="msg">${esc(B.fn)}</small>`:''}</div>
-    ${B.msg?`<p class="msg apwarn" role="status">${esc(B.msg)}</p>`:''}
+    <div class="ctacts hbtop"><button class="btn" data-hm="btpl">양식 받기</button><label class="btn">파일 고르기<input type="file" id="hbF" accept=".xlsx,.csv,text/csv" hidden></label>${B.fn?`<small class="msg hbfn">${esc(B.fn)}</small>`:''}</div>
+    ${B.msg?`<p class="msg apwarn hbmsg" role="status">${esc(B.msg)}</p>`:''}${B.res?`<div class="usiss hbres"><b>${esc(B.res)}</b></div>`:''}
     ${R.length?`<p class="msg"><b>${R.length.toLocaleString()}명</b>${nb?` · <span class="cwwarn">고칠 줄 ${nb}개</span>`:' · 형식 확인 끝'}</p>
+      ${nb?`<div class="hbbad"><b>고칠 줄</b>${R.filter(x=>x.err).slice(0,300).map(x=>`<div><b>${x.line}번째 줄</b> ${esc(x.nm||'')} — ${esc(x.err)}</div>`).join('')}${nb>300?`<p class="msg">… 외 ${nb-300}줄</p>`:''}</div>`:''}
       <div class="hbprev">${R.slice(0,50).map(x=>`<div class="hbrow${x.err?' bad':''}"><b>${esc(x.nm||'(이름 없음)')}</b><small>${x.line}번째 줄 · ${esc(x.dept)} · ${esc(x.join_d)}${x.ttl?' · '+esc(x.ttl):''}${x.rank?' · '+RK[x.rank]:''}${x.types.length?' · '+esc(x.types.join(' · ')):''}</small>${x.err?`<small class="cwwarn">${esc(x.err)}</small>`:''}</div>`).join('')}${R.length>50?`<p class="msg">… 외 ${R.length-50}명</p>`:''}</div>
-      ${B.res?`<div class="usiss"><b>${esc(B.res)}</b></div>`:''}
       <div class="ctacts"><button class="btn pri" data-hm="bgo"${nb||B.busy?' disabled':''}>${B.busy?esc(B.busy):`${R.length}명 등록`}</button><button class="btn" data-hm="bx">닫기</button></div>`:'<div class="ctacts"><button class="btn" data-hm="bx">닫기</button></div>'}
   </section></div>`;}
 document.addEventListener('change',e=>{if(e.target.id==='hbF'&&e.target.files[0])hbFile(e.target.files[0]);});
@@ -103,9 +105,11 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-hm]'
   if(k==='bulk'){HM.jn=null;HM.bk={rows:null,msg:'',fn:''};hbDraw();return;}const B=HM.bk;if(!B)return;
   if(k==='btpl'){hbTpl();return;}if(k==='bx'){HM.bk=null;$('hmCard').innerHTML='<div class="gwempty"><p>왼쪽에서 직원을 선택하면 인사 카드와 발령을 관리할 수 있습니다.</p></div>';return;}
   if(k==='bgo'){const R=(B.rows||[]).filter(x=>!x.ok);if(!R.length||!await ask(`${R.length}명을 등록하시겠습니까?\n(100명씩 나눠 저장 · 저장량 약 ${R.length*4}행)`))return;let n=0;B.res='';
-    for(let i=0;i<R.length;i+=100){const C=R.slice(i,i+100);B.busy=`등록 중… ${n} / ${R.length}`;hbDraw();const r=await gApi('POST','hr/joins',{rows:C.map(({line,err,ok,...x})=>x)});
-      if(!r.ok){(r.bad||[]).forEach(([j,m])=>{if(C[j])C[j].err=m;});B.busy='';B.res=`${n}명까지 등록했습니다. ${r.err||''}`;hbDraw();return;}C.forEach(x=>x.ok=1);n+=r.n;}
-    B.busy='';B.rows=B.rows.filter(x=>!x.ok);B.res=`${n}명을 등록했습니다. 인사 관리 목록 · 조직도에 보입니다.`;hbDraw();gApi('GET','hr/list').then(r=>{if(r.ok){HM.rows=r.rows||[];hmDraw();}});return;}},true);
+    let sk=0;for(let i=0;i<R.length;i+=100){const C=R.slice(i,i+100);B.busy=`등록 중… ${n+sk} / ${R.length}`;hbDraw();const r=await gApi('POST','hr/joins',{rows:C.map(({line,err,ok,...x})=>x)});
+      if(!r.ok){(r.bad||[]).forEach(([j,m])=>{if(C[j])C[j].err=m;});B.busy='';B.rows=B.rows.filter(x=>!x.ok);B.res=`${n}명 등록${sk?` · 이미 있던 ${sk}명 건너뜀`:''}. ${r.bad?r.err||'':'응답을 받지 못했습니다 — 다시 누르면 이미 저장된 사람은 건너뜁니다.'}`;hbDraw();return;}   /* W517-01: 응답이 끊겨도 다시 누르면 서버가 이미 들어간 사람을 건너뜀 */
+      if((r.n||0)+(r.skip||[]).length!==C.length){B.busy='';B.res=`보낸 ${C.length}명 중 ${r.n||0}명만 확인되었습니다. 다시 눌러 남은 사람을 등록해 주세요.`;hbDraw();return;}
+      C.forEach(x=>x.ok=1);n+=r.n;sk+=(r.skip||[]).length;}
+    B.busy='';B.rows=B.rows.filter(x=>!x.ok);B.res=`${n}명을 등록했습니다${sk?` · 이미 등록된 ${sk}명은 건너뛰었습니다`:''}. 인사 관리 목록 · 조직도에 보입니다.`;hbDraw();gApi('GET','hr/list').then(r=>{if(r.ok){HM.rows=r.rows||[];hmDraw();}});return;}},true);
 document.addEventListener('input',e=>{if(e.target.id==='hjDept'){const d=$('hjDp');if(d)d.innerHTML=hmDp(e.target.value).replace(/data-hm="dp"/g,'data-hm="jdp"');}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-hm]');if(!b||!b.closest('#pHrm'))return;const k=b.dataset.hm,J=HM.jn;
   if(k==='join'){HM.jiss=null;HM.jn=null;hmJoin();return;}if(!J)return;

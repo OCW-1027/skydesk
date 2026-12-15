@@ -1,4 +1,8 @@
 import asyncio,re
+import os
+if os.getenv('SD_EXTERNAL') != '1':
+    print('SKIP: 외부 자료 필요 — 건너뜀')
+    raise SystemExit(0)
 from playwright.async_api import async_playwright
 import os
 HERE=os.path.dirname(os.path.abspath(__file__))

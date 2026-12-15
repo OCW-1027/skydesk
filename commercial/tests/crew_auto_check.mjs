@@ -47,5 +47,10 @@ ck(pv === 0 && ov === 0 && over === 0 && off === 0, '사람마다 CREWR 독립 �
   /* W514-02: 12/9 · 1/2 FAR 사이(12/20)에 다른 근무가 있어도 겹치지 않으면 배정 */
   const m20 = mk(Date.UTC(2026, 11, 20) - 9 * H), n4 = CREWA.roster({ rots: [rot2], crew: [{ uid: 'c4', job: 'cc', rank: 'CC', base: 'ICN', types: [], on: 1, cap: 0, away: [] }], busy: { c4: [{ id: 'm20', kind: 'flt', s: m20.s, e: m20.e, legs: m20.legs, ftH: 4 }] }, from: Date.UTC(2026, 11, 1) - 9 * H, to: Date.UTC(2027, 0, 1) - 9 * H }, {}, { tz }).asg.length;
   ck(n4 === 1, 'W514-02 떨어진 근무 사이의 다른 근무는 겹침으로 보지 않음', n4);
+  /* W516-03: 12/9 · 1/2 각각에 호출할 수 있는 자택 대기 → 둘 다 호출해 배정, 대기 번호는 근무마다 */
+  const hs = (n0, id) => { const d0 = Date.UTC(2026, 11, n0) - 9 * H; return { id, kind: 'hsb', s: d0 + 6 * H, e: d0 + 20 * H, legs: [] }; }, h2 = (() => { const d0 = Date.UTC(2027, 0, 2) - 9 * H; return { id: 'S2', kind: 'hsb', s: d0 + 6 * H, e: d0 + 20 * H, legs: [] }; })();
+  const o5 = CREWA.roster({ rots: [rot2], crew: [{ uid: 'c5', job: 'cc', rank: 'CC', base: 'ICN', types: [], on: 1, cap: 0, away: [] }], busy: { c5: [hs(9, 'S1'), h2] }, from: Date.UTC(2026, 11, 1) - 9 * H, to: Date.UTC(2027, 0, 1) - 9 * H }, {}, { tz, callout: 1 });
+  const o6 = CREWA.roster({ rots: [rot2], crew: [{ uid: 'c6', job: 'cc', rank: 'CC', base: 'ICN', types: [], on: 1, cap: 0, away: [] }], busy: { c6: [hs(9, 'S1')] }, from: Date.UTC(2026, 11, 1) - 9 * H, to: Date.UTC(2027, 0, 1) - 9 * H }, {}, { tz, callout: 1 });
+  ck(o5.asg.length === 1 && JSON.stringify(o5.asg[0].sbys) === '["S1","S2"]' && o6.asg.length === 1 && JSON.stringify(o6.asg[0].sbys) === '["S1",""]', 'W516-02 · 03 대기 호출은 근무마다: 두 날 대기 → 둘 다 호출, 첫날만 대기 → 첫 근무에만 번호', [o5.asg.map(a => a.sbys), o6.asg.map(a => a.sbys)]);
   ck(run(4) === 1 && run(3) === 0 && run(0) === 1, 'W490-07 월 한도는 달마다: 1월 4 · 2월 4시간 → 한도 4 배정 · 한도 3 제외', [run(4), run(3), run(0)]); }
 console.log(`\n== crew_auto_check: ${OKN} ok / ${BAD.length} FAIL`, BAD); process.exit(BAD.length ? 1 : 0);

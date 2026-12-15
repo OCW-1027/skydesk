@@ -1133,8 +1133,8 @@ function apvSpec(s) {
   const agr = Array.isArray(s.agr) ? [...new Set(s.agr.map(x => orgNm(str(x, 40))).filter(Boolean))].slice(0, 10) : [];
   const out = { fields, depth, agr, agr_block: s.agr_block === 0 || s.agr_block === false ? 0 : 1, edit: s.edit ? 1 : 0 };
   { const cat = str(s.cat, 20); if (cat) out.cat = cat; if (GW_TPL.includes(s.tpl)) out.tpl = s.tpl; if (s.recv) out.recv = 1; if (GW_SEC.includes(s.sec)) out.sec = s.sec; if (GW_KEEP.includes(s.keep)) out.keep = s.keep; if (s.files === 0 || s.files === false) out.files = 0; if (s.link === 'leave' || s.link === 'leave_cancel') out.link = s.link; }   // 판 12: 분류 · 문서 틀 · 수신 부서 사용 · 보안 등급/보존 연한 기본값 · 첨부 금지
-  if (s.self && typeof s.self === 'object') { const k = str(s.self.k, 20), f = fields.find(x => x.k === k), v = Array.isArray(s.self.v) ? [...new Set(s.self.v.map(x => str(x, 30)).filter(Boolean))] : []; if (!f || f.type !== 'sel' || !v.length || v.some(x => !f.opts.includes(x))) return { err: '본인 전결 기준은 고르는 칸과 그 칸의 값으로 지정해 주세요.' }; out.self = { k, v }; }   // 판 26: 본인 전결(예: 휴가 종류 = 경조 휴가) — 결재 없이 소속 팀장 · 파트장 · 인사 담당 참조
-  if (Array.isArray(s.recvDef)) { const r = [...new Set(s.recvDef.map(x => orgNm(str(x, 40))).filter(Boolean))].slice(0, 10); if (r.length) { out.recvDef = r; out.recv = 1; } }   // 판 26: 기본 수신 부서(기안 화면에 미리 지정)
+  if (s.self && typeof s.self === 'object') { const k = str(s.self.k, 20), f = fields.find(x => x.k === k), v = Array.isArray(s.self.v) ? [...new Set(s.self.v.map(x => str(x, 30)).filter(Boolean))] : []; if (!f || f.type !== 'sel' || !v.length || v.some(x => !f.opts.includes(x))) return { err: '본인 전결 기준은 고르는 칸과 그 칸의 값으로 지정해 주세요.' }; out.self = { k, v }; } else if (s.self === 0 || s.self === false) out.self = 0;   /* W516-01: 관리자가 해제한 본인 전결은 0으로 남겨 이전 보완이 되살리지 않음 */   // 판 26: 본인 전결(예: 휴가 종류 = 경조 휴가) — 결재 없이 소속 팀장 · 파트장 · 인사 담당 참조
+  if (Array.isArray(s.recvDef)) { const r = [...new Set(s.recvDef.map(x => orgNm(str(x, 40))).filter(Boolean))].slice(0, 10); if (r.length) { out.recvDef = r; out.recv = 1; } else out.recvDef = []; }   /* W516-01: 비운 기본 수신 부서도 [] 로 남김 */   // 판 26: 기본 수신 부서(기안 화면에 미리 지정)
   if (s.jeon && typeof s.jeon === 'object' && Array.isArray(s.jeon.tiers)) {   // 판 12: 전결 단계표 — 금액 구간마다 결재 단계 수(+ 그 구간에서 더 받을 합의 부서). 마지막 구간은 금액 없이(그 위 전부)
     const k = str(s.jeon.k, 41), T0 = s.jeon.tiers, tiers = []; let prev = -1n; if (!gwNumKey(fields, k) || !T0.length || T0.length > 6) return { err: '전결 단계표는 숫자 칸(또는 표의 합계 열)과 1 ~ 6개 구간으로 지정해 주세요.' };
     for (let i = 0; i < T0.length; i++) { const x = T0[i] || {}, dp = parseInt(x.depth, 10), o = {}; if (!(dp >= 1 && dp <= 5)) return { err: '전결 단계표의 결재 단계 수는 1 ~ 5로 지정해 주세요.' }; o.depth = dp;
@@ -1917,12 +1917,17 @@ async function hrApi(R) {
     return J({ ok: true, id, lid, tmp, eno });
   }
   if (p[1] === 'joins' && m === 'POST') {   /* 3.51.7 직원 일괄 등록(엑셀 · CSV) — hr 3, 한 번에 100명. 계정은 로그인 정보 없이 만들고(사용자 · 권한에서 임시 비밀번호 발급), 인사 카드 · 입사 발령 · 승무원 명부를 함께. 한 줄이라도 틀리면 아무것도 저장하지 않음 */
-    const rows = Array.isArray(b.rows) ? b.rows.slice(0, 100) : []; if (!rows.length) return E('등록할 줄이 없습니다.');
+    const rows = Array.isArray(b.rows) ? b.rows : []; if (!rows.length) return E('등록할 줄이 없습니다.'); if (rows.length > 100) return E('한 번에 100명까지 보낼 수 있습니다.');   /* W517-04: 자르지 않고 거절 */
+    /* W517-01 · 02: 이미 등록된 사람(이름 · 부서 · 입사일이 같고, 사번을 적었으면 사번도 같음)은 건너뜀 — 응답이 끊긴 뒤 다시 누르거나 고친 파일을 다시 올려도 두 번 들어가지 않음 */
+    const NMS = [...new Set(rows.map(x => str(x && x.nm, 40)).filter(Boolean))], OLD = new Map(); for (let i = 0; i < NMS.length; i += 90) { const part = NMS.slice(i, i + 90); ((await db.prepare(`SELECT u.nm, u.dept, e.join_d, e.eno FROM users u JOIN hr_emp e ON e.uid=u.id WHERE u.del=0 AND u.nm IN (${part.map(() => '?').join(',')})`).bind(...part).all()).results || []).forEach(r => { const k = r.nm + '|' + r.dept + '|' + r.join_d; (OLD.get(k) || OLD.set(k, []).get(k)).push(r.eno); }); }
+    const skip = [];
     const DP = new Map(((await db.prepare(`SELECT nm, hq FROM depts WHERE del=0`).all()).results || []).map(x => [x.nm, x])), ENO = new Set(), bad = [], st = [], t = now(), done = [];
     const mx = await db.prepare(`SELECT MAX(CAST(eno AS INTEGER)) AS n FROM hr_emp WHERE eno<>'' AND eno NOT GLOB '*[^0-9]*'`).first(); let nx = mx && mx.n != null ? mx.n + 1 : 0;
     const want = rows.map(x => str(x && x.eno, 20)).filter(Boolean); if (want.length) for (let i = 0; i < want.length; i += 90) { const part = want.slice(i, i + 90); ((await db.prepare(`SELECT eno FROM hr_emp WHERE eno IN (${part.map(() => '?').join(',')})`).bind(...part).all()).results || []).forEach(r => ENO.add(r.eno)); }
-    rows.forEach((x, i) => { x = x || {}; const nm = str(x.nm, 40), dr = DP.get(orgNm(str(x.dept, 40))), jd = str(x.join_d, 10), job = HR_JOB.includes(x.job) ? x.job : 'gen', et = HR_ETYPE.includes(x.etype) && x.etype ? x.etype : 'reg';
-      if (!nm) return bad.push([i, '이름이 없습니다.']); if (!dr) return bad.push([i, `부서 「${str(x.dept, 40)}」를 조직도에서 찾을 수 없습니다.`]); if (!dOk(jd)) return bad.push([i, '입사일은 YYYY-MM-DD로 입력해 주세요.']);
+    rows.forEach((x, i) => { x = x || {}; const nm = str(x.nm, 40), dr = DP.get(orgNm(str(x.dept, 40))), jd = String(x.join_d == null ? '' : x.join_d), job = x.job ? x.job : 'gen', et = x.etype ? x.etype : 'reg';
+      if (!nm) return bad.push([i, '이름이 없습니다.']); if (!dr) return bad.push([i, `부서 「${str(x.dept, 40)}」를 조직도에서 찾을 수 없습니다.`]); if (jd.length !== 10 || !dOk(jd)) return bad.push([i, '입사일은 YYYY-MM-DD로 입력해 주세요.']);   /* W517-08: 뒤에 붙은 글자도 거절 */
+      if (!HR_JOB.includes(job)) return bad.push([i, '직군 값이 맞지 않습니다.']); if (!HR_ETYPE.includes(et) || !et) return bad.push([i, '고용 형태 값이 맞지 않습니다.']);   /* W517-03: 틀린 값은 기본값으로 바꾸지 않고 거절 */
+      { const ex = OLD.get(nm + '|' + dr.nm + '|' + jd), e0 = str(x.eno, 20); if (ex && (!e0 || ex.includes(e0))) return skip.push({ i, nm, eno: e0 || ex[0] }); }
       if (!aclCan(G0, u, 3, { id: '', dept: dr.nm, hq: dr.hq })) return bad.push([i, '이 부서의 입사를 등록할 권한이 없습니다.']);
       let eno = str(x.eno, 20); if (eno) { if (ENO.has(eno)) return bad.push([i, `사번 ${eno}은(는) 이미 쓰고 있습니다.`]); } else { if (!nx) nx = +jd.slice(0, 4) * 1000 + 1; while (ENO.has(String(nx))) nx++; eno = String(nx++); } ENO.add(eno);
       let rank = '', types = []; if (job === 'fc' || job === 'cc') { rank = str(x.rank, 4); if (!CR_RANK[job].includes(rank)) return bad.push([i, '승무원 등급이 맞지 않습니다(운항: CAP · FO, 객실: PUR · CC).']); types = Array.isArray(x.types) ? [...new Set(x.types.map(y => str(y, 6).toUpperCase()).filter(y => /^[A-Z0-9]{2,6}$/.test(y)))].slice(0, 10) : []; if (job === 'fc' && !types.length) return bad.push([i, '운항승무원은 기종 자격이 필요합니다.']); }
@@ -1933,8 +1938,9 @@ async function hrApi(R) {
       if (rank) st.push(db.prepare(`INSERT INTO cr_crew(uid, rnk, types, u) VALUES(?,?,?,?)`).bind(id, rank, JSON.stringify(types), t));
       done.push({ i, nm, eno }); });
     if (bad.length) return J({ ok: false, err: `틀린 줄이 ${bad.length}개 있어 이 묶음은 저장하지 않았습니다.`, bad }, 400);
+    if (!st.length) return J({ ok: true, n: 0, rows: [], skip });
     try { await db.batch(st.concat([bump(db)])); } catch (e) { if (/UNIQUE/i.test(String(e && e.message))) return E('같은 사번이 방금 등록되었습니다. 다시 시도해 주세요.', 409); throw e; }
-    await audit(R, 'hr_joins', `${done.length}명 ${done[0].eno} ~ ${done[done.length - 1].eno}`); return J({ ok: true, n: done.length, rows: done });
+    await audit(R, 'hr_joins', `${done.length}명 ${done[0].eno} ~ ${done[done.length - 1].eno}`); return J({ ok: true, n: done.length, rows: done, skip });
   }
   if (p[1] === 'moves' && !p[2] && m === 'POST') {   // 발령 만들기 — hr 3
     const x = await tgt(str(b.uid, 40)); if (!x || x.del || !aclCan(G0, u, 3, x)) return NF();
@@ -2614,7 +2620,7 @@ async function crewApi(R) {
       const need = jp(pair.need, {}); if (!need[pos]) return bad.push([i, '그 페어링에 없는 자리입니다.']); const fit = crFit(P, pair, pos, C.fill); if (fit) return bad.push([i, fit]); if (CL.has(pair.ym)) return bad.push([i, '마감된 달입니다.']);
       if (CNT[pair.id + '|u|' + P.id]) return bad.push([i, '이미 이 근무에 배정된 사람입니다.']); if ((CNT[pair.id + '|' + pos] || 0) >= need[pos]) return bad.push([i, '그 자리는 이미 찼습니다.']);
       /* W480-04: 호출할 대기 근무는 이 줄이 받아들여질 때만 지움 목록에 넣음(거절된 줄 때문에 기존 대기 근무가 지워지지 않게) */
-      const sb = x.sby ? (EX[P.id] || []).find(r => r.id === x.sby && (r.kind === 'hsb' || r.kind === 'asb')) : null, drop = (DROP[P.id] || []).concat(sb ? [sb] : []);
+      const sb = x.sby ? (EX[P.id] || []).find(r => r.id === x.sby && (r.kind === 'hsb' || r.kind === 'asb') && r.e > pair.s && r.s < pair.e) : null,   /* W516-02: 이 근무와 실제로 겹치는 대기만 해제 */ drop = (DROP[P.id] || []).concat(sb ? [sb] : []);
       const cur = (EX[P.id] || []).filter(r => !drop.includes(r)).concat((NEW[P.id] || []).map(n => n.pair)); if (cur.some(r => r.e > pair.s && r.s < pair.e)) return bad.push([i, '그 시간에 다른 근무 · 휴가가 있습니다.']);
       { const aw = crAwayHit(AW.get(P.id), pair.s, pair.e); if (aw) return bad.push([i, `${P.nm}님은 ${aw.why} 기간입니다.`]); }
       if (P.cap > 0 && pair.kind === 'flt') { const k = P.id + '|' + pair.ym; if (((MF[k] || 0) + pair.ft) / 3600e3 > P.cap + 1e-9) return bad.push([i, `${P.nm}님은 보직자 월 편성 한도 ${P.cap}시간을 넘습니다.`]); MF[k] = (MF[k] || 0) + pair.ft; }

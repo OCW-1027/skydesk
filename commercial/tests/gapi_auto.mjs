@@ -121,6 +121,9 @@ const srvLegs = async () => { const got = []; let after = ''; do { const [, r] =
   await call(CS, 'POST', 'crew/plan', { rows: [{ pair: p4.ids[0], pos: 'CC', uid: V[2] }, { pair: p4.ids[1], pos: 'CC', uid: V[2] }] }); const sbId = sq.prepare(`SELECT id FROM wk_duties WHERE ref=?`).get(p4.ids[0]).id;
   const [s4b, j4b] = await call(CS, 'POST', 'crew/plan', { rows: [{ pair: p4.ids[2], pos: 'CC', uid: V[2], sby: sbId }, { pair: p4.ids[3], pos: 'CC', uid: V[2] }] });
   ck(s4b === 200 && j4b.n === 1 && j4b.bad.length === 1 && n1(`SELECT COUNT(*) n FROM wk_duties WHERE id=? AND st<>'cancel'`, sbId) === 1, 'W480-04 호출 줄이 거절되면 대기 근무는 그대로 · 다른 정상 줄만 저장', [s4b, j4b]);
+  /* W516-02: 이 근무와 겹치지 않는 대기 번호를 보내도 대기 근무는 그대로(겹치는 근무에만 해제) */
+  { const [, p5] = await call(CS, 'POST', 'crew/pairs', { rows: [mk('NX5', 'flt', d1 + 6 * D, d1 + 6 * D + 5 * H)] }); const [s5, j5] = await call(CS, 'POST', 'crew/plan', { rows: [{ pair: p5.ids[0], pos: 'CC', uid: V[2], sby: sbId }] });
+    ck(s5 === 200 && j5.n === 1 && n1(`SELECT COUNT(*) n FROM wk_duties WHERE id=? AND st<>'cancel'`, sbId) === 1, 'W516-02 겹치지 않는 근무에 붙은 대기 번호로는 대기 근무를 지우지 않음', [s5, j5]); }
   /* W480-05: 하루 한도 동시 저장 — 더하기 + 같은 묶음 안 확인 */
   await call(MK, 'POST', 'crew/month', { ym: YM, wcap: 1000 }); setUsed(0); const big = k => [...Array(200)].map((_, i) => mk(`QA${k}-${i}`, 'flt', d0 + 20 * D + i * 6 * H, d0 + 20 * D + i * 6 * H + 4 * H, 'bc'));
   gate(); const R5 = await Promise.all([call(CS, 'POST', 'crew/pairs', { rows: big('A') }), call(CS, 'POST', 'crew/pairs', { rows: big('B') })]);

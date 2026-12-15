@@ -1,7 +1,9 @@
 # 3.29.4: 2026-12 신규 노선(인천 · 제주–마카오, 대구–간사이–괌, 인천–고베) · 지난 · 칭다오 시각 변경 · 기존 저장분 옮기기 · 스케줄에 없는 자사 편 · 공급 동향 신규
 import asyncio,json
+import os
+from pathlib import Path
+URL = os.getenv('SD_URL') or (Path(__file__).resolve().parents[1]/'dist/index.html').as_uri()
 from playwright.async_api import async_playwright
-URL='file:///home/claude/barchart2/dist/index.html'
 JS=r"""
 (()=>{const F=__tw.f(),DB=__tw.DB(),R={};
 const L=genLegs(dnum('2026-11-29')*1440,dnum('2026-12-20')*1440),on=(fn,d)=>L.filter(l=>l.fn===fn&&l.date===d).map(l=>l.from+'-'+l.to+' '+hm(l.dep0,sOff(l.from,l.dep0)));
@@ -23,6 +25,8 @@ async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch();E=[];bad=[]
         pg=await b.new_page(viewport={'width':1500,'height':950});pg.on('pageerror',lambda e:E.append(str(e)))
+        from _shot_fixture import freeze
+        await freeze(pg)
         await pg.add_init_script('window.__SD_NOLOGIN__=true');await pg.goto(URL,wait_until='domcontentloaded');await pg.wait_for_function('window.__tw&&document.body',timeout=60000);await pg.wait_for_timeout(1500)
         R=await pg.evaluate(JS);print(json.dumps(R,ensure_ascii=False))
         if R['mfm']!=[[],['ICN-MFM 0650'],['MFM-ICN 2130'],['MFM-ICN 2020'],['CJU-MFM 1805'],['CJU-MFM 1635'],['MFM-CJU 1130']]:bad.append('mfm')
@@ -56,7 +60,14 @@ async def main():
         # 홈 알림(실시간 켜짐일 때)
         h=await pg.evaluate("(()=>{const c=__tw.DB().live.cfg||{};return typeof c})()")
         # 공급 동향: 앞 기간에 없던 노선은 편수가 적어도 신규
-        await pg.evaluate("go('sup')");await pg.wait_for_timeout(1500)
+        await pg.evaluate("""()=>{
+          const F=__tw.f(),S=F.MSUP(),days=['2026-11-30','2026-12-01'];
+          Object.assign(S,{idx:{days},at:Date.now(),sm:'live',cmp:'prev',days:'c',from:days[1],to:days[1]});
+          for(const d of days) S.c[d]={at:Date.now(),o:{regs:{},src:{'ICN|D':{
+            [d===days[0]?'TW|NRT':'TW|MFM']:[1,0,{'738':1},{}]}}}};
+          go('sup');F.supRender();
+        }""")
+        await pg.locator('#spChg').wait_for()
         s=await pg.evaluate("[...document.querySelectorAll('#spChg tr')].filter(r=>/신규/.test(r.innerText)).map(r=>r.innerText.replace(/\\s+/g,' '))")
         print('sup new',s[:6])
         if not any('ICN-MFM' in x and '12-01~' in x for x in s):bad.append('sup new MFM')

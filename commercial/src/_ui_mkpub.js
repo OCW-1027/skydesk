@@ -37,7 +37,7 @@ async function mkpXlsx(buf){const u=new Uint8Array(buf),dv=new DataView(buf);let
   const reRow=/<row\b[^>]*>([\s\S]*?)<\/row>/g,reC=/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;let m;
   while((m=reRow.exec(sh))){const r=[];let c;reC.lastIndex=0;while((c=reC.exec(m[1]))){const at=c[1],ref=(/r="([A-Z]+)\d*"/.exec(at)||[])[1],t=(/t="(\w+)"/.exec(at)||[])[1],body=c[2]||'';
       let v=(/<v>([\s\S]*?)<\/v>/.exec(body)||[])[1];if(t==='s')v=ss[+v];else if(t==='inlineStr')v=(body.match(/<t[^>]*>([\s\S]*?)<\/t>/g)||[]).map(x=>x.replace(/<[^>]+>/g,'')).join('');
-      if(v==null)v='';v=String(v).replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'");
+      if(v==null)v='';v=String(v).replace(/&#x([0-9a-f]+);/gi,(_,h)=>String.fromCodePoint(parseInt(h,16))).replace(/&#(\d+);/g,(_,d)=>String.fromCodePoint(+d)).replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'");
       const ci=ref?colN(ref):r.length;while(r.length<ci)r.push('');r[ci]=v;}
     if(r.some(x=>String(x).trim()!==''))rows.push(r.map(x=>String(x)));}
   return rows;}

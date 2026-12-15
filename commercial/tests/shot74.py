@@ -2,6 +2,10 @@
 #  수정: S6-01 분할 원 단위 합계 · S6-02 월 파일 완결성 · S6-04 합쳐 보기 좌석 재계산 · S6-06 실측 줄 상한 표시 · S6-07 찾기 카드 범위 · S6-10 기번 수집 재시도 · S6-12 빠진 날짜 로딩 반복
 #  의도 고정(코드 유지 · 문서 정정): S6-03 좌석 배치는 기번 기준 · S6-05 화물기 대체 비율은 공항 × 구분 단위 · S6-09 가중치 합 기준 · S6-11 소형기 평균은 화물 운항 항공사 포함
 import asyncio,json,os
+import os
+if os.getenv('SD_EXTERNAL') != '1':
+    print('SKIP: 외부 자료 필요 — 건너뜀')
+    raise SystemExit(0)
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__))
 URL=os.environ.get('SD_URL') or 'file://'+os.path.abspath(os.path.join(HERE,'..','dist','index.html'))

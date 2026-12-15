@@ -36,7 +36,8 @@ async def main():
           if(document.documentElement.scrollWidth>innerWidth+1)out.push({k:'가로 넘침',t:document.documentElement.scrollWidth+'>'+innerWidth,at:''});
           /* 3.51.5(사장님 12/15 승무원 명부 「수정」 단추가 오른쪽에서 잘림): 화면 밖으로 나가 잘린 요소 — 부모는 화면 안인데 자기는 오른쪽으로 넘침 */
           const W=innerWidth;let k=0;for(const e of document.querySelectorAll('section.page:not([hidden]) *, dialog[open] *, .mgdlg:not([hidden]) *')){if(k>=6)break;const r=e.getBoundingClientRect();if(r.width<4||r.height<4||r.left>=W)continue;const pr=e.parentElement&&e.parentElement.getBoundingClientRect();
-            if(r.right>W+2&&pr&&pr.right<=W+2&&getComputedStyle(e).position!=='fixed'&&!e.closest('.gantt,.bc,canvas,svg')){k++;out.push({k:'잘림',t:(e.tagName+'.'+(e.className||'').toString().split(' ')[0]+' '+nm(e)).slice(0,40),at:where(e)+' '+Math.round(r.right)+'>'+W});}}
+            const scr=x=>{for(let a=x.parentElement;a&&a!==document.body;a=a.parentElement){const ox=getComputedStyle(a).overflowX;if(ox==='auto'||ox==='scroll')return true;}return false;};   /* 가로 이동 상자 안(의도된 가로 이동)은 제외 */
+            if(r.right>W+2&&pr&&pr.right<=W+2&&getComputedStyle(e).position!=='fixed'&&!e.closest('.gantt,.bc,canvas,svg')&&!scr(e)){k++;out.push({k:'잘림',t:(e.tagName+'.'+(e.className||'').toString().split(' ')[0]+' '+nm(e)).slice(0,40),at:where(e)+' '+Math.round(r.right)+'>'+W});}}
           return out;}"""
         RES={};LAY={}
         async def scan(pg,tag):
@@ -88,7 +89,7 @@ async def main():
                         await jc(A,f'[data-ac="sys"][data-v="{v}"]');await A.wait_for_timeout(1500);await scan(A,dv+' 권한 '+v)
                 except Exception as e: err('acl',str(e)[:100])
                 try:   # W515-06: 메신저 조직도 → 내 계정 · 연락처
-                    await A.evaluate("go('msg')");await A.wait_for_timeout(2500);await A.evaluate("(document.querySelector('[data-mg=\"org\"],[data-v=\"org\"]')||{click(){}}).click()");await A.wait_for_timeout(1500);await scan(A,dv+' 메신저 조직도')
+                    await A.evaluate("go('msg')");await A.wait_for_timeout(2500);await jc(A,'#mgBox [data-act="org"]');await A.wait_for_selector('#gMo',state='attached',timeout=15000);await A.wait_for_timeout(800);await scan(A,dv+' 메신저 조직도');await A.keyboard.press('Escape');await A.wait_for_timeout(500);await A.evaluate("(()=>{const d=document.getElementById('mgDlg');if(d&&!d.hidden){const x=d.querySelector('[data-x],.mgx,[aria-label=\"닫기\"]');x&&x.click();}})()")   # W516-04: 실제 조직도 단추 · 연락처 칸이 열려야 검사
                 except Exception as e: err('msg',str(e)[:100])
                 try:
                     for bx in ('reg','done','mine','apv'):

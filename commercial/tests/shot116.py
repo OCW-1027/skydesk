@@ -1,5 +1,9 @@
 # 3.43.1: 휴대폰 — 그래프 풍선이 스크롤 · 다른 곳 누르기로 닫힘(공급 동향 일별 그래프 · 시장 분석 공통 .tipbox)
 import asyncio,re,os
+import os
+if os.getenv('SD_EXTERNAL') != '1':
+    print('SKIP: 외부 자료 필요 — 건너뜀')
+    raise SystemExit(0)
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__))
 URL=os.environ.get('SD_URL') or 'file://'+os.path.abspath(os.path.join(HERE,'..','dist','index.html'))

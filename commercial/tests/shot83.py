@@ -24,11 +24,14 @@ async def main():
             print(('ok   ' if c else 'FAIL ')+m+('' if c or x is None else ' '+json.dumps(x,ensure_ascii=False)))
             if not c:bad.append(m)
         pg=await b.new_page(viewport={'width':1500,'height':950});pg.on('pageerror',lambda e:E.append(str(e)))
+        from _shot_fixture import freeze
+        await freeze(pg, market=True)
         await pg.route(re.compile(r'https://fonts\\.(googleapis|gstatic)\\.com/.*'),lambda r:r.abort())
         await pg.add_init_script('window.__SD_NOLOGIN__=true');await pg.goto(URL,wait_until='domcontentloaded');await pg.wait_for_function("window.__tw&&document.body&&typeof DB!=='undefined'&&!!DB&&Array.isArray(DB.tails)",timeout=90000)
         await pg.evaluate("go('sup')");await pg.wait_for_function(IDLE,timeout=240000);await pg.wait_for_timeout(500);await pg.wait_for_function(IDLE,timeout=240000);await pg.evaluate(PREP)
 
         common=r"""const F=__tw.f(),M=F.MK(),S=F.MSUP(),o={},n={i:0,si:0};window.__f0=window.__f0||window.fetch;const res=(st,b)=>Promise.resolve({ok:st===200,status:st,text:async()=>st===200?JSON.stringify(b):''});
+          Object.assign(S,{sm:'live',days:'c',from:'2026-12-08',to:'2026-12-08'});
           const full=m=>{const k=new Date(Date.UTC(+m.slice(0,4),+m.slice(5,7),0)).getUTCDate(),d={};for(let i=1;i<=k;i++)d[m+'-'+String(i).padStart(2,'0')]={'ICN|D':{'KE|NRT':[2,300]}};return d;};
           const mon=m=>({upd:'t',month:m,days:[m+'-01'],src:{'ICN|D':{'KE|NRT':[4,0,{'388':4},{HL7611:4},2]}},regs:{HL7611:['KE','388']}});
           const X={supa:'ok',supaIdx:'ok',list:'ok'};

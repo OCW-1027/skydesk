@@ -24,7 +24,8 @@ JS=r"""(async()=>{const F=__tw.f(),D=__tw.DB(),U=D.ui,o={};const sl=ms=>new Prom
   {let n=0,v=0,rot=0;for(const t of D.tails)for(const h of [3,10,17,30,44])for(const H of [4,8,16]){const s=d0+h*60,R=F.aogCalc(t.id,s,s+H*60);for(const x of R.P[0].rows){if(x.act!=='swap')continue;n++;if(x.rot)rot++;if(!F.aogTyOk(D.tails.find(z=>z.id===x.to),x.l))v++;}}
    const R=F.aogCalc('HL8770',d0,d0+1440);o.s2all={n,v,rot};}
   /* S25-03 */
-  {const s=d0+6*60;F.openAog({tid:'HL8500',s,e:s+480});await sl(80);const A=F.AOGS(),s0=A.s,tm=document.getElementById('aogTm');
+  {const s=d0+6*60;const tid=D.tails.find(t=>[s,s-15].every(z=>F.aogTargets(t.id,z,z+480).xs.length)).id;
+   F.openAog({tid,s,e:s+480});await sl(80);const A=F.AOGS(),s0=A.s,tm=document.getElementById('aogTm');
    tm.value='06:75';tm.dispatchEvent(new Event('change',{bubbles:true}));await sl(120);
    const er=document.getElementById('aogErr'),bt=[...document.querySelectorAll('#aogBox [data-aogap]')];
    o.s3={bad:tm.classList.contains('bad'),err:!!er&&!er.hidden&&/00:00/.test(er.textContent),dis:bt.length>0&&bt.every(b=>b.disabled),keep:A.s===s0,val:tm.value};
@@ -39,6 +40,8 @@ async def main():
             print(('ok   ' if c else 'FAIL ')+m+('' if c or x is None else ' '+json.dumps(x,ensure_ascii=False)))
             if not c:bad.append(m)
         pg=await b.new_page(viewport={'width':1500,'height':1000});pg.on('pageerror',lambda e:E.append(str(e)))
+        from _shot_fixture import freeze
+        await freeze(pg)
         await pg.route(re.compile(r'https://fonts\.(googleapis|gstatic)\.com/.*'),lambda r:r.abort())
         await pg.add_init_script('window.__SD_NOLOGIN__=true');await pg.goto(URL,wait_until='domcontentloaded');await pg.wait_for_function("window.__tw&&typeof DB!=='undefined'&&!!DB&&Array.isArray(DB.tails)",timeout=180000)
         o=await pg.evaluate(JS);print(json.dumps(o,ensure_ascii=False)[:1200])

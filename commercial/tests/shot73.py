@@ -1,5 +1,9 @@
 # 3.30.3: 항공포털 일자별 실적 → 시장 분석 월 자동 이어 붙이기(다 찬 달만) · 아시아나 → 대한항공 합쳐 보기 · 옛 OZ 기체 좌석(기번)
 import asyncio,json
+import os
+if os.getenv('SD_EXTERNAL') != '1':
+    print('SKIP: 외부 자료 필요 — 건너뜀')
+    raise SystemExit(0)
 from playwright.async_api import async_playwright
 import os
 HERE=os.path.dirname(os.path.abspath(__file__))
