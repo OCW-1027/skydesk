@@ -62,8 +62,9 @@ function cwMy(el){$('cwTtl').textContent='내 스케줄';const M=CW.my||{rows:[]
 function cwGive(el){const x=(CW.my&&CW.my.rows||[]).find(r=>r.id===CW.give);$('cwTtl').textContent='근무 교환';if(!x){CW.view='my';return cwMy(el);}const me=(GS.users||[]).find(u=>u.id===cwMe())||{},q=(CW.gq||'').trim();
   if(!CW.mates||CW.mq!==q){CW.mq=q;const k=++CW.mseq;gApi('GET','crew/mates'+(q?'?q='+gE(q):'')).then(r=>{if(k!==CW.mseq)return;CW.mates=r.ok?r.rows:[];if(CW.view==='give')cwGive($('cwMain'));});}
   const U=(CW.mates||[]).filter(u=>!q||(u.nm||'').includes(q)).slice(0,40);   // W510-11: 서버의 승무원 명부(같은 직군 · 같은 본부) 기준
-  el.innerHTML=`<div class="cwform"><section class="mysec"><h4>양도할 근무</h4><p><b>${esc(x.code)}</b> · ${cwDay(x.s)} ${cwHm(x.s)} ~ ${cwHm(x.e)} · ${CW_POS[x.me.pos]||x.me.pos}</p>${x.legs&&x.legs.length?`<p class="cwlegs">${cwLegs(x)}</p>`:''}</section>
+  el.innerHTML=`<div class="cwform"><section class="mysec"><h4>${CW.gth?'내 근무(맞바꿀 근무)':'양도할 근무'}</h4><p><b>${esc(x.code)}</b> · ${cwDay(x.s)} ${cwHm(x.s)} ~ ${cwHm(x.e)} · ${CW_POS[x.me.pos]||x.me.pos}</p>${x.legs&&x.legs.length?`<p class="cwlegs">${cwLegs(x)}</p>`:''}</section>
     <section class="mysec"><h4>받을 승무원(같은 본부 · 같은 직군)</h4><input class="cwq" id="cwGq" placeholder="승무원 이름 검색" value="${esc(CW.gq||'')}"><div class="wkchips cwppl">${U.map(u=>`<button class="wkpick sm" data-cw="gto" data-v="${esc(u.id)}" aria-pressed="${CW.gto===u.id}">${esc(u.nm)}</button>`).join('')||'<p class="msg">검색 결과가 없습니다.</p>'}</div></section>
+    ${cwGiveTheirs(x)}
     <section class="mysec"><h4>사유</h4><input id="cwGw" maxlength="120" placeholder="예: 가족 행사" value="${esc(CW.gw||'')}"></section>
     <p class="msg">상대가 수락하면 스케줄 담당이 규정을 다시 점검해 승인합니다. 승인 전까지는 내 근무 그대로입니다.</p><p class="msg apwarn" id="cwGm"></p>
     <div class="ctacts"><button class="btn" data-cw="v" data-v="my">취소</button><button class="btn pri" data-cw="gsend">요청</button></div></div>`;}
@@ -132,8 +133,8 @@ function cwPl(el){$('cwTtl').textContent='페어링';if(cwCan('plan'))$('cwBar')
   el.innerHTML=`${cwRange()}<div class="wkchips">${chip(0,'전체')}${chip(1,'미배정 있음')}${CW.dayI!=null?`<button class="wkpick sm" data-cw="dayall" aria-pressed="true">${cwDay(CW.d0+CW.dayI*cwDy)}만 ✕</button>`:''}</div>${rows||'<p class="msg">해당하는 페어링이 없습니다.</p>'}`;}
 /* ── 페어링 상세: 자리 · 배정 · 배정 후보 ── */
 function cwPd(el){const RO=CW.back==='pb',p0=(CW.pairs||[]).find(x=>x.id===CW.sel),p=p0&&RO?Object.assign({},p0,{crew:(p0.crew||[]).filter(c=>c.st==='pub'||c.st==='done')}):p0;   /* W473-03: 확정 스케줄에서 들어오면 조회 전용 · 확정 배정만 */
-  $('cwTtl').textContent=p?`페어링 ${p.code}`:'페어링';$('cwBar').innerHTML=`<button class="btn sm" data-cw="v" data-v="${CW.back||'pl'}">목록</button>${p&&!RO&&cwCan('plan')&&p.st==='open'?`<button class="btn sm warn" data-cw="pdel">페어링 삭제(결항)</button>`:''}`;
-  if(!p){el.innerHTML='<div class="gwempty"><p>페어링을 찾을 수 없습니다.</p></div>';return;}const F=cwFill(p),plan=cwCan('plan')&&!RO;
+  $('cwTtl').textContent=p?`페어링 ${p.code}`:'페어링';$('cwBar').innerHTML=`<button class="btn sm" data-cw="v" data-v="${CW.back||'pl'}">목록</button>${p&&!RO&&cwCan('plan')&&p.st==='open'?`<button class="btn sm" data-cw="pedit">페어링 수정</button><button class="btn sm warn" data-cw="pdel">페어링 삭제(결항)</button>`:''}`;
+  if(!p){el.innerHTML='<div class="gwempty"><p>페어링을 찾을 수 없습니다.</p></div>';return;}if(CW.ped&&CW.ped.id===p.id&&!RO)return cwPed(el,p);const F=cwFill(p),plan=cwCan('plan')&&!RO;
   const seat=k=>{const on=(p.crew||[]).filter(c=>c.pos===k&&c.st!=='cancel'),em=Math.max(0,p.need[k]-on.length);
     return `<div class="cwpos"><h5>${CW_POS[k]} <small>${on.length}/${p.need[k]}</small></h5>${on.map(c=>`<div class="cwas"><b>${esc(c.nm)}</b>${cwPill(c.st)}${c.st!=='plan'?(c.ack?'<span class="gwpill cw-ok">스케줄 확인</span>':'<span class="gwpill cw-un">미확인</span>'):''}${c.ovr?`<span class="gwpill cw-ovr" title="${esc(c.ovr)}">규정 예외</span>`:''}${plan&&c.st!=='done'?`<button class="btn sm" data-cw="un" data-id="${esc(c.id)}" data-st="${c.st}">배정 해제</button>`:''}</div>`).join('')}
       ${[...Array(em)].map(()=>`<div class="cwas empty"><span>미배정</span>${plan?`<button class="btn sm${CW.pos===k?' pri':''}" data-cw="cand" data-v="${k}">배정 후보 보기</button>`:''}</div>`).join('')}</div>`;};
@@ -200,9 +201,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-cw]'
   if(k==='pair'){CW.back=['bd','pb'].includes(CW.view)?CW.view:'pl';CW.sel=id;CW.cand=null;CW.pos='';CW.view='pd';cwSide();cwDraw();return;}
   if(k==='ack'||k==='ackall'){const ids=k==='ack'?[id]:(CW.my.rows||[]).filter(x=>x.me.st!=='plan'&&!x.me.ack).map(x=>x.me.id);let n=0,err='';for(let i=0;i<ids.length;i+=90){const r=await gApi('POST','crew/ack',{ids:ids.slice(i,i+90)});if(!r.ok){err=r.err||'처리하지 못했습니다.';break;}n+=r.n;}   /* W472-08: 90건씩 나눠 보내고 건수 대조 */
     if(err||n<ids.length){noticeMsg(`${ids.length}건 가운데 ${n}건만 스케줄 확인되었습니다. ${err||'다시 눌러 주세요.'}`,1);cwLoad();return;}noticeMsg(`스케줄 확인되었습니다(${n}건).`);cwLoad();return;}
-  if(k==='give'){CW.give=id;CW.gto='';CW.gq='';CW.gw='';CW.mates=null;CW.mq=null;CW.view='give';cwGive($('cwMain'));return;}
-  if(k==='gto'){CW.gto=CW.gto===v?'':v;cwGive($('cwMain'));return;}
-  if(k==='gsend'){const x=(CW.my.rows||[]).find(r=>r.id===CW.give);if(!CW.gto){$('cwGm').textContent='받을 사람을 선택해 주세요.';return;}const r=await gApi('POST','crew/swaps',{mine:x.me.id,to:CW.gto,why:CW.gw||''});
+  if(k==='give'){CW.give=id;CW.gto='';CW.gth='';CW.gtd=null;CW.gq='';CW.gw='';CW.mates=null;CW.mq=null;CW.view='give';cwGive($('cwMain'));return;}
+  if(k==='gto'){CW.gto=CW.gto===v?'':v;CW.gth='';CW.gtd=null;cwGive($('cwMain'));return;}if(k==='gth'){CW.gth=CW.gth===v?'':v;cwGive($('cwMain'));return;}
+  if(k==='gsend'){const x=(CW.my.rows||[]).find(r=>r.id===CW.give);if(!CW.gto){$('cwGm').textContent='받을 사람을 선택해 주세요.';return;}const r=await gApi('POST','crew/swaps',Object.assign({mine:x.me.id,to:CW.gto,why:CW.gw||''},CW.gth?{theirs:CW.gth}:{}));
     if(!r.ok){$('cwGm').textContent=(r.err||'요청하지 못했습니다.')+(r.findings?' '+Object.values(r.findings).flat().filter(f=>f.sev==='v').map(f=>f.msg).join(' / '):'');return;}noticeMsg('근무 교환을 보냈습니다. 상대가 수락하면 스케줄 담당이 승인합니다.');CW.view='sw';cwLoad();return;}
   if(['swacc','swdec','swcan'].includes(k)){const a={swacc:'accept',swdec:'decline',swcan:'cancel'}[k];if(k!=='swacc'&&!await ask(k==='swdec'?'이 근무 교환 요청을 거절하시겠습니까?':'보낸 근무 교환 요청을 취소하시겠습니까?'))return;const r=await gApi('POST',`crew/swaps/${id}/${a}`,{});if(!r.ok){noticeMsg(r.err||'처리하지 못했습니다.',1);return;}cwLoad();return;}
   if(k==='swrej'){if(!await ask('이 근무 교환 요청을 반려하시겠습니까? 두 사람에게 알림이 갑니다.'))return;const r=await gApi('POST',`crew/swaps/${id}/rej`,{});if(!r.ok){noticeMsg(r.err||'처리하지 못했습니다.',1);return;}cwLoad();return;}
@@ -214,6 +215,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-cw]'
     const r=await gApi('POST','crew/assign',body);if(!r.ok){if(r.findings||r.cap)return cwForce(v,r);const m=$('cwPm');if(m)m.textContent=r.err||'배정하지 못했습니다.';return;}
     noticeMsg(r.forced?'규정 예외로 배정했습니다(사유 기록).':(r.warn&&r.warn.length?`배정했습니다. 확인 사항 ${r.warn.length}건이 있습니다.`:'배정했습니다. 「스케줄 확정」 전까지 본인에게는 보이지 않습니다.'));CW.cand=null;CW.pos='';CW.view='pd';cwLoad();return;}
   if(k==='fx'){const box=$('cwForce');if(box)box.innerHTML='';return;}
+  if(k==='pedit'){const p=(CW.pairs||[]).find(x=>x.id===CW.sel);if(p){CW.ped={id:p.id,bad:null};cwDraw();}return;}if(k==='pedx'){CW.ped=null;cwDraw();return;}if(k==='pedsave'){cwPedSave(0);return;}if(k==='pedforce'){cwPedSave(1);return;}
   if(k==='actopen'){cwActLoad(CW.sel);return;}if(k==='actsave'){cwActSave();return;}if(k==='actplan'){const p=(CW.pairs||[]).find(x=>x.id===CW.sel);if(!p)return;const set=(k2,ms)=>{const e=document.querySelector(`#cwMain [data-at="${k2}"]`);if(e)e.value=cwDtl(ms);};set('as',p.s);set('ae',p.e);(p.legs||[]).forEach((l,i)=>{set('o'+i,l.dep);set('i'+i,l.arr);});return;}
   if(k==='un'){if(!await ask(b.dataset.st==='pub'?'확정된 배정을 해제하면 본인에게 취소 알림이 갑니다. 배정 해제하시겠습니까?':'이 배정을 해제하시겠습니까?'))return;const r=await gApi('POST','crew/unassign',{id});if(!r.ok){noticeMsg(r.err||'배정 해제하지 못했습니다.',1);return;}cwLoad();return;}
   if(k==='pdel'){if(CW.view!=='pd')return;const p=(CW.pairs||[]).find(x=>x.id===CW.sel);if(!p)return;const n=(p.crew||[]).filter(c=>c.st!=='cancel').length;if(!await ask(n?`배정된 ${n}명의 근무도 함께 취소됩니다(확정된 사람에게 알림). 이 페어링을 삭제하시겠습니까?`:'이 페어링을 삭제하시겠습니까?'))return;
@@ -236,3 +238,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-cw]'
 
 /* W473-08: 화면 너비가 700px 경계를 넘으면 바로 다시 그림(휴대폰 = 3일) */
 (()=>{let nw=innerWidth<700,tm=0;addEventListener('resize',()=>{clearTimeout(tm);tm=setTimeout(()=>{const n=innerWidth<700;if(n===nw)return;nw=n;const pg=$('pCrw');if(!pg||pg.hidden||!CW.d0)return;CW.days=n?3:Math.max(CW.days,7);if(['bd','pb','pl','ck'].includes(CW.view))cwLoad();},150);});})();
+
+/* 3.58.0 맞교대: 받을 사람을 고르면 그 사람의 확정 근무(내 근무 앞뒤 7일)를 보여 주고, 고르면 서로 바꾸기 — 안 고르면 넘겨주기(양도) */
+function cwGiveTheirs(x){if(!CW.gto)return '';const D=CW.gtd;
+  if(!D||D.uid!==CW.gto){const uid=CW.gto,k=++CW.mseq;CW.gtd={uid,rows:null};gApi('GET',`crew/mates/${encodeURIComponent(uid)}/duties?from=${x.s-7*cwDy}&to=${x.e+7*cwDy}`).then(r=>{if(!CW.gtd||CW.gtd.uid!==uid)return;CW.gtd.rows=r.ok?r.rows:[];if(CW.view==='give')cwGive($('cwMain'));});return '<section class="mysec"><h4>맞바꿀 상대 근무(선택)</h4><p class="msg">불러오는 중…</p></section>';}
+  const R=D.rows||[];return `<section class="mysec"><h4>맞바꿀 상대 근무(선택) <small class="msg">고르지 않으면 넘겨주기(양도)</small></h4>${R.length?`<div class="cwths">${R.map(r=>`<button class="wkpick sm cwth" data-cw="gth" data-v="${esc(r.id)}" aria-pressed="${CW.gth===r.id}"><b>${esc(r.code)}</b> <span class="nw">${cwDay(r.s)} ${cwHm(r.s)} ~ ${cwHm(r.e)}</span> <small>${esc(CW_POS[r.pos]||r.pos||'')}</small></button>`).join('')}</div>`:'<p class="msg">이 기간에 그 사람의 확정 근무가 없습니다. 넘겨주기만 할 수 있습니다.</p>'}</section>`;}

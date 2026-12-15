@@ -102,7 +102,10 @@ sq.prepare(`UPDATE apv_forms SET spec=json_remove(json_remove(spec, '$.recvDef')
   sq.prepare(`UPDATE users SET hq='객실본부' WHERE id IN (?, ?)`).run(sp.id, c9.id); sq.prepare(`UPDATE users SET dept='객실서비스팀' WHERE id=?`).run(c9.id);
   sq.prepare(`INSERT INTO hr_emp(uid, eno, job, st, u) VALUES(?, 'R0092', 'gen', 'on', 1) ON CONFLICT(uid) DO UPDATE SET job='gen'`).run(sp.id); sq.prepare(`INSERT INTO hr_emp(uid, eno, job, st, u) VALUES(?, 'R0093', 'cc', 'on', 1) ON CONFLICT(uid) DO UPDATE SET job='cc', st='on'`).run(c9.id);
   [st, j] = await call(EV, 'GET', 'crew/mates'); const M = (j.rows || []).map(x => x.id);
-  ck(st === 200 && M.includes(c9.id) && !M.includes(sp.id) && !M.includes(EV.id), 'W510-11 근무 양도 상대 = 같은 본부의 실제 객실승무원(부서명과 관계없이) · 지원직 제외', { st, n: M.length, c9: M.includes(c9.id), sp: M.includes(sp.id) }); }
+  ck(st === 200 && M.includes(c9.id) && !M.includes(sp.id) && !M.includes(EV.id), 'W510-11 근무 양도 상대 = 같은 본부의 실제 객실승무원(부서명과 관계없이) · 지원직 제외', { st, n: M.length, c9: M.includes(c9.id), sp: M.includes(sp.id) });
+  { const T0 = Date.now() + 3 * 864e5; sq.prepare(`INSERT INTO wk_duties(id, uid, kind, s, e, ft, legs, src, ref, st, ym, note, pos, t, u) VALUES('mt1', ?, 'flt', ?, ?, 0, '', 'crew', 'px1', 'pub', '2027-01', 'MT-1', 'CC', 1, 1), ('mt2', ?, 'flt', ?, ?, 0, '', 'crew', 'px2', 'plan', '2027-01', 'MT-2', 'CC', 1, 1)`).run(c9.id, T0, T0 + 5 * 3600e3, c9.id, T0 + 864e5, T0 + 864e5 + 5 * 3600e3);
+    const [d1, jd] = await call(EV, 'GET', `crew/mates/${c9.id}/duties?from=${Date.now()}&to=${Date.now() + 10 * 864e5}`), [d2] = await call(EV, 'GET', `crew/mates/${sp.id}/duties`);
+    ck(d1 === 200 && jd.rows.length === 1 && jd.rows[0].code === 'MT-1' && d2 === 404, '3.58.0 맞교대 상대 근무: 같은 직군 · 본부 동료의 확정 근무만(작성 중 제외) · 지원직은 404', [d1, jd.rows, d2]); } }
 /* W510-03 · 04: 판 25 → 26 이전 */
 { sq.prepare(`DELETE FROM depts WHERE nm IN ('객실승무3팀', '객실본부')`).run(); sq.prepare(`UPDATE meta SET v='25' WHERE k='ver'`).run(); T.G.ok = 0; T.G.wait = 0; await get('crew/people');
   const dp = sq.prepare(`SELECT del FROM depts WHERE nm='객실승무3팀'`).get(), orph = n1(`SELECT COUNT(*) n FROM users u WHERE u.demo=2 AND u.del=0 AND u.dept<>'' AND NOT EXISTS (SELECT 1 FROM depts d WHERE d.nm=u.dept AND d.del=0)`);

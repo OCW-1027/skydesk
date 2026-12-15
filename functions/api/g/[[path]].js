@@ -2425,6 +2425,14 @@ async function crewApi(R) {
   /* ── 승무원 명부: 등급 · 기종 ── */
   if (p[1] === 'people' && m === 'GET') { const AWp = top >= 2 ? await crAway(db, null, await coTz(db)) : new Map(), lim = t - 40 * 864e5; return J({ ok: true, rows: (await crPeople(db)).filter(x => aclCan(GC, u, x.id === u.id ? 1 : 2, x)).map(x => { const o = crP(x), A = (AWp.get(x.id) || []).filter(a => a.e > lim); if (A.length) o.away = A.map(a => [a.s, a.e, a.why]); return o; }) }); }   // 3.49.0: 근무할 수 없는 기간(인사 변동) · 보직자 한도
   /* 3.49.0 인사 변동과 겹친 근무: 입사 전 · 휴직 · 퇴직 · 정직 기간에 남아 있는 작성 중 · 확정 배정(앞으로의 근무만) — 편성 필요 화면에서 교체 */
+  /* 3.58.0 맞교대 상대 근무: 같은 직군 · 같은 본부 동료의 확정된 앞으로의 근무(내 근무 앞뒤 기간) */
+  if (p[1] === 'mates' && p[2] && p[3] === 'duties' && m === 'GET') {
+    const me = await db.prepare(`SELECT e.job, x.dept, x.hq FROM hr_emp e JOIN users x ON x.id=e.uid WHERE e.uid=?`).bind(u.id).first(), o = await db.prepare(`SELECT e.job, x.dept, x.hq FROM hr_emp e JOIN users x ON x.id=e.uid AND x.del=0 WHERE e.uid=? AND e.st='on'`).bind(p[2]).first();
+    if (!me || !o || p[2] === u.id || !['fc', 'cc'].includes(me.job) || o.job !== me.job || (me.hq ? o.hq !== me.hq : o.dept !== me.dept)) return NF();
+    const lo = Math.max(t, Math.floor(Number(q.get('from')) || t)), hi = Math.min(lo + 40 * 864e5, Math.floor(Number(q.get('to')) || lo + 14 * 864e5));
+    const rows = (await db.prepare(`SELECT id, note, s, e, pos, kind FROM wk_duties WHERE uid=? AND src='crew' AND ref<>'' AND st='pub' AND s>=? AND s<? ORDER BY s LIMIT 60`).bind(p[2], lo, hi).all()).results || [];
+    return J({ ok: true, rows: rows.map(r => ({ id: r.id, code: r.note, s: r.s, e: r.e, pos: r.pos, kind: r.kind })) });
+  }
   if (p[1] === 'mates' && m === 'GET') {   // W510-11: 근무 양도 상대 — 나와 같은 직군(운항 · 객실) 승무원 명부 가운데 같은 본부(본부가 없으면 같은 부서), 로그인할 수 있는 사람만
     const me = await db.prepare(`SELECT e.job, x.dept, x.hq FROM hr_emp e JOIN users x ON x.id=e.uid WHERE e.uid=?`).bind(u.id).first(); if (!me || !['fc', 'cc'].includes(me.job)) return J({ ok: true, rows: [] });
     const qq = str(q.get('q'), 20), scope = me.hq ? `x.hq=?` : `x.dept=?`;

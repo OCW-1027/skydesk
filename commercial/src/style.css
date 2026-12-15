@@ -3051,3 +3051,5 @@ input.gwq[type=search]:focus{border-color:var(--accent);outline:none;box-shadow:
 /* 3.56.0 수신 · 참조 */
 .rqppl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.rqppl .appl small{color:#64748b;margin-left:2px}
 .rqdd summary{cursor:pointer;font-size:13px;color:#334155;padding:6px 10px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;list-style:none;overflow-wrap:anywhere}.rqdd summary::-webkit-details-marker{display:none}.rqdd summary::after{content:' ▾';color:#64748b}.rqdd[open] summary::after{content:' ▴'}.rqdd .wkchips{margin-top:6px;max-height:220px;overflow:auto}
+.cwths{display:flex;flex-wrap:wrap;gap:6px}.cwth{white-space:normal;text-align:left}.cwth .nw{white-space:nowrap}
+.cwbad{border:1px solid #fecaca;background:#fff7f7;border-radius:10px;padding:10px 12px;margin:8px 0}.cwbad h5{margin:0 0 6px;color:#9f1239}.cwbad ul{margin:0 0 8px;padding-left:18px;font-size:13px}
