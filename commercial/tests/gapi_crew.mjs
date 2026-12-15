@@ -206,4 +206,20 @@ ck(n1(`SELECT COUNT(*) n FROM wk_duties WHERE src='crew' AND ref<>'' AND ym IS N
 /* 3.52.1 규정 값 설정(auto): 범위 밖 · 모르는 칸 거절, 저장하면 GET에 보이고 다른 묶음(rules · fill)은 그대로 */
 { const [a1] = await call(MK, 'POST', 'crew/cfg', { auto: { minOff: 99 } }), [a2] = await call(MK, 'POST', 'crew/cfg', { auto: { hack: 1 } }), [a3] = await call(MK, 'POST', 'crew/cfg', { auto: { minOff: 9, showUp: { dom: 90 }, reserve: 0.2 } }), [, g] = await call(MK, 'GET', 'crew/cfg');
   ck(a1 === 400 && a2 === 400 && a3 === 200 && g.set.auto.minOff === 9 && g.set.auto.showUp.dom === 90 && g.set.auto.reserve === 0.2, '규정 값 설정: 범위 밖 · 모르는 칸 거절, 저장 후 조회', [a1, a2, a3, g.set && g.set.auto]); }
+/* 3.54.0 확정 후 변경 · 처음 확정본과 비교 · 확인 요청 */
+{ const p1 = await mkPair(flt('CG1', 50, 9, 15)), p2 = await mkPair(flt('CG2', 52, 9, 15)), YMc = new Date(at(50, 9) + TZ).toISOString().slice(0, 7);
+  await asg(CS, p1, K1, 'CAP'); await asg(CS, p1, F1, 'FO'); const [, a3] = await asg(CS, p2, K2, 'CAP');
+  const [g0, j0] = await call(CS, 'GET', `crew/chg?ym=${YMc}`), [sp] = await call(CS, 'POST', 'crew/month', { ym: YMc, act: 'pub' });
+  sq.prepare(`UPDATE cr_month SET pub_t=pub_t-5000 WHERE ym=?`).run(YMc); sq.prepare(`UPDATE wk_duties SET pub0=pub0-5000 WHERE pub0>0`).run();   // 같은 밀리초 피함
+  const [, j1] = await call(CS, 'GET', `crew/chg?ym=${YMc}`), mine = j => (j.rows || []).filter(r => /^CG[12]$/.test(r.code)), o = pair(p1);
+  const [s1] = await call(CS, 'POST', `crew/pairs/${p1}`, Object.assign(flt('CG1', 50, 10, 16), { rev: o.rev })), [s2] = await call(CS, 'POST', 'crew/unassign', { id: a3.id }), [s3] = await asg(CS, p2, F1, 'FO');
+  const [sp2] = await call(CS, 'POST', 'crew/month', { ym: YMc, act: 'pub' }), [g2, j2] = await call(CS, 'GET', `crew/chg?ym=${YMc}`), M = mine(j2), by = (nm, k) => M.find(r => r.nm === nm && r.k.includes(k));
+  const tK1 = by('기장 하나', 'time'), cK2 = by('기장 둘', 'cancel'), aF2 = M.find(r => r.uid === F1.id && r.code === 'CG2' && r.k.includes('add'));
+  ck(g0 === 200 && j0.pubT === 0 && sp === 200 && mine(j1).length === 0 && s1 === 200 && s2 === 200 && s3 === 200 && sp2 === 200 && g2 === 200 && M.length === 4 && tK1 && tK1.os === at(50, 9) && tK1.s === at(50, 10) && by('부기장 하나', 'time') && cK2 && aF2 && M.every(r => r.ack === 0),
+    '3.54.0 확정 후 변경: 처음 확정본과 비교(시각 변경 · 취소 · 더해짐)', [g0, j0.pubT, sp, mine(j1).length, s1, s2, s3, sp2, M.map(r => r.nm + ':' + r.k.join('+'))]);
+  const [, lg] = await call(CS, 'GET', 'crew/log?act=ap'), nF2 = notes(F1).map(c => c.ttl), [gk] = await call(K1, 'GET', `crew/chg?ym=${YMc}`), [rk] = await call(K1, 'POST', 'crew/chg/remind', { ym: YMc });
+  ck(lg.rows.length >= 3 && lg.rows.every(r => r.tgt.startsWith('[확정 후] ')) && lg.rows.some(r => r.act === 'cr_pair_put') && nF2.some(x => x.startsWith('[스케줄 변경 확정]')) && gk === 404 && rk === 404, '3.54.0 이력 「확정 후」 · 다시 확정 알림 제목 · 승무원은 볼 수 없음', [lg.rows.length, nF2, gk, rk]);
+  const [r1, jr] = await call(CS, 'POST', 'crew/chg/remind', { ym: YMc }), [r2] = await call(CS, 'POST', 'crew/chg/remind', { ym: YMc }), nK1 = notes(K1).map(c => c.ttl);
+  await call(K1, 'POST', 'crew/ack', { ids: [tK1.id] }); const [, j3] = await call(CS, 'GET', `crew/chg?ym=${YMc}`), [, kp] = await call(K1, 'GET', `crew/pairs?from=${at(49, 0)}&to=${at(51, 0)}`), me = ((kp.rows || []).find(x => x.code === 'CG1') || { crew: [] }).crew.find(c => c.uid === K1.id) || {};
+  ck(r1 === 200 && jr.n === 3 && r2 === 429 && nK1.some(x => x.startsWith('[스케줄 확인 요청]')) && mine(j3).find(r => r.id === tK1.id).ack === 1 && me.os === at(50, 9), '3.54.0 확인 요청(30분에 한 번) · 확인하면 「확인」 · 내 근무에 원래 시각', [r1, jr, r2, nK1, me.os]); }
 console.log(`\n== gapi_crew: ${OKN} ok / ${BAD.length} FAIL`, BAD); process.exit(BAD.length ? 1 : 0);

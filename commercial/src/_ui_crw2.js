@@ -299,3 +299,24 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-crl]
   if(k==='gd'){const w=$('wkPrn')||(()=>{const d=document.createElement('div');d.id='wkPrn';d.className='wkprn';document.body.appendChild(d);return d;})();
     w.innerHTML=`<div class="wkpbar"><b>GD 미리보기</b><span class="msg">인쇄 대상에서 「PDF로 저장」을 고르면 PDF로 저장됩니다.</span><button class="btn pri" id="gdPrGo">인쇄</button><button class="btn" id="gdPrX">닫기</button></div><div class="wkpaper">${crGdHtml(l,D)}</div>`;w.hidden=false;document.body.classList.add('wkprinting');
     const off=()=>{w.hidden=true;document.body.classList.remove('wkprinting');};$('gdPrX').onclick=off;$('gdPrGo').onclick=()=>window.print();return;}});
+/* ── 3.54.0 확정 후 변경: 처음 월간 확정(발행)본과 비교 — 더해진 근무 · 취소 · 시각 변경 · 사람 교체, 확인 여부, 확인 요청 다시 보내기 ── */
+const CW_CGK={add:['pub','더해짐'],cancel:['cancel','취소'],time:['un','시각 변경'],who:['ap','사람 교체']};
+function cwCg(el){$('cwTtl').textContent='확정 후 변경';const lo=CW.cgM,cur=cwMonth(cwNow(),0),D=CW.cg;
+  const dt=ms=>`${cwIso(ms).slice(5,10).replace('-','/')} ${cwHm(ms)}`;
+  const nav=`<div class="cwrange"><button class="btn sm" data-cw="cgmv" data-v="-1" aria-label="이전 달">◀</button><b>${cwYm(lo)}</b><button class="btn sm" data-cw="cgmv" data-v="1" aria-label="다음 달"${lo>=cwMonth(cur,3)?' disabled':''}>▶</button></div>`;
+  if(!D){el.innerHTML=`${nav}<div class="gwempty"><p>${esc(CW.err||'불러오지 못했습니다.')}</p></div>`;return;}
+  if(!D.pubT){el.innerHTML=`${nav}<div class="gwempty"><p>이 달은 아직 월간 확정(발행)하지 않았습니다.</p><p class="msg">월간 편성에서 확정한 뒤에 바뀐 근무가 여기에 모입니다.</p></div>`;return;}
+  const A=D.rows,cnt=k=>A.filter(r=>r.k.includes(k)).length,un=A.filter(r=>!r.ack&&!r.demo&&(r.st==='pub'||r.st==='cancel')),unP=new Set(un.map(r=>r.uid)).size;
+  const tile=(k,n)=>`<button class="cgt${(CW.cgF||'')===k?' on':''}" data-cw="cgf" data-v="${(CW.cgF||'')===k?'':k}"><b>${n.toLocaleString()}</b><small>${CW_CGK[k][1]}</small></button>`;
+  const head=`<div class="cgsum"><p class="msg">처음 확정 ${dt(D.pubT)}${D.pubBy?` · ${esc(D.pubBy)}`:''} 기준으로 바뀐 근무입니다.</p>
+    <div class="cgtiles">${tile('add',cnt('add'))}${tile('cancel',cnt('cancel'))}${tile('time',cnt('time'))}${tile('who',cnt('who'))}<button class="cgt warn${CW.cgF==='un'?' on':''}" data-cw="cgf" data-v="${CW.cgF==='un'?'':'un'}"><b>${unP.toLocaleString()}</b><small>미확인(명)</small></button></div>
+    ${cwCan('plan')&&unP?`<button class="btn sm" data-cw="cgrm" data-v="${unP}">미확인 ${unP.toLocaleString()}명에게 확인 요청</button>`:''}</div>`;
+  const F=CW.cgF||'',R=A.filter(r=>!F?1:F==='un'?(!r.ack&&!r.demo&&(r.st==='pub'||r.st==='cancel')):r.k.includes(F)),G=CW.cgG||'d',N=CW.cgN||200;
+  const gc=(v,l)=>`<button class="wkpick sm" data-cw="cgg" data-v="${v}" aria-pressed="${G===v}">${l}</button>`;
+  const det=r=>[r.k.includes('time')?`<span class="cgdx">원래 <span class="nw">${dt(r.os)} ~ ${cwHm(r.oe)}</span> → <span class="nw">${dt(r.s)} ~ ${cwHm(r.e)}</span></span>`:'',r.k.includes('who')?`<span class="cgdx">원래 ${esc(r.onm||'(알 수 없음)')} → ${esc(r.nm)}</span>`:''].join('');
+  const row=(r,showNm)=>`<div class="cgr"><span class="cgw"><b>${dt(r.s)}</b><small>~ ${cwHm(r.e)}</small></span><span class="cgb"><span class="cgl"><b>${esc(r.code||'')}</b>${r.k.map(k=>cwPill(CW_CGK[k][0],CW_CGK[k][1])).join('')}${r.demo?'':r.ack?'<span class="gwpill cw-ok">확인</span>':'<span class="gwpill cw-un">미확인</span>'}</span>${showNm?`<span class="cgp">${esc(r.nm)} <small>${esc(CW_POS[r.pos]||r.pos||'')}${r.dept?' · '+esc(r.dept):''}</small></span>`:`<span class="cgp"><small>${esc(CW_POS[r.pos]||r.pos||'')}</small></span>`}${det(r)}</span></div>`;
+  let body='';
+  if(G==='p'){const M=new Map();R.forEach(r=>{if(!M.has(r.uid))M.set(r.uid,[]);M.get(r.uid).push(r);});const P=[...M].sort((a,b)=>b[1].length-a[1].length||a[1][0].nm.localeCompare(b[1][0].nm));let used=0;
+    body=P.filter(([,L])=>(used+=L.length)-L.length<N).map(([,L])=>`<h5 class="cwdh">${esc(L[0].nm)} <small>${esc(L[0].dept||'')} · ${L.length}건</small></h5>${L.map(r=>row(r,0)).join('')}`).join('');}
+  else{let last='';body=R.slice(0,N).map(r=>{const d=cwYmd(r.s),hd=d!==last?`<h5 class="cwdh">${cwDay(r.s)}</h5>`:'';last=d;return hd+row(r,1);}).join('');}
+  el.innerHTML=`${nav}${head}<div class="wkchips">${gc('d','날짜순')}${gc('p','승무원별')}</div><p class="msg">${R.length.toLocaleString()}건${D.more?' · 3,000건까지만 보여 줍니다':''}</p>${body||'<p class="msg">바뀐 근무가 없습니다.</p>'}${R.length>N?`<p class="msg"><button class="btn sm" data-cw="cgmore">더 보기</button></p>`:''}`;}
