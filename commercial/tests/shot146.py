@@ -19,7 +19,7 @@ async def main():
         async with async_playwright() as p:
             b=await p.chromium.launch()
             async def open_as(ck,w,h,page):
-                cx=await b.new_context(viewport={'width':w,'height':h});await cx.add_init_script('window.__SD_NOLOGIN__=true')
+                cx=await b.new_context(viewport={'width':w,'height':h},timezone_id='Asia/Seoul');await cx.add_init_script('window.__SD_NOLOGIN__=true')
                 await cx.add_cookies([{'name':'gs','value':ck.split('=',1)[1],'domain':'localhost','path':'/api/g','httpOnly':True,'secure':True}])
                 pg=await cx.new_page();pg.on('pageerror',lambda e:E.append(str(e)));pg.on('dialog',lambda d:asyncio.ensure_future(d.dismiss()));await pg.route(re.compile(r'https://.*'),lambda r:r.abort());await pg.goto(URL)
                 await pg.wait_for_function("window.__g&&window.__g.GS.on",timeout=180000);await pg.evaluate(f"go('{page}')");await pg.wait_for_timeout(1200);return pg

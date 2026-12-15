@@ -27,7 +27,7 @@ async def main():
         def chk(c,m,x=None):
             print(('ok   ' if c else 'FAIL ')+m+('' if c or x is None else ' '+json.dumps(x,ensure_ascii=False)))
             if not c:bad.append(m)
-        pg=await b.new_page(viewport={'width':1500,'height':950});pg.on('pageerror',lambda e:E.append(str(e)))
+        pg=await b.new_page(viewport={'width':1500,'height':950},timezone_id='Asia/Seoul');pg.on('pageerror',lambda e:E.append(str(e)))
         await pg.add_init_script('window.__SD_NOLOGIN__=true');await pg.goto(URL,wait_until='domcontentloaded');await pg.wait_for_function("window.__tw&&document.body&&typeof DB!=='undefined'&&!!DB&&Array.isArray(DB.tails)",timeout=90000)
         await pg.evaluate("go('sup')");await pg.wait_for_function(IDLE,timeout=180000);await pg.wait_for_timeout(500);await pg.wait_for_function(IDLE,timeout=180000);await pg.evaluate(PREP)
         IDX="{from:'2026-10-01',to:'2026-12-04',months:['2026-10','2026-11','2026-12']}"
@@ -93,7 +93,7 @@ async def main():
         await pg.close()
 
         # ── S9-03: 통합 전 기번 수집 — 받지 못한 날은 59초까지 다시 받지 않고 61초 뒤 1회, 「새로 받기」로 기록을 지우면 바로 ──
-        pg=await b.new_page(viewport={'width':1500,'height':950});pg.on('pageerror',lambda e:E.append(str(e)))
+        pg=await b.new_page(viewport={'width':1500,'height':950},timezone_id='Asia/Seoul');pg.on('pageerror',lambda e:E.append(str(e)))
         await pg.add_init_script("window.__SD_NOLOGIN__=true;(()=>{const D=Date,off=new D('2026-12-18T03:00:00Z').getTime()-D.now();class X extends D{constructor(...a){if(a.length)super(...a);else super(D.now()+off);}static now(){return D.now()+off;}}window.Date=X;})()")
         await pg.goto(URL,wait_until='domcontentloaded');await pg.wait_for_function("window.__tw&&document.body&&typeof DB!=='undefined'&&!!DB&&Array.isArray(DB.tails)",timeout=90000)
         await pg.evaluate("go('sup')");await pg.wait_for_function("(()=>{const S=__tw.f().MSUP();return !S.busy&&!S.loadingW&&(!!S.idx||!!S.err);})()",timeout=180000);await pg.wait_for_timeout(1500)

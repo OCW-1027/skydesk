@@ -1916,6 +1916,26 @@ async function hrApi(R) {
     await audit(R, 'user_new', lid); await audit(R, 'hr_join', `${lid} ${eno} ${jd}`); await sysMsg(db, 'd:' + dr.nm, `새 식구: ${nm}${ttl ? '(' + ttl + ')' : ''}님이 ${jd}자로 ${dr.nm}에 입사합니다.`);
     return J({ ok: true, id, lid, tmp, eno });
   }
+  if (p[1] === 'joins' && m === 'POST') {   /* 3.51.7 직원 일괄 등록(엑셀 · CSV) — hr 3, 한 번에 100명. 계정은 로그인 정보 없이 만들고(사용자 · 권한에서 임시 비밀번호 발급), 인사 카드 · 입사 발령 · 승무원 명부를 함께. 한 줄이라도 틀리면 아무것도 저장하지 않음 */
+    const rows = Array.isArray(b.rows) ? b.rows.slice(0, 100) : []; if (!rows.length) return E('등록할 줄이 없습니다.');
+    const DP = new Map(((await db.prepare(`SELECT nm, hq FROM depts WHERE del=0`).all()).results || []).map(x => [x.nm, x])), ENO = new Set(), bad = [], st = [], t = now(), done = [];
+    const mx = await db.prepare(`SELECT MAX(CAST(eno AS INTEGER)) AS n FROM hr_emp WHERE eno<>'' AND eno NOT GLOB '*[^0-9]*'`).first(); let nx = mx && mx.n != null ? mx.n + 1 : 0;
+    const want = rows.map(x => str(x && x.eno, 20)).filter(Boolean); if (want.length) for (let i = 0; i < want.length; i += 90) { const part = want.slice(i, i + 90); ((await db.prepare(`SELECT eno FROM hr_emp WHERE eno IN (${part.map(() => '?').join(',')})`).bind(...part).all()).results || []).forEach(r => ENO.add(r.eno)); }
+    rows.forEach((x, i) => { x = x || {}; const nm = str(x.nm, 40), dr = DP.get(orgNm(str(x.dept, 40))), jd = str(x.join_d, 10), job = HR_JOB.includes(x.job) ? x.job : 'gen', et = HR_ETYPE.includes(x.etype) && x.etype ? x.etype : 'reg';
+      if (!nm) return bad.push([i, '이름이 없습니다.']); if (!dr) return bad.push([i, `부서 「${str(x.dept, 40)}」를 조직도에서 찾을 수 없습니다.`]); if (!dOk(jd)) return bad.push([i, '입사일은 YYYY-MM-DD로 입력해 주세요.']);
+      if (!aclCan(G0, u, 3, { id: '', dept: dr.nm, hq: dr.hq })) return bad.push([i, '이 부서의 입사를 등록할 권한이 없습니다.']);
+      let eno = str(x.eno, 20); if (eno) { if (ENO.has(eno)) return bad.push([i, `사번 ${eno}은(는) 이미 쓰고 있습니다.`]); } else { if (!nx) nx = +jd.slice(0, 4) * 1000 + 1; while (ENO.has(String(nx))) nx++; eno = String(nx++); } ENO.add(eno);
+      let rank = '', types = []; if (job === 'fc' || job === 'cc') { rank = str(x.rank, 4); if (!CR_RANK[job].includes(rank)) return bad.push([i, '승무원 등급이 맞지 않습니다(운항: CAP · FO, 객실: PUR · CC).']); types = Array.isArray(x.types) ? [...new Set(x.types.map(y => str(y, 6).toUpperCase()).filter(y => /^[A-Z0-9]{2,6}$/.test(y)))].slice(0, 10) : []; if (job === 'fc' && !types.length) return bad.push([i, '운항승무원은 기종 자격이 필요합니다.']); }
+      const id = rid('u'), ttl = str(x.ttl, 30), part = orgNm(str(x.part, 40)), base = str(x.base, 4).toUpperCase();
+      st.push(db.prepare(`INSERT INTO users(id, lid, nm, dept, hq, part, ttl, stn, role, ct, u) VALUES(?,NULL,?,?,?,?,?,'','E',?,?)`).bind(id, nm, dr.nm, dr.hq || '', part, ttl, t, t),
+        db.prepare(`INSERT INTO hr_emp(uid, eno, join_d, etype, job, grade, base, st, u) VALUES(?,?,?,?,?,?,?,'on',?)`).bind(id, eno, jd, et, job, ttl, base, t),
+        db.prepare(`INSERT INTO hr_moves(id, uid, d, kind, chg, note, by_uid, applied, at, t) VALUES(?,?,?,'join',?,'일괄 등록',?,1,?,?)`).bind(rid('mv'), id, jd, JSON.stringify({ dept: dr.nm, part, ttl, job }), u.id, t, t));
+      if (rank) st.push(db.prepare(`INSERT INTO cr_crew(uid, rnk, types, u) VALUES(?,?,?,?)`).bind(id, rank, JSON.stringify(types), t));
+      done.push({ i, nm, eno }); });
+    if (bad.length) return J({ ok: false, err: `틀린 줄이 ${bad.length}개 있어 이 묶음은 저장하지 않았습니다.`, bad }, 400);
+    try { await db.batch(st.concat([bump(db)])); } catch (e) { if (/UNIQUE/i.test(String(e && e.message))) return E('같은 사번이 방금 등록되었습니다. 다시 시도해 주세요.', 409); throw e; }
+    await audit(R, 'hr_joins', `${done.length}명 ${done[0].eno} ~ ${done[done.length - 1].eno}`); return J({ ok: true, n: done.length, rows: done });
+  }
   if (p[1] === 'moves' && !p[2] && m === 'POST') {   // 발령 만들기 — hr 3
     const x = await tgt(str(b.uid, 40)); if (!x || x.del || !aclCan(G0, u, 3, x)) return NF();
     const d = str(b.d, 10), kind = str(b.kind, 8), td = await today(db); if (!dOk(d)) return E('효력일은 YYYY-MM-DD로 입력해 주세요.'); if (!HR_KIND.includes(kind)) return E('발령 종류가 맞지 않습니다.');

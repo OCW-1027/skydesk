@@ -1,3 +1,5 @@
+import os as _o,sys as _s
+if not _o.path.exists('/tmp/iata/a.xlsx'):print('SKIP: 일회성 확인 시험 — 입력 파일(/tmp/iata/a.xlsx)이 없어 건너뜀(E3, 3.51.7)');_s.exit(0)
 import asyncio
 from playwright.async_api import async_playwright
 async def main():

@@ -1,4 +1,6 @@
 # 대체편 찾기: 실시간으로 보기에서 지연 편(TW101 11/29) — 계획 기준 시각 차이, 기본 인원, 누적 칸
+import os as _o,sys as _s
+if not _o.path.exists('/tmp/ld/live.json'):print('SKIP: 일회성 확인 시험 — 입력 파일(/tmp/ld/live.json)이 없어 건너뜀(E3, 3.51.7)');_s.exit(0)
 import asyncio
 from playwright.async_api import async_playwright
 TXT=open('/tmp/ld/live.json',encoding='utf-8').read()

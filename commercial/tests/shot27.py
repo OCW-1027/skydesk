@@ -1,4 +1,6 @@
 # 배포 사이트(https)로 열면 처음부터 GitHub 자동 수집 파일을 읽는지
+import os as _o,sys as _s
+if not _o.path.exists('/tmp/real/real.json'):print('SKIP: 일회성 확인 시험 — 입력 파일(/tmp/real/real.json)이 없어 건너뜀(E3, 3.51.7)');_s.exit(0)
 import asyncio
 from playwright.async_api import async_playwright
 HTML=open('/home/claude/barchart2/dist/index.html',encoding='utf-8').read()

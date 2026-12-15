@@ -120,6 +120,14 @@ sq.prepare(`UPDATE apv_forms SET spec=json_remove(json_remove(spec, '$.recvDef')
   const sp1 = JSON.parse(sq.prepare(`SELECT spec FROM apv_forms WHERE id='f_leave'`).get().spec), fx1 = sq.prepare(`SELECT v FROM meta WHERE k='fix26'`).get();
   T.G.ok = 0; T.G.wait = 0; await get('crew/people'); const sp2 = JSON.parse(sq.prepare(`SELECT spec FROM apv_forms WHERE id='f_leave'`).get().spec), fx2 = sq.prepare(`SELECT v FROM meta WHERE k='fix26'`).get();
   ck(!sp1.self && fx1 && fx1.v === '1' && sp2.self && sp2.recvDef && !fx2, 'W513-01 보완 중 양식 갱신이 실패해도 표시(fix26)를 남겨 다음에 마저 넣음', { sp1: !!sp1.self, fx1, sp2: !!sp2.self, fx2 }); }
+/* 3.51.7 직원 일괄 등록(hr/joins): 틀린 줄이 있으면 아무것도 안 넣음 · 맞으면 계정(로그인 정보 없음) · 인사 카드 · 입사 발령 · 승무원 명부 */
+{ const n0 = sq.prepare(`SELECT COUNT(*) AS n FROM users`).get().n;
+  let [s1, j1] = await call(MK, 'POST', 'hr/joins', { rows: [{ nm: '일괄 하나', dept: '인사팀', join_d: ymd(0) }, { nm: '일괄 둘', dept: '없는부서', join_d: ymd(0) }] });
+  const n1 = sq.prepare(`SELECT COUNT(*) AS n FROM users`).get().n;
+  let [s2, j2] = await call(MK, 'POST', 'hr/joins', { rows: [{ nm: '일괄 일반', dept: '인사팀', join_d: ymd(0), ttl: '사원' }, { nm: '일괄 객실', dept: '객실승무1팀', join_d: ymd(0), job: 'cc', rank: 'CC', base: 'ICN' }, { nm: '일괄 운항', dept: '운항승무1팀', join_d: ymd(0), job: 'fc', rank: 'FO', types: ['A321'] }] });
+  const U = sq.prepare(`SELECT u.id, u.lid, u.pw_hash, e.eno, c.rnk FROM users u JOIN hr_emp e ON e.uid=u.id LEFT JOIN cr_crew c ON c.uid=u.id WHERE u.nm LIKE '일괄 %' ORDER BY e.eno`).all(), mv = sq.prepare(`SELECT COUNT(*) AS n FROM hr_moves WHERE note='일괄 등록'`).get().n, en = U.map(x => +x.eno);
+  ck(s1 === 400 && j1.bad && j1.bad[0][0] === 1 && n1 === n0 && s2 === 200 && j2.n === 3 && U.length === 3 && U.every(x => !x.lid && !x.pw_hash) && en[1] === en[0] + 1 && en[2] === en[1] + 1 && U.filter(x => x.rnk).length === 2 && mv === 3, '일괄 등록: 틀린 줄 → 전부 거절 · 3명 등록(로그인 정보 없음 · 사번 연속 · 승무원 명부 2 · 입사 발령 3)', { s1, bad: j1.bad, n0, n1, s2, U, mv });
+  const [s3] = await call(MK, 'POST', 'hr/joins', { rows: [{ nm: '사번 겹침', dept: '인사팀', join_d: ymd(0), eno: U[0].eno }] }); ck(s3 === 400, '일괄 등록: 이미 쓰는 사번 거절', s3); }
 /* W513-01: 부서 칸은 있고 fix26 표시도 없는데 휴가 양식 기본값만 빠진 판 26 → 시작 점검에서 보완 */
 { sq.prepare(`UPDATE apv_forms SET spec=json_remove(json_remove(spec, '$.recvDef'), '$.self') WHERE id='f_leave'`).run(); sq.prepare(`DELETE FROM meta WHERE k='fix26'`).run(); T.G.ok = 0; T.G.wait = 0; await get('crew/people');
   const sp = JSON.parse(sq.prepare(`SELECT spec FROM apv_forms WHERE id='f_leave'`).get().spec), fx = sq.prepare(`SELECT v FROM meta WHERE k='fix26'`).get();

@@ -11,7 +11,7 @@ async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(args=['--touch-events=enabled']);E=[]
         for dev in ['Galaxy S9+','iPhone 13','Galaxy Tab S4 landscape']:
-            cx=await b.new_context(**p.devices[dev]);pg=await cx.new_page();pg.on('pageerror',lambda e:E.append(str(e)))
+            cx=await b.new_context(**p.devices[dev]);await cx.add_init_script('window.__SD_NOLOGIN__=true');pg=await cx.new_page();pg.on('pageerror',lambda e:E.append(str(e)))
             await pg.goto(URL);await pg.wait_for_timeout(1500)
             await pg.click('#helpBtn');await pg.wait_for_timeout(300);await pg.click('#helpVid');await pg.wait_for_timeout(600)
             cdp=await cx.new_cdp_session(pg)

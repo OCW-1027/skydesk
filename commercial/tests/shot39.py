@@ -1,4 +1,6 @@
 # 공개 자료 가져오기 · 공급석 추정표
+import os as _o,sys as _s
+if not _o.path.exists('/tmp/mkt/icn_test.csv'):print('SKIP: 일회성 확인 시험 — 입력 파일(/tmp/mkt/icn_test.csv)이 없어 건너뜀(E3, 3.51.7)');_s.exit(0)
 import asyncio
 from playwright.async_api import async_playwright
 async def main():

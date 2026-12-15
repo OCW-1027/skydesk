@@ -1,4 +1,6 @@
 # 한국공항공사 공항 자동(스케줄) · 수집설정.json 쓰기 · 다른 항공사 코드 주의
+import os as _o,sys as _s
+if not _o.path.exists('/tmp/real/real.json'):print('SKIP: 일회성 확인 시험 — 입력 파일(/tmp/real/real.json)이 없어 건너뜀(E3, 3.51.7)');_s.exit(0)
 import asyncio,json
 from playwright.async_api import async_playwright
 TXT=open('/tmp/real/real.json',encoding='utf-8').read()

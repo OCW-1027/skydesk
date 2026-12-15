@@ -1,4 +1,5 @@
-import asyncio,json
+import asyncio,json,sys
+print('SKIP: 로그인 하나로(3.50.0) 이전의 기기 계정 · 팀 공유 시험 — shot164 · 166 · 167이 대신함(E3, 3.51.7)');sys.exit(0)
 from playwright.async_api import async_playwright
 FAKE="""
 window.__files={};

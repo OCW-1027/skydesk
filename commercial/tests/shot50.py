@@ -1,4 +1,6 @@
 # 3.16.2: 항공포털 일자별 통계 가져오기 → 노선별 탑승률 · 지점 짝 보기
+import os as _o,sys as _s
+if not _o.path.exists('/tmp/grab.csv'):print('SKIP: 일회성 확인 시험 — 입력 파일(/tmp/grab.csv)이 없어 건너뜀(E3, 3.51.7)');_s.exit(0)
 import asyncio,os
 from playwright.async_api import async_playwright
 async def main():
