@@ -1,0 +1,79 @@
+# 3.67.0 화면: 파트장 지정 단추 · 부서 국내/해외 칩 · 퇴직자 경력증명 대신 신청 (PC · 휴대폰)
+#: 체크리스트를 눌러도 입력 유지 · 진행 중 품의 단추 · 휴대폰 발령 이력 카드 · 임시 보관에 발령 연결 · 근태 마감 단추(권한 4만) · 검색 결과 CSV (PC · 휴대폰)
+import asyncio,json,os,re,subprocess,time,urllib.request
+from playwright.async_api import async_playwright
+HERE=os.path.dirname(os.path.abspath(__file__));PORT=8883;U=f'http://localhost:{PORT}/'
+H={'X-G':'1','Origin':f'http://localhost:{PORT}','Content-Type':'application/json'}
+def call(m,pth,body=None,ck=None):
+    rq=urllib.request.Request(U+'api/g/'+pth,method=m,data=json.dumps(body).encode() if body is not None else None,headers=dict(H,**({'Cookie':ck} if ck else {})))
+    try:
+        with urllib.request.urlopen(rq) as r:return r.status,json.loads(r.read()),r.headers.get('Set-Cookie')
+    except urllib.error.HTTPError as e:return e.code,json.loads(e.read() or b'{}'),None
+async def main():
+    bad=[];E=[]
+    def chk(c,m,x=None):
+        print(('ok   ' if c else 'FAIL ')+m+('' if c or x is None else ' '+json.dumps(x,ensure_ascii=False)[:400]))
+        if not c:bad.append(m)
+    srv=subprocess.Popen(['node',os.path.join(HERE,'gsrv.mjs')],env=dict(os.environ,PORT=str(PORT)),stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1.5)
+    try:
+        st,j,c=call('POST','setup',{'lid':'admin','nm':'오창우','dept':'영업기획팀','pw':'Garrula-2026'});ck=c.split(';')[0];call('POST','admin/seed',{},ck)
+        _,cf,_=call('GET','pd/cfg',None,ck)
+        t=time.gmtime(time.time()+9*3600);ym=time.strftime('%Y-%m',t);s1,k1,_=call('POST','pd/calc',{'ym':ym},ck)   # 지난달은 시연 급여가 이미 공개되어 확정이 막힘(아래에서 확인)
+        pm=f"{t.tm_year-1 if t.tm_mon==1 else t.tm_year}-{12 if t.tm_mon==1 else t.tm_mon-1:02d}";call('POST','pd/calc',{'ym':pm},ck);s0,j0,_=call('POST','pd/close',{'ym':pm,'fx':{'USD':{'KRW':1450,'JPY':155}}},ck)
+        chk(s0==409 and '급여' in j0.get('err',''),'지난달: 급여가 이미 확정 · 공개된 달은 퍼듐 확정 막음(급여에 안 들어가는 일 방지)',[s0,j0])
+        chk(len(cf.get('rates',[]))==5 and s1==200 and k1.get('n',0)>0,'준비: 시연 기준표 5개 도시 · 시연 스케줄로 계산',[len(cf.get('rates',[])),s1,k1,ym])
+        async with async_playwright() as p:
+            b=await p.chromium.launch()
+            for w,h,dv in ((1440,900,'PC'),(390,844,'폰')):
+                cx=await b.new_context(viewport={'width':w,'height':h});await cx.add_init_script('window.__SD_NOLOGIN__=true')
+                await cx.add_cookies([{'name':'gs','value':ck.split('=',1)[1],'domain':'localhost','path':'/api/g','httpOnly':True,'secure':True}])
+                A=await cx.new_page();A.on('pageerror',lambda e:E.append(str(e)));await A.route(re.compile(r'https://.*'),lambda r:r.abort());await A.goto(U)
+                await A.wait_for_function("window.__g&&window.__g.GS.on&&window.__aclK",timeout=180000)
+                await A.evaluate(f"window.__pd.PD.ym='{ym}';go('pay')");await A.wait_for_selector('#pySide [data-v=pd]',timeout=30000);await A.click('#pySide [data-v=pd]');await A.wait_for_selector('.pdsum',timeout=20000)
+                r=await A.evaluate("({ttl:document.getElementById('pyTtl').textContent,n:document.querySelectorAll('tr[data-pd=row]').length,sum:document.querySelector('.pdsum').textContent,calc:!!document.querySelector('[data-pd=calc]'),sel:document.querySelectorAll('#pyMain select').length})")
+                chk(r['ttl']=='퍼듐(해외 체재비)' and r['n']>0 and 'USD' in r['sum'] and r['calc'] and r['sel']==0,f'{dv}: 급여 → 퍼듐 월 내역 — 사람별 줄 · 합계 · 계산 단추 · 드롭다운 없음',r)
+                await A.click('tr[data-pd=row] >> nth=0');await A.wait_for_selector('.pdper',timeout=15000)
+                r=await A.evaluate("({rows:document.querySelectorAll('.pddet tbody tr').length,t:document.querySelector('.pddet').textContent})")
+                chk(r['rows']>0 and 'h' in r['t'],f'{dv}: 사람 명세 — 체재별 도시 · 도착 · 출발 · 시간 · 금액',r)
+                if dv=='폰':
+                    m=await A.evaluate("(()=>{const d=document.querySelector('.pdper');return {sw:document.documentElement.scrollWidth,mx:Math.max(...[...d.querySelectorAll('td,button,input')].map(e=>e.getBoundingClientRect().right)),dw:[...d.querySelectorAll('td.nw')].some(e=>e.getBoundingClientRect().height>40)}})()")
+                    chk(m['sw']<=390 and m['mx']<=392 and not m['dw'],'폰: 명세 카드 — 넘침 · 날짜 줄바꿈 없음',m);await A.screenshot(path=os.path.join(HERE,'shot181_phdet.png'))
+                await A.fill('#pdAa','12.345');await A.click('[data-pdx=adj]');await A.wait_for_timeout(300);m1=await A.evaluate("document.getElementById('pdAm').textContent")
+                await A.fill('#pdAa','12.50');await A.fill('#pdAw','시험 조정');await A.click('[data-pdx=adj]');await A.wait_for_function("document.getElementById('mgDlg').hidden",timeout=15000);await A.wait_for_timeout(1200)
+                r=await A.evaluate("[...document.querySelectorAll('tr[data-pd=row] td[data-l=조정]')].map(e=>e.textContent).filter(Boolean)")
+                chk('소수 둘째' in m1 and '12.50' in r,f'{dv}: 조정 — 소수 셋째 자리 거절 · 저장 뒤 목록 반영',[m1,r])
+                if dv=='PC':
+                    await A.click('[data-pd=chip][data-k=tab][data-v=rates]');await A.wait_for_selector('.pdrate',timeout=10000);n0=await A.evaluate("document.querySelectorAll('.pdrate').length")
+                    await A.click('[data-pd=radd]');L='.pdrate >> nth=-1'
+                    for f,v in (('area','태국'),('nm','방콕'),('iata','bkk'),('fc','5'),('cc','4')):await A.fill(f'{L} >> [data-f={f}]',v)
+                    await A.fill(f'{L} >> [data-f=d0]','2026-01-01');await A.click('[data-pd=rsave]');await A.wait_for_timeout(1500)
+                    _,cf2,_=call('GET','pd/cfg',None,ck);bk=[x for x in cf2['rates'] if x['iata']=='BKK']
+                    chk(n0==5 and len(cf2['rates'])==6 and bk and bk[0]['cc']==4,'PC: 기준표 도시 추가 → 저장(공항 코드 대문자)',[n0,len(cf2['rates']),bk])
+                    await A.click('[data-pd=chip][data-k=tab][data-v=cfg]');await A.wait_for_selector('#pdPv',timeout=10000);p0=await A.evaluate("document.getElementById('pdPv').textContent")
+                    await A.click('[data-pd=chip][data-k=how][data-v=day]');await A.wait_for_timeout(300);p1=await A.evaluate("document.getElementById('pdPv').textContent")
+                    await A.click('[data-pd=csave]');await A.wait_for_timeout(1500);_,cf3,_=call('GET','pd/cfg',None,ck)
+                    chk('시간 ×' in p0 and '나머지' in p1 and cf3['cfg']['how']=='day','PC: 계산 규칙 — 방식 칩 · 예시 바로 계산 · 저장',[p0[-60:],p1[-60:],cf3['cfg']['how']])
+                    call('POST','pd/cfg',{'cfg':{}},ck)
+                    await A.click('[data-pd=chip][data-k=tab][data-v=month]');await A.wait_for_selector('[data-pd=fxon]',timeout=10000);await A.click('[data-pd=fxon]')
+                    await A.click('[data-pd=close]');await A.wait_for_timeout(300);m2=await A.evaluate("document.getElementById('pdM').textContent")
+                    await A.fill('[data-fx=USD][data-to=KRW]','1,450.5');await A.fill('[data-fx=USD][data-to=JPY]','155.2');await A.click('[data-pd=close]');await A.click('#cfmOk');await A.wait_for_selector('[data-pd=reopen]',timeout=15000)
+                    _,mo,_=call('GET','pd/month?ym='+ym,None,ck)
+                    chk('환율' in m2 and mo['st']=='closed' and mo['fx']['USD']['KRW']==1450.5,'PC: 확정 — 환율 없으면 안내 · 쉼표 환율 · 확정 뒤 「확정 취소」',[m2,mo['st'],mo.get('fx')])
+                    await A.screenshot(path=os.path.join(HERE,'shot181_pc.png'),full_page=False)
+                    call('POST','pd/reopen',{'ym':ym},ck)
+                else:
+                    m=await A.evaluate("({sw:document.documentElement.scrollWidth,wrap:[...document.querySelectorAll('#pyMain button')].some(e=>e.getBoundingClientRect().height>44&&e.offsetParent)})")
+                    chk(m['sw']<=390 and not m['wrap'],'폰: 월 내역 — 가로 넘침 · 단추 줄바꿈 없음',m)
+                    await A.click('[data-pd=chip][data-k=tab][data-v=rates]');await A.wait_for_selector('.pdrate',timeout=10000)
+                    m=await A.evaluate("({sw:document.documentElement.scrollWidth,mx:Math.max(...[...document.querySelectorAll('.pdrate input,.pdrate button')].map(e=>e.getBoundingClientRect().right))})")
+                    chk(m['sw']<=390 and m['mx']<=390,'폰: 기준표 카드 — 넘침 없음',m);await A.screenshot(path=os.path.join(HERE,'shot181_phrate.png'))
+                    await A.click('[data-pd=chip][data-k=tab][data-v=cfg]');await A.wait_for_selector('#pdPv',timeout=10000)
+                    m=await A.evaluate("({sw:document.documentElement.scrollWidth,wrap:[...document.querySelectorAll('#pyMain .wkpick')].some(e=>e.getBoundingClientRect().height>40),mx:Math.max(...[...document.querySelectorAll('#pyMain .wkpick')].map(e=>e.getBoundingClientRect().right))})")
+                    chk(m['sw']<=390 and not m['wrap'] and m['mx']<=390,'폰: 계산 규칙 칩 — 넘침 · 줄바꿈 없음',m);await A.screenshot(path=os.path.join(HERE,'shot181_phcfg.png'))
+                await cx.close()
+            await b.close()
+    finally:
+        srv.terminate()
+    chk(not E,'화면 오류 없음',E[:3])
+    print('\n== shot181:','모두 통과' if not bad else 'FAIL '+str(len(bad)),bad)
+asyncio.run(main())
