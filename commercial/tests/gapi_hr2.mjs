@@ -109,10 +109,10 @@ sq.prepare(`UPDATE apv_forms SET spec=json_remove(json_remove(spec, '$.recvDef')
 /* W510-03 · 04: 판 25 → 26 이전 */
 { sq.prepare(`DELETE FROM depts WHERE nm IN ('객실승무3팀', '객실본부')`).run(); sq.prepare(`UPDATE meta SET v='25' WHERE k='ver'`).run(); T.G.ok = 0; T.G.wait = 0; await get('crew/people');
   const dp = sq.prepare(`SELECT del FROM depts WHERE nm='객실승무3팀'`).get(), orph = n1(`SELECT COUNT(*) n FROM users u WHERE u.demo=2 AND u.del=0 AND u.dept<>'' AND NOT EXISTS (SELECT 1 FROM depts d WHERE d.nm=u.dept AND d.del=0)`);
-  ck(dp && dp.del === 0 && orph === 0 && sq.prepare(`SELECT v FROM meta WHERE k='ver'`).get().v === '29', 'W510-03 옮긴 가상 승무원의 팀 · 객실본부가 조직표에 생김(소속 없는 인원 0)', { dp, orph });
+  ck(dp && dp.del === 0 && orph === 0 && sq.prepare(`SELECT v FROM meta WHERE k='ver'`).get().v === '30', 'W510-03 옮긴 가상 승무원의 팀 · 객실본부가 조직표에 생김(소속 없는 인원 0)', { dp, orph });
   const vic = sq.prepare(`SELECT id, dept FROM users WHERE demo=2 AND del=0 LIMIT 1`).get(); sq.prepare(`UPDATE users SET dept='유령팀' WHERE id=?`).run(vic.id); sq.prepare(`UPDATE meta SET v='25' WHERE k='ver'`).run(); T.G.ok = 0; T.G.wait = 0;
   for (let k = 0; k < 5; k++) { T.G.ok = 0; T.G.wait = 0; await get('crew/people'); } ck(sq.prepare(`SELECT v FROM meta WHERE k='ver'`).get().v === '25' && T.G.wait > Date.now(), 'W510-04 필수 이전이 덜 되면 몇 번을 실패해도 판 번호를 올리지 않음(1분 뒤 다시)');
-  sq.prepare(`UPDATE users SET dept=? WHERE id=?`).run(vic.dept, vic.id); T.G.ok = 0; T.G.wait = 0; await get('crew/people'); ck(sq.prepare(`SELECT v FROM meta WHERE k='ver'`).get().v === '29', 'W510-04 고쳐지면 다음 요청에서 판 26'); }
+  sq.prepare(`UPDATE users SET dept=? WHERE id=?`).run(vic.dept, vic.id); T.G.ok = 0; T.G.wait = 0; await get('crew/people'); ck(sq.prepare(`SELECT v FROM meta WHERE k='ver'`).get().v === '30', 'W510-04 고쳐지면 다음 요청에서 판 26'); }
 /* W510-04: 예전 판이 실패를 완료로 기록한 DB(판 26인데 area 칸 · 휴가 양식 기본값이 없음) → 서버가 다시 보완 */
 { sq.exec(`ALTER TABLE depts DROP COLUMN area`); sq.prepare(`UPDATE apv_forms SET spec=json_remove(json_remove(spec, '$.recvDef'), '$.self') WHERE id='f_leave'`).run(); T.G.ok = 0; T.G.wait = 0; await get('crew/people');
   let ar = 1; try { sq.prepare(`SELECT area FROM depts LIMIT 1`).all(); } catch (e) { ar = 0; } const sp = JSON.parse(sq.prepare(`SELECT spec FROM apv_forms WHERE id='f_leave'`).get().spec);
@@ -153,4 +153,9 @@ sq.prepare(`UPDATE apv_forms SET spec=json_remove(json_remove(spec, '$.recvDef')
 /* W522-05: 기존 직원과 같은 줄(사번 없음) + 같은 이름 · 부서 · 입사일의 새 사번 줄 → 건너뛰기 전에 묶음 안 중복으로 거절 */
 { const d = ymd(1), [s0] = await call(MK, 'POST', 'hr/joins', { rows: [{ nm: '중복 라', dept: '인사팀', join_d: d, eno: '990021' }] }), [s1, j1] = await call(MK, 'POST', 'hr/joins', { rows: [{ nm: '중복 라', dept: '인사팀', join_d: d }, { nm: '중복 라', dept: '인사팀', join_d: d, eno: '990022' }] });
   ck(s0 === 200 && s1 === 400 && !(j1.n > 0), 'W522-05 기존 직원 + 묶음 안 중복은 거절(건너뛰기보다 먼저 검사)', [s0, s1, j1]); }
+/* 3.60.0 계약 만료일 · 인원 현황 */
+{ const cx = await mkUser('cx1', '계약 직원', '인사팀'), tz9 = n => new Date(Date.now() + 9 * 3600e3 + n * 864e5).toISOString().slice(0, 10);
+  const [e1] = await call(MK, 'POST', 'hr/emp', { uid: cx.id, etype: 'con', end_d: tz9(30) }), [e2] = await call(MK, 'POST', 'hr/emp', { uid: cx.id, end_d: '2027-13-01' }), [, ge] = await call(MK, 'GET', 'hr/emp?uid=' + cx.id);
+  const [s1, st] = await call(MK, 'GET', 'hr/stats'), [s2] = await call(await mkUser('cx2', '영업 직원', '영업기획팀'), 'GET', 'hr/stats'), row = (st.rows || []).find(x => x.dept === '인사팀') || {};
+  ck(e1 === 200 && e2 === 400 && ge.emp.end_d === tz9(30) && s1 === 200 && row.on >= 1 && row.con >= 1 && (st.exp || []).some(x => x.uid === cx.id && !x.late) && s2 === 404, '3.60.0 계약 만료일 저장(형식 검사) · 인원 현황(부서별 · 계약 만료 예정) · 권한 없으면 404', [e1, e2, ge.emp.end_d, s1, st.err, row, (st.exp || []).length, s2]); }
 console.log(`\n== gapi_hr2: ${BAD.length ? 'FAIL ' + BAD.length : '모두 통과 ' + OKN}`, BAD); if (BAD.length) process.exit(1);

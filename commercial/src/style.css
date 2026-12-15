@@ -3053,3 +3053,7 @@ input.gwq[type=search]:focus{border-color:var(--accent);outline:none;box-shadow:
 .rqdd summary{cursor:pointer;font-size:13px;color:#334155;padding:6px 10px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;list-style:none;overflow-wrap:anywhere}.rqdd summary::-webkit-details-marker{display:none}.rqdd summary::after{content:' ▾';color:#64748b}.rqdd[open] summary::after{content:' ▴'}.rqdd .wkchips{margin-top:6px;max-height:220px;overflow:auto}
 .cwths{display:flex;flex-wrap:wrap;gap:6px}.cwth{white-space:normal;text-align:left}.cwth .nw{white-space:nowrap}
 .cwbad{border:1px solid #fecaca;background:#fff7f7;border-radius:10px;padding:10px 12px;margin:8px 0}.cwbad h5{margin:0 0 6px;color:#9f1239}.cwbad ul{margin:0 0 8px;padding-left:18px;font-size:13px}
+/* 3.60.0 인원 현황 */
+.hstiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 10px}.hstile{border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;background:#fff}.hstile b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.hstile small{color:#475569;white-space:nowrap}
+.hstw{overflow-x:auto}.hstbl td,.hstbl th{white-space:nowrap;font-variant-numeric:tabular-nums}.hsexp{display:flex;flex-direction:column;gap:4px}
+@media (max-width:700px){.hstiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
