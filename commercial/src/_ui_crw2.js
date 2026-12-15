@@ -37,9 +37,10 @@ const cwRowsOf=R=>R.duties.map(d=>({code:d.code,rot:R.code,kind:d.kind,s:d.s,e:d
 async function cwMoPut(){const G=CW.moGen;if(!G||!G.rows.length)return;if(G.lo!==cwMoRange()[0]||G.scope!==CW.moScope){CW.moGen=null;noticeMsg('미리 보기의 달 · 기지가 지금 화면과 다릅니다. ① 미리 보기를 다시 해 주세요.',1);cwDraw();return;}   /* W522-01 */
   await cwCfgSync();if(G.sig!==cwCfgSig()){CW.moGen=null;noticeMsg('그 사이 규정 값이 바뀌었습니다. ① 미리 보기를 다시 해 주세요.',1);cwDraw();return;}   /* W522-03 */
  const n=G.rows.length,w=cwWc();if(!await ask(`페어링 ${cwN(n)}줄을 서버에 등록하시겠습니까?\n(예상 저장 약 ${cwN(n*w.pair)}행 — Cloudflare 무료 사용량에 들어갑니다)`))return;
+  if(await cwCfgSync()||G.sig!==cwCfgSig()){CW.moGen=null;noticeMsg('확인하는 사이 규정 값이 바뀌었습니다. ① 미리 보기를 다시 해 주세요.',1);cwDraw();return;}   /* W524-03: 확인 창 뒤에도 다시 */
   /* W480-06: 한 로테이션의 근무는 한 요청에 같이(중간에 끊겨도 로테이션이 반쪽으로 남지 않게) */
   const B=[];let cur=[];for(let i=0;i<n;){let j=i;while(j<n&&G.rows[j].rot===G.rows[i].rot)j++;const g=G.rows.slice(i,j);if(cur.length&&cur.length+g.length>250){B.push(cur);cur=[];}cur=cur.concat(g);i=j;}if(cur.length)B.push(cur);
-  let done=0;for(let bi=0;bi<B.length;bi++){CW.moBusy=`페어링 등록 중… ${cwN(done)} / ${cwN(n)}`;cwDraw();const part=B[bi],r=await gApi('POST','crew/pairs',{rows:part,more:bi<B.length-1?1:0});
+  let done=0;for(let bi=0;bi<B.length;bi++){CW.moBusy=`페어링 등록 중… ${cwN(done)} / ${cwN(n)}`;cwDraw();const part=B[bi],r=await gApi('POST','crew/pairs',{rows:part,more:bi<B.length-1?1:0,cfgSig:G.sig});
     if(!r.ok){CW.moBusy='';noticeMsg(`${cwN(done)}줄까지 등록했습니다. ${r.err||'나머지를 등록하지 못했습니다.'}${r.bad?' — '+r.bad.slice(0,2).map(x=>x[1]).join(' / '):''}`,1);break;}done+=part.length;}
   CW.moBusy='';CW.moGen=null;if(done===n){const ym=cwIso(G.lo).slice(0,7);for(const b of (G.scope==='ALL'?CW_BASES:[G.scope]))await gApi('POST','crew/month',{ym,scope:b});noticeMsg(`페어링 ${cwN(n)}줄을 등록했습니다.`);}cwLoad();}   /* W482-02: 등록을 마친 달 · 기지를 기록 — 편성 필요는 이 범위만 비교 */
 /* ── ② 승무원: 필요 인원 대 명부(실제 + 가상) ── */
@@ -70,10 +71,11 @@ async function cwMoRun(){await cwCfgSync();const [lo,hi]=cwMoRange(),k=CW.seq;CW
   const inp={rots,crew,busy,hist,fixed,from:lo,to:hi},S=CREWA.rosterInit(inp,cwAuto(),{tz:cwBcTz(lo)}),Q=CREWA.rosterPlan(inp,S);
   for(let i=0;i<Q.length;i+=40){if(k!==CW.seq){CW.moBusy='';return;}CW.moBusy=`자동 배정 중… 로테이션 ${cwN(i)} / ${cwN(Q.length)}`;cwDraw();await new Promise(r=>setTimeout(r,0));for(const R of Q.slice(i,i+40))CREWA.rosterOne(S,R);}
   const RM={};rots.forEach(r=>RM[r.code]=r);const rows=S.out.asg.flatMap(a=>RM[a.rot].duties.map((d,j)=>({pair:PID[d.code],pos:a.pos,uid:a.uid,sby:(a.sbys?a.sbys[j]:a.sby)||undefined}))).filter(x=>x.pair).sort((a,b)=>a.uid<b.uid?-1:a.uid>b.uid?1:0);
-  CW.moOut={asg:S.out.asg,open:S.out.open,stats:CREWA.rosterStats(S,Q),rows,nRot:rots.length};CW.moBusy='';cwDraw();}
+  CW.moOut={sig:cwCfgSig(),asg:S.out.asg,open:S.out.open,stats:CREWA.rosterStats(S,Q),rows,nRot:rots.length};CW.moBusy='';cwDraw();}
 async function cwMoSave(){const O=CW.moOut;if(!O||!O.rows.length)return;const n=O.rows.length;if(!await ask(`자동 배정 ${cwN(n)}줄을 「작성 중」으로 저장하시겠습니까?\n서버가 규정을 다시 점검하고, 걸린 줄은 저장하지 않고 알려 드립니다. (예상 저장 약 ${cwN(n*cwWc().duty)}행)`))return;
+  if(await cwCfgSync()||O.sig!==cwCfgSig()){CW.moOut=null;noticeMsg('계산한 뒤에 규정 값이 바뀌었습니다. ③ 자동 배정을 다시 해 주세요.',1);cwDraw();return;}   /* W524-03 */
   let i=0,ok=0;const bad=[];while(i<n){const us=new Set();let e=i;while(e<n&&e-i<600){us.add(O.rows[e].uid);if(us.size>40)break;e++;}CW.moBusy=`저장 중… ${cwN(i)} / ${cwN(n)}`;cwDraw();
-    const r=await gApi('POST','crew/plan',{rows:O.rows.slice(i,e),more:e<n?1:0});if(!r.ok){noticeMsg(`${cwN(ok)}줄까지 저장했습니다. ${r.err||''}`,1);break;}ok+=r.n;bad.push(...(r.bad||[]).map(x=>x[1]));i=e;}
+    const r=await gApi('POST','crew/plan',{rows:O.rows.slice(i,e),more:e<n?1:0,cfgSig:O.sig});if(!r.ok){noticeMsg(`${cwN(ok)}줄까지 저장했습니다. ${r.err||''}`,1);break;}ok+=r.n;bad.push(...(r.bad||[]).map(x=>x[1]));i=e;}
   CW.moBusy='';CW.moOut=null;noticeMsg(`작성 중으로 ${cwN(ok)}줄을 저장했습니다.${bad.length?` 규정 재점검에서 ${cwN(bad.length)}줄은 저장하지 않았습니다(${bad[0]}).`:''}`,bad.length?1:0);cwLoad();}
 /* ── 화면 ── */
 function cwMo(el){const I=CW.moI,[lo,hi]=cwMoRange(),ym=cwYm(lo);$('cwTtl').textContent='월간 편성';$('cwBar').innerHTML='';
@@ -287,8 +289,10 @@ async function crFillTick(ws,we){if(typeof GS==='undefined'||!GS.on||CRF.busy)re
     const ch=JSON.stringify(F)!==JSON.stringify(window.__crFill||{});window.__crFill=F;if(ch&&typeof render==='function'&&curPage()==='chart')render();}catch(e){}finally{CRF.busy=0;}}
 const CRL={k:'',t:0,d:null,kind:'obs',busy:0},CR_EXN={obs:'옵저버',ojt:'OJT(교육)',dh:'데드헤드(편승)',mx:'탑승정비',ins:'점검관',oth:'기타'},CR_PN={CAP:'기장',FO:'부기장',PUR:'사무장',CC:'객실승무원'};
 async function crLegLoad(l){const box=$('crLegBox');if(!box||typeof GS==='undefined'||!GS.on)return;CRL.l=l;if(CRL.k===l.id&&CRL.d&&Date.now()-CRL.t<30e3){crLegDraw();return;}
-  if(CRL.busy===l.id)return;CRL.busy=l.id;const r=await gApi('GET',`crew/leg?k=${encodeURIComponent(l.id)}`);CRL.busy=0;if(!r.ok){CRL.d=null;const b=$('crLegBox');if(b)b.innerHTML='';return;}CRL.k=l.id;CRL.t=Date.now();CRL.d=r;crLegDraw();}
-function crLegDraw(){const box=$('crLegBox'),D=CRL.d,l=CRL.l;if(!box||!D||!l||box.dataset.k!==l.id)return;const can=D.can&&D.can.plan;
+  if(CRL.busy===l.id)return;CRL.busy=l.id;const sq=CRL.sq=(CRL.sq||0)+1,r=await gApi('GET',`crew/leg?k=${encodeURIComponent(l.id)}`);if(CRL.busy===l.id)CRL.busy=0;
+  if(sq!==CRL.sq||!CRL.l||CRL.l.id!==l.id)return;   /* W524-01: 늦게 온 다른 편의 응답은 버림(선택 순번 · 편 키가 모두 맞을 때만) */
+  if(!r.ok){CRL.d=null;CRL.k='';const b=$('crLegBox');if(b)b.innerHTML='';return;}CRL.k=l.id;CRL.t=Date.now();CRL.d=r;crLegDraw();}
+function crLegDraw(){const box=$('crLegBox'),D=CRL.d,l=CRL.l;if(!box||!D||!l||box.dataset.k!==l.id||CRL.k!==l.id)return;const can=D.can&&D.can.plan;
   const need={};D.pairs.forEach(p=>{for(const k in p.need)need[k]=(need[k]||0)+(p.need[k]||0);});const have={};D.crew.forEach(c=>have[c.pos]=(have[c.pos]||0)+1);const gap=Object.keys(need).reduce((s,k)=>s+Math.max(0,need[k]-(have[k]||0)),0);
   box.innerHTML=`<h5>승무원 편성 ${D.pairs.length?(gap?`<span class="gwpill cw-cancel">빈 자리 ${gap}</span>`:'<span class="gwpill">편성 완료</span>'):'<span class="msg">페어링 없음</span>'}</h5>
     ${D.pairs.length?`<div class="crlrows">${['CAP','FO','PUR','CC'].filter(k=>need[k]).map(k=>`<div><b>${CR_PN[k]}</b> ${D.crew.filter(c=>c.pos===k).map(c=>`${esc(c.nm)}${c.st==='plan'?'<small class="msg">(작성 중)</small>':''}`).join(' · ')||'—'}${(need[k]-(have[k]||0))>0?` <span class="cwwarn">빈 자리 ${need[k]-(have[k]||0)}</span>`:''}</div>`).join('')}<small class="msg">페어링 ${D.pairs.map(p=>esc(p.code)).join(' · ')}</small></div>`:'<p class="msg">이 편으로 만든 페어링이 아직 없습니다. 운항 → 승무원 스케줄 → 월간 편성에서 만듭니다.</p>'}
@@ -300,8 +304,8 @@ function crGdHtml(l,D){const t=l.tail&&l.tail!=='TRAY'&&tailById(l.tail),d=l.dat
   return `<div class="gdp"><h2>GENERAL DECLARATION <small>일반 신고서(시연용)</small></h2><table class="gdt"><tr><th>편명 Flight</th><td>${esc(l.fn)}</td><th>일자 Date</th><td>${esc(d)}</td></tr><tr><th>출발 From</th><td>${esc(l.from)} ${esc((DB.stn[l.from]||{}).n||'')}</td><th>도착 To</th><td>${esc(l.to)} ${esc((DB.stn[l.to]||{}).n||'')}</td></tr><tr><th>등록부호 Reg.</th><td>${esc(t?t.id:'미배정')}</td><th>기종 Type</th><td>${esc(t?(TYPES[t.type]||{}).name||t.type:'')}</td></tr></table>
     <h3>승무원 · 탑승자 Crew &amp; Others on board</h3><table class="gdt gdl"><tr><th>No.</th><th>구분 Duty</th><th>성명 Name</th><th>비고 Remark</th></tr>${rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')||'<tr><td colspan="4">배정된 승무원이 없습니다.</td></tr>'}</table>
     <p class="gdsig">기장 서명 Signature of Pilot in Command ______________________</p><p class="msg">SkyDesk Works · 시연용 양식 — 실제 제출 양식은 회사 · 국가 규정을 따릅니다.</p></div>`;}
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-crl]');if(!b||!b.closest('#crLegBox'))return;const k=b.dataset.crl,l=CRL.l,D=CRL.d;if(!l||!D)return;
-  if(k==='kind'){CRL.kind=b.dataset.v;crLegDraw();return;}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-crl]');if(!b||!b.closest('#crLegBox'))return;const k=b.dataset.crl,l=CRL.l,D=CRL.d;if(!l||!D||CRL.k!==l.id||b.closest('#crLegBox').dataset.k!==l.id)return;   // W524-01: 명단의 편 키 확인
+  if(k==='kind'){CRL.kind=b.dataset.v;b.parentNode.querySelectorAll('[data-crl="kind"]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));return;}   // W524-08: 구분만 바꾸고 이름 · 메모는 그대로
   if(k==='add'){const nm=($('crlNm').value||'').trim(),note=($('crlNote').value||'').trim();if(!nm){noticeMsg('이름을 입력해 주세요.',1);return;}b.disabled=true;const r=await gApi('POST','crew/extra',{k:l.id,fn:l.fn,dep:l.dep*6e4,kind:CRL.kind,nm,note});b.disabled=false;if(!r.ok){noticeMsg(r.err||'넣지 못했습니다.',1);return;}CRL.t=0;crLegLoad(l);return;}
   if(k==='del'){if(!await ask('이 추가 탑승자를 빼시겠습니까?'))return;const r=await gApi('POST',`crew/extra/${encodeURIComponent(b.dataset.v)}/del`,{});if(!r.ok){noticeMsg(r.err||'빼지 못했습니다.',1);return;}CRL.t=0;crLegLoad(l);return;}
   if(k==='gd'){const w=$('wkPrn')||(()=>{const d=document.createElement('div');d.id='wkPrn';d.className='wkprn';document.body.appendChild(d);return d;})();

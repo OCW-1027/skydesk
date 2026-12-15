@@ -109,10 +109,10 @@ sq.prepare(`UPDATE apv_forms SET spec=json_remove(json_remove(spec, '$.recvDef')
 /* W510-03 · 04: 판 25 → 26 이전 */
 { sq.prepare(`DELETE FROM depts WHERE nm IN ('객실승무3팀', '객실본부')`).run(); sq.prepare(`UPDATE meta SET v='25' WHERE k='ver'`).run(); T.G.ok = 0; T.G.wait = 0; await get('crew/people');
   const dp = sq.prepare(`SELECT del FROM depts WHERE nm='객실승무3팀'`).get(), orph = n1(`SELECT COUNT(*) n FROM users u WHERE u.demo=2 AND u.del=0 AND u.dept<>'' AND NOT EXISTS (SELECT 1 FROM depts d WHERE d.nm=u.dept AND d.del=0)`);
-  ck(dp && dp.del === 0 && orph === 0 && sq.prepare(`SELECT v FROM meta WHERE k='ver'`).get().v === '28', 'W510-03 옮긴 가상 승무원의 팀 · 객실본부가 조직표에 생김(소속 없는 인원 0)', { dp, orph });
+  ck(dp && dp.del === 0 && orph === 0 && sq.prepare(`SELECT v FROM meta WHERE k='ver'`).get().v === '29', 'W510-03 옮긴 가상 승무원의 팀 · 객실본부가 조직표에 생김(소속 없는 인원 0)', { dp, orph });
   const vic = sq.prepare(`SELECT id, dept FROM users WHERE demo=2 AND del=0 LIMIT 1`).get(); sq.prepare(`UPDATE users SET dept='유령팀' WHERE id=?`).run(vic.id); sq.prepare(`UPDATE meta SET v='25' WHERE k='ver'`).run(); T.G.ok = 0; T.G.wait = 0;
   for (let k = 0; k < 5; k++) { T.G.ok = 0; T.G.wait = 0; await get('crew/people'); } ck(sq.prepare(`SELECT v FROM meta WHERE k='ver'`).get().v === '25' && T.G.wait > Date.now(), 'W510-04 필수 이전이 덜 되면 몇 번을 실패해도 판 번호를 올리지 않음(1분 뒤 다시)');
-  sq.prepare(`UPDATE users SET dept=? WHERE id=?`).run(vic.dept, vic.id); T.G.ok = 0; T.G.wait = 0; await get('crew/people'); ck(sq.prepare(`SELECT v FROM meta WHERE k='ver'`).get().v === '28', 'W510-04 고쳐지면 다음 요청에서 판 26'); }
+  sq.prepare(`UPDATE users SET dept=? WHERE id=?`).run(vic.dept, vic.id); T.G.ok = 0; T.G.wait = 0; await get('crew/people'); ck(sq.prepare(`SELECT v FROM meta WHERE k='ver'`).get().v === '29', 'W510-04 고쳐지면 다음 요청에서 판 26'); }
 /* W510-04: 예전 판이 실패를 완료로 기록한 DB(판 26인데 area 칸 · 휴가 양식 기본값이 없음) → 서버가 다시 보완 */
 { sq.exec(`ALTER TABLE depts DROP COLUMN area`); sq.prepare(`UPDATE apv_forms SET spec=json_remove(json_remove(spec, '$.recvDef'), '$.self') WHERE id='f_leave'`).run(); T.G.ok = 0; T.G.wait = 0; await get('crew/people');
   let ar = 1; try { sq.prepare(`SELECT area FROM depts LIMIT 1`).all(); } catch (e) { ar = 0; } const sp = JSON.parse(sq.prepare(`SELECT spec FROM apv_forms WHERE id='f_leave'`).get().spec);

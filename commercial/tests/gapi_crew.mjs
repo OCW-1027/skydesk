@@ -226,6 +226,22 @@ ck(n1(`SELECT COUNT(*) n FROM wk_duties WHERE src='crew' AND ref<>'' AND ym IS N
   const [r1, jr] = await call(CS, 'POST', 'crew/chg/remind', { ym: YMc }), [r2] = await call(CS, 'POST', 'crew/chg/remind', { ym: YMc }), nK1 = notes(K1).map(c => c.ttl);
   await call(K1, 'POST', 'crew/ack', { ids: [tK1.id] }); const [, j3] = await call(CS, 'GET', `crew/chg?ym=${YMc}`), [, kp] = await call(K1, 'GET', `crew/pairs?from=${at(49, 0)}&to=${at(51, 0)}`), me = ((kp.rows || []).find(x => x.code === 'CG1') || { crew: [] }).crew.find(c => c.uid === K1.id) || {};
   ck(r1 === 200 && jr.n === 3 && r2 === 429 && nK1.some(x => x.startsWith('[스케줄 확인 요청]')) && mine(j3).find(r => r.id === tK1.id).ack === 1 && me.os === at(50, 9), '3.54.0 확인 요청(30분에 한 번) · 확인하면 「확인」 · 내 근무에 원래 시각', [r1, jr, r2, nK1, me.os]); }
+/* W524-02 · 04 · 06: 처음 월간 확정본 기준(먼저 기간 확정 뒤 고친 것은 기준에 포함) · 달 경계(전날 출근 · 다음 달로 옮김) · 확인 요청 동시 */
+{ const ym0 = new Date(at(110, 0) + TZ).toISOString().slice(0, 7), m1 = Date.UTC(+ym0.slice(0, 4), +ym0.slice(5, 7), 1) - TZ, YM = new Date(m1 + TZ).toISOString().slice(0, 7), mk = (code, s, e, dep, arr) => ({ code, kind: 'flt', s, e, acType: 'A333', base: 'ICN', need: { CAP: 1 }, legs: [{ fl: 'VL' + code.slice(-3), dep, arr, from: 'ICN', to: 'NRT' }] });
+  const pa = await mkPair(mk('WB701', m1 - 90 * 60e3, m1 + 4 * H, m1 + 30 * 60e3, m1 + 3 * H)), pb = await mkPair(mk('WB702', m1 + 3 * D + 6 * H, m1 + 3 * D + 12 * H, m1 + 3 * D + 7 * H, m1 + 3 * D + 10 * H)), pc = await mkPair(mk('WB703', m1 + 6 * D + 6 * H, m1 + 6 * D + 12 * H, m1 + 6 * D + 7 * H, m1 + 6 * D + 10 * H));
+  await asg(CS, pa, K1, 'CAP'); await asg(CS, pb, K2, 'CAP'); await asg(CS, pc, K1, 'CAP');
+  await call(CS, 'POST', 'crew/publish', { from: m1 + 5 * D, to: m1 + 8 * D });   // WB703만 먼저 기간 확정
+  { const o = pair(pc); await call(CS, 'POST', `crew/pairs/${pc}`, Object.assign(mk('WB703', m1 + 6 * D + 7 * H, m1 + 6 * D + 13 * H, m1 + 6 * D + 8 * H, m1 + 6 * D + 11 * H), { rev: o.rev })); }
+  const [sp] = await call(CS, 'POST', 'crew/month', { ym: YM, act: 'pub' }); sq.prepare(`UPDATE cr_month SET pub_t=pub_t-5000 WHERE ym=?`).run(YM); sq.prepare(`UPDATE wk_duties SET pub0=pub0-5000 WHERE pym=?`).run(YM);
+  const [, j0] = await call(CS, 'GET', `crew/chg?ym=${YM}`), mine = j => (j.rows || []).filter(r => /^WB70/.test(r.code));
+  { const o = pair(pa); await call(CS, 'POST', `crew/pairs/${pa}`, Object.assign(mk('WB701', m1 - 60 * 60e3, m1 + 4 * H + 30 * 60e3, m1 + 60 * 60e3, m1 + 3 * H + 30 * 60e3), { rev: o.rev })); }
+  { const o = pair(pb), sh = 40 * D; await call(CS, 'POST', `crew/pairs/${pb}`, Object.assign(mk('WB702', m1 + 3 * D + 6 * H + sh, m1 + 3 * D + 12 * H + sh, m1 + 3 * D + 7 * H + sh, m1 + 3 * D + 10 * H + sh), { rev: o.rev })); }
+  const [, j1] = await call(CS, 'GET', `crew/chg?ym=${YM}`), M = mine(j1), by = c => M.find(r => r.code === c) || { k: [] };
+  sq.prepare(`DELETE FROM settings WHERE k=?`).run('crew_rm_' + YM); const RR = await Promise.all([call(CS, 'POST', 'crew/chg/remind', { ym: YM }), call(CM, 'POST', 'crew/chg/remind', { ym: YM })]), st2 = RR.map(x => x[0]).sort();
+  ck(sp === 200 && mine(j0).length === 0 && by('WB701').k.includes('time') && by('WB702').k.includes('time') && !M.some(r => r.code === 'WB703') && st2.join() === '200,429',
+    'W524-02 · 04 · 06 전날 출근 · 다음 달로 옮긴 근무도 처음 확정한 달에 · 먼저 기간 확정 뒤 고친 것은 기준 · 확인 요청 동시엔 한 번', [sp, mine(j0).length, M.map(r => r.code + ':' + r.k.join('+')), st2]); }
+{ const [, g] = await call(CS, 'GET', 'crew/cfg'), sig = JSON.stringify(g.set.auto), [c1] = await call(CS, 'POST', 'crew/pairs', { rows: [flt('SG1', 90, 9, 15)], cfgSig: '{"x":1}' }), [c2] = await call(CS, 'POST', 'crew/plan', { rows: [{ pair: 'x', pos: 'CAP', uid: K1.id }], cfgSig: '{"x":1}' }), [c3] = await call(CS, 'POST', 'crew/pairs', { rows: [flt('SG2', 91, 9, 15)], cfgSig: sig });
+  ck(c1 === 409 && c2 === 409 && c3 === 200, 'W524-03 계산 당시 규정 값과 서버 값이 다르면 등록 · 저장 409(같으면 200)', [c1, c2, c3]); }
 /* 3.59.0 교육 만료 ↔ 배정: 「승무 배정 필수」 과정을 미이수 · 만료하면 그 뒤로 배정 불가(대상 직군만) */
 { const ymd = n => new Date(Date.now() + 9 * H + n * D).toISOString().slice(0, 10), [c1, jc] = await call(MK, 'POST', 'trn/courses', { nm: '정기 훈련(운항)', cat: 'qual', valid_m: 12, hours: 8, tgt: { jobs: ['fc'] }, crew: 1 });
   const [r1] = await call(MK, 'POST', 'trn/recs', { course: jc.id, d: ymd(-360), uids: [K1.id] }), [, pp] = await call(CS, 'GET', 'crew/people'), aw = id => ((pp.rows || []).find(x => x.uid === id) || {}).away || [];
