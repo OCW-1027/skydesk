@@ -304,7 +304,7 @@ async function handle(req, env, ctx) {
   }
   if (p0 === 'card' && m === 'POST') return card(R);
   if (p0 === 'apv') return apvApi(R);   // 3차: 결재
-  if (p0 === 'admin') { if (R.me.role !== 'A') return NF(); return admin(R); }
+  if (p0 === 'admin') { if (R.me.role !== 'A') { if (path[1] === 'forms' && R.me.role !== 'V' && await gwFmAdm(R.db, R.me.id)) return apvAdminForms(R); return NF(); } return admin(R); }   // 3.57.0 양식 관리 담당(관리자가 지정)
   return NF();
 }
 
@@ -1138,6 +1138,9 @@ function apvSpec(s) {
   const out = { fields, depth, agr, agr_block: s.agr_block === 0 || s.agr_block === false ? 0 : 1, edit: s.edit ? 1 : 0 };
   { const cat = str(s.cat, 20); if (cat) out.cat = cat; if (GW_TPL.includes(s.tpl)) out.tpl = s.tpl; if (s.recv) out.recv = 1; if (s.noRecv) out.noRecv = 1; if (GW_SEC.includes(s.sec)) out.sec = s.sec; if (GW_KEEP.includes(s.keep)) out.keep = s.keep; if (s.files === 0 || s.files === false) out.files = 0; if (s.link === 'leave' || s.link === 'leave_cancel') out.link = s.link; }   // 판 12: 분류 · 문서 틀 · 수신 부서 사용 · 보안 등급/보존 연한 기본값 · 첨부 금지
   if (s.self && typeof s.self === 'object') { const k = str(s.self.k, 20), f = fields.find(x => x.k === k), v = Array.isArray(s.self.v) ? [...new Set(s.self.v.map(x => str(x, 30)).filter(Boolean))] : []; if (!f || f.type !== 'sel' || !v.length || v.some(x => !f.opts.includes(x))) return { err: '본인 전결 기준은 고르는 칸과 그 칸의 값으로 지정해 주세요.' }; out.self = { k, v }; } else if (s.self === 0 || s.self === false) out.self = 0;   /* W516-01: 관리자가 해제한 본인 전결은 0으로 남겨 이전 보완이 되살리지 않음 */   // 판 26: 본인 전결(예: 휴가 종류 = 경조 휴가) — 결재 없이 소속 팀장 · 파트장 · 인사 담당 참조
+  if (s.body0 != null) { const r = gwRich(s.body0); if (!r) return { err: '본문 틀의 형식이 맞지 않습니다(너무 길거나 지원하지 않는 서식).' }; if (r.b.length) out.body0 = { b: r.b }; }   // 3.57.0 양식별 본문 틀
+  for (const [k, n] of [['recvUDef', 20], ['ccUDef', 30]]) if (Array.isArray(s[k])) { const r = [...new Set(s[k].map(x => str(x, 40)).filter(Boolean))].slice(0, n); if (r.length) out[k] = r; }   // 3.57.0 기본 수신인 · 참조인
+  if (Array.isArray(s.lineDef) && s.lineDef.length) { const L = s.lineDef.slice(0, APV_MAXSTEP).map(x => ({ kind: APV_KIND.includes(x && x.kind) ? x.kind : '', uids: [...new Set((Array.isArray(x && x.uids) ? x.uids : []).map(y => str(y, 40)).filter(Boolean))].slice(0, 10) })); if (L.some(x => !x.kind || !x.uids.length)) return { err: '기본 결재선은 단계마다 유형과 처리자를 지정해 주세요.' }; out.lineDef = L; }   // 3.57.0 양식별 기본 결재선(결재선 고치기를 허용한 양식)
   if (Array.isArray(s.ccDef)) { const r = [...new Set(s.ccDef.map(x => orgNm(str(x, 40))).filter(Boolean))].slice(0, 10); out.ccDef = r; }   // 3.56.0 기본 참조 부서
   if (Array.isArray(s.recvDef)) { const r = [...new Set(s.recvDef.map(x => orgNm(str(x, 40))).filter(Boolean))].slice(0, 10); if (r.length) { out.recvDef = r; out.recv = 1; } else out.recvDef = []; }   /* W516-01: 비운 기본 수신 부서도 [] 로 남김 */   // 판 26: 기본 수신 부서(기안 화면에 미리 지정)
   if (s.jeon && typeof s.jeon === 'object' && Array.isArray(s.jeon.tiers)) {   // 판 12: 전결 단계표 — 금액 구간마다 결재 단계 수(+ 그 구간에서 더 받을 합의 부서). 마지막 구간은 금액 없이(그 위 전부)
@@ -1792,7 +1795,7 @@ async function aclMaker(R, x) {   // 메이커 지정 · 해제 — 메이커만
 }
 async function aclApi(R) {
   const p = R.path, m = R.m, db = R.db, u = R.me, adm = u.role === 'A' || !!u.mk;
-  if (p[1] === 'me' && m === 'GET') { const o = {}; for (const sys of ACL_SYS) { const t = aclTop(await aclOf(db, u, sys)); if (t.lvl) o[sys] = { lvl: t.lvl, scope: t.scope }; } const ej = await db.prepare(`SELECT job FROM hr_emp WHERE uid=?`).bind(u.id).first(); return J({ ok: true, mk: u.mk ? 1 : 0, acl: o, job: ej ? ej.job || '' : '' }); }   // 3.47.0: 직군(승무원 스케줄 탭 표시용)
+  if (p[1] === 'me' && m === 'GET') { const o = {}; for (const sys of ACL_SYS) { const t = aclTop(await aclOf(db, u, sys)); if (t.lvl) o[sys] = { lvl: t.lvl, scope: t.scope }; } const ej = await db.prepare(`SELECT job FROM hr_emp WHERE uid=?`).bind(u.id).first(); return J({ ok: true, fm: u.role === 'A' || (u.role !== 'V' && await gwFmAdm(db, u.id)) ? 1 : 0, mk: u.mk ? 1 : 0, acl: o, job: ej ? ej.job || '' : '' }); }   // 3.47.0: 직군(승무원 스케줄 탭 표시용)
   const owner = !!u.mk || aclAll(await aclOf(db, u, 'pay'), 4);   // 급여 담당 책임자(또는 메이커)
   if (!adm && !owner) return NF();
   if (!p[1] && m === 'GET') {   // 권한 표 + 기다리는 요청. 관리자가 아닌 급여 담당 책임자에게는 급여 줄만
@@ -2816,6 +2819,7 @@ async function crewApi(R) {
 const GW_SEC = ['line', 'open', 'conf'], GW_KEEP = [1, 3, 5, 10, 0], GW_TPL = ['gian', 'pum', 'sihang'], GW_FMAX = 1500000, GW_CHUNK = 900000, GW_FN = 10;
 /* 3.56.0 회사별 첨부 한도(관리자): 파일당 1 ~ 20MB · 문서당 1 ~ 30개. 900KB(글자)씩 나눠 올리고 나눠 받음(서버 계산을 작게) */
 async function gwFileCfg(db) { const o = jp(((await db.prepare(`SELECT v FROM settings WHERE k='gw_file'`).first()) || {}).v, {}) || {}; return { max: o.max >= 1e6 && o.max <= 2e7 ? o.max : GW_FMAX, n: Number.isInteger(o.n) && o.n >= 1 && o.n <= 30 ? o.n : GW_FN }; }
+async function gwFmAdm(db, uid) { const L = jp(((await db.prepare(`SELECT v FROM settings WHERE k='gw_fmadm'`).first()) || {}).v, []) || []; return Array.isArray(L) && L.includes(uid); }   // 3.57.0 양식 관리 담당자
 const gwParts = size => Math.ceil(Math.ceil(size / 3) * 4 / GW_CHUNK);
 const GW_MIME = { pdf: 'application/pdf', txt: 'text/plain; charset=utf-8', csv: 'text/csv; charset=utf-8', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', zip: 'application/zip', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', hwp: 'application/x-hwp', hwpx: 'application/hwp+zip' };
 const gwNewForm = sp => !!sp && ((sp.fields || []).some(f => f.type === 'rich' || f.type === 'table') || !!(sp.jeon && sp.jeon.tiers) || sp.link === 'leave_cancel');
@@ -3041,11 +3045,12 @@ async function gwApi(R) {
   /* ── 관리: 최종 결재권자(조직도 맨 위에 더 없을 때 결재선 끝에 서는 사람) · 부서 약호(문서 번호) ── */
   if (p[1] === 'admin') {
     if (u.role !== 'A') return NF();
-    if (m === 'GET') return J({ ok: true, file: await gwFileCfg(db), used: ((await db.prepare(`SELECT COALESCE(SUM(size), 0) AS n FROM gw_files WHERE del=0`).first()) || {}).n || 0, top: ((await db.prepare(`SELECT v FROM settings WHERE k='gw_top'`).first()) || {}).v || '', codes: ((await db.prepare(`SELECT nm, code FROM depts WHERE del=0 ORDER BY ord, nm`).all()).results || []).map(x => ({ dept: x.nm, code: x.code || '' })) });
+    if (m === 'GET') return J({ ok: true, fmAdm: jp(((await db.prepare(`SELECT v FROM settings WHERE k='gw_fmadm'`).first()) || {}).v, []) || [], file: await gwFileCfg(db), used: ((await db.prepare(`SELECT COALESCE(SUM(size), 0) AS n FROM gw_files WHERE del=0`).first()) || {}).n || 0, top: ((await db.prepare(`SELECT v FROM settings WHERE k='gw_top'`).first()) || {}).v || '', codes: ((await db.prepare(`SELECT nm, code FROM depts WHERE del=0 ORDER BY ord, nm`).all()).results || []).map(x => ({ dept: x.nm, code: x.code || '' })) });
     const st = [];
     if (b.top != null) { const id = str(b.top, 40); if (id && !(await db.prepare(`SELECT 1 AS x FROM users WHERE id=? AND del=0 AND (bot=0 OR demo=1) AND role<>'V'`).bind(id).first())) return E('최종 결재자는 결재 권한이 있는 사용자로 지정해 주세요.'); st.push(db.prepare(`INSERT INTO settings(k, v, u) VALUES('gw_top', ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, u=excluded.u`).bind(id, t)); }
     if (Array.isArray(b.codes)) { const seen = new Set(); for (const c of b.codes.slice(0, 300)) { const nm = orgNm(str(c && c.dept, 40)), code = str(c && c.code, 8).toUpperCase(); if (!nm || (code && !/^[A-Z0-9가-힣]{1,8}$/.test(code)) || (code && seen.has(code))) return E('부서 약호는 한글 · 영문 · 숫자 8자 이내로 중복되지 않게 입력해 주세요.'); if (code) seen.add(code); st.push(db.prepare(`UPDATE depts SET code=?, u=? WHERE nm=? AND del=0`).bind(code, t, nm)); }
       const keep = (await db.prepare(`SELECT nm, code FROM depts WHERE del=0 AND code<>''`).all()).results || [], set = new Set(b.codes.map(c => orgNm(str(c && c.dept, 40)))); if (keep.some(r => !set.has(r.nm) && seen.has(r.code))) return E('다른 부서에서 사용 중인 약호입니다.'); }
+    if (b.fmAdm != null) { const ids = [...new Set((Array.isArray(b.fmAdm) ? b.fmAdm : []).map(x => str(x, 40)).filter(Boolean))].slice(0, 20); if (ids.length && ((await db.prepare(`SELECT COUNT(*) AS n FROM users WHERE del=0 AND bot=0 AND role<>'V' AND id IN (${ids.map(() => '?').join(',')})`).bind(...ids).first()).n !== ids.length)) return E('양식 관리 담당자는 조회 전용이 아닌 직원으로 지정해 주세요.'); st.push(db.prepare(`INSERT INTO settings(k, v, u) VALUES('gw_fmadm', ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, u=excluded.u`).bind(JSON.stringify(ids), now())); }   // 3.57.0
     if (b.file != null) { const mx = Math.round(Number(b.file && b.file.mb) * 10) / 10, n = Number(b.file && b.file.n); if (!(mx >= 1 && mx <= 20) || !Number.isInteger(n) || n < 1 || n > 30) return E('첨부 한도는 파일당 1 ~ 20MB, 문서당 1 ~ 30개로 입력해 주세요.'); st.push(db.prepare(`INSERT INTO settings(k, v, u) VALUES('gw_file', ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, u=excluded.u`).bind(JSON.stringify({ max: Math.round(mx * 1e6), n }), now())); }   // 3.56.0
     if (!st.length) return E('변경할 내용이 없습니다.'); await db.batch(st.concat([bump(db)])); await audit(R, 'gw_admin', (b.file != null ? `file ${JSON.stringify(b.file).slice(0, 40)} ` : '') + (b.top != null ? 'top ' : '') + (Array.isArray(b.codes) ? 'codes ' + b.codes.length : '')); return J({ ok: true });
   }

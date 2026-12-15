@@ -4,13 +4,13 @@
 const FM={rows:null,cat:'',view:'list',ed:null,seq:0};
 const FMT={text:'한 줄 글',area:'여러 줄 글',date:'날짜',num:'숫자',sel:'고르기',rich:'편집기',table:'표'},FMTPL={'':'없음',gian:'기안문',pum:'품의서',sihang:'시행문'},FMSEC={line:'결재선 한정',open:'부서 공개',conf:'대외비'},FMKEEP=[[1,'1년'],[3,'3년'],[5,'5년'],[10,'10년'],[0,'영구']];
 const fmCats=()=>[...new Set((FM.rows||[]).map(f=>(f.spec||{}).cat||'기타'))];
-async function fmOpen(){const side=$('fmSide');if(!side)return;if(!GS.on||!window.__gadm){side.hidden=true;$('fmMain').innerHTML=`<div class="gwempty"><p>양식 관리는 관리자만 이용할 수 있습니다.</p></div>`;return;}
+async function fmOpen(){const side=$('fmSide');if(!side)return;if(!GS.on||!(window.__gadm||window.__gfm)){side.hidden=true;$('fmMain').innerHTML=`<div class="gwempty"><p>양식 관리는 관리자만 이용할 수 있습니다.</p></div>`;return;}
   side.hidden=false;if(FM.view==='edit'&&FM.ed){fmSide();fmEdDraw();return;}await fmLoad();}
 async function fmLoad(){const k=++FM.seq;FM.view='list';FM.rows=null;fmSide();fmDraw();const r=await gApi('GET','admin/forms');if(k!==FM.seq)return;FM.rows=r.ok?r.forms||[]:[];FM.err=r.ok?'':r.err||'불러오지 못했습니다.';fmSide();fmDraw();}
 function fmSide(){const s=$('fmSide');if(!s)return;const C=fmCats(),R=FM.rows||[],hidN=R.filter(f=>f.hid).length;
   s.innerHTML=`<button class="btn pri gwnew" data-fm="new">${gwIc('plus')}<span>새 양식</span></button><nav class="gwnav"><button data-fm="cat" data-v="" aria-current="${FM.view==='list'&&!FM.cat}">${gwIc('book')}<span>전체 양식</span><b class="gwcnt n0">${R.length}</b></button>
     ${C.length?'<h4>분류</h4>':''}${C.map(c=>`<button data-fm="cat" data-v="${esc(c)}" aria-current="${FM.view==='list'&&FM.cat===c}">${gwIc('folder')}<span>${esc(c)}</span><b class="gwcnt n0">${R.filter(f=>((f.spec||{}).cat||'기타')===c).length}</b></button>`).join('')}
-    ${hidN?`<h4>상태</h4><button data-fm="cat" data-v="__hid" aria-current="${FM.view==='list'&&FM.cat==='__hid'}">${gwIc('eye')}<span>숨긴 양식</span><b class="gwcnt n0">${hidN}</b></button>`:''}<h4>설정</h4><button data-fm="set" aria-current="${FM.view==='set'}">${gwIc('doc')}<span>문서 설정 · 첨부 한도</span></button></nav>`;}
+    ${hidN?`<h4>상태</h4><button data-fm="cat" data-v="__hid" aria-current="${FM.view==='list'&&FM.cat==='__hid'}">${gwIc('eye')}<span>숨긴 양식</span><b class="gwcnt n0">${hidN}</b></button>`:''}${window.__gadm?`<h4>설정</h4><button data-fm="set" aria-current="${FM.view==='set'}">${gwIc('doc')}<span>문서 설정 · 첨부 한도</span></button>`:''}</nav>`;}
 function fmList(){const R=FM.rows||[];return FM.cat==='__hid'?R.filter(f=>f.hid):FM.cat?R.filter(f=>((f.spec||{}).cat||'기타')===FM.cat):R;}
 function fmJeonTxt(s){const j=s.jeon;if(!j)return '—';if(Array.isArray(j.tiers))return `금액 ${j.tiers.length}구간`;return `${apvNumFmt(j.max)} 이하 전결`;}
 function fmDraw(){const el=$('fmMain');if(!el)return;if(FM.view==='edit')return fmEdDraw();if(FM.view==='set')return fmSetDraw();$('fmTtl').textContent=FM.cat==='__hid'?'숨긴 양식':FM.cat||'전체 양식';$('fmBar').innerHTML='';
@@ -30,7 +30,8 @@ function fmKeep(){const E=FM.ed;if(!E||!$('fmN'))return;const S=E.spec;E.nm=$('f
   document.querySelectorAll('#fmMain .fmf').forEach(row=>{const f=S.fields[+row.dataset.i];if(!f)return;f.label=row.querySelector('[data-fl]').value.trim();f.req=row.querySelector('[data-fr]').checked?1:0;const o=row.querySelector('[data-fo]');if(o)f.opts=o.value.split(',').map(v=>v.trim()).filter(Boolean);
     row.querySelectorAll('.fmc').forEach(cr=>{const c=(f.cols||[])[+cr.dataset.c];if(!c)return;c.label=cr.querySelector('[data-cl]').value.trim();c.sum=cr.querySelector('[data-cs]')&&cr.querySelector('[data-cs]').checked?1:0;});});
   if(S.jeon&&S.jeon.tiers)document.querySelectorAll('#fmMain .fmt').forEach(tr=>{const x=S.jeon.tiers[+tr.dataset.i];if(!x)return;const m=tr.querySelector('[data-tm]');if(m)x.max=m.value.replace(/[,\s]/g,'');const a=tr.querySelector('[data-ta]').value.split(',').map(v=>v.trim()).filter(Boolean);if(a.length)x.agr=a;else delete x.agr;});
-  S.agr_block=($('fmAb')||{}).checked?1:0;S.edit=($('fmEe')||{}).checked?1:0;if($('fmRv')){if($('fmRv').checked)delete S.noRecv;else S.noRecv=1;}if($('fmFi')){if($('fmFi').checked)delete S.files;else S.files=0;}}
+  S.agr_block=($('fmAb')||{}).checked?1:0;S.edit=($('fmEe')||{}).checked?1:0;if($('fmRv')){if($('fmRv').checked)delete S.noRecv;else S.noRecv=1;}if($('fmFi')){if($('fmFi').checked)delete S.files;else S.files=0;}
+  {const be=document.querySelector('#fmMain .sedarea[data-k="__b0"]');if(be){const B=sedBlocks(be);if(B.b&&B.b.length)S.body0=B;else delete S.body0;}}}   /* 3.57.0 본문 틀 */
 function fmEdDraw(){const el=$('fmMain'),E=FM.ed,S=E.spec,F=S.fields||[];$('fmTtl').textContent=E.id?`양식 수정 — ${E.nm}`:'새 양식';$('fmBar').innerHTML=`<button class="btn" data-fm="cancel">목록</button>`;
   const chip=(grp,v,cur,lb,x)=>`<button type="button" class="wkpick sm" data-fmc="${grp}" data-v="${esc(String(v))}"${x||''} aria-pressed="${String(cur)===String(v)}">${esc(lb)}</button>`;
   const deps=(GS.depts||[]).map(d=>d.nm),NK=fmNumKeys(F),J=S.jeon&&Array.isArray(S.jeon.tiers)?S.jeon:null;
@@ -57,6 +58,7 @@ function fmEdDraw(){const el=$('fmMain'),E=FM.ed,S=E.spec,F=S.fields||[];$('fmTt
     <section class="fmsec"><h3>전결 단계표</h3>
       <div class="rqfld rqw"><span class="rqlb">기준 금액 칸</span><div class="wkchips">${chip('jk','',J?J.k:'','사용 안 함')}${NK.map(([k,l])=>chip('jk',k,J?J.k:'',l)).join('')}</div>${NK.length?'':'<small class="msg">숫자 칸이나 합계를 내는 표 열이 있어야 전결 단계표를 쓸 수 있습니다.</small>'}</div>
       ${J?`<table class="fmtier"><thead><tr><th>금액 상한(원)</th><th>결재 단계</th><th>추가 합의 부서</th><th></th></tr></thead><tbody>${J.tiers.map((x,i)=>{const last=i===J.tiers.length-1;return `<tr class="fmt" data-i="${i}"><td>${last?'<span class="msg">그 이상 전부</span>':`<input data-tm class="apnum" inputmode="decimal" maxlength="20" value="${esc(x.max!=null?apvNumFmt(x.max):'')}">`}</td><td><span class="wkchips">${[1,2,3,4,5].map(n=>chip('td',n,x.depth||1,String(n),` data-i="${i}"`)).join('')}</span></td><td><input data-ta maxlength="120" placeholder="예: 재무팀" value="${esc((x.agr||[]).join(', '))}"></td><td>${J.tiers.length>1?`<button type="button" class="ctx" data-fm="tdel" data-i="${i}" aria-label="구간 삭제">×</button>`:''}</td></tr>`;}).join('')}</tbody></table>${J.tiers.length<6?`<button type="button" class="btn sm" data-fm="tadd">구간 추가</button>`:''}`:''}</section>
+    ${fmDefHtml(S)}
     <p class="msg apwarn" id="fmM" role="status"></p><div class="ctacts"><button class="btn" data-fm="cancel">취소</button><button class="btn pri" data-fm="save">${E.id?'저장':'등록'}</button></div></div>`;}
 async function fmSave(){fmKeep();const E=FM.ed,S=JSON.parse(JSON.stringify(E.spec)),m=$('fmM');if(!E.nm){m.textContent='양식 이름을 입력해 주세요.';return;}if(E.newCat.trim())S.cat=E.newCat.trim();
   if(!S.fields.length){m.textContent='입력 칸을 하나 이상 추가해 주세요.';return;}if(S.fields.some(f=>!f.label)){m.textContent='이름이 빈 입력 칸이 있습니다.';return;}if(!S.tpl)delete S.tpl;
@@ -77,8 +79,11 @@ document.addEventListener('click',async e=>{const c=e.target.closest('[data-fmc]
     else if(g==='td'){S.jeon.tiers[i].depth=+v;}
     fmEdDraw();return;}
   const b=e.target.closest('[data-fm]');if(!b||!b.closest('#pFm'))return;const k=b.dataset.fm,id=b.dataset.id,f=id?(FM.rows||[]).find(x=>x.id===id):null;
+  if(k==='ldef'){fmKeep();const S=FM.ed.spec;apvLineDlg(S.lineDef||[],st=>{S.lineDef=st.map(x=>({kind:x.kind,uids:x.uids}));fmEdDraw();});return;}if(k==='ldefx'){fmKeep();delete FM.ed.spec.lineDef;fmEdDraw();return;}
+  if(k==='pdef'){fmKeep();fmPickU(b.dataset.v,FM.ed.spec,()=>fmEdDraw());return;}if(k==='pdefx'){fmKeep();const [kk,id]=b.dataset.v.split('|'),S=FM.ed.spec;S[kk]=(S[kk]||[]).filter(x=>x!==id);if(!S[kk].length)delete S[kk];fmEdDraw();return;}
+  if(k==='fmadm'){fmPickU('fmAdm',FM.set,()=>fmDraw());return;}if(k==='fmadmx'){FM.set.fmAdm=(FM.set.fmAdm||[]).filter(x=>x!==b.dataset.v);fmDraw();return;}
   if(k==='set'){FM.view='set';FM.ed=null;FM.set=null;fmSide();fmDraw();const r=await gApi('GET','gw/admin');FM.set=r.ok?r:{err:r.err||'불러오지 못했습니다.'};if(FM.view==='set')fmDraw();return;}
-  if(k==='setsave'){const mb=Number($('fmSMb').value),n=Number($('fmSN').value),m=$('fmSM');const r=await gApi('POST','gw/admin',{file:{mb,n}});if(!r.ok){m.textContent=r.err||'저장하지 못했습니다.';return;}noticeMsg('문서 설정을 저장했습니다.');const g=await gApi('GET','gw/admin');if(g.ok)FM.set=g;fmDraw();return;}
+  if(k==='setsave'){const mb=Number($('fmSMb').value),n=Number($('fmSN').value),m=$('fmSM');const r=await gApi('POST','gw/admin',{file:{mb,n},fmAdm:FM.set.fmAdm||[]});if(!r.ok){m.textContent=r.err||'저장하지 못했습니다.';return;}noticeMsg('문서 설정을 저장했습니다.');const g=await gApi('GET','gw/admin');if(g.ok)FM.set=g;fmDraw();return;}
   if(k==='cat'){FM.cat=b.dataset.v;FM.view='list';FM.ed=null;fmSide();fmDraw();return;}
   if(k==='new'){fmEdit(null);return;}if(k==='edit'){fmEdit(f);return;}if(k==='copy'){fmEdit(f,1);return;}
   if(k==='cancel'){FM.ed=null;FM.view='list';fmSide();fmDraw();return;}if(k==='save'){fmSave();return;}
@@ -103,4 +108,18 @@ function fmSetDraw(){const el=$('fmMain');$('fmTtl').textContent='문서 설정 
     <div class="cfgrid"><label class="rqfld"><span class="rqlb">파일당 최대</span><span class="cfin"><input type="number" id="fmSMb" min="1" max="20" step="0.5" value="${mb(F.max)}"><small>MB <span class="msg">(1 ~ 20, 기본 1.5)</span></small></span></label>
       <label class="rqfld"><span class="rqlb">문서당 첨부 개수</span><span class="cfin"><input type="number" id="fmSN" min="1" max="30" step="1" value="${F.n}"><small>개 <span class="msg">(1 ~ 30, 기본 10)</span></small></span></label></div>
     <p class="msg">지금까지 저장한 첨부 ${(S.used/1e6).toLocaleString(undefined,{maximumFractionDigits:1})}MB · Cloudflare D1 무료 저장 공간은 5GB(다른 자료 포함)입니다. 20MB보다 큰 파일이 필요하면 파일 저장소(R2)를 연결해야 합니다.</p>
+    </section><section class="mysec"><h4>양식 관리 담당자</h4><p class="msg">관리자 말고도 이 사람들이 양식을 등록 · 수정 · 숨길 수 있습니다(문서 설정 · 권한 관리는 관리자만).</p>${fmPplHtml(FM.set.fmAdm||[],'fmadmx',null)}<button class="btn sm" data-fm="fmadm">＋ 담당자</button>
     <p class="msg apwarn" id="fmSM" role="status"></p><div class="ctacts"><button class="btn pri" data-fm="setsave">저장</button></div></section>`;}
+
+/* 3.57.0 기안 기본값: 본문 틀 · 기본 결재선 · 기본 수신인 · 참조인 — 기안 화면에 미리 들어가고 기안자가 바꿀 수 있음 */
+function fmPplHtml(L,xk,key){return `<div class="rqppl">${L.map(id=>{const w=apvU(id)||{};return `<span class="appl">${esc(w.nm||'(알 수 없음)')}${w.dept?` <small>${esc(w.dept)}</small>`:''}<button type="button" data-fm="${xk}" data-v="${key?key+'|':''}${esc(id)}" aria-label="빼기">✕</button></span>`;}).join('')}</div>`;}
+function fmDefHtml(S){const L=S.lineDef||[],nm=id=>(apvU(id)||{}).nm||'(알 수 없음)';
+  return `<section class="fmsec"><h3>기안 기본값 <small class="msg">기안 화면에 미리 들어가고, 기안자가 바꿀 수 있습니다</small></h3>
+    <div class="rqfld rqw"><span class="rqlb">본문 틀 <small class="msg">비워 두면 문서 종류의 기본 문안 · 기안 화면의 「기본 문안 불러오기」도 이 틀</small></span>${sedHtml('__b0',S.body0||null,'본문 틀',{})}</div>
+    <div class="rqfld rqw"><span class="rqlb">기본 결재선</span>${S.edit?`${L.length?`<ol class="fmline">${L.map(x=>`<li><b>${esc(APKIND[x.kind]||x.kind)}</b> ${x.uids.map(nm).map(esc).join(', ')}</li>`).join('')}</ol>`:'<p class="msg">지정 안 함 — 조직도로 자동 지정</p>'}<div class="ctacts"><button type="button" class="btn sm" data-fm="ldef">${L.length?'결재선 고치기':'＋ 기본 결재선'}</button>${L.length?'<button type="button" class="btn sm" data-fm="ldefx">지우기</button>':''}</div>`:'<p class="msg">「기안자가 결재선을 수정할 수 있음」을 켠 양식에서만 지정합니다. 그 밖에는 조직도로 자동 지정됩니다.</p>'}</div>
+    ${S.noRecv?'':`<div class="rqfld rqw"><span class="rqlb">기본 수신인</span>${fmPplHtml(S.recvUDef||[],'pdefx','recvUDef')}<button type="button" class="btn sm" data-fm="pdef" data-v="recvUDef">＋ 수신인</button></div>
+    <div class="rqfld rqw"><span class="rqlb">기본 참조인</span>${fmPplHtml(S.ccUDef||[],'pdefx','ccUDef')}<button type="button" class="btn sm" data-fm="pdef" data-v="ccUDef">＋ 참조인</button></div>`}</section>`;}
+function fmPickU(k,obj,done){const P=(GS.users||[]).filter(u=>(!u.bot||GS.demo)&&u.role!=='V'),lim=k==='ccUDef'?30:20;
+  msgDlg(k==='fmAdm'?'양식 관리 담당자':k==='recvUDef'?'기본 수신인':'기본 참조인',`<div class="ctpick">${msgPick(P,{id:'\u0000'},obj[k]||[],true)}<div class="ctdlgb"><button class="btn" data-fmp="x">취소</button><button class="btn pri" data-fmp="go">확인</button></div></div>`,el=>{msgPickWire(el);
+    el.querySelector('[data-fmp="x"]').onclick=()=>msgDlgX();el.querySelector('[data-fmp="go"]').onclick=()=>{const ids=[...el.querySelectorAll('input[name="mgpk"]:checked')].map(x=>x.value);if(ids.length>lim){noticeMsg(`${lim}명까지 지정할 수 있습니다.`,1);return;}if(ids.length)obj[k]=ids;else delete obj[k];msgDlgX();done();};});}
+document.addEventListener('change',e=>{if((e.target.id==='fmEe'||e.target.id==='fmRv')&&FM.ed&&e.target.closest('#pFm')){fmKeep();fmEdDraw();}});   /* 3.57.0 기본 결재선 · 수신 칸을 바로 보이거나 숨김 */

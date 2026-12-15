@@ -52,7 +52,8 @@ const SEDI={
   clr:'<path d="M3 13h6M8.5 3 5 13M6.5 3h6"/><path d="m11 10 3 3M14 10l-3 3"/>',full:'<path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4"/>',hl:'<path d="m4 11 5.5-5.5 2 2L6 13H4z"/><path d="M2 15h12" stroke-width="2.2" stroke="#f5d547"/>'};
 const sedIc=k=>`<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SEDI[k]}</svg>`;
 const SEDC={R:'#c8281c',B:'#1d4ed8',G:'#177a55',O:'#c2410c',M:'#6b7280'};
-function sedHtml(k,val,label,opt){const o=opt||{},v=val&&val.b&&val.b.length?val:(o.tpl&&sedTpl(o.tpl))||{b:[]},bt=(c,inner,t,x)=>`<button type="button" class="sedb" data-ec="${c}" title="${esc(t)}" aria-label="${esc(t)}"${x||''}>${inner}</button>`;
+const SED_B0={};   /* 3.57.0 양식별 본문 틀(양식 관리) — 편집기 열쇠마다 기억, 「기본 문안 불러오기」가 씀 */
+function sedHtml(k,val,label,opt){const o=opt||{},T0=(o.b0&&o.b0.b&&o.b0.b.length?o.b0:null)||(o.tpl&&sedTpl(o.tpl))||null;if(T0)SED_B0[k]=T0;else delete SED_B0[k];const v=val&&val.b&&val.b.length?val:T0||{b:[]},bt=(c,inner,t,x)=>`<button type="button" class="sedb" data-ec="${c}" title="${esc(t)}" aria-label="${esc(t)}"${x||''}>${inner}</button>`;
   return `<div class="sed" data-sed="${esc(k)}" data-mode="ed"><div class="sedbar" role="toolbar" aria-label="${esc(label)}">
     <div class="sedmode" role="tablist">${['ed','html','txt'].map(m=>`<button type="button" role="tab" data-em="${m}" aria-selected="${m==='ed'}">${tx('ed.mode.'+m)}</button>`).join('')}</div>
     <div class="sedg">${bt('undo',sedIc('undo'),tx('ed.undo'))}${bt('redo',sedIc('redo'),tx('ed.redo'))}</div>
@@ -61,7 +62,7 @@ function sedHtml(k,val,label,opt){const o=opt||{},v=val&&val.b&&val.b.length?val
     <div class="sedg sedcol">${bt('c0','<i class="sedsw" style="background:#17212d"></i>',tx('ed.c0'))}${Object.keys(SEDC).map(c=>bt('c'+c,`<i class="sedsw" style="background:${SEDC[c]}"></i>`,tx('ed.c'+c))).join('')}${bt('hl',sedIc('hl'),tx('ed.hl'))}${bt('hl0','<i class="sedsw sedsw0"></i>',tx('ed.hl0'))}${bt('clr',sedIc('clr'),tx('ed.clr'))}</div>
     <div class="sedg">${bt('al',sedIc('al'),tx('ed.al'))}${bt('ac',sedIc('ac'),tx('ed.ac'))}${bt('ar',sedIc('ar'),tx('ed.ar'))}${bt('aj',sedIc('aj'),tx('ed.aj'))}</div>
     <div class="sedg">${bt('ul',sedIc('ul'),tx('ed.ul'))}${bt('ol',sedIc('ol'),tx('ed.ol'))}${bt('in',sedIc('in'),tx('ed.in'))}${bt('out',sedIc('out'),tx('ed.out'))}</div>
-    <div class="sedg">${bt('tbl',sedIc('tbl'),tx('ed.tbl'))}${bt('hr',sedIc('hr'),tx('ed.hr'))}${o.tpl?bt('tpl',tx('ed.tpl'),tx('ed.tpl')):''}${bt('full',sedIc('full'),tx('ed.full'))}</div></div>
+    <div class="sedg">${bt('tbl',sedIc('tbl'),tx('ed.tbl'))}${bt('hr',sedIc('hr'),tx('ed.hr'))}${T0?bt('tpl',tx('ed.tpl'),tx('ed.tpl')):''}${bt('full',sedIc('full'),tx('ed.full'))}</div></div>
     <div class="sedtt" hidden><span class="msg">${tx('ed.t.lb')}</span>${['ra','rb','cl','cr','dr','dc','hd','del'].map(c=>`<button type="button" class="btn sm" data-et="${c}">${tx('ed.t.'+c)}</button>`).join('')}</div>
     <div class="sedpg"><div class="sedarea rqed wkdoc" contenteditable="true" data-k="${esc(k)}" role="textbox" aria-multiline="true" aria-label="${esc(label)}"${o.tpl?` data-tpl="${esc(o.tpl)}"`:''}>${v.b.length?wkRich(v):'<p><br></p>'}</div>
       <textarea class="sedsrc" hidden spellcheck="false" aria-label="${esc(label)}"></textarea><p class="msg sedhint" hidden></p></div>
@@ -133,7 +134,7 @@ function sedCmd(w,c){const ed=w.querySelector('.sedarea');if(c==='full'){const o
   else if(c==='in'||c==='out'){const b=sedBlk(ed,sedSel(ed));if(b&&b.nodeName==='LI'){ex(c==='in'?'indent':'outdent');}else if(b&&/^(P|DIV)$/.test(b.nodeName)){const m=(b.className.match(/\bind([1-4])\b/)||[0,0])[1]*1,n=Math.max(0,Math.min(4,m+(c==='in'?1:-1)));b.classList.remove('ind1','ind2','ind3','ind4');if(n)b.classList.add('ind'+n);b.style.marginLeft='';}}
   else if(c==='hr')ex('insertHorizontalRule');
   else if(c==='tbl')ex('insertHTML',SDL.lang==='en'?'<table><tr><th>Item</th><th>Details</th><th>Note</th></tr><tr><td><br></td><td><br></td><td><br></td></tr><tr><td><br></td><td><br></td><td><br></td></tr></table><p><br></p>':'<table><tr><th>구분</th><th>내용</th><th>비고</th></tr><tr><td><br></td><td><br></td><td><br></td></tr><tr><td><br></td><td><br></td><td><br></td></tr></table><p><br></p>');
-  else if(c==='tpl'){const T=sedTpl(ed.dataset.tpl||'');if(!T)return;const put=()=>{ed.innerHTML=wkRich(T);sedCount(w);ed.dispatchEvent(new Event('input',{bubbles:true}));};if(!sedParse(ed).length)put();else ask(SDL.lang==='en'?'Replace the body with the template? What you wrote will be removed.':'기본 문안을 불러오시겠습니까? 작성 중인 본문은 대체됩니다.').then(ok=>{if(ok)put();});return;}
+  else if(c==='tpl'){const T=SED_B0[ed.dataset.k]||sedTpl(ed.dataset.tpl||'');if(!T)return;const put=()=>{ed.innerHTML=wkRich(T);sedCount(w);ed.dispatchEvent(new Event('input',{bubbles:true}));};if(!sedParse(ed).length)put();else ask(SDL.lang==='en'?'Replace the body with the template? What you wrote will be removed.':'기본 문안을 불러오시겠습니까? 작성 중인 본문은 대체됩니다.').then(ok=>{if(ok)put();});return;}
   sedCount(w);sedTblBar(w);ed.dispatchEvent(new Event('input',{bubbles:true}));}
 /* 표 다루기 */
 function sedTbl(w,c){const ed=w.querySelector('.sedarea'),cell=(sedSel(ed)||{}).closest&&sedSel(ed).closest('td,th');if(!cell||!ed.contains(cell))return;const tb=cell.closest('table'),tr=cell.parentNode,ci=[...tr.children].indexOf(cell),rows=[...tb.querySelectorAll('tr')].filter(r=>r.closest('table')===tb),W=Math.max(...rows.map(r=>r.children.length));
