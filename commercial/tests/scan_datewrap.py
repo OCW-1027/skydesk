@@ -82,6 +82,14 @@ async def main():
                     for v in await A.evaluate("[...document.querySelectorAll('#cwSide [data-v]')].map(e=>e.dataset.v)"):
                         await jc(A,f'#cwSide [data-v="{v}"]');await A.wait_for_timeout(2200);await scan(A,dv+' 승무원 '+v)
                 except Exception as e: err('crw all',str(e)[:100])
+                try:   # W515-01 ~ 05: 권한 관리 시스템별(추가 권한 표의 수정 · 삭제 단추)
+                    await A.evaluate("go('acl')");await A.wait_for_timeout(2500)
+                    for v in await A.evaluate("[...new Set([...document.querySelectorAll('[data-ac=\"sys\"]')].map(e=>e.dataset.v))]"):
+                        await jc(A,f'[data-ac="sys"][data-v="{v}"]');await A.wait_for_timeout(1500);await scan(A,dv+' 권한 '+v)
+                except Exception as e: err('acl',str(e)[:100])
+                try:   # W515-06: 메신저 조직도 → 내 계정 · 연락처
+                    await A.evaluate("go('msg')");await A.wait_for_timeout(2500);await A.evaluate("(document.querySelector('[data-mg=\"org\"],[data-v=\"org\"]')||{click(){}}).click()");await A.wait_for_timeout(1500);await scan(A,dv+' 메신저 조직도')
+                except Exception as e: err('msg',str(e)[:100])
                 try:
                     for bx in ('reg','done','mine','apv'):
                         await A.evaluate("go('wk')");await A.wait_for_timeout(1500);await jc(A,f'#gwSide [data-box="{bx}"]');await A.wait_for_timeout(2000);rows=await A.query_selector_all('section.page:not([hidden]) [data-gw="doc"]')

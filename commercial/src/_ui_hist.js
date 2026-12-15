@@ -63,9 +63,12 @@ document.addEventListener('click',e=>{if(!HIST.on||HIST.pop||!e.target.closest('
 /* 뒤로 · 앞으로로 온 기록의 화면 안 위치로 되돌림 — ui.js의 popstate가 화면을 맞춘 뒤 부름 */
 /* W513-02: 작성 화면(v=edit)을 떠날 때 쓰던 내용을 그 기록 칸에 잠시 보관 → 뒤로 · 앞으로로 돌아오면 다시 채움(저장 · 취소 뒤 다시 열면 새로) */
 const HDRAFT={},isEd=sv=>{try{return JSON.parse(sv).v==='edit';}catch(e){return false;}};
-const edFields=pg=>{const sec=document.getElementById('p'+pg[0].toUpperCase()+pg.slice(1));return sec?[...sec.querySelectorAll('input:not([type=file]):not([type=search]):not([type=hidden]),textarea,select,[contenteditable=true]')].filter(x=>x.offsetParent||x.getClientRects().length):[];};
-function histDraftSave(st){try{if(!st||!st.sv||!isEd(st.sv))return;HDRAFT[st.i]=edFields(st.pg).map(x=>x.isContentEditable?{h:x.innerHTML}:x.type==='checkbox'||x.type==='radio'?{c:x.checked}:{v:x.value});}catch(e){}}
-function histDraftLoad(st){try{const D=HDRAFT[st.i];if(!D)return;const F=edFields(st.pg);if(F.length!==D.length)return;F.forEach((x,k)=>{const d=D[k];if('h' in d)x.innerHTML=d.h;else if('c' in d)x.checked=d.c;else x.value=d.v;});}catch(e){}}
+const HSEC={sv:'pSy'},edFields=pg=>{const sec=document.getElementById(HSEC[pg]||'p'+pg[0].toUpperCase()+pg.slice(1));   /* W513-02: 설문 화면 영역은 pSy */return sec?[...sec.querySelectorAll('input:not([type=file]):not([type=search]):not([type=hidden]),textarea,select,[contenteditable=true]')].filter(x=>x.offsetParent||x.getClientRects().length):[];};
+/* W514-04: 입력 칸 밖의 작성 상태(계약 참조자 · 서명 순서, 설문 질문 · 대상)는 화면마다 dget · dset로 함께 보관 */
+const HDX={ct:{get:()=>{if(!CT.ed)return null;try{ctEdKeep();}catch(e){}return Object.assign({},CT.ed,{cc:[...CT.ed.cc],steps:CT.ed.steps.map(x=>Object.assign({},x))});},set:d=>{CT.ed=d;ctEdDraw();}},
+  sv:{get:()=>{if(!SY.ed)return null;try{syEdKeep();}catch(e){}return JSON.parse(JSON.stringify(SY.ed));},set:d=>{SY.ed=d;syEdDraw();}}};
+function histDraftSave(st){try{if(!st||!st.sv||!isEd(st.sv))return;const X=HDX[st.pg];HDRAFT[st.i]={x:X?X.get():null,f:edFields(st.pg).map(x=>x.isContentEditable?{h:x.innerHTML}:x.type==='checkbox'||x.type==='radio'?{c:x.checked}:{v:x.value})};}catch(e){}}
+function histDraftLoad(st){try{const D=HDRAFT[st.i];if(!D)return;const X=HDX[st.pg];if(X&&D.x)X.set(D.x);const F=edFields(st.pg);if(F.length!==D.f.length)return;F.forEach((x,k)=>{const d=D.f[k];if('h' in d)x.innerHTML=d.h;else if('c' in d)x.checked=d.c;else x.value=d.v;});}catch(e){}}
 function histSubRestore(s){try{const a=SUBV[s.pg];if(!a||s.sv==null||s.pg!==curPage())return;if(a.get()!==s.sv){const r=a.set(s.sv);if(isEd(s.sv))Promise.resolve(r).then(()=>setTimeout(()=>histDraftLoad(s),60));}}catch(e){console.error(e);}}
 /* ui.js(바깥)의 histPush · popstate가 쓰도록 내보냄(이 파일은 블록 안에 들어감) */
 Object.assign(window,{SUBV,HLOG,histSubFix,histSubRestore,histSubTick,histDraftSave,__curPage:()=>curPage()});

@@ -39,5 +39,13 @@ ck(pv === 0 && ov === 0 && over === 0 && off === 0, '사람마다 CREWR 독립 �
   const e1 = mk(Date.UTC(2026, 11, 9) - 9 * H), e2 = mk(Date.UTC(2027, 0, 2) - 9 * H), rot2 = Object.assign({}, rot, { code: 'FARX', s: e1.s, e: e2.e, duties: [e1, e2] });
   const n2 = CREWA.roster({ rots: [rot2], crew: [{ uid: 'c2', job: 'cc', rank: 'CC', base: 'ICN', types: [], on: 1, cap: 0, away: [] }], busy: {}, from: Date.UTC(2026, 11, 1) - 9 * H, to: Date.UTC(2027, 0, 1) - 9 * H }, {}, { tz }).asg.length;
   ck(n2 === 1, 'W512-01 떨어진 두 근무(12/9 · 1/2)를 연속 근무로 세지 않음', n2);
+  /* W514-01: 연속 한도 6일 — 1/1 ~ 6 기존 근무 뒤에 1/7(뒤에 붙음), 1/2 ~ 7 앞에 1/1(앞에 붙음) 모두 제외 · 1/8(하루 쉼 뒤)은 배정 */
+  const one = d0 => { const d = mk(d0); return Object.assign({}, rot, { code: 'C' + d0, s: d.s, e: d.e, ft: 4, duties: [d] }); }, dd = n => Date.UTC(2027, 0, n) - 9 * H, bz = ns => ns.map(n => { const d = mk(dd(n)); return { id: 'b' + n, kind: 'flt', s: d.s, e: d.e, legs: d.legs, ftH: 4 }; });
+  const run3 = (n, ns) => CREWA.roster({ rots: [one(dd(n))], crew: [{ uid: 'c3', job: 'cc', rank: 'CC', base: 'ICN', types: [], on: 1, cap: 0, away: [] }], busy: { c3: bz(ns) }, from: dd(1), to: dd(32) }, {}, { tz }).asg.length;
+  const r7 = run3(7, [1, 2, 3, 4, 5, 6]), r1 = run3(1, [2, 3, 4, 5, 6, 7]), r8 = run3(8, [1, 2, 3, 4, 5, 6]);
+  ck(r7 === 0 && r1 === 0 && r8 === 1, 'W514-01 기존 6일 연속 근무의 앞 · 뒤에 붙는 날은 제외, 하루 쉰 뒤는 배정', [r7, r1, r8]);
+  /* W514-02: 12/9 · 1/2 FAR 사이(12/20)에 다른 근무가 있어도 겹치지 않으면 배정 */
+  const m20 = mk(Date.UTC(2026, 11, 20) - 9 * H), n4 = CREWA.roster({ rots: [rot2], crew: [{ uid: 'c4', job: 'cc', rank: 'CC', base: 'ICN', types: [], on: 1, cap: 0, away: [] }], busy: { c4: [{ id: 'm20', kind: 'flt', s: m20.s, e: m20.e, legs: m20.legs, ftH: 4 }] }, from: Date.UTC(2026, 11, 1) - 9 * H, to: Date.UTC(2027, 0, 1) - 9 * H }, {}, { tz }).asg.length;
+  ck(n4 === 1, 'W514-02 떨어진 근무 사이의 다른 근무는 겹침으로 보지 않음', n4);
   ck(run(4) === 1 && run(3) === 0 && run(0) === 1, 'W490-07 월 한도는 달마다: 1월 4 · 2월 4시간 → 한도 4 배정 · 한도 3 제외', [run(4), run(3), run(0)]); }
 console.log(`\n== crew_auto_check: ${OKN} ok / ${BAD.length} FAIL`, BAD); process.exit(BAD.length ? 1 : 0);

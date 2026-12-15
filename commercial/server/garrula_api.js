@@ -202,7 +202,8 @@ async function schema(db) {
   } else {   /* W510-04 · W513-01: 예전 판이 이전 실패를 완료로 기록한 DB 보완 — area 칸이 없거나 지난 보완이 덜 끝났으면(meta fix26) 이전 문장을 다시, 휴가 양식 기본값까지 확인된 뒤에만 끝냄 */
     let okA = true; try { await db.prepare(`SELECT area FROM depts LIMIT 1`).all(); } catch (e) { okA = false; }
     let fx = null; if (okA) try { fx = await db.prepare(`SELECT v FROM meta WHERE k='fix26'`).first(); } catch (e) { }
-    if (!okA || (fx && fx.v === '1')) {
+    let okF = true; if (okA && !(fx && fx.v === '1')) try { const fl = await db.prepare(`SELECT json_extract(spec, '$.self') AS sf, json_extract(spec, '$.recvDef') AS rd FROM apv_forms WHERE id='f_leave' AND json_valid(spec)`).first(); if (fl && (fl.sf == null || fl.rd == null)) okF = false; } catch (e) { }   /* W513-01: 부서 칸은 있고 휴가 양식 기본값만 빠진 판 26도 보완 */
+    if (!okA || !okF || (fx && fx.v === '1')) {
       try { await db.prepare(`INSERT INTO meta(k, v) VALUES('fix26', '1') ON CONFLICT(k) DO UPDATE SET v='1'`).run(); } catch (e) { }
       for (const a of ALTER) { try { await db.prepare(a).run(); } catch (e) { } } for (const a of APV26_SQL()) { try { await db.prepare(a).run(); } catch (e) { } }
       let ok = true; try { await db.prepare(`SELECT area FROM depts LIMIT 1`).all(); const fl = await db.prepare(`SELECT json_extract(spec, '$.self') AS sf, json_extract(spec, '$.recvDef') AS rd FROM apv_forms WHERE id='f_leave' AND json_valid(spec)`).first(); if (fl && (fl.sf == null || fl.rd == null)) ok = false; } catch (e) { ok = false; }
@@ -2398,7 +2399,7 @@ async function crewApi(R) {
     const st = [], bad = []; rows.forEach((x, i) => { const P = M[str(x && x.uid, 40)]; if (!P || !aclCan(GC, u, 3, P)) return bad.push([i, '승무원이 아니거나 권한 밖의 사람입니다.']);
       const rnk = str(x.rank, 4), types = Array.isArray(x.types) ? [...new Set(x.types.map(y => str(y, 6).toUpperCase()))] : null; if (!CR_RANK[P.job].includes(rnk)) return bad.push([i, '등급이 직군과 맞지 않습니다.']); if (!types || types.length > 10 || types.some(y => !/^[A-Z0-9]{2,6}$/.test(y))) return bad.push([i, '기종은 영문 · 숫자 2 ~ 6자로 10개까지 입력해 주세요.']);
       const cap = x.cap == null ? (P.cap || 0) : typeof x.cap === 'boolean' || String(x.cap).trim() === '' ? NaN : Number(x.cap); if (!(Number.isInteger(cap) && cap >= 0 && cap <= 200)) return bad.push([i, '월 편성 한도는 0 ~ 200 사이의 정수(시간)로 입력해 주세요(0 = 한도 없음).']);
-      st.push(db.prepare(`INSERT INTO cr_crew(uid, rnk, types, cap, u) VALUES(?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET rnk=excluded.rnk, types=excluded.types, cap=excluded.cap, u=excluded.u`).bind(P.id, rnk, JSON.stringify(types), cap, t)); });
+      st.push(db.prepare(`INSERT INTO cr_crew(uid, rnk, types, cap, u) VALUES(?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET rnk=excluded.rnk, types=excluded.types, ${x.cap == null ? '' : 'cap=excluded.cap, '}u=excluded.u`).bind(P.id, rnk, JSON.stringify(types), cap, t)); });   /* W514-03: 한도를 안 보내면 cap 칸은 건드리지 않음(그사이 다른 담당자가 정한 한도 보존) */
     if (bad.length) return J({ ok: false, err: '넣지 못한 줄이 있어 아무것도 저장하지 않았습니다.', bad }, 400); await db.batch(st.concat([bump(db)])); await audit(R, 'cr_people', String(st.length)); return J({ ok: true, n: st.length });
   }
   /* ── 근무 묶음 ── */

@@ -120,4 +120,8 @@ sq.prepare(`UPDATE apv_forms SET spec=json_remove(json_remove(spec, '$.recvDef')
   const sp1 = JSON.parse(sq.prepare(`SELECT spec FROM apv_forms WHERE id='f_leave'`).get().spec), fx1 = sq.prepare(`SELECT v FROM meta WHERE k='fix26'`).get();
   T.G.ok = 0; T.G.wait = 0; await get('crew/people'); const sp2 = JSON.parse(sq.prepare(`SELECT spec FROM apv_forms WHERE id='f_leave'`).get().spec), fx2 = sq.prepare(`SELECT v FROM meta WHERE k='fix26'`).get();
   ck(!sp1.self && fx1 && fx1.v === '1' && sp2.self && sp2.recvDef && !fx2, 'W513-01 보완 중 양식 갱신이 실패해도 표시(fix26)를 남겨 다음에 마저 넣음', { sp1: !!sp1.self, fx1, sp2: !!sp2.self, fx2 }); }
+/* W513-01: 부서 칸은 있고 fix26 표시도 없는데 휴가 양식 기본값만 빠진 판 26 → 시작 점검에서 보완 */
+{ sq.prepare(`UPDATE apv_forms SET spec=json_remove(json_remove(spec, '$.recvDef'), '$.self') WHERE id='f_leave'`).run(); sq.prepare(`DELETE FROM meta WHERE k='fix26'`).run(); T.G.ok = 0; T.G.wait = 0; await get('crew/people');
+  const sp = JSON.parse(sq.prepare(`SELECT spec FROM apv_forms WHERE id='f_leave'`).get().spec), fx = sq.prepare(`SELECT v FROM meta WHERE k='fix26'`).get();
+  ck(sp.self && sp.recvDef && !fx, 'W513-01 휴가 양식 기본값만 빠진 판 26도 시작 때 보완', { self: !!sp.self, fx }); }
 console.log(`\n== gapi_hr2: ${BAD.length ? 'FAIL ' + BAD.length : '모두 통과 ' + OKN}`, BAD); if (BAD.length) process.exit(1);

@@ -3011,3 +3011,7 @@ input.gwq[type=search]:focus{border-color:var(--accent);outline:none;box-shadow:
   .cwrs tr.cwrsed,.cwrs tr.cwrsed td{display:block;width:100%;text-align:left}.cwrs td small{display:block}
   .dsrc .dsrow{white-space:normal}.dsrc .dsrow .msg{display:block}.fmfh{flex-wrap:wrap}}
 .fmfh [data-eq]{flex:1;min-width:0}
+/* W515-01 ~ 05: 휴대폰 권한 관리 「추가 권한」 표는 카드 — 대상 한 줄, 단계 · 범위 · 지정, 맨 아래 수정 · 삭제 */
+@media (max-width:640px){.actbl thead{display:none}.actbl,.actbl tbody,.actbl tr,.actbl td{display:block;width:100%}.actbl tr{border-bottom:1px solid var(--line);padding:8px 2px}.actbl td{border:0;padding:2px 4px;text-align:left}
+  .actbl td[data-l]::before{content:attr(data-l);color:#64748b;font-size:12px;margin-right:8px}.actbl td[data-l] small br{display:none}.actbl td[data-l] small{display:inline}.actbl .acops{text-align:left;padding-top:6px}.actbl .acops:empty{display:none}}
+.mgdc .chk{white-space:normal;align-items:flex-start}   /* W515-06: 메신저 연락처 공개 안내는 줄바꿈 */

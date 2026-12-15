@@ -201,7 +201,6 @@ const CREWA = (() => {
     const { cfg, rules, tz, FILL, inp, ymOf } = S, W = cfg.w, isSby = R.kind === 'hsb', mdays = S.mdays || 30, fixed = (inp.fixed || {})[R.code] || {};
     const rd = R.duties.map((d, i) => ({ id: R.code + '#' + i, kind: d.kind, s: d.s, e: d.e, legs: (d.legs || []).map(l => ({ dep: l.dep, arr: l.arr, from: l.from, to: l.to, dh: l.dh ? 1 : 0 })), comp: d.comp || '', restCls: d.restCls || 0, ccExtra: d.ccExtra || 0, acType: d.acType || '', ftH: d.ft || 0, ym: d.ym || '' }));
     const d0 = dayNo(R.s, tz), d1 = dayNo(R.e - 1, tz), early = hourOf(R.s, tz) < 6 ? 1 : 0, night = R.duties.some(d => { const h = hourOf(d.e, tz); return h < 5 || h >= 23; }) ? 1 : 0, wk = [0, 6].includes(new Date(R.s + tz * H).getUTCDay()) ? 1 : 0;
-    const lastFlt = [...R.duties].reverse().find(d => d.kind === 'flt');
     const RD = []; { const st = new Set(); for (const d of R.duties) for (let n = dayNo(d.s, tz); n <= dayNo(d.e - 1, tz); n++) st.add(n); RD.push(...[...st].sort((a, b) => a - b)); }
     const RDs = new Set(RD);   /* W512-01: 로테이션이 실제로 근무하는 날만(떨어진 근무 사이를 연속으로 세지 않음) */
     const restOf = (role, d) => d.kind !== 'flt' ? 0 : (role === 'fc' ? CREWR.restNeed(rules.fc.rest, ((d.fdpE || Math.max(d.s, ...(d.legs || []).map(l => l.arr))) - d.s) / H) : CCROW(rules, d.ccExtra | 0).rest) * H;
@@ -214,18 +213,24 @@ const CREWA = (() => {
         if (!isSby || job === 'fc') { if (!(p.anyType || p.fleets.has(R.fleet))) { why.qual++; continue; } }
         const cross = p.base !== R.base; if (cross && !(cfg.crossBase || S.opt.crossBase)) continue;
         /* 겹침 · 앞뒤 휴식(빠른 점검) */
-        const L = p.duties; let i = 0, lo = 0, hi = L.length; while (lo < hi) { const m = (lo + hi) >> 1; if (L[m].s < R.s) lo = m + 1; else hi = m; } i = lo;
-        if (p.aw.length && p.aw.some(a => a[1] > R.s && a[0] < R.e)) { why.busy++; continue; }   /* 3.49.0 인사 변동: 입사 전 · 휴직 · 퇴직 · 정직 기간은 배정하지 않음 */
-        const prev = L[i - 1], next = L[i]; let sbyHit = null;
-        if (prev && prev.e > R.s) { if (S.opt.callout && prev.kind === 'hsb' && !prev.fixedHard) sbyHit = prev; else { why.busy++; continue; } }
-        if (next && next.s < R.e) { if (S.opt.callout && next.kind === 'hsb' && !next.fixedHard && !sbyHit && !(L[i + 1] && L[i + 1].s < R.e)) sbyHit = next; else { why.busy++; continue; } }
-        if (!isSby) { const pv = sbyHit === prev ? L[i - 2] : prev, nx = sbyHit === next ? L[i + 1] : next; if ((pv && pv.e + restOf(p.per.role, pv) > R.s) || (nx && lastFlt && R.e + restOf(p.per.role, lastFlt) > nx.s)) { why.rest++; continue; } }
-        else if (prev && prev.kind === 'flt' && prev.e + restOf(p.per.role, prev) > R.s) { why.rest++; continue; }
+        /* W514-02: 로테이션 전체 기간이 아니라 근무 하나하나로 겹침 · 앞뒤 휴식 점검(떨어진 근무 사이의 다른 근무는 허용) */
+        const L = p.duties; let sbyHit = null, bad = '', lf = null;
+        for (const d of R.duties) {
+          if (d.kind === 'flt') lf = d;
+          if (p.aw.length && p.aw.some(a => a[1] > d.s && a[0] < d.e)) { bad = 'busy'; break; }   /* 3.49.0 인사 변동: 입사 전 · 휴직 · 퇴직 · 정직 기간은 배정하지 않음 */
+          let lo = 0, hi = L.length; while (lo < hi) { const m = (lo + hi) >> 1; if (L[m].s < d.s) lo = m + 1; else hi = m; } const i = lo, prev = L[i - 1], next = L[i];
+          if (prev && prev.e > d.s) { if (S.opt.callout && prev.kind === 'hsb' && !prev.fixedHard && (!sbyHit || sbyHit === prev)) sbyHit = prev; else { bad = 'busy'; break; } }
+          if (next && next.s < d.e) { if (S.opt.callout && next.kind === 'hsb' && !next.fixedHard && (!sbyHit || sbyHit === next) && !(L[i + 1] && L[i + 1].s < d.e)) sbyHit = next; else { bad = 'busy'; break; } }
+          const pv = sbyHit && sbyHit === prev ? L[i - 2] : prev, nx = sbyHit && sbyHit === next ? L[i + 1] : next;
+          if (!isSby) { if ((pv && pv.e + restOf(p.per.role, pv) > d.s) || (nx && lf && d.e + restOf(p.per.role, lf) > nx.s)) { bad = 'rest'; break; } }
+          else if (prev && prev.kind === 'flt' && prev.e + restOf(p.per.role, prev) > d.s) { bad = 'rest'; break; }
+        }
+        if (bad) { why[bad]++; continue; }
         /* 달 상한: 승무시간 · 휴무일 · 연속 근무 */
         if (!isSby) { if (p.ft + R.ft > cfg.ftCap[job] + 1e-9) { why.cap++; continue; }
           if (p.cap) { const add = {}; for (const d of rd) if (d.kind === 'flt') add[ymOf(d)] = (add[ymOf(d)] || 0) + d.ftH; if (Object.keys(add).some(k => (p.mft[k] || 0) + add[k] > p.cap + 1e-9)) { why.cap++; continue; } }   /* 3.49.0 · W490-07: 보직자 월 편성 한도 — 달을 걸친 근무는 달마다 나눠서 */
           let add = 0; for (const n of RD) if (n >= S.mLo && n < S.mHi && !p.days.has(n)) add++; if (S.monthDays && p.inM + add > S.monthDays - cfg.minOff) { why.cap++; continue; }
-          const has = n => p.days.has(n) || RDs.has(n); let over = false; for (const n0 of RD) { if (has(n0 - 1)) continue; let run = 0; for (let n = n0; has(n); n++) run++; let b = 0; for (let n = n0 - 1; has(n); n--) b++; if (run + b > cfg.maxConsec) { over = true; break; } } if (over) { why.cap++; continue; } }
+          const has = n => p.days.has(n) || RDs.has(n); let over = false; for (const n0 of RD) { let a = n0, b = n0; while (has(a - 1)) a--; while (has(b + 1)) b++; if (b - a + 1 > cfg.maxConsec) { over = true; break; } } if (over) { why.cap++; continue; } }   /* W514-01: 새 근무일이 속한 연속 구간 전체(앞 · 뒤 기존 근무 포함)를 셈 */
         const tgt = cfg.target[job], hr = (p.h.rk || {})[R.rk] || 0;
         const cost = isSby ? W.sby * (p.sby + 0.5 * (p.h.sby || 0)) + W.ft * p.ft / tgt + W.days * p.inM / mdays + hash(p.uid + R.code) * 0.01
           : W.ft * (p.ft + R.ft) / tgt + W.hist * p.hdev + W.route * ((p.rk[R.rk] || 0) + 0.5 * hr) / exp + W.days * p.inM / mdays + W.early * early * (p.early + 0.5 * (p.h.early || 0)) + W.night * night * (p.night + 0.5 * (p.h.night || 0)) + W.wkend * wk * (p.wkend + 0.5 * (p.h.wkend || 0)) + (cross ? W.cross : 0) - (sbyHit ? 1000 : 0) + hash(p.uid + R.code) * 0.01;
