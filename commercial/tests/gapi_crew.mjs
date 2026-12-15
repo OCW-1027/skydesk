@@ -226,4 +226,11 @@ ck(n1(`SELECT COUNT(*) n FROM wk_duties WHERE src='crew' AND ref<>'' AND ym IS N
   const [r1, jr] = await call(CS, 'POST', 'crew/chg/remind', { ym: YMc }), [r2] = await call(CS, 'POST', 'crew/chg/remind', { ym: YMc }), nK1 = notes(K1).map(c => c.ttl);
   await call(K1, 'POST', 'crew/ack', { ids: [tK1.id] }); const [, j3] = await call(CS, 'GET', `crew/chg?ym=${YMc}`), [, kp] = await call(K1, 'GET', `crew/pairs?from=${at(49, 0)}&to=${at(51, 0)}`), me = ((kp.rows || []).find(x => x.code === 'CG1') || { crew: [] }).crew.find(c => c.uid === K1.id) || {};
   ck(r1 === 200 && jr.n === 3 && r2 === 429 && nK1.some(x => x.startsWith('[스케줄 확인 요청]')) && mine(j3).find(r => r.id === tK1.id).ack === 1 && me.os === at(50, 9), '3.54.0 확인 요청(30분에 한 번) · 확인하면 「확인」 · 내 근무에 원래 시각', [r1, jr, r2, nK1, me.os]); }
+/* 3.59.0 교육 만료 ↔ 배정: 「승무 배정 필수」 과정을 미이수 · 만료하면 그 뒤로 배정 불가(대상 직군만) */
+{ const ymd = n => new Date(Date.now() + 9 * H + n * D).toISOString().slice(0, 10), [c1, jc] = await call(MK, 'POST', 'trn/courses', { nm: '정기 훈련(운항)', cat: 'qual', valid_m: 12, hours: 8, tgt: { jobs: ['fc'] }, crew: 1 });
+  const [r1] = await call(MK, 'POST', 'trn/recs', { course: jc.id, d: ymd(-360), uids: [K1.id] }), [, pp] = await call(CS, 'GET', 'crew/people'), aw = id => ((pp.rows || []).find(x => x.uid === id) || {}).away || [];
+  const pz = await mkPair(flt('TQ1', 70, 9, 15)), [a1, e1] = await asg(CS, pz, K2, 'CAP'), [a2, e2] = await asg(CS, pz, K1, 'CAP'), [a3] = await asg(CS, pz, PU, 'PUR');
+  ck(c1 === 200 && r1 === 200 && aw(K2.id).some(a => /교육 미이수\(정기 훈련/.test(a[2])) && aw(K1.id).some(a => /교육 만료\(정기 훈련/.test(a[2])) && !aw(PU.id).some(a => /교육/.test(a[2])) && a1 === 409 && /교육 미이수/.test(e1.err) && a2 === 409 && /교육 만료/.test(e2.err) && a3 === 200,
+    '3.59.0 승무 배정 필수 교육: 미이수 · 만료 뒤로 배정 불가(운항 대상만, 객실은 그대로)', [c1, r1, aw(K2.id), aw(K1.id), a1, e1.err, a2, e2.err, a3]);
+  await call(MK, 'POST', `trn/courses/${jc.id}/del`, {}); }
 console.log(`\n== gapi_crew: ${OKN} ok / ${BAD.length} FAIL`, BAD); process.exit(BAD.length ? 1 : 0);

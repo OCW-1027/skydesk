@@ -2324,6 +2324,12 @@ async function crAway(db, uids, tz) {
     for (let last = 0, g = 0; g < 400; g++) {   // W510-01: 건수 제한 없이 끝까지(행 번호 순으로 5,000건씩)
       const rows = (await db.prepare(`SELECT rowid AS r, uid, s, e, note FROM wk_duties WHERE ${IN} AND kind='lv' AND st<>'cancel' AND e>? AND rowid>? ORDER BY rowid LIMIT 5000`).bind(...(part || []), t0, last).all()).results || [];
       rows.forEach(r => { const L = M.get(r.uid) || M.set(r.uid, []).get(r.uid); L.push({ s: r.s, e: r.e, why: `휴가(${r.note || '휴가'})`, lv: 1 }); }); if (rows.length < 5000) break; last = rows[rows.length - 1].r; } }
+  /* 3.59.0 교육 만료 ↔ 배정: 「승무 배정 필수」로 지정한 교육 과정(정기 훈련 등)을 이수하지 않았거나 유효 기간이 지난 승무원은 그 뒤로 배정하지 않음 */
+  const CS = (await db.prepare(`SELECT id, nm, tgt FROM trn_courses WHERE del=0 AND json_valid(tgt) AND json_extract(tgt, '$.crew')=1`).all()).results || [];
+  if (CS.length) for (let i = 0; i < (ids ? ids.length : 1); i += 80) { const part = ids ? ids.slice(i, i + 80) : null, IN = part ? `e.uid IN (${part.map(() => '?').join(',')})` : `e.job IN ('fc','cc')`, RQ = new Map();
+    ((await db.prepare(`SELECT r.uid, r.course, MAX(CASE WHEN r.exp='' THEN '9999-12-31' ELSE r.exp END) AS ex FROM trn_recs r JOIN hr_emp e ON e.uid=r.uid WHERE ${IN} AND r.del=0 AND r.st='ok' AND r.res='pass' AND r.course IN (${CS.map(() => '?').join(',')}) GROUP BY r.uid, r.course`).bind(...(part || []), ...CS.map(c => c.id)).all()).results || []).forEach(r => RQ.set(r.uid + '|' + r.course, r.ex));
+    for (const x of (await db.prepare(`SELECT e.uid, e.job, u.dept FROM hr_emp e JOIN users u ON u.id=e.uid WHERE ${IN} AND e.job IN ('fc','cc')`).bind(...(part || [])).all()).results || []) for (const c of CS) { if (!trnTgt(c, x)) continue; const ex = RQ.get(x.uid + '|' + c.id), L = M.get(x.uid) || M.set(x.uid, []).get(x.uid);
+      if (!ex) L.push({ s: 0, e: 9e15, why: `교육 미이수(${c.nm})`, trn: 1 }); else if (ex !== '9999-12-31' && dOk(ex)) L.push({ s: ds(ex) + 864e5, e: 9e15, why: `교육 만료(${c.nm} ${ex})`, trn: 1 }); } }
   return M;
 }
 const crAwayHit = (A, s, e) => (A || []).find(a => a.e > s && a.s < e) || null;
@@ -3743,6 +3749,7 @@ async function trnApi(R) {
     const nm = str(b.nm, 60); if (!nm) return E('과정 이름을 입력해 주세요.'); const cat = TRN_CAT[b.cat] ? b.cat : 'job', vm = parseInt(b.valid_m, 10) || 0; if (vm < 0 || vm > 120) return E('유효 기간은 0 ~ 120개월로 입력해 주세요.');
     const g = b.tgt && !b.tgt.all ? { jobs: (Array.isArray(b.tgt.jobs) ? b.tgt.jobs : []).filter(j => HR_JOB.includes(j)), depts: (Array.isArray(b.tgt.depts) ? b.tgt.depts : []).map(x => str(x, 40)).filter(Boolean).slice(0, 60) } : { all: 1 };
     if (!g.all && !g.jobs.length && !g.depts.length) return E('대상 직군이나 부서를 한 가지 이상 지정해 주세요.');
+    if (b.crew) g.crew = 1;   // 3.59.0 승무 배정 필수(만료 · 미이수면 승무 배정에서 뺌)
     const cur = b.id ? await db.prepare(`SELECT id FROM trn_courses WHERE id=? AND del=0`).bind(str(b.id, 40)).first() : null; if (b.id && !cur) return NF();
     if (await db.prepare(`SELECT 1 AS x FROM trn_courses WHERE del=0 AND nm=? AND id<>?`).bind(nm, cur ? cur.id : '').first()) return E('같은 이름의 과정이 있습니다.');
     const id = cur ? cur.id : rid('tc'), hours = Math.max(0, Math.min(999, +b.hours || 0));
