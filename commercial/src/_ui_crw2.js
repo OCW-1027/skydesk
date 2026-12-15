@@ -103,11 +103,11 @@ function cwMo(el){const I=CW.moI,[lo,hi]=cwMoRange(),ym=cwYm(lo);$('cwTtl').text
   else{const short=N.reduce((s,g)=>s+Math.max(0,g.need-g.have),0);
     s2+=`<table class="mytbl cwmtbl"><thead><tr><th>기지</th><th>기종</th><th>자리</th><th>필요</th><th>명부</th><th>차이</th></tr></thead><tbody>${N.map(g=>`<tr><td>${esc(g.base)}</td><td>${g.fleet==='*'?'—':esc(CW_FLT[g.fleet]||g.fleet)}</td><td>${CW_POS[g.pos]}</td><td>${cwN(g.need)}</td><td>${cwN(g.have)}</td><td class="${g.have<g.need?'cwneg':''}">${g.have-g.need>0?'+':''}${cwN(g.have-g.need)}</td></tr>`).join('')}</tbody></table>
     <div class="cwact">${adm&&short?`<button class="btn" data-cw="mofill"${dis}>모자란 ${cwN(short)}명을 가상 승무원으로 채우기</button>${cwBudgetTxt(short*w.person)}`:short?`<span class="msg">모자란 ${cwN(short)}명 — 인사에서 승무원을 추가하거나 관리자가 가상 승무원을 채워 주세요.</span>`:'<span class="msg">인원이 충분합니다.</span>'}</div>`;}
-  if(adm&&(CW.moPool||[]).some(x=>x.pool))s2+=`<p class="msg">가상 승무원 ${cwN((CW.moPool||[]).filter(x=>x.pool).reduce((s,x)=>s+x.n,0))}명(로그인 없음 · 메신저 · 조직도에 나오지 않음) <button class="btn sm warn" data-cw="mopooldel"${dis}>가상 승무원 지우기</button></p>`;
+  if(adm&&(CW.moPool||[]).some(x=>x.pool))s2+=`<p class="msg">가상 승무원 ${cwN((CW.moPool||[]).filter(x=>x.pool).reduce((s,x)=>s+x.n,0))}명(로그인 없음 · 메신저 · 조직도에 나오지 않음) <button class="btn sm warn" data-cw="mopooldel"${dis}>가상 승무원 삭제</button></p>`;
   s2+=`</section>`;
   /* ③ */
   let s3=`<section class="mysec cwstep"><h4>③ 자동 배정</h4><p class="msg">규정 · 자격 · 기지 · 휴가 · 이미 정한 근무는 반드시 지키고, 달 비행시간 · 지난 3개월 편차 · 노선별 횟수 · 이른 출근 · 야간 · 주말 · 대기 횟수가 고르게 되도록 빈 자리만 채웁니다.</p>`;
-  if(!O)s3+=`<div class="cwact"><button class="btn pri" data-cw="morun"${dis}>자동 배정 미리 보기</button><button class="btn" data-cw="moclr"${dis}>작성 중 배정 지우기</button></div>`;
+  if(!O)s3+=`<div class="cwact"><button class="btn pri" data-cw="morun"${dis}>자동 배정 미리 보기</button><button class="btn" data-cw="moclr"${dis}>작성 중 배정 삭제</button></div>`;
   else if(O.empty)s3+=`<p class="msg">이 범위에 빈 자리가 있는 페어링이 없습니다.</p><button class="btn" data-cw="morunx">닫기</button>`;
   else{const st=O.stats,why={};O.open.forEach(o=>{const t=Object.entries(o.why).sort((a,b)=>b[1]-a[1])[0];const k=t&&t[1]?{qual:'자격',busy:'근무 · 휴가',rest:'휴식',cap:'달 한도 · 휴무',rule:'규정'}[t[0]]:'인원 부족';why[k]=(why[k]||0)+o.n;});
     s3+=`<p>로테이션 ${cwN(O.nRot)}개 · 배정 <b>${cwN(O.asg.length)}</b>건 · 충원율 <b>${(st.fill*100).toFixed(1)}%</b>${st.open?` · 미배정 ${cwN(st.open)}자리(${Object.entries(why).map(([k,n])=>`${k} ${n}`).join(' · ')})`:''}</p>
@@ -115,7 +115,7 @@ function cwMo(el){const I=CW.moI,[lo,hi]=cwMoRange(),ym=cwYm(lo);$('cwTtl').text
     <div class="cwact"><button class="btn pri" data-cw="mosave"${dis}>작성 중으로 저장(${cwN(O.rows.length)}줄)</button>${cwBudgetTxt(O.rows.length*w.duty)}<button class="btn" data-cw="morunx"${dis}>닫기</button></div>`;}
   s3+=`</section>`;
   /* ④ */
-  const s4=`<section class="mysec cwstep"><h4>④ 월간 확정(발행)</h4><p class="msg">스케줄 계획에서 고친 뒤 확정하면 승무원에게 알림이 가고 「스케줄 확인」을 받습니다. 확정 뒤 바차트 변경은 「편성 필요」로 이어집니다.</p><div class="cwact"><button class="btn pri" data-cw="mopub"${dis||(!I.plan?' disabled':'')}>${ym} 스케줄 확정(발행) — 작성 중 ${cwN(I.plan)}건</button><button class="btn sm" data-cw="v" data-v="bd">스케줄 계획 열기</button></div>${cwCan('plan')?`<div class="cwfr"><label class="fld"><span>확정 기한</span><input type="date" id="cwDue" value="${esc(due)}"></label><button class="btn sm" data-cw="modue">기한 저장</button></div>`:''}</section>`;
+  const s4=`<section class="mysec cwstep"><h4>④ 월간 확정(발행)</h4><p class="msg">스케줄 계획에서 수정한 뒤 확정하면 승무원에게 알림이 가고 「스케줄 확인」을 받습니다. 확정 뒤 바차트 변경은 「편성 필요」로 이어집니다.</p><div class="cwact"><button class="btn pri" data-cw="mopub"${dis||(!I.plan?' disabled':'')}>${ym} 스케줄 확정(발행) — 작성 중 ${cwN(I.plan)}건</button><button class="btn sm" data-cw="v" data-v="bd">스케줄 계획 열기</button></div>${cwCan('plan')?`<div class="cwfr"><label class="fld"><span>확정 기한</span><input type="date" id="cwDue" value="${esc(due)}"></label><button class="btn sm" data-cw="modue">기한 저장</button></div>`:''}</section>`;
   el.innerHTML=`${nav}${busy?`<p class="cwbusy">${esc(busy)}</p>`:''}${head}${hr}<div class="wkchips cwscope"><span class="msg">범위</span>${sc('KWJ')}${sc('CJJ')}${sc('PUS')}${sc('TAE')}${sc('SEL')}${sc('ALL')}</div>${bud}${s1}${s2}${s3}${s4}`;}
 
 /* ══ 편성 필요: 바차트 변경 감시 ══ */
@@ -141,7 +141,7 @@ async function cwAlScan(quiet){if(!cwCan('view')||typeof genLegs!=='function'||!
   if(sig!==CW_AL_SIG){const r=await gApi('POST','crew/alerts',{from:lo,to:to2,items});if(r.ok){CW_AL_SIG=sig;if(!quiet&&r.added)noticeMsg(`바차트 변경 ${r.added}건 — 승무원 편성이 필요합니다.`);if(!quiet&&to2<hi)noticeMsg(`바뀐 편이 500건이 넘어 ${cwDay(to2)} 앞까지만 올렸습니다. 처리한 뒤 다시 맞춰 보세요.`,1);}}   /* 바뀐 것이 없으면 서버에 쓰지 않음 */
   try{window.__bcSig0=cwBcSig();}catch(e){}   /* 방금 비교한 편 자료를 기준값으로 — 같은 자료로 다시 자동 비교하지 않게 */
   return {items,lo,hi};}
-/* W480-11: 이 기기에서 바차트를 직접 고친 뒤 30초 동안 더 고치지 않으면 한 번 비교(스케줄 담당 · 로그인). 팀 공유로 받은 변경 · 보기 설정은 제외 — 편 자료(패턴 · 편별 변경)가 실제로 바뀐 때만 */
+/* W480-11: 이 기기에서 바차트를 직접 수정한 뒤 30초 동안 더 고치지 않으면 한 번 비교(스케줄 담당 · 로그인). 팀 공유로 받은 변경 · 보기 설정은 제외 — 편 자료(패턴 · 편별 변경)가 실제로 바뀐 때만 */
 const cwBcSig=()=>{try{const t=JSON.stringify([DB.pats,DB.inst]);let h=0x811c9dc5,g=0;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);h=Math.imul(h^c,16777619);g=(g*31+c)|0;}return t.length+':'+(h>>>0).toString(36)+':'+(g>>>0).toString(36);}catch(e){return '';}};   /* W482-04: 전체 글자를 모두 대조(두 가지 해시) — 20분 → 30분 같은 한 글자 변경도 잡음 */
 (()=>{let seen=0;setInterval(async()=>{try{const e=window.__bcEditT||0;if(!e||e<=seen||Date.now()-e<30e3||!GS||!GS.on||typeof genLegs!=='function')return;seen=e;
   const g=cwBcSig();if(!g||g===(window.__bcSig0||''))return;   /* 편 자료가 그대로면(보기 설정 등) 비교하지 않음 */
@@ -169,7 +169,7 @@ async function cwAlFix(id){const a=(CW.al||[]).find(x=>x.id===id);if(!a)return;c
   if(a.kind==='time'){const T=(CW.al||[]).filter(x=>x.kind==='time'&&x.info&&x.info.pair===P.id),s0=P.s,e0=P.e,f0=L[0]&&L[0].dep,l0=L.length&&L[L.length-1].arr;   /* 같은 페어링의 시각 변경(같은 기재의 다음 편 지연 등)은 한꺼번에 */
     for(const x of T){const i=L.findIndex(l=>l.k===x.k);if(i<0){noticeMsg(`페어링에서 ${x.info.fn}편을 찾지 못했습니다. 「페어링 열기」에서 확인해 주세요.`,1);return;}L[i].dep=x.info.dep;L[i].arr=x.info.arr;}
     b.s=s0+(L[0].dep-f0);b.e=e0+(L[L.length-1].arr-l0);   /* 출근(출발 전) · 퇴근(도착 뒤) 간격은 그대로 */
-    if(L.some((l,j)=>!(l.arr>l.dep)||(j&&l.dep<L[j-1].arr))){const nx=L.findIndex((l,j)=>j&&l.dep<L[j-1].arr);noticeMsg(`바뀐 시각이 ${nx>0?`다음 구간 ${L[nx].fl}(${cwHm(L[nx].dep)} 출발)`:'앞뒤 구간'}과 겹칩니다. 바차트에서 그 편 시각도 고친 뒤 다시 맞춰 보거나, 「페어링 열기」에서 고쳐 주세요.`,1);return;}
+    if(L.some((l,j)=>!(l.arr>l.dep)||(j&&l.dep<L[j-1].arr))){const nx=L.findIndex((l,j)=>j&&l.dep<L[j-1].arr);noticeMsg(`바뀐 시각이 ${nx>0?`다음 구간 ${L[nx].fl}(${cwHm(L[nx].dep)} 출발)`:'앞뒤 구간'}과 겹칩니다. 바차트에서 그 편 시각도 수정한 뒤 다시 맞춰 보거나, 「페어링 열기」에서 고쳐 주세요.`,1);return;}
     q=`${P.code}의 시각을 바꾸시겠습니까?\n${T.map(x=>`${x.info.fn} ${cwHm(x.info.dep0)} → ${cwHm(x.info.dep)}(도착 ${cwHm(x.info.arr)})`).join('\n')}`;}
   else{const C=new Map((cwBcLegs(P.s-cwDy,P.e+cwDy)||[]).map(l=>[l.k,l])),tyO=l=>(CREWA.DEF.typeOf[l.ty]||l.ty),diff=L.filter(l=>!l.dh&&l.k&&C.has(l.k)&&tyO(C.get(l.k))!==I.ty);   /* W482-05: 페어링에 기종은 하나 — 운항 구간이 모두 같은 기종으로 바뀐 때만 */
     if(diff.length){noticeMsg(`${P.code}의 다른 구간(${diff.map(l=>`${l.fl} ${tyO(C.get(l.k))}`).join(' · ')})은 ${I.ty}가 아니라 자동으로 반영할 수 없습니다. 「페어링 열기」에서 기종이 다른 구간을 별도 페어링으로 나눠 주세요.`,1);return;}
@@ -205,7 +205,7 @@ function cwRs(el){$('cwTtl').textContent='승무원 명부';const P0=CW.rsP;if(!
       <label class="rqfld cwcap"><span class="rqlb">보직자 월 편성 한도(시간, 0 = 없음)</span><input id="cwRsCap" type="number" min="0" max="200" step="1" value="${X.cap||0}"></label>
       <div class="ctacts"><button class="btn sm pri" data-cw="rssave">저장</button><button class="btn sm" data-cw="rsx">닫기</button></div></td></tr>`;};
   el.innerHTML=`${cwFilt()}<div class="wkchips">${ch('','전체')}${ch('cap','보직자(월 한도)')}${ch('away','근무할 수 없는 기간 있음')}${ch('nq','기종 자격 미지정')}</div>
-    <div class="cwlgq cwbdq"><input id="cwRsQ" maxlength="20" placeholder="승무원 이름 검색" value="${esc(q)}">${q?'<button class="btn sm" data-cw="rsqx">지우기</button>':''}</div>
+    <div class="cwlgq cwbdq"><input id="cwRsQ" maxlength="20" placeholder="승무원 이름 검색" value="${esc(q)}">${q?'<button class="btn sm" data-cw="rsqx">삭제</button>':''}</div>
     <p class="msg">근무할 수 없는 기간은 인사 발령(입사 · 휴직 · 복직 · 퇴직 · 징계 정직)에서 자동으로 옵니다. 자동 배정 · 수동 배정 모두 이 기간은 빼고, 보직자는 월 한도까지만 배정합니다.</p>
     ${pager}<table class="mytbl cwrs"><thead><tr><th>승무원</th><th>등급</th><th>기종 자격</th><th>월 한도</th><th>근무할 수 없는 기간</th><th></th></tr></thead><tbody>${V.map(row).join('')||'<tr><td colspan="6">조건에 맞는 승무원이 없습니다.</td></tr>'}</tbody></table>${pager}`;}
 /* W512-04: 근무는 앞 36일 ~ 다음 달 끝(+40일)까지 — 조회가 100일까지라 나눠 읽고 겹친 줄은 하나로(다음 달 기존 근무까지 월 한도 계산에 넣음) */
@@ -257,7 +257,7 @@ function cwDm(el){$('cwTtl').textContent='시연 모드';$('cwBar').innerHTML=''
     const pager=pgN>1?`<div class="cwpager"><button class="btn sm" data-cw="dmpg" data-v="-1" aria-label="이전 쪽"${pg?'':' disabled'}>◀</button><span class="tnd">${pg+1} / ${pgN}쪽</span><button class="btn sm" data-cw="dmpg" data-v="1" aria-label="다음 쪽"${pg<pgN-1?'':' disabled'}>▶</button><small class="msg">${cwN(F.length)}명</small></div>`:`<small class="msg">${cwN(F.length)}명</small>`;
     const dt=x=>{const d=new Date(x.s+cwTz());return `${d.getUTCMonth()+1}/${d.getUTCDate()}`;};
     h+=`<div class="wkchips">${ch('dmb','','전체 기지',CW.dmB)}${bs.map(b=>ch('dmb',b,esc(CW_BNM[b]||b),CW.dmB)).join('')}</div><div class="wkchips">${ch('dmj','','전체',CW.dmJ)}${ch('dmj','fc','운항',CW.dmJ)}${ch('dmj','cc','객실',CW.dmJ)}</div>
-      <div class="cwlgq cwbdq"><input id="cwDmQ" maxlength="20" placeholder="승무원 이름 검색(Enter)" value="${esc(q)}">${q?'<button class="btn sm" data-cw="dmqx">지우기</button>':''}</div>${pager}
+      <div class="cwlgq cwbdq"><input id="cwDmQ" maxlength="20" placeholder="승무원 이름 검색(Enter)" value="${esc(q)}">${q?'<button class="btn sm" data-cw="dmqx">삭제</button>':''}</div>${pager}
       <div class="dmppl">${V.map(p=>`<div class="dmrow"><div class="dmh"><b>${esc(p.nm)}</b>${p.demo?'<span class="gwpill">시연</span>':''}<small>${esc(CW_BNM[p.base]||p.base)} · ${RK[p.rank]||p.rank}</small><small class="dmn">근무 ${p.days}일 · 비행 ${Math.round(p.ft)}시간</small></div>
         <div class="dml">${p.L.length?p.L.map(x=>`<span class="dmc${x.sb?' sb':''}">${dt(x)} ${esc(String(x.rk).split('-').slice(0,3).join('-'))}</span>`).join(''):'<small class="msg">이 달 배정 없음</small>'}</div></div>`).join('')}</div>${pgN>1?pager:''}`;}
   else if(!busy)h+=`<div class="gwempty"><p>「시연 돌리기」를 누르면 이 달 전체를 계산합니다. 기지 · 승무원 수에 따라 수십 초 걸릴 수 있습니다.</p></div>`;
@@ -348,7 +348,7 @@ function cwActHtml(p){if(p.kind!=='flt'||p.st!=='open'||!(p.crew||[]).some(c=>c.
     h+=`<div class="cwagw"><p class="msg">회사 시각으로 입력합니다. 다음 날로 넘어가면 날짜도 바꿔 주세요.</p><div class="cwag"><label class="rqfld"><span class="rqlb">출근(쇼업)</span><input type="datetime-local" data-at="as" value="${cwDtl(A.n?A.as:p.s)}"></label></div>
       ${L.map((l,i)=>`<div class="cwag"><span class="cwagl"><b>${esc(l.fl||'')}</b> ${esc(l.from)} → ${esc(l.to)}${l.dh?' (편승)':''}</span><label class="rqfld"><span class="rqlb">블록 아웃</span><input type="datetime-local" data-at="o${i}" value="${cwDtl(v(i,'adep',l.dep))}"></label><label class="rqfld"><span class="rqlb">블록 인</span><input type="datetime-local" data-at="i${i}" value="${cwDtl(v(i,'aarr',l.arr))}"></label></div>`).join('')}
       <div class="cwag"><label class="rqfld"><span class="rqlb">퇴근</span><input type="datetime-local" data-at="ae" value="${cwDtl(A.n?A.ae:p.e)}"></label></div>
-      <div class="ctacts"><button class="btn pri" data-cw="actsave">${A.n?'실적 고치기':'실적 저장'}</button><button class="btn" data-cw="actplan">계획 시각으로 채우기</button></div><p class="msg apwarn" id="cwAm" role="status"></p></div>`;}
+      <div class="ctacts"><button class="btn pri" data-cw="actsave">${A.n?'실적 수정':'실적 저장'}</button><button class="btn" data-cw="actplan">계획 시각으로 채우기</button></div><p class="msg apwarn" id="cwAm" role="status"></p></div>`;}
   return h+'</section>';}
 async function cwActLoad(pid){const r=await gApi('GET',`crew/pairs/${encodeURIComponent(pid)}/actual`);if(!r.ok){noticeMsg(r.err||'실적을 불러오지 못했습니다.',1);return;}CW.act=Object.assign({pid},r);if(CW.view==='pd')cwDraw();}
 async function cwActSave(){const p=(CW.pairs||[]).find(x=>x.id===CW.sel),m=$('cwAm');if(!p)return;const g=k=>cwDtp((document.querySelector(`#cwMain [data-at="${k}"]`)||{}).value),as=g('as'),ae=g('ae'),L=p.legs||[];

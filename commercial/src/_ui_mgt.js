@@ -232,7 +232,7 @@ function budWire(){$('bdV').addEventListener('click',e=>{const b=e.target.closes
     G.forEach((row,i)=>row.forEach((cel,j)=>{const inp=$('bdTbl').querySelector(`input[data-r="${r0+i}"][data-c="${c0+j}"]`);if(!inp)return;const s=cel.replace(/[,\s원]/g,'');if(s==='')return;if(inp.disabled){lk++;return;}const v=+s;if(!isFinite(v)){sk++;return;}bdgPut(MG.bu,fy,t,inp.dataset.acc,+inp.dataset.c,v*un);n++;}));
     budRender();$('bdMsg').textContent=`붙여 넣기: ${n}칸 저장${lk?` · 잠긴 달(마감 · 조직 없음) ${lk}칸은 건너뜀`:''}${sk?` · 숫자가 아닌 ${sk}칸은 건너뜀`:''}.`;});
   $('bdCl').addEventListener('click',e=>{const b=e.target.closest('[data-mcl]');if(!b||b.disabled||myRole()!=='A')return;const ym=b.dataset.mcl,c=mcl(ym);
-    ask(c?`${ym} 마감을 해제합니다. 해제하면 그 달 실적을 다시 고칠 수 있고, 다시 마감할 때까지 목표 · 예산과 견주지 않습니다.`:`${ym}을 마감합니다. 모든 조직의 그 달 실적이 잠기고, 목표 · 예산과 견주기 시작합니다(홈 알림 포함).`).then(ok=>{if(!ok)return;mclSet(ym,!c);budRender();$('bdMsg').textContent=`${ym} ${c?'마감 해제':'마감'}했습니다. 팀에 공유됩니다.`;});});
+    ask(c?`${ym} 마감을 해제합니다. 해제하면 그 달 실적을 다시 수정할 수 있고, 다시 마감할 때까지 목표 · 예산과 견주지 않습니다.`:`${ym}을 마감합니다. 모든 조직의 그 달 실적이 잠기고, 목표 · 예산과 견주기 시작합니다(홈 알림 포함).`).then(ok=>{if(!ok)return;mclSet(ym,!c);budRender();$('bdMsg').textContent=`${ym} ${c?'마감 해제':'마감'}했습니다. 팀에 공유됩니다.`;});});
   $('bdBulkGo').onclick=budBulk;}
 function budOpen(){if(!MG.bd)MG.bd=dstr(dnum(today().slice(0,8)+'01')-1).slice(0,8)+'15';budRender();}
 
@@ -267,10 +267,10 @@ function cfgOrgRender(){const el=$('cfgOrg');if(!el)return;const real=orgReal().
       <div class="fields" id="orgReT"></div>
       <div class="orgrec"><label class="chk"><input type="checkbox" id="orgReC" checked><span>하위 조직도 옮기기(통합: 이어받는 조직 밑으로 · 분할 · 폐지: 한 단계 위로)</span></label><label class="chk"><input type="checkbox" id="orgReB" checked><span>적용 시작 월 이후 대상 조직에 넣어 둔 목표 · 예산을 <b id="orgReBl">이어받는 조직으로 옮겨 더하기</b></span></label></div>
       <div class="fields"><button class="btn pri" id="orgReGo" ${dis}>개편 적용</button><span class="msg" id="orgReMsg">적용 시작 월 전 달까지의 목표 · 예산 · 실적은 그 조직에 그대로 남습니다. 「사업계획 대비 실적」의 「현재 조직 기준」(기본)에서는 이어받는 조직 금액에 합쳐(분할은 비율대로) 전년 · 누계를 같은 조직으로 견주고, 「당시 조직 기준」에서는 기록 그대로 봅니다. 잘못 처리했으면 표의 「개편 취소」.</span></div></div>`:'')
-    +(dl.length?`<div class="form"><h4>삭제된 조직(금액 기록 있음)</h4><p class="msg">예전 판에서 지운 조직이라도 금액 기록은 남아 있습니다. 되살린 뒤 「개편」으로 통합 · 폐지하면 금액이 이어집니다.</p>${dl.map(k=>`<div class="fields"><span>${esc(DB.org[k].nm||'(이름 없음)')} <small class="msg mono">${esc(k)}</small></span><button class="btn sm" data-orest="${esc(k)}" ${dis}>되살리기</button></div>`).join('')}</div>`:'');
+    +(dl.length?`<div class="form"><h4>삭제된 조직(금액 기록 있음)</h4><p class="msg">예전 판에서 지운 조직이라도 금액 기록은 남아 있습니다. 되살린 뒤 「개편」으로 통합 · 폐지하면 금액이 이어집니다.</p>${dl.map(k=>`<div class="fields"><span>${esc(DB.org[k].nm||'(이름 없음)')} <small class="msg mono">${esc(k)}</small></span><button class="btn sm" data-orest="${esc(k)}" ${dis}>복원</button></div>`).join('')}</div>`:'');
   if($('orgReK'))orgReForm();}
 function orgReForm(){const k=$('orgReK').value,T=orgTree(),u=$('orgReU').value,bad=new Set(orgDesc(u,T)),M=$('orgReM').value||'0000-00',cand=T.L.filter(o=>!bad.has(o.id)&&orgOn(o,M));
-  const sel=(i,v)=>`<select class="orgReS" data-i="${i}"><option value="">(고르기)</option>${cand.map(o=>`<option value="${esc(o.id)}"${o.id===v?' selected':''}>${'　'.repeat(o.dp)}${esc(o.nm)}</option>`).join('')}</select>`;
+  const sel=(i,v)=>`<select class="orgReS" data-i="${i}"><option value="">(선택)</option>${cand.map(o=>`<option value="${esc(o.id)}"${o.id===v?' selected':''}>${'　'.repeat(o.dp)}${esc(o.nm)}</option>`).join('')}</select>`;
   $('orgReT').innerHTML=k==='x'?'<span class="msg">폐지: 이어받는 조직이 없습니다. 끝난 뒤에도 그 조직의 지난 금액은 「현재 조직 기준」에서 그 조직 줄(끝난 조직)로 남습니다.</span>':k==='m'?`<label class="fld"><span>이어받는 조직</span>${sel(0,'')}</label>`:[0,1,2,3].map(i=>`<div class="orgrep"><label class="fld"><span>이어받는 조직 ${i+1}</span>${sel(i,'')}</label><label class="fld fnum"><span>비율(%)</span><input type="number" class="orgReR" data-i="${i}" min="0" max="100" step="any" value="${i<2?50:''}"></label></div>`).join('')+'<span class="msg">비율 합계 100%. 지난 금액 · 옮기는 목표 · 예산을 이 비율로 나눕니다.</span>';
   $('orgReBl').textContent=k==='x'?'삭제':'이어받는 조직으로 옮겨 더하기(분할은 비율대로)';}
 /* 3.30.4(S6-01) · 3.30.5(S7-01): 금액 x를 비율 rs로 나눈 원 단위 몫 — 합계가 반드시 x와 같게.

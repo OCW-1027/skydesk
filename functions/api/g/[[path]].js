@@ -168,7 +168,8 @@ const SCHEMA17 = [   // 판 18: 게시판 — 전사 공지 · 안전 보안 · 
   `CREATE INDEX IF NOT EXISTS brd_posts_b ON brd_posts(board, del, t)`, `CREATE INDEX IF NOT EXISTS brd_cmts_p ON brd_cmts(post, t)`
 ];
 const SCHEMA17B = [   // (3.61.0) 입사 · 퇴직 체크리스트 — 사람 · 구분 · 항목마다 완료 시각 · 처리자
-  `CREATE TABLE IF NOT EXISTS hr_chk(uid TEXT, kind TEXT, item TEXT, done_t INTEGER DEFAULT 0, by_uid TEXT DEFAULT '', PRIMARY KEY(uid, kind, item))`,   // 판 18: 설문 — 대상(전 직원 · 부서 · 개인) · 질문(하나 고르기 · 여러 개 · 글 · 점수) · 마감 · 익명(응답에 사람을 남기지 않음) · 결과 공개 범위
+  `CREATE TABLE IF NOT EXISTS hr_chk(uid TEXT, kind TEXT, item TEXT, done_t INTEGER DEFAULT 0, by_uid TEXT DEFAULT '', PRIMARY KEY(uid, kind, item))`,
+  `CREATE TABLE IF NOT EXISTS hr_prof(uid TEXT, sec TEXT, data TEXT DEFAULT '[]', t INTEGER DEFAULT 0, by_uid TEXT DEFAULT '', PRIMARY KEY(uid, sec))`,   // (3.63.0) 인사 기록 — 사람 · 구분(가족 · 학력 · 경력 · 자격 · 어학 · 병역 · 포상 · 주소)마다 한 줄   // 판 18: 설문 — 대상(전 직원 · 부서 · 개인) · 질문(하나 고르기 · 여러 개 · 글 · 점수) · 마감 · 익명(응답에 사람을 남기지 않음) · 결과 공개 범위
   `CREATE TABLE IF NOT EXISTS sv_surveys(id TEXT PRIMARY KEY, ttl TEXT, intro TEXT DEFAULT '', by_uid TEXT, aud TEXT DEFAULT '{"all":1}', anon INTEGER DEFAULT 0, res TEXT DEFAULT 'owner', due TEXT DEFAULT '', qs TEXT, st TEXT DEFAULT 'draft', n INTEGER DEFAULT 0, del INTEGER DEFAULT 0, t INTEGER, u INTEGER, open_t INTEGER DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS sv_done(sv TEXT, uid TEXT, t INTEGER, PRIMARY KEY(sv, uid))`,
   `CREATE TABLE IF NOT EXISTS sv_ans(id TEXT PRIMARY KEY, sv TEXT, uid TEXT DEFAULT '', ans TEXT, t INTEGER)`,
@@ -1909,6 +1910,16 @@ async function hrApi(R) {
     if (m === 'GET') { const rows = (await db.prepare(`SELECT c.kind, c.item, c.done_t, c.by_uid, w.nm FROM hr_chk c LEFT JOIN users w ON w.id=c.by_uid WHERE c.uid=? AND c.done_t>0`).bind(x.id).all()).results || [], D = { join: {}, out: {} }; rows.forEach(r => { if (D[r.kind]) D[r.kind][r.item] = { t: r.done_t, by: r.nm || '' }; }); return J({ ok: true, tpl: await hrChkTpl(db), done: D, can: aclCan(G0, u, 3, x) ? 1 : 0 }); }
     if (m !== 'POST') return NF(); const kind = b.kind === 'out' ? 'out' : b.kind === 'join' ? 'join' : '', item = str(b.item, 40); if (!kind || !item || !(await hrChkTpl(db))[kind].includes(item)) return E('체크리스트 항목이 맞지 않습니다.');
     await db.batch([b.on ? db.prepare(`INSERT INTO hr_chk(uid, kind, item, done_t, by_uid) VALUES(?,?,?,?,?) ON CONFLICT(uid, kind, item) DO UPDATE SET done_t=excluded.done_t, by_uid=excluded.by_uid`).bind(x.id, kind, item, now(), u.id) : db.prepare(`DELETE FROM hr_chk WHERE uid=? AND kind=? AND item=?`).bind(x.id, kind, item), bump(db)]); await audit(R, 'hr_chk', `${x.nm} ${kind} ${item} ${b.on ? '완료' : '취소'}`); return J({ ok: true }); }
+  /* 3.63.0 인사 기록: 본인(1) · 범위 안 hr 2 조회. 고치기는 hr 3, 본인은 포상을 뺀 나머지. 구분마다 한 번에 저장하고 앞서 읽은 시각(t0)이 다르면 409(다른 사람이 먼저 고침) */
+  if (p[1] === 'prof') { await hrProfTbl(db); const x = await tgt(str(m === 'GET' ? R.url.searchParams.get('uid') : b.uid, 40) || u.id), self = !!x && x.id === u.id; if (!x || !aclCan(G0, u, self ? 1 : 2, x)) return NF(); const hr3 = aclCan(G0, u, 3, x);
+    if (m === 'GET') { const rows = (await db.prepare(`SELECT p.sec, p.data, p.t, p.by_uid, w.nm FROM hr_prof p LEFT JOIN users w ON w.id=p.by_uid WHERE p.uid=?`).bind(x.id).all()).results || [], P = {}, M = {};
+      for (const k of Object.keys(HR_PROF)) P[k] = HR_PROF[k].one ? {} : []; rows.forEach(r => { if (!HR_PROF[r.sec]) return; P[r.sec] = jp(r.data, P[r.sec]); M[r.sec] = { t: r.t || 0, by: r.nm || '', self: r.by_uid === x.id ? 1 : 0 }; });
+      return J({ ok: true, uid: x.id, prof: P, meta: M, can: { hr: hr3 ? 1 : 0, self: self ? 1 : 0 } }); }
+    if (m !== 'POST') return NF(); const sec = Object.prototype.hasOwnProperty.call(HR_PROF, b.sec) ? b.sec : ''; if (!sec) return E('기록 구분이 맞지 않습니다.'); if (!hr3 && !(self && !HR_PROF[sec].hr)) return NF();
+    const c = hrProfClean(sec, b.data); if (c.err) return E(c.err); const t0 = Math.max(0, parseInt(b.t0, 10) || 0), tn = now();
+    const w = await db.prepare(`INSERT INTO hr_prof(uid, sec, data, t, by_uid) VALUES(?,?,?,?,?) ON CONFLICT(uid, sec) DO UPDATE SET data=excluded.data, t=MAX(excluded.t, hr_prof.t + 1), by_uid=excluded.by_uid WHERE hr_prof.t=? RETURNING t`).bind(x.id, sec, JSON.stringify(c.data), tn, u.id, t0).first();
+    if (!w) return J({ ok: false, err: '다른 사람이 먼저 고쳤습니다. 다시 열어 주세요.', code: 'HR_PROF_CHG' }, 409);
+    await bump(db).run(); await audit(R, 'hr_prof', `${x.nm} ${sec}${Array.isArray(c.data) ? ' ' + c.data.length + '건' : ''}${self && !hr3 ? ' (본인)' : ''}`); return J({ ok: true, t: w.t }); }
   /* 3.60.0 인원 현황: 부서마다 재직 · 휴직 · 퇴직 · 고용 형태 · 직군 · 올해 입사/퇴직, 계약 만료 예정(90일 · 지난 것) — 볼 수 있는 범위만(가상 승무원 명부 포함, 부서 단위로 묶어 셈) */
   if (p[1] === 'stats' && m === 'GET') {
     if (!aclTop(G0).lvl || aclTop(G0).lvl < 2) return NF(); const tz = await coTz(db), today = new Date(now() + tz * 3600e3).toISOString().slice(0, 10), y0 = today.slice(0, 4) + '-01-01', d90 = new Date(now() + tz * 3600e3 + 90 * 864e5).toISOString().slice(0, 10);
@@ -1921,7 +1932,10 @@ async function hrApi(R) {
       const ppl = ((await db.prepare(`SELECT u.id, u.nm, u.dept, u.hq, e.join_d, e.leave_d, e.st FROM users u JOIN hr_emp e ON e.uid=u.id WHERE (u.bot=0 OR u.demo=1) AND ((e.join_d>=? AND e.join_d<=? AND u.del=0) OR (e.st='out' AND e.leave_d>=?)) LIMIT 300`).bind(d90b, today, d90b).all()).results || []).filter(x => aclCan(G0, u, 2, x));
       if (ppl.length) ((await db.prepare(`SELECT uid, kind, COUNT(*) AS n FROM hr_chk WHERE done_t>0 AND uid IN (${ppl.map(() => '?').join(',')}) GROUP BY uid, kind`).bind(...ppl.map(x => x.id)).all()).results || []).forEach(r => C.set(r.uid + '|' + r.kind, r.n));
       for (const x of ppl) { const k = x.st === 'out' ? 'out' : 'join', tot = T[k].length, dn = Math.min(tot, C.get(x.id + '|' + k) || 0); if (tot && dn < tot) todo.push({ uid: x.id, nm: x.nm, dept: x.dept || '', hq: x.hq || '', kind: k, d: k === 'out' ? x.leave_d : x.join_d, done: dn, total: tot }); } } catch (e) { todo = []; }   // 3.61.0 최근 90일 입사 · 퇴직자 중 체크리스트가 남은 사람
-    return J({ ok: true, today, todo, rows: [...D.values()].sort((a, b) => (a.hq + a.dept).localeCompare(b.hq + b.dept, 'ko')), exp: ex.map(x => ({ uid: x.id, nm: x.nm, dept: x.dept || '', ttl: x.ttl || '', etype: x.etype || '', end_d: x.end_d, late: x.end_d < today ? 1 : 0 })) });
+    let lexp = []; try { await hrProfTbl(db); const P = (await db.prepare(`SELECT p.uid, p.sec, p.data, u.id, u.nm, u.dept, u.hq FROM hr_prof p JOIN users u ON u.id=p.uid LEFT JOIN hr_emp e ON e.uid=u.id WHERE p.sec IN ('lic', 'lang') AND u.del=0 AND COALESCE(e.st, 'on')<>'out' LIMIT 3000`).all()).results || [];   // 3.63.0 자격 · 어학 만료(90일 안 · 지난 것)
+      for (const r of P) { if (!aclCan(G0, u, 2, r)) continue; for (const z of jp(r.data, [])) if (z && z.d2 && z.d2 <= d90) lexp.push({ uid: r.id, nm: r.nm, dept: r.dept || '', hq: r.hq || '', sec: r.sec, what: r.sec === 'lic' ? z.nm : [z.lng, z.test].filter(Boolean).join(' '), d2: z.d2, late: z.d2 < today ? 1 : 0 }); }
+      lexp = lexp.sort((a, b) => a.d2.localeCompare(b.d2)).slice(0, 300); } catch (e) { lexp = []; }
+    return J({ ok: true, today, todo, lexp, rows: [...D.values()].sort((a, b) => (a.hq + a.dept).localeCompare(b.hq + b.dept, 'ko')), exp: ex.map(x => ({ uid: x.id, nm: x.nm, dept: x.dept || '', ttl: x.ttl || '', etype: x.etype || '', end_d: x.end_d, late: x.end_d < today ? 1 : 0 })) });
   }
   if (p[1] === 'emp' && m === 'POST') {   // 인사 카드의 고정 항목(사번 · 입사일 · 고용 형태) — hr 3. 소속 · 직급 등은 발령으로
     const x = await tgt(str(b.uid, 40)); if (!x || x.del || !aclCan(G0, u, 3, x)) return NF();
@@ -2866,6 +2880,24 @@ const GW_SEC = ['line', 'open', 'conf'], GW_KEEP = [1, 3, 5, 10, 0], GW_TPL = ['
 /* 3.56.0 회사별 첨부 한도(관리자): 파일당 1 ~ 20MB · 문서당 1 ~ 30개. 900KB(글자)씩 나눠 올리고 나눠 받음(서버 계산을 작게) */
 async function gwFileCfg(db) { const o = jp(((await db.prepare(`SELECT v FROM settings WHERE k='gw_file'`).first()) || {}).v, {}) || {}; return { max: o.max >= 1e6 && o.max <= 2e7 ? o.max : GW_FMAX, n: Number.isInteger(o.n) && o.n >= 1 && o.n <= 30 ? o.n : GW_FN }; }
 const HR_CHK_DEF = { join: ['근로계약서 작성', '보안 · 개인정보 서약서', '사원증 발급', '사내 계정(메일 · 그룹웨어) 만들기', '4대 보험 취득 신고', '급여 계좌 등록', '신입 교육 · 안전 교육 안내', '업무 장비 지급'], out: ['사직서 · 퇴직 확인', '업무 인수인계', '장비 · 사원증 반납', '사내 계정 정지', '4대 보험 상실 신고', '퇴직금 · 연차 수당 정산', '경력증명서 발급'] };   // 3.61.0 기본 항목(회사에서 고침)
+let HR_PROF_OK = 0; async function hrProfTbl(db) { if (HR_PROF_OK) return; try { await db.prepare(`CREATE TABLE IF NOT EXISTS hr_prof(uid TEXT, sec TEXT, data TEXT DEFAULT '[]', t INTEGER DEFAULT 0, by_uid TEXT DEFAULT '', PRIMARY KEY(uid, sec))`).run(); HR_PROF_OK = 1; } catch (e) { } }
+/* 3.63.0 인사 기록 칸: 글자 수 · d(날짜) · m(연월) · b(예/아니오) · ch(고르는 값) · need(꼭 있어야 하는 칸) · n(최대 줄 수) · one(한 묶음) · hr(인사 담당만 고침) */
+const HR_PROF = {
+  addr: { one: 1, f: { zip: 10, addr: 120, addr2: 80, ename: 40, erel: 20, etel: 30 } },
+  fam: { n: 20, need: 'nm', f: { rel: 10, nm: 40, birth: 'd', job: 40, live: 'b', dep: 'b' }, ch: { rel: ['sp', 'ch', 'fa', 'mo', 'sib', 'gp', 'etc'] } },
+  edu: { n: 10, need: 'sch', f: { lv: 10, sch: 60, maj: 60, d1: 'm', d2: 'm', st: 10 }, ch: { lv: ['hs', 'jc', 'ba', 'ms', 'phd', 'etc'], st: ['grad', 'done', 'att', 'drop'] } },
+  car: { n: 30, need: 'co', f: { co: 60, dept: 40, pos: 30, d1: 'm', d2: 'm', task: 120 } },
+  lic: { n: 30, need: 'nm', f: { nm: 60, no: 30, org: 60, d1: 'd', d2: 'd' } },
+  lang: { n: 20, need: 'lng', f: { lng: 20, test: 40, score: 20, d1: 'd', d2: 'd' } },
+  mil: { one: 1, f: { st: 10, br: 10, rk: 20, d1: 'm', d2: 'm', note: 80 }, ch: { st: ['done', 'none', 'ex', 'na', 'svc'], br: ['army', 'navy', 'af', 'mc', 'etc'] } },
+  rew: { n: 50, hr: 1, need: 'kind', f: { d: 'd', kind: 40, org: 60, note: 120 } }
+};
+function hrProfClean(sec, v) { const S = HR_PROF[sec], one = r => { if (!r || typeof r !== 'object') return null; const o = {}; for (const [k, t] of Object.entries(S.f)) { const x = r[k];
+      if (t === 'b') o[k] = x ? 1 : 0; else if (t === 'd' || t === 'm') { const q = str(x, 10); if (q && !(t === 'd' ? /^\d{4}-\d{2}-\d{2}$/ : /^\d{4}-\d{2}$/).test(q)) return { err: '날짜 형식이 맞지 않습니다.' }; o[k] = q; }
+      else { const q = str(x, t); if (S.ch && S.ch[k] && q && !S.ch[k].includes(q)) return { err: '고르는 값이 맞지 않습니다.' }; o[k] = q; } }
+    if (o.d1 && o.d2 && o.d1 > o.d2) return { err: '시작일이 끝난 날보다 늦습니다.' }; if (S.need && !o[S.need]) return { err: '꼭 넣어야 하는 칸이 비어 있습니다.' }; return o; };
+  if (S.one) { const o = one(v || {}); return o && o.err ? o : { data: o || {} }; }
+  const L = Array.isArray(v) ? v : []; if (L.length > S.n) return { err: `${S.n}줄까지 넣을 수 있습니다.` }; const out = []; for (const r of L) { const o = one(r); if (!o) return { err: '형식이 맞지 않습니다.' }; if (o.err) return o; out.push(o); } return { data: out }; }
 let HR_CHK_OK = 0; async function hrChkTbl(db) { if (HR_CHK_OK) return; try { await db.prepare(`CREATE TABLE IF NOT EXISTS hr_chk(uid TEXT, kind TEXT, item TEXT, done_t INTEGER DEFAULT 0, by_uid TEXT DEFAULT '', PRIMARY KEY(uid, kind, item))`).run(); HR_CHK_OK = 1; } catch (e) { } }   // 판 번호를 올리지 않고 처음 쓸 때 만듦
 async function hrChkTpl(db) { const o = jp(((await db.prepare(`SELECT v FROM settings WHERE k='hr_chk_tpl'`).first()) || {}).v, null); return o && Array.isArray(o.join) && Array.isArray(o.out) ? o : HR_CHK_DEF; }
 async function gwFmAdm(db, uid) { const L = jp(((await db.prepare(`SELECT v FROM settings WHERE k='gw_fmadm'`).first()) || {}).v, []) || []; return Array.isArray(L) && L.includes(uid); }   // 3.57.0 양식 관리 담당자

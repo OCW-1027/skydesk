@@ -145,5 +145,5 @@ function rqPickU(k){rqKeep();const S=RQ.st,me=GS.me||{},P=(GS.users||[]).filter(
   msgDlg(k==='recvU'?'수신인 고르기':'참조인 고르기',`<div class="ctpick">${msgPick(P,{id:'\u0000'},S[k],true)}<div class="ctdlgb"><button class="btn" data-rqp="x">취소</button><button class="btn pri" data-rqp="go">확인</button></div></div>`,el=>{msgPickWire(el);
     el.querySelector('[data-rqp="x"]').onclick=()=>msgDlgX();el.querySelector('[data-rqp="go"]').onclick=()=>{const ids=[...el.querySelectorAll('input[name="mgpk"]:checked')].map(x=>x.value);if(ids.length>lim){noticeMsg(`${k==='recvU'?'수신인':'참조인'}은 ${lim}명까지 지정할 수 있습니다.`,1);return;}S[k]=ids;msgDlgX();rqDraw();};});}
 
-/* 3.57.0 양식 기본 결재선: 결재선 고치기를 허용한 양식만 · 기안자 본인과 없는 사람은 빼고, 빈 단계는 버림 */
+/* 3.57.0 양식 기본 결재선: 결재선 수정를 허용한 양식만 · 기안자 본인과 없는 사람은 빼고, 빈 단계는 버림 */
 function rqLineDef(s){if(!s||!s.edit||!Array.isArray(s.lineDef)||!s.lineDef.length)return null;const me=(GS.me||{}).id,L=s.lineDef.map(x=>({kind:x.kind,uids:(x.uids||[]).filter(id=>id!==me&&apvU(id))})).filter(x=>x.uids.length);return L.some(x=>x.kind==='apv')?L:null;}

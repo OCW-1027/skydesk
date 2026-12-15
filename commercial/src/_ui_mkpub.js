@@ -116,7 +116,7 @@ async function mkpDraw(){const box=document.querySelector('#mkpDlg .gbox');if(!b
   <ol class="mkpsteps"><li><b>인천공항 자료</b>: 공공데이터포털에서 「인천국제공항공사_항공사별 노선별 운송실적」 CSV를 내려받습니다(반기마다 갱신, 인천공항만).</li>
   <li><b>전국 공항</b>: 항공정보포털 → 항공통계 → 상세조회에서 항공사 · 노선(출발 · 도착 공항) · 월을 고르고 운항 · 여객을 엑셀로 내려받습니다.</li>
   <li>아래에 파일을 고르거나(CSV · xlsx) 엑셀 표를 복사해 붙여 넣은 뒤, 열을 확인하고 「가져오기」를 누릅니다. 같은 달 · 같은 한국 공항 자료는 새로 가져온 것으로 바뀝니다.</li></ol>
-  <div class="fields"><label class="btn"><input type="file" id="mkpFile" accept=".csv,.txt,.tsv,.xlsx" hidden>파일 고르기</label><span class="msg" id="mkpFn">${esc(MKP.src||'')}</span></div>
+  <div class="fields"><label class="btn"><input type="file" id="mkpFile" accept=".csv,.txt,.tsv,.xlsx" hidden>파일 선택</label><span class="msg" id="mkpFn">${esc(MKP.src||'')}</span></div>
   <textarea id="mkpTxt" spellcheck="false" placeholder="또는 엑셀에서 제목 줄까지 복사해 여기에 붙여 넣기"></textarea><div class="fields"><button class="btn" id="mkpRead">붙여 넣은 내용 확인</button><span class="msg" id="mkpMsg"></span></div>`;
   if(MKP.map){const M=MKP.map;
     h+=`<h4 class="mkh4">열 확인 <small>제목 줄: ${M.hi+1}번째 줄 · 자료 ${MKP.raw.length-M.hi-1}줄</small></h4><div class="mkpmap">

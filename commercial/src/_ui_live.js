@@ -255,7 +255,7 @@ function lvSyncAuto(){const c=lvCfg();if(!c.sync)return;const P=lvSyncPlan(today
 function liveOpen(){lvRender();}
 
 /* 3.29.4 스케줄에 없는 자사 편: 실시간 수집(인천공항 · 한국공항공사)에 자사 편명으로 왔는데 스케줄(시즌 · 부정기)에 맞는 편이 없는 것.
-   신규 취항 · 운항 재개 · 시각 변경 · 부정기를 놓치지 않게 노선별로 모아 보여 주고, 「스케줄에 넣기」로 편 추가 칸에 채워 줌 */
+   신규 취항 · 운항 재개 · 시각 변경 · 부정기를 놓치지 않게 노선별로 모아 보여 주고, 「스케줄에 추가」로 편 추가 칸에 채워 줌 */
 function lvMissGroups(){const M=LV.miss||((DB.live&&DB.live.snap&&DB.live.snap.miss)||[]),G={};
   for(const r of M){const fr=r.io==='D'?r.ap:r.ot,to=r.io==='D'?r.ot:r.ap,k=r.n+'|'+fr+'|'+to,g=G[k]||(G[k]={n:r.n,fn:r.fn,fr,to,ds:{},dep:{},arr:{},ty:{},chg:r.n>=9000});
     const d=dstr(Math.floor(r.sch/1440)),t0=hm(r.sch,0),t=t0.slice(0,2)+':'+t0.slice(2);g.ds[d]=1;(r.io==='D'?g.dep:g.arr)[t]=1;if(r.ty)g.ty[r.ty]=1;}
@@ -264,7 +264,7 @@ function lvMissRender(){const el=$('lvMiss');if(!el)return;const G=lvMissGroups(
   const nm=c=>DB.stn[c]?DB.stn[c].n:(APT[c]?APT[c][0]:'스케줄에 없는 공항'),rg=G.filter(g=>!g.chg).length;
   el.innerHTML=`<h3>스케줄에 없는 자사 편 <small class="msg">실시간 수집에 ${esc(own)} 편명으로 왔지만 시즌 스케줄 · 부정기에 맞는 편이 없음 — 신규 취항 · 운항 재개 · 시각 변경이면 스케줄에 넣어야 운송(정시율 · 지점 현황) · 영업(예약 입력) · 기획(노선망 · 슬롯) 화면에 함께 나옵니다</small></h3>
   <p class="msg">정기 편으로 보이는 노선 ${rg}개${G.length-rg?` · 9000번대(보통 부정기 · 임시) ${G.length-rg}개`:''}. 수집하는 공항(국내 공항) 쪽 시각만 있으므로 반대쪽 시각 · 운항 요일은 확인해서 입력해 주세요. 9000번대 편은 「스케줄 · 시즌 → 부정기 · 전세」에 넣습니다.</p>
-  <div class="tscroll"><table class="slt lvmt"><tr><th>편명</th><th>구간</th><th>본 날짜</th><th>시각(국내 공항 · 현지)</th><th>기종</th><th>구분</th><th></th></tr>${G.map((g,i)=>`<tr><td class="c mono">${esc(g.fn)}</td><td class="l"><span class="mono">${esc(g.fr)}–${esc(g.to)}</span> <small>${esc(nm(isKR(g.fr)?g.to:g.fr))}</small></td><td class="c mono">${g.dl.map(d=>d.slice(5)).join(' · ')}</td><td class="c mono">${Object.keys(g.dep).length?'출발 '+Object.keys(g.dep).sort().join(' / '):''}${Object.keys(g.arr).length?(Object.keys(g.dep).length?' · ':'')+'도착 '+Object.keys(g.arr).sort().join(' / '):''}</td><td class="c mono">${esc(Object.keys(g.ty).join(' · ')||'–')}</td><td class="c">${g.chg?'<span class="tg">부정기 추정</span>':'<span class="tg ok">정기 추정</span>'}</td><td class="c"><button class="btn sm${g.chg?'':' pri'}" data-lvmadd="${i}" ${canEditSched()?'':'disabled'}>${g.chg?'부정기 등록':'스케줄에 넣기'}</button></td></tr>`).join('')}</table></div>`;
+  <div class="tscroll"><table class="slt lvmt"><tr><th>편명</th><th>구간</th><th>본 날짜</th><th>시각(국내 공항 · 현지)</th><th>기종</th><th>구분</th><th></th></tr>${G.map((g,i)=>`<tr><td class="c mono">${esc(g.fn)}</td><td class="l"><span class="mono">${esc(g.fr)}–${esc(g.to)}</span> <small>${esc(nm(isKR(g.fr)?g.to:g.fr))}</small></td><td class="c mono">${g.dl.map(d=>d.slice(5)).join(' · ')}</td><td class="c mono">${Object.keys(g.dep).length?'출발 '+Object.keys(g.dep).sort().join(' / '):''}${Object.keys(g.arr).length?(Object.keys(g.dep).length?' · ':'')+'도착 '+Object.keys(g.arr).sort().join(' / '):''}</td><td class="c mono">${esc(Object.keys(g.ty).join(' · ')||'–')}</td><td class="c">${g.chg?'<span class="tg">부정기 추정</span>':'<span class="tg ok">정기 추정</span>'}</td><td class="c"><button class="btn sm${g.chg?'':' pri'}" data-lvmadd="${i}" ${canEditSched()?'':'disabled'}>${g.chg?'부정기 등록':'스케줄에 추가'}</button></td></tr>`).join('')}</table></div>`;
   el.querySelectorAll('[data-lvmadd]').forEach(b=>b.onclick=()=>lvMissAdd(G[+b.dataset.lvmadd]));}
 function canEditSched(){try{return typeof canPage!=='function'||canPage('sched');}catch(e){return true;}}
 function lvMissAdd(g){if(!g)return;const own=frOwn();

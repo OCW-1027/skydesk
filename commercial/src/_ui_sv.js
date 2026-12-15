@@ -1,8 +1,8 @@
 /* ══════════ 그룹웨어 · 설문(3.46.1) — 서버 sv/*(표 판 18) ══════════
-   참여할 설문 · 전체 설문 · 내가 만든 설문. 응답 화면(하나 고르기 · 여러 개 · 글 · 점수, 기타 입력) · 결과(막대 · 평균 · 글 · 미응답자).
+   참여할 설문 · 전체 설문 · 내가 만든 설문. 응답 화면(단일 선택 · 여러 개 · 글 · 점수, 기타 입력) · 결과(막대 · 평균 · 글 · 미응답자).
    작성: 대상(전 직원 / 부서 / 개인) · 마감일 · 익명 · 결과 공개 범위 · 질문 편집. 시작 후에는 질문을 바꿀 수 없음(마감일만 변경) */
 const SY={box:'todo',rows:null,view:'list',cur:null,res:null,ed:null,seq:0,todoN:0};
-const SYT={one:'하나 고르기',multi:'여러 개 고르기',text:'글',score:'점수'},SYST={draft:'작성 중',open:'진행 중',closed:'마감'};
+const SYT={one:'단일 선택',multi:'복수 선택',text:'글',score:'점수'},SYST={draft:'작성 중',open:'진행 중',closed:'마감'};
 const syPill=st=>`<span class="gwpill p-${st==='open'?'run':st==='closed'?'done':'tmp'}">${SYST[st]||st}</span>`;
 const syAudTxt=a=>a&&!a.all?[...(a.depts||[]),...(a.uids||[]).map(id=>(apvU(id)||{}).nm||'')].filter(Boolean).slice(0,4).join(', ')+((a.depts||[]).length+(a.uids||[]).length>4?' 외':''):'전 직원';
 async function syOpen(){const side=$('sySide');if(!side)return;if(!GS.on){side.hidden=true;$('syMain').innerHTML=`<div class="gwempty"><p>${tx('gw.login')}</p><button class="btn pri" data-sy="login">${tx('gw.loginBtn')}</button></div>`;return;}

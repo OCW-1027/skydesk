@@ -251,7 +251,7 @@ function gplWire(){const P=$('pGpl');if(!P)return;
   $('gpFn').addEventListener('change',()=>{const cur=$('gpRFn').value;$('gpRFn').innerHTML=gpRetOpts($('gpFn').value,'');const L=[...$('gpRFn').options].map(o=>o.value);$('gpRFn').value=L.includes(cur)?cur:($('gpR').value&&L[1]?L[1]:'');gpSerVis();});
   $('gpR').addEventListener('change',()=>{if($('gpR').value&&!$('gpRFn').value){const o=$('gpRFn').options[1];if(o)$('gpRFn').value=o.value;}gpSerVis();});   // 도착일을 넣으면 돌아오는 편을 자동으로 고름
   $('gpRFn').addEventListener('change',gpSerVis);
-  ['input','change'].forEach(ev=>$('gpDlg').addEventListener(ev,e=>{if(e.target.closest('.gpform')&&e.target.id!=='gpFSave')$('gpFMsg').textContent='';}));   // 고친 뒤에는 지난 오류 문구를 지움
+  ['input','change'].forEach(ev=>$('gpDlg').addEventListener(ev,e=>{if(e.target.closest('.gpform')&&e.target.id!=='gpFSave')$('gpFMsg').textContent='';}));   // 수정한 뒤에는 지난 오류 문구를 지움
   $('gpF').addEventListener('change',()=>{if(!$('gpT').value||$('gpT').value<$('gpF').value)$('gpT').value=$('gpF').value;gpSerVis();});
   $('gpTbl').addEventListener('click',e=>{const b=e.target.closest('[data-gpe]');if(!b)return;const g=DB.grp[b.dataset.gpe]||gpAll().find(x=>x.id===b.dataset.gpe);if(!g)return;gpOpen(g);});
   $('gpTbl').addEventListener('change',e=>{const s=e.target.closest('[data-gps]');if(!s)return;const sg=!DB.grp[s.dataset.gps]&&gpAll().find(x=>x.id===s.dataset.gps&&x.smp);if(sg){sg.st=s.value;sg.ok=s.value==='nam'||s.value==='tkt'?1:0;renderGpl();noticeMsg('예시 건의 단계를 바꿨습니다(저장되지 않음).');return;}const g=DB.grp[s.dataset.gps];if(!g||!canEdit(g.fr,g.to))return;gpStSet(g,s.value);if(GP.edit===g.id)$('gpFSt').value=s.value;dirty();renderGpl();});

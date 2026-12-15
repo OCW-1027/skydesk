@@ -165,7 +165,7 @@ function tailRename(d,o,id){for(const k in d.inst){const s=d.inst[k];if(s.t===o)
 function schMig(d,f){f=f||defaultDB();/* 3.29.4: 2026-12-01 운항 시작 노선(인천 · 제주–마카오, 대구–간사이–괌) · 12-18 인천–고베 추가, 지난 · 칭다오 12월 시각 변경.
       ① 기본값과 편명 · 구간 · 요일 · 시각이 똑같은 기존 줄(출처 무관, 종료일 없음)에는 기본값의 종료일만 넣음.
       ② 날짜가 붙은 새 기본 줄만 더함(직접 지운 기본 줄을 되살리지 않음). id는 고정값(시즌 포함)이라 팀 공유에서 겹치지 않음.
-      ③ 3.29.5(S5-02): 새 줄이 같은 시즌 · 편명 · 출발 공항에서 요일과 기간이 겹치는 기존 줄(직접 고친 줄 등)과 만나면 더하지 않고 d.schCx에 남겨 홈 · 스케줄에서 확인하게 함 */
+      ③ 3.29.5(S5-02): 새 줄이 같은 시즌 · 편명 · 출발 공항에서 요일과 기간이 겹치는 기존 줄(직접 수정한 줄 등)과 만나면 더하지 않고 d.schCx에 남겨 홈 · 스케줄에서 확인하게 함 */
     const key=p=>[p.sn,p.fn,p.fr,p.to,p.dow,p.dep,p.arr].join('|'),ex=new Map((d.pats||[]).map(p=>[key(p),p])),add=[];
     for(const p of f.pats){const e=ex.get(key(p));
       if(e){if(!e.et&&p.et)e.et=p.et;continue;}
@@ -1027,7 +1027,7 @@ let popRT=0,popRAt=0,popBusy=false,POPDONE=false;const POPW={};
 const TABID=Math.random().toString(36).slice(2,10),TABT=Date.now();
 function tabOff(){if(TABOFF)return;TABOFF=true;clearTimeout(saveT);try{clearTimeout(hubT);}catch(e){}
   const o=document.createElement('div');o.id='tabLock';o.setAttribute('role','alertdialog');o.setAttribute('aria-modal','true');
-  o.innerHTML='<div class="tabLockBox"><b>SkyDesk가 다른 탭(창)에서 열렸습니다</b><p>같은 자료를 두 탭에서 고치면 한쪽에서 만든 계정 · 입력이 지워질 수 있어 이 탭은 잠갔습니다. 이 탭에서 바꾼 내용은 저장되지 않습니다.</p><button class="btn pri" id="tabLockGo">이 탭에서 계속 쓰기</button><p class="msg">누르면 이 탭이 최신 자료로 다시 열리고, 다른 탭이 잠깁니다.</p></div>';
+  o.innerHTML='<div class="tabLockBox"><b>SkyDesk가 다른 탭(창)에서 열렸습니다</b><p>같은 자료를 두 탭에서 고치면 한쪽에서 만든 계정 · 입력이 지워질 수 있어 이 탭은 잠갔습니다. 이 탭에서 바꾼 내용은 저장되지 않습니다.</p><button class="btn pri" id="tabLockGo">이 탭에서 계속 사용</button><p class="msg">누르면 이 탭이 최신 자료로 다시 열리고, 다른 탭이 잠깁니다.</p></div>';
   try{const a=document.activeElement;if(a&&a.blur)a.blur();}catch(e){}
   for(const el of [...document.body.children])if(el!==o)try{el.inert=true;el.setAttribute('aria-hidden','true');}catch(e){}   // 3.44.8(S46-02): 아래 화면은 키보드 · 마우스 · 화면 읽기에서 빠짐
   document.body.appendChild(o);$('tabLockGo').onclick=()=>location.reload();try{$('tabLockGo').focus();}catch(e){}
@@ -1071,7 +1071,7 @@ function popInit(){
   const t=popNo(POP)||!(PG[POP]||POP==='dash')?(PAGES.find(canPage)||'chart'):POP;
   document.body.classList.add('popwin');document.title=pgNm(POP==='entry'?'entry':t)+' — SkyDesk Works (새 창)';
   const bar=document.createElement('div');bar.className='popbar';bar.setAttribute('role','note');
-  bar.innerHTML=`<b>${esc(pgNm(POP==='entry'?'entry':t))}</b><span>${POPRO()?'보기 전용 창 — 이 브라우저는 대체 저장(IndexedDB를 쓸 수 없음)이라 새 창에서는 저장하지 않습니다. 자료 수정은 원래 창에서 하면 여기에 바로 반영됩니다':'새 창 — 여기서 고친 내용도 저장되고, 다른 창에서 저장한 내용은 여기에 바로 반영됩니다'}</span><span class="popat" id="popAt"></span><button class="btn sm" id="popMain">원래 창으로</button>`;
+  bar.innerHTML=`<b>${esc(pgNm(POP==='entry'?'entry':t))}</b><span>${POPRO()?'보기 전용 창 — 이 브라우저는 대체 저장(IndexedDB를 쓸 수 없음)이라 새 창에서는 저장하지 않습니다. 자료 수정은 원래 창에서 하면 여기에 바로 반영됩니다':'새 창 — 여기서 수정한 내용도 저장되고, 다른 창에서 저장한 내용은 여기에 바로 반영됩니다'}</span><span class="popat" id="popAt"></span><button class="btn sm" id="popMain">원래 창으로</button>`;
   $('appbar').appendChild(bar);
   $('popMain').addEventListener('click',()=>{try{if(window.opener&&!window.opener.closed){window.opener.focus();return;}}catch(e){}window.open(location.pathname,'_blank');});
   /* 3.46.0: 그룹웨어 화면은 서버 연결(로그인 · 설정 읽기)이 끝난 뒤에야 열 수 있음 — 그 전에 열면 첫 화면으로 바뀌던 문제. 준비될 때까지(최대 20초) 기다렸다가 그 화면 + 보던 것을 엶 */
