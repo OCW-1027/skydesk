@@ -206,6 +206,8 @@ ck(n1(`SELECT COUNT(*) n FROM wk_duties WHERE src='crew' AND ref<>'' AND ym IS N
 /* 3.52.1 규정 값 설정(auto): 범위 밖 · 모르는 칸 거절, 저장하면 GET에 보이고 다른 묶음(rules · fill)은 그대로 */
 { const [a1] = await call(MK, 'POST', 'crew/cfg', { auto: { minOff: 99 } }), [a2] = await call(MK, 'POST', 'crew/cfg', { auto: { hack: 1 } }), [a3] = await call(MK, 'POST', 'crew/cfg', { auto: { minOff: 9, showUp: { dom: 90 }, reserve: 0.2 } }), [, g] = await call(MK, 'GET', 'crew/cfg');
   ck(a1 === 400 && a2 === 400 && a3 === 200 && g.set.auto.minOff === 9 && g.set.auto.showUp.dom === 90 && g.set.auto.reserve === 0.2, '규정 값 설정: 범위 밖 · 모르는 칸 거절, 저장 후 조회', [a1, a2, a3, g.set && g.set.auto]); }
+{ const [b1] = await call(MK, 'POST', 'crew/cfg', { auto: { ccAdd: { dom: 0.5 } } }), [b2] = await call(MK, 'POST', 'crew/cfg', { auto: { minOff: 8.5 } }), [b3] = await call(MK, 'POST', 'crew/cfg', { auto: { reserve: 0.25 } }), [, g] = await call(MK, 'GET', 'crew/cfg');
+  ck(b1 === 400 && b2 === 400 && b3 === 200 && g.set.auto.reserve === 0.25, 'W522-04 인원 · 일수는 정수만, 예비율은 소수 허용', [b1, b2, b3]); }
 /* 3.54.0 확정 후 변경 · 처음 확정본과 비교 · 확인 요청 */
 { const p1 = await mkPair(flt('CG1', 50, 9, 15)), p2 = await mkPair(flt('CG2', 52, 9, 15)), YMc = new Date(at(50, 9) + TZ).toISOString().slice(0, 7);
   await asg(CS, p1, K1, 'CAP'); await asg(CS, p1, F1, 'FO'); const [, a3] = await asg(CS, p2, K2, 'CAP');

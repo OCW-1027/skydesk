@@ -147,4 +147,7 @@ sq.prepare(`UPDATE apv_forms SET spec=json_remove(json_remove(spec, '$.recvDef')
 /* W519-01: 같은 이름 · 부서 · 입사일 두 줄(한쪽만 사번 · 둘 다 없음)은 묶음 안에서 거절, 사번이 서로 다르면 두 사람 */
 { const d = ymd(1), [a] = await call(MK, 'POST', 'hr/joins', { rows: [{ nm: '중복 가', dept: '인사팀', join_d: d, eno: '990001' }, { nm: '중복 가', dept: '인사팀', join_d: d }] }), [b2] = await call(MK, 'POST', 'hr/joins', { rows: [{ nm: '중복 나', dept: '인사팀', join_d: d }, { nm: '중복 나', dept: '인사팀', join_d: d }] }), [c, jc] = await call(MK, 'POST', 'hr/joins', { rows: [{ nm: '중복 다', dept: '인사팀', join_d: d, eno: '990011' }, { nm: '중복 다', dept: '인사팀', join_d: d, eno: '990012' }] });
   ck(a === 400 && b2 === 400 && c === 200 && jc.n === 2, 'W519-01 묶음 안 같은 직원 두 줄은 거절(사번이 서로 다르면 두 사람)', [a, b2, c, jc.n]); }
+/* W522-05: 기존 직원과 같은 줄(사번 없음) + 같은 이름 · 부서 · 입사일의 새 사번 줄 → 건너뛰기 전에 묶음 안 중복으로 거절 */
+{ const d = ymd(1), [s0] = await call(MK, 'POST', 'hr/joins', { rows: [{ nm: '중복 라', dept: '인사팀', join_d: d, eno: '990021' }] }), [s1, j1] = await call(MK, 'POST', 'hr/joins', { rows: [{ nm: '중복 라', dept: '인사팀', join_d: d }, { nm: '중복 라', dept: '인사팀', join_d: d, eno: '990022' }] });
+  ck(s0 === 200 && s1 === 400 && !(j1.n > 0), 'W522-05 기존 직원 + 묶음 안 중복은 거절(건너뛰기보다 먼저 검사)', [s0, s1, j1]); }
 console.log(`\n== gapi_hr2: ${BAD.length ? 'FAIL ' + BAD.length : '모두 통과 ' + OKN}`, BAD); if (BAD.length) process.exit(1);
