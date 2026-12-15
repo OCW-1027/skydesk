@@ -1,4 +1,4 @@
-# 3.65.0 급여 기준(직원별 기본급 · 수당 · 원천징수) · 급여 설정(회사 수당 규칙) (PC · 휴대폰)
+# 3.65.0 급여 기준(직원별 기본급 · 수당 · 원천징수) · 급여 설정(회사 수당 규칙) + 3.66.0 일본 급여(엔) (PC · 휴대폰)
 import asyncio,json,os,re,subprocess,time,urllib.request
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8887;U=f'http://localhost:{PORT}/'
@@ -28,6 +28,11 @@ async def main():
                 await A.fill('#pbQ',P['nm']);await A.wait_for_timeout(300);await A.click(f'#pbRows .hmrow[data-id="{P["id"]}"]');await A.wait_for_selector('#pbBase',timeout=15000)
                 r=await A.evaluate("({base:document.getElementById('pbBase').value,net:(document.querySelector('.pbpv .net b')||{}).textContent||'',hist:document.querySelectorAll('#pbCard tbody tr').length})")
                 chk(r['net'].endswith('원') and r['hist']>=1,f'{dv}: 급여 기준 화면 · 예상 실수령 · 변경 이력',r)
+                await A.fill('#pbQ','노준혁');await A.wait_for_timeout(300);await A.click('#pbRows .hmrow');await A.wait_for_selector('#pbCm',timeout=15000)
+                j=await A.evaluate("({jp:!!document.querySelector('[data-pyb=cty][data-v=JP][aria-pressed=true]'),net:(document.querySelector('.pbpv .net b')||{}).textContent||'',cm:document.getElementById('pbCm').value})")
+                chk(j['jp'] and j['net'].endswith('엔') and j['cm'],f'{dv}: 일본 지점 직원 — 근무 국가 일본 · 통근수당 · 예상 실수령(엔)',j)
+                if dv=='폰':await A.screenshot(path=os.path.join(HERE,'shot178_phjp.png'),full_page=True)
+                await A.fill('#pbQ',P['nm']);await A.wait_for_timeout(300);await A.click(f'#pbRows .hmrow[data-id="{P["id"]}"]');await A.wait_for_selector('#pbBase',timeout=15000);await A.wait_for_timeout(500)
                 if dv=='PC':
                     n0=r['hist'];await A.fill('#pbBase','3500000');await A.wait_for_timeout(200);net1=await A.inner_text('.pbpv .net b')
                     await A.click('[data-pyb=aadd]');await A.fill('#pbAn'+str(await A.evaluate("window.__pb.PB.ed.allow.length-1")),'중복수당');await A.click('[data-pyb=aadd]');await A.fill('#pbAn'+str(await A.evaluate("window.__pb.PB.ed.allow.length-1")),'중복수당')
@@ -42,7 +47,12 @@ async def main():
                     chk('법정 최소' in m,'PC: 급여 설정 — 연장 배율 1.4는 화면에서 막음',m)
                     await A.fill('#pc_wage_ot','1.6');await A.click('[data-pyb=csave]');await A.wait_for_selector('#cfmOk',timeout=5000);await A.click('#cfmOk');await A.wait_for_timeout(1500)
                     _,g,_=call('GET','pay/cfg',None,ck);chk(g['wage']['ot']==1.6,'PC: 급여 설정 저장(연장 1.6)',g['wage']);await A.screenshot(path=os.path.join(HERE,'shot178_cfg.png'),full_page=True)
+                    await A.fill('#pcj_wage_ot','1.2');await A.click('[data-pyb=cjsave]');m=await A.inner_text('#pcjM');chk('법정 최소' in m,'PC: 일본 설정 — 시간외 1.2는 막음',m);await A.fill('#pcj_wage_ot','1.25')
+                    t=await A.inner_text('#pyMain');chk('후생연금(厚生年金)' in t and '아이 · 육아 지원금' in t,'PC: 일본 급여 규칙 · 요율 표',t[-300:])
                     await A.click('[data-pyb=cdef]');await A.click('[data-pyb=csave]');await A.wait_for_selector('#cfmOk',timeout=5000);await A.click('#cfmOk');await A.wait_for_timeout(1200);_,g,_=call('GET','pay/cfg',None,ck);chk(g['wage']['ot']==1.5 and not g['set'],'PC: 기본값으로 되돌림',g['set'])
+                    await A.click('#pySide [data-v=list]');await A.wait_for_selector('#pyMain .gwrow',timeout=15000);t=await A.inner_text('#pyMain .gwrow');chk('엔' in t,'PC: 급여 작업 목록 — 원화 · 엔화 합계 따로',t)
+                    await A.click('#pyMain .gwrb');await A.wait_for_selector('.pytbl',timeout=15000);await A.fill('#pyQ','노준혁');await A.wait_for_timeout(400);await A.click('.pytbl [data-py=slip]');await A.wait_for_selector('.myslip',timeout=5000);t=await A.inner_text('.myslip')
+                    chk('후생연금(厚生年金)' in t and '원천소득세(源泉所得税)' in t and '엔' in t and '국민연금' not in t,'PC: 일본 직원 명세 — 일본 공제 항목 · 엔',t[:300]);await A.screenshot(path=os.path.join(HERE,'shot178_jpslip.png'));await A.click('.myslip [data-pyx=x]')
                 else:
                     cl=await A.evaluate("document.documentElement.scrollWidth<=document.documentElement.clientWidth");chk(cl,f'{dv}: 급여 기준 가로 스크롤 없음')
                     wr=await A.evaluate("[...document.querySelectorAll('#pbCard button, #pbCard .nw, .pbpv b')].filter(e=>e.getClientRects().length>1).length");chk(wr==0,f'{dv}: 단추 · 금액 · 날짜 줄바꿈 없음',wr)

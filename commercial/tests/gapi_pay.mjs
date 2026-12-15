@@ -94,4 +94,11 @@ ck(run(V1).n === 0 && s47 === 404 && s48 === 409 && s49 === 200 && n1(`SELECT CO
 /* 3.65.0 급여 설정: 법정 최소 가산율 아래는 400, 이상이면 200(그 뒤 기본으로 되돌림) */
 { const [a] = await call(PB, 'POST', 'pay/cfg', { set: { wage: { ot: 1.4 } } }), [b2] = await call(PB, 'POST', 'pay/cfg', { set: { wage: { holOver: 1.5 } } }), [c, jc] = [...await call(PB, 'POST', 'pay/cfg', { set: { wage: { ot: 1.6, monthH: 200 } } })], [, g] = await call(PA, 'GET', 'pay/cfg'); await call(PB, 'POST', 'pay/cfg', { set: {} });
   ck(a === 400 && b2 === 400 && c === 200 && g.wage.ot === 1.6 && g.wage.monthH === 200 && g.set.wage.ot === 1.6, '3.65.0 급여 설정: 연장 1.4 · 휴일 초과 1.5는 400(법정 최소) · 1.6/200시간은 저장', [a, b2, c, g.wage]); }
+/* 3.66.0 일본 급여: 넣은 계산 파일 · 급여 기준(cty JP) 검사 · 일본 설정(割増 최소) */
+{ const m = /\/\* >>> 넣은 파일: src\/pay_rules_jp\.js[^\n]*\*\/\n([\s\S]*?)\n\/\* <<< 넣은 파일 끝 \*\//.exec(SRC), org = fs.readFileSync(path.join(ROOT, 'src', 'pay_rules_jp.js'), 'utf8').replace(/\n+$/, '');
+  const E4 = await mkUser('e4', '도쿄 직원', '영업기획팀'), ym2 = '2099-01', J0 = { cty: 'JP', base: 300000, commute: 15000, deps: 1, spouse: 1, kaigo: 1, jumin: 12000, allow: [{ k: 'pos', nm: '役職手当', amt: 30000, ord: 1 }] };
+  const [a1] = await emp(PA, [Object.assign({ uid: E4.id, ym: ym2 }, J0)]), [a2] = await emp(PA, [Object.assign({ uid: E4.id, ym: ym2 }, J0, { stdRem: 305000 })]), [a3] = await emp(PA, [Object.assign({ uid: E4.id, ym: ym2 }, J0, { allow: [{ k: 'x', nm: '식대', amt: 1, nontax: 'meal' }] })]), [, g] = await call(PA, 'GET', 'pay/emp?uid=' + E4.id);
+  const [c1] = await call(PB, 'POST', 'pay/cfg', { jp: { wage: { ot: 1.2 } } }), [c2] = await call(PB, 'POST', 'pay/cfg', { jp: { health: 0.0973, wage: { monthH: 168 } } }), [, cg] = await call(PA, 'GET', 'pay/cfg'); await call(PB, 'POST', 'pay/cfg', { jp: {} });
+  ck(m && m[1] === org && a1 === 200 && a2 === 400 && a3 === 400 && g.rows[0].data.cty === 'JP' && g.rows[0].data.commute === 15000 && g.rows[0].data.kaigo === 1 && c1 === 400 && c2 === 200 && cg.jp.health === 0.0973 && cg.jp.wage.monthH === 168 && cg.set && Object.keys(cg.set).length === 0,
+    '3.66.0 일본 급여: 계산 파일 동일 · 급여 기준 저장(通勤 · 介護 · 부양 · 住民税) · 등급표 밖 標準報酬 400 · 일본에 없는 비과세 400 · 일본 설정(割増 최소 · 健康保険 요율)', [!!m, a1, a2, a3, g.rows[0] && g.rows[0].data, c1, c2, cg.jp]); }
 console.log(`\n== gapi_pay: ${OKN} ok / ${BAD.length} FAIL`, BAD); process.exit(BAD.length ? 1 : 0);
