@@ -3,7 +3,7 @@
    구분마다 한 번에 저장(앞서 읽은 시각이 다르면 「다른 사람이 먼저 수정했습니다」) */
 const RC={};
 const RC_CH={rel:{sp:'배우자',ch:'자녀',fa:'부',mo:'모',sib:'형제자매',gp:'조부모',etc:'기타'},lv:{hs:'고등학교',jc:'전문대학',ba:'대학교',ms:'대학원(석사)',phd:'대학원(박사)',etc:'기타'},st:{grad:'졸업',done:'수료',att:'재학',drop:'중퇴'},
-  mst:{done:'군필',none:'미필',ex:'면제',na:'해당 없음',svc:'복무 중'},br:{army:'육군',navy:'해군',af:'공군',mc:'해병대',etc:'기타'}};
+  mst:{done:'군필',none:'미필',ex:'면제',na:'해당 없음',svc:'복무 중'},per:{yr:'연간',h1:'상반기',h2:'하반기',q1:'1분기',q2:'2분기',q3:'3분기',q4:'4분기'},evk:{perf:'업적 평가',comp:'역량 평가',mbo:'목표 관리(MBO)',prom:'승진 심사',etc:'기타'},grd:{S:'S',A:'A',B:'B',C:'C',D:'D'},br:{army:'육군',navy:'해군',af:'공군',mc:'해병대',etc:'기타'}};
 /* 칸: [키, 이름, 형태(t 글자 · d 날짜 · m 연월 · b 체크 · c:고르는 목록), 글자 수, 필수] */
 const RC_SEC=[
   ['fam','가족사항',[['rel','관계','c:rel'],['nm','이름','t',40,1],['birth','생년월일','d'],['job','직업','t',40],['live','동거','b'],['dep','부양가족(가족수당 대상)','b']]],
@@ -13,14 +13,16 @@ const RC_SEC=[
   ['lang','어학사항',[['lng','언어','t',20,1],['test','시험','t',40],['score','점수 · 등급','t',20],['d1','취득일','d'],['d2','만료일','d']]],
   ['mil','병역사항',[['st','구분','c:mst'],['br','군별','c:br'],['rk','계급','t',20],['d1','입대','m'],['d2','전역','m'],['note','면제 사유 · 비고','t',80]],1],
   ['rew','포상사항',[['d','날짜','d'],['kind','포상 이름','t',40,1],['org','수여 기관','t',60],['note','내용','t',120]]],
+  ['ev','평가사항',[['per','기간','c:per'],['kind','평가 종류','c:evk'],['g','등급','c:grd'],['y','연도','t',4,1],['sc','점수','t',6],['by','평가자','t',40],['c','평가 의견','t',200]]],
   ['addr','주소 · 비상 연락처',[['zip','우편번호','t',10],['addr','주소','t',120],['addr2','상세 주소','t',80],['ename','비상 연락처 이름','t',40],['erel','관계','t',20],['etel','비상 연락처 전화','t',30]],1]];
 const rcSec=k=>RC_SEC.find(x=>x[0]===k);
 function rcSet(h,r){RC[h]=r&&r.ok?{uid:r.uid,prof:r.prof||{},meta:r.meta||{},can:r.can||{},tab:(RC[h]&&RC[h].uid===r.uid&&RC[h].tab)||'fam'}:null;}
-const rcCanEd=(S,k)=>!!(S&&(S.can.hr||(S.can.self&&k!=='rew')));
+const rcCanEd=(S,k)=>!!(S&&(S.can.hr||(S.can.self&&k!=='rew'&&k!=='ev')));
 const rcN=(S,k)=>{const v=S.prof[k];return Array.isArray(v)?v.length:Object.values(v||{}).some(Boolean)?1:0;};
 const rcD=v=>v?`<span class="nw">${esc(v)}</span>`:'';
 const rcRng=(a,b)=>a||b?`<span class="nw">${esc(a||'')}${b?' ~ '+esc(b):a?' ~':''}</span>`:'';
 function rcLine(k,r){const C=RC_CH,j=a=>a.filter(Boolean).join(' · ');
+  if(k==='ev')return [j([esc(r.y)+(r.per?' '+(C.per[r.per]||''):''),C.evk[r.kind]||'',r.g?`등급 ${esc(r.g)}`:'']),j([r.sc?`${esc(r.sc)}점`:'',r.by?`평가자 ${esc(r.by)}`:'',esc(r.c||'')])];   /* 3.70.0 */
   if(k==='fam')return [j([C.rel[r.rel],esc(r.nm)]),j([rcD(r.birth),esc(r.job||''),r.live?'동거':'',r.dep?'부양':''])];
   if(k==='edu')return [j([C.lv[r.lv],esc(r.sch)]),j([esc(r.maj||''),rcRng(r.d1,r.d2),C.st[r.st]])];
   if(k==='car')return [esc(r.co),j([esc(r.dept||''),esc(r.pos||''),rcRng(r.d1,r.d2),esc(r.task||'')])];
@@ -34,7 +36,7 @@ function rcHtml(h){const S=RC[h];if(!S)return '';const k=S.tab,def=rcSec(k),ed=r
   const body=def[3]?rcOneHtml(k,v)+(ed?`<div class="ctacts"><button class="btn sm" data-rc="ed" data-h="${h}" data-i="-1">수정</button></div>`:'')
     :(v.length?`<div class="rclist">${v.map((r,i)=>{const [a,b]=rcLine(k,r);return `<div class="rcrow"><div class="rcm"><b>${a||'—'}</b>${b?`<small>${b}</small>`:''}</div>${ed?`<div class="rcb"><button class="btn sm" data-rc="ed" data-h="${h}" data-i="${i}">수정</button><button class="btn sm" data-rc="del" data-h="${h}" data-i="${i}">삭제</button></div>`:''}</div>`;}).join('')}</div>`:'<p class="msg">등록된 내용이 없습니다.</p>')
       +(ed&&v.length<({fam:20,edu:10,car:30,lic:30,lang:20,rew:50}[k]||20)?`<div class="ctacts"><button class="btn sm pri" data-rc="ed" data-h="${h}" data-i="-1">+ ${esc(def[1])} 추가</button></div>`:'');
-  return `<section class="mysec rcsec"><h4>인사기록카드 <small class="msg">${S.can.hr?'인사 담당자가 수정할 수 있습니다':S.can.self?'본인이 수정할 수 있습니다(포상사항은 인사 담당자)':'조회만 가능'}</small></h4>
+  return `<section class="mysec rcsec"><h4>인사기록카드 <small class="msg">${S.can.hr?'인사 담당자가 수정할 수 있습니다':S.can.self?'본인이 수정할 수 있습니다(포상 · 평가사항은 인사 담당자)':'조회만 가능'}</small></h4>
     <div class="wkchips rctabs">${tabs}</div><div class="rchd"><b>${esc(def[1])}</b>${meta}</div>${body}<p class="msg apwarn" id="rcM_${h}" role="status"></p></section>`;}
 function rcDraw(h){const b=$('rcBox_'+h);if(b)b.innerHTML=rcHtml(h);}
 function rcEd(h,i){const S=RC[h],k=S.tab,def=rcSec(k),one=!!def[3],cur=one?Object.assign({},S.prof[k]||{}):i>=0?Object.assign({},S.prof[k][i]):{};

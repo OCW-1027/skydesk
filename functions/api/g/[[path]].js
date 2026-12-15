@@ -2968,12 +2968,13 @@ const HR_PROF = {
   lic: { n: 30, need: 'nm', f: { nm: 60, no: 30, org: 60, d1: 'd', d2: 'd' } },
   lang: { n: 20, need: 'lng', f: { lng: 20, test: 40, score: 20, d1: 'd', d2: 'd' } },
   mil: { one: 1, f: { st: 10, br: 10, rk: 20, d1: 'm', d2: 'm', note: 80 }, ch: { st: ['done', 'none', 'ex', 'na', 'svc'], br: ['army', 'navy', 'af', 'mc', 'etc'] } },
-  rew: { n: 50, hr: 1, need: 'kind', f: { d: 'd', kind: 40, org: 60, note: 120 } }
+  rew: { n: 50, hr: 1, need: 'kind', f: { d: 'd', kind: 40, org: 60, note: 120 } },
+  ev: { n: 60, hr: 1, need: 'y', f: { y: 4, per: 10, kind: 10, g: 10, sc: 6, by: 40, c: 200 }, ch: { per: ['yr', 'h1', 'h2', 'q1', 'q2', 'q3', 'q4'], kind: ['perf', 'comp', 'mbo', 'prom', 'etc'], g: ['S', 'A', 'B', 'C', 'D'] }, re: { y: /^(19|20)\d{2}$/, sc: /^\d{1,3}(\.\d)?$/ } }   // 3.70.0 평가사항(인사 담당만 수정, 본인 · 범위 안 인사 2 조회)
 };
 function hrProfClean(sec, v) { const S = HR_PROF[sec], one = r => { if (!r || typeof r !== 'object' || Array.isArray(r)) return null; const o = {}; for (const [k, t] of Object.entries(S.f)) { const x = r[k];
       if (t === 'b') o[k] = x ? 1 : 0; else if (t === 'd' || t === 'm') { const raw = x == null ? '' : String(x).trim(); if (raw.length > (t === 'd' ? 10 : 7)) return { err: '날짜 형식이 맞지 않습니다.' }; const q = raw;   // W528-10: 자르기 전 원문 길이 · 실제 달력 날짜 · 월 범위
         if (q && !(t === 'd' ? dOk(q) && q.length === 10 : /^\d{4}-(0[1-9]|1[0-2])$/.test(q))) return { err: '날짜 형식이 맞지 않습니다.' }; o[k] = q; }
-      else { const q = str(x, t); if (S.ch && S.ch[k] && q && !S.ch[k].includes(q)) return { err: '고르는 값이 맞지 않습니다.' }; o[k] = q; } }
+      else { const q = str(x, t); if (S.ch && S.ch[k] && q && !S.ch[k].includes(q)) return { err: '고르는 값이 맞지 않습니다.' }; if (S.re && S.re[k] && q && !S.re[k].test(q)) return { err: k === 'y' ? '연도는 4자리 숫자로 입력해 주세요.' : '점수는 0 ~ 999 숫자(소수 첫째 자리까지)로 입력해 주세요.' }; o[k] = q; } }
     if (o.d1 && o.d2 && o.d1 > o.d2) return { err: '시작일이 끝난 날보다 늦습니다.' }; if (S.need && !o[S.need]) return { err: '꼭 넣어야 하는 칸이 비어 있습니다.' }; return o; };
   if (S.one) { if (!v || typeof v !== 'object' || Array.isArray(v)) return { err: '형식이 맞지 않습니다.' }; /* W529-02: 생략 · null도 400(지우려면 빈 칸으로 저장) */ const o = one(v || {}); return o && o.err ? o : { data: o || {} }; }   // W528-11: 구조가 다르면 400(기존 자료 유지)
   if (!Array.isArray(v)) return { err: '형식이 맞지 않습니다.' }; const L = v; if (L.length > S.n) return { err: `${S.n}줄까지 넣을 수 있습니다.` }; const out = []; for (const r of L) { const o = one(r); if (!o) return { err: '형식이 맞지 않습니다.' }; if (o.err) return o; out.push(o); } return { data: out }; }

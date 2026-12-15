@@ -29,7 +29,7 @@ async def main():
                 await A.evaluate("go('hrm')");await A.wait_for_selector('#hmQ',timeout=30000);await A.fill('#hmQ',P['nm']);await A.wait_for_timeout(300)
                 await A.click(f'.hmrow[data-id="{P["id"]}"]');await A.wait_for_selector('#rcBox_hm .rctabs',timeout=10000)
                 tabs=await A.evaluate("[...document.querySelectorAll('#rcBox_hm .rctabs .wkpick')].map(x=>x.textContent.trim())")
-                chk(len(tabs)==8 and tabs[0].startswith('가족') and any(t.startswith('학력') and t.endswith('1') for t in tabs),f'{dv}: 인사 기록 칸 8개 · 학력 1건 표시',tabs)
+                chk(len(tabs)==9 and tabs[0].startswith('가족') and any(t.startswith('학력') and t.endswith('1') for t in tabs),f'{dv}: 인사 기록 칸 9개 · 학력 1건 표시',tabs)
                 await A.click('#rcBox_hm [data-rc=tab][data-v=edu]');t=await A.inner_text('#rcBox_hm .rclist');chk('한국항공대학교' in t and '2008-03 ~ 2012-02' in t and '졸업' in t,f'{dv}: 학력 줄(학교 · 기간 · 상태)',t)
                 if dv=='PC':
                     await A.click('#rcBox_hm [data-rc=tab][data-v=fam]');await A.click('#rcBox_hm [data-rc=ed][data-i="-1"]');await A.wait_for_selector('.rced',timeout=5000)
@@ -43,6 +43,9 @@ async def main():
                     await A.click('#rcBox_hm [data-rc=tab][data-v=mil]');await A.click('#rcBox_hm [data-rc=ed][data-i="-1"]');await A.wait_for_selector('.rced',timeout=5000)
                     await A.click('.rced [data-rcc=st] [data-v=done]');await A.click('.rced [data-rcc=br] [data-v=af]');await A.fill('.rced [data-rcf=rk]','병장');await A.click('.rced [data-rcd=go]');await A.wait_for_timeout(800)
                     t=await A.inner_text('#rcBox_hm .rcdl');chk('군필' in t and '공군' in t and '병장' in t,'PC: 병역(한 묶음) 고치기',t)
+                    await A.click('#rcBox_hm [data-rc=tab][data-v=ev]');await A.click('#rcBox_hm [data-rc=ed][data-i="-1"]');await A.wait_for_selector('.rced',timeout=5000)   # 3.70.0 평가사항
+                    await A.click('.rced [data-rcc=per] [data-v=yr]');await A.click('.rced [data-rcc=kind] [data-v=perf]');await A.click('.rced [data-rcc=g] [data-v=A]');await A.fill('.rced [data-rcf=y]','2025');await A.fill('.rced [data-rcf=sc]','88');await A.fill('.rced [data-rcf=by]','팀장');await A.click('.rced [data-rcd=go]');await A.wait_for_selector('#rcBox_hm .rcrow',timeout=5000)
+                    t=await A.inner_text('#rcBox_hm .rclist');chk('2025' in t and '연간' in t and '업적 평가' in t and 'A' in t,'PC: 3.70.0 평가사항 추가(연도 · 기간 · 종류 · 등급 · 점수 · 평가자)',t)
                     await A.click('#rcBox_hm [data-rc=tab][data-v=fam]');await A.screenshot(path=os.path.join(HERE,'shot176_card.png'))
                     await A.click('[data-hm=stat]');await A.wait_for_selector('.hstiles',timeout=10000);t=await A.evaluate("[...document.querySelectorAll('.mysec')].map(s=>s.innerText).find(x=>x.includes('자격 · 어학 만료'))||''")
                     chk(P['nm'] in t and '항공무선통신사' in t and d in t,'PC: 인원 현황 → 자격 · 어학 만료 예정',t[:200])
@@ -54,7 +57,7 @@ async def main():
                     await A.click('#rcBox_hm [data-rc=tab][data-v=lic]')
                     wr=await A.evaluate("[...document.querySelectorAll('#rcBox_hm .nw')].filter(e=>e.getClientRects().length>1).length");chk(wr==0,f'{dv}: 날짜 줄바꿈 없음',wr)
                     cl=await A.evaluate("document.documentElement.scrollWidth<=document.documentElement.clientWidth");chk(cl,f'{dv}: 가로 스크롤 없음');await A.screenshot(path=os.path.join(HERE,'shot176_ph.png'),full_page=False)
-                await A.evaluate("go('my')");await A.wait_for_selector('#rcBox_my .rctabs',timeout=15000);n=await A.evaluate("document.querySelectorAll('#rcBox_my .rctabs .wkpick').length");chk(n==8,f'{dv}: 내 정보에도 인사 기록',n)
+                await A.evaluate("go('my')");await A.wait_for_selector('#rcBox_my .rctabs',timeout=15000);n=await A.evaluate("document.querySelectorAll('#rcBox_my .rctabs .wkpick').length");chk(n==9,f'{dv}: 내 정보에도 인사 기록',n)
                 await cx.close()
             await b.close()
         chk(not E,'화면 오류 없음',E[:3])
