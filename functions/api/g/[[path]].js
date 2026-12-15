@@ -3300,7 +3300,7 @@ const PAY_ST = ['draft', 'req', 'done', 'open', 'void'], PAY_PCT = [80, 100, 120
 function payEmpParse(x) {
   const int = (v, max) => Number.isInteger(v) && v >= 0 && v <= (max == null ? 1e9 : max), o = {}; if (!x || typeof x !== 'object') return '급여 기준의 형식이 맞지 않습니다.';
   if (!int(x.base)) return '기본급은 0 이상의 정수(원)로 입력해 주세요.'; o.base = x.base; o.allow = [];
-  for (const a of Array.isArray(x.allow) ? x.allow.slice(0, 21) : []) { const k = str(a && a.k, 10) || 'allow', nm = str(a && a.nm, 20), nt = a && a.nontax === true ? true : str(a && a.nontax, 10); if (o.allow.length >= 20 || !/^[a-z0-9_]{1,10}$/.test(k) || !nm || !int(a.amt) || (nt !== true && nt && PAYR.DEFAULT.nontax[nt] == null)) return '수당은 이름 · 금액(원) · 비과세 종류를 확인해 주세요(20개까지).'; const r = { k, nm, amt: a.amt }; if (nt) r.nontax = nt; if (a.ord) r.ord = 1; o.allow.push(r); }
+  for (const a of Array.isArray(x.allow) ? x.allow.slice(0, 21) : []) { const k = str(a && a.k, 10) || 'allow', nm = str(a && a.nm, 20), nt = a && a.nontax === true ? true : str(a && a.nontax, 10); if (o.allow.length >= 20 || !/^[a-z0-9_]{1,10}$/.test(k) || !nm || !int(a.amt) || (nt !== true && nt && PAYR.DEFAULT.nontax[nt] == null)) return '수당은 이름 · 금액(원) · 비과세 종류를 확인해 주세요(20개까지).'; const r = { k, nm, amt: a.amt }; if (nt) r.nontax = nt; if (a.ord) r.ord = 1; o.allow.push(r); } if (new Set(o.allow.map(a => a.nm)).size !== o.allow.length) return '같은 이름의 수당이 두 번 있습니다.';
   o.fam = x.fam == null ? 1 : x.fam; o.kids = x.kids == null ? 0 : x.kids; o.pct = x.pct == null ? 100 : x.pct; if (!int(o.fam, 11) || o.fam < 1 || !int(o.kids, 10) || o.kids > o.fam || !PAY_PCT.includes(o.pct)) return '공제대상 가족 수(1 ~ 11) · 자녀 수 · 원천징수 비율(80 · 100 · 120)을 확인해 주세요.';
   for (const k of ['fltRate', 'npBase', 'hiBase']) if (x[k] != null) { if (!int(x[k])) return '비행수당 단가 · 보험료 기준 금액은 0 이상의 정수로 입력해 주세요.'; o[k] = x[k]; }
   if (x.fltGuar != null) { if (typeof x.fltGuar !== 'number' || !(x.fltGuar >= 0 && x.fltGuar <= 300)) return '비행 보장 시간은 0 ~ 300으로 입력해 주세요.'; o.fltGuar = x.fltGuar; } if (x.ei === false) o.ei = false;
@@ -3310,6 +3310,7 @@ async function payCfg(db, year) { const over = jp(((await db.prepare(`SELECT v F
 function payCfgOk(o) {
   if (!o || typeof o !== 'object' || Array.isArray(o) || JSON.stringify(o).length > 2000 || Object.keys(o).some(k => !['wage', 'nontax', 'flight'].includes(k))) return false;
   for (const k of Object.keys(o)) { const v = o[k]; if (!v || typeof v !== 'object' || Array.isArray(v) || Object.keys(v).some(x => PAYR.DEFAULT[k][x] === undefined) || Object.values(v).some(x => typeof x !== 'number' || !Number.isFinite(x) || x < 0 || x > 1e8)) return false; }
+  { const W = Object.assign({}, PAYR.DEFAULT.wage, o.wage || {}); if (W.ot < 1.5 || W.night < 0.5 || W.hol < 1.5 || W.holOver < 2 || W.monthH < 1 || W.monthH > 300) return false; }   // 3.65.0: 근로기준법 제56조 최소 가산율 아래로는 저장 안 함
   try { const r = PAYR.calc({ base: 3000000, fam: 1 }, { otH: 10 }, PAYR.config(o)); return Number.isFinite(r.net) && r.net > 0 && r.net <= r.gross; } catch (e) { return false; }
 }
 /* 한 사람의 그달 명세: emp = 급여 기준, W = 그달 근무 집계, H = 입사 · 퇴사일, adj = 손으로 넣은 추가 지급 · 공제 → { inp, res } | null(그달에 재직하지 않음) */

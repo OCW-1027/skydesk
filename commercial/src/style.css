@@ -3083,3 +3083,11 @@ input.gwq[type=search]:focus{border-color:var(--accent);outline:none;box-shadow:
 @media (max-width:520px){.adok{flex-direction:column;align-items:stretch}.adok .btn{align-self:flex-end}}
 @media (max-width:520px){.adtiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.adtiles .hstile{padding:8px}.adtiles .hstile b{font-size:18px}.adtiles .hstile small{font-size:11px}}
 .cwprev{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid #fde68a;background:#fffbeb;border-radius:10px;margin:8px 0}.cwprev p{margin:0;flex:1;min-width:200px;font-size:13px}.cwprev .btn{white-space:nowrap}
+
+/* 3.65.0 급여 기준 · 급여 설정 */
+.pbal{display:flex;flex-direction:column;gap:8px;margin-top:4px}.pbar{display:grid;grid-template-columns:minmax(120px,1.2fr) minmax(110px,1fr) auto;gap:6px 8px;align-items:center;padding:8px 10px;border:1px solid #e2e8f0;border-radius:10px;background:#fff}
+.pbar input:not([type=checkbox]){width:100%;box-sizing:border-box;min-width:0}.pbar{grid-template-columns:minmax(120px,1.2fr) minmax(110px,1fr) auto auto}.pbar .pbnt{grid-column:1/-1;gap:4px}.pbar .btn{justify-self:end;white-space:nowrap}.pbar .chk{white-space:nowrap}
+.pbqa{margin-top:8px}.pbmore{margin:8px 0;border:1px solid #e2e8f0;border-radius:10px;padding:8px 12px;background:#fff}.pbmore summary{cursor:pointer;font-weight:600;font-size:13px;color:#334155}
+.pbpv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 4px}.pbpv div{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;min-width:0}.pbpv small{color:#64748b;font-size:12px}.pbpv b{font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}.pbpv .net{background:#eff6ff;border-color:#bfdbfe}.pbpv .net b{color:#1d4ed8}
+.pcgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}.pcf{min-width:0}.pcf input{width:100%;box-sizing:border-box}.pcf.ch input{border-color:#f59e0b;background:#fffbeb}
+@media (max-width:520px){.pbar{grid-template-columns:1fr 1fr}.pbar .chk{grid-column:1}.pbar .btn{grid-column:2;justify-self:end}.pbpv{grid-template-columns:repeat(2,minmax(0,1fr))}}
