@@ -211,3 +211,43 @@ async function cwHcFix(id){const c=(CW.hc||[]).find(x=>x.id===id);if(!c)return;c
   const a=await gApi('POST','crew/assign',{pair:c.pair,pos:c.pos,uid:b.uid,replace:c.id});
   noticeMsg(a.ok?`${c.code}: ${c.nm} → ${b.nm}로 바꿨습니다.`:`${b.nm}님으로 바꾸지 못했습니다(${a.err||'오류'}). ${c.nm}님 배정은 그대로 두었습니다 — 「페어링 열기」에서 직접 정해 주세요.`,!a.ok);cwLoad();}
 window.__CW=CW;window.__cwLoad=()=>cwLoad();window.__cwDraw=()=>cwDraw();window.__cwT={cwRowsOf,cwBcSig};   // 시험용
+
+/* ── 3.52.0 시연 모드(사장님 12/15 — 명부 1,735명은 그대로, 시연은 따로): 바차트 한 달 전체 기지로 페어링을 만들고 명부 승무원 + 모자란 인원은 화면 안에서만 만든 시연 승무원으로 자동 배정.
+   서버에는 읽기만(명부 · 기존 근무) — 저장 0행, 새로 고침하면 사라짐 ── */
+async function cwDmRun(){const k=CW.dmSeq=(CW.dmSeq||0)+1;if(!CW.moYm)CW.moYm=cwMonth(cwNow(),1);const [lo,hi]=cwMoRange(),L=cwBcLegs(lo-9*cwDy,hi+8*cwDy);
+  if(!L){noticeMsg('바차트 자료를 불러오지 못했습니다. 바차트 화면을 한 번 연 뒤 다시 눌러 주세요.',1);return;}
+  const st=m=>{CW.dmBusy=m;cwDraw();return new Promise(r=>setTimeout(r,20));};const t0=Date.now();CW.dm=null;
+  try{await st('페어링을 만드는 중…');const tz=cwBcTz(lo),R=CREWA.pairGen(L,{},{from:lo,to:hi,tz}),sel=R.filter(r=>!r.bad&&!r.chk&&r.s>=lo&&r.s<hi),SB=CREWA.standbyGen(sel,{},{from:lo,to:hi});
+    const rots=sel.map(r=>Object.assign({},r,{kind:'flt'})).concat(SB);
+    await st('명부 · 기존 근무를 읽는 중…');const [pp,du]=await Promise.all([gApi('GET','crew/people'),cwDuW(lo-36*cwDy,hi+40*cwDy)]);if(k!==CW.dmSeq)return;
+    if(!pp.ok||du.err){CW.dmBusy='';noticeMsg(pp.err||du.err||'명부를 불러오지 못했습니다.',1);cwDraw();return;}
+    const busy={};for(const x of du.rows||[])(busy[x[1]]=busy[x[1]]||[]).push({id:x[0],kind:x[2],s:x[3],e:x[4],comp:x[8],restCls:x[9],ccExtra:x[10],acType:x[11],legs:x[12].map(l=>({dep:l[0],arr:l[1],from:l[2],to:l[3],dh:l[4]}))});
+    const NM={},real=pp.rows.filter(x=>x.on).map(x=>{NM[x.uid]=x.nm||'';return {uid:x.uid,job:x.job,rank:x.rank,base:x.base,types:x.types,on:1,cap:x.cap||0,away:x.away||[]};});
+    const sz=CREWA.sizing(sel,{},{from:lo,to:hi}),have={};real.forEach(c=>{const t=jpS(c.types),fl=c.job==='fc'?(Object.keys(CW_TY).find(f=>CW_TY[f].some(y=>t.includes(y)))||''):'*',kk=cwBaseOf(c.base)+'|'+fl+'|'+c.rank;have[kk]=(have[kk]||0)+1;});
+    const add=[];let sq=0;for(const g of sz){const n=g.need-(have[g.base+'|'+g.fleet+'|'+g.pos]||0);for(let i=0;i<n;i++){const uid='demo'+(++sq);NM[uid]='시연 '+String(sq).padStart(4,'0');add.push({uid,job:g.job,rank:g.pos,base:g.base==='SEL'?'ICN':g.base,types:g.job==='fc'?CW_TY[g.fleet]:[],on:1,cap:0,away:[]});}}
+    const inp={rots,crew:real.concat(add),busy,hist:{},fixed:{},from:lo,to:hi},S=CREWA.rosterInit(inp,{},{tz}),Q=CREWA.rosterPlan(inp,S);
+    for(let i=0;i<Q.length;i+=60){if(k!==CW.dmSeq)return;await st(`자동 배정 중… 로테이션 ${cwN(i)} / ${cwN(Q.length)}`);for(const r of Q.slice(i,i+60))CREWA.rosterOne(S,r);}
+    const RM={};rots.forEach(r=>RM[r.code]=r);const P={};for(const a of S.out.asg){const r=RM[a.rot];(P[a.uid]=P[a.uid]||[]).push({s:r.s,e:r.e,rk:r.kind==='hsb'?'대기':r.rk,pos:a.pos,sb:r.kind==='hsb'});}
+    const ppl=S.list.map(p=>({uid:p.uid,nm:NM[p.uid]||p.uid,demo:/^demo/.test(p.uid),job:p.job,rank:p.rank,base:p.base,ft:p.ft,days:p.inM,L:(P[p.uid]||[]).sort((a,b)=>a.s-b.s)})).sort((a,b)=>(a.base<b.base?-1:a.base>b.base?1:0)||(a.job<b.job?-1:a.job>b.job?1:0)||(a.nm<b.nm?-1:1));
+    CW.dm={ym:cwYm(lo),nRot:sel.length,nSb:SB.length,real:real.length,add:add.length,stats:CREWA.rosterStats(S,Q),asg:S.out.asg.length,ppl,ms:Date.now()-t0};CW.dmPg=0;
+  }catch(e){console.error(e);noticeMsg('시연을 돌리지 못했습니다: '+(e.message||e),1);}
+  if(k===CW.dmSeq){CW.dmBusy='';cwDraw();}}
+function cwDm(el){$('cwTtl').textContent='시연 모드';$('cwBar').innerHTML='';if(!CW.moYm)CW.moYm=cwMonth(cwNow(),1);const [lo]=cwMoRange(),D=CW.dm&&CW.dm.ym===cwYm(lo)?CW.dm:null,busy=CW.dmBusy;
+  const nav=`<div class="cwrange"><button class="btn sm" data-cw="dmmv" data-v="-1" aria-label="이전 달"${busy?' disabled':''}>◀</button><b>${cwYm(lo)}</b><button class="btn sm" data-cw="dmmv" data-v="1" aria-label="다음 달"${busy?' disabled':''}>▶</button></div>`;
+  let h=`${nav}<p class="msg">바차트의 이 달 편 전체(모든 기지)로 페어링을 만들고, 명부 승무원에 모자란 인원은 화면 안에서만 만든 「시연」 승무원을 더해 자동 배정합니다. <b>서버에 저장하지 않습니다</b> — Cloudflare 저장량 0, 새로 고침하면 사라집니다. 실제 편성은 「월간 편성」에서 합니다.</p>
+    <div class="ctacts dmtop"><button class="btn pri" data-cw="dmrun"${busy?' disabled':''}>${busy?esc(busy):D?'다시 돌리기':'시연 돌리기'}</button></div>`;
+  if(D){const st=D.stats,pct=Math.round(st.fill*1000)/10,J={fc:'운항',cc:'객실'},RK={CAP:'기장',FO:'부기장',PUR:'사무장',CC:'승무원'};
+    const box=(l,v)=>`<div class="dmk"><small>${l}</small><b>${v}</b></div>`;
+    h+=`<div class="dmks">${box('로테이션',cwN(D.nRot))}${box('필요 자리',cwN(st.seats))}${box('배정률',pct+'%')}${box('빈 자리',cwN(st.open))}${box('명부 승무원',cwN(D.real)+'명')}${box('시연 추가',cwN(D.add)+'명')}</div>
+      <p class="msg">대기 근무 ${cwN(D.nSb)}개 포함 · 배정 ${cwN(D.asg)}건 · 계산 ${Math.round(D.ms/100)/10}초</p>
+      <div class="dmgrp"><b>기지 · 직군별 한 달 비행시간</b>${st.groups.map(g=>`<div><span>${esc(CW_BNM[g.base]||g.base)} · ${J[g.job]||g.job} ${RK[g.rank]||g.rank}</span><small>${cwN(g.n)}명(근무 ${cwN(g.used)}) · 평균 ${Math.round(g.ftAvg)}시간 · 최소 ${Math.round(g.ftMin)} ~ 최대 ${Math.round(g.ftMax)} · 편차 ${Math.round(g.ftSd*10)/10}</small></div>`).join('')}</div>`;
+    const q=(CW.dmQ||'').trim(),F=D.ppl.filter(p=>(!CW.dmB||p.base===CW.dmB)&&(!CW.dmJ||p.job===CW.dmJ)&&(!q||p.nm.includes(q))),PG=60,pgN=Math.max(1,Math.ceil(F.length/PG)),pg=Math.min(CW.dmPg||0,pgN-1),V=F.slice(pg*PG,pg*PG+PG);CW.dmPg=pg;
+    const ch=(k,v,l,cur)=>`<button class="wkpick sm" data-cw="${k}" data-v="${v}" aria-pressed="${(cur||'')===v}">${l}</button>`,bs=[...new Set(D.ppl.map(p=>p.base))];
+    const pager=pgN>1?`<div class="cwpager"><button class="btn sm" data-cw="dmpg" data-v="-1" aria-label="이전 쪽"${pg?'':' disabled'}>◀</button><span class="tnd">${pg+1} / ${pgN}쪽</span><button class="btn sm" data-cw="dmpg" data-v="1" aria-label="다음 쪽"${pg<pgN-1?'':' disabled'}>▶</button><small class="msg">${cwN(F.length)}명</small></div>`:`<small class="msg">${cwN(F.length)}명</small>`;
+    const dt=x=>{const d=new Date(x.s+cwTz());return `${d.getUTCMonth()+1}/${d.getUTCDate()}`;};
+    h+=`<div class="wkchips">${ch('dmb','','전체 기지',CW.dmB)}${bs.map(b=>ch('dmb',b,esc(CW_BNM[b]||b),CW.dmB)).join('')}</div><div class="wkchips">${ch('dmj','','전체',CW.dmJ)}${ch('dmj','fc','운항',CW.dmJ)}${ch('dmj','cc','객실',CW.dmJ)}</div>
+      <div class="cwlgq cwbdq"><input id="cwDmQ" maxlength="20" placeholder="승무원 이름 검색(Enter)" value="${esc(q)}">${q?'<button class="btn sm" data-cw="dmqx">지우기</button>':''}</div>${pager}
+      <div class="dmppl">${V.map(p=>`<div class="dmrow"><div class="dmh"><b>${esc(p.nm)}</b>${p.demo?'<span class="gwpill">시연</span>':''}<small>${esc(CW_BNM[p.base]||p.base)} · ${RK[p.rank]||p.rank}</small><small class="dmn">근무 ${p.days}일 · 비행 ${Math.round(p.ft)}시간</small></div>
+        <div class="dml">${p.L.length?p.L.map(x=>`<span class="dmc${x.sb?' sb':''}">${dt(x)} ${esc(String(x.rk).split('-').slice(0,3).join('-'))}</span>`).join(''):'<small class="msg">이 달 배정 없음</small>'}</div></div>`).join('')}</div>${pgN>1?pager:''}`;}
+  else if(!busy)h+=`<div class="gwempty"><p>「시연 돌리기」를 누르면 이 달 전체를 계산합니다. 기지 · 승무원 수에 따라 수십 초 걸릴 수 있습니다.</p></div>`;
+  el.innerHTML=h;}
