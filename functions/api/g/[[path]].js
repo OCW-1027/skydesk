@@ -1461,6 +1461,7 @@ async function apvNew(R) {
   const id = rid('q', 12), dno = `${code ? code + '-' : ''}${y}-${String(sq ? sq.n : 0).padStart(4, '0')}`, st = [db.prepare(`INSERT INTO apv_docs(id, dno, form, fnm, ttl, body, spec, by_uid, dept, st, cur, prev, t, u, sec, keep, jeon, extra) VALUES(?,?,?,?,?,?,?,?,?,'run',1,?,?,?,?,?,?,?)`).bind(id, dno, f.id, f.nm, ttl, JSON.stringify(B.vals), JSON.stringify({ fields: spec.fields, agr_block: spec.agr_block, tpl: spec.tpl || '', link: spec.link || '' }), u.id, u.dept || '', prev, t, t, X.sec, X.keep, L.jeon ? 1 : 0, X.extra)];
   if (X.files.length) st.push(db.prepare(`UPDATE gw_files SET own=? WHERE own=? AND by_uid=? AND del=0 AND id IN (${X.files.map(() => '?').join(',')})`).bind('apv:' + id, 'tmp:' + u.id, u.id, ...X.files)); if (X.tmp) st.push(db.prepare(`DELETE FROM gw_tmp WHERE id=? AND uid=?`).bind(X.tmp, u.id));
   L.steps.forEach((s, i) => { st.push(db.prepare(`INSERT INTO apv_steps(doc, no, kind, rule) VALUES(?,?,?,?)`).bind(id, i + 1, s.kind, s.rule)); s.uids.forEach(x => st.push(db.prepare(`INSERT INTO apv_acts(doc, no, uid, st) VALUES(?,?,?,'wait')`).bind(id, i + 1, x))); });
+  if (b.hrmv) { const mv = await db.prepare(`SELECT id FROM hr_moves WHERE id=? AND applied=-1 AND by_uid=?`).bind(str(b.hrmv, 40), u.id).first(); if (!mv) return E('품의할 발령을 찾을 수 없습니다(결재 대기 중인 본인의 발령만).', 409); st.push(db.prepare(`UPDATE hr_moves SET doc=? WHERE id=? AND applied=-1`).bind(id, mv.id)); }   // 3.62.0 발령 품의 — 결재가 끝나면 발령 반영
   await db.batch(st); await audit(R, 'apv_new', `${dno} ${f.nm}`);
   await apvEnter(R, id); await bump(db).run();
   return J({ ok: true, id, no: dno, doc: await apvDetail(R, await apvNow(db, id)) });
@@ -1989,9 +1990,9 @@ async function hrApi(R) {
     if (kind === 'disp' && c.d2 && c.d2 < d) return E('파견 종료일은 시작일과 같거나 뒤여야 합니다.');
     if (kind === 'leave' && c.d2 && c.d2 <= d) return E('복직 예정일은 휴직일 뒤여야 합니다.');   // W510-07
     if (kind !== 'fix' && kind !== 'disc' && kind !== 'disp') { const later = await db.prepare(`SELECT d FROM hr_moves WHERE uid=? AND applied=1 AND d>? ORDER BY d DESC LIMIT 1`).bind(x.id, d).first(); if (later) return E(`${later.d}자로 이미 반영된 발령이 있습니다. 그보다 앞 날짜의 내용은 「정정」으로 업로드해 주세요.`, 409); }
-    const id = rid('mv'), t = now();
-    await db.prepare(`INSERT INTO hr_moves(id, uid, d, kind, chg, note, doc, by_uid, applied, t) VALUES(?,?,?,?,?,?,?,?,0,?)`).bind(id, x.id, d, kind, JSON.stringify(c), str(b.note, 200), str(b.doc, 40), u.id, t).run();
-    await audit(R, 'hr_move_new', `${kind} ${x.lid} ${d}`); let applied = 0; if (d <= td) { const r = await hrDue(R, x.id); applied = r.n ? 1 : 0; }
+    const id = rid('mv'), t = now(), apv = b.apv ? 1 : 0;   // 3.62.0 apv = 발령 품의(결재 끝난 뒤 반영 — applied -1 = 결재 대기)
+    await db.prepare(`INSERT INTO hr_moves(id, uid, d, kind, chg, note, doc, by_uid, applied, t) VALUES(?,?,?,?,?,?,?,?,?,?)`).bind(id, x.id, d, kind, JSON.stringify(c), str(b.note, 200), apv ? '' : str(b.doc, 40), u.id, apv ? -1 : 0, t).run();
+    await audit(R, 'hr_move_new', `${kind} ${x.lid} ${d}${apv ? ' (품의)' : ''}`); let applied = apv ? -1 : 0; if (!apv && d <= td) { const r = await hrDue(R, x.id); applied = r.n ? 1 : 0; }
     const mv = await db.prepare(`SELECT * FROM hr_moves WHERE id=?`).bind(id).first(); return J({ ok: true, id, applied: mv ? mv.applied : applied });
   }
   if (p[1] === 'moves' && p[2] && p[3] === 'del' && m === 'POST') {   // 아직 반영 전인 발령만 취소 — 지우는 문장의 조건으로 확인(그 사이 반영됐으면 409)
@@ -2935,6 +2936,7 @@ async function gwCanRead(R, d) {
 async function gwAfterDone(R, d) {
   if (!d || d.st !== 'done') return false; const db = R.db, x = jp(d.extra, {}) || {}, t = now(), notes = []; let ch = false;
   try { if (await wkLeaveCancelFromApv(R, d)) ch = true; } catch (e) { }   // 판 14: 휴가 취소 결재
+  try { const M = (await db.prepare(`SELECT id, uid FROM hr_moves WHERE doc=? AND applied=-1`).bind(d.id).all()).results || []; for (const mv of M) { const r = await db.prepare(`UPDATE hr_moves SET applied=0 WHERE id=? AND applied=-1`).bind(mv.id).run(); if (r.meta.changes) { ch = true; await hrDue(R, mv.uid); } } } catch (e) { }   // 3.62.0 발령 품의 결재 완료 → 발령 반영(효력일이 지났거나 오늘이면 바로)
   for (const nm of Array.isArray(x.recv) ? x.recv : []) { const r = await db.prepare(`INSERT INTO gw_recv(id, doc, dept, st, t) SELECT ?,?,?,'new',? WHERE EXISTS (SELECT 1 FROM apv_docs WHERE id=? AND st='done') ON CONFLICT(doc, dept) DO NOTHING`).bind(rid('gr'), d.id, nm, t, d.id).run();
     if (r.meta && r.meta.changes) { ch = true; const h = await db.prepare(`SELECT head FROM depts WHERE nm=? AND del=0`).bind(nm).first(); if (h && h.head) notes.push({ uid: h.head, k: 'gw', doc: d.id, ttl: `[문서 수신] ${d.fnm} — ${d.ttl}`, ln: [`${d.dept || ''} · ${d.dno}`, '수신함에서 접수하고 담당자를 지정해 주세요.'] }); } }
   for (const id of Array.isArray(x.recvU) ? x.recvU : []) { const r = await db.prepare(`INSERT INTO gw_recv(id, doc, dept, st, owner, by_uid, t, acc_t) SELECT ?,?,?,'acc',?,?,?,? WHERE EXISTS (SELECT 1 FROM apv_docs WHERE id=? AND st='done') ON CONFLICT(doc, dept) DO NOTHING`).bind(rid('gr'), d.id, '@' + id, id, d.by_uid || '', t, t, d.id).run();   // 3.56.0 수신인(개인) — 바로 담당

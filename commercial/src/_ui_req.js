@@ -8,6 +8,7 @@ const rqForm=()=>(RQ.forms||[]).find(f=>f.id===RQ.form),rqSpec=()=>(rqForm()||{}
 async function rqOpen(){if(!GS.on){$('rqMain').innerHTML=`<div class="wksec"><div class="wkempty">기안하려면 Garrula 계정으로 로그인하십시오.<br><br><button class="btn pri" data-rq="login">Garrula 로그인</button></div></div>`;return;}
   const [f,t]=await Promise.all([gApi('GET','gw/forms'),gApi('GET','gw/tmp')]);if(!f.ok){$('rqMain').innerHTML=`<div class="wksec"><div class="wkempty">${esc(f.err||'양식을 불러오지 못했습니다.')}</div></div>`;return;}
   RQ.forms=f.forms||[];RQ.favs=f.favs||[];RQ.file=f.file||{max:1500000,n:10,ext:[]};RQ.tmps=t.ok?t.rows||[]:[];
+  if(RQ.pend){const P=RQ.pend;RQ.pend=null;if(RQ.forms.some(x=>x.id===P.form)){rqStart(P.form,{ttl:P.ttl,data:P.data});if(RQ.st)RQ.st.hrmv=P.hrmv;return;}noticeMsg('「인사 발령 품의」 양식이 없거나 숨겨져 있습니다. 양식 관리에서 확인해 주세요.',1);}   /* 3.62.0 인사 관리 → 발령 품의 */
   if(RQ.redo){const d=RQ.redo;RQ.redo=null;if(RQ.forms.some(x=>x.id===d.form)){rqStart(d.form,{ttl:d.ttl,data:{body:d.body,doc:d.doc||null,prev:d.id,sec:d.sec,keep:d.keep}});return;}}
   if(RQ.go){const g=RQ.go;RQ.go=null;if(g.tmp){const x=RQ.tmps.find(y=>y.id===g.tmp);if(x){rqStart(x.form,x);return;}}if(g.form&&RQ.forms.some(x=>x.id===g.form)){rqStart(g.form);return;}if(g.pick){RQ.st=null;rqPick();return;}}   // 그룹웨어 홈 · 결재 화면에서 바로 쓰기 · 이어 쓰기
   if(RQ.st&&rqForm())rqDraw();else rqPick();}
@@ -82,7 +83,7 @@ async function rqUpload(files){const S=RQ.st,m=$('rqM');for(const f of files){if
 function rqData(){rqKeep();const S=RQ.st;return {body:rqVals(),doc:S.doc||null,sec:S.sec,keep:S.keep,recv:S.recv,recvU:S.recvU,ccD:S.ccD,ccU:S.ccU,rel:S.rel,files:S.files,line:S.line,lineNm:S.lineNm,prev:S.prev};}
 async function rqSave(){const S=RQ.st,d=rqData(),r=await gApi('POST','gw/tmp',{id:S.tmp||undefined,form:RQ.form,ttl:S.ttl,data:d});if(!r.ok){$('rqM').textContent=r.err||'임시 보관하지 못했습니다.';return;}S.tmp=r.id;RQ.tmps=[{id:r.id,form:RQ.form,ttl:S.ttl,data:d,u:Date.now()}].concat(RQ.tmps.filter(x=>x.id!==r.id));noticeMsg('임시 보관되었습니다.');$('rqM').textContent='임시 보관 '+wkT(Date.now()).slice(10);}
 async function rqGo(){const S=RQ.st,d=rqData(),m=$('rqM'),b=document.querySelector('#rqMain [data-rq="go"]');if(!S.ttl.trim()){m.textContent='제목을 입력하십시오.';$('rqT').focus();return;}
-  b.disabled=true;const r=await gApi('POST','apv/docs',{form:RQ.form,ttl:S.ttl,body:d.body,doc:d.doc,sec:S.sec,keep:+S.keep,recv:S.recv,recvU:S.recvU,ccD:S.ccD,ccU:S.ccU,rel:S.rel.map(x=>x.id),files:S.files.map(x=>x.id),tmp:S.tmp,line:S.line,prev:S.prev});b.disabled=false;
+  b.disabled=true;const r=await gApi('POST','apv/docs',{form:RQ.form,ttl:S.ttl,body:d.body,doc:d.doc,sec:S.sec,keep:+S.keep,recv:S.recv,recvU:S.recvU,ccD:S.ccD,ccU:S.ccU,hrmv:S.hrmv||undefined,rel:S.rel.map(x=>x.id),files:S.files.map(x=>x.id),tmp:S.tmp,line:S.line,prev:S.prev});b.disabled=false;
   if(!r.ok){m.textContent=r.err||'상신하지 못했습니다.';return;}noticeMsg(`상신되었습니다 — ${r.no}`);RQ.st=null;RQ.tmps=RQ.tmps.filter(x=>x.id!==S.tmp);rqPick();apvAfter();}
 /* 이벤트 */
 document.addEventListener('click',async e=>{const root=e.target.closest('#pRq');if(!root)return;const b=e.target.closest('button');if(!b)return;const S=RQ.st,act=b.dataset.rq;

@@ -165,4 +165,11 @@ sq.prepare(`UPDATE apv_forms SET spec=json_remove(json_remove(spec, '$.recvDef')
   const [c5, t5] = await call(MK, 'POST', 'hr/chktpl', { join: ['근로계약서 작성', '노트북 지급'], out: ['장비 반납'] }), [, k2] = await call(MK, 'GET', 'hr/chk?uid=' + nw.id), [c6] = await call(MK, 'POST', 'hr/chk', { uid: nw.id, kind: 'join', item: t0.tpl.join[0], on: 0 });
   ck(g0 === 200 && t0.tpl.join.length === 8 && t0.tpl.out.length === 7 && c1 === 200 && c2 === 400 && k1.done.join[t0.tpl.join[0]] && k1.can === 1 && c3 === 404 && c4 === 404 && td1 && td1.done === 1 && td1.total === 8 && c5 === 200 && k2.tpl.join.length === 2 && k2.done.join['근로계약서 작성'] && c6 === 200,
     '3.61.0 입사 · 퇴직 체크리스트: 기본 항목 · 완료 표시(누가 · 언제) · 없는 항목 400 · 권한 밖 404 · 인원 현황에 남은 사람 · 항목 고치기(인사 전사)', [g0, t0.tpl.join.length, c1, c2, c3, c4, td1, c5, c6]); }
+/* 3.62.0 발령 품의: 결재 대기로 등록 → 품의 상신(hrmv) → 결재 완료되면 반영 */
+{ const pm = await mkUser('pm1', '승진 대상', '인사팀'), td = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  const [m1, j1] = await call(MK, 'POST', 'hr/moves', { uid: pm.id, kind: 'promo', d: td, chg: { ttl: '과장' }, apv: 1 }), u0 = sq.prepare(`SELECT ttl FROM users WHERE id=?`).get(pm.id).ttl;
+  const [a0] = await call(MK, 'POST', 'apv/docs', { form: 'f_move', ttl: '인사 발령 품의', body: { who: '승진 대상', kind: '승진', day: td, body: { b: [{ t: 'p', x: ['사유'] }] } }, hrmv: 'nope' }), [a1, ja] = await call(MK, 'POST', 'apv/docs', { form: 'f_move', ttl: '인사 발령 품의', body: { who: '승진 대상', kind: '승진', day: td, body: { b: [{ t: 'p', x: ['사유'] }] } }, hrmv: j1.id });
+  const mv0 = sq.prepare(`SELECT applied, doc FROM hr_moves WHERE id=?`).get(j1.id); sq.prepare(`UPDATE apv_docs SET st='done' WHERE id=?`).run(ja.id); T.G.ok = 1; await call(MK, 'GET', 'apv/docs/' + ja.id);
+  const mv1 = sq.prepare(`SELECT applied FROM hr_moves WHERE id=?`).get(j1.id), u1 = sq.prepare(`SELECT ttl FROM users WHERE id=?`).get(pm.id).ttl;
+  ck(m1 === 200 && j1.applied === -1 && u0 !== '과장' && a0 === 409 && a1 === 200 && mv0.applied === -1 && mv0.doc === ja.id && mv1.applied === 1 && u1 === '과장', '3.62.0 발령 품의: 결재 대기 → 품의 연결 → 결재 완료되면 반영(그 전엔 그대로)', [m1, j1.applied, u0, a0, a1, mv0, mv1, u1]); }
 console.log(`\n== gapi_hr2: ${BAD.length ? 'FAIL ' + BAD.length : '모두 통과 ' + OKN}`, BAD); if (BAD.length) process.exit(1);
