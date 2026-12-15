@@ -3057,3 +3057,7 @@ input.gwq[type=search]:focus{border-color:var(--accent);outline:none;box-shadow:
 .hstiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 10px}.hstile{border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;background:#fff}.hstile b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.hstile small{color:#475569;white-space:nowrap}
 .hstw{overflow-x:auto}.hstbl td,.hstbl th{white-space:nowrap;font-variant-numeric:tabular-nums}.hsexp{display:flex;flex-direction:column;gap:4px}
 @media (max-width:700px){.hstiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* 3.61.0 입사 · 퇴직 체크리스트 */
+.hmck{display:flex;flex-direction:column;gap:4px;margin-top:8px}.hmcki{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;text-align:left;padding:7px 10px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;cursor:pointer;min-width:0}
+.hmcki.on{background:#f0fdf4;border-color:#bbf7d0}.hmckb{width:18px;height:18px;border:1.5px solid #94a3b8;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:12px;color:#15803d;font-weight:700}.hmcki.on .hmckb{border-color:#16a34a;background:#dcfce7}
+.hmckt{min-width:0;overflow-wrap:anywhere}.hmcked textarea{width:100%;box-sizing:border-box}

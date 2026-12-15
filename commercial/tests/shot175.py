@@ -1,4 +1,4 @@
-# 3.60.0 인사 관리 「인원 현황」 · 계약 만료 예정 · 명단 받기(CSV) · 인사 카드 계약 만료일 (PC · 휴대폰)
+# 3.60.0 · 3.61.0 인사 관리 「인원 현황」 · 체크리스트 · 계약 만료 예정 · 명단 받기(CSV) · 인사 카드 계약 만료일 (PC · 휴대폰)
 import asyncio,json,os,re,subprocess,time,urllib.request
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8879;U=f'http://localhost:{PORT}/'
@@ -34,6 +34,8 @@ async def main():
                     async with A.expect_download() as dl:await A.click('[data-hm=csv]')
                     t=open(await (await dl.value).path(),encoding='utf-8-sig').read();chk(t.startswith('사번,이름') and P['nm'] in t and d in t,'PC: 명단 받기 CSV(계약 만료일 칸 포함)',t[:120])
                 await A.click('.hsexp .hmrow');await A.wait_for_selector('#hmEd',timeout=10000);v=await A.evaluate("document.getElementById('hmEd').value");chk(v==d,f'{dv}: 만료 예정을 누르면 인사 카드 · 계약 만료일',v)
+                await A.wait_for_selector('.hmcki',timeout=10000);n0=await A.evaluate("document.querySelectorAll('.hmcki.on').length");await A.click('.hmcki:not(.on) >> nth=0');await A.wait_for_timeout(1200)
+                n1=await A.evaluate("document.querySelectorAll('.hmcki.on').length");chk(n1==n0+1,f'{dv}: 인사 카드 체크리스트 항목 완료 표시',[n0,n1])
                 await cx.close()
             await b.close()
         chk(not E,'화면 오류 없음',E[:3])
