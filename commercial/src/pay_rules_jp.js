@@ -43,7 +43,7 @@ const PAYJ = (() => {
     nontax: { commute: 150000 }   // 通勤手当(교통기관) 비과세 한도
   };
   const isObj = x => x && typeof x === 'object' && !Array.isArray(x);
-  const merge = (a, b) => { if (!isObj(b)) return b === undefined ? a : b; const o = isObj(a) ? Object.assign({}, a) : {}; for (const k of Object.keys(b)) o[k] = merge(o[k], b[k]); return o; };
+  const merge = (a, b) => { if (!isObj(b)) return b == null ? a : b;   /* W527-05: null은 기본값 유지 */ const o = isObj(a) ? Object.assign({}, a) : {}; for (const k of Object.keys(b)) o[k] = merge(o[k], b[k]); return o; };
   const config = over => merge(DEFAULT, over || {});
   /* emp = { cty:'JP', base, allow:[{ nm, amt, ord, nontax:'commute' | true }], commute, stdRem(標準報酬月額 — 없으면 고정 급여로 계산), kaigo(40 ~ 64세), deps(源泉控除対象親族 수), spouse(源泉控除対象配偶者), jumin(住民税 월액), ei:false, fltRate, fltGuar }
      inp = { otH, nightH, holH, fltH, extra, ded, days, monthDays } · ym = 'YYYY-MM' */
@@ -62,6 +62,7 @@ const PAYJ = (() => {
     const gross = items.reduce((s, x) => s + x.amt, 0);
     let commuteN = 0, freeN = 0; for (const x of items) { if (x.nontax === 'commute') commuteN += x.amt; else if (x.nontax === true || x.nontax === 'all') freeN += x.amt; }
     const nontax = Math.min(commuteN, cfg.nontax.commute) + freeN, taxable = gross - nontax;
+    { let left = cfg.nontax.commute; for (const x of items) if (x.nontax === 'commute') { x.ntAmt = Math.max(0, Math.min(x.amt, left)); left -= x.ntAmt; } }   // W527-14: 통근수당 중 비과세 · 한도 넘는 과세 금액
     const std = emp.stdRem || stdHealth(fixed), stdH = stdHealth(std), stdP = stdPension(std, ym), hr = cfg.health != null ? cfg.health : R.health;
     const hi = half(stdH * (hr + (emp.kaigo ? R.care : 0))), child = half(stdH * R.child), np = half(stdP * R.pension), ei = emp.ei === false ? 0 : r50(gross * R.ei);
     const ins = { hi, care: emp.kaigo ? 1 : 0, child, np, ei, sum: hi + child + np + ei, std: { h: stdH, p: stdP }, rate: { hi: hr, care: emp.kaigo ? R.care : 0, child: R.child, np: R.pension, ei: R.ei },

@@ -32,6 +32,15 @@ async def main():
                 j=await A.evaluate("({jp:!!document.querySelector('[data-pyb=cty][data-v=JP][aria-pressed=true]'),net:(document.querySelector('.pbpv .net b')||{}).textContent||'',cm:document.getElementById('pbCm').value})")
                 chk(j['jp'] and j['net'].endswith('엔') and j['cm'],f'{dv}: 일본 지점 직원 — 근무 국가 일본 · 통근수당 · 예상 실수령(엔)',j)
                 if dv=='폰':await A.screenshot(path=os.path.join(HERE,'shot178_phjp.png'),full_page=True)
+                if dv=='PC':   # W527-01 · 06 · 11
+                    jid=await A.evaluate("window.__pb.PB.sel");await A.fill('#pbYm',ym);await A.fill('#pbCm','12345');await A.click('[data-pyb=save]');await A.wait_for_selector('#cfmOk',timeout=5000);await A.click('#cfmOk');await A.wait_for_timeout(1500)
+                    _,jj,_=call('GET','pay/emp?uid='+jid,None,ck);top=(jj.get('rows') or [{}])[0];chk(top.get('ym')==ym and top['data'].get('cty')=='JP' and top['data'].get('commute')==12345,'PC: 일본 직원 급여 기준 저장(통근수당 12,345엔 · W527-01)',top)
+                    await A.click('[data-pyb=cty][data-v=""]');await A.wait_for_selector('#pbFam',timeout=5000);await A.click('.pbqa [data-v="식대"]');await A.click('[data-pyb=cty][data-v=JP]');await A.wait_for_selector('#cfmOk',timeout=5000);await A.click('#cfmOk');await A.wait_for_selector('#pbCm',timeout=5000)
+                    r2=await A.evaluate("(()=>{const E=window.__pb.PB.ed,m=E.allow.find(a=>a.nm==='식대');return {cm:document.getElementById('pbCm').value,meal:!!m,nt:m?m.nontax||'':'x',cty:E.cty};})()")
+                    chk(r2=={'cm':'12345','meal':True,'nt':'','cty':'JP'},'PC: 한국 ↔ 일본 전환 — 오류 없이 전환 · 통근수당 유지 · 식대 줄은 남고 과세로(확인 후 · W527-01 · 11)',r2)
+                    for bad_v in ('-70000','10만'):
+                        await A.fill('#pbBase',bad_v);await A.click('[data-pyb=save]');await A.wait_for_timeout(200);dm=await A.inner_text('#pbM');pv=await A.inner_text('#pbPrev')
+                        chk('숫자를 확인' in dm and '기본급' in dm and '숫자를 확인' in pv and not (await A.query_selector('#cfmOk') and await A.is_visible('#cfmOk')),f'PC: 기본급 「{bad_v}」 저장 막음(W527-06)',[dm,pv])
                 await A.fill('#pbQ',P['nm']);await A.wait_for_timeout(300);await A.click(f'#pbRows .hmrow[data-id="{P["id"]}"]');await A.wait_for_selector('#pbBase',timeout=15000);await A.wait_for_timeout(500)
                 if dv=='PC':
                     n0=r['hist'];await A.fill('#pbBase','3500000');await A.wait_for_timeout(200);net1=await A.inner_text('.pbpv .net b')
@@ -51,7 +60,7 @@ async def main():
                     t=await A.inner_text('#pyMain');chk('후생연금(厚生年金)' in t and '아이 · 육아 지원금' in t,'PC: 일본 급여 규칙 · 요율 표',t[-300:])
                     await A.click('[data-pyb=cdef]');await A.click('[data-pyb=csave]');await A.wait_for_selector('#cfmOk',timeout=5000);await A.click('#cfmOk');await A.wait_for_timeout(1200);_,g,_=call('GET','pay/cfg',None,ck);chk(g['wage']['ot']==1.5 and not g['set'],'PC: 기본값으로 되돌림',g['set'])
                     await A.click('#pySide [data-v=list]');await A.wait_for_selector('#pyMain .gwrow',timeout=15000);t=await A.inner_text('#pyMain .gwrow');chk('엔' in t,'PC: 급여 작업 목록 — 원화 · 엔화 합계 따로',t)
-                    await A.click('#pyMain .gwrb');await A.wait_for_selector('.pytbl',timeout=15000);await A.fill('#pyQ','노준혁');await A.wait_for_timeout(400);await A.click('.pytbl [data-py=slip]');await A.wait_for_selector('.myslip',timeout=5000);t=await A.inner_text('.myslip')
+                    await A.click('#pyMain .gwrb');await A.wait_for_selector('.pytbl',timeout=15000);t=await A.inner_text('.pysub') if await A.query_selector('.pysub') else '';chk('엔' in t and '원' in t,'PC: 본부별 소계 — 원 · 엔 따로(W527-02)',t[:200]);await A.fill('#pyQ','노준혁');await A.wait_for_timeout(400);await A.click('.pytbl [data-py=slip]');await A.wait_for_selector('.myslip',timeout=5000);t=await A.inner_text('.myslip')
                     chk('후생연금(厚生年金)' in t and '원천소득세(源泉所得税)' in t and '엔' in t and '국민연금' not in t,'PC: 일본 직원 명세 — 일본 공제 항목 · 엔',t[:300]);await A.screenshot(path=os.path.join(HERE,'shot178_jpslip.png'));await A.click('.myslip [data-pyx=x]')
                 else:
                     cl=await A.evaluate("document.documentElement.scrollWidth<=document.documentElement.clientWidth");chk(cl,f'{dv}: 급여 기준 가로 스크롤 없음')

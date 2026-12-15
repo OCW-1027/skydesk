@@ -13,6 +13,8 @@ const PB_QA_J=[['役職手当',30000,'',1],['資格手当',10000,'',1],['住宅�
 const PB_QA=[['식대',200000,'meal',0],['자가운전보조금',200000,'car',0],['직책수당',200000,'',1],['자격수당',100000,'',1],['근속수당',50000,'',1],['가족수당',50000,'',0]];
 const pbYm=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
 const pbN=v=>{const n=Number(String(v==null?'':v).replace(/[^\d.]/g,''));return Number.isFinite(n)?n:0;};
+/* W527-06: 숫자 칸은 쉼표만 허용(음수 · 단위 글자 · 소수 거절) — 틀린 칸은 E.bad에 모아 저장을 막고, 다시 그려도 입력한 글자를 그대로 둠 */
+const pbI=(v,dec)=>{const s=String(v==null?'':v).trim().replace(/,/g,'');if(s==='')return 0;return (dec?/^\d+(\.\d+)?$/:/^\d+$/).test(s)?Number(s):NaN;};
 function pbCfg(){const C=PB.cfg;if(!C)return PAYR.DEFAULT;return PAYR.config(Object.assign({ins:C.ins},C.set||{}));}
 function pbCfgJ(){const C=PB.cfg;return PAYJ.config(C&&C.jp?C.jp.set||{}:{});}
 async function pbOpen(){const el=$('pyMain');$('pyTtl').textContent='급여 기준';$('pyBar').innerHTML='';if(!PB.cfg&&!PB.cfgErr){const r=await gApi('GET','pay/cfg');if(r.ok)PB.cfg=r;else PB.cfgErr=r.err||'회사 급여 설정을 볼 수 없어 기본값으로 미리 계산합니다.';}pbDraw();if(PB.sel)pbSel(PB.sel);}
@@ -24,15 +26,16 @@ function pbDraw(){const el=$('pyMain');if(!el)return;const L=pbList();
 async function pbSel(uid){PB.sel=uid;document.querySelectorAll('#pbRows .hmrow').forEach(b=>b.classList.toggle('sel',b.dataset.id===uid));const box=$('pbCard');if(!box)return;box.innerHTML=`<div class="gwempty">${tx('gw.load')}</div>`;const k=++PB.seq;
   const r=await gApi('GET','pay/emp?uid='+gE(uid));if(k!==PB.seq)return;if(!r.ok){box.innerHTML=`<div class="gwempty"><p>${esc(r.err||'이 직원의 급여 기준을 볼 권한이 없습니다.')}</p></div>`;return;}
   PB.hist=r.rows||[];PB.can=r.can||{};const last=PB.hist[0];PB.ed=Object.assign({ym:pbYm()},JSON.parse(JSON.stringify(last?last.data:{base:0,allow:[],fam:1,kids:0,pct:100})));PB.ed.allow=PB.ed.allow||[];PB.ed.allow.forEach(a=>{if(a.nontax===true)a.nontax='all';});pbCardDraw();}
-function pbKeep(){const E=PB.ed;if(!E||!$('pbYm'))return;E.ym=$('pbYm').value;E.base=pbN($('pbBase').value);E.fam=Math.max(1,Math.round(pbN($('pbFam').value))||1);E.kids=Math.round(pbN($('pbKids').value));
-  E.allow.forEach((a,i)=>{const n=$('pbAn'+i),v=$('pbAv'+i);if(n)a.nm=n.value.trim();if(v)a.amt=Math.round(pbN(v.value));});
-  [['fltRate','pbFr'],['npBase','pbNp'],['hiBase','pbHi']].forEach(([k,id])=>{const v=($(id)||{}).value;if(v==null||String(v).trim()==='')delete E[k];else E[k]=Math.round(pbN(v));});
-  [['commute','pbCm'],['stdRem','pbStd'],['jumin','pbJu'],['deps','pbDp']].forEach(([k,id])=>{const e=$(id);if(!e)return;const v=e.value;if(String(v).trim()===''||pbN(v)===0)delete E[k];else E[k]=Math.round(pbN(v));});if($('pbSp'))E.spouse=$('pbSp').checked?1:0;if($('pbKg'))E.kaigo=$('pbKg').checked?1:0;
-  const g=($('pbFg')||{}).value;if(g==null||String(g).trim()==='')delete E.fltGuar;else E.fltGuar=pbN(g);if(($('pbEi')||{}).checked)E.ei=false;else delete E.ei;}
+function pbKeep(){const E=PB.ed;if(!E||!$('pbYm'))return;E.ym=$('pbYm').value;E.raw={};const bad=[],num=(id,lab,dec)=>{const e=$(id);if(!e)return undefined;const n=pbI(e.value,dec);if(Number.isNaN(n)){bad.push(lab);E.raw[id]=e.value;return undefined;}return n;};   /* W527-01: 그 나라 화면에 없는 칸은 읽지 않음 */
+  {const v=num('pbBase','기본급');if(v!==undefined)E.base=v;}{const v=num('pbFam','공제대상 가족 수');if(v!==undefined)E.fam=Math.max(1,v||1);}{const v=num('pbKids','자녀 수');if(v!==undefined)E.kids=v;}
+  E.allow.forEach((a,i)=>{const n=$('pbAn'+i);if(n)a.nm=n.value.trim();const v=num('pbAv'+i,`수당 「${a.nm||i+1}」`);if(v!==undefined)a.amt=v;});
+  [['fltRate','pbFr','비행수당 단가'],['npBase','pbNp','국민연금 기준소득월액'],['hiBase','pbHi','건강보험 보수월액']].forEach(([k,id,l])=>{const e=$(id);if(!e)return;if(String(e.value).trim()===''){delete E[k];return;}const v=num(id,l);if(v!==undefined)E[k]=v;});
+  [['commute','pbCm','통근수당'],['stdRem','pbStd','標準報酬月額'],['jumin','pbJu','주민세'],['deps','pbDp','부양 친족 수']].forEach(([k,id,l])=>{const e=$(id);if(!e)return;const v=num(id,l);if(v===undefined)return;if(!v)delete E[k];else E[k]=v;});if($('pbSp'))E.spouse=$('pbSp').checked?1:0;if($('pbKg'))E.kaigo=$('pbKg').checked?1:0;
+  if($('pbFg')){if(String($('pbFg').value).trim()==='')delete E.fltGuar;else{const v=num('pbFg','비행 보장 시간',1);if(v!==undefined)E.fltGuar=v;}}if($('pbEi')){if($('pbEi').checked)E.ei=false;else delete E.ei;}E.bad=bad;}
 function pbEmp(){const E=PB.ed,o={base:E.base||0,allow:E.allow.filter(a=>a.nm&&a.amt>=0).map(a=>{const r={k:a.k||'allow',nm:a.nm,amt:a.amt||0};if(a.ord)r.ord=1;if(a.nontax)r.nontax=a.nontax==='all'?true:a.nontax;return r;}),fam:E.fam,kids:E.kids,pct:E.pct||100};
   ['fltRate','fltGuar','npBase','hiBase'].forEach(k=>{if(E[k]!=null)o[k]=E[k];});if(E.ei===false)o.ei=false;
   if(E.cty==='JP'){o.cty='JP';delete o.npBase;delete o.hiBase;['commute','stdRem','jumin','deps'].forEach(k=>{if(E[k])o[k]=E[k];});if(E.spouse)o.spouse=1;if(E.kaigo)o.kaigo=1;}return o;}
-function pbPrev(){const box=$('pbPrev');if(!box||!PB.ed)return;const jpE=PB.ed.cty==='JP';let R;try{R=jpE?PAYJ.calc(pbEmp(),{},pbCfgJ(),PB.ed.ym):PAYR.calc(pbEmp(),{},pbCfg());}catch(e){box.innerHTML='<p class="msg">값을 확인해 주세요.</p>';return;}const I=R.ins||{},w=n=>`${pyWon(n)}${payU(R)}`;
+function pbPrev(){const box=$('pbPrev');if(!box||!PB.ed)return;if(PB.ed.bad&&PB.ed.bad.length){box.innerHTML=`<p class="msg apwarn">숫자를 확인해 주세요: ${esc(PB.ed.bad.join(' · '))} — 쉼표만 쓸 수 있고 음수 · 「만」 같은 단위 글자는 입력할 수 없습니다.</p>`;return;}const jpE=PB.ed.cty==='JP';let R;try{R=jpE?PAYJ.calc(pbEmp(),{},pbCfgJ(),PB.ed.ym):PAYR.calc(pbEmp(),{},pbCfg());}catch(e){box.innerHTML='<p class="msg">값을 확인해 주세요.</p>';return;}const I=R.ins||{},w=n=>`${pyWon(n)}${payU(R)}`;
   box.innerHTML=`<div class="pbpv"><div><small>지급 합계</small><b>${w(R.gross)}</b></div><div><small>비과세</small><b>${w(R.nontax)}</b></div><div><small>${jpE?'사회보험 · 고용보험':'4대 보험'}</small><b>${w(I.sum||0)}</b></div><div><small>${jpE?'원천소득세 · 주민세':'소득세 · 지방소득세'}</small><b>${w((R.it||0)+(R.lit||0))}</b></div><div class="net"><small>예상 실수령</small><b>${w(R.net)}</b></div><div><small>통상시급</small><b>${w(R.hourly)}</b></div></div>
     <p class="msg">${jpE?`標準報酬月額 健康 ${pyWon(I.std.h)}엔 · 厚生年金 ${pyWon(I.std.p)}엔 · ${esc(PB.ed.ym||'')} 요율 · 源泉은 電算機計算の特例(甲欄). `:''}연장 · 야간 · 휴일 · 비행 시간이 없는 달 기준의 예상 금액입니다. 실제 명세는 근태 마감 뒤 급여 작업에서 계산됩니다.${PB.cfgErr?' '+esc(PB.cfgErr):''}</p>`;}
 function pbCardDraw(){const box=$('pbCard'),E=PB.ed,ed=!!PB.can.edit,u=apvU(PB.sel)||{},dis=ed?'':' disabled',crew=/^(fc|cc)$/.test(u.job||'')||E.fltRate!=null,J=E.cty==='JP',U=J?'엔':'원',NT=J?PB_NT.filter(([k])=>k===''||k==='all'):PB_NT,QA=J?PB_QA_J:PB_QA;
@@ -60,7 +63,7 @@ ${J?`      <div class="ctrow"><label class="rqfld"><span class="rqlb">통근수�
       <div id="pbPrev"></div>
       ${ed?'<p class="msg apwarn" id="pbM" role="status"></p><div class="ctacts"><button class="btn pri" data-pyb="save">급여 기준 저장</button></div>':''}</section>
     <section class="mysec"><h4>변경 이력</h4>${PB.hist.length?`<div class="hstw"><table class="mytbl"><thead><tr><th>적용 시작 달</th><th>기본급</th><th>수당 합계</th><th>공제 대상</th><th>변경</th><th></th></tr></thead><tbody>${PB.hist.map((h,i)=>{const d=h.data||{},al=(d.allow||[]).reduce((s,a)=>s+(a.amt||0),0);return `<tr><td class="nw">${esc(h.ym)}</td><td>${pyWon(d.base)}${d.cty==='JP'?'<small> 엔</small>':''}</td><td>${pyWon(al)}</td><td class="nw">${d.cty==='JP'?`일본 · 부양 ${d.deps||0}${d.spouse?' · 배우자':''}`:`${d.fam||1} · ${d.kids||0}`}</td><td class="nw"><small class="msg">${esc((apvU(h.by)||{}).nm||(h.by==='demo'?'시연 자료':''))}${h.t?' '+ctT(h.t):''}</small></td><td>${ed?`<button class="btn sm" data-pyb="load" data-i="${i}">불러오기</button>`:''}</td></tr>`;}).join('')}</tbody></table></div>`:'<p class="msg">등록된 급여 기준이 없습니다. 급여 기준이 없으면 급여 작업에서 계산되지 않습니다.</p>'}</section></div>`;
-  pbPrev();}
+  if(E.raw)Object.entries(E.raw).forEach(([id,v])=>{const e=$(id);if(e)e.value=v;});pbPrev();}
 /* ── 급여 설정(회사 수당 규칙) ── */
 const PC_F=[['wage','monthH','월 소정근로시간','시간','통상시급 = 통상임금 ÷ 이 시간(주 40시간이면 209)'],['wage','ot','연장근로 배율','배','법정 최소 1.5(근로기준법 제56조)'],['wage','night','야간 가산','배','법정 최소 0.5(오후 10시 ~ 오전 6시)'],['wage','hol','휴일근로 배율(8시간 이내)','배','법정 최소 1.5'],['wage','holOver','휴일근로 배율(8시간 초과)','배','법정 최소 2.0'],
   ['nontax','meal','식대 비과세 한도','원/월',''],['nontax','car','자가운전보조금 비과세 한도','원/월',''],['nontax','care','보육수당 비과세 한도','원/월',''],['nontax','abroad','국외근로 비과세 한도','원/월','승무원 국외 항행분은 세무 확인 뒤 적용'],['flight','rate','비행수당 기본 단가','원/시간','직원별 급여 기준의 단가가 있으면 그 값'],['flight','guar','비행 보장 시간','시간/월','실제 비행시간이 이보다 적어도 이 시간만큼 지급']];
@@ -103,13 +106,14 @@ document.addEventListener('click',async e=>{const o=e.target.closest('[data-pbo]
   if(!E)return;pbKeep();
   if(k==='aadd'){if(E.allow.length<20)E.allow.push({k:'allow',nm:'',amt:0});pbCardDraw();const n=$('pbAn'+(E.allow.length-1));if(n)n.focus();return;}
   if(k==='qa'){const q=PB_QA.concat(PB_QA_J).find(x=>x[0]===b.dataset.v);if(q&&E.allow.length<20)E.allow.push({k:'allow',nm:q[0],amt:q[1],nontax:q[2]||undefined,ord:q[3]?1:undefined});pbCardDraw();return;}
-  if(k==='adel'){E.allow.splice(+b.dataset.i,1);pbCardDraw();return;}
+  if(k==='adel'){E.allow.splice(+b.dataset.i,1);Object.keys(E.raw||{}).forEach(x=>{if(/^pbAv/.test(x))delete E.raw[x];});pbCardDraw();return;}
   if(k==='ord'){const a=E.allow[+b.dataset.i];if(a){if(b.checked)a.ord=1;else delete a.ord;}pbPrev();return;}
   if(k==='nt'){const a=E.allow[+b.dataset.i];if(a){if(b.dataset.v)a.nontax=b.dataset.v;else delete a.nontax;}pbCardDraw();return;}
   if(k==='pct'){E.pct=+b.dataset.v;pbCardDraw();return;}
-  if(k==='cty'){const v=b.dataset.v;if((E.cty||'')===v)return;if(v)E.cty=v;else delete E.cty;E.allow=E.allow.filter(a=>!(a.nontax&&a.nontax!=='all'));pbCardDraw();return;}
+  if(k==='cty'){const v=b.dataset.v;if((E.cty||'')===v)return;const NG=v==='JP'?E.allow.filter(a=>a.nontax&&a.nontax!=='all'):[];   /* W527-11: 수당 줄은 그대로, 그 나라에서 쓸 수 없는 비과세 종류만 확인 후 과세로 */
+    if(NG.length&&!await ask(`일본 급여에서는 ${NG.map(a=>`「${a.nm}」(${(PB_NT.find(x=>x[0]===a.nontax)||[0,a.nontax])[1]})`).join(' · ')} 비과세를 쓸 수 없어 과세로 바뀝니다. 근무 국가를 일본으로 바꾸시겠습니까?`))return;NG.forEach(a=>delete a.nontax);if(v)E.cty=v;else delete E.cty;pbCardDraw();return;}
   if(k==='load'){const h=PB.hist[+b.dataset.i];if(h){PB.ed=Object.assign({ym:pbYm()},JSON.parse(JSON.stringify(h.data)));PB.ed.allow=PB.ed.allow||[];PB.ed.allow.forEach(a=>{if(a.nontax===true)a.nontax='all';});pbCardDraw();noticeMsg(`${h.ym} 기준을 불러왔습니다. 적용 시작 달을 정해 저장해 주세요.`);}return;}
-  if(k==='save'){const m=$('pbM');if(!/^\d{4}-\d{2}$/.test(E.ym||'')){m.textContent='적용 시작 달을 입력해 주세요.';return;}if(E.allow.some(a=>!a.nm)){m.textContent='이름이 없는 수당이 있습니다. 이름을 넣거나 삭제해 주세요.';return;}if(new Set(E.allow.map(a=>a.nm)).size!==E.allow.length){m.textContent='같은 이름의 수당이 두 번 있습니다. 하나로 합쳐 주세요.';return;}if(E.kids>E.fam){m.textContent='자녀 수는 공제대상 가족 수보다 많을 수 없습니다.';return;}
-    const u=apvU(PB.sel)||{};if(!await ask(`${u.nm||''}님의 급여 기준을 ${E.ym}부터 적용하시겠습니까?\n기본급 ${pyWon(E.base)}원 · 수당 ${E.allow.length}개`))return;b.disabled=true;
+  if(k==='save'){const m=$('pbM');if(!/^\d{4}-\d{2}$/.test(E.ym||'')){m.textContent='적용 시작 달을 입력해 주세요.';return;}if(E.allow.some(a=>!a.nm)){m.textContent='이름이 없는 수당이 있습니다. 이름을 넣거나 삭제해 주세요.';return;}if(new Set(E.allow.map(a=>a.nm)).size!==E.allow.length){m.textContent='같은 이름의 수당이 두 번 있습니다. 하나로 합쳐 주세요.';return;}if(E.bad&&E.bad.length){m.textContent=`숫자를 확인해 주세요: ${E.bad.join(' · ')} — 쉼표만 쓸 수 있고 음수 · 「만」 같은 단위 글자는 입력할 수 없습니다.`;return;}if(E.cty!=='JP'&&E.kids>E.fam){m.textContent='자녀 수는 공제대상 가족 수보다 많을 수 없습니다.';return;}
+    const u=apvU(PB.sel)||{};if(!await ask(`${u.nm||''}님의 급여 기준을 ${E.ym}부터 적용하시겠습니까?\n${E.cty==='JP'?'일본 · ':''}기본급 ${pyWon(E.base)}${E.cty==='JP'?'엔':'원'} · 수당 ${E.allow.length}개`))return;b.disabled=true;
     const r=await gApi('POST','pay/emp',{rows:[Object.assign({uid:PB.sel,ym:E.ym},pbEmp())]});b.disabled=false;if(!r.ok){m.textContent=(r.bad&&r.bad[0]&&r.bad[0][1])||r.err||'저장하지 못했습니다.';return;}noticeMsg('급여 기준이 저장되었습니다.');pbSel(PB.sel);return;}});
 window.__pb={PB,pbOpen,pcOpen};   // 시험용

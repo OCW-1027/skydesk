@@ -24,4 +24,10 @@ ck(it('ot') === 168750 && it('night') === 4688 && it('hol') === 20250, '割増: 
 ck(J.calc({ base: 300000 }, {}, null, '2026-03').ins.child === 0 && J.calc({ base: 300000 }, {}, null, '2026-03').ins.ei === 1650 && J.calc({ base: 300000 }, {}, null, '2026-02').ins.hi === 14865, '요율 기간: 2026-03 支援金 없음 · 雇用 5.5/1,000 · 2026-02 健康 9.91%');
 // 住民税 · 기타 공제 → 실수령
 const n = J.calc({ base: 300000, jumin: 12000 }, { ded: [{ nm: '社宅', amt: 10000 }] }, null, '2026-05'); ck(n.net === 300000 - 44070 - 6340 - 12000 - 10000 && n.cur === 'JPY', '住民税 · 기타 공제 → 실수령', n.net);
+// W527-13: 第4表 (注) 「税額に10円未満の端数があるときは、これを四捨五入」 — 124,150 × 5.105% = 6,337.86 → 6,340
+ck(J.calc({ base: 300000 }, {}, null, '2026-05').it === 6340, 'W527-13 끝수(버림이면 6,330): 국세청 電算機計算の特例 第4表 注 — 10엔 미만 四捨五入(300,000엔 무부양 6,340엔)');
+// W527-14: 通勤手当 150,001엔 → 비과세 150,000 · 과세 1
+{ const c = J.calc({ base: 300000, commute: 150001 }, {}, null, '2026-05'), it = c.items.find(x => x.k === 'commute'); ck(c.nontax === 150000 && c.taxable === 300001 && it.ntAmt === 150000 && it.amt === 150001, 'W527-14 通勤手当 한도 초과분: 비과세 150,000 · 과세 1(명세 줄에 나눠 표시)', [c.nontax, it]); }
+// W527-05: 설정에 null 묶음이 와도 기본값으로 계산(서버는 400)
+{ const c = J.calc({ base: 300000 }, { otH: 1 }, J.config({ wage: null, nontax: null }), '2026-05'); ck(Number.isFinite(c.net) && c.net > 0, 'W527-05 null 설정 묶음은 기본값 유지', c.net); }
 console.log(`\n== pay_jp: ${BAD.length ? 'FAIL ' + BAD.length : '모두 통과 ' + OKN}`); if (BAD.length) process.exit(1);
