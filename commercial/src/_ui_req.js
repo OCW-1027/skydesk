@@ -26,6 +26,7 @@ const rqDesc=s=>{const F=s.fields||[];if(s.tpl==='gian')return '수신 · 본문
 /* ── 2. 쓰기 ── */
 function rqStart(id,from){const f=RQ.forms.find(x=>x.id===id);if(!f)return;RQ.form=id;const s=f.spec,d=from&&from.data||{};
   RQ.st={ttl:from?from.ttl||'':'',vals:Object.assign({},d.body||{}),sec:d.sec||s.sec||'line',keep:d.keep!=null?d.keep:(s.keep!=null?s.keep:5),recv:d.recv||(Array.isArray(s.recvDef)?s.recvDef.filter(x=>(GS.depts||[]).some(y=>y.nm===x)&&x!==(GS.me||{}).dept):[]),recvU:d.recvU||(s.noRecv?[]:(s.recvUDef||[]).filter(x=>x!==(GS.me||{}).id&&apvU(x))),ccD:d.ccD||(Array.isArray(s.ccDef)?s.ccDef.filter(x=>(GS.depts||[]).some(y=>y.nm===x)&&x!==(GS.me||{}).dept):[]),ccU:d.ccU||(s.noRecv?[]:(s.ccUDef||[]).filter(x=>x!==(GS.me||{}).id&&apvU(x))),rel:d.rel||[],files:d.files||[],line:d.line||rqLineDef(s),lineNm:d.lineNm||(!d.line&&rqLineDef(s)?'양식 기본 결재선':''),tmp:from&&from.id||'',auto:null,jeon:0,tm:0,prev:d.prev||'',doc:d.doc||null};if(s.noRecv){RQ.st.recv=[];RQ.st.recvU=[];RQ.st.ccD=[];RQ.st.ccU=[];}   /* W526-01: 수신 · 참조 지정을 끈 양식은 기본값 · 임시 문서 값도 비움 */
+  if(d.hrmv)RQ.st.hrmv=d.hrmv;   /* W528-07: 임시 보관 · 이어 쓰기에도 발령 연결 유지 */
   (s.fields||[]).forEach(fd=>{if(fd.type==='table'&&!Array.isArray(RQ.st.vals[fd.k]))RQ.st.vals[fd.k]=(RQ.st.vals[fd.k]&&RQ.st.vals[fd.k].rows)||[{}];});rqDraw();rqLine();}
 function rqDraw(){const f=rqForm(),s=f.spec,S=RQ.st,fav=RQ.favs.includes(f.id);
   const fld=fd=>{const lb=`<span class="rqlb">${esc(fd.label)}${fd.req?' <i class="apreq">필수</i>':''}</span>`,v=S.vals[fd.k]==null?'':S.vals[fd.k],a=`data-k="${esc(fd.k)}"`;
@@ -80,7 +81,7 @@ async function rqRelDlg(){const [a,b]=await Promise.all([gApi('GET','apv/docs?bo
 async function rqUpload(files){const S=RQ.st,m=$('rqM');for(const f of files){if(S.files.length>=RQ.file.n){m.textContent=`첨부 파일은 최대 ${RQ.file.n}개까지 등록할 수 있습니다.`;break;}if(f.size>RQ.file.max){m.textContent=`「${f.name}」은(는) 허용 용량을 초과합니다.`;continue;}
   m.textContent=`「${f.name}」 업로드 중…`;const b64=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.readAsDataURL(f);});const r=await gwUpB64(f,b64);
   if(!r.ok){m.textContent=r.err||`「${f.name}」을(를) 업로드하지 못했습니다.`;continue;}rqKeep();S.files.push({id:r.id,nm:r.nm,size:r.size});m.textContent='';}rqDraw();}
-function rqData(){rqKeep();const S=RQ.st;return {body:rqVals(),doc:S.doc||null,sec:S.sec,keep:S.keep,recv:S.recv,recvU:S.recvU,ccD:S.ccD,ccU:S.ccU,rel:S.rel,files:S.files,line:S.line,lineNm:S.lineNm,prev:S.prev};}
+function rqData(){rqKeep();const S=RQ.st;return {hrmv:S.hrmv||'',body:rqVals(),doc:S.doc||null,sec:S.sec,keep:S.keep,recv:S.recv,recvU:S.recvU,ccD:S.ccD,ccU:S.ccU,rel:S.rel,files:S.files,line:S.line,lineNm:S.lineNm,prev:S.prev};}
 async function rqSave(){const S=RQ.st,d=rqData(),r=await gApi('POST','gw/tmp',{id:S.tmp||undefined,form:RQ.form,ttl:S.ttl,data:d});if(!r.ok){$('rqM').textContent=r.err||'임시 보관하지 못했습니다.';return;}S.tmp=r.id;RQ.tmps=[{id:r.id,form:RQ.form,ttl:S.ttl,data:d,u:Date.now()}].concat(RQ.tmps.filter(x=>x.id!==r.id));noticeMsg('임시 보관되었습니다.');$('rqM').textContent='임시 보관 '+wkT(Date.now()).slice(10);}
 async function rqGo(){const S=RQ.st,d=rqData(),m=$('rqM'),b=document.querySelector('#rqMain [data-rq="go"]');if(!S.ttl.trim()){m.textContent='제목을 입력하십시오.';$('rqT').focus();return;}
   b.disabled=true;const r=await gApi('POST','apv/docs',{form:RQ.form,ttl:S.ttl,body:d.body,doc:d.doc,sec:S.sec,keep:+S.keep,recv:S.recv,recvU:S.recvU,ccD:S.ccD,ccU:S.ccU,hrmv:S.hrmv||undefined,rel:S.rel.map(x=>x.id),files:S.files.map(x=>x.id),tmp:S.tmp,line:S.line,prev:S.prev});b.disabled=false;
@@ -147,3 +148,4 @@ function rqPickU(k){rqKeep();const S=RQ.st,me=GS.me||{},P=(GS.users||[]).filter(
 
 /* 3.57.0 양식 기본 결재선: 결재선 수정를 허용한 양식만 · 기안자 본인과 없는 사람은 빼고, 빈 단계는 버림 */
 function rqLineDef(s){if(!s||!s.edit||!Array.isArray(s.lineDef)||!s.lineDef.length)return null;const me=(GS.me||{}).id,L=s.lineDef.map(x=>({kind:x.kind,uids:(x.uids||[]).filter(id=>id!==me&&apvU(id))})).filter(x=>x.uids.length);return L.some(x=>x.kind==='apv')?L:null;}
+window.__rq={RQ,rqStart};   // 시험용

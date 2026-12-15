@@ -2,7 +2,7 @@
    관리자가 결재 양식을 화면에서 등록 · 수정 · 복제 · 숨김 · 순서 변경 · 삭제. 새 양식(편집기 · 표 · 전결 단계표 · 문서 틀)도 모두 수정.
    숨김 = 기안 목록에서만 빠짐(진행 중 · 완료 문서는 그대로). 입력값 검사는 서버가 최종 판단. 드롭다운 없이 칩 · 단추 */
 const FM={rows:null,cat:'',view:'list',ed:null,seq:0};
-const FMT={text:'한 줄 글',area:'여러 줄 글',date:'날짜',num:'숫자',sel:'고르기',rich:'편집기',table:'표'},FMTPL={'':'없음',gian:'기안문',pum:'품의서',sihang:'시행문'},FMSEC={line:'결재선 한정',open:'부서 공개',conf:'대외비'},FMKEEP=[[1,'1년'],[3,'3년'],[5,'5년'],[10,'10년'],[0,'영구']];
+const FMT={text:'한 줄 글',area:'여러 줄 글',date:'날짜',num:'숫자',sel:'선택형',rich:'편집기',table:'표'},FMTPL={'':'없음',gian:'기안문',pum:'품의서',sihang:'시행문'},FMSEC={line:'결재선 한정',open:'부서 공개',conf:'대외비'},FMKEEP=[[1,'1년'],[3,'3년'],[5,'5년'],[10,'10년'],[0,'영구']];
 const fmCats=()=>[...new Set((FM.rows||[]).map(f=>(f.spec||{}).cat||'기타'))];
 async function fmOpen(){const side=$('fmSide');if(!side)return;if(!GS.on||!(window.__gadm||window.__gfm)){side.hidden=true;$('fmMain').innerHTML=`<div class="gwempty"><p>양식 관리는 관리자만 이용할 수 있습니다.</p></div>`;return;}
   side.hidden=false;if(FM.view==='edit'&&FM.ed){fmSide();fmEdDraw();return;}await fmLoad();}
@@ -83,7 +83,7 @@ document.addEventListener('click',async e=>{const c=e.target.closest('[data-fmc]
   if(k==='pdef'){fmKeep();fmPickU(b.dataset.v,FM.ed.spec,()=>fmEdDraw());return;}if(k==='pdefx'){fmKeep();const [kk,id]=b.dataset.v.split('|'),S=FM.ed.spec;S[kk]=(S[kk]||[]).filter(x=>x!==id);if(!S[kk].length)delete S[kk];fmEdDraw();return;}
   if(k==='fmadm'){fmPickU('fmAdm',FM.set,()=>fmDraw());return;}if(k==='fmadmx'){FM.set.fmAdm=(FM.set.fmAdm||[]).filter(x=>x!==b.dataset.v);fmDraw();return;}
   if(k==='set'){FM.view='set';FM.ed=null;FM.set=null;fmSide();fmDraw();const r=await gApi('GET','gw/admin');FM.set=r.ok?r:{err:r.err||'불러오지 못했습니다.'};if(FM.view==='set')fmDraw();return;}
-  if(k==='setsave'){const mb=Number($('fmSMb').value),n=Number($('fmSN').value),m=$('fmSM');const r=await gApi('POST','gw/admin',{file:{mb,n},fmAdm:FM.set.fmAdm||[]});if(!r.ok){m.textContent=r.err||'저장하지 못했습니다.';return;}noticeMsg('문서 설정을 저장했습니다.');const g=await gApi('GET','gw/admin');if(g.ok)FM.set=g;fmDraw();return;}
+  if(k==='setsave'){const mb=Number($('fmSMb').value),n=Number($('fmSN').value),m=$('fmSM');const r=await gApi('POST','gw/admin',{file:{mb,n},fmAdm:FM.set.fmAdm||[]});if(!r.ok){m.textContent=r.err||'저장하지 못했습니다.';return;}noticeMsg('문서 설정을 저장했습니다.');try{gwFcfg(1);}catch(x){}const g=await gApi('GET','gw/admin');if(g.ok)FM.set=g;fmDraw();return;}
   if(k==='cat'){FM.cat=b.dataset.v;FM.view='list';FM.ed=null;fmSide();fmDraw();return;}
   if(k==='new'){fmEdit(null);return;}if(k==='edit'){fmEdit(f);return;}if(k==='copy'){fmEdit(f,1);return;}
   if(k==='cancel'){FM.ed=null;FM.view='list';fmSide();fmDraw();return;}if(k==='save'){fmSave();return;}

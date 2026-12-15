@@ -224,16 +224,16 @@ function sfRowIds(){return [...document.querySelectorAll('#sfTbl tbody tr[data-e
 function sfSelRect(a,b){const ids=sfRowIds(),i0=ids.indexOf(a[0]),i1=ids.indexOf(b[0]),o=[];if(i0<0||i1<0)return [b];for(let i=Math.min(i0,i1);i<=Math.max(i0,i1);i++)for(let d=Math.min(a[1],b[1]);d<=Math.max(a[1],b[1]);d++)o.push([ids[i],d]);return o;}
 function sfEditRos(fn,label){const ym=SF.ym,stn=SF.stn,k='ros|'+ym+'|'+stn,R=JSON.parse(JSON.stringify(sfRos(ym,stn)));R.a=R.a||{};R.lk=R.lk||{};if(R.st==='F'){sfFlash('sfMsg','확정된 근무표입니다. 고치려면 「확정 풀기」를 누르세요.');return;}
   SF.undo.push({k,prev:JSON.stringify(sfRos(ym,stn))});if(SF.undo.length>60)SF.undo.shift();fn(R);sfPut(k,R);sfRenderRos();if(label)sfFlash('sfMsg',label);}
-function sfApply(code){if(!SF.sel.length){sfFlash('sfMsg','먼저 칸을 고르세요(누르기 · 끌기 · Shift+누르기).');return;}let n=0,sk=0;
+function sfApply(code){if(!SF.sel.length){sfFlash('sfMsg','먼저 칸을 선택하세요(누르기 · 끌기 · Shift+누르기).');return;}let n=0,sk=0;
   sfEditRos(R=>{for(const [eid,d] of SF.sel){if(R.lk[eid]&&R.lk[eid][d]){sk++;continue;}const a=R.a[eid]=R.a[eid]||{};if(code)a[d]=code;else delete a[d];n++;}},'');sfFlash('sfMsg',`${n}칸 ${code?code+' 넣음':'지움'}${sk?` · 잠긴 칸 ${sk}개 건너뜀`:''}`);}
 function sfLock(){if(!SF.sel.length)return;sfEditRos(R=>{const all=SF.sel.every(([e,d])=>R.lk[e]&&R.lk[e][d]);for(const [eid,d] of SF.sel){const l=R.lk[eid]=R.lk[eid]||{};if(all)delete l[d];else l[d]=1;}},'잠금을 바꿨습니다.');}
-function sfSetReq(t){if(!SF.sel.length){sfFlash('sfMsg','먼저 칸을 고르세요.');return;}const ym=SF.ym,by={};for(const [eid,d] of SF.sel)(by[eid]=by[eid]||[]).push(d);
+function sfSetReq(t){if(!SF.sel.length){sfFlash('sfMsg','먼저 칸을 선택하세요.');return;}const ym=SF.ym,by={};for(const [eid,d] of SF.sel)(by[eid]=by[eid]||[]).push(d);
   for(const eid in by){const k='req|'+ym+'|'+eid,r=JSON.parse(JSON.stringify(sfRec(k)||{d:{}}));r.d=r.d||{};for(const d of by[eid]){if(!t)delete r.d[d];else if(t==='S')r.d[d]={t:'S',c:($('sfRqC')||{}).value||''};else r.d[d]={t:t[0],must:t[1]==='1'?1:0};}sfPut(k,r);}
-  sfRenderRos();sfFlash('sfMsg',t?'요청을 넣었습니다.':'요청을 지웠습니다.');}
+  sfRenderRos();sfFlash('sfMsg',t?'요청을 넣었습니다.':'요청을 삭제했습니다.');}
 function sfCopyPrev(){const ym=SF.ym,pv=sfAddYm(ym,-1),Rp=sfRos(pv,SF.stn),n0=dnum(ym+'-01'),p0=dnum(pv+'-01'),Np=sfDays(pv),N=sfDays(ym);if(!Rp.a||!Object.keys(Rp.a).length){sfFlash('sfMsg','지난달 근무표가 없습니다.');return;}
   // 같은 요일로 맞춤: 이번 달 d일 ← 지난달에서 4주(28일) 또는 5주 앞 같은 요일
   let n=0;sfEditRos(R=>{for(const e of sfEmps(SF.stn,SF.dept)){const src=Rp.a[e.id]||{},a=R.a[e.id]=R.a[e.id]||{},lk=R.lk[e.id]||{};for(let d=1;d<=N;d++){if(a[d]||lk[d])continue;let sd=n0+d-1-28;if(sd-p0+1>Np)sd-=7;while(sd>=p0+Np)sd-=7;const c=src[sd-p0+1];if(sd>=p0&&c){a[d]=c;n++;}}}},'');sfFlash('sfMsg',`지난달 같은 요일 근무를 빈칸 ${n}개에 복사했습니다.`);}
-function sfRepeatWeek(){if(!SF.sel.length){sfFlash('sfMsg','반복할 칸(한 주 이하)을 고르세요.');return;}const ds=SF.sel.map(x=>x[1]),d0=Math.min(...ds),d1=Math.max(...ds),len=d1-d0+1,N=sfDays(SF.ym);if(len>7){sfFlash('sfMsg','반복할 칸은 7일 이하로 고르세요.');return;}
+function sfRepeatWeek(){if(!SF.sel.length){sfFlash('sfMsg','반복할 칸(한 주 이하)을 선택하세요.');return;}const ds=SF.sel.map(x=>x[1]),d0=Math.min(...ds),d1=Math.max(...ds),len=d1-d0+1,N=sfDays(SF.ym);if(len>7){sfFlash('sfMsg','반복할 칸은 7일 이하로 고르세요.');return;}
   const ids=[...new Set(SF.sel.map(x=>x[0]))];let n=0;sfEditRos(R=>{for(const eid of ids){const a=R.a[eid]=R.a[eid]||{},lk=R.lk[eid]||{};for(let d=d1+1;d<=N;d++){if(lk[d])continue;const c=a[d0+((d-d0)%7)];if((d-d0)%7>=len)continue;if(c){a[d]=c;n++;}else delete a[d];}}},'');sfFlash('sfMsg',`고른 주를 이달 끝까지 반복했습니다(${n}칸).`);}
 async function sfFixToggle(){const ym=SF.ym,stn=SF.stn,k='ros|'+ym+'|'+stn,R=JSON.parse(JSON.stringify(sfRos(ym,stn)));
   if(R.st==='F'){R.st='D';delete R.fixAt;delete R.fixBy;sfPut(k,R);try{audLog('근무표 확정 풀기',stn+' '+ym);}catch(e){}sfRenderRos();return;}
@@ -401,7 +401,7 @@ async function sfSampleClear(){const stn=SF.stn,E=sfAll('emp|').filter(e=>e.stn=
   dirty();SF.sel=[];SF.undo=[];
   const sp=sfAll('pat|').filter(p=>p.smp||SF_PAT0.some(a=>a[0]===p.c&&a[1]===p.n&&a[4]===p.s&&a[5]===p.e));
   if(sp.length&&!sfAll('emp|').some(e=>sfIsSmp(e))&&(await ask(`예시 근무 패턴 ${sp.length}개(E1 · D1 · 휴 등)도 지울까요?\n「취소」를 누르면 패턴은 남겨 두고 회사 근무 패턴으로 고쳐 쓸 수 있습니다.`))){for(const p of sp)planSave('sft','pat|'+p.c,Object.assign({},p,{del:1}));dirty();}
-  try{audLog('근무표 예시 자료 삭제',stn);}catch(e){}sfRender();sfFlash('sfMsg','예시 자료를 지웠습니다.');}
+  try{audLog('근무표 예시 자료 삭제',stn);}catch(e){}sfRender();sfFlash('sfMsg','예시 자료를 삭제했습니다.');}
 async function sfClearMonth(){const ym=SF.ym,stn=SF.stn,R=sfRos(ym,stn);if(R.st==='F'){sfFlash('sfMsg','확정된 근무표입니다. 「확정 풀기」 뒤에 비우세요.');return;}
   const emps=sfEmps(stn,SF.dept);if(!(await ask(`${ym} ${stn}${SF.dept?' '+SF.dept:''} 근무표의 칸을 모두 비울까요?\n잠근 칸과 요청은 남깁니다. 「되돌리기」로 되돌릴 수 있습니다.`)))return;
   let n=0;sfEditRos(R=>{for(const e of emps){const a=R.a[e.id]||{},lk=R.lk[e.id]||{};for(const d in a){if(lk[d])continue;delete a[d];n++;}}},'');sfFlash('sfMsg',`${n}칸을 비웠습니다.`);}

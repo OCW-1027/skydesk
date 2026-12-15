@@ -390,7 +390,7 @@ function msupRawCsv(){const W=msupWin(),cur=new Set(W.cur),R=msupRecs().filter(r
   msupDl(`공급동향_원자료_${W.cur[0]}_${W.cur[W.cur.length-1]}.csv`,[['날짜','항공사','항공사 이름','구분','한국 공항','상대 공항','노선','자료 쪽','지역','운항','결항','공급석(추정)','좌석 근거','기종(편수)']].concat(R.map(r=>[r.d,r.al,msupAlN(r.al),MKGN[r.g]||'',r.ap,r.oth,r.key,r.io==='D'?'출발':'도착',r.reg,r.f,r.c,Math.round(r.s),r.e,Object.keys(r.t).map(t=>t+' '+r.t[t]).join(' / ')])));}
 /* ── 항공포털 「일자별 통계 → 노선」 → 노선 · 항공사별 탑승률 = 탑승객 ÷ 실측 공급석 ──
    항공포털은 최근 7일을 뺀 날짜의 한국 공항 × 상대 공항 × 항공사별 운항 · 여객(유임+환승, 잠정치)을 줌(날짜 하루씩도 조회 가능).
-   「항공포털 한 번에 받기」(즐겨찾기 단추)를 항공포털 화면에서 누르면 15개 공항 × 국제 · 국내 × 날짜별로 받아 CSV 하나로 내려받음 → 여기서 가져오기.
+   「항공포털 일괄 다운로드」(즐겨찾기 단추)를 항공포털 화면에서 누르면 15개 공항 × 국제 · 국내 × 날짜별로 받아 CSV 하나로 내려받음 → 여기서 가져오기.
    저장 줄: [시작일, 끝 날, 노선 키, 항공사(ICAO, 없으면 ''), 탑승객, 운항] */
 const DPX={list:null,sel:0,raw:null,prev:null,open:null};
 const DPX_AP=['RKSI','RKSS','RKTU','RKNY','RKJK','RKNW','RKPK','RKPC','RKTN','RKJJ','RKJY','RKPU','RKTH','RKPS','RKJB'];
@@ -456,7 +456,7 @@ function dpxCalc(imp){const own=msupIc(msupOwn()),R=msupRecs(),idx={};for(const 
   return rows.sort((a,b)=>b.pax-a.pax);}
 const dpxAlN=ic=>{const a=MKAL[ic];if(a)return a[0];const c=dpxAl2(ic);return c?msupAlN(c)||ic:ic;};
 function dpxCard(){const L=DPX.list||[],[r0,r1]=dpxRange();
-  const how=`항공포털(airportal.go.kr) 화면에서 「항공포털 한 번에 받기」 단추(즐겨찾기)를 누르면 15개 공항 × 국제 · 국내 × 날짜별 <b>노선 · 항공사별 여객</b>을 CSV 하나로 받습니다(지난주면 1분 안팎) → 「가져오기」. 최근 7일은 항공포털에서 조회되지 않으므로 매주 월요일에 지난주(${r0.slice(5)}~${r1.slice(5)}처럼)를 받습니다.`;
+  const how=`항공포털(airportal.go.kr) 화면에서 「항공포털 일괄 다운로드」 단추(즐겨찾기)를 누르면 15개 공항 × 국제 · 국내 × 날짜별 <b>노선 · 항공사별 여객</b>을 CSV 하나로 받습니다(지난주면 1분 안팎) → 「가져오기」. 최근 7일은 항공포털에서 조회되지 않으므로 매주 월요일에 지난주(${r0.slice(5)}~${r1.slice(5)}처럼)를 받습니다.`;
   if(!L.length)return `<div class="card mkwide spdpx"><h3>노선 · 항공사별 탑승률 — 항공포털 실적 ÷ 실측 공급석</h3><p class="msg">${how}</p><p class="msg">항공포털 「항공통계 → 일자별 통계 → 노선」은 한국 공항 × 상대 공항 × <b>항공사</b>별 운항 · 여객(유임+환승, 잠정치)을 날짜별로 줍니다. 이 여객을 같은 날짜의 실측 공급석(실제 운항 편 · 기종 · 기번)으로 나누면 <b>자사 · 경쟁사 각각의 탑승률</b>이 사람이 묻지 않아도 매주 계산됩니다.</p><div class="fields"><button class="btn pri sm" id="dpxOpen">항공포털 실적 가져오기 · 받기 단추</button></div></div>`;
   const imp=L[Math.min(DPX.sel,L.length-1)],R=dpxCalc(imp),T=R.reduce((t,r)=>{t.p+=r.pm;t.s+=r.sl;return t;},{p:0,s:0}),mine=R.filter(r=>r.own),cov=R.length?Math.round(R.reduce((t,r)=>t+r.cov,0)/Math.max(1,R.reduce((t,r)=>t+r.tot,0))*100):0;DPX.rows=R;
   const f=v=>isFinite(v)?v.toFixed(1)+'%':'–',q=(DPX.q||'').toUpperCase(),V=R.filter(r=>(!DPX.mine||r.own)&&(!q||(r.key+' '+r.als.map(a=>a.al).join(' ')).toUpperCase().includes(q)));
@@ -473,10 +473,10 @@ function dpxDlg(){let g=$('dpxDlg');if(!g){g=document.createElement('div');g.cla
   DPX.raw=null;DPX.prev=null;g.hidden=false;dpxDraw();}
 function dpxDraw(){const box=document.querySelector('#dpxDlg .gbox');if(!box)return;const L=DPX.list||[],[r0,r1]=dpxRange(),P=DPX.prev,code=dpxGrabCode();
   box.innerHTML=`<div class="ghead"><b>항공포털 실적 가져오기</b><button class="btn sm" id="dpxX">닫기</button></div>
-  <h4 class="mkh4">① 처음 한 번 — 「항공포털 한 번에 받기」 단추 만들기</h4>
+  <h4 class="mkh4">① 처음 한 번 — 「항공포털 일괄 다운로드」 단추 만들기</h4>
   <p class="msg">아래 단추를 브라우저 <b>즐겨찾기(북마크) 줄로 끌어다 놓습니다</b>. 끌어 놓기가 안 되면 「코드 복사」 후 항공포털 화면에서 F12 → Console에 붙여 넣고 Enter.</p>
-  <div class="fields"><a class="btn pri sm dpxbm" id="dpxBm" href="#">✈ 항공포털 한 번에 받기</a><button class="btn sm" id="dpxCopy">코드 복사</button><a class="btn sm" href="https://www.airportal.go.kr/stats/transport/dailyRoute.do" target="_blank" rel="noopener">항공포털 일자별 통계(노선) 열기 ↗</a></div>
-  <h4 class="mkh4">② 매주 — 항공포털 화면에서 단추를 누르고 파일 넣기</h4>
+  <div class="fields"><a class="btn pri sm dpxbm" id="dpxBm" href="#">✈ 항공포털 일괄 다운로드</a><button class="btn sm" id="dpxCopy">코드 복사</button><a class="btn sm" href="https://www.airportal.go.kr/stats/transport/dailyRoute.do" target="_blank" rel="noopener">항공포털 일자별 통계(노선) 열기 ↗</a></div>
+  <h4 class="mkh4">② 매주 — 항공포털 화면에서 단추를 누르고 파일 불러오기</h4>
   <p class="msg">항공포털(어느 화면이든)에서 단추를 누르면 기간을 묻습니다(기본 = 조회 가능한 지난주 ${r0} ~ ${r1}). 15개 공항 × 국제 · 국내 × 날짜별로 받아 <b>airportal_daily_…csv</b> 한 파일로 내려받습니다. 그 파일을 아래에 넣습니다. 항공포털에서 직접 내려받은 「일자별 통계」 엑셀도 넣을 수 있습니다(날짜 열이 없으면 기간 입력).</p>
   <div class="fields"><label class="fld"><span>기간 시작(엑셀용)</span><input type="date" id="dpxF" value="${r0}"></label><label class="fld"><span>끝 날</span><input type="date" id="dpxT" value="${r1}"></label><label class="fld"><span>파일(csv · xlsx)</span><input type="file" id="dpxFile" accept=".csv,.xlsx,.txt"></label><button class="btn sm" id="dpxRead">읽기</button></div>
   <div class="fields"><label class="fld fgrow"><span>또는 표를 복사해 붙여 넣기</span><textarea id="dpxTxt" rows="2"></textarea></label></div>

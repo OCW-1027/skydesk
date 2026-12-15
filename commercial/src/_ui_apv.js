@@ -4,7 +4,7 @@
 const AP={box:'todo',docs:null,forms:null,seq:0};
 const APST={run:['진행 중','run'],done:['승인 완료','done'],rej:['반려','rej'],wd:['회수','wd']};
 const APBOX=[['todo','결재할 문서'],['mine','내가 올린 문서'],['done','처리한 문서'],['ref','참조']];
-const APKIND={apv:'결재',agr:'합의',ref:'참조'},APFT={text:'한 줄 글',area:'여러 줄 글',date:'날짜',num:'숫자',sel:'고르기'};
+const APKIND={apv:'결재',agr:'합의',ref:'참조'},APFT={text:'한 줄 글',area:'여러 줄 글',date:'날짜',num:'숫자',sel:'선택형'};
 const apvTodo=()=>GS.on&&GS.apv?GS.apv.todo||0:0;
 const apvU=id=>GS.users.find(x=>x.id===id)||(GS.me&&GS.me.id===id?GS.me:null);
 const apvNm=id=>{const p=apvU(id);return p?p.nm:'(없는 사용자)';};
@@ -103,7 +103,7 @@ const apvNewSpec=s=>!!s&&((s.fields||[]).some(f=>f.type==='rich'||f.type==='tabl
 async function apvAdmForms(box){const r=await gApi('GET','admin/forms');if(!r.ok){box.innerHTML=`<p class="msg">${esc(r.err||'불러오지 못했습니다.')}</p>`;return;}
   box.innerHTML=`<p class="msg">결재 문서의 입력 칸과 결재선 규칙을 설정합니다. 결재선은 조직도의 부서장 → 본부장 순서로 자동으로 만들어집니다(본부장 = 본부 이름과 같은 부서의 부서장). 이미 올라간 문서는 바뀌지 않습니다.</p><table class="mgorg"><tr><th>양식</th><th>입력 칸</th><th>결재 단계</th><th>합의 부서</th><th>전결</th><th></th></tr>${r.forms.map(f=>{const s=f.spec||{};return `<tr><td class="c">${esc(f.nm)}</td><td class="c">${(s.fields||[]).length}개</td><td class="c">${s.depth||1}단계${s.edit?' · 기안자 수정 가능':''}</td><td class="c">${esc((s.agr||[]).join(', ')||'–')}</td><td class="c">${s.jeon?(Array.isArray(s.jeon.tiers)?`금액 구간 ${s.jeon.tiers.length}개`:esc(apvNumFmt(s.jeon.max))+' 이하'):'–'}</td><td class="c">${apvNewSpec(s)?'<span class="msg">새 양식</span>':`<button class="btn sm" data-fe="${esc(f.id)}">수정</button>`} <button class="btn sm" data-fd="${esc(f.id)}">삭제</button></td></tr>`;}).join('')}</table><div class="mgdf"><button class="btn" id="apfNew">＋ 새 양식</button></div>`;
   box.querySelectorAll('[data-fe]').forEach(b=>b.addEventListener('click',()=>apvFormDlg(r.forms.find(f=>f.id===b.dataset.fe))));
-  box.querySelectorAll('[data-fd]').forEach(b=>b.addEventListener('click',async()=>{const f=r.forms.find(x=>x.id===b.dataset.fd);if(!await ask(`「${f.nm}」 양식을 지울까요? 이미 올라간 문서는 그대로 남습니다.`))return;const r2=await gApi('POST',`admin/forms/${gE(f.id)}/del`);noticeMsg(r2.ok?'양식을 지웠습니다.':(r2.err||'지우지 못했습니다.'),!r2.ok);apvAdmForms(box);}));
+  box.querySelectorAll('[data-fd]').forEach(b=>b.addEventListener('click',async()=>{const f=r.forms.find(x=>x.id===b.dataset.fd);if(!await ask(`「${f.nm}」 양식을 지울까요? 이미 올라간 문서는 그대로 남습니다.`))return;const r2=await gApi('POST',`admin/forms/${gE(f.id)}/del`);noticeMsg(r2.ok?'양식을 삭제했습니다.':(r2.err||'지우지 못했습니다.'),!r2.ok);apvAdmForms(box);}));
   box.querySelector("#apfNew").addEventListener('click',()=>apvFormDlg(null));}
 function apvFormDlg(f){const s=f?JSON.parse(JSON.stringify(f.spec||{})):{fields:[{k:'f1',label:'',type:'text',req:1}],depth:1,agr:[],agr_block:1,edit:1};let F=(s.fields||[]).map(x=>Object.assign({},x));
   const key=()=>{let n=1;while(F.some(x=>x.k==='f'+n))n++;return 'f'+n;};

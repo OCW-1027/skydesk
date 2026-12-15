@@ -186,6 +186,8 @@ ck(todoN === 1 && st === 200 && row(xk1).uid === K2.id && n1(`SELECT COUNT(*) n 
     const Z4 = await mkPair(flt('Z-804', 2, 6, 12)); await d(Z4, K2, 'CAP'); await call(CS, 'POST', 'crew/publish', { from: at(1, 0), to: at(3, 0) }); const L4 = JSON.parse(pair(Z4).legs);
     const [w3] = await call(CS, 'POST', `crew/pairs/${Z4}/actual`, { as: at(2, 6), ae: at(2, 12), legs: L4.map(l => ({ adep: l.dep, aarr: l.arr })) });   // 앞날 근무
     const [w4, j4] = await call(CS, 'POST', `crew/pairs/${Z3}/actual`, Object.assign({}, base, { legs: L3.map(l => ({ adep: l.dep, aarr: l.arr })) }));
+    const [w5] = await call(CS, 'POST', `crew/pairs/${Z3}/actual`, Object.assign({}, base, { ae: Date.now() + 5 * 60e3, legs: L3.map(l => ({ adep: l.dep, aarr: l.arr })) }));   // W528-01: 5분 뒤 퇴근
+    ck(w5 === 400, 'W528-01 실적: 지금 이후(5분 뒤) 퇴근 시각은 400', [w5]);
     ck(w1 === 400 && w2 === 400 && w3 === 400 && w4 === 200 && j4.n === 1, 'W526-02 실적: 구간 겹침 · 근무 밖 블록 · 출근 6시간 전보다 이른 입력 400, 맞는 값 200', [w1, w2, w3, w4]); }
   const [se] = await call(CS, 'POST', 'crew/unassign', { id: z1 }), [sf] = await call(CS, 'POST', `crew/pairs/${Z1}/del`, { all: 1 }); ck(se === 409 && sf === 409, '끝난 근무는 풀거나 묶음을 취소할 수 없음', [se, sf]);
   const Z2 = await mkPair(flt('Z-802', 22, 6, 12)), z3 = await d(Z2, K1, 'CAP'), z4 = await d(Z2, C1, 'CC'); await call(CB, 'POST', 'crew/publish', { from: at(21, 0), to: at(23, 0) }); const nk = notes(C1).length;

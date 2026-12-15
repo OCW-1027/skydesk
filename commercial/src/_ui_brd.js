@@ -59,7 +59,7 @@ async function bdReads(){const p=BD.post.post,r=await gApi('GET',`brd/posts/${gE
   msgDlg(tx('bd.reads'),`<div class="bdrd" data-free="1"><div><h4>${tx('bd.readN',r.read.length)}</h4><ul>${r.read.map(x=>li(x.uid,x.t)).join('')}</ul></div><div><h4>${tx('bd.unreadN',r.unread.length)}</h4><ul>${r.unread.map(id=>li(id,0)).join('')}</ul></div></div><div class="ctdlgb"><button class="btn pri" data-bdd="x">닫기</button></div>`,
     el=>{el.querySelector('[data-bdd="x"]').onclick=()=>msgDlgX();});}
 /* ── 작성 · 수정 ── */
-function bdEdit(D){const b=bdB(BD.sel),W=(BD.boards||[]).filter(x=>x.can.write);if(!D&&!W.length)return;const p=D?D.post:null;
+function bdEdit(D){try{gwFcfg(1);}catch(x){}const b=bdB(BD.sel),W=(BD.boards||[]).filter(x=>x.can.write);if(!D&&!W.length)return;const p=D?D.post:null;
   BD.ed={id:p?p.id:'',u:p?p.u:0,board:p?p.board:(b&&b.can.write?b.id:W[0].id),ttl:p?p.ttl:'',body:p?p.body:null,pin:p?!!p.pin:false,pu:p?p.pinUntil:'',imp:p?!!p.imp:false,pub:p&&p.sched?p.pub:0,lockPub:!!(p&&!p.sched),endD:p?p.endD||'':'',pop:p?!!p.pop:false,files:D?D.files.slice():[],nf:[]};BD.view='edit';bdDraw();}
 function bdEdKeep(){const E=BD.ed;if(!E||!$('bdEt'))return;E.ttl=$('bdEt').value.trim();E.pin=!!($('bdEp')||{}).checked;E.pu=($('bdEu')||{}).value||'';E.imp=!!($('bdEi')||{}).checked;E.pop=!!($('bdEo')||{}).checked;E.endD=($('bdEd')||{}).value||'';const pv=($('bdEs')||{}).value;if($('bdEs'))E.pub=pv?new Date(pv).getTime()||0:0;const ed=document.querySelector('#bdMain .sedarea');if(ed)E.body=sedBlocks(ed);}
 function bdEdDraw(){const el=$('bdMain'),E=BD.ed,b=bdB(E.board)||{can:{}};BD.barK='';$('bdTtl').textContent=E.id?tx('bd.edit'):tx('bd.new');$('bdBar').innerHTML=`<button class="btn" data-bd="cancel">${tx('bd.list')}</button>`;

@@ -104,7 +104,7 @@ function ctPrint(){const D=CT.doc;if(!D)return;const d=D.doc;let p=$('ctPrn');if
     <h2>${tx('ct.f.body')}</h2><div class="wkrich">${wkRich(d.body)}</div><p class="ctpf">SkyDesk Works · ${ctT(Date.now())} 출력</p>`;
   document.body.classList.add('ctprinting');const off=()=>{document.body.classList.remove('ctprinting');removeEventListener('afterprint',off);};addEventListener('afterprint',off);try{window.print();}catch(e){}setTimeout(off,1500);}
 /* ── 등록 · 수정 화면 ── */
-function ctEdit(D){const d=D?D.doc:null;CT.ed={id:d?d.id:'',rev:d?d.rev:0,ttl:d?d.ttl:'',kind:d?d.kind:tx('ct.ki.svc'),party:d?d.party:'',amt:d?d.amt:'',ccy:d?d.ccy:'KRW',sd:d?d.sd:'',ed:d?d.ed:'',auto:d?!!d.auto:false,notice:d?d.notice||0:0,
+function ctEdit(D){try{gwFcfg(1);}catch(x){}const d=D?D.doc:null;CT.ed={id:d?d.id:'',rev:d?d.rev:0,ttl:d?d.ttl:'',kind:d?d.kind:tx('ct.ki.svc'),party:d?d.party:'',amt:d?d.amt:'',ccy:d?d.ccy:'KRW',sd:d?d.sd:'',ed:d?d.ed:'',auto:d?!!d.auto:false,notice:d?d.notice||0:0,
   body:d?d.body:null,steps:D?D.steps.map(s=>({kind:s.kind,uid:s.uid})):[],cc:D?D.cc.slice():[],files:D?D.files.slice():[],nf:[]};CT.view='edit';ctSide();ctDraw();}
 function ctEdKeep(){const E=CT.ed,v=id=>{const x=$(id);return x?x.value:'';};if(!$('ctEt'))return;E.ttl=v('ctEt').trim();E.party=v('ctEp').trim();E.amt=v('ctEa').replace(/[,\s]/g,'');E.sd=v('ctEs');E.ed=v('ctEe');E.notice=parseInt(v('ctEn'),10)||0;E.auto=!!($('ctEau')||{}).checked;
   const ed=document.querySelector('#ctMain .sedarea');if(ed)E.body=sedBlocks(ed);}

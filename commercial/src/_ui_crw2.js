@@ -163,7 +163,7 @@ async function cwAlFix(id){const a=(CW.al||[]).find(x=>x.id===id);if(!a)return;c
   const P=(g.rows||[]).find(x=>x.id===I.pair&&x.st==='open');if(!P){noticeMsg('페어링을 찾지 못했습니다. 이미 취소되었으면 「처리 완료」를 눌러 주세요.',1);return;}
   const L=(P.legs||[]).map(l=>Object.assign({},l)),n=(P.crew||[]).filter(c=>c.st!=='cancel').length,pubN=(P.crew||[]).filter(c=>c.st==='pub').length,done=(how,x)=>gApi('POST',`crew/alerts/${encodeURIComponent(x||id)}`,{how});
   if(a.kind==='cnl'){const C=new Map((cwBcLegs(P.s-cwDy,P.e+cwDy)||[]).map(l=>[l.k,l])),op=L.filter(l=>!l.dh),left=op.filter(l=>l.k&&C.has(l.k)&&!C.get(l.k).cnl);
-    if(left.length){noticeMsg(`${P.code}에 운항하는 구간(${left.map(l=>l.fl).join(' · ')})이 남아 있어 자동으로 반영할 수 없습니다. 「페어링 열기」에서 구간을 고쳐 주세요.`,1);return;}
+    if(left.length){noticeMsg(`${P.code}에 운항하는 구간(${left.map(l=>l.fl).join(' · ')})이 남아 있어 자동으로 반영할 수 없습니다. 「페어링 열기」에서 구간을 수정해 주세요.`,1);return;}
     if(!await ask(`${P.code} 페어링(${op.map(l=>l.fl).join(' · ')})을 취소하시겠습니까?${n?`\n배정된 승무원 ${n}명의 근무도 함께 취소됩니다.${pubN?` 확정된 ${pubN}명에게는 취소 알림이 갑니다.`:''}`:''}`))return;
     const r=await gApi('POST',`crew/pairs/${P.id}/del`,{all:1});if(!r.ok){noticeMsg(r.err||'취소하지 못했습니다.',1);return;}const how=`페어링 ${P.code} 취소 · 배정 ${r.n||0}명 취소`;for(const x of (CW.al||[]).filter(x=>x.info&&x.info.pair===P.id))await gApi('POST',`crew/alerts/${encodeURIComponent(x.id)}`,{how});   /* 같은 페어링의 다른 알림(왕복 반대편 결항 · 시각)도 함께 닫음 */noticeMsg(`${P.code} 페어링을 취소했습니다.`);cwLoad();return;}
   const b={rev:P.rev,code:P.code,rot:P.rot,kind:P.kind,s:P.s,e:P.e,legs:L,comp:P.comp,restCls:P.restCls,ccExtra:P.ccExtra,acType:P.acType,base:P.base,need:P.need,note:P.note};let q='';
@@ -354,7 +354,7 @@ function cwActHtml(p){if(p.kind!=='flt'||p.st!=='open'||!(p.crew||[]).some(c=>c.
 async function cwActLoad(pid){const r=await gApi('GET',`crew/pairs/${encodeURIComponent(pid)}/actual`);if(!r.ok){noticeMsg(r.err||'실적을 불러오지 못했습니다.',1);return;}CW.act=Object.assign({pid},r);if(CW.view==='pd')cwDraw();}
 async function cwActSave(){const p=(CW.pairs||[]).find(x=>x.id===CW.sel),m=$('cwAm');if(!p)return;const g=k=>cwDtp((document.querySelector(`#cwMain [data-at="${k}"]`)||{}).value),as=g('as'),ae=g('ae'),L=p.legs||[];
   const legs=L.map((l,i)=>({adep:g('o'+i),aarr:g('i'+i)}));let bad='';
-  if(![as,ae].concat(legs.flatMap(x=>[x.adep,x.aarr])).every(Number.isFinite))bad='모든 시각을 입력해 주세요.';else if(ae<=as)bad='퇴근은 출근보다 뒤여야 합니다.';else if(legs.some(x=>x.aarr<=x.adep))bad='블록 인은 블록 아웃보다 뒤여야 합니다.';else if(legs.some((x,i)=>i&&x.adep<legs[i-1].aarr))bad='다음 구간 블록 아웃이 앞 구간 블록 인보다 빠릅니다.';else if(legs.length&&(legs[0].adep<as||legs[legs.length-1].aarr>ae))bad='블록 시각은 출근과 퇴근 사이여야 합니다.';else if(ae>cwNow()+6e4)bad='퇴근 시각이 지금보다 뒤입니다. 운항이 끝난 뒤 입력해 주세요.';
+  if(![as,ae].concat(legs.flatMap(x=>[x.adep,x.aarr])).every(Number.isFinite))bad='모든 시각을 입력해 주세요.';else if(ae<=as)bad='퇴근은 출근보다 뒤여야 합니다.';else if(legs.some(x=>x.aarr<=x.adep))bad='블록 인은 블록 아웃보다 뒤여야 합니다.';else if(legs.some((x,i)=>i&&x.adep<legs[i-1].aarr))bad='다음 구간 블록 아웃이 앞 구간 블록 인보다 빠릅니다.';else if(legs.length&&(legs[0].adep<as||legs[legs.length-1].aarr>ae))bad='블록 시각은 출근과 퇴근 사이여야 합니다.';else if(ae>cwNow())bad='퇴근 시각이 지금보다 뒤입니다. 운항이 끝난 뒤 입력해 주세요.';
   if(bad){m.textContent=bad;return;}const r=await gApi('POST',`crew/pairs/${encodeURIComponent(p.id)}/actual`,{as,ae,legs});if(!r.ok){m.textContent=r.err||'저장하지 못했습니다.';return;}
   noticeMsg(`실적을 저장했습니다 — ${r.n}명 운항 완료`);await cwActLoad(p.id);cwLoad();}
 /* ── 3.58.0 페어링 수정: 번호 · 기종 · 출근 · 퇴근 · 구간 편명/시각 · 자리 수. 배정된 사람은 서버가 바뀐 시각으로 규정 · 겹침 · 자격을 다시 점검(넘기면 관리 권한 + 사유) ── */
@@ -374,4 +374,4 @@ async function cwPedSave(force){const p=(CW.pairs||[]).find(x=>x.id===CW.sel),m=
   const cc=(need.CAP||0)!==(p.need.CAP||0)||(need.FO||0)!==(p.need.FO||0);
   const r=await gApi('POST',`crew/pairs/${encodeURIComponent(p.id)}`,Object.assign({code:(g('code')||'').trim().toUpperCase(),kind:p.kind,s,e,legs:L,comp:cc?'':p.comp,restCls:p.restCls,ccExtra:p.ccExtra,acType:(g('ac')||'').trim().toUpperCase(),base:p.base,need,rot:p.rot,note:p.note,rev:p.rev},force?{force:1,why}:{}));
   if(!r.ok){if(r.bad){CW.ped.bad=r.bad;cwDraw();const m2=$('cwPeM');if(m2)m2.textContent=r.err||'';return;}m.textContent=r.err||'저장하지 못했습니다.';return;}
-  CW.ped=null;noticeMsg('페어링을 고쳤습니다.');cwLoad();}
+  CW.ped=null;noticeMsg('페어링을 수정했습니다.');cwLoad();}

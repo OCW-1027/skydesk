@@ -281,7 +281,7 @@ function orgSplitAmt(x,rs){const tot=Math.round(+x||0),sg=tot<0?-1:1,ab=Math.abs
   for(let j=ord.length-1;rem<0&&j>=0;j--)if(out[ord[j][1]]>0){out[ord[j][1]]--;rem++;}return out.map(v=>sg*v);}
 function orgReApply(){if(!cfgAdm())return;const T=orgTree(),u=$('orgReU').value,o=T.by[u],k=$('orgReK').value,M=$('orgReM').value,msg=t=>{$('orgReMsg').textContent=t;};if(!o||!M){msg('대상 조직과 적용 시작 월을 고르세요.');return;}
   if(o.fr&&M<=o.fr){msg('적용 시작 월은 대상 조직의 시작 월보다 뒤여야 합니다.');return;}const to=mgYm(+M.slice(0,4),+M.slice(5,7)-1);
-  let nx=[];if(k==='m'){const v=document.querySelector('.orgReS[data-i="0"]').value;if(!v){msg('이어받는 조직을 고르세요.');return;}nx=[{id:v,r:1}];}
+  let nx=[];if(k==='m'){const v=document.querySelector('.orgReS[data-i="0"]').value;if(!v){msg('업무를 이어받을 조직을 선택하세요.');return;}nx=[{id:v,r:1}];}
   if(k==='s'){const R=[...document.querySelectorAll('.orgReS')].map(s=>({id:s.value,r:+(document.querySelector(`.orgReR[data-i="${s.dataset.i}"]`).value||0)})).filter(x=>x.id&&x.r>0);
     if(R.length<2){msg('분할은 이어받는 조직을 둘 이상 고르고 비율을 넣으세요.');return;}if(new Set(R.map(x=>x.id)).size!==R.length){msg('같은 조직을 두 번 골랐습니다.');return;}const s=R.reduce((a,b)=>a+b.r,0);if(Math.abs(s-100)>0.01+1e-9){msg(`비율 합계가 ${+s.toFixed(4)}%입니다. 100%가 되게 맞춰 주세요.`);return;}nx=R.map(x=>({id:x.id,r:x.r/s}));}   // 3.30.5(S7-01): 허용 ±0.01%p(경계 포함) 안이면 합으로 나눠 저장 — 이어받기 비율의 합은 항상 1
   const bad=new Set(orgDesc(u,T));if(nx.some(x=>bad.has(x.id)||!orgOn(T.by[x.id],M))){msg('이어받는 조직은 대상 조직의 하위가 아니고, 적용 시작 월에 운영 중이어야 합니다.');return;}

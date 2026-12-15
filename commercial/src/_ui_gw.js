@@ -154,4 +154,4 @@ async function gwDown(id){const m=await gApi('GET',`gw/files/${encodeURIComponen
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="/api/g/gw/files/"]');if(!a||e.ctrlKey||e.metaKey)return;const id=decodeURIComponent((a.getAttribute('href').split('/')[5]||'').split('?')[0]);if(!id)return;e.preventDefault();gwDown(id);});
 
 /* W526-05: 회사 첨부 한도(크기 · 개수) — 게시판 · 계약 · 사규 화면 안내와 개수 검사에 씀 */
-let GWF=null,GWFp=null;async function gwFcfg(){if(GWF)return GWF;if(!GWFp)GWFp=gApi('GET','gw/fcfg').then(r=>{GWF=r.ok&&r.file?r.file:{max:1500000,n:10};GWFp=null;return GWF;});return GWFp;}window.__gwF=()=>GWF||{max:1500000,n:10};
+let GWF=null,GWFp=null,GWFt=0;async function gwFcfg(force){if(GWF&&!force&&Date.now()-GWFt<60e3)return GWF;if(!GWFp)GWFp=gApi('GET','gw/fcfg').then(r=>{GWF=r.ok&&r.file?r.file:(GWF||{max:1500000,n:10});GWFt=Date.now();GWFp=null;return GWF;});return GWFp;}   /* W528-02: 1분 지나거나 편집 화면에 들어올 때 다시 읽음 */window.__gwF=()=>GWF||{max:1500000,n:10};
