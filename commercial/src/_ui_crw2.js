@@ -328,3 +328,27 @@ function cwCg(el){$('cwTtl').textContent='확정 후 변경';const lo=CW.cgM,cur
     body=P.filter(([,L])=>(used+=L.length)-L.length<N).map(([,L])=>`<h5 class="cwdh">${esc(L[0].nm)} <small>${esc(L[0].dept||'')} · ${L.length}건</small></h5>${L.map(r=>row(r,0)).join('')}`).join('');}
   else{let last='';body=R.slice(0,N).map(r=>{const d=cwYmd(r.s),hd=d!==last?`<h5 class="cwdh">${cwDay(r.s)}</h5>`:'';last=d;return hd+row(r,1);}).join('');}
   el.innerHTML=`${nav}${head}<div class="wkchips">${gc('d','날짜순')}${gc('p','승무원별')}</div><p class="msg">${R.length.toLocaleString()}건${D.more?' · 3,000건까지만 보여 줍니다':''}</p>${body||'<p class="msg">바뀐 근무가 없습니다.</p>'}${R.length>N?`<p class="msg"><button class="btn sm" data-cw="cgmore">더 보기</button></p>`:''}`;}
+/* ── 3.55.0 실적 시각: 출근 · 구간별 블록 아웃 · 블록 인 · 퇴근 → 실제 비행 · 근무시간(배정자 모두 「운항 완료」) ── */
+const cwDtl=ms=>cwIso(ms).slice(0,16),cwDtp=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||'');return m?Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5])-cwTz():NaN;};
+const cwDiff=(a,p)=>{const d=Math.round((a-p)/6e4);return d?`<small class="${d>0?'cwlate':'cwearly'}">${d>0?'+':''}${d}분</small>`:'';};
+function cwActHtml(p){if(p.kind!=='flt'||p.st!=='open'||!(p.crew||[]).some(c=>c.st==='pub'||c.st==='done'))return '';
+  const A=CW.act&&CW.act.pid===p.id?CW.act:null,L=p.legs||[],can=cwCan('plan')&&CW.back!=='pb',early=p.s>cwNow()+6*3600e3;
+  let h=`<section class="mysec cwacts"><h4>실적 시각 ${A&&A.n?`<small class="cwok">입력됨 · 운항 완료 ${A.n}/${A.m}명</small>`:'<small class="msg">블록 아웃 · 블록 인</small>'}</h4>`;
+  if(!A)return h+`<button class="btn sm" data-cw="actopen">${can?'실적 보기 · 입력':'실적 보기'}</button></section>`;
+  if(A.n){const aft=L.reduce((s,l,i)=>s+(l.dh?0:(A.legs[i]&&A.legs[i].aarr-A.legs[i].adep)||0),0);
+    h+=`<table class="mytbl cwat"><thead><tr><th>편</th><th>블록 아웃</th><th>블록 인</th><th>비행</th></tr></thead><tbody>${L.map((l,i)=>{const x=A.legs[i]||{};return `<tr><td>${esc(l.fl||'')} <small>${esc(l.from)}→${esc(l.to)}</small></td><td>${x.adep?cwHm(x.adep)+cwDiff(x.adep,l.dep):'—'}</td><td>${x.aarr?cwHm(x.aarr)+cwDiff(x.aarr,l.arr):'—'}</td><td>${x.adep&&x.aarr?cwDur(x.aarr-x.adep):'—'}</td></tr>`;}).join('')}</tbody></table>
+      <p class="msg">출근 ${cwHm(A.as)}${cwDiff(A.as,p.s)} · 퇴근 ${cwHm(A.ae)}${cwDiff(A.ae,p.e)} · 실제 비행 ${cwDur(aft)} (계획 ${cwDur(p.ft)}) · 근무 ${cwDur(A.ae-A.as)}</p>`;}
+  else h+=`<p class="msg">아직 실적이 없습니다.</p>`;
+  if(can&&early)h+=`<p class="msg">출근 6시간 전부터 입력할 수 있습니다.</p>`;
+  else if(can){const v=(i,k,pl)=>A.n&&A.legs[i]&&A.legs[i][k]?A.legs[i][k]:pl;
+    h+=`<div class="cwagw"><p class="msg">회사 시각으로 입력합니다. 다음 날로 넘어가면 날짜도 바꿔 주세요.</p><div class="cwag"><label class="rqfld"><span class="rqlb">출근(쇼업)</span><input type="datetime-local" data-at="as" value="${cwDtl(A.n?A.as:p.s)}"></label></div>
+      ${L.map((l,i)=>`<div class="cwag"><span class="cwagl"><b>${esc(l.fl||'')}</b> ${esc(l.from)} → ${esc(l.to)}${l.dh?' (편승)':''}</span><label class="rqfld"><span class="rqlb">블록 아웃</span><input type="datetime-local" data-at="o${i}" value="${cwDtl(v(i,'adep',l.dep))}"></label><label class="rqfld"><span class="rqlb">블록 인</span><input type="datetime-local" data-at="i${i}" value="${cwDtl(v(i,'aarr',l.arr))}"></label></div>`).join('')}
+      <div class="cwag"><label class="rqfld"><span class="rqlb">퇴근</span><input type="datetime-local" data-at="ae" value="${cwDtl(A.n?A.ae:p.e)}"></label></div>
+      <div class="ctacts"><button class="btn pri" data-cw="actsave">${A.n?'실적 고치기':'실적 저장'}</button><button class="btn" data-cw="actplan">계획 시각으로 채우기</button></div><p class="msg apwarn" id="cwAm" role="status"></p></div>`;}
+  return h+'</section>';}
+async function cwActLoad(pid){const r=await gApi('GET',`crew/pairs/${encodeURIComponent(pid)}/actual`);if(!r.ok){noticeMsg(r.err||'실적을 불러오지 못했습니다.',1);return;}CW.act=Object.assign({pid},r);if(CW.view==='pd')cwDraw();}
+async function cwActSave(){const p=(CW.pairs||[]).find(x=>x.id===CW.sel),m=$('cwAm');if(!p)return;const g=k=>cwDtp((document.querySelector(`#cwMain [data-at="${k}"]`)||{}).value),as=g('as'),ae=g('ae'),L=p.legs||[];
+  const legs=L.map((l,i)=>({adep:g('o'+i),aarr:g('i'+i)}));let bad='';
+  if(![as,ae].concat(legs.flatMap(x=>[x.adep,x.aarr])).every(Number.isFinite))bad='모든 시각을 입력해 주세요.';else if(ae<=as)bad='퇴근은 출근보다 뒤여야 합니다.';else if(legs.some(x=>x.aarr<=x.adep))bad='블록 인은 블록 아웃보다 뒤여야 합니다.';else if(legs.some((x,i)=>i&&x.adep<legs[i-1].aarr))bad='다음 구간 블록 아웃이 앞 구간 블록 인보다 빠릅니다.';else if(legs.length&&(legs[0].adep<as||legs[legs.length-1].aarr>ae))bad='블록 시각은 출근과 퇴근 사이여야 합니다.';else if(ae>cwNow()+6e4)bad='퇴근 시각이 지금보다 뒤입니다. 운항이 끝난 뒤 입력해 주세요.';
+  if(bad){m.textContent=bad;return;}const r=await gApi('POST',`crew/pairs/${encodeURIComponent(p.id)}/actual`,{as,ae,legs});if(!r.ok){m.textContent=r.err||'저장하지 못했습니다.';return;}
+  noticeMsg(`실적을 저장했습니다 — ${r.n}명 운항 완료`);await cwActLoad(p.id);cwLoad();}

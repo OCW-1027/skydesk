@@ -3040,3 +3040,11 @@ input.gwq[type=search]:focus{border-color:var(--accent);outline:none;box-shadow:
 .cgp small{color:#64748b}.cgdx{color:#334155;font-size:12px;word-break:keep-all;overflow-wrap:anywhere}
 @media (max-width:700px){.cgtiles{grid-template-columns:repeat(3,minmax(0,1fr))}.cgr{grid-template-columns:78px 1fr;gap:8px}}
 .cgdx .nw{white-space:nowrap}
+/* 3.55.0 실적 시각 */
+.cwacts .cwat td{white-space:nowrap}.cwacts .cwat small{margin-left:4px}.cwlate{color:#b45309}.cwearly{color:#047857}
+.cwagw{margin-top:8px;border-top:1px solid #eef2f7;padding-top:8px}
+.cwag{display:grid;grid-template-columns:repeat(auto-fill,minmax(236px,260px));gap:8px;align-items:end;margin:6px 0}.cwagl{grid-column:1/-1;font-size:13px;color:#334155}
+.cwag input[type=datetime-local]{width:100%;min-width:0;box-sizing:border-box}
+/* 3.55.0 자원 예약: 블록 안 시각 · 제목 · 예약자 이름이 아래에서 잘리지 않게(줄 높이 · 행 높이) */
+.rsgr{min-height:66px}.rsb{line-height:1.25;justify-content:flex-start;padding:4px 6px}.rsb b,.rsb span,.rsb small{line-height:1.25}
+.rsgr{min-height:76px}.rsgc .rsb span{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}

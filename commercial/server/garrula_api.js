@@ -2482,6 +2482,12 @@ async function crewApi(R) {
     if (bad.length) return J({ ok: false, err: '넣지 못한 줄이 있어 아무것도 저장하지 않았습니다.', bad }, 400); const nBc = rows.filter(x => x && x.src === 'bc').length, W = nBc ? await crSpend(db, tz, nBc * CR_WC.pair) : null;   /* W482-06: 바차트 줄만 셈 */ if (W && W.err) return E(W.err, 429);   // W480-09: 바차트 자동 편성(src = bc) 등록은 건수와 상관없이 하루 한도에 셈 · 손으로 하는 등록은 세지 않음
     { const B0 = await crBatch(db, (W ? W.st : []).concat(st, b.more ? [] : [bump(db)])); if (B0.err) return B0.err; } await audit(R, 'cr_pair_new', rows.map(x => str((x || {}).code, 16)).slice(0, 20).join(', ') + (rows.length > 20 ? ` 외 ${rows.length - 20}개` : '')); return J({ ok: true, ids });
   }
+  /* 3.55.0 실적 시각 보기: 운항이 끝난(done) 배정 하나의 출근 · 퇴근 실적과 구간별 블록 아웃 · 인 */
+  if (p[1] === 'pairs' && p[2] && p[3] === 'actual' && m === 'GET') {
+    if (top < 2) return NF(); const r = await db.prepare(`SELECT as_t, ae_t, aft, legs, (SELECT COUNT(*) FROM wk_duties WHERE src='crew' AND ref=? AND st='done') AS n, (SELECT COUNT(*) FROM wk_duties WHERE src='crew' AND ref=? AND st IN ('pub','done')) AS m FROM wk_duties WHERE src='crew' AND ref=? AND st='done' ORDER BY u DESC LIMIT 1`).bind(p[2], p[2], p[2]).first();
+    if (!r) { const c = await db.prepare(`SELECT COUNT(*) AS m FROM wk_duties WHERE src='crew' AND ref=? AND st IN ('pub','done')`).bind(p[2]).first(); return J({ ok: true, n: 0, m: c.m }); }
+    return J({ ok: true, n: r.n, m: r.m, as: r.as_t, ae: r.ae_t, aft: r.aft, legs: jp(r.legs, []).map(l => ({ adep: l.adep || 0, aarr: l.aarr || 0 })) });
+  }
   if (p[1] === 'pairs' && p[2] && m === 'POST') {
     if (top < 3) return NF(); const cur = await db.prepare(`SELECT * FROM cr_pairs WHERE id=?`).bind(p[2]).first(); if (!cur) return NF(); if (cur.st !== 'open') return E('삭제된 페어링입니다.', 409);
     if (b.rev != null && b.rev !== cur.rev) return E(CR_RACE, 409);
