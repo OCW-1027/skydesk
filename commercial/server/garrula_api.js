@@ -305,7 +305,7 @@ async function handle(req, env, ctx) {
   }
   if (p0 === 'org' && path[1] === 'pool' && m === 'GET') {   // 3.51.0: 조직도의 가상 승무원(명부 전용 계정) — 팀 · 파트별 인원, 팀을 펼칠 때 그 팀 사람만(최대 600명)
     const dp = orgNm(str(R.url.searchParams.get('dept'), 40));
-    if (!dp) return J({ ok: true, counts: ((await R.db.prepare(`SELECT dept, part, COUNT(*) AS n FROM users WHERE demo=2 AND del=0 GROUP BY dept, part`).all()).results || []) });
+    if (!dp) { const counts = ((await R.db.prepare(`SELECT dept, part, COUNT(*) AS n FROM users WHERE demo=2 AND del=0 GROUP BY dept, part`).all()).results || []); return J({ ok: true, counts, pl: await orgPlead(R.db, counts) }); }   // 3.67.0: 파트장(지정 · 없으면 선임 자동)
     const rows = ((await R.db.prepare(`SELECT u.id, u.nm, u.ttl, u.part, e.eno, e.base, e.st FROM users u LEFT JOIN hr_emp e ON e.uid=u.id WHERE u.demo=2 AND u.del=0 AND u.dept=? ORDER BY u.part, e.eno LIMIT 601`).bind(dp).all()).results || []);
     return J({ ok: true, more: rows.length > 600 ? 1 : 0, rows: rows.slice(0, 600).map(x => ({ id: x.id, nm: x.nm, ttl: x.ttl || '', part: x.part || '', eno: x.eno || '', base: x.base || '', st: x.st || 'on' })) });
   }
@@ -1900,10 +1900,13 @@ async function hrApi(R) {
   if (p[1] === 'emp' && m === 'GET') {   // 인사 카드: 본인 · 부서장(자기 부서) · hr 2 이상. 볼 수 없으면 없는 사람과 같은 404
     const x = await tgt(R.url.searchParams.get('uid') || u.id); if (!x || !aclCan(G0, u, x.id === u.id ? 1 : 2, x)) return NF();
     const e = await db.prepare(`SELECT * FROM hr_emp WHERE uid=?`).bind(x.id).first() || {}, mv = ((await db.prepare(`SELECT m.*, a.st AS dst FROM hr_moves m LEFT JOIN apv_docs a ON a.id=m.doc AND m.doc<>'' WHERE m.uid=? ORDER BY m.d DESC, m.t DESC LIMIT 200`).bind(x.id).all()).results || []).map(r => Object.assign(hrMv(r), { dst: r.dst || '' }));   // W528-08: 연결된 품의의 상태(재품의 단추)
-    return J({ ok: true, emp: { uid: x.id, nm: x.nm, dept: x.dept || '', hq: x.hq || '', part: x.part || '', ttl: x.ttl || '', stn: x.stn || '', del: x.del ? 1 : 0, eno: e.eno || '', join_d: e.join_d || '', leave_d: e.leave_d || '', end_d: e.end_d || '', etype: e.etype || '', job: e.job || 'gen', grade: e.grade || '', base: e.base || '', st: e.st || 'on' }, moves: mv, can: { edit: aclCan(G0, u, 3, x) ? 1 : 0 } });
+    const PLm = x.part ? (jp(((await db.prepare(`SELECT v FROM settings WHERE k='org_plead'`).first()) || {}).v, {}) || {}) : {};
+    return J({ ok: true, emp: { uid: x.id, nm: x.nm, dept: x.dept || '', hq: x.hq || '', part: x.part || '', pl: x.part && PLm[x.dept + '|' + x.part] === x.id ? 1 : 0, ttl: x.ttl || '', stn: x.stn || '', del: x.del ? 1 : 0, eno: e.eno || '', join_d: e.join_d || '', leave_d: e.leave_d || '', end_d: e.end_d || '', etype: e.etype || '', job: e.job || 'gen', grade: e.grade || '', base: e.base || '', st: e.st || 'on' }, moves: mv, can: { edit: aclCan(G0, u, 3, x) ? 1 : 0 } });
   }
   if (p[1] === 'list' && m === 'GET') {   // 볼 수 있는 사람만 돌려줌(전체를 받아 화면에서 가리지 않음)
     const all = (await db.prepare(`SELECT u.id, u.nm, u.dept, u.hq, u.part, u.ttl, u.stn, e.eno, e.join_d, e.end_d, e.leave_d, e.etype, e.job, e.grade, e.base, e.st FROM users u LEFT JOIN hr_emp e ON e.uid=u.id WHERE u.del=0 AND (u.bot=0 OR u.demo=1) ORDER BY u.dept, u.nm`).all()).results || [];
+    if (R.url.searchParams.get('out') === '1') { const o = (await db.prepare(`SELECT u.id, u.nm, u.dept, u.hq, u.part, u.ttl, e.eno, e.join_d, e.leave_d, e.etype, e.job FROM users u JOIN hr_emp e ON e.uid=u.id WHERE u.del=1 AND e.st='out' AND (u.bot=0 OR u.demo=1) ORDER BY e.leave_d DESC, u.nm LIMIT 3000`).all()).results || [];   /* 3.67.0: 퇴직자 조회(증명 발급 · 이력 확인) */
+      return J({ ok: true, out: 1, rows: o.filter(x => aclCan(G0, u, 2, x)).map(x => ({ uid: x.id, nm: x.nm, dept: x.dept || '', hq: x.hq || '', part: x.part || '', ttl: x.ttl || '', eno: x.eno || '', join_d: x.join_d || '', leave_d: x.leave_d || '', etype: x.etype || '', job: x.job || 'gen', st: 'out' })) }); }
     { const sp = R.url.searchParams, pd = orgNm(str(sp.get('pool'), 40));   // W510-10: 가상 승무원은 부서를 고를 때만 · 그 부서만 · 쪽 단위(600명) · 이름/사번 검색은 서버에서 전체 대상
       if (pd) { const off = Math.max(0, Math.min(1e6, parseInt(sp.get('off'), 10) || 0)), qq = str(sp.get('q'), 40), W2 = `u.del=0 AND u.demo=2 AND u.dept=?${qq ? ` AND (u.nm LIKE ? OR e.eno LIKE ?)` : ''}`, B2 = qq ? [pd, '%' + qq + '%', '%' + qq + '%'] : [pd];
         const rows = ((await db.prepare(`SELECT u.id, u.nm, u.dept, u.hq, u.part, u.ttl, u.stn, e.eno, e.join_d, e.end_d, e.etype, e.job, e.grade, e.base, e.st FROM users u JOIN hr_emp e ON e.uid=u.id WHERE ${W2} ORDER BY u.part, e.eno, u.id LIMIT 600 OFFSET ?`).bind(...B2, off).all()).results) || [], tot = (await db.prepare(`SELECT COUNT(*) AS n FROM users u JOIN hr_emp e ON e.uid=u.id WHERE ${W2}`).bind(...B2).first()).n;
@@ -1911,6 +1914,15 @@ async function hrApi(R) {
     return J({ ok: true, rows: all.filter(x => aclCan(G0, u, x.id === u.id ? 1 : 2, x)).map(x => ({ uid: x.id, nm: x.nm, dept: x.dept || '', hq: x.hq || '', part: x.part || '', ttl: x.ttl || '', stn: x.stn || '', eno: x.eno || '', join_d: x.join_d || '', end_d: x.end_d || '', leave_d: x.leave_d || '', etype: x.etype || '', job: x.job || 'gen', grade: x.grade || '', base: x.base || '', st: x.st || 'on' })) });
   }
   /* 3.61.0 입사 · 퇴직 체크리스트: 회사 기본 항목(설정 — 인사 전사 관리) · 사람마다 완료 표시(hr 3) */
+  if (p[1] === 'plead' && m === 'POST') {   // 3.67.0: 파트장 지정 · 해제(그 사람을 볼 수 있는 인사 3)
+    const x = await db.prepare(`SELECT id, dept, hq, part, del FROM users WHERE id=?`).bind(str(b.uid, 40)).first(); if (!x || x.del || !aclCan(G0, u, 3, x)) return NF(); if (!x.part) return E('파트가 없는 직원은 파트장으로 지정할 수 없습니다.');
+    const row = await db.prepare(`SELECT v FROM settings WHERE k='org_plead'`).first(), PL = jp((row || {}).v, {}) || {}, k = x.dept + '|' + x.part; if (b.on) PL[k] = x.id; else if (PL[k] === x.id) PL[k] = '-'; else return J({ ok: true });
+    await db.batch([db.prepare(`INSERT INTO settings(k, v, u) VALUES('org_plead', ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, u=excluded.u`).bind(JSON.stringify(PL), now()), bump(db)]); await audit(R, 'org_plead', `${k} ${b.on ? x.id : '-'}`); return J({ ok: true }); }
+  if (p[1] === 'deptarea') {   // 3.67.0: 부서 국내/해외 구분(비우면 소속 공항으로 자동 판단) — 보기 인사 2 · 저장 전사 인사 3
+    if (m === 'GET') { if (!aclTop(G0).lvl || aclTop(G0).lvl < 2) return NF(); return J({ ok: true, can: aclAll(G0, 3) ? 1 : 0, rows: ((await db.prepare(`SELECT nm, hq, area FROM depts WHERE del=0 ORDER BY ord, nm`).all()).results || []).map(d => ({ dept: d.nm, hq: d.hq || '', area: d.area || '' })) }); }
+    if (m !== 'POST' || !aclAll(G0, 3)) return NF(); const L = Array.isArray(b.rows) ? b.rows.slice(0, 500) : null; if (!L || !L.length) return E('바꿀 부서가 없습니다.'); const st = [];
+    for (const r of L) { const nm = orgNm(str(r && r.dept, 40)), a = r && r.area; if (!nm || !['', 'dom', 'ovs'].includes(a)) return E('국내/해외 구분 값이 맞지 않습니다.'); st.push(db.prepare(`UPDATE depts SET area=?, u=? WHERE nm=? AND del=0`).bind(a, now(), nm)); }
+    await db.batch(st.concat([bump(db)])); await audit(R, 'dept_area', String(L.length)); return J({ ok: true }); }
   if (p[1] === 'chktpl') { await hrChkTbl(db); if (m === 'GET') { if (!aclTop(G0).lvl || aclTop(G0).lvl < 2) return NF(); return J({ ok: true, tpl: await hrChkTpl(db), can: aclAll(G0, 3) ? 1 : 0 }); }
     if (m !== 'POST' || !aclAll(G0, 3)) return NF(); const T = {}; for (const k of ['join', 'out']) { const L = [...new Set((Array.isArray(b[k]) ? b[k] : []).map(x => str(x, 40)).filter(Boolean))]; if (L.length > 20) return E('항목은 구분마다 20개까지 넣을 수 있습니다.'); T[k] = L; }
     await db.prepare(`INSERT INTO settings(k, v, u) VALUES('hr_chk_tpl', ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, u=excluded.u`).bind(JSON.stringify(T), now()).run(); await audit(R, 'hr_chk_tpl', `입사 ${T.join.length} · 퇴직 ${T.out.length}`); return J({ ok: true, tpl: T }); }
@@ -2965,6 +2977,13 @@ function hrProfClean(sec, v) { const S = HR_PROF[sec], one = r => { if (!r || ty
 async function wkPendAll(db, ym, dept) { const rows = []; let lt = -1, lid = '';   // W530-04: 5,000건에서 끊지 않고 (t, id) 순서로 끝까지 이어 읽은 뒤 달을 가림
   for (let i = 0; i < 100; i++) { const part = (await db.prepare(`SELECT a.id, a.dno, a.fnm, a.ttl, a.t, a.by_uid, a.body, w.nm, w.dept FROM apv_docs a JOIN users w ON w.id=a.by_uid WHERE a.st='run' AND a.form IN ('f_leave','f_ot','f_remote','f_attfix','f_lvc')${dept ? ' AND w.dept=?' : ''} AND (a.t>? OR (a.t=? AND a.id>?)) ORDER BY a.t, a.id LIMIT 2000`).bind(...(dept ? [dept] : []), lt, lt, lid).all()).results || []; rows.push(...part); if (part.length < 2000) break; lt = part[part.length - 1].t; lid = part[part.length - 1].id; }
   return rows.map(r => { const b = jp(r.body, {}) || {}, d1 = dOk(b.from) ? b.from : dOk(b.day) ? b.day : '', d2 = dOk(b.to) && b.to >= d1 ? b.to : d1; return Object.assign(r, { body: '', in: !d1 ? 2 : (d1.slice(0, 7) <= ym && d2.slice(0, 7) >= ym ? 1 : 0) }); }); }
+/* 3.67.0: 파트장 — settings org_plead {"부서|파트": uid('-'은 지정 없음)}. 가상 승무원 파트에 지정이 없거나 그 사람이 없으면 선임(기장 · 사무장 · 부사무장 순, 사번 순)을 자동으로 정해 저장 */
+async function orgPlead(db, counts) { const row = await db.prepare(`SELECT v FROM settings WHERE k='org_plead'`).first(), PL = jp((row || {}).v, {}) || {}, ids = [...new Set(Object.values(PL).filter(x => x && x !== '-'))], UM = new Map();
+  for (let i = 0; i < ids.length; i += 80) { const part = ids.slice(i, i + 80); ((await db.prepare(`SELECT id, nm, ttl, dept, part, demo FROM users WHERE del=0 AND id IN (${part.map(() => '?').join(',')})`).bind(...part).all()).results || []).forEach(x => UM.set(x.id, x)); }
+  const ok = (k, id) => { const x = UM.get(id); return x && x.dept + '|' + x.part === k; }, need = (counts || []).filter(c => c.part && PL[c.dept + '|' + c.part] !== '-' && !ok(c.dept + '|' + c.part, PL[c.dept + '|' + c.part]));
+  if (need.length) { const NS = new Set(need.map(c => c.dept + '|' + c.part)); ((await db.prepare(`SELECT id, nm, ttl, dept, part, demo FROM (SELECT u.id, u.nm, u.ttl, u.dept, u.part, u.demo, ROW_NUMBER() OVER (PARTITION BY u.dept, u.part ORDER BY CASE u.ttl WHEN '기장' THEN 0 WHEN '사무장' THEN 1 WHEN '부사무장' THEN 2 ELSE 5 END, COALESCE(e.eno, 'zzz'), u.id) AS rn FROM users u LEFT JOIN hr_emp e ON e.uid=u.id WHERE u.demo=2 AND u.del=0 AND u.part<>'') WHERE rn=1`).all()).results || []).forEach(x => { const k = x.dept + '|' + x.part; if (NS.has(k)) { PL[k] = x.id; UM.set(x.id, x); } });
+    await db.prepare(`INSERT INTO settings(k, v, u) VALUES('org_plead', ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, u=excluded.u`).bind(JSON.stringify(PL), now()).run(); }
+  return Object.entries(PL).map(([k, id]) => { const x = UM.get(id); if (!x || !ok(k, id)) return null; const [dept, part] = k.split('|'); return { dept, part, id, nm: x.nm, ttl: x.ttl || '', pool: x.demo === 2 ? 1 : 0 }; }).filter(Boolean); }
 let HR_CHK_OK = 0; async function hrChkTbl(db) { if (HR_CHK_OK) return; try { await db.prepare(`CREATE TABLE IF NOT EXISTS hr_chk(uid TEXT, kind TEXT, item TEXT, done_t INTEGER DEFAULT 0, by_uid TEXT DEFAULT '', PRIMARY KEY(uid, kind, item))`).run(); HR_CHK_OK = 1; } catch (e) { } }   // 판 번호를 올리지 않고 처음 쓸 때 만듦
 async function hrChkTpl(db) { const o = jp(((await db.prepare(`SELECT v FROM settings WHERE k='hr_chk_tpl'`).first()) || {}).v, null); return o && Array.isArray(o.join) && Array.isArray(o.out) ? o : HR_CHK_DEF; }
 async function gwFmAdm(db, uid) { const L = jp(((await db.prepare(`SELECT v FROM settings WHERE k='gw_fmadm'`).first()) || {}).v, []) || []; return Array.isArray(L) && L.includes(uid); }   // 3.57.0 양식 관리 담당자
@@ -3927,17 +3946,21 @@ async function certApi(R) {
     return J({ ok: true, valid: (await sha(certCanon(d))) === x.hash ? 1 : 0, no: x.no, knm: CERT_K[x.kind], nm: d.nm, issued: d.issued });
   }
   if (!p[1] && m === 'POST') {
+    if (b.uid && b.uid !== u.id) {   // 3.67.0: 퇴직자(로그인 불가)는 인사 담당이 대신 신청 · 발급 · 인쇄
+      const tu = await usr(str(b.uid, 40)), te = tu && await db.prepare(`SELECT st FROM hr_emp WHERE uid=?`).bind(tu.id).first(); if (!tu || !aclCan(G, u, 3, tu)) return NF(); if (!((te && te.st === 'out') || tu.del)) return E('대신 신청은 퇴직자만 할 수 있습니다. 재직자는 본인이 「제증명」에서 신청합니다.', 409);
+      const kind = CERT_K[b.kind] ? b.kind : '', purpose = str(b.purpose, 60), sub = str(b.sub, 60); if (!kind) return E('증명서 종류를 선택해 주세요.'); if (!purpose) return E('용도를 입력해 주세요.');
+      const id = rid('ce'); await db.prepare(`INSERT INTO cert_reqs(id, uid, kind, purpose, sub, st, t) VALUES(?,?,?,?,?,'req',?)`).bind(id, tu.id, kind, purpose, sub, t).run(); await audit(R, 'cert_req_for', `${tu.id} ${CERT_K[kind]}`); return J({ ok: true, id }); }
     if (u.role === 'V') return E('조회 전용 사용자는 신청할 수 없습니다.', 403); const kind = CERT_K[b.kind] ? b.kind : ''; if (!kind) return E('증명서 종류를 선택해 주세요.');
     const purpose = str(b.purpose, 60), sub = str(b.sub, 60); if (!purpose) return E('용도를 입력해 주세요.');
     if ((await db.prepare(`SELECT COUNT(*) AS n FROM cert_reqs WHERE uid=? AND st='req'`).bind(u.id).first()).n >= 5) return E('처리 대기 중인 신청이 5건 있습니다. 처리된 뒤 다시 신청해 주세요.', 429);
     const id = rid('ce'); await db.prepare(`INSERT INTO cert_reqs(id, uid, kind, purpose, sub, st, t) VALUES(?,?,?,?,?,'req',?)`).bind(id, u.id, kind, purpose, sub, t).run(); await audit(R, 'cert_req', CERT_K[kind]); return J({ ok: true, id });
   }
   const x = p[1] ? await db.prepare(`SELECT * FROM cert_reqs WHERE id=?`).bind(p[1]).first() : null; if (!x) return NF(); const tu = await usr(x.uid); if (!tu) return NF();
-  const mine = x.uid === u.id, hand = aclCan(G, u, 3, tu); if (!mine && !hand) return NF();
-  if (!p[2] && m === 'GET') return J({ ok: true, c: out(x, x.st === 'ok'), who: { nm: tu.nm, dept: tu.dept || '', ttl: tu.ttl || '' }, can: { dec: hand && x.st === 'req' && (!mine || adm) ? 1 : 0, cancel: mine && x.st === 'req' ? 1 : 0, print: mine && x.st === 'ok' ? 1 : 0 } });
+  const mine = x.uid === u.id, hand = aclCan(G, u, 3, tu); if (!mine && !hand) return NF(); const gone = hand && !mine && (tu.del || ((await db.prepare(`SELECT st FROM hr_emp WHERE uid=?`).bind(tu.id).first()) || {}).st === 'out');   // 3.67.0: 퇴직자 증명은 담당이 인쇄
+  if (!p[2] && m === 'GET') return J({ ok: true, c: out(x, x.st === 'ok'), who: { nm: tu.nm, dept: tu.dept || '', ttl: tu.ttl || '' }, can: { dec: hand && x.st === 'req' && (!mine || adm) ? 1 : 0, cancel: mine && x.st === 'req' ? 1 : 0, print: (mine || gone) && x.st === 'ok' ? 1 : 0 } });
   if (m !== 'POST') return NF();
   if (p[2] === 'cancel') { if (!mine || x.st !== 'req') return E('처리 대기 중인 본인 신청만 취소할 수 있습니다.', 409); await db.prepare(`UPDATE cert_reqs SET st='cancel', dec_t=? WHERE id=?`).bind(t, x.id).run(); return J({ ok: true }); }
-  if (p[2] === 'print') { if (!mine || x.st !== 'ok') return NF(); await db.prepare(`UPDATE cert_reqs SET prints=prints+1 WHERE id=?`).bind(x.id).run(); await audit(R, 'cert_print', x.no); return J({ ok: true }); }
+  if (p[2] === 'print') { if (!(mine || gone) || x.st !== 'ok') return NF(); await db.prepare(`UPDATE cert_reqs SET prints=prints+1 WHERE id=?`).bind(x.id).run(); await audit(R, 'cert_print', x.no); return J({ ok: true }); }
   if (p[2] === 'rej' || p[2] === 'ok') {
     if (!hand) return E('인사 담당자만 처리할 수 있습니다.', 403); if (x.st !== 'req') return E('이미 처리된 신청입니다.', 409); if (mine && !adm) return E('본인 신청은 다른 담당자가 처리해야 합니다.', 403);
     if (p[2] === 'rej') { const memo = str(b.memo, 200); if (!memo) return E('반려 사유를 입력해 주세요.'); const r = await db.prepare(`UPDATE cert_reqs SET st='rej', memo=?, by_uid=?, dec_t=? WHERE id=? AND st='req'`).bind(memo, u.id, t, x.id).run(); if (!r.meta.changes) return E('이미 처리된 신청입니다.', 409); await audit(R, 'cert_rej', x.id); return J({ ok: true }); }

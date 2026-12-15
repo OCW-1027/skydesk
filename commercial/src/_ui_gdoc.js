@@ -128,7 +128,8 @@ function ogModel(){const D=GS.depts||[],P=ogPeople(),by=n=>P.filter(u=>u.dept===
   const isHq=d=>d.hq===d.nm,ceoD=D.find(d=>isHq(d)&&/대표|사장|CEO|president/i.test(d.nm)),hqD=D.filter(d=>isHq(d)&&d!==ceoD),hqN=new Set(hqD.map(d=>d.nm));
   const team=d=>{const all=by(d.nm),head=pick(d.head)&&all.some(u=>u.id===d.head)?pick(d.head):pick(d.head),pm=OG.pm[d.nm]||[],rest=all.filter(u=>!head||u.id!==head.id).concat(pm),pc=(OG.pc||[]).filter(x=>x.dept===d.nm),pool=pc.reduce((a,x)=>a+x.n,0),pn=[...new Set(rest.map(u=>u.part).concat(pc.map(x=>x.part)).filter(Boolean))];
     all.forEach(u=>used.add(u.id));if(head)used.add(head.id);
-    const parts=pn.map(n=>{const m=rest.filter(u=>u.part===n),lead=m.find(ogIsPl)||null,pn2=pc.filter(x=>x.part===n).reduce((a,x)=>a+x.n,0);return {nm:n,lead,mem:m.filter(u=>u!==lead),cnt:m.filter(u=>!u.pool).length+pn2};});
+    const parts=pn.map(n=>{const m=rest.filter(u=>u.part===n),q=(OG.pl||{})[d.nm+'|'+n],lead=(q&&(m.find(u=>u.id===q.id)||Object.assign({},q,{dept:d.nm,part:n})))||m.find(ogIsPl)||null,pn2=pc.filter(x=>x.part===n).reduce((a,x)=>a+x.n,0);   /* 3.67.0: 지정한 파트장 → 직책 「파트장」 순 */
+      return {nm:n,lead,mem:m.filter(u=>!lead||u.id!==lead.id),cnt:m.filter(u=>!u.pool&&(!lead||u.id!==lead.id)).length+pn2-(lead&&lead.pool?1:0)};});
     return {nm:d.nm,head,parts,loose:rest.filter(u=>!u.part),all:all.length+(head&&!all.includes(head)?1:0)+pool,pool,pmore:pm.more||0};};
   const hqs=hqD.map(h=>{const head=pick(h.head),staff=by(h.nm).filter(u=>!head||u.id!==head.id);by(h.nm).forEach(u=>used.add(u.id));if(head)used.add(head.id);
     const teams=D.filter(d=>d.hq===h.nm&&!isHq(d)).map(team);return {nm:h.nm,head,staff,teams,n:by(h.nm).length+teams.reduce((a,t)=>a+t.all,0)};});
@@ -136,7 +137,7 @@ function ogModel(){const D=GS.depts||[],P=ogPeople(),by=n=>P.filter(u=>u.dept===
   let ceo=null;if(ceoD){ceo={nm:ceoD.nm,head:pick(ceoD.head),staff:by(ceoD.nm).filter(u=>u.id!==ceoD.head),teams:D.filter(d=>d.hq===ceoD.nm&&!isHq(d)).map(team)};by(ceoD.nm).forEach(u=>used.add(u.id));if(ceo.head)used.add(ceo.head.id);}
   const none=P.filter(u=>!used.has(u.id));return {ceo,hqs,none,total:P.length+(OG.pc||[]).filter(x=>D.some(d=>d.nm===x.dept)).reduce((a,x)=>a+x.n,0)};}
 /* 3.51.0: 가상 승무원 — 팀 · 파트 인원은 한 번, 사람은 팀을 펼칠 때 */
-async function ogPoolLoad(){if(OG.pc)return;OG.pc=[];const r=await gApi('GET','org/pool');OG.pc=r.ok?r.counts||[]:[];if(OG.pc.length&&$('ogMain')&&!$('pOg').hidden)ogOpen();}
+async function ogPoolLoad(){if(OG.pc)return;OG.pc=[];const r=await gApi('GET','org/pool');OG.pc=r.ok?r.counts||[]:[];OG.pl={};(r.ok&&r.pl||[]).forEach(x=>{OG.pl[x.dept+'|'+x.part]=x;});   /* 3.67.0 파트장 */if(OG.pc.length&&$('ogMain')&&!$('pOg').hidden)ogOpen();}
 async function ogPoolTeam(nm){if(OG.pm[nm]||!(OG.pc||[]).some(x=>x.dept===nm))return;OG.pm[nm]=[];const r=await gApi('GET','org/pool?dept='+gE(nm));const L=(r.ok?r.rows:[]).map(x=>Object.assign(x,{dept:nm,pool:1}));L.more=r.more||0;OG.pm[nm]=L;if(OG.open.has(nm))ogList();}
 const ogPer=(u,role,big)=>u?`<button class="ogp${big?' big':''}${OG.hot===u.id?' hot':''}" data-og="u" data-id="${esc(u.id)}">${gwAv(u.id,big?'lg':'')}<span class="ogpt"><b>${esc(u.nm)}</b><small>${esc(u.ttl||role||'')}</small></span></button>`:`<span class="ogp none"><span class="gwav ogav0" aria-hidden="true">–</span><span class="ogpt"><b>${esc(role)}</b><small>${tx('og.noPl')}</small></span></span>`;
 function ogTeam(t,c){const open=OG.open.has(t.nm);if(open&&t.pool)ogPoolTeam(t.nm);const mem=Math.max(t.parts.reduce((a,p)=>a+p.mem.length,0)+t.loose.length,t.all-(t.head?1:0)-t.parts.filter(p=>p.lead).length),stack=Math.min(3,Math.ceil(t.all/3));
@@ -171,7 +172,7 @@ function ogFocus(nm,uid){OG.sel=nm||'';OG.hot=uid||'';if(nm&&!(GS.depts||[]).som
   const s=$('ogSide');if(s)s.querySelectorAll('[data-og="dept"]').forEach(b=>b.setAttribute('aria-current',String((b.dataset.id||'')===(nm||''))));
   const t=uid?document.querySelector(`#ogMain .ogp[data-id="${CSS.escape(uid)}"]`):nm?document.getElementById('ogT-'+nm)||document.getElementById('ogH-'+nm):null;
   if(t)t.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});else if(!nm)$('ogMain').scrollIntoView({block:'start'});}
-function ogProfile(id){let u=GS.users.find(x=>x.id===id);if(!u){const p=Object.values(OG.pm).flat().find(x=>x.id===id);if(!p)return;u={id:p.id,nm:p.nm,ttl:p.ttl,dept:p.dept,part:p.part,hq:orgHqOf(p.dept),pool:1};}const D=GS.depts||[],d=D.find(x=>x.nm===u.dept),role=d&&d.head===u.id?(d.hq===d.nm?(/대표|사장/.test(d.nm)?tx('og.ceo'):tx('og.hqh')):tx('og.tlead')):ogIsPl(u)?tx('og.plead'):'';
+function ogProfile(id){let u=GS.users.find(x=>x.id===id);if(!u){const p=Object.values(OG.pm).flat().find(x=>x.id===id)||Object.values(OG.pl||{}).find(x=>x.id===id);if(!p)return;u={id:p.id,nm:p.nm,ttl:p.ttl,dept:p.dept,part:p.part,hq:orgHqOf(p.dept),pool:1};}const D=GS.depts||[],d=D.find(x=>x.nm===u.dept),role=d&&d.head===u.id?(d.hq===d.nm?(/대표|사장/.test(d.nm)?tx('og.ceo'):tx('og.hqh')):tx('og.tlead')):ogIsPl(u)?tx('og.plead'):'';
   const path=[u.hq&&u.hq!==u.dept?u.hq:'',u.dept,u.part].filter(Boolean),me=GS.me&&GS.me.id===u.id,row=(k,v)=>v?`<div><dt>${tx(k)}</dt><dd>${esc(v)}</dd></div>`:'';
   msgDlg(u.nm,`<div class="ogpf"><div class="ogpfh" style="--c:${OGC[Math.max(0,(GS.depts||[]).filter(x=>x.hq===x.nm&&!/대표|사장/.test(x.nm)).findIndex(x=>x.nm===(u.hq||u.dept)))%OGC.length]}">${gwAv(u.id,'xl')}<div><b>${esc(u.nm)}</b><small>${esc(u.ttl||'')}${role&&role!==u.ttl?` · ${esc(role)}`:''}</small></div></div>
     <dl class="ogdl">${row('og.path',path.join(' › '))}${u.pool?`<div><dt>구분</dt><dd>가상 승무원(승무원 스케줄 시연용 · 로그인 없음)</dd></div>`:''}${row('og.mail',u.email)}${row('og.tel',u.tel)}${row('og.mob',u.mob)}</dl>
@@ -225,3 +226,4 @@ async function gdAckN(){const r=await gApi('GET','doc/box?k=ack');if(r.ok){GD.ac
 window.__gdSum=gdSum;   // 시험용(요약 보기 단위 점검)
 
 function gdFileLim(){const F=window.__gwF?window.__gwF():{max:1500000,n:10},mb=(F.max/1e6).toFixed(1).replace(/\.0$/,'');return tx('gd.fileLim').replace('1.5',mb).replace('30',String(Math.min(30,F.n)));}   /* W526-05: 회사 첨부 한도로 안내 */
+window.__og={OG};   // 파트장 지정 뒤 조직도 다시 읽기 · 시험용
