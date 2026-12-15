@@ -279,7 +279,7 @@ function orgSplitAmt(x,rs){const tot=Math.round(+x||0),sg=tot<0?-1:1,ab=Math.abs
   const raw=rs.map(r=>ab*(+r||0)/sum),out=raw.map(v=>Math.floor(v+1e-9));let rem=ab-out.reduce((a,b)=>a+b,0);
   const ord=raw.map((v,j)=>[v-out[j],j]).sort((p,q)=>q[0]-p[0]||p[1]-q[1]);for(let j=0;rem>0&&ord.length;j=(j+1)%ord.length){out[ord[j][1]]++;rem--;}
   for(let j=ord.length-1;rem<0&&j>=0;j--)if(out[ord[j][1]]>0){out[ord[j][1]]--;rem++;}return out.map(v=>sg*v);}
-function orgReApply(){if(!cfgAdm())return;const T=orgTree(),u=$('orgReU').value,o=T.by[u],k=$('orgReK').value,M=$('orgReM').value,msg=t=>{$('orgReMsg').textContent=t;};if(!o||!M){msg('대상 조직과 적용 시작 월을 고르세요.');return;}
+function orgReApply(){if(!cfgAdm())return;const T=orgTree(),u=$('orgReU').value,o=T.by[u],k=$('orgReK').value,M=$('orgReM').value,msg=t=>{$('orgReMsg').textContent=t;};if(!o||!M){msg('대상 조직과 적용 시작 월을 선택하세요.');return;}
   if(o.fr&&M<=o.fr){msg('적용 시작 월은 대상 조직의 시작 월보다 뒤여야 합니다.');return;}const to=mgYm(+M.slice(0,4),+M.slice(5,7)-1);
   let nx=[];if(k==='m'){const v=document.querySelector('.orgReS[data-i="0"]').value;if(!v){msg('업무를 이어받을 조직을 선택하세요.');return;}nx=[{id:v,r:1}];}
   if(k==='s'){const R=[...document.querySelectorAll('.orgReS')].map(s=>({id:s.value,r:+(document.querySelector(`.orgReR[data-i="${s.dataset.i}"]`).value||0)})).filter(x=>x.id&&x.r>0);

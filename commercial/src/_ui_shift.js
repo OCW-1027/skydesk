@@ -233,7 +233,7 @@ function sfSetReq(t){if(!SF.sel.length){sfFlash('sfMsg','먼저 칸을 선택하
 function sfCopyPrev(){const ym=SF.ym,pv=sfAddYm(ym,-1),Rp=sfRos(pv,SF.stn),n0=dnum(ym+'-01'),p0=dnum(pv+'-01'),Np=sfDays(pv),N=sfDays(ym);if(!Rp.a||!Object.keys(Rp.a).length){sfFlash('sfMsg','지난달 근무표가 없습니다.');return;}
   // 같은 요일로 맞춤: 이번 달 d일 ← 지난달에서 4주(28일) 또는 5주 앞 같은 요일
   let n=0;sfEditRos(R=>{for(const e of sfEmps(SF.stn,SF.dept)){const src=Rp.a[e.id]||{},a=R.a[e.id]=R.a[e.id]||{},lk=R.lk[e.id]||{};for(let d=1;d<=N;d++){if(a[d]||lk[d])continue;let sd=n0+d-1-28;if(sd-p0+1>Np)sd-=7;while(sd>=p0+Np)sd-=7;const c=src[sd-p0+1];if(sd>=p0&&c){a[d]=c;n++;}}}},'');sfFlash('sfMsg',`지난달 같은 요일 근무를 빈칸 ${n}개에 복사했습니다.`);}
-function sfRepeatWeek(){if(!SF.sel.length){sfFlash('sfMsg','반복할 칸(한 주 이하)을 선택하세요.');return;}const ds=SF.sel.map(x=>x[1]),d0=Math.min(...ds),d1=Math.max(...ds),len=d1-d0+1,N=sfDays(SF.ym);if(len>7){sfFlash('sfMsg','반복할 칸은 7일 이하로 고르세요.');return;}
+function sfRepeatWeek(){if(!SF.sel.length){sfFlash('sfMsg','반복할 칸(한 주 이하)을 선택하세요.');return;}const ds=SF.sel.map(x=>x[1]),d0=Math.min(...ds),d1=Math.max(...ds),len=d1-d0+1,N=sfDays(SF.ym);if(len>7){sfFlash('sfMsg','반복할 칸은 7일 이하로 선택하세요.');return;}
   const ids=[...new Set(SF.sel.map(x=>x[0]))];let n=0;sfEditRos(R=>{for(const eid of ids){const a=R.a[eid]=R.a[eid]||{},lk=R.lk[eid]||{};for(let d=d1+1;d<=N;d++){if(lk[d])continue;const c=a[d0+((d-d0)%7)];if((d-d0)%7>=len)continue;if(c){a[d]=c;n++;}else delete a[d];}}},'');sfFlash('sfMsg',`고른 주를 이달 끝까지 반복했습니다(${n}칸).`);}
 async function sfFixToggle(){const ym=SF.ym,stn=SF.stn,k='ros|'+ym+'|'+stn,R=JSON.parse(JSON.stringify(sfRos(ym,stn)));
   if(R.st==='F'){R.st='D';delete R.fixAt;delete R.fixBy;sfPut(k,R);try{audLog('근무표 확정 풀기',stn+' '+ym);}catch(e){}sfRenderRos();return;}
