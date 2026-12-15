@@ -220,6 +220,7 @@ function barHTML(l,off,opt){
   if(l.kind&&l.kind!=='S'){cls.push('k'+l.kind);if(l.cst==='Q')cls.push('tent');}else if(l.src==='U')cls.push('usr');if(l.dep<ws)cls.push('clipL');if(l.arr>we)cls.push('clipR');if(l.memo)cls.push('memo');
   if(l.tail0&&l.tail&&l.tail!==l.tail0&&!opt.tray)cls.push('swp');if(l.cnl)cls.push('cnl');
   if(V.flag[l.id]==='e')cls.push('err');else if(V.flag[l.id]==='w')cls.push('warn');
+  {const cf=window.__crFill&&window.__crFill[l.id];if(cf)cls.push(cf==='f'?'crF':'crO');}   /* 3.53.0 승무원 편성 상태(● 완료 · ● 빈 자리) */
   if(sel&&sel.kind==='leg'&&sel.id===l.id)cls.push('sel');
   if(opt.dim||(U.focus&&DB.stn[U.tz]&&l.from!==U.tz&&l.to!==U.tz))cls.push('dim');
   const od=U.tmode==='utc'?0:U.tmode==='sel'?off:sOff(l.from,l.dep),oa=U.tmode==='utc'?0:U.tmode==='sel'?off:sOff(l.to,l.arr),num=l.fn.replace(/^TW/,'');let inner;
@@ -294,7 +295,7 @@ function render(opt){
   const flt=fR||U.fT||U.hide.length,inView=l=>{if(!pass(l))return false;const t=l.tail&&l.tail!=='TRAY'&&tailById(l.tail);if(!t)return true;return (!U.fT||U.fT.indexOf(t.id)>=0)&&U.hide.indexOf(t.type)<0;};
   visF=flt?vis.filter(inView):vis;visK=legs.filter(l=>inWinP(l)&&(!flt||inView(l)));
   if(flt){const ids=new Set(visF.map(l=>l.id));VI=V.issues.filter(i=>i.ids.some(x=>ids.has(x)));}else VI=V.issues;
-  renderKPI(shown);renderIssues();renderDetail();renderSales();renderLegend();renderStn();
+  renderKPI(shown);renderIssues();renderDetail();renderSales();renderLegend();renderStn();if(typeof crFillTick==='function')crFillTick(ws,we);
   $('undo').disabled=!UNDO.length;$('redo').disabled=!REDO.length;
   const sn=DB.seasons.filter(s=>dnum(s.from)<=dnum(U.start)+U.days-1&&dnum(s.to)>=dnum(U.start));
   $('seasonTag').textContent='바차트 표시 기간 '+U.start+(U.days>1?' ~ '+dstr(dnum(U.start)+U.days-1).slice(5):'')+' ('+U.days+'일) · '+(sn.length?sn.map(s=>s.id).join(' · ')+' 시즌':'시즌 스케줄 없음');document.querySelector('.brand').title=$('seasonTag').textContent;$('seasonTag').title=sn.map(s=>s.id+(s.name?' '+s.name:'')+' '+s.from+' ~ '+s.to).join(' / ');
@@ -350,11 +351,12 @@ function renderDetail(){
       ${lvDetail(l)}
       ${my.length?`<dt>점검</dt><dd style="font-family:var(--f-ui)">${my.map(i=>`<span class="tag ${i.sev}">${i.sev==='e'?'오류':'주의'}</span> ${esc(i.msg)}`).join('<br>')}</dd>`:''}
     </dl>
+    <div id="crLegBox" class="crleg" data-k="${esc(l.id)}"></div>
     <div class="detail-edit">
       <div class="fields"><label class="fld"><span>예약(명)</span><input type="number" id="qB" min="0" value="${en.b==null?'':en.b}"></label><label class="fld"><span>목표(%)</span><input type="number" id="qT" min="0" max="130" value="${en.tg==null?'':en.tg}"></label><label class="fld fgrow"><span>메모</span><input type="text" id="qM" value="${esc(l.memo||'')}" placeholder="예: 기재 변경 예정"></label><button class="btn pri" data-act="lsave">저장</button><button class="btn" data-act="gopen">블록 · 인센티브</button></div>
       <div class="acts"><button class="btn sm" data-act="d-15">−15분</button><button class="btn sm" data-act="d15">+15분</button><button class="btn sm" data-act="d30">+30분</button><button class="btn sm" data-act="d60">+60분</button>
       <button class="btn sm" data-act="cnl">${l.cnl?'결항 취소':'결항'}</button><button class="btn sm" data-act="tray">미배정 처리</button>
-      <button class="btn sm" data-act="hist">변경 이력</button><button class="btn sm" data-act="alt">대체편 조회</button>${canPage('fare')?'<button class="btn sm" data-act="fare">운임 조회</button>':''}<button class="btn sm" data-act="swap">이 편부터 기재 교환</button><button class="btn sm" data-act="orig">계획 복원</button></div></div>`;}
+      <button class="btn sm" data-act="hist">변경 이력</button><button class="btn sm" data-act="alt">대체편 조회</button>${canPage('fare')?'<button class="btn sm" data-act="fare">운임 조회</button>':''}<button class="btn sm" data-act="swap">이 편부터 기재 교환</button><button class="btn sm" data-act="orig">계획 복원</button></div></div>`;if(typeof crLegLoad==='function')crLegLoad(l);}
   else if(sel.kind==='blk'){const b=DB.blocks.find(x=>x.id===sel.id);if(!b){el.innerHTML='';return;}
     el.innerHTML=`<dl class="dl"><dt>블록</dt><dd>${esc(b.label)}</dd><dt>기재</dt><dd>${esc(b.tail)}</dd><dt>기간</dt><dd>${dtx(b.s,0)}Z – ${dtx(b.e,0)}Z (${dur(b.e-b.s)})</dd></dl><div class="acts"><button class="btn sm" data-act="b-60">1시간 줄이기</button><button class="btn sm" data-act="b60">1시간 늘리기</button><button class="btn sm" data-act="b1440">하루 늘리기</button><button class="btn sm danger" data-act="bdel">블록 삭제</button>${b.kind!=='STBY'?'<button class="btn sm pri" data-act="aog">AOG 대응안</button>':''}</div>`;}
   else{const t=tailById(sel.id);if(!t){el.innerHTML='';return;}const ls=legs.filter(l=>l.tail===t.id&&!l.cnl&&l.arr>ws&&l.dep<we).sort((a,b)=>a.dep-b.dep),c=t.chk||{};
@@ -411,7 +413,7 @@ function legendHTML(P){
   const sw=(c,b)=>`<span class="sw" style="background:${c};border-color:${b}"></span>`,U=u();
   if(U.view==='sales'){const M=METRICS[U.metric],th=M[2],un=M[1];
     return `<span><b>${M[0]}</b></span><span>${sw('#fbe3df','#de8c82')}${th[0]}${un} 미만</span><span>${sw('#fff0cf','#dcb14e')}${th[0]}~${th[1]}${un}</span><span>${sw('#e6f3d9','#93bd6a')}${th[1]}~${th[2]}${un}</span><span>${sw('#d6efdf','#55ab7e')}${th[2]}${un} 이상</span>${U.metric==='lf'?`<span>${sw('#e9e2fb','#8b6fd6')}좌석 초과</span>`:''}<span>${sw('#f1f3f6','#b8c0cc')}자료 없음</span><span>바 안의 진한 띠 = 예약률</span><span style="color:#c8281c">N숫자 = 노네임 좌석</span><span style="color:#177a55">G = 명단 OK 단체</span>${lvLegend()}${P?'':'<button class="btn sm lgh" data-hgo="h-bar">바 읽는 법 ?</button>'}`;}
-  return `<span>${sw('var(--dom)','var(--dom-b)')}국내</span><span>${sw('var(--reg)','var(--reg-b)')}단거리(4시간 미만)</span><span>${sw('var(--mid)','var(--mid-b)')}중거리</span><span>${sw('var(--lh)','var(--lh-b)')}장거리(7시간 이상)</span><span>왼쪽 굵은 띠 = 계획에서 기재를 바꾼 편</span><span>주황 숫자 = 변경 시간(분)</span><span>점선 빈 칸 = 원래 자리</span><span>검은 모서리 = 메모</span><span style="color:#c8281c">N숫자 = 노네임 좌석</span><span style="color:#177a55">G = 명단 OK 단체</span><span>바 사이 숫자 = 지상시간</span><span><b class="kdtag kC">전세</b> <b class="kdtag kX">부정기</b> <b class="kdtag kF">페리</b> = 부정기 · 전세 편(굵은 테두리, 빗금은 협의 중)</span><span>점선 세로줄 = 현지 자정</span>${P?'':'<span style="color:#e0457b">분홍 선 = 지금</span>'}${lvLegend()}${P?'':'<button class="btn sm lgh" data-hgo="h-bar">바 읽는 법 ?</button>'}`;
+  return `<span>${sw('var(--dom)','var(--dom-b)')}국내</span><span>${sw('var(--reg)','var(--reg-b)')}단거리(4시간 미만)</span><span>${sw('var(--mid)','var(--mid-b)')}중거리</span><span>${sw('var(--lh)','var(--lh-b)')}장거리(7시간 이상)</span><span>왼쪽 굵은 띠 = 계획에서 기재를 바꾼 편</span><span>주황 숫자 = 변경 시간(분)</span><span>점선 빈 칸 = 원래 자리</span><span>검은 모서리 = 메모</span><span style="color:#c8281c">N숫자 = 노네임 좌석</span><span style="color:#177a55">G = 명단 OK 단체</span><span>바 사이 숫자 = 지상시간</span><span><b class="kdtag kC">전세</b> <b class="kdtag kX">부정기</b> <b class="kdtag kF">페리</b> = 부정기 · 전세 편(굵은 테두리, 빗금은 협의 중)</span><span>점선 세로줄 = 현지 자정</span>${P?'':'<span style="color:#e0457b">분홍 선 = 지금</span>'}${lvLegend()}${P?'':'<button class="btn sm lgh" data-hgo="h-bar">바 읽는 법 ?</button>'}${window.__crFill&&Object.keys(window.__crFill).length?'<span><i class="crdot f"></i>승무원 편성 완료</span><span><i class="crdot o"></i>승무원 빈 자리</span>':''}`;
 }
 function renderSales(){
   if($('entry').hidden||$('enXl').hidden)return;

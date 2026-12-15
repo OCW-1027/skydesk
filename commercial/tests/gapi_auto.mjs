@@ -124,6 +124,11 @@ const srvLegs = async () => { const got = []; let after = ''; do { const [, r] =
   /* W516-02: 이 근무와 겹치지 않는 대기 번호를 보내도 대기 근무는 그대로(겹치는 근무에만 해제) */
   { const [, p5] = await call(CS, 'POST', 'crew/pairs', { rows: [mk('NX5', 'flt', d1 + 6 * D, d1 + 6 * D + 5 * H)] }); const [s5, j5] = await call(CS, 'POST', 'crew/plan', { rows: [{ pair: p5.ids[0], pos: 'CC', uid: V[2], sby: sbId }] });
     ck(s5 === 200 && j5.n === 1 && n1(`SELECT COUNT(*) n FROM wk_duties WHERE id=? AND st<>'cancel'`, sbId) === 1, 'W516-02 겹치지 않는 근무에 붙은 대기 번호로는 대기 근무를 지우지 않음', [s5, j5]); }
+  /* 3.53.0 편 → 승무원 · 추가 탑승자(GD) */
+  { const pr = sq.prepare(`SELECT id, legs FROM cr_pairs WHERE legs LIKE '%"k":%' AND st='open' LIMIT 1`).get(), lk = JSON.parse(pr.legs).find(l => l.k && !l.dh).k;
+    const [g1, j1] = await call(CS, 'GET', 'crew/leg?k=' + encodeURIComponent(lk)), [a1, ja] = await call(CS, 'POST', 'crew/extra', { k: lk, fn: 'TW1', kind: 'obs', nm: '점검 옵저버', note: '국토부' }), [a2] = await call(CS, 'POST', 'crew/extra', { k: lk, kind: 'zz', nm: 'x' });
+    const [, j2] = await call(CS, 'GET', 'crew/leg?k=' + encodeURIComponent(lk)), [d1] = await call(CS, 'POST', `crew/extra/${ja.id}/del`, {}), [, j3] = await call(CS, 'GET', 'crew/leg?k=' + encodeURIComponent(lk));
+    ck(g1 === 200 && j1.pairs.some(x => x.id === pr.id) && a1 === 200 && a2 === 400 && j2.extra.length === 1 && j2.extra[0].nm === '점검 옵저버' && d1 === 200 && j3.extra.length === 0, '3.53.0 편 → 페어링 · 승무원 · 추가 탑승자 넣기 · 빼기', [g1, j1.pairs.length, a1, a2, j2.extra.length, d1, j3.extra.length]); }
   /* W480-05: 하루 한도 동시 저장 — 더하기 + 같은 묶음 안 확인 */
   await call(MK, 'POST', 'crew/month', { ym: YM, wcap: 1000 }); setUsed(0); const big = k => [...Array(200)].map((_, i) => mk(`QA${k}-${i}`, 'flt', d0 + 20 * D + i * 6 * H, d0 + 20 * D + i * 6 * H + 4 * H, 'bc'));
   gate(); const R5 = await Promise.all([call(CS, 'POST', 'crew/pairs', { rows: big('A') }), call(CS, 'POST', 'crew/pairs', { rows: big('B') })]);

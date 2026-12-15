@@ -2,7 +2,7 @@
 // 설계: 인계/Garrula_서버보안_설계서_v1_2026-12-10.md
 // 표준 Request/Response와 DB 어댑터(prepare · bind · first · all · run · batch)만 사용 → 사내 서버(Node.js)로 옮길 수 있음.
 // SQL은 SQLite · PostgreSQL 공통 문법(예외: audit의 AUTOINCREMENT — PostgreSQL은 SERIAL).
-const VER = 26, PW_ITER = 100000, IDLE = 12 * 3600e3, KEEP = 14 * 864e5, NOKEEP = 24 * 3600e3, TOUCH = 5 * 60e3;
+const VER = 27, PW_ITER = 100000, IDLE = 12 * 3600e3, KEEP = 14 * 864e5, NOKEEP = 24 * 3600e3, TOUCH = 5 * 60e3;
 const REACT = ['ok', '👍', '✅', '👀', '🙏', '🎉', '❤️', '😂', '😮', '😢', '🔥', '💯', '👏', '🙇', '🆗', '⏰', '📌', '🚀'], STATUS = ['', 'meet', 'out', 'trip', 'off', 'away', 'focus'], CARDK = ['aog', 'cnl', 'dly', 'ok'];
 const COMMON = ['12345678', '123456789', '1234567890', 'password', 'password1', 'qwerty123', '11111111', '00000000', 'abcd1234', 'qwertyui', '1q2w3e4r', 'iloveyou'];
 const enc = new TextEncoder(), G = { ok: 0 };
@@ -176,7 +176,10 @@ const SCHEMA17B = [   // 판 18: 설문 — 대상(전 직원 · 부서 · 개�
   /* 판 18: 교육 관리대장 — 과정(유효 개월 · 대상 직군 · 부서) · 이수 기록(이수일 → 만료일). 본인 신고(외부 교육)는 확인 대기 → 교육 담당(trn 3)이 확인 */
   `CREATE TABLE IF NOT EXISTS trn_courses(id TEXT PRIMARY KEY, nm TEXT, cat TEXT DEFAULT 'job', valid_m INTEGER DEFAULT 0, tgt TEXT DEFAULT '{"all":1}', hours REAL DEFAULT 0, prov TEXT DEFAULT '', law TEXT DEFAULT '', ord INTEGER DEFAULT 0, del INTEGER DEFAULT 0, u INTEGER, demo INTEGER DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS trn_recs(id TEXT PRIMARY KEY, uid TEXT, course TEXT, d TEXT, exp TEXT DEFAULT '', hours REAL DEFAULT 0, res TEXT DEFAULT 'pass', note TEXT DEFAULT '', st TEXT DEFAULT 'ok', by_uid TEXT DEFAULT '', t INTEGER, del INTEGER DEFAULT 0, demo INTEGER DEFAULT 0)`,
-  `CREATE INDEX IF NOT EXISTS trn_recs_u ON trn_recs(uid, course, d)`
+  `CREATE INDEX IF NOT EXISTS trn_recs_u ON trn_recs(uid, course, d)`,
+  /* 판 27(3.53.0): 편별 추가 탑승자(옵저버 · OJT · 데드헤드 · 탑승정비 · 점검관 등) — 바차트 편(k) 기준, GD에 함께 나옴 */
+  `CREATE TABLE IF NOT EXISTS cr_extra(id TEXT PRIMARY KEY, k TEXT, fn TEXT DEFAULT '', dep INTEGER DEFAULT 0, kind TEXT, uid TEXT DEFAULT '', nm TEXT, note TEXT DEFAULT '', by_uid TEXT, t INTEGER, del INTEGER DEFAULT 0)`,
+  `CREATE INDEX IF NOT EXISTS cr_extra_k ON cr_extra(k, del)`
 ];
 const BRD_DEF = [['b_notice', '전사 공지', 'notice', 'adm'], ['b_safety', '안전 · 보안 공지', 'notice', 'adm'], ['b_dept', '부서 게시판', 'dept', 'all'], ['b_event', '경조사', 'free', 'all'], ['b_free', '자유 게시판', 'free', 'all']];
 async function schema(db) {
@@ -2393,6 +2396,7 @@ const CR_BUSY = '저장 한도를 넘었거나 그 사이에 다른 사람이 �
 async function crBatch(db, list) { try { return { rs: await db.batch(list) }; } catch (e) { if (crRace(e) || /UNIQUE/i.test(String(e && e.message))) return { err: E(CR_BUSY, 409) }; throw e; } }
 const CR_SUR = '김이박최정강조윤장임한오서신권황안송류전홍고문양손배백허유남심노하곽성차주우구민진지엄채원천방공현함변염여추도소석선설마길연위표명기반라왕금옥육인맹제모탁국어은편용'.split(''),
   CR_GIV = ['민준', '서연', '도윤', '지우', '시우', '하은', '주원', '서윤', '예준', '지민', '하준', '수아', '지호', '윤서', '준우', '채원', '현우', '지유', '건우', '다은', '우진', '은서', '선우', '소율', '서진', '예린', '연우', '시은', '유준', '하린', '정우', '수빈', '승우', '지안', '시윤', '예은', '민재', '유나', '현준', '채은', '지환', '소윤', '태윤', '나은', '준서', '가은', '도현', '세아', '재윤', '아린', '은우', '다인', '성민', '유진', '재원', '혜원', '동현', '수연', '태민', '보람'];
+const CR_EXK = ['obs', 'ojt', 'dh', 'mx', 'ins', 'oth'];   // 추가 탑승자: 옵저버 · OJT(교육) · 데드헤드(편승) · 탑승정비 · 점검관 · 기타
 const CR_LOG = { pair: ['cr_pair_new', 'cr_pair_put', 'cr_pair_del', 'cr_actual', 'cr_gen_clear'], asg: ['cr_assign', 'cr_unassign', 'cr_plan'], pub: ['cr_publish', 'cr_ack', 'cr_month'], bc: ['cr_alert', 'cr_alert_done'], sw: ['cr_swap_req', 'cr_swap_cancel', 'cr_swap_rej', 'cr_swap_ok', 'cr_swap_accept', 'cr_swap_decline'], cfg: ['cr_cfg'] };
 async function crewApi(R) {
   const p = R.path, m = R.m, db = R.db, u = R.me, b = R.body, q = R.url.searchParams, GC = await aclOf(db, u, 'crew'), top = aclTop(GC).lvl, tz = await coTz(db), t = now();
@@ -2427,6 +2431,22 @@ async function crewApi(R) {
         const a = crAwayHit(AWa.get(r.uid), r.s, r.e); if (a && aclCan(GC, u, 2, { id: r.uid, dept: r.dept || '', hq: r.hq || '' })) out.push({ id: r.id, uid: r.uid, nm: r.nm, pair: r.ref, code: r.note, pos: r.pos, s: r.s, e: r.e, st: r.st, why: a.why }); } }
     return J({ ok: true, rows: out.sort((a, c) => a.s - c.s).slice(0, 300) });
   }
+  /* 3.53.0 바차트 편 하나 → 그 편을 가진 페어링 · 배정 승무원(자리 · 이름 · 상태) · 추가 탑승자. GD(General Declaration) 화면이 씀 */
+  if (p[1] === 'leg' && m === 'GET') {
+    if (top < 2) return NF(); const k = str(q.get('k'), 80).replace(/[%_\\"]/g, ''); if (!k) return E('편을 지정해 주세요.');
+    const P = ((await db.prepare(`SELECT id, code, need, st, legs FROM cr_pairs WHERE st='open' AND legs LIKE ? LIMIT 10`).bind('%"k":"' + k + '"%').all()).results || []).filter(x => (jp(x.legs, []) || []).some(l => l.k === k && !l.dh));
+    const ids = P.map(x => x.id), crew = ids.length ? ((await db.prepare(`SELECT w.uid, w.pos, w.st, w.ref, u.nm, u.ttl, c.rnk FROM wk_duties w JOIN users u ON u.id=w.uid LEFT JOIN cr_crew c ON c.uid=w.uid WHERE w.src='crew' AND w.st<>'cancel' AND w.ref IN (${ids.map(() => '?').join(',')}) ORDER BY w.pos, u.nm`).bind(...ids).all()).results || []) : [];
+    const ex = (await db.prepare(`SELECT id, kind, uid, nm, note, by_uid, t FROM cr_extra WHERE k=? AND del=0 ORDER BY t`).bind(k).all()).results || [];
+    return J({ ok: true, pairs: P.map(x => ({ id: x.id, code: x.code, need: jp(x.need, {}) })), crew: crew.map(r => ({ uid: r.uid, nm: r.nm, pos: r.pos, st: r.st, rnk: r.rnk || '', ttl: r.ttl || '' })), extra: ex, can: { plan: top >= 3 ? 1 : 0 } });
+  }
+  if (p[1] === 'extra' && !p[2] && m === 'POST') {   // 추가 탑승자 넣기 — crew 3
+    if (top < 3) return NF(); const k = str(b.k, 80), kind = str(b.kind, 6), nm = str(b.nm, 40), uid = str(b.uid, 40), note = str(b.note, 100), dep = Number(b.dep) || 0, fn = str(b.fn, 12);
+    if (!k || !nm) return E('편과 이름을 입력해 주세요.'); if (!CR_EXK.includes(kind)) return E('탑승 구분을 골라 주세요.');
+    if (uid && !(await db.prepare(`SELECT 1 AS x FROM users WHERE id=? AND del=0`).bind(uid).first())) return E('직원을 찾을 수 없습니다.');
+    const n = await db.prepare(`SELECT COUNT(*) AS n FROM cr_extra WHERE k=? AND del=0`).bind(k).first(); if (n && n.n >= 30) return E('한 편에 30명까지 넣을 수 있습니다.');
+    const id = rid('cx'); await db.batch([db.prepare(`INSERT INTO cr_extra(id, k, fn, dep, kind, uid, nm, note, by_uid, t) VALUES(?,?,?,?,?,?,?,?,?,?)`).bind(id, k, fn, dep, kind, uid, nm, note, u.id, t), bump(db)]); await audit(R, 'cr_extra', `${fn} ${kind} ${nm}`); return J({ ok: true, id });
+  }
+  if (p[1] === 'extra' && p[2] && p[3] === 'del' && m === 'POST') { if (top < 3) return NF(); const r = await db.prepare(`UPDATE cr_extra SET del=1 WHERE id=? AND del=0`).bind(str(p[2], 40)).run(); if (!r.meta || !r.meta.changes) return NF(); await audit(R, 'cr_extra_del', p[2]); return J({ ok: true }); }
   if (p[1] === 'people' && m === 'POST') {
     const rows = Array.isArray(b.rows) ? b.rows.slice(0, 200) : []; if (!rows.length) return E('넣을 줄이 없습니다.'); const M = {}; (await crPeople(db, [...new Set(rows.map(x => str(x && x.uid, 40)).filter(Boolean))])).forEach(x => M[x.id] = x);
     const st = [], bad = []; rows.forEach((x, i) => { const P = M[str(x && x.uid, 40)]; if (!P || !aclCan(GC, u, 3, P)) return bad.push([i, '승무원이 아니거나 권한 밖의 사람입니다.']);
