@@ -2268,7 +2268,12 @@ const crPerson = P => ({ id: P.id, role: P.job === 'cc' ? 'cc' : 'fc', base: P.b
 const crTeam = (job, rank, types, idx) => { const ty = typeof types === 'string' ? jp(types, []) : types || []; if (job === 'fc') return { dept: ty.some(t => /^A33/.test(t)) ? '운항승무2팀' : '운항승무1팀', hq: '운항본부', part: rank === 'CAP' ? '기장파트' : '부기장파트' }; return { dept: '객실승무' + (1 + idx % 4) + '팀', hq: '객실본부', part: (1 + ((idx / 4) | 0) % 2) + '파트' }; };
 const crP = x => ({ uid: x.id, nm: x.nm, dept: x.dept || '', job: x.job, base: x.base || '', rank: x.rnk || '', types: jp(x.types, []), on: x.est !== 'out' ? 1 : 0, cap: x.cap || 0 });   // W490-03: 휴직 · 정직 중이어도 명부에는 둠 — 근무할 수 없는 기간은 crAway(발령 날짜)로 판단(복직 예정일 뒤에는 배정 가능)
 const crPairOut = x => ({ rk: x.rk || '', cat: x.cat || '', src: x.src || '', posn: x.posn || '', id: x.id, code: x.code, rot: x.rot || '', kind: x.kind, s: x.s, e: x.e, ft: x.ft, legs: jp(x.legs, []), comp: x.comp || '', restCls: x.rest_cls || 0, ccExtra: x.cc_extra || 0, acType: x.ac_type || '', base: x.base || '', need: jp(x.need, {}), st: x.st, ym: x.ym, note: x.note || '', rev: x.rev });
-async function crCfg(db) { const o = jp(((await db.prepare(`SELECT v FROM settings WHERE k='crew_cfg'`).first()) || {}).v, {}) || {}; return { tzCo: await coTz(db), cfg: CREWR.config(o.rules || {}), tz: o.tz || {}, fill: Object.assign({}, CR_FILL, o.fill || {}), raw: { rules: o.rules || {}, tz: o.tz || {}, fill: o.fill || {} } }; }
+/* 3.52.1 회사 편성 규정(자동 편성 CREWA 설정) — 정해진 칸만 · 범위 안 숫자만 */
+const CR_AUTO = { 'showUp.dom': [30, 240], 'showUp.intl': [30, 240], debrief: [0, 120], minOff: [0, 15], maxConsec: [1, 14], 'ftCap.fc': [30, 120], 'ftCap.cc': [30, 120], 'target.fc': [30, 110], 'target.cc': [30, 110], workDays: [10, 25], reserve: [0, 0.5], ccPer: [20, 60], 'ccAdd.dom': [0, 5], 'ccAdd.reg': [0, 5], 'ccAdd.mid': [0, 5], 'ccAdd.lh': [0, 5], 'sby.per': [5, 100] };
+function crAutoBad(a) { if (a == null || typeof a !== 'object' || Array.isArray(a)) return '회사 편성 규정 값이 맞지 않습니다.'; const seen = [];
+  for (const [k, v] of Object.entries(a)) { if (v && typeof v === 'object' && !Array.isArray(v)) { for (const [k2, v2] of Object.entries(v)) seen.push([k + '.' + k2, v2]); } else seen.push([k, v]); }
+  for (const [k, v] of seen) { const r = CR_AUTO[k]; if (!r) return `알 수 없는 설정입니다: ${k}`; if (typeof v !== 'number' || !Number.isFinite(v) || v < r[0] || v > r[1]) return `${k} 값은 ${r[0]} ~ ${r[1]} 사이의 숫자로 입력해 주세요.`; } return ''; }
+async function crCfg(db) { const o = jp(((await db.prepare(`SELECT v FROM settings WHERE k='crew_cfg'`).first()) || {}).v, {}) || {}; return { tzCo: await coTz(db), cfg: CREWR.config(o.rules || {}), tz: o.tz || {}, fill: Object.assign({}, CR_FILL, o.fill || {}), raw: { rules: o.rules || {}, tz: o.tz || {}, fill: o.fill || {}, auto: o.auto || {} } }; }
 /* 승무원 = 인사 직군이 운항 · 객실인 사람. ids가 없으면 전부 */
 async function crPeople(db, ids) {
   /* 판 23 인사 연동: 인사에서 운항 · 객실 직군으로 들어온 사람은 명부(cr_crew)에 등록하지 않아도 승무원 — 등급은 직책에서(부기장 → FO, 기장 → CAP, 사무장 → PUR, 그 밖의 객실 → CC). 운항승무원의 기종은 명부에서 지정해야 배정됨 */
@@ -2398,11 +2403,12 @@ async function crewApi(R) {
   /* ── 설정: 회사 규정 값 · 공항 시차 · 자리별 설 수 있는 등급 ── */
   if (p[1] === 'cfg' && m === 'GET') { const C = await crCfg(db); return J({ ok: true, set: C.raw, fill: C.fill, basis: C.cfg.basis, pos: CR_POS, rank: CR_RANK, tz, now: t, can: { set: aclAll(GC, 4) ? 1 : 0, plan: top >= 3 ? 1 : 0, view: top >= 2 ? 1 : 0, force: top >= 4 ? 1 : 0 } }); }
   if (p[1] === 'cfg' && m === 'POST') {
-    if (!aclAll(GC, 4)) return NF(); const rules = b.rules == null ? {} : b.rules, tzs = b.tz == null ? {} : b.tz, fill = b.fill == null ? {} : b.fill;
+    if (!aclAll(GC, 4)) return NF(); const old = (await crCfg(db)).raw, rules = b.rules == null ? old.rules : b.rules, tzs = b.tz == null ? old.tz : b.tz, fill = b.fill == null ? old.fill : b.fill, auto = b.auto == null ? old.auto : b.auto;   /* 3.52.1: 보내지 않은 묶음은 그대로 둠 */
+    { const bad = crAutoBad(auto); if (bad) return E(bad); }
     if (!crRulesOk(rules)) return E('규정 값이 맞지 않습니다. 숫자와 표의 모양을 확인해 주세요.');
     if (typeof tzs !== 'object' || Array.isArray(tzs) || Object.keys(tzs).length > 400 || Object.entries(tzs).some(([k, v]) => !/^[A-Z]{3,4}$/.test(k) || typeof v !== 'number' || !(v >= -12 && v <= 14))) return E('공항 시차는 공항 부호와 -12 ~ 14 사이의 숫자로 입력해 주세요.');
     if (typeof fill !== 'object' || Array.isArray(fill) || Object.entries(fill).some(([k, v]) => !CR_POS[k] || !Array.isArray(v) || !v.length || v.some(x => !CR_RANK[CR_POS[k]].includes(x)))) return E('자리별 등급이 맞지 않습니다.');
-    const v = JSON.stringify({ rules, tz: tzs, fill }); await db.batch([db.prepare(`INSERT INTO settings(k, v, u) VALUES('crew_cfg', ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, u=excluded.u`).bind(v, t), bump(db)]); await audit(R, 'cr_cfg', v); return J({ ok: true });
+    const v = JSON.stringify({ rules, tz: tzs, fill, auto }); await db.batch([db.prepare(`INSERT INTO settings(k, v, u) VALUES('crew_cfg', ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, u=excluded.u`).bind(v, t), bump(db)]); await audit(R, 'cr_cfg', v); return J({ ok: true });
   }
   /* ── 승무원 명부: 등급 · 기종 ── */
   if (p[1] === 'people' && m === 'GET') { const AWp = top >= 2 ? await crAway(db, null, await coTz(db)) : new Map(), lim = t - 40 * 864e5; return J({ ok: true, rows: (await crPeople(db)).filter(x => aclCan(GC, u, x.id === u.id ? 1 : 2, x)).map(x => { const o = crP(x), A = (AWp.get(x.id) || []).filter(a => a.e > lim); if (A.length) o.away = A.map(a => [a.s, a.e, a.why]); return o; }) }); }   // 3.49.0: 근무할 수 없는 기간(인사 변동) · 보직자 한도

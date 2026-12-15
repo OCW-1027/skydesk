@@ -203,4 +203,7 @@ ck(n1(`SELECT COUNT(*) n FROM wk_duties WHERE src='crew' AND ref<>'' AND ym IS N
   const [, l3] = await call(CS, 'GET', `crew/log?act=sw&from=${Date.now() - 864e5}&to=${Date.now() + 6e4}`), mid = l3.rows.filter(r => ['cr_swap_accept', 'cr_swap_decline', 'cr_swap_cancel', 'cr_swap_rej'].includes(r.act));
   ck(mid.length > 0 && mid.every(r => / → /.test(r.tgt) && /\(sw/.test(r.tgt)), 'W473-07 근무 교환 수락 · 거절 · 취소 · 반려도 페어링 번호 · 이름 · 교환 번호로 기록', mid.slice(0, 3));
   const src = fs.readFileSync(FN, 'utf8'); ck(!/공지된 근무 \$\{n\}건/.test(src) && /규정 점검에서 확인하고 배정을/.test(src), 'W473-10 휴가 겹침 알림: 확정된 근무 · 규정 점검'); }
+/* 3.52.1 규정 값 설정(auto): 범위 밖 · 모르는 칸 거절, 저장하면 GET에 보이고 다른 묶음(rules · fill)은 그대로 */
+{ const [a1] = await call(MK, 'POST', 'crew/cfg', { auto: { minOff: 99 } }), [a2] = await call(MK, 'POST', 'crew/cfg', { auto: { hack: 1 } }), [a3] = await call(MK, 'POST', 'crew/cfg', { auto: { minOff: 9, showUp: { dom: 90 }, reserve: 0.2 } }), [, g] = await call(MK, 'GET', 'crew/cfg');
+  ck(a1 === 400 && a2 === 400 && a3 === 200 && g.set.auto.minOff === 9 && g.set.auto.showUp.dom === 90 && g.set.auto.reserve === 0.2, '규정 값 설정: 범위 밖 · 모르는 칸 거절, 저장 후 조회', [a1, a2, a3, g.set && g.set.auto]); }
 console.log(`\n== gapi_crew: ${OKN} ok / ${BAD.length} FAIL`, BAD); process.exit(BAD.length ? 1 : 0);
