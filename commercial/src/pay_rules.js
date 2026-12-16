@@ -89,6 +89,18 @@ const PAYR = (() => {
     const other = (inp.ded || []).reduce((s, d) => s + won(d.amt), 0), dedSum = ins.sum + it + lit + other;
     return { items, gross, nontax, taxable, ins, it, lit, other, dedSum, net: gross - dedSum, hourly: Math.round(hourly) };
   }
-  return { DEFAULT, config, rates, incomeTax, insurance, calc, _cell: (m, f) => cell(m, f, DEFAULT.tax) };
+  /* 3.80.0 상여(소득세법 제136조 제1항): 지급대상기간 월수 n · 그 기간 상여 외 급여의 월평균 → 간이세액(상여 ÷ n + 월평균) × n − 그 기간 급여에서 이미 원천징수한 소득세(음수면 0).
+     ctx = { n, from, to, sal: 기간 상여 외 과세 급여 합계, cnt: 급여가 있는 달 수, wh: 기간 급여 원천징수 소득세 합계 }. 4대 보험은 고용보험만 상여에서 뗌(국민연금 · 건강보험은 기준소득월액 · 보수월액 — 보수 총액 정산) */
+  function bonus(emp, inp, cfg0, ctx) {
+    const cfg = cfg0 || DEFAULT, items = []; inp = inp || {}; emp = emp || {}; ctx = ctx || {};
+    const add = (k, nm, amt, nontax) => { amt = Math.round(amt); if (amt) items.push({ k, nm, amt, nontax: nontax || '' }); };
+    add('bon', '상여금', inp.bon || 0); for (const x of inp.extra || []) add('extra', x.nm, x.amt, x.nontax);
+    const gross = items.reduce((s, x) => s + x.amt, 0), nontax = items.filter(x => x.nontax === true || x.nontax === 'all').reduce((s, x) => s + x.amt, 0), taxable = gross - nontax;
+    const n = Math.max(1, Math.min(12, ctx.n | 0 || 1)), cnt = ctx.cnt || 0, avg = cnt ? Math.floor((ctx.sal || 0) / cnt) : 0, base = Math.floor(taxable / n) + avg, t1 = taxable ? incomeTax(base, emp.fam || 1, emp.kids || 0, emp.pct || 100, cfg) : 0;
+    const it = Math.max(0, fl10(t1 * n - (ctx.wh || 0))), lit = fl10(it * cfg.tax.local), ins = insurance(taxable, cfg.ins, { np: false, hi: false, ei: emp.ei });
+    const other = (inp.ded || []).reduce((s, d) => s + Math.round(d.amt), 0), dedSum = ins.sum + it + lit + other;
+    return { cur: 'KRW', items, gross, nontax, taxable, ins, it, lit, other, dedSum, net: gross - dedSum, bonK: { n, from: ctx.from || '', to: ctx.to || '', cnt, sal: ctx.sal || 0, avg, wh: ctx.wh || 0, base, t1 } };
+  }
+  return { DEFAULT, config, rates, incomeTax, insurance, calc, bonus, _cell: (m, f) => cell(m, f, DEFAULT.tax) };
 })();
 if (typeof globalThis !== 'undefined') globalThis.PAYR = PAYR;

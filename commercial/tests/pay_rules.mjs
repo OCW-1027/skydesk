@@ -39,4 +39,6 @@ r = P.calc({ base: 4000000, fam: 1, fltRate: 30000, fltGuar: 60 }, { fltH: 41 })
 r = P.calc({ base: 3100000, fam: 1 }, { days: 10, monthDays: 31 }); t('중도 입사 날짜 비례', r.items[0].amt === 1000000 && r.gross === 1000000);
 r = P.calc({ base: 3000000, fam: 1 }, {}, P.config({ ins: P.rates(2027) })); t('설정으로 2027년 요율', r.ins.np === 150000 && P.DEFAULT.ins.np.rate === 0.0475);
 r = P.calc({ base: 3000000, allow: [{ nm: '국외근로', amt: 1500000, nontax: 'abroad' }, { nm: '보육수당', amt: 100000, nontax: 'care' }], fam: 1 }, {}); t('비과세 한도 종류별', r.nontax === 1100000, r);
+{ const T3 = P.incomeTax(3000000, 1, 0, 100), T35 = P.incomeTax(3500000, 1, 0, 100), b = P.bonus({ fam: 1 }, { bon: 3000000 }, null, { n: 6, cnt: 6, sal: 18000000, wh: 6 * T3 }), b0 = P.bonus({ fam: 1 }, { bon: 3000000 }, null, { n: 6, cnt: 6, sal: 18000000, wh: 9e9 });
+  t('3.80.0 상여(제136조): 간이세액(300만 ÷ 6 + 월평균 300만 = 350만) × 6 − 기납부 6개월 · 지방 10% · 고용보험 0.9%만', b.it === Math.floor((T35 * 6 - T3 * 6) / 10) * 10 && b.lit === Math.floor(b.it * 0.1 / 10) * 10 && b.ins.np === 0 && b.ins.hi === 0 && b.ins.ltc === 0 && b.ins.ei === 27000 && b.net === 3000000 - b.dedSum && b0.it === 0); }
 console.log(`pay_rules: ${ok} ok / ${bad} FAIL`); process.exit(bad ? 1 : 0);
