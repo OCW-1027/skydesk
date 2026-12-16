@@ -71,6 +71,31 @@ const PAYJ = (() => {
     const other = (inp.ded || []).reduce((s, x) => s + (x.amt || 0), 0), dedSum = ins.sum + it + lit + other;
     return { cur: 'JPY', items, gross, nontax, taxable, ins, it, lit, other, dedSum, net: gross - dedSum, hourly: Math.round(hourly) };
   }
-  return { DEFAULT, config, rates, stdHealth, stdPension, incomeTax, calc, kyuyo, basicD };
+  /* 3.74.0 賞与 — 근거: 国税庁「賞与に対する源泉徴収税額の算出率の表(令和8年分)」(平成24年財務省告示第115号別表第三, 令和7年4月30日告示第122号改正) · 健康保険法 第45条(標準賞与額 1,000円未満 버림 · 年度 累計 573万円) · 厚生年金保険法 第24条の4(1か月 150万円) · 雇用保険(賞与 총액 × 요율).
+     표: 甲欄 扶養親族等 0 ~ 7人以上마다 「前月の社会保険料等控除後の給与等の金額」(千円) 행의 하한, 乙欄은 5단계. 세액 = (賞与 − 社会保険料) × 率, 1円 미만 버림.
+     前月 給与가 없거나 · 社会保険料 이하이거나 · 賞与(社保 뺀 금액)가 前月(社保 뺀 금액)의 10배를 넘으면 표 대신 月額表 방식(備考4): (賞与/6(計算期間이 6개월을 넘으면 12) + 前月) 月額 세액 − 前月 月額 세액, × 6(또는 12). 月額 세액은 電算機計算の特例로 계산(月額表와 몇 엔 차이 날 수 있음 — 年末調整에서 정산). */
+  const BR = [0, 2.042, 4.084, 6.126, 8.168, 10.210, 12.252, 14.294, 16.336, 18.378, 20.420, 22.462, 24.504, 26.546, 28.588, 30.630, 32.672, 35.735, 38.798, 41.861, 45.945];
+  const BK = [[0, 82, 94, 260, 309, 342, 372, 402, 433, 520, 605, 684, 715, 752, 795, 854, 922, 1318, 1521, 2621, 3495], [0, 107, 250, 289, 346, 373, 401, 430, 463, 520, 621, 705, 739, 778, 821, 882, 952, 1342, 1526, 2645, 3527], [0, 143, 276, 321, 377, 400, 426, 457, 492, 525, 636, 728, 764, 804, 848, 910, 983, 1367, 1526, 2669, 3559], [0, 181, 300, 354, 405, 424, 452, 484, 517, 550, 651, 751, 788, 830, 876, 938, 1013, 1391, 1538, 2693, 3590],
+    [0, 218, 300, 387, 431, 452, 477, 509, 540, 577, 666, 774, 813, 856, 903, 966, 1044, 1416, 1555, 2716, 3622], [0, 251, 304, 412, 457, 479, 503, 531, 564, 604, 681, 798, 838, 881, 930, 994, 1074, 1440, 1555, 2740, 3654], [0, 284, 343, 438, 483, 505, 527, 553, 589, 630, 697, 821, 862, 907, 957, 1022, 1104, 1464, 1555, 2764, 3685], [0, 317, 383, 463, 508, 529, 552, 578, 614, 657, 708, 845, 887, 933, 985, 1051, 1135, 1489, 1583, 2788, 3717]];
+  const BO = [[0, 10.210], [224, 20.420], [295, 30.630], [527, 38.798], [1118, 45.945]];
+  const bonusRate = (prevA, n, otsu) => { const k = prevA / 1000; if (otsu) { let r = BO[0][1]; for (const [lo, v] of BO) if (k >= lo) r = v; return r; } const L = BK[Math.min(7, Math.max(0, n | 0))]; let i = 0; for (let j = 0; j < L.length; j++) if (k >= L[j]) i = j; return BR[i]; };
+  const HI_CAP = 5730000, NP_CAP = 1500000;
+  /* inp = { bon(賞与 금액), extra, ded } · ctx = { prevA(前月 社保 뺀 給与 — 없으면 null), prevYm, hiCum(같은 年度 앞 賞与의 標準賞与額 累計), npCum(같은 달 앞 賞与의 標準賞与額), months(計算期間 6 · 12) } */
+  function bonus(emp, inp, cfg0, ym, ctx) {
+    const cfg = cfg0 || DEFAULT, R = rates(ym), y = +(String(ym || '').slice(0, 4)) || 2026, items = []; inp = inp || {}; emp = emp || {}; ctx = ctx || {};
+    const add = (k, nm, amt, nontax) => { amt = Math.round(amt); if (amt) items.push({ k, nm, amt, nontax: nontax || '' }); };
+    add('bon', '賞与', inp.bon || 0); for (const x of inp.extra || []) add('extra', x.nm, x.amt, x.nontax);
+    const gross = items.reduce((s, x) => s + x.amt, 0), nontax = items.filter(x => x.nontax === true || x.nontax === 'all').reduce((s, x) => s + x.amt, 0), taxable = gross - nontax;
+    const std = Math.max(0, Math.floor(taxable / 1000) * 1000), stdH = Math.min(std, Math.max(0, HI_CAP - (ctx.hiCum || 0))), stdP = Math.min(std, Math.max(0, NP_CAP - (ctx.npCum || 0))), hr = cfg.health != null ? cfg.health : R.health;
+    const hi = half(stdH * (hr + (emp.kaigo ? R.care : 0))), child = half(stdH * R.child), np = half(stdP * R.pension), ei = emp.ei === false ? 0 : r50(taxable * R.ei);
+    const ins = { hi, care: emp.kaigo ? 1 : 0, child, np, ei, sum: hi + child + np + ei, std: { raw: std, h: stdH, p: stdP }, rate: { hi: hr, care: emp.kaigo ? R.care : 0, child: R.child, np: R.pension, ei: R.ei },
+      er: { hi: Math.round(stdH * (hr + (emp.kaigo ? R.care : 0))) - hi, child: Math.round(stdH * R.child) - child, np: Math.round(stdP * R.pension) - np, ei: emp.ei === false ? 0 : Math.round(taxable * R.eiEr) } };
+    const B = Math.max(0, taxable - ins.sum), n = (emp.deps || 0) + (emp.spouse ? 1 : 0), pa = ctx.prevA, m = ctx.months === 12 ? 12 : 6; let it = 0, how;
+    if (!(pa > 0) || B > pa * 10) { const d = emp.deps || 0, sp = !!emp.spouse; it = pa > 0 ? Math.max(0, (incomeTax(pa + B / m, d, sp, y) - incomeTax(pa, d, sp, y)) * m) : incomeTax(B / m, d, sp, y) * m; how = { k: 'month', m, why: pa > 0 ? 'x10' : 'none' }; }
+    else { const r = bonusRate(pa, n, !!emp.otsu); it = Math.floor(B * r / 100); how = { k: 'rate', rate: r, n: emp.otsu ? -1 : Math.min(7, n) }; }
+    const other = (inp.ded || []).reduce((s, x) => s + (x.amt || 0), 0), dedSum = ins.sum + it + other;
+    return { cur: 'JPY', items, gross, nontax, taxable, ins, it, lit: 0, other, dedSum, net: gross - dedSum, bon: Object.assign({ prevA: pa > 0 ? pa : 0, prevYm: ctx.prevYm || '', hiCum: ctx.hiCum || 0, npCum: ctx.npCum || 0 }, how) };
+  }
+  return { DEFAULT, config, rates, stdHealth, stdPension, incomeTax, calc, kyuyo, basicD, bonus, bonusRate };
 })();
 if (typeof globalThis !== 'undefined') globalThis.PAYJ = PAYJ;

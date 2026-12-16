@@ -30,4 +30,14 @@ ck(J.calc({ base: 300000 }, {}, null, '2026-05').it === 6340, 'W527-13 끝수(�
 { const c = J.calc({ base: 300000, commute: 150001 }, {}, null, '2026-05'), it = c.items.find(x => x.k === 'commute'); ck(c.nontax === 150000 && c.taxable === 300001 && it.ntAmt === 150000 && it.amt === 150001, 'W527-14 通勤手当 한도 초과분: 비과세 150,000 · 과세 1(명세 줄에 나눠 표시)', [c.nontax, it]); }
 // W527-05: 설정에 null 묶음이 와도 기본값으로 계산(서버는 400)
 { const c = J.calc({ base: 300000 }, { otH: 1 }, J.config({ wage: null, nontax: null }), '2026-05'); ck(Number.isFinite(c.net) && c.net > 0, 'W527-05 null 설정 묶음은 기본값 유지', c.net); }
+// 3.74.0 賞与 — 国税庁 算出率の表(令和8年分) 행 대조 · 社会保険(標準賞与額 · 상한) · 月額表 방식(備考4)
+{ const R = J.bonusRate; ck(R(81999, 0) === 0 && R(82000, 0) === 2.042 && R(300000, 0) === 6.126 && R(350000, 2) === 6.126 && R(376999, 2) === 6.126 && R(377000, 2) === 8.168 && R(3495000, 0) === 45.945 && R(3494999, 0) === 41.861 && R(1000000, 9) === R(1000000, 7) && R(1555000, 4) === 38.798 && R(1554999, 4) === 35.735, '賞与 率: 甲欄 경계(82千円 · 377千円 · 3,495千円 · 7人以上 · 4人 1,555千円)');
+  ck(R(223999, 0, 1) === 10.21 && R(224000, 0, 1) === 20.42 && R(527000, 3, 1) === 38.798 && R(1118000, 0, 1) === 45.945, '賞与 率: 乙欄 5단계');
+  const b = J.bonus({}, { bon: 500000 }, null, '2026-06', { prevA: 300000, prevYm: '2026-05' });
+  ck(b.ins.std.raw === 500000 && b.ins.hi === 24625 && b.ins.child === 575 && b.ins.np === 45750 && b.ins.ei === 2500 && b.ins.sum === 73450 && b.it === 26130 && b.bon.k === 'rate' && b.bon.rate === 6.126 && b.lit === 0 && b.net === 500000 - 73450 - 26130, '賞与 500,000엔 · 前月 300,000엔 · 扶養 0: 健保 24,625 · 支援金 575 · 厚年 45,750 · 雇用 2,500 · 所得税 (500,000 − 73,450) × 6.126% = 26,130 · 住民税 없음', [b.ins, b.it]);
+  const c = J.bonus({}, { bon: 500999 }, null, '2026-06', { prevA: 300000, hiCum: 5500000, npCum: 1200000 });
+  ck(c.ins.std.raw === 500000 && c.ins.std.h === 230000 && c.ins.std.p === 300000, '標準賞与額: 1,000엔 미만 버림 · 健保 年度 573万円 · 厚年 月 150万円 상한', c.ins.std);
+  const d = J.bonus({ deps: 1, spouse: 1 }, { bon: 400000 }, null, '2026-06', { prevA: 350000 }); ck(d.bon.n === 2 && d.bon.rate === 6.126, '扶養親族等 수 = 친족 + 源泉控除対象配偶者', d.bon);
+  const e = J.bonus({}, { bon: 600000 }, null, '2026-06', { prevA: 0 }), B = 600000 - e.ins.sum; ck(e.bon.k === 'month' && e.bon.why === 'none' && e.it === J.incomeTax(B / 6, 0, false, 2026) * 6, '備考4: 前月 給与 없음 → 月額表 방식(賞与/6 세액 × 6)', [e.bon, e.it]);
+  const f = J.bonus({}, { bon: 3000000 }, null, '2026-06', { prevA: 200000, months: 12 }), Bf = 3000000 - f.ins.sum; ck(f.bon.k === 'month' && f.bon.why === 'x10' && f.it === (J.incomeTax(200000 + Bf / 12, 0, false, 2026) - J.incomeTax(200000, 0, false, 2026)) * 12, '備考4: 前月의 10배 초과 · 計算期間 12개월', [f.bon, f.it]); }
 console.log(`\n== pay_jp: ${BAD.length ? 'FAIL ' + BAD.length : '모두 통과 ' + OKN}`); if (BAD.length) process.exit(1);

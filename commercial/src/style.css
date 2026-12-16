@@ -3118,3 +3118,5 @@ input.gwq[type=search]:focus{border-color:var(--accent);outline:none;box-shadow:
 /* 3.72.0 입퇴사 추이 · 인사 기록 엑셀 */
 .hsxl{justify-content:flex-start;flex-wrap:wrap;margin:0 0 10px}.hstr{width:100%;height:auto;display:block;margin:4px 0 6px}.hstx{font-size:11px;fill:#64748b}.hstx.hsb{fill:#0f172a;font-weight:700;font-size:12px}.hsax{stroke:#cbd5e1;stroke-width:1}.hsln{fill:none;stroke:#1e3a8a;stroke-width:2;stroke-linejoin:round}.hsdt{fill:#1e3a8a;stroke:#fff;stroke-width:2}.hsbj{fill:#2563eb}.hsbo{fill:#ea580c}.hshit{fill:transparent}.hshit:hover{fill:rgba(148,163,184,.12)}
 .hslg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:#334155}.hslg span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.hsk{display:inline-block;width:12px;height:12px;border-radius:3px}.hsk-n{height:3px;background:#1e3a8a;border-radius:2px}.hsk-j{background:#2563eb}.hsk-o{background:#ea580c}.hstd summary{cursor:pointer;font-size:13px;color:#334155;margin:4px 0}
+/* 3.74.0 일본 賞与 */
+.pybon{margin:0 0 10px}.pybonwhy{border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;background:#f8fafc;line-height:1.6}
