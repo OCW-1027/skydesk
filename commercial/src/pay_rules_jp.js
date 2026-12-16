@@ -15,6 +15,7 @@ const PAYJ = (() => {
   const STD = [58000, 68000, 78000, 88000, 98000, 104000, 110000, 118000, 126000, 134000, 142000, 150000, 160000, 170000, 180000, 190000, 200000, 220000, 240000, 260000, 280000, 300000, 320000, 340000, 360000, 380000, 410000, 440000, 470000, 500000, 530000, 560000, 590000, 620000, 650000, 680000, 710000, 750000, 790000, 830000, 880000, 930000, 980000, 1030000, 1090000, 1150000, 1210000, 1270000, 1330000, 1390000];
   const UP = [63000, 73000, 83000, 93000, 101000, 107000, 114000, 122000, 130000, 138000, 146000, 155000, 165000, 175000, 185000, 195000, 210000, 230000, 250000, 270000, 290000, 310000, 330000, 350000, 370000, 395000, 425000, 455000, 485000, 515000, 545000, 575000, 605000, 635000, 665000, 695000, 730000, 770000, 810000, 855000, 905000, 955000, 1005000, 1055000, 1115000, 1175000, 1235000, 1295000, 1355000, Infinity];   // 報酬月額 이 금액 「미만」이면 같은 칸의 標準報酬月額
   const stdHealth = rem => { for (let i = 0; i < UP.length; i++) if (rem < UP[i]) return STD[i]; return STD[STD.length - 1]; };
+  const gradeH = rem => STD.indexOf(stdHealth(rem)) + 1;   // 3.79.0 健康保険 등급(1 ~ 50) — 月額変更 2등급 판정
   const penCap = ym => (ym || '') >= '2027-09' ? 680000 : 650000;   // 2028-09 710,000 · 2029-09 750,000은 확정 고시 뒤 추가
   const stdPension = (rem, ym) => Math.min(Math.max(stdHealth(rem), 88000), penCap(ym));
   // 기간별 요율(그달에 맞는 마지막 줄). 健康保険은 회사 설정(都道府県 · 健保組合)이 있으면 그 값
@@ -124,6 +125,6 @@ const PAYJ = (() => {
     if (taxable > 18050000) return { ng: 'tax', gross, wh, k1, adj, k2, total, d, dsum, taxable };
     const r = RATE.find(x => taxable <= x[0]), calc = Math.max(0, taxable * r[1] / 100 - r[2]), loan = N0(c.loan), tax = Math.max(0, calc - loan), year = Math.floor(tax * 1021 / 100000) * 100;   /* W537-05: 102.1%를 정수로(1,500,000 → 1,531,500) */
     return { gross, wh, siPay, k1, adj, k2, total, life: L, d, dsum, taxable, calc, loan, tax, year, diff: wh - year }; }   // diff > 0 = 過納(還付) · < 0 = 不足(徴収)
-  return { DEFAULT, config, rates, stdHealth, stdPension, incomeTax, calc, kyuyo, basicD, bonus, bonusRate, nencho, kyuyoAfter, spouseD, lifeD, quakeD };
+  return { DEFAULT, config, rates, stdHealth, gradeH, stdPension, incomeTax, calc, kyuyo, basicD, bonus, bonusRate, nencho, kyuyoAfter, spouseD, lifeD, quakeD };
 })();
 if (typeof globalThis !== 'undefined') globalThis.PAYJ = PAYJ;

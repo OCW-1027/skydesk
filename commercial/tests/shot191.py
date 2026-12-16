@@ -28,6 +28,17 @@ async def main():
                 ys=await A.evaluate("[...document.querySelectorAll('[data-st=y]')].map(x=>x.textContent)");await A.click('[data-st=y]>>nth=0');await A.wait_for_function("document.querySelector('[data-st=y][aria-pressed=true]')&&document.querySelector('[data-st=y][aria-pressed=true]').textContent===%s"%json.dumps(ys[0]),timeout=10000)
                 chk(n>=5 and '算定基礎届' in t and '명세 없음' in t and '9월' in t and len(ys)==2,f'{dv}: 算定基礎 — 일본 직원 목록 · 4 ~ 6월 명세 없으면 안내 · 연도 칩',[n,ys,t[:120]])
                 if dv=='폰':
+                    fake={'ok':True,'from':'2025-06','rows':[{'uid':'u1','nm':'가상 직원','dept':'도쿄지점','c':'2026-03','f0':300000,'f1':400000,'cur':300000,'auto':1,'months':[{'ym':'2026-03','rem':400000,'days':None},{'ym':'2026-04','rem':400000,'days':None},{'ym':'2026-05','rem':405000,'days':None}],'avg':401666,'nu':410000,'gd':5,'st':'ok','ap':'2026-06','lock':0,'emp':{'cty':'JP','base':400000}},{'uid':'u2','nm':'가상 직원 둘','dept':'오사카지점','c':'2026-10','f0':300000,'f1':420000,'cur':300000,'auto':1,'months':[{'ym':'2026-10','rem':420000,'days':12},{'ym':'2026-11','rem':None},{'ym':'2026-12','rem':None}],'avg':0,'nu':0,'gd':0,'st':'wait','ap':'2027-01','lock':0}]}
+                    await A.route(re.compile(r'.*/api/g/pay/getsu.*'),lambda r:r.fulfill(status=200,content_type='application/json',body=json.dumps(fake)))
+                await A.click('[data-st=mode][data-v=gm]');await A.wait_for_function("document.getElementById('pyMain').textContent.includes('4개월째')",timeout=15000)
+                tg=await A.evaluate("document.getElementById('pyMain').textContent")
+                chk('2등급 이상' in tg and ('고정급이 바뀐 일본 근무 직원이 없습니다' in tg or '고정급' in tg),f'{dv}: 月額変更 — 2등급 · 4개월째 안내 · 목록 또는 없음 안내',tg[:160])
+                if dv=='폰':
+                    g=await A.evaluate("(()=>({sw:document.documentElement.scrollWidth,wrap:[...document.querySelectorAll('#pyMain button')].filter(x=>x.offsetHeight&&x.getClientRects().length>1).length}))()")
+                    g2=await A.evaluate("(()=>({n:document.querySelectorAll('[data-st=gsel]').length,t:document.getElementById('pyMain').textContent,mx:Math.max(...[...document.querySelectorAll('#pyMain td,#pyMain button')].map(e=>e.getBoundingClientRect().right))}))()")
+                    chk(g['sw']<=390 and not g['wrap'] and g2['n']==1 and '+5등급' in g2['t'] and '3개월 대기' in g2['t'] and '17일 미만' in g2['t'] and g2['mx']<=392,'폰: 月額変更 목록(대상 · 대기) — 체크 · 등급 · 가로 넘침 · 단추 줄바꿈 없음',[g,g2['n'],g2['mx']]);await A.screenshot(path=os.path.join(HERE,'shot191_gm.png'))
+                await A.click('[data-st=mode][data-v=st]');await A.wait_for_selector('.sttbl',timeout=15000)
+                if dv=='폰':
                     m=await A.evaluate("(()=>({sw:document.documentElement.scrollWidth,mx:Math.max(...[...document.querySelectorAll('#pyMain button,#pyMain td')].map(e=>e.getBoundingClientRect().right)),wrap:[...document.querySelectorAll('#pyMain button')].filter(x=>x.offsetHeight&&x.getClientRects().length>1).length}))()")
                     chk(m['sw']<=390 and m['mx']<=392 and not m['wrap'],'폰: 算定基礎 — 가로 넘침 · 단추 줄바꿈 없음',m);await A.screenshot(path=os.path.join(HERE,'shot191_ph.png'))
                 else:await A.screenshot(path=os.path.join(HERE,'shot191_pc.png'))

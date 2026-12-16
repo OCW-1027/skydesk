@@ -3460,6 +3460,7 @@ const PAYJ = (() => {
   const STD = [58000, 68000, 78000, 88000, 98000, 104000, 110000, 118000, 126000, 134000, 142000, 150000, 160000, 170000, 180000, 190000, 200000, 220000, 240000, 260000, 280000, 300000, 320000, 340000, 360000, 380000, 410000, 440000, 470000, 500000, 530000, 560000, 590000, 620000, 650000, 680000, 710000, 750000, 790000, 830000, 880000, 930000, 980000, 1030000, 1090000, 1150000, 1210000, 1270000, 1330000, 1390000];
   const UP = [63000, 73000, 83000, 93000, 101000, 107000, 114000, 122000, 130000, 138000, 146000, 155000, 165000, 175000, 185000, 195000, 210000, 230000, 250000, 270000, 290000, 310000, 330000, 350000, 370000, 395000, 425000, 455000, 485000, 515000, 545000, 575000, 605000, 635000, 665000, 695000, 730000, 770000, 810000, 855000, 905000, 955000, 1005000, 1055000, 1115000, 1175000, 1235000, 1295000, 1355000, Infinity];   // 報酬月額 이 금액 「미만」이면 같은 칸의 標準報酬月額
   const stdHealth = rem => { for (let i = 0; i < UP.length; i++) if (rem < UP[i]) return STD[i]; return STD[STD.length - 1]; };
+  const gradeH = rem => STD.indexOf(stdHealth(rem)) + 1;   // 3.79.0 健康保険 등급(1 ~ 50) — 月額変更 2등급 판정
   const penCap = ym => (ym || '') >= '2027-09' ? 680000 : 650000;   // 2028-09 710,000 · 2029-09 750,000은 확정 고시 뒤 추가
   const stdPension = (rem, ym) => Math.min(Math.max(stdHealth(rem), 88000), penCap(ym));
   // 기간별 요율(그달에 맞는 마지막 줄). 健康保険은 회사 설정(都道府県 · 健保組合)이 있으면 그 값
@@ -3569,7 +3570,7 @@ const PAYJ = (() => {
     if (taxable > 18050000) return { ng: 'tax', gross, wh, k1, adj, k2, total, d, dsum, taxable };
     const r = RATE.find(x => taxable <= x[0]), calc = Math.max(0, taxable * r[1] / 100 - r[2]), loan = N0(c.loan), tax = Math.max(0, calc - loan), year = Math.floor(tax * 1021 / 100000) * 100;   /* W537-05: 102.1%를 정수로(1,500,000 → 1,531,500) */
     return { gross, wh, siPay, k1, adj, k2, total, life: L, d, dsum, taxable, calc, loan, tax, year, diff: wh - year }; }   // diff > 0 = 過納(還付) · < 0 = 不足(徴収)
-  return { DEFAULT, config, rates, stdHealth, stdPension, incomeTax, calc, kyuyo, basicD, bonus, bonusRate, nencho, kyuyoAfter, spouseD, lifeD, quakeD };
+  return { DEFAULT, config, rates, stdHealth, gradeH, stdPension, incomeTax, calc, kyuyo, basicD, bonus, bonusRate, nencho, kyuyoAfter, spouseD, lifeD, quakeD };
 })();
 if (typeof globalThis !== 'undefined') globalThis.PAYJ = PAYJ;
 /* <<< 넣은 파일 끝 */
@@ -3811,6 +3812,19 @@ async function payApi(R) {
     const rows = ids.map(id => { const e = E0[id], h = H[id] || {}, M = (MO[id] || []).sort((a, c) => a.ym < c.ym ? -1 : 1), U = M.filter(x => x.use), late = !!(h.join_d && h.join_d >= year + '-06-01'), avg = U.length ? Math.floor(U.reduce((a, x) => a + x.rem, 0) / U.length) : 0, fixed = (e.base || 0) + (e.allow || []).reduce((a, x) => a + (x.amt || 0), 0) + (e.commute || 0), cur = e.stdRem || PAYJ.stdHealth(fixed);
       return { uid: id, nm: UM[id].nm, dept: UM[id].dept || '', months: M, n: U.length, avg, nu: late || !U.length ? 0 : PAYJ.stdHealth(avg), cur, auto: e.stdRem ? 0 : 1, late: late ? 1 : 0, has9: has9.has(id) ? 1 : 0, emp: e }; }).sort((a, c) => a.nm < c.nm ? -1 : 1);
     const lock = ((await db.prepare(`SELECT MAX(ym) AS ym FROM pay_runs WHERE kind='reg' AND st IN ('req','done','open')`).first()) || {}).ym || ''; return J({ ok: true, year, rows, lock9: lock && lock >= year + '-09' ? 1 : 0 }); }
+  /* 3.79.0 月額変更(随時改定): 급여 기준의 고정급(기본급 · 수당 · 通勤手当)이 바뀐 달부터 3개월 정기 명세(확정 · 공개) 報酬 평균 → 健康保険 등급이 2등급 이상 같은 방향으로 바뀌면 4개월째부터. 3개월 모두 支払基礎日数 17일 이상. 최근 18개월 변동만 */
+  if (p[1] === 'getsu' && m === 'GET') { if (!aclTop(GP).lvl || aclTop(GP).lvl < 3) return NF(); const ymA = (y0, n) => { const [y, mo] = y0.split('-').map(Number), k = y * 12 + mo - 1 + n; return `${Math.floor(k / 12)}-${String(k % 12 + 1).padStart(2, '0')}`; };
+    const nd = new Date(t + 9 * 3600e3), nowYm = `${nd.getUTCFullYear()}-${String(nd.getUTCMonth() + 1).padStart(2, '0')}`, from = ymA(nowYm, -18), UM = await userMap(), EH = {}, fx = e => (e.base || 0) + (e.allow || []).reduce((a, x) => a + (x.amt || 0), 0) + (e.commute || 0);
+    ((await db.prepare(`SELECT uid, ym, data FROM pay_emp WHERE uid IN (SELECT DISTINCT uid FROM pay_emp WHERE json_extract(data, '$.cty')='JP') ORDER BY uid, ym`).all()).results || []).forEach(x => { if (UM[x.uid] && aclCan(GP, u, 3, UM[x.uid])) (EH[x.uid] = EH[x.uid] || []).push({ ym: x.ym, d: jp(x.data, {}) }); });
+    const C = []; for (const [uid, R] of Object.entries(EH)) for (let i = 1; i < R.length; i++) { const e0 = R[i - 1].d, e1 = R[i].d; if (e0.cty !== 'JP' || e1.cty !== 'JP' || R[i].ym < from || fx(e0) === fx(e1)) continue; C.push({ uid, c: R[i].ym, f0: fx(e0), f1: fx(e1), cur: e0.stdRem || PAYJ.stdHealth(fx(e0)), auto: e0.stdRem ? 0 : 1 }); }
+    const ids = [...new Set(C.map(x => x.uid))], SL = {}; for (let i = 0; i < ids.length; i += 90) { const part = ids.slice(i, i + 90);
+      ((await db.prepare(`SELECT s.uid, s.data, x.ym FROM pay_slips s JOIN pay_runs x ON x.id=s.run WHERE x.kind='reg' AND x.st IN ('done','open') AND x.ym>=? AND s.uid IN (${part.map(() => '?').join(',')})`).bind(from, ...part).all()).results || []).forEach(x => { const d = jp(x.data, {}), rs = d.res || {}; if (rs.cur !== 'JPY') return; const inp = d.inp || {}; SL[x.uid + '|' + x.ym] = { rem: (rs.items || []).filter(it => it.k !== 'extra').reduce((a, it) => a + (it.amt || 0), 0), days: inp.days != null ? inp.days : null }; }); }
+    const lock = ((await db.prepare(`SELECT MAX(ym) AS ym FROM pay_runs WHERE kind='reg' AND st IN ('req','done','open')`).first()) || {}).ym || '';
+    const rows = C.map(x => { const M = [0, 1, 2].map(k => { const ym = ymA(x.c, k), v = SL[x.uid + '|' + ym]; return v ? { ym, rem: v.rem, days: v.days } : { ym, rem: null }; }), have = M.filter(m => m.rem != null), short = have.some(m => m.days != null && m.days < 17), ap = ymA(x.c, 3), R = EH[x.uid], ea = (R.filter(r => r.ym <= ap).pop() || {}).d || {};
+      const avg = have.length === 3 ? Math.floor(have.reduce((a, m) => a + m.rem, 0) / 3) : 0, nu = avg ? PAYJ.stdHealth(avg) : 0, gd = nu ? PAYJ.gradeH(nu) - PAYJ.gradeH(x.cur) : 0, dir = Math.sign(x.f1 - x.f0);
+      const st = have.length < 3 ? 'wait' : short ? 'short' : Math.abs(gd) >= 2 && Math.sign(gd) === dir ? (ea.stdRem === nu ? 'done' : 'ok') : 'none';
+      return { uid: x.uid, nm: UM[x.uid].nm, dept: UM[x.uid].dept || '', c: x.c, f0: x.f0, f1: x.f1, cur: x.cur, auto: x.auto, months: M, avg, nu, gd, st, ap, lock: lock && lock >= ap ? 1 : 0, emp: st === 'ok' ? ea : undefined }; }).sort((a, c) => a.c < c.c ? 1 : a.c > c.c ? -1 : a.nm < c.nm ? -1 : 1);
+    return J({ ok: true, rows, from }); }
   if (p[1] === 'emp' && m === 'POST') {   // 여러 사람 · 적용 시작 달별. 이미 확정 요청 · 확정된 달부터 적용하는 기준은 넣을 수 없음(지난 명세서와 어긋나지 않게)
     const rows = Array.isArray(b.rows) ? b.rows : []; if (!rows.length) return E('넣을 줄이 없습니다.'); if (rows.length > 200) return E('한 번에 200줄까지 보낼 수 있습니다.', 413);   /* W533-16: 자르지 않고 거절 */
     const UM = await userMap(), st = [], bad = [], lock = ((await db.prepare(`SELECT MAX(ym) AS ym FROM pay_runs WHERE kind='reg' AND st IN ('req','done','open')`).first()) || {}).ym || '';

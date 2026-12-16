@@ -10,7 +10,7 @@ async function pyOpen(){const side=$('pySide');if(!side)return;PY.acl=null;   /*
   if(PY.view==='run'&&PY.cur){pySide();pyRun(PY.cur.run.id);return;}pyLoad();}
 async function pyLoad(){const k=++PY.seq;pySide();$('pyMain').innerHTML=`<div class="gwempty">${tx('gw.load')}</div>`;const [r,c]=await Promise.all([gApi('GET','pay/runs'),gApi('GET','wk/close')]);if(k!==PY.seq)return;
   PY.runs=r.ok?r.rows||[]:null;PY.err=r.ok?'':r.err||'급여 작업을 볼 권한이 없습니다.';PY.close=c.ok?c.rows||[]:[];pySide();pyDraw();}
-function pySide(){const s=$('pySide');if(!s)return;const B=[['list','book','급여 작업'],['new','plus','새 작업'],['close','check','근태 마감'],['base','user','급여 기준'],['cfg','pen','급여 설정'],['pd','clock','퍼듐(해외 체재비)'],['st','up','算定基礎(일본)']];
+function pySide(){const s=$('pySide');if(!s)return;const B=[['list','book','급여 작업'],['new','plus','새 작업'],['close','check','근태 마감'],['base','user','급여 기준'],['cfg','pen','급여 설정'],['pd','clock','퍼듐(해외 체재비)'],['st','up','標準報酬(일본)']];
   s.innerHTML=`<nav class="gwnav">${B.map(([k,ic,nm])=>`<button data-py="v" data-v="${k}" aria-current="${PY.view===k}">${gwIc(ic)}<span>${nm}</span></button>`).join('')}</nav><p class="msg pyflow">① 근태 마감 → ② 작업 만들기 → ③ 계산 · 조정 → ④ 확정 요청 → ⑤ 확정(다른 책임자) → ⑥ 공개</p><div class="pyacl" id="pyAcl"></div>`;pyAclLoad();}
 /* 3.70.0 급여 담당 범위 = 권한 관리의 급여(pay) 권한 — 내 단계 · 범위를 보여 주고, 관리자는 권한 관리(급여)로 바로 감 */
 async function pyAclLoad(){const el=$('pyAcl');if(!el)return;if(!PY.acl){const k=PY.aclK=(PY.aclK||0)+1,r=await gApi('GET','acl/me');if(k!==PY.aclK)return;PY.acl=r.ok?((r.acl||{}).pay||{lvl:0}):{lvl:0};}const A=PY.acl,LV={1:'본인',2:'조회',3:'편집',4:'관리(확정)'},SC={self:'본인',dept:'소속 부서',hq:'소속 본부',all:'전사',list:'지정 부서'};if(!$('pyAcl'))return;
