@@ -964,7 +964,7 @@ async function admin(R) {
       const role = ['A', 'E', 'V'].includes(b.role) ? b.role : x.role;
       if (x.mk && role !== 'A') return E('메이커 계정은 관리자여야 합니다. 메이커 지정을 먼저 풀어 주세요.');
       if (x.role === 'A' && role !== 'A') { const n = await db.prepare(`SELECT COUNT(*) AS n FROM users WHERE role='A' AND del=0 AND bot=0`).first(); if (n.n <= 1) return E('마지막 관리자의 권한은 바꿀 수 없습니다.'); }
-      const nd = b.dept != null ? orgNm(str(b.dept, 40)) : x.dept, hq = await db.prepare(`SELECT hq FROM depts WHERE nm=? AND del=0`).bind(nd).first();
+      const nd = b.dept != null ? orgNm(str(b.dept, 40)) : x.dept, hq0 = await db.prepare(`SELECT hq FROM depts WHERE nm=? AND del=0`).bind(nd).first(), hq = hq0 || (nd && nd === x.dept ? { hq: x.hq || '' } : null);   // W539-02: 부서 그대로면(조직도에서 빠진 옛 부서도) 본부 유지, 비우면 본부도 비움
       if (nd !== x.dept) { const db0 = await deptBad(db, nd); if (db0) return E(db0); }
       const pg1 = b.pg === undefined ? (x.pg == null ? null : x.pg) : pgNorm(b.pg); if (pg1 === false) return E('사용 화면 목록이 맞지 않습니다. 지금 판에 없는 화면 이름이 들어 있습니다.'); const rev1 = b.rev == null ? (x.rev ? 1 : 0) : (b.rev ? 1 : 0);
       const st = [db.prepare(`UPDATE users SET rev=?, pg=?, hq=?, part=?, nm=?, dept=?, ttl=?, stn=?, role=?, email=?, tel=?, u=? WHERE id=?`).bind(rev1, pg1, hq ? hq.hq : '', b.part != null ? orgNm(str(b.part, 40)) : (b.dept != null && nd !== x.dept ? '' : x.part || ''), str(b.nm, 40) || x.nm, nd, b.ttl != null ? str(b.ttl, 30) : x.ttl, b.stn != null ? stnsOf({ stn: str(b.stn, 40) }).join(',') : x.stn, role, b.email != null ? str(b.email, 80) : x.email, b.tel != null ? str(b.tel, 30) : x.tel, now(), x.id), bump(db)];
@@ -997,11 +997,13 @@ async function orgImport(R) {
   const db = R.db, b = R.body, rows = Array.isArray(b.rows) ? b.rows.slice(0, 5000) : [], t = now(), dry = !!b.dry, retire = !!b.retire, day = await today(db);
   const mvOf = (uid, kind, chg) => db.prepare(`INSERT INTO hr_moves(id, uid, d, kind, chg, note, by_uid, applied, at, t) VALUES(?,?,?,?,?,?,?,1,?,?)`).bind(rid('mv'), uid, day, kind, JSON.stringify(chg), '조직도 일괄 올리기', R.me.id, t, t);   // 판 14: 일괄 올리기로 바뀐 것도 사람별 발령 기록에 남김(이미 반영된 것으로)
   const U = ((await db.prepare(`SELECT * FROM users WHERE del=0 AND bot=0`).all()).results || []), byLid = {}; U.forEach(x => { if (x.lid) byLid[x.lid.toLowerCase()] = x; });
-  const D = {}, seen = new Set(), out = { move: [], add: [], same: 0, out: [], err: [], depts: 0, heads: [] }, ops = [];
+  const D = {}, seen = new Set(), out = { move: [], add: [], same: 0, out: [], err: [], hqErr: [], depts: 0, heads: [] }, ops = [];
+  /* W539-03: 부서별 본부를 전체 줄에서 먼저 정함(본부를 비운 줄도 같은 부서 본부를 받음), 같은 부서에 다른 본부가 있으면 그 줄을 알림 */
+  const HQ = {}; rows.forEach((r, i) => { const d = orgNm(str(r.dept, 40)), h = str(r.hq, 40); if (!d || !h) return; if (HQ[d] == null) HQ[d] = h; else if (HQ[d] !== h) out.hqErr.push(i + 2); });
   rows.forEach((r, i) => {
     const lid = str(r.lid, 30), nm = str(r.nm, 40), dept = orgNm(str(r.dept, 40)), hq = str(r.hq, 40), part = orgNm(str(r.part, 40));
     if (!nm || !dept || (lid && !lidOk(lid))) { out.err.push(i + 2); return; }
-    if (!D[dept]) D[dept] = { nm: dept, hq, head: '', hn: '' }; else if (hq && !D[dept].hq) D[dept].hq = hq;
+    if (!D[dept]) D[dept] = { nm: dept, hq: HQ[dept] || '', head: '', hn: '' };
     const n = { nm, dept, hq: D[dept].hq || hq, part, ttl: str(r.ttl, 30), stn: stnsOf({ stn: str(r.stn, 40) }).join(','), email: str(r.email, 80), tel: str(r.tel, 30) };
     const x = lid ? byLid[lid.toLowerCase()] : U.find(y => !seen.has(y.id) && y.nm === nm && !y.lid);
     const isHead = /^(y|yes|o|1|부서장|예)$/i.test(String(r.head || '').trim());
@@ -1024,6 +1026,7 @@ async function orgImport(R) {
   U.forEach(x => { if (!seen.has(x.id) && x.id !== R.me.id) out.out.push({ nm: x.nm, from: x.dept || '' }); });
   out.depts = Object.keys(D).length; Object.values(D).forEach(d => { if (d.head) out.heads.push(d.nm + ' — ' + d.hn); });
   if (dry || !rows.length) return J(Object.assign({ ok: true, dry: 1 }, out));
+  if (out.hqErr.length) return E(`같은 부서에 서로 다른 본부가 적힌 줄이 있습니다(${out.hqErr.slice(0, 10).join(', ')}행). 부서마다 본부를 하나로 맞춘 뒤 다시 업로드해 주세요.`);
   if (out.err.length) return E(`이름 · 부서가 빈 줄이나 겹친 사번이 있습니다(${out.err.slice(0, 10).join(', ')}행). 고친 뒤 다시 업로드해 주세요.`);
   const st = ops.filter(o => !o.sys);
   st.push(db.prepare(`UPDATE depts SET del=1, u=?`).bind(t));
@@ -3939,7 +3942,7 @@ async function payApi(R) {
     const krCtx = async (ids, krp) => { const ymA = (y0, n) => { const [y, mo] = y0.split('-').map(Number), k = y * 12 + mo - 1 + n; return `${Math.floor(k / 12)}-${String(k % 12 + 1).padStart(2, '0')}`; }, y = r.ym.slice(0, 4), lo = ymA(r.ym, -11), H = {}, O = {}, P = {}, S = {};
       ((await db.prepare(`SELECT uid, join_d FROM hr_emp`).all()).results || []).forEach(x => H[x.uid] = x.join_d || '');
       for (let i = 0; i < ids.length; i += 90) { const part = ids.slice(i, i + 90); ((await db.prepare(`SELECT s.uid, s.data, x.ym, x.kind FROM pay_slips s JOIN pay_runs x ON x.id=s.run WHERE x.kind IN ('reg','bon','fix') AND x.st IN ('done','open') AND x.id<>? AND x.ym>=? AND x.ym<=? AND s.uid IN (${part.map(() => '?').join(',')})`).bind(r.id, lo, r.ym, ...part).all()).results || []).forEach(x => { const rs = jp(x.data, {}).res || {}; if (rs.cur === 'JPY') return;
-        if (x.kind === 'bon') { const paid = (rs.items || []).some(it => it.k === 'bon' && (it.amt || 0) > 0); if (paid && x.ym < r.ym && x.ym.slice(0, 4) === y && (!P[x.uid] || x.ym > P[x.uid])) P[x.uid] = x.ym; return; }   /* W538-04: 0원 상여는 앞선 지급으로 세지 않음 */
+        if (x.kind === 'bon') { const paid = (rs.taxable || 0) > 0 || (rs.items || []).some(it => it.k === 'bon' && (it.amt || 0) > 0);   /* W539-01: 추가 지급의 과세 상여도 앞선 상여(실제 지급 0원은 제외) */ if (paid && x.ym < r.ym && x.ym.slice(0, 4) === y && (!P[x.uid] || x.ym > P[x.uid])) P[x.uid] = x.ym; return; }   /* W538-04: 0원 상여는 앞선 지급으로 세지 않음 */
         if (x.kind === 'fix') { const nt = (rs.items || []).filter(q => q.nontax === true || q.nontax === 'all').reduce((a, q) => a + (q.amt || 0), 0); (S[x.uid] = S[x.uid] || []).push({ ym: x.ym, tx: (rs.gross || 0) - nt, it: rs.it || 0, fix: 1 }); return; }   /* W538-05: 정정 명세의 과세 지급(소득세는 정정에 있는 소득세만 — 일반 공제는 넣지 않음) */
         (S[x.uid] = S[x.uid] || []).push({ ym: x.ym, tx: rs.taxable || 0, it: rs.it || 0 }); }); }
       for (const id of ids) { let from = krp ? ymA(r.ym, -(krp - 1)) : P[id] ? ymA(P[id], 1) : y + '-01'; if (from < lo) from = lo; const jm = (H[id] || '').slice(0, 7); if (jm && jm > from && jm <= r.ym) from = jm; const [fy, fm] = from.split('-').map(Number), n = (+r.ym.slice(0, 4) - fy) * 12 + (+r.ym.slice(5) - fm) + 1;
@@ -4001,8 +4004,10 @@ async function payApi(R) {
       if (!mk) return NF(); if (r.st !== 'draft') return E('작성 중인 작업만 고칠 수 있습니다.', 409); if (rev != null && rev !== r.rev) return stale(); if (await payOldJp(r)) return E(PAY_OLDJP, 409); if (b.dropHold !== undefined && ![true, false, 0, 1].includes(b.dropHold)) return E('보류 내용 폐기 값은 true · false(또는 0 · 1)로 보내 주세요.'); const uid = str(b.uid, 40), adj = payAdj(b, r.kind === 'fix'), note = str(b.note, 120); /* W530-03 */ if (!adj) return E('추가 지급 · 공제는 이름과 금액(원, 정수)으로 10줄까지 입력해 주세요.');
       let data, gross, net;
       if (r.kind === 'reg') { const s = await db.prepare(`SELECT data FROM pay_slips WHERE run=? AND uid=?`).bind(r.id, uid).first(); if (!s) return E('이 작업에 없는 사람입니다. 먼저 계산해 주세요.', 409); const d = jp(s.data, {}), C = payRunCfg(r, await payCfg(db, r.year)), W = await db.prepare(`SELECT * FROM wk_month WHERE ym=? AND uid=?`).bind(r.ym, uid).first(), H = await db.prepare(`SELECT join_d, leave_d FROM hr_emp WHERE uid=?`).bind(uid).first(), o = payOne(d.emp, W, H, r.ym, C.cfg, adj, C.cfgJ, d.inp && d.inp.pd); if (!o) return E('그달에 재직하지 않은 사람입니다.', 409); if (b.cur && b.cur !== ((d.res && d.res.cur) || 'KRW')) return E('명세의 통화가 바뀌었습니다. 다시 열어 금액을 확인해 주세요.', 409); data = { emp: d.emp, inp: o.inp, res: o.res }; if (d.hold && !(b.dropHold === true || b.dropHold === 1)) data.hold = d.hold; gross = o.res.gross; net = o.res.net; }   // W529-08: 보류 자료는 「보류 폐기」 전까지 유지   // W527-03 · 07
-      else { const rg = await db.prepare(`SELECT s.data FROM pay_slips s JOIN pay_runs x ON x.id=s.run WHERE x.ym=? AND x.kind='reg' AND x.st IN ('done','open') AND s.uid=?`).bind(r.ym, uid).first(); if (!rg) return E('그달 급여 명세가 있는 사람만 정정할 수 있습니다.', 409); const cur0 = ((jp(rg.data, {}) || {}).res || {}).cur; if (b.cur && b.cur !== (cur0 || 'KRW')) return E('정기 명세의 통화와 다릅니다. 다시 열어 금액을 확인해 주세요.', 409); if (!adj.extra.length && !adj.ded.length) return E('정정할 줄을 입력해 주세요.'); if (note.length < 2) return E('정정 사유를 입력해 주세요.');
-        gross = adj.extra.reduce((s, x) => s + x.amt, 0); const ded = adj.ded.reduce((s, x) => s + x.amt, 0); net = gross - ded; data = { emp: {}, inp: adj, res: { items: adj.extra.map(x => ({ k: 'fix', nm: x.nm, amt: x.amt, nontax: x.nontax || '' })), gross, other: ded, dedSum: ded, net, fix: 1 } }; if (cur0 === 'JPY') data.res.cur = 'JPY'; }   // 3.66.0 정정도 원래 명세의 통화
+      else { const rg = await db.prepare(`SELECT s.data FROM pay_slips s JOIN pay_runs x ON x.id=s.run WHERE x.ym=? AND x.kind='reg' AND x.st IN ('done','open') AND s.uid=?`).bind(r.ym, uid).first(); if (!rg) return E('그달 급여 명세가 있는 사람만 정정할 수 있습니다.', 409); const cur0 = ((jp(rg.data, {}) || {}).res || {}).cur; if (b.cur && b.cur !== (cur0 || 'KRW')) return E('정기 명세의 통화와 다릅니다. 다시 열어 금액을 확인해 주세요.', 409); const tx = k => b[k] == null || b[k] === '' ? 0 : b[k];   /* W538-05: 정정의 원천징수 소득세 · 지방소득세 증감(정수, 음수 = 환급) — 일반 공제와 따로 저장해 한국 상여 기납부 세액에 들어감 */
+        const fit = tx('it'), flit = tx('lit'); if (![fit, flit].every(v => Number.isInteger(v) && Math.abs(v) <= 1e9)) return E('정정 소득세 · 지방소득세는 정수(원, 환급은 음수)로 입력해 주세요.');
+        if (!adj.extra.length && !adj.ded.length && !fit && !flit) return E('정정할 줄을 입력해 주세요.'); if (note.length < 2) return E('정정 사유를 입력해 주세요.');
+        gross = adj.extra.reduce((s, x) => s + x.amt, 0); const ded = adj.ded.reduce((s, x) => s + x.amt, 0); net = gross - ded - fit - flit; data = { emp: {}, inp: Object.assign({}, adj, { it: fit, lit: flit }), res: { items: adj.extra.map(x => ({ k: 'fix', nm: x.nm, amt: x.amt, nontax: x.nontax || '' })), gross, it: fit, lit: flit, other: ded, dedSum: ded + fit + flit, net, fix: 1 } }; if (cur0 === 'JPY') data.res.cur = 'JPY'; }   // 3.66.0 정정도 원래 명세의 통화
       const r0 = await runTry([draftG(r), db.prepare(`INSERT INTO pay_slips(run, uid, data, gross, net, note) VALUES(?,?,?,?,?,?) ON CONFLICT(run, uid) DO UPDATE SET data=excluded.data, gross=excluded.gross, net=excluded.net, note=excluded.note`).bind(r.id, uid, JSON.stringify(data), gross, net, note), totals(r.id)]); if (r0) return r0;
       await audit(R, 'pay_slip', `${r.ym} ${uid}`); return J({ ok: true, gross, net, rev: r.rev + 1 });
     }

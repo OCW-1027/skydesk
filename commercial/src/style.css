@@ -3139,3 +3139,4 @@ input.gwq[type=search]:focus{border-color:var(--accent);outline:none;box-shadow:
 .audtbl td.mono small,.audtbl small.mono{color:#64748b}.audmore{display:flex;gap:10px;align-items:center;justify-content:space-between}
 @media (max-width:640px){.audtbl thead{display:none}.audtbl,.audtbl tbody,.audtbl tr,.audtbl td{display:block;width:100%}.audtbl tr{border-bottom:1px solid var(--line);padding:8px 2px}.audtbl td{border:0;padding:2px 4px}
   .audtbl td[data-l]::before{content:attr(data-l);color:#64748b;font-size:12px;margin-right:8px;display:inline-block;min-width:44px}.audf .audq,.audf .audq input{width:100%}}
+.pyfit{display:flex;flex-wrap:wrap;gap:8px 12px}

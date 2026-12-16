@@ -76,7 +76,7 @@ function acAddDlg(wk,row,uid){const sys=AC.sys,S={wk,targets:row?[row.who]:uid?[
   msgDlg(row?'권한 수정':`${AC_WK[wk]} 권한 추가`,body(),wire);}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-ac]');if(!b||!$('pAcl')||$('pAcl').hidden)return;const k=b.dataset.ac;
   if(k==='sys'){AC.view='sys';AC.sys=b.dataset.v;acSide();acDraw();return;}
-  if(k==='view'){AC.view=b.dataset.v;acSide();acDraw();return;}
+  if(k==='view'){AC.view=b.dataset.v;if(AC.view==='aud')AUD.rows=null;acSide();acDraw();return;}
   if(k==='pick'){AC.uid=b.dataset.id;acDraw();return;}
   if(k==='add'){acAddDlg(b.dataset.v,null,'');return;}
   if(k==='addu'){AC.sys=b.dataset.v;acAddDlg('u',null,AC.uid);return;}
@@ -113,8 +113,10 @@ const AUD_A={login:'로그인',fail:'로그인 실패',lock:'로그인 잠금',p
 const AUD_P=[['pay_','급여'],['pd_','퍼듐'],['hr_','인사'],['trn_','교육'],['cert_','증명서'],['wk_','근태'],['cr_','승무원'],['apv_','결재'],['gw_','그룹웨어'],['doc_','문서'],['brd_','게시판'],['sv_','설문'],['res_','자원 예약'],['ctr_','계약'],['acl_','권한']];
 function audNm(a){if(AUD_A[a])return AUD_A[a];const p=AUD_P.find(([k])=>a.startsWith(k));return p?`${p[1]} · ${a.slice(p[0].length)}`:a;}
 function audT(t){const d=new Date(t+9*3600e3),y=d.getUTCFullYear(),p=n=>String(n).padStart(2,'0'),nowY=new Date(Date.now()+9*3600e3).getUTCFullYear();return `${y!==nowY?y+'-':''}${p(d.getUTCMonth()+1)}-${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;}
+/* W539-05: CSV용 한국 시각 — 연도 · 초까지 */
+function audTF(t){const d=new Date(t+9*3600e3);return d.toISOString().slice(0,19).replace('T',' ');}
 function audQs(x){const P=new URLSearchParams();P.set('k',AUD.k);if(AUD.from)P.set('from',AUD.from);if(AUD.to)P.set('to',AUD.to);if(AUD.q)P.set('q',AUD.q);Object.entries(x||{}).forEach(([k,v])=>P.set(k,String(v)));return P.toString();}
-async function audLoad(more){if(AUD.busy)return;AUD.busy=1;const k=++AUD.seq;try{const last=more&&AUD.rows&&AUD.rows.length?AUD.rows[AUD.rows.length-1].id:0,r=await gApi('GET','admin/audit?'+audQs(last?{before:last,n:100}:{n:100}));if(k!==AUD.seq)return;
+async function audLoad(more){if(AUD.busy&&more)return;AUD.busy=1;const k=++AUD.seq;try{const last=more&&AUD.rows&&AUD.rows.length?AUD.rows[AUD.rows.length-1].id:0,r=await gApi('GET','admin/audit?'+audQs(last?{before:last,n:100}:{n:100}));if(k!==AUD.seq)return;
     if(!r.ok){AUD.err=r.err||'기록을 불러오지 못했습니다.';if(!more)AUD.rows=[];AUD.more=false;}else{AUD.err='';AUD.pay=r.pay;AUD.rows=(more&&AUD.rows?AUD.rows:[]).concat(r.rows||[]);AUD.more=!!r.more;}}finally{AUD.busy=0;}if(AC.view==='aud')acAudDraw();}
 function acAudDraw(){const el=$('acMain');if(!el)return;$('acTtl').textContent='권한 관리 — 업무 감사 기록';$('acBar').innerHTML=`<button class="btn" data-aud="csv">CSV 다운로드</button>`;
   if(AUD.rows===null){el.innerHTML=`<div class="gwempty"><p>불러오는 중입니다…</p></div>`;audLoad();return;}
@@ -126,13 +128,13 @@ function acAudDraw(){const el=$('acMain');if(!el)return;$('acTtl').textContent='
     ${R.length?`<table class="audtbl"><thead><tr><th>일시</th><th>사용자</th><th>동작</th><th>대상</th><th>접속</th></tr></thead><tbody>${R.map(x=>`<tr><td data-l="일시" class="nw mono">${audT(x.t)}</td><td data-l="사용자">${x.nm?esc(x.nm):'<span class="msg">—</span>'}${x.lid?` <small class="mono">${esc(x.lid)}</small>`:''}</td><td data-l="동작"><b class="audact">${esc(audNm(x.act))}</b></td><td data-l="대상" class="audtg">${esc(x.tgt)||'<span class="msg">—</span>'}</td><td data-l="접속" class="mono" title="${esc(x.ua)}">${esc(x.ip)}</td></tr>`).join('')}</tbody></table>
       <div class="audmore"><span class="msg">${R.length}건 표시${AUD.more?'':' · 마지막'}</span>${AUD.more?`<button class="btn" data-aud="more">더 보기</button>`:''}</div>`:`<div class="gwempty"><p>조건에 맞는 기록이 없습니다.</p></div>`}</div>`;}
 async function audCsv(){const r=await gApi('GET','admin/audit?'+audQs({dl:1}));if(!r.ok){noticeMsg(r.err||'다운로드하지 못했습니다.',1);return;}if(!(r.rows||[]).length){noticeMsg('다운로드할 기록이 없습니다.',1);return;}
-  admCSV(`SkyDesk_감사기록_${AUD.k}_${new Date().toISOString().slice(0,10)}.csv`,['일시(한국)','ID','이름','동작','동작 코드','대상','접속(가림)'],r.rows.map(x=>[audT(x.t),x.lid,x.nm,audNm(x.act),x.act,x.tgt,x.ip]));if(r.more)noticeMsg('최근 5,000건만 다운로드했습니다. 기간을 나눠 받아 주세요.');}
+  admCSV(`SkyDesk_감사기록_${AUD.k}_${new Date().toISOString().slice(0,10)}.csv`,['기록 번호','일시(한국)','ID','이름','동작','동작 코드','대상','접속(가림)'],r.rows.map(x=>[x.id,audTF(x.t),x.lid,x.nm,audNm(x.act),x.act,x.tgt,x.ip]),1);if(r.more)noticeMsg('최근 5,000건만 다운로드했습니다. 기간을 나눠 받아 주세요.');}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-aud]');if(!b||!$('pAcl')||$('pAcl').hidden)return;const k=b.dataset.aud;
   const rd=()=>{AUD.from=($('audFrom')||{}).value||'';AUD.to=($('audTo')||{}).value||'';AUD.q=(($('audQ')||{}).value||'').trim();};
   if(k==='k'){rd();AUD.k=b.dataset.v;AUD.rows=null;acAudDraw();return;}
   if(k==='go'){rd();AUD.rows=null;acAudDraw();return;}
   if(k==='reset'){AUD.from='';AUD.to='';AUD.q='';AUD.rows=null;acAudDraw();return;}
   if(k==='more'){audLoad(1);return;}
-  if(k==='csv'){rd();audCsv();return;}});
+  if(k==='csv'){audCsv();return;}});   /* W539-04: CSV는 마지막으로 조회한 조건 그대로(입력만 하고 조회하지 않은 값은 쓰지 않음) */
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='audQ'){const b=document.querySelector('[data-aud="go"]');if(b)b.click();}});
 window.__aud={AUD,audNm};   // 시험용

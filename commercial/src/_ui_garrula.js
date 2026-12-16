@@ -142,10 +142,10 @@ function gOrgDlg(){const P=gPeople().filter(p=>!p.bot||GS.demo),me=gMe(),adm=GS.
     gAdmUsers(el.querySelector('#gAdm'));apvAdmForms(el.querySelector('#gApF'));});}
 async function gOrgPreview(el,rows){const pv=el.querySelector('#gOp');pv.innerHTML='<p class="msg">확인 중…</p>';const d=await gApi('POST','admin/org',{rows,dry:1});if(!d.ok){pv.innerHTML=`<p class="msg">${esc(d.err||'확인하지 못했습니다.')}</p>`;return;}
   const li=(xs,f)=>xs.length?`<ul>${xs.slice(0,200).map(f).join('')}${xs.length>200?`<li>… 외 ${xs.length-200}명</li>`:''}</ul>`:'<p class="msg">없음</p>';
-  pv.innerHTML=`<div class="gpvw"><p><b>본부 · 부서 ${d.depts}</b> · <b>이동 · 변경 ${d.move.length}</b> · <b>신규 ${d.add.length}</b> · 명단에 없음 ${d.out.length} · 그대로 ${d.same}${d.err.length?` · <span class="gerr">이름 · 부서가 빈 줄이나 겹친 사번 ${d.err.slice(0,10).join(', ')}행</span>`:''}</p>
+  pv.innerHTML=`<div class="gpvw"><p><b>본부 · 부서 ${d.depts}</b> · <b>이동 · 변경 ${d.move.length}</b> · <b>신규 ${d.add.length}</b> · 명단에 없음 ${d.out.length} · 그대로 ${d.same}${d.err.length?` · <span class="gerr">이름 · 부서가 빈 줄이나 겹친 사번 ${d.err.slice(0,10).join(', ')}행</span>`:''}${(d.hqErr||[]).length?` · <span class="gerr">같은 부서에 다른 본부 ${d.hqErr.slice(0,10).join(', ')}행</span>`:''}</p>
     <h5>이동 · 변경</h5>${li(d.move,x=>`<li>${esc(x.nm)}: ${esc(x.from||'–')} → <b>${esc(x.to)}</b></li>`)}<h5>신규(ID 미발급)</h5>${li(d.add,x=>`<li>${esc(x.nm)} — ${esc(x.to)}${x.lid?` · 사번 ${esc(x.lid)}`:''}</li>`)}<h5>부서장</h5>${li(d.heads,x=>`<li>${esc(x)}</li>`)}<h5>명단에 없음</h5>${li(d.out,x=>`<li>${esc(x.nm)} — ${esc(x.from)}</li>`)}
     ${d.out.length?'<label class="chk"><input type="checkbox" id="gRet"> 명단에 없는 사람을 퇴사 처리(로그인 차단, 쓴 글은 남음)</label>':''}
-    <div class="mgdf"><button class="btn" id="gOc">취소</button><button class="btn pri" id="gOa"${d.err.length?' disabled':''}>적용</button></div></div>`;
+    <div class="mgdf"><button class="btn" id="gOc">취소</button><button class="btn pri" id="gOa"${d.err.length||(d.hqErr||[]).length?' disabled':''}>적용</button></div></div>`;
   pv.querySelector('#gOc').addEventListener('click',()=>{pv.innerHTML='';});
   pv.querySelector('#gOa').addEventListener('click',async()=>{const rt=pv.querySelector('#gRet');const r=await gApi('POST','admin/org',{rows,dry:0,retire:!!(rt&&rt.checked)});if(!r.ok){noticeMsg(r.err||'적용하지 못했습니다.',1);return;}noticeMsg(`조직도를 적용했습니다 — 이동 · 변경 ${r.move.length}명 · 신규 ${r.add.length}명.`);GS.cv='';await gSync();msgDlgX();msgRender();});
   pv.scrollIntoView({block:'nearest'});}

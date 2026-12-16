@@ -46,6 +46,13 @@ async def main():
                     await A.click(f'#usTbl tr:has-text("부서고름") [data-se]');await A.wait_for_timeout(400)
                     r3=await A.evaluate("({v:document.getElementById('usDept').value,on:[...document.querySelectorAll('#usDpW [aria-pressed=true]')].map(x=>x.dataset.v)})")
                     chk(r3['v']==pick and pick in r3['on'],'PC: 수정할 사람을 고르면 그 부서와 본부가 눌린 상태로',r3)
+                    # W539-02: 조직도에서 빠진 옛 부서 — 이름만 고치면 저장, 부서 비우기도 수정에서는 저장
+                    await A.evaluate(f"window.__g.GS.depts=window.__g.GS.depts.filter(d=>d.nm!=={json.dumps(pick,ensure_ascii=False)})");await A.click(f'#usTbl tr:has-text("부서고름") [data-se]');await A.wait_for_timeout(300);await A.fill('#usNm','부서고름2');await A.click('#usSave');await A.wait_for_timeout(1200)
+                    st,j,_=call('GET','admin/users',None,ck);x=[u for u in j['users'] if u['nm']=='부서고름2'];m3=await A.inner_text('#usMsg')
+                    chk(len(x)==1 and x[0]['dept']==pick and '저장됨' in m3,'W539-02 PC: 조직도에서 빠진 옛 부서 그대로 이름만 수정 → 저장',[x,m3])
+                    await A.click(f'#usTbl tr:has-text("부서고름2") [data-se]');await A.wait_for_timeout(300);await A.click('#usDpW [data-usd=x]');await A.click('#usSave');await A.wait_for_timeout(1200)
+                    st,j,_=call('GET','admin/users',None,ck);x=[u for u in j['users'] if u['nm']=='부서고름2']
+                    chk(len(x)==1 and not x[0]['dept'],'W539-02 PC: 수정에서 부서 비우기(소속 해제) 저장',x)
                     await A.screenshot(path=os.path.join(HERE,'shot193_pc.png'),clip={'x':0,'y':0,'width':1440,'height':900})
                 else:
                     sw=await A.evaluate("({sw:document.documentElement.scrollWidth,iw:innerWidth,wrap:[...document.querySelectorAll('#usDpW button')].filter(x=>x.offsetParent&&x.getBoundingClientRect().height>40).map(x=>x.innerText)})")

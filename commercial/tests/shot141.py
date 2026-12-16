@@ -18,7 +18,7 @@ async def main():
         st,j,c=call('POST','setup',{'lid':'admin','nm':'오창우','dept':'영업기획팀','pw':'Garrula-2026'});cka=c.split(';')[0]
         st,j,_=call('POST','admin/seed',{},cka);chk(st==200,'가상 자료 넣기',st)
         # 실제 객실승무원 한 명: 직군 · 등급 → 이번 주 오후 묶음의 빈 객실 자리에 배정 → 공지
-        st,j,_=call('POST','admin/users',{'lid':'cc1','nm':'실제 승무원','dept':'객실승무팀'},cka);tmp=j['tmp'];st,j,c=call('POST','login',{'lid':'cc1','pw':tmp});ckc=c.split(';')[0];call('POST','pw',{'old':tmp,'pw':'Pw-cc1-2026'},ckc);cid=call('GET','me',None,ckc)[1]['me']['id']
+        st,j,_=call('POST','admin/users',{'lid':'cc1','nm':'실제 승무원','dept':'객실승무1팀'},cka);tmp=j['tmp'];st,j,c=call('POST','login',{'lid':'cc1','pw':tmp});ckc=c.split(';')[0];call('POST','pw',{'old':tmp,'pw':'Pw-cc1-2026'},ckc);cid=call('GET','me',None,ckc)[1]['me']['id']
         D=86400000;t0=int(time.time()*1000);today=time.strftime('%Y-%m-%d',time.gmtime(t0/1000+9*3600))
         st,j,_=call('POST','hr/moves',{'uid':cid,'d':today,'kind':'fix','chg':{'job':'cc','base':'ICN'}},cka);call('GET','hr/emp?uid='+cid,None,cka)
         st,j,_=call('POST','crew/people',{'rows':[{'uid':cid,'rank':'CC','types':[]}]},cka);chk(st==200,'실제 승무원 명부 등록',[st,j])

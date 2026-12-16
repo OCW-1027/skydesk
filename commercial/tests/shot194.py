@@ -40,9 +40,24 @@ async def main():
                     td=time.strftime('%Y-%m-%d',time.gmtime(time.time()+9*3600));await A.fill('#audFrom','2000-01-01');await A.fill('#audTo','2000-01-02');await A.click('[data-aud=go]');await A.wait_for_timeout(1200);em=await A.inner_text('#acMain')
                     chk('조건에 맞는 기록이 없습니다' in em,'PC: 기간에 기록이 없으면 안내',em[-60:])
                     await A.click('[data-aud=reset]');await A.wait_for_selector('.audtbl tbody tr',timeout=15000)
+                    # W539-04: 입력만 하고 조회하지 않은 검색어는 CSV · 더 보기에 쓰지 않음
+                    await A.fill('#audQ','ex7.com')
+                    async with A.expect_download() as di:await A.click('[data-aud=csv]')
+                    d0=await di.value;t0=open(await d0.path(),encoding='utf-8-sig').read();await A.click('[data-aud=more]');await A.wait_for_timeout(1500)
+                    tg=await A.evaluate("[...document.querySelectorAll('.audtg')].map(x=>x.textContent)")
+                    chk(t0.count('\n')>130 and len(tg)>100 and sum('ex7.com' in x for x in tg)<=1 and len(set(tg))>50,'W539-04 PC: 조회하지 않은 검색어는 CSV · 더 보기에 안 씀',[t0.count('\n'),len(tg)])
+                    import re as _re
+                    ln=t0.split('\n')[1]
+                    chk(t0.startswith('기록 번호,일시(한국)') and _re.match(r'^\d+,\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2},',ln),'W539-05 PC: CSV에 기록 번호 · 연도 · 초까지',ln[:60])
+                    async def fk(rt):await rt.fulfill(status=200,content_type='application/json',body=json.dumps({'ok':True,'rows':[{'id':9,'t':1797408000000,'act':'apv_new','tgt':'가상 <본사> 신청','nm':'가','lid':'x','ip':'abcd1234','ua':''}],'more':False,'pay':1}))
+                    await A.route(re.compile(r'.*/api/g/admin/audit\?.*dl=1.*'),fk)
+                    async with A.expect_download() as di:await A.click('[data-aud=csv]')
+                    d1=await di.value;t1=open(await d1.path(),encoding='utf-8-sig').read();await A.unroute(re.compile(r'.*/api/g/admin/audit\?.*dl=1.*'))
+                    chk('가상 <본사> 신청' in t1,'W539-05 PC: 감사 CSV는 원문 그대로(태그 모양 글자 유지)',t1)
+                    await A.fill('#audQ','');await A.click('[data-aud=go]');await A.wait_for_selector('.audtbl tbody tr',timeout=15000)
                     async with A.expect_download() as di:await A.click('[data-aud=csv]')
                     d=await di.value;pth=await d.path();txt=open(pth,encoding='utf-8-sig').read()
-                    chk(d.suggested_filename.startswith('SkyDesk_감사기록_all_') and txt.startswith('일시(한국),ID,이름,동작,동작 코드,대상,접속(가림)') and txt.count('\n')>130,'PC: CSV 다운로드(머리글 · 건수)',[d.suggested_filename,txt[:80],txt.count('\n')])
+                    chk(d.suggested_filename.startswith('SkyDesk_감사기록_all_') and txt.startswith('기록 번호,일시(한국),ID,이름,동작,동작 코드,대상,접속(가림)') and txt.count('\n')>130,'PC: CSV 다운로드(머리글 · 건수)',[d.suggested_filename,txt[:80],txt.count('\n')])
                     st2,j2,_=call('GET','admin/audit?k=dl&n=5',None,ck);chk(st2==200 and any(x['act']=='audit_export' for x in j2['rows']),'PC: CSV 다운로드는 감사 기록에 남음',j2['rows'][:2])
                     await A.screenshot(path=os.path.join(HERE,'shot194_pc.png'))
                 else:
