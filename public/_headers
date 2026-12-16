@@ -1,0 +1,10 @@
+# SkyDesk Works 화면 보안 헤더(3.80.3, E8-①) — 주 화면에만. /revenue/ 등 다른 경로는 건드리지 않음
+# 다른 사이트가 이 화면을 틀(iframe)로 넣는 것을 막음(ac-note.com만 허용)
+/
+  Content-Security-Policy: frame-ancestors 'self' https://ac-note.com https://www.ac-note.com
+  Strict-Transport-Security: max-age=31536000
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+/index.html
+  Content-Security-Policy: frame-ancestors 'self' https://ac-note.com https://www.ac-note.com
+  Strict-Transport-Security: max-age=31536000
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
