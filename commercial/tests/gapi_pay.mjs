@@ -264,4 +264,12 @@ ck(run(V1).n === 0 && s47 === 404 && s48 === 409 && s49 === 200 && n1(`SELECT CO
   sq.prepare(`INSERT INTO pay_runs(id, ym, kind, seq, st, cfg, year, made_by, made_t, u) VALUES('tf3-2041-06','2041-06','fix',9,'done','{}',2041,'x',1,1)`).run(); sq.prepare(`INSERT INTO pay_slips(run, uid, data, gross, net) VALUES(?,?,?,?,?)`).run('tf3-2041-06', KUid, JSON.stringify({ res: { fix: 1, items: [], gross: 0, it: 20000, lit: 2000 } }), 0, -22000);
   const [r2] = await rc(), c2 = cx();
   ck(r1 === 200 && c1.prev === '2041-07' && c1.from === '2041-08' && c0.prev !== '2041-07' && r2 === 200 && c2.wh === c0.wh + 20000 && c2.cnt === c0.cnt, 'W539-01 상여 작업의 추가 지급 과세 상여도 앞선 상여로 셈 · W538-05 정정 소득세가 한국 상여 기납부 세액에 들어감', [r1, c0, c1, r2, c2]); }
+/* 3.81.1+: W539-11 뒤 달 0엔 賞与는 소급 확정을 막지 않음 */
+{ const B8 = sq.prepare(`SELECT id FROM pay_runs WHERE kind='bon' AND ym='2040-08'`).get().id, L = sq.prepare(`SELECT s.run, s.uid, s.data FROM pay_slips s JOIN pay_runs x ON x.id=s.run WHERE x.kind='bon' AND x.st IN ('done','open') AND x.ym>'2040-08' AND x.ym<='2041-03'`).all();
+  const zero = d => { const o = JSON.parse(d); o.res = Object.assign({}, o.res, { gross: 0, items: [] }); return JSON.stringify(o); };
+  L.forEach(x => sq.prepare(`UPDATE pay_slips SET data=? WHERE run=? AND uid=?`).run(zero(x.data), x.run, x.uid));
+  await call(PA, 'POST', `pay/runs/${B8}/calc`, { rev: run(B8).rev, mul: 1 }); const [z1, zj1] = await call(PA, 'POST', `pay/runs/${B8}/req`, { rev: run(B8).rev });
+  L.forEach(x => sq.prepare(`UPDATE pay_slips SET data=? WHERE run=? AND uid=?`).run(x.data, x.run, x.uid)); if (z1 === 200) await call(PA, 'POST', `pay/runs/${B8}/back`, { rev: run(B8).rev });
+  const [z2, zj2] = await call(PA, 'POST', `pay/runs/${B8}/req`, { rev: run(B8).rev });
+  ck(L.length >= 1 && !(z1 === 409 && /年度/.test(zj1.err || '')) && z2 === 409 && /年度/.test(zj2.err || ''), 'W539-11 같은 年度 뒤 달 賞与가 0엔이면 앞 달 賞与 소급 확정을 막지 않음(금액이 있으면 그대로 409)', [L.length, z1, zj1.err, z2]); }
 console.log(`\n== gapi_pay: ${OKN} ok / ${BAD.length} FAIL`, BAD); process.exit(BAD.length ? 1 : 0);
