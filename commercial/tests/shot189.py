@@ -41,6 +41,8 @@ async def main():
             chk(len(sh)==len(r0['days']) and tot_ot==r0['tot']['ot'] and tot_n==r0['tot']['night'] and '근태로 보냈습니다' in nt,'보낸 뒤 E-HR 근무 기록 = 근무표(근무일 수 · 연장 · 야간 분) · 찾지 못한 직원 안내',[len(sh),len(r0['days']),tot_ot,r0['tot']['ot'],tot_n,nt[-200:]])
             await A.click('#sfAtt');await A.click('#cfmOk');await A.wait_for_timeout(2000);_,du2,_=call('GET',f"wk/duties?from={int(fr)}&to={int(to)}&uid={tg['uid']}",None,ck)
             chk(len([x for x in du2['rows'] if x['kind'] in ('sh','trn','asb')])==len(sh),'두 번 보내도 중복 없이 바뀜',len(du2['rows']))
+            tz=await A.evaluate("(()=>{const F=window.__sf,d=Date.UTC(2026,2,8);return [F.sfLocUtc('America/Los_Angeles',d+60*6e4),F.sfLocUtc('America/Los_Angeles',d+540*6e4),F.sfLocUtc('Asia/Tokyo',d+1500*6e4)].map(x=>new Date(x).toISOString())})()")
+            chk(tz==['2026-03-08T09:00:00.000Z','2026-03-08T16:00:00.000Z','2026-03-08T16:00:00.000Z'],'W537-11 서머타임 전환일(LAX 3/8) 01시 · 09시와 다음 날 끝 시각을 그 시각의 시차로',tz)
             await b.close()
         chk(not E,'화면 오류 없음',E)
     finally:

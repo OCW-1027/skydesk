@@ -92,7 +92,7 @@ const PAYJ = (() => {
       er: { hi: Math.round(stdH * (hr + (emp.kaigo ? R.care : 0))) - hi, child: Math.round(stdH * R.child) - child, np: Math.round(stdP * R.pension) - np, ei: emp.ei === false ? 0 : Math.round(taxable * R.eiEr) } };
     const B = Math.max(0, taxable - ins.sum), n = (emp.deps || 0) + (emp.spouse ? 1 : 0), pa = ctx.prevA, m = ctx.months === 12 ? 12 : 6; let it = 0, how;
     if (!(pa > 0) || B > pa * 10) { const d = emp.deps || 0, sp = !!emp.spouse; it = pa > 0 ? Math.max(0, (incomeTax(pa + B / m, d, sp, y) - incomeTax(pa, d, sp, y)) * m) : incomeTax(B / m, d, sp, y) * m; how = { k: 'month', m, why: pa > 0 ? 'x10' : 'none' }; }
-    else { const r = bonusRate(pa, n, !!emp.otsu); it = Math.floor(B * r / 100); how = { k: 'rate', rate: r, n: emp.otsu ? -1 : Math.min(7, n) }; }
+    else { const r = bonusRate(pa, n, !!emp.otsu), ri = Math.round(r * 1000); it = Math.floor(B * ri / 100000); how = { k: 'rate', rate: r, n: emp.otsu ? -1 : Math.min(7, n) }; }   /* W537-04: 율을 정수(1/1000 %)로 곱해 소수 오차 없이 1円 미만 버림 */
     const other = (inp.ded || []).reduce((s, x) => s + (x.amt || 0), 0), dedSum = ins.sum + it + other;
     return { cur: 'JPY', items, gross, nontax, taxable, ins, it, lit: 0, other, dedSum, net: gross - dedSum, bon: Object.assign({ prevA: pa > 0 ? pa : 0, prevYm: ctx.prevYm || '', hiCum: ctx.hiCum || 0, npCum: ctx.npCum || 0 }, how) };
   }
@@ -100,7 +100,7 @@ const PAYJ = (() => {
      給与所得控除後の金額: p.3 · p.47 ~ 54 표(741,000円 미만 0 · 2,191,000円 미만 −740,000 · 219万1千 ~ 220万 특례 · 220万 ~ 660万은 4,000円 단위 × 70%−80,000 / × 80%−440,000 · 660万 ~ 850万 × 90%−1,100,000(1円 미만 버림) · 850万 ~ 2,000万 −1,950,000).
      所得金額調整控除 p.19 · 37 · 基礎控除 p.56 · 配偶者(特別)控除 p.55 · 特定親族特別控除 p.56 · 扶養控除等 p.56 · 生命保険料控除 p.24(23歳未満 扶養 특례 p.4) · 地震保険料控除 p.26 · 速算表 p.55 · 年調年税額 = 年調所得税額 × 102.1%(100円 미만 버림) p.39 */
   function kyuyoAfter(x) { x = Math.floor(x || 0); if (x < 741000) return 0; if (x < 2191000) return x - 740000; if (x < 2193000) return 1451000; if (x < 2196000) return 1453000; if (x < 2200000) return 1456000;
-    if (x < 6600000) { const A = Math.floor(x / 4000) * 4000; return x < 3600000 ? Math.round(A * 0.7 - 80000) : Math.round(A * 0.8 - 440000); } if (x < 8500000) return Math.floor(x * 0.9 - 1100000); return x - 1950000; }
+    if (x < 6600000) { const A = Math.floor(x / 4000) * 4000; return x < 3600000 ? Math.round(A * 0.7 - 80000) : Math.round(A * 0.8 - 440000); } if (x < 8500000) return Math.floor(x * 9 / 10) - 1100000;   /* W537-05와 같은 이유로 정수 계산 */ return x - 1950000; }
   const basicY = t => t <= 4890000 ? 1040000 : t <= 6550000 ? 670000 : t <= 23500000 ? 620000 : t <= 24000000 ? 480000 : t <= 24500000 ? 320000 : t <= 25000000 ? 160000 : 0;
   const SPX = [[620000, [380000, 260000, 130000]], [950000, [380000, 260000, 130000]], [1000000, [360000, 240000, 120000]], [1050000, [310000, 210000, 110000]], [1100000, [260000, 180000, 90000]], [1150000, [210000, 140000, 70000]], [1200000, [160000, 110000, 60000]], [1250000, [110000, 80000, 40000]], [1300000, [60000, 40000, 20000]], [1330000, [30000, 20000, 10000]]];
   function spouseD(own, sp, old) { if (own > 10000000 || sp == null || sp > 1330000) return 0; const c = own <= 9000000 ? 0 : own <= 9500000 ? 1 : 2; if (sp <= 620000) return (old ? [480000, 320000, 160000] : [380000, 260000, 130000])[c]; for (const [hi, v] of SPX) if (sp <= hi) return v[c]; return 0; }
@@ -110,7 +110,7 @@ const PAYJ = (() => {
   function lifeD(n, o, care, pn, po, u23) { const pick = (a, b, has1, has2, cap) => !has1 && !has2 ? 0 : !has2 ? a : !has1 ? b : Math.max(b, Math.min(a + b, cap));
     const g = pick(u23 ? f2(n) : f1(n), f3(o), n > 0, o > 0, u23 ? 60000 : 40000), c = care > 0 ? f1(care) : 0, p = pick(f1(pn), f3(po), pn > 0, po > 0, 40000); return { g, c, p, sum: Math.min(120000, g + c + p) }; }
   const quakeD = (q, ol) => { const b = !(ol > 0) ? 0 : ol <= 10000 ? ol : ol <= 20000 ? cu(ol / 2 + 5000) : 15000; return Math.min(50000, (q || 0) + b); };
-  const RATE = [[1950000, 0.05, 0], [3300000, 0.1, 97500], [6950000, 0.2, 427500], [9000000, 0.23, 636000], [18000000, 0.33, 1536000], [18050000, 0.4, 2796000]];
+  const RATE = [[1950000, 5, 0], [3300000, 10, 97500], [6950000, 20, 427500], [9000000, 23, 636000], [18000000, 33, 1536000], [18050000, 40, 2796000]];   // 세율은 정수 %
   const N0 = v => Math.max(0, Math.floor(+v || 0));
   /* yr = { gross(年調 대상 給与 — 비과세 뺀), wh(徴収税額 합계), si(給与에서 뗀 社会保険料等) } · c = 申告(nencho 칸 설명은 화면) */
   function nencho(yr, c) { c = c || {}; const P = c.prev || {}, gross = N0(yr.gross) + N0(P.gross), wh = N0(yr.wh) + N0(P.wh), siPay = N0(yr.si) + N0(P.si);
@@ -122,7 +122,7 @@ const PAYJ = (() => {
       fuyo: N0(D.ippan) * 380000 + N0(D.toku) * 630000 + N0(D.dou) * 580000 + N0(D.rojin) * 480000 + (N0(S.ippan) + (M.shog === 1 ? 1 : 0)) * 270000 + (N0(S.toku) + (M.shog === 2 ? 1 : 0)) * 400000 + N0(S.dou) * 750000 + (M.kafu === 'kafu' ? 270000 : M.kafu === 'hitori' ? 350000 : 0) + (M.kinro ? 270000 : 0),
       basic: basicY(total) }, dsum = Object.values(d).reduce((a, v) => a + v, 0), taxable = Math.max(0, Math.floor((k2 - dsum) / 1000) * 1000);
     if (taxable > 18050000) return { ng: 'tax', gross, wh, k1, adj, k2, total, d, dsum, taxable };
-    const r = RATE.find(x => taxable <= x[0]), calc = Math.max(0, Math.round(taxable * r[1] - r[2])), loan = N0(c.loan), tax = Math.max(0, calc - loan), year = Math.floor(tax * 1.021 / 100) * 100;
+    const r = RATE.find(x => taxable <= x[0]), calc = Math.max(0, taxable * r[1] / 100 - r[2]), loan = N0(c.loan), tax = Math.max(0, calc - loan), year = Math.floor(tax * 1021 / 100000) * 100;   /* W537-05: 102.1%를 정수로(1,500,000 → 1,531,500) */
     return { gross, wh, siPay, k1, adj, k2, total, life: L, d, dsum, taxable, calc, loan, tax, year, diff: wh - year }; }   // diff > 0 = 過納(還付) · < 0 = 不足(徴収)
   return { DEFAULT, config, rates, stdHealth, stdPension, incomeTax, calc, kyuyo, basicD, bonus, bonusRate, nencho, kyuyoAfter, spouseD, lifeD, quakeD };
 })();

@@ -2,7 +2,7 @@
 import { fileURLToPath } from 'node:url'; import fs from 'node:fs'; import path from 'node:path'; import { DatabaseSync } from 'node:sqlite';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FN = process.env.G_FN || path.join(ROOT, 'server', 'garrula_api.js'), tmp = '/tmp/garrula_pd_' + process.pid + '.mjs'; const SRC = fs.readFileSync(FN, 'utf8'); fs.writeFileSync(tmp, SRC);
-const { onRequest } = await import(tmp), T = onRequest._t;
+const { onRequest } = await import(tmp), T = onRequest._t, T0 = T;
 const sq = new DatabaseSync(':memory:'), norm = a => a.map(v => v === undefined ? null : typeof v === 'boolean' ? (v ? 1 : 0) : v);
 class St { constructor(sql, args) { this.sql = sql; this.args = args || []; } bind(...a) { return new St(this.sql, norm(a)); }
   async first() { const r = sq.prepare(this.sql).get(...this.args); return r === undefined ? null : { ...r }; }
@@ -176,4 +176,14 @@ ck(z1 === 400 && /MNT/.test(zj.err) && z2 === 200 && z3 === 200 && I(sc3, /^해�
   const emp = { cty: 'KR', base: 3000000, pay: {} }, o = T.payOne(emp, {}, null, ym, T.PAYR.DEFAULT, { extra: [], ded: [] }, null, B), dn = ((o && o.res && o.res.items) || []).map(x => x.nm).join(',');
   ck(o && o.inp.pd && o.inp.pd.neg === 58000 && o.res.other === 58000, '급여 계산: 퍼듐 차액 공제가 공제 항목(기타 공제)에 들어감', [o && o.inp.pd, o && o.res && o.res.other, dn]);
   sq.prepare(`DELETE FROM pd_item WHERE id IN ('t1','t2','t3')`).run(); }
+/* GPT 묶음 W537-01 ~ 03 */
+{ const y = +ym.slice(0, 4), mo = +ym.slice(5), nx = mo === 12 ? `${y + 1}-01` : `${y}-${String(mo + 1).padStart(2, '0')}`;
+  const L0 = sq.prepare(`SELECT land FROM pd_month WHERE ym=? AND uid=?`).get(ym, C1.id); sq.prepare(`UPDATE pd_month SET land=? WHERE ym=? AND uid=?`).run(JSON.stringify({ cur: 'KRW', amt: 90000, n: 6, per: 15000 }), ym, C1.id);
+  const [p1, pj1] = await call(PA, 'GET', `pd/peek?ym=${ym}&uid=${C1.id}`); sq.prepare(`UPDATE pd_month SET land=? WHERE ym=? AND uid=?`).run(L0 ? L0.land : '', ym, C1.id);
+  ck(p1 === 200 && pj1.diff.KRW === -90000 && !(Math.abs(pj1.diff.USD || 0) > 1000), 'W537-01 이착륙 통화가 바뀌면 확정 금액은 원래 통화(KRW −90,000)로 빼고 USD와 섞지 않음', [p1, pj1.diff]);
+  const [, pk] = await call(PA, 'GET', `pd/peek?ym=${ym}&uid=${C1.id}`), T = pk.dUsd || 59.1, before = sq.prepare(`SELECT COALESCE(SUM(amt),0) a FROM pd_item WHERE uid=? AND kind='diff' AND src=?`).get(C1.id, ym).a;
+  const [c1, cj1] = await call(PA, 'POST', 'pd/item', { ym: nx, uid: C1.id, kind: 'diff', amt: T, total: T, src: ym }), [c2, cj2] = await call(PA, 'POST', 'pd/item', { ym: nx, uid: C1.id, kind: 'diff', amt: T, total: T, src: ym }), rows = sq.prepare(`SELECT amt FROM pd_item WHERE uid=? AND kind='diff' AND src=?`).all(C1.id, ym), [, pk2] = await call(PA, 'GET', `pd/peek?ym=${ym}&uid=${C1.id}`);
+  ck(c1 === 200 && c2 === 200 && rows.length === 1 && rows[0].amt === T && pk2.carried === T, 'W537-02 같은 차액을 두 번 넣어도 (사람 · 원래 달) 한 줄 · 총액 그대로 · 화면에 이미 넘긴 몫', [before, c1, c2, rows, pk2.carried]);
+  const [k3] = await call(PA, 'POST', 'pd/calc', { ym: nx }), n3 = sq.prepare(`SELECT COUNT(*) n FROM pd_month WHERE ym=?`).get(nx).n, [x3, xj3] = await call(PA, 'POST', 'pd/close', { ym: nx, g: gOf(nx), fx: FX }), P = await T0.pdForPay(GDB, nx);
+  ck(k3 === 200 && n3 === 0 && x3 === 200 && P[C1.id] && P[C1.id].dif === T, 'W537-03 비행이 없는 달도 차액 · 선지급만 있으면 계산 → 확정 → 급여에 들어감', [k3, n3, x3, xj3.err, P[C1.id]]); }
 console.log(`\n== gapi_pd: ${BAD.length ? 'FAIL ' + BAD.length : '모두 통과 ' + OKN}`, BAD); if (BAD.length) process.exit(1);
