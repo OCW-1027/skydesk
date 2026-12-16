@@ -4,7 +4,7 @@
    저장 · 권한 판단은 서버, 화면의 예상 금액은 같은 계산 파일(pay_rules.js)로 미리 보기 */
 /* 3.66.0 통화 · 공제 항목(한국 원 · 일본 엔) */
 const payJ=r=>!!(r&&r.cur==='JPY'),payU=r=>payJ(r)?'엔':'원';
-function payDedRows(r,row){const I=r.ins||{};if(payJ(r))return `${row(I.care?'건강 · 개호보험(健康 · 介護)':'건강보험(健康保険)',I.hi)}${I.child?row('아이 · 육아 지원금(子ども・子育て支援金)',I.child):''}${row('후생연금(厚生年金)',I.np)}${row('고용보험(雇用保険)',I.ei)}${row('원천소득세(源泉所得税)',r.it)}${r.lit?row('주민세(住民税)',r.lit):''}${r.other?row('기타 공제',r.other):''}`;
+function payDedRows(r,row){const I=r.ins||{};if(r.nen)return row('年末調整 不足額(추가 징수)',r.it||0);if(payJ(r))return `${row(I.care?'건강 · 개호보험(健康 · 介護)':'건강보험(健康保険)',I.hi)}${I.child?row('아이 · 육아 지원금(子ども・子育て支援金)',I.child):''}${row('후생연금(厚生年金)',I.np)}${row('고용보험(雇用保険)',I.ei)}${row('원천소득세(源泉所得税)',r.it)}${r.lit?row('주민세(住民税)',r.lit):''}${r.other?row('기타 공제',r.other):''}`;
   return `${row('국민연금',I.np)}${row('건강보험',I.hi)}${row('장기요양보험',I.ltc)}${row('고용보험',I.ei)}${row('소득세',r.it)}${row('지방소득세',r.lit)}${r.other?row('기타 공제',r.other):''}`;}
 function pyCurSum(S,k){let w=0,y=0;(S||[]).forEach(x=>{if(payJ(x.res))y+=+x[k]||0;else w+=+x[k]||0;});return `${pyWon(w)}원${y?` · ${pyWon(y)}엔`:''}`;}
 const PB={q:'',sel:'',hist:null,can:null,ed:null,cfg:null,cfgErr:'',seq:0,cy:0,cset:null};
@@ -117,3 +117,11 @@ document.addEventListener('click',async e=>{const o=e.target.closest('[data-pbo]
     const u=apvU(PB.sel)||{};if(!await ask(`${u.nm||''}님의 급여 기준을 ${E.ym}부터 적용하시겠습니까?\n${E.cty==='JP'?'일본 · ':''}기본급 ${pyWon(E.base)}${E.cty==='JP'?'엔':'원'} · 수당 ${E.allow.length}개`))return;b.disabled=true;
     const r=await gApi('POST','pay/emp',{rows:[Object.assign({uid:PB.sel,ym:E.ym},pbEmp())]});b.disabled=false;if(!r.ok){m.textContent=(r.bad&&r.bad[0]&&r.bad[0][1])||r.err||'저장하지 못했습니다.';return;}noticeMsg('급여 기준이 저장되었습니다.');pbSel(PB.sel);return;}});
 window.__pb={PB,pbOpen,pcOpen};   // 시험용
+
+/* 3.75.0 年末調整 계산표(源泉徴収簿 순서) — 급여 작업 명세 · 내 급여 명세서 공통 */
+function payNenSheet(r){const N=r.nen||{},d=N.d||{},w=v=>`${(Math.round(+v||0)).toLocaleString('ko-KR')}엔`,row=(k,v,b)=>`<tr><th>${b?'<b>'+k+'</b>':k}</th><td class="nw">${b?'<b>'+w(v)+'</b>':w(v)}</td></tr>`;
+  if(N.ng)return `<p class="msg apwarn">${N.ng==='over'?'그해 給与가 2,000万円을 넘어 年末調整 대상이 아닙니다(본인이 確定申告).':'課税給与所得金額이 18,050,000円을 넘어 年末調整 대상이 아닙니다.'}</p>`;
+  return `<table class="mytbl pynen"><tbody>${row('給与 합계(과세 · 前職 포함)',N.gross)}${row('徴収税額 합계',N.wh)}${row('給与所得控除後の金額',N.k1)}${N.adj?row('所得金額調整控除',N.adj):''}${row('調整控除後',N.k2,1)}
+    ${row('社会保険料(給与에서)',d.si)}${d.siSelf?row('社会保険料(본인 납부 申告)',d.siSelf):''}${d.shokibo?row('小規模企業共済等掛金',d.shokibo):''}${d.life?row('生命保険料控除',d.life):''}${d.quake?row('地震保険料控除',d.quake):''}${d.spouse?row('配偶者(特別)控除',d.spouse):''}${d.tok?row('特定親族特別控除',d.tok):''}${d.fuyo?row('扶養控除 · 障害者等',d.fuyo):''}${row('基礎控除',d.basic)}${row('所得控除 합계',N.dsum,1)}
+    ${row('課税給与所得金額(1,000円 미만 버림)',N.taxable)}${row('算出所得税額(速算表)',N.calc)}${N.loan?row('住宅借入金等特別控除',N.loan):''}${row('年調所得税額',N.tax)}${row('年調年税額(× 102.1% · 100円 미만 버림)',N.year,1)}
+    ${N.diff>=0?row('過納額 → 還付',N.diff,1):row('不足額 → 추가 징수',-N.diff,1)}</tbody></table><p class="msg">포함한 명세: ${(N.months||[]).map(esc).join(', ')||'없음'}</p>`;}

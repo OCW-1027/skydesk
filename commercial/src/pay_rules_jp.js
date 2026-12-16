@@ -96,6 +96,34 @@ const PAYJ = (() => {
     const other = (inp.ded || []).reduce((s, x) => s + (x.amt || 0), 0), dedSum = ins.sum + it + other;
     return { cur: 'JPY', items, gross, nontax, taxable, ins, it, lit: 0, other, dedSum, net: gross - dedSum, bon: Object.assign({ prevA: pa > 0 ? pa : 0, prevYm: ctx.prevYm || '', hiCum: ctx.hiCum || 0, npCum: ctx.npCum || 0 }, how) };
   }
-  return { DEFAULT, config, rates, stdHealth, stdPension, incomeTax, calc, kyuyo, basicD, bonus, bonusRate };
+  /* 3.75.0 年末調整(令和8年分) — 근거: 国税庁「令和8年分 年末調整のしかた」.
+     給与所得控除後の金額: p.3 · p.47 ~ 54 표(741,000円 미만 0 · 2,191,000円 미만 −740,000 · 219万1千 ~ 220万 특례 · 220万 ~ 660万은 4,000円 단위 × 70%−80,000 / × 80%−440,000 · 660万 ~ 850万 × 90%−1,100,000(1円 미만 버림) · 850万 ~ 2,000万 −1,950,000).
+     所得金額調整控除 p.19 · 37 · 基礎控除 p.56 · 配偶者(特別)控除 p.55 · 特定親族特別控除 p.56 · 扶養控除等 p.56 · 生命保険料控除 p.24(23歳未満 扶養 특례 p.4) · 地震保険料控除 p.26 · 速算表 p.55 · 年調年税額 = 年調所得税額 × 102.1%(100円 미만 버림) p.39 */
+  function kyuyoAfter(x) { x = Math.floor(x || 0); if (x < 741000) return 0; if (x < 2191000) return x - 740000; if (x < 2193000) return 1451000; if (x < 2196000) return 1453000; if (x < 2200000) return 1456000;
+    if (x < 6600000) { const A = Math.floor(x / 4000) * 4000; return x < 3600000 ? Math.round(A * 0.7 - 80000) : Math.round(A * 0.8 - 440000); } if (x < 8500000) return Math.floor(x * 0.9 - 1100000); return x - 1950000; }
+  const basicY = t => t <= 4890000 ? 1040000 : t <= 6550000 ? 670000 : t <= 23500000 ? 620000 : t <= 24000000 ? 480000 : t <= 24500000 ? 320000 : t <= 25000000 ? 160000 : 0;
+  const SPX = [[620000, [380000, 260000, 130000]], [950000, [380000, 260000, 130000]], [1000000, [360000, 240000, 120000]], [1050000, [310000, 210000, 110000]], [1100000, [260000, 180000, 90000]], [1150000, [210000, 140000, 70000]], [1200000, [160000, 110000, 60000]], [1250000, [110000, 80000, 40000]], [1300000, [60000, 40000, 20000]], [1330000, [30000, 20000, 10000]]];
+  function spouseD(own, sp, old) { if (own > 10000000 || sp == null || sp > 1330000) return 0; const c = own <= 9000000 ? 0 : own <= 9500000 ? 1 : 2; if (sp <= 620000) return (old ? [480000, 320000, 160000] : [380000, 260000, 130000])[c]; for (const [hi, v] of SPX) if (sp <= hi) return v[c]; return 0; }
+  const TOKX = [[850000, 630000], [900000, 610000], [950000, 510000], [1000000, 410000], [1050000, 310000], [1100000, 210000], [1150000, 110000], [1200000, 60000], [1230000, 30000]];
+  const tokD = v => { if (!(v > 620000) || v > 1230000) return 0; for (const [hi, d] of TOKX) if (v <= hi) return d; return 0; };
+  const cu = Math.ceil, f1 = p => p <= 20000 ? p : p <= 40000 ? cu(p / 2 + 10000) : p <= 80000 ? cu(p / 4 + 20000) : 40000, f2 = p => p <= 30000 ? p : p <= 60000 ? cu(p / 2 + 15000) : p <= 120000 ? cu(p / 4 + 30000) : 60000, f3 = p => p <= 25000 ? p : p <= 50000 ? cu(p / 2 + 12500) : p <= 100000 ? cu(p / 4 + 25000) : 50000;
+  function lifeD(n, o, care, pn, po, u23) { const pick = (a, b, has1, has2, cap) => !has1 && !has2 ? 0 : !has2 ? a : !has1 ? b : Math.max(b, Math.min(a + b, cap));
+    const g = pick(u23 ? f2(n) : f1(n), f3(o), n > 0, o > 0, u23 ? 60000 : 40000), c = care > 0 ? f1(care) : 0, p = pick(f1(pn), f3(po), pn > 0, po > 0, 40000); return { g, c, p, sum: Math.min(120000, g + c + p) }; }
+  const quakeD = (q, ol) => { const b = !(ol > 0) ? 0 : ol <= 10000 ? ol : ol <= 20000 ? cu(ol / 2 + 5000) : 15000; return Math.min(50000, (q || 0) + b); };
+  const RATE = [[1950000, 0.05, 0], [3300000, 0.1, 97500], [6950000, 0.2, 427500], [9000000, 0.23, 636000], [18000000, 0.33, 1536000], [18050000, 0.4, 2796000]];
+  const N0 = v => Math.max(0, Math.floor(+v || 0));
+  /* yr = { gross(年調 대상 給与 — 비과세 뺀), wh(徴収税額 합계), si(給与에서 뗀 社会保険料等) } · c = 申告(nencho 칸 설명은 화면) */
+  function nencho(yr, c) { c = c || {}; const P = c.prev || {}, gross = N0(yr.gross) + N0(P.gross), wh = N0(yr.wh) + N0(P.wh), siPay = N0(yr.si) + N0(P.si);
+    if (gross > 20000000) return { ng: 'over', gross, wh };
+    const D = c.dep || {}, S = c.shog || {}, M = c.self || {}, I = c.ins || {}, tokuShog = M.shog === 2 || N0(S.toku) + N0(S.dou) > 0, u23 = !!c.u23;
+    const k1 = kyuyoAfter(gross), adj = gross > 8500000 && (u23 || tokuShog) ? Math.min(150000, cu((Math.min(gross, 10000000) - 8500000) * 0.1)) : 0, k2 = Math.max(0, k1 - adj), total = k2 + N0(c.other);
+    const L = lifeD(N0(I.lifeN), N0(I.lifeO), N0(I.care), N0(I.penN), N0(I.penO), u23), d = { si: siPay, siSelf: N0(I.si), shokibo: N0(I.sho), life: L.sum, quake: quakeD(N0(I.quake), N0(I.oldLong)),
+      spouse: c.sp ? spouseD(total, N0(c.spInc), !!c.spOld) : 0, tok: (Array.isArray(c.tok) ? c.tok : []).reduce((a, v) => a + tokD(N0(v)), 0),
+      fuyo: N0(D.ippan) * 380000 + N0(D.toku) * 630000 + N0(D.dou) * 580000 + N0(D.rojin) * 480000 + (N0(S.ippan) + (M.shog === 1 ? 1 : 0)) * 270000 + (N0(S.toku) + (M.shog === 2 ? 1 : 0)) * 400000 + N0(S.dou) * 750000 + (M.kafu === 'kafu' ? 270000 : M.kafu === 'hitori' ? 350000 : 0) + (M.kinro ? 270000 : 0),
+      basic: basicY(total) }, dsum = Object.values(d).reduce((a, v) => a + v, 0), taxable = Math.max(0, Math.floor((k2 - dsum) / 1000) * 1000);
+    if (taxable > 18050000) return { ng: 'tax', gross, wh, k1, adj, k2, total, d, dsum, taxable };
+    const r = RATE.find(x => taxable <= x[0]), calc = Math.max(0, Math.round(taxable * r[1] - r[2])), loan = N0(c.loan), tax = Math.max(0, calc - loan), year = Math.floor(tax * 1.021 / 100) * 100;
+    return { gross, wh, siPay, k1, adj, k2, total, life: L, d, dsum, taxable, calc, loan, tax, year, diff: wh - year }; }   // diff > 0 = 過納(還付) · < 0 = 不足(徴収)
+  return { DEFAULT, config, rates, stdHealth, stdPension, incomeTax, calc, kyuyo, basicD, bonus, bonusRate, nencho, kyuyoAfter, spouseD, lifeD, quakeD };
 })();
 if (typeof globalThis !== 'undefined') globalThis.PAYJ = PAYJ;
