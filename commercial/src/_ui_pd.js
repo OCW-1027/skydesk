@@ -86,4 +86,4 @@ window.__pd={PD,pdOpen,pdPerson};
 /* W533-01 · 02: 계산을 나눠서 — 시작(세대) → 100명씩 → 마무리. 실패하면 내 임시 줄을 지움 */
 async function pdCalcRun(ym,M){const s0=await gApi('POST','pd/calc',{ym,step:'start'});if(!s0.ok)return s0;let off=0;
   while(off>=0){if(M)M.textContent=`계산 중… ${Math.min(off,s0.total)} / ${s0.total}명`;const r=await gApi('POST','pd/calc',{ym,step:'part',gen:s0.gen,off});if(!r.ok){gApi('POST','pd/calc',{ym,step:'drop',gen:s0.gen});return r;}off=r.next;}
-  if(M)M.textContent='계산 결과 반영 중…';return gApi('POST','pd/calc',{ym,step:'fin',gen:s0.gen,g0:s0.g0});}
+  if(M)M.textContent='계산 결과 반영 중…';const f=await gApi('POST','pd/calc',{ym,step:'fin',gen:s0.gen,g0:s0.g0});if(!f.ok)gApi('POST','pd/calc',{ym,step:'drop',gen:s0.gen});return f;}   /* W535-05: 마무리 실패도 내 임시 줄 정리 */
