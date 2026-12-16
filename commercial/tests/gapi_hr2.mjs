@@ -250,6 +250,12 @@ sq.prepare(`UPDATE apv_forms SET spec=json_remove(json_remove(spec, '$.recvDef')
   const ia = sq.prepare(`INSERT INTO apv_docs(id, dno, form, fnm, ttl, body, spec, by_uid, dept, st, cur, demo, t, u) VALUES(?,?,?,?,?,?,'{}',?,'재무팀','run',1,0,?,1)`); sq.exec('BEGIN'); for (let i = 0; i < 5001; i++) ia.run('wa' + i, 'A-' + i, 'f_lvc', '휴가 취소', '취소', '{"why":"x"}', w1.id, 10); ia.run('wam', 'M-9', 'f_leave', '휴가 신청', '그달 휴가', JSON.stringify({ kind: '연차', from: ym + '-20', to: ym + '-20' }), w1.id, 20); sq.exec('COMMIT');
   const [, pc] = await call(MK, 'GET', 'wk/precheck?ym=' + ym), [, sm] = await call(MK, 'GET', 'wk/dept?ym=' + ym), rr = (sm.rows || []).find(x => x.dept === '재무팀') || {}; sq.prepare(`DELETE FROM apv_docs WHERE id LIKE 'wa%'`).run();
   ck(pc.pendN === 1 && pc.pend[0].id === 'wam' && pc.pendXN === 5001 && rr.pend === 1 && rr.pendX === 5001, 'W530-04: 기간 미지정 5,001건 뒤의 그달 신청도 마감 점검 · 부서 목록에 1건', [pc.pendN, pc.pendXN, rr.pend, rr.pendX]); }
+/* 3.70.1 GPT W532-07 · 17: 퇴직자 대신 신청은 경력증명만 · 인사 상태가 퇴직일 때만 · 퇴직자 재직증명 발급 막음 · 부서 501개 413 */
+{ const R2 = await mkUser('w7a', '퇴직 둘', '객실승무1팀'), D2 = await mkUser('w7b', '계정만 삭제', '객실승무1팀'); sq.prepare(`INSERT INTO hr_emp(uid, eno, join_d, leave_d, st, u) VALUES(?, 'W7A', '2019-04-01', '2026-03-31', 'out', 0)`).run(R2.id); sq.prepare(`INSERT INTO hr_emp(uid, eno, join_d, st, u) VALUES(?, 'W7B', '2019-04-01', 'on', 0)`).run(D2.id); sq.prepare(`UPDATE users SET del=1 WHERE id IN (?, ?)`).run(R2.id, D2.id);
+  const [a1] = await call(MK, 'POST', 'cert', { uid: R2.id, kind: 'emp', purpose: '이직' }), [a2] = await call(MK, 'POST', 'cert', { uid: D2.id, kind: 'career', purpose: '이직' });
+  const own = rid0 => sq.prepare(`INSERT INTO cert_reqs(id, uid, kind, purpose, sub, st, t) VALUES(?, ?, 'emp', '재직 확인', '', 'req', 1)`).run(rid0, R2.id); own('cew7'); const [a3] = await call(MK, 'POST', 'cert/cew7/ok', {});
+  const [a4] = await call(MK, 'POST', 'hr/deptarea', { rows: [...Array(501)].map((_, i) => ({ dept: '재무팀', area: i % 2 ? 'ovs' : '' })) });
+  ck(a1 === 400 && a2 === 409 && a3 === 409 && a4 === 413, 'W532-07 퇴직자 재직증명 대신 신청 400 · 계정만 삭제(인사 재직) 409 · 퇴직자 재직증명 발급 409 · W532-17 부서 501개 413', [a1, a2, a3, a4]); }
 /* 3.70.0 평가사항: 인사 담당만 수정 · 연도 4자리 · 등급 S ~ D · 점수 · 본인 조회 */
 { const pe = sq.prepare(`SELECT id FROM users WHERE nm='기록 직원'`).get(), PE = { id: pe.id, ck: (await (async () => null)()) };
   const ev = [{ y: '2025', per: 'yr', kind: 'perf', g: 'A', sc: '87.5', by: '팀장', c: '목표 초과 달성' }, { y: '2026', per: 'h1', kind: 'comp', g: 'S' }];

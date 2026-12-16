@@ -42,7 +42,14 @@ async def main():
                 await A.fill('#pdAa','12.50');await A.fill('#pdAw','시험 조정');await A.click('[data-pdx=adj]');await A.wait_for_function("document.getElementById('mgDlg').hidden",timeout=15000);await A.wait_for_timeout(1200)
                 r=await A.evaluate("[...document.querySelectorAll('tr[data-pd=row] td[data-l=조정]')].map(e=>e.textContent).filter(Boolean)")
                 chk('소수 둘째' in m1 and '12.50' in r,f'{dv}: 조정 — 소수 셋째 자리 거절 · 저장 뒤 목록 반영',[m1,r])
-                if dv=='PC':
+                if dv=='PC':   # W532-05: 명세 응답이 늦는 사이 달을 바꾸면 그 응답은 버림
+                    async def slow(rt):
+                        await asyncio.sleep(1.8);await rt.continue_()
+                    await A.route(re.compile(r'.*/api/g/pd/person.*'),slow);await A.click('tr[data-pd=row] >> nth=0');await A.wait_for_timeout(200)
+                    await A.evaluate("(()=>{const i=document.getElementById('pdYm');i.value='2027-03';i.dispatchEvent(new Event('change',{bubbles:true}));})()");await A.wait_for_timeout(2600)
+                    hid=await A.evaluate("!document.querySelector('.pdper')||document.getElementById('mgDlg').hidden");await A.unroute(re.compile(r'.*/api/g/pd/person.*'))
+                    chk(hid,'PC: W532-05 늦게 온 명세 응답(달 바뀐 뒤)은 창을 열지 않음',hid)
+                    await A.evaluate(f"(()=>{{const i=document.getElementById('pdYm');i.value='{ym}';i.dispatchEvent(new Event('change',{{bubbles:true}}));}})()");await A.wait_for_selector('tr[data-pd=row]',timeout=15000)
                     await A.click('[data-pd=chip][data-k=tab][data-v=rates]');await A.wait_for_selector('.pdrate',timeout=10000);n0=await A.evaluate("document.querySelectorAll('.pdrate').length")
                     await A.click('[data-pd=radd]');L='.pdrate >> nth=-1'
                     for f,v in (('area','태국'),('nm','방콕'),('iata','bkk'),('fc','5'),('cc','4')):await A.fill(f'{L} >> [data-f={f}]',v)

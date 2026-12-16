@@ -10,7 +10,7 @@ const PDR = (() => {
   const hrOf = (r, rank, role) => { const v = r && r.r && r.r[rank]; return typeof v === 'number' && Number.isFinite(v) ? v : +((r && r[role]) || 0); };
   const HOW = { hour: '시간 방식', day: '일당 방식', meal: '끼니 방식' };
   const cfgOf = o => { const c = Object.assign({}, DEFAULT, o || {}); if (!HOW[c.how]) c.how = 'hour'; c.land = Object.assign({}, DEFAULT.land, (o && o.land) || {}); return c; };
-  const r2 = n => Math.round(n * 100) / 100;
+  const r2 = n => Math.round(Number((n * 100).toPrecision(12))) / 100;   /* W532-12: 9.045 → 9.05(이진 소수 오차 없이 통화 최소 단위에서 반올림) */
   const ymd = (t, tz) => new Date(t + tz * 3600e3).toISOString().slice(0, 10);
   /* 그 공항 · 그날 유효한 요율(적용 시작일이 가장 늦은 것) */
   function rateOf(rates, stn, day) { let best = null; for (const r of rates || []) { if (!String(r.iata || '').split(',').map(x => x.trim().toUpperCase()).includes(stn)) continue; if ((r.d0 || '') > day) continue; if (!best || (r.d0 || '') > (best.d0 || '')) best = r; } return best; }
@@ -20,7 +20,7 @@ const PDR = (() => {
   function amount(C, hr, a, b, rate) {
     const h = Math.max(0, b - a) / 3600e3, day = hr * 24, tz = rate && rate.tz != null ? +rate.tz : 9, M = meals(a, b, tz, C.mealT), MP = mpOf(rate), G = C.bk ? M.map((n, i) => MP[i] ? n : 0) : [0, 0, 0], gV = G.reduce((s, n, i) => s + n * day * C.meal[i] / 100, 0), bkN = G[0] + G[1] + G[2];
     let amt = 0, note = '';
-    if (C.how === 'hour') { amt = h * hr; note = `${h.toFixed(2)}시간 × ${hr}`; }
+    if (C.how === 'hour') { amt = Math.round(Math.max(0, b - a) / 6e4) * hr / 60; note = `${h.toFixed(2)}시간 × ${hr}`; }
     else if (C.how === 'day') { const full = Math.floor(h / 24), rem = h - full * 24; let pct = 100; for (const [lim, p] of C.tiers) if (rem < lim) { pct = p; break; } amt = day * (full + pct / 100); note = `${full}일 + 나머지 ${rem.toFixed(1)}시간(${pct}%) × ${r2(day)}`; }
     else { amt = (M[0] * C.meal[0] + M[1] * C.meal[1] + M[2] * C.meal[2]) / 100 * day; note = `조 ${M[0]} · 중 ${M[1]} · 석 ${M[2]}끼`; }
     if (bkN) { amt -= gV; note += ` − 호텔 제공 ${['조', '중', '석'].map((l, i) => G[i] ? l + ' ' + G[i] : '').filter(Boolean).join(' · ')}끼`; }
@@ -32,22 +32,27 @@ const PDR = (() => {
     for (const d of duties || []) { const L = (d.legs || []).filter(l => l && l.from && l.to); if (L.length && L[0].from === L[L.length - 1].to) BS.add(L[0].from); }   /* 기지: 인사 카드 기지 + 왕복 근무가 시작 · 끝나는 공항(같은 도시 두 공항 — 인천 · 김포 등) */
     const legs = []; for (const d of duties || []) for (const l of d.legs || []) { if (!l || !l.from || !l.to) continue; legs.push(Object.assign({ duty: d.id }, l, { tD: l.adep || l.dep, tA: l.aarr || l.arr, act: l.adep && l.aarr ? 1 : 0 })); }
     legs.sort((x, y) => x.tD - y.tD);
-    const push = (stn, a0, b0, a, b, act, dh, kind) => {
-      const day = ymd(a0, tzC), rate = rateOf(o.rates, stn, day);
+    const same = (x, y, day) => { if (x === y) return true; const r = rateOf(o.rates, x, day); return !!r && String(r.iata || '').split(',').map(z => z.trim().toUpperCase()).includes(y); };   /* 같은 도시(요율 한 줄)의 두 공항 */
+    const push = (stn, a0, b0, a, b, act, dh, kind, via) => {
+      const day = ymd(a, tzC), rate = rateOf(o.rates, stn, day);   /* W532-09: 귀속 달은 도착일, 요율은 (보정 뒤) 체재 시작일 */
       if (!rate) { warn.push({ stn, day, why: 'norate' }); rows.push({ stn, arr: a0, dep: b0, act, dh, how: 'none', h: r2(Math.max(0, b - a) / 3600e3), amt: 0, cur: '', warn: '요율 없음' }); return; }
       if (rate.dom && C.dom === 'none') return; const hr = hrOf(rate, o.rank, role), cur = rate.cur || 'USD';
-      if (kind === 'qt' || (b - a) < C.minH * 3600e3) { const q = rate.dom ? C.qtD : C.qtI; if (q > 0) rows.push({ stn, nm: rate.nm || stn, arr: a0, dep: b0, act, dh, dom: rate.dom ? 1 : 0, how: 'qt', h: r2(Math.max(0, b0 - a0) / 3600e3), hr, amt: r2(q), cur, note: '퀵턴 정액' }); return; }
-      const A = amount(C, hr, a, b, rate); rows.push({ stn, nm: rate.nm || stn, arr: a0, dep: b0, act, dh, dom: rate.dom ? 1 : 0, how: C.how, h: A.h, hr, amt: A.amt, cur, note: A.note, bkN: A.bkN, k: rate.k || '', d0: rate.d0 || '' });
+      if (kind === 'qt') { const q = rate.dom ? C.qtD : C.qtI; if (q > 0) rows.push({ stn, nm: rate.nm || stn, arr: a0, dep: b0, act, dh, dom: rate.dom ? 1 : 0, how: 'qt', h: r2(Math.max(0, b0 - a0) / 3600e3), hr, amt: r2(q), cur: 'USD', note: '퀵턴 정액' }); return; }   /* W532-11 · 13: 같은 근무의 당일 왕복만, 정액은 USD */
+      if ((b - a) < C.minH * 3600e3) return;   /* 최소 체재 미달(당일 왕복 아님) — 지급 없음 */
+      const A = amount(C, hr, a, b, rate); rows.push({ stn, nm: rate.nm || stn, arr: a0, dep: b0, act, dh, dom: rate.dom ? 1 : 0, how: C.how, h: A.h, hr, amt: A.amt, cur, note: (via ? via + ' · ' : '') + A.note, bkN: A.bkN, k: rate.k || '', d0: rate.d0 || '' });
     };
-    if (C.basis === 'tafb') {   // 기지를 떠나 있던 근무 전체(쇼업 ~ 퇴근)
-      for (const d of duties || []) { const L = (d.legs || []).filter(l => l && l.to); const out = L.filter(l => !base.has(l.to)); if (!out.length) continue; if (C.dh === 'skip' && L.every(l => l.dh)) continue;
-        const a = d.as || d.s, b = d.ae || d.e; if (!(a >= o.m0 && a < o.m1)) continue; const day = ymd(a, tzC); let pick = null;
-        for (const l of out) { const r = rateOf(o.rates, l.to, day); if (r && (!pick || (pick.dom && !r.dom) || (!!pick.dom === !!r.dom && +(r[role] || 0) > +(pick[role] || 0)))) pick = r; }
-        const stn = pick ? String(pick.iata).split(',')[0].trim() : out[0].to; push(stn, a, b, a, b, d.as && d.ae ? 1 : 0, L.some(l => l.dh) ? 1 : 0, ''); }
+    if (C.basis === 'tafb') {   /* W532-10: 기지 출발 구간부터 기지로 돌아오는 구간까지(근무가 나뉘어도 이어서), 쇼업 ~ 퇴근 */
+      const DM = new Map((duties || []).map(d => [d.id, d])); let T = null;
+      for (const l of legs) { if (!T) { if (!base.has(l.from) || base.has(l.to)) continue; T = { first: l, legs: [] }; } T.legs.push(l);
+        if (!base.has(l.to)) continue; const d0 = DM.get(T.first.duty) || {}, d1 = DM.get(l.duty) || {}, L = T.legs, a = d0.as || d0.s || T.first.tD, b = d1.ae || d1.e || l.tA; T = null;
+        if (C.dh === 'skip' && L.every(x => x.dh)) continue; if (!(a >= o.m0 && a < o.m1)) continue; const day = ymd(a, tzC), vis = [...new Set(L.map(x => x.to).filter(x => !base.has(x)))]; let pick = null, at = vis[0];
+        for (const v of vis) { const r = rateOf(o.rates, v, day); if (r && (!pick || (pick.dom && !r.dom) || (!!pick.dom === !!r.dom && hrOf(r, o.rank, role) > hrOf(pick, o.rank, role)))) { pick = r; at = v; } }
+        push(at, a, b, a, b, L.every(x => x.act) && d0.as && d1.ae ? 1 : 0, L.some(x => x.dh) ? 1 : 0, '', vis.length > 1 ? vis.join(' · ') : ''); }
     } else {
-      for (let i = 0; i + 1 < legs.length; i++) { const L = legs[i], N = legs[i + 1]; if (L.to !== N.from || base.has(L.to)) continue; if (C.dh === 'skip' && (L.dh || N.dh)) continue;
+      for (let i = 0; i + 1 < legs.length; i++) { const L = legs[i], N = legs[i + 1]; if (base.has(L.to) || base.has(N.from)) continue; if (C.dh === 'skip' && (L.dh || N.dh)) continue;
         const a0 = L.tA, b0 = N.tD; if (!(b0 > a0) || b0 - a0 > 10 * 864e5 || !(a0 >= o.m0 && a0 < o.m1)) continue;
-        const a = a0 + C.on * 6e4, b = b0 - C.off * 6e4; push(L.to, a0, b0, a, Math.max(a, b), L.act && N.act ? 1 : 0, L.dh || N.dh ? 1 : 0, L.duty === N.duty && b0 - a0 < C.minH * 3600e3 ? 'qt' : ''); }
+        if (!same(L.to, N.from, ymd(a0, tzC))) { warn.push({ stn: L.to, why: 'move' }); rows.push({ stn: L.to, arr: a0, dep: b0, act: L.act && N.act ? 1 : 0, dh: L.dh || N.dh ? 1 : 0, how: 'none', h: r2((b0 - a0) / 3600e3), amt: 0, cur: '', warn: `공항이 다름(${L.to} 도착 → ${N.from} 출발) — 확인 필요` }); continue; }   /* W532-08 */
+        const a = a0 + C.on * 6e4, b = b0 - C.off * 6e4; push(L.to, a0, b0, a, Math.max(a, b), L.act && N.act ? 1 : 0, L.dh || N.dh ? 1 : 0, L.duty === N.duty && b0 - a0 < C.minH * 3600e3 ? 'qt' : '', L.to !== N.from ? `${L.to} 도착 → ${N.from} 출발` : ''); }
     }
     const tot = {}; rows.forEach(r => { if (r.cur) tot[r.cur] = r2((tot[r.cur] || 0) + r.amt); });
     let land = null; if (C.land.on) { const per = +(RANK[o.rank] ? C.land[o.rank] : 0) || 0, L2 = legs.filter(l => !l.dh && l.tA >= o.m0 && l.tA < o.m1), n = L2.length; if (n) land = { n, per, amt: r2(n * per), cur: C.land.cur || 'KRW', plan: L2.filter(l => !l.aarr).length }; }   /* 이착륙 수당: 운항한(데드헤드 아닌) 구간의 도착 = 착륙 1회 */

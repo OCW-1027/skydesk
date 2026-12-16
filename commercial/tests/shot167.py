@@ -30,8 +30,8 @@ async def main():
                 r=await A.evaluate("({hq:[...document.querySelectorAll('.oghqt b')].map(x=>x.textContent),t:(document.querySelector('#ogT-객실승무1팀 .ogcnt')||{}).textContent,t2:(document.querySelector('#ogT-운항승무2팀 .ogcnt')||{}).textContent,side:(document.querySelector('#ogSide')||{}).innerText||''})")
                 chk('객실본부' in r['hq'] and r['t'] and int(r['t'])>=13 and r['t2'] and int(r['t2'])==5,dv+' 조직도: 객실본부 · 팀 인원에 가상 승무원 포함(객실승무1팀 팀장+2명+10명, 운항승무2팀 1+4)',r)
                 await A.evaluate("document.querySelector('#ogT-객실승무1팀 [data-og=tog]').click()");await A.wait_for_timeout(2000)
-                r=await A.evaluate("({n:document.querySelectorAll('#ogT-객실승무1팀 .ogmem .ogp').length,h:[...document.querySelectorAll('#ogT-객실승무1팀 .ogmem h5')].map(x=>x.textContent)})")
-                chk(r['n']>=12 and '1파트' in r['h'] and '2파트' in r['h'],dv+' 팀을 펼치면 가상 승무원이 파트별로',r)
+                r=await A.evaluate("(()=>{const T=document.querySelector('#ogT-객실승무1팀'),ids=new Set([...T.querySelectorAll('.ogp[data-id],[data-og=u][data-id]')].map(x=>x.dataset.id).filter(Boolean));return {n:ids.size,h:[...T.querySelectorAll('.ogmem h5')].map(x=>x.textContent)}})()")   # W532-20: 파트장 · 팀원 · 팀장을 겹치지 않게 셈(팀장 1 + 12)
+                chk(r['n']>=13 and '1파트' in r['h'] and '2파트' in r['h'],dv+' 팀을 펼치면 가상 승무원이 파트별로(팀장 · 파트장 · 팀원 13명 이상)',r)
                 await A.screenshot(path=f'/tmp/s167_og_{dv}.png')
                 ids=await A.evaluate("[...document.querySelectorAll('#ogT-객실승무1팀 .ogmem .ogp')].map(x=>x.dataset.id).filter(x=>x&&!x.startsWith('b_'))");
                 if ids:
