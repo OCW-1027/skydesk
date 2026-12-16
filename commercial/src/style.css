@@ -3131,3 +3131,11 @@ input.gwq[type=search]:focus{border-color:var(--accent);outline:none;box-shadow:
 .usdpw{flex-basis:100%;width:100%;display:flex;flex-direction:column;gap:6px;margin:2px 0 4px}
 .usdpw[hidden]{display:none}
 .usdpw .msg{align-self:flex-start}
+/* 3.81.0 업무 감사 기록 */
+.audw{display:flex;flex-direction:column;gap:10px}.audk{flex-wrap:wrap}
+.audf{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:flex-end}.audf .fld input{height:32px}.audf .audq input{width:220px}.audf .btn{height:32px;white-space:nowrap}
+.audtbl{width:100%;border-collapse:collapse;font-size:13px}.audtbl th{background:#f8fafc;color:#475569;font-weight:600;text-align:center;padding:7px 8px;border-bottom:1px solid var(--line)}
+.audtbl td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}.audtbl td.audtg{word-break:break-all;color:#334155}.audtbl .audact{font-weight:600;color:#1e293b}
+.audtbl td.mono small,.audtbl small.mono{color:#64748b}.audmore{display:flex;gap:10px;align-items:center;justify-content:space-between}
+@media (max-width:640px){.audtbl thead{display:none}.audtbl,.audtbl tbody,.audtbl tr,.audtbl td{display:block;width:100%}.audtbl tr{border-bottom:1px solid var(--line);padding:8px 2px}.audtbl td{border:0;padding:2px 4px}
+  .audtbl td[data-l]::before{content:attr(data-l);color:#64748b;font-size:12px;margin-right:8px;display:inline-block;min-width:44px}.audf .audq,.audf .audq input{width:100%}}

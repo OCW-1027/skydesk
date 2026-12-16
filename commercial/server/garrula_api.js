@@ -905,6 +905,32 @@ async function unseed(db) {
     db.prepare(`DELETE FROM depts WHERE demo=1`)
   ]);
 }
+/* 3.81.0 업무 감사 기록 — 관리자 전용. 구분(act 앞부분) · 기간(한국 날짜) · 검색(대상 · 이름 · ID · 동작) · 쪽 넘김(id 아래로).
+   급여(pay_ · pd_) 기록은 급여 전사 조회(2) 이상 또는 메이커만 — 시스템 관리자는 급여를 보지 않는 원칙. 내려받기(dl=1)는 최대 5,000건 · 감사에 남김 */
+const AUD_CAT = { acct: { i: ['login', 'fail', 'lock', 'pw', 'setup', 'recover', 'recover_fail', 'user_new', 'user_reset', 'user_del', 'user_edit', 'invite'] },
+  sys: { i: ['settings', 'seed', 'unseed', 'gw_admin', 'dept_area', 'org', 'org_plead', 'push_test', 'emoji', 'audit_export'], l: ['acl_'] },
+  pay: { l: ['pay_', 'pd_'] }, hr: { l: ['hr_', 'trn_', 'cert_'] }, att: { l: ['wk_'] }, crew: { l: ['cr_'] },
+  gw: { i: ['ch_new'], l: ['apv_', 'brd_', 'gw_', 'doc_', 'res_', 'sv_', 'ctr_'] }, dl: { i: ['cert_print', 'doc_file_get', 'gw_file_get', 'hr_export', 'audit_export'] } };
+function audWhere(c) { const W = [], B = []; if (c.i && c.i.length) { W.push(`a.act IN (${c.i.map(() => '?').join(',')})`); B.push(...c.i); } (c.l || []).forEach(x => { W.push(`a.act LIKE ? ESCAPE '!'`); B.push(x.replace(/[!%_]/g, '!$&') + '%'); }); return { w: '(' + W.join(' OR ') + ')', b: B }; }
+async function audList(R) {
+  const db = R.db, sp = R.url.searchParams, k = sp.get('k') || 'all', dl = sp.get('dl') === '1', u = R.me;
+  if (k !== 'all' && !AUD_CAT[k]) return E('구분이 맞지 않습니다.');
+  const payOk = !!u.mk || aclAll(await aclOf(db, u, 'pay'), 2);
+  if (k === 'pay' && !payOk) return E('급여 기록은 급여 조회 권한(전사)이 있어야 볼 수 있습니다.', 403);
+  const W = [], B = []; if (k !== 'all') { const x = audWhere(AUD_CAT[k]); W.push(x.w); B.push(...x.b); }
+  if (!payOk) { const x = audWhere(AUD_CAT.pay); W.push('NOT ' + x.w); B.push(...x.b); }
+  const dt = v => { if (!/^\d{4}-\d{2}-\d{2}$/.test(v || '')) return null; const x = Date.parse(v + 'T00:00:00Z'); return isNaN(x) || new Date(x).toISOString().slice(0, 10) !== v ? null : x - 9 * 3600e3; }, f = dt(sp.get('from')), to = dt(sp.get('to'));
+  if (sp.get('from') && f == null || sp.get('to') && to == null) return E('날짜는 YYYY-MM-DD로 넣어 주세요.');
+  if (f != null && to != null && to < f) return E('끝 날짜가 시작 날짜보다 앞입니다.');
+  if (f != null) { W.push('a.t >= ?'); B.push(f); } if (to != null) { W.push('a.t < ?'); B.push(to + 86400e3); }
+  const q = str(sp.get('q') || '', 40).trim(); if (q) { const lk = '%' + q.replace(/[!%_]/g, '!$&') + '%'; W.push(`(a.tgt LIKE ? ESCAPE '!' OR a.act LIKE ? ESCAPE '!' OR u.nm LIKE ? ESCAPE '!' OR u.lid LIKE ? ESCAPE '!')`); B.push(lk, lk, lk, lk); }
+  const bf = +sp.get('before') || 0; if (bf > 0) { W.push('a.id < ?'); B.push(bf); }
+  const n = dl ? 5000 : Math.min(Math.max(+sp.get('n') || 100, 1), 300);
+  const rows = (await db.prepare(`SELECT a.id, a.t, a.act, a.tgt, a.uid, substr(a.ip_h, 1, 8) AS ip, a.ua, u.nm, u.lid FROM audit a LEFT JOIN users u ON u.id=a.uid ${W.length ? 'WHERE ' + W.join(' AND ') : ''} ORDER BY a.id DESC LIMIT ?`).bind(...B, n + 1).all()).results || [];
+  const more = rows.length > n; if (more) rows.pop();
+  if (dl) await audit(R, 'audit_export', `${k}${sp.get('from') || sp.get('to') ? ` ${sp.get('from') || ''}~${sp.get('to') || ''}` : ''}${q ? ' q=' + q : ''} · ${rows.length}건`);
+  return J({ ok: true, rows: rows.map(r => ({ id: r.id, t: r.t, act: r.act, tgt: r.tgt || '', nm: r.nm || '', lid: r.lid || '', ip: r.ip || '', ua: r.ua || '' })), more, pay: payOk ? 1 : 0 });
+}
 /* 3.80.2: 사용자 부서는 조직도(depts)에 있는 부서만 — 조직도가 비어 있으면(첫 설정) 자유 입력 */
 async function deptBad(db, nm) { if (!nm) return ''; const n = await db.prepare(`SELECT COUNT(*) AS n FROM depts WHERE del=0`).first(); if (!n || !n.n) return ''; const x = await db.prepare(`SELECT 1 AS x FROM depts WHERE nm=? AND del=0`).bind(nm).first(); return x ? '' : `부서 「${nm}」는 조직도에 없습니다. 조직도의 부서를 골라 주세요.`; }
 async function admin(R) {
@@ -959,6 +985,7 @@ async function admin(R) {
   if (p[1] === 'push' && m === 'POST') { const v = JSON.stringify({ off: b.off ? 1 : 0, hide: b.hide ? 1 : 0 }); await db.prepare(`INSERT INTO settings(k, v, u) VALUES('push', ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, u=excluded.u`).bind(v, now()).run(); await audit(R, 'settings', 'push=' + v); return J({ ok: true, pol: JSON.parse(v) }); }   // 4차: 푸시 정책(전체 끄기 · 내용 숨김 강제)
   if (p[1] === 'seed' && m === 'POST') { await seed(R); return J({ ok: true }); }
   if (p[1] === 'unseed' && m === 'POST') { await unseed(db); await bump(db).run(); await audit(R, 'unseed', ''); return J({ ok: true }); }
+  if (p[1] === 'audit' && m === 'GET' && R.url.searchParams.get('k') !== 'auth') return audList(R);   // 3.81.0: 업무 감사 기록(구분 · 기간 · 검색 · 쪽 넘김)
   if (p[1] === 'audit' && m === 'GET') { const AU = ['login', 'fail', 'lock', 'pw', 'setup', 'recover', 'recover_fail', 'user_new', 'user_reset', 'user_del', 'user_edit', 'settings'], auth = R.url.searchParams.get('k') === 'auth';   // 판 25: k=auth — 로그인 · 계정 기록만(사이트 「사용자 · 권한」의 보안 기록)
     return J({ ok: true, rows: (await db.prepare(`SELECT a.t, a.act, a.tgt, a.ua, u.nm FROM audit a LEFT JOIN users u ON u.id=a.uid ${auth ? `WHERE a.act IN (${AU.map(() => '?').join(',')})` : ''} ORDER BY a.id DESC LIMIT 100`).bind(...(auth ? AU : [])).all()).results || [] }); }
   return NF();

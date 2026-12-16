@@ -21,8 +21,8 @@ function acEff(u,sys){const R=[],heads=(GS.depts||[]).filter(d=>d.head===u.id);i
 async function acOpen(){const s=$('acSide');if(!s)return;if(!GS.on||!window.__gadm){s.hidden=true;$('acMain').innerHTML=`<div class="gwempty"><p>관리자만 사용할 수 있습니다.</p></div>`;return;}s.hidden=false;
   const r=await gApi('GET','acl');if(!r.ok){$('acMain').innerHTML=`<div class="gwempty"><p>${esc(r.err||'권한 정보를 불러오지 못했습니다.')}</p></div>`;return;}AC.rows=r.rows||[];AC.req=r.req||[];AC.can=r.can||{};acSide();acDraw();}
 function acSide(){$('acSide').innerHTML=`<nav class="gwnav"><h4>시스템별</h4>${AC_SYS.map(k=>{const n=(AC.rows||[]).filter(r=>r.sys===k).length;return `<button data-ac="sys" data-v="${k}" aria-current="${AC.view==='sys'&&AC.sys===k}">${gwIc(k==='pay'?'check':k==='gw'?'inbox':'book')}<span>${AC_NM[k]}</span>${n?`<small class="gdk">${n}</small>`:''}</button>`;}).join('')}
-  <h4>직원별 조회</h4><button data-ac="view" data-v="user" aria-current="${AC.view==='user'}">${gwIc('eye')}<span>직원별 권한 현황</span></button>${AC.req.length?`<button data-ac="view" data-v="req" aria-current="${AC.view==='req'}">${gwIc('clock')}<span>급여 권한 승인 대기</span><b class="gwcnt">${AC.req.length}</b></button>`:''}</nav>`;}
-function acDraw(){const el=$('acMain');if(!el)return;if(AC.view==='user')return acUserDraw();if(AC.view==='req')return acReqDraw();
+  <h4>직원별 조회</h4><button data-ac="view" data-v="user" aria-current="${AC.view==='user'}">${gwIc('eye')}<span>직원별 권한 현황</span></button><h4>기록</h4><button data-ac="view" data-v="aud" aria-current="${AC.view==='aud'}">${gwIc('clock')}<span>업무 감사 기록</span></button>${AC.req.length?`<button data-ac="view" data-v="req" aria-current="${AC.view==='req'}">${gwIc('clock')}<span>급여 권한 승인 대기</span><b class="gwcnt">${AC.req.length}</b></button>`:''}</nav>`;}
+function acDraw(){const el=$('acMain');if(!el)return;if(AC.view==='aud')return acAudDraw();if(AC.view==='user')return acUserDraw();if(AC.view==='req')return acReqDraw();
   const sys=AC.sys,rows=(AC.rows||[]).filter(r=>r.sys===sys),base=rows.find(r=>r.wk==='a'),add=rows.filter(r=>r.wk!=='a').sort((a,b)=>'hdu'.indexOf(a.wk)-'hdu'.indexOf(b.wk)||String(acWho(a)).localeCompare(acWho(b),'ko')),pay=sys==='pay';
   $('acTtl').textContent=`권한 관리 — ${AC_NM[sys]}`;$('acBar').innerHTML=AC.can.grant?`${pay?'':`<button class="btn" data-ac="add" data-v="h">본부 추가</button><button class="btn" data-ac="add" data-v="d">부서 추가</button>`}<button class="btn pri" data-ac="add" data-v="u">개인 추가</button>`:'';
   const bl=base?base.lvl:0,bs=base?base.scope:'all';
@@ -91,3 +91,48 @@ document.addEventListener('click',e=>{const c=e.target.closest('#acBl .wkpick,#a
 document.addEventListener('input',e=>{if(e.target.id==='acPq'){AC.pq=e.target.value;const p=document.querySelector('.acpv');if(p){p.innerHTML=acPreview(AC.sys);const q=$('acPq');q.focus();q.setSelectionRange(q.value.length,q.value.length);}}
   if(e.target.id==='acQ'){AC.q=e.target.value;const pos=e.target.selectionStart;acUserDraw();const q=$('acQ');q.focus();q.setSelectionRange(pos,pos);}});
 window.__ac={AC,acOpen,acEff};   // 시험용
+
+/* ── 3.81.0 업무 감사 기록(관리자) — 서버 admin/audit: 누가 · 언제 · 무엇을(급여 확정 · 다운로드 · 권한 변경 …). 급여 기록은 급여 전사 조회 이상만 ── */
+const AUD={k:'all',from:'',to:'',q:'',rows:null,more:false,pay:0,err:'',busy:0,seq:0};
+const AUD_K=[['all','전체'],['acct','로그인 · 계정'],['sys','권한 · 설정'],['pay','급여 · 퍼듐'],['hr','인사 · 교육 · 증명서'],['att','근태'],['crew','승무원 스케줄'],['gw','그룹웨어 · 문서'],['dl','다운로드 · 출력']];
+const AUD_A={login:'로그인',fail:'로그인 실패',lock:'로그인 잠금',pw:'비밀번호 변경',setup:'첫 관리자 등록',recover:'복구 열쇠로 재설정',recover_fail:'복구 열쇠 불일치',user_new:'ID 발급',user_reset:'비밀번호 초기화',user_del:'계정 삭제',user_edit:'계정 수정',invite:'초대',
+  settings:'설정 변경',seed:'시연 자료 넣기',unseed:'시연 자료 빼기',gw_admin:'그룹웨어 관리 설정',dept_area:'부서 국내/해외',org:'조직 변경',org_plead:'파트장 지정',push_test:'알림 시험',emoji:'이모지',audit_export:'감사 기록 다운로드',
+  acl_set:'권한 지정',acl_del:'권한 삭제',acl_maker:'메이커 지정',acl_req:'급여 권한 요청',acl_req_ok:'급여 권한 승인',acl_req_rej:'급여 권한 거절',acl_req_cancel:'급여 권한 요청 취소',
+  pay_run_new:'급여 작업 생성',pay_calc:'급여 계산',pay_req:'급여 확정 요청',pay_ok:'급여 확정',pay_open:'명세서 공개',pay_back:'급여 되돌림',pay_void:'급여 작업 취소',pay_slip:'명세 수정',pay_emp:'급여 기준 저장',pay_cfg:'급여 설정',pay_cfg_jp:'일본 급여 설정',pay_nc:'年末調整 申告(담당)',pay_nc_self:'年末調整 申告(본인)',pay_stdrem:'標準報酬 적용',
+  pd_calc:'퍼듐 계산',pd_close:'퍼듐 확정',pd_reopen:'퍼듐 다시 열기',pd_cfg:'퍼듐 계산 규칙',pd_rates:'퍼듐 기준표',pd_item:'퍼듐 선지급 · 차액',pd_item_del:'퍼듐 항목 삭제',pd_adj:'퍼듐 조정',pd_obj:'퍼듐 이의 신청',pd_obj_ans:'퍼듐 이의 답변',
+  hr_emp:'인사 카드 저장',hr_prof:'인사기록카드 저장',hr_move:'발령 등록',hr_move_new:'발령 품의',hr_move_del:'예정 발령 취소',hr_join:'입사 등록',hr_joins:'직원 일괄 등록',hr_export:'인사 기록 다운로드',hr_chk:'입퇴사 체크리스트',hr_chk_tpl:'체크리스트 항목',
+  trn_course:'교육 과정 저장',trn_course_del:'교육 과정 삭제',trn_open:'교육 대장 공개 설정',trn_person:'개인 교육대장 출력',trn_del:'이수 기록 삭제',trn_self:'교육 이력 추가(본인)',trn_rec:'이수 등록',
+  cert_req:'증명서 신청',cert_req_for:'증명서 대신 신청',cert_ok:'증명서 발급',cert_rej:'증명서 반려',cert_print:'증명서 출력',cert_verify:'증명서 진위 확인',cert_co:'회사 정보 저장',
+  wk_put:'근무 입력',wk_del:'근무 삭제',wk_shift:'교대 근무',wk_close:'근태 마감',wk_reopen:'근태 다시 열기',wk_dchk:'부서 근태 확인',wk_leave:'휴가 반영',wk_leave_cancel:'휴가 취소',
+  cr_assign:'승무원 배정',cr_unassign:'배정 해제',cr_publish:'스케줄 확정(발행)',cr_month:'월간 편성',cr_plan:'편성 계획',cr_pool:'가상 승무원',cr_people:'승무원 명부',cr_pair_new:'페어링 등록',cr_pair_put:'페어링 수정',cr_pair_del:'페어링 삭제',cr_ack:'스케줄 확인',cr_actual:'실적 시각',cr_alert:'편성 필요',cr_alert_done:'편성 필요 처리',cr_cfg:'규정 값 설정',cr_extra:'추가 탑승자',cr_extra_del:'추가 탑승자 삭제',cr_gen_clear:'자동 편성 지우기',cr_remind:'확인 요청',cr_swap_req:'근무 교환 요청',cr_swap_ok:'근무 교환 승인',cr_swap_rej:'근무 교환 반려',cr_swap_cancel:'근무 교환 취소',
+  apv_new:'기안 상신',apv_ok:'결재 승인',apv_rej:'결재 반려',apv_wd:'기안 회수',apv_done:'결재 완료',apv_deleg:'대결 지정',apv_form:'양식 저장',apv_form_del:'양식 삭제',apv_form_ord:'양식 순서',apv_form_hide:'양식 숨김',apv_form_show:'양식 보이기',
+  gw_file_get:'첨부 다운로드',gw_circ:'회람 지정',gw_post_ok:'후결 처리',gw_recv_acc:'수신 접수',gw_recv_back:'수신 반송',gw_recv_done:'수신 처리 완료',
+  doc_new:'문서 등록',doc_pub:'문서 공개',doc_del:'문서 삭제',doc_restore:'문서 복원',doc_file:'문서 첨부',doc_file_del:'문서 첨부 삭제',doc_file_get:'문서 첨부 다운로드',doc_space:'문서 공간',doc_space_del:'문서 공간 삭제',
+  brd_post:'게시글 등록',brd_post_edit:'게시글 수정',brd_post_del:'게시글 삭제',brd_board:'게시판 설정',brd_board_del:'게시판 삭제',sv_open:'설문 시작',sv_close:'설문 마감',sv_del:'설문 삭제',
+  res_book:'자원 예약',res_cancel:'예약 취소',res_move:'예약 시간 변경',res_item:'자원 등록',res_item_del:'자원 삭제',ctr_send:'계약 발송',ctr_void:'계약 취소',ctr_end:'계약 종료',ch_new:'채널 생성'};
+const AUD_P=[['pay_','급여'],['pd_','퍼듐'],['hr_','인사'],['trn_','교육'],['cert_','증명서'],['wk_','근태'],['cr_','승무원'],['apv_','결재'],['gw_','그룹웨어'],['doc_','문서'],['brd_','게시판'],['sv_','설문'],['res_','자원 예약'],['ctr_','계약'],['acl_','권한']];
+function audNm(a){if(AUD_A[a])return AUD_A[a];const p=AUD_P.find(([k])=>a.startsWith(k));return p?`${p[1]} · ${a.slice(p[0].length)}`:a;}
+function audT(t){const d=new Date(t+9*3600e3),y=d.getUTCFullYear(),p=n=>String(n).padStart(2,'0'),nowY=new Date(Date.now()+9*3600e3).getUTCFullYear();return `${y!==nowY?y+'-':''}${p(d.getUTCMonth()+1)}-${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;}
+function audQs(x){const P=new URLSearchParams();P.set('k',AUD.k);if(AUD.from)P.set('from',AUD.from);if(AUD.to)P.set('to',AUD.to);if(AUD.q)P.set('q',AUD.q);Object.entries(x||{}).forEach(([k,v])=>P.set(k,String(v)));return P.toString();}
+async function audLoad(more){if(AUD.busy)return;AUD.busy=1;const k=++AUD.seq;try{const last=more&&AUD.rows&&AUD.rows.length?AUD.rows[AUD.rows.length-1].id:0,r=await gApi('GET','admin/audit?'+audQs(last?{before:last,n:100}:{n:100}));if(k!==AUD.seq)return;
+    if(!r.ok){AUD.err=r.err||'기록을 불러오지 못했습니다.';if(!more)AUD.rows=[];AUD.more=false;}else{AUD.err='';AUD.pay=r.pay;AUD.rows=(more&&AUD.rows?AUD.rows:[]).concat(r.rows||[]);AUD.more=!!r.more;}}finally{AUD.busy=0;}if(AC.view==='aud')acAudDraw();}
+function acAudDraw(){const el=$('acMain');if(!el)return;$('acTtl').textContent='권한 관리 — 업무 감사 기록';$('acBar').innerHTML=`<button class="btn" data-aud="csv">CSV 다운로드</button>`;
+  if(AUD.rows===null){el.innerHTML=`<div class="gwempty"><p>불러오는 중입니다…</p></div>`;audLoad();return;}
+  const K=AUD_K.filter(([k])=>k!=='pay'||AUD.pay),R=AUD.rows;
+  el.innerHTML=`<div class="audw"><p class="msg">누가 · 언제 · 무엇을 했는지 서버에 남은 기록입니다(로그인 · 권한 변경 · 급여 확정 · 다운로드 · 결재 등). 기록은 수정 · 삭제할 수 없습니다.${AUD.pay?'':' 급여 기록은 급여 조회 권한(전사)이 있는 사람만 봅니다.'}</p>
+    <div class="wkchips audk">${K.map(([k,l])=>`<button type="button" class="wkpick sm" data-aud="k" data-v="${k}" aria-pressed="${AUD.k===k}">${l}</button>`).join('')}</div>
+    <div class="audf"><label class="fld"><span>시작일</span><input type="date" id="audFrom" value="${esc(AUD.from)}"></label><label class="fld"><span>종료일</span><input type="date" id="audTo" value="${esc(AUD.to)}"></label><label class="fld audq"><span>검색(대상 · 이름 · ID)</span><input type="search" id="audQ" maxlength="40" value="${esc(AUD.q)}"></label><button class="btn pri" data-aud="go">조회</button>${AUD.from||AUD.to||AUD.q?`<button class="btn" data-aud="reset">조건 초기화</button>`:''}</div>
+    ${AUD.err?`<p class="msg stw">${esc(AUD.err)}</p>`:''}
+    ${R.length?`<table class="audtbl"><thead><tr><th>일시</th><th>사용자</th><th>동작</th><th>대상</th><th>접속</th></tr></thead><tbody>${R.map(x=>`<tr><td data-l="일시" class="nw mono">${audT(x.t)}</td><td data-l="사용자">${x.nm?esc(x.nm):'<span class="msg">—</span>'}${x.lid?` <small class="mono">${esc(x.lid)}</small>`:''}</td><td data-l="동작"><b class="audact">${esc(audNm(x.act))}</b></td><td data-l="대상" class="audtg">${esc(x.tgt)||'<span class="msg">—</span>'}</td><td data-l="접속" class="mono" title="${esc(x.ua)}">${esc(x.ip)}</td></tr>`).join('')}</tbody></table>
+      <div class="audmore"><span class="msg">${R.length}건 표시${AUD.more?'':' · 마지막'}</span>${AUD.more?`<button class="btn" data-aud="more">더 보기</button>`:''}</div>`:`<div class="gwempty"><p>조건에 맞는 기록이 없습니다.</p></div>`}</div>`;}
+async function audCsv(){const r=await gApi('GET','admin/audit?'+audQs({dl:1}));if(!r.ok){noticeMsg(r.err||'다운로드하지 못했습니다.',1);return;}if(!(r.rows||[]).length){noticeMsg('다운로드할 기록이 없습니다.',1);return;}
+  admCSV(`SkyDesk_감사기록_${AUD.k}_${new Date().toISOString().slice(0,10)}.csv`,['일시(한국)','ID','이름','동작','동작 코드','대상','접속(가림)'],r.rows.map(x=>[audT(x.t),x.lid,x.nm,audNm(x.act),x.act,x.tgt,x.ip]));if(r.more)noticeMsg('최근 5,000건만 다운로드했습니다. 기간을 나눠 받아 주세요.');}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-aud]');if(!b||!$('pAcl')||$('pAcl').hidden)return;const k=b.dataset.aud;
+  const rd=()=>{AUD.from=($('audFrom')||{}).value||'';AUD.to=($('audTo')||{}).value||'';AUD.q=(($('audQ')||{}).value||'').trim();};
+  if(k==='k'){rd();AUD.k=b.dataset.v;AUD.rows=null;acAudDraw();return;}
+  if(k==='go'){rd();AUD.rows=null;acAudDraw();return;}
+  if(k==='reset'){AUD.from='';AUD.to='';AUD.q='';AUD.rows=null;acAudDraw();return;}
+  if(k==='more'){audLoad(1);return;}
+  if(k==='csv'){rd();audCsv();return;}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='audQ'){const b=document.querySelector('[data-aud="go"]');if(b)b.click();}});
+window.__aud={AUD,audNm};   // 시험용
