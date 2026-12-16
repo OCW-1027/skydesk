@@ -293,4 +293,10 @@ sq.prepare(`UPDATE apv_forms SET spec=json_remove(json_remove(spec, '$.recvDef')
   const [, g0] = await call(MK, 'GET', 'hr/prof?uid=' + pe.id), m0 = (g0.meta.ev || {}).t || 0, [n1] = await call(MK, 'POST', 'hr/prof', { uid: pe.id, sec: 'ev', t0: m0, data: [{ y: '2026', per: 'yr', sc: 95.5 }, { y: '2025', per: 'yr', sc: 0 }] }), [, g1] = await call(MK, 'GET', 'hr/prof?uid=' + pe.id);
   const [o1] = await call(MK, 'POST', 'hr/prof', { uid: MK.id, sec: 'ev', data: [{ y: '2026', g: 'S' }] }), [o2] = await call(MK, 'POST', 'hr/prof', { uid: MK.id, sec: 'rew', data: [{ kind: '셀프 포상' }] }), [o3] = await call(MK, 'POST', 'hr/prof', { uid: MK.id, sec: 'addr', data: { addr: '도쿄' } });
   ck(bad.every(x => x === 400) && n1 === 200 && g1.prof.ev.map(x => x.sc).join() === '95.5,0' && o1 === 404 && o2 === 404 && o3 === 200, 'W533-09 · 10: 20278 · 2026오류 · 1000 400, 숫자 점수 95.5 · 0 저장, 인사 담당도 본인 평가 · 포상 404(주소는 200)', [bad, n1, g1.prof.ev, o1, o2, o3]); }
+/* 3.71.1 W533-20: 이름 · 사번이 일부만 같은 다른 직원(가상별 1234 · 가상별빛 12345)으로 쓴 품의는 409 */
+{ const A = await mkUser('w33a', '가상별', '인사팀'), B = await mkUser('w33b', '가상별빛', '인사팀'), td = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  sq.prepare(`INSERT INTO hr_emp(uid, eno, st, u) VALUES(?, '1234', 'on', 0) ON CONFLICT(uid) DO UPDATE SET eno='1234'`).run(A.id); sq.prepare(`INSERT INTO hr_emp(uid, eno, st, u) VALUES(?, '12345', 'on', 0) ON CONFLICT(uid) DO UPDATE SET eno='12345'`).run(B.id);
+  const [, j1] = await call(MK, 'POST', 'hr/moves', { uid: A.id, kind: 'promo', d: td, chg: { ttl: '과장' }, apv: 1 }), bd = who => ({ form: 'f_move', ttl: '인사 발령 품의', body: { who, kind: '승진', day: td, body: { b: [{ t: 'p', x: ['사유'] }] } }, hrmv: j1.id });
+  const [c1] = await call(MK, 'POST', 'apv/docs', bd('가상별빛 (12345)')), [c2] = await call(MK, 'POST', 'apv/docs', bd('가상별 (12345)')), [c3] = await call(MK, 'POST', 'apv/docs', bd('가상별 (1234)'));
+  ck(c1 === 409 && c2 === 409 && c3 === 200, 'W533-20 이름 · 사번 부분 일치(가상별빛 12345 · 가상별 12345) 409, 정확히 같으면 200', [c1, c2, c3]); }
 console.log(`\n== gapi_hr2: ${BAD.length ? 'FAIL ' + BAD.length : '모두 통과 ' + OKN}`, BAD); if (BAD.length) process.exit(1);
