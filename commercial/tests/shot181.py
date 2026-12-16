@@ -19,7 +19,7 @@ async def main():
         st,j,c=call('POST','setup',{'lid':'admin','nm':'오창우','dept':'영업기획팀','pw':'Garrula-2026'});ck=c.split(';')[0];call('POST','admin/seed',{},ck)
         _,cf,_=call('GET','pd/cfg',None,ck)
         t=time.gmtime(time.time()+9*3600);ym=time.strftime('%Y-%m',t);s1,k1,_=call('POST','pd/calc',{'ym':ym},ck)   # 지난달은 시연 급여가 이미 공개되어 확정이 막힘(아래에서 확인)
-        pm=f"{t.tm_year-1 if t.tm_mon==1 else t.tm_year}-{12 if t.tm_mon==1 else t.tm_mon-1:02d}";call('POST','pd/calc',{'ym':pm},ck);s0,j0,_=call('POST','pd/close',{'ym':pm,'fx':{'USD':{'KRW':1450,'JPY':155}}},ck)
+        pm=f"{t.tm_year-1 if t.tm_mon==1 else t.tm_year}-{12 if t.tm_mon==1 else t.tm_mon-1:02d}";call('POST','pd/calc',{'ym':pm},ck);_,mj,_=call('GET','pd/month?ym='+pm,None,ck);s0,j0,_=call('POST','pd/close',{'ym':pm,'g':mj.get('g',0),'fx':{'USD':{'KRW':1450,'JPY':155}}},ck)
         chk(s0==409 and '급여' in j0.get('err',''),'지난달: 급여가 이미 확정 · 공개된 달은 퍼듐 확정 막음(급여에 안 들어가는 일 방지)',[s0,j0])
         chk(len(cf.get('rates',[]))==5 and s1==200 and k1.get('n',0)>0,'준비: 시연 기준표 5개 도시 · 시연 스케줄로 계산',[len(cf.get('rates',[])),s1,k1,ym])
         async with async_playwright() as p:
