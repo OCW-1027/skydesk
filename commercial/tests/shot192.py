@@ -33,7 +33,7 @@ async def main():
                     n=await A.evaluate("document.querySelectorAll('.pytbl [data-py=slip]').length");u=await A.evaluate("document.querySelector('.pytbl tbody').textContent")
                     chk(v=='1.5' and '제136조' in t and n>0 and '엔' not in u,f'{dv}: 상여 작업 「한국 근무」 — 개월 수 유지 · 제136조 안내 · 계산 → 원화 명세',[v,n,u[:120]])
                 else:
-                    await A.click('#pySide [data-v=list]');await A.wait_for_selector('[data-py=run]',timeout=15000);await A.click('[data-py=run]:has-text("賞与")');await A.wait_for_selector('.pytbl [data-py=slip]',timeout=20000)
+                    await A.click('#pySide [data-v=list]');await A.wait_for_selector('[data-py=run]',timeout=15000);await A.click('[data-py=run]:has-text("상여(한국)")');await A.wait_for_selector('.pytbl [data-py=slip]',timeout=20000)
                     k=await A.evaluate("({kr:document.querySelector('[data-py=bc][data-v=KR]').getAttribute('aria-pressed'),bk:document.querySelector('[data-py=bk][aria-pressed=true]').dataset.v})")
                     chk(k['kr']=='true' and k['bk']=='6','폰: 다시 열면 한국 · 6개월 그대로',k)
                 await A.click('.pytbl [data-py=slip] >> nth=0');await A.wait_for_selector('#pyBon',timeout=10000)

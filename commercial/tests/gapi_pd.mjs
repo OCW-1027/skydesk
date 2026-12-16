@@ -159,7 +159,7 @@ ck(z1 === 400 && /MNT/.test(zj.err) && z2 === 200 && z3 === 200 && I(sc3, /^해�
   const [pk0] = await call(PV, 'GET', `pd/peek?ym=${ym}&uid=${C1.id}`), [pk1, pj1] = await call(PA, 'GET', `pd/peek?ym=${ym}&uid=${C1.id}`);
   pair(C1, 'p9', [['ICN', 'NRT', 20, 9, 20, 11], ['NRT', 'ICN', 21, 13, 21, 15]], 1); const [pk2, pj2] = await call(PA, 'GET', `pd/peek?ym=${ym}&uid=${C1.id}`), saved = sq.prepare(`SELECT tot FROM pd_month WHERE ym=? AND uid=?`).get(ym, C1.id).tot;
   ck(pk0 === 404 && pk1 === 200 && !Object.keys(pj1.diff).length && pk2 === 200 && pj2.st === 'closed' && pj2.diff.USD > 0 && pj2.dUsd === pj2.diff.USD && saved === JSON.stringify(pj2.old.tot), '확정 뒤 다시 계산: 조회 권한 404 · 같으면 차이 없음 · 도쿄 체재를 더하면 USD 차액(확정 금액은 그대로)', [pk0, pk1, pj1.diff, pk2, pj2.diff, pj2.dUsd]);
-  const [c1] = await call(PA, 'POST', 'pd/item', { ym: nx, uid: C1.id, kind: 'diff', amt: pj2.dUsd, memo: ym + ' 차액', src: ym }), [, p1] = await call(PA, 'GET', `pd/person?ym=${nx}&uid=${C1.id}`);
+  const [c1] = await call(PA, 'POST', 'pd/item', { ym: nx, uid: C1.id, kind: 'diff', amt: pj2.dUsd, total: pj2.dUsd, memo: ym + ' 차액', src: ym }), [, p1] = await call(PA, 'GET', `pd/person?ym=${nx}&uid=${C1.id}`);
   ck(c1 === 200 && p1.row.dif === pj2.dUsd && p1.items.length === 2 && p1.items.some(x => x.kind === 'diff' && x.src === ym), '차액을 다음 달에 넣음 · 상세에 선지급 · 차액 2건', [c1, p1.row && p1.row.dif, p1.items]);
   const [o0] = await call(C1, 'POST', 'pd/obj', { ym, msg: '11/20 도쿄 체재가 빠졌습니다.', mine: 1 }), [o1] = await call(E1, 'POST', 'pd/obj', { ym, msg: '확인', mine: 1 }), [o2] = await call(C1, 'POST', 'pd/obj', { ym, msg: '  ', mine: 1 }), [o3] = await call(C1, 'POST', 'pd/obj', { ym, msg: 'x'.repeat(501), mine: 1 });
   const [, my] = await call(C1, 'GET', 'pd/my?ym=' + ym), [, m2] = await call(PA, 'GET', 'pd/month?ym=' + ym), [, m3] = await call(PV, 'GET', 'pd/month?ym=' + ym), oid = (my.objs || [])[0] && my.objs[0].id;
@@ -187,4 +187,9 @@ ck(z1 === 400 && /MNT/.test(zj.err) && z2 === 200 && z3 === 200 && I(sc3, /^해�
   ck(c1 === 200 && c2 === 200 && rows.length === 1 && rows[0].amt === T && pk2.carried === T, 'W537-02 같은 차액을 두 번 넣어도 (사람 · 원래 달) 한 줄 · 총액 그대로 · 화면에 이미 넘긴 몫', [before, c1, c2, rows, pk2.carried]);
   const [k3] = await call(PA, 'POST', 'pd/calc', { ym: nx }), n3 = sq.prepare(`SELECT COUNT(*) n FROM pd_month WHERE ym=?`).get(nx).n, [x3, xj3] = await call(PA, 'POST', 'pd/close', { ym: nx, g: gOf(nx), fx: FX }), P = await T0.pdForPay(GDB, nx);
   ck(k3 === 200 && n3 === 0 && x3 === 200 && P[C1.id] && P[C1.id].dif === T, 'W537-03 비행이 없는 달도 차액 · 선지급만 있으면 계산 → 확정 → 급여에 들어감', [k3, n3, x3, xj3.err, P[C1.id]]); }
+/* W537-02 남음 · W538-09 */
+{ const y = +ym.slice(0, 4), mo = +ym.slice(5), nx = mo === 12 ? `${y + 1}-01` : `${y}-${String(mo + 1).padStart(2, '0')}`, n2 = mo >= 11 ? `${y + 1}-${String(mo - 10).padStart(2, '0')}` : `${y}-${String(mo + 2).padStart(2, '0')}`;
+  const [o1, oj1] = await call(PA, 'POST', 'pd/item', { ym: n2, uid: C1.id, kind: 'diff', amt: 5, src: ym }), cur = sq.prepare(`SELECT COALESCE(SUM(amt),0) a FROM pd_item WHERE uid=? AND kind='diff' AND src=?`).get(C1.id, ym).a;
+  const [z1, zj1] = await call(PA, 'POST', 'pd/item', { ym: n2, uid: C1.id, kind: 'diff', amt: 0, total: 0, src: ym }), after = sq.prepare(`SELECT COALESCE(SUM(amt),0) a FROM pd_item WHERE uid=? AND kind='diff' AND src=?`).get(C1.id, ym).a;
+  ck(o1 === 400 && /총액/.test(oj1.err) && z1 === 200 && Math.abs(after) < 1e-9 && zj1.amt === Math.round(-cur * 100) / 100, 'W537-02 옛 형식(src만 · total 없음) 400 · W538-09 합계 0이면 이미 넘긴 몫을 뒤 달에 반대 금액으로 상계', [o1, oj1.err, cur, z1, zj1, after]); }
 console.log(`\n== gapi_pd: ${BAD.length ? 'FAIL ' + BAD.length : '모두 통과 ' + OKN}`, BAD); if (BAD.length) process.exit(1);

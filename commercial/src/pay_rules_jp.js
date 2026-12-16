@@ -115,14 +115,14 @@ const PAYJ = (() => {
   const N0 = v => Math.max(0, Math.floor(+v || 0));
   /* yr = { gross(年調 대상 給与 — 비과세 뺀), wh(徴収税額 합계), si(給与에서 뗀 社会保険料等) } · c = 申告(nencho 칸 설명은 화면) */
   function nencho(yr, c) { c = c || {}; const P = c.prev || {}, gross = N0(yr.gross) + N0(P.gross), wh = N0(yr.wh) + N0(P.wh), siPay = N0(yr.si) + N0(P.si);
-    if (gross > 20000000) return { ng: 'over', gross, wh };
+    if (gross > 20000000) return { ng: 'over', gross, wh, siPay };   /* W538-08: 미정산이어도 실제 보험료는 남김 */
     const D = c.dep || {}, S = c.shog || {}, M = c.self || {}, I = c.ins || {}, tokuShog = M.shog === 2 || N0(S.toku) + N0(S.dou) > 0, u23 = !!c.u23;
     const k1 = kyuyoAfter(gross), adj = gross > 8500000 && (u23 || tokuShog) ? Math.min(150000, cu((Math.min(gross, 10000000) - 8500000) * 0.1)) : 0, k2 = Math.max(0, k1 - adj), total = k2 + N0(c.other);
     const L = lifeD(N0(I.lifeN), N0(I.lifeO), N0(I.care), N0(I.penN), N0(I.penO), u23), d = { si: siPay, siSelf: N0(I.si), shokibo: N0(I.sho), life: L.sum, quake: quakeD(N0(I.quake), N0(I.oldLong)),
       spouse: c.sp ? spouseD(total, N0(c.spInc), !!c.spOld) : 0, tok: (Array.isArray(c.tok) ? c.tok : []).reduce((a, v) => a + tokD(N0(v)), 0),
       fuyo: N0(D.ippan) * 380000 + N0(D.toku) * 630000 + N0(D.dou) * 580000 + N0(D.rojin) * 480000 + (N0(S.ippan) + (M.shog === 1 ? 1 : 0)) * 270000 + (N0(S.toku) + (M.shog === 2 ? 1 : 0)) * 400000 + N0(S.dou) * 750000 + (M.kafu === 'kafu' ? 270000 : M.kafu === 'hitori' ? 350000 : 0) + (M.kinro ? 270000 : 0),
       basic: basicY(total) }, dsum = Object.values(d).reduce((a, v) => a + v, 0), taxable = Math.max(0, Math.floor((k2 - dsum) / 1000) * 1000);
-    if (taxable > 18050000) return { ng: 'tax', gross, wh, k1, adj, k2, total, d, dsum, taxable };
+    if (taxable > 18050000) return { ng: 'tax', gross, wh, siPay, k1, adj, k2, total, d, dsum, taxable };
     const r = RATE.find(x => taxable <= x[0]), calc = Math.max(0, taxable * r[1] / 100 - r[2]), loan = N0(c.loan), tax = Math.max(0, calc - loan), year = Math.floor(tax * 1021 / 100000) * 100;   /* W537-05: 102.1%를 정수로(1,500,000 → 1,531,500) */
     return { gross, wh, siPay, k1, adj, k2, total, life: L, d, dsum, taxable, calc, loan, tax, year, diff: wh - year }; }   // diff > 0 = 過納(還付) · < 0 = 不足(徴収)
   return { DEFAULT, config, rates, stdHealth, gradeH, stdPension, incomeTax, calc, kyuyo, basicD, bonus, bonusRate, nencho, kyuyoAfter, spouseD, lifeD, quakeD };
