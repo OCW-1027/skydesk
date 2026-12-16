@@ -205,4 +205,9 @@ ck(run(V1).n === 0 && s47 === 404 && s48 === 409 && s49 === 200 && n1(`SELECT CO
   ck(x1.nc && x1.nc.self === 1 && x1.nc.chg === 0 && x1.res.nen.d.spouse > 0 && x1.inp.decl.dep.u16 === 2 && s2 === 200 && sj2.draft === 1 && x2.nc.chg === 1 && q1 === 409 && /申告/.test(qj1.err) && x3.nc.chg === 0 && x3.inp.decl.dep.ippan === 2 && q2 === 200 && l1 === 409 && gj3.lock === 'req',
     '年末調整 계산에 본인 申告 반영 · 계산 뒤 다시 제출하면 「申告 바뀜」 · 확정 요청 409 → 다시 계산 → 확정 요청 뒤 본인 申告 잠김', [x1.nc, s2, x2.nc, q1, qj1.err, x3.nc, q2, l1, lj1.err, gj3.lock]);
   await call(PA, 'POST', `pay/runs/${nr.id}/back`, { rev: run(nr.id).rev }); }
+/* 3.78.0 算定基礎 */
+{ const NJid = sq.prepare(`SELECT id FROM users WHERE lid='nj1'`).get().id, [v0] = await call(PV, 'GET', 'pay/santei?year=2041'), [g0, gj0] = await call(PA, 'GET', 'pay/santei?year=2041'), x = (gj0.rows || []).find(r => r.uid === NJid) || {}, [y0] = await call(PA, 'GET', 'pay/santei?year=abc');
+  const P = globalThis.PAYJ, exp = x.months && x.months.filter(m => m.use).length ? P.stdHealth(Math.floor(x.months.filter(m => m.use).reduce((a, m) => a + m.rem, 0) / x.months.filter(m => m.use).length)) : -1;
+  const [a1, aj1] = await call(PA, 'POST', 'pay/emp', { rows: [Object.assign({}, x.emp, { uid: NJid, ym: '2041-09', stdRem: x.nu })] }), [, gj1] = await call(PA, 'GET', 'pay/santei?year=2041'), x1 = gj1.rows.find(r => r.uid === NJid), st9 = JSON.parse(sq.prepare(`SELECT data FROM pay_emp WHERE uid=? AND ym='2041-09'`).get(NJid).data);
+  ck(v0 === 404 && y0 === 400 && g0 === 200 && x.n >= 1 && x.months.some(m => m.ym === '2041-06') && x.nu === exp && x.nu > 0 && gj0.lock9 === 0 && a1 === 200 && x1.has9 === 1 && st9.stdRem === x.nu && st9.base === x.emp.base, '算定基礎: 편집 권한만 · 4 ~ 6월 확정 명세 報酬 평균 → 등급 · 9월 급여 기준으로 적용(다른 값은 그대로)', [v0, y0, g0, x.months, x.avg, x.nu, exp, a1, aj1.err, x1 && x1.has9, st9.stdRem]); }
 console.log(`\n== gapi_pay: ${OKN} ok / ${BAD.length} FAIL`, BAD); process.exit(BAD.length ? 1 : 0);

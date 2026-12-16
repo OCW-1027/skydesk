@@ -3122,3 +3122,6 @@ input.gwq[type=search]:focus{border-color:var(--accent);outline:none;box-shadow:
 .pybon{margin:0 0 10px}.pybonwhy{border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;background:#f8fafc;line-height:1.6}
 /* 3.75.0 年末調整 */
 .pynen th{font-weight:400;text-align:left}.pynen td{text-align:right}.ncsec{border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;margin:0 0 8px;background:#fff}.ncsec>b{display:block;margin:0 0 6px;font-size:13px}.ncsec .ctrow{flex-wrap:wrap}.pynenbox .wkchips{flex-wrap:wrap}
+/* 3.78.0 算定基礎 */
+.sttbl small{display:block;color:#5b6676;font-size:11px;font-weight:400}.sttbl td:nth-child(2),.sttbl td:nth-child(3){text-align:right}.sttbl td:last-child{text-align:center}
+@media (max-width:700px){.sttbl td:nth-child(2)::before{content:'4 ~ 6월 평균';display:block;color:#5b6676;font-size:11px}.sttbl td:nth-child(3)::before{content:'지금 → 9월';display:block;color:#5b6676;font-size:11px}.sttbl td:nth-child(2),.sttbl td:nth-child(3){text-align:left}}
