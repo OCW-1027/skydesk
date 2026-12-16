@@ -28,7 +28,7 @@ let OKN = 0; const BAD = [];
 const ck = (c, m, x) => { console.log((c ? 'ok   ' : 'FAIL ') + m + (c || x === undefined ? '' : ' ' + JSON.stringify(x).slice(0, 400))); if (c) OKN++; else BAD.push(m); };
 let sn = 1; const S = () => ({ n: sn++, ck: '' });
 const AD = S(); let [st, j] = await call(AD, 'POST', 'setup', { lid: 'admin', nm: '관리자', pw: 'Admin-pass-01', dept: '경영지원팀' }); ck(st === 200, '첫 관리자', [st, j]);
-async function mkUser(lid, nm, dept, role) { const [s1, r] = await call(AD, 'POST', 'admin/users', { lid, nm, dept, role: role || 'E' }); if (s1 !== 200) throw new Error('user ' + lid + JSON.stringify(r)); const U = S(); await call(U, 'POST', 'login', { lid, pw: r.tmp }); const [s2] = await call(U, 'POST', 'pw', { old: r.tmp, pw: 'New-pass-' + lid + '-9' }); if (s2 !== 200) throw new Error('pw ' + lid); U.id = r.id; U.nm = nm; return U; }
+async function mkUser(lid, nm, dept, role) { if (dept) try { sq.prepare(`INSERT OR IGNORE INTO depts(nm, hq, ord, u) VALUES(?, '', 99, 1)`).run(dept); } catch (e) { } const [s1, r] = await call(AD, 'POST', 'admin/users', { lid, nm, dept, role: role || 'E' }); if (s1 !== 200) throw new Error('user ' + lid + JSON.stringify(r)); const U = S(); await call(U, 'POST', 'login', { lid, pw: r.tmp }); const [s2] = await call(U, 'POST', 'pw', { old: r.tmp, pw: 'New-pass-' + lid + '-9' }); if (s2 !== 200) throw new Error('pw ' + lid); U.id = r.id; U.nm = nm; return U; }
 const A1 = await mkUser('a1', '기안자', '영업기획팀'), T1 = await mkUser('t1', '팀장', '영업기획팀'), H1 = await mkUser('h1', '본부장', '영업본부'), O1 = await mkUser('o1', '통제실장', '운항통제실'), X1 = await mkUser('x1', '타부서원', '인사팀'), V1 = await mkUser('v1', '조회자', '인사팀', 'V');
 [st, j] = await call(AD, 'POST', 'admin/org', { rows: [
   { lid: 'admin', nm: '관리자', hq: '경영지원본부', dept: '경영지원팀' }, { lid: 'a1', nm: '기안자', hq: '영업본부', dept: '영업기획팀' }, { lid: 't1', nm: '팀장', hq: '영업본부', dept: '영업기획팀', head: 'Y' },
@@ -552,4 +552,9 @@ await new Promise(r => setTimeout(r, 4500)); await Promise.all(pend.splice(0)); 
 [st] = await call(AD, 'POST', 'admin/unseed'); [st, j] = await call(AD, 'GET', 'apv/docs?box=mine'); ck(st === 200 && !j.docs.some(d => d.id === D13), '시연 자료 지우기 → 가상 직원이 들어 있던 문서도 함께 지움', j.docs && j.docs.length);
 [st, j] = await call(A1, 'GET', 'apv/docs/' + D2); ck(st === 200 && j.doc.st === 'done', '실제 직원끼리의 문서는 그대로', st);
 
+/* 3.80.2: 사용자 부서는 조직도에 있는 부서만 */
+{ sq.prepare(`INSERT OR IGNORE INTO depts(nm, hq, ord, u) VALUES('조직팀', '', 98, 1)`).run();
+  const [a1, aj1] = await call(AD, 'POST', 'admin/users', { lid: 'dp1', nm: '부서시험', dept: '없는팀X' }), [a2, aj2] = await call(AD, 'POST', 'admin/users', { lid: 'dp2', nm: '부서시험2', dept: '조직팀' }), [a3] = await call(AD, 'POST', 'admin/users', { lid: 'dp3', nm: '부서없음' });
+  sq.prepare(`UPDATE users SET dept='옛팀X' WHERE id=?`).run(aj2.id); const [e1] = await call(AD, 'POST', `admin/users/${aj2.id}`, { nm: '이름만바꿈', dept: '옛팀X' }), [e2, ej2] = await call(AD, 'POST', `admin/users/${aj2.id}`, { dept: '또없는팀' }), [e3] = await call(AD, 'POST', `admin/users/${aj2.id}`, { dept: '조직팀' });
+  ck(a1 === 400 && /조직도에 없습니다/.test(aj1.err) && a2 === 200 && a3 === 200 && e1 === 200 && e2 === 400 && /조직도/.test(ej2.err) && e3 === 200, '3.80.2 사용자 등록 · 수정: 조직도에 없는 부서 거절 · 부서 비움 허용 · 옛 부서를 그대로 두면 다른 값 수정 가능', [a1, aj1.err, a2, a3, e1, e2, e3]); }
 console.log(`\n== gapi_apv: ${OKN} ok / ${BAD.length} FAIL`, BAD); process.exit(BAD.length ? 1 : 0);

@@ -194,7 +194,7 @@ function pgGet(id){const on=[...$(id).querySelectorAll('[data-pg]')].filter(i=>i
 function renderUsers(){if(typeof lgSrv==='function'&&lgSrv())return renderUsersSrv();{const sb=$('usSrvBox');if(sb)sb.hidden=true;}
   const A=DB.adm,adm=myRole()==='A',xs=Object.values(A.users).filter(x=>!x.del).sort((a,b)=>(a.lid||'~')<(b.lid||'~')?-1:(a.lid||'~')>(b.lid||'~')?1:a.nm<b.nm?-1:1);
   $('usNote').innerHTML=A.on?(adm?'로그인 계정과 권한을 관리합니다. 발급한 ID로 로그인한 사람만 프로그램을 쓸 수 있고, 담당 공항 · 매출 표시 · 사용 화면이 사용자별로 적용됩니다.':'계정 발급과 권한 변경은 관리자만 할 수 있습니다.'):'아직 계정이 없어 로그인 없이 누구나 모든 기능을 쓸 수 있습니다(시연 · 정식 사용 전). 정식으로 쓰기 시작할 때 아래에 <b>본인(관리자)</b>을 등록하면 관리자 ID가 발급되고, 다음에 프로그램을 열 때부터 로그인 화면이 나옵니다.';
-  ['usNm','usDept','usRole','usStn','usRev','usSave','usNew','usExp'].forEach(id=>$(id).disabled=!adm);pgFill();document.querySelectorAll('#usPg input').forEach(i=>i.disabled=!adm);$('gpForm').hidden=true;
+  ['usNm','usDept','usRole','usStn','usRev','usSave','usNew','usExp'].forEach(id=>$(id).disabled=!adm);usDpDraw();pgFill();document.querySelectorAll('#usPg input').forEach(i=>i.disabled=!adm);$('gpForm').hidden=true;
   if(!A.on){$('usRole').value='A';$('usRole').disabled=true;if(!$('usNm').value)$('usNm').value=u().me||'';}
   $('usSave').textContent=usEdit?'저장':A.on?'ID 발급':'관리자 ID 발급';$('usExp').hidden=!A.on;
   $('usCount').textContent=xs.length+'명';renderRv();
@@ -215,7 +215,7 @@ const US_ACT={login:'로그인',fail:'로그인 실패',lock:'로그인 잠금',
 function renderUsersSrv(){const adm=usSrvAdm(),me=AUTH.ok?meUser():null,mk=!!(me&&me.id===LG_MAKER),box=$('usSrvBox');
   {const f=$('usFoot');if(f&&!f.dataset.srv){f.dataset.srv='1';f.textContent='로그인 · 비밀번호 · 권한은 서버에서 확인합니다(Garrula · 그룹웨어 · 인사 자료도 서버가 권한을 다시 검사). 바차트 · 영업 자료처럼 이 기기나 공유 폴더에 저장되는 자료는 화면에서 사용 · 입력 · 매출 표시를 제한하는 방식이므로, 파일에서도 매출을 숨기려면 위 「매출 암호 잠금」을 켜고 폴더 열람 범위는 폴더 공유 설정에서 지정해 주세요.';}}
   $('usNote').innerHTML=adm?'계정은 <b>서버 한 곳</b>에서 관리합니다. 여기서 발급 · 수정한 ID와 권한은 어느 기기 · 어느 브라우저에서 로그인해도 같고, Garrula(메신저) · 그룹웨어 · 인사도 같은 계정을 씁니다.':mk?'지금은 이 기기 시연 계정(메이커)입니다. 계정 발급 · 권한 변경은 서버 계정의 관리자로 로그인해야 할 수 있습니다.':'계정 발급과 권한 변경은 관리자만 할 수 있습니다.';
-  ['usNm','usDept','usRole','usStn','usRev','usSave','usNew'].forEach(id=>$(id).disabled=!adm);pgFill();document.querySelectorAll('#usPg input').forEach(i=>i.disabled=!adm);$('gpForm').hidden=true;$('usExp').hidden=true;
+  ['usNm','usDept','usRole','usStn','usRev','usSave','usNew'].forEach(id=>$(id).disabled=!adm);pgFill();document.querySelectorAll('#usPg input').forEach(i=>i.disabled=!adm);$('gpForm').hidden=true;$('usExp').hidden=true;usDpDraw();
   $('usSave').textContent=usEdit?'저장':'ID 발급';renderRv();
   if(!adm){$('usCount').textContent='';$('usTbl').innerHTML='<tr><td class="c">관리자로 로그인하면 계정 목록이 표시됩니다.</td></tr>';$('usAud').hidden=true;if(box)box.hidden=true;return;}
   if(!US.rows){$('usCount').textContent='';$('usTbl').innerHTML='<tr><td class="c">불러오는 중입니다…</td></tr>';usSrvLoad();return;}
@@ -223,7 +223,7 @@ function renderUsersSrv(){const adm=usSrvAdm(),me=AUTH.ok?meUser():null,mk=!!(me
   const st=x=>x.inv?'<span class="stw">ID 미발급</span>':x.must_change?'<span class="stw">임시 비밀번호</span>':'사용 중',pgT=x=>x.role==='A'||x.pg==null?'전체':x.pg.split(',').filter(k=>PGN[k]&&!PGDER[k]).length+' / '+PAGES_SEL.length;
   $('usTbl').innerHTML='<tr><th>ID</th><th>이름</th><th>부서</th><th>권한</th><th>담당 공항</th><th>매출</th><th>사용 화면</th><th>상태</th><th>수정 일시</th><th>관리</th></tr>'+(xs.map(x=>{const d=new Date(x.u||0);return `<tr><td class="c mono">${esc(x.lid||'–')}</td><td>${esc(x.nm)}${x.mk?' <small class="msg">메이커</small>':''}</td><td>${esc(x.dept||'–')}</td><td class="c">${ROLE[x.role]||esc(x.role)}</td><td class="c mono">${x.role==='E'?esc(x.stn||'전체'):'전체'}</td><td class="c">${x.role==='A'||x.rev?'보기 · 입력':'–'}</td><td class="c">${pgT(x)}</td><td class="c">${st(x)}</td><td class="c mono nw">${x.u?`${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`:'–'}</td><td class="c nw"><button class="btn sm" data-se="${esc(x.id)}">수정</button> <button class="btn sm" data-sp="${esc(x.id)}">비밀번호 초기화</button> <button class="btn sm danger" data-sd="${esc(x.id)}">삭제</button></td></tr>`;}).join('')||'<tr><td colspan="10" class="c">등록된 사용자가 없습니다.</td></tr>');
   const by=id=>US.rows.find(x=>x.id===id);
-  $('usTbl').querySelectorAll('[data-se]').forEach(b=>b.addEventListener('click',()=>{const x=by(b.dataset.se);if(!x)return;usEdit=x.id;$('usNm').value=x.nm;$('usDept').value=x.dept||'';$('usRole').value=x.role;$('usStn').value=(x.stn||'').split(',').join(', ');$('usRev').checked=!!x.rev;pgSet('usPg',x.pg==null?null:x.pg);$('usEditing').textContent=`— ${x.lid||''} 「${x.nm}」 수정 중`;$('usMsg').textContent='ID와 비밀번호는 그대로 유지됩니다.';$('usIss').hidden=true;renderUsers();}));
+  $('usTbl').querySelectorAll('[data-se]').forEach(b=>b.addEventListener('click',()=>{const x=by(b.dataset.se);if(!x)return;usEdit=x.id;$('usNm').value=x.nm;$('usDept').value=x.dept||'';USD.hq=typeof orgHqOf==='function'?orgHqOf(x.dept||''):'';$('usRole').value=x.role;$('usStn').value=(x.stn||'').split(',').join(', ');$('usRev').checked=!!x.rev;pgSet('usPg',x.pg==null?null:x.pg);$('usEditing').textContent=`— ${x.lid||''} 「${x.nm}」 수정 중`;$('usMsg').textContent='ID와 비밀번호는 그대로 유지됩니다.';$('usIss').hidden=true;renderUsers();}));
   $('usTbl').querySelectorAll('[data-sp]').forEach(b=>arm(b,async()=>{const x=by(b.dataset.sp);if(!x)return;const r=await gApi('POST',`admin/users/${gE(x.id)}/reset`,x.lid?{}:{auto:1});if(!r.ok){$('usMsg').textContent=r.err||'초기화하지 못했습니다.';return;}const lid=r.lid||x.lid;US.rows=null;renderUsers();usIssued({nm:x.nm,dept:x.dept,lid},r.tmp,'비밀번호를 초기화했습니다');},()=>{const x=by(b.dataset.sp)||{};return `「${x.nm}」(${x.lid||'ID 미발급'})의 비밀번호를 초기화하고 임시 비밀번호를 새로 발급합니다. 지금 비밀번호는 쓸 수 없게 되고, 로그인해 있던 기기는 모두 끊깁니다. 진행하시겠습니까?`;}));
   $('usTbl').querySelectorAll('[data-sd]').forEach(b=>arm(b,async()=>{const x=by(b.dataset.sd);if(!x)return;const r=await gApi('POST',`admin/users/${gE(x.id)}/del`,{});if(!r.ok){$('usMsg').textContent=r.err||'삭제하지 못했습니다.';return;}if(usEdit===x.id){usEdit=null;$('usEditing').textContent='';}US.rows=null;renderUsers();$('usMsg').textContent=`「${x.nm}」(${x.lid||''}) 삭제됨 — 이 ID로는 더 이상 로그인할 수 없습니다.`;},()=>{const x=by(b.dataset.sd)||{};return `사용자 「${x.nm}」(${x.lid||''}) — ${DELQ}`;}));
   /* 옛 계정(이 기기 전용) 옮기기 · 시연 계정 문 */
@@ -242,7 +242,7 @@ async function usOldMove(){const O=usOld(),t=Date.now(),R={ok:[],dup:[],bad:[],l
   for(let i=0;i<O.length;i++){const x=O[i],okId=/^[A-Za-z0-9._-]{1,30}$/.test(x.lid||''),k=okId?x.lid.toLowerCase():'';
     if(okId&&taken.has(k)){R.dup.push(x.lid);gone(x);continue;}   /* 같은 ID가 이미 서버에 있거나 이번에 먼저 옮김 → 건너뛰고 계속 */
     const pg=x.role==='A'||x.pg==null?'':x.pg.split(',').filter(q=>PGN[q]).join(',');   /* 지금 판에 없는 화면 이름은 뺌(W500-04) */
-    const r=await gApi('POST','admin/users',Object.assign(okId?{lid:x.lid}:{auto:1},{nm:x.nm,dept:x.dept||'',role:x.role,stn:(x.stn||'').replace(/\s+/g,''),rev:x.rev?1:0,pg}));
+    const r=await gApi('POST','admin/users',Object.assign(okId?{lid:x.lid}:{auto:1},{nm:x.nm,dept:usDpOn()&&!GS.depts.some(d=>d.nm===x.dept)?'':(x.dept||''),role:x.role,stn:(x.stn||'').replace(/\s+/g,''),rev:x.rev?1:0,pg}));
     if(r.ok){const lid=r.lid||x.lid;taken.add(lid.toLowerCase());R.ok.push({lid,nm:x.nm,tmp:r.tmp});gone(x);continue;}
     if(okId&&/이미 쓰는 ID/.test(r.err||'')){R.dup.push(x.lid);taken.add(k);gone(x);continue;}   /* 지운 서버 계정의 ID도 다시 쓰지 않음 */
     if(r.net||r.status===401||r.status===403){R.left=O.length-i;R.bad.push({lid:x.lid||'–',nm:x.nm,err:r.err||'연결하지 못했습니다.'});break;}   /* 연결 · 로그인 문제면 멈추고 나머지는 그대로 */
@@ -281,12 +281,12 @@ function initTeam(){
   $('msAuto').addEventListener('change',e=>{u().autoMaster=e.target.checked?1:0;dirty();if(e.target.checked)hubSync();});
   $('msGet').addEventListener('click',()=>{if(HS.master){masterIn(HS.master);dirty();teamUI();}});
   arm($('msPub'),async()=>{if(!hub||myRole()!=='A')return;try{const m=masterData();await hubWrite('_기준스케줄.json',m);DB.masterV=m.v;DB.masterBy=m.by;HS.master=m;dirty();teamUI();$('msMsg').textContent='내 스케줄 · 기재를 팀 기준으로 올렸습니다. 다른 사람 프로그램에는 다음 동기화 때 반영됩니다.';}catch(e){$('msMsg').textContent='올리지 못했습니다. 공유 폴더 연결을 확인해 주세요.';}});
-  const usClear=()=>{usEdit=null;$('usEditing').textContent='';$('usNm').value='';$('usDept').value='';$('usStn').value='';$('usRev').checked=false;$('usRole').value='E';pgSet('usPg',null);};
+  const usClear=()=>{usEdit=null;USD.hq='';$('usEditing').textContent='';$('usNm').value='';$('usDept').value='';$('usStn').value='';$('usRev').checked=false;$('usRole').value='E';pgSet('usPg',null);};
   $('usNew').addEventListener('click',()=>{usClear();$('usMsg').textContent='';$('usIss').hidden=true;renderUsers();});
   $('usExp').addEventListener('click',()=>{$('usMsg').textContent=lgExport()?'계정 파일을 내려받았습니다. 팀 공유 폴더를 쓰지 않는 사람은 로그인 화면의 「계정 정보 받기 → 계정 파일 불러오기」로 이 파일을 불러옵니다. 비밀번호는 암호화된 값만 들어 있습니다.':'이 화면에서는 파일을 내려받을 수 없습니다.';});
   $('gpSave').addEventListener('click',()=>{const A=DB.adm;if(myRole()!=='A')return;const v=pgGet('gpPg');if(v===''){$('gpMsg').textContent='화면을 하나 이상 선택해 주세요.';return;}if(v===undefined)delete A.gp;else A.gp=v;A.u=Date.now();dirty();renderTeam();$('gpMsg').textContent='저장했습니다. 등록된 이름으로 로그인하지 않은 사람에게는 선택한 화면만 표시됩니다.';});
   $('usSave').addEventListener('click',async()=>{if(typeof lgSrv==='function'&&lgSrv()){   /* 3.50.0: 서버 계정 발급 · 수정 */
-      const m=$('usMsg'),nm=$('usNm').value.trim(),dept=$('usDept').value.trim(),role=$('usRole').value,pg=pgGet('usPg');if(!usSrvAdm())return;if(!nm){m.textContent='이름을 입력해 주세요.';return;}if(role!=='A'&&pg===''){m.textContent='사용 화면을 하나 이상 선택해 주세요.';return;}
+      const m=$('usMsg'),nm=$('usNm').value.trim(),dept=$('usDept').value.trim(),role=$('usRole').value,pg=pgGet('usPg');if(!usSrvAdm())return;if(!nm){m.textContent='이름을 입력해 주세요.';return;}if(usDpOn()&&!dept){m.textContent='부서를 조직도에서 골라 주세요.';return;}if(usDpOn()&&!GS.depts.some(d=>d.nm===dept)){m.textContent=`부서 「${dept}」는 조직도에 없습니다. 조직도의 부서를 골라 주세요.`;return;}if(role!=='A'&&pg===''){m.textContent='사용 화면을 하나 이상 선택해 주세요.';return;}
       const body={nm,dept,role,stn:$('usStn').value.toUpperCase().split(/[^A-Z]+/).filter(Boolean).join(','),rev:$('usRev').checked?1:0,pg:role==='A'||pg===undefined?'':pg},b=$('usSave');b.disabled=true;
       try{if(usEdit){const r=await gApi('POST',`admin/users/${gE(usEdit)}`,body);if(!r.ok){m.textContent=r.err||'저장하지 못했습니다.';return;}const x=(US.rows||[]).find(y=>y.id===usEdit)||{};usClear();US.rows=null;renderUsers();$('usIss').hidden=true;m.textContent=`${x.lid||''} 「${nm}」 저장됨 (${ROLE[role]}).`;}
         else{const r=await gApi('POST','admin/users',Object.assign({auto:1},body));   /* 3.50.1(W500-02): 다음 SD 번호는 서버가 정함(지운 계정의 번호도 건너뜀) */
@@ -308,3 +308,13 @@ async function startTeam(){
   try{const h=storeMode==='idb'&&canDir()?await Store.get('hubH'):null;if(h&&h.queryPermission){if((await h.queryPermission({mode:'readwrite'}))==='granted')await hubLink(h);else{$('hbRe').hidden=false;teamUI(`공유 폴더(${h.name||''})가 연결되어 있었습니다. 「공유 폴더 재연결」을 눌러 주세요.`,1);return;}}}catch(e){}
   teamUI();
 }
+
+/* 3.80.2: 사용자 등록 · 수정의 부서 — 서버 조직도(GS.depts)에서 본부 → 부서 칩으로 고름(조직도가 있으면 직접 입력 안 됨) */
+const USD={hq:''};
+const usDpOn=()=>typeof lgSrv==='function'&&lgSrv()&&typeof GS!=='undefined'&&(GS.depts||[]).length>0;
+function usDpDraw(){const w=$('usDpW'),inp=$('usDept');if(!w||!inp)return;const on=usDpOn();w.hidden=!on;inp.readOnly=on;inp.placeholder=on?'아래에서 고르기':'예: 영업부';if(!on)return;
+  const D=GS.depts,hk=d=>d.hq||d.nm,H=[...new Set(D.map(hk))],cur=inp.value.trim(),dis=inp.disabled;
+  if(!USD.hq&&cur)USD.hq=orgHqOf(cur);const hq=H.includes(USD.hq)?USD.hq:(H.length===1?H[0]:''),P=hq?D.filter(d=>hk(d)===hq).map(d=>d.nm).sort((a,b)=>a===hq?-1:b===hq?1:0):[];
+  const chip=(t,v,on)=>`<button type="button" class="wkpick sm" data-usd="${t}" data-v="${esc(v)}" aria-pressed="${on}"${dis?' disabled':''}>${esc(v)}</button>`;
+  w.innerHTML=`<div class="msg">부서는 조직도에서 고릅니다 — 본부를 누른 뒤 부서를 누르세요.</div><div class="wkchips">${H.map(h=>chip('h',h,h===hq)).join('')}</div>${P.length?`<div class="wkchips">${P.map(d=>chip('d',d,d===cur)).join('')}</div>`:''}${cur?`<div class="wkchips"><button type="button" class="btn sm" data-usd="x" data-v=""${dis?' disabled':''}>부서 비우기</button></div>`:''}${cur&&!D.some(d=>d.nm===cur)?`<div class="msg stw">지금 부서 「${esc(cur)}」는 조직도에 없습니다. 조직도의 부서를 골라 주세요.</div>`:''}`;}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-usd]');if(!b||!b.closest('#usDpW')||b.disabled)return;const t=b.dataset.usd;if(t==='h'){USD.hq=b.dataset.v;}else if(t==='d'){$('usDept').value=b.dataset.v;USD.hq=orgHqOf(b.dataset.v);}else if(t==='x'){$('usDept').value='';}usDpDraw();});
