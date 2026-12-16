@@ -28,4 +28,19 @@ const run = (D, cfg, ym, x) => { const [m0, m1] = M(...ym); return PDR.calc(D, O
   ck(q && q.how === 'qt' && q.amt === 15 && q.cur === 'USD', 'W532-11 · 13 같은 근무 당일 왕복 = 퀵턴 15 USD(엔 요율 도시라도 USD)', q); }
 { // W532-12: 4.5시간 × 2.01 = 9.045 → 9.05, × 3.01 = 13.545 → 13.55
   const a = 0, b = 4.5 * H; ck(PDR.amount(PDR.cfgOf({}), 2.01, a, b, { tz: 9 }).amt === 9.05 && PDR.amount(PDR.cfgOf({}), 3.01, a, b, { tz: 9 }).amt === 13.55 && PDR.r2(1.005) === 1.01, 'W532-12 통화 최소 단위 반올림(9.05 · 13.55 · 1.01)', [PDR.amount(PDR.cfgOf({}), 2.01, a, b, { tz: 9 }).amt]); }
+{ // 3.71.0 W532-11 남음: 같은 근무라도 자정을 넘긴 왕복 · 기지로 안 돌아오는 편도 연결(ICN→HND→KIX)은 퀵턴 아님
+  const D = [{ id: 'a', s: at(2026, 11, 9, 20), e: at(2026, 11, 10, 4), legs: [leg('ICN', 'NRT', at(2026, 11, 9, 21), at(2026, 11, 9, 23, 30), 1), leg('NRT', 'ICN', at(2026, 11, 10, 0, 30), at(2026, 11, 10, 3), 1)] }];
+  const D2 = [{ id: 'b', s: at(2026, 11, 12, 6), e: at(2026, 11, 12, 15), legs: [leg('ICN', 'HND', at(2026, 11, 12, 8), at(2026, 11, 12, 10), 1), leg('HND', 'KIX', at(2026, 11, 12, 11), at(2026, 11, 12, 12), 1)] }];
+  const D3 = [{ id: 'c', s: at(2026, 11, 14, 6), e: at(2026, 11, 14, 15), legs: [leg('ICN', 'NRT', at(2026, 11, 14, 8), at(2026, 11, 14, 10), 1), leg('NRT', 'ICN', at(2026, 11, 14, 11), at(2026, 11, 14, 13), 1)] }];
+  const a = run(D, { qtI: 15 }, [2026, 11]), b = run(D2, { qtI: 15 }, [2026, 11]), c = run(D3, { qtI: 15 }, [2026, 11]);
+  ck(!a.rows.some(r => r.how === 'qt') && !b.rows.some(r => r.how === 'qt') && c.rows.length === 1 && c.rows[0].how === 'qt' && c.rows[0].amt === 15, 'W532-11 퀵턴은 기지 → 공항 → 기지 · 현지 같은 날만(자정 넘김 · 편도 연결 제외)', [a.rows, b.rows, c.rows]); }
+{ // 3.71.0 W533-03: 한 근무(07~20시) 안에 ICN–HND 왕복 후 ICN–KIX 왕복 → 두 왕복이 근무 시간을 나눠 가짐(중복 산입 없음)
+  const D = [{ id: 'a', s: at(2026, 11, 16, 7), e: at(2026, 11, 16, 20), legs: [leg('ICN', 'HND', at(2026, 11, 16, 8), at(2026, 11, 16, 10), 1), leg('HND', 'ICN', at(2026, 11, 16, 11), at(2026, 11, 16, 13), 1), leg('ICN', 'KIX', at(2026, 11, 16, 14), at(2026, 11, 16, 16), 1), leg('KIX', 'ICN', at(2026, 11, 16, 17), at(2026, 11, 16, 19), 1)] }];
+  const r = run(D, { basis: 'tafb', bk: 0, minH: 0 }, [2026, 11]), h = r.rows.reduce((s, x) => s + x.h, 0);
+  ck(r.rows.length === 2 && h === 12 && r.rows[0].h === 6 && r.rows[1].h === 6, 'W533-03 한 근무 두 왕복: 07시 쇼업 ~ 13시 · 14시 ~ 20시 퇴근(합 12시간, 13시간 두 번 아님)', r.rows.map(x => [x.stn, x.h, x.amt])); }
+{ // 3.71.0 W533-04: 엔화 4.5시간 × 101엔 두 건 → 건마다 455엔, 합계 910엔(표시와 같음)
+  const R2 = [{ k: 'osa', nm: '오사카', iata: 'KIX', cur: 'JPY', fc: 101, cc: 101, mp: [0, 0, 0], dom: 0, tz: 9, d0: '2026-01-01' }];
+  const mk = (d) => ({ id: 'k' + d, s: at(2026, 11, d, 6), e: at(2026, 11, d, 23), legs: [leg('ICN', 'KIX', at(2026, 11, d, 8), at(2026, 11, d, 10), 1), leg('KIX', 'ICN', at(2026, 11, d, 16), at(2026, 11, d, 18), 1)] });
+  const [m0, m1] = M(2026, 11), r = PDR.calc([mk(18), mk(20)], { cfg: { bk: 0 }, rates: R2, base: 'ICN', role: 'cc', rank: 'CC', m0, m1, tz: 9 });
+  ck(r.rows.length === 2 && r.rows.every(x => x.amt === 455) && r.tot.JPY === 910, 'W533-04 엔화 건별 반올림 455 · 합계 910', [r.rows.map(x => [x.h, x.amt]), r.tot]); }
 console.log(`\n== pd_rules: ${BAD.length ? 'FAIL ' + BAD.length : '모두 통과 ' + OK}`, BAD); if (BAD.length) process.exit(1);

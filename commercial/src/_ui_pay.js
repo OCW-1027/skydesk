@@ -6,14 +6,14 @@ const PY_ST={draft:'작성 중',req:'확정 요청',done:'확정',open:'공개'}
 const pyWon=n=>(Math.round(+n||0)).toLocaleString('ko-KR');
 const pyPill=st=>`<span class="gwpill p-${st==='open'?'done':st==='done'?'run':st==='req'?'tmp':'wd'}">${PY_ST[st]||st}</span>`;
 const pyYmPrev=()=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;};
-async function pyOpen(){const side=$('pySide');if(!side)return;if(!GS.on){side.hidden=true;$('pyMain').innerHTML=`<div class="gwempty"><p>${tx('gw.login')}</p></div>`;return;}side.hidden=false;
+async function pyOpen(){const side=$('pySide');if(!side)return;PY.acl=null;   /* W533-19: 급여 화면에 들어올 때마다 담당 범위를 새로 읽음 */if(!GS.on){side.hidden=true;$('pyMain').innerHTML=`<div class="gwempty"><p>${tx('gw.login')}</p></div>`;return;}side.hidden=false;
   if(PY.view==='run'&&PY.cur){pySide();pyRun(PY.cur.run.id);return;}pyLoad();}
 async function pyLoad(){const k=++PY.seq;pySide();$('pyMain').innerHTML=`<div class="gwempty">${tx('gw.load')}</div>`;const [r,c]=await Promise.all([gApi('GET','pay/runs'),gApi('GET','wk/close')]);if(k!==PY.seq)return;
   PY.runs=r.ok?r.rows||[]:null;PY.err=r.ok?'':r.err||'급여 작업을 볼 권한이 없습니다.';PY.close=c.ok?c.rows||[]:[];pySide();pyDraw();}
 function pySide(){const s=$('pySide');if(!s)return;const B=[['list','book','급여 작업'],['new','plus','새 작업'],['close','check','근태 마감'],['base','user','급여 기준'],['cfg','pen','급여 설정'],['pd','clock','퍼듐(해외 체재비)']];
   s.innerHTML=`<nav class="gwnav">${B.map(([k,ic,nm])=>`<button data-py="v" data-v="${k}" aria-current="${PY.view===k}">${gwIc(ic)}<span>${nm}</span></button>`).join('')}</nav><p class="msg pyflow">① 근태 마감 → ② 작업 만들기 → ③ 계산 · 조정 → ④ 확정 요청 → ⑤ 확정(다른 책임자) → ⑥ 공개</p><div class="pyacl" id="pyAcl"></div>`;pyAclLoad();}
 /* 3.70.0 급여 담당 범위 = 권한 관리의 급여(pay) 권한 — 내 단계 · 범위를 보여 주고, 관리자는 권한 관리(급여)로 바로 감 */
-async function pyAclLoad(){const el=$('pyAcl');if(!el)return;if(!PY.acl){const r=await gApi('GET','acl/me');PY.acl=r.ok?((r.acl||{}).pay||{lvl:0}):{lvl:0};}const A=PY.acl,LV={1:'본인',2:'조회',3:'편집',4:'관리(확정)'},SC={self:'본인',dept:'소속 부서',hq:'소속 본부',all:'전사',list:'지정 부서'};if(!$('pyAcl'))return;
+async function pyAclLoad(){const el=$('pyAcl');if(!el)return;if(!PY.acl){const k=PY.aclK=(PY.aclK||0)+1,r=await gApi('GET','acl/me');if(k!==PY.aclK)return;PY.acl=r.ok?((r.acl||{}).pay||{lvl:0}):{lvl:0};}const A=PY.acl,LV={1:'본인',2:'조회',3:'편집',4:'관리(확정)'},SC={self:'본인',dept:'소속 부서',hq:'소속 본부',all:'전사',list:'지정 부서'};if(!$('pyAcl'))return;
   $('pyAcl').innerHTML=`<p class="msg"><b>내 급여 담당 범위</b><br>${A.lvl?`${LV[A.lvl]||A.lvl} · ${SC[A.scope]||A.scope||''}`:'권한 없음'}</p>${window.__gadm?'<button class="btn sm" data-py="acl">급여 담당자 지정(권한 관리)</button>':'<p class="msg">범위를 바꾸려면 관리자에게 요청해 주세요(권한 관리 → 급여).</p>'}`;}
 function pyDraw(){const el=$('pyMain'),v=PY.view;$('pyBar').innerHTML='';if(v==='base'){pbOpen();return;}if(v==='cfg'){pcOpen();return;}if(v==='pd'){pdOpen();return;}   /* 3.65.0 */
   if(v==='close'){$('pyTtl').textContent='근태 마감';const C=PY.close||[],last=pyYmPrev(),has=C.find(x=>x.ym===last);

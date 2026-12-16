@@ -17,7 +17,7 @@ const RC_SEC=[
   ['addr','주소 · 비상 연락처',[['zip','우편번호','t',10],['addr','주소','t',120],['addr2','상세 주소','t',80],['ename','비상 연락처 이름','t',40],['erel','관계','t',20],['etel','비상 연락처 전화','t',30]],1]];
 const rcSec=k=>RC_SEC.find(x=>x[0]===k);
 function rcSet(h,r){RC[h]=r&&r.ok?{uid:r.uid,prof:r.prof||{},meta:r.meta||{},can:r.can||{},tab:(RC[h]&&RC[h].uid===r.uid&&RC[h].tab)||'fam'}:null;}
-const rcCanEd=(S,k)=>!!(S&&(S.can.hr||(S.can.self&&k!=='rew'&&k!=='ev')));
+const rcCanEd=(S,k)=>!!(S&&!(S.can.self&&(k==='rew'||k==='ev'))&&(S.can.hr||S.can.self));   /* W533-10: 포상 · 평가는 본인이면 인사 담당이라도 수정 못 함 */
 const rcN=(S,k)=>{const v=S.prof[k];return Array.isArray(v)?v.length:Object.values(v||{}).some(Boolean)?1:0;};
 const rcD=v=>v?`<span class="nw">${esc(v)}</span>`:'';
 const rcRng=(a,b)=>a||b?`<span class="nw">${esc(a||'')}${b?' ~ '+esc(b):a?' ~':''}</span>`:'';
