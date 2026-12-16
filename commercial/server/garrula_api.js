@@ -2129,6 +2129,21 @@ async function wkApi(R) {
     const plan = new Set((await users()).filter(x => aclCan(GC, u, 2, x) || aclCan(GA, u, 2, x)).map(x => x.id));   // 판 11: 짜는 중인 승무원 근무(plan)는 스케줄을 볼 권한이 있는 사람에게만 — 본인에게는 공지된 뒤부터
     return J({ ok: true, rows: rows.filter(r => ok.has(r.uid) && !(r.src === 'crew' && r.st === 'plan' && !plan.has(r.uid))).map(wkRow) });
   }
+  /* 3.76.0 근무표(시프트) → 근태: 확정한 지점 근무표의 그달 근무를 사람마다 통째로 바꿔 넣음(src 'shift' · ref 'sf:지점'). 사람 찾기 = 사번(hr_emp.eno) → 없으면 같은 이름이 한 명일 때. 근태 3 권한이 있는 사람만, 마감된 달은 409.
+     ot · night · hol(분)은 근무표 규칙(1일 · 1주 소정, 야간 시각, 법정휴일 · 공휴일)으로 화면에서 계산한 값. 휴가(연차)는 결재에서 오므로 넣지 않음 */
+  if (p[1] === 'shift' && m === 'POST') { const ym = str(b.ym, 7), stn = str(b.stn, 8), L = Array.isArray(b.rows) ? b.rows : null; if (!ymOk(ym) || !/^[A-Z0-9]{3,4}$/.test(stn)) return E('달 · 지점이 맞지 않습니다.'); if (!L || !L.length) return E('보낼 직원이 없습니다.'); if (L.length > 40) return E('한 번에 40명까지 보낼 수 있습니다.', 413);
+    if (await db.prepare(`SELECT 1 FROM wk_close WHERE ym=? AND st='closed'`).bind(ym).first()) return E(`${ym} 근태가 마감되어 보낼 수 없습니다. 근태 마감을 다시 연 뒤 보내 주세요.`, 409);
+    const UA = (await db.prepare(`SELECT u.id, u.nm, u.dept, u.hq, COALESCE(e.eno, '') AS eno FROM users u LEFT JOIN hr_emp e ON e.uid=u.id WHERE u.del=0 AND (u.bot=0 OR u.demo IN (1,2))`).all()).results || [], byNo = new Map(), byNm = new Map(); UA.forEach(x => { if (x.eno) byNo.set(x.eno, x); byNm.set(x.nm, byNm.has(x.nm) ? null : x); });
+    const y = +ym.slice(0, 4), mo = +ym.slice(5), m0 = Date.UTC(y, mo - 1, 1) - 2 * 864e5, m1 = Date.UTC(y, mo, 1) + 2 * 864e5, KIND = { W: 'sh', T: 'trn', S: 'asb' }, st = [], res = { sent: [], miss: [], deny: [], bad: [] }, t = now(), seen = new Set();
+    for (const r of L) { const no = str(r && r.no, 20), nm = str(r && r.nm, 40), x = (no && byNo.get(no)) || (nm && byNm.get(nm)) || null; if (!x) { res.miss.push(nm || no); continue; } if (seen.has(x.id)) { res.bad.push(`${nm}: 같은 직원이 두 번`); continue; } seen.add(x.id); if (!aclCan(GA, u, 3, x)) { res.deny.push(x.nm); continue; }
+      const D = Array.isArray(r.days) ? r.days : []; if (D.length > 62) { res.bad.push(`${nm}: 근무가 너무 많음`); continue; } const V = []; let er = '';
+      for (const d of D) { const s0 = Number(d && d.s), e0 = Number(d && d.e), k = KIND[d && d.k], mm = v => Number.isInteger(v) && v >= 0 && v <= 1440; if (!k || !Number.isInteger(s0) || !Number.isInteger(e0) || !(e0 > s0) || e0 - s0 > 24 * 3600e3 || s0 < m0 || s0 > m1 || ![d.ot, d.night, d.hol].every(mm)) { er = '근무 시각 · 분이 맞지 않음'; break; }
+        V.push([rid('wd'), x.id, k, s0, e0, d.ot, d.night, d.hol, 'shift', 'sf:' + stn, 'pub', ym, str(d.c, 8), u.id, t, t]); }
+      if (er) { res.bad.push(`${nm}: ${er}`); continue; }
+      st.push(db.prepare(`DELETE FROM wk_duties WHERE src='shift' AND ref=? AND uid=? AND ym=?`).bind('sf:' + stn, x.id, ym)); for (let i = 0; i < V.length; i += 6) { const G6 = V.slice(i, i + 6); st.push(db.prepare(`INSERT INTO wk_duties(id, uid, kind, s, e, ot, night, hol, src, ref, st, ym, note, by_uid, t, u) VALUES ${G6.map(() => '(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').join(',')}`).bind(...G6.flat())); }
+      res.sent.push({ nm: x.nm, n: V.length }); }
+    if (st.length) { try { await db.batch([crGuard(db, `NOT EXISTS (SELECT 1 FROM wk_close WHERE ym=? AND st='closed')`, ym)].concat(st, [bump(db)])); } catch (e) { if (crRace(e)) return E(`그 사이 ${ym} 근태가 마감되었습니다.`, 409); throw e; } await audit(R, 'wk_shift', `${stn} ${ym} ${res.sent.length}명`); }
+    return J(Object.assign({ ok: true }, res)); }
   if (p[1] === 'duties' && !p[2] && m === 'POST') {   // 여러 줄 넣기 · 고치기(id가 있으면 고침). 같은 src의 줄만, 그 사람에 대한 쓰기 권한이 있을 때만, 마감되지 않은 달만
     const src = str(b.src, 6), sys = WK_SRC[src]; if (!sys) return E('쓰는 곳(src)이 맞지 않습니다.'); const G1 = sys === 'crew' ? GC : GA, rows = Array.isArray(b.rows) ? b.rows.slice(0, 200) : []; if (!rows.length) return E('넣을 줄이 없습니다.');
     const U = {}; (await users()).forEach(x => U[x.id] = x); const st = [], ids = [], t = now(), bad = [];

@@ -208,7 +208,7 @@ function sfRenderRos(){const ym=SF.ym,stn=SF.stn,N=sfDays(ym),n0=dnum(ym+'-01'),
   box.innerHTML=h;
   // 상태 · 팔레트 · 점검 목록
   $('sfSt').innerHTML=R.st==='F'?`<span class="sfstf">확정</span> ${esc(R.fixBy||'')} ${R.fixAt?new Date(R.fixAt).toLocaleString():''}`:'<span class="sfstd">초안</span>';
-  $('sfFix').textContent=R.st==='F'?'확정 풀기':'확정';$('sfSmpClr').hidden=!(sfHasSmp(stn)&&sfCan(stn));$('sfFix').disabled=!sfCan(stn);
+  $('sfFix').textContent=R.st==='F'?'확정 풀기':'확정';{const at=$('sfAtt');if(at)at.hidden=!(R.st==='F'&&window.__g&&window.__g.GS&&window.__g.GS.on);}$('sfSmpClr').hidden=!(sfHasSmp(stn)&&sfCan(stn));$('sfFix').disabled=!sfCan(stn);
   sfRenderPal(P,can);
   const nb=V.filter(v=>v.lv==='B').length,nw=V.filter(v=>v.lv==='W').length,EN={};for(const e of emps)EN[e.id]=e.nm;
   const VL=V.filter(v=>SF.vf==='all'||v.lv===SF.vf).sort((a,b)=>(a.lv==='B'?0:1)-(b.lv==='B'?0:1)||a.d-b.d);
@@ -414,7 +414,7 @@ function sfWire(){
   $('sfDept').addEventListener('change',()=>{SF.dept=$('sfDept').value;SF.sel=[];sfRender();});
   $('sfTab').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b){SF.tab=b.dataset.v;sfRender();}});
   $('sfMode').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;SF.mode=b.dataset.m;document.querySelectorAll('#sfMode button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));sfRenderRos();});
-  $('sfFix').addEventListener('click',sfFixToggle);$('sfCsv').addEventListener('click',sfCsv);$('sfPrint').addEventListener('click',sfPrint);
+  $('sfFix').addEventListener('click',sfFixToggle);{const at=$('sfAtt');if(at)at.addEventListener('click',sfToAtt);}$('sfCsv').addEventListener('click',sfCsv);$('sfPrint').addEventListener('click',sfPrint);
   $('sfCopyPrev').addEventListener('click',sfCopyPrev);$('sfClrM').addEventListener('click',sfClearMonth);$('sfSmpClr').addEventListener('click',sfSampleClear);$('sfRepeat').addEventListener('click',sfRepeatWeek);
   $('sfUndo').addEventListener('click',()=>{const u=SF.undo.pop();if(!u){sfFlash('sfMsg','되돌릴 작업이 없습니다.');return;}sfPut(u.k,JSON.parse(u.prev));sfRenderRos();sfFlash('sfMsg','되돌렸습니다.');});
   $('sfPal').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.lock)sfLock();else if(b.dataset.rq!=null)sfSetReq(b.dataset.rq);else if(b.dataset.pc!=null)sfApply(b.dataset.pc);});
@@ -448,3 +448,20 @@ function sfWire(){
     if(b.id==='sfEmpAdd')sfEmpAdd();else if(b.dataset.del)sfEmpDel(b.dataset.del);else if(b.id==='sfSample2'){sfSample();SF.tab='ros';sfRender();}
     else if(b.id==='sfPatAdd')sfPatAdd();else if(b.id==='sfPat0'){sfPat0();sfRenderPat();}else if(b.dataset.pdel){const c=b.dataset.pdel,p=sfRec('pat|'+c);if(p)ask(`근무 패턴 ${c}을 삭제할까요? (이미 넣은 칸은 「없는 코드」로 표시됩니다)`).then(ok=>{if(ok){sfPut('pat|'+c,Object.assign({},p,{del:1}));sfRenderPat();}});}
     else if(b.id==='sfNeedCopy')sfNeedCopy();else if(b.id==='sfSetCopy')sfSetCopy();else if(b.id==='sfSetReset')sfSetReset();else if(b.id==='sfRqGo')sfReqImport();});}
+
+/* 3.76.0 확정 근무표 → E-HR 근태(서버 wk/shift). 날마다 근무 시각(지점 시간대) · 연장 · 야간 · 휴일 분 — 주 단위 · 월 평균(변형) 연장의 나머지는 그 달 마지막 근무일들에 얹음.
+   직원은 사번(직원 탭의 사번 = 인사 카드 사번)으로, 없으면 같은 이름으로 찾음. 휴가는 결재에서 오므로 보내지 않음 */
+const sfTzOff=(z,ms)=>{try{const P={};new Intl.DateTimeFormat('en-US',{timeZone:z,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(new Date(ms)).forEach(x=>P[x.type]=x.value);return (Date.UTC(+P.year,+P.month-1,+P.day,+P.hour,+P.minute)-Math.floor(ms/6e4)*6e4)/6e4;}catch(e){return 540;}};
+function sfAttRows(ym,stn){const S=sfSetOf(stn),P=sfPats(),hol=sfHolSet(S),n0=dnum(ym+'-01'),N=sfDays(ym),z=(DB.stn[stn]||{}).z||'Asia/Tokyo',out=[];
+  for(const e of sfEmps(stn,'')){const ev=sfEval(e,ym,S,P,hol),days=[];for(let d=1;d<=N;d++){const n=n0+d-1,c=sfCode(e,n),p=P[c];if(!p||!SF_WORK(p.k))continue;const x=sfPatCalc(p,S);if(x.s==null)continue;
+      const ds=dstr(n),u0=Date.UTC(+ds.slice(0,4),+ds.slice(5,7)-1,+ds.slice(8,10)),mid=u0-sfTzOff(z,u0+12*3600e3)*6e4,q=ev.day[d]||{};days.push({c,k:p.k,s:mid+x.s*6e4,e:mid+x.e*6e4,ot:Math.round(q.ot||0),night:Math.round(q.night||0),hol:Math.round(q.hw||0)});}
+    let rem=Math.round(ev.tot.ot)-days.reduce((a,x)=>a+x.ot,0);for(let i=days.length-1;i>=0&&rem>0;i--){const add=Math.min(rem,1440-days[i].ot);days[i].ot+=add;rem-=add;}   // 주 단위 · 변형 연장 나머지
+    out.push({no:e.no||'',nm:e.nm,days,tot:{w:days.length,ot:days.reduce((a,x)=>a+x.ot,0),night:days.reduce((a,x)=>a+x.night,0),hol:days.reduce((a,x)=>a+x.hol,0)}});}
+  return out;}
+async function sfToAtt(){const ym=SF.ym,stn=SF.stn,R=sfRos(ym,stn);if(R.st!=='F'){sfFlash('sfMsg','확정한 근무표만 근태로 보낼 수 있습니다.');return;}if(typeof gApi!=='function'){sfFlash('sfMsg','E-HR에 로그인한 뒤 보낼 수 있습니다.');return;}
+  const L=sfAttRows(ym,stn),h=m=>Math.round(m/6)/10;if(!L.length){sfFlash('sfMsg','보낼 직원이 없습니다.');return;}const T=L.reduce((a,x)=>({ot:a.ot+x.tot.ot,night:a.night+x.tot.night,hol:a.hol+x.tot.hol}),{ot:0,night:0,hol:0});
+  if(!await ask(`${stn} ${ym} 확정 근무표를 E-HR 근태로 보냅니다(${L.length}명 · 연장 ${h(T.ot)}시간 · 야간 ${h(T.night)}시간 · 휴일 ${h(T.hol)}시간). 그 사람의 이 지점 근무는 이번 내용으로 바뀌고, 근태 마감 뒤 급여의 연장 · 야간 · 휴일 시간으로 들어갑니다.`))return;
+  const b=$('sfAtt');b.disabled=true;const A={sent:[],miss:[],deny:[],bad:[]};let err='';try{for(let i=0;i<L.length;i+=40){const r=await gApi('POST','wk/shift',{ym,stn,rows:L.slice(i,i+40).map(x=>({no:x.no,nm:x.nm,days:x.days}))});if(!r.ok){err=r.err||'보내지 못했습니다.';break;}for(const k of Object.keys(A))A[k].push(...(r[k]||[]));}}finally{b.disabled=false;}
+  if(err){noticeMsg(err,1);return;}try{audLog('근무표 → 근태',`${stn} ${ym} ${A.sent.length}명`);}catch(e){}
+  noticeMsg(`${A.sent.length}명 근무를 근태로 보냈습니다.${A.miss.length?` E-HR에서 찾지 못한 ${A.miss.length}명(${A.miss.slice(0,5).join(', ')}${A.miss.length>5?' 등':''}) — 직원 탭의 사번을 인사 카드 사번과 맞춰 주세요.`:''}${A.deny.length?` 근태 권한이 없는 ${A.deny.length}명은 건너뜀.`:''}${A.bad.length?` 확인 필요: ${A.bad.slice(0,3).join(' · ')}`:''}`,A.miss.length||A.deny.length||A.bad.length?1:0);}
+window.__sf={sfAttRows,sfToAtt,sfRos,sfPut,sfEval,sfSetOf,sfPats,sfHolSet,sfEmps};
