@@ -43,4 +43,9 @@ const run = (D, cfg, ym, x) => { const [m0, m1] = M(...ym); return PDR.calc(D, O
   const mk = (d) => ({ id: 'k' + d, s: at(2026, 11, d, 6), e: at(2026, 11, d, 23), legs: [leg('ICN', 'KIX', at(2026, 11, d, 8), at(2026, 11, d, 10), 1), leg('KIX', 'ICN', at(2026, 11, d, 16), at(2026, 11, d, 18), 1)] });
   const [m0, m1] = M(2026, 11), r = PDR.calc([mk(18), mk(20)], { cfg: { bk: 0 }, rates: R2, base: 'ICN', role: 'cc', rank: 'CC', m0, m1, tz: 9 });
   ck(r.rows.length === 2 && r.rows.every(x => x.amt === 455) && r.tot.JPY === 910, 'W533-04 엔화 건별 반올림 455 · 합계 910', [r.rows.map(x => [x.h, x.amt]), r.tot]); }
+{ // 3.71.2 W534-04: 4.5시간 × 100.11엔 → 450.495엔을 한 번만 반올림(450엔씩 900엔, 451 · 902 아님)
+  const R2 = [{ k: 'osa', nm: '오사카', iata: 'KIX', cur: 'JPY', fc: 100.11, cc: 100.11, mp: [0, 0, 0], dom: 0, tz: 9, d0: '2026-01-01' }];
+  const mk = (d) => ({ id: 'k' + d, s: at(2026, 11, d, 6), e: at(2026, 11, d, 23), legs: [leg('ICN', 'KIX', at(2026, 11, d, 8), at(2026, 11, d, 10), 1), leg('KIX', 'ICN', at(2026, 11, d, 16), at(2026, 11, d, 18), 1)] });
+  const [m0, m1] = M(2026, 11), r = PDR.calc([mk(18), mk(20)], { cfg: { bk: 0 }, rates: R2, base: 'ICN', role: 'cc', rank: 'CC', m0, m1, tz: 9 });
+  ck(r.rows.every(x => x.amt === 450) && r.tot.JPY === 900, 'W534-04 엔화 소수 단가 한 번만 반올림 450 · 합계 900', [r.rows.map(x => x.amt), r.tot]); }
 console.log(`\n== pd_rules: ${BAD.length ? 'FAIL ' + BAD.length : '모두 통과 ' + OK}`, BAD); if (BAD.length) process.exit(1);

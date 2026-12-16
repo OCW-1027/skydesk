@@ -16,7 +16,7 @@ function pbkParse(rows){const H=(rows[0]||[]).map(x=>String(x).replace(/[\s*·]/
     const ct=g('cty');o.cty=/^(일본|JP|日本)$/i.test(ct)?'JP':/^(한국|KR|韓国|)$/i.test(ct)?'':null;if(o.cty===null)e.push('근무 국가는 한국 · 일본만 됩니다');
     const num=(k,l)=>{const v=pbkInt(g(k));if(Number.isNaN(v))e.push(`${l}: 0 이상의 정수로 입력해 주세요`);else if(v!==undefined)o[k]=v;};
     num('base','기본급');if(o.base===undefined&&!e.some(x=>x.startsWith('기본급:')))e.push('기본급이 없습니다');['fltRate','fam','kids','npBase','hiBase','commute','stdRem','jumin','deps'].forEach(k=>num(k,PBK_COL.find(x=>x[0]===k)[1]));
-    const fg=g('fltGuar');if(fg){const v=Number(fg.replace(/,/g,''));if(!(v>=0&&v<=300))e.push('비행 보장 시간은 0 ~ 300');else o.fltGuar=v;}
+    const fg=g('fltGuar');if(fg){const v=/^\d+(\.\d+)?$/.test(fg)?Number(fg):NaN;if(!(v>=0&&v<=300))e.push('비행 보장 시간은 0 ~ 300 숫자(쉼표 없이, 소수는 점)');else o.fltGuar=v;}   /* W534-07 */
     const pc=g('pct').replace('%','');if(pc){if(!['80','100','120'].includes(pc))e.push('원천징수 비율은 80 · 100 · 120');else o.pct=+pc;}
     o.allow=[];[1,2,3].forEach(i=>{const nm=g('a'+i+'nm'),am=pbkInt(g('a'+i+'amt')),nt=g('a'+i+'nt').replace(/\s/g,'');if(!nm&&am===undefined)return;if(!nm||am===undefined||Number.isNaN(am)){e.push(`수당${i}은 이름과 금액을 함께 입력해 주세요`);return;}
       const a={k:'allow'+i,nm,amt:am};if(nt&&nt!=='과세'){const k=o.cty==='JP'?(/^(通勤|通勤手当|commute)$/.test(nt)?'commute':null):NT[nt]===undefined?null:NT[nt];if(k===null)e.push(`수당${i} 비과세 종류가 맞지 않습니다(${o.cty==='JP'?'通勤':PB_NT.slice(1).map(x=>x[1]).join(' · ')})`);else if(k)a.nontax=k==='all'?true:k;}o.allow.push(a);});

@@ -25,7 +25,7 @@ const PDR = (() => {
     else if (C.how === 'day') { const full = Math.floor(h / 24), rem = h - full * 24; let pct = 100; for (const [lim, p] of C.tiers) if (rem < lim) { pct = p; break; } amt = day * (full + pct / 100); note = `${full}일 + 나머지 ${rem.toFixed(1)}시간(${pct}%) × ${r2(day)}`; }
     else { amt = (M[0] * C.meal[0] + M[1] * C.meal[1] + M[2] * C.meal[2]) / 100 * day; note = `조 ${M[0]} · 중 ${M[1]} · 석 ${M[2]}끼`; }
     if (bkN) { amt -= gV; note += ` − 호텔 제공 ${['조', '중', '석'].map((l, i) => G[i] ? l + ' ' + G[i] : '').filter(Boolean).join(' · ')}끼`; }
-    return { amt: r2(Math.max(0, amt)), h: r2(h), note, bkN };
+    return { amt: r2(Math.max(0, amt)), raw: Math.max(0, amt), h: r2(h), note, bkN };   /* W534-04: raw = 반올림 전 금액(통화 단위 반올림은 한 번만) */
   }
   /* 한 사람 · 한 달: m0 ≤ 도착(또는 근무 시작) < m1 인 체재만 */
   function calc(duties, o) {
@@ -41,7 +41,7 @@ const PDR = (() => {
       if (rate.dom && C.dom === 'none') return; const hr = hrOf(rate, o.rank, role), cur = rate.cur || 'USD';
       if (kind === 'qt') { const q = rate.dom ? C.qtD : C.qtI; if (q > 0) rows.push({ stn, nm: rate.nm || stn, arr: a0, dep: b0, act, dh, dom: rate.dom ? 1 : 0, how: 'qt', h: r2(Math.max(0, b0 - a0) / 3600e3), hr, amt: r2(q), cur: 'USD', note: '퀵턴 정액' }); return; }   /* W532-11 · 13: 같은 근무의 당일 왕복만, 정액은 USD */
       if ((b - a) < C.minH * 3600e3) return;   /* 최소 체재 미달(당일 왕복 아님) — 지급 없음 */
-      const A = amount(C, hr, a, b, rate); rows.push({ stn, nm: rate.nm || stn, arr: a0, dep: b0, act, dh, dom: rate.dom ? 1 : 0, how: C.how, h: A.h, hr, amt: rc(cur, A.amt), cur, note: (via ? via + ' · ' : '') + A.note, bkN: A.bkN, k: rate.k || '', d0: rate.d0 || '' });
+      const A = amount(C, hr, a, b, rate); rows.push({ stn, nm: rate.nm || stn, arr: a0, dep: b0, act, dh, dom: rate.dom ? 1 : 0, how: C.how, h: A.h, hr, amt: rc(cur, A.raw), cur, note: (via ? via + ' · ' : '') + A.note, bkN: A.bkN, k: rate.k || '', d0: rate.d0 || '' });
     };
     if (C.basis === 'tafb') {   /* W532-10: 기지 출발 구간부터 기지로 돌아오는 구간까지(근무가 나뉘어도 이어서), 쇼업 ~ 퇴근 */
       const DM = new Map((duties || []).map(d => [d.id, d])), F = new Map(), Z = new Map(); let T = null; legs.forEach(l => { if (!F.has(l.duty)) F.set(l.duty, l); Z.set(l.duty, l); });   /* W533-03: 근무의 첫 구간이면 쇼업부터, 마지막 구간이면 퇴근까지 — 한 근무 안의 두 번째 왕복은 그 구간 시각만(중복 산입 없음) */

@@ -299,4 +299,10 @@ sq.prepare(`UPDATE apv_forms SET spec=json_remove(json_remove(spec, '$.recvDef')
   const [, j1] = await call(MK, 'POST', 'hr/moves', { uid: A.id, kind: 'promo', d: td, chg: { ttl: '과장' }, apv: 1 }), bd = who => ({ form: 'f_move', ttl: '인사 발령 품의', body: { who, kind: '승진', day: td, body: { b: [{ t: 'p', x: ['사유'] }] } }, hrmv: j1.id });
   const [c1] = await call(MK, 'POST', 'apv/docs', bd('가상별빛 (12345)')), [c2] = await call(MK, 'POST', 'apv/docs', bd('가상별 (12345)')), [c3] = await call(MK, 'POST', 'apv/docs', bd('가상별 (1234)'));
   ck(c1 === 409 && c2 === 409 && c3 === 200, 'W533-20 이름 · 사번 부분 일치(가상별빛 12345 · 가상별 12345) 409, 정확히 같으면 200', [c1, c2, c3]); }
+/* 3.71.2 W534-05: 가상별(A9876) 발령에 가상별A(9876)로 쓴 품의 409 — 이름과 사번을 나눠 대조 */
+{ const A = await mkUser('w34a', '가상별', '인사팀'), B = await mkUser('w34b', '가상별A', '인사팀'), td = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  sq.prepare(`INSERT INTO hr_emp(uid, eno, st, u) VALUES(?, 'A9876', 'on', 0) ON CONFLICT(uid) DO UPDATE SET eno='A9876'`).run(A.id); sq.prepare(`INSERT INTO hr_emp(uid, eno, st, u) VALUES(?, '9876', 'on', 0) ON CONFLICT(uid) DO UPDATE SET eno='9876'`).run(B.id);
+  const [, j1] = await call(MK, 'POST', 'hr/moves', { uid: A.id, kind: 'promo', d: td, chg: { ttl: '과장' }, apv: 1 }), bd = who => ({ form: 'f_move', ttl: '인사 발령 품의', body: { who, kind: '승진', day: td, body: { b: [{ t: 'p', x: ['사유'] }] } }, hrmv: j1.id });
+  const [c1] = await call(MK, 'POST', 'apv/docs', bd('가상별A (9876)')), [c2] = await call(MK, 'POST', 'apv/docs', bd('가상별A9876')), [c3] = await call(MK, 'POST', 'apv/docs', bd('가상별 (A9876)'));
+  ck(c1 === 409 && c2 === 409 && c3 === 200, 'W534-05 이름 · 사번을 붙이면 같아지는 다른 직원(가상별A 9876) 409, 「가상별 (A9876)」 200', [c1, c2, c3]); }
 console.log(`\n== gapi_hr2: ${BAD.length ? 'FAIL ' + BAD.length : '모두 통과 ' + OKN}`, BAD); if (BAD.length) process.exit(1);

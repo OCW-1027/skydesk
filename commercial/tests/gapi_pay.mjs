@@ -147,4 +147,7 @@ ck(run(V1).n === 0 && s47 === 404 && s48 === 409 && s49 === 200 && n1(`SELECT CO
   const [b3, j3] = await emp(PA, [Object.assign({ uid: E1.id, ym: yF }, EMP1), Object.assign({ uid: E2.id, ym: yF }, EMP2), Object.assign({ uid: C1.id, ym: yF }, EMPC)]); GDB.batch = ob; sq.prepare(`DELETE FROM pay_runs WHERE id='lockrun'`).run();
   const n3 = n1(`SELECT COUNT(*) n FROM pay_emp WHERE ym=?`, yF), [w1, wj] = await call(PA, 'GET', 'pay/who'), [w2] = await call(PV, 'GET', 'pay/who'), [w3] = await call(E1, 'GET', 'pay/who');
   ck(b1 === 413 && b2 === 400 && (j2.bad || []).map(x => x[0]).join() === '0,1' && n0 === 0 && b3 === 409 && j3.n === 0 && n3 === 0 && w1 === 200 && (wj.rows || []).some(x => x.uid === E1.id && 'eno' in x) && w2 === 404 && w3 === 404, 'W533-14 · 15 · 16 일괄 등록 서버: 201줄 413 · 중복 둘 다 400 · 저장 직전 확정 요청이면 409 · 하나도 저장 안 함, 급여 범위 직원 · 사번 목록(편집 3만)', [b1, b2, j2.bad, n0, b3, j3, n3, w1, w2, w3]); }
+/* 3.71.2 W534-06: 같은 직원 · 같은 달 두 줄 중 하나에 금액 오류가 있어도 두 줄 모두 중복으로 보류 */
+{ const yG = '2031-01', [d1, dj] = await emp(PA, [Object.assign({ uid: E1.id, ym: yG }, EMP1, { base: 3500000 }), Object.assign({ uid: E1.id, ym: yG }, EMP1, { base: -1 })]);
+  ck(d1 === 400 && (dj.bad || []).map(x => x[0]).join() === '0,1' && (dj.bad || []).every(x => /두 번/.test(x[1])) && n1(`SELECT COUNT(*) n FROM pay_emp WHERE ym=?`, yG) === 0, 'W534-06 중복 + 금액 오류도 두 줄 모두 중복 표시 · 저장 0', [d1, dj.bad]); }
 console.log(`\n== gapi_pay: ${OKN} ok / ${BAD.length} FAIL`, BAD); process.exit(BAD.length ? 1 : 0);

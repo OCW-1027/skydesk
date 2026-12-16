@@ -27,7 +27,7 @@ async def main():
             p='/tmp/'+name;open(p,'w',encoding='utf-8').write('﻿'+HEAD+body);return p
         fA=f('pbk_a.csv',f'{a["nm"]},{a["dept"]},,2027-04,한국,1000000,,,1,0,100\n')
         fB=f('pbk_b.csv',f'{b2["nm"]},{b2["dept"]},,2027-04,한국,4500000,,,1,0,100\n')
-        fC=f('pbk_c.csv',f'{a["nm"]},{a["dept"]},,2027-04,한국,"3,2,1",,,1,0,100\n{b2["nm"]},{b2["dept"]},,2027-04,한국,1원2,,,1,0,100\n{b2["nm"]},{b2["dept"]},,2027-02-31,한국,1000,,,1,0,100\n{a["nm"]},{a["dept"]},X999,2027-05,한국,1000,,,1,0,100\n{b2["nm"]},{b2["dept"]},{b2["eno"]},2027-06,한국,3000000,,,1,0,100\n{b2["nm"]},{b2["dept"]},,2027-06,한국,3100000,,,1,0,100\n')
+        fC=f('pbk_c.csv',f'{a["nm"]},{a["dept"]},,2027-04,한국,"3,2,1",,,1,0,100\n{b2["nm"]},{b2["dept"]},,2027-04,한국,1원2,,,1,0,100\n{b2["nm"]},{b2["dept"]},,2027-02-31,한국,1000,,,1,0,100\n{a["nm"]},{a["dept"]},X999,2027-05,한국,1000,,,1,0,100\n{b2["nm"]},{b2["dept"]},{b2["eno"]},2027-06,한국,3000000,,,1,0,100\n{b2["nm"]},{b2["dept"]},,2027-06,한국,3100000,,,1,0,100\n{b2["nm"]},{b2["dept"]},,2027-07,한국,3000000,10000,"1,5",1,0,100\n')
         big=''.join(f'{a["nm"]},{a["dept"]},,{2030+i//12}-{i%12+1:02d},한국,1000,,,1,0,100\n' for i in range(301))+f'{a["nm"]},{a["dept"]},,2060-13,한국,1000,,,1,0,100\n'
         fD=f('pbk_d.csv',big)
         async with async_playwright() as p:
@@ -58,7 +58,7 @@ async def main():
             # 13 · 14
             await A.set_input_files('#pbkF',fC);await A.wait_for_timeout(1500)
             t=await A.evaluate("[...document.querySelectorAll('.pbktbl tbody tr td[data-l=확인]')].map(e=>e.textContent)")
-            chk(len(t)==6 and '기본급' in t[0] and '기본급' in t[1] and '적용 시작 달' in t[2] and '사번' in t[3] and '두 번' in t[4] and '두 번' in t[5],'W533-13 · 14 3,2,1 · 1원2 · 2027-02-31 거절, 사번 다르면 오류, 같은 직원 같은 달 둘 다 보류',t)
+            chk(len(t)==7 and '비행 보장' in t[6] and '기본급' in t[0] and '기본급' in t[1] and '적용 시작 달' in t[2] and '사번' in t[3] and '두 번' in t[4] and '두 번' in t[5],'W533-13 · 14 3,2,1 · 1원2 · 2027-02-31 거절, 사번 다르면 오류, 같은 직원 같은 달 둘 다 보류, 비행 보장 시간 1,5 거절(W534-07)',t)
             # 18
             await A.set_input_files('#pbkF',fD);await A.wait_for_selector('.pbkerr',timeout=15000)
             t=await A.inner_text('.pbkerr');chk('303줄' in t and '적용 시작 달' in t,'W533-18 301번째 이후 틀린 줄을 목록으로(줄 · 이유)',t[:200])
