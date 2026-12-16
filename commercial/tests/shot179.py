@@ -19,7 +19,7 @@ async def main():
         _,sy,_=call('GET','sync',None,ck);me=sy['me']['id'];P=[u for u in sy['users'] if u['id']!=me and u.get('nm') and u.get('dept')=='영업기획팀'][0]
         td=time.strftime('%Y-%m-%d',time.gmtime(time.time()+9*3600))
         s1,mv,_=call('POST','hr/moves',{'uid':P['id'],'kind':'promo','d':td,'chg':{'ttl':'차장'},'apv':1},ck)
-        body={'who':P['nm'],'kind':'승진','day':td,'body':{'b':[{'t':'p','x':['사유']}]}};s2,dj,_=call('POST','apv/docs',{'form':'f_move','ttl':'발령 품의','body':body,'hrmv':mv['id']},ck)
+        _,ej,_=call('GET','hr/emp?uid='+P['id'],None,ck);eno=(ej.get('emp') or {}).get('eno') or '';body={'who':P['nm']+(f' ({eno})' if eno else ''),'kind':'승진','day':td,'body':{'b':[{'t':'p','x':['사유']}]}};s2,dj,_=call('POST','apv/docs',{'form':'f_move','ttl':'발령 품의','body':body,'hrmv':mv['id']},ck)
         chk(s1==200 and s2==200,'준비: 결재 대기 발령 + 진행 중 품의',[s1,s2])
         async with async_playwright() as p:
             b=await p.chromium.launch()

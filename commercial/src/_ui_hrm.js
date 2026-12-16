@@ -50,15 +50,17 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-hmo]');if(
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-hm]');if(!b||!b.closest('#pHrm'))return;const k=b.dataset.hm;
   if(k==='hq'){HM.hq=b.dataset.v;hmDraw();return;}if(k==='pg'){HM.pg+=+b.dataset.v;hmDraw();$('hmRows').scrollTop=0;return;}if(k==='pmore'){b.disabled=true;hmPool(HM.org.dp,1);return;}if(k==='sel'){HM.mv=null;hmCard(b.dataset.id);return;}
   if(k==='et'){HM.card.emp.etype=b.dataset.v;document.querySelectorAll('#hmCard [data-hm="et"]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));return;}
-  if(k==='esave'){const x=HM.card.emp,r=await gApi('POST','hr/emp',{uid:x.uid,eno:$('hmEno').value.trim(),join_d:$('hmJd').value,end_d:($('hmEd')||{}).value||'',etype:x.etype||''});$('hmEm').textContent=r.ok?'저장되었습니다.':(r.err||'저장하지 못했습니다.');if(r.ok){noticeMsg('기본 인사 정보가 저장되었습니다.');hmOpen();}return;}
+  if(k==='esave'){const x=HM.card.emp,vk=HM.vs,r=await gApi('POST','hr/emp',{uid:x.uid,eno:$('hmEno').value.trim(),join_d:$('hmJd').value,end_d:($('hmEd')||{}).value||'',etype:x.etype||''});if(vk!==HM.vs||HM.sel!==x.uid){noticeMsg(r.ok?`${x.nm}님의 기본 인사 정보가 저장되었습니다.`:`${x.nm}님: ${r.err||'저장하지 못했습니다.'}`,r.ok?0:1);return;}   /* W531-02: 저장 중 다른 직원 · 화면으로 옮겼으면 지금 화면은 그대로 */$('hmEm').textContent=r.ok?'저장되었습니다.':(r.err||'저장하지 못했습니다.');if(r.ok){noticeMsg('기본 인사 정보가 저장되었습니다.');hmOpen();}return;}
   if(k==='mk'){hmMvKeep();HM.mv.kind=b.dataset.v;if(!['move','promo','fix'].includes(HM.mv.kind))HM.mv.chg={};hmCardDraw();return;}
   if(k==='dt'){hmMvKeep();HM.mv.chg.dtype=b.dataset.v;if(b.dataset.v!=='susp')delete HM.mv.chg.d2;hmCardDraw();return;}
   if(k==='lt'){hmMvKeep();HM.mv.chg.ltype=b.dataset.v;hmCardDraw();return;}if(k==='ot'){hmMvKeep();HM.mv.chg.otype=b.dataset.v;hmCardDraw();return;}
   if(k==='dp'){$('hmMdept').value=b.dataset.v;$('hmDp').innerHTML=hmDp(b.dataset.v);return;}
   if(k==='mj'){hmMvKeep();const v=b.dataset.v;if(HM.mv.chg.job===v)delete HM.mv.chg.job;else HM.mv.chg.job=v;hmCardDraw();return;}
-  if(k==='mgo'){hmMvKeep();const M=HM.mv,x=HM.card.emp;if(M.kind==='out'&&!await ask(`${x.nm}님의 퇴직 발령을 등록하시겠습니까? 효력일이 되면 계정이 비활성화됩니다.`))return;
-    const apv=!!($('hmMapv')||{}).checked,r=await gApi('POST','hr/moves',{uid:M.uid,d:M.d,kind:M.kind,chg:M.chg,note:M.note,apv:apv?1:0});if(!r.ok){$('hmMm').textContent=r.err||'등록하지 못했습니다.';return;}
-    if(apv){const mv={id:r.id,d:M.d,kind:M.kind,chg:M.chg,note:M.note};HM.mv=null;hmToApv(mv,HM.card.emp);return;}noticeMsg(r.applied?'발령을 등록하고 바로 반영했습니다.':'발령을 등록했습니다. 효력일에 반영됩니다.');HM.mv=null;hmOpen();return;}
+  if(k==='mgo'){hmMvKeep();const M=HM.mv,x=HM.card.emp,vk=HM.vs;if(M.kind==='out'&&!await ask(`${x.nm}님의 퇴직 발령을 등록하시겠습니까? 효력일이 되면 계정이 비활성화됩니다.`))return;
+    const apv=!!($('hmMapv')||{}).checked,r=await gApi('POST','hr/moves',{uid:M.uid,d:M.d,kind:M.kind,chg:M.chg,note:M.note,apv:apv?1:0});const moved=vk!==HM.vs||HM.sel!==x.uid;   /* W531-01: 저장 중 다른 직원 · 화면으로 옮겼으면 품의로 자동 전환하지 않음(원래 발령은 발령 이력의 「품의 작성」으로 이어 씀) */
+    if(moved){if(r.ok&&HM.mv===M)HM.mv=null;noticeMsg(!r.ok?`${x.nm}님 발령: ${r.err||'등록하지 못했습니다.'}`:apv?`${x.nm}님의 발령을 「결재 대기」로 등록했습니다. ${x.nm}님 인사 카드의 발령 이력에서 「품의 작성」으로 이어서 작성해 주세요.`:`${x.nm}님의 발령을 등록했습니다.`,r.ok?0:1);return;}
+    if(!r.ok){$('hmMm').textContent=r.err||'등록하지 못했습니다.';return;}
+    if(apv){const mv={id:r.id,d:M.d,kind:M.kind,chg:M.chg,note:M.note};HM.mv=null;hmToApv(mv,x);return;}noticeMsg(r.applied?'발령을 등록하고 바로 반영했습니다.':'발령을 등록했습니다. 효력일에 반영됩니다.');HM.mv=null;hmOpen();return;}
   if(k==='mdel'){if(!await ask('이 예정 발령을 취소하시겠습니까?'))return;const r=await gApi('POST',`hr/moves/${gE(b.dataset.id)}/del`,{});if(!r.ok){noticeMsg(r.err||'취소하지 못했습니다.',1);return;}noticeMsg('예정 발령을 취소했습니다.');hmCard(HM.sel);return;}});
 /* ── 3.51.0 신규 입사 등록: 계정(ID · 임시 비밀번호) · 인사 카드 · 입사 발령 · 승무원 명부 한 번에(서버 hr/join, 인사 권한 3) ── */
 const hmCanEd=()=>!!((GS.me&&GS.me.mk)||(window.__hrLv||0)>=3);
@@ -107,7 +109,7 @@ function hbDraw(){const box=$('hmCard'),B=HM.bk;if(!box||!B)return;document.quer
   </section></div>`;}
 document.addEventListener('change',e=>{if(e.target.id==='hbF'&&e.target.files[0])hbFile(e.target.files[0]);});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-hm]');if(!b||!b.closest('#pHrm'))return;const k=b.dataset.hm;
-  if(k==='ck'){const C=HM.chk,x=HM.card&&HM.card.emp;if(!C||!x||C.uid!==x.uid)return;const [kd,it]=[b.dataset.k,b.dataset.v],on=!(C.done[kd]||{})[it];b.disabled=true;const r=await gApi('POST','hr/chk',{uid:x.uid,kind:kd,item:it,on:on?1:0});b.disabled=false;if(!r.ok){noticeMsg(r.err||'저장하지 못했습니다.',1);return;}if(on)C.done[kd][it]={t:Date.now(),by:(GS.me||{}).nm||''};else delete C.done[kd][it];hmCkRe();return;}
+  if(k==='ck'){const C=HM.chk,x=HM.card&&HM.card.emp;if(!C||!x||C.uid!==x.uid)return;const [kd,it]=[b.dataset.k,b.dataset.v],on=!(C.done[kd]||{})[it];b.disabled=true;const vk=HM.vs,r=await gApi('POST','hr/chk',{uid:x.uid,kind:kd,item:it,on:on?1:0});b.disabled=false;if(vk!==HM.vs||HM.sel!==x.uid||HM.chk!==C){if(!r.ok)noticeMsg(`${x.nm}님 체크리스트: ${r.err||'저장하지 못했습니다.'}`,1);return;}   /* W531-03: 응답 전에 화면이 바뀌었으면 다시 그리지 않음 */if(!r.ok){noticeMsg(r.err||'저장하지 못했습니다.',1);return;}if(on)C.done[kd][it]={t:Date.now(),by:(GS.me||{}).nm||''};else delete C.done[kd][it];hmCkRe();return;}
   if(k==='cktab'){HM.ckTab=b.dataset.v;hmCkRe();return;}if(k==='cktpl'){hmChkTplEd();return;}
   if(k==='mapv'){const v=(HM.card.moves||[]).find(x=>x.id===b.dataset.id);if(v)hmToApv(v,HM.card.emp);return;}if(k==='mdoc'){go('wk');setTimeout(()=>{try{gwDoc(b.dataset.id);}catch(e){}},600);return;}
   if(k==='stat'){HM.stN=300;hmStat();return;}if(k==='stmore'){HM.stN=Math.min(5000,(HM.stN||300)+300);hmStat();return;}if(k==='csv'){hmCsv();return;}
@@ -137,7 +139,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-hm]'
     b.disabled=true;const r=await gApi('POST','hr/join',{nm:J.nm,dept:J.dept,part:J.part,ttl:J.ttl,job:J.job,etype:J.etype,join_d:J.d,eno:J.eno,base:J.base,stn:J.stn,role:J.role,rank:crew?J.rank:'',types:crew?J.types.split(/[,\s]+/).filter(Boolean):[]});b.disabled=false;
     if(!r.ok){m.textContent=r.err||'등록하지 못했습니다.';return;}HM.jiss={nm:J.nm,lid:r.lid,tmp:r.tmp,eno:r.eno};HM.jn=Object.assign({},J,{nm:'',eno:'',part:'',ttl:'',types:'',rank:''});noticeMsg(`${J.nm}님의 입사를 등록했습니다.`);hmJoinDraw();
     const rr=await gApi('GET','hr/list');if(rr.ok){HM.rows=rr.rows||[];HM.pool={};hmDraw();if(HM.org.dp)hmPool(HM.org.dp);}return;}});
-window.__hm={HM,hmOpen};   // 시험용
+window.__hm={HM,hmOpen,hmCard};   // 시험용
 
 /* 3.60.0 인원 현황(부서마다 재직 · 휴직 · 퇴직 · 고용 형태 · 직군 · 올해 입사/퇴직, 계약 만료 예정) · 명단 받기(CSV — 지금 고른 조직 · 검색 그대로) */
 async function hmStat(){const box=$('hmCard');if(!box)return;HM.stOn=1;HM.vs=(HM.vs||0)+1;const k=HM.stSeq=(HM.stSeq||0)+1;HM.sel='';HM.card=null;HM.bk=null;   /* W529-03: 마지막 선택의 응답만 그림 */document.querySelectorAll('#hmRows .hmrow').forEach(b=>b.classList.remove('sel'));box.innerHTML=`<div class="gwempty">${tx('gw.load')}</div>`;
@@ -163,7 +165,7 @@ function hmDaDraw(){const box=$('hmCard'),D=HM.da;if(!box||!D)return;const auto=
   box.innerHTML=`<div class="hmcard"><div class="hmhead"><div><h3>부서 국내/해외 구분</h3><p class="msg">「자동」은 부서 이름 · 소속 공항으로 판단합니다(지점 · 해외 공항이면 해외). 급여 · 인사 관리의 국내/해외 칩에 쓰입니다.</p></div></div>
     ${[...by.entries()].map(([h,L])=>`<section class="mysec"><h4>${esc(h)}</h4>${L.map(x=>`<div class="hmdar"><span class="hmdan">${esc(x.dept)}${x.area===''?` <small class="msg">자동: ${auto(x.dept)}</small>`:''}</span><span class="wkchips">${[['','자동'],['dom','국내'],['ovs','해외']].map(([v,l])=>`<button type="button" class="wkpick sm" data-hm="dachip" data-d="${esc(x.dept)}" data-v="${v}" aria-pressed="${x.area===v}"${D.can?'':' disabled'}>${l}</button>`).join('')}</span></div>`).join('')}</section>`).join('')}
     ${D.can?`<div class="ctacts"><span class="msg">${ch?`바뀐 부서 ${ch}개`:''}</span><button class="btn pri" data-hm="dasave"${ch?'':' disabled'}>저장</button></div>`:'<p class="msg">저장은 전사 인사 권한(3)이 필요합니다.</p>'}</div>`;}
-function hmCkRe(){const e=$('hmCkSec'),ce=$('hmCeSec'),cv=ce?[$('hmCeP').value,$('hmCeS').value]:null;if(ce&&e)ce.remove();if(e&&HM.card){e.outerHTML=hmChkHtml(HM.card.emp);if(cv&&$('hmCeP')){$('hmCeP').value=cv[0];$('hmCeS').value=cv[1];}}else hmCardDraw();}   /* W528-19: 체크리스트만 다시 그림(발령 · 기본 정보 입력 유지) */
+function hmCkRe(){const e=$('hmCkSec'),ce=$('hmCeSec'),cv=ce?[$('hmCeP').value,$('hmCeS').value]:null;if(ce&&e)ce.remove();if(e&&HM.card){e.outerHTML=hmChkHtml(HM.card.emp);if(cv&&$('hmCeP')){$('hmCeP').value=cv[0];$('hmCeS').value=cv[1];}}else if(HM.card&&HM.card.emp&&HM.sel===HM.card.emp.uid&&$('hmCard'))hmCardDraw();}   /* W531-03: 카드 화면일 때만 */   /* W528-19: 체크리스트만 다시 그림(발령 · 기본 정보 입력 유지) */
 function hmChkHtml(x){const C=HM.chk;if(!C||C.uid!==x.uid)return '';const kd=HM.ckTab||(x.st==='out'?'out':'join'),T=C.tpl[kd]||[],D=C.done[kd]||{},n=T.filter(i=>D[i]).length,dt=t=>{const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()}`;};
   const tab=(k,l)=>{const L=C.tpl[k]||[],m=L.filter(i=>(C.done[k]||{})[i]).length;return `<button class="wkpick sm" data-hm="cktab" data-v="${k}" aria-pressed="${kd===k}">${l} ${m}/${L.length}</button>`;};
   const out=x.st==='out'||x.del;   /* 3.67.0: 퇴직자 — 경력증명서 대신 신청 · 발급 · 인쇄 */
