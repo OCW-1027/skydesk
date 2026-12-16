@@ -2521,7 +2521,7 @@ async function crPlace(db, P, nd, C, drop, span) {
 }
 /* 본인 알림: 개인 알림 채널(결재 알림과 같은 곳)에 카드 한 장 + 웹 푸시. 실패해도 본 작업은 그대로 */
 async function crNote(R, notes) {
-  const push = []; for (const n of notes) { try { const card = Object.assign({ k: n.k || 'crew', st: 'info', ttl: String(n.ttl).slice(0, 80), ln: (n.ln || []).filter(Boolean).map(x => String(x).slice(0, 120)).slice(0, 5) }, n.doc ? { doc: n.doc } : {}), id = await putMsg(R.db, { ch: apvCh(n.uid), uid: 'sys', body: card.ttl, card }); if (id) push.push({ uid: n.uid, k: 'apv', ch: apvCh(n.uid), m: id, t: card.ttl, b: card.ln.slice(0, 2).join(' · ') }); } catch (e) { } }
+  const push = []; for (const n of notes) { try { const card = Object.assign({ k: n.k || 'crew', st: 'info', ttl: String(n.ttl).slice(0, 80), ln: (n.ln || []).filter(Boolean).map(x => String(x).slice(0, 120)).slice(0, 5) }, n.doc ? { doc: n.doc } : {}, n.op && /^(ct|rs)$/.test(n.op.pg) ? { op: { pg: n.op.pg, id: String(n.op.id || '').slice(0, 40) } } : {}), id = await putMsg(R.db, { ch: apvCh(n.uid), uid: 'sys', body: card.ttl, card }); if (id) push.push({ uid: n.uid, k: 'apv', ch: apvCh(n.uid), m: id, t: card.ttl, b: card.ln.slice(0, 2).join(' · ') }); } catch (e) { } }
   for (let i = 0; i < push.length; i += 30) pushOut(R, push.slice(i, i + 30));
 }
 /* 근무 묶음 한 건 검사 → 저장할 값. 시각 · 구간 검사는 근무 기록과 같은 규칙(wkParse) */
@@ -4189,14 +4189,14 @@ async function resApi(R) {
       if (r.meta.changes) done.push({ id, s, e }); else miss.push({ s, e, by: await clash(it.id, s, e) }); }
     if (!done.length) return J({ ok: false, err: rep ? '모든 회차가 다른 예약과 겹칩니다.' : '그 시간에는 이미 다른 예약이 있습니다.', clash: miss[0] ? miss[0].by : null, miss }, 409);
     await bump(db).run(); await audit(R, 'res_book', `${it.nm} ${when(done[0].s, done[0].e)}${rep ? ` ×${done.length}/${n}` : ''} ${st}`);
-    if (st === 'req') { const to = mgrOf(it).length ? mgrOf(it) : ((await db.prepare(`SELECT id FROM users WHERE role='A' AND del=0 AND bot=0 LIMIT 10`).all()).results || []).map(x => x.id); await crNote(R, to.filter(x => x !== u.id).map(uid => ({ uid, k: 'res', ttl: `[자원 예약 승인 요청] ${it.nm}`, ln: [`${u.nm} · ${when(done[0].s, done[0].e)}${done.length > 1 ? ` 외 ${done.length - 1}회` : ''}`, ttl] }))); }
+    if (st === 'req') { const to = mgrOf(it).length ? mgrOf(it) : ((await db.prepare(`SELECT id FROM users WHERE role='A' AND del=0 AND bot=0 LIMIT 10`).all()).results || []).map(x => x.id); await crNote(R, to.filter(x => x !== u.id).map(uid => ({ uid, k: 'res', op: { pg: 'rs', id: done[0].id }, ttl: `[자원 예약 승인 요청] ${it.nm}`, ln: [`${u.nm} · ${when(done[0].s, done[0].e)}${done.length > 1 ? ` 외 ${done.length - 1}회` : ''}`, ttl] }))); }
     return J({ ok: true, st, grp, books: done, miss });
   }
   const bk = await db.prepare(`SELECT * FROM res_books WHERE id=?`).bind(p[2]).first(), it = bk ? await db.prepare(`SELECT * FROM res_items WHERE id=?`).bind(bk.item).first() : null; if (!bk || !it) return NF();
   const mg = u.role !== 'V' && isMgr(it), own = bk.uid === u.id;
   if (!p[3] && m === 'GET') { if (!own && !mg) return NF(); return J({ ok: true, book: row(bk, 1), item: itemOut(it) }); }
   if (m !== 'POST') return NF();
-  const memo = str(b.memo, 200), tell = async (ttl, ln) => { if (bk.uid !== u.id) await crNote(R, [{ uid: bk.uid, k: 'res', ttl, ln }]); };
+  const memo = str(b.memo, 200), tell = async (ttl, ln) => { if (bk.uid !== u.id) await crNote(R, [{ uid: bk.uid, k: 'res', op: { pg: 'rs', id: bk.id }, ttl, ln }]); };
   if (p[3] === 'ok' || p[3] === 'rej') {   // 승인 · 반려: 담당자만, 승인 대기일 때만
     if (!mg) return NF(); if (p[3] === 'rej' && memo.length < 2) return E('반려 사유를 입력해 주세요.');
     const r = await db.prepare(`UPDATE res_books SET st=?, by_uid=?, dec_t=?, dec_memo=?, u=? WHERE id=? AND st='req'`).bind(p[3], u.id, t, memo, t, bk.id).run(); if (!r.meta.changes) return E(bk.st === 'req' ? CR_RACE : '승인 대기 중인 예약이 아닙니다.', 409);
@@ -4215,7 +4215,7 @@ async function resApi(R) {
     const r = await db.prepare(`UPDATE res_books SET s=?, e=?, ttl=?, memo=?, st=?, u=? WHERE id=? AND st=? AND s=? AND e=? AND NOT EXISTS (SELECT 1 FROM res_books o WHERE o.item=res_books.item AND o.id<>res_books.id AND o.st IN ${RES_LIVE} AND o.s<? AND o.e>?)`).bind(s, e, ttl, b.memo == null ? bk.memo : str(b.memo, 300), st, t, bk.id, bk.st, bk.s, bk.e, e, s).run();
     if (!r.meta.changes) { const c = await clash(it.id, s, e, bk.id); return J({ ok: false, err: c ? '변경하려는 시간에 이미 다른 예약이 있습니다.' : CR_RACE, clash: c }, 409); }
     await bump(db).run(); await audit(R, 'res_move', `${it.nm} ${when(bk.s, bk.e)} → ${when(s, e)}`); if (!same) await tell(`[자원 예약 변경] ${it.nm}`, [`${when(bk.s, bk.e)} → ${when(s, e)}`, bk.ttl]);
-    if (st === 'req' && bk.st !== 'req') await crNote(R, mgrOf(it).filter(x => x !== u.id).map(uid => ({ uid, k: 'res', ttl: `[자원 예약 승인 요청] ${it.nm}`, ln: [`${u.nm} · ${when(s, e)} (시간 변경)`, ttl] })));
+    if (st === 'req' && bk.st !== 'req') await crNote(R, mgrOf(it).filter(x => x !== u.id).map(uid => ({ uid, k: 'res', op: { pg: 'rs', id: bk.id }, ttl: `[자원 예약 승인 요청] ${it.nm}`, ln: [`${u.nm} · ${when(s, e)} (시간 변경)`, ttl] })));
     return J({ ok: true, st });
   }
   return NF();
@@ -4672,7 +4672,7 @@ async function ctrApi(R) {
     const r = await db.prepare(`UPDATE ctr_docs SET st='run', cur=1, hash=?, files_h=?, sent_t=?, done_t=0, u=? WHERE id=? AND st='draft' AND rev=? AND by_uid=?`).bind(hash, JSON.stringify(fh), t, t, d.id, d.rev, u.id).run(); if (!r.meta.changes) return stale();
     const dno = d.dno || await ctrNo(db, d, t);
     await db.batch([ctrLog(R, d.id, 'send', `${dno} ${d.rev}판 · ${S.length}단계`, hash), bump(db)]); await audit(R, 'ctr_send', `${dno} ${d.ttl}`);
-    await crNote(R, [{ uid: S[0].uid, k: 'ctr', ttl: `[계약 ${CTR_KNM[S[0].kind]} 요청] ${d.ttl}`, ln: [`${dno} · ${d.party}`, `발신: ${u.nm}`] }].filter(n => n.uid !== u.id)); return J({ ok: true, no: dno, hash });
+    await crNote(R, [{ uid: S[0].uid, k: 'ctr', op: { pg: 'ct', id: d.id }, ttl: `[계약 ${CTR_KNM[S[0].kind]} 요청] ${d.ttl}`, ln: [`${dno} · ${d.party}`, `발신: ${u.nm}`] }].filter(n => n.uid !== u.id)); return J({ ok: true, no: dno, hash });
   }
   /* ── 진행 중: 처리(검토 · 서명 · 열람) ── */
   if (p[3] === 'act') {
@@ -4692,16 +4692,16 @@ async function ctrApi(R) {
       db.prepare(`INSERT INTO ctr_log(doc, uid, act, t, note, hash, ip_h) SELECT ?,?,?,?,?,?,? WHERE ${mine} AND NOT EXISTS (SELECT 1 FROM ctr_log WHERE doc=? AND uid=? AND act=? AND t=?)`).bind(d.id, u.id, curS.kind + '_' + act, t, `${d.cur}단계 ${memo}`.slice(0, 300), d.hash, R.ip || '', ...mb, d.id, u.id, curS.kind + '_' + act, t), bump(db)]);   // 같은 순간에 두 번 눌러도 기록은 한 줄
     if (!r[0].meta.changes) return E(CR_RACE, 409);
     const nd = await db.prepare(`SELECT * FROM ctr_docs WHERE id=?`).bind(d.id).first(), nx = S.find(s => s.no === d.cur + 1); await audit(R, 'ctr_' + curS.kind + '_' + act, `${d.dno} ${d.cur}단계`);
-    const N = []; if (act === 'rej') N.push({ uid: d.by_uid, k: 'ctr', ttl: `[계약 반려] ${d.ttl}`, ln: [`${d.dno} · ${u.nm} (${CTR_KNM[curS.kind]})`, `사유: ${memo}`] });
-    else if (nd.st === 'done') { const cc = ((await db.prepare(`SELECT uid FROM ctr_cc WHERE doc=?`).bind(d.id).all()).results || []).map(x => x.uid); [...new Set([d.by_uid, ...S.map(s => s.uid), ...cc])].forEach(uid => N.push({ uid, k: 'ctr', ttl: `[계약 완료] ${d.ttl}`, ln: [`${d.dno} · ${d.party}`, '모든 서명이 완료되었습니다.'] })); }
-    else if (nx) N.push({ uid: nx.uid, k: 'ctr', ttl: `[계약 ${CTR_KNM[nx.kind]} 요청] ${d.ttl}`, ln: [`${d.dno} · ${d.party}`, `${d.cur}단계 ${u.nm} ${CTR_KNM[curS.kind]} 완료`] });
+    const N = []; if (act === 'rej') N.push({ uid: d.by_uid, k: 'ctr', op: { pg: 'ct', id: d.id }, ttl: `[계약 반려] ${d.ttl}`, ln: [`${d.dno} · ${u.nm} (${CTR_KNM[curS.kind]})`, `사유: ${memo}`] });
+    else if (nd.st === 'done') { const cc = ((await db.prepare(`SELECT uid FROM ctr_cc WHERE doc=?`).bind(d.id).all()).results || []).map(x => x.uid); [...new Set([d.by_uid, ...S.map(s => s.uid), ...cc])].forEach(uid => N.push({ uid, k: 'ctr', op: { pg: 'ct', id: d.id }, ttl: `[계약 완료] ${d.ttl}`, ln: [`${d.dno} · ${d.party}`, '모든 서명이 완료되었습니다.'] })); }
+    else if (nx) N.push({ uid: nx.uid, k: 'ctr', op: { pg: 'ct', id: d.id }, ttl: `[계약 ${CTR_KNM[nx.kind]} 요청] ${d.ttl}`, ln: [`${d.dno} · ${d.party}`, `${d.cur}단계 ${u.nm} ${CTR_KNM[curS.kind]} 완료`] });
     await crNote(R, N.filter(n => n.uid !== u.id)); return J({ ok: true, st: nd.st, cur: nd.cur });
   }
   if (p[3] === 'void') {   // 무효: 진행 중인 계약을 멈춤(올린 사람 · 계약 관리자). 끝난 계약은 무효로 돌릴 수 없음
     if (!(C.own || C.mgr)) return NF(); const memo = str(b.memo, 300); if (memo.length < 2) return E('무효 처리 사유를 입력해 주세요.');
     const r = await db.prepare(`UPDATE ctr_docs SET st='void', u=? WHERE id=? AND st='run'`).bind(t, d.id).run(); if (!r.meta.changes) return E(d.st === 'done' ? '서명 완료된 계약은 무효 처리할 수 없습니다. 종료(해지) 처리해 주세요.' : '진행 중인 계약이 아닙니다.', 409);
     await db.batch([ctrLog(R, d.id, 'void', memo, d.hash), bump(db)]); await audit(R, 'ctr_void', `${d.dno} ${memo}`);
-    await crNote(R, [...new Set([d.by_uid, ...S.filter(s => s.st !== 'wait' || s.no === d.cur).map(s => s.uid)])].filter(x => x !== u.id).map(uid => ({ uid, k: 'ctr', ttl: `[계약 무효] ${d.ttl}`, ln: [`${d.dno} · ${u.nm}`, `사유: ${memo}`] }))); return J({ ok: true });
+    await crNote(R, [...new Set([d.by_uid, ...S.filter(s => s.st !== 'wait' || s.no === d.cur).map(s => s.uid)])].filter(x => x !== u.id).map(uid => ({ uid, k: 'ctr', op: { pg: 'ct', id: d.id }, ttl: `[계약 무효] ${d.ttl}`, ln: [`${d.dno} · ${u.nm}`, `사유: ${memo}`] }))); return J({ ok: true });
   }
   if (p[3] === 'redo') {   // 반려 · 무효된 계약을 다시 작성 중으로: 판이 오르고 순서가 처음부터(앞 판의 처리 기록은 ctr_log에 남아 있음)
     if (!C.own) return NF(); const r = await db.prepare(`UPDATE ctr_docs SET st='draft', cur=0, rev=rev+1, hash='', files_h='[]', u=? WHERE id=? AND st IN ('rej','void') AND rev=?`).bind(t, d.id, d.rev).run(); if (!r.meta.changes) return E('반려 또는 무효 처리된 계약만 수정할 수 있습니다.', 409);

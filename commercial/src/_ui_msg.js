@@ -124,7 +124,7 @@ const msgTx=x=>{const cards=[];let h=esc(x).replace(/https:\/\/[^\s<>"']+/g,m=>{
 function msgPostHtml(p,P,me,prev,inTh){const who=P.find(x=>x.id===p.by)||(p.by===me.id?me:null),rx=msgRx(p.id),mine=rx.includes(me.id),reps=inTh?[]:msgPosts(p.c).filter(q=>q.p===p.id);
   const cont=prev&&prev.by===p.by&&!p.cd&&!prev.cd&&p.t-prev.t<300000&&msgDay(prev.t)===msgDay(p.t)&&!p.ed&&!prev.ed;
   const ttl=who?[who.ttl,who.dept].filter(Boolean).join(' · '):p.by==='sys'?'업무 시스템':'';
-  const cd=p.cd&&p.cd.k==='apv'?apvCardHtml(p.cd):p.cd?`<div class="mgcard k-${p.cd.k||'x'}"><div class="mgct">${esc(p.cd.ttl||'')}</div><ul>${(p.cd.ln||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${p.cd.go?`<button class="btn sm" data-act="go" data-go="${esc(p.cd.go)}">바차트에서 보기</button>`:''}</div>`:'';
+  const cd=p.cd&&p.cd.k==='apv'?apvCardHtml(p.cd):p.cd?`<div class="mgcard k-${p.cd.k||'x'}"><div class="mgct">${esc(p.cd.ttl||'')}</div><ul>${(p.cd.ln||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${p.cd.go?`<button class="btn sm" data-act="go" data-go="${esc(p.cd.go)}">바차트에서 보기</button>`:''}${p.cd.op&&p.cd.op.id?`<button class="btn sm" data-act="op" data-pg="${esc(p.cd.op.pg)}" data-id="${esc(p.cd.op.id)}">${p.cd.op.pg==='ct'?'계약 열기':'예약 열기'}</button>`:''}</div>`:'';
   const nmOf=L=>L.map(id=>{const q=P.find(x=>x.id===id)||(id===me.id?me:null);return q?q.nm:'';}).filter(Boolean).join(', ');
   const own=p.by===me.id&&!p.cd&&!p.pend&&p.by!=='sys',pinned=GS.on&&gPinsOf(p.c).includes(p.id),saved=GS.on&&GS.saved.has(p.id),ment=GS.on?gMent(p):msgMentLocal(p,me,P);
   const ech=msgReKeys(p.id).map(k=>{const L=msgRe(p.id,k),h=msgEmoHtml(k);return h&&L.length?`<button class="mgchip${L.includes(me.id)?' on':''}" data-act="emo" data-k="${esc(k)}" title="${esc(nmOf(L))}">${h} ${L.length}</button>`:'';}).join('');
@@ -292,6 +292,7 @@ function msgWire(){const pg=$('pgMsg');if(!pg)return;
     if(a==='vapv'){apvOpen();return;}if(a==='apvnew'){if($('pRq')&&canPage('rq')){go('rq');return;}apvNewDlg();return;}if(a==='gowk'){GW.box=AP.box==='todo'?'apv':AP.box==='mine'?'mine':AP.box==='ref'?'ref':'done';GW.sel='';go('wk');return;}if(a==='apvdeleg'){apvDelegDlg();return;}if(a==='apvbox'){AP.box=b.dataset.v;AP.docs=null;msgRender();apvLoad();return;}
     /* 3.46.2 B9: 「+ 기안」은 기안 화면으로, 알림 카드 「열기」는 결재 화면에서(빠른 승인 · 반려는 메신저 그대로), 결재함 목록(apvq)은 메신저 안의 빠른 처리 창 */
     if(a==='apvq'){apvDocDlg(b.dataset.doc);return;}
+    if(a==='op'){msgOpenTo(b.dataset.pg,b.dataset.id);return;}   /* 3.82.0 B9: 계약 · 자원 예약 알림 카드 「열기」 */
     if(a==='apvopen'){if($('pWk')&&canPage('wk')&&typeof gwDoc==='function'){const id=b.dataset.doc;GW.box='apv';GW.sel='';go('wk');setTimeout(()=>{try{gwDoc(id);}catch(_){}},350);return;}apvDocDlg(b.dataset.doc);return;}if(a==='apvrejq'){apvDocDlg(b.dataset.doc,1);return;}if(a==='apvokq'){apvQuickOk(b);return;}
     if(a==='self'){msgSelf();return;}if(a==='mepop'){msgMePop(b);return;}if(a==='srvback'){gBackSrv();return;}if(a==='look'){gLookDlg();return;}
     if(a==='sf'){MSG.sf=b.dataset.v||'';msgRender();return;}if(a==='addtodo'){const i=$('mgIn');i.value=(i.value?i.value.replace(/\s*$/,'\n'):'')+'[ ] ';i.dispatchEvent(new Event('input'));i.focus();return;}
@@ -335,3 +336,7 @@ function msgWire(){const pg=$('pgMsg');if(!pg)return;
   gWire();
   window.__msg={seed:msgSeed,leg:msgLeg,aog:msgAog,out:msgOut,merge:msgMerge,chans:()=>msgChans(),people:()=>msgPeople(),me:()=>msgMe(),sel:id=>gotoLeg(id),legObj:id=>legs.find(l=>l.id===id),legs:()=>legs.filter(l=>!l.cnl&&l.tail&&l.tail!=='TRAY').map(l=>({id:l.id,fn:l.fn,from:l.from,to:l.to}))};   // 시험용
   msgBadge();}
+
+/* 3.82.0 B9: 알림 카드의 계약 · 자원 예약 열기 — 그 화면으로 가서 해당 건을 엶(권한 없거나 지워졌으면 그 화면이 안내) */
+function msgOpenTo(pg,id){if(pg==='ct'){if(typeof canPage==='function'&&!canPage('ct')){noticeMsg('계약 화면을 쓸 수 없는 계정입니다.',1);return;}go('ct');setTimeout(()=>{try{ctDoc(id);}catch(_){}},350);return;}
+  if(pg==='rs'){if(typeof canPage==='function'&&!canPage('rs')){noticeMsg('자원 예약 화면을 쓸 수 없는 계정입니다.',1);return;}go('rs');setTimeout(()=>{try{rsBk(id);}catch(_){}},350);}}

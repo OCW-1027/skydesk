@@ -86,4 +86,7 @@ const book = (U, item, s, e, x) => call(U, 'POST', 'res/books', Object.assign({ 
 { const base = [n1(`SELECT COUNT(*) n FROM res_items`), n1(`SELECT COUNT(*) n FROM res_books`)]; await call(MK, 'POST', 'admin/seed'); const a = [n1(`SELECT COUNT(*) n FROM res_items WHERE substr(id,1,5)='demo_'`), n1(`SELECT COUNT(*) n FROM res_books WHERE substr(id,1,5)='demo_'`), n1(`SELECT COUNT(*) n FROM res_books WHERE substr(id,1,5)='demo_' AND st='req'`)];
   await call(MK, 'POST', 'admin/seed'); const a2 = n1(`SELECT COUNT(*) n FROM res_books WHERE substr(id,1,5)='demo_'`); await call(MK, 'POST', 'admin/unseed'); const c = [n1(`SELECT COUNT(*) n FROM res_items`), n1(`SELECT COUNT(*) n FROM res_books`)];
   ck(a.join() === '6,7,1' && a2 === 7 && c.join() === base.join(), '가상 자료: 자원 6 · 예약 7(승인 대기 1) · 다시 넣어도 그대로 · 빼면 원래대로', [a, a2, base, c]); }
+/* 3.82.0 B9: 알림 카드에 「열기」 대상(op) */
+{ const C = sq.prepare(`SELECT card FROM msgs WHERE card LIKE '%"k":"res"%'`).all().map(r => JSON.parse(r.card)), ids = new Set(sq.prepare(`SELECT id FROM res_books`).all().map(r => r.id));
+  ck(C.length > 0 && C.every(c => c.op && c.op.pg === 'rs' && /^rb/.test(c.op.id)) && C.some(c => ids.has(c.op.id)), 'B9 res 알림 카드마다 열기 대상(op: 화면 · 실제 건 id)', [C.length, C.filter(c => !(c.op && ids.has(c.op.id))).slice(0, 2)]); }
 console.log(`\n== gapi_res: ${OKN} ok / ${BAD.length} FAIL`, BAD); process.exit(BAD.length ? 1 : 0);
