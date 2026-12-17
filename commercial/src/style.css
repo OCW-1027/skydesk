@@ -3190,3 +3190,9 @@ input.gwq[type=search]:focus{border-color:var(--accent);outline:none;box-shadow:
 .modg{display:grid;grid-template-columns:90px 1fr auto;gap:8px;align-items:start;border-top:1px solid #f1f5f9;padding-top:8px}.modg>div{display:flex;flex-wrap:wrap;gap:6px}.modg>b{font-size:12.5px;color:#475569;padding-top:4px}
 .modgb{display:flex;gap:4px}.modg .sch[disabled]{opacity:.55;cursor:default}.modf{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 @media (max-width:760px){.modw{grid-template-columns:1fr}.modt{max-height:260px}.modg{grid-template-columns:1fr}.modgb{justify-content:flex-start}}
+/* 3.90.1 E8-⑤ 계획 정지 · 장애 공지 띠 */
+#sysNtc{position:sticky;top:0;z-index:9500;display:flex;align-items:center;gap:10px;padding:7px 44px 7px 14px;font-size:13px;line-height:1.5}
+#sysNtc .snt{min-width:0}#sysNtc .snp{color:#475569;margin-left:6px;font-family:var(--f-mono);font-size:12px}#sysNtc .snb{color:#334155;margin-left:6px}
+.snk{display:inline-block;color:#fff;border-radius:4px;padding:1px 8px;font-size:12px;white-space:nowrap}
+#sysNtc .snx{position:absolute;right:10px;top:50%;transform:translateY(-50%);border:0;background:transparent;font-size:15px;color:#475569;cursor:pointer;padding:4px 6px}
+@media (max-width:600px){#sysNtc{flex-wrap:wrap;font-size:12.5px}}

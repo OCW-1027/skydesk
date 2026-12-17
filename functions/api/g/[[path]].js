@@ -253,7 +253,7 @@ async function handle(req, env, ctx) {
     if (!R.body || typeof R.body !== 'object' || Array.isArray(R.body)) R.body = {};
   }
   const p0 = path[0] || '';
-  if (p0 === 'cfg' && m === 'GET') { const c = await db.prepare(`SELECT COUNT(*) AS n FROM users WHERE bot=0 AND del=0`).first(); const dd = await db.prepare(`SELECT v FROM settings WHERE k='demo_door'`).first(); return J({ ok: true, on: true, setup: !(c && c.n), ver: VER, rec: recKey(env) ? 1 : 0, push: pushKey(env) ? 1 : 0, demo: dd && dd.v === '0' ? 0 : 1 }); }   /* 판 25: demo = 이 기기 시연 계정(메이커)으로 들어가기를 허용하는지(관리자가 끌 수 있음) */
+  if (p0 === 'cfg' && m === 'GET') { const c = await db.prepare(`SELECT COUNT(*) AS n FROM users WHERE bot=0 AND del=0`).first(); const dd = await db.prepare(`SELECT v FROM settings WHERE k='demo_door'`).first(); const sn = await sysNtc(db); return J(Object.assign({ ok: true, on: true, setup: !(c && c.n), ver: VER, rec: recKey(env) ? 1 : 0, push: pushKey(env) ? 1 : 0, demo: dd && dd.v === '0' ? 0 : 1 }, sn ? { ntc: sn } : {})); }   // 3.90.1 E8-⑤ 계획 정지 · 장애 공지(로그인 전에도 보임)   /* 판 25: demo = 이 기기 시연 계정(메이커)으로 들어가기를 허용하는지(관리자가 끌 수 있음) */
   if (p0 === 'setup' && m === 'POST') return setup(R);
   if (p0 === 'login' && m === 'POST') return login(R);
   if (p0 === 'recover' && m === 'POST') return recover(R);   // 3.44.3: 관리자 복구(Cloudflare 비밀값 G_RECOVERY)
@@ -943,7 +943,7 @@ async function adminExport(R) {
   const db = R.db, u = R.me, q = R.url.searchParams, payOk = !!u.mk || aclAll(await aclOf(db, u, 'pay'), 2);
   const T = ((await db.prepare(`SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' ORDER BY name`).all()).results || []).map(x => x.name).filter(t => !EXP_SKIP.has(t) && /^[a-z][a-z0-9_]*$/.test(t));
   const t = q.get('t');
-  if (!t) { const out = []; for (const x of T) { if (expPay(x) && !payOk) { out.push({ t: x, n: 0, no: 1 }); continue; } const c = await db.prepare(`SELECT COUNT(*) AS n FROM ${x}`).first(); out.push({ t: x, n: c ? c.n : 0 }); }
+  if (!t) { const A = T.filter(x => !(expPay(x) && !payOk)), c = A.length ? await db.prepare(`SELECT ${A.map((x, i) => `(SELECT COUNT(*) FROM ${x}) AS c${i}`).join(', ')}`).first() : {}, out = T.map(x => expPay(x) && !payOk ? { t: x, n: 0, no: 1 } : { t: x, n: (c || {})['c' + A.indexOf(x)] || 0 });   // 한 번의 조회로 모든 표 줄 수(무료 요금제의 요청당 조회 50회 한도)
     await audit(R, 'export_list', `${out.length}개 표`); return J({ ok: true, tables: out, pay: payOk ? 1 : 0, skip: [...EXP_SKIP] }); }
   if (!T.includes(t)) return E('내보낼 수 없는 표입니다.');
   if (expPay(t) && !payOk) return E('급여 · 퍼듐 자료는 메이커 또는 급여 전사 조회 이상만 내보낼 수 있습니다.', 403);
@@ -955,9 +955,21 @@ async function adminExport(R) {
   if (!after) await audit(R, 'export_tbl', t);
   return J({ ok: true, t, rows: out, more: more ? 1 : 0, next: rows.length ? rows[rows.length - 1]._r : after });
 }
+/* 3.90.1 E8-⑤ 계획 정지 · 장애 공지: settings 'sysntc' = { id, kind: plan(계획 정지) | down(장애) | done(복구) | info, ttl, body, from, to(밀리초, 0 = 정하지 않음), t, by }. 끝 시각이 지나면 보이지 않음 */
+async function sysNtc(db) { const r = await db.prepare(`SELECT v FROM settings WHERE k='sysntc'`).first(), o = jp(r && r.v, null); if (!o || !o.ttl) return null; const t = now(); if (o.to && t > o.to) return null; if (o.show && t < o.show) return null; return { id: o.id, kind: o.kind, ttl: o.ttl, body: o.body || '', from: o.from || 0, to: o.to || 0, t: o.t }; }
 async function admin(R) {
   const db = R.db, p = R.path, m = R.m, b = R.body || {};
   if (p[1] === 'export' && m === 'GET') return adminExport(R);
+  if (p[1] === 'sysntc') {
+    if (m === 'GET') { const r = await db.prepare(`SELECT v FROM settings WHERE k='sysntc'`).first(); return J({ ok: true, ntc: jp(r && r.v, null) }); }
+    if (m !== 'POST') return NF();
+    if (b.off) { await db.prepare(`DELETE FROM settings WHERE k='sysntc'`).run(); await audit(R, 'sysntc_off', ''); return J({ ok: true, ntc: null }); }
+    const kind = ['plan', 'down', 'done', 'info'].includes(b.kind) ? b.kind : 'info', ttl = str(b.ttl, 80), body = str(b.body, 400), num = v => { const n = Math.floor(Number(v) || 0); return n > 0 && n < 4102444800000 ? n : 0; }, from = num(b.from), to = num(b.to), show = num(b.show);
+    if (!ttl) return E('제목을 입력해 주세요.'); if (from && to && to <= from) return E('끝 시각은 시작 시각보다 뒤여야 합니다.'); if (to && to <= now()) return E('끝 시각이 이미 지났습니다.');
+    const o = { id: rid('nt', 6), kind, ttl, body, from, to, show, t: now(), by: R.me.id };
+    await db.prepare(`INSERT INTO settings(k, v, u) VALUES('sysntc', ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, u=excluded.u`).bind(JSON.stringify(o), now()).run(); await audit(R, 'sysntc_set', `${kind} ${ttl}`);
+    return J({ ok: true, ntc: o });
+  }
   if (p[1] === 'users' && !p[2] && m === 'GET') return J({ ok: true, users: ((await db.prepare(`SELECT * FROM users WHERE del=0 AND bot=0 ORDER BY dept, nm`).all()).results || []).map(x => Object.assign(pub(x), { lid: x.lid, must_change: x.must_change ? 1 : 0, mob_open: x.mob_open ? 1 : 0, rev: x.rev ? 1 : 0, pg: x.pg == null || x.pg === '' ? null : x.pg, mk: x.mk ? 1 : 0, u: x.u || 0 })) });
   if (p[1] === 'users' && !p[2] && m === 'POST') {
     const auto = !!b.auto, nm = str(b.nm, 40), role = ['A', 'E', 'V'].includes(b.role) ? b.role : 'E'; let lid = auto ? await nextLid(db) : str(b.lid, 30);

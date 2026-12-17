@@ -13,7 +13,7 @@ async function gApi0(m,p,body){const o={method:m,credentials:'same-origin',heade
 const gSrv=()=>!!(GS.cfg&&GS.cfg.on&&!GS.local);   // 서버를 쓰는 화면(로그인 전 포함)
 /* 3.50.0: GS.boot = 서버 확인이 끝났는지(로그인 화면이 기다림) · GS.cfgNet = 서버에 닿지 못함(꺼진 것과 구분) */
 async function gInit(){if(!/^https?:$/.test(location.protocol)){GS.boot=1;return;}
-  const r=await gApi('GET','cfg');GS.cfgNet=r.net?1:0;if(!r.ok||!r.on){GS.boot=1;return;}GS.cfg=r;window.__gsrv=gSrv();try{navSync();}catch(e){}
+  const r=await gApi('GET','cfg');GS.cfgNet=r.net?1:0;try{if(typeof sysNtcShow==='function')sysNtcShow(r.ntc);}catch(_){}if(!r.ok||!r.on){GS.boot=1;return;}GS.cfg=r;window.__gsrv=gSrv();try{navSync();}catch(e){}
   if(!r.setup){const m=await gApi('GET','me');if(m.ok&&m.me){GS.me=m.me;GS.boot=1;if(!m.me.must_change)await gStart(m.me);}}
   GS.boot=1;try{navSync();}catch(e){}gCfgInfo();if(!$('pgMsg').hidden)msgRender();msgBadge();}
 async function gStart(me){gApi('GET','saved').then(r=>{if(r.ok)GS.saved=new Set((r.msgs||[]).map(x=>x.id));});GS.me=me;GS.on=true;GS.msg='';GS.ev=0;GS.cv='';GS.photoK='';gLookApply();gCfgInfo();GS.msgs={};GS.loaded={};GS.un={};GS.rd={};MSG.c='';MSG.th='';await gSync();gLoop();if(typeof psAfterLogin==='function')setTimeout(psAfterLogin,1500);}
