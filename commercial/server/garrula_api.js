@@ -936,8 +936,28 @@ async function audList(R) {
 }
 /* 3.80.2: 사용자 부서는 조직도(depts)에 있는 부서만 — 조직도가 비어 있으면(첫 설정) 자유 입력 */
 async function deptBad(db, nm) { if (!nm) return ''; const n = await db.prepare(`SELECT COUNT(*) AS n FROM depts WHERE del=0`).first(); if (!n || !n.n) return ''; const x = await db.prepare(`SELECT 1 AS x FROM depts WHERE nm=? AND del=0`).bind(nm).first(); return x ? '' : `부서 「${nm}」는 조직도에 없습니다. 조직도의 부서를 골라 주세요.`; }
+/* 3.90.0 E8-④ 회사 전체 자료 내보내기(관리자): 표 목록 → 표마다 1,000줄씩. 로그인 · 알림 기기 · 잠금 기록 · 첨부 파일 본문 · 비밀번호 값 · IP 소금은 빼고, 급여 · 퍼듐 표는 메이커 또는 급여 전사 조회(2) 이상만 */
+const EXP_SKIP = new Set(['meta', 'sessions', 'auth_fail', 'push_subs', 'gw_blobs']), EXP_COLX = { users: ['pw_salt', 'pw_hash', 'pw_iter'] };
+const expPay = t => /^(pay_|pd_)/.test(t);
+async function adminExport(R) {
+  const db = R.db, u = R.me, q = R.url.searchParams, payOk = !!u.mk || aclAll(await aclOf(db, u, 'pay'), 2);
+  const T = ((await db.prepare(`SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' ORDER BY name`).all()).results || []).map(x => x.name).filter(t => !EXP_SKIP.has(t) && /^[a-z][a-z0-9_]*$/.test(t));
+  const t = q.get('t');
+  if (!t) { const out = []; for (const x of T) { if (expPay(x) && !payOk) { out.push({ t: x, n: 0, no: 1 }); continue; } const c = await db.prepare(`SELECT COUNT(*) AS n FROM ${x}`).first(); out.push({ t: x, n: c ? c.n : 0 }); }
+    await audit(R, 'export_list', `${out.length}개 표`); return J({ ok: true, tables: out, pay: payOk ? 1 : 0, skip: [...EXP_SKIP] }); }
+  if (!T.includes(t)) return E('내보낼 수 없는 표입니다.');
+  if (expPay(t) && !payOk) return E('급여 · 퍼듐 자료는 메이커 또는 급여 전사 조회 이상만 내보낼 수 있습니다.', 403);
+  const after = Math.max(0, parseInt(q.get('after'), 10) || 0), N = 1000;
+  const W = t === 'msgs' || t === 'reacts' || t === 'pins' ? (t === 'msgs' ? ` AND ch NOT IN (SELECT id FROM channels WHERE kind IN ('dm','priv'))` : ` AND msg NOT IN (SELECT m.id FROM msgs m JOIN channels c ON c.id=m.ch WHERE c.kind IN ('dm','priv'))`) : '';   // DM · 비공개 채널 글은 빼고(사생활)
+  const rows = (await db.prepare(`SELECT rowid AS _r, * FROM ${t} WHERE rowid > ?${W} ORDER BY rowid LIMIT ?`).bind(after, N + 1).all()).results || [];
+  const more = rows.length > N; if (more) rows.length = N; const X = EXP_COLX[t] || [];
+  const out = rows.map(r => { const o = {}; for (const k in r) if (k !== '_r' && !X.includes(k) && !(t === 'settings' && r.k === 'ipsalt')) o[k] = r[k]; return o; }).filter(o => !(t === 'settings' && Object.keys(o).length === 0));
+  if (!after) await audit(R, 'export_tbl', t);
+  return J({ ok: true, t, rows: out, more: more ? 1 : 0, next: rows.length ? rows[rows.length - 1]._r : after });
+}
 async function admin(R) {
   const db = R.db, p = R.path, m = R.m, b = R.body || {};
+  if (p[1] === 'export' && m === 'GET') return adminExport(R);
   if (p[1] === 'users' && !p[2] && m === 'GET') return J({ ok: true, users: ((await db.prepare(`SELECT * FROM users WHERE del=0 AND bot=0 ORDER BY dept, nm`).all()).results || []).map(x => Object.assign(pub(x), { lid: x.lid, must_change: x.must_change ? 1 : 0, mob_open: x.mob_open ? 1 : 0, rev: x.rev ? 1 : 0, pg: x.pg == null || x.pg === '' ? null : x.pg, mk: x.mk ? 1 : 0, u: x.u || 0 })) });
   if (p[1] === 'users' && !p[2] && m === 'POST') {
     const auto = !!b.auto, nm = str(b.nm, 40), role = ['A', 'E', 'V'].includes(b.role) ? b.role : 'E'; let lid = auto ? await nextLid(db) : str(b.lid, 30);
