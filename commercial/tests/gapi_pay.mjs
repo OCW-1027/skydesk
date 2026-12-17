@@ -253,7 +253,7 @@ ck(run(V1).n === 0 && s47 === 404 && s48 === 409 && s49 === 200 && n1(`SELECT CO
   const [, jb] = await call(PA, 'POST', 'pay/runs', { ym: '2041-11', kind: 'bon' }); await call(PA, 'POST', `pay/runs/${jb.id}/calc`, { rev: run(jb.id).rev, mul: 1 }); const [o6, oj6] = await call(PA, 'POST', `pay/runs/${jb.id}/req`, { rev: run(jb.id).rev }); sq.prepare(`UPDATE pay_runs SET st=? WHERE id=?`).run(NEN.st, NEN.id);
   const B8 = sq.prepare(`SELECT id FROM pay_runs WHERE kind='bon' AND ym='2040-08'`).get().id; await call(PA, 'POST', `pay/runs/${B8}/calc`, { rev: run(B8).rev, mul: 1 }); const [o7, oj7] = await call(PA, 'POST', `pay/runs/${B8}/req`, { rev: run(B8).rev });
   const ny = new Date(Date.now() + 9 * 3600e3).getUTCFullYear(), JN = sq.prepare(`SELECT id FROM users WHERE lid='jn1'`).get().id, NR = sq.prepare(`SELECT id FROM pay_runs WHERE kind='nen' AND year=?`).get(ny).id; await call(PA, 'POST', `pay/runs/${NR}/calc`, { rev: run(NR).rev }); put(JN, `${ny}-11`, { base: 3000000, allow: [], fam: 1 }); const [o10, oj10] = await call(PA, 'POST', `pay/runs/${NR}/req`, { rev: run(NR).rev });
-  ck(o6 === 409 && /공개/.test(oj6.err) && o7 === 409 && /年度/.test(oj7.err) && o10 === 409 && /대상자/.test(oj10.err), 'W538-06 年末調整 공개 뒤 그해 일본 賞与 확정 요청 409 · 07 같은 年度 뒤 달 賞与가 확정돼 있으면 소급 확정 409 · 10 계산 뒤 대상자(근무 국가) 바뀌면 409', [o6, oj6.err, o7, oj7.err, o10, oj10.err]); }
+  ck(o6 === 200 && o7 === 409 && /年度/.test(oj7.err) && o10 === 409 && /대상자/.test(oj10.err), '3.92.0: 年末調整 공개 뒤에도 그해 일본 賞与 확정 요청 가능(再年末調整으로 정산) · W538-07 같은 年度 뒤 달 賞与가 확정돼 있으면 소급 확정 409 · 10 계산 뒤 대상자(근무 국가) 바뀌면 409', [o6, oj6.err, o7, oj7.err, o10, oj10.err]); }
 /* 3.81.1: W538-05 정정 세액 증감 · W539-01 추가 지급 과세 상여 */
 { const [f0, fj0] = await call(PA, 'POST', 'pay/runs', { ym, kind: 'fix', note: '세액 정정' }), F2 = fj0.id;
   const [a1, aj1] = await adj(PA, F2, { uid: E1.id, it: 20000, lit: 2000, note: '원천징수 추가' }), sl = slip(F2, E1), [a2] = await adj(PA, F2, { uid: E1.id, it: 1.5, note: '원천징수 추가' }), [a3] = await adj(PA, F2, { uid: E1.id, extra: [{ nm: '수당', amt: 50000 }], it: -3000, note: '환급' }), sl3 = slip(F2, E1);
@@ -272,4 +272,18 @@ ck(run(V1).n === 0 && s47 === 404 && s48 === 409 && s49 === 200 && n1(`SELECT CO
   L.forEach(x => sq.prepare(`UPDATE pay_slips SET data=? WHERE run=? AND uid=?`).run(x.data, x.run, x.uid)); if (z1 === 200) await call(PA, 'POST', `pay/runs/${B8}/back`, { rev: run(B8).rev });
   const [z2, zj2] = await call(PA, 'POST', `pay/runs/${B8}/req`, { rev: run(B8).rev });
   ck(L.length >= 1 && !(z1 === 409 && /年度/.test(zj1.err || '')) && z2 === 409 && /年度/.test(zj2.err || ''), 'W539-11 같은 年度 뒤 달 賞与가 0엔이면 앞 달 賞与 소급 확정을 막지 않음(금액이 있으면 그대로 409)', [L.length, z1, zj1.err, z2]); }
+/* 3.92.0 再年末調整: 공개한 年末調整 뒤 정정(추가 지급) → 새 年末調整 작업은 再年末調整 · 앞서 정산한 還付를 빼고 차액만 */
+{ const RU = await mkUser('rn1', '再年調 직원', '영업기획팀'), JE = { cty: 'JP', base: 500000, allow: [] }, Y = 2043;
+  sq.prepare(`INSERT INTO pay_emp(uid, ym, data, by_uid, t) VALUES(?, '2043-01', ?, 'x', 1)`).run(RU.id, JSON.stringify(JE)); sq.prepare(`INSERT INTO hr_emp(uid, join_d, leave_d, st, u) VALUES(?, '2020-01-01', '', 'on', 1) ON CONFLICT(uid) DO UPDATE SET join_d='2020-01-01', leave_d='', st='on'`).run(RU.id);
+  sq.prepare(`INSERT INTO pay_runs(id, ym, kind, seq, st, year, n, rev, u) VALUES('rnreg', '2043-06', 'reg', 1, 'open', 2043, 1, 3, 1)`).run(); sq.prepare(`INSERT INTO pay_slips(run, uid, data, gross, net, note) VALUES('rnreg', ?, ?, 8970000, 1, '')`).run(RU.id, JSON.stringify({ emp: JE, inp: {}, res: { cur: 'JPY', taxable: 8970000, it: 156670, ins: { sum: 1386102 } } }));
+  const only = id => { sq.prepare(`DELETE FROM pay_slips WHERE run=? AND uid<>?`).run(id, RU.id); };
+  const [, a] = await call(PA, 'POST', 'pay/runs', { ym: '2043-12', kind: 'nen' }); await call(PA, 'POST', `pay/runs/${a.id}/calc`, { rev: run(a.id).rev }); only(a.id); const s1 = slip(a.id, RU); sq.prepare(`UPDATE pay_runs SET st='open' WHERE id=?`).run(a.id);
+  const [c2, cj2] = await call(PA, 'POST', 'pay/runs', { ym: '2043-12', kind: 'nen' });
+  sq.prepare(`INSERT INTO pay_runs(id, ym, kind, seq, st, year, n, rev, u) VALUES('rnfix', '2043-12', 'fix', 5, 'open', 2043, 1, 3, 1)`).run(); sq.prepare(`INSERT INTO pay_slips(run, uid, data, gross, net, note) VALUES('rnfix', ?, ?, 300000, 1, '')`).run(RU.id, JSON.stringify({ emp: JE, inp: {}, res: { cur: 'JPY', fix: 1, gross: 300000, taxable: 300000, it: 0, ins: { sum: 0 }, items: [{ k: 'extra', nm: '추가 지급', amt: 300000 }] } }));
+  const [k3] = await call(PA, 'POST', `pay/runs/${cj2.id}/calc`, { rev: run(cj2.id).rev }); only(cj2.id); const s2 = slip(cj2.id, RU), [, L] = await call(PA, 'GET', 'pay/runs');
+  const rr = (L.runs || L.rows || []).find(x => x.id === cj2.id), want = s2.res.nen.diff - (s1.res.gross - s1.res.it);
+  const [d] = await call(PA, 'POST', 'pay/runs', { ym: '2043-12', kind: 'nen' });
+  ck(s1.res.nen.diff < 0 && s1.res.it === -s1.res.nen.diff && c2 === 200 && JSON.parse(run(cj2.id).cfg).re === 1 && rr && rr.re === 1 && k3 === 200 && s2.res.nen.re === 1 && s2.res.nen.gross === 8970000 + 300000 && s2.res.nen.prev.sh === s1.res.it && s2.res.nen.prev.ref === 0 && s2.res.nen.adj === want && want < 0 && s2.res.it === -want && s2.res.gross === 0 && s2.res.net === want && d === 409,
+    '再年末調整: 공개한 年末調整이 있으면 새 작업은 再年末調整(re) · 정정 지급을 넣어 다시 계산 · 앞서 정산(추가 징수)한 금액을 빼고 차액만 추가 징수 · 진행 중이면 또 만들기 409', [s1.res.nen.diff, c2, k3, s2.res.nen, s2.res.it, s2.res.net, want, d]); }
+
 console.log(`\n== gapi_pay: ${OKN} ok / ${BAD.length} FAIL`, BAD); process.exit(BAD.length ? 1 : 0);
