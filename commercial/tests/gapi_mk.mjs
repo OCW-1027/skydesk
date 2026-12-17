@@ -95,4 +95,9 @@ ck(aud >= 8, '감사 기록: 추가 · 고치기 · 상태 · 삭제', aud);
 const [sd] = await call(MK, 'POST', 'admin/seed', {}), [, Lc] = await call(MK, 'GET', 'mk/list?kind=camp'), [, Lt] = await call(MK, 'GET', 'mk/list?kind=cont'), [, La] = await call(MK, 'GET', 'mk/list?kind=all'), dm = Lc.rows.filter(x => x.demo).length + Lt.rows.filter(x => x.demo).length, K = {}; La.rows.filter(x => x.demo).forEach(x => K[x.kind] = (K[x.kind] || 0) + 1);
 const [us] = await call(MK, 'POST', 'admin/unseed', {}), left = sq.prepare(`SELECT COUNT(*) n FROM mk_rows WHERE demo=1`).get().n, mine = sq.prepare(`SELECT COUNT(*) n FROM mk_rows WHERE demo=0 AND kind='camp'`).get().n;
 ck(sd === 200 && dm === 34 && Lc.rows.some(x => x.st === 'run') && Lt.rows.some(x => x.st === 'req') && K.bud === 8 && K.exp > 10 && K.ptn === 8 && K.pp > 50 && K.voc === 60 && K.nps === 12 && us === 200 && left === 0 && mine === 1, '시연: 가상 캠페인 14 · 콘텐츠 20 · 예산 8 · 집행 · 제휴 8 · 실적 · 고객의 소리 60 · NPS 12 → 빼기로 모두 지움(직접 만든 캠페인은 남음)', [sd, dm, K, us, left, mine]);
+/* 3.97.2 마케팅 가상 자료만 넣기 — 자료가 하나도 없을 때만, 관리(4) 이상 */
+{ const [e1] = await call(MK, 'POST', 'mk/seed', {});   /* 일반 자료(demo=0)가 남아 있으면 409 */
+  sq.prepare(`DELETE FROM mk_rows`).run();
+  const [e2] = await call(MW, 'POST', 'mk/seed', {}), [e3] = await call(MK, 'POST', 'mk/seed', {}), n3 = sq.prepare(`SELECT COUNT(*) n FROM mk_rows WHERE demo=1`).get().n, [e4] = await call(MK, 'POST', 'mk/seed', {});
+  ck(e1 === 409 && e2 === 404 && e3 === 200 && n3 > 150 && e4 === 409, '마케팅 가상 자료 넣기: 자료가 있으면 409 · 편집(3)은 불가 · 비었을 때만 넣음 · 두 번째는 409', [e1, e2, e3, n3, e4]); }
 console.log(`\n== gapi_mk: ${BAD.length ? 'FAIL ' + BAD.length : '모두 통과 ' + OKN}`, BAD); if (BAD.length) process.exit(1);

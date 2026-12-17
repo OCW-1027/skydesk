@@ -3243,3 +3243,6 @@ input.gwq[type=search]:focus{border-color:var(--accent);outline:none;box-shadow:
 .prmkv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0}.prmkv div{background:#f8fafc;border-radius:8px;padding:6px 8px}.prmkv span{display:block;font-size:12px;color:#64748b}.prmkv b{font-size:15px}
 @media (max-width:900px){.prmcols{grid-template-columns:minmax(0,1fr)}}
 .prmgo{cursor:pointer}.prmgo:hover{border-color:#93c5fd}.prmhb3 li{grid-template-columns:minmax(0,150px) 1fr 40px}.prmhb3 i{background:#60a5fa}.prmhb3 span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 3.97.2 홍보 · 마케팅 자료가 없을 때 가상 자료 넣기 안내 */
+.prmseed{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 16px;margin:0 0 14px;border:1px solid #c9d8f2;background:#f4f8ff;border-radius:10px}.prmseed>div{display:flex;flex-direction:column;gap:4px;min-width:0}.prmseed span{color:#4a5670;font-size:13px;line-height:1.5}.prmseed .btn{white-space:nowrap;flex:none}@media(max-width:600px){.prmseed{flex-direction:column;align-items:stretch}}

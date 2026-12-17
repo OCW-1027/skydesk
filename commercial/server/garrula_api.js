@@ -3434,6 +3434,7 @@ const PDR = (() => {
   /* 3.94.0 기타 승무 수당(한국 · 일본) — 근무표에서 건수만 세고, 급여 때 그 사람 근무 국가(KR · JP) 표의 단가를 씀. 단가는 [운항, 객실]. 기본 단가는 가상 예시(회사가 정함)
      law: 법정 야간 가산 — 한국 근로기준법 제56조 22 ~ 06시 · 일본 労働基準法 第37条 深夜 22 ~ 05시(근무 시간 기준) / abr: 한국 국외근로 비과세(국외 항행 항공기 월 100만원) — ratio(국제선 블록 비율) · full · off */
   const OTH0 = { on: 0, law: 1, abr: 'ratio', erl: 6, KR: { cur: 'KRW', asb: [30000, 20000], hsb: [15000, 10000], dh: [20000, 15000], ngt: [20000, 15000], erl: [10000, 10000], trn: [30000, 20000] }, JP: { cur: 'JPY', asb: [3000, 2000], hsb: [1500, 1000], dh: [2000, 1500], ngt: [2000, 1500], erl: [1000, 1000], trn: [3000, 2000] } };
+  const KR_AP = new Set(['ICN', 'GMP', 'CJU', 'PUS', 'TAE', 'CJJ', 'KWJ', 'RSU', 'USN', 'MWX', 'YNY', 'KPO', 'HIN', 'WJU', 'KUV', 'UJN']);   /* W540-01 한국 공항(국외근로 판정 — 체재비용 기지 집합과 따로) */
   const OTK = ['asb', 'hsb', 'dh', 'ngt', 'erl', 'trn'], OTN = { KR: { asb: '공항대기수당', hsb: '자택대기수당', dh: '편승수당', ngt: '야간비행수당', erl: '조기출근수당', trn: '교육훈련수당' }, JP: { asb: '空港スタンバイ手当', hsb: '自宅スタンバイ手当', dh: '便乗手当', ngt: '深夜乗務手当', erl: '早朝出勤手当', trn: '訓練手当' } };
   const DEFAULT = { how: 'hour', basis: 'stay', on: 30, off: 60, minH: 4, qtI: 0, qtD: 0, dom: 'rate', dh: 'same', bk: 1, meal: [20, 35, 45], mealT: [[6, 9], [11, 14], [17, 21]], tiers: [[6, 0], [12, 50], [24, 100]], ntKR: 0, ntJP: 0, ref: '', fxd: 'end', land: { on: 0, cur: 'KRW', CAP: 0, FO: 0, PUR: 0, CC: 0, nt: 0 }, oth: OTH0 };
   const RANK = { CAP: '기장', FO: '부기장', PUR: '사무장', CC: '승무원' };
@@ -3492,14 +3493,15 @@ const PDR = (() => {
     /* 3.94.0 기타 승무 수당 건수(근무 시작이 이 달인 근무) — 시각은 실적 우선, 기지 시각(회사 시간대) */
     let oth = null; { const W = new Set(['flt', 'dh', 'gnd', 'trn', 'asb']), off = tzC * 3600e3, D = 864e5, H = 3600e3, ov = (a, b, s, e) => Math.max(0, Math.min(b, e) - Math.max(a, s));
       const nm = (a, b, h2) => { if (!(b > a)) return 0; let d = Math.floor((a + off) / D) * D - off - D, m = 0; for (; d < b; d += D) m += ov(a, b, d + 22 * H, d + (24 + h2) * H); return Math.round(m / 6e4); };   /* 밤 22시 ~ 다음 날 h2시와 겹친 분 */
-      const hh = t => ((t + off) % D + D) % D / H, isD = (x, day) => base.has(x) || !!(rateOf(o.rates, x, day) || {}).dom;
-      const c = { asb: 0, hsb: 0, dh: 0, ngt: 0, ngtJ: 0, erl: 0, trn: 0, nmK: 0, nmJ: 0, bI: 0, bT: 0, r: role };
-      for (const d of duties || []) { const s = d.as || d.s, e = d.ae || d.e; if (!(d.s >= o.m0 && d.s < o.m1)) continue;
+      const hh = t => ((t + off) % D + D) % D / H, isD = x => KR_AP.has(x);   /* W540-01: 한국 공항 목록으로만 판정(요율 없음 · 왕복 출발 공항 = 기지 추가와 무관) */
+      const c = { asb: 0, hsb: 0, dh: 0, ngt: 0, ngtJ: 0, erl: 0, trn: 0, nmK: 0, nmJ: 0, bI: 0, bT: 0, dhI: 0, ngtI: 0, r: role }, TD = new Set();   /* W540-04 교육 날짜는 달 전체에서 한 번 */
+      for (const d of duties || []) { const s = d.as || d.s, e = d.ae || d.e; if (!(s >= o.m0 && s < o.m1)) continue;   /* W540-20 실적 출근 시각으로 달 귀속 */
         if (d.kind === 'asb') c.asb++; else if (d.kind === 'hsb') c.hsb++;
-        if (d.kind === 'trn') { const Y = new Set(); for (let x = s; x < e; x += D) Y.add(ymd(x, tzC)); Y.add(ymd(Math.max(s, e - 1), tzC)); c.trn += Y.size; }
+        if (d.kind === 'trn') { for (let x = s; x < e; x += D) TD.add(ymd(x, tzC)); TD.add(ymd(Math.max(s, e - 1), tzC)); }
         if (W.has(d.kind)) { if (hh(s) < (C.oth.erl || 0)) c.erl++; c.nmK += nm(s, e, 6); c.nmJ += nm(s, e, 5); }
-        for (const l of d.legs || []) { if (!l || !l.from || !l.to) continue; const a = l.adep && l.aarr ? l.adep : l.dep, b = l.adep && l.aarr ? l.aarr : l.arr; if (l.dh || d.kind === 'dh') { c.dh++; continue; } if (!(b > a)) continue;
-          if (nm(a, b, 6)) c.ngt++; if (nm(a, b, 5)) c.ngtJ++; c.bT += b - a; const day = ymd(a, tzC); if (!isD(l.from, day) || !isD(l.to, day)) c.bI += b - a; } }
+        for (const l of d.legs || []) { if (!l || !l.from || !l.to) continue; const a = l.adep && l.aarr ? l.adep : l.dep, b = l.adep && l.aarr ? l.aarr : l.arr; const day = ymd(a || s, tzC), intl = !isD(l.from, day) || !isD(l.to, day); if (l.dh || d.kind === 'dh') { c.dh++; if (intl) c.dhI++; continue; } if (!(b > a)) continue;
+          if (nm(a, b, 6)) { c.ngt++; if (intl) c.ngtI++; } if (nm(a, b, 5)) c.ngtJ++; c.bT += b - a; if (intl) c.bI += b - a; } }
+      c.trn = TD.size;
       if (OTK.some(k => c[k]) || c.ngtJ || c.nmK || c.nmJ || c.bI) oth = c; }
     return { rows, tot, warn, land, oth };
   }
@@ -3507,7 +3509,9 @@ const PDR = (() => {
   function othPay(cnt, T, cty) { const c = cnt || {}, O = Object.assign({}, OTH0, T || {}), J = cty === 'JP', tb = Object.assign({}, OTH0[J ? 'JP' : 'KR'], (T || {})[J ? 'JP' : 'KR'] || {}), ix = c.r === 'fc' ? 0 : 1, items = [];
     if (O.on) for (const k of OTK) { const n = k === 'ngt' && J ? c.ngtJ || 0 : c[k] || 0, u = +((tb[k] || [])[ix]) || 0; if (n && u) items.push({ k, nm: OTN[J ? 'JP' : 'KR'][k], n, unit: u, amt: rc(tb.cur, n * u) }); }
     const nightMin = O.law ? (J ? c.nmJ : c.nmK) || 0 : 0, abrR = !J && O.abr !== 'off' && c.bI > 0 ? (O.abr === 'full' ? 1 : Math.min(1, c.bI / (c.bT || c.bI))) : 0;
-    return { cur: tb.cur, items, nightMin, abrR: Math.round(abrR * 1e4) / 1e4 }; }
+    /* W540-03: 대기 · 조기 출근 · 교육은 국내 근무 수당(국외근로 비과세 대상 아님), 편승 · 야간 비행은 국외 구간 몫만 국외근로로 직접 귀속 */
+    const ix2 = c.r === 'fc' ? 0 : 1, abrAdd = !J && O.abr !== 'off' && O.on ? rc(tb.cur, (c.dhI || 0) * (+((tb.dh || [])[ix2]) || 0) + (c.ngtI || 0) * (+((tb.ngt || [])[ix2]) || 0)) : 0;
+    return { cur: tb.cur, items, nightMin, abrR: Math.round(abrR * 1e4) / 1e4, abrAdd }; }
   /* 요율 줄 검사(저장 전) → 오류 글 | '' */
   function rateErr(r) { if (!r || typeof r !== 'object') return '요율 줄이 올바르지 않습니다.'; if (!String(r.nm || '').trim()) return '도시 이름을 입력해 주세요.'; const I = String(r.iata || '').split(',').map(x => x.trim().toUpperCase()).filter(Boolean); if (!I.length || I.some(x => !/^[A-Z]{3}$/.test(x))) return `「${r.nm}」 공항 코드는 영문 3자리로 입력해 주세요(여러 개는 쉼표).`;
     if (!/^[A-Z]{3}$/.test(String(r.cur || ''))) return `「${r.nm}」 통화는 영문 3자리(USD 등)로 입력해 주세요.`; for (const k of ['fc', 'cc']) { const v = r[k]; if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 1e6) return `「${r.nm}」 시간당 금액은 0 이상 숫자로 입력해 주세요(현지 통화 가능).`; }
@@ -3525,6 +3529,7 @@ const PDR = (() => {
 //       가산수당 = 근로기준법 제56조(연장 · 야간 50%, 휴일 8시간 이내 50% · 초과 100%).
 // 요율 · 한도 · 수당 규칙은 모두 설정값. 실제 지급 전 세무 · 노무 담당 확인이 필요한 계산 도구이며 신고 · 납부를 대신하지 않음.
 const PAYR = (() => {
+  const ABROAD_MAX = 1000000;   /* W540-02 소득세법 시행령 제16조 — 국외 등을 항행하는 항공기 승무원 월 100만원(선박 · 해외 건설현장의 500만원 한도는 해당 없음) */
   const fl10 = x => Math.floor((x + 1e-6) / 10) * 10, MAN = 10000;
   const INS = {
     2026: { np: { rate: 0.0475, lo: 410000, hi: 6590000 }, hi: { rate: 0.03595 }, ltc: { ofHi: 0.1314 }, ei: { rate: 0.009, er: 0.0115 }, note: '2026년 요율' },
@@ -3601,11 +3606,11 @@ const PAYR = (() => {
     add('hol', '휴일근로수당', hourly * (W.hol * (inp.holH || 0) + W.holOver * (inp.holOverH || 0)));
     const fr = emp.fltRate == null ? cfg.flight.rate : emp.fltRate, fg = emp.fltGuar == null ? cfg.flight.guar : emp.fltGuar;
     if (fr && (inp.fltH != null || fg)) add('flt', '비행수당', fr * Math.max(inp.fltH || 0, fg * ratio));
-    for (const x of inp.extra || []) add('extra', x.nm, x.amt, x.nontax);
+    for (const x of inp.extra || []) add(x.k === 'oth' ? 'oth' : 'extra', x.nm, x.amt, x.nontax);
     const gross = items.reduce((s, i) => s + i.amt, 0), by = {}; let nontax = 0;
     for (const i of items) if (i.nontax === true) nontax += i.amt; else if (i.nontax) by[i.nontax] = (by[i.nontax] || 0) + i.amt;
-    if (inp.abrR > 0) { const b0 = items.filter(i => !i.nontax).reduce((s, i) => s + i.amt, 0); by.abroad = (by.abroad || 0) + Math.round(b0 * Math.min(1, inp.abrR)); }   // 3.94.0 국외 항행분(국제선 블록 비율) — 국외근로 비과세 한도 안에서
-    for (const k of Object.keys(by)) nontax += Math.min(by[k], N[k] == null ? 0 : N[k]);   // 한도를 넘는 부분은 과세
+    if (inp.abrR > 0 || inp.abrAdd > 0) { const b0 = items.filter(i => !i.nontax && i.k !== 'oth').reduce((s, i) => s + i.amt, 0); by.abroad = (by.abroad || 0) + Math.round(b0 * Math.min(1, inp.abrR || 0)) + Math.round(inp.abrAdd || 0); }   // 3.94.0 · W540-03 공통 급여 × 국제선 블록 비율 + 국외 구간에 직접 귀속되는 승무수당(국내 근무 수당 k='oth'는 제외)
+    for (const k of Object.keys(by)) nontax += Math.min(by[k], N[k] == null ? 0 : k === 'abroad' ? Math.min(N[k], ABROAD_MAX) : N[k]);   // W540-02 국외근로 비과세는 법정 한도(월 100만원)를 넘게 설정해도 100만원까지   // 한도를 넘는 부분은 과세
     const taxable = gross - nontax, ins = insurance(taxable, cfg.ins, emp), it = incomeTax(taxable, emp.fam || 1, emp.kids || 0, emp.pct || 100, cfg), lit = fl10(it * cfg.tax.local);
     const other = (inp.ded || []).reduce((s, d) => s + won(d.amt), 0), dedSum = ins.sum + it + lit + other;
     return { items, gross, nontax, taxable, ins, it, lit, other, dedSum, net: gross - dedSum, hourly: Math.round(hourly) };
@@ -3801,6 +3806,7 @@ function payCfgJOk(o) { if (!o || typeof o !== 'object' || Array.isArray(o) || J
 function payCfgOk(o) {
   if (!o || typeof o !== 'object' || Array.isArray(o) || JSON.stringify(o).length > 2000 || Object.keys(o).some(k => !['wage', 'nontax', 'flight'].includes(k))) return false;
   for (const k of Object.keys(o)) { const v = o[k]; if (!v || typeof v !== 'object' || Array.isArray(v) || Object.keys(v).some(x => PAYR.DEFAULT[k][x] === undefined) || Object.values(v).some(x => typeof x !== 'number' || !Number.isFinite(x) || x < 0 || x > 1e8)) return false; }
+  if (o.nontax && o.nontax.abroad != null && o.nontax.abroad > 1000000) return false;   // W540-02 국외근로 비과세(항공기 승무원) 법정 한도 월 100만원
   { const W = Object.assign({}, PAYR.DEFAULT.wage, o.wage || {}); if (W.ot < 1.5 || W.night < 0.5 || W.hol < 1.5 || W.holOver < 2 || W.monthH < 1 || W.monthH > 300) return false; }   // 3.65.0: 근로기준법 제56조 최소 가산율 아래로는 저장 안 함
   try { const r = PAYR.calc({ base: 3000000, fam: 1 }, { otH: 10 }, PAYR.config(o)); return Number.isFinite(r.net) && r.net > 0 && r.net <= r.gross; } catch (e) { return false; }
 }
@@ -3811,7 +3817,7 @@ function payOne(emp, W, H, ym, cfg, adj, cfgJ, pd) {
   const inp = { otH: (w.ot || 0) / 60, nightH: (w.night || 0) / 60, holH: (w.hol || 0) / 60, fltH: (w.ft || 0) / 3600e3, extra: (adj && adj.extra) || [], ded: (adj && adj.ded) || [] }; if (days < md) { inp.days = days; inp.monthDays = md; }
   if (pd && (pd.amt || pd.la || pd.neg || pd.adv || pd.ot)) inp.pd = Object.assign({ amt: pd.amt || 0, nt: pd.nt ? 1 : 0, src: pd.src || '' }, pd.la ? { la: { amt: pd.la.amt, n: pd.la.n, nt: pd.la.nt ? 1 : 0 } } : {}, pd.neg ? { neg: pd.neg } : {}, pd.adv ? { adv: pd.adv } : {}, pd.ot ? { ot: pd.ot } : {});   // 3.68.0 퍼듐: 명세 편집 줄(extra)과 따로 보관, 계산 때만 지급 항목에 넣음
   const JPn = emp && emp.cty === 'JP', ci = inp.pd ? Object.assign({}, inp, { extra: (inp.extra || []).concat(inp.pd.amt ? [{ nm: JPn ? '滞在費(パーディアム)' : '해외 체재비', amt: inp.pd.amt, nontax: inp.pd.nt ? true : undefined }] : [], inp.pd.la ? [{ nm: JPn ? '離着陸手当' : '이착륙 수당', amt: inp.pd.la.amt, nontax: inp.pd.la.nt ? true : undefined }] : []), ded: (inp.ded || []).concat(inp.pd.neg ? [{ nm: JPn ? 'パーディアム差額控除' : '퍼듐 차액 공제', amt: inp.pd.neg }] : [], inp.pd.adv ? [{ nm: JPn ? 'パーディアム前払控除' : '퍼듐 선지급 공제', amt: inp.pd.adv }] : []) }) : inp;
-  const OP = inp.pd && inp.pd.ot ? PDR.othPay(inp.pd.ot.c, inp.pd.ot.t, JPn ? 'JP' : 'KR') : null, c2 = OP ? Object.assign({}, ci, { extra: (ci.extra || []).concat(OP.items.map(x => ({ nm: x.nm, amt: x.amt }))), nightH: Math.max(ci.nightH || 0, OP.nightMin / 60) }, OP.abrR ? { abrR: OP.abrR } : {}) : ci;   // 3.94.0 기타 승무 수당(과세) · 법정 야간 가산(근무 시간, 근태 입력과 큰 쪽) · 한국 국외근로 비과세 비율
+  const OP = inp.pd && inp.pd.ot ? PDR.othPay(inp.pd.ot.c, inp.pd.ot.t, JPn ? 'JP' : 'KR') : null, c2 = OP ? Object.assign({}, ci, { extra: (ci.extra || []).concat(OP.items.map(x => ({ k: 'oth', nm: x.nm, amt: x.amt }))), nightH: Math.max(ci.nightH || 0, OP.nightMin / 60) }, OP.abrR ? { abrR: OP.abrR } : {}, OP.abrAdd ? { abrAdd: OP.abrAdd } : {}) : ci;   // W540-03 승무수당은 k=oth(공통 급여 비율에서 제외)   // 3.94.0 기타 승무 수당(과세) · 법정 야간 가산(근무 시간, 근태 입력과 큰 쪽) · 한국 국외근로 비과세 비율
   return { inp, res: emp && emp.cty === 'JP' ? PAYJ.calc(emp, c2, cfgJ || PAYJ.DEFAULT, ym) : PAYR.calc(emp, c2, cfg) };   // 3.66.0 근무 국가가 일본이면 일본 계산(엔)
 }
 /* 3.75.0 年末調整 申告(사람 · 해) 검사 — 정해진 칸만, 금액은 0 ~ 10억 정수, 인원은 0 ~ 20 */
@@ -3994,7 +4000,7 @@ async function payApi(R) {
   if (p[1] === 'cfg' && m === 'GET') { if (!seeAll && !mk) return NF(); const y = /^\d{4}$/.test(q.get('y') || '') ? +q.get('y') : new Date(t + 9 * 3600e3).getUTCFullYear(), C = await payCfg(db, y); const ymJ = new Date(t + 9 * 3600e3).toISOString().slice(0, 7), RJ = PAYJ.rates(y === new Date(t + 9 * 3600e3).getUTCFullYear() ? ymJ : y + '-04'); return J({ ok: true, set: C.over, year: y, basis: C.cfg.basis, ins: C.cfg.ins, wage: C.cfg.wage, nontax: C.cfg.nontax, flight: C.cfg.flight, jp: { set: C.overJ, health: C.cfgJ.health, rates: RJ, wage: C.cfgJ.wage, nontax: C.cfgJ.nontax, basis: C.cfgJ.basis }, can: { set: boss ? 1 : 0 } }); }
   if (p[1] === 'cfg' && m === 'POST') { if (!boss) return NF();
     const oj = b.jp === undefined ? undefined : (b.jp == null ? {} : b.jp), o = b.set === undefined && b.jp !== undefined ? undefined : (b.set == null ? {} : b.set);   // W527-09: 둘 다 먼저 검사한 뒤 한 묶음으로 저장
-    if (oj !== undefined && !payCfgJOk(oj)) return E('일본 급여 설정 값이 올바르지 않습니다(割増率은 法定 최소 이상).'); if (o !== undefined && !payCfgOk(o)) return E('설정 값이 올바르지 않습니다.');
+    if (oj !== undefined && !payCfgJOk(oj)) return E('일본 급여 설정 값이 올바르지 않습니다(割増率은 法定 최소 이상).'); if (o !== undefined && !payCfgOk(o)) return E('설정 값이 올바르지 않습니다(연장 · 야간 · 휴일 가산율은 법정 최소 이상, 국외근로 비과세 한도는 월 100만원 이하).');
     const st = [], vj = oj !== undefined ? JSON.stringify(oj) : '', v = o !== undefined ? JSON.stringify(o) : ''; if (oj !== undefined) st.push(db.prepare(`INSERT INTO settings(k, v, u) VALUES('pay_cfg_jp', ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, u=excluded.u`).bind(vj, t)); if (o !== undefined) st.push(db.prepare(`INSERT INTO settings(k, v, u) VALUES('pay_cfg', ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, u=excluded.u`).bind(v, t));
     await db.batch(st.concat([bump(db)])); if (oj !== undefined) await audit(R, 'pay_cfg_jp', vj); if (o !== undefined) await audit(R, 'pay_cfg', v); return J({ ok: true }); }
   /* ── 급여 기준 ── */
@@ -4816,6 +4822,10 @@ async function mkApi(R) {
   if (p[1] === 'list' && m === 'GET') { const kind = R.url.searchParams.get('kind'); if (kind !== 'all' && !MK_KIND[kind]) return E('종류가 올바르지 않습니다.'); const rows = (kind === 'all' ? await db.prepare(`SELECT * FROM mk_rows ORDER BY d0 DESC, t DESC LIMIT 5000`).all() : await db.prepare(`SELECT * FROM mk_rows WHERE kind=? ORDER BY d0 DESC, t DESC LIMIT 1000`).bind(kind).all()).results || [];   // 3.96.0 all = 모든 종류 한 번에
     const N = new Map(); const ids = [...new Set(rows.flatMap(x => [x.by_uid, x.ok_by]).filter(Boolean))]; for (let i = 0; i < ids.length; i += 90) { const part = ids.slice(i, i + 90); ((await db.prepare(`SELECT id, nm FROM users WHERE id IN (${part.map(() => '?').join(',')})`).bind(...part).all()).results || []).forEach(x => N.set(x.id, x.nm)); }
     return J({ ok: true, lv, me: u.id, rows: rows.map(x => Object.assign(out(x), { byNm: N.get(x.by_uid) || '', okNm: N.get(x.ok_by) || '' })) }); }
+  if (p[1] === 'seed' && m === 'POST') { if (!(lv >= 4 || u.mk)) return NF();   /* 3.97.2 마케팅 가상 자료만 넣기 — 마케팅 자료가 하나도 없을 때만(실제 자료와 섞이지 않게) */
+    const n = await db.prepare(`SELECT COUNT(*) n FROM mk_rows`).first(); if (n && n.n > 0) return E('이미 마케팅 자료가 있어 가상 자료를 넣지 않았습니다.', 409);
+    const D = ((await db.prepare(`SELECT id FROM users WHERE id IN ('b_P108','b_P110','b_P111','b_P109')`).all()).results || []).map(x => x.id), U = ['b_P108', 'b_P110', 'b_P111', 'b_P109'].filter(x => D.includes(x));
+    await mkSeed(db, U.length ? U : [u.id]); await audit(R, 'mk_seed', ''); return J({ ok: true }); }
   if (p[1] === 'px' && m === 'GET') { const q = R.url.searchParams, a = str(q.get('from'), 10), z = str(q.get('to'), 10); if (!dOk(a) || !dOk(z) || z < a || (Date.parse(z) - Date.parse(a)) > 400 * 864e5) return E('기간이 올바르지 않습니다(최대 400일).');
     const c = await db.prepare(`SELECT v FROM settings WHERE k='mk_px'`).first(), C = c ? jp(c.v, {}) : {}; const rows = C.key ? (await db.prepare(`SELECT d, p, src, med, camp, pv, ses, cv, amt FROM mk_px WHERE k=? AND d>=? AND d<=? LIMIT 50000`).bind(C.key, a, z).all()).results || [] : [];
     return J({ ok: true, on: C.key ? 1 : 0, rows }); }

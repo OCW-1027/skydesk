@@ -5,6 +5,7 @@
 //       가산수당 = 근로기준법 제56조(연장 · 야간 50%, 휴일 8시간 이내 50% · 초과 100%).
 // 요율 · 한도 · 수당 규칙은 모두 설정값. 실제 지급 전 세무 · 노무 담당 확인이 필요한 계산 도구이며 신고 · 납부를 대신하지 않음.
 const PAYR = (() => {
+  const ABROAD_MAX = 1000000;   /* W540-02 소득세법 시행령 제16조 — 국외 등을 항행하는 항공기 승무원 월 100만원(선박 · 해외 건설현장의 500만원 한도는 해당 없음) */
   const fl10 = x => Math.floor((x + 1e-6) / 10) * 10, MAN = 10000;
   const INS = {
     2026: { np: { rate: 0.0475, lo: 410000, hi: 6590000 }, hi: { rate: 0.03595 }, ltc: { ofHi: 0.1314 }, ei: { rate: 0.009, er: 0.0115 }, note: '2026년 요율' },
@@ -81,11 +82,11 @@ const PAYR = (() => {
     add('hol', '휴일근로수당', hourly * (W.hol * (inp.holH || 0) + W.holOver * (inp.holOverH || 0)));
     const fr = emp.fltRate == null ? cfg.flight.rate : emp.fltRate, fg = emp.fltGuar == null ? cfg.flight.guar : emp.fltGuar;
     if (fr && (inp.fltH != null || fg)) add('flt', '비행수당', fr * Math.max(inp.fltH || 0, fg * ratio));
-    for (const x of inp.extra || []) add('extra', x.nm, x.amt, x.nontax);
+    for (const x of inp.extra || []) add(x.k === 'oth' ? 'oth' : 'extra', x.nm, x.amt, x.nontax);
     const gross = items.reduce((s, i) => s + i.amt, 0), by = {}; let nontax = 0;
     for (const i of items) if (i.nontax === true) nontax += i.amt; else if (i.nontax) by[i.nontax] = (by[i.nontax] || 0) + i.amt;
-    if (inp.abrR > 0) { const b0 = items.filter(i => !i.nontax).reduce((s, i) => s + i.amt, 0); by.abroad = (by.abroad || 0) + Math.round(b0 * Math.min(1, inp.abrR)); }   // 3.94.0 국외 항행분(국제선 블록 비율) — 국외근로 비과세 한도 안에서
-    for (const k of Object.keys(by)) nontax += Math.min(by[k], N[k] == null ? 0 : N[k]);   // 한도를 넘는 부분은 과세
+    if (inp.abrR > 0 || inp.abrAdd > 0) { const b0 = items.filter(i => !i.nontax && i.k !== 'oth').reduce((s, i) => s + i.amt, 0); by.abroad = (by.abroad || 0) + Math.round(b0 * Math.min(1, inp.abrR || 0)) + Math.round(inp.abrAdd || 0); }   // 3.94.0 · W540-03 공통 급여 × 국제선 블록 비율 + 국외 구간에 직접 귀속되는 승무수당(국내 근무 수당 k='oth'는 제외)
+    for (const k of Object.keys(by)) nontax += Math.min(by[k], N[k] == null ? 0 : k === 'abroad' ? Math.min(N[k], ABROAD_MAX) : N[k]);   // W540-02 국외근로 비과세는 법정 한도(월 100만원)를 넘게 설정해도 100만원까지   // 한도를 넘는 부분은 과세
     const taxable = gross - nontax, ins = insurance(taxable, cfg.ins, emp), it = incomeTax(taxable, emp.fam || 1, emp.kids || 0, emp.pct || 100, cfg), lit = fl10(it * cfg.tax.local);
     const other = (inp.ded || []).reduce((s, d) => s + won(d.amt), 0), dedSum = ins.sum + it + lit + other;
     return { items, gross, nontax, taxable, ins, it, lit, other, dedSum, net: gross - dedSum, hourly: Math.round(hourly) };
