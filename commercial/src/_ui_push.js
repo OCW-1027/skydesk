@@ -54,7 +54,9 @@ document.addEventListener('change',async e=>{const c=e.target;if(!c.closest||!c.
 /* 알림을 눌러 연 주소(?ch= · ?g=apv) 또는 열린 창으로 온 알림 → Garrula의 그 대화 · 결재함 */
 function psGoto(ch,k){if(typeof go!=='function')return;go('msg');setTimeout(()=>{try{if(k==='apv'){MSG.view='apv';}else if(ch){MSG.view='';MSG.c=ch;MSG.th='';MSG.mob='chat';}msgRender();}catch(_){}},300);}
 if(psSup()){navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.sdpush===1)psGoto(d.ch,d.k);else if(d.sdpush==='resub')psRefresh();});}
-function psBoot(){try{const q=new URLSearchParams(location.search),ch=q.get('ch'),g=q.get('g');if(ch||g==='apv'){history.replaceState(null,'',location.pathname);const t0=Date.now(),w=()=>{if(typeof GS!=='undefined'&&GS.on)psGoto(ch,g);else if(Date.now()-t0<20e3)setTimeout(w,500);};w();}}catch(_){}
+function psBoot(){try{caches.open('sd-app').then(c=>c.put('/__sd_app',new Response(window.SD_APP==='g'?'g':'w'))).catch(()=>{});}catch(_){}   // 3.87.0: 알림을 눌렀을 때 열 화면(마지막에 쓴 쪽 — Garrula 앱 · SkyDesk)
+  try{const q=new URLSearchParams(location.search),op=q.get('op'),oid=q.get('id');if(op&&oid&&!window.SD_APP){history.replaceState(null,'',location.pathname);const t0=Date.now(),w=()=>{if(typeof GS!=='undefined'&&GS.on&&typeof AUTH!=='undefined'&&AUTH.ok)msgOpenTo(op,oid);else if(Date.now()-t0<30e3)setTimeout(w,500);};setTimeout(w,800);}}catch(_){}   // Garrula 앱 카드의 「계약 열기」 등 → SkyDesk 그 화면
+  try{const q=new URLSearchParams(location.search),ch=q.get('ch'),g=q.get('g');if(ch||g==='apv'){history.replaceState(null,'',location.pathname);const t0=Date.now(),w=()=>{if(typeof GS!=='undefined'&&GS.on)psGoto(ch,g);else if(Date.now()-t0<20e3)setTimeout(w,500);};w();}}catch(_){}
   const t0=Date.now(),w2=()=>{if(typeof GS!=='undefined'&&GS.on)psRefresh();else if(Date.now()-t0<60e3)setTimeout(w2,2000);};setTimeout(w2,3000);}
 /* 화면이 가려지면 「보고 있는 중」을 바로 내림(알림이 가게) */
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&typeof GS!=='undefined'&&GS.on){try{fetch('/api/g/me/away',{method:'POST',credentials:'include',keepalive:true,headers:{'X-G':'1','Content-Type':'application/json'},body:'{}'});}catch(_){}}});

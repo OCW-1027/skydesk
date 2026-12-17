@@ -3152,3 +3152,6 @@ input.gwq[type=search]:focus{border-color:var(--accent);outline:none;box-shadow:
 
 #psNudge{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(440px,calc(100vw - 24px));background:#fff;border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 6px 24px rgba(15,39,68,.18);padding:14px 16px;z-index:9000;font-size:13.5px;line-height:1.55;color:#1e293b}
 #psNudge p{margin:0 0 10px}#psNudge .psnb{display:flex;gap:8px;justify-content:flex-end}#psNudge .btn{white-space:nowrap}
+/* 3.87.0 D6 4-2: Garrula 단독 앱 — SkyDesk 업무 메뉴 · 팀 공유 · 새 창 단추 숨김 */
+.app-g #popBtn,.app-g #tabSt,.app-g #grps button:not([data-g="msg"]):not([data-g="wk"]){display:none!important}
+.app-g .brand b{color:#fff}

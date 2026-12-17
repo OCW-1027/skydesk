@@ -18,7 +18,7 @@ function zoneOff(z,min){
 /* 무거운 내장 자료는 필요할 때 받음(웹판: assets/*.js, 파일 하나판: 이미 들어 있음) */
 const _lz={};
 function needJs(name,ok){if(ok())return Promise.resolve();if(_lz[name])return _lz[name];
-  return _lz[name]=new Promise((res,rej)=>{const s=document.createElement('script');s.src='assets/'+name+'.js?v='+(window.SD_BUILD||'');s.onload=()=>ok()?res():rej(new Error(name+' 자료가 비어 있습니다'));s.onerror=()=>{delete _lz[name];rej(new Error(name+' 자료를 받지 못했습니다. 인터넷 연결을 확인하세요.'));};document.head.appendChild(s);});}
+  return _lz[name]=new Promise((res,rej)=>{const s=document.createElement('script');s.src='/assets/'+name+'.js?v='+(window.SD_BUILD||'');s.onload=()=>ok()?res():rej(new Error(name+' 자료가 비어 있습니다'));s.onerror=()=>{delete _lz[name];rej(new Error(name+' 자료를 받지 못했습니다. 인터넷 연결을 확인하세요.'));};document.head.appendChild(s);});}
 function l2u(z,dn,m){const g=dn*1440+m;let u=g-zoneOff(z,g);u=g-zoneOff(z,u);return u;}
 function hm(min,off){const x=((min+off)%1440+1440)%1440;return pad(Math.floor(x/60))+pad(x%60);}
 function dtx(min,off){const d=new Date((min+off)*60000);return pad(d.getUTCDate())+MON[d.getUTCMonth()]+' '+hm(min,off);}
@@ -409,7 +409,8 @@ const PGN={todo:'홈',msg:'Garrula(업무 연락)',dash:'영업 대시보드',en
 const AUTH={ok:false,test:false};   // 로그인 상태(화면 안에서만 유지)
 // 모든 권한 해제: 계정이 없으면 기본으로 켜짐(시연 · 혼자 쓰기), 계정이 생기면 관리자가 직접 켠 경우(1)만
 const openAll=()=>!!DB.ui&&(DB.ui.openAll===1||(DB.ui.openAll!==0&&!(DB.adm&&DB.adm.on&&Object.values(DB.adm.users||{}).some(x=>!x.del))));
-function canPage(k){if(k==='msg'&&DB.cfg&&DB.cfg.msgHide)return false;
+function canPage(k){if(typeof window!=='undefined'&&window.SD_APP==='g')return ['msg','wk','og'].includes(k);   // 3.87.0 D6 4-2: Garrula 단독 앱 — 메신저 · 결재 · 조직도만
+  if(k==='msg'&&DB.cfg&&DB.cfg.msgHide)return false;
   if(k==='pay')return typeof window!=='undefined'&&!!window.__gsrv&&((typeof GS!=='undefined'&&GS.me&&GS.me.mk)||(window.__payLv||0)>=2||(window.__attLv||0)>=4);   // 3.46.2 급여 작업 · 근태 마감
   if(k==='hrm')return typeof window!=='undefined'&&!!window.__gsrv&&((typeof GS!=='undefined'&&GS.me&&GS.me.mk)||(window.__hrLv||0)>=2);   // 3.46.1 인사 관리: 인사 권한 2(조회) 이상
   if(k==='crw')return typeof window!=='undefined'&&!!window.__gsrv&&((typeof GS!=='undefined'&&GS.me&&GS.me.mk)||(window.__crewLv||0)>=2||['fc','cc'].includes(window.__job||''));   // 3.47.0 승무원 스케줄: 승무원 본인 · 스케줄 담당(crew 2 이상)

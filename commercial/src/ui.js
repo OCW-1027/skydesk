@@ -68,12 +68,13 @@ if(POP){try{const LS=window.localStorage,P=Storage.prototype,sI=P.setItem,gI=P.g
   P.removeItem=function(k){if(this===LS&&!LSDBK.has(String(k))){k=String(k);O.ov.delete(k);O.gone.add(k);return;}return rI.call(this,k);};
   P.clear=function(){if(this===LS)return;return cl.call(this);};}catch(e){}}
 const POPRO=()=>POP&&storeMode==='ls';   // 3.44.14(S52-03): 대체 저장(localStorage)은 따로 연 창 사이에 최신 본문이 늦게 보일 수 있어 분리 창은 보기 전용(원래 창만 저장)
-function dirty(){dbBump();window.__bcEditT=Date.now();if(POPRO()){popUndo();return;}if(TABOFF)return;saveMsg('저장 중…');clearTimeout(saveT);saveT=setTimeout(saveNow,600);if(!POP)shareLater();}
+function dirty(){dbBump();window.__bcEditT=Date.now();if(window.SD_APP)return;   // 3.87.0: Garrula 단독 앱은 이 기기의 SkyDesk 자료를 저장하지 않음(같은 기기의 SkyDesk 창 자료를 덮어쓰지 않게)
+  if(POPRO()){popUndo();return;}if(TABOFF)return;saveMsg('저장 중…');clearTimeout(saveT);saveT=setTimeout(saveNow,600);if(!POP)shareLater();}
 /* 3.44.14(S52-02): 한 창 안의 저장은 차례대로(앞 저장이 끝난 뒤 다음). 다른 창이 먼저 저장해 세대가 다르면 다시 읽어 합치고 다시 저장 — 최대 5번,
    그래도 겹치면 입력을 화면 자료에 둔 채 2초 뒤 다시 저장 */
 let SAVEQ=Promise.resolve(),SAVESEQ=0;
 function saveNow(){const p=SAVEQ.then(saveRun,saveRun);SAVEQ=p.catch(()=>{});return p;}
-async function saveRun(){if(TABOFF||POPRO())return;clearTimeout(saveT);saveT=0;SAVING++;SAVESEQ++;
+async function saveRun(){if(TABOFF||POPRO()||window.SD_APP)return;clearTimeout(saveT);saveT=0;SAVING++;SAVESEQ++;
   try{for(let i=0;;i++){try{await rvKeyCheck();let ok=false;if(storeMode==='idb')ok=await saveSplit();else if(storeMode==='ls'){try{await rvPass();}catch(e){}
           ok=await lsSave();}else throw 0;   // 3.44.9(S47-02) 기다린 뒤 잠겼으면 쓰지 않음 · 3.44.10(S48-01) 탭 사이 직렬화 + 세대 검사
         if(!ok)return;   // 잠겨서 건너뜀 — 완료 안내 · 분리 창 방송 없음
@@ -761,7 +762,7 @@ function fzApply(v){v=FZV.includes(String(v))?String(v):'1';const b=document.bod
   const g=$('segFz');if(g)g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.v===v)));
   requestAnimationFrame(()=>{window.dispatchEvent(new Event('resize'));try{fitHeight();render();}catch(e){}});}
 try{const v=localStorage.getItem('sd-fz');if(v&&v!=='1'){document.body.classList.add('fz');document.body.style.setProperty('--fz',v);}}catch(e){}
-function homePg(){const h=u().home||'todo';return PGN[h]&&h!=='entry'?h:'todo';}
+function homePg(){if(window.SD_APP==='g')return 'msg';const h=u().home||'todo';return PGN[h]&&h!=='entry'?h:'todo';}
 function homeFill(){const el=$('homePg');if(!el)return;if(!el.options.length)el.innerHTML=PAGES.filter(k=>k!=='entry').map(k=>`<option value="${k}">${PGN[k]}${k==='todo'?' (기본)':''}</option>`).join('');el.value=homePg();}
 /* 선택한 편의 부킹 커브(이 편 vs 작년 같은 편) */
 function miniCurve(l){if(l.kind==='F')return '';const h=salesHist(l),hl=lyHist(l);if(!hasRec(h)&&!hasRec(hl))return '';const s=seatsOf(l)||1,dep=dnum(l.date),W=250,Hh=92,ml=26,mr=8,mt=8,mb=16,pw=W-ml-mr,ph=Hh-mt-mb,X=x=>ml+(1-Math.min(120,x)/120)*pw,mx=Math.max(100,...[h,hl].flatMap(o=>o?Object.values(o).map(r=>r.b!=null?r.b/s*100:0):[])),Y=v=>mt+ph-v/mx*ph;
@@ -801,7 +802,7 @@ function setBig(on){big=on;document.body.classList.toggle('big',on);$('fsBtn').t
 function addSeason(id,f,t,open,name){DB.seasons.push({id,name:name||'',from:f,to:t,open:open||''});DB.seasons.sort((a,b)=>a.from<b.from?-1:1);fillSelects();$('snSel').value=id;const prev=DB.seasons[DB.seasons.findIndex(s=>s.id===id)-1];if(prev)$('snCopy').value=prev.id;renderPats();dirty();}
 
 async function init(){
-  if(!POP)tabInit();   // 3.44.8(S46-01): 자료를 읽기 전에 먼저 알려, 앞 탭이 잠긴 뒤의 자료를 읽음
+  if(!POP&&!window.SD_APP)tabInit();   // 3.87.0: Garrula 단독 앱은 SkyDesk 창과 함께 열어도 서로 잠그지 않음   // 3.44.8(S46-01): 자료를 읽기 전에 먼저 알려, 앞 탭이 잠긴 뒤의 자료를 읽음
   const d=await loadDB();DB=d?fillDefaults(d):defaultDB();BASE=d?baseSnap(DB):null;try{POPUI=JSON.parse(JSON.stringify(DB.ui));}catch(e){}await rvBoot();
   $('dDays').innerHTML=[1,2,3,4,5,6,7,10,14,21,28,31].map(n=>`<option value="${n}">${n}일</option>`).join('');
   $('metricSel').innerHTML=Object.keys(METRICS).map(k=>`<option value="${k}">${METRICS[k][0]}</option>`).join('');

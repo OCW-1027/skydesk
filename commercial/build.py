@@ -14,7 +14,7 @@ open('src/data_vidp.js','w',encoding='utf-8').write('const VIDP='+_js.dumps(_vp)
 BUILD=_re.search(r'빌드 (\d+\.\d+\.\d+)',r('body.html')).group(1)
 def BODY(web):
   b=r('body.html')
-  if web: return b.replace('src="__LGIMG__"','data-src="assets/login_bg.webp?v='+BUILD+'"')
+  if web: return b.replace('src="__LGIMG__"','data-src="/assets/login_bg.webp?v='+BUILD+'"')
   return b.replace('__LGIMG__',LGIMG)
 def MKT(web):
   t=r('data_mkt.js')
@@ -61,6 +61,20 @@ os.makedirs('dist/web/assets',exist_ok=True)
 html=page(False)
 open('dist/index.html','w',encoding='utf-8').write(html)
 open('dist/web/index.html','w',encoding='utf-8').write(page(True))
+# 3.87.0 D6 4-2: Garrula 단독 앱(/garrula/) — 같은 원본 · 같은 로그인, 메신저 · 결재 · 조직도만 보이고 이 기기의 SkyDesk 자료는 저장하지 않음. 큰 자료(도움말 · 공시 · 영상 미리보기 · 시장)는 싣지 않음
+def gpage():
+  t=page(True)
+  for o,n in [('<title>SkyDesk Works</title>','<title>Garrula</title>'),
+    ('<link rel="manifest" href="/app.webmanifest"><meta name="theme-color" content="#0f1f3d"><link rel="apple-touch-icon" href="/assets/icon-192.png">','<link rel="manifest" href="/garrula/app.webmanifest"><meta name="theme-color" content="#0b5d57"><link rel="apple-touch-icon" href="/garrula/icon-192.png"><meta name="apple-mobile-web-app-title" content="Garrula">'),
+    ("window.SD_BUILD='","window.SD_APP='g';window.SD_BUILD='"),('<body>','<body class="app-g">'),
+    ('<div class="lgbn">SkyDesk <span>Works</span></div><div class="lgbs">항공사 업무 시스템 — 영업 · 운항 · 운송 · 그룹웨어 · E-HR</div>','<div class="lgbn">Garrula</div><div class="lgbs">업무 메신저 · 결재 — SkyDesk Works 계정으로 로그인합니다</div>'),
+    ('<b>SkyDesk<span class="bsub">Works</span></b>','<b>Garrula</b>'),('<button data-g="wk">그룹웨어</button>','<button data-g="wk">결재 · 조직도</button>')]:
+    assert t.count(o)>=1,o; t=t.replace(o,n,1)
+  return t
+os.makedirs('dist/garrula',exist_ok=True)
+open('dist/garrula/index.html','w',encoding='utf-8').write(gpage())
+for f in ('garrula.webmanifest','g-icon-192.png','g-icon-512.png'):
+  shutil.copy('src/pwa/'+f,'dist/garrula/'+{'garrula.webmanifest':'app.webmanifest','g-icon-192.png':'icon-192.png','g-icon-512.png':'icon-512.png'}[f])
 def asset(src,dst,keep=None):
   t=r(src)
   lines=[l for l in t.split('\n') if (keep is None or l.startswith(keep))]
