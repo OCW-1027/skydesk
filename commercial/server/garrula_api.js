@@ -240,6 +240,7 @@ async function handle(req, env, ctx) {
   const db = env.GDB;
   if (!db) return path[0] === 'cfg' ? J({ ok: true, on: false }) : E('서버가 연결되지 않았습니다.', 503);
   await schema(db);
+  if (path[0] === 'px' && path.length === 1) return mkPx(req, db);   // 3.97.0 방문 집계(다른 사이트에서 오는 수집 — 로그인 · 위조 방지 머리글 없이, 합계만)
   const R = { req, env, ctx, db, url, path, m, ip: '', ua: str(req.headers.get('User-Agent') || '', 160) };
   const salt = await db.prepare(`SELECT v FROM meta WHERE k='ipsalt'`).first();
   R.ip = await sha((salt ? salt.v : '') + (req.headers.get('CF-Connecting-IP') || req.headers.get('X-Forwarded-For') || ''));
@@ -4761,8 +4762,8 @@ async function ctrHeal(db, d) { if (d.st !== 'draft' && !d.dno) { await ctrNo(db
   return await db.prepare(`SELECT * FROM ctr_docs WHERE id=?`).bind(d.id).first(); }
 /* ══════════ 3.95.0 D2 홍보 · 마케팅 — 캠페인(특가 · 프로모션) · 콘텐츠 일정(작성 → 결재 → 게시) ══════════
    권한: 시스템 mkt — 2 조회 · 3 편집 · 4 관리(콘텐츠 승인 · 반려). 표는 처음 쓸 때 만듦(mk_rows). 시연 자료는 demo=1 */
-let MK_TBL = 0; async function mkTbl(db) { if (MK_TBL) return; await db.batch([db.prepare(`CREATE TABLE IF NOT EXISTS mk_rows(id TEXT PRIMARY KEY, kind TEXT, d0 TEXT DEFAULT '', d1 TEXT DEFAULT '', st TEXT DEFAULT '', data TEXT DEFAULT '{}', by_uid TEXT DEFAULT '', ok_by TEXT DEFAULT '', ok_t INTEGER DEFAULT 0, demo INTEGER DEFAULT 0, t INTEGER, u INTEGER)`), db.prepare(`CREATE INDEX IF NOT EXISTS mk_rows_k ON mk_rows(kind, d0)`)]); MK_TBL = 1; }
-const MK_KIND = { camp: ['plan', 'run', 'done', 'cancel'], cont: ['draft', 'req', 'ok', 'rej', 'pub'], bud: [''], exp: [''], ptn: ['act', 'end'], pp: [''], voc: ['open', 'doing', 'done'], nps: [''] };   // 3.96.0 예산 · 집행 · 제휴 · 제휴 실적 · 고객의 소리 · NPS
+let MK_TBL = 0; async function mkTbl(db) { if (MK_TBL) return; await db.batch([db.prepare(`CREATE TABLE IF NOT EXISTS mk_rows(id TEXT PRIMARY KEY, kind TEXT, d0 TEXT DEFAULT '', d1 TEXT DEFAULT '', st TEXT DEFAULT '', data TEXT DEFAULT '{}', by_uid TEXT DEFAULT '', ok_by TEXT DEFAULT '', ok_t INTEGER DEFAULT 0, demo INTEGER DEFAULT 0, t INTEGER, u INTEGER)`), db.prepare(`CREATE INDEX IF NOT EXISTS mk_rows_k ON mk_rows(kind, d0)`), db.prepare(`CREATE TABLE IF NOT EXISTS mk_px(d TEXT, k TEXT, p TEXT, src TEXT, med TEXT, camp TEXT, pv INTEGER DEFAULT 0, ses INTEGER DEFAULT 0, cv INTEGER DEFAULT 0, amt REAL DEFAULT 0, PRIMARY KEY(d, k, p, src, med, camp))`)]); MK_TBL = 1; }   /* 3.97.0 mk_px = 날짜 · 페이지 · 유입 경로별 합계만(사람 · IP는 남기지 않음) */
+const MK_KIND = { camp: ['plan', 'run', 'done', 'cancel'], cont: ['draft', 'req', 'ok', 'rej', 'pub'], bud: [''], exp: [''], ptn: ['act', 'end'], pp: [''], voc: ['open', 'doing', 'done'], nps: [''], clip: [''] };   // 3.97.0 clip = 업계 동향 스크랩   // 3.96.0 예산 · 집행 · 제휴 · 제휴 실적 · 고객의 소리 · NPS
 const MK_BC = ['online', 'sns', 'tv', 'print', 'ooh', 'event', 'tie', 'prod', 'etc'], MK_PK = ['card', 'agt', 'hotel', 'rent', 'etc'], MK_VCH = ['call', 'mail', 'web', 'sns', 'apt', 'cabin', 'etc'], MK_VTY = ['comp', 'praise', 'sug', 'ask'], MK_VCAT = ['fare', 'book', 'bag', 'delay', 'cabin', 'ground', 'refund', 'mile', 'etc'];
 const MK_CK = ['sale', 'promo', 'event', 'tie'], MK_CH = ['web', 'app', 'ota', 'agt', 'gds', 'call', 'apt'], MK_CUR = ['KRW', 'JPY', 'USD'];
 const MK_CT = ['pr', 'sns', 'news'], MK_SNS = ['ig', 'x', 'fb', 'yt', 'blog', 'line', 'kakao', 'tiktok'], MK_LANG = ['ko', 'ja', 'en', 'zh'];
@@ -4789,7 +4790,25 @@ function mkClean(kind, x) { if (!x || typeof x !== 'object' || Array.isArray(x) 
   if (kind === 'voc') { o.d = s('d', 10); if (!dOk(o.d)) return '접수일을 입력해 주세요.'; o.ch = MK_VCH.includes(x.ch) ? x.ch : 'etc'; o.ty = MK_VTY.includes(x.ty) ? x.ty : 'comp'; o.cat = MK_VCAT.includes(x.cat) ? x.cat : 'etc'; o.rt = s('rt', 7).toUpperCase(); if (o.rt && !/^[A-Z]{3}-[A-Z]{3}$/.test(o.rt)) return '노선은 ICN-NRT처럼 입력해 주세요.';
     o.flt = s('flt', 8).toUpperCase(); if (o.flt && !/^[A-Z0-9]{2}\d{1,4}$/.test(o.flt)) return '편명은 TW301처럼 입력해 주세요.'; o.body = s('body', 2000); if (!o.body) return '내용을 입력해 주세요.'; o.ans = s('ans', 1000); o.own = s('own', 40); return { o, d0: o.d, d1: o.d }; }
   if (kind === 'nps') { o.ym = s('ym', 7); if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(o.ym)) return '조사 월을 YYYY-MM으로 입력해 주세요.'; o.src = s('src', 40) || '고객 만족도 조사'; if (!Array.isArray(x.c) || x.c.length !== 11 || !x.c.every(v => Number.isInteger(v) && v >= 0 && v <= 1e6) || !x.c.some(v => v > 0)) return '0 ~ 10점 응답 수 11칸을 0 이상 정수로 입력해 주세요(하나 이상은 1 이상).'; o.c = x.c; o.memo = s('memo', 200); return { o, d0: o.ym + '-01', d1: o.ym + '-01' }; }
+  if (kind === 'clip') { o.ttl = s('ttl', 200); o.link = s('link', 600); if (!o.ttl || !o.link || !mkUrl(o.link)) return '기사 제목과 주소(http(s)://)가 필요합니다.'; o.src = s('src', 60); o.d = s('d', 10); if (!dOk(o.d)) return '기사 날짜가 올바르지 않습니다.'; o.nk = ['promo', 'route', 'ind'].includes(x.nk) ? x.nk : 'ind';   /* kind는 줄 종류와 겹치므로 nk */ o.al = Array.isArray(x.al) ? x.al.filter(v => typeof v === 'string').slice(0, 8).map(v => v.slice(0, 30)) : []; o.nid = s('nid', 20); o.memo = s('memo', 300); return { o, d0: o.d, d1: o.d }; }
   return '종류가 올바르지 않습니다.'; }
+/* 3.97.0 방문 집계(공개): 회사 홈페이지의 수집 코드가 보내는 페이지 보기 · 전환 → 날짜 · 페이지 · 유입 경로별 합계만 더함. 사이트 키 · 허용 주소가 맞지 않으면 조용히 무시 */
+const MK_SE = /(^|\.)(google|naver|yahoo|bing|daum|baidu|duckduckgo|yandex|ecosia)\./i, MK_SO = /(^|\.)(instagram\.com|facebook\.com|fb\.com|t\.co|x\.com|twitter\.com|youtube\.com|youtu\.be|line\.me|kakao\.com|tiktok\.com|threads\.net|band\.us)$/i, MK_BOT = /bot|crawl|spider|slurp|preview|headless|lighthouse|monitor/i;
+async function mkPx(req, db) {
+  const o = req.headers.get('Origin') || '', H = { 'Cache-Control': 'no-store' }, done = ok => new Response(null, { status: 204, headers: Object.assign(H, ok && o ? { 'Access-Control-Allow-Origin': o, Vary: 'Origin' } : {}) });
+  if (req.method === 'OPTIONS') return done(1); if (req.method !== 'POST') return E('허용되지 않은 요청입니다.', 405);
+  const t = await req.text(); if (t.length > 1500) return E('요청이 너무 큽니다.', 413); let b; try { b = JSON.parse(t); } catch (e) { return done(0); } if (!b || typeof b !== 'object') return done(0);
+  if (MK_BOT.test(req.headers.get('User-Agent') || '')) return done(0);
+  await mkTbl(db); const c = await db.prepare(`SELECT v FROM settings WHERE k='mk_px'`).first(), C = c ? jp(c.v, null) : null; if (!C || !C.key || b.k !== C.key) return done(0);
+  if (Array.isArray(C.org) && C.org.length && !C.org.includes(o)) return done(0);
+  const tx = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '', cd = v => /^[A-Za-z0-9_.\-]{1,40}$/.test(v) ? v.toLowerCase() : '';
+  let p = tx(b.p, 300).split(/[?#]/)[0].toLowerCase().replace(/\/\d{3,}(?=\/|$)/g, '/:n').replace(/[^a-z0-9/_.\-:%]/g, '').slice(0, 80) || '/';
+  const us = cd(tx(b.us, 40)), um = cd(tx(b.um, 40)), camp = cd(tx(b.uc, 40)), ref = tx(b.r, 100).toLowerCase().replace(/^www\./, '');
+  let src, med; if (us) { src = us; med = um || 'utm'; } else if (!ref) { src = '(direct)'; med = 'direct'; } else if (MK_SE.test(ref)) { src = ref.match(MK_SE)[2].toLowerCase(); med = 'organic'; } else if (MK_SO.test(ref)) { src = ref; med = 'social'; } else { src = /^[a-z0-9.\-]{1,60}$/.test(ref) ? ref : '(other)'; med = 'referral'; }
+  const cv = b.ev === 'cv' ? 1 : 0, amt = cv && typeof b.v === 'number' && Number.isFinite(b.v) && b.v > 0 && b.v < 1e9 ? b.v : 0, ses = !cv && (b.n === 1 || b.n === true) ? 1 : 0, d = new Date(now() + 9 * 3600e3).toISOString().slice(0, 10);
+  let pp = p, sr = src, md = med, cp = camp; const nr = await db.prepare(`SELECT COUNT(*) AS n FROM mk_px WHERE d=? AND k=?`).bind(d, C.key).first(); if (nr && nr.n >= 3000) { pp = '(other)'; sr = '(other)'; md = 'other'; cp = ''; }   /* 하루 3,000줄이 넘으면 「기타」 한 줄로(마구 보낸 주소로 표가 불어나지 않게) */
+  await db.prepare(`INSERT INTO mk_px(d, k, p, src, med, camp, pv, ses, cv, amt) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(d, k, p, src, med, camp) DO UPDATE SET pv=pv+excluded.pv, ses=ses+excluded.ses, cv=cv+excluded.cv, amt=amt+excluded.amt`).bind(d, C.key, pp, sr, md, cp, cv ? 0 : 1, ses, cv, amt).run();
+  return done(1); }
 async function mkApi(R) {
   const p = R.path, m = R.m, db = R.db, u = R.me, b = R.body || {}, t = now(), G = await aclOf(db, u, 'mkt'), lv = aclTop(G).lvl; await mkTbl(db);
   if (lv < 2) return NF();
@@ -4797,6 +4816,14 @@ async function mkApi(R) {
   if (p[1] === 'list' && m === 'GET') { const kind = R.url.searchParams.get('kind'); if (kind !== 'all' && !MK_KIND[kind]) return E('종류가 올바르지 않습니다.'); const rows = (kind === 'all' ? await db.prepare(`SELECT * FROM mk_rows ORDER BY d0 DESC, t DESC LIMIT 5000`).all() : await db.prepare(`SELECT * FROM mk_rows WHERE kind=? ORDER BY d0 DESC, t DESC LIMIT 1000`).bind(kind).all()).results || [];   // 3.96.0 all = 모든 종류 한 번에
     const N = new Map(); const ids = [...new Set(rows.flatMap(x => [x.by_uid, x.ok_by]).filter(Boolean))]; for (let i = 0; i < ids.length; i += 90) { const part = ids.slice(i, i + 90); ((await db.prepare(`SELECT id, nm FROM users WHERE id IN (${part.map(() => '?').join(',')})`).bind(...part).all()).results || []).forEach(x => N.set(x.id, x.nm)); }
     return J({ ok: true, lv, me: u.id, rows: rows.map(x => Object.assign(out(x), { byNm: N.get(x.by_uid) || '', okNm: N.get(x.ok_by) || '' })) }); }
+  if (p[1] === 'px' && m === 'GET') { const q = R.url.searchParams, a = str(q.get('from'), 10), z = str(q.get('to'), 10); if (!dOk(a) || !dOk(z) || z < a || (Date.parse(z) - Date.parse(a)) > 400 * 864e5) return E('기간이 올바르지 않습니다(최대 400일).');
+    const c = await db.prepare(`SELECT v FROM settings WHERE k='mk_px'`).first(), C = c ? jp(c.v, {}) : {}; const rows = C.key ? (await db.prepare(`SELECT d, p, src, med, camp, pv, ses, cv, amt FROM mk_px WHERE k=? AND d>=? AND d<=? LIMIT 50000`).bind(C.key, a, z).all()).results || [] : [];
+    return J({ ok: true, on: C.key ? 1 : 0, rows }); }
+  if (p[1] === 'pxcfg' && m === 'GET') { const c = await db.prepare(`SELECT v FROM settings WHERE k='mk_px'`).first(), C = c ? jp(c.v, {}) : {}; return J({ ok: true, key: C.key || '', org: C.org || [], lv }); }
+  if (p[1] === 'pxcfg' && m === 'POST') { if (lv < 4) return E('수집 설정은 홍보 · 마케팅 관리 권한(4단계)이 필요합니다.', 403); const c = await db.prepare(`SELECT v FROM settings WHERE k='mk_px'`).first(), C = c ? jp(c.v, {}) : {};
+    const org = Array.isArray(b.org) ? [...new Set(b.org.map(v => String(v || '').trim().replace(/\/+$/, '')).filter(Boolean))] : C.org || []; if (org.length > 10 || org.some(v => !/^https?:\/\/[a-z0-9.\-]+(:\d{1,5})?$/i.test(v))) return E('허용 주소는 https://www.example.com 형식으로 10개까지 입력해 주세요.');
+    const key = b.newKey || !C.key ? 'px' + [...crypto.getRandomValues(new Uint8Array(9))].map(x => x.toString(16).padStart(2, '0')).join('') : C.key;
+    await db.prepare(`INSERT INTO settings(k, v, u) VALUES('mk_px', ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, u=excluded.u`).bind(JSON.stringify({ key, org }), t).run(); await audit(R, 'mk_pxcfg', b.newKey ? 'newkey' : ''); return J({ ok: true, key, org }); }
   if (p[1] === 'save' && m === 'POST') { if (lv < 3) return E('홍보 · 마케팅 편집 권한(3단계 이상)이 필요합니다.', 403); const kind = b.kind; if (!MK_KIND[kind]) return E('종류가 올바르지 않습니다.'); const v = mkClean(kind, b.data); if (typeof v === 'string') return E(v);
     if (b.id) { const id = str(b.id, 40), cur = await db.prepare(`SELECT * FROM mk_rows WHERE id=? AND kind=?`).bind(id, kind).first(); if (!cur) return NF();
       if (kind === 'cont' && !['draft', 'rej'].includes(cur.st)) return E('결재 요청 · 승인 · 게시된 콘텐츠는 고칠 수 없습니다. 반려되었거나 작성 중일 때만 고칩니다.', 409);

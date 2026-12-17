@@ -67,6 +67,30 @@ ck(aud >= 8, '감사 기록: 추가 · 고치기 · 상태 · 삭제', aud);
   const [v2] = await call(MW, 'POST', 'mk/save', { kind: 'voc', id: vj.id, u: v0.u, st: 'done', data: Object.assign({}, v0, { ans: '보상 안내', own: '고객지원팀' }) }), [, L3] = await call(MV, 'GET', 'mk/list?kind=voc'), v3 = L3.rows.find(x => x.id === vj.id);
   const nb = []; for (const c of [[1, 2], Array(11).fill(0), Array(11).fill(-1), Array(11).fill(1.5)]) nb.push((await sv(MW, 'nps', { ym: '2027-01', c }))[0]); const [n1] = await sv(MW, 'nps', { ym: '2027-01', c: [1, 0, 0, 2, 0, 3, 4, 10, 20, 30, 30] });
   ck(vb.every(v => v === 400) && v1 === 200 && v0.st === 'open' && v0.rt === 'ICN-NRT' && v0.flt === 'TW301' && v2 === 200 && v3.st === 'done' && v3.ans === '보상 안내' && nb.every(v => v === 400) && n1 === 200, '고객의 소리: 날짜 · 내용 · 노선 · 편명 검사 · 모르는 상태 → 접수 · 대문자 · 처리 완료 · 답변(조회자도 봄) · NPS 11칸 · 하나 이상 · 정수 검사', [vb, v1, v0.st, v2, v3.st, nb, n1]); }
+/* 3.97.0 방문 집계 · 수집 설정 · 업계 동향 스크랩 */
+{ const px = async (b, hdr) => { const r = await raw(null, 'POST', 'px', typeof b === 'string' ? b : JSON.stringify(b), Object.assign({ 'Content-Type': 'text/plain', Origin: 'https://www.vela.example', 'User-Agent': 'Mozilla/5.0' }, hdr || {})); return r.status; };
+  const [c0] = await call(MW, 'POST', 'mk/pxcfg', { org: [] }), [c1, cj] = await call(MA, 'POST', 'mk/pxcfg', { org: ['https://www.vela.example/'] }), [c2] = await call(MA, 'POST', 'mk/pxcfg', { org: ['javascript:x'] }), [, g1] = await call(MV, 'GET', 'mk/pxcfg');
+  ck(c0 === 403 && c1 === 200 && /^px[0-9a-f]{18}$/.test(cj.key) && cj.org[0] === 'https://www.vela.example' && c2 === 400 && g1.key === cj.key, '수집 설정: 관리(4)만 · 키 생성 · 주소 끝 / 정리 · 주소 형식 검사 · 조회(2)는 키 보기', [c0, c1, cj, c2, g1.key]);
+  const K = cj.key, st = [];
+  st.push(await px({ k: K, p: '/promo/sea?x=1', r: 'www.google.co.kr', n: 1 }));   // 검색
+  st.push(await px({ k: K, p: '/booking', r: 'www.google.co.kr', n: 0 }));
+  st.push(await px({ k: K, p: '/', r: '', us: 'Naver', um: 'CPC', uc: 'SEA_EARLY', n: 1 }));   // UTM
+  st.push(await px({ k: K, p: '/booking/done', us: 'naver', um: 'cpc', uc: 'sea_early', ev: 'cv', v: 350000 }));   // 전환
+  st.push(await px({ k: K, p: '/', r: 'l.instagram.com', n: 1 }));   // 인스타그램 링크 주소(하위 주소)도 SNS
+  st.push(await px({ k: K, p: '/', r: 'news.example.co.kr', n: 1 }));   // 다른 사이트
+  st.push(await px({ k: K, p: '/', r: 'instagram.com', n: 1 }));   // SNS
+  st.push(await px({ k: K, p: '/member/123456/edit', r: '', n: 1 }));   // 숫자 묶음 → :n
+  const ign = [await px({ k: 'wrong', p: '/' }), await px({ k: K, p: '/' }, { Origin: 'https://evil.example' }), await px({ k: K, p: '/' }, { 'User-Agent': 'Googlebot/2.1' }), await px('{bad json'), await px('x'.repeat(2000))];
+  const rows = sq.prepare(`SELECT * FROM mk_px WHERE k=? ORDER BY p, src`).all(K), f = (p, src, med) => rows.find(x => x.p === p && x.src === src && x.med === med) || {};
+  ck(st.every(v => v === 204) && ign.slice(0, 4).every(v => v === 204) && ign[4] === 413 && rows.length === 8 && f('/promo/sea', 'google', 'organic').ses === 1 && f('/booking', 'google', 'organic').pv === 1 && f('/', 'naver', 'cpc').camp === 'sea_early' && f('/booking/done', 'naver', 'cpc').cv === 1 && f('/booking/done', 'naver', 'cpc').amt === 350000 && f('/booking/done', 'naver', 'cpc').pv === 0 && f('/', 'instagram.com', 'social').ses === 1 && f('/', 'l.instagram.com', 'social').ses === 1 && f('/', 'news.example.co.kr', 'referral').ses === 1 && f('/member/:n/edit', '(direct)', 'direct').ses === 1,
+    '방문 집계: 검색 · UTM(소문자) · 전환 금액 · SNS · 다른 사이트 · 숫자 주소 묶기 · 틀린 키 · 허용 안 된 주소 · 봇 · 깨진 요청은 무시(204) · 큰 요청 413', [st, ign, rows.map(x => [x.p, x.src, x.med, x.camp, x.pv, x.ses, x.cv])]);
+  const d = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), [g0, gj] = await call(MV, 'GET', `mk/px?from=${d}&to=${d}`), [g2] = await call(MV, 'GET', `mk/px?from=2020-01-01&to=${d}`), [g3] = await call(E1, 'GET', `mk/px?from=${d}&to=${d}`);
+  ck(g0 === 200 && gj.on === 1 && gj.rows.length === 8 && !('k' in gj.rows[0]) && g2 === 400 && g3 === 404, '방문 조회: 조회(2) 이상 · 키는 돌려주지 않음 · 400일 넘는 기간 400 · 권한 없음 404', [g0, gj.rows.length, g2, g3]);
+  const [k2, kj2] = await call(MA, 'POST', 'mk/pxcfg', { newKey: 1 }), s2 = await px({ k: K, p: '/' }), n2 = sq.prepare(`SELECT COUNT(*) n FROM mk_px`).get().n;
+  ck(k2 === 200 && kj2.key !== K && s2 === 204 && n2 === 8, '새 키를 만들면 옛 키로 오는 방문은 무시', [k2, n2]);
+  const [s1] = await call(MW, 'POST', 'mk/save', { kind: 'clip', data: { ttl: '가상 기사', link: 'https://example.com/n1', src: '가상일보', d: '2026-12-17', nk: 'promo', al: ['제주항공'], nid: 'abc' } }), [s3] = await call(MW, 'POST', 'mk/save', { kind: 'clip', data: { ttl: '가상', link: 'javascript:1', d: '2026-12-17' } }), [s4] = await call(MV, 'POST', 'mk/save', { kind: 'clip', data: { ttl: '가상', link: 'https://example.com', d: '2026-12-17' } });
+  const [, Lc2] = await call(MV, 'GET', 'mk/list?kind=all'), cl = Lc2.rows.find(x => x.nid === 'abc');
+  ck(s1 === 200 && s3 === 400 && s4 === 403 && cl && cl.kind === 'clip' && cl.nk === 'promo', '업계 동향 스크랩: 편집(3) 저장 · 주소 검사 · 조회(2)는 403 · 줄 종류(clip)와 기사 구분(nk)이 섞이지 않음', [s1, s3, s4, cl]); }
 /* 시연 자료 */
 const [sd] = await call(MK, 'POST', 'admin/seed', {}), [, Lc] = await call(MK, 'GET', 'mk/list?kind=camp'), [, Lt] = await call(MK, 'GET', 'mk/list?kind=cont'), [, La] = await call(MK, 'GET', 'mk/list?kind=all'), dm = Lc.rows.filter(x => x.demo).length + Lt.rows.filter(x => x.demo).length, K = {}; La.rows.filter(x => x.demo).forEach(x => K[x.kind] = (K[x.kind] || 0) + 1);
 const [us] = await call(MK, 'POST', 'admin/unseed', {}), left = sq.prepare(`SELECT COUNT(*) n FROM mk_rows WHERE demo=1`).get().n, mine = sq.prepare(`SELECT COUNT(*) n FROM mk_rows WHERE demo=0 AND kind='camp'`).get().n;

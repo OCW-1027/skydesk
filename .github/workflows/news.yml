@@ -1,0 +1,40 @@
+name: 업계 동향 수집
+on:
+  # 하루 세 번(한국 시각 07:10 · 12:10 · 18:10) 검색어별 Google 뉴스 RSS의 제목 · 링크 · 언론사 · 시각만 news-data 브랜치에 모읍니다.
+  # 예약 실행이 빠지면 Actions 화면의 「Run workflow」로 직접 실행할 수 있습니다.
+  workflow_dispatch: {}
+  schedule:
+    - cron: '10 22 * * *'
+    - cron: '10 3 * * *'
+    - cron: '10 9 * * *'
+  push:
+    branches: [main]
+    paths: ['collector/news.py', 'collector/news.json', '.github/workflows/news.yml']
+permissions:
+  contents: write
+concurrency:
+  group: news
+  cancel-in-progress: false
+jobs:
+  news:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 앞 자료 받기
+        run: |
+          if git clone -q --depth 1 -b news-data "https://github.com/${{ github.repository }}.git" nd 2>/dev/null; then echo "있음"; else echo "NOBRANCH=1" >> "$GITHUB_ENV"; mkdir -p nd/news; fi
+      - name: 수집
+        run: python collector/news.py nd/news
+      - name: news-data 브랜치에 올리기
+        run: |
+          cd nd
+          if [ "$NOBRANCH" = "1" ]; then git init -q && git checkout -q -b news-data; fi
+          git config user.name "skydesk-bot"
+          git config user.email "skydesk-bot@users.noreply.github.com"
+          git add news
+          git commit -q -m "업계 동향 $(date -u +%Y-%m-%dT%H:%MZ)" || exit 0
+          git push -q "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" HEAD:news-data

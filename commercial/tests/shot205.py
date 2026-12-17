@@ -8,6 +8,9 @@ def call(m,pth,body=None,ck=None):
     try:
         with urllib.request.urlopen(rq) as r:return r.status,json.loads(r.read()),r.headers.get('Set-Cookie')
     except urllib.error.HTTPError as e:return e.code,json.loads(e.read() or b'{}'),None
+import datetime as _dt
+_T=_dt.datetime.utcnow()
+NEWS=json.dumps({'ver':1,'u':_T.strftime('%Y-%m-%dT%H:%MZ'),'n':5,'items':[{'id':'n%d'%i,'t':(_T-_dt.timedelta(hours=5*i)).strftime('%Y-%m-%dT%H:%MZ'),'ttl':t,'link':'https://example.com/n%d'%i,'src':'시험일보','lang':l,'kind':k,'al':al,'q':'x'} for i,(t,l,k,al) in enumerate([('(시험) 가상항공 겨울 특가 시작','ko','promo',['제주항공']),('(시험) 가상항공 신규 취항','ko','route',['티웨이항공']),('(시험) 業界ニュース','ja','ind',[]),('(시험) 또 다른 특가','ko','promo',['제주항공','진에어']),('(시험) Airline news','en','ind',[])])]},ensure_ascii=False)
 OVF="(()=>{const W=innerWidth;return {sw:document.documentElement.scrollWidth,mx:Math.max(0,...[...document.querySelectorAll('#prmBody *,#mgDlg:not([hidden]) *')].filter(e=>e.offsetParent!==null).map(e=>Math.round(e.getBoundingClientRect().right))),wrap:[...document.querySelectorAll('#prmBody button:not(.prmitem),#mgDlg:not([hidden]) button:not(.prmitem)')].filter(b=>b.offsetParent!==null&&b.getBoundingClientRect().height>44).map(b=>b.textContent.trim()).slice(0,5)}})()"
 async def main():
     bad=[];E=[]
@@ -24,7 +27,7 @@ async def main():
             for w,h,dv in ((1440,900,'PC'),(390,844,'폰')):
                 cx=await b.new_context(viewport={'width':w,'height':h});await cx.add_init_script('window.__SD_NOLOGIN__=true')
                 await cx.add_cookies([{'name':'gs','value':ck.split('=',1)[1],'domain':'localhost','path':'/api/g','httpOnly':True,'secure':True}])
-                A=await cx.new_page();A.on('pageerror',lambda e:E.append(str(e)));A.on('dialog',lambda d:asyncio.ensure_future(d.accept()));await A.route(re.compile(r'https://.*'),lambda r:r.abort());await A.goto(U)
+                A=await cx.new_page();A.on('pageerror',lambda e:E.append(str(e)));A.on('dialog',lambda d:asyncio.ensure_future(d.accept()));await A.route(re.compile(r'https://.*'),lambda r:r.abort());await A.route(re.compile(r'https://raw\.githubusercontent\.com/OCW-1027/skydesk/news-data/.*'),lambda r:r.fulfill(status=200,content_type='application/json',body=NEWS));await A.goto(U)
                 await A.wait_for_function("window.__g&&window.__g.GS.on&&window.__aclK",timeout=180000)
                 await A.evaluate("go('prm')");await A.wait_for_selector('.prmsum',timeout=30000)
                 r=await A.evaluate("({tab:!!document.querySelector('#tabPrm'),cards:document.querySelectorAll('.prmsum>div').length,run:document.querySelectorAll('.prmsum ~ .prmlist .prmitem, section .prmlist')[0]?document.querySelectorAll('.prmlist')[0].querySelectorAll('.prmitem').length:0,txt:document.getElementById('prmBody').innerText,sel:document.querySelectorAll('#prmBody select').length})")
@@ -86,6 +89,29 @@ async def main():
                     await A.click('[data-pm=vnew]');await A.wait_for_selector('#pmVb',timeout=5000);await A.click('[data-pm=chip][data-k=vcat][data-v=bag]');await A.fill('#pmVr','icn-kix');await A.fill('#pmVb','화면 시험 수하물 지연');await A.click('[data-pm=vsave]');await A.wait_for_function("document.getElementById('mgDlg').hidden",timeout=10000);await A.wait_for_timeout(600)
                     await A.click("tr[data-pm=voc]:has-text('화면 시험 수하물')");await A.wait_for_selector('#pmVa',timeout=5000);await A.click('[data-pm=chip][data-k=vst][data-v=done]');await A.fill('#pmVa','수하물 배송 안내 완료');await A.click('[data-pm=vupd]');await A.wait_for_function("document.getElementById('mgDlg').hidden",timeout=10000);await A.wait_for_timeout(600)
                     _,L,_=call('GET','mk/list?kind=voc',None,ck);x=[e for e in L['rows'] if e['body']=='화면 시험 수하물 지연'];chk(x and x[0]['cat']=='bag' and x[0]['rt']=='ICN-KIX' and x[0]['st']=='done' and x[0]['ans']=='수하물 배송 안내 완료','PC: 고객의 소리 등록(분류 · 노선) → 처리 완료 · 답변',x[:1])
+                # 3.97.0 업계 동향 · 방문 분석
+                await A.click('[data-pm=tab][data-v=news]');await A.wait_for_selector('.prmnews li',timeout=15000)
+                r=await A.evaluate("({n:document.querySelectorAll('.prmnews li').length,al:[...document.querySelectorAll('.prmhb2 li')].map(l=>l.innerText.replace(/\\s+/g,' ')),tgt:[...document.querySelectorAll('.prmnews a')].every(a=>a.target==='_blank'&&/noopener/.test(a.rel))})")
+                chk(r['n']==5 and r['al'] and '제주항공' in r['al'][0] and r['tgt'],f'{dv}: 업계 동향 — 기사 5건 · 항공사별 막대 · 새 창 링크',r)
+                await A.click('[data-pm=chip][data-k=nk][data-v=promo]');await A.wait_for_timeout(300);n1=await A.evaluate("document.querySelectorAll('.prmnews li').length")
+                await A.click('[data-pm=chip][data-k=nk][data-v=""]');await A.fill('#prmNq','신규');await A.wait_for_timeout(600);n2=await A.evaluate("document.querySelectorAll('.prmnews li').length")
+                chk(n1==2 and n2==1,f'{dv}: 업계 동향 — 프로모션 거르기 · 제목 찾기',[n1,n2])
+                await A.fill('#prmNq','');await A.wait_for_timeout(500)
+                m=await A.evaluate(OVF);chk(m['sw']<=w and m['mx']<=w+2,f'{dv}: 업계 동향 — 넘침 없음',m)
+                await A.screenshot(path=os.path.join(HERE,f'shot205_{"pc" if dv=="PC" else "ph"}_news.png'))
+                if dv=='PC':
+                    await A.click('[data-pm=nclip] >> nth=0');await A.wait_for_timeout(1200);await A.click('[data-pm=chip][data-k=ns][data-v="1"]');await A.wait_for_timeout(400);n3=await A.evaluate("document.querySelectorAll('.prmnews li').length")
+                    chk(n3==1,'PC: 기사 스크랩 → 「스크랩」에서 1건',n3)
+                    await A.click('[data-pm=chip][data-k=ns][data-v="0"]')
+                await A.click('[data-pm=tab][data-v=px]');await A.wait_for_selector('.prmdays',timeout=15000)
+                r=await A.evaluate("({demo:document.getElementById('prmBody').innerText.includes('가상 자료(시연)'),days:document.querySelectorAll('.prmdays>div').length,ch:[...document.querySelectorAll('.prmtbl')][0].querySelectorAll('tbody tr').length,cp:document.getElementById('prmBody').innerText.includes('연말연시 동남아 얼리버드'),snip:!!document.querySelector('.prmcfg')})")
+                chk(r['demo'] and r['days']==30 and r['ch']>=6 and r['cp'] and r['snip'],f'{dv}: 방문 분석 — 가상 표시 · 30일 막대 · 유입 경로 · 캠페인 코드 → 캠페인 이름 · 수집 설정',r)
+                m=await A.evaluate(OVF);wd=await A.evaluate("[...document.querySelectorAll('#prmBody *')].filter(e=>e.offsetParent!==null&&e.getBoundingClientRect().right>innerWidth+2&&![...e.children].some(c=>c.getBoundingClientRect().right>innerWidth+2)).slice(0,6).map(e=>e.tagName+'.'+e.className+' '+Math.round(e.getBoundingClientRect().right)+' '+e.textContent.slice(0,30))");wd2=await A.evaluate("[...document.querySelectorAll('#prmBody *')].filter(e=>e.offsetParent!==null).map(e=>[e.getBoundingClientRect().right,e]).filter(([w0,e])=>!e.closest('.prmhd')).sort((a,b)=>b[0]-a[0]).slice(0,4).map(([w0,e])=>e.tagName+'.'+e.className+' '+Math.round(w0)+' '+e.textContent.slice(0,40))");chk(m['sw']<=w and m['mx']<=w+2 and not m['wrap'],f'{dv}: 방문 분석 — 넘침 · 단추 줄바꿈 없음',[m,wd2])
+                await A.screenshot(path=os.path.join(HERE,f'shot205_{"pc" if dv=="PC" else "ph"}_px.png'),full_page=False)
+                if dv=='PC':
+                    await A.click('.prmcfg summary');await A.fill('#pmPo','https://www.vela.example');await A.click('[data-pm=pxsave]');await A.wait_for_timeout(1500)
+                    _,c,_=call('GET','mk/pxcfg',None,ck);await A.click('.prmcfg summary');sn=await A.evaluate("(document.querySelector('.prmsnip')||{}).value||''")
+                    chk(c['key'] and c['org']==['https://www.vela.example'] and c['key'] in sn and '/api/g/px' in sn and 'sdTrack' in sn,'PC: 사이트 키 만들기 · 허용 주소 · 홈페이지 코드에 키와 주소',[c,sn[:80]])
                 await cx.close()
             cx=await b.new_context(viewport={'width':1440,'height':900});A=await cx.new_page();await A.route(re.compile(r'https://.*'),lambda r:r.abort())
             await A.goto(U);await A.wait_for_function("!document.getElementById('login').classList.contains('lgpre')||document.getElementById('login').hidden",timeout=180000)
