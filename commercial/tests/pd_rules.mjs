@@ -48,4 +48,16 @@ const run = (D, cfg, ym, x) => { const [m0, m1] = M(...ym); return PDR.calc(D, O
   const mk = (d) => ({ id: 'k' + d, s: at(2026, 11, d, 6), e: at(2026, 11, d, 23), legs: [leg('ICN', 'KIX', at(2026, 11, d, 8), at(2026, 11, d, 10), 1), leg('KIX', 'ICN', at(2026, 11, d, 16), at(2026, 11, d, 18), 1)] });
   const [m0, m1] = M(2026, 11), r = PDR.calc([mk(18), mk(20)], { cfg: { bk: 0 }, rates: R2, base: 'ICN', role: 'cc', rank: 'CC', m0, m1, tz: 9 });
   ck(r.rows.every(x => x.amt === 450) && r.tot.JPY === 900, 'W534-04 엔화 소수 단가 한 번만 반올림 450 · 합계 900', [r.rows.map(x => x.amt), r.tot]); }
+{ // 3.94.0 기타 승무 수당 건수 · 한국 / 일본 단가
+  const D = [{ id: 'a', kind: 'flt', s: at(2026, 11, 3, 5), e: at(2026, 11, 3, 14), legs: [leg('ICN', 'NRT', at(2026, 11, 3, 6), at(2026, 11, 3, 8, 30)), leg('NRT', 'ICN', at(2026, 11, 3, 10), at(2026, 11, 3, 12, 30), 1)] },
+    { id: 'b', kind: 'flt', s: at(2026, 11, 5, 20), e: at(2026, 11, 6, 2), legs: [leg('ICN', 'CJU', at(2026, 11, 5, 21), at(2026, 11, 5, 22, 10)), leg('CJU', 'ICN', at(2026, 11, 5, 23), at(2026, 11, 6, 0, 10))] },
+    { id: 'c', kind: 'asb', s: at(2026, 11, 7, 6), e: at(2026, 11, 7, 14), legs: [] }, { id: 'd', kind: 'hsb', s: at(2026, 11, 8, 6), e: at(2026, 11, 8, 18), legs: [] },
+    { id: 'e', kind: 'trn', s: at(2026, 11, 10, 9), e: at(2026, 11, 10, 18), legs: [] }, { id: 'f', kind: 'dh', s: at(2026, 11, 12, 9), e: at(2026, 11, 12, 12), legs: [Object.assign(leg('ICN', 'NRT', at(2026, 11, 12, 10), at(2026, 11, 12, 12)), { dh: 1 })] },
+    { id: 'g', kind: 'asb', s: at(2026, 12, 1, 6), e: at(2026, 12, 1, 14), legs: [] }];
+  const R3 = R.concat([{ k: 'cju', nm: '제주', iata: 'CJU', cur: 'KRW', fc: 3000, cc: 2000, dom: 1, tz: 9, d0: '2026-01-01' }]), [m0, m1] = M(2026, 11), r = PDR.calc(D, { cfg: { oth: { on: 1 } }, rates: R3, base: 'ICN', role: 'fc', rank: 'CAP', m0, m1, tz: 9 }), o = r.oth;
+  ck(o && o.asb === 1 && o.hsb === 1 && o.dh === 1 && o.trn === 1 && o.erl === 1 && o.ngt === 2 && o.ngtJ === 2 && o.nmK === 300 && o.nmJ === 240 && o.bI === 5 * H && o.bT === 7 * H + 20 * 6e4 && o.r === 'fc', '3.94.0 건수: 대기 · 편승 · 교육 · 조기(쇼업 05시) · 야간 편 · 야간 분(한국 05–06 + 22–02 · 일본 22–02) · 국제선 블록 · 다음 달 대기 빼기', o);
+  const C = PDR.cfgOf({ oth: { on: 1 } }).oth, K = PDR.othPay(o, C, 'KR'), J = PDR.othPay(o, C, 'JP'), Z = PDR.othPay(o, PDR.cfgOf({}).oth, 'KR'), N = PDR.othPay(o, Object.assign({}, C, { law: 0, abr: 'off' }), 'KR'), F = PDR.othPay(o, Object.assign({}, C, { abr: 'full' }), 'KR');
+  const kv = X => Object.fromEntries(X.items.map(x => [x.k, x.amt]));
+  ck(JSON.stringify(kv(K)) === JSON.stringify({ asb: 30000, hsb: 15000, dh: 20000, ngt: 40000, erl: 10000, trn: 30000 }) && K.cur === 'KRW' && K.nightMin === 300 && K.abrR === 0.6818 && kv(J).asb === 3000 && J.cur === 'JPY' && J.nightMin === 240 && J.abrR === 0 && !Z.items.length && Z.nightMin === 300 && N.nightMin === 0 && N.abrR === 0 && F.abrR === 1,
+    '3.94.0 단가: 한국 원 · 일본 엔(운항) · 끄면 항목 없이 야간 · 국외근로만 · 법정 야간 끄기 · 비과세 끄기 · 전액', [kv(K), K, J, Z, N, F]); }
 console.log(`\n== pd_rules: ${BAD.length ? 'FAIL ' + BAD.length : '모두 통과 ' + OK}`, BAD); if (BAD.length) process.exit(1);

@@ -3201,3 +3201,7 @@ input.gwq[type=search]:focus{border-color:var(--accent);outline:none;box-shadow:
 .tfkey{font-size:16px;letter-spacing:1px;background:#f8fafc;border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:6px 0;word-break:break-all}
 .tfsteps{padding-left:18px;display:flex;flex-direction:column;gap:10px}.tfrc{border:1px solid #fcd34d;background:#fffbeb;border-radius:8px;padding:10px 12px}
 .tfcodes{display:grid;grid-template-columns:repeat(2,max-content);gap:4px 18px;margin:8px 0;font-size:14px}
+
+/* 3.94.0 기타 승무 수당 단가 표 */
+.pdoth table{width:100%;max-width:100%;table-layout:auto}.pdoth th,.pdoth td{text-align:left;padding:4px 6px;vertical-align:middle}.pdoth td small{white-space:normal;color:#475569}.pdoth input{width:100%;max-width:110px;min-width:0;box-sizing:border-box}
+@media (max-width:600px){.pdoth td{gap:8px}.pdoth input{max-width:140px}}

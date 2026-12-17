@@ -62,6 +62,10 @@ async def main():
                     chk('시간 ×' in p0 and '나머지' in p1 and cf3['cfg']['how']=='day','PC: 계산 규칙 — 방식 칩 · 예시 바로 계산 · 저장',[p0[-60:],p1[-60:],cf3['cfg']['how']])
                     await A.click('[data-pd=chip][data-k=landOn][data-v="1"]');await A.wait_for_selector('[data-c=landCC]',timeout=5000);await A.fill('[data-c=landCC]','15,000');await A.click('[data-pd=chip][data-k=fxd][data-v=first]');await A.click('[data-pd=csave]');await A.wait_for_timeout(1500);_,cf4,_=call('GET','pd/cfg',None,ck)
                     chk(cf4['cfg']['land']['on']==1 and cf4['cfg']['land']['CC']==15000 and cf4['cfg']['fxd']=='first','PC: 3.69.0 이착륙 수당 지급 · 직급별 금액 · 환율 기준일 매월 1일 저장',cf4['cfg'].get('land'))
+                    await A.click('[data-pd=chip][data-k=othOn][data-v="1"]');await A.wait_for_selector('[data-c=otKRasb1]',timeout=5000);await A.fill('[data-c=otKRasb1]','45,000');await A.fill('[data-c=otJPngt0]','2500');await A.click('[data-pd=chip][data-k=othAbr][data-v=full]');await A.click('[data-pd=chip][data-k=othLaw][data-v="0"]')
+                    await A.locator('.pdoth').scroll_into_view_if_needed();await A.screenshot(path=os.path.join(HERE,'shot181_oth.png'));await A.click('[data-pd=csave]');await A.wait_for_timeout(1500);_,cf6,_=call('GET','pd/cfg',None,ck);o6=cf6['cfg']['oth']
+                    chk(o6['on']==1 and o6['KR']['asb']==[30000,45000] and o6['JP']['ngt'][0]==2500 and o6['abr']=='full' and o6['law']==0 and cf6['cfg']['land']['CC']==15000,'PC: 3.94.0 기타 승무 수당 — 지급 · 한국 객실 공항 대기 45,000원 · 일본 운항 야간 2,500엔 · 국외근로 전액 · 법정 야간 끄기 저장(이착륙 그대로)',o6)
+                    call('POST','pd/cfg',{'cfg':{'qtI':15,'oth':{'on':1}}},ck)
                     await A.click('[data-pd=chip][data-k=tab][data-v=rates]');await A.wait_for_selector('.pdrate',timeout=10000)
                     await A.fill('.pdrate >> nth=0 >> [data-r=CC]','3.9');await A.click('.pdrate >> nth=0 >> [data-pd=meal][data-m="1"]');await A.fill('.pdrate >> nth=0 >> [data-f=memo]','점심 단품 가격대 메모');await A.click('[data-pd=rsave]');await A.wait_for_timeout(1500)
                     _,cf5,_=call('GET','pd/cfg',None,ck);r0=cf5['rates'][0]
@@ -70,6 +74,8 @@ async def main():
                     await A.evaluate("window.__pd.PD.tab='month';window.__pd.pdOpen()");await A.wait_for_selector('.pdsum',timeout=15000)
                     r=await A.evaluate("({s:document.querySelector('.pdsum').textContent,l:[...document.querySelectorAll('td[data-l=이착륙]')].map(e=>e.textContent).filter(Boolean).length})")
                     chk('이착륙 수당' in r['s'] and 'KRW' in r['s'] and r['l']>0,'PC: 3.69.0 월 내역 이착륙 수당 합계 · 사람별 칸',r)
+                    r2=await A.evaluate("[...document.querySelectorAll('td[data-l=\"기타 수당\"]')].map(e=>e.textContent).filter(Boolean)")
+                    chk(len(r2)>0 and all('국제선 블록' in x for x in r2[:3]),'PC: 3.94.0 월 내역 기타 수당 칸(근무표 건수 · 국제선 블록 비율)',r2[:3])
                     await A.click('[data-pd=chip][data-k=tab][data-v=month]');await A.wait_for_selector('[data-pd=fxon]',timeout=10000);await A.click('[data-pd=fxon]')
                     await A.click('[data-pd=close]');await A.wait_for_timeout(300);m2=await A.evaluate("document.getElementById('pdM').textContent")
                     await A.fill('[data-fx=USD][data-to=KRW]','1,450.5');await A.fill('[data-fx=USD][data-to=JPY]','155.2');await A.click('[data-pd=close]');await A.click('#cfmOk');await A.wait_for_selector('[data-pd=reopen]',timeout=15000)

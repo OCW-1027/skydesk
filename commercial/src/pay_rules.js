@@ -68,7 +68,7 @@ const PAYR = (() => {
   }
   /* 한 사람의 한 달 급여.
      emp = { base: 기본급, allow: [{ k, nm, amt, ord: 통상임금에 넣는지, nontax: 'meal' | 'car' | 'care' | 'abroad' | true(전액 비과세) | 없음 }], fam, kids, pct, fltRate, fltGuar, npBase, hiBase, np, hi, ei }
-     inp = { otH, nightH, holH, holOverH, fltH, extra: [{ nm, amt, nontax }], ded: [{ nm, amt }], days: 그달 재직 일수, monthDays: 그달 일수 }
+     inp = { otH, nightH, holH, holOverH, fltH, extra: [{ nm, amt, nontax }], ded: [{ nm, amt }], days: 그달 재직 일수, monthDays: 그달 일수, abrR: 국외 항행 비율(0 ~ 1) }
      → { items, gross, nontax, taxable, ins, it, lit, dedSum, net, hourly } */
   function calc(emp, inp, cfg0) {
     const cfg = cfg0 || DEFAULT, W = cfg.wage, N = cfg.nontax, items = []; inp = inp || {};
@@ -84,6 +84,7 @@ const PAYR = (() => {
     for (const x of inp.extra || []) add('extra', x.nm, x.amt, x.nontax);
     const gross = items.reduce((s, i) => s + i.amt, 0), by = {}; let nontax = 0;
     for (const i of items) if (i.nontax === true) nontax += i.amt; else if (i.nontax) by[i.nontax] = (by[i.nontax] || 0) + i.amt;
+    if (inp.abrR > 0) { const b0 = items.filter(i => !i.nontax).reduce((s, i) => s + i.amt, 0); by.abroad = (by.abroad || 0) + Math.round(b0 * Math.min(1, inp.abrR)); }   // 3.94.0 국외 항행분(국제선 블록 비율) — 국외근로 비과세 한도 안에서
     for (const k of Object.keys(by)) nontax += Math.min(by[k], N[k] == null ? 0 : N[k]);   // 한도를 넘는 부분은 과세
     const taxable = gross - nontax, ins = insurance(taxable, cfg.ins, emp), it = incomeTax(taxable, emp.fam || 1, emp.kids || 0, emp.pct || 100, cfg), lit = fl10(it * cfg.tax.local);
     const other = (inp.ded || []).reduce((s, d) => s + won(d.amt), 0), dedSum = ins.sum + it + lit + other;

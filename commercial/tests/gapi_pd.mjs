@@ -192,4 +192,24 @@ ck(z1 === 400 && /MNT/.test(zj.err) && z2 === 200 && z3 === 200 && I(sc3, /^해�
   const [o1, oj1] = await call(PA, 'POST', 'pd/item', { ym: n2, uid: C1.id, kind: 'diff', amt: 5, src: ym }), cur = sq.prepare(`SELECT COALESCE(SUM(amt),0) a FROM pd_item WHERE uid=? AND kind='diff' AND src=?`).get(C1.id, ym).a;
   const [z1, zj1] = await call(PA, 'POST', 'pd/item', { ym: n2, uid: C1.id, kind: 'diff', amt: 0, total: 0, src: ym }), after = sq.prepare(`SELECT COALESCE(SUM(amt),0) a FROM pd_item WHERE uid=? AND kind='diff' AND src=?`).get(C1.id, ym).a;
   ck(o1 === 400 && /총액/.test(oj1.err) && z1 === 200 && Math.abs(after) < 1e-9 && zj1.amt === Math.round(-cur * 100) / 100, 'W537-02 옛 형식(src만 · total 없음) 400 · W538-09 합계 0이면 이미 넘긴 몫을 뒤 달에 반대 금액으로 상계', [o1, oj1.err, cur, z1, zj1, after]); }
+/* 3.94.0 기타 승무 수당(한국 · 일본) · 법정 야간 가산 · 한국 국외근로 비과세 */
+{ const yo = PY + 3, ymO = `${yo}-05`, a2 = (d, h, m) => Date.UTC(yo, 4, d, h, m || 0) - TZ;
+  const cb = []; for (const c of [{ oth: { zz: 1 } }, { oth: { KR: { cur: 'USD' } } }, { oth: { KR: { asb: [-1, 0] } } }, { oth: { JP: { asb: [1] } } }, { oth: { abr: 'x' } }, { oth: { erl: 12 } }]) cb.push((await call(PA, 'POST', 'pd/cfg', { cfg: c }))[0]);
+  const [, c0] = await call(PA, 'GET', 'pd/cfg'), [s1] = await call(PA, 'POST', 'pd/cfg', { cfg: Object.assign({}, c0.cfg, { oth: { on: 1, KR: { asb: [50000, 40000] } } }) }), [, c1] = await call(PA, 'GET', 'pd/cfg');
+  const ins = (U, id, kind, s, e, legs) => sq.prepare(`INSERT INTO wk_duties(id, uid, kind, s, e, as_t, ae_t, legs, src, ref, st, ym, by_uid, t, u) VALUES(?,?,?,?,?,0,0,?,'crew',?,'pub',?,'x',1,1)`).run(id + U.id, U.id, kind, s, e, JSON.stringify(legs || []), id, ymO);
+  for (const U of [C1, F1]) { ins(U, 'o1', 'asb', a2(2, 6), a2(2, 14)); ins(U, 'o2', 'hsb', a2(3, 6), a2(3, 18)); ins(U, 'o3', 'trn', a2(4, 9), a2(4, 18));
+    ins(U, 'o4', 'flt', a2(6, 4), a2(6, 14), [{ from: 'ICN', to: 'NRT', dep: a2(6, 5, 30), arr: a2(6, 8) }, { from: 'NRT', to: 'ICN', dep: a2(6, 10), arr: a2(6, 12, 30) }]);   // 쇼업 04시(조기) · 04 ~ 06시 야간(한국 2시간 · 일본 1시간)
+    ins(U, 'o5', 'flt', a2(8, 20), a2(9, 1), [{ from: 'GMP', to: 'CJU', dep: a2(8, 21), arr: a2(8, 22, 10) }, { from: 'CJU', to: 'GMP', dep: a2(8, 23), arr: a2(9, 0, 10) }]); }   // 국내 야간 2편 · 22 ~ 01시 3시간
+  const [k1] = await call(PA, 'POST', 'pd/calc', { ym: ymO }), [, mo] = await call(PA, 'GET', 'pd/month?ym=' + ymO), oc = (mo.rows.find(x => x.uid === C1.id) || {}).oth || {}, [, my] = await call(C1, 'GET', 'pd/my?ym=' + ymO);
+  ck(cb.every(v => v === 400) && s1 === 200 && c1.cfg.oth.on === 1 && c1.cfg.oth.KR.asb[1] === 40000 && c1.cfg.oth.JP.asb[0] === 3000 && k1 === 200 && oc.asb === 1 && oc.hsb === 1 && oc.trn === 1 && oc.erl === 1 && oc.ngt === 3 && oc.ngtJ === 2 && oc.nmK === 300 && oc.nmJ === 240 && oc.bI === 5 * H && oc.bT === 7 * H + 20 * 6e4 && my.row && my.row.oth && my.row.oth.asb === 1,
+    '기타 승무 수당 건수: 설정 검사(모르는 칸 · 통화 바꿈 · 음수 · 길이 · 방식 · 기준 시각 400) · 대기 · 교육 · 조기 · 야간 비행(한국 22–06 3편 · 일본 22–05 2편) · 야간 근무 분(한국 300 · 일본 240) · 국제선 블록 · 본인 화면', [cb, s1, k1, oc, my.row && my.row.oth]);
+  const [x1] = await call(PA, 'POST', 'pd/close', { g: gOf(ymO), ym: ymO, fx: FX }), P = await T0.pdForPay(GDB, ymO), AK = T0.pdAmt(P[C1.id], 'KRW'), AJ = T0.pdAmt(P[F1.id], 'JPY');
+  const oK = T0.payOne({ cty: 'KR', base: 2090000, pay: {} }, {}, null, ymO, T0.PAYR.DEFAULT, { extra: [], ded: [] }, null, AK), IK = oK.res.items, g = n => (IK.find(x => x.nm === n) || {}).amt || 0;
+  const oJ = T0.payOne({ cty: 'JP', base: 320000, pay: {} }, {}, null, ymO, T0.PAYR.DEFAULT, { extra: [], ded: [] }, null, AJ), IJ = oJ.res.items, gj = n => (IJ.find(x => x.nm === n) || {}).amt || 0;
+  const abr = Math.min(1000000, Math.round(IK.filter(x => !x.nontax).reduce((a, x) => a + x.amt, 0) * Math.round(5 * H / oc.bT * 1e4) / 1e4));
+  ck(x1 === 200 && g('공항 대기 수당') === 40000 && g('자택 대기 수당') === 10000 && g('교육 수당') === 20000 && g('조기 출근 수당') === 10000 && g('야간 비행 수당') === 45000 && g("야간근로 가산") === 10000 * 0.5 * 5 && oK.res.nontax === abr && oK.inp.pd.ot && !(oK.inp.extra || []).length,
+    '한국 급여: 객실 단가(원) · 법정 야간 가산(통상시급 10,000 × 50% × 5시간) · 국외근로 비과세(국제선 블록 비율, 월 100만원 한도) · 명세 편집 줄과 분리', [x1, IK.map(x => [x.nm, x.amt, x.nontax]), oK.res.nontax, abr]);
+  ck(gj('空港スタンバイ手当') === 3000 && gj('自宅スタンバイ手当') === 1500 && gj('訓練手当') === 3000 && gj('早朝出勤手当') === 1000 && gj('深夜乗務手当') === 4000 && gj('深夜手当') > 0 && !IJ.some(x => x.nontax === 'abroad') && !IK.some(x => /手当/.test(x.nm)),
+    '일본 급여: 운항 단가(엔) · 深夜 22–05 · 국외근로 비과세 없음 · 한국 명세에 일본 항목 없음', [IJ.map(x => [x.nm, x.amt, x.nontax])]);
+  await call(PA, 'POST', 'pd/cfg', { cfg: c0.cfg }); }
 console.log(`\n== gapi_pd: ${BAD.length ? 'FAIL ' + BAD.length : '모두 통과 ' + OKN}`, BAD); if (BAD.length) process.exit(1);
