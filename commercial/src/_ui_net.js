@@ -179,13 +179,13 @@ function netOpen(){plnInit();const ss=$('ntSn');ss.innerHTML=snOpts();const t0=t
   if(!DB.stn[NT.org]&&!aptAll().by[NT.org])NT.org=(DB.tails[0]&&DB.tails[0].base)||'ICN';if(!NT.ty)NT.ty=Object.keys(TYPES).find(t=>DB.rng[t]&&DB.rng[t].r&&DB.rng[t].r.some(e=>e.km>0))||'';
   $('ntMode').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===NT.mode)));ntTab(NT.tab);ntPanel();
   requestAnimationFrame(()=>{ntDraw();if(!NT.fitted){NT.fitted=1;ntFit();}});}
-function netInit(){const cv=$('ntCv');if(!cv)return;
+function netInit(){const cv=$('ntCv');if(!cv)return;try{window.__nt={NT,redraw:()=>ntRedraw()};}catch(_){}   /* 3.101.1 시험용(화면 확인) */
   const pos=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];};
-  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);NT.ptr.set(e.pointerId,pos(e));NT.moved=0;NT.pd=NT.ptr.size===2?Math.hypot(...[...NT.ptr.values()].reduce((a,b)=>[a[0]-b[0],a[1]-b[1]])):0;NT.pz=NT.z;});
+  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);NT.ptr.set(e.pointerId,pos(e));NT.pt=e.pointerType;if(NT.ptr.size===1)NT.moved=0;NT.pd=NT.ptr.size===2?Math.hypot(...[...NT.ptr.values()].reduce((a,b)=>[a[0]-b[0],a[1]-b[1]])):0;NT.pz=NT.z;});
   cv.addEventListener('pointermove',e=>{const p=NT.ptr.get(e.pointerId);if(!p){const q=pos(e);cv.style.cursor=NT.hit.some(h=>Math.hypot(h.x-q[0],h.y-q[1])<=h.r)?'pointer':'grab';return;}const q=pos(e);
     if(NT.ptr.size===2){NT.ptr.set(e.pointerId,q);const d=Math.hypot(...[...NT.ptr.values()].reduce((a,b)=>[a[0]-b[0],a[1]-b[1]]));if(NT.pd)NT.z=Math.max(1,Math.min(16,NT.pz*d/NT.pd));NT.moved=9;ntRedraw();return;}
     const dx=q[0]-p[0],dy=q[1]-p[1];NT.moved+=Math.abs(dx)+Math.abs(dy);const R=(Math.min(cv.clientWidth,cv.clientHeight)/2-18)*NT.z;NT.lon=((NT.lon-dx/R/D2R/Math.max(.3,Math.cos(NT.lat*D2R))+540)%360)-180;NT.lat=Math.max(-85,Math.min(85,NT.lat+dy/R/D2R));NT.ptr.set(e.pointerId,q);ntRedraw();});
-  const up=e=>{const had=NT.ptr.delete(e.pointerId);if(!had||NT.moved>5||NT.ptr.size)return;const q=pos(e);let best=null;for(const h of NT.hit){const d=Math.hypot(h.x-q[0],h.y-q[1]);if(d<=h.r&&(!best||(h.s||0)>(best.s||0)||((h.s||0)===(best.s||0)&&d<best.d)))best=Object.assign({d},h);}
+  const up=e=>{const had=NT.ptr.delete(e.pointerId),tch=e.pointerType!=='mouse';if(!had||NT.moved>(tch?12:5)||NT.ptr.size)return;const q=pos(e);let best=null;for(const h of NT.hit){const d=Math.hypot(h.x-q[0],h.y-q[1]);if(d<=(tch?Math.max(h.r,18):h.r)&&(!best||(h.s||0)>(best.s||0)||((h.s||0)===(best.s||0)&&d<best.d)))best=Object.assign({d},h);}
     if(best){if(NT.tab==='rt'){if(!NT.rf||NT.rf===best.i)NT.rf=best.i;else NT.rt=best.i;ntRt();ntRedraw();}else ntSel(best.i);}else if(NT.sel&&NT.tab==='apt'){ntSel(null);}};
   cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>NT.ptr.delete(e.pointerId));
   cv.addEventListener('wheel',e=>{e.preventDefault();NT.z=Math.max(1,Math.min(16,NT.z*(e.deltaY<0?1.14:1/1.14)));ntRedraw();},{passive:false});
