@@ -325,4 +325,8 @@ sq.prepare(`UPDATE apv_forms SET spec=json_remove(json_remove(spec, '$.recvDef')
   do { const [s3, r3] = await call(MK, 'GET', 'hr/export?dept=' + encodeURIComponent('인사팀') + '&aft=' + encodeURIComponent(aft)); if (s3 !== 200) break; n += r3.rows.length; aft = r3.aft; loops++; } while (aft && loops < 10);
   const tot = sq.prepare(`SELECT COUNT(*) AS n FROM users u LEFT JOIN hr_emp e ON e.uid=u.id WHERE u.dept='인사팀' AND (u.bot=0 OR u.demo IN (1,2)) AND u.del=0 AND COALESCE(e.st, 'on')<>'out'`).get().n;
   ck(loops >= 2 && n === tot, '인사 기록 내려받기: 200명씩 이어 받기(aft)로 빠짐없이', [loops, n, tot]); }
+/* 3.83.0 D4: hr/hc 인원 요약 — 인원 현황(hr/stats)과 합계가 같음 · 인사 조회 권한 없으면 404 */
+{ const [h1, hj] = await call(MK, 'GET', 'hr/hc'), [, sj] = await call(MK, 'GET', 'hr/stats?n=5000'), [h2] = await call(await mkUser('hcx', '영업 직원 셋', '영업기획팀'), 'GET', 'hr/hc'), sum = (R, k) => (R || []).reduce((a, r) => a + (r[k] || 0), 0);
+  const ks = ['on', 'leave', 'pre', 'reg', 'con', 'fc', 'cc', 'pool', 'jy', 'oy'], same = ks.every(k => sum(hj.rows, k) === sum(sj.rows, k)), hqs = new Set((sj.rows || []).map(r => r.hq || r.dept));
+  ck(h1 === 200 && same && hj.rows.length === hqs.size && hj.rows.every(r => r.ex >= 0) && h2 === 404, 'D4 hr/hc 본부별 인원 요약 = 인원 현황 합계와 같음 · 인사 조회 권한 없으면 404', [h1, ks.map(k => [k, sum(hj.rows, k), sum(sj.rows, k)]), hj.rows.length, hqs.size, h2]); }
 console.log(`\n== gapi_hr2: ${BAD.length ? 'FAIL ' + BAD.length : '모두 통과 ' + OKN}`, BAD); if (BAD.length) process.exit(1);

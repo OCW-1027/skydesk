@@ -82,6 +82,7 @@ function hmKpi(st,T,W){const t0=today(),d0=dnum(t0),L=genLegs((d0-1)*1440,(d0+15
     ['14일 예약률',A.lf!=null?Math.round(A.lf)+'%':'–',A.tgd!=null?`목표 ${A.tgd>=0?'+':'−'}${Math.abs(Math.round(A.tgd))}%p`:'목표 미입력','dash',src.lf,'예약률'],
     ['기상 위험',wr.length?wr.slice(0,3).map(w=>w.ap).join(' · '):WX.d?'없음':'–',WX.d?`${wr.filter(w=>w.lv===2).length}곳 위험 · ${wr.filter(w=>w.lv===1).length}곳 주의`:WX.err?'기상 자료 없음':'불러오는 중','wx',src.wx,''],
     ...(typeof hxNum==='function'&&hxNum()?[['결재 · 계약',hxNum().n+'건',`결재 ${hxNum().a} · 계약 ${hxNum().c}`,'gw','','']]:[]),
+    ...(typeof HC!=='undefined'&&HC.d?(T0=>[['재직 인원',num(T0.on)+'명',`휴직 ${num(T0.leave)} · 입사 예정 ${num(T0.pre)} · 계약 만료 90일 ${num(T0.ex)}`,'hc','인사 '+HC.d.today.slice(5)+' 기준','']])(hcTot()):[]),
     ['처리할 일',it.length+'건',`긴급 ${it.filter(x=>x.sv===2).length} · 주의 ${it.filter(x=>x.sv===1).length}`,'list','','']];
   $('hmKpi').innerHTML=K.map(k=>`<button class="hmk ${k[3]==='wx'&&wr.some(w=>w.lv===2)?'w2':k[3]==='wx'&&wr.length?'w1':''}" data-hk="${k[3]}"${k[5]&&typeof kdTip==='function'?` title="${esc(kdTip(k[5]))}"`:''}><span>${k[0]}</span><b>${esc(k[1])}</b><small>${esc(k[2])}</small>${k[4]?`<i class="hmsrc">${esc(k[4])}</i>`:''}</button>`).join('');return it;}
 function hmSide(st,T,W){const t0=today(),now=Math.floor(Date.now()/60000),S=[];
@@ -97,7 +98,7 @@ function hmSide(st,T,W){const t0=today(),now=Math.floor(Date.now()/60000),S=[];
   S.push(`<div class="hmbox"><h4>공항 기상 <span class="msg">${WX.d?esc(WX.d.upd.slice(11))+' 수집':''}</span></h4>${ws.length?ws.map(w=>`<div class="hmr"><span class="wxb lv${w.lv}">${WXLV[w.lv]}</span> <b class="mono">${esc(w.ap)}</b> <span class="msg">${esc(wxLine(w))}</span></div>`).join(''):`<p class="msg">${WX.err?'기상 자료를 받지 못했습니다.':WX.d?'운항 공항의 기상 자료가 없습니다.':'불러오는 중'}</p>`}</div>`);
   if(typeof dsrcHTML==='function')S.push(dsrcHTML(false));
   $('hmSide').innerHTML=S.join('');}
-function renderTodo(){if(canPage('sup')&&typeof MSUP!=='undefined'&&!MSUP.idx&&!MSUP.busy&&!MSUP.err)msupLoad(false).then(()=>{if(!$('pTodo').hidden&&MSUP.idx)renderTodo();else todoBadge();});
+function renderTodo(){if(typeof hcLoad==='function')hcLoad().then(ch=>{if(ch&&!$('pTodo').hidden)renderTodo();});if(canPage('sup')&&typeof MSUP!=='undefined'&&!MSUP.idx&&!MSUP.busy&&!MSUP.err)msupLoad(false).then(()=>{if(!$('pTodo').hidden&&MSUP.idx)renderTodo();else todoBadge();});
   if(!WX.d&&!WX.busy&&!WX.err)wxLoad().then(()=>{if(!$('pTodo').hidden)renderTodo();});
   if(typeof demLoad==='function')demLoad().then(ch=>{if(ch&&!$('pTodo').hidden)renderTodo();});
   const sel=$('tdStn');if(!sel.options.length||sel.dataset.n!==String(Object.keys(DB.stn).length)){sel.innerHTML=$('enStn').innerHTML;sel.dataset.n=String(Object.keys(DB.stn).length);}
@@ -119,6 +120,7 @@ function hmWire(){wxCfgWire();$('hmRole').addEventListener('click',e=>{const b=e
   $('pTodo').addEventListener('click',e=>{const b=e.target.closest('[data-hk],[data-hwx]');if(!b)return;const k=b.dataset.hk;
     if(b.dataset.hwx){go('stn');if(DB.stn[b.dataset.hwx]){$('stSel').value=b.dataset.hwx;renderStn();}return;}
     if(k==='list'){$('tdGrid').scrollIntoView({block:'start',behavior:'smooth'});return;}
+    if(k==='hc'){if(typeof canPage==='function'&&canPage('hrm')){go('hrm');}else noticeMsg('인사 관리 화면을 쓸 수 없는 계정입니다.',1);return;}   /* 3.83.0 D4 */
     if(k==='wx'){const w=(WX.d?wxAps($('tdStn').value):[]).find(x=>x.lv)||null;go('stn');if(w&&DB.stn[w.ap]){$('stSel').value=w.ap;renderStn();}return;}
     if(k==='dem'){MK.demOpen=1;go('mkt');setTimeout(()=>{const c=$('mkDem');if(c)c.scrollIntoView({block:'start'});},600);return;}
     if(k==='dash'){go('dash');return;}if(k==='gw'){GW.box='apv';go('wk');return;}if(k==='stn'){const st=$('tdStn').value;go('stn');if(st&&DB.stn[st]){$('stSel').value=st;renderStn();}return;}if(k==='live'){go('live');return;}});
