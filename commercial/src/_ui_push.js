@@ -12,13 +12,16 @@ async function psLoad(){if(!(typeof gSrv==='function'&&gSrv()&&GS.on))return;con
 const psKeyOf=s=>{try{return psU64(s.options.applicationServerKey);}catch(_){return '';}};
 async function psSend(s){const j=s.toJSON(),k=j.keys||{};return gApi('POST','push/sub',{ep:s.endpoint,p256dh:k.p256dh,auth:k.auth});}
 /* 앱을 열 때: 허용 · 등록이 있으면 서버에 갱신(30일 기준), 열쇠가 바뀌었으면 다시 등록 */
-async function psRefresh(){if(!psSup()||Notification.permission!=='granted'||!(GS&&GS.on))return;await psLoad();const s=await psSub();if(!s||!PS.d||!PS.d.on)return;
+/* 3.85.0: 계정을 만들면 기본으로 알림 받기 — 이 브라우저가 이미 알림을 허용했고, 사람이 이 기기에서 직접 끄지 않았으면 묻지 않고 바로 등록 */
+const psLS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(_){return null;}};
+async function psRefresh(){if(!psSup()||Notification.permission!=='granted'||!(GS&&GS.on))return;await psLoad();if(!PS.d||!PS.d.on||(PS.d.pol||{}).off)return;let s=await psSub();
+  if(!s){if(psLS('sd_ps_off')==='1')return;try{const r=await psReg();if(!r)return;s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:psB64(PS.d.pk)});await psSend(s);await psLoad();}catch(_){}return;}
   if(psKeyOf(s)&&psKeyOf(s)!==PS.d.pk){try{await s.unsubscribe();}catch(_){}const r=await psReg(),n=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:psB64(PS.d.pk)});await psSend(n);}else await psSend(s);}
 async function psOn(){if(PS.busy)return;PS.busy=1;PS.msg='';try{await psLoad();if(!PS.d||!PS.d.on){PS.msg='서버에 알림 열쇠가 아직 없습니다. 관리자에게 문의해 주세요.';return;}
     if(psIOS()){PS.msg='아이폰 · 아이패드는 Safari 공유 단추 → 「홈 화면에 추가」로 연 앱에서만 알림을 켤 수 있습니다.';return;}
     const p=await Notification.requestPermission();if(p!=='granted'){PS.msg='브라우저에서 알림을 허용하지 않았습니다. 주소창 왼쪽 자물쇠 → 알림 → 허용으로 바꿔 주세요.';return;}
     const r=await psReg();if(!r){PS.msg='이 브라우저에서는 알림을 켤 수 없습니다.';return;}let s=await r.pushManager.getSubscription();if(s&&psKeyOf(s)!==PS.d.pk){try{await s.unsubscribe();}catch(_){}s=null;}
-    if(!s)s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:psB64(PS.d.pk)});const x=await psSend(s);PS.msg=x.ok?'이 기기에서 알림을 받습니다.':(x.err||'등록하지 못했습니다.');await psLoad();}
+    if(!s)s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:psB64(PS.d.pk)});const x=await psSend(s);if(x.ok){psLS('sd_ps_off',null);psNudgeHide();}PS.msg=x.ok?'이 기기에서 알림을 받습니다.':(x.err||'등록하지 못했습니다.');await psLoad();}
   catch(e){PS.msg='알림을 켜지 못했습니다: '+(e&&e.message||e);}finally{PS.busy=0;psDraw();}}
 async function psOffHere(){const s=await psSub();if(s){try{await gApi('POST','push/unsub',{ep:s.endpoint});}catch(_){}try{await s.unsubscribe();}catch(_){}}}
 async function psDraw(){const box=$('psBox'),f=$('acPush');if(!box||!f)return;const on=typeof gSrv==='function'&&gSrv()&&typeof GS!=='undefined'&&GS.on;f.hidden=!on;if(!on)return;
@@ -39,7 +42,7 @@ function psUa(u){u=String(u||'');const b=/Edg\//.test(u)?'Edge':/Chrome\//.test(
 async function psGen(){const k=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']),j=await crypto.subtle.exportKey('jwk',k.privateKey),pub=await crypto.subtle.exportKey('raw',k.publicKey);PS.key=`${j.d}.${psU64(pub)}`;psDraw();}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-ps]');if(!b||!b.closest('#acPush'))return;const k=b.dataset.ps;
   if(k==='on')return psOn();
-  if(k==='off'){await psOffHere();PS.msg='이 기기 알림을 껐습니다.';await psLoad();return psDraw();}
+  if(k==='off'){psLS('sd_ps_off','1');await psOffHere();PS.msg='이 기기 알림을 껐습니다.';await psLoad();return psDraw();}
   if(k==='test'){const r=await gApi('POST','push/test');PS.msg=r.ok?(r.sent?`시험 알림을 보냈습니다(${r.sent}대). 몇 초 안에 오지 않으면 브라우저 · 기기 알림 설정을 확인해 주세요.`:'보낼 기기가 없습니다.'):(r.err||'보내지 못했습니다.');return psDraw();}
   if(k==='rm'){const r=await gApi('POST','push/unsub',{id:b.dataset.id});PS.msg=r.ok?'기기를 해제했습니다.':(r.err||'해제하지 못했습니다.');await psLoad();return psDraw();}
   if(k==='gen')return psGen();
@@ -56,3 +59,18 @@ function psBoot(){try{const q=new URLSearchParams(location.search),ch=q.get('ch'
 /* 화면이 가려지면 「보고 있는 중」을 바로 내림(알림이 가게) */
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&typeof GS!=='undefined'&&GS.on){try{fetch('/api/g/me/away',{method:'POST',credentials:'include',keepalive:true,headers:{'X-G':'1','Content-Type':'application/json'},body:'{}'});}catch(_){}}});
 setTimeout(psBoot,0);
+
+/* 3.85.0: 로그인하면 이 기기에서 알림을 아직 켜지 않은 사람에게 아래쪽 안내 — 「알림 켜기」 한 번(브라우저 허용 창은 사람이 눌러야 뜸) */
+function psNudgeHide(){const e=$('psNudge');if(e)e.remove();}
+async function psAfterLogin(){try{await psRefresh();}catch(_){}psNudge();}
+async function psNudge(){psNudgeHide();if(!(typeof GS!=='undefined'&&GS.on)||!psOk())return;if(!PS.d)await psLoad();const D=PS.d;if(!D||!D.on||(D.pol||{}).off)return;
+  if(psLS('sd_ps_off')==='1')return;const sn=+psLS('sd_ps_snz')||0;if(sn>Date.now())return;
+  const ios=psIOS();if(!ios&&!psSup())return;if(!ios&&Notification.permission!=='default')return;if(!ios&&await psSub())return;
+  const d=document.createElement('div');d.id='psNudge';d.setAttribute('role','dialog');d.setAttribute('aria-label','알림 받기');
+  d.innerHTML=ios?`<p><b>휴대폰 알림을 받으려면</b><br>Safari 아래 공유 단추 → 「홈 화면에 추가」로 연 SkyDesk 앱에서 로그인해 주세요. 메시지 · 결재 알림이 옵니다.</p><div class="psnb"><button class="btn" data-psn="later">나중에</button></div>`
+    :`<p><b>이 기기에서 알림을 받으시겠어요?</b><br>나에게 온 메시지 · 나를 부른 글 · 결재 요청이 오면 알려 드립니다. 다음 창에서 「허용」을 눌러 주세요.</p><div class="psnb"><button class="btn pri" data-psn="on">알림 켜기</button><button class="btn" data-psn="later">나중에</button></div>`;
+  document.body.appendChild(d);}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-psn]');if(!b)return;
+  if(b.dataset.psn==='later'){psLS('sd_ps_snz',String(Date.now()+3*864e5));return psNudgeHide();}
+  if(b.dataset.psn==='on'){b.disabled=true;await psOn();const d=$('psNudge');if(!d)return;if(await psSub()&&Notification.permission==='granted'){psNudgeHide();return;}
+    d.innerHTML=`<p>${esc(PS.msg||'알림을 켜지 못했습니다.')}</p><div class="psnb"><button class="btn" data-psn="later">닫기</button></div>`;}});

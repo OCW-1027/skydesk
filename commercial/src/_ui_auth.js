@@ -40,7 +40,7 @@ function lgEnter(x,keep,silent){AUTH.ok=true;if(!POP&&!TABOFF)try{POPBC&&POPBC.p
 function lgMigrate(){const xs=Object.values(DB.adm.users).filter(x=>!x.del&&!x.lid).sort((a,b)=>a.id<b.id?-1:1);if(!xs.length)return;for(const x of xs){x.lid=lgNextLid();x.u=Date.now();}dirty();}
 function meBtnSet(){const b=$('meBtn'),x=AUTH.ok?meUser():null;b.hidden=!x;if(x)$('meNm').innerHTML=lgMeLabel(x);}
 /* 로그아웃 */
-function lgLogout(){if(TABOFF)return;if(typeof psOffHere==='function')psOffHere().catch(()=>{});try{gLogout();}catch(e){}{const mm=$('meMenu');if(mm)mm.hidden=true;}if(typeof audLog==='function')audLog('logout',(()=>{try{return meUser();}catch(e){return null;}})()||{nm:u().me||''},'로그아웃');lgSessClear();if(!POP&&!TABOFF)try{POPBC&&POPBC.postMessage({t:'logout'});}catch(e){}AUTH.ok=false;AUTH.srv=0;LG.old='';u().pin='';u().uid='';LG.cur=null;dirty();
+function lgLogout(){if(TABOFF)return;if(typeof psNudgeHide==='function')psNudgeHide();if(typeof psOffHere==='function')psOffHere().catch(()=>{});try{gLogout();}catch(e){}{const mm=$('meMenu');if(mm)mm.hidden=true;}if(typeof audLog==='function')audLog('logout',(()=>{try{return meUser();}catch(e){return null;}})()||{nm:u().me||''},'로그아웃');lgSessClear();if(!POP&&!TABOFF)try{POPBC&&POPBC.postMessage({t:'logout'});}catch(e){}AUTH.ok=false;AUTH.srv=0;LG.old='';u().pin='';u().uid='';LG.cur=null;dirty();
   ['team','dash','entry','help','gdlg'].forEach(id=>{const e=$(id);if(e)e.hidden=true;});document.body.classList.remove('modal');meBtnSet();try{pgGuard();}catch(e){}
   $('lgId').value='';try{ntcBar();}catch(e){}lgShow('login','로그아웃했습니다.',1);}
 /* 처음 설정: 관리자 계정 */

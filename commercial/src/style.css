@@ -3149,3 +3149,6 @@ input.gwq[type=search]:focus{border-color:var(--accent);outline:none;box-shadow:
 .usdpw .msg{align-self:flex-start}
 #psBox .msg{align-self:flex-start}
 @media (max-width:640px){.pstbl td{text-align:left}.pstbl td[data-l]::before{content:attr(data-l);color:#64748b;font-size:12px;margin-right:8px;display:inline-block;min-width:70px}.pstbl td.psbt{text-align:right}}
+
+#psNudge{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(440px,calc(100vw - 24px));background:#fff;border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 6px 24px rgba(15,39,68,.18);padding:14px 16px;z-index:9000;font-size:13.5px;line-height:1.55;color:#1e293b}
+#psNudge p{margin:0 0 10px}#psNudge .psnb{display:flex;gap:8px;justify-content:flex-end}#psNudge .btn{white-space:nowrap}
