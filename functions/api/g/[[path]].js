@@ -2,7 +2,7 @@
 // 설계: 인계/Garrula_서버보안_설계서_v1_2026-12-10.md
 // 표준 Request/Response와 DB 어댑터(prepare · bind · first · all · run · batch)만 사용 → 사내 서버(Node.js)로 옮길 수 있음.
 // SQL은 SQLite · PostgreSQL 공통 문법(예외: audit의 AUTOINCREMENT — PostgreSQL은 SERIAL).
-const VER = 31, PW_ITER = 100000, IDLE = 12 * 3600e3, KEEP = 14 * 864e5, NOKEEP = 24 * 3600e3, TOUCH = 5 * 60e3;
+const VER = 32, PW_ITER = 100000, IDLE = 12 * 3600e3, KEEP = 14 * 864e5, NOKEEP = 24 * 3600e3, TOUCH = 5 * 60e3;
 const REACT = ['ok', '👍', '✅', '👀', '🙏', '🎉', '❤️', '😂', '😮', '😢', '🔥', '💯', '👏', '🙇', '🆗', '⏰', '📌', '🚀'], STATUS = ['', 'meet', 'out', 'trip', 'off', 'away', 'focus'], CARDK = ['aog', 'cnl', 'dly', 'ok'];
 const COMMON = ['12345678', '123456789', '1234567890', 'password', 'password1', 'qwerty123', '11111111', '00000000', 'abcd1234', 'qwertyui', '1q2w3e4r', 'iloveyou'];
 const enc = new TextEncoder(), G = { ok: 0 };
@@ -145,7 +145,8 @@ const ALTER = [`ALTER TABLE depts ADD COLUMN area TEXT DEFAULT ''`,
   `ALTER TABLE users ADD COLUMN st TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN st_txt TEXT DEFAULT ''`, `ALTER TABLE ch_mem ADD COLUMN mute INTEGER DEFAULT 0`, `ALTER TABLE msgs ADD COLUMN ment TEXT DEFAULT ''`,   // 3.41: 상태 · 알림 끄기 · 언급
   `ALTER TABLE users ADD COLUMN part TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN seen INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN idle INTEGER DEFAULT 0`,   // 3.42: 파트 · 접속 표시
   `ALTER TABLE msgs ADD COLUMN mord TEXT DEFAULT ''`,
-  `ALTER TABLE push_prefs ADD COLUMN inv INTEGER DEFAULT 1`, `ALTER TABLE push_prefs ADD COLUMN chp INTEGER DEFAULT 0`];   // 판 31(3.86.0): 알림 종류 — 채널 초대(기본 켬) · 채널의 모든 새 글(기본 끔)
+  `ALTER TABLE push_prefs ADD COLUMN inv INTEGER DEFAULT 1`, `ALTER TABLE push_prefs ADD COLUMN chp INTEGER DEFAULT 0`,
+  `ALTER TABLE users ADD COLUMN tf_on INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN tf_sec TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN tf_tmp TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN tf_ls INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN tf_rc TEXT DEFAULT ''`];   // 판 32(3.91.0 E8-②): 2단계 인증(인증 앱 TOTP · 복구 코드)   // 판 31(3.86.0): 알림 종류 — 채널 초대(기본 켬) · 채널의 모든 새 글(기본 끔)
 const SCHEMA15 = [   // 판 15: 자원 예약 — 자원(회의실 · 차량 · 장비)과 예약. 겹침은 「넣는 한 문장」이 막음(두 사람이 동시에 잡아도 하나만), 담당자 승인 · 반려 · 취소 · 시간 옮기기
   `CREATE TABLE IF NOT EXISTS res_items(id TEXT PRIMARY KEY, kind TEXT, nm TEXT, note TEXT DEFAULT '', appr INTEGER DEFAULT 0, mgr TEXT DEFAULT '[]', maxh INTEGER DEFAULT 0, ord INTEGER DEFAULT 0, del INTEGER DEFAULT 0, u INTEGER)`,
   `CREATE TABLE IF NOT EXISTS res_books(id TEXT PRIMARY KEY, item TEXT, uid TEXT, s INTEGER, e INTEGER, ttl TEXT, memo TEXT DEFAULT '', st TEXT DEFAULT 'ok', grp TEXT DEFAULT '', by_uid TEXT DEFAULT '', dec_t INTEGER DEFAULT 0, dec_memo TEXT DEFAULT '', t INTEGER, u INTEGER)`,
@@ -277,6 +278,7 @@ async function handle(req, env, ctx) {
   if (p0 === 'sessions' && path[1] === 'clear' && m === 'POST') { await db.batch([db.prepare(`DELETE FROM sessions WHERE uid=? AND th<>?`).bind(R.me.id, R.th), db.prepare(`DELETE FROM push_subs WHERE uid=? AND (sth IS NULL OR sth<>?)`).bind(R.me.id, R.th)]); return J({ ok: true }); }
   if (p0 === 'me' && path[1] === 'away' && m === 'POST') { await db.prepare(`UPDATE users SET seen=0 WHERE id=?`).bind(R.me.id).run(); return J({ ok: true }); }   // 4차: 앱을 닫거나 가릴 때 화면이 알림 — 「보고 있는 중」 표시를 바로 내려 그 뒤의 글이 푸시로 가게(다른 기기가 켜져 있으면 그 기기의 다음 동기화가 다시 올림)
   if (p0 === 'push') return pushApi(R);
+  if (p0 === 'tfa') return tfApi(R);   // 3.91.0 2단계 인증(내 계정)
   if (p0 === 'acl') return aclApi(R);   // 판 8: 권한
   if (p0 === 'hr') return hrApi(R);   // 판 9: 인사
   if (p0 === 'wk') return wkApi(R);   // 판 10: 근무 기록 · 달 마감
@@ -391,6 +393,33 @@ async function recover(R) {
   return J({ ok: true, lid: x ? x.lid : lid, nm: x ? x.nm : (str(b.nm, 40) || lid), made: x ? 0 : 1 });
 }
 function lockFor(n) { return n >= 20 ? 3600e3 : n >= 10 ? 300e3 : n >= 5 ? 30e3 : 0; }
+/* ── 3.91.0 E8-② 2단계 인증(TOTP, RFC 6238: 30초 · 6자리 · SHA-1) + 복구 코드 8개(해시만 저장, 한 번 쓰면 지움) ── */
+const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+const b32e = u8 => { let bits = 0, v = 0, o = ''; for (const x of u8) { v = (v << 8) | x; bits += 8; while (bits >= 5) { o += B32[(v >>> (bits - 5)) & 31]; bits -= 5; } } if (bits > 0) o += B32[(v << (5 - bits)) & 31]; return o; };
+const b32d = s => { const o = []; let bits = 0, v = 0; for (const ch of String(s || '').toUpperCase().replace(/[^A-Z2-7]/g, '')) { v = (v << 5) | B32.indexOf(ch); bits += 5; if (bits >= 8) { o.push((v >>> (bits - 8)) & 255); bits -= 8; } } return new Uint8Array(o); };
+async function totp(sec, step) { const k = await crypto.subtle.importKey('raw', b32d(sec), { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']), m = new Uint8Array(8); let x = step; for (let i = 7; i >= 0; i--) { m[i] = x & 255; x = Math.floor(x / 256); } const h = new Uint8Array(await crypto.subtle.sign('HMAC', k, m)), o = h[19] & 15; return String((((h[o] & 127) << 24) | (h[o + 1] << 16) | (h[o + 2] << 8) | h[o + 3]) % 1e6).padStart(6, '0'); }
+async function tfMatch(sec, code, ls) { const st = Math.floor(now() / 30e3); for (const d of [0, -1, 1]) { const s1 = st + d; if (s1 > (ls || 0) && await totp(sec, s1) === code) return s1; } return 0; }
+/* 로그인 · 끄기 때 확인 → 'totp' | 'rc' | null. 같은 코드는 다시 못 씀(tf_ls) */
+async function tfCheck(db, u, code) {
+  if (/^\d{6}$/.test(code)) { const s1 = await tfMatch(u.tf_sec, code, u.tf_ls); if (!s1) return null; const r = await db.prepare(`UPDATE users SET tf_ls=? WHERE id=? AND tf_ls<?`).bind(s1, u.id, s1).run(); return r.meta && r.meta.changes ? 'totp' : null; }
+  const L = jp(u.tf_rc, []), h = await sha('tfrc|' + code.toUpperCase().replace(/-/g, '')), i = L.indexOf(h); if (i < 0) return null;
+  const r = await db.prepare(`UPDATE users SET tf_rc=? WHERE id=? AND tf_rc=?`).bind(JSON.stringify(L.filter((_, j) => j !== i)), u.id, u.tf_rc).run(); return r.meta && r.meta.changes ? 'rc' : null; }
+const tfCodes = () => Array.from({ length: 8 }, () => { const b = crypto.getRandomValues(new Uint8Array(10)); const a = Array.from(b, x => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x % 32]).join(''); return a.slice(0, 5) + '-' + a.slice(5); });
+async function tfApi(R) {
+  const db = R.db, u = R.me, p = R.path, m = R.m, b = R.body || {};
+  if (!p[1] && m === 'GET') return J({ ok: true, on: u.tf_on ? 1 : 0, rc: u.tf_on ? jp(u.tf_rc, []).length : 0, need: u.role === 'A' || !!u.mk || aclAll(await aclOf(db, u, 'pay'), 4) ? 1 : 0 });
+  if (m !== 'POST') return NF();
+  const pwOk = async () => same(await pwHash(typeof b.pw === 'string' ? b.pw.slice(0, 200) : '', u.pw_salt, u.pw_iter), u.pw_hash);
+  if (p[1] === 'setup') { if (u.tf_on) return E('이미 켜져 있습니다.'); if (!(await pwOk())) return E('비밀번호가 맞지 않습니다.', 400); const sec = b32e(crypto.getRandomValues(new Uint8Array(20))); await db.prepare(`UPDATE users SET tf_tmp=? WHERE id=?`).bind(sec, u.id).run();
+    const iss = 'SkyDesk Works', lbl = encodeURIComponent(iss + ':' + (u.lid || u.nm)); return J({ ok: true, sec, uri: `otpauth://totp/${lbl}?secret=${sec}&issuer=${encodeURIComponent(iss)}&algorithm=SHA1&digits=6&period=30` }); }
+  if (p[1] === 'on') { const r = await db.prepare(`SELECT tf_tmp FROM users WHERE id=?`).bind(u.id).first(), sec = r && r.tf_tmp; if (!sec) return E('먼저 「설정 시작」을 눌러 주세요.'); const code = str(b.code, 10).replace(/\s/g, '');
+    const s1 = /^\d{6}$/.test(code) ? await tfMatch(sec, code, 0) : 0; if (!s1) return E('인증 코드가 맞지 않습니다. 앱의 시각이 맞는지도 확인해 주세요.');
+    const C = tfCodes(), H = []; for (const c of C) H.push(await sha('tfrc|' + c.replace('-', ''))); await db.prepare(`UPDATE users SET tf_on=1, tf_sec=?, tf_tmp='', tf_ls=?, tf_rc=?, u=? WHERE id=?`).bind(sec, s1, JSON.stringify(H), now(), u.id).run(); await audit(R, 'tf_on', u.lid); return J({ ok: true, rc: C }); }
+  if (p[1] === 'off' || p[1] === 'rc') { if (!u.tf_on) return E('켜져 있지 않습니다.'); if (!(await pwOk())) return E('비밀번호가 맞지 않습니다.', 400); const v = await tfCheck(db, u, str(b.code, 20).replace(/[\s-]/g, '')); if (!v) return E('인증 코드가 맞지 않습니다.');
+    if (p[1] === 'off') { await db.prepare(`UPDATE users SET tf_on=0, tf_sec='', tf_tmp='', tf_rc='', u=? WHERE id=?`).bind(now(), u.id).run(); await audit(R, 'tf_off', u.lid); return J({ ok: true }); }
+    const C = tfCodes(), H = []; for (const c of C) H.push(await sha('tfrc|' + c.replace('-', ''))); await db.prepare(`UPDATE users SET tf_rc=? WHERE id=?`).bind(JSON.stringify(H), u.id).run(); await audit(R, 'tf_rc_new', u.lid); return J({ ok: true, rc: C }); }
+  return NF();
+}
 async function login(R) {
   const b = R.body, lid = str(b.lid, 30), pw = typeof b.pw === 'string' ? b.pw.slice(0, 200) : '', t = now(), ka = 'u:' + lid.toLowerCase(), ki = 'i:' + R.ip;
   const L = (await R.db.prepare(`SELECT k, n, until, first FROM auth_fail WHERE k IN (?, ?)`).bind(ka, ki).all()).results || [];
@@ -406,6 +435,13 @@ async function login(R) {
     ]);
     await audit(R, lockFor(na) ? 'lock' : 'fail', lid, u ? u.id : '');
     return E('ID 또는 비밀번호가 맞지 않습니다.', 401);
+  }
+  if (u.tf_on) {   // 3.91.0 2단계 인증: 비밀번호가 맞으면 인증 앱 코드(또는 복구 코드)를 한 번 더
+    const code = typeof b.code === 'string' ? b.code.replace(/[\s-]/g, '').slice(0, 20) : '';
+    if (!code) return J({ ok: false, need2fa: 1, err: '인증 앱의 6자리 코드를 입력해 주세요.' }, 401);
+    const v = await tfCheck(R.db, u, code);
+    if (!v) { const A = L.find(x => x.k === ka), na = (A ? A.n : 0) + 1; await R.db.prepare(`INSERT INTO auth_fail(k, n, until, first) VALUES(?,?,?,?) ON CONFLICT(k) DO UPDATE SET n=excluded.n, until=excluded.until, first=excluded.first`).bind(ka, na, t + lockFor(na), A ? A.first : t).run(); await audit(R, 'tf_fail', u.lid, u.id); return J({ ok: false, need2fa: 1, err: '인증 코드가 맞지 않습니다.' }, 401); }
+    if (v === 'rc') await audit(R, 'tf_rc_use', u.lid, u.id);
   }
   await R.db.prepare(`DELETE FROM auth_fail WHERE k=?`).bind(ka).run();
   const ck = await newSession(R, u.id, !!b.keep); await audit(R, 'login', u.lid, u.id);
@@ -970,7 +1006,7 @@ async function admin(R) {
     await db.prepare(`INSERT INTO settings(k, v, u) VALUES('sysntc', ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, u=excluded.u`).bind(JSON.stringify(o), now()).run(); await audit(R, 'sysntc_set', `${kind} ${ttl}`);
     return J({ ok: true, ntc: o });
   }
-  if (p[1] === 'users' && !p[2] && m === 'GET') return J({ ok: true, users: ((await db.prepare(`SELECT * FROM users WHERE del=0 AND bot=0 ORDER BY dept, nm`).all()).results || []).map(x => Object.assign(pub(x), { lid: x.lid, must_change: x.must_change ? 1 : 0, mob_open: x.mob_open ? 1 : 0, rev: x.rev ? 1 : 0, pg: x.pg == null || x.pg === '' ? null : x.pg, mk: x.mk ? 1 : 0, u: x.u || 0 })) });
+  if (p[1] === 'users' && !p[2] && m === 'GET') return J({ ok: true, users: ((await db.prepare(`SELECT * FROM users WHERE del=0 AND bot=0 ORDER BY dept, nm`).all()).results || []).map(x => Object.assign(pub(x), { tf: x.tf_on ? 1 : 0, lid: x.lid, must_change: x.must_change ? 1 : 0, mob_open: x.mob_open ? 1 : 0, rev: x.rev ? 1 : 0, pg: x.pg == null || x.pg === '' ? null : x.pg, mk: x.mk ? 1 : 0, u: x.u || 0 })) });
   if (p[1] === 'users' && !p[2] && m === 'POST') {
     const auto = !!b.auto, nm = str(b.nm, 40), role = ['A', 'E', 'V'].includes(b.role) ? b.role : 'E'; let lid = auto ? await nextLid(db) : str(b.lid, 30);
     if (!lidOk(lid)) return E('ID는 영문 · 숫자 · . _ - 로 30자 이내로 지정해 주세요.'); if (!nm) return E('이름을 입력해 주세요.');
@@ -985,6 +1021,10 @@ async function admin(R) {
   }
   if (p[1] === 'users' && p[2]) {
     const x = await db.prepare(`SELECT * FROM users WHERE id=? AND del=0 AND bot=0`).bind(p[2]).first(); if (!x) return NF();
+    if (p[3] === 'tfoff' && m === 'POST') {   // 3.91.0 휴대폰을 잃은 사람의 2단계 인증 끄기(관리자). 메이커 계정은 메이커만
+      if (x.mk && !R.me.mk) return E('메이커 계정의 2단계 인증은 메이커만 끌 수 있습니다.', 403);
+      await db.batch([db.prepare(`UPDATE users SET tf_on=0, tf_sec='', tf_tmp='', tf_rc='', u=? WHERE id=?`).bind(now(), x.id), db.prepare(`DELETE FROM sessions WHERE uid=?`).bind(x.id)]); await audit(R, 'tf_reset', x.lid, x.id); return J({ ok: true });
+    }
     if (p[3] === 'reset' && m === 'POST') {
       let lid = x.lid; if (!lid) { lid = b.auto ? await nextLid(db) : str(b.lid, 30); if (!lidOk(lid)) return E('로그인 ID(사번)를 지정해 주세요. 영문 · 숫자 · . _ - 30자까지.'); const dup = await db.prepare(`SELECT 1 AS x FROM users WHERE lower(lid)=lower(?)`).bind(lid).first(); if (dup) return E('이미 쓰는 ID입니다.'); }
       const tmp = tmpPw(), P = await setPw(tmp); await db.batch([db.prepare(`UPDATE users SET lid=?, pw_salt=?, pw_hash=?, pw_iter=?, must_change=1, u=? WHERE id=?`).bind(lid, P.salt, P.hash, P.iter, now(), x.id), bump(db), db.prepare(`DELETE FROM sessions WHERE uid=?`).bind(x.id), db.prepare(`DELETE FROM push_subs WHERE uid=?`).bind(x.id)]); await audit(R, 'user_reset', lid); return J({ ok: true, tmp, lid }); }

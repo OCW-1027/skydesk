@@ -54,7 +54,7 @@ async function lgSetup(){const nm=$('lgSuNm').value.trim(),dept=$('lgSuDept').va
   LG.cur=x;LG.keep=false;$('lgIsBody').innerHTML=`<div class="lgkv"><span>ID</span><b class="mono">${esc(x.lid)}</b></div><div class="lgkv"><span>이름 · 부서</span><b>${lgMeLabel(x)}</b></div><div class="lgkv"><span>권한</span><b>관리자</b></div><div class="lgkv"><span>복구 코드</span><b class="mono">${rc}</b></div>`;
   LG.issued=`SkyDesk 관리자 계정\nID: ${x.lid}\n복구 코드: ${rc}`;lgShow('issued');}
 /* 로그인 */
-async function lgLogin(){const id=$('lgId').value.trim(),pw=$('lgPw').value;
+async function lgLogin(){const id=$('lgId').value.trim(),tfOn=!!(LG.tfPw&&$('lgTfW')&&!$('lgTfW').hidden&&LG.tfId===id),pw=$('lgPw').value||(tfOn?LG.tfPw:'');if(!tfOn&&$('lgTfW')&&!$('lgTfW').hidden){$('lgTfW').hidden=true;LG.tfPw='';}   /* 3.91.0 2단계 인증: 코드 입력 단계에서는 앞에서 넣은 비밀번호를 그대로 씀(메모리에만) */
   if(Date.now()<LG.until)return lgMsg(`잠시 후 다시 시도해 주세요(${Math.ceil((LG.until-Date.now())/1000)}초).`);
   if(!id)return lgMsg('ID를 입력해 주세요.');
   if(lgSrv())return lgLoginSrv(id,pw);
@@ -90,7 +90,7 @@ function lgFromFile(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{c
 function lgExport(){const A=DB.adm,o={type:'skydesk-accounts',ver:1,at:Date.now(),by:u().me||'',adm:{on:A.on,u:A.u,users:A.users,gp:A.gp}};
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download=`SkyDesk_계정_${today()}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);return true;}catch(e){return false;}}
 /* 내 계정 탭 */
-function renderAcct(){if(typeof psDraw==='function')psDraw();const x=AUTH.ok?meUser():null;if(!x){$('acInfo').innerHTML='<div class="msg">로그인하지 않았습니다.</div>';return;}
+function renderAcct(){if(typeof psDraw==='function')psDraw();if(typeof tfDraw==='function')tfDraw();const x=AUTH.ok?meUser():null;if(!x){$('acInfo').innerHTML='<div class="msg">로그인하지 않았습니다.</div>';return;}
   $('acInfo').innerHTML=`<div class="lgkv"><span>ID</span><b class="mono">${esc(x.lid||'–')}</b></div><div class="lgkv"><span>이름</span><b>${esc(x.nm)}</b></div><div class="lgkv"><span>부서</span><b>${esc(x.dept||'–')}</b></div><div class="lgkv"><span>권한</span><b>${x.srv&&typeof GS!=='undefined'&&GS.me&&GS.me.mk?'메이커(최상위 관리자 — 모든 기능)':ROLE[x.role]}</b></div><div class="lgkv"><span>담당 공항</span><b>${x.role==='E'?esc(x.stn||'전체'):'전체'}</b></div><div class="lgkv"><span>매출</span><b>${x.role==='A'||x.rev?'보기 · 입력':'보이지 않음'}</b></div><div class="lgkv"><span>로그인 유지</span><b>${lgKept()?'이 기기에서 유지':x.srv?'유지 안 함 — 사용을 마치면 로그아웃을 눌러 주세요':'창을 닫으면 로그아웃'}</b></div>`;
   {const sv=lgSrv(),f=$('acGF');if(f)f.hidden=sv;$('acRcF').hidden=sv||x.role!=='A';const pf=$('acPw').closest('.form');if(pf)pf.hidden=sv&&!x.srv;const pn=$('acSrvNote');if(pn){pn.hidden=!sv;pn.textContent=x.srv?'서버 계정입니다 — 어느 기기에서 로그인해도 같은 ID · 비밀번호를 씁니다. 여기서 바꾼 비밀번호는 Garrula(메신저) · 그룹웨어에도 그대로 적용되고, 다른 기기의 로그인은 끊깁니다.':'이 기기 시연 계정(메이커)입니다. 서버에 저장되지 않으며 다른 사람과 오가지 않습니다. 실제 업무는 발급받은 ID로 로그인해 주세요.';}}
   if(!lgSrv())$('acRcF').hidden=x.role!=='A';const gi=$('acGlid');if(gi&&document.activeElement!==gi)gi.value=x.glid||'';const gm=$('acGMsg');if(gm)gm.textContent=typeof GS!=='undefined'&&GS.on&&GS.me?`Garrula 로그인됨 · ${GS.me.nm}(${GS.me.lid||''})`:'Garrula 서버에는 아직 로그인하지 않았습니다.';
@@ -121,7 +121,7 @@ async function acRcNew(){const x=meUser();if(!x||x.role!=='A')return;const rc=lg
 function lgWire(){if(LG.wired)return;LG.wired=1;
   const ent=(ids,fn)=>ids.forEach(k=>$(k).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fn();}}));
   $('lgSuGo').addEventListener('click',lgSetup);ent(['lgSuNm','lgSuDept','lgSuP1','lgSuP2'],lgSetup);
-  $('lgGo').addEventListener('click',lgLogin);ent(['lgId','lgPw'],lgLogin);
+  $('lgGo').addEventListener('click',lgLogin);ent(['lgId','lgPw','lgTf'],lgLogin);
   $('lgChGo').addEventListener('click',lgChange);ent(['lgChP1','lgChP2'],lgChange);$('lgChBack').addEventListener('click',()=>{LG.cur=null;lgShow('login');});
   $('lgFgGo').addEventListener('click',lgForgot);ent(['lgFgId','lgFgRc','lgFgP1','lgFgP2'],lgForgot);$('lgFgBack').addEventListener('click',()=>lgShow('login'));
   $('lgForgotL').addEventListener('click',()=>{$('lgFgId').value=$('lgId').value;lgShow('forgot');});
@@ -184,7 +184,9 @@ async function lgLoginSrvCall(id,pw){const cfg=typeof GS!=='undefined'&&GS.cfg;L
   const b=$('lgGo');b.disabled=true;lgMsg('확인하는 중입니다…',1);
   try{if(!cfg||!cfg.on){GS.boot=0;await gInit();if(GS.cfg&&GS.cfg.on&&GS.on&&GS.me){$('lgPw').value='';lgEnterSrv(GS.me,lgKept());return 'done';}}   /* 연결이 돌아왔고 로그인도 살아 있으면 그대로 들어감 */
     if(!GS.cfg||!GS.cfg.on){$('lgPw').value='';lgMsg('서버에 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.');return 'done';}
-    LG.keep=$('lgKeep').checked;const r=await gApi('POST','login',{lid:id,pw,keep:LG.keep});$('lgPw').value='';
+    LG.keep=$('lgKeep').checked;const tfc=$('lgTfW')&&!$('lgTfW').hidden?$('lgTf').value.trim():'',bd={lid:id,pw,keep:LG.keep};if(tfc)bd.code=tfc;const r=await gApi('POST','login',bd);$('lgPw').value='';if($('lgTf'))$('lgTf').value='';
+    if(!r.ok&&r.need2fa){LG.tfPw=pw;LG.tfId=id;$('lgTfW').hidden=false;lgMsg(r.err||'인증 앱의 6자리 코드를 입력해 주세요.');setTimeout(()=>{try{$('lgTf').focus();}catch(_){}},30);return 'done';}   /* 3.91.0 */
+    LG.tfPw='';if($('lgTfW'))$('lgTfW').hidden=true;
     if(!r.ok){if(r.status===429||r.net){lgMsg(r.err||'잠시 후 다시 시도해 주세요.');return 'done';}LG.srvErr=r.err||'ID 또는 비밀번호가 맞지 않습니다.';lgMsg('');return 'fail';}
     lgMsg('');GS.local=0;GS.mkAuto=0;GS.msg='';GS.me=r.me;try{localStorage.setItem('sdSrv','1');}catch(e){}
     if(r.me.must_change){LG.cur={srv:1,lid:r.me.lid,nm:r.me.nm,dept:r.me.dept,pin:'tmp'};LG.old=pw;lgShow('change');return 'done';}
@@ -227,3 +229,22 @@ function authGo(){
   const s=lgSessGet(),x=s&&DB.adm.users[s.i];
   if(x&&!x.del&&x.pin&&!x.tmp&&s.h===x.pin)return lgEnter(x,lgKept(),true);
   lgShow('login');}
+/* ── 3.91.0 E8-② 2단계 인증(내 계정) — 인증 앱(Google Authenticator · Microsoft Authenticator 등)의 6자리 코드. 관리자 · 메이커 · 급여 책임자는 켜 두기를 권함 ── */
+const TF={d:null,sec:'',uri:'',rc:null,msg:'',step:''};
+async function tfDraw(){const f=$('acTfa'),box=$('tfBox');if(!f||!box)return;const on=typeof gSrv==='function'&&gSrv()&&typeof GS!=='undefined'&&GS.on;f.hidden=!on;if(!on)return;
+  if(!TF.d){const r=await gApi('GET','tfa');TF.d=r.ok?r:{on:0,rc:0,need:0};}const D=TF.d,grp=s=>s.replace(/(.{4})/g,'$1 ').trim();
+  let h='';
+  if(TF.rc)h=`<div class="tfrc"><b>복구 코드 — 지금 한 번만 보입니다</b><p class="msg">휴대폰을 잃었을 때 인증 코드 대신 한 번씩 쓸 수 있습니다. 종이에 적거나 암호 관리자에 넣어 두세요. 이 화면을 닫으면 다시 볼 수 없습니다.</p><div class="tfcodes mono">${TF.rc.map(c=>`<span>${esc(c)}</span>`).join('')}</div><button class="btn sm" data-tf="rccopy">복사</button> <button class="btn sm pri" data-tf="rcok">적어 두었습니다</button></div>`;
+  else if(D.on)h=`<p><span class="okc">켜져 있음</span> · 남은 복구 코드 ${D.rc}개${D.rc<=2?' <span class="ngc">— 새로 만들어 두세요</span>':''}</p><p class="msg">로그인할 때 비밀번호 다음에 인증 앱의 6자리 코드를 넣습니다.</p>
+    <div class="tfrow"><input type="password" id="tfPw" placeholder="비밀번호" autocomplete="current-password"><input id="tfCode" inputmode="numeric" placeholder="인증 코드" maxlength="12" autocomplete="one-time-code"><button class="btn" data-tf="rcnew">복구 코드 새로 만들기</button><button class="btn" data-tf="off">끄기</button></div>`;
+  else if(TF.sec)h=`<ol class="tfsteps"><li>휴대폰 인증 앱(Google Authenticator · Microsoft Authenticator 등)에서 「설정 키 입력」을 고르고 아래 키를 넣습니다(계정 이름은 SkyDesk Works, 시간 기준).<div class="tfkey mono">${esc(grp(TF.sec))}</div><button class="btn sm" data-tf="copy">키 복사</button> <a class="btn sm" href="${esc(TF.uri)}">휴대폰에서 인증 앱으로 열기</a></li><li>앱에 나온 6자리 코드를 넣고 「켜기」를 누릅니다.<div class="tfrow"><input id="tfCode" inputmode="numeric" placeholder="6자리 코드" maxlength="6" autocomplete="one-time-code"><button class="btn pri" data-tf="on">켜기</button><button class="btn" data-tf="cancel">취소</button></div></li></ol>`;
+  else h=`<p><span class="msg">꺼져 있음</span>${D.need?' — <b class="ngc">관리자 · 급여 책임자 계정은 켜 두기를 권합니다.</b>':''}</p><p class="msg">비밀번호가 새어도 다른 사람이 로그인하지 못하게, 로그인할 때 휴대폰 인증 앱의 6자리 코드를 한 번 더 확인합니다.</p><div class="tfrow"><input type="password" id="tfPw" placeholder="비밀번호 확인" autocomplete="current-password"><button class="btn pri" data-tf="setup">설정 시작</button></div>`;
+  box.innerHTML=h+(TF.msg?`<p class="msg" id="tfMsg">${esc(TF.msg)}</p>`:'');}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-tf]');if(!b||!b.closest('#acTfa'))return;const k=b.dataset.tf,v=id=>($(id)&&$(id).value||'').trim();TF.msg='';
+  if(k==='setup'){const r=await gApi('POST','tfa/setup',{pw:$('tfPw')?$('tfPw').value:''});if(r.ok){TF.sec=r.sec;TF.uri=r.uri;}else TF.msg=r.err||'시작하지 못했습니다.';return tfDraw();}
+  if(k==='copy'){try{await navigator.clipboard.writeText(TF.sec);TF.msg='키를 복사했습니다.';}catch(_){TF.msg='복사하지 못했습니다. 직접 적어 주세요.';}return tfDraw();}
+  if(k==='cancel'){TF.sec='';TF.uri='';return tfDraw();}
+  if(k==='on'){const r=await gApi('POST','tfa/on',{code:v('tfCode')});if(r.ok){TF.sec='';TF.uri='';TF.rc=r.rc;TF.d=null;TF.msg='2단계 인증을 켰습니다.';}else TF.msg=r.err||'켜지 못했습니다.';return tfDraw();}
+  if(k==='rccopy'){try{await navigator.clipboard.writeText(TF.rc.join('\n'));TF.msg='복구 코드를 복사했습니다.';}catch(_){}return tfDraw();}
+  if(k==='rcok'){TF.rc=null;return tfDraw();}
+  if(k==='off'||k==='rcnew'){const r=await gApi('POST','tfa/'+(k==='off'?'off':'rc'),{pw:$('tfPw')?$('tfPw').value:'',code:v('tfCode')});if(r.ok){if(k==='off')TF.msg='2단계 인증을 껐습니다.';else{TF.rc=r.rc;TF.msg='복구 코드를 새로 만들었습니다. 예전 코드는 쓸 수 없습니다.';}TF.d=null;}else TF.msg=r.err||'처리하지 못했습니다.';return tfDraw();}});

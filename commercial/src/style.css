@@ -3196,3 +3196,8 @@ input.gwq[type=search]:focus{border-color:var(--accent);outline:none;box-shadow:
 .snk{display:inline-block;color:#fff;border-radius:4px;padding:1px 8px;font-size:12px;white-space:nowrap}
 #sysNtc .snx{position:absolute;right:10px;top:50%;transform:translateY(-50%);border:0;background:transparent;font-size:15px;color:#475569;cursor:pointer;padding:4px 6px}
 @media (max-width:600px){#sysNtc{flex-wrap:wrap;font-size:12.5px}}
+/* 3.91.0 2단계 인증 */
+.tfrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.tfrow input{padding:5px 8px;border:1px solid var(--line2);border-radius:6px;min-width:0;width:170px}
+.tfkey{font-size:16px;letter-spacing:1px;background:#f8fafc;border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:6px 0;word-break:break-all}
+.tfsteps{padding-left:18px;display:flex;flex-direction:column;gap:10px}.tfrc{border:1px solid #fcd34d;background:#fffbeb;border-radius:8px;padding:10px 12px}
+.tfcodes{display:grid;grid-template-columns:repeat(2,max-content);gap:4px 18px;margin:8px 0;font-size:14px}

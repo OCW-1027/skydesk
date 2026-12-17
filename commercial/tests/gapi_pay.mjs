@@ -36,7 +36,7 @@ const EMP1 = { base: 3000000, allow: [{ k: 'meal', nm: '식대', amt: 200000, no
 const emp = (U, rows) => call(U, 'POST', 'pay/emp', { rows });
 
 /* 0. 넣은 계산 파일 */
-{ const m = /\/\* >>> 넣은 파일: src\/pay_rules\.js[^\n]*\*\/\n([\s\S]*?)\n\/\* <<< 넣은 파일 끝 \*\//.exec(SRC), org = fs.readFileSync(path.join(ROOT, 'src', 'pay_rules.js'), 'utf8').replace(/\n+$/, ''); [st, j] = await call(MK, 'GET', 'cfg'); ck(!!m && m[1] === org && j.ver === 31, '서버에 넣은 급여 계산이 원본(src/pay_rules.js)과 글자까지 같음 · 표 판 23', [!!m, j.ver]); }
+{ const m = /\/\* >>> 넣은 파일: src\/pay_rules\.js[^\n]*\*\/\n([\s\S]*?)\n\/\* <<< 넣은 파일 끝 \*\//.exec(SRC), org = fs.readFileSync(path.join(ROOT, 'src', 'pay_rules.js'), 'utf8').replace(/\n+$/, ''); [st, j] = await call(MK, 'GET', 'cfg'); ck(!!m && m[1] === org && j.ver === 32, '서버에 넣은 급여 계산이 원본(src/pay_rules.js)과 글자까지 같음 · 표 판 23', [!!m, j.ver]); }
 
 /* 1. 설정 · 급여 기준 */
 [st, j] = await call(PA, 'GET', 'pay/cfg'); const [s1] = await call(E1, 'GET', 'pay/cfg'), [s2] = await call(PA, 'POST', 'pay/cfg', { set: {} }), [s3] = await call(PB, 'POST', 'pay/cfg', { set: { tax: { per: 1 } } }), [s4] = await call(PB, 'POST', 'pay/cfg', { set: { wage: { monthH: -1 } } }), [s5] = await call(PB, 'POST', 'pay/cfg', { set: { nontax: { meal: 200000 }, flight: { guar: 0 } } });
