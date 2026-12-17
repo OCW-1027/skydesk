@@ -387,7 +387,7 @@ async function recover(R) {
   const bad = pwBad(b.pw, lid); if (bad) return E(bad);
   await R.db.prepare(`DELETE FROM auth_fail WHERE k IN (?, ?)`).bind(ki, 'u:' + lid.toLowerCase()).run();
   const P = await setPw(b.pw), x = await R.db.prepare(`SELECT * FROM users WHERE lower(lid)=lower(?) AND bot=0`).bind(lid).first();
-  if (x) await R.db.batch([R.db.prepare(`UPDATE users SET del=0, role='A', pw_salt=?, pw_hash=?, pw_iter=?, must_change=0, u=? WHERE id=?`).bind(P.salt, P.hash, P.iter, t, x.id), R.db.prepare(`DELETE FROM sessions WHERE uid=?`).bind(x.id), R.db.prepare(`DELETE FROM push_subs WHERE uid=?`).bind(x.id), bump(R.db)]);
+  if (x) await R.db.batch([R.db.prepare(`UPDATE users SET del=0, role='A', pw_salt=?, pw_hash=?, pw_iter=?, must_change=0, tf_on=0, tf_sec='', tf_tmp='', tf_rc='', u=? WHERE id=?`).bind(P.salt, P.hash, P.iter, t, x.id), R.db.prepare(`DELETE FROM sessions WHERE uid=?`).bind(x.id), R.db.prepare(`DELETE FROM push_subs WHERE uid=?`).bind(x.id), bump(R.db)]);
   else await R.db.batch([R.db.prepare(`INSERT INTO users(id, lid, nm, dept, role, pw_salt, pw_hash, pw_iter, must_change, ct, u) VALUES(?,?,?,?,'A',?,?,?,0,?,?)`).bind(rid('u'), lid, str(b.nm, 40) || lid, '영업기획팀', P.salt, P.hash, P.iter, t, t), bump(R.db)]);
   await audit(R, 'recover', lid);
   return J({ ok: true, lid: x ? x.lid : lid, nm: x ? x.nm : (str(b.nm, 40) || lid), made: x ? 0 : 1 });
