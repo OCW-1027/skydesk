@@ -191,7 +191,10 @@ ck(run(V1).n === 0 && s47 === 404 && s48 === 409 && s49 === 200 && n1(`SELECT CO
   const [n1, nj1] = await call(PA, 'POST', `pay/runs/${nen.id}/req`, { rev: run(nen.id).rev }); await call(PA, 'POST', `pay/runs/${nen.id}/calc`, { rev: run(nen.id).rev }); const dn = slipOf(nen.id, NJ.id), [n2] = await call(PA, 'POST', `pay/runs/${nen.id}/req`, { rev: run(nen.id).rev });
   ck(nen.st === 'req' && q1 === 409 && /年末調整/.test(qj1.err) && bk === 200 && q2 === 200 && o2 === 200 && n1 === 409 && /다시 계산/.test(nj1.err) && dn.res.nen.gross === 8970000 + dn.res.nen.months.length * 0 + (dn.res.nen.gross - 8970000) && dn.res.nen.gross > 8970000 && n2 === 200, 'W537-08 年末調整 확정 요청 중에는 그해 일본 賞与 확정 요청 409 · 되돌린 뒤 賞与 확정 → 年末調整 확정 요청은 근거 변경 409 → 다시 계산 → 200(賞与 포함)', [nen.st, q1, bk, q2, o2, n1, dn.res.nen.gross, n2]);
   const [e9, ej9] = await emp(PA, [{ uid: BJ.id, ym: '2099-05', cty: 'JP', base: 300000, allow: [], otsu: 1 }]), [e10] = await call(PA, 'POST', 'pay/runs', { ym: '2042-11', kind: 'nen' });
-  ck(e9 === 400 && /乙欄/.test(JSON.stringify(ej9)) && e10 === 400, 'W537-09 乙欄 값은 조용히 버리지 않고 거절 · W537-10 年末調整은 12월만', [e9, ej9, e10]); }
+  const [e11, ej11] = await emp(PA, [{ uid: BJ.id, ym: '2099-06', cty: 'KR', base: 3000000, allow: [], otsu: 1 }]), [e12] = await emp(PA, [{ uid: BJ.id, ym: '2099-07', cty: 'JP', base: 300000, allow: [], otsu: 1, otsuSub: 9 }]), [e13] = await emp(PA, [{ uid: BJ.id, ym: '2099-08', cty: 'JP', base: 300000, allow: [], otsu: 'y' }]);
+  const sv = JSON.parse(sq.prepare(`SELECT data FROM pay_emp WHERE uid=? AND ym='2099-05'`).get(BJ.id).data);
+  ck(e9 === 200 && sv.otsu === 1 && e11 === 400 && /일본/.test(JSON.stringify(ej11)) && e12 === 400 && e13 === 400 && e10 === 400, '3.93.0 乙欄: 일본 근무만 저장(한국 400) · 従たる給与 수 0 ~ 7 · 값 검사 · W537-10 年末調整은 12월만', [e9, sv.otsu, e11, e12, e13, e10]);
+  sq.prepare(`DELETE FROM pay_emp WHERE uid=? AND ym LIKE '2099-%'`).run(BJ.id); }
 /* 3.77.0 年末調整 직원 본인 申告 */
 { const ny = new Date(Date.now() + 9 * 3600e3).getUTCFullYear(), JN = await mkUser('jn1', '일본 직원', '재무팀'), JNid = sq.prepare(`SELECT id FROM users WHERE lid='jn1'`).get().id;
   const [g0, gj0] = await call(JN, 'GET', 'pay/nc/my'); const [e0] = await call(JN, 'POST', 'pay/nc/my', { year: ny, decl: { sp: 1 } });
