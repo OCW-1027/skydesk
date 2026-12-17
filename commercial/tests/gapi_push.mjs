@@ -62,7 +62,7 @@ const A = await mkUser('a1', '김가람', '영업기획팀'), B = await mkUser('
 [st, j] = await call(AD, 'POST', 'admin/org', { rows: [{ lid: 'admin', nm: '관리자', hq: '경영지원본부', dept: '경영지원팀' }, { lid: 'a1', nm: '김가람', hq: '영업본부', dept: '영업기획팀' }, { lid: 'b1', nm: '이나래', hq: '영업본부', dept: '영업기획팀', head: 'Y' }, { lid: 'c1', nm: '박다온', hq: '운송본부', dept: '운송팀' }, { lid: 'h1', nm: '최본부', hq: '영업본부', dept: '영업본부', head: 'Y' }] }); ck(st === 200, '조직도', [st, j.err]);
 const devB = mkDev();
 { const [, c0] = await call(null, 'GET', 'cfg'), [s1, g1] = await call(B, 'GET', 'push'), [s2, r2] = await call(B, 'POST', 'push/sub', subBody(devB)), [s3] = await call(B, 'POST', 'push/test'), [s4, g4] = await call(AD, 'GET', 'push');
-  ck(c0.ver === 30 && c0.push === 0 && s1 === 200 && g1.on === 0 && g1.pk === '' && s2 === 503 && s3 === 503 && g4.set === 0, '열쇠가 없으면: cfg push 0 · 표 판 12 · 등록과 시험은 503(안내 문구) · 관리자에게 set 0', [c0, g1, s2, r2.err, s3]);
+  ck(c0.ver === 31 && c0.push === 0 && s1 === 200 && g1.on === 0 && g1.pk === '' && s2 === 503 && s3 === 503 && g4.set === 0, '열쇠가 없으면: cfg push 0 · 표 판 12 · 등록과 시험은 503(안내 문구) · 관리자에게 set 0', [c0, g1, s2, r2.err, s3]);
   const [, d] = await call(A, 'POST', 'dm', { uids: [B.id] }); await call(A, 'POST', 'msgs', { ch: d.id, x: '열쇠 없을 때 DM' }); await flush(); ck(SENT.length === 0, '열쇠가 없으면 글을 올려도 밖으로 나가는 요청이 없음', SENT.length);
   env.G_PUSH_KEY = 'abc.def'; const [, c1] = await call(null, 'GET', 'cfg'), [, g5] = await call(AD, 'GET', 'push'); ck(c1.push === 0 && g5.on === 0 && g5.set === 1, '모양이 틀린 열쇠: 꺼진 채(push 0), 관리자에게는 「값은 있음(set 1) · 쓸 수 없음(on 0)」', [c1.push, g5.on, g5.set]); }
 
@@ -70,7 +70,7 @@ const devB = mkDev();
 const mkKey = () => { const ec = nc.createECDH('prime256v1'); ec.generateKeys(); return { str: b64u(ec.getPrivateKey()) + '.' + b64u(ec.getPublicKey()), pub: ec.getPublicKey() }; };
 const K1 = mkKey(); env.G_PUSH_KEY = K1.str;
 { const [, c0] = await call(null, 'GET', 'cfg'), [, g1] = await call(B, 'GET', 'push'), [, g2] = await call(AD, 'GET', 'push');
-  ck(c0.push === 1 && g1.on === 1 && g1.pk === b64u(K1.pub) && g1.keyok === undefined && g1.set === undefined && g2.keyok === 1 && JSON.stringify(g1.prefs) === '{"dm":1,"ment":1,"apv":1,"hide":0}' && !JSON.stringify(g1).includes(K1.str.split('.')[0]), '열쇠를 넣으면: cfg push 1 · 공개 열쇠만 내려감(비밀 쪽은 어디에도 없음) · 관리자에게 한 쌍 확인 keyok 1 · 기본 설정 DM · 멘션 · 결재 켬', [c0.push, g1, g2.keyok]);
+  ck(c0.push === 1 && g1.on === 1 && g1.pk === b64u(K1.pub) && g1.keyok === undefined && g1.set === undefined && g2.keyok === 1 && JSON.stringify(g1.prefs) === '{"dm":1,"ment":1,"apv":1,"inv":1,"chp":0,"hide":0}' && !JSON.stringify(g1).includes(K1.str.split('.')[0]), '열쇠를 넣으면: cfg push 1 · 공개 열쇠만 내려감(비밀 쪽은 어디에도 없음) · 관리자에게 한 쌍 확인 keyok 1 · 기본 설정 DM · 멘션 · 결재 켬', [c0.push, g1, g2.keyok]);
   env.G_PUSH_KEY = b64u(nc.randomBytes(32)) + '.' + b64u(K1.pub); const [, g3] = await call(AD, 'GET', 'push'); ck(g3.on === 1 && g3.keyok === 0, '비밀 쪽과 공개 쪽이 한 쌍이 아니면 관리자에게 keyok 0', [g3.on, g3.keyok]); env.G_PUSH_KEY = K1.str;
   const bad = [], D = subBody(devB);
   for (const [nm, o] of [['http', { ...D, ep: D.ep.replace('https:', 'http:') }], ['다른 호스트', { ...D, ep: 'https://evil.example.com/x' }], ['비슷한 호스트', { ...D, ep: 'https://fcm.googleapis.com.evil.example/x' }], ['포트', { ...D, ep: 'https://fcm.googleapis.com:8443/x' }], ['사용자 정보', { ...D, ep: 'https://u:p@fcm.googleapis.com/x' }], ['내부 주소', { ...D, ep: 'https://127.0.0.1/x' }], ['짧은 열쇠', { ...D, p256dh: b64u(devB.pub.slice(0, 64)) }], ['곡선 밖', { ...D, p256dh: b64u(Buffer.concat([Buffer.from([4]), nc.randomBytes(64)])) }], ['auth 15', { ...D, auth: b64u(devB.auth.slice(0, 15)) }], ['글 아님', { ...D, p256dh: 123 }], ['빈 값', {}]]) bad.push([nm, (await call(B, 'POST', 'push/sub', o))[0]]);
@@ -183,6 +183,23 @@ const dAB = await dm(A, B);
   [st, j] = await call(B, 'POST', 'push/test'); const n = SENT.length ? note(last(), d) : {}; ck(st === 200 && j.sent === 1 && j.res[0].st === 201 && n.k === 'test' && n.b.includes('이나래'), '「알림 시험」: 화면을 보고 있어도 이 사람 기기로 바로 보내고 결과를 돌려줌', [st, j, n]);
   await call(B, 'POST', 'push/test'); await call(B, 'POST', 'push/test'); const [s4] = await call(B, 'POST', 'push/test'); ck(s4 === 429, '시험 보내기는 1분에 3번까지', s4);
   const [s5, j5] = await call(A, 'POST', 'push/test'); ck(s5 === 200 && j5.sent >= 0 && !SENT.slice(-1).some(x => x.url === d.ep && false), '등록한 기기가 없는 사람의 시험은 0건'); }
+
+/* ── 12. 3.86.0 모든 알림: 채널 초대 · 새 채널에 넣기 · @채널 · @부서 · 채널의 모든 새 글(켠 사람만) ── */
+{ sq.prepare(`DELETE FROM push_subs`).run(); const dB = mkDev(); await call(B, 'POST', 'push/sub', subBody(dB)); SKEW += 600e3;
+  const go = async f => { SENT.length = 0; const r = await f(); await flush(); return { r, to: SENT.map(s => s.url === dB.ep ? 'B' : '?').join(''), n: SENT.length ? note(last(), dB) : {} }; };
+  const [, ic] = await call(A, 'POST', 'chans', { nm: '초대방', kind: 'priv' });
+  let x = await go(() => call(A, 'POST', `chans/${ic.id}/invite`, { uids: [B.id] }));
+  ck(x.to === 'B' && x.n.k === 'inv' && x.n.t === '#초대방 초대' && x.n.b.includes('김가람') && x.n.ch === ic.id, '채널에 초대하면 초대받은 사람에게 「#채널 초대」 푸시(누르면 그 채널)', x);
+  x = await go(() => call(A, 'POST', 'chans', { nm: '새방', kind: 'priv', mem: [B.id] })); ck(x.to === 'B' && x.n.k === 'inv' && x.n.t === '#새방 초대', '채널을 만들며 넣은 사람에게도 초대 푸시', x);
+  await call(B, 'POST', 'push/prefs', { inv: 0 }); const [, ic2] = await call(A, 'POST', 'chans', { nm: '초대방2', kind: 'priv' }); x = await go(() => call(A, 'POST', `chans/${ic2.id}/invite`, { uids: [B.id] })); await call(B, 'POST', 'push/prefs', {});
+  ck(x.to === '', '「채널 초대」를 끈 사람에게는 보내지 않음', x.to);
+  x = await go(() => say(A, ic.id, '@채널 모두 확인해 주세요')); ck(x.to === 'B' && x.n.k === 'ment', '@채널 → 그 채널 사람에게 「나를 부른 글」 푸시', x);
+  x = await go(() => say(A, ic.id, '@영업기획팀 회의 자료 봐 주세요', ['d:영업기획팀'])); ck(x.to === 'B' && x.n.k === 'ment', '@부서(영업기획팀) → 그 부서 사람 가운데 채널 사람에게 푸시', x);
+  x = await go(() => say(A, ic.id, '보통 글')); const [, g0] = await call(B, 'GET', 'push'); ck(x.to === '' && g0.prefs.chp === 0 && g0.prefs.inv === 1, '보통 글은 기본으로 보내지 않음(「모든 새 글」 기본 끔 · 초대 기본 켬)', [x.to, g0.prefs]);
+  await call(B, 'POST', 'push/prefs', { chp: 1 }); x = await go(() => say(A, ic.id, '모든 글 켠 뒤 보통 글')); const y = await go(() => say(A, 'd:영업기획팀', '부서 채널 보통 글'));
+  await call(B, 'POST', `chans/${ic.id}/mute`, { on: true }); const z = await go(() => say(A, ic.id, '채널 알림 끈 뒤'));
+  ck(x.to === 'B' && x.n.k === 'chp' && y.to === 'B' && z.to === '', '「내 채널의 모든 새 글」을 켜면 내 채널(부서 채널 포함) 보통 글도 푸시, 알림을 끈 채널은 제외', [x.to, x.n.k, y.to, z.to]);
+  await call(B, 'POST', `chans/${ic.id}/mute`, { on: false }); await call(B, 'POST', 'push/prefs', {}); }
 
 await flush();
 console.log(`\n== gapi_push: ${OKN} ok / ${BAD.length} FAIL`, BAD); process.exit(BAD.length ? 1 : 0);

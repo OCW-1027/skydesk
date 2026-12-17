@@ -31,7 +31,7 @@ const get = (U, p) => call(U, 'GET', p), post = (U, p, b) => call(U, 'POST', p, 
 
 /* 1. 묶음 · 권한 */
 [st, j] = await get(S1, 'doc/spaces'); const [, jc] = await get(MK, 'cfg'), [s1] = await post(DE, 'doc/spaces', { nm: '운항 교범', kind: 'manual' }), [s2, j2] = await post(DA, 'doc/spaces', { nm: '운항 교범', kind: 'manual', read: { depts: ['객실팀'] }, write: { depts: ['운항팀'] }, ord: 5 }), SP = j2.id, [s3] = await post(DA, 'doc/spaces', { nm: '운항 교범' }), [s4] = await post(DA, 'doc/spaces', { nm: '' });
-ck(jc.ver === 30 && st === 200 && j.rows.length === 3 && j.rows.every(r => r.can.write === 0 && r.read === undefined) && j.can.admin === 0 && s1 === 404 && s2 === 200 && s3 === 400 && s4 === 400, '표 판 23 · 기본 묶음 3개(누구나 읽기) · 묶음 만들기는 문서 관리자(doc 4)만 · 같은 이름 · 빈 이름은 400', [jc.ver, j.rows && j.rows.length, s1, s2, s3, s4]);
+ck(jc.ver === 31 && st === 200 && j.rows.length === 3 && j.rows.every(r => r.can.write === 0 && r.read === undefined) && j.can.admin === 0 && s1 === 404 && s2 === 200 && s3 === 400 && s4 === 400, '표 판 23 · 기본 묶음 3개(누구나 읽기) · 묶음 만들기는 문서 관리자(doc 4)만 · 같은 이름 · 빈 이름은 400', [jc.ver, j.rows && j.rows.length, s1, s2, s3, s4]);
 { const see = async U => (await get(U, 'doc/spaces'))[1].rows.find(r => r.id === SP), a = await see(O1), c = await see(C1), s = await see(S1), v = await see(V1), e = await see(DE), d = await see(DA);
   ck(a.can.write === 1 && c && c.can.write === 0 && !s && v && v.can.write === 0 && e.can.write === 1 && d.read.depts[0] === '객실팀', '묶음 권한: 고치는 부서(운항팀) · 읽는 부서(객실팀) · 그 밖의 부서에는 보이지 않음 · 조회 전용은 고치는 부서여도 읽기만 · doc 3은 모든 묶음을 고침', [a, c, !!s, v]); }
 

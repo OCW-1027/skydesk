@@ -2,7 +2,7 @@
 // 설계: 인계/Garrula_서버보안_설계서_v1_2026-12-10.md
 // 표준 Request/Response와 DB 어댑터(prepare · bind · first · all · run · batch)만 사용 → 사내 서버(Node.js)로 옮길 수 있음.
 // SQL은 SQLite · PostgreSQL 공통 문법(예외: audit의 AUTOINCREMENT — PostgreSQL은 SERIAL).
-const VER = 30, PW_ITER = 100000, IDLE = 12 * 3600e3, KEEP = 14 * 864e5, NOKEEP = 24 * 3600e3, TOUCH = 5 * 60e3;
+const VER = 31, PW_ITER = 100000, IDLE = 12 * 3600e3, KEEP = 14 * 864e5, NOKEEP = 24 * 3600e3, TOUCH = 5 * 60e3;
 const REACT = ['ok', '👍', '✅', '👀', '🙏', '🎉', '❤️', '😂', '😮', '😢', '🔥', '💯', '👏', '🙇', '🆗', '⏰', '📌', '🚀'], STATUS = ['', 'meet', 'out', 'trip', 'off', 'away', 'focus'], CARDK = ['aog', 'cnl', 'dly', 'ok'];
 const COMMON = ['12345678', '123456789', '1234567890', 'password', 'password1', 'qwerty123', '11111111', '00000000', 'abcd1234', 'qwertyui', '1q2w3e4r', 'iloveyou'];
 const enc = new TextEncoder(), G = { ok: 0 };
@@ -144,7 +144,8 @@ const ALTER = [`ALTER TABLE depts ADD COLUMN area TEXT DEFAULT ''`,
   `ALTER TABLE users ADD COLUMN hq TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN mob TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN mob_open INTEGER DEFAULT 0`,   // 2차
   `ALTER TABLE users ADD COLUMN st TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN st_txt TEXT DEFAULT ''`, `ALTER TABLE ch_mem ADD COLUMN mute INTEGER DEFAULT 0`, `ALTER TABLE msgs ADD COLUMN ment TEXT DEFAULT ''`,   // 3.41: 상태 · 알림 끄기 · 언급
   `ALTER TABLE users ADD COLUMN part TEXT DEFAULT ''`, `ALTER TABLE users ADD COLUMN seen INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN idle INTEGER DEFAULT 0`,   // 3.42: 파트 · 접속 표시
-  `ALTER TABLE msgs ADD COLUMN mord TEXT DEFAULT ''`];
+  `ALTER TABLE msgs ADD COLUMN mord TEXT DEFAULT ''`,
+  `ALTER TABLE push_prefs ADD COLUMN inv INTEGER DEFAULT 1`, `ALTER TABLE push_prefs ADD COLUMN chp INTEGER DEFAULT 0`];   // 판 31(3.86.0): 알림 종류 — 채널 초대(기본 켬) · 채널의 모든 새 글(기본 끔)
 const SCHEMA15 = [   // 판 15: 자원 예약 — 자원(회의실 · 차량 · 장비)과 예약. 겹침은 「넣는 한 문장」이 막음(두 사람이 동시에 잡아도 하나만), 담당자 승인 · 반려 · 취소 · 시간 옮기기
   `CREATE TABLE IF NOT EXISTS res_items(id TEXT PRIMARY KEY, kind TEXT, nm TEXT, note TEXT DEFAULT '', appr INTEGER DEFAULT 0, mgr TEXT DEFAULT '[]', maxh INTEGER DEFAULT 0, ord INTEGER DEFAULT 0, del INTEGER DEFAULT 0, u INTEGER)`,
   `CREATE TABLE IF NOT EXISTS res_books(id TEXT PRIMARY KEY, item TEXT, uid TEXT, s INTEGER, e INTEGER, ttl TEXT, memo TEXT DEFAULT '', st TEXT DEFAULT 'ok', grp TEXT DEFAULT '', by_uid TEXT DEFAULT '', dec_t INTEGER DEFAULT 0, dec_memo TEXT DEFAULT '', t INTEGER, u INTEGER)`,
@@ -526,6 +527,7 @@ async function chNew(R) {
   await R.db.batch([R.db.prepare(`INSERT INTO channels(id, nm, kind, ref, topic, by_uid, t, u) VALUES(?,?,?,?,?,?,?,?)`).bind(id, nm, kind, id, topic, u.id, t, t)].concat([u.id].concat(ok).map(x => R.db.prepare(`INSERT INTO ch_mem(ch, uid, mem, last_read, u) VALUES(?,?,1,?,?)`).bind(id, x, t, t))));
   await sysMsg(R.db, id, `${u.nm}님이 ${kind === 'priv' ? '비공개 ' : ''}채널을 만들었습니다${ok.length ? ` — ${ok.length + 1}명` : ''}.`);
   await bump(R.db).run(); await audit(R, 'ch_new', nm);
+  pushInv(R, id, nm, ok);   // 3.86.0: 새 채널에 넣은 사람에게도 「초대」 알림
   return J({ ok: true, id });
 }
 async function join(db, ch, uid, t) { await db.prepare(`INSERT INTO ch_mem(ch, uid, mem, last_read, u) VALUES(?,?,1,?,?) ON CONFLICT(ch, uid) DO UPDATE SET mem=1, u=excluded.u`).bind(ch, uid, t, t).run(); }
@@ -543,6 +545,7 @@ async function chAct(R, ch, act) {
     if (!ok.length) return E('초대할 사람을 선택해 주세요.');
     for (const x of ok) await join(R.db, ch, x.id, t);
     await sysMsg(R.db, ch, `${u.nm}님이 ${ok.map(x => x.nm).join(', ')}님을 초대했습니다.`); await bump(R.db).run(); await audit(R, 'invite', ch);
+    pushInv(R, ch, ci.nm, ok.map(x => x.id));   // 3.86.0: 초대받은 사람에게 웹 푸시
     return J({ ok: true });
   }
   return NF();
@@ -1705,17 +1708,17 @@ async function pushOne(R, key, sub, note, t) {
 }
 /* notes = [{ uid, k: 'dm'|'ment'|'apv'|'test', ch, m, t(제목), b(내용), force }] — 사람별 설정 · 보고 있는 중 · 분당 한도를 보고 보냄. 돌려주는 값: 기기별 결과 */
 async function pushRun(R, key, notes) {
-  const db = R.db, t = now(), uids = [...new Set(notes.map(x => x.uid))].slice(0, 30), out = []; if (!uids.length) return out;
+  const db = R.db, t = now(), uids = [...new Set(notes.map(x => x.uid))].slice(0, 400), out = []; if (!uids.length) return out;
   const pol = jp(((await db.prepare(`SELECT v FROM settings WHERE k='push'`).first()) || {}).v, {}) || {}; if (pol.off) return out;
-  const rows = (await db.prepare(`SELECT s.id, s.uid, s.ep, s.p256dh, s.auth, s.win, s.n, u.seen, u.idle, p.dm, p.ment, p.apv, p.hide FROM push_subs s JOIN users u ON u.id=s.uid AND u.del=0 AND u.bot=0 LEFT JOIN push_prefs p ON p.uid=s.uid WHERE s.uid IN (${uids.map(() => '?').join(',')}) AND s.pk=? AND s.last>? AND s.fail<? ORDER BY s.last DESC`).bind(...uids, key.tag, t - PUSH_AGE, PUSH_FAIL).all()).results || [];
+  const rows = []; for (let i = 0; i < uids.length; i += 80) { const U = uids.slice(i, i + 80); rows.push(...((await db.prepare(`SELECT s.id, s.uid, s.ep, s.p256dh, s.auth, s.win, s.n, u.seen, u.idle, p.dm, p.ment, p.apv, p.inv, p.chp, p.hide FROM push_subs s JOIN users u ON u.id=s.uid AND u.del=0 AND u.bot=0 LEFT JOIN push_prefs p ON p.uid=s.uid WHERE s.uid IN (${U.map(() => '?').join(',')}) AND s.pk=? AND s.last>? AND s.fail<? ORDER BY s.last DESC`).bind(...U, key.tag, t - PUSH_AGE, PUSH_FAIL).all()).results || [])); }   // 3.86.0: 받는 사람이 많아도(@채널 · @부서) 80명씩 나눠 조회
   const win = Math.floor(t / 60e3), jobs = [], cnt = {};
   for (const nt of notes) for (const s of rows) {
-    if (s.uid !== nt.uid || jobs.length >= PUSH_MAX) continue;
-    if (!nt.force) { if (nt.k !== 'test' && s[nt.k] === 0) continue;   // 그 종류를 끈 사람
+    if (s.uid !== nt.uid || jobs.length >= PUSH_MAX || (R.pushN || 0) >= PUSH_MAX) continue;   // 3.86.0: 한 요청에서 보내는 기기 수 한도(여러 번 나눠 불러도 합쳐서)
+    if (!nt.force) { if (nt.k === 'chp' ? !s.chp : nt.k !== 'test' && s[nt.k] === 0) continue;   // 그 종류를 끈 사람(채널의 모든 새 글은 켠 사람만)
       if (t - (s.seen || 0) < PRES_W + 15e3 && !s.idle) continue; }   // 지금 어느 기기에서든 화면을 보고 있는 사람에게는 보내지 않음(화면 알림이 뜸)
-    const used = (s.win === win ? s.n : 0) + (cnt[s.id] || 0); if (used >= PUSH_MIN) continue; cnt[s.id] = (cnt[s.id] || 0) + 1;
+    const used = (s.win === win ? s.n : 0) + (cnt[s.id] || 0); if (used >= PUSH_MIN) continue; cnt[s.id] = (cnt[s.id] || 0) + 1; R.pushN = (R.pushN || 0) + 1;
     const hide = pol.hide || s.hide, p = { v: 1, k: nt.k, ch: nt.ch || '', m: nt.m || '', t: hide ? 'Garrula' : pushText(nt.t, 80), b: hide ? '새 알림이 있습니다.' : pushText(nt.b, 140) };
-    jobs.push({ s, note: { k: nt.k, p, topic: (await sha(nt.k === 'dm' || nt.k === 'ment' ? (nt.ch || '') + '|' + nt.k : 'm|' + (nt.m || t))).slice(0, 24) } });   // 묶음 이름: 기기가 꺼져 있는 동안 같은 대화의 글은 마지막 것만 전달(결재 카드는 문서마다 따로)
+    jobs.push({ s, note: { k: nt.k, p, topic: (await sha(nt.k === 'dm' || nt.k === 'ment' || nt.k === 'chp' ? (nt.ch || '') + '|' + nt.k : 'm|' + (nt.m || t))).slice(0, 24) } });   // 묶음 이름: 기기가 꺼져 있는 동안 같은 대화의 글은 마지막 것만 전달(결재 카드는 문서마다 따로)
   }
   const res = await Promise.all(jobs.map(j => pushOne(R, key, j.s, j.note, t))), st = [], seenSub = {};
   jobs.forEach((j, i) => { const c = res[i], id = j.s.id; out.push({ sub: id, uid: j.s.uid, st: c });
@@ -1742,16 +1745,26 @@ async function pushPost(R, ci, ch, mid, body, ment) {
       for (const x of U) { const can = ci.fixed ? fixedOf(x).includes(ch) : ci.kind === 'pub' || isMem.has(x.id); if (can && !(fm || muted).has(x.id)) to.set(x.id, 'ment'); }
     }
     if (ci.kind === 'dm') for (const x of isMem) if (x !== u.id && !muted.has(x)) to.set(x, 'dm');
+    /* 3.86.0: @채널 · @본부 · @부서 · @파트로 부른 글, 「채널의 모든 새 글」을 켠 사람 — 알림 기기를 등록한 사람만 골라 봄 */
+    const ms = String(ment || '').split(','), star = ms.includes('*'), grp = ms.filter(x => /^[hdp]:/.test(x));
+    if (ci.kind !== 'dm') {
+      const C = (await db.prepare(`SELECT u.*, COALESCE(p.chp, 0) AS chp0 FROM users u LEFT JOIN push_prefs p ON p.uid=u.id WHERE u.del=0 AND u.bot=0 AND u.id<>? AND EXISTS (SELECT 1 FROM push_subs s WHERE s.uid=u.id)`).bind(u.id).all()).results || [];
+      let fm = null; if (ci.fixed) fm = new Set(((await db.prepare(`SELECT uid FROM ch_mem WHERE ch=? AND mute=1`).bind(ch).all()).results || []).map(x => x.uid));
+      for (const x of C) { if (to.has(x.id)) continue; const inCh = ci.fixed ? fixedOf(x).includes(ch) : isMem.has(x.id); if (!inCh || (fm || muted).has(x.id)) continue;
+        const hit = star || grp.some(g => g[0] === 'h' ? x.hq === g.slice(2) : g[0] === 'd' ? x.dept === g.slice(2) : x.part && partKey(x.dept, x.part) === g);
+        if (hit) to.set(x.id, 'ment'); else if (x.chp0) to.set(x.id, 'chp'); }
+    }
     if (!to.size) return;
-    const nm = pushChNm(ci, ch), notes = [...to].map(([uid, k]) => ({ uid, k, ch, m: mid, t: k === 'dm' ? u.nm : `${u.nm}${nm ? ' · #' + nm : ''}`, b: body }));
+    const nm = pushChNm(ci, ch), L = [...to].sort((a, b) => (a[1] === 'chp') - (b[1] === 'chp')), notes = L.map(([uid, k]) => ({ uid, k, ch, m: mid, t: k === 'dm' ? u.nm : `${u.nm}${nm ? ' · #' + nm : ''}`, b: body }));   // 부른 사람 먼저, 모든 새 글은 뒤에(한도 안에서)
     pushOut(R, notes);
   } catch (e) { }
 }
-/* 결재 카드: 요청(todo) → 받는 사람, 결과(done · rej) → 기안자. 참조 알림은 보내지 않음 */
-function pushApv(R, uid, mo, mid) { try { const c = mo.card; if (!c || !['todo', 'done', 'rej'].includes(c.st)) return; pushOut(R, [{ uid, k: 'apv', ch: mo.ch, m: mid, t: c.ttl, b: (c.ln || []).slice(0, 2).join(' · ') }]); } catch (e) { } }
+function pushInv(R, ch, nm, uids) { try { const L = (uids || []).filter(x => x && x !== R.me.id); if (L.length) pushOut(R, L.map(uid => ({ uid, k: 'inv', ch, m: 'inv:' + ch, t: `#${nm || '채널'} 초대`, b: `${R.me.nm}님이 채널에 초대했습니다.` }))); } catch (e) { } }
+/* 결재 카드: 요청 · 결과 · 참조 · 회람 등 개인 알림 채널에 들어가는 카드는 모두(3.86.0: 참조도 보냄) */
+function pushApv(R, uid, mo, mid) { try { const c = mo.card; if (!c) return; pushOut(R, [{ uid, k: 'apv', ch: mo.ch, m: mid, t: c.ttl, b: (c.ln || []).slice(0, 2).join(' · ') }]); } catch (e) { } }
 async function pushApi(R) {
   const db = R.db, u = R.me, p = R.path, m = R.m, b = R.body || {}, key = pushKey(R.env), t = now();
-  const prefs = async () => { const r = await db.prepare(`SELECT dm, ment, apv, hide FROM push_prefs WHERE uid=?`).bind(u.id).first(); return r ? { dm: r.dm ? 1 : 0, ment: r.ment ? 1 : 0, apv: r.apv ? 1 : 0, hide: r.hide ? 1 : 0 } : { dm: 1, ment: 1, apv: 1, hide: 0 }; };
+  const prefs = async () => { const r = await db.prepare(`SELECT dm, ment, apv, inv, chp, hide FROM push_prefs WHERE uid=?`).bind(u.id).first(); return r ? { dm: r.dm ? 1 : 0, ment: r.ment ? 1 : 0, apv: r.apv ? 1 : 0, inv: r.inv === 0 ? 0 : 1, chp: r.chp ? 1 : 0, hide: r.hide ? 1 : 0 } : { dm: 1, ment: 1, apv: 1, inv: 1, chp: 0, hide: 0 }; };
   if (!p[1] && m === 'GET') {
     const subs = (await db.prepare(`SELECT id, ua, t, last, sth, pk FROM push_subs WHERE uid=? ORDER BY last DESC`).bind(u.id).all()).results || [], pol = jp(((await db.prepare(`SELECT v FROM settings WHERE k='push'`).first()) || {}).v, {}) || {};
     const o = { ok: true, on: key ? 1 : 0, pk: key ? key.pk : '', pol: { off: pol.off ? 1 : 0, hide: pol.hide ? 1 : 0 }, prefs: await prefs(), subs: subs.map(s => ({ id: s.id, ua: s.ua || '', t: s.t, last: s.last, cur: s.sth && s.sth === R.th ? 1 : 0, old: key && s.pk !== key.tag ? 1 : 0 })) };
@@ -1760,7 +1773,7 @@ async function pushApi(R) {
     return J(o);
   }
   if (m !== 'POST') return NF();
-  if (p[1] === 'prefs') { const v = k => b[k] === 0 || b[k] === false ? 0 : 1; await db.prepare(`INSERT INTO push_prefs(uid, dm, ment, apv, hide, u) VALUES(?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET dm=excluded.dm, ment=excluded.ment, apv=excluded.apv, hide=excluded.hide, u=excluded.u`).bind(u.id, v('dm'), v('ment'), v('apv'), b.hide ? 1 : 0, t).run(); return J({ ok: true, prefs: await prefs() }); }
+  if (p[1] === 'prefs') { const v = k => b[k] === 0 || b[k] === false ? 0 : 1; await db.prepare(`INSERT INTO push_prefs(uid, dm, ment, apv, inv, chp, hide, u) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET dm=excluded.dm, ment=excluded.ment, apv=excluded.apv, inv=excluded.inv, chp=excluded.chp, hide=excluded.hide, u=excluded.u`).bind(u.id, v('dm'), v('ment'), v('apv'), v('inv'), b.chp ? 1 : 0, b.hide ? 1 : 0, t).run(); return J({ ok: true, prefs: await prefs() }); }
   if (p[1] === 'unsub') { const id = str(b.id, 40), ep = typeof b.ep === 'string' ? b.ep.slice(0, 600) : ''; if (!id && !ep) return E('해제할 기기를 선택해 주세요.'); await db.prepare(`DELETE FROM push_subs WHERE uid=? AND (id=? OR ep=?)`).bind(u.id, id, ep).run(); return J({ ok: true }); }
   if (!key) return E('서버에 알림 열쇠가 설정되지 않았습니다(관리자 → 알림 설정).', 503);
   if (p[1] === 'sub') {
