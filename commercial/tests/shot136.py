@@ -1,4 +1,4 @@
-# 3.44.19: GPT 57차 조치 — S57-01 비교에 진 사본 · 열쇠 기다림 대기본의 암호문으로 지운 금액이 되살아나지 않음
+# 3.44.19: GPT 57차 조치 — S57-01 비교에 진 사본 · 키 기다림 대기본의 암호문으로 지운 금액이 되살아나지 않음
 #          S57-02 이름 없는 보기 자동 이름이 사용자 이름을 차지하지 않음 · S57-03 여러 칸을 바꾼 편의 「변경 이력」
 import asyncio,json,os,re,tempfile
 from playwright.async_api import async_playwright
@@ -52,7 +52,7 @@ async def main():
         await A.wait_for_timeout(3500)
         a1=await A.evaluate("""async(tk)=>{await rvPass();await __tw.saveNow();const t=DB.tgt[tk];return {rev:t.rev==null?null:t.rev,x:!!t.x,xp:t.xp||null};}""",tk)
         a2=await A.evaluate("""async([tk,pend])=>{mergeShare({tgt:{[tk]:pend}});await rvPass();const t=DB.tgt[tk];return {rev:t.rev==null?null:t.rev,x:!!t.x};}""",[tk,pend])
-        ck(pend.get('xp')==['rev'] and a1['rev'] is None and a2['rev'] is None,'S57-01 열쇠 없이 지운 목표 매출 → 최종본(빈 값) 뒤 같은 편집 대기본을 다시 받아도 빈 값',{'pend_xp':pend.get('xp'),'final':a1,'after':a2})
+        ck(pend.get('xp')==['rev'] and a1['rev'] is None and a2['rev'] is None,'S57-01 키 없이 지운 목표 매출 → 최종본(빈 값) 뒤 같은 편집 대기본을 다시 받아도 빈 값',{'pend_xp':pend.get('xp'),'final':a1,'after':a2})
         await ctx.close()
         # ── S57-02 자동 이름이 사용자 이름을 차지하지 않음(실제 「백업 불러오기」)
         ctx=await newctx()

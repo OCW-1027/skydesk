@@ -60,7 +60,7 @@ const UP = PLAN.flatMap(rowsOf), PID = {}; t0 = Date.now();
 for (let i = 0; i < UP.length; i += 300) { const part = UP.slice(i, i + 300); [st, j] = await call(CS, 'POST', 'crew/pairs', { rows: part }); if (st !== 200) { console.log('pairs', st, JSON.stringify(j).slice(0, 400)); break; } part.forEach((x, k) => PID[x.code] = j.ids[k]); }
 { const got = []; let after = ''; do { [st, j] = await call(CS, 'GET', `crew/pairs?lite=1&from=${from - 9 * D}&to=${to + 9 * D}&after=${after}`); got.push(...j.rows); after = j.next; } while (after);
   const keys = new Set(got.flatMap(x => x.legs.filter(l => !l.dh).map(l => l.k))), want = ROTS.flatMap(r => r.duties.flatMap(d => d.legs.filter(l => !l.dh).map(l => l.k)));
-  ck(got.length === UP.length && want.every(k => keys.has(k)) && got.every(x => x.src === 'bc' && x.rk) && got.some(x => x.kind === 'hsb'), `페어링 ${UP.length}줄 등록(${Date.now() - t0}ms) · 달 전체 나눠 받기 · 구간마다 바차트 편 열쇠 · 대기(자택) 근무 포함`, [got.length, UP.length]); }
+  ck(got.length === UP.length && want.every(k => keys.has(k)) && got.every(x => x.src === 'bc' && x.rk) && got.some(x => x.kind === 'hsb'), `페어링 ${UP.length}줄 등록(${Date.now() - t0}ms) · 달 전체 나눠 받기 · 구간마다 바차트 편 키 · 대기(자택) 근무 포함`, [got.length, UP.length]); }
 /* ── 자동 배정(화면 엔진) → 서버에 올리기 ── */
 const [, PP] = await call(CS, 'GET', 'crew/people'); t0 = Date.now();
 const OUT = CREWA.roster({ rots: PLAN, crew: PP.rows.map(x => ({ uid: x.uid, job: x.job, rank: x.rank, base: x.base, types: x.types, on: x.on })), from, to }, {}, { tz: BC.tz }), tRos = Date.now() - t0, RM = Object.fromEntries(PLAN.map(r => [r.code, r]));
@@ -157,10 +157,10 @@ const srvLegs = async () => { const got = []; let after = ''; do { const [, r] =
   /* W480-13: 근무 하나로도 규정을 넘는 페어링은 서버가 등록 거절 */
   { const s13 = d0 + 55 * D, [s13s, j13] = await call(CS, 'POST', 'crew/pairs', { rows: [{ code: 'Q13', kind: 'flt', s: s13, e: s13 + 20 * H, acType: 'B738', base: 'KWJ', need: { CAP: 1, FO: 1, PUR: 1 }, src: 'bc', legs: [{ fl: 'TW4', dep: s13 + 2 * H, arr: s13 + 19 * H, from: 'KWJ', to: 'CJU' }] }] });
     ck(s13s === 400 && /규정을 넘는 근무/.test(JSON.stringify(j13.bad)) && n1(`SELECT COUNT(*) n FROM cr_pairs WHERE code='Q13'`) === 0, 'W480-13 17시간 한 구간 페어링은 서버가 등록 거절', [s13s, j13]); }
-  /* W480-15: 12구간 직접 등록도 노선 열쇠가 잘리지 않음 */
+  /* W480-15: 12구간 직접 등록도 노선 키가 잘리지 않음 */
   { const AP = 'ICN-CJU-GMP-KWJ-TAE-PUS-CJJ-RSU-USN-WJU-HIN-KPO-GMP'.split('-'), s15 = d0 + 40 * D, L15 = AP.slice(1).map((ap, i) => ({ fl: 'TW6' + i, dep: s15 + 2 * H + i * 40 * 60e3, arr: s15 + 2 * H + i * 40 * 60e3 + 30 * 60e3, from: AP[i], to: ap }));
     const [s15s, j15] = await call(CS, 'POST', 'crew/pairs', { rows: [{ code: 'R12', kind: 'flt', s: s15, e: L15[11].arr + H, acType: 'B738', base: 'GMP', need: { CC: 1 }, legs: L15 }] }), rk = s15s === 200 ? sq.prepare(`SELECT rk FROM cr_pairs WHERE id=?`).get(j15.ids[0]).rk : '';
-    ck(rk === AP.join('-'), 'W480-15 12구간 노선 열쇠 전체 보존(53자)', [s15s, j15.err, rk]); }
+    ck(rk === AP.join('-'), 'W480-15 12구간 노선 키 전체 보존(53자)', [s15s, j15.err, rk]); }
   await call(MK, 'POST', 'crew/month', { ym: YM, wcap: cap0.budget.cap }); }
 /* ── W482 재확인 지적 ── */
 { const today = () => new Date(Date.now() + 9 * H).toISOString().slice(0, 10), setUsed = n => sq.prepare(`INSERT INTO settings(k, v, u) VALUES('crew_wq', ?, 0) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).run(today() + ':' + n), used = () => Number(String(sq.prepare(`SELECT v FROM settings WHERE k='crew_wq'`).get().v).split(':')[1]);
@@ -177,10 +177,10 @@ const srvLegs = async () => { const got = []; let after = ''; do { const [, r] =
   const it = i => ({ id: 'time:QZ' + i + '|x:' + i, kind: 'time', k: 'QZ' + i + '|x', d: s6 + i * H, info: { fn: 'QZ' + i } }), [, a6] = await call(CS, 'POST', 'crew/alerts', { from: s6 - D, to: s6 + 10 * D, items: [...Array(10)].map((_, i) => it(i)) }), u2 = used();
   ck(u1 === 983 && a6.added === 10 && u2 === 1013, 'W482-06 바차트 줄만 셈(983) · 한도 1,000을 넘어도 알림 10건 저장 · 사용량에 30행 더함(1,013)', [u1, a6, u2]);
   await call(MK, 'POST', 'crew/month', { ym: YM, wcap: 1000000 }); await call(CS, 'POST', 'crew/alerts', { from: s6 - D, to: s6 + 10 * D, items: [] });
-  /* W482-08: 직접 등록 KWJ → CJU를 PUS로 고치면 노선 열쇠도 KWJ-PUS */
+  /* W482-08: 직접 등록 KWJ → CJU를 PUS로 고치면 노선 키도 KWJ-PUS */
   const s8 = to + 85 * D, [, r8] = await call(CS, 'POST', 'crew/pairs', { rows: [mk('RT8', '', s8, 'KWJ', 'CJU')] }), cur8 = sq.prepare(`SELECT * FROM cr_pairs WHERE id=?`).get(r8.ids[0]);
   const [s8b, j8b] = await call(CS, 'POST', `crew/pairs/${r8.ids[0]}`, { rev: cur8.rev, code: 'RT8', kind: 'flt', s: s8, e: s8 + 6 * H, acType: 'B738', base: 'TAE', need: { CC: 1 }, legs: [{ fl: 'TW8', dep: s8 + 2 * H, arr: s8 + 5 * H, from: 'KWJ', to: 'PUS' }] }), rk8 = sq.prepare(`SELECT rk FROM cr_pairs WHERE id=?`).get(r8.ids[0]).rk;
-  ck(s8b === 200 && rk8 === 'KWJ-PUS', 'W482-08 구간을 고치면 노선 열쇠도 KWJ-PUS', [s8b, j8b, rk8]); }
+  ck(s8b === 200 && rk8 === 'KWJ-PUS', 'W482-08 구간을 고치면 노선 키도 KWJ-PUS', [s8b, j8b, rk8]); }
 /* ── 3.49.0 인사 변동(입사 전 · 휴직 · 퇴직 · 정직) · 보직자 월 편성 한도 ── */
 { const dstr = ms => new Date(ms + 9 * H).toISOString().slice(0, 10), U = [];
   for (const k of ['h1', 'h2', 'h3']) { const x = await mkUser(k, '인사' + k, '운항관리팀'); sq.prepare(`INSERT INTO hr_emp(uid, job, base, st, join_d, u) VALUES(?, 'cc', 'TAE', 'on', '2020-01-01', 0) ON CONFLICT(uid) DO UPDATE SET job='cc', base='TAE', st='on', join_d='2020-01-01'`).run(x.id); U.push(x.id); }
@@ -233,7 +233,7 @@ const srvLegs = async () => { const got = []; let after = ''; do { const [, r] =
   ck(s9c === 400 && s9d === 400 && s9e === 200 && cp2 === 5, 'W512-05 빈 값 · false는 거절, 값을 안 보내면 기존 한도 유지', [s9c, s9d, s9e, cp2]);
   ck(s9a === 400 && s9b === 400 && cp === 5, 'W490-09 월 한도는 0 ~ 200 정수만(0.9 · 200.9 거절, 기존 5 유지)', [s9a, s9b, cp]); }
 /* ── 지난 기간 집계 · 다시 만들기 · 명부 지우기 ── */
-{ const pubN = n1(`SELECT COUNT(*) n FROM wk_duties WHERE src='crew' AND st='pub'`); const [s1, h] = await call(CS, 'GET', `crew/hist?from=${from}&to=${to}`); ck(s1 === 200 && h.rows.length > 10 && h.rows.every(r => r[0] && r[2] >= 0) && h.rows.some(r => r[1] === 'SBY') && h.rows.some(r => /CJU/.test(r[1])), '지난 기간 집계: 사람 × 노선 열쇠별 횟수 · 승무시간 · 대기', h.rows.slice(0, 2));
+{ const pubN = n1(`SELECT COUNT(*) n FROM wk_duties WHERE src='crew' AND st='pub'`); const [s1, h] = await call(CS, 'GET', `crew/hist?from=${from}&to=${to}`); ck(s1 === 200 && h.rows.length > 10 && h.rows.every(r => r[0] && r[2] >= 0) && h.rows.some(r => r[1] === 'SBY') && h.rows.some(r => /CJU/.test(r[1])), '지난 기간 집계: 사람 × 노선 키별 횟수 · 승무시간 · 대기', h.rows.slice(0, 2));
   const [s2, c2] = await call(CS, 'POST', 'crew/gen/clear', { from, to }), left = n1(`SELECT COUNT(*) n FROM cr_pairs WHERE src='bc'`); ck(s2 === 200 && c2.pairs <= 3 && c2.duties === 6 && left > 100 && n1(`SELECT COUNT(*) n FROM wk_duties WHERE src='crew' AND st='pub'`) > 500, '다시 만들기 지우기: 작성 중 배정과 배정 없는 페어링만 지움 — 확정된 배정이 있는 페어링은 그대로', [c2, left]);
   const [s3] = await call(CS, 'POST', 'crew/pool/del', {}); let [s4, d4] = await call(MK, 'POST', 'crew/pool/del', {}); for (let k = 0; s4 === 200 && d4.left > 0 && k < 30; k++) [s4, d4] = await call(MK, 'POST', 'crew/pool/del', {}); ck(s3 === 404 && s4 === 200 && d4.n > 0 && n1(`SELECT COUNT(*) n FROM users WHERE demo=2`) === 0 && n1(`SELECT COUNT(*) n FROM wk_duties WHERE uid LIKE 'vc%'`) === 0 && n1(`SELECT COUNT(*) n FROM hr_emp WHERE uid LIKE 'vc%'`) === 0, '가상 승무원 명부 지우기: 관리 권한만 · 사람 · 근무 · 인사 줄 모두', [s3, d4]); }
 console.log(`\n(요청 하나의 DB 호출 최대 ${MAXQ}회 — ${MAXP})`);

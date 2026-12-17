@@ -114,7 +114,7 @@ function tnDetVal(p){const V=TN['det'+p]||{u:'h',a:'',k:''};return {d2:V.d2||'',
 function tnPc(el){const D=TN.pc;$('tnTtl').textContent='개인 교육대장';
   $('tnBar').innerHTML=`${TN.pfrom==='lg'?`<button class="btn sm" data-tn="v" data-v="lg">교육 관리대장</button>`:''}${D&&D.person?`<button class="btn sm pri" data-tn="pprint">인쇄 · PDF 저장</button>`:''}`;
   if(!D||!D.person){el.innerHTML=`<div class="gwempty"><p>${esc((D&&D.err)||'개인 교육대장을 불러오지 못했습니다.')}</p></div>`;return;}
-  el.innerHTML=`<div class="wkpaper tnpwrap">${tnPaper(D,1)}</div><section class="mysec tnver"><h4>출력본 확인</h4><p class="msg">감사 등에서 받은 출력본의 출력일과 확인 코드를 넣으면, 그 뒤 기록이 바뀌었는지 확인합니다.</p>
+  el.innerHTML=`<div class="wkpaper tnpwrap">${tnPaper(D,1)}</div><section class="mysec tnver"><h4>출력본 확인</h4><p class="msg">감사 등에서 받은 출력본의 출력일과 확인 코드를 입력하면, 그 뒤 기록이 바뀌었는지 확인합니다.</p>
     <div class="tnverf"><input type="date" id="tnVd" value="${esc(D.td)}" aria-label="출력일"><input id="tnVc" maxlength="12" placeholder="확인 코드 12자리(t3…)" aria-label="확인 코드"><button class="btn" data-tn="pver">확인</button></div><p class="msg" id="tnVm"></p></section>`;}
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='tnPq'){TN.pq=t.value;const p=t.selectionStart;tnDraw();const n=$('tnPq');if(n){n.focus();n.setSelectionRange(p,p);}}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-tn]');if(!b||!b.closest('#pTrn'))return;const k=b.dataset.tn;
@@ -124,7 +124,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-tn]'
     w.innerHTML=`<div class="wkpbar"><b>인쇄 미리보기</b><span class="msg">인쇄 대상에서 「PDF로 저장」을 선택하면 PDF 파일로 저장됩니다.</span><button class="btn pri" id="tnPrGo">인쇄</button><button class="btn" id="tnPrX">닫기</button></div><div class="wkpaper">${tnPaper(TN.pc)}</div>`;w.hidden=false;document.body.classList.add('wkprinting');
     $('tnPrGo').onclick=()=>window.print();$('tnPrX').onclick=()=>{w.hidden=true;document.body.classList.remove('wkprinting');};return;}
   if(k==='pver'){const d=$('tnVd').value,c=$('tnVc').value.trim(),m=$('tnVm');if(!d||c.length<6){m.textContent='출력일과 확인 코드를 입력해 주세요.';return;}const r=await gApi('GET',`trn/verify?uid=${encodeURIComponent(TN.pc.person.uid)}&d=${d}&code=${encodeURIComponent(c)}`);
-    m.textContent=!r.ok?(r.err||'확인하지 못했습니다.'):r.same?'✓ 출력본과 지금 기록이 같습니다.':r.old?'✕ 이전 방식의 확인 코드입니다(2026-12-14 이전 출력본). 지금 기록으로 다시 출력해 주세요.':'✕ 출력 뒤 기록이 바뀌었거나 확인 코드가 맞지 않습니다.';m.className='msg '+(r.ok&&r.same?'tnvok':'apwarn');return;}
+    m.textContent=!r.ok?(r.err||'확인하지 못했습니다.'):r.same?'✓ 출력본과 지금 기록이 같습니다.':r.old?'✕ 이전 방식의 확인 코드입니다(2026-12-14 이전 출력본). 지금 기록으로 다시 출력해 주세요.':'✕ 출력 뒤 기록이 바뀌었거나 확인 코드가 일치하지 않습니다.';m.className='msg '+(r.ok&&r.same?'tnvok':'apwarn');return;}
 },true);
 
 /* W463-09 대상 부서 칩 · W463-05 유효 기간 변경 시 기존 기록 처리 · W463-10 이수 기록 등록 취소 */

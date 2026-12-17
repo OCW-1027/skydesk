@@ -77,7 +77,7 @@ const PAYR = (() => {
     add('base', '기본급', (emp.base || 0) * ratio);
     let ord = emp.base || 0; for (const a of emp.allow || []) { add(a.k || 'allow', a.nm, a.amt * ratio, a.nontax); if (a.ord) ord += a.amt; }
     const hourly = ord / W.monthH;
-    add('ot', '연장근로수당', hourly * W.ot * (inp.otH || 0)); add('night', '야간근로 가산', hourly * W.night * (inp.nightH || 0));
+    add('ot', '연장근로수당', hourly * W.ot * (inp.otH || 0)); add('night', '야간근로수당', hourly * W.night * (inp.nightH || 0));
     add('hol', '휴일근로수당', hourly * (W.hol * (inp.holH || 0) + W.holOver * (inp.holOverH || 0)));
     const fr = emp.fltRate == null ? cfg.flight.rate : emp.fltRate, fg = emp.fltGuar == null ? cfg.flight.guar : emp.fltGuar;
     if (fr && (inp.fltH != null || fg)) add('flt', '비행수당', fr * Math.max(inp.fltH || 0, fg * ratio));

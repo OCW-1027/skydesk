@@ -31,7 +31,7 @@ sq.prepare(`UPDATE meta SET v='5' WHERE k='ver'`).run(); fn = await load(NEW, 'n
 [st, j] = await call('GET', 'apv/forms'); ck(sq.prepare(`SELECT COUNT(*) AS n FROM users WHERE mk=1`).get().n === 1, '판 올리기를 다시 거쳐도 메이커는 한 명');
 ck(j.forms.length === 4 && j.forms.some(f => f.nm === '휴가 신청(고침)'), '판 올리기를 다시 거쳐도 관리자가 고친 양식을 덮지 않음 · 겹쳐 생기지 않음', j.forms && j.forms.map(f => f.nm));
 [st, j] = await call('POST', 'apv/docs', { form: 'f_leave', ttl: '판 6 첫 문서', body: { kind: '연차', from: '2027-01-05', to: '2027-01-05' } }); ck(st === 200 && j.doc.steps.length === 1, '옛 시연 자료(본부장 없음)에서도 기안 가능(부서장 1단계)', [st, j.err]);
-[st, j] = await call('GET', 'push'); ck(st === 200 && j.on === 0 && Array.isArray(j.subs) && j.subs.length === 0 && sq.prepare(`SELECT COUNT(*) AS n FROM push_subs`).get().n === 0, '판 7: 푸시 표가 생기고(빈 채), 열쇠가 없어 꺼진 상태', [st, j.on]);
+[st, j] = await call('GET', 'push'); ck(st === 200 && j.on === 0 && Array.isArray(j.subs) && j.subs.length === 0 && sq.prepare(`SELECT COUNT(*) AS n FROM push_subs`).get().n === 0, '판 7: 푸시 표가 생기고(빈 채), 키가 없어 꺼진 상태', [st, j.on]);
 /* 판 6(3.45.7) 자료 → 판 7: 결재 문서 · 카드 · 위임이 그대로 */
 if (process.env.G_OLD6 && fs.existsSync(process.env.G_OLD6)) {
   const sq2 = new DatabaseSync(':memory:'); class S2 extends St { bind(...a) { const x = new S2(this.sql, norm(a)); return x; } async first() { const r = sq2.prepare(this.sql).get(...this.args); return r === undefined ? null : { ...r }; } async all() { return { results: sq2.prepare(this.sql).all(...this.args).map(r => ({ ...r })) }; } async run() { const r = sq2.prepare(this.sql).run(...this.args); return { meta: { changes: Number(r.changes) } }; } }

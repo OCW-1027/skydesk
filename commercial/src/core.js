@@ -192,7 +192,7 @@ function setBooked(l,patch,snap){
   const h=DB.sales[l.id]=DB.sales[l.id]||{},ks=Object.keys(h).sort(),base=ks.length?h[ks[ks.length-1]]:{};
   const prev=h[snap],xs=prev&&prev.x!=null?prev:base,r=h[snap]=Object.assign({},base,prev,patch);for(const k in patch)if(patch[k]==null)delete r[k];
   histPut(prev,r,Object.keys(patch));if(r.x&&RVK&&RVS.has(xs)&&RVS.get(xs)!=='!')delete r.x;
-  else if(r.x)rvPend(r,Object.keys(patch));   // 3.44.15(S53-03): 열쇠 없이 고친 매출 칸 — 나중에 암호문을 풀 때 이 칸은 새 입력(지운 것 포함)을 남김
+  else if(r.x)rvPend(r,Object.keys(patch));   // 3.44.15(S53-03): 키 없이 고친 매출 칸 — 나중에 암호문을 풀 때 이 칸은 새 입력(지운 것 포함)을 남김
   r.u=editU(prev,base);r.e=editId();delete r.xv;if(DB.ui.me)r.by=DB.ui.me;else delete r.by;   // 삭제한 칸도 기록으로 남겨 공유 때 삭제해진 것이 전달되게 함
   stouch(l.id,snap,!!DB.ui.me);
 }
@@ -218,14 +218,14 @@ function mkcMerge(KC){let n=0;if(!KC||typeof KC!=='object')return 0;for(const ke
     const C=DB.mkCfg||(DB.mkCfg={al:{},rt:{}}),S=C[s]||(C[s]={}),a=S[k];if(!a||mkcCmp(b,a)>0){S[k]=b;n++;}}return n;}
 function shareData(){plnInit();const o={type:'tw-barchart-share',ver:1,at:Date.now(),by:DB.ui.me||'',sales:DB.sales,memo:DB.memo,grp:DB.grp,tgt:DB.tgt,chx:DB.chx,mkc:mkcRecs()};for(const c of PLN)o[c]=DB[c]||{};return o;}
 const grpTie=(b,a)=>{const x=JSON.stringify(b),y=JSON.stringify(a);return x!==y&&x>y;};
-/* 3.44.16(S54-02) → 3.44.17(S55-01): 열쇠를 기다린 기록을 다시 잠근 것은 입력 시각(u)이 아니라 다시 잠금 순번(xv)으로 표시.
+/* 3.44.16(S54-02) → 3.44.17(S55-01): 키를 기다린 기록을 다시 잠근 것은 입력 시각(u)이 아니라 다시 잠금 순번(xv)으로 표시.
    기록 고르기: 입력 시각이 늦은 쪽 → 같으면 다시 잠금 순번이 큰 쪽(같은 입력의 최종 암호문). 오래된 대기본을 늦게 다시 잠가도 더 새 입력을 이기지 않음 */
 /* 3.44.18(S56-01): 사용자 입력마다 편집 번호(e)를 붙이고, 입력 시각(u)은 그 기록의 이전 시각보다 늘 크게(editU) — 보고 고친 입력은 언제나 더 늦은 시각.
    같은 시각이면: 같은 편집(e 같음)끼리만 다시 잠금 순번(xv)으로 최종본을 고르고, 서로 다른 편집이면 편집 번호로 정해 모든 창 · 팀이 같은 쪽을 고름 */
 const editId=()=>{try{const a=new Uint32Array(2);crypto.getRandomValues(a);return a[0].toString(36)+a[1].toString(36);}catch(e){return Math.random().toString(36).slice(2);}};
 const editU=(...o)=>Math.max(Date.now(),...o.map(x=>x&&x.u?x.u+1:0));
-/* 3.44.19(S57-01): 비교에 진 사본의 암호문으로 빈 칸을 채우는 것은 같은 편집(u · e 같음)의 실제 누락일 때만 — 열쇠를 기다리는 표시(xp)가 있는 대기본이나 다른 편집이면 채우지 않음(이미 지운 값이 되살아나지 않게) */
-/* 3.44.20(S58-01): 채웠으면 변경 수(n)에 넣어, 열쇠 없는 창의 팀 공유 동기화에서도 저장(afterMerge → saveNow)되게 함 */
+/* 3.44.19(S57-01): 비교에 진 사본의 암호문으로 빈 칸을 채우는 것은 같은 편집(u · e 같음)의 실제 누락일 때만 — 키를 기다리는 표시(xp)가 있는 대기본이나 다른 편집이면 채우지 않음(이미 지운 값이 되살아나지 않게) */
+/* 3.44.20(S58-01): 채웠으면 변경 수(n)에 넣어, 키 없는 창의 팀 공유 동기화에서도 저장(afterMerge → saveNow)되게 함 */
 const xFill=(b,a,F)=>!!b.x&&!a.x&&!b.xp&&(b.u||0)===(a.u||0)&&(b.e||'')===(a.e||'')&&(b.xv||0)>=(a.xv||0)&&!rvPlain(a,F);
 const recNewer=(b,a)=>{const bu=b.u||0,au=a.u||0;if(bu!==au)return bu>au;if((b.e||'')===(a.e||''))return (b.xv||0)>(a.xv||0);return String(b.e||'')>String(a.e||'');};
 function mergeShare(inc){let n=0;const S=inc.sales||{},M=inc.memo||{};
@@ -667,9 +667,9 @@ function altFlights(l,legs,opt){const O=Object.assign({days:2,city:0},opt||{}),d
 
 /* ═════════ 4회차: 매출 암호 잠금 ═════════
    매출 · 운임 · 계약 금액 칸만 기록마다 AES-GCM으로 잠가(x) 저장 · 공유한다. 화면 메모리에는 풀린 값이 있고, 저장 · 공유 · 백업으로 나갈 때 평문을 뺀다.
-   열쇠(무작위 256비트)는 암호에서 만든 열쇠(PBKDF2-SHA256)로 싸서 DB.adm.rv.wk에 둔다 → 암호를 바꿔도 기록을 다시 잠글 필요가 없다. */
+   키(무작위 256비트)는 암호에서 만든 키(PBKDF2-SHA256)로 싸서 DB.adm.rv.wk에 둔다 → 암호를 바꿔도 기록을 다시 잠글 필요가 없다. */
 const RVF={sales:['fr','rev','anc','hx'],chx:['camt'],tgt:['rev']},RVSALL=['fr','rev','anc','hx','camt'];
-let RVK=null,RVRAW=null;let RVS=new WeakMap();const rvReset=()=>{RVS=new WeakMap();};   // RVS: 기록 → 마지막으로 잠그거나 푼 내용('!' = 이 열쇠로 못 풂)
+let RVK=null,RVRAW=null;let RVS=new WeakMap();const rvReset=()=>{RVS=new WeakMap();};   // RVS: 기록 → 마지막으로 잠그거나 푼 내용('!' = 이 키로 못 풂)
 const rvCfg=()=>(DB.adm&&DB.adm.rv)||null,rvOn=()=>{const r=rvCfg();return !!(r&&r.on);},rvReady=()=>!rvOn()||!!RVK;
 const SUB=()=>(typeof crypto!=='undefined'&&crypto.subtle)||null;
 const b64=u8=>{let t='';for(let i=0;i<u8.length;i++)t+=String.fromCharCode(u8[i]);return btoa(t);},ub64=t=>{const b=atob(t),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;};
@@ -679,21 +679,21 @@ async function rvDec(key,t){const u=ub64(t);return new Uint8Array(await SUB().de
 const rvImp=raw=>SUB().importKey('raw',raw,{name:'AES-GCM'},false,['encrypt','decrypt']);
 async function rvHold(raw){RVRAW=raw;RVK=await rvImp(raw);}
 function rvForget(){RVK=null;RVRAW=null;}
-// 잠금 켜기(raw 없음 = 새 열쇠) · 암호 변경(raw = 지금 열쇠, 기록은 그대로)
+// 잠금 켜기(raw 없음 = 새 키) · 암호 변경(raw = 지금 키, 기록은 그대로)
 async function rvSetup(pass,raw){if(!SUB())throw new Error('nocrypto');raw=raw||crypto.getRandomValues(new Uint8Array(32));const salt=crypto.getRandomValues(new Uint8Array(16)),it=200000,kek=await rvKek(pass,salt,it);await rvHold(raw);
   DB.adm=DB.adm||{on:0,u:0,users:{}};DB.adm.rv={on:1,salt:b64(salt),it,wk:await rvEnc(kek,raw),ck:await rvEnc(RVK,new TextEncoder().encode('tw-rv')),u:Date.now(),by:DB.ui.me||''};return raw;}
 async function rvUnlock(pass){const r=rvCfg();if(!r||!r.on||!SUB())return null;try{const kek=await rvKek(pass,ub64(r.salt),r.it),raw=await rvDec(kek,r.wk);await rvHold(raw);return raw;}catch(e){return null;}}
-// 기억해 둔 열쇠가 지금 잠금과 맞는지 확인하고 씀
+// 기억해 둔 키가 지금 잠금과 맞는지 확인하고 씀
 async function rvUse(raw){const r=rvCfg();if(!r||!r.on||!raw||!SUB())return false;try{const k=await rvImp(raw);await rvDec(k,r.ck);RVRAW=raw;RVK=k;return true;}catch(e){return false;}}
-// 잠금 풀기(끄기): 열쇠를 공개해 남아 있는 잠긴 값을 누구나 풀 수 있게 함
+// 잠금 풀기(끄기): 키를 공개해 남아 있는 잠긴 값을 누구나 풀 수 있게 함
 function rvOff(){if(!RVRAW)return false;DB.adm.rv={on:0,dk:b64(RVRAW),u:Date.now(),by:DB.ui.me||''};return true;}
-// 받은 설정에 맞춰 열쇠 상태를 정리(다른 사람이 잠금을 켜거나 끄거나 새 열쇠로 바꿨을 때)
+// 받은 설정에 맞춰 키 상태를 정리(다른 사람이 잠금을 켜거나 끄거나 새 키로 바꿨을 때)
 async function rvSync(){const r=rvCfg();if(!r||!SUB())return;if(!r.on){if(r.dk&&!RVK){try{await rvHold(ub64(r.dk));}catch(e){}}return;}
   if(RVK){try{await rvDec(RVK,r.ck);}catch(e){rvForget();}}}
 const rvPlain=(r,F)=>{let o=null;for(const f of F)if(r[f]!=null)(o=o||{})[f]=r[f];return o;};
 function* rvRecs(){for(const k in DB.sales){const h=DB.sales[k];for(const sn in h)yield [h[sn],RVF.sales,k,sn];}for(const k in DB.chx)yield [DB.chx[k],RVF.chx];for(const k in DB.tgt)yield [DB.tgt[k],RVF.tgt];}
 async function rvBatch(jobs){for(let i=0;i<jobs.length;i+=4000)await Promise.all(jobs.slice(i,i+4000).map(f=>f()));}
-// 저장 · 공유 직전에 부름. 열쇠가 있으면 받은 잠긴 값은 풀고 평문은 잠금. 열쇠가 없으면 남의 평문 매출은 삭제하고 내 것은 이 PC에만 둠(pend)
+// 저장 · 공유 직전에 부름. 키가 있으면 받은 잠긴 값은 풀고 평문은 잠금. 키가 없으면 남의 평문 매출은 삭제하고 내 것은 이 PC에만 둠(pend)
 async function rvPass(){const on=rvOn(),me=DB.ui.me||'',R={sealed:0,opened:0,pend:0,purged:0,fail:0};if(!rvCfg()||!SUB())return R;
   const touch=(k,sn,r)=>{if(k)stouch(k,sn,!!me&&r.by===me);};
   if(RVK){const jo=[];for(const [r,F,k,sn] of rvRecs())if(r.x&&!RVS.has(r))jo.push(async()=>{try{const sig=new TextDecoder().decode(await rvDec(RVK,r.x)),p=JSON.parse(sig),xp=r.xp||[];for(const f of F)if(p[f]!=null&&xp.indexOf(f)<0)r[f]=p[f];RVS.set(r,xp.length?'~'+sig:sig);if(xp.length){const nw=xp.some(f=>r[f]!=null);delete r.xp;if(nw)r.xv=Math.max(Date.now(),(r.xv||0)+1);touch(k,sn,r);}R.opened++;}catch(e){RVS.set(r,'!');delete r.xp;R.fail++;}});
@@ -703,13 +703,13 @@ async function rvPass(){const on=rvOn(),me=DB.ui.me||'',R={sealed:0,opened:0,pen
       if(!p){if(r.x&&st&&st!=='!'){delete r.x;RVS.delete(r);touch(k,sn,r);}continue;}
       const sig=JSON.stringify(p);if(r.x&&st===sig)continue;js.push(async()=>{r.x=await rvEnc(RVK,new TextEncoder().encode(sig));RVS.set(r,sig);touch(k,sn,r);R.sealed++;});}
     await rvBatch(js);}
-  else if(on)for(const [r,F,k,sn] of rvRecs()){const pl=rvPlain(r,F);if(!pl)continue;if((r.by||'')!==me){for(const f of F)delete r[f];touch(k,sn,r);R.purged++;}else{R.pend++;if(r.x)rvPend(r,Object.keys(pl));}}   // 3.44.16(S54-01): 열쇠 없이 들어온 평문(일괄 입력 · 계약 · 목표 등 어느 경로든)은 열쇠를 기다리는 칸으로 표시
+  else if(on)for(const [r,F,k,sn] of rvRecs()){const pl=rvPlain(r,F);if(!pl)continue;if((r.by||'')!==me){for(const f of F)delete r[f];touch(k,sn,r);R.purged++;}else{R.pend++;if(r.x)rvPend(r,Object.keys(pl));}}   // 3.44.16(S54-01): 키 없이 들어온 평문(일괄 입력 · 계약 · 목표 등 어느 경로든)은 키를 기다리는 칸으로 표시
   return R;}
 // 밖으로 나갈 기록(out=공유 · 백업 · 내보내기)과 이 PC 저장용 기록: 잠금이 켜져 있으면 평문 매출을 뺀 사본
-// 열쇠를 기다리는 칸(xp) 표시 — 암호문(x)이 있는 기록에서 열쇠 없이 고치거나 지운 칸
+// 키를 기다리는 칸(xp) 표시 — 암호문(x)이 있는 기록에서 키 없이 고치거나 지운 칸
 function rvPend(r,keys){const t=keys.filter(k=>RVSALL.indexOf(k)>=0);if(t.length)r.xp=[...new Set((r.xp||[]).concat(t))];}
 function rvStrip(r,F,out){if(!rvOn())return r;let has=false;for(const f of F)if(r[f]!=null){has=true;break;}if(!has)return r;
-  if(!out){const st=RVS.get(r);if(!(RVK&&r.x&&st&&st!=='!'))return r;}   // 열쇠가 없어 잠그지 못한 내 값은 이 PC에 그대로 둬야 잃지 않음
+  if(!out){const st=RVS.get(r);if(!(RVK&&r.x&&st&&st!=='!'))return r;}   // 키가 없어 잠그지 못한 내 값은 이 PC에 그대로 둬야 잃지 않음
   const o={};for(const k in r)if(F.indexOf(k)<0)o[k]=r[k];if(o.xp){const d=o.xp.filter(f=>r[f]==null);if(d.length)o.xp=d;else delete o.xp;}return o;}
 function rvOutSales(S,out){if(!rvOn())return S;const o={};for(const k in S){const h=S[k],g=o[k]={};for(const sn in h)g[sn]=rvStrip(h[sn],RVF.sales,out);}return o;}
 function rvOutMap(M,F,out){if(!rvOn()||!M)return M;const o={};for(const k in M)o[k]=rvStrip(M[k],F,out);return o;}

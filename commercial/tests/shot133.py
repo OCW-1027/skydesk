@@ -1,5 +1,5 @@
-# 3.44.16: GPT 54차 조치 — S54-01 열쇠 없는 창의 일괄 입력(직접 고친 기록)도 열쇠 기다림 표시
-#          S54-02 열쇠를 기다린 기록을 다시 잠그면 저장 시각을 올려 팀 공유 수신자가 최종본을 받음 · S54-03 마이 바차트 보기는 이름 단위로 합침
+# 3.44.16: GPT 54차 조치 — S54-01 키 없는 창의 일괄 입력(직접 고친 기록)도 키 기다림 표시
+#          S54-02 키를 기다린 기록을 다시 잠그면 저장 시각을 올려 팀 공유 수신자가 최종본을 받음 · S54-03 마이 바차트 보기는 이름 단위로 합침
 import asyncio,json,os,re
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__))
@@ -25,7 +25,7 @@ async def main():
         sn='2026-12-12';k1="TZ5401|2026-12-22|ICN";k2="TZ5402|2026-12-22|ICN"
         await A.evaluate("""async([k1,k2,sn])=>{await rvSetup('pw-54');await __tw.Store.set('rvk',null);setBooked({id:k1},{b:20,fr:1234500},sn);setBooked({id:k2},{b:10,fr:100000,anc:5000},sn);await rvPass();await __tw.saveNow();return 1;}""",[k1,k2,sn])
         B=await ctx.new_page();B.on('pageerror',lambda e:E.append('B:'+str(e)));await B.goto(URL+'?pop=chart',wait_until='domcontentloaded');await ready(B,True)
-        ck(await B.evaluate("!RVK&&rvOn()"),'준비: 분리 창은 열쇠 없음 · 잠금 켜짐')
+        ck(await B.evaluate("!RVK&&rvOn()"),'준비: 분리 창은 키 없음 · 잠금 켜짐')
         # ── S54-01 일괄 입력처럼 기록을 직접 바꿈(setBooked를 거치지 않음)
         await B.evaluate("""([k,sn])=>{const h=DB.sales[k],pv=h[sn];h[sn]=Object.assign({},pv,{b:25,fr:2345600,u:Date.now()});stouch(k,sn,true);__tw.f().dirty();}""",[k1,sn])
         # ── S54-02 준비: 운임 300,000으로 고치고 부가매출 지움(setBooked)

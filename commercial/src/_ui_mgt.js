@@ -311,7 +311,7 @@ function cfgOrgChange(e){if(!cfgAdm())return;const t=e.target;if(t.id==='orgReK'
 /* 계정: 구분(매출 · 비용) · 이름 · 코드 */
 function cfgAccRender(){const el=$('cfgAcc');if(!el)return;const A=accList(),adm=cfgAdm();
   el.innerHTML=`<div class="tscroll"><table class="slt cfgacc"><tr><th>구분</th><th>계정 이름</th><th>코드(회계 계정 번호 등)</th><th></th></tr>${A.map((a,i)=>`<tr data-acc="${i}"><td><select data-af="k" aria-label="구분" ${adm?'':'disabled'}><option value="r"${a.k==='r'?' selected':''}>매출</option><option value="c"${a.k==='c'?' selected':''}>비용</option></select></td><td class="l"><input type="text" data-af="nm" value="${esc(a.nm)}" aria-label="계정 이름" ${adm?'':'disabled'}></td><td><input type="text" data-af="cd" value="${esc(a.cd||'')}" aria-label="코드" ${adm?'':'disabled'}></td><td><button class="btn sm" data-adel="${i}" ${adm?'':'disabled'}>삭제</button></td></tr>`).join('')}</table></div>
-    <div class="fields"><button class="btn" id="accAdd" ${adm?'':'disabled'}>계정 추가</button><button class="btn" id="accReset" ${adm?'':'disabled'}>기본 계정으로</button><span class="msg" id="accMsg">계정 이름이나 코드가 회계 자료와 같으면 「표째 붙여 넣기」가 바로 맞춰 넣습니다. 계정을 지워도 넣어 둔 금액은 남지만 화면에서는 빠집니다.</span></div>`;}
+    <div class="fields"><button class="btn" id="accAdd" ${adm?'':'disabled'}>계정 추가</button><button class="btn" id="accReset" ${adm?'':'disabled'}>기본 계정으로</button><span class="msg" id="accMsg">계정 이름이나 코드가 회계 자료와 같으면 「표째 붙여 넣기」로 바로 채워집니다. 계정을 지워도 넣어 둔 금액은 남지만 화면에서는 빠집니다.</span></div>`;}
 function accSave(A){stPut('stc','acct',{v:A});cfgAccRender();}
 function cfgAccClick(e){if(!cfgAdm())return;const t=e.target,A=JSON.parse(JSON.stringify(accList()));
   if(t.id==='accAdd'){A.push({id:'A'+Date.now().toString(36),nm:'새 계정',k:'c'});accSave(A);return;}

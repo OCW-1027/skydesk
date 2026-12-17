@@ -1,4 +1,4 @@
-# 3.84.0 D6(Garrula 4-3) 휴대폰 · PC 알림 화면: 켜기(구독은 브라우저 흉내) · 받을 알림 · 관리자 열쇠 상태 · 정책 · 열쇠 만들기 · 기기 해제 · 알림 눌러 연 주소(?ch=) (PC · 휴대폰)
+# 3.84.0 D6(Garrula 4-3) 휴대폰 · PC 알림 화면: 켜기(구독은 브라우저 흉내) · 받을 알림 · 관리자 키 상태 · 정책 · 키 만들기 · 기기 해제 · 알림 눌러 연 주소(?ch=) (PC · 휴대폰)
 import asyncio,json,os,re,subprocess,time,urllib.request
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8888;U=f'http://localhost:{PORT}/'
@@ -30,7 +30,7 @@ async def main():
                 await A.fill('#lgId','admin');await A.fill('#lgPw','Garrula-2026');await A.click('#lgGo');await A.wait_for_function("document.getElementById('login').hidden&&window.__g&&window.__g.GS.on",timeout=60000)
                 await A.click('#meBtn');await A.click('#meAcct');await A.wait_for_selector('#psBox [data-ps="on"]',timeout=20000)
                 t=await A.inner_text('#psBox')
-                chk('설정됨 · 정상' in t and '알림 꺼짐' in t,f'{dv}: 내 계정 「휴대폰 · PC 알림」 · 관리자 열쇠 상태 정상',t[:200])
+                chk('설정됨 · 정상' in t and '알림 꺼짐' in t,f'{dv}: 내 계정 「휴대폰 · PC 알림」 · 관리자 키 상태 정상',t[:200])
                 await A.click('#psBox [data-ps="on"]');await A.wait_for_function("/알림 받는 중/.test(document.getElementById('psBox').innerText)",timeout=20000)
                 st,j,_=call('GET','push',None,ck);n1=len(j['subs'])
                 reg=await A.evaluate("navigator.serviceWorker.getRegistration('/').then(r=>!!r)")
@@ -46,8 +46,8 @@ async def main():
                     ok=re.match(r'^[A-Za-z0-9_-]{43}\.[A-Za-z0-9_-]{87}$',kv) is not None
                     import base64
                     pub=base64.urlsafe_b64decode(kv.split('.')[1]+'==') if ok else b''
-                    chk(ok and len(pub)==65 and pub[0]==4,'PC: 열쇠 만들기 → 「비밀.공개」 한 줄(32 · 65바이트)',kv[:20])
-                    await A.click('#psBox [data-ps="clr"]');chk(await A.evaluate("!document.getElementById('psKey')"),'PC: 열쇠 지우기')
+                    chk(ok and len(pub)==65 and pub[0]==4,'PC: 키 만들기 → 「비밀.공개」 한 줄(32 · 65바이트)',kv[:20])
+                    await A.click('#psBox [data-ps="clr"]');chk(await A.evaluate("!document.getElementById('psKey')"),'PC: 키 지우기')
                     await A.screenshot(path=os.path.join(HERE,'shot197_pc.png'))
                 else:
                     sw=await A.evaluate("({sw:document.documentElement.scrollWidth,iw:innerWidth,wrap:[...document.querySelectorAll('#psBox button')].filter(x=>x.offsetParent&&x.getBoundingClientRect().height>40).map(x=>x.innerText)})")

@@ -7,7 +7,7 @@ const PDR = (() => {
   /* 3.94.0 기타 승무 수당(한국 · 일본) — 근무표에서 건수만 세고, 급여 때 그 사람 근무 국가(KR · JP) 표의 단가를 씀. 단가는 [운항, 객실]. 기본 단가는 가상 예시(회사가 정함)
      law: 법정 야간 가산 — 한국 근로기준법 제56조 22 ~ 06시 · 일본 労働基準法 第37条 深夜 22 ~ 05시(근무 시간 기준) / abr: 한국 국외근로 비과세(국외 항행 항공기 월 100만원) — ratio(국제선 블록 비율) · full · off */
   const OTH0 = { on: 0, law: 1, abr: 'ratio', erl: 6, KR: { cur: 'KRW', asb: [30000, 20000], hsb: [15000, 10000], dh: [20000, 15000], ngt: [20000, 15000], erl: [10000, 10000], trn: [30000, 20000] }, JP: { cur: 'JPY', asb: [3000, 2000], hsb: [1500, 1000], dh: [2000, 1500], ngt: [2000, 1500], erl: [1000, 1000], trn: [3000, 2000] } };
-  const OTK = ['asb', 'hsb', 'dh', 'ngt', 'erl', 'trn'], OTN = { KR: { asb: '공항 대기 수당', hsb: '자택 대기 수당', dh: '편승(데드헤드) 수당', ngt: '야간 비행 수당', erl: '조기 출근 수당', trn: '교육 수당' }, JP: { asb: '空港スタンバイ手当', hsb: '自宅スタンバイ手当', dh: 'デッドヘッド手当', ngt: '深夜乗務手当', erl: '早朝出勤手当', trn: '訓練手当' } };
+  const OTK = ['asb', 'hsb', 'dh', 'ngt', 'erl', 'trn'], OTN = { KR: { asb: '공항대기수당', hsb: '자택대기수당', dh: '편승수당', ngt: '야간비행수당', erl: '조기출근수당', trn: '교육훈련수당' }, JP: { asb: '空港スタンバイ手当', hsb: '自宅スタンバイ手当', dh: '便乗手当', ngt: '深夜乗務手当', erl: '早朝出勤手当', trn: '訓練手当' } };
   const DEFAULT = { how: 'hour', basis: 'stay', on: 30, off: 60, minH: 4, qtI: 0, qtD: 0, dom: 'rate', dh: 'same', bk: 1, meal: [20, 35, 45], mealT: [[6, 9], [11, 14], [17, 21]], tiers: [[6, 0], [12, 50], [24, 100]], ntKR: 0, ntJP: 0, ref: '', fxd: 'end', land: { on: 0, cur: 'KRW', CAP: 0, FO: 0, PUR: 0, CC: 0, nt: 0 }, oth: OTH0 };
   const RANK = { CAP: '기장', FO: '부기장', PUR: '사무장', CC: '승무원' };
   const mpOf = r => Array.isArray(r && r.mp) ? [0, 1, 2].map(i => r.mp[i] ? 1 : 0) : [r && r.bk ? 1 : 0, 0, 0];   /* 호텔 제공 끼니 */
@@ -82,10 +82,10 @@ const PDR = (() => {
     const nightMin = O.law ? (J ? c.nmJ : c.nmK) || 0 : 0, abrR = !J && O.abr !== 'off' && c.bI > 0 ? (O.abr === 'full' ? 1 : Math.min(1, c.bI / (c.bT || c.bI))) : 0;
     return { cur: tb.cur, items, nightMin, abrR: Math.round(abrR * 1e4) / 1e4 }; }
   /* 요율 줄 검사(저장 전) → 오류 글 | '' */
-  function rateErr(r) { if (!r || typeof r !== 'object') return '요율 줄이 맞지 않습니다.'; if (!String(r.nm || '').trim()) return '도시 이름을 입력해 주세요.'; const I = String(r.iata || '').split(',').map(x => x.trim().toUpperCase()).filter(Boolean); if (!I.length || I.some(x => !/^[A-Z]{3}$/.test(x))) return `「${r.nm}」 공항 코드는 영문 3자리로 입력해 주세요(여러 개는 쉼표).`;
+  function rateErr(r) { if (!r || typeof r !== 'object') return '요율 줄이 올바르지 않습니다.'; if (!String(r.nm || '').trim()) return '도시 이름을 입력해 주세요.'; const I = String(r.iata || '').split(',').map(x => x.trim().toUpperCase()).filter(Boolean); if (!I.length || I.some(x => !/^[A-Z]{3}$/.test(x))) return `「${r.nm}」 공항 코드는 영문 3자리로 입력해 주세요(여러 개는 쉼표).`;
     if (!/^[A-Z]{3}$/.test(String(r.cur || ''))) return `「${r.nm}」 통화는 영문 3자리(USD 등)로 입력해 주세요.`; for (const k of ['fc', 'cc']) { const v = r[k]; if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 1e6) return `「${r.nm}」 시간당 금액은 0 이상 숫자로 입력해 주세요(현지 통화 가능).`; }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(r.d0 || ''))) return `「${r.nm}」 적용 시작일을 입력해 주세요.`; if (r.tz != null && !(typeof r.tz === 'number' && r.tz >= -12 && r.tz <= 14)) return `「${r.nm}」 시차가 맞지 않습니다.`;
-    if (r.r != null) { if (typeof r.r !== 'object' || Array.isArray(r.r)) return `「${r.nm}」 직급별 금액이 맞지 않습니다.`; for (const [k, v] of Object.entries(r.r)) { if (!RANK[k]) return `「${r.nm}」 직급(${k})이 맞지 않습니다.`; if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 1e6) return `「${r.nm}」 ${RANK[k]} 금액은 0 이상 숫자로 입력해 주세요.`; } }
-    if (r.mp != null && !(Array.isArray(r.mp) && r.mp.length === 3 && r.mp.every(v => v === 0 || v === 1))) return `「${r.nm}」 호텔 제공 끼니가 맞지 않습니다.`; if (r.memo != null && (typeof r.memo !== 'string' || r.memo.length > 200)) return `「${r.nm}」 메모는 200자까지입니다.`; return ''; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(r.d0 || ''))) return `「${r.nm}」 적용 시작일을 입력해 주세요.`; if (r.tz != null && !(typeof r.tz === 'number' && r.tz >= -12 && r.tz <= 14)) return `「${r.nm}」 시차가 올바르지 않습니다.`;
+    if (r.r != null) { if (typeof r.r !== 'object' || Array.isArray(r.r)) return `「${r.nm}」 직급별 금액이 올바르지 않습니다.`; for (const [k, v] of Object.entries(r.r)) { if (!RANK[k]) return `「${r.nm}」 직급(${k})이 올바르지 않습니다.`; if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 1e6) return `「${r.nm}」 ${RANK[k]} 금액은 0 이상 숫자로 입력해 주세요.`; } }
+    if (r.mp != null && !(Array.isArray(r.mp) && r.mp.length === 3 && r.mp.every(v => v === 0 || v === 1))) return `「${r.nm}」 호텔 제공 끼니가 올바르지 않습니다.`; if (r.memo != null && (typeof r.memo !== 'string' || r.memo.length > 200)) return `「${r.nm}」 메모는 200자까지입니다.`; return ''; }
   return { DEFAULT, HOW, RANK, OTK, OTN, mpOf, hrOf, cfgOf, rateOf, meals, amount, calc, othPay, rateErr, r2, rc };
 })();

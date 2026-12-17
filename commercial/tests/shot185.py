@@ -48,7 +48,7 @@ async def main():
                     await A.click("[data-pdx=x]");await A.wait_for_timeout(200)
                 # 확정된 달: 다시 계산해 보기 → 다음 달에 넣기
                 await A.click(f'tr[data-pd=row][data-u="{cu}"]');await A.wait_for_selector('[data-pdx=peek]',timeout=10000)
-                ed=await A.evaluate("!!document.querySelector('#pdIa')");await A.click('[data-pdx=peek]');await A.wait_for_function("document.getElementById('pdPk').textContent.includes('지금 계산')",timeout=15000)
+                ed=await A.evaluate("!!document.querySelector('#pdIa')");await A.click('[data-pdx=peek]');await A.wait_for_function("document.getElementById('pdPk').textContent.includes('재계산')",timeout=15000)
                 pk=await A.evaluate("document.getElementById('pdPk').textContent")
                 if dv=='폰':
                     m=await A.evaluate("(()=>{const d=document.querySelector('.pdper');return {sw:document.documentElement.scrollWidth,mx:Math.max(...[...d.querySelectorAll('button,input,p')].map(e=>e.getBoundingClientRect().right))}})()")

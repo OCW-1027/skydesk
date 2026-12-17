@@ -207,7 +207,7 @@ ck(z1 === 400 && /MNT/.test(zj.err) && z2 === 200 && z3 === 200 && I(sc3, /^해�
   const oK = T0.payOne({ cty: 'KR', base: 2090000, pay: {} }, {}, null, ymO, T0.PAYR.DEFAULT, { extra: [], ded: [] }, null, AK), IK = oK.res.items, g = n => (IK.find(x => x.nm === n) || {}).amt || 0;
   const oJ = T0.payOne({ cty: 'JP', base: 320000, pay: {} }, {}, null, ymO, T0.PAYR.DEFAULT, { extra: [], ded: [] }, null, AJ), IJ = oJ.res.items, gj = n => (IJ.find(x => x.nm === n) || {}).amt || 0;
   const abr = Math.min(1000000, Math.round(IK.filter(x => !x.nontax).reduce((a, x) => a + x.amt, 0) * Math.round(5 * H / oc.bT * 1e4) / 1e4));
-  ck(x1 === 200 && g('공항 대기 수당') === 40000 && g('자택 대기 수당') === 10000 && g('교육 수당') === 20000 && g('조기 출근 수당') === 10000 && g('야간 비행 수당') === 45000 && g("야간근로 가산") === 10000 * 0.5 * 5 && oK.res.nontax === abr && oK.inp.pd.ot && !(oK.inp.extra || []).length,
+  ck(x1 === 200 && g('공항대기수당') === 40000 && g('자택대기수당') === 10000 && g('교육훈련수당') === 20000 && g('조기출근수당') === 10000 && g('야간비행수당') === 45000 && g("야간근로수당") === 10000 * 0.5 * 5 && oK.res.nontax === abr && oK.inp.pd.ot && !(oK.inp.extra || []).length,
     '한국 급여: 객실 단가(원) · 법정 야간 가산(통상시급 10,000 × 50% × 5시간) · 국외근로 비과세(국제선 블록 비율, 월 100만원 한도) · 명세 편집 줄과 분리', [x1, IK.map(x => [x.nm, x.amt, x.nontax]), oK.res.nontax, abr]);
   ck(gj('空港スタンバイ手当') === 3000 && gj('自宅スタンバイ手当') === 1500 && gj('訓練手当') === 3000 && gj('早朝出勤手当') === 1000 && gj('深夜乗務手当') === 4000 && gj('深夜手当') > 0 && !IJ.some(x => x.nontax === 'abroad') && !IK.some(x => /手当/.test(x.nm)),
     '일본 급여: 운항 단가(엔) · 深夜 22–05 · 국외근로 비과세 없음 · 한국 명세에 일본 항목 없음', [IJ.map(x => [x.nm, x.amt, x.nontax])]);

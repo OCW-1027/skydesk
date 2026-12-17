@@ -52,7 +52,7 @@ const SEDI={
   clr:'<path d="M3 13h6M8.5 3 5 13M6.5 3h6"/><path d="m11 10 3 3M14 10l-3 3"/>',full:'<path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4"/>',hl:'<path d="m4 11 5.5-5.5 2 2L6 13H4z"/><path d="M2 15h12" stroke-width="2.2" stroke="#f5d547"/>'};
 const sedIc=k=>`<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SEDI[k]}</svg>`;
 const SEDC={R:'#c8281c',B:'#1d4ed8',G:'#177a55',O:'#c2410c',M:'#6b7280'};
-const SED_B0={};   /* 3.57.0 양식별 본문 틀(양식 관리) — 편집기 열쇠마다 기억, 「기본 문안 불러오기」가 씀 */
+const SED_B0={};   /* 3.57.0 양식별 본문 틀(양식 관리) — 편집기 키마다 기억, 「기본 문안 불러오기」가 씀 */
 function sedHtml(k,val,label,opt){const o=opt||{},T0=(o.b0&&o.b0.b&&o.b0.b.length?o.b0:null)||(o.tpl&&sedTpl(o.tpl))||null;if(T0)SED_B0[k]=T0;else delete SED_B0[k];const v=val&&val.b&&val.b.length?val:T0||{b:[]},bt=(c,inner,t,x)=>`<button type="button" class="sedb" data-ec="${c}" title="${esc(t)}" aria-label="${esc(t)}"${x||''}>${inner}</button>`;
   return `<div class="sed" data-sed="${esc(k)}" data-mode="ed"><div class="sedbar" role="toolbar" aria-label="${esc(label)}">
     <div class="sedmode" role="tablist">${['ed','html','txt'].map(m=>`<button type="button" role="tab" data-em="${m}" aria-selected="${m==='ed'}">${tx('ed.mode.'+m)}</button>`).join('')}</div>

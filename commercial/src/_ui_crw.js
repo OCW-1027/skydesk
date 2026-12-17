@@ -99,7 +99,7 @@ function cwLm(el){$('cwTtl').textContent='지난달 스케줄';const lo=CW.lm,hi
   const nav=`<div class="cwrange"><button class="btn sm" data-cw="lmmv" data-v="-1" aria-label="이전 달">◀</button><b>${cwYm(lo)}</b><button class="btn sm" data-cw="lmmv" data-v="1" aria-label="다음 달"${hi>=cur?' disabled':''}>▶</button><small class="msg">확정 · 운항 완료된 근무 기준</small></div>`;
   if(!CW.lmH){el.innerHTML=`${nav}<div class="gwempty"><p>${esc(CW.err||'스케줄을 불러오지 못했습니다.')}</p></div>`;return;}
   const S={};cwPeople().forEach(p=>S[p.uid]={p,n:0,fl:0,ft:0,dt:0,sby:0,rt:{}});
-  for(const [uid,rk,n,ft,du,sby,d,fl] of CW.lmH.rows){const x=S[uid];if(!x)continue;x.n+=d;x.fl+=fl;x.ft+=ft;x.dt+=du;x.sby+=sby;if(rk&&rk!=='SBY'&&n)x.rt[rk]=(x.rt[rk]||0)+n;}   /* W473-04: 노선 열쇠 = 바차트 로테이션은 기지 밖 공항, 직접 등록은 전체 경로 */
+  for(const [uid,rk,n,ft,du,sby,d,fl] of CW.lmH.rows){const x=S[uid];if(!x)continue;x.n+=d;x.fl+=fl;x.ft+=ft;x.dt+=du;x.sby+=sby;if(rk&&rk!=='SBY'&&n)x.rt[rk]=(x.rt[rk]||0)+n;}   /* W473-04: 노선 키 = 바차트 로테이션은 기지 밖 공항, 직접 등록은 전체 경로 */
   const L=Object.values(S),act=L.filter(x=>x.n),avg=act.length?act.reduce((a,x)=>a+x.ft,0)/act.length:0,mx=act.length?Math.max(...act.map(x=>x.ft)):0,mn=act.length?Math.min(...act.map(x=>x.ft)):0;
   const q=(CW.lmQ||'').trim(),R=L.filter(x=>!q||(x.p.nm||'').includes(q)).sort(CW.lmS==='ft'?(a,b)=>b.ft-a.ft:CW.lmS==='lo'?(a,b)=>a.ft-b.ft:()=>0),N=CW.lmN||100;
   const tag=x=>!avg||!x.n?'':x.ft>avg*1.2?'<span class="gwpill cw-hi">많음</span>':x.ft<avg*0.8?'<span class="gwpill cw-lo">적음</span>':'';

@@ -34,7 +34,7 @@ async def main():
             C=await ctx.new_page();C.on('pageerror',lambda e:E.append('C:'+str(e)));await C.goto(URL+'?pop=dash',wait_until='domcontentloaded');await ready(C,True)
             await A.wait_for_timeout(1500)
             if case=='봄':
-                # B(열쇠 없음) 200,000 · 25명 저장 → A가 그것을 받아 본 뒤, 시계를 B 입력 시각에 맞춰(같은 밀리초) 300,000 · 26명 입력
+                # B(키 없음) 200,000 · 25명 저장 → A가 그것을 받아 본 뒤, 시계를 B 입력 시각에 맞춰(같은 밀리초) 300,000 · 26명 입력
                 await B.evaluate("""([k,sn,rk,ym])=>{DB.ui.me='작성자B';setBooked({id:k},{b:25,fr:200000},sn);setTgt(rk,ym,{rev:200000,lf:75});__tw.f().dirty();}""",[k,sn,rk,ym]);await B.evaluate(SAVE)
                 await A.wait_for_timeout(3500);await C.wait_for_timeout(500)
                 await C.evaluate(HOLD)

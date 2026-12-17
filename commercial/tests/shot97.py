@@ -49,7 +49,7 @@ async def main():
           document.getElementById('aogRun').click();await new Promise(r=>setTimeout(r,120));o.e1=F.AOGS().e;o.c1=F.AOGS().res.P[2].rows.length;o.hrs1=document.getElementById('aogHrs').value;
           const h=document.getElementById('aogHrs');h.value='1:65';h.dispatchEvent(new Event('change',{bubbles:true}));await new Promise(r=>setTimeout(r,80));o.badMin=h.classList.contains('bad');
           h.value='2';h.dispatchEvent(new Event('change',{bubbles:true}));await new Promise(r=>setTimeout(r,80));o.num=F.AOGS().e-F.AOGS().s;
-          o.note=/원래 계획 시각과 미룬 시각이 모두 커퓨인 편은 결항으로 세지 않고/.test(document.querySelector('#aogBox .aognote').textContent);F.closeAog();return o;})()""")
+          o.note=/원래 계획 시각과 미룬 시각이 모두 커퓨인 편은 결항으로 처리하지 않고/.test(document.querySelector('#aogBox .aognote').textContent);F.closeAog();return o;})()""")
         chk(r['hrs']=='1:05' and r['e1']==r['e0'] and r['c0']==0 and r['c1']==0 and r['hrs1']=='1:05','S26-01 복귀 1:05 → 다시 계산해도 06:05Z · 결항안 0편 유지',r)
         chk(r['badMin'] and r['num']==120,'S26-01 1:65 거부 · 숫자만 쓰면 시간(2 → 120분)',r)
         chk(r['note'],'S26-02 하단 안내가 「원래 계획도 커퓨」 구분과 일치',r)

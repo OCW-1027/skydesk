@@ -20,7 +20,7 @@ async def main():
                 sw=await pg.evaluate("[document.documentElement.scrollWidth,innerWidth]");chk(sw[0]<=sw[1],'390px 로그인 화면 가로 스크롤 없음',sw);await ctx.close();continue
             await pg.fill('#lgId','1');await pg.fill('#lgPw','2');await pg.click('#lgGo');await pg.wait_for_timeout(400)
             m=await pg.evaluate("[document.querySelector('#lg_login .lgmsg').textContent,!document.getElementById('login').hidden]")
-            chk(m[1] and '맞지 않습니다' in m[0],'틀린 비밀번호(2)는 거부',m)
+            chk(m[1] and '일치하지 않습니다' in m[0],'틀린 비밀번호(2)는 거부',m)
             await pg.fill('#lgId','1');await pg.fill('#lgPw','1');await pg.click('#lgGo');await pg.wait_for_function("document.getElementById('login').hidden",timeout=20000)
             r=await pg.evaluate("(()=>({ok:__tw.f?true:false,me:__tw.DB().ui.me,uid:__tw.DB().ui.uid}))()")
             chk(r['me']=='메이커' and r['uid']=='MAKER','ID 1 · 비밀번호 1로 로그인(메이커)',r)

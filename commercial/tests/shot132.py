@@ -1,5 +1,5 @@
 # 3.44.15: GPT 53차 조치 — S53-01 새 번호를 받은 블록의 선택 · 상세 · S53-02 사용자가 입력한 기재 등록부호는 새 번호 안 줌
-#          S53-03 열쇠 없이 고친 매출 칸 보존(새 값 · 지운 값) · S53-04 대체 저장 보기 전용 창의 입력은 막고 되돌림
+#          S53-03 키 없이 고친 매출 칸 보존(새 값 · 지운 값) · S53-04 대체 저장 보기 전용 창의 입력은 막고 되돌림
 import asyncio,json,os,re
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__))
@@ -52,21 +52,21 @@ async def main():
         tb=await B.evaluate("(document.getElementById('toastBox')||{}).textContent||''")
         ck('같은 칸' in tb,'S53-02 같은 칸 충돌 알림',tb[-60:])
         await ctx.close()
-        # ── S53-03 열쇠 없는 분리 창에서 기존 암호문이 있는 매출을 고침 → 새 값 · 지운 값이 원래 창에서 유지
+        # ── S53-03 키 없는 분리 창에서 기존 암호문이 있는 매출을 고침 → 새 값 · 지운 값이 원래 창에서 유지
         ctx=await b.new_context(viewport={'width':1440,'height':900});await ctx.add_init_script('window.__SD_NOLOGIN__=true');await ctx.route(re.compile(r'https://.*'),lambda r:r.abort())
         A=await ctx.new_page();A.on('pageerror',lambda e:E.append('rvA:'+str(e)));await A.goto(URL,wait_until='domcontentloaded');await ready(A)
         key="TZ5301|2026-12-21|ICN";key2="TZ5302|2026-12-21|ICN";sn='2026-12-12'
         await A.evaluate("""async([k,k2,sn])=>{await rvSetup('pw-x');await __tw.Store.set('rvk',null);setBooked({id:k},{b:20,fr:2345600},sn);setBooked({id:k2},{b:30,fr:1111100},sn);await rvPass();await __tw.saveNow();return 1;}""",[key,key2,sn])
         B=await ctx.new_page();B.on('pageerror',lambda e:E.append('rvB:'+str(e)));await B.goto(URL+'?pop=chart',wait_until='domcontentloaded');await ready(B,True)
         kb=await B.evaluate("[!!RVK,rvOn(),(DB.sales[arguments[0]]||{})]".replace('arguments[0]',json.dumps(key)))
-        ck((not kb[0]) and kb[1],'S53-03 준비: 분리 창은 열쇠 없음 · 잠금 켜짐',kb[:2])
+        ck((not kb[0]) and kb[1],'S53-03 준비: 분리 창은 키 없음 · 잠금 켜짐',kb[:2])
         await B.evaluate("""([k,k2,sn])=>{setBooked({id:k},{b:25,fr:3456700},sn);setBooked({id:k2},{fr:null},sn);__tw.f().dirty();}""",[key,key2,sn])
         await B.evaluate(SAVE);await A.wait_for_timeout(3500)
         v=await A.evaluate("""async([k,k2,sn])=>{await rvPass();const r=(DB.sales[k]||{})[sn]||{},r2=(DB.sales[k2]||{})[sn]||{};return {b:r.b,fr:r.fr,xp:r.xp||null,fr2:r2.fr==null?null:r2.fr,b2:r2.b};}""",[key,key2,sn])
         ck(v['b']==25 and v['fr']==3456700 and v['xp'] is None,'S53-03 원래 창이 받아 다시 잠근 뒤 새 매출 3,456,700 · 예약 25명',v)
-        ck(v['fr2'] is None and v['b2']==30,'S53-03 열쇠 없이 지운 매출 칸은 지운 그대로',v)
+        ck(v['fr2'] is None and v['b2']==30,'S53-03 키 없이 지운 매출 칸은 지운 그대로',v)
         await A.evaluate(SAVE)
-        # 원래 창을 새로 열어(같은 열쇠를 메모리에서 넘겨) 저장본에서 다시 풂
+        # 원래 창을 새로 열어(같은 키를 메모리에서 넘겨) 저장본에서 다시 풂
         raw=await A.evaluate("Array.from(RVRAW)")
         A3=await ctx.new_page();await A3.goto(URL,wait_until='domcontentloaded');await ready(A3)
         v3=await A3.evaluate("""async([raw,k,k2,sn])=>{await rvUse(new Uint8Array(raw));await rvPass();const r=(DB.sales[k]||{})[sn]||{},r2=(DB.sales[k2]||{})[sn]||{};return {fr:r.fr,b:r.b,fr2:r2.fr==null?null:r2.fr};}""",[raw,key,key2,sn])

@@ -1,5 +1,5 @@
 # 3.44.14: GPT 52차 조치 — S52-01 새 번호 겹침 · S52-02 세 번째 창이 다시 저장 직전에 저장 · S52-03 대체 저장 분리 창 보기 전용
-#          S52-04 매출 잠금 열쇠 바뀜 · S52-05 저장 뒤 늦게 온 읽기
+#          S52-04 매출 잠금 키 바뀜 · S52-05 저장 뒤 늦게 온 읽기
 import asyncio,json,os,re
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__))
@@ -75,21 +75,21 @@ async def main():
         ck(g1>g0 and g2>=g1 and has,'S52-05 늦게 온 읽기 → C의 세대 · 화면 자료가 되돌아가지 않음',{'g0':g0,'g1':g1,'g2':g2,'ZQD':has})
         await C.wait_for_timeout(2500);ha3=await C.evaluate("!!DB.memo['ZQA3']")
         ck(ha3,'S52-05 버린 읽기 뒤 다시 읽어 A 저장분도 반영',ha3)
-        # ── S52-04 매출 잠금 열쇠가 원래 창에서 바뀐 뒤 분리 창에서 매출 저장
+        # ── S52-04 매출 잠금 키가 원래 창에서 바뀐 뒤 분리 창에서 매출 저장
         await A.wait_for_timeout(1500)
         r=await A.evaluate("""async()=>{const raw=await rvSetup('pw-one');await __tw.Store.set('rvk',raw);__tw.f().dirty();await __tw.saveNow();return rvOn();}""")
         await B.wait_for_timeout(3000)
         kb=await B.evaluate("!!RVK")
-        ck(r and kb,'S52-04 준비: 잠금 켬 → 분리 창도 기억된 열쇠로 엶',{'on':r,'popKey':kb})
+        ck(r and kb,'S52-04 준비: 잠금 켬 → 분리 창도 기억된 키로 엶',{'on':r,'popKey':kb})
         await A.evaluate("""async()=>{await rvPass();rvOff();rvForget();const raw=await rvSetup('pw-two');await __tw.Store.set('rvk',null);rvReset();__tw.f().dirty();await __tw.saveNow();return true;}""")
         await B.wait_for_timeout(3500)
         kb2=await B.evaluate("!!RVK")
-        ck(not kb2,'S52-04 원래 창이 새 열쇠로 바꾸면 분리 창은 예전 열쇠를 버림(새 열쇠는 이 기기에 기억 안 함)',kb2)
+        ck(not kb2,'S52-04 원래 창이 새 키로 바꾸면 분리 창은 예전 키를 버림(새 키는 이 기기에 기억 안 함)',kb2)
         key="TZ5299|2026-12-20|ICN"
         await B.evaluate("""(k)=>{const t=Date.now();DB.sales[k]={'2026-12-12':{b:11,fr:54321,u:t,by:DB.ui.me||''}};stouch(k,'2026-12-12',true);__tw.f().dirty();}""",key)
         await B.evaluate(SAVE);await A.wait_for_timeout(3500)
         v=await A.evaluate("""async(k)=>{await rvPass();const r=(DB.sales[k]||{})['2026-12-12']||{};return {b:r.b,fr:r.fr,st:RVS.get(r)||null};}""",key)
-        ck(v.get('b')==11 and v.get('fr')==54321 and v.get('st')!='!','S52-04 분리 창 매출 입력이 원래 창 새 열쇠로 읽히고(예전 열쇠 암호문 아님) 값 보존',v)
+        ck(v.get('b')==11 and v.get('fr')==54321 and v.get('st')!='!','S52-04 분리 창 매출 입력이 원래 창 새 키로 읽히고(예전 키 암호문 아님) 값 보존',v)
         await A.evaluate(SAVE);sv=await A.evaluate("""async(k)=>{const d=await ("""+IDBDB+""")();return null;}""",key)
         await ctx.close()
         # ── S52-03 대체 저장: 따로 연 분리 창은 보기 전용

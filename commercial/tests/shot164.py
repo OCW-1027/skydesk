@@ -17,7 +17,7 @@ async def main():
         async def tryLogin(pw):
             await pg.fill('#lgId','SD0009');await pg.fill('#lgPw',pw);await pg.click('#lgGo');await pg.wait_for_timeout(1200)
             return await pg.evaluate("({hidden:document.getElementById('login').hidden,msg:(document.querySelector('#lg_login .lgmsg')||{}).textContent||'',uid:(DB.ui||{}).uid||''})")
-        r=await tryLogin('Wrong-pass-9');chk(not r['hidden'] and '맞지 않습니다' in r['msg'],'틀린 비밀번호는 거절',r)
+        r=await tryLogin('Wrong-pass-9');chk(not r['hidden'] and '일치하지 않습니다' in r['msg'],'틀린 비밀번호는 거절',r)
         r=await tryLogin('New-pass-2');chk(r['hidden'] and r['uid']=='UB','같은 ID 둘 — 비밀번호가 맞는 뒤쪽 계정으로 로그인',r)
         await pg.click('#meBtn');await pg.click('#meAcct');await pg.wait_for_timeout(500);await pg.click('#tmTab [data-v="users"]');await pg.wait_for_timeout(500)
         t=await pg.evaluate("(document.getElementById('usTbl')||{}).innerText||''");chk(t.count('ID 중복')==2,'계정 관리: 두 줄 모두 「ID 중복」 표시',t[:300])

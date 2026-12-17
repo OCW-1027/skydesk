@@ -249,7 +249,7 @@ function gplWire(){const P=$('pGpl');if(!P)return;
   $('gpFTy').addEventListener('change',()=>{gpIncVis();if(!GP.edit&&!$('gpF').value){$('gpSer').checked=$('gpFTy').value==='B';gpSerVis();}});
   $('gpSer').addEventListener('change',()=>{if($('gpSer').checked&&(!$('gpT').value||$('gpT').value<$('gpF').value))$('gpT').value=$('gpF').value;gpSerVis();});
   $('gpFn').addEventListener('change',()=>{const cur=$('gpRFn').value;$('gpRFn').innerHTML=gpRetOpts($('gpFn').value,'');const L=[...$('gpRFn').options].map(o=>o.value);$('gpRFn').value=L.includes(cur)?cur:($('gpR').value&&L[1]?L[1]:'');gpSerVis();});
-  $('gpR').addEventListener('change',()=>{if($('gpR').value&&!$('gpRFn').value){const o=$('gpRFn').options[1];if(o)$('gpRFn').value=o.value;}gpSerVis();});   // 도착일을 넣으면 돌아오는 편을 자동으로 고름
+  $('gpR').addEventListener('change',()=>{if($('gpR').value&&!$('gpRFn').value){const o=$('gpRFn').options[1];if(o)$('gpRFn').value=o.value;}gpSerVis();});   // 도착일을 입력하면 돌아오는 편을 자동으로 고름
   $('gpRFn').addEventListener('change',gpSerVis);
   ['input','change'].forEach(ev=>$('gpDlg').addEventListener(ev,e=>{if(e.target.closest('.gpform')&&e.target.id!=='gpFSave')$('gpFMsg').textContent='';}));   // 수정한 뒤에는 지난 오류 문구를 지움
   $('gpF').addEventListener('change',()=>{if(!$('gpT').value||$('gpT').value<$('gpF').value)$('gpT').value=$('gpF').value;gpSerVis();});

@@ -26,7 +26,7 @@ const b64u = b => Buffer.from(b).toString('base64url'), ub = s => new Uint8Array
 /* ── 가로채는 푸시 서비스 ── */
 const SENT = []; let REPLY = () => 201;
 globalThis.fetch = async (url, o) => { const rec = { url: String(url), headers: o.headers, body: new Uint8Array(o.body), method: o.method }; SENT.push(rec); const st = REPLY(rec); if (st === 'throw') throw new Error('net'); return new Response(null, { status: st }); };
-/* 따로 짠 복호화(node:crypto) — 받는 기기 쪽: 본문 머리에서 소금 · 보낸 쪽 공개 열쇠를 읽어 같은 열쇠를 만들고 AES-128-GCM을 풂 */
+/* 따로 짠 복호화(node:crypto) — 받는 기기 쪽: 본문 머리에서 소금 · 보낸 쪽 공개 키를 읽어 같은 키를 만들고 AES-128-GCM을 풂 */
 function decrypt(body, dev) {
   const salt = body.slice(0, 16), rs = Buffer.from(body.slice(16, 20)).readUInt32BE(0), idl = body[20], asPub = body.slice(21, 21 + idl), ct = body.slice(21 + idl);
   const ec = nc.createECDH('prime256v1'); ec.setPrivateKey(Buffer.from(dev.priv)); const ss = ec.computeSecret(Buffer.from(asPub));
@@ -46,15 +46,15 @@ const last = () => SENT[SENT.length - 1], note = (rec, dev) => JSON.parse(decryp
     out: 'DGv6ra1nlYgDCS1FRnbzlwAAEABBBP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A_yl95bQpu6cVPTpK4Mqgkf1CXztLVBSt2Ks3oZwbuwXPXLWyouBWLVWGNWQexSgSxsj_Qulcy4a-fN' };
   const ap = ub(V.asPub), as = { privateKey: await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', d: V.asPriv, x: b64u(ap.slice(1, 33)), y: b64u(ap.slice(33)), ext: true }, { name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']), publicKey: await crypto.subtle.importKey('raw', ap, { name: 'ECDH', namedCurve: 'P-256' }, true, []) };
   const got = b64u(await T.pushEncrypt(new TextEncoder().encode(V.plain), ub(V.uaPub), ub(V.auth), { as, salt: ub(V.salt) }));
-  ck(got === V.out, 'RFC 8291 부록 A: 같은 입력(보내는 쪽 열쇠 · 소금 고정)으로 암호화한 본문이 문서의 값과 한 글자도 다르지 않음', [got, V.out]);
+  ck(got === V.out, 'RFC 8291 부록 A: 같은 입력(보내는 쪽 키 · 소금 고정)으로 암호화한 본문이 문서의 값과 한 글자도 다르지 않음', [got, V.out]);
   let dec = null; try { dec = decrypt(ub(V.out), { priv: ub(V.uaPriv), pub: ub(V.uaPub), auth: ub(V.auth) }); } catch (e) { dec = { err: String(e) }; }
-  ck(dec.text === V.plain && dec.rs === 4096 && dec.idl === 65, '문서의 본문을 따로 짠 복호화로 풀면 원문 · 기록 크기 4096 · 열쇠 길이 65', dec);
+  ck(dec.text === V.plain && dec.rs === 4096 && dec.idl === 65, '문서의 본문을 따로 짠 복호화로 풀면 원문 · 기록 크기 4096 · 키 길이 65', dec);
   const d2 = mkDev(), msg = '한글 알림 🛫 ' + 'x'.repeat(500), b2 = await T.pushEncrypt(new TextEncoder().encode(msg), new Uint8Array(d2.pub), new Uint8Array(d2.auth)), b3 = await T.pushEncrypt(new TextEncoder().encode(msg), new Uint8Array(d2.pub), new Uint8Array(d2.auth));
-  ck(decrypt(b2, d2).text === msg && b64u(b2) !== b64u(b3) && b2.length === 86 + Buffer.byteLength(msg) + 17, '임의 기기 열쇠로 암호화 → 복호화하면 원문(한글 · 그림 글자 포함), 보낼 때마다 본문이 다름, 길이 = 머리 86 + 원문 + 17');
+  ck(decrypt(b2, d2).text === msg && b64u(b2) !== b64u(b3) && b2.length === 86 + Buffer.byteLength(msg) + 17, '임의 기기 키로 암호화 → 복호화하면 원문(한글 · 그림 글자 포함), 보낼 때마다 본문이 다름, 길이 = 머리 86 + 원문 + 17');
   let big = 0; try { await T.pushEncrypt(new Uint8Array(3001), new Uint8Array(d2.pub), new Uint8Array(d2.auth)); } catch (e) { big = 1; } ck(big === 1, '3,000바이트를 넘는 내용은 암호화하지 않음(푸시 서비스 한도 4,096 안쪽)');
-  let bad = 0; try { const w = new Uint8Array(d2.pub); w[10] ^= 255; await T.pushEncrypt(new Uint8Array(4), w, new Uint8Array(d2.auth)); } catch (e) { bad = 1; } ck(bad === 1, '곡선 위에 없는 기기 열쇠는 거부'); }
+  let bad = 0; try { const w = new Uint8Array(d2.pub); w[10] ^= 255; await T.pushEncrypt(new Uint8Array(4), w, new Uint8Array(d2.auth)); } catch (e) { bad = 1; } ck(bad === 1, '곡선 위에 없는 기기 키는 거부'); }
 
-/* ── 2. 열쇠가 없을 때 ── */
+/* ── 2. 키가 없을 때 ── */
 let sn = 1; const S = () => ({ n: sn++, ck: '' });
 const AD = S(); let [st, j] = await call(AD, 'POST', 'setup', { lid: 'admin', nm: '관리자', pw: 'Admin-pass-01', dept: '경영지원팀' }); ck(st === 200, '첫 관리자', [st, j]);
 async function mkUser(lid, nm, dept, role) { const [s1, r] = await call(AD, 'POST', 'admin/users', { lid, nm, dept, role: role || 'E' }); if (s1 !== 200) throw new Error('user ' + lid + JSON.stringify(r)); const U = S(); U.lid = lid; U.pw = 'New-pass-' + lid + '-9'; await call(U, 'POST', 'login', { lid, pw: r.tmp }); const [s2] = await call(U, 'POST', 'pw', { old: r.tmp, pw: U.pw }); if (s2 !== 200) throw new Error('pw ' + lid); U.id = r.id; U.nm = nm; return U; }
@@ -62,19 +62,19 @@ const A = await mkUser('a1', '김가람', '영업기획팀'), B = await mkUser('
 [st, j] = await call(AD, 'POST', 'admin/org', { rows: [{ lid: 'admin', nm: '관리자', hq: '경영지원본부', dept: '경영지원팀' }, { lid: 'a1', nm: '김가람', hq: '영업본부', dept: '영업기획팀' }, { lid: 'b1', nm: '이나래', hq: '영업본부', dept: '영업기획팀', head: 'Y' }, { lid: 'c1', nm: '박다온', hq: '운송본부', dept: '운송팀' }, { lid: 'h1', nm: '최본부', hq: '영업본부', dept: '영업본부', head: 'Y' }] }); ck(st === 200, '조직도', [st, j.err]);
 const devB = mkDev();
 { const [, c0] = await call(null, 'GET', 'cfg'), [s1, g1] = await call(B, 'GET', 'push'), [s2, r2] = await call(B, 'POST', 'push/sub', subBody(devB)), [s3] = await call(B, 'POST', 'push/test'), [s4, g4] = await call(AD, 'GET', 'push');
-  ck(c0.ver === 32 && c0.push === 0 && s1 === 200 && g1.on === 0 && g1.pk === '' && s2 === 503 && s3 === 503 && g4.set === 0, '열쇠가 없으면: cfg push 0 · 표 판 12 · 등록과 시험은 503(안내 문구) · 관리자에게 set 0', [c0, g1, s2, r2.err, s3]);
-  const [, d] = await call(A, 'POST', 'dm', { uids: [B.id] }); await call(A, 'POST', 'msgs', { ch: d.id, x: '열쇠 없을 때 DM' }); await flush(); ck(SENT.length === 0, '열쇠가 없으면 글을 올려도 밖으로 나가는 요청이 없음', SENT.length);
-  env.G_PUSH_KEY = 'abc.def'; const [, c1] = await call(null, 'GET', 'cfg'), [, g5] = await call(AD, 'GET', 'push'); ck(c1.push === 0 && g5.on === 0 && g5.set === 1, '모양이 틀린 열쇠: 꺼진 채(push 0), 관리자에게는 「값은 있음(set 1) · 쓸 수 없음(on 0)」', [c1.push, g5.on, g5.set]); }
+  ck(c0.ver === 32 && c0.push === 0 && s1 === 200 && g1.on === 0 && g1.pk === '' && s2 === 503 && s3 === 503 && g4.set === 0, '키가 없으면: cfg push 0 · 표 판 12 · 등록과 시험은 503(안내 문구) · 관리자에게 set 0', [c0, g1, s2, r2.err, s3]);
+  const [, d] = await call(A, 'POST', 'dm', { uids: [B.id] }); await call(A, 'POST', 'msgs', { ch: d.id, x: '키 없을 때 DM' }); await flush(); ck(SENT.length === 0, '키가 없으면 글을 올려도 밖으로 나가는 요청이 없음', SENT.length);
+  env.G_PUSH_KEY = 'abc.def'; const [, c1] = await call(null, 'GET', 'cfg'), [, g5] = await call(AD, 'GET', 'push'); ck(c1.push === 0 && g5.on === 0 && g5.set === 1, '모양이 틀린 키: 꺼진 채(push 0), 관리자에게는 「값은 있음(set 1) · 쓸 수 없음(on 0)」', [c1.push, g5.on, g5.set]); }
 
-/* ── 3. 열쇠 넣기 · 기기 등록 ── */
+/* ── 3. 키 넣기 · 기기 등록 ── */
 const mkKey = () => { const ec = nc.createECDH('prime256v1'); ec.generateKeys(); return { str: b64u(ec.getPrivateKey()) + '.' + b64u(ec.getPublicKey()), pub: ec.getPublicKey() }; };
 const K1 = mkKey(); env.G_PUSH_KEY = K1.str;
 { const [, c0] = await call(null, 'GET', 'cfg'), [, g1] = await call(B, 'GET', 'push'), [, g2] = await call(AD, 'GET', 'push');
-  ck(c0.push === 1 && g1.on === 1 && g1.pk === b64u(K1.pub) && g1.keyok === undefined && g1.set === undefined && g2.keyok === 1 && JSON.stringify(g1.prefs) === '{"dm":1,"ment":1,"apv":1,"inv":1,"chp":0,"hide":0}' && !JSON.stringify(g1).includes(K1.str.split('.')[0]), '열쇠를 넣으면: cfg push 1 · 공개 열쇠만 내려감(비밀 쪽은 어디에도 없음) · 관리자에게 한 쌍 확인 keyok 1 · 기본 설정 DM · 멘션 · 결재 켬', [c0.push, g1, g2.keyok]);
+  ck(c0.push === 1 && g1.on === 1 && g1.pk === b64u(K1.pub) && g1.keyok === undefined && g1.set === undefined && g2.keyok === 1 && JSON.stringify(g1.prefs) === '{"dm":1,"ment":1,"apv":1,"inv":1,"chp":0,"hide":0}' && !JSON.stringify(g1).includes(K1.str.split('.')[0]), '키를 넣으면: cfg push 1 · 공개 키만 내려감(비밀 쪽은 어디에도 없음) · 관리자에게 한 쌍 확인 keyok 1 · 기본 설정 DM · 멘션 · 결재 켬', [c0.push, g1, g2.keyok]);
   env.G_PUSH_KEY = b64u(nc.randomBytes(32)) + '.' + b64u(K1.pub); const [, g3] = await call(AD, 'GET', 'push'); ck(g3.on === 1 && g3.keyok === 0, '비밀 쪽과 공개 쪽이 한 쌍이 아니면 관리자에게 keyok 0', [g3.on, g3.keyok]); env.G_PUSH_KEY = K1.str;
   const bad = [], D = subBody(devB);
-  for (const [nm, o] of [['http', { ...D, ep: D.ep.replace('https:', 'http:') }], ['다른 호스트', { ...D, ep: 'https://evil.example.com/x' }], ['비슷한 호스트', { ...D, ep: 'https://fcm.googleapis.com.evil.example/x' }], ['포트', { ...D, ep: 'https://fcm.googleapis.com:8443/x' }], ['사용자 정보', { ...D, ep: 'https://u:p@fcm.googleapis.com/x' }], ['내부 주소', { ...D, ep: 'https://127.0.0.1/x' }], ['짧은 열쇠', { ...D, p256dh: b64u(devB.pub.slice(0, 64)) }], ['곡선 밖', { ...D, p256dh: b64u(Buffer.concat([Buffer.from([4]), nc.randomBytes(64)])) }], ['auth 15', { ...D, auth: b64u(devB.auth.slice(0, 15)) }], ['글 아님', { ...D, p256dh: 123 }], ['빈 값', {}]]) bad.push([nm, (await call(B, 'POST', 'push/sub', o))[0]]);
-  ck(bad.every(x => x[1] === 400) && sq.prepare(`SELECT COUNT(*) n FROM push_subs`).get().n === 0, '기기 등록 확인: http · 정해지지 않은 호스트 · 비슷하게 꾸민 호스트 · 포트 · 내부 주소 · 틀린 열쇠 길이 · 곡선 밖의 점 → 모두 400, 저장 없음', bad);
+  for (const [nm, o] of [['http', { ...D, ep: D.ep.replace('https:', 'http:') }], ['다른 호스트', { ...D, ep: 'https://evil.example.com/x' }], ['비슷한 호스트', { ...D, ep: 'https://fcm.googleapis.com.evil.example/x' }], ['포트', { ...D, ep: 'https://fcm.googleapis.com:8443/x' }], ['사용자 정보', { ...D, ep: 'https://u:p@fcm.googleapis.com/x' }], ['내부 주소', { ...D, ep: 'https://127.0.0.1/x' }], ['짧은 키', { ...D, p256dh: b64u(devB.pub.slice(0, 64)) }], ['곡선 밖', { ...D, p256dh: b64u(Buffer.concat([Buffer.from([4]), nc.randomBytes(64)])) }], ['auth 15', { ...D, auth: b64u(devB.auth.slice(0, 15)) }], ['글 아님', { ...D, p256dh: 123 }], ['빈 값', {}]]) bad.push([nm, (await call(B, 'POST', 'push/sub', o))[0]]);
+  ck(bad.every(x => x[1] === 400) && sq.prepare(`SELECT COUNT(*) n FROM push_subs`).get().n === 0, '기기 등록 확인: http · 정해지지 않은 호스트 · 비슷하게 꾸민 호스트 · 포트 · 내부 주소 · 틀린 키 길이 · 곡선 밖의 점 → 모두 400, 저장 없음', bad);
   const ok = []; for (const h of ['fcm.googleapis.com', 'updates.push.services.mozilla.com', 'web.push.apple.com', 'wns2-by3p.notify.windows.com']) ok.push((await call(C, 'POST', 'push/sub', subBody(mkDev(h))))[0]);
   ck(ok.every(x => x === 200), '크롬 · 파이어폭스 · 사파리 · 윈도의 푸시 주소는 등록됨', ok); sq.prepare(`DELETE FROM push_subs`).run();
   [st, j] = await call(B, 'POST', 'push/sub', D); const id1 = j.id; const [, j2] = await call(B, 'POST', 'push/sub', D), [, g] = await call(B, 'GET', 'push');
@@ -85,9 +85,9 @@ const dm = async (X, Y) => (await call(X, 'POST', 'dm', { uids: [Y.id] }))[1].id
 const dAB = await dm(A, B);
 { SENT.length = 0; [st, j] = await say(A, dAB, '내일 회의 10시로 바꿀까요?'); await flush(); const r = last();
   let n = null, jwt = null, sigok = false; try { n = note(r, devB); const [h, p, s] = /vapid t=([^,]+), k=(.+)$/.exec(r.headers.Authorization)[1].split('.'); jwt = { h: JSON.parse(Buffer.from(h, 'base64url')), p: JSON.parse(Buffer.from(p, 'base64url')) }; sigok = nc.verify('sha256', Buffer.from(h + '.' + p), { key: nc.createPublicKey({ key: { kty: 'EC', crv: 'P-256', x: b64u(K1.pub.slice(1, 33)), y: b64u(K1.pub.slice(33)) }, format: 'jwk' }), dsaEncoding: 'ieee-p1363' }, Buffer.from(s, 'base64url')); } catch (e) { n = { err: String(e) }; }
-  ck(st === 200 && SENT.length === 1 && r.url === devB.ep && r.method === 'POST' && n.k === 'dm' && n.t === '김가람' && n.b === '내일 회의 10시로 바꿀까요?' && n.ch === dAB && n.m === j.msg.id && n.v === 1, 'A → B DM: B의 기기로 한 번 나감, 기기 열쇠로 풀면 보낸 사람 · 내용 · 채널 · 글 번호', [SENT.length, n]);
-  ck(r.headers['Content-Encoding'] === 'aes128gcm' && r.headers.TTL === '86400' && r.headers.Urgency === 'high' && /^[0-9a-f]{24}$/.test(r.headers.Topic) && r.headers.Authorization.endsWith(', k=' + b64u(K1.pub)), '요청 머리글: aes128gcm · TTL · 긴급도 · 묶음 이름(Topic) · 공개 열쇠', r.headers);
-  const nowS = Math.floor(Date.now() / 1000); ck(sigok && jwt.h.alg === 'ES256' && jwt.h.typ === 'JWT' && jwt.p.aud === 'https://fcm.googleapis.com' && jwt.p.sub === O && jwt.p.exp > nowS + 11 * 3600 && jwt.p.exp <= nowS + 24 * 3600, 'VAPID 서명: 공개 열쇠로 확인됨 · 받는 곳(aud) = 푸시 서비스 주소 · 연락처(sub) = 사이트 주소 · 만료 24시간 안', [sigok, jwt]);
+  ck(st === 200 && SENT.length === 1 && r.url === devB.ep && r.method === 'POST' && n.k === 'dm' && n.t === '김가람' && n.b === '내일 회의 10시로 바꿀까요?' && n.ch === dAB && n.m === j.msg.id && n.v === 1, 'A → B DM: B의 기기로 한 번 나감, 기기 키로 풀면 보낸 사람 · 내용 · 채널 · 글 번호', [SENT.length, n]);
+  ck(r.headers['Content-Encoding'] === 'aes128gcm' && r.headers.TTL === '86400' && r.headers.Urgency === 'high' && /^[0-9a-f]{24}$/.test(r.headers.Topic) && r.headers.Authorization.endsWith(', k=' + b64u(K1.pub)), '요청 머리글: aes128gcm · TTL · 긴급도 · 묶음 이름(Topic) · 공개 키', r.headers);
+  const nowS = Math.floor(Date.now() / 1000); ck(sigok && jwt.h.alg === 'ES256' && jwt.h.typ === 'JWT' && jwt.p.aud === 'https://fcm.googleapis.com' && jwt.p.sub === O && jwt.p.exp > nowS + 11 * 3600 && jwt.p.exp <= nowS + 24 * 3600, 'VAPID 서명: 공개 키로 확인됨 · 받는 곳(aud) = 푸시 서비스 주소 · 연락처(sub) = 사이트 주소 · 만료 24시간 안', [sigok, jwt]);
   ck(!Buffer.from(r.body).includes(Buffer.from('회의')) && !r.url.includes(B.id), '본문에 내용이 그대로 실리지 않음(암호문)');
   SKEW += 80e3; SENT.length = 0; await say(A, dAB, '둘째 글'); await flush(); const t1 = r.headers.Topic, t2 = last().headers.Topic; ck(t1 === t2, '같은 대화의 글은 같은 묶음 이름(기기가 꺼져 있는 동안 마지막 글만 전달되게)', [t1, t2]);
   SENT.length = 0; await say(B, dAB, '네 좋아요'); await flush(); ck(SENT.length === 0, 'B가 답하면 A는 등록한 기기가 없어 나가는 요청 없음 · 보낸 본인(B)에게도 가지 않음', SENT.length);
@@ -162,9 +162,9 @@ const dAB = await dm(A, B);
   /* 30일 */
   sq.prepare(`UPDATE push_subs SET last=? WHERE ep=?`).run(Date.now() - 31 * 864e5, devs[6].ep); SKEW += 80e3; SENT.length = 0; await say(A, dAB, '30일 지난 기기'); await flush();
   ck(SENT.length === 4 && !SENT.some(x => x.url === devs[6].ep), '앱을 30일 넘게 열지 않은 기기에는 보내지 않음(나머지 4대에는 감)', SENT.length);
-  /* 열쇠 교체 */
-  const K2 = mkKey(); env.G_PUSH_KEY = K2.str; SKEW += 80e3; SENT.length = 0; await say(A, dAB, '열쇠를 바꾼 뒤'); await flush(); const [, g2] = await call(B, 'GET', 'push'); const n0 = SENT.length; await call(B, 'POST', 'push/sub', subBody(devs[5])); await say(A, dAB, '다시 등록한 기기'); await flush();
-  ck(n0 === 0 && g2.pk === b64u(K2.pub) && g2.subs.every(x => x.old === 1) && SENT.length === 1 && SENT[0].url === devs[5].ep && SENT[0].headers.Authorization.endsWith(b64u(K2.pub)), '서버 열쇠를 바꾸면 옛 열쇠로 등록한 기기에는 보내지 않음(목록에 「다시 등록 필요」) → 다시 등록한 기기부터 새 열쇠로', [n0, SENT.length]);
+  /* 키 교체 */
+  const K2 = mkKey(); env.G_PUSH_KEY = K2.str; SKEW += 80e3; SENT.length = 0; await say(A, dAB, '키를 바꾼 뒤'); await flush(); const [, g2] = await call(B, 'GET', 'push'); const n0 = SENT.length; await call(B, 'POST', 'push/sub', subBody(devs[5])); await say(A, dAB, '다시 등록한 기기'); await flush();
+  ck(n0 === 0 && g2.pk === b64u(K2.pub) && g2.subs.every(x => x.old === 1) && SENT.length === 1 && SENT[0].url === devs[5].ep && SENT[0].headers.Authorization.endsWith(b64u(K2.pub)), '서버 키를 바꾸면 옛 키로 등록한 기기에는 보내지 않음(목록에 「다시 등록 필요」) → 다시 등록한 기기부터 새 키로', [n0, SENT.length]);
   sq.prepare(`DELETE FROM push_subs WHERE uid=?`).run(B.id); }
 
 /* ── 10. 로그아웃 · 비밀번호 · 계정 ── */

@@ -1,13 +1,13 @@
 /* ═════════ 운송(빌드 3.27.0): 편별 운항 실적 · 기간 집계 · 지점 보고 ═════════
-   opx[편 id] = 직접 넣은 값 {atd(실제 출발, UTC 분) · md · sc(셀프 체크인 인원) · st}
+   opx[편 id] = 직접 입력한 값 {atd(실제 출발, UTC 분) · md · sc(셀프 체크인 인원) · st}
    opd[날짜]  = 실시간 자료에서 자동으로 쌓은 값(opxFromLive). 둘 다 팀 공유 대상(PLN) */
 /* 예시값용 난수: core의 hash는 끝 글자만 다른 문자열끼리 값이 비슷하게 나오므로 한 번 더 섞음 */
 function trH(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}h^=h>>>16;h=Math.imul(h,0x85ebca6b);h^=h>>>13;h=Math.imul(h,0xc2b2ae35);h^=h>>>16;return (h>>>0)/4294967296;}
-function opxRec(id){plnInit();const r=DB.opx[id];return r&&!r.del?r:null;}   // 직접 넣은 값(편마다)
+function opxRec(id){plnInit();const r=DB.opx[id];return r&&!r.del?r:null;}   // 직접 입력한 값(편마다)
 function opxPut(id,o){const r=Object.assign({},opxRec(id)||{},o);for(const k in r)if(r[k]==null)delete r[k];delete r.del;planSave('opx',id,r);}
 /* 실시간에서 쌓은 값(opd[날짜] = {v:{'편명|출발지':[출발 지연 분, 도착 지연 분, C 결항 · D 회항]}}): 편마다 기록하면 팀 공유 파일이 커지므로 날짜마다 한 기록 */
 function opxAuto(l){plnInit();const r=DB.opd[l.date],a=r&&!r.del&&r.v?r.v[l.fn+'|'+l.from]:null;return a?{atd:a[0]!=null?l.dep0+a[0]:null,ata:a[1]!=null?l.arr0+a[1]:null,st:a[2]==='C'?'CNL':a[2]==='D'?'DIV':''}:null;}
-/* 한 편의 실적: 쌓은 값 위에 직접 넣은 값(출발 시각 · 셀프 체크인 · 결항)을 덮음 */
+/* 한 편의 실적: 쌓은 값 위에 직접 입력한 값(출발 시각 · 셀프 체크인 · 결항)을 덮음 */
 function opxOf(l){const m=opxRec(l.id),a=opxAuto(l);if(!m&&!a)return null;const o=Object.assign({atd:null,ata:null,st:''},a||{});if(m){if(m.atd!=null){o.atd=m.atd;o.md=1;}if(m.ata!=null)o.ata=m.ata;if(m.sc!=null)o.sc=m.sc;if(m.st)o.st=m.st;}return o;}
 function opdMerge(byDate){let n=0;plnInit();for(const d in byDate){const r=DB.opd[d],v=Object.assign({},r&&!r.del&&r.v?r.v:{});let ch=false;for(const k in byDate[d]){const a=byDate[d][k],b=v[k];if(!b||b[0]!==a[0]||b[1]!==a[1]||(b[2]||'')!==(a[2]||'')){v[k]=a;ch=true;}}if(ch){planSave('opd',d,{v});n++;}}return n;}
 function opxFromLive(){if(typeof LV==='undefined')return 0;const ids=Object.keys(LV.recs);if(!ids.length)return 0;let lo=1e9,hi=-1e9;for(const id of ids){const n=dnum(id.split('|')[1]);if(n<lo)lo=n;if(n>hi)hi=n;}
@@ -19,7 +19,7 @@ function opxFromLive(){if(typeof LV==='undefined')return 0;const ids=Object.keys
 function opxLv(l){const r=opxOf(l);if(!r||(r.atd==null&&r.ata==null&&!r.st))return null;
   return {id:l.id,src:'기록',hist:1,std:l.dep0,sta:l.arr0,atd:r.atd!=null?r.atd:null,ata:r.ata!=null?r.ata:null,etd:null,eta:null,st:r.st||(r.ata!=null?'ARR':r.atd!=null?'DEP':''),stD:r.st||(r.atd!=null?'DEP':''),stA:r.st||(r.ata!=null?'ARR':''),acD:0,acA:0};}
 /* 보고 · 지점 화면이 같은 값을 쓰는 한 편의 실적(4차 검수 S4-01 · S4-02, 3.28.2)
-   출발 · 도착 시각: 직접 넣은 값 > 실시간(「날짜 확인」 아님) > 쌓아 둔 값. 결항 · 회항도 직접 넣은 값이 먼저.
+   출발 · 도착 시각: 직접 입력한 값 > 실시간(「날짜 확인」 아님) > 쌓아 둔 값. 결항 · 회항도 직접 입력한 값이 먼저.
    실시간 시각이 「날짜 확인」인데 대신 쓸 값이 없으면 시각은 남기되 qD · qA 표시 → 정시율 · 지연 코드 대상에서 뺌 */
 function opxPick(l,lv){if(!lv)return opxLv(l);const m=opxRec(l.id),a=opxAuto(l),o=Object.assign({},lv);o.qD=0;o.qA=0;
   if(m&&m.atd!=null){o.atd=m.atd;o.acD=0;o.md=1;}else if(o.atd!=null&&o.tqD){if(a&&a.atd!=null){o.atd=a.atd;o.acD=0;}else o.qD=1;}else if(o.atd==null&&a&&a.atd!=null)o.atd=a.atd;
@@ -167,7 +167,7 @@ function srpHtml(R,opt){opt=opt||{};const S=R.S,S0=R.S0,P=R.P,C=R.C,st=R.st,cu=S
   h+=`<div class="sr2"><section><h2>${P.k==='W'?'날짜별':'주별'}</h2><table class="srt"><thead><tr><th>${P.k==='W'?'날짜':'기간'}</th><th>출발</th><th>${S.nF?'탑승률':'예약률'}</th><th></th><th>정시</th><th>결항</th></tr></thead><tbody>${rows.join('')}</tbody></table></section>
     <section><h2>지연 원인(${otpMin()}분 이상 ${n15}편)</h2>${CA.length?CA.map(c=>`<div class="srrc${c.resp?' own':''}"><span class="lbl">${c.g==='?'?'코드 미입력':esc(DLYG[c.g][0])}</span>${bar(c.min/cmx*100,c.resp?'':'g')}<span class="n">${c.n}편 · ${c.min}분</span></div>`).join('')+`<div class="srlg"><span><i></i>지점 책임(평가 대상)</span><span><i class="g"></i>그 밖의 원인</span></div>`:`<p class="srnone">${S.known?otpMin()+'분 이상 지연한 출발 편이 없습니다.':'실제 출발 시각 자료가 없습니다.'}</p>`}
     ${gl.length?`<p class="srnote">지점 책임 ${C.th}분 초과 ${S.lateG}편: ${gl.map(x=>`${dstr(x.d).slice(5)} ${esc(x.l.fn)} +${x.dl}분(코드 ${esc(x.dc.map(q=>q[0]+(q[1]?' '+q[1]+'분':'')).join(', '))})`).join(' · ')}${S.lateG>gl.length?' 등':''}</p>`:''}</section></div>`;
-  h+=`<h2>비정상 · 특이 사항</h2>${S.irr.length?`<ul class="srev">${S.irr.slice(0,opt.print?40:12).map(x=>`<li><span class="dt">${x.d.slice(5)}</span><span><span class="srtg">${esc(x.ty.replace(/\(.*/,''))}</span>${x.fn?esc(x.fn.split(' ')[0])+' ':''}${esc(x.ct||'')}${x.act?' — '+esc(x.act):''}${x.stt!=='완료'?' '+stt('warn','처리 중'):''}</span></li>`).join('')}</ul>${S.irr.length>12&&!opt.print?`<p class="srnote">그 밖에 ${S.irr.length-12}건 — 인쇄 · 복사에는 모두 들어갑니다.</p>`:''}`:'<p class="srnone">기록된 비정상 보고가 없습니다.</p>'}`;
+  h+=`<h2>비정상 · 특이 사항</h2>${S.irr.length?`<ul class="srev">${S.irr.slice(0,opt.print?40:12).map(x=>`<li><span class="dt">${x.d.slice(5)}</span><span><span class="srtg">${esc(x.ty.replace(/\(.*/,''))}</span>${x.fn?esc(x.fn.split(' ')[0])+' ':''}${esc(x.ct||'')}${x.act?' — '+esc(x.act):''}${x.stt!=='완료'?' '+stt('warn','처리 중'):''}</span></li>`).join('')}</ul>${S.irr.length>12&&!opt.print?`<p class="srnote">그 밖에 ${S.irr.length-12}건 — 인쇄 · 복사에는 모두 포함됩니다.</p>`:''}`:'<p class="srnone">기록된 비정상 보고가 없습니다.</p>'}`;
   const dd=x=>x.dd<0?`<b class="srdd r">${-x.dd}일 지남</b>`:x.dd===0?'<b class="srdd r">오늘</b>':`<b class="srdd${x.dd<=10?' a':''}">D-${x.dd}</b>`;
   h+=`<div class="sr2"><section><h2>기한(지난 것 · 30일 안)</h2>${R.dl.length?`<ul class="srev sdl">${R.dl.map(x=>`<li>${dd(x)}<span>${x.k==='ql'?'<b>'+esc(x.t)+'</b>':esc(x.t)} · ${x.date.slice(5)}${x.sub?' — '+x.sub:''}</span></li>`).join('')}</ul>`:'<p class="srnone">기한이 지났거나 30일 안에 오는 정기 업무 · 자격 만료가 없습니다.</p>'}</section>
     <section><h2>${P.nx} 전망</h2><div class="srks two">${k('예약률(현재)',trPct(R.NX.lf,0),'%',`출발 ${R.NX.n}편 기준`)}${k('단체',R.NX.g,'건',R.NX.g?`좌석 ${num(R.NX.gs)}석`:'잡힌 단체 없음')}</div></section></div>`;
@@ -177,7 +177,7 @@ function srpHtml(R,opt){opt=opt||{};const S=R.S,S0=R.S0,P=R.P,C=R.C,st=R.st,cu=S
   // 편별 실적(Payload)
   const pr=S.rows.map(x=>`<tr${opt.print?'':` data-srday="${dstr(x.d)}" data-srid="${esc(x.l.id)}"`}><td class="l">${trDay(x.d)}</td><td>${esc(x.l.fn)}</td><td>${x.l.from}–${x.l.to}</td><td>${trClock(st,x.l.dep)}</td><td>${x.atd!=null?trClock(st,x.atd):'–'}</td><td>${x.dl==null?'–':x.dl>0?'+'+x.dl:x.dl}</td><td class="l">${x.dc.length?esc(x.dc.map(q=>q[0]+(q[1]?'/'+q[1]:'')).join(' ')):(x.need?'미입력':'')}</td><td>${x.seats}</td><td>${x.p.b!=null?x.p.b:'–'}</td><td>${x.p.f!=null?x.p.f:'–'}</td><td>${x.p.fi!=null?x.p.fi:x.p.bi!=null?x.p.bi:'–'}</td><td>${x.p.f!=null?(x.p.f/x.seats*100).toFixed(0)+'%':x.p.b!=null?(x.p.b/x.seats*100).toFixed(0)+'%':'–'}</td><td>${x.p.ns!=null?x.p.ns:'–'}</td><td>${x.sc!=null?x.sc:'–'}</td></tr>`).join('');
   h+=`<details class="srdet"${opt.open?' open':''}><summary>편별 실적 표(출발 ${S.rows.length}편)</summary><div class="srscr"><table class="srt pay"><thead><tr><th>날짜</th><th>편명</th><th>구간</th><th>계획</th><th>실제</th><th>지연(분)</th><th>지연 코드/분</th><th>좌석</th><th>예약</th><th>탑승</th><th>유아</th><th>탑승률</th><th>노쇼</th><th>셀프</th></tr></thead><tbody>${pr}</tbody></table></div></details>`;
-  h+=`<footer class="srf"><span>정시 = 출발 지연 ${otpMin()}분 미만 · 지상 원인 = 지연 코드 ${esc(C.codes)}의 분 합계가 ${C.th}분 이하 · ${S.nF?'탑승률 = 탑승':'예약률 = 예약'} ÷ 공급석 · 수하물 사고 = 건수 ÷ 출발 ${S.brd?'탑승':'예약'} 인원 × 1,000${smp.length?' · 예시값은 실제 기록을 넣으면 사라집니다':''}</span><span>© ac-note.com</span></footer>`;return h;}
+  h+=`<footer class="srf"><span>정시 = 출발 지연 ${otpMin()}분 미만 · 지상 원인 = 지연 코드 ${esc(C.codes)}의 분 합계가 ${C.th}분 이하 · ${S.nF?'탑승률 = 탑승':'예약률 = 예약'} ÷ 공급석 · 수하물 사고 = 건수 ÷ 출발 ${S.brd?'탑승':'예약'} 인원 × 1,000${smp.length?' · 예시값은 실제 기록을 입력하면 사라집니다':''}</span><span>© ac-note.com</span></footer>`;return h;}
 function srpText(R){const S=R.S,S0=R.S0,P=R.P,C=R.C,st=R.st,cu=S.dsr.cur,L=[],dv=(v,v0,u)=>v==null||v0==null?'':` (${P.pv} 대비 ${trSgn(v-v0)}${u})`;
   L.push(`[${P.nm} 지점 보고] ${st} ${DB.stn[st]?DB.stn[st].n:''} · ${P.lab}(${P.sub})`);L.push(srpLead(R).replace(/<[^>]+>/g,''));L.push('');
   L.push('■ 핵심 지표');L.push(`- 운항: ${S.dep+S.arr}편(출발 ${S.dep} · 도착 ${S.arr} · 결항 ${S.cnl})`);

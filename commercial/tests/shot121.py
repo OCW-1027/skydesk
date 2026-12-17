@@ -16,17 +16,17 @@ async def main():
     def chk(c,m,x=None):
         print(('ok   ' if c else 'FAIL ')+m+('' if c or x is None else ' '+json.dumps(x,ensure_ascii=False)[:400]))
         if not c:bad.append(m)
-    # 1) 열쇠 없는 서버
+    # 1) 키 없는 서버
     s0=subprocess.Popen(['node',os.path.join(HERE,'gsrv.mjs')],env=dict(os.environ,PORT=str(PORT)),stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1.5)
     try:
-        st,j,_=api('GET','cfg');chk(j.get('rec')==0,'열쇠 없는 서버: cfg rec 0',j)
-        st,j,_=api('POST','recover',{'key':KEY,'lid':'admin','pw':'NewPass-2026'});chk(st==503 and not j.get('ok'),'열쇠 없는 서버: 복구 거절(503)',[st,j])
+        st,j,_=api('GET','cfg');chk(j.get('rec')==0,'키 없는 서버: cfg rec 0',j)
+        st,j,_=api('POST','recover',{'key':KEY,'lid':'admin','pw':'NewPass-2026'});chk(st==503 and not j.get('ok'),'키 없는 서버: 복구 거절(503)',[st,j])
     finally:s0.terminate();time.sleep(0.5)
     s=subprocess.Popen(['node',os.path.join(HERE,'gsrv.mjs')],env=dict(os.environ,PORT=str(PORT),G_RECOVERY=KEY),stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1.5)
     try:
-        st,j,_=api('GET','cfg');chk(j.get('rec')==1,'열쇠 있는 서버: cfg rec 1',j)
+        st,j,_=api('GET','cfg');chk(j.get('rec')==1,'키 있는 서버: cfg rec 1',j)
         st,j,sc=api('POST','setup',{'lid':'admin','nm':'오창우','dept':'영업기획팀','pw':'Garrula-2026'});A=ck(sc)
-        st,j,_=api('POST','recover',{'key':'wrong-key-wrong-key','lid':'admin','pw':'NewPass-2026'},ip='9.9.9.2');chk(st==401,'틀린 열쇠 → 401',[st,j])
+        st,j,_=api('POST','recover',{'key':'wrong-key-wrong-key','lid':'admin','pw':'NewPass-2026'},ip='9.9.9.2');chk(st==401,'틀린 키 → 401',[st,j])
         st,j,_=api('POST','recover',{'key':KEY,'lid':'admin','pw':'password'});chk(st==400 and '흔한' in j.get('err',''),'흔한 비밀번호 거절',[st,j])
         st,j,_=api('POST','recover',{'key':KEY,'lid':'admin','pw':'admin'});chk(st==400,'짧은 · ID와 같은 비밀번호 거절',[st,j])
         # 기존 관리자 비밀번호 재설정 → 옛 세션 끊김 · 옛 비밀번호 실패 · 새 비밀번호 성공
@@ -61,20 +61,20 @@ async def main():
             await M.evaluate(f"""(()=>{{const s=(i,x)=>document.getElementById(i).value=x;s('acGRk','bad-key-bad-key-bad');s('acGRid','SD0001');s('acGRp1','Maker-Sd-2026');s('acGRp2','Maker-Sd-2026');document.getElementById('acGRb').click();}})()""")
             await M.wait_for_timeout(800)
             v=await M.evaluate("({m:document.getElementById('acGRMsg').textContent,on:window.__g.GS.on})")
-            chk('맞지 않습니다' in v['m'] and not v['on'],'틀린 열쇠: 안내 · 로그인 안 됨',v)
+            chk('일치하지 않습니다' in v['m'] and not v['on'],'틀린 키: 안내 · 로그인 안 됨',v)
             await M.evaluate(f"""(()=>{{const s=(i,x)=>document.getElementById(i).value=x;s('acGRk','{KEY}');s('acGRp1','Maker-Sd-2026');s('acGRp2','Maker-Sd-2026x');document.getElementById('acGRb').click();}})()""")
-            v=await M.evaluate("document.getElementById('acGRMsg').textContent");chk('확인이 맞지' in v,'새 비밀번호 확인 불일치 안내',v)
+            v=await M.evaluate("document.getElementById('acGRMsg').textContent");chk('일치하지 않습니다' in v,'새 비밀번호 확인 불일치 안내',v)
             await M.evaluate(f"""(()=>{{const s=(i,x)=>document.getElementById(i).value=x;s('acGRk','{KEY}');s('acGRp2','Maker-Sd-2026');document.getElementById('acGRb').click();}})()""")
             await M.wait_for_function("window.__g.GS.on&&/복구했습니다/.test(document.getElementById('acGRMsg').textContent)",timeout=20000)
             v=await M.evaluate("({m:document.getElementById('acGRMsg').textContent,on:window.__g.GS.on,me:window.__g.GS.me&&window.__g.GS.me.lid,role:window.__g.GS.me&&window.__g.GS.me.role,glid:meUser().glid,k:document.getElementById('acGRk').value,p:document.getElementById('acGRp1').value,local:window.__g.GS.local})")
             chk(v['on'] and v['me']=='SD0001' and v['role']=='A' and not v['local'],'복구 → 그 ID로 Garrula 서버 로그인(관리자)',v)
             chk(v['glid']=='SD0001','메이커 계정에 Garrula ID 연결해 둠',v)
-            chk(v['k']=='' and v['p']=='' and '복구했습니다' in v['m'],'열쇠 · 비밀번호 칸 비움 · 완료 안내',v)
+            chk(v['k']=='' and v['p']=='' and '복구했습니다' in v['m'],'키 · 비밀번호 칸 비움 · 완료 안내',v)
             await b.close()
         # 잠금: 같은 접속지 3회 → 잠금, 다른 접속지는 그대로 · 전체 20회 → 모두 잠금
         r=[api('POST','recover',{'key':'nope-nope-nope-nope','lid':'admin','pw':'Xyz-12345678'},ip='7.7.7.7')[0] for _ in range(4)]
         chk(r[:3]==[401,401,401] and r[3]==429,'같은 접속지 3회 틀리면 잠금(429)',r)
-        st,j,_=api('POST','recover',{'key':KEY,'lid':'admin','pw':'NewPass-2027'},ip='7.7.7.7');chk(st==429,'잠긴 접속지는 맞는 열쇠도 거절',[st])
+        st,j,_=api('POST','recover',{'key':KEY,'lid':'admin','pw':'NewPass-2027'},ip='7.7.7.7');chk(st==429,'잠긴 접속지는 맞는 키도 거절',[st])
         st,j,_=api('POST','recover',{'key':KEY,'lid':'admin','pw':'NewPass-2027'},ip='7.7.7.8');chk(st==200,'다른 접속지는 그대로 복구 가능',[st,j])
         for i in range(25):api('POST','recover',{'key':'nope-nope-nope-nope','lid':'admin','pw':'Xyz-12345678'},ip=f'6.6.{i}.1')
         st,j,_=api('POST','recover',{'key':KEY,'lid':'admin','pw':'NewPass-2028'},ip='5.5.5.5');chk(st==429,'전체 20회 틀리면 모두 1시간 잠금',[st,j])

@@ -85,8 +85,8 @@ async function saveRun(){if(TABOFF||POPRO()||window.SD_APP)return;clearTimeout(s
         saveMsg('이 화면에서는 자동 저장 불가 — PC 파일로 열어 주세요',1);return;}}}
   finally{SAVING--;SAVESEQ++;}
 }
-/* 3.44.14(S52-04): 저장 · 반영 전에 매출 잠금 열쇠가 지금 잠금 설정과 맞는지 확인 — 맞지 않으면 버리고(rvSync) 이 기기에 기억된 열쇠를 다시 시도(rvBoot).
-   열쇠가 바뀌면 기록별 잠금 상태 기억(RVS)을 비워, 예전 열쇠로 만든 암호문을 새 열쇠로 다시 잠그게 함. 맞는 열쇠가 없으면 새 암호문을 만들지 않음(내 입력은 이 기기에 평문으로 보존) */
+/* 3.44.14(S52-04): 저장 · 반영 전에 매출 잠금 키가 지금 잠금 설정과 맞는지 확인 — 맞지 않으면 버리고(rvSync) 이 기기에 기억된 키를 다시 시도(rvBoot).
+   키가 바뀌면 기록별 잠금 상태 기억(RVS)을 비워, 예전 키로 만든 암호문을 새 키로 다시 잠그게 함. 맞는 키가 없으면 새 암호문을 만들지 않음(내 입력은 이 기기에 평문으로 보존) */
 async function rvKeyCheck(){try{if(!rvCfg())return;const had=RVK;await rvSync();if(rvOn()&&!RVK)await rvBoot();if(had!==RVK)rvReset();}catch(e){}}
 /* 3.44.10(S48-01) · 3.44.11(S49-01): localStorage 대체 저장도 저장 세대를 둠 — 세대는 본문 안 맨 앞 `_g`(한 번의 setItem으로 본문 · 세대를 같이 바꿈,
    용량 초과 등으로 쓰기가 실패하면 둘 다 그대로). 저장은 탭 사이 잠금(navigator.locks) 안에서: 세대가 내가 읽은 것과 다르면(다른 탭이 그 사이 저장)
@@ -119,7 +119,7 @@ const RECK=new Set(['_g','seq','ui','sales','memo','grp','tgt','chx','adm','mkCf
 function baseSnap(o){const m=new Map();for(const k in o)if(!RECK.has(k)&&o[k]!==undefined)m.set(k,JSON.stringify(o[k]));return m;}
 const J3=x=>x===undefined?'\u0000':JSON.stringify(x),PO=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const IDA=x=>Array.isArray(x)&&x.every(e=>PO(e)&&(typeof e.id==='string'||typeof e.id==='number'))&&new Set(x.map(e=>e.id)).size===x.length;
-/* 3.44.16(S54-03): 목록을 항목 단위로 합칠 때의 열쇠 칸 — 보통 id, 마이 바차트 보기(views)는 이름(name) */
+/* 3.44.16(S54-03): 목록을 항목 단위로 합칠 때의 키 칸 — 보통 id, 마이 바차트 보기(views)는 이름(name) */
 const KFL=(x,dp)=>(dp===0&&M3KEY==='views'&&Array.isArray(x)&&x.every(e=>PO(e)&&typeof e.name==='string')&&new Set(x.map(e=>e.name)).size===x.length)?'name':IDA(x)?'id':null;   // 3.44.17(S55-02): views는 빈 목록이어도 name
 let M3SEQ=0,M3KEY='';const M3MAP=new Map(),M3RENK=new Set(['pats','blocks']);   // 3.44.14(S52-01) · 3.44.15(S53-02): 새 번호는 앱이 준 순번(편 P · 블록 B)에만   // 3.44.14(S52-01): 합치는 동안 새 번호를 줄 때 쓰는 순번(두 쪽 seq 중 큰 값부터)
 function m3(b,l,s,dp,jb,jl,js){jb=jb!==undefined?jb:J3(b);jl=jl!==undefined?jl:J3(l);js=js!==undefined?js:J3(s);
@@ -716,7 +716,7 @@ function histPush(ov){if(!HIST.on||HIST.pop)return;try{const pg=curPage(),c=hist
 function histOvOff(ov){if(HIST.pop)return;try{const c=history.state||{};if(c.sd&&c.ov===ov){HIST.skip=1;history.back();}}catch(e){}}
 function helpHide(){$('help').hidden=true;histOvOff('help');}
 /* ── 겹친 창(3.45.3 · S62-03): 「뒤로」와 Esc는 지금 맨 위에 보이는 창 하나만 닫음 — 그 아래 창과 화면은 그대로 ──
-   맨 위 = 열려 있는 창 가운데 z-index가 가장 큰 것(같으면 문서에서 뒤에 있는 것). 예약 입력 · 대시보드는 「화면」이라 뒤로에서는 창으로 세지 않음(화면 이동으로 처리) */
+   맨 위 = 열려 있는 창 가운데 z-index가 가장 큰 것(같으면 문서에서 뒤에 있는 것). 예약 입력 · 대시보드는 「화면」이라 뒤로에서는 창으로 집계하지 않음(화면 이동으로 처리) */
 const OVC={vid:()=>vidClose(),help:()=>helpHide(),brf:()=>brfClose(),rrDlg:()=>rrClose(),gpDlg:()=>gpClose(),sfaDlg:()=>sfaClose(),team:()=>closeTeam(),prn:()=>closePrn(),histDlg:()=>closeHist(),altDlg:()=>closeAlt(),gdlg:()=>closeG(),aogDlg:()=>closeAog(),mkcDlg:()=>mkcClose(),mgDlg:()=>msgDlgX(),wkPrn:()=>{$('wkPrn').hidden=true;document.body.classList.remove('wkprinting');},cfm:()=>{if(typeof cfmDone==='function'&&cfmDone)cfmDone(false);},entry:()=>{closeEntry();histPush('');},dash:()=>{closeDash();histPush('');}},
   OVK={vid:'vid',help:'help',brf:'brf',rrDlg:'rr',gpDlg:'gp',sfaDlg:'sfa'};   // 방문 기록에 남는 창: 창 id → 기록의 ov 값
 function ovOpen(pages){return [...document.querySelectorAll('.help,.gdlg,.mgdlg,.hzbox,#wkPrn')].filter(e=>!e.hidden&&e.id&&(pages||(e.id!=='entry'&&e.id!=='dash'))).map((e,i)=>({e,i,z:+getComputedStyle(e).zIndex||0})).sort((a,b)=>a.z-b.z||a.i-b.i).map(x=>x.e);}   // 아래 → 위

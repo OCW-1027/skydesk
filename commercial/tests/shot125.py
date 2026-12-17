@@ -1,4 +1,4 @@
-# 3.44.6: GPT 45차 — S45-01 분리 창 Garrula 사진(garrula kv) · S45-02 파일판 원래 창 열기 확인(ack) · 홈 할 일 편명 · 날짜 · S45-03 복구 열쇠 길이 규칙 · S45-04 실패 수 원자 갱신
+# 3.44.6: GPT 45차 — S45-01 분리 창 Garrula 사진(garrula kv) · S45-02 파일판 원래 창 열기 확인(ack) · 홈 할 일 편명 · 날짜 · S45-03 복구 키 길이 규칙 · S45-04 실패 수 원자 갱신
 import asyncio,json,os,re,subprocess,threading,functools,http.server,time,urllib.request,urllib.error
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));DIST=os.path.abspath(os.path.join(HERE,'..','dist'));PORT=8797;GP=8798
@@ -23,12 +23,12 @@ async def main():
         try:
             _,c=api(GP,'GET','cfg');api(GP,'POST','setup',{'lid':'admin','nm':'관리','dept':'','pw':'Garrula-2026'})
             st,j=api(GP,'POST','recover',{'key':'  '+k+' ','lid':'admin','pw':'NewPass-2026'},ip=f'1.1.1.{L}')
-            ck(c.get('rec')==exp_rec and (st==200 if exp_rec else st==503),f'S45-03 열쇠 {L}자: rec={exp_rec} · 복구 {"성공(앞뒤 공백 무시)" if exp_rec else "503"}',{'rec':c.get('rec'),'st':st})
+            ck(c.get('rec')==exp_rec and (st==200 if exp_rec else st==503),f'S45-03 키 {L}자: rec={exp_rec} · 복구 {"성공(앞뒤 공백 무시)" if exp_rec else "503"}',{'rec':c.get('rec'),'st':st})
         finally:s.terminate();time.sleep(0.5)
     s=gsrv('k'*200,GP)
     try:
         api(GP,'POST','setup',{'lid':'admin','nm':'관리','dept':'','pw':'Garrula-2026'})
-        st,j=api(GP,'POST','recover',{'key':'k'*201,'lid':'admin','pw':'NewPass-2026'},ip='2.2.2.2');ck(st==401,'S45-03 200자 열쇠 서버에 201자 제출 → 틀린 열쇠',[st])
+        st,j=api(GP,'POST','recover',{'key':'k'*201,'lid':'admin','pw':'NewPass-2026'},ip='2.2.2.2');ck(st==401,'S45-03 200자 키 서버에 201자 제출 → 틀린 키',[st])
         # S45-04: 같은 접속지 동시 실패 6건 → 수가 빠지지 않아 1시간 잠금
         R=[];th=[threading.Thread(target=lambda:R.append(api(GP,'POST','recover',{'key':'nope-nope-nope-nope','lid':'admin','pw':'Xyz-12345678'},ip='3.3.3.3')[0])) for _ in range(6)]
         [t.start() for t in th];[t.join() for t in th]

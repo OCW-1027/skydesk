@@ -35,7 +35,7 @@ async def main():
         await B.evaluate("go('msg')");await B.wait_for_timeout(300)
         chk(await B.evaluate("!!document.getElementById('gLid')&&!document.getElementById('gDept')"),'B: 로그인 화면')
         await B.fill('#gLid','sd0102');await B.fill('#gPw','wrong-pass-00');await B.click('#gGo');await B.wait_for_timeout(600)
-        chk('맞지 않습니다' in await B.inner_text('#gMsg'),'틀린 비밀번호 → 한 가지 문구')
+        chk('일치하지 않습니다' in await B.inner_text('#gMsg'),'틀린 비밀번호 → 한 가지 문구')
         await B.fill('#gLid','sd0102');await B.fill('#gPw',tmp);await B.click('#gGo');await B.wait_for_selector('#gOld',timeout=15000)
         chk(True,'임시 비밀번호 → 비밀번호 정하기 화면')
         await B.fill('#gOld',tmp);await B.fill('#gPw','Kim-branch-77');await B.fill('#gPw2','Kim-branch-77');await B.click('#gGo')

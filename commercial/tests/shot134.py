@@ -29,17 +29,17 @@ async def main():
         raw=await A.evaluate("Array.from(RVRAW)")
         B=await ctx.new_page();B.on('pageerror',lambda e:E.append('B:'+str(e)));await B.goto(URL+'?pop=chart',wait_until='domcontentloaded');await ready(B,True)
         C=await ctx.new_page();C.on('pageerror',lambda e:E.append('C:'+str(e)));await C.goto(URL+'?pop=dash',wait_until='domcontentloaded');await ready(C,True)
-        ck(await B.evaluate("!RVK") and await C.evaluate("!RVK"),'준비: B · C 모두 아직 열쇠 없음')
+        ck(await B.evaluate("!RVK") and await C.evaluate("!RVK"),'준비: B · C 모두 아직 키 없음')
         await B.evaluate("""([k,sn])=>{setBooked({id:k},{b:25,fr:200000},sn);__tw.f().dirty();}""",[k,sn]);await B.evaluate(SAVE)
         await C.wait_for_timeout(3500)
         c1=await C.evaluate("""([k,sn])=>{const r=DB.sales[k][sn];return {b:r.b,fr:r.fr,xp:r.xp||null};}""",[k,sn])
-        ck(c1['b']==25 and c1['fr']==200000 and c1['xp'],'준비: C가 B의 대기본(200,000 · 25명 · 열쇠 기다림)을 받음',c1)
+        ck(c1['b']==25 and c1['fr']==200000 and c1['xp'],'준비: C가 B의 대기본(200,000 · 25명 · 키 기다림)을 받음',c1)
         # C의 다음 읽기를 붙잡아 A 저장이 C에 반영되기 전에 C가 저장하게 함
         await C.evaluate("""(()=>{const S=__tw.Store,o=S.snap.bind(S);window.__hold=0;S.snap=async(...a)=>{const r=await o(...a);if(window.__arm){window.__arm=0;window.__hold=1;await new Promise(z=>window.__rel=z);}return r;};window.__arm=1;})()""")
         await A.wait_for_timeout(1500)
         await A.evaluate("""([k,sn])=>{setBooked({id:k},{b:26,fr:300000},sn);__tw.f().dirty();}""",[k,sn]);await A.evaluate(SAVE)
         await C.wait_for_function("window.__hold===1",timeout=20000)
-        await C.evaluate("async(raw)=>{await rvUse(new Uint8Array(raw));return !!RVK;}",raw)   # A 저장 뒤에 C가 열쇠를 얻고(편집 없이) 저장 → 저장 때 대기본을 다시 잠금
+        await C.evaluate("async(raw)=>{await rvUse(new Uint8Array(raw));return !!RVK;}",raw)   # A 저장 뒤에 C가 키를 얻고(편집 없이) 저장 → 저장 때 대기본을 다시 잠금
         await C.evaluate(SAVE);await C.evaluate("window.__rel()");await A.wait_for_timeout(3000)
         a1=await A.evaluate("""async([k,sn])=>{await rvPass();const r=DB.sales[k][sn];return {b:r.b,fr:r.fr};}""",[k,sn])
         A3=await ctx.new_page();await A3.goto(URL,wait_until='domcontentloaded');await ready(A3)
