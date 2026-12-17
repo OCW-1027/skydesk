@@ -3180,3 +3180,13 @@ input.gwq[type=search]:focus{border-color:var(--accent);outline:none;box-shadow:
 .sraw{max-height:560px;overflow:auto}.sraw .stbl td{font-size:11.5px}.ssv{display:inline-flex;gap:2px}.sch.sx{padding:3px 7px}
 @media (max-width:1100px){.siskp{grid-template-columns:repeat(3,minmax(0,1fr))}.sisg2{grid-template-columns:1fr}}
 @media (max-width:600px){.sisw{padding:10px 8px 24px}.siskp{grid-template-columns:repeat(2,minmax(0,1fr))}.siskp .sk b{font-size:17px}.sfr>.lb{width:100%}.sisq{min-width:0;flex:1}.sdv{display:none}}
+/* 3.89.0 D5 부서별 메뉴 */
+.modw{display:grid;grid-template-columns:260px 1fr;gap:14px;align-items:start}
+.modt{display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);border-radius:10px;padding:6px;background:#fff;max-height:640px;overflow:auto}
+.modt button{display:flex;justify-content:space-between;gap:8px;align-items:center;text-align:left;border:0;background:transparent;padding:6px 8px;border-radius:6px;font-size:13px;cursor:pointer}
+.modt button.sub{padding-left:22px;font-size:12.5px}.modt button.on{background:#e8f0fe;color:#1e40af}.modt button:hover:not(.on){background:#f8fafc}
+.modb{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.modh{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}.modh h4{margin:0;font-size:15px}
+.modg{display:grid;grid-template-columns:90px 1fr auto;gap:8px;align-items:start;border-top:1px solid #f1f5f9;padding-top:8px}.modg>div{display:flex;flex-wrap:wrap;gap:6px}.modg>b{font-size:12.5px;color:#475569;padding-top:4px}
+.modgb{display:flex;gap:4px}.modg .sch[disabled]{opacity:.55;cursor:default}.modf{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+@media (max-width:760px){.modw{grid-template-columns:1fr}.modt{max-height:260px}.modg{grid-template-columns:1fr}.modgb{justify-content:flex-start}}

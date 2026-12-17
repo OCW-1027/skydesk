@@ -410,6 +410,7 @@ const AUTH={ok:false,test:false};   // 로그인 상태(화면 안에서만 유�
 // 모든 권한 해제: 계정이 없으면 기본으로 켜짐(시연 · 혼자 쓰기), 계정이 생기면 관리자가 직접 켠 경우(1)만
 const openAll=()=>!!DB.ui&&(DB.ui.openAll===1||(DB.ui.openAll!==0&&!(DB.adm&&DB.adm.on&&Object.values(DB.adm.users||{}).some(x=>!x.del))));
 function canPage(k){if(typeof window!=='undefined'&&window.SD_APP==='g')return ['msg','wk','og'].includes(k);   // 3.87.0 D6 4-2: Garrula 단독 앱 — 메신저 · 결재 · 조직도만
+  {const M=typeof window!=='undefined'&&window.__gsrv&&Array.isArray(window.__mods)?window.__mods:null;if(M&&!['todo','msg','my','adm','acl','fm'].includes(k)){const pk={sup:'mkt',srp:'stn',skp:'stn',rtk:'stn',itg:'cfg',gw:'wk'}[k]||k;if(!M.includes(pk))return false;}}   // 3.89.0 D5 부서별 메뉴(서버 acl/me의 mods — 관리자는 null)
   if(k==='msg'&&DB.cfg&&DB.cfg.msgHide)return false;
   if(k==='pay')return typeof window!=='undefined'&&!!window.__gsrv&&((typeof GS!=='undefined'&&GS.me&&GS.me.mk)||(window.__payLv||0)>=2||(window.__attLv||0)>=4);   // 3.46.2 급여 작업 · 근태 마감
   if(k==='hrm')return typeof window!=='undefined'&&!!window.__gsrv&&((typeof GS!=='undefined'&&GS.me&&GS.me.mk)||(window.__hrLv||0)>=2);   // 3.46.1 인사 관리: 인사 권한 2(조회) 이상

@@ -1858,9 +1858,28 @@ async function aclMaker(R, x) {   // 메이커 지정 · 해제 — 메이커만
   else { const r = await db.prepare(`UPDATE users SET mk=0, u=? WHERE id=? AND (SELECT COUNT(*) FROM users m WHERE m.mk=1 AND m.del=0) > 1`).bind(now(), x.id).run(); if (!r.meta || !r.meta.changes) return E('마지막 메이커는 풀 수 없습니다.'); await bump(db).run(); }
   await audit(R, 'acl_maker', `${x.lid} ${on ? 'on' : 'off'}`); return J({ ok: true });
 }
+/* 3.89.0 D5 메뉴 단위 권한(부서별 메뉴): settings 'mods' = { v: 1, all: [키] | null, hq: { 본부: [키] }, dept: { 부서: [키] } }. 적용 순서 부서 → 본부 → 전체 → 제한 없음. 관리자 · 메이커는 항상 전부.
+   홈 · Garrula · 내 정보는 항상 보임(키 목록에 없음). 지점 보고 · 성과 · 정기 업무는 지점 현황, 공급 동향은 시장 분석, 연계 현황은 설정을 따름(화면에서) */
+const MOD_KEYS = ['dash', 'sis', 'entry', 'fare', 'gpl', 'net', 'slot', 'mkt', 'chart', 'live', 'crw', 'stn', 'sft', 'kpi', 'bud', 'sched', 'fleet', 'cfg', 'wk', 'rq', 'gd', 'bd', 'sv', 'ct', 'rs', 'og', 'att', 'trn', 'cert', 'hrm', 'pay'];
+async function modsCfg(db) { const r = await db.prepare(`SELECT v FROM settings WHERE k='mods'`).first(); const o = jp(r && r.v, null); return o && typeof o === 'object' ? { v: 1, all: Array.isArray(o.all) ? o.all : null, hq: o.hq && typeof o.hq === 'object' ? o.hq : {}, dept: o.dept && typeof o.dept === 'object' ? o.dept : {} } : { v: 1, all: null, hq: {}, dept: {} }; }
+function modsPick(C, u) { if (!u || u.role === 'A' || u.mk) return null; const d = u.dept && Array.isArray(C.dept[u.dept]) ? C.dept[u.dept] : null, h = u.hq && Array.isArray(C.hq[u.hq]) ? C.hq[u.hq] : null; const L = d || h || C.all; return Array.isArray(L) ? L.filter(k => MOD_KEYS.includes(k)) : null; }
 async function aclApi(R) {
   const p = R.path, m = R.m, db = R.db, u = R.me, adm = u.role === 'A' || !!u.mk;
-  if (p[1] === 'me' && m === 'GET') { const o = {}; for (const sys of ACL_SYS) { const t = aclTop(await aclOf(db, u, sys)); if (t.lvl) o[sys] = { lvl: t.lvl, scope: t.scope }; } const ej = await db.prepare(`SELECT job FROM hr_emp WHERE uid=?`).bind(u.id).first(); return J({ ok: true, fm: u.role === 'A' || (u.role !== 'V' && await gwFmAdm(db, u.id)) ? 1 : 0, mk: u.mk ? 1 : 0, acl: o, job: ej ? ej.job || '' : '' }); }   // 3.47.0: 직군(승무원 스케줄 탭 표시용)
+  if (p[1] === 'mods') {   // 3.89.0 부서별 메뉴 — 관리자 · 메이커
+    if (!adm) return NF();
+    if (m === 'GET') return J({ ok: true, mods: await modsCfg(db), keys: MOD_KEYS });
+    if (m !== 'POST') return NF();
+    const b = R.body || {}, keep = L => Array.isArray(L) ? [...new Set(L.filter(k => MOD_KEYS.includes(k)))] : null;
+    const D = ((await db.prepare(`SELECT nm, hq FROM depts WHERE del=0`).all()).results || []), dn = new Set(D.map(x => x.nm)), hn = new Set(D.map(x => x.hq).filter(Boolean));
+    const o = { v: 1, all: keep(b.all), hq: {}, dept: {} };
+    for (const [k, v] of Object.entries(b.hq && typeof b.hq === 'object' ? b.hq : {})) { const L = keep(v); if (L && hn.has(k)) o.hq[k] = L; }
+    for (const [k, v] of Object.entries(b.dept && typeof b.dept === 'object' ? b.dept : {})) { const L = keep(v); if (L && dn.has(k)) o.dept[k] = L; }
+    const js = JSON.stringify(o); if (js.length > 60000) return E('설정이 너무 깁니다.');
+    await db.batch([db.prepare(`INSERT INTO settings(k, v, u) VALUES('mods', ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, u=excluded.u`).bind(js, now()), bump(db)]);
+    await audit(R, 'mods_set', `전체 ${o.all ? o.all.length : '-'} · 본부 ${Object.keys(o.hq).length} · 부서 ${Object.keys(o.dept).length}`);
+    return J({ ok: true, mods: o });
+  }
+  if (p[1] === 'me' && m === 'GET') { const o = {}; for (const sys of ACL_SYS) { const t = aclTop(await aclOf(db, u, sys)); if (t.lvl) o[sys] = { lvl: t.lvl, scope: t.scope }; } const ej = await db.prepare(`SELECT job FROM hr_emp WHERE uid=?`).bind(u.id).first(); return J({ ok: true, mods: modsPick(await modsCfg(db), u), fm: u.role === 'A' || (u.role !== 'V' && await gwFmAdm(db, u.id)) ? 1 : 0, mk: u.mk ? 1 : 0, acl: o, job: ej ? ej.job || '' : '' }); }   // 3.47.0: 직군(승무원 스케줄 탭 표시용)
   const owner = !!u.mk || aclAll(await aclOf(db, u, 'pay'), 4);   // 급여 담당 책임자(또는 메이커)
   if (!adm && !owner) return NF();
   if (!p[1] && m === 'GET') {   // 권한 표 + 기다리는 요청. 관리자가 아닌 급여 담당 책임자에게는 급여 줄만

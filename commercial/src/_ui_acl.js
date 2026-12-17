@@ -21,8 +21,8 @@ function acEff(u,sys){const R=[],heads=(GS.depts||[]).filter(d=>d.head===u.id);i
 async function acOpen(){const s=$('acSide');if(!s)return;if(!GS.on||!window.__gadm){s.hidden=true;$('acMain').innerHTML=`<div class="gwempty"><p>관리자만 사용할 수 있습니다.</p></div>`;return;}s.hidden=false;
   const r=await gApi('GET','acl');if(!r.ok){$('acMain').innerHTML=`<div class="gwempty"><p>${esc(r.err||'권한 정보를 불러오지 못했습니다.')}</p></div>`;return;}AC.rows=r.rows||[];AC.req=r.req||[];AC.can=r.can||{};acSide();acDraw();}
 function acSide(){$('acSide').innerHTML=`<nav class="gwnav"><h4>시스템별</h4>${AC_SYS.map(k=>{const n=(AC.rows||[]).filter(r=>r.sys===k).length;return `<button data-ac="sys" data-v="${k}" aria-current="${AC.view==='sys'&&AC.sys===k}">${gwIc(k==='pay'?'check':k==='gw'?'inbox':'book')}<span>${AC_NM[k]}</span>${n?`<small class="gdk">${n}</small>`:''}</button>`;}).join('')}
-  <h4>직원별 조회</h4><button data-ac="view" data-v="user" aria-current="${AC.view==='user'}">${gwIc('eye')}<span>직원별 권한 현황</span></button><h4>기록</h4><button data-ac="view" data-v="aud" aria-current="${AC.view==='aud'}">${gwIc('clock')}<span>업무 감사 기록</span></button>${AC.req.length?`<button data-ac="view" data-v="req" aria-current="${AC.view==='req'}">${gwIc('clock')}<span>급여 권한 승인 대기</span><b class="gwcnt">${AC.req.length}</b></button>`:''}</nav>`;}
-function acDraw(){const el=$('acMain');if(!el)return;if(AC.view==='aud')return acAudDraw();if(AC.view==='user')return acUserDraw();if(AC.view==='req')return acReqDraw();
+  <h4>화면</h4><button data-ac="view" data-v="mods" aria-current="${AC.view==='mods'}">${gwIc('eye')}<span>부서별 메뉴</span></button><h4>직원별 조회</h4><button data-ac="view" data-v="user" aria-current="${AC.view==='user'}">${gwIc('eye')}<span>직원별 권한 현황</span></button><h4>기록</h4><button data-ac="view" data-v="aud" aria-current="${AC.view==='aud'}">${gwIc('clock')}<span>업무 감사 기록</span></button>${AC.req.length?`<button data-ac="view" data-v="req" aria-current="${AC.view==='req'}">${gwIc('clock')}<span>급여 권한 승인 대기</span><b class="gwcnt">${AC.req.length}</b></button>`:''}</nav>`;}
+function acDraw(){const el=$('acMain');if(!el)return;if(AC.view==='mods')return acModsDraw();if(AC.view==='aud')return acAudDraw();if(AC.view==='user')return acUserDraw();if(AC.view==='req')return acReqDraw();
   const sys=AC.sys,rows=(AC.rows||[]).filter(r=>r.sys===sys),base=rows.find(r=>r.wk==='a'),add=rows.filter(r=>r.wk!=='a').sort((a,b)=>'hdu'.indexOf(a.wk)-'hdu'.indexOf(b.wk)||String(acWho(a)).localeCompare(acWho(b),'ko')),pay=sys==='pay';
   $('acTtl').textContent=`권한 관리 — ${AC_NM[sys]}`;$('acBar').innerHTML=AC.can.grant?`${pay?'':`<button class="btn" data-ac="add" data-v="h">본부 추가</button><button class="btn" data-ac="add" data-v="d">부서 추가</button>`}<button class="btn pri" data-ac="add" data-v="u">개인 추가</button>`:'';
   const bl=base?base.lvl:0,bs=base?base.scope:'all';
@@ -138,3 +138,34 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-aud]');if(
   if(k==='csv'){audCsv();return;}});   /* W539-04: CSV는 마지막으로 조회한 조건 그대로(입력만 하고 조회하지 않은 값은 쓰지 않음) */
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='audQ'){const b=document.querySelector('[data-aud="go"]');if(b)b.click();}});
 window.__aud={AUD,audNm};   // 시험용
+/* ── 3.89.0 D5 부서별 메뉴(메뉴 단위 권한) — 권한 관리 → 화면 → 부서별 메뉴. 회사 전체 기본값 · 본부 · 부서마다 보이는 메뉴를 고름(부서 → 본부 → 전체 순서). 홈 · Garrula · 내 정보는 항상, 관리자 · 메이커는 전부 ── */
+const MOD={c:null,keys:null,t:'all',busy:0,msg:'',dirty:0};
+async function acModsLoad(){const r=await gApi('GET','acl/mods');if(!r.ok){MOD.msg=r.err||'설정을 불러오지 못했습니다.';return;}MOD.c=r.mods;MOD.keys=r.keys;MOD.dirty=0;}
+const modNm=k=>{const b=document.querySelector(`#tabs [data-tab="${k}"]`);return b?(b.childNodes[0]&&b.childNodes[0].nodeType===3?b.childNodes[0].textContent:b.textContent).trim():k;};
+const modGn=g=>{const b=document.querySelector(`#grps [data-g="${g}"]`);return b?b.textContent.trim():g;};
+function modList(t){const C=MOD.c;if(!C)return null;if(t==='all')return C.all;const [w,n]=[t.slice(0,2),t.slice(2)];return w==='h:'?(C.hq[n]||null):(C.dept[n]||null);}
+function modEff(dept,hq){const C=MOD.c;if(!C)return null;return (dept&&C.dept[dept])||(hq&&C.hq[hq])||C.all||null;}
+function modSet(t,L){const C=MOD.c;if(t==='all')C.all=L;else if(t.startsWith('h:')){if(L)C.hq[t.slice(2)]=L;else delete C.hq[t.slice(2)];}else{if(L)C.dept[t.slice(2)]=L;else delete C.dept[t.slice(2)];}MOD.dirty=1;}
+async function acModsDraw(){const el=$('acMain');if(!el)return;$('acTtl').textContent='권한 관리 — 부서별 메뉴';$('acBar').innerHTML='';if(!MOD.c&&!MOD.busy){MOD.busy=1;el.innerHTML='<p class="msg">불러오는 중…</p>';await acModsLoad();MOD.busy=0;}
+  if(!MOD.c){el.innerHTML=`<p class="msg ngc">${esc(MOD.msg||'설정을 불러오지 못했습니다.')}</p>`;return;}
+  const D=(GS.depts||[]).filter(d=>!d.del),H=[...new Set(D.map(d=>d.hq).filter(Boolean))],t=MOD.t,L=modList(t),tn=t==='all'?'회사 전체 기본값':t.slice(2);
+  const st=(tt)=>{const x=modList(tt);return x?`<small class="okc">${x.length}개</small>`:'<small class="msg">위 단계 따름</small>';};
+  const tgt=`<div class="modt"><button class="${t==='all'?'on':''}" data-mod="t" data-v="all"><b>회사 전체 기본값</b> ${MOD.c.all?`<small class="okc">${MOD.c.all.length}개</small>`:'<small class="msg">제한 없음</small>'}</button>${H.map(h=>`<button class="${t==='h:'+h?'on':''}" data-mod="t" data-v="h:${esc(h)}"><b>${esc(h)}</b> ${st('h:'+h)}</button>${D.filter(d=>d.hq===h&&d.nm!==h).map(d=>`<button class="sub ${t==='d:'+d.nm?'on':''}" data-mod="t" data-v="d:${esc(d.nm)}">${esc(d.nm)} ${st('d:'+d.nm)}</button>`).join('')}`).join('')}${D.filter(d=>!d.hq).map(d=>`<button class="${t==='d:'+d.nm?'on':''}" data-mod="t" data-v="d:${esc(d.nm)}">${esc(d.nm)} ${st('d:'+d.nm)}</button>`).join('')}</div>`;
+  const grp=Object.keys(GRP).filter(g=>!['home','msg'].includes(g)).map(g=>[g,GRP[g].filter(k=>MOD.keys.includes(k))]).filter(x=>x[1].length);
+  const eff=t==='all'?L:t.startsWith('h:')?(L||MOD.c.all):(L||modEff('',(D.find(d=>d.nm===t.slice(2))||{}).hq)),inh=!L;
+  const ppl=t==='all'?(GS.users||[]).filter(x=>!x.bot&&!x.del).length:(GS.users||[]).filter(x=>!x.bot&&!x.del&&(t.startsWith('h:')?x.hq===t.slice(2):x.dept===t.slice(2))).length;
+  el.innerHTML=`<p class="msg">본부 · 부서마다 위쪽 메뉴에 보이는 화면을 고릅니다. 부서 설정 → 본부 설정 → 회사 전체 기본값 순서로 적용됩니다. 홈 · Garrula(메신저 · 결재 알림) · 내 정보는 항상 보입니다. 관리자 · 메이커 계정은 모든 메뉴가 보입니다. 메뉴를 숨겨도 결재 요청 · 알림 카드는 그대로 받고, 계정별 「사용 화면」 제한도 함께 적용됩니다(둘 다 허용한 메뉴만 보임). 바꾼 설정은 각 사람 화면에 2분 안에 반영됩니다.</p>
+  <div class="modw">${tgt}<div class="modb">
+   <div class="modh"><h4>${esc(tn)}</h4><span class="msg">사람 ${ppl}명</span>${t==='all'?`<label class="chk"><input type="checkbox" data-mod="lim"${L?' checked':''}> 회사 전체에 기본 메뉴 정하기</label>`:`<label class="chk"><input type="checkbox" data-mod="own"${L?' checked':''}> 이 ${t.startsWith('h:')?'본부':'부서'}만 따로 정하기</label>`}</div>
+   ${inh?`<p class="msg">${t==='all'?'회사 전체 기본값이 없어 따로 정하지 않은 부서는 모든 메뉴가 보입니다.':`지금은 ${t.startsWith('d:')?'본부 설정 또는 ':''}회사 전체 기본값을 따릅니다 — ${eff?`${eff.length}개 메뉴`:'모든 메뉴'}.`}</p>`:''}
+   ${grp.map(([g,ks])=>`<div class="modg"><b>${esc(modGn(g))}</b><div>${ks.map(k=>{const on=eff?eff.includes(k):true;return `<button class="sch${on?' on':''}" data-mod="k" data-v="${k}"${inh?' disabled':''} aria-pressed="${on}">${esc(modNm(k))}</button>`;}).join('')}</div>${inh?'':`<span class="modgb"><button class="btn sm" data-mod="ga" data-v="${g}">모두</button><button class="btn sm" data-mod="gn" data-v="${g}">없음</button></span>`}</div>`).join('')}
+   <div class="modf"><button class="btn pri" data-mod="save"${MOD.dirty?'':' disabled'}>저장</button><button class="btn" data-mod="undo"${MOD.dirty?'':' disabled'}>되돌리기</button>${MOD.msg?`<span class="msg">${esc(MOD.msg)}</span>`:''}</div>
+  </div></div>`;}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-mod]');if(!b||!$('pAcl')||$('pAcl').hidden||b.tagName==='INPUT')return;const k=b.dataset.mod,t=MOD.t;MOD.msg='';
+  if(k==='t'){MOD.t=b.dataset.v;return acModsDraw();}
+  if(k==='k'){const cur=modList(t);if(!cur)return;const v=b.dataset.v,L=cur.includes(v)?cur.filter(x=>x!==v):cur.concat(v);modSet(t,L);return acModsDraw();}
+  if(k==='ga'||k==='gn'){const cur=modList(t);if(!cur)return;const ks=GRP[b.dataset.v].filter(x=>MOD.keys.includes(x)),L=k==='ga'?[...new Set(cur.concat(ks))]:cur.filter(x=>!ks.includes(x));modSet(t,L);return acModsDraw();}
+  if(k==='undo'){await acModsLoad();return acModsDraw();}
+  if(k==='save'){b.disabled=true;const r=await gApi('POST','acl/mods',MOD.c);if(r.ok){MOD.c=r.mods;MOD.dirty=0;MOD.msg='저장했습니다. 각 사람 화면에 2분 안에 반영됩니다.';GS.aclT=0;}else MOD.msg=r.err||'저장하지 못했습니다.';return acModsDraw();}});
+document.addEventListener('change',e=>{const c=e.target;if(!c.dataset||!c.dataset.mod||!$('pAcl')||$('pAcl').hidden)return;const t=MOD.t;
+  if(c.dataset.mod==='lim'||c.dataset.mod==='own'){if(c.checked){const base=t==='all'?null:t.startsWith('h:')?MOD.c.all:modEff('',(GS.depts||[]).find(d=>d.nm===t.slice(2))?.hq);modSet(t,(base||MOD.keys).slice());}else modSet(t,null);acModsDraw();}});
