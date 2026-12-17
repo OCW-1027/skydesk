@@ -265,20 +265,21 @@ function sisRepCsv(){const F=SIS.f,R=sisRepDef(),P=sisPivot(F,R);if(P.err)return
 function sisRepPrint(){const o=$('sisRepOut');if(!o)return;const w=window.open('','_blank');if(!w)return noticeMsg('새 창을 열 수 없습니다(팝업 차단을 풀어 주세요).',1);
   w.document.write(`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>${esc((SIS.rep&&SIS.rep.ttl)||'영업 실적 보고서')}</title><style>body{font-family:'IBM Plex Sans KR',sans-serif;margin:24px;color:#0f172a}h4{margin:0 0 10px;font-size:18px}h4 small{display:block;font-size:12px;color:#64748b;font-weight:400;margin-top:4px}table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid #cbd5e1;padding:4px 6px;text-align:right}th{background:#f1f5f9;text-align:center}td:first-child{text-align:left}svg{max-width:100%;height:auto}.gr{stroke:#e2e8f0}.ax{stroke:#94a3b8}.yl,.xl{font-size:10px;fill:#64748b}.yl{text-anchor:end}.xl{text-anchor:middle}.hit{fill:transparent}.sleg span{margin-right:12px;font-size:11px}.sdot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}p.f{font-size:10px;color:#64748b;margin-top:14px}</style></head><body>${o.innerHTML}<p class="f">SkyDesk Works · 영업 실적 분석 · 시연용 가상 실적 · ${new Date().toLocaleString()}</p></body></html>`);w.document.close();setTimeout(()=>{try{w.print();}catch(e){}},400);}
 /* 원자료: 영업정보시스템 추출과 같은 칸(소노선 · 운항년월 · 편 · 직간 · 채널 · 판매지역 · 지점 · 편수 · 공급석 · 매출 · 탑승객 · 편당 · A/R) */
-const SISRAWH=['소노선','운항년도','운항월','운항편','직판/간판','지역채널','판매채널그룹','판매채널','판매지역그룹','판매지역','판매국가','지점','운항편수','공급석','총매출','여객매출','여객매출(Fare)','여객매출(YQ)','탑승객','편당매출','편당매출(Fare)','편당매출(YQ)','A/R','A/R (Fare)','A/R (YQ)'];
+const SISRAWH=['소노선','운항년도','운항월','운항편','직판/간판','지역채널','판매채널그룹','판매채널','여행사','대리점번호','판매지역그룹','판매지역','판매국가','지점','운항편수','공급석','총매출','여객매출','여객매출(Fare)','여객매출(YQ)','탑승객','편당매출','편당매출(Fare)','편당매출(YQ)','A/R','A/R (Fare)','A/R (YQ)'];
 function sisRawRows(F,lim){const D=SIS.d,out=[],ok=D.S.map(x=>sisSegOk(x,F)),FL={};
   for(let i=D.FI[F.from];i<D.FI[F.to+1];i++){const s=D.F.s[i];if(!ok[s])continue;const k=s+'|'+D.F.m[i];(FL[k]=FL[k]||[]).push(i);}
   const tot={};for(const k in FL)tot[k]=FL[k].reduce((a,i)=>a+D.F.pax[i],0)||1;
   for(let i=D.CI[F.from];i<D.CI[F.to+1]&&out.length<lim;i++){const s=D.C.s[i],m=D.C.m[i],ci=D.C.c[i];if(!ok[s]||!sisChOk(ci,F))continue;const k=s+'|'+m,L=FL[k];if(!L)continue;const x=D.S[s],c=SIS_CH[ci],fo=ci>=13;
     const reg=fo?x.reg:'한국',cty=fo?x.ctyN:'한국',br=fo?(sisGeo(x.fe).nm||x.ctyN)+'지점':c[3].startsWith('Meta')||['IBE','모바일(앱)','모바일(웹)'].includes(c[3])?'직판파트':c[3]==='콜센터'?'고객센터':(SIS_BR[x.o]||SIS_BR[x.d]||'서울')+(c[3]==='공항'?'공항':'지점');
-    for(const j of L){const sh=D.F.pax[j]/tot[k],p=Math.round(D.C.pax[i]*sh);if(p<=0)continue;const fa=Math.round(D.C.fare[i]*sh),yq=Math.round(D.C.yq[i]*sh),ops=D.F.ops[j];
-      out.push([x.k,sisYr(m),pad(sisMo(m)),D.F.fn[j],c[0],c[1],c[2],c[3],fo?'해외':'한국',reg,cty,br,ops,D.F.seat[j],fa+yq,fa+yq,fa,yq,p,Math.round((fa+yq)/ops),Math.round(fa/ops),Math.round(yq/ops),Math.round((fa+yq)/p),Math.round(fa/p),Math.round(yq/p)]);if(out.length>=lim)break;}}
+    const AW=c[0]==='간판'?Object.entries(sisAgW(ci,s,sisYr(m))):[[null,1]];   // 3.100.0 간판은 여행사로 나눔
+    for(const j of L)for(const [ag,w] of AW){if(sisAgOn(F)&&String(ag)!==String(F.ag))continue;const sh=D.F.pax[j]/tot[k]*w,p=Math.round(D.C.pax[i]*sh);if(p<=0)continue;const fa=Math.round(D.C.fare[i]*sh),yq=Math.round(D.C.yq[i]*sh),ops=D.F.ops[j];
+      out.push([x.k,sisYr(m),pad(sisMo(m)),D.F.fn[j],c[0],c[1],c[2],c[3],ag==null?'':SIS_AG[ag][0],ag==null?'':sisAgNo(+ag),fo?'해외':'한국',reg,cty,br,ops,D.F.seat[j],fa+yq,fa+yq,fa,yq,p,Math.round((fa+yq)/ops),Math.round(fa/ops),Math.round(yq/ops),Math.round((fa+yq)/p),Math.round(fa/p),Math.round(yq/p)]);if(out.length>=lim)return out;}}
   return out;}
 function sisRaw(){const F=SIS.f,v=$('sisV'),R=sisRawRows(F,SIS.rawN);
   v.innerHTML=`<div class="scard"><h4>원자료 — 영업정보시스템 추출 형식 <small>${sisPerTxt(F)} · ${R.length>=SIS.rawN?`앞 ${SIS.rawN.toLocaleString()}줄`:R.length.toLocaleString()+'줄'}</small></h4>
-  <p class="msg">한 줄 = 소노선 · 운항월 · 편 · 판매채널 · 판매지역. 운항편수 · 공급석은 그 편의 값(판매 줄마다 같은 값이 반복 — 추출 자료와 같음). 합계를 낼 때는 탑승객 · 매출만 더해 주세요.</p>
+  <p class="msg">한 줄 = 소노선 · 운항월 · 편 · 판매채널 · 여행사(간판) · 판매지역. 운항편수 · 공급석은 그 편의 값(판매 줄마다 같은 값이 반복 — 추출 자료와 같음). 합계를 낼 때는 탑승객 · 매출만 더해 주세요.</p>
   <div class="sfr"><button class="btn" data-sraw="csv">CSV 내려받기(지금 조건 전체, 최대 20만 줄)</button>${R.length>=SIS.rawN?'<button class="btn" data-sraw="more">더 보기</button>':''}</div>
-  <div class="stw sraw"><table class="stbl"><thead><tr>${SISRAWH.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${R.map(r=>`<tr>${r.map((x,j)=>`<td${j<12?' class="nm"':''}>${typeof x==='number'&&j>=12?x.toLocaleString():esc(String(x))}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;}
+  <div class="stw sraw"><table class="stbl"><thead><tr>${SISRAWH.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${R.map(r=>`<tr>${r.map((x,j)=>`<td${j<14?' class="nm"':''}>${typeof x==='number'&&j>=14?x.toLocaleString():esc(String(x))}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;}
 /* 단추 */
 document.addEventListener('click',e=>{const b=e.target.closest('#pSis button');if(!b)return;const F=SIS.f,d=b.dataset;if(!F)return;
   if(d.sv){SIS.v=d.sv;SIS.rawN=300;return sisRender();}

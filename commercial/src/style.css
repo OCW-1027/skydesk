@@ -3268,3 +3268,8 @@ button:not(:disabled),[role=button],[role=tab],[role=link],a[href],summary,selec
 #srpMon{margin-left:6px}
 @media(max-width:820px){.srg2{grid-template-columns:minmax(0,1fr)}.srep2{padding:14px 12px}.srh{flex-direction:column}.srmeta{text-align:left}.srep2 .srt{display:block;overflow-x:auto}}
 @media print{.srep2{border:0;padding:0}.srep2 section{break-inside:avoid}}
+
+/* 3.100.0 보고서 5종 · 4분면 · 공유 */
+.srsvg .srq1{fill:#f0fdf4}.srsvg .srq3{fill:#fef2f2}.srsvg .srql{font-size:10px;fill:#64748b}.srsvg .srqu{fill:#22a447;fill-opacity:.55;stroke:#15803d}.srsvg .srqd{fill:#dc2626;fill-opacity:.5;stroke:#b91c1c}
+.srt tr.srtot td{font-weight:700;border-top:1px solid #0f172a}
+.srshare textarea{width:100%;box-sizing:border-box;font:inherit;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;margin:6px 0}.srshare .lb{margin:10px 0 4px;font-weight:600}

@@ -340,4 +340,5 @@ function msgWire(){const pg=$('pgMsg');if(!pg)return;
 /* 3.82.0 B9: 알림 카드의 계약 · 자원 예약 열기 — 그 화면으로 가서 해당 건을 엶(권한 없거나 지워졌으면 그 화면이 안내) */
 function msgOpenTo(pg,id){if(window.SD_APP){try{window.open('/?op='+encodeURIComponent(pg)+'&id='+encodeURIComponent(id),'_blank','noopener');}catch(_){}return;}   // 3.87.0: 단독 앱 → SkyDesk 화면에서 열기
   if(pg==='ct'){if(typeof canPage==='function'&&!canPage('ct')){noticeMsg('계약 화면을 쓸 수 없는 계정입니다.',1);return;}go('ct');setTimeout(()=>{try{ctDoc(id);}catch(_){}},350);return;}
+  if(pg==='sis'){if(typeof canPage==='function'&&!canPage('sis')){noticeMsg('영업 실적 분석 화면을 쓸 수 없는 계정입니다.',1);return;}srpOpenLink(id);return;}   // 3.100.0 공유한 영업 보고서 링크
   if(pg==='rs'){if(typeof canPage==='function'&&!canPage('rs')){noticeMsg('자원 예약 화면을 쓸 수 없는 계정입니다.',1);return;}go('rs');setTimeout(()=>{try{rsBk(id);}catch(_){}},350);}}

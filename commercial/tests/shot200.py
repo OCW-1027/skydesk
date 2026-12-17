@@ -59,12 +59,12 @@ async def main():
                     await A.click('#pSis [data-srk="pax"]')
                     await A.click('#pSis [data-sper="l3m"]');await A.click('#pSis [data-sv="raw"]');await A.wait_for_timeout(400)
                     rw=await A.evaluate("({h:[...document.querySelectorAll('#sisV thead th')].map(x=>x.innerText),n:document.querySelectorAll('#sisV tbody tr').length,r:document.querySelector('#sisV tbody tr').innerText})")
-                    chk(rw['h'][:4]==['소노선','운항년도','운항월','운항편'] and len(rw['h'])==25 and rw['n']==300,'원자료: 추출 자료와 같은 25칸 · 300줄',rw)
+                    chk(rw['h'][:4]==['소노선','운항년도','운항월','운항편'] and len(rw['h'])==27 and rw['n']==300,'원자료: 추출 자료 25칸 + 여행사 · 대리점 번호 · 300줄',rw)
                     async with A.expect_download() as dl:await A.click('#pSis [data-sraw="csv"]')
                     d=await dl.value;L=open(await d.path(),encoding='utf-8-sig').read().splitlines();chk(len(L)>3000 and L[0].startswith('소노선,운항년도'),'원자료 CSV(최근 3개월 전체)',len(L))
                     # 원자료 합계 = 요약 합계(최근 3개월)
                     import csv
-                    R=list(csv.reader(L));px=sum(int(r[18]) for r in R[1:]);await A.click('#pSis [data-sv="sum"]');await A.wait_for_timeout(300);ks=await A.inner_text('#sisV .siskp');ps=int(re.search(r'탑승객\s*([\d,]+)',ks).group(1).replace(',',''))
+                    R=list(csv.reader(L));ci=R[0].index('탑승객');px=sum(int(r[ci]) for r in R[1:]);await A.click('#pSis [data-sv="sum"]');await A.wait_for_timeout(300);ks=await A.inner_text('#sisV .siskp');ps=int(re.search(r'탑승객\s*([\d,]+)',ks).group(1).replace(',',''))
                     chk(abs(px-ps)/ps<0.01,'원자료 탑승객 합계 ≈ 요약 탑승객(1% 안)',[px,ps])
                     # 같은 원본이면 같은 숫자
                     await A.reload();await A.wait_for_function("document.getElementById('login').hidden",timeout=120000);await A.click('#grps [data-g="sal"]');await A.locator('#tabSis').dispatch_event('click');await A.wait_for_selector('#sisV .siskp',timeout=60000)

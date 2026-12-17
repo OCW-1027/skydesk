@@ -70,7 +70,7 @@ function srpTrendSvg(R){const rv=x=>x?x.fare+x.yq:0,T=R.tr,W=720,H=250,L=8,Rm=8,
   s+=`<line x1="${L}" x2="${W-Rm}" y1="${y0+gap+dh/2}" y2="${y0+gap+dh/2}" class="srax"/><text x="${L}" y="14" class="srlg">여객매출(억원) · ${srpMk2('ac')} AC ${srpMk2('py')} PY ${srpMk2('pl')} PL · 아래 ΔPY%</text></svg>`;return s;}
 const srpMk2=t=>t==='ac'?'■':t==='py'?'■':'—';
 /* 매출 차이 다리(워터폴) */
-function srpBridgeSvg(B){if(!B)return '<p class="msg">전년 자료가 없어 차이 다리를 그릴 수 없습니다.</p>';const st=[['PY 전년',B.py,'t'],['물량',B.vol,'d'],['운임',B.price,'d'],['지역 구성',B.mix,'d'],['AC 실적',B.ac,'t']],W=720,H=250,L=8,top=26,ih=170,bw=(W-L*2)/st.length;
+function srpBridgeSvg(B){if(!B)return '<p class="msg">전년 자료가 없어 차이 다리를 그릴 수 없습니다.</p>';const st=[['PY 전년',B.py,'t'],['물량',B.vol,'d'],['운임',B.price,'d'],['지역 구성',B.mix,'d'],['AC 실적',B.ac,'t']],W=720,H=250,L=8,top=46,ih=158,bw=(W-L*2)/st.length;
   let run=0;const pts=st.map(([n,v,t])=>{if(t==='t'){run=v;return {n,v,t,a:v,b:v};}const a=run;run+=v;return {n,v,t,a,b:run};});
   const hi=Math.max(...pts.map(p=>Math.max(p.a,p.b))),lo=Math.min(...pts.map(p=>Math.min(p.a,p.b))),span=Math.max(hi-lo,hi*.02),base=lo-span*1.2,sc=v=>top+ih-(v-base)/(hi-base||1)*ih,yB=top+ih;   /* 차이가 잘 보이게 아래를 잘라 냄(축 끊김 표시) */
   let s=`<svg class="srsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="여객매출 차이 다리: 전년에서 물량 · 운임 · 지역 구성 효과를 거쳐 실적">`;
@@ -90,7 +90,7 @@ function srpRtTbl(R){const rv=x=>x?x.fare+x.yq:0,L=Object.keys(R.rt).filter(k=>R
 function srpAgTbl(R){const rv=x=>x?x.fare+x.yq:0,tA=Object.values(R.agA).reduce((s,x)=>s+rv(x),0)||1,K=Object.keys(R.agA).sort((x,y)=>rv(R.agA[y])-rv(R.agA[x])).slice(0,8);
   return `<table class="srt"><thead><tr><th class="l">여행사(가상)</th><th>유형</th><th>${srpMk('ac')}AC<small>억원</small></th><th>점유율</th><th>ΔPY</th></tr></thead><tbody>${K.map(j=>`<tr><td class="l">${esc(SIS_AG[j][0])}</td><td>${SIS_AGT[SIS_AG[j][1]]}</td><td class="ac">${srpF('rev',rv(R.agA[j]))}</td><td>${(rv(R.agA[j])/tA*100).toFixed(1)}%</td>${srpDbar(srpPct(rv(R.agA[j]),rv(R.agP[j])),30)}</tr>`).join('')}</tbody></table>`;}
 /* 보고서 전체(화면 · 인쇄 같은 HTML) */
-function srpHtml(R){const st=srpStory(R),F=SIS.f,sc=[F.reg,F.haul].filter(Boolean).join(' · ')||'전체 노선',note=((DB.sisNote||{})[sisYm(R.m)]||'').trim(),today=new Date().toISOString().slice(0,10);
+function srpHtml(R){const st=srpStory(R),F=SIS.f,sc=[F.reg,F.haul].filter(Boolean).join(' · ')||'전체 노선',note=((DB.sisNote||{})[srpNk()]||'').trim(),today=new Date().toISOString().slice(0,10);
   return `<article class="srep2" id="srpDoc">
   <header class="srh"><div><h3>월간 영업 실적 보고</h3><p>${srpYm(R.m)} · 범위 ${esc(sc)} · 운항월 기준 · 비교 전년(PY) · 계획(PL)</p></div><p class="srmeta">만든 날 ${today}<br>시연용 가상 자료</p></header>
   <section class="srmsg"><h4>${esc(st.head)}</h4>${st.sub.map(x=>`<p>${esc(x)}</p>`).join('')}</section>
@@ -100,21 +100,142 @@ function srpHtml(R){const st=srpStory(R),F=SIS.f,sc=[F.reg,F.haul].filter(Boolea
   <section><h5>노선 — 전년 대비 매출 변화</h5>${srpRtTbl(R)}</section>
   <div class="srg2"><section><h5>판매 — 여행사 상위 8(간판)</h5>${srpAgTbl(R)}</section><section><h5>해설</h5><div class="srcom">${st.com.map(x=>`<p>${esc(x)}</p>`).join('')}${note?`<p class="srnote"><b>담당자 해설</b> ${esc(note).replace(/\n/g,'<br>')}</p>`:''}</div></section></div>
   <footer class="srf">표기: ${srpMk('py')}PY 전년 · ${srpMk('ac')}AC 실적 · ${srpMk('pl')}PL 계획 · 차이 막대 <span class="up">초록 좋음</span> · <span class="dn">빨강 나쁨</span>(IBCS 표기) · Yield · RASK는 여객매출(운임 + 유류할증료) 기준 · SkyDesk Works</footer></article>`;}
-function sisRpt(){const v=$('sisV');if(SRPT.m==null)SRPT.m=SIS_N-1;const m=SRPT.m,L=[];for(let k=SIS_N-1;k>=SIS_N-6;k--)L.push(k);
-  let R;try{R=srpData(m);}catch(e){v.innerHTML='<p class="msg ngc">보고서를 만들지 못했습니다: '+esc(e.message||e)+'</p>';console.error(e);return;}
-  const note=(DB.sisNote||{})[sisYm(m)]||'';
-  v.innerHTML=`<div class="scard srbar"><div class="sfr"><span class="lb">보고서</span>${sisChip('srpt','mon','월간 영업 실적 보고',true)}<span class="msg">지역 · 노선, 채널 · 여행사, 계획 대비, 연간 리뷰는 다음 판에 추가됩니다.</span></div>
-   <div class="sfr"><span class="lb">보고 월</span>${L.map(k=>sisChip('srpm',k,srpYm(k),k===m)).join('')}<input type="month" id="srpMon" min="${sisYm(12)}" max="${sisYm(SIS_N-1)}" value="${sisYm(m)}"></div>
-   <div class="sfr"><button class="btn pri" data-srpa="prn">인쇄 · PDF 저장</button><button class="btn" data-srpa="csv">핵심 지표 CSV</button><span class="msg">위 「지역 · 거리」 조건을 고르면 그 범위의 보고서가 됩니다. 달이 끝나 자료가 들어오면 그 달 보고서가 자동으로 생깁니다.</span></div></div>
-  ${srpHtml(R)}
-  <div class="scard"><h4>담당자 해설 <small>(이 달 보고서에 함께 실림 · 저장됨)</small></h4><textarea id="srpNote" rows="3" placeholder="예: 유럽 하계 증편 효과, 일본 노선은 엔화 약세로 운임 경쟁 심화 — 12월 특가로 대응 예정">${esc(note)}</textarea></div>`;}
 const SRP_CSS=`body{font-family:'IBM Plex Sans KR',sans-serif;color:#0f172a;margin:0}@page{size:A4 landscape;margin:10mm}`;
-function srpPrint(){const d=$('srpDoc');if(!d)return;const w=window.open('','_blank');if(!w)return noticeMsg('새 창을 열 수 없습니다(팝업 차단을 풀어 주세요).',1);
+function srpPrint(){const nm=(SRP_T.find(x=>x[0]===SRPT.typ)||SRP_T[0])[1],d=$('srpDoc');if(!d)return;const w=window.open('','_blank');if(!w)return noticeMsg('새 창을 열 수 없습니다(팝업 차단을 풀어 주세요).',1);
   const css=[...document.querySelectorAll('style')].map(s=>s.textContent).join('\n').split('\n').filter(l=>/\.sr|srep2|srmk|srsvg/.test(l)).join('\n');
-  w.document.write(`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>월간 영업 실적 보고 ${sisYm(SRPT.m)}</title><style>${SRP_CSS}${css}</style></head><body>${d.outerHTML}<script>setTimeout(()=>print(),300)<\/script></body></html>`);w.document.close();}
+  w.document.write(`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>${nm} ${SRPT.typ==='yr'?sisYr(SRPT.m):sisYm(SRPT.m)}</title><style>${SRP_CSS}${css}</style></head><body>${d.outerHTML}<script>setTimeout(()=>print(),300)<\/script></body></html>`);w.document.close();}
 function srpCsv(){const R=srpData(SRPT.m),rows=[];[['이번 달',R.AC,R.PY,R.PL],['올해 누계',R.YAC,R.YPY,R.YPL]].forEach(([g,a,p,l])=>SRPK.forEach(([k,n,u])=>rows.push([g,n,u,srpF(k,srpV(p,k)),srpF(k,srpV(a,k)),l?srpF(k,srpV(l,k)):''])));
   admCSV(`월간영업실적_${sisYm(SRPT.m)}.csv`,['구분','지표','단위','PY(전년)','AC(실적)','PL(계획)'],rows,true);}
-document.addEventListener('click',e=>{const b=e.target.closest('#pSis button');if(!b)return;const d=b.dataset;
-  if(d.srpm!=null){SRPT.m=+d.srpm;sisRender();}else if(d.srpa==='prn')srpPrint();else if(d.srpa==='csv')srpCsv();});
 document.addEventListener('change',e=>{if(e.target.id==='srpMon'){const x=/^(\d{4})-(\d{2})$/.exec(e.target.value||'');if(!x)return;const m=(+x[1]-SIS_Y0)*12+ +x[2]-1;if(m>=12&&m<SIS_N){SRPT.m=m;sisRender();}}});
-let srpNt=0;document.addEventListener('input',e=>{if(e.target.id!=='srpNote')return;clearTimeout(srpNt);const v=e.target.value,ym=sisYm(SRPT.m);srpNt=setTimeout(()=>{const N=DB.sisNote||(DB.sisNote={});if(v.trim())N[ym]=v;else delete N[ym];dirty();const doc=$('srpDoc');if(doc&&SIS.d){const R=srpData(SRPT.m),t=document.createElement('div');t.innerHTML=srpHtml(R);doc.replaceWith(t.firstElementChild);}},600);});
+let srpNt=0;document.addEventListener('input',e=>{if(e.target.id!=='srpNote')return;clearTimeout(srpNt);const v=e.target.value;srpNt=setTimeout(()=>{const N=DB.sisNote||(DB.sisNote={}),nk=srpNk();if(v.trim())N[nk]=v;else delete N[nk];dirty();const doc=$('srpDoc');if(doc&&SIS.d){const t=document.createElement('div');t.innerHTML=srpBody();doc.replaceWith(t.firstElementChild);}},600);});
+/* ── 3.100.0 D8 v2 3단계: 보고서 5종 · 즐겨찾기 보고서 · Garrula 공유 ── */
+const SRP_T=[['mon','월간 영업 실적 보고'],['rt','지역 · 노선 리뷰'],['ch','판매 채널 · 여행사 리뷰'],['pl','계획 대비 실적'],['yr','연간 리뷰']];
+const srpRv=x=>x?x.fare+x.yq:0,srpSc=()=>{const F=SIS.f;return [F.reg,F.haul].filter(Boolean).join(' · ')||'전체 노선';};
+const srpNk=()=>{const F=SIS.f,sc=[F.reg,F.haul].filter(Boolean).join('|');return SRPT.typ==='mon'&&!sc?sisYm(SRPT.m):[SRPT.typ,SRPT.typ==='yr'?sisYr(SRPT.m):sisYm(SRPT.m),sc].join('|');};
+const srpF0=()=>Object.assign({},SIS.f,{rts:[],dir:'',sale:'',grp:'',pos:'',ag:''});
+function srpHead(nm,per,cmp){return `<header class="srh"><div><h3>${nm}</h3><p>${per} · 범위 ${esc(srpSc())} · 운항월 기준 · ${cmp}</p></div><p class="srmeta">만든 날 ${new Date().toISOString().slice(0,10)}<br>시연용 가상 자료</p></header>`;}
+function srpFoot(){return `<footer class="srf">표기: ${srpMk('py')}PY 전년 · ${srpMk('ac')}AC 실적 · ${srpMk('pl')}PL 계획 · 차이 막대 <span class="up">초록 좋음</span> · <span class="dn">빨강 나쁨</span>(IBCS 표기) · Yield · RASK는 여객매출(운임 + 유류할증료) 기준 · SkyDesk Works</footer>`;}
+function srpNoteHtml(){const n=((DB.sisNote||{})[srpNk()]||'').trim();return n?`<p class="srnote"><b>담당자 해설</b> ${esc(n).replace(/\n/g,'<br>')}</p>`:'';}
+/* 선 그래프(IBCS: AC 진한 실선 · PY 회색) — 점 값 표시 */
+function srpLineSvg(xs,ser,o){o=o||{};const W=720,H=o.h||210,L=34,R=10,T=24,B=24,iw=W-L-R,ih=H-T-B,all=ser.flatMap(s=>s.v.filter(isFinite)),mn=o.min!=null?o.min:Math.min(...all),mx=o.max!=null?o.max:Math.max(...all),sp=(mx-mn)||1,x=i=>L+iw*(xs.length>1?i/(xs.length-1):.5),y=v=>T+ih-(v-mn)/sp*ih;
+  let s=`<svg class="srsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.lbl||'추이')}"><line x1="${L}" x2="${W-R}" y1="${T+ih}" y2="${T+ih}" class="srax"/>`;
+  ser.forEach(se=>{const P=se.v.map((v,i)=>isFinite(v)?`${x(i)},${y(v)}`:null).filter(Boolean);s+=`<polyline points="${P.join(' ')}" fill="none" stroke="${se.c}" stroke-width="${se.w||2}"${se.d?' stroke-dasharray="4 3"':''}/>`;
+    se.v.forEach((v,i)=>{if(!isFinite(v))return;s+=`<circle cx="${x(i)}" cy="${y(v)}" r="${se.w>2?3:2.2}" fill="${se.c}"/>`;if(se.lab&&(i%Math.ceil(xs.length/12)===0||i===xs.length-1))s+=`<text x="${x(i)}" y="${y(v)-6}" class="srv sm">${se.f?se.f(v):v.toFixed(1)}</text>`;});});
+  xs.forEach((t,i)=>{if(i%Math.ceil(xs.length/12)===0||i===xs.length-1)s+=`<text x="${x(i)}" y="${H-6}" class="srx">${esc(t)}</text>`;});
+  return s+`<text x="4" y="14" class="srlg">${esc(o.lbl||'')}</text></svg>`;}
+/* 노선 4분면: 가로 탑승률 · 세로 매출 전년 대비 · 원 크기 매출 */
+function srpQuadSvg(L,lf0){const W=720,H=300,Lm=40,Rm=12,T=18,B=30,iw=W-Lm-Rm,ih=H-T-B,xs=L.map(x=>x.lf),ys=L.map(x=>x.g).filter(isFinite),x0=Math.min(...xs,lf0)-2,x1=Math.max(...xs,lf0)+2,ylim=Math.max(10,...ys.map(Math.abs))*1.1,mx=Math.max(...L.map(x=>x.rev))||1;
+  const X=v=>Lm+(v-x0)/(x1-x0||1)*iw,Y=v=>T+ih/2-(v/ylim)*(ih/2);
+  let s=`<svg class="srsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="노선 4분면: 탑승률과 매출 전년 대비"><rect x="${X(lf0)}" y="${T}" width="${Lm+iw-X(lf0)}" height="${ih/2}" class="srq1"/><rect x="${Lm}" y="${T+ih/2}" width="${X(lf0)-Lm}" height="${ih/2}" class="srq3"/>`;
+  s+=`<line x1="${Lm}" x2="${Lm+iw}" y1="${Y(0)}" y2="${Y(0)}" class="srax"/><line x1="${X(lf0)}" x2="${X(lf0)}" y1="${T}" y2="${T+ih}" class="srax"/>`;
+  s+=`<text x="${Lm+iw-4}" y="${T+12}" class="srql" text-anchor="end">탑승률 높음 · 매출 증가 — 증편 검토</text><text x="${Lm+4}" y="${T+12}" class="srql">탑승률 낮음 · 매출 증가</text><text x="${Lm+iw-4}" y="${T+ih-6}" class="srql" text-anchor="end">탑승률 높음 · 매출 감소 — 운임 점검</text><text x="${Lm+4}" y="${T+ih-6}" class="srql">탑승률 낮음 · 매출 감소 — 공급 조정 검토</text>`;
+  const top=new Set(L.slice().sort((a,b)=>b.rev-a.rev).slice(0,10).map(x=>x.k));
+  L.forEach(p=>{if(!isFinite(p.g))return;const r=4+Math.sqrt(p.rev/mx)*16;s+=`<circle cx="${X(p.lf)}" cy="${Y(Math.max(-ylim,Math.min(ylim,p.g)))}" r="${r}" class="${p.g>=0?'srqu':'srqd'}"><title>${esc(p.k)} · 탑승률 ${p.lf.toFixed(1)}% · 매출 ${srpPf(p.g)}</title></circle>`;if(top.has(p.k))s+=`<text x="${X(p.lf)+r+2}" y="${Y(Math.max(-ylim,Math.min(ylim,p.g)))+3}" class="srv sm" text-anchor="start">${esc(p.k.replace('ICN-','').replace('GMP-',''))}</text>`;});
+  s+=`<text x="${Lm+iw/2}" y="${H-4}" class="srx">탑승률(%) — 세로선 = 범위 평균 ${lf0.toFixed(1)}%</text><text x="4" y="${T+ih/2-4}" class="srlg">매출 ΔPY</text>`;
+  for(const v of [x0,x1])s+=`<text x="${X(v)}" y="${T+ih+12}" class="srx">${v.toFixed(0)}</text>`;
+  return s+'</svg>';}
+/* ① 지역 · 노선 리뷰 */
+function srpRt(m){const R=srpData(m),rv=srpRv,AC=R.AC,PY=R.PY,lf0=srpV(AC,'lf');
+  const L=Object.keys(R.rt).map(k=>{const a=R.rt[k],p=R.rtP[k];return {k,a,p,rev:rv(a),g:p?srpPct(rv(a),rv(p)):NaN,lf:srpV(a,'lf')};}).filter(x=>isFinite(x.lf)).sort((x,y)=>y.rev-x.rev);
+  const q=[0,0,0,0];L.forEach(x=>{if(!isFinite(x.g))return;q[(x.lf>=lf0?0:1)+(x.g>=0?0:2)]++;});const up=L.filter(x=>x.g>=0).length,tot=rv(AC)||1;
+  const head=`${srpSc()} ${srpYm(m)} 여객매출 ${srpEok(rv(AC))}${PY?`(전년 대비 ${srpPf(srpPct(rv(AC),rv(PY)))})`:''} · 탑승률 ${lf0.toFixed(1)}%${PY?`(${srpPp(lf0-srpV(PY,'lf'))})`:''}. 노선 ${L.length}개 중 ${up}개 매출 증가.`;
+  const com=[`탑승률이 평균보다 높고 매출이 늘어난 노선 ${q[0]}개는 증편 · 대형기 투입을 검토할 만합니다.`,`탑승률이 높은데 매출이 줄어든 노선 ${q[2]}개는 운임(판매 등급 · 특가 비중)을 점검할 필요가 있습니다.`,`탑승률이 낮고 매출도 줄어든 노선 ${q[3]}개는 공급 조정(감편 · 소형기) 후보입니다.`];
+  const best=L.filter(x=>isFinite(x.g)).sort((a,b)=>(rv(b.a)-rv(b.p))-(rv(a.a)-rv(a.p)));if(best.length)com.push(`매출 증가가 가장 큰 노선은 ${best[0].k}(${srpSg(rv(best[0].a)-rv(best[0].p),srpEok)}), 감소가 가장 큰 노선은 ${best[best.length-1].k}(${srpSg(rv(best[best.length-1].a)-rv(best[best.length-1].p),srpEok)})입니다.`);
+  const row=x=>`<tr><td class="l">${esc(x.k)} <small>${esc(SIS.d.reg[x.k]||'')}</small></td><td class="py">${srpF('rev',rv(x.p)||NaN)}</td><td class="ac">${srpF('rev',x.rev)}</td>${srpDbar(x.g,30)}<td>${(x.rev/tot*100).toFixed(1)}%</td><td>${srpF('lf',x.lf)}</td>${srpDbar(x.p?x.lf-srpV(x.p,'lf'):NaN,8,1)}<td>${srpF('yld',srpV(x.a,'yld'))}</td><td class="${srpV(x.a,'yld')>=srpV(x.p,'yld')?'up':'dn'}">${x.p?srpPf(srpPct(srpV(x.a,'yld'),srpV(x.p,'yld'))):'–'}</td><td>${srpF('rask',srpV(x.a,'rask'))}</td><td>${srpF('ar',srpV(x.a,'ar'))}</td></tr>`;
+  return `<article class="srep2" id="srpDoc">${srpHead('지역 · 노선 리뷰',srpYm(m),'비교 전년(PY)')}
+  <section class="srmsg"><h4>${esc(head)}</h4></section>
+  <div class="srg2"><section><h5>노선 4분면 — 탑승률 × 매출 전년 대비(원 크기 = 매출)</h5>${srpQuadSvg(L,lf0)}</section><section><h5>최근 12개월 여객매출</h5>${srpTrendSvg(R)}</section></div>
+  <section><h5>노선별 실적</h5><table class="srt"><thead><tr><th class="l">노선</th><th>${srpMk('py')}PY<small>억원</small></th><th>${srpMk('ac')}AC<small>억원</small></th><th>ΔPY</th><th>비중</th><th>L/F</th><th>ΔL/F</th><th>Yield<small>원/RPK</small></th><th>Yield Δ</th><th>RASK<small>원/ASK</small></th><th>평균 운임<small>원</small></th></tr></thead><tbody>${L.map(row).join('')}</tbody></table></section>
+  <section><h5>해설</h5><div class="srcom">${com.map(x=>`<p>${esc(x)}</p>`).join('')}${srpNoteHtml()}</div></section>${srpFoot()}</article>`;}
+/* ② 판매 채널 · 여행사 리뷰 */
+function srpCh(m){const D=SIS.d,F0=srpF0(),rv=srpRv,ag=(fn,a,b)=>sisAgg(F0,(t,i)=>fn(D.C.c[i]),a,b,true),G=ci=>SIS_CH[ci][2],C=ci=>SIS_CH[ci][1]+' · '+SIS_CH[ci][3];
+  const gA=ag(G,m,m),gP=ag(G,m-12,m-12),cA=ag(C,m,m),cP=ag(C,m-12,m-12),agA=sisAgAgg(F0,m,m),agP=sisAgAgg(F0,m-12,m-12),sum=o=>Object.values(o).reduce((s,x)=>s+rv(x),0)||1;
+  const sh=(o,f)=>Object.keys(o).filter(f).reduce((s,k)=>s+rv(o[k]),0)/sum(o)*100,dA=sh(gA,k=>k.startsWith('직판')),dP=sh(gP,k=>k.startsWith('직판')),oA=sh(gA,k=>k.endsWith('online')),oP=sh(gP,k=>k.endsWith('online'));
+  const conc=o=>{const r=Object.values(o).map(rv).sort((a,b)=>b-a),t=r.reduce((s,x)=>s+x,0)||1;return {t5:r.slice(0,5).reduce((s,x)=>s+x,0)/t*100,hhi:r.reduce((s,x)=>s+Math.pow(x/t*100,2),0)};},cA5=conc(agA),cP5=conc(agP);
+  const xs=[],dS=[],dSP=[],oS=[];for(let k=m-11;k<=m;k++){const a=ag(G,k,k),p=ag(G,k-12,k-12);xs.push(`${String(sisYr(k)).slice(2)}.${pad(sisMo(k))}`);dS.push(sh(a,x=>x.startsWith('직판')));dSP.push(sh(p,x=>x.startsWith('직판')));oS.push(sh(a,x=>x.endsWith('online')));}
+  const head=`${srpYm(m)} 직판 비중 ${dA.toFixed(1)}%(${srpPp(dA-dP)}) · 온라인 비중 ${oA.toFixed(1)}%(${srpPp(oA-oP)}). 여행사 매출 ${srpEok(sum(agA))} 중 상위 5곳이 ${cA5.t5.toFixed(1)}%(${srpPp(cA5.t5-cP5.t5)}).`;
+  const gK=['직판 online','직판 offline','간판 online','간판 offline'],tG=sum(gA),tGP=sum(gP);
+  const gRow=k=>{const a=gA[k],p=gP[k];return `<tr><td class="l">${k.replace('직판 online','직판 온라인').replace('직판 offline','직판 오프라인').replace('간판 online','여행사 온라인').replace('간판 offline','여행사 오프라인')}</td><td class="py">${srpF('rev',rv(p))}</td><td class="ac">${srpF('rev',rv(a))}</td>${srpDbar(srpPct(rv(a),rv(p)),30)}<td>${(rv(a)/tG*100).toFixed(1)}%</td>${srpDbar(rv(a)/tG*100-rv(p)/tGP*100,5,1)}<td>${srpF('ar',srpV(a,'ar'))}</td></tr>`;};
+  const cK=Object.keys(cA).sort((x,y)=>rv(cA[y])-rv(cA[x]));
+  const aK=Object.keys(agA).sort((x,y)=>rv(agA[y])-rv(agA[x])).slice(0,20),tAg=sum(agA);
+  const top=(rg)=>Object.entries(rg).sort((x,y)=>y[1]-x[1]).slice(0,2).map(([k])=>k).join(' · ');
+  const gw=aK.map(j=>({j,d:rv(agA[j])-rv(agP[j])})).sort((x,y)=>y.d-x.d),com=[`직판 비중은 전년보다 ${srpPp(dA-dP)}, 온라인(직판 온라인 + 온라인 여행사) 비중은 ${srpPp(oA-oP)} 바뀌었습니다.`,`여행사 판매 집중도: 상위 5곳 ${cA5.t5.toFixed(1)}%, HHI ${Math.round(cA5.hhi).toLocaleString()}(전년 ${Math.round(cP5.hhi).toLocaleString()}).`];
+  if(gw.length)com.push(`매출이 가장 많이 늘어난 여행사는 ${SIS_AG[gw[0].j][0]}(${srpSg(gw[0].d,srpEok)}), 가장 많이 줄어든 곳은 ${SIS_AG[gw[gw.length-1].j][0]}(${srpSg(gw[gw.length-1].d,srpEok)})입니다.`);
+  const lo=cK.map(k=>({k,ar:srpV(cA[k],'ar')})).filter(x=>isFinite(x.ar)).sort((a,b)=>a.ar-b.ar)[0];if(lo)com.push(`평균 운임이 가장 낮은 채널은 ${lo.k}(${Math.round(lo.ar).toLocaleString()}원) — 판매 등급 · 수수료 조건을 점검할 만합니다.`);
+  return `<article class="srep2" id="srpDoc">${srpHead('판매 채널 · 여행사 리뷰',srpYm(m),'비교 전년(PY)')}
+  <section class="srmsg"><h4>${esc(head)}</h4></section>
+  <div class="srg2"><section><h5>채널 그룹</h5><table class="srt"><thead><tr><th class="l">채널 그룹</th><th>${srpMk('py')}PY<small>억원</small></th><th>${srpMk('ac')}AC<small>억원</small></th><th>ΔPY</th><th>비중</th><th>Δ비중</th><th>평균 운임<small>원</small></th></tr></thead><tbody>${gK.filter(k=>gA[k]||gP[k]).map(gRow).join('')}</tbody></table></section>
+   <section><h5>최근 12개월 직판 · 온라인 비중(%)</h5>${srpLineSvg(xs,[{v:dSP,c:'#a3a3a3',w:1.6},{v:dS,c:'#1f2937',w:2.6,lab:1},{v:oS,c:'#2563eb',w:2,d:1,lab:1}],{lbl:'■ 직판 AC · ■ 직판 PY(회색) · ┅ 온라인 AC',min:0,max:100})}</section></div>
+  <section><h5>판매 채널별</h5><table class="srt"><thead><tr><th class="l">채널</th><th>${srpMk('py')}PY<small>억원</small></th><th>${srpMk('ac')}AC<small>억원</small></th><th>ΔPY</th><th>비중</th><th>평균 운임<small>원</small></th></tr></thead><tbody>${cK.map(k=>`<tr><td class="l">${esc(k)}</td><td class="py">${srpF('rev',rv(cP[k])||NaN)}</td><td class="ac">${srpF('rev',rv(cA[k]))}</td>${srpDbar(srpPct(rv(cA[k]),rv(cP[k])),30)}<td>${(rv(cA[k])/tG*100).toFixed(1)}%</td><td>${srpF('ar',srpV(cA[k],'ar'))}</td></tr>`).join('')}</tbody></table></section>
+  <section><h5>여행사 상위 20(가상)</h5><table class="srt"><thead><tr><th class="l">여행사</th><th>유형</th><th>${srpMk('py')}PY<small>억원</small></th><th>${srpMk('ac')}AC<small>억원</small></th><th>ΔPY</th><th>점유율</th><th>평균 운임<small>원</small></th><th class="l">주력 지역</th></tr></thead><tbody>${aK.map(j=>`<tr><td class="l">${esc(SIS_AG[j][0])} <small>${sisAgNo(+j)}</small></td><td>${SIS_AGT[SIS_AG[j][1]]}</td><td class="py">${srpF('rev',rv(agP[j])||NaN)}</td><td class="ac">${srpF('rev',rv(agA[j]))}</td>${srpDbar(srpPct(rv(agA[j]),rv(agP[j])),30)}<td>${(rv(agA[j])/tAg*100).toFixed(1)}%</td><td>${srpF('ar',agA[j].pax>0?rv(agA[j])/agA[j].pax:NaN)}</td><td class="l">${esc(top(agA[j].rg))}</td></tr>`).join('')}</tbody></table></section>
+  <section><h5>해설</h5><div class="srcom">${com.map(x=>`<p>${esc(x)}</p>`).join('')}${srpNoteHtml()}</div></section>${srpFoot()}</article>`;}
+/* ③ 계획 대비 실적 */
+function srpPl(m){if(sisYr(m)<2024)return `<article class="srep2" id="srpDoc">${srpHead('계획 대비 실적',srpYm(m),'비교 계획(PL)')}<p class="msg">계획은 2024년부터 있습니다. 2024년 이후 달을 골라 주세요.</p></article>`;
+  const D=SIS.d,F0=srpF0(),rv=srpRv,y0=(sisYr(m)-SIS_Y0)*12,T=()=>'T',RG=(t,i)=>SISBY.reg[1](t,i,D),RT=(t,i)=>SISBY.rt[1](t,i,D);
+  const A=sisAgg(F0,T,y0,m).T||SISACC(),P=sisPlanK(F0,T,y0,m).T||SISACC(),FY=sisPlanK(F0,T,y0,y0+11).T||SISACC(),rA=sisAgg(F0,RG,y0,m),rP=sisPlanK(F0,RG,y0,m),tA=sisAgg(F0,RT,y0,m),tP=sisPlanK(F0,RT,y0,m);
+  const mA=sisAgg(F0,T,m,m).T||SISACC(),mP=sisPlanK(F0,T,m,m).T||SISACC(),left=11-sisMo(m)+1,need=left>0?(rv(FY)-rv(A))/left:0,l3=(sisAgg(F0,T,m-2,m).T?rv(sisAgg(F0,T,m-2,m).T)/3:0);
+  let atP=0;for(const r in rA){const a=rA[r],p=rP[r],y=p&&p.rpk>0?rv(p)/p.rpk:(a.rpk>0?rv(a)/a.rpk:0);atP+=a.rpk*y;}const yP=P.rpk>0?rv(P)/P.rpk:0,B={py:rv(P),vol:(A.rpk-P.rpk)*yP,mix:atP-A.rpk*yP,price:rv(A)-atP,ac:rv(A)};
+  const ach=rv(A)/(rv(P)||1)*100,head=`${sisYr(m)}년 누계(1 ~ ${sisMo(m)}월) 여객매출 ${srpEok(rv(A))}, 계획 대비 ${srpPf(srpPct(rv(A),rv(P)))}(달성률 ${ach.toFixed(1)}%).`;
+  const sub=[`계획과의 차이 ${srpSg(rv(A)-rv(P),srpEok)} 가운데 물량 ${srpSg(B.vol,srpEok)} · 운임 ${srpSg(B.price,srpEok)} · 지역 구성 ${srpSg(B.mix,srpEok)}.`];if(left>0)sub.push(`연간 계획 ${srpEok(rv(FY))} 달성에는 남은 ${left}개월 동안 월평균 ${srpEok(need)}이 필요합니다(최근 3개월 평균 ${srpEok(l3)}).`);
+  const rK=Object.keys(rA).sort((x,y)=>(rv(rA[x])-rv(rP[x]))-(rv(rA[y])-rv(rP[y]))),gap=Object.keys(tA).filter(k=>tP[k]).map(k=>({k,d:rv(tA[k])-rv(tP[k]),a:tA[k],p:tP[k]})).sort((x,y)=>x.d-y.d);
+  const com=[`이번 달(${sisMo(m)}월) 여객매출 ${srpEok(rv(mA))}, 계획 대비 ${srpPf(srpPct(rv(mA),rv(mP)))}.`];if(rK.length)com.push(`계획에 가장 못 미친 지역은 ${rK[0]}(${srpSg(rv(rA[rK[0]])-rv(rP[rK[0]]),srpEok)}), 가장 앞선 지역은 ${rK[rK.length-1]}(${srpSg(rv(rA[rK[rK.length-1]])-rv(rP[rK[rK.length-1]]),srpEok)})입니다.`);
+  if(gap.length)com.push(`노선으로는 ${gap.slice(0,3).map(x=>`${x.k}(${srpSg(x.d,srpEok)})`).join(' · ')}가 계획과의 차이가 가장 큽니다.`);
+  const row=(k,a,p)=>`<tr><td class="l">${esc(k)}</td><td class="pl">${srpF('rev',rv(p))}</td><td class="ac">${srpF('rev',rv(a))}</td><td class="${rv(a)>=rv(p)?'up':'dn'}">${srpSg((rv(a)-rv(p))/1e8,v=>v.toFixed(1))}</td>${srpDbar(srpPct(rv(a),rv(p)),15)}<td>${(rv(a)/(rv(p)||1)*100).toFixed(1)}%</td><td>${srpF('lf',srpV(a,'lf'))}</td><td>${srpF('lf',srpV(p,'lf'))}</td></tr>`;
+  const th=`<thead><tr><th class="l">구분</th><th>${srpMk('pl')}PL<small>억원</small></th><th>${srpMk('ac')}AC<small>억원</small></th><th>ΔPL<small>억원</small></th><th>ΔPL%</th><th>달성률</th><th>L/F AC</th><th>L/F PL</th></tr></thead>`;
+  const xs=[],ac=[],pl=[];for(let k=y0;k<=y0+11;k++){xs.push(sisMo(k)+'월');const p=sisPlanK(F0,T,k,k).T;pl.push(p?rv(p)/1e8:NaN);ac.push(k<=m&&k<SIS_N?rv(sisAgg(F0,T,k,k).T)/1e8:NaN);}
+  return `<article class="srep2" id="srpDoc">${srpHead('계획 대비 실적',`${sisYr(m)}년 1 ~ ${sisMo(m)}월`,'비교 계획(PL)')}
+  <section class="srmsg"><h4>${esc(head)}</h4>${sub.map(x=>`<p>${esc(x)}</p>`).join('')}</section>
+  <div class="srg2"><section><h5>월별 여객매출 — 실적과 계획(억원)</h5>${srpLineSvg(xs,[{v:pl,c:'#1f2937',w:1.4,d:1},{v:ac,c:'#1f2937',w:2.8,lab:1,f:v=>v.toFixed(0)}],{lbl:'━ AC 실적 · ┅ PL 계획'})}</section><section><h5>계획과의 차이 다리(누계)</h5>${srpBridgeSvg(B).replace('PY 전년','PL 계획').replace('전년 → 실적','계획 → 실적')}</section></div>
+  <section><h5>지역별 누계</h5><table class="srt">${th}<tbody>${rK.map(r=>row(r,rA[r],rP[r]||SISACC())).join('')}${row('합계',A,P).replace('<tr>','<tr class="srtot">')}</tbody></table></section>
+  <div class="srg2"><section><h5>계획에 가장 못 미친 노선 8</h5><table class="srt">${th.replace('구분','노선')}<tbody>${gap.slice(0,8).map(x=>row(x.k,x.a,x.p)).join('')}</tbody></table></section><section><h5>계획을 가장 앞선 노선 8</h5><table class="srt">${th.replace('구분','노선')}<tbody>${gap.slice(-8).reverse().map(x=>row(x.k,x.a,x.p)).join('')}</tbody></table></section></div>
+  <section><h5>해설</h5><div class="srcom">${com.map(x=>`<p>${esc(x)}</p>`).join('')}<p class="srfn">계획은 시연용 가상(전년 실적 × 노선별 성장률)입니다.</p>${srpNoteHtml()}</div></section>${srpFoot()}</article>`;}
+/* ④ 연간 리뷰 */
+function srpYr(m){const D=SIS.d,F0=srpF0(),rv=srpRv,Y=sisYr(m),last=Math.min(SIS_N-1,(Y-SIS_Y0)*12+11),mo=sisMo(last),T=()=>'T',RG=(t,i)=>SISBY.reg[1](t,i,D),RT=(t,i)=>SISBY.rt[1](t,i,D),CH=(t,i)=>SIS_CH[D.C.c[i]][2];
+  const yr=y=>{const a=(y-SIS_Y0)*12;return [a,a+mo-1];},[a,b]=yr(Y),[pa,pb]=Y>SIS_Y0?yr(Y-1):[-1,-1],[ka,kb]=yr(2019);
+  const A=sisAgg(F0,T,a,b).T||SISACC(),P=pa>=0?sisAgg(F0,T,pa,pb).T:null,K=sisAgg(F0,T,ka,kb).T,part=mo<12?`(1 ~ ${mo}월)`:'';
+  const yrs=[];for(let y=SIS_Y0;y<=Y;y++){const [x0,x1]=yr(y);yrs.push({y,A:sisAgg(F0,T,x0,x1).T||SISACC()});}
+  const rA=sisAgg(F0,RG,a,b),rK=sisAgg(F0,RG,ka,kb),rP=pa>=0?sisAgg(F0,RG,pa,pb):{},tA=sisAgg(F0,RT,a,b),tP=pa>=0?sisAgg(F0,RT,pa,pb):{},cA=sisAgg(F0,CH,a,b,true),cK=sisAgg(F0,CH,ka,kb,true),cP=pa>=0?sisAgg(F0,CH,pa,pb,true):{};
+  const sum=o=>Object.values(o).reduce((s,x)=>s+rv(x),0)||1,sh=(o,f)=>Object.keys(o).filter(f).reduce((s,k)=>s+rv(o[k]),0)/sum(o)*100;
+  const head=`${Y}년${part} 여객매출 ${srpEok(rv(A))}${P?`, 전년 대비 ${srpPf(srpPct(rv(A),rv(P)))}`:''}${Y!==2019?` · 2019년 같은 기간의 ${(rv(A)/(rv(K)||1)*100).toFixed(0)}%`:''}. 탑승객 ${Math.round(A.pax/1e4).toLocaleString()}만 명 · 탑승률 ${srpV(A,'lf').toFixed(1)}%.`;
+  const y0=(Y-SIS_Y0)*12,inY=v=>v!=null&&v>=y0&&v<y0+12,opened=D.S.filter(x=>x.st>0&&inY(x.st)).map(x=>x.rk),closed=D.S.filter(x=>x.end!=null&&inY(x.end-1)).map(x=>x.rk),susp=Y===2020?D.S.filter(x=>x.res===0).map(x=>x.rk):[],reop=D.S.filter(x=>x.res>0&&inY(x.res)).map(x=>x.rk);
+  const ev=[...new Set(opened)].map(k=>`신규 취항 ${k}`).concat([...new Set(closed)].map(k=>`운항 종료 ${k}`)).concat([...new Set(susp)].map(k=>`운휴(재개 안 함) ${k}`)).concat([...new Set(reop)].map(k=>`운항 재개 ${k}`));if(Y===2019)ev.push('하반기 일본 노선 수요 감소');if(Y===2020)ev.push('3월부터 국제선 대부분 운휴(코로나)');if(Y===2022)ev.push('하반기 국제선 회복 · 운임 강세');
+  const tl=Object.keys(tA).sort((x,y)=>rv(tA[y])-rv(tA[x])).slice(0,10),rKeys=Object.keys(rA).sort((x,y)=>rv(rA[y])-rv(rA[x]));
+  const dA=sh(cA,k=>k.startsWith('직판')),d19=sh(cK,k=>k.startsWith('직판')),oA=sh(cA,k=>k.endsWith('online')),o19=sh(cK,k=>k.endsWith('online'));
+  const com=[`직판 비중 ${dA.toFixed(1)}%(2019년 ${d19.toFixed(1)}%), 온라인 비중 ${oA.toFixed(1)}%(2019년 ${o19.toFixed(1)}%).`];
+  const g=rKeys.map(r=>({r,d:rv(rA[r])/sum(rA)*100-rv(rK[r])/sum(rK)*100})).sort((x,y)=>y.d-x.d);if(g.length&&Y!==2019)com.push(`2019년보다 매출 비중이 가장 커진 지역은 ${g[0].r}(${srpPp(g[0].d)}), 가장 작아진 지역은 ${g[g.length-1].r}(${srpPp(g[g.length-1].d)})입니다.`);
+  const bars=(()=>{const W=720,H=230,L=8,T0=26,ih=150,bw=(W-L*2)/yrs.length,mx=Math.max(...yrs.map(x=>rv(x.A)))||1;let s=`<svg class="srsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="연도별 여객매출">`;
+    yrs.forEach((x,i)=>{const h=rv(x.A)/mx*ih,X=L+i*bw+bw*.2,w=bw*.6,lf=srpV(x.A,'lf');s+=`<rect x="${X}" y="${T0+ih-h}" width="${w}" height="${h}" class="${x.y===Y?'srac':'srpy'}"/><text x="${X+w/2}" y="${T0+ih-h-5}" class="srv sm">${Math.round(rv(x.A)/1e8).toLocaleString()}</text><text x="${X+w/2}" y="${T0+ih+14}" class="srx">${x.y}${x.y===Y&&part?'*':''}</text>${isFinite(lf)?`<text x="${X+w/2}" y="${T0+ih+28}" class="srx">${lf.toFixed(0)}%</text>`:''}`;});
+    return s+`<line x1="${L}" x2="${W-L}" y1="${T0+ih}" y2="${T0+ih}" class="srax"/><text x="${L}" y="14" class="srlg">여객매출(억원) · 아래 숫자 탑승률${part?` · * ${Y}년은 1 ~ ${mo}월, 다른 해도 같은 기간`:''}</text></svg>`;})();
+  return `<article class="srep2" id="srpDoc">${srpHead('연간 리뷰',`${Y}년${part}`,'비교 전년(PY) · 2019년(코로나 전)')}
+  <section class="srmsg"><h4>${esc(head)}</h4></section>
+  <div class="srg2"><section><h5>연도별 여객매출 · 탑승률(같은 기간)</h5>${bars}</section><section><h5>핵심 지표</h5><table class="srt"><thead><tr><th class="l">${Y}년${part}</th><th>2019</th><th>${srpMk('py')}PY</th><th>${srpMk('ac')}AC</th><th>ΔPY</th><th>2019 대비</th></tr></thead><tbody>${SRPK.map(([k,n,u])=>{const v=srpV(A,k),p=srpV(P,k),z=srpV(K,k),pp=k==='lf';return `<tr><td class="l">${n}<small>${u}</small></td><td class="py">${srpF(k,z)}</td><td class="py">${srpF(k,p)}</td><td class="ac">${srpF(k,v)}</td>${srpDbar(pp?v-p:srpPct(v,p),pp?5:30,pp)}<td>${pp?srpPp(v-z):isFinite(v/z)?(v/z*100).toFixed(0)+'%':'–'}</td></tr>`;}).join('')}</tbody></table></section></div>
+  <div class="srg2"><section><h5>지역별 매출 · 구성 변화</h5><table class="srt"><thead><tr><th class="l">지역</th><th>${srpMk('ac')}AC<small>억원</small></th><th>ΔPY</th><th>비중</th><th>2019 비중</th><th>Δ비중</th></tr></thead><tbody>${rKeys.map(r=>{const s1=rv(rA[r])/sum(rA)*100,s0=rv(rK[r])/sum(rK)*100;return `<tr><td class="l">${esc(r)}</td><td class="ac">${srpF('rev',rv(rA[r]))}</td>${srpDbar(srpPct(rv(rA[r]),rv(rP[r])),40)}<td>${s1.toFixed(1)}%</td><td class="py">${rK[r]?s0.toFixed(1)+'%':'–'}</td><td class="${s1>=s0?'up':'dn'}">${srpPp(s1-s0)}</td></tr>`;}).join('')}</tbody></table></section>
+   <section><h5>매출 상위 10 노선</h5><table class="srt"><thead><tr><th class="l">노선</th><th>${srpMk('ac')}AC<small>억원</small></th><th>ΔPY</th><th>L/F</th><th>평균 운임<small>원</small></th></tr></thead><tbody>${tl.map(k=>`<tr><td class="l">${esc(k)} <small>${esc(D.reg[k]||'')}</small></td><td class="ac">${srpF('rev',rv(tA[k]))}</td>${srpDbar(srpPct(rv(tA[k]),rv(tP[k])),40)}<td>${srpF('lf',srpV(tA[k],'lf'))}</td><td>${srpF('ar',srpV(tA[k],'ar'))}</td></tr>`).join('')}</tbody></table></section></div>
+  <div class="srg2"><section><h5>노선망 변화</h5><div class="srcom">${ev.length?ev.map(x=>`<p>${esc(x)}</p>`).join(''):'<p>이 해에 새로 열거나 닫은 노선이 없습니다.</p>'}</div></section><section><h5>해설</h5><div class="srcom">${com.map(x=>`<p>${esc(x)}</p>`).join('')}${srpNoteHtml()}</div></section></div>${srpFoot()}</article>`;}
+/* 보고서 본문(종류별) */
+function srpBody(){const m=SRPT.m,t=SRPT.typ;try{return t==='rt'?srpRt(m):t==='ch'?srpCh(m):t==='pl'?srpPl(m):t==='yr'?srpYr(m):srpHtml(srpData(m));}catch(e){console.error(e);return `<article class="srep2" id="srpDoc"><p class="msg ngc">보고서를 만들지 못했습니다: ${esc(e.message||e)}</p></article>`;}}
+/* 즐겨찾기 보고서 · 공유 */
+const srpFavs=()=>(DB.sisFav||[]).filter(x=>x&&!x.del);
+function srpLink(){const F=SIS.f,q=[SRPT.typ,SRPT.typ==='yr'?String(sisYr(SRPT.m)):sisYm(SRPT.m),F.reg||'',F.haul||''].join('~');return `${location.origin}${location.pathname}?op=sis&id=${encodeURIComponent(q)}`;}
+function srpOpenLink(id){const [t,p,reg,haul]=String(id||'').split('~');go('sis');const w=()=>{if(!SIS.d||!SIS.f){setTimeout(w,300);return;}if(SRP_T.some(x=>x[0]===t))SRPT.typ=t;const mm=/^(\d{4})(?:-(\d{2}))?$/.exec(p||'');if(mm){let m=(+mm[1]-SIS_Y0)*12+(mm[2]?+mm[2]-1:11);SRPT.m=Math.max(12,Math.min(SIS_N-1,m));}SIS.f.reg=reg||'';SIS.f.haul=haul||'';SIS.v='rpt';sisRender();};setTimeout(w,400);}
+function srpShare(){const st=($('srpDoc')&&$('srpDoc').querySelector('.srmsg h4'))?$('srpDoc').querySelector('.srmsg h4').textContent:'',nm=(SRP_T.find(x=>x[0]===SRPT.typ)||SRP_T[0])[1],url=srpLink(),txt=`📊 ${nm} — ${SRPT.typ==='yr'?sisYr(SRPT.m)+'년':srpYm(SRPT.m)}${srpSc()!=='전체 노선'?' · '+srpSc():''}\n${st}\n${url}`;
+  const C=(typeof GS!=='undefined'&&GS.on&&GS.chans?GS.chans:[]).filter(c=>c.in&&!c.ro&&c.k!=='apv'&&c.k!=='dm').slice(0,30);
+  msgDlg('보고서 공유',`<div class="srshare" data-keep="1"><p class="msg">보고서 링크와 한 줄 결론을 보냅니다. 받는 사람이 링크를 누르면 같은 보고서가 열립니다.</p><textarea id="srpShTx" rows="4">${esc(txt)}</textarea><div class="sfr"><button class="btn" data-srsh="copy">링크 · 내용 복사</button></div>${C.length?`<p class="lb">Garrula 채널에 보내기</p><div class="wkchips">${C.map(c=>`<button type="button" class="wkpick sm" data-srsh="ch" data-id="${esc(c.id)}">#${esc(c.nm)}</button>`).join('')}</div>`:'<p class="msg">Garrula(서버)에 로그인하면 채널로 바로 보낼 수 있습니다.</p>'}</div>`);}
+function sisRpt(){const v=$('sisV');if(SRPT.m==null)SRPT.m=SIS_N-1;if(SRPT.m<12)SRPT.m=12;const m=SRPT.m,t=SRPT.typ,yrT=t==='yr',L=[];
+  if(yrT){for(let y=sisYr(SIS_N-1);y>=Math.max(SIS_Y0+1,sisYr(SIS_N-1)-7);y--)L.push([(y-SIS_Y0)*12+11>SIS_N-1?SIS_N-1:(y-SIS_Y0)*12+11,y+'년'+((y-SIS_Y0)*12+11>SIS_N-1?`(1 ~ ${sisMo(SIS_N-1)}월)`:'')]);}else for(let k=SIS_N-1;k>=SIS_N-6;k--)L.push([k,srpYm(k)]);
+  const note=(DB.sisNote||{})[srpNk()]||'',fv=srpFavs();
+  v.innerHTML=`<div class="scard srbar"><div class="sfr"><span class="lb">보고서</span>${SRP_T.map(([k,n])=>sisChip('srpt',k,n,t===k)).join('')}</div>
+   ${fv.length?`<div class="sfr"><span class="lb">즐겨찾기</span>${fv.map(x=>`<span class="ssv"><button class="sch" data-srfv="${esc(x.id)}">★ ${esc(x.nm)}</button><button class="sch sx" data-srfd="${esc(x.id)}" title="즐겨찾기에서 빼기" aria-label="${esc(x.nm)} 즐겨찾기에서 빼기">✕</button></span>`).join('')}</div>`:''}
+   <div class="sfr"><span class="lb">${yrT?'연도':'보고 월'}</span>${L.map(([k,n])=>`<button class="sch${(yrT?sisYr(k)===sisYr(m):k===m)?' on':''}" data-srpm="${k}" aria-pressed="${(yrT?sisYr(k)===sisYr(m):k===m)}">${esc(n)}</button>`).join('')}${yrT?'':`<input type="month" id="srpMon" min="${sisYm(12)}" max="${sisYm(SIS_N-1)}" value="${sisYm(m)}">`}</div>
+   <div class="sfr"><button class="btn pri" data-srpa="prn">인쇄 · PDF 저장</button><button class="btn" data-srpa="share">공유</button><button class="btn" data-srpa="fav">즐겨찾기에 추가</button>${t==='mon'?'<button class="btn" data-srpa="csv">핵심 지표 CSV</button>':''}<span class="msg">위 「지역 · 거리」를 고르면 그 범위의 보고서가 됩니다. 즐겨찾기는 다음 달에도 같은 조건으로 최신 달 보고서를 엽니다.</span></div></div>
+  ${srpBody()}
+  <div class="scard"><h4>담당자 해설 <small>(이 보고서에 함께 실림 · 보고서 · 기간 · 범위별로 저장)</small></h4><textarea id="srpNote" rows="3" placeholder="예: 유럽 하계 증편 효과, 일본 노선은 엔화 약세로 운임 경쟁 심화 — 12월 특가로 대응 예정">${esc(note)}</textarea></div>`;}
+document.addEventListener('click',e=>{const b=e.target.closest('#pSis button,.srshare button');if(!b)return;const d=b.dataset,F=SIS.f;
+  if(d.srpt){SRPT.typ=d.srpt;if(d.srpt==='pl'&&sisYr(SRPT.m)<2024)SRPT.m=SIS_N-1;return sisRender();}
+  if(d.srpm!=null){SRPT.m=+d.srpm;return sisRender();}
+  if(d.srpa==='prn')return srpPrint();if(d.srpa==='csv')return srpCsv();if(d.srpa==='share')return srpShare();
+  if(d.srpa==='fav'){const nm=(SRP_T.find(x=>x[0]===SRPT.typ)||SRP_T[0])[1]+(srpSc()!=='전체 노선'?' · '+srpSc():'');const L=DB.sisFav||(DB.sisFav=[]);if(srpFavs().some(x=>x.typ===SRPT.typ&&x.reg===(F.reg||'')&&x.haul===(F.haul||'')))return noticeMsg('이미 즐겨찾기에 있습니다.');L.push({id:'f'+Date.now().toString(36),nm,typ:SRPT.typ,reg:F.reg||'',haul:F.haul||'',t:Date.now()});dirty();noticeMsg(`「${nm}」을 즐겨찾기에 추가했습니다.`);return sisRender();}
+  if(d.srfv){const x=srpFavs().find(y=>y.id===d.srfv);if(x){SRPT.typ=x.typ;F.reg=x.reg;F.haul=x.haul;SRPT.m=SIS_N-1;}return sisRender();}
+  if(d.srfd){const x=srpFavs().find(y=>y.id===d.srfd);if(x){x.del=1;dirty();}return sisRender();}
+  if(d.srsh==='copy'){const t=$('srpShTx');try{navigator.clipboard.writeText(t.value).then(()=>noticeMsg('복사했습니다. 메일 · 메신저에 붙여 넣으세요.'),()=>{t.select();document.execCommand('copy');noticeMsg('복사했습니다.');});}catch(_){t.select();document.execCommand('copy');noticeMsg('복사했습니다.');}return;}
+  if(d.srsh==='ch'){const t=$('srpShTx');b.disabled=true;gApi('POST','msgs',{ch:d.id,x:t.value.slice(0,3900),p:'',ment:[]}).then(r=>{b.disabled=false;if(r&&r.ok){noticeMsg('채널에 보냈습니다.');try{gSync();}catch(_){}}else noticeMsg((r&&r.err)||'보내지 못했습니다.',1);});return;}});
