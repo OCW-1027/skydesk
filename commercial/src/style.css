@@ -3246,3 +3246,6 @@ input.gwq[type=search]:focus{border-color:var(--accent);outline:none;box-shadow:
 
 /* 3.97.2 홍보 · 마케팅 자료가 없을 때 가상 자료 넣기 안내 */
 .prmseed{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 16px;margin:0 0 14px;border:1px solid #c9d8f2;background:#f4f8ff;border-radius:10px}.prmseed>div{display:flex;flex-direction:column;gap:4px;min-width:0}.prmseed span{color:#4a5670;font-size:13px;line-height:1.5}.prmseed .btn{white-space:nowrap;flex:none}@media(max-width:600px){.prmseed{flex-direction:column;align-items:stretch}}
+
+/* 3.98.0 누를 수 있는 곳은 손가락 커서 · 누를 수 없는 단추는 금지 표시 */
+button:not(:disabled),[role=button],[role=tab],[role=link],a[href],summary,select,label:has(>input[type=checkbox]),label:has(>input[type=radio]),input[type=checkbox],input[type=radio],input[type=file],input[type=color],input[type=range],.wkpick,.sch{cursor:pointer}button:disabled,[aria-disabled=true]{cursor:not-allowed}

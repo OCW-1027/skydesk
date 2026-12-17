@@ -41,6 +41,7 @@ def page(web):
 {BODY(web)}
 <script>
 window.SD_BUILD='{BUILD}';
+{r('_cursor.js')}
 {r('data.js')}
 {r('data_geo.js')}
 {r('data_iata.js')}
