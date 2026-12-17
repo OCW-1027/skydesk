@@ -12,7 +12,7 @@ class St { constructor(sql, args) { this.sql = sql; this.args = args || []; }
   async all() { return { results: sq.prepare(this.sql).all(...this.args).map(r => ({ ...r })) }; }
   async run() { const r = sq.prepare(this.sql).run(...this.args); return { meta: { changes: Number(r.changes), last_row_id: Number(r.lastInsertRowid) } }; } }
 const GDB = { prepare: s => new St(s), async batch(list) { sq.exec('BEGIN'); try { const o = []; for (const s of list) o.push(await s.run()); sq.exec('COMMIT'); return o; } catch (e) { sq.exec('ROLLBACK'); throw e; } } };
-const env = process.env.G_OFF ? {} : Object.assign({ GDB }, process.env.G_RECOVERY ? { G_RECOVERY: process.env.G_RECOVERY } : {});   // 3.44.3: 복구 열쇠 시험
+const env = process.env.G_OFF ? {} : Object.assign({ GDB }, process.env.G_RECOVERY ? { G_RECOVERY: process.env.G_RECOVERY } : {}, process.env.G_PUSH_KEY ? { G_PUSH_KEY: process.env.G_PUSH_KEY } : {});   // 3.44.3: 복구 열쇠 시험
 const port = +(process.env.PORT || 8790);
 http.createServer(async (req, res) => {
   const u = new URL(req.url, `http://localhost:${port}`);
@@ -22,6 +22,8 @@ http.createServer(async (req, res) => {
     const r = await onRequest({ request: new Request(u, { method: req.method, headers: req.headers, body: req.method === 'GET' || req.method === 'HEAD' ? undefined : body }), env, waitUntil: p => p });
     const h = {}; r.headers.forEach((v, k) => { h[k] = v; }); res.writeHead(r.status, h); res.end(Buffer.from(await r.arrayBuffer())); return;
   }
+  const PWA = { '/sw.js': ['sw.js', 'text/javascript'], '/app.webmanifest': ['app.webmanifest', 'application/manifest+json'], '/assets/icon-192.png': ['icon-192.png', 'image/png'], '/assets/icon-512.png': ['icon-512.png', 'image/png'] };   // 3.84.0
+  if (PWA[u.pathname]) { const [fn, ct] = PWA[u.pathname]; res.writeHead(200, { 'Content-Type': ct }); res.end(fs.readFileSync(path.join(ROOT, 'src', 'pwa', fn))); return; }
   const f = u.pathname === '/' ? path.join(ROOT, 'dist', 'index.html') : null;
   if (f && fs.existsSync(f)) { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(fs.readFileSync(f)); return; }
   res.writeHead(404); res.end('nf');

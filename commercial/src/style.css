@@ -3140,3 +3140,12 @@ input.gwq[type=search]:focus{border-color:var(--accent);outline:none;box-shadow:
 @media (max-width:640px){.audtbl thead{display:none}.audtbl,.audtbl tbody,.audtbl tr,.audtbl td{display:block;width:100%}.audtbl tr{border-bottom:1px solid var(--line);padding:8px 2px}.audtbl td{border:0;padding:2px 4px}
   .audtbl td[data-l]::before{content:attr(data-l);color:#64748b;font-size:12px;margin-right:8px;display:inline-block;min-width:44px}.audf .audq,.audf .audq input{width:100%}}
 .pyfit{display:flex;flex-wrap:wrap;gap:8px 12px}
+/* 3.84.0 휴대폰 · PC 알림 */
+#psBox{display:flex;flex-direction:column;gap:10px}.psrow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.psrow>b{min-width:72px;color:#334155}.psrow .btn{white-space:nowrap}
+.pstbl{width:100%;border-collapse:collapse;font-size:13px}.pstbl th{background:#f8fafc;color:#475569;font-weight:600;text-align:center;padding:6px 8px;border-bottom:1px solid var(--line)}.pstbl td{padding:6px 8px;border-bottom:1px solid var(--line)}
+.psadm{border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:8px}.psadm h4{margin:0}.pskey summary{cursor:pointer;color:#1e3a8a}.pskey ol{margin:8px 0;padding-left:20px;font-size:13px;line-height:1.6}
+.pskv{display:flex;gap:6px;margin-top:8px}.pskv input{flex:1;min-width:0;font-size:12px}
+@media (max-width:640px){.pstbl thead{display:none}.pstbl,.pstbl tbody,.pstbl tr,.pstbl td{display:block;width:100%}.pstbl tr{border-bottom:1px solid var(--line);padding:6px 0}.pstbl td{border:0;padding:2px 4px}}
+.usdpw .msg{align-self:flex-start}
+#psBox .msg{align-self:flex-start}
+@media (max-width:640px){.pstbl td{text-align:left}.pstbl td[data-l]::before{content:attr(data-l);color:#64748b;font-size:12px;margin-right:8px;display:inline-block;min-width:70px}.pstbl td.psbt{text-align:right}}
