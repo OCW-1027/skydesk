@@ -3277,3 +3277,6 @@ button:not(:disabled),[role=button],[role=tab],[role=link],a[href],summary,selec
 /* 3.100.2 팀 공유가 연결 안 됨일 때 시각적 방해 줄이기(사장님 12/17): PC는 글자만 흐리게 · 상태 표시 숨김, 휴대폰은 숨김(휴대폰 브라우저는 공유 폴더 연결 자체를 지원하지 않음) */
 #teamBtn.off{background:transparent;border-color:transparent;color:#64748b;font-weight:500}#teamBtn.off .tst{display:none}
 @media(max-width:760px){#teamBtn.off{display:none}}
+
+/* 3.101.0 업계 동향 보관함(연도 · 월 · 일자) */
+.prmnnav .prmbar{display:flex!important;flex-wrap:wrap;justify-content:flex-start!important;align-items:center;gap:6px;grid-template-columns:none!important;margin:0 0 8px}.prmnnav .prmbar>*{flex:0 0 auto;width:auto;margin:0}.prmnnav .lb{font-weight:600;color:#334155;margin-right:4px;white-space:nowrap}.prmnnav small{color:#64748b;margin-left:2px}

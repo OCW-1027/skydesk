@@ -32,6 +32,25 @@ def parse(raw, q, lang):
         key = re.sub(r'\W+', '', t.lower())[:80]
         out.append({'id': hashlib.sha1(key.encode()).hexdigest()[:16], 't': ts.strftime('%Y-%m-%dT%H:%MZ'), 'ttl': t[:200], 'link': link[:600], 'src': src[:60], 'lang': lang, 'kind': kind, 'al': al, 'q': q})
     return out
+def kst_ym(t):   # 기사 시각(UTC) → 한국 시각 연-월
+    return (dt.datetime.strptime(t, '%Y-%m-%dT%H:%MZ') + dt.timedelta(hours=9)).strftime('%Y-%m')
+def archive(L):
+    """3.101.0 연도 · 월별 영구 보관: news/YYYY/YYYY-MM.json(그 달 기사 전부 — 지우지 않음) + news/months.json(달 목록 · 건수)"""
+    G = {}
+    for x in L: G.setdefault(kst_ym(x['t']), []).append(x)
+    for ym, xs in G.items():
+        d = os.path.join(OUT, ym[:4]); os.makedirs(d, exist_ok=True); fn = os.path.join(d, ym + '.json')
+        by = {x['id']: x for x in (json.load(open(fn, encoding='utf-8')).get('items', []) if os.path.exists(fn) else [])}
+        for x in xs: by.setdefault(x['id'], x)
+        M = sorted(by.values(), key=lambda x: x['t'], reverse=True)
+        json.dump({'ver': 1, 'ym': ym, 'n': len(M), 'items': M}, open(fn, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    ms = []
+    for y in sorted(os.listdir(OUT)):
+        if not re.fullmatch(r'\d{4}', y): continue
+        for f in sorted(os.listdir(os.path.join(OUT, y))):
+            m = re.fullmatch(r'(\d{4}-\d{2})\.json', f)
+            if m: ms.append({'ym': m.group(1), 'n': json.load(open(os.path.join(OUT, y, f), encoding='utf-8')).get('n', 0)})
+    json.dump({'ver': 1, 'u': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 'months': sorted(ms, key=lambda x: x['ym'], reverse=True)}, open(os.path.join(OUT, 'months.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 def main():
     os.makedirs(OUT, exist_ok=True); fn = os.path.join(OUT, 'index.json')
     old = json.load(open(fn, encoding='utf-8')).get('items', []) if os.path.exists(fn) else []
@@ -45,11 +64,12 @@ def main():
             time.sleep(1.5)
     old = [x for x in old if not NOISE.search(x['ttl'] + ' ' + x.get('src', '')) and (x.get('al') or AVI.search(x['ttl']))]   # 규칙이 바뀌면 보관분도 다시 거름
     by = {x['id']: x for x in old}
+    cut = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=C.get('keep_days', 60))).strftime('%Y-%m-%dT%H:%MZ')
     new = 0
     for x in items:
-        if x['id'] in by: continue
+        if x['id'] in by or x['t'] < cut: continue   # W540-49: 보관 기간이 지난 기사는 새 기사로 세지 않음
         by[x['id']] = x; new += 1
-    cut = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=C.get('keep_days', 60))).strftime('%Y-%m-%dT%H:%MZ')
+    archive(list(by.values()))
     L = sorted([x for x in by.values() if x['t'] >= cut], key=lambda x: x['t'], reverse=True)[: C.get('max_items', 3000)]
     json.dump({'ver': 1, 'u': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 'n': len(L), 'items': L}, open(fn, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     print(f'새 기사 {new}건 · 보관 {len(L)}건')
