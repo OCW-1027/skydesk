@@ -404,7 +404,7 @@ function chxClash(x){const ds=chxDates(x);for(const d of ds){const n=dnum(d),dw=
    DB.adm.on 이 0이면 누구나 모든 편을 입력할 수 있음. 관리자를 등록하면 켜지고, 이름(+비밀번호)으로 들어온 사람의 권한대로 화면에서 막음 */
 const ROLE={A:'관리자',E:'입력',V:'조회'};
 /* 화면별 권한(v3.2): 사용자 기록의 pg = 쓸 수 있는 화면 목록(없으면 전체). 등록되지 않은 사람은 adm.gp. 화면에서만 막는 방식 */
-const PGN={todo:'홈',msg:'Garrula(업무 연락)',dash:'영업 대시보드',entry:'예약 입력',fare:'운임 비교',gpl:'단체 · 인센티브',net:'노선망 · 공항 정보',slot:'슬롯 관리',mkt:'시장 분석',sup:'공급 동향(최신)',chart:'바차트',stn:'지점 현황',srp:'지점 보고',skp:'지점 성과',rtk:'정기 업무',sft:'근무표',kpi:'경영 지표',bud:'사업계획 대비 실적',live:'실시간 운항',sched:'스케줄',fleet:'기재',cfg:'설정',itg:'연계 현황',adm:'관리자'},PAGES=Object.keys(PGN),PGDER={sup:1,srp:1,skp:1,rtk:1,itg:1,adm:1},PAGES_SEL=PAGES.filter(k=>!PGDER[k]);   // 지점 보고 · 성과 · 정기 업무는 지점 현황 권한을 따르므로 권한 고르기 목록에서는 뺌
+const PGN={todo:'홈',msg:'Garrula(업무 연락)',dash:'영업 대시보드',sis:'영업 실적 분석',entry:'예약 입력',fare:'운임 비교',gpl:'단체 · 인센티브',net:'노선망 · 공항 정보',slot:'슬롯 관리',mkt:'시장 분석',sup:'공급 동향(최신)',chart:'바차트',stn:'지점 현황',srp:'지점 보고',skp:'지점 성과',rtk:'정기 업무',sft:'근무표',kpi:'경영 지표',bud:'사업계획 대비 실적',live:'실시간 운항',sched:'스케줄',fleet:'기재',cfg:'설정',itg:'연계 현황',adm:'관리자'},PAGES=Object.keys(PGN),PGDER={sup:1,srp:1,skp:1,rtk:1,itg:1,adm:1},PAGES_SEL=PAGES.filter(k=>!PGDER[k]);   // 지점 보고 · 성과 · 정기 업무는 지점 현황 권한을 따르므로 권한 고르기 목록에서는 뺌
 /* 권한 전체 해제(시험 단계): 켜져 있으면(기본) 사용자 권한 · 화면 제한 · 매출 보기 제한 없이 누구나 모든 화면 · 매출 · 입력 · 관리 가능. 「설정 → 권한 해제」에서 끔 */
 const AUTH={ok:false,test:false};   // 로그인 상태(화면 안에서만 유지)
 // 모든 권한 해제: 계정이 없으면 기본으로 켜짐(시연 · 혼자 쓰기), 계정이 생기면 관리자가 직접 켠 경우(1)만

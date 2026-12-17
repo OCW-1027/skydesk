@@ -3155,3 +3155,28 @@ input.gwq[type=search]:focus{border-color:var(--accent);outline:none;box-shadow:
 /* 3.87.0 D6 4-2: Garrula 단독 앱 — SkyDesk 업무 메뉴 · 팀 공유 · 새 창 단추 숨김 */
 .app-g #popBtn,.app-g #tabSt,.app-g #grps button:not([data-g="msg"]):not([data-g="wk"]){display:none!important}
 .app-g .brand b{color:#fff}
+/* 3.88.0 D8 영업 실적 분석 */
+.sisw{display:flex;flex-direction:column;gap:12px;padding:12px 16px 28px;max-width:1500px}
+.sisnote{background:#f0f7ff;border:1px solid #cfe2fb;border-radius:8px;padding:8px 12px;font-size:12.5px;color:#334155}
+.sisv{flex-wrap:wrap;align-self:flex-start}.sisv button{padding:6px 14px;font-size:13px;white-space:nowrap}
+.sisf{display:flex;flex-direction:column;gap:6px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.sfr{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.sfr>.lb{min-width:38px;font-size:12px;color:#64748b;font-weight:600}
+.sch{border:1px solid var(--line2);background:#fff;border-radius:999px;padding:3px 11px;font-size:12.5px;white-space:nowrap;cursor:pointer;color:#334155}
+.sch.on{background:#1e40af;border-color:#1e40af;color:#fff;font-weight:600}.sch:hover:not(.on){border-color:#93c5fd}
+.sdv{width:1px;height:18px;background:var(--line2);margin:0 4px}.sisq{min-width:170px;max-width:260px;padding:4px 10px;border:1px solid var(--line2);border-radius:8px;font-size:13px}
+.sper2 input{font-size:12.5px;padding:2px 4px}
+.siskp{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.siskp .sk{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.siskp .sk span{font-size:12px;color:#64748b}.siskp .sk b{font-size:20px;font-family:var(--f-mono);color:#0f172a}.siskp .sk small{font-size:11.5px;color:#64748b}
+.sup{color:#047857;font-weight:600}.sdn{color:#b91c1c;font-weight:600}
+.scard{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}.scard h4{margin:0 0 8px;font-size:14px}.scard h4 small{font-weight:400;color:#64748b;font-size:12px;margin-left:6px}.scard h5{margin:4px 0;font-size:12.5px;color:#475569}
+.sisg2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.sisg2>.scard,.sisg2>div{min-width:0}
+.schart{width:100%;overflow:hidden}.schart svg{display:block;max-width:100%;height:auto}.schart .gr{stroke:#e2e8f0}.schart .ax{stroke:#94a3b8}.schart .yl,.schart .xl{font-size:10.5px;fill:#64748b}.schart .yl{text-anchor:end}.schart .xl{text-anchor:middle}.schart .hit{fill:transparent}
+.sleg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:#334155;margin-top:4px}.sdot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.stw{overflow-x:auto;-webkit-overflow-scrolling:touch}.stbl{border-collapse:collapse;width:100%;font-size:12.5px}
+.stbl th{background:#f8fafc;color:#475569;font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}.stbl th[data-ssort]{cursor:pointer}.stbl th.on{color:#1e40af}.stbl th small{font-weight:400;margin-left:2px}
+.stbl td{padding:5px 8px;border-bottom:1px solid #f1f5f9;text-align:right;font-family:var(--f-mono);white-space:nowrap}.stbl td.nm{text-align:left;font-family:inherit}.stbl tfoot td{font-weight:700;background:#f8fafc}.stbl tr[data-srt]{cursor:pointer}.stbl tr[data-srt]:hover td{background:#f0f7ff}.stbl tr.me td{background:#eff6ff;font-weight:600}
+.stbl td.sc,.stbl th.sc{font-size:11.5px}.sbar{display:inline-block;width:56px;height:6px;background:#e2e8f0;border-radius:3px;margin-right:6px;vertical-align:middle;overflow:hidden}.sbar i{display:block;height:100%;background:#3b82f6}
+.sraw{max-height:560px;overflow:auto}.sraw .stbl td{font-size:11.5px}.ssv{display:inline-flex;gap:2px}.sch.sx{padding:3px 7px}
+@media (max-width:1100px){.siskp{grid-template-columns:repeat(3,minmax(0,1fr))}.sisg2{grid-template-columns:1fr}}
+@media (max-width:600px){.sisw{padding:10px 8px 24px}.siskp{grid-template-columns:repeat(2,minmax(0,1fr))}.siskp .sk b{font-size:17px}.sfr>.lb{width:100%}.sisq{min-width:0;flex:1}.sdv{display:none}}
