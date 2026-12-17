@@ -653,8 +653,8 @@ function renderTrash(){if(!$('trTbl'))return;const xs=trashList();$('trCount').t
 function runThin(manual){const r=thinSales(today());u().thinAt=today();if(r.removed)dirty();renderDataState();if(manual)$('thinMsg').textContent=r.removed?`오래된 기준일 기록 ${r.removed.toLocaleString()}건을 정리했습니다. 남은 기록 ${r.kept.toLocaleString()}건.`:'정리할 기록이 없습니다.';return r;}
 
 /* ── 작업 화면 탭 · 오른쪽 패널 · 보기 설정 ── */
-const PG={sis:'pSis',chart:'pgChart',todo:'pTodo',sched:'pSched',fleet:'pFleet',stn:'pStn',srp:'pSrp',skp:'pSkp',rtk:'pRtk',sft:'pSft',kpi:'pKpi',bud:'pBud',cfg:'pgCfg',itg:'pItg',adm:'pAdm',msg:'pgMsg',net:'pNet',slot:'pSlot',mkt:'pMkt',sup:'pSup',gpl:'pGpl',fare:'pFare',live:'pLive',gw:'pGw',wk:'pWk',rq:'pRq',gd:'pGd',og:'pOg',rs:'pRs',ct:'pCt',acl:'pAcl',bd:'pBd',fm:'pFm',sv:'pSy',my:'pMy',cert:'pCert',att:'pAtt',hrm:'pHrm',trn:'pTrn',pay:'pPay',crw:'pCrw'};
-const GRP={home:['todo'],msg:['msg'],wk:['wk','rq','bd','sv','gd','ct','rs','og'],hr:['my','att','trn','cert','hrm','pay'],sal:['dash','sis','entry','fare','gpl'],pln:['net','slot','mkt','sup'],ops:['chart','live','crw'],tra:['stn','srp','skp','rtk','sft'],mgt:['kpi','bud'],ref:['sched','fleet','cfg','itg','adm','acl','fm']},gLast={};const grpOf=t=>{for(const g in GRP)if(GRP[g].includes(t))return g;return 'sal';},curPage=()=>!$('entry').hidden?'entry':!$('dash').hidden?'dash':curTab;let curTab='chart',lastSelD=null;
+const PG={sis:'pSis',prm:'pPrm',chart:'pgChart',todo:'pTodo',sched:'pSched',fleet:'pFleet',stn:'pStn',srp:'pSrp',skp:'pSkp',rtk:'pRtk',sft:'pSft',kpi:'pKpi',bud:'pBud',cfg:'pgCfg',itg:'pItg',adm:'pAdm',msg:'pgMsg',net:'pNet',slot:'pSlot',mkt:'pMkt',sup:'pSup',gpl:'pGpl',fare:'pFare',live:'pLive',gw:'pGw',wk:'pWk',rq:'pRq',gd:'pGd',og:'pOg',rs:'pRs',ct:'pCt',acl:'pAcl',bd:'pBd',fm:'pFm',sv:'pSy',my:'pMy',cert:'pCert',att:'pAtt',hrm:'pHrm',trn:'pTrn',pay:'pPay',crw:'pCrw'};
+const GRP={home:['todo'],msg:['msg'],wk:['wk','rq','bd','sv','gd','ct','rs','og'],hr:['my','att','trn','cert','hrm','pay'],sal:['dash','sis','prm','entry','fare','gpl'],pln:['net','slot','mkt','sup'],ops:['chart','live','crw'],tra:['stn','srp','skp','rtk','sft'],mgt:['kpi','bud'],ref:['sched','fleet','cfg','itg','adm','acl','fm']},gLast={};const grpOf=t=>{for(const g in GRP)if(GRP[g].includes(t))return g;return 'sal';},curPage=()=>!$('entry').hidden?'entry':!$('dash').hidden?'dash':curTab;let curTab='chart',lastSelD=null;
 function showPage(t){for(const k in PG)$(PG[k]).hidden=k!==t;}
 function go(t){
   if(POP&&popNo(t)&&POPDONE){popMain(t);return;}
@@ -691,6 +691,7 @@ function go(t){
     else if(t==='adm')renderAdm();
     else if(t==='msg')msgOpen();
     else if(t==='sis')sisOpen();
+    else if(t==='prm')prmOpen();
     else if(t==='gw'){setTimeout(()=>go('todo'),0);}   // 3.46.0: 그룹웨어 홈은 통합 홈으로
     else if(t==='gd')gdOpen();
     else if(t==='og')ogOpen();

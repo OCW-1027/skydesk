@@ -288,6 +288,7 @@ async function handle(req, env, ctx) {
   if (p0 === 'pd') return pdApi(R);   // 3.68.0 승무원 퍼듐   // 판 13: 급여 확정
   if (p0 === 'doc') return docApi(R);   // 판 14: 문서 공간
   if (p0 === 'res') return resApi(R);   // 판 15: 자원 예약
+  if (p0 === 'mk') return mkApi(R);   // 3.95.0 D2 홍보 · 마케팅
   if (p0 === 'ctr') return ctrApi(R);   // 판 16: 계약 · 전자서명
   if (p0 === 'sv') return svApi(R);   // 판 18: 설문
   if (p0 === 'cert') return certApi(R);   // 판 18: 제증명
@@ -339,7 +340,7 @@ async function newSession(R, uid, keep) {
 const audit = (R, act, tgt, uid) => R.db.prepare(`INSERT INTO audit(t, uid, act, tgt, ip_h, ua) VALUES(?,?,?,?,?,?)`).bind(now(), N(uid || (R.me && R.me.id) || ''), act, str(tgt || '', 200), R.ip, R.ua).run();
 function pub(u, self) { const o = { id: u.id, nm: u.nm, dept: u.dept || '', hq: u.hq || '', part: u.part || '', ttl: u.ttl || '', stn: u.stn || '', role: u.role, bot: u.bot ? 1 : 0, email: u.email || '', tel: u.tel || '', mob: u.mob_open || self ? u.mob || '' : '', st: u.st || '', stt: u.st_txt || '', inv: u.pw_hash || u.bot ? 0 : 1 }; if (self) { o.lid = u.lid; o.must_change = u.must_change ? 1 : 0; o.mob_open = u.mob_open ? 1 : 0; if (u.mk) o.mk = 1; o.rev = u.role === 'A' || u.rev ? 1 : 0; o.pg = u.role === 'A' || u.pg == null || u.pg === '' ? null : u.pg; } return o; }
 /* 판 25: 사용 화면 목록 — 영문 소문자 화면 이름을 쉼표로(없음 · 빈 값 = 전체). 맞지 않으면 false */
-const PG_KEYS = ['todo', 'msg', 'dash', 'sis', 'entry', 'fare', 'gpl', 'net', 'slot', 'mkt', 'sup', 'chart', 'stn', 'srp', 'skp', 'rtk', 'sft', 'kpi', 'bud', 'live', 'sched', 'fleet', 'cfg', 'itg', 'adm'];   // 판 25.1(W500-04): 사이트 화면(core.js PGN)과 같은 목록 — 시험이 대조
+const PG_KEYS = ['todo', 'msg', 'dash', 'sis', 'prm', 'entry', 'fare', 'gpl', 'net', 'slot', 'mkt', 'sup', 'chart', 'stn', 'srp', 'skp', 'rtk', 'sft', 'kpi', 'bud', 'live', 'sched', 'fleet', 'cfg', 'itg', 'adm'];   // 판 25.1(W500-04): 사이트 화면(core.js PGN)과 같은 목록 — 시험이 대조
 const pgNorm = v => { if (v == null || v === '') return null; const L = String(v).split(',').map(x => x.trim()).filter(Boolean); if (!L.length) return null; if (L.length > 60 || L.some(x => !PG_KEYS.includes(x))) return false; return [...new Set(L)].join(','); };
 /* 판 25.1(W500-02): 다음 SD 번호 — 지운 계정의 번호도 다시 쓰지 않으므로 모든 계정 기준 최댓값 + 1 */
 async function nextLid(db) { const r = ((await db.prepare(`SELECT lid FROM users WHERE lid LIKE 'SD%'`).all()).results || []); let mx = 0; for (const x of r) { const m = /^SD(\d{1,9})$/i.exec(x.lid || ''); if (m) mx = Math.max(mx, +m[1]); } return 'SD' + String(mx + 1).padStart(4, '0'); }
@@ -766,6 +767,7 @@ async function seed(R) {
   const d3 = await doc('f_exp', '동계 프로모션 인쇄물 제작비', { amt: '380000', use: '공항 카운터 안내 인쇄물', detail: 'A3 포스터 200장 · 리플릿 2,000부' }, 'P03', [['apv', [['P01', 'ok', '진행하세요.']]], ['ref', [['ME', 'ok']]]], 'done', 2, at(1, 11, 0));
   await card(d3, 'info', ['기안 박지민 · 영업기획팀', '2/2단계 · 참조', '열람만 하면 됩니다.'], d3 ? `apv:${d3.id}:2` : '', at(1, 11, 40));
   await seedHR(R, { t0, B, at, doc, DEMO });   // 판 14: 벨라에어 가상 자료(새 시스템)
+  await mkSeed(db, ['P108', 'P110', 'P111', 'P109'].map(B));   // 3.95.0 홍보 · 마케팅 가상 캠페인 · 콘텐츠
   await bump(db).run(); await audit(R, 'seed', '');
 }
 /* 판 14: 벨라에어 가상 자료(새 시스템) — 「다시 넣기」에서만. 인사 카드 · 발령, 승무원 명부 · 근무 묶음 · 배정(지난달 ~ 2주 뒤), 지난달 근무 기록 · 달 마감 · 급여(명세서 공개),
@@ -905,7 +907,7 @@ async function seedHR(R, o) {
       q.push(db.prepare(`INSERT INTO trn_recs(id, uid, course, d, exp, hours, res, note, st, by_uid, t, demo, place, instr, area, kind, unit) VALUES(?,?,?,?,?,?,'pass','',?,?,?,1,?,?,?,?,'h') ON CONFLICT(id) DO NOTHING`).bind(`demo_tr_${id}_${cid}`, B(id), 'demo_' + cid, d, vm ? trnAdd(d, vm) : '', 4, 'ok', B('P18'), t0 - ago * D, PL, PL === '온라인' ? '(가상) 온라인 과정' : '(가상) 교육 담당', h % 7 === 4 ? 'ovs' : 'dom', h % 5 === 3 ? 'recur' : 'init')); }));
     q.push(db.prepare(`INSERT INTO trn_recs(id, uid, course, d, exp, hours, res, note, st, by_uid, t, demo) VALUES(?,?,?,?,?,?,'pass',?,'req',?,?,1) ON CONFLICT(id) DO NOTHING`).bind('demo_tr_req1', B('P05'), 'demo_tc_priv', addD(-3), trnAdd(addD(-3), 12), 1, '외부 온라인 교육 수료증 첨부 예정', B('P05'), t0 - 3 * D)); }
   /* 7. 권한: 가상 직원에게 시연용 권한(인사팀 과장 = 인사 · 근태 · 급여 작성, 경영지원본부장 = 급여 책임, 운항관리사 = 승무원 스케줄) */
-  [['hr', 3, 'P18'], ['att', 4, 'P18'], ['pay', 3, 'P18'], ['pay', 4, 'P22'], ['crew', 3, 'P05'], ['crew', 4, 'P04'], ['doc', 3, 'P18']].forEach(([sys, lvl, x]) => q.push(db.prepare(`INSERT INTO acl(id, sys, lvl, wk, who, scope, depts, by_uid, ok_uid, t, u) VALUES(?,?,?,'u',?,'all','',?,?,?,?) ON CONFLICT(sys, wk, who) DO NOTHING`).bind('demo_' + rid('ac', 6), sys, lvl, B(x), me.id, me.id, t0, t0)));
+  [['hr', 3, 'P18'], ['att', 4, 'P18'], ['pay', 3, 'P18'], ['pay', 4, 'P22'], ['crew', 3, 'P05'], ['crew', 4, 'P04'], ['doc', 3, 'P18'], ['mkt', 4, 'P108'], ['mkt', 3, 'P110'], ['mkt', 3, 'P111']].forEach(([sys, lvl, x]) => q.push(db.prepare(`INSERT INTO acl(id, sys, lvl, wk, who, scope, depts, by_uid, ok_uid, t, u) VALUES(?,?,?,'u',?,'all','',?,?,?,?) ON CONFLICT(sys, wk, who) DO NOTHING`).bind('demo_' + rid('ac', 6), sys, lvl, B(x), me.id, me.id, t0, t0)));
   await run();
 }
 async function unseedHR(db) {
@@ -933,6 +935,7 @@ async function unseed(db) {
   for (let i = 0; i < ids.length; i += 10) await db.batch(ids.slice(i, i + 10).flatMap(id => [db.prepare(`DELETE FROM msgs WHERE substr(ckey, 1, ?)=?`).bind(`apv:${id}:`.length, `apv:${id}:`), db.prepare(`DELETE FROM apv_acts WHERE doc=?`).bind(id), db.prepare(`DELETE FROM apv_steps WHERE doc=?`).bind(id), db.prepare(`DELETE FROM apv_docs WHERE id=?`).bind(id),
     db.prepare(`DELETE FROM gw_recv WHERE doc=?`).bind(id), db.prepare(`DELETE FROM gw_circ WHERE doc=?`).bind(id), db.prepare(`DELETE FROM gw_post WHERE doc=?`).bind(id), db.prepare(`DELETE FROM gw_cmts WHERE doc=?`).bind(id), db.prepare(`DELETE FROM gw_blobs WHERE fid IN (SELECT id FROM gw_files WHERE own=?)`).bind('apv:' + id), db.prepare(`DELETE FROM gw_files WHERE own=?`).bind('apv:' + id), db.prepare(`DELETE FROM wk_duties WHERE src='apv' AND ref=?`).bind(id)]));   // 판 14: 문서에 붙은 수신 · 회람 · 의견 · 첨부 · 휴가 줄도 함께
   await unseedHR(db);   // 판 14: 새 시스템의 가상 자료
+  await mkTbl(db); await db.prepare(`DELETE FROM mk_rows WHERE demo=1`).run();   // 3.95.0
   await db.batch([
     db.prepare(`DELETE FROM msgs WHERE ch IN (SELECT 'a:' || id FROM users WHERE demo=1)`),
     db.prepare(`DELETE FROM apv_deleg WHERE uid IN (SELECT id FROM users WHERE demo=1) OR to_uid IN (SELECT id FROM users WHERE demo=1)`),
@@ -1932,7 +1935,7 @@ async function aclMaker(R, x) {   // 메이커 지정 · 해제 — 메이커만
 }
 /* 3.89.0 D5 메뉴 단위 권한(부서별 메뉴): settings 'mods' = { v: 1, all: [키] | null, hq: { 본부: [키] }, dept: { 부서: [키] } }. 적용 순서 부서 → 본부 → 전체 → 제한 없음. 관리자 · 메이커는 항상 전부.
    홈 · Garrula · 내 정보는 항상 보임(키 목록에 없음). 지점 보고 · 성과 · 정기 업무는 지점 현황, 공급 동향은 시장 분석, 연계 현황은 설정을 따름(화면에서) */
-const MOD_KEYS = ['dash', 'sis', 'entry', 'fare', 'gpl', 'net', 'slot', 'mkt', 'chart', 'live', 'crw', 'stn', 'sft', 'kpi', 'bud', 'sched', 'fleet', 'cfg', 'wk', 'rq', 'gd', 'bd', 'sv', 'ct', 'rs', 'og', 'att', 'trn', 'cert', 'hrm', 'pay'];
+const MOD_KEYS = ['dash', 'sis', 'prm', 'entry', 'fare', 'gpl', 'net', 'slot', 'mkt', 'chart', 'live', 'crw', 'stn', 'sft', 'kpi', 'bud', 'sched', 'fleet', 'cfg', 'wk', 'rq', 'gd', 'bd', 'sv', 'ct', 'rs', 'og', 'att', 'trn', 'cert', 'hrm', 'pay'];
 async function modsCfg(db) { const r = await db.prepare(`SELECT v FROM settings WHERE k='mods'`).first(); const o = jp(r && r.v, null); return o && typeof o === 'object' ? { v: 1, all: Array.isArray(o.all) ? o.all : null, hq: o.hq && typeof o.hq === 'object' ? o.hq : {}, dept: o.dept && typeof o.dept === 'object' ? o.dept : {} } : { v: 1, all: null, hq: {}, dept: {} }; }
 function modsPick(C, u) { if (!u || u.role === 'A' || u.mk) return null; const d = u.dept && Array.isArray(C.dept[u.dept]) ? C.dept[u.dept] : null, h = u.hq && Array.isArray(C.hq[u.hq]) ? C.hq[u.hq] : null; const L = d || h || C.all; return Array.isArray(L) ? L.filter(k => MOD_KEYS.includes(k)) : null; }
 async function aclApi(R) {
@@ -4756,6 +4759,81 @@ async function ctrHeal(db, d) { if (d.st !== 'draft' && !d.dno) { await ctrNo(db
   if (s.st === 'rej') await db.prepare(`UPDATE ctr_docs SET st='rej', u=? WHERE id=? AND st='run' AND cur=?`).bind(s.t, d.id, d.cur).run();
   else await db.prepare(`UPDATE ctr_docs SET st=CASE WHEN cur>=(SELECT MAX(no) FROM ctr_steps WHERE doc=ctr_docs.id) THEN 'done' ELSE 'run' END, done_t=CASE WHEN cur>=(SELECT MAX(no) FROM ctr_steps WHERE doc=ctr_docs.id) THEN ? ELSE 0 END, cur=CASE WHEN cur>=(SELECT MAX(no) FROM ctr_steps WHERE doc=ctr_docs.id) THEN cur ELSE cur+1 END, u=? WHERE id=? AND st='run' AND cur=?`).bind(s.t, s.t, d.id, d.cur).run();
   return await db.prepare(`SELECT * FROM ctr_docs WHERE id=?`).bind(d.id).first(); }
+/* ══════════ 3.95.0 D2 홍보 · 마케팅 — 캠페인(특가 · 프로모션) · 콘텐츠 일정(작성 → 결재 → 게시) ══════════
+   권한: 시스템 mkt — 2 조회 · 3 편집 · 4 관리(콘텐츠 승인 · 반려). 표는 처음 쓸 때 만듦(mk_rows). 시연 자료는 demo=1 */
+let MK_TBL = 0; async function mkTbl(db) { if (MK_TBL) return; await db.batch([db.prepare(`CREATE TABLE IF NOT EXISTS mk_rows(id TEXT PRIMARY KEY, kind TEXT, d0 TEXT DEFAULT '', d1 TEXT DEFAULT '', st TEXT DEFAULT '', data TEXT DEFAULT '{}', by_uid TEXT DEFAULT '', ok_by TEXT DEFAULT '', ok_t INTEGER DEFAULT 0, demo INTEGER DEFAULT 0, t INTEGER, u INTEGER)`), db.prepare(`CREATE INDEX IF NOT EXISTS mk_rows_k ON mk_rows(kind, d0)`)]); MK_TBL = 1; }
+const MK_KIND = { camp: ['plan', 'run', 'done', 'cancel'], cont: ['draft', 'req', 'ok', 'rej', 'pub'] };
+const MK_CK = ['sale', 'promo', 'event', 'tie'], MK_CH = ['web', 'app', 'ota', 'agt', 'gds', 'call', 'apt'], MK_CUR = ['KRW', 'JPY', 'USD'];
+const MK_CT = ['pr', 'sns', 'news'], MK_SNS = ['ig', 'x', 'fb', 'yt', 'blog', 'line', 'kakao', 'tiktok'], MK_LANG = ['ko', 'ja', 'en', 'zh'];
+const mkUrl = v => v === '' || (typeof v === 'string' && v.length <= 300 && /^https?:\/\/[^\s<>"']+$/.test(v));
+function mkClean(kind, x) { if (!x || typeof x !== 'object' || Array.isArray(x) || JSON.stringify(x).length > 9000) return '내용이 너무 길거나 형식이 올바르지 않습니다.';
+  const o = {}, s = (k, n) => typeof x[k] === 'string' ? x[k].trim().slice(0, n) : '', num = (v, hi) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= hi;
+  if (kind === 'camp') { o.nm = s('nm', 60); if (!o.nm) return '캠페인 이름을 입력해 주세요.'; o.ck = MK_CK.includes(x.ck) ? x.ck : 'sale';
+    for (const k of ['sd0', 'sd1', 'td0', 'td1']) { o[k] = s(k, 10); if (o[k] && !dOk(o[k])) return '날짜가 올바르지 않습니다(YYYY-MM-DD).'; }
+    if (!o.sd0 || !o.sd1) return '판매 기간(시작 · 끝)을 입력해 주세요.'; if (o.sd1 < o.sd0) return '판매 기간의 끝이 시작보다 빠릅니다.'; if ((o.td0 && !o.td1) || (!o.td0 && o.td1)) return '탑승 기간은 시작과 끝을 함께 입력해 주세요.'; if (o.td0 && o.td1 < o.td0) return '탑승 기간의 끝이 시작보다 빠릅니다.';
+    const R = Array.isArray(x.rts) ? x.rts : []; if (R.length > 30) return '노선은 30개까지 넣을 수 있습니다.'; o.rts = [...new Set(R.map(v => String(v || '').trim().toUpperCase()))].filter(Boolean); if (o.rts.some(v => !/^[A-Z]{3}-[A-Z]{3}$/.test(v))) return '노선은 ICN-NRT처럼 공항 코드 3자리 두 개로 입력해 주세요.';
+    const F = Array.isArray(x.fares) ? x.fares : []; if (F.length > 10) return '운임은 10줄까지 넣을 수 있습니다.'; o.fares = [];
+    for (const f of F) { if (!f || typeof f !== 'object') return '운임 줄이 올바르지 않습니다.'; const cls = typeof f.cls === 'string' ? f.cls.trim().slice(0, 20) : ''; if (!cls || !num(f.amt, 1e8) || !MK_CUR.includes(f.cur)) return '운임은 구분 · 금액(0 이상) · 통화(KRW · JPY · USD)를 입력해 주세요.'; o.fares.push({ cls, amt: f.amt, cur: f.cur, ow: f.ow ? 1 : 0 }); }
+    if (x.seats != null && x.seats !== '' && !(Number.isInteger(x.seats) && x.seats >= 0 && x.seats <= 1e6)) return '좌석 수는 0 이상 정수로 입력해 주세요.'; o.seats = x.seats || 0;
+    o.ch = Array.isArray(x.ch) ? [...new Set(x.ch.filter(v => MK_CH.includes(v)))] : []; o.code = s('code', 30); if (o.code && !/^[A-Za-z0-9_-]+$/.test(o.code)) return '캠페인 코드는 영문 · 숫자 · - · _ 만 씁니다(유입 경로 집계에 씀).';
+    for (const k of ['bud', 'gPax', 'gRev']) { if (x[k] != null && x[k] !== '' && !num(x[k], 1e13)) return '예산 · 목표는 0 이상 숫자로 입력해 주세요.'; o[k] = x[k] || 0; } o.memo = s('memo', 500); o.land = s('land', 300); if (!mkUrl(o.land)) return '랜딩 페이지 주소는 http(s)://로 시작해야 합니다.'; return { o, d0: o.sd0, d1: o.sd1 }; }
+  if (kind === 'cont') { o.ttl = s('ttl', 80); if (!o.ttl) return '제목을 입력해 주세요.'; o.ck = MK_CT.includes(x.ck) ? x.ck : 'sns'; o.d = s('d', 10); if (!dOk(o.d)) return '게시 예정일을 입력해 주세요.'; o.tm = s('tm', 5); if (o.tm && !/^([01]\d|2[0-3]):[0-5]\d$/.test(o.tm)) return '게시 시각은 HH:MM으로 입력해 주세요.';
+    o.ch = Array.isArray(x.ch) ? [...new Set(x.ch.filter(v => MK_SNS.includes(v)))] : []; if (o.ck === 'sns' && !o.ch.length) return 'SNS 채널을 하나 이상 골라 주세요.'; if (o.ck !== 'sns') o.ch = [];
+    o.lang = Array.isArray(x.lang) ? [...new Set(x.lang.filter(v => MK_LANG.includes(v)))] : []; o.body = s('body', 4000); o.camp = s('camp', 40); o.link = s('link', 300); if (!mkUrl(o.link)) return '게시 주소는 http(s)://로 시작해야 합니다.'; o.memo = s('memo', 300); return { o, d0: o.d, d1: o.d }; }
+  return '종류가 올바르지 않습니다.'; }
+async function mkApi(R) {
+  const p = R.path, m = R.m, db = R.db, u = R.me, b = R.body || {}, t = now(), G = await aclOf(db, u, 'mkt'), lv = aclTop(G).lvl; await mkTbl(db);
+  if (lv < 2) return NF();
+  const out = x => Object.assign({ id: x.id, kind: x.kind, st: x.st, by: x.by_uid, okBy: x.ok_by || '', okT: x.ok_t || 0, demo: x.demo ? 1 : 0, t: x.t, u: x.u }, jp(x.data, {}));
+  if (p[1] === 'list' && m === 'GET') { const kind = R.url.searchParams.get('kind'); if (!MK_KIND[kind]) return E('종류가 올바르지 않습니다.'); const rows = (await db.prepare(`SELECT * FROM mk_rows WHERE kind=? ORDER BY d0 DESC, t DESC LIMIT 1000`).bind(kind).all()).results || [];
+    const N = new Map(); const ids = [...new Set(rows.flatMap(x => [x.by_uid, x.ok_by]).filter(Boolean))]; for (let i = 0; i < ids.length; i += 90) { const part = ids.slice(i, i + 90); ((await db.prepare(`SELECT id, nm FROM users WHERE id IN (${part.map(() => '?').join(',')})`).bind(...part).all()).results || []).forEach(x => N.set(x.id, x.nm)); }
+    return J({ ok: true, lv, me: u.id, rows: rows.map(x => Object.assign(out(x), { byNm: N.get(x.by_uid) || '', okNm: N.get(x.ok_by) || '' })) }); }
+  if (p[1] === 'save' && m === 'POST') { if (lv < 3) return E('홍보 · 마케팅 편집 권한(3단계 이상)이 필요합니다.', 403); const kind = b.kind; if (!MK_KIND[kind]) return E('종류가 올바르지 않습니다.'); const v = mkClean(kind, b.data); if (typeof v === 'string') return E(v);
+    if (b.id) { const id = str(b.id, 40), cur = await db.prepare(`SELECT * FROM mk_rows WHERE id=? AND kind=?`).bind(id, kind).first(); if (!cur) return NF();
+      if (kind === 'cont' && !['draft', 'rej'].includes(cur.st)) return E('결재 요청 · 승인 · 게시된 콘텐츠는 고칠 수 없습니다. 반려되었거나 작성 중일 때만 고칩니다.', 409);
+      let st = cur.st; if (kind === 'camp') { st = MK_KIND.camp.includes(b.st) ? b.st : cur.st; }
+      const r = await db.prepare(`UPDATE mk_rows SET d0=?, d1=?, st=?, data=?, u=? WHERE id=? AND u=?`).bind(v.d0, v.d1, st, JSON.stringify(v.o), t, id, b.u == null ? cur.u : b.u).run(); if (!r.meta.changes) return E('그사이 다른 사람이 고쳤습니다. 다시 불러와 주세요.', 409);
+      await audit(R, 'mk_' + kind + '_edit', id); return J({ ok: true, id, u: t }); }
+    const id = rid('mk'), st = kind === 'camp' ? (MK_KIND.camp.includes(b.st) ? b.st : 'plan') : 'draft';
+    await db.prepare(`INSERT INTO mk_rows(id, kind, d0, d1, st, data, by_uid, t, u) VALUES(?,?,?,?,?,?,?,?,?)`).bind(id, kind, v.d0, v.d1, st, JSON.stringify(v.o), u.id, t, t).run(); await audit(R, 'mk_' + kind + '_add', id); return J({ ok: true, id, u: t }); }
+  if (p[1] === 'st' && m === 'POST') { const id = str(b.id, 40), to = b.st, cur = await db.prepare(`SELECT * FROM mk_rows WHERE id=?`).bind(id).first(); if (!cur) return NF();
+    const L = MK_KIND[cur.kind]; if (!L.includes(to)) return E('상태가 올바르지 않습니다.');
+    if (cur.kind === 'camp') { if (lv < 3) return E('홍보 · 마케팅 편집 권한(3단계 이상)이 필요합니다.', 403); }
+    else { const ok = { draft: ['req'], rej: ['draft', 'req'], req: ['ok', 'rej', 'draft'], ok: ['pub', 'draft'], pub: [] }[cur.st] || [];
+      if (!ok.includes(to)) return E('이 단계에서는 그렇게 바꿀 수 없습니다(작성 → 결재 요청 → 승인 → 게시).', 409);
+      if ((to === 'ok' || to === 'rej') && lv < 4) return E('승인 · 반려는 홍보 · 마케팅 관리 권한(4단계)이 필요합니다.', 403);
+      if ((to === 'ok' || to === 'rej') && cur.by_uid === u.id && !u.mk) return E('본인이 작성한 콘텐츠는 직접 승인 · 반려할 수 없습니다.', 403);
+      if (cur.st === 'ok' && to === 'draft' && lv < 4) return E('승인된 콘텐츠를 되돌리려면 관리 권한(4단계)이 필요합니다.', 403);
+      if (lv < 3) return E('홍보 · 마케팅 편집 권한(3단계 이상)이 필요합니다.', 403);
+      if (to === 'rej' && !(typeof b.why === 'string' && b.why.trim())) return E('반려 사유를 입력해 주세요.'); }
+    const D = jp(cur.data, {}); if (to === 'rej') D.rejWhy = str(b.why, 300); if (to === 'pub') { const lk = typeof b.link === 'string' ? b.link.trim() : ''; if (lk && !mkUrl(lk)) return E('게시 주소는 http(s)://로 시작해야 합니다.'); if (lk) D.link = lk; D.pubT = t; } if (to === 'draft' || to === 'req') delete D.rejWhy;
+    const okSet = to === 'ok' || to === 'rej', r = await db.prepare(`UPDATE mk_rows SET st=?, data=?, ok_by=CASE WHEN ? THEN ? WHEN ?='draft' THEN '' ELSE ok_by END, ok_t=CASE WHEN ? THEN ? WHEN ?='draft' THEN 0 ELSE ok_t END, u=? WHERE id=? AND st=?`).bind(to, JSON.stringify(D), okSet ? 1 : 0, u.id, to, okSet ? 1 : 0, t, to, t, id, cur.st).run();
+    if (!r.meta.changes) return E('그사이 상태가 바뀌었습니다. 다시 불러와 주세요.', 409); await audit(R, 'mk_st_' + to, id); return J({ ok: true, st: to }); }
+  if (p[1] === 'del' && m === 'POST') { if (lv < 3) return E('홍보 · 마케팅 편집 권한(3단계 이상)이 필요합니다.', 403); const id = str(b.id, 40), cur = await db.prepare(`SELECT * FROM mk_rows WHERE id=?`).bind(id).first(); if (!cur) return NF();
+    if (cur.kind === 'cont' && !['draft', 'rej'].includes(cur.st) && lv < 4) return E('결재 요청 이후의 콘텐츠는 관리 권한(4단계)이 있어야 지울 수 있습니다.', 403);
+    if (cur.kind === 'camp' && cur.st !== 'plan' && lv < 4) return E('진행 · 종료된 캠페인은 관리 권한(4단계)이 있어야 지울 수 있습니다.', 403);
+    await db.prepare(`DELETE FROM mk_rows WHERE id=?`).bind(id).run(); await audit(R, 'mk_del', cur.kind + ':' + id); return J({ ok: true }); }
+  return NF();
+}
+/* 시연: 가상 캠페인 · 콘텐츠(오늘 날짜 기준) */
+async function mkSeed(db, uids) { await mkTbl(db); const t0 = now(), td = new Date(t0 + 9 * 3600e3).toISOString().slice(0, 10), D = (n) => new Date(Date.parse(td + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10), q = [];
+  const by = i => uids[i % uids.length] || '';
+  const C = [['c1', '(가상) 가을 일본 노선 특가', 'sale', '2026-08-18', '2026-08-31', '2026-09-15', '2026-11-30', ['ICN-NRT', 'ICN-KIX', 'ICN-FUK'], [{ cls: '특가 운임', amt: 89000, cur: 'KRW', ow: 1 }, { cls: '할인 운임', amt: 119000, cur: 'KRW', ow: 1 }], 12000, ['web', 'app', 'ota'], 'JP_AUTUMN26', 60000000, 18000, 2400000000, 'done'],
+    ['c2', '(가상) 제주 한 달 살기 왕복 묶음', 'promo', '2026-09-01', '2026-10-15', '2026-10-01', '2026-11-30', ['GMP-CJU', 'CJJ-CJU', 'TAE-CJU'], [{ cls: '왕복 묶음', amt: 99000, cur: 'KRW', ow: 0 }], 8000, ['web', 'app', 'call'], 'JEJU_STAY', 25000000, 9000, 800000000, 'done'],
+    ['c3', '(가상) 연말연시 동남아 얼리버드', 'sale', D(-20), D(10), D(14), D(75), ['ICN-BKK', 'ICN-DAD'], [{ cls: '얼리버드', amt: 179000, cur: 'KRW', ow: 1 }], 6000, ['web', 'app', 'ota', 'agt'], 'SEA_EARLY', 45000000, 7000, 1500000000, 'run'],
+    ['c4', '(가상) 日本発 ソウル週末セール', 'sale', D(-5), D(9), D(20), D(80), ['ICN-NRT', 'ICN-KIX'], [{ cls: 'セール運賃', amt: 9800, cur: 'JPY', ow: 1 }], 4000, ['web', 'ota'], 'JP_WEEKEND', 30000000, 5000, 600000000, 'run'],
+    ['c5', '(가상) 봄 신규 노선 취항 기념', 'event', D(30), D(60), D(45), D(120), ['ICN-OKA'], [{ cls: '취항 기념', amt: 69000, cur: 'KRW', ow: 1 }], 3000, ['web', 'app'], 'NEW_OKA', 20000000, 3500, 300000000, 'plan'],
+    ['c6', '(가상) 카드사 제휴 왕복 10% 할인', 'tie', D(-40), D(50), D(-40), D(90), [], [], 0, ['web', 'app'], 'CARD10', 15000000, 0, 0, 'run']];
+  C.forEach(([id, nm, ck, sd0, sd1, td0, td1, rts, fares, seats, ch, code, bud, gPax, gRev, st]) => q.push(db.prepare(`INSERT INTO mk_rows(id, kind, d0, d1, st, data, by_uid, demo, t, u) VALUES(?, 'camp', ?, ?, ?, ?, ?, 1, ?, ?) ON CONFLICT(id) DO NOTHING`).bind('demo_' + id, sd0, sd1, st, JSON.stringify({ nm, ck, sd0, sd1, td0, td1, rts, fares, seats, ch, code, bud, gPax, gRev, memo: '시연용 가상 캠페인입니다.', land: '' }), by(0), t0, t0)));
+  const T = [['t1', '(가상) 동남아 얼리버드 특가 보도자료', 'pr', D(-18), '10:00', [], ['ko'], 'c3', 'pub', '연말연시 동남아 노선 얼리버드 특가를 시작합니다. 판매 기간과 운임은 홈페이지에서 확인할 수 있습니다.'],
+    ['t2', '(가상) 얼리버드 마감 임박 안내', 'sns', D(2), '19:00', ['ig', 'x', 'kakao'], ['ko'], 'c3', 'ok', '얼리버드 특가 판매가 곧 끝납니다.'],
+    ['t3', '(가상) 週末セール開始のお知らせ', 'sns', D(-4), '12:00', ['x', 'line'], ['ja'], 'c4', 'pub', 'ソウル週末セールを開始しました。'],
+    ['t4', '(가상) 12월 뉴스레터 — 연말 여행 준비', 'news', D(5), '09:00', [], ['ko'], '', 'req', '연말 공항 혼잡 안내, 수하물 규정, 얼리버드 특가 소식'],
+    ['t5', '(가상) 오키나와 취항 예고 영상', 'sns', D(12), '18:00', ['yt', 'ig', 'tiktok'], ['ko', 'ja'], 'c5', 'draft', '신규 노선 취항 예고 영상(30초)'],
+    ['t6', '(가상) 겨울 성수기 안전 운항 보도자료', 'pr', D(8), '10:00', [], ['ko', 'en'], '', 'rej', '겨울철 제·방빙 작업과 지연 안내'],
+    ['t7', '(가상) 카드 제휴 할인 안내', 'sns', D(-1), '11:00', ['ig', 'fb', 'blog'], ['ko'], 'c6', 'pub', '제휴 카드 결제 시 왕복 10% 할인']];
+  T.forEach(([id, ttl, ck, d, tm, ch, lang, camp, st, body], i) => q.push(db.prepare(`INSERT INTO mk_rows(id, kind, d0, d1, st, data, by_uid, ok_by, ok_t, demo, t, u) VALUES(?, 'cont', ?, ?, ?, ?, ?, ?, ?, 1, ?, ?) ON CONFLICT(id) DO NOTHING`).bind('demo_' + id, d, d, st, JSON.stringify(Object.assign({ ttl, ck, d, tm, ch, lang, camp: camp ? 'demo_' + camp : '', body, link: st === 'pub' ? 'https://example.com/' : '', memo: '' }, st === 'rej' ? { rejWhy: '(가상) 지연 보상 기준 문구를 법무팀과 확인한 뒤 다시 올려 주세요.' } : {})), by(i + 1), ['ok', 'rej', 'pub'].includes(st) ? by(0) : '', ['ok', 'rej', 'pub'].includes(st) ? t0 : 0, t0, t0)));
+  await db.batch(q); }
 async function ctrApi(R) {
   const p = R.path, m = R.m, db = R.db, u = R.me, b = R.body || {}, q = R.url.searchParams, t = now(), X = await aclOf(db, u, 'ctr');
   const rowOut = (d, n, my) => ({ id: d.id, no: d.dno || '', ttl: d.ttl, kind: d.kind || '', party: d.party || '', amt: d.amt || '', ccy: d.ccy || 'KRW', sd: d.s_d || '', ed: d.e_d || '', auto: d.auto ? 1 : 0, notice: d.notice || 0, st: d.st, cur: d.cur, n: n || 0, rev: d.rev, by: d.by_uid, dept: d.dept || '', t: d.t, u: d.u, sentT: d.sent_t || 0, doneT: d.done_t || 0, endD: d.end_d || '', my: my || '' });
