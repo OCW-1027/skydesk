@@ -42,7 +42,13 @@ async def main():
                     chk('여행사' in hh and ag>0,'원자료: 여행사 · 대리점 번호 칸',[hh[6:11],ag])
                     await A.click('[data-sv="rpt"]');await A.wait_for_selector('#srpDoc')
                     await A.click('[data-srpa="share"]');await A.wait_for_selector('#srpShTx');sh=await A.input_value('#srpShTx');chk('?op=sis&id=' in sh and '지역 · 노선 리뷰' in sh,'공유: 링크 · 한 줄 결론',sh[:200])
-                    link=re.search(r'(http\S+)',sh).group(1);await A.click('#mgDx')
+                    link=re.search(r'(http\S+)',sh).group(1)
+                    chs=await A.evaluate("[...document.querySelectorAll('[data-srsh=ch]')].map(b=>b.textContent)")
+                    if chs:
+                        await A.click('[data-srsh=ch]');await A.wait_for_function("!document.getElementById('pgMsg').hidden",timeout=20000);await A.wait_for_timeout(1500)
+                        mt=await A.inner_text('#pgMsg');chk('지역 · 노선 리뷰' in mt and '?op=sis' in mt,'Garrula 채널로 보내면 그 채널에 새 글로 보임',[chs[:3],mt[-300:]])
+                    else:
+                        chk(False,'보낼 채널 없음',chs);await A.click('#mgDx')
                     B2=await cx.new_page();B2.on('pageerror',lambda e:E.append(str(e)));await B2.route(re.compile(r'https://.*'),lambda r:r.abort());await B2.goto(link);await B2.wait_for_function("!document.getElementById('login').classList.contains('lgpre')||document.getElementById('login').hidden",timeout=180000)
                     if not await B2.evaluate("document.getElementById('login').hidden"):
                         await B2.fill('#lgId','admin');await B2.fill('#lgPw','Garrula-2026');await B2.click('#lgGo')

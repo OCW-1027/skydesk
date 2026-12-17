@@ -33,7 +33,7 @@ async def main():
                 if dv=='PC':
                     await A.click('[data-srpm="%d"]'%(142-1));await A.wait_for_function("document.querySelector('.srmsg h4').textContent.includes('10월')")
                     chk(True,'다른 달(10월) 보고서')
-                    await A.fill('#srpNote','유럽 하계 증편 효과(시험)');await A.wait_for_timeout(900);n=await A.inner_text('#srpDoc .srcom');chk('담당자 해설' in n and '유럽 하계' in n,'담당자 해설이 보고서에 실림',n[-120:])
+                    await A.fill('#srpNote','유럽 하계 증편 효과(시험)');await A.wait_for_timeout(900);n=await A.inner_text('#srpDoc .srcom');chk('코멘트' in n and '유럽 하계' in n,'코멘트가 보고서에 실림',n[-120:])
                     async with A.expect_popup() as pp:await A.click('[data-srpa="prn"]')
                     pw=await pp.value;await pw.wait_for_load_state();ph=await pw.evaluate("({n:document.querySelectorAll('table.srt').length,c:getComputedStyle(document.querySelector('.srmk.ac')).backgroundColor})");chk(ph['n']>=6 and ph['c']!='rgba(0, 0, 0, 0)','인쇄 창: 같은 보고서 · 표기 색 유지',ph);await pw.close()
                     await A.screenshot(path='/tmp/s208_pc.png',full_page=True)

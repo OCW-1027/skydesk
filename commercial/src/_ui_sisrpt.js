@@ -1,7 +1,7 @@
 /* ── 3.99.0 D8 v2 자동 보고서 — 월간 영업 실적 보고(IBCS 표기)
    설계: 설계_SkyDesk_Works_영업정보시스템_v2_2026-12-17.md 5절
    표기: 전년(PY) 회색 · 실적(AC) 진한 색 · 계획(PL) 테두리, 차이는 초록(좋음) · 빨강(나쁨), 맨 위 한 줄 결론, 칸 순서 PY · AC · PL · ΔPY · ΔPL
-   결론 · 해설은 규칙으로 자동 작성(같은 숫자면 같은 문장). 담당자 해설은 달마다 저장 */
+   결론 · 해설은 규칙으로 자동 작성(같은 숫자면 같은 문장). 코멘트는 보고서별로 저장 */
 const SRPT={m:null,typ:'mon'};
 const srpEok=v=>{const x=v/1e8;return (Math.abs(x)>=100?Math.round(x).toLocaleString():x.toFixed(1))+'억원';};
 const srpSg=(v,f)=>{const t=f(Math.abs(v));return (/^0(\.0+)?(%|억원)?$/.test(t)?'±':v>0?'+':v<0?'−':'±')+t;};
@@ -98,7 +98,7 @@ function srpHtml(R){const st=srpStory(R),F=SIS.f,sc=[F.reg,F.haul].filter(Boolea
   <div class="srg2"><section><h5>최근 12개월 여객매출</h5>${srpTrendSvg(R)}</section><section><h5>여객매출 차이 다리</h5>${srpBridgeSvg(srpBridge(R))}<p class="srfn">물량 = RPK 변화 × 전년 Yield · 지역 구성 = 지역 비중 변화 · 운임 = 지역 안 Yield 변화</p></section></div>
   <section><h5>지역별 실적</h5>${srpRegTbl(R)}</section>
   <section><h5>노선 — 전년 대비 매출 변화</h5>${srpRtTbl(R)}</section>
-  <div class="srg2"><section><h5>판매 — 여행사 상위 8(간판)</h5>${srpAgTbl(R)}</section><section><h5>해설</h5><div class="srcom">${st.com.map(x=>`<p>${esc(x)}</p>`).join('')}${note?`<p class="srnote"><b>담당자 해설</b> ${esc(note).replace(/\n/g,'<br>')}</p>`:''}</div></section></div>
+  <div class="srg2"><section><h5>판매 — 여행사 상위 8(간판)</h5>${srpAgTbl(R)}</section><section><h5>해설</h5><div class="srcom">${st.com.map(x=>`<p>${esc(x)}</p>`).join('')}${note?`<p class="srnote"><b>코멘트</b> ${esc(note).replace(/\n/g,'<br>')}</p>`:''}</div></section></div>
   <footer class="srf">표기: ${srpMk('py')}PY 전년 · ${srpMk('ac')}AC 실적 · ${srpMk('pl')}PL 계획 · 차이 막대 <span class="up">초록 좋음</span> · <span class="dn">빨강 나쁨</span>(IBCS 표기) · Yield · RASK는 여객매출(운임 + 유류할증료) 기준 · SkyDesk Works</footer></article>`;}
 const SRP_CSS=`body{font-family:'IBM Plex Sans KR',sans-serif;color:#0f172a;margin:0}@page{size:A4 landscape;margin:10mm}`;
 function srpPrint(){const nm=(SRP_T.find(x=>x[0]===SRPT.typ)||SRP_T[0])[1],d=$('srpDoc');if(!d)return;const w=window.open('','_blank');if(!w)return noticeMsg('새 창을 열 수 없습니다(팝업 차단을 풀어 주세요).',1);
@@ -115,7 +115,7 @@ const srpNk=()=>{const F=SIS.f,sc=[F.reg,F.haul].filter(Boolean).join('|');retur
 const srpF0=()=>Object.assign({},SIS.f,{rts:[],dir:'',sale:'',grp:'',pos:'',ag:''});
 function srpHead(nm,per,cmp){return `<header class="srh"><div><h3>${nm}</h3><p>${per} · 범위 ${esc(srpSc())} · 운항월 기준 · ${cmp}</p></div><p class="srmeta">만든 날 ${new Date().toISOString().slice(0,10)}<br>시연용 가상 자료</p></header>`;}
 function srpFoot(){return `<footer class="srf">표기: ${srpMk('py')}PY 전년 · ${srpMk('ac')}AC 실적 · ${srpMk('pl')}PL 계획 · 차이 막대 <span class="up">초록 좋음</span> · <span class="dn">빨강 나쁨</span>(IBCS 표기) · Yield · RASK는 여객매출(운임 + 유류할증료) 기준 · SkyDesk Works</footer>`;}
-function srpNoteHtml(){const n=((DB.sisNote||{})[srpNk()]||'').trim();return n?`<p class="srnote"><b>담당자 해설</b> ${esc(n).replace(/\n/g,'<br>')}</p>`:'';}
+function srpNoteHtml(){const n=((DB.sisNote||{})[srpNk()]||'').trim();return n?`<p class="srnote"><b>코멘트</b> ${esc(n).replace(/\n/g,'<br>')}</p>`:'';}
 /* 선 그래프(IBCS: AC 진한 실선 · PY 회색) — 점 값 표시 */
 function srpLineSvg(xs,ser,o){o=o||{};const W=720,H=o.h||210,L=34,R=10,T=24,B=24,iw=W-L-R,ih=H-T-B,all=ser.flatMap(s=>s.v.filter(isFinite)),mn=o.min!=null?o.min:Math.min(...all),mx=o.max!=null?o.max:Math.max(...all),sp=(mx-mn)||1,x=i=>L+iw*(xs.length>1?i/(xs.length-1):.5),y=v=>T+ih-(v-mn)/sp*ih;
   let s=`<svg class="srsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.lbl||'추이')}"><line x1="${L}" x2="${W-R}" y1="${T+ih}" y2="${T+ih}" class="srax"/>`;
@@ -229,7 +229,7 @@ function sisRpt(){const v=$('sisV');if(SRPT.m==null)SRPT.m=SIS_N-1;if(SRPT.m<12)
    <div class="sfr"><span class="lb">${yrT?'연도':'보고 월'}</span>${L.map(([k,n])=>`<button class="sch${(yrT?sisYr(k)===sisYr(m):k===m)?' on':''}" data-srpm="${k}" aria-pressed="${(yrT?sisYr(k)===sisYr(m):k===m)}">${esc(n)}</button>`).join('')}${yrT?'':`<input type="month" id="srpMon" min="${sisYm(12)}" max="${sisYm(SIS_N-1)}" value="${sisYm(m)}">`}</div>
    <div class="sfr"><button class="btn pri" data-srpa="prn">인쇄 · PDF 저장</button><button class="btn" data-srpa="share">공유</button><button class="btn" data-srpa="fav">즐겨찾기에 추가</button>${t==='mon'?'<button class="btn" data-srpa="csv">핵심 지표 CSV</button>':''}<span class="msg">위 「지역 · 거리」를 고르면 그 범위의 보고서가 됩니다. 즐겨찾기는 다음 달에도 같은 조건으로 최신 달 보고서를 엽니다.</span></div></div>
   ${srpBody()}
-  <div class="scard"><h4>담당자 해설 <small>(이 보고서에 함께 실림 · 보고서 · 기간 · 범위별로 저장)</small></h4><textarea id="srpNote" rows="3" placeholder="예: 유럽 하계 증편 효과, 일본 노선은 엔화 약세로 운임 경쟁 심화 — 12월 특가로 대응 예정">${esc(note)}</textarea></div>`;}
+  <div class="scard"><h4>코멘트 <small>(이 보고서에 함께 실림 · 보고서 · 기간 · 범위별로 저장)</small></h4><textarea id="srpNote" rows="3" placeholder="예: 유럽 하계 증편 효과, 일본 노선은 엔화 약세로 운임 경쟁 심화 — 12월 특가로 대응 예정">${esc(note)}</textarea></div>`;}
 document.addEventListener('click',e=>{const b=e.target.closest('#pSis button,.srshare button');if(!b)return;const d=b.dataset,F=SIS.f;
   if(d.srpt){SRPT.typ=d.srpt;if(d.srpt==='pl'&&sisYr(SRPT.m)<2024)SRPT.m=SIS_N-1;return sisRender();}
   if(d.srpm!=null){SRPT.m=+d.srpm;return sisRender();}
@@ -238,4 +238,4 @@ document.addEventListener('click',e=>{const b=e.target.closest('#pSis button,.sr
   if(d.srfv){const x=srpFavs().find(y=>y.id===d.srfv);if(x){SRPT.typ=x.typ;F.reg=x.reg;F.haul=x.haul;SRPT.m=SIS_N-1;}return sisRender();}
   if(d.srfd){const x=srpFavs().find(y=>y.id===d.srfd);if(x){x.del=1;dirty();}return sisRender();}
   if(d.srsh==='copy'){const t=$('srpShTx');try{navigator.clipboard.writeText(t.value).then(()=>noticeMsg('복사했습니다. 메일 · 메신저에 붙여 넣으세요.'),()=>{t.select();document.execCommand('copy');noticeMsg('복사했습니다.');});}catch(_){t.select();document.execCommand('copy');noticeMsg('복사했습니다.');}return;}
-  if(d.srsh==='ch'){const t=$('srpShTx');b.disabled=true;gApi('POST','msgs',{ch:d.id,x:t.value.slice(0,3900),p:'',ment:[]}).then(r=>{b.disabled=false;if(r&&r.ok){noticeMsg('채널에 보냈습니다.');try{gSync();}catch(_){}}else noticeMsg((r&&r.err)||'보내지 못했습니다.',1);});return;}});
+  if(d.srsh==='ch'){const t=$('srpShTx');b.disabled=true;gApi('POST','msgs',{ch:d.id,x:t.value.slice(0,3900),p:'',ment:[],mord:[]}).then(r=>{b.disabled=false;if(r&&r.ok){try{if(r.msg){GS.msgs[r.msg.id]=gMap(r.msg);GS.rd[d.id]=r.msg.t;}gSync();}catch(_){}msgDlgX();noticeMsg('채널에 보냈습니다. 채널을 엽니다.');try{psGoto(d.id);}catch(_){}}else noticeMsg((r&&r.err)||'보내지 못했습니다.',1);});/* 3.100.1 보낸 글을 메신저 목록에 바로 넣고 그 채널을 엶(일반 전송과 같게) */return;}});
