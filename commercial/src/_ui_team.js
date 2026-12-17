@@ -125,7 +125,7 @@ function fillRev(){const rv=canRev();document.querySelectorAll('#enItem option[d
 function teamUI(msg,warn){try{pgGuard();}catch(e){}
   const on=!!hub,me=u().me,x=meUser(),st=$('teamSt');$('hbPick').hidden=on;$('hbNow').hidden=!on;$('hbOff').hidden=!on;if(on)$('hbRe').hidden=true;
   if(msg!==undefined){$('hbMsg').textContent=msg;$('hbMsg').style.color=warn?'var(--warn)':'';}
-  st.textContent=on?`연결됨${HS.online.length?' · 함께 '+HS.online.length+'명':''}`:!$('hbRe').hidden?'다시 연결 필요':'연결 안 됨';st.className='tst'+(on?' on':!$('hbRe').hidden?' warn':'');
+  st.textContent=on?`연결됨${HS.online.length?' · 함께 '+HS.online.length+'명':''}`:!$('hbRe').hidden?'다시 연결 필요':'연결 안 됨';st.className='tst'+(on?' on':!$('hbRe').hidden?' warn':'');{const tb=$('teamBtn');if(tb)tb.classList.toggle('off',!on&&$('hbRe').hidden);}   /* 3.100.2 연결 안 됨이면 눈에 덜 띄게(휴대폰은 숨김) */
   $('hbOn').textContent=on?`폴더 「${hub.name||''}」 · 자료 파일 ${HS.files}개 · 현재 접속자: ${HS.online.length?[...new Set(HS.online)].join(', '):'없음'}`:'';
   $('enState').textContent=on?`팀 공유 폴더 연결됨${HS.online.length?' · 함께 '+HS.online.length+'명':''}`:'이 컴퓨터에만 저장 중';
   $('enWho').textContent=me?me+(DB.adm.on?' · '+ROLE[myRole()]:''):'로그인 필요';

@@ -3273,3 +3273,7 @@ button:not(:disabled),[role=button],[role=tab],[role=link],a[href],summary,selec
 .srsvg .srq1{fill:#f0fdf4}.srsvg .srq3{fill:#fef2f2}.srsvg .srql{font-size:10px;fill:#64748b}.srsvg .srqu{fill:#22a447;fill-opacity:.55;stroke:#15803d}.srsvg .srqd{fill:#dc2626;fill-opacity:.5;stroke:#b91c1c}
 .srt tr.srtot td{font-weight:700;border-top:1px solid #0f172a}
 .srshare textarea{width:100%;box-sizing:border-box;font:inherit;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;margin:6px 0}.srshare .lb{margin:10px 0 4px;font-weight:600}
+
+/* 3.100.2 팀 공유가 연결 안 됨일 때 시각적 방해 줄이기(사장님 12/17): PC는 글자만 흐리게 · 상태 표시 숨김, 휴대폰은 숨김(휴대폰 브라우저는 공유 폴더 연결 자체를 지원하지 않음) */
+#teamBtn.off{background:transparent;border-color:transparent;color:#64748b;font-weight:500}#teamBtn.off .tst{display:none}
+@media(max-width:760px){#teamBtn.off{display:none}}
