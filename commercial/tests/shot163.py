@@ -73,6 +73,10 @@ async def main():
             await A.click('[data-cw="bdauto"]');await A.wait_for_selector('[data-cw="mosave"],[data-cw="morunx"]',timeout=240000);t=await A.inner_text('#cwMain')
             chk(await A.evaluate("__CW.moYm===Date.UTC(2027,0,1)-9*3600000&&__CW.view==='mo'") and '가능한 승무원으로 채우기' in t and await A.evaluate("document.querySelector('[data-cw=morlx][data-v=\"1\"]').getAttribute('aria-pressed')")=='true','스케줄 계획 「미배정 자동 배정」: 그 달(2027-01) 월간 편성 자동 배정 미리 보기가 바로 열림 · 남는 자리는 가능한 승무원으로(기본)',t[t.find('③'):t.find('④')][:300])
             await A.click('[data-cw="morunx"]')
+            await A.evaluate("__CW.view='bd';__CW.d0=Date.UTC(2027,0,10)-9*3600000;__CW.days=7;__cwLoad()");await A.wait_for_selector('[data-cw="bdmatch"]',timeout=30000)
+            await A.click('[data-cw="bdmatch"]');await A.wait_for_selector('[data-cw="momatch"]',timeout=240000);t=await A.inner_text('#cwMain')
+            chk(await A.evaluate("__CW.view==='mo'&&__CW.moScope==='ALL'&&!!__CW.moGen") and '명부 맞추기' in t and '필요' in t,'스케줄 계획 「명부 맞추기」: 월간 편성 ② 필요 인원 대 명부(전체 기지)와 단추가 바로 보임',t[t.find('②'):t.find('③')][:300])
+            await A.evaluate("__CW.moScope='KWJ';__CW.moGen=null;__CW.moOut=null")
             # 확정 스케줄: 수천 명 대비 — 60명씩 쪽 나눔 · 이름 검색 · 근무 있는 사람만
             await A.evaluate("__CW.view='pb';__CW.d0=Date.UTC(2027,0,10)-9*3600000;__CW.days=7;__CW.bdPg=0;__CW.bdQ='';__CW.bdOnly=false;__cwLoad()");await A.wait_for_selector('.cwboard',timeout=30000)
             r=await A.evaluate("({tot:+document.querySelector('.cwhd .cwnm').textContent.replace(/[^0-9]/g,''),rows:document.querySelectorAll('.cwboard .cwgr:not(.cwhd)').length,pg:!!document.querySelector('.cwpager'),cells:document.querySelectorAll('.cwboard .cwcell').length})")
