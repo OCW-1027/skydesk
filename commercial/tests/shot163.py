@@ -67,6 +67,11 @@ async def main():
             chk(fill>=95 and nrow>100,f'③ 자동 배정 미리 보기: 충원율 {fill}% · {nrow}줄',t[t.find('③'):t.find('④')][:400]);await layout(A,'자동 배정 결과 PC','#pCrw');await A.evaluate("document.querySelector('.cwmtbl').scrollIntoView()");await A.screenshot(path=os.path.join(HERE,'shot163_run.png'))
             await A.click('[data-cw="mosave"]');await cfm(A);await busy(A);M=month();chk(M['plan']>=nrow*0.98,f'작성 중으로 저장: 서버 재점검 통과 {M["plan"]}줄',M)
             await A.click('[data-cw="mopub"]');q=await cfm(A);await A.wait_for_timeout(2500);M=month();chk('확정(발행)' in q and M['st']=='pub' and M['plan']==0 and M['pub']>=nrow*0.98,'④ 월간 확정: 작성 중 → 확정 · 달 상태 확정',[q[:80],M['st'],M['plan'],M['pub']])
+            # 3.105.0 스케줄 계획 「미배정 자동 배정」 → 그 달 월간 편성 ③ 미리 보기 바로 실행 · 회사 기준 예외 선택
+            await A.evaluate("__CW.view='bd';__CW.d0=Date.UTC(2027,0,10)-9*3600000;__CW.days=7;__cwLoad()");await A.wait_for_selector('[data-cw="bdauto"]',timeout=30000)
+            await A.click('[data-cw="bdauto"]');await A.wait_for_selector('[data-cw="mosave"],[data-cw="morunx"]',timeout=240000);t=await A.inner_text('#cwMain')
+            chk(await A.evaluate("__CW.moYm===Date.UTC(2027,0,1)-9*3600000&&__CW.view==='mo'") and '가능한 승무원으로 채우기' in t and await A.evaluate("document.querySelector('[data-cw=morlx][data-v=\"1\"]').getAttribute('aria-pressed')")=='true','스케줄 계획 「미배정 자동 배정」: 그 달(2027-01) 월간 편성 자동 배정 미리 보기가 바로 열림 · 남는 자리는 가능한 승무원으로(기본)',t[t.find('③'):t.find('④')][:300])
+            await A.click('[data-cw="morunx"]')
             # 확정 스케줄: 수천 명 대비 — 60명씩 쪽 나눔 · 이름 검색 · 근무 있는 사람만
             await A.evaluate("__CW.view='pb';__CW.d0=Date.UTC(2027,0,10)-9*3600000;__CW.days=7;__CW.bdPg=0;__CW.bdQ='';__CW.bdOnly=false;__cwLoad()");await A.wait_for_selector('.cwboard',timeout=30000)
             r=await A.evaluate("({tot:+document.querySelector('.cwhd .cwnm').textContent.replace(/[^0-9]/g,''),rows:document.querySelectorAll('.cwboard .cwgr:not(.cwhd)').length,pg:!!document.querySelector('.cwpager'),cells:document.querySelectorAll('.cwboard .cwcell').length})")

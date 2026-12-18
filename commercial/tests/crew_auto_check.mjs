@@ -44,6 +44,13 @@ ck(pv === 0 && ov === 0 && over === 0 && off === 0, '사람마다 CREWR 독립 �
   const run3 = (n, ns) => CREWA.roster({ rots: [one(dd(n))], crew: [{ uid: 'c3', job: 'cc', rank: 'CC', base: 'ICN', types: [], on: 1, cap: 0, away: [] }], busy: { c3: bz(ns) }, from: dd(1), to: dd(32) }, {}, { tz }).asg.length;
   const r7 = run3(7, [1, 2, 3, 4, 5, 6]), r1 = run3(1, [2, 3, 4, 5, 6, 7]), r8 = run3(8, [1, 2, 3, 4, 5, 6]);
   ck(r7 === 0 && r1 === 0 && r8 === 1, 'W514-01 기존 6일 연속 근무의 앞 · 뒤에 붙는 날은 제외, 하루 쉰 뒤는 배정', [r7, r1, r8]);
+  /* 3.105.0 2차(완화) 배정: 1차에서 연속 근무 한도로 비면, 법정 규정 · 휴식을 지키는 범위에서 그 사람을 넣고 예외(consec)로 기록. 완화를 끄면 그대로 비움 */
+  { const go = rx => CREWA.roster({ rots: [one(dd(7))], crew: [{ uid: 'c3', job: 'cc', rank: 'CC', base: 'ICN', types: [], on: 1, cap: 0, away: [] }], busy: { c3: bz([1, 2, 3, 4, 5, 6]) }, from: dd(1), to: dd(32) }, {}, { tz, relax: rx }), o0 = go(0), o1 = go(1), a1 = o1.asg[0];
+    ck(o0.asg.length === 0 && o0.open.length === 1 && a1 && a1.ex && a1.ex.includes('consec') && o1.open.length === 0, '2차 배정: 회사 연속 근무 한도를 넘어도 가능한 사람으로 채우고 예외(consec) 기록 · 완화 끄면 미배정', [o0.asg.length, a1, o1.open]);
+    const two = CREWA.roster({ rots: [one(dd(7))], crew: [{ uid: 'c3', job: 'cc', rank: 'CC', base: 'ICN', types: [], on: 1, cap: 0, away: [] }, { uid: 'c5', job: 'cc', rank: 'CC', base: 'ICN', types: [], on: 1, cap: 0, away: [] }], busy: { c3: bz([1, 2, 3, 4, 5, 6]) }, from: dd(1), to: dd(32) }, {}, { tz, relax: 1 });
+    ck(two.asg.length === 1 && two.asg[0].uid === 'c5' && !two.asg[0].ex, '2차는 1차에서 빈 자리만 — 기준을 지키는 사람이 있으면 그 사람(예외 없음)', two.asg);
+    const bz2 = bz([7]); const lg = CREWA.roster({ rots: [one(dd(7))], crew: [{ uid: 'c6', job: 'cc', rank: 'CC', base: 'ICN', types: [], on: 1, cap: 0, away: [] }], busy: { c6: bz2 }, from: dd(1), to: dd(32) }, {}, { tz, relax: 1 });
+    ck(lg.asg.length === 0 && lg.open.length === 1, '2차도 겹침 · 휴식 · 법정 규정은 넘지 않음(같은 날 근무가 있으면 미배정)', lg); }
   /* W514-02: 12/9 · 1/2 FAR 사이(12/20)에 다른 근무가 있어도 겹치지 않으면 배정 */
   const m20 = mk(Date.UTC(2026, 11, 20) - 9 * H), n4 = CREWA.roster({ rots: [rot2], crew: [{ uid: 'c4', job: 'cc', rank: 'CC', base: 'ICN', types: [], on: 1, cap: 0, away: [] }], busy: { c4: [{ id: 'm20', kind: 'flt', s: m20.s, e: m20.e, legs: m20.legs, ftH: 4 }] }, from: Date.UTC(2026, 11, 1) - 9 * H, to: Date.UTC(2027, 0, 1) - 9 * H }, {}, { tz }).asg.length;
   ck(n4 === 1, 'W514-02 떨어진 근무 사이의 다른 근무는 겹침으로 보지 않음', n4);
