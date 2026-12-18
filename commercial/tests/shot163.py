@@ -71,12 +71,51 @@ async def main():
             # 3.105.0 스케줄 계획 「미배정 자동 배정」 → 그 달 월간 편성 ③ 미리 보기 바로 실행 · 회사 기준 예외 선택
             await A.evaluate("__CW.view='bd';__CW.d0=Date.UTC(2027,0,10)-9*3600000;__CW.days=7;__cwLoad()");await A.wait_for_selector('[data-cw="bdauto"]',timeout=30000)
             await A.click('[data-cw="bdauto"]');await A.wait_for_selector('[data-cw="mosave"],[data-cw="morunx"]',timeout=240000);t=await A.inner_text('#cwMain')
-            chk(await A.evaluate("__CW.moYm===Date.UTC(2027,0,1)-9*3600000&&__CW.view==='mo'") and '가능한 승무원으로 채우기' in t and await A.evaluate("document.querySelector('[data-cw=morlx][data-v=\"1\"]').getAttribute('aria-pressed')")=='true','스케줄 계획 「미배정 자동 배정」: 그 달(2027-01) 월간 편성 자동 배정 미리 보기가 바로 열림 · 남는 자리는 가능한 승무원으로(기본)',t[t.find('③'):t.find('④')][:300])
+            chk(await A.evaluate("__CW.moYm===Date.UTC(2027,0,1)-9*3600000&&__CW.view==='mo'&&__CW.moScope==='ALL'") and '가능한 승무원으로 채우기' in t and await A.evaluate("document.querySelector('[data-cw=morlx][data-v=\"1\"]').getAttribute('aria-pressed')")=='true','스케줄 계획 「미배정 자동 배정」: 그 달(2027-01) 월간 편성 자동 배정 미리 보기가 바로 열림 · 남는 자리는 가능한 승무원으로(기본)',t[t.find('③'):t.find('④')][:300])
             await A.click('[data-cw="morunx"]')
             await A.evaluate("__CW.view='bd';__CW.d0=Date.UTC(2027,0,10)-9*3600000;__CW.days=7;__cwLoad()");await A.wait_for_selector('[data-cw="bdmatch"]',timeout=30000)
             await A.click('[data-cw="bdmatch"]');await A.wait_for_selector('[data-cw="momatch"]',timeout=240000);t=await A.inner_text('#cwMain')
             chk(await A.evaluate("__CW.view==='mo'&&__CW.moScope==='ALL'&&!!__CW.moGen") and '명부 맞추기' in t and '필요' in t,'스케줄 계획 「명부 맞추기」: 월간 편성 ② 필요 인원 대 명부(전체 기지)와 단추가 바로 보임',t[t.find('②'):t.find('③')][:300])
             await A.evaluate("__CW.moScope='KWJ';__CW.moGen=null;__CW.moOut=null")
+            # W542-01 · 04 · 05 · 10: 서버 응답을 가로채 가짜 자료로 확인(서버 자료는 바꾸지 않음)
+            HH=3600000
+            def day(n): return int(time.mktime((2027,1,n,0,0,0,0,0,0))*0) + (__import__('calendar').timegm((2027,1,n,0,0,0))*1000) - 9*HH
+            def pr(i,rot,n,fill):
+                b=day(n);return {'id':i,'rot':rot,'code':i,'kind':'flt','s':b+6*HH,'e':b+12*HH,'base':'KWJ','need':{'CAP':1,'FO':1},'fill':fill,'acType':'B738','ft':2*HH,'rk':'KWJ-CJU','cat':'S','comp':'','restCls':0,'ccExtra':0,'legs':[{'dep':b+7*HH,'arr':b+8*HH,'from':'KWJ','to':'CJU','k':i+'a','fl':'Z1','dh':0},{'dep':b+9*HH,'arr':b+10*HH,'from':'CJU','to':'KWJ','k':i+'b','fl':'Z2','dh':0}]}
+            CREW=[{'uid':u,'nm':u,'job':'fc','rank':r,'base':'KWJ','types':['B738'],'on':1,'cap':0,'away':[]} for u,r in [('zc1','CAP'),('zc2','CAP'),('zf1','FO'),('zf2','FO')]]
+            FK={'pairs':[],'trim':[],'fail':0,'made':0}
+            async def fake(route):
+                u=urllib.parse.urlparse(route.request.url);pth=u.path.split('/api/g/',1)[-1];q=urllib.parse.parse_qs(u.query);m=route.request.method
+                J=lambda o:route.fulfill(status=200,content_type='application/json',body=json.dumps(dict(ok=True,**o)))
+                if pth=='crew/pairs' and 'lite' in q:
+                    f=int(q['from'][0]);t=int(q['to'][0]);return await J({'rows':[] if q.get('after',[''])[0] else [x for x in FK['pairs'] if f<=x['s']<t],'next':''})
+                if pth=='crew/people':return await J({'rows':CREW})
+                if pth=='crew/hist':return await J({'rows':[]})
+                if pth=='crew/duties':return await J({'rows':[],'next':''})
+                if pth=='crew/pool/trim':
+                    b=json.loads(route.request.post_data or '{}');FK['trim'].append([r['n'] for r in b['rows']])
+                    if FK['fail']:return await route.fulfill(status=400,content_type='application/json',body=json.dumps({'ok':False,'err':'시험 실패'}))
+                    n=min(400,sum(r['n'] for r in b['rows']));return await J({'n':n,'got':[n if k==0 else 0 for k in range(len(b['rows']))]})
+                if pth=='crew/pool' and m=='POST':FK['made']+=1;return await J({'n':1})
+                if pth=='crew/pool' and m=='GET' and FK.get('poolFail'):return await route.fulfill(status=500,content_type='application/json',body=json.dumps({'ok':False,'err':'조회 실패'}))
+                return await route.continue_()
+            await A.route(re.compile(r'.*/api/g/crew/.*'),fake)
+            async def run1(pairs):
+                FK['pairs']=pairs;return await A.evaluate(f"""async()=>{{__CW.view='mo';__CW.moYm={day(1)};__CW.moScope='KWJ';__CW.moRelax=1;__CW.moPrev=0;__CW.moOut=null;await __cwT.cwMoRun();const O=__CW.moOut||{{}};return {{n:(O.rows||[]).length,pairs:[...new Set((O.rows||[]).map(r=>r.pair))].join(",")}};}}""")
+            ra=await run1([pr('ZP1','ZR',12,{'CAP':[1,0],'FO':[1,0]}),pr('ZP2','ZR',13,{})]);rb=await run1([pr('ZP1','ZR',12,{}),pr('ZP2','ZR',13,{'CAP':[1,0],'FO':[1,0]})])
+            chk(ra=={'n':2,'pairs':'ZP2'} and rb=={'n':2,'pairs':'ZP1'},'W542-01 두 근무 로테이션: 앞 근무가 차 있으면 뒤 근무 2자리만, 뒤가 차 있으면 앞 근무 2자리만',[ra,rb])
+            SET="__CW.moGen={sz:[{job:'cc',pos:'CC',base:'KWJ',fleet:'*',need:2}],rows:[],fresh:[],legs:[],resume:[],sel:[],skip:[],SB:[],part:0,ms:0,scope:'KWJ',lo:__CW.moYm,sig:''};__CW.moPool=[{job:'cc',rank:'CC',base:'KWJ',types:'[]',pool:1,n:403}];__CW.moOut={rows:[{pair:'x',pos:'CC',uid:'gone'}],asg:[],open:[]};"
+            async def match():
+                await A.evaluate("()=>{const t=document.querySelector('#toastBox .nt');if(t)t.textContent='';window.__pm=__cwT.cwMoMatch();}");await cfm(A);await A.evaluate("()=>window.__pm");await A.wait_for_timeout(300)
+                return await A.evaluate("({clr:__CW.moOut===null,t:(document.querySelector('#toastBox .nt')||{}).textContent||''})")
+            await A.evaluate(SET);m1=await match();t1=FK['trim'][:]
+            FK['trim']=[];FK['fail']=1;await A.evaluate(SET);m2=await match();FK['fail']=0
+            chk(t1==[[400],[1]] and m1['clr'] and '정리했습니다' in m1['t'],'W542-04 · 05 명부 맞추기: 남는 401명을 400 + 1로 나눠 정리 · 앞서 계산한 ③ 자동 배정 결과는 지움',[t1,m1])
+            chk('멈췄습니다' in m2['t'] and '정리했습니다.' not in m2['t'],'W542-05 정리가 실패하면 완료 안내 없이 멈춘 곳을 알림',m2)
+            FK['trim']=[];FK['made']=0
+            r10=await A.evaluate("async()=>{__CW.moGen={sz:[{job:'cc',pos:'CC',base:'KWJ',fleet:'*',need:2}],rows:[],fresh:[],legs:[],resume:[],sel:[],skip:[],SB:[],part:0,ms:0,scope:'KWJ',lo:__CW.moYm,sig:''};__CW.moPool=null;__CW.moPoolErr='조회 실패';await __cwT.cwMoFill(1);const t1=(document.querySelector('#toastBox .nt')||{}).textContent||'';await __cwT.cwMoMatch();return t1;}")
+            chk(FK['made']==0 and FK['trim']==[] and '불러오지 못해' in r10,'W542-10 명부 조회 실패는 0명으로 보지 않음 — 가상 승무원 추가 · 정리 막음',[FK['made'],FK['trim'],r10])
+            await A.unroute(re.compile(r'.*/api/g/crew/.*'));await A.evaluate("async()=>{__CW.moGen=null;__CW.moOut=null;__CW.moScope='KWJ';}")
             # 확정 스케줄: 수천 명 대비 — 60명씩 쪽 나눔 · 이름 검색 · 근무 있는 사람만
             await A.evaluate("__CW.view='pb';__CW.d0=Date.UTC(2027,0,10)-9*3600000;__CW.days=7;__CW.bdPg=0;__CW.bdQ='';__CW.bdOnly=false;__cwLoad()");await A.wait_for_selector('.cwboard',timeout=30000)
             r=await A.evaluate("({tot:+document.querySelector('.cwhd .cwnm').textContent.replace(/[^0-9]/g,''),rows:document.querySelectorAll('.cwboard .cwgr:not(.cwhd)').length,pg:!!document.querySelector('.cwpager'),cells:document.querySelectorAll('.cwboard .cwcell').length})")

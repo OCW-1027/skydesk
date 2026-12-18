@@ -54,7 +54,16 @@ const SZ = CREWA.sizing(ROTS, {}, { from, to: wTo, months: FULL ? 1 : 0.23 }), T
   const [t2, j2] = await call(MK, 'POST', 'crew/pool/trim', { rows: [{ job: 'cc', rank: g.pos, bases, n: 400 }] }), c2 = cnt(), kept = n1(`SELECT COUNT(*) n FROM users WHERE id='${keep}'`);
   ck(t0 === 404 && t1 === 200 && j1.n === 2 && j1.got[0] === 2 && c1 === c0 - 2 && t2 === 200 && c2 === 1 && kept === 1, '명부 맞추기: 남는 가상 승무원 정리(관리 권한만 · 묶음별 n명 · 앞으로 근무가 있는 사람은 남김)', [t0, t1, j1, c0, c1, t2, j2.n, c2, kept]);
   sq.prepare(`DELETE FROM wk_duties WHERE id='trimkeep'`).run();
+  /* W542-09: 고른 뒤 지우기 전에(배치 직전) 앞으로의 근무가 생기면 묶음 전체를 되돌림 */
+  { const ids = sq.prepare(`SELECT u.id FROM users u JOIN hr_emp e ON e.uid=u.id JOIN cr_crew c ON c.uid=u.id WHERE u.demo=2 AND e.job='cc' AND c.rnk=? AND e.base IN (${bases.map(() => '?').join(',')})`).all(g.pos, ...bases).map(r => r.id), b0 = cnt();
+    GATE = { then(res) { GATE = null; ids.forEach((id, i) => sq.prepare(`INSERT INTO wk_duties(id, uid, kind, s, e, as_t, ae_t, legs, src, ref, st, ym, by_uid, t, u) VALUES(?, ?, 'flt', ?, ?, 0, 0, '[]', 'crew', 'x', 'plan', '2099-01', 'x', 1, 1)`).run('race' + i, id, Date.now() + 5 * 864e5, Date.now() + 5 * 864e5 + 3600e3)); res(); } };
+    const [tr, jr] = await call(MK, 'POST', 'crew/pool/trim', { rows: [{ job: 'cc', rank: g.pos, bases, n: 1 }] }), b1 = cnt(), kd = n1(`SELECT COUNT(*) n FROM wk_duties WHERE id LIKE 'race%'`);
+    ck(b0 >= 1 && tr === 409 && b1 === b0 && kd === ids.length, 'W542-09 정리 직전에 생긴 앞으로의 근무 — 409로 되돌리고 승무원 · 근무 그대로', [b0, tr, jr.err, b1, kd, ids.length]); GATE = null; sq.prepare(`DELETE FROM wk_duties WHERE id LIKE 'race%'`).run(); }
   const [, pa] = await call(MK, 'POST', 'crew/pool', { rows: [{ job: 'cc', rank: g.pos, base: base === 'SEL' ? 'ICN' : base, types: [], n: c0 - 1 }] }); }
+/* W542-06: 명부(cr_crew) 등급 줄이 없는 인사 연동 객실 직원도 crew/pool 집계에서 crew/people과 같은 등급(CC) */
+{ const x = await mkUser('pr6', '연동객실', '객실승무1팀'); sq.prepare(`INSERT INTO hr_emp(uid, job, base, st, join_d, u) VALUES(?, 'cc', 'TAE', 'on', '2020-01-01', 0) ON CONFLICT(uid) DO UPDATE SET job='cc', base='TAE', st='on'`).run(x.id); sq.prepare(`DELETE FROM cr_crew WHERE uid=?`).run(x.id);
+  const [, pl] = await call(MK, 'GET', 'crew/pool'), [, pp] = await call(MK, 'GET', 'crew/people'), me = (pp.rows || []).find(r => r.uid === x.id), blank = (pl.rows || []).filter(r => r.job === 'cc' && !r.rank).reduce((s, r) => s + r.n, 0);
+  ck(me && me.rank === 'CC' && blank === 0, 'W542-06 인사 연동 직원 등급: crew/people CC = crew/pool CC(빈 등급 0)', [me && me.rank, blank]); }
 /* ── Cloudflare D1 아끼기: 하루 저장 한도 ── */
 { const [, m0] = await call(CS, 'GET', `crew/month?ym=${YM}`), [s1] = await call(CS, 'POST', 'crew/month', { ym: YM, wcap: 2000 }), [s2] = await call(MK, 'POST', 'crew/month', { ym: YM, wcap: m0.budget.used + 100 }), [s3, j3] = await call(MK, 'POST', 'crew/pool', { rows: [{ job: 'cc', rank: 'CC', base: 'TAE', types: [], n: 30 }] }), [, m1] = await call(CS, 'GET', `crew/month?ym=${YM}`);
   const [s4] = await call(MK, 'POST', 'crew/month', { ym: YM, wcap: FULL ? 400000 : 60000 });

@@ -230,9 +230,11 @@ const CREWA = (() => {
         if (bad) { why[bad]++; continue; }
         /* 달 상한: 승무시간 · 휴무일 · 연속 근무 — 2차(relax)에서는 회사 기준(달 승무시간 상한 · 최소 휴무 · 연속 근무)을 넘어도 후보로 두고 예외로 기록. 법정 규정 · 휴식 · 겹침 · 자격 · 휴가 · 보직자 한도는 그대로 */
         const ex = [];
-        if (!isSby) { if (p.ft + R.ft > cfg.ftCap[job] + 1e-9) { if (!relax) { why.cap++; continue; } ex.push('ft'); }
-          if (p.cap) { const add = {}; for (const d of rd) if (d.kind === 'flt') add[ymOf(d)] = (add[ymOf(d)] || 0) + d.ftH; if (Object.keys(add).some(k => (p.mft[k] || 0) + add[k] > p.cap + 1e-9)) { why.cap++; continue; } }   /* 3.49.0 · W490-07: 보직자 월 편성 한도 — 달을 걸친 근무는 달마다 나눠서 */
-          let add = 0; for (const n of RD) if (n >= S.mLo && n < S.mHi && !p.days.has(n)) add++; if (S.monthDays && p.inM + add > S.monthDays - cfg.minOff) { if (!relax) { why.cap++; continue; } ex.push('off'); }
+        if (!isSby) { const add = {}; for (const d of rd) if (d.kind === 'flt') add[ymOf(d)] = (add[ymOf(d)] || 0) + (d.ftH || 0);
+          /* W542-02: 회사 달 승무시간 상한도 보직자 한도처럼 달마다 — 그 달 누계 + 그 달에 들어가는 비행시간만(달을 걸친 로테이션) */
+          if (Object.keys(add).some(k => (p.mft[k] || 0) + add[k] > cfg.ftCap[job] + 1e-9)) { if (!relax) { why.cap++; continue; } ex.push('ft'); }
+          if (p.cap) { if (Object.keys(add).some(k => (p.mft[k] || 0) + add[k] > p.cap + 1e-9)) { why.cap++; continue; } }   /* 3.49.0 · W490-07: 보직자 월 편성 한도 — 달을 걸친 근무는 달마다 나눠서 */
+          let addD = 0; for (const n of RD) if (n >= S.mLo && n < S.mHi && !p.days.has(n)) addD++; if (S.monthDays && p.inM + addD > S.monthDays - cfg.minOff) { if (!relax) { why.cap++; continue; } ex.push('off'); }
           const has = n => p.days.has(n) || RDs.has(n); let over = false; for (const n0 of RD) { let a = n0, b = n0; while (has(a - 1)) a--; while (has(b + 1)) b++; if (b - a + 1 > cfg.maxConsec) { over = true; break; } } if (over) { if (!relax) { why.cap++; continue; } ex.push('consec'); } }   /* W514-01: 새 근무일이 속한 연속 구간 전체(앞 · 뒤 기존 근무 포함)를 셈 */
         const tgt = cfg.target[job], hr = (p.h.rk || {})[R.rk] || 0;
         const cost = isSby ? W.sby * (p.sby + 0.5 * (p.h.sby || 0)) + W.ft * p.ft / tgt + W.days * p.inM / mdays + hash(p.uid + R.code) * 0.01
@@ -245,7 +247,7 @@ const CREWA = (() => {
         if (sbyHit) for (const h of sbyHit) { p.duties.splice(p.duties.indexOf(h), 1); p.sby = Math.max(0, p.sby - 1); }
         for (const d of rd) S.addDuty(p, d, R); p.rk[R.rk] = (p.rk[R.rk] || 0) + 1; p.early += early; p.night += night; p.wkend += wk; if (isSby) p.sby++; p.bad = null;
         taken.add(p.uid); S.out.asg.push(Object.assign({ rot: R.code, pos, uid: p.uid, sby: sbyHit ? sbyHit[0].id || '' : '', sbys: sbys || undefined }, ex && ex.length ? { ex } : {})); need--; filled++; }
-      if (need > 0) S.out.open.push({ rot: R.code, pos, n: need, s: R.s, base: R.base, fleet: R.fleet, why });
+      if (need > 0) S.out.open.push({ rot: R.code, pos, n: need, s: R.s, base: R.base, fleet: R.fleet, why, sby: isSby ? 1 : 0 });   /* W542-03: 대기(hsb) 여부는 번호가 아니라 근무 종류로 */
     }
     return filled;
   }
@@ -260,10 +262,10 @@ const CREWA = (() => {
   }
   /* 3.105.0 2차 배정(사장님 12/18 — 「정 조건에 안 맞으면 가능한 사람이 해야 함」): 1차에서 비어 남은 자리만, 회사 기준(달 승무시간 상한 · 최소 휴무 · 연속 근무)을 넘더라도
      법정 규정 · 휴식 · 겹침 · 자격 · 휴가 · 보직자 한도를 지키는 사람 중 균형 점수가 가장 좋은 사람으로 채움. 넘은 기준은 asg.ex에 남겨 화면에서 「예외 배정」으로 보여 줌 */
-  function rosterRelax(S, rots) { const L = new Set(S.out.open.filter(o => !/^SB/.test(o.rot)).map(o => o.rot)); if (!L.size) return 0; S.out.open = S.out.open.filter(o => !L.has(o.rot)); S.relax = 1; let n = 0; for (const R of rots) if (L.has(R.code)) n += rosterOne(S, R); S.relax = 0; return n; }
+  function rosterRelax(S, rots) { const L = new Set(S.out.open.filter(o => !o.sby).map(o => o.rot)); if (!L.size) return 0; S.out.open = S.out.open.filter(o => !L.has(o.rot)); S.relax = 1; let n = 0; for (const R of rots) if (L.has(R.code)) n += rosterOne(S, R); S.relax = 0; return n; }
   function roster(inp, cfgIn, opt) { const S = rosterInit(inp, cfgIn, opt), rots = rosterPlan(inp, S); for (const R of rots) rosterOne(S, R); if (opt && opt.relax) rosterRelax(S, rots); return Object.assign(S.out, { stats: rosterStats(S, rots) }); }
   function rosterStats(S, rots) {
-    const seats = rots.reduce((s, R) => s + ['CAP', 'FO', 'PUR', 'CC'].reduce((x, k) => x + (R.kind === 'hsb' ? 0 : R.need[k] || 0), 0), 0), openN = S.out.open.filter(o => !/^SB/.test(o.rot)).reduce((s, o) => s + o.n, 0), G = {};
+    const seats = rots.reduce((s, R) => s + ['CAP', 'FO', 'PUR', 'CC'].reduce((x, k) => x + (R.kind === 'hsb' ? 0 : R.need[k] || 0), 0), 0), openN = S.out.open.filter(o => !o.sby).reduce((s, o) => s + o.n, 0), G = {};
     for (const p of S.list) { const k = p.job + '|' + p.rank + '|' + p.base, g = G[k] = G[k] || { job: p.job, rank: p.rank, base: p.base, n: 0, used: 0, ft: [], days: [] }; g.n++; if (p.n) g.used++; g.ft.push(p.ft); g.days.push(p.inM); }
     const groups = Object.values(G).map(g => { const a = g.ft.slice().sort((x, y) => x - y), avg = a.reduce((s, x) => s + x, 0) / (a.length || 1), sd = Math.sqrt(a.reduce((s, x) => s + (x - avg) * (x - avg), 0) / (a.length || 1)); return { job: g.job, rank: g.rank, base: g.base, n: g.n, used: g.used, ftMin: a[0] || 0, ftMax: a[a.length - 1] || 0, ftAvg: avg, ftSd: sd, daysMax: Math.max(0, ...g.days), daysAvg: g.days.reduce((s, x) => s + x, 0) / (g.days.length || 1) }; });
     return { seats, open: openN, fill: seats ? 1 - openN / seats : 1, groups };

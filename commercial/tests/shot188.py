@@ -29,8 +29,9 @@ async def main():
                     await A.click('[data-py=nk][data-v=nen]');await A.fill('#pyNm',ym);await A.click('[data-py=mk]');await A.wait_for_selector('[data-py=ncalc]',timeout=15000)
                 else:
                     await A.click('#pySide [data-v=list]');await A.wait_for_selector('[data-py=run]',timeout=15000);await A.click('[data-py=run]:has-text("年末調整")');await A.wait_for_selector('[data-py=ncalc]',timeout=15000)
-                ttl=await A.evaluate("document.getElementById('pyTtl').textContent");await A.click('[data-py=ncalc]');await A.click('#cfmOk');await A.wait_for_selector('.pytbl [data-py=slip]',timeout=20000)
-                n=await A.evaluate("document.querySelectorAll('.pytbl [data-py=slip]').length")
+                ttl=await A.evaluate("document.getElementById('pyTtl').textContent");await A.click('[data-py=ncalc]');await A.click('#cfmOk')
+                # W542-12: 계산 응답 뒤 명세 목록을 다시 그리는 동안 0줄로 읽지 않게 — 줄 수가 0보다 크고 0.6초 동안 그대로일 때까지 기다림
+                n=await A.evaluate("""async()=>{const c=()=>document.querySelectorAll('.pytbl [data-py=slip]').length;const t0=Date.now();let last=-1,since=0;while(Date.now()-t0<20000){const v=c();if(v>0&&v===last){if(Date.now()-since>=600)return v;}else{last=v;since=Date.now();}await new Promise(r=>setTimeout(r,100));}return c();}""")
                 chk('年末調整' in ttl and n>0,f'{dv}: 年末調整 작업 만들기 · 계산 → 일본 직원 명세',[ttl,n])
                 await A.click('.pytbl [data-py=slip] >> nth=0');await A.wait_for_selector('.pynen',timeout=10000)
                 t0=await A.evaluate("document.querySelector('.pynen').textContent")
@@ -48,4 +49,6 @@ async def main():
     finally:
         srv.terminate()
     print(f"\n== shot188: {'FAIL '+str(len(bad)) if bad else '모두 통과'}",bad)
-asyncio.run(main())
+    return 1 if bad else 0
+import sys
+sys.exit(asyncio.run(main()))   # W542-12: 실패가 있으면 종료 코드 1

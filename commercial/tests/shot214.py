@@ -31,6 +31,11 @@ async def main():
           return {ag,agP:AA[ag].pax,rp,agR:AA[ag].fare+AA[ag].yq,rv,bad,nfl:Object.keys(fl).length,fp,rr,tot19,man,yo:ys(yo),y0:ys(y0)};}""")
         chk(q['agP']==q['rp'] and q['agR']==q['rv'] and q['bad']==0 and q['nfl']>50,'W541-04 여행사 합계 = 원자료(탑승객 · 매출) · 편별 탑승객 = 원자료 편 합계(한 달 모든 편)',q)
         chk(q['fp']>0 and q['fp']==q['rr'],'W541-05 여행사 + 노선 하나에서 편별 탑승객이 0이 아니고 원자료와 같음',q)
+        p8=await A.evaluate("""()=>{const X=window.__sis,D=X.SIS.d,F0=X.sisF0(),m=F0.to,rk=D.S.find(x=>x.k==='ICN-NRT'||x.rk==='ICN-NRT')?.rk||D.S[D.F.s[D.FI[m]]].rk;const out={};
+          for(const sale of ['','직판']){const F=Object.assign({},F0,{from:m,to:m,rts:[rk],sale,cmp:'plan'}),kf=(t,i)=>t==='f'?D.S[D.F.s[i]].k+' '+D.F.fn[i]:null;kf.byF=1;const uc=!!sale,fl=X.sisCmp(F,kf,uc),T=X.sisCmp(F,()=>'T',uc).T||{pax:0,fare:0};
+            out[sale||'all']={flt:Math.round(Object.values(fl).reduce((a,x)=>a+x.pax,0)),tot:Math.round(T.pax),n:Object.keys(fl).length,frev:Math.round(Object.values(fl).reduce((a,x)=>a+x.fare,0)),trev:Math.round(T.fare)};}return out;}""")
+        ok8=all(v['tot']>0 and abs(v['flt']-v['tot'])<=v['n'] and abs(v['frev']-v['trev'])<=max(10,v['trev']*1e-6) for v in p8.values())
+        chk(ok8,'W542-08 계획 대비 편별: 판매 조건(직판)이 있어도 편별 계획 합계 = 요약 계획(여객 · 매출)',p8)
         chk(q['tot19']==q['man'] and q['tot19']>0 and q['yo']==q['y0'],'W541-06 여행사 2019년 대비는 각 달의 2019년 같은 달 · 전년은 12개월 앞',q)
         n=await A.evaluate("""async()=>{const {SRPT,sarNk}=window.__sar;if(!window.__sis.SIS.f)window.__sis.SIS.f=window.__sis.sisF0();SRPT.typ='mon';SRPT.m=window.__sis.SIS.d.CI.length?140:140;const k1=sarNk(),ta=document.createElement('textarea');ta.id='sarNote';ta.dataset.nk=k1;document.body.appendChild(ta);ta.value='11월 코멘트';ta.dispatchEvent(new Event('input',{bubbles:true}));SRPT.m=139;const k2=sarNk();await new Promise(r=>setTimeout(r,800));ta.remove();return {k1,k2,v1:(DB.sisNote||{})[k1]||'',v2:(DB.sisNote||{})[k2]||''};}""")
         chk(n['k1']!=n['k2'] and n['v1']=='11월 코멘트' and n['v2']=='','W541-07 코멘트는 입력한 보고서(달)에 저장 — 0.6초 안에 다른 달로 옮겨도',n)

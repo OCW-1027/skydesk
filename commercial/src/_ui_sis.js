@@ -112,7 +112,7 @@ function sisAgg(F,key,a,b,useCh){const D=SIS.d,o={},ok=D.S.map(x=>sisSegOk(x,F))
   else for(let i=D.FI[Math.max(0,a)];i<D.FI[Math.min(SIS_N,b+1)];i++){const s=D.F.s[i];if(!ok[s])continue;const k=key('f',i);if(k==null)continue;const x=get(k);x.ops+=D.F.ops[i];x.seat+=D.F.seat[i];x.pax+=D.F.pax[i];x.fare+=D.F.fare[i];x.yq+=D.F.yq[i];x.ask+=D.F.seat[i]*D.S[s].km;x.rpk+=D.F.pax[i]*D.S[s].km;}
   return o;}
 /* 계획: 2024년부터 — 전년 같은 달 실적 × (1 + 노선별 3 ~ 9%) */
-function sisPlanK(F,key,a,b,useCh){const D=SIS.d,o={},P=sisAgg(F,(t,i)=>{const s=t==='c'?D.C.s[i]:D.F.s[i],m=t==='c'?D.C.m[i]:D.F.m[i],k=key(t,i,12);return k!=null&&sisYr(m+12)>=2024?k+'\u0001'+D.S[s].rk:null;},a-12,b-12,useCh);
+function sisPlanK(F,key,a,b,useCh){const D=SIS.d,o={},kp=(t,i)=>{const s=t==='c'?D.C.s[i]:D.F.s[i],m=t==='c'?D.C.m[i]:D.F.m[i],k=key(t,i,12);return k!=null&&sisYr(m+12)>=2024?k+'\u0001'+D.S[s].rk:null;};kp.byF=key.byF;const P=sisAgg(F,kp,a-12,b-12,useCh);   /* W542-08: 편별 계획도 전년 · 2019년 비교처럼 편×채널 셀 배분(byF) */
   for(const k in P){const [kk,rk]=k.split('\u0001'),g=.995+sisR('pl',rk)*.05,x=o[kk]||(o[kk]=SISACC()),p=P[k];['ops','seat','pax','fare','yq','ask','rpk'].forEach(f=>x[f]+=p[f]*(f==='ops'||f==='seat'||f==='ask'?1.02:f==='pax'||f==='rpk'?1+(g-1)*.6:g));}
   return o;}
 function sisCmpRange(F){if(F.cmp==='yoy')return [F.from-12,F.to-12,12];if(F.cmp==='19'){const sh=F.from-(48+F.from%12);return [F.from-sh,F.to-sh,sh];}return null;}
@@ -318,4 +318,4 @@ document.addEventListener('change',e=>{if(e.target.id==='sisFrom'||e.target.id==
 document.addEventListener('keydown',e=>{if(e.target.id==='sisQ'&&e.key==='Enter'){const q=SIS.q.trim().toUpperCase(),D=SIS.d;if(!D||!q)return;const c=D.RTS.find(r=>r.includes(q)&&!SIS.f.rts.includes(r));if(c){SIS.f.rts.push(c);SIS.q='';sisRender();}}});
 
 /* 시험용 손잡이 */
-try{window.__sis={SIS,sisBuild,sisF0,sisAgg,sisPivot,sisRawRows,sisTable,sisCmp,sisSplit,SISBY,SIS_CH,sisAgAgg,sisAgCmp,sisCell,SIS_AG};}catch(e){}
+try{window.__sis={SIS,sisBuild,sisF0,sisAgg,sisPivot,sisRawRows,sisTable,sisCmp,sisSplit,SISBY,SIS_CH,sisAgAgg,sisAgCmp,sisCell,SIS_AG,sisPlanK};}catch(e){}

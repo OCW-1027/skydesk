@@ -2576,9 +2576,11 @@ function crAutoBad(a) { if (a == null || typeof a !== 'object' || Array.isArray(
   for (const [k, v] of seen) { const r = CR_AUTO[k]; if (!r) return `알 수 없는 설정입니다: ${k}`; if (typeof v !== 'number' || !Number.isFinite(v) || v < r[0] || v > r[1]) return `${k} 값은 ${r[0]} ~ ${r[1]} 사이의 숫자로 입력해 주세요.`; if (!CR_AUTO_FRAC.includes(k) && !Number.isInteger(v)) return `${k} 값은 소수 없이 정수로 입력해 주세요.`; } return ''; }
 async function crCfg(db) { const o = jp(((await db.prepare(`SELECT v FROM settings WHERE k='crew_cfg'`).first()) || {}).v, {}) || {}; return { tzCo: await coTz(db), cfg: CREWR.config(o.rules || {}), tz: o.tz || {}, fill: Object.assign({}, CR_FILL, o.fill || {}), raw: { rules: o.rules || {}, tz: o.tz || {}, fill: o.fill || {}, auto: o.auto || {} } }; }
 /* 승무원 = 인사 직군이 운항 · 객실인 사람. ids가 없으면 전부 */
+/* W542-06: 등급 보완 규칙 하나 — crew/people(crPeople)과 crew/pool(명부 집계)이 같이 씀 */
+const CR_RK_SQL = `CASE WHEN COALESCE(c.rnk, '')<>'' THEN c.rnk WHEN e.job='cc' THEN (CASE WHEN u.ttl LIKE '%사무장%' OR e.grade LIKE '%사무장%' THEN 'PUR' ELSE 'CC' END) WHEN u.ttl LIKE '%부기장%' OR e.grade LIKE '%부기장%' THEN 'FO' WHEN u.ttl LIKE '%기장%' OR e.grade LIKE '%기장%' THEN 'CAP' ELSE '' END`;
 async function crPeople(db, ids) {
   /* 판 23 인사 연동: 인사에서 운항 · 객실 직군으로 들어온 사람은 명부(cr_crew)에 등록하지 않아도 승무원 — 등급은 직책에서(부기장 → FO, 기장 → CAP, 사무장 → PUR, 그 밖의 객실 → CC). 운항승무원의 기종은 명부에서 지정해야 배정됨 */
-  const RK = `CASE WHEN COALESCE(c.rnk, '')<>'' THEN c.rnk WHEN e.job='cc' THEN (CASE WHEN u.ttl LIKE '%사무장%' OR e.grade LIKE '%사무장%' THEN 'PUR' ELSE 'CC' END) WHEN u.ttl LIKE '%부기장%' OR e.grade LIKE '%부기장%' THEN 'FO' WHEN u.ttl LIKE '%기장%' OR e.grade LIKE '%기장%' THEN 'CAP' ELSE '' END`;
+  const RK = CR_RK_SQL;
   const sel = `SELECT u.id, u.nm, u.dept, u.hq, e.job, e.base, e.st AS est, ${RK} AS rnk, COALESCE(c.types, '') AS types, COALESCE(c.cap, 0) AS cap, e.join_d AS jd FROM users u JOIN hr_emp e ON e.uid=u.id AND e.job IN ('fc','cc') LEFT JOIN cr_crew c ON c.uid=u.id WHERE (u.bot=0 OR u.demo IN (1,2)) AND u.del=0`;
   if (!ids) return (await db.prepare(sel + ` ORDER BY u.nm, u.id LIMIT 9000`).all()).results || [];
   const out = []; for (let i = 0; i < ids.length; i += 80) { const part = ids.slice(i, i + 80); out.push(...((await db.prepare(sel + ` AND u.id IN (${part.map(() => '?').join(',')})`).bind(...part).all()).results || [])); } return out;
@@ -2939,7 +2941,7 @@ async function crewApi(R) {
   /* ══════════ 판 23: 바차트 연동 · 자동 편성(계산은 화면의 CREWA가 하고, 서버는 받아서 다시 점검해 저장) ══════════ */
   /* 가상 승무원 명부(대규모 시연): users.demo = 2 — 로그인 없음. 조직도 · 메신저 · 결재선 · 인사 목록에는 나오지 않고 승무원 스케줄에만 */
   if (p[1] === 'pool') {
-    if (m === 'GET') { if (top < 2) return NF(); return J({ ok: true, rows: (await db.prepare(`SELECT e.job, COALESCE(c.rnk, '') AS rank, e.base, COALESCE(c.types, '') AS types, CASE WHEN u.demo=2 THEN 1 ELSE 0 END AS pool, COUNT(*) AS n FROM users u JOIN hr_emp e ON e.uid=u.id AND e.job IN ('fc','cc') AND e.st='on' LEFT JOIN cr_crew c ON c.uid=u.id WHERE u.del=0 AND (u.bot=0 OR u.demo IN (1,2)) GROUP BY e.job, rank, e.base, types, pool`).all()).results || [] }); }
+    if (m === 'GET') { if (top < 2) return NF(); return J({ ok: true, rows: (await db.prepare(`SELECT e.job, ${CR_RK_SQL} AS rank, e.base, COALESCE(c.types, '') AS types, CASE WHEN u.demo=2 THEN 1 ELSE 0 END AS pool, COUNT(*) AS n FROM users u JOIN hr_emp e ON e.uid=u.id AND e.job IN ('fc','cc') AND e.st='on' LEFT JOIN cr_crew c ON c.uid=u.id WHERE u.del=0 AND (u.bot=0 OR u.demo IN (1,2)) GROUP BY e.job, rank, e.base, types, pool`).all()).results || [] }); }
     if (!aclAll(GC, 4) || m !== 'POST') return NF();
     if (p[2] === 'del') { const ids = ((await db.prepare(`SELECT id FROM users WHERE demo=2 LIMIT 400`).all()).results || []).map(x => x.id); if (!ids.length) return J({ ok: true, n: 0, left: 0 });   /* 400명씩(D1 쓰기 한도) — 남은 수를 돌려줌 */
       const js = JSON.stringify(ids), DU = `(SELECT value FROM json_each(?1))`, dn = (await db.prepare(`SELECT COUNT(*) AS n FROM wk_duties WHERE uid IN ${DU}`).bind(js).first()).n, W = await crSpend(db, tz, ids.length * CR_WC.person + dn * CR_WC.duty); if (W.err) return E(W.err, 429);
@@ -2953,7 +2955,9 @@ async function crewApi(R) {
         ((await db.prepare(`SELECT u.id FROM users u JOIN hr_emp e ON e.uid=u.id AND e.job=? AND e.st='on' JOIN cr_crew c ON c.uid=u.id AND c.rnk=? WHERE u.demo=2 AND u.del=0 AND e.base IN (${bases.map(() => '?').join(',')})${tw} AND NOT EXISTS (SELECT 1 FROM wk_duties w WHERE w.uid=u.id AND w.st<>'cancel' AND w.e>?) ORDER BY e.eno DESC LIMIT ?`).bind(job, rank, ...bases, ...types.map(y => '%"' + y + '"%'), now0, Math.min(n, 400 - ids.length)).all()).results || []).forEach(r => { ids.push(r.id); got[gi]++; }); }
       if (!ids.length) return J({ ok: true, n: 0, got });
       const js = JSON.stringify(ids), DU = `(SELECT value FROM json_each(?1))`, dn = (await db.prepare(`SELECT COUNT(*) AS n FROM wk_duties WHERE uid IN ${DU}`).bind(js).first()).n, W = await crSpend(db, tz, ids.length * CR_WC.person + dn * CR_WC.duty); if (W.err) return E(W.err, 429);
-      const q = sql => db.prepare(sql).bind(js); const B1 = await crBatch(db, [...W.st, q(`DELETE FROM cr_swaps WHERE a_uid IN ${DU} OR b_uid IN ${DU}`), q(`DELETE FROM wk_duties WHERE uid IN ${DU}`), q(`DELETE FROM wk_month WHERE uid IN ${DU}`), q(`DELETE FROM cr_crew WHERE uid IN ${DU}`), q(`DELETE FROM hr_emp WHERE uid IN ${DU}`), q(`DELETE FROM users WHERE id IN ${DU} AND demo=2`), bump(db)]); if (B1.err) return B1.err;
+      const q = sql => db.prepare(sql).bind(js);
+      /* W542-09: 고른 뒤 지우기 전에 그 사람에게 앞으로의 근무가 생겼으면 묶음 전체를 되돌림(409 — 다시 불러와 계산) */
+      const B1 = await crBatch(db, [crGuard(db, `NOT EXISTS (SELECT 1 FROM wk_duties w WHERE w.uid IN (SELECT value FROM json_each(?1)) AND w.st<>'cancel' AND w.e>?2)`, js, now0), ...W.st, q(`DELETE FROM cr_swaps WHERE a_uid IN ${DU} OR b_uid IN ${DU}`), q(`DELETE FROM wk_duties WHERE uid IN ${DU}`), q(`DELETE FROM wk_month WHERE uid IN ${DU}`), q(`DELETE FROM cr_crew WHERE uid IN ${DU}`), q(`DELETE FROM hr_emp WHERE uid IN ${DU}`), q(`DELETE FROM users WHERE id IN ${DU} AND demo=2`), bump(db)]); if (B1.err) return B1.err;
       await audit(R, 'cr_pool', `가상 승무원 ${ids.length}명 정리(남는 묶음)`); return J({ ok: true, n: ids.length, got }); }
     const spec = Array.isArray(b.rows) ? b.rows.slice(0, 60) : [], rows = []; let idx = (await db.prepare(`SELECT COUNT(*) AS n FROM users WHERE demo=2`).first()).n;
     if (idx + spec.reduce((s, x) => s + (Number(x && x.n) || 0), 0) > 8000) return E('가상 승무원은 8,000명까지 만들 수 있습니다.');
