@@ -3283,3 +3283,6 @@ button:not(:disabled),[role=button],[role=tab],[role=link],a[href],summary,selec
 
 /* 3.101.1 휴대폰 지구본: 손가락 동작(끌기 · 두 손가락 확대)을 페이지가 아니라 지구본이 받음 → 공항 누르기 */
 #ntCv{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+
+/* 3.101.3 좌석 블록 대장 · 단체 · 인센티브 역할 안내 */
+.roleinfo{display:flex;align-items:center;gap:12px;padding:10px 14px;margin:0 0 12px;border:1px solid #c9d8f2;background:#f4f8ff;border-radius:10px}.roleinfo p{margin:0;flex:1 1 auto;min-width:0;font-size:13px;line-height:1.55;color:#334155}.roleinfo .btn{flex:none;white-space:nowrap}.btn.lnk{background:#fff;border-color:#c9d8f2;color:#1e40af}@media(max-width:700px){.roleinfo{flex-direction:column;align-items:stretch}}
