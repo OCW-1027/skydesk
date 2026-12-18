@@ -194,7 +194,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-exp]
 /* ── 3.90.1 E8-⑤ 계획 정지 · 장애 공지 — 관리자가 올리면 모든 사람 화면 맨 위(로그인 화면 포함)에 띠로 보임. 끝 시각이 지나면 저절로 내려감 ── */
 const SNK={plan:['계획 정지','#b45309','#fffbeb','#fcd34d'],down:['장애','#b91c1c','#fef2f2','#fca5a5'],done:['복구 완료','#047857','#ecfdf5','#6ee7b7'],info:['안내','#1d4ed8','#eff6ff','#93c5fd']};
 const snT=v=>{if(!v)return '';const d=new Date(v);return `${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;};
-function sysNtcShow(n){let el=$('sysNtc');if(!n||!n.ttl){if(el)el.remove();return;}let hid='';try{hid=sessionStorage.getItem('sdNtcX')||'';}catch(_){}if(hid===n.id){if(el)el.remove();return;}
+let SYS_NTC_T=0;
+function sysNtcShow(n){let el=$('sysNtc');clearTimeout(SYS_NTC_T);if(!n||!n.ttl){if(el)el.remove();return;}if(n.to){const ms=(typeof n.to==='number'?n.to:Date.parse(n.to))-Date.now();if(ms<=0){if(el)el.remove();return;}if(ms<864e5)SYS_NTC_T=setTimeout(()=>{const e2=$('sysNtc');if(e2)e2.remove();},ms+500);}   /* W540-24 종료 시각에 화면에서도 바로 내림 */let hid='';try{hid=sessionStorage.getItem('sdNtcX')||'';}catch(_){}if(hid===n.id){if(el)el.remove();return;}
   const k=SNK[n.kind]||SNK.info;if(!el){el=document.createElement('div');el.id='sysNtc';el.setAttribute('role','status');document.body.insertBefore(el,document.body.firstChild);}
   el.style.cssText=`background:${k[2]};border-bottom:1px solid ${k[3]};color:#1e293b`;const per=n.from||n.to?` <span class="snp">${n.from?snT(n.from):''} ~ ${n.to?snT(n.to):''}</span>`:'';
   el.innerHTML=`<b class="snk" style="background:${k[1]}">${k[0]}</b><span class="snt"><b>${esc(n.ttl)}</b>${per}${n.body?` <span class="snb">${esc(n.body)}</span>`:''}</span><button class="snx" aria-label="이 공지 닫기" title="닫기(이 창에서만)">✕</button>`;

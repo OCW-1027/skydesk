@@ -215,4 +215,7 @@ ck(z1 === 400 && /MNT/.test(zj.err) && z2 === 200 && z3 === 200 && I(sc3, /^해�
   ck(gj('空港スタンバイ手当') === 3000 && gj('自宅スタンバイ手当') === 1500 && gj('訓練手当') === 3000 && gj('早朝出勤手当') === 1000 && gj('深夜乗務手当') === 4000 && gj('深夜手当') > 0 && !IJ.some(x => x.nontax === 'abroad') && !IK.some(x => /手当/.test(x.nm)),
     '일본 급여: 운항 단가(엔) · 深夜 22–05 · 국외근로 비과세 없음 · 한국 명세에 일본 항목 없음', [IJ.map(x => [x.nm, x.amt, x.nontax])]);
   await call(PA, 'POST', 'pd/cfg', { cfg: c0.cfg }); }
+/* W540-21: 확정한 달은 확정 당시 수당 단가 · 비과세 설정을 보관(화면 환율에는 안 보임) */
+{ const r = sq.prepare(`SELECT ym, fx FROM pd_close WHERE st='closed' ORDER BY t DESC LIMIT 1`).get(), fx = r ? JSON.parse(r.fx) : {}, [, M] = await call(PA, 'GET', 'pd/month?ym=' + (r && r.ym));
+  ck(r && fx._cfg && fx._cfg.oth && typeof fx._cfg.ntKR !== 'undefined' && M.fx && !('_cfg' in M.fx), 'W540-21: 퍼듐 확정 때 기타 승무수당 · 비과세 설정을 함께 저장(화면 환율 목록에는 없음)', [r && r.ym, fx._cfg && Object.keys(fx._cfg), M.fx && Object.keys(M.fx)]); }
 console.log(`\n== gapi_pd: ${BAD.length ? 'FAIL ' + BAD.length : '모두 통과 ' + OKN}`, BAD); if (BAD.length) process.exit(1);

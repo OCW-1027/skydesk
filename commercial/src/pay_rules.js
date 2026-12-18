@@ -82,7 +82,7 @@ const PAYR = (() => {
     add('hol', '휴일근로수당', hourly * (W.hol * (inp.holH || 0) + W.holOver * (inp.holOverH || 0)));
     const fr = emp.fltRate == null ? cfg.flight.rate : emp.fltRate, fg = emp.fltGuar == null ? cfg.flight.guar : emp.fltGuar;
     if (fr && (inp.fltH != null || fg)) add('flt', '비행수당', fr * Math.max(inp.fltH || 0, fg * ratio));
-    for (const x of inp.extra || []) add(x.k === 'oth' ? 'oth' : 'extra', x.nm, x.amt, x.nontax);
+    for (const x of inp.extra || []) { const n0 = items.length; add(x.k === 'oth' ? 'oth' : 'extra', x.nm, x.amt, x.nontax); if (x.sk && items.length > n0) items[n0].sk = x.sk; }   /* W540-27 기타 승무수당 원래 키(asb · dh …) 보존 — 이름이 바뀌어도 수당별 통계 */
     const gross = items.reduce((s, i) => s + i.amt, 0), by = {}; let nontax = 0;
     for (const i of items) if (i.nontax === true) nontax += i.amt; else if (i.nontax) by[i.nontax] = (by[i.nontax] || 0) + i.amt;
     if (inp.abrR > 0 || inp.abrAdd > 0) { const b0 = items.filter(i => !i.nontax && i.k !== 'oth').reduce((s, i) => s + i.amt, 0); by.abroad = (by.abroad || 0) + Math.round(b0 * Math.min(1, inp.abrR || 0)) + Math.round(inp.abrAdd || 0); }   // 3.94.0 · W540-03 공통 급여 × 국제선 블록 비율 + 국외 구간에 직접 귀속되는 승무수당(국내 근무 수당 k='oth'는 제외)

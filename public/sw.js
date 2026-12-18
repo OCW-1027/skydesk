@@ -13,7 +13,7 @@ self.addEventListener('notificationclick', e => {
   /* 3.87.0: Garrula 앱(/garrula/) 창이 있으면 그쪽, 없으면 SkyDesk 창. 둘 다 없으면 마지막에 쓴 쪽을 새로 엶 */
   const app = () => caches.open('sd-app').then(c => c.match('/__sd_app')).then(r => r ? r.text() : 'w').catch(() => 'w');
   e.waitUntil(Promise.all([self.clients.matchAll({ type: 'window', includeUncontrolled: true }), app()]).then(([L, a]) => {
-    const at = p => L.find(c => { try { const u = new URL(c.url); return u.origin === self.location.origin && u.pathname === p && !u.searchParams.get('pop'); } catch (_) { return false; } });
+    const at = p => L.find(c => { try { const u = new URL(c.url); return u.origin === self.location.origin && u.pathname.replace(/index\.html$/, '') === p && !u.searchParams.get('pop');   /* W540-23 /index.html도 같은 창 */ } catch (_) { return false; } });
     const w = a === 'g' ? at('/garrula/') || at('/') : at('/') || at('/garrula/');
     if (w) { w.postMessage({ sdpush: 1, ch: d.ch || '', k: d.k || '' }); return w.focus(); } return self.clients.openWindow((a === 'g' ? '/garrula/' : '/') + q);
   }));

@@ -216,7 +216,7 @@ async function cwRsSave(){const p=(CW.rsP||[]).find(x=>x.uid===CW.rsEd),X=CW.rsX
 /* 3.49.0 인사 · 휴가 변동으로 바꿔야 할 근무 → 자동 교체(배정 후보 1순위로) */
 async function cwHcFix(id){const c=(CW.hc||[]).find(x=>x.id===id);if(!c)return;const cd=await gApi('GET',`crew/cand?pair=${encodeURIComponent(c.pair)}&pos=${c.pos}`);if(!cd.ok){noticeMsg(cd.err||'배정 후보를 불러오지 못했습니다.',1);return;}
   const b=(cd.rows||[]).find(x=>x.ok);if(!b){noticeMsg('규정에 맞는 교체 후보가 없습니다. 「페어링 열기」에서 직접 정해 주세요.',1);return;}
-  if(!await ask(`${c.code} ${CW_POS[c.pos]||c.pos}: ${c.nm} → ${b.nm}(최근 28일 비행 ${cwHrs(b.ft28)})로 바꾸시겠습니까?${c.st==='pub'?`\n확정된 근무라 ${c.nm}님에게 취소 알림이 가고, ${b.nm}님은 작성 중 상태가 됩니다(스케줄 확정 때 알림).`:''}`))return;
+  if(!await ask(`${c.code} ${CW_POS[c.pos]||c.pos}: ${c.nm} → ${b.nm}(최근 28일 비행 ${cwHrs(b.ft28)})로 바꾸시겠습니까?${c.st==='pub'?`\n확정된 근무라 ${c.nm}님에게 취소 알림이 가고, ${b.nm}님의 새 배정은 작성 중으로 표시됩니다(스케줄 확정 때 알림).`:''}`))return;
   /* W490-04: 새 배정과 기존 배정 해제를 서버에서 한 번에(replace) — 새 배정이 안 되면 기존 배정과 이 카드는 그대로 */
   const a=await gApi('POST','crew/assign',{pair:c.pair,pos:c.pos,uid:b.uid,replace:c.id});
   noticeMsg(a.ok?`${c.code}: ${c.nm} → ${b.nm}로 바꿨습니다.`:`${b.nm}님으로 바꾸지 못했습니다(${a.err||'오류'}). ${c.nm}님 배정은 그대로 두었습니다 — 「페어링 열기」에서 직접 정해 주세요.`,!a.ok);cwLoad();}

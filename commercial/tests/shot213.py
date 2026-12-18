@@ -30,6 +30,11 @@ async def main():
         chk(q['h'],'W540-10 再年末調整 명세: ① 연간 128,800 還付 · ② 앞선 還付 264,100 · ③ 이번 추가 徴収 135,300을 따로',q)
         chk('再年末調整' in q['old'] and q['now'] and q['reg'],'W540-11 같은 해 앞선 年末調整은 「정정 전」 · 마지막 공개가 최종',q)
         chk(q['adjOld']==0 and q['adjNew']==0 and q['adjPlain']==5000,'W540-09 옛 再年末調整 자료의 차액을 所得金額調整控除로 출력하지 않음',q)
+        P2=await b.new_page(viewport={'width':390,'height':844});await P2.add_init_script("window.__SD_NOLOGIN__=true");await P2.goto(F);await P2.wait_for_function("typeof DB!=='undefined'&&!!DB&&!!window.__prm",timeout=180000)
+        w=await P2.evaluate("""()=>{const {PRM,prmPxHtml,prmTd}=window.__prm,td=prmTd(),L='x'.repeat(60);PRM.camp=[];PRM.exp=[];PRM.pxr=7;PRM.lv=3;PRM.pxc={key:'',org:[]};
+          PRM.px={rows:[{d:td,p:'/'+L,src:'very-long-source-'+L,med:'medium-'+L,camp:'code_'+L,pv:5,ses:3,cv:1,amt:1000}],demo:0,on:1};const box=document.createElement('div');box.className='prmw';box.style.width='374px';box.innerHTML=prmPxHtml();document.body.appendChild(box);
+          const mx=Math.max(...[...box.querySelectorAll('table')].map(t=>t.getBoundingClientRect().width));return {mx,doc:document.documentElement.scrollWidth};}""")
+        chk(w['mx']<=380,'W540-48 휴대폰 방문 분석: 긴 캠페인 코드 · 유입 경로도 표가 화면 폭 안',w)
         chk(not E,'페이지 오류 없음',E)
         await b.close()
     print('\n== shot213: '+('모두 통과' if not bad else 'FAIL '+str(len(bad))),bad)

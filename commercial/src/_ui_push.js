@@ -14,7 +14,7 @@ async function psSend(s){const j=s.toJSON(),k=j.keys||{};return gApi('POST','pus
 /* 앱을 열 때: 허용 · 등록이 있으면 서버에 갱신(30일 기준), 키가 바뀌었으면 다시 등록 */
 /* 3.85.0: 계정을 만들면 기본으로 알림 받기 — 이 브라우저가 이미 알림을 허용했고, 사람이 이 기기에서 직접 끄지 않았으면 묻지 않고 바로 등록 */
 const psLS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(_){return null;}};
-async function psRefresh(){if(!psSup()||Notification.permission!=='granted'||!(GS&&GS.on))return;await psLoad();if(!PS.d||!PS.d.on||(PS.d.pol||{}).off)return;let s=await psSub();
+async function psRefresh(){if(!psSup()||Notification.permission!=='granted'||!(GS&&GS.on))return;if(psLS('sd_ps_off')==='1'){const s0=await psSub();if(s0){try{await s0.unsubscribe();}catch(_){}}return;}   /* W540-22 직접 끈 기기는 남은 구독이 있어도 다시 등록하지 않고 정리 */await psLoad();if(!PS.d||!PS.d.on||(PS.d.pol||{}).off)return;let s=await psSub();
   if(!s){if(psLS('sd_ps_off')==='1')return;try{const r=await psReg();if(!r)return;s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:psB64(PS.d.pk)});await psSend(s);await psLoad();}catch(_){}return;}
   if(psKeyOf(s)&&psKeyOf(s)!==PS.d.pk){try{await s.unsubscribe();}catch(_){}const r=await psReg(),n=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:psB64(PS.d.pk)});await psSend(n);}else await psSend(s);}
 async function psOn(){if(PS.busy)return;PS.busy=1;PS.msg='';try{await psLoad();if(!PS.d||!PS.d.on){PS.msg='서버에 알림 키가 아직 없습니다. 관리자에게 문의해 주세요.';return;}
@@ -23,7 +23,7 @@ async function psOn(){if(PS.busy)return;PS.busy=1;PS.msg='';try{await psLoad();i
     const r=await psReg();if(!r){PS.msg='이 브라우저에서는 알림을 켤 수 없습니다.';return;}let s=await r.pushManager.getSubscription();if(s&&psKeyOf(s)!==PS.d.pk){try{await s.unsubscribe();}catch(_){}s=null;}
     if(!s)s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:psB64(PS.d.pk)});const x=await psSend(s);if(x.ok){psLS('sd_ps_off',null);psNudgeHide();}PS.msg=x.ok?'이 기기에서 알림을 받습니다.':(x.err||'등록하지 못했습니다.');await psLoad();}
   catch(e){PS.msg='알림을 켜지 못했습니다: '+(e&&e.message||e);}finally{PS.busy=0;psDraw();}}
-async function psOffHere(){const s=await psSub();if(s){try{await gApi('POST','push/unsub',{ep:s.endpoint});}catch(_){}try{await s.unsubscribe();}catch(_){}}}
+async function psOffHere(){const s=await psSub();if(!s)return {srv:1,br:1};let srv=0,br=0;try{const r=await gApi('POST','push/unsub',{ep:s.endpoint});srv=r&&r.ok?1:0;}catch(_){}try{br=(await s.unsubscribe())?1:0;}catch(_){}return {srv,br};}   /* W540-22 서버 · 브라우저 해제 결과를 따로 */
 async function psDraw(){const box=$('psBox'),f=$('acPush');if(!box||!f)return;const on=typeof gSrv==='function'&&gSrv()&&typeof GS!=='undefined'&&GS.on;f.hidden=!on;if(!on)return;
   if(!PS.d)await psLoad();const D=PS.d;if(!D){box.innerHTML='<p class="msg">알림 설정을 불러오지 못했습니다.</p>';return;}
   const s=psSup()?await psSub():null,here=!!s&&Notification.permission==='granted',P=D.prefs||{},pol=D.pol||{},adm=D.set!=null;
@@ -42,7 +42,7 @@ function psUa(u){u=String(u||'');const b=/Edg\//.test(u)?'Edge':/Chrome\//.test(
 async function psGen(){const k=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']),j=await crypto.subtle.exportKey('jwk',k.privateKey),pub=await crypto.subtle.exportKey('raw',k.publicKey);PS.key=`${j.d}.${psU64(pub)}`;psDraw();}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-ps]');if(!b||!b.closest('#acPush'))return;const k=b.dataset.ps;
   if(k==='on')return psOn();
-  if(k==='off'){psLS('sd_ps_off','1');await psOffHere();PS.msg='이 기기 알림을 껐습니다.';await psLoad();return psDraw();}
+  if(k==='off'){psLS('sd_ps_off','1');const o=await psOffHere();PS.msg=o.srv&&o.br?'이 기기 알림을 껐습니다.':!o.srv?'이 기기 알림을 껐습니다. 서버 등록 해제는 실패해 다음에 열 때 다시 정리합니다.':'이 기기 알림을 껐습니다. 브라우저 구독 해제가 끝나지 않아 다음에 열 때 다시 정리합니다.';await psLoad();return psDraw();}
   if(k==='test'){const r=await gApi('POST','push/test');PS.msg=r.ok?(r.sent?`시험 알림을 보냈습니다(${r.sent}대). 몇 초 안에 오지 않으면 브라우저 · 기기 알림 설정을 확인해 주세요.`:'보낼 기기가 없습니다.'):(r.err||'보내지 못했습니다.');return psDraw();}
   if(k==='rm'){const r=await gApi('POST','push/unsub',{id:b.dataset.id});PS.msg=r.ok?'기기를 해제했습니다.':(r.err||'해제하지 못했습니다.');await psLoad();return psDraw();}
   if(k==='gen')return psGen();

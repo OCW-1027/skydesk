@@ -67,7 +67,7 @@ const PAYJ = (() => {
     add('ot', '時間外手当', hourly * (W.ot * Math.min(otH, 60) + W.ot60 * Math.max(0, otH - 60)));
     add('night', '深夜手当', hourly * W.night * (inp.nightH || 0)); add('hol', '休日手当', hourly * W.hol * (inp.holH || 0));
     if (emp.fltRate) add('flt', '乗務手当', emp.fltRate * Math.max(inp.fltH || 0, emp.fltGuar || 0));
-    for (const x of inp.extra || []) add('extra', x.nm, x.amt, x.nontax);
+    for (const x of inp.extra || []) { const n0 = items.length; add(x.k === 'oth' ? 'oth' : 'extra', x.nm, x.amt, x.nontax); if (x.sk && items.length > n0) items[n0].sk = x.sk; }   /* W540-27 */
     const gross = items.reduce((s, x) => s + x.amt, 0);
     let commuteN = 0, freeN = 0; for (const x of items) { if (x.nontax === 'commute') commuteN += x.amt; else if (x.nontax === true || x.nontax === 'all') freeN += x.amt; }
     const nontax = Math.min(commuteN, cfg.nontax.commute) + freeN, taxable = gross - nontax;

@@ -212,7 +212,7 @@ function stDraw(ny){const el=$('pyMain'),D=SNT.d,w=v=>v?Number(v).toLocaleString
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-st]');if(!b||!b.closest('#pyMain'))return;const k=b.dataset.st,ny=new Date(Date.now()+9*3600e3).getUTCFullYear();
   if(k==='y'){SNT.y=+b.dataset.y;stOpen();return;}if(k==='sel'){if(b.checked)SNT.sel.add(b.dataset.uid);else SNT.sel.delete(b.dataset.uid);$('stM').textContent=`${SNT.sel.size}명 선택`;return;}
   if(k==='go'){const D=SNT.d,R=D.rows.filter(x=>SNT.sel.has(x.uid)&&x.nu);if(!R.length){$('stM').textContent='적용할 직원을 선택해 주세요.';return;}if(!await ask(`${R.length}명의 標準報酬月額을 ${D.year}년 9월부터 변경합니다. 9월 급여 기준이 이미 있는 직원은 그 기준의 標準報酬月額만 바뀝니다.`))return;
-    b.disabled=true;const r=await stSend(R.map(x=>({uid:x.uid,ym:`${D.year}-09`,stdRem:x.nu})),$('stM'));b.disabled=false;if(r)stOpen();}});
+    b.disabled=true;const r=await stSend(R.map(x=>({uid:x.uid,ym:`${D.year}-09`,stdRem:x.nu})),$('stM'));b.disabled=false;await stAfter(r,stOpen,'stM');}});
 
 const stModeHtml=()=>`<div class="ctrow"><span class="wkchips"><button type="button" class="wkpick" data-st="mode" data-v="st" aria-pressed="${SNT.mode==='st'}">算定基礎(정기 · 9월)</button><button type="button" class="wkpick" data-st="mode" data-v="gm" aria-pressed="${SNT.mode==='gm'}">月額変更(수시)</button></span></div>`;
 async function gmOpen(){const el=$('pyMain'),k=++SNT.seq;el.innerHTML=`<div class="gwempty">${tx('gw.load')}</div>`;const r=await gApi('GET','pay/getsu');if(k!==SNT.seq)return;if(!r.ok){el.innerHTML=`<div class="gwempty"><p>${esc(r.err||'月額変更을 볼 권한이 없습니다(급여 편집 권한 필요).')}</p></div>`;return;}
@@ -224,9 +224,10 @@ function gmDraw(){const el=$('pyMain'),D=SNT.g,w=v=>v||v===0?Number(v).toLocaleS
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-st]');if(!b||!b.closest('#pyMain'))return;const k=b.dataset.st;
   if(k==='mode'){SNT.mode=b.dataset.v;stOpen();return;}if(k==='gsel'){if(b.checked)SNT.gsel.add(b.dataset.id);else SNT.gsel.delete(b.dataset.id);$('gmM').textContent=`${SNT.gsel.size}건 선택`;return;}
   if(k==='ggo'){const R=SNT.g.rows.filter(x=>x.st==='ok'&&!x.lock&&SNT.gsel.has(x.uid+'|'+x.ap));if(!R.length){$('gmM').textContent='적용할 직원을 선택해 주세요.';return;}if(!await ask(`${R.length}건의 標準報酬月額을 각 적용 달(변동 4개월째)부터 변경합니다.`))return;
-    b.disabled=true;const r=await stSend(R.map(x=>({uid:x.uid,ym:x.ap,stdRem:x.nu})),$('gmM'));b.disabled=false;if(r)gmOpen();}});
+    b.disabled=true;const r=await stSend(R.map(x=>({uid:x.uid,ym:x.ap,stdRem:x.nu})),$('gmM'));b.disabled=false;await stAfter(r,gmOpen,'gmM');}});
 
 /* W538-01 · 17: 標準報酬月額만 바꾸는 서버 요청(pay/stdrem)을 200명씩 — 실패하면 그때까지 저장한 수와 다시 시작할 위치를 알림 */
-async function stSend(rows,M){let n=0;for(let i=0;i<rows.length;i+=200){const r=await gApi('POST','pay/stdrem',{rows:rows.slice(i,i+200)});if(!r.ok){M.textContent=`${n}명 저장 · ${i+1}번째부터 저장하지 못했습니다: ${r.err||''}${r.bad?' '+r.bad.map(q=>`${i+q[0]+1}번째 ${q[1]}`).slice(0,2).join(' '):''}`;if(n)noticeMsg(`${n}명은 저장했습니다. 나머지는 안내를 보고 다시 적용해 주세요.`);return n>0;}n+=r.n;}noticeMsg(`${n}명의 標準報酬月額을 저장했습니다(급여 기준의 다른 값은 그대로).`);return true;}
+async function stSend(rows,M){let n=0;for(let i=0;i<rows.length;i+=200){const r=await gApi('POST','pay/stdrem',{rows:rows.slice(i,i+200)});if(!r.ok){const msg=`${n}명 저장 · ${i+1}번째부터 저장하지 못했습니다: ${r.err||''}${r.bad?' '+r.bad.map(q=>`${i+q[0]+1}번째 ${q[1]}`).slice(0,2).join(' '):''}`;M.textContent=msg;if(n)noticeMsg(`${n}명은 저장했습니다. 나머지는 안내를 보고 다시 적용해 주세요.`);return n>0?{part:1,msg}:false;}n+=r.n;}noticeMsg(`${n}명의 標準報酬月額을 저장했습니다(급여 기준의 다른 값은 그대로).`);return {part:0,msg:''};}   /* W539-10 일부 성공 · 전체 성공 구분, 실패 위치는 다시 그린 화면에도 */
+async function stAfter(r,open,mid){if(!r)return;await open();if(r.part){const m=$(mid);if(m){m.textContent=r.msg;m.classList.add('apwarn');}}}
 
 try{window.__pay2={payReBox,payNAdj,NC_WHY};}catch(e){}

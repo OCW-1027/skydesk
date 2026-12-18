@@ -3289,3 +3289,5 @@ button:not(:disabled),[role=button],[role=tab],[role=link],a[href],summary,selec
 /* 3.102.0 발급 정보: 값만 선택 · 복사(더블 클릭 한 번에 값 전체, 옆 라벨 안 섞임) */
 .usiss2>span{display:inline-flex;align-items:center;gap:6px}.usiss2 .uscv{user-select:all;-webkit-user-select:all;padding:1px 4px;border-radius:4px;background:#f1f5fb}.usiss2 .uscp{padding:2px 8px}
 .usold td.mono,.usold td:last-child{user-select:all;-webkit-user-select:all}
+/* W540-48 휴대폰: 긴 캠페인 코드 · 유입 주소도 칸 안에서 줄바꿈(단추는 줄바꿈 안 함) */
+@media (max-width:600px){.prmtbl td,.prmtbl td *{word-break:break-all;overflow-wrap:anywhere}.prmtbl .btn,.prmtbl button{word-break:keep-all;white-space:nowrap}}

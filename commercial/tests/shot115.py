@@ -20,7 +20,7 @@ async def main():
             await pg.evaluate("go('mkt')");await ready(pg)
             tag=f'[{vw[0]}]'
             v=await pg.evaluate("""(()=>{const F=__tw.f(),M=F.MK(),D=M.d,c=new Map();let dup=0,mx=-1,lfBad=0;
-              for(let i=0;i<D.n;i++){const k=D.o[i]+'|'+D.d[i]+'|'+D.a[i]+'|'+D.ym[i];if(c.has(k))dup++;else c.set(k,1);}
+              for(let i=0;i<D.n;i++){const k=D.o[i]+'|'+D.d[i]+'|'+(D.a0||D.a)[i]+'|'+D.ym[i];   /* W540-28 원자료 고유성은 통합 전 항공사 코드로 */if(c.has(k))dup++;else c.set(k,1);}
               const ym=s=>(+s.slice(0,4)-2013)*12+(+s.slice(5,7)-1);return {mode:M.srcMode,base:D.baseMx,want:ym('2026-11'),cut:D.cut,dup,src:document.getElementById('mkSrc').textContent.slice(0,120),
                 pressed:[...document.querySelectorAll('#mkSrcMode button')].map(b=>b.dataset.v+':'+b.getAttribute('aria-pressed')).join(','),n:D.n};})()""")
             print(tag,v)

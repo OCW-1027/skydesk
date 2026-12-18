@@ -46,4 +46,6 @@ r = P.calc({ base: 3000000, allow: [{ nm: '국외근로', amt: 1500000, nontax: 
 /* W540-02 · 03 */
 { const e = { base: 3000000, fam: 1 }, big = P.calc(e, { abrR: 1 }, Object.assign({}, P.DEFAULT, { nontax: Object.assign({}, P.DEFAULT.nontax, { abroad: 5000000 }) })), o = P.calc(e, { abrR: 0.25, extra: [{ nm: '국내 대기 수당', amt: 100000, k: 'oth' }] }), d = P.calc(e, { abrR: 0.25, abrAdd: 20000, extra: [{ nm: '편승 수당', amt: 20000, k: 'oth' }] });
   t('W540-02 국외근로 한도를 500만으로 설정해도 승무원 법정 월 100만까지 · W540-03 국내 대기 수당(oth)은 국제선 비율에 넣지 않음(300만×25% = 75만) · 국외 편승 수당은 직접 귀속(+2만)', big.nontax === 1000000 && o.nontax === 750000 && d.nontax === 770000, [big.nontax, o.nontax, d.nontax]); }
+{ const r = P.calc({ base: 2000000, fam: 1 }, { extra: [{ k: 'oth', sk: 'asb', nm: '공항 대기 수당', amt: 30000 }] }), it = r.items.find(i => i.k === 'oth');
+  t('W540-27 기타 승무수당은 원래 수당 키(sk)를 보존', it && it.sk === 'asb' && it.amt === 30000, it); }
 console.log(`pay_rules: ${ok} ok / ${bad} FAIL`); process.exit(bad ? 1 : 0);
