@@ -104,6 +104,12 @@ async def main():
                 FK['pairs']=pairs;return await A.evaluate(f"""async()=>{{__CW.view='mo';__CW.moYm={day(1)};__CW.moScope='KWJ';__CW.moRelax=1;__CW.moPrev=0;__CW.moOut=null;await __cwT.cwMoRun();const O=__CW.moOut||{{}};return {{n:(O.rows||[]).length,pairs:[...new Set((O.rows||[]).map(r=>r.pair))].join(",")}};}}""")
             ra=await run1([pr('ZP1','ZR',12,{'CAP':[1,0],'FO':[1,0]}),pr('ZP2','ZR',13,{})]);rb=await run1([pr('ZP1','ZR',12,{}),pr('ZP2','ZR',13,{'CAP':[1,0],'FO':[1,0]})])
             chk(ra=={'n':2,'pairs':'ZP2'} and rb=={'n':2,'pairs':'ZP1'},'W542-01 두 근무 로테이션: 앞 근무가 차 있으면 뒤 근무 2자리만, 뒤가 차 있으면 앞 근무 2자리만',[ra,rb])
+            # W545-01 · 02: 광주 → 제주(앞 근무 찬 상태) · 제주 → 광주(빈) — 제주에서 사람을 바꾸지 않고 「이동 확인 필요」, 충원율은 근무 × 자리 기준 50%
+            def pr1(i,n,a,b,fill):
+                x=pr(i,'ZM',n,fill);x['legs']=[dict(x['legs'][0],**{'from':a,'to':b})];x['e']=x['s']+4*HH;return x
+            await run1([pr1('ZM1',14,'KWJ','CJU',{'CAP':[1,0],'FO':[1,0]}),pr1('ZM2',15,'CJU','KWJ',{})])
+            r45=await A.evaluate("()=>({n:__CW.moOut.rows.length,t:document.querySelector('#cwMain').innerText})")
+            chk(r45['n']==0 and '이동 확인 필요 2자리' in r45['t'] and '충원율 50.0%' in r45['t'] and '-' not in r45['t'].split('충원율')[1][:8],'W545-01 · 02 제주 출발 근무만 비면 다른 사람에게 주지 않고 「이동 확인 필요 2자리」 · 충원율 50.0%(음수 아님)',[r45['n'],r45['t'][r45['t'].find('③'):][:300]])
             SET="__CW.moGen={sz:[{job:'cc',pos:'CC',base:'KWJ',fleet:'*',need:2}],rows:[],fresh:[],legs:[],resume:[],sel:[],skip:[],SB:[],part:0,ms:0,scope:'KWJ',lo:__CW.moYm,sig:''};__CW.moPool=[{job:'cc',rank:'CC',base:'KWJ',types:'[]',pool:1,n:403}];__CW.moOut={rows:[{pair:'x',pos:'CC',uid:'gone'}],asg:[],open:[]};"
             async def match():
                 await A.evaluate("()=>{const t=document.querySelector('#toastBox .nt');if(t)t.textContent='';window.__pm=__cwT.cwMoMatch();}");await cfm(A);await A.evaluate("()=>window.__pm");await A.wait_for_timeout(300)
