@@ -100,7 +100,8 @@ const PAYJ = (() => {
     const ins = { hi, care: emp.kaigo ? 1 : 0, child, np, ei, sum: hi + child + np + ei, std: { raw: std, h: stdH, p: stdP }, rate: { hi: hr, care: emp.kaigo ? R.care : 0, child: R.child, np: R.pension, ei: R.ei },
       er: { hi: Math.round(stdH * (hr + (emp.kaigo ? R.care : 0))) - hi, child: Math.round(stdH * R.child) - child, np: Math.round(stdP * R.pension) - np, ei: emp.ei === false ? 0 : Math.round(taxable * R.eiEr) } };
     const B = Math.max(0, taxable - ins.sum), n = (emp.deps || 0) + (emp.spouse ? 1 : 0), pa = ctx.prevA, m = ctx.months === 12 ? 12 : 6; let it = 0, how;
-    if (!(pa > 0) || B > pa * 10) { const d = emp.deps || 0, sp = !!emp.spouse; it = pa > 0 ? Math.max(0, (incomeTax(pa + B / m, d, sp, y) - incomeTax(pa, d, sp, y)) * m) : incomeTax(B / m, d, sp, y) * m; how = { k: 'month', m, why: pa > 0 ? 'x10' : 'none' }; }
+    if (!(pa > 0) || B > pa * 10) { const d = emp.deps || 0, sp = !!emp.spouse, tx = A => emp.otsu ? otsuTax(A, emp.otsuSub || 0) : incomeTax(A, d, sp, y);   /* W540-07: 예외(월액표 방식)도 乙欄이면 乙欄 세액 */
+      it = pa > 0 ? Math.max(0, (tx(pa + B / m) - tx(pa)) * m) : tx(B / m) * m; how = { k: 'month', m, why: pa > 0 ? 'x10' : 'none', otsu: emp.otsu ? 1 : 0 }; }
     else { const r = bonusRate(pa, n, !!emp.otsu), ri = Math.round(r * 1000); it = Math.floor(B * ri / 100000); how = { k: 'rate', rate: r, n: emp.otsu ? -1 : Math.min(7, n) }; }   /* W537-04: 율을 정수(1/1000 %)로 곱해 소수 오차 없이 1円 미만 버림 */
     const other = (inp.ded || []).reduce((s, x) => s + (x.amt || 0), 0), dedSum = ins.sum + it + other;
     return { cur: 'JPY', items, gross, nontax, taxable, ins, it, lit: 0, other, dedSum, net: gross - dedSum, bon: Object.assign({ prevA: pa > 0 ? pa : 0, prevYm: ctx.prevYm || '', hiCum: ctx.hiCum || 0, npCum: ctx.npCum || 0 }, how) };

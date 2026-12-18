@@ -1,3 +1,5 @@
+/* W540-09: 再年末調整의 옛 자료는 nen.adj에 정산 차액이 들어 있어(sdif 없음) 所得金額調整控除로 쓰지 않음 */
+const payNAdj=N=>!N?0:N.re&&N.sdif==null?0:(N.adj||0);
 /* ══════════ E-HR · 급여 기준 · 급여 설정(3.65.0) — 서버 pay/emp · pay/cfg ══════════
    급여 기준: 직원별 기본급 · 수당(통상임금 포함 · 비과세 종류) · 원천징수(가족 · 자녀 · 비율) · 비행수당 · 4대 보험 기준 — 적용 시작 달별 이력.
    급여 설정: 회사 수당 규칙(소정근로시간 · 가산 배율 · 비과세 한도 · 비행수당 기본값). 4대 보험 · 세금은 법정 값이라 보기만.
@@ -122,7 +124,7 @@ window.__pb={PB,pbOpen,pcOpen};   // 시험용
 /* 3.75.0 年末調整 계산표(源泉徴収簿 순서) — 급여 작업 명세 · 내 급여 명세서 공통 */
 function payNenSheet(r){const N=r.nen||{},d=N.d||{},w=v=>`${(Math.round(+v||0)).toLocaleString('ko-KR')}엔`,row=(k,v,b)=>`<tr><th>${b?'<b>'+k+'</b>':k}</th><td class="nw">${b?'<b>'+w(v)+'</b>':w(v)}</td></tr>`;
   if(N.ng)return `<p class="msg apwarn">${N.ng==='over'?'그해 給与가 2,000万円을 넘어 年末調整 대상이 아닙니다(본인이 確定申告).':'課税給与所得金額이 18,050,000円을 넘어 年末調整 대상이 아닙니다.'}</p>`;
-  return `<table class="mytbl pynen"><tbody>${row('給与 합계(과세 · 前職 포함)',N.gross)}${row('徴収税額 합계',N.wh)}${row('給与所得控除後の金額',N.k1)}${N.adj?row('所得金額調整控除',N.adj):''}${row('調整控除後',N.k2,1)}
+  return `<table class="mytbl pynen"><tbody>${row('給与 합계(과세 · 前職 포함)',N.gross)}${row('徴収税額 합계',N.wh)}${row('給与所得控除後の金額',N.k1)}${payNAdj(N)?row('所得金額調整控除',payNAdj(N)):''}${N.re?row('再年末調整 이번 정산 차액(+ 還付 · − 徴収)',N.sdif!=null?N.sdif:N.adj||0):''}${row('調整控除後',N.k2,1)}
     ${row('社会保険料(給与에서)',d.si)}${d.siSelf?row('社会保険料(본인 납부 申告)',d.siSelf):''}${d.shokibo?row('小規模企業共済等掛金',d.shokibo):''}${d.life?row('生命保険料控除',d.life):''}${d.quake?row('地震保険料控除',d.quake):''}${d.spouse?row('配偶者(特別)控除',d.spouse):''}${d.tok?row('特定親族特別控除',d.tok):''}${d.fuyo?row('扶養控除 · 障害者等',d.fuyo):''}${row('基礎控除',d.basic)}${row('所得控除 합계',N.dsum,1)}
     ${row('課税給与所得金額(1,000円 미만 버림)',N.taxable)}${row('算出所得税額(速算表)',N.calc)}${N.loan?row('住宅借入金等特別控除',N.loan):''}${row('年調所得税額',N.tax)}${row('年調年税額(× 102.1% · 100円 미만 버림)',N.year,1)}
     ${N.diff>=0?row('過納額 → 還付',N.diff,1):row('不足額 → 추가 징수',-N.diff,1)}</tbody></table><p class="msg">포함한 명세: ${(N.months||[]).map(esc).join(', ')||'없음'}</p>`;}
@@ -150,21 +152,25 @@ function ncFormRead(box){const o={};let bad='';
 async function ncGensen(s,year,draft){const [co,pf]=await Promise.all([gApi('GET','cert/co'),gApi('GET','hr/prof'+(s.uid&&s.uid!==(GS.me||{}).id?'?uid='+gE(s.uid):''))]),C=co.ok?co.co||{}:{},A=pf.ok?((pf.prof||{}).addr||{}):{};
   const body=ncGsBody(s,year,draft,C,A,'gs'),rw=year-2018;ncPrint(`令和${rw}年分 源泉徴収票 ${s.nm||''}`,body);}
 /* 3.93.0 給与支払報告書(個人別明細書 · 総括表) — 사내 출력(사장님 결정 12/17: 전자 제출 파일 없이). 항목은 源泉徴収票와 같고 제목 · 提出先 · 1月1日現在の住所 · 受給者番号만 다름 */
-const ncCity=a=>{const t=String((a&&a.addr)||'');const m=/^(.+?[都道府県])?(.+?郡.+?[町村]|.+?市.+?区|.+?[市区町村])/.exec(t);return m?((m[1]||'')+m[2]).trim():(t?'(주소에서 시구정촌을 찾지 못함)':'(주소 없음)');};
-async function ncHokoku(D){const S=(D.slips||[]).slice().sort((a,b)=>a.nm<b.nm?-1:1),year=D.run.year,rw=year+1-2018,draft=D.run.st!=='open';if(!S.length)return noticeMsg('출력할 사람이 없습니다.',1);
+const ncCity=a=>{const t=String((a&&a.addr)||'');if(!t.trim())return '(주소 없음)';const c=JP_CITY.city(t);return c.ok?c.nm:'(주소에서 시구정촌을 찾지 못함)';};   /* W540-13 */
+const NC_WHY={otsu:'乙欄',left:'中途退職',cty:'일본 근무 아님(12월 기준)',none:'年末調整 대상 아님'};
+async function ncHokoku(D){const year=D.run.year,rw=year+1-2018,draft=D.run.st!=='open';
+  /* W540-12: 年末調整에 없는 그해 엔화 급여 수령자(乙欄 · 中途退職 등)도 보고 대상 — 年末調整未済로 같은 서식에 넣음 */
+  const X=await gApi('GET','pay/runs/'+gE(D.run.id)+'/hk');if(!X.ok)return noticeMsg(X.err||'보고 대상을 불러오지 못했습니다.',1);
+  const S=(D.slips||[]).concat((X.rows||[]).map(x=>({uid:x.uid,nm:x.nm,inp:{},res:{nen:{ng:1,gross:x.gross,wh:x.wh,siPay:x.si,why:x.why,leave:x.leave}}}))).sort((a,b)=>a.nm<b.nm?-1:1),nX=(X.rows||[]).length;if(!S.length)return noticeMsg('출력할 사람이 없습니다.',1);
   const co=await gApi('GET','cert/co'),C=co.ok?co.co||{}:{},P=[];for(let i=0;i<S.length;i+=6){const part=await Promise.all(S.slice(i,i+6).map(s=>gApi('GET','hr/prof?uid='+gE(s.uid)).then(r=>r.ok?((r.prof||{}).addr||{}):{}).catch(()=>({}))));P.push(...part);}
   const G={};S.forEach((s,i)=>{const k=ncCity(P[i]);(G[k]=G[k]||[]).push(s);});
   const sum=`<div class="gsdoc">${draft?'<div class="gsdr">確定前</div>':''}<h1>令和${rw}年度　給与支払報告書（総括表）</h1><p class="gsn" style="text-align:center">令和${year-2018}年分（${year}年1月1日 ～ 12月31日 支払分）</p>
     <table class="gs"><tr><th class="v">給与支払者</th><td class="l">${esc(C.co_nm||'')}<br><small>${esc(C.co_addr||'')} · ${esc(C.co_tel||'')}</small></td></tr></table>
     <table class="gs"><tr><th>提出先 市区町村（1月1日現在の住所）</th><th>報告人員</th><th>特別徴収</th><th>普通徴収</th><th>支払金額 合計（円）</th></tr>${Object.keys(G).sort().map(k=>`<tr><td class="l">${esc(k)}</td><td class="n">${G[k].length}</td><td class="n">${G[k].length}</td><td class="n">0</td><td class="n">${G[k].reduce((a,s)=>a+(((s.res||{}).nen||{}).gross||0),0).toLocaleString('ja-JP')}</td></tr>`).join('')}
-    <tr><th>合計</th><td class="n"><b>${S.length}</b></td><td class="n">${S.length}</td><td class="n">0</td><td class="n"><b>${S.reduce((a,s)=>a+(((s.res||{}).nen||{}).gross||0),0).toLocaleString('ja-JP')}</b></td></tr></table>
+    <tr><th>合計${nX?`<br><small>（うち 年末調整未済 ${nX}名）</small>`:''}</th><td class="n"><b>${S.length}</b></td><td class="n">${S.length}</td><td class="n">0</td><td class="n"><b>${S.reduce((a,s)=>a+(((s.res||{}).nen||{}).gross||0),0).toLocaleString('ja-JP')}</b></td></tr></table>
     <p class="gsn">SkyDesk Works 사내 출력 — 市区町村마다 이 총괄표와 個人別明細書를 맞춰 보는 용도입니다. 제출은 각 市区町村 서식(또는 eLTAX)으로 해 주세요. 특별징수 · 普通徴収 구분은 기본값(전원 특별징수)이며 普通徴収 대상은 손으로 고쳐 주세요. 個人番号는 적지 않습니다.</p></div>`;
   const pages=[sum].concat(S.map((s,i)=>ncGsBody(Object.assign({},s,{no:i+1}),year,draft,C,P[i],'hk')));
   ncPrint(`令和${rw}年度 給与支払報告書`,pages.join('<div class="pb"></div>'));}
 function ncGsBody(s,year,draft,C,A,kind){const N=(s.res||{}).nen||{},c=(s.inp||{}).decl||{},d=N.d||{},D=c.dep||{},S=c.shog||{},M=c.self||{},I=c.ins||{},P=c.prev||{},hk=kind==='hk';
   const w=v=>v?`${Math.round(+v).toLocaleString('ja-JP')}`:'',z=v=>v==null?'':`${Math.round(+v).toLocaleString('ja-JP')}`,ng=!!N.ng,rw=year-2018,o=v=>v?'○':'',nn=v=>v?String(v):'';
   const tb=(h,b)=>`<table class="gs"><tr>${h.map(x=>`<th${x[1]?` colspan="${x[1]}"`:''}>${x[0]}</th>`).join('')}</tr><tr>${b.map(x=>`<td class="${x[1]||'n'}">${x[0]}</td>`).join('')}</tr></table>`;
-  const tek=[ng?'年末調整未済(年末調整 대상 아님)':'',P.gross?`前職分 支払金額 ${w(P.gross)}円 源泉徴収税額 ${w(P.wh)}円 社会保険料等 ${w(P.si)}円`:'',c.other?`給与以外の合計所得 ${w(c.other)}円`:'',draft?'※ 年末調整 확정 · 공개 전 출력(참고용)':''].filter(Boolean);
+  const tek=[ng?`年末調整未済${N.why?'（'+(NC_WHY[N.why]||N.why)+(N.leave?' '+N.leave:'')+'）':'(年末調整 대상 아님)'}`:'',P.gross?`前職分 支払金額 ${w(P.gross)}円 源泉徴収税額 ${w(P.wh)}円 社会保険料等 ${w(P.si)}円`:'',c.other?`給与以外の合計所得 ${w(c.other)}円`:'',draft?'※ 年末調整 확정 · 공개 전 출력(참고용)':''].filter(Boolean);
   return `<div class="gsdoc">${draft?'<div class="gsdr">確定前</div>':''}${hk?`<h1>令和${rw}年分　給与支払報告書（個人別明細書）</h1><table class="gs"><tr><th>提出先 市区町村</th><td class="l">${esc(ncCity(A))}</td><th>受給者番号</th><td class="c">${s.no||''}</td></tr></table>`:`<h1>令和${rw}年分　給与所得の源泉徴収票</h1>`}
     <table class="gs"><tr><th rowspan="2" class="v">支払を<br>受ける者</th><th>${hk?'住所又は居所<br><small>（1月1日現在）</small>':'住所又は居所'}</th><td class="l" colspan="3">${esc([A.zip?'〒'+A.zip:'',A.addr||'',A.addr2||''].filter(Boolean).join(' '))}</td></tr><tr><th>氏　名</th><td class="l" colspan="3"><b>${esc(s.nm||'')}</b></td></tr></table>
     ${tb([['種　別'],['支払金額'],['給与所得控除後の金額<br>（調整控除後）'],['所得控除の額の合計額'],['源泉徴収税額']],[['給料・賞与','l'],[z(N.gross)],[ng?'':z(N.k2)],[ng?'':z(N.dsum)],[z(ng?N.wh:N.year)]])}
@@ -172,7 +178,7 @@ function ncGsBody(s,year,draft,C,A,kind){const N=(s.res||{}).nen||{},c=(s.inp||{
     ${tb([['社会保険料等の金額'],['生命保険料の控除額'],['地震保険料の控除額'],['住宅借入金等特別控除の額']],[[(d.shokibo?`<small>内 ${w(d.shokibo)}</small><br>`:'')+z(N.d?(d.si||0)+(d.siSelf||0)+(d.shokibo||0):N.siPay)],[w(d.life)],[w(d.quake)],[ng?'':w(Math.max(0,(N.calc||0)-(N.tax||0)))]])}
     <table class="gs"><tr><th class="v">（摘要）</th><td class="l tk">${tek.map(esc).join('<br>')||'&nbsp;'}</td></tr></table>
     ${tb([['新生命保険料の金額'],['旧生命保険料の金額'],['介護医療保険料の金額'],['新個人年金保険料の金額'],['旧個人年金保険料の金額']],[[w(I.lifeN)],[w(I.lifeO)],[w(I.care)],[w(I.penN)],[w(I.penO)]])}
-    ${tb([['配偶者の合計所得'],['基礎控除の額'],['所得金額調整控除額'],['特定親族特別控除の額'],['旧長期損害保険料の金額']],[[c.sp?w(c.spInc)||'0':''],[ng?'':w(d.basic)],[w(N.adj)],[w(d.tok)],[w(I.oldLong)]])}
+    ${tb([['配偶者の合計所得'],['基礎控除の額'],['所得金額調整控除額'],['特定親族特別控除の額'],['旧長期損害保険料の金額']],[[c.sp?w(c.spInc)||'0':''],[ng?'':w(d.basic)],[w(payNAdj(N))],[w(d.tok)],[w(I.oldLong)]])}
     ${tb([['本人が障害者',2],['寡婦'],['ひとり親'],['勤労学生']],[['特別 '+o(M.shog===2),'c'],['その他 '+o(M.shog===1),'c'],[o(M.kafu==='kafu'),'c'],[o(M.kafu==='hitori'),'c'],[o(M.kinro),'c']])}
     <table class="gs"><tr><th rowspan="3" class="v">支払者</th><th>住所（居所）<br>又は所在地</th><td class="l">${esc(C.co_addr||'')}</td></tr><tr><th>氏名又は名称</th><td class="l">${esc(C.co_nm||'')}</td></tr><tr><th>電話</th><td class="l">${esc(C.co_tel||'')}</td></tr></table>
     <p class="gsn">${hk?'SkyDesk Works 사내 출력 — 給与支払報告書(個人別明細書) 항목 순서에 맞춘 확인용입니다(個人番号는 적지 않음). 市区町村 제출은 법정 서식 · eLTAX로 해 주세요.':'SkyDesk Works 출력 — 국세청 「給与所得の源泉徴収票」 항목 순서에 맞춘 受給者交付用 사내 출력본입니다(個人番号는 적지 않음). 税務署 · 市区町村 제출(給与支払報告書)은 법정 서식 · e-Tax · eLTAX로 해 주세요.'}</p></div>`;}

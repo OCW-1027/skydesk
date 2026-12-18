@@ -43,4 +43,7 @@ r = P.calc({ base: 3000000, allow: [{ nm: '국외근로', amt: 1500000, nontax: 
   t('3.80.0 상여(제136조): 간이세액(300만 ÷ 6 + 월평균 300만 = 350만) × 6 − 기납부 6개월 · 지방 10% · 고용보험 0.9%만', b.it === Math.floor((T35 * 6 - T3 * 6) / 10) * 10 && b.lit === Math.floor(b.it * 0.1 / 10) * 10 && b.ins.np === 0 && b.ins.hi === 0 && b.ins.ltc === 0 && b.ins.ei === 27000 && b.net === 3000000 - b.dedSum && b0.it === 0); }
 { const e = { base: 2000000, fam: 1 }, a = P.calc(e, { abrR: 0.25 }), b = P.calc(e, { abrR: 0.9 }), c = P.calc(Object.assign({}, e, { allow: [{ nm: '해외근무수당', amt: 300000, nontax: 'abroad' }] }), { abrR: 0.5 }), z = P.calc(e, {});
   t('3.94.0 국외근로 비과세: 국외 항행 비율 × 과세 항목(25% → 50만) · 한도 100만 · 따로 넣은 국외근로 수당과 합쳐 한도 · 비율 없으면 0', a.nontax === 500000 && b.nontax === 1000000 && c.nontax === 1000000 && z.nontax === 0, [a.nontax, b.nontax, c.nontax, z.nontax]); }
+/* W540-02 · 03 */
+{ const e = { base: 3000000, fam: 1 }, big = P.calc(e, { abrR: 1 }, Object.assign({}, P.DEFAULT, { nontax: Object.assign({}, P.DEFAULT.nontax, { abroad: 5000000 }) })), o = P.calc(e, { abrR: 0.25, extra: [{ nm: '국내 대기 수당', amt: 100000, k: 'oth' }] }), d = P.calc(e, { abrR: 0.25, abrAdd: 20000, extra: [{ nm: '편승 수당', amt: 20000, k: 'oth' }] });
+  t('W540-02 국외근로 한도를 500만으로 설정해도 승무원 법정 월 100만까지 · W540-03 국내 대기 수당(oth)은 국제선 비율에 넣지 않음(300만×25% = 75만) · 국외 편승 수당은 직접 귀속(+2만)', big.nontax === 1000000 && o.nontax === 750000 && d.nontax === 770000, [big.nontax, o.nontax, d.nontax]); }
 console.log(`pay_rules: ${ok} ok / ${bad} FAIL`); process.exit(bad ? 1 : 0);

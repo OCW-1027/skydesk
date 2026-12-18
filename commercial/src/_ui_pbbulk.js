@@ -2,7 +2,7 @@
    양식 다운로드 → 파일 선택 → 미리 보기(틀린 줄 표시) → 200줄씩 서버 pay/emp(줄마다 검사 · 권한 · 확정된 달 이후만). 사람은 「이름 + 부서」(같으면 사번)로 찾음 */
 const PBK={rows:null,msg:'',busy:0,res:'',fn:'',who:null,fs:0,reading:0};
 const PBK_COL=[['nm','이름',1],['dept','부서',1],['eno','사번',0],['ym','적용 시작 달',1],['cty','근무 국가',0],['base','기본급',1],['fltRate','비행수당 단가',0],['fltGuar','비행 보장 시간',0],['fam','공제대상 가족 수',0],['kids','자녀 수',0],['pct','원천징수 비율',0],['npBase','국민연금 기준 금액',0],['hiBase','건강보험 기준 금액',0],
-  ...[1,2,3].flatMap(i=>[['a'+i+'nm',`수당${i} 이름`,0],['a'+i+'amt',`수당${i} 금액`,0],['a'+i+'nt',`수당${i} 비과세`,0]]),['commute','通勤手当',0],['stdRem','標準報酬月額',0],['jumin','住民税',0],['deps','源泉控除対象親族',0],['spouse','配偶者',0],['kaigo','介護保険',0],['ei','雇用保険',0]];
+  ...[1,2,3].flatMap(i=>[['a'+i+'nm',`수당${i} 이름`,0],['a'+i+'amt',`수당${i} 금액`,0],['a'+i+'nt',`수당${i} 비과세`,0]]),['commute','通勤手当',0],['stdRem','標準報酬月額',0],['jumin','住民税',0],['deps','源泉控除対象親族',0],['spouse','配偶者',0],['kaigo','介護保険',0],['ei','雇用保険',0],['otsu','乙欄(扶養控除等申告書 미제출)',0],['otsuSub','従たる給与 공제 인원',0]];   /* W540-08 乙欄 칸(없으면 저장된 乙欄 유지) */
 const pbkInt=v=>{v=String(v==null?'':v).trim().replace(/^[¥₩]\s*/,'').replace(/\s*(원|엔|円)$/,'');if(v==='')return undefined;return /^(\d{1,3}(,\d{3})+|\d+)$/.test(v)?Number(v.replace(/,/g,'')):NaN;};   /* W533-13: 쉼표는 세 자리 묶음 · 단위는 앞(¥ ₩) · 뒤(원 · 엔)만 */
 const pbkYm=v=>{v=String(v||'').trim();if(/^\d{5}(\.\d+)?$/.test(v))v=new Date(Date.UTC(1899,11,30)+Math.floor(+v)*864e5).toISOString().slice(0,7);const m=v.match(/^(\d{4})\s*[-./년]\s*(\d{1,2})\s*월?(?:\s*[-./]\s*(\d{1,2})\s*일?)?$/);if(!m)return v;if(m[3]){const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));if(d.getUTCMonth()!==+m[2]-1||d.getUTCDate()!==+m[3])return '날짜 오류';}return `${m[1]}-${m[2].padStart(2,'0')}`;};   /* W533-13: 일까지 적으면 실제 날짜인지 */
 const pbkYes=v=>{v=String(v||'').trim();if(!v)return undefined;if(/^(1|예|있음|有|○|o|y|yes|true|加入)$/i.test(v))return true;if(/^(0|아니오|없음|無|×|x|n|no|false|未加入)$/i.test(v))return false;return null;};
@@ -20,8 +20,9 @@ function pbkParse(rows){const H=(rows[0]||[]).map(x=>String(x).replace(/[\s*·]/
     const pc=g('pct').replace('%','');if(pc){if(!['80','100','120'].includes(pc))e.push('원천징수 비율은 80 · 100 · 120');else o.pct=+pc;}
     o.allow=[];[1,2,3].forEach(i=>{const nm=g('a'+i+'nm'),am=pbkInt(g('a'+i+'amt')),nt=g('a'+i+'nt').replace(/\s/g,'');if(!nm&&am===undefined)return;if(!nm||am===undefined||Number.isNaN(am)){e.push(`수당${i}은 이름과 금액을 함께 입력해 주세요`);return;}
       const a={k:'allow'+i,nm,amt:am};if(nt&&nt!=='과세'){const k=o.cty==='JP'?(/^(通勤|通勤手当|commute)$/.test(nt)?'commute':null):NT[nt]===undefined?null:NT[nt];if(k===null)e.push(`수당${i} 비과세 종류가 올바르지 않습니다(${o.cty==='JP'?'通勤':PB_NT.slice(1).map(x=>x[1]).join(' · ')})`);else if(k)a.nontax=k==='all'?true:k;}o.allow.push(a);});
+    {const v=pbkYes(g('otsu'));if(v===null)e.push('乙欄은 예 · 아니오로 입력해 주세요');else if(v!==undefined)o.otsu=v?1:0;}num('otsuSub','従たる給与 공제 인원');if(o.otsuSub!==undefined&&!(Number.isInteger(o.otsuSub)&&o.otsuSub>=0&&o.otsuSub<=7))e.push('従たる給与 공제 인원은 0 ~ 7입니다');if(o.otsuSub!==undefined&&!o.otsu)delete o.otsuSub;
     ['spouse','kaigo','ei'].forEach(k=>{const v=pbkYes(g(k));if(v===null)e.push(`${PBK_COL.find(x=>x[0]===k)[1]}는 예 · 아니오로 입력해 주세요`);else if(v!==undefined)o[k]=v;});
-    if(o.cty!=='JP')['commute','stdRem','jumin','deps','spouse','kaigo'].forEach(k=>{if(o[k]!==undefined&&o[k]!==0&&o[k]!==false)e.push('通勤手当 · 標準報酬月額 · 住民税 · 源泉控除対象親族 · 配偶者 · 介護保険은 일본 근무만 입력합니다');delete o[k];});
+    if(o.cty!=='JP')['commute','stdRem','jumin','deps','spouse','kaigo','otsu','otsuSub'].forEach(k=>{if(o[k]!==undefined&&o[k]!==0&&o[k]!==false)e.push('通勤手当 · 標準報酬月額 · 住民税 · 源泉控除対象親族 · 配偶者 · 介護保険 · 乙欄은 일본 근무만 입력합니다');delete o[k];});
     if(o.kids!==undefined&&o.kids>(o.fam||1))e.push('자녀 수가 공제대상 가족 수보다 많습니다');
     const key=(who?who.uid:g('nm')+'|'+g('dept'))+'|'+o.ym;
     if(!o.cty)delete o.cty;out.push({line:r.ln||n+2,nm:g('nm'),dept:g('dept'),uid:who?who.uid:'',row:o,key,e});});
@@ -46,8 +47,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-pbk]
   if(k==='tpl'){pbkTpl();return;}if(k==='x'){PBK.fs++;PBK.reading=0;PBK.rows=null;PBK.msg='';PBK.res='';const c=$('pbCard');if(c)c.innerHTML='<div class="gwempty"><p>왼쪽에서 직원을 선택하면 급여 기준을 보고 수정할 수 있습니다.</p></div>';return;}
   if(k==='go'){const R=(PBK.rows||[]).filter(x=>!x.err);if(!R.length||PBK.busy||PBK.reading)return;if(!await ask(`${R.length}명의 급여 기준을 등록하시겠습니까? 같은 직원 · 같은 달 기준이 있으면 덮어씁니다.`))return;PBK.busy=1;pbkDraw();let ok=0,fail=[];
     for(let i=0;i<R.length;i+=200){const part=R.slice(i,i+200),m=$('pbkM');if(m)m.textContent=`등록 중… ${i}/${R.length}`;
-      let P=part,r=await gApi('POST','pay/emp',{rows:P.map(x=>Object.assign({uid:x.uid},x.row))});   /* 서버는 한 묶음을 다 넣거나 하나도 안 넣음 → 틀린 줄을 빼고 한 번 더 */
-      if(!r.ok&&r.bad&&r.bad.length){const B=new Map(r.bad.map(([j,why])=>[j,why]));P.forEach((x,j)=>{if(B.has(j)){x.err=B.get(j);fail.push([x.line,x.err]);}});P=P.filter(x=>!x.err);r=P.length?await gApi('POST','pay/emp',{rows:P.map(x=>Object.assign({uid:x.uid},x.row))}):{ok:true,n:0};}
+      let P=part,r=await gApi('POST','pay/emp',{keep:1,rows:P.map(x=>Object.assign({uid:x.uid},x.row))});   /* 서버는 한 묶음을 다 넣거나 하나도 안 넣음 → 틀린 줄을 빼고 한 번 더 */
+      if(!r.ok&&r.bad&&r.bad.length){const B=new Map(r.bad.map(([j,why])=>[j,why]));P.forEach((x,j)=>{if(B.has(j)){x.err=B.get(j);fail.push([x.line,x.err]);}});P=P.filter(x=>!x.err);r=P.length?await gApi('POST','pay/emp',{keep:1,rows:P.map(x=>Object.assign({uid:x.uid},x.row))}):{ok:true,n:0};}
       if(r.ok)ok+=P.length;else P.forEach(x=>{x.err=r.err||'저장하지 못했습니다';fail.push([x.line,x.err]);});}
     PBK.busy=0;PBK.res=`등록 ${ok}줄${fail.length?` · 실패 ${fail.length}줄(아래 표의 확인 칸)`:''}`;if(fail.length)PBK.rows=(PBK.rows||[]).filter(x=>x.err);else PBK.rows=null;noticeMsg(`급여 기준 ${ok}줄을 등록했습니다.${fail.length?` 실패 ${fail.length}줄.`:''}`,fail.length?1:0);pbkDraw();return;}
 });

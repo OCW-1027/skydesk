@@ -56,4 +56,9 @@ ck(J.calc({ base: 300000 }, {}, null, '2026-05').it === 6340, 'W527-13 끝수(�
     '乙欄 월액: 표 경계 · 105,000 미만 3.063% · 740,000 = 259,200 · 초과 40.84% · 1,710,000 = 655,400 · 초과 45.945% · 従たる給与 1인 1,610円', [T(104999), T(300000), T(800000), T(2000000), T(300000, 2)]);
   const a = J.calc({ base: 300000, otsu: 1 }, {}, null, '2026-05'), b = J.calc({ base: 300000, otsu: 1, deps: 3, spouse: 1 }, {}, null, '2026-05'), A = 300000 - a.ins.sum;
   ck(a.it === T(A) && a.it === 37600 && b.it === a.it, '乙欄 직원 월급: 사회보험 뺀 금액(255,930) → 표 37,600(254,000 ~ 257,000 행), 부양 · 배우자는 쓰지 않음', [A, a.it, b.it]); }
+/* W540-07: 乙欄 직원 賞与의 예외(前月 급여 없음 · 10배 초과 → 月額表 방식)도 乙欄 세액 · 従たる給与 공제 인원 반영 */
+{ const T = J.otsuTax, a = J.bonus({ otsu: 1 }, { bon: 1000000 }, null, '2026-06', { prevA: 0 }), B = 1000000 - a.ins.sum, b = J.bonus({ otsu: 1, otsuSub: 2 }, { bon: 1000000 }, null, '2026-06', { prevA: 0 }), c = J.bonus({ otsu: 1, deps: 2 }, { bon: 1000000 }, null, '2026-06', { prevA: 0 });
+  const x = J.bonus({ otsu: 1 }, { bon: 1000000 }, null, '2026-06', { prevA: 10000 }), Bx = 1000000 - x.ins.sum;
+  ck(B === 853100 && a.it === T(B / 6) * 6 && a.it === 42000 && b.it === T(B / 6, 2) * 6 && b.it === 22680 && c.it === a.it && x.it === Math.max(0, (T(10000 + Bx / 6) - T(10000)) * 6) && a.bon.otsu === 1,
+    '乙欄 賞与 예외: 前月 없음 853,100 → 42,000(従たる 2명 22,680, 부양은 쓰지 않음) · 10배 초과도 乙欄', [B, a.it, b.it, c.it, x.it]); }
 console.log(`\n== pay_jp: ${BAD.length ? 'FAIL ' + BAD.length : '모두 통과 ' + OKN}`); if (BAD.length) process.exit(1);

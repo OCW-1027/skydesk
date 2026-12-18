@@ -52,6 +52,7 @@ async def main():
             await A.fill('#usNm','김입력');await A.fill('#usDept','운송팀');await A.select_option('#usRole','E');await A.fill('#usStn','fuk, kix')
             await A.evaluate("document.querySelectorAll('#usPg [data-pg]').forEach(i=>{i.checked=['todo','chart','msg'].includes(i.dataset.pg);})");await A.click('#usSave');await A.wait_for_selector('#usIss:not([hidden])',timeout=15000)
             iss=await A.inner_text('#usIss');tmp=re.search(r'임시 비밀번호\s*(\S+)',iss).group(1);chk('SD0002' in iss and len(tmp)>=8,'ID 발급: SD0002 · 임시 비밀번호',iss[:200])
+            cv=await A.evaluate("[...document.querySelectorAll('#usIss .uscv')].map(e=>[e.textContent,getComputedStyle(e).userSelect,e.nextElementSibling&&e.nextElementSibling.dataset.cpv])");chk(cv[1][0]==tmp and cv[1][2]==tmp and cv[1][1]=='all' and cv[0][2]=='SD0002','3.102.0 임시 비밀번호만 따로 복사(값 단독 선택 · 버튼은 값만)',cv)
             await A.wait_for_function("document.getElementById('usTbl').innerText.includes('김입력')",timeout=15000);t=await A.inner_text('#usTbl');chk('임시 비밀번호' in t and 'FUK,KIX' in t.replace(' ','') and '3 / ' in t,'목록: 담당 공항 · 사용 화면 3개 · 상태 임시 비밀번호',t[-300:])
             # ⑤ 세 번째 기기: 임시 비밀번호 → 새 비밀번호 → 권한 적용
             cC,C=await dev();v=await login(C,'SD0002',tmp);chk(v['view']=='change' and not v['hidden'],'임시 비밀번호 로그인 → 비밀번호 정하기',v)

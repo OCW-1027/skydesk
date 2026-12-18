@@ -286,7 +286,33 @@ ck(run(V1).n === 0 && s47 === 404 && s48 === 409 && s49 === 200 && n1(`SELECT CO
   const [k3] = await call(PA, 'POST', `pay/runs/${cj2.id}/calc`, { rev: run(cj2.id).rev }); only(cj2.id); const s2 = slip(cj2.id, RU), [, L] = await call(PA, 'GET', 'pay/runs');
   const rr = (L.runs || L.rows || []).find(x => x.id === cj2.id), want = s2.res.nen.diff - (s1.res.gross - s1.res.it);
   const [d] = await call(PA, 'POST', 'pay/runs', { ym: '2043-12', kind: 'nen' });
-  ck(s1.res.nen.diff < 0 && s1.res.it === -s1.res.nen.diff && c2 === 200 && JSON.parse(run(cj2.id).cfg).re === 1 && rr && rr.re === 1 && k3 === 200 && s2.res.nen.re === 1 && s2.res.nen.gross === 8970000 + 300000 && s2.res.nen.prev.sh === s1.res.it && s2.res.nen.prev.ref === 0 && s2.res.nen.adj === want && want < 0 && s2.res.it === -want && s2.res.gross === 0 && s2.res.net === want && d === 409,
+  ck(s1.res.nen.diff < 0 && s1.res.it === -s1.res.nen.diff && c2 === 200 && JSON.parse(run(cj2.id).cfg).re === 1 && rr && rr.re === 1 && k3 === 200 && s2.res.nen.re === 1 && s2.res.nen.gross === 8970000 + 300000 && s2.res.nen.prev.sh === s1.res.it && s2.res.nen.prev.ref === 0 && s2.res.nen.sdif === want && !s2.res.nen.adj && want < 0 && s2.res.it === -want && s2.res.gross === 0 && s2.res.net === want && d === 409,
     '再年末調整: 공개한 年末調整이 있으면 새 작업은 再年末調整(re) · 정정 지급을 넣어 다시 계산 · 앞서 정산(추가 징수)한 금액을 빼고 차액만 추가 징수 · 진행 중이면 또 만들기 409', [s1.res.nen.diff, c2, k3, s2.res.nen, s2.res.it, s2.res.net, want, d]); }
 
+/* W540-09 · 12 · 19 */
+{ const Y = 2045, JE = { cty: 'JP', base: 400000, allow: [] }, OE = { cty: 'JP', base: 300000, allow: [], otsu: 1, otsuSub: 0 }, A1 = await mkUser('w9a', '甲欄 직원', '영업기획팀'), O1 = await mkUser('w9o', '乙欄 직원', '영업기획팀');
+  for (const [uu, e] of [[A1, JE], [O1, OE]]) { sq.prepare(`INSERT INTO pay_emp(uid, ym, data, by_uid, t) VALUES(?, '2045-01', ?, 'x', 1)`).run(uu.id, JSON.stringify(e)); sq.prepare(`INSERT INTO hr_emp(uid, join_d, leave_d, st, u) VALUES(?, '2020-01-01', '', 'on', 1) ON CONFLICT(uid) DO UPDATE SET join_d='2020-01-01', leave_d='', st='on'`).run(uu.id); }
+  sq.prepare(`INSERT INTO pay_runs(id, ym, kind, seq, st, year, n, rev, u) VALUES('w9reg', '2045-06', 'reg', 1, 'open', 2045, 2, 3, 1)`).run();
+  sq.prepare(`INSERT INTO pay_slips(run, uid, data, gross, net, note) VALUES('w9reg', ?, ?, 4800000, 1, '')`).run(A1.id, JSON.stringify({ emp: JE, inp: {}, res: { cur: 'JPY', taxable: 4800000, it: 90000, ins: { sum: 700000 } } }));
+  sq.prepare(`INSERT INTO pay_slips(run, uid, data, gross, net, note) VALUES('w9reg', ?, ?, 300000, 1, '')`).run(O1.id, JSON.stringify({ emp: OE, inp: {}, res: { cur: 'JPY', taxable: 300000, it: 37600, ins: { sum: 44070 } } }));
+  const only = id => sq.prepare(`DELETE FROM pay_slips WHERE run=? AND uid<>?`).run(id, A1.id);
+  const [, a] = await call(PA, 'POST', 'pay/runs', { ym: '2045-12', kind: 'nen' }); await call(PA, 'POST', `pay/runs/${a.id}/calc`, { rev: run(a.id).rev }); only(a.id);
+  const [h1, H] = await call(PA, 'GET', `pay/runs/${a.id}/hk`), ho = (H.rows || []).find(x => x.uid === O1.id), ha = (H.rows || []).find(x => x.uid === A1.id);
+  ck(h1 === 200 && ho && ho.why === 'otsu' && ho.gross === 300000 && ho.wh === 37600 && ho.si === 44070 && !ha, 'W540-12: 給与支払報告書 보고 대상 — 年末調整에 없는 乙欄 직원(지급 · 源泉 · 社保)도 나옴, 年末調整 대상은 중복 없음', [h1, H.rows]);
+  sq.prepare(`UPDATE pay_runs SET st='open' WHERE id=?`).run(a.id);
+  /* W540-19: 再年末調整 동시 생성 — 하나만 */
+  const R2 = await Promise.all([call(PA, 'POST', 'pay/runs', { ym: '2045-12', kind: 'nen' }), call(PA, 'POST', 'pay/runs', { ym: '2045-12', kind: 'nen' })]), okN = R2.filter(x => x[0] === 200).length, nDraft = sq.prepare(`SELECT COUNT(*) AS n FROM pay_runs WHERE kind='nen' AND year=? AND st='draft'`).get(Y).n;
+  ck(okN === 1 && nDraft === 1, 'W540-19: 같은 해 再年末調整 동시 생성 요청 → 하나만 만들어짐(나머지 409)', [R2.map(x => x[0]), nDraft]);
+  const re = R2.find(x => x[0] === 200)[1].id; sq.prepare(`INSERT INTO pay_runs(id, ym, kind, seq, st, year, n, rev, u) VALUES('w9fix', '2045-12', 'fix', 7, 'open', 2045, 1, 3, 1)`).run(); sq.prepare(`INSERT INTO pay_slips(run, uid, data, gross, net, note) VALUES('w9fix', ?, ?, 200000, 1, '')`).run(A1.id, JSON.stringify({ emp: JE, inp: {}, res: { cur: 'JPY', fix: 1, gross: 200000, taxable: 200000, it: 0, ins: { sum: 0 }, items: [{ k: 'extra', nm: '추가', amt: 200000 }] } }));
+  await call(PA, 'POST', `pay/runs/${re}/calc`, { rev: run(re).rev }); only(re); const s3 = slip(re, A1);
+  ck(s3.res.nen.re === 1 && typeof s3.res.nen.sdif === 'number' && !s3.res.nen.adj, 'W540-09: 再年末調整 정산 차액은 sdif — 所得金額調整控除(adj)를 덮지 않음', s3.res.nen);
+  /* 다른 再年末調整이 그 사이 공개된 상황(옛 자료 · 직접 공개) → 확정 요청 409 */
+  sq.prepare(`INSERT INTO pay_runs(id, ym, kind, seq, st, year, n, rev, u, cfg) VALUES('w9re2', '2045-12', 'nen', 9, 'open', 2045, 1, 3, 1, '{"re":1}')`).run(); sq.prepare(`INSERT INTO pay_slips(run, uid, data, gross, net, note) VALUES('w9re2', ?, ?, 4700, 4700, '')`).run(A1.id, JSON.stringify({ emp: JE, inp: {}, res: { cur: 'JPY', gross: 4700, it: 0, nen: { re: 1 } } }));
+  const [q1, qj] = await call(PA, 'POST', `pay/runs/${re}/req`, { rev: run(re).rev });
+  ck(q1 === 409 && /앞선 정산액/.test(qj.err || ''), 'W540-19: 계산 뒤 다른 再年末調整이 공개되면 확정 요청 409(중복 환급 막기)', [q1, qj.err]); }
+/* W540-08: 일괄 등록(keep) — 파일에 乙欄 칸이 없으면 저장된 乙欄 · 従たる給与 공제 인원 유지, 칸이 있으면 그 값 */
+{ const B1 = await mkUser('w8b', '乙欄 일괄', '영업기획팀'); sq.prepare(`INSERT INTO pay_emp(uid, ym, data, by_uid, t) VALUES(?, '2046-01', ?, 'x', 1)`).run(B1.id, JSON.stringify({ cty: 'JP', base: 300000, allow: [], otsu: 1, otsuSub: 2, stdRem: 300000 }));
+  const [k1] = await call(PA, 'POST', 'pay/emp', { keep: 1, rows: [{ uid: B1.id, ym: '2046-02', cty: 'JP', base: 310000, allow: [], stdRem: 300000 }] }), d1 = JSON.parse(sq.prepare(`SELECT data FROM pay_emp WHERE uid=? AND ym='2046-02'`).get(B1.id).data);
+  const [k2] = await call(PA, 'POST', 'pay/emp', { keep: 1, rows: [{ uid: B1.id, ym: '2046-03', cty: 'JP', base: 310000, allow: [], stdRem: 300000, otsu: 0 }] }), d2 = JSON.parse(sq.prepare(`SELECT data FROM pay_emp WHERE uid=? AND ym='2046-03'`).get(B1.id).data);
+  ck(k1 === 200 && d1.otsu === 1 && d1.otsuSub === 2 && d1.base === 310000 && k2 === 200 && !d2.otsu && !d2.otsuSub, 'W540-08: 급여 기준 일괄 등록 — 乙欄 칸 없으면 직전 乙欄 · 従たる給与 2명 유지, 「아니오」면 해제', [k1, d1, k2, d2]); }
 console.log(`\n== gapi_pay: ${OKN} ok / ${BAD.length} FAIL`, BAD); process.exit(BAD.length ? 1 : 0);

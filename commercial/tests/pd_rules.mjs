@@ -60,4 +60,15 @@ const run = (D, cfg, ym, x) => { const [m0, m1] = M(...ym); return PDR.calc(D, O
   const kv = X => Object.fromEntries(X.items.map(x => [x.k, x.amt]));
   ck(JSON.stringify(kv(K)) === JSON.stringify({ asb: 30000, hsb: 15000, dh: 20000, ngt: 40000, erl: 10000, trn: 30000 }) && K.cur === 'KRW' && K.nightMin === 300 && K.abrR === 0.6818 && kv(J).asb === 3000 && J.cur === 'JPY' && J.nightMin === 240 && J.abrR === 0 && !Z.items.length && Z.nightMin === 300 && N.nightMin === 0 && N.abrR === 0 && F.abrR === 1,
     '3.94.0 단가: 한국 원 · 일본 엔(운항) · 끄면 항목 없이 야간 · 국외근로만 · 법정 야간 끄기 · 비과세 끄기 · 전액', [kv(K), K, J, Z, N, F]); }
+{ // W540-01 · 03 · 04 · 20 전용 시험
+  const cal = (D, base, ym) => { const [m0, m1] = M(...ym); return PDR.calc(D, { cfg: { oth: { on: 1 } }, rates: R, base, role: 'cc', rank: 'CC', m0, m1, tz: 9 }).oth || {}; };
+  const a = cal([{ id: 'j', kind: 'flt', s: at(2026, 11, 3, 8), e: at(2026, 11, 3, 13), legs: [leg('CJU', 'KWJ', at(2026, 11, 3, 9), at(2026, 11, 3, 10)), leg('KWJ', 'CJU', at(2026, 11, 3, 11), at(2026, 11, 3, 12))] }], 'CJU', [2026, 11]);
+  const b = cal([{ id: 'n1', kind: 'flt', s: at(2026, 11, 3, 8), e: at(2026, 11, 3, 12), legs: [leg('ICN', 'NRT', at(2026, 11, 3, 9), at(2026, 11, 3, 11))] }, { id: 'n2', kind: 'flt', s: at(2026, 11, 4, 8), e: at(2026, 11, 4, 16), legs: [leg('NRT', 'ICN', at(2026, 11, 4, 9), at(2026, 11, 4, 11)), leg('ICN', 'NRT', at(2026, 11, 4, 13), at(2026, 11, 4, 15))] }, { id: 'n3', kind: 'flt', s: at(2026, 11, 5, 8), e: at(2026, 11, 5, 12), legs: [leg('NRT', 'ICN', at(2026, 11, 5, 9), at(2026, 11, 5, 11))] }], 'ICN', [2026, 11]);
+  ck(!a.bI && b.bI === 8 * H && b.bT === 8 * H, 'W540-01 제주 기지 제주 – 광주 – 제주(요율 없음)는 국내선(bI 0) · 인천 기지 인천 – 나리타 왕복 이어 붙이기는 모두 국제선', [a, b]);
+  const t2 = cal([{ id: 't1', kind: 'trn', s: at(2026, 11, 10, 8), e: at(2026, 11, 10, 10), legs: [] }, { id: 't2', kind: 'trn', s: at(2026, 11, 10, 15), e: at(2026, 11, 10, 17), legs: [] }, { id: 't3', kind: 'trn', s: at(2026, 11, 11, 9), e: at(2026, 11, 11, 12), legs: [] }], 'ICN', [2026, 11]);
+  ck(t2.trn === 2, 'W540-04 같은 날 교육 2회 = 1일(다른 날 포함 2일)', t2);
+  const L = { id: 'l', kind: 'flt', s: at(2026, 11, 30, 23, 50), e: at(2026, 12, 1, 6), as: at(2026, 12, 1, 0, 10), ae: at(2026, 12, 1, 6), legs: [leg('ICN', 'NRT', at(2026, 12, 1, 1), at(2026, 12, 1, 3)), leg('NRT', 'ICN', at(2026, 12, 1, 4), at(2026, 12, 1, 5, 30))] }, nv = cal([L], 'ICN', [2026, 11]), dc = cal([L], 'ICN', [2026, 12]);
+  ck(!nv.nmK && !nv.bI && dc.nmK > 0 && dc.bI === 3.5 * H, 'W540-20 계획 출근 11/30 23:50 · 실제 12/1 00:10 → 12월 귀속(11월 0)', [nv, dc]);
+  const C = PDR.cfgOf({ oth: { on: 1 } }).oth, X = PDR.othPay({ asb: 1, trn: 1, erl: 1, dh: 1, dhI: 1, ngt: 1, ngtI: 0, bI: H, bT: 2 * H, r: 'cc' }, C, 'KR'), dhU = X.items.find(i => i.k === 'dh').unit;
+  ck(X.abrAdd === dhU && X.abrR === 0.5, 'W540-03 국외 직접 귀속은 국외 편승 몫만(대기 · 교육 · 조기 · 국내 야간 비행 제외)', X); }
 console.log(`\n== pd_rules: ${BAD.length ? 'FAIL ' + BAD.length : '모두 통과 ' + OK}`, BAD); if (BAD.length) process.exit(1);
