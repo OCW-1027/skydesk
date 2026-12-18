@@ -7,7 +7,8 @@ const sq = new DatabaseSync(':memory:'), norm = a => a.map(v => v === undefined 
 class St { constructor(sql, args) { this.sql = sql; this.args = args || []; } bind(...a) { return new St(this.sql, norm(a)); }
   async first() { const r = sq.prepare(this.sql).get(...this.args); return r === undefined ? null : { ...r }; }
   async all() { return { results: sq.prepare(this.sql).all(...this.args).map(r => ({ ...r })) }; }
-  async run() { const r = sq.prepare(this.sql).run(...this.args); return { meta: { changes: Number(r.changes) } }; } }
+  async run() { if (/^\s*SELECT/i.test(this.sql)) return { results: sq.prepare(this.sql).all(...this.args).map(r => ({ ...r })), meta: { changes: 0 } };   /* D1처럼 batch 안 SELECT도 결과를 돌려줌 */
+    const r = sq.prepare(this.sql).run(...this.args); return { meta: { changes: Number(r.changes) } }; } }
 let BQ = Promise.resolve();
 const GDB = { prepare: s => new St(s), batch(list) { const run = async () => { sq.exec('BEGIN'); try { const o = []; for (const s of list) o.push(await s.run()); sq.exec('COMMIT'); return o; } catch (e) { sq.exec('ROLLBACK'); throw e; } }; const p = BQ.then(run, run); BQ = p.catch(() => { }); return p; } };
 const env = { GDB }, O = 'https://g.test';
@@ -41,7 +42,7 @@ ck(u1 === 200 && u2 === 409 && c2.st === 'run' && c2.nm === '겨울 일본 특�
 /* 콘텐츠: 작성 → 결재 요청 → 승인 → 게시 */
 const cb = { ttl: '겨울 특가 SNS', ck: 'sns', d: '2027-01-06', tm: '19:00', ch: ['ig', 'x'], lang: ['ko', 'ja'], body: '본문', camp: sj.id, link: '' };
 const tb = []; for (const x of [{ ttl: '' }, { d: '' }, { tm: '25:00' }, { ch: [] }, { link: 'ftp://x' }]) tb.push((await call(MW, 'POST', 'mk/save', { kind: 'cont', data: Object.assign({}, cb, x) }))[0]);
-const [t1, tj] = await call(MW, 'POST', 'mk/save', { kind: 'cont', data: cb }), id = tj.id, stc = async (U, s, x) => (await call(U, 'POST', 'mk/st', Object.assign({ id, st: s }, x || {})));
+const [t1, tj] = await call(MW, 'POST', 'mk/save', { kind: 'cont', data: cb }), id = tj.id, stc = async (U, s, x) => (await call(U, 'POST', 'mk/st', Object.assign({ id, st: s, u: (sq.prepare(`SELECT u FROM mk_rows WHERE id=?`).get(id) || {}).u }, x || {})));
 const a = await stc(MW, 'ok'), r1 = await stc(MW, 'req'), [, Lx] = await call(MW, 'GET', 'mk/list?kind=cont'), cx = Lx.rows.find(x => x.id === id), [e1] = await call(MW, 'POST', 'mk/save', { kind: 'cont', id, u: cx.u, data: cb });
 const own = await stc(MW, 'ok'), rj0 = await stc(MA, 'rej'), rj = await stc(MA, 'rej', { why: '문구 확인' }), [, Ly] = await call(MW, 'GET', 'mk/list?kind=cont'), cy = Ly.rows.find(x => x.id === id);
 ck(tb.every(v => v === 400) && t1 === 200 && a[0] === 409 && r1[0] === 200 && e1 === 409 && own[0] === 403 && rj0[0] === 400 && rj[0] === 200 && cy.st === 'rej' && cy.rejWhy === '문구 확인' && cy.okNm === '마케팅 팀장',
@@ -85,9 +86,15 @@ ck(aud >= 8, '감사 기록: 추가 · 고치기 · 상태 · 삭제', aud);
   ck(st.every(v => v === 204) && ign.slice(0, 4).every(v => v === 204) && ign[4] === 413 && rows.length === 8 && f('/promo/sea', 'google', 'organic').ses === 1 && f('/booking', 'google', 'organic').pv === 1 && f('/', 'naver', 'cpc').camp === 'sea_early' && f('/booking/done', 'naver', 'cpc').cv === 1 && f('/booking/done', 'naver', 'cpc').amt === 350000 && f('/booking/done', 'naver', 'cpc').pv === 0 && f('/', 'instagram.com', 'social').ses === 1 && f('/', 'l.instagram.com', 'social').ses === 1 && f('/', 'news.example.co.kr', 'referral').ses === 1 && f('/member/:n/edit', '(direct)', 'direct').ses === 1,
     '방문 집계: 검색 · UTM(소문자) · 전환 금액 · SNS · 다른 사이트 · 숫자 주소 묶기 · 틀린 키 · 허용 안 된 주소 · 봇 · 깨진 요청은 무시(204) · 큰 요청 413', [st, ign, rows.map(x => [x.p, x.src, x.med, x.camp, x.pv, x.ses, x.cv])]);
   const d = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), [g0, gj] = await call(MV, 'GET', `mk/px?from=${d}&to=${d}`), [g2] = await call(MV, 'GET', `mk/px?from=2020-01-01&to=${d}`), [g3] = await call(E1, 'GET', `mk/px?from=${d}&to=${d}`);
-  ck(g0 === 200 && gj.on === 1 && gj.rows.length === 8 && !('k' in gj.rows[0]) && g2 === 400 && g3 === 404, '방문 조회: 조회(2) 이상 · 키는 돌려주지 않음 · 400일 넘는 기간 400 · 권한 없음 404', [g0, gj.rows.length, g2, g3]);
+  ck(g0 === 200 && gj.on === 1 && gj.rows.length === 6 && gj.pages.length === 5 && gj.tot.ses === rows.reduce((a2, x) => a2 + x.ses, 0) && gj.tot.amt === 350000 && gj.tot.n === 8 && !('k' in gj.rows[0]) && g2 === 400 && g3 === 404, '방문 조회: 조회(2) 이상 · 키는 돌려주지 않음 · 400일 넘는 기간 400 · 권한 없음 404', [g0, gj.rows.length, gj.pages, gj.tot, g2, g3]);
   const [k2, kj2] = await call(MA, 'POST', 'mk/pxcfg', { newKey: 1 }), s2 = await px({ k: K, p: '/' }), n2 = sq.prepare(`SELECT COUNT(*) n FROM mk_px`).get().n;
   ck(k2 === 200 && kj2.key !== K && s2 === 204 && n2 === 8, '새 키를 만들면 옛 키로 오는 방문은 무시', [k2, n2]);
+  { const [, h1] = await call(MV, 'GET', `mk/px?from=${d}&to=${d}`), s5 = await px({ k: kj2.key, p: '/' }), [, h2] = await call(MV, 'GET', `mk/px?from=${d}&to=${d}`);
+    ck(h1.tot.n === 8 && h1.tot.ses === gj.tot.ses && s5 === 204 && h2.tot.pv === gj.tot.pv + 1 && sq.prepare(`SELECT COUNT(DISTINCT k) n FROM mk_px`).get().n === 1, 'W540-31: 새 키를 만들어도 지난 통계가 그대로 보이고 새 키 방문이 같은 사이트 합계로 이어짐', [h1.tot, h2.tot]); }
+  /* W540-30: 한 날에 많은 줄 → 합계는 한도 없이 서버 SQL */
+  { const ins = sq.prepare(`INSERT INTO mk_px(d, k, p, src, med, camp, pv, ses, cv, amt) VALUES(?,?,?,?,?,?,?,?,?,?)`), SID = JSON.parse(sq.prepare(`SELECT v FROM settings WHERE k='mk_px'`).get().v).sid; sq.exec('BEGIN'); for (let i = 0; i < 3000; i++) ins.run('2026-01-05', SID, '/p' + i, 'src' + (i % 7), 'organic', '', 2, 1, 1, 10000); sq.exec('COMMIT');
+    const [, h3] = await call(MV, 'GET', 'mk/px?from=2026-01-01&to=2026-01-31');
+    ck(h3.tot.ses === 3000 && h3.tot.amt === 30000000 && h3.tot.n === 3000 && h3.rows.length === 7 && h3.pages.length === 200, 'W540-30: 3,000줄 하루도 합계 정확(서버 합계) · 날짜×유입 7묶음 · 페이지 상위 200', [h3.tot, h3.rows.length, h3.pages.length]); }
   const [s1] = await call(MW, 'POST', 'mk/save', { kind: 'clip', data: { ttl: '가상 기사', link: 'https://example.com/n1', src: '가상일보', d: '2026-12-17', nk: 'promo', al: ['제주항공'], nid: 'abc' } }), [s3] = await call(MW, 'POST', 'mk/save', { kind: 'clip', data: { ttl: '가상', link: 'javascript:1', d: '2026-12-17' } }), [s4] = await call(MV, 'POST', 'mk/save', { kind: 'clip', data: { ttl: '가상', link: 'https://example.com', d: '2026-12-17' } });
   const [, Lc2] = await call(MV, 'GET', 'mk/list?kind=all'), cl = Lc2.rows.find(x => x.nid === 'abc');
   ck(s1 === 200 && s3 === 400 && s4 === 403 && cl && cl.kind === 'clip' && cl.nk === 'promo', '업계 동향 스크랩: 편집(3) 저장 · 주소 검사 · 조회(2)는 403 · 줄 종류(clip)와 기사 구분(nk)이 섞이지 않음', [s1, s3, s4, cl]); }
@@ -100,4 +107,25 @@ ck(sd === 200 && dm === 34 && Lc.rows.some(x => x.st === 'run') && Lt.rows.some(
   sq.prepare(`DELETE FROM mk_rows`).run();
   const [e2] = await call(MW, 'POST', 'mk/seed', {}), [e3] = await call(MK, 'POST', 'mk/seed', {}), n3 = sq.prepare(`SELECT COUNT(*) n FROM mk_rows WHERE demo=1`).get().n, [e4] = await call(MK, 'POST', 'mk/seed', {});
   ck(e1 === 409 && e2 === 404 && e3 === 200 && n3 > 150 && e4 === 409, '마케팅 가상 자료 넣기: 자료가 있으면 409 · 편집(3)은 불가 · 비었을 때만 넣음 · 두 번째는 409', [e1, e2, e3, n3, e4]); }
+/* W540-29 · 32 · 33 · 34 · 43 · 44 · 45 */
+{ const U = id => (sq.prepare(`SELECT u FROM mk_rows WHERE id=?`).get(id) || {}).u, wait = () => new Promise(r => setTimeout(r, 5));
+  const [, c] = await call(MW, 'POST', 'mk/save', { kind: 'cont', data: { ttl: '본문 1', ck: 'pr', d: '2027-02-01', body: '본문 1' } }); await wait();
+  const u0 = U(c.id), [e1] = await call(MW, 'POST', 'mk/save', { kind: 'cont', id: c.id, u: u0, data: { ttl: '본문 4', ck: 'pr', d: '2027-02-01', body: '본문 4' } }), [q1, qj] = await call(MW, 'POST', 'mk/st', { id: c.id, st: 'req', u: u0 }), b4 = JSON.parse(sq.prepare(`SELECT data FROM mk_rows WHERE id=?`).get(c.id).data).body;
+  const [nv] = await call(MW, 'POST', 'mk/save', { kind: 'cont', id: c.id, data: { ttl: 'x', ck: 'pr', d: '2027-02-01' } });
+  ck(e1 === 200 && q1 === 409 && /바뀌었습니다/.test(qj.err) && b4 === '본문 4' && nv === 409, 'W540-32 · 43: 옛 판으로 결재 요청 409(수정한 본문 유지) · 판 없이 고치기 409', [e1, q1, b4, nv]);
+  await wait(); const [q2] = await call(MW, 'POST', 'mk/st', { id: c.id, st: 'req', u: U(c.id) }), seen = U(c.id); await wait();
+  await call(MW, 'POST', 'mk/st', { id: c.id, st: 'draft', u: seen }); await wait(); await call(MW, 'POST', 'mk/save', { kind: 'cont', id: c.id, u: U(c.id), data: { ttl: '본문 3', ck: 'pr', d: '2027-02-01', body: '본문 3' } }); await wait(); await call(MW, 'POST', 'mk/st', { id: c.id, st: 'req', u: U(c.id) });
+  const [a1, aj] = await call(MA, 'POST', 'mk/st', { id: c.id, st: 'ok', u: seen }), stNow = sq.prepare(`SELECT st FROM mk_rows WHERE id=?`).get(c.id).st, [a2] = await call(MA, 'POST', 'mk/st', { id: c.id, st: 'ok', u: U(c.id) });
+  ck(q2 === 200 && a1 === 409 && /최신 본문/.test(aj.err) && stNow === 'req' && a2 === 200, 'W540-33: 승인자가 본 판과 다르면 승인 409 → 최신 판으로 다시 승인', [q2, a1, stNow, a2]);
+  const [, bd] = await call(MW, 'POST', 'mk/save', { kind: 'bud', data: { yr: 2026, cat: 'online', nm: '검색 광고', plan: 1000000 } }), [x1, xj] = await call(MW, 'POST', 'mk/save', { kind: 'exp', data: { bud: bd.id, d: '2027-01-02', amt: 70000 } }), [x2] = await call(MW, 'POST', 'mk/save', { kind: 'exp', data: { bud: bd.id, d: '2026-12-28', amt: 70000 } });
+  ck(x1 === 400 && /예산 연도/.test(xj.err) && x2 === 200, 'W540-34: 2026년 예산에 2027년 집행 400 · 그해 집행은 200', [x1, xj.err, x2]);
+  const [, pt] = await call(MW, 'POST', 'mk/save', { kind: 'ptn', data: { ck: 'card', nm: '가상 카드', d0: '2026-01-01', d1: '2027-12-31' } }), P2 = await Promise.all([call(MW, 'POST', 'mk/save', { kind: 'pp', data: { ptn: pt.id, ym: '2026-11', n: 3 } }), call(MW, 'POST', 'mk/save', { kind: 'pp', data: { ptn: pt.id, ym: '2026-11', n: 4 } })]), npp = sq.prepare(`SELECT COUNT(*) n FROM mk_rows WHERE kind='pp' AND json_extract(data, '$.ptn')=? AND d0='2026-11-01'`).get(pt.id).n;
+  ck(P2.filter(x => x[0] === 200).length === 1 && npp === 1, 'W540-44: 같은 제휴사 · 같은 달 실적 동시 등록 → 하나만', [P2.map(x => x[0]), npp]);
+  const [, b2] = await call(MW, 'POST', 'mk/save', { kind: 'bud', data: { yr: 2026, cat: 'sns', nm: '삭제 경합', plan: 10 } }), R3 = await Promise.all([call(MW, 'POST', 'mk/del', { id: b2.id }), call(MW, 'POST', 'mk/save', { kind: 'exp', data: { bud: b2.id, d: '2026-05-01', amt: 5 } })]), orphan = sq.prepare(`SELECT COUNT(*) n FROM mk_rows x WHERE kind='exp' AND NOT EXISTS (SELECT 1 FROM mk_rows b WHERE b.id=json_extract(x.data, '$.bud'))`).get().n;
+  ck(orphan === 0, 'W540-45: 예산 삭제와 집행 등록이 겹쳐도 연결 끊긴 집행 없음', [R3.map(x => x[0]), orphan]);
+  const [, L] = await call(MV, 'GET', 'mk/list?kind=all');
+  ck(L.cnt && L.cnt.bud >= 1 && Array.isArray(L.cut) && L.lim === 2000 && L.esum && L.esum[bd.id] === 70000, 'W540-29: 전체 목록에 종류별 건수 · 잘린 종류 · 예산 집행 서버 합계', [L.cnt, L.cut, L.esum && L.esum[bd.id]]);
+  const ins = sq.prepare(`INSERT INTO mk_rows(id, kind, d0, d1, st, data, by_uid, t, u) VALUES(?,?,?,?,?,?,?,?,?)`); sq.exec('BEGIN'); for (let i = 0; i < 2100; i++) ins.run('vz' + i, 'voc', '2030-01-01', '2030-01-01', 'open', '{"body":"x"}', 'x', 1, 1); sq.exec('COMMIT');
+  const [, L2] = await call(MV, 'GET', 'mk/list?kind=all'), nB = L2.rows.filter(x => x.kind === 'bud').length;
+  ck(L2.cut.includes('voc') && L2.rows.filter(x => x.kind === 'voc').length === 2000 && nB === L2.cnt.bud && nB >= 1, 'W540-29: 고객의 소리 2,100건이 있어도 예산 등 다른 종류는 모두 보이고 잘림을 알림', [L2.cut, nB, L2.cnt]); }
 console.log(`\n== gapi_mk: ${BAD.length ? 'FAIL ' + BAD.length : '모두 통과 ' + OKN}`, BAD); if (BAD.length) process.exit(1);
