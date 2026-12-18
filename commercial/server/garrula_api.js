@@ -3913,10 +3913,11 @@ async function pdApi(R) {
     let usd = 0; for (const [k, v] of Object.entries(d)) { const f = k === 'USD' ? 1 : fx && fx[k] ? fx[k].USD : null; if (f == null) { usd = null; break; } usd += v * f; }
     const carried = ((await db.prepare(`SELECT COALESCE(SUM(amt), 0) AS a FROM pd_item WHERE uid=? AND kind='diff' AND src=?`).bind(id, ym).first()) || {}).a || 0;   /* W537-02: 이 달에서 이미 넘긴 차액 */
     /* W540-05: 기타 승무수당 · 야간 건수도 비교 — 이 수당은 급여 통화(원 · 엔)로 지급되므로 USD 차액이 아니라 급여 정정으로 */
-    const oO = r && r.oth ? jp(r.oth, null) : null, oN = N.oth || null, CF = await cfg(), pe = await db.prepare(`SELECT data FROM pay_emp WHERE uid=? AND ym<=? ORDER BY ym DESC LIMIT 1`).bind(id, ym).first(), cty = ((pe ? jp(pe.data, {}) : {}) || {}).cty === 'JP' ? 'JP' : 'KR';
+    const oO = r && r.oth ? jp(r.oth, null) : null, oN = N.oth || null, CF0 = await cfg(), SN = fx && fx._cfg ? fx._cfg : null, CF = SN ? Object.assign({}, CF0, { oth: SN.oth || CF0.oth }) : CF0,   /* W541-02 확정된 달은 확정 당시 단가로 비교 */ pe = await db.prepare(`SELECT data FROM pay_emp WHERE uid=? AND ym<=? ORDER BY ym DESC LIMIT 1`).bind(id, ym).first(), cty = ((pe ? jp(pe.data, {}) : {}) || {}).cty === 'JP' ? 'JP' : 'KR';
     const oc = {}; for (const k of PDR.OTK.concat(['ngtJ', 'nmK', 'nmJ', 'bI', 'bT'])) { const a1 = (oO || {})[k] || 0, b1 = (oN || {})[k] || 0; if (a1 !== b1) oc[k] = [a1, b1]; }
     const pa = x => { const P2 = x ? PDR.othPay(x, CF.oth, cty) : null; return P2 ? P2.items.reduce((s2, it) => s2 + it.amt, 0) : 0; }, OP0 = oO ? PDR.othPay(oO, CF.oth, cty) : null, OP1 = oN ? PDR.othPay(oN, CF.oth, cty) : null;
-    const oth = Object.keys(oc).length ? { cty, cur: cty === 'JP' ? 'JPY' : 'KRW', chg: oc, amt0: pa(oO), amt1: pa(oN), d: pa(oN) - pa(oO), nm0: OP0 ? OP0.nightMin : 0, nm1: OP1 ? OP1.nightMin : 0 } : null;
+    const paNow = x => { const P2 = x ? PDR.othPay(x, CF0.oth, cty) : null; return P2 ? P2.items.reduce((s2, it) => s2 + it.amt, 0) : 0; }, rate = SN ? paNow(oN) - pa(oN) : 0;   /* 확정 뒤 단가를 바꿨으면 그 소급분은 따로 */
+    const oth = Object.keys(oc).length || rate ? { cty, cur: cty === 'JP' ? 'JPY' : 'KRW', chg: oc, amt0: pa(oO), amt1: pa(oN), d: pa(oN) - pa(oO), nm0: OP0 ? OP0.nightMin : 0, nm1: OP1 ? OP1.nightMin : 0, base: SN ? 'close' : 'now', rate } : null;
     return J({ ok: true, ym, st: c ? c.st : 'open', old, now: nw, rows: N.rows, diff: d, dUsd: usd == null ? null : PDR.r2(usd), carried: PDR.r2(carried), oth }); }
   if (m !== 'POST') return NF(); const cl = await closeOf(ym);
   /* W533-01 · 02 · W532-03 · 04: 계산을 여러 요청으로 — start(세대 · 인원) → part(100명씩 임시 달 ym#세대에, 근무는 여러 명 함께 조회) → fin(한 묶음에서 바꿔 끼움) · drop(내 임시 줄 지움).

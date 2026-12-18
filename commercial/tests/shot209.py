@@ -23,25 +23,25 @@ async def main():
                 await A.goto(U);await A.wait_for_function("!document.getElementById('login').classList.contains('lgpre')||document.getElementById('login').hidden",timeout=180000)
                 await A.fill('#lgId','admin');await A.fill('#lgPw','Garrula-2026');await A.click('#lgGo');await A.wait_for_function("document.getElementById('login').hidden",timeout=60000)
                 await A.click('#grps [data-g="sal"]');await A.locator('#tabSis').dispatch_event('click')
-                await A.wait_for_selector('#sisV .siskp',timeout=60000);await A.click('[data-sv="rpt"]');await A.wait_for_selector('#srpDoc')
+                await A.wait_for_selector('#sisV .siskp',timeout=60000);await A.click('[data-sv="rpt"]');await A.wait_for_selector('#sarDoc')
                 for t,key,must in (('rt','지역 · 노선 리뷰',['노선 4분면','증편']),('ch','판매 채널 · 여행사 리뷰',['직판 비중','여행사 상위 20','HHI']),('pl','계획 대비 실적',['달성률','남은','계획에 가장 못 미친 노선']),('yr','연간 리뷰',['2019년 같은 기간','노선망 변화','매출 상위 10 노선'])):
-                    await A.click(f'[data-srpt="{t}"]');await A.wait_for_function(f"document.querySelector('#srpDoc h3').textContent==='{key}'")
-                    tx=await A.inner_text('#srpDoc');ng=await A.evaluate("document.querySelectorAll('#srpDoc svg').length")
+                    await A.click(f'[data-srpt="{t}"]');await A.wait_for_function(f"document.querySelector('#sarDoc h3').textContent==='{key}'")
+                    tx=await A.inner_text('#sarDoc');ng=await A.evaluate("document.querySelectorAll('#sarDoc svg').length")
                     chk(all(x in tx for x in must) and ng>=1 and '만들지 못했습니다' not in tx,f'{dv}: {key} — 결론 · 표 · 그래프',[x for x in must if x not in tx]+[ng,tx[:160]])
                     if dv=='폰':
                         m=await A.evaluate("document.documentElement.scrollWidth");chk(m<=w+1,f'폰: {key} 가로 넘침 없음',m)
                     elif t=='yr':
-                        await A.click('[data-srpm]:nth-of-type(4)');tx=await A.inner_text('#srpDoc .srmsg');chk(re.search(r'20\d\d년',tx) is not None,'연간: 다른 해 고르기',tx[:80])
-                        await A.click('[data-srpm="'+str(2020*12-2015*12+11)+'"]');tx=await A.inner_text('#srpDoc');chk('운휴' in tx or '코로나' in tx,'2020년: 노선망 변화(운휴 · 코로나)',tx[-400:])
+                        await A.click('[data-srpm]:nth-of-type(4)');tx=await A.inner_text('#sarDoc .srmsg');chk(re.search(r'20\d\d년',tx) is not None,'연간: 다른 해 고르기',tx[:80])
+                        await A.click('[data-srpm="'+str(2020*12-2015*12+11)+'"]');tx=await A.inner_text('#sarDoc');chk('운휴' in tx or '코로나' in tx,'2020년: 노선망 변화(운휴 · 코로나)',tx[-400:])
                 if dv=='PC':
-                    await A.click('[data-srpt="rt"]');await A.click('[data-sreg="유럽"]');await A.wait_for_function("document.querySelector('#srpDoc .srh p').textContent.includes('유럽')")
+                    await A.click('[data-srpt="rt"]');await A.click('[data-sreg="유럽"]');await A.wait_for_function("document.querySelector('#sarDoc .srh p').textContent.includes('유럽')")
                     await A.click('[data-srpa="fav"]');fv=await A.evaluate("[...document.querySelectorAll('[data-srfv]')].map(b=>b.textContent)");chk(any('지역 · 노선 리뷰 · 유럽' in x for x in fv),'즐겨찾기 추가(종류 · 범위)',fv)
-                    await A.click('[data-sreg=""]');await A.click('[data-srpt="mon"]');await A.click('[data-srfv]');await A.wait_for_function("document.querySelector('#srpDoc h3').textContent==='지역 · 노선 리뷰'&&document.querySelector('#srpDoc .srh p').textContent.includes('유럽')")
+                    await A.click('[data-sreg=""]');await A.click('[data-srpt="mon"]');await A.click('[data-srfv]');await A.wait_for_function("document.querySelector('#sarDoc h3').textContent==='지역 · 노선 리뷰'&&document.querySelector('#sarDoc .srh p').textContent.includes('유럽')")
                     chk(True,'즐겨찾기를 누르면 같은 종류 · 범위로 최신 달')
                     await A.click('[data-sv="raw"]');await A.wait_for_selector('.sraw table');hh=await A.evaluate("[...document.querySelectorAll('.sraw th')].map(x=>x.textContent)");ag=await A.evaluate("[...document.querySelectorAll('.sraw tbody tr')].filter(r=>r.children[8].textContent.trim()).length")
                     chk('여행사' in hh and ag>0,'원자료: 여행사 · 대리점 번호 칸',[hh[6:11],ag])
-                    await A.click('[data-sv="rpt"]');await A.wait_for_selector('#srpDoc')
-                    await A.click('[data-srpa="share"]');await A.wait_for_selector('#srpShTx');sh=await A.input_value('#srpShTx');chk('?op=sis&id=' in sh and '지역 · 노선 리뷰' in sh,'공유: 링크 · 한 줄 결론',sh[:200])
+                    await A.click('[data-sv="rpt"]');await A.wait_for_selector('#sarDoc')
+                    await A.click('[data-srpa="share"]');await A.wait_for_selector('#sarShTx');sh=await A.input_value('#sarShTx');chk('?op=sis&id=' in sh and '지역 · 노선 리뷰' in sh,'공유: 링크 · 한 줄 결론',sh[:200])
                     link=re.search(r'(http\S+)',sh).group(1)
                     chs=await A.evaluate("[...document.querySelectorAll('[data-srsh=ch]')].map(b=>b.textContent)")
                     if chs:
@@ -52,7 +52,7 @@ async def main():
                     B2=await cx.new_page();B2.on('pageerror',lambda e:E.append(str(e)));await B2.route(re.compile(r'https://.*'),lambda r:r.abort());await B2.goto(link);await B2.wait_for_function("!document.getElementById('login').classList.contains('lgpre')||document.getElementById('login').hidden",timeout=180000)
                     if not await B2.evaluate("document.getElementById('login').hidden"):
                         await B2.fill('#lgId','admin');await B2.fill('#lgPw','Garrula-2026');await B2.click('#lgGo')
-                    await B2.wait_for_function("(()=>{const d=document.querySelector('#srpDoc h3');return !!d&&d.textContent==='지역 · 노선 리뷰'})()",timeout=120000);t2=await B2.inner_text('#srpDoc .srh');chk('유럽' in t2,'공유 링크를 열면 같은 보고서',t2[:120]);await B2.close()
+                    await B2.wait_for_function("(()=>{const d=document.querySelector('#sarDoc h3');return !!d&&d.textContent==='지역 · 노선 리뷰'})()",timeout=120000);t2=await B2.inner_text('#sarDoc .srh');chk('유럽' in t2,'공유 링크를 열면 같은 보고서',t2[:120]);await B2.close()
                 await cx.close()
             await b.close()
         chk(not E,'화면 오류 없음',E)

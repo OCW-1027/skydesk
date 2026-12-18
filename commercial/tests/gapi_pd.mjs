@@ -162,6 +162,12 @@ ck(z1 === 400 && /MNT/.test(zj.err) && z2 === 200 && z3 === 200 && I(sc3, /^해�
   const [c1] = await call(PA, 'POST', 'pd/item', { ym: nx, uid: C1.id, kind: 'diff', amt: pj2.dUsd, total: pj2.dUsd, memo: ym + ' 차액', src: ym }), [, p1] = await call(PA, 'GET', `pd/person?ym=${nx}&uid=${C1.id}`);
   ck(c1 === 200 && p1.row.dif === pj2.dUsd && p1.items.length === 2 && p1.items.some(x => x.kind === 'diff' && x.src === ym), '차액을 다음 달에 넣음 · 상세에 선지급 · 차액 2건', [c1, p1.row && p1.row.dif, p1.items]);
   { sq.prepare(`INSERT INTO wk_duties(id, uid, kind, s, e, as_t, ae_t, legs, src, ref, st, ym, by_uid, t, u) VALUES(?,?,'asb',?,?,0,0,'[]','crew','asb1','pub',?,'x',1,1)`).run('asb1' + C1.id, C1.id, at(25, 6), at(25, 14), ym);
+    /* W541-02: 확정 때 단가 40,000(가상) · 지금 단가 80,000 → 근무 변경 차액은 확정 당시 단가, 단가 소급분은 따로 */
+    const cl0 = sq.prepare(`SELECT fx FROM pd_close WHERE ym=?`).get(ym).fx, fx0 = JSON.parse(cl0), [, cg] = await call(PA, 'GET', 'pd/cfg'), oth0 = JSON.parse(JSON.stringify(cg.cfg.oth || {}));
+    const mk = v => Object.assign({}, oth0, { on: 1, KR: Object.assign({}, oth0.KR, { asb: [v, v] }), JP: Object.assign({}, oth0.JP, { asb: [v / 10, v / 10] }) });
+    fx0._cfg = Object.assign({}, fx0._cfg || {}, { oth: mk(40000) }); sq.prepare(`UPDATE pd_close SET fx=? WHERE ym=?`).run(JSON.stringify(fx0), ym); await call(PA, 'POST', 'pd/cfg', { cfg: { oth: mk(80000) } });
+    const [, pj4] = await call(PA, 'GET', `pd/peek?ym=${ym}&uid=${C1.id}`); sq.prepare(`UPDATE pd_close SET fx=? WHERE ym=?`).run(cl0, ym); await call(PA, 'POST', 'pd/cfg', { cfg: { oth: oth0 } });
+    ck(pj4.oth && pj4.oth.base === 'close' && pj4.oth.d > 0 && pj4.oth.rate === pj4.oth.d && pj4.oth.amt1 - pj4.oth.amt0 === pj4.oth.d, 'W541-02: 확정 뒤 단가를 바꿔도 근무 변경 차액은 확정 당시 단가(공항 대기 1회분) · 단가 소급분은 따로', pj4.oth);
     const [pk3, pj3] = await call(PA, 'GET', `pd/peek?ym=${ym}&uid=${C1.id}`); sq.prepare(`DELETE FROM wk_duties WHERE id=?`).run('asb1' + C1.id);
     ck(pk3 === 200 && pj3.oth && pj3.oth.chg.asb && pj3.oth.chg.asb[0] === 0 && pj3.oth.chg.asb[1] === 1 && ['KRW', 'JPY'].includes(pj3.oth.cur), 'W540-05: 확정 뒤 공항 대기 1회 추가 → 기타 승무수당 건수 변화(0 → 1)와 급여 통화를 알려 줌', pj3.oth); }
   const [o0] = await call(C1, 'POST', 'pd/obj', { ym, msg: '11/20 도쿄 체재가 빠졌습니다.', mine: 1 }), [o1] = await call(E1, 'POST', 'pd/obj', { ym, msg: '확인', mine: 1 }), [o2] = await call(C1, 'POST', 'pd/obj', { ym, msg: '  ', mine: 1 }), [o3] = await call(C1, 'POST', 'pd/obj', { ym, msg: 'x'.repeat(501), mine: 1 });

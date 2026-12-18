@@ -22,6 +22,10 @@ async def main():
             await pg.wait_for_function("document.getElementById('login')&&!document.getElementById('lg_login').hidden",timeout=180000)
             await pg.fill('#lgId','1');await pg.fill('#lgPw','1');await pg.click('#lgGo');await pg.wait_for_function("document.getElementById('login').hidden",timeout=30000);await pg.wait_for_timeout(800)
             st=lambda:pg.evaluate(ST)
+            if mob:   # 3.100.2: 휴대폰은 연결 안 된 「팀 공유」 단추를 숨김 — 숨김을 확인한 뒤, 창 겹침 시험만 하려고 단추를 다시 보이게 함
+                hid=await pg.evaluate("getComputedStyle(document.getElementById('teamBtn')).display==='none'");print(('ok   ' if hid else 'FAIL ')+f'{nm}: 연결 안 된 팀 공유 단추는 휴대폰에서 숨김')
+                if not hid: raise SystemExit(1)
+                await pg.add_style_tag(content='#teamBtn{display:inline-flex!important}')
             async def back():
                 await pg.go_back();await pg.wait_for_timeout(450)
             async def esc():
