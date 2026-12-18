@@ -186,4 +186,14 @@ ck(pv === 0 && ov === 0 && over === 0 && off === 0, '사람마다 CREWR 독립 �
   const fc = (uid, rank) => ({ uid, job: 'fc', rank, base: 'TAE', types: ['B738'], on: 1, cap: 0, away: [] }), o = CREWA.roster({ rots: [R1, R2], crew: [fc('c1', 'CAP'), fc('f1', 'FO')], busy: {}, from: D0(1), to: D0(32) }, {}, { tz, relax: 1 });
   const L = f => o.open.filter(f).reduce((t, x) => t + (x.ln != null ? x.ln : x.n), 0);
   ck(L(x => !x.sby && !x.asb) === o.stats.open && o.stats.open === 2 && L(x => x.asb) === 2, 'W548-04 미배정 사유 합계(대기 제외) = 비행 미배정 2자리, 공항 대기 공석 2자리는 따로', [o.stats, o.open]); }
+/* W549-01: 조회 끝(3/1)에 걸친 로테이션 — 창 밖 복귀편은 서버 구간(일반 편)으로 판정해 변경 0. 창을 주지 않으면(옛 방식) 오탐 */
+{ const t = Date.UTC(2027, 1, 28, 1), u = Date.UTC(2027, 2, 1, 1), R = 'TW9701-0228', sv = [{ k: 'E1', fl: 'TW9701', from: 'CJJ', to: 'NRT', dep: t, arr: t + 2 * H, acType: 'B738', pair: 'qA', rot: R, base: 'CJJ', code: R, n: 6, fer: 1, fcc: 0, pcab: 1 }, { k: 'E2', fl: 'TW9702', from: 'NRT', to: 'CJJ', dep: u, arr: u + 2 * H, acType: 'B738', pair: 'qB', rot: R, base: 'CJJ', code: R, n: 6, fer: 0, fcc: 0 }];
+  const cur = [{ k: 'E1', fn: 'TW9701', from: 'CJJ', to: 'NRT', dep: t, arr: t + 2 * H, ty: 'B738', kind: 'F' }], F = Date.UTC(2027, 0, 4), T = Date.UTC(2027, 2, 1);
+  const a = CREWA.diffLegs(cur, sv, {}, { from: F, to: T, cf: F - 864e5, ct: T }), b = CREWA.diffLegs(cur, sv, {}, { from: F, to: T });
+  ck(a.length === 0 && a.cabChk.length === 1 && a.cabChk[0].old.length === 1 && b.length === 1 && b[0].kind === 'cab', 'W549-01 2/28 페리 → 3/1 복귀(조회 끝 밖) — 창 밖 복귀편은 서버 구간으로 판정해 0건, 비교한 로테이션 1개', [a, a.cabChk, b]); }
+/* W549-02: 자정 뒤 표시 편 · 시각 · 구간 키는 남은 구간(TW978) */
+{ const F = Date.UTC(2027, 0, 16), a = F - 2 * H, b = F + 2 * H, sv = [{ k: 'B1', fl: 'TW977', from: 'CJJ', to: 'CJU', dep: a, arr: a + H, acType: 'B738', pair: 'p9', rot: 'R9', base: 'CJJ', code: 'R9', n: 2, fer: 1, pcab: 0 }, { k: 'B2', fl: 'TW978', from: 'CJU', to: 'CJJ', dep: b, arr: b + H, acType: 'B738', pair: 'p9', rot: 'R9', base: 'CJJ', code: 'R9', n: 2, fer: 1, pcab: 0 }];
+  const cur = [{ k: 'B1', fn: 'TW977', from: 'CJJ', to: 'CJU', dep: a, arr: a + H, ty: 'B738', kind: 'F' }, { k: 'B2', fn: 'TW978', from: 'CJU', to: 'CJJ', dep: b, arr: b + H, ty: 'B738', kind: 'F', fcc: 1 }];
+  const x = CREWA.diffLegs(cur, sv, {}, { from: F, to: F + 30 * 864e5, cf: F - 864e5, ct: F + 31 * 864e5 }), y = CREWA.diffLegs([cur[0], Object.assign({}, cur[1], { fcc: 0 })], sv, {}, { from: F, to: F + 30 * 864e5, cf: F - 864e5, ct: F + 31 * 864e5 });
+  ck(x.length === 1 && x[0].fn === 'TW978' && x[0].k === 'B2' && x[0].dep === b && y.length === 0 && y.cabChk.length === 1 && y.cabChk[0].gk === x[0].gk && y.cabChk[0].old[0].k === 'B1', 'W549-02 · 03 자정 뒤 표시는 TW978 02시 · 동반을 끄면 알림 0건이고 비교한 로테이션(옛 페어링 번호 TW977 포함)을 돌려줌', [x, y, y.cabChk]); }
 console.log(`\n== crew_auto_check: ${OKN} ok / ${BAD.length} FAIL`, BAD); process.exit(BAD.length ? 1 : 0);

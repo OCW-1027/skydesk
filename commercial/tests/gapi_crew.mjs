@@ -276,5 +276,13 @@ ck(n1(`SELECT COUNT(*) n FROM wk_duties WHERE src='crew' AND ref<>'' AND ym IS N
   const [m1, j1] = await call(CS, 'POST', 'crew/alerts', { from: at(31, 9), to: at(33, 0), items: IT(at(31, 10)) }), row1 = sq.prepare(`SELECT st, d FROM cr_alerts WHERE id='cab:TW903|x:1'`).get();
   const [m2, j2] = await call(CS, 'POST', 'crew/alerts', { from: at(31, 9), to: at(33, 0), items: [] }), row2 = sq.prepare(`SELECT st, how FROM cr_alerts WHERE id='cab:TW903|x:1'`).get();
   ck(m1 === 200 && j1.added === 0 && row1.st === 'open' && row1.d === at(31, 10) && m2 === 200 && j2.closed === 1 && row2.st === 'done' && row2.how === '바차트에서 되돌림', 'W548-03 객실 동반 알림 시각만 옮김 → 새 변경 0건 · d 갱신, 그 뒤 되돌리면 닫힘', [j1, row1, j2, row2]);
+  /* W549-02 · 03 · 05: 객실 동반 알림은 표시 내용만 바뀌면 새 변경 아님 · 비교한 로테이션 번호(chk)에 있고 목록에 없으면 시각(전날)과 상관없이 닫힘 · 3.116.0 옛 번호는 「로테이션 알림으로 바뀜」 */
+  const RI = 'cab:r:CJJ|R9-1', OI = 'cab:TW977|y:2999-1';
+  sq.prepare(`INSERT INTO cr_alerts(id, kind, k, d, info, st, t, by_uid) VALUES (?, 'cab', 'TW977|y', ?, '{"fn":"TW977"}', 'open', 1, 'x'), (?, 'cab', 'TW977|y', ?, '{"fn":"TW977"}', 'open', 1, 'x')`).run(RI, at(31, 8), OI, at(31, 8));
+  const [q1, k1] = await call(CS, 'POST', 'crew/alerts', { from: at(31, 9), to: at(33, 0), items: [{ id: RI, kind: 'cab', k: 'TW978|y', d: at(31, 10), info: { fn: 'TW978' } }], chk: [RI, 'cab:r:CJJ|R9-0', OI] });
+  const r1 = sq.prepare(`SELECT st, d, info FROM cr_alerts WHERE id=?`).get(RI), o1 = sq.prepare(`SELECT st, how FROM cr_alerts WHERE id=?`).get(OI);
+  const [q2, k2] = await call(CS, 'POST', 'crew/alerts', { from: at(31, 9), to: at(33, 0), items: [], chk: [RI, 'cab:r:CJJ|R9-0'] }), r2 = sq.prepare(`SELECT st, how FROM cr_alerts WHERE id=?`).get(RI);
+  ck(q1 === 200 && k1.added === 0 && r1.st === 'open' && r1.d === at(31, 10) && JSON.parse(r1.info).fn === 'TW978' && o1.st === 'done' && o1.how === '로테이션 알림으로 바뀜' && q2 === 200 && k2.closed >= 1 && r2.st === 'done' && r2.how === '바차트에서 되돌림',
+    'W549-02 · 03 · 05 표시 편만 바뀐 객실 알림은 새 변경 0 · 옛 페어링 번호는 「로테이션 알림으로 바뀜」으로 닫힘 · 전날 시각 알림도 비교한 로테이션이면 원복 때 닫힘', [k1, r1, o1, k2, r2]);
   ck(g[0].fer === 1 && g[0].fp === 'mxi' && !g[0].pm && g[1].dh === 1 && g[1].pm === 'oal' && !g[1].fer && !g[2].pm && JSON.parse(pair(id).need).CC === undefined, '12/18 페리 구간(정비 입고) · 타사 편승 구간 저장, 모르는 이동 수단은 버림 · 객실 자리 없음', g); }
 console.log(`\n== gapi_crew: ${OKN} ok / ${BAD.length} FAIL`, BAD); process.exit(BAD.length ? 1 : 0);

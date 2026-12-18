@@ -327,9 +327,15 @@ const CREWA = (() => {
        자동 편성은 로테이션 공통 정원(페리 뒤 일반 편으로 돌아오면 객실도 함께 이동)이므로 근무 하나만 따로 보지 않음. 페리 구간이 낀 로테이션만. 담당자가 정원을 고쳐 처리하면 그 정원이 다음 비교 기준
        W548-01 · 03: 알림 시각(at)은 비교 기간 안에 남아 있는 첫 구간 — 기간 안 구간이 없으면 비교하지 않음(기간 밖 시각으로 알림을 만들지 않음). 알림 번호는 로테이션(gk — 날이 지나 앞 구간이 비교 창에서 빠져도 같은 번호), 표시는 지금 남은 첫 구간 */
     { const G = new Map(); for (const s of srv) if (s.pair) { const key = s.rot ? 'r:' + (s.base || '') + '|' + s.rot : 'p:' + s.pair, g = G.get(key) || G.set(key, { L: [], P: new Map() }).get(key); g.L.push(s); if (s.pcab != null && !g.P.has(s.pair)) g.P.set(s.pair, s); }
-      for (const [gk, { L, P }] of G) { if (!P.size) continue; const ls = L.map(x => C.get(x.k)).filter(l => l && !l.cnl).sort((a, b) => a.dep - b.dep), at = ls.find(l => l.dep >= from && l.dep < to); if (!at) continue; if (!L.some(x => x.fer) && !ls.some(l => l.kind === 'F')) continue;
+      /* W549-01: 바차트 비교 창(opt.cf ~ opt.ct) 밖 구간은 서버에 저장된 구간(페리 · 객실 동반)으로 대신 — 조회 끝에 걸친 로테이션도 전체 구간으로 판정. 창 안인데 지금 바차트에 없으면 삭제
+         W549-02: 표시 · 알림 키는 기간 안 첫 구간(at). W549-03 · 05: 비교한 로테이션 목록(cabChk — 로테이션 번호 · 3.116.0 옛 페어링 번호)을 돌려줘 서버가 원복 · 옛 알림을 번호로 닫음 */
+      const cf = opt.cf == null ? -Infinity : opt.cf, ct = opt.ct == null ? Infinity : opt.ct, CK = [];
+      for (const [gk, { L, P }] of G) { if (!P.size) continue;
+        const ls = L.map(x => { const l = C.get(x.k); if (l) return l.cnl ? null : l; return x.dep < cf || x.dep >= ct ? { k: x.k, fn: x.fl, from: x.from, to: x.to, dep: x.dep, arr: x.arr, kind: x.fer ? 'F' : 'S', fcc: x.fcc ? 1 : 0, sv: 1 } : null; }).filter(Boolean).sort((a, b) => a.dep - b.dep), at = ls.find(l => !l.sv && l.dep >= from && l.dep < to); if (!at) continue; if (!L.some(x => x.fer) && !ls.some(l => l.kind === 'F')) continue;
+        const old = []; for (const pid of P.keys()) { const f = L.filter(x => x.pair === pid).map(x => C.get(x.k)).filter(l => l && !l.cnl)[0]; if (f) old.push({ k: f.k, dep: f.dep }); } CK.push({ gk, old, at: at.dep });
         const cab = ls.some(l => l.kind !== 'F' || l.fcc) ? 1 : 0, bad = [...P.values()].filter(s => (s.pcab ? 1 : 0) !== cab); if (!bad.length) continue;
-        const l = ls[0], s = bad[0]; out.push({ kind: 'cab', k: l.k, fn: l.fn, from: l.from, to: l.to, dep: l.dep, arr: l.arr, at: at.dep, gk, cab, pair: s.pair, code: s.code, n: s.n || 0, np: bad.length }); } }
+        const s = bad[0]; out.push({ kind: 'cab', k: at.k, fn: at.fn, from: at.from, to: at.to, dep: at.dep, arr: at.arr, at: at.dep, gk, cab, pair: s.pair, code: s.code, n: s.n || 0, np: bad.length }); }
+      out.cabChk = CK; }
     for (const s of srv) { if (s.dh || s.dep < from || s.dep >= to) continue; const l = C.get(s.k); if (!l || l.cnl) out.push({ kind: 'cnl', k: s.k, fn: s.fl || (s.k || '').split('|')[0], from: s.from, to: s.to, dep: s.dep, arr: s.arr, pair: s.pair, code: s.code, n: s.n || 0, gone: l ? 0 : 1 }); }
     return out.sort((a, b) => (a.at != null ? a.at : a.dep) - (b.at != null ? b.at : b.dep) || (a.k < b.k ? -1 : 1));
   }
