@@ -38,7 +38,7 @@ const CREWA = (() => {
   function pairGen(legsIn, cfgIn, opt) {
     opt = opt || {}; const cfg = config(cfgIn), rules = CREWR.config(opt.rules || {}), tzMap = opt.tz || {}, baseOf = invert(cfg.bases), fleetOf = invert(cfg.fleets);
     const from = opt.from == null ? -Infinity : opt.from, to = opt.to == null ? Infinity : opt.to, covered = opt.covered || null, CAP = opt.cap || 60;
-    const legs = legsIn.filter(l => !l.cnl && l.arr > l.dep && !(covered && covered.has(l.k))).map(l => ({ k: l.k, fl: l.fn, from: l.from, to: l.to, dep: l.dep, arr: l.arr, ty: cfg.typeOf[l.ty] || l.ty, fleet: fleetOf[l.ty] || fleetOf[cfg.typeOf[l.ty]] || 'NB', seats: l.seats || 189, dom: l.dom ? 1 : 0 })).sort((a, b) => a.dep - b.dep || (a.k < b.k ? -1 : 1));
+    const legs = legsIn.filter(l => !l.cnl && l.arr > l.dep && !(covered && covered.has(l.k))).map(l => ({ k: l.k, fl: l.fn, from: l.from, to: l.to, dep: l.dep, arr: l.arr, ty: cfg.typeOf[l.ty] || l.ty, fleet: fleetOf[l.ty] || fleetOf[cfg.typeOf[l.ty]] || 'NB', seats: l.seats || 189, dom: l.dom ? 1 : 0, fer: l.kind === 'F' ? 1 : 0, fp: l.kind === 'F' ? l.fp || 'gen' : '', fcc: l.fcc ? 1 : 0 })).sort((a, b) => a.dep - b.dep || (a.k < b.k ? -1 : 1));
     const DEP = {}, ARR = {}; for (const l of legs) { (DEP[l.from] = DEP[l.from] || []).push(l); (ARR[l.to] = ARR[l.to] || []).push(l); } for (const k of Object.keys(ARR)) ARR[k].sort((a, b) => a.arr - b.arr);
     const lb = (L, key, t) => { let lo = 0, hi = L.length; while (lo < hi) { const m = (lo + hi) >> 1; if (L[m][key] < t) lo = m + 1; else hi = m; } return lo; };
     const depsIn = (ap, t0, t1) => { const L = DEP[ap] || [], o = []; for (let i = lb(L, 'dep', t0); i < L.length && L[i].dep <= t1; i++) o.push(L[i]); return o; };
@@ -51,13 +51,15 @@ const CREWA = (() => {
       if (!op.length) return { kind: 'dh', s, e, legs: L, ft: 0, fdp: 0, comp: '', restCls: 0, ccExtra: 0, ty: first.ty, seats: 0 };
       const ft = op.reduce((x, l) => x + l.arr - l.dep, 0) / H, fdp = (last.arr - s) / H, ty = op[0].ty, fac = cfg.restFac[ty] || 0;
       let comp = 'C1F1'; if (ft > B[0] + 1e-9 || fdp > B[1] + 1e-9) { comp = cfg.aug; if (pol === 'basic') return null; if (ft > A[0] + 1e-9 || fdp > A[1] - (fac > 1 ? fac - 1 : 0) + 1e-9) return null; if (ft > rules.fc.restFac.over + 1e-9 && !fac) return null; if (pol === 'turn' && (ft > cfg.augTurnFt + 1e-9 || op.length > 2)) return null; if (pol === 'aug' && op.length > 1) return null; }
-      if (fdp > ccMax.fdp + 1e-9) return null; let ex = 0; while (fdp > CCROW(rules, ex).fdp + 1e-9) ex++;
-      return { kind: 'flt', s, e, legs: L, ft, fdp, comp, restCls: ft > rules.fc.restFac.over ? fac : 0, ccExtra: ex, ty, seats: Math.max(...op.map(l => l.seats)) };
+      /* 페리(승객 없음 · 사장님 12/18): 페리만 있는 근무는 기장 · 부기장만 — 객실 인원 · 객실 근무 한도를 보지 않음(「객실승무원도 편성」 fcc면 객실도) */
+      const cl = op.filter(l => !l.fer || l.fcc), cab = cl.length ? 1 : 0; let ex = 0;
+      if (cab) { if (fdp > ccMax.fdp + 1e-9) return null; while (fdp > CCROW(rules, ex).fdp + 1e-9) ex++; }
+      return { kind: 'flt', s, e, legs: L, ft, fdp, comp, restCls: ft > rules.fc.restFac.over ? fac : 0, ccExtra: ex, ty, seats: cab ? Math.max(...cl.map(l => l.seats)) : 0, cab, fer: op.every(l => l.fer) ? 1 : 0 };
     }
     const dutyFor = (C, home) => C.length === 1 ? mkDuty(C, 'aug') : mkDuty(C, 'basic') || (home ? mkDuty(C, 'turn') : null);
-    const asR = (d, i) => ({ id: 'd' + i, kind: d.kind, s: d.s, e: d.e, legs: d.legs.map(l => ({ dep: l.dep, arr: l.arr, from: l.from, to: l.to, dh: l.dh ? 1 : 0 })), comp: d.comp, restCls: d.restCls, ccExtra: d.ccExtra, acType: d.ty });
-    function legal(duties, home) { const L = duties.map(asR), o = { tz: tzMap, known: duties[0].s - 40 * D }; for (const role of ['fc', 'cc']) if (CREWR.checkPerson({ id: 'x', role, base: home, quals: [] }, L, rules, o).findings.some(f => f.sev === 'v')) return false; return true; }
-    const restAfter = d => d.kind === 'flt' ? Math.max(CREWR.restNeed(rules.fc.rest, d.fdp), CCROW(rules, d.ccExtra).rest) * H : rules.fc.rest[0][1] * H;
+    const asR = (d, i) => ({ id: 'd' + i, cab: d.cab, kind: d.kind, s: d.s, e: d.e, legs: d.legs.map(l => ({ dep: l.dep, arr: l.arr, from: l.from, to: l.to, dh: l.dh ? 1 : 0 })), comp: d.comp, restCls: d.restCls, ccExtra: d.ccExtra, acType: d.ty });
+    function legal(duties, home) { const L = duties.map(asR), o = { tz: tzMap, known: duties[0].s - 40 * D }; for (const role of duties.some(d => d.cab) ? ['fc', 'cc'] : ['fc']) if (CREWR.checkPerson({ id: 'x', role, base: home, quals: [] }, L, rules, o).findings.some(f => f.sev === 'v')) return false; return true; }
+    const restAfter = d => d.kind === 'flt' ? Math.max(CREWR.restNeed(rules.fc.rest, d.fdp), d.cab === 0 ? 0 : CCROW(rules, d.ccExtra).rest) * H : rules.fc.rest[0][1] * H;
     const used = new Set(), rots = [];
     /* 연결 점수: 구간 수가 많고 지상 대기가 짧을수록 좋음. 다른 기지를 거치는 구간(그 기지 승무원이 탈 편)은 감점 */
     const score = (C, grp) => { let idle = 0, x = 0; for (let i = 1; i < C.length; i++) idle += C[i].dep - C[i - 1].arr; if (grp) for (const l of C) { const a = baseOf[l.from], b = baseOf[l.to]; if ((a && a !== grp) || (b && b !== grp)) x++; } return C.length * 100 - idle / MIN / 10 - x * cfg.xBase; };
@@ -141,11 +143,11 @@ const CREWA = (() => {
       let code = f0.fl + '-' + ymd(f0.dep, tzMap[f0.from] == null ? cfg.tz : tzMap[f0.from]).slice(5).replace('-', ''); if (codes.has(code)) code = f0.fl + f0.from + code.slice(code.indexOf('-')); codes.add(code);
       const fl = P.duties.filter(d => d.kind === 'flt'), ftH = fl.reduce((s, d) => s + d.ft, 0), mx = Math.max(...op.map(l => (l.arr - l.dep) / H)), dom = op.every(l => l.dom);
       const cat = dom ? 'dom' : mx < 4 ? 'reg' : mx < 7 ? 'mid' : 'lh', outs = []; for (const l of op) for (const ap of [l.from, l.to]) if (baseOf[ap] !== P.base && !outs.includes(ap)) outs.push(ap);
-      const comp = fl.some(d => d.comp !== 'C1F1') ? cfg.aug : 'C1F1', m = /^C(\d)(?:F(\d))?/.exec(comp), ex = Math.max(0, ...fl.map(d => d.ccExtra)), seats = Math.max(...fl.map(d => d.seats), 0);
-      const cab = Math.max(1, Math.ceil(seats / cfg.ccPer)) + ex + (cfg.ccAdd[cat] || 0);
+      const comp = fl.some(d => d.comp !== 'C1F1') ? cfg.aug : 'C1F1', m = /^C(\d)(?:F(\d))?/.exec(comp), ex = Math.max(0, ...fl.filter(d => d.cab !== 0).map(d => d.ccExtra)), seats = Math.max(...fl.filter(d => d.cab !== 0).map(d => d.seats), 0), anyCab = fl.some(d => d.cab !== 0);
+      const cab = anyCab ? Math.max(1, Math.ceil(seats / cfg.ccPer)) + ex + (cfg.ccAdd[cat] || 0) : 0, ferL = op.filter(l => l.fer), fer = ferL.length ? { all: ferL.length === op.length ? 1 : 0, fp: [...new Set(ferL.map(l => l.fp))] } : null;
       out.push({ code, base: P.base, home: P.home, fleet: f0.fleet, acType: f0.ty, cat, rk: outs.slice(0, 12).join('-') || P.base, s: P.duties[0].s, e: P.duties[P.duties.length - 1].e, ft: ftH, days: dayNo(P.duties[P.duties.length - 1].e - 1, cfg.tz) - dayNo(P.duties[0].s, cfg.tz) + 1,
-        need: { CAP: +m[1], FO: +(m[2] || 0), PUR: 1, CC: cab - 1 }, pos: P.pos || null, posOut: P.posOut || null, bad: P.bad || '', chk: !opt.defBase && !op.some(l => baseOf[l.from] || baseOf[l.to]) ? '기지 · 이동 확인 필요 — 승무원 기지 공항과 이어지는 편이 없습니다.' : '',
-        duties: P.duties.map((d, i) => ({ code: P.duties.length > 1 ? code + '/' + (i + 1) : code, kind: d.kind, s: d.s, e: d.e, ft: d.ft, comp: d.kind === 'flt' ? d.comp : '', restCls: d.restCls, ccExtra: d.ccExtra, acType: d.ty, legs: d.legs.map(l => ({ fl: l.fl, k: l.k, dep: l.dep, arr: l.arr, from: l.from, to: l.to, dh: l.dh ? 1 : 0 })) })) });
+        need: Object.assign({ CAP: +m[1], FO: +(m[2] || 0) }, cab ? { PUR: 1, CC: cab - 1 } : {}), fer, pos: P.pos || null, posOut: P.posOut || null, bad: P.bad || '', chk: !opt.defBase && !op.some(l => baseOf[l.from] || baseOf[l.to]) ? '기지 · 이동 확인 필요 — 승무원 기지 공항과 이어지는 편이 없습니다.' : '',
+        duties: P.duties.map((d, i) => ({ code: P.duties.length > 1 ? code + '/' + (i + 1) : code, kind: d.kind, s: d.s, e: d.e, ft: d.ft, comp: d.kind === 'flt' ? d.comp : '', restCls: d.restCls, ccExtra: d.ccExtra, acType: d.ty, legs: d.legs.map(l => Object.assign({ fl: l.fl, k: l.k, dep: l.dep, arr: l.arr, from: l.from, to: l.to, dh: l.dh ? 1 : 0 }, l.fer ? { fer: 1, fp: l.fp } : {})) })) });
     }
     out.sort((a, b) => a.s - b.s || (a.code < b.code ? -1 : 1));
     return out;

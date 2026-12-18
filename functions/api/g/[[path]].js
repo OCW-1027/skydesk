@@ -2233,7 +2233,7 @@ function wkParse(x, tz) {
   for (const l of (Array.isArray(x.legs) ? x.legs : [])) { const dep = int(l.dep), arr = int(l.arr), ad = l.adep ? int(l.adep) : 0, aa = l.aarr ? int(l.aarr) : 0, from = str(l.from, 4).toUpperCase(), to = str(l.to, 4).toUpperCase();
     if (!(arr > dep) || dep < s - 864e5 || arr > e + 864e5 || !/^[A-Z]{3,4}$/.test(from) || !/^[A-Z]{3,4}$/.test(to) || ((ad || aa) && !(aa > ad && ad > 0))) return '구간(편 · 출발 · 도착)이 올바르지 않습니다.';
     const lk = typeof l.k === 'string' && /^[A-Z0-9]{2,8}\|\d{4}-\d{2}-\d{2}\|[A-Z]{3,4}$/.test(l.k) ? l.k : '';   // 판 23: 바차트 편 키(편명|날짜|출발지) — 바차트와 맞춰 보는 데 씀
-    L.push(Object.assign({ fl: str(l.fl, 8), dep, arr, from, to, dh: l.dh ? 1 : 0, adep: ad, aarr: aa }, lk ? { k: lk } : {})); if (!l.dh) { ft += arr - dep; if (ad && aa) aft += aa - ad; } }
+    L.push(Object.assign({ fl: str(l.fl, 8), dep, arr, from, to, dh: l.dh ? 1 : 0, adep: ad, aarr: aa }, lk ? { k: lk } : {}, l.dh && ['own', 'oal', 'gnd'].includes(l.pm) ? { pm: l.pm } : {}, !l.dh && l.fer ? { fer: 1, fp: ['gen', 'rep', 'sub', 'mxi', 'mxo', 'tst'].includes(l.fp) ? l.fp : 'gen' } : {}));   /* 12/18: 페리 구간(fer · 목적 fp) · 이동 구간 수단(pm: 자사 편승 · 타사 편승 · 지상 이동) */ if (!l.dh) { ft += arr - dep; if (ad && aa) aft += aa - ad; } }
   if (kind !== 'flt' && kind !== 'dh' && L.length) return '구간은 비행 · 편승 근무에만 입력할 수 있습니다.';
   const mins = v => { const n = v == null ? 0 : int(v); return n >= 0 && n <= 60000 ? n : NaN; }, ot = mins(x.ot), night = mins(x.night), hol = mins(x.hol); if ([ot, night, hol].some(Number.isNaN)) return '연장 · 야간 · 휴일 시간(분)이 올바르지 않습니다.';
   const days = kind === 'lv' ? Number(x.days) : 0; if (kind === 'lv' && !(days > 0 && days <= 60 && Math.round(days * 2) === days * 2)) return '휴가 일수는 0.5 단위로 입력해 주세요.';
@@ -2647,7 +2647,7 @@ async function crNote(R, notes) {
 /* 근무 묶음 한 건 검사 → 저장할 값. 시각 · 구간 검사는 근무 기록과 같은 규칙(wkParse) */
 function crPairParse(x, tz) {
   const kind = str(x.kind, 4); if (!CR_KIND.includes(kind)) return '근무 종류가 올바르지 않습니다.';
-  const v = wkParse({ kind, s: x.s, e: x.e, legs: (Array.isArray(x.legs) ? x.legs : []).map(l => ({ fl: l && l.fl, dep: l && l.dep, arr: l && l.arr, from: l && l.from, to: l && l.to, dh: l && l.dh, k: l && l.k })), comp: x.comp, restCls: x.restCls, ccExtra: x.ccExtra, acType: x.acType, note: x.note }, tz); if (typeof v === 'string') return v;
+  const v = wkParse({ kind, s: x.s, e: x.e, legs: (Array.isArray(x.legs) ? x.legs : []).map(l => ({ fl: l && l.fl, dep: l && l.dep, arr: l && l.arr, from: l && l.from, to: l && l.to, dh: l && l.dh, k: l && l.k, pm: l && l.pm, fer: l && l.fer, fp: l && l.fp })), comp: x.comp, restCls: x.restCls, ccExtra: x.ccExtra, acType: x.acType, note: x.note }, tz); if (typeof v === 'string') return v;
   const code = str(x.code, 16).toUpperCase(); if (!/^[A-Z0-9][A-Z0-9\-_/]{1,15}$/.test(code)) return '페어링 번호는 영문 · 숫자 2 ~ 16자로 입력해 주세요.';
   if (kind === 'flt' && !v.legs) return '비행 근무에는 구간이 있어야 합니다.';
   const need = {}; let sum = 0; for (const k of Object.keys(CR_POS)) { const n = x.need && x.need[k] != null ? Number(x.need[k]) : 0; if (!Number.isInteger(n) || n < 0 || n > 20) return '자리 수는 0 ~ 20으로 입력해 주세요.'; if (n) need[k] = n; sum += n; }

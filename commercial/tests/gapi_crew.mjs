@@ -264,4 +264,8 @@ ck(n1(`SELECT COUNT(*) n FROM wk_duties WHERE src='crew' AND ref<>'' AND ym IS N
   const [s1] = await call(CS, 'POST', `crew/pairs/${p3}`, Object.assign(flt('CG7', 56, 9, 15, { need: { CAP: 1 } }), { acType: 'B738', rev: o.rev })), w = sq.prepare(`SELECT ack_t, ac_type FROM wk_duties WHERE id=?`).get(a7.id), nn = notes(K2).slice(n0).map(c => c.ttl + ' ' + (c.ln || []).join(' / '));
   const [, jc] = await call(CS, 'GET', `crew/chg?ym=${YM7}`), r7 = (jc.rows || []).find(r => r.code === 'CG7');
   ck(s1 === 200 && w.ac_type === 'B738' && w.ack_t === 0 && nn.length === 1 && /A333 → B738/.test(nn[0]) && r7 && r7.k.includes('type') && r7.oac === 'A333' && r7.ac === 'B738', 'W526-07 기종만 바꿔도 확인 풀림 · 알림(원래 → 새 기종) · 확정 후 변경 목록에 「기종 · 구간 변경」', [s1, w, nn, r7]); }
+/* 12/18 페리 · 이동 구간: 페리 구간(fer · fp)과 이동 구간 수단(pm)이 저장되고, 객실 자리가 없으면 객실 규정 점검을 하지 않음 */
+{ const L = [{ fl: 'TW901', dep: at(30, 8), arr: at(30, 11), from: 'ICN', to: 'XMN', fer: 1, fp: 'mxi' }, { fl: 'OZ999', dep: at(30, 13), arr: at(30, 16), from: 'XMN', to: 'ICN', dh: 1, pm: 'oal' }, { fl: 'BUS', dep: at(30, 17), arr: at(30, 18), from: 'ICN', to: 'GMP', dh: 1, pm: 'zz' }];
+  const id = await mkPair(Object.assign(flt('P-FER', 30, 7, 19), { legs: L, need: { CAP: 1, FO: 1 } })), g = JSON.parse(pair(id).legs);
+  ck(g[0].fer === 1 && g[0].fp === 'mxi' && !g[0].pm && g[1].dh === 1 && g[1].pm === 'oal' && !g[1].fer && !g[2].pm && JSON.parse(pair(id).need).CC === undefined, '12/18 페리 구간(정비 입고) · 타사 편승 구간 저장, 모르는 이동 수단은 버림 · 객실 자리 없음', g); }
 console.log(`\n== gapi_crew: ${OKN} ok / ${BAD.length} FAIL`, BAD); process.exit(BAD.length ? 1 : 0);

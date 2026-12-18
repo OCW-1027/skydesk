@@ -33,6 +33,16 @@ async def main():
                     await A.click('[data-cw=pedsave]');await A.wait_for_timeout(2500)
                     m=await A.evaluate("(document.getElementById('cwPeM')||{}).textContent||''");t=await A.evaluate("document.getElementById('cwTtl').textContent")
                     chk(t=='페어링 ZZ901',f'PC: 번호 · 시각 15분 늦춰 저장 → 상세에 새 번호',[t,m,code0])
+                    # 12/18 페리(정비 입고, 편도 ICN→XMN): 기장 · 부기장만 · 이동 확인 필요 → 뒤에 타사 편승 구간 추가 → 표시 사라짐
+                    s0=(int(time.time()*1000)//3600000+50)*3600000
+                    st2,j2,_=call('POST','crew/pairs',{'rows':[{'code':'FER01','kind':'flt','s':s0,'e':s0+5*3600000,'acType':'B738','base':'ICN','need':{'CAP':1,'FO':1},'posn':'out:gnd<XMN','legs':[{'fl':'TW901','dep':s0+3600000,'arr':s0+16200000,'from':'ICN','to':'XMN','fer':1,'fp':'mxi'}]}]},ck)
+                    fid=(j2.get('ids') or [''])[0];await A.evaluate(f"__CW.d0={s0-86400000};__CW.view='pl'");await A.click("#pCrw [data-cw=v][data-v=pl]");await A.wait_for_timeout(1500)
+                    await A.click(f'#cwMain .cwpr[data-id="{fid}"]');await A.wait_for_selector('[data-cw=pedit]',timeout=10000);t1=await A.inner_text('#cwMain')
+                    chk(st2==200 and '이동 확인 필요' in t1 and '페리 · 정비 입고' in t1 and '기장 · 부기장만' in t1,'페리(정비 입고) 페어링: 「페리 · 정비 입고」 「기장 · 부기장만」 · 이동 확인 필요 안내',[st2,t1[:300]])
+                    await A.click('[data-cw=pedit]');await A.wait_for_selector('[data-pe=code]');await A.click('[data-cw=pedmv][data-v=end]');await A.wait_for_selector('[data-pe=fr1]')
+                    pv=await A.evaluate("[document.querySelector('[data-pe=fr1]').value,document.querySelector('[data-pe=to1]').value,!!document.querySelector('[data-cw=pedpm][data-v=oal][aria-pressed=true]')]")
+                    await A.fill('[data-pe=f1]','OZ999');await A.click('[data-cw=pedsave]');await A.wait_for_timeout(2500);t2=await A.inner_text('#cwMain')
+                    chk(pv==['XMN','ICN',True] and '이동 확인 필요' not in t2 and 'OZ999' in t2 and '타사 편승' in t2,'뒤에 이동 구간 추가(XMN → ICN · 타사 편승 기본) · 저장 뒤 이동 확인 필요 사라짐',[pv,t2[:400]])
                 await cx.close()
             await b.close()
         chk(not E,'화면 오류 없음',E[:3])

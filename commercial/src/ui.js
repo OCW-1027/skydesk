@@ -344,8 +344,8 @@ function renderDetail(){
       <dt>도착</dt><dd>${dtx(l.arr,0)}Z · ${l.to} ${hm(l.arr,sOff(l.to,l.arr))} LT${zl?zl+hm(l.arr,off):''}</dd>
       <dt>비행시간</dt><dd>${dur(blk(l))}${d?` · 계획 대비 ${d>0?'+':'−'}${Math.abs(d)}분`:''}</dd>
       <dt>기재</dt><dd>${t?esc(t.id)+' '+TYPES[t.type].name+' '+t.seats+'석':'미배정'}${l.tail0&&l.tail!==l.tail0?` (처음 배정 ${esc(l.tail0)})`:''} · 계획 기종 ${PTY[l.ty]}</dd>
-      ${l.kind&&l.kind!=='S'?`<dt>운항 구분</dt><dd style="font-family:var(--f-ui)"><span class="kdtag k${l.kind}">${KIND[l.kind]}</span> ${l.cst==='Q'?'<span class="st-nn">협의 중</span>':'확정'}${l.cn?' · 계약처 '+esc(l.cn):''}${l.kind==='C'?' · 계약 좌석 '+(l.cs!=null?l.cs+'석':'전 좌석'):''}${l.kind==='C'&&l.camt!=null&&canRev()?' · 계약 금액 '+won(l.camt)+'원':''}</dd>`:''}
-      ${sh||`<dt>영업</dt><dd>${l.kind==='F'?'페리(승객 없음)':'자료 없음'}</dd>`}
+      ${l.kind&&l.kind!=='S'?`<dt>운항 구분</dt><dd style="font-family:var(--f-ui)"><span class="kdtag k${l.kind}">${esc(kindNm(l))}</span> ${l.cst==='Q'?'<span class="st-nn">협의 중</span>':'확정'}${l.cn?' · 계약처 '+esc(l.cn):''}${l.kind==='C'?' · 계약 좌석 '+(l.cs!=null?l.cs+'석':'전 좌석'):''}${l.kind==='C'&&l.camt!=null&&canRev()?' · 계약 금액 '+won(l.camt)+'원':''}</dd>`:''}
+      ${sh||`<dt>영업</dt><dd>${l.kind==='F'?`페리(승객 없음) — 승무원은 기장 · 부기장${l.fcc?' + 객실승무원':'만'}`:'자료 없음'}</dd>`}
       ${(()=>{const xs=grpFor(l);return xs.length?`<dt>블록·인센티브</dt><dd style="font-family:var(--f-ui)">${xs.map(x=>`${GTY[x.g.ty]} ${esc(x.g.nm||'(이름 없음)')} ${x.s}석 · ${x.ok?'<span class="st-ok">명단 OK</span>':'<span class="st-nn">노네임</span>'}`).join('<br>')}</dd>`:'';})()}
       ${l.memo?`<dt>메모</dt><dd style="font-family:var(--f-ui)">${esc(l.memo)}</dd>`:''}
       ${miniCurve(l)}

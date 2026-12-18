@@ -96,7 +96,7 @@ function genLegs(a,b){
       const sd=l2u(zf,d,p.dep);let sa=0;for(let k=-1;k<=2;k++){sa=l2u(zt,d+k,p.arr);if(sa>=sd+20)break;}
       const date=dstr(d),key=p.fn+'|'+date+'|'+p.fr,st=DB.inst[key]||{},dt=st.dt||0;
       if(sa+dt<=a||sd+dt>=b)continue;
-      out.push({id:key,fn:p.fn,from:p.fr,to:p.to,dep0:sd,arr0:sa,dep:sd+dt,arr:sa+dt,tail:st.t||null,tail0:st.t0||null,cnl:!!st.c,ty:p.ty,src:p.src,date,pid:p.id,memo:(DB.memo[key]||{}).m||'',kind:p.kind||'S',cn:p.cn||'',cs:p.cs,camt:p.camt,cst:p.cst||''});}}
+      out.push({id:key,fn:p.fn,from:p.fr,to:p.to,dep0:sd,arr0:sa,dep:sd+dt,arr:sa+dt,tail:st.t||null,tail0:st.t0||null,cnl:!!st.c,ty:p.ty,src:p.src,date,pid:p.id,memo:(DB.memo[key]||{}).m||'',kind:p.kind||'S',fp:p.fp||'',fcc:p.fcc?1:0,cn:p.cn||'',cs:p.cs,camt:p.camt,cst:p.cst||''});}}
   return out.sort((x,y)=>x.dep-y.dep||(x.id<y.id?-1:1));
 }
 /* ═════════ 변경 기록(되돌리기) ═════════ */
@@ -392,6 +392,9 @@ function restoreTrash(src,id){
 /* ═════════ 부정기 · 전세 · 페리 ═════════
    시즌 스케줄과 따로 두는 날짜 지정 편. 기록마다 수정한 시각이 있어 예약 자료처럼 팀 공유 폴더로 합쳐짐(팀 기준 스케줄을 받아도 삭제되지 않음) */
 const KIND={S:'정기',X:'부정기',C:'전세',F:'페리'},KSHORT={X:'부정기',C:'전세',F:'페리'};
+/* 페리 목적(사장님 12/18 — 항공기와 운항승무원만 이동하는 편). 승무원 자동 편성은 페리 구간에 운항승무원만(객실은 fcc=1일 때만) */
+const FERP={gen:'일반 페리',rep:'기재 이동(운용)',sub:'대체편 투입',mxi:'정비 입고',mxo:'정비 출고',tst:'시험 비행'};
+const kindNm=x=>KIND[x.kind]+(x.kind==='F'&&FERP[x.fp]?' · '+FERP[x.fp]:'');
 function chxList(){const o=[];for(const k in DB.chx||{}){const x=DB.chx[k];if(!x.del)o.push(x);}return o;}
 function allPats(){const c=chxList();return c.length?DB.pats.concat(c):DB.pats;}
 function chxNew(o){return Object.assign({id:'X'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),sn:'*',kind:'C',fn:'',fr:'',to:'',dep:600,arr:720,dow:'1234567',ty:'NB',ef:'',et:'',src:'U',cn:'',cs:null,camt:null,cst:'F',memo:''},o);}

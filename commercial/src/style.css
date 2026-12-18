@@ -3293,3 +3293,4 @@ button:not(:disabled),[role=button],[role=tab],[role=link],a[href],summary,selec
 @media (max-width:600px){.prmtbl td,.prmtbl td *{word-break:break-all;overflow-wrap:anywhere}.prmtbl .btn,.prmtbl button{word-break:keep-all;white-space:nowrap}}
 /* W540-48(GPT 재확인): 줄바꿈 금지(white-space:nowrap)가 남아 긴 값이 넘침 — 표 글자는 줄바꿈 허용, 단추만 그대로 */
 @media (max-width:600px){.prmtbl td,.prmtbl td *:not(.btn):not(button){white-space:normal!important;overflow-wrap:anywhere}.prmtbl td>*{min-width:0}.prmtbl td::before{flex:none}.prmtbl{max-width:100%}}
+.cxfer{align-items:center}.cxfer .wkchips{margin:4px 0 0}

@@ -118,4 +118,17 @@ ck(pv === 0 && ov === 0 && over === 0 && off === 0, '사람마다 CREWR 독립 �
   const D3 = T(['B738', 'B738', 'B738']), oth = id => [Object.assign({ id, kind: 'flt' }, mk(D0(9), 'Z' + id, 'B738'))], c = go(rot('FC', D3, { CAP: 1, FO: 1 }, [0, 1, 2].map(() => ({ CAP: 1, FO: 1 }))), [fc('c1', 'CAP', 'B738'), fc('c2', 'FO', 'B738')], { c1: oth('x'), c2: oth('y') });
   const r = x => Math.round(x.fill * 1000) / 10;
   ck(r(a) === 50 && a.seats === 12 && a.open === 6 && r(b) === 33.3 && b.open === 4 && r(c) === 66.7 && c.open === 2, `W545-02 충원율 객실 전부 빈 3근무 ${r(a)}% · 뒤 A333 자격자 없음 ${r(b)}% · 가운데만 겹침 ${r(c)}%(50.0 · 33.3 · 66.7)`, [a, b, c].map(x => [x.seats, x.open, x.fill])); }
+/* 12/18 페리(사장님 — 항공기와 운항승무원만 이동): 페리만 있는 로테이션은 기장 · 부기장만, 일반 편과 섞이면 객실은 일반 편 기준, 「객실승무원도 편성」이면 객실도, 편도 정비 입고는 이동 확인 필요 */
+{ const t = Date.UTC(2027, 0, 20) - 9 * H, lg = (k, fr, to, h0, h1, kind, x) => Object.assign({ k, fn: k, from: fr, to, dep: t + h0 * H, arr: t + h1 * H, ty: 'B738', seats: 189, kind }, x || {}), gen = L => CREWA.pairGen(L, {}, { from: t - D, to: t + 2 * D, tz: {} });
+  const a = gen([lg('TW801', 'ICN', 'CJU', 1, 2, 'F', { fp: 'rep' }), lg('TW802', 'CJU', 'ICN', 3, 4, 'F', { fp: 'rep' })]), b = gen([lg('TW803', 'ICN', 'CJU', 1, 2, 'F'), lg('TW804', 'CJU', 'ICN', 3, 4, 'S')]), c = gen([lg('TW805', 'ICN', 'CJU', 1, 2, 'F', { fcc: 1 }), lg('TW806', 'CJU', 'ICN', 3, 4, 'F')]);
+  const m = gen([lg('TW807', 'ICN', 'XMN', 1, 4.5, 'F', { fp: 'mxi' })]);
+  ck(a.length === 1 && a[0].need.CAP === 1 && a[0].need.FO === 1 && !a[0].need.PUR && !a[0].need.CC && a[0].fer.all === 1 && a[0].fer.fp.join() === 'rep' && a[0].duties[0].legs[0].fer === 1, '페리만(기재 이동) 왕복: 기장 · 부기장만 · 페리 목적 표시', a[0] && [a[0].need, a[0].fer]);
+  ck(b.length === 1 && b[0].need.PUR === 1 && b[0].need.CC === 3 && b[0].fer.all === 0, '페리 + 일반 편: 객실은 일반 편(189석) 기준 사무장 1 · 객실 3 — 페리 구간은 함께 이동', b[0] && b[0].need);
+  ck(c.length === 1 && c[0].need.PUR === 1 && c[0].need.CC >= 2, '「객실승무원도 편성」 페리는 객실도 편성', c[0] && c[0].need);
+  ck(m.length === 1 && !m[0].need.CC && m[0].posOut && m[0].posOut.kind === 'gnd' && m[0].posOut.from === 'XMN', '편도 정비 입고(ICN→XMN): 기장 · 부기장만 · 돌아오는 자사 편 없음 → 이동 확인 필요(posOut gnd)', m[0] && [m[0].need, m[0].posOut]);
+  /* 객실 근무 한도는 페리만인 근무에 적용하지 않음 — 객실 최대 근무시간을 넘지만 운항 증원 편성으로 가능한 페리 */
+  const ccMax = rules.cc.fdp[rules.cc.fdp.length - 1].fdp, fcA = rules.fc.day[CREWA.DEF.aug] || [0, 0];
+  if (fcA[1] > ccMax + 1) { const L = ccMax + 0.5 - 1.5, f = gen([lg('TW809', 'ICN', 'LAX', 1, 1 + L, 'F', { ty: 'B77W', seats: 300 })]), r = gen([lg('TW810', 'ICN', 'LAX', 1, 1 + L, 'S', { ty: 'B77W', seats: 300 })]);
+    ck(f.length === 1 && !f[0].bad && !f[0].need.CC && (r.length === 0 || r[0].bad || r.every(x => x.need.CC)), `객실 최대 근무 ${ccMax}시간을 넘는 장거리 페리도 운항 증원 편성으로 생성(객실 한도 적용 안 함)`, [f.map(x => [x.bad, x.need]), r.map(x => [x.bad, x.need])]); }
+  else ck(true, `객실 최대 근무(${ccMax}) ≥ 운항 증원 한도(${fcA[1]}) — 장거리 페리 한도 시험 해당 없음`); }
 console.log(`\n== crew_auto_check: ${OKN} ok / ${BAD.length} FAIL`, BAD); process.exit(BAD.length ? 1 : 0);
