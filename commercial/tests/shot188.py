@@ -29,9 +29,16 @@ async def main():
                     await A.click('[data-py=nk][data-v=nen]');await A.fill('#pyNm',ym);await A.click('[data-py=mk]');await A.wait_for_selector('[data-py=ncalc]',timeout=15000)
                 else:
                     await A.click('#pySide [data-v=list]');await A.wait_for_selector('[data-py=run]',timeout=15000);await A.click('[data-py=run]:has-text("年末調整")');await A.wait_for_selector('[data-py=ncalc]',timeout=15000)
-                ttl=await A.evaluate("document.getElementById('pyTtl').textContent");await A.click('[data-py=ncalc]');await A.click('#cfmOk')
-                # W542-12: 계산 응답 뒤 명세 목록을 다시 그리는 동안 0줄로 읽지 않게 — 줄 수가 0보다 크고 0.6초 동안 그대로일 때까지 기다림
-                n=await A.evaluate("""async()=>{const c=()=>document.querySelectorAll('.pytbl [data-py=slip]').length;const t0=Date.now();let last=-1,since=0;while(Date.now()-t0<20000){const v=c();if(v>0&&v===last){if(Date.now()-since>=600)return v;}else{last=v;since=Date.now();}await new Promise(r=>setTimeout(r,100));}return c();}""")
+                ttl=await A.evaluate("document.getElementById('pyTtl').textContent");await A.click('[data-py=ncalc]')
+                # W543-06: 확인을 누르기 전에 계산 POST · 이어지는 작업 상세 GET 응답을 기다리도록 걸고, 두 응답이 성공하고 화면이 다시 그려진 뒤에 명세를 셈(기존 명세로 먼저 통과하지 않게)
+                async with A.expect_response(lambda r:re.search(r'/api/g/pay/runs/[^/?]+/calc',r.url) and r.request.method=='POST',timeout=30000) as rc:
+                    async with A.expect_response(lambda r:re.search(r'/api/g/pay/runs/[^/?]+$',r.url.split('?')[0]) and r.request.method=='GET',timeout=30000) as rg:
+                        await A.evaluate("()=>{window.__py188=document.querySelector('#pyMain .pytbl');}");await A.click('#cfmOk')
+                cr=await (await rc.value).json();gr=await (await rg.value).json()
+                chk(cr.get('ok') and gr.get('ok') and (cr.get('n') or 0)>0,f'{dv}: 年末調整 계산 응답 · 작업 다시 불러오기 응답 성공(계산 {cr.get("n")}명)',[cr.get('ok'),gr.get('ok'),cr.get('n')])
+                await A.wait_for_function("document.querySelector('#pyMain .pytbl')&&document.querySelector('#pyMain .pytbl')!==window.__py188&&document.querySelectorAll('.pytbl [data-py=slip]').length>0",timeout=20000)
+                n=await A.evaluate("document.querySelectorAll('.pytbl [data-py=slip]').length")
+                chk(n==(gr.get('slips') and len(gr['slips']) or n),f'{dv}: 화면 명세 줄 수 = 다시 불러온 작업의 명세 수',[n,len(gr.get('slips') or [])])
                 chk('年末調整' in ttl and n>0,f'{dv}: 年末調整 작업 만들기 · 계산 → 일본 직원 명세',[ttl,n])
                 await A.click('.pytbl [data-py=slip] >> nth=0');await A.wait_for_selector('.pynen',timeout=10000)
                 t0=await A.evaluate("document.querySelector('.pynen').textContent")

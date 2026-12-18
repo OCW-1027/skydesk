@@ -197,14 +197,22 @@ const CREWA = (() => {
   }
   const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; };
   /* 로테이션 한 개 배정. 반환: 채운 수 */
+  /* W543-01: 근무마다 빈 자리가 다르면(R.left = 근무 번호 → 자리별 남은 수) 자리마다 실제로 맡을 근무만 모아 작은 로테이션으로 나눠 배정.
+     겹침 · 휴식 · 비행시간 · 회사 한도 · 통계를 그 근무들로만 계산(이미 찬 근무는 넣지 않음). asg에 sub(묶음 키) · didx(근무 번호들)를 남김 */
+  function subRots(R) { const G = {}, L = R.left || {};
+    for (const pos of ['CAP', 'FO', 'PUR', 'CC']) { if (!(R.need[pos] > 0)) continue; const lf = R.duties.map(d => (L[d.code] || {})[pos]), mx = Math.max(0, ...lf.map(v => v == null ? R.need[pos] : v));
+      for (let k = 0; k < mx; k++) { const idx = []; lf.forEach((v, i) => { if ((v == null ? R.need[pos] : v) > k) idx.push(i); }); const key = idx.join(','), g = G[key] || (G[key] = { idx, need: {} }); g.need[pos] = (g.need[pos] || 0) + 1; } }
+    const all = R.duties.map((_, i) => i).join(',');
+    return Object.entries(G).map(([key, g]) => { const D = g.idx.map(i => R.duties[i]); return Object.assign({}, R, { duties: D, s: D[0].s, e: D[D.length - 1].e, ft: D.reduce((a, d) => a + (d.ft || 0), 0), need: g.need, _sub: key === all ? '*' : key, _didx: g.idx }); }); }
   function rosterOne(S, R) {
-    const { cfg, rules, tz, FILL, inp, ymOf } = S, W = cfg.w, isSby = R.kind === 'hsb', mdays = S.mdays || 30, fixed = (inp.fixed || {})[R.code] || {};
+    if (R.left && !R._sub) { let n = 0; for (const G of subRots(R)) n += rosterOne(S, G); return n; }
+    const { cfg, rules, tz, FILL, inp, ymOf } = S, W = cfg.w, isSby = R.kind === 'hsb', mdays = S.mdays || 30, fixed = R._sub ? {} : (inp.fixed || {})[R.code] || {};
     const rd = R.duties.map((d, i) => ({ id: R.code + '#' + i, kind: d.kind, s: d.s, e: d.e, legs: (d.legs || []).map(l => ({ dep: l.dep, arr: l.arr, from: l.from, to: l.to, dh: l.dh ? 1 : 0 })), comp: d.comp || '', restCls: d.restCls || 0, ccExtra: d.ccExtra || 0, acType: d.acType || '', ftH: d.ft || 0, ym: d.ym || '' }));
     const d0 = dayNo(R.s, tz), d1 = dayNo(R.e - 1, tz), early = hourOf(R.s, tz) < 6 ? 1 : 0, night = R.duties.some(d => { const h = hourOf(d.e, tz); return h < 5 || h >= 23; }) ? 1 : 0, wk = [0, 6].includes(new Date(R.s + tz * H).getUTCDay()) ? 1 : 0;
     const RD = []; { const st = new Set(); for (const d of R.duties) for (let n = dayNo(d.s, tz); n <= dayNo(d.e - 1, tz); n++) st.add(n); RD.push(...[...st].sort((a, b) => a - b)); }
     const RDs = new Set(RD);   /* W512-01: 로테이션이 실제로 근무하는 날만(떨어진 근무 사이를 연속으로 세지 않음) */
     const restOf = (role, d) => d.kind !== 'flt' ? 0 : (role === 'fc' ? CREWR.restNeed(rules.fc.rest, ((d.fdpE || Math.max(d.s, ...(d.legs || []).map(l => l.arr))) - d.s) / H) : CCROW(rules, d.ccExtra | 0).rest) * H;
-    let filled = 0; const taken = new Set(Object.values(fixed).flat()), mine = S.out.asg.filter(a => a.rot === R.code), relax = !!S.relax && !isSby; mine.forEach(a => taken.add(a.uid));   /* 3.105.0 2차(완화) 배정: 1차에서 이 로테이션에 이미 넣은 사람 · 자리는 빼고 */
+    let filled = 0; const taken = new Set(Object.values(fixed).flat()), mine = S.out.asg.filter(a => a.rot === R.code && (a.sub || '') === (R._sub || '')), relax = !!S.relax && !isSby; mine.forEach(a => taken.add(a.uid));   /* 3.105.0 2차(완화) 배정: 1차에서 이 로테이션에 이미 넣은 사람 · 자리는 빼고 */
     for (const pos of ['CAP', 'FO', 'PUR', 'CC']) {
       let need = (R.need[pos] || 0) - (fixed[pos] || []).length - mine.filter(a => a.pos === pos).length; if (need <= 0) continue; const job = pos === 'CAP' || pos === 'FO' ? 'fc' : 'cc', ranks = FILL[pos] || [pos], why = { qual: 0, busy: 0, rest: 0, cap: 0, rule: 0 };
       const ek = job + '|' + pos + '|' + R.base + '|' + R.rk, exp = S.exp[ek] || 1, C = [];
@@ -246,7 +254,7 @@ const CREWA = (() => {
         if (!isSby) { if (!p.bad) S.baseKeys(p); const L = (sbyHit ? p.duties.filter(d => !sbyHit.includes(d)) : p.duties).concat(rd), F = CREWR.checkPerson(p.per, L, rules, { tz: S.opt.tz || {}, known: S.known }).findings.filter(f => f.sev === 'v' && !p.bad.has(f.code + '|' + f.duty)); if (F.length) { why.rule++; continue; } }
         if (sbyHit) for (const h of sbyHit) { p.duties.splice(p.duties.indexOf(h), 1); p.sby = Math.max(0, p.sby - 1); }
         for (const d of rd) S.addDuty(p, d, R); p.rk[R.rk] = (p.rk[R.rk] || 0) + 1; p.early += early; p.night += night; p.wkend += wk; if (isSby) p.sby++; p.bad = null;
-        taken.add(p.uid); S.out.asg.push(Object.assign({ rot: R.code, pos, uid: p.uid, sby: sbyHit ? sbyHit[0].id || '' : '', sbys: sbys || undefined }, ex && ex.length ? { ex } : {})); need--; filled++; }
+        taken.add(p.uid); S.out.asg.push(Object.assign({ rot: R.code, pos, uid: p.uid, sby: sbyHit ? sbyHit[0].id || '' : '', sbys: sbys || undefined }, ex && ex.length ? { ex } : {}, R._sub ? { sub: R._sub, didx: R._didx } : {})); need--; filled++; }
       if (need > 0) S.out.open.push({ rot: R.code, pos, n: need, s: R.s, base: R.base, fleet: R.fleet, why, sby: isSby ? 1 : 0 });   /* W542-03: 대기(hsb) 여부는 번호가 아니라 근무 종류로 */
     }
     return filled;

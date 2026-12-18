@@ -44,6 +44,13 @@ async def main():
           Object.assign(PRM,{news:{u:'2026-12-18T00:00Z',items:[]},nms:[{ym:'2026-11',n:1}],nmc:{'2026-11':{items:[]}},ny:'2026',nym:'2026-11',nd:'2026-11-30',ns:1,clip:[mk('c1','2026-12-18','DEC18'),mk('c2','2026-11-30','NOV30'),mk('c3','2026-11-29','NOV29')]});const h1=prmNewsHtml();PRM.nd='';const h2=prmNewsHtml();Object.assign(PRM,o);
           return {d:[h1.includes('NOV30'),h1.includes('NOV29'),h1.includes('DEC18')],m:[h2.includes('NOV30'),h2.includes('NOV29'),h2.includes('DEC18')]};}""")
         chk(sc['d']==[True,False,False] and sc['m']==[True,True,False],'W541-10 스크랩 보기도 고른 일자(11/30) · 달(11월) 기사만',sc)
+        gp=await A.evaluate("""()=>{const {ncGroup}=window.__pay2,mk=(nm,g)=>({uid:nm,nm,res:{nen:{gross:g}}}),ad=a=>({addr:a});
+          const S=[mk('가',100000),mk('나',100000),mk('다',100000),mk('라',100000),mk('마',100000),mk('바',100000),mk('사',100000),mk('아',100000)],P=['東京都府中市宮西町','府中市寿町','広島県府中市府川町','群馬県佐波郡玉村町','群馬県玉村町','群馬県架空郡玉村町','東京都三宅島三宅村','東京都八丈島八丈町'].map(ad);
+          const {G,GN,GK}=ncGroup(S,P);return GK.map(k=>[GN[k].nm,G[k].length,G[k].reduce((a,s)=>a+s.res.nen.gross,0)]);}""")
+        names=[r[0] for r in gp];tm=[r for r in gp if r[0]=='群馬県佐波郡玉村町']
+        chk(len(tm)==1 and tm[0][1]==2 and tm[0][2]==200000 and ['東京都府中市',1,100000] in gp and ['広島県府中市',1,100000] in gp and ['東京都三宅村',1,100000] in gp and ['東京都八丈町',1,100000] in gp
+            and sum(1 for n in names if n.startswith('(확인 필요') and '府中市' in n)==1 and sum(1 for n in names if n.startswith('(시구정촌을 찾지 못함') and '架空郡' in n)==1 and names[-1].startswith('('),
+            'W543-02 ~ 04 給与支払報告書 총괄표: 玉村町 2명 합산 · 府中市(도 없음)와 架空郡은 직원별 확인 줄 · 三宅島 · 八丈島 인식',gp)
         chk(not E,'페이지 오류 없음',E)
         await b.close()
     print('\n== shot213: '+('모두 통과' if not bad else 'FAIL '+str(len(bad))),bad)

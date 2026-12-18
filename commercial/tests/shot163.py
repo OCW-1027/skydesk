@@ -115,6 +115,8 @@ async def main():
             FK['trim']=[];FK['made']=0
             r10=await A.evaluate("async()=>{__CW.moGen={sz:[{job:'cc',pos:'CC',base:'KWJ',fleet:'*',need:2}],rows:[],fresh:[],legs:[],resume:[],sel:[],skip:[],SB:[],part:0,ms:0,scope:'KWJ',lo:__CW.moYm,sig:''};__CW.moPool=null;__CW.moPoolErr='조회 실패';await __cwT.cwMoFill(1);const t1=(document.querySelector('#toastBox .nt')||{}).textContent||'';await __cwT.cwMoMatch();return t1;}")
             chk(FK['made']==0 and FK['trim']==[] and '불러오지 못해' in r10,'W542-10 명부 조회 실패는 0명으로 보지 않음 — 가상 승무원 추가 · 정리 막음',[FK['made'],FK['trim'],r10])
+            r5=await A.evaluate("()=>{__CW.view='mo';__CW.moGen={sz:[{job:'cc',pos:'CC',base:'KWJ',fleet:'*',need:2}],rows:[],fresh:[],legs:[],resume:[],sel:[],skip:[],SB:[],part:0,ms:0,scope:'KWJ',lo:__CW.moYm,sig:''};__CW.moPool=null;__CW.moPoolErr='조회 실패';__cwDraw();const t=document.getElementById('cwMain').innerText;return {t:t.slice(t.indexOf('②'),t.indexOf('③')),btn:!!document.querySelector('[data-cw=momatch]'),fill:!!document.querySelector('[data-cw=mofill]'),re:!!document.querySelector('[data-cw=mopoolre]')};}")
+            chk('확인 안 됨' in r5['t'] and '모자람' not in r5['t'] and '명부 0명' not in r5['t'] and not r5['btn'] and not r5['fill'] and r5['re'],'W543-05 명부 조회 실패: 필요 인원만 · 명부 「확인 안 됨」 · 맞추기 · 채우기 단추 없음 · 다시 불러오기',r5)
             await A.unroute(re.compile(r'.*/api/g/crew/.*'));await A.evaluate("async()=>{__CW.moGen=null;__CW.moOut=null;__CW.moScope='KWJ';}")
             # 확정 스케줄: 수천 명 대비 — 60명씩 쪽 나눔 · 이름 검색 · 근무 있는 사람만
             await A.evaluate("__CW.view='pb';__CW.d0=Date.UTC(2027,0,10)-9*3600000;__CW.days=7;__CW.bdPg=0;__CW.bdQ='';__CW.bdOnly=false;__cwLoad()");await A.wait_for_selector('.cwboard',timeout=30000)

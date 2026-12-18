@@ -155,17 +155,19 @@ function ncFormRead(box){const o={};let bad='';
 async function ncGensen(s,year,draft,old){const [co,pf]=await Promise.all([gApi('GET','cert/co'),gApi('GET','hr/prof'+(s.uid&&s.uid!==(GS.me||{}).id?'?uid='+gE(s.uid):''))]),C=co.ok?co.co||{}:{},A=pf.ok?((pf.prof||{}).addr||{}):{};
   let body=ncGsBody(s,year,draft,C,A,'gs');const rw=year-2018;if(old)body=body.replace('<div class="gsdoc">',`<div class="gsdoc"><div class="gsdr">訂正前</div><p class="gsn" style="color:#b3261e">이 源泉徴収票는 정정 전 문서입니다. 현재 유효한 것: ${esc(old)}</p>`);ncPrint(`令和${rw}年分 源泉徴収票 ${s.nm||''}${old?' (訂正前)':''}`,body);}   /* W540-11 */
 /* 3.93.0 給与支払報告書(個人別明細書 · 総括表) — 사내 출력(사장님 결정 12/17: 전자 제출 파일 없이). 항목은 源泉徴収票와 같고 제목 · 提出先 · 1月1日現在の住所 · 受給者番号만 다름 */
-const ncCity=a=>{const t=String((a&&a.addr)||'');if(!t.trim())return '(주소 없음)';const c=JP_CITY.city(t);return c.ok?c.nm:'(주소에서 시구정촌을 찾지 못함)';};   /* W540-13 */
+/* W540-13 · W543-02 ~ 04: 제출처는 지방공공단체 코드로 묶음(郡 표기 차이는 한 곳). 찾지 못했거나 후보가 여럿이면 직원마다 따로 「확인 필요」 줄 — 인사기록카드 주소를 고칠 수 있게 */
+const ncCity=(a,nm)=>{const t=String((a&&a.addr)||'');if(!t.trim())return {k:'~0'+(nm||''),nm:`(주소 없음 — ${nm||''} · 인사기록카드 주소 확인)`,x:1};const c=JP_CITY.city(t);if(c.ok)return {k:c.code,nm:c.nm};return {k:'~1'+(nm||'')+t,nm:c.amb&&c.amb.length?`(확인 필요: ${c.amb.join(' / ')} 중 어디인지 — ${nm||''} · ${t})`:`(시구정촌을 찾지 못함 — ${nm||''} · ${t})`,x:1};};
 const NC_WHY={otsu:'乙欄',left:'中途退職',cty:'일본 근무 아님(12월 기준)',none:'年末調整 대상 아님'};
+function ncGroup(S,P){const G={},GN={};S.forEach((s,i)=>{const c=ncCity(P[i],s.nm);GN[c.k]=c;(G[c.k]=G[c.k]||[]).push(s);});const GK=Object.keys(G).sort((a,b)=>(GN[a].x||0)-(GN[b].x||0)||(GN[a].nm<GN[b].nm?-1:GN[a].nm>GN[b].nm?1:0));return {G,GN,GK};}
 async function ncHokoku(D){const year=D.run.year,rw=year+1-2018,draft=D.run.st!=='open';
   /* W540-12: 年末調整에 없는 그해 엔화 급여 수령자(乙欄 · 中途退職 등)도 보고 대상 — 年末調整未済로 같은 서식에 넣음 */
   const X=await gApi('GET','pay/runs/'+gE(D.run.id)+'/hk');if(!X.ok)return noticeMsg(X.err||'보고 대상을 불러오지 못했습니다.',1);
   const S=(D.slips||[]).concat((X.rows||[]).map(x=>({uid:x.uid,nm:x.nm,inp:{},res:{nen:{ng:1,gross:x.gross,wh:x.wh,siPay:x.si,why:x.why,leave:x.leave}}}))).sort((a,b)=>a.nm<b.nm?-1:1),nX=(X.rows||[]).length;if(!S.length)return noticeMsg('출력할 사람이 없습니다.',1);
   const co=await gApi('GET','cert/co'),C=co.ok?co.co||{}:{},P=[];for(let i=0;i<S.length;i+=6){const part=await Promise.all(S.slice(i,i+6).map(s=>gApi('GET','hr/prof?uid='+gE(s.uid)).then(r=>r.ok?((r.prof||{}).addr||{}):{}).catch(()=>({}))));P.push(...part);}
-  const G={};S.forEach((s,i)=>{const k=ncCity(P[i]);(G[k]=G[k]||[]).push(s);});
+  const {G,GN,GK}=ncGroup(S,P);
   const sum=`<div class="gsdoc">${draft?'<div class="gsdr">確定前</div>':''}<h1>令和${rw}年度　給与支払報告書（総括表）</h1><p class="gsn" style="text-align:center">令和${year-2018}年分（${year}年1月1日 ～ 12月31日 支払分）</p>
     <table class="gs"><tr><th class="v">給与支払者</th><td class="l">${esc(C.co_nm||'')}<br><small>${esc(C.co_addr||'')} · ${esc(C.co_tel||'')}</small></td></tr></table>
-    <table class="gs"><tr><th>提出先 市区町村（1月1日現在の住所）</th><th>報告人員</th><th>特別徴収</th><th>普通徴収</th><th>支払金額 合計（円）</th></tr>${Object.keys(G).sort().map(k=>`<tr><td class="l">${esc(k)}</td><td class="n">${G[k].length}</td><td class="n">${G[k].length}</td><td class="n">0</td><td class="n">${G[k].reduce((a,s)=>a+(((s.res||{}).nen||{}).gross||0),0).toLocaleString('ja-JP')}</td></tr>`).join('')}
+    <table class="gs"><tr><th>提出先 市区町村（1月1日現在の住所）</th><th>報告人員</th><th>特別徴収</th><th>普通徴収</th><th>支払金額 合計（円）</th></tr>${GK.map(k=>`<tr><td class="l">${esc(GN[k].nm)}</td><td class="n">${G[k].length}</td><td class="n">${G[k].length}</td><td class="n">0</td><td class="n">${G[k].reduce((a,s)=>a+(((s.res||{}).nen||{}).gross||0),0).toLocaleString('ja-JP')}</td></tr>`).join('')}
     <tr><th>合計${nX?`<br><small>（うち 年末調整未済 ${nX}名）</small>`:''}</th><td class="n"><b>${S.length}</b></td><td class="n">${S.length}</td><td class="n">0</td><td class="n"><b>${S.reduce((a,s)=>a+(((s.res||{}).nen||{}).gross||0),0).toLocaleString('ja-JP')}</b></td></tr></table>
     <p class="gsn">SkyDesk Works 사내 출력 — 市区町村마다 이 총괄표와 個人別明細書를 맞춰 보는 용도입니다. 제출은 각 市区町村 서식(또는 eLTAX)으로 해 주세요. 특별징수 · 普通徴収 구분은 기본값(전원 특별징수)이며 普通徴収 대상은 손으로 고쳐 주세요. 個人番号는 적지 않습니다.</p></div>`;
   const pages=[sum].concat(S.map((s,i)=>ncGsBody(Object.assign({},s,{no:i+1}),year,draft,C,P[i],'hk')));
@@ -174,7 +176,7 @@ function ncGsBody(s,year,draft,C,A,kind){const N=(s.res||{}).nen||{},c=(s.inp||{
   const w=v=>v?`${Math.round(+v).toLocaleString('ja-JP')}`:'',z=v=>v==null?'':`${Math.round(+v).toLocaleString('ja-JP')}`,ng=!!N.ng,rw=year-2018,o=v=>v?'○':'',nn=v=>v?String(v):'';
   const tb=(h,b)=>`<table class="gs"><tr>${h.map(x=>`<th${x[1]?` colspan="${x[1]}"`:''}>${x[0]}</th>`).join('')}</tr><tr>${b.map(x=>`<td class="${x[1]||'n'}">${x[0]}</td>`).join('')}</tr></table>`;
   const tek=[ng?`年末調整未済${N.why?'（'+(NC_WHY[N.why]||N.why)+(N.leave?' '+N.leave:'')+'）':'(年末調整 대상 아님)'}`:'',P.gross?`前職分 支払金額 ${w(P.gross)}円 源泉徴収税額 ${w(P.wh)}円 社会保険料等 ${w(P.si)}円`:'',c.other?`給与以外の合計所得 ${w(c.other)}円`:'',draft?'※ 年末調整 확정 · 공개 전 출력(참고용)':''].filter(Boolean);
-  return `<div class="gsdoc">${draft?'<div class="gsdr">確定前</div>':''}${hk?`<h1>令和${rw}年分　給与支払報告書（個人別明細書）</h1><table class="gs"><tr><th>提出先 市区町村</th><td class="l">${esc(ncCity(A))}</td><th>受給者番号</th><td class="c">${s.no||''}</td></tr></table>`:`<h1>令和${rw}年分　給与所得の源泉徴収票</h1>`}
+  return `<div class="gsdoc">${draft?'<div class="gsdr">確定前</div>':''}${hk?`<h1>令和${rw}年分　給与支払報告書（個人別明細書）</h1><table class="gs"><tr><th>提出先 市区町村</th><td class="l">${esc(ncCity(A,s.nm).nm)}</td><th>受給者番号</th><td class="c">${s.no||''}</td></tr></table>`:`<h1>令和${rw}年分　給与所得の源泉徴収票</h1>`}
     <table class="gs"><tr><th rowspan="2" class="v">支払を<br>受ける者</th><th>${hk?'住所又は居所<br><small>（1月1日現在）</small>':'住所又は居所'}</th><td class="l" colspan="3">${esc([A.zip?'〒'+A.zip:'',A.addr||'',A.addr2||''].filter(Boolean).join(' '))}</td></tr><tr><th>氏　名</th><td class="l" colspan="3"><b>${esc(s.nm||'')}</b></td></tr></table>
     ${tb([['種　別'],['支払金額'],['給与所得控除後の金額<br>（調整控除後）'],['所得控除の額の合計額'],['源泉徴収税額']],[['給料・賞与','l'],[z(N.gross)],[ng?'':z(N.k2)],[ng?'':z(N.dsum)],[z(ng?N.wh:N.year)]])}
     ${tb([['（源泉）控除対象配偶者<br>の有無等',2],['配偶者（特別）<br>控除の額'],['控除対象扶養親族の数<br>（配偶者を除く）',4],['16歳未満<br>扶養親族の数'],['障害者の数<br>（本人を除く）',2]],[[c.sp?'有':'無','c'],[c.sp&&c.spOld?'老人':'','c'],[w(d.spouse)],['特定 '+nn(D.toku),'c'],['老人 '+nn((+D.dou||0)+(+D.rojin||0)),'c'],['内 同居 '+nn(D.dou),'c'],['その他 '+nn(D.ippan),'c'],[nn(D.u16),'c'],['特別 '+nn((+S.toku||0)+(+S.dou||0))+(S.dou?`（内 ${S.dou}）`:''),'c'],['その他 '+nn(S.ippan),'c']])}
@@ -230,4 +232,4 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-st]'
 async function stSend(rows,M){let n=0;for(let i=0;i<rows.length;i+=200){const r=await gApi('POST','pay/stdrem',{rows:rows.slice(i,i+200)});if(!r.ok){const msg=`${n}명 저장 · ${i+1}번째부터 저장하지 못했습니다: ${r.err||''}${r.bad?' '+r.bad.map(q=>`${i+q[0]+1}번째 ${q[1]}`).slice(0,2).join(' '):''}`;M.textContent=msg;if(n)noticeMsg(`${n}명은 저장했습니다. 나머지는 안내를 보고 다시 적용해 주세요.`);return n>0?{part:1,msg}:false;}n+=r.n;}noticeMsg(`${n}명의 標準報酬月額을 저장했습니다(급여 기준의 다른 값은 그대로).`);return {part:0,msg:''};}   /* W539-10 일부 성공 · 전체 성공 구분, 실패 위치는 다시 그린 화면에도 */
 async function stAfter(r,open,mid){if(!r)return;await open();if(r.part){const m=$(mid);if(m){m.textContent=r.msg;m.classList.add('apwarn');}}}
 
-try{window.__pay2={payReBox,payNAdj,NC_WHY,ncGsBody};}catch(e){}
+try{window.__pay2={payReBox,payNAdj,NC_WHY,ncGsBody,ncGroup};}catch(e){}
