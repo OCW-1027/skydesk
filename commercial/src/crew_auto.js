@@ -306,7 +306,8 @@ const CREWA = (() => {
   function roster(inp, cfgIn, opt) { const S = rosterInit(inp, cfgIn, opt), rots = rosterPlan(inp, S); for (const R of rots) rosterOne(S, R); if (opt && opt.relax) rosterRelax(S, rots); return Object.assign(S.out, { stats: rosterStats(S, rots) }); }
   function rosterStats(S, rots) {
     /* W545-02: 충원율 · 빈 자리는 근무 × 자리(근무 줄) 단위 — 나눠 배정한 묶음 · 이미 찬 근무도 같은 단위로 셈(로테이션 최대 자리 수로 나누면 음수가 됨) */
-    const POS = ['CAP', 'FO', 'PUR', 'CC'], seats = rots.reduce((s, R) => R.kind === 'hsb' ? s : s + R.duties.reduce((x, d) => x + POS.reduce((y, k) => y + ((d.need || R.need)[k] || 0), 0), 0), 0), openN = S.out.open.filter(o => !o.sby).reduce((s, o) => s + (o.ln != null ? o.ln : o.n), 0), G = {};
+    /* W547-04: 자택 대기(hsb) · 공항 대기(asb)는 비행 충원율에서 뺌 */
+    const SB = new Set(rots.filter(R => R.kind === 'hsb' || R.asb).map(R => R.code)), POS = ['CAP', 'FO', 'PUR', 'CC'], seats = rots.reduce((s, R) => SB.has(R.code) ? s : s + R.duties.reduce((x, d) => x + POS.reduce((y, k) => y + ((d.need || R.need)[k] || 0), 0), 0), 0), openN = S.out.open.filter(o => !o.sby && !SB.has(o.rot)).reduce((s, o) => s + (o.ln != null ? o.ln : o.n), 0), G = {};
     for (const p of S.list) { const k = p.job + '|' + p.rank + '|' + p.base, g = G[k] = G[k] || { job: p.job, rank: p.rank, base: p.base, n: 0, used: 0, ft: [], days: [] }; g.n++; if (p.n) g.used++; g.ft.push(p.ft); g.days.push(p.inM); }
     const groups = Object.values(G).map(g => { const a = g.ft.slice().sort((x, y) => x - y), avg = a.reduce((s, x) => s + x, 0) / (a.length || 1), sd = Math.sqrt(a.reduce((s, x) => s + (x - avg) * (x - avg), 0) / (a.length || 1)); return { job: g.job, rank: g.rank, base: g.base, n: g.n, used: g.used, ftMin: a[0] || 0, ftMax: a[a.length - 1] || 0, ftAvg: avg, ftSd: sd, daysMax: Math.max(0, ...g.days), daysAvg: g.days.reduce((s, x) => s + x, 0) / (g.days.length || 1) }; });
     return { seats, open: openN, fill: seats ? Math.max(0, 1 - openN / seats) : 1, mv: S.out.open.filter(o => o.mv).reduce((s, o) => s + o.ln, 0), groups };
@@ -321,9 +322,11 @@ const CREWA = (() => {
     for (const l of cur) { if (l.cnl || l.dep < from || l.dep >= to) continue; const s = S.get(l.k), ty = cfg.typeOf[l.ty] || l.ty;
       if (!s) { out.push({ kind: 'add', k: l.k, fn: l.fn, from: l.from, to: l.to, dep: l.dep, arr: l.arr, ty, irr: l.kind && l.kind !== 'S' ? 1 : 0 }); continue; }
       if (Math.abs(l.dep - s.dep) > tol || Math.abs(l.arr - s.arr) > tol) out.push({ kind: 'time', k: l.k, fn: l.fn, from: l.from, to: l.to, dep: l.dep, arr: l.arr, dep0: s.dep, arr0: s.arr, pair: s.pair, code: s.code, n: s.n || 0 });
-      /* W546-07: 객실 동반 여부가 바뀜(페리 「객실승무원도 편성」 켜고 끔 · 일반 편 ↔ 페리) — 기존 배정은 두고 정원 재검토 안내 */
-      if (s.cab != null && (l.kind !== 'F' || l.fcc ? 1 : 0) !== (s.cab ? 1 : 0)) out.push({ kind: 'cab', k: l.k, fn: l.fn, from: l.from, to: l.to, dep: l.dep, arr: l.arr, cab: l.kind !== 'F' || l.fcc ? 1 : 0, pair: s.pair, code: s.code, n: s.n || 0 });
       if (s.acType && ty && ty !== s.acType) out.push({ kind: 'type', fleet: (fleetOf[ty] || ty) !== (fleetOf[s.acType] || s.acType) ? 1 : 0, k: l.k, fn: l.fn, from: l.from, to: l.to, dep: l.dep, ty, ty0: s.acType, pair: s.pair, code: s.code, n: s.n || 0 }); }
+    /* W546-07 · W547-03: 객실 동반은 페어링 단위 — 지금 바차트에서 그 페어링의 구간 중 객실이 타야 하는 구간(일반 편 · 「객실승무원도 편성」 페리)이 있는지 ↔ 저장된 페어링 정원에 사무장 · 객실이 있는지(pcab). 페리 구간이 낀 페어링만. 담당자가 정원을 고쳐 처리하면 그 정원이 다음 비교 기준 */
+    { const G = new Map(); for (const s of srv) if (s.pair && s.pcab != null) { const g = G.get(s.pair) || G.set(s.pair, { s, L: [] }).get(s.pair); g.L.push(s); }
+      for (const { s, L } of G.values()) { const ls = L.map(x => C.get(x.k)).filter(l => l && !l.cnl); if (!ls.length || s.dep < from || s.dep >= to) continue; if (!L.some(x => x.fer) && !ls.some(l => l.kind === 'F')) continue;
+        const cab = ls.some(l => l.kind !== 'F' || l.fcc) ? 1 : 0, l = ls[0]; if (cab !== (s.pcab ? 1 : 0)) out.push({ kind: 'cab', k: l.k, fn: l.fn, from: l.from, to: l.to, dep: l.dep, arr: l.arr, cab, pair: s.pair, code: s.code, n: s.n || 0 }); } }
     for (const s of srv) { if (s.dh || s.dep < from || s.dep >= to) continue; const l = C.get(s.k); if (!l || l.cnl) out.push({ kind: 'cnl', k: s.k, fn: s.fl || (s.k || '').split('|')[0], from: s.from, to: s.to, dep: s.dep, arr: s.arr, pair: s.pair, code: s.code, n: s.n || 0, gone: l ? 0 : 1 }); }
     return out.sort((a, b) => a.dep - b.dep || (a.k < b.k ? -1 : 1));
   }
