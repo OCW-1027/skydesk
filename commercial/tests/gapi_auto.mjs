@@ -46,6 +46,15 @@ const SZ = CREWA.sizing(ROTS, {}, { from, to: wTo, months: FULL ? 1 : 0.23 }), T
   const [, pc] = await call(CS, 'GET', 'crew/pool'), tot = pc.rows.filter(r => r.pool).reduce((s, r) => s + r.n, 0);
   const [, cl] = await call(CS, 'GET', 'sync?ev=0&cv=x'), inList = (cl.users || []).filter(u => /^vc/.test(u.id)).length, [sp, pp] = await call(CS, 'GET', 'crew/people');
   ck(made === tot && tot === spec.reduce((s, x) => s + x.n, 0) && inList === 0 && pp.rows.length === tot && n1(`SELECT COUNT(DISTINCT nm) n FROM users WHERE demo=2`) > Math.min(tot, 300) * 0.5, `가상 승무원 ${tot}명 등록 · 메신저/조직도 목록에는 없음 · 승무원 명부에는 있음`, [made, tot, inList, pp.rows.length]); }
+/* 3.106.0 명부 맞추기: 남는 묶음의 가상 승무원 정리(앞으로 근무가 있는 사람 · 실제 직원은 그대로) */
+{ const g = SZ.find(x => x.job === 'cc'), base = g.base, bases = base === 'SEL' ? ['ICN', 'GMP', 'SEL'] : [base], cnt = () => n1(`SELECT COUNT(*) n FROM users u JOIN hr_emp e ON e.uid=u.id JOIN cr_crew c ON c.uid=u.id WHERE u.demo=2 AND e.job='cc' AND c.rnk='${g.pos}' AND e.base IN (${bases.map(b => `'${b}'`).join(',')})`);
+  const c0 = cnt(), keep = sq.prepare(`SELECT u.id FROM users u JOIN hr_emp e ON e.uid=u.id JOIN cr_crew c ON c.uid=u.id WHERE u.demo=2 AND e.job='cc' AND c.rnk=? AND e.base IN (${bases.map(() => '?').join(',')}) LIMIT 1`).get(g.pos, ...bases).id;
+  sq.prepare(`INSERT INTO wk_duties(id, uid, kind, s, e, as_t, ae_t, legs, src, ref, st, ym, by_uid, t, u) VALUES('trimkeep', ?, 'flt', ?, ?, 0, 0, '[]', 'crew', 'x', 'plan', '2099-01', 'x', 1, 1)`).run(keep, Date.now() + 5 * 864e5, Date.now() + 5 * 864e5 + 3600e3);
+  const [t0] = await call(CS, 'POST', 'crew/pool/trim', { rows: [{ job: 'cc', rank: g.pos, bases, n: 2 }] }), [t1, j1] = await call(MK, 'POST', 'crew/pool/trim', { rows: [{ job: 'cc', rank: g.pos, bases, n: 2 }] }), c1 = cnt();
+  const [t2, j2] = await call(MK, 'POST', 'crew/pool/trim', { rows: [{ job: 'cc', rank: g.pos, bases, n: 400 }] }), c2 = cnt(), kept = n1(`SELECT COUNT(*) n FROM users WHERE id='${keep}'`);
+  ck(t0 === 404 && t1 === 200 && j1.n === 2 && j1.got[0] === 2 && c1 === c0 - 2 && t2 === 200 && c2 === 1 && kept === 1, '명부 맞추기: 남는 가상 승무원 정리(관리 권한만 · 묶음별 n명 · 앞으로 근무가 있는 사람은 남김)', [t0, t1, j1, c0, c1, t2, j2.n, c2, kept]);
+  sq.prepare(`DELETE FROM wk_duties WHERE id='trimkeep'`).run();
+  const [, pa] = await call(MK, 'POST', 'crew/pool', { rows: [{ job: 'cc', rank: g.pos, base: base === 'SEL' ? 'ICN' : base, types: [], n: c0 - 1 }] }); }
 /* ── Cloudflare D1 아끼기: 하루 저장 한도 ── */
 { const [, m0] = await call(CS, 'GET', `crew/month?ym=${YM}`), [s1] = await call(CS, 'POST', 'crew/month', { ym: YM, wcap: 2000 }), [s2] = await call(MK, 'POST', 'crew/month', { ym: YM, wcap: m0.budget.used + 100 }), [s3, j3] = await call(MK, 'POST', 'crew/pool', { rows: [{ job: 'cc', rank: 'CC', base: 'TAE', types: [], n: 30 }] }), [, m1] = await call(CS, 'GET', `crew/month?ym=${YM}`);
   const [s4] = await call(MK, 'POST', 'crew/month', { ym: YM, wcap: FULL ? 400000 : 60000 });
