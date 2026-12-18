@@ -48,11 +48,14 @@ async function kickNews(req, env) {
   if (req.method !== 'POST') return Response.json({ ok: false, msg: 'POST만 됩니다' }, { status: 405, headers: H });
   if (!okO) return Response.json({ ok: false, msg: '허용되지 않은 곳에서 온 요청입니다' }, { status: 403, headers: H });
   if (!env.GH_TOKEN) return Response.json({ ok: false, msg: '수집 실행 설정(GH_TOKEN)이 없습니다' }, { status: 503, headers: H });
+  /* W541-12: 실행 상태를 확인하지 못하면 실행 요청을 보내지 않음(중복 실행 방지) — 잠시 뒤 다시 누르도록 안내 */
+  const RETRY = () => Response.json({ ok: false, retry: 1, msg: '수집 상태를 확인하지 못했습니다. 1~2분 뒤 다시 눌러 주세요.' }, { status: 503, headers: H });
   try {
     const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${NEWS}/runs?per_page=1`, { headers: { Authorization: 'Bearer ' + env.GH_TOKEN, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'skydesk-cron' } });
-    const j = r.ok ? await r.json() : {}, x = (j.workflow_runs || [])[0];
+    if (!r.ok) return RETRY();
+    const j = await r.json(), x = (j.workflow_runs || [])[0];
     if (x && (x.status !== 'completed' || Date.now() - Date.parse(x.created_at) < 10 * 60e3)) return Response.json({ ok: true, busy: 1, at: x.created_at, st: x.status }, { headers: H });
-  } catch (e) { /* 확인이 안 되면 그냥 실행 요청 */ }
+  } catch (e) { return RETRY(); }
   const k = await kick(env, NEWS);
   return Response.json({ ok: k.ok, started: k.ok ? 1 : 0, msg: k.ok ? '' : '수집을 시작하지 못했습니다(' + (k.status || '') + ')' }, { status: k.ok ? 200 : 502, headers: H });
 }

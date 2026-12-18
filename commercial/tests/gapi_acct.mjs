@@ -81,4 +81,6 @@ ck(!JSON.stringify(j.rows).includes('Wrong-pass') && !JSON.stringify(j.rows).inc
     ck(oc.ver === 24 && nc.ver === 32 && s5 === 200 && n5.me.rev === 1 && e2.rev === 0 && e2.pg == null && nc.demo === 1, '판 24 자료 → 판 25: 로그인 유지 · 기존 계정 rev 0 · 화면 전체 · 문 켜짐', [oc.ver, nc.ver, s5, e2]);
     const D = { ck: '' }; let [s6, j6] = await rq(onRequest, D, 'POST', 'login', { lid: 'SD0002', pw: ou.tmp }); ck(s6 === 200 && j6.me.rev === 0 && j6.me.pg === null, '옛 계정의 임시 비밀번호로 새 서버 로그인', [s6, j6.me]);
   } else console.log('skip 판 24 → 25(G_OLD24 없음)'); }
+{ const [a30] = await call(MK, 'POST', 'admin/users', { lid: 'a'.repeat(30), nm: '긴아이디', role: 'E' }), [a31, j31] = await call(MK, 'POST', 'admin/users', { lid: 'b'.repeat(31), nm: '더긴아이디', role: 'E' }), n31 = sq.prepare(`SELECT COUNT(*) n FROM users WHERE lid=?`).get('b'.repeat(30)).n;
+  ck(a30 === 200 && a31 === 400 && /30자/.test(j31.err || '') && n31 === 0, 'W541-11: 지정 로그인 ID 30자는 저장 · 31자는 잘라 저장하지 않고 400', [a30, a31, n31]); }
 console.log(`\n== gapi_acct: ${BAD.length ? 'FAIL ' + BAD.length : '모두 통과 ' + OKN}`, BAD); if (BAD.length) process.exit(1);

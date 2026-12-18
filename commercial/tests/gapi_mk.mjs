@@ -125,6 +125,10 @@ ck(sd === 200 && dm === 34 && Lc.rows.some(x => x.st === 'run') && Lt.rows.some(
   ck(orphan === 0, 'W540-45: 예산 삭제와 집행 등록이 겹쳐도 연결 끊긴 집행 없음', [R3.map(x => x[0]), orphan]);
   const [, L] = await call(MV, 'GET', 'mk/list?kind=all');
   ck(L.cnt && L.cnt.bud >= 1 && Array.isArray(L.cut) && L.lim === 2000 && L.esum && L.esum[bd.id] === 70000, 'W540-29: 전체 목록에 종류별 건수 · 잘린 종류 · 예산 집행 서버 합계', [L.cnt, L.cut, L.esum && L.esum[bd.id]]);
+  { const x = sq.prepare(`SELECT id, data FROM mk_rows WHERE kind='exp' AND json_extract(data, '$.bud')=? LIMIT 1`).get(bd.id), dd = JSON.parse(x.data); dd.d = '2027-01-05'; dd.amt = 30000; sq.prepare(`INSERT INTO mk_rows(id, kind, st, data, by_uid, t, u, d0) SELECT 'oldmis1', kind, st, ?, by_uid, t, u, '2027-01-05' FROM mk_rows WHERE id=?`).run(JSON.stringify(dd), x.id);
+    const [, L2] = await call(MV, 'GET', 'mk/list?kind=all'), e = (L2.eyr || []).find(z => z.id === 'oldmis1');
+    ck(L2.esum[bd.id] === 70000 && e && e.yr === 2026 && e.amt === 30000 && e.d === '2027-01-05', 'W540-34: 예전에 연결된 다른 해 집행(2027년 3만원)은 2026년 예산 합계에서 빼고 확인 목록(eyr)에', [L2.esum[bd.id], L2.eyr]);
+    sq.prepare(`DELETE FROM mk_rows WHERE id='oldmis1'`).run(); }
   const ins = sq.prepare(`INSERT INTO mk_rows(id, kind, d0, d1, st, data, by_uid, t, u) VALUES(?,?,?,?,?,?,?,?,?)`); sq.exec('BEGIN'); for (let i = 0; i < 2100; i++) ins.run('vz' + i, 'voc', '2030-01-01', '2030-01-01', 'open', '{"body":"x"}', 'x', 1, 1); sq.exec('COMMIT');
   const [, L2] = await call(MV, 'GET', 'mk/list?kind=all'), nB = L2.rows.filter(x => x.kind === 'bud').length;
   ck(L2.cut.includes('voc') && L2.rows.filter(x => x.kind === 'voc').length === 2000 && nB === L2.cnt.bud && nB >= 1, 'W540-29: 고객의 소리 2,100건이 있어도 예산 등 다른 종류는 모두 보이고 잘림을 알림', [L2.cut, nB, L2.cnt]); }

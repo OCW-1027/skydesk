@@ -30,6 +30,9 @@ async def main():
         chk(q['h'],'W540-10 再年末調整 명세: ① 연간 128,800 還付 · ② 앞선 還付 264,100 · ③ 이번 추가 徴収 135,300을 따로',q)
         chk('再年末調整' in q['old'] and q['now'] and q['reg'],'W540-11 같은 해 앞선 年末調整은 「정정 전」 · 마지막 공개가 최종',q)
         chk(q['adjOld']==0 and q['adjNew']==0 and q['adjPlain']==5000,'W540-09 옛 再年末調整 자료의 차액을 所得金額調整控除로 출력하지 않음',q)
+        g9=await A.evaluate("""()=>{const {ncGsBody}=window.__pay2,mk=nen=>({uid:'u1',nm:'가상',res:{nen:Object.assign({gross:5000000,wh:100000,k1:3560000,d:{basic:480000}},nen)},inp:{decl:{}}}),cell=h=>{const d=document.createElement('div');d.innerHTML=h;const th=[...d.querySelectorAll('th,td')].find(e=>e.textContent.trim()==='所得金額調整控除額');if(!th)return null;const tr=th.closest('tr'),i=[...tr.children].indexOf(th),nx=tr.nextElementSibling;return nx&&nx.children[i]?nx.children[i].textContent.trim():null;};
+          let o={},n={},p={};try{o=cell(ncGsBody(mk({re:1,adj:-135300}),2026,0,{},{}))}catch(e){o='ERR '+e.message}try{n=cell(ncGsBody(mk({adj:0}),2026,0,{},{}))}catch(e){n='ERR '+e.message}try{p=cell(ncGsBody(mk({adj:15000}),2026,0,{},{}))}catch(e){p='ERR '+e.message}return {o,n,p};}""")
+        chk(g9['o']=='0' and g9['n']=='' and g9['p']=='15,000','W540-09 옛 再年末調整 자료: 源泉徴収票 所得金額調整控除額 칸에 0(빈칸 아님) · 보통은 빈칸 · 금액은 그대로',g9)
         P2=await b.new_page(viewport={'width':390,'height':844});await P2.add_init_script("window.__SD_NOLOGIN__=true");await P2.goto(F);await P2.wait_for_function("typeof DB!=='undefined'&&!!DB&&!!window.__prm",timeout=180000)
         w=await P2.evaluate("""()=>{const {PRM,prmPxHtml,prmTd}=window.__prm,td=prmTd(),L='x'.repeat(60);PRM.camp=[];PRM.exp=[];PRM.pxr=7;PRM.lv=3;PRM.pxc={key:'',org:[]};
           PRM.px={rows:[{d:td,p:'/'+L,src:'very-long-source-'+L,med:'medium-'+L,camp:'code_'+L,pv:5,ses:3,cv:1,amt:1000}],demo:0,on:1};const box=document.createElement('div');box.className='prmw';box.style.width='374px';box.innerHTML=prmPxHtml();document.body.appendChild(box);
@@ -37,6 +40,10 @@ async def main():
         chk(w['mx']<=380,'W540-48 휴대폰 방문 분석: 긴 캠페인 코드 · 유입 경로도 표가 화면 폭 안',w)
         g=await A.evaluate("""()=>{const {PRM,prmWebHtml,prmTd,prmAdd}=window.__prm,td=prmTd();PRM.pxr=7;PRM.exp=[{id:'e1',bud:'b',camp:'c1',d:prmAdd(td,-17),amt:70000}];PRM.px={rows:[{d:td,p:'/',src:'naver',med:'cpc',camp:'fall',pv:5,ses:3,cv:1,amt:70000}],demo:0,on:1};const h0=prmWebHtml({id:'c1',code:'fall'});PRM.exp.push({id:'e2',bud:'b',camp:'c1',d:prmAdd(td,-2),amt:35000});const h1=prmWebHtml({id:'c1',code:'fall'});return {h0,h1};}""")
         chk('집행 없음' in g['h0'] and '광고비 대비' in g['h0'] and '배' not in g['h0'].split('광고비 대비')[1][:12] and '2.0배' in g['h1'],'W541-08 캠페인 상세 광고비 대비: 기간 밖 집행은 빼고(없으면 계산 안 함) · 기간 안 3.5만 → 2.0배',g)
+        sc=await A.evaluate("""()=>{const {PRM,prmNewsHtml}=window.__prm,o={news:PRM.news,nms:PRM.nms,nmc:PRM.nmc,nym:PRM.nym,nd:PRM.nd,ns:PRM.ns,clip:PRM.clip,ny:PRM.ny};const mk=(id,d,ttl)=>({id,nid:'n'+id,d,ttl,link:'https://example.com/'+id,src:'Ex',nk:'ind',al:[],lang:'ko'});
+          Object.assign(PRM,{news:{u:'2026-12-18T00:00Z',items:[]},nms:[{ym:'2026-11',n:1}],nmc:{'2026-11':{items:[]}},ny:'2026',nym:'2026-11',nd:'2026-11-30',ns:1,clip:[mk('c1','2026-12-18','DEC18'),mk('c2','2026-11-30','NOV30'),mk('c3','2026-11-29','NOV29')]});const h1=prmNewsHtml();PRM.nd='';const h2=prmNewsHtml();Object.assign(PRM,o);
+          return {d:[h1.includes('NOV30'),h1.includes('NOV29'),h1.includes('DEC18')],m:[h2.includes('NOV30'),h2.includes('NOV29'),h2.includes('DEC18')]};}""")
+        chk(sc['d']==[True,False,False] and sc['m']==[True,True,False],'W541-10 스크랩 보기도 고른 일자(11/30) · 달(11월) 기사만',sc)
         chk(not E,'페이지 오류 없음',E)
         await b.close()
     print('\n== shot213: '+('모두 통과' if not bad else 'FAIL '+str(len(bad))),bad)

@@ -1,4 +1,4 @@
-/* W540-09: 再年末調整의 옛 자료는 nen.adj에 정산 차액이 들어 있어(sdif 없음) 所得金額調整控除로 쓰지 않음 */
+/* W540-09: 再年末調整의 옛 자료는 nen.adj에 정산 차액이 들어 있어(sdif 없음) 所得金額調整控除로 쓰지 않음 — 源泉徴収票 · 給与支払報告書 칸에는 빈칸 대신 0을 적음(W541 재확인) */
 /* W540-10: 再年末調整 명세 — 연간 계산 결과 · 이미 끝난 정산 · 이번 정산을 따로(직원 · 담당 같은 표) */
 function payReBox(r){const N=r&&r.nen;if(!N||!N.re)return '';const P=N.prev||{ref:0,sh:0},y=N.ng?0:N.diff,sd=N.sdif!=null?N.sdif:(N.adj||0),pv=(P.ref||0)-(P.sh||0),w=v=>pyWon(Math.abs(v))+'엔',dir=v=>v>0?'還付':v<0?'徴収':'없음';
   return `<table class="mytbl pyrebox"><thead><tr><th colspan="2">再年末調整 — 이번 명세의 정산 금액</th></tr></thead><tbody><tr><th>① 연간 계산 결과(過不足)</th><td>${dir(y)} ${w(y)}</td></tr><tr><th>② 이미 끝난 정산(앞서 공개한 年末調整)</th><td>還付 ${pyWon(P.ref||0)}엔 · 徴収 ${pyWon(P.sh||0)}엔${pv?` (합계 ${dir(pv)} ${w(pv)})`:''}</td></tr><tr><th><b>③ 이번 정산 = ① − ②</b></th><td><b>${sd>0?'추가 還付':sd<0?'추가 徴収':'없음'} ${w(sd)}</b></td></tr></tbody></table><p class="msg">위 年末調整 계산표의 過納 · 不足額은 ① 연간 계산 결과입니다. 이번에 실제로 지급(또는 공제)되는 금액은 ③입니다.</p>`;}
@@ -181,7 +181,7 @@ function ncGsBody(s,year,draft,C,A,kind){const N=(s.res||{}).nen||{},c=(s.inp||{
     ${tb([['社会保険料等の金額'],['生命保険料の控除額'],['地震保険料の控除額'],['住宅借入金等特別控除の額']],[[(d.shokibo?`<small>内 ${w(d.shokibo)}</small><br>`:'')+z(N.d?(d.si||0)+(d.siSelf||0)+(d.shokibo||0):N.siPay)],[w(d.life)],[w(d.quake)],[ng?'':w(Math.max(0,(N.calc||0)-(N.tax||0)))]])}
     <table class="gs"><tr><th class="v">（摘要）</th><td class="l tk">${tek.map(esc).join('<br>')||'&nbsp;'}</td></tr></table>
     ${tb([['新生命保険料の金額'],['旧生命保険料の金額'],['介護医療保険料の金額'],['新個人年金保険料の金額'],['旧個人年金保険料の金額']],[[w(I.lifeN)],[w(I.lifeO)],[w(I.care)],[w(I.penN)],[w(I.penO)]])}
-    ${tb([['配偶者の合計所得'],['基礎控除の額'],['所得金額調整控除額'],['特定親族特別控除の額'],['旧長期損害保険料の金額']],[[c.sp?w(c.spInc)||'0':''],[ng?'':w(d.basic)],[w(payNAdj(N))],[w(d.tok)],[w(I.oldLong)]])}
+    ${tb([['配偶者の合計所得'],['基礎控除の額'],['所得金額調整控除額'],['特定親族特別控除の額'],['旧長期損害保険料の金額']],[[c.sp?w(c.spInc)||'0':''],[ng?'':w(d.basic)],[N.re&&N.sdif==null?z(0):w(payNAdj(N))],[w(d.tok)],[w(I.oldLong)]])}
     ${tb([['本人が障害者',2],['寡婦'],['ひとり親'],['勤労学生']],[['特別 '+o(M.shog===2),'c'],['その他 '+o(M.shog===1),'c'],[o(M.kafu==='kafu'),'c'],[o(M.kafu==='hitori'),'c'],[o(M.kinro),'c']])}
     <table class="gs"><tr><th rowspan="3" class="v">支払者</th><th>住所（居所）<br>又は所在地</th><td class="l">${esc(C.co_addr||'')}</td></tr><tr><th>氏名又は名称</th><td class="l">${esc(C.co_nm||'')}</td></tr><tr><th>電話</th><td class="l">${esc(C.co_tel||'')}</td></tr></table>
     <p class="gsn">${hk?'SkyDesk Works 사내 출력 — 給与支払報告書(個人別明細書) 항목 순서에 맞춘 확인용입니다(個人番号는 적지 않음). 市区町村 제출은 법정 서식 · eLTAX로 해 주세요.':'SkyDesk Works 출력 — 국세청 「給与所得の源泉徴収票」 항목 순서에 맞춘 受給者交付用 사내 출력본입니다(個人番号는 적지 않음). 税務署 · 市区町村 제출(給与支払報告書)은 법정 서식 · e-Tax · eLTAX로 해 주세요.'}</p></div>`;}
@@ -230,4 +230,4 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-st]'
 async function stSend(rows,M){let n=0;for(let i=0;i<rows.length;i+=200){const r=await gApi('POST','pay/stdrem',{rows:rows.slice(i,i+200)});if(!r.ok){const msg=`${n}명 저장 · ${i+1}번째부터 저장하지 못했습니다: ${r.err||''}${r.bad?' '+r.bad.map(q=>`${i+q[0]+1}번째 ${q[1]}`).slice(0,2).join(' '):''}`;M.textContent=msg;if(n)noticeMsg(`${n}명은 저장했습니다. 나머지는 안내를 보고 다시 적용해 주세요.`);return n>0?{part:1,msg}:false;}n+=r.n;}noticeMsg(`${n}명의 標準報酬月額을 저장했습니다(급여 기준의 다른 값은 그대로).`);return {part:0,msg:''};}   /* W539-10 일부 성공 · 전체 성공 구분, 실패 위치는 다시 그린 화면에도 */
 async function stAfter(r,open,mid){if(!r)return;await open();if(r.part){const m=$(mid);if(m){m.textContent=r.msg;m.classList.add('apwarn');}}}
 
-try{window.__pay2={payReBox,payNAdj,NC_WHY};}catch(e){}
+try{window.__pay2={payReBox,payNAdj,NC_WHY,ncGsBody};}catch(e){}

@@ -348,10 +348,12 @@ async function nextLid(db) { const r = ((await db.prepare(`SELECT lid FROM users
 function pwBad(pw, lid) { if (typeof pw !== 'string' || pw.length < 8) return '비밀번호는 8자 이상으로 지정해 주세요.'; if (pw.length > 200) return '비밀번호가 너무 깁니다.'; const l = pw.toLowerCase(); if (lid && l === String(lid).toLowerCase()) return 'ID와 같은 비밀번호는 쓸 수 없습니다.'; if (COMMON.includes(l)) return '너무 흔한 비밀번호입니다. 다른 비밀번호로 지정해 주세요.'; return ''; }
 async function setPw(pw) { const salt = hex(rnd(16)); return { salt, hash: await pwHash(pw, salt, PW_ITER), iter: PW_ITER }; }
 const lidOk = s => /^[A-Za-z0-9._-]{1,30}$/.test(s);
+/* W541-11: 지정 ID는 자르기 전 원래 길이로 검사(31자 이상은 30자로 잘라 저장하지 않고 거절) */
+const lidRaw = v => typeof v === 'string' ? v.trim().slice(0, 200) : '';
 const bump = db => db.prepare(`UPDATE meta SET v=? WHERE k='cv'`).bind(String(now()) + hex(rnd(2)));
 
 async function setup(R) {
-  const b = R.body, lid = str(b.lid, 30), nm = str(b.nm, 40), dept = str(b.dept, 40) || '영업기획팀';
+  const b = R.body, lid = lidRaw(b.lid), nm = str(b.nm, 40), dept = str(b.dept, 40) || '영업기획팀';
   if (!lidOk(lid)) return E('ID는 영문 · 숫자 · . _ - 로 30자 이내로 지정해 주세요.'); if (!nm) return E('이름을 입력해 주세요.');
   const bad = pwBad(b.pw, lid); if (bad) return E(bad);
   const P = await setPw(b.pw), id = rid('u'), t = now();
@@ -369,7 +371,7 @@ const REC_MIN = 16, REC_MAX = 200;
 function recKey(env) { const v = typeof env.G_RECOVERY === 'string' ? env.G_RECOVERY.trim() : ''; return v.length >= REC_MIN && v.length <= REC_MAX ? v : ''; }   // 3.44.6(S45-03): 설정 · 제출 같은 규칙, 맞지 않으면 rec=0
 async function recover(R) {
   const key = recKey(R.env), b = R.body, t = now(), ki = 'r:' + R.ip, kg = 'r:*';
-  if (!key) return E('복구 키가 서버에 설정되지 않았거나 규칙(16 ~ 200자)에 맞지 않습니다(Cloudflare의 G_RECOVERY).', 503);
+  if (!key) return E('복구 키가 서버에 설정되지 않았거나 지정한 길이 조건(16 ~ 200자)을 충족하지 않습니다(Cloudflare의 G_RECOVERY).', 503);
   const L = (await R.db.prepare(`SELECT k, n, until, first FROM auth_fail WHERE k IN (?, ?)`).bind(ki, kg).all()).results || [];
   const lk = L.find(x => x.until > t); if (lk) return J({ ok: false, err: `잠시 후 다시 시도해 주세요(${Math.ceil((lk.until - t) / 60000)}분).`, wait: Math.ceil((lk.until - t) / 1000) }, 429);
   const gv = typeof b.key === 'string' ? b.key.trim() : '', given = gv.length <= REC_MAX ? gv : '';   // 3.44.6(S45-03): 설정과 같은 규칙(앞뒤 공백 제거 · 200자까지) — 넘으면 틀린 키
@@ -385,7 +387,7 @@ async function recover(R) {
     ]);
     await audit(R, 'recover_fail', str(b.lid, 30)); return E('복구 키가 일치하지 않습니다.', 401);
   }
-  const lid = str(b.lid, 30); if (!lidOk(lid)) return E('관리자 ID는 영문 · 숫자 · . _ - 로 30자 이내로 지정해 주세요.');
+  const lid = lidRaw(b.lid); if (!lidOk(lid)) return E('관리자 ID는 영문 · 숫자 · . _ - 로 30자 이내로 지정해 주세요.');
   const bad = pwBad(b.pw, lid); if (bad) return E(bad);
   await R.db.prepare(`DELETE FROM auth_fail WHERE k IN (?, ?)`).bind(ki, 'u:' + lid.toLowerCase()).run();
   const P = await setPw(b.pw), x = await R.db.prepare(`SELECT * FROM users WHERE lower(lid)=lower(?) AND bot=0`).bind(lid).first();
@@ -1012,7 +1014,7 @@ async function admin(R) {
   }
   if (p[1] === 'users' && !p[2] && m === 'GET') return J({ ok: true, users: ((await db.prepare(`SELECT * FROM users WHERE del=0 AND bot=0 ORDER BY dept, nm`).all()).results || []).map(x => Object.assign(pub(x), { tf: x.tf_on ? 1 : 0, lid: x.lid, must_change: x.must_change ? 1 : 0, mob_open: x.mob_open ? 1 : 0, rev: x.rev ? 1 : 0, pg: x.pg == null || x.pg === '' ? null : x.pg, mk: x.mk ? 1 : 0, u: x.u || 0 })) });
   if (p[1] === 'users' && !p[2] && m === 'POST') {
-    const auto = !!b.auto, nm = str(b.nm, 40), role = ['A', 'E', 'V'].includes(b.role) ? b.role : 'E'; let lid = auto ? await nextLid(db) : str(b.lid, 30);
+    const auto = !!b.auto, nm = str(b.nm, 40), role = ['A', 'E', 'V'].includes(b.role) ? b.role : 'E'; let lid = auto ? await nextLid(db) : lidRaw(b.lid);
     if (!lidOk(lid)) return E('ID는 영문 · 숫자 · . _ - 로 30자 이내로 지정해 주세요.'); if (!nm) return E('이름을 입력해 주세요.');
     const dup = await db.prepare(`SELECT 1 AS x FROM users WHERE lower(lid)=lower(?)`).bind(lid).first(); if (dup) return E('이미 쓰는 ID입니다.');
     const pg0 = pgNorm(b.pg); if (pg0 === false) return E('사용 화면 목록이 올바르지 않습니다. 지금 판에 없는 화면 이름이 들어 있습니다.');
@@ -1030,7 +1032,7 @@ async function admin(R) {
       await db.batch([db.prepare(`UPDATE users SET tf_on=0, tf_sec='', tf_tmp='', tf_rc='', u=? WHERE id=?`).bind(now(), x.id), db.prepare(`DELETE FROM sessions WHERE uid=?`).bind(x.id)]); await audit(R, 'tf_reset', x.lid, x.id); return J({ ok: true });
     }
     if (p[3] === 'reset' && m === 'POST') {
-      let lid = x.lid; if (!lid) { lid = b.auto ? await nextLid(db) : str(b.lid, 30); if (!lidOk(lid)) return E('로그인 ID(사번)를 지정해 주세요. 영문 · 숫자 · . _ - 30자까지.'); const dup = await db.prepare(`SELECT 1 AS x FROM users WHERE lower(lid)=lower(?)`).bind(lid).first(); if (dup) return E('이미 쓰는 ID입니다.'); }
+      let lid = x.lid; if (!lid) { lid = b.auto ? await nextLid(db) : lidRaw(b.lid); if (!lidOk(lid)) return E('로그인 ID(사번)를 지정해 주세요. 영문 · 숫자 · . _ - 30자까지.'); const dup = await db.prepare(`SELECT 1 AS x FROM users WHERE lower(lid)=lower(?)`).bind(lid).first(); if (dup) return E('이미 쓰는 ID입니다.'); }
       const tmp = tmpPw(), P = await setPw(tmp); await db.batch([db.prepare(`UPDATE users SET lid=?, pw_salt=?, pw_hash=?, pw_iter=?, must_change=1, u=? WHERE id=?`).bind(lid, P.salt, P.hash, P.iter, now(), x.id), bump(db), db.prepare(`DELETE FROM sessions WHERE uid=?`).bind(x.id), db.prepare(`DELETE FROM push_subs WHERE uid=?`).bind(x.id)]); await audit(R, 'user_reset', lid); return J({ ok: true, tmp, lid }); }
     if (p[3] === 'maker' && m === 'POST') return aclMaker(R, x);   // 판 8: 메이커 지정 · 해제(메이커만)
     if (p[3] === 'del' && m === 'POST') {
@@ -4853,10 +4855,10 @@ async function mkApi(R) {
   if (lv < 2) return NF();
   const out = x => Object.assign({ id: x.id, kind: x.kind, st: x.st, by: x.by_uid, okBy: x.ok_by || '', okT: x.ok_t || 0, demo: x.demo ? 1 : 0, t: x.t, u: x.u }, jp(x.data, {}));
   if (p[1] === 'list' && m === 'GET') { const kind = R.url.searchParams.get('kind'); if (kind !== 'all' && !MK_KIND[kind]) return E('종류가 올바르지 않습니다.'); let rows = [], cnt = {}, cut = [];   /* W540-29: 종류마다 따로 최근 순 한도(한 종류가 많아도 다른 종류가 사라지지 않게) · 전체 건수와 잘린 종류를 알려 줌 */
-    const KS = kind === 'all' ? Object.keys(MK_KIND) : [kind], LIM = kind === 'all' ? 2000 : 5000, RS = await db.batch(KS.map(k => db.prepare(`SELECT * FROM mk_rows WHERE kind=? ORDER BY d0 DESC, t DESC LIMIT ?`).bind(k, LIM)).concat([db.prepare(`SELECT kind, COUNT(*) AS n FROM mk_rows GROUP BY kind`), db.prepare(`SELECT json_extract(data, '$.bud') AS b, SUM(json_extract(data, '$.amt')) AS a FROM mk_rows WHERE kind='exp' GROUP BY b`)]));
-    KS.forEach((k, i) => { rows = rows.concat(RS[i].results || []); }); (RS[KS.length].results || []).forEach(x => { cnt[x.kind] = x.n; }); KS.forEach(k => { if ((cnt[k] || 0) > LIM) cut.push(k); }); const esum = {}; (RS[KS.length + 1].results || []).forEach(x => { if (x.b) esum[x.b] = x.a || 0; });
+    const KS = kind === 'all' ? Object.keys(MK_KIND) : [kind], LIM = kind === 'all' ? 2000 : 5000, RS = await db.batch(KS.map(k => db.prepare(`SELECT * FROM mk_rows WHERE kind=? ORDER BY d0 DESC, t DESC LIMIT ?`).bind(k, LIM)).concat([db.prepare(`SELECT kind, COUNT(*) AS n FROM mk_rows GROUP BY kind`), db.prepare(`SELECT json_extract(e.data, '$.bud') AS b, SUM(json_extract(e.data, '$.amt')) AS a FROM mk_rows e JOIN mk_rows g ON g.kind='bud' AND g.id=json_extract(e.data, '$.bud') WHERE e.kind='exp' AND substr(json_extract(e.data, '$.d'), 1, 4)=CAST(json_extract(g.data, '$.yr') AS TEXT) GROUP BY b`), db.prepare(`SELECT e.id AS id, json_extract(e.data, '$.bud') AS bud, json_extract(e.data, '$.d') AS d, json_extract(e.data, '$.amt') AS amt, json_extract(g.data, '$.yr') AS yr, json_extract(g.data, '$.nm') AS nm FROM mk_rows e JOIN mk_rows g ON g.kind='bud' AND g.id=json_extract(e.data, '$.bud') WHERE e.kind='exp' AND substr(json_extract(e.data, '$.d'), 1, 4)<>CAST(json_extract(g.data, '$.yr') AS TEXT) ORDER BY d LIMIT 200`)]));   /* W540-34: 예산 합계는 예산 연도와 같은 해의 집행만 — 연도가 다른 옛 연결은 따로 목록(eyr)으로 */
+    KS.forEach((k, i) => { rows = rows.concat(RS[i].results || []); }); (RS[KS.length].results || []).forEach(x => { cnt[x.kind] = x.n; }); KS.forEach(k => { if ((cnt[k] || 0) > LIM) cut.push(k); }); const esum = {}; (RS[KS.length + 1].results || []).forEach(x => { if (x.b) esum[x.b] = x.a || 0; }); const eyr = (RS[KS.length + 2].results || []).map(x => ({ id: x.id, bud: x.bud, d: x.d, amt: +x.amt || 0, yr: +x.yr || 0, nm: x.nm || '' }));
     const N = new Map(); const ids = [...new Set(rows.flatMap(x => [x.by_uid, x.ok_by]).filter(Boolean))]; for (let i = 0; i < ids.length; i += 90) { const part = ids.slice(i, i + 90); ((await db.prepare(`SELECT id, nm FROM users WHERE id IN (${part.map(() => '?').join(',')})`).bind(...part).all()).results || []).forEach(x => N.set(x.id, x.nm)); }
-    return J({ ok: true, lv, me: u.id, cnt, cut, lim: LIM, esum, rows: rows.map(x => Object.assign(out(x), { byNm: N.get(x.by_uid) || '', okNm: N.get(x.ok_by) || '' })) }); }
+    return J({ ok: true, lv, me: u.id, cnt, cut, lim: LIM, esum, eyr, rows: rows.map(x => Object.assign(out(x), { byNm: N.get(x.by_uid) || '', okNm: N.get(x.ok_by) || '' })) }); }
   if (p[1] === 'seed' && m === 'POST') { if (!(lv >= 4 || u.mk)) return NF();   /* 3.97.2 마케팅 가상 자료만 넣기 — 마케팅 자료가 하나도 없을 때만(실제 자료와 섞이지 않게) */
     const n = await db.prepare(`SELECT COUNT(*) n FROM mk_rows`).first(); if (n && n.n > 0) return E('이미 마케팅 자료가 있어 가상 자료를 넣지 않았습니다.', 409);
     const D = ((await db.prepare(`SELECT id FROM users WHERE id IN ('b_P108','b_P110','b_P111','b_P109')`).all()).results || []).map(x => x.id), U = ['b_P108', 'b_P110', 'b_P111', 'b_P109'].filter(x => D.includes(x));
