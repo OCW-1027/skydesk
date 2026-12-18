@@ -107,7 +107,9 @@ function sarPrint(){const nm=(SRP_T.find(x=>x[0]===SRPT.typ)||SRP_T[0])[1],d=$('
 function sarCsv(){const R=sarData(SRPT.m),rows=[];[['이번 달',R.AC,R.PY,R.PL],['올해 누계',R.YAC,R.YPY,R.YPL]].forEach(([g,a,p,l])=>SRPK.forEach(([k,n,u])=>rows.push([g,n,u,sarF(k,sarV(p,k)),sarF(k,sarV(a,k)),l?sarF(k,sarV(l,k)):''])));
   admCSV(`월간영업실적_${sisYm(SRPT.m)}.csv`,['구분','지표','단위','PY(전년)','AC(실적)','PL(계획)'],rows,true);}
 document.addEventListener('change',e=>{if(e.target.id==='sarMon'){const x=/^(\d{4})-(\d{2})$/.exec(e.target.value||'');if(!x)return;const m=(+x[1]-SIS_Y0)*12+ +x[2]-1;if(m>=12&&m<SIS_N){SRPT.m=m;sisRender();}}});
-let sarNt=0;document.addEventListener('input',e=>{if(e.target.id!=='sarNote')return;clearTimeout(sarNt);const v=e.target.value;sarNt=setTimeout(()=>{const N=DB.sisNote||(DB.sisNote={}),nk=sarNk();if(v.trim())N[nk]=v;else delete N[nk];dirty();const doc=$('sarDoc');if(doc&&SIS.d){const t=document.createElement('div');t.innerHTML=sarBody();doc.replaceWith(t.firstElementChild);}},600);});
+/* W541-07: 입력한 보고서(월 · 종류 · 지역 · 거리)의 키를 입력 순간에 잡아 둠 — 0.6초 안에 다른 보고서로 옮겨도 그 보고서에 저장, 옮기기 전 대기분은 바로 저장 */
+let sarNt=0,sarNp=null;const sarNoteSave=()=>{clearTimeout(sarNt);const P=sarNp;sarNp=null;if(!P)return;const N=DB.sisNote||(DB.sisNote={});if(P.v.trim())N[P.k]=P.v;else delete N[P.k];dirty();if(P.k===sarNk()){const doc=$('sarDoc');if(doc&&SIS.d){const t=document.createElement('div');t.innerHTML=sarBody();doc.replaceWith(t.firstElementChild);}}};
+document.addEventListener('input',e=>{if(e.target.id!=='sarNote')return;clearTimeout(sarNt);sarNp={k:e.target.dataset.nk||sarNk(),v:e.target.value};sarNt=setTimeout(sarNoteSave,600);});
 /* ── 3.100.0 D8 v2 3단계: 보고서 5종 · 즐겨찾기 보고서 · Garrula 공유 ── */
 const SRP_T=[['mon','월간 영업 실적 보고'],['rt','지역 · 노선 리뷰'],['ch','판매 채널 · 여행사 리뷰'],['pl','계획 대비 실적'],['yr','연간 리뷰']];
 const sarRv=x=>x?x.fare+x.yq:0,sarSc=()=>{const F=SIS.f;return [F.reg,F.haul].filter(Boolean).join(' · ')||'전체 노선';};
@@ -213,7 +215,9 @@ function sarYr(m){const D=SIS.d,F0=sarF0(),rv=sarRv,Y=sisYr(m),last=Math.min(SIS
    <section><h5>매출 상위 10 노선</h5><table class="srt"><thead><tr><th class="l">노선</th><th>${sarMk('ac')}AC<small>억원</small></th><th>ΔPY</th><th>L/F</th><th>평균 운임<small>원</small></th></tr></thead><tbody>${tl.map(k=>`<tr><td class="l">${esc(k)} <small>${esc(D.reg[k]||'')}</small></td><td class="ac">${sarF('rev',rv(tA[k]))}</td>${sarDbar(sarPct(rv(tA[k]),rv(tP[k])),40)}<td>${sarF('lf',sarV(tA[k],'lf'))}</td><td>${sarF('ar',sarV(tA[k],'ar'))}</td></tr>`).join('')}</tbody></table></section></div>
   <div class="srg2"><section><h5>노선망 변화</h5><div class="srcom">${ev.length?ev.map(x=>`<p>${esc(x)}</p>`).join(''):'<p>이 해에 새로 열거나 닫은 노선이 없습니다.</p>'}</div></section><section><h5>해설</h5><div class="srcom">${com.map(x=>`<p>${esc(x)}</p>`).join('')}${sarNoteHtml()}</div></section></div>${sarFoot()}</article>`;}
 /* 보고서 본문(종류별) */
-function sarBody(){const m=SRPT.m,t=SRPT.typ;try{return t==='rt'?sarRt(m):t==='ch'?sarCh(m):t==='pl'?sarPl(m):t==='yr'?sarYr(m):sarHtml(sarData(m));}catch(e){console.error(e);return `<article class="srep2" id="sarDoc"><p class="msg ngc">보고서를 만들지 못했습니다: ${esc(e.message||e)}</p></article>`;}}
+/* W541-09: 고른 범위(지역 · 거리)에 그 기간 실적이 없으면 숫자 대신 안내 — NaN이 보고서 · 공유 · 인쇄에 나오지 않게 */
+function sarEmpty(m,t){const F0=sarF0(),Y=sisYr(m),a=t==='yr'?(Y-SIS_Y0)*12:m,b=t==='yr'?Math.min(SIS_N-1,(Y-SIS_Y0)*12+11):m,T=sisAgg(F0,()=>'T',a,b).T;return !T||!(T.pax>0)||!(T.ask>0);}
+function sarBody(){const m=SRPT.m,t=SRPT.typ;try{if(sarEmpty(m,t)){const F=SIS.f,sc=[F.reg,F.haul].filter(Boolean).join(' · ')||'전체 노선';return `<article class="srep2" id="sarDoc">${sarHead((SRP_T.find(x=>x[0]===t)||SRP_T[0])[1],t==='yr'?sisYr(m)+'년':sarYm(m),sc)}<p class="msg">고른 범위(${esc(sc)})에 ${t==='yr'?sisYr(m)+'년':sarYm(m)} 운항 실적이 없습니다. 지역 · 거리를 바꾸거나 다른 기간을 골라 주세요.</p></article>`;}return t==='rt'?sarRt(m):t==='ch'?sarCh(m):t==='pl'?sarPl(m):t==='yr'?sarYr(m):sarHtml(sarData(m));}catch(e){console.error(e);return `<article class="srep2" id="sarDoc"><p class="msg ngc">보고서를 만들지 못했습니다: ${esc(e.message||e)}</p></article>`;}}
 /* 즐겨찾기 보고서 · 공유 */
 const sarFavs=()=>(DB.sisFav||[]).filter(x=>x&&!x.del);
 function sarLink(){const F=SIS.f,q=[SRPT.typ,SRPT.typ==='yr'?String(sisYr(SRPT.m)):sisYm(SRPT.m),F.reg||'',F.haul||''].join('~');return `${location.origin}${location.pathname}?op=sis&id=${encodeURIComponent(q)}`;}
@@ -221,7 +225,7 @@ function sarOpenLink(id){const [t,p,reg,haul]=String(id||'').split('~');go('sis'
 function sarShare(){const st=($('sarDoc')&&$('sarDoc').querySelector('.srmsg h4'))?$('sarDoc').querySelector('.srmsg h4').textContent:'',nm=(SRP_T.find(x=>x[0]===SRPT.typ)||SRP_T[0])[1],url=sarLink(),txt=`📊 ${nm} — ${SRPT.typ==='yr'?sisYr(SRPT.m)+'년':sarYm(SRPT.m)}${sarSc()!=='전체 노선'?' · '+sarSc():''}\n${st}\n${url}`;
   const C=(typeof GS!=='undefined'&&GS.on&&GS.chans?GS.chans:[]).filter(c=>c.in&&!c.ro&&c.k!=='apv'&&c.k!=='dm').slice(0,30);
   msgDlg('보고서 공유',`<div class="srshare" data-keep="1"><p class="msg">보고서 링크와 한 줄 결론을 보냅니다. 받는 사람이 링크를 누르면 같은 보고서가 열립니다.</p><textarea id="sarShTx" rows="4">${esc(txt)}</textarea><div class="sfr"><button class="btn" data-srsh="copy">링크 · 내용 복사</button></div>${C.length?`<p class="lb">Garrula 채널에 보내기</p><div class="wkchips">${C.map(c=>`<button type="button" class="wkpick sm" data-srsh="ch" data-id="${esc(c.id)}">#${esc(c.nm)}</button>`).join('')}</div>`:'<p class="msg">Garrula(서버)에 로그인하면 채널로 바로 보낼 수 있습니다.</p>'}</div>`);}
-function sisRpt(){const v=$('sisV');if(SRPT.m==null)SRPT.m=SIS_N-1;if(SRPT.m<12)SRPT.m=12;const m=SRPT.m,t=SRPT.typ,yrT=t==='yr',L=[];
+function sisRpt(){if(sarNp)sarNoteSave();const v=$('sisV');if(SRPT.m==null)SRPT.m=SIS_N-1;if(SRPT.m<12)SRPT.m=12;const m=SRPT.m,t=SRPT.typ,yrT=t==='yr',L=[];
   if(yrT){for(let y=sisYr(SIS_N-1);y>=Math.max(SIS_Y0+1,sisYr(SIS_N-1)-7);y--)L.push([(y-SIS_Y0)*12+11>SIS_N-1?SIS_N-1:(y-SIS_Y0)*12+11,y+'년'+((y-SIS_Y0)*12+11>SIS_N-1?`(1 ~ ${sisMo(SIS_N-1)}월)`:'')]);}else for(let k=SIS_N-1;k>=SIS_N-6;k--)L.push([k,sarYm(k)]);
   const note=(DB.sisNote||{})[sarNk()]||'',fv=sarFavs();
   v.innerHTML=`<div class="scard srbar"><div class="sfr"><span class="lb">보고서</span>${SRP_T.map(([k,n])=>sisChip('srpt',k,n,t===k)).join('')}</div>
@@ -229,7 +233,7 @@ function sisRpt(){const v=$('sisV');if(SRPT.m==null)SRPT.m=SIS_N-1;if(SRPT.m<12)
    <div class="sfr"><span class="lb">${yrT?'연도':'보고 월'}</span>${L.map(([k,n])=>`<button class="sch${(yrT?sisYr(k)===sisYr(m):k===m)?' on':''}" data-srpm="${k}" aria-pressed="${(yrT?sisYr(k)===sisYr(m):k===m)}">${esc(n)}</button>`).join('')}${yrT?'':`<input type="month" id="sarMon" min="${sisYm(12)}" max="${sisYm(SIS_N-1)}" value="${sisYm(m)}">`}</div>
    <div class="sfr"><button class="btn pri" data-srpa="prn">인쇄 · PDF 저장</button><button class="btn" data-srpa="share">공유</button><button class="btn" data-srpa="fav">즐겨찾기에 추가</button>${t==='mon'?'<button class="btn" data-srpa="csv">핵심 지표 CSV</button>':''}<span class="msg">위 「지역 · 거리」를 고르면 그 범위의 보고서가 됩니다. 즐겨찾기는 다음 달에도 같은 조건으로 최신 달 보고서를 엽니다.</span></div></div>
   ${sarBody()}
-  <div class="scard"><h4>코멘트 <small>(이 보고서에 함께 실림 · 보고서 · 기간 · 범위별로 저장)</small></h4><textarea id="sarNote" rows="3" placeholder="예: 유럽 하계 증편 효과, 일본 노선은 엔화 약세로 운임 경쟁 심화 — 12월 특가로 대응 예정">${esc(note)}</textarea></div>`;}
+  <div class="scard"><h4>코멘트 <small>(이 보고서에 함께 실림 · 보고서 · 기간 · 범위별로 저장)</small></h4><textarea id="sarNote" data-nk="${esc(sarNk())}" rows="3" placeholder="예: 유럽 하계 증편 효과, 일본 노선은 엔화 약세로 운임 경쟁 심화 — 12월 특가로 대응 예정">${esc(note)}</textarea></div>`;}
 document.addEventListener('click',e=>{const b=e.target.closest('#pSis button,.srshare button');if(!b)return;const d=b.dataset,F=SIS.f;
   if(d.srpt){SRPT.typ=d.srpt;if(d.srpt==='pl'&&sisYr(SRPT.m)<2024)SRPT.m=SIS_N-1;return sisRender();}
   if(d.srpm!=null){SRPT.m=+d.srpm;return sisRender();}
@@ -239,3 +243,5 @@ document.addEventListener('click',e=>{const b=e.target.closest('#pSis button,.sr
   if(d.srfd){const x=sarFavs().find(y=>y.id===d.srfd);if(x){x.del=1;dirty();}return sisRender();}
   if(d.srsh==='copy'){const t=$('sarShTx');try{navigator.clipboard.writeText(t.value).then(()=>noticeMsg('복사했습니다. 메일 · 메신저에 붙여 넣으세요.'),()=>{t.select();document.execCommand('copy');noticeMsg('복사했습니다.');});}catch(_){t.select();document.execCommand('copy');noticeMsg('복사했습니다.');}return;}
   if(d.srsh==='ch'){const t=$('sarShTx');b.disabled=true;gApi('POST','msgs',{ch:d.id,x:t.value.slice(0,3900),p:'',ment:[],mord:[]}).then(r=>{b.disabled=false;if(r&&r.ok){try{if(r.msg){GS.msgs[r.msg.id]=gMap(r.msg);GS.rd[d.id]=r.msg.t;}gSync();}catch(_){}msgDlgX();noticeMsg('채널에 보냈습니다. 채널을 엽니다.');try{psGoto(d.id);}catch(_){}}else noticeMsg((r&&r.err)||'보내지 못했습니다.',1);});/* 3.100.1 보낸 글을 메신저 목록에 바로 넣고 그 채널을 엶(일반 전송과 같게) */return;}});
+
+try{window.__sar={SRPT,sarNk,sarBody};}catch(e){}

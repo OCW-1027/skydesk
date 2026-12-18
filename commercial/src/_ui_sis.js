@@ -63,7 +63,7 @@ function sisBuild(){
     let st=major?(reg==='국내'||reg==='일본'?0:Math.floor(r0*12)):base+Math.floor(r0*(reg==='유럽'||reg==='미주'?14:72));if(['ICN-MFM','CJU-MFM','KIX-GUM','ICN-UKB'].includes(rk))st=999;if(rk==='GMP-PUS')st=96+Math.floor(r0*6);if(reg==='대양주'&&/SYD/.test(rk))st=126;if(SIS_ST[rk]!=null)st=SIS_ST[rk];const h=H[k];if(h)st=h[5];
     RT[rk]=1;S.push({k,o:x.o,d:x.d,rk,reg,ctyN:g.ctyN,cty:g.cty,haul:sisHaul(km),hist:!!h,end:h&&h[6]!=null?h[6]:null,res:h&&h[7]!=null?h[7]:null,sea:h&&h[8]?h[8]:null,fe,dom,out:!!(kr),km,st,fl:x.fl,seats:km>5200?347:189,lf0:dom?.86+sisR('lf',k)*.05:.76+sisR('lf',k)*.1});}
   S.sort((a,b)=>a.rk<b.rk?-1:a.rk>b.rk?1:a.out===b.out?0:a.out?-1:1);
-  const F={s:[],m:[],fn:[],ops:[],seat:[],pax:[],rev:[],fare:[],yq:[]},C={s:[],m:[],c:[],pax:[],fare:[],yq:[]},dim=(y,m)=>new Date(y,m,0).getDate();
+  const F={s:[],m:[],fn:[],ops:[],seat:[],pax:[],rev:[],fare:[],yq:[],w:[]},C={s:[],m:[],c:[],pax:[],fare:[],yq:[]},dim=(y,m)=>new Date(y,m,0).getDate();
   for(let m=0;m<SIS_N;m++)S.forEach((x,si)=>{if(m<x.st)return;if(x.end!=null&&m>=x.end)return;if(x.res!=null&&m>=62&&(x.res===0||m<x.res))return;if(x.sea&&!x.sea.includes(sisMo(m)))return;{const y=sisYr(m),mo=sisMo(m),sea=(SIS_SEA[x.reg]||SIS_SEA['동남아'])[mo-1],intl=!x.dom;
       let opsF=1,lfF=1,frF=1;
       if(intl&&m>=62&&m<89){opsF=m<65?.35:.06;lfF=.55;}else if(intl&&m>=89&&m<96){opsF=.3+(m-89)*.1;lfF=.82;frF=1.25;}else if(intl&&m>=96&&m<108){frF=1.15;}   // 코로나: 2020-03 ~ 2022-05 국제선 거의 중단, 2022 하반기 회복 · 운임 강세
@@ -83,10 +83,18 @@ function sisBuild(){
       SIS_CH.forEach((c,ci)=>{const p=CP[ci];if(p<=0)return;const fa=Math.round(p*ar*c[5]),yy=Math.round(p*yq);cp.push([ci,p,fa,yy]);fT+=fa;yT+=yy;});
       const cpx=cp.reduce((a,r)=>a+r[1],0)||1;
       cp.forEach(r=>{C.s.push(si);C.m.push(m);C.c.push(r[0]);C.pax.push(r[1]);C.fare.push(r[2]);C.yq.push(r[3]);});
-      const FW=fl.map(r=>r[3]),FP=sisSplit(cpx,FW),FF=sisSplit(fT,FW),FY=sisSplit(yT,FW);fl.forEach((r,q)=>{F.s.push(si);F.m.push(m);F.fn.push(r[0]);F.ops.push(r[1]);F.seat.push(r[2]);F.pax.push(FP[q]);F.fare.push(FF[q]);F.yq.push(FY[q]);});}});
+      /* W541-04: 편 실적 = 판매채널마다 편에 정수 배분한 칸(sisCell과 같은 계산)의 합 — 편별 · 채널 · 여행사 · 원자료가 같은 칸을 씀 */
+      const FW=fl.map(r=>r[3]),FP=fl.map(()=>0),FF=fl.map(()=>0),FY=fl.map(()=>0);cp.forEach(r=>{const a1=sisSplit(r[1],FW),a2=sisSplit(r[2],FW),a3=sisSplit(r[3],FW);for(let q=0;q<fl.length;q++){FP[q]+=a1[q];FF[q]+=a2[q];FY[q]+=a3[q];}});fl.forEach((r,q)=>{F.s.push(si);F.m.push(m);F.fn.push(r[0]);F.ops.push(r[1]);F.seat.push(r[2]);F.pax.push(FP[q]);F.fare.push(FF[q]);F.yq.push(FY[q]);F.w.push(FW[q]);});}});
   const idx=A=>{const o=new Int32Array(SIS_N+2).fill(-1);for(let i=A.length-1;i>=0;i--)o[A[i]]=i;let nx=A.length;for(let m=SIS_N+1;m>=0;m--){if(o[m]<0)o[m]=nx;else nx=o[m];}return o;};
   const RTS=[...new Set(S.map(x=>x.rk))].sort();
-  return {S,F,C,FI:idx(F.m),CI:idx(C.m),RTS,reg:Object.fromEntries(S.map(x=>[x.rk,x.reg]))};}
+  const FL={};F.s.forEach((s0,j)=>{const k=s0*1e4+F.m[j];(FL[k]=FL[k]||[]).push(j);});
+  return {S,F,C,FL,FI:idx(F.m),CI:idx(C.m),RTS,reg:Object.fromEntries(S.map(x=>[x.rk,x.reg]))};}
+/* W541-04 · 05: 판매채널 한 줄(i) → 편 → 여행사 정수 배분표. 모든 화면 · 원자료 · CSV가 이 표를 씀(나머지 보존, 합계 일치) */
+const SIS_CELL=new Map();
+function sisCell(i){let r=SIS_CELL.get(i);if(r)return r;const D=SIS.d,s=D.C.s[i],m=D.C.m[i],L=D.FL[s*1e4+m]||[],W=L.map(j=>D.F.w[j]),P=sisSplit(D.C.pax[i],W),Fa=sisSplit(D.C.fare[i],W),Y=sisSplit(D.C.yq[i],W),ci=D.C.c[i];r=[];
+  const AW=SIS_CH[ci][0]==='간판'?Object.entries(sisAgW(ci,s,sisYr(m))).map(([a,w])=>[+a,w]):null;
+  L.forEach((j,q)=>{if(!AW){if(P[q]||Fa[q]||Y[q])r.push([j,-1,P[q],Fa[q],Y[q]]);return;}const w=AW.map(x=>x[1]),a1=sisSplit(P[q],w),a2=sisSplit(Fa[q],w),a3=sisSplit(Y[q],w);AW.forEach((x,k)=>{if(a1[k]||a2[k]||a3[k])r.push([j,x[0],a1[k],a2[k],a3[k]]);});});
+  if(SIS_CELL.size>400000)SIS_CELL.clear();SIS_CELL.set(i,r);return r;}
 /* 필터 */
 function sisF0(){return {from:SIS_N-12,to:SIS_N-1,per:'l12',cmp:'yoy',reg:'',haul:'',ag:'',rts:[],dir:'',sale:'',grp:'',pos:'',by:'rt',sort:'rev'};}
 function sisSegOk(x,F){if(F.reg&&x.reg!==F.reg)return false;if(F.haul&&x.haul!==F.haul)return false;if(F.rts.length&&!F.rts.includes(x.rk))return false;if(F.dir==='out'&&!x.out)return false;if(F.dir==='in'&&x.out)return false;return true;}
@@ -97,7 +105,9 @@ const SISACC=()=>({ops:0,seat:0,pax:0,fare:0,yq:0,ask:0,rpk:0,pl:0});
 function sisAgg(F,key,a,b,useCh){const D=SIS.d,o={},ok=D.S.map(x=>sisSegOk(x,F)),chf=sisChF(F);
   const get=k=>o[k]||(o[k]=SISACC());
   const ag=sisAgOn(F)?+F.ag:-1;
-  if(useCh||chf){for(let i=D.CI[Math.max(0,a)];i<D.CI[Math.min(SIS_N,b+1)];i++){const s=D.C.s[i];if(!ok[s]||!sisChOk(D.C.c[i],F))continue;const w=ag<0?1:(sisAgW(D.C.c[i],s,sisYr(D.C.m[i]))[ag]||0);if(!w)continue;const k=key('c',i);if(k==null)continue;const x=get(k);x.pax+=D.C.pax[i]*w;x.fare+=D.C.fare[i]*w;x.yq+=D.C.yq[i]*w;x.rpk+=D.C.pax[i]*w*D.S[s].km;}
+  if(useCh||chf){for(let i=D.CI[Math.max(0,a)];i<D.CI[Math.min(SIS_N,b+1)];i++){const s=D.C.s[i];if(!ok[s]||!sisChOk(D.C.c[i],F))continue;const km=D.S[s].km;
+      if(ag>=0||key.byF){const k0=key.byF?null:key('c',i);if(!key.byF&&k0==null)continue;for(const e of sisCell(i)){if(ag>=0&&e[1]!==ag)continue;const k=key.byF?key('f',e[0]):k0;if(k==null)continue;const x=get(k);x.pax+=e[2];x.fare+=e[3];x.yq+=e[4];x.rpk+=e[2]*km;}continue;}   /* W541-04 · 05 여행사 · 편은 배분표로(정수) */
+      const k=key('c',i);if(k==null)continue;const x=get(k);x.pax+=D.C.pax[i];x.fare+=D.C.fare[i];x.yq+=D.C.yq[i];x.rpk+=D.C.pax[i]*km;}
     if(!useCh)for(let i=D.FI[Math.max(0,a)];i<D.FI[Math.min(SIS_N,b+1)];i++){const s=D.F.s[i];if(!ok[s])continue;const k=key('f',i);if(k==null)continue;const x=get(k);x.ops+=D.F.ops[i];x.seat+=D.F.seat[i];x.ask+=D.F.seat[i]*D.S[s].km;}}
   else for(let i=D.FI[Math.max(0,a)];i<D.FI[Math.min(SIS_N,b+1)];i++){const s=D.F.s[i];if(!ok[s])continue;const k=key('f',i);if(k==null)continue;const x=get(k);x.ops+=D.F.ops[i];x.seat+=D.F.seat[i];x.pax+=D.F.pax[i];x.fare+=D.F.fare[i];x.yq+=D.F.yq[i];x.ask+=D.F.seat[i]*D.S[s].km;x.rpk+=D.F.pax[i]*D.S[s].km;}
   return o;}
@@ -107,8 +117,8 @@ function sisPlanK(F,key,a,b,useCh){const D=SIS.d,o={},P=sisAgg(F,(t,i)=>{const s
   return o;}
 function sisCmpRange(F){if(F.cmp==='yoy')return [F.from-12,F.to-12,12];if(F.cmp==='19'){const sh=F.from-(48+F.from%12);return [F.from-sh,F.to-sh,sh];}return null;}
 function sisCmp(F,key,useCh){if(!F.cmp)return {};if(F.cmp==='plan')return sisPlanK(F,key,F.from,F.to,useCh);const r=sisCmpRange(F);if(!r||r[1]<0)return {};const sh=r[2];   /* W540-16 판매 분류 유지(useCh) · 비교 기간 앞부분이 자료보다 이르면 있는 달만 비교 */
-  if(F.cmp==='19'){const o={};for(let m=F.from;m<=F.to;m++){const m0=48+m%12;const p=sisAgg(F,(t,i)=>key(t,i,m-m0),m0,m0,useCh);for(const k in p){const x=o[k]||(o[k]=SISACC());for(const f in p[k])x[f]+=p[k][f];}}return o;}
-  return sisAgg(F,(t,i)=>key(t,i,sh),r[0],r[1],useCh);}
+  if(F.cmp==='19'){const o={};for(let m=F.from;m<=F.to;m++){const m0=48+m%12;const kk=(t,i)=>key(t,i,m-m0);kk.byF=key.byF;const p=sisAgg(F,kk,m0,m0,useCh);for(const k in p){const x=o[k]||(o[k]=SISACC());for(const f in p[k])x[f]+=p[k][f];}}return o;}
+  const kk=(t,i)=>key(t,i,sh);kk.byF=key.byF;return sisAgg(F,kk,r[0],r[1],useCh);}
 /* 지표 */
 const SISM=[['pax','탑승객','명'],['seat','공급석','석'],['ops','운항편수','편'],['lf','탑승률','%'],['rev','여객매출','백만원'],['fare','운임 매출','백만원'],['yq','유류할증료','백만원'],['ar','평균 운임(A/R)','원'],['rpf','편당 매출','백만원'],['rask','좌석 km당 매출(RASK)','원']];
 const sisV=(x,k)=>!x?NaN:k==='lf'?(x.seat>0?x.pax/x.seat*100:NaN):k==='rev'?x.fare+x.yq:k==='ar'?(x.pax>0?(x.fare+x.yq)/x.pax:NaN):k==='rpf'?(x.ops>0?(x.fare+x.yq)/x.ops:NaN):k==='rask'?(x.ask>0?(x.fare+x.yq)/x.ask:NaN):x[k];
@@ -154,7 +164,9 @@ const SISBY={rt:['노선',(t,i,D)=>D.S[t==='c'?D.C.s[i]:D.F.s[i]].rk],haul:['거
 const sisChDim=by=>['ch','grp','sale','pos'].includes(by);
 function sisTable(F,by,lim,cols){const D=SIS.d,fn=SISBY[by][1],ch=sisChDim(by);cols=cols||['pax','lf','rev','ar','rpf'];if(ch)cols=cols.filter(k=>!['lf','rpf','rask','ops','seat'].includes(k));
   const shift=(t,i,sh)=>{const m=(t==='c'?D.C.m[i]:D.F.m[i]);return ['y','q','m'].includes(by)?(by==='y'?String(sisYr(m+(sh||0))):by==='q'?sisYr(m+(sh||0))+' '+(Math.floor((sisMo(m+(sh||0))-1)/3)+1)+'분기':sisYm(m+(sh||0))):fn(t,i,D);};
-  const A=sisAgg(F,(t,i)=>fn(t,i,D),F.from,F.to,ch),B=F.cmp?sisCmp(F,shift,ch):{};
+  const kf=(t,i)=>fn(t,i,D),ks=(t,i,sh)=>shift(t,i,sh);if(by==='fl'){kf.byF=1;ks.byF=1;}   /* W541-05 편별 + 판매 조건(여행사 등)은 배분표로 편마다 */
+  if(by==='fl'&&sisChF(F))cols=cols.filter(k=>!['lf','rpf','rask','seat'].includes(k));
+  const A=sisAgg(F,kf,F.from,F.to,ch),B=F.cmp?sisCmp(F,ks,ch):{};
   if(ch){const Ft=sisAgg(F,()=>'T',F.from,F.to,true);A.__t=Ft.T;}
   let K=Object.keys(A).filter(k=>k!=='__t');const sk=F.sort&&cols.includes(F.sort)?F.sort:cols.includes('rev')?'rev':cols[0];
   K.sort(['y','q','m','mo'].includes(by)?(a,b)=>a<b?-1:1:(a,b)=>(sisV(A[b],sk)||0)-(sisV(A[a],sk)||0));const all=K.length;if(lim)K=K.slice(0,lim);
@@ -182,17 +194,19 @@ function sisCh(){const F=SIS.f,v=$('sisV');v.innerHTML=`${sisKpis(F)}<div class=
   sisMix(F,ci=>SIS_CH[ci][2],['직판 online','직판 offline','간판 online','간판 offline'],$('sisC1'),$('sisL1'));}
 /* 3.98.0 여행사: 간판 판매를 여행사(대리점) 단위로 — 순위 · 점유율 · 전년 대비 · 주력 지역 · 집중도, 여행사를 고르면 노선 · 월별 */
 function sisAgAgg(F,a,b){const D=SIS.d,o={},ok=D.S.map(x=>sisSegOk(x,F));if(a<0)return o;
-  for(let i=D.CI[Math.max(0,a)];i<D.CI[Math.min(SIS_N,b+1)];i++){const s=D.C.s[i],ci=D.C.c[i];if(!ok[s]||SIS_CH[ci][0]!=='간판'||!sisChOk(ci,F))continue;const W=sisAgW(ci,s,sisYr(D.C.m[i])),rg=D.S[s].reg;
-    for(const j in W){const w=W[j],x=o[j]||(o[j]={pax:0,fare:0,yq:0,rg:{}});x.pax+=D.C.pax[i]*w;x.fare+=D.C.fare[i]*w;x.yq+=D.C.yq[i]*w;x.rg[rg]=(x.rg[rg]||0)+D.C.pax[i]*w;}}
+  for(let i=D.CI[Math.max(0,a)];i<D.CI[Math.min(SIS_N,b+1)];i++){const s=D.C.s[i],ci=D.C.c[i];if(!ok[s]||SIS_CH[ci][0]!=='간판'||!sisChOk(ci,F))continue;const rg=D.S[s].reg;
+    for(const e of sisCell(i)){if(e[1]<0)continue;const x=o[e[1]]||(o[e[1]]={pax:0,fare:0,yq:0,rg:{}});x.pax+=e[2];x.fare+=e[3];x.yq+=e[4];x.rg[rg]=(x.rg[rg]||0)+e[2];}}   /* W541-04 배분표 */
   return o;}
+/* W541-06: 여행사별 비교 기간 — 전년은 12개월 앞, 2019년 대비는 각 달의 2019년 같은 달(일반 비교 sisCmp와 같은 규칙) */
+function sisAgCmp(F){if(!F.cmp||F.cmp==='plan')return null;if(F.cmp==='19'){const o={};for(let m=F.from;m<=F.to;m++){const m0=48+m%12,p=sisAgAgg(F,m0,m0);for(const j in p){const x=o[j]||(o[j]={pax:0,fare:0,yq:0,rg:{}});x.pax+=p[j].pax;x.fare+=p[j].fare;x.yq+=p[j].yq;for(const g in p[j].rg)x.rg[g]=(x.rg[g]||0)+p[j].rg[g];}}return o;}const r=sisCmpRange(F);return r&&r[1]>=0?sisAgAgg(F,Math.max(0,r[0]),r[1]):null;}
 function sisAg(){const F=SIS.f,v=$('sisV');
-  if(sisAgOn(F)){const a=SIS_AG[+F.ag],A=sisAgAgg(F,F.from,F.to)[F.ag]||{pax:0,fare:0,yq:0,rg:{}},r=sisCmpRange(F),B=r&&F.cmp!=='plan'?(sisAgAgg(F,r[0],r[1])[F.ag]||null):null,nm=SISCMPN[F.cmp];
+  if(sisAgOn(F)){const a=SIS_AG[+F.ag],A=sisAgAgg(F,F.from,F.to)[F.ag]||{pax:0,fare:0,yq:0,rg:{}},BC=sisAgCmp(F),B=BC?(BC[F.ag]||null):null,nm=SISCMPN[F.cmp];
     const kv=(t,k,x,y)=>`<div class="sk"><span>${t}</span><b>${sisFmt(k,sisV(x,k))}</b><small>${y?`${nm} ${sisFmt(k,sisV(y,k))} ${sisDlt(k,sisV(x,k),sisV(y,k))}`:''}</small></div>`;
     v.innerHTML=`<div class="scard"><h4>${esc(a[0])} <small class="mono">${sisAgNo(+F.ag)}</small> — ${SIS_AGT[a[1]]} · ${a[2]==='KR'?'한국 판매':a[2]==='*'?'한국 · 해외 판매':'해외 판매('+a[2].map(c=>MKC[c]?MKC[c][0]:c).join(' · ')+')'} <button class="sch" data-sagx="1">여행사 전체로</button></h4>
       <div class="siskp">${kv('탑승객','pax',A,B)}${kv('여객매출(백만원)','rev',A,B)}${kv('평균 운임(원)','ar',A,B)}</div></div>
       <div class="sisg2"><div class="scard"><h4>월별 탑승객</h4><div id="sisC1" class="schart"></div></div><div class="scard"><h4>지역별 탑승객</h4>${sisTable(F,'reg',0,['pax','rev','ar'])}</div></div>
       <div class="scard"><h4>노선별 실적(여객매출 상위 15)</h4>${sisTable(F,'rt',15,['pax','rev','ar'])}</div>`;sisMonthly(F,'pax',$('sisC1'));sisTblWire(v);return;}
-  const A=sisAgAgg(F,F.from,F.to),r=sisCmpRange(F),B=r&&F.cmp!=='plan'?sisAgAgg(F,r[0],r[1]):{},ty=SIS.agt||'',rv=x=>x?x.fare+x.yq:0,nm=SISCMPN[F.cmp];
+  const A=sisAgAgg(F,F.from,F.to),B=sisAgCmp(F)||{},ty=SIS.agt||'',rv=x=>x?x.fare+x.yq:0,nm=SISCMPN[F.cmp];
   const all=Object.keys(A),tR=all.reduce((s,j)=>s+rv(A[j]),0)||1,tP=all.reduce((s,j)=>s+A[j].pax,0)||1,tB=Object.keys(B).reduce((s,j)=>s+rv(B[j]),0);
   const rs=all.map(j=>rv(A[j])).sort((x,y)=>y-x),top5=rs.slice(0,5).reduce((s,x)=>s+x,0)/tR*100,hhi=rs.reduce((s,x)=>s+Math.pow(x/tR*100,2),0),onl=all.filter(j=>SIS_AG[j][1]==='ota').reduce((s,j)=>s+rv(A[j]),0)/tR*100;
   let K=all.filter(j=>!ty||SIS_AG[j][1]===ty).sort((x,y)=>rv(A[y])-rv(A[x]));
@@ -208,9 +222,9 @@ function sisPos(){const F=SIS.f,v=$('sisV'),D=SIS.d;v.innerHTML=`${sisKpis(F)}<d
   sisMix(F,ci=>ci<13?'한국 판매':'해외 판매',['한국 판매','해외 판매'],$('sisC1'),$('sisL1'));}
 /* 편별: 노선 하나를 고르면 편 · 월 실적 */
 function sisFl(){let F=SIS.f;const v=$('sisV');if(F.rts.length!==1){v.innerHTML=`<div class="scard"><p class="msg">위 「노선」에서 노선을 하나 고르면 편별 실적이 나옵니다(노선별 표에서 노선을 눌러도 됩니다).</p>${sisTable(F,'rt',15,['pax','lf','rev'])}</div>`;sisTblWire(v);return;}
-  const rk=F.rts[0],S=SIS.d.S.filter(x=>x.rk===rk);if(sisChF(F))F=Object.assign({},F,{sale:'',grp:'',pos:''});   // 편별은 판매 조건 없이(편 줄에는 판매채널이 없음)
-  v.innerHTML=`${sisKpis(F)}<div class="scard"><h4>${esc(rk)} — ${esc(S[0]?S[0].reg:'')} · 거리 ${Math.round(S[0]?S[0].km:0).toLocaleString()}km · ${S[0]&&S[0].seats===347?'A330(347석)':'B737(189석)'}</h4><div class="sisg2"><div><h5>월별 탑승객</h5><div id="sisC1" class="schart"></div></div><div><h5>월별 탑승률</h5><div id="sisC2" class="schart"></div></div></div></div>
-  <div class="scard"><h4>편별 실적</h4>${sisTable(F,'fl',0,['ops','seat','pax','lf','rev','ar','rpf'])}</div>`;sisMonthly(F,'pax',$('sisC1'));sisMonthly(F,'lf',$('sisC2'));}
+  const rk=F.rts[0],S=SIS.d.S.filter(x=>x.rk===rk),cf=sisChF(F);   /* W541-05 판매 조건 · 여행사를 고른 채로 편마다(배분표) — 공급(좌석 · 탑승률)은 판매 조건으로 나누지 않음 */
+  v.innerHTML=`${sisKpis(F)}<div class="scard"><h4>${esc(rk)} — ${esc(S[0]?S[0].reg:'')} · 거리 ${Math.round(S[0]?S[0].km:0).toLocaleString()}km · ${S[0]&&S[0].seats===347?'A330(347석)':'B737(189석)'}</h4><div class="sisg2"><div><h5>월별 탑승객</h5><div id="sisC1" class="schart"></div></div><div><h5>${cf?'월별 여객매출':'월별 탑승률'}</h5><div id="sisC2" class="schart"></div></div></div></div>
+  <div class="scard"><h4>편별 실적${cf?' <small>(고른 판매 조건 · 여행사 몫 — 탑승률 · 좌석은 편 전체 기준이라 뺌)</small>':''}</h4>${sisTable(F,'fl',0,['ops','seat','pax','lf','rev','ar','rpf'])}</div>`;sisMonthly(F,'pax',$('sisC1'));sisMonthly(F,cf?'rev':'lf',$('sisC2'));}
 /* 타사 비교 — 시장 분석 자료(2013 ~ 최근, 공항 통계)의 같은 노선 항공사별 탑승률 · 점유율 */
 function sisMk(){const F=SIS.f,v=$('sisV');const rk=F.rts.length===1?F.rts[0]:'';
   if(!rk){v.innerHTML=`<div class="scard"><p class="msg">위 「노선」에서 노선을 하나 고르면, 같은 노선을 다니는 다른 항공사의 탑승률 · 탑승객 점유율과 비교합니다(자료: 시장 분석 — 2013년부터 공항 통계).</p>${sisTable(F,'rt',15,['pax','lf','rev'])}</div>`;sisTblWire(v);return;}
@@ -233,10 +247,9 @@ function sisMk(){const F=SIS.f,v=$('sisV');const rk=F.rts.length===1?F.rts[0]:''
 const SISREPD=[['rt','노선'],['seg','소노선'],['reg','지역'],['haul','거리'],['fl','편명'],['ch','판매채널'],['grp','채널 그룹'],['sale','직판/간판'],['pos','판매지역'],['y','연도'],['q','분기'],['m','월'],['mo','월(연도 합산)']];
 function sisRepDef(){return SIS.rep||(SIS.rep={r:'rt',c:'y',k:'pax',ch:'bar',ttl:''});}
 /* W540-15: 편명 × 판매 조건 — 판매 줄(채널)을 같은 달 · 같은 소노선의 편에 탑승객 비율로 나눠 교차 집계(원자료와 같은 방식) */
-function sisFlX(F,R){const D=SIS.d,o={},ok=D.S.map(x=>sisSegOk(x,F)),FL={},ag=sisAgOn(F)?+F.ag:-1,fr=SISBY[R.r][1],fc=R.c?SISBY[R.c][1]:null,lb=j=>D.S[D.F.s[j]].k+' '+D.F.fn[j];
-  for(let i=D.FI[F.from];i<D.FI[F.to+1];i++){const s=D.F.s[i];if(!ok[s])continue;const k=s+'|'+D.F.m[i];(FL[k]=FL[k]||[]).push(i);}
-  for(let i=D.CI[F.from];i<D.CI[F.to+1];i++){const s=D.C.s[i];if(!ok[s]||!sisChOk(D.C.c[i],F))continue;const w0=ag<0?1:(sisAgW(D.C.c[i],s,sisYr(D.C.m[i]))[ag]||0);if(!w0)continue;const L=FL[s+'|'+D.C.m[i]];if(!L)continue;const tt=L.reduce((a,j)=>a+D.F.pax[j],0)||1;
-    for(const j of L){const w=w0*D.F.pax[j]/tt;if(!w)continue;const r=R.r==='fl'?lb(j):fr('c',i,D),c=R.c==='fl'?lb(j):fc?fc('c',i,D):'계';if(r==null||c==null)continue;const x=o[r+'\u0001'+c]||(o[r+'\u0001'+c]=SISACC());x.pax+=D.C.pax[i]*w;x.fare+=D.C.fare[i]*w;x.yq+=D.C.yq[i]*w;x.rpk+=D.C.pax[i]*w*D.S[s].km;}}
+function sisFlX(F,R){const D=SIS.d,o={},ok=D.S.map(x=>sisSegOk(x,F)),ag=sisAgOn(F)?+F.ag:-1,fr=SISBY[R.r][1],fc=R.c?SISBY[R.c][1]:null,lb=j=>D.S[D.F.s[j]].k+' '+D.F.fn[j];   /* W541-04 배분표로 */
+  for(let i=D.CI[F.from];i<D.CI[F.to+1];i++){const s=D.C.s[i];if(!ok[s]||!sisChOk(D.C.c[i],F))continue;const km=D.S[s].km;
+    for(const e of sisCell(i)){if(ag>=0&&e[1]!==ag)continue;const j=e[0],r=R.r==='fl'?lb(j):fr('c',i,D),c=R.c==='fl'?lb(j):fc?fc('c',i,D):'계';if(r==null||c==null)continue;const x=o[r+'\u0001'+c]||(o[r+'\u0001'+c]=SISACC());x.pax+=e[2];x.fare+=e[3];x.yq+=e[4];x.rpk+=e[2]*km;}}
   return o;}
 function sisPivot(F,R){const D=SIS.d,fr=SISBY[R.r][1],fc=R.c?SISBY[R.c][1]:null,ch=sisChDim(R.r)||(R.c&&sisChDim(R.c));if(ch&&['lf','rpf','rask','ops','seat'].includes(R.k))return {err:'판매채널 · 판매지역으로 나누면 탑승률 · 편수 · 공급석은 계산하지 않습니다(판매 줄에는 공급이 없음). 탑승객 · 매출 · 평균 운임을 골라 주세요.'};
   const flX=(R.r==='fl'||R.c==='fl')&&(ch||sisChF(F));if(flX&&['lf','rpf','rask','ops','seat'].includes(R.k))return {err:'편명을 판매 조건(직판 · 간판 · 채널 · 지역 · 여행사)과 함께 보면 탑승률 · 편수 · 공급석은 계산하지 않습니다(판매 줄에는 공급이 없음). 탑승객 · 매출 · 평균 운임을 골라 주세요.'};
@@ -276,15 +289,11 @@ function sisRepPrint(){const o=$('sisRepOut');if(!o)return;const w=window.open('
 /* W540-14 큰 나머지 배분: 정수 합계 tot을 가중치 W 비율로 나누되 합이 정확히 tot */
 function sisSplit(tot,W){tot=Math.round(tot);const S=W.reduce((a,x)=>a+(x>0?x:0),0),o=W.map(()=>0);if(!(S>0)||!tot)return o;let used=0;const fr=W.map((x,i)=>{const v=(x>0?x:0)/S*tot,f=Math.floor(v);o[i]=f;used+=f;return [v-f,i];});fr.sort((a,b)=>b[0]-a[0]||a[1]-b[1]);for(let r=tot-used,q=0;r>0&&q<fr.length;r--,q++)o[fr[q][1]]++;return o;}
 const SISRAWH=['소노선','운항년도','운항월','운항편','직판/간판','지역채널','판매채널그룹','판매채널','여행사','대리점번호','판매지역그룹','판매지역','판매국가','지점','운항편수','공급석','총매출','여객매출','여객매출(Fare)','여객매출(YQ)','탑승객','편당매출','편당매출(Fare)','편당매출(YQ)','A/R','A/R (Fare)','A/R (YQ)'];
-function sisRawRows(F,lim){const D=SIS.d,out=[],ok=D.S.map(x=>sisSegOk(x,F)),FL={};
-  for(let i=D.FI[F.from];i<D.FI[F.to+1];i++){const s=D.F.s[i];if(!ok[s])continue;const k=s+'|'+D.F.m[i];(FL[k]=FL[k]||[]).push(i);}
-  const tot={};for(const k in FL)tot[k]=FL[k].reduce((a,i)=>a+D.F.pax[i],0)||1;
-  for(let i=D.CI[F.from];i<D.CI[F.to+1]&&out.length<lim;i++){const s=D.C.s[i],m=D.C.m[i],ci=D.C.c[i];if(!ok[s]||!sisChOk(ci,F))continue;const k=s+'|'+m,L=FL[k];if(!L)continue;const x=D.S[s],c=SIS_CH[ci],fo=ci>=13;
+function sisRawRows(F,lim){const D=SIS.d,out=[],ok=D.S.map(x=>sisSegOk(x,F)),ag0=sisAgOn(F)?+F.ag:-1;
+  for(let i=D.CI[F.from];i<D.CI[F.to+1]&&out.length<lim;i++){const s=D.C.s[i],m=D.C.m[i],ci=D.C.c[i];if(!ok[s]||!sisChOk(ci,F))continue;const x=D.S[s],c=SIS_CH[ci],fo=ci>=13;
     const reg=fo?x.reg:'한국',cty=fo?x.ctyN:'한국',br=fo?(sisGeo(x.fe).nm||x.ctyN)+'지점':c[3].startsWith('Meta')||['IBE','모바일(앱)','모바일(웹)'].includes(c[3])?'직판파트':c[3]==='콜센터'?'고객센터':(SIS_BR[x.o]||SIS_BR[x.d]||'서울')+(c[3]==='공항'?'공항':'지점');
-    const AW=c[0]==='간판'?Object.entries(sisAgW(ci,s,sisYr(m))):[[null,1]];   // 3.100.0 간판은 여행사로 나눔
-    const JA=[];for(const j of L)for(const [ag,w] of AW)JA.push([j,ag,D.F.pax[j]/tot[k]*w]);const SW=JA.map(z=>z[2]),SP=sisSplit(D.C.pax[i],SW),SF=sisSplit(D.C.fare[i],SW),SY=sisSplit(D.C.yq[i],SW);   /* W540-14 원자료도 나머지 보존(합계 = 판매채널) */
-    for(let q=0;q<JA.length;q++){const [j,ag]=JA[q];if(sisAgOn(F)&&String(ag)!==String(F.ag))continue;const p=SP[q],fa=SF[q],yq=SY[q],ops=D.F.ops[j];if(p<=0&&!fa&&!yq)continue;
-      out.push([x.k,sisYr(m),pad(sisMo(m)),D.F.fn[j],c[0],c[1],c[2],c[3],ag==null?'':SIS_AG[ag][0],ag==null?'':sisAgNo(+ag),fo?'해외':'한국',reg,cty,br,ops,D.F.seat[j],fa+yq,fa+yq,fa,yq,p,Math.round((fa+yq)/ops),Math.round(fa/ops),Math.round(yq/ops),p?Math.round((fa+yq)/p):0,p?Math.round(fa/p):0,p?Math.round(yq/p):0]);if(out.length>=lim)return out;}}
+    for(const e of sisCell(i)){const [j,ag,p,fa,yq]=e;if(ag0>=0&&ag!==ag0)continue;const ops=D.F.ops[j];   /* W541-04 화면과 같은 배분표 */
+      out.push([x.k,sisYr(m),pad(sisMo(m)),D.F.fn[j],c[0],c[1],c[2],c[3],ag<0?'':SIS_AG[ag][0],ag<0?'':sisAgNo(ag),fo?'해외':'한국',reg,cty,br,ops,D.F.seat[j],fa+yq,fa+yq,fa,yq,p,Math.round((fa+yq)/ops),Math.round(fa/ops),Math.round(yq/ops),p?Math.round((fa+yq)/p):0,p?Math.round(fa/p):0,p?Math.round(yq/p):0]);if(out.length>=lim)return out;}}
   return out;}
 function sisRaw(){const F=SIS.f,v=$('sisV'),R=sisRawRows(F,SIS.rawN);
   v.innerHTML=`<div class="scard"><h4>원자료 — 영업정보시스템 추출 형식 <small>${sisPerTxt(F)} · ${R.length>=SIS.rawN?`앞 ${SIS.rawN.toLocaleString()}줄`:R.length.toLocaleString()+'줄'}</small></h4>
@@ -309,4 +318,4 @@ document.addEventListener('change',e=>{if(e.target.id==='sisFrom'||e.target.id==
 document.addEventListener('keydown',e=>{if(e.target.id==='sisQ'&&e.key==='Enter'){const q=SIS.q.trim().toUpperCase(),D=SIS.d;if(!D||!q)return;const c=D.RTS.find(r=>r.includes(q)&&!SIS.f.rts.includes(r));if(c){SIS.f.rts.push(c);SIS.q='';sisRender();}}});
 
 /* 시험용 손잡이 */
-try{window.__sis={SIS,sisBuild,sisF0,sisAgg,sisPivot,sisRawRows,sisTable,sisCmp,sisSplit,SISBY,SIS_CH};}catch(e){}
+try{window.__sis={SIS,sisBuild,sisF0,sisAgg,sisPivot,sisRawRows,sisTable,sisCmp,sisSplit,SISBY,SIS_CH,sisAgAgg,sisAgCmp,sisCell,SIS_AG};}catch(e){}

@@ -35,6 +35,8 @@ async def main():
           PRM.px={rows:[{d:td,p:'/'+L,src:'very-long-source-'+L,med:'medium-'+L,camp:'code_'+L,pv:5,ses:3,cv:1,amt:1000}],demo:0,on:1};const box=document.createElement('div');box.className='prmw';box.style.width='374px';box.innerHTML=prmPxHtml();document.body.appendChild(box);
           const mx=Math.max(...[...box.querySelectorAll('table')].map(t=>t.getBoundingClientRect().width));return {mx,doc:document.documentElement.scrollWidth};}""")
         chk(w['mx']<=380,'W540-48 휴대폰 방문 분석: 긴 캠페인 코드 · 유입 경로도 표가 화면 폭 안',w)
+        g=await A.evaluate("""()=>{const {PRM,prmWebHtml,prmTd,prmAdd}=window.__prm,td=prmTd();PRM.pxr=7;PRM.exp=[{id:'e1',bud:'b',camp:'c1',d:prmAdd(td,-17),amt:70000}];PRM.px={rows:[{d:td,p:'/',src:'naver',med:'cpc',camp:'fall',pv:5,ses:3,cv:1,amt:70000}],demo:0,on:1};const h0=prmWebHtml({id:'c1',code:'fall'});PRM.exp.push({id:'e2',bud:'b',camp:'c1',d:prmAdd(td,-2),amt:35000});const h1=prmWebHtml({id:'c1',code:'fall'});return {h0,h1};}""")
+        chk('집행 없음' in g['h0'] and '광고비 대비' in g['h0'] and '배' not in g['h0'].split('광고비 대비')[1][:12] and '2.0배' in g['h1'],'W541-08 캠페인 상세 광고비 대비: 기간 밖 집행은 빼고(없으면 계산 안 함) · 기간 안 3.5만 → 2.0배',g)
         chk(not E,'페이지 오류 없음',E)
         await b.close()
     print('\n== shot213: '+('모두 통과' if not bad else 'FAIL '+str(len(bad))),bad)
