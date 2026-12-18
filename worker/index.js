@@ -1,6 +1,7 @@
 // SkyDesk Commercial — Cloudflare Worker
 // 1) public/ 정적 사이트 제공  2) 15분마다(cron) GitHub의 「실시간 운항 수집」을 실행시킴  3) 한국 시각 07:00 · 12:00 · 18:00에 「업계 동향 수집」을 실행시킴
 // GitHub 자체 예약 실행이 늦거나 빠지는 문제를 피하기 위한 정확한 시계 역할입니다.
+// 4) /kick-news: 홍보 · 마케팅 책임자의 「지금 수집」 단추(SkyDesk 사이트에서만, 10분에 한 번)
 // 필요한 비밀값: GH_TOKEN (GitHub 세분화 토큰, skydesk 저장소 Actions 읽기·쓰기)  © ac-note.com
 const REPO = 'OCW-1027/skydesk', WF = 'live.yml', NEWS = 'news.yml', NEWS_AT = ['22:00', '03:00', '09:00'];   // NEWS_AT = UTC(= 한국 07:00 · 12:00 · 18:00)
 
@@ -33,6 +34,25 @@ export default {
       return Response.json({ token: !!env.GH_TOKEN, cron: '*/15 * * * *', repo: REPO, news: NEWS_AT },
         { headers: { 'Cache-Control': 'no-store' } });
     }
+    if (u.pathname === '/kick-news') return kickNews(req, env);
     return env.ASSETS.fetch(req);
   }
 };
+
+/* 3.101.2 업계 동향 「지금 수집」(홍보 · 마케팅 책임자 단추): SkyDesk 사이트에서 온 요청만, 최근 10분 안에 돌았거나 도는 중이면 다시 돌리지 않음. 토큰은 밖으로 나가지 않음 */
+const KICK_ORIGINS = ['https://skydesk-commercial.pages.dev'];
+async function kickNews(req, env) {
+  const o = req.headers.get('Origin') || '', okO = KICK_ORIGINS.includes(o) || /^https:\/\/[a-z0-9-]+\.skydesk-commercial\.pages\.dev$/.test(o) || /^http:\/\/localhost(:\d+)?$/.test(o);
+  const H = { 'Access-Control-Allow-Origin': okO ? o : 'null', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Cache-Control': 'no-store', Vary: 'Origin' };
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: H });
+  if (req.method !== 'POST') return Response.json({ ok: false, msg: 'POST만 됩니다' }, { status: 405, headers: H });
+  if (!okO) return Response.json({ ok: false, msg: '허용되지 않은 곳에서 온 요청입니다' }, { status: 403, headers: H });
+  if (!env.GH_TOKEN) return Response.json({ ok: false, msg: '수집 실행 설정(GH_TOKEN)이 없습니다' }, { status: 503, headers: H });
+  try {
+    const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${NEWS}/runs?per_page=1`, { headers: { Authorization: 'Bearer ' + env.GH_TOKEN, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'skydesk-cron' } });
+    const j = r.ok ? await r.json() : {}, x = (j.workflow_runs || [])[0];
+    if (x && (x.status !== 'completed' || Date.now() - Date.parse(x.created_at) < 10 * 60e3)) return Response.json({ ok: true, busy: 1, at: x.created_at, st: x.status }, { headers: H });
+  } catch (e) { /* 확인이 안 되면 그냥 실행 요청 */ }
+  const k = await kick(env, NEWS);
+  return Response.json({ ok: k.ok, started: k.ok ? 1 : 0, msg: k.ok ? '' : '수집을 시작하지 못했습니다(' + (k.status || '') + ')' }, { status: k.ok ? 200 : 502, headers: H });
+}

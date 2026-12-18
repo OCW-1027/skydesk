@@ -29,13 +29,16 @@ async def main():
             for w,h,dv in ((1440,900,'PC'),(390,844,'폰')):
                 cx=await b.new_context(viewport={'width':w,'height':h});await cx.add_init_script('window.__SD_NOLOGIN__=true')
                 await cx.add_cookies([{'name':'gs','value':ck.split('=',1)[1],'domain':'localhost','path':'/api/g','httpOnly':True,'secure':True}])
-                A=await cx.new_page();A.on('pageerror',lambda e:E.append(str(e)));await A.route(re.compile(r'https://.*'),lambda r:r.abort());await A.route(re.compile(r'https://raw\.githubusercontent\.com/OCW-1027/skydesk/news-data/.*'),fx);await A.goto(U)
+                A=await cx.new_page();A.on('pageerror',lambda e:E.append(str(e)));await A.route(re.compile(r'https://.*'),lambda r:r.abort());KK=[];await A.route('https://skydesk.kumamongmong.workers.dev/kick-news',lambda r:(KK.append(r.request.method),r.fulfill(status=200,content_type='application/json',headers={'Access-Control-Allow-Origin':'*'},body='{"ok":true,"started":1}'))[1]);await A.route(re.compile(r'https://raw\.githubusercontent\.com/OCW-1027/skydesk/news-data/.*'),fx);await A.goto(U)
                 await A.wait_for_function("window.__g&&window.__g.GS.on&&window.__aclK",timeout=180000)
                 await A.evaluate("go('prm')");await A.wait_for_selector('.prmsum',timeout=30000);await A.click('[data-pm=tab][data-v=news]');await A.wait_for_selector('[data-pm=nyr]',timeout=20000)
                 await A.click('[data-pm=nyr]');await A.wait_for_selector('[data-pm=nday]',timeout=20000)
+                if dv=='PC':
+                    await A.click('[data-pm=nkick]');await A.wait_for_function("document.querySelector('[data-pm=nkick]').disabled&&document.querySelector('[data-pm=nkick]').textContent.includes('수집 중')",timeout=10000);t=await A.inner_text('[data-pm=nkick]')
+                    chk(KK==['POST'] and '수집 중' in t,'「지금 수집」(메이커 · 마케팅 책임자): 수집 요청 → 단추 잠금',[KK,t])
                 t=await A.inner_text('#prmBody');n=await A.evaluate("document.querySelectorAll('[data-pm=nday]').length")
                 chk('2026년 12월' in t and n>=2 and '영구 보관' in t,f'{dv}: 연도 → 월(자동) → 일자 칩',[n,t[:200]])
-                await A.click('[data-pm=nday]:nth-of-type(2)');d=await A.evaluate("document.querySelectorAll('.prmday').length");chk(d==1,f'{dv}: 일자를 고르면 그날 기사만',d)
+                await A.click('[data-pm=nday]:nth-of-type(2)');await A.wait_for_function("document.querySelector('[data-pm=nday]:nth-of-type(2)').getAttribute('aria-pressed')==='true'",timeout=10000);d=await A.evaluate("document.querySelectorAll('.prmday').length");chk(d==1,f'{dv}: 일자를 고르면 그날 기사만',d)
                 await A.click('[data-pm=nym][data-v=""]');t=await A.inner_text('#prmBody');chk('최근 60일' in t,f'{dv}: 최근 60일로 돌아가기')
                 if dv=='폰':
                     m=await A.evaluate("document.documentElement.scrollWidth");chk(m<=w+1,'폰: 가로 넘침 없음',m)

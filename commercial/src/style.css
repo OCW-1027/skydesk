@@ -3279,7 +3279,7 @@ button:not(:disabled),[role=button],[role=tab],[role=link],a[href],summary,selec
 @media(max-width:760px){#teamBtn.off{display:none}}
 
 /* 3.101.0 업계 동향 보관함(연도 · 월 · 일자) */
-.prmnnav .prmbar{display:flex!important;flex-wrap:wrap;justify-content:flex-start!important;align-items:center;gap:6px;grid-template-columns:none!important;margin:0 0 8px}.prmnnav .prmbar>*{flex:0 0 auto;width:auto;margin:0}.prmnnav .lb{font-weight:600;color:#334155;margin-right:4px;white-space:nowrap}.prmnnav small{color:#64748b;margin-left:2px}
+.prmnnav .prmbar{display:flex!important;flex-wrap:wrap;justify-content:flex-start!important;align-items:center;gap:6px;grid-template-columns:none!important;margin:0 0 8px}.prmnnav .prmbar>*{flex:0 0 auto;width:auto;margin:0}.prmnnav .prmbar>p.msg{flex:1 1 220px;min-width:0;white-space:normal}.prmnnav .lb{font-weight:600;color:#334155;margin-right:4px;white-space:nowrap}.prmnnav small{color:#64748b;margin-left:2px}
 
 /* 3.101.1 휴대폰 지구본: 손가락 동작(끌기 · 두 손가락 확대)을 페이지가 아니라 지구본이 받음 → 공항 누르기 */
 #ntCv{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
