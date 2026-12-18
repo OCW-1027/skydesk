@@ -51,6 +51,9 @@ async def main():
         chk(len(tm)==1 and tm[0][1]==2 and tm[0][2]==200000 and ['東京都府中市',1,100000] in gp and ['広島県府中市',1,100000] in gp and ['東京都三宅村',1,100000] in gp and ['東京都八丈町',1,100000] in gp
             and sum(1 for n in names if n.startswith('(확인 필요') and '府中市' in n)==1 and sum(1 for n in names if n.startswith('(시구정촌을 찾지 못함') and '架空郡' in n)==1 and names[-1].startswith('('),
             'W543-02 ~ 04 給与支払報告書 총괄표: 玉村町 2명 합산 · 府中市(도 없음)와 架空郡은 직원별 확인 줄 · 三宅島 · 八丈島 인식',gp)
+        g3=await A.evaluate("""()=>{const {ncGroup}=window.__pay2,S=[{uid:'u1',nm:'田中',res:{nen:{gross:100000}}},{uid:'u2',nm:'田中',res:{nen:{gross:100000}}},{uid:'u3',nm:'佐藤',res:{nen:{gross:100000}}},{uid:'u4',nm:'佐藤',res:{nen:{gross:100000}}}],P=[{addr:''},{addr:''},{addr:'府中市1'},{addr:'府中市1'}];
+          const {G,GN,GK}=ncGroup(S,P);return GK.map(k=>[GN[k].nm,G[k].length]);}""")
+        chk(len(g3)==4 and all(n==1 for _,n in g3) and any('受給者番号 1' in t for t,_ in g3) and any('受給者番号 2' in t for t,_ in g3),'W544-03 동명이인 · 같은 주소의 확인 필요 줄은 직원마다 1줄(受給者番号로 구별)',g3)
         chk(not E,'페이지 오류 없음',E)
         await b.close()
     print('\n== shot213: '+('모두 통과' if not bad else 'FAIL '+str(len(bad))),bad)

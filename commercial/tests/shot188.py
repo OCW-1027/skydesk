@@ -1,5 +1,5 @@
 # 3.75.0 年末調整 작업 화면: 새 작업(年末調整) → 계산 → 사람 창(계산표 · 申告 입력 · 저장 후 다시 계산) (PC · 휴대폰)
-import asyncio,json,os,re,subprocess,time,urllib.request
+import asyncio,json,os,re,subprocess,time,urllib.request,urllib.parse
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8889;U=f'http://localhost:{PORT}/'
 H={'X-G':'1','Origin':f'http://localhost:{PORT}','Content-Type':'application/json'}
@@ -38,7 +38,8 @@ async def main():
                 chk(cr.get('ok') and gr.get('ok') and (cr.get('n') or 0)>0,f'{dv}: 年末調整 계산 응답 · 작업 다시 불러오기 응답 성공(계산 {cr.get("n")}명)',[cr.get('ok'),gr.get('ok'),cr.get('n')])
                 await A.wait_for_function("document.querySelector('#pyMain .pytbl')&&document.querySelector('#pyMain .pytbl')!==window.__py188&&document.querySelectorAll('.pytbl [data-py=slip]').length>0",timeout=20000)
                 n=await A.evaluate("document.querySelectorAll('.pytbl [data-py=slip]').length")
-                chk(n==(gr.get('slips') and len(gr['slips']) or n),f'{dv}: 화면 명세 줄 수 = 다시 불러온 작업의 명세 수',[n,len(gr.get('slips') or [])])
+                sl=gr.get('slips');rid=((gr.get('run') or {}).get('id'));pid=re.search(r'/pay/runs/([^/?]+)/calc',(await rc.value).url).group(1)
+                chk(isinstance(sl,list) and len(sl)>0 and n==len(sl) and str(rid)==urllib.parse.unquote(pid),f'{dv}: 화면 명세 줄 수 = 다시 불러온 작업의 명세 수(배열 · 같은 작업 번호)',[n,type(sl).__name__,len(sl) if isinstance(sl,list) else None,rid,pid])   # W544-04
                 chk('年末調整' in ttl and n>0,f'{dv}: 年末調整 작업 만들기 · 계산 → 일본 직원 명세',[ttl,n])
                 await A.click('.pytbl [data-py=slip] >> nth=0');await A.wait_for_selector('.pynen',timeout=10000)
                 t0=await A.evaluate("document.querySelector('.pynen').textContent")
