@@ -198,6 +198,13 @@ async def main():
             await A.evaluate("()=>{const a=dnum('2027-01-11')*1440,l=genLegs(a,a+1440).filter(l=>l.from==='KWJ'&&!l.cnl)[0];DB.inst[l.id].dt=26;grpTouch();window.__bcEditT=Date.now()-31000;}");await poWait(A,PO,2);n3=len(PO)
             await A.evaluate("window.__bcEditT=Date.now()-31000");await A.wait_for_timeout(7000);n4=len(PO)
             st,al5,_=call('GET','crew/alerts',None,cka);chk(n3==2 and n4==2 and any('+26' in json.dumps(x['info']) or (x['info'].get('dep',0)-x['info'].get('dep0',0))==26*60000 for x in al5['rows']),'W482-04 25분 → 26분(한 글자)도 감지해 다시 비교 · 같은 자료로는 다시 안 함',[n3,n4,[x['info'] for x in al5['rows'] if x['kind']=='time'][:2]])
+            # W548-05: 달별 확정 기록을 하나라도 못 읽으면 비교 결과를 저장하지 않음(그 달 알림이 「바차트에서 되돌림」으로 닫히지 않게) · 안내
+            nb=len([x for x in al5['rows']]);po0=len(PO);RX=re.compile(r'.*crew/month\?ym=2027-01.*')
+            async def r503(route):await route.fulfill(status=503,content_type='application/json',body='{"ok":false,"err":"일시 장애"}')
+            await A.route(RX,r503);await A.evaluate("__CW.view='al';__cwLoad()");await idle(A);await A.click('[data-cw="alscan"]');await cfm(A);await A.wait_for_timeout(4000)
+            nt5=await A.evaluate("(document.getElementById('toastBox')||{}).innerText||''");st,ala,_=call('GET','crew/alerts',None,cka);await A.unroute(RX)
+            chk(len(PO)==po0 and len(ala['rows'])==nb and nb>0 and '저장하지 않았습니다' in nt5,'W548-05 1월 확정 기록 조회 실패(503) → 알림 저장 안 함 · 열린 알림 그대로 · 다시 맞춰 보기 안내',[len(PO)-po0,nb,len(ala['rows']),nt5[-160:]])
+            await A.click('[data-cw="alscan"]');await cfm(A);await A.wait_for_timeout(4000);st,alc,_=call('GET','crew/alerts',None,cka);chk(len(alc['rows'])==nb,'W548-05 조회가 돌아온 뒤 다시 맞춰 보면 같은 알림',[nb,len(alc['rows'])])
             st,mo,_=call('GET','crew/month?ym=2027-01',None,cka);chk('KWJ' in mo.get('scope',[]),'W482-02 등록을 마친 달 · 기지 기록(1월 · 광주)',mo.get('scope'))
             # W482-03: 추가편 페어링은 만들었는데 배정이 한도로 실패 → 다시 맞춰 봐도 알림 유지
             await A.evaluate("""()=>{DB.pats.push({id:'PX3',sn:'*',fn:'TW9903',fr:'KWJ',to:'CJU',dep:600,arr:655,dow:'1234567',ty:'NB',ef:'2027-01-14',et:'2027-01-14',src:'P',kind:'C'},{id:'PX4',sn:'*',fn:'TW9904',fr:'CJU',to:'KWJ',dep:735,arr:790,dow:'1234567',ty:'NB',ef:'2027-01-14',et:'2027-01-14',src:'P',kind:'C'});grpTouch();}""")

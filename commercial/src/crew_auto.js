@@ -287,7 +287,7 @@ const CREWA = (() => {
         if (sbyHit) for (const h of sbyHit) { p.duties.splice(p.duties.indexOf(h), 1); p.sby = Math.max(0, p.sby - 1); }
         for (const d of rd) S.addDuty(p, d, R); p.rk[R.rk] = (p.rk[R.rk] || 0) + 1; p.early += early; p.night += night; p.wkend += wk; if (isSby) p.sby++; p.bad = null;
         taken.add(p.uid); S.out.asg.push(Object.assign({ rot: R.code, pos, uid: p.uid, sby: sbyHit ? sbyHit[0].id || '' : '', sbys: sbys || undefined }, ex && ex.length ? { ex } : {}, R._sub ? { sub: R._sub, didx: R._didx } : {})); need--; filled++; }
-      if (need > 0) S.out.open.push(Object.assign({ rot: R.code, pos, n: need, ln: R._sub ? need * R.duties.length : R.duties.reduce((s, d) => s + Math.max(0, ((d.need || R.need)[pos] || 0) - ((R.need[pos] || 0) - need)), 0), s: R.s, base: R.base, fleet: R.fleet, why, sby: isSby ? 1 : 0 }, R._sub ? { sub: R._sub, didx: R._didx } : {}));   /* W542-03: 대기(hsb) 여부는 번호가 아니라 근무 종류로 */
+      if (need > 0) S.out.open.push(Object.assign({ rot: R.code, pos, n: need, ln: R._sub ? need * R.duties.length : R.duties.reduce((s, d) => s + Math.max(0, ((d.need || R.need)[pos] || 0) - ((R.need[pos] || 0) - need)), 0), s: R.s, base: R.base, fleet: R.fleet, why, sby: isSby ? 1 : 0, asb: R.asb ? 1 : 0 }, R._sub ? { sub: R._sub, didx: R._didx } : {}));   /* W542-03: 대기(hsb) 여부는 번호가 아니라 근무 종류로 */
     }
     return filled;
   }
@@ -323,12 +323,15 @@ const CREWA = (() => {
       if (!s) { out.push({ kind: 'add', k: l.k, fn: l.fn, from: l.from, to: l.to, dep: l.dep, arr: l.arr, ty, irr: l.kind && l.kind !== 'S' ? 1 : 0 }); continue; }
       if (Math.abs(l.dep - s.dep) > tol || Math.abs(l.arr - s.arr) > tol) out.push({ kind: 'time', k: l.k, fn: l.fn, from: l.from, to: l.to, dep: l.dep, arr: l.arr, dep0: s.dep, arr0: s.arr, pair: s.pair, code: s.code, n: s.n || 0 });
       if (s.acType && ty && ty !== s.acType) out.push({ kind: 'type', fleet: (fleetOf[ty] || ty) !== (fleetOf[s.acType] || s.acType) ? 1 : 0, k: l.k, fn: l.fn, from: l.from, to: l.to, dep: l.dep, ty, ty0: s.acType, pair: s.pair, code: s.code, n: s.n || 0 }); }
-    /* W546-07 · W547-03: 객실 동반은 페어링 단위 — 지금 바차트에서 그 페어링의 구간 중 객실이 타야 하는 구간(일반 편 · 「객실승무원도 편성」 페리)이 있는지 ↔ 저장된 페어링 정원에 사무장 · 객실이 있는지(pcab). 페리 구간이 낀 페어링만. 담당자가 정원을 고쳐 처리하면 그 정원이 다음 비교 기준 */
-    { const G = new Map(); for (const s of srv) if (s.pair && s.pcab != null) { const g = G.get(s.pair) || G.set(s.pair, { s, L: [] }).get(s.pair); g.L.push(s); }
-      for (const { s, L } of G.values()) { const ls = L.map(x => C.get(x.k)).filter(l => l && !l.cnl); if (!ls.length || s.dep < from || s.dep >= to) continue; if (!L.some(x => x.fer) && !ls.some(l => l.kind === 'F')) continue;
-        const cab = ls.some(l => l.kind !== 'F' || l.fcc) ? 1 : 0, l = ls[0]; if (cab !== (s.pcab ? 1 : 0)) out.push({ kind: 'cab', k: l.k, fn: l.fn, from: l.from, to: l.to, dep: l.dep, arr: l.arr, cab, pair: s.pair, code: s.code, n: s.n || 0 }); } }
+    /* W546-07 · W547-03 · W548-02: 객실 동반은 로테이션 단위 — 지금 바차트에서 그 로테이션의 구간 중 객실이 타야 하는 구간(일반 편 · 「객실승무원도 편성」 페리)이 있는지 ↔ 저장된 페어링 정원에 사무장 · 객실이 있는지(pcab).
+       자동 편성은 로테이션 공통 정원(페리 뒤 일반 편으로 돌아오면 객실도 함께 이동)이므로 근무 하나만 따로 보지 않음. 페리 구간이 낀 로테이션만. 담당자가 정원을 고쳐 처리하면 그 정원이 다음 비교 기준
+       W548-01 · 03: 알림 시각(at)은 비교 기간 안에 남아 있는 첫 구간 — 기간 안 구간이 없으면 비교하지 않음(기간 밖 시각으로 알림을 만들지 않음). 알림 번호는 로테이션(gk — 날이 지나 앞 구간이 비교 창에서 빠져도 같은 번호), 표시는 지금 남은 첫 구간 */
+    { const G = new Map(); for (const s of srv) if (s.pair) { const key = s.rot ? 'r:' + (s.base || '') + '|' + s.rot : 'p:' + s.pair, g = G.get(key) || G.set(key, { L: [], P: new Map() }).get(key); g.L.push(s); if (s.pcab != null && !g.P.has(s.pair)) g.P.set(s.pair, s); }
+      for (const [gk, { L, P }] of G) { if (!P.size) continue; const ls = L.map(x => C.get(x.k)).filter(l => l && !l.cnl).sort((a, b) => a.dep - b.dep), at = ls.find(l => l.dep >= from && l.dep < to); if (!at) continue; if (!L.some(x => x.fer) && !ls.some(l => l.kind === 'F')) continue;
+        const cab = ls.some(l => l.kind !== 'F' || l.fcc) ? 1 : 0, bad = [...P.values()].filter(s => (s.pcab ? 1 : 0) !== cab); if (!bad.length) continue;
+        const l = ls[0], s = bad[0]; out.push({ kind: 'cab', k: l.k, fn: l.fn, from: l.from, to: l.to, dep: l.dep, arr: l.arr, at: at.dep, gk, cab, pair: s.pair, code: s.code, n: s.n || 0, np: bad.length }); } }
     for (const s of srv) { if (s.dh || s.dep < from || s.dep >= to) continue; const l = C.get(s.k); if (!l || l.cnl) out.push({ kind: 'cnl', k: s.k, fn: s.fl || (s.k || '').split('|')[0], from: s.from, to: s.to, dep: s.dep, arr: s.arr, pair: s.pair, code: s.code, n: s.n || 0, gone: l ? 0 : 1 }); }
-    return out.sort((a, b) => a.dep - b.dep || (a.k < b.k ? -1 : 1));
+    return out.sort((a, b) => (a.at != null ? a.at : a.dep) - (b.at != null ? b.at : b.dep) || (a.k < b.k ? -1 : 1));
   }
   return { DEF, config, pairGen, standbyGen, sizing, roster, rosterInit, rosterPlan, rosterOne, rosterRelax, rosterStats, diffLegs };
 })();

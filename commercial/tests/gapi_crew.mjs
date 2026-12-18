@@ -271,5 +271,10 @@ ck(n1(`SELECT COUNT(*) n FROM wk_duties WHERE src='crew' AND ref<>'' AND ym IS N
   const id2 = await mkPair(Object.assign(flt('P-FER2', 31, 7, 12), { legs: [{ fl: 'TW903', dep: at(31, 8), arr: at(31, 11), from: 'ICN', to: 'NRT', fer: 1, fp: 'sub', fcc: 1 }], need: { CAP: 1, FO: 1, PUR: 1, CC: 2 } })), g2 = JSON.parse(pair(id2).legs);
   const [sa] = await call(CS, 'POST', 'crew/alerts', { from: at(30, 0), to: at(32, 0), items: [{ id: 'cab:TW903|x:1', kind: 'cab', k: 'TW903|x', d: at(31, 8), info: { fn: 'TW903', cab: 0, pair: id2 } }] }), [, al] = await call(CS, 'GET', 'crew/alerts');
   ck(g2[0].fcc === 1 && sa === 200 && (al.rows || []).some(x => x.kind === 'cab'), 'W546-07 페리 구간 객실 동반(fcc) 저장 · 객실 동반 변경 알림', [g2, sa]);
+  /* W548-03: 같은 알림 번호로 시각(d)만 옮겨 오면 새 변경으로 세지 않고 d만 바꿈 — 옮긴 뒤 바차트에서 되돌리면(목록에 없음) 닫힘 */
+  const IT = d => [{ id: 'cab:TW903|x:1', kind: 'cab', k: 'TW903|x', d, info: { fn: 'TW903', cab: 0, pair: id2 } }];
+  const [m1, j1] = await call(CS, 'POST', 'crew/alerts', { from: at(31, 9), to: at(33, 0), items: IT(at(31, 10)) }), row1 = sq.prepare(`SELECT st, d FROM cr_alerts WHERE id='cab:TW903|x:1'`).get();
+  const [m2, j2] = await call(CS, 'POST', 'crew/alerts', { from: at(31, 9), to: at(33, 0), items: [] }), row2 = sq.prepare(`SELECT st, how FROM cr_alerts WHERE id='cab:TW903|x:1'`).get();
+  ck(m1 === 200 && j1.added === 0 && row1.st === 'open' && row1.d === at(31, 10) && m2 === 200 && j2.closed === 1 && row2.st === 'done' && row2.how === '바차트에서 되돌림', 'W548-03 객실 동반 알림 시각만 옮김 → 새 변경 0건 · d 갱신, 그 뒤 되돌리면 닫힘', [j1, row1, j2, row2]);
   ck(g[0].fer === 1 && g[0].fp === 'mxi' && !g[0].pm && g[1].dh === 1 && g[1].pm === 'oal' && !g[1].fer && !g[2].pm && JSON.parse(pair(id).need).CC === undefined, '12/18 페리 구간(정비 입고) · 타사 편승 구간 저장, 모르는 이동 수단은 버림 · 객실 자리 없음', g); }
 console.log(`\n== gapi_crew: ${OKN} ok / ${BAD.length} FAIL`, BAD); process.exit(BAD.length ? 1 : 0);
