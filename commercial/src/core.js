@@ -93,7 +93,7 @@ function genLegs(a,b){
   for(const p of allPats()){const s=p.sn==='*'?[-1e9,1e9]:sr[p.sn];if(!s||!DB.stn[p.fr]||!DB.stn[p.to])continue;
     const lo=Math.max(d0,s[0],p.ef?dnum(p.ef):-1e9),hi=Math.min(d1,s[1],p.et?dnum(p.et):1e9),zf=stz(p.fr),zt=stz(p.to);
     for(let d=lo;d<=hi;d++){if(p.dow.indexOf(isoDow(d))<0)continue;
-      const sd=l2u(zf,d,p.dep);let sa=0;for(let k=-1;k<=2;k++){sa=l2u(zt,d+k,p.arr);if(sa>=sd+20)break;}
+      const sd=l2u(zf,d,p.dep),mn=p.kind==='F'?1:20;let sa=0;for(let k=-1;k<=2;k++){sa=l2u(zt,d+k,p.arr);if(sa>=sd+mn)break;}   /* W546-10: 페리 · 시험 비행은 1분 이상이면 같은 날 도착(정기 · 부정기는 20분 — 날짜 넘김 판단) */
       const date=dstr(d),key=p.fn+'|'+date+'|'+p.fr,st=DB.inst[key]||{},dt=st.dt||0;
       if(sa+dt<=a||sd+dt>=b)continue;
       out.push({id:key,fn:p.fn,from:p.fr,to:p.to,dep0:sd,arr0:sa,dep:sd+dt,arr:sa+dt,tail:st.t||null,tail0:st.t0||null,cnl:!!st.c,ty:p.ty,src:p.src,date,pid:p.id,memo:(DB.memo[key]||{}).m||'',kind:p.kind||'S',fp:p.fp||'',fcc:p.fcc?1:0,cn:p.cn||'',cs:p.cs,camt:p.camt,cst:p.cst||''});}}

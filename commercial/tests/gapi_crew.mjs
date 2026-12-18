@@ -267,5 +267,9 @@ ck(n1(`SELECT COUNT(*) n FROM wk_duties WHERE src='crew' AND ref<>'' AND ym IS N
 /* 12/18 페리 · 이동 구간: 페리 구간(fer · fp)과 이동 구간 수단(pm)이 저장되고, 객실 자리가 없으면 객실 규정 점검을 하지 않음 */
 { const L = [{ fl: 'TW901', dep: at(30, 8), arr: at(30, 11), from: 'ICN', to: 'XMN', fer: 1, fp: 'mxi' }, { fl: 'OZ999', dep: at(30, 13), arr: at(30, 16), from: 'XMN', to: 'ICN', dh: 1, pm: 'oal' }, { fl: 'BUS', dep: at(30, 17), arr: at(30, 18), from: 'ICN', to: 'GMP', dh: 1, pm: 'zz' }];
   const id = await mkPair(Object.assign(flt('P-FER', 30, 7, 19), { legs: L, need: { CAP: 1, FO: 1 } })), g = JSON.parse(pair(id).legs);
+  /* W546-07: 객실 동반(fcc) 저장 · 「객실 동반 변경」(cab) 알림 받음 */
+  const id2 = await mkPair(Object.assign(flt('P-FER2', 31, 7, 12), { legs: [{ fl: 'TW903', dep: at(31, 8), arr: at(31, 11), from: 'ICN', to: 'NRT', fer: 1, fp: 'sub', fcc: 1 }], need: { CAP: 1, FO: 1, PUR: 1, CC: 2 } })), g2 = JSON.parse(pair(id2).legs);
+  const [sa] = await call(CS, 'POST', 'crew/alerts', { from: at(30, 0), to: at(32, 0), items: [{ id: 'cab:TW903|x:1', kind: 'cab', k: 'TW903|x', d: at(31, 8), info: { fn: 'TW903', cab: 0, pair: id2 } }] }), [, al] = await call(CS, 'GET', 'crew/alerts');
+  ck(g2[0].fcc === 1 && sa === 200 && (al.rows || []).some(x => x.kind === 'cab'), 'W546-07 페리 구간 객실 동반(fcc) 저장 · 객실 동반 변경 알림', [g2, sa]);
   ck(g[0].fer === 1 && g[0].fp === 'mxi' && !g[0].pm && g[1].dh === 1 && g[1].pm === 'oal' && !g[1].fer && !g[2].pm && JSON.parse(pair(id).need).CC === undefined, '12/18 페리 구간(정비 입고) · 타사 편승 구간 저장, 모르는 이동 수단은 버림 · 객실 자리 없음', g); }
 console.log(`\n== gapi_crew: ${OKN} ok / ${BAD.length} FAIL`, BAD); process.exit(BAD.length ? 1 : 0);

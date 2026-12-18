@@ -24,6 +24,14 @@ async def main():
             chk('정비 입고' in m and '정비 입고' in row,f'{W}: 저장 안내 · 목록에 「페리 · 정비 입고」',[m,row[:120]])
             L=await pg.evaluate(f"(()=>{{const x=Object.values(DB.chx).find(c=>c.fn==='{fn}'&&!c.del);const g=genLegs(dnum(x.ef)*1440-1440,dnum(x.ef)*1440+2880).find(l=>l.fn==='{fn}'),L={{k:g.id,fn:g.fn,from:g.from,to:g.to,dep:g.dep*6e4,arr:g.arr*6e4,ty:'B738',seats:189,kind:g.kind,fp:g.fp,fcc:g.fcc}};const R=CREWA.pairGen([L],{{}},{{from:L.dep-864e5,to:L.dep+864e5,tz:{{}}}});return {{x:[x.fp,x.fcc],l:[L.kind,L.fp,L.fcc],need:R[0]&&R[0].need,pos:R[0]&&R[0].posOut}};}})()")
             chk(L['x']==['mxi',0] and L['l']==['F','mxi',0] and L['need']=={'CAP':1,'FO':1} and L['pos'] and L['pos']['kind']=='gnd',f'{W}: 바차트 편 · 승무원 편성 계산에 페리 목적 전달 → 기장 · 부기장만 · 돌아오는 편 없음',L)
+            # W546-09 · 10: 같은 공항 시험 비행 · 10분 페리는 같은 날 10분 뒤 도착 / W546-06: 부정기 · 페리 등록이 자동 비교 기준값을 바꿈
+            if W>1000:
+                sg0=await pg.evaluate("__cwT.cwBcSig()")
+                await pg.select_option('#cxKind','F');await pg.click('#cxFp [data-cxfp=tst]');await pg.fill('#cxFn','TW989');await pg.evaluate("document.getElementById('cxFr').value='ICN';document.getElementById('cxTo').value='ICN'")
+                await pg.fill('#cxDep','10:00');await pg.fill('#cxArr','10:10');await pg.fill('#cxF',d);await pg.fill('#cxT',d);await pg.click('#cxSave');await pg.wait_for_timeout(400);m2=await pg.inner_text('#cxMsg')
+                q=await pg.evaluate(f"(()=>{{const x=Object.values(DB.chx).find(c=>c.fn==='TW989'&&!c.del);if(!x)return null;const g=genLegs(dnum(x.ef)*1440-1440,dnum(x.ef)*1440+2880).find(l=>l.fn==='TW989');return [x.fp,g.from,g.to,g.arr-g.dep];}})()")
+                sg1=await pg.evaluate("__cwT.cwBcSig()")
+                chk(q==['tst','ICN','ICN',10] and '시험 비행' in m2 and sg0!=sg1,'W546-09 · 10 · 06 인천 → 인천 시험 비행 10분 등록(같은 날 10분) · 편 비교 기준값 바뀜',[q,m2,sg0==sg1])
             cl=await pg.evaluate("document.documentElement.scrollWidth<=document.documentElement.clientWidth");chk(cl,f'{W}: 가로 스크롤 없음')
             if W>1000:await pg.screenshot(path='/home/claude/barchart2/tests/shot215_cx.png',clip=await pg.evaluate("(()=>{const r=document.getElementById('cxForm').getBoundingClientRect();return {x:0,y:r.top+scrollY,width:1440,height:Math.min(700,r.height)};})()"))
             await pg.close()

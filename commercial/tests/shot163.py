@@ -109,6 +109,8 @@ async def main():
                 x=pr(i,'ZM',n,fill);x['legs']=[dict(x['legs'][0],**{'from':a,'to':b})];x['e']=x['s']+4*HH;return x
             await run1([pr1('ZM1',14,'KWJ','CJU',{'CAP':[1,0],'FO':[1,0]}),pr1('ZM2',15,'CJU','KWJ',{})])
             r45=await A.evaluate("()=>({n:__CW.moOut.rows.length,t:document.querySelector('#cwMain').innerText})")
+            pc=await A.evaluate("[__cwT.cwPct(2,17959),__cwT.cwPct(3,17959),__cwT.cwPct(0,10),__cwT.cwPct(1,2)]")
+            chk(pc==['99.9%','99.9%','100%','50.0%'] and '그 달 전체' in r45['t'],'W546-03 · 04 빈 자리가 있으면 100.0%로 올리지 않음(17,957/17,959 → 99.9%) · 그 달 전체 충원율 함께',[pc,r45['t'][r45['t'].find('충원율'):][:160]])
             chk(r45['n']==0 and '이동 확인 필요 2자리' in r45['t'] and '충원율 50.0%' in r45['t'] and '-' not in r45['t'].split('충원율')[1][:8],'W545-01 · 02 제주 출발 근무만 비면 다른 사람에게 주지 않고 「이동 확인 필요 2자리」 · 충원율 50.0%(음수 아님)',[r45['n'],r45['t'][r45['t'].find('③'):][:300]])
             SET="__CW.moGen={sz:[{job:'cc',pos:'CC',base:'KWJ',fleet:'*',need:2}],rows:[],fresh:[],legs:[],resume:[],sel:[],skip:[],SB:[],part:0,ms:0,scope:'KWJ',lo:__CW.moYm,sig:''};__CW.moPool=[{job:'cc',rank:'CC',base:'KWJ',types:'[]',pool:1,n:403}];__CW.moOut={rows:[{pair:'x',pos:'CC',uid:'gone'}],asg:[],open:[]};"
             async def match():

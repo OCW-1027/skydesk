@@ -147,7 +147,7 @@ const CREWA = (() => {
       const cab = anyCab ? Math.max(1, Math.ceil(seats / cfg.ccPer)) + ex + (cfg.ccAdd[cat] || 0) : 0, ferL = op.filter(l => l.fer), fer = ferL.length ? { all: ferL.length === op.length ? 1 : 0, fp: [...new Set(ferL.map(l => l.fp))] } : null;
       out.push({ code, base: P.base, home: P.home, fleet: f0.fleet, acType: f0.ty, cat, rk: outs.slice(0, 12).join('-') || P.base, s: P.duties[0].s, e: P.duties[P.duties.length - 1].e, ft: ftH, days: dayNo(P.duties[P.duties.length - 1].e - 1, cfg.tz) - dayNo(P.duties[0].s, cfg.tz) + 1,
         need: Object.assign({ CAP: +m[1], FO: +(m[2] || 0) }, cab ? { PUR: 1, CC: cab - 1 } : {}), fer, pos: P.pos || null, posOut: P.posOut || null, bad: P.bad || '', chk: !opt.defBase && !op.some(l => baseOf[l.from] || baseOf[l.to]) ? '기지 · 이동 확인 필요 — 승무원 기지 공항과 이어지는 편이 없습니다.' : '',
-        duties: P.duties.map((d, i) => ({ code: P.duties.length > 1 ? code + '/' + (i + 1) : code, kind: d.kind, s: d.s, e: d.e, ft: d.ft, comp: d.kind === 'flt' ? d.comp : '', restCls: d.restCls, ccExtra: d.ccExtra, acType: d.ty, legs: d.legs.map(l => Object.assign({ fl: l.fl, k: l.k, dep: l.dep, arr: l.arr, from: l.from, to: l.to, dh: l.dh ? 1 : 0 }, l.fer ? { fer: 1, fp: l.fp } : {})) })) });
+        duties: P.duties.map((d, i) => ({ code: P.duties.length > 1 ? code + '/' + (i + 1) : code, kind: d.kind, s: d.s, e: d.e, ft: d.ft, comp: d.kind === 'flt' ? d.comp : '', restCls: d.restCls, ccExtra: d.ccExtra, acType: d.ty, legs: d.legs.map(l => Object.assign({ fl: l.fl, k: l.k, dep: l.dep, arr: l.arr, from: l.from, to: l.to, dh: l.dh ? 1 : 0 }, l.fer ? { fer: 1, fp: l.fp, fcc: l.fcc ? 1 : 0 } : {})) })) });
     }
     out.sort((a, b) => a.s - b.s || (a.code < b.code ? -1 : 1));
     return out;
@@ -156,10 +156,11 @@ const CREWA = (() => {
   /* ───────── 2. 자택 대기 로테이션 ───────── 그날 그 기지 · 자격 묶음에서 출발하는 로테이션 수에 맞춰 오전 · 오후 대기 조 */
   function standbyGen(rots, cfgIn, opt) {
     opt = opt || {}; const cfg = config(cfgIn), tz = cfg.tz, G = {}, out = [];
-    for (const r of rots) { if (r.kind === 'hsb' || r.s < (opt.from == null ? -Infinity : opt.from) || r.s >= (opt.to == null ? Infinity : opt.to)) continue; const k = dayNo(r.s, tz) + '|' + r.base + '|' + r.fleet + '|' + (hourOf(r.s, tz) < 12 ? 'A' : 'P'); G[k] = (G[k] || 0) + 1; }
-    for (const k of Object.keys(G).sort()) { const [dn, base, fleet, ap] = k.split('|'), n = Math.max(cfg.sby.min, Math.ceil(G[k] / cfg.sby.per)), w = ap === 'A' ? cfg.sby.am : cfg.sby.pm, d0 = +dn * D - tz * H, s = d0 + w[0] * H, e = d0 + w[1] * H;
+    /* W546-05: 운항 대기는 로테이션 수, 객실 대기는 객실이 타는 로테이션 수로 따로 — 페리만(객실 없음)이면 객실 대기 없음 */
+    for (const r of rots) { if (r.kind === 'hsb' || r.s < (opt.from == null ? -Infinity : opt.from) || r.s >= (opt.to == null ? Infinity : opt.to)) continue; const k = dayNo(r.s, tz) + '|' + r.base + '|' + r.fleet + '|' + (hourOf(r.s, tz) < 12 ? 'A' : 'P'), g = G[k] = G[k] || { f: 0, c: 0 }; g.f++; if ((r.need.PUR || 0) + (r.need.CC || 0) > 0) g.c++; }
+    for (const k of Object.keys(G).sort()) { const [dn, base, fleet, ap] = k.split('|'), n = Math.max(cfg.sby.min, Math.ceil(G[k].f / cfg.sby.per)), nc = G[k].c ? Math.max(cfg.sby.min, Math.ceil(G[k].c / cfg.sby.per)) : 0, w = ap === 'A' ? cfg.sby.am : cfg.sby.pm, d0 = +dn * D - tz * H, s = d0 + w[0] * H, e = d0 + w[1] * H;
       const code = 'SB' + base + fleet.slice(0, 2) + ymd(s, tz).slice(5).replace('-', '') + ap;
-      out.push({ code, kind: 'hsb', base, home: '', fleet, acType: '', cat: 'sby', rk: 'SBY', s, e, ft: 0, days: 1, need: { CAP: n, FO: n, PUR: n, CC: 2 * n }, pos: null, posOut: null, bad: '', duties: [{ code, kind: 'hsb', s, e, ft: 0, comp: '', restCls: 0, ccExtra: 0, acType: '', legs: [] }] }); }
+      out.push({ code, kind: 'hsb', base, home: '', fleet, acType: '', cat: 'sby', rk: 'SBY', s, e, ft: 0, days: 1, need: Object.assign({ CAP: n, FO: n }, nc ? { PUR: nc, CC: 2 * nc } : {}), pos: null, posOut: null, bad: '', duties: [{ code, kind: 'hsb', s, e, ft: 0, comp: '', restCls: 0, ccExtra: 0, acType: '', legs: [] }] }); }
     return out;
   }
 
@@ -225,7 +226,11 @@ const CREWA = (() => {
       const rem = {}; R.duties.forEach(d => { rem[d.code] = {}; for (const pos of ['CAP', 'FO', 'PUR', 'CC']) { const v = ((R.left || {})[d.code] || {})[pos]; rem[d.code][pos] = v == null ? (R.need[pos] || 0) : v; } });
       for (const a of S.out.asg) if (a.rot === R.code && a.didx) a.didx.forEach(i => { const d = R.duties[i]; if (d && rem[d.code]) rem[d.code][a.pos] = Math.max(0, (rem[d.code][a.pos] || 0) - 1); });
       const Q = subRots(S, R, rem);
-      while (Q.length) { const G = Q.shift(); n += rosterOne(S, G);
+      while (Q.length) { const G = Q.shift();
+        /* W546-01: 경계가 기지 밖인 묶음은 먼저 떨어진 구간 · 기지 사이로 나눠 하나씩 검사 — 기지 왕복 근무는 채우고 기지 밖에서 끊기는 구간만 「이동 확인 필요」 */
+        if (G._didx.length > 1 && !subOk(S, R, G._didx)) { const ix = G._didx, P = [[ix[0]]]; for (let k = 0; k + 1 < ix.length; k++) { if (ix[k + 1] !== ix[k] + 1 || (atBase(S, R, ix[k], 1) && atBase(S, R, ix[k + 1], 0))) P.push([ix[k + 1]]); else P[P.length - 1].push(ix[k + 1]); }
+          if (P.length > 1) { Q.unshift(...P.map(idx => subMk(S, R, idx, Object.assign({}, G.need)))); continue; } }
+        n += rosterOne(S, G);
         const op = S.out.open.filter(o => o.rot === R.code && o.sub === G._sub); if (!op.length || G._didx.length < 2) continue;
         /* 이 묶음을 통째로 맡을 사람이 없음 → 남은 자리만 더 작은 묶음으로(기지에 돌아온 사이에서만 — 기종 구간, 그다음 기지 사이마다). 나눌 곳이 없으면 그대로 미배정 */
         const P = subSplit(S, R, G); if (!P.length) { if (G._fleets.length > 1) op.forEach(o => { o.mv = 1; o.why = { move: 1 }; }); continue; }   /* 기종이 섞였는데 기지 밖에서만 나눌 수 있음 → 이동 확인 필요 */
@@ -245,8 +250,8 @@ const CREWA = (() => {
       const ek = job + '|' + pos + '|' + R.base + '|' + R.rk, exp = S.exp[ek] || 1, C = [], QF = R._fleets || [R.fleet], q1 = QF.length === 1 ? QF[0] : null;   /* W545-03: 자격 기종 배열은 후보 반복 밖에서 한 번 */
       for (const p of S.by[job]) {
         if (!ranks.includes(p.rank) || taken.has(p.uid)) continue;
+        const cross = p.base !== R.base; if (cross && !(cfg.crossBase || S.opt.crossBase)) continue;   /* W546-02: 기지부터 거름 — 다른 기지 인원이 「자격」 사유로 세어지지 않게 */
         if (!isSby || job === 'fc') { if (!(p.anyType || (q1 !== null ? p.fleets.has(q1) : QF.every(f => p.fleets.has(f))))) { why.qual++; continue; } }
-        const cross = p.base !== R.base; if (cross && !(cfg.crossBase || S.opt.crossBase)) continue;
         /* 겹침 · 앞뒤 휴식(빠른 점검) */
         /* W514-02: 로테이션 전체 기간이 아니라 근무 하나하나로 겹침 · 앞뒤 휴식 점검(떨어진 근무 사이의 다른 근무는 허용) */
         const L = p.duties, hit = new Map(), used = new Set(); let bad = '', lf = null;   /* W516-03: 대기 호출은 근무마다(근무 번호 → 그 근무와 겹치는 대기) */
@@ -316,6 +321,8 @@ const CREWA = (() => {
     for (const l of cur) { if (l.cnl || l.dep < from || l.dep >= to) continue; const s = S.get(l.k), ty = cfg.typeOf[l.ty] || l.ty;
       if (!s) { out.push({ kind: 'add', k: l.k, fn: l.fn, from: l.from, to: l.to, dep: l.dep, arr: l.arr, ty, irr: l.kind && l.kind !== 'S' ? 1 : 0 }); continue; }
       if (Math.abs(l.dep - s.dep) > tol || Math.abs(l.arr - s.arr) > tol) out.push({ kind: 'time', k: l.k, fn: l.fn, from: l.from, to: l.to, dep: l.dep, arr: l.arr, dep0: s.dep, arr0: s.arr, pair: s.pair, code: s.code, n: s.n || 0 });
+      /* W546-07: 객실 동반 여부가 바뀜(페리 「객실승무원도 편성」 켜고 끔 · 일반 편 ↔ 페리) — 기존 배정은 두고 정원 재검토 안내 */
+      if (s.cab != null && (l.kind !== 'F' || l.fcc ? 1 : 0) !== (s.cab ? 1 : 0)) out.push({ kind: 'cab', k: l.k, fn: l.fn, from: l.from, to: l.to, dep: l.dep, arr: l.arr, cab: l.kind !== 'F' || l.fcc ? 1 : 0, pair: s.pair, code: s.code, n: s.n || 0 });
       if (s.acType && ty && ty !== s.acType) out.push({ kind: 'type', fleet: (fleetOf[ty] || ty) !== (fleetOf[s.acType] || s.acType) ? 1 : 0, k: l.k, fn: l.fn, from: l.from, to: l.to, dep: l.dep, ty, ty0: s.acType, pair: s.pair, code: s.code, n: s.n || 0 }); }
     for (const s of srv) { if (s.dh || s.dep < from || s.dep >= to) continue; const l = C.get(s.k); if (!l || l.cnl) out.push({ kind: 'cnl', k: s.k, fn: s.fl || (s.k || '').split('|')[0], from: s.from, to: s.to, dep: s.dep, arr: s.arr, pair: s.pair, code: s.code, n: s.n || 0, gone: l ? 0 : 1 }); }
     return out.sort((a, b) => a.dep - b.dep || (a.k < b.k ? -1 : 1));
