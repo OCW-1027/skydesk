@@ -89,7 +89,7 @@ function pyBonWhy(r){const b=r.bon||{},S=(r.ins||{}).std||{},n=v=>pyWon(v);retur
 
 /* 3.75.0 年末調整 사람 창 — 계산표 + 申告 입력(작성 중일 때) */
 function pyNenSlip(uid){const D=PY.cur,s=D.slips.find(x=>x.uid===uid);if(!s)return;const r=s.res||{},c=(s.inp&&s.inp.decl)||{},ed=D.can.edit,nc=s.nc||{};
-  msgDlg(`${s.nm} · ${D.run.year}년 年末調整`,`<div class="myslip pynenbox"${ed?' data-keep="1"':''}>${nc.chg?`<p class="msg apwarn">계산한 뒤 申告가 바뀌었습니다${nc.self?'(본인 제출)':''}. 작업 화면에서 「계산」을 다시 눌러 주세요.</p>`:''}${payNenSheet(r)}${r.nen&&r.nen.re?`<p class="msg">再年末調整: 새로 계산한 過不足 ${pyWon(r.nen.ng?0:r.nen.diff)}엔 − 앞서 정산한 금액(還付 ${pyWon(r.nen.prev.ref)}엔 · 徴収 ${pyWon(r.nen.prev.sh)}엔) = 이번 정산 ${(r.nen.sdif!=null?r.nen.sdif:r.nen.adj)>=0?'還付':'추가 징수'} ${pyWon(Math.abs(r.nen.sdif!=null?r.nen.sdif:r.nen.adj))}엔</p>`:''}<p class="mynet">${r.net>=0?'還付':'추가 징수'} <b>${pyWon(Math.abs(r.net))}엔</b></p>
+  msgDlg(`${s.nm} · ${D.run.year}년 年末調整`,`<div class="myslip pynenbox"${ed?' data-keep="1"':''}>${nc.chg?`<p class="msg apwarn">계산한 뒤 申告가 바뀌었습니다${nc.self?'(본인 제출)':''}. 작업 화면에서 「계산」을 다시 눌러 주세요.</p>`:''}${payNenSheet(r)}${payReBox(r)}<p class="mynet">${r.net>=0?'還付':'추가 징수'} <b>${pyWon(Math.abs(r.net))}엔</b></p>
     <p class="msg">申告: ${nc.t?`${nc.self?'본인 제출':'급여 담당 입력'} · ${esc(ncWhen(nc.t))}`:'없음(기초공제 · 사회보험료만 반영)'}</p>
     ${ed?`<h4>申告(扶養控除等 · 基礎控除 · 配偶者控除等 · 保険料控除 · 住宅借入金等特別控除)</h4>${ncFormHtml(c)}<p class="msg apwarn" id="pyNm2"></p>`:''}
     <div class="ctdlgb"><button class="btn" data-ncx="x">닫기</button><button class="btn" data-ncx="gs">源泉徴収票</button>${ed?'<button class="btn pri" data-ncx="save">저장 후 다시 계산</button>':''}</div></div>`,el=>{const box=el.querySelector('.pynenbox');ncFormBind(box);box.addEventListener('click',async e=>{

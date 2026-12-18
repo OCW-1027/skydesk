@@ -1,4 +1,7 @@
 /* W540-09: 再年末調整의 옛 자료는 nen.adj에 정산 차액이 들어 있어(sdif 없음) 所得金額調整控除로 쓰지 않음 */
+/* W540-10: 再年末調整 명세 — 연간 계산 결과 · 이미 끝난 정산 · 이번 정산을 따로(직원 · 담당 같은 표) */
+function payReBox(r){const N=r&&r.nen;if(!N||!N.re)return '';const P=N.prev||{ref:0,sh:0},y=N.ng?0:N.diff,sd=N.sdif!=null?N.sdif:(N.adj||0),pv=(P.ref||0)-(P.sh||0),w=v=>pyWon(Math.abs(v))+'엔',dir=v=>v>0?'還付':v<0?'徴収':'없음';
+  return `<table class="mytbl pyrebox"><thead><tr><th colspan="2">再年末調整 — 이번 명세의 정산 금액</th></tr></thead><tbody><tr><th>① 연간 계산 결과(過不足)</th><td>${dir(y)} ${w(y)}</td></tr><tr><th>② 이미 끝난 정산(앞서 공개한 年末調整)</th><td>還付 ${pyWon(P.ref||0)}엔 · 徴収 ${pyWon(P.sh||0)}엔${pv?` (합계 ${dir(pv)} ${w(pv)})`:''}</td></tr><tr><th><b>③ 이번 정산 = ① − ②</b></th><td><b>${sd>0?'추가 還付':sd<0?'추가 徴収':'없음'} ${w(sd)}</b></td></tr></tbody></table><p class="msg">위 年末調整 계산표의 過納 · 不足額은 ① 연간 계산 결과입니다. 이번에 실제로 지급(또는 공제)되는 금액은 ③입니다.</p>`;}
 const payNAdj=N=>!N?0:N.re&&N.sdif==null?0:(N.adj||0);
 /* ══════════ E-HR · 급여 기준 · 급여 설정(3.65.0) — 서버 pay/emp · pay/cfg ══════════
    급여 기준: 직원별 기본급 · 수당(통상임금 포함 · 비과세 종류) · 원천징수(가족 · 자녀 · 비율) · 비행수당 · 4대 보험 기준 — 적용 시작 달별 이력.
@@ -149,8 +152,8 @@ function ncFormRead(box){const o={};let bad='';
   for(const k of ['dep','shog'])if(o[k])for(const q of Object.keys(o[k]))if(o[k][q]>20)bad=bad||'인원은 20명까지입니다.';
   if(o.spInc&&!o.sp)bad=bad||'배우자 合計所得金額을 넣으려면 配偶者 「있음」을 선택해 주세요.';return {o,bad};}
 /* 源泉徴収票: 국세청 「給与所得の源泉徴収票」 항목 순서에 맞춘 사내 출력(受給者交付用 — 個人番号 없음). 지급자 = 제증명 회사 정보, 주소 = 인사기록카드(볼 수 있을 때) */
-async function ncGensen(s,year,draft){const [co,pf]=await Promise.all([gApi('GET','cert/co'),gApi('GET','hr/prof'+(s.uid&&s.uid!==(GS.me||{}).id?'?uid='+gE(s.uid):''))]),C=co.ok?co.co||{}:{},A=pf.ok?((pf.prof||{}).addr||{}):{};
-  const body=ncGsBody(s,year,draft,C,A,'gs'),rw=year-2018;ncPrint(`令和${rw}年分 源泉徴収票 ${s.nm||''}`,body);}
+async function ncGensen(s,year,draft,old){const [co,pf]=await Promise.all([gApi('GET','cert/co'),gApi('GET','hr/prof'+(s.uid&&s.uid!==(GS.me||{}).id?'?uid='+gE(s.uid):''))]),C=co.ok?co.co||{}:{},A=pf.ok?((pf.prof||{}).addr||{}):{};
+  let body=ncGsBody(s,year,draft,C,A,'gs');const rw=year-2018;if(old)body=body.replace('<div class="gsdoc">',`<div class="gsdoc"><div class="gsdr">訂正前</div><p class="gsn" style="color:#b3261e">이 源泉徴収票는 정정 전 문서입니다. 현재 유효한 것: ${esc(old)}</p>`);ncPrint(`令和${rw}年分 源泉徴収票 ${s.nm||''}${old?' (訂正前)':''}`,body);}   /* W540-11 */
 /* 3.93.0 給与支払報告書(個人別明細書 · 総括表) — 사내 출력(사장님 결정 12/17: 전자 제출 파일 없이). 항목은 源泉徴収票와 같고 제목 · 提出先 · 1月1日現在の住所 · 受給者番号만 다름 */
 const ncCity=a=>{const t=String((a&&a.addr)||'');if(!t.trim())return '(주소 없음)';const c=JP_CITY.city(t);return c.ok?c.nm:'(주소에서 시구정촌을 찾지 못함)';};   /* W540-13 */
 const NC_WHY={otsu:'乙欄',left:'中途退職',cty:'일본 근무 아님(12월 기준)',none:'年末調整 대상 아님'};
@@ -225,3 +228,5 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-st]'
 
 /* W538-01 · 17: 標準報酬月額만 바꾸는 서버 요청(pay/stdrem)을 200명씩 — 실패하면 그때까지 저장한 수와 다시 시작할 위치를 알림 */
 async function stSend(rows,M){let n=0;for(let i=0;i<rows.length;i+=200){const r=await gApi('POST','pay/stdrem',{rows:rows.slice(i,i+200)});if(!r.ok){M.textContent=`${n}명 저장 · ${i+1}번째부터 저장하지 못했습니다: ${r.err||''}${r.bad?' '+r.bad.map(q=>`${i+q[0]+1}번째 ${q[1]}`).slice(0,2).join(' '):''}`;if(n)noticeMsg(`${n}명은 저장했습니다. 나머지는 안내를 보고 다시 적용해 주세요.`);return n>0;}n+=r.n;}noticeMsg(`${n}명의 標準報酬月額을 저장했습니다(급여 기준의 다른 값은 그대로).`);return true;}
+
+try{window.__pay2={payReBox,payNAdj,NC_WHY};}catch(e){}

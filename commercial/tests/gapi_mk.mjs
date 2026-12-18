@@ -128,4 +128,10 @@ ck(sd === 200 && dm === 34 && Lc.rows.some(x => x.st === 'run') && Lt.rows.some(
   const ins = sq.prepare(`INSERT INTO mk_rows(id, kind, d0, d1, st, data, by_uid, t, u) VALUES(?,?,?,?,?,?,?,?,?)`); sq.exec('BEGIN'); for (let i = 0; i < 2100; i++) ins.run('vz' + i, 'voc', '2030-01-01', '2030-01-01', 'open', '{"body":"x"}', 'x', 1, 1); sq.exec('COMMIT');
   const [, L2] = await call(MV, 'GET', 'mk/list?kind=all'), nB = L2.rows.filter(x => x.kind === 'bud').length;
   ck(L2.cut.includes('voc') && L2.rows.filter(x => x.kind === 'voc').length === 2000 && nB === L2.cnt.bud && nB >= 1, 'W540-29: 고객의 소리 2,100건이 있어도 예산 등 다른 종류는 모두 보이고 잘림을 알림', [L2.cut, nB, L2.cnt]); }
+/* W540-36 · 40 */
+{ const cb2 = { nm: '가을 특가', ck: 'sale', sd0: '2027-09-01', sd1: '2027-09-30', code: 'Fall' }, [k1, j1] = await call(MW, 'POST', 'mk/save', { kind: 'camp', data: cb2 }), [k2, j2] = await call(MW, 'POST', 'mk/save', { kind: 'camp', data: Object.assign({}, cb2, { nm: '다른 가을', code: 'FALL' }) });
+  const c1 = JSON.parse(sq.prepare(`SELECT data FROM mk_rows WHERE id=?`).get(j1.id).data), [k3] = await call(MW, 'POST', 'mk/save', { kind: 'camp', id: j1.id, u: sq.prepare(`SELECT u FROM mk_rows WHERE id=?`).get(j1.id).u, data: Object.assign({}, cb2, { nm: '가을 특가(수정)' }) });
+  ck(k1 === 200 && c1.code === 'fall' && k2 === 409 && /다른 캠페인/.test(j2.err) && k3 === 200, 'W540-36: 캠페인 코드 소문자로 저장 · 대소문자만 다른 중복 409 · 자기 자신 수정은 200', [k1, c1.code, k2, k3]);
+  const [l1, lj] = await call(MW, 'POST', 'mk/save', { kind: 'clip', data: { ttl: 'Example news', link: 'https://example.com/en1', src: 'Ex', d: '2026-12-17', nk: 'ind', nid: 'en1', lang: 'en', t: '2026-12-17T01:00Z' } }), cd = JSON.parse(sq.prepare(`SELECT data FROM mk_rows WHERE id=?`).get(lj.id).data);
+  ck(l1 === 200 && cd.lang === 'en' && cd.t === '2026-12-17T01:00Z', 'W540-40: 스크랩에 원래 언어 · 발행 시각 저장', cd); }
 console.log(`\n== gapi_mk: ${BAD.length ? 'FAIL ' + BAD.length : '모두 통과 ' + OKN}`, BAD); if (BAD.length) process.exit(1);

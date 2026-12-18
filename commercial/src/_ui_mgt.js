@@ -321,14 +321,16 @@ function cfgAccChange(e){if(!cfgAdm())return;const t=e.target,tr=t.closest('[dat
 function mgtWire(){kpiWire();budWire();$('cfgMgt').addEventListener('click',cfgMgtClick);$('cfgOrg').addEventListener('click',cfgOrgClick);$('cfgOrg').addEventListener('change',cfgOrgChange);$('cfgAcc').addEventListener('click',cfgAccClick);$('cfgAcc').addEventListener('change',cfgAccChange);}
 
 /* ── 3.83.0 D4 인원 요약(홈 · 경영 지표) — 서버 hr/hc(인사 조회 2 이상 · 볼 수 있는 범위). 1분 동안 다시 묻지 않음, 권한이 없으면 표시하지 않음 ── */
-const HC={d:null,at:0,busy:null,no:0};
-function hcLoad(){if(HC.no||!(typeof lgSrv==='function'&&lgSrv()))return Promise.resolve(false);if(HC.d&&Date.now()-HC.at<60e3)return Promise.resolve(false);if(HC.busy)return HC.busy;
-  HC.busy=gApi('GET','hr/hc').then(r=>{if(r&&r.ok){const ch=JSON.stringify(r.rows)!==JSON.stringify(HC.d&&HC.d.rows);HC.d=r;HC.at=Date.now();return ch;}HC.no=1;return false;}).catch(()=>false).finally(()=>{HC.busy=null;});return HC.busy;}
+const HC={d:null,at:0,busy:null,no:0,who:'',errAt:0};
+/* W540-18: 사용자가 바뀌면 비움 · 권한 없음(403 · 404)만 조회 끔 · 일시 오류는 1분 뒤 다시 · 오류 때 지난 숫자는 「기준 시각」과 함께 */
+function hcLoad(){const me=(GS&&GS.me&&GS.me.id)||'';if(HC.who!==me){HC.d=null;HC.at=0;HC.no=0;HC.errAt=0;HC.who=me;}
+  if(HC.no||!(typeof lgSrv==='function'&&lgSrv()))return Promise.resolve(false);if(HC.d&&Date.now()-HC.at<60e3)return Promise.resolve(false);if(HC.errAt&&Date.now()-HC.errAt<60e3)return Promise.resolve(false);if(HC.busy)return HC.busy;
+  HC.busy=gApi('GET','hr/hc').then(r=>{if(r&&r.ok){const ch=JSON.stringify(r.rows)!==JSON.stringify(HC.d&&HC.d.rows)||!!HC.errAt;HC.d=r;HC.at=Date.now();HC.errAt=0;return ch;}if(r&&(r.status===403||r.status===404)){HC.no=1;HC.d=null;return true;}HC.errAt=Date.now();return false;}).catch(()=>{HC.errAt=Date.now();return false;}).finally(()=>{HC.busy=null;});return HC.busy;}
 function hcTot(){const R=(HC.d&&HC.d.rows)||[],T={on:0,leave:0,pre:0,reg:0,con:0,fc:0,cc:0,pool:0,jy:0,oy:0,ex:0};R.forEach(r=>{for(const k in T)T[k]+=r[k]||0;});return T;}
 function hcRate(T){const base=T.on+T.leave+T.oy;return base?T.oy/base*100:null;}   // 올해 퇴직 ÷ (지금 재직 · 휴직 + 올해 퇴직)
 function hcKpiSec(M){if(!HC.d)return '';const R=HC.d.rows||[],T=hcTot(),rt=hcRate(T),n=T.on+T.leave,ask=M&&M.ask&&n?M.ask/n:null;
   const k=(t,v,u,d)=>`<div class="srk"><div class="t">${t}</div><div class="v">${v}${u?`<small>${u}</small>`:''}</div><div class="d">${d||'&nbsp;'}</div></div>`;
-  return `<section class="hcsec"><h2>인원 요약 <small>${esc(HC.d.today)} 기준 · 볼 수 있는 조직만</small></h2>
+  return `<section class="hcsec"><h2>인원 요약 <small>${esc(HC.d.today)} 기준 · ${new Date(HC.at).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})} 집계 · 볼 수 있는 조직만${HC.errAt?' · <span class="apwarn">최신 집계를 불러오지 못해 지난 숫자입니다</span>':''}</small></h2>
     <div class="srks">${k('재직',num(T.on),'명',`휴직 ${num(T.leave)} · 입사 예정 ${num(T.pre)}`)}${k('정규 · 계약',`${num(T.reg)} · ${num(T.con)}`,'명',T.pool?`시연 승무원 ${num(T.pool)}명 포함`:'')}${k('운항 · 객실 승무원',`${num(T.fc)} · ${num(T.cc)}`,'명','')}${k('올해 입사 · 퇴직',`${num(T.jy)} · ${num(T.oy)}`,'명',rt!=null?`퇴직률 ${rt.toFixed(1)}%`:'')}${k('계약 만료 90일',num(T.ex),'명','지난 것 포함')}${ask!=null?k('1인당 ASK',mgN(ask/1e3,1),'천 석·km',`이 기간 ASK ÷ 재직 · 휴직 ${num(n)}명`):''}</div>
     <div class="srscr"><table class="srt pay hctbl"><thead><tr><th>본부</th><th>재직</th><th>휴직</th><th>입사 예정</th><th>정규</th><th>계약</th><th>운항</th><th>객실</th><th>올해 입사</th><th>올해 퇴직</th></tr></thead><tbody>${R.map(r=>`<tr><td class="l">${esc(r.hq||'(본부 없음)')}</td><td>${num(r.on)}</td><td>${num(r.leave)}</td><td>${num(r.pre)}</td><td>${num(r.reg)}</td><td>${num(r.con)}</td><td>${num(r.fc)}</td><td>${num(r.cc)}</td><td>${num(r.jy)}</td><td>${num(r.oy)}</td></tr>`).join('')}<tr class="tot"><td class="l"><b>합계</b></td><td>${num(T.on)}</td><td>${num(T.leave)}</td><td>${num(T.pre)}</td><td>${num(T.reg)}</td><td>${num(T.con)}</td><td>${num(T.fc)}</td><td>${num(T.cc)}</td><td>${num(T.jy)}</td><td>${num(T.oy)}</td></tr></tbody></table></div>
     <p class="msg">퇴직률 = 올해 퇴직 ÷ (지금 재직 · 휴직 + 올해 퇴직). 부서별 상세 · 입퇴사 추이는 인사 → 인사 관리 → 인원 현황.</p></section>`;}

@@ -51,7 +51,7 @@ async def main():
                     await A.fill('#pmFr .prmfr >> nth=0 >> [data-f=amt]','79,000');await A.click('[data-pm=fradd]');await A.fill('#pmFr .prmfr >> nth=1 >> [data-f=cls]','왕복 묶음');await A.fill('#pmFr .prmfr >> nth=1 >> [data-f=amt]','150000');await A.click('[data-pm=chip][data-k=ow1][data-v="0"]');await A.click('[data-pm=chip][data-k=cur1][data-v=JPY]')
                     await A.click('[data-pm=chip][data-k=ch][data-v=ota]');await A.fill('#pmCd','TEST_27');await A.click('[data-pm=csave]');await A.wait_for_function("document.getElementById('mgDlg').hidden",timeout=10000);await A.wait_for_timeout(800)
                     _,L,_=call('GET','mk/list?kind=camp',None,ck);x=[c for c in L['rows'] if c['nm']=='화면 시험 캠페인']
-                    chk(len(x)==1 and x[0]['rts']==['ICN-FUK','ICN-CTS'] and x[0]['fares'][1]=={'cls':'왕복 묶음','amt':150000,'cur':'JPY','ow':0} and 'ota' in x[0]['ch'] and x[0]['code']=='TEST_27','PC: 새 캠페인 — 노선 · 운임 2줄(쉼표 금액 · 엔 · 왕복) · 채널 · 코드 저장',x[0] if x else L['rows'][:1])
+                    chk(len(x)==1 and x[0]['rts']==['ICN-FUK','ICN-CTS'] and x[0]['fares'][1]=={'cls':'왕복 묶음','amt':150000,'cur':'JPY','ow':0} and 'ota' in x[0]['ch'] and x[0]['code']=='test_27','PC: 새 캠페인 — 노선 · 운임 2줄(쉼표 금액 · 엔 · 왕복) · 채널 · 코드 저장',x[0] if x else L['rows'][:1])
                 await A.click('[data-pm=tab][data-v=cont]');await A.wait_for_selector('.prmday',timeout=10000)
                 m=await A.evaluate(OVF);chk(m['sw']<=w and m['mx']<=w+2 and not m['wrap'],f'{dv}: 콘텐츠 일정 — 넘침 · 단추 줄바꿈 없음',m)
                 if dv=='폰':await A.screenshot(path=os.path.join(HERE,'shot205_ph_cont.png'))

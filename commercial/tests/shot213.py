@@ -1,0 +1,37 @@
+# W540-35 · 38 · 39 홍보 · 마케팅 화면 계산(파일로 열기): 통화별 최저 운임 · 최근 기간 · NPS 정확한 전달
+import asyncio,os,json
+from playwright.async_api import async_playwright
+HERE=os.path.dirname(os.path.abspath(__file__));F='file://'+os.path.join(HERE,'..','dist','index.html')
+async def main():
+    bad=[]
+    def chk(c,m,x=None):
+        print(('ok   ' if c else 'FAIL ')+m+('' if c or x is None else ' '+json.dumps(x,ensure_ascii=False)[:600]))
+        if not c:bad.append(m)
+    async with async_playwright() as p:
+        b=await p.chromium.launch();A=await b.new_page();E=[];A.on('pageerror',lambda e:E.append(str(e)))
+        await A.add_init_script("window.__SD_NOLOGIN__=1");await A.goto(F);await A.wait_for_function("typeof DB!=='undefined'&&!!DB&&!!window.__prm",timeout=180000)
+        r=await A.evaluate("""()=>{const {PRM,prmNpsL,prmPrevYm,prmVocHtml,prmCampHtml,prmTd,prmAdd}=window.__prm;const td=prmTd(),ym=td.slice(0,7),pm=prmPrevYm(ym),pp=prmPrevYm(pm),z=()=>Array(11).fill(0);
+          const c=(a,b)=>{const x=z();x[10]=a;x[0]=b;return x;};
+          PRM.nps=[{ym:pp,c:c(0,10),id:'a'},{ym:ym,c:c(10,0),id:'b'},{ym:ym,c:c(0,10),id:'c'}];const N=prmNpsL(),last=N[N.length-1],prev=N.find(x=>x.ym===prmPrevYm(last.ym));
+          PRM.nps=[{ym:pm,c:c(0,10),id:'d'},{ym:ym,c:c(10,0),id:'e'}];const N2=prmNpsL(),l2=N2[N2.length-1],p2=N2.find(x=>x.ym===prmPrevYm(l2.ym));
+          PRM.camp=[];PRM.cont=[];PRM.bud=[];PRM.exp=[];PRM.ptn=[];PRM.pp=[];PRM.clip=[];PRM.cut=[];PRM.cnt={};PRM.esum={};PRM.lv=3;PRM.yr=+td.slice(0,4);
+          PRM.voc=[0,1,29,30,-1].map((n,i)=>({id:'v'+i,d:prmAdd(td,-n),ty:'comp',cat:'bag',ch:'call',st:'open',body:'x'}));PRM.nps=[];
+          const vh=prmVocHtml(),m=/최근 30일 (\\d+)건/.exec(vh);
+          PRM.camp=[{id:'k',nm:'캠',ck:'sale',st:'run',sd0:td,sd1:td,fares:[{cls:'a',amt:30000,cur:'KRW',ow:1},{cls:'b',amt:10000,cur:'JPY',ow:1},{cls:'c',amt:9000,cur:'JPY',ow:0}],rts:[],ch:[]}];PRM.tab='camp';
+          const ch=prmCampHtml();
+          return {merge:last&&last.v,src:last&&last.src,prev:prev?prev.v:null,v2:l2.v,p2:p2&&p2.v,voc:m&&+m[1],low:/30,000원/.test(ch)&&/10,000엔/.test(ch)&&/9,000엔 \\(왕복\\)/.test(ch)};}""")
+        chk(r['merge']==0 and '합산' in r['src'] and r['prev'] is None and r['v2']==100 and r['p2']==-100,'W540-39 NPS: 같은 달 두 조사 합산(+100 · −100 → 0) · 전달 없으면 비교 없음 · 정확한 전달과 비교',r)
+        chk(r['voc']==3,'W540-38 고객의 소리 최근 30일 = 오늘 + 직전 29일(30일 전 · 내일 제외)',r)
+        chk(r['low'],'W540-35 캠페인 최저 운임: 원 · 엔 · 왕복을 따로 표시',r)
+        q=await A.evaluate("""()=>{const {payReBox,payNAdj}=window.__pay2,{myGsMark}=window.__my;
+          const re={nen:{re:1,diff:128800,prev:{ref:264100,sh:0},sdif:-135300,adj:0}},h=payReBox(re);
+          const L=myGsMark([{kind:'nen',ym:'2026-12',seq:1,openT:1,res:{nen:{}}},{kind:'nen',ym:'2026-12',seq:2,openT:5,res:{nen:{re:1}}},{kind:'reg',ym:'2026-11',seq:1,openT:3,res:{}}]);
+          return {h:/128,800/.test(h)&&/264,100/.test(h)&&/추가 徴収 135,300/.test(h),old:L[0].gsOld||'',now:!!L[1].gsNow,reg:!L[2].gsOld&&!L[2].gsNow,adjOld:payNAdj({re:1,adj:-135300}),adjNew:payNAdj({re:1,adj:0,sdif:-135300}),adjPlain:payNAdj({adj:5000})};}""")
+        chk(q['h'],'W540-10 再年末調整 명세: ① 연간 128,800 還付 · ② 앞선 還付 264,100 · ③ 이번 추가 徴収 135,300을 따로',q)
+        chk('再年末調整' in q['old'] and q['now'] and q['reg'],'W540-11 같은 해 앞선 年末調整은 「정정 전」 · 마지막 공개가 최종',q)
+        chk(q['adjOld']==0 and q['adjNew']==0 and q['adjPlain']==5000,'W540-09 옛 再年末調整 자료의 차액을 所得金額調整控除로 출력하지 않음',q)
+        chk(not E,'페이지 오류 없음',E)
+        await b.close()
+    print('\n== shot213: '+('모두 통과' if not bad else 'FAIL '+str(len(bad))),bad)
+    if bad:raise SystemExit(1)
+asyncio.run(main())

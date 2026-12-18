@@ -186,7 +186,8 @@ async function acExpDraw(){const el=$('acMain');if(!el)return;$('acTtl').textCon
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-exp]');if(!b||!$('pAcl')||$('pAcl').hidden||EXP.busy)return;const k=b.dataset.exp;
   if(k==='csv'){const t=b.dataset.t;EXP.busy=1;b.disabled=true;try{const R=await acExpTbl(t);const H=[...new Set(R.flatMap(r=>Object.keys(r)))];admCSV(`${t}_${today()}.csv`,H,R.map(r=>H.map(h=>r[h]==null?'':r[h])),true);}catch(er){noticeMsg(er.message||String(er),1);}finally{EXP.busy=0;b.disabled=false;}return;}
   if(k==='all'){EXP.busy=1;const L=EXP.L.filter(x=>!x.no),out={},st=$('acMain').querySelector('.sfr .msg')||document.createElement('span');st.className='msg';b.after(st);b.disabled=true;
-    try{for(let i=0;i<L.length;i++){const x=L[i];st.textContent=`받는 중 ${i+1}/${L.length} — ${x.t}`;out[x.t]=x.n?await acExpTbl(x.t,n=>{st.textContent=`받는 중 ${i+1}/${L.length} — ${x.t} ${n.toLocaleString()}줄`;}):[];}
+    try{st.textContent='표 목록을 다시 확인하는 중…';await acExpLoad();const L=EXP.L.filter(x=>!x.no);   /* W540-17 받기 시작 때 표 · 건수를 다시 조회하고 빈 표도 실제로 받아 봄 */
+      for(let i=0;i<L.length;i++){const x=L[i];st.textContent=`받는 중 ${i+1}/${L.length} — ${x.t}`;out[x.t]=await acExpTbl(x.t,n=>{st.textContent=`받는 중 ${i+1}/${L.length} — ${x.t} ${n.toLocaleString()}줄`;});}
       const me=(GS.me||{}),doc={meta:{app:'SkyDesk Works',build:window.SD_BUILD||'',at:new Date().toISOString(),by:me.lid||me.nm||'',note:'비밀번호 값 · 로그인 · 알림 기기 · 첨부 파일 본문 · DM · 비공개 채널 글 제외'+(EXP.pay?'':' · 급여 · 퍼듐 제외'),tables:Object.fromEntries(Object.entries(out).map(([t,r])=>[t,r.length]))},tables:out};
       acExpSave(`SkyDesk_회사자료_${today()}.json`,JSON.stringify(doc),'application/json');EXP.msg=`내려받았습니다 — 표 ${L.length}개.`;}
     catch(er){EXP.msg='내려받지 못했습니다: '+(er.message||er);}finally{EXP.busy=0;acExpDraw();}}});
