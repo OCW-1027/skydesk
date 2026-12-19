@@ -331,8 +331,9 @@ const CREWA = (() => {
          W549-02: 표시 · 알림 키는 기간 안 첫 구간(at). W549-03 · 05: 비교한 로테이션 목록(cabChk — 로테이션 번호 · 3.116.0 옛 페어링 번호)을 돌려줘 서버가 원복 · 옛 알림을 번호로 닫음 */
       const cf = opt.cf == null ? -Infinity : opt.cf, ct = opt.ct == null ? Infinity : opt.ct, CK = [];
       for (const [gk, { L, P }] of G) { if (!P.size) continue;
-        const ls = L.map(x => { const l = C.get(x.k); if (l) return l.cnl ? null : l; return x.dep < cf || x.dep >= ct ? { k: x.k, fn: x.fl, from: x.from, to: x.to, dep: x.dep, arr: x.arr, kind: x.fer ? 'F' : 'S', fcc: x.fcc ? 1 : 0, sv: 1 } : null; }).filter(Boolean).sort((a, b) => a.dep - b.dep), at = ls.find(l => !l.sv && l.dep >= from && l.dep < to); if (!at) continue; if (!L.some(x => x.fer) && !ls.some(l => l.kind === 'F')) continue;
-        const old = []; for (const pid of P.keys()) { const f = L.filter(x => x.pair === pid).map(x => C.get(x.k)).filter(l => l && !l.cnl)[0]; if (f) old.push({ k: f.k, dep: f.dep }); } CK.push({ gk, old, at: at.dep });
+        const ls = L.map(x => { const l = C.get(x.k); if (l) return l.cnl ? null : l; return x.dep < cf || x.dep >= ct ? { k: x.k, fn: x.fl, from: x.from, to: x.to, dep: x.dep, arr: x.arr, kind: x.fer ? 'F' : 'S', fcc: x.fcc ? 1 : 0, sv: 1 } : null; }).filter(Boolean).sort((a, b) => a.dep - b.dep), at = ls.find(l => !l.sv && l.dep >= from && l.dep < to), sIn = L.filter(x => x.dep >= from && x.dep < to).sort((a, b) => a.dep - b.dep)[0]; if (!at && !sIn) continue; if (!L.some(x => x.fer) && !ls.some(l => l.kind === 'F')) continue;
+        const old = []; for (const pid of P.keys()) { const f = L.filter(x => x.pair === pid).map(x => C.get(x.k)).filter(l => l && !l.cnl)[0]; if (f) old.push({ k: f.k, dep: f.dep }); } CK.push({ gk, old, at: at ? at.dep : sIn.dep, pairs: [...P.keys()] });
+        if (!at) continue;   /* W550-01: 기간 안 구간이 모두 삭제 · 결항 — 객실 비교는 안 하고, 이 로테이션의 객실 알림은 닫을 대상(결항 알림은 따로) */
         const cab = ls.some(l => l.kind !== 'F' || l.fcc) ? 1 : 0, bad = [...P.values()].filter(s => (s.pcab ? 1 : 0) !== cab); if (!bad.length) continue;
         const s = bad[0]; out.push({ kind: 'cab', k: at.k, fn: at.fn, from: at.from, to: at.to, dep: at.dep, arr: at.arr, at: at.dep, gk, cab, pair: s.pair, code: s.code, n: s.n || 0, np: bad.length }); }
       out.cabChk = CK; }

@@ -44,7 +44,11 @@ async def main():
             x=await A.evaluate("(()=>{const d=document.createElement('div');d.innerHTML='<p>가<img src=x onerror=\"window.__x=1\"><script>몰래</script><b>나</b></p><table><tr><th>머리</th></tr><tr><td>칸</td></tr></table>';return JSON.stringify(__w.rqBlocks(d))})()");chk('몰래' not in x and 'img' not in x and '"t":"tbl"' in x and '"hd":1' in x,'붙여 넣은 그림 · 스크립트는 버리고 글 · 표만',x)
             # 임시 저장 → 다시 열기
             await A.click('#rqMain [data-rq="save"]');await A.wait_for_timeout(700);st,j,_=call('GET','gw/tmp',None,cka);chk(st==200 and len(j['rows'])==1 and j['rows'][0]['ttl']=='1월 일본 노선 판촉물 제작' and j['rows'][0]['data']['recv']==['인사팀'],'임시 저장(본문 · 표 · 수신 부서 · 첨부까지)',j.get('rows'))
-            await A.evaluate("__w.rqPick()");await A.wait_for_timeout(200);await A.click('#rqMain [data-rq="tmp"]');await A.wait_for_selector('#rqT');await A.wait_for_timeout(800)
+            for _i in range(3):   # W550 참고: 화면 전환이 끝나 기안 화면의 「불러오기」가 보일 때까지(간헐 시간 초과 — 홈이 남아 있던 경우)
+                await A.evaluate("__w.rqPick()")
+                try:await A.wait_for_selector('#rqMain [data-rq="tmp"]',state='visible',timeout=5000);break
+                except Exception:await A.wait_for_timeout(500)
+            await A.click('#rqMain [data-rq="tmp"]');await A.wait_for_selector('#rqT');await A.wait_for_timeout(800)
             r=await A.evaluate("({t:document.getElementById('rqT').value,ed:document.querySelector('#rqMain .rqed').innerText,n2:document.querySelector('#rqMain table [data-r=\"1\"][data-c=\"amt\"]').value,sec:document.querySelector('#rqMain [data-opt=\"sec\"] [aria-pressed=\"true\"]').dataset.v,f:document.querySelectorAll('#rqMain .rqrel .appl').length})")
             chk(r['t']=='1월 일본 노선 판촉물 제작' and '공항 배너' in r['ed'] and r['n2']=='49,490,000' and r['sec']=='open' and r['f']==1,'이어 쓰기: 제목 · 본문 · 표 · 보안 등급 · 첨부가 그대로',r)
             # 미리보기 인쇄
