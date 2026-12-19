@@ -238,7 +238,10 @@ async def main():
                 else:await route.continue_()
             await A.route(RA,a503);await A.evaluate("__cwLoad()");await A.wait_for_function("__CW.drawn===__CW.seq",timeout=30000);q3=await A.evaluate(mainT);await A.unroute(RA)
             await A.wait_for_function("__CW.alStale===0",timeout=20000);await A.wait_for_timeout(300);q4=await A.evaluate(mainT)
-            chk('일시 장애' in q3['t'] and q3['n']==0 and q4['n']==n2 and '일시 장애' not in q4['t'],'W553-01 바차트 변경 조회만 실패 → 오류 문구 · 복구 뒤 같은 화면에서 목록으로',[q3['t'][:80],q3['n'],q4['n'],n2])
+            chk('바차트 변경 목록 조회 실패' in q3['t'] and q3['n']==n2 and q4['n']==n2 and '조회 실패' not in q4['t'],'W554-04 같은 「처리할 것」 다시 불러오기 중 바차트 변경 조회 실패 → 지난 카드 유지 · 상태 줄 · 복구 뒤 정상',[q3['t'][:80],q3['n'],q4['n'],n2])
+            await A.route(RA,a503);await A.evaluate("__CW.al=null;__CW.alOf='';__cwLoad()");await A.wait_for_function("__CW.drawn===__CW.seq",timeout=30000);q3=await A.evaluate(mainT);await A.unroute(RA)
+            await A.wait_for_function("__CW.alStale===0",timeout=20000);await A.wait_for_timeout(300);q4=await A.evaluate(mainT)
+            chk('일시 장애' in q3['t'] and q3['n']==0 and q4['n']==n2 and '일시 장애' not in q4['t'],'W553-01 처음 열 때 바차트 변경 조회만 실패 → 오류 문구 · 복구 뒤 같은 화면에서 목록으로',[q3['t'][:80],q3['n'],q4['n'],n2])
             # W553-02: 수동 비교 저장 중 「월간 편성」으로 옮겨도 옆 메뉴 건수 갱신(화면은 월간 편성 유지)
             async def pslow(route):
                 if route.request.method=='POST':await asyncio.sleep(2.5)
@@ -261,6 +264,41 @@ async def main():
             q6=await A.evaluate("(async()=>{const p1=__cwT.cwAlCnt();await new Promise(r=>setTimeout(r,400));await __cwT.cwAlCnt();const n1=__CW.alN;await p1;await new Promise(r=>setTimeout(r,200));return {n1,n2:__CW.alN,s:__CW.alStale,t:(document.getElementById('cwSide')||{}).innerText||''}})()")
             await A.unroute(RA);await A.unroute(RH);n6,_=srvN()
             chk(q6['n1']==n6 and q6['n2']==n6 and q6['s']==0,'W553-03 앞서 보낸 건수 조회가 늦게 와도(0건) 최신 건수 유지',[q6,n6,CN])
+            # W554-02 · W553-04: 페어링 조회 실패 → 안내 · 열린 목록에 바로 재시도 상태 줄(다시 열지 않아도), 복구 뒤 저장할 것이 없어도 바로 사라짐
+            RP=re.compile(r'.*crew/pairs\?lite=1.*')
+            async def pr503(route):await route.fulfill(status=503,content_type='application/json',body='{"ok":false,"err":"일시 장애"}')
+            await A.evaluate("__CW.view='al';__CW.alSt='';__cwLoad()");await A.wait_for_function("__CW.drawn===__CW.seq",timeout=30000)
+            await A.route(RP,pr503);q11=await A.evaluate("(async()=>{const r=await __cwT.cwAlScan(1);return {r,f:__CW.alFail,t:(document.getElementById('cwMain')||{}).innerText||''}})()");await A.unroute(RP)
+            q12=await A.evaluate("(async()=>{const r=await __cwT.cwAlScan(1);return {ok:!!r,p:r&&r.posted,f:__CW.alFail,t:(document.getElementById('cwMain')||{}).innerText||''}})()")
+            chk(q11['r'] is None and '페어링' in q11['f'] and '페어링을 불러오지 못해' in q11['t'] and q12['ok'] and not q12['f'] and '자동으로 다시 시도' not in q12['t'],'W554-02 · W553-04 페어링 조회 실패 → 실패 상태 · 열린 목록에 바로 상태 줄, 복구 뒤(저장 생략이어도) 바로 사라짐',[q11['r'],q11['f'],q12['ok'],q12['p'],q11['t'][:100]])
+            # W554-01: 「다시 맞춰 보기」 저장 중 월간 편성 → 0.45초 뒤 「처리할 것」으로 돌아오면 저장 뒤 새 카드가 바로 보임
+            dt27="()=>{const a=dnum('2027-01-12')*1440,l=genLegs(a,a+1440).filter(l=>l.from==='KWJ'&&!l.cnl)[0];if(!('__dtB0' in window))window.__dtB0=JSON.stringify(DB.inst[l.id]||null);DB.inst[l.id]=Object.assign(DB.inst[l.id]||{},{dt:30});grpTouch();}"
+            dt26="()=>{const a=dnum('2027-01-12')*1440,l=genLegs(a,a+1440).filter(l=>l.from==='KWJ'&&!l.cnl)[0];const o=JSON.parse(window.__dtB0||'null');if(o)DB.inst[l.id]=o;else delete DB.inst[l.id];grpTouch();}"   # 1/12 광주 첫 편을 30분 늦춤(새 시각 변경 카드) · 원래대로
+            n0,_=srvN();await A.evaluate(dt27);await A.route(RA,pslow);await A.click('[data-cw="alscan"]');await cfm(A);await A.wait_for_timeout(400)
+            await A.evaluate("__CW.view='mo';__cwLoad()");await A.wait_for_timeout(450);await A.evaluate("__CW.view='al';__CW.alSt='';__cwLoad()")
+            await A.wait_for_timeout(4500);await A.unroute(RA);await idle(A);q13=await A.evaluate(mainT);n13,_=srvN()
+            chk(n13>n0 and q13['n']==n13 and f'편성필요{n13}' in q13['s'].replace('\n','').replace(' ',''),'W554-01 저장 중 다른 메뉴에 갔다가 「처리할 것」으로 돌아옴 → 저장 뒤 새 카드 바로 표시(카드 = 옆 메뉴 = 서버)',[n0,n13,q13['n']])
+            # W554-03: 저장 중 「처리한 것」으로 옮기면 완료 목록 유지 · 미처리 숫자는 갱신
+            await A.evaluate(dt26);await A.route(RA,pslow);await A.click('[data-cw="alscan"]');await cfm(A);await A.wait_for_timeout(400);await A.click('[data-cw="alst"][data-v="done"]')
+            await A.wait_for_timeout(4500);await A.unroute(RA);await idle(A);q14=await A.evaluate("({st:__CW.alSt,of:__CW.alOf,n:__CW.alN,s:(document.getElementById('cwSide')||{}).innerText||'',b:document.querySelectorAll('#cwMain [data-cw=\"aldone\"]').length})");n14,_=srvN()
+            chk(q14['st']=='done' and q14['of']=='done' and q14['b']==0 and n14==n0 and q14['n']==n14,'W554-03 저장 중 「처리한 것」으로 이동 → 완료 목록 유지 · 미처리 건수는 서버와 같게',[q14,n14,n0])
+            await A.click('[data-cw="alst"][data-v=""]');await idle(A)
+            # W554-05: 비교가 진행 중이면 자동 재시도를 더 쌓지 않음 · 실패를 받은 때부터 다시 셈
+            PN={'n':0}
+            async def pslow503(route):
+                if route.request.method=='POST':
+                    PN['n']+=1
+                    if PN['n']==1:await asyncio.sleep(12)
+                    return await route.fulfill(status=503,content_type='application/json',body='{"ok":false,"err":"일시 장애"}')
+                await route.continue_()
+            await A.evaluate(dt27);await A.route(RA,pslow503)
+            await A.evaluate("(()=>{__cwT.cwAlFail(1,'시험 재시도');__cwT.cwAlT(Date.now()-31000);})()")
+            await A.wait_for_function("__cwT.cwAlT()[1]>0",timeout=12000);await A.wait_for_timeout(500)
+            for _ in range(3):
+                await A.evaluate("__cwT.cwAlT(Date.now()-31000)");await A.wait_for_timeout(3000)
+            await A.wait_for_function("__cwT.cwAlT()[1]===0",timeout=20000);await A.wait_for_timeout(5500);q15=await A.evaluate("({n:__cwT.cwAlT()[1],f:__CW.alFail,dt:Date.now()-__cwT.cwAlT()[0]})")
+            await A.unroute(RA);await A.evaluate(dt26);await A.evaluate("__cwT.cwAlScan(1)")
+            chk(PN['n']==1 and q15['f'] and q15['dt']<9000,'W554-05 느린 재시도 중 자동 재시도가 쌓이지 않음(POST 1회) · 다음 시도는 실패 응답 때부터',[PN,q15])
             # W553-04: 같은 편 자료 · 같은 오류로 저장이 계속 실패하면 안내는 한 번 · 목록 위에 재시도 상태 · 저장되면 풂
             await A.evaluate("()=>{const a=dnum('2027-01-11')*1440,l=genLegs(a,a+1440).filter(l=>l.from==='KWJ'&&!l.cnl)[0];DB.inst[l.id].dt=27;grpTouch();window.__NM=0;window.__NMo=new MutationObserver(R=>{if(R.some(x=>x.target.closest&&x.target.closest('#toastBox .nt')||x.target.parentElement&&x.target.parentElement.closest('#toastBox .nt')))window.__NM++;});window.__NMo.observe(document.body,{childList:true,characterData:true,subtree:true});}")
             async def p503(route):
