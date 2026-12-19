@@ -225,6 +225,52 @@ async def main():
             await A.route(RM,mslow);await A.evaluate("Promise.all([__cwT.cwAlScan(1),__cwT.cwAlScan(1)])");await A.unroute(RM)
             k=EV.index('e') if 'e' in EV else -1;ns=EV.count('s')
             chk(ns>=2 and k>0 and k*2==ns,'W552-03 두 비교가 겹치지 않음(두 번째 달별 조회는 첫 비교가 끝난 뒤)',EV)
+            # W553-01: 「처리할 것」을 연 채 인사 · 휴가 조회만 실패 → 복구 뒤 같은 화면 목록에도 카드가 나타남(옆 메뉴와 같음)
+            def srvN():
+                st,a,_=call('GET','crew/alerts',None,cka);st,h,_=call('GET','crew/hrconf',None,cka);return len(a['rows'])+len(h['rows']),len(h['rows'])
+            mainT="(()=>({t:(document.getElementById('cwMain')||{}).innerText||'',n:document.querySelectorAll('#cwMain .cwal').length,s:(document.getElementById('cwSide')||{}).innerText||''}))()"
+            await A.route(RH,h503);await A.evaluate("__CW.view='al';__CW.alSt='';__cwLoad()");await A.wait_for_function("__CW.drawn===__CW.seq&&__CW.view==='al'",timeout=30000);q1=await A.evaluate(mainT);await A.unroute(RH)
+            await A.wait_for_function("__CW.alStale===0",timeout=20000);await A.wait_for_timeout(300);q2=await A.evaluate(mainT);n2,nh=srvN()
+            chk('인사 · 휴가 변동 조회 실패' in q1['t'] and nh>0 and q2['n']==n2 and '조회 실패' not in q2['t'] and f'편성필요{n2}' in q2['s'].replace('\n','').replace(' ',''),'W553-01 인사 · 휴가 조회 실패 → 「다시 불러오는 중」 · 복구 뒤 열린 목록 카드 = 서버 = 옆 메뉴',[q1['n'],q2['n'],n2,nh,q1['t'][:120]])
+            RA=re.compile(r'.*crew/alerts$')
+            async def a503(route):
+                if route.request.method=='GET':await route.fulfill(status=503,content_type='application/json',body='{"ok":false,"err":"일시 장애"}')
+                else:await route.continue_()
+            await A.route(RA,a503);await A.evaluate("__cwLoad()");await A.wait_for_function("__CW.drawn===__CW.seq",timeout=30000);q3=await A.evaluate(mainT);await A.unroute(RA)
+            await A.wait_for_function("__CW.alStale===0",timeout=20000);await A.wait_for_timeout(300);q4=await A.evaluate(mainT)
+            chk('일시 장애' in q3['t'] and q3['n']==0 and q4['n']==n2 and '일시 장애' not in q4['t'],'W553-01 바차트 변경 조회만 실패 → 오류 문구 · 복구 뒤 같은 화면에서 목록으로',[q3['t'][:80],q3['n'],q4['n'],n2])
+            # W553-02: 수동 비교 저장 중 「월간 편성」으로 옮겨도 옆 메뉴 건수 갱신(화면은 월간 편성 유지)
+            async def pslow(route):
+                if route.request.method=='POST':await asyncio.sleep(2.5)
+                await route.continue_()
+            await A.route(RA,pslow);await A.click('[data-cw="alscan"]');await cfm(A);await A.wait_for_timeout(500);await A.evaluate("__CW.alN=999;__CW.view='mo';__cwLoad()")
+            await A.wait_for_function("__CW.alN!==999",timeout=30000);await A.unroute(RA);await idle(A);q5=await A.evaluate("({v:__CW.view,n:__CW.alN,t:(document.getElementById('cwSide')||{}).innerText||''})");n5,_=srvN()
+            chk(q5['v']=='mo' and q5['n']==n5 and '999' not in q5['t'],'W553-02 수동 비교 저장 중 월간 편성으로 이동 → 화면 유지 · 건수만 서버와 같게',[q5['v'],q5['n'],n5])
+            # W553-03: 늦게 온 옛 건수 응답(바차트 변경 0건)이 최신 건수를 덮어쓰지 않음
+            CN={'a':0,'h':0}
+            async def aold(route):
+                if route.request.method=='GET':
+                    CN['a']+=1
+                    if CN['a']==1:return await route.fulfill(status=200,content_type='application/json',body='{"ok":true,"rows":[]}')
+                await route.continue_()
+            async def hold(route):
+                CN['h']+=1
+                if CN['h']==1:await asyncio.sleep(3)
+                await route.continue_()
+            await A.route(RA,aold);await A.route(RH,hold)
+            q6=await A.evaluate("(async()=>{const p1=__cwT.cwAlCnt();await new Promise(r=>setTimeout(r,400));await __cwT.cwAlCnt();const n1=__CW.alN;await p1;await new Promise(r=>setTimeout(r,200));return {n1,n2:__CW.alN,s:__CW.alStale,t:(document.getElementById('cwSide')||{}).innerText||''}})()")
+            await A.unroute(RA);await A.unroute(RH);n6,_=srvN()
+            chk(q6['n1']==n6 and q6['n2']==n6 and q6['s']==0,'W553-03 앞서 보낸 건수 조회가 늦게 와도(0건) 최신 건수 유지',[q6,n6,CN])
+            # W553-04: 같은 편 자료 · 같은 오류로 저장이 계속 실패하면 안내는 한 번 · 목록 위에 재시도 상태 · 저장되면 풂
+            await A.evaluate("()=>{const a=dnum('2027-01-11')*1440,l=genLegs(a,a+1440).filter(l=>l.from==='KWJ'&&!l.cnl)[0];DB.inst[l.id].dt=27;grpTouch();window.__NM=0;window.__NMo=new MutationObserver(R=>{if(R.some(x=>x.target.closest&&x.target.closest('#toastBox .nt')||x.target.parentElement&&x.target.parentElement.closest('#toastBox .nt')))window.__NM++;});window.__NMo.observe(document.body,{childList:true,characterData:true,subtree:true});}")
+            async def p503(route):
+                if route.request.method=='POST':await route.fulfill(status=503,content_type='application/json',body='{"ok":false,"err":"일시 장애"}')
+                else:await route.continue_()
+            await A.route(RA,p503);q7=await A.evaluate("(async()=>{const r1=await __cwT.cwAlScan(0),r2=await __cwT.cwAlScan(0),r3=await __cwT.cwAlScan(0);return {r:[r1,r2,r3],nm:window.__NM,f:__CW.alFail}})()")
+            await A.evaluate("__CW.view='al';__CW.alSt='';__cwLoad()");await A.wait_for_function("__CW.drawn===__CW.seq",timeout=30000);q8=await A.evaluate(mainT);await A.unroute(RA)
+            q9=await A.evaluate("(async()=>{const r=await __cwT.cwAlScan(0);return {ok:!!r,f:__CW.alFail,nm:window.__NM}})()");await A.evaluate("__cwLoad()");await A.wait_for_function("__CW.drawn===__CW.seq",timeout=30000);q10=await A.evaluate(mainT)
+            await A.evaluate("()=>{window.__NMo.disconnect();const a=dnum('2027-01-11')*1440,l=genLegs(a,a+1440).filter(l=>l.from==='KWJ'&&!l.cnl)[0];DB.inst[l.id].dt=26;grpTouch();}");await A.evaluate("__cwT.cwAlScan(1)")
+            chk(q7['r']==[None,None,None] and q7['nm']==1 and q7['f'] and '자동으로 다시 시도' in q8['t'] and q9['ok'] and not q9['f'] and '자동으로 다시 시도' not in q10['t'],'W553-04 저장 503 세 번 → 안내 1회 · 목록 위 재시도 상태 · 저장되면 상태 줄 사라짐',[q7,q9,q8['t'][:120]])
             st,mo,_=call('GET','crew/month?ym=2027-01',None,cka);chk('KWJ' in mo.get('scope',[]),'W482-02 등록을 마친 달 · 기지 기록(1월 · 광주)',mo.get('scope'))
             # W482-03: 추가편 페어링은 만들었는데 배정이 한도로 실패 → 다시 맞춰 봐도 알림 유지
             await A.evaluate("""()=>{DB.pats.push({id:'PX3',sn:'*',fn:'TW9903',fr:'KWJ',to:'CJU',dep:600,arr:655,dow:'1234567',ty:'NB',ef:'2027-01-14',et:'2027-01-14',src:'P',kind:'C'},{id:'PX4',sn:'*',fn:'TW9904',fr:'CJU',to:'KWJ',dep:735,arr:790,dow:'1234567',ty:'NB',ef:'2027-01-14',et:'2027-01-14',src:'P',kind:'C'});grpTouch();}""")
