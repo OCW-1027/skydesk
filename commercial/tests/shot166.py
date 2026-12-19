@@ -34,9 +34,15 @@ async def main():
             cA,A=await dev();v=await vis(A)
             r=await A.evaluate("({id:!document.getElementById('lgSuIdW').hidden,hub:[...document.querySelectorAll('#lg_setup .lgrow')].every(x=>x.hidden),p:document.getElementById('lgSuP').textContent})")
             chk(v['view']=='setup' and r['id'] and r['hub'] and '서버' in r['p'],'새 서버: 첫 관리자 만들기(ID 칸 · 팀 폴더 줄 없음 · 서버 안내)',[v,r]);await layout(A,'첫 관리자 PC')
-            await A.fill('#lgSuNm','오창우');await A.fill('#lgSuDept','영업기획팀');await A.fill('#lgSuP1',PW_A);await A.fill('#lgSuP2',PW_A);await A.uncheck('#lgSuSeed');await A.click('#lgSuGo');await A.wait_for_timeout(2000);v=await vis(A)
+            await A.fill('#lgSuNm','오창우');await A.fill('#lgSuDept','영업기획팀');await A.fill('#lgSuP1',PW_A);await A.fill('#lgSuP2',PW_A);await A.uncheck('#lgSuSeed');await A.click('#lgSuGo')
+            try:await A.wait_for_selector('#lg_issued:not([hidden]) #lgIsGo',state='visible',timeout=20000)   # W552 참고: 고정 2초 대신 발급 화면이 보일 때까지
+            except Exception:pass
+            v=await vis(A)
             t=await A.inner_text('#lg_issued');chk(v['view']=='issued' and 'SD0001' in t and '복구 코드' not in t and 'G_RECOVERY' in t,'발급 화면: ID SD0001 · 복구는 서버 복구 키 안내',[v,t[:200]])
-            await A.click('#lgIsGo');await A.wait_for_timeout(2500);v=await vis(A);c=get('cfg')
+            await A.click('#lgIsGo')
+            try:await A.wait_for_function("document.getElementById('login').hidden&&window.__g&&window.__g.GS&&window.__g.GS.on",timeout=20000)   # 로그인 처리 완료까지
+            except Exception:pass
+            v=await vis(A);c=get('cfg')
             chk(v['hidden'] and '오창우' in v['me'] and v['gon'] and v['uid'].startswith('G') and c['setup'] is False,'시작: 사이트 · Garrula 한 번에 로그인(서버 계정 사본으로)',[v,c])
             r=await A.evaluate("({role:myRole(),rev:canRev(),adm:canPage('adm'),srv:meUser().srv,pin:meUser().pin})");chk(r=={'role':'A','rev':True,'adm':True,'srv':1,'pin':''},'관리자 권한 · 사본에는 비밀번호 없음',r)
             # ② 새로 고침 → 로그인 화면 없이 그대로

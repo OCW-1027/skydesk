@@ -209,6 +209,22 @@ async def main():
             r=await A.evaluate("(async()=>{const v0=__CW.view;__CW.view='mo';__CW.alN=999;await __cwT.cwAlCnt();const t=(document.getElementById('cwSide')||{}).innerText||'';const n=__CW.alN;__CW.view=v0;const c=__cwT.cwCabChk([{gk:'r:CJJ|R1',old:[],at:5,pairs:['p1']},{gk:'r:CJJ|R2',old:[],at:50,pairs:['p2']}],10);return {n,t,c}})()")
             st,a1,_=call('GET','crew/alerts',None,cka);st,h1,_=call('GET','crew/hrconf',None,cka);nn=len(a1['rows'])+len(h1['rows'])
             chk(r['n']==nn and '999' not in r['t'] and r['c']['ids']==['cab:r:CJJ|R1-0','cab:r:CJJ|R1-1'] and r['c']['pairs']==['p1'] and r['c']['dfr']==['cab:r:CJJ|R2-0','cab:r:CJJ|R2-1'] and r['c']['dfrp']==['p2'],'W551-01 다른 메뉴에서도 편성 필요 건수 다시 셈(서버와 같음) · W551-03 500건 뒤 로테이션은 미룸 목록으로',[r['n'],nn,r['c']])
+            # W552-02: 인사 · 휴가 조회 실패면 마지막 정상 숫자 + 「?」 유지, 10초 뒤 다시 → 정상 숫자
+            RH=re.compile(r'.*crew/hrconf.*')
+            async def h503(route):await route.fulfill(status=503,content_type='application/json',body='{"ok":false,"err":"일시 장애"}')
+            await A.route(RH,h503);r2=await A.evaluate("(async()=>{__CW.alStale=0;await __cwT.cwAlCnt();return {n:__CW.alN,s:__CW.alStale,t:(document.getElementById('cwSide')||{}).innerText||''}})()");await A.unroute(RH)
+            await A.wait_for_function("__CW.alStale===0",timeout=20000);r3=await A.evaluate("({n:__CW.alN,t:(document.getElementById('cwSide')||{}).innerText||''})")
+            chk(r2['n']==nn and r2['s']==1 and f'{nn}?' in r2['t'] and r3['n']==nn and f'{nn}?' not in r3['t'],'W552-02 인사 · 휴가 조회 실패 → 마지막 숫자에 「?」 · 10초 뒤 다시 불러와 정상',[r2,r3,nn])
+            # W552-01: 다른 화면(바차트)에 있을 때 저장이 끝났으면(alStale) 승무원 스케줄로 돌아올 때 다시 셈
+            await A.evaluate("go('view')");await A.wait_for_timeout(300);await A.evaluate("__CW.alN=999;__CW.alStale=1;go('crw')");await A.wait_for_function("__CW.alStale===0",timeout=20000);r4=await A.evaluate("({n:__CW.alN,t:(document.getElementById('cwSide')||{}).innerText||''})")
+            chk(r4['n']==nn and '999' not in r4['t'],'W552-01 바차트에서 돌아오면 편성 필요 건수 다시 셈',[r4,nn])
+            # W552-03: 비교 · 저장은 한 번에 하나씩 — 두 번째 비교의 달별 조회는 첫 비교가 끝난 뒤
+            EV=[];RM=re.compile(r'.*crew/month\?ym=.*')
+            async def mslow(route):
+                EV.append('s');await asyncio.sleep(1.2);await route.continue_();EV.append('e')
+            await A.route(RM,mslow);await A.evaluate("Promise.all([__cwT.cwAlScan(1),__cwT.cwAlScan(1)])");await A.unroute(RM)
+            k=EV.index('e') if 'e' in EV else -1;ns=EV.count('s')
+            chk(ns>=2 and k>0 and k*2==ns,'W552-03 두 비교가 겹치지 않음(두 번째 달별 조회는 첫 비교가 끝난 뒤)',EV)
             st,mo,_=call('GET','crew/month?ym=2027-01',None,cka);chk('KWJ' in mo.get('scope',[]),'W482-02 등록을 마친 달 · 기지 기록(1월 · 광주)',mo.get('scope'))
             # W482-03: 추가편 페어링은 만들었는데 배정이 한도로 실패 → 다시 맞춰 봐도 알림 유지
             await A.evaluate("""()=>{DB.pats.push({id:'PX3',sn:'*',fn:'TW9903',fr:'KWJ',to:'CJU',dep:600,arr:655,dow:'1234567',ty:'NB',ef:'2027-01-14',et:'2027-01-14',src:'P',kind:'C'},{id:'PX4',sn:'*',fn:'TW9904',fr:'CJU',to:'KWJ',dep:735,arr:790,dow:'1234567',ty:'NB',ef:'2027-01-14',et:'2027-01-14',src:'P',kind:'C'});grpTouch();}""")
