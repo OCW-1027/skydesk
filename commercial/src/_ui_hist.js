@@ -52,10 +52,10 @@ const SUBV={
 const HLOG={};
 /* 화면에 막 들어왔을 때: 불러오기가 끝난 뒤의 위치로 그 칸을 고쳐 둠(새 칸을 쌓지 않음) */
 function histSubFix(i){try{const c=history.state||{};if(!c.sd||c.i!==i||c.ov)return;const a=SUBV[c.pg];if(!a||c.pg!==curPage())return;const sv=a.get();if(c.sv===sv)return;const st=Object.assign({},c,{sv});history.replaceState(st,'');HIST.cur=st;HLOG[st.i]=st;}catch(e){}}
-function histSubTick(pg0){if(!HIST.on||HIST.pop)return;try{if(ovOpen(1).some(e=>!(e.id==='mgDlg'&&e.querySelector('.gwpvm'))))return;   /* 창(확인 · 인쇄 · 입력 창 등)이 떠 있으면 기록을 건드리지 않음 — 뒤로가 그 창을 닫아 버리지 않게(휴대폰 문서 창만 예외) */
+function histSubTick(pg0){if(!HIST.on||HIST.pop)return;if(HIST.bk&&Date.now()-HIST.bk<2000)return;   /* W551-04: 방금 「목록으로 돌아감」(history.back)을 했으면 그 이동이 끝날 때까지 기다림 — 클릭 직후 · 0.9초 뒤 두 번 살피다 두 번 뒤로 가 홈까지 가던 문제 */try{if(ovOpen(1).some(e=>!(e.id==='mgDlg'&&e.querySelector('.gwpvm'))))return;   /* 창(확인 · 인쇄 · 입력 창 등)이 떠 있으면 기록을 건드리지 않음 — 뒤로가 그 창을 닫아 버리지 않게(휴대폰 문서 창만 예외) */
   const pg=curPage(),a=SUBV[pg];if(!a||pg!==pg0)return;const sv=a.get(),c=history.state||{};if(!c.sd||c.root||c.pg!==pg||c.ov)return;
     if(c.sv==null){const st=Object.assign({},c,{sv});history.replaceState(st,'');HIST.cur=st;HLOG[st.i]=st;return;}if(c.sv===sv)return;
-    const p=c.prv!=null?HLOG[c.prv]:null;if(p&&p.pg===pg&&!p.ov&&p.sv===sv){delete HDRAFT[c.i];history.back();return;}   /* 「목록」 · 저장 뒤 돌아가기 = 작성 끝 → 보관한 내용 버림 */
+    const p=c.prv!=null?HLOG[c.prv]:null;if(p&&p.pg===pg&&!p.ov&&p.sv===sv){delete HDRAFT[c.i];HIST.bk=Date.now();history.back();return;}   /* 「목록」 · 저장 뒤 돌아가기 = 작성 끝 → 보관한 내용 버림 */
     histDraftSave(c);
     const st={sd:1,pg,ov:'',sv,i:++HIST.n,prv:c.i};history.pushState(st,'');HIST.cur=st;HLOG[st.i]=st;}catch(e){}}
 /* 클릭 바로 뒤와 불러오기가 끝날 즈음 한 번 더 살핌(상세는 불러온 뒤에 위치가 정해지는 곳이 있음). 다른 화면으로 가는 클릭은 histPush가 맡음 */

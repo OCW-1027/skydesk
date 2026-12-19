@@ -728,7 +728,7 @@ function ovEsc(e){if(e.key!=='Escape'||e.defaultPrevented)return;try{if(!$('cfm'
     const L=ovOpen(1);if(L.length<2)return;e.stopImmediatePropagation();e.preventDefault();ovClose(L[L.length-1]);}catch(err){console.error(err);}}
 function histInit(){try{const r={sd:1,root:1,i:0};history.replaceState(r,'');HIST.on=1;HIST.n=0;const st={sd:1,pg:curPage(),ov:'',i:++HIST.n};history.pushState(st,'');HIST.cur=st;}catch(e){return;}
   window.addEventListener('keydown',ovEsc,true);
-  window.addEventListener('popstate',e=>{const s=e.state||{},prev=HIST.cur||{};if(HIST.skip){HIST.skip=0;HIST.cur=s;return;}HIST.pop=1;
+  window.addEventListener('popstate',e=>{const s=e.state||{},prev=HIST.cur||{};HIST.bk=0;if(HIST.skip){HIST.skip=0;HIST.cur=s;return;}HIST.pop=1;
     try{const fwd=s.sd&&(s.i||0)>(prev.i||0);
       if(!fwd&&$('login').hidden){const L=ovOpen(),top=L[L.length-1],pid=prev.ov?Object.keys(OVK).find(k=>OVK[k]===prev.ov):'';
         if(pid&&$(pid).hidden){   /* 3.45.4(S63-03): 물러난 기록이 가리키는 창이 화면에 없음(앞으로에서 되살리지 못한 창 등) → 이 뒤로는 빈 기록만 치운 것이므로, 한 칸 더 물러나 지금 보이는 창 · 화면을 처리(헛도는 뒤로가 없게) */

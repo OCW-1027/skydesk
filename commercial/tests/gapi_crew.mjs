@@ -292,5 +292,11 @@ ck(n1(`SELECT COUNT(*) n FROM wk_duties WHERE src='crew' AND ref<>'' AND ym IS N
     const [h2, k2] = await call(CS, 'POST', 'crew/alerts', { from: F0, to: T0, items: [{ id: B, kind: 'cab', k: 'TW978|b', d: at(31, 10), info: { fn: 'TW978' } }], chk: [A, B], chkp: ['pZ'] }), ro2 = sq.prepare(`SELECT how FROM cr_alerts WHERE id=?`).get(O);
     ck(h1 === 200 && k1.added === 0 && k1.closed === 2 && u1 - u0 === 3 * 3 && ra.st === 'done' && ra.how === '바차트에서 되돌림' && rb.st === 'open' && rb.k === 'TW978|b' && ro.st === 'done' && ro.how === '로테이션 알림으로 바뀜' && h2 === 200 && k2.added === 0 && k2.closed === 0 && ro2.how === '로테이션 알림으로 바뀜',
       'W550-03 · 04 · 05 · 06 닫힘 2건 + 구간 키 갱신 1건 = 사용량 9행(닫힘을 두 번 세지 않음) · 구간 키 갱신(새 변경 0) · 옛 번호는 페어링으로 찾아 「로테이션 알림으로 바뀜」, 재비교에 사라짐 안 붙음', [k1, u1 - u0, ra, rb, ro, k2, ro2]); }
+  /* W551-03: 500건 제한 뒤로 비교를 미룬 로테이션(dfr · dfrp)의 객실 알림은 기간 안이어도 닫지 않음 · 미루지 않으면 닫힘 */
+  { const F0 = at(31, 9), T0 = at(33, 0), A = 'cab:r:CJJ|R20-1', O = 'cab:TW990|w:222-1';
+    sq.prepare(`INSERT INTO cr_alerts(id, kind, k, d, info, st, t, by_uid) VALUES (?, 'cab', 'TW989|a', ?, '{"fn":"TW989"}', 'open', 1, 'x'), (?, 'cab', 'TW990|w', ?, '{"fn":"TW990","pair":"pW"}', 'open', 1, 'x')`).run(A, at(31, 10), O, at(31, 11));
+    const [h1, k1] = await call(CS, 'POST', 'crew/alerts', { from: F0, to: T0, items: [], dfr: [A, 'cab:r:CJJ|R20-0'], dfrp: ['pW'] }), a1 = sq.prepare(`SELECT st FROM cr_alerts WHERE id=?`).get(A), o1 = sq.prepare(`SELECT st FROM cr_alerts WHERE id=?`).get(O);
+    const [h2, k2] = await call(CS, 'POST', 'crew/alerts', { from: F0, to: T0, items: [] }), a2 = sq.prepare(`SELECT st FROM cr_alerts WHERE id=?`).get(A), o2 = sq.prepare(`SELECT st FROM cr_alerts WHERE id=?`).get(O);
+    ck(h1 === 200 && a1.st === 'open' && o1.st === 'open' && h2 === 200 && k2.closed >= 2 && a2.st === 'done' && o2.st === 'done', 'W551-03 미룬 로테이션의 객실 알림(새 번호 · 옛 페어링)은 유지, 미루지 않은 비교에서는 닫힘', [k1, a1, o1, k2, a2, o2]); }
   ck(g[0].fer === 1 && g[0].fp === 'mxi' && !g[0].pm && g[1].dh === 1 && g[1].pm === 'oal' && !g[1].fer && !g[2].pm && JSON.parse(pair(id).need).CC === undefined, '12/18 페리 구간(정비 입고) · 타사 편승 구간 저장, 모르는 이동 수단은 버림 · 객실 자리 없음', g); }
 console.log(`\n== gapi_crew: ${OKN} ok / ${BAD.length} FAIL`, BAD); process.exit(BAD.length ? 1 : 0);

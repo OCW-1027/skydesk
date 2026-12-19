@@ -205,6 +205,10 @@ async def main():
             nt5=await A.evaluate("(document.getElementById('toastBox')||{}).innerText||''");st,ala,_=call('GET','crew/alerts',None,cka);await A.unroute(RX)
             chk(len(PO)==po0 and len(ala['rows'])==nb and nb>0 and '저장하지 않았습니다' in nt5,'W548-05 1월 확정 기록 조회 실패(503) → 알림 저장 안 함 · 열린 알림 그대로 · 다시 맞춰 보기 안내',[len(PO)-po0,nb,len(ala['rows']),nt5[-160:]])
             await A.click('[data-cw="alscan"]');await cfm(A);await A.wait_for_timeout(4000);st,alc,_=call('GET','crew/alerts',None,cka);chk(len(alc['rows'])==nb,'W548-05 조회가 돌아온 뒤 다시 맞춰 보면 같은 알림',[nb,len(alc['rows'])])
+            # W551-01: 다른 메뉴(월간 편성)를 보고 있을 때 저장 뒤 옆 메뉴 「편성 필요」 건수 = 열린 변경 + 인사 · 휴가 변동 · W551-03: 500건 뒤로 미룬 로테이션은 dfr로
+            r=await A.evaluate("(async()=>{const v0=__CW.view;__CW.view='mo';__CW.alN=999;await __cwT.cwAlCnt();const t=(document.getElementById('cwSide')||{}).innerText||'';const n=__CW.alN;__CW.view=v0;const c=__cwT.cwCabChk([{gk:'r:CJJ|R1',old:[],at:5,pairs:['p1']},{gk:'r:CJJ|R2',old:[],at:50,pairs:['p2']}],10);return {n,t,c}})()")
+            st,a1,_=call('GET','crew/alerts',None,cka);st,h1,_=call('GET','crew/hrconf',None,cka);nn=len(a1['rows'])+len(h1['rows'])
+            chk(r['n']==nn and '999' not in r['t'] and r['c']['ids']==['cab:r:CJJ|R1-0','cab:r:CJJ|R1-1'] and r['c']['pairs']==['p1'] and r['c']['dfr']==['cab:r:CJJ|R2-0','cab:r:CJJ|R2-1'] and r['c']['dfrp']==['p2'],'W551-01 다른 메뉴에서도 편성 필요 건수 다시 셈(서버와 같음) · W551-03 500건 뒤 로테이션은 미룸 목록으로',[r['n'],nn,r['c']])
             st,mo,_=call('GET','crew/month?ym=2027-01',None,cka);chk('KWJ' in mo.get('scope',[]),'W482-02 등록을 마친 달 · 기지 기록(1월 · 광주)',mo.get('scope'))
             # W482-03: 추가편 페어링은 만들었는데 배정이 한도로 실패 → 다시 맞춰 봐도 알림 유지
             await A.evaluate("""()=>{DB.pats.push({id:'PX3',sn:'*',fn:'TW9903',fr:'KWJ',to:'CJU',dep:600,arr:655,dow:'1234567',ty:'NB',ef:'2027-01-14',et:'2027-01-14',src:'P',kind:'C'},{id:'PX4',sn:'*',fn:'TW9904',fr:'CJU',to:'KWJ',dep:735,arr:790,dow:'1234567',ty:'NB',ef:'2027-01-14',et:'2027-01-14',src:'P',kind:'C'});grpTouch();}""")
