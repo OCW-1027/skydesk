@@ -9,6 +9,7 @@ async function gApi0(m,p,body){const o={method:m,credentials:'same-origin',heade
   let r;try{r=await fetch('/api/g/'+p,o);}catch(e){return {ok:false,err:'서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.',net:1};}
   let j={};try{j=await r.json();}catch(e){}
   if(r.status===401&&!/^(login|setup|pw)$/.test(p)&&GS.on)gLost('로그인이 끝났습니다. 다시 로그인해 주세요.');
+  if(j.ok&&m==='POST'&&(j.botDue||p==='apv/auto'&&j.more))gBotLater();
   return Object.assign({status:r.status},j,{ok:r.ok&&j.ok!==false});}
 const gSrv=()=>!!(GS.cfg&&GS.cfg.on&&!GS.local);   // 서버를 쓰는 화면(로그인 전 포함)
 /* 3.50.0: GS.boot = 서버 확인이 끝났는지(로그인 화면이 기다림) · GS.cfgNet = 서버에 닿지 못함(꺼진 것과 구분) */
@@ -30,8 +31,13 @@ const gIsOpen=ch=>!$('pgMsg').hidden&&document.visibilityState==='visible'&&MSG.
 const gMent=m=>{const L=String(m.ment||'').split(',');return !!GS.me&&(L.includes(GS.me.id)||L.includes('*')||msgMyGroups(GS.me).some(t=>L.includes(t)));};
 function gNotify(m){const c=GS.chans.find(x=>x.id===m.ch);if(!c)return;if(c.k==='apv'){if(m.cd&&m.cd.k==='apv')noticeMsg('🗂 '+String(m.cd.ttl||'결재 알림').slice(0,70));return;}const mention=gMent(m);if(!(c.k==='dm'&&!c.mute)&&!mention)return;
   const u=GS.users.find(x=>x.id===m.uid);noticeMsg(`💬 ${u?u.nm:''}${c.k==='dm'?'':' · '+msgPre(c)+c.nm}: ${String(m.x||'').slice(0,60)}`);}
+function gBotLater(delay=3100){
+  if(GS.botTimer)return;
+  GS.botTimer=setTimeout(()=>{GS.botTimer=0;if(GS.on)gApi('POST','apv/auto');},delay);
+}
 async function gSync(){if(!GS.on||GS.busy)return;GS.busy=1;let ch=false;
   try{const open=!$('pgMsg').hidden?MSG.c:'',r=await gApi('GET',`sync?ev=${GS.ev}&cv=${gE(GS.cv)}${open?'&open='+gE(open):''}&idle=${gIdle()?1:0}`);if(!r.ok||!GS.on)return;
+    if(r.botDue)gBotLater(0);
     if(r.fan&&!GS.draining){
       GS.draining=1;
       (async()=>{try{for(let i=0;i<24&&GS.on;i++){

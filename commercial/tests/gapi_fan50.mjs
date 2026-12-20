@@ -9,7 +9,11 @@ const src=readFileSync(new URL('../server/garrula_api.js',import.meta.url),'utf8
   .replace('function pushOne(R, key, sub, note, t) {',"$& if(R.env.mock)return R.env.mock(sub.id);");
 
 for(const big of [false,true]){
-  const {onRequest}=await import('data:text/javascript;base64,'+Buffer.from(src).toString('base64')+'#'+big);
+  const wide=big&&process.env.FAN_STRESS==='1'; // 메모리에서만 한도를 넓힌다
+  const {onRequest}=await import('data:text/javascript;base64,'+Buffer.from(wide?src
+    .replace('APV_MAXP = 30','APV_MAXP = 120').replace('uids.length > 10','uids.length > 50')
+    .replace('n > 30)) return E(\'반복','n > 365)) return E(\'반복')
+    .replace('(rep ? n : 1) > 60','(rep ? n : 1) > 400').replace(')+?<=60',')+?<=400'):src).toString('base64')+'#'+big);
   const db=new DatabaseSync(':memory:'), n=big?500:60, N=big?200:25, F=big?20:5, P=big?500:124;
   const run=(s,...b)=>db.prepare(s).run(...b), one=s=>Object.values(db.prepare(s).get())[0];
   let calls=0, cut=false, hit=0, cookie='', queue=[], mock=null;
@@ -26,7 +30,7 @@ for(const big of [false,true]){
     tick(); db.exec('BEGIN');
     try{
       const rs=list.map(x=>x.run(true));
-      if(cut && list.some(x=>/INSERT INTO msgs|UPDATE hr_moves SET applied=3/.test(x.sql))){
+      if(cut && list.some(x=>/INSERT INTO res_books|INSERT INTO msgs|UPDATE hr_moves SET applied=3/.test(x.sql))){
         hit++; throw Object.assign(Error('cut'),{stack:'test cut'});
       }
       db.exec('COMMIT');return rs;
@@ -205,5 +209,51 @@ for(const big of [false,true]){
   for(const x of ids.slice(0,20))
     run("INSERT INTO acl(id,sys,lvl,wk,who,scope) VALUES(?,'crew',3,'u',?,'all')",x,x);
   await atomic('apv/docs/leave/act',{act:'ok'},"SELECT count(*) FROM wk_duties WHERE ref='leave'",1,21,409);
+  run('DELETE FROM apv_deleg');
+  run('UPDATE push_subs SET n=0');
+  run("UPDATE users SET pw_hash=hex(randomblob(32)),role='E' WHERE lid LIKE 'test%'");
+  const w=wide?50:10, d={form:'f_gian',ttl:'검증',body:{body:{b:[{t:'p',x:['의견']}]}},
+    recvU:ids.slice(-A-C,-C),ccU:ids.slice(-C)};
+  const draft=(k,line)=>atomic('apv/docs',{...d,reqId:'test-request-'+k,line},
+    'SELECT count(*) FROM apv_docs',1,line.reduce((n,s)=>n+s.uids.length,0));
+  const first=await draft('first',[{kind:'apv',uids:ids.slice(0,w)}]);
+  assert.equal(first.doc.steps[0].acts.length,w);
+  assert.deepEqual(one(`SELECT json_array_length(extra,'$.recvU') FROM apv_docs WHERE id='${first.id}'`),A);
+  await draft('ref',[0,10].map(i=>({kind:'ref',uids:ids.slice(i,i+10)})).concat({kind:'apv',uids:[ids[21]]}));
+  pending('mid',me);
+  run("INSERT INTO apv_steps VALUES('mid',2,'apv','all')");
+  for(const id of ids.slice(0,w))run("INSERT INTO apv_acts(doc,no,uid,st) VALUES('mid',2,?,'wait')",id);
+  await atomic('apv/docs/mid/act',{act:'ok',no:1},"SELECT cur FROM apv_docs WHERE id='mid'",1,w,409);
+  for(const x of ids.slice(0,big?200:60))run("INSERT INTO acl(id,sys,lvl,wk,who,scope) VALUES(?,'hr',3,'u',?,'all')",'hr'+x,x);
+  const leave={form:'f_leave',ttl:'시험',body:{kind:'경조 휴가',from:'2027-01-10',to:'2027-01-10',why:'연습'}};
+  const line=await api('apv/line',leave);
+  assert.equal(line.steps[0].uids.length,3);console.log('ok self',calls);
+  await atomic('apv/docs',{...leave,reqId:'test-request-self'},"SELECT count(*) FROM apv_docs WHERE st='done'",1,4);
+  const item=(await api('res/items',{nm:'연습실',kind:'room'})).id, times=wide?365:30;
+  const book={item,s:t-19*864e5,e:t-19*864e5+H,ttl:'연습',rep:{every:'d',n:times}};
+  for(let i=6;i<30;i++)run("INSERT INTO res_books(id,item,uid,s,e,st) VALUES(?,?,?,?,?,'ok')",
+    'book'+i,item,ids[0],book.s+i*864e5,book.e+i*864e5);
+  assert.equal((await api('res/books',book,409)).miss.length,24);assert.equal(count('res_books'),24);
+  console.log('ok conflict',times,calls);
+  run('DELETE FROM res_books');
+  cut=true;await api('res/books',book,500);cut=false;assert.equal(count('res_books'),0);
+  const stop=calls;assert.equal((await api('res/books',book)).books.length,times);
+  const cost=calls; await api('res/books',book,times===365?429:409);assert.equal(count('res_books'),times);
+  console.log('ok reserve',times,stop,cost,calls);
+  const size=big?2000:900;
+  run("INSERT INTO pay_runs(id,ym,kind,st,cfg,year,rev,n) VALUES('jb','2026-12','bon','draft','{}',2026,1,?)",size);
+  for(let i=0;i<size;i++)run("INSERT INTO pay_slips(run,uid,data) VALUES('jb',?,?)",'jp'+i,JSON.stringify({res:{cur:'JPY'},ctx:{}}));
+  await api('pay/runs/jb/req',{rev:1});
+  console.log('ok JP',size,calls);
+  await api('pay/runs/jb/req',{rev:1},409);
+  onRequest._t.G.hrDay='';
+  run("UPDATE hr_moves SET applied=0 WHERE id='v0'");
+  cut=true;
+  for(const warn of [false,true]){
+    await api('sync?ev=0');
+    assert.deepEqual((await api('hr/list')).lag,{n:1,d:'2026-12-20',warn});
+  }
+  cut=false;await api('sync?ev=0');assert.equal((await api('hr/list')).lag,null);
+  console.log('ok hrLag');
   db.close();
 }

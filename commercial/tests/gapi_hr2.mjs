@@ -329,4 +329,26 @@ sq.prepare(`UPDATE apv_forms SET spec=json_remove(json_remove(spec, '$.recvDef')
 { const [h1, hj] = await call(MK, 'GET', 'hr/hc'), [, sj] = await call(MK, 'GET', 'hr/stats?n=5000'), [h2] = await call(await mkUser('hcx', '영업 직원 셋', '영업기획팀'), 'GET', 'hr/hc'), sum = (R, k) => (R || []).reduce((a, r) => a + (r[k] || 0), 0);
   const ks = ['on', 'leave', 'pre', 'reg', 'con', 'fc', 'cc', 'pool', 'jy', 'oy'], same = ks.every(k => sum(hj.rows, k) === sum(sj.rows, k)), hqs = new Set((sj.rows || []).map(r => r.hq || r.dept));
   ck(h1 === 200 && same && hj.rows.length === hqs.size && hj.rows.every(r => r.ex >= 0) && h2 === 404, 'D4 hr/hc 본부별 인원 요약 = 인원 현황 합계와 같음 · 인사 조회 권한 없으면 404', [h1, ks.map(k => [k, sum(hj.rows, k), sum(sj.rows, k)]), hj.rows.length, hqs.size, h2]); }
+{
+  const runMoves=()=>sq.prepare("SELECT id FROM apv_docs WHERE form='f_move' AND st='run'").all();
+  const before=runMoves();
+  sq.exec("UPDATE meta SET v=CASE WHEN k IN (SELECT 'botact:'||id||':'||cur FROM apv_docs WHERE form='f_move' AND st='run') THEN 0 ELSE 9999999999999 END WHERE k GLOB 'botact:*'");
+  const batch=GDB.batch;let cut=0;
+  GDB.batch=function(list){
+    if(list.some(x=>x.sql.includes('INSERT INTO msgs'))){
+      cut++;list=[...list,GDB.prepare('INSERT INTO cr_guard(k) VALUES(NULL)')];
+    }
+    return batch.call(this,list);
+  };
+  const snap=()=>JSON.stringify(sq.prepare("SELECT id,cur,st FROM apv_docs WHERE form='f_move' ORDER BY id").all());
+  const was=snap();await call(MK,'POST','apv/auto',{});GDB.batch=batch;
+  ck(cut===1&&was===snap(),'시연 승인 거래 중단 시 단계 유지');
+  for(let i=0;i<24&&runMoves().length;i++){
+    sq.exec("UPDATE meta SET v=0 WHERE k GLOB 'botact:*'");
+    const [rc,r]=await call(MK,'POST','apv/auto',{});
+    if(rc!==200||!r.more)break;
+  }
+  ck(before.length===5&&before.every(x=>sq.prepare("SELECT st FROM apv_docs WHERE id=?").get(x.id).st==='done'),
+    '시연 발령 품의 5건 별도 요청으로 모두 승인 완료');
+}
 console.log(`\n== gapi_hr2: ${BAD.length ? 'FAIL ' + BAD.length : '모두 통과 ' + OKN}`, BAD); if (BAD.length) process.exit(1);

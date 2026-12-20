@@ -5,7 +5,7 @@ const HM={rows:null,q:'',hq:'',sel:'',card:null,mv:null,seq:0,org:{ar:'',hq:'',d
 const HM_MV=[['move','이동'],['promo','승진'],['leave','휴직'],['back','복직'],['out','퇴직'],['disc','징계'],['fix','정정']],HM_DISC={susp:'정직',cut:'감봉',rep:'견책',warn:'경고'};
 const HM_MV2=[['disp','파견']],HM_LT={child:'육아휴직',sick:'질병휴직',unpaid:'무급휴직(개인 사유)',family:'가족돌봄휴직',mil:'병역휴직',study:'학업 · 연수휴직',ind:'산재휴직'},HM_OT={vol:'의원퇴직',end:'계약 만료',ret:'정년퇴직',adv:'권고사직',fire:'징계 해고',etc:'기타'},HM_RK={fc:[['CAP','기장'],['FO','부기장']],cc:[['PUR','사무장'],['CC','승무원']]};   // 3.51.0 휴직 종류 · 퇴직 사유 · 파견 · 승무원 등급   // 3.49.0 징계: 정직 기간은 승무원 배정에서 빠짐
 async function hmOpen(){const el=$('hmMain');if(!el)return;if(!GS.on){el.innerHTML=`<div class="gwempty"><p>${tx('gw.login')}</p></div>`;return;}
-  const k=++HM.seq;HM.rows=null;HM.pool={};hmDraw();const [r,pc]=await Promise.all([gApi('GET','hr/list'+(HM.outv?'?out=1':'')),gApi('GET','org/pool')]);if(k!==HM.seq)return;HM.rows=r.ok?r.rows||[]:[];HM.err=r.ok?'':r.err||'';HM.pc={};(pc.ok?pc.counts:[]).forEach(x=>{HM.pc[x.dept]=(HM.pc[x.dept]||0)+x.n;});hmDraw();if(HM.org.dp)hmPool(HM.org.dp);if(HM.sel)hmCard(HM.sel);}
+  const k=++HM.seq;HM.rows=null;HM.pool={};hmDraw();const [r,pc]=await Promise.all([gApi('GET','hr/list'+(HM.outv?'?out=1':'')),gApi('GET','org/pool')]);if(k!==HM.seq)return;HM.lag=r.lag;HM.rows=r.ok?r.rows||[]:[];HM.err=r.ok?'':r.err||'';HM.pc={};(pc.ok?pc.counts:[]).forEach(x=>{HM.pc[x.dept]=(HM.pc[x.dept]||0)+x.n;});hmDraw();if(HM.org.dp)hmPool(HM.org.dp);if(HM.sel)hmCard(HM.sel);}
 /* 3.51.0 · W510-08/10: 가상 승무원(명부 전용)은 부서를 고른 동안만 — 그 부서 것만 따로 보관(전체 목록에는 섞지 않음), 600명씩 · 검색은 서버에서 전체 대상 */
 async function hmPool(dp,more){if(!dp||!HM.pc[dp]||HM.outv)return;const q=HM.q.trim(),P=HM.pool[dp];if(!more&&P&&P.q===q)return;const off=more&&P?P.rows.length:0,k=++HM.pseq;
   const r=await gApi('GET','hr/list?pool='+gE(dp)+'&off='+off+(q?'&q='+gE(q):''));if(k!==HM.pseq||!r.ok)return;HM.pool[dp]={q,rows:(more&&P?P.rows:[]).concat(r.rows||[]),total:r.total||0,more:r.more||0};hmDraw();}
@@ -13,6 +13,13 @@ function hmList(){const q=HM.q.trim().toLowerCase(),dp=HM.org.dp,P=!HM.outv&&dp&
 function hmDraw(){const el=$('hmMain');if(!el)return;if(!HM.rows){el.innerHTML=`<div class="gwempty">${tx('gw.load')}</div>`;return;}if(HM.err){el.innerHTML=`<div class="gwempty"><p>${esc(HM.err)}</p></div>`;return;}
   const H=[...new Set(HM.rows.map(x=>x.hq).filter(Boolean))],L=hmList();
   if(!$('hmQ'))el.innerHTML=`<div class="hmlay"><section class="hmleft"><div class="hmtool">${hmCanEd()?'<button class="btn pri hmjoinb" data-hm="join">신규 입사 등록</button><button class="btn hmjoinb" data-hm="bulk">일괄 등록</button>':''}<button class="btn hmjoinb" data-hm="stat">인원 현황</button><button class="btn hmjoinb" data-hm="csv">명단 다운로드(CSV)</button><button class="btn hmjoinb" data-hm="darea">부서 국내/해외</button><button class="btn hmjoinb" data-hm="outv" id="hmOutv" aria-pressed="${!!HM.outv}">${HM.outv?'재직자 보기':'퇴직자 보기'}</button><input class="gwq" id="hmQ" type="search" placeholder="이름 · 사번 · 부서 검색" aria-label="이름 · 사번 · 부서 검색"><div class="wkchips" id="hmHq"></div></div><p class="msg" id="hmN"></p><div class="hmrows" id="hmRows"></div></section><section class="hmright" id="hmCard"><div class="gwempty"><p>왼쪽에서 직원을 선택하면 인사 카드와 발령을 관리할 수 있습니다.</p></div></section></div>`;
+  el.querySelector('.hmLag')?.remove();
+  if(HM.lag){
+    const p=document.createElement('p'),x=HM.lag;p.className='hmLag';
+    if(x.warn)p.setAttribute('role','alert');
+    p.textContent=(x.warn?'⚠ 반영 연속 실패 · ':'')+'효력일 경과 미반영 '+x.n+'건 · 가장 이른 효력일 '+x.d;
+    el.querySelector('.hmleft').prepend(p);
+  }
   $('hmHq').innerHTML=orgPickHTML(HM.org,HM.rows,'hmo',HM.pc);
   const dp=HM.org.dp,P=dp?HM.pool[dp]:null,base=L.filter(x=>!x.pool).length,PS=300,np=Math.max(1,Math.ceil(L.length/PS));if(HM.pg>=np)HM.pg=np-1;
   {const pn=HM.outv?0:dp?(HM.pc[dp]||0):Object.entries(HM.pc).filter(([d])=>orgIn(HM.org,{dept:d,hq:orgHqOf(d)})).reduce((a,[,n])=>a+n,0);

@@ -65,7 +65,7 @@ function rsBookDlg(o){const it0=o.item||RS.sel||((RS.items||[])[0]||{}).id,S={it
     el.querySelector('#rsGo').addEventListener('click',async()=>{const m=el.querySelector('#rsMsg'),d=el.querySelector('#rsD').value,s=rsAt(d,el.querySelector('#rsS').value||'00:00'),e=rsAt(d,el.querySelector('#rsE').value||'00:00'),ttl=el.querySelector('#rsT').value.trim(),memo=el.querySelector('#rsM').value.trim();
       if(!d||!ttl){m.textContent=!ttl?'용도를 입력하십시오.':'날짜를 선택하십시오.';return;}const body={s,e,ttl,memo};let r;
       if(bk)r=await gApi('POST',`res/books/${gE(bk.id)}/move`,body);else{body.item=S.item;if(S.rep)body.rep={every:S.rep,n:+el.querySelector('#rsN').value||2};r=await gApi('POST','res/books',body);}
-      if(!r.ok){m.textContent=r.clash?`${r.err||''} ${tx('rs.clash',rsDate(r.clash.s)+' '+rsHm(r.clash.s)+'~'+rsHm(r.clash.e),esc(r.clash.nm||''))}`:(r.err||'처리하지 못했습니다.');return;}
+      if(!r.ok){m.textContent=r.miss?.length>1?r.err+' '+r.miss.map(x=>rsDate(x.s)).join(', '):r.clash?`${r.err||''} ${tx('rs.clash',rsDate(r.clash.s)+' '+rsHm(r.clash.s)+'~'+rsHm(r.clash.e),esc(r.clash.nm||''))}`:(r.err||'처리하지 못했습니다.');return;}
       msgDlgX();noticeMsg(r.st==='req'?tx('rs.bookedReq'):bk?tx('rs.saved'):tx('rs.booked'));if(r.miss&&r.miss.length)setTimeout(()=>noticeMsg(tx('rs.miss',r.miss.map(x=>rsDate(x.s)).join(', ')),1),600);rsLoad();});});}
 /* 예약 상세 */
 async function rsBk(id){const r=await gApi('GET','res/books/'+gE(id));let b=r.ok?r.book:(RS.rows||[]).concat(RS.my?RS.my.mine.concat(RS.my.todo):[]).find(x=>x.id===id);if(!b)return;const it=r.ok?r.item:rsIt(b.item),me=(GS.me||{}).id,own=b.uid===me,mgr=it.can&&it.can.approve,live=b.st==='ok'||b.st==='req',fut=b.e>Date.now();

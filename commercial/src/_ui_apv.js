@@ -84,7 +84,7 @@ async function apvNewDlg(prev){if(!GS.on)return;if(GS.me&&GS.me.role==='V'){noti
     el.querySelector('#anX').addEventListener('click',msgDlgX);
     el.querySelector('#anGo').addEventListener('click',async()=>{const m=el.querySelector('#anM'),b=el.querySelector('#anGo'),ttl=el.querySelector('#anT').value.trim();if(!ttl){m.textContent='제목을 입력해 주세요.';el.querySelector('#anT').focus();return;}
       if(S.custom&&S.line.some(s=>!s.uids.length)){m.textContent='처리자가 지정되지 않은 단계가 있습니다. 처리자를 지정하거나 단계를 삭제해 주세요.';return;}
-      b.disabled=true;const r2=await gApi('POST','apv/docs',{form:S.form,ttl,body:vals(),line:S.custom?S.line:null,prev:prev?prev.id:''});b.disabled=false;
+      b.disabled=true;const r2=await gApi('POST','apv/docs',{reqId:S.reqId||=Array.from(crypto.getRandomValues(new Uint32Array(4))).join('_'),form:S.form,ttl,body:vals(),line:S.custom?S.line:null,prev:prev?prev.id:''});b.disabled=false;
       if(!r2.ok){m.textContent=r2.err||'올리지 못했습니다.';return;}noticeMsg(`결재 문서를 올렸습니다 — ${r2.no}`);msgDlgX();AP.box='mine';await apvAfter();if(MSG.view!=='apv')apvOpen('mine');});
     drawB();drawL();loadL();setTimeout(()=>{const t=el.querySelector('#anT');if(t&&matchMedia('(pointer:fine)').matches)t.focus();},30);});}
 /* 부재 위임(대결) */

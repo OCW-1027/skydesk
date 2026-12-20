@@ -330,10 +330,15 @@ SKEW += 61 * 60e3; await call(AD, 'GET', 'sync?ev=0&cv=');
   let K4 = '';
   /* (라) 문서를 올리는 도중(결재자 · 대리인 카드를 넣기 직전)에 위임 해제 · 회수 */
   await call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 864e5 });
-  { let hit = 0; HOOK = { re: /INSERT INTO msgs[\s\S]*apv_deleg g/, fn: async () => { HOOK = null; hit++; await call(H1, 'POST', 'apv/deleg', { to: '' }); } }; K4 = await mk('겹침: 올리는 중 해제'); HOOK = null;
+  { let hit=0;HOOKBT={re:/INSERT INTO apv_docs/,fn:async()=>{hit++;await call(H1,'POST','apv/deleg',{to:''})}};
+    K4=await mk('기안 거래 직전 해제');HOOKBT=null;
     const oc = openCards(P1, H1, K4), mine = (await cardsOf(H1, K4)); ck(hit === 1 && !!K4 && oc.length === 0 && mine.length === 1 && mine[0].st === 'todo' && !(await todoHas(P1, K4)) && await todoHas(H1, K4), 'S62-02 문서를 올리는 도중 대리인 카드를 넣기 직전에 위임 해제 → 대리인 카드는 생기지 않고 본인 카드만', [hit, oc.length, mine.map(c => c.st)]); }
-  { let hit = 0, s2 = 0; HOOK = { re: /INSERT INTO msgs[\s\S]*WHERE EXISTS \(SELECT 1 FROM apv_docs d JOIN apv_acts a/, fn: async () => { HOOK = null; hit++; const id = sq.prepare(`SELECT id FROM apv_docs ORDER BY t DESC, rowid DESC LIMIT 1`).get().id; [s2] = await wd(A1, id); } }; const K5 = await mk('겹침: 올리는 중 회수'); HOOK = null;
-    const mine = await cardsOf(H1, K5); ck(hit === 1 && s2 === 200 && !!K5 && !mine.some(c => c.st === 'todo') && !(await todoHas(H1, K5)), 'S62-02 문서를 올리는 도중 결재자 카드를 넣기 직전에 회수 → 열린 요청 카드가 생기지 않음', [hit, s2, mine.map(c => c.st)]); }
+  { let hit=0,s2=0;
+    HOOKB={re:/INSERT INTO apv_docs/,fn:()=>{HOOKB=null;HOOK={re:/SELECT .* FROM apv_docs WHERE id=/,fn:async()=>{
+      HOOK=null;hit++;const x=sq.prepare('SELECT id FROM apv_docs ORDER BY rowid DESC LIMIT 1').get();[s2]=await wd(A1,x.id);
+    }}}};
+    const K5=await mk('거래 직후 회수');HOOK=HOOKB=null;
+    const mine = await cardsOf(H1, K5); ck(hit === 1 && s2 === 200 && !!K5 && !mine.some(c => c.st === 'todo') && !(await todoHas(H1, K5)), 'S62-02 문서를 올리는 도중 결재자 카드와 문서가 함께 저장된 직후 회수 → 열린 요청 카드가 생기지 않음', [hit, s2, mine.map(c => c.st)]); }
   /* (마) 겹치지 않는 보통 흐름은 그대로: 위임 저장 → 카드 한 장, 대신 승인 */
   const K6 = await mk('보통 흐름'); [st] = await call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 864e5 }); const oc6 = openCards(P1, H1, K6), [s6, j6] = await act(P1, K6, 'ok', '', H1.id);
   ck(st === 200 && oc6.length === 1 && oc6[0].c.st === 'todo' && s6 === 200 && j6.doc.st === 'done' && openCards(P1, H1, K6)[0].c.st === 'ok', 'S62-02 겹치지 않으면 예전대로: 위임 저장 → 요청 카드 한 장 → 대신 승인 → 카드 닫힘', [st, oc6.map(x => x.c.st), s6]);
@@ -361,7 +366,7 @@ SKEW += 61 * 60e3; await call(AD, 'GET', 'sync?ev=0&cv=');
     [st, j] = await call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 60e3 }); HOOKB = null; const oc = openCards(P1, H1, E1), [, js] = await call(P1, 'GET', 'sync?ev=0&cv=');
     ck(hit === 1 && st === 200 && oc.length === 0 && !(await todoHas(P1, E1)) && js.apv.todo === 0 && await todoHas(H1, E1), 'S63-02 위임 저장 중 카드가 쓰이기 직전에 기간이 끝남 → 열린 카드가 남지 않음(요청은 200, 맡긴 사람은 그대로 처리 가능)', [hit, st, oc.map(x => x.c.st), js.apv]); }
   await call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 60e3 });
-  { let hit = 0; HOOK = { re: /INSERT INTO msgs[\s\S]*apv_deleg g/, fn: async () => { HOOK = null; hit++; SKEW += 120e3; } }; const E2 = await mk('만료 겹침: 문서 올리는 중'); HOOK = null; const oc = openCards(P1, H1, E2), mine = await cardsOf(H1, E2);
+  { let hit = 0; HOOKB = { re: /INSERT INTO msgs[\s\S]*apv_deleg g/, fn: async () => { HOOKB = null; hit++; SKEW += 120e3; } }; const E2 = await mk('만료 겹침: 문서 올리는 중'); HOOKB = null; const oc = openCards(P1, H1, E2), mine = await cardsOf(H1, E2);
     ck(hit === 1 && !!E2 && oc.length === 0 && mine.length === 1 && mine[0].st === 'todo' && !(await todoHas(P1, E2)), 'S63-02 문서를 올리는 중 대리인 카드가 쓰이기 직전에 기간이 끝남 → 대리인 카드는 남지 않고 본인 카드만', [hit, oc.map(x => x.c.st), mine.map(c => c.st)]); if (E2) await act(H1, E2, 'ok'); }
   /* 닫힌 옛 카드가 있던 문서(E1: 아래에서 한 번 위임했다 풀어 닫힌 카드를 만든 뒤)에서 같은 겹침 → 닫힌 카드 한 장이 그대로 남음 */
   await call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 864e5 }); await call(H1, 'POST', 'apv/deleg', { to: '' }); const o0 = openCards(P1, H1, E1);
@@ -402,7 +407,7 @@ SKEW += 61 * 60e3; await call(AD, 'GET', 'sync?ev=0&cv=');
   await call(H1, 'POST', 'apv/deleg', { to: '' }); const o1 = openCards(P1, H1, G1).map(x => x.c.st); r = await race(() => call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 60e3 }), again, 1); s0 = await state(G1);
   ck(o1.length === 1 && o1[0] === 'skip' && r.n1 === 1 && r.n2 === 1 && s0.cards.length === 1 && s0.cards[0] === 'todo' && s0.todo, 'S64-01 닫힌 옛 카드가 있던 문서에서 같은 겹침 → 열린 카드 한 장(닫힌 카드로 되돌리지 않음)', [o1, r, s0]);
   /* (다) 문서 기안 경로 */
-  await call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 60e3 }); r = await race(() => mk('연장 겹침: 기안'), again, 0); const G2 = r.id; s0 = await state(G2);
+  await call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 60e3 }); r = await race(() => mk('연장 겹침: 기안'), again, 1); const G2 = r.id; s0 = await state(G2);
   ck(r.n1 === 1 && r.n2 === 1 && !!G2 && r.s2 === 200 && s0.cards.length === 1 && s0.cards[0] === 'todo' && s0.todo, 'S64-01 문서 기안: 대리인 카드를 거두기 직전에 새 위임 저장 → 열린 대리 카드 한 장 · 결재함에 있음', [r, s0]);
   /* (라) 새 위임이 미래 시작 예약이면 거둠 · 새 위임이 없으면 거둠 */
   await call(H1, 'POST', 'apv/deleg', { to: '' }); const G3 = await mk('연장 겹침: 예약'); r = await race(() => call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 60e3 }), later, 1); s0 = await state(G3); const [, jd] = await call(H1, 'GET', 'apv/deleg');
@@ -536,9 +541,11 @@ SKEW += 61 * 60e3; await call(AD, 'GET', 'sync?ev=0&cv=');
   const Z = await mkUser('z8', '삭제될 결재자 8', '재무팀'); await call(Z, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 3600e3 }); id = await mk('삭제 정리 실패', [{ kind: 'apv', uids: [Z.id] }]);
   a2 = au('user_del'); FAILB = { re: UPD8, n: 999 }; [x1] = await call(AD, 'POST', `admin/users/${Z.id}/del`); FAILB = null;
   ck(x1 === 200 && au('user_del') === a2 + 1, 'S67-04 맡긴 사람 삭제의 정리가 실패해도 200 · 기록 남음', [x1, au('user_del') - a2]); await wd(A8, id);
-  id = await mk('다음 단계 카드 실패', two); FAILQ = { re: /INSERT INTO msgs/, n: 2 }; [x1] = await act(H1, id, 'ok'); FAILQ = null; const miss = raw(T1, id).join();
-  const [, jt] = await call(T1, 'GET', 'apv/docs?box=todo'), [x2] = await call(T1, 'GET', 'apv/docs/' + id);
-  ck(x1 === 200 && miss === '' && jt.docs.some(d => d.id === id) && x2 === 200 && raw(T1, id).join() === 'todo', 'S67-04 다음 단계 요청 카드 넣기가 실패해도 200 · 결재함에 있고, 문서를 열면 카드가 다시 생김', [x1, miss, x2, raw(T1, id)]);
+  id=await mk('다음 단계 카드 실패',two);
+  FAILB={re:/INSERT INTO msgs/,n:1};[x1]=await act(H1,id,'ok');FAILB=null;
+  const before=raw(T1,id).length===0&&raw(H1,id).join()==='todo'&&sq.prepare(`SELECT st FROM apv_acts WHERE doc=? AND no=1`).get(id).st==='wait';
+  const [x2]=await act(H1,id,'ok');
+  ck(x1===500&&before&&x2===200&&raw(T1,id).join()==='todo','S67-04 카드 실패 시 승인도 취소 · 재시도 한 장');
   await act(T1, id, 'ok'); await call(H1, 'POST', 'apv/deleg', { to: '' });
   const [x3] = await call(T1, 'GET', 'apv/docs/' + id); ck(x3 === 200 && raw(T1, id).join() === 'ok', '끝난 뒤 다시 열어도 카드가 더 생기지 않음', raw(T1, id));
 }
@@ -547,7 +554,7 @@ SKEW += 61 * 60e3; await call(AD, 'GET', 'sync?ev=0&cv=');
 [st, j] = await call(AD, 'GET', 'apv/docs?box=todo'); ck(j.docs.length === 1 && j.docs[0].fnm === '단체 특가 운임', '시연: 관리자가 합의할 문서 1건', j.docs && j.docs.map(d => d.ttl));
 [st, j] = await call(AD, 'GET', 'apv/docs?box=ref'); const [, jm] = await call(AD, 'GET', 'apv/docs?box=mine'); ck(j.docs.length === 1 && jm.docs.some(d => d.st === 'done'), '시연: 참조 문서 1건 · 내가 올려 승인된 문서');
 [st, j] = await draft(AD, 'f_leave', '시연 휴가', LV); const D13 = j.id; ck(st === 200 && j.doc.steps.length >= 1, '시연: 관리자 기안(결재자는 가상 직원)', [st, j.err]);
-await new Promise(r => setTimeout(r, 4500)); await Promise.all(pend.splice(0)); await new Promise(r => setTimeout(r, 4500)); await Promise.all(pend.splice(0));
+for(let i=0;i<2;i++){await new Promise(r=>setTimeout(r,3500));await call(AD,'POST','apv/auto',{});}
 [st, j] = await call(AD, 'GET', 'apv/docs/' + D13); ck(j.doc.st === 'done', '시연: 가상 결재자가 몇 초 뒤 승인 → 완료', j.doc && [j.doc.st, j.doc.cur]);
 [st] = await call(AD, 'POST', 'admin/unseed'); [st, j] = await call(AD, 'GET', 'apv/docs?box=mine'); ck(st === 200 && !j.docs.some(d => d.id === D13), '시연 자료 지우기 → 가상 직원이 들어 있던 문서도 함께 지움', j.docs && j.docs.length);
 [st, j] = await call(A1, 'GET', 'apv/docs/' + D2); ck(st === 200 && j.doc.st === 'done', '실제 직원끼리의 문서는 그대로', st);
