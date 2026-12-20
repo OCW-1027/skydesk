@@ -419,6 +419,64 @@ async function bcPull(R, M, P) {
   const last = L.length ? L[L.length - 1] : null;   // 권한으로 숨긴 행만 있는 페이지도 읽은 곳까지 전진
   return J({ ok: true, gen, end, acl: mark, seq: last ? last.seq : from, ord: last ? last.ord : fromO, done: L.length < lim, rows });
 }
+/* ── 기준 판 게시(설계서 6절 · 4-3절 10): 시작(이전 판 번호) → 조각(gzip 원본 45,000바이트 이하 · Base64) → 완료(전체 해시 · 크기 · 압축 해제 크기 검증 뒤 이전 판이 그대로일 때만 포인터 교체).
+   조각은 게시 ID마다 따로라 두 관리자가 같은 다음 판을 올려도 섞이지 않음. 완료 전에는 지금 판 유지, 완료 뒤 조각 변경 거절. 같은 번호 · 같은 내용 재전송은 성공으로 다시 답함 ── */
+const BC_PART = 45000, BC_PARTS = 400, BC_RAW = 16 * 1024 * 1024, BC_PUB_MS = 2 * 3600e3;
+const b64u8 = s => { if (typeof s !== 'string' || !s || s.length % 4 || !/^[A-Za-z0-9+/]+={0,2}$/.test(s)) return null; try { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; } catch (e) { return null; } };
+const shaU8 = async u => hex(new Uint8Array(await crypto.subtle.digest('SHA-256', u)));
+async function gunzipLen(u8, cap) { try { const r = new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip')).getReader(); let n = 0;
+  for (;;) { const { done, value } = await r.read(); if (done) return n; n += value.length; if (n > cap) { try { await r.cancel(); } catch (e) { } return -1; } } } catch (e) { return -2; } }
+async function bcPub(R, M) {
+  const db = R.db, u = R.me, b = R.body, op = R.path[2], t = now(), G = await aclOf(db, u, 'ops');
+  if (!aclCan(G, u, 4, null)) return E('팀 기준을 올리려면 운항 관리 권한(4단계 · 전사)이 필요합니다.', 403);
+  if ((R.blen || 0) > BC_MAXB) return E(`한 번에 보낼 수 있는 양(${BC_MAXB.toLocaleString()}바이트)을 넘었습니다.`, 413);
+  const pubOf = async id => typeof id === 'string' && /^bp[0-9a-z]{6,40}$/.test(id) ? db.prepare(`SELECT * FROM bc_pub WHERE id=?`).bind(id).first() : null;
+  if (op === 'start') {
+    const prev = b.prev_v, n = b.n, bytes = b.bytes, h = typeof b.hash === 'string' ? b.hash : '';
+    if (!Number.isInteger(prev) || prev < 0 || !Number.isInteger(n) || n < 1 || n > BC_PARTS || !Number.isInteger(bytes) || bytes < n || bytes > n * BC_PART || !/^[0-9a-f]{64}$/.test(h)) return E('게시 정보(이전 판 · 조각 수 · 크기 · 해시)를 확인해 주세요.');
+    if (prev !== (+M.base_v || 0)) return J({ ok: false, err: '그 사이에 다른 관리자가 팀 기준을 올렸습니다. 최신 기준을 받은 뒤 다시 올려 주세요.', base_v: +M.base_v || 0 }, 409);
+    const id = 'bp' + hex(crypto.getRandomValues(new Uint8Array(12)));
+    await db.batch([db.prepare(`DELETE FROM bc_base WHERE pub IN (SELECT id FROM bc_pub WHERE done=0 AND exp<?)`).bind(t), db.prepare(`DELETE FROM bc_pub WHERE done=0 AND exp<?`).bind(t),   // 만료된 미완성 게시 정리
+      db.prepare(`INSERT INTO bc_pub(id, prev_v, n, bytes, hash, by_uid, t, exp, src_masterV, src_masterBy) VALUES(?,?,?,?,?,?,?,?,?,?)`).bind(id, prev, n, bytes, h, u.id, t, t + BC_PUB_MS, Number.isInteger(b.src_masterV) ? b.src_masterV : 0, str(b.src_masterBy, 40))]);
+    return J({ ok: true, id, exp: t + BC_PUB_MS, part: BC_PART });
+  }
+  const P = await pubOf(b.id); if (!P || P.by_uid !== u.id) return E('게시를 찾을 수 없습니다. 처음부터 다시 올려 주세요.', 404);
+  if (P.done) return E('이미 완료된 게시입니다. 조각을 바꿀 수 없습니다.', 409);
+  if (P.exp <= t) return E('게시 시간이 지났습니다. 처음부터 다시 올려 주세요.', 410);
+  if (op === 'part') {
+    const i = b.i, h = typeof b.hash === 'string' ? b.hash : '', u8 = b64u8(b.body);
+    if (!Number.isInteger(i) || i < 0 || i >= P.n) return E('조각 번호가 올바르지 않습니다.');
+    if (!u8 || !u8.length) return E('조각 내용 형식이 올바르지 않습니다.'); if (u8.length > BC_PART) return E(`조각은 원본 ${BC_PART.toLocaleString()}바이트까지입니다.`, 413);
+    if (!/^[0-9a-f]{64}$/.test(h) || (await shaU8(u8)) !== h) return E('조각 해시가 맞지 않습니다. 다시 올려 주세요.');
+    const old = await db.prepare(`SELECT hash FROM bc_base WHERE pub=? AND i=?`).bind(P.id, i).first();
+    if (old) return old.hash === h ? J({ ok: true, again: true, i }) : E('이미 올린 같은 번호 조각과 내용이 다릅니다.', 409);
+    try { await db.batch([crGuard(db, `(SELECT done FROM bc_pub WHERE id=?) = 0`, P.id), db.prepare(`INSERT INTO bc_base(pub, i, sz, hash, body) VALUES(?,?,?,?,?)`).bind(P.id, i, u8.length, h, b.body)]); }
+    catch (e) { if (crRace(e)) return E('이미 완료된 게시입니다. 조각을 바꿀 수 없습니다.', 409); if (/UNIQUE|PRIMARY/i.test(String(e && e.message))) { const o2 = await db.prepare(`SELECT hash FROM bc_base WHERE pub=? AND i=?`).bind(P.id, i).first(); return o2 && o2.hash === h ? J({ ok: true, again: true, i }) : E('이미 올린 같은 번호 조각과 내용이 다릅니다.', 409); } throw e; }
+    return J({ ok: true, i });
+  }
+  if (op === 'done') {
+    const parts = (await db.prepare(`SELECT i, sz, hash, body FROM bc_base WHERE pub=? ORDER BY i`).bind(P.id).all()).results || [];
+    if (parts.length !== P.n || parts.some((x, k) => x.i !== k)) { const have = new Set(parts.map(x => x.i)), miss = []; for (let k = 0; k < P.n && miss.length < 20; k++) if (!have.has(k)) miss.push(k); return J({ ok: false, err: `빠진 조각이 있습니다(${P.n - parts.length}개).`, miss }, 409); }
+    const all = new Uint8Array(parts.reduce((a, x) => a + x.sz, 0)); let o = 0; for (const x of parts) { const u8 = b64u8(x.body); all.set(u8, o); o += u8.length; }
+    if (all.length !== P.bytes || (await shaU8(all)) !== P.hash) return E('전체 크기 또는 해시가 시작 때 알린 값과 다릅니다. 처음부터 다시 올려 주세요.', 409);
+    const raw = await gunzipLen(all, BC_RAW); if (raw === -1) return E(`풀었을 때 크기가 한도(${BC_RAW / 1048576}MB)를 넘습니다.`, 413); if (raw < 0) return E('압축(gzip) 형식이 올바르지 않습니다.');
+    const v = P.prev_v + 1;
+    try { await db.batch([crGuard(db, `CAST(COALESCE((SELECT v FROM bc_meta WHERE k='base_v'), '0') AS INTEGER) = ?`, P.prev_v), crGuard(db, `(SELECT done FROM bc_pub WHERE id=?) = 0`, P.id),
+      db.prepare(`UPDATE bc_pub SET done=1, v=? WHERE id=?`).bind(v, P.id), db.prepare(`INSERT INTO bc_meta(k, v, u) VALUES('base_v', ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, u=excluded.u`).bind(String(v), t),
+      auditStmt(R, 'bc_base', `팀 기준 판 ${v} · 조각 ${P.n} · ${P.bytes.toLocaleString()}바이트`)]); }
+    catch (e) { if (crRace(e) || /UNIQUE/i.test(String(e && e.message))) return J({ ok: false, err: '그 사이에 다른 관리자가 팀 기준을 올렸습니다. 최신 기준을 받은 뒤 다시 올려 주세요.' }, 409); throw e; }
+    return J({ ok: true, base_v: v, raw });
+  }
+  return NF();
+}
+async function bcBase(R, M, P) {
+  if (!P.ops.r) return E('팀 기준을 볼 권한이 없습니다.', 403);
+  const db = R.db, v = +M.base_v || 0, q = R.url.searchParams; if (!v) return J({ ok: true, base_v: 0 });
+  const B = await db.prepare(`SELECT id, n, bytes, hash, t, by_uid FROM bc_pub WHERE v=? AND done=1`).bind(v).first(); if (!B) return E('팀 기준 자료를 찾을 수 없습니다. 관리자에게 문의해 주세요.', 503);
+  if (!q.has('i')) return J({ ok: true, base_v: v, n: B.n, bytes: B.bytes, hash: B.hash, t: B.t });
+  const i = Math.trunc(+q.get('i')); if (!(i >= 0 && i < B.n)) return E('조각 번호가 올바르지 않습니다.');
+  const x = await db.prepare(`SELECT i, hash, body FROM bc_base WHERE pub=? AND i=?`).bind(B.id, i).first(); return x ? J({ ok: true, base_v: v, i, hash: x.hash, body: x.body }) : E('조각을 찾을 수 없습니다.', 503);
+}
 async function bcApi(R) {
   const db = R.db, M = {}; ((await db.prepare(`SELECT k, v FROM bc_meta WHERE k IN ('on','company_id','gen','seq','base_v','acl_v','fmt','min_cur')`).all()).results || []).forEach(x => M[x.k] = x.v);
   if (M.on !== '1') return NF();
@@ -428,6 +486,8 @@ async function bcApi(R) {
   const P = await bcPerm(db, R.me);
   if (R.path[1] === 'save' && R.m === 'POST') return bcSave(R, M, P);
   if (R.path[1] === 'pull' && R.m === 'GET') return bcPull(R, M, P);
+  if (R.path[1] === 'pub' && R.m === 'POST') return bcPub(R, M);
+  if (R.path[1] === 'base' && R.m === 'GET') return bcBase(R, M, P);
   return NF();
 }
 const H = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin' };

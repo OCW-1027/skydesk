@@ -1,6 +1,8 @@
-// node tests/gapi_bc.mjs — 판 34(바차트 서버 저장 1단계) · GPT 3.126.3 결과 4절 사례 01 ~ 07 · 10 ~ 14
+// node tests/gapi_bc.mjs — 판 34(바차트 서버 저장 1단계) · GPT 3.126.3 결과 4절 사례 01 ~ 14
 // 로컬 SQLite. first/all/run 각 1회, batch 전체 1회로 세고 51번째를 거절한다.
 import assert from 'node:assert/strict';
+import { gzipSync } from 'node:zlib';
+import { randomBytes, createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { onRequest } from '../server/garrula_api.js';
 import { onRequest as v1 } from '../server/garrula_api_v1.js';
@@ -252,6 +254,48 @@ const Bk = (k, rv, s, e, o = {}) => Object.assign({ tb: 'block', k, rv, kind: 'm
   ck(d.r.status === 409 && d2.r.status === 409 && d2.j.resync, '14 커서가 보존 하한(20) 아래 → 409 다시 받기', [d.j, d2.j]);
   T.db.exec("UPDATE bc_meta SET v='0' WHERE k='min_cur'"); const e = await T.pull(nq(p.j));
   ck(e.r.status === 200 && e.j.rows.length === 10 && e.j.rows[0].key[2] === 'G11', '14 바뀐 것이 없으면 그대로 다음 페이지', e.j.rows.map(x => x.key[2]));
+}
+
+{ /* 08 · 09 기준 판 게시 */
+  const T = await bcEnv(); T.grant('ops', 4);
+  const H = u8 => createHash('sha256').update(u8).digest('hex');
+  const make = (obj, part = 44000) => { const z = gzipSync(Buffer.from(JSON.stringify(obj))), parts = []; for (let o = 0; o < z.length; o += part) parts.push(z.subarray(o, o + part)); return { z, parts }; };
+  const pub = (op, body) => req(T.db, 'bc/pub/' + op, { cookie: T.C, env: { SD_COMPANY: 'co-a' }, body });
+  const start = (z, n, prev = 0) => pub('start', { prev_v: prev, n, bytes: z.length, hash: H(z) });
+  const put = (id, i, u8, h) => pub('part', { id, i, hash: h || H(u8), body: Buffer.from(u8).toString('base64') });
+  const bv = () => +one(T.db, "SELECT v FROM bc_meta WHERE k='base_v'");
+  const big = { seasons: Array.from({ length: 4000 }, (_, i) => ({ id: 'S' + i, r: randomBytes(16).toString('hex') })) }, A = make(big);   // 압축해도 여러 조각
+  ck(A.parts.length >= 2, `08 준비: 조각 ${A.parts.length}개 · ${A.z.length}바이트`);
+  T.grant('ops', 3); const no = await start(A.z, A.parts.length); T.grant('ops', 4);
+  ck(no.r.status === 403, '08 운항 관리 4단계가 아니면 게시 시작 403', no.r.status);
+  const s = await start(A.z, A.parts.length), id = s.j.id;
+  ck(s.r.status === 200 && !!id, '08 게시 시작', s.j);
+  const over = await put(id, 0, randomBytes(45001));
+  ck(over.r.status === 413 || over.r.status === 400, '08 조각 상한 45,000바이트 초과 거절', over.r.status);
+  const badh = await put(id, 0, A.parts[0], 'f'.repeat(64)); ck(badh.r.status === 400, '08 조각 해시 오류 거절', badh.r.status);
+  const outr = await put(id, A.parts.length, A.parts[0]); ck(outr.r.status === 400, '08 범위 밖 조각 번호 거절', outr.r.status);
+  for (let i = A.parts.length - 1; i >= 1; i--) await put(id, i, A.parts[i]);   // 순서를 거꾸로(0번은 빠뜨림)
+  const miss = await pub('done', { id });
+  ck(miss.r.status === 409 && miss.j.miss && miss.j.miss[0] === 0 && bv() === 0, '08 조각 누락 → 완료 거절 · 지금 판 유지', miss.j);
+  const p0 = await put(id, 0, A.parts[0]), again = await put(id, 0, A.parts[0]), diff = await put(id, 0, A.parts[1]);
+  ck(p0.r.status === 200 && again.j.again && diff.r.status === 409, '08 같은 조각 재전송은 재응답 · 같은 번호 다른 내용은 409', [p0.j, again.j, diff.r.status]);
+  // 다른 관리자(같은 이전 판)가 동시에 게시 — 09
+  const B = make({ seasons: [{ id: 'other' }] }), s2 = await start(B.z, B.parts.length); for (let i = 0; i < B.parts.length; i++) await put(s2.j.id, i, B.parts[i]);
+  const d1 = await pub('done', { id }), d2 = await pub('done', { id: s2.j.id });
+  ck(d1.r.status === 200 && d1.j.base_v === 1 && d2.r.status === 409 && bv() === 1, '09 두 관리자가 같은 이전 판으로 게시 → 한 건만 완료 · 다른 건 409', [d1.j, d2.j]);
+  const after = await put(id, 0, A.parts[0]); ck(after.r.status === 409, '09 완료된 게시의 조각 변경 거절', after.r.status);
+  const meta = (await req(T.db, 'bc/base', { cookie: T.C, env: { SD_COMPANY: 'co-a' } })).j; let got = [];
+  for (let i = 0; i < meta.n; i++) got.push(Buffer.from((await req(T.db, 'bc/base?i=' + i, { cookie: T.C, env: { SD_COMPANY: 'co-a' } })).j.body, 'base64'));
+  ck(meta.base_v === 1 && H(Buffer.concat(got)) === H(A.z) && one(T.db, `SELECT COUNT(*) FROM bc_base WHERE pub='${id}'`) === A.parts.length, '09 받은 기준 판 = 먼저 완료한 게시 그대로(다른 게시 조각 섞임 0)', [meta, got.length]);
+  const old = await start(A.z, A.parts.length, 0); ck(old.r.status === 409 && old.j.base_v === 1, '09 옛 이전 판(0)으로 새 게시 시작 → 409', old.j);
+  // 전체 해시 · 압축 해제 크기
+  const C1 = make({ x: 1 }), s3 = await pub('start', { prev_v: 1, n: 1, bytes: C1.z.length, hash: 'a'.repeat(64) }); await put(s3.j.id, 0, C1.parts[0]);
+  const dh = await pub('done', { id: s3.j.id }); ck(dh.r.status === 409 && bv() === 1, '08 전체 해시가 시작 때와 다르면 완료 거절', dh.j);
+  const bomb = gzipSync(Buffer.alloc(17 * 1024 * 1024)), s4 = await start(bomb, 1, 1); await put(s4.j.id, 0, bomb);
+  const db4 = await pub('done', { id: s4.j.id }); ck(db4.r.status === 413 && bv() === 1, `08 압축 해제 크기 한도 초과(${bomb.length}바이트 → 17MB) 거절`, db4.j);
+  const nz = randomBytes(1000), s5 = await start(nz, 1, 1); await put(s5.j.id, 0, nz); const d5 = await pub('done', { id: s5.j.id });
+  ck(d5.r.status === 400 && bv() === 1, '08 gzip이 아니면 거절', d5.j);
+  T.db.exec(`UPDATE bc_pub SET exp=1 WHERE id='${s5.j.id}'`); const ex = await put(s5.j.id, 0, nz); ck(ex.r.status === 410, '08 만료된 게시 → 410', ex.r.status);
 }
 
 console.log(`\n== gapi_bc: ${BAD.length ? 'FAIL ' + BAD.length : '모두 통과 ' + OK}`, BAD); if (BAD.length) process.exit(1);
