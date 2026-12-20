@@ -1,6 +1,7 @@
 # 3.80.2 사용자 등록 · 수정: 부서를 조직도에서 고름(본부 → 부서 칩) · 조직도에 없는 부서 막음 (PC · 휴대폰)
 import asyncio,json,os,re,subprocess,time,urllib.request
 from playwright.async_api import async_playwright
+from _shot_steps import run, chk, step, signin, server
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8888;U=f'http://localhost:{PORT}/'
 H={'X-G':'1','Origin':f'http://localhost:{PORT}','Content-Type':'application/json'}
 PW='Garrula-2026'
@@ -10,11 +11,8 @@ def call(m,pth,body=None,ck=None):
         with urllib.request.urlopen(rq) as r:return r.status,json.loads(r.read()),r.headers.get('Set-Cookie')
     except urllib.error.HTTPError as e:return e.code,json.loads(e.read() or b'{}'),None
 async def main():
-    bad=[];E=[]
-    def chk(c,m,x=None):
-        print(('ok   ' if c else 'FAIL ')+m+('' if c or x is None else ' '+json.dumps(x,ensure_ascii=False)[:600]))
-        if not c:bad.append(m)
-    srv=subprocess.Popen(['node',os.path.join(HERE,'gsrv.mjs')],env=dict(os.environ,PORT=str(PORT)),stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1.5)
+    E=[]
+    srv=await server(HERE,PORT)
     try:
         st,j,c=call('POST','setup',{'lid':'admin','nm':'오창우','dept':'영업기획팀','pw':PW});ck=c.split(';')[0];call('POST','admin/seed',{},ck)
         async with async_playwright() as p:
@@ -22,8 +20,8 @@ async def main():
             for w,h,dv in ((1440,900,'PC'),(390,844,'폰')):
                 cx=await b.new_context(viewport={'width':w,'height':h})
                 A=await cx.new_page();A.on('pageerror',lambda e:E.append(str(e)));A.on('dialog',lambda d:asyncio.ensure_future(d.dismiss()));await A.route(re.compile(r'https://.*'),lambda r:r.abort());await A.goto(U,wait_until='domcontentloaded')
-                await A.wait_for_function("!document.getElementById('login').classList.contains('lgpre')||document.getElementById('login').hidden",timeout=180000)
-                await A.fill('#lgId','admin');await A.fill('#lgPw',PW);await A.click('#lgGo');await A.wait_for_function("document.getElementById('login').hidden&&window.__g&&window.__g.GS.on&&(window.__g.GS.depts||[]).length>3",timeout=60000)
+                await signin(A,'admin',PW)
+                await step(A,'org','window.__g.GS.depts?.length>3')
                 await A.click('#meBtn');await A.click('#meAcct');await A.click('#tmTab [data-v="users"]');await A.wait_for_selector('#usTbl tr:nth-child(2) [data-se]',timeout=30000)
                 r=await A.evaluate("({ro:document.getElementById('usDept').readOnly,w:!document.getElementById('usDpW').hidden,hq:[...document.querySelectorAll('#usDpW [data-usd=h]')].map(x=>x.dataset.v),dp:document.querySelectorAll('#usDpW [data-usd=d]').length})")
                 chk(r['ro'] and r['w'] and len(r['hq'])>=3 and r['dp']==0,f'{dv}: 부서 칸은 직접 입력 안 됨 · 본부 칩 표시(본부 고르기 전에는 부서 칩 없음)',r)
@@ -35,22 +33,22 @@ async def main():
                 v=await A.evaluate("document.getElementById('usDept').value");on=await A.evaluate(f"document.querySelector('#usDpW [data-usd=d][data-v=\"{pick}\"]').getAttribute('aria-pressed')")
                 chk(v==pick and on=='true',f'{dv}: 부서 칩을 누르면 부서 칸에 들어가고 눌린 표시',[v,on])
                 if dv=='PC':
-                    await A.fill('#usNm','부서고름');await A.evaluate("document.querySelectorAll('#usPg [data-pg]').forEach(i=>{i.checked=['todo','msg'].includes(i.dataset.pg);})");await A.click('#usSave');await A.wait_for_selector('#usIss:not([hidden])',timeout=15000)
+                    await A.fill('#usNm','부서고름');await A.evaluate("document.querySelectorAll('#usPg [data-pg]').forEach(i=>{i.checked=['todo','msg'].includes(i.dataset.pg);})");await step(A,'issue',"!document.querySelector('#usIss').hidden && document.querySelector('#usTbl').textContent.includes('부서고름')",'#usSave','admin/users')
                     st,j,_=call('GET','admin/users',None,ck);x=[u for u in j['users'] if u['nm']=='부서고름']
                     chk(len(x)==1 and x[0]['dept']==pick,'PC: 고른 부서로 ID 발급(서버에 저장)',x)
-                    await A.evaluate("document.getElementById('usDept').value='조직도밖팀'");await A.fill('#usNm','밖사람');await A.click('#usSave');await A.wait_for_timeout(800);m=await A.inner_text('#usMsg')
+                    await A.evaluate("document.getElementById('usDept').value='조직도밖팀'");await A.fill('#usNm','밖사람');await A.click('#usSave');m=await A.inner_text('#usMsg')
                     chk('조직도에 없습니다' in m,'PC: 조직도에 없는 부서는 발급 막음(화면)',m)
-                    await A.click('#usNew');await A.wait_for_timeout(300);r2=await A.evaluate("({v:document.getElementById('usDept').value,dp:document.querySelectorAll('#usDpW [data-usd=d]').length})")
-                    await A.fill('#usNm','부서없음사람');await A.click('#usSave');await A.wait_for_timeout(800);m2=await A.inner_text('#usMsg')
+                    await A.click('#usNew');r2=await A.evaluate("({v:document.getElementById('usDept').value,dp:document.querySelectorAll('#usDpW [data-usd=d]').length})")
+                    await A.fill('#usNm','부서없음사람');await A.click('#usSave');m2=await A.inner_text('#usMsg')
                     chk(r2['v']=='' and r2['dp']==0 and '부서를 조직도에서 골라' in m2,'PC: 새 사용자 → 부서 비움 · 부서 없이 발급 안 됨',[r2,m2])
-                    await A.click(f'#usTbl tr:has-text("부서고름") [data-se]');await A.wait_for_timeout(400)
+                    await A.click(f'#usTbl tr:has-text("부서고름") [data-se]')
                     r3=await A.evaluate("({v:document.getElementById('usDept').value,on:[...document.querySelectorAll('#usDpW [aria-pressed=true]')].map(x=>x.dataset.v)})")
                     chk(r3['v']==pick and pick in r3['on'],'PC: 수정할 사람을 고르면 그 부서와 본부가 눌린 상태로',r3)
                     # W539-02: 조직도에서 빠진 옛 부서 — 이름만 고치면 저장, 부서 비우기도 수정에서는 저장
-                    await A.evaluate(f"window.__g.GS.depts=window.__g.GS.depts.filter(d=>d.nm!=={json.dumps(pick,ensure_ascii=False)})");await A.click(f'#usTbl tr:has-text("부서고름") [data-se]');await A.wait_for_timeout(300);await A.fill('#usNm','부서고름2');await A.click('#usSave');await A.wait_for_timeout(1200)
+                    await A.evaluate(f"window.__g.GS.depts=window.__g.GS.depts.filter(d=>d.nm!=={json.dumps(pick,ensure_ascii=False)})");await A.click(f'#usTbl tr:has-text("부서고름") [data-se]');await A.fill('#usNm','부서고름2');await step(A,'edit',"document.querySelector('#usMsg').textContent.includes('저장됨') && document.querySelector('#usTbl').textContent.includes('부서고름2') && !window.__gApiN",'#usSave','admin/users/'+str(x[0]['id']))
                     st,j,_=call('GET','admin/users',None,ck);x=[u for u in j['users'] if u['nm']=='부서고름2'];m3=await A.inner_text('#usMsg')
                     chk(len(x)==1 and x[0]['dept']==pick and '저장됨' in m3,'W539-02 PC: 조직도에서 빠진 옛 부서 그대로 이름만 수정 → 저장',[x,m3])
-                    await A.click(f'#usTbl tr:has-text("부서고름2") [data-se]');await A.wait_for_timeout(300);await A.click('#usDpW [data-usd=x]');await A.click('#usSave');await A.wait_for_timeout(1200)
+                    await A.click(f'#usTbl tr:has-text("부서고름2") [data-se]');await A.click('#usDpW [data-usd=x]');await step(A,'clear',"document.querySelector('#usMsg').textContent.includes('저장됨') && document.querySelector('#usTbl').textContent.includes('부서고름2') && !window.__gApiN",'#usSave','admin/users/'+str(x[0]['id']))
                     st,j,_=call('GET','admin/users',None,ck);x=[u for u in j['users'] if u['nm']=='부서고름2']
                     chk(len(x)==1 and not x[0]['dept'],'W539-02 PC: 수정에서 부서 비우기(소속 해제) 저장',x)
                     await A.screenshot(path=os.path.join(HERE,'shot193_pc.png'),clip={'x':0,'y':0,'width':1440,'height':900})
@@ -61,6 +59,6 @@ async def main():
                 await cx.close()
             await b.close()
         chk(not E,'화면 오류 없음',E[:3])
-    finally:srv.terminate()
-    print(f'\n== shot193: {"모두 통과" if not bad else str(len(bad))+" FAIL"} {bad}')
-asyncio.run(main())
+    finally:
+        srv.terminate();await srv.wait()
+run(main)

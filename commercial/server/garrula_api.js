@@ -821,18 +821,39 @@ async function seed(R) {
 /* 판 14: 벨라에어 가상 자료(새 시스템) — 「다시 넣기」에서만. 인사 카드 · 발령, 승무원 명부 · 근무 묶음 · 배정(지난달 ~ 2주 뒤), 지난달 근무 기록 · 달 마감 · 급여(명세서 공개),
    그룹웨어 문서(품의서 · 기안문 · 회람), 문서 공간 쪽(사규 · 교범 · 부서 문서), 휴가와 공지된 근무가 겹치는 한 건(점검표 확인용).
    모든 줄은 가상 직원(demo = 1) 또는 「demo_」로 시작하는 키에 묶여 있어 「빼기」(unseedHR)가 그것만 지움. 실제 직원의 자료는 건드리지 않음 */
+/* k=-1은 이 단일 batch 안에서만 쓰는 임시 키. 명단 판을 읽는 문장은 중간에 넣지 않는다. */
+async function pdRosterPack(db, rows, when = '1') {
+  if (!PD_TBL && !await db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='pd_rv'").first()) return rows;
+  return [db.prepare("UPDATE pd_rv SET k=-1 WHERE k=1 AND (" + when + ")"),
+    ...rows, db.prepare("UPDATE pd_rv SET k=1,n=n+1 WHERE k=-1")];
+}
 async function seedHR(R, o) {
   const db = R.db, me = R.me, t0 = o.t0, D = 864e5, H = 3600e3, KST = 9 * H, B = o.B, pad = n => String(n).padStart(2, '0'), q = [];
   const today0 = Math.floor((t0 + KST) / D) * D - KST, nd = new Date(t0 + KST), py = nd.getUTCMonth() === 0 ? nd.getUTCFullYear() - 1 : nd.getUTCFullYear(), pm = nd.getUTCMonth() === 0 ? 12 : nd.getUTCMonth(), ymP = `${py}-${pad(pm)}`, start = Date.UTC(py, pm - 1, 1) - KST, ymOfK = ms => new Date(ms + KST).toISOString().slice(0, 7), dayOf = ms => new Date(ms + KST).toISOString().slice(0, 10);
-  const run = async () => { for (let i = 0; i < q.length; i += 50) await db.batch(q.slice(i, i + 50)); q.length = 0; };
+  const roster = new Set();
+  const run = async () => {
+    for (let i = 0; i < q.length;) {
+      const part = q.slice(i, i + 50);
+      const pack = part.slice(0, 48).filter(s => roster.has(s)).length > 2;
+      if (pack) part.length = Math.min(part.length, 48);
+      await db.batch(pack ? await pdRosterPack(db, part) : part);
+      i += part.length;
+    }
+    q.length = 0; roster.clear();
+  };
   /* 1. 인사 카드 · 발령 */
   const JOB = id => /^P(2[3-8]|123)$/.test(id) ? 'fc' : /^P(29|3[0-8]|125)$/.test(id) ? 'cc' : ['P05', 'P06', 'P04'].includes(id) ? 'oc' : (['P07', 'P08'].includes(id) || /^P(6[3-5]|8[7-9]|9[0-8])$/.test(id)) ? 'mx' : /^P(09|1[0-7])$/.test(id) ? 'gs' : 'gen';
   const RANK = { P23: 'CAP', P24: 'CAP', P25: 'CAP', P26: 'FO', P27: 'FO', P28: 'FO', P29: 'PUR', P30: 'PUR', P31: 'PUR', P123: 'CAP', P125: 'PUR' };
   o.DEMO.forEach(([id, nm, dept, stn, ttl], i) => { const uid = B(id), job = JOB(id), jd = `${py - 1 - (i % 11)}-${pad(1 + (i * 5) % 12)}-${pad(1 + (i * 7) % 27)}`;
     q.push(db.prepare(`INSERT INTO hr_emp(uid, eno, join_d, etype, job, grade, base, st, u) VALUES(?,?,?,?,?,?,?,'on',?) ON CONFLICT(uid) DO NOTHING`).bind(uid, 'VD' + (1001 + i), jd, i % 9 === 4 ? 'con' : 'reg', job, ttl, job === 'fc' || job === 'cc' ? 'ICN' : stn || '', t0));
+    if (job === 'fc' || job === 'cc') roster.add(q[q.length - 1]);
     q.push(db.prepare(`INSERT INTO hr_moves(id, uid, d, kind, chg, note, by_uid, applied, at, t) VALUES(?,?,?,'join',?,'입사',?,1,?,?)`).bind('demo_' + rid('mv', 6), uid, jd, JSON.stringify({ dept, ttl }), B('P18'), t0, t0));
     if (i % 4 === 1) q.push(db.prepare(`INSERT INTO hr_moves(id, uid, d, kind, chg, note, by_uid, applied, at, t) VALUES(?,?,?,'promo',?,'정기 승진',?,1,?,?)`).bind('demo_' + rid('mv', 6), uid, `${py}-03-01`, JSON.stringify({ ttl }), B('P18'), t0, t0));
-    if (job === 'fc' || job === 'cc') q.push(db.prepare(`INSERT INTO cr_crew(uid, rnk, types, u) VALUES(?,?,?,?) ON CONFLICT(uid) DO NOTHING`).bind(uid, RANK[id] || (job === 'fc' ? 'FO' : 'CC'), JSON.stringify(job === 'fc' ? (id === 'P25' ? ['A321', 'B738'] : id === 'P123' ? ['A330'] : ['A321']) : []), t0)); });
+    if (job === 'fc' || job === 'cc') {
+      q.push(db.prepare(`INSERT INTO cr_crew(uid, rnk, types, u) VALUES(?,?,?,?) ON CONFLICT(uid) DO NOTHING`).bind(uid, RANK[id] || (job === 'fc' ? 'FO' : 'CC'), JSON.stringify(job === 'fc' ? (id === 'P25' ? ['A321', 'B738'] : id === 'P123' ? ['A330'] : ['A321']) : []), t0));
+      roster.add(q[q.length - 1]);
+    }
+  });
   /* 2. 근무 묶음 · 배정: 오전 묶음 A는 지난달 1일 ~ 2주 뒤 매일(기장 · 부기장 · 사무장 3명씩, 객실 7명이 돌아가며), 오후 묶음 B는 오늘부터 이틀마다(객실 자리는 비워 둠 — 추천 확인용) */
   const CAP = ['P23', 'P24', 'P25'], FO = ['P26', 'P27', 'P28'], PUR = ['P29', 'P30', 'P31'], CC = ['P32', 'P33', 'P34', 'P35', 'P36', 'P37', 'P38'], NEED = JSON.stringify({ CAP: 1, FO: 1, PUR: 1, CC: 2 });
   const RT = [['ICN', 'NRT', 'VL101', 'VL102'], ['ICN', 'KIX', 'VL121', 'VL122'], ['ICN', 'FUK', 'VL141', 'VL142'], ['GMP', 'CJU', 'VL201', 'VL202', 'VL203', 'VL204']], M = 60e3;
@@ -960,7 +981,7 @@ async function seedHR(R, o) {
 }
 async function unseedHR(db) {
   const DU = `(SELECT id FROM users WHERE demo=1)`, DD = `substr(%,1,5)='demo_'`, dd = c => DD.replace('%', c);
-  await db.batch([
+  await db.batch(await pdRosterPack(db, [
     db.prepare(`DELETE FROM pay_slips WHERE uid IN ${DU} OR run IN (SELECT id FROM pay_runs WHERE ${dd('id')})`), db.prepare(`DELETE FROM pay_runs WHERE ${dd('id')}`), db.prepare(`DELETE FROM pay_emp WHERE uid IN ${DU}`),
     db.prepare(`DELETE FROM wk_close WHERE by_uid='demo' AND NOT EXISTS (SELECT 1 FROM pay_runs p WHERE p.ym=wk_close.ym AND p.kind NOT IN ('bon','nen') AND p.st IN ('req','done','open'))`),
     db.prepare(`DELETE FROM wk_duties WHERE uid IN ${DU} OR (src='crew' AND ${dd('ref')})`), db.prepare(`DELETE FROM wk_month WHERE uid IN ${DU}`), db.prepare(`DELETE FROM cr_swaps WHERE a_uid IN ${DU} OR b_uid IN ${DU}`), db.prepare(`DELETE FROM cr_pairs WHERE ${dd('id')}`), db.prepare(`DELETE FROM cr_crew WHERE uid IN ${DU}`),
@@ -975,7 +996,8 @@ async function unseedHR(db) {
     db.prepare(`DELETE FROM gw_blobs WHERE fid IN (SELECT id FROM gw_files WHERE substr(own,1,9)='doc:demo_')`), db.prepare(`DELETE FROM gw_files WHERE substr(own,1,9)='doc:demo_'`),
     db.prepare(`DELETE FROM gw_circ WHERE uid IN ${DU} OR by_uid IN ${DU}`), db.prepare(`DELETE FROM gw_post WHERE uid IN ${DU} OR act_uid IN ${DU}`), db.prepare(`DELETE FROM gw_cmts WHERE uid IN ${DU}`),
     db.prepare(`DELETE FROM acl WHERE wk='u' AND who IN ${DU}`), db.prepare(`DELETE FROM acl_req WHERE who IN ${DU} OR by_uid IN ${DU}`), db.prepare(`UPDATE settings SET v='' WHERE k='gw_top' AND v IN ${DU}`)
-  ]);
+  ], `EXISTS (SELECT 1 FROM cr_crew WHERE uid IN ${DU})
+       OR EXISTS (SELECT 1 FROM hr_emp WHERE uid IN ${DU} AND job IN ('fc','cc'))`));
 }
 async function unseed(db) {
   /* 3차: 시연 문서와, 가상 직원이 기안자 · 결재선에 들어 있는 문서(가상 직원이 사라지면 진행할 수 없음)를 함께 지움 */

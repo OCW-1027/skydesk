@@ -77,7 +77,7 @@ function pdCfgRead(){const C=Object.assign({},PDR.cfgOf(PD.cfg)),g=k=>{const i=d
 function pdPrev(){const el=$('pdPv');if(!el)return;let C;try{C=PDR.cfgOf(pdCfgRead());}catch(e){return;}const t0=Date.UTC(2026,10,3,3),a=t0+C.on*6e4,b=t0+26*3600e3-C.off*6e4,r={tz:9,bk:1},A=PDR.amount(C,3,a,b,r);
   el.innerHTML=`<b>예시</b> 도쿄 도착 12:00 → 다음 날 14:00 출발, 객실 시간당 USD 3 · 호텔 조식 제공: <span class="nw">${A.h}시간</span> · ${esc(A.note)} = <b class="nw">USD ${pdUsd(A.amt)}</b>`;}
 document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('[data-c]')&&PD.tab==='cfg')pdPrev();});
-document.addEventListener('change',e=>{if(e.target&&e.target.id==='pdYm'&&e.target.value){PD.ym=e.target.value;PD.fxOn=0;PD.pk=(PD.pk||0)+1;pdMonth();}});
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='pdYm'&&e.target.value){PD.ym=e.target.value;PD.fxOn=0;PD.pk=(PD.pk||0)+1;PD.mo=null;PD.err='불러오는 중…';pdDraw();pdMonth();}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'){const r=e.target.closest&&e.target.closest('tr[data-pd=row]');if(r)pdPerson(r.dataset.u);}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-pd]');if(!b||!b.closest('#pyMain'))return;const k=b.dataset.pd,M=$('pdM');
   if(k==='chip'){const f=b.dataset.k,v=b.dataset.v;if(f==='tab'){if(PD.tab==='rates'&&v!=='rates')PD.ed=null;PD.tab=v;pdDraw();return;}if(!PD.can)return;const C=Object.assign({},PDR.cfgOf(PD.cfg),pdCfgRead());if(f==='landOn'||f==='landNt')C.land=Object.assign({},C.land,{[f==='landOn'?'on':'nt']:+v});else if(f==='othOn'||f==='othLaw'||f==='othAbr')C.oth=Object.assign({},C.oth,{[{othOn:'on',othLaw:'law',othAbr:'abr'}[f]]:f==='othAbr'?v:+v});else C[f]=['bk','ntKR','ntJP'].includes(f)?+v:v;PD.cfg=C;pdDraw();return;}
