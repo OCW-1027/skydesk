@@ -24,7 +24,7 @@ const MK = { n: 1, ck: '' }; let [st, j] = await call(MK, 'POST', 'setup', { lid
 const has = n => !!sq.prepare(`SELECT 1 FROM sqlite_master WHERE name=?`).get(n); ck(!has('trn_courses'), '판 18 DB에는 교육 표가 없음(3.46.1 사이트 상태)');
 await call(MK, 'POST', 'admin/seed', {}); const n0 = sq.prepare(`SELECT COUNT(*) n FROM brd_posts`).get().n;
 onRequest = NEWM.onRequest; [st, j] = await call(MK, 'GET', 'cfg');
-ck(j.ver === 32 && has('trn_courses') && has('trn_recs') && has('cert_no'), '새 서버로 바꾸면 판 19 · 교육 표 · 증명서 번호 색인 생성', [j.ver, has('trn_courses'), has('cert_no')]);
+ck(j.ver === 33 && has('trn_courses') && has('trn_recs') && has('cert_no'), '새 서버로 바꾸면 판 19 · 교육 표 · 증명서 번호 색인 생성', [j.ver, has('trn_courses'), has('cert_no')]);
 [st, j] = await call(MK, 'GET', 'trn/my'); const n1 = sq.prepare(`SELECT COUNT(*) n FROM brd_posts`).get().n; ck(st === 200 && n1 === n0 && n0 > 0, '교육 화면 동작 · 기존 게시글 그대로', [st, n0, n1]);
 await call(MK, 'POST', 'admin/seed', {}); ck(sq.prepare(`SELECT COUNT(*) n FROM trn_courses`).get().n === 9, '다시 넣기로 교육 시연 자료');
 console.log(`\n== gapi_mig19: ${OKN} ok / ${BAD.length} FAIL`, BAD); fs.unlinkSync(t1); fs.unlinkSync(t2); process.exit(BAD.length ? 1 : 0);
