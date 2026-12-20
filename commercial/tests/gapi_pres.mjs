@@ -64,5 +64,10 @@ sq.prepare(`UPDATE users SET seen=? WHERE id='crw1'`).run(Date.now() - 1000);
 { sq.exec(`DROP INDEX users_seen; CREATE INDEX USERS_SEEN ON users(seen)`); sq.prepare(`UPDATE meta SET v='32' WHERE k='ver'`).run(); T.G.ok = 0; T.G.wait = 0;
   await call(A, 'GET', 'sync?ev=0'); const v = sq.prepare(`SELECT v FROM meta WHERE k='ver'`).get().v, n = sq.prepare(`SELECT COUNT(*) AS n FROM sqlite_master WHERE type='index' AND lower(name)='users_seen'`).get().n;
   ck(v === '33' && n === 1, 'W559-02 이름이 대문자(USERS_SEEN)여도 같은 색인으로 찾아 판 33(대기 반복 없음)', [v, n]); }
+/* W560-01: 주석이 낀 부분 색인도 부분 색인으로 봄(블록 주석 · 한 줄 주석) */
+for (const ddl of [`CREATE INDEX users_seen ON users(seen) /*note*/ WHERE demo=1`, `CREATE INDEX users_seen ON users(seen) -- note\n WHERE demo=1`]) {
+  sq.exec(`DROP INDEX IF EXISTS users_seen; DROP INDEX IF EXISTS USERS_SEEN`); sq.exec(ddl); sq.prepare(`UPDATE meta SET v='32' WHERE k='ver'`).run(); T.G.ok = 0; T.G.wait = 0;
+  await call(A, 'GET', 'sync?ev=0'); const r = sq.prepare(`SELECT sql FROM sqlite_master WHERE name='users_seen'`).get(), v = sq.prepare(`SELECT v FROM meta WHERE k='ver'`).get().v;
+  ck(!/WHERE/i.test(r.sql) && v === '33', 'W560-01 주석이 낀 부분 색인도 전체 색인으로 다시 만든 뒤 판 33 — ' + (ddl.includes('/*') ? '블록 주석' : '한 줄 주석'), [r.sql, v]); }
 fs.unlinkSync(tmp);
 console.log(`== gapi_pres: ${BAD.length ? 'FAIL ' + BAD.length : OKN + ' ok / 0 FAIL'}`, BAD); process.exit(BAD.length ? 1 : 0);

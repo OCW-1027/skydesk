@@ -3159,8 +3159,8 @@ const HR_CHK_DEF = { join: ['근로계약서 작성', '보안 · 개인정보 �
 /* W526-04: 판 기록 전 · 시작 점검에서 필수 색인이 있는지 확인(없으면 한 번 더 만들어 봄). sqlite_master를 읽을 수 없는 환경이면 확인을 건너뜀 */
 const IDX_REQ = [['wk_pym', 'wk_duties', 'pym'], ['users_seen', 'users', 'seen'], ['users_bot', 'users', 'bot,demo']];   // 판 33: 접속 표시 조회(seen은 ALTER로 붙는 칸이라 열 추가 뒤 여기서)
 /* W558-01(3.126.1): 확인 조회가 실패하면 판을 올리지 않고(false → 1분 뒤 다시), 이름이 같아도 표 · 열 순서가 다르면 지우고 다시 만듦 */
-/* W559-01 · 02(3.126.2): 부분 색인(WHERE)은 다른 정의로 보고, [ ] 인용 · ASC는 같은 정의로 봄. 이름은 대소문자 없이 찾고, 찾은 이름으로 지움 */
-const idxDef = sql => { const m = /\bON\s+["`\[]?(\w+)["`\]]?\s*\(([^)]*)\)\s*(\bWHERE\b)?/i.exec(sql || ''); return m ? [m[1].toLowerCase(), m[2].replace(/\s+ASC\b/gi, '').replace(/["`\[\]\s]/g, '').toLowerCase(), !!m[3]] : null; };
+/* W560-01(3.126.3): SQL 주석(블록 · 한 줄)은 지운 뒤 판단. W559-01 · 02(3.126.2): 부분 색인(WHERE)은 다른 정의로 보고, [ ] 인용 · ASC는 같은 정의로 봄. 이름은 대소문자 없이 찾고, 찾은 이름으로 지움 */
+const idxDef = sql0 => { const sql = String(sql0 || '').replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/--[^\n]*/g, ' '), m = /\bON\s+["`\[]?(\w+)["`\]]?\s*\(([^)]*)\)\s*(\bWHERE\b)?/i.exec(sql); return m ? [m[1].toLowerCase(), m[2].replace(/\s+ASC\b/gi, '').replace(/["`\[\]\s]/g, '').toLowerCase(), !!m[3]] : null; };
 const idxRow = (db, nm) => db.prepare(`SELECT name, tbl_name, sql FROM sqlite_master WHERE type='index' AND lower(name)=?`).bind(nm.toLowerCase()).first();
 async function idxOk(db) { for (const [nm, tb, cols] of IDX_REQ) { let row;
     try { row = await idxRow(db, nm); } catch (e) { return false; }
