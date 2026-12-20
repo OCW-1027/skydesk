@@ -5,13 +5,13 @@
 Object.assign(TX.ko,{'rs.ttl':'자원 예약','rs.day':'일간','rs.week':'주간','rs.today':'오늘','rs.prev':'이전','rs.next':'다음','rs.my':'내 예약','rs.todo':'승인 대기','rs.adm':'자원 관리','rs.all':'전체 자원',
   'rs.k.room':'회의실','rs.k.car':'차량','rs.k.etc':'장비','rs.new':'예약','rs.item':'자원','rs.date':'날짜','rs.s':'시작','rs.e':'종료','rs.ttl2':'용도','rs.memo':'메모(본인 · 담당자만 열람)','rs.rep':'반복','rs.rep0':'반복 안 함','rs.repd':'매일','rs.repw':'매주','rs.repn':'횟수',
   'rs.appr':'승인 필요','rs.mgr':'담당자','rs.st.req':'승인 대기','rs.st.ok':'확정','rs.st.rej':'반려','rs.st.cancel':'취소','rs.cancel':'예약 취소','rs.move':'시간 변경','rs.ok':'승인','rs.rej':'반려','rs.save':'저장','rs.close':'닫기',
-  'rs.booked':'예약되었습니다.','rs.bookedReq':'예약 신청되었습니다. 담당자 승인 후 확정됩니다.','rs.miss':'다음 일정은 다른 예약과 겹쳐 제외되었습니다: {0}','rs.clash':'{0} {1}님 예약과 겹칩니다.','rs.cancelQ':'이 예약을 취소하시겠습니까?','rs.cancelAll':'이후 반복 일정도 함께 취소',
+  'rs.booked':'예약되었습니다.','rs.bookedReq':'예약 신청되었습니다. 담당자 승인 후 확정됩니다.','rs.miss':'다음 일정은 다른 예약과 겹쳐 제외되었습니다: {0}','rs.skipQ':'다음 {0}일은 다른 예약과 겹칩니다: {1}. 겹치는 날을 빼고 나머지 {2}회만 예약할까요?','rs.clash':'{0} {1}님 예약과 겹칩니다.','rs.cancelQ':'이 예약을 취소하시겠습니까?','rs.cancelAll':'이후 반복 일정도 함께 취소',
   'rs.reason':'사유','rs.empty':'예약이 없습니다.','rs.noItem':'등록된 자원이 없습니다. 관리자가 「자원 관리」에서 등록합니다.','rs.hint':'빈 시간을 누르면 예약할 수 있습니다.','rs.maxh':'1회 최대 사용 시간(0 = 제한 없음)',
   'rs.nm':'자원 이름','rs.note':'위치 · 설명','rs.addItem':'자원 등록','rs.delItem':'자원 삭제','rs.delQ':'이 자원을 삭제하시겠습니까?','rs.saved':'저장되었습니다.','rs.done':'처리되었습니다.','rs.byMe':'내 예약','rs.past':'지난 예약'});
 Object.assign(TX.en,{'rs.ttl':'Resources','rs.day':'Day','rs.week':'Week','rs.today':'Today','rs.prev':'Prev','rs.next':'Next','rs.my':'My bookings','rs.todo':'To approve','rs.adm':'Manage','rs.all':'All resources',
   'rs.k.room':'Rooms','rs.k.car':'Vehicles','rs.k.etc':'Equipment','rs.new':'Book','rs.item':'Resource','rs.date':'Date','rs.s':'Start','rs.e':'End','rs.ttl2':'Purpose','rs.memo':'Memo (visible to you and managers)','rs.rep':'Repeat','rs.rep0':'No repeat','rs.repd':'Daily','rs.repw':'Weekly','rs.repn':'Times',
   'rs.appr':'Approval required','rs.mgr':'Managers','rs.st.req':'Pending','rs.st.ok':'Confirmed','rs.st.rej':'Rejected','rs.st.cancel':'Cancelled','rs.cancel':'Cancel booking','rs.move':'Change time','rs.ok':'Approve','rs.rej':'Reject','rs.save':'Save','rs.close':'Close',
-  'rs.booked':'Booked.','rs.bookedReq':'Requested. It is confirmed once a manager approves.','rs.miss':'These dates overlapped other bookings and were skipped: {0}','rs.clash':'Overlaps {1}’s booking at {0}.','rs.cancelQ':'Cancel this booking?','rs.cancelAll':'Also cancel later repeats',
+  'rs.booked':'Booked.','rs.bookedReq':'Requested. It is confirmed once a manager approves.','rs.miss':'These dates overlapped other bookings and were skipped: {0}','rs.skipQ':'{0} date(s) overlap other bookings: {1}. Book the remaining {2} date(s) only?','rs.clash':'Overlaps {1}’s booking at {0}.','rs.cancelQ':'Cancel this booking?','rs.cancelAll':'Also cancel later repeats',
   'rs.reason':'Reason','rs.empty':'No bookings.','rs.noItem':'No resources yet. An administrator adds them in “Manage”.','rs.hint':'Click an empty slot to book.','rs.maxh':'Max hours per booking (0 = no limit)',
   'rs.nm':'Name','rs.note':'Location · notes','rs.addItem':'Add resource','rs.delItem':'Delete resource','rs.delQ':'Delete this resource?','rs.saved':'Saved.','rs.done':'Done.','rs.byMe':'Mine','rs.past':'Past'});
 const RS={items:null,can:{},view:'day',d:null,sel:'',rows:null,mode:'grid',my:null,seq:0};
@@ -64,7 +64,9 @@ function rsBookDlg(o){const it0=o.item||RS.sel||((RS.items||[])[0]||{}).id,S={it
     pick('#rsI',v=>S.item=v);pick('#rsR',v=>{S.rep=v;el.querySelector('#rsNw').hidden=!v;});
     el.querySelector('#rsGo').addEventListener('click',async()=>{const m=el.querySelector('#rsMsg'),d=el.querySelector('#rsD').value,s=rsAt(d,el.querySelector('#rsS').value||'00:00'),e=rsAt(d,el.querySelector('#rsE').value||'00:00'),ttl=el.querySelector('#rsT').value.trim(),memo=el.querySelector('#rsM').value.trim();
       if(!d||!ttl){m.textContent=!ttl?'용도를 입력하십시오.':'날짜를 선택하십시오.';return;}const body={s,e,ttl,memo};let r;
-      if(bk)r=await gApi('POST',`res/books/${gE(bk.id)}/move`,body);else{body.item=S.item;if(S.rep)body.rep={every:S.rep,n:+el.querySelector('#rsN').value||2};r=await gApi('POST','res/books',body);}
+      if(bk)r=await gApi('POST',`res/books/${gE(bk.id)}/move`,body);else{body.item=S.item;if(S.rep)body.rep={every:S.rep,n:+el.querySelector('#rsN').value||2};r=await gApi('POST','res/books',body);
+        /* 3.126.10: 반복 예약 일부가 겹치면 겹친 날을 빼고 예약할지 묻기 */
+        if(!r.ok&&body.rep&&r.miss?.length&&r.miss.length<body.rep.n&&await ask(tx('rs.skipQ',r.miss.length,r.miss.map(x=>rsDate(x.s)).join(', '),body.rep.n-r.miss.length)))r=await gApi('POST','res/books',{...body,skip:1});}
       if(!r.ok){m.textContent=r.miss?.length>1?r.err+' '+r.miss.map(x=>rsDate(x.s)).join(', '):r.clash?`${r.err||''} ${tx('rs.clash',rsDate(r.clash.s)+' '+rsHm(r.clash.s)+'~'+rsHm(r.clash.e),esc(r.clash.nm||''))}`:(r.err||'처리하지 못했습니다.');return;}
       msgDlgX();noticeMsg(r.st==='req'?tx('rs.bookedReq'):bk?tx('rs.saved'):tx('rs.booked'));if(r.miss&&r.miss.length)setTimeout(()=>noticeMsg(tx('rs.miss',r.miss.map(x=>rsDate(x.s)).join(', ')),1),600);rsLoad();});});}
 /* 예약 상세 */

@@ -36,6 +36,13 @@ async def main():
             # 같은 시간 다시 → 겹침 안내
             await A.locator('#rsMain .rsgr').first.locator('.rsslot').nth(7).click();await A.wait_for_selector('#rsT');await A.fill('#rsS','10:30');await A.fill('#rsE','11:30');await A.fill('#rsT','겹치는 회의');await A.click('#rsGo');await A.wait_for_timeout(900);m=await A.inner_text('#rsMsg')
             chk('겹' in m and '오창우' in m,'겹치는 시간은 저장되지 않고 누구 예약과 겹치는지 안내',m);await A.click('#mgDx')
+            # 3.126.10: 매일 3회 반복 중 첫날만 겹침 → 겹친 날 빼고 예약할지 묻고, 「확인」이면 나머지 2회 저장
+            await A.locator('#rsMain .rsgr').first.locator('.rsslot').nth(7).click();await A.wait_for_selector('#rsT');await A.fill('#rsS','10:30');await A.fill('#rsE','11:30');await A.fill('#rsT','반복 회의');await A.click('#rsR [data-v="d"]');await A.fill('#rsN','3')
+            async with A.expect_response(lambda r:r.url.endswith('/api/g/res/books') and r.request.method=='POST' and '"skip":1' in (r.request.post_data or ''),timeout=15000) as ev:
+                await A.click('#rsGo');await A.wait_for_selector('#cfm:not([hidden])',timeout=10000);q=await A.inner_text('#cfmMsg');await A.click('#cfmOk')
+            j=await (await ev.value).json()
+            nb2,nm2=len(j.get('books',[])),len(j.get('miss',[]))
+            chk('겹치는 날을 빼고' in q and f'{nb2}회' in q and j.get('ok') and nm2>=1 and nb2+nm2==3,'반복 예약 일부 겹침 → 겹친 날 빼고 예약할지 확인 → 나머지만 저장',[q[:80],j.get('ok'),len(j.get('books',[]))])
             # 상세 → 시간 변경 버튼 · 취소
             await A.click('#rsMain .rsb.me');await A.wait_for_selector('#rsC');t=await A.inner_text('#mgDc');await A.click('#rsC');await A.click('#cfmOk');await A.wait_for_timeout(1200)
             left=await A.evaluate("[...document.querySelectorAll('#rsMain .rsb.me span')].map(x=>x.textContent)");chk('시간 변경' in t and '고객사 미팅' not in left,'예약 상세(시간 변경 · 예약 취소) → 취소하면 시간표에서 빠짐',[t[:120],left])

@@ -73,6 +73,9 @@ const book = (U, item, s, e, x) => call(U, 'POST', 'res/books', Object.assign({ 
 { const s = T0 + 10 * D; await book(B, ROOM, s + 2 * D, s + 2 * D + H); const [sr, jr] = await book(A, ROOM, s, s + H, { rep: { every: 'd', n: 5 } }), [, jw] = await book(A, BEAM, s, s + H, { rep: { every: 'w', n: 3 } });
   const zero=sq.prepare('SELECT count(*) n FROM res_books WHERE uid=? AND item=? AND s>=? AND s<?').get(A.id,ROOM,s,s+5*D).n;
   ck(sr===409&&!zero&&jr.miss.length===1&&jr.miss[0].s===s+2*D&&jr.miss[0].by.nm==='직원 나','겹친 회차 보고 · 전체 미저장');
+  { const [s3,j3]=await book(A,ROOM,s,s+H,{rep:{every:'d',n:5},skip:1}), got=sq.prepare('SELECT s FROM res_books WHERE grp=? ORDER BY s').all(j3.grp||'').map(r=>r.s);
+    ck(s3===200&&j3.books.length===4&&j3.miss.length===1&&j3.miss[0].s===s+2*D&&got.length===4&&!got.includes(s+2*D),'3.126.10 겹친 날 빼고 예약(skip): 나머지 4회만 저장 · 뺀 날 알림',[s3,j3.books&&j3.books.length,j3.miss]);
+    sq.prepare("UPDATE res_books SET st='cancel' WHERE grp=?").run(j3.grp); }
   const [,ok4]=await book(A,ROOM,s+2*H,s+3*H,{rep:{every:'d',n:4}});
   const g = sq.prepare(`SELECT id, s FROM res_books WHERE grp=? ORDER BY s`).all(ok4.grp), [sc, jc] = await call(A, 'POST', `res/books/${g[1].id}/cancel`, { all: 1 }), left = sq.prepare(`SELECT st FROM res_books WHERE grp=? ORDER BY s`).all(ok4.grp).map(x => x.st);
   ck(ok4.books.length===4&&jw.books.length===3&&jw.books[2].s===s+14*D&&sc===200&&jc.n===3&&left.join()==='ok,cancel,cancel,cancel','매주 반복 · 뒤 회차 일괄 취소'); }

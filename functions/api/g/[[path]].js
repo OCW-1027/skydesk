@@ -4893,6 +4893,7 @@ async function resApi(R) {
     const books=Array.from({length:n},(_,i)=>({s:b.s+i*every,e:b.e+i*every,id:rid('rb',12)}));
     const list=JSON.stringify(books);
     const overlaps=async()=>{
+      miss.length=0;
       const rows=await db.prepare(`SELECT j.key i,b.id,b.uid,b.s,b.e,b.st,x.nm
         FROM json_each(?) j JOIN res_books b ON b.item=? AND b.st IN ${RES_LIVE}
           AND b.s<json_extract(j.value,'$.e') AND b.e>json_extract(j.value,'$.s')
@@ -4904,22 +4905,26 @@ async function resApi(R) {
       if(miss.length)return J({ok:false,books:[],miss,clash:miss[0].by,
         err:rep?'겹치는 회차가 있어 전체 예약을 저장하지 않았습니다.':'그 시간에는 이미 다른 예약이 있습니다.'},409);
     };
-    const conflict=await overlaps();if(conflict)return conflict;
+    /* 3.126.10: 반복 예약이 일부 겹치면 먼저 겹친 날짜를 알려 주고, 사용자가 「겹친 날 빼고 예약」(skip)을 고르면 나머지만 한 거래로 저장 */
+    let conflict=await overlaps(),use=books;
+    if(conflict&&rep&&b.skip===1&&miss.length<n){const bad=new Set(miss.map(x=>x.s));use=books.filter(x=>!bad.has(x.s));conflict=null;}
+    if(conflict)return conflict;
+    const n2=use.length,list2=JSON.stringify(use),skipped=miss.slice();
     dbs.push(crGuard(db,`EXISTS(SELECT 1 FROM res_items WHERE id=? AND del=0 AND u IS ?)
-      AND (SELECT COUNT(*) FROM res_books WHERE uid=? AND st IN ${RES_LIVE} AND e>?)+?<=60`,it.id,it.u,u.id,t,n),
+      AND (SELECT COUNT(*) FROM res_books WHERE uid=? AND st IN ${RES_LIVE} AND e>?)+?<=60`,it.id,it.u,u.id,t,n2),
       db.prepare(`INSERT INTO res_books(id,item,uid,s,e,ttl,memo,st,grp,t,u)
         SELECT j.value->>'id',?,?,j.value->>'s',j.value->>'e',?,?,?,?,?,?
         FROM json_each(?) j WHERE NOT EXISTS(SELECT 1 FROM res_books b WHERE b.item=?
           AND b.st IN ${RES_LIVE} AND b.s<(j.value->>'e') AND b.e>(j.value->>'s'))`)
-        .bind(it.id,u.id,ttl,memo,st,grp,t,t,list,it.id),crGuard(db,'changes()=?',n),
-      bump(db),auditStmt(R,'res_book',it.nm+' '+when(b.s,b.e)+(rep?' ×'+n+'/'+n:'')+' '+st));
+        .bind(it.id,u.id,ttl,memo,st,grp,t,t,list2,it.id),crGuard(db,'changes()=?',n2),
+      bump(db),auditStmt(R,'res_book',it.nm+' '+when(use[0].s,use[0].e)+(rep?' ×'+n2+'/'+n:'')+' '+st));
     if(st==='req'){
       const to=mgrOf(it).length?mgrOf(it):(await db.prepare("SELECT id FROM users WHERE role='A' AND del=0 AND bot=0 LIMIT 10").all()).results.map(x=>x.id);
-      fanPlan(R,dbs,[...new Set(to)].filter(x=>x!==u.id).map(uid=>({uid,k:'res',op:{pg:'rs',id:books[0].id},
-        ttl:'[자원 예약 승인 요청] '+it.nm,ln:[u.nm+' · '+when(b.s,b.e)+(n>1?' 외 '+(n-1)+'회':''),ttl]})));
+      fanPlan(R,dbs,[...new Set(to)].filter(x=>x!==u.id).map(uid=>({uid,k:'res',op:{pg:'rs',id:use[0].id},
+        ttl:'[자원 예약 승인 요청] '+it.nm,ln:[u.nm+' · '+when(use[0].s,use[0].e)+(n2>1?' 외 '+(n2-1)+'회':''),ttl]})));
     }
     const z=await crBatch(db,dbs);if(z.err)return await overlaps()||z.err;
-    return J({ok:true,st,grp,books,miss});
+    return J({ok:true,st,grp,books:use,miss:skipped});
   }
   const bk = await db.prepare(`SELECT * FROM res_books WHERE id=?`).bind(p[2]).first(), it = bk ? await db.prepare(`SELECT * FROM res_items WHERE id=?`).bind(bk.item).first() : null; if (!bk || !it) return NF();
   const mg = u.role !== 'V' && isMgr(it), own = bk.uid === u.id;
