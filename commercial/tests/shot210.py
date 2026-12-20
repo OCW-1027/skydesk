@@ -32,6 +32,8 @@ async def main():
                 A=await cx.new_page();A.on('pageerror',lambda e:E.append(str(e)));await A.route(re.compile(r'https://.*'),lambda r:r.abort());KK=[];await A.route('https://skydesk.kumamongmong.workers.dev/kick-news',lambda r:(KK.append(r.request.method),r.fulfill(status=200,content_type='application/json',headers={'Access-Control-Allow-Origin':'*'},body='{"ok":true,"started":1}'))[1]);await A.route(re.compile(r'https://raw\.githubusercontent\.com/OCW-1027/skydesk/news-data/.*'),fx);await A.goto(U)
                 await A.wait_for_function("window.__g&&window.__g.GS.on&&window.__aclK",timeout=180000)
                 await A.evaluate("go('prm')");await A.wait_for_selector('.prmsum',timeout=30000);await A.click('[data-pm=tab][data-v=news]');await A.wait_for_selector('[data-pm=nyr]',timeout=20000)
+                r0=await A.evaluate("({m:document.querySelectorAll('[data-pm=nym][data-v^=\"20\"]').length,d:document.querySelectorAll('.prmnday [data-pm=nday]').length,note:/보관은 \\d{4}년 \\d+월부터/.test(document.querySelector('.prmnnav').textContent)})")
+                chk(r0['m']>=1 and r0['d']>=2 and r0['note'],f'{dv} 3.126.11: 처음 화면(최근 60일)에서도 월 · 일자 줄이 보이고 보관 시작 달 안내',r0)
                 await A.click('[data-pm=nyr]');await A.wait_for_selector('[data-pm=nday]',timeout=20000)
                 if dv=='PC':
                     await A.click('[data-pm=nkick]');await A.wait_for_function("document.querySelector('[data-pm=nkick]').disabled&&document.querySelector('[data-pm=nkick]').textContent.includes('수집 중')",timeout=10000);t=await A.inner_text('[data-pm=nkick]')
