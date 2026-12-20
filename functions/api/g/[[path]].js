@@ -190,13 +190,57 @@ const SCHEMA17B = [   // (3.61.0) 입사 · 퇴직 체크리스트 — 사람 ·
   `CREATE INDEX IF NOT EXISTS cr_extra_k ON cr_extra(k, del)`
 ];
 const BRD_DEF = [['b_notice', '전사 공지', 'notice', 'adm'], ['b_safety', '안전 · 보안 공지', 'notice', 'adm'], ['b_dept', '부서 게시판', 'dept', 'all'], ['b_event', '경조사', 'free', 'all'], ['b_free', '자유 게시판', 'free', 'all']];
+// 판 번호가 없는 DB만. 원본 CREATE와 같은 순서로 열을 더하고 표 제약은 맨 뒤에 둔다.
+async function freshSchema(db, base) {
+  const names = new Set((await db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all()).results.map(r => r.name.toLowerCase()));
+  const add = new Map(), rest = [], repair = [];
+  for (const sql of ALTER) {
+    const m = /^ALTER TABLE (\w+) ADD COLUMN ((\w+) .+)$/i.exec(sql);
+    if (!m) { rest.push(sql); continue; }
+    if (!add.has(m[1])) add.set(m[1], []);
+    add.get(m[1]).push({ sql, def: m[2], col: m[3] });
+  }
+  // 옛 초기화가 중간에 끊겨 이미 있는 표에만 누락 열을 보충한다.
+  for (const [tb, cols] of add) if (names.has(tb)) {
+    const info = await db.prepare('PRAGMA table_info(' + tb + ')').all();
+    const have = new Set(info.results.map(r => r.name.toLowerCase()));
+    for (const c of cols) if (!have.has(c.col)) repair.push(c.sql);
+  }
+  const ddl = base.map(sql => {
+    const m = /^CREATE TABLE IF NOT EXISTS (\w+)\(/i.exec(sql);
+    if (!m || !add.has(m[1])) return sql;
+    const cols = add.get(m[1]); add.delete(m[1]);
+    const k = sql.search(/,\s*(?:PRIMARY KEY|UNIQUE|CHECK|FOREIGN KEY)\s*\(|\)$/i);
+    if (k < 0) throw Error('CREATE form');
+    return sql.slice(0, k) + ', ' + cols.map(c => c.def).join(', ') + sql.slice(k);
+  });
+  if (add.size) throw Error('missing CREATE');
+  await db.batch(ddl.concat(repair, rest, names.has('apv_forms') ? APV26_SQL() : []).map(s => db.prepare(s)));
+}
 async function schema(db) {
   if (G.ok) return; if (G.wait && Date.now() < G.wait) return;   // W510-04: 필수 이전이 실패하면 1분 뒤 다시(요청마다 되풀이하지 않음)
-  let v = null; try { v = await db.prepare(`SELECT v FROM meta WHERE k='ver'`).first(); } catch (e) { v = null; }
+  let v = null;
+  try { v = await db.prepare("SELECT v FROM meta WHERE k='ver'").first(); }
+  catch (e) {
+    if (await db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND lower(name)='meta'").first())
+      v = await db.prepare("SELECT v FROM meta WHERE k='ver'").first();
+  }
   if (!v || +v.v < VER) {
-    try { await db.batch(SCHEMA.concat(SCHEMA7, SCHEMA8, SCHEMA9, SCHEMA10, SCHEMA11, SCHEMA12, SCHEMA13, SCHEMA14, SCHEMA15, SCHEMA16, SCHEMA17, SCHEMA17B).map(s => db.prepare(s))); } catch (e) { G.wait = Date.now() + 60e3; return; }   // W524-07: 표 · 색인 만들기가 실패해도 열 추가 실패와 같이 1분 뒤 다시
-    for (const a of ALTER) { try { await db.prepare(a).run(); } catch (e) { } }   // 이미 있으면 건너뜀
-    for (const a of APV26_SQL()) { try { await db.prepare(a).run(); } catch (e) { } }
+    const base = SCHEMA.concat(SCHEMA7, SCHEMA8, SCHEMA9, SCHEMA10, SCHEMA11, SCHEMA12, SCHEMA13, SCHEMA14, SCHEMA15, SCHEMA16, SCHEMA17, SCHEMA17B);
+    try {
+      if (!v) await freshSchema(db, base);
+      else await db.batch(base.map(s => db.prepare(s)));
+      // 초기 판 6의 위임 표에는 ann이 없다. 판 33까지의 이전에서만 보충한다.
+      if (!v || +v.v <= 32) {
+        const a = await db.prepare('PRAGMA table_info(apv_deleg)').all();
+        if (!a.results.some(r => r.name.toLowerCase() === 'ann'))
+          await db.prepare('ALTER TABLE apv_deleg ADD COLUMN ann INTEGER DEFAULT 0').run();
+      }
+    } catch (e) { G.wait = Date.now() + 60e3; return; }
+    if (v) {
+      for (const a of ALTER) { try { await db.prepare(a).run(); } catch (e) { } }   // 이미 있으면 건너뜀
+      for (const a of APV26_SQL()) { try { await db.prepare(a).run(); } catch (e) { } }
+    }
     /* W510-04: 판 26 필수 항목이 실제로 들어갔는지 확인한 뒤에만 판 번호를 기록(실패하면 다음 요청에서 다시) */
     let ok26 = true; try { await db.prepare(`SELECT area FROM depts LIMIT 1`).all(); await db.prepare(`SELECT pub0, o_s, o_e, o_uid, pym FROM wk_duties LIMIT 1`).all(); await db.prepare(`SELECT id, k, kind FROM cr_extra LIMIT 1`).all(); await db.prepare(`SELECT end_d FROM hr_emp LIMIT 1`).all(); } catch (e) { ok26 = false; }   // W524-07: 필수 표도 확인   // 판 28 칸도 확인
     if (ok26 && (!v || +v.v < 26)) { try { const fl = await db.prepare(`SELECT json_extract(spec, '$.self') AS sf, json_extract(spec, '$.recvDef') AS rd FROM apv_forms WHERE id='f_leave' AND json_valid(spec)`).first(); if (fl && (fl.sf == null || fl.rd == null)) ok26 = false;
