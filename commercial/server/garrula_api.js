@@ -3159,12 +3159,14 @@ const HR_CHK_DEF = { join: ['근로계약서 작성', '보안 · 개인정보 �
 /* W526-04: 판 기록 전 · 시작 점검에서 필수 색인이 있는지 확인(없으면 한 번 더 만들어 봄). sqlite_master를 읽을 수 없는 환경이면 확인을 건너뜀 */
 const IDX_REQ = [['wk_pym', 'wk_duties', 'pym'], ['users_seen', 'users', 'seen'], ['users_bot', 'users', 'bot,demo']];   // 판 33: 접속 표시 조회(seen은 ALTER로 붙는 칸이라 열 추가 뒤 여기서)
 /* W558-01(3.126.1): 확인 조회가 실패하면 판을 올리지 않고(false → 1분 뒤 다시), 이름이 같아도 표 · 열 순서가 다르면 지우고 다시 만듦 */
-const idxDef = sql => { const m = /\bON\s+["`]?(\w+)["`]?\s*\(([^)]*)\)/i.exec(sql || ''); return m ? [m[1].toLowerCase(), m[2].replace(/["`\s]/g, '').toLowerCase()] : null; };
+/* W559-01 · 02(3.126.2): 부분 색인(WHERE)은 다른 정의로 보고, [ ] 인용 · ASC는 같은 정의로 봄. 이름은 대소문자 없이 찾고, 찾은 이름으로 지움 */
+const idxDef = sql => { const m = /\bON\s+["`\[]?(\w+)["`\]]?\s*\(([^)]*)\)\s*(\bWHERE\b)?/i.exec(sql || ''); return m ? [m[1].toLowerCase(), m[2].replace(/\s+ASC\b/gi, '').replace(/["`\[\]\s]/g, '').toLowerCase(), !!m[3]] : null; };
+const idxRow = (db, nm) => db.prepare(`SELECT name, tbl_name, sql FROM sqlite_master WHERE type='index' AND lower(name)=?`).bind(nm.toLowerCase()).first();
 async function idxOk(db) { for (const [nm, tb, cols] of IDX_REQ) { let row;
-    try { row = await db.prepare(`SELECT tbl_name, sql FROM sqlite_master WHERE type='index' AND name=?`).bind(nm).first(); } catch (e) { return false; }
-    const d = row ? idxDef(row.sql) : null; if (row && d && d[0] === tb && d[1] === cols) continue;
-    try { if (row) await db.prepare(`DROP INDEX IF EXISTS ${nm}`).run(); await db.prepare(`CREATE INDEX IF NOT EXISTS ${nm} ON ${tb}(${cols.split(',').join(', ')})`).run();
-      const r2 = await db.prepare(`SELECT tbl_name, sql FROM sqlite_master WHERE type='index' AND name=?`).bind(nm).first(), d2 = r2 ? idxDef(r2.sql) : null; if (!(d2 && d2[0] === tb && d2[1] === cols)) return false; } catch (e) { return false; } } return true; }
+    try { row = await idxRow(db, nm); } catch (e) { return false; }
+    const d = row ? idxDef(row.sql) : null; if (row && d && d[0] === tb && d[1] === cols && !d[2]) continue;
+    try { if (row) { if (!/^\w+$/.test(row.name || '')) return false; await db.prepare(`DROP INDEX IF EXISTS "${row.name}"`).run(); } await db.prepare(`CREATE INDEX IF NOT EXISTS ${nm} ON ${tb}(${cols.split(',').join(', ')})`).run();
+      const r2 = await idxRow(db, nm), d2 = r2 ? idxDef(r2.sql) : null; if (!(d2 && d2[0] === tb && d2[1] === cols && !d2[2])) return false; } catch (e) { return false; } } return true; }
 const crLegKey = L => (jp(L, []) || []).map(l => [l.fl || '', l.from || '', l.to || ''].join('-')).join('|');   // W526-07: 구간 비교는 편명 · 출발 · 도착만(시각 변경은 「시각 변경」으로 따로)
 let CR_CHG_OK = 0; async function crChgTbl(db) { if (CR_CHG_OK) return; try { await db.prepare(`CREATE TABLE IF NOT EXISTS cr_chg(wid TEXT PRIMARY KEY, o_ac TEXT DEFAULT '', o_legs TEXT DEFAULT '', t INTEGER)`).run(); CR_CHG_OK = 1; } catch (e) { } }   // W526-07: 확정 뒤 기종 · 구간이 바뀐 근무의 원래 값(처음 한 번만)
 let WK_DCHK_OK = 0; async function wkDchkTbl(db) { if (WK_DCHK_OK) return; try { await db.prepare(`CREATE TABLE IF NOT EXISTS wk_dchk(ym TEXT, dept TEXT, by_uid TEXT, t INTEGER, PRIMARY KEY(ym, dept))`).run(); WK_DCHK_OK = 1; } catch (e) { } }
