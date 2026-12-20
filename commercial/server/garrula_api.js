@@ -2,7 +2,7 @@
 // 설계: 인계/Garrula_서버보안_설계서_v1_2026-12-10.md
 // 표준 Request/Response와 DB 어댑터(prepare · bind · first · all · run · batch)만 사용 → 사내 서버(Node.js)로 옮길 수 있음.
 // SQL은 SQLite · PostgreSQL 공통 문법(예외: audit의 AUTOINCREMENT — PostgreSQL은 SERIAL).
-const VER = 33, PW_ITER = 100000, IDLE = 12 * 3600e3, KEEP = 14 * 864e5, NOKEEP = 24 * 3600e3, TOUCH = 5 * 60e3;
+const VER = 34, VER33 = 33, PW_ITER = 100000, IDLE = 12 * 3600e3, KEEP = 14 * 864e5, NOKEEP = 24 * 3600e3, TOUCH = 5 * 60e3;
 const REACT = ['ok', '👍', '✅', '👀', '🙏', '🎉', '❤️', '😂', '😮', '😢', '🔥', '💯', '👏', '🙇', '🆗', '⏰', '📌', '🚀'], STATUS = ['', 'meet', 'out', 'trip', 'off', 'away', 'focus'], CARDK = ['aog', 'cnl', 'dly', 'ok'];
 const COMMON = ['12345678', '123456789', '1234567890', 'password', 'password1', 'qwerty123', '11111111', '00000000', 'abcd1234', 'qwertyui', '1q2w3e4r', 'iloveyou'];
 const enc = new TextEncoder(), G = { ok: 0 };
@@ -225,7 +225,7 @@ async function schema(db) {
     if (await db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND lower(name)='meta'").first())
       v = await db.prepare("SELECT v FROM meta WHERE k='ver'").first();
   }
-  if (!v || +v.v < VER) {
+  if (!v || +v.v < VER33) {   /* 판 34(3.127.0): 옛 이전은 판 33까지만 — 판 33 → 34는 아래 bc34 전용 경로(W560-02) */
     const base = SCHEMA.concat(SCHEMA7, SCHEMA8, SCHEMA9, SCHEMA10, SCHEMA11, SCHEMA12, SCHEMA13, SCHEMA14, SCHEMA15, SCHEMA16, SCHEMA17, SCHEMA17B);
     try {
       if (!v) await freshSchema(db, base);
@@ -251,10 +251,11 @@ async function schema(db) {
       db.prepare(`INSERT INTO meta(k, v) VALUES('ipsalt', ?) ON CONFLICT(k) DO NOTHING`).bind(hex(rnd(16))),
       db.prepare(`INSERT INTO meta(k, v) VALUES('cv', ?) ON CONFLICT(k) DO NOTHING`).bind(String(now())),
       db.prepare(`UPDATE users SET mk=1 WHERE id=(SELECT id FROM users WHERE role='A' AND bot=0 AND del=0 ORDER BY ct, id LIMIT 1) AND NOT EXISTS (SELECT 1 FROM users WHERE mk=1 AND del=0)`),   // 판 8: 메이커가 없으면 가장 먼저 만든 관리자
-      db.prepare(`INSERT INTO meta(k, v) VALUES('ver', ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).bind(String(VER))
+      db.prepare(`INSERT INTO meta(k, v) VALUES('ver', ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).bind(String(VER33))
     ].concat(APV_FORMS.map(([id, nm, spec], i) => db.prepare(`INSERT INTO apv_forms(id, nm, spec, ord, u) VALUES(?,?,?,?,?) ON CONFLICT(id) DO NOTHING`).bind(id, nm, JSON.stringify(spec), i, now())),
       BRD_DEF.map(([id, nm, kind, wr], i) => db.prepare(`INSERT INTO brd_boards(id, nm, kind, wr, ord, u) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING`).bind(id, nm, kind, wr, i, now()))));   // 판 18: 기본 게시판 4개(관리자가 고친 것은 덮지 않음)   // 3차: 기본 양식 4종(이미 있으면 그대로 — 관리자가 고친 것을 덮지 않음)
     try { await db.prepare(`UPDATE apv_forms SET spec=json_set(spec, '$.cat', CASE id WHEN 'f_exp' THEN '지출' WHEN 'f_grp' THEN '영업' ELSE '근태' END) WHERE id IN ('f_leave','f_exp','f_shift','f_grp') AND json_valid(spec) AND json_extract(spec, '$.cat') IS NULL`).run(); } catch (e) { }   // 판 12: 예전에 넣은 기본 양식 4종에 분류(실패해도 올리기는 끝난 것으로)
+    v = { v: String(VER33) };
   } else {   /* W510-04 · W513-01: 예전 판이 이전 실패를 완료로 기록한 DB 보완 — area 칸이 없거나 지난 보완이 덜 끝났으면(meta fix26) 이전 문장을 다시, 휴가 양식 기본값까지 확인된 뒤에만 끝냄 */
     let okA = true; try { await db.prepare(`SELECT area FROM depts LIMIT 1`).all(); await db.prepare(`SELECT pub0, pym FROM wk_duties LIMIT 1`).all(); await db.prepare(`SELECT end_d FROM hr_emp LIMIT 1`).all(); } catch (e) { okA = false; }
     if (okA && !(await idxOk(db))) { G.wait = Date.now() + 60e3; return; }   // W526-04: 판은 올라갔는데 색인만 빠진 경우 — 다시 만들고, 안 되면 1분 뒤
@@ -267,7 +268,53 @@ async function schema(db) {
       if (!ok) { G.wait = Date.now() + 60e3; return; }
       try { await db.prepare(`DELETE FROM meta WHERE k='fix26'`).run(); } catch (e) { } }
   }
+  if (+v.v === VER33 && !(await bc34(db))) { G.wait = Date.now() + 60e3; return; }   // 판 34: bc_* 표 · 색인을 만들고 구조를 확인한 뒤에만 판 기록
   G.ok = 1;
+}
+/* 판 34(3.127.0) — 바차트 · 영업 자료 서버 저장(A6) 표. 설계서 v0.6 4-2절. 1단계는 표만 만들고 기능은 꺼짐(bc_meta 'on' 없음 → /api/g/bc 404).
+   전용 경로: 생성 batch 1회 + 구조 확인 조회 1회 (+ 어긋난 색인 다시 만들기) + 판 기록 1회 — 빈 DB · 판 33 · 중단 재시작 모두 요청당 D1 50회 이내 */
+const BC_SQL = [
+  `CREATE TABLE IF NOT EXISTS bc_meta(k TEXT PRIMARY KEY NOT NULL CHECK(k<>''), v TEXT NOT NULL, u INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS bc_pub(id TEXT PRIMARY KEY NOT NULL CHECK(id<>''), prev_v INTEGER NOT NULL, v INTEGER UNIQUE, n INTEGER NOT NULL CHECK(n>0), bytes INTEGER NOT NULL, hash TEXT NOT NULL, by_uid TEXT NOT NULL, t INTEGER NOT NULL, exp INTEGER NOT NULL, done INTEGER NOT NULL DEFAULT 0 CHECK(done IN (0,1)), src_masterV INTEGER NOT NULL DEFAULT 0, src_masterBy TEXT NOT NULL DEFAULT '', CHECK((done=0 AND v IS NULL) OR (done=1 AND v IS NOT NULL)))`,
+  `CREATE TABLE IF NOT EXISTS bc_base(pub TEXT NOT NULL, i INTEGER NOT NULL CHECK(i>=0), sz INTEGER NOT NULL CHECK(sz>0 AND sz<=45000), hash TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY(pub, i))`,
+  `CREATE TABLE IF NOT EXISTS bc_inst(fid TEXT PRIMARY KEY NOT NULL CHECK(fid<>''), rv INTEGER NOT NULL, d0 TEXT NOT NULL DEFAULT '', d1 TEXT NOT NULL DEFAULT '', stn0 TEXT NOT NULL DEFAULT '', stn TEXT NOT NULL DEFAULT '', t0 TEXT NOT NULL DEFAULT '', body TEXT NOT NULL, del INTEGER NOT NULL DEFAULT 0 CHECK(del IN (0,1)), by_uid TEXT NOT NULL, srv_t INTEGER NOT NULL, seq INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS bc_inst_d ON bc_inst(d1, stn)`,
+  `CREATE INDEX IF NOT EXISTS bc_inst_d0 ON bc_inst(d0, stn0)`,
+  `CREATE TABLE IF NOT EXISTS bc_block(id TEXT PRIMARY KEY NOT NULL CHECK(id<>''), rv INTEGER NOT NULL, kind TEXT NOT NULL, tail TEXT NOT NULL, s INTEGER NOT NULL, e INTEGER NOT NULL, body TEXT NOT NULL, del INTEGER NOT NULL DEFAULT 0 CHECK(del IN (0,1)), by_uid TEXT NOT NULL, srv_t INTEGER NOT NULL, seq INTEGER NOT NULL, CHECK(s<e))`,
+  `CREATE INDEX IF NOT EXISTS bc_block_ts ON bc_block(tail, s)`,
+  `CREATE TABLE IF NOT EXISTS bc_rec(kind TEXT NOT NULL CHECK(kind<>''), k TEXT NOT NULL CHECK(k<>''), sk TEXT NOT NULL DEFAULT '', rv INTEGER NOT NULL, ym TEXT NOT NULL DEFAULT '', scope TEXT NOT NULL CHECK(scope<>''), body TEXT NOT NULL, amt TEXT NOT NULL DEFAULT '', amt_v INTEGER NOT NULL DEFAULT 0, key_v INTEGER NOT NULL DEFAULT 0, edit_id TEXT NOT NULL DEFAULT '', del INTEGER NOT NULL DEFAULT 0 CHECK(del IN (0,1)), by_uid TEXT NOT NULL, orig_by TEXT NOT NULL DEFAULT '', srv_t INTEGER NOT NULL, seq INTEGER NOT NULL, PRIMARY KEY(kind, k, sk))`,
+  `CREATE INDEX IF NOT EXISTS bc_rec_ym ON bc_rec(kind, ym)`,
+  `CREATE TABLE IF NOT EXISTS bc_fid(base_v INTEGER NOT NULL, old TEXT NOT NULL CHECK(old<>''), fid TEXT, v_from INTEGER NOT NULL, v_to INTEGER, st TEXT NOT NULL DEFAULT 'ok' CHECK(st IN ('ok','cand','reuse')), CHECK(st='cand' OR fid IS NOT NULL), PRIMARY KEY(base_v, old))`,
+  `CREATE INDEX IF NOT EXISTS bc_fid_r ON bc_fid(fid)`,
+  `CREATE TABLE IF NOT EXISTS bc_log(gen INTEGER NOT NULL, seq INTEGER NOT NULL, ord INTEGER NOT NULL, tb TEXT NOT NULL, k TEXT NOT NULL, rv INTEGER NOT NULL, del INTEGER NOT NULL DEFAULT 0 CHECK(del IN (0,1)), body TEXT NOT NULL, scope TEXT NOT NULL, scope0 TEXT NOT NULL DEFAULT '', PRIMARY KEY(gen, seq, ord))`,
+  `CREATE TABLE IF NOT EXISTS bc_req(gen INTEGER NOT NULL, uid TEXT NOT NULL, rid TEXT NOT NULL CHECK(rid<>''), h TEXT NOT NULL, seq INTEGER, res TEXT NOT NULL, exp INTEGER NOT NULL, PRIMARY KEY(gen, uid, rid))`,
+  `CREATE INDEX IF NOT EXISTS bc_req_exp ON bc_req(exp)`,
+  `CREATE TABLE IF NOT EXISTS bc_cmp(id TEXT PRIMARY KEY NOT NULL CHECK(id<>''), ym TEXT NOT NULL, stn TEXT NOT NULL, need TEXT NOT NULL, need_h TEXT NOT NULL, applied_h TEXT NOT NULL DEFAULT '', calc_v TEXT NOT NULL DEFAULT '', res_h TEXT NOT NULL DEFAULT '', al_v INTEGER NOT NULL DEFAULT 0, lease_gen INTEGER NOT NULL DEFAULT 0, lease_uid TEXT NOT NULL DEFAULT '', lease_tab TEXT NOT NULL DEFAULT '', lease_exp INTEGER NOT NULL DEFAULT 0, st TEXT NOT NULL DEFAULT 'wait' CHECK(st IN ('wait','lease','done','hold')), retry_t INTEGER NOT NULL DEFAULT 0, done_t INTEGER NOT NULL DEFAULT 0, UNIQUE(ym, stn))`,
+  `CREATE INDEX IF NOT EXISTS bc_cmp_st ON bc_cmp(st, lease_exp)`,
+  `CREATE INDEX IF NOT EXISTS bc_cmp_rt ON bc_cmp(st, retry_t)`,
+  `CREATE TABLE IF NOT EXISTS bc_cmp_done(gen INTEGER NOT NULL, id TEXT NOT NULL, need_h TEXT NOT NULL, calc_v TEXT NOT NULL, res_h TEXT NOT NULL, lease_gen INTEGER NOT NULL, by_uid TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY(gen, id, need_h, calc_v))`,
+  `CREATE TABLE IF NOT EXISTS bc_snap(id TEXT PRIMARY KEY NOT NULL CHECK(id<>''), gen INTEGER NOT NULL, base_v INTEGER NOT NULL, fmt INTEGER NOT NULL, last_seq INTEGER NOT NULL, last_ord INTEGER NOT NULL, loc TEXT NOT NULL, parts TEXT NOT NULL, bytes INTEGER NOT NULL, hash TEXT NOT NULL, n INTEGER NOT NULL, key_v INTEGER NOT NULL DEFAULT 0, ok INTEGER NOT NULL DEFAULT 0 CHECK(ok IN (0,1)), t INTEGER NOT NULL)`
+];
+/* 정의 비교: 주석 · IF NOT EXISTS · 따옴표 · 공백을 지우고 소문자로(sqlite_master.sql은 쓴 그대로 남음) */
+const bcNorm = q => String(q || '').replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/--[^\n]*/g, ' ').toLowerCase().replace(/\bif\s+not\s+exists\b/g, ' ').replace(/["`\[\]]/g, '').replace(/\s+/g, '');
+const BC_DEF = BC_SQL.map(q => { const m = /^CREATE (TABLE|INDEX) IF NOT EXISTS (\w+)(?: ON (\w+))?/.exec(q); return { type: m[1].toLowerCase(), name: m[2], tbl: m[3] || m[2], sql: q, n: bcNorm(q) }; });
+async function bcCheck(db) { const rows = (await db.prepare(`SELECT type, name, tbl_name, sql FROM sqlite_master WHERE type IN ('table','index') AND (name GLOB 'bc_*' OR tbl_name GLOB 'bc_*')`).all()).results || [], by = new Map(rows.map(r => [String(r.name).toLowerCase(), r]));
+  const bad = []; for (const d of BC_DEF) { const r = by.get(d.name); if (!r || r.type !== d.type || String(r.tbl_name).toLowerCase() !== d.tbl || bcNorm(r.sql) !== d.n) bad.push(d); } return bad; }
+async function bc34(db) {
+  try { await db.batch(BC_SQL.map(q => db.prepare(q))); } catch (e) { return false; }
+  let bad; try { bad = await bcCheck(db); } catch (e) { return false; }
+  if (bad.some(d => d.type === 'table')) return false;   // 표 정의가 다르면 지우지 않고 멈춤(자료 보호) — 1분 뒤 다시
+  if (bad.length) { try { await db.batch(bad.flatMap(d => [db.prepare(`DROP INDEX IF EXISTS ${d.name}`), db.prepare(d.sql)])); if ((await bcCheck(db)).length) return false; } catch (e) { return false; } }   // 같은 이름 다른 색인(부분 색인 · 열 순서)은 다시 만듦
+  try { await db.prepare(`INSERT INTO meta(k, v) VALUES('ver', ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v WHERE CAST(meta.v AS INTEGER) < ?`).bind(String(VER), VER).run(); } catch (e) { return false; }
+  return true;
+}
+/* /api/g/bc — 1단계: 기능 꺼짐(bc_meta 'on' 없음)이면 404. 켜도 회사 ID(env.SD_COMPANY · bc_meta company_id)가 없거나 다르면 열지 않음(쓰기 0). 저장 · 이어 받기 API는 다음 단계 */
+async function bcApi(R) {
+  const db = R.db, M = {}; ((await db.prepare(`SELECT k, v FROM bc_meta WHERE k IN ('on','company_id','gen','seq','base_v','acl_v','fmt')`).all()).results || []).forEach(x => M[x.k] = x.v);
+  if (M.on !== '1') return NF();
+  const co = String((R.env && R.env.SD_COMPANY) || ''); if (!co || !M.company_id || M.company_id !== co) return E('회사 설정이 맞지 않아 열 수 없습니다. 관리자에게 문의해 주세요.', 503);
+  if (R.path[1] === 'state' && R.m === 'GET') return J({ ok: true, gen: +M.gen || 0, seq: +M.seq || 0, base_v: +M.base_v || 0, acl_v: +M.acl_v || 0, fmt: +M.fmt || 0 });
+  return NF();
 }
 const H = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin' };
 const J = (o, st = 200, extra) => new Response(JSON.stringify(o), { status: st, headers: Object.assign({}, H, extra || {}) });
@@ -337,6 +384,7 @@ async function handle(req, env, ctx) {
   if (p0 === 'crew') return crewApi(R);   // 판 11: 승무원 배정
   if (p0 === 'gw') return gwApi(R);   // 판 12: 그룹웨어 문서
   if (p0 === 'pay') return payApi(R);
+  if (p0 === 'bc') return bcApi(R);   // 판 34: 바차트 서버 저장(1단계 — 기능 꺼짐)
   if (p0 === 'pd') return pdApi(R);   // 3.68.0 승무원 퍼듐   // 판 13: 급여 확정
   if (p0 === 'doc') return docApi(R);   // 판 14: 문서 공간
   if (p0 === 'res') return resApi(R);   // 판 15: 자원 예약
@@ -1112,7 +1160,7 @@ const EXP_SKIP = new Set(['meta', 'sessions', 'auth_fail', 'push_subs', 'gw_blob
 const expPay = t => /^(pay_|pd_)/.test(t);
 async function adminExport(R) {
   const db = R.db, u = R.me, q = R.url.searchParams, payOk = !!u.mk || aclAll(await aclOf(db, u, 'pay'), 2);
-  const T = ((await db.prepare(`SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' ORDER BY name`).all()).results || []).map(x => x.name).filter(t => !EXP_SKIP.has(t) && /^[a-z][a-z0-9_]*$/.test(t));
+  const T = ((await db.prepare(`SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' ORDER BY name`).all()).results || []).map(x => x.name).filter(t => !EXP_SKIP.has(t) && !t.startsWith('bc_') && /^[a-z][a-z0-9_]*$/.test(t));   // 판 34(W560-03): bc_* 표는 업무용 내보내기에서 뺌(목록 · 직접 지정 모두 — 복구 전용 백업은 4단계)
   const t = q.get('t');
   if (!t) { const A = T.filter(x => !(expPay(x) && !payOk)), c = A.length ? await db.prepare(`SELECT ${A.map((x, i) => `(SELECT COUNT(*) FROM ${x}) AS c${i}`).join(', ')}`).first() : {}, out = T.map(x => expPay(x) && !payOk ? { t: x, n: 0, no: 1 } : { t: x, n: (c || {})['c' + A.indexOf(x)] || 0 });   // 한 번의 조회로 모든 표 줄 수(무료 요금제의 요청당 조회 50회 한도)
     await audit(R, 'export_list', `${out.length}개 표`); return J({ ok: true, tables: out, pay: payOk ? 1 : 0, skip: [...EXP_SKIP] }); }
