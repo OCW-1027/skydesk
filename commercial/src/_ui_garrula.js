@@ -32,6 +32,12 @@ function gNotify(m){const c=GS.chans.find(x=>x.id===m.ch);if(!c)return;if(c.k===
   const u=GS.users.find(x=>x.id===m.uid);noticeMsg(`💬 ${u?u.nm:''}${c.k==='dm'?'':' · '+msgPre(c)+c.nm}: ${String(m.x||'').slice(0,60)}`);}
 async function gSync(){if(!GS.on||GS.busy)return;GS.busy=1;let ch=false;
   try{const open=!$('pgMsg').hidden?MSG.c:'',r=await gApi('GET',`sync?ev=${GS.ev}&cv=${gE(GS.cv)}${open?'&open='+gE(open):''}&idle=${gIdle()?1:0}`);if(!r.ok||!GS.on)return;
+    if(r.fan&&!GS.draining){
+      GS.draining=1;
+      (async()=>{try{for(let i=0;i<24&&GS.on;i++){
+        const d=await gApi('POST','push/drain');if(!d.ok||!d.more)break;
+      }}finally{GS.draining=0;}})();
+    }
     if(r.on){const k=JSON.stringify(r.on);if(k!==GS.presK){GS.pres=r.on;GS.presK=k;ch=true;}}
     if(r.chans){GS.me=r.me;try{lgSrvSync(r.me);}catch(e){}{const ad=!!(r.me&&(r.me.role==='A'||r.me.mk));if(ad!==!!window.__gadm){window.__gadm=ad;try{navSync();}catch(e){}}if(typeof hxPing==='function')hxPing();if(typeof gwFcfg==='function')gwFcfg().catch(()=>{});if(!GS.aclT||Date.now()-GS.aclT>120e3){GS.aclT=Date.now();gApi('GET','acl/me').then(x=>{const L=s=>x.ok&&x.acl&&x.acl[s]?x.acl[s].lvl:0,k=[L('hr'),L('pay'),L('att'),L('crew'),L('mkt'),x.job||'',x.fm?1:0,((x.acl||{}).att||{}).scope||'',JSON.stringify(x.mods||null)].join();if(k!==window.__aclK){window.__aclK=k;window.__mods=Array.isArray(x.mods)?x.mods:null;window.__gfm=!!x.fm;window.__hrLv=L('hr');window.__mktLv=L('mkt');window.__payLv=L('pay');window.__attLv=L('att');window.__attSc=((x.acl||{}).att||{}).scope||'';window.__crewLv=L('crew');window.__job=x.job||'';try{navSync();}catch(e){}}});}}GS.users=r.users||[];GS.chans=r.chans;GS.depts=r.depts||[];GS.links=r.links||'';if(r.emv!==GS.emv){GS.emv=r.emv;gApi('GET','emoji').then(e=>{if(e.ok){GS.emoji=e.emoji||[];if(!$('pgMsg').hidden)msgRender();}});}GS.un={};r.chans.forEach(c=>GS.un[c.id]=c.un||0);GS.demo=r.demo;GS.apv=r.apv||{todo:0};GS.cv=r.cv;ch=true;if(MSG.view==='apv')apvLoad();   /* 3차: 결재가 바뀌면 서버가 cv를 올림 → 결재함 목록도 다시 */
       for(const id in GS.msgs){const p=GS.msgs[id],u=GS.users.find(x=>x.id===p.by);if(u)p.nm=u.nm;}}

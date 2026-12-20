@@ -84,9 +84,25 @@ async def main():
             # 허용 주소 · 자료 카드 · 글자 안전
             await A.click('[data-act="org"]');await A.fill('#gLk','https://drive.google.com/x, sharepoint.com');await A.click('#gLkS');await A.wait_for_timeout(800);await A.click('#mgDx')
             await A.wait_for_function("window.__g.GS.links==='drive.google.com,sharepoint.com'",timeout=10000)
-            await A.click('.mgci[data-c="d:영업기획팀"]');await A.click('#mgClip');await A.fill('#gCu','https://drive.google.com/file/d/abc123/view');await A.fill('#gCn','1월 단체 명단');await A.click('#gCo')
-            chk('📎 1월 단체 명단 https://drive.google.com/file/d/abc123/view' in await A.input_value('#mgIn'),'📎 자료 공유 → 입력 칸에 링크')
-            await A.press('#mgIn','Enter');await A.wait_for_timeout(900)
+            ch='d:영업기획팀';url='https://drive.google.com/file/d/abc123/view';name='1월 단체 명단'
+            try:
+                await A.click(f'.mgci[data-c="{ch}"]')
+                await A.wait_for_function("c=>window.__g.cur()===c",arg=ch,timeout=8000)
+                await A.click('#mgClip')
+                await A.wait_for_function("document.activeElement.id==='gCu'",timeout=8000)
+                await A.fill('#gCu',url);await A.fill('#gCn',name)
+                await A.wait_for_function("([c,u,n])=>window.__g.cur()===c && document.querySelector('#gCu')?.value===u && document.querySelector('#gCn')?.value===n",arg=[ch,url,name],timeout=5000)
+                await A.click('#gCo')
+                await A.wait_for_function("([c,v])=>window.__g.cur()===c && document.querySelector('#mgIn')?.value.includes(v)",arg=[ch,'📎 '+name+' '+url],timeout=5000)
+                chk(True,'📎 자료 공유 → 입력 칸에 링크')
+                await A.press('#mgIn','Enter')
+                await A.wait_for_function("u=>[...document.querySelectorAll('#mgFeed a.mgfile')].some(a=>a.href===u)",arg=url,timeout=10000)
+            except Exception:
+                state=None
+                try:state=await A.evaluate("()=>({filled:['gCu','gCn','mgIn'].map(k=>!!document.getElementById(k)?.value),focus:document.activeElement?.id})")
+                except Exception:pass
+                print('STEP_FAIL link',state,flush=True)
+                raise SystemExit(1) from None
             await A.fill('#mgIn','참고 https://docs.google.com/document/d/zz 와 <img src=x onerror="window.__x=1"> javascript:alert(1)');await A.press('#mgIn','Enter');await A.wait_for_timeout(1200)
             r=await A.evaluate("(()=>{const L=[...document.querySelectorAll('#mgFeed .mgp')].slice(-2);return {card:!!L[0].querySelector('a.mgfile[href^=\"https://drive.google.com\"]'),cardTxt:(L[0].querySelector('.mgfile')||{}).textContent,deny:L[1].textContent.indexOf('허용되지 않은 주소')>=0,img:!!L[1].querySelector('.mgtx img'),xss:!!window.__x,js:!!L[1].querySelector('a[href^=\"javascript\"]'),rel:(L[0].querySelector('.mgtx a')||{}).rel};})()")
             chk(r['card'] and 'Google 드라이브' in (r['cardTxt'] or '') and r['rel']=='noopener noreferrer','드라이브 링크 → 자료 카드(새 창 · noopener)',r)
