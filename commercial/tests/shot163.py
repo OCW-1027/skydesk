@@ -332,6 +332,28 @@ async def main():
             q20=await A.evaluate("(async()=>{window.__bcE0=window.__bcEditT;__cwT.cwAlFail(1,'시험 실패');const t0=Date.now()-31000;__cwT.cwAlT(t0);window.__bcEditT=Date.now()-3000;await new Promise(r=>setTimeout(r,7000));const t1=__cwT.cwAlT()[0];window.__bcEditT=window.__bcE0;__cwT.cwAlT(Date.now()-31000);for(let i=0;i<40&&__cwT.cwAlT()[0]<Date.now()-20000;i++)await new Promise(r=>setTimeout(r,250));return {same:t1===t0,ran:__cwT.cwAlT()[0]>Date.now()-20000}})()")
             await idle(A);await A.evaluate("__cwT.cwAlScan(1)")
             chk(q20['same'] and q20['ran'],'W555-02 실패 뒤 3초 전 편집 → 7초 동안 재시도 안 함 · 편집이 없으면 재시도',q20)
+            # W556-01: 달별 조회 중 바차트가 바뀌면 그 비교 결과는 저장하지 않음(기준값과 입력이 어긋난 결과 버림)
+            n0,_=srvN()
+            async def mslow(route):
+                await asyncio.sleep(1.5);await route.continue_()
+            await A.route(RM,mslow)
+            q21=await A.evaluate("(async()=>{const p=__cwT.cwAlScan(1);await new Promise(r=>setTimeout(r,300));("+dt27+")();const r=await p;return {r:r===null}})()")
+            await A.unroute(RM);n21,_=srvN();q22=await A.evaluate("(async()=>{const r=await __cwT.cwAlScan(1);return {p:!!(r&&r.posted)}})()");n22,_=srvN()
+            await A.evaluate(dt26);await A.evaluate("__cwT.cwAlScan(1)")
+            chk(q21['r'] and n21==n0 and q22['p'] and n22>n0,'W556-01 조회 중 바차트 변경 → 그 결과는 버림(서버 그대로) · 다음 비교는 최신 자료로 저장',[q21,q22,n0,n21,n22])
+            # W556-02: 「처리한 것」을 연 채 자동 비교가 저장하면 완료 목록을 서버에서 다시 읽고 미처리 건수도 고침
+            DN={'n':0}
+            async def dcount(route):
+                if route.request.method=='GET':DN['n']+=1
+                await route.continue_()
+            await A.evaluate("__CW.view='al';__CW.alSt='done';__cwLoad()");await A.wait_for_function("__CW.drawn===__CW.seq",timeout=30000);await A.route(RD,dcount)
+            await A.evaluate("()=>{("+dt27+")();window.__bcEditT=Date.now()-31000;}");await A.wait_for_function("DN0=>1",arg=0,timeout=1000)
+            for _ in range(40):
+                await A.wait_for_timeout(500)
+                if DN['n']>0:break
+            await idle(A);await A.wait_for_timeout(500);q23=await A.evaluate("({st:__CW.alSt,of:__CW.alOf,n:__CW.alN})");await A.unroute(RD);n23,_=srvN()
+            await A.evaluate(dt26);await A.evaluate("__cwT.cwAlScan(1)");await A.click('[data-cw="alst"][data-v=""]');await idle(A)
+            chk(DN['n']>=1 and q23['st']=='done' and q23['of']=='done' and n23>n0 and q23['n']==n23,'W556-02 「처리한 것」을 연 채 자동 저장 → 완료 목록 다시 읽음 · 미처리 건수 = 서버',[DN,q23,n0,n23])
             st,mo,_=call('GET','crew/month?ym=2027-01',None,cka);chk('KWJ' in mo.get('scope',[]),'W482-02 등록을 마친 달 · 기지 기록(1월 · 광주)',mo.get('scope'))
             # W482-03: 추가편 페어링은 만들었는데 배정이 한도로 실패 → 다시 맞춰 봐도 알림 유지
             await A.evaluate("""()=>{DB.pats.push({id:'PX3',sn:'*',fn:'TW9903',fr:'KWJ',to:'CJU',dep:600,arr:655,dow:'1234567',ty:'NB',ef:'2027-01-14',et:'2027-01-14',src:'P',kind:'C'},{id:'PX4',sn:'*',fn:'TW9904',fr:'CJU',to:'KWJ',dep:735,arr:790,dow:'1234567',ty:'NB',ef:'2027-01-14',et:'2027-01-14',src:'P',kind:'C'});grpTouch();}""")

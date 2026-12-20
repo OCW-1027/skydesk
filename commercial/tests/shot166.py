@@ -24,7 +24,8 @@ async def main():
             async def login(pg,i,pw,keep=False):
                 await pg.fill('#lgId',i);await pg.fill('#lgPw',pw)
                 if keep:await pg.check('#lgKeep')
-                await pg.click('#lgGo');await pg.wait_for_timeout(1800);return await vis(pg)
+                await pg.click('#lgGo');await pg.wait_for_timeout(600)   # W556-04: 고정 1.8초 대신 — 요청이 끝나고 로그인 창이 닫히거나 안내 · 다른 단계가 보일 때까지
+                await pg.wait_for_function("(window.__gApiN||0)===0&&(document.getElementById('login').hidden||document.getElementById('lg_login').hidden||[...document.querySelectorAll('#login section:not([hidden]) .lgmsg')].some(x=>x.textContent.trim()))",timeout=20000);await pg.wait_for_timeout(400);return await vis(pg)
             async def cfm(pg):
                 await pg.wait_for_selector('#cfm:not([hidden])',timeout=15000);q=await pg.inner_text('#cfmMsg');await pg.click('#cfmOk');return q
             async def layout(pg,tag):
@@ -110,7 +111,13 @@ async def main():
             v=await login(Hh,'SD0001',PW_R,keep=True);chk(v['hidden'] and '오창우' in v['me'],'새 비밀번호로 로그인',v)
             await A.evaluate("window.__g.sync()");await A.wait_for_timeout(1500);v=await vis(A);chk(not v['hidden'] and v['view']=='login','복구하면 그 계정의 다른 기기 로그인은 끊김',v)
             # ⑫ Garrula에서 로그아웃 = 사이트도 로그아웃 · 다시 로그인 화면
-            await Hh.evaluate("go('msg')");await Hh.wait_for_timeout(800);await Hh.click('#meBtn');await Hh.click('#meOut');await Hh.wait_for_timeout(1500);v=await vis(Hh);chk(not v['hidden'] and v['view']=='login' and not v['gon'],'로그아웃: 사이트 · Garrula 함께',v)
+            await Hh.evaluate("go('msg')");await Hh.wait_for_timeout(800);await Hh.wait_for_function("(window.__gApiN||0)===0",timeout=20000)
+            for _ in range(3):   # 메뉴가 열릴 때까지(앞선 갱신이 끝나기 전 누르면 다시 닫히는 경우)
+                await Hh.click('#meBtn')
+                try:
+                    await Hh.wait_for_selector('#meOut',state='visible',timeout=3000);break
+                except Exception:pass
+            await Hh.click('#meOut');await Hh.wait_for_timeout(1500);v=await vis(Hh);chk(not v['hidden'] and v['view']=='login' and not v['gon'],'로그아웃: 사이트 · Garrula 함께',v)
             await Hh.reload(wait_until='domcontentloaded');await Hh.wait_for_function("!document.getElementById('login').classList.contains('lgpre')",timeout=60000);v=await vis(Hh);chk(not v['hidden'] and v['view']=='login','로그아웃 뒤 새로 고침: 로그인 화면',v)
             # ⑬ 휴대폰
             cM,M=await dev(390,844);v=await vis(M);await layout(M,'로그인 휴대폰');await M.screenshot(path=os.path.join(HERE,'shot166_m.png'));v=await login(M,'SD0001',PW_R);chk(v['hidden'],'휴대폰 로그인',v)
