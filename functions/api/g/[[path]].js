@@ -507,8 +507,8 @@ async function sync(R) {
 /* 3.42: 접속 표시 — 최근 5분 안에 확인한 사람(1 = 접속 중, 2 = 자리 비움: 10분 넘게 움직임 없음 · 창을 내려 둠). 시연용 가상 직원은 정해진 모양 */
 const PRES_W = 60e3, PRES_ON = 5 * 60e3;
 async function presence(R, t) {
-  /* 판 33(A6 0단계 · GPT DS-04): 최근 접속자와 시연 표시 대상(가상 직원)을 따로 조회 — OR 한 줄이면 users 전체를 훑음(가상 승무원 1,730명 포함, 동기화마다). 색인 users_seen · users_bot */
-  const o = {}, a = (await R.db.prepare(`SELECT id, seen, idle, bot FROM users WHERE seen>? AND del=0`).bind(t - PRES_ON).all()).results || [], b = (await R.db.prepare(`SELECT id, seen, idle, bot FROM users WHERE bot=1 AND demo=1 AND del=0`).all()).results || [], sn = new Set(a.map(x => x.id)), rs = a.concat(b.filter(x => !sn.has(x.id)));
+  /* 판 33(A6 0단계 · GPT DS-04): 최근 접속자와 시연 표시 대상(가상 직원)을 따로 조회 — OR 한 줄이면 users 전체를 훑음(가상 승무원 1,730명 포함, 동기화마다). 색인 users_seen · users_bot. W558-02(3.126.1): 가상 승무원(bot=1 · demo=2)은 seen이 있어도 제외 */
+  const o = {}, a = (await R.db.prepare(`SELECT id, seen, idle, bot FROM users WHERE seen>? AND del=0 AND NOT (bot=1 AND demo=2)`).bind(t - PRES_ON).all()).results || [], b = (await R.db.prepare(`SELECT id, seen, idle, bot FROM users WHERE bot=1 AND demo=1 AND del=0`).all()).results || [], sn = new Set(a.map(x => x.id)), rs = a.concat(b.filter(x => !sn.has(x.id)));
   for (const x of rs) { if (x.bot) { const n = [...x.id].reduce((a, c) => a + c.charCodeAt(0), 0) % 5; if (n) o[x.id] = n === 1 ? 2 : 1; } else o[x.id] = x.idle ? 2 : 1; }
   return o;
 }
@@ -3157,9 +3157,14 @@ const fcN = async (db, lim) => Math.min(lim, (await gwFileCfg(db)).n);   // W526
 async function gwFileCfg(db) { const o = jp(((await db.prepare(`SELECT v FROM settings WHERE k='gw_file'`).first()) || {}).v, {}) || {}; return { max: o.max >= 1e6 && o.max <= 2e7 ? o.max : GW_FMAX, n: Number.isInteger(o.n) && o.n >= 1 && o.n <= 30 ? o.n : GW_FN }; }
 const HR_CHK_DEF = { join: ['근로계약서 작성', '보안 · 개인정보 서약서', '사원증 발급', '사내 계정(메일 · 그룹웨어) 만들기', '4대 보험 취득 신고', '급여 계좌 등록', '신입 교육 · 안전 교육 안내', '업무 장비 지급'], out: ['사직서 · 퇴직 확인', '업무 인수인계', '장비 · 사원증 반납', '사내 계정 정지', '4대 보험 상실 신고', '퇴직금 · 연차 수당 정산', '경력증명서 발급'] };   // 3.61.0 기본 항목(회사에서 고침)
 /* W526-04: 판 기록 전 · 시작 점검에서 필수 색인이 있는지 확인(없으면 한 번 더 만들어 봄). sqlite_master를 읽을 수 없는 환경이면 확인을 건너뜀 */
-const IDX_REQ = [['wk_pym', 'CREATE INDEX IF NOT EXISTS wk_pym ON wk_duties(pym)'], ['users_seen', 'CREATE INDEX IF NOT EXISTS users_seen ON users(seen)'], ['users_bot', 'CREATE INDEX IF NOT EXISTS users_bot ON users(bot, demo)']];   // 판 33: 접속 표시 조회(seen은 ALTER로 붙는 칸이라 열 추가 뒤 여기서)
-async function idxOk(db) { for (const [nm, sql] of IDX_REQ) { let have; try { have = await db.prepare(`SELECT COUNT(*) AS n FROM sqlite_master WHERE type='index' AND name=?`).bind(nm).first(); } catch (e) { continue; }
-    if (have && have.n) continue; try { await db.prepare(sql).run(); const h2 = await db.prepare(`SELECT COUNT(*) AS n FROM sqlite_master WHERE type='index' AND name=?`).bind(nm).first(); if (!(h2 && h2.n)) return false; } catch (e) { return false; } } return true; }
+const IDX_REQ = [['wk_pym', 'wk_duties', 'pym'], ['users_seen', 'users', 'seen'], ['users_bot', 'users', 'bot,demo']];   // 판 33: 접속 표시 조회(seen은 ALTER로 붙는 칸이라 열 추가 뒤 여기서)
+/* W558-01(3.126.1): 확인 조회가 실패하면 판을 올리지 않고(false → 1분 뒤 다시), 이름이 같아도 표 · 열 순서가 다르면 지우고 다시 만듦 */
+const idxDef = sql => { const m = /\bON\s+["`]?(\w+)["`]?\s*\(([^)]*)\)/i.exec(sql || ''); return m ? [m[1].toLowerCase(), m[2].replace(/["`\s]/g, '').toLowerCase()] : null; };
+async function idxOk(db) { for (const [nm, tb, cols] of IDX_REQ) { let row;
+    try { row = await db.prepare(`SELECT tbl_name, sql FROM sqlite_master WHERE type='index' AND name=?`).bind(nm).first(); } catch (e) { return false; }
+    const d = row ? idxDef(row.sql) : null; if (row && d && d[0] === tb && d[1] === cols) continue;
+    try { if (row) await db.prepare(`DROP INDEX IF EXISTS ${nm}`).run(); await db.prepare(`CREATE INDEX IF NOT EXISTS ${nm} ON ${tb}(${cols.split(',').join(', ')})`).run();
+      const r2 = await db.prepare(`SELECT tbl_name, sql FROM sqlite_master WHERE type='index' AND name=?`).bind(nm).first(), d2 = r2 ? idxDef(r2.sql) : null; if (!(d2 && d2[0] === tb && d2[1] === cols)) return false; } catch (e) { return false; } } return true; }
 const crLegKey = L => (jp(L, []) || []).map(l => [l.fl || '', l.from || '', l.to || ''].join('-')).join('|');   // W526-07: 구간 비교는 편명 · 출발 · 도착만(시각 변경은 「시각 변경」으로 따로)
 let CR_CHG_OK = 0; async function crChgTbl(db) { if (CR_CHG_OK) return; try { await db.prepare(`CREATE TABLE IF NOT EXISTS cr_chg(wid TEXT PRIMARY KEY, o_ac TEXT DEFAULT '', o_legs TEXT DEFAULT '', t INTEGER)`).run(); CR_CHG_OK = 1; } catch (e) { } }   // W526-07: 확정 뒤 기종 · 구간이 바뀐 근무의 원래 값(처음 한 번만)
 let WK_DCHK_OK = 0; async function wkDchkTbl(db) { if (WK_DCHK_OK) return; try { await db.prepare(`CREATE TABLE IF NOT EXISTS wk_dchk(ym TEXT, dept TEXT, by_uid TEXT, t INTEGER, PRIMARY KEY(ym, dept))`).run(); WK_DCHK_OK = 1; } catch (e) { } }
