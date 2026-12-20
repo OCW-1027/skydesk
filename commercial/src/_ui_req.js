@@ -142,7 +142,7 @@ function rqRecvHtml(deps){const S=RQ.st,nm=id=>(apvU(id)||{}).nm||'(알 수 없�
     <div class="rqfld rqw"><span class="rqlb">수신인 <small class="msg">결재 완료 후 그 사람의 담당 수신함으로</small></span>${ppl('recvU')}</div>
     <div class="rqfld rqw"><span class="rqlb">참조 부서 <small class="msg">결재 완료 후 부서원 모두 참조함에서 열람</small></span>${chipsD('ccD')}</div>
     <div class="rqfld rqw"><span class="rqlb">참조인 <small class="msg">결재 완료 후 참조함에서 열람 · 알림</small></span>${ppl('ccU')}</div>`;}
-function rqPickU(k){rqKeep();const S=RQ.st,me=GS.me||{},P=(GS.users||[]).filter(u=>(!u.bot||GS.demo)&&u.id!==me.id),lim=k==='recvU'?20:30;
+function rqPickU(k){rqKeep();const S=RQ.st,me=GS.me||{},P=(GS.users||[]).filter(u=>(!u.bot||GS.demo)&&u.id!==me.id),lim=200;
   msgDlg(k==='recvU'?'수신인 선택':'참조인 선택',`<div class="ctpick">${msgPick(P,{id:'\u0000'},S[k],true)}<div class="ctdlgb"><button class="btn" data-rqp="x">취소</button><button class="btn pri" data-rqp="go">확인</button></div></div>`,el=>{msgPickWire(el);
     el.querySelector('[data-rqp="x"]').onclick=()=>msgDlgX();el.querySelector('[data-rqp="go"]').onclick=()=>{const ids=[...el.querySelectorAll('input[name="mgpk"]:checked')].map(x=>x.value);if(ids.length>lim){noticeMsg(`${k==='recvU'?'수신인':'참조인'}은 ${lim}명까지 지정할 수 있습니다.`,1);return;}S[k]=ids;msgDlgX();rqDraw();};});}
 

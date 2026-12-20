@@ -18,7 +18,7 @@ for(const big of [false,true]){
   const stmt=(sql,b=[])=>({sql,bind:(...v)=>stmt(sql,v.map(x=>x??null)),
     first(){tick();return db.prepare(sql).get(...b)??null},
     all(){tick();const r={results:db.prepare(sql).all(...b)};
-      if(race && sql.startsWith('SELECT * FROM hr_moves WHERE applied=0'))
+      if(race && sql.startsWith(race.dg?'SELECT g.uid, g.ann':'SELECT * FROM hr_moves WHERE applied=0'))
         return new Promise(done=>{race.push(()=>done(r));if(race.length===2)race.forEach(f=>f())});
       return r},
     run(inner=false){if(!inner)tick();return {meta:run(sql,...b)}}});
@@ -121,5 +121,89 @@ for(const big of [false,true]){
   await check('crew/pairs/JAN',{code:'JAN',rev:one(`SELECT rev FROM cr_pairs WHERE id='JAN'`),kind:'flt',need:{CC:F},s:t-H,e:t+3*H,acType:'A333',
     legs:[{fl:'TW01',from:'ICN',to:'NRT',dep:t,arr:t+2*H}]},F,
     `SELECT count(*) FROM wk_duties WHERE s=${t-H}`,F);
+  const jobs=()=>count("meta WHERE k GLOB 'fan:*'");
+  run("DELETE FROM meta WHERE k GLOB 'fan:*'");
+  async function atomic(path,b,sql,delta,mc,replay=200){
+    const snap=()=>[one(sql),count('msgs'),jobs(),devices.length], before=snap(), h=hit;
+    cut=true;const x=await api(path,b,b?500:200);cut=false;
+    if(!b)assert.equal(x.delegPending,1);
+    assert.equal(hit,h+1);assert.deepEqual(snap(),before);
+    const c=calls, k=devices.length;
+    const y=await api(path,b), v=snap(), sends=devices.length-k;
+    assert.deepEqual(v.slice(0,2),[before[0]+delta,before[1]+mc]);
+    const total=calls;
+    await api(path,b,replay);assert.deepEqual(snap(),v);
+    console.log('ok',path,n,'cut',c,'db',total-sends,'push',sends,'retry',calls,'msgs',mc);
+    return y;
+  }
+  async function channel(path,b,replay){
+    devices.length=0;
+    run("UPDATE push_subs SET n=0");
+    const y=await atomic(path,b,'SELECT count(*) FROM msgs',1,1,replay);
+    assert.equal(jobs()+devices.length,n);
+    let max=0,pages=0;
+    while(jobs() && ++pages<=24){await api('push/drain',{});max=Math.max(max,calls)}
+    assert.equal(jobs(),0);assert.equal(devices.length,n);
+    assert.deepEqual(new Set(devices),new Set(ids));
+    console.log('ok drain',n,pages,max);
+    return y.id;
+  }
+  const ch=await channel('chans',{nm:'채널',kind:'priv',mem:ids},400);
+  const ch2=(await api('chans',{nm:'초대',kind:'priv'})).id;
+  await channel('chans/'+ch2+'/invite',{uids:ids});
+  await channel('msgs',{ch,x:'@채널 확인',ment:['*'],req:'first'});
+  run("INSERT OR REPLACE INTO push_prefs(uid,chp) SELECT id,1 FROM users");
+  await channel('msgs',{ch,x:'일반',req:'second'});
+  run("DELETE FROM brd_boards");
+  const B=big?300:60;
+  for(const i of range(B))run("INSERT INTO brd_boards(id,nm) VALUES(?,?)",'b'+i,'연습'+i);
+  assert.equal((await api('brd/boards')).rows.length,B);
+  console.log('ok boards',B,calls);
+  function pending(id,seat,x={}){
+    run(`INSERT INTO apv_docs(id,st,form,fnm,ttl,by_uid,cur,u,spec,extra)
+      VALUES(?,'run','f_gian','연습','제목',?,1,?,'{}',?)`,id,ids.at(-1),Date.now(),JSON.stringify(x));
+    run("INSERT INTO apv_steps(doc,no,kind,rule) VALUES(?,1,'apv','all')",id);
+    run("INSERT INTO apv_acts(doc,no,uid,st) VALUES(?,1,?,'wait')",id,seat);
+  }
+  const A=big?200:20,C=big?200:30;
+  pending('finish',me,{recvU:ids.slice(0,A),ccU:ids.slice(A,A+C)});
+  await atomic('apv/docs/finish/act',{act:'ok'},"SELECT count(*) FROM apv_docs WHERE id='finish' AND st='done'",1,A+C+1,409);
+  assert.equal(count("gw_recv WHERE doc='finish'"),A);
+  assert.equal(count("gw_circ WHERE doc='finish'"),C);
+  assert.equal(jobs(),A+C);
+  for(const i of range(N))pending('im'+i,me);
+  await atomic('apv/deleg',{to:ids[0],until:Date.now()+H},'SELECT count(*) FROM apv_deleg',1,N);
+  assert.equal(jobs(),A+C+N);
+  function due(prefix){
+    for(const i of range(N)){
+      pending(prefix+i,ids[i]);
+      run('INSERT OR REPLACE INTO apv_deleg VALUES(?,?,?,?,0,?)',ids[i],me,Date.now()-1,Date.now()+H,Date.now());
+    }
+  }
+  due('due');
+  await atomic('sync?ev=0',null,'SELECT count(*) FROM apv_deleg WHERE ann=1',N,N);
+  due('race');
+  const before=count('msgs');calls=0;race=[];race.dg=true;
+  const both=await Promise.all([sync(),sync()]);
+  assert.deepEqual(both.map(x=>x.status),[200,200]);assert.equal(race.length,2);
+  assert.equal(count('msgs')-before,N);assert.equal(count('apv_deleg WHERE ann=0'),0);
+  console.log('ok deleg race',N,calls);
+  race=null;
+  for(const i of range(N))pending('again'+i,ids[1]);
+  run('UPDATE apv_deleg SET ann=0 WHERE uid=?',ids[1]);
+  await atomic('sync?ev=0',null,'SELECT count(*) FROM apv_deleg WHERE ann=1',1,N);
+  pending('tail',me);
+  for(const i of [2,3,4]){
+    run("INSERT INTO apv_steps VALUES('tail',?,'ref','all')",i);
+    for(const x of ids.slice((i-2)*10,Math.min(29,(i-1)*10)))
+      run("INSERT INTO apv_acts(doc,no,uid,st) VALUES('tail',?,?,'wait')",i,x);
+  }
+  await atomic('apv/docs/tail/act',{act:'ok'},"SELECT count(*) FROM apv_acts WHERE doc='tail' AND st='ok'",30,30,409);
+  pending('leave',me);
+  run("UPDATE apv_docs SET form='f_leave',body=? WHERE id='leave'",JSON.stringify({from:'2027-01-10',to:'2027-01-10'}));
+  run("INSERT INTO wk_duties(id,uid,kind,s,e,src,ref,st,ym) VALUES('over',?,'flt',?,?,'crew','flt','pub',?)",ids.at(-1),t,t+H,ym);
+  for(const x of ids.slice(0,20))
+    run("INSERT INTO acl(id,sys,lvl,wk,who,scope) VALUES(?,'crew',3,'u',?,'all')",x,x);
+  await atomic('apv/docs/leave/act',{act:'ok'},"SELECT count(*) FROM wk_duties WHERE ref='leave'",1,21,409);
   db.close();
 }

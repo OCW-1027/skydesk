@@ -85,7 +85,9 @@ const gTrim=(x,picks)=>{const raw=String(x||''),lead=raw.length-raw.replace(/^\s
   GS.msgs[id]={id,c:cid,by:GS.me.id,nm:GS.me.nm,x,p:par||'',cd:null,t,re:{},pend:1};
   const c=gChans().find(z=>z.id===cid),out=c&&(c.k==='pub'||c.k==='priv')?ment.filter(u=>!/^[hdp]:/.test(u)&&!c.mem.includes(u)&&u!==GS.me.id):[];
   if(out.length)setTimeout(async()=>{const nm=out.map(u=>(GS.users.find(z=>z.id===u)||{}).nm).join(', ');if(await ask(`${nm}님은 이 채널에 없어 알림이 가지 않습니다. 채널에 초대할까요?`))gChAct(cid,'invite',{uids:out});},300);
-  gApi('POST','msgs',{ch:cid,x,p:par||'',ment,mord:MO.mord}).then(r=>{delete GS.msgs[id];if(r.ok&&r.msg){GS.msgs[r.msg.id]=gMap(r.msg);GS.rd[cid]=r.msg.t;}else{noticeMsg(r.err||'보내지 못했습니다.',1);if(inp&&!inp.value)inp.value=x;}if(!$('pgMsg').hidden)msgRender();gSync();});
+  const data={ch:cid,x,p:par||'',ment,mord:MO.mord}, tag=JSON.stringify([GS.me.id,data]);
+  const req=inp?._retry?.tag===tag?inp._retry.req:crypto.getRandomValues(new Uint32Array(4)).join('-');
+  gApi('POST','msgs',{...data,req}).then(r=>{delete GS.msgs[id];if(r.ok&&r.msg){if(inp)delete inp._retry;GS.msgs[r.msg.id]=gMap(r.msg);GS.rd[cid]=r.msg.t;}else{noticeMsg(r.err||'보내지 못했습니다.',1);if(inp&&!inp.value&&MSG.c===cid){inp.value=x;inp._prev=x;inp._pick=T0.picks||[];inp._retry={tag,req};}}if(!$('pgMsg').hidden)msgRender();gSync();});
   return GS.msgs[id];}
 async function gChAct(cid,act,body){const r=await gApi('POST','chans/'+gE(cid)+'/'+act,body||{});if(!r.ok)noticeMsg(r.err||'처리하지 못했습니다.',1);GS.cv='';await gSync();return r.ok;}
 async function gOpenDm(uids){const r=await gApi('POST','dm',{uids});if(!r.ok){noticeMsg(r.err||'대화를 열지 못했습니다.',1);return;}GS.cv='';await gSync();MSG.c=r.id;MSG.th='';MSG.mob='chat';msgRender();}
