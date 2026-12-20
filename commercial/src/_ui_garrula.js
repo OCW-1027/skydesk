@@ -121,7 +121,7 @@ function gOrgDlg(){const P=gPeople().filter(p=>!p.bot||GS.demo),me=gMe(),adm=GS.
       <h4>관리자 — 사용자</h4><div id="gAdm"><p class="msg">불러오는 중…</p></div>
       <h4>관리자 — 결재 양식</h4><div id="gApF"><p class="msg">불러오는 중…</p></div>
       <h4>관리자 — 자료 링크 허용 주소</h4><div class="mgpv"><p class="msg">비워 두면 모든 https 주소가 링크로 보입니다. 정하면 그 주소(하위 포함)만 링크 · 자료 카드로 보이고, 나머지는 글자로만 보입니다. 예: drive.google.com, docs.google.com, sharepoint.com</p><div class="mgdf"><input class="mgpq glk" id="gLk" value="${esc(GS.links.split(',').filter(Boolean).join(', '))}" placeholder="쉼표로 나눠 입력"><button class="btn" id="gLkS">저장</button></div></div>
-      <h4>관리자 — 시연 자료</h4><div class="mgdf"><span class="msg">가상 직원 121명(대표이사부터 전 부서 · 6개 본부) · 본부 · 부서 · 채널 · 대화 · 결재 문서 · 계약 · 자원 예약. 다시 넣으면 처음 상태로 돌아갑니다(직접 쓴 글은 남음).</span><button class="btn" id="gUnseed">삭제</button><button class="btn pri" id="gSeedB">${GS.demo?'다시 불러오기':'불러오기'}</button></div>`:''}`,el=>{
+      <h4>관리자 — 시연 자료</h4><div class="mgdf"><span class="msg">가상 직원 124명(대표이사부터 전 부서 · 6개 본부) · 본부 · 부서 · 채널 · 대화 · 결재 문서 · 계약 · 자원 예약. 다시 불러오거나 삭제하면 시연 채널의 글과 가상 직원이 결재에 참여한 문서도 삭제됩니다.</span><button class="btn" id="gUnseed">삭제</button><button class="btn pri" id="gSeedB">${GS.demo?'다시 불러오기':'불러오기'}</button></div>`:''}`,el=>{
     el.querySelector('#gOq').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();let n=0;el.querySelectorAll('.gp').forEach(r=>{const h=!!q&&!r.dataset.s.includes(q);r.hidden=h;if(!h)n++;});el.querySelectorAll('.gdp').forEach(d=>d.hidden=![...d.querySelectorAll('.gp')].some(x=>!x.hidden));el.querySelectorAll('.ghq').forEach(d=>{d.hidden=![...d.querySelectorAll('.gp')].some(x=>!x.hidden);if(q)d.open=true;});el.querySelector('#gOn').hidden=!!n;});
     el.querySelectorAll('[data-dm]').forEach(b=>b.addEventListener('click',()=>{msgDlgX();gOpenDm([b.dataset.dm]);}));
     el.querySelector('#gMsv').addEventListener('click',async()=>{const v=id=>el.querySelector(id).value.trim(),r=await gApi('POST','me/profile',{email:v('#gMe'),tel:v('#gMt'),mob:v('#gMm'),mob_open:el.querySelector('#gMo').checked});el.querySelector('#gMs').textContent=r.ok?'저장했습니다.':(r.err||'저장하지 못했습니다.');if(r.ok){GS.cv='';gSync();}});
@@ -137,8 +137,22 @@ function gOrgDlg(){const P=gPeople().filter(p=>!p.bot||GS.demo),me=gMe(),adm=GS.
       if(c.nm<0||c.dept<0){el.querySelector('#gOp').innerHTML='<p class="msg">첫 줄에 「이름」 · 「부서」 열이 있어야 합니다. 「양식 다운로드」로 받은 파일을 고쳐 올려 주세요.</p>';return;}
       const rows=R0.slice(1).map(r=>{const o={};for(const k in c)o[k]=c[k]>=0?String(r[c[k]]||'').trim():'';return o;});gOrgPreview(el,rows);});
     el.querySelector('#gLkS').addEventListener('click',async()=>{const r=await gApi('POST','admin/settings',{links:el.querySelector('#gLk').value});noticeMsg(r.ok?`허용 주소를 저장했습니다: ${r.links||'제한 없음'}`:(r.err||'저장하지 못했습니다.'),!r.ok);if(r.ok){el.querySelector('#gLk').value=(r.links||'').split(',').filter(Boolean).join(', ');GS.cv='';gSync();}});
-    const sd=el.querySelector('#gSeedB');sd.addEventListener('click',async()=>{sd.disabled=true;const r=await gApi('POST','admin/seed');sd.disabled=false;noticeMsg(r.ok?'시연 자료를 넣었습니다.':(r.err||'넣지 못했습니다.'),!r.ok);GS.cv='';GS.loaded={};GS.msgs={};GS.ev=0;await gSync();msgDlgX();msgRender();});
-    el.querySelector('#gUnseed').addEventListener('click',async()=>{if(!await ask('시연 자료(가상 직원 · 본부 · 부서 · 채널 · 대화)를 지울까요? 직접 쓴 글은 남습니다.'))return;const r=await gApi('POST','admin/unseed');noticeMsg(r.ok?'시연 자료를 지웠습니다.':(r.err||'지우지 못했습니다.'),!r.ok);GS.cv='';GS.loaded={};GS.msgs={};GS.ev=0;await gSync();msgDlgX();msgRender();});
+    const sd=el.querySelector('#gSeedB'),rm=el.querySelector('#gUnseed');
+    const changeDemo=async del=>{
+      if(sd.disabled||rm.disabled)return;
+      const btn=del?rm:sd,label=btn.textContent;
+      sd.disabled=rm.disabled=true;
+      btn.textContent=del?'빼는 중…':'넣는 중…';
+      try{
+        const r=await gApi('POST',del?'admin/unseed':'admin/seed');
+        if(!r.ok)return noticeMsg(r.err||'시연 자료를 다시 확인해 주세요.',true);
+        noticeMsg(del?'시연 자료를 지웠습니다.':'시연 자료를 넣었습니다.');
+        GS.cv='';GS.loaded={};GS.msgs={};GS.ev=0;await gSync();
+        if(sd.isConnected){msgDlgX();msgRender();}
+      }finally{btn.textContent=label;sd.disabled=rm.disabled=false;}
+    };
+    sd.addEventListener('click',()=>changeDemo(false));
+    rm.addEventListener('click',async()=>{if(await ask('시연 자료와 가상 직원이 결재에 참여한 문서를 지울까요?'))await changeDemo(true);});
     gAdmUsers(el.querySelector('#gAdm'));apvAdmForms(el.querySelector('#gApF'));});}
 async function gOrgPreview(el,rows){const pv=el.querySelector('#gOp');pv.innerHTML='<p class="msg">확인 중…</p>';const d=await gApi('POST','admin/org',{rows,dry:1});if(!d.ok){pv.innerHTML=`<p class="msg">${esc(d.err||'확인하지 못했습니다.')}</p>`;return;}
   const li=(xs,f)=>xs.length?`<ul>${xs.slice(0,200).map(f).join('')}${xs.length>200?`<li>… 외 ${xs.length-200}명</li>`:''}</ul>`:'<p class="msg">없음</p>';
