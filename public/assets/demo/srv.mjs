@@ -347,7 +347,7 @@ async function hr35(db) {
    권한: 편별 변경 · 블록 = 운항(ops), 영업 기록 = 범위(scope)마다 ops · com(영업) · rev(매출). 읽기 2단계 · 쓰기 3단계, 모두 전사(all) 범위. 금액(amt)을 쓰려면 rev 3, 읽으려면 rev 2(아니면 금액 칸을 빼고 줌).
    저장(POST bc/save): 요청 ID(rid) 영수증 · 행마다 마지막으로 본 판(rv, 새 행은 0) · 한 요청 10행 · 본문 60,000바이트 · 변경 기록 한 행 64,000바이트. 조건이 하나라도 틀리면 cr_guard로 묶음 전체 원복.
    이어 받기(GET bc/pull): 첫 페이지에서 세대 · 끝 순번 · 권한 표시를 고정하고 (seq, ord)로 다음 페이지. 세대 · 권한 · 보존 하한이 바뀌면 409 resync ── */
-const BC_TB = { inst: 'ops', block: 'ops' }, BC_SCOPE = ['ops', 'com', 'rev'], BC_MAXR = 10, BC_MAXB = 60000, BC_MAXL = 64000, BC_REQ_MS = 7 * 864e5;
+const BC_TB = { inst: 'ops', block: 'ops' }, BC_SCOPE = ['ops', 'com', 'rev'], BC_MAXR = 10, BC_MAXB = 60000, BC_MAXL = 64000, BC_REQ_MS = 7 * 864e5, BC_PULLB = 900000;
 const bcBytes = s => enc.encode(s).length, bcJ = v => JSON.stringify(v === undefined ? {} : v);
 async function bcPerm(db, u) { const P = {}; for (const s of BC_SCOPE) { const G = await aclOf(db, u, s); P[s] = { r: aclCan(G, u, 2, null), w: aclCan(G, u, 3, null) }; } return P; }
 const bcAclMark = (P, acl_v) => `${acl_v}:` + BC_SCOPE.map(s => (P[s].r ? 'r' : '') + (P[s].w ? 'w' : '')).join('.');
@@ -408,6 +408,12 @@ async function bcSave(R, M, P) {
       const c = C.get(JSON.stringify(r.key));
       if (c && (!P[c.scope]?.w || (r.del && c.amt && !P.rev.w))) return E('기존 행을 변경할 권한이 없습니다.', 403);
     }
+    { const ss = u.role === 'A' || u.mk ? [] : stnsOf(u);   /* 2단계: 담당 공항(설계서 10절 2 — 출발 또는 도착, 비면 전체). 바꾸기 전 · 후 모두 */
+      if (ss.length) for (const r of rows) {
+        if (r.tb === 'block') return E('기재 블록은 담당 공항이 정해진 계정에서 저장할 수 없습니다.', 403);
+        if (r.tb !== 'inst') continue; const c = C.get(JSON.stringify(r.key)), ok = b => !!b && (ss.includes(String(b.fr || '').toUpperCase()) || ss.includes(String(b.to || '').toUpperCase()));
+        const nb = r.del ? null : jp(r.f.body, {}), cb = c ? jp(c.body, {}) : null;
+        if ((nb && !ok(nb)) || (cb && !ok(cb)) || (!nb && !cb)) return E('담당 공항이 아닌 편은 저장할 수 없습니다.', 403); } }
     const checks = [], changed = () => crGuard(db,'changes()=1');
     st.push(crGuard(db, `EXISTS(SELECT 1 FROM bc_meta WHERE k='gen' AND CAST(v AS INTEGER)=?) AND EXISTS(SELECT 1 FROM bc_meta WHERE k='seq' AND CAST(v AS INTEGER)=?)`, gen, S), db.prepare(`UPDATE bc_meta SET v=?, u=? WHERE k='seq'`).bind(String(seq), t), changed());
     rows.forEach((r, ord) => { const c = C.get(JSON.stringify(r.key)), f = r.f;
@@ -466,11 +472,13 @@ async function bcPull(R, M, P) {
   if (from > minc && !await db.prepare('SELECT 1 FROM bc_log WHERE gen=? AND seq=? AND ord=?').bind(gen,from,fromO).first()) return resync();
   const lim = Math.min(500, Math.max(1, Math.trunc(+q.get('lim') || 200)));
   const L = (await db.prepare(`SELECT seq, ord, tb, k, rv, del, body, scope, scope0 FROM bc_log WHERE gen=? AND (seq>? OR (seq=? AND ord>?)) AND seq<=? ORDER BY seq, ord LIMIT ?`).bind(gen, from, from, fromO, end, lim).all()).results || [];
-  const rows = []; for (const x of L) { const k = jp(x.k, []);
+  const rows = []; let bytes = 0, last = null; for (const x of L) { const k = jp(x.k, []);
+    if (rows.length && bytes + bcBytes(x.body) > BC_PULLB) break;   /* 2단계: 한 번에 보내는 양을 바이트로도 자름(GPT 3.127.2 결과 3절 — 최장 500행이면 32MB) */
+    bytes += bcBytes(x.body) + 64; last = x;
     if (P[x.scope] && P[x.scope].r) { const f = jp(x.body, {}); f.body = jp(f.body, {}); if (x.tb === 'rec' && !P.rev.r) delete f.amt; rows.push({ tb: x.tb, key: k, seq: x.seq, ord: x.ord, rv: x.rv, del: x.del, d: f }); }
     else if (x.scope0 && P[x.scope0] && P[x.scope0].r) rows.push({ tb: x.tb, key: k, seq: x.seq, ord: x.ord, rv: x.rv, del: 1, gone: 1 }); }   // 범위 밖으로 옮겨진 행: 옛 범위 사용자에게는 「지움」 표식만
-  const last = L.length ? L[L.length - 1] : null;   // 권한으로 숨긴 행만 있는 페이지도 읽은 곳까지 전진
-  return J({ ok: true, gen, end, acl: mark, seq: last ? last.seq : from, ord: last ? last.ord : fromO, done: L.length < lim, rows });
+  const cut = last !== (L.length ? L[L.length - 1] : null);   // 권한으로 숨긴 행만 있는 페이지도 읽은 곳까지 전진 · 바이트로 잘렸으면 다음 쪽 있음
+  return J({ ok: true, gen, end, acl: mark, seq: last ? last.seq : from, ord: last ? last.ord : fromO, done: !cut && L.length < lim, rows });
 }
 /* ── 기준 판 게시(설계서 6절 · 4-3절 10): 시작(이전 판 번호) → 조각(gzip 원본 45,000바이트 이하 · Base64) → 완료(전체 해시 · 크기 · 압축 해제 크기 검증 뒤 이전 판이 그대로일 때만 포인터 교체).
    조각은 게시 ID마다 따로라 두 관리자가 같은 다음 판을 올려도 섞이지 않음. 완료 전에는 지금 판 유지, 완료 뒤 조각 변경 거절. 같은 번호 · 같은 내용 재전송은 성공으로 다시 답함 ── */
@@ -538,6 +546,23 @@ async function bcBase(R, M, P) {
   if (!q.has('i')) return J({ ok: true, base_v: v, n: B.n, bytes: B.bytes, hash: B.hash, t: B.t });
   const i = Math.trunc(+q.get('i')); if (!(i >= 0 && i < B.n)) return E('조각 번호가 올바르지 않습니다.');
   const x = await db.prepare(`SELECT i, hash, body FROM bc_base WHERE pub=? AND i=?`).bind(B.id, i).first(); return x ? J({ ok: true, base_v: v, i, hash: x.hash, body: x.body }) : E('조각을 찾을 수 없습니다.', 503);
+}
+/* 2단계: 메이커가 회사 하나의 바차트 서버 저장을 켜고 끔(관리자 시험). 회사 ID는 Cloudflare 환경 값 SD_COMPANY(사장님이 입력)와 같아야 함 — 다르면 켜지 않음 */
+async function bcAdm(R) {
+  const db = R.db, u = R.me; if (!u.mk) return E('메이커만 쓸 수 있습니다.', 403);
+  const co = String((R.env && R.env.SD_COMPANY) || ''), M = {}; ((await db.prepare(`SELECT k, v FROM bc_meta`).all()).results || []).forEach(x => M[x.k] = x.v);
+  const st = () => ({ ok: true, on: M.on === '1', env: !!co, company: M.company_id || '', match: !!co && M.company_id === co, gen: +M.gen || 0, seq: +M.seq || 0, base_v: +M.base_v || 0 });
+  if (R.m === 'GET') return J(st());
+  const t = now();
+  if (R.path[2] === 'on') {
+    if (!co || !/^[a-z0-9-]{2,40}$/.test(co)) return E('Cloudflare 환경 값 SD_COMPANY(회사 ID)가 없거나 형식이 맞지 않습니다. 관리자가 넣은 뒤 다시 배포해 주세요.', 503);
+    if (M.company_id && M.company_id !== co) return E('이 데이터베이스는 다른 회사 ID로 시작되었습니다. 켤 수 없습니다.', 409);
+    const ins = (k, v) => db.prepare(`INSERT INTO bc_meta(k, v, u) VALUES(?, ?, ?) ON CONFLICT(k) DO NOTHING`).bind(k, v, t);
+    await db.batch([ins('company_id', co), ins('gen', '1'), ins('seq', '0'), ins('base_v', '0'), ins('acl_v', '0'), ins('fmt', '1'), ins('min_cur', '0'),
+      db.prepare(`INSERT INTO bc_meta(k, v, u) VALUES('on', '1', ?) ON CONFLICT(k) DO UPDATE SET v='1', u=excluded.u`).bind(t), auditStmt(R, 'bc_on', co)]);
+    Object.assign(M, { on: '1', company_id: M.company_id || co, gen: M.gen || '1', seq: M.seq || '0' }); return J(st()); }
+  if (R.path[2] === 'off') { await db.batch([db.prepare(`UPDATE bc_meta SET v='0', u=? WHERE k='on'`).bind(t), auditStmt(R, 'bc_off', M.company_id || '')]); M.on = '0'; return J(st()); }
+  return NF();
 }
 async function bcApi(R) {
   const db = R.db, M = {}; ((await db.prepare(`SELECT k, v FROM bc_meta WHERE k IN ('on','company_id','gen','seq','base_v','acl_v','fmt','min_cur')`).all()).results || []).forEach(x => M[x.k] = x.v);
@@ -622,6 +647,7 @@ async function handle(req, env, ctx) {
   if (p0 === 'crew') return crewApi(R);   // 판 11: 승무원 배정
   if (p0 === 'gw') return gwApi(R);   // 판 12: 그룹웨어 문서
   if (p0 === 'pay') return payApi(R);
+  if (p0 === 'admin' && path[1] === 'bc' && (m === 'GET' ? path.length === 2 : path.length === 3)) return bcAdm(R);   // 2단계: 메이커 켜기 · 끄기
   if (p0 === 'bc') return bcApi(R);   // 판 34: 바차트 서버 저장(1단계 — 기능 꺼짐)
   if (p0 === 'pd') return pdApi(R);   // 3.68.0 승무원 퍼듐   // 판 13: 급여 확정
   if (p0 === 'doc') return docApi(R);   // 판 14: 문서 공간
