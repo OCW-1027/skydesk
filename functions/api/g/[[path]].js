@@ -1521,40 +1521,88 @@ async function langSave(R) {
    Cloudflare에 FR24_API_KEY가 있으면 Flightradar24 API(유료 · 데모용)를 먼저 씀 — 키는 사장님이 Cloudflare에 직접 넣음. 같은 질의는 30초 캐시. G_ADSB_FAKE(시험용)면 바깥에 나가지 않고 가상 위치 */
 const ADSB_RE = /^[A-Z]{3}[0-9]{1,4}[A-Z]?$/, ADSB_MAX = 40;
 const ADSB_SRC = [['adsb.fi', 'https://opendata.adsb.fi/api/v2/callsign/'], ['airplanes.live', 'https://api.airplanes.live/v2/callsign/'], ['adsb.lol', 'https://api.adsb.lol/v2/callsign/']];   // adsb.fi: 쉼표 묶음 조회 확인(2026-12-22)
-async function adsbFetch(R, url, headers) {
-  const cache = typeof caches !== 'undefined' && caches.default ? caches.default : null;
-  let res = cache ? await cache.match(url) : null; if (res) return { st: 200, j: await res.json() };
-  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 6000);
-  try { res = await fetch(url, { signal: ac.signal, headers: Object.assign({ 'User-Agent': 'SkyDesk-Works (ac-note.com)', Accept: 'application/json' }, headers || {}) }); }
-  catch (e) { return { st: 0 }; } finally { clearTimeout(tm); }
-  if (!res.ok) return { st: res.status };
-  if (cache) { const c2 = new Response(res.clone().body, res); c2.headers.set('Cache-Control', 'max-age=30'); bg(R, cache.put(url, c2)); }
-  try { return { st: 200, j: await res.json() }; } catch (e) { return { st: 0 }; }
+const adsbNumber = v => typeof v==='number'&&Number.isFinite(v) ? v :
+  typeof v==='string'&&v.trim()&&Number.isFinite(+v) ? +v : null;
+function adsbRow(a,at){
+  if(!a || typeof a!=='object')return null;
+  const cs=str(a.flight||a.callsign,12).toUpperCase(),lat=adsbNumber(a.lat),lon=adsbNumber(a.lon);
+  if(!ADSB_RE.test(cs)||lat==null||lon==null||Math.abs(lat)>90||Math.abs(lon)>180)return null;
+  const ground=a.alt_baro==='ground'||a.on_ground===true||a.on_ground===1;
+  const alt=ground?0:adsbNumber(a.alt_baro??a.alt),gs=adsbNumber(a.gs??a.gspeed),track=adsbNumber(a.track);
+  const age=adsbNumber(a.seen_pos??a.seen),ts=typeof a.timestamp==='string'?Date.parse(a.timestamp):NaN;
+  const stamp=Number.isFinite(ts)?Math.min(ts,at):age!=null&&age>=0?at-age*1000:null;
+  const taxi=alt===0&&gs!=null&&gs>=0&&gs<50;
+  return {cs,r:str(a.r||a.reg,12),t:str(a.t||a.type,6),lat,lon,alt:alt==null?null:Math.round(alt),
+    gnd:ground||taxi?1:0,gs:gs==null?null:Math.round(gs),trk:track==null?null:Math.round(track),stamp};
 }
-const adsbRow = a => ({ cs: String(a.flight || a.callsign || '').trim().toUpperCase(), r: str(a.r || a.reg || '', 12), t: str(a.t || a.type || '', 6), lat: +a.lat, lon: +a.lon, alt: a.alt_baro === 'ground' ? 0 : Math.round(+(a.alt_baro ?? a.alt) || 0), gnd: a.alt_baro === 'ground' || a.on_ground ? 1 : 0, gs: Math.round(+(a.gs ?? a.gspeed) || 0), trk: Math.round(+(a.track ?? 0) || 0), seen: Math.round(+(a.seen_pos ?? a.seen ?? 0) || 0) });
+async function adsbFetch(R,url,list,headers){
+  const cache=typeof caches!=='undefined'&&caches.default;
+  const id=R.url.origin+'/.sd-cache/positions/v2?source='+encodeURIComponent(url);
+  if(cache)try{
+    const res=await cache.match(id);
+    if(res){
+      const c=await res.json();
+      if(Array.isArray(c.rows)&&c.exp>now())return {st:200,rows:c.rows};
+    }
+  }catch{} // 캐시 오류는 조회 실패와 별도
+  const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),6000);
+  try{
+    const res=await fetch(url,{signal:ac.signal,redirect:'error',headers:{
+      'User-Agent':'SkyDesk-Works (ac-note.com)',Accept:'application/json',...headers}});
+    if(res.status!==200)return {st:res.status};
+    const j=await res.json(),raw=headers?j?.data:Array.isArray(j?.ac)?j.ac:j?.aircraft;
+    if(!Array.isArray(raw)||j.error||j.success===false)return {st:0};
+    const at=now(),rows=raw.map(a=>adsbRow(a,at)).filter(a=>a&&list.includes(a.cs));
+    if(raw.length&&!rows.length)return {st:0};
+    // 인증 응답은 공개 캐시가 명시된 경우만. 원문·인증 헤더 대신 요청한 편의 표시 필드만 저장.
+    const cc=res.headers.get('Cache-Control')||'';
+    const ages=[...cc.matchAll(/\b(?:s-maxage|max-age)\s*=\s*"?(\d+)/ig)].map(m=>+m[1]);
+    const ttl=Math.min(30,...ages)-Math.max(0,Number(res.headers.get('Age')||0));
+    if(cache&&ttl>0&&(!headers||/\bpublic\b/i.test(cc))&&!/\b(private|no-store|no-cache)\b/i.test(cc)&&
+       !res.headers.has('set-cookie')&&!/(?:\*|authorization|cookie)/i.test(res.headers.get('Vary')||'')){
+      const value=new Response(JSON.stringify({rows,exp:at+1000*ttl}),{headers:{'Content-Type':'application/json','Cache-Control':'public, max-age='+ttl}});
+      bg(R,Promise.resolve().then(()=>cache.put(id,value)));
+    }
+    return {st:200,rows};
+  }catch{return {st:0};}finally{clearTimeout(timer);}
+}
 async function adsbGet(R) {
   const q = R.url.searchParams, list = [...new Set(String(q.get('c') || '').toUpperCase().split(',').map(x => x.trim()).filter(x => ADSB_RE.test(x)))];
   if (!list.length) return E('조회할 편명(호출부호)이 없습니다.'); if (list.length > ADSB_MAX) return E(`한 번에 ${ADSB_MAX}편까지 조회합니다.`);
-  const env = R.env || {}, pick = (rows, src) => { const M = {}; for (const a of rows) { const x = adsbRow(a); if (!x.cs || !isFinite(x.lat) || !isFinite(x.lon)) continue; if (!M[x.cs] || x.seen < M[x.cs].seen) M[x.cs] = x; }
-    return J({ ok: true, src, t: now(), ac: list.map(c => Object.assign({ q: c, k: 'c' }, M[c] || { none: 1 })) }); };
+  const env=R.env||{},pick=(rows,src)=>{
+    const M=new Map(),t=now();
+    for(const x of rows){
+      if(!x)continue;
+      const old=M.get(x.cs);
+      if(!old||(x.stamp??-1)>(old.stamp??-1))M.set(x.cs,x);
+    }
+    return J({ok:true,src,t,ac:list.map(q=>{
+      if(!M.has(q))return {q,k:'c',none:1};
+      const {stamp,...x}=M.get(q);
+      return {q,k:'c',...x,seen:stamp==null?null:Math.max(0,Math.round((t-stamp)/1000))};
+    })});
+  };
   if (env.G_ADSB_FAKE === 'lim') return J({ ok: false, lim: 1, err: '위치 자료원이 응답하지 않습니다(시험). 잠시 후 다시 불러오세요.' }, 503);
   if (env.G_ADSB_FAKE) { const rows = []; for (const v of list) { let h = 0; for (const ch of v) h = (h * 31 + ch.charCodeAt(0)) >>> 0; if (h % 5 === 0) continue;
       rows.push({ flight: v, r: 'HL8' + (h % 900 + 100), lat: 33 + (h % 900) / 100, lon: 126 + (h % 1100) / 100, alt_baro: 20000 + h % 15000, gs: 400 + h % 80, track: h % 360, seen_pos: h % 20 }); }
-    return pick(rows, 'fake (시험)'); }
-  const tried = [];
-  if (env.FR24_API_KEY) {   // 유료(데모용): Flightradar24 API — 실시간 위치(가벼운 형식) · 호출부호 묶음
-    let r = { st: 200, j: { data: [] } };
-    for (let i = 0; i < list.length && r.st === 200; i += 15) {   // 한 번에 15편까지(FR24 기준)
-      const x = await adsbFetch(R, 'https://fr24api.flightradar24.com/api/live/flight-positions/full?callsigns=' + encodeURIComponent(list.slice(i, i + 15).join(',')), { Authorization: 'Bearer ' + env.FR24_API_KEY, 'Accept-Version': 'v1' });
-      if (x.st === 200 && x.j && Array.isArray(x.j.data)) r.j.data.push(...x.j.data); else r = x;
+    return pick(rows.map(a=>adsbRow(a,now())), 'fake (시험)'); }
+  const tried=[],found=[];
+  let rest=list;
+  if(env.FR24_API_KEY){
+    while(rest.length){
+      const part=rest.slice(0,15);
+      const x=await adsbFetch(R,'https://fr24api.flightradar24.com/api/live/flight-positions/full?callsigns='+encodeURIComponent(part.join(',')),part,
+        {Authorization:'Bearer '+env.FR24_API_KEY,'Accept-Version':'v1'});
+      if(!x.rows){tried.push('Flightradar24 '+(x.st||'응답 없음'));break;}
+      found.push(...x.rows);
+      rest=rest.slice(part.length);
     }
-    if (r.st === 200 && r.j && Array.isArray(r.j.data)) return pick(r.j.data.map(a => ({ callsign: a.callsign, reg: a.reg, type: a.type, lat: a.lat, lon: a.lon, alt: a.alt, gspeed: a.gspeed, track: a.track, on_ground: a.alt === 0 && a.gspeed < 50, seen: a.timestamp ? Math.max(0, Math.round((Date.now() - Date.parse(a.timestamp)) / 1000)) : 0 })), 'Flightradar24');
-    tried.push('Flightradar24 ' + (r.st || '응답 없음'));
+    if(!rest.length)return pick(found,'Flightradar24');
   }
-  for (const [nm, base] of ADSB_SRC) {
-    const r = await adsbFetch(R, base + list.map(encodeURIComponent).join(','));
-    if (r.st === 200 && r.j) return pick(Array.isArray(r.j.ac) ? r.j.ac : Array.isArray(r.j.aircraft) ? r.j.aircraft : [], nm + ' (ODbL)');
-    tried.push(nm + ' ' + (r.st === 429 ? '사용 한도 초과' : r.st || '응답 없음'));
+  for(const [nm,base] of ADSB_SRC){
+    const r=await adsbFetch(R,base+rest.map(encodeURIComponent).join(','),rest);
+    if(r.rows)return pick([...found,...r.rows],(found.length?'Flightradar24 + ':'')+nm+' (ODbL)');
+    tried.push(nm+' '+(r.st===429?'사용 한도 초과':r.st||'응답 없음'));
   }
   return J({ ok: false, lim: 1, err: '위치 자료원이 응답하지 않습니다(' + tried.join(' · ') + '). 잠시 후 다시 불러오세요.', tried }, 503);
 }
