@@ -653,6 +653,11 @@ async function handle(req, env, ctx) {
   }
   if (p0 === 'card' && m === 'POST') return card(R);
   if (p0 === 'apv') return apvApi(R);   // 3차: 결재
+  if (p0 === 'ui' && !path[1]) {   // 3.142.0 홈 꾸미기 — 사람마다 저장(settings 'ui:<사용자>', 4KB까지)
+    const k = 'ui:' + R.me.id;
+    if (m === 'GET') { const r = await R.db.prepare(`SELECT v FROM settings WHERE k=?`).bind(k).first(); return J({ ok: true, v: jp(r && r.v, null) }); }
+    if (m === 'POST') { const b = R.body || {}, v = b.v && typeof b.v === 'object' && !Array.isArray(b.v) ? JSON.stringify(b.v) : ''; if (!v || v.length > 4000) return E('저장할 설정이 없거나 너무 깁니다.'); await R.db.prepare(`INSERT INTO settings(k, v, u) VALUES(?, ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, u=excluded.u`).bind(k, v, now()).run(); return J({ ok: true }); }
+  }
   if (p0 === 'lang' && m === 'GET') return langGet(R);   // 3.141.0 G4 사용자 추가 언어 — 목록 · 문구표(로그인한 사람 누구나 읽음, 고치기는 관리자)
   if (p0 === 'admin') { if (R.me.role !== 'A') { if (path[1] === 'forms' && R.me.role !== 'V' && await gwFmAdm(R.db, R.me.id)) return apvAdminForms(R); return NF(); } return admin(R); }   // 3.57.0 양식 관리 담당(관리자가 지정)
   return NF();

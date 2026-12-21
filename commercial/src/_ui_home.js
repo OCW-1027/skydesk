@@ -130,7 +130,7 @@ function renderTodo(){if(typeof hcLoad==='function')hcLoad().then(ch=>{if(ch&&!$
     +(zero.length?`<div class="hmz"><span class="msg">이상 없음</span>${zero.map(c=>`<span class="hmzc">${HMCAT[c][0]}</span>`).join('')}</div>`:'')
     +(T.none&&hmOk('old')?`<div class="hmz"><span class="msg">14일 이내 출발 편 중 예약 미입력 ${T.none.toLocaleString()}편</span> <button class="btn sm" id="tdNone">입력 현황 조회</button></div>`:'');
   if(typeof actPanel==='function'){const ap=$('hmAct');if(ap)ap.innerHTML=actPanel();}
-  hmSide(st,T,W);$('tdMsg').textContent='';}
+  hmSide(st,T,W);$('tdMsg').textContent='';if(typeof hmdAfter==='function')hmdAfter(st);}
 function hmWire(){wxCfgWire();$('hmRole').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;u().hmRole=b.dataset.v;dirty();renderTodo();});
   $('pTodo').addEventListener('click',e=>{const b=e.target.closest('[data-hk],[data-hwx]');if(!b)return;const k=b.dataset.hk;
     if(b.dataset.hwx){go('stn');if(DB.stn[b.dataset.hwx]){$('stSel').value=b.dataset.hwx;renderStn();}return;}
