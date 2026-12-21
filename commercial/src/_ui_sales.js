@@ -235,7 +235,7 @@ function rpBuild(){const R=SX.rp,S=rpS(),rv=canRev(),stn=u().ds.stn,td=today(),t
     return rpTable(['여행사','발권 인원','점유율'].concat(rv?['매출(백만원)']:[]).concat(['직전 대비','전년 대비','노네임(석)']),rows.map(o=>({c:[esc(o.k),num(o.pax),(o.pax/tot*100).toFixed(1)+'%'].concat(rv?[o.rn?mil(o.rev):'–']:[]).concat([o.pp?sgn((o.pax/o.pp-1)*100)+'%':'–',o.lyp?sgn((o.pax/o.lyp-1)*100)+'%':'–',o.g.nn?num(o.g.nn):'–'])})));};
   const sec=(a,h)=>a.push(`<section class="rpsec">${h}</section>`);
   if(R.k==='W'){const d=dnum(R.d||td),ws=d-(isoDow(d)-1),L4=rpLegs(d,d+27,stn),L8=rpLegs(ws,ws+55,stn),K=rpKpi(L4),W8=dashAgg(L8,dsKeyFn('week',stn)).rows.sort((x,y)=>x.k<y.k?-1:1),RG=rpRegTbl(L4,rv),TB=rpTopBot(L4),at=dsAttn(L4),CP=rpCompBox(stn,14);
-    ttl=`영업 한눈 요약 — ${dstr(ws)} 주`;sub=`기준일 ${dstr(d)} · ${sc} · 향후 4주 출발(${dstr(d).slice(5)} ~ ${dstr(d+27).slice(5)})${me?' · '+me:''}`;
+    ttl=`영업 한눈 요약 — ${dstr(ws)} 주`;sub=SDL.lang==='en'?`As of ${dstr(d)} · ${i18nT(sc)||sc} · Departures in the next four weeks (${dstr(d).slice(5)} – ${dstr(d+27).slice(5)})${me?' · '+me:''}`:`기준일 ${dstr(d)} · ${sc} · 향후 4주 출발(${dstr(d).slice(5)} ~ ${dstr(d+27).slice(5)})${me?' · '+me:''}`;
     const SP=rpSupBox(stn),M=rpMsgs(K,RG,TB,at,W8,CP.msgs.concat(SP.msgs));
     sec(P1,`<h3>핵심 메시지</h3>${rpMsgHtml(M)}`);
     sec(P1,rpCards(K.T,K.V,rv));

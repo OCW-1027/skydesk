@@ -5,9 +5,9 @@
 const WK={d:null,busy:0,seq:0,err:''};
 const wkDay=['일','월','화','수','목','금','토'];
 const wkT=t=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return `${z(d.getMonth()+1)}/${z(d.getDate())}(${wkDay[d.getDay()]}) ${z(d.getHours())}:${z(d.getMinutes())}`;};
-const wkAgo=t=>{const m=Math.max(0,Math.round((Date.now()-t)/60000));return m<1?'방금 전':m<60?m+'분 전':m<1440?Math.round(m/60)+'시간 전':Math.round(m/1440)+'일 전';};
+const wkAgo=t=>{const m=Math.max(0,Math.round((Date.now()-t)/60000));if(SDL.lang==='en')return m<1?'Just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago';return m<1?'방금 전':m<60?m+'분 전':m<1440?Math.round(m/60)+'시간 전':Math.round(m/1440)+'일 전';};
 const wkSpan=(s,e)=>{const a=wkT(s),b=wkT(e),i=a.indexOf(' ');return a.slice(0,i)===b.slice(0,i)?`${a} ~ ${b.slice(i+1)}`:`${a} ~ ${b}`;};
-const wkWho=id=>{const p=apvU(id);return p?esc(p.nm)+(p.ttl?' '+esc(p.ttl):''):'(알 수 없는 사용자)';},wkDept=id=>{const p=apvU(id);return p&&p.dept?' · '+esc(p.dept):'';};
+const wkWho=id=>{const p=apvU(id);return p?esc(p.nm)+(p.ttl?' '+esc(SDL.lang==='en'?({'파트장':'Section lead','사원':'Staff','과장':'Manager'}[p.ttl]||p.ttl):p.ttl):''):'(알 수 없는 사용자)';},wkDept=id=>{const p=apvU(id);return p&&p.dept?' · '+esc(p.dept):'';};
 function wkBadge(n){const b=$('wkN');if(!b)return;b.hidden=!n;b.textContent=n>99?'99+':String(n||'');}
 async function wkPoll(){if(!GS.on||document.visibilityState!=='visible')return;const r=await gApi('GET','gw/todo');if(r.ok)wkBadge(r.n);}
 setInterval(wkPoll,60000);setTimeout(wkPoll,5000);
@@ -29,12 +29,12 @@ function wkRich(body){const B=body&&Array.isArray(body.b)?body.b:[];return B.map
 const wkRow=(tag,title,meta,btns,key)=>`<div class="wkrow"${key?` data-k="${esc(key)}"`:''}><div class="wkm"><b>${tag?`<span class="wktag">${esc(tag)}</span>`:''}${title}</b><small>${meta}</small></div><div class="wka">${btns}</div></div>`;
 const wkBtn=(act,id,label,pri,extra)=>`<button class="btn${pri?' pri':''}" data-act="${act}" data-id="${esc(id)}"${extra||''}>${label}</button>`;
 function wkItems(d){const now=Date.now(),H=3600e3,docT=x=>`${esc(x.fnm)} — ${esc(x.ttl)}`,L=[];
-  for(const x of d.apv)L.push({sec:'apv',urg:now-x.u>24*H?'24시간 경과':'',key:'apv:'+x.id,html:(u)=>wkRow(u,docT(x),`기안 ${wkWho(x.by)}${wkDept(x.by)} · ${esc(x.no)} · ${wkAgo(x.u)}`,wkBtn('open',x.id,'결재',1))});
+  for(const x of d.apv)L.push({sec:'apv',urg:now-x.u>24*H?'24시간 경과':'',key:'apv:'+x.id,html:(u)=>wkRow(u,docT(x),`${tL("기안","Submitted by")} ${wkWho(x.by)}${wkDept(x.by)} · ${esc(x.no)} · ${wkAgo(x.u)}`,wkBtn('open',x.id,'결재',1))});
   for(const x of d.recv)L.push({sec:'recv',urg:x.rst==='new'&&now-x.at>24*H?'접수 대기':'',key:'recv:'+x.rid,html:(u)=>wkRow(u,docT(x),x.rst==='new'?`${esc(x.rdept)} 수신 · 기안 ${wkWho(x.by)}${wkDept(x.by)} · ${wkAgo(x.at)}`:`본인 담당 · ${esc(x.rdept)} · ${esc(x.no)}`,
     x.rst==='new'?wkBtn('open',x.id,'열람')+wkBtn('rAcc',x.rid,'접수',1)+wkBtn('rBack',x.rid,'반송'):wkBtn('open',x.id,'열람')+wkBtn('rDone',x.rid,'처리 완료',1))});
   for(const x of d.post)L.push({sec:'post',key:'post:'+x.id,html:(u)=>wkRow(u,docT(x),`${wkWho(x.by2)}님 대결 처리 · ${wkAgo(x.at)}`,wkBtn('open',x.id,'열람')+wkBtn('postOk',x.id,'후결 확인',1))});
-  for(const x of d.circ)L.push({sec:'circ',key:'circ:'+x.id,html:(u)=>wkRow(u,docT(x),`회람 ${wkWho(x.from)}${wkDept(x.from)} · ${wkAgo(x.at)}`,wkBtn('circ',x.id,'열람',1))});
-  for(const x of d.doc)L.push({sec:'doc',key:'doc:'+x.id,html:(u)=>wkRow(u,`${esc(x.space)} — ${esc(x.ttl)}`,`${x.rev}판 · ${x.rev>1?'개정':'제정'} ${wkAgo(x.at)}`,wkBtn('doc',x.id,'열람 확인',1))});
+  for(const x of d.circ)L.push({sec:'circ',key:'circ:'+x.id,html:(u)=>wkRow(u,docT(x),`${tL("회람","Circulated by")} ${wkWho(x.from)}${wkDept(x.from)} · ${wkAgo(x.at)}`,wkBtn('circ',x.id,'열람',1))});
+  for(const x of d.doc)L.push({sec:'doc',key:'doc:'+x.id,html:(u)=>wkRow(u,`${esc(x.space)} — ${esc(x.ttl)}`,tL(`${x.rev}판 · ${x.rev>1?'개정':'제정'} ${wkAgo(x.at)}`,`Rev. ${x.rev} · ${x.rev>1?'Updated':'Issued'} ${wkAgo(x.at)}`),wkBtn('doc',x.id,'열람 확인',1))});
   for(const x of d.ack)L.push({sec:'ack',urg:x.st==='cancel'?'취소':x.s-now<48*H?'시작 임박':'',key:'ack:'+x.id,html:(u)=>wkRow(u,`${x.st==='cancel'?'[취소] ':''}${esc(x.code||'근무')} · ${esc(x.pos)}`,wkSpan(x.s,x.e),wkBtn('ack',x.id,'스케줄 확인',1))});
   for(const x of d.swap)L.push({sec:'swap',urg:x.a&&x.a.s-now<72*H?'시작 임박':'',key:'swap:'+x.id,html:(u)=>wkRow(u,`근무 교환 요청 — ${wkWho(x.from)}`,`${x.a?esc(x.a.code)+' '+wkT(x.a.s):''}${x.b?' ↔ 본인 근무 '+esc(x.b.code)+' '+wkT(x.b.s):' — 근무 인수'}${x.why?' · '+esc(x.why):''}`,wkBtn('swOk',x.id,'수락',1)+wkBtn('swNo',x.id,'거절'))});
   for(const x of d.res||[])L.push({sec:'res',urg:x.s-now<24*H?'시작 임박':'',key:'res:'+x.id,html:(u)=>wkRow(u,`${esc(x.nm)} — ${esc(x.ttl)}`,`${wkWho(x.uid)}${wkDept(x.uid)} · ${wkSpan(x.s,x.e)}`,wkBtn('resOk',x.id,'승인',1)+wkBtn('resNo',x.id,'반려'))});   // 판 15: 내가 승인할 자원 예약

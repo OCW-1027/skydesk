@@ -50,7 +50,7 @@ function ctDraw(){const el=$('ctMain');if(!el)return;if(CT.view==='doc')return c
   if(!CT.rows){el.innerHTML=`<div class="gwempty">${tx('gw.load')}</div>`;return;}
   if(CT.err){el.innerHTML=`<div class="gwempty"><p>${esc(CT.err)}</p></div>`;return;}
   el.innerHTML=CT.rows.length?`<p class="msg ctcnt">${tx('ct.n',CT.rows.length)}</p><div class="gwrows">${CT.rows.map(r=>`<div class="gwrow"><button class="gwrb ctrb" data-ct="open" data-id="${esc(r.id)}"><span class="gwrl">${ctPill(r.st)}</span>
-    <span class="gwrm"><small>${esc(r.no||tx('ct.st.draft'))}${r.kind?' · '+esc(ctKindNm(r.kind)):''}</small><b>${esc(r.ttl)}</b><small>${esc(r.party)} · ${esc(ctAmt(r.amt,r.ccy))} · ${esc(ctPer(r))}</small></span>
+    <span class="gwrm"><small>${esc(r.no||tx('ct.st.draft'))}${r.kind?' · '+esc(SDL.lang==='en'&&r.kind==='임대차'?'Lease':ctKindNm(r.kind)):''}</small><b>${esc(r.ttl)}</b><small>${esc(r.party)} · ${esc(ctAmt(r.amt,r.ccy))} · ${esc(ctPer(r))}</small></span>
     <span class="gwrr">${r.my?`<span class="gwtag r-acc">${tx('ct.k.'+r.my)}</span>`:r.st==='run'?`<small>${tx('ct.prog',r.cur,r.n)}</small>`:''}${CT.box==='exp'&&r.ed?`<small class="ctexp">~ ${esc(r.ed)}</small>`:''}</span></button></div>`).join('')}</div>`:`<div class="gwempty"><p>${tx('ct.empty')}</p></div>`;}
 /* ── 상세 ── */
 async function ctDoc(id){CT.view='doc';CT.doc=null;CT.vf=null;ctSide();ctDraw();const r=await gApi('GET','ctr/docs/'+gE(id));if(!r.ok){CT.view='list';noticeMsg(r.err||'계약을 열 수 없습니다.',1);ctLoad();return;}CT.doc=r;ctDraw();}

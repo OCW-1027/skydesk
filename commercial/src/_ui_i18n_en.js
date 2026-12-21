@@ -132,6 +132,18 @@ I18N_RX.unshift([/^(\d{1,2}\.\d)년$/,'$1 yrs'],[/^(.+)\(해외\)$/,(m,x)=>I18N_
  [/^인사 · 휴가 변동으로 바꿔야 할 근무 (\d+)건$/,(m,n)=>`${n} ${n==='1'?'duty':'duties'} to change due to HR or leave changes`],[/^(\d+)명 중 목표 등록 (\d+)명 · 목표 없음 (\d+)명 · 나와 1:1 기록 없음 (\d+)명$/,'$1 people: $2 with goals · $3 without goals · $4 without 1:1 records with me'],[/^최근 24개월 · 입사 (\d+)명 · 퇴직 (\d+)명$/,'Last 24 months · $1 hires · $2 leavers'],
  [/^([\d,]+) \/ ([\d,]+)행$/,'$1 / $2 rows'],[/^(\d+)일 지남 · 기본\(전달 (\d+)일\)$/,'$1 days overdue · default ($2th of the previous month)'],[/^바차트에서 만든 것 (\d+)$/,'Created from bar chart $1'],[/^전체 (\d+)개 중$/,'of $1 in total'],[/^최종 예약 ([\d,]+) · 예약자 탑승 ([\d,]+)$/,'Final bookings $1 · booked passengers boarded $2'],[/^거절 비용 1인 ([\d,]+)원 차감$/,'Less denied boarding cost of KRW $1 per passenger']);
 Object.assign(I18N_EN,{'정기 업무 — 추가 · 수정 · 삭제':'Recurring tasks — add · edit · delete','조직 — 본부 · 실 · 지점 · 부서':'Organization — division · office · station · department','계정 — 매출 · 비용':'Accounts — revenue · expenses','정정':'Correction','상여(한국)':'Bonus (Korea)'});   /* 3.143.1 */
+
+Object.assign(I18N_EN,{
+ '실제 출발 시각이 없습니다':'No actual departure times available',
+ '실제 출발 시각 자료가 없습니다.':'No actual departure times available.',
+ '실제 출발 시각 자료가 없습니다':'No actual departure times available',
+ '기한이 지났거나 30일 안에 오는 정기 업무 · 자격 만료가 없습니다.':'No tasks or qualifications overdue or due within 30 days.',
+ '기록된 비정상 보고가 없습니다.':'No incidents reported.',
+ '출력본 확인':'Verify a printed record','확인 코드 12자리(t3…)':'12-character verification code (t3…)',
+ '감사 등에서 받은 출력본의 출력일과 확인 코드를 입력하면, 그 뒤 기록이 바뀌었는지 확인합니다.':'Enter the issue date and verification code to check whether the record has changed since printing.',
+ '아직 출발한 편이 없습니다':'No departures yet','지점 현황의 이 날짜로':'Open this date in Station status',
+ '보고문을 복사했습니다. 메일 · 메신저에 붙여 넣으세요.':'Report copied. Paste it into an email or message.'
+});
 Object.assign(I18N_EN,{'편명,출발일,예약,비즈니스,이코노미,단체,발권,평균운임,목표':'Flight,Departure,Bookings,Business,Economy,Group,Ticketed,Average fare,Target','일일':'Daily','오늘 완료':'Done today','전일':'previous day','내일':'tomorrow','내일 전망':'Tomorrow outlook','내일 예정':'Planned tomorrow','일일 지점 보고':'Daily station report','시간대별 출발':'Departures by hour','승객 · 수하물':'Passengers · baggage','공항 판매(DSR) 항목별':'Airport sales (DSR) by item','지점 책임':'Station responsible','초과':'Exceeded','검토':'Reviewed','일일 보고서':'Daily report','이 지점 · 날짜의 일일 보고서(인쇄 · PDF · 결재란)':'Daily report for this station and date (print · PDF · sign-off)','셀프 체크인':'Self check-in'});
 I18N_RX.unshift([/^지연 편\((\d+)분 이상 (\d+)편\)$/,'Delayed flights ($1+ min, $2)'],[/^탑승 \(입력 (\d+)\/(\d+)편\)$/,'Boarded (entered $1/$2 flights)'],[/^([\d,]+)명 \(([\d.]+)%\)$/,'$1 ($2%)']);   /* 3.143.1 일일 보고 */
 Object.assign(I18N_EN,{'바차트 서버 저장 — 시험(메이커)':'Bar chart server storage — test (maker)','설계 A6 2단계 · 실제 운영 자료는 바꾸지 않습니다':'Design A6 stage 2 · live data is not changed','바차트의 편별 변경(시각 · 결항 · 기재)과 정비 · 예비 블록을 회사 서버에 올리고, 서버 자료와 이 기기 자료를 견줍니다. 이 기기의 바차트는 바뀌지 않습니다(서버에서 받은 자료는 비교에만 씁니다). 켜기는 Cloudflare 환경 값 SD_COMPANY가 있어야 합니다.':'Uploads per-flight bar chart changes (times · cancellations · aircraft) and maintenance · spare blocks to the company server and compares server data with this device. This device\u2019s bar chart is not changed (server data is used for comparison only). Turning on requires the Cloudflare environment value SD_COMPANY.','상태 확인':'Check status','서버 저장 켜기':'Turn on server storage','끄기':'Turn off','이 기기 바차트 올리기(시험)':'Upload this device\u2019s bar chart (test)','서버 자료와 비교':'Compare with server'});   /* 3.144.0 */

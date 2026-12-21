@@ -3530,7 +3530,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 
 <header class="appbar" id="appbar">
  <div class="abrow">
-  <div class="brand"><b>SkyDesk<span class="bsub">Works</span></b><span class="ver mono" title="빌드 3.144.4 (2026-12-22)">v1.0</span><small id="seasonTag"></small></div>
+  <div class="brand"><b>SkyDesk<span class="bsub">Works</span></b><span class="ver mono" title="빌드 3.144.5 (2026-12-22)">v1.0</span><small id="seasonTag"></small></div>
   <nav class="grps" id="grps" aria-label="메뉴 그룹"><button data-g="home">홈</button><button data-g="msg">Garrula</button><button data-g="wk">그룹웨어</button><button data-g="hr">인사</button><button data-g="sal">영업</button><button data-g="pln">기획</button><button data-g="ops">운항</button><button data-g="tra">운송</button><button data-g="mgt">경영</button><button data-g="ref">기준 정보</button></nav>
   <div class="abr"><button class="abtn popbtn" id="popBtn" hidden aria-label="지금 화면을 새 창으로" title="지금 화면을 새 창으로"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="1.5" y="4.5" width="9" height="9" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 1.5h8.5V10" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span class="ptx"> 새 창</span></button><button class="abtn mebtn" id="meBtn" hidden title="내 계정 · 로그아웃" aria-haspopup="menu" aria-expanded="false" aria-controls="meMenu"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><circle cx="8" cy="5.2" r="3" fill="currentColor"/><path d="M2.5 14.5c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6z" fill="currentColor"/></svg> <span id="meNm"></span><svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true" class="mecar"><path d="M1.5 3.5 5 7l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="memenu" id="meMenu" role="menu" hidden><div class="mehd" id="meHd"></div><button type="button" role="menuitem" id="meAcct">내 계정 · 비밀번호 변경</button><button type="button" role="menuitem" class="meout" id="meOut">로그아웃</button></div><button class="abtn langbtn" id="langBtn" type="button" title="View in English" data-noi18n>EN</button><button class="abtn" id="helpBtn">도움말</button><button class="abtn" id="fsBtn">전체 화면</button></div>
  </div>
@@ -4281,7 +4281,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
       </div>
       <div class="form span2">
         <h3>프로그램 정보</h3>
-        <p class="msg">SkyDesk Works <b>v1.0</b> · 빌드 3.144.4 (2026-12-22) · © ac-note.com. 화면 위쪽의 「v1.0」은 공개판 번호이고, 빌드 번호는 수정한 내용을 구분하는 관리용 번호입니다. 문의할 때는 빌드 번호를 함께 알려 주세요.</p>
+        <p class="msg">SkyDesk Works <b>v1.0</b> · 빌드 3.144.5 (2026-12-22) · © ac-note.com. 화면 위쪽의 「v1.0」은 공개판 번호이고, 빌드 번호는 수정한 내용을 구분하는 관리용 번호입니다. 문의할 때는 빌드 번호를 함께 알려 주세요.</p>
       </div>
       <div class="form span2">
         <h3>글자 크기</h3>
@@ -5719,7 +5719,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 </div>
 
 <script>
-window.SD_BUILD='3.144.4';
+window.SD_BUILD='3.144.5';
 /* ═════════ 3.138.0 G6: 로그인 없이 시연(가상 항공사 벨라에어)
    · 로그인 화면 「로그인 없이 시연으로 보기」 또는 주소 ?demo=vela 로 들어옴 — 이 탭에서만(sessionStorage), 탭을 닫으면 끝
    · 서버(/api/g) 대신 브라우저 안 SQLite(sql.js)에서 같은 서버 코드(assets/demo/srv.mjs)를 돌림 — 실제 서버 · 실제 계정 · 실제 자료에 닿지 않음
@@ -9921,7 +9921,7 @@ function rpBuild(){const R=SX.rp,S=rpS(),rv=canRev(),stn=u().ds.stn,td=today(),t
     return rpTable(['여행사','발권 인원','점유율'].concat(rv?['매출(백만원)']:[]).concat(['직전 대비','전년 대비','노네임(석)']),rows.map(o=>({c:[esc(o.k),num(o.pax),(o.pax/tot*100).toFixed(1)+'%'].concat(rv?[o.rn?mil(o.rev):'–']:[]).concat([o.pp?sgn((o.pax/o.pp-1)*100)+'%':'–',o.lyp?sgn((o.pax/o.lyp-1)*100)+'%':'–',o.g.nn?num(o.g.nn):'–'])})));};
   const sec=(a,h)=>a.push(`<section class="rpsec">${h}</section>`);
   if(R.k==='W'){const d=dnum(R.d||td),ws=d-(isoDow(d)-1),L4=rpLegs(d,d+27,stn),L8=rpLegs(ws,ws+55,stn),K=rpKpi(L4),W8=dashAgg(L8,dsKeyFn('week',stn)).rows.sort((x,y)=>x.k<y.k?-1:1),RG=rpRegTbl(L4,rv),TB=rpTopBot(L4),at=dsAttn(L4),CP=rpCompBox(stn,14);
-    ttl=`영업 한눈 요약 — ${dstr(ws)} 주`;sub=`기준일 ${dstr(d)} · ${sc} · 향후 4주 출발(${dstr(d).slice(5)} ~ ${dstr(d+27).slice(5)})${me?' · '+me:''}`;
+    ttl=`영업 한눈 요약 — ${dstr(ws)} 주`;sub=SDL.lang==='en'?`As of ${dstr(d)} · ${i18nT(sc)||sc} · Departures in the next four weeks (${dstr(d).slice(5)} – ${dstr(d+27).slice(5)})${me?' · '+me:''}`:`기준일 ${dstr(d)} · ${sc} · 향후 4주 출발(${dstr(d).slice(5)} ~ ${dstr(d+27).slice(5)})${me?' · '+me:''}`;
     const SP=rpSupBox(stn),M=rpMsgs(K,RG,TB,at,W8,CP.msgs.concat(SP.msgs));
     sec(P1,`<h3>핵심 메시지</h3>${rpMsgHtml(M)}`);
     sec(P1,rpCards(K.T,K.V,rv));
@@ -11046,7 +11046,7 @@ function srpBuild(st,k,d){const P=trPeriod(k,d),S=trAgg(st,P.a,P.b),S0=trAgg(st,
   const R={st,P,S,S0,NX,C,rec:stRec('srp',st+'|'+P.k+'|'+dstr(P.a))||{}};
   // 다가오는 기한(오늘부터 30일) · 지난 업무
   R.dl=[];try{rtkItems(st,30).forEach(x=>{if(!x.done)R.dl.push({dd:x.dd,t:x.t.nm,date:x.date,k:'rt'});});}catch(e){}
-  try{sfQualList(st,30).forEach(x=>R.dl.push({dd:x.dd,t:`${x.what} 만료 ${x.n}명`,sub:x.dd<0?'만료됨 — 근무 배치 불가':'만료 뒤 근무 배치 불가',date:x.date,k:'ql'}));}catch(e){}
+  try{sfQualList(st,30).forEach(x=>R.dl.push({dd:x.dd,t:tL(`${x.what} 만료 ${x.n}명`,`${x.what==='공항 출입증'?'Airport pass':x.what.replace(/ 자격$/,' qualification')} · expiring or expired: ${x.n}`),sub:tL(x.dd<0?'만료됨 — 근무 배치 불가':'만료 뒤 근무 배치 불가',x.dd<0?'Expired — not eligible for duty':'Not eligible for duty after expiry'),date:x.date,k:'ql'}));}catch(e){}
   R.dl.sort((x,y)=>x.dd-y.dd);{const seen={},ql=R.dl.filter(x=>x.k==='ql'),rt=R.dl.filter(x=>{if(x.k!=='rt')return false;if(x.dd<0)return true;if(seen[x.t])return false;seen[x.t]=1;return true;});R.dlN=ql.length+rt.length;R.dl=ql.concat(rt.slice(0,Math.max(4,10-ql.length))).sort((x,y)=>x.dd-y.dd);}   // 업무마다 다음 기한 하나 · 자격 만료는 늘 넣음
   // 업무: 기간 안에 완료한 것 · 다음 기간 예정
   const opsAct=r=>r&&!r.del&&HMCAT[r.c]&&['ops','all'].includes(HMCAT[r.c][2]);
@@ -11057,12 +11057,12 @@ function srpBuild(st,k,d){const P=trPeriod(k,d),S=trAgg(st,P.a,P.b),S0=trAgg(st,
   const open=S.irr.filter(x=>x.stt!=='완료').length;if(open)R.chk.push(`처리 중인 비정상 보고 ${open}건`);const od=R.dl.filter(x=>x.dd<0&&x.k==='rt').length;if(od)R.chk.push(`기한 지난 정기 업무 ${od}건`);
   R.dl.filter(x=>x.k==='ql').forEach(x=>R.chk.push(x.t));
   R.past=P.b<t0;R.lfLab=S.nF===S.nP&&S.nP?'탑승률':S.nF?'탑승률(일부 예약 기준)':'예약률';return R;}
-function srpLead(R){const S=R.S,S0=R.S0,P=R.P,C=R.C,cu=S.dsr.cur,a=[];if(!S.dep&&!S.arr&&!S.cnl)return S.plan?`이 기간에는 아직 운항한 편이 없습니다(예정 ${S.plan}편).`:'이 기간에 이 지점을 출발 · 도착하는 편이 없습니다.';
+function srpLead(R){const S=R.S,S0=R.S0,P=R.P,C=R.C,cu=S.dsr.cur,a=[];if(!S.dep&&!S.arr&&!S.cnl)return tL(S.plan?`이 기간에는 아직 운항한 편이 없습니다(예정 ${S.plan}편).`:'이 기간에 이 지점을 출발 · 도착하는 편이 없습니다.',S.plan?`No flights operated yet (${S.plan} scheduled).`:'No arrivals or departures at this station during this period.');
   if(typeof SDL!=='undefined'&&SDL.lang==='en'){const pvE=(typeof i18nT==='function'&&i18nT(P.pv))||P.pv,lfE=S.nF&&S.nF<S.nP?'Load factor (partly based on bookings)':(typeof i18nT==='function'&&i18nT(R.lfLab.replace(/\(.*/,'')))||'Load factor';   /* 3.139.1 영어판: 지점 보고 요약 문장 */
-    let s=`<b>${S.dep+S.arr} flights</b> operated (${S.cnl} cancelled)`;if(S.lf!=null){s+=`, ${lfE} <b>${trPct(S.lf)}%</b>`;if(S0.lf!=null){const df=S.lf-S0.lf;s+=Math.abs(df)<.05?`, unchanged from ${pvE}`:`, ${df>0?'up':'down'} <b>${Math.abs(df).toFixed(1)}p</b> from ${pvE}`;}}a.push(s+'.');
+    let s=`<b>${S.dep+S.arr} flight${S.dep+S.arr===1?'':'s'}</b> operated (${S.cnl} cancelled)`;if(S.lf!=null){s+=`, ${lfE} <b>${trPct(S.lf)}%</b>`;if(S0.lf!=null){const df=S.lf-S0.lf;s+=Math.abs(df)<.05?`, unchanged from ${pvE}`:`, ${df>0?'up':'down'} <b>${Math.abs(df).toFixed(1)} pp</b> from ${pvE}`;}}a.push(s+'.');
     if(S.otpG!=null){let t=`Ground-caused on-time rate was <b>${trPct(S.otpG)}%</b>, ${S.otpG>=C.tg?'meeting':'below'} the ${C.tg}% target`;if(S.dsr.tot){const g=S0.dsr.tot?(S.dsr.tot/S0.dsr.tot-1)*100:null;t+=`, and airport sales were <b>${trMon(S.dsr.tot,cu)}${g!=null?' ('+trSgn(g,0)+'%)':''}</b>`;}a.push(t+'.');}
     else if(S.dsr.tot)a.push(`Airport sales were <b>${trMon(S.dsr.tot,cu)}</b>.`);
-    if(R.chk.length)a.push(R.chk.slice(0,3).map(x=>(typeof i18nT==='function'&&i18nT(x))||x).join(' · ')+(R.chk.length>3?' and more':'')+' need attention.');return a.join(' ');}
+    if(R.chk.length)a.push('Check: '+R.chk.slice(0,3).map(x=>srpRaw(srpAttention(x))).join(' · ')+(R.chk.length>3?' …':''));return a.join(' ');}
   let s=`<b>${S.dep+S.arr}편</b> 운항(결항 ${S.cnl})`;if(S.lf!=null){s+=`, ${R.lfLab} <b>${trPct(S.lf)}%</b>`;if(S0.lf!=null){const df=S.lf-S0.lf;s+=Math.abs(df)<.05?`로 ${P.pv}와 같습니다`:`로 ${P.pv}보다 <b>${Math.abs(df).toFixed(1)}p</b> ${df>0?'올랐습니다':'내렸습니다'}`;}else s+='입니다';}else s+='입니다';a.push(s+'.');
   if(S.otpG!=null){let t=`지상 원인 정시율은 <b>${trPct(S.otpG)}%</b>로 목표(${C.tg}%)${S.otpG>=C.tg?'를 지켰':'에 못 미쳤'}`;
     if(S.dsr.tot){const g=S0.dsr.tot?(S.dsr.tot/S0.dsr.tot-1)*100:null;t+=`고, 공항 판매는 <b>${trMon(S.dsr.tot,cu)}${g!=null?'('+trSgn(g,0)+'%)':''}</b>입니다`;}else t+='습니다';a.push(t+'.');}
@@ -11075,22 +11075,76 @@ function srpPassengers(S,en=SDL.lang==='en'){
   const f=en?'Boarded '+num(S.brd):'탑승 '+num(S.brd)+'명';
   return split?f+' + '+b:S.nF?f:b;
 }
+// 영어 인쇄 창에는 본창의 번역 관찰자가 없다. 기본 라벨과 사용자 자료를 분리해 렌더 단계에서 처리.
+const srpRaw=v=>'<span data-noi18n>'+esc(v||'')+'</span>';
+const srpEnName=(name,list)=>SDL.lang==='en'&&list===DSR0?(i18nT(name)||name):name;
+const srpTy=t=>SDL.lang==='en'?(['Delay','Cancellation','Diversion','Aircraft change','Baggage incident','Passenger incident','Denied boarding / overbooking','Safety and security','Facilities and equipment','Other'][STIRR.indexOf(t)]||t):t.replace(/\(.*/,'');
+const srpSampleEn={
+  '승객 1명 수하물 미도착 — 사고 접수':'One missing bag reported',
+  '다음 편으로 연결해 전달 완료':'Forwarded on the next flight and delivered',
+  '다음 편 연결 예정':'To be forwarded on the next flight',
+  '휠체어 승객 사전 신청 누락':'Wheelchair assistance request missing',
+  '현장 대응 완료, 예약 단계 확인 요청':'Assistance provided. Booking review requested.',
+  '체크인 카운터 수하물 벨트 20분 정지':'Check-in baggage belt stopped for 20 min',
+  '공항 시설 측 복구, 옆 카운터로 분산 수속':'Airport facilities restored service. Passengers redirected to adjacent counters.'
+};
+const srpIncident=(x,v)=>SDL.lang==='en'&&x.smp&&Object.hasOwn(srpSampleEn,v)?srpSampleEn[v]:v;
+function srpAttention(t){
+  return t.replace(/^지연 코드 미입력 (\d+)편$/,'Missing delay codes: $1')
+    .replace(/^탑승 인원 미입력 (\d+)편$/,'Missing boarding counts: $1')
+    .replace(/^처리 중인 비정상 보고 (\d+)건$/,'Open incident reports: $1')
+    .replace(/^기한 지난 정기 업무 (\d+)건$/,'Overdue tasks: $1');
+}
+function srpDailyEn(h){
+  const body=document.createElement('div');
+  body.innerHTML=h;
+  i18nNode(body);
+  return body.innerHTML;
+}
+function srpEnText(R){
+  const {S,S0,P,NX}=R,items=dsrItems();
+  const text=document.createElement('div');text.innerHTML=srpLead(R);
+  const delta=(a,b)=>a==null||b==null?'':` (${trSgn(a-b)} pp vs previous day)`;
+  const L=[`Daily station report · ${R.st} · ${P.lab}`,text.textContent,'','Key metrics',
+    `Departures ${S.dep} · Arrivals ${S.arr} · Cancelled ${S.cnl}`,
+    `${i18nT(R.lfLab)||'Load factor'}: ${trPct(S.lf)}%${delta(S.lf,S0.lf)} · ${srpPassengers(S,true)}`,
+    `Ground operations OTP: ${trPct(S.otpG)}% (target ${R.C.tg}%) · Overall OTP (${otL()}): ${trPct(S.otp15)}%${delta(S.otp15,S0.otp15)}`];
+  if(S.dsr.tot){
+    L.push('Airport sales: '+trMon(S.dsr.tot,S.dsr.cur)+(S0.dsr.tot?' ('+trSgn((S.dsr.tot/S0.dsr.tot-1)*100,0)+'% vs previous day)':''));
+    for(const x of items){const a=S.dsr.I[x.id];if(a)L.push(`- ${srpEnName(x.nm,items)}: ${a[0]} · ${trMon(a[1],S.dsr.cur)}`);}
+  }
+  L.push('Baggage incidents: '+S.bag+(S.mbr!=null?' ('+S.mbr.toFixed(2)+' per 1,000)':'')+(S.self!=null?' · Self check-in '+trPct(S.self,0)+'%':'')+(S.nsr!=null?' · No-show rate '+trPct(S.nsr)+'%':''));
+  for(const c of Object.values(S.cause))L.push(`- ${DLYG[c.g]?.[1]||'Missing code'}: ${c.n} / ${c.min} min${c.resp?' (station)':''}`);
+  for(const x of S.late.filter(x=>x.lateG))L.push(`Station delay > ${R.C.th} min · ${x.l.fn} +${x.dl} min ${trDcTxt(x.dc)}`);
+  L.push('','Incidents and notes');
+  for(const x of S.irr)L.push(`- ${x.d} [${srpTy(x.ty)}] ${x.fn||''} ${srpIncident(x,x.ct||'')} — ${srpIncident(x,x.act||'')} (${x.stt==='완료'?'Closed':'Open'})`);
+  if(!S.irr.length)L.push('None');
+  if(R.dl.length)L.push('','Deadlines');
+  for(const x of R.dl)L.push(`- ${x.date} · ${x.t}${x.dd<0?' (overdue)':''}`);
+  L.push('','Tomorrow',`Departures ${NX.n} · Current booking rate ${trPct(NX.lf,0)}% · Groups ${NX.g} · Seats ${NX.gs}`,
+    'Completed: '+(R.done.join(', ')||'None'),'Planned: '+(R.todo.join(', ')||'None'));
+  if(R.rec.req)L.push('HQ requests / notes: '+R.rec.req);
+  for(const [x,label] of [[S,'Includes sample data'],[S0,'Previous day includes sample data. Changes are indicative only']]){
+    const a=trSmpL(x);if(a.length)L.push(label+': '+a.map(t=>i18nT(t)||t).join(', '));
+  }
+  return L.join('\n');
+}
 function srpHtml(R,opt){opt=opt||{};const S=R.S,S0=R.S0,P=R.P,C=R.C,st=R.st,cu=S.dsr.cur,none=!S.dep&&!S.arr&&!S.cnl;
-  const dif=(v,v0,u,n)=>v==null||v0==null?'':`<b class="${v-v0>=0?'up':'dn'}">${v-v0>=0?'▲':'▼'} ${Math.abs(v-v0).toFixed(n==null?1:n)}${u}</b> `+tL(`${P.pv} 대비`,`vs ${(typeof i18nT==='function'&&i18nT(P.pv))||P.pv}`);
+  const dif=(v,v0,u,n)=>v==null||v0==null?'':`<b class="${v-v0>=0?'up':'dn'}">${v-v0>=0?'▲':'▼'} ${Math.abs(v-v0).toFixed(n==null?1:n)}${u==='p'?tL('p',' pp'):u}</b> `+tL(`${P.pv} 대비`,`vs ${(typeof i18nT==='function'&&i18nT(P.pv))||P.pv}`);
   const smp=trSmpL(S),smp0=trSmpL(S0).filter(x=>!smp.includes(x));
   const k=(t,v,u,d)=>`<div class="srk"><div class="t">${t}</div><div class="v">${v}${u?`<small>${u}</small>`:''}</div><div class="d">${d||'&nbsp;'}</div></div>`;
   const stt=(c,t)=>`<span class="srst ${c}">${t}</span>`;
   const M=trMoney(S.dsr.tot||null,cu),g=S.dsr.tot&&S0.dsr.tot?(S.dsr.tot/S0.dsr.tot-1)*100:null,its=dsrItems();
-  const share=S.dsr.tot?its.filter(x=>S.dsr.I[x.id]&&S.dsr.I[x.id][1]).sort((x,y)=>S.dsr.I[y.id][1]-S.dsr.I[x.id][1]).slice(0,2).map(x=>`${esc(x.nm.replace(/\(.*/,''))} ${Math.round(S.dsr.I[x.id][1]/S.dsr.tot*100)}%`).join(' · '):'';
+  const share=S.dsr.tot?its.filter(x=>S.dsr.I[x.id]&&S.dsr.I[x.id][1]).sort((x,y)=>S.dsr.I[y.id][1]-S.dsr.I[x.id][1]).slice(0,2).map(x=>`${its===DSR0?esc(srpEnName(x.nm,its).replace(/\(.*/,'')):srpRaw(x.nm)} ${Math.round(S.dsr.I[x.id][1]/S.dsr.tot*100)}%`).join(' · '):'';
   let h=`<header class="srh"><div><div class="kick">${P.nm} 지점 보고</div><h1>${esc(DB.stn[st]?DB.stn[st].n:st)} ${esc(st)}<small>${P.lab} · ${P.sub}</small></h1></div>
-    <div class="meta"><b>${today().slice(5)}(${DOWK[isoDow(dnum(today()))]}) 기준 자동 작성</b>${tL('자료: 지점 현황 · 예약 · 정기 업무','Source: Station status, bookings and recurring tasks')}${u().me?tL(' · 작성 ',' · By ')+'<span data-noi18n>'+esc(u().me)+'</span>':''}${R.chk.length?`<br><span class="srchk">확인할 것 ${R.chk.length}건</span>`:''}${smp.length?`<br><span class="srsmp">예시값 포함: ${smp.join(' · ')}</span>`:''}${smp0.length?`<br><span class="srsmp">비교 기준(${P.pv}) 예시값: ${smp0.join(' · ')} — 증감은 참고용</span>`:''}</div></header>
+    <div class="meta"><b>${today().slice(5)}(${DOWK[isoDow(dnum(today()))]}) 기준 자동 작성</b>${tL('자료: 지점 현황 · 예약 · 정기 업무','Source: Station status, bookings and recurring tasks')}${u().me?tL(' · 작성 ',' · By ')+'<span data-noi18n>'+esc(u().me)+'</span>':''}${R.chk.length?`<br><span class="srchk">${tL(`확인할 것 ${R.chk.length}건`,`Items to check: ${R.chk.length}`)}</span>`:''}${smp.length?`<br><span class="srsmp">${tL(`예시값 포함: ${smp.join(' · ')}`,'Includes samples: '+smp.map(t=>i18nT(t)||t).join(' · '))}</span>`:''}${smp0.length?`<br><span class="srsmp">${tL(`비교 기준(${P.pv}) 예시값: ${smp0.join(' · ')} — 증감은 참고용`,`Sample data (${i18nT(P.pv)||P.pv}): ${smp0.map(t=>i18nT(t)||t).join(' · ')} — changes are indicative only`)}</span>`:''}</div></header>
    <p class="lead">${srpLead(R)}</p>`;
   if(none&&P.k!=='D')return h+`<footer class="srf"><span>${S.plan?'운항 뒤에 실적이 채워집니다.':''}</span><span>© ac-note.com</span></footer>`;
   h+=`<h2>핵심 지표</h2><div class="srks">
-    ${k('운항',S.dep+S.arr,tL('편','flights'),`출발 ${S.dep} · 도착 ${S.arr} · 결항 ${S.cnl}${S.plan?' · 예정 '+S.plan:''}`)}
+    ${k('운항',S.dep+S.arr,tL('편',S.dep+S.arr===1?' flight':' flights'),`출발 ${S.dep} · 도착 ${S.arr} · 결항 ${S.cnl}${S.plan?' · 예정 '+S.plan:''}`)}
     ${k(R.lfLab,trPct(S.lf),'%',`${dif(S.lf,S0.lf,'p')}${S.lf!=null&&S0.lf!=null?' · ':''}${srpPassengers(S)}`)}
     ${k('지상 원인 정시율',trPct(S.otpG),'%',S.otpG==null?'실제 출발 시각이 없습니다':`목표 ${C.tg}% ${S.otpG>=C.tg?stt('ok','달성'):stt('err','미달')}${S.need?' · 코드 미입력 '+S.need+'편':''}`)}
-    ${k(`전체 정시율(${otL()})`,trPct(S.otp15),'%',S.otp15==null?'':`${dif(S.otp15,S0.otp15,'p')}${S0.otp15!=null?' · ':''}${tL(`출발 ${S.known}편 기준`,`based on ${S.known} departures`)}`)}
+    ${k(`전체 정시율(${otL()})`,trPct(S.otp15),'%',S.otp15==null?'':`${dif(S.otp15,S0.otp15,'p')}${S0.otp15!=null?' · ':''}${tL(`출발 ${S.known}편 기준`,`based on ${S.known} departure${S.known===1?'':'s'}`)}`)}
     ${k('공항 판매(DSR)',M[0],M[1],S.dsr.tot?`${g!=null?`<b class="${g>=0?'up':'dn'}">${g>=0?'▲':'▼'} ${Math.abs(g).toFixed(0)}%</b> `:''}${share}`:'기록 없음')}
     ${k('수하물 사고(1,000명당)',S.mbr==null?'–':S.mbr.toFixed(2),'',`${S.bag}건${S.irr.some(x=>x.ty==='수하물 사고'&&x.stt!=='완료')?' '+stt('warn','처리 중'):''}${S.self!=null?' · 셀프 체크인 '+trPct(S.self,0)+'%':''}`)}</div>`;
   // 날짜별(주간) · 주별(월간)
@@ -11113,25 +11167,25 @@ function srpHtml(R,opt){opt=opt||{};const S=R.S,S0=R.S0,P=R.P,C=R.C,st=R.st,cu=S
   h+=`<div class="sr2"><section><h2>${P.k==='D'?'시간대별 출발':P.k==='W'?'날짜별':'주별'}</h2><table class="srt"><thead><tr><th>${P.k==='D'?'시간':P.k==='W'?'날짜':'기간'}</th><th>출발</th><th>${R.lfLab}</th><th></th><th>정시</th><th>결항</th></tr></thead><tbody>${rows.join('')}</tbody></table></section>
     <section><h2>지연 원인(${otpMin()}분 이상 ${n15}편)</h2>${CA.length?CA.map(c=>`<div class="srrc${c.resp?' own':''}"><span class="lbl">${c.g==='?'?'코드 미입력':esc(DLYG[c.g][0])}</span>${bar(c.min/cmx*100,c.resp?'':'g')}<span class="n">${c.n}편 · ${c.min}분</span></div>`).join('')+`<div class="srlg"><span><i></i>지점 책임(평가 대상)</span><span><i class="g"></i>그 밖의 원인</span></div>`:`<p class="srnone">${S.known?otpMin()+'분 이상 지연한 출발 편이 없습니다.':'실제 출발 시각 자료가 없습니다.'}</p>`}
     ${gl.length?`<p class="srnote">지점 책임 ${C.th}분 초과 ${S.lateG}편: ${gl.map(x=>`${dstr(x.d).slice(5)} ${esc(x.l.fn)} +${x.dl}분(코드 ${esc(x.dc.map(q=>q[0]+(q[1]?' '+q[1]+'분':'')).join(', '))})`).join(' · ')}${S.lateG>gl.length?' 등':''}</p>`:''}</section></div>`;
-  h+=`<h2>비정상 · 특이 사항</h2>${S.irr.length?`<ul class="srev">${S.irr.slice(0,opt.print?40:12).map(x=>`<li><span class="dt">${x.d.slice(5)}</span><span><span class="srtg">${esc(x.ty.replace(/\(.*/,''))}</span>${x.fn?esc(x.fn.split(' ')[0])+' ':''}${esc(x.ct||'')}${x.act?' — '+esc(x.act):''}${x.stt!=='완료'?' '+stt('warn','처리 중'):''}</span></li>`).join('')}</ul>${S.irr.length>12&&!opt.print?`<p class="srnote">그 밖에 ${S.irr.length-12}건 — 인쇄 · 복사에는 모두 포함됩니다.</p>`:''}`:'<p class="srnone">기록된 비정상 보고가 없습니다.</p>'}`;
+  h+=`<h2>비정상 · 특이 사항</h2>${S.irr.length?`<ul class="srev">${S.irr.slice(0,opt.print?S.irr.length:12).map(x=>`<li><span class="dt">${x.d.slice(5)}</span><span><span class="srtg">${esc(srpTy(x.ty))}</span> ${x.fn?esc(x.fn.split(' ')[0])+' ':''}${srpRaw(srpIncident(x,x.ct))}${x.act?' — '+srpRaw(srpIncident(x,x.act)):''}${x.stt!=='완료'?' '+stt('warn','처리 중'):''}</span></li>`).join('')}</ul>${S.irr.length>12&&!opt.print?`<p class="srnote">${tL(`그 밖에 ${S.irr.length-12}건 — 인쇄 · 복사에는 모두 포함됩니다.`,`${S.irr.length-12} more. Print and copy include all incidents.`)}</p>`:''}`:'<p class="srnone">기록된 비정상 보고가 없습니다.</p>'}`;
   if(P.k==='D'){const LT=S.late.slice().sort((x,y)=>x.l.dep-y.l.dep),its2=dsrItems().filter(x=>S.dsr.I[x.id]&&(S.dsr.I[x.id][0]||S.dsr.I[x.id][1]));
     const sumP=key=>{const a=S.rows.map(x=>x.p[key]).filter(v=>v!=null);return a.length?num(a.reduce((s,v)=>s+v,0))+tL('명',' pax'):'–';};
     const ltLab=tL(`지연 편(정시 기준 이상 또는 지점 책임 초과 ${LT.length}편)`,`Delays (OTP or station threshold): ${LT.length}`);
     h+=`<h2>${ltLab}</h2>${LT.length?`<table class="srt srlate"><thead><tr><th>편명</th><th>구간</th><th>계획</th><th>지연(분)</th><th>지연 코드</th><th>지점 책임</th></tr></thead><tbody>${LT.map(x=>`<tr${opt.print?'':` data-srday="${dstr(x.d)}" data-srid="${esc(x.l.id)}"`}><td>${esc(x.l.fn)}</td><td>${x.l.from}–${x.l.to}</td><td>${trClock(st,x.l.dep)}</td><td>+${x.dl}</td><td class="l">${x.dc&&x.dc.length?esc(trDcTxt(x.dc)):'<b class="dn">미입력</b>'}</td><td>${x.lateG?stt('err','초과'):'–'}</td></tr>`).join('')}</tbody></table>`:`<p class="srnone">${S.known?otpMin()+'분 이상 지연한 출발 편이 없습니다.':'실제 출발 시각 자료가 없습니다.'}</p>`}`;
     h+=`<div class="sr2"><section><h2>승객 · 수하물</h2><table class="srt"><tbody><tr><td class="l">예약</td><td>${sumP('b')}</td></tr><tr><td class="l">탑승${S.nF<S.dep?` (입력 ${S.nF}/${S.dep}편)`:''}</td><td>${sumP('f')}</td></tr><tr><td class="l">유아</td><td>${sumP('fi')}</td></tr><tr><td class="l">노쇼</td><td>${sumP('ns')}${S.nsr==null?'':' ('+trPct(S.nsr)+'%)'}</td></tr><tr><td class="l">수하물 사고</td><td>${S.bag}건</td></tr><tr><td class="l">셀프 체크인</td><td>${S.self!=null?trPct(S.self,0)+'%':'–'}</td></tr></tbody></table></section>
-      <section><h2>공항 판매(DSR) 항목별</h2>${its2.length?`<table class="srt"><thead><tr><th>항목</th><th>건수</th><th>금액</th></tr></thead><tbody>${its2.map(x=>`<tr><td class="l">${esc(x.nm)}</td><td>${num(S.dsr.I[x.id][0]||0)}</td><td>${trMon(S.dsr.I[x.id][1]||0,cu)}</td></tr>`).join('')}<tr class="tot"><td class="l">합계</td><td></td><td>${trMon(S.dsr.tot,cu)}</td></tr></tbody></table>`:'<p class="srnone">기록 없음</p>'}</section></div>`;}
+      <section><h2>공항 판매(DSR) 항목별</h2>${its2.length?`<table class="srt"><thead><tr><th>항목</th><th>건수</th><th>금액</th></tr></thead><tbody>${its2.map(x=>`<tr><td class="l">${srpRaw(srpEnName(x.nm,its))}</td><td>${num(S.dsr.I[x.id][0]||0)}</td><td>${trMon(S.dsr.I[x.id][1]||0,cu)}</td></tr>`).join('')}<tr class="tot"><td class="l">합계</td><td></td><td>${trMon(S.dsr.tot,cu)}</td></tr></tbody></table>`:'<p class="srnone">기록 없음</p>'}</section></div>`;}
   const dd=x=>x.dd<0?`<b class="srdd r">${-x.dd}일 지남</b>`:x.dd===0?'<b class="srdd r">오늘</b>':`<b class="srdd${x.dd<=10?' a':''}">D-${x.dd}</b>`;
-  h+=`<div class="sr2"><section><h2>기한(지난 것 · 30일 안)</h2>${R.dl.length?`<ul class="srev sdl">${R.dl.map(x=>`<li>${dd(x)}<span>${x.k==='ql'?'<b>'+esc(x.t)+'</b>':esc(x.t)} · ${x.date.slice(5)}${x.sub?' — '+x.sub:''}</span></li>`).join('')}</ul>`:'<p class="srnone">기한이 지났거나 30일 안에 오는 정기 업무 · 자격 만료가 없습니다.</p>'}</section>
-    <section><h2>${P.nx} 전망</h2><div class="srks two">${k('예약률(현재)',trPct(R.NX.lf,0),'%',`출발 ${R.NX.n}편 기준`)}${k('단체',R.NX.g,'건',R.NX.g?`좌석 ${num(R.NX.gs)}석`:'잡힌 단체 없음')}</div></section></div>`;
-  const li=a=>a.length?'<ul>'+a.slice(0,8).map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':'<p class="srnone">없음</p>';
-  const ta=(id,v,ph)=>opt.print?(v?`<div class="srtxt">${esc(v).replace(/\n/g,'<br>')}</div>`:'<p class="srnone">없음</p>'):`<textarea id="${id}" rows="3" placeholder="${ph}" ${canEdit(st,st)?'':'disabled'}>${esc(v||'')}</textarea>`;
-  h+=`<h2>업무</h2><div class="sr3"><div class="srbox"><h3>${P.k==='D'?'오늘 완료':'이 기간 완료'}</h3>${li(R.done)}</div><div class="srbox"><h3>${P.nx} 예정</h3>${li(R.todo)}</div><div class="srbox"><h3>본사 요청 · 메모</h3>${ta('srpReq',R.rec.req,'예: 휠체어 사전 신청 확인 절차 공유 요청')}</div></div>`;
+  h+=`<div class="sr2"><section><h2>기한(지난 것 · 30일 안)</h2>${R.dl.length?`<ul class="srev sdl">${R.dl.map(x=>`<li>${dd(x)}<span>${x.k==='ql'?'<b data-noi18n>'+esc(x.t)+'</b>':srpRaw(x.t)} · ${x.date.slice(5)}${x.sub?' — '+esc(x.sub):''}</span></li>`).join('')}</ul>`:'<p class="srnone">기한이 지났거나 30일 안에 오는 정기 업무 · 자격 만료가 없습니다.</p>'}</section>
+    <section><h2>${P.k==='D'?tL('내일 전망','Outlook for tomorrow'):P.nx+' 전망'}</h2><div class="srks two">${k('예약률(현재)',trPct(R.NX.lf,0),'%',`출발 ${R.NX.n}편 기준`)}${k('단체',R.NX.g,tL('건',''),R.NX.g?`좌석 ${num(R.NX.gs)}석`:'잡힌 단체 없음')}</div></section></div>`;
+  const li=a=>a.length?'<ul>'+a.slice(0,8).map(x=>`<li data-noi18n>${esc(x)}</li>`).join('')+'</ul>':'<p class="srnone">없음</p>';
+  const ta=(id,v,ph)=>opt.print?(v?`<div class="srtxt" data-noi18n>${esc(v).replace(/\n/g,'<br>')}</div>`:'<p class="srnone">없음</p>'):`<textarea id="${id}" rows="3" placeholder="${ph}" ${canEdit(st,st)?'':'disabled'}>${esc(v||'')}</textarea>`;
+  h+=`<h2>업무</h2><div class="sr3"><div class="srbox"><h3>${P.k==='D'?'오늘 완료':'이 기간 완료'}</h3>${li(R.done)}</div><div class="srbox"><h3>${P.k==='D'?tL('내일 예정','Planned for tomorrow'):P.nx+' 예정'}</h3>${li(R.todo)}</div><div class="srbox"><h3>본사 요청 · 메모</h3>${ta('srpReq',R.rec.req,'예: 휠체어 사전 신청 확인 절차 공유 요청')}</div></div>`;
   // 편별 실적(Payload)
-  const pr=S.rows.map(x=>`<tr${opt.print?'':` data-srday="${dstr(x.d)}" data-srid="${esc(x.l.id)}"`}><td class="l">${trDay(x.d)}</td><td>${esc(x.l.fn)}</td><td>${x.l.from}–${x.l.to}</td><td>${trClock(st,x.l.dep)}</td><td>${x.atd!=null?trClock(st,x.atd):'–'}</td><td>${x.dl==null?'–':x.dl>0?'+'+x.dl:x.dl}</td><td class="l">${x.dc.length?esc(x.dc.map(q=>q[0]+(q[1]?'/'+q[1]:'')).join(' ')):(x.need?'미입력':'')}</td><td>${x.seats}</td><td>${x.p.b!=null?x.p.b:'–'}</td><td>${x.p.f!=null?x.p.f:'–'}</td><td>${x.p.fi!=null?x.p.fi:'–'}</td><td>${x.p.f!=null?(x.p.f/x.seats*100).toFixed(0)+'%':x.p.b!=null?(x.p.b/x.seats*100).toFixed(0)+'%':'–'}</td><td>${x.p.ns!=null?x.p.ns:'–'}</td><td>${x.sc!=null?x.sc:'–'}</td></tr>`).join('');
+  const pr=S.rows.map(x=>`<tr${opt.print?'':` data-srday="${dstr(x.d)}" data-srid="${esc(x.l.id)}"`}><td class="l">${trDay(x.d)}</td><td data-noi18n>${esc(x.l.fn)}</td><td>${x.l.from}–${x.l.to}</td><td>${trClock(st,x.l.dep)}</td><td>${x.atd!=null?trClock(st,x.atd):'–'}</td><td>${x.dl==null?'–':x.dl>0?'+'+x.dl:x.dl}</td><td class="l">${x.dc.length?esc(x.dc.map(q=>q[0]+(q[1]?'/'+q[1]:'')).join(' ')):(x.need?'미입력':'')}</td><td>${x.seats}</td><td>${x.p.b!=null?x.p.b:'–'}</td><td>${x.p.f!=null?x.p.f:'–'}</td><td>${x.p.fi!=null?x.p.fi:'–'}</td><td>${x.p.f!=null?(x.p.f/x.seats*100).toFixed(0)+'%':x.p.b!=null?(x.p.b/x.seats*100).toFixed(0)+'%':'–'}</td><td>${x.p.ns!=null?x.p.ns:'–'}</td><td>${x.sc!=null?x.sc:'–'}</td></tr>`).join('');
   h+=`<details class="srdet"${opt.open||P.k==='D'?' open':''}><summary>편별 실적 표(출발 ${S.rows.length}편)</summary><div class="srscr"><table class="srt pay"><thead><tr><th>날짜</th><th>편명</th><th>구간</th><th>계획</th><th>실제</th><th>지연(분)</th><th>지연 코드/분</th><th>좌석</th><th>예약</th><th>탑승</th><th>유아</th><th>${R.lfLab}</th><th>노쇼</th><th>셀프</th></tr></thead><tbody>${pr}</tbody></table></div></details>`;
-  if(P.k==='D')h+=`<div class="srsign"><div><span>${tL('작성','Prepared by')}</span><b>${u().me?esc(u().me):''}</b></div><div><span>${tL('검토','Reviewed')}</span><b></b></div><div><span>${tL('승인','Approved')}</span><b></b></div></div>`;
-  h+=`<footer class="srf"><span>${tL(`정시 = 출발 지연 ${otpMin()}분 미만 · 지상 원인 = 지연 코드 ${esc(C.codes)}의 분 합계가 ${C.th}분 이하 · ${S.nF?(S.nF<S.nP?'탑승률 = 탑승(미입력 시 예약)':'탑승률 = 탑승'):'예약률 = 예약'} ÷ 공급석 · 수하물 사고 = 건수 ÷ 출발 ${S.brd?'탑승':'예약'} 인원 × 1,000${smp.length?' · 예시값은 실제 기록을 입력하면 사라집니다':''}`,`On time = departure delay under ${otpMin()} min · ground-caused = delay codes ${esc(C.codes)} totalling ${C.th} min or less · ${S.nF?(S.nF<S.nP?'load factor = boarded (booked if missing)':'load factor = boarded'):'booking rate = bookings'} ÷ seats · baggage incidents = count ÷ departing ${S.brd?'boarded':'booked'} passengers × 1,000${smp.length?' · sample values disappear once real records are entered':''}`)}</span><span>© ac-note.com</span></footer>`;return h;}
-function srpText(R){const S=R.S,S0=R.S0,P=R.P,C=R.C,st=R.st,cu=S.dsr.cur,L=[],dv=(v,v0,u)=>v==null||v0==null?'':` (${P.pv} 대비 ${trSgn(v-v0)}${u})`;
+  if(P.k==='D')h+=`<div class="srsign"><div><span>${tL('작성','Prepared by')}</span><b data-noi18n>${u().me?esc(u().me):''}</b></div><div><span>${tL('검토','Reviewed')}</span><b></b></div><div><span>${tL('승인','Approved')}</span><b></b></div></div>`;
+  h+=`<footer class="srf"><span>${tL(`정시 = 출발 지연 ${otpMin()}분 미만 · 지상 원인 = 지연 코드 ${esc(C.codes)}의 분 합계가 ${C.th}분 이하 · ${S.nF?(S.nF<S.nP?'탑승률 = 탑승(미입력 시 예약)':'탑승률 = 탑승'):'예약률 = 예약'} ÷ 공급석 · 수하물 사고 = 건수 ÷ 출발 ${S.brd?'탑승':'예약'} 인원 × 1,000${smp.length?' · 예시값은 실제 기록을 입력하면 사라집니다':''}`,`On time = departure delay under ${otpMin()} min · ground-caused = delay codes ${esc(C.codes)} totalling ${C.th} min or less · ${S.nF?(S.nF<S.nP?'load factor = boarded (booked if missing)':'load factor = boarded'):'booking rate = bookings'} ÷ seats · baggage incidents = count ÷ departing ${S.brd?'boarded':'booked'} passengers × 1,000${smp.length?' · sample values disappear once real records are entered':''}`)}</span><span>© ac-note.com</span></footer>`;return P.k==='D'&&SDL.lang==='en'?srpDailyEn(h):h;}
+function srpText(R){if(SDL.lang==='en'&&R.P.k==='D')return srpEnText(R);const S=R.S,S0=R.S0,P=R.P,C=R.C,st=R.st,cu=S.dsr.cur,L=[],dv=(v,v0,u)=>v==null||v0==null?'':` (${P.pv} 대비 ${trSgn(v-v0)}${u})`;
   L.push(`[${P.nm} 지점 보고] ${st} ${DB.stn[st]?DB.stn[st].n:''} · ${P.lab}(${P.sub})`);L.push(srpLead(R).replace(/<[^>]+>/g,''));L.push('');
   L.push('■ 핵심 지표');L.push(`- 운항: ${S.dep+S.arr}편(출발 ${S.dep} · 도착 ${S.arr} · 결항 ${S.cnl})`);
   L.push(`- ${R.lfLab}: ${trPct(S.lf)}%${dv(S.lf,S0.lf,'p')} · ${srpPassengers(S,false)}`);
@@ -11146,11 +11200,12 @@ function srpText(R){const S=R.S,S0=R.S0,P=R.P,C=R.C,st=R.st,cu=S.dsr.cur,L=[],dv
   L.push('');L.push('■ 업무');L.push('- 완료: '+(R.done.join(', ')||'없음'));L.push(`- ${P.nx} 예정: `+(R.todo.join(', ')||'없음'));if(R.rec.req)L.push('- 본사 요청 · 메모: '+R.rec.req.replace(/\n/g,' / '));
   const smp=trSmpL(S),smp0=trSmpL(S0).filter(x=>!smp.includes(x));if(smp.length||smp0.length)L.push('');if(smp.length)L.push('※ 예시값 포함: '+smp.join(' · '));if(smp0.length)L.push(`※ 비교 기준(${P.pv})에 예시값 포함: ${smp0.join(' · ')} — 증감은 참고용`);return L.join('\n');}
 function srpCsv(R){const S=R.S,st=R.st,q=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;},rows=[['날짜','편명','출발','도착','계획 출발','실제 출발','지연(분)','지연 코드','좌석','예약','탑승','소아','유아',R.lfLab+'(%)','노쇼','고쇼','셀프 체크인']];
+  if(SDL.lang==='en'&&R.P.k==='D')rows[0]=['Date','Flight','From','To','STD','ATD','Delay (min)','Delay code','Seats','Booked','Boarded','Children','Infants',(i18nT(R.lfLab)||'Load factor')+' (%)','No-shows','Go-shows','Self check-in'];
   for(const x of S.rows){const p=x.p,lf=p.f!=null?p.f/x.seats*100:p.b!=null?p.b/x.seats*100:null;rows.push([dstr(x.d),x.l.fn,x.l.from,x.l.to,trClock(st,x.l.dep),x.atd!=null?trClock(st,x.atd):'',x.dl==null?'':x.dl,x.dc.map(c=>c[0]+(c[1]?'/'+c[1]:'')).join(' '),x.seats,p.b,p.f,p.fc,p.fi,lf==null?'':lf.toFixed(1),p.ns,p.gs,x.sc]);}
   return rows.map(r=>r.map(q).join(',')).join('\r\n');}
 function trCss(pre){let s='';for(const sh of document.styleSheets){let rs;try{rs=sh.cssRules;}catch(e){continue;}for(const r of rs){const t=r.selectorText||'';if(t===':root'||(t.indexOf(pre)>=0&&t.indexOf('data-fz')<0))s+=r.cssText;}}return s;}
 function trPrint(title,body,land){const w=window.open('','_blank');if(!w){noticeMsg('팝업이 막혀 인쇄 창을 열지 못했습니다.',1);return;}
-  w.document.write(`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>${esc(title)}</title><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet"><style>${trCss('.sr')}@page{size:A4 ${land?'landscape':'portrait'};margin:12mm}body{margin:0;background:#fff;font:13px/1.55 "IBM Plex Sans KR","Malgun Gothic",sans-serif;color:#17212d;word-break:keep-all;-webkit-print-color-adjust:exact;print-color-adjust:exact}.srp{box-shadow:none;border:0;max-width:none;padding:0;margin:0}.srdet>summary{list-style:none;font-weight:700;margin-top:14px}.srscr{overflow:visible}.srk,.srbox,.srev li,.srt tr,.sr3,.srks{break-inside:avoid}.srp h2{break-after:avoid}</style></head><body>${body}</body></html>`);w.document.close();w.focus();setTimeout(()=>{try{w.print();}catch(e){}},500);}
+  w.document.write(`<!DOCTYPE html><html lang="${tL('ko','en')}"><head><meta charset="utf-8"><title>${esc(title)}</title><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet"><style>${trCss('.sr')}@page{size:A4 ${land?'landscape':'portrait'};margin:12mm}body{margin:0;background:#fff;font:13px/1.55 "IBM Plex Sans KR","Malgun Gothic",sans-serif;color:#17212d;word-break:keep-all;-webkit-print-color-adjust:exact;print-color-adjust:exact}.srp{box-shadow:none;border:0;max-width:none;padding:0;margin:0}.srdet>summary{list-style:none;font-weight:700;margin-top:14px}.srscr{overflow:visible}.srk,.srbox,.srev li,.srt tr,.sr3,.srks{break-inside:avoid}.srp h2{break-after:avoid}</style></head><body>${body}</body></html>`);w.document.close();w.focus();setTimeout(()=>{try{w.print();}catch(e){}},500);}
 /* 지점 현황의 그 날짜로(바차트 기간 밖이면 기간을 옮김) */
 function stnGoDay(st,day,dc){const n=dnum(day),a=dnum(u().start);if(n<=a||n>=a+u().days-1){u().start=dstr(n-1);if(u().days<3)u().days=3;$('dDate').value=u().start;$('dDays').value=u().days;dirty();refresh();}
   go('stn');if(DB.stn[st])$('stSel').value=st;ST.dc=null;ST.px=null;renderStn();if([...$('stDay').options].some(o=>o.value===day)){$('stDay').value=day;if(dc){u().stv='list';ST.dc=dc;}renderStn();if(dc){const b=document.querySelector(`[data-stdc="${dc}"]`);if(b)b.scrollIntoView({block:'center'});}}}
@@ -11165,9 +11220,9 @@ function srpShift(k){const P=trPeriod(SRP.k,SRP.d);SRP.d=dstr(k<0?P.pa:P.na);srp
 function srpWire(){$('srpStn').addEventListener('change',e=>{SRP.st=e.target.value;srpRender();});
   $('srpK').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const was=SRP.k;SRP.k=b.dataset.v;if(was!==SRP.k){const t=dnum(today());SRP.d=SRP.k==='D'?today():SRP.k==='W'?dstr(t-7):dstr(dnum(today().slice(0,8)+'01')-1);}srpRender();});
   $('srpD').addEventListener('change',e=>{if(e.target.value){SRP.d=e.target.value;srpRender();}});$('srpPv').onclick=()=>srpShift(-1);$('srpNx').onclick=()=>srpShift(1);
-  $('srpPrint').onclick=()=>{const R=SRP.R;if(!R)return;const op=$('srpDoc').querySelector('.srdet');trPrint(`${R.P.nm} 지점 보고 ${R.st} ${R.P.lab}`,`<main class="srp">${srpHtml(R,{print:1,open:op&&op.open})}</main>`);};
+  $('srpPrint').onclick=()=>{const R=SRP.R;if(!R)return;const op=$('srpDoc').querySelector('.srdet');trPrint(`${SDL.lang==='en'&&R.P.k==='D'?'Daily station report':R.P.nm+' 지점 보고'} ${R.st} ${R.P.lab}`,`<main class="srp">${srpHtml(R,{print:1,open:op&&op.open})}</main>`);};
   $('srpCopy').onclick=async()=>{if(!SRP.R)return;const ok=await clip(srpText(SRP.R));noticeMsg(ok===false?'이 화면에서는 복사할 수 없습니다.':'보고문을 복사했습니다. 메일 · 메신저에 붙여 넣으세요.',ok===false?1:0);};
-  $('srpCsv').onclick=()=>{const R=SRP.R;if(!R)return;try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+srpCsv(R)],{type:'text/csv;charset=utf-8'}));a.download=`지점보고_${R.st}_${dstr(R.P.a)}_${R.P.k==='D'?'일일':R.P.k==='W'?'주간':'월간'}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}catch(e){}};
+  $('srpCsv').onclick=()=>{const R=SRP.R;if(!R)return;try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+srpCsv(R)],{type:'text/csv;charset=utf-8'}));a.download=SDL.lang==='en'&&R.P.k==='D'?`StationReport_${R.st}_${dstr(R.P.a)}_Daily.csv`:`지점보고_${R.st}_${dstr(R.P.a)}_${R.P.k==='D'?'일일':R.P.k==='W'?'주간':'월간'}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}catch(e){}};
   $('srpDoc').addEventListener('click',e=>{const r=e.target.closest('[data-srday]');if(r&&SRP.R)stnGoDay(SRP.R.st,r.dataset.srday,r.dataset.srid||null);});
   $('srpDoc').addEventListener('change',e=>{if(e.target.id==='srpReq'&&SRP.R){stPut('srp',srpRecK(SRP.R),{req:e.target.value.trim()});SRP.R.rec.req=e.target.value.trim();noticeMsg('메모를 저장했습니다.');}});}
 
@@ -13319,7 +13374,7 @@ function msgMePop(anchor){const back=GS.local&&GS.cfg&&GS.cfg.on;
 function gBackSrv(){GS.local=0;GS.mkBack=1;GS.mkAuto=0;GS.msg='';msgDlgX();MSG.c='';msgRender();msgBadge();gCfgInfo();noticeMsg('Garrula 로그인 화면으로 돌아왔습니다.');}
 /* 설정 → 공통 → Garrula: 지금 상태 */
 function gCfgInfo(){const e=$('cfGInfo');if(!e)return;const srv=GS.cfg&&GS.cfg.on;
-  e.textContent=GS.on&&GS.me?`서버 연결됨 · ${GS.me.nm}(${GS.me.lid||''}) 로그인`:srv&&GS.local?'이 기기 시연판으로 보는 중(서버 있음 · 로그인 전)':srv?(GS.cfg.setup?'서버 연결됨 · 아직 관리자가 없습니다(첫 관리자를 만들어 주세요)':'서버 연결됨 · 로그인 전'):'서버 없음 — 이 기기 시연판(PC 파일판 · 서버가 꺼진 사이트)';
+  e.textContent=GS.on&&GS.me?tL(`서버 연결됨 · ${GS.me.nm}(${GS.me.lid||''}) 로그인`,`Connected · Signed in as ${GS.me.nm} (${GS.me.lid||''})`):srv&&GS.local?'이 기기 시연판으로 보는 중(서버 있음 · 로그인 전)':srv?(GS.cfg.setup?'서버 연결됨 · 아직 관리자가 없습니다(첫 관리자를 만들어 주세요)':'서버 연결됨 · 로그인 전'):'서버 없음 — 이 기기 시연판(PC 파일판 · 서버가 꺼진 사이트)';
   const b=$('cfGBack');if(b)b.hidden=!(srv&&GS.local);const s=$('cfMsgSeed');if(s)s.hidden=!!(GS.on||srv&&!GS.local);}
 /* ── 꾸미기: 테마 · 내 색 · 배경 사진 · 글꼴 · 글자 크기 — 서버로 보내지 않고 이 기기 브라우저에만 저장 ── */
 const GLK={base:['기본'],sky:['하늘','#eef6fc','#e1eef8','#2f7fb8','#1f2d3a','#d7e9f7'],mint:['민트','#eefaf5','#ddf3ea','#1f9a73','#1d3a30','#d2efe2'],peach:['복숭아','#fff5ef','#ffe7da','#d9653f','#4a2a1e','#ffdcca'],
@@ -13397,7 +13452,7 @@ function apvFeedHtml(){const n=apvTodo(),L=AP.docs,me=GS.me||{};
   const tabs=`<div class="aptabs" role="tablist">${APBOX.map(([k,t])=>`<button role="tab" data-act="apvbox" data-v="${k}" aria-selected="${AP.box===k}">${t}${k==='todo'&&n?` <b>${n}</b>`:''}</button>`).join('')}</div>${$('pWk')&&canPage('wk')?'<div class="apgo"><button class="btn sm" data-act="gowk">결재 화면에서 보기</button></div>':''}`;
   const empty={todo:'지금 처리할 결재가 없습니다.',mine:'상신한 문서가 없습니다. 「＋ 기안」을 눌러 기안해 주십시오.',done:'처리한 문서가 없습니다.',ref:'참조로 받은 문서가 없습니다.'}[AP.box];
   const rows=!L?'<p class="mgempty">불러오는 중…</p>':AP.err?`<p class="mgempty">${esc(AP.err)}</p>`:!L.length?`<p class="mgempty">${empty}</p>`:
-    `<div class="aplist">${L.map(d=>`<button class="aprow" data-act="apvq" data-doc="${esc(d.id)}"><span class="apr1">${apvChip(d.st)}<b>${esc(d.ttl)}</b></span><span class="apr2">${esc(d.fnm)} · ${esc(d.no)} · ${d.by===me.id?'내가 올림':'기안 '+esc(apvNm(d.by))+(d.dept?' · '+esc(d.dept):'')}${d.st==='run'&&d.n?` · ${Math.min(d.cur,d.n)}/${d.n}단계`:''}</span><time>${apvDt(d.t).slice(5)}</time></button>`).join('')}</div>`;
+    `<div class="aplist">${L.map(d=>`<button class="aprow" data-act="apvq" data-doc="${esc(d.id)}"><span class="apr1">${apvChip(d.st)}<b>${esc(d.ttl)}</b></span><span class="apr2" data-noi18n>${esc(d.fnm)} · ${esc(d.no)} · ${d.by===me.id?tL('내가 올림','Submitted by me'):tL('기안 ','Submitted by ')+esc(apvNm(d.by))+(d.dept?' · '+esc(d.dept):'')}${d.st==='run'&&d.n?` · ${Math.min(d.cur,d.n)}/${d.n}${tL('단계',' steps')}`:''}</span><time>${apvDt(d.t).slice(5)}</time></button>`).join('')}</div>`;
   return tabs+rows;}
 /* 채널에 온 결재 카드 */
 function apvCardHtml(cd){const st=cd.st,lb={todo:'처리 대기',ok:'처리함',rej:'처리함',skip:'다른 사람이 처리',wd:'회수됨',done:'승인 완료',info:'참조'}[st]||'';
@@ -13507,9 +13562,9 @@ function apvFormDlg(f){const s=f?JSON.parse(JSON.stringify(f.spec||{})):{fields:
 const WK={d:null,busy:0,seq:0,err:''};
 const wkDay=['일','월','화','수','목','금','토'];
 const wkT=t=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return `${z(d.getMonth()+1)}/${z(d.getDate())}(${wkDay[d.getDay()]}) ${z(d.getHours())}:${z(d.getMinutes())}`;};
-const wkAgo=t=>{const m=Math.max(0,Math.round((Date.now()-t)/60000));return m<1?'방금 전':m<60?m+'분 전':m<1440?Math.round(m/60)+'시간 전':Math.round(m/1440)+'일 전';};
+const wkAgo=t=>{const m=Math.max(0,Math.round((Date.now()-t)/60000));if(SDL.lang==='en')return m<1?'Just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago';return m<1?'방금 전':m<60?m+'분 전':m<1440?Math.round(m/60)+'시간 전':Math.round(m/1440)+'일 전';};
 const wkSpan=(s,e)=>{const a=wkT(s),b=wkT(e),i=a.indexOf(' ');return a.slice(0,i)===b.slice(0,i)?`${a} ~ ${b.slice(i+1)}`:`${a} ~ ${b}`;};
-const wkWho=id=>{const p=apvU(id);return p?esc(p.nm)+(p.ttl?' '+esc(p.ttl):''):'(알 수 없는 사용자)';},wkDept=id=>{const p=apvU(id);return p&&p.dept?' · '+esc(p.dept):'';};
+const wkWho=id=>{const p=apvU(id);return p?esc(p.nm)+(p.ttl?' '+esc(SDL.lang==='en'?({'파트장':'Section lead','사원':'Staff','과장':'Manager'}[p.ttl]||p.ttl):p.ttl):''):'(알 수 없는 사용자)';},wkDept=id=>{const p=apvU(id);return p&&p.dept?' · '+esc(p.dept):'';};
 function wkBadge(n){const b=$('wkN');if(!b)return;b.hidden=!n;b.textContent=n>99?'99+':String(n||'');}
 async function wkPoll(){if(!GS.on||document.visibilityState!=='visible')return;const r=await gApi('GET','gw/todo');if(r.ok)wkBadge(r.n);}
 setInterval(wkPoll,60000);setTimeout(wkPoll,5000);
@@ -13531,12 +13586,12 @@ function wkRich(body){const B=body&&Array.isArray(body.b)?body.b:[];return B.map
 const wkRow=(tag,title,meta,btns,key)=>`<div class="wkrow"${key?` data-k="${esc(key)}"`:''}><div class="wkm"><b>${tag?`<span class="wktag">${esc(tag)}</span>`:''}${title}</b><small>${meta}</small></div><div class="wka">${btns}</div></div>`;
 const wkBtn=(act,id,label,pri,extra)=>`<button class="btn${pri?' pri':''}" data-act="${act}" data-id="${esc(id)}"${extra||''}>${label}</button>`;
 function wkItems(d){const now=Date.now(),H=3600e3,docT=x=>`${esc(x.fnm)} — ${esc(x.ttl)}`,L=[];
-  for(const x of d.apv)L.push({sec:'apv',urg:now-x.u>24*H?'24시간 경과':'',key:'apv:'+x.id,html:(u)=>wkRow(u,docT(x),`기안 ${wkWho(x.by)}${wkDept(x.by)} · ${esc(x.no)} · ${wkAgo(x.u)}`,wkBtn('open',x.id,'결재',1))});
+  for(const x of d.apv)L.push({sec:'apv',urg:now-x.u>24*H?'24시간 경과':'',key:'apv:'+x.id,html:(u)=>wkRow(u,docT(x),`${tL("기안","Submitted by")} ${wkWho(x.by)}${wkDept(x.by)} · ${esc(x.no)} · ${wkAgo(x.u)}`,wkBtn('open',x.id,'결재',1))});
   for(const x of d.recv)L.push({sec:'recv',urg:x.rst==='new'&&now-x.at>24*H?'접수 대기':'',key:'recv:'+x.rid,html:(u)=>wkRow(u,docT(x),x.rst==='new'?`${esc(x.rdept)} 수신 · 기안 ${wkWho(x.by)}${wkDept(x.by)} · ${wkAgo(x.at)}`:`본인 담당 · ${esc(x.rdept)} · ${esc(x.no)}`,
     x.rst==='new'?wkBtn('open',x.id,'열람')+wkBtn('rAcc',x.rid,'접수',1)+wkBtn('rBack',x.rid,'반송'):wkBtn('open',x.id,'열람')+wkBtn('rDone',x.rid,'처리 완료',1))});
   for(const x of d.post)L.push({sec:'post',key:'post:'+x.id,html:(u)=>wkRow(u,docT(x),`${wkWho(x.by2)}님 대결 처리 · ${wkAgo(x.at)}`,wkBtn('open',x.id,'열람')+wkBtn('postOk',x.id,'후결 확인',1))});
-  for(const x of d.circ)L.push({sec:'circ',key:'circ:'+x.id,html:(u)=>wkRow(u,docT(x),`회람 ${wkWho(x.from)}${wkDept(x.from)} · ${wkAgo(x.at)}`,wkBtn('circ',x.id,'열람',1))});
-  for(const x of d.doc)L.push({sec:'doc',key:'doc:'+x.id,html:(u)=>wkRow(u,`${esc(x.space)} — ${esc(x.ttl)}`,`${x.rev}판 · ${x.rev>1?'개정':'제정'} ${wkAgo(x.at)}`,wkBtn('doc',x.id,'열람 확인',1))});
+  for(const x of d.circ)L.push({sec:'circ',key:'circ:'+x.id,html:(u)=>wkRow(u,docT(x),`${tL("회람","Circulated by")} ${wkWho(x.from)}${wkDept(x.from)} · ${wkAgo(x.at)}`,wkBtn('circ',x.id,'열람',1))});
+  for(const x of d.doc)L.push({sec:'doc',key:'doc:'+x.id,html:(u)=>wkRow(u,`${esc(x.space)} — ${esc(x.ttl)}`,tL(`${x.rev}판 · ${x.rev>1?'개정':'제정'} ${wkAgo(x.at)}`,`Rev. ${x.rev} · ${x.rev>1?'Updated':'Issued'} ${wkAgo(x.at)}`),wkBtn('doc',x.id,'열람 확인',1))});
   for(const x of d.ack)L.push({sec:'ack',urg:x.st==='cancel'?'취소':x.s-now<48*H?'시작 임박':'',key:'ack:'+x.id,html:(u)=>wkRow(u,`${x.st==='cancel'?'[취소] ':''}${esc(x.code||'근무')} · ${esc(x.pos)}`,wkSpan(x.s,x.e),wkBtn('ack',x.id,'스케줄 확인',1))});
   for(const x of d.swap)L.push({sec:'swap',urg:x.a&&x.a.s-now<72*H?'시작 임박':'',key:'swap:'+x.id,html:(u)=>wkRow(u,`근무 교환 요청 — ${wkWho(x.from)}`,`${x.a?esc(x.a.code)+' '+wkT(x.a.s):''}${x.b?' ↔ 본인 근무 '+esc(x.b.code)+' '+wkT(x.b.s):' — 근무 인수'}${x.why?' · '+esc(x.why):''}`,wkBtn('swOk',x.id,'수락',1)+wkBtn('swNo',x.id,'거절'))});
   for(const x of d.res||[])L.push({sec:'res',urg:x.s-now<24*H?'시작 임박':'',key:'res:'+x.id,html:(u)=>wkRow(u,`${esc(x.nm)} — ${esc(x.ttl)}`,`${wkWho(x.uid)}${wkDept(x.uid)} · ${wkSpan(x.s,x.e)}`,wkBtn('resOk',x.id,'승인',1)+wkBtn('resNo',x.id,'반려'))});   // 판 15: 내가 승인할 자원 예약
@@ -14100,7 +14155,7 @@ const GWI={search:'<circle cx="7" cy="7" r="4.3"/><path d="M10.3 10.3L13.8 13.8"
 const gwIc=k=>`<svg class="gwic" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GWI[k]||''}</svg>`;
 const gwAvC=['#2563eb','#0d9488','#7c3aed','#c2410c','#0f766e','#b45309','#be185d','#4f46e5'];
 function gwAv(id,sz,nm0){const p=apvU(id)||{},nm=p.nm||nm0||(typeof OG!=='undefined'&&Object.values(OG.pm).flat().find(x=>x.id===id)||{}).nm||(typeof HM!=='undefined'&&(HM.rows||[]).find(x=>x.uid===id)||{}).nm||'?',h=[...String(id||nm)].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);return `<span class="gwav${sz?' '+sz:''}" style="background:${gwAvC[h%gwAvC.length]}" aria-hidden="true">${esc(nm.slice(0,1))}</span>`;}
-const gwNm=id=>{const p=apvU(id);return p?esc(p.nm)+(p.ttl?` <small>${esc(p.ttl)}</small>`:''):'—';};
+const gwNm=id=>{const p=apvU(id);return p?esc(p.nm)+(p.ttl?` <small>${esc(SDL.lang==='en'?({'파트장':'Section lead','사원':'Staff','과장':'Manager'}[p.ttl]||p.ttl):p.ttl)}</small>`:''):'—';};
 const gwDay=t=>{if(!t)return '';const d=new Date(t),n=new Date(),z=x=>String(x).padStart(2,'0');return d.toDateString()===n.toDateString()?`${z(d.getHours())}:${z(d.getMinutes())}`:d.getFullYear()===n.getFullYear()?`${d.getMonth()+1}/${d.getDate()}`:`${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}`;};
 const gwWide=()=>matchMedia('(min-width:1280px)').matches;
 function gwPill(st,x){const L={run:'gw.st.run',done:'gw.st.done',rej:'gw.st.rej',wd:'gw.st.wd',tmp:'gw.st.tmp'};const t=st==='run'&&x&&x.n?tx('gw.step',Math.max(1,x.cur||1),x.n):tx(L[st]||'gw.st.run');return `<span class="gwpill p-${esc(st)}">${esc(t)}</span>`;}
@@ -14612,7 +14667,7 @@ function ctDraw(){const el=$('ctMain');if(!el)return;if(CT.view==='doc')return c
   if(!CT.rows){el.innerHTML=`<div class="gwempty">${tx('gw.load')}</div>`;return;}
   if(CT.err){el.innerHTML=`<div class="gwempty"><p>${esc(CT.err)}</p></div>`;return;}
   el.innerHTML=CT.rows.length?`<p class="msg ctcnt">${tx('ct.n',CT.rows.length)}</p><div class="gwrows">${CT.rows.map(r=>`<div class="gwrow"><button class="gwrb ctrb" data-ct="open" data-id="${esc(r.id)}"><span class="gwrl">${ctPill(r.st)}</span>
-    <span class="gwrm"><small>${esc(r.no||tx('ct.st.draft'))}${r.kind?' · '+esc(ctKindNm(r.kind)):''}</small><b>${esc(r.ttl)}</b><small>${esc(r.party)} · ${esc(ctAmt(r.amt,r.ccy))} · ${esc(ctPer(r))}</small></span>
+    <span class="gwrm"><small>${esc(r.no||tx('ct.st.draft'))}${r.kind?' · '+esc(SDL.lang==='en'&&r.kind==='임대차'?'Lease':ctKindNm(r.kind)):''}</small><b>${esc(r.ttl)}</b><small>${esc(r.party)} · ${esc(ctAmt(r.amt,r.ccy))} · ${esc(ctPer(r))}</small></span>
     <span class="gwrr">${r.my?`<span class="gwtag r-acc">${tx('ct.k.'+r.my)}</span>`:r.st==='run'?`<small>${tx('ct.prog',r.cur,r.n)}</small>`:''}${CT.box==='exp'&&r.ed?`<small class="ctexp">~ ${esc(r.ed)}</small>`:''}</span></button></div>`).join('')}</div>`:`<div class="gwempty"><p>${tx('ct.empty')}</p></div>`;}
 /* ── 상세 ── */
 async function ctDoc(id){CT.view='doc';CT.doc=null;CT.vf=null;ctSide();ctDraw();const r=await gApi('GET','ctr/docs/'+gE(id));if(!r.ok){CT.view='list';noticeMsg(r.err||'계약을 열 수 없습니다.',1);ctLoad();return;}CT.doc=r;ctDraw();}
@@ -14754,7 +14809,7 @@ function acDraw(){const el=$('acMain');if(!el)return;if(AC.view==='mods')return 
       <div class="acrow" id="acBsW"${bl===2?'':' hidden'}><span class="aclb">범위</span><div class="wkchips" id="acBs">${['dept','hq','all'].map(s=>`<button class="wkpick" data-v="${s}" aria-pressed="${bs===s}">${AC_SC[s]}</button>`).join('')}</div></div>
       ${AC.can.grant?`<div class="acrow"><span class="aclb"></span><button class="btn pri" data-ac="base">저장</button>${base?`<small class="msg">최종 지정: ${esc((apvU(base.by)||{}).nm||'')} · ${ctT(base.t)}</small>`:''}</div>`:''}`}</section>
     <section class="accard"><header><b>추가 권한</b><small>${add.length}건 · 같은 직원에게 여러 줄이 해당되면 가장 넓은 권한이 적용됩니다.</small></header>
-      ${add.length?`<table class="actbl acadd"><thead><tr><th>대상</th><th>단계</th><th>범위</th><th>지정</th><th></th></tr></thead><tbody>${add.map(r=>`<tr><td><span class="actag w-${r.wk}">${AC_WK[r.wk]}</span> ${esc(acWho(r))}</td><td data-l="단계"><span class="aclv l${r.lvl}">${AC_LV[r.lvl]}</span></td><td data-l="범위">${esc(acScope(r))}</td><td data-l="지정"><small>${esc((apvU(r.by)||{}).nm||'')}${r.ok?' · 승인 '+esc((apvU(r.ok)||{}).nm||''):''}<br>${ctT(r.t)}</small></td>
+      ${add.length?`<table class="actbl acadd"><thead><tr><th>대상</th><th>단계</th><th>범위</th><th>지정</th><th></th></tr></thead><tbody>${add.map(r=>`<tr><td><span class="actag w-${r.wk}">${AC_WK[r.wk]}</span> ${esc(acWho(r))}</td><td data-l="단계"><span class="aclv l${r.lvl}">${AC_LV[r.lvl]}</span></td><td data-l="범위">${esc(acScope(r))}</td><td data-l="지정"><small data-noi18n>${esc((apvU(r.by)||{}).nm||'')}${r.ok?tL(' · 승인 ',' · Approved by ')+esc((apvU(r.ok)||{}).nm||''):''}<br>${ctT(r.t)}</small></td>
         <td class="acops">${AC.can.grant?`<button class="btn sm" data-ac="edit" data-id="${esc(r.id)}">수정</button><button class="btn sm warn" data-ac="del" data-id="${esc(r.id)}">삭제</button>`:''}</td></tr>`).join('')}</tbody></table>`:`<p class="msg">추가 권한이 없습니다.</p>`}</section></div>
     <aside class="acpv">${acPreview(sys)}</aside></div>`;}
 function acPreview(sys){const P=acPeople(),H=acHqs(),byH={},q=AC.pq.trim().toLowerCase();P.forEach(u=>{const h=u.hq||u.dept||'(미배치)',e=acEff(u,sys);(byH[h]=byH[h]||[0,0,0,0,0])[e.lvl]++;});
@@ -14976,7 +15031,7 @@ function bdSide(){const s=$('bdSide');if(!s)return;const W=(BD.boards||[]).some(
 async function bdLoad(){const k=++BD.seq;BD.view='list';BD.list=null;bdDraw();if(!BD.sel){bdDraw();return;}
   const r=await gApi('GET',`brd/posts?board=${gE(BD.sel)}&p=${BD.p}${BD.q?'&q='+gE(BD.q):''}`);if(k!==BD.seq)return;BD.list=r.ok?r:{rows:[],pins:[],total:0,per:20,err:r.err||''};bdDraw();}
 function bdRow(r,pin){return `<div class="gwrow bdrow${r.read?'':' unread'}${pin?' pin':''}"><button class="gwrb" data-bd="open" data-id="${esc(r.id)}"><span class="gwrl">${r.sched?`<span class="gwpill p-tmp">${tx('bd.sched')}</span>`:r.ended?`<span class="gwpill p-wd">${tx('bd.ended')}</span>`:pin?`<span class="gwpill p-rej">${tx('bd.must')}</span>`:r.imp?`<span class="gwpill p-run">${tx('bd.imp')}</span>`:r.read?'':`<span class="bddot" aria-label="${tx('bd.new1')}"></span>`}</span>
-  <span class="gwrm"><b>${esc(r.ttl)}${r.cmts?` <small class="bdcn">[${r.cmts}]</small>`:''}${r.nf?' <small aria-label="'+tx('bd.files')+'">📎</small>':''}</b><small>${esc(bdNm(r.by))}${bdDept(r.by)?' · '+esc(bdDept(r.by)):''}${pin&&r.pinUntil?' · '+tx('bd.until',esc(r.pinUntil)):''}</small></span>
+  <span class="gwrm"><b>${esc(r.ttl)}${r.cmts?` <small class="bdcn">[${r.cmts}]</small>`:''}${r.nf?' <small aria-label="'+tx('bd.files')+'">📎</small>':''}</b><small data-noi18n>${esc(bdNm(r.by))}${bdDept(r.by)?' · '+esc(bdDept(r.by)):''}${pin&&r.pinUntil?' · '+tx('bd.until',esc(r.pinUntil)):''}</small></span>
   <span class="gwrr"><small>${bdT(r.t)}</small><small>${tx('bd.views')} ${r.views||0}${r.likes?` · ♥ ${r.likes}`:''}</small></span></button></div>`;}
 function bdDraw(){const el=$('bdMain');if(!el)return;if(BD.view==='post')return bdPostDraw();if(BD.view==='edit')return bdEdDraw();if(BD.view==='adm')return bdAdmDraw();
   const b=bdB(BD.sel);$('bdTtl').textContent=b?b.nm:tx('bd.ttl');
@@ -15095,7 +15150,7 @@ function syDraw(){const el=$('syMain');if(!el)return;if(SY.view==='doc')return s
   $('syTtl').textContent={todo:'참여할 설문',all:'전체 설문',mine:'내가 만든 설문'}[SY.box];$('syBar').innerHTML='';
   if(!SY.rows){el.innerHTML=`<div class="gwempty">${tx('gw.load')}</div>`;return;}if(SY.err){el.innerHTML=`<div class="gwempty"><p>${esc(SY.err)}</p></div>`;return;}
   el.innerHTML=SY.rows.length?`<div class="gwrows">${SY.rows.map(r=>`<div class="gwrow"><button class="gwrb" data-sy="open" data-id="${esc(r.id)}"><span class="gwrl">${syPill(r.st)}</span>
-    <span class="gwrm"><b>${esc(r.ttl)}</b><small>${esc((apvU(r.by)||{}).nm||'')} · 대상 ${esc(syAudTxt(r.aud))} · 질문 ${r.nq}개${r.anon?' · 익명':''}</small></span>
+    <span class="gwrm"><b>${esc(r.ttl)}</b><small>${esc((apvU(r.by)||{}).nm||'')} · 대상 ${esc(syAudTxt(r.aud))} · 질문 ${r.nq}개${r.anon?tL(' · 익명',' · Anonymous'):''}</small></span>
     <span class="gwrr"><small>${r.due?'마감 '+esc(r.due):'마감일 없음'}</small><small>${r.done?'<span class="gwtag r-done">응답 완료</span>':r.st==='open'?'<span class="gwtag new">미응답</span>':''} 응답 ${r.n}명</small></span></button></div>`).join('')}</div>`
     :`<div class="gwempty"><p>${SY.box==='todo'?'참여할 설문이 없습니다.':'설문이 없습니다.'}</p></div>`;}
 /* ── 응답 화면 ── */
@@ -15227,7 +15282,7 @@ function ceDraw(){const el=$('ceMain');if(!el)return;const v=CE.view;$('ceBar').
       <div class="ctrow"><label class="rqfld"><span class="rqlb">주소</span><input id="coA" maxlength="120" value="${esc(c.co_addr||'')}"></label><label class="rqfld"><span class="rqlb">대표 전화</span><input id="coT" maxlength="30" value="${esc(c.co_tel||'')}"></label></div><p class="msg">영문 증명서용(선택 — 영문 인쇄 시 필요)</p><div class="ctrow"><label class="rqfld"><span class="rqlb">영문 회사명</span><input id="coNe" maxlength="80" value="${esc(c.co_nm_en||'')}"></label><label class="rqfld"><span class="rqlb">영문 대표자</span><input id="coCe" maxlength="40" value="${esc(c.co_ceo_en||'')}"></label></div>
       <div class="ctrow"><label class="rqfld rqw"><span class="rqlb">영문 주소</span><input id="coAe" maxlength="160" value="${esc(c.co_addr_en||'')}"></label></div><div class="ctacts"><button class="btn pri" data-ce="cosave">저장</button></div></section></div>`;return;}
   $('ceTtl').textContent={my:'신청 내역',todo:'발급 처리',done:'처리 내역'}[v];if(!CE.rows){el.innerHTML=`<div class="gwempty">${tx('gw.load')}</div>`;return;}
-  el.innerHTML=CE.rows.length?`<div class="gwrows">${CE.rows.map(r=>`<div class="gwrow"><button class="gwrb" data-ce="open" data-id="${esc(r.id)}"><span class="gwrl">${cePill(r.st)}</span><span class="gwrm"><b>${esc(r.knm)}${v!=='my'?' · '+esc((apvU(r.uid)||{}).nm||''):''}</b><small>용도 ${esc(r.purpose)}${r.sub?' · 제출처 '+esc(r.sub):''}${r.no?' · '+esc(r.no):''}</small>${r.st==='rej'&&r.memo?`<small class="ctwarn">반려 사유: ${esc(r.memo)}</small>`:''}</span><span class="gwrr"><small>${ctT(r.t)}</small></span></button></div>`).join('')}</div>`
+  el.innerHTML=CE.rows.length?`<div class="gwrows">${CE.rows.map(r=>`<div class="gwrow"><button class="gwrb" data-ce="open" data-id="${esc(r.id)}"><span class="gwrl">${cePill(r.st)}</span><span class="gwrm"><b>${esc(tL(r.knm,({'재직증명서':'Certificate of employment','경력증명서':'Certificate of employment history','퇴직증명서':'Certificate of separation'})[r.knm]||r.knm))}${v!=='my'?' · '+esc((apvU(r.uid)||{}).nm||''):''}</b><small data-noi18n>${tL("용도","Purpose")} ${esc(r.purpose)}${r.sub?tL(' · 제출처 ',' · Recipient ')+esc(r.sub):''}${r.no?' · '+esc(r.no):''}</small>${r.st==='rej'&&r.memo?`<small class="ctwarn">반려 사유: ${esc(r.memo)}</small>`:''}</span><span class="gwrr"><small>${ctT(r.t)}</small></span></button></div>`).join('')}</div>`
     :`<div class="gwempty"><p>${v==='todo'?'처리할 신청이 없습니다.':'신청 내역이 없습니다.'}</p>${v==='my'?'<button class="btn pri" data-ce="new">증명서 신청</button>':''}</div>`;}
 async function ceDoc(id){CE.view='doc';CE.cur=null;ceSide();ceDraw();const r=await gApi('GET','cert/'+gE(id));if(!r.ok){noticeMsg(r.err||'열 수 없습니다.',1);CE.view='my';ceLoad();return;}CE.cur=r;ceDraw();}
 function cePaper(c){const d=c.data||{},y=s=>s?`<span class="tnd">${esc(s).replace(/^(\d{4})-(\d{2})-(\d{2})$/,'$1년 $2월 $3일')}</span>`:'';   // W472: 날짜는 한 줄(휴대폰 390px)
@@ -15989,28 +16044,28 @@ const TN_STE={ok:'Valid',soon:'Expiring',exp:'Expired',none:'Not completed'},TN_
 /* 개인 교육기록 카드 방식: 구분 → 과정 → 회차(오래된 것부터). 초기/보수를 지정하지 않은 기록은 그 과정의 가장 이른 확정 기록 = 초기 */
 const TN_CATO=['law','safety','job','qual'];
 function tnKind(r,all){if(r.kind)return r.kind;const f=all.filter(x=>x.course===r.course&&x.cnm===r.cnm&&x.st!=='rej').sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0)[0];return f&&f.id===r.id?'init':'recur';}
-function tnPaper(D,act){const me=(typeof GS!=='undefined'&&GS.me)?GS.me.id:'',canDel=r=>act&&((D.can&&D.can.edit)||(r.st==='req'&&D.person.uid===me));const P=D.person,dt=new Date(D.at),ts=`${D.td} ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}`,bl=(k,e)=>`${k}<small>${e}</small>`;
+function tnPaper(D,act){const me=(typeof GS!=='undefined'&&GS.me)?GS.me.id:'',canDel=r=>act&&((D.can&&D.can.edit)||(r.st==='req'&&D.person.uid===me));const P=D.person,dt=new Date(D.at),ts=`${D.td} ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}`,en=SDL.lang==="en",bl=(k,e)=>en?esc(e||k):`${k}<small>${e}</small>`;
   const C={};D.req.forEach(c=>C[c.id]=c);const ck=r=>r.course||('t:'+r.cnm),extra={};D.recs.forEach(r=>{const k=ck(r);if(!C[k]&&!extra[k])extra[k]={id:k,nm:r.cnm,cat:'etc',valid_m:0,st:'',law:''};});
   const all=D.req.concat(Object.values(extra)),cats=TN_CATO.concat(['etc']).map(k=>({k,nm:k==='etc'?'기타':TN_CAT[k],en:k==='etc'?'Other':TN_CATE[k],L:all.filter(c=>(c.cat||'etc')===k||(k==='etc'&&!TN_CATO.includes(c.cat)))})).filter(g=>g.L.length);
-  const dur=r=>`${r.hours}${r.unit==='d'?'일':'시간'}`,dd=r=>r.d2&&r.d2!==r.d?`${esc(r.d)} ~ ${esc(r.d2.slice(5))}`:esc(r.d);
+  const dur=r=>`${r.hours}${en?(r.unit==='d'?' d':' h'):r.unit==='d'?'일':'시간'}`,dd=r=>r.d2&&r.d2!==r.d?`${esc(r.d)} ~ ${esc(r.d2.slice(5))}`:esc(r.d);
   const rows=cats.map(g=>{const G=g.L.map(c=>{const R=D.recs.filter(r=>ck(r)===c.id).sort((a,b)=>a.d<b.d?-1:1);return {c,R:R.length?R:[null]};}),n=G.reduce((s,x)=>s+x.R.length,0);let first=true;
     return G.map(({c,R})=>R.map((r,i)=>{const cg=first?`<th class="tnpcat" rowspan="${n}">${bl(esc(g.nm),g.en)}</th>`:'';first=false;
-      const cc=i===0?`<td class="tnpcrs" rowspan="${R.length}"><b>${esc(c.nm)}</b>${c.law?`<small>${esc(c.law)}</small>`:''}${c.st?`<span class="tnpst tnp-${c.st}">${TN_ST[c.st]} · ${TN_STE[c.st]}</span>`:''}</td>`:'';
-      if(!r)return `<tr>${cg}${cc}<td colspan="8" class="tnpnone">이수 기록 없음 <small>No record</small></td></tr>`;const k=tnKind(r,D.recs);
-      return `<tr class="${r.st!=='ok'?'tnpreq':''}">${cg}${cc}<td class="tnd">${dd(r)}</td><td class="tnm">${esc(r.place||'—')}</td><td class="tnm">${esc(r.instr||'—')}</td><td class="tnm">${r.area==='ovs'?bl('해외','Overseas'):r.area==='dom'?bl('국내','Domestic'):'—'}</td><td>${dur(r)}</td><td class="tnd">${r.exp?esc(r.exp):bl('기한 없음','No expiry')}</td><td>${r.st==='req'?bl('확인 대기','Pending'):r.st==='rej'?bl('반려','Rejected'):r.res==='pass'?bl('이수','Completed'):bl('미달','Failed')}</td><td>${k==='init'?bl('초기','INITIAL'):bl('보수','RECURRENT')}${r.note?`<small>${esc(r.note)}</small>`:''}${canDel(r)?`<button class="btn sm tnrdel" data-tn="rdel" data-id="${esc(r.id)}">등록 취소</button>`:''}</td></tr>`;}).join('')).join('');}).join('');
+      const cc=i===0?`<td class="tnpcrs" rowspan="${R.length}"><b>${esc(c.nm)}</b>${c.law?`<small>${esc(c.law)}</small>`:''}${c.st?`<span class="tnpst tnp-${c.st}">${en?"":TN_ST[c.st]+" · "}${TN_STE[c.st]}</span>`:''}</td>`:'';
+      if(!r)return `<tr>${cg}${cc}<td colspan="8" class="tnpnone">${bl("이수 기록 없음","No record")}</td></tr>`;const k=tnKind(r,D.recs);
+      return `<tr class="${r.st!=='ok'?'tnpreq':''}">${cg}${cc}<td class="tnd">${dd(r)}</td><td class="tnm">${esc(r.place||'—')}</td><td class="tnm">${esc(r.instr||'—')}</td><td class="tnm">${r.area==='ovs'?bl('해외','Overseas'):r.area==='dom'?bl('국내','Domestic'):'—'}</td><td>${dur(r)}</td><td class="tnd">${r.exp?esc(r.exp):bl('기한 없음','No expiry')}</td><td>${r.st==='req'?bl('확인 대기','Pending'):r.st==='rej'?bl('반려','Rejected'):r.res==='pass'?bl('이수','Completed'):bl('미달','Failed')}</td><td>${k==='init'?bl('초기','INITIAL'):bl('보수','RECURRENT')}${r.note?`<small>${esc(r.note)}</small>`:''}${canDel(r)?`<button class="btn sm tnrdel" data-tn="rdel" data-id="${esc(r.id)}">${tL("등록 취소","Remove")}</button>`:''}</td></tr>`;}).join('')).join('');}).join('');
   /* W472-10: 휴대폰은 넓은 표 대신 과정별 카드(인쇄는 표 그대로) */
-  const res=r=>r.st==='req'?'확인 대기':r.st==='rej'?'반려':r.res==='pass'?'이수':'미달';
-  const mob=cats.map(g=>`<h4 class="tnmcat">${esc(g.nm)} <small>${esc(g.en)}</small></h4>${g.L.map(c=>{const R=D.recs.filter(r=>ck(r)===c.id).sort((a,b)=>a.d<b.d?-1:1);
-    return `<div class="tnmcrs"><div class="tnmh"><b>${esc(c.nm)}</b>${c.st?`<span class="tnpst tnp-${c.st}">${TN_ST[c.st]}</span>`:''}</div>${R.length?R.map(r=>`<div class="tnmrow${r.st!=='ok'?' tnpreq':''}"><span class="tnd">${dd(r)}</span><span>${dur(r)}</span><span>${res(r)}</span><span>${tnKind(r,D.recs)==='init'?'초기':'보수'}</span>${r.exp?`<span>다음 <i class="tnd">${esc(r.exp)}</i></span>`:''}${r.place||r.instr?`<small>${esc([r.place,r.instr].filter(Boolean).join(' · '))}${r.area==='ovs'?' · 해외':''}</small>`:''}${canDel(r)?`<button class="btn sm tnrdel" data-tn="rdel" data-id="${esc(r.id)}">등록 취소</button>`:''}</div>`).join(''):'<div class="tnmrow tnpnone">이수 기록 없음</div>'}</div>`;}).join('')}`).join('');
+  const res=r=>en?(r.st==='req'?'Pending':r.st==='rej'?'Rejected':r.res==='pass'?'Completed':'Failed'):r.st==='req'?'확인 대기':r.st==='rej'?'반려':r.res==='pass'?'이수':'미달';
+  const mob=cats.map(g=>`<h4 class="tnmcat">${bl(esc(g.nm),g.en)}</h4>${g.L.map(c=>{const R=D.recs.filter(r=>ck(r)===c.id).sort((a,b)=>a.d<b.d?-1:1);
+    return `<div class="tnmcrs"><div class="tnmh"><b>${esc(c.nm)}</b>${c.st?`<span class="tnpst tnp-${c.st}">${en?TN_STE[c.st]:TN_ST[c.st]}</span>`:''}</div>${R.length?R.map(r=>`<div class="tnmrow${r.st!=='ok'?' tnpreq':''}"><span class="tnd">${dd(r)}</span><span>${dur(r)}</span><span>${res(r)}</span><span>${tnKind(r,D.recs)==='init'?(en?'Initial':'초기'):(en?'Recurrent':'보수')}</span>${r.exp?`<span>${en?'Next due':'다음'} <i class="tnd">${esc(r.exp)}</i></span>`:''}${r.place||r.instr?`<small>${esc([r.place,r.instr].filter(Boolean).join(' · '))}${r.area==='ovs'?(en?' · Overseas':' · 해외'):''}</small>`:''}${canDel(r)?`<button class="btn sm tnrdel" data-tn="rdel" data-id="${esc(r.id)}">${tL("등록 취소","Remove")}</button>`:''}</div>`).join(''):`<div class="tnmrow tnpnone">${en?'No record':'이수 기록 없음'}</div>`}</div>`;}).join('')}`).join('');
   const ini=(P.nm||'?').slice(0,1);
-  return `<div class="tnpaper"><h2>개인 교육기록 카드 <small>Individual Training Record</small></h2>
-    <div class="tnphead"><div class="tnpphoto" aria-label="사진">${P.photo?`<img src="${esc(P.photo)}" alt="">`:`<span>${esc(ini)}</span><small>사진 Photo</small>`}</div>
+  return `<div class="tnpaper"><h2>${bl("개인 교육기록 카드","Individual Training Record")}</h2>
+    <div class="tnphead"><div class="tnpphoto" aria-label="${en?'Photo':'사진'}">${P.photo?`<img src="${esc(P.photo)}" alt="">`:`<span>${esc(ini)}</span><small>${en?"Photo":"사진 Photo"}</small>`}</div>
     <table class="tnpinfo"><tr><th>${bl('성명','Name')}</th><td>${esc(P.nm)}${P.ename?`<small>${esc(P.ename)}</small>`:''}</td><th>${bl('사번','Employee No.')}</th><td>${esc(P.eno||'—')}</td></tr>
       <tr><th>${bl('소속','Department')}</th><td>${esc([P.hq,P.dept].filter(Boolean).join(' · '))}</td><th>${bl('직위','Title')}</th><td>${esc(P.ttl||'—')}</td></tr>
-      <tr><th>${bl('직군','Job group')}</th><td>${esc((MY_JOB||{})[P.job]||P.job)}<small>${TN_JOBE[P.job]||''}</small></td><th>${bl('입사일','Date joined')}</th><td>${esc(P.join_d||'—')}</td></tr></table></div>
+      <tr><th>${bl('직군','Job group')}</th><td>${bl(esc((MY_JOB||{})[P.job]||P.job),TN_JOBE[P.job]||'')}</td><th>${bl('입사일','Date joined')}</th><td>${esc(P.join_d||'—')}</td></tr></table></div>
     <table class="tnptbl tnpcard"><thead><tr><th>${bl('구분','Type')}</th><th>${bl('교육 과정','Course')}</th><th>${bl('교육일자','Date')}</th><th class="tnm">${bl('장소','Place')}</th><th class="tnm">${bl('강사','Instructor')}</th><th class="tnm">${bl('국내/해외','Dom./Ovs.')}</th><th>${bl('교육시간','Duration')}</th><th>${bl('다음 보수교육','Next due')}</th><th>${bl('이수','Result')}</th><th>${bl('비고','Remarks')}</th></tr></thead>
-      <tbody>${rows||`<tr><td colspan="10">대상 과정 · 이수 기록이 없습니다. <small>No courses or records</small></td></tr>`}</tbody></table><div class="tnmob">${mob||'<p class="msg">대상 과정 · 이수 기록이 없습니다.</p>'}</div>
-    <p class="tnpfoot">출력 일시 Issued ${esc(ts)} · 확인 코드 Verification code <b>${esc(D.code)}</b> · 출력 뒤 기록이 바뀌면 확인 코드가 달라집니다(SkyDesk Works → 인사 → 교육 → 개인 교육대장 → 출력본 확인).</p></div>`;}
+      <tbody>${rows||`<tr><td colspan="10">${bl("대상 과정 · 이수 기록이 없습니다.","No courses or records")}</td></tr>`}</tbody></table><div class="tnmob">${mob||`<p class="msg">${en?'No courses or records':'대상 과정 · 이수 기록이 없습니다.'}</p>`}</div>
+    <p class="tnpfoot">${en?"Issued":"출력 일시 Issued"} ${esc(ts)} · ${en?"Verification code":"확인 코드 Verification code"} <b>${esc(D.code)}</b> · ${en?"The verification code changes when a record changes. Go to HR → Training → Individual training record → Verify a printed record.":"출력 뒤 기록이 바뀌면 확인 코드가 달라집니다(SkyDesk Works → 인사 → 교육 → 개인 교육대장 → 출력본 확인)."} </p></div>`;}
 /* 이수 등록 · 외부 교육 신고의 상세 항목(교육기록 카드 칸): 종료일 · 단위 · 장소 · 강사 · 국내/해외 · 초기/보수 */
 function tnDet(p){const V=TN['det'+p]||{u:'h',a:'',k:''},ch=(g,v,l)=>`<button type="button" class="wkpick sm" data-tn="dc" data-p="${p}" data-g="${g}" data-v="${v}" aria-pressed="${V[g]===v}">${l}</button>`;
   return `<label class="rqfld"><span class="rqlb">종료일(여러 날)</span><input type="date" id="tn${p}D2" value="${esc(V.d2||'')}"></label><span class="wkchips">${ch('u','h','시간')}${ch('u','d','일')}</span>
@@ -18438,7 +18493,7 @@ function msgRender(){const box=$('mgBox');if(!box)return;if(gGate())return;if(GS
     if(GS.on&&!GS.loaded[c.id]){gHist(c.id);if(!top.length)feed='<p class="mgempty">불러오는 중…</p>';}
     if(!(MSG.mob==='list'&&matchMedia('(max-width:760px)').matches))if(GS.on){if(GS.loaded[c.id]===2&&document.visibilityState==='visible')gRead(c.id);}else{const L=msgPosts(c.id);msgRd()[c.id]=Math.max(msgRd()[c.id]||0,L.length?L[L.length-1].t:0);}}
   const F=$('mgFeed'),apvw=MSG.view==='apv'&&GS.on&&!q,fk=apvw?'apv:'+AP.box:q||MSG.view?'?':c.id,chg=F.dataset.c!==fk,stick=F.scrollHeight-F.scrollTop-F.clientHeight<80||chg,keep=F.scrollTop;$('mgHead').innerHTML=head;F.innerHTML=feed;F.dataset.c=fk;
-  const ro=!q&&c.ro,comp=$('mgComp');comp.hidden=!!q||!!(MSG.view&&GS.on)||c.k==='apv';   /* 3차: 결재함 · 결재 알림에는 글쓰기 칸 없음 */$('mgIn').disabled=!!ro;$('mgSend').disabled=!!ro;$('mgIn').placeholder=(x=>(typeof i18nT==='function'&&SDL.lang==='en'&&i18nT(x))||x)(ro?(c.k==='apv'?'결재 알림은 읽기 전용입니다 — 카드의 단추로 처리합니다':'전사 공지는 관리자만 글을 올릴 수 있습니다'):c&&msgIsSelf(c,me)?'나에게 메모 · 할 일은 줄 앞에 [ ]':`${msgPre(c)}${msgCname(c,me)}에 메시지 보내기`);
+  const ro=!q&&c.ro,comp=$('mgComp');comp.hidden=!!q||!!(MSG.view&&GS.on)||c.k==='apv';   /* 3차: 결재함 · 결재 알림에는 글쓰기 칸 없음 */$('mgIn').disabled=!!ro;$('mgSend').disabled=!!ro;$('mgIn').placeholder=(x=>(typeof i18nT==='function'&&SDL.lang==='en'&&i18nT(x))||x)(ro?(c.k==='apv'?'결재 알림은 읽기 전용입니다 — 카드의 단추로 처리합니다':'전사 공지는 관리자만 글을 올릴 수 있습니다'):c&&msgIsSelf(c,me)?'나에게 메모 · 할 일은 줄 앞에 [ ]':tL(`${msgPre(c)}${msgCname(c,me)}에 메시지 보내기`,`Message ${msgPre(c)}${msgCname(c,me)}`));
   if(MSG.hl){const el=F.querySelector('.mgp.hl');if(el)el.scrollIntoView({block:'center'});}else F.scrollTop=apvw?(chg?0:keep):stick?F.scrollHeight:keep;   /* 3차: 결재함은 위에서부터 */const ed=$('mgEd');if(ed&&!ed._pk){ed._pk=1;ed._prev=ed.value;ed._pick=GS.on?gPicksFromMsg(GS.msgs[MSG.edit]):[];gTrackWire(ed);ed.addEventListener('input',()=>gTrack(ed));}if(ed&&document.activeElement!==ed){ed.focus();ed.setSelectionRange(ed.value.length,ed.value.length);}
   msgThRender(P,me);msgBadge();}
 function msgThRender(P,me){const T=$('mgTh'),M=msgD(),p=MSG.th&&(GS.on?GS.msgs[MSG.th]:M.ps[MSG.th]);T.hidden=!p;$('mgBox').classList.toggle('th',!!p);if(!p)return;
@@ -20039,6 +20094,12 @@ I18N_RX.unshift(
  [/^([A-Z]{3}) 지점에 등록한 정기 업무가 없습니다\.$/,'No recurring tasks at $1.']);
 Object.assign(I18N_EN,{'재확인':'Recheck','지상조업':'Ground handling','기내식':'Catering','수수료':'Fees','판촉':'Promotion','할인율':'Discount rate','출발 주별 예약률 — 8주':'Booking rate by departure week — 8 weeks'});
 function i18nT1(t,author){
+  if(/^과정을 누르면 사람별 상태를 보고 여러 명의 이수를 한 번에 등록할 수 있습니다\. 기준일 /.test(t))
+    return t.replace(/^.*기준일 ([\d-]+) · 만료 임박 = (\d+)일 이내\.$/,'Select a course to review individual status and record completions in bulk. As of $1. Expiring within $2 days.');
+  const area=/^([\d-]+) 기준 · (최근 12개월 · )?왼쪽에서 고른 본부 · 부서만$/.exec(t);
+  if(area)return 'As of '+area[1]+(area[2]?' · Last 12 months':'')+' · Selected divisions and departments only';
+  const ancillary=/^승객 1인당 (.+?) · 부대수입 (.+?) · 직전 기간 DSR 기록 없음$/.exec(t);
+  if(ancillary)return ancillary[1]+' per passenger · Ancillary revenue '+ancillary[2]+' · No DSR for the previous period';
   if(t==='이 편 운임 기록')return 'Fares';
   if(t==='탑승률(일부 예약 기준)')return 'Load factor (partly based on bookings)';
   if(/^실시간 자료: (?:[0-9: -]+ 받음|아직 받지 않음) · 연결된 편 \d+ \/ \d+$/.test(t))
@@ -20094,6 +20155,14 @@ function i18nNode(n){
     if(e.classList.contains('hxntb')||e.classList.contains('hxnt'))return;
     if(e.matches('.hxcal .hmr'))return;
     if(I18N_CUST)return i18nCustom(t,'');
+    const local=(re,to)=>{if(!re.test(s))return false;t.data=s.replace(re,to);return true;};
+    if(e.closest('.rpmsg')&&(
+      local(/^\(([\d.]+%), 목표 대비 ([-−+\d.]+)%p\), 최저\s*$/,'($1, $2 pp vs target), lowest ')||
+      local(/^\(목표 페이스 미달 (\d+) · 노네임 마감 임박 (\d+) · 좌석 초과 (\d+)\)$/,'(below pace $1 · names due $2 · overbooked $3)')))return;
+    if(e.id==='isMsg'&&local(/^([\d-]+ ~ [\d-]+) · ([\d,]+)개 노선 · ([\d,]+)편 중 ([\d,]+)편 입력\(([\d.]+%)\)$/,'$1 · $2 routes · $4 of $3 flights entered ($5)'))return;
+    if(e.id==='frTtl'&&local(/^([A-Z]{3}) [가-힣]+ → ([A-Z]{3}) [가-힣]+ · ([\d-]+) 편도$/,(_,a,b,d)=>[a,b].map(x=>x+' '+(I18N_CC[x]||i18nT(DB.stn[x]?.n)||'')).join(' → ')+' · '+d+' one way'))return;
+    if(e.matches('.gwpill')&&local(/^만료 D-(\d+)$/,'Expires D-$1'))return;
+    if(e.closest('#fcBody')&&local(/^예측 정확도 점검: 최근 4주 출발 ([\d,]+)편을 출발 14일 전 자료만으로 예측한 결과 평균 오차 ±([\d.]+)%p\((높게|낮게) 예측한 평균 ([\d.]+)%p\)\. 방법: 같은 방향 노선의 최근 91일 .*$/,(_,n,a,d,b)=>`Forecast accuracy at D−14 for ${n} flights in the last four weeks: mean absolute error ${a} pp, average ${d==='높게'?'over':'under'}prediction ${b} pp. We add the mean booking pickup to departure over 91 days for the same direction (same weekday if at least four flights) and the change for last year's matching flight to the current booking rate.`))return;
     if(e.classList.contains('stphg'))e.style.setProperty('white-space','normal','important');
     if(e.id==='dsState'&&s.endsWith(' · 카드에 마우스를 올리면 정의 · 출처')){
       const a=i18nT(s.slice(0,s.lastIndexOf(' · 카드에')));
@@ -20252,6 +20321,18 @@ I18N_RX.unshift([/^(\d{1,2}\.\d)년$/,'$1 yrs'],[/^(.+)\(해외\)$/,(m,x)=>I18N_
  [/^인사 · 휴가 변동으로 바꿔야 할 근무 (\d+)건$/,(m,n)=>`${n} ${n==='1'?'duty':'duties'} to change due to HR or leave changes`],[/^(\d+)명 중 목표 등록 (\d+)명 · 목표 없음 (\d+)명 · 나와 1:1 기록 없음 (\d+)명$/,'$1 people: $2 with goals · $3 without goals · $4 without 1:1 records with me'],[/^최근 24개월 · 입사 (\d+)명 · 퇴직 (\d+)명$/,'Last 24 months · $1 hires · $2 leavers'],
  [/^([\d,]+) \/ ([\d,]+)행$/,'$1 / $2 rows'],[/^(\d+)일 지남 · 기본\(전달 (\d+)일\)$/,'$1 days overdue · default ($2th of the previous month)'],[/^바차트에서 만든 것 (\d+)$/,'Created from bar chart $1'],[/^전체 (\d+)개 중$/,'of $1 in total'],[/^최종 예약 ([\d,]+) · 예약자 탑승 ([\d,]+)$/,'Final bookings $1 · booked passengers boarded $2'],[/^거절 비용 1인 ([\d,]+)원 차감$/,'Less denied boarding cost of KRW $1 per passenger']);
 Object.assign(I18N_EN,{'정기 업무 — 추가 · 수정 · 삭제':'Recurring tasks — add · edit · delete','조직 — 본부 · 실 · 지점 · 부서':'Organization — division · office · station · department','계정 — 매출 · 비용':'Accounts — revenue · expenses','정정':'Correction','상여(한국)':'Bonus (Korea)'});   /* 3.143.1 */
+
+Object.assign(I18N_EN,{
+ '실제 출발 시각이 없습니다':'No actual departure times available',
+ '실제 출발 시각 자료가 없습니다.':'No actual departure times available.',
+ '실제 출발 시각 자료가 없습니다':'No actual departure times available',
+ '기한이 지났거나 30일 안에 오는 정기 업무 · 자격 만료가 없습니다.':'No tasks or qualifications overdue or due within 30 days.',
+ '기록된 비정상 보고가 없습니다.':'No incidents reported.',
+ '출력본 확인':'Verify a printed record','확인 코드 12자리(t3…)':'12-character verification code (t3…)',
+ '감사 등에서 받은 출력본의 출력일과 확인 코드를 입력하면, 그 뒤 기록이 바뀌었는지 확인합니다.':'Enter the issue date and verification code to check whether the record has changed since printing.',
+ '아직 출발한 편이 없습니다':'No departures yet','지점 현황의 이 날짜로':'Open this date in Station status',
+ '보고문을 복사했습니다. 메일 · 메신저에 붙여 넣으세요.':'Report copied. Paste it into an email or message.'
+});
 Object.assign(I18N_EN,{'편명,출발일,예약,비즈니스,이코노미,단체,발권,평균운임,목표':'Flight,Departure,Bookings,Business,Economy,Group,Ticketed,Average fare,Target','일일':'Daily','오늘 완료':'Done today','전일':'previous day','내일':'tomorrow','내일 전망':'Tomorrow outlook','내일 예정':'Planned tomorrow','일일 지점 보고':'Daily station report','시간대별 출발':'Departures by hour','승객 · 수하물':'Passengers · baggage','공항 판매(DSR) 항목별':'Airport sales (DSR) by item','지점 책임':'Station responsible','초과':'Exceeded','검토':'Reviewed','일일 보고서':'Daily report','이 지점 · 날짜의 일일 보고서(인쇄 · PDF · 결재란)':'Daily report for this station and date (print · PDF · sign-off)','셀프 체크인':'Self check-in'});
 I18N_RX.unshift([/^지연 편\((\d+)분 이상 (\d+)편\)$/,'Delayed flights ($1+ min, $2)'],[/^탑승 \(입력 (\d+)\/(\d+)편\)$/,'Boarded (entered $1/$2 flights)'],[/^([\d,]+)명 \(([\d.]+)%\)$/,'$1 ($2%)']);   /* 3.143.1 일일 보고 */
 Object.assign(I18N_EN,{'바차트 서버 저장 — 시험(메이커)':'Bar chart server storage — test (maker)','설계 A6 2단계 · 실제 운영 자료는 바꾸지 않습니다':'Design A6 stage 2 · live data is not changed','바차트의 편별 변경(시각 · 결항 · 기재)과 정비 · 예비 블록을 회사 서버에 올리고, 서버 자료와 이 기기 자료를 견줍니다. 이 기기의 바차트는 바뀌지 않습니다(서버에서 받은 자료는 비교에만 씁니다). 켜기는 Cloudflare 환경 값 SD_COMPANY가 있어야 합니다.':'Uploads per-flight bar chart changes (times · cancellations · aircraft) and maintenance · spare blocks to the company server and compares server data with this device. This device\u2019s bar chart is not changed (server data is used for comparison only). Turning on requires the Cloudflare environment value SD_COMPANY.','상태 확인':'Check status','서버 저장 켜기':'Turn on server storage','끄기':'Turn off','이 기기 바차트 올리기(시험)':'Upload this device\u2019s bar chart (test)','서버 자료와 비교':'Compare with server'});   /* 3.144.0 */
@@ -20327,12 +20408,12 @@ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#lg
    서버에서 받은 행은 이 기기 바차트에 넣지 않고 비교에만 씀(시험 수입). 회사 · 계정이 바뀌면 진행 중 응답은 버림(BCS.tok). */
 const BCS={busy:0,tok:0,last:null};
 const bcsMsg=t=>{const m=$('bcsMsg');if(m)m.textContent=t;};
-const bcsOwner=()=>lgSrv()&&GS.me?.mk&&!window.SD_DEMO?GS.me.id:'';
+const bcsOwner=()=>!TABOFF&&!POP&&lgSrv()&&GS.me?.mk&&!window.SD_DEMO?GS.me.id:'';
 function bcsShow(){
   const b=$('bcsBox');if(!b)return;
   const id=bcsOwner();b.hidden=!id;
   if(BCS.owner!==id){
-    BCS.owner=id;BCS.tok++;BCS.busy=0;BCS.last=null;BCS.ctx='';
+    BCS.owner=id;BCS.tok++;BCS.busy=0;$('bcsBox').removeAttribute('aria-busy');BCS.last=null;BCS.ctx='';BCS.proof=null;
     $('bcsOut').textContent='';bcsMsg('');
   }
 }
@@ -20344,7 +20425,9 @@ async function bcsContext(tok){
   const r=await gApi('GET','admin/bc');bcsCheck(tok);
   if(!r.ok||!r.on||!r.match||r.uid!==BCS.owner)throw Error(r.err||tL('계정과 회사 설정을 확인해 주세요.','Check account and company.'));
   const ctx=JSON.stringify([r.company,r.uid,r.gen]),was=BCS.ctx;
-  BCS.ctx=ctx;BCS.last=null;
+  if(!r.acl)throw Error(tL('서버를 업데이트해 주세요.','Update the server.'));
+  if(BCS.mark!==r.acl||was!==ctx)BCS.proof=null;
+  BCS.ctx=ctx;BCS.mark=r.acl;BCS.last=null;
   if(was&&was!==ctx)throw Error(tL('회사가 바뀌었습니다. 비교부터 다시 해 주세요.','Company changed. Compare again.'));
   return ctx;
 }
@@ -20371,51 +20454,122 @@ function bcsLocal(){const M=new Map();
     const body=Object.assign({},v,{fr,to:bcsTo(fn,fr,d)||v.to||''});M.set('inst|'+k,{tb:'inst',k,d1:d,stn:fr,t0:String(v.t0||''),body});}
   for(const b of DB.blocks||[]){if(!b||!b.id||!b.tail||!Number.isInteger(b.s)||!Number.isInteger(b.e)||!(b.s<b.e))continue;const {id,tail,s,e,kind,...rest}=b;M.set('block|'+id,{tb:'block',k:id,kind:String(kind||'blk').slice(0,20),tail:String(tail).slice(0,12),s,e,body:rest});}
   return M;}
-function bcsSame(a,b){
-  const keys=b.tb==='block'?['kind','tail','s','e']:['d1','stn','t0'];
-  return keys.every(k=>a[k]===b[k])&&mkcStable(a.body)===mkcStable(b.body);
+// A6 시험 수입. 서버 행 본문 없이 키·판·삭제 여부·비교용 지문과 커서를 한 레코드로 보관.
+async function bcsHash(row){
+  const data=row.tb==='block'?[row.kind,row.tail,row.s,row.e,row.body]:[row.d1,row.stn,row.t0,row.body];
+  const bytes=new TextEncoder().encode(mkcStable(JSON.parse(JSON.stringify(data))));
+  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
+}
+function bcsCache(key,value){
+  return new Promise(resolve=>{
+    const q=indexedDB.open('sd-bcs-index',1);
+    q.onupgradeneeded=()=>q.result.createObjectStore('snap');
+    q.onerror=q.onblocked=()=>resolve(null);
+    q.onsuccess=()=>{
+      const db=q.result;let tx;
+      try{
+        tx=db.transaction('snap',value===undefined?'readonly':'readwrite');
+        const s=tx.objectStore('snap'),read=s.get(key);
+        tx.oncomplete=()=>resolve(value===undefined?read.result:true);
+        tx.onabort=()=>resolve(null);
+        read.onsuccess=()=>{
+          if(value===undefined)return;
+          const a=read.result;
+          if(!value)s.delete(key);
+          else if(!a||!(a.rows instanceof Map)||!(a.seq>value.seq||a.seq===value.seq&&a.ord>value.ord))s.put(value,key);
+        };
+      }catch{resolve(null);}
+      finally{db.close();}
+    };
+  }).catch(()=>null);
 }
 async function bcsPullAll(tok,ctx){
-  const S=new Map();let q='lim=500',pg=0,prev=null;
+  const acl=BCS.mark,gen=JSON.parse(ctx)[2],key=JSON.stringify([ctx,acl,1]);
+  let snap=await bcsCache(key),reset=false;
+  if(!(snap?.rows instanceof Map)||!Number.isSafeInteger(snap.seq)||!Number.isSafeInteger(snap.ord))snap=null;
+  let S=snap?.rows||new Map(),prev=snap,end=null;
   for(;;){
     bcsCheck(tok);
-    const r=await gApi('GET','bc/pull?ctx='+encodeURIComponent(ctx)+'&'+q);
-    bcsCheck(tok);
+    const q=new URLSearchParams({ctx,lim:'500'});
+    if(prev)for(const [k,v] of Object.entries({gen,seq:prev.seq,ord:prev.ord,acl}))q.set(k,v);
+    if(end!==null)q.set('end',end);
+    const r=await gApi('GET','bc/pull?'+q);bcsCheck(tok);
     if(!r.ok){
-      if(r.resync&&pg<3){S.clear();q='lim=500';pg++;prev=null;continue;}
-      throw Error(r.err||'서버 자료를 받지 못했습니다.');
+      if(r.resync&&prev&&!reset&&r.acl===acl&&r.gen===gen){
+        await bcsCache(key,null);S=new Map();prev=end=null;reset=true;continue;
+      }
+      throw Error(r.err||tL('이력 기준을 확인한 뒤 다시 비교해 주세요.','Check the history baseline and compare again.'));
     }
-    if(!Array.isArray(r.rows)||!Number.isSafeInteger(r.seq)||!Number.isSafeInteger(r.ord)||
-       (!r.done&&prev&&(r.seq<prev.seq||r.seq===prev.seq&&r.ord<=prev.ord)))
-      throw Error(tL('이어 받기 위치를 확인해 주세요.','Invalid continuation cursor.'));
-    prev={seq:r.seq,ord:r.ord};
-    for(const x of r.rows||[]){const key=x.key[0]==='inst'?'inst|'+x.key[1]:x.key[0]==='block'?'block|'+x.key[1]:null;if(!key)continue;if(x.gone){S.delete(key);continue;}S.set(key,{rv:x.rv,del:x.del,d:x.d});}
+    if(!Array.isArray(r.rows)||r.gen!==gen||r.acl!==acl||!Number.isSafeInteger(r.end)||
+       (end!==null&&end!==r.end)||!Number.isSafeInteger(r.seq)||!Number.isSafeInteger(r.ord)||r.seq>r.end||
+       (prev&&(r.seq<prev.seq||r.seq===prev.seq&&(r.ord<prev.ord||!r.done&&r.ord===prev.ord)))||
+       (!prev&&!r.done&&!r.seq)||(r.done&&r.seq!==r.end))
+      throw Error(tL('권한 또는 이어 받기 위치가 바뀌었습니다. 다시 비교해 주세요.','Access or cursor changed. Compare again.'));
+    end=r.end;prev={seq:r.seq,ord:r.ord};
+    for(const x of r.rows){
+      if(x.tb!=='inst'&&x.tb!=='block')continue;
+      const id=x.tb+'|'+x.key[1];
+      if(x.gone)S.delete(id);
+      else S.set(id,{rv:x.rv,del:x.del,h:x.del?'':await bcsHash({...x.d,tb:x.tb})});
+    }
+    bcsCheck(tok);
     bcsMsg(tL(`서버 자료 받는 중… ${S.size.toLocaleString()}행`,`Receiving server data… ${S.size.toLocaleString()} rows`));
-    if(r.done)return S;
-    q=`gen=${r.gen}&seq=${r.seq}&ord=${r.ord}&end=${r.end}&acl=${encodeURIComponent(r.acl)}&lim=500`;
+    if(r.done){
+      const done={...prev,rows:S};
+      await bcsCache(key,done);bcsCheck(tok);
+      return {S,key,done,acl};
+    }
   }
 }
+// 비교 화면에서 확인한 서버 판과 기기 내용이 둘 다 같을 때만 기존 행을 바꾼다.
+function bcsProof(key,s,h){return JSON.stringify([key,s.rv,s.del,h]);}
+
 const bcsRid=()=>crypto.randomUUID();
 async function bcsUp(){
-  bcsShow();if(!BCS.owner||BCS.busy)return;BCS.busy=1;
+  bcsShow();if(!BCS.owner||BCS.busy)return;BCS.busy=1;$('bcsBox').setAttribute('aria-busy','true');
   const tok=++BCS.tok,out=$('bcsOut');out.innerHTML='';
   try{
-    const ctx=await bcsContext(tok),S=await bcsPullAll(tok,ctx),L=bcsLocal(),send=[];bcsCheck(tok);
+    const ctx=await bcsContext(tok),{S,key:cacheKey,done,acl}=await bcsPullAll(tok,ctx),L=structuredClone(bcsLocal()),send=[];
+    bcsCheck(tok);
+    const proof=BCS.proof,hashes=new Map(),version=dbVer();
+    BCS.proof=null;
+    let changed=0;
     for(const [key,row] of L){
-      const s=S.get(key);if(s&&!s.del&&bcsSame(s.d,row))continue;
+      const s=S.get(key),h=await bcsHash(row);hashes.set(key,h);
+      if(s&&!s.del&&s.h===h)continue;
+      if(s){
+        if(!proof?.has(bcsProof(key,s,h)))throw Error(tL('서버와 다른 행이 있습니다. 먼저 서버 자료와 비교해 주세요.','Server rows differ. Compare before uploading.'));
+        changed++;
+      }
       send.push({...row,rv:s?s.rv:0});
     }
+    bcsCheck(tok);
+    if(changed&&!window.confirm(tL(`서버 ${changed}행을 이 기기 값으로 변경합니다. 삭제된 행은 복원됩니다. 계속할까요?`,`Replace ${changed} server rows with local values, restoring deleted rows. Continue?`))){
+      bcsMsg(tL('취소했습니다.','Cancelled.'));return;
+    }
     let n=0,part=[],rid=bcsRid();const bad=[],utf=new TextEncoder();
-    const size=rows=>utf.encode(JSON.stringify({ctx,rid,rows})).length;
+    const size=rows=>utf.encode(JSON.stringify({ctx,acl,rid,rows})).length;
     const flush=async()=>{
       if(!part.length)return;
       bcsCheck(tok);
+      if(dbVer()!==version)throw Error(tL('기기 자료가 바뀌었습니다. 다시 비교해 주세요.','Local data changed. Compare again.'));
       const rows=part;part=[];
-      const r=await gApi('POST','bc/save',{ctx,rid,rows});bcsCheck(tok);
+      const r=await gApi('POST','bc/save',{ctx,acl,rid,rows});bcsCheck(tok);
       if(!r.ok){
         const reason=r.err||tL('결과 미확인','Unconfirmed');
         out.innerHTML='<table class="slt">'+rows.map(x=>`<tr><td>${esc(x.k)}</td><td>${esc(reason)}</td></tr>`).join('')+'</table>';
         throw Error(tL(`중단 · 확인된 저장 ${n}행 · 나머지는 비교 후 재시도해 주세요. `,`Stopped. ${n} confirmed. Compare before retrying. `)+reason);
+      }
+      if(!Array.isArray(r.rows)||rows.length!==r.rows.length||
+         !Number.isSafeInteger(r.seq)||r.rows.some((x,i)=>x.tb!==rows[i].tb||x.k!==rows[i].k||x.rv!==r.seq))
+        throw Error(tL('저장 응답을 확인하지 못했습니다. 다시 비교해 주세요.','Unconfirmed save. Compare again.'));
+      // 내 요청의 연속 순번만 전진. 중간에 다른 쓰기가 있으면 그 직전부터 다음 pull에서 받는다.
+      if(r.seq===done.seq+1){
+        for(const row of rows){
+          const k=row.tb+'|'+row.k;
+          S.set(k,{rv:r.seq,del:0,h:hashes.get(k)});
+        }
+        done.seq=r.seq;done.ord=rows.length-1;
       }
       rid=bcsRid();n+=rows.length;
     };
@@ -20425,21 +20579,24 @@ async function bcsUp(){
       part.push(row);bcsMsg(tL(`올리는 중… ${n.toLocaleString()} / ${send.length.toLocaleString()}행`,`Uploading… ${n.toLocaleString()} / ${send.length.toLocaleString()} rows`));
     }
     await flush();bcsCheck(tok);
+    if(n){await bcsCache(cacheKey,done);bcsCheck(tok);}
     bcsMsg(tL(`올리기 끝 — 이 기기 ${L.size.toLocaleString()}행 중 바뀐 ${send.length.toLocaleString()}행, 저장 ${n.toLocaleString()} · 실패 ${bad.length}`,`Upload done — ${send.length.toLocaleString()} of ${L.size.toLocaleString()} rows changed, saved ${n.toLocaleString()} · failed ${bad.length}`));
     if(bad.length)out.innerHTML=`<table class="slt"><tr><th>${tL('키','Key')}</th><th>${tL('이유','Reason')}</th></tr>${bad.slice(0,30).map(([k,e])=>`<tr><td class="mono">${esc(k)}</td><td class="l">${esc(e)}</td></tr>`).join('')}</table>`;}
-  catch(e){if(e.message!=='stale')bcsMsg(e.message||tL('올리지 못했습니다.','Upload failed.'));}finally{if(tok===BCS.tok)BCS.busy=0;}}
-async function bcsCmp(){bcsShow();if(!BCS.owner||BCS.busy)return;BCS.busy=1;const tok=++BCS.tok,out=$('bcsOut');out.innerHTML='';
-  try{const ctx=await bcsContext(tok),S=await bcsPullAll(tok,ctx),L=bcsLocal();bcsCheck(tok);let same=0;const D=[],so=[],lo=[];
-    for(const [key,row] of L){const s=S.get(key);if(!s||s.del){lo.push(key);continue;}if(bcsSame(s.d,row))same++;else D.push(key);}
+  catch(e){if(e.message!=='stale')bcsMsg(e.message||tL('올리지 못했습니다.','Upload failed.'));}finally{if(tok===BCS.tok){BCS.busy=0;$('bcsBox').removeAttribute('aria-busy');}}}
+async function bcsCmp(){bcsShow();if(!BCS.owner||BCS.busy)return;BCS.proof=null;BCS.busy=1;$('bcsBox').setAttribute('aria-busy','true');const tok=++BCS.tok,out=$('bcsOut');out.innerHTML='';
+  try{const ctx=await bcsContext(tok),{S}=await bcsPullAll(tok,ctx),L=structuredClone(bcsLocal());bcsCheck(tok);let same=0;const D=[],so=[],lo=[],rest=[],proof=new Set();
+    for(const [key,row] of L){const s=S.get(key);if(!s){lo.push(key);continue;}
+      const h=await bcsHash(row);
+      if(!s.del&&s.h===h)same++;else{D.push(key);if(s.del)rest.push(key);proof.add(bcsProof(key,s,h));}}
     for(const [key,s] of S)if(!s.del&&!L.has(key))so.push(key);
-    BCS.last={same,D,so,lo};
+    bcsCheck(tok);BCS.proof=proof;BCS.last={same,D,so,lo};
     bcsMsg(tL(`비교 끝 — 같음 ${same.toLocaleString()} · 다름 ${D.length} · 서버에만 ${so.length} · 이 기기에만 ${lo.length}`,`Compared — same ${same.toLocaleString()} · different ${D.length} · server only ${so.length} · this device only ${lo.length}`));
     const li=(t,a)=>a.length?`<h4>${t} (${a.length})</h4><p class="mono msg">${a.slice(0,20).map(esc).join(' · ')}${a.length>20?' …':''}</p>`:'';
-    out.innerHTML=li(tL('다름','Different'),D)+li(tL('서버에만','Server only'),so)+li(tL('이 기기에만','This device only'),lo);}
-  catch(e){if(e.message!=='stale')bcsMsg(e.message||tL('비교하지 못했습니다.','Comparison failed.'));}finally{if(tok===BCS.tok)BCS.busy=0;}}
+    out.innerHTML=li(tL('다름','Different'),D)+li(tL('이 중 서버에서 삭제됨','Of these, deleted on server'),rest)+li(tL('서버에만','Server only'),so)+li(tL('이 기기에만','This device only'),lo);}
+  catch(e){if(e.message!=='stale')bcsMsg(e.message||tL('비교하지 못했습니다.','Comparison failed.'));}finally{if(tok===BCS.tok){BCS.busy=0;$('bcsBox').removeAttribute('aria-busy');}}}
 async function bcsState(p){
   bcsShow();if(!BCS.owner)return;
-  const tok=++BCS.tok;BCS.busy=0;BCS.last=null;$('bcsOut').innerHTML='';
+  const tok=++BCS.tok;BCS.busy=0;$('bcsBox').removeAttribute('aria-busy');BCS.last=null;BCS.proof=null;$('bcsOut').innerHTML='';
   const r=await gApi(p?'POST':'GET','admin/bc'+(p?'/'+p:''),p?{}:undefined);
   if(tok!==BCS.tok||BCS.owner!==bcsOwner()||r.uid&&r.uid!==BCS.owner)return;
   BCS.ctx=r.ok&&r.on&&r.match?JSON.stringify([r.company,r.uid,r.gen]):'';
@@ -20634,7 +20791,7 @@ function hmItems(T,W){const I=[],fl=l=>`<b class="mono">${esc(l.fn)}</b> <span c
   (T.cx||[]).forEach(y=>{const x=y.x;add('cx',`${KIND[x.kind]} <b class="mono">${esc(x.fn)}</b> <span class="mono">${x.fr}–${x.to}</span> ${x.ef.slice(5)}${x.et!==x.ef?' ~ '+x.et.slice(5):''} · ${esc(x.cn||'계약처 미정')} · ${D(y.d)}`,bt(`data-ts="${x.id}"`,'스케줄'),null,x.ef);});
   if((DB.schCx||[]).length){const X=DB.schCx,dw=s=>s==='1234567'?'매일':[...s].map(c=>'월화수목금토일'[c-1]).join('');add('nr',`기본 스케줄 갱신(3.29.4) 보류 ${X.length}건 — 직접 수정한 편과 요일 · 기간이 겹쳐 더하지 않음: ${X.slice(0,3).map(x=>`<b class="mono">${esc(x.fn)}</b> ${esc(x.fr)}–${esc(x.to)} ${dw(String(x.dow))} ${hm(x.dep,sOff(x.fr,dnum(x.ef)*1440+x.dep)).replace(/(\d\d)(\d\d)/,'$1:$2')} · ${esc(x.ef)}~`).join(', ')}${X.length>3?' 외':''}. 스케줄에서 맞게 수정한 뒤 「확인함」`,bt('data-tsch="1"','스케줄')+bt('data-tschx="1"','확인함'),1);}
   if(lvMode()&&typeof lvMissGroups==='function'&&lvCfg().src!=='demo'){const G=lvMissGroups(),rg=G.filter(g=>!g.chg);G.filter(g=>!g.chg).slice(0,4).forEach(g=>add('nr',`<b class="mono">${esc(g.fn)}</b> ${esc(g.fr)}–${esc(g.to)} · 실시간 수집에만 있음(${g.dl.map(d=>d.slice(5)).join(', ')}) — 신규 취항 · 시각 변경이면 스케줄에 입력해 주세요`,bt('data-tnr="1"','스케줄에 추가'),null,g.dl[0]));if(rg.length>4)add('nr',`그 밖에 ${rg.length-4}개 노선`,bt('data-tnr="1"','목록'),0,rg[4].dl[0]);}
-  (typeof mgBudAlerts==='function'?mgBudAlerts():[]).forEach(y=>add('bud',`<b>${esc(y.u.nm)}</b>${y.u.kd?' '+esc(y.u.kd):''} · ${+y.ym.slice(5)}월(마감) ${y.k==='r'?`매출 목표 미달 ${trSgn(y.p,0)}%(${mgMil(y.d)}백만 원)`:y.k==='c'?`비용 예산 초과 ${trSgn(y.p,0)}%(+${mgMil(y.d)}백만 원)`:`예산 없는 비용 집행 ${mgMil(y.d)}백만 원`}${y.u.smp?' (예시)':''}`,bt(`data-tbud="${y.ym}" data-tbu="${esc(y.u.id)}"`,'계획 대비'),y.k==='nb'||Math.abs(y.p)>=2*mgCfg().th?2:null,y.ym));
+  (typeof mgBudAlerts==='function'?mgBudAlerts():[]).forEach(y=>add('bud',`<b>${esc(y.u.nm)}</b>${SDL.lang==='en'?` · ${y.ym} (closed) · ${y.k==='r'?'Revenue below target':y.k==='c'?'Over budget':'Unbudgeted expense'} ${y.k==='nb'?'':trSgn(y.p,0)+'% '}(${mgMil(y.d)} million KRW)${y.u.smp?' (sample)':''}`:`${y.u.kd?' '+esc(y.u.kd):''} · ${+y.ym.slice(5)}월(마감) ${y.k==='r'?`매출 목표 미달 ${trSgn(y.p,0)}%(${mgMil(y.d)}백만 원)`:y.k==='c'?`비용 예산 초과 ${trSgn(y.p,0)}%(+${mgMil(y.d)}백만 원)`:`예산 없는 비용 집행 ${mgMil(y.d)}백만 원`}${y.u.smp?' (예시)':''}`}`,bt(`data-tbud="${y.ym}" data-tbu="${esc(y.u.id)}"`,'계획 대비'),y.k==='nb'||Math.abs(y.p)>=2*mgCfg().th?2:null,y.ym));
   (T.ovw||[]).forEach(o=>{const p=o.k.split('|');add('ovw',`<b class="mono">${esc(p[0])}</b> ${p[1].slice(5)} 입력을 ${esc(o.by)} 님이 수정`,bt(`data-oh="${esc(o.k)}"`,'이력'));});
   if(typeof hxItems==='function')hxItems().forEach(x=>{if(hmOk(x.c))I.push(x);});
   return I.sort((a,b)=>b.sv-a.sv||(a.k||'9').localeCompare(b.k||'9'));}
@@ -20745,13 +20902,13 @@ async function hxLoad(force){if(!hxOn()){HX.gw=null;return;}if(HX.busy||(!force&
 function hxPing(){if(hxOn()&&!HX.gw&&$('pTodo')&&!$('pTodo').hidden)hxLoad();}
 /* 그룹웨어 항목 → 홈 목록 항목 */
 function hxItems(){const G=HX.gw;if(!G)return [];const I=[],ib=G.ib||{},bt=(a,id,t,pri)=>`<button class="btn sm${pri?' pri':''}" data-hx="${a}" data-id="${esc(id)}">${t}</button>`,ago=t=>{const d=Math.floor((Date.now()-t)/864e5);return d>=1?` · ${d}일 경과`:'';};
-  G.ct.forEach(c=>I.push({c:'ctr',sv:2,t:`<b>${esc(c.ttl)}</b> · ${esc(c.no)} · ${esc(c.party)} · ${c.my==='sign'?'서명 차례':c.my==='rev'?'검토 차례':'열람 차례'}`,b:bt('ctr',c.id,c.my==='sign'?'서명':c.my==='rev'?'검토':'열람 확인',1),k:'0'}));
-  (ib.apv||[]).forEach(x=>I.push({c:'apv',sv:2,t:`<b>${esc(x.ttl)}</b> · ${esc(x.fnm||'')}${x.by?' · '+esc((apvU(x.by)||{}).nm||''):''}${ago(x.u)}`,b:bt('apv',x.id,'열람',1),k:'0'}));
+  G.ct.forEach(c=>I.push({c:'ctr',sv:2,t:`<b>${esc(c.ttl)}</b> · ${esc(c.no)} · <span data-noi18n>${esc(c.party)}</span> · ${c.my==='sign'?tL('서명 차례','Your signature'):c.my==='rev'?tL('검토 차례','Your review'):tL('열람 차례','Your acknowledgement')}`,b:bt('ctr',c.id,c.my==='sign'?'서명':c.my==='rev'?'검토':'열람 확인',1),k:'0'}));
+  (ib.apv||[]).forEach(x=>I.push({c:'apv',sv:2,t:`<b>${esc(x.ttl)}</b> · <span data-noi18n>${esc(x.fnm||'')}</span>${x.by?' · '+esc((apvU(x.by)||{}).nm||''):''}${ago(x.u)}`,b:bt('apv',x.id,'열람',1),k:'0'}));
   (ib.recv||[]).filter(x=>x.rst==='new').forEach(x=>I.push({c:'rcv',sv:1,t:`<b>${esc(x.ttl)}</b> · ${esc(x.fnm||'')} · 접수 대기`,b:bt('recv',x.id,'접수'),k:'1'}));
   (ib.res||[]).forEach(x=>I.push({c:'rsv',sv:1,t:`<b>${esc(x.ttl||'')}</b> · ${esc(x.inm||x.nm||'')} · ${esc((apvU(x.uid)||{}).nm||'')}`,b:bt('rsv',x.id,'승인 처리'),k:'1'}));
-  (G.must||[]).forEach(x=>I.push({c:'must',sv:1,t:`<b>${esc(x.ttl)}</b> · ${esc(x.bnm||'')} · ${esc((apvU(x.by)||{}).nm||'')}${x.pinUntil?' · '+esc(x.pinUntil)+'까지':''}`,b:bt('bd',x.id,'열람',1),k:'2'}));
-  (G.sv||[]).forEach(x=>I.push({c:'svy',sv:0,t:`<b>${esc(x.ttl)}</b> · ${esc((apvU(x.by)||{}).nm||'')}${x.due?' · '+esc(x.due)+' 마감':''}`,b:bt('svy',x.id,'응답'),k:'3'}));
-  (ib.doc||[]).forEach(x=>I.push({c:'gdc',sv:1,t:`<b>${esc(x.ttl)}</b> · ${esc(x.space||'')} ${x.rev||1}판`,b:bt('gdc',x.id,'열람 확인'),k:'2'}));
+  (G.must||[]).forEach(x=>I.push({c:'must',sv:1,t:`<b>${esc(x.ttl)}</b> · <span data-noi18n>${esc(x.bnm||'')}</span> · <span data-noi18n>${esc((apvU(x.by)||{}).nm||'')}</span>${x.pinUntil?tL(' · '+esc(x.pinUntil)+'까지',' · Until '+esc(x.pinUntil)):''}`,b:bt('bd',x.id,'열람',1),k:'2'}));
+  (G.sv||[]).forEach(x=>I.push({c:'svy',sv:0,t:`<b>${esc(x.ttl)}</b> · <span data-noi18n>${esc((apvU(x.by)||{}).nm||'')}</span>${x.due?tL(' · '+esc(x.due)+' 마감',' · Due '+esc(x.due)):''}`,b:bt('svy',x.id,'응답'),k:'3'}));
+  (ib.doc||[]).forEach(x=>I.push({c:'gdc',sv:1,t:`<b>${esc(x.ttl)}</b> · <span data-noi18n>${esc(x.space||'')}</span> ${tL((x.rev||1)+'판','Rev. '+(x.rev||1))}`,b:bt('gdc',x.id,'열람 확인'),k:'2'}));
   [...(ib.circ||[]),...(ib.post||[])].forEach(x=>I.push({c:'cir',sv:0,t:`<b>${esc(x.ttl)}</b> · ${esc(x.fnm||'')}`,b:bt('cir',x.id,'열람'),k:'3'}));
   return I;}
 function hxNum(){const G=HX.gw;if(!G)return null;const ib=G.ib||{},a=(ib.apv||[]).length,c=G.ct.length;return {a,c,n:a+c};}

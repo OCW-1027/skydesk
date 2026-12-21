@@ -256,7 +256,7 @@ function msgMePop(anchor){const back=GS.local&&GS.cfg&&GS.cfg.on;
 function gBackSrv(){GS.local=0;GS.mkBack=1;GS.mkAuto=0;GS.msg='';msgDlgX();MSG.c='';msgRender();msgBadge();gCfgInfo();noticeMsg('Garrula 로그인 화면으로 돌아왔습니다.');}
 /* 설정 → 공통 → Garrula: 지금 상태 */
 function gCfgInfo(){const e=$('cfGInfo');if(!e)return;const srv=GS.cfg&&GS.cfg.on;
-  e.textContent=GS.on&&GS.me?`서버 연결됨 · ${GS.me.nm}(${GS.me.lid||''}) 로그인`:srv&&GS.local?'이 기기 시연판으로 보는 중(서버 있음 · 로그인 전)':srv?(GS.cfg.setup?'서버 연결됨 · 아직 관리자가 없습니다(첫 관리자를 만들어 주세요)':'서버 연결됨 · 로그인 전'):'서버 없음 — 이 기기 시연판(PC 파일판 · 서버가 꺼진 사이트)';
+  e.textContent=GS.on&&GS.me?tL(`서버 연결됨 · ${GS.me.nm}(${GS.me.lid||''}) 로그인`,`Connected · Signed in as ${GS.me.nm} (${GS.me.lid||''})`):srv&&GS.local?'이 기기 시연판으로 보는 중(서버 있음 · 로그인 전)':srv?(GS.cfg.setup?'서버 연결됨 · 아직 관리자가 없습니다(첫 관리자를 만들어 주세요)':'서버 연결됨 · 로그인 전'):'서버 없음 — 이 기기 시연판(PC 파일판 · 서버가 꺼진 사이트)';
   const b=$('cfGBack');if(b)b.hidden=!(srv&&GS.local);const s=$('cfMsgSeed');if(s)s.hidden=!!(GS.on||srv&&!GS.local);}
 /* ── 꾸미기: 테마 · 내 색 · 배경 사진 · 글꼴 · 글자 크기 — 서버로 보내지 않고 이 기기 브라우저에만 저장 ── */
 const GLK={base:['기본'],sky:['하늘','#eef6fc','#e1eef8','#2f7fb8','#1f2d3a','#d7e9f7'],mint:['민트','#eefaf5','#ddf3ea','#1f9a73','#1d3a30','#d2efe2'],peach:['복숭아','#fff5ef','#ffe7da','#d9653f','#4a2a1e','#ffdcca'],

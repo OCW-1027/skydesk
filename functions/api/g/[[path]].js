@@ -395,6 +395,8 @@ async function bcSave(R, M, P) {
   const rows = []; for (let i = 0; i < src.length; i++) { const r = bcRow(src[i], i); if (typeof r === 'string') return E(r); rows.push(r); }
   { const ks = new Set(rows.map(r => JSON.stringify(r.key))); if (ks.size !== rows.length) return E('같은 행이 한 요청에 두 번 있습니다.'); }
   if (!rows.every(r => bcCanW(P, r))) return E('이 자료를 저장할 권한이 없습니다.', 403);   // 영수증 재응답 전에도 지금 권한으로 다시 확인
+  const mismatch=()=>J({ok:false,resync:true,err:'수입 기준이 바뀌었습니다. 다시 비교해 주세요.'},409);
+  if(b.ctx!=null&&b.acl!=null && b.acl!==bcAclMark(P,M.acl_v||'0'))return mismatch();
   const h = await sha(JSON.stringify(rows.map(r => [r.key, r.scope, r.rv, r.del, r.f]))), gen = +M.gen;
   const receipt = async () => { const x = await db.prepare(`SELECT h, seq, res, exp FROM bc_req WHERE gen=? AND uid=? AND rid=?`).bind(gen, u.id, rid).first(); if (!x || x.exp <= now()) return null;
     return x.h === h ? J(Object.assign({ ok: true, again: true }, jp(x.res, {}))) : E('같은 요청 번호로 다른 내용을 보냈습니다. 새 요청 번호로 다시 저장해 주세요.', 409); };
@@ -419,6 +421,7 @@ async function bcSave(R, M, P) {
         if ((!r.del && !ok(nb)) || (c && !ok(cb)) || (!nb && !cb)) return E('담당 공항이 아닌 편은 저장할 수 없습니다.', 403); } }
     const checks = [], changed = () => crGuard(db,'changes()=1');
     st.push(crGuard(db,"EXISTS(SELECT 1 FROM bc_meta WHERE k='on' AND v='1') AND EXISTS(SELECT 1 FROM bc_meta WHERE k='company_id' AND v=?)",M.company_id));
+    if(b.ctx!=null&&b.acl!=null)st.push(crGuard(db,"COALESCE((SELECT v FROM bc_meta WHERE k='acl_v'),'0')=? AND EXISTS(SELECT 1 FROM users WHERE id=? AND mk=1 AND del=0)",M.acl_v||'0',u.id));
     st.push(crGuard(db, `EXISTS(SELECT 1 FROM bc_meta WHERE k='gen' AND CAST(v AS INTEGER)=?) AND EXISTS(SELECT 1 FROM bc_meta WHERE k='seq' AND CAST(v AS INTEGER)=?)`, gen, S), db.prepare(`UPDATE bc_meta SET v=?, u=? WHERE k='seq'`).bind(String(seq), t), changed());
     rows.forEach((r, ord) => { const c = C.get(JSON.stringify(r.key)), f = r.f;
       if (r.tb === 'inst') { st.push(crGuard(db, `COALESCE((SELECT rv FROM bc_inst WHERE fid=?), 0) = ?`, r.key[1], r.rv),
@@ -448,6 +451,10 @@ async function bcSave(R, M, P) {
     try { await db.batch(st); return J(Object.assign({ ok: true }, res)); }
     catch (e) { if (!crRace(e) && !/UNIQUE/i.test(String(e && e.message))) throw e;
       { const r0 = await receipt(); if (r0) return r0; }
+      if(b.ctx!=null&&b.acl!=null){
+        const ok=await db.prepare("SELECT 1 FROM users WHERE id=? AND mk=1 AND del=0 AND COALESCE((SELECT v FROM bc_meta WHERE k='acl_v'),'0')=?").bind(u.id,M.acl_v||'0').first();
+        if(!ok)return mismatch();
+      }
       const C2 = await bcCur(db, rows); if (rows.some(r => (C2.get(JSON.stringify(r.key)) || { rv: 0 }).rv !== r.rv)) return bcConf(C2);
       const blocks = rows.filter(r => r.tb === 'block');
       if (blocks.length) {
@@ -579,7 +586,7 @@ async function bcAdm(R) {
   const db = R.db, u = R.me; if (!u.mk) return E('메이커만 쓸 수 있습니다.', 403);
   const co = String((R.env && R.env.SD_COMPANY) || ''), M = {}; ((await db.prepare(`SELECT k, v FROM bc_meta`).all()).results || []).forEach(x => M[x.k] = x.v);
   const st = () => ({ ok: true, uid:u.id, on: M.on === '1', env: !!co, company: M.company_id || '', match: !!co && M.company_id === co, gen: +M.gen || 0, seq: +M.seq || 0, base_v: +M.base_v || 0 });
-  if (R.m === 'GET') return J(st());
+  if (R.m === 'GET') return J({ ...st(), acl:bcAclMark(await bcPerm(db,u),M.acl_v||'0') });
   const t = now();
   if (R.path[2] === 'on') {
     if (!co || !/^[a-z0-9-]{2,40}$/.test(co)) return E('Cloudflare 환경 값 SD_COMPANY(회사 ID)가 없거나 형식이 맞지 않습니다. 관리자가 넣은 뒤 다시 배포해 주세요.', 503);

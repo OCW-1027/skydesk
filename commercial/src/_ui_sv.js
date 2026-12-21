@@ -15,7 +15,7 @@ function syDraw(){const el=$('syMain');if(!el)return;if(SY.view==='doc')return s
   $('syTtl').textContent={todo:'참여할 설문',all:'전체 설문',mine:'내가 만든 설문'}[SY.box];$('syBar').innerHTML='';
   if(!SY.rows){el.innerHTML=`<div class="gwempty">${tx('gw.load')}</div>`;return;}if(SY.err){el.innerHTML=`<div class="gwempty"><p>${esc(SY.err)}</p></div>`;return;}
   el.innerHTML=SY.rows.length?`<div class="gwrows">${SY.rows.map(r=>`<div class="gwrow"><button class="gwrb" data-sy="open" data-id="${esc(r.id)}"><span class="gwrl">${syPill(r.st)}</span>
-    <span class="gwrm"><b>${esc(r.ttl)}</b><small>${esc((apvU(r.by)||{}).nm||'')} · 대상 ${esc(syAudTxt(r.aud))} · 질문 ${r.nq}개${r.anon?' · 익명':''}</small></span>
+    <span class="gwrm"><b>${esc(r.ttl)}</b><small>${esc((apvU(r.by)||{}).nm||'')} · 대상 ${esc(syAudTxt(r.aud))} · 질문 ${r.nq}개${r.anon?tL(' · 익명',' · Anonymous'):''}</small></span>
     <span class="gwrr"><small>${r.due?'마감 '+esc(r.due):'마감일 없음'}</small><small>${r.done?'<span class="gwtag r-done">응답 완료</span>':r.st==='open'?'<span class="gwtag new">미응답</span>':''} 응답 ${r.n}명</small></span></button></div>`).join('')}</div>`
     :`<div class="gwempty"><p>${SY.box==='todo'?'참여할 설문이 없습니다.':'설문이 없습니다.'}</p></div>`;}
 /* ── 응답 화면 ── */

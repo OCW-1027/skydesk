@@ -130,5 +130,32 @@ const Bk = (k, rv, s, e, o = {}) => Object.assign({ tb: 'block', k, rv, kind: 'm
   ck(!a.done&&!a.rows.length&&a.seq===2,'S2-23 숨긴 두 행 뒤에도 전진');
   ck(!b.done&&b.rows.length===1&&b.seq===3&&c.done&&c.seq===4&&c.rows.length===1,'S2-24 큰 첫 행도 한 번만 전송');
 }
+// S3: 같은 판 동시 수정, 단절·재개, 세대·권한 변경. 같은 가상 DB 사용.
+{
+  const T=await bcEnv(), env={SD_COMPANY:'co-a'};
+  T.db.prepare("UPDATE users SET mk=1 WHERE id=?").run(T.uid);
+  const ctx=JSON.stringify(['co-a',T.uid,1]);
+  const admin=()=>req(T.db,'admin/bc',{cookie:T.C,env});
+  const acl=(await admin()).j.acl;
+  const save=(rows,rid=crypto.randomUUID(),opt={})=>req(T.db,'bc/save',{cookie:T.C,env,body:{ctx,acl,rid,rows},...opt});
+  const rid=crypto.randomUUID(), rows=[I('s3',0),I('s4',0)];
+  const before=T.snap(),cut=await save(rows,rid,{failIn:sql=>sql.includes('INSERT INTO bc_log')});
+  ck(!cut.r.ok&&before===T.snap(),'S3-T01 interruption rolls back');
+  const a=await save(rows,rid),snap=T.snap(),again=await save(rows,rid);
+  ck(a.r.ok&&again.j.again&&snap===T.snap(),'S3-T02 one commit for a lost reply');
+  const v=a.j.seq, first=await T.pull('lim=1');
+  const update=n=>save([I('s3',v,{body:{dt:n}})]);
+  const both=await Promise.all([update(10),update(20)]);
+  ck(both.map(x=>x.r.status).sort().join()==='200,409'&&T.n('bc_log')===3,'S3-T03 two clients, one writer');
+  const q=(x,more={})=>new URLSearchParams({gen:x.gen,seq:x.seq,ord:x.ord,acl:x.acl,...more}).toString();
+  const mid=await T.pull(q(first.j,{end:first.j.end})),next=await T.pull(q(mid.j));
+  ck(mid.j.done&&mid.j.rows.length===1&&mid.j.ord===1&&next.j.rows.length===1&&next.j.seq===v+1,'S3-T04 fixed end, then delta');
+  T.db.exec("UPDATE bc_meta SET v='4' WHERE k='acl_v'");
+  const count=T.snap(),stale=await save([I('s5',0)]),stalePull=await T.pull(q(next.j));
+  ck(stale.r.status===409&&stale.j.resync&&stalePull.j.resync&&count===T.snap(),'S3-T05 new ACL invalidates both');
+  T.db.exec("UPDATE bc_meta SET v='2' WHERE k='gen'");
+  ck((await save([I('s6',0)])).r.status===409&&count===T.snap(),'S3-T06 old context stopped');
+  console.log('S3 calls (post, pulls, concurrent saves)',[a,mid,next,...both].map(x=>x.st.calls));
+}
 console.log(`\n== gapi_bc2: ${OK} ok / ${BAD.length} FAIL`, BAD);
 process.exit(BAD.length ? 1 : 0);

@@ -24,7 +24,7 @@ function apvFeedHtml(){const n=apvTodo(),L=AP.docs,me=GS.me||{};
   const tabs=`<div class="aptabs" role="tablist">${APBOX.map(([k,t])=>`<button role="tab" data-act="apvbox" data-v="${k}" aria-selected="${AP.box===k}">${t}${k==='todo'&&n?` <b>${n}</b>`:''}</button>`).join('')}</div>${$('pWk')&&canPage('wk')?'<div class="apgo"><button class="btn sm" data-act="gowk">결재 화면에서 보기</button></div>':''}`;
   const empty={todo:'지금 처리할 결재가 없습니다.',mine:'상신한 문서가 없습니다. 「＋ 기안」을 눌러 기안해 주십시오.',done:'처리한 문서가 없습니다.',ref:'참조로 받은 문서가 없습니다.'}[AP.box];
   const rows=!L?'<p class="mgempty">불러오는 중…</p>':AP.err?`<p class="mgempty">${esc(AP.err)}</p>`:!L.length?`<p class="mgempty">${empty}</p>`:
-    `<div class="aplist">${L.map(d=>`<button class="aprow" data-act="apvq" data-doc="${esc(d.id)}"><span class="apr1">${apvChip(d.st)}<b>${esc(d.ttl)}</b></span><span class="apr2">${esc(d.fnm)} · ${esc(d.no)} · ${d.by===me.id?'내가 올림':'기안 '+esc(apvNm(d.by))+(d.dept?' · '+esc(d.dept):'')}${d.st==='run'&&d.n?` · ${Math.min(d.cur,d.n)}/${d.n}단계`:''}</span><time>${apvDt(d.t).slice(5)}</time></button>`).join('')}</div>`;
+    `<div class="aplist">${L.map(d=>`<button class="aprow" data-act="apvq" data-doc="${esc(d.id)}"><span class="apr1">${apvChip(d.st)}<b>${esc(d.ttl)}</b></span><span class="apr2" data-noi18n>${esc(d.fnm)} · ${esc(d.no)} · ${d.by===me.id?tL('내가 올림','Submitted by me'):tL('기안 ','Submitted by ')+esc(apvNm(d.by))+(d.dept?' · '+esc(d.dept):'')}${d.st==='run'&&d.n?` · ${Math.min(d.cur,d.n)}/${d.n}${tL('단계',' steps')}`:''}</span><time>${apvDt(d.t).slice(5)}</time></button>`).join('')}</div>`;
   return tabs+rows;}
 /* 채널에 온 결재 카드 */
 function apvCardHtml(cd){const st=cd.st,lb={todo:'처리 대기',ok:'처리함',rej:'처리함',skip:'다른 사람이 처리',wd:'회수됨',done:'승인 완료',info:'참조'}[st]||'';

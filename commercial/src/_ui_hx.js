@@ -16,13 +16,13 @@ async function hxLoad(force){if(!hxOn()){HX.gw=null;return;}if(HX.busy||(!force&
 function hxPing(){if(hxOn()&&!HX.gw&&$('pTodo')&&!$('pTodo').hidden)hxLoad();}
 /* 그룹웨어 항목 → 홈 목록 항목 */
 function hxItems(){const G=HX.gw;if(!G)return [];const I=[],ib=G.ib||{},bt=(a,id,t,pri)=>`<button class="btn sm${pri?' pri':''}" data-hx="${a}" data-id="${esc(id)}">${t}</button>`,ago=t=>{const d=Math.floor((Date.now()-t)/864e5);return d>=1?` · ${d}일 경과`:'';};
-  G.ct.forEach(c=>I.push({c:'ctr',sv:2,t:`<b>${esc(c.ttl)}</b> · ${esc(c.no)} · ${esc(c.party)} · ${c.my==='sign'?'서명 차례':c.my==='rev'?'검토 차례':'열람 차례'}`,b:bt('ctr',c.id,c.my==='sign'?'서명':c.my==='rev'?'검토':'열람 확인',1),k:'0'}));
-  (ib.apv||[]).forEach(x=>I.push({c:'apv',sv:2,t:`<b>${esc(x.ttl)}</b> · ${esc(x.fnm||'')}${x.by?' · '+esc((apvU(x.by)||{}).nm||''):''}${ago(x.u)}`,b:bt('apv',x.id,'열람',1),k:'0'}));
+  G.ct.forEach(c=>I.push({c:'ctr',sv:2,t:`<b>${esc(c.ttl)}</b> · ${esc(c.no)} · <span data-noi18n>${esc(c.party)}</span> · ${c.my==='sign'?tL('서명 차례','Your signature'):c.my==='rev'?tL('검토 차례','Your review'):tL('열람 차례','Your acknowledgement')}`,b:bt('ctr',c.id,c.my==='sign'?'서명':c.my==='rev'?'검토':'열람 확인',1),k:'0'}));
+  (ib.apv||[]).forEach(x=>I.push({c:'apv',sv:2,t:`<b>${esc(x.ttl)}</b> · <span data-noi18n>${esc(x.fnm||'')}</span>${x.by?' · '+esc((apvU(x.by)||{}).nm||''):''}${ago(x.u)}`,b:bt('apv',x.id,'열람',1),k:'0'}));
   (ib.recv||[]).filter(x=>x.rst==='new').forEach(x=>I.push({c:'rcv',sv:1,t:`<b>${esc(x.ttl)}</b> · ${esc(x.fnm||'')} · 접수 대기`,b:bt('recv',x.id,'접수'),k:'1'}));
   (ib.res||[]).forEach(x=>I.push({c:'rsv',sv:1,t:`<b>${esc(x.ttl||'')}</b> · ${esc(x.inm||x.nm||'')} · ${esc((apvU(x.uid)||{}).nm||'')}`,b:bt('rsv',x.id,'승인 처리'),k:'1'}));
-  (G.must||[]).forEach(x=>I.push({c:'must',sv:1,t:`<b>${esc(x.ttl)}</b> · ${esc(x.bnm||'')} · ${esc((apvU(x.by)||{}).nm||'')}${x.pinUntil?' · '+esc(x.pinUntil)+'까지':''}`,b:bt('bd',x.id,'열람',1),k:'2'}));
-  (G.sv||[]).forEach(x=>I.push({c:'svy',sv:0,t:`<b>${esc(x.ttl)}</b> · ${esc((apvU(x.by)||{}).nm||'')}${x.due?' · '+esc(x.due)+' 마감':''}`,b:bt('svy',x.id,'응답'),k:'3'}));
-  (ib.doc||[]).forEach(x=>I.push({c:'gdc',sv:1,t:`<b>${esc(x.ttl)}</b> · ${esc(x.space||'')} ${x.rev||1}판`,b:bt('gdc',x.id,'열람 확인'),k:'2'}));
+  (G.must||[]).forEach(x=>I.push({c:'must',sv:1,t:`<b>${esc(x.ttl)}</b> · <span data-noi18n>${esc(x.bnm||'')}</span> · <span data-noi18n>${esc((apvU(x.by)||{}).nm||'')}</span>${x.pinUntil?tL(' · '+esc(x.pinUntil)+'까지',' · Until '+esc(x.pinUntil)):''}`,b:bt('bd',x.id,'열람',1),k:'2'}));
+  (G.sv||[]).forEach(x=>I.push({c:'svy',sv:0,t:`<b>${esc(x.ttl)}</b> · <span data-noi18n>${esc((apvU(x.by)||{}).nm||'')}</span>${x.due?tL(' · '+esc(x.due)+' 마감',' · Due '+esc(x.due)):''}`,b:bt('svy',x.id,'응답'),k:'3'}));
+  (ib.doc||[]).forEach(x=>I.push({c:'gdc',sv:1,t:`<b>${esc(x.ttl)}</b> · <span data-noi18n>${esc(x.space||'')}</span> ${tL((x.rev||1)+'판','Rev. '+(x.rev||1))}`,b:bt('gdc',x.id,'열람 확인'),k:'2'}));
   [...(ib.circ||[]),...(ib.post||[])].forEach(x=>I.push({c:'cir',sv:0,t:`<b>${esc(x.ttl)}</b> · ${esc(x.fnm||'')}`,b:bt('cir',x.id,'열람'),k:'3'}));
   return I;}
 function hxNum(){const G=HX.gw;if(!G)return null;const ib=G.ib||{},a=(ib.apv||[]).length,c=G.ct.length;return {a,c,n:a+c};}

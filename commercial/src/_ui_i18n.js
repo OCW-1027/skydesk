@@ -199,6 +199,12 @@ I18N_RX.unshift(
  [/^([A-Z]{3}) 지점에 등록한 정기 업무가 없습니다\.$/,'No recurring tasks at $1.']);
 Object.assign(I18N_EN,{'재확인':'Recheck','지상조업':'Ground handling','기내식':'Catering','수수료':'Fees','판촉':'Promotion','할인율':'Discount rate','출발 주별 예약률 — 8주':'Booking rate by departure week — 8 weeks'});
 function i18nT1(t,author){
+  if(/^과정을 누르면 사람별 상태를 보고 여러 명의 이수를 한 번에 등록할 수 있습니다\. 기준일 /.test(t))
+    return t.replace(/^.*기준일 ([\d-]+) · 만료 임박 = (\d+)일 이내\.$/,'Select a course to review individual status and record completions in bulk. As of $1. Expiring within $2 days.');
+  const area=/^([\d-]+) 기준 · (최근 12개월 · )?왼쪽에서 고른 본부 · 부서만$/.exec(t);
+  if(area)return 'As of '+area[1]+(area[2]?' · Last 12 months':'')+' · Selected divisions and departments only';
+  const ancillary=/^승객 1인당 (.+?) · 부대수입 (.+?) · 직전 기간 DSR 기록 없음$/.exec(t);
+  if(ancillary)return ancillary[1]+' per passenger · Ancillary revenue '+ancillary[2]+' · No DSR for the previous period';
   if(t==='이 편 운임 기록')return 'Fares';
   if(t==='탑승률(일부 예약 기준)')return 'Load factor (partly based on bookings)';
   if(/^실시간 자료: (?:[0-9: -]+ 받음|아직 받지 않음) · 연결된 편 \d+ \/ \d+$/.test(t))
@@ -254,6 +260,14 @@ function i18nNode(n){
     if(e.classList.contains('hxntb')||e.classList.contains('hxnt'))return;
     if(e.matches('.hxcal .hmr'))return;
     if(I18N_CUST)return i18nCustom(t,'');
+    const local=(re,to)=>{if(!re.test(s))return false;t.data=s.replace(re,to);return true;};
+    if(e.closest('.rpmsg')&&(
+      local(/^\(([\d.]+%), 목표 대비 ([-−+\d.]+)%p\), 최저\s*$/,'($1, $2 pp vs target), lowest ')||
+      local(/^\(목표 페이스 미달 (\d+) · 노네임 마감 임박 (\d+) · 좌석 초과 (\d+)\)$/,'(below pace $1 · names due $2 · overbooked $3)')))return;
+    if(e.id==='isMsg'&&local(/^([\d-]+ ~ [\d-]+) · ([\d,]+)개 노선 · ([\d,]+)편 중 ([\d,]+)편 입력\(([\d.]+%)\)$/,'$1 · $2 routes · $4 of $3 flights entered ($5)'))return;
+    if(e.id==='frTtl'&&local(/^([A-Z]{3}) [가-힣]+ → ([A-Z]{3}) [가-힣]+ · ([\d-]+) 편도$/,(_,a,b,d)=>[a,b].map(x=>x+' '+(I18N_CC[x]||i18nT(DB.stn[x]?.n)||'')).join(' → ')+' · '+d+' one way'))return;
+    if(e.matches('.gwpill')&&local(/^만료 D-(\d+)$/,'Expires D-$1'))return;
+    if(e.closest('#fcBody')&&local(/^예측 정확도 점검: 최근 4주 출발 ([\d,]+)편을 출발 14일 전 자료만으로 예측한 결과 평균 오차 ±([\d.]+)%p\((높게|낮게) 예측한 평균 ([\d.]+)%p\)\. 방법: 같은 방향 노선의 최근 91일 .*$/,(_,n,a,d,b)=>`Forecast accuracy at D−14 for ${n} flights in the last four weeks: mean absolute error ${a} pp, average ${d==='높게'?'over':'under'}prediction ${b} pp. We add the mean booking pickup to departure over 91 days for the same direction (same weekday if at least four flights) and the change for last year's matching flight to the current booking rate.`))return;
     if(e.classList.contains('stphg'))e.style.setProperty('white-space','normal','important');
     if(e.id==='dsState'&&s.endsWith(' · 카드에 마우스를 올리면 정의 · 출처')){
       const a=i18nT(s.slice(0,s.lastIndexOf(' · 카드에')));
