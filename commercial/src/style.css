@@ -3356,3 +3356,9 @@ tr.hrochg td{font-weight:700}
 .sstiles{grid-template-columns:repeat(3,minmax(0,1fr))}.sstile{text-align:left;cursor:pointer;font:inherit;color:inherit;min-width:0}.sstile:hover{border-color:#94a3b8}.sstile:focus-visible{outline:2px solid #2563eb;outline-offset:2px}.sstile small{display:block;white-space:normal}.sstile .sssub{font-size:11px;color:#64748b;margin-top:2px}
 .ssrq{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.ssrq>.msg{font-size:12px}.sssum{white-space:normal!important;min-width:180px}
 @media (max-width:700px){.sstiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* 3.133.2 영어판: 머리줄 겹침 · 로그인 언어 고르기 */
+html[lang=en] #popBtn .ptx{display:none}html[lang=en] #popBtn{padding-left:8px;padding-right:8px}html[lang=en] .grps button{padding:0 12px}
+@media (max-width:1900px){html[lang=en] #seasonTag{display:none}}
+@media (max-width:1180px) and (min-width:761px){html[lang=en] .grps button{padding:0 8px;font-size:13px}}
+.lglang{display:flex;justify-content:flex-end;gap:6px;margin:0 0 10px}.lglang button{border:1px solid #cbd5e1;background:#fff;color:#334155;border-radius:999px;padding:4px 12px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}.lglang button[aria-pressed=true]{background:#0f2e57;border-color:#0f2e57;color:#fff}
+.grps .gs{display:none}@media (max-width:1366px) and (min-width:761px){html[lang=en] .grps .gl{display:none}html[lang=en] .grps .gs{display:inline}html[lang=en] .mebtn small{display:none}}
