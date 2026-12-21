@@ -2,7 +2,7 @@
 // 설계: 인계/Garrula_서버보안_설계서_v1_2026-12-10.md
 // 표준 Request/Response와 DB 어댑터(prepare · bind · first · all · run · batch)만 사용 → 사내 서버(Node.js)로 옮길 수 있음.
 // SQL은 SQLite · PostgreSQL 공통 문법(예외: audit의 AUTOINCREMENT — PostgreSQL은 SERIAL).
-const VER = 34, VER33 = 33, PW_ITER = 100000, IDLE = 12 * 3600e3, KEEP = 14 * 864e5, NOKEEP = 24 * 3600e3, TOUCH = 5 * 60e3;
+const VER = 35, VER33 = 33, VER34 = 34, PW_ITER = 100000, IDLE = 12 * 3600e3, KEEP = 14 * 864e5, NOKEEP = 24 * 3600e3, TOUCH = 5 * 60e3;
 const REACT = ['ok', '👍', '✅', '👀', '🙏', '🎉', '❤️', '😂', '😮', '😢', '🔥', '💯', '👏', '🙇', '🆗', '⏰', '📌', '🚀'], STATUS = ['', 'meet', 'out', 'trip', 'off', 'away', 'focus'], CARDK = ['aog', 'cnl', 'dly', 'ok'];
 const COMMON = ['12345678', '123456789', '1234567890', 'password', 'password1', 'qwerty123', '11111111', '00000000', 'abcd1234', 'qwertyui', '1q2w3e4r', 'iloveyou'];
 const enc = new TextEncoder(), G = { ok: 0 };
@@ -281,7 +281,9 @@ async function schema(db) {
       if (!ok) { G.wait = Date.now() + 60e3; return; }
       try { await db.prepare(`DELETE FROM meta WHERE k='fix26'`).run(); } catch (e) { } }
   }
-  if (+v.v === VER33 && !(await bc34(db))) { G.wait = Date.now() + 60e3; return; }   // 판 34: bc_* 표 · 색인을 만들고 구조를 확인한 뒤에만 판 기록
+  let cv = +v.v;
+  if (cv === VER33) { if (!(await bc34(db))) { G.wait = Date.now() + 60e3; return; } cv = VER34; }   // 판 34: bc_* 표 · 색인을 만들고 구조를 확인한 뒤에만 판 기록
+  if (cv === VER34) { if (!(await hr35(db))) { G.wait = Date.now() + 60e3; return; } cv = VER; }   // 판 35(3.131.0): 목표(OKR) · 1:1 면담 표
   G.ok = 1;
 }
 /* 판 34(3.127.0) — 바차트 · 영업 자료 서버 저장(A6) 표. 설계서 v0.6 4-2절. 1단계는 표만 만들고 기능은 꺼짐(bc_meta 'on' 없음 → /api/g/bc 404).
@@ -319,6 +321,24 @@ async function bc34(db) {
   let bad; try { bad = await bcCheck(db); } catch (e) { return false; }
   if (bad.some(d => d.type === 'table')) return false;   // 표 정의가 다르면 지우지 않고 멈춤(자료 보호) — 1분 뒤 다시
   if (bad.length) { try { await db.batch(bad.flatMap(d => [db.prepare(`DROP INDEX IF EXISTS ${d.name}`), db.prepare(d.sql)])); if ((await bcCheck(db)).length) return false; } catch (e) { return false; } }   // 같은 이름 다른 색인(부분 색인 · 열 순서)은 다시 만듦
+  try { await db.prepare(`INSERT INTO meta(k, v) VALUES('ver', ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v WHERE CAST(meta.v AS INTEGER) < ?`).bind(String(VER34), VER34).run(); } catch (e) { return false; }
+  return true;
+}
+/* 판 35(3.131.0) — G2 목표(OKR) · 1:1 면담. 판 34와 같은 방식: 생성 batch 1회 + 구조 확인 1회(+ 어긋난 색인 다시) + 판 기록 1회. 표 정의가 다르면 지우지 않고 판 34에 머묾 */
+const HR35_SQL = [
+  `CREATE TABLE IF NOT EXISTS hr_okr(id TEXT PRIMARY KEY, uid TEXT NOT NULL, per TEXT NOT NULL, obj TEXT NOT NULL, krs TEXT NOT NULL DEFAULT '[]', prog INTEGER NOT NULL DEFAULT 0, st TEXT NOT NULL DEFAULT 'on' CHECK(st IN ('on','done','drop')), ord INTEGER NOT NULL DEFAULT 0, by_uid TEXT NOT NULL DEFAULT '', t INTEGER NOT NULL, u INTEGER NOT NULL, del INTEGER NOT NULL DEFAULT 0 CHECK(del IN (0,1)))`,
+  `CREATE TABLE IF NOT EXISTS hr_one(id TEXT PRIMARY KEY, mgr TEXT NOT NULL, emp TEXT NOT NULL, d TEXT NOT NULL, agenda TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '', pnote TEXT NOT NULL DEFAULT '', acts TEXT NOT NULL DEFAULT '[]', st TEXT NOT NULL DEFAULT 'plan' CHECK(st IN ('plan','done','cancel')), by_uid TEXT NOT NULL DEFAULT '', t INTEGER NOT NULL, u INTEGER NOT NULL, del INTEGER NOT NULL DEFAULT 0 CHECK(del IN (0,1)))`,
+  `CREATE INDEX IF NOT EXISTS hr_okr_u ON hr_okr(uid, per)`,
+  `CREATE INDEX IF NOT EXISTS hr_one_m ON hr_one(mgr, d)`,
+  `CREATE INDEX IF NOT EXISTS hr_one_e ON hr_one(emp, d)`];
+const HR35_DEF = HR35_SQL.map(q => { const m = /^CREATE (TABLE|INDEX) IF NOT EXISTS (\w+)(?: ON (\w+))?/.exec(q); return { type: m[1].toLowerCase(), name: m[2], tbl: m[3] || m[2], sql: q, n: bcNorm(q) }; });
+async function hr35Check(db) { const rows = (await db.prepare(`SELECT type, name, tbl_name, sql FROM sqlite_master WHERE type IN ('table','index') AND lower(name) IN (${HR35_DEF.map(() => '?').join(',')})`).bind(...HR35_DEF.map(d => d.name)).all()).results || [], by = new Map(rows.map(r => [String(r.name).toLowerCase(), r]));
+  return HR35_DEF.filter(d => { const r = by.get(d.name); return !r || r.type !== d.type || String(r.tbl_name).toLowerCase() !== d.tbl || bcNorm(r.sql) !== d.n; }); }
+async function hr35(db) {
+  try { await db.batch(HR35_SQL.map(q => db.prepare(q))); } catch (e) { return false; }
+  let bad; try { bad = await hr35Check(db); } catch (e) { return false; }
+  if (bad.some(d => d.type === 'table')) return false;
+  if (bad.length) { try { await db.batch(bad.flatMap(d => [db.prepare(`DROP INDEX IF EXISTS ${d.name}`), db.prepare(d.sql)])); if ((await hr35Check(db)).length) return false; } catch (e) { return false; } }
   try { await db.prepare(`INSERT INTO meta(k, v) VALUES('ver', ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v WHERE CAST(meta.v AS INTEGER) < ?`).bind(String(VER), VER).run(); } catch (e) { return false; }
   return true;
 }
@@ -1373,7 +1393,7 @@ async function audList(R) {
 /* 3.80.2: 사용자 부서는 조직도(depts)에 있는 부서만 — 조직도가 비어 있으면(첫 설정) 자유 입력 */
 async function deptBad(db, nm) { if (!nm) return ''; const n = await db.prepare(`SELECT COUNT(*) AS n FROM depts WHERE del=0`).first(); if (!n || !n.n) return ''; const x = await db.prepare(`SELECT 1 AS x FROM depts WHERE nm=? AND del=0`).bind(nm).first(); return x ? '' : `부서 「${nm}」는 조직도에 없습니다. 조직도의 부서를 골라 주세요.`; }
 /* 3.90.0 E8-④ 회사 전체 자료 내보내기(관리자): 표 목록 → 표마다 1,000줄씩. 로그인 · 알림 기기 · 잠금 기록 · 첨부 파일 본문 · 비밀번호 값 · IP 소금은 빼고, 급여 · 퍼듐 표는 메이커 또는 급여 전사 조회(2) 이상만 */
-const EXP_SKIP = new Set(['meta', 'sessions', 'auth_fail', 'push_subs', 'gw_blobs']), EXP_COLX = { users: ['pw_salt', 'pw_hash', 'pw_iter'] };
+const EXP_SKIP = new Set(['meta', 'sessions', 'auth_fail', 'push_subs', 'gw_blobs']), EXP_COLX = { users: ['pw_salt', 'pw_hash', 'pw_iter'], hr_one: ['pnote'] };   // 판 35: 1:1 면담자 메모는 내보내지 않음
 const expPay = t => /^(pay_|pd_)/.test(t);
 async function adminExport(R) {
   const db = R.db, u = R.me, q = R.url.searchParams, payOk = !!u.mk || aclAll(await aclOf(db, u, 'pay'), 2);
@@ -2717,6 +2737,64 @@ async function hrApi(R) {
       if (g.gst === 'pre') o.pre += g.n; else if (g.gst !== 'out') { if (g.gst === 'leave') o.leave += g.n; else o.on += g.n; if (g.get === 'con') o.con += g.n; else if (g.get === 'reg' || g.get === '') o.reg += g.n; if (g.gjob === 'fc') o.fc += g.n; if (g.gjob === 'cc') o.cc += g.n; if (g.demo === 2) o.pool += g.n; }
       o.jy += g.jy || 0; o.oy += g.oy || 0; o.ex += g.ex || 0; }
     return J({ ok: true, today, rows: [...H.values()].sort((a, b) => (b.on + b.leave) - (a.on + a.leave) || a.hq.localeCompare(b.hq, 'ko')) }); }
+  /* 3.131.0 G2 목표(OKR) · 1:1 면담(판 35)
+     목표: 본인이 쓰고 고침 · 부서장 · 인사 2단계(범위 안)는 봄 · 인사 3단계(범위 안)는 고침. 기간 YYYY · YYYY-H1/H2 · YYYY-Q1~Q4, 한 사람 한 기간 목표 10개 · 핵심 결과 5개.
+     1:1: 두 사람(면담자 mgr · 대상자 emp)만 내용을 봄 · 면담자 메모(pnote)는 면담자만. 면담자가 만들려면 대상자가 인사 2단계 범위 안(부서장 포함), 대상자가 만들면 면담자는 자기 부서 · 본부의 부서장 */
+  if (p[1] === 'okr' || p[1] === 'one') {
+    const one = async q => (await db.prepare(q[0]).bind(...q.slice(1)).first()), PER = /^20\d\d(-(H[12]|Q[1-4]))?$/, td = await today(db);
+    const okrOut = r => ({ id: r.id, uid: r.uid, per: r.per, obj: r.obj, krs: jp(r.krs, []), prog: r.prog, st: r.st, ord: r.ord, u: r.u });
+    if (p[1] === 'okr') {
+      if (m === 'GET' && p[2] === 'team') {   // 볼 수 있는 사람들의 요약(부서장 · 인사 2단계)
+        if (!aclTop(G0).lvl || aclTop(G0).lvl < 2) return NF(); const per = str(R.url.searchParams.get('per'), 8); if (!PER.test(per)) return E('기간이 올바르지 않습니다.');
+        const P = ((await db.prepare(`SELECT u.id, u.nm, u.dept, u.hq, u.ttl FROM users u LEFT JOIN hr_emp e ON e.uid=u.id WHERE u.del=0 AND (u.bot=0 OR u.demo=1) AND COALESCE(e.st, 'on')<>'out' ORDER BY u.dept, u.nm`).all()).results || []).filter(x => x.id !== u.id && aclCan(G0, u, 2, x)).slice(0, 3000);
+        const O = new Map(); ((await db.prepare(`SELECT uid, COUNT(*) AS n, AVG(prog) AS pg FROM hr_okr WHERE per=? AND del=0 AND st<>'drop' GROUP BY uid`).bind(per).all()).results || []).forEach(r => O.set(r.uid, r));
+        const L = new Map(); ((await db.prepare(`SELECT emp, MAX(CASE WHEN st='done' THEN d END) AS last, MIN(CASE WHEN st='plan' AND d>=? THEN d END) AS nx FROM hr_one WHERE mgr=? AND del=0 GROUP BY emp`).bind(td, u.id).all()).results || []).forEach(r => L.set(r.emp, r));
+        return J({ ok: true, per, rows: P.map(x => { const o = O.get(x.id) || {}, l = L.get(x.id) || {}; return { uid: x.id, nm: x.nm, dept: x.dept || '', hq: x.hq || '', ttl: x.ttl || '', n: o.n || 0, prog: o.n ? Math.round(o.pg) : null, last: l.last || '', next: l.nx || '' }; }) });
+      }
+      if (m === 'GET') { const x = await tgt(R.url.searchParams.get('uid') || u.id), per = str(R.url.searchParams.get('per'), 8); if (!x || !(x.id === u.id || aclCan(G0, u, 2, x))) return NF(); if (per && !PER.test(per)) return E('기간이 올바르지 않습니다.');
+        const rows = ((await db.prepare(`SELECT * FROM hr_okr WHERE uid=? AND del=0${per ? ' AND per=?' : ''} ORDER BY per DESC, ord, t LIMIT 200`).bind(...(per ? [x.id, per] : [x.id])).all()).results || []).map(okrOut);
+        return J({ ok: true, uid: x.id, nm: x.nm, can: x.id === u.id || aclCan(G0, u, 3, x) ? 1 : 0, rows }); }
+      if (m === 'POST' && p[2] && p[3] === 'del') { const r = await one([`SELECT * FROM hr_okr WHERE id=? AND del=0`, str(p[2], 40)]); if (!r) return NF(); const x = await tgt(r.uid); if (!x || !(x.id === u.id || aclCan(G0, u, 3, x))) return NF();
+        await db.batch([db.prepare(`UPDATE hr_okr SET del=1, u=? WHERE id=?`).bind(now(), r.id), auditStmt(R, 'okr_del', `${x.nm} ${r.per} ${r.obj.slice(0, 60)}`)]); return J({ ok: true }); }
+      if (m === 'POST' && !p[2]) {
+        const x = await tgt(str(b.uid, 40) || u.id); if (!x || x.del || !(x.id === u.id || aclCan(G0, u, 3, x))) return NF();
+        const per = str(b.per, 8), obj = str(b.obj, 200), st = ['on', 'done', 'drop'].includes(b.st) ? b.st : 'on', ord = Number.isInteger(b.ord) ? Math.max(0, Math.min(99, b.ord)) : 0;
+        if (!PER.test(per)) return E('기간은 2027, 2027-H1, 2027-Q1처럼 입력해 주세요.'); if (!obj) return E('목표를 입력해 주세요.');
+        const K0 = Array.isArray(b.krs) ? b.krs : []; if (K0.length > 5) return E('핵심 결과는 목표 하나에 5개까지입니다.');
+        const krs = []; for (const k of K0) { const t = str(k && k.t, 200), tg = Number(k && k.tgt), cu = Number(k && k.cur), un = str(k && k.unit, 10); if (!t) continue; if (!Number.isFinite(tg) || tg <= 0 || !Number.isFinite(cu) || cu < 0 || tg > 1e12 || cu > 1e12) return E(`「${t}」: 목표값은 0보다 큰 숫자, 현재값은 0 이상의 숫자로 입력해 주세요.`); krs.push({ t, tgt: tg, cur: cu, unit: un }); }
+        const prog = krs.length ? Math.round(krs.reduce((a, k) => a + Math.min(1, k.cur / k.tgt), 0) / krs.length * 100) : 0, t = now();
+        if (b.id) { const r = await one([`SELECT * FROM hr_okr WHERE id=? AND del=0`, str(b.id, 40)]); if (!r || r.uid !== x.id) return NF(); if (b.u0 != null && +b.u0 !== r.u) return E('그 사이에 다른 사람이 고쳤습니다. 다시 열어 확인해 주세요.', 409);
+          const q = await db.prepare(`UPDATE hr_okr SET per=?, obj=?, krs=?, prog=?, st=?, ord=?, by_uid=?, u=? WHERE id=? AND u=? AND del=0`).bind(per, obj, JSON.stringify(krs), prog, st, ord, u.id, t, r.id, r.u).run(); if (!q.meta || !q.meta.changes) return E('그 사이에 다른 사람이 고쳤습니다. 다시 열어 확인해 주세요.', 409);
+          return J({ ok: true, id: r.id, prog, u: t }); }
+        const n = await one([`SELECT COUNT(*) AS n FROM hr_okr WHERE uid=? AND per=? AND del=0`, x.id, per]); if (n && n.n >= 10) return E('한 기간에 목표는 10개까지입니다.');
+        const id = rid('ok'); await db.batch([db.prepare(`INSERT INTO hr_okr(id, uid, per, obj, krs, prog, st, ord, by_uid, t, u) VALUES(?,?,?,?,?,?,?,?,?,?,?)`).bind(id, x.id, per, obj, JSON.stringify(krs), prog, st, ord, u.id, t, t), auditStmt(R, 'okr_new', `${x.nm} ${per} ${obj.slice(0, 60)}`)]);
+        return J({ ok: true, id, prog, u: t });
+      }
+      return NF();
+    }
+    /* 1:1 */
+    const oneOut = r => ({ id: r.id, mgr: r.mgr, emp: r.emp, d: r.d, agenda: r.agenda, note: r.note, pnote: r.mgr === u.id ? r.pnote : undefined, acts: jp(r.acts, []), st: r.st, u: r.u });
+    const actsOk = A => { if (!Array.isArray(A) || A.length > 20) return null; const o = []; for (const a of A) { const t = str(a && a.t, 200); if (!t) continue; o.push({ t, who: ['mgr', 'emp'].includes(a.who) ? a.who : 'emp', done: a.done ? 1 : 0 }); } return o; };
+    const headOf = async x => { const D = ((await db.prepare(`SELECT nm, hq, head FROM depts WHERE del=0 AND (nm=? OR nm=?)`).bind(x.dept || '', x.hq || '').all()).results || []); return new Set(D.map(d => d.head).filter(Boolean)); };
+    if (m === 'GET') { const w = str(R.url.searchParams.get('with'), 40), rows = ((await db.prepare(`SELECT * FROM hr_one WHERE del=0 AND (mgr=? OR emp=?)${w ? ' AND (mgr=? OR emp=?)' : ''} ORDER BY d DESC, t DESC LIMIT 300`).bind(...(w ? [u.id, u.id, w, w] : [u.id, u.id])).all()).results || []);
+      const ids = [...new Set(rows.flatMap(r => [r.mgr, r.emp]))], N = new Map(); if (ids.length) ((await db.prepare(`SELECT id, nm, dept FROM users WHERE id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all()).results || []).forEach(x => N.set(x.id, x));
+      return J({ ok: true, today: td, rows: rows.map(r => Object.assign(oneOut(r), { mgrNm: (N.get(r.mgr) || {}).nm || '', empNm: (N.get(r.emp) || {}).nm || '', empDept: (N.get(r.emp) || {}).dept || '' })) }); }
+    if (m === 'POST' && p[2] && p[3] === 'del') { const r = await one([`SELECT * FROM hr_one WHERE id=? AND del=0`, str(p[2], 40)]); if (!r || !(r.by_uid === u.id || r.mgr === u.id)) return NF();
+      await db.batch([db.prepare(`UPDATE hr_one SET del=1, u=? WHERE id=?`).bind(now(), r.id), auditStmt(R, 'one_del', `${r.d}`)]); return J({ ok: true }); }
+    if (m === 'POST' && !p[2]) {
+      const d = str(b.d, 10), agenda = str(b.agenda, 2000), note = str(b.note, 4000), pnote = str(b.pnote, 4000), st = ['plan', 'done', 'cancel'].includes(b.st) ? b.st : 'plan', acts = actsOk(b.acts == null ? [] : b.acts), t = now();
+      if (!dOk(d)) return E('날짜는 YYYY-MM-DD로 입력해 주세요.'); if (!acts) return E('할 일은 20개까지입니다.');
+      if (b.id) { const r = await one([`SELECT * FROM hr_one WHERE id=? AND del=0`, str(b.id, 40)]); if (!r || !(r.mgr === u.id || r.emp === u.id)) return NF(); if (b.u0 != null && +b.u0 !== r.u) return E('그 사이에 상대방이 고쳤습니다. 다시 열어 확인해 주세요.', 409);
+        const q = await db.prepare(`UPDATE hr_one SET d=?, agenda=?, note=?, pnote=?, acts=?, st=?, u=? WHERE id=? AND u=? AND del=0`).bind(d, agenda, note, r.mgr === u.id ? pnote : r.pnote, JSON.stringify(acts), st, t, r.id, r.u).run(); if (!q.meta || !q.meta.changes) return E('그 사이에 상대방이 고쳤습니다. 다시 열어 확인해 주세요.', 409);
+        return J({ ok: true, id: r.id, u: t }); }
+      let mgr, emp; if (b.emp) { const x = await tgt(str(b.emp, 40)); if (!x || x.del || x.id === u.id || !aclCan(G0, u, 2, x)) return NF(); mgr = u.id; emp = x.id; }
+      else if (b.mgr) { const y = await tgt(str(b.mgr, 40)); if (!y || y.del || y.id === u.id || !(await headOf(u)).has(y.id)) return E('1:1 면담은 소속 부서 · 본부의 부서장과 잡을 수 있습니다.', 403); mgr = y.id; emp = u.id; }
+      else return E('면담할 사람을 골라 주세요.');
+      const id = rid('o1'); await db.batch([db.prepare(`INSERT INTO hr_one(id, mgr, emp, d, agenda, note, pnote, acts, st, by_uid, t, u) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`).bind(id, mgr, emp, d, agenda, note, mgr === u.id ? pnote : '', JSON.stringify(acts), st, u.id, t, t), auditStmt(R, 'one_new', d)]);
+      return J({ ok: true, id, u: t });
+    }
+    return NF();
+  }
   /* 3.129.0 G2 인사 대시보드: 이직률(최근 12개월 퇴직 ÷ 평균 인원) · 1년 안 퇴직률 · 평균 근속 · 근속 분포 · 부서별 표 · 연차 소진율(입사일 기준 연차 연도, 월 단위 근사) · 연차 사용 촉진 대상(연차 연도 끝 90일 안 · 남은 연차 5일 이상).
      호출: 직원 1회 · 휴가 월별 합 1회(+ 권한 · 시간대). 인사 2단계 범위 안 사람만, 연차 숫자는 근태 2단계 범위 안 사람만 */
   if (p[1] === 'dash' && m === 'GET') {
