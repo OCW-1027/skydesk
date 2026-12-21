@@ -19,8 +19,16 @@ function bcsShow(){
   else if(!account&&GS.me&&BCS.session!==GS.me.id&&!window.SD_DEMO){
     const who=GS.me.id,epoch=BCS.epoch;
     if(bcsMark())BCS.clean=bcsForget();
-    else BCS.clean=Promise.resolve().then(()=>indexedDB.databases()).then(list=>{
-      if(BCS.epoch===epoch&&GS.me?.id===who&&!GS.me.mk&&list.some(x=>x.name==='sd-bcs-index'))return bcsForget();
+    else BCS.clean=Promise.resolve().then(async()=>{
+      // 목록을 조회할 수 없는 구형 브라우저에서도 전용 비교 DB만 정리한다.
+      const list=typeof indexedDB.databases==='function'?await indexedDB.databases():null;
+      if(BCS.epoch!==epoch||GS.me?.id!==who||GS.me.mk)return;
+      if(list){if(list.some(x=>x.name==='sd-bcs-index'))return bcsForget();return;}
+      // open으로 없는 저장소를 새로 만들지 않는다.
+      return new Promise(resolve=>{
+        const q=indexedDB.deleteDatabase('sd-bcs-index');
+        q.onsuccess=q.onerror=q.onblocked=()=>resolve(0);
+      });
     }).catch(()=>0);
   }
   BCS.account=account;BCS.session=GS.me?.id;
@@ -87,7 +95,7 @@ function bcsCache(key,value){
       try{
         tx=db.transaction('snap',value===undefined?'readonly':'readwrite');
         const s=tx.objectStore('snap'),read=s.get(key);
-        tx.oncomplete=()=>resolve(value===undefined?read.result:true);
+        tx.oncomplete=()=>{if(value&&epoch===BCS.epoch)bcsMark(1);resolve(value===undefined?read.result:true);};
         tx.onabort=()=>resolve(null);
         read.onsuccess=()=>{
           if(value===undefined||epoch!==BCS.epoch)return;
@@ -187,6 +195,8 @@ async function bcsPullAll(tok,ctx){
     }
     if(!Array.isArray(r.rows)||r.gen!==gen||r.acl!==acl||!Number.isSafeInteger(r.end)||
        (end!==null&&end!==r.end)||!bcsCursorOK(r)||typeof r.done!=='boolean'||r.seq>r.end||
+       // 완료 표식은 전체 받기에서만 발급한다. 변경이 없으면 그대로 돌아올 수 있다.
+       (r.ord===10&&(!r.done||r.rows.length||r.seq!==prev?.seq||prev.ord!==10))||
        (prev&&(r.seq<prev.seq||r.seq===prev.seq&&(r.ord<prev.ord||!r.done&&r.ord===prev.ord)))||
        (!prev&&!r.done&&!r.seq)||(r.done&&r.seq!==r.end))
       throw Error(tL('권한 또는 이어 받기 위치가 바뀌었습니다. 다시 비교해 주세요.','Access or cursor changed. Compare again.'));

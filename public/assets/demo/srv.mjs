@@ -504,7 +504,10 @@ async function bcPull(R, M, P) {
   const from = resume ? +q.get('seq') : 0, fromO = resume ? +q.get('ord') : -1, end = q.has('end') ? +q.get('end') : cur;
   if (from < minc || end > cur || end < from) return resync();
   // 정리된 순번의 중간 커서도 무효. 전체 받기가 발급하는 완료 표식만 예외(실제 ord는 0~9).
-  if (from > 0 && !(from === minc && fromO === BC_MAXR) && !await db.prepare('SELECT 1 FROM bc_log WHERE gen=? AND seq=? AND ord=?').bind(gen,from,fromO).first()) return resync();
+  if (!from && fromO !== -1) return resync();
+  if (from > 0 && fromO === BC_MAXR) {
+    if (from !== minc || await db.prepare('SELECT 1 FROM bc_log WHERE gen=? AND seq=? LIMIT 1').bind(gen,from).first()) return resync();
+  } else if (from > 0 && !await db.prepare('SELECT 1 FROM bc_log WHERE gen=? AND seq=? AND ord=?').bind(gen,from,fromO).first()) return resync();
   const lim = Math.min(500, Math.max(1, Math.trunc(+q.get('lim') || 200)));
   // 본문을 모두 읽기 전에 길이와 권한으로 페이지 끝을 정한다. 숨긴 행도 커서에는 포함한다.
   const meta=(await db.prepare(`SELECT seq,ord,scope,scope0,length(CAST(body AS BLOB)) AS sz

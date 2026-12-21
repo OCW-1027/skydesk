@@ -17,10 +17,19 @@ async function gInit(){if(!/^https?:$/.test(location.protocol)){GS.boot=1;return
   const r=await gApi('GET','cfg');GS.cfgNet=r.net?1:0;try{if(typeof sysNtcShow==='function')sysNtcShow(r.ntc);}catch(_){}if(!r.ok||!r.on){GS.boot=1;return;}GS.cfg=r;window.__gsrv=gSrv();try{navSync();}catch(e){}
   if(!r.setup){const m=await gApi('GET','me');if(m.ok&&m.me){GS.me=m.me;GS.boot=1;if(!m.me.must_change)await gStart(m.me);}}
   GS.boot=1;try{navSync();}catch(e){}gCfgInfo();if(!$('pgMsg').hidden)msgRender();msgBadge();}
-async function gStart(me){gApi('GET','saved').then(r=>{if(r.ok)GS.saved=new Set((r.msgs||[]).map(x=>x.id));});GS.me=me;GS.on=true;GS.msg='';GS.ev=0;GS.cv='';GS.photoK='';gLookApply();gCfgInfo();GS.msgs={};GS.loaded={};GS.un={};GS.rd={};MSG.c='';MSG.th='';await gSync();gLoop();if(typeof psAfterLogin==='function')setTimeout(psAfterLogin,1500);}
+async function gStart(me){GS.loginEpoch=(GS.loginEpoch||0)+1;gApi('GET','saved').then(r=>{if(r.ok)GS.saved=new Set((r.msgs||[]).map(x=>x.id));});GS.me=me;GS.on=true;GS.msg='';GS.ev=0;GS.cv='';GS.photoK='';gLookApply();gCfgInfo();GS.msgs={};GS.loaded={};GS.un={};GS.rd={};MSG.c='';MSG.th='';await gSync();gLoop();if(typeof psAfterLogin==='function')setTimeout(psAfterLogin,1500);}
 function gLost(msg){GS.on=false;GS.me=null;if(typeof bcsShow==='function')bcsShow();clearTimeout(GS.tm);GS.msg=msg||'';GS.photoK='';gLookApply();gCfgInfo();if(!$('pgMsg').hidden)msgRender();msgBadge();try{lgSrvLost(msg);}catch(e){}}   /* 3.50.0: 서버 계정으로 들어와 있었으면 사이트도 로그인 화면으로 */
-async function gLogout(){if(!gSrv())return;clearTimeout(GS.tm);if(GS.on||GS.me)await gApi('POST','logout');
-  if(typeof bcsForget==='function'&&BCS.account){BCS.tok++;BCS.account='';await bcsForget();}
+async function gLogout(){if(!gSrv())return;
+  const epoch=GS.loginEpoch;
+  clearTimeout(GS.tm);if(GS.on||GS.me)await gApi('POST','logout');
+  if(GS.loginEpoch!==epoch)return;
+  if(typeof bcsForget==='function'&&BCS.account){
+    BCS.tok++;BCS.account='';
+    // 정상 종료는 삭제까지 기다리되, 오래 걸리는 정리는 표시를 남기고 계속한다.
+    BCS.clean=bcsForget();
+    await Promise.race([BCS.clean,new Promise(resolve=>setTimeout(resolve,1000))]);
+    if(GS.loginEpoch!==epoch)return; // 기다리는 동안 다시 로그인한 사람의 화면을 지우지 않는다.
+  }
   GS.on=false;GS.me=null;if(typeof bcsShow==='function')bcsShow();if(window.__gadm||window.__hrLv||window.__gfm||window.__mods){window.__gadm=false;window.__gfm=false;window.__hrLv=0;window.__mktLv=0;window.__payLv=0;window.__attLv=0;window.__crewLv=0;window.__job='';window.__aclK='';window.__mods=null;GS.aclT=0;try{navSync();}catch(e){}}GS.msgs={};GS.chans=[];GS.users=[];GS.pres={};GS.photoK='';gLookApply();gCfgInfo();msgBadge();if(!$('pgMsg').hidden)msgRender();}
 /* SkyDesk 로그인에 성공하면 같은 ID · 비밀번호로 Garrula에도 로그인해 봄(비밀번호가 같으면 한 번 로그인으로 둘 다) */
 async function gAutoLogin(lid,pw,keep){try{let n=0;while(!GS.cfg&&n++<20)await new Promise(r=>setTimeout(r,250));if(!gSrv()||GS.on||!lid||!pw)return;

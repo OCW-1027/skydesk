@@ -229,8 +229,16 @@ const Bk = (k, rv, s, e, o = {}) => Object.assign({ tb: 'block', k, rv, kind: 'm
   const T=await bcEnv(), env={SD_COMPANY:'co-a'};
   const get=more=>req(T.db,'bc/full?'+new URLSearchParams(more),{cookie:T.C,env});
   const cursor=j=>new URLSearchParams({gen:j.gen,seq:j.seq,ord:j.ord,acl:j.acl}).toString();
+  const zero=(await get({})).j;
+  ck(zero.seq===0 && zero.ord===-1 && (await T.pull(cursor(zero))).j.done &&
+    (await T.pull(cursor({...zero,ord:10}))).r.status===409, 'R4 empty cursor uses only -1');
   await T.save([I('i1',0),I('i2',0),I('i3',0)]);
   const mid=(await T.pull('lim=1')).j;
+  T.db.exec("UPDATE bc_meta SET v='1' WHERE k='min_cur'");
+  const live=(await T.pull(cursor(mid))).j;
+  ck(live.rows?.length===2 && live.ord===2 && (await T.pull(cursor({...mid,ord:10}))).r.status===409,
+    'R4 intact boundary: actual ord only');
+  T.db.exec("UPDATE bc_meta SET v='0' WHERE k='min_cur'");
   T.db.exec('DELETE FROM bc_log');
   ck((await get({})).j.resync,'F3 gap above floor must stop');
   T.db.exec("UPDATE bc_meta SET v='1' WHERE k='min_cur'");
@@ -241,6 +249,9 @@ const Bk = (k, rv, s, e, o = {}) => Object.assign({ tb: 'block', k, rv, kind: 'm
   for(let i=0;i<50;i+=10)await T.save(keys.slice(i,i+10).map(k=>Rc(k[2],0)));
   const read=await req(T.db,'bc/rows',{env,cookie:T.C,body:{keys}});
   ck(read.j.rows?.length===50,'F3 read 50 record keys');
+  const next=(await T.pull(cursor(end))).j;
+  ck(next.done && next.rows?.length===50 && next.rows[0].seq===2 && next.rows[0].ord===0 && next.ord===9,
+    'R4 resume after pruned end includes first and last ord');
   T.grant('com',0);
   const hide=await get({lim:4});
   ck(hide.j.done&&hide.j.rows.length===3&&!hide.j.after,'F3 hidden record keys absent from cursor');
@@ -257,6 +268,24 @@ const Bk = (k, rv, s, e, o = {}) => Object.assign({ tb: 'block', k, rv, kind: 'm
     q={gen:j.gen,acl:j.acl,end:j.end,after:j.after};
   }
   ck(ok&&keys.length===20&&new Set(keys).size===20&&pages===2,'F3 UTF-8 response includes keys and envelope');
+}
+// 25행의 추정 합은 90만 미만. 실제 키와 응답까지 넣으면 마지막 순번 중간에서 잘린다.
+{
+  const T=await bcEnv(),env={SD_COMPANY:'co-a'};
+  const line=(i,n)=>I(String(i).padStart(4,'0')+'편'.repeat(55),0,{body:{txt:'가'.repeat(n)}});
+  for(let i=0;i<15;i++)assert.equal((await T.save([line(i,18600)])).r.status,200);
+  assert.equal((await T.save(Array.from({length:10},(_,i)=>line(15+i,1795)))).r.status,200);
+  for(const path of ['full','pull']){
+    const read=q=>req(T.db,'bc/'+path+'?'+new URLSearchParams(q),{cookie:T.C,env});
+    const a=(await read({lim:500})).j,{gen,end,acl}=a,w=a.rows.at(-1);
+    const pos=path==='full'?{after:a.after}:{seq:a.seq,ord:a.ord};
+    const aligned=path==='full'?a.after===JSON.stringify([0,w.key[1]]) && !('ord' in a) && !('seq' in a):
+      a.seq===w.seq && a.ord===w.ord;
+    const b=(await read({gen,end,acl,...pos})).j;
+    ck(!a.done && aligned && a.rows.length===24 && b.done && b.rows.length===1 && b.seq===16 && b.ord===9 &&
+       [a,b].every(j=>Buffer.byteLength(JSON.stringify(j))<=900000) &&
+       new Set([...a.rows,...b.rows].map(x=>x.key[1])).size===25,'R4 '+path+' byte cut, exact cursor and final ord');
+  }
 }
 console.log(`\n== gapi_bc2: ${OK} ok / ${BAD.length} FAIL`, BAD);
 process.exit(BAD.length ? 1 : 0);
