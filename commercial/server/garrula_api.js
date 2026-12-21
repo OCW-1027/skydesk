@@ -2705,6 +2705,18 @@ async function hrApi(R) {
     if (m !== 'POST') return NF(); const kind = b.kind === 'out' ? 'out' : b.kind === 'join' ? 'join' : '', item = str(b.item, 40); if (!kind || !item || !(await hrChkTpl(db))[kind].includes(item)) return E('체크리스트 항목이 올바르지 않습니다.');
     await db.batch([b.on ? db.prepare(`INSERT INTO hr_chk(uid, kind, item, done_t, by_uid) VALUES(?,?,?,?,?) ON CONFLICT(uid, kind, item) DO UPDATE SET done_t=excluded.done_t, by_uid=excluded.by_uid`).bind(x.id, kind, item, now(), u.id) : db.prepare(`DELETE FROM hr_chk WHERE uid=? AND kind=? AND item=?`).bind(x.id, kind, item), bump(db)]); await audit(R, 'hr_chk', `${x.nm} ${kind} ${item} ${b.on ? '완료' : '취소'}`); return J({ ok: true }); }
   /* 3.63.0 인사 기록: 본인(1) · 범위 안 hr 2 조회. 고치기는 hr 3, 본인은 포상을 뺀 나머지. 구분마다 한 번에 저장하고 앞서 읽은 시각(t0)이 다르면 409(다른 사람이 먼저 고침) */
+  /* 3.132.0 셀프 서비스: 직원이 직접 고친 인사 기록(마지막으로 고친 사람이 본인인 구분) — 가족수당 · 통근 · 비상 연락 확인용. 인사 2 이상 · 범위 안 · 최근 N일(7 ~ 365), 포상 · 평가는 본인이 못 고치므로 없음. 읽기 1회 */
+  if (p[1] === 'selfchg' && m === 'GET') { if ((aclTop(G0).lvl || 0) < 2) return NF(); await hrProfTbl(db);
+    const days = Math.min(365, Math.max(7, parseInt(R.url.searchParams.get('days'), 10) || 90)), t0 = now() - days * 864e5, td = await today(db), soon = new Date(Date.parse(td + 'T00:00:00Z') + 90 * 864e5).toISOString().slice(0, 10);
+    const rows = (await db.prepare(`SELECT p.uid, p.sec, p.data, p.t, w.nm, w.dept, w.hq, w.ttl FROM hr_prof p JOIN users w ON w.id=p.uid WHERE p.by_uid=p.uid AND p.t>? AND w.del=0 AND (w.bot=0 OR w.demo IN (1,2)) AND p.sec NOT IN ('rew', 'ev') ORDER BY p.t DESC LIMIT 3000`).bind(t0).all()).results || [];
+    const V = rows.filter(r => HR_PROF[r.sec] && aclCan(G0, u, 2, { id: r.uid, dept: r.dept || '', hq: r.hq || '' })), LIM = 500;
+    const sum = (sec, d) => { const a = Array.isArray(d) ? d : [];
+      if (sec === 'fam') return `가족 ${a.length}명 · 부양 ${a.filter(x => x && x.dep).length}명 · 동거 ${a.filter(x => x && x.live).length}명`;
+      if (sec === 'addr') { const o = d && !Array.isArray(d) ? d : {}; return [o.zip || o.addr ? `주소 ${[o.zip, o.addr].filter(Boolean).join(' ').slice(0, 60)}` : '주소 없음', o.ename ? `비상 연락처 ${o.ename}${o.erel ? '(' + o.erel + ')' : ''}` : '비상 연락처 없음'].join(' · '); }
+      if (sec === 'mil') return '병역사항';
+      if (sec === 'lic' || sec === 'lang') { const e = a.map(x => x && x.d2).filter(x => x && x <= soon).sort(); return `${a.length}건${e.length ? ` · 90일 안 만료 ${e.length}건(가장 빠른 ${e[0]})` : ''}`; }
+      return `${a.length}건`; };
+    return J({ ok: true, days, more: Math.max(0, V.length - LIM), rows: V.slice(0, LIM).map(r => ({ uid: r.uid, nm: r.nm, dept: r.dept || '', hq: r.hq || '', ttl: r.ttl || '', sec: r.sec, t: r.t, pay: r.sec === 'fam' || r.sec === 'addr' ? 1 : 0, sum: sum(r.sec, jp(r.data, HR_PROF[r.sec].one ? {} : [])) })) }); }
   if (p[1] === 'prof') { await hrProfTbl(db); const x = await tgt(str(m === 'GET' ? R.url.searchParams.get('uid') : b.uid, 40) || u.id), self = !!x && x.id === u.id; if (!x || !aclCan(G0, u, self ? 1 : 2, x)) return NF(); const hr3 = aclCan(G0, u, 3, x);
     if (m === 'GET') { const rows = (await db.prepare(`SELECT p.sec, p.data, p.t, p.by_uid, w.nm FROM hr_prof p LEFT JOIN users w ON w.id=p.by_uid WHERE p.uid=?`).bind(x.id).all()).results || [], P = {}, M = {};
       for (const k of Object.keys(HR_PROF)) P[k] = HR_PROF[k].one ? {} : []; rows.forEach(r => { if (!HR_PROF[r.sec]) return; P[r.sec] = jp(r.data, P[r.sec]); M[r.sec] = { t: r.t || 0, by: r.nm || '', self: r.by_uid === x.id ? 1 : 0 }; });

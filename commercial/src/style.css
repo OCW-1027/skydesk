@@ -3351,3 +3351,8 @@ tr.hrochg td{font-weight:700}
 .okkt td:first-child{width:50%}
 .o1a{display:flex;align-items:center;gap:6px;margin:3px 0}.o1a input[data-f="t"]{flex:1;min-width:0;padding:3px 6px;border:1px solid #cbd5e1;border-radius:5px;font:inherit}
 .okcell{white-space:nowrap}
+
+/* 3.132.0 셀프 서비스 */
+.sstiles{grid-template-columns:repeat(3,minmax(0,1fr))}.sstile{text-align:left;cursor:pointer;font:inherit;color:inherit;min-width:0}.sstile:hover{border-color:#94a3b8}.sstile:focus-visible{outline:2px solid #2563eb;outline-offset:2px}.sstile small{display:block;white-space:normal}.sstile .sssub{font-size:11px;color:#64748b;margin-top:2px}
+.ssrq{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.ssrq>.msg{font-size:12px}.sssum{white-space:normal!important;min-width:180px}
+@media (max-width:700px){.sstiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
