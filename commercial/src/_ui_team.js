@@ -301,7 +301,18 @@ function initTeam(){
       const body={nm,dept,role,stn:$('usStn').value.toUpperCase().split(/[^A-Z]+/).filter(Boolean).join(','),rev:$('usRev').checked?1:0,pg:role==='A'||pg===undefined?'':pg},b=$('usSave');b.disabled=true;
       try{if(usEdit){{const o=(US.rows||[]).find(y=>y.id===usEdit)||{},jb=$('usJob')?$('usJob').value:'',cr=jb==='fc'||jb==='cc',rk=cr?$('usRank').value:'',bs=cr?$('usBase').value.trim().toUpperCase():'';   /* 3.140.0 이미 있는 계정의 직군 · 등급 · 기지 — 바뀐 때만 보냄 */
           if(cr&&(!rk||!/^[A-Z]{3,4}$/.test(bs))&&(jb!==o.job||rk!==(o.rank||'')||bs!==(o.jbase||''))){m.textContent='등급과 기지를 확인해 주세요.';return;}
-          if(jb&&(jb!==(o.job||'gen')||(cr&&(rk!==(o.rank||'')||bs!==(o.jbase||''))))){body.job=jb;if(cr){body.rank=rk;body.base=bs;}}}const r=await gApi('POST',`admin/users/${gE(usEdit)}`,body);if(!r.ok){m.textContent=r.err||'저장하지 못했습니다.';return;}const x=(US.rows||[]).find(y=>y.id===usEdit)||{};usClear();US.rows=null;renderUsers();$('usIss').hidden=true;m.textContent=`${x.lid||''} 「${nm}」 저장됨 (${ROLE[role]}).`;}
+          if(jb&&(jb!==(o.job||'gen')||(cr&&(rk!==(o.rank||'')||bs!==(o.jbase||''))))){body.job=jb;if(cr){body.rank=rk;body.base=bs;}}}const r=await gApi('POST',`admin/users/${gE(usEdit)}`,body);
+          if(!r.ok){
+            const conflict='새 직군이나 등급과 맞지 않는 진행 중 또는 예정 근무를 먼저 조정해 주세요.';
+            m.textContent=r.err===conflict?tL(conflict,'Adjust current or upcoming duties that conflict with the new job or rank first.'):(r.err||'저장하지 못했습니다.');
+            if(r.status===409)requestAnimationFrame(()=>{
+              if(!m.isConnected||!m.getClientRects().length)return;
+              const rect=m.getBoundingClientRect();
+              if(rect.top<0||rect.bottom>innerHeight-8)m.scrollIntoView({block:'center',inline:'nearest'});
+            });
+            return;
+          }
+          const x=(US.rows||[]).find(y=>y.id===usEdit)||{};usClear();US.rows=null;renderUsers();$('usIss').hidden=true;m.textContent=`${x.lid||''} 「${nm}」 저장됨 (${ROLE[role]}).`;}
         else{const lid=$('usLid').value.trim();if(lid&&!/^[A-Za-z0-9._-]{1,30}$/.test(lid)){m.textContent='로그인 ID는 영문 · 숫자 · . _ - 30자까지입니다.';return;}const jb=$('usJob')?$('usJob').value:'';if(jb&&jb!=='gen'){body.job=jb;if(jb==='fc'||jb==='cc'){body.rank=$('usRank').value;body.base=$('usBase').value.trim().toUpperCase();}}const r=await gApi('POST','admin/users',Object.assign(lid?{lid}:{auto:1},body));   /* 3.101.2 로그인 ID 직접 지정(비우면 SD 번호 자동) */   /* 3.50.1(W500-02): 다음 SD 번호는 서버가 정함(지운 계정의 번호도 건너뜀) */
           if(!r.ok){m.textContent=r.err||'발급하지 못했습니다.';return;}usClear();US.rows=null;renderUsers();usIssued({nm,dept,lid:r.lid},r.tmp,'ID를 발급했습니다');m.textContent='';}}
       finally{b.disabled=false;}return;}

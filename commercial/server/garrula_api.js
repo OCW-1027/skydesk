@@ -653,6 +653,7 @@ async function handle(req, env, ctx) {
   }
   if (p0 === 'card' && m === 'POST') return card(R);
   if (p0 === 'apv') return apvApi(R);   // 3차: 결재
+  if (p0 === 'adsb' && m === 'GET') return adsbGet(R);   // 3.143.0 D3 자사기 위치 — 공개 ADS-B(adsb.lol, ODbL)를 등록부호 · 호출부호로 조회(키 없음)
   if (p0 === 'ui' && !path[1]) {   // 3.142.0 홈 꾸미기 — 사람마다 저장(settings 'ui:<사용자>', 4KB까지)
     const k = 'ui:' + R.me.id;
     if (m === 'GET') { const r = await R.db.prepare(`SELECT v FROM settings WHERE k=?`).bind(k).first(); return J({ ok: true, v: jp(r && r.v, null) }); }
@@ -1454,6 +1455,29 @@ async function langSave(R) {
   for (const [k0, v0] of Object.entries(src)) { const k = String(k0).trim(), v = String(v0 == null ? '' : v0).trim(); if (!k || !v) continue; if (k.length > 400 || v.length > 600) return E('문구 하나는 400자, 번역은 600자까지입니다.'); if (!/[가-힣]/.test(k)) continue; dict[k] = v; if (++n > LANG_MAX) return E(`문구는 ${LANG_MAX}개까지 저장할 수 있습니다.`); }
   const v = JSON.stringify({ nm, dict, n:Object.keys(dict).length, u: now(), by: R.me.id }); if (enc.encode(v).length > LANG_BYTES) return E('문구표가 너무 큽니다. 긴 문구를 줄여 주세요.');
   await db.batch([db.prepare(`INSERT INTO settings(k, v, u) VALUES(?, ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, u=excluded.u`).bind('lang:' + c, v, now()), bump(db)]); await audit(R, 'lang_save', `${c} ${n}`); return J({ ok: true, code: c, n });
+}
+/* 3.143.0 D3 자사기 위치: adsb.lol v2(무료 · 키 없음 · ODbL). 한 번에 30대까지, 같은 질의는 30초 캐시(Cloudflare Cache API), 5초 안에 답이 없으면 「수신 없음」.
+   G_ADSB_FAKE(시험용)면 바깥에 나가지 않고 가상 위치 */
+const ADSB_RE = /^[A-Z0-9-]{3,10}$/, ADSB_MAX = 30;
+async function adsbOne(R, kind, v) {
+  if (R.env && R.env.G_ADSB_FAKE) { let h = 0; for (const ch of v) h = (h * 31 + ch.charCodeAt(0)) >>> 0; if (h % 5 === 0) return null; return { r: kind === 'reg' ? v : 'HL8' + (h % 900 + 100), flight: kind === 'callsign' ? v : 'TWB' + (h % 800 + 100), lat: 33 + (h % 900) / 100, lon: 126 + (h % 1100) / 100, alt: 20000 + h % 18000, gs: 380 + h % 120, trk: h % 360, seen: h % 20, type: 'B738' }; }
+  const url = `https://api.adsb.lol/v2/${kind}/${encodeURIComponent(v)}`, cache = typeof caches !== 'undefined' && caches.default ? caches.default : null;
+  try {
+    let res = cache ? await cache.match(url) : null;
+    if (!res) { const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 5000); try { res = await fetch(url, { signal: ac.signal, headers: { 'User-Agent': 'SkyDesk-Works (ac-note.com)' } }); } finally { clearTimeout(tm); }
+      if (!res.ok) return null; if (cache) { const c2 = new Response(res.clone().body, res); c2.headers.set('Cache-Control', 'max-age=30'); bg(R, cache.put(url, c2)); } }
+    const j = await res.json(), a = (j && Array.isArray(j.ac) ? j.ac : []).filter(x => x && x.lat != null && x.lon != null).sort((x, y) => (x.seen_pos || 0) - (y.seen_pos || 0))[0];
+    if (!a) return null;
+    return { r: str(a.r, 12), flight: str(String(a.flight || '').trim(), 10), lat: +a.lat, lon: +a.lon, alt: a.alt_baro === 'ground' ? 0 : (+a.alt_baro || 0), gs: Math.round(+a.gs || 0), trk: Math.round(+a.track || 0), seen: Math.round(+(a.seen_pos != null ? a.seen_pos : a.seen) || 0), type: str(a.t, 6), gnd: a.alt_baro === 'ground' ? 1 : 0 };
+  } catch (e) { return null; }
+}
+async function adsbGet(R) {
+  const q = R.url.searchParams, list = [];
+  for (const v of String(q.get('q') || '').toUpperCase().split(',')) if (ADSB_RE.test(v)) list.push(['reg', v]);
+  for (const v of String(q.get('c') || '').toUpperCase().split(',')) if (ADSB_RE.test(v)) list.push(['callsign', v]);
+  if (!list.length) return E('조회할 등록부호나 호출부호가 없습니다.'); if (list.length > ADSB_MAX) return E(`한 번에 ${ADSB_MAX}대까지 조회합니다.`);
+  const out = []; for (let i = 0; i < list.length; i += 6) { const part = list.slice(i, i + 6); (await Promise.all(part.map(([k, v]) => adsbOne(R, k, v)))).forEach((a, j) => out.push(Object.assign({ q: part[j][1], k: part[j][0] === 'reg' ? 'r' : 'c' }, a || { none: 1 }))); }
+  return J({ ok: true, src: 'adsb.lol (ODbL)', t: now(), ac: out });
 }
 async function admin(R) {
   const db = R.db, p = R.path, m = R.m, b = R.body || {};

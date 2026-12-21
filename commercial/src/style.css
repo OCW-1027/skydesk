@@ -3412,3 +3412,4 @@ html[lang=en] #popBtn .ptx{display:none}html[lang=en] #popBtn{padding-left:8px;p
 #pTodo[data-hero]:not([data-hero="base"]) .hxnt{color:#7c2d12}#pTodo[data-hero]:not([data-hero="base"]) .hxntb{background:#fff7ed;border:1px solid #fed7aa;border-radius:999px;padding:4px 12px}#pTodo[data-hero]:not([data-hero="base"]) .hxnt b{color:#c2410c}#pTodo[data-hero]:not([data-hero="base"]) .hxnt small{color:#9a6a4f}
 #pTodo[data-hero="net"] .hxcov,#pTodo[data-hero="fid"] .hxcov{grid-template-rows:auto 1fr}#pTodo[data-hero="net"] .hxctl,#pTodo[data-hero="fid"] .hxctl{align-self:end}
 @media(max-width:440px){.hxfr{grid-template-columns:44px 62px minmax(0,1fr)}.hxfr .s{grid-column:2/-1;text-align:right;white-space:normal}}
+.lvposmap svg{display:block;width:100%;max-width:900px;height:auto;margin:8px 0}.adsap{font:600 11px var(--f-mono);fill:#5b6678}.adsfn{font:600 11.5px var(--f-mono);fill:#0f1c33;paint-order:stroke;stroke:#f4f8fc;stroke-width:3px}

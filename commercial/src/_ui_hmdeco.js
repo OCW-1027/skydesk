@@ -85,7 +85,7 @@ function hmdDraw(){const H=hmdGet(),p=$('hmdPanel'),c=(k,v,l,cur)=>`<button type
   const boxes=[...document.querySelectorAll('#hmSide > .hmbox')].map(hmdBoxT).filter(Boolean),off=new Set(H.off||[]);
   p.innerHTML=`<div class="hmdhd"><h3>홈 꾸미기</h3><span class="msg">${hmdUid()!=='local'&&!window.SD_DEMO?'내 계정에 저장되어 어느 기기에서나 같습니다.':'이 기기에 저장됩니다.'}</span><button type="button" class="btn sm" data-hmd="x">닫기</button></div>
     <div class="hmdrow"><b>추천 구성</b><div class="hmdc">${HMD_PRE.map(([n,p],i)=>can(p.hero)?c('pre',i,n,false):'').join('')}</div></div>
-    <div class="hmdrow"><b>상단 디자인</b><div class="hmdc">${HMD_HERO.filter(([k])=>can(k)).map(([k,n])=>c('hero',k,n,H.hero===k)).join('')}</div></div>
+    <div class="hmdrow"><b>상단 디자인</b><div class="hmdc">${HMD_HERO.filter(([k])=>can(k)).map(([k,n])=>c('hero',k,n,(can(H.hero)?H.hero:'base')===k)).join('')}</div></div>
     <div class="hmdrow"><b>강조 색</b><div class="hmdc">${Object.keys(HMD_ACC).map(k=>c('acc',k,`<i class="hmdsw" style="background:${HMD_ACC[k][0]}"></i>${HMD_ACC[k][1]}`,H.acc===k)).join('')}</div></div>
     <div class="hmdrow"><b>글자 크기</b><div class="hmdc">${c('fs','m','보통',H.fs!=='l')}${c('fs','l','크게',H.fs==='l')}</div></div>
     <div class="hmdrow"><b>배치</b><div class="hmdc">${c('lay','r','오른쪽에 상자',H.lay!=='b')}${c('lay','b','아래로 이어서',H.lay==='b')}</div></div>
