@@ -91,11 +91,18 @@ const I18N_EN={
 };
 /* 숫자가 붙는 짧은 문구 */
 const I18N_RX=[[/^자동 저장됨 (\d{1,2}:\d{2})$/,'Auto-saved $1'],[/^바차트 표시 기간 (\S+)( ~ \S+)? \((\d+)일\) · (.+?) 시즌$/,(m,a,b,n,z)=>`Bar chart period ${a}${b?b.replace(' ~ ',' – '):''} (${n} days) · ${z} season`],[/^바차트 표시 기간 (\S+)( ~ \S+)? \((\d+)일\) · 시즌 스케줄 없음$/,(m,a,b,n)=>`Bar chart period ${a}${b?b.replace(' ~ ',' – '):''} (${n} days) · no season schedule`],[/^(\d[\d,.]*)건$/,'$1'],[/^(\d[\d,.]*)명$/,'$1 people'],[/^(\d[\d,.]*)일$/,'$1 days'],[/^최근 (\d+)일$/,'Last $1 days'],[/^D-(\d+)$/,'D-$1'],[/^(\d[\d,.]*)개$/,'$1'],[/^(\d+)월$/,m=>['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m.slice(0,-1)]||m]];
-const I18N_SKIP='[contenteditable],textarea,script,style,[data-noi18n],.mgtx';
+const I18N_SKIP='[contenteditable],textarea,script,style,[data-noi18n],.mgtx,.wkrich,.wkdoc,.wkpaper,.cepaper,.bdhd h3,.bdmeta,.bdpop h3,.bdcmts p,.gwrm b,.gwwho,.gwdoc h2,.gwdl dd,.gwsec,.myhd,.mydl dd,.hmrm,.rcm,#ssCt td:nth-child(2),#ssCt td:nth-child(3),#ssCt td:nth-child(5),.okcard b,.okkr';   /* SS1-05: 사용자 본문 · 이름 · 증명서 보호 */
 function i18nT(s){if(!s)return null;const t=s.trim();if(!t||!/[가-힣]/.test(t))return null;let v=I18N_EN[t];if(v==null){for(const [re,to] of I18N_RX){if(re.test(t)){v=t.replace(re,to);break;}}}if(v==null)return null;return s.replace(t,v);}
-function i18nNode(n){if(n.nodeType===3){const p=n.parentElement;if(!p||p.closest(I18N_SKIP))return;const v=i18nT(n.nodeValue);if(v!=null&&v!==n.nodeValue)n.nodeValue=v;return;}
-  if(n.nodeType!==1||n.closest(I18N_SKIP))return;for(const a of ['placeholder','title','aria-label']){const x=n.getAttribute(a);if(x){const v=i18nT(x);if(v!=null&&v!==x)n.setAttribute(a,v);}}
-  const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);let c;while((c=w.nextNode())){if(c.nodeType===1){if(c.matches(I18N_SKIP))continue;for(const a of ['placeholder','title','aria-label']){const x=c.getAttribute(a);if(x){const v=i18nT(x);if(v!=null&&v!==x)c.setAttribute(a,v);}}}else i18nNode(c);}}
+function i18nNode(n){
+  const text=t=>{const v=i18nT(t.data);if(v!=null&&v!==t.data)t.data=v;};
+  const attrs=e=>{if(!e.hasAttributes())return;for(const k of ['placeholder','title','aria-label']){const v=i18nT(e.getAttribute(k));if(v!=null&&v!==e.getAttribute(k))e.setAttribute(k,v);}};
+  if(n.nodeType===3){if(n.parentElement&&!n.parentElement.closest(I18N_SKIP))text(n);return;}
+  if(n.nodeType!==1||n.closest(I18N_SKIP))return;
+  attrs(n);
+  const skip=new Set(n.querySelectorAll(I18N_SKIP));
+  const w=document.createTreeWalker(n,5,{acceptNode:c=>skip.has(c)?2:1});
+  for(let c;c=w.nextNode();)c.nodeType===1?attrs(c):text(c);
+}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-lang]');if(!b)return;const l=b.dataset.lang==='en'?'en':'ko';if(l!==SDL.lang)i18nLangSet(l);});
 function i18nLangSet(l){try{localStorage.setItem('sdLang',l==='en'?'en':'ko');}catch(e){}location.reload();}
 (function(){document.querySelectorAll('[data-lang]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.lang===SDL.lang)));const b=document.getElementById('langBtn');if(b){b.textContent=SDL.lang==='en'?'한':'EN';b.title=SDL.lang==='en'?'한국어로 보기':'View in English';b.onclick=()=>i18nLangSet(SDL.lang==='en'?'ko':'en');}
@@ -103,5 +110,5 @@ function i18nLangSet(l){try{localStorage.setItem('sdLang',l==='en'?'en':'ko');}c
   const EG={home:['Home','Home'],msg:['Garrula','Garrula'],wk:['Groupware','Office'],hr:['HR','HR'],sal:['Sales','Sales'],pln:['Planning','Plan'],ops:['Operations','Ops'],tra:['Ground Ops','Ground'],mgt:['Management','Mgmt'],ref:['Master Data','Master']};   /* 좁은 화면은 짧은 이름(CSS) */
   document.querySelectorAll('#grps button[data-g]').forEach(x=>{const e=EG[x.dataset.g];if(e){x.innerHTML=`<span class="gl">${e[0]}</span><span class="gs">${e[1]}</span>`;x.title=e[0];}});i18nNode(document.body);
   const q=new Set();let on=0;const flush=()=>{on=0;const L=[...q];q.clear();L.forEach(n=>{if(n.isConnected)i18nNode(n);});};
-  new MutationObserver(M=>{for(const m of M){if(m.type==='characterData')q.add(m.target);else if(m.type==='attributes')q.add(m.target);else m.addedNodes.forEach(n=>q.add(n));}if(!on){on=1;queueMicrotask(flush);}}).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['placeholder','title','aria-label']});})();
+  new MutationObserver(M=>{for(const m of M){if(m.type==='characterData'){if(/[가-힣]/.test(m.target.data))q.add(m.target);}else if(m.type==='attributes')q.add(m.target);else m.addedNodes.forEach(n=>q.add(n));}if(!on){on=1;queueMicrotask(flush);}}).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['placeholder','title','aria-label']});})();
 try{window.__i18n={I18N_EN,i18nT};}catch(e){}

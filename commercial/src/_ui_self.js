@@ -10,13 +10,13 @@ const ssDays=(a,b)=>Math.round((Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:00:
 const ssN=v=>String(Math.round((+v||0)*100)/100);
 function ssMyHtml(){return `<section class="mysec" id="ssMy"><h4>셀프 서비스 <small class="msg">연차 · 신청 · 교육 · 자격 만료 현황</small></h4><p class="msg">불러오는 중…</p></section>`;}
 async function ssMyLoad(){const el=$('ssMy');if(!el||!GS.on)return;const k=++SS.seq;
-  const [lv,ap,tn,ce]=await Promise.all([gApi('GET','wk/leave'),gApi('GET','apv/docs?box=mine'),gApi('GET','trn/my'),gApi('GET','cert/my')]);if(k!==SS.seq)return;
+  const [lv,ap,tn,ce]=await Promise.all([gApi('GET','wk/leave'),gApi('GET','apv/docs?box=mine&summary=1'),gApi('GET','trn/my'),gApi('GET','cert/my?summary=1')]);if(k!==SS.seq||el!==$('ssMy'))return;
   SS.d={lv,ap,tn,ce};ssMyDraw();}
 function ssCalc(){const D=SS.d||{},td=ssToday(),o={},t30=Date.now()-30*864e5;
   const lv=D.lv;o.lv=lv&&lv.ok?(lv.none?{none:1}:{left:lv.left,grant:lv.grant,used:lv.used,plan:lv.plan,to:lv.to}):null;
-  const ap=D.ap;if(ap&&ap.ok){const L=ap.docs||[];o.ap={run:L.filter(x=>x.st==='run').length,rej:L.filter(x=>x.st==='rej'&&(x.u||x.t||0)>=t30).length};}
+  const ap=D.ap;if(ap&&ap.ok){const L=ap.docs||[];o.ap=ap.summary||{run:L.filter(x=>x.st==='run').length,rej:L.filter(x=>x.st==='rej'&&(x.u||x.t||0)>=t30).length};}
   const tn=D.tn;if(tn&&tn.ok){const R=tn.req||[];o.tn={due:R.filter(x=>x.st==='none'||x.st==='exp').length,soon:R.filter(x=>x.st==='soon').length,n:R.length};}
-  const ce=D.ce;if(ce&&ce.ok){const R=ce.rows||[];o.ce={req:R.filter(x=>x.st==='req').length,ok:R.filter(x=>x.st==='ok'&&(x.decT||x.t||0)>=t30).length};}
+  const ce=D.ce;if(ce&&ce.ok){const R=ce.rows||[];o.ce=ce.summary||{req:R.filter(x=>x.st==='req').length,ok:R.filter(x=>x.st==='ok'&&(x.decT||x.t||0)>=t30).length};}
   const S=RC.my,lim=ssAdd(td,90);if(S&&S.prof){const L=[];['lic','lang'].forEach(sec=>(S.prof[sec]||[]).forEach(r=>{if(r&&r.d2&&r.d2<=lim)L.push({sec,nm:sec==='lic'?r.nm:[r.lng,r.test].filter(Boolean).join(' '),d2:r.d2,late:r.d2<td});}));L.sort((a,b)=>a.d2<b.d2?-1:1);o.ex=L;}
   const e=MY.d&&MY.d.emp;if(e&&e.end_d&&/^\d{4}-\d{2}-\d{2}$/.test(e.end_d)&&e.st!=='out')o.end={d:e.end_d,n:ssDays(td,e.end_d)};
   return o;}
@@ -35,8 +35,20 @@ function ssRq(f){const me=GS.me||{},e=(MY.d&&MY.d.emp)||{},nm=e.nm||me.nm||'',tt
   const body={f_bcard:{nko:nm,ttl,n:100},f_it:{who:nm},f_cert:{}}[f]||{};
   RQ.pend={form:f,miss:`「${l}」 양식이 없거나 숨겨져 있습니다. 양식 관리에서 확인해 주세요.`,data:{body}};go('rq');}
 /* ── 인사 관리: 수정 이력(직원 본인 수정분) ── */
-async function ssChg(){const box=$('hmCard');if(!box)return;HM.sel='';HM.stOn=0;HM.card=null;box.innerHTML=`<div class="gwempty">${tx('gw.load')}</div>`;
-  const r=await gApi('GET','hr/selfchg?days='+SS.days);if(!r.ok){box.innerHTML=`<div class="gwempty"><p>${esc(r.err||'조회 권한이 없습니다(인사 조회 권한 필요).')}</p></div>`;return;}SS.chg=r;ssChgDraw();}
+async function ssChg(){const box=$('hmCard');if(!box)return;HM.sel='';HM.stOn=0;HM.card=null;box.innerHTML=`<div id="ssChg" class="gwempty">${tx('gw.load')}</div>`;
+  const loading=box.firstChild, vs=HM.vs=(HM.vs||0)+1, o=HM.org||{}, q=new URLSearchParams({days:String(SS.days)});
+  if(o.dp)q.set('dept',o.dp);
+  else {
+    if(o.hq)q.set('hq',o.hq);
+    if(o.ar){
+      q.set('ar',o.ar);
+      const depts=new Set(['',...(GS.depts||[]).map(r=>r.nm),...(GS.users||[]).map(r=>r.dept||'')]);
+      for(const d of depts)if(orgArea(d)==='ovs')q.append('ovs',d);
+    }
+  }
+  const r=await gApi('GET','hr/selfchg?'+q);
+  if(vs!==HM.vs || box!==$('hmCard') || box.firstChild!==loading)return;
+  if(!r.ok){box.innerHTML=`<div id="ssChg" class="gwempty"><p>${esc(r.err||'조회 권한이 없습니다(인사 조회 권한 필요).')}</p></div>`;return;}SS.chg=r;ssChgDraw();}
 function ssChgDraw(){const box=$('hmCard'),C=SS.chg;if(!box||!C)return;const R=C.rows.filter(x=>orgIn(HM.org,x)),pay=R.filter(x=>x.pay).length,ppl=new Set(R.map(x=>x.uid)).size;
   const dt=t=>{const d=new Date(t);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;};
   box.innerHTML=`<section class="mysec" id="ssChg"><h4>수정 이력 <small class="msg">직원 본인이 최종 수정한 인사 기록 항목 · 선택한 본부 · 부서의 조회 권한 범위. 인사 담당자가 해당 항목을 저장하면 목록에서 제외됩니다.</small></h4>
@@ -53,7 +65,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-ss],[data-
   if(k==='apv'){GW.box='mine';GW.sel='';go('wk');return;}
   if(k==='trn'){go('trn');return;}
   if(k==='cert'){CE.view='my';go('cert');return;}
-  if(k==='ex'){if(RC.my){RC.my.tab='lic';const x=$('rcBox_my');if(x){x.innerHTML=rcHtml('my');x.scrollIntoView({block:'start',behavior:'smooth'});}}return;}
+  if(k==='ex'){if(RC.my){RC.my.tab=ssCalc().ex?.[0]?.sec||'lic';const x=$('rcBox_my');if(x){x.innerHTML=rcHtml('my');x.scrollIntoView({block:'start',behavior:'smooth'});}}return;}
   if(k==='emp'){const x=document.querySelector('#myMain .mydl');if(x)x.scrollIntoView({block:'center',behavior:'smooth'});}
 });
 try{window.__ss={SS,ssCalc,ssRq};}catch(e){}

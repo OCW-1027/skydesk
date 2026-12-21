@@ -630,7 +630,7 @@ function getDow(){return [...$('pDow').querySelectorAll('input')].filter(c=>c.ch
 let cfmDone=null;
 function ask(msg){return new Promise(res=>{$('cfmMsg').textContent=msg;$('cfm').hidden=false;cfmDone=v=>{$('cfm').hidden=true;cfmDone=null;res(v);};$('cfmOk').focus();});}
 const DELQ='정말 삭제하시겠습니까?';
-function arm(btn,fn,q){btn.addEventListener('click',async()=>{const t=btn.textContent.trim(),m=typeof q==='function'?q():q||btn.dataset.q||(/삭제|삭제하/.test(t)?DELQ:`「${t}」 — 진행하시겠습니까?`);if(m===false)return;if(await ask(m))fn();});}
+function arm(btn,fn,q){btn.addEventListener('click',async()=>{const t=btn.textContent.trim(),m=typeof q==='function'?q():q||btn.dataset.q||(/삭제|\bDelete\b/i.test(t)?DELQ:`「${t}」 — 진행하시겠습니까?`);if(m===false)return;if(await ask(m))fn();});}
 function renderCfg(){
   const C=DB.cfg,S=[['overlap','시간 겹침'],['turn','최소 지상시간',[['nd','B737 국내(분)'],['ni','B737 국제(분)'],['w','A330 · B777(분)'],['wl','장거리 출발 전(분)']]],['cont','지점 불연속'],['curfew','커퓨(아래 목록)'],['range','항속거리 초과',[['ri','항속거리 구분(1=첫째 칸)'],['max','B737 비행시간(분) · 항속거리 미입력 시']]],['type','기종 변경 알림'],['seat','좌석 초과 · 부족'],['cabin','클래스별 좌석 초과'],['block','정비 · AOG 블록 겹침'],['avail','도입 · 반납일 밖 배정'],['fdp','왕복 근무시간(간이)',[['max','한도(분)'],['rep','출근~출발(분)'],['mb','대상 왕복 비행(분)']]],['util','일 가동시간',[['max','한도(시간)']]],['mx','정비 주기(간이)',[['nb','B737 한도'],['wb','A330 · B777 한도'],['avg','일 평균 비행']]],['unas','미배정 편 알림'],['nn','노네임 단체 알림',[['days','출발 며칠 전부터']]]];
   $('cfgRows').innerHTML=S.map(([k,n,f])=>`<div class="cfgrow"><label class="chk"><input type="checkbox" data-ck="${k}" ${C[k].on?'checked':''}> ${n}</label>${(f||[]).map(([p,l])=>`<label class="fld"><span>${l}</span><input type="number" data-cv="${k}.${p}" value="${C[k][p]==null?'':C[k][p]}"></label>`).join('')}</div>`).join('');

@@ -1382,10 +1382,11 @@ async function audList(R) {
   if (sp.get('from') && f == null || sp.get('to') && to == null) return E('날짜는 YYYY-MM-DD로 넣어 주세요.');
   if (f != null && to != null && to < f) return E('끝 날짜가 시작 날짜보다 앞입니다.');
   if (f != null) { W.push('a.t >= ?'); B.push(f); } if (to != null) { W.push('a.t < ?'); B.push(to + 86400e3); }
-  const q = str(sp.get('q') || '', 40).trim(); if (q) { const lk = '%' + q.replace(/[!%_]/g, '!$&') + '%'; W.push(`(a.tgt LIKE ? ESCAPE '!' OR a.act LIKE ? ESCAPE '!' OR u.nm LIKE ? ESCAPE '!' OR u.lid LIKE ? ESCAPE '!')`); B.push(lk, lk, lk, lk); }
+  const tgt=`CASE WHEN a.act IN ('okr_new','okr_del') AND instr(a.tgt,' ')>0 THEN '' ELSE a.tgt END`;
+  const q = str(sp.get('q') || '', 40).trim(); if (q) { const lk = '%' + q.replace(/[!%_]/g, '!$&') + '%'; W.push(`(${tgt} LIKE ? ESCAPE '!' OR a.act LIKE ? ESCAPE '!' OR u.nm LIKE ? ESCAPE '!' OR u.lid LIKE ? ESCAPE '!')`); B.push(lk, lk, lk, lk); }
   const bf = +sp.get('before') || 0; if (bf > 0) { W.push('a.id < ?'); B.push(bf); }
   const n = dl ? 5000 : Math.min(Math.max(+sp.get('n') || 100, 1), 300);
-  const rows = (await db.prepare(`SELECT a.id, a.t, a.act, a.tgt, a.uid, substr(a.ip_h, 1, 8) AS ip, a.ua, u.nm, u.lid FROM audit a LEFT JOIN users u ON u.id=a.uid ${W.length ? 'WHERE ' + W.join(' AND ') : ''} ORDER BY a.id DESC LIMIT ?`).bind(...B, n + 1).all()).results || [];
+  const rows = (await db.prepare(`SELECT a.id, a.t, a.act, ${tgt} AS tgt, a.uid, substr(a.ip_h, 1, 8) AS ip, a.ua, u.nm, u.lid FROM audit a LEFT JOIN users u ON u.id=a.uid ${W.length ? 'WHERE ' + W.join(' AND ') : ''} ORDER BY a.id DESC LIMIT ?`).bind(...B, n + 1).all()).results || [];
   const more = rows.length > n; if (more) rows.pop();
   if (dl) await audit(R, 'audit_export', `${k}${sp.get('from') || sp.get('to') ? ` ${sp.get('from') || ''}~${sp.get('to') || ''}` : ''}${q ? ' q=' + q : ''} · ${rows.length}건`);
   return J({ ok: true, rows: rows.map(r => ({ id: r.id, t: r.t, act: r.act, tgt: r.tgt || '', nm: r.nm || '', lid: r.lid || '', ip: r.ip || '', ua: r.ua || '' })), more, pay: payOk ? 1 : 0 });
@@ -1408,6 +1409,7 @@ async function adminExport(R) {
   const W = t === 'msgs' || t === 'reacts' || t === 'pins' ? (t === 'msgs' ? ` AND ch NOT IN (SELECT id FROM channels WHERE kind IN ('dm','priv'))` : ` AND msg NOT IN (SELECT m.id FROM msgs m JOIN channels c ON c.id=m.ch WHERE c.kind IN ('dm','priv'))`) : '';   // DM · 비공개 채널 글은 빼고(사생활)
   const rows = (await db.prepare(`SELECT rowid AS _r, * FROM ${t} WHERE rowid > ?${W} ORDER BY rowid LIMIT ?`).bind(after, N + 1).all()).results || [];
   const more = rows.length > N; if (more) rows.length = N; const X = EXP_COLX[t] || [];
+  if(t==='audit') for(const r of rows) if(['okr_new','okr_del'].includes(r.act)&&r.tgt?.includes(' ')) r.tgt='';
   const out = rows.map(r => { const o = {}; for (const k in r) if (k !== '_r' && !X.includes(k) && !(t === 'settings' && r.k === 'ipsalt')) o[k] = r[k]; return o; }).filter(o => !(t === 'settings' && Object.keys(o).length === 0));
   if (!after) await audit(R, 'export_tbl', t);
   return J({ ok: true, t, rows: out, more: more ? 1 : 0, next: rows.length ? rows[rows.length - 1]._r : after });
@@ -2069,6 +2071,8 @@ const apvTodoB = (u, t) => [u.id, u.id, u.id, t, t];
 async function apvTodoN(R) { if (R.me.role === 'V') return 0; const r = await R.db.prepare(`SELECT COUNT(*) AS n FROM apv_docs d WHERE ${APV_TODO}`).bind(...apvTodoB(R.me, now())).first(); return r ? r.n : 0; }
 async function apvList(R) {
   const u = R.me, box = R.url.searchParams.get('box') || 'todo', t = now(); let rows;
+  if (box === 'mine' && R.url.searchParams.get('summary') === '1')
+    return J({ok:true,summary:await R.db.prepare(`SELECT COUNT(*) FILTER(WHERE st='run') AS run, COUNT(*) FILTER(WHERE st='rej' AND coalesce(nullif(u,0),t)>=?) AS rej FROM apv_docs WHERE by_uid=?`).bind(t-30*864e5,u.id).first()});
   if (box === 'todo') rows = u.role === 'V' ? [] : (await R.db.prepare(`SELECT d.* FROM apv_docs d WHERE ${APV_TODO} ORDER BY d.u DESC LIMIT 100`).bind(...apvTodoB(u, t)).all()).results || [];
   else if (box === 'mine') rows = (await R.db.prepare(`SELECT d.* FROM apv_docs d WHERE d.by_uid=? ORDER BY d.t DESC LIMIT 100`).bind(u.id).all()).results || [];
   else if (box === 'done') rows = (await R.db.prepare(`SELECT d.* FROM apv_docs d WHERE d.id IN (SELECT doc FROM apv_acts WHERE (uid=? OR act_uid=?) AND st IN ('ok','rej') AND act_uid<>'sys') ORDER BY d.u DESC LIMIT 100`).bind(u.id, u.id).all()).results || [];
@@ -2708,16 +2712,31 @@ async function hrApi(R) {
   /* 3.63.0 인사 기록: 본인(1) · 범위 안 hr 2 조회. 고치기는 hr 3, 본인은 포상을 뺀 나머지. 구분마다 한 번에 저장하고 앞서 읽은 시각(t0)이 다르면 409(다른 사람이 먼저 고침) */
   /* 3.132.0 셀프 서비스: 인사 기록 수정 이력(최종 수정자가 본인인 항목) — 가족수당 · 통근 · 비상 연락 확인용. 인사 2 이상 · 범위 안 · 최근 N일(7 ~ 365), 포상 · 평가는 본인이 못 고치므로 없음. 읽기 1회 */
   if (p[1] === 'selfchg' && m === 'GET') { if ((aclTop(G0).lvl || 0) < 2) return NF(); await hrProfTbl(db);
-    const days = Math.min(365, Math.max(7, parseInt(R.url.searchParams.get('days'), 10) || 90)), t0 = now() - days * 864e5, td = await today(db), soon = new Date(Date.parse(td + 'T00:00:00Z') + 90 * 864e5).toISOString().slice(0, 10);
-    const rows = (await db.prepare(`SELECT p.uid, p.sec, p.data, p.t, w.nm, w.dept, w.hq, w.ttl FROM hr_prof p JOIN users w ON w.id=p.uid WHERE p.by_uid=p.uid AND p.t>? AND w.del=0 AND (w.bot=0 OR w.demo IN (1,2)) AND p.sec NOT IN ('rew', 'ev') ORDER BY p.t DESC LIMIT 3000`).bind(t0).all()).results || [];
-    const V = rows.filter(r => HR_PROF[r.sec] && aclCan(G0, u, 2, { id: r.uid, dept: r.dept || '', hq: r.hq || '' })), LIM = 500;
+    const q=R.url.searchParams, n=parseInt(q.get('days'),10), days=Number.isFinite(n)?Math.max(7,Math.min(n,365)):90, t0 = now() - days * 864e5, td = await today(db), soon = new Date(Date.parse(td + 'T00:00:00Z') + 90 * 864e5).toISOString().slice(0, 10);
+    const G=G0.filter(g=>g.lvl>=2), has=k=>+G.some(g=>g.scope===k), deps=G.flatMap(g=>g.scope==='list'?[...g.depts]:[]);
+    if(has('dept') && u.dept) deps.push(u.dept);
+    const dp=q.get('dept')||'', hq=dp?'':q.get('hq')||'', ar=dp?'':q.get('ar')||'', ovs=q.getAll('ovs');
+    const V=(await db.prepare(`WITH hits AS (
+      SELECT p.uid,p.sec,p.t,count(*) OVER() AS total
+      FROM hr_prof p JOIN users w ON w.id=p.uid LEFT JOIN depts d ON d.nm=w.dept AND d.del=0
+      WHERE p.by_uid=p.uid AND p.t>? AND w.del=0 AND (w.bot=0 OR w.demo IN (1,2))
+      AND p.sec IN (SELECT value FROM json_each(?))
+      AND (? OR (? AND w.id=?) OR (? AND w.hq=?) OR w.dept IN (SELECT value FROM json_each(?)))
+      AND (?='' OR w.dept=?) AND (?='' OR coalesce(nullif(w.hq,''),nullif(d.hq,''),w.dept)=?)
+      AND (?='' OR (coalesce(w.dept,'') IN (SELECT value FROM json_each(?)))=(?='ovs'))
+      ORDER BY p.t DESC,p.uid,p.sec LIMIT 500
+    ) SELECT h.*,p.data,w.nm,w.dept,w.hq,w.ttl FROM hits h JOIN hr_prof p USING(uid,sec)
+      JOIN users w ON w.id=h.uid ORDER BY h.t DESC,h.uid,h.sec`)
+      .bind(t0,JSON.stringify(Object.keys(HR_PROF).filter(k=>!HR_PROF[k].hr)),has('all'),has('self'),u.id,
+        has('hq')&&u.hq?1:0,u.hq||'',JSON.stringify(deps),dp,dp,hq,hq,ar,JSON.stringify(ovs),ar).all()).results||[];
+    const LIM=500;
     const sum = (sec, d) => { const a = Array.isArray(d) ? d : [];
       if (sec === 'fam') return `가족 ${a.length}명 · 부양 ${a.filter(x => x && x.dep).length}명 · 동거 ${a.filter(x => x && x.live).length}명`;
       if (sec === 'addr') { const o = d && !Array.isArray(d) ? d : {}; return [o.zip || o.addr ? `주소 ${[o.zip, o.addr].filter(Boolean).join(' ').slice(0, 60)}` : '주소 미등록', o.ename ? `비상 연락처 ${o.ename}${o.erel ? '(' + o.erel + ')' : ''}` : '비상 연락처 미등록'].join(' · '); }
       if (sec === 'mil') return '병역사항';
       if (sec === 'lic' || sec === 'lang') { const e = a.map(x => x && x.d2).filter(x => x && x <= soon).sort(); return `${a.length}건${e.length ? ` · 90일 내 만료 ${e.length}건(최초 ${e[0]})` : ''}`; }
       return `${a.length}건`; };
-    return J({ ok: true, days, more: Math.max(0, V.length - LIM), rows: V.slice(0, LIM).map(r => ({ uid: r.uid, nm: r.nm, dept: r.dept || '', hq: r.hq || '', ttl: r.ttl || '', sec: r.sec, t: r.t, pay: r.sec === 'fam' || r.sec === 'addr' ? 1 : 0, sum: sum(r.sec, jp(r.data, HR_PROF[r.sec].one ? {} : [])) })) }); }
+    return J({ ok: true, days, more: Math.max(0, (V[0]?.total || 0) - LIM), rows: V.map(r => ({ uid: r.uid, nm: r.nm, dept: r.dept || '', hq: r.hq || '', ttl: r.ttl || '', sec: r.sec, t: r.t, pay: r.sec === 'fam' || r.sec === 'addr' ? 1 : 0, sum: sum(r.sec, jp(r.data, HR_PROF[r.sec].one ? {} : [])) })) }); }
   if (p[1] === 'prof') { await hrProfTbl(db); const x = await tgt(str(m === 'GET' ? R.url.searchParams.get('uid') : b.uid, 40) || u.id), self = !!x && x.id === u.id; if (!x || !aclCan(G0, u, self ? 1 : 2, x)) return NF(); const hr3 = aclCan(G0, u, 3, x);
     if (m === 'GET') { const rows = (await db.prepare(`SELECT p.sec, p.data, p.t, p.by_uid, w.nm FROM hr_prof p LEFT JOIN users w ON w.id=p.by_uid WHERE p.uid=?`).bind(x.id).all()).results || [], P = {}, M = {};
       for (const k of Object.keys(HR_PROF)) P[k] = HR_PROF[k].one ? {} : []; rows.forEach(r => { if (!HR_PROF[r.sec]) return; P[r.sec] = jp(r.data, P[r.sec]); M[r.sec] = { t: r.t || 0, by: r.nm || '', self: r.by_uid === x.id ? 1 : 0 }; });
@@ -5590,9 +5609,15 @@ async function certApi(R) {
   const out = (x, full) => { const o = { id: x.id, uid: x.uid, kind: x.kind, knm: CERT_K[x.kind] || x.kind, purpose: x.purpose, sub: x.sub, st: x.st, no: x.no, by: x.by_uid, memo: x.memo, prints: x.prints || 0, t: x.t, decT: x.dec_t || 0 }; if (full) { o.data = jp(x.data, {}); o.hash = x.hash; } return o; };
   if (p[1] === 'co') {
     if (m === 'GET') return J({ ok: true, co: await certCo(db), can: { edit: adm ? 1 : 0 } });
-    if (m !== 'POST' || !adm) return NF(); const V = { co_nm: str(b.co_nm, 60), co_ceo: str(b.co_ceo, 30), co_addr: str(b.co_addr, 120), co_tel: str(b.co_tel, 30) }; for (const [k, n] of [['co_nm_en', 80], ['co_ceo_en', 40], ['co_addr_en', 160]]) if (typeof b[k] === 'string') V[k] = str(b[k], n);   // 3.133.0: 영문 칸은 보낸 때만(옛 화면이 지우지 않게)
-    await db.batch(Object.entries(V).map(([k, v]) => db.prepare(`INSERT INTO settings(k, v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).bind(k, v)).concat([db.prepare(`DELETE FROM settings WHERE k='co_demo'`)])); await audit(R, 'cert_co', V.co_nm); return J({ ok: true });   // W461-02: 직접 저장하면 시연 표시를 지움(빼기에서 지우지 않음)
+    if (m !== 'POST' || !adm) return NF();
+    const V={};
+    for(const [k,n] of Object.entries({co_nm:60,co_ceo:30,co_addr:120,co_tel:30,co_nm_en:80,co_ceo_en:40,co_addr_en:160}))
+      if(typeof b[k]==='string') V[k]=str(b[k],n);
+    if(!Object.keys(V).length) return E('저장할 회사 정보가 없습니다.');
+    await db.batch(Object.entries(V).map(([k, v]) => db.prepare(`INSERT INTO settings(k, v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).bind(k, v)).concat([db.prepare(`DELETE FROM settings WHERE k='co_demo'`)])); await audit(R, 'cert_co', V.co_nm || ''); return J({ ok: true });   // W461-02: 직접 저장하면 시연 표시를 지움(빼기에서 지우지 않음)
   }
+  if (p[1]==='my' && m==='GET' && q.get('summary')==='1')
+    return J({ok:true,summary:await db.prepare(`SELECT COUNT(*) FILTER(WHERE st='req') AS req, COUNT(*) FILTER(WHERE st='ok' AND coalesce(nullif(dec_t,0),t)>=?) AS ok FROM cert_reqs WHERE uid=?`).bind(t-30*864e5,u.id).first()});
   if (p[1] === 'my' && m === 'GET') return J({ ok: true, rows: ((await db.prepare(`SELECT * FROM cert_reqs WHERE uid=? ORDER BY t DESC LIMIT 100`).bind(u.id).all()).results || []).map(x => out(x)), kinds: CERT_K, handler: aclTop(G).lvl >= 3 ? 1 : 0 });
   if (p[1] === 'todo' && m === 'GET') {   // 처리할 신청(대기) + 최근 처리분
     const st = q.get('st') === 'done' ? 'done' : 'req', rows = (await db.prepare(`SELECT c.*, x.dept AS udept, x.hq AS uhq FROM cert_reqs c JOIN users x ON x.id=c.uid WHERE ${st === 'req' ? "c.st='req'" : "c.st<>'req'"} ORDER BY c.t DESC LIMIT 300`).all()).results || [];

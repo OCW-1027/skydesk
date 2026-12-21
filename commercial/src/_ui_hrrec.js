@@ -38,7 +38,7 @@ function rcHtml(h){const S=RC[h];if(!S)return '';const k=S.tab,def=rcSec(k),ed=r
       +(ed&&v.length<({fam:20,edu:10,car:30,lic:30,lang:20,rew:50}[k]||20)?`<div class="ctacts"><button class="btn sm pri" data-rc="ed" data-h="${h}" data-i="-1">+ ${esc(def[1])} 추가</button></div>`:'');
   return `<section class="mysec rcsec"><h4>인사기록카드 <small class="msg">${S.can.hr?'인사 담당자가 수정할 수 있습니다':S.can.self?'본인이 수정할 수 있습니다(포상 · 평가사항은 인사 담당자)':'조회만 가능'}</small></h4>
     <div class="wkchips rctabs">${tabs}</div><div class="rchd"><b>${esc(def[1])}</b>${meta}</div>${body}<p class="msg apwarn" id="rcM_${h}" role="status"></p></section>`;}
-function rcDraw(h){const b=$('rcBox_'+h);if(b)b.innerHTML=rcHtml(h);}
+function rcDraw(h){const b=$('rcBox_'+h);if(b)b.innerHTML=rcHtml(h);if(h==='my'&&$('ssMy')&&SS.d)ssMyDraw();}
 function rcEd(h,i){const S=RC[h],k=S.tab,def=rcSec(k),one=!!def[3],cur=one?Object.assign({},S.prof[k]||{}):i>=0?Object.assign({},S.prof[k][i]):{};
   const fld=f=>{const [key,l,t,mx,req]=f,v=cur[key],lab=`<span class="rqlb">${esc(l)}${req?' <i class="apreq">필수</i>':''}</span>`;
     if(t.startsWith('c:')){const C=RC_CH[t.slice(2)];return `<div class="rqfld rqw">${lab}<div class="wkchips" data-rcc="${key}">${Object.entries(C).map(([c,n])=>`<button type="button" class="wkpick sm" data-v="${c}" aria-pressed="${v===c}">${n}</button>`).join('')}</div></div>`;}
