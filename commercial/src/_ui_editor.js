@@ -4,6 +4,7 @@
    붙여 넣기(워드 · 한글 · 웹)는 이 덩어리로 바꿔서 살림 — 스크립트 · 그림 · 낯선 서식은 버림. 서버(gwRich)가 같은 규칙으로 다시 확인함.
    드롭다운 없이 단추만. 화면 글자는 한/영 문구표(TX) — 영어판 준비 */
 const SDL={lang:(()=>{try{return localStorage.getItem('sdLang')==='en'?'en':'ko';}catch(e){return 'ko';}})()};
+try{if(SDL.lang==='ko'){const x=localStorage.getItem('sdLangX');if(x&&/^[a-z]{2,3}(-[a-z0-9]{2,4})?$/.test(x))SDL.cust=x;}}catch(e){}   /* 3.141.0 G4 관리자가 추가한 언어(코드) — 한국어 화면 위에 문구표로 바꿔 보임 */
 const tL=(k,e)=>SDL.lang==='en'?e:k;   /* 3.139.0 영어판: 숫자 · 이름이 섞인 문장은 만드는 곳에서 두 언어로 */
 const TX={ko:{
   'ed.mode.ed':'편집기','ed.mode.html':'HTML','ed.mode.txt':'텍스트','ed.undo':'되돌리기','ed.redo':'다시 하기',

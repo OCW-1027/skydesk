@@ -38,6 +38,7 @@ function admCnt(){plnInit();let s=0;for(const k in DB.sales)s+=Object.keys(DB.sa
 function renderAdm(){const box=$('admBody');if(!box)return;if(!canPage('adm')){box.innerHTML='<p class="msg">관리자만 볼 수 있습니다.</p>';return;}
   document.querySelectorAll('#admTab button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===ADM.tab?'true':'false'));
   const U=admUsers(),S=admSesRows(),A=admAud(),now=Date.now(),day0=new Date();day0.setHours(0,0,0,0);
+  if(ADM.tab==='lg'){renderLangAdm(box);return;}   /* 3.141.0 G4 */
   if(ADM.tab==='ov'){const live=U.filter(x=>!x.del),tmp=live.filter(x=>x.tmp||!x.pin).length,todayN=new Set(S.filter(r=>r.last>=day0.getTime()).map(r=>r.uid)).size,wk=new Set(S.filter(r=>r.last>=now-7*864e5).map(r=>r.uid)).size,
       fail=A.filter(r=>r.t==='fail'&&r.at>=now-864e5).length,nt=ntcActive().length,er=errList().length;
     const card=(k,v,s,w)=>`<div class="admc${w?' w':''}"><span>${k}</span><b>${v}</b><small>${s||''}</small></div>`;
