@@ -41,6 +41,17 @@ async def main():
                     await A.mouse.move(*bb);await A.mouse.wheel(0,-400);await A.wait_for_timeout(200);z2=await A.evaluate("__ADS.cur.L1-__ADS.cur.L0");chk(z2<z1,'PC: 휠 확대',[z1,z2]);await A.screenshot(path='/tmp/shot234z.png')
                     c0=await A.evaluate("__ADS.vb.cx");await A.mouse.down();await A.mouse.move(bb[0]+150,bb[1]);await A.mouse.up();await A.wait_for_timeout(150);c1=await A.evaluate("__ADS.vb.cx");chk(c1<c0,'PC: 끌어서 이동',[c0,c1])
                     await A.click('[data-adsv=w]');await A.wait_for_timeout(150);chk(await A.evaluate("!__ADS.vb && __ADS.cur.L1-__ADS.cur.L0>=359"),'PC: 세계 지도 단추로 처음 범위')
+                    # 3.145.1: Flightradar24 402 → 원인 안내 · 자동 갱신만 10분 쉼
+                    hits=[]
+                    async def r402(route):
+                        hits.append(1);await route.fulfill(status=503,content_type='application/json',body='{"ok":false,"lim":1,"paid":1,"issues":["fr402"],"err":"x"}')
+                    await A.route('**/api/g/adsb?*',r402)
+                    await A.click('#lvPosGo');await A.wait_for_function("/402/.test(document.getElementById('lvPosMsg').textContent)",timeout=10000)
+                    m2=await A.inner_text('#lvPosMsg');chk('Flightradar24 결제 상태' in m2 and '10분 뒤' in m2 and '무료 자료원의 사용 한도' not in m2,'PC: Flightradar24 402 → 결제 확인 안내(무료 한도 문구 아님) · 자동 갱신 10분 쉼 안내',m2)
+                    n1=len(hits);await A.evaluate("__adsAuto()");await A.wait_for_timeout(400);chk(len(hits)==n1,'PC: 402 뒤 자동 갱신은 요청하지 않음',[n1,len(hits)])
+                    await A.click('#lvPosGo');await A.wait_for_timeout(600);chk(len(hits)==n1+1,'PC: 직접 「위치 불러오기」는 그대로 요청',[n1,len(hits)])
+                    await A.unroute('**/api/g/adsb?*');await A.click('#lvPosGo');await A.wait_for_function("/편 수신/.test(document.getElementById('lvPosMsg').textContent)",timeout=15000)
+                    chk(await A.evaluate("!(__ADS.hold>Date.now())"),'PC: 정상 응답이 오면 자동 갱신 쉼 해제')
                 sw=await A.evaluate("document.documentElement.scrollWidth");chk(sw<=w+1,f'{dv}: 가로 넘침 없음',sw)
                 if dv=='PC':await A.evaluate("document.getElementById('lvPos').scrollIntoView()");await A.screenshot(path='/tmp/shot234.png')
                 await cx.close()

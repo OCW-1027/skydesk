@@ -1,6 +1,6 @@
 /* ══════════ 3.143.0 D3 · 3.144.2 운항 → 실시간 운항 「자사기 위치」 ══════════
    편명(ICAO 호출부호 = 항공사 ICAO 코드 + 편 번호)으로만 찾음 — 바차트의 등록부호는 실제 기체와 맞지 않을 수 있어 쓰지 않음.
-   서버(adsb)가 한 번에 묶어 조회(무료 자료원 차례로, Cloudflare에 FR24 키가 있으면 Flightradar24 먼저) · 30초 캐시. 「편명으로 찾기」에 넣은 편도 함께. 자동 갱신은 이 화면을 보고 있을 때만 */
+   서버(adsb)가 키가 있는 자료원을 먼저 조회하고 허용되는 경우 최대 30초 캐시. 「편명으로 찾기」에 넣은 편도 함께. 자동 갱신은 이 화면을 보고 있을 때만 */
 const ADS={busy:0,rows:null,at:0,err:'',T:0,man:[],src:''};
 const ADS_ICAO={TW:'TWB','7C':'JJA',LJ:'JNA',BX:'ABL',RS:'ASV',ZE:'ESR',KE:'KAL',OZ:'AAR',YP:'APZ',RF:'EOK','4V':'FGW',VL:'VLA',
   JL:'JAL',NH:'ANA',MM:'APJ',GK:'JJP',BC:'SKY',NU:'JTA',HD:'ADO','6J':'SNJ','7G':'SFJ',IJ:'SJO',CI:'CAL',BR:'EVA',JX:'SJX',IT:'TTW',CX:'CPA',UO:'HKE',HX:'CRK',
@@ -20,16 +20,35 @@ function adsManSet(){
   ADS.man=[...unique.values()];
   try{localStorage.sdAdsQ=ADS.man.map(x=>x.fn).join(', ');}catch(e){}
 }
-async function adsLoad(){if(ADS.busy)return;const m=$('lvPosMsg');adsManSet();ADS.manRows=[];ADS.src='';
+function adsIssue(r){
+  const a=r.issues||[],out=[];
+  if(a.includes('fr402'))out.push(tL('Flightradar24 결제 상태와 잔여 크레딧을 확인하세요(402).','Check Flightradar24 billing and remaining credits (402).'));
+  if(a.includes('frAccess'))out.push(tL('Flightradar24 키와 접근 권한을 확인하세요.','Check the Flightradar24 key and access permissions.'));
+  if(a.includes('alAccess'))out.push(tL('airplanes.live 키와 접근 권한을 확인하세요.','Check the airplanes.live key and access permissions.'));
+  if(a.includes('alLimit'))out.push(tL('airplanes.live의 사용 한도에 도달했습니다.','The airplanes.live request limit was reached.'));
+  if(a.includes('alWait'))out.push(tL('airplanes.live 조회를 잠시 중지했습니다.','Requests to airplanes.live are temporarily paused.'));
+  return out.join(' ');
+}
+async function adsLoad(){if(ADS.busy)return;const m=$('lvPosMsg');adsManSet();ADS.manRows=[];ADS.src='';ADS.note='';
   if(window.SD_DEMO){ADS.err=tL('시연에서는 실제 위치를 받지 않습니다(지도에는 스케줄로 계산한 예상 위치).','Live positions are not loaded in the demo (the map shows positions estimated from the schedule).');adsDraw();return;}
   if(!(typeof lgSrv==='function'&&lgSrv())){ADS.err=tL('서버에 연결된 사이트에서 씁니다.','Available on a server-connected site.');adsDraw();return;}
   const L=adsAir(),cs=[...new Set(L.map(l=>adsCs(l.fn)).concat(ADS.man.map(x=>x.cs)).filter(Boolean))];
   if(!cs.length){ADS.rows=[];ADS.err=ADS.man.length?tL('편명을 알아볼 수 없습니다. 예: KE001, OZ102, JL91 또는 KAL1','Flight numbers not recognised. e.g. KE001, OZ102, JL91 or KAL1'):'';ADS.at=Date.now();adsDraw();return;}
   ADS.busy=1;if(m)m.textContent=tL('불러오는 중…','Loading…');
   try{const r=await gApi('GET','adsb?c='+encodeURIComponent(cs.join(',')));
-    if(!r.ok){ADS.err=r.lim&&!r.paid?tL('실제 위치를 받으려면 위치 자료 키가 필요합니다(무료 공개 자료는 이 서버에서 막혀 있음). 지도에는 스케줄로 계산한 예상 위치를 표시합니다.','A position-data key is needed for live positions (free public feeds block this server). The map shows positions estimated from the schedule.'):r.lim?tL('위치 자료원이 지금 응답하지 않습니다(무료 자료원의 사용 한도 · 일시 장애). 잠시 후 다시 불러오세요.','Position sources are not responding now (free-tier limit or outage). Try again shortly.'):tL(r.err||'위치를 받지 못했습니다.','Could not load positions. Please try again.');}
+    ADS.hold=(r.issues||[]).includes('fr402')?Date.now()+600000:0;   /* 3.145.1 GPT PK-02 권고: Flightradar24 결제 오류(402)가 나면 자동 갱신만 10분 쉼(직접 「위치 불러오기」는 그대로) */
+    if(!r.ok){
+      if(!r.lim)ADS.err=tL(r.err||'위치를 받지 못했습니다.','Could not load positions. Please try again.');
+      else {
+        const reason=!r.paid?tL('위치 자료 키가 없고 무료 자료원에서 위치를 받지 못했습니다.','No position-data key is configured and the free feeds are unavailable.'):
+          adsIssue(r)||tL('위치 자료를 받지 못했습니다. 잠시 후 다시 불러오세요.','Live positions are unavailable. Please try again later.');
+        ADS.err=reason+' '+tL('지도에는 스케줄로 계산한 예상 위치를 표시합니다.','The map shows positions estimated from the schedule.');
+      }
+    }
     else{const M={};(r.ac||[]).forEach(a=>{M[a.q]=a;});ADS.rows=L.map(l=>{const q=adsCs(l.fn);return {l,k:'c',q,a:q?M[q]||{none:1}:{none:1,nokey:1}};});
-      ADS.manRows=ADS.man.map(x=>({l:{id:'M:'+x.fn,fn:x.fn,from:'',to:'',man:1},k:'c',q:x.cs,a:x.cs?M[x.cs]||{none:1}:{none:1,nokey:1}}));ADS.src=r.src||'';ADS.err='';ADS.at=Date.now();}}
+      ADS.manRows=ADS.man.map(x=>({l:{id:'M:'+x.fn,fn:x.fn,from:'',to:'',man:1},k:'c',q:x.cs,a:x.cs?M[x.cs]||{none:1}:{none:1,nokey:1}}));ADS.src=r.src||'';ADS.err='';ADS.at=Date.now();
+      if(r.partial)ADS.note=[tL('일부 편 조회 실패','Some lookups failed'),adsIssue(r)].filter(Boolean).join(' · ');}
+    if(ADS.hold){const w=tL('자동 갱신은 10분 뒤에 다시 시도합니다.','Auto refresh will retry in 10 minutes.');if(ADS.err)ADS.err+=' '+w;else ADS.note=[ADS.note,w].filter(Boolean).join(' · ');}}
   catch(e){ADS.err=tL('위치를 받지 못했습니다.','Could not load positions.');}finally{ADS.busy=0;}adsDraw();}
 /* 3.143.1 세계 지도: 노선망의 육지 자료(GEO.land)로 평면 세계 지도(태평양 가운데)를 그리고, 받은 위치는 꽉 찬 비행기, 받지 못한 편은 스케줄로 계산한 예상 위치(빈 비행기)로 표시 */
 const D2Ra=Math.PI/180;
@@ -50,11 +69,12 @@ function adsList(){
 function adsDraw(){const tb=$('lvPosTbl'),mp=$('lvPosMap'),m=$('lvPosMsg');if(!tb||!mp)return;
   const S=adsList();
   if(m)m.textContent=ADS.err||(ADS.rows?tL(`${S.filter(x=>!x.a.none).length} / ${S.length}편 수신 · ${new Date(ADS.at).toTimeString().slice(0,5)} 기준${ADS.src?' · 자료 '+ADS.src:''}`,`${S.filter(x=>!x.a.none).length} / ${S.length} flights received · as of ${new Date(ADS.at).toTimeString().slice(0,5)}${ADS.src?' · source '+(ADS.src==='fake (시험)'?'test feed':ADS.src):''}`):'');
+  if(m&&!ADS.err&&ADS.note)m.textContent+=' · '+ADS.note;
   if(!S.length){tb.innerHTML='<tr><td class="c">지금 스케줄상 비행 중인 편이 없습니다.</td></tr>';mp.innerHTML=adsMap([]);return;}
   const hm2=(mi,ap)=>hm(mi,sOff(ap,mi)).replace(/^(\d\d)(\d\d)$/,'$1:$2');
   tb.innerHTML='<tr><th>편명</th><th>등록부호</th><th>구간</th><th>계획(현지)</th><th>상태</th><th>고도(ft)</th><th>속도(kt)</th><th>방향</th><th>위치</th><th>마지막 수신</th></tr>'+S.map(({l,a,p})=>{const ok=!a.none;
     return `<tr><td class="c mono"><b>${esc(l.fn)}</b></td><td class="c mono">${esc(l.tail||(!a.none&&a.r)||'–')}${ok&&a.r&&l.tail&&a.r!==l.tail?` <small class="ngc" title="${tL('수신한 등록부호','Received registration')}">${esc(a.r)}</small>`:''}</td><td class="c mono">${l.man?tL('직접 찾기','Lookup'):esc(l.from)+'–'+esc(l.to)}</td><td class="c mono nw">${l.man?'–':hm2(l.dep,l.from)+' → '+hm2(l.arr,l.to)}</td>
-      <td class="c">${ok?(a.gnd?'<span class="msg">지상</span>':'<span class="okc">수신 중</span>'):l.man?`<span class="msg">${a.nokey?tL('찾을 값 없음','Unknown identifier'):tL('수신 없음','No signal')}</span>`:a.sch?'<span class="msg">예상 위치</span>':a.nokey?'<span class="msg">찾을 값 없음 · 예상 위치</span>':'<span class="msg">수신 없음 · 예상 위치</span>'}</td><td class="c mono">${ok&&!a.gnd&&a.alt!=null?a.alt.toLocaleString():'–'}</td><td class="c mono">${ok&&a.gs!=null?a.gs:'–'}</td><td class="c mono">${ok&&a.trk!=null?a.trk+'°':'–'}</td><td class="c mono nw">${p?p.lat.toFixed(2)+', '+p.lon.toFixed(2):'–'}</td><td class="c mono">${ok&&a.seen!=null?tL(a.seen+'초 전',a.seen+' s ago'):'–'}</td></tr>`;}).join('');
+      <td class="c">${ok?(a.gnd?'<span class="msg">지상</span>':'<span class="okc">수신 중</span>'):a.unavailable?`<span class="msg">${l.man||!p?tL('조회 실패','Lookup failed'):tL('조회 실패 · 예상 위치','Lookup failed · Estimated position')}</span>`:l.man?`<span class="msg">${a.nokey?tL('찾을 값 없음','Unknown identifier'):tL('수신 없음','No signal')}</span>`:a.sch?'<span class="msg">예상 위치</span>':a.nokey?'<span class="msg">찾을 값 없음 · 예상 위치</span>':'<span class="msg">수신 없음 · 예상 위치</span>'}</td><td class="c mono">${ok&&!a.gnd&&a.alt!=null?a.alt.toLocaleString():'–'}</td><td class="c mono">${ok&&a.gs!=null?a.gs:'–'}</td><td class="c mono">${ok&&a.trk!=null?a.trk+'°':'–'}</td><td class="c mono nw">${p?p.lat.toFixed(2)+', '+p.lon.toFixed(2):'–'}</td><td class="c mono">${ok&&a.seen!=null?tL(a.seen+'초 전',a.seen+' s ago'):'–'}</td></tr>`;}).join('');
   mp.innerHTML=adsMap(S);}
 /* 평면 지도 — v: w(세계, 경도 −25 ~ 335) · r(운항 지역: 지금 비행 중인 편과 그 공항을 감싸는 범위) */
 let _adsLand=null;const _adsPath={},ADS_H=460;
@@ -148,8 +168,9 @@ document.addEventListener('wheel',e=>{const sv=e.target.closest&&e.target.closes
   document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);}
 {const _lvR0=lvRender;lvRender=function(){const r=_lvR0.apply(this,arguments);try{adsDraw();}catch(e){}return r;};}
 document.addEventListener('click',e=>{if(e.target.closest('#lvPosGo'))adsLoad();});
-document.addEventListener('change',e=>{if(e.target.id!=='lvPosAuto')return;clearInterval(ADS.T);if(e.target.checked){adsLoad();ADS.T=setInterval(()=>{const pg=$('pLive');if(document.visibilityState==='visible'&&pg&&!pg.hidden)adsLoad();},60000);}});
+document.addEventListener('change',e=>{if(e.target.id!=='lvPosAuto')return;clearInterval(ADS.T);if(e.target.checked){adsLoad();ADS.T=setInterval(adsAuto,60000);}});
+function adsAuto(){const pg=$('pLive');if(document.visibilityState==='visible'&&pg&&!pg.hidden&&!(ADS.hold>Date.now()))adsLoad();}
 
 document.addEventListener('keydown',e=>{if(e.target.id==='lvPosQ'&&e.key==='Enter'){e.preventDefault();adsLoad();}});
 {const q=$('lvPosQ');try{if(q&&localStorage.sdAdsQ)q.value=localStorage.sdAdsQ;}catch(e){}}
-window.__ADS=ADS;
+window.__ADS=ADS;window.__adsAuto=()=>adsAuto();
