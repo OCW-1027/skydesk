@@ -87,7 +87,7 @@ const I18N_EN={
 '인증 앱의 6자리 또는 복구 코드':'6-digit code from the app or a recovery code','예: 영업부':'e.g. Sales','이 기기에 등록된 계정이 없습니다. 처음 사용한다면 관리자 계정을 만드세요. ID는 자동으로 발급됩니다.':'No accounts on this device. To start, create an admin account. The ID is issued automatically.',
 '발급받은 ID가 이 기기에 없으면, 관리자가 쓰는 팀 공유 폴더를 연결하거나 관리자에게 받은 계정 파일을 불러오세요.':'If your issued ID is not on this device, connect the admin\'s team shared folder or load the account file from your admin.',
 '일반 사용자는 관리자에게 비밀번호 초기화를 요청하세요(임시 비밀번호가 새로 발급됩니다). 관리자는 계정을 만들 때 받은 복구 코드로 다시 정할 수 있습니다.':'Users: ask your admin to reset your password (a new temporary password is issued). Admins: reset with the recovery code received when the account was created.',
-'언어':'Language'
+'언어':'Language','팀 스케줄':'Team schedule','내 스케줄':'My schedule','근무 교환':'Duty swaps','개인 스케줄':'Personal schedule','편승':'Deadhead','공항 대기':'Airport standby','자택 대기':'Home standby','휴가':'Leave'
 };
 /* 숫자가 붙는 짧은 문구 */
 const I18N_RX=[[/^자동 저장됨 (\d{1,2}:\d{2})$/,'Auto-saved $1'],[/^바차트 표시 기간 (\S+)( ~ \S+)? \((\d+)일\) · (.+?) 시즌$/,(m,a,b,n,z)=>`Bar chart period ${a}${b?b.replace(' ~ ',' – '):''} (${n} days) · ${z} season`],[/^바차트 표시 기간 (\S+)( ~ \S+)? \((\d+)일\) · 시즌 스케줄 없음$/,(m,a,b,n)=>`Bar chart period ${a}${b?b.replace(' ~ ',' – '):''} (${n} days) · no season schedule`],[/^(\d[\d,.]*)건$/,'$1'],[/^(\d[\d,.]*)명$/,'$1 people'],[/^(\d[\d,.]*)일$/,'$1 days'],[/^최근 (\d+)일$/,'Last $1 days'],[/^D-(\d+)$/,'D-$1'],[/^(\d[\d,.]*)개$/,'$1'],[/^(\d+)월$/,m=>['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m.slice(0,-1)]||m]];

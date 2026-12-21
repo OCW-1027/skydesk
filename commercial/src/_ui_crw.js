@@ -17,13 +17,14 @@ const cwFill=(p,pubOnly)=>{const n={};(p.crew||[]).filter(c=>c.st!=='cancel'&&(!
 const cwLegs=p=>(p.legs||[]).map(l=>`${esc(l.fl||'')} ${esc(l.from)}→${esc(l.to)} ${cwHm(l.dep)}–${cwHm(l.arr)}${l.dh?' (편승)':''}`).join(' · ');
 async function cwOpen(){const side=$('cwSide');if(!side)return;if(!GS.on){side.hidden=true;$('cwMain').innerHTML=`<div class="gwempty"><p>${tx('gw.login')}</p></div>`;return;}side.hidden=false;
   if(!CW.cfg){const c=await gApi('GET','crew/cfg');CW.cfg=c.ok?c:{tz:9,can:{}};}if(!CW.d0){CW.d0=cwStart(cwNow());CW.days=innerWidth<700?3:14;}
-  if(CW.view==='my'&&cwCan('view')&&!CW.my&&!['fc','cc'].includes(window.__job||''))CW.view='bd';cwLoad();
+  if(CW.view==='my'&&cwCan('view')&&!CW.my&&!['fc','cc'].includes(window.__job||''))CW.view='bd';if(CW.view==='my'&&!cwCan('view')&&cwCan('team')&&!['fc','cc'].includes(window.__job||''))CW.view='tm';cwLoad();   /* 3.134.0: 승무원이 아닌 부서장 · 범위 담당은 팀 스케줄부터 */
   if(cwCan('view')&&(CW.alN==null||CW.alStale))cwAlCnt();}   /* 3.49.0: 인사 변동으로 바꿔야 할 근무도 함께 셈 · W552-01: 다른 화면에 있을 때 저장했으면(alStale) 돌아올 때 다시 셈 */   /* 3.49.0: 인사 변동으로 바꿔야 할 근무도 함께 셈 */
 async function cwLoad(){const k=++CW.seq,v=CW.view,me=cwMe();if(cwNarrow()&&CW.days>3)CW.days=3;cwSide();$('cwMain').innerHTML=`<div class="gwempty">${tx('gw.load')}</div>`;$('cwBar').innerHTML='';
   const now0=cwStart(cwNow());
   if(v==='my'||v==='give'){const tn=cwNow(),[p,c,c0,s]=await Promise.all([gApi('GET',`crew/pairs?from=${now0-7*cwDy}&to=${now0+35*cwDy}`),gApi('GET',`crew/check?from=${now0}&to=${now0+28*cwDy}&uids=${encodeURIComponent(me)}`),gApi('GET',`crew/check?from=${tn-28*cwDy}&to=${tn}&uids=${encodeURIComponent(me)}`),gApi('GET','crew/swaps')]);if(k!==CW.seq)return;
     /* W472-07: 내 스케줄은 담당을 겸해도 확정된 근무만(작성 중 제외) · W472-01: 최근 28일은 지금 시각 기준(앞으로 28일 점검과 분리) */
     const mine=x=>(x.crew||[]).find(c=>c.uid===me&&c.st!=='plan');CW.my={rows:(p.ok?p.rows:[]).map(x=>Object.assign(x,{me:mine(x)})).filter(x=>x.me),chk:c.ok?(c.rows||[]).find(r=>r.uid===me)||null:null,past:c0.ok?(c0.rows||[]).find(r=>r.uid===me)||null:null};CW.sw=s.ok?s:null;}
+  else if(v==='tm'){await cwTmLoad(k);if(k!==CW.seq)return;}
   else if(v==='sw'){const s=await gApi('GET','crew/swaps');if(k!==CW.seq)return;CW.sw=s.ok?s:null;}
   else if(v==='mo'){await cwMoLoad(k);if(k!==CW.seq)return;}
   else if(v==='al'){await cwAlLoad(k);if(k!==CW.seq)return;}
@@ -38,9 +39,9 @@ async function cwLoad(){const k=++CW.seq,v=CW.view,me=cwMe();if(cwNarrow()&&CW.d
       CW.chk={ok:1,rows,part:err?1:0};CW.err=err||null;}else{CW.chk=null;CW.err=c.err;}}
   cwSide();cwDraw();CW.drawn=k;}   /* W553-01: 다 그렸음(불러오는 중이 아님) */
 function cwSide(){const s=$('cwSide');if(!s)return;const sw=CW.sw||{},nIn=(sw.mine||[]).filter(x=>x.b===cwMe()&&x.st==='req').length+(sw.todo||[]).length,isCrew=['fc','cc'].includes(window.__job||'');
-  const B=[...(isCrew||!cwCan('view')?[['my','clock','내 스케줄']]:[]),...(cwCan('plan')?[['mo','tray','월간 편성'],['dm','eye','시연 모드']]:[]),...(cwCan('view')?[['al','bell','편성 필요'],['pb','eye','확정 스케줄'],['cg','bell','확정 후 변경'],['bd','tray','스케줄 계획'],['pl','folder','페어링'],['lm','book','지난달 스케줄'],['lg','doc','수정 이력'],['ck','check','규정 점검'],['rs','user','승무원 명부']]:[]),...(cwCan('set')?[['cf','doc','규정 값 설정']]:[]),['sw','share','근무 교환']];
+  const B=[...(isCrew||!cwCan('view')?[['my','clock','내 스케줄']]:[]),...(cwCan('plan')?[['mo','tray','월간 편성'],['dm','eye','시연 모드']]:[]),...(cwCan('view')?[['al','bell','편성 필요'],['pb','eye','확정 스케줄'],['cg','bell','확정 후 변경'],['bd','tray','스케줄 계획'],['pl','folder','페어링'],['lm','book','지난달 스케줄'],['lg','doc','수정 이력'],['ck','check','규정 점검'],['rs','user','승무원 명부']]:[]),...(cwCan('set')?[['cf','doc','규정 값 설정']]:[]),...(cwCan('team')?[['tm','user','팀 스케줄']]:[]),['sw','share','근무 교환']];
   s.innerHTML=`${cwCan('plan')?`<button class="btn pri gwnew" data-cw="new">${gwIc('plus')}<span>페어링 등록</span></button>`:''}<nav class="gwnav">${B.map(([k,ic,nm])=>`<button data-cw="v" data-v="${k}" aria-current="${CW.view===k||(k==='pl'&&CW.view==='pd')}">${gwIc(ic)}<span>${nm}</span>${k==='sw'&&nIn?`<b class="gwcnt">${nIn}</b>`:''}${k==='al'&&(CW.alN||CW.alStale)?`<b class="gwcnt"${CW.alStale?' title="건수를 다시 불러오는 중입니다"':''}>${CW.alN||0}${CW.alStale?'?':''}</b>`:''}</button>`).join('')}</nav>`;}
-function cwDraw(){const el=$('cwMain'),v=CW.view;if(v==='my')return cwMy(el);if(v==='give')return cwGive(el);if(v==='sw')return cwSw(el);if(v==='bd'||v==='pb')return cwBd(el);if(v==='lm')return cwLm(el);if(v==='mo')return cwMo(el);if(v==='dm')return cwDm(el);if(v==='cf')return cwCf(el);if(v==='al')return cwAl(el);if(v==='rs')return cwRs(el);if(v==='lg')return cwLg(el);if(v==='cg')return cwCg(el);if(v==='pl')return cwPl(el);if(v==='pd')return cwPd(el);if(v==='new')return cwNew(el);if(v==='ck')return cwCk(el);}
+function cwDraw(){const el=$('cwMain'),v=CW.view;if(v==='my')return cwMy(el);if(v==='tm')return cwTm(el);if(v==='give')return cwGive(el);if(v==='sw')return cwSw(el);if(v==='bd'||v==='pb')return cwBd(el);if(v==='lm')return cwLm(el);if(v==='mo')return cwMo(el);if(v==='dm')return cwDm(el);if(v==='cf')return cwCf(el);if(v==='al')return cwAl(el);if(v==='rs')return cwRs(el);if(v==='lg')return cwLg(el);if(v==='cg')return cwCg(el);if(v==='pl')return cwPl(el);if(v==='pd')return cwPd(el);if(v==='new')return cwNew(el);if(v==='ck')return cwCk(el);}
 /* ── 기간 고르기(보드 · 페어링 · 규정 점검) ── */
 function cwNarrow(){return innerWidth<700;}
 function cwRange(){if(cwNarrow()&&CW.days>3)CW.days=3;   /* W472-09: 휴대폰은 3일씩 — 7 · 14일은 칸이 좁아 날짜 · 근무명이 겹침 */
