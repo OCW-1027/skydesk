@@ -1,36 +1,85 @@
-# 3.101.1 휴대폰 지구본(기획 → 노선망 · 공항 정보): 손가락으로 공항을 누르면 선택됨(조금 흔들려도) · 두 손가락 확대 뒤에도
-import asyncio,json,os,re,subprocess,time,urllib.request
+# D8 4단계(3.128.0): 직접 분석 여행사 줄/칸 · 수익성(노선 · 지점 · 비용 가정) · 계획 입력(양식 내려받기 · CSV 올리기 → 비교 「계획」 반영)
+import asyncio,json,os,re,subprocess,time,urllib.request,csv,io
 from playwright.async_api import async_playwright
-HERE=os.path.dirname(os.path.abspath(__file__));PORT=8898;U=f'http://localhost:{PORT}/'
+HERE=os.path.dirname(os.path.abspath(__file__));PORT=8896;U=f'http://localhost:{PORT}/'
 H={'X-G':'1','Origin':f'http://localhost:{PORT}','Content-Type':'application/json'}
-def call(m,p,b=None):
-    rq=urllib.request.Request(U+'api/g/'+p,method=m,data=json.dumps(b).encode(),headers=H)
-    with urllib.request.urlopen(rq) as r:return r.status
+def call(m,pth,body=None):
+    rq=urllib.request.Request(U+'api/g/'+pth,method=m,data=json.dumps(body).encode() if body is not None else None,headers=H)
+    try:
+        with urllib.request.urlopen(rq) as r:return r.status
+    except urllib.error.HTTPError as e:return e.code
 async def main():
     bad=[];E=[]
     def chk(c,m,x=None):
-        print(('ok   ' if c else 'FAIL ')+m+('' if c or x is None else ' '+json.dumps(x,ensure_ascii=False)[:400]))
+        print(('ok   ' if c else 'FAIL ')+m+('' if c or x is None else ' '+json.dumps(x,ensure_ascii=False)[:600]))
         if not c:bad.append(m)
     srv=subprocess.Popen(['node',os.path.join(HERE,'gsrv.mjs')],env=dict(os.environ,PORT=str(PORT)),stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1.5)
     try:
         call('POST','setup',{'lid':'admin','nm':'오창우','dept':'영업기획팀','pw':'Garrula-2026'})
         async with async_playwright() as p:
-            b=await p.chromium.launch();cx=await b.new_context(viewport={'width':390,'height':844},has_touch=True,is_mobile=True,device_scale_factor=2);A=await cx.new_page();A.on('pageerror',lambda e:E.append(str(e)));await A.route(re.compile(r'https://.*'),lambda r:r.abort())
-            await A.goto(U);await A.wait_for_function("!document.getElementById('login').classList.contains('lgpre')||document.getElementById('login').hidden",timeout=180000)
-            await A.fill('#lgId','admin');await A.fill('#lgPw','Garrula-2026');await A.click('#lgGo');await A.wait_for_function("document.getElementById('login').hidden",timeout=60000)
-            await A.click('#grps [data-g="pln"]');await A.locator('#tabNet').dispatch_event('click');await A.wait_for_function("window.__nt&&window.__nt.NT.hit.length>5",timeout=60000)
-            ta=await A.evaluate("getComputedStyle(document.getElementById('ntCv')).touchAction");chk(ta=='none','지구본이 손가락 동작을 받음(touch-action: none)',ta)
-            for z in (1,6):
-                await A.evaluate(f"window.__nt.NT.z={z};window.__nt.redraw()");await A.wait_for_timeout(400)
-                h=await A.evaluate("(()=>{const r=document.getElementById('ntCv').getBoundingClientRect();const NT=window.__nt.NT,L=NT.hit.filter(h=>h.x>30&&h.y>30&&h.x<r.width-30&&h.y<r.height-30);const x=L.find(h=>h.s)||L[0];return x?{x:x.x+r.left,y:x.y+r.top,i:x.i}:null})()")
-                if not h:chk(False,f'확대 {z}배: 누를 공항이 화면에 없음');continue
-                await A.evaluate("window.__nt.NT.sel=null");cdp=await cx.new_cdp_session(A)
-                async def touch(t,x,y):await cdp.send('Input.dispatchTouchEvent',{'type':t,'touchPoints':[{'x':x,'y':y}] if t!='touchEnd' else []})
-                await touch('touchStart',h['x']+9,h['y']-7);await touch('touchMove',h['x']+12,h['y']-4);await touch('touchEnd',0,0);await A.wait_for_timeout(500)
-                sel=await A.evaluate("window.__nt.NT.sel");chk(sel==h['i'],f'확대 {z}배: 손가락이 점에서 조금 비껴 눌러도(약 11px · 흔들림 4px) 공항 선택',[h['i'],sel])
+            b=await p.chromium.launch()
+            for w,h,dv in ((1440,900,'PC'),(390,844,'폰')):
+                cx=await b.new_context(viewport={'width':w,'height':h},accept_downloads=True);A=await cx.new_page();A.on('pageerror',lambda e:E.append(str(e)));A.on('dialog',lambda d:asyncio.ensure_future(d.accept()));await A.route(re.compile(r'https://.*'),lambda r:r.abort())
+                await A.goto(U);await A.wait_for_function("!document.getElementById('login').classList.contains('lgpre')||document.getElementById('login').hidden",timeout=180000)
+                await A.fill('#lgId','admin');await A.fill('#lgPw','Garrula-2026');await A.click('#lgGo');await A.wait_for_function("document.getElementById('login').hidden",timeout=60000)
+                await A.click('#grps [data-g="sal"]');await A.locator('#tabSis').dispatch_event('click');await A.wait_for_selector('#sisV .siskp',timeout=60000)
+                # ② 직접 분석: 여행사 줄 · 여행사 유형 칸
+                await A.click('[data-sv="rep"]');await A.wait_for_selector('#sisRepOut');await A.click('[data-srr="ag"]');await A.wait_for_function("document.querySelector('#sisRepOut table')")
+                rows=await A.evaluate("[...document.querySelectorAll('#sisRepOut tbody td.nm')].map(x=>x.textContent)")
+                chk(len(rows)>=10 and '직판(여행사 없음)' in rows,f'{dv}: 직접 분석 — 여행사 줄(직판 포함 {len(rows)}줄)',rows[:6])
+                await A.click('[data-src="agt"]');cols=await A.evaluate("[...document.querySelectorAll('#sisRepOut thead th')].map(x=>x.textContent)")
+                chk(any('패키지' in c for c in cols) and '합계' in cols,f'{dv}: 여행사 유형 칸',cols)
+                tot=await A.evaluate("(()=>{const t=document.querySelector('#sisRepOut tfoot td:last-child');return t?t.textContent:''})()")
+                await A.click('[data-srr="rt"]');await A.click('[data-src=""]');tot2=await A.evaluate("(()=>{const t=document.querySelector('#sisRepOut tfoot td:last-child');return t?t.textContent:''})()")
+                chk(tot==tot2 and tot!='',f'{dv}: 여행사로 나눠도 탑승객 합계가 노선별 합계와 같음',[tot,tot2])
+                await A.click('[data-srr="ag"]');await A.click('[data-srk="lf"]');er=await A.inner_text('#sisRepOut');chk('계산하지 않습니다' in er,f'{dv}: 여행사 + 탑승률은 안내',er[:80]);await A.click('[data-srk="pax"]')
+                # ⑥ 수익성
+                await A.click('[data-sv="pf"]');await A.wait_for_selector('#spfRt tbody tr');n=await A.evaluate("document.querySelectorAll('#spfRt tbody tr').length");nb=await A.evaluate("document.querySelectorAll('#spfBr tbody tr').length")
+                tx=await A.inner_text('#sisV');chk(n>=10 and nb>=3 and '추정 영업이익' in tx and '손익분기' in tx,f'{dv}: 수익성 — 노선 {n} · 지점 {nb} · 한 줄 결론',tx[:200])
+                if dv=='PC':
+                    pr0=await A.inner_text('#spfRt tfoot td:nth-child(8)')
+                    await A.fill('[data-spfc="단거리"]','120');await A.click('[data-spfa="save"]');await A.wait_for_selector('#spfRt');pr1=await A.inner_text('#spfRt tfoot td:nth-child(8)')
+                    f=lambda s:float(s.replace(',',''))
+                    chk(f(pr1)<f(pr0),'비용 가정(단거리 CASK 120) 저장 → 이익 줄어듦',[pr0,pr1])
+                    v=await A.input_value('[data-spfc="단거리"]');chk(v=='120','저장한 가정이 남음',v)
+                    await A.click('[data-spfa="reset"]');await A.wait_for_selector('#spfRt');pr2=await A.inner_text('#spfRt tfoot td:nth-child(8)');chk(pr2==pr0,'기본값으로 되돌리기',[pr0,pr2])
+                    async with A.expect_download() as dl:await A.click('[data-spfa="csv"]')
+                    d=await dl.value;t=open(await d.path(),encoding='utf-8-sig').read();chk(t.startswith('노선,거리') and t.count('\n')>=n,'수익성 CSV',t[:80])
+                    await A.click('[data-spfs="mg"]');mg=await A.evaluate("[...document.querySelectorAll('#spfRt tbody tr td:nth-child(9)')].slice(0,5).map(x=>parseFloat(x.textContent))")
+                    chk(all(mg[i]>=mg[i+1] for i in range(len(mg)-1)),'이익률 순 정렬',mg)
+                if dv=='PC':   # ④ 보고서 → 결재 「업무 보고서」
+                    await A.click('[data-sv="rpt"]');await A.wait_for_selector('#sarDoc');con=await A.inner_text('#sarDoc .srmsg h4')
+                    await A.click('[data-srpa="apv"]');await A.wait_for_selector('#rqT',timeout=30000);await A.wait_for_timeout(500)
+                    ttl=await A.input_value('#rqT');body=await A.inner_text('#rqMain')
+                    chk('월간 영업 실적 보고' in ttl and con[:15] in body and '자동 해설' in body,'보고서 「결재 올리기」 → 업무 보고서 기안에 제목 · 결론 · 해설',[ttl,con[:30],body[:300]])
+                    await A.click('#grps [data-g="sal"]');await A.locator('#tabSis').dispatch_event('click');await A.wait_for_selector('#sisV')
+                # ⑦ 계획 입력
+                await A.click('[data-sv="pl"]');await A.wait_for_selector('#splTbl')
+                if dv=='PC':
+                    async with A.expect_download() as dl:await A.click('[data-spla="tpl"]')
+                    d=await dl.value;t=open(await d.path(),encoding='utf-8-sig').read();R=list(csv.reader(io.StringIO(t)))
+                    chk(R[0]==['노선','월','탑승객','여객매출(백만원)'] and len(R)>100,f'계획 양식 내려받기({len(R)-1}줄)',R[:2])
+                    rk=R[1][0];yms=[r[1] for r in R[1:] if r[0]==rk];out=[R[0]]+[[r[0],r[1],str(int(float(r[2])*2)),str(round(float(r[3])*2,1))] for r in R[1:] if r[0]==rk]+[['ZZZ-QQQ',yms[0],'1','1']]
+                    pth='/tmp/plan211.csv';open(pth,'w',encoding='utf-8-sig',newline='').write('\r\n'.join(','.join(x) for x in out))
+                    await A.set_input_files('#splFile',pth);await A.wait_for_function("document.getElementById('splMsg').textContent.includes('넣었습니다')",timeout=20000)
+                    msg=await A.inner_text('#splMsg');c1=await A.evaluate("document.querySelectorAll('#splTbl td.spl1').length")
+                    chk(c1==len(yms) and '1줄은' in msg,f'CSV 올리기 → {c1}칸 반영 · 틀린 줄 1개는 뺌',[c1,len(yms),msg])
+                    # 요약의 계획 비교가 바뀌는지(그 노선만 고름, 최근 12개월이 올린 연도와 겹침)
+                    await A.click('[data-sv="sum"]');await A.click('[data-scmp="plan"]');await A.fill('#sisQ',rk.split('-')[1]);await A.press('#sisQ','Enter');await A.wait_for_selector('#sisV .siskp')
+                    k1=await A.inner_text('#sisV .siskp .sk:first-child small')
+                    await A.click('[data-sv="pl"]');await A.click('[data-spla="clr"]');await A.wait_for_function("document.querySelectorAll('#splTbl td.spl1').length===0")
+                    await A.click('[data-sv="sum"]');await A.wait_for_selector('#sisV .siskp');k2=await A.inner_text('#sisV .siskp .sk:first-child small')
+                    chk(k1!=k2,'올린 계획이 요약의 「계획 대비」에 반영 · 지우면 추정으로 돌아감',[k1,k2])
+                    bad_t='/tmp/plan211b.csv';open(bad_t,'w',encoding='utf-8').write('a,b\n1,2');await A.click('[data-sv="pl"]');await A.set_input_files('#splFile',bad_t);await A.wait_for_function("document.getElementById('splMsg').textContent.includes('올릴 수 있는 줄이 없습니다')",timeout=10000)
+                    chk(True,'제목이 틀린 CSV → 안내')
+                else:
+                    m=await A.evaluate("document.documentElement.scrollWidth");chk(m<=w+1,'폰: 계획 입력 가로 넘침 없음',m)
+                    await A.click('[data-sv="pf"]');await A.wait_for_selector('#spfRt');m=await A.evaluate("document.documentElement.scrollWidth");chk(m<=w+1,'폰: 수익성 가로 넘침 없음',m)
+                await cx.close()
             await b.close()
         chk(not E,'화면 오류 없음',E)
-    finally: srv.terminate()
-    print(f"\n== shot211: {'FAIL '+str(len(bad)) if bad else '모두 통과'} {bad}")
+    finally:
+        srv.terminate()
+    print('\n== shot211:',('FAIL '+str(len(bad))) if bad else '모두 통과',bad)
     if bad:raise SystemExit(1)
 asyncio.run(main())

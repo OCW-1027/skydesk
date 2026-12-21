@@ -8,7 +8,7 @@ const rqForm=()=>(RQ.forms||[]).find(f=>f.id===RQ.form),rqSpec=()=>(rqForm()||{}
 async function rqOpen(){if(!GS.on){$('rqMain').innerHTML=`<div class="wksec"><div class="wkempty">기안하려면 Garrula 계정으로 로그인하십시오.<br><br><button class="btn pri" data-rq="login">Garrula 로그인</button></div></div>`;return;}
   const [f,t]=await Promise.all([gApi('GET','gw/forms'),gApi('GET','gw/tmp')]);if(!f.ok){$('rqMain').innerHTML=`<div class="wksec"><div class="wkempty">${esc(f.err||'양식을 불러오지 못했습니다.')}</div></div>`;return;}
   RQ.forms=f.forms||[];RQ.favs=f.favs||[];RQ.file=f.file||{max:1500000,n:10,ext:[]};RQ.tmps=t.ok?t.rows||[]:[];
-  if(RQ.pend){const P=RQ.pend;RQ.pend=null;if(RQ.forms.some(x=>x.id===P.form)){rqStart(P.form,{ttl:P.ttl,data:P.data});if(RQ.st)RQ.st.hrmv=P.hrmv;return;}noticeMsg('「인사 발령 품의」 양식이 없거나 숨겨져 있습니다. 양식 관리에서 확인해 주세요.',1);}   /* 3.62.0 인사 관리 → 발령 품의 */
+  if(RQ.pend){const P=RQ.pend;RQ.pend=null;if(RQ.forms.some(x=>x.id===P.form)){rqStart(P.form,{ttl:P.ttl,data:P.data});if(RQ.st)RQ.st.hrmv=P.hrmv;return;}noticeMsg(P.miss||'「인사 발령 품의」 양식이 없거나 숨겨져 있습니다. 양식 관리에서 확인해 주세요.',1);}   /* 3.62.0 인사 관리 → 발령 품의 */
   if(RQ.redo){const d=RQ.redo;RQ.redo=null;if(RQ.forms.some(x=>x.id===d.form)){rqStart(d.form,{ttl:d.ttl,data:{body:d.body,doc:d.doc||null,prev:d.id,sec:d.sec,keep:d.keep}});return;}}
   if(RQ.go){const g=RQ.go;RQ.go=null;if(g.tmp){const x=RQ.tmps.find(y=>y.id===g.tmp);if(x){rqStart(x.form,x);return;}}if(g.form&&RQ.forms.some(x=>x.id===g.form)){rqStart(g.form);return;}if(g.pick){RQ.st=null;rqPick();return;}}   // 그룹웨어 홈 · 결재 화면에서 바로 쓰기 · 이어 쓰기
   if(RQ.st&&rqForm())rqDraw();else rqPick();}

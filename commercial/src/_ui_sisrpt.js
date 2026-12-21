@@ -231,13 +231,14 @@ function sisRpt(){if(sarNp)sarNoteSave();const v=$('sisV');if(SRPT.m==null)SRPT.
   v.innerHTML=`<div class="scard srbar"><div class="sfr"><span class="lb">보고서</span>${SRP_T.map(([k,n])=>sisChip('srpt',k,n,t===k)).join('')}</div>
    ${fv.length?`<div class="sfr"><span class="lb">즐겨찾기</span>${fv.map(x=>`<span class="ssv"><button class="sch" data-srfv="${esc(x.id)}">★ ${esc(x.nm)}</button><button class="sch sx" data-srfd="${esc(x.id)}" title="즐겨찾기에서 빼기" aria-label="${esc(x.nm)} 즐겨찾기에서 빼기">✕</button></span>`).join('')}</div>`:''}
    <div class="sfr"><span class="lb">${yrT?'연도':'보고 월'}</span>${L.map(([k,n])=>`<button class="sch${(yrT?sisYr(k)===sisYr(m):k===m)?' on':''}" data-srpm="${k}" aria-pressed="${(yrT?sisYr(k)===sisYr(m):k===m)}">${esc(n)}</button>`).join('')}${yrT?'':`<input type="month" id="sarMon" min="${sisYm(12)}" max="${sisYm(SIS_N-1)}" value="${sisYm(m)}">`}</div>
-   <div class="sfr"><button class="btn pri" data-srpa="prn">인쇄 · PDF 저장</button><button class="btn" data-srpa="share">공유</button><button class="btn" data-srpa="fav">즐겨찾기에 추가</button>${t==='mon'?'<button class="btn" data-srpa="csv">핵심 지표 CSV</button>':''}<span class="msg">위 「지역 · 거리」를 고르면 그 범위의 보고서가 됩니다. 즐겨찾기는 다음 달에도 같은 조건으로 최신 달 보고서를 엽니다.</span></div></div>
+   <div class="sfr"><button class="btn pri" data-srpa="prn">인쇄 · PDF 저장</button><button class="btn" data-srpa="share">공유</button><button class="btn" data-srpa="apv" title="업무 보고서 양식에 이 보고서를 붙여 결재를 올립니다">결재 올리기</button><button class="btn" data-srpa="fav">즐겨찾기에 추가</button>${t==='mon'?'<button class="btn" data-srpa="csv">핵심 지표 CSV</button>':''}<span class="msg">위 「지역 · 거리」를 고르면 그 범위의 보고서가 됩니다. 즐겨찾기는 다음 달에도 같은 조건으로 최신 달 보고서를 엽니다.</span></div></div>
   ${sarBody()}
   <div class="scard"><h4>코멘트 <small>(이 보고서에 함께 실림 · 보고서 · 기간 · 범위별로 저장)</small></h4><textarea id="sarNote" data-nk="${esc(sarNk())}" rows="3" placeholder="예: 유럽 하계 증편 효과, 일본 노선은 엔화 약세로 운임 경쟁 심화 — 12월 특가로 대응 예정">${esc(note)}</textarea></div>`;}
 document.addEventListener('click',e=>{const b=e.target.closest('#pSis button,.srshare button');if(!b)return;const d=b.dataset,F=SIS.f;
   if(d.srpt){SRPT.typ=d.srpt;if(d.srpt==='pl'&&sisYr(SRPT.m)<2024)SRPT.m=SIS_N-1;return sisRender();}
   if(d.srpm!=null){SRPT.m=+d.srpm;return sisRender();}
   if(d.srpa==='prn')return sarPrint();if(d.srpa==='csv')return sarCsv();if(d.srpa==='share')return sarShare();
+  if(d.srpa==='apv')return sarApv();
   if(d.srpa==='fav'){const nm=(SRP_T.find(x=>x[0]===SRPT.typ)||SRP_T[0])[1]+(sarSc()!=='전체 노선'?' · '+sarSc():'');const L=DB.sisFav||(DB.sisFav=[]);if(sarFavs().some(x=>x.typ===SRPT.typ&&x.reg===(F.reg||'')&&x.haul===(F.haul||'')))return noticeMsg('이미 즐겨찾기에 있습니다.');L.push({id:'f'+Date.now().toString(36),nm,typ:SRPT.typ,reg:F.reg||'',haul:F.haul||'',t:Date.now()});dirty();noticeMsg(`「${nm}」을 즐겨찾기에 추가했습니다.`);return sisRender();}
   if(d.srfv){const x=sarFavs().find(y=>y.id===d.srfv);if(x){SRPT.typ=x.typ;F.reg=x.reg;F.haul=x.haul;SRPT.m=SIS_N-1;}return sisRender();}
   if(d.srfd){const x=sarFavs().find(y=>y.id===d.srfd);if(x){x.del=1;dirty();}return sisRender();}
@@ -245,3 +246,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('#pSis button,.sr
   if(d.srsh==='ch'){const t=$('sarShTx');b.disabled=true;gApi('POST','msgs',{ch:d.id,x:t.value.slice(0,3900),p:'',ment:[],mord:[]}).then(r=>{b.disabled=false;if(r&&r.ok){try{if(r.msg){GS.msgs[r.msg.id]=gMap(r.msg);GS.rd[d.id]=r.msg.t;}gSync();}catch(_){}msgDlgX();noticeMsg('채널에 보냈습니다. 채널을 엽니다.');try{psGoto(d.id);}catch(_){}}else noticeMsg((r&&r.err)||'보내지 못했습니다.',1);});/* 3.100.1 보낸 글을 메신저 목록에 바로 넣고 그 채널을 엶(일반 전송과 같게) */return;}});
 
 try{window.__sar={SRPT,sarNk,sarBody};}catch(e){}
+
+/* D8 4단계 ④: 보고서를 결재 「업무 보고서」(f_report) 양식에 붙여 올리기 — 기안 화면을 연 상태로 넘김(결재선 · 상신은 쓰는 사람이) */
+function sarApv(){if(typeof GS==='undefined'||!GS.on)return noticeMsg('결재를 올리려면 Garrula 계정으로 로그인해 주세요.',1);if(!($('pRq')&&canPage('rq')))return noticeMsg('기안 화면을 쓸 권한이 없습니다. 관리자에게 문의해 주세요.',1);
+  const doc=$('sarDoc');if(!doc)return;const nm=(SRP_T.find(x=>x[0]===SRPT.typ)||SRP_T[0])[1],per=SRPT.typ==='yr'?sisYr(SRPT.m)+'년':sarYm(SRPT.m),sc=sarSc();
+  const t=sel=>[...doc.querySelectorAll(sel)].map(x=>x.textContent.replace(/\s+/g,' ').trim()).filter(Boolean);
+  const con=t('.srmsg h4')[0]||'',com=t('.srcom li').length?t('.srcom li'):t('.srcom p'),note=((DB.sisNote||{})[sarNk()]||'').trim(),P=s=>({t:'p',x:[s]});
+  const b=[{t:'h2',x:[`${nm} — ${per}${sc!=='전체 노선'?' · '+sc:''}`]},P('결론: '+(con||'–'))];
+  if(com.length)b.push({t:'h3',x:['자동 해설']},{t:'ul',x:com.slice(0,8).map(x=>[x])});
+  if(note)b.push({t:'h3',x:['코멘트']},...note.split('\n').filter(Boolean).map(P));
+  b.push(P(`보고서 바로 열기: ${sarLink()}`),P('※ 시연용 가상 실적으로 만든 보고서입니다.'));
+  RQ.pend={form:'f_report',miss:'「업무 보고서」 양식이 없거나 숨겨져 있습니다. 양식 관리에서 확인해 주세요.',ttl:`${nm} — ${per}`.slice(0,80),data:{body:{period:per,body:{b}}}};go('rq');}
