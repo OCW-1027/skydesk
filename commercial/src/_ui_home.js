@@ -45,8 +45,16 @@ const HMCAT={nn:['노네임 마감 임박',2,'sal'],lv:['실시간 결항 · 지
 const HMSV=['참고','주의','긴급'],HMROLE={me:'내 업무',all:'전체',sal:'영업',ops:'운송',pln:'기획'};
 const hmRoleRaw=()=>HMROLE[u().hmRole]?u().hmRole:'all';
 /* 3.46.0 「내 업무」: 소속 부서로 영업 · 운송 · 기획을 고름(해당 없으면 전체) */
-const hmRole=()=>{const r=hmRoleRaw();if(r!=='me')return r;const d=((typeof GS!=='undefined'&&GS.on&&GS.me&&GS.me.dept)||(typeof meUser==='function'&&meUser()&&meUser().dept)||'');return /영업|지점|판매/.test(d)?'sal':/운항|공항|운송|정비|승무|통제/.test(d)?'ops':/기획|전략/.test(d)?'pln':'all';};
-const hmOk=c=>{if(hmCfg().off[c])return false;const r=hmRole(),g=HMCAT[c][2];return r==='all'||g===r||g==='all'||g==='gw';};
+const hmRole=()=>{const r=hmRoleRaw();if(r!=='me')return r;if(hmArea().crew)return 'all';const d=((typeof GS!=='undefined'&&GS.on&&GS.me&&GS.me.dept)||(typeof meUser==='function'&&meUser()&&meUser().dept)||'');return /영업|지점|판매/.test(d)?'sal':/운항|공항|운송|정비|승무|통제/.test(d)?'ops':/기획|전략/.test(d)?'pln':'all';};
+/* 3.138.0 홈은 쓸 수 있는 화면 기준(사장님 12/21 — 승무원 홈에 운항 · 영업 현황이 나옴): 영업 · 운송 · 기획 항목 · 현황 칸은 그 화면을 쓰는 사람에게만, 승무원은 내 근무 */
+const hmArea=()=>{const c=k=>canPage(k);return {sal:c('dash')||c('entry')||c('sis'),ops:c('stn')||c('live')||c('chart'),pln:c('slot')||c('net')||c('mkt'),crew:c('crw')&&['fc','cc'].includes(window.__job||'')};};
+const hmOk=c=>{if(hmCfg().off[c])return false;const A=hmArea(),r=hmRole(),g=HMCAT[c][2];if(['sal','ops','pln'].includes(g)&&!A[g])return false;if(g==='all'&&!(A.sal||A.ops||A.pln))return false;return r==='all'||g===r||g==='all'||g==='gw';};
+/* 승무원: 홈의 「다음 근무」 · 「내 근무 일정(14일)」 — 확정 · 운항 완료 근무만(내 스케줄과 같은 기준) */
+const HMCR={rows:null,at:0,busy:0};
+async function hmCrewLoad(){if(HMCR.busy||(HMCR.rows&&Date.now()-HMCR.at<120e3))return false;HMCR.busy=1;try{const n=Date.now(),r=await gApi('GET',`crew/pairs?from=${n-864e5}&to=${n+15*864e5}`),me=GS.me&&GS.me.id;
+    HMCR.rows=r.ok?(r.rows||[]).map(x=>Object.assign({},x,{me:(x.crew||[]).find(c=>c.uid===me&&['pub','done'].includes(c.st))})).filter(x=>x.me&&x.e>n).sort((a,b)=>a.s-b.s):[];HMCR.at=Date.now();return true;}catch(e){HMCR.rows=[];return false;}finally{HMCR.busy=0;}}
+const hmCrewNext=()=>(HMCR.rows||[])[0]||null;
+function hmCrewBox(){const L=(HMCR.rows||[]).slice(0,8);return `<div class="hmbox"><h4>내 근무 일정 <span class="msg">확정 근무 · 14일</span> <button class="btn sm" data-hk="crw">내 스케줄</button></h4>${HMCR.rows==null?'<p class="msg">불러오는 중…</p>':L.length?L.map(x=>`<div class="hmr"><span class="mono">${esc(cwDay(x.s))} ${esc(cwHm(x.s))}</span> <b class="mono">${esc(x.code||'')}</b> <span class="msg">${esc(x.note||'')}</span></div>`).join(''):'<p class="msg">앞으로 14일 안의 확정 근무가 없습니다.</p>'}</div>`;}
 function hmItems(T,W){const I=[],fl=l=>`<b class="mono">${esc(l.fn)}</b> <span class="mono">${l.from}–${l.to}</span> ${l.date.slice(5)}`,D=d=>d===0?'오늘':'D-'+d;
   const bt=(a,t)=>`<button class="btn sm" ${a}>${t}</button>`,add=(c,t,b,sv,k)=>{if(hmOk(c))I.push({c,sv:sv!=null?sv:hmSvOf(c),t,b,k:k||'',ak:typeof actKey==='function'?actKey(c,t,b):''});};
   (T.nn||[]).forEach(x=>add('nn',`${fl(x.l)} · 노네임 ${x.s}석 · ${esc(x.nm)} · ${D(x.d)}`,bt(`data-tg="${esc(x.l.id)}"`,'블록 창'),null,x.l.date));
@@ -84,19 +92,23 @@ function hmKpi(st,T,W){const t0=today(),d0=dnum(t0),L=genLegs((d0-1)*1440,(d0+15
     ...(typeof hxNum==='function'&&hxNum()?[['결재 · 계약',hxNum().n+'건',`결재 ${hxNum().a} · 계약 ${hxNum().c}`,'gw','','']]:[]),
     ...(typeof HC!=='undefined'&&HC.d?(T0=>[['재직 인원',num(T0.on)+'명',`휴직 ${num(T0.leave)} · 입사 예정 ${num(T0.pre)} · 계약 만료 90일 ${num(T0.ex)}`,'hc','인사 '+HC.d.today.slice(5)+' 기준','']])(hcTot()):[]),
     ['처리할 일',it.length+'건',`긴급 ${it.filter(x=>x.sv===2).length} · 주의 ${it.filter(x=>x.sv===1).length}`,'list','','']];
+  {const Ar=hmArea(),KA={stn:'ops',live:'ops',wx:'ops',dash:'sal'};for(let i=K.length-1;i>=0;i--)if(KA[K[i][3]]&&!Ar[KA[K[i][3]]])K.splice(i,1);
+    if(Ar.crew){const x=hmCrewNext();K.unshift(['다음 근무',x?x.code||'근무':HMCR.rows?'없음':'…',x?`${cwDay(x.s)} ${cwHm(x.s)} 시작`:'앞으로 14일','crw','','']);}}
   $('hmKpi').innerHTML=K.map(k=>`<button class="hmk ${k[3]==='wx'&&wr.some(w=>w.lv===2)?'w2':k[3]==='wx'&&wr.length?'w1':''}" data-hk="${k[3]}"${k[5]&&typeof kdTip==='function'?` title="${esc(kdTip(k[5]))}"`:''}><span>${k[0]}</span><b>${esc(k[1])}</b><small>${esc(k[2])}</small>${k[4]?`<i class="hmsrc">${esc(k[4])}</i>`:''}</button>`).join('');return it;}
 function hmSide(st,T,W){const t0=today(),now=Math.floor(Date.now()/60000),S=[];
   const nx=genLegs(now-60,now+240).filter(l=>!l.cnl&&l.kind!=='F'&&l.dep0>=now-5&&l.dep0<=now+180&&(!st||l.from===st)).sort((a,b)=>a.dep0-b.dep0).slice(0,6);
-  S.push(`<div class="hmbox"><h4>다음 3시간 출발 <span class="msg">현지 시각</span></h4>${nx.length?nx.map(l=>{const o=lvMode()&&LV.recs[l.id],d=o?lvDelay(o):0;return `<div class="hmr"><span class="mono">${hm(l.dep0,sOff(l.from,l.dep0)).replace(/^(\d\d)(\d\d)$/,'$1:$2')}</span> <b class="mono">${esc(l.fn)}</b> <span class="mono">${l.from}–${l.to}</span> <span class="${o&&o.st==='CNL'||d>=otpMin()?'ngc':'msg'}">${o&&o.st==='CNL'?'결항':d>=otpMin()?'지연 +'+d+'분':o?(LVS[o.st]||'예정'):''}</span></div>`;}).join(''):'<p class="msg">3시간 안에 출발하는 편이 없습니다.</p>'}</div>`);
+  const Ar=hmArea();
+  if(Ar.ops)S.push(`<div class="hmbox"><h4>다음 3시간 출발 <span class="msg">현지 시각</span></h4>${nx.length?nx.map(l=>{const o=lvMode()&&LV.recs[l.id],d=o?lvDelay(o):0;return `<div class="hmr"><span class="mono">${hm(l.dep0,sOff(l.from,l.dep0)).replace(/^(\d\d)(\d\d)$/,'$1:$2')}</span> <b class="mono">${esc(l.fn)}</b> <span class="mono">${l.from}–${l.to}</span> <span class="${o&&o.st==='CNL'||d>=otpMin()?'ngc':'msg'}">${o&&o.st==='CNL'?'결항':d>=otpMin()?'지연 +'+d+'분':o?(LVS[o.st]||'예정'):''}</span></div>`;}).join(''):'<p class="msg">3시간 안에 출발하는 편이 없습니다.</p>'}</div>`);
   const ev=[...(T.sl||[]).map(y=>[y.date,`${y.sn} ${SLT_CALN[y.k]}`]),...(T.cx||[]).map(y=>[y.x.ef,`${KIND[y.x.kind]} ${y.x.fn} 첫 운항`])].sort((a,b)=>a[0].localeCompare(b[0])).slice(0,4);
   const ev2=[...(typeof hxEvents==='function'?hxEvents():[]),...ev].sort((a,b)=>a[0].localeCompare(b[0])||(b[2]||0)-(a[2]||0)).slice(0,6);
   S.unshift(`<div class="hmbox hxcal"><h4>오늘 · 다가오는 일정${typeof hxOn==='function'&&hxOn()?' <button class="btn sm" data-hx="res">자원 예약</button>':''}</h4>${ev2.length?ev2.map(e=>`<div class="hmr"><span class="mono${e[0]===t0?' hxtoday':''}">${e[0]===t0?'오늘':e[0].slice(5)}</span> ${esc(e[1])}</div>`).join(''):'<p class="msg">30일 안의 일정이 없습니다.</p>'}</div>`);
   if(typeof hxSideBoxes==='function'){const hb=hxSideBoxes();if(hb)S.splice(1,0,hb);}
+  if(Ar.crew)S.unshift(hmCrewBox());   // 3.138.0 승무원: 내 근무 일정을 맨 위
   const dm=typeof demSummary==='function'?demSummary():null,sp=(T.spa||[]).length;
-  S.push(`<div class="hmbox"><h4>시장 · 수요</h4>${dm?`<div class="hmr">${esc(dm)}</div>`:''}<div class="hmr">경쟁사 증편 · 신규(자사 노선, 최근 7일) ${sp}건</div><div class="hmr"><button class="btn sm" data-hk="dem">수요 지표 보기</button></div></div>`);
+  if(Ar.sal||Ar.pln)S.push(`<div class="hmbox"><h4>시장 · 수요</h4>${dm?`<div class="hmr">${esc(dm)}</div>`:''}<div class="hmr">경쟁사 증편 · 신규(자사 노선, 최근 7일) ${sp}건</div><div class="hmr"><button class="btn sm" data-hk="dem">수요 지표 보기</button></div></div>`);
   const ws=(W||[]).slice(0,6);
-  S.push(`<div class="hmbox"><h4>공항 기상 <span class="msg">${WX.d?esc(WX.d.upd.slice(11))+' 수집':''}</span></h4>${ws.length?ws.map(w=>`<div class="hmr"><span class="wxb lv${w.lv}">${WXLV[w.lv]}</span> <b class="mono">${esc(w.ap)}</b> <span class="msg">${esc(wxLine(w))}</span></div>`).join(''):`<p class="msg">${WX.err?'기상 자료를 받지 못했습니다.':WX.d?'운항 공항의 기상 자료가 없습니다.':'불러오는 중'}</p>`}</div>`);
-  if(typeof dsrcHTML==='function')S.push(dsrcHTML(false));
+  if(Ar.ops)S.push(`<div class="hmbox"><h4>공항 기상 <span class="msg">${WX.d?esc(WX.d.upd.slice(11))+' 수집':''}</span></h4>${ws.length?ws.map(w=>`<div class="hmr"><span class="wxb lv${w.lv}">${WXLV[w.lv]}</span> <b class="mono">${esc(w.ap)}</b> <span class="msg">${esc(wxLine(w))}</span></div>`).join(''):`<p class="msg">${WX.err?'기상 자료를 받지 못했습니다.':WX.d?'운항 공항의 기상 자료가 없습니다.':'불러오는 중'}</p>`}</div>`);
+  if(typeof dsrcHTML==='function'&&(Ar.ops||Ar.sal))S.push(dsrcHTML(false));
   $('hmSide').innerHTML=S.join('');}
 function renderTodo(){if(typeof hcLoad==='function')hcLoad().then(ch=>{if(ch&&!$('pTodo').hidden)renderTodo();});if(canPage('sup')&&typeof MSUP!=='undefined'&&!MSUP.idx&&!MSUP.busy&&!MSUP.err)msupLoad(false).then(()=>{if(!$('pTodo').hidden&&MSUP.idx)renderTodo();else todoBadge();});
   if(!WX.d&&!WX.busy&&!WX.err)wxLoad().then(()=>{if(!$('pTodo').hidden)renderTodo();});
@@ -104,8 +116,11 @@ function renderTodo(){if(typeof hcLoad==='function')hcLoad().then(ch=>{if(ch&&!$
   const sel=$('tdStn');if(!sel.options.length||sel.dataset.n!==String(Object.keys(DB.stn).length)){sel.innerHTML=$('enStn').innerHTML;sel.dataset.n=String(Object.keys(DB.stn).length);}
   sel.value=todoStnDef();$('tdFirst').checked=homePg()==='todo';const st=sel.value,T=todoCalc(st),t0=today();todoBadge(T);
   $('hmRole').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===hmRoleRaw())));
+  {const A=hmArea(),n=['sal','ops','pln'].filter(k=>A[k]).length;$('hmRole').querySelectorAll('button').forEach(b=>{if(['sal','ops','pln'].includes(b.dataset.v))b.hidden=!A[b.dataset.v];});$('hmRole').hidden=n<2;
+    const sw=$('tdStn').closest('label');if(sw)sw.hidden=!(A.ops||A.sal);const bf=$('hmBrief');if(bf)bf.hidden=!(A.ops||A.sal);
+    if(A.crew&&!HMCR.busy&&(!HMCR.rows||Date.now()-HMCR.at>120e3))hmCrewLoad().then(ch=>{if(ch&&!$('pTodo').hidden)renderTodo();});}
   const W=WX.d?wxAps(st):[],it=hmKpi(st,T,W);
-  $('tdDate').textContent=`${t0} (${DOWK[isoDow(dnum(t0))]}) · ${st?st+' 노선':'전체 공항'}${hmRoleRaw()!=='all'?' · '+HMROLE[hmRoleRaw()]+' 보기':''}`;
+  {const A=hmArea(),geo=A.ops||A.sal;$('tdDate').textContent=`${t0} (${DOWK[isoDow(dnum(t0))]})${geo?' · '+(st?st+' 노선':'전체 공항'):''}${geo&&hmRoleRaw()!=='all'&&!$('hmRole').hidden?' · '+HMROLE[hmRoleRaw()]+' 보기':''}`;}
   if(typeof hxOn==='function'&&hxOn()&&!HX.busy&&(!HX.gw||Date.now()-HX.at>30e3))hxLoad();
   const hxG=c=>{const g=HMCAT[c][2];return g==='gw'?'gw':g;},fN=k=>k==='all'?it.length:it.filter(x=>hxG(x.c)===k).length,itF=HX.f==='all'?it:it.filter(x=>hxG(x.c)===HX.f);
   if(typeof hxCover==='function')hxCover(it.length);
@@ -123,6 +138,7 @@ function hmWire(){wxCfgWire();$('hmRole').addEventListener('click',e=>{const b=e
     if(k==='hc'){if(typeof canPage==='function'&&canPage('hrm')){go('hrm');}else noticeMsg('인사 관리 화면을 쓸 수 없는 계정입니다.',1);return;}   /* 3.83.0 D4 */
     if(k==='wx'){const w=(WX.d?wxAps($('tdStn').value):[]).find(x=>x.lv)||null;go('stn');if(w&&DB.stn[w.ap]){$('stSel').value=w.ap;renderStn();}return;}
     if(k==='dem'){MK.demOpen=1;go('mkt');setTimeout(()=>{const c=$('mkDem');if(c)c.scrollIntoView({block:'start'});},600);return;}
+    if(k==='crw'){if(canPage('crw')){if(typeof CW!=='undefined')CW.view='my';go('crw');}return;}
     if(k==='dash'){go('dash');return;}if(k==='gw'){GW.box='apv';go('wk');return;}if(k==='stn'){const st=$('tdStn').value;go('stn');if(st&&DB.stn[st]){$('stSel').value=st;renderStn();}return;}if(k==='live'){go('live');return;}});
   $('hmBrief').addEventListener('click',()=>brfOpen());$('brfClose').onclick=brfClose;$('brfCopy').onclick=async()=>{const ok=await clip(BRF.txt);$('brfMsg').textContent=ok===false?'이 화면에서는 복사할 수 없습니다.':'복사했습니다. 메일 · 메신저에 붙여 넣으세요.';};
   $('brfPrint').onclick=()=>{const w=window.open('','_blank');if(!w){$('brfMsg').textContent='팝업이 막혀 인쇄 창을 열지 못했습니다.';return;}w.document.write(`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>아침 브리핑</title><style>body{font-family:'IBM Plex Sans KR',sans-serif;margin:16mm;font-size:12pt;line-height:1.7;color:#111}h1{font-size:16pt;margin:0 0 4px}.s{color:#555;font-size:10pt;margin-bottom:10px}h2{font-size:12.5pt;margin:12px 0 2px;border-bottom:1px solid #ccc}ul{margin:2px 0 0 18px;padding:0}footer{margin-top:14px;font-size:9pt;color:#666}</style></head><body>${$('brfBody').innerHTML}<footer>SkyDesk · © ac-note.com</footer></body></html>`);w.document.close();w.focus();setTimeout(()=>w.print(),300);};}

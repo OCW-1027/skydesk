@@ -24,6 +24,7 @@ http.createServer(async (req, res) => {
     const h = {}; r.headers.forEach((v, k) => { h[k] = v; }); res.writeHead(r.status, h); res.end(Buffer.from(await r.arrayBuffer())); return;
   }
   const PWA = { '/sw.js': ['sw.js', 'text/javascript'], '/app.webmanifest': ['app.webmanifest', 'application/manifest+json'], '/assets/icon-192.png': ['icon-192.png', 'image/png'], '/assets/icon-512.png': ['icon-512.png', 'image/png'] };   // 3.84.0
+  if (u.pathname.startsWith('/assets/demo/')) { const fn = path.join(ROOT, 'dist', 'web', 'assets', 'demo', path.basename(u.pathname)); if (fs.existsSync(fn)) { res.writeHead(200, { 'Content-Type': fn.endsWith('.wasm') ? 'application/wasm' : 'text/javascript; charset=utf-8' }); res.end(fs.readFileSync(fn)); return; } }   // 3.138.0 G6 시연 자료
   if (PWA[u.pathname]) { const [fn, ct] = PWA[u.pathname]; res.writeHead(200, { 'Content-Type': ct }); res.end(fs.readFileSync(path.join(ROOT, 'src', 'pwa', fn))); return; }
   const GA = { '/garrula/app.webmanifest': ['app.webmanifest', 'application/manifest+json'], '/garrula/icon-192.png': ['icon-192.png', 'image/png'], '/garrula/icon-512.png': ['icon-512.png', 'image/png'] };   // 3.87.0 Garrula 단독 앱
   if (GA[u.pathname]) { const [fn, ct] = GA[u.pathname]; res.writeHead(200, { 'Content-Type': ct }); res.end(fs.readFileSync(path.join(ROOT, 'dist', 'garrula', fn))); return; }

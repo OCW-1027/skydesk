@@ -1,0 +1,61 @@
+# 3.138.0 승무원 홈 · 메뉴(사장님 12/21 — 승무원 홈에 운항 · 영업 현황이 나오고 스케줄이 안 보임)
+# 객실승무원(직군 cc)을 입사 등록 → 부서별 메뉴에서 그 부서에 「승무원 스케줄」을 빼도 운항 → 승무원 스케줄(내 스케줄)이 보임 ·
+# 홈: 운항 · 영업 현황 칸(오늘 운항 · 정시율 · 지연 · 예약률 · 기상) · 다음 3시간 출발 · 시장 · 기상 · 담당 공항 · 아침 브리핑 없음, 「다음 근무」 · 「내 근무 일정」 있음 ·
+# 운항 · 운송 처리할 일(지연 코드 미입력 등) 없음. 메이커 홈은 그대로
+import asyncio,json,os,re,subprocess,sys,time,urllib.request
+from playwright.async_api import async_playwright
+HERE=os.path.dirname(os.path.abspath(__file__));PORT=8931;U=f'http://localhost:{PORT}/'
+H={'X-G':'1','Origin':f'http://localhost:{PORT}','Content-Type':'application/json'}
+def call(m,pth,body=None,ck=None):
+    rq=urllib.request.Request(U+'api/g/'+pth,method=m,data=json.dumps(body).encode() if body is not None else None,headers=dict(H,**({'Cookie':ck} if ck else {})))
+    try:
+        with urllib.request.urlopen(rq) as r:return r.status,json.loads(r.read()),r.headers.get('Set-Cookie')
+    except urllib.error.HTTPError as e:return e.code,json.loads(e.read() or b'{}'),None
+async def main():
+    bad=[];E=[]
+    def chk(c,m,x=None):
+        print(('ok   ' if c else 'FAIL ')+m+('' if c or x is None else ' '+json.dumps(x,ensure_ascii=False)[:400]))
+        if not c:bad.append(m)
+    srv=subprocess.Popen(['node',os.path.join(HERE,'gsrv.mjs')],env=dict(os.environ,PORT=str(PORT)),stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1.5)
+    try:
+        st,j,c=call('POST','setup',{'lid':'admin','nm':'오창우','dept':'영업기획팀','pw':'Garrula-2026'});ack=c.split(';')[0];call('POST','admin/seed',{},ack)
+        dept='객실승무1팀'
+        st,jn,_=call('POST','hr/join',{'nm':'김다솔','dept':dept,'join_d':'2026-01-05','job':'cc','rank':'CC','etype':'reg'},ack);chk(st==200 and jn.get('ok'),f'객실승무원 입사 등록({dept})',jn)
+        st,ms,_=call('GET','acl/mods',None,ack);keys=ms.get('keys',[])
+        L=[k for k in keys if k not in ('crw',)];st,r,_=call('POST','acl/mods',{'all':None,'hq':{},'dept':{dept:['wk','sched','bd','og']}},ack);chk(st==200 and r.get('ok'),'부서별 메뉴: 그 부서는 그룹웨어 · 스케줄 원본만(승무원 스케줄 뺌)',r)
+        st,lg,c=call('POST','login',{'lid':jn['lid'],'pw':jn['tmp']});cck=c.split(';')[0];st,r,_=call('POST','pw',{'old':jn['tmp'],'pw':'Dasol-2026-cc'},cck);chk(st==200,'첫 로그인 비밀번호 변경',r)
+        st,lg,c=call('POST','login',{'lid':jn['lid'],'pw':'Dasol-2026-cc'});cck=c.split(';')[0]
+        async with async_playwright() as p:
+            b=await p.chromium.launch()
+            for w,h,dv in ((1440,900,'PC'),(390,844,'폰')):
+                cx=await b.new_context(viewport={'width':w,'height':h});await cx.add_init_script('window.__SD_NOLOGIN__=true')
+                await cx.add_cookies([{'name':'gs','value':cck.split('=',1)[1],'domain':'localhost','path':'/api/g','httpOnly':True,'secure':True}])
+                A=await cx.new_page();A.on('pageerror',lambda e:E.append(str(e)));await A.route(re.compile(r'https://.*'),lambda r:r.abort());await A.goto(U)
+                await A.wait_for_function("window.__g&&window.__g.GS.on&&window.__aclK",timeout=180000);await A.wait_for_timeout(1500)
+                job=await A.evaluate("window.__job");chk(job=='cc',f'{dv}: 직군 cc',job)
+                chk(await A.evaluate("canPage('crw')"),f'{dv}: 승무원 스케줄 화면을 쓸 수 있음(부서별 메뉴에서 빠져도)')
+                await A.evaluate("go('todo')");await A.wait_for_timeout(3000)
+                kp=await A.inner_text('#hmKpi');sd=await A.inner_text('#hmSide');gr=await A.inner_text('#tdGrid')
+                chk(not re.search(r'오늘 운항|출발 정시율|지연 · 결항|14일 예약률|기상 위험',kp),f'{dv}: 홈 현황 칸에 운항 · 영업 지표 없음',kp[:200])
+                chk('다음 근무' in kp,f'{dv}: 홈 「다음 근무」',kp[:200])
+                chk('내 근무 일정' in sd and not re.search(r'다음 3시간 출발|시장 · 수요|공항 기상',sd),f'{dv}: 오른쪽 「내 근무 일정」만(운항 · 시장 · 기상 없음)',sd[:200])
+                chk(not re.search(r'지연 코드 미입력|노네임|예약률|기상 위험',gr),f'{dv}: 처리할 일에 운항 · 영업 항목 없음',gr[:300])
+                chk(await A.evaluate("document.getElementById('hmRole').hidden && document.getElementById('tdStn').closest('label').hidden && document.getElementById('hmBrief').hidden"),f'{dv}: 담당 공항 · 보기 칩 · 아침 브리핑 숨김')
+                await A.click('#hmKpi [data-hk="crw"]');await A.wait_for_timeout(2500)
+                chk(await A.evaluate("!document.getElementById('pCrw').hidden"),f'{dv}: 「다음 근무」 → 승무원 스케줄(내 스케줄)')
+                chk('내 스케줄' in await A.inner_text('#cwTtl'),f'{dv}: 내 스케줄 화면',await A.inner_text('#cwTtl'))
+                sw=await A.evaluate("document.documentElement.scrollWidth");chk(sw<=w+1,f'{dv}: 가로 넘침 없음',sw)
+                if dv=='PC':
+                    await A.evaluate("go('todo')");await A.wait_for_timeout(1500);await A.screenshot(path='/tmp/shot231_crew.png')
+                await cx.close()
+            cx=await b.new_context(viewport={'width':1440,'height':900});await cx.add_init_script('window.__SD_NOLOGIN__=true')
+            await cx.add_cookies([{'name':'gs','value':ack.split('=',1)[1],'domain':'localhost','path':'/api/g','httpOnly':True,'secure':True}])
+            A=await cx.new_page();await A.route(re.compile(r'https://.*'),lambda r:r.abort());await A.goto(U)
+            await A.wait_for_function("window.__g&&window.__g.GS.on&&window.__aclK",timeout=180000);await A.evaluate("go('todo')");await A.wait_for_timeout(2500)
+            kp=await A.inner_text('#hmKpi');chk('오늘 운항' in kp and '14일 예약률' in kp,'메이커 홈은 그대로(운항 · 영업 지표)',kp[:200])
+            await cx.close();await b.close()
+        chk(not E,'화면 오류 없음',E[:3])
+    finally:
+        srv.terminate()
+    print('\n== shot231:','모두 통과 []' if not bad else bad);sys.exit(int(bool(bad)))
+asyncio.run(main())

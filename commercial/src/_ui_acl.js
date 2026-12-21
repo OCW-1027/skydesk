@@ -141,7 +141,8 @@ window.__aud={AUD,audNm};   // 시험용
 /* ── 3.89.0 D5 부서별 메뉴(메뉴 단위 권한) — 권한 관리 → 화면 → 부서별 메뉴. 회사 전체 기본값 · 본부 · 부서마다 보이는 메뉴를 고름(부서 → 본부 → 전체 순서). 홈 · Garrula · 내 정보는 항상, 관리자 · 메이커는 전부 ── */
 const MOD={c:null,keys:null,t:'all',busy:0,msg:'',dirty:0};
 async function acModsLoad(){const r=await gApi('GET','acl/mods');if(!r.ok){MOD.msg=r.err||'설정을 불러오지 못했습니다.';return;}MOD.c=r.mods;MOD.keys=r.keys;MOD.dirty=0;}
-const modNm=k=>{const b=document.querySelector(`#tabs [data-tab="${k}"]`);return b?(b.childNodes[0]&&b.childNodes[0].nodeType===3?b.childNodes[0].textContent:b.textContent).trim():k;};
+const MOD_NM={sched:'스케줄 원본(바차트 편)',crw:'승무원 스케줄'};   /* 3.138.0: 기준 정보의 「스케줄」을 승무원 스케줄로 오해하지 않게 */
+const modNm=k=>{if(MOD_NM[k])return MOD_NM[k];const b=document.querySelector(`#tabs [data-tab="${k}"]`);return b?(b.childNodes[0]&&b.childNodes[0].nodeType===3?b.childNodes[0].textContent:b.textContent).trim():k;};
 const modGn=g=>{const b=document.querySelector(`#grps [data-g="${g}"]`);return b?b.textContent.trim():g;};
 function modList(t){const C=MOD.c;if(!C)return null;if(t==='all')return C.all;const [w,n]=[t.slice(0,2),t.slice(2)];return w==='h:'?(C.hq[n]||null):(C.dept[n]||null);}
 function modEff(dept,hq){const C=MOD.c;if(!C)return null;return (dept&&C.dept[dept])||(hq&&C.hq[hq])||C.all||null;}
@@ -154,7 +155,7 @@ async function acModsDraw(){const el=$('acMain');if(!el)return;$('acTtl').textCo
   const grp=Object.keys(GRP).filter(g=>!['home','msg'].includes(g)).map(g=>[g,GRP[g].filter(k=>MOD.keys.includes(k))]).filter(x=>x[1].length);
   const eff=t==='all'?L:t.startsWith('h:')?(L||MOD.c.all):(L||modEff('',(D.find(d=>d.nm===t.slice(2))||{}).hq)),inh=!L;
   const ppl=t==='all'?(GS.users||[]).filter(x=>!x.bot&&!x.del).length:(GS.users||[]).filter(x=>!x.bot&&!x.del&&(t.startsWith('h:')?x.hq===t.slice(2):x.dept===t.slice(2))).length;
-  el.innerHTML=`<p class="msg">본부 · 부서마다 위쪽 메뉴에 보이는 화면을 고릅니다. 부서 설정 → 본부 설정 → 회사 전체 기본값 순서로 적용됩니다. 홈 · Garrula(메신저 · 결재 알림) · 내 정보는 항상 보입니다. 관리자 · 메이커 계정은 모든 메뉴가 보입니다. 메뉴를 숨겨도 결재 요청 · 알림 카드는 그대로 받고, 계정별 「사용 화면」 제한도 함께 적용됩니다(둘 다 허용한 메뉴만 보임). 바꾼 설정은 각 사람 화면에 2분 안에 반영됩니다.</p>
+  el.innerHTML=`<p class="msg">본부 · 부서마다 위쪽 메뉴에 보이는 화면을 고릅니다. 부서 설정 → 본부 설정 → 회사 전체 기본값 순서로 적용됩니다. 홈 · Garrula(메신저 · 결재 알림) · 내 정보는 항상 보입니다. 관리자 · 메이커 계정은 모든 메뉴가 보입니다. 승무원(운항 · 객실 직군)은 이 설정과 관계없이 운항 → 승무원 스케줄에서 본인 스케줄을 봅니다. 메뉴를 숨겨도 결재 요청 · 알림 카드는 그대로 받고, 계정별 「사용 화면」 제한도 함께 적용됩니다(둘 다 허용한 메뉴만 보임). 바꾼 설정은 각 사람 화면에 2분 안에 반영됩니다.</p>
   <div class="modw">${tgt}<div class="modb">
    <div class="modh"><h4>${esc(tn)}</h4><span class="msg">사람 ${ppl}명</span>${t==='all'?`<label class="chk"><input type="checkbox" data-mod="lim"${L?' checked':''}> 회사 전체에 기본 메뉴 정하기</label>`:`<label class="chk"><input type="checkbox" data-mod="own"${L?' checked':''}> 이 ${t.startsWith('h:')?'본부':'부서'}만 따로 정하기</label>`}</div>
    ${inh?`<p class="msg">${t==='all'?'회사 전체 기본값이 없어 따로 정하지 않은 부서는 모든 메뉴가 보입니다.':`지금은 ${t.startsWith('d:')?'본부 설정 또는 ':''}회사 전체 기본값을 따릅니다 — ${eff?`${eff.length}개 메뉴`:'모든 메뉴'}.`}</p>`:''}

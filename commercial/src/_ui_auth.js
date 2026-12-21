@@ -207,7 +207,7 @@ async function lgSetupSrv(nm,dept,p1){const lid=(($('lgSuId')||{}).value||'').tr
     LG.cur={srvMe:r.me};LG.keep=false;$('lgIsBody').innerHTML=`<div class="lgkv"><span>ID</span><b class="mono">${esc(r.me.lid)}</b></div><div class="lgkv"><span>이름 · 부서</span><b>${lgMeLabel(r.me)}</b></div><div class="lgkv"><span>권한</span><b>관리자</b></div>`;
     LG.issued=`SkyDesk Works 관리자 계정\nID: ${r.me.lid}`;lgShow('issued');}finally{b.disabled=false;}}
 /* 사이트를 열 때: 서버 답을 기다렸다가(최대 6초) — 로그인이 살아 있으면 바로 들어가고, 아니면 로그인(또는 첫 관리자 만들기) 화면 */
-async function lgBoot(){const t0=Date.now();while(typeof GS!=='undefined'&&!GS.boot&&Date.now()-t0<6000)await new Promise(r=>setTimeout(r,50));
+async function lgBoot(){const t0=Date.now(),lim=window.SD_DEMO?90000:6000;while(typeof GS!=='undefined'&&!GS.boot&&Date.now()-t0<lim)await new Promise(r=>setTimeout(r,50));
   let seen=false;try{seen=localStorage.getItem('sdSrv')==='1';}catch(e){}const cfg=typeof GS!=='undefined'&&GS.cfg;
   if(cfg&&cfg.on){try{localStorage.setItem('sdSrv','1');localStorage.setItem('sdDemo',cfg.demo===0?'0':'1');}catch(e){}
     if(GS.me&&!GS.me.must_change)return lgEnterSrv(GS.me,lgKept(),true);
