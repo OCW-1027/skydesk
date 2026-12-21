@@ -1025,7 +1025,7 @@ function popOpen(t){t=t||popCur();if(popNo(t)||!(PG[t]||t==='dash'||t==='entry')
   let w=POPW[t];if(w&&!w.closed){try{if(st)w.postMessage({sdpop:'nav',s:st},POPORG());w.focus();}catch(e){}return;}   // 이미 열린 창: 지금 보고 있는 것으로 옮기고 앞으로   // 3.44.4(S44-04): 이미 열린 창은 다시 띄우지 않고 앞으로만(날짜 · 위치 유지)
   w=window.open('','sdpop_'+t,feat);if(w){let blank=true;try{blank=!w.location.href||w.location.href==='about:blank';}catch(e){blank=false;}if(blank)w.location.href=url;else if(st){try{w.postMessage({sdpop:'nav',s:st},POPORG());}catch(e){}}POPW[t]=w;}   // 원래 창을 새로 고친 뒤에도 같은 이름의 열린 창은 그대로
   if(!w){noticeMsg('브라우저가 새 창을 막았습니다 — 주소창 오른쪽의 팝업 차단 표시를 눌러 이 사이트를 허용한 뒤 다시 눌러 주세요.',1);return;}try{w.focus();}catch(e){}}
-function popBtnSync(){const b=$('popBtn');if(!b)return;const t=popCur(),no=popNo(t);b.disabled=no;b.title=no?'설정 · 관리자 화면은 새 창으로 나누지 않습니다':`「${pgNm(t)}」 화면을 새 창으로 — 다른 모니터로 옮겨 함께 쓸 수 있습니다(새 창에서도 입력 · 저장)`;}
+function popBtnSync(){const b=$('popBtn');if(!b)return;const t=popCur(),no=popNo(t);b.disabled=no;b.title=no?tL('설정 · 관리자 화면은 새 창으로 나누지 않습니다','Settings and admin screens cannot open in a new window'):tL(`「${pgNm(t)}」 화면을 새 창으로 — 다른 모니터로 옮겨 함께 쓸 수 있습니다(새 창에서도 입력 · 저장)`,`Open ${(typeof i18nT==='function'&&i18nT(pgNm(t)))||pgNm(t)} in a new window to use it on another monitor (entries are saved there too)`);}
 let popRT=0,popRAt=0,popBusy=false,POPDONE=false;const POPW={};
 /* 3.44.5: 같은 브라우저에서 SkyDesk 본 창(탭)을 둘 이상 열면 마지막에 연 탭만 저장 — 앞서 연 탭은 잠금.
    저장은 자료 전체(db)를 한 번에 쓰므로, 오래된 탭이 저장하면 다른 탭에서 만든 계정 · 입력이 지워졌음(사용자 12/11 SD0001 사라짐) */

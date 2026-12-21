@@ -2561,7 +2561,7 @@ async function aclApi(R) {
     await audit(R, 'mods_set', `전체 ${o.all ? o.all.length : '-'} · 본부 ${Object.keys(o.hq).length} · 부서 ${Object.keys(o.dept).length}`);
     return J({ ok: true, mods: o });
   }
-  if (p[1] === 'me' && m === 'GET') { const o = {}; for (const sys of ACL_SYS) { const t = aclTop(await aclOf(db, u, sys)); if (t.lvl) o[sys] = { lvl: t.lvl, scope: t.scope }; } const ej = await db.prepare(`SELECT job FROM hr_emp WHERE uid=?`).bind(u.id).first(); return J({ ok: true, mods: modsPick(await modsCfg(db), u), fm: u.role === 'A' || (u.role !== 'V' && await gwFmAdm(db, u.id)) ? 1 : 0, mk: u.mk ? 1 : 0, acl: o, job: ej ? ej.job || '' : '' }); }   // 3.47.0: 직군(승무원 스케줄 탭 표시용)
+  if (p[1] === 'me' && m === 'GET') { const o = {}; for (const sys of ACL_SYS) { const t = aclTop(await aclOf(db, u, sys)); if (t.lvl) o[sys] = { lvl: t.lvl, scope: t.scope }; } const ej = await db.prepare(`SELECT e.job, c.rnk FROM users x LEFT JOIN hr_emp e ON e.uid=x.id LEFT JOIN cr_crew c ON c.uid=x.id WHERE x.id=?`).bind(u.id).first(); let job = ej ? ej.job || '' : ''; if (!['fc', 'cc'].includes(job) && ej && CR_POS[ej.rnk]) job = CR_POS[ej.rnk];   /* 3.138.1: 인사 카드 직군이 비어도 승무원 명부에 있으면 승무원 */ return J({ ok: true, mods: modsPick(await modsCfg(db), u), fm: u.role === 'A' || (u.role !== 'V' && await gwFmAdm(db, u.id)) ? 1 : 0, mk: u.mk ? 1 : 0, acl: o, job }); }   // 3.47.0: 직군(승무원 스케줄 탭 표시용)
   const owner = !!u.mk || aclAll(await aclOf(db, u, 'pay'), 4);   // 급여 담당 책임자(또는 메이커)
   if (!adm && !owner) return NF();
   if (!p[1] && m === 'GET') {   // 권한 표 + 기다리는 요청. 관리자가 아닌 급여 담당 책임자에게는 급여 줄만

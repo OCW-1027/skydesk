@@ -45,7 +45,7 @@ async def main():
                     chk(ov[0]<=ov[1] and ov[2]<=w and ov[3]<=w,f'영어({w}): 메뉴와 오른쪽 단추 겹침 · 넘침 없음(계정 이름 표시)',ov)
                     if w in (1100,1500):await cx.close();continue
                 await A.evaluate("go('my')");await A.wait_for_selector('#ssMy .sstile',timeout=30000);await A.wait_for_timeout(500)
-                t=await A.inner_text('#ssMy');chk('Self-service' in t and 'Annual leave left' in t and 'Frequent requests' in t,'영어: 셀프 서비스 칸',t[:200])
+                t=await A.inner_text('#ssMy');chk('Self-service' in t and 'Annual leave balance' in t and 'Frequent requests' in t,'영어: 셀프 서비스 칸',t[:200])
                 tb=await A.evaluate("[...document.querySelectorAll('#tabs button')].filter(x=>!x.hidden&&x.offsetParent).map(x=>x.textContent.trim())");chk('My Profile' in tb and 'Attendance' in tb,'영어: 인사 탭',tb)
                 inp=await A.input_value('#myEm');chk(not re.search('[A-Za-z]{20}',inp or ''),'입력 칸 값은 건드리지 않음')
                 if w>1000:

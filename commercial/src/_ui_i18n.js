@@ -100,12 +100,106 @@ const I18N_RAW=I18N_SKIP+
   ',#agList td.l,#agList td:nth-child(3),#agList td:nth-last-child(2),#agTbl td:nth-child(2),#lgTbl td:nth-child(2) b,#lgTbl td:nth-child(10),#lgTbl td:nth-child(11)'+
   ',#detail dd[style*="--f-ui"],span[title^="바차트"][title$="메모"],[data-bdu] td:first-child b,#bdTbl td:first-child,#bdOrg option[value]:not([value=""])'+
   ',#frTbl td:nth-last-child(3),#frTbl td:nth-last-child(2),#slTbl td:nth-last-child(3),#slTbl td:nth-last-child(2),tr:has([data-gs]) td:nth-child(2)'+
-  ',.hxnt,.hxntb small,.hmt b,.gwrw,[data-gwck],[data-tnck],.mgph b,.mgprof b,.mgpp b,.mgpd>span,.mgorg td.c:first-child,.mgorg td.l'+
+  ',.hxnt small,.hxntb small,.hmt b,.gwrw,[data-gwck],[data-tnck],.mgph b,.mgprof b,.mgpp b,.mgpd>span,.mgorg td.c:first-child,.mgorg td.l'+
   ',[data-cwtm]:not([data-cwtm="*"]),[data-py="slip"],[data-tn="pc"],.tnrow .gwrm small,.actree button,.actree small,[data-ad="dept"].adlink,.adcell b,.sfaum td:nth-child(2)';   /* EN2-01 · 02: 홈 제목 · 이름 · 부서 · 명단 보호 */
 Object.assign(I18N_EN,{'확정 전':'Not finalized','확정 요청':'Request finalization','확정 취소':'Undo finalization','확정 금액':'Finalized amount','확정 뒤 차액':'Adjustment after finalization','확정 금액과 차이가 없습니다.':'No difference from the finalized amount.'});   /* EN2-03 */
+// EN4. Fixed labels and anchored formats only. Keep entered values outside these rules.
+Object.assign(I18N_EN,{
+ '기안 문서':'My submissions','기재':'Aircraft','예약 입력 · 기재':'Booking entry · Aircraft','노네임':'Passenger names pending','노네임 마감 임박':'Passenger name deadline approaching','노네임 블록':'Blocks awaiting names','노네임(석)':'Seats awaiting names',
+ '지상 원인 정시율':'On-time performance (ground operations)','지상 원인 정시율(%)':'Ground OTP (%)','운송 지표 기준':'Ground operations KPI definitions','교육 관리대장':'Training register','잔여 연차':'Annual leave balance',
+ '홈 — 오늘 처리할 일':"Home — Today’s tasks",'필독':'Must read','필독 공지':'Required reading','실시간 자료를 켜면 계산':'Enable live data to calculate','설문 응답':'Survey response','응답':'Respond','· 기안문':'· Submission',
+ '내 업무 보기':'My work','기획 보기':'Planning view','영업 보기':'Sales view','운송 보기':'Ground operations view','운항 보기':'Operations view','전체 공항':'All airports','저장 중…':'Saving…',
+ '기재 선택':'Select aircraft','노선 선택':'Select routes','현재 구성 저장':'Save view','현재 보기 삭제':'Delete view','선택하지 않은 노선도 흐리게 표시':'Dim unselected routes','공항 코드로 찾기':'Find by airport code','예: 유럽 노선, 대구 베이스':'e.g. Europe routes, Daegu base',
+ '좌석 초과':'Overbooked','바 안의 진한 띠 = 예약률':'Dark bar = booking load factor','연결 지연 예상':'Connection delay expected','지연 · 조착':'Late / early','연결편 · 지상시간':'Connections · Turnaround','수하물(초과 · 추가)':'Excess / extra baggage','출발 예약 → 탑승 · 노쇼 / 도착 탑승':'Departures: booked → boarded · no-shows / Arrivals: on board',
+ '승무원 명부':'Crew list','페어링 등록':'New pairing','월간 편성':'Monthly roster','시연 모드':'Demo mode','편성 필요':'Roster actions','확정 스케줄':'Published roster','확정 후 변경':'Roster changes','스케줄 계획':'Roster planning','페어링':'Pairings','지난달 스케줄':'Last month','규정 점검':'Compliance','규정 값 설정':'Rule settings','명부 맞추기':'Size crew pool','미배정 자동 배정':'Fill vacancies','스케줄 확정(발행)':'Publish roster','근무 있는 사람만':'Assigned only','운항 완료':'Flown','확정 기한':'Publication deadline','서울(인천 · 김포)':'Seoul (ICN · GMP)',
+ '지도에 표시':'Show on map','구분 추가':'Add category','대장에 추가':'Add','IATA 목록에 없음':'Not listed by IATA','지남':'Past','월간 지점 보고':'Monthly station report','수하물 사고':'Baggage incidents','달성':'Met','주별':'Weekly','주':'Week','기체·램프 작업':'Aircraft / ramp handling','시설 · 장비':'Facilities / equipment','다음 달 전망':'Next month’s outlook','다음 달 예정':'Next month’s schedule',
+ '예시':'Sample','출발 월':'Departure month','작년 같은 편':'Same flight last year','목표(최종)':'Final target','기록 있는 편':'Flights with records','작년 같은 시점':'Same point last year','작년 최종':'Last year’s final','목표 페이스':'Target pace','목표 페이스 대비':'vs target pace','14일 예약 증감':'14-day booking change','예측 대상':'Forecast scope','오늘 기준':'As of today','예상 최종 예약률':'Final booking forecast','노쇼율 반영':'Adjusted for no-shows','예상 탑승률':'Forecast load factor','목표 미달 예상':'Below target forecast','묶음별 예측':'Forecast by group','노쇼 반영':'Include no-shows','미달 예상':'Below target','남은 일수':'Days left','권고 조치':'Suggested action','최근 90일 출발':'Departures in the last 90 days','분석 편수':'Flights analysed','평균 노쇼율':'Average no-show rate','계산 조건':'Assumptions','분석 기간':'Analysis period','현재 판매가능석':'Current booking limit','거절 확률':'Denied boarding risk','명/편':'Pax/flight','추가 탑승':'Additional boardings','편당 효과':'Impact per flight','월 효과':'Monthly impact','종료 월':'End month','여행사별 실적':'Agency performance','1인 평균(원)':'KRW per passenger','직전 같은 기간 대비':'vs previous period','전년 같은 기간 대비':'YoY','명단 확정률':'Names confirmed','합계':'Total',
+ '카드에 마우스를 올리면 정의':'Hover over a card for definitions','출처':'sources','입력 자료 없음':'No data entered','입력 자료 기준':'Based on entered data','예시 자료(실적을 하나라도 입력하면 사라집니다)':'Sample data until the first result is entered','비용은 예시 기준(아래에 하나라도 입력하면 예시를 쓰지 않음)':'Sample costs until the first cost is entered','출발일별 예약률':'Bookings by departure date','출발 기간을 오늘 이후로 선택해 주세요(예: 앞으로 30일).':'Choose a departure period from today onwards, e.g. the next 30 days.',
+ '발권 인원 상위 여행사':'Top agencies by ticketed passengers','코드(선택)':'Code (optional)','노선(선택)':'Route (optional)','입력한 실적':'Entered results','검색(여행사 · 코드 · 노선 · 메모)':'Agency, code, route or memo','예: 하나투어':'e.g. 하나투어','IATA 코드':'IATA code','블록시간(h)':'Block hours','편당 매출(원)':'Revenue/flight (KRW)','좌석당 매출(원)':'Revenue/seat (KRW)','편당 비용(원)':'Cost/flight (KRW)','비용(백만원)':'Cost (KRW m)','손익(백만원)':'Profit (KRW m)','손익률':'Margin','기종별 운항비':'Operating cost by aircraft type','메일용 요약 복사':'Copy email summary','부록(상세 표) 포함':'Include appendix','담당자 의견':'Comments','보고 월':'Reporting month','보고서 언어':'Report language','인쇄 · 공유되는 보고서의 언어입니다(화면 언어와 별개).':'Printed and shared reports use this language independently of the interface.',
+ '월간 영업 실적 보고':'Monthly sales','지역 · 노선 리뷰':'Region / route review','판매 채널 · 여행사 리뷰':'Channels / agencies','연간 리뷰':'Annual review','결재 올리기':'Submit for approval','즐겨찾기에 추가':'Add to favourites','핵심 지표 CSV':'KPI CSV','노선 찾기(예: NRT, CJU)':'Find route (NRT, CJU)','묶기':'Group by','노선(왕복)':'City pair','소노선(방향)':'Directional route','좌석 km당 매출(RASK)':'Revenue per ASK','운임 매출':'Fare revenue','직판 / 간판':'Direct / indirect','직판/간판':'Direct/indirect','직판 online':'Direct online','직판 offline':'Direct offline','간판 online':'Indirect online','간판 offline':'Indirect offline','판매채널별 실적':'Performance by sales channel','거래 여행사':'Active agencies','상위 5곳 비중':'Top five share','여행사 유형':'Agency type','패키지':'Package','지역 전문':'Regional specialist','상용(BTM)':'Business travel','온라인(OTA)':'Online (OTA)','콘솔 · 전세':'Consolidator / charter','장거리':'Long-haul','단거리':'Short-haul','프로모션':'Promotion','할인':'Discount','예약 곡선':'Booking curve','예약 시점별':'Booking lead time','이번 기간':'This period','전년':'Prior year','아직 올린 계획이 없습니다.':'No plan uploaded yet.',
+ '해외':'Overseas','해외 현지':'Local overseas','한국직판':'Korea direct','한국간판':'Korea indirect','PSA(한국)':'PSA (Korea)','전세업체':'Charter operators','모바일(앱)':'Mobile app','모바일(웹)':'Mobile web','Meta(모바일)':'Metasearch (mobile)','기타직판':'Other direct','파트너쉽':'Partnership','원/100엔':'KRW per JPY 100','탑승객 증감':'Passenger change','한국 ↔ 일본 노선 탑승객':'Korea–Japan passengers',
+ '목표 보기':'View goals','1:1 일정 등록':'Schedule 1:1','본부 전체':'All divisions','사번 없음':'No staff ID','이름 · 사번 · 부서 검색':'Name, staff ID or department','퇴직자 포함':'Include former staff','인사 기록 전체 내려받기(엑셀)':'Export HR records (Excel)','확인할 점':'Review','변경 명단':'Affected staff','시행일':'Effective date','안 이름':'Plan name','새 부서 이름':'New department name','해당 기간의 수정 이력이 없습니다.':'No changes in this period.','선택한 본부 · 부서의 조회 권한 범위':'Within your access to the selected division and department',
+ '재직':'Active','일반직':'General staff','위 단계 따름':'Inherit','접속 현황':'Sessions','개요':'Overview','빌드':'Build','오류 기록':'Error log','내 계정':'My account','연결':'Connect','공유 폴더 선택':'Select shared folder','복제':'Duplicate','숨김':'Hidden','전체 양식':'All forms','문서 설정 · 첨부 한도':'Documents / attachments','첨부 파일 한도':'Attachment limits','파일당 최대':'Maximum per file','문서당 첨부 개수':'Attachments per document','양식 관리 담당자':'Form managers','＋ 담당자':'+ Manager','설문이 없습니다.':'No surveys.','작성 중인 문서가 없습니다.':'No drafts.','폐지된 문서가 없습니다.':'No retired documents.',
+ '공항 서비스':'Airport services','칭찬':'Compliment','제안':'Suggestion','종료':'Ended','홈페이지':'Website','콜센터':'Call centre'
+});
+const en4Dow=c=>['Mon','Tue','Wed','Thu','Fri','Sat','Sun']['월화수목금토일'.indexOf(c)];
+I18N_RX.unshift(
+ [/^홈 — 오늘 처리할 일 ([\d,]+)건$/,"Home — Today’s tasks ($1)"],
+ [/^(\d{4}-\d\d-\d\d) \(?([월화수목금토일])\)?$/,(_,d,c)=>d+' '+en4Dow(c)],
+ [/^([A-Z]{3}) 노선$/,'$1 routes'],[/^([\d,]+)일 이내 출발 편 중 예약 미입력 ([\d,]+)편$/,'Missing bookings: $2 flights departing within $1 days'],
+ [/^방일 한국인 ([\d-]+) ([\d,]+)명\(전년 ([^)]+)\)( 추계)?$/,(_,m,n,p,e)=>'Korean visitors to Japan '+m+': '+n+' ('+p+' YoY)'+(e?' est.':'')],
+ [/^100엔 ([\d,]+)원$/,'JPY 100 = KRW $1'],[/^방일객 ([\d-]+)$/,'Visitors to Japan $1'],[/^환율 ([\d-]+)$/,'Exchange rate $1'],
+ [/^경쟁사 증편 · 신규\(자사 노선, 최근 7일\) ([\d,]+)건$/,'Competitor frequency increases / launches on our routes (7 days): $1'],
+ [/^「확인 필요」 항목의 「조치」를 눌러 .*효과가 있었는지 남습니다\.$/,'Select Action to share an owner, task and deadline with the team. Record the outcome when complete.'],
+ [/^업무 참고용 보조 도구이며 공식 운항 .*면책 조항을 보세요\.$/,'For reference only. Use official systems for operations and reservations. Bookings are samples until entered. See the disclaimer in Settings.'],
+ [/^실시간 ([\d:]+) · 지연·결항 (\d+)(.*)$/,'Live $1 · Delays / cancellations $2$3'],
+ [/^(HL\w+ [A-Z0-9]+\/\d+): 초과예약 (\d+)명 \(예약 (\d+) \/ (\d+)석\)$/,'$1: $2 over capacity ($3 booked / $4 seats)'],
+ [/^([\d.]+%) 미만$/,'Below $1'],[/^([\d.]+%) 이상$/,'$1 or more'],
+ [/^([A-Z]{3}) ([가-힣]+)$/, (s,k,n)=>Object.hasOwn(I18N_EN,n)?k+' '+I18N_EN[n]:s],
+ [/^([A-Z0-9]+ [\d:]+) (출발|도착) · 계획 지상 ([\d:]+)$/,(_,f,d,h)=>f+(d==='출발'?' DEP':' ARR')+' · Scheduled ground time '+h],
+ [/^([+]?[\d]+)분 지연$/,'$1 min late'],[/^(\d+)분 조착$/,'$1 min early'],[/^계획 지상 ([\d:]+)$/,'Scheduled ground time $1'],[/^([\d:]+)예상$/,'$1 est.'],[/^체류 ([\d:]+)$/,'Ground time $1'],
+ [/^(\d{4})년$/,'$1'],[/^(\d{4})년 (\d)분기$/,'$1 Q$2'],[/^(\d+)월 마감됨$/,(_,m)=>'Month '+m+' closed'],
+ [/^([\d-]+ ~ [\d-]+) · (\d+)회$/,'$1 · $2 times'],[/^(\d+)대$/,'$1 aircraft'],
+ [/^([\d-]+ ~ [\d-]+) \((\d+)일\)$/,'$1 ($2 days)'],[/^미입력 ([\d,]+)편은 예시값$/,'Samples for $1 missing flights'],
+ [/^예약 입력 마지막 (.+)$/,'Bookings last updated $1'],[/^카드에 마우스를 올리면 정의 · 출처$/,'Hover for definitions and sources'],
+ [/^By route 예약률 — 공급석이 많은 (\d+)개\(전체 (\d+)개는 아래 표\)$/,'Booking load factor · Top $1 routes by seats (all $2 below)'],
+ [/^표: 출발 ([\d-]+ ~ [\d-]+)$/,'Table: departures $1'],[/^출발 ([\d-]+ ~ [\d-]+)$/,'Departures $1'],
+ [/^([\d,]+)편 중 기록 있는 편 ([\d,]+)편$/,'Flights with records: $2 of $1'],[/^([\d,]+)편 중 예측 ([\d,]+)편$/,'Forecast: $2 of $1 flights'],
+ [/^탑승 실적이 있는 편 ([\d,]+)편$/,'Flights with boarding data: $1'],[/^커브: ([\d-]+) 전체 노선 ([\d,]+)편$/,'Curve: $1 all routes, $2 flights'],
+ [/^여행사 (\d+)곳$/,'Agencies: $1'],[/^실적 ([\d,]+)건$/,'Records: $1'],[/^예약 미입력 ([\d,]+)편은 예시값$/,'Sample bookings for $1 flights'],
+ [/^영업 한눈 요약 — ([\d-]+) 주$/,'Sales snapshot — week of $1'],[/^([\d-]+) 주$/,'Week of $1'],
+ [/^하위 운임 닫기 · 초과 예약 점검\(노쇼 ([\d.]+%)\)$/,'Close lower fares and check overbooking (no-shows $1)'],
+ [/^노선 최근 출발 (\d+)편\(같은 요일\)$/,'Last $1 departures on this weekday'],[/^([\d,]+)곳$/,'$1 locations'],
+ [/^만료 ([\d-]+)$/,'Expires $1'],[/^만료됨 ([\d-]+)$/,'Expired $1'],[/^남은 (\d+)일 \/ (\d+)일$/,'Days remaining: $1 / $2'],
+ [/^\(기본 ([\d.]+)\)$/,'(Default $1)'],[/^(기장|부기장|사무장|객실) (\d+\/\d+)$/,(_,k,n)=>({기장:'Captain',부기장:'First officer',사무장:'Purser',객실:'Cabin crew'})[k]+' '+n],
+ [/^입력 칸 (\d+)개$/,'Fields: $1'],[/^결재 (\d+)단계$/,'Approval steps: $1'],[/^전결 금액 (\d+)구간$/,'Authority bands: $1'],[/^전결 —$/,'No delegated authority']
+);
+Object.assign(I18N_EN,{
+ '메시지 검색':'Search messages','어제':'Yesterday','☐ 할 일':'☐ Tasks','🔗 링크':'🔗 Links','🔖 저장한 글':'🔖 Saved','＠ 나를 부른 글':'＠ Mentions','＋ 할 일 칸':'+ Task list','저장한 글이 없습니다. 글의 ⋯ → 「나중에 보기 저장」.':'No saved messages. Use ⋯ to save a message for later.',
+ '제한 없음':'Unrestricted','회사 전체 기본값':'Company defaults','직원 검색 — 권한과 근거 보기':'Find staff and review permission sources','관리자 페이지는 서버 없이 이 기기에 저장된 자료만 표시합니다.':'This view shows local data only.',
+ '標準報酬(일본)':'Japan standard pay','새 급여 작업':'New pay run','정기 급여':'Regular payroll','정정(확정된 달의 추가 지급 · 공제)':'Adjustment after close','賞与(일본 상여)':'Japan bonus','年末調整(일본)':'Japan year-end tax','대상 달':'Pay month','작업 만들기':'Create run','마감할 달':'Month to close','다시 열기':'Reopen','마감 기록':'Closing history','처리자':'Processed by','처리 시각':'Processed at','(시연 자료)':'(Demo data)','일괄 등록(엑셀 · CSV)':'Import Excel / CSV',
+ '확정 이상':'Confirmed or later','확정 이상 예상 매출':'Expected revenue from confirmed bookings','예시 진행 건입니다(저장되지 않음). 「신규 등록」으로 실제 건을 등록하면 예시는 사라집니다.':'Sample entries are temporary and disappear when you add your first record.',
+ '자격':'Qualifications','만료일':'Expiry','고용':'Employment','주 계약시간':'Contract hours/week','야간 가능':'Night duty','계산 기준':'Calculation rules','가산율':'Premium rates','법정 점검':'Statutory checks','회사 기준':'Company rules','운송 조건':'Ground rules','1일 소정 근로시간':'Regular hours/day','1주 법정 근로시간':'Statutory hours/week','한 주 시작 요일':'Week starts on','야간 시작':'Night starts','야간 끝':'Night ends','직원 추가':'Add staff','엑셀에서 붙여 넣기':'Paste from Excel','패턴 추가':'Add pattern','요청 마감일':'Request deadline',
+ '월(연도 합산)':'Month across years','이익 큰 순':'Highest profit','이익률 순':'Highest margin','손익분기 탑승률 낮은 순':'Lowest break-even load factor','소노선':'Directional route','나누지 않음':'No split','유류할증료':'Fuel surcharge','기타 국내 여행사':'Other domestic agencies','기타 해외 여행사':'Other overseas agencies',
+ '기안문':'Submission','품의서':'Approval request','시행문':'Official notice','운항 · 안전':'Flight operations / safety','휴가 연동':'Leave integration'
+});
+I18N_RX.unshift([/^(\d+) → (\d+)명$/,'$1 → $2 staff'],[/^([\d-]+) 정기 급여$/,'$1 regular payroll'],[/^근태 마감된 달: ([\d-]+)$/,'Attendance closed: $1'],[/^(\d+) ~ (\d+)월 명세 없음$/,'No payslips for months $1–$2'],[/^전결 ([\d,]+) 이하 전결$/,'Delegated up to $1']);
+Object.assign(I18N_EN,{
+ '출도착(계획 · 예상 · 실제) · 지연 코드 · DSR · 비정상 보고 · 턴어라운드 · 시간대별 승객':'Arrivals and departures (scheduled, estimated, actual) · Delay codes · DSR · Incidents · Turnaround · Hourly passenger volumes',
+ '지점에서 판매한 항공권 · 수하물 · 부가수익을 날짜별로 기록 · 팀에 공유됩니다':'Daily station sales of tickets, baggage and ancillaries are shared with the team',
+ '지연 · 결항 · 회항 · 수하물 · 승객 · 안전 등 그날 있었던 일을 기록':'Record delays, cancellations, diversions, baggage, passenger and safety events',
+ '예: 카드 단말기 오류로 현금 결제 3건, 환불 1건 포함':'e.g. Includes 3 cash payments after a terminal fault and 1 refund',
+ '해외간판':'Overseas indirect','해외직판':'Overseas direct','PSA(해외)':'PSA (overseas)','미확정':'Unpublished','기내 서비스':'In-flight service','마일리지':'Mileage','게시 완료':'Published',
+ '🔖 나중에 보기':'🔖 Saved','나에게 메모 · 할 일은 줄 앞에 [ ]':'Note to self · Start a task with [ ]','아직 나를 부른 글이 없습니다. 글에서 @이름으로 부르면 여기에 모입니다.':'No mentions yet. Messages mentioning you will appear here.'
+});
+I18N_RX.unshift(
+ [/^출발 ([\d,]+)편 · ([\d,]+)명 \/ 도착 ([\d,]+)편 · ([\d,]+)명( \(예시값 포함\))? — 진한 막대 출발, 연한 막대 도착$/,(_,a,b,c,d,x)=>'Departures (dark): '+a+' flights, '+b+' pax / Arrivals (light): '+c+' flights, '+d+' pax'+(x?' (includes samples)':'')],
+ [/^시각은 모두 그 지점의 현지 시각입니다\. 계획 = .*자료가 없는 편은 예시값입니다\.$/,'All times are local. STD/STA are scheduled times. Airport estimates (ETD/ETA) clear when actuals (ATD/ATA) arrive. ICN and KAC do not supply separate actual times for on-time flights, so scheduled times are shown. Replaced times are struck through. Enter an IATA AHM730 code for departures delayed by 15 minutes or more. Passenger totals split adults, children and infants. Departures show bookings, boardings and no-shows. Arrivals use origin boardings or bookings if unavailable. Use Passengers for bookings, boardings and go-shows. Edits also update bookings. Missing data uses samples.'],
+ [/^([\d,]+)건 · 누르면 그 글로 이동$/,'$1 results · Select to open'],[/^출발 (\d+)일 이내$/,'Within $1 days of departure'],[/^(\d+ ~ \d+)일 전$/,'$1 days out'],[/^(\d+)일 이상 전$/,'$1+ days out']
+);
+Object.assign(I18N_EN,{
+ '열 이름을 누르면 그 열로 정렬합니다. 목표 대비는 편별 목표가 없으면 「월 목표」의 노선 목표를 적용합니다.':'Select a column to sort. Flights without a target use the monthly route target.',
+ '입니다(지금 운항 노선 · 편과 가상 운항 이력(장거리 포함)으로 만든 2015-01 ~ 2026-11 자료, 실제 회사 숫자 아님 · 여행사 이름도 가상). 타사 비교는 「시장 분석」의 공항 통계 실적입니다.':'(Jan 2015–Nov 2026). Based on current routes and simulated flight history including long-haul services. Figures and agency names are fictional. Competitor comparisons use airport statistics from Market analysis.',
+ '공급 동향 자료를 받지 못했습니다(Failed to fetch). 인터넷 연결과 「실시간 운항 → 받는 방법(웹 주소)」을 확인하세요.':'Capacity data unavailable. Check your connection and the data source URL in Live operations.',
+ '기준 정보 → 기재':'Reference data → Aircraft','공항':'Airport','청주공항':'Cheongju Airport','부산(김해)':'Busan (Gimhae)','울산':'Ulsan','사천':'Sacheon','여수':'Yeosu','포항경주':'Pohang Gyeongju','양양':'Yangyang','군산':'Gunsan','원주':'Wonju','무안':'Muan','코타키나발루':'Kota Kinabalu','우시':'Wuxi','아디스아바바':'Addis Ababa','중국화물항공':'China Cargo Airlines','중국국제항공':'Air China','델타항공':'Delta Air Lines','추정 포함':'Includes estimates','추정 →':'Estimate →',
+ '여객매출':'Passenger revenue','부가수익':'Ancillary revenue','화물매출':'Cargo revenue','기타수익':'Other revenue','인건비':'Labour','연료비':'Fuel','공항 · 조업비':'Airport and handling','정비비':'Maintenance','판매수수료 · 판매비':'Distribution','광고 · 판촉비':'Advertising and promotions','임차료':'Rent and leases','통신 · IT비':'Telecoms and IT','출장 · 교통비':'Business travel','소모품비':'Supplies','접대비':'Entertainment','기타경비':'Other expenses','손익(매출 − 비용)':'Profit (revenue − costs)','매출 실적':'Actual revenue','비용 집행':'Actual expenses',
+ '세트 이름':'Rule set','값':'Value','설명':'Description','이른 근무 기준':'Early duty threshold','시 이전 시작':'Start before (h)','법정휴일(주휴일) 요일':'Weekly rest day','연장(시간외) 가산':'Overtime premium','야간 가산':'Night premium','휴게 시간':'Break','일 / 주':'Day / week','월 시간외 상한':'Monthly overtime limit','연속 근무일 상한':'Consecutive duty limit','월 최소 휴무일':'Minimum days off/month','계약 근로시간과의 차이':'Variance from contract','± 시간':'± hours','연차 잔여 초과':'Insufficient leave','필요 인원 미달':'Understaffed','근무조 필요 자격 없음':'Missing qualification','일 전 알림':'Days’ notice',
+ '권역':'Region','시차':'Time difference','적용 시작일':'Valid from','적용 종료일':'Valid until','물가 메모':'Cost of living note','호텔 제공':'Hotel meals','조식':'Breakfast','중식':'Lunch','석식':'Dinner','개정':'Revision','원/월':'KRW/month','월 내역':'Monthly details','기준표':'Rate table','계산 규칙':'Calculation rules','지급 안 함':'No payment','月額変更(수시)':'Interim revision','근로자 부담':'Employee share','체재비 합계':'Total per diem','요율 없음':'No rate','(고정급 자동)':'(From fixed pay)',
+ '기본 중요도':'Default priority','영업 기준':'Sales rules','기획 기준':'Planning rules','기획 → 슬롯 관리':'Planning → Slots','기준 정보 → 스케줄':'Reference data → Schedule','시간 겹침':'Time overlap','최소 지상시간':'Minimum turnaround','장거리 출발 전(분)':'Before long-haul departure (min)','지점 불연속':'Station mismatch','커퓨(아래 목록)':'Curfews (see below)','항속거리 초과':'Out of range','기종 변경 알림':'Aircraft type change','좌석 초과 · 부족':'Capacity mismatch','클래스별 좌석 초과':'Overbooked by class','한도(분)':'Limit (min)','출근~출발(분)':'Report to departure (min)','일 가동시간':'Daily utilisation','한도(시간)':'Limit (hours)',
+ '마지막 입력':'Last entry','입력 칸 수':'Fields','(석)':'(seats)','대장 등록 · 수정':'Edit register','좌석 수':'Seat count','노네임(명단 미입력)':'Passenger names pending','대장에 저장':'Save to register','노네임이 남은 건만':'Names pending only','영업 단계':'Sales stage','명단 상태':'Name status','명단 마감':'Name deadline','일부만 입력한 주':'Incomplete weeks','입력 편':'Flights entered','비율':'Share','미입력 주':'Missing weeks','미갱신 편':'Outdated flights','입력자별':'By author','파일로 주고받기':'File exchange',
+ '이직률':'Turnover','평균 근속':'Average tenure','연차 소진율':'Annual leave use','연차 사용 촉진 대상':'Leave reminders due','인사 지표':'HR metrics','근속 분포(재직자)':'Tenure of active staff','부서별':'By department','입퇴사 추이':'Hires and exits','재직 인원(달말)':'Month-end headcount','표로 보기':'View table','계약 만료 예정':'Expiring contracts','체크리스트가 남은 사람':'Open checklists','지금 조직으로 다시':'Reset to current org','이 안 저장':'Save proposal','새 부서':'New department','바뀐 줄만 진하게':'Highlight changes','지금':'Now','개편 뒤':'Proposed','변경 명단 CSV':'Changes CSV','기안문으로 결재 올리기':'Submit for approval','평균 진행률':'Average progress',
+ '좌석 초과 예약':'Overbooked','양호':'On track','즉시 확인 필요 편':'Flights requiring action','초과 예약 권장 묶음':'Overbooking candidates','월 추가 탑승(예상)':'Extra pax/month (est.)','월 수익 효과(예상)':'Monthly gain (est.)','편당 거절 발생 확률':'Denied boarding risk/flight','탑승 거절 허용':'Allow denied boarding','편별 범위':'Range by flight','요일별 노쇼율(%)':'No-shows by weekday (%)','입력 평균':'Mean input','거절 예상':'Expected denials','블록 · 인센(석)':'Blocks / incentives (seats)','노선별 편당 비용':'Cost per flight by route','예약률 차이':'Booking rate difference','예약 인원 기준':'By booked passengers','전년 같은 시점':'Same time last year',
+ '휴대폰 · PC 알림':'Device notifications','나에게 온 메시지':'Direct messages','채널 초대':'Channel invitations','새 사용자':'New user','사용자 등록 · 수정':'Edit users','등록된 사용자':'Registered users','현재 비밀번호':'Current password','설정 시작':'Set up','이 기기':'This device','받을 알림':'Preferences','관리자 복구':'Admin recovery','기내':'On board','카드사':'Card issuer','전 노선':'All routes','렌터카':'Car rental','남은 예산':'Budget remaining','전환율':'Conversion rate','새 캠페인':'New campaign','이벤트':'Event','새 콘텐츠':'New content','모든 종류':'All types','오늘 이후':'From today','집행 입력':'Log spend','예산 항목 추가':'Add budget line','제작비':'Production'
+});
+I18N_RX.unshift(
+ [/^([A-Z]{3} · [\d-]+ · )(지점에서 판매한 항공권.*|지연 · 결항 · 회항.*)$/, (s,p,x)=>I18N_EN[x]?p+I18N_EN[x]:s],
+ [/^계획 지상 ([\d:]+) · (실제|예상) ([\d:]+)(?: · 최소 ([\d:]+) 미달)?$/,(_,p,a,t,m)=>'Scheduled ground time '+p+' · '+(a==='실제'?'Actual ':'Est. ')+t+(m?' · Below minimum '+m:'')],
+ [/^([A-Z]{3}) 지점에 등록한 정기 업무가 없습니다\.$/,'No recurring tasks at $1.']);
 function i18nT1(t,author){
   if(Object.hasOwn(I18N_EN,t))return I18N_EN[t];
   if(/^(확정|작성) /.test(t)&&t.includes(' · '))return null;
+  const sample=/^(.+) \(예시값 ([\d,]+)편 포함\)$/.exec(t);
+  if(sample){const v=i18nT1(sample[1],author);if(v)return v+' (including '+sample[2]+' sample flights)';}
   const mo=/^(?:\d{4}년 )?(\d+)월(?: \d+일)?$/.exec(t);
   if(mo&&(+mo[1]<1||+mo[1]>12))return null;   /* EN2-06 */
   const cash=/^(?:(지급|실지급) )?([+−-]?\d[\d,]*)(원|엔)$/.exec(t);
@@ -115,18 +209,39 @@ function i18nT1(t,author){
   const m=/^(.+?) ([+-]?[\d,.]+(?:%p?|건|명|편|일)?)$/.exec(t);
   if(m&&Object.hasOwn(I18N_EN,m[1]))return one(I18N_EN[m[1]]+' '+m[2].replace(/[건명]$/,'').replace(/편$/,' flights').replace(/일$/,' days'));
   return null;}
-function i18nT(s,author=false){if(!s)return null;const t=s.trim();if(!t||!/[가-힣]/.test(t))return null;let v=i18nT1(t,author);
+/* 3.139.0 영어판 전수: 공항 코드 + 한국어 도시 이름(「ICN 인천」) → 영어 도시(공항 자료의 도시 이름), 여러 줄 글은 줄마다 */
+let I18N_CITY=null;function i18nCity(c){if(!I18N_CITY){I18N_CITY={};try{for(const ln of GEO.apt.split('\n')){const a=ln.split('\t');if(a[0]&&a[3])I18N_CITY[a[0]]=a[3];}}catch(e){}}return I18N_CITY[c]||null;}
+const I18N_LINE=[[/^출발 (.+)$/,'Dep $1'],[/^도착 (.+)$/,'Arr $1'],[/^비행 (.+)$/,'Block $1'],[/^지상 (.+)$/,'Ground $1']];
+function i18nCode(t){const m=/^([A-Z]{3})(\s+|\s*\(|\s*·\s*)([가-힣][가-힣·()\s]*?)(\)?)((?:\s*\(UTC[^)]*\))?)$/.exec(t);if(!m)return null;const k=m[3].replace(/\s+/g,' ').trim();
+  let e=Object.hasOwn(I18N_EN,k)?I18N_EN[k]:null;if(e==null){const st=typeof DB!=='undefined'&&DB&&DB.stn&&DB.stn[m[1]];if((st&&st.n===k)||(typeof APT!=='undefined'&&APT[m[1]]&&APT[m[1]][0]===k)||/^[가-힣]+(\([가-힣]+\))?$/.test(k))e=i18nCity(m[1]);}
+  return e?m[1]+m[2]+e+m[4]+m[5]:null;}
+function i18nT(s,author=false){if(!s)return null;const t=s.trim();if(!t||!/[가-힣]/.test(t))return null;
+  if(t.includes('\n')){const L=t.split('\n').map(x=>{const y=x.trim();if(!/[가-힣]/.test(y))return x;for(const [re,to] of I18N_LINE)if(re.test(y)){const z=y.replace(re,to);return /[가-힣]/.test(z)?(i18nT(z)||z):z;}return i18nT(y,author)||x;});const v=L.join('\n');return v===t?null:s.replace(t,()=>v);}
+  let v=i18nT1(t,author);if(v==null)v=i18nCode(t);
   if(v==null&&t.includes(' · ')){const Q=t.replace(/\s*…$/,'').split(' · ').map(x=>/[가-힣]/.test(x)?i18nT1(x.trim(),author):x);
     if(Q.every(x=>x!=null))v=Q.join(' · ')+(t.endsWith('…')?' …':'');}
   return v==null?null:s.replace(t,()=>v);}
+/* 3.139.0 날짜 칸: 브라우저 언어가 한국어면 빈 날짜 칸에 「연도-월-일」이 보임 → 영어 화면에서는 빈 칸을 글자 칸(YYYY-MM-DD)으로, 누르면 날짜 고르기 */
+function i18nDate(e){if(e.dataset.dt||!(e.type==='date'||e.type==='month')||e.value)return;e.dataset.dt=e.type;if(!e.placeholder)e.placeholder=e.type==='date'?'YYYY-MM-DD':'YYYY-MM';e.type='text';}
 function i18nNode(n){
   const text=t=>{const e=t.parentElement,s=t.data;
-    if(e.classList.contains('hxntb'))return;
+    if(e.classList.contains('hxntb')||e.classList.contains('hxnt'))return;
+    if(e.classList.contains('stphg'))e.style.setProperty('white-space','normal','important');
+    if(e.id==='dsState'&&s.endsWith(' · 카드에 마우스를 올리면 정의 · 출처')){
+      const a=i18nT(s.slice(0,s.lastIndexOf(' · 카드에')));
+      if(a){t.data=a+' · Hover for definitions and sources';return;}
+    }
+    if(s.includes(' · 합의 ')&&e.matches('.fmnm small')){
+      const a=s.split(' · ').map(x=>x.startsWith('합의 ')?'Concurrence: '+x.slice(3):i18nT(x)||x).join(' · ');
+      if(a!==s)t.data=a;return;
+    }
+    if(s==='한국'&&e.closest('#sisV,#pMkt')){t.data='Korea';return;}
+    if(e.matches('.srk small')&&['명','원'].includes(s)){t.data=s==='원'?'KRW':'Pax';return;}
     const day=/^(\s*)(\d{1,2})일(\s*)$/.exec(s);
     if(day&&e.matches('.sfvd,.sfaum tr[data-gd] td:first-child,select[data-f="dom"] option')){t.data=day[1]+day[2]+day[3];return;}   /* EN2-04 날짜 칸 */
     const v=i18nT(s,/(작성|확정) /.test(s)&&e.matches('[data-py="run"] .gwrm small'));
     if(v!=null&&v!==s)t.data=v;};
-  const attrs=e=>{if(!e.hasAttributes())return;for(const k of ['placeholder','title','aria-label']){const v=i18nT(e.getAttribute(k));if(v!=null&&v!==e.getAttribute(k))e.setAttribute(k,v);}};
+  const attrs=e=>{if(e.tagName==='INPUT')i18nDate(e);if(!e.hasAttributes())return;for(const k of ['placeholder','title','aria-label']){const v=i18nT(e.getAttribute(k));if(v!=null&&v!==e.getAttribute(k))e.setAttribute(k,v);}};
   if(n.nodeType===3){if(n.parentElement&&!n.parentElement.closest(I18N_RAW))text(n);return;}
   if(n.nodeType!==1||n.closest(I18N_RAW))return;
   attrs(n);
@@ -138,6 +253,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-lang]');if
 function i18nLangSet(l){try{localStorage.setItem('sdLang',l==='en'?'en':'ko');}catch(e){}location.reload();}
 (function(){document.querySelectorAll('[data-lang]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.lang===SDL.lang)));const b=document.getElementById('langBtn');if(b){b.textContent=SDL.lang==='en'?'한':'EN';b.title=SDL.lang==='en'?'한국어로 보기':'View in English';b.onclick=()=>i18nLangSet(SDL.lang==='en'?'ko':'en');}
   if(SDL.lang!=='en')return;document.documentElement.lang='en';
+  document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.dt&&t.type==='text'){t.type=t.dataset.dt;try{t.showPicker&&t.showPicker();}catch(_){}}});
+  document.addEventListener('focusout',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.dt&&!t.value&&t.type!=='text')t.type='text';});
   const EG={home:['Home','Home'],msg:['Garrula','Garrula'],wk:['Groupware','Office'],hr:['HR','HR'],sal:['Sales','Sales'],pln:['Planning','Plan'],ops:['Operations','Ops'],tra:['Ground Ops','Ground'],mgt:['Management','Mgmt'],ref:['Master Data','Master']};   /* 좁은 화면은 짧은 이름(CSS) */
   document.querySelectorAll('#grps button[data-g]').forEach(x=>{const e=EG[x.dataset.g];if(e){x.innerHTML=`<span class="gl">${e[0]}</span><span class="gs">${e[1]}</span>`;x.title=e[0];}});i18nNode(document.body);
   const q=new Set();let on=0;const flush=()=>{on=0;const L=[...q];q.clear();L.forEach(n=>{if(n.isConnected)i18nNode(n);});};
