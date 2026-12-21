@@ -3316,3 +3316,17 @@ td.hdng{color:#b91c1c;font-weight:600}
 @media (max-width:760px){.hdgrid{grid-template-columns:1fr}}
 #hmDash .hstile small{white-space:normal}
 .hdgrid>div{min-width:0}
+/* 3.129.1 조직 개편 미리 보기 */
+.hrolay{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:14px;margin:8px 0 12px}
+.hrolay>div{min-width:0}
+.hrotree{border:1px solid #e2e8f0;border-radius:10px;padding:8px;max-height:520px;overflow:auto}
+.hrohq{margin-bottom:8px}.hrohq>b{display:block;font-size:12px;color:#475569;margin:4px 2px}
+.hrod{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;border:1px solid transparent;background:none;padding:5px 8px;border-radius:6px;font:inherit;font-size:13px;cursor:pointer}
+.hrod:hover{background:#f1f5f9}.hrod.on{border-color:#2563eb;background:#eff6ff}.hrod.chg{font-weight:700}.hrod small{color:#64748b;white-space:nowrap}
+.hronew{display:flex;gap:6px;margin-top:8px}.hronew input,#hroRen,#hroHq,#hroTtl{min-width:0;flex:1;padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;font:inherit}
+.hroact h5,.hro>h5{margin:12px 0 6px;font-size:13px}
+.hromem{display:flex;flex-direction:column;gap:2px;max-height:300px;overflow:auto;border:1px solid #e2e8f0;border-radius:8px;padding:6px}
+.hrom{display:flex;align-items:center;gap:6px;font-size:13px;padding:2px 4px}.hrom small{color:#64748b;flex:1}
+tr.hrochg td{font-weight:700}
+.hroiss{margin:0 0 8px 18px;font-size:13px;color:#b45309}
+@media (max-width:760px){.hrolay{grid-template-columns:1fr}.hrotree{max-height:260px}}
