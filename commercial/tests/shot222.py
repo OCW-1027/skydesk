@@ -2,7 +2,7 @@ import asyncio,json,os,re,subprocess,time,urllib.request,sys
 from playwright.async_api import async_playwright
 PORT=8922;U=f'http://localhost:{PORT}/'
 async def run(LANG):
-    srv=subprocess.Popen(['node','/home/claude/barchart2/tests/gsrv.mjs'],env=dict(os.environ,PORT=str(PORT)),stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1.5)
+    srv=subprocess.Popen(['node',os.path.join(os.path.dirname(__file__),'gsrv.mjs')],env=dict(os.environ,PORT=str(PORT)),stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1.5)
     try:
         async with async_playwright() as p:
             b=await p.chromium.launch();cx=await b.new_context(viewport={'width':1440,'height':1000});await cx.add_init_script("window.__SD_NOLOGIN__=true")
@@ -16,11 +16,13 @@ async def run(LANG):
                 if LANG!='ko':
                     await A.click(f'[data-srlang={LANG}]');await A.wait_for_timeout(1500)
                 txt=await A.evaluate("(()=>{const d=document.getElementById('sarDoc');if(!d)return [];const w=document.createTreeWalker(d,4),o=[];let n;while(n=w.nextNode()){const t=n.data.trim();if(/[가-힣]/.test(t))o.push(t);}return o})()")
+                if not await A.evaluate("l=>document.querySelector('#sarDoc')?.lang===l && !!document.querySelector('#sarDoc .srmsg h4')",LANG): E.append(t+' lang/head')
+                if LANG=='ja' and t=='rt' and any('전체 노선' in z for z in txt): E.append('rt scope')
                 out[t]=txt
                 await A.screenshot(path=f'/tmp/rpt_{LANG}_{t}.png',full_page=False)
-            return out,E
             await b.close()
-    finally: srv.terminate()
+            return out,E
+    finally: srv.terminate();srv.wait()
 import re as _re
 def ok_left(L,t):
     if not _re.search(r'\d',t) and len(t)<=12: return True  # 가상 여행사 이름
@@ -38,3 +40,4 @@ for L in ['ko','en','ja']:
         if bad: F.append((L,bad[:8]))
 print('\n== shot222:', '모두 통과 []' if not F else F)
 
+sys.exit(int(bool(F)))

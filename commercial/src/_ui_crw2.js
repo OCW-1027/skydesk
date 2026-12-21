@@ -54,7 +54,7 @@ async function cwMoMatch(){if(!cwPoolOk())return;const N=cwMoNeed();if(!N)return
   if(!await ask(`명부를 필요 인원에 맞추시겠습니까?\n· 남는 묶음의 가상 승무원 ${cwN(tn)}명 정리(앞으로 근무가 없는 사람만 · 실제 직원은 그대로)\n· 모자란 묶음에 가상 승무원 ${cwN(fn)}명 추가`))return;
   CW.moOut=null;   /* W542-04: 명부가 바뀌면 앞서 계산한 ③ 자동 배정 결과는 쓰지 않음(일부만 바뀌어도) */
   let done=0,fail='';if(tn){const Q=T.map(g=>({job:g.job,rank:g.pos,bases:g.base==='SEL'?['ICN','GMP','SEL']:[g.base],types:g.job==='fc'?CW_TY[g.fleet]||[]:[],n:g.trim}));for(let i=0;i<60;i++){const Q2=Q.filter(q=>q.n>0);if(!Q2.length)break;CW.moBusy=`남는 가상 승무원 정리 중… ${cwN(done)} / ${cwN(tn)}`;cwDraw();
-      const r=await gApi('POST','crew/pool/trim',{rows:Q2.map(q=>Object.assign({},q,{n:Math.min(q.n,400)}))});   /* W542-05: 한 묶음 400명까지 — 넘으면 여러 번에 나눠 */
+      const r=await gApi('POST','crew/pool/trim',{reqId:crypto.randomUUID(),rows:Q2.map(q=>Object.assign({},q,{n:Math.min(q.n,400)}))});   /* W542-05: 한 묶음 400명까지 — 넘으면 여러 번에 나눠 */
       if(!r.ok){fail=r.err||'정리하지 못했습니다.';break;}done+=r.n;if(!r.n)break;(r.got||[]).forEach((g,j)=>{Q2[j].n=Math.max(0,Q2[j].n-g);});}}
   CW.moBusy='';const pl=await gApi('GET','crew/pool');CW.moPool=pl.ok?pl.rows:null;CW.moPoolErr=pl.ok?'':(pl.err||'');CW.people=null;
   if(fail){noticeMsg(`가상 승무원 ${cwN(done)}명까지 정리하고 멈췄습니다. ${fail} 남은 인원은 ② 표에서 확인하고 다시 눌러 주세요.`,1);cwDraw();return;}
