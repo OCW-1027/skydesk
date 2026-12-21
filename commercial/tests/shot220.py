@@ -49,10 +49,10 @@ async def main():
                 tb=await A.evaluate("[...document.querySelectorAll('#tabs button')].filter(x=>!x.hidden&&x.offsetParent).map(x=>x.textContent.trim())");chk('My Profile' in tb and 'Attendance' in tb,'영어: 인사 탭',tb)
                 inp=await A.input_value('#myEm');chk(not re.search('[A-Za-z]{20}',inp or ''),'입력 칸 값은 건드리지 않음')
                 if w>1000:
-                    for pg in ('rq','att'):
+                    for pg in ('rq','att','sched','chart','sis'):
                         await A.evaluate(f"go('{pg}')");await A.wait_for_timeout(2500)
                         left=await A.evaluate("(()=>{const w=document.createTreeWalker(document.body,4),o=[];let n;while(n=w.nextNode()){const e=n.parentElement;if(!e||!e.offsetParent||e.closest('[data-noi18n],#meBtn'))continue;const t=n.data.trim();if(/[가-힣]/.test(t))o.push(t);}return o})()")
-                        chk(len(left)<=3,f'영어: {pg} 화면 남은 한국어 3곳 이하({len(left)})',left[:10])
+                        chk(len(left)<=(3 if pg in ('rq','att') else 6),f'영어: {pg} 화면 남은 한국어 적음({len(left)})',left[:10])
                     await A.evaluate("go('cert')");await A.wait_for_timeout(1500);await A.evaluate(f"window.__my.ceDoc('{cid}')");await A.wait_for_selector('[data-ce=printen]',timeout=30000);await A.click('[data-ce=printen]');await A.wait_for_selector('#ceEnN')
                     await A.click('[data-cen=go]');await A.wait_for_timeout(300);m=await A.inner_text('#ceEnM');chk(bool(m.strip()),'영문 성명 없으면 안내',m)
                     await A.fill('#ceEnN','OH Changwoo');await A.fill('#ceEnT','Director');await A.click('[data-cen=go]');await A.wait_for_timeout(800)
