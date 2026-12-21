@@ -21,3 +21,12 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
 /garrula/app.webmanifest
   Content-Type: application/manifest+json; charset=utf-8
+# 3.146.0 E5 회사 밖 상대방 계약 서명 화면(/sign/) — 줄 안 스크립트 · 외부 자원 없음(엄격한 CSP), 틀에 넣기 · 검색 · 저장 금지
+/sign/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
+  Strict-Transport-Security: max-age=31536000
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()

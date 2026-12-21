@@ -73,6 +73,9 @@ def gpage():
     ('<b>SkyDesk<span class="bsub">Works</span></b>','<b>Garrula</b>'),('<button data-g="wk">그룹웨어</button>','<button data-g="wk">결재 · 조직도</button>')]:
     assert t.count(o)>=1,o; t=t.replace(o,n,1)
   return t
+# 3.146.0 E5: 회사 밖 상대방 계약 서명 화면(/sign/) — 본 화면과 따로, 이 세 파일만(외부 글꼴 · 그림 없음, 줄 안 스크립트 없음 → 엄격한 CSP)
+os.makedirs('dist/sign',exist_ok=True)
+for f in ('index.html','sign.css','sign.js'):shutil.copy('src/sign/'+f,'dist/sign/'+f)
 os.makedirs('dist/garrula',exist_ok=True)
 open('dist/garrula/index.html','w',encoding='utf-8').write(gpage())
 for f in ('garrula.webmanifest','g-icon-192.png','g-icon-512.png'):

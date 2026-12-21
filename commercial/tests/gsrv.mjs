@@ -28,6 +28,9 @@ http.createServer(async (req, res) => {
   if (PWA[u.pathname]) { const [fn, ct] = PWA[u.pathname]; res.writeHead(200, { 'Content-Type': ct }); res.end(fs.readFileSync(path.join(ROOT, 'src', 'pwa', fn))); return; }
   const GA = { '/garrula/app.webmanifest': ['app.webmanifest', 'application/manifest+json'], '/garrula/icon-192.png': ['icon-192.png', 'image/png'], '/garrula/icon-512.png': ['icon-512.png', 'image/png'] };   // 3.87.0 Garrula 단독 앱
   if (GA[u.pathname]) { const [fn, ct] = GA[u.pathname]; res.writeHead(200, { 'Content-Type': ct }); res.end(fs.readFileSync(path.join(ROOT, 'dist', 'garrula', fn))); return; }
+  const SG = { '/sign/': ['index.html', 'text/html; charset=utf-8'], '/sign/sign.css': ['sign.css', 'text/css; charset=utf-8'], '/sign/sign.js': ['sign.js', 'text/javascript; charset=utf-8'] };   // 3.146.0 E5 외부 서명 화면(배포와 같은 CSP)
+  if (SG[u.pathname]) { const [fn, ct] = SG[u.pathname]; res.writeHead(200, { 'Content-Type': ct, 'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' }); res.end(fs.readFileSync(path.join(ROOT, 'dist', 'sign', fn))); return; }
+  if (u.pathname === '/sign') { res.writeHead(308, { Location: '/sign/' }); res.end(); return; }
   if (u.pathname === '/garrula') { res.writeHead(308, { Location: '/garrula/' }); res.end(); return; }
   if (/^\/assets\/(login_bg\.webp|data_[a-z]+\.js)$/.test(u.pathname)) { const fp = path.join(ROOT, 'dist', 'web', u.pathname); if (fs.existsSync(fp)) { res.writeHead(200, { 'Content-Type': fp.endsWith('.js') ? 'text/javascript' : 'image/webp' }); res.end(fs.readFileSync(fp)); return; } }
   const f = u.pathname === '/' ? path.join(ROOT, 'dist', 'index.html') : u.pathname === '/garrula/' ? path.join(ROOT, 'dist', 'garrula', 'index.html') : null;
