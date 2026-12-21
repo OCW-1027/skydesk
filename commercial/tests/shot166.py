@@ -98,6 +98,16 @@ async def main():
             # ⑥ 관리자가 권한 수정(매출 보기 켬 · 전체 화면) → 그 사람 화면에 바로 반영
             await A.click('#usTbl tr:has-text("김입력") [data-se]');await A.check('#usRev');await A.evaluate("document.querySelectorAll('#usPg [data-pg]').forEach(i=>{i.checked=true;})");await A.click('#usSave');await A.wait_for_timeout(1500)
             await C.evaluate("window.__g.sync()");await C.wait_for_timeout(1500);r=await C.evaluate("({rev:canRev(),dash:canPage('dash')})");chk(r=={'rev':True,'dash':True},'권한 수정 → 다음 동기화에 그 사람 화면에 반영(다시 로그인 불필요)',r)
+            # ⑥-2 3.130.0 사용자 검색 · 상세 · 개인 권한 바꾸기
+            await A.fill('#usQ','김입력');await A.wait_for_timeout(300);nr=await A.evaluate("document.querySelectorAll('#usTbl tr').length-1");chk(nr==1,'사용자 검색: 「김입력」 한 줄',nr)
+            await A.click('#usTbl [data-usview]');await A.wait_for_selector('#usvAcl',timeout=15000);dt=await A.inner_text('#mgDc');chk('시스템 권한' in dt and '사용 화면' in dt and '근태' in dt and '기본값' in dt,'이름을 누르면 상세(계정 · 사용 화면 · 시스템 권한 · 근거)',dt[:300])
+            await A.click('#usvAcl [data-usvl="com"][data-v="3"]');await A.click('#usvAcl [data-usvs="com"][data-v="all"]');await A.click('#usvAcl [data-usvgo="com"]');await A.wait_for_function("document.getElementById('usvMsg').textContent.includes('저장')",timeout=15000)
+            ef=await A.inner_text('#usvAcl tr:has-text("영업")');chk('편집' in ef and '전사' in ef and '개인 지정' in ef,'영업 개인 권한 「편집 · 전사」 저장 → 실제 권한 · 근거 갱신',ef)
+            await A.click('#usvAcl [data-usvl="pay"][data-v="2"]');await A.click('#usvAcl [data-usvs="pay"][data-v="all"]');await A.click('#usvAcl [data-usvgo="pay"]');await A.wait_for_function("document.getElementById('usvMsg').textContent.length>0&&(document.getElementById('usvMsg').textContent.includes('요청')||document.getElementById('usvMsg').textContent.includes('저장'))",timeout=15000)
+            pm=await A.inner_text('#usvMsg');chk('요청' in pm or '저장' in pm,'급여 권한 → 승인 요청(또는 메이커는 바로 저장)',pm)
+            await A.click('#usvAcl [data-usvl="com"][data-v="0"]');await A.click('#usvAcl [data-usvgo="com"]');q=await cfm(A);await A.wait_for_function("document.getElementById('usvMsg').textContent.includes('뺐')",timeout=15000)
+            ef=await A.inner_text('#usvAcl tr:has-text("영업")');chk('개인 지정' not in ef,'개인 권한 「없음」 → 빠짐',ef)
+            await A.click('[data-usvx]');await A.fill('#usQ','');await A.wait_for_timeout(300)
             # ⑦ 비밀번호 초기화 → 그 사람의 로그인이 끊기고 로그인 화면으로
             await A.click('#usTbl tr:has-text("김입력") [data-sp]');q=await cfm(A);await A.wait_for_selector('#usIss:not([hidden])',timeout=15000);tmp2=re.search(r'임시 비밀번호\s*(\S+)',await A.inner_text('#usIss')).group(1)
             await C.evaluate("window.__g.sync()");await C.wait_for_timeout(1500);v=await vis(C);chk('끊깁니다' in q and not v['hidden'] and v['view']=='login' and '다시 로그인' in v['msg'],'비밀번호 초기화 → 다른 기기 로그인 끊김 · 로그인 화면',[q[:80],v])

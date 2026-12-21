@@ -3330,3 +3330,11 @@ td.hdng{color:#b91c1c;font-weight:600}
 tr.hrochg td{font-weight:700}
 .hroiss{margin:0 0 8px 18px;font-size:13px;color:#b45309}
 @media (max-width:760px){.hrolay{grid-template-columns:1fr}.hrotree{max-height:260px}}
+/* 3.130.0 사용자 상세 · 권한 */
+.usq{display:block;width:100%;max-width:420px;margin:6px 0 8px}
+.usvnm{background:none;border:0;padding:0;color:#1d4ed8;font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.usv h4{margin:14px 0 6px;font-size:14px}
+.usvacc th{background:#f8fafc;width:90px;text-align:center;white-space:nowrap}.usvacc td{text-align:left}
+.usvacl td{vertical-align:top}.usvsrc span{display:block;font-size:12px;color:#475569;white-space:nowrap}
+.usved{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.usvaud{margin:0 0 8px 18px;font-size:12px}
