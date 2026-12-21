@@ -61,10 +61,10 @@ async function req(db, path, o = {}) {
     d.close();
   }
   ck(allOk && peak <= 50, `01 판 34 문장 0 ~ ${BC_N}개 적용 뒤 중단 → 재요청마다 판 34 · 자료 보존 · 최대 ${peak}회`, peak);
-  // 옛 서버(판 1)에서 시작해도 한 요청 안에 판 34(옛 이전은 한도 해제 — 판이 있는 DB의 일반 이전)
+  // 옛 서버(판 1)에서 시작해도 한 요청 안에 판 34(호출 제한 적용)
   const old = mem(); { const { GDB } = d1(old, { limit: Infinity }); await v1({ request: new Request('https://test.invalid/api/g/cfg'), env: { GDB } }); }
-  const c = await req(old, 'cfg', { limit: Infinity });
-  ck(c.j.ver === 34 && ver(old) === '34' && names(old, 'table').length === 12, '01 판 1 DB → 판 34(옛 이전 + 전용 경로)', [c.j.ver, ver(old)]);
+  const c = await req(old, 'cfg');
+  ck(c.st.calls <= 50 && c.j.ver === 34 && ver(old) === '34' && names(old, 'table').length === 12, '01 판 1 DB → 판 34(옛 이전 + 전용 경로)', [c.j.ver, ver(old)]);
 }
 
 /* 02 — 생성 · 확인 조회 실패, 잘못된 색인 · 표 정의: 판을 올리지 않고 1분 뒤 재시도, 정상 재시작 때 불필요한 삭제 0 */
@@ -168,7 +168,7 @@ const Bk = (k, rv, s, e, o = {}) => Object.assign({ tb: 'block', k, rv, kind: 'm
   ck(s60.len === 60000 && s61.len === 60001 && c.r.status === 200 && d.r.status === 413 && T.n('bc_rec', "WHERE k='B61'") === 0, '07 요청 60,000바이트 저장 · 60,001바이트 거절', [s60.len, s61.len, c.r.status, d.r.status]);
   // 변경 기록 한 행: 금액 칸(이전 값 유지)+ 새 본문으로 64,000 / 64,001바이트
   await T.save([Rc('LG', 0, { amt: 'a'.repeat(15000), amt_v: 1, key_v: 1 })]);
-  const logLen = (pad, rv) => new TextEncoder().encode(JSON.stringify({ kind: 'sales', k: 'LG', sk: '2027-01-03', rv, del: 0, ym: '2027-01', scope: 'com', body: pad, amt: 'a'.repeat(15000), amt_v: 1, key_v: 1, edit_id: '' })).length;
+  const logLen = (pad, rv) => new TextEncoder().encode(JSON.stringify({ kind: 'sales', k: 'LG', sk: '2027-01-03', rv, del: 0, ym: '2027-01', scope: 'com', body: JSON.stringify(pad), amt: 'a'.repeat(15000), amt_v: 1, key_v: 1, edit_id: '' })).length;
   const seqNow = () => +one(T.db, "SELECT v FROM bc_meta WHERE k='seq'"), lgRv = () => one(T.db, "SELECT rv FROM bc_rec WHERE k='LG'");
   const at = n => { const rv = seqNow() + 1; let p = 'y'.repeat(100); p = 'y'.repeat(100 + n - logLen(p, rv)); return p; };
   const p1 = at(64001), s2 = T.snap(), e = await T.save([Rc('LG', lgRv(), { body: p1 })]);
@@ -223,6 +223,25 @@ const Bk = (k, rv, s, e, o = {}) => Object.assign({ tb: 'block', k, rv, kind: 'm
   ck(g.r.status === 409 && T.snap() === s1, '12 한 요청 안 두 블록끼리 겹침 → 전체 거절', g.j);
   const h = await T.save([Bk('B7', 0, 150, 250, { tail: 'HL8002' })]); ck(ok(h), '12 다른 기재는 같은 시각이어도 저장', h.j);
 }
+{
+  const T = await bcEnv(), blocks = (s,v) => [Bk('a',v,s,s+1),Bk('b',v,s+1,s+2)];
+  await T.save(blocks(1,0));
+  ck((await T.save(blocks(2,1))).r.status === 200,'12 두 블록을 동시에 이동');
+  const p = await T.pull();
+  for (const q of ['gen=1&seq=1&ord=0','gen=1&seq=9&ord=0&acl='+encodeURIComponent(p.j.acl)])
+    ck((await T.pull(q)).j.resync, '14 커서 누락 또는 미래 순번');
+  T.db.exec('CREATE TEMP TRIGGER z BEFORE INSERT ON bc_inst BEGIN SELECT RAISE(IGNORE); END');
+  const pre = T.snap(), r = await T.save([I('u',0)]);
+  ck(!r.r.ok && pre === T.snap(),'06 쓰기 0행 원복');
+}
+for (const n of [2,3]) {
+  const T = await bcEnv(); let i=0;
+  const r = await T.save([I('i',0),Rc('r',0),...Array.from({length:8},(_,j)=>Bk('b'+j,0,j,j+1))],undefined,{fail:q=>{
+    if(q.includes('INSERT INTO bc_log') && i++<n) T.db.exec("UPDATE bc_meta SET v=v+1 WHERE k='seq'");
+    return false;
+  }});
+  ck(i===3 && r.st.calls<=50 && r.r.status===(n===2?200:503) && T.n('bc_log')===(n===2?10:0),'06 경합 '+n);
+}
 { /* 13 이어 받기 */
   const T = await bcEnv(); const ins = T.db.prepare(`INSERT INTO bc_log(gen,seq,ord,tb,k,rv,del,body,scope,scope0) VALUES(1,?,?,'rec',?,?,0,'{}',?, '')`);
   for (let i = 0; i < 201; i++) ins.run(1, i, JSON.stringify(['rec', 'sales', 'K' + i, '']), 1, 'com');   // 같은 순번 201행(한 거래가 여러 페이지로 갈리는 경우를 흉내)
@@ -269,7 +288,7 @@ const Bk = (k, rv, s, e, o = {}) => Object.assign({ tb: 'block', k, rv, kind: 'm
   T.grant('ops', 3); const no = await start(A.z, A.parts.length); T.grant('ops', 4);
   ck(no.r.status === 403, '08 운항 관리 4단계가 아니면 게시 시작 403', no.r.status);
   const s = await start(A.z, A.parts.length), id = s.j.id;
-  ck(s.r.status === 200 && !!id, '08 게시 시작', s.j);
+  ck(s.r.status === 200 && !!id && s.j.part === 44000, '08 게시 시작', s.j);
   const over = await put(id, 0, randomBytes(45001));
   ck(over.r.status === 413 || over.r.status === 400, '08 조각 상한 45,000바이트 초과 거절', over.r.status);
   const badh = await put(id, 0, A.parts[0], 'f'.repeat(64)); ck(badh.r.status === 400, '08 조각 해시 오류 거절', badh.r.status);

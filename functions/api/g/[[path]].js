@@ -217,6 +217,22 @@ async function freshSchema(db, base) {
   if (add.size) throw Error('missing CREATE');
   await db.batch(ddl.concat(repair, rest, names.has('apv_forms') ? APV26_SQL() : []).map(s => db.prepare(s)));
 }
+async function repair33(db) {
+  const have = new Map(), cols = [], jobs = [];
+  for (const sql of ALTER) {
+    if (/^CREATE UNIQUE INDEX IF NOT EXISTS cert_no /.test(sql)) continue;
+    const a = /^ALTER TABLE (\w+) ADD COLUMN (\w+)/i.exec(sql);
+    if (a) {
+      const tb = a[1];
+      if (!have.has(tb)) have.set(tb, new Set((await db.prepare('PRAGMA table_info('+tb+')').all()).results.map(r => r.name.toLowerCase())));
+      if (have.get(tb).has(a[2].toLowerCase())) continue;
+    }
+    (a ? cols : jobs).push(sql);
+  }
+  await db.batch(cols.concat(jobs, APV26_SQL()).map(q => db.prepare(q)));
+  const ix = ALTER.find(q => q.startsWith('CREATE UNIQUE INDEX IF NOT EXISTS cert_no '));
+  if (ix) try { await db.prepare(ix).run(); } catch (e) { if (!/UNIQUE constraint failed/i.test(String(e))) throw e; }
+}
 async function schema(db) {
   if (G.ok) return; if (G.wait && Date.now() < G.wait) return;   // W510-04: 필수 이전이 실패하면 1분 뒤 다시(요청마다 되풀이하지 않음)
   let v = null;
@@ -237,10 +253,7 @@ async function schema(db) {
           await db.prepare('ALTER TABLE apv_deleg ADD COLUMN ann INTEGER DEFAULT 0').run();
       }
     } catch (e) { G.wait = Date.now() + 60e3; return; }
-    if (v) {
-      for (const a of ALTER) { try { await db.prepare(a).run(); } catch (e) { } }   // 이미 있으면 건너뜀
-      for (const a of APV26_SQL()) { try { await db.prepare(a).run(); } catch (e) { } }
-    }
+    if (v) try { await repair33(db); } catch { G.wait = Date.now() + 60000; return; }
     /* W510-04: 판 26 필수 항목이 실제로 들어갔는지 확인한 뒤에만 판 번호를 기록(실패하면 다음 요청에서 다시) */
     let ok26 = true; try { await db.prepare(`SELECT area FROM depts LIMIT 1`).all(); await db.prepare(`SELECT pub0, o_s, o_e, o_uid, pym FROM wk_duties LIMIT 1`).all(); await db.prepare(`SELECT id, k, kind FROM cr_extra LIMIT 1`).all(); await db.prepare(`SELECT end_d FROM hr_emp LIMIT 1`).all(); } catch (e) { ok26 = false; }   // W524-07: 필수 표도 확인   // 판 28 칸도 확인
     if (ok26 && (!v || +v.v < 26)) { try { const fl = await db.prepare(`SELECT json_extract(spec, '$.self') AS sf, json_extract(spec, '$.recvDef') AS rd FROM apv_forms WHERE id='f_leave' AND json_valid(spec)`).first(); if (fl && (fl.sf == null || fl.rd == null)) ok26 = false;
@@ -263,7 +276,7 @@ async function schema(db) {
     let okF = true; if (okA && !(fx && fx.v === '1')) try { const fl = await db.prepare(`SELECT json_extract(spec, '$.self') AS sf, json_extract(spec, '$.recvDef') AS rd FROM apv_forms WHERE id='f_leave' AND json_valid(spec)`).first(); if (fl && (fl.sf == null || fl.rd == null)) okF = false; } catch (e) { }   /* W513-01: 부서 칸은 있고 휴가 양식 기본값만 빠진 판 26도 보완 */
     if (!okA || !okF || (fx && fx.v === '1')) {
       try { await db.prepare(`INSERT INTO meta(k, v) VALUES('fix26', '1') ON CONFLICT(k) DO UPDATE SET v='1'`).run(); } catch (e) { }
-      for (const a of ALTER) { try { await db.prepare(a).run(); } catch (e) { } } for (const a of APV26_SQL()) { try { await db.prepare(a).run(); } catch (e) { } }
+      try { await repair33(db); } catch { G.wait = Date.now() + 60000; return; }
       let ok = true; try { await db.prepare(`SELECT area FROM depts LIMIT 1`).all(); await db.prepare(`SELECT pub0, pym FROM wk_duties LIMIT 1`).all(); await db.prepare(`SELECT end_d FROM hr_emp LIMIT 1`).all(); const fl = await db.prepare(`SELECT json_extract(spec, '$.self') AS sf, json_extract(spec, '$.recvDef') AS rd FROM apv_forms WHERE id='f_leave' AND json_valid(spec)`).first(); if (fl && (fl.sf == null || fl.rd == null)) ok = false; } catch (e) { ok = false; }
       if (!ok) { G.wait = Date.now() + 60e3; return; }
       try { await db.prepare(`DELETE FROM meta WHERE k='fix26'`).run(); } catch (e) { } }
@@ -296,9 +309,10 @@ const BC_SQL = [
   `CREATE TABLE IF NOT EXISTS bc_snap(id TEXT PRIMARY KEY NOT NULL CHECK(id<>''), gen INTEGER NOT NULL, base_v INTEGER NOT NULL, fmt INTEGER NOT NULL, last_seq INTEGER NOT NULL, last_ord INTEGER NOT NULL, loc TEXT NOT NULL, parts TEXT NOT NULL, bytes INTEGER NOT NULL, hash TEXT NOT NULL, n INTEGER NOT NULL, key_v INTEGER NOT NULL DEFAULT 0, ok INTEGER NOT NULL DEFAULT 0 CHECK(ok IN (0,1)), t INTEGER NOT NULL)`
 ];
 /* 정의 비교: 주석 · IF NOT EXISTS · 따옴표 · 공백을 지우고 소문자로(sqlite_master.sql은 쓴 그대로 남음) */
-const bcNorm = q => String(q || '').replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/--[^\n]*/g, ' ').toLowerCase().replace(/\bif\s+not\s+exists\b/g, ' ').replace(/["`\[\]]/g, '').replace(/\s+/g, '');
+const bcNorm = q => (String(q || '').match(/'(?:''|[^'])*'|\/\*[\s\S]*?\*\/|--[^\n]*|\bif\s+not\s+exists\b|\w+|[^\s"`\[\]]/gi) || [])
+  .filter(t => !/^(\/\*|--|if\s)/i.test(t)).map(t => t.startsWith("'") ? t : t.toLowerCase()).join(' ');
 const BC_DEF = BC_SQL.map(q => { const m = /^CREATE (TABLE|INDEX) IF NOT EXISTS (\w+)(?: ON (\w+))?/.exec(q); return { type: m[1].toLowerCase(), name: m[2], tbl: m[3] || m[2], sql: q, n: bcNorm(q) }; });
-async function bcCheck(db) { const rows = (await db.prepare(`SELECT type, name, tbl_name, sql FROM sqlite_master WHERE type IN ('table','index') AND (name GLOB 'bc_*' OR tbl_name GLOB 'bc_*')`).all()).results || [], by = new Map(rows.map(r => [String(r.name).toLowerCase(), r]));
+async function bcCheck(db) { const rows = (await db.prepare(`SELECT type, name, tbl_name, sql FROM sqlite_master WHERE type IN ('table','index') AND (name GLOB 'bc_*' OR lower(name) GLOB 'bc_*' OR lower(tbl_name) GLOB 'bc_*')`).all()).results || [], by = new Map(rows.map(r => [String(r.name).toLowerCase(), r]));
   const bad = []; for (const d of BC_DEF) { const r = by.get(d.name); if (!r || r.type !== d.type || String(r.tbl_name).toLowerCase() !== d.tbl || bcNorm(r.sql) !== d.n) bad.push(d); } return bad; }
 async function bc34(db) {
   try { await db.batch(BC_SQL.map(q => db.prepare(q))); } catch (e) { return false; }
@@ -313,7 +327,7 @@ async function bc34(db) {
    저장(POST bc/save): 요청 ID(rid) 영수증 · 행마다 마지막으로 본 판(rv, 새 행은 0) · 한 요청 10행 · 본문 60,000바이트 · 변경 기록 한 행 64,000바이트. 조건이 하나라도 틀리면 cr_guard로 묶음 전체 원복.
    이어 받기(GET bc/pull): 첫 페이지에서 세대 · 끝 순번 · 권한 표시를 고정하고 (seq, ord)로 다음 페이지. 세대 · 권한 · 보존 하한이 바뀌면 409 resync ── */
 const BC_TB = { inst: 'ops', block: 'ops' }, BC_SCOPE = ['ops', 'com', 'rev'], BC_MAXR = 10, BC_MAXB = 60000, BC_MAXL = 64000, BC_REQ_MS = 7 * 864e5;
-const bcBytes = s => enc.encode(s).length, bcJ = v => typeof v === 'string' ? v : JSON.stringify(v === undefined ? {} : v);
+const bcBytes = s => enc.encode(s).length, bcJ = v => JSON.stringify(v === undefined ? {} : v);
 async function bcPerm(db, u) { const P = {}; for (const s of BC_SCOPE) { const G = await aclOf(db, u, s); P[s] = { r: aclCan(G, u, 2, null), w: aclCan(G, u, 3, null) }; } return P; }
 const bcAclMark = (P, acl_v) => `${acl_v}:` + BC_SCOPE.map(s => (P[s].r ? 'r' : '') + (P[s].w ? 'w' : '')).join('.');
 /* 요청 한 줄 검사 · 정규화 → { tb, key(배열), scope, f(쓸 값) } 또는 오류 문장 */
@@ -336,7 +350,7 @@ function bcRow(x, i) {
     return { tb, key: ['rec', kind, k, sk], scope: x.scope, rv, del, f: { ym, body, amt: has ? x.amt : null, amt_v: 'amt_v' in x ? x.amt_v : null, key_v: 'key_v' in x ? x.key_v : null, edit_id: str(x.edit_id, 64) } }; }
   return at + '알 수 없는 자료 종류입니다.';
 }
-const bcCanW = (P, r) => P[r.scope].w && (r.tb !== 'rec' || r.f.amt == null || r.f.amt === '' || P.rev.w);
+const bcCanW = (P, r) => P[r.scope].w && (r.tb !== 'rec' || P.rev.w || [r.f.amt,r.f.amt_v,r.f.key_v].every(v => v == null));
 /* 지금 행들(키 → 행) */
 async function bcCur(db, rows) {
   const C = new Map(), by = t => rows.filter(r => r.tb === t);
@@ -367,9 +381,14 @@ async function bcSave(R, M, P) {
   { const r0 = await receipt(); if (r0) return r0; }
   for (let tryN = 0; tryN < 3; tryN++) {
     const S = +(await db.prepare(`SELECT v FROM bc_meta WHERE k='seq'`).first() || {}).v || 0, C = await bcCur(db, rows), seq = S + 1, t = now(), st = [], logs = [], out = [], cmp = new Map();
-    const bcConf = CC => J({ ok: false, err: '그 사이에 다른 사람이 바꿨습니다. 최신 내용을 확인한 뒤 다시 저장해 주세요.', conflict: rows.map(r => [r, CC.get(JSON.stringify(r.key))]).filter(x => x[1]).map(([r, x]) => bcOut(r.tb, x, P)) }, 409);
-    if (rows.some(r => (C.get(JSON.stringify(r.key)) || { rv: 0 }).rv !== r.rv)) return bcConf(C);   // 판이 다르면 쓰기 전에 409(최신값은 권한 범위 안에서)
-    st.push(crGuard(db, `CAST((SELECT v FROM bc_meta WHERE k='seq') AS INTEGER) = ?`, S), db.prepare(`UPDATE bc_meta SET v=?, u=? WHERE k='seq'`).bind(String(seq), t));
+    const bcConf = CC => J({ ok: false, err: '그 사이에 다른 사람이 바꿨습니다. 최신 내용을 확인한 뒤 다시 저장해 주세요.', conflict: rows.map(r => [r, CC.get(JSON.stringify(r.key))]).filter(([r,x]) => x && (r.tb !== 'rec' || P[x.scope]?.r)).map(([r, x]) => bcOut(r.tb, x, P)) }, 409);
+    if (rows.some(r => (C.get(JSON.stringify(r.key)) || { rv: 0 }).rv !== r.rv)) return await receipt() || bcConf(C);   // 판이 다르면 쓰기 전에 409(최신값은 권한 범위 안에서)
+    for (const r of rows) if (r.tb === 'rec') {
+      const c = C.get(JSON.stringify(r.key));
+      if (c && (!P[c.scope]?.w || (r.del && c.amt && !P.rev.w))) return E('기존 행을 변경할 권한이 없습니다.', 403);
+    }
+    const checks = [], changed = () => crGuard(db,'changes()=1');
+    st.push(crGuard(db, `EXISTS(SELECT 1 FROM bc_meta WHERE k='gen' AND CAST(v AS INTEGER)=?) AND EXISTS(SELECT 1 FROM bc_meta WHERE k='seq' AND CAST(v AS INTEGER)=?)`, gen, S), db.prepare(`UPDATE bc_meta SET v=?, u=? WHERE k='seq'`).bind(String(seq), t), changed());
     rows.forEach((r, ord) => { const c = C.get(JSON.stringify(r.key)), f = r.f;
       if (r.tb === 'inst') { st.push(crGuard(db, `COALESCE((SELECT rv FROM bc_inst WHERE fid=?), 0) = ?`, r.key[1], r.rv),
           db.prepare(`INSERT INTO bc_inst(fid, rv, d0, d1, stn0, stn, t0, body, del, by_uid, srv_t, seq) VALUES(?1,?2,?3,?3,?4,?4,?5,?6,?7,?8,?9,?2) ON CONFLICT(fid) DO UPDATE SET rv=?2, d0=bc_inst.d1, d1=?3, stn0=bc_inst.stn, stn=?4, t0=?5, body=?6, del=?7, by_uid=?8, srv_t=?9, seq=?2`).bind(r.key[1], seq, f.d1, f.stn, f.t0, f.body, r.del, u.id, t));
@@ -379,25 +398,34 @@ async function bcSave(R, M, P) {
           if (d) { const ym = d.slice(0, 7), id = ym + '|' + s; cmp.set(id, [ym, s]); } }
       else if (r.tb === 'block') { st.push(crGuard(db, `COALESCE((SELECT rv FROM bc_block WHERE id=?), 0) = ?`, r.key[1], r.rv),
           db.prepare(`INSERT INTO bc_block(id, rv, kind, tail, s, e, body, del, by_uid, srv_t, seq) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?2) ON CONFLICT(id) DO UPDATE SET rv=?2, kind=?3, tail=?4, s=?5, e=?6, body=?7, del=?8, by_uid=?9, srv_t=?10, seq=?2`).bind(r.key[1], seq, f.kind, f.tail, f.s, f.e, f.body, r.del, u.id, t));
-        if (!r.del) st.push(crGuard(db, `NOT EXISTS (SELECT 1 FROM bc_block WHERE tail=? AND del=0 AND id<>? AND s<? AND e>?)`, f.tail, r.key[1], f.e, f.s));   // 같은 기재의 다른 블록과 실제로 겹치면 거절(끝 = 다음 시작은 겹침 아님)
+        if (!r.del) checks.push(crGuard(db, `NOT EXISTS (SELECT 1 FROM bc_block WHERE tail=? AND del=0 AND id<>? AND s<? AND e>?)`, f.tail, r.key[1], f.e, f.s));   // 같은 기재의 다른 블록과 실제로 겹치면 거절(끝 = 다음 시작은 겹침 아님)
         logs.push({ r, fin: { id: r.key[1], rv: seq, del: r.del, kind: f.kind, tail: f.tail, s: f.s, e: f.e, body: f.body }, scope0: '' }); out.push({ tb: 'block', k: r.key[1], rv: seq }); }
       else { const [, kind, k, sk] = r.key, amt = r.del ? '' : f.amt != null ? f.amt : c ? c.amt : '', amt_v = r.del ? 0 : f.amt_v != null ? f.amt_v : c ? c.amt_v : 0, key_v = f.key_v != null ? f.key_v : c ? c.key_v : 0;   // 보내지 않은 금액 칸은 그대로(삭제만 비움)
         st.push(crGuard(db, `COALESCE((SELECT rv FROM bc_rec WHERE kind=? AND k=? AND sk=?), 0) = ?`, kind, k, sk, r.rv),
           db.prepare(`INSERT INTO bc_rec(kind, k, sk, rv, ym, scope, body, amt, amt_v, key_v, edit_id, del, by_uid, srv_t, seq) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?4) ON CONFLICT(kind, k, sk) DO UPDATE SET rv=?4, ym=?5, scope=?6, body=?7, amt=?8, amt_v=?9, key_v=?10, edit_id=?11, del=?12, by_uid=?13, srv_t=?14, seq=?4`).bind(kind, k, sk, seq, f.ym, r.scope, f.body, amt, amt_v, key_v, f.edit_id, r.del, u.id, t));
-        logs.push({ r, fin: { kind, k, sk, rv: seq, del: r.del, ym: f.ym, scope: r.scope, body: f.body, amt, amt_v, key_v, edit_id: f.edit_id }, scope0: c && c.scope !== r.scope ? c.scope : '' }); out.push({ tb: 'rec', kind, k, sk, rv: seq }); } });
+        logs.push({ r, fin: { kind, k, sk, rv: seq, del: r.del, ym: f.ym, scope: r.scope, body: f.body, amt, amt_v, key_v, edit_id: f.edit_id }, scope0: c && c.scope !== r.scope ? c.scope : '' }); out.push({ tb: 'rec', kind, k, sk, rv: seq }); }
+      st.push(changed());
+    });
+    st.push(...checks);
     for (const [i, L] of logs.entries()) { const body = JSON.stringify(L.fin); if (bcBytes(body) > BC_MAXL) return E(`${i + 1}번째 줄의 변경 기록이 너무 큽니다(${BC_MAXL.toLocaleString()}바이트까지).`, 413);
-      st.push(db.prepare(`INSERT INTO bc_log(gen, seq, ord, tb, k, rv, del, body, scope, scope0) VALUES(?,?,?,?,?,?,?,?,?,?)`).bind(gen, seq, i, L.r.tb, JSON.stringify(L.r.key), seq, L.r.del, body, L.r.scope, L.scope0)); }
-    for (const [id, [ym, s]] of cmp) st.push(db.prepare(`INSERT INTO bc_cmp(id, ym, stn, need, need_h) VALUES(?1,?2,?3,?4,?5) ON CONFLICT(ym, stn) DO UPDATE SET need=?4, need_h=?5, st=CASE WHEN bc_cmp.st='hold' THEN 'hold' ELSE 'wait' END`).bind(id, ym, s, JSON.stringify({ gen, seq }), `${gen}:${seq}`));   // 편 기지 · 날짜가 걸친 달 · 기지(옮기기 전 · 뒤 모두)만 다시 비교
+      st.push(db.prepare(`INSERT INTO bc_log(gen, seq, ord, tb, k, rv, del, body, scope, scope0) VALUES(?,?,?,?,?,?,?,?,?,?)`).bind(gen, seq, i, L.r.tb, JSON.stringify(L.r.key), seq, L.r.del, body, L.r.scope, L.scope0), changed()); }
+    for (const [id, [ym, s]] of cmp) st.push(db.prepare(`INSERT INTO bc_cmp(id, ym, stn, need, need_h) VALUES(?1,?2,?3,?4,?5) ON CONFLICT(ym, stn) DO UPDATE SET need=?4, need_h=?5, st=CASE WHEN bc_cmp.st='hold' THEN 'hold' ELSE 'wait' END`).bind(id, ym, s, JSON.stringify({ gen, seq }), `${gen}:${seq}`), changed());   // 편 기지 · 날짜가 걸친 달 · 기지(옮기기 전 · 뒤 모두)만 다시 비교
     const res = { seq, rows: out };
     st.push(db.prepare(`INSERT INTO bc_req(gen, uid, rid, h, seq, res, exp) VALUES(?,?,?,?,?,?,?) ON CONFLICT(gen, uid, rid) DO UPDATE SET h=excluded.h, seq=excluded.seq, res=excluded.res, exp=excluded.exp WHERE bc_req.exp <= ?`).bind(gen, u.id, rid, h, seq, JSON.stringify(res), t + BC_REQ_MS, t),
-      crGuard(db, `(SELECT h FROM bc_req WHERE gen=? AND uid=? AND rid=?) = ?`, gen, u.id, rid, h),   // 만료 안 된 같은 번호가 그 사이에 생겼으면 원복 → 영수증으로 답
-      auditStmt(R, 'bc_save', `${rows.length}줄 · 순번 ${seq}`));
+      changed(), crGuard(db, `EXISTS(SELECT 1 FROM bc_req WHERE gen=? AND uid=? AND rid=? AND h=? AND seq=?)`, gen, u.id, rid, h, seq),
+      auditStmt(R, 'bc_save', `${rows.length}줄 · 순번 ${seq}`), changed());
     try { await db.batch(st); return J(Object.assign({ ok: true }, res)); }
     catch (e) { if (!crRace(e) && !/UNIQUE/i.test(String(e && e.message))) throw e;
       { const r0 = await receipt(); if (r0) return r0; }
       const C2 = await bcCur(db, rows); if (rows.some(r => (C2.get(JSON.stringify(r.key)) || { rv: 0 }).rv !== r.rv)) return bcConf(C2);
-      for (const r of rows) if (r.tb === 'block' && !r.del) { const o = await db.prepare(`SELECT id, s, e FROM bc_block WHERE tail=? AND del=0 AND id<>? AND s<? AND e>? LIMIT 1`).bind(r.f.tail, r.key[1], r.f.e, r.f.s).first();
-        if (o) return J({ ok: false, err: `${r.f.tail} 기재의 다른 블록(${o.id})과 시간이 겹칩니다.`, overlap: { k: r.key[1], with: o.id } }, 409); }
+      const blocks = rows.filter(r => r.tb === 'block');
+      if (blocks.length) {
+        const q = `WITH b(id,tail,s,e,del) AS (VALUES ${blocks.map(() => '(?,?,?,?,?)').join(',')})
+          SELECT b.id k,x.id other FROM b JOIN bc_block x ON x.tail=b.tail AND x.s<b.e AND x.e>b.s
+          WHERE b.del=0 AND x.del=0 AND x.id NOT IN (SELECT id FROM b) LIMIT 1`;
+        const o = await db.prepare(q).bind(...blocks.flatMap(r => [r.key[1],r.f.tail,r.f.s,r.f.e,r.del])).first();
+        if (o) return J({ok:false, err:'다른 블록과 시간이 겹칩니다.', overlap:{k:o.k,with:o.other}},409);
+      }
       if (rows.filter(r => r.tb === 'block' && !r.del).some((r, i, A) => A.some((x, j) => j !== i && x.f.tail === r.f.tail && x.f.s < r.f.e && x.f.e > r.f.s))) return E('같은 요청 안의 블록끼리 시간이 겹칩니다.', 409);
       /* 남은 원인은 다른 저장이 순번을 먼저 가져간 것 — 다시 */ }
   }
@@ -408,9 +436,13 @@ async function bcPull(R, M, P) {
   if (!BC_SCOPE.some(s => P[s].r)) return E('바차트 자료를 볼 권한이 없습니다.', 403);
   const resync = () => J({ ok: false, resync: true, gen, end: cur, acl: mark, err: '자료를 처음부터 다시 받아야 합니다.' }, 409);
   /* 커서 = (gen, seq, ord) — 기기가 마지막으로 반영한 행. 첫 페이지(end 없음)는 끝 순번을 지금 순번으로 고정해 돌려주고, 다음 페이지는 gen · end · acl을 그대로 보냄 */
-  const first = !q.has('end'), has = q.has('seq'), from = has ? Math.max(0, Math.trunc(+q.get('seq') || 0)) : 0, fromO = q.has('ord') ? Math.trunc(+q.get('ord')) : -1, end = first ? cur : Math.trunc(+q.get('end') || 0);
-  if (has && (+q.get('gen') !== gen || from < minc || (q.has('acl') && q.get('acl') !== mark))) return resync();   // 세대(복구) · 보존 하한 · 권한이 바뀌었으면 옛 커서로 이어 받지 않음
-  if (!first && (!q.has('acl') || end > cur || end < from)) return resync();
+  const resume = ['gen','seq','ord','acl','end'].some(k => q.has(k));
+  const num = k => /^\d+$/.test(q.get(k) || '') && Number.isSafeInteger(+q.get(k));
+  if (resume && (!num('gen') || +q.get('gen') !== gen || !num('seq') || q.get('acl') !== mark ||
+      !(num('ord') || (q.get('ord') === '-1' && +q.get('seq') === 0)) || (q.has('end') && !num('end')))) return resync();
+  const from = resume ? +q.get('seq') : 0, fromO = resume ? +q.get('ord') : -1, end = q.has('end') ? +q.get('end') : cur;
+  if (from < minc || end > cur || end < from) return resync();
+  if (from > minc && !await db.prepare('SELECT 1 FROM bc_log WHERE gen=? AND seq=? AND ord=?').bind(gen,from,fromO).first()) return resync();
   const lim = Math.min(500, Math.max(1, Math.trunc(+q.get('lim') || 200)));
   const L = (await db.prepare(`SELECT seq, ord, tb, k, rv, del, body, scope, scope0 FROM bc_log WHERE gen=? AND (seq>? OR (seq=? AND ord>?)) AND seq<=? ORDER BY seq, ord LIMIT ?`).bind(gen, from, from, fromO, end, lim).all()).results || [];
   const rows = []; for (const x of L) { const k = jp(x.k, []);
@@ -438,7 +470,7 @@ async function bcPub(R, M) {
     const id = 'bp' + hex(crypto.getRandomValues(new Uint8Array(12)));
     await db.batch([db.prepare(`DELETE FROM bc_base WHERE pub IN (SELECT id FROM bc_pub WHERE done=0 AND exp<?)`).bind(t), db.prepare(`DELETE FROM bc_pub WHERE done=0 AND exp<?`).bind(t),   // 만료된 미완성 게시 정리
       db.prepare(`INSERT INTO bc_pub(id, prev_v, n, bytes, hash, by_uid, t, exp, src_masterV, src_masterBy) VALUES(?,?,?,?,?,?,?,?,?,?)`).bind(id, prev, n, bytes, h, u.id, t, t + BC_PUB_MS, Number.isInteger(b.src_masterV) ? b.src_masterV : 0, str(b.src_masterBy, 40))]);
-    return J({ ok: true, id, exp: t + BC_PUB_MS, part: BC_PART });
+    return J({ ok: true, id, exp: t + BC_PUB_MS, part: 44000 });
   }
   const P = await pubOf(b.id); if (!P || P.by_uid !== u.id) return E('게시를 찾을 수 없습니다. 처음부터 다시 올려 주세요.', 404);
   if (P.done) return E('이미 완료된 게시입니다. 조각을 바꿀 수 없습니다.', 409);
@@ -450,18 +482,27 @@ async function bcPub(R, M) {
     if (!/^[0-9a-f]{64}$/.test(h) || (await shaU8(u8)) !== h) return E('조각 해시가 맞지 않습니다. 다시 올려 주세요.');
     const old = await db.prepare(`SELECT hash FROM bc_base WHERE pub=? AND i=?`).bind(P.id, i).first();
     if (old) return old.hash === h ? J({ ok: true, again: true, i }) : E('이미 올린 같은 번호 조각과 내용이 다릅니다.', 409);
-    try { await db.batch([crGuard(db, `(SELECT done FROM bc_pub WHERE id=?) = 0`, P.id), db.prepare(`INSERT INTO bc_base(pub, i, sz, hash, body) VALUES(?,?,?,?,?)`).bind(P.id, i, u8.length, h, b.body)]); }
+    try { await db.batch([crGuard(db, `EXISTS(SELECT 1 FROM bc_pub WHERE id=? AND done=0 AND exp>?)`, P.id, now()), db.prepare(`INSERT INTO bc_base(pub, i, sz, hash, body) VALUES(?,?,?,?,?)`).bind(P.id, i, u8.length, h, b.body)]); }
     catch (e) { if (crRace(e)) return E('이미 완료된 게시입니다. 조각을 바꿀 수 없습니다.', 409); if (/UNIQUE|PRIMARY/i.test(String(e && e.message))) { const o2 = await db.prepare(`SELECT hash FROM bc_base WHERE pub=? AND i=?`).bind(P.id, i).first(); return o2 && o2.hash === h ? J({ ok: true, again: true, i }) : E('이미 올린 같은 번호 조각과 내용이 다릅니다.', 409); } throw e; }
     return J({ ok: true, i });
   }
   if (op === 'done') {
-    const parts = (await db.prepare(`SELECT i, sz, hash, body FROM bc_base WHERE pub=? ORDER BY i`).bind(P.id).all()).results || [];
-    if (parts.length !== P.n || parts.some((x, k) => x.i !== k)) { const have = new Set(parts.map(x => x.i)), miss = []; for (let k = 0; k < P.n && miss.length < 20; k++) if (!have.has(k)) miss.push(k); return J({ ok: false, err: `빠진 조각이 있습니다(${P.n - parts.length}개).`, miss }, 409); }
-    const all = new Uint8Array(parts.reduce((a, x) => a + x.sz, 0)); let o = 0; for (const x of parts) { const u8 = b64u8(x.body); all.set(u8, o); o += u8.length; }
-    if (all.length !== P.bytes || (await shaU8(all)) !== P.hash) return E('전체 크기 또는 해시가 시작 때 알린 값과 다릅니다. 처음부터 다시 올려 주세요.', 409);
+    const all = new Uint8Array(P.bytes), miss = [];
+    let o = 0;
+    for (let a = 0; a < P.n; a += 20) {
+      const parts = (await db.prepare('SELECT i,sz,body FROM bc_base WHERE pub=? AND i>=? AND i<? ORDER BY i').bind(P.id,a,a+20).all()).results;
+      for (let k=a, j=0; k<Math.min(a+20,P.n); k++) {
+        if (parts[j]?.i !== k) { miss.push(k); continue; }
+        const x = parts[j++], b = b64u8(x.body);
+        if (!b || b.length !== x.sz || o+b.length > all.length) return E('조각 크기 오류',409);
+        all.set(b,o); o += b.length;
+      }
+    }
+    if (miss.length) return J({ok:false,err:'빠진 조각이 있습니다.',miss:miss.slice(0,20)},409);
+    if (o !== P.bytes || (await shaU8(all)) !== P.hash) return E('전체 크기 또는 해시 오류',409);
     const raw = await gunzipLen(all, BC_RAW); if (raw === -1) return E(`풀었을 때 크기가 한도(${BC_RAW / 1048576}MB)를 넘습니다.`, 413); if (raw < 0) return E('압축(gzip) 형식이 올바르지 않습니다.');
     const v = P.prev_v + 1;
-    try { await db.batch([crGuard(db, `CAST(COALESCE((SELECT v FROM bc_meta WHERE k='base_v'), '0') AS INTEGER) = ?`, P.prev_v), crGuard(db, `(SELECT done FROM bc_pub WHERE id=?) = 0`, P.id),
+    try { await db.batch([crGuard(db, `CAST(COALESCE((SELECT v FROM bc_meta WHERE k='base_v'), '0') AS INTEGER) = ?`, P.prev_v), crGuard(db, `EXISTS(SELECT 1 FROM bc_pub WHERE id=? AND done=0 AND exp>?)`, P.id, now()),
       db.prepare(`UPDATE bc_pub SET done=1, v=? WHERE id=?`).bind(v, P.id), db.prepare(`INSERT INTO bc_meta(k, v, u) VALUES('base_v', ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, u=excluded.u`).bind(String(v), t),
       auditStmt(R, 'bc_base', `팀 기준 판 ${v} · 조각 ${P.n} · ${P.bytes.toLocaleString()}바이트`)]); }
     catch (e) { if (crRace(e) || /UNIQUE/i.test(String(e && e.message))) return J({ ok: false, err: '그 사이에 다른 관리자가 팀 기준을 올렸습니다. 최신 기준을 받은 뒤 다시 올려 주세요.' }, 409); throw e; }
@@ -506,6 +547,7 @@ async function handle(req, env, ctx) {
   if (!db) return path[0] === 'cfg' ? J({ ok: true, on: false }) : E('서버가 연결되지 않았습니다.', 503);
   await schema(db);
   if (path[0] === 'px' && path.length === 1) return mkPx(req, db);   // 3.97.0 방문 집계(다른 사이트에서 오는 수집 — 로그인 · 위조 방지 머리글 없이, 합계만)
+  if (!G.ok && path[0] === 'bc') return NF();
   const R = { req, env, ctx, db, url, path, m, ip: '', ua: str(req.headers.get('User-Agent') || '', 160) };
   const salt = await db.prepare(`SELECT v FROM meta WHERE k='ipsalt'`).first();
   R.ip = await sha((salt ? salt.v : '') + (req.headers.get('CF-Connecting-IP') || req.headers.get('X-Forwarded-For') || ''));
