@@ -24,7 +24,32 @@ const KPIDEF={
   '탑승률(추정)':['항공포털 탑승객 ÷ 추정 공급석(여객 수가 있는 편만)','항공포털 · 추정 공급석','매일'],
   '자사 공급 점유':['자사 추정 공급석 ÷ 전체 추정 공급석','항공포털 실적 · 실시간 수집','매일'],
   '결항률':['결항 편 ÷ (운항 + 결항), 실시간 수집 기간만','실시간 수집','15분마다']};
-const kdTip=n=>{const d=KPIDEF[n];return d?`${n}: ${d[0]} · 출처 ${d[1]} · 갱신 ${d[2]}`:'';};
+/* 3.139.1 영어판 지표 정의 */
+const KPIDEF_EN={
+  '운항 편':['Flights','Scheduled flights in the selected period and filters (excluding cancellations)','Schedule','When the schedule changes'],
+  '공급석':['Seats','Sum of seats on the aircraft assigned to each flight','Aircraft · schedule','When the schedule or aircraft change'],
+  '예약':['Bookings','Sum of bookings at the latest snapshot per flight (adults + children, excluding infants)','Booking entry (internal)','On every entry'],
+  '예약률':['Load factor','Bookings ÷ seats × 100','Booking entry · aircraft','On every entry'],
+  '잔여석':['Seats left','Seats − bookings','Booking entry · aircraft','On every entry'],
+  '7일 예약 증감':['7-day booking change','Bookings at the latest snapshot − bookings 7 days earlier','Booking entry (internal)','On every entry'],
+  '목표 대비':['vs target','Load factor − target load factor (target pace by days to departure), pp','Booking entry · monthly target','On every entry'],
+  '전년 대비':['YoY','Change vs bookings at the same point for the same flight number and weekday last year (364 days earlier)','Booking entry (prior-year records)','On every entry'],
+  '평균운임':['Average fare','Average across flights with an average fare entered (KRW)','Booking entry (revenue)','On every entry'],
+  '매출(여객+부가)':['Revenue (passenger + ancillary)','Passenger revenue + ancillary revenue','Booking entry (revenue)','On every entry'],
+  '공급석당 매출':['Revenue per seat','(Passenger + ancillary revenue) ÷ seats (similar to RASK, without distance)','Booking entry · aircraft','On every entry'],
+  '블록·인센티브 · 노네임':['Blocks / incentives · names pending','Seats held as blocks and incentives · of which without passenger names','Block / incentive register','On registration or edit'],
+  '탑승률(실적 입력 편)':['Load factor (flights with results)','Boarded ÷ seats, flights with boarding results only','Booking entry (boarding)','On every entry'],
+  '입력률 · 7일 경과 편':['Entry rate · flights over 7 days','Flights with booking entries ÷ all flights · flights whose last entry is over 7 days old','Booking entry (internal)','On every entry'],
+  '출발 정시율':['Departure on-time rate','Flights departing less than 15 min late ÷ departed flights','Live operations (airport open data)','Every 15 minutes'],
+  '예상 최종 예약률':['Forecast final load factor','Current load factor + average later pickup of same-direction flights in the last 91 days (weekday and prior year weighted 6:4)','Booking entry','On every entry'],
+  '노쇼율':['No-show rate','(Bookings − (boarded − go-shows)) ÷ bookings','Booking entry (boarding · go-shows)','On every entry'],
+  '주간 운항(편)':['Weekly flights','Flights in period ÷ days × 7 (domestic counted once)','Air portal results · live collection','Daily'],
+  '주간 공급석(추정)':['Weekly seats (estimated)','Seats estimated per flight from typical aircraft seats or market data ÷ days × 7','Air portal results · live collection · market analysis','Daily'],
+  '주간 탑승객(실적)':['Weekly passengers (actual)','Air portal daily passengers (revenue + transfer, provisional) ÷ days × 7','Air portal daily statistics','Daily (to yesterday)'],
+  '탑승률(추정)':['Load factor (estimated)','Air portal passengers ÷ estimated seats (flights with passenger counts only)','Air portal · estimated seats','Daily'],
+  '자사 공급 점유':['Our capacity share','Our estimated seats ÷ total estimated seats','Air portal results · live collection','Daily'],
+  '결항률':['Cancellation rate','Cancelled ÷ (operated + cancelled), live collection period only','Live collection','Every 15 minutes']};
+const kdTip=n=>{const d=KPIDEF[n];if(!d)return '';const e=SDL.lang==='en'&&KPIDEF_EN[n];return e?`${e[0]}: ${e[1]} · Source ${e[2]} · Updated ${e[3]}`:`${n}: ${d[0]} · 출처 ${d[1]} · 갱신 ${d[2]}`;};
 const TRUST={c:null,at:0};
 function salesLast(){if(TRUST.c&&Date.now()-TRUST.at<60e3)return TRUST.c;let u=0,by='';
   for(const k in DB.sales){const h=DB.sales[k];if(!h)continue;for(const d in h){const r=h[d];if(r&&r.u>u){u=r.u;by=r.by||'';}}}

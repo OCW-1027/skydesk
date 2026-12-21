@@ -133,6 +133,11 @@ function srpBuild(st,k,d){const P=trPeriod(k,d),S=trAgg(st,P.a,P.b),S0=trAgg(st,
   R.dl.filter(x=>x.k==='ql').forEach(x=>R.chk.push(x.t));
   R.past=P.b<t0;R.lfLab=S.nF===S.nP&&S.nP?'탑승률':S.nF?'탑승률(일부 예약 기준)':'예약률';return R;}
 function srpLead(R){const S=R.S,S0=R.S0,P=R.P,C=R.C,cu=S.dsr.cur,a=[];if(!S.dep&&!S.arr&&!S.cnl)return S.plan?`이 기간에는 아직 운항한 편이 없습니다(예정 ${S.plan}편).`:'이 기간에 이 지점을 출발 · 도착하는 편이 없습니다.';
+  if(typeof SDL!=='undefined'&&SDL.lang==='en'){const pvE=(typeof i18nT==='function'&&i18nT(P.pv))||P.pv,lfE=(typeof i18nT==='function'&&i18nT(R.lfLab.replace(/\(.*/,'')))||'Load factor';   /* 3.139.1 영어판: 지점 보고 요약 문장 */
+    let s=`<b>${S.dep+S.arr} flights</b> operated (${S.cnl} cancelled)`;if(S.lf!=null){s+=`, ${lfE} <b>${trPct(S.lf)}%</b>`;if(S0.lf!=null){const df=S.lf-S0.lf;s+=Math.abs(df)<.05?`, unchanged from ${pvE}`:`, ${df>0?'up':'down'} <b>${Math.abs(df).toFixed(1)}p</b> from ${pvE}`;}}a.push(s+'.');
+    if(S.otpG!=null){let t=`Ground-caused on-time rate was <b>${trPct(S.otpG)}%</b>, ${S.otpG>=C.tg?'meeting':'below'} the ${C.tg}% target`;if(S.dsr.tot){const g=S0.dsr.tot?(S.dsr.tot/S0.dsr.tot-1)*100:null;t+=`, and airport sales were <b>${trMon(S.dsr.tot,cu)}${g!=null?' ('+trSgn(g,0)+'%)':''}</b>`;}a.push(t+'.');}
+    else if(S.dsr.tot)a.push(`Airport sales were <b>${trMon(S.dsr.tot,cu)}</b>.`);
+    if(R.chk.length)a.push(R.chk.slice(0,3).map(x=>(typeof i18nT==='function'&&i18nT(x))||x).join(' · ')+(R.chk.length>3?' and more':'')+' need attention.');return a.join(' ');}
   let s=`<b>${S.dep+S.arr}편</b> 운항(결항 ${S.cnl})`;if(S.lf!=null){s+=`, ${R.lfLab.replace(/\(.*/,'')} <b>${trPct(S.lf)}%</b>`;if(S0.lf!=null){const df=S.lf-S0.lf;s+=Math.abs(df)<.05?`로 ${P.pv}와 같습니다`:`로 ${P.pv}보다 <b>${Math.abs(df).toFixed(1)}p</b> ${df>0?'올랐습니다':'내렸습니다'}`;}else s+='입니다';}else s+='입니다';a.push(s+'.');
   if(S.otpG!=null){let t=`지상 원인 정시율은 <b>${trPct(S.otpG)}%</b>로 목표(${C.tg}%)${S.otpG>=C.tg?'를 지켰':'에 못 미쳤'}`;
     if(S.dsr.tot){const g=S0.dsr.tot?(S.dsr.tot/S0.dsr.tot-1)*100:null;t+=`고, 공항 판매는 <b>${trMon(S.dsr.tot,cu)}${g!=null?'('+trSgn(g,0)+'%)':''}</b>입니다`;}else t+='습니다';a.push(t+'.');}

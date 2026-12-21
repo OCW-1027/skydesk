@@ -212,9 +212,9 @@ function i18nT1(t,author){
 /* 3.139.0 영어판 전수: 공항 코드 + 한국어 도시 이름(「ICN 인천」) → 영어 도시(공항 자료의 도시 이름), 여러 줄 글은 줄마다 */
 let I18N_CITY=null;function i18nCity(c){if(!I18N_CITY){I18N_CITY={};try{for(const ln of GEO.apt.split('\n')){const a=ln.split('\t');if(a[0]&&a[3])I18N_CITY[a[0]]=a[3];}}catch(e){}}return I18N_CITY[c]||null;}
 const I18N_LINE=[[/^출발 (.+)$/,'Dep $1'],[/^도착 (.+)$/,'Arr $1'],[/^비행 (.+)$/,'Block $1'],[/^지상 (.+)$/,'Ground $1']];
-function i18nCode(t){const m=/^([A-Z]{3})(\s+|\s*\(|\s*·\s*)([가-힣][가-힣·()\s]*?)(\)?)((?:\s*\(UTC[^)]*\))?)$/.exec(t);if(!m)return null;const k=m[3].replace(/\s+/g,' ').trim();
-  let e=Object.hasOwn(I18N_EN,k)?I18N_EN[k]:null;if(e==null){const st=typeof DB!=='undefined'&&DB&&DB.stn&&DB.stn[m[1]];if((st&&st.n===k)||(typeof APT!=='undefined'&&APT[m[1]]&&APT[m[1]][0]===k)||/^[가-힣]+(\([가-힣]+\))?$/.test(k))e=i18nCity(m[1]);}
-  return e?m[1]+m[2]+e+m[4]+m[5]:null;}
+function i18nCode(t){const m=/^([A-Z]{3})(\s+)(.+?)((?:\s*\(UTC[^)]*\))?)$/.exec(t);if(!m||!/[가-힣]/.test(m[3]))return null;const k=m[3].trim();
+  let e=Object.hasOwn(I18N_EN,k)?I18N_EN[k]:null;if(e==null&&/^[가-힣·\s]+(\([가-힣A-Z\s·]+\))?$/.test(k))e=(typeof I18N_CC!=='undefined'&&I18N_CC[m[1]])||i18nCity(m[1]);
+  return e?m[1]+m[2]+e+m[4]:null;}
 function i18nT(s,author=false){if(!s)return null;const t=s.trim();if(!t||!/[가-힣]/.test(t))return null;
   if(t.includes('\n')){const L=t.split('\n').map(x=>{const y=x.trim();if(!/[가-힣]/.test(y))return x;for(const [re,to] of I18N_LINE)if(re.test(y)){const z=y.replace(re,to);return /[가-힣]/.test(z)?(i18nT(z)||z):z;}return i18nT(y,author)||x;});const v=L.join('\n');return v===t?null:s.replace(t,()=>v);}
   let v=i18nT1(t,author);if(v==null)v=i18nCode(t);
@@ -257,7 +257,8 @@ function i18nLangSet(l){try{localStorage.setItem('sdLang',l==='en'?'en':'ko');}c
   document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.dt&&t.type==='text'){t.type=t.dataset.dt;try{t.showPicker&&t.showPicker();}catch(_){}}});
   document.addEventListener('focusout',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.dt&&!t.value&&t.type!=='text')t.type='text';});
   const EG={home:['Home','Home'],msg:['Garrula','Garrula'],wk:['Groupware','Office'],hr:['HR','HR'],sal:['Sales','Sales'],pln:['Planning','Plan'],ops:['Operations','Ops'],tra:['Ground Ops','Ground'],mgt:['Management','Mgmt'],ref:['Master Data','Master']};   /* 좁은 화면은 짧은 이름(CSS) */
-  document.querySelectorAll('#grps button[data-g]').forEach(x=>{const e=EG[x.dataset.g];if(e){x.innerHTML=`<span class="gl">${e[0]}</span><span class="gs">${e[1]}</span>`;x.title=e[0];}});i18nNode(document.body);
+  document.querySelectorAll('#grps button[data-g]').forEach(x=>{const e=EG[x.dataset.g];if(e){x.innerHTML=`<span class="gl">${e[0]}</span><span class="gs">${e[1]}</span>`;x.title=e[0];}});document.querySelectorAll('[data-en]').forEach(e=>{e.innerHTML=e.dataset.en;e.removeAttribute('data-en');});   /* 3.139.1 안내 문단 전체(중간에 굵은 글씨가 섞인 문장) */
+  i18nNode(document.body);
   const q=new Set();let on=0;const flush=()=>{on=0;const L=[...q];q.clear();L.forEach(n=>{if(n.isConnected)i18nNode(n);});};
   new MutationObserver(M=>{for(const m of M){if(m.type==='characterData'){if(/[가-힣]/.test(m.target.data))q.add(m.target);}else if(m.type==='attributes')q.add(m.target);else m.addedNodes.forEach(n=>q.add(n));}if(!on){on=1;queueMicrotask(flush);}}).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['placeholder','title','aria-label']});})();
 try{window.__i18n={I18N_EN,i18nT};}catch(e){}
