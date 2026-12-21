@@ -57,7 +57,7 @@ for (let i = 0; i < 9; i++) await call(E1, 'POST', 'hr/okr', { per: '2027-H1', o
 ck((await call(E1, 'POST', 'hr/okr', { per: '2027-H1', obj: '열한 번째' }))[0] === 400, '한 기간 목표 10개까지');
 let [s4, tm] = await call(Tm, 'GET', 'hr/okr/team?per=2027-H1'), e1r = (tm.rows || []).find(x => x.uid === E1.id); ck(s4 === 200 && e1r && e1r.n === 10 && !(tm.rows || []).some(x => x.uid === C1.id), '팀 요약: 부서장은 자기 부서만 · 목표 수', [s4, e1r]);
 ck((await call(E1, 'GET', 'hr/okr/team?per=2027-H1'))[0] === 404, '일반 직원은 팀 요약 404');
-ck((await call(E2, 'POST', `hr/okr/${o1.id}/del`, {}))[0] === 404 && (await call(E1, 'POST', `hr/okr/${o1.id}/del`, {}))[0] === 200, '지우기: 남은 404 · 본인은 됨');
+ck((await call(E2, 'POST', `hr/okr/${o1.id}/del`, {u0:o3.u}))[0] === 404 && (await call(E1, 'POST', `hr/okr/${o1.id}/del`, {u0:o3.u}))[0] === 200, '지우기: 남은 404 · 본인은 됨');
 /* 1:1 */
 let [s5, n1] = await call(Tm, 'POST', 'hr/one', { emp: E1.id, d: '2027-01-15', agenda: '상반기 목표', pnote: '팀장만 보는 메모', acts: [{ t: '여행사 방문 계획', who: 'emp' }] });
 ck(s5 === 200, '부서장이 팀원과 1:1 잡기', [s5, n1]);
@@ -70,6 +70,8 @@ ck(s6 === 200 && sq.prepare(`SELECT pnote FROM hr_one WHERE id=?`).get(n1.id).pn
 ck((await call(Tm, 'POST', 'hr/one', { id: n1.id, d: '2027-01-15', note: '옛 화면', u0: n1.u }))[0] === 409, '상대방이 고친 뒤 옛 화면 저장 → 409');
 ck((await call(E2, 'POST', 'hr/one', { mgr: Tm.id, d: '2027-02-01', agenda: '고민 상담' }))[0] === 200 && (await call(E2, 'POST', 'hr/one', { mgr: HR1.id, d: '2027-02-01' }))[0] === 403, '직원이 부서장에게 1:1 요청 가능 · 부서장이 아닌 사람은 403');
 let [, tm2] = await call(Tm, 'GET', 'hr/okr/team?per=2027-H1'), e1b = tm2.rows.find(x => x.uid === E1.id); ck(e1b.last === '2027-01-15', '팀 요약에 마지막 1:1 날짜', e1b);
-const [, ex] = await call(MK, 'GET', 'admin/export?t=hr_one'); ck(JSON.stringify(ex).includes('합의') && !JSON.stringify(ex).includes('팀장만 보는 메모'), '회사 내보내기에 면담자 메모는 빠짐', JSON.stringify(ex).slice(0, 200));
+for (const t of ['hr_one','hr_okr']) ck((await call(MK,'GET','admin/export?t='+t))[0]===400,'회사 내보내기 제외 '+t);
+ck((await call(E1,'POST','hr/one',{id:n1.id,d:'2027-01-15'}))[0]===409,'면담 편집판 누락 거절');
+ck((await call(E2,'GET','hr/one'))[1].rows[0].by_uid===E2.id,'작성자 식별');
 ck(sq.prepare(`SELECT COUNT(*) n FROM audit WHERE act IN ('okr_new','one_new','okr_del')`).get().n >= 13, '감사 기록');
 console.log(`\n== gapi_one: ${BAD.length ? 'FAIL ' + BAD.length : '모두 통과 ' + OKN}`, BAD); try { fs.unlinkSync(tmp); } catch (e) { } if (BAD.length) process.exit(1);

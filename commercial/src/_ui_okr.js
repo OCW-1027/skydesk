@@ -30,7 +30,7 @@ function oneEdOpen(r){OKR.one1=r;const me=(GS.me||{}).id,mgr=r.mgr===me||(!r.id&
 function oneRead(){const r=OKR.one1,acts=[];document.querySelectorAll('#o1Acts .o1a').forEach((el,i)=>{const t=(el.querySelector('[data-f="t"]')||{}).value||'';if(!t.trim())return;const w=el.querySelector('[data-o1w][aria-pressed="true"]');acts.push({t:t.trim(),who:w?w.dataset.v:'emp',done:(el.querySelector('[data-f="done"]')||{}).checked?1:0});});
   const o={d:($('o1D')||{}).value||'',agenda:($('o1A')||{}).value||'',note:($('o1N')||{}).value||'',acts,st:r.st||'plan'};if($('o1P'))o.pnote=$('o1P').value;if(r.id){o.id=r.id;o.u0=r.u;}else if(r.emp)o.emp=r.emp;else o.mgr=r.mgr;return o;}
 /* 내 정보 칸 */
-async function okrMyLoad(){const el=$('okrMy');if(!el||!GS.on)return;if(!OKR.per)OKR.per=okrPers()[0][0];const [a,b]=await Promise.all([gApi('GET','hr/okr?per='+gE(OKR.per)),gApi('GET','hr/one')]);if(!$('okrMy'))return;
+async function okrMyLoad(){const el=$('okrMy');if(!el||!GS.on)return;if(!OKR.per)OKR.per=okrPers()[0][0];const ticket=OKR.loading={};const [a,b]=await Promise.all([gApi('GET','hr/okr?per='+gE(OKR.per)),gApi('GET','hr/one')]);if(el!==$('okrMy')||OKR.loading!==ticket)return;
   if(!a.ok){el.innerHTML=`<h4>목표 · 1:1 면담</h4><p class="msg">${esc(a.err||'불러오지 못했습니다.')}</p>`;return;}OKR.me=a.ok?a:{rows:[],can:1,uid:(GS.me||{}).id};OKR.oneL=b.ok?b.rows:[];OKR.today=b.today||'';okrMyDraw();}
 function okrMyDraw(){const el=$('okrMy');if(!el||!OKR.me)return;const L=OKR.me.rows||[],avg=L.filter(x=>x.st!=='drop'),ap=avg.length?Math.round(avg.reduce((s,x)=>s+x.prog,0)/avg.length):null,O=OKR.oneL||[],td=OKR.today,up=O.filter(r=>r.st==='plan'&&r.d>=td).sort((a,b)=>a.d.localeCompare(b.d)),past=O.filter(r=>!(r.st==='plan'&&r.d>=td)),me=(GS.me||{}).id,hd=okrHead();
   const li=r=>`<button class="hmrow" data-one="open" data-id="${esc(r.id)}"><span class="hmrm"><b>${esc(r.mgr===me?r.empNm:r.mgrNm)}</b><small>${esc(r.d)} · ${r.mgr===me?'내가 면담자':'내가 대상자'}${r.agenda?' · '+esc(r.agenda.slice(0,40)):''}</small></span><span class="hmrr"><span class="gwpill ${r.st==='done'?'cw-ok':r.st==='cancel'?'cw-cancel':'cw-un'} nw">${ONE_ST[r.st]}</span>${(r.acts||[]).length?`<small>할 일 ${(r.acts||[]).filter(a=>a.done).length}/${r.acts.length}</small>`:''}</span></button>`;
@@ -40,7 +40,7 @@ function okrMyDraw(){const el=$('okrMy');if(!el||!OKR.me)return;const L=OKR.me.r
    <h4>1:1 면담 <small class="msg">두 사람만 보는 기록</small></h4><div class="sfr">${hd?`<button class="btn sm" data-one="req">${esc(okrNm(hd)||'부서장')}님께 1:1 요청</button>`:'<span class="msg">부서장이 지정되지 않아 1:1을 요청할 수 없습니다.</span>'}</div>
    ${up.length?`<h5>예정</h5><div class="hsexp">${up.map(li).join('')}</div>`:''}${past.length?`<h5>지난 면담</h5><div class="hsexp">${past.slice(0,30).map(li).join('')}</div>`:''}${!O.length?'<p class="msg">아직 1:1 면담 기록이 없습니다.</p>':''}`;}
 /* 인사 관리 — 팀 목표 · 1:1 */
-async function okrTeam(){const box=$('hmCard');if(!box)return;HM.sel='';HM.stOn=0;HM.card=null;if(!OKR.tper)OKR.tper=okrPers()[0][0];box.innerHTML=`<div class="gwempty">${tx('gw.load')}</div>`;const r=await gApi('GET','hr/okr/team?per='+gE(OKR.tper));if(!r.ok){box.innerHTML=`<div class="gwempty"><p>${esc(r.err||'조회 가능한 팀원이 없습니다(부서장 · 인사 조회 권한 필요).')}</p></div>`;return;}OKR.team=r;okrTeamDraw();}
+async function okrTeam(){const box=$('hmCard');if(!box)return;HM.sel='';HM.stOn=0;HM.card=null;if(!OKR.tper)OKR.tper=okrPers()[0][0];box.innerHTML=`<div class="gwempty">${tx('gw.load')}</div>`;const loading=box.firstChild;const r=await gApi('GET','hr/okr/team?per='+gE(OKR.tper));if(box.firstChild!==loading)return;if(!r.ok){box.innerHTML=`<div class="gwempty"><p>${esc(r.err||'조회 가능한 팀원이 없습니다(부서장 · 인사 조회 권한 필요).')}</p></div>`;return;}OKR.team=r;okrTeamDraw();}
 function okrTeamDraw(){const box=$('hmCard'),T=OKR.team;if(!box||!T)return;const R=T.rows.filter(x=>orgIn(HM.org,x)),w=R.filter(x=>x.n),ap=w.length?Math.round(w.reduce((s,x)=>s+(x.prog||0),0)/w.length):null,no=R.filter(x=>!x.n).length,nol=R.filter(x=>!x.last).length;
   box.innerHTML=`<section class="mysec" id="okrTeam"><h4>팀 목표 · 1:1 <small class="msg">선택한 본부 · 부서의 조회 권한 범위</small></h4>
    <div class="sfr"><span class="wkchips">${okrPers().map(([k,t])=>`<button type="button" class="wkpick sm" data-okt="${k}" aria-pressed="${OKR.tper===k}">${t}</button>`).join('')}</span></div>
@@ -50,6 +50,7 @@ function okrTeamDraw(){const box=$('hmCard'),T=OKR.team;if(!box||!T)return;const
 async function okrView(uid){const r=await gApi('GET',`hr/okr?uid=${gE(uid)}&per=${gE(OKR.tper)}`);if(!r.ok)return noticeMsg(r.err||'볼 수 없습니다.',1);OKR.view=r;
   msgDlg(`${r.nm} — 목표(${(okrPers().find(x=>x[0]===OKR.tper)||[])[1]||OKR.tper})`,`<div class="okl">${okrCards(r.rows,!!r.can,uid)}</div><div class="mgdf">${r.can?`<button class="btn" data-okr="newfor" data-uid="${esc(uid)}">목표 추가</button>`:''}<button class="btn" data-okr="x">닫기</button></div>`);}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-okr],[data-okper],[data-okt],[data-okst],[data-one],[data-o1st],[data-o1w]');if(!b)return;const d=b.dataset;
+  if(GS.me?.role==='V'&&(['new','newfor','ed','save','del'].includes(d.okr)||['req','with','save','del'].includes(d.one)))return noticeMsg('조회 전용입니다.');
   if(d.okper){OKR.per=d.okper;return okrMyLoad();}
   if(d.okt){OKR.tper=d.okt;return okrTeam();}
   if(d.okst){if(OKR.ed){const E=okrEdRead();Object.assign(OKR.ed,E,{st:d.okst,id:OKR.ed.id,u:OKR.ed.u});document.querySelectorAll('[data-okst]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));}return;}
@@ -62,14 +63,14 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-okr]
   if(d.okr==='ed'){const src=(OKR.view&&OKR.view.uid===d.uid?OKR.view.rows:null)||((OKR.me||{}).rows||[]),o=src.find(x=>x.id===d.id);if(!o)return;return okrEdOpen(Object.assign({},o,{krs:o.krs.map(k=>Object.assign({},k)),mine:!(OKR.view&&OKR.view.uid===d.uid&&d.uid!==(GS.me||{}).id)}));}
   if(d.okr==='x'||d.one==='x'){OKR.ed=null;OKR.one1=null;return msgDlgX();}
   if(d.okr==='save'||d.okr==='del'){const E=OKR.ed;if(!E)return;const m=$('okMsg');let r;
-    if(d.okr==='del'){if(!await ask('이 목표를 지울까요?'))return;r=await gApi('POST',`hr/okr/${gE(E.id)}/del`,{});}
+    if(d.okr==='del'){if(!await ask('이 목표를 지울까요?'))return;r=await gApi('POST',`hr/okr/${gE(E.id)}/del`,{u0:E.u});}
     else{const o=okrEdRead();if(!o.obj.trim()){if(m)m.textContent='목표를 입력해 주세요.';return;}if(o.krs.some(k=>!(k.tgt>0)||!(k.cur>=0))){if(m)m.textContent='핵심 결과의 목표는 0보다 큰 숫자, 현재는 0 이상의 숫자로 입력해 주세요.';return;}b.disabled=true;r=await gApi('POST','hr/okr',o);b.disabled=false;}
     if(!r.ok){if(m)m.textContent=r.err||'저장하지 못했습니다.';return;}const mine=E.mine;OKR.ed=null;msgDlgX();if(mine)okrMyLoad();else{if(OKR.view)await okrView(E.uid);if($('okrTeam'))okrTeam();}return;}
   if(d.one==='req'){const h=okrHead();if(!h)return;return oneEdOpen({mgr:h,st:'plan',acts:[]});}
   if(d.one==='with')return oneEdOpen({emp:d.uid,st:'plan',acts:[]});
   if(d.one==='open'){const r=(OKR.oneL||[]).find(x=>x.id===d.id);if(r)oneEdOpen(Object.assign({},r,{acts:(r.acts||[]).map(a=>Object.assign({},a))}));return;}
   if(d.one==='save'||d.one==='del'){const r0=OKR.one1;if(!r0)return;const m=$('o1Msg');let r;
-    if(d.one==='del'){if(!await ask('이 1:1 면담 기록을 지울까요? 상대방에게서도 사라집니다.'))return;r=await gApi('POST',`hr/one/${gE(r0.id)}/del`,{});}
+    if(d.one==='del'){if(!await ask('이 1:1 면담 기록을 지울까요? 상대방에게서도 사라집니다.'))return;r=await gApi('POST',`hr/one/${gE(r0.id)}/del`,{u0:r0.u});}
     else{const o=oneRead();if(!/^\d{4}-\d{2}-\d{2}$/.test(o.d)){if(m)m.textContent='날짜를 골라 주세요.';return;}b.disabled=true;r=await gApi('POST','hr/one',o);b.disabled=false;}
     if(!r.ok){if(m)m.textContent=r.err||'저장하지 못했습니다.';return;}OKR.one1=null;msgDlgX();if($('okrMy'))okrMyLoad();if($('okrTeam'))okrTeam();noticeMsg(d.one==='del'?'1:1 면담 기록을 지웠습니다.':'1:1 면담을 저장했습니다.');}
 });
