@@ -14,24 +14,54 @@ async function adsLoad(){if(ADS.busy)return;const m=$('lvPosMsg');
   try{const r=await gApi('GET',`adsb?q=${encodeURIComponent([...new Set(reg)].join(','))}&c=${encodeURIComponent([...new Set(cs)].join(','))}`);
     if(!r.ok){ADS.err=r.err||'위치를 받지 못했습니다.';}else{const M={};(r.ac||[]).forEach(a=>{M[a.k+':'+a.q]=a;});ADS.rows=Q.map(x=>Object.assign({},x,{a:x.k?M[x.k+':'+x.q]||{none:1}:{none:1,nokey:1}}));ADS.err='';ADS.at=Date.now();}}
   catch(e){ADS.err='위치를 받지 못했습니다.';}finally{ADS.busy=0;}adsDraw();}
-function adsDraw(){const tb=$('lvPosTbl'),mp=$('lvPosMap'),m=$('lvPosMsg');if(!tb)return;
+/* 3.143.1 세계 지도: 노선망의 육지 자료(GEO.land)로 평면 세계 지도(태평양 가운데)를 그리고, 받은 위치는 꽉 찬 비행기, 받지 못한 편은 스케줄로 계산한 예상 위치(빈 비행기)로 표시 */
+const D2Ra=Math.PI/180;
+function adsGc(f,t,x){const [a1,o1]=f.map(v=>v*D2Ra),[a2,o2]=t.map(v=>v*D2Ra),d=2*Math.asin(Math.sqrt(Math.sin((a2-a1)/2)**2+Math.cos(a1)*Math.cos(a2)*Math.sin((o2-o1)/2)**2));
+  if(!d)return [f[0],f[1]];const A=Math.sin((1-x)*d)/Math.sin(d),B=Math.sin(x*d)/Math.sin(d),X=A*Math.cos(a1)*Math.cos(o1)+B*Math.cos(a2)*Math.cos(o2),Y=A*Math.cos(a1)*Math.sin(o1)+B*Math.cos(a2)*Math.sin(o2),Z=A*Math.sin(a1)+B*Math.sin(a2);
+  return [Math.atan2(Z,Math.hypot(X,Y))/D2Ra,Math.atan2(Y,X)/D2Ra];}
+function adsEst(l){const f=aptLL(l.from),t=aptLL(l.to);if(!f||!t)return null;const now=Date.now()/60000,x=Math.min(1,Math.max(0,(now-l.dep)/Math.max(1,l.arr-l.dep))),p=adsGc(f,t,x),q=adsGc(f,t,Math.min(1,x+.01));
+  const trk=Math.round((Math.atan2(Math.sin((q[1]-p[1])*D2Ra)*Math.cos(q[0]*D2Ra),Math.cos(p[0]*D2Ra)*Math.sin(q[0]*D2Ra)-Math.sin(p[0]*D2Ra)*Math.cos(q[0]*D2Ra)*Math.cos((q[1]-p[1])*D2Ra))/D2Ra+360)%360);
+  return {est:1,lat:p[0],lon:p[1],trk};}
+function adsList(){if(ADS.rows&&ADS.rows.length)return ADS.rows.map(r=>Object.assign({},r,{p:r.a.none?adsEst(r.l):r.a}));return adsAir().map(l=>({l,a:{none:1,sch:1},p:adsEst(l)}));}
+function adsDraw(){const tb=$('lvPosTbl'),mp=$('lvPosMap'),m=$('lvPosMsg');if(!tb||!mp)return;
   if(ADS.err){if(m)m.textContent=ADS.err;}else if(m)m.textContent=ADS.rows?`${ADS.rows.filter(x=>!x.a.none).length} / ${ADS.rows.length}대 수신 · ${new Date(ADS.at).toTimeString().slice(0,5)} 기준`:'';
-  if(!ADS.rows){tb.innerHTML='';mp.innerHTML='';return;}
-  if(!ADS.rows.length){tb.innerHTML='<tr><td class="c">지금 스케줄상 비행 중인 편이 없습니다.</td></tr>';mp.innerHTML='';return;}
+  const S=adsList();
+  if(!S.length){tb.innerHTML='<tr><td class="c">지금 스케줄상 비행 중인 편이 없습니다.</td></tr>';mp.innerHTML=adsMap([]);return;}
   const hm2=(mi,ap)=>hm(mi,sOff(ap,mi)).replace(/^(\d\d)(\d\d)$/,'$1:$2');
-  tb.innerHTML='<tr><th>편명</th><th>등록부호</th><th>구간</th><th>계획(현지)</th><th>상태</th><th>고도(ft)</th><th>속도(kt)</th><th>방향</th><th>위치</th><th>마지막 수신</th></tr>'+ADS.rows.map(({l,k,q,a})=>{const ok=!a.none;
+  tb.innerHTML='<tr><th>편명</th><th>등록부호</th><th>구간</th><th>계획(현지)</th><th>상태</th><th>고도(ft)</th><th>속도(kt)</th><th>방향</th><th>위치</th><th>마지막 수신</th></tr>'+S.map(({l,a,p})=>{const ok=!a.none;
     return `<tr><td class="c mono"><b>${esc(l.fn)}</b></td><td class="c mono">${esc(l.tail||'–')}${ok&&a.r&&l.tail&&a.r!==l.tail?` <small class="ngc" title="수신한 등록부호">${esc(a.r)}</small>`:''}</td><td class="c mono">${esc(l.from)}–${esc(l.to)}</td><td class="c mono nw">${hm2(l.dep,l.from)} → ${hm2(l.arr,l.to)}</td>
-      <td class="c">${ok?(a.gnd?'<span class="msg">지상</span>':'<span class="okc">수신 중</span>'):a.nokey?'<span class="msg">찾을 값 없음</span>':'<span class="msg">수신 없음</span>'}</td><td class="c mono">${ok&&!a.gnd?a.alt.toLocaleString():'–'}</td><td class="c mono">${ok?a.gs:'–'}</td><td class="c mono">${ok?a.trk+'°':'–'}</td><td class="c mono nw">${ok?a.lat.toFixed(2)+', '+a.lon.toFixed(2):'–'}</td><td class="c mono">${ok?a.seen+'초 전':'–'}</td></tr>`;}).join('');
-  mp.innerHTML=adsMap();}
-/* 간단한 위치 그림(경위도 평면): 구간은 출발 · 도착 공항 사이 선, 비행기는 받은 방향으로 */
-function adsMap(){const R=ADS.rows.filter(x=>!x.a.none),src=R.length?R.map(x=>[x.a.lat,x.a.lon]):ADS.rows.map(x=>aptLL(x.l.from)).filter(Boolean);if(!src.length)return '';
-  const ref=src[0][1],nl=lo=>lo-360*Math.round((lo-ref)/360);   /* 날짜 변경선 넘는 노선도 가까운 쪽으로 */
-  let la0=Math.min(...src.map(p=>p[0])),la1=Math.max(...src.map(p=>p[0])),lo0=Math.min(...src.map(p=>nl(p[1]))),lo1=Math.max(...src.map(p=>nl(p[1])));
-  const cl=(la0+la1)/2,cg=(lo0+lo1)/2,sl=Math.max(6,la1-la0+3),sg=Math.max(10,lo1-lo0+3);la0=cl-sl/2;la1=cl+sl/2;lo0=cg-sg/2;lo1=cg+sg/2;
-  const W=900,H=Math.max(240,Math.min(380,Math.round(W*sl/(sg*Math.cos(cl*Math.PI/180))))),X=lo=>((nl(lo)-lo0)/(lo1-lo0)*W).toFixed(1),Y=la=>((la1-la)/(la1-la0)*H).toFixed(1),aps=new Set(),inb=p=>p[0]>=la0&&p[0]<=la1&&nl(p[1])>=lo0&&nl(p[1])<=lo1;
-  const seg=ADS.rows.map(({l})=>{const f=aptLL(l.from),t=aptLL(l.to);if(!f||!t)return '';if(inb(f))aps.add(l.from);if(inb(t))aps.add(l.to);return `<line x1="${X(f[1])}" y1="${Y(f[0])}" x2="${X(t[1])}" y2="${Y(t[0])}" stroke="#c7d6f3" stroke-width="1.2" stroke-dasharray="4 4"/>`;}).join('');
-  const ap=[...aps].map(c=>{const p=aptLL(c);return `<circle cx="${X(p[1])}" cy="${Y(p[0])}" r="3.5" fill="#fff" stroke="#5b6678" stroke-width="1.5"/><text x="${X(p[1])}" y="${(+Y(p[0])+15).toFixed(1)}" text-anchor="middle" class="adsap">${c}</text>`;}).join('');
-  const pl=R.map(({l,a})=>`<g transform="translate(${X(a.lon)} ${Y(a.lat)}) rotate(${a.trk})"><path d="M0 -9 L2 -2 L9 2 L9 4 L2 2 L1.5 7 L4 9 L4 10 L0 9 L-4 10 L-4 9 L-1.5 7 L-2 2 L-9 4 L-9 2 L-2 -2 Z" fill="#1d5fd6"/></g><text x="${(+X(a.lon)+11).toFixed(1)}" y="${(+Y(a.lat)-6).toFixed(1)}" class="adsfn">${esc(l.fn)}</text>`).join('');
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="자사기 위치 그림"><rect width="${W}" height="${H}" fill="#f4f8fc" rx="10"/>${seg}${ap}${pl}</svg>`;}
+      <td class="c">${ok?(a.gnd?'<span class="msg">지상</span>':'<span class="okc">수신 중</span>'):a.sch?'<span class="msg">예상 위치</span>':a.nokey?'<span class="msg">찾을 값 없음 · 예상 위치</span>':'<span class="msg">수신 없음 · 예상 위치</span>'}</td><td class="c mono">${ok&&!a.gnd?a.alt.toLocaleString():'–'}</td><td class="c mono">${ok?a.gs:'–'}</td><td class="c mono">${ok?a.trk+'°':'–'}</td><td class="c mono nw">${p?p.lat.toFixed(2)+', '+p.lon.toFixed(2):'–'}</td><td class="c mono">${ok?a.seen+'초 전':'–'}</td></tr>`;}).join('');
+  mp.innerHTML=adsMap(S);}
+/* 평면 지도 — v: w(세계, 경도 −25 ~ 335) · r(운항 지역: 지금 비행 중인 편과 그 공항을 감싸는 범위) */
+let _adsLand=null;const _adsPath={};
+function adsMap(S){if(typeof GEO==='undefined'||!GEO.land)return '';if(!_adsLand)_adsLand=ntDec(GEO.land).map(o=>{const L=o.L;let a=1e9,b=-1e9,c=1e9,d=-1e9;for(let i=0;i<L.length;i+=2){a=Math.min(a,L[i]);b=Math.max(b,L[i]);c=Math.min(c,L[i+1]);d=Math.max(d,L[i+1]);}return {L,a,b,c,d};});
+  const v=ADS.v==='w'||!S.length?'w':'r',W=1000,un=lo=>lo<-25?lo+360:lo;let L0,L1,B0,B1;
+  if(v==='w'){L0=-25;L1=335;B0=-56;B1=78;}
+  else{const P=[];for(const s of S){if(s.p)P.push([s.p.lat,un(s.p.lon)]);for(const c of [s.l.from,s.l.to]){const q=aptLL(c);if(q)P.push([q[0],un(q[1])]);}}
+    L0=Math.min(...P.map(x=>x[1]));L1=Math.max(...P.map(x=>x[1]));B0=Math.min(...P.map(x=>x[0]));B1=Math.max(...P.map(x=>x[0]));
+    const mx=Math.max(4,(L1-L0)*.12),my=Math.max(3,(B1-B0)*.15);L0-=mx;L1+=mx;B0=Math.max(-80,B0-my);B1=Math.min(84,B1+my);}
+  const cs=v==='w'?1:Math.cos((B0+B1)/2*D2Ra);let k=W/((L1-L0)*cs),H=(B1-B0)*k;
+  if(H<300){const e=(300/k-(B1-B0))/2;B0-=e;B1+=e;H=300;}else if(H>520){const e=((B1-B0)*W/(520*cs)-(L1-L0))/2;L0-=e;L1+=e;k=W/((L1-L0)*cs);H=(B1-B0)*k;}
+  const X=lo=>(lo-L0)*k*cs,Y=la=>(B1-la)*k,f1=n=>n.toFixed(1),key=[v,L0,L1,B0,B1].map(n=>typeof n==='number'?n.toFixed(2):n).join();
+  if(!_adsPath[key]){let d='';for(const o of _adsLand)for(const sh of [-360,0,360]){if(o.b+sh<L0||o.a+sh>L1||o.d<B0||o.c>B1)continue;let px=-1e9,py=-1e9,n=0,s='';const L=o.L;
+      for(let i=0;i<L.length;i+=2){const x=X(L[i]+sh),y=Y(L[i+1]);if(Math.abs(x-px)+Math.abs(y-py)<.8&&i<L.length-2)continue;s+=(n?'L':'M')+f1(x)+' '+f1(y);px=x;py=y;n++;}
+      if(n>2)d+=s+'Z';}
+    for(const kk in _adsPath)delete _adsPath[kk];_adsPath[key]=d;}
+  const g=v==='w'?30:10;let grat='';for(let lo=Math.ceil(L0/g)*g;lo<=L1;lo+=g)grat+=`M${f1(X(lo))} 0V${f1(H)}`;for(let la=Math.ceil(B0/g)*g;la<=B1;la+=g)grat+=`M0 ${f1(Y(la))}H${W}`;
+  const wrap=lo=>{let x=un(lo);while(x<L0-180)x+=360;while(x>L1+180)x-=360;return x;},aps=new Set();
+  const seg=S.map(({l})=>{const f=aptLL(l.from),t=aptLL(l.to);if(!f||!t)return '';aps.add(l.from);aps.add(l.to);let pr=null,s='';for(let i=0;i<=24;i++){const q=adsGc(f,t,i/24);let lo=pr==null?wrap(q[1]):q[1];if(pr!=null){while(lo-pr>180)lo-=360;while(pr-lo>180)lo+=360;}pr=lo;s+=(i?'L':'M')+f1(X(lo))+' '+f1(Y(q[0]));}
+    return `<path d="${s}" fill="none" stroke="#9db7e6" stroke-width="1.3" stroke-dasharray="5 4"/>`;}).join('');
+  const box=[],put=(x,y,t,cl,ofs)=>{const w=t.length*(cl==='adsap'?6.8:7.4)+4,h=13;for(const [dx,dy,an] of ofs){const x0=an==='end'?x+dx-w:an==='middle'?x+dx-w/2:x+dx,y0=y+dy-h+3;
+      if(x0<0||x0+w>W||y0<0||y0+h>H)continue;if(box.some(b=>x0<b[2]&&x0+w>b[0]&&y0<b[3]&&y0+h>b[1]))continue;box.push([x0,y0,x0+w,y0+h]);return `<text x="${f1(x+dx)}" y="${f1(y+dy)}"${an?` text-anchor="${an}"`:''} class="${cl}">${esc(t)}</text>`;}return '';};
+  const P=S.filter(s=>s.p).map(s=>Object.assign({x:X(wrap(s.p.lon)),y:Y(s.p.lat)},s));for(const q of P)box.push([q.x-7,q.y-7,q.x+7,q.y+7]);
+  const sz=v==='w'?.8:1.15,pl=P.map(({l,a,p,x,y})=>{const est=a.none;
+    return `<g transform="translate(${f1(x)} ${f1(y)}) rotate(${p.trk||0}) scale(${sz})"><title>${esc(l.fn)} ${esc(l.from)}–${esc(l.to)}</title><path d="M0 -9 L2 -2 L9 2 L9 4 L2 2 L1.5 7 L4 9 L4 10 L0 9 L-4 10 L-4 9 L-1.5 7 L-2 2 L-9 4 L-9 2 L-2 -2 Z" fill="${est?'#fff':'#1d5fd6'}" stroke="#1d5fd6" stroke-width="${est?1.6:.6}"/></g>`;}).join('')
+    +P.map(({l,x,y})=>put(x,y,l.fn,'adsfn',[[9,-6],[9,14],[-9,-6,'end'],[-9,14,'end']])).join('');
+  const ap=[...aps].map(c=>{const p=aptLL(c);if(!p)return '';const x=X(wrap(p[1])),y=Y(p[0]);return `<circle cx="${f1(x)}" cy="${f1(y)}" r="3" fill="#fff" stroke="#5b6678" stroke-width="1.4"><title>${c}</title></circle>`+put(x,y,c,'adsap',[[0,15,'middle'],[0,-7,'middle'],[7,4],[-7,4,'end']]);}).join('');
+  const btn=(c,t)=>`<button type="button" class="btn sm${v===c?' pri':''}" data-adsv="${c}">${t}</button>`;
+  return `<div class="adsbar">${btn('w','세계 지도')}${S.length?btn('r','운항 지역 확대'):''}<span class="adslg"><i class="adsk on"></i>수신한 실제 위치 <i class="adsk"></i>스케줄로 계산한 예상 위치 <i class="adsk ln"></i>출발 → 도착 노선</span></div>
+    <svg viewBox="0 0 ${W} ${f1(H)}" role="img" aria-label="자사기 위치 그림"><rect width="${W}" height="${f1(H)}" fill="#e8eff7"/><path d="${grat}" stroke="#d6e0ec" stroke-width=".7" fill="none"/><path d="${_adsPath[key]}" fill="#fff" stroke="#a9b7c8" stroke-width=".7" stroke-linejoin="round"/>${seg}${ap}${pl}</svg>`;}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-adsv]');if(b){ADS.v=b.dataset.adsv;adsDraw();}});
+{const _lvR0=lvRender;lvRender=function(){const r=_lvR0.apply(this,arguments);try{adsDraw();}catch(e){}return r;};}
 document.addEventListener('click',e=>{if(e.target.closest('#lvPosGo'))adsLoad();});
 document.addEventListener('change',e=>{if(e.target.id!=='lvPosAuto')return;clearInterval(ADS.T);if(e.target.checked){adsLoad();ADS.T=setInterval(()=>{const pg=$('pLive');if(document.visibilityState==='visible'&&pg&&!pg.hidden)adsLoad();},60000);}});

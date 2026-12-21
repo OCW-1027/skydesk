@@ -48,7 +48,8 @@ function skpScore(M,C){C=C||skpCfg();let s=0,w=0;const g={};for(const k in SKPN)
 
 /* ── 기간: W 주(월 ~ 일) · M 월 · Q 분기 · H 반기 ── */
 const trIsoWeek=n=>{const t=n-(isoDow(n)-1)+3,y=+dstr(t).slice(0,4);return {y,w:Math.floor((t-dnum(y+'-01-01'))/7)+1};};
-function trPeriod(k,d){const n=dnum(d);if(k==='W'){const a=n-(isoDow(n)-1),w=trIsoWeek(n);return {k,a,b:a+6,pa:a-7,pb:a-1,na:a+7,nb:a+13,lab:`${dstr(a)} ~ ${dstr(a+6).slice(5)}`,sub:w.w+'주',nm:'주간',pv:'지난주',nx:'다음 주'};}
+function trPeriod(k,d){const n=dnum(d);if(k==='D')return {k,a:n,b:n,pa:n-1,pb:n-1,na:n+1,nb:n+1,lab:dstr(n),sub:DOWK[isoDow(n)],nm:'일일',pv:'전일',nx:'내일'};   /* 3.143.1 일일 보고 */
+  if(k==='W'){const a=n-(isoDow(n)-1),w=trIsoWeek(n);return {k,a,b:a+6,pa:a-7,pb:a-1,na:a+7,nb:a+13,lab:`${dstr(a)} ~ ${dstr(a+6).slice(5)}`,sub:w.w+'주',nm:'주간',pv:'지난주',nx:'다음 주'};}
   const y=+d.slice(0,4),m=+d.slice(5,7),len=k==='M'?1:k==='Q'?3:6,m0=Math.floor((m-1)/len)*len+1,first=(yy,mm)=>{while(mm>12){mm-=12;yy++;}while(mm<1){mm+=12;yy--;}return dnum(yy+'-'+pad(mm)+'-01');};
   const a=first(y,m0),b=first(y,m0+len)-1;
   return {k,a,b,pa:first(y,m0-len),pb:a-1,na:b+1,nb:first(y,m0+2*len)-1,lab:k==='M'?`${y}년 ${m0}월`:k==='Q'?`${y}년 ${Math.floor((m0-1)/3)+1}분기`:`${y}년 ${m0===1?'상':'하'}반기`,sub:`${dstr(a).slice(5)} ~ ${dstr(b).slice(5)}`,nm:k==='M'?'월간':k==='Q'?'분기':'반기',pv:k==='M'?'지난달':k==='Q'?'지난 분기':'지난 반기',nx:k==='M'?'다음 달':k==='Q'?'다음 분기':'다음 반기'};}
@@ -105,11 +106,11 @@ function trNext(st,a,b){let n=0,s=0,p=0,g=0,gs=0;for(const e of (trEv(a,b,st)[st
 /* ── 표시 도우미 ── */
 const trPct=(v,n)=>v==null||!isFinite(v)?'–':v.toFixed(n==null?1:n);
 const trSgn=(v,n)=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(n==null?1:n);
-function trMoney(v,cu){if(v==null)return ['–',''];if(cu==='KRW')return v>=1e8?[(v/1e8).toFixed(2),'억 원']:v>=1e4?[Math.round(v/1e4).toLocaleString(),'만 원']:[Math.round(v).toLocaleString(),'원'];
+function trMoney(v,cu){if(v==null)return ['–',''];if(typeof SDL!=='undefined'&&SDL.lang==='en'){const f=x=>(Math.round(x*100)/100).toLocaleString('en-US');return v>=1e9?[f(v/1e9),'bn '+cu]:v>=1e6?[f(v/1e6),'m '+cu]:[Math.round(v).toLocaleString('en-US'),cu];}   /* 3.143.1 영어판 금액 */if(cu==='KRW')return v>=1e8?[(v/1e8).toFixed(2),'억 원']:v>=1e4?[Math.round(v/1e4).toLocaleString(),'만 원']:[Math.round(v).toLocaleString(),'원'];
   if(cu==='JPY')return v>=1e4?[(Math.round(v/1e3)/10).toLocaleString(),'만 엔']:[Math.round(v).toLocaleString(),'엔'];return [Math.round(v).toLocaleString(),cu];}
 const trMon=(v,cu)=>trMoney(v,cu).join('').replace(/([\d.,]+)(억|만)?\s*(원|엔)$/,'$1$2 $3').replace(/([\d,]+)([A-Z]{3})$/,'$1 $2');
 const trDay=n=>dstr(n).slice(5)+' '+DOWK[isoDow(n)];
-const trDcTxt=dc=>dc&&dc.length?dc.map(x=>x[0]+(DLYM[x[0]]?' '+DLYM[x[0]][4]:'')+(x[1]?' '+x[1]+'분':'')).join(' / '):'';
+const trDcTxt=dc=>{const en=typeof SDL!=='undefined'&&SDL.lang==='en';return dc&&dc.length?dc.map(x=>x[0]+(DLYM[x[0]]?' '+DLYM[x[0]][en?3:4]:'')+(x[1]?' '+x[1]+(en?' min':'분'):'')).join(' / '):'';};
 const trClock=(st,t)=>{const s=hm(t,sOff(st,t));return s.slice(0,2)+':'+s.slice(2);};
 
 /* ═════════ 지점 보고(주간 · 월간) ═════════ */
@@ -144,7 +145,7 @@ function srpLead(R){const S=R.S,S0=R.S0,P=R.P,C=R.C,cu=S.dsr.cur,a=[];if(!S.dep&
   else if(S.dsr.tot)a.push(`공항 판매는 <b>${trMon(S.dsr.tot,cu)}</b>입니다.`);
   if(R.chk.length)a.push(R.chk.slice(0,3).join(' · ')+(R.chk.length>3?' 등':'')+'은 확인이 필요합니다.');return a.join(' ');}
 function srpHtml(R,opt){opt=opt||{};const S=R.S,S0=R.S0,P=R.P,C=R.C,st=R.st,cu=S.dsr.cur,none=!S.dep&&!S.arr&&!S.cnl;
-  const dif=(v,v0,u,n)=>v==null||v0==null?'':`<b class="${v-v0>=0?'up':'dn'}">${v-v0>=0?'▲':'▼'} ${Math.abs(v-v0).toFixed(n==null?1:n)}${u}</b> ${P.pv} 대비`;
+  const dif=(v,v0,u,n)=>v==null||v0==null?'':`<b class="${v-v0>=0?'up':'dn'}">${v-v0>=0?'▲':'▼'} ${Math.abs(v-v0).toFixed(n==null?1:n)}${u}</b> `+tL(`${P.pv} 대비`,`vs ${(typeof i18nT==='function'&&i18nT(P.pv))||P.pv}`);
   const smp=trSmpL(S),smp0=trSmpL(S0).filter(x=>!smp.includes(x));
   const k=(t,v,u,d)=>`<div class="srk"><div class="t">${t}</div><div class="v">${v}${u?`<small>${u}</small>`:''}</div><div class="d">${d||'&nbsp;'}</div></div>`;
   const stt=(c,t)=>`<span class="srst ${c}">${t}</span>`;
@@ -155,10 +156,10 @@ function srpHtml(R,opt){opt=opt||{};const S=R.S,S0=R.S0,P=R.P,C=R.C,st=R.st,cu=S
    <p class="lead">${srpLead(R)}</p>`;
   if(none)return h+`<footer class="srf"><span>${S.plan?'운항 뒤에 실적이 채워집니다.':''}</span><span>© ac-note.com</span></footer>`;
   h+=`<h2>핵심 지표</h2><div class="srks">
-    ${k('운항',S.dep+S.arr,'편',`출발 ${S.dep} · 도착 ${S.arr} · 결항 ${S.cnl}${S.plan?' · 예정 '+S.plan:''}`)}
-    ${k(R.lfLab,trPct(S.lf),'%',`${dif(S.lf,S0.lf,'p')}${S.lf!=null&&S0.lf!=null?' · ':''}${S.nF?'탑승':'예약'} ${num(S.pax)}명`)}
+    ${k('운항',S.dep+S.arr,tL('편','flights'),`출발 ${S.dep} · 도착 ${S.arr} · 결항 ${S.cnl}${S.plan?' · 예정 '+S.plan:''}`)}
+    ${k(R.lfLab,trPct(S.lf),'%',`${dif(S.lf,S0.lf,'p')}${S.lf!=null&&S0.lf!=null?' · ':''}${tL(`${S.nF?'탑승':'예약'} ${num(S.pax)}명`,`${S.nF?'Boarded':'Booked'} ${num(S.pax)}`)}`)}
     ${k('지상 원인 정시율',trPct(S.otpG),'%',S.otpG==null?'실제 출발 시각이 없습니다':`목표 ${C.tg}% ${S.otpG>=C.tg?stt('ok','달성'):stt('err','미달')}${S.need?' · 코드 미입력 '+S.need+'편':''}`)}
-    ${k(`전체 정시율(${otL()})`,trPct(S.otp15),'%',S.otp15==null?'':`${dif(S.otp15,S0.otp15,'p')}${S0.otp15!=null?' · ':''}출발 ${S.known}편 기준`)}
+    ${k(`전체 정시율(${otL()})`,trPct(S.otp15),'%',S.otp15==null?'':`${dif(S.otp15,S0.otp15,'p')}${S0.otp15!=null?' · ':''}${tL(`출발 ${S.known}편 기준`,`based on ${S.known} departures`)}`)}
     ${k('공항 판매(DSR)',M[0],M[1],S.dsr.tot?`${g!=null?`<b class="${g>=0?'up':'dn'}">${g>=0?'▲':'▼'} ${Math.abs(g).toFixed(0)}%</b> `:''}${share}`:'기록 없음')}
     ${k('수하물 사고(1,000명당)',S.mbr==null?'–':S.mbr.toFixed(2),'',`${S.bag}건${S.irr.some(x=>x.ty==='수하물 사고'&&x.stt!=='완료')?' '+stt('warn','처리 중'):''}${S.self!=null?' · 셀프 체크인 '+trPct(S.self,0)+'%':''}`)}</div>`;
   // 날짜별(주간) · 주별(월간)
@@ -169,20 +170,28 @@ function srpHtml(R,opt){opt=opt||{};const S=R.S,S0=R.S0,P=R.P,C=R.C,st=R.st,cu=S
   else{const W={};days.forEach(n=>{const a=n-(isoDow(n)-1),D=S.day[n];if(!D)return;const w=W[a]=W[a]||{dep:0,seats:0,pax:0,known:0,on15:0,cnl:0};for(const f in w)w[f]+=D[f]||0;});rows=Object.keys(W).sort((x,y)=>x-y).map(a=>dRow(`${dstr(Math.max(+a,P.a)).slice(5)} ~ ${dstr(Math.min(+a+6,P.b)).slice(5)}`,W[a]));}
   const CA=Object.values(S.cause).sort((x,y)=>y.min-x.min),cmx=Math.max(1,...CA.map(c=>c.min)),n15=S.known-S.on15;
   const gl=S.late.filter(x=>x.lateG).slice(0,4);
-  h+=`<div class="sr2"><section><h2>${P.k==='W'?'날짜별':'주별'}</h2><table class="srt"><thead><tr><th>${P.k==='W'?'날짜':'기간'}</th><th>출발</th><th>${S.nF?'탑승률':'예약률'}</th><th></th><th>정시</th><th>결항</th></tr></thead><tbody>${rows.join('')}</tbody></table></section>
+  if(P.k==='D'){const H={};for(const x of S.rows){const hh=trClock(st,x.l.dep).slice(0,2),o=H[hh]=H[hh]||{dep:0,seats:0,pax:0,known:0,on15:0,cnl:0};o.dep++;if(x.l.cnl){o.cnl++;continue;}o.seats+=x.seats||0;o.pax+=x.p.f!=null?x.p.f:x.p.b||0;if(x.dl!=null){o.known++;if(x.dl<otpMin())o.on15++;}}
+    rows=Object.keys(H).sort().map(hh=>dRow(hh+':00',H[hh]));}
+  h+=`<div class="sr2"><section><h2>${P.k==='D'?'시간대별 출발':P.k==='W'?'날짜별':'주별'}</h2><table class="srt"><thead><tr><th>${P.k==='D'?'시간':P.k==='W'?'날짜':'기간'}</th><th>출발</th><th>${S.nF?'탑승률':'예약률'}</th><th></th><th>정시</th><th>결항</th></tr></thead><tbody>${rows.join('')}</tbody></table></section>
     <section><h2>지연 원인(${otpMin()}분 이상 ${n15}편)</h2>${CA.length?CA.map(c=>`<div class="srrc${c.resp?' own':''}"><span class="lbl">${c.g==='?'?'코드 미입력':esc(DLYG[c.g][0])}</span>${bar(c.min/cmx*100,c.resp?'':'g')}<span class="n">${c.n}편 · ${c.min}분</span></div>`).join('')+`<div class="srlg"><span><i></i>지점 책임(평가 대상)</span><span><i class="g"></i>그 밖의 원인</span></div>`:`<p class="srnone">${S.known?otpMin()+'분 이상 지연한 출발 편이 없습니다.':'실제 출발 시각 자료가 없습니다.'}</p>`}
     ${gl.length?`<p class="srnote">지점 책임 ${C.th}분 초과 ${S.lateG}편: ${gl.map(x=>`${dstr(x.d).slice(5)} ${esc(x.l.fn)} +${x.dl}분(코드 ${esc(x.dc.map(q=>q[0]+(q[1]?' '+q[1]+'분':'')).join(', '))})`).join(' · ')}${S.lateG>gl.length?' 등':''}</p>`:''}</section></div>`;
   h+=`<h2>비정상 · 특이 사항</h2>${S.irr.length?`<ul class="srev">${S.irr.slice(0,opt.print?40:12).map(x=>`<li><span class="dt">${x.d.slice(5)}</span><span><span class="srtg">${esc(x.ty.replace(/\(.*/,''))}</span>${x.fn?esc(x.fn.split(' ')[0])+' ':''}${esc(x.ct||'')}${x.act?' — '+esc(x.act):''}${x.stt!=='완료'?' '+stt('warn','처리 중'):''}</span></li>`).join('')}</ul>${S.irr.length>12&&!opt.print?`<p class="srnote">그 밖에 ${S.irr.length-12}건 — 인쇄 · 복사에는 모두 포함됩니다.</p>`:''}`:'<p class="srnone">기록된 비정상 보고가 없습니다.</p>'}`;
+  if(P.k==='D'){const LT=S.late.slice().sort((x,y)=>x.l.dep-y.l.dep),its2=dsrItems().filter(x=>S.dsr.I[x.id]&&(S.dsr.I[x.id][0]||S.dsr.I[x.id][1]));
+    const sm=f=>S.rows.reduce((t,x)=>t+(x.l.cnl?0:(+f(x)||0)),0),bk=sm(x=>x.p.b),bd=sm(x=>x.p.f),inf=sm(x=>x.p.fi!=null?x.p.fi:x.p.bi),ns=sm(x=>x.p.ns),nF=S.rows.filter(x=>x.p.f!=null).length;
+    h+=`<h2>지연 편(${otpMin()}분 이상 ${LT.length}편)</h2>${LT.length?`<table class="srt srlate"><thead><tr><th>편명</th><th>구간</th><th>계획</th><th>지연(분)</th><th>지연 코드</th><th>지점 책임</th></tr></thead><tbody>${LT.map(x=>`<tr${opt.print?'':` data-srday="${dstr(x.d)}" data-srid="${esc(x.l.id)}"`}><td>${esc(x.l.fn)}</td><td>${x.l.from}–${x.l.to}</td><td>${trClock(st,x.l.dep)}</td><td>+${x.dl}</td><td class="l">${x.dc&&x.dc.length?esc(trDcTxt(x.dc)):'<b class="dn">미입력</b>'}</td><td>${x.lateG?stt('err','초과'):'–'}</td></tr>`).join('')}</tbody></table>`:`<p class="srnone">${S.known?otpMin()+'분 이상 지연한 출발 편이 없습니다.':'실제 출발 시각 자료가 없습니다.'}</p>`}`;
+    h+=`<div class="sr2"><section><h2>승객 · 수하물</h2><table class="srt"><tbody><tr><td class="l">예약</td><td>${num(bk)}명</td></tr><tr><td class="l">탑승${nF<S.dep?` (입력 ${nF}/${S.dep}편)`:''}</td><td>${nF?num(bd)+'명':'–'}</td></tr><tr><td class="l">유아</td><td>${num(inf)}명</td></tr><tr><td class="l">노쇼</td><td>${nF?num(ns)+'명'+(bk?' ('+(ns/bk*100).toFixed(1)+'%)':''):'–'}</td></tr><tr><td class="l">수하물 사고</td><td>${S.bag}건</td></tr><tr><td class="l">셀프 체크인</td><td>${S.self!=null?trPct(S.self,0)+'%':'–'}</td></tr></tbody></table></section>
+      <section><h2>공항 판매(DSR) 항목별</h2>${its2.length?`<table class="srt"><thead><tr><th>항목</th><th>건수</th><th>금액</th></tr></thead><tbody>${its2.map(x=>`<tr><td class="l">${esc(x.nm)}</td><td>${num(S.dsr.I[x.id][0]||0)}</td><td>${trMon(S.dsr.I[x.id][1]||0,cu)}</td></tr>`).join('')}<tr class="tot"><td class="l">합계</td><td></td><td>${trMon(S.dsr.tot,cu)}</td></tr></tbody></table>`:'<p class="srnone">기록 없음</p>'}</section></div>`;}
   const dd=x=>x.dd<0?`<b class="srdd r">${-x.dd}일 지남</b>`:x.dd===0?'<b class="srdd r">오늘</b>':`<b class="srdd${x.dd<=10?' a':''}">D-${x.dd}</b>`;
   h+=`<div class="sr2"><section><h2>기한(지난 것 · 30일 안)</h2>${R.dl.length?`<ul class="srev sdl">${R.dl.map(x=>`<li>${dd(x)}<span>${x.k==='ql'?'<b>'+esc(x.t)+'</b>':esc(x.t)} · ${x.date.slice(5)}${x.sub?' — '+x.sub:''}</span></li>`).join('')}</ul>`:'<p class="srnone">기한이 지났거나 30일 안에 오는 정기 업무 · 자격 만료가 없습니다.</p>'}</section>
     <section><h2>${P.nx} 전망</h2><div class="srks two">${k('예약률(현재)',trPct(R.NX.lf,0),'%',`출발 ${R.NX.n}편 기준`)}${k('단체',R.NX.g,'건',R.NX.g?`좌석 ${num(R.NX.gs)}석`:'잡힌 단체 없음')}</div></section></div>`;
   const li=a=>a.length?'<ul>'+a.slice(0,8).map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':'<p class="srnone">없음</p>';
   const ta=(id,v,ph)=>opt.print?(v?`<div class="srtxt">${esc(v).replace(/\n/g,'<br>')}</div>`:'<p class="srnone">없음</p>'):`<textarea id="${id}" rows="3" placeholder="${ph}" ${canEdit(st,st)?'':'disabled'}>${esc(v||'')}</textarea>`;
-  h+=`<h2>업무</h2><div class="sr3"><div class="srbox"><h3>이 기간 완료</h3>${li(R.done)}</div><div class="srbox"><h3>${P.nx} 예정</h3>${li(R.todo)}</div><div class="srbox"><h3>본사 요청 · 메모</h3>${ta('srpReq',R.rec.req,'예: 휠체어 사전 신청 확인 절차 공유 요청')}</div></div>`;
+  h+=`<h2>업무</h2><div class="sr3"><div class="srbox"><h3>${P.k==='D'?'오늘 완료':'이 기간 완료'}</h3>${li(R.done)}</div><div class="srbox"><h3>${P.nx} 예정</h3>${li(R.todo)}</div><div class="srbox"><h3>본사 요청 · 메모</h3>${ta('srpReq',R.rec.req,'예: 휠체어 사전 신청 확인 절차 공유 요청')}</div></div>`;
   // 편별 실적(Payload)
   const pr=S.rows.map(x=>`<tr${opt.print?'':` data-srday="${dstr(x.d)}" data-srid="${esc(x.l.id)}"`}><td class="l">${trDay(x.d)}</td><td>${esc(x.l.fn)}</td><td>${x.l.from}–${x.l.to}</td><td>${trClock(st,x.l.dep)}</td><td>${x.atd!=null?trClock(st,x.atd):'–'}</td><td>${x.dl==null?'–':x.dl>0?'+'+x.dl:x.dl}</td><td class="l">${x.dc.length?esc(x.dc.map(q=>q[0]+(q[1]?'/'+q[1]:'')).join(' ')):(x.need?'미입력':'')}</td><td>${x.seats}</td><td>${x.p.b!=null?x.p.b:'–'}</td><td>${x.p.f!=null?x.p.f:'–'}</td><td>${x.p.fi!=null?x.p.fi:x.p.bi!=null?x.p.bi:'–'}</td><td>${x.p.f!=null?(x.p.f/x.seats*100).toFixed(0)+'%':x.p.b!=null?(x.p.b/x.seats*100).toFixed(0)+'%':'–'}</td><td>${x.p.ns!=null?x.p.ns:'–'}</td><td>${x.sc!=null?x.sc:'–'}</td></tr>`).join('');
-  h+=`<details class="srdet"${opt.open?' open':''}><summary>편별 실적 표(출발 ${S.rows.length}편)</summary><div class="srscr"><table class="srt pay"><thead><tr><th>날짜</th><th>편명</th><th>구간</th><th>계획</th><th>실제</th><th>지연(분)</th><th>지연 코드/분</th><th>좌석</th><th>예약</th><th>탑승</th><th>유아</th><th>탑승률</th><th>노쇼</th><th>셀프</th></tr></thead><tbody>${pr}</tbody></table></div></details>`;
-  h+=`<footer class="srf"><span>정시 = 출발 지연 ${otpMin()}분 미만 · 지상 원인 = 지연 코드 ${esc(C.codes)}의 분 합계가 ${C.th}분 이하 · ${S.nF?'탑승률 = 탑승':'예약률 = 예약'} ÷ 공급석 · 수하물 사고 = 건수 ÷ 출발 ${S.brd?'탑승':'예약'} 인원 × 1,000${smp.length?' · 예시값은 실제 기록을 입력하면 사라집니다':''}</span><span>© ac-note.com</span></footer>`;return h;}
+  h+=`<details class="srdet"${opt.open||P.k==='D'?' open':''}><summary>편별 실적 표(출발 ${S.rows.length}편)</summary><div class="srscr"><table class="srt pay"><thead><tr><th>날짜</th><th>편명</th><th>구간</th><th>계획</th><th>실제</th><th>지연(분)</th><th>지연 코드/분</th><th>좌석</th><th>예약</th><th>탑승</th><th>유아</th><th>탑승률</th><th>노쇼</th><th>셀프</th></tr></thead><tbody>${pr}</tbody></table></div></details>`;
+  if(P.k==='D')h+=`<div class="srsign"><div><span>${tL('작성','Prepared by')}</span><b>${u().me?esc(u().me):''}</b></div><div><span>${tL('검토','Reviewed')}</span><b></b></div><div><span>${tL('승인','Approved')}</span><b></b></div></div>`;
+  h+=`<footer class="srf"><span>${tL(`정시 = 출발 지연 ${otpMin()}분 미만 · 지상 원인 = 지연 코드 ${esc(C.codes)}의 분 합계가 ${C.th}분 이하 · ${S.nF?'탑승률 = 탑승':'예약률 = 예약'} ÷ 공급석 · 수하물 사고 = 건수 ÷ 출발 ${S.brd?'탑승':'예약'} 인원 × 1,000${smp.length?' · 예시값은 실제 기록을 입력하면 사라집니다':''}`,`On time = departure delay under ${otpMin()} min · ground-caused = delay codes ${esc(C.codes)} totalling ${C.th} min or less · ${S.nF?'load factor = boarded':'booking rate = bookings'} ÷ seats · baggage incidents = count ÷ departing ${S.brd?'boarded':'booked'} passengers × 1,000${smp.length?' · sample values disappear once real records are entered':''}`)}</span><span>© ac-note.com</span></footer>`;return h;}
 function srpText(R){const S=R.S,S0=R.S0,P=R.P,C=R.C,st=R.st,cu=S.dsr.cur,L=[],dv=(v,v0,u)=>v==null||v0==null?'':` (${P.pv} 대비 ${trSgn(v-v0)}${u})`;
   L.push(`[${P.nm} 지점 보고] ${st} ${DB.stn[st]?DB.stn[st].n:''} · ${P.lab}(${P.sub})`);L.push(srpLead(R).replace(/<[^>]+>/g,''));L.push('');
   L.push('■ 핵심 지표');L.push(`- 운항: ${S.dep+S.arr}편(출발 ${S.dep} · 도착 ${S.arr} · 결항 ${S.cnl})`);
@@ -215,10 +224,10 @@ function srpRender(){if($('pSrp').hidden)return;document.querySelectorAll('#srpK
   $('srpDoc').innerHTML=srpHtml(R,{open:op&&op.open});}
 function srpShift(k){const P=trPeriod(SRP.k,SRP.d);SRP.d=dstr(k<0?P.pa:P.na);srpRender();}
 function srpWire(){$('srpStn').addEventListener('change',e=>{SRP.st=e.target.value;srpRender();});
-  $('srpK').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const was=SRP.k;SRP.k=b.dataset.v;if(was!==SRP.k){const t=dnum(today());SRP.d=SRP.k==='W'?dstr(t-7):dstr(dnum(today().slice(0,8)+'01')-1);}srpRender();});
+  $('srpK').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const was=SRP.k;SRP.k=b.dataset.v;if(was!==SRP.k){const t=dnum(today());SRP.d=SRP.k==='D'?today():SRP.k==='W'?dstr(t-7):dstr(dnum(today().slice(0,8)+'01')-1);}srpRender();});
   $('srpD').addEventListener('change',e=>{if(e.target.value){SRP.d=e.target.value;srpRender();}});$('srpPv').onclick=()=>srpShift(-1);$('srpNx').onclick=()=>srpShift(1);
   $('srpPrint').onclick=()=>{const R=SRP.R;if(!R)return;const op=$('srpDoc').querySelector('.srdet');trPrint(`${R.P.nm} 지점 보고 ${R.st} ${R.P.lab}`,`<main class="srp">${srpHtml(R,{print:1,open:op&&op.open})}</main>`);};
   $('srpCopy').onclick=async()=>{if(!SRP.R)return;const ok=await clip(srpText(SRP.R));noticeMsg(ok===false?'이 화면에서는 복사할 수 없습니다.':'보고문을 복사했습니다. 메일 · 메신저에 붙여 넣으세요.',ok===false?1:0);};
-  $('srpCsv').onclick=()=>{const R=SRP.R;if(!R)return;try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+srpCsv(R)],{type:'text/csv;charset=utf-8'}));a.download=`지점보고_${R.st}_${dstr(R.P.a)}_${R.P.k==='W'?'주간':'월간'}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}catch(e){}};
+  $('srpCsv').onclick=()=>{const R=SRP.R;if(!R)return;try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+srpCsv(R)],{type:'text/csv;charset=utf-8'}));a.download=`지점보고_${R.st}_${dstr(R.P.a)}_${R.P.k==='D'?'일일':R.P.k==='W'?'주간':'월간'}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}catch(e){}};
   $('srpDoc').addEventListener('click',e=>{const r=e.target.closest('[data-srday]');if(r&&SRP.R)stnGoDay(SRP.R.st,r.dataset.srday,r.dataset.srid||null);});
   $('srpDoc').addEventListener('change',e=>{if(e.target.id==='srpReq'&&SRP.R){stPut('srp',srpRecK(SRP.R),{req:e.target.value.trim()});SRP.R.rec.req=e.target.value.trim();noticeMsg('메모를 저장했습니다.');}});}
