@@ -157,5 +157,72 @@ const Bk = (k, rv, s, e, o = {}) => Object.assign({ tb: 'block', k, rv, kind: 'm
   ck((await save([I('s6',0)])).r.status===409&&count===T.snap(),'S3-T06 old context stopped');
   console.log('S3 calls (post, pulls, concurrent saves)',[a,mid,next,...both].map(x=>x.st.calls));
 }
+/* S4(3.145.0): 전체 받기(bc/full) · 행 조회(bc/rows) */
+{
+  const T = await bcEnv(), env = { SD_COMPANY: 'co-a' }, get = (path, o = {}) => req(T.db, path, Object.assign({ cookie: T.C, env }, o));
+  const tblState = () => { const m = new Map();
+    for (const x of T.db.prepare('SELECT fid, rv, del FROM bc_inst').all()) m.set('inst|' + x.fid, x.rv + ':' + x.del);
+    for (const x of T.db.prepare('SELECT id, rv, del FROM bc_block').all()) m.set('block|' + x.id, x.rv + ':' + x.del);
+    for (const x of T.db.prepare('SELECT kind, k, sk, rv, del FROM bc_rec').all()) m.set(['rec', x.kind, x.k, x.sk].join('|'), x.rv + ':' + x.del);
+    return m; };
+  const same = (a, b) => a.size === b.size && [...a].every(([k, v]) => b.get(k) === v);
+  /* 전체 받기 + 이어 받기로 기기 상태를 만듦. hook(쪽 번호)로 받는 도중 서버를 바꿈 */
+  const sync = async (lim, hook) => { const S = new Map(); let r = null, pages = 0, maxB = 0, calls = 0;
+    for (;;) { const q = r ? '&' + new URLSearchParams({ gen: r.gen, end: r.end, acl: r.acl, after: r.after }) : '';
+      const x = await get('bc/full?lim=' + lim + q); calls = Math.max(calls, x.st.calls); if (x.r.status !== 200) return { err: x, S, pages };
+      r = x.j; pages++; maxB = Math.max(maxB, JSON.stringify(r).length);
+      for (const w of r.rows) S.set(w.key.join('|'), w.rv + ':' + w.del);
+      if (hook) await hook(pages); if (r.done) break; if (pages > 60) return { err: 'loop', S, pages }; }
+    let c = { gen: r.gen, seq: r.seq, ord: r.ord, acl: r.acl }, end = null, pp = 0;
+    for (;;) { const x = await T.pull(new URLSearchParams(Object.assign({ lim: 500 }, c, end == null ? {} : { end })).toString()); if (x.r.status !== 200) return { err: x, S, pages, full: r };
+      for (const w of x.j.rows) { const k = w.key.join('|'); if (w.gone) S.delete(k); else S.set(k, w.rv + ':' + w.del); }
+      c = { gen: x.j.gen, seq: x.j.seq, ord: x.j.ord, acl: x.j.acl }; end = x.j.end; if (x.j.done || ++pp > 20) break; }
+    return { S, pages, maxB, full: r, calls }; };
+  for (let i = 0; i < 25; i += 10) await T.save(Array.from({ length: Math.min(10, 25 - i) }, (_, j) => I('F' + String(i + j).padStart(2, '0'), 0)));
+  await T.save([Bk('B1', 0, 100, 200), Bk('B2', 0, 300, 400)]); await T.save([Rc('R1', 0), Rc('R2', 0, { amt: 'enc:1', amt_v: 1, key_v: 1 }), Rc('R3', 0, { scope: 'ops' })]);
+  await T.save([I('F03', one(T.db, "SELECT rv FROM bc_inst WHERE fid='F03'"), { del: 1 })]);
+  const a = await sync(7);
+  ck(!a.err && a.pages >= 5 && same(a.S, tblState()) && a.S.size === 30 && a.S.get('inst|F03').endsWith(':1'), `S4-01 전체 받기 7행씩 ${a.pages}쪽 → 편 25(지운 표식 1) · 블록 2 · 기록 3 = 표와 같음`, [a.err && a.err.j, a.pages, a.S.size]);
+  { const pl = await T.pull('lim=5'), f1 = await get('bc/full?lim=5'), f3 = await get('bc/full?lim=500'); console.log('S4 calls (pull, full 1표, full 3표 끝까지)', [pl.st.calls, f1.st.calls, f3.st.calls]); }
+  ck(a.full.seq === a.full.end && a.full.ord === 0 && a.calls <= 25, `S4-02 끝 순번 · 이어 받기 위치(ord) 포함 · 한 요청 D1 호출 ${a.calls}회`, [a.full.seq, a.full.ord, a.calls]);
+  /* 받는 도중 저장: 아직 안 받은 편(F20) 수정 · 이미 받은 편(F00) 수정 · 새 편 추가 · 안 받은 편(F21) 삭제 */
+  const rvOf = k => one(T.db, `SELECT rv FROM bc_inst WHERE fid='${k}'`);
+  const b = await sync(5, async pg => { if (pg === 1) { await T.save([I('F20', rvOf('F20'), { body: { st: 'chg' } }), I('F00', rvOf('F00'), { body: { st: 'chg2' } }), I('F99', 0)]); await T.save([I('F21', rvOf('F21'), { del: 1 })]); } });
+  ck(!b.err && same(b.S, tblState()) && b.S.size === 31, 'S4-03 받는 도중 수정 · 추가 · 삭제가 끼어도 전체 + 이어 받기 = 지금 표', [b.err && b.err.j, b.S.size]);
+  const body1 = (await get('bc/full?lim=3')).j.rows.find(w => !w.del);
+  ck(body1 && body1.d && body1.d.d1 === '2027-01-10' && body1.d.stn === 'ICN' && typeof body1.d.body === 'object', 'S4-04 행 내용(d)은 이어 받기와 같은 칸 이름 · 본문은 객체', body1);
+  /* 권한 */
+  T.grant('rev', 0); const noRev = await sync(500), recRow = (await get('bc/full?lim=500')).j.rows.find(w => w.tb === 'rec' && w.key[2] === 'R2');
+  ck(!noRev.err && recRow && !('amt' in recRow.d), 'S4-05 매출 읽기 권한이 없으면 금액 칸 없이', recRow && recRow.d);
+  T.grant('com', 0); const noCom = await sync(2);
+  ck(!noCom.err && noCom.S.has('rec|sales|R3|2027-01-03') && !noCom.S.has('rec|sales|R1|2027-01-03') && noCom.S.size === 29, 'S4-06 영업 범위를 못 보면 그 기록만 빠지고(2행씩 받아도) 끝까지 전진', [noCom.err && noCom.err.j, noCom.S.size]);
+  T.grant('ops', 0); const none = await get('bc/full'); ck(none.r.status === 403, 'S4-07 볼 권한이 하나도 없으면 403', none.r.status);
+  ['ops', 'com', 'rev'].forEach(x => T.grant(x, 3));
+  /* 고정 값이 바뀌면 처음부터 */
+  const p1 = (await get('bc/full?lim=5')).j, nx = more => get('bc/full?lim=5&' + new URLSearchParams(Object.assign({ gen: p1.gen, end: p1.end, acl: p1.acl, after: p1.after }, more)));
+  ck((await nx({ after: '[9,"x"]' })).r.status === 400 && (await nx({ after: '[0]' })).r.status === 400 && (await nx({ after: 'x' })).r.status === 400, 'S4-08 위치 값이 틀리면 400');
+  ck((await nx({ gen: 2 })).j.resync && (await nx({ acl: 'x' })).j.resync && (await nx({ end: p1.end + 99 })).j.resync, 'S4-09 세대 · 권한 표시 · 끝 순번이 맞지 않으면 409 resync');
+  /* 변경 기록 정리 뒤(보존 하한) — 캐시 없는 기기는 이어 받기만으로는 못 받고, 전체 받기로는 받음 */
+  const cut = one(T.db, "SELECT v FROM bc_meta WHERE k='seq'") - 2; T.db.exec(`DELETE FROM bc_log WHERE seq<=${cut}`); T.db.exec(`UPDATE bc_meta SET v='${cut}' WHERE k='min_cur'`);
+  const old = await T.pull('lim=500'), c2 = await sync(6);
+  ck(old.r.status === 409 && old.j.resync && !c2.err && same(c2.S, tblState()), 'S4-10 변경 기록을 정리한 뒤: 처음부터 이어 받기는 409, 전체 받기 + 이어 받기는 지금 표와 같음', [old.r.status, c2.err && c2.err.j]);
+  const p2 = (await get('bc/full?lim=5')).j; T.db.exec(`UPDATE bc_meta SET v='${p2.end + 1}' WHERE k='min_cur'`); T.db.exec(`UPDATE bc_meta SET v='${p2.end + 1}' WHERE k='seq'`);
+  const late = await get('bc/full?lim=5&' + new URLSearchParams({ gen: p2.gen, end: p2.end, acl: p2.acl, after: p2.after }));
+  ck(late.r.status === 409 && late.j.resync, 'S4-11 받는 도중 보존 하한이 끝 순번을 넘으면 409 resync(처음부터)', late.r.status);
+  /* 행 조회 */
+  const rows = k => req(T.db, 'bc/rows', { cookie: T.C, env, body: { keys: k } });
+  const r1 = await rows([['inst', 'F00'], ['inst', 'F03'], ['inst', 'none'], ['block', 'B1'], ['rec', 'sales', 'R2', '2027-01-03']]);
+  ck(r1.r.status === 200 && r1.j.rows.length === 4 && r1.j.rows[0].d.body.st === 'chg2' && r1.j.rows[1].del === 1 && !r1.j.rows[1].d && r1.j.rows[3].d.amt === 'enc:1', 'S4-12 행 조회: 있는 행만 · 지운 행은 표식만 · 금액은 매출 권한자에게', r1.j);
+  T.grant('rev', 0); T.grant('com', 0); const r2 = await rows([['rec', 'sales', 'R2', '2027-01-03'], ['rec', 'sales', 'R3', '2027-01-03']]);
+  ck(r2.j.rows.length === 1 && r2.j.rows[0].key[2] === 'R3' && !('amt' in r2.j.rows[0].d), 'S4-13 행 조회도 읽기 범위 · 금액 규칙을 지킴', r2.j);
+  ck((await rows(Array.from({ length: 51 }, (_, i) => ['inst', 'x' + i]))).r.status === 413 && (await rows([['inst']])).r.status === 400 && (await rows([['zzz', 'a']])).r.status === 400 && (await rows([])).r.status === 400, 'S4-14 행 조회 한도 51개 413 · 틀린 키 400');
+  T.db.exec("UPDATE bc_meta SET v='0' WHERE k='on'"); ck((await get('bc/full')).r.status === 404 && (await rows([['inst', 'F00']])).r.status === 404, 'S4-15 기능을 끄면 두 경로 모두 404');
+}
+{ /* 큰 행: 한 쪽 크기 한도 */
+  const T = await bcEnv(), big = 'x'.repeat(40000); for (let i = 0; i < 30; i++) await T.save([I('G' + String(i).padStart(2, '0'), 0, { body: { pad: big } })]);
+  let r = null, pages = 0, got = 0, maxB = 0;
+  for (;;) { const x = await req(T.db, 'bc/full?lim=500' + (r ? '&' + new URLSearchParams({ gen: r.gen, end: r.end, acl: r.acl, after: r.after }) : ''), { cookie: T.C, env: { SD_COMPANY: 'co-a' } }); r = x.j; pages++; got += (r.rows || []).length; maxB = Math.max(maxB, JSON.stringify(r).length); if (r.done || pages > 20) break; }
+  ck(got === 30 && pages >= 2 && maxB < 1100000, `S4-16 큰 행 30개(약 1.2MB) 전체 받기 → ${pages}쪽 · 한 쪽 최대 ${maxB.toLocaleString()}자`, [got, pages, maxB]);
+}
 console.log(`\n== gapi_bc2: ${OK} ok / ${BAD.length} FAIL`, BAD);
 process.exit(BAD.length ? 1 : 0);

@@ -1,6 +1,8 @@
 /* ══════════ 3.144.0 A6 2단계 — 바차트 서버 저장 어댑터(메이커 시험) ══════════
    폴더 경로(hubSync)는 그대로 두고, 서버 경로만 따로: 상태(admin/bc) · 올리기(bc/save, 10줄 · 55,000바이트씩, 요청 번호 rid) · 이어 받기(bc/pull, 끝 순번 고정).
-   서버에서 받은 행은 이 기기 바차트에 넣지 않고 비교에만 씀(시험 수입). 회사 · 계정이 바뀌면 진행 중 응답은 버림(BCS.tok). */
+   서버에서 받은 행은 이 기기 바차트에 넣지 않고 비교에만 씀(시험 수입). 회사 · 계정이 바뀌면 진행 중 응답은 버림(BCS.tok).
+   3.145.0(3단계 준비): ① 캐시가 없거나 변경 기록이 정리된 뒤에는 전체 받기(bc/full)로 지금 상태를 받고 이어 받기로 마무리 ② 로그아웃 · 계정 · 권한이 바뀌면 이 기기의 낡은 비교 캐시를 지움
+   ③ 비교 결과에서 행을 골라 올림(다름 · 이 기기에만 — 기본은 모두 선택, 「차이 보기」는 bc/rows로 서버 값을 그때 받아 칸별로 견줌) */
 const BCS={busy:0,tok:0,last:null};
 const bcsMsg=t=>{const m=$('bcsMsg');if(m)m.textContent=t;};
 const bcsOwner=()=>!TABOFF&&!POP&&lgSrv()&&GS.me?.mk&&!window.SD_DEMO?GS.me.id:'';
@@ -8,7 +10,10 @@ function bcsShow(){
   const b=$('bcsBox');if(!b)return;
   const id=bcsOwner();b.hidden=!id;
   if(BCS.owner!==id){
-    BCS.owner=id;BCS.tok++;BCS.busy=0;$('bcsBox').removeAttribute('aria-busy');BCS.last=null;BCS.ctx='';BCS.proof=null;
+    const prev=BCS.owner,me=GS.me;
+    // 로그아웃 · 다른 계정 · 메이커 해제면 이 기기의 비교 캐시를 지움(다른 창이 주인이 된 것 — TABOFF · POP — 은 같은 계정이라 그대로 둠)
+    if(prev?(!me||me.id!==prev||!me.mk):(prev===undefined&&lgSrv()&&me&&!me.mk&&bcsMark()))bcsPurge('');
+    BCS.owner=id;BCS.tok++;BCS.busy=0;$('bcsBox').removeAttribute('aria-busy');BCS.last=null;BCS.ctx='';BCS.proof=null;BCS.pick=null;
     $('bcsOut').textContent='';bcsMsg('');
   }
 }
@@ -21,8 +26,9 @@ async function bcsContext(tok){
   if(!r.ok||!r.on||!r.match||r.uid!==BCS.owner)throw Error(r.err||tL('계정과 회사 설정을 확인해 주세요.','Check account and company.'));
   const ctx=JSON.stringify([r.company,r.uid,r.gen]),was=BCS.ctx;
   if(!r.acl)throw Error(tL('서버를 업데이트해 주세요.','Update the server.'));
-  if(BCS.mark!==r.acl||was!==ctx)BCS.proof=null;
+  if(BCS.mark!==r.acl||was!==ctx){BCS.proof=null;BCS.pick=null;}
   BCS.ctx=ctx;BCS.mark=r.acl;BCS.last=null;
+  { const keep=JSON.stringify([ctx,r.acl,1]);if(BCS.kept!==keep){BCS.kept=keep;await bcsPurge(keep);bcsCheck(tok);} }   // 회사 · 세대 · 권한이 다른 옛 캐시 정리
   if(was&&was!==ctx)throw Error(tL('회사가 바뀌었습니다. 비교부터 다시 해 주세요.','Company changed. Compare again.'));
   return ctx;
 }
@@ -56,6 +62,7 @@ async function bcsHash(row){
   return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
 }
 function bcsCache(key,value){
+  if(value)bcsMark(1);
   return new Promise(resolve=>{
     const q=indexedDB.open('sd-bcs-index',1);
     q.onupgradeneeded=()=>q.result.createObjectStore('snap');
@@ -78,11 +85,60 @@ function bcsCache(key,value){
     };
   }).catch(()=>null);
 }
+/* 이 기기에 비교 캐시를 만든 적이 있는지(localStorage 표시) — 만든 적 없는 기기에서는 정리하려고 저장소를 열지 않음 */
+const bcsMark=v=>{try{if(v===undefined)return localStorage.getItem('sdBcsC')==='1';if(v)localStorage.setItem('sdBcsC','1');else localStorage.removeItem('sdBcsC');}catch(e){}return false;};
+/* 이 기기의 비교 캐시 정리 — keep 키만 남김(''면 모두). 실패해도 비교 · 올리기는 계속(캐시는 다음에 다시 만듦) */
+function bcsPurge(keep){
+  if(!keep)bcsMark(0);
+  return new Promise(resolve=>{
+    let q;try{q=indexedDB.open('sd-bcs-index',1);}catch{return resolve(0);}
+    q.onupgradeneeded=()=>q.result.createObjectStore('snap');
+    q.onerror=q.onblocked=()=>resolve(0);
+    q.onsuccess=()=>{
+      const db=q.result;let n=0;
+      try{
+        const tx=db.transaction('snap','readwrite'),s=tx.objectStore('snap'),ks=s.getAllKeys();
+        ks.onsuccess=()=>{for(const k of ks.result||[])if(k!==keep){s.delete(k);n++;}};
+        tx.oncomplete=()=>resolve(n);tx.onabort=()=>resolve(0);
+      }catch{resolve(0);}
+      finally{db.close();}
+    };
+  }).catch(()=>0);
+}
+/* 전체 받기: 지금 서버 행(키 · 판 · 삭제 표식 · 지문)과 이어 받기 시작 위치. 받는 도중 기준이 바뀌면 한 번만 처음부터 */
+async function bcsFull(tok,ctx,acl,gen){
+  for(let tries=0;tries<2;tries++){
+    const S=new Map();let r=null,again=false;
+    for(;;){
+      bcsCheck(tok);
+      const q=new URLSearchParams({ctx,lim:'500'});
+      if(r)for(const [k,v] of Object.entries({gen,end:r.end,acl,after:r.after}))q.set(k,v);
+      const x=await gApi('GET','bc/full?'+q);bcsCheck(tok);
+      if(!x.ok){
+        if(x.resync&&r&&!tries&&x.gen===gen&&x.acl===acl){again=true;break;}
+        throw Error(x.err||tL('서버 자료를 받지 못했습니다. 다시 비교해 주세요.','Could not load server data. Compare again.'));
+      }
+      if(!Array.isArray(x.rows)||x.gen!==gen||x.acl!==acl||!Number.isSafeInteger(x.end)||(r&&x.end!==r.end)||
+         (x.done?x.seq!==x.end||!Number.isInteger(x.ord)||x.ord<-1:typeof x.after!=='string'||!x.after||x.after===(r&&r.after)))
+        throw Error(tL('권한 또는 이어 받기 위치가 바뀌었습니다. 다시 비교해 주세요.','Access or cursor changed. Compare again.'));
+      for(const w of x.rows){
+        if(w.tb!=='inst'&&w.tb!=='block')continue;
+        S.set(w.tb+'|'+w.key[1],{rv:w.rv,del:w.del,h:w.del?'':await bcsHash({...w.d,tb:w.tb})});
+      }
+      bcsCheck(tok);r=x;
+      bcsMsg(tL(`서버 자료 받는 중… ${S.size.toLocaleString()}행`,`Receiving server data… ${S.size.toLocaleString()} rows`));
+      if(x.done)return {S,prev:{seq:x.seq,ord:x.ord}};
+    }
+    if(!again)break;
+  }
+  throw Error(tL('서버 자료가 계속 바뀌어 받지 못했습니다. 잠시 후 다시 비교해 주세요.','Server data kept changing. Compare again shortly.'));
+}
 async function bcsPullAll(tok,ctx){
   const acl=BCS.mark,gen=JSON.parse(ctx)[2],key=JSON.stringify([ctx,acl,1]);
   let snap=await bcsCache(key),reset=false;
   if(!(snap?.rows instanceof Map)||!Number.isSafeInteger(snap.seq)||!Number.isSafeInteger(snap.ord))snap=null;
   let S=snap?.rows||new Map(),prev=snap,end=null;
+  if(!snap)({S,prev}=await bcsFull(tok,ctx,acl,gen));   // 캐시 없음 → 변경 기록 전체가 아니라 지금 상태부터
   for(;;){
     bcsCheck(tok);
     const q=new URLSearchParams({ctx,lim:'500'});
@@ -90,8 +146,8 @@ async function bcsPullAll(tok,ctx){
     if(end!==null)q.set('end',end);
     const r=await gApi('GET','bc/pull?'+q);bcsCheck(tok);
     if(!r.ok){
-      if(r.resync&&prev&&!reset&&r.acl===acl&&r.gen===gen){
-        await bcsCache(key,null);S=new Map();prev=end=null;reset=true;continue;
+      if(r.resync&&prev&&!reset&&r.acl===acl&&r.gen===gen){   // 캐시 위치의 변경 기록이 정리됨 등 → 전체 받기로 한 번만 다시
+        await bcsCache(key,null);({S,prev}=await bcsFull(tok,ctx,acl,gen));end=null;reset=true;continue;
       }
       throw Error(r.err||tL('이력 기준을 확인한 뒤 다시 비교해 주세요.','Check the history baseline and compare again.'));
     }
@@ -120,18 +176,23 @@ async function bcsPullAll(tok,ctx){
 function bcsProof(key,s,h){return JSON.stringify([key,s.rv,s.del,h]);}
 
 const bcsRid=()=>crypto.randomUUID();
-async function bcsUp(){
-  bcsShow();if(!BCS.owner||BCS.busy)return;BCS.busy=1;$('bcsBox').setAttribute('aria-busy','true');
+async function bcsUp(strict){
+  bcsShow();if(!BCS.owner||BCS.busy)return;
+  // 고른 행은 비교 때 목록에 있던 행에만 적용. 「선택한 행 올리기」는 비교 뒤 기기 자료가 바뀌었으면 멈춤
+  const listed=BCS.last&&BCS.last.all;
+  if(strict&&(!BCS.pick||!listed||dbVer()!==BCS.last.ver)){BCS.pick=null;BCS.proof=null;BCS.last=null;$('bcsOut').innerHTML='';bcsMsg(tL('비교한 뒤 이 기기 자료가 바뀌었습니다. 다시 비교해 주세요.','Local data changed after the comparison. Compare again.'));return;}
+  BCS.busy=1;$('bcsBox').setAttribute('aria-busy','true');
   const tok=++BCS.tok,out=$('bcsOut');out.innerHTML='';
   try{
     const ctx=await bcsContext(tok),{S,key:cacheKey,done,acl}=await bcsPullAll(tok,ctx),L=structuredClone(bcsLocal()),send=[];
     bcsCheck(tok);
-    const proof=BCS.proof,hashes=new Map(),version=dbVer();
-    BCS.proof=null;
-    let changed=0;
+    const proof=BCS.proof,pick=BCS.pick,hashes=new Map(),version=dbVer();
+    BCS.proof=null;BCS.pick=null;
+    let changed=0,skipped=0;
     for(const [key,row] of L){
       const s=S.get(key),h=await bcsHash(row);hashes.set(key,h);
       if(s&&!s.del&&s.h===h)continue;
+      if(pick&&listed&&listed.has(key)&&!pick.has(key)){skipped++;continue;}   // 비교 화면에서 고르지 않은 행은 그대로 둠(비교 뒤 새로 생긴 행은 종전대로)
       if(s){
         if(!proof?.has(bcsProof(key,s,h)))throw Error(tL('서버와 다른 행이 있습니다. 먼저 서버 자료와 비교해 주세요.','Server rows differ. Compare before uploading.'));
         changed++;
@@ -175,29 +236,76 @@ async function bcsUp(){
     }
     await flush();bcsCheck(tok);
     if(n){await bcsCache(cacheKey,done);bcsCheck(tok);}
-    bcsMsg(tL(`올리기 끝 — 이 기기 ${L.size.toLocaleString()}행 중 바뀐 ${send.length.toLocaleString()}행, 저장 ${n.toLocaleString()} · 실패 ${bad.length}`,`Upload done — ${send.length.toLocaleString()} of ${L.size.toLocaleString()} rows changed, saved ${n.toLocaleString()} · failed ${bad.length}`));
+    bcsMsg(tL(`올리기 끝 — 이 기기 ${L.size.toLocaleString()}행 중 바뀐 ${send.length.toLocaleString()}행, 저장 ${n.toLocaleString()} · 실패 ${bad.length}${skipped?` · 고르지 않아 그대로 둔 ${skipped.toLocaleString()}행`:''}`,`Upload done — ${send.length.toLocaleString()} of ${L.size.toLocaleString()} rows changed, saved ${n.toLocaleString()} · failed ${bad.length}${skipped?` · ${skipped.toLocaleString()} left unselected`:''}`));
     if(bad.length)out.innerHTML=`<table class="slt"><tr><th>${tL('키','Key')}</th><th>${tL('이유','Reason')}</th></tr>${bad.slice(0,30).map(([k,e])=>`<tr><td class="mono">${esc(k)}</td><td class="l">${esc(e)}</td></tr>`).join('')}</table>`;}
   catch(e){if(e.message!=='stale')bcsMsg(e.message||tL('올리지 못했습니다.','Upload failed.'));}finally{if(tok===BCS.tok){BCS.busy=0;$('bcsBox').removeAttribute('aria-busy');}}}
-async function bcsCmp(){bcsShow();if(!BCS.owner||BCS.busy)return;BCS.proof=null;BCS.busy=1;$('bcsBox').setAttribute('aria-busy','true');const tok=++BCS.tok,out=$('bcsOut');out.innerHTML='';
+async function bcsCmp(){bcsShow();if(!BCS.owner||BCS.busy)return;BCS.proof=null;BCS.pick=null;BCS.busy=1;$('bcsBox').setAttribute('aria-busy','true');const tok=++BCS.tok,out=$('bcsOut');out.innerHTML='';
   try{const ctx=await bcsContext(tok),{S}=await bcsPullAll(tok,ctx),L=structuredClone(bcsLocal());bcsCheck(tok);let same=0;const D=[],so=[],lo=[],rest=[],proof=new Set();
     for(const [key,row] of L){const s=S.get(key);if(!s){lo.push(key);continue;}
       const h=await bcsHash(row);
       if(!s.del&&s.h===h)same++;else{D.push(key);if(s.del)rest.push(key);proof.add(bcsProof(key,s,h));}}
     for(const [key,s] of S)if(!s.del&&!L.has(key))so.push(key);
-    bcsCheck(tok);BCS.proof=proof;BCS.last={same,D,so,lo};
+    bcsCheck(tok);BCS.proof=proof;BCS.last={same,D,so,lo,all:new Set([...D,...lo]),ver:dbVer(),rest:new Set(rest),rv:new Map(D.map(k=>[k,S.get(k).rv])),show:{D:50,lo:50},open:new Map()};BCS.pick=new Set([...D,...lo]);
     bcsMsg(tL(`비교 끝 — 같음 ${same.toLocaleString()} · 다름 ${D.length} · 서버에만 ${so.length} · 이 기기에만 ${lo.length}`,`Compared — same ${same.toLocaleString()} · different ${D.length} · server only ${so.length} · this device only ${lo.length}`));
-    const li=(t,a)=>a.length?`<h4>${t} (${a.length})</h4><p class="mono msg">${a.slice(0,20).map(esc).join(' · ')}${a.length>20?' …':''}</p>`:'';
-    out.innerHTML=li(tL('다름','Different'),D)+li(tL('이 중 서버에서 삭제됨','Of these, deleted on server'),rest)+li(tL('서버에만','Server only'),so)+li(tL('이 기기에만','This device only'),lo);}
+    bcsDraw();}
   catch(e){if(e.message!=='stale')bcsMsg(e.message||tL('비교하지 못했습니다.','Comparison failed.'));}finally{if(tok===BCS.tok){BCS.busy=0;$('bcsBox').removeAttribute('aria-busy');}}}
 async function bcsState(p){
   bcsShow();if(!BCS.owner)return;
-  const tok=++BCS.tok;BCS.busy=0;$('bcsBox').removeAttribute('aria-busy');BCS.last=null;BCS.proof=null;$('bcsOut').innerHTML='';
+  const tok=++BCS.tok;BCS.busy=0;$('bcsBox').removeAttribute('aria-busy');BCS.last=null;BCS.proof=null;BCS.pick=null;$('bcsOut').innerHTML='';
   const r=await gApi(p?'POST':'GET','admin/bc'+(p?'/'+p:''),p?{}:undefined);
   if(tok!==BCS.tok||BCS.owner!==bcsOwner()||r.uid&&r.uid!==BCS.owner)return;
   BCS.ctx=r.ok&&r.on&&r.match?JSON.stringify([r.company,r.uid,r.gen]):'';
   if(!r.ok){bcsMsg(r.err||tL('상태를 받지 못했습니다.','Could not load status.'));return;}
   bcsMsg(tL(`${r.on?'켜짐':'꺼짐'} · 회사 ID ${r.company||'없음'}${r.env?'':' · 환경 값 SD_COMPANY 없음'}${r.company&&!r.match?' · 환경 값과 다름':''} · 세대 ${r.gen} · 순번 ${r.seq}`,
     `${r.on?'On':'Off'} · company ID ${r.company||'none'}${r.env?'':' · SD_COMPANY not set'}${r.company&&!r.match?' · differs from environment':''} · generation ${r.gen} · sequence ${r.seq}`));}
+/* ── 행별 선택 화면(3.145.0) ── */
+const BCS_F={d1:['출발일','Date'],stn:['기지','Station'],t0:['원래 기재','Original aircraft'],t:['기재','Aircraft'],c:['결항','Cancelled'],dt:['시각 이동(분)','Time shift (min)'],tail0:['처음 기재','First aircraft'],
+  fr:['출발','From'],to:['도착','To'],kind:['종류','Type'],tail:['기재','Aircraft'],s:['시작','Start'],e:['끝','End'],label:['이름','Label']};
+function bcsLabel(key){const a=key.split('|');
+  if(a[0]==='inst')return `<b>${esc(a[1])}</b> · ${esc(a[2])} · ${esc(a[3])}`;
+  const b=(DB.blocks||[]).find(x=>x.id===a[1]);return `<b>${tL('블록','Block')} ${esc(a[1])}</b>${b?' · '+esc(b.tail)+(b.label?' · '+esc(b.label):''):''}`;}
+const bcsVal=(k,v)=>v===undefined?'–':(k==='s'||k==='e')&&Number.isInteger(v)?dstr(Math.floor(v/1440))+' '+hm(v,0).replace(/^(\d\d)(\d\d)$/,'$1:$2'):typeof v==='object'?JSON.stringify(v):String(v);
+const bcsFlat=r=>r.tb==='block'?Object.assign({kind:r.kind,tail:r.tail,s:r.s,e:r.e},r.body||{}):Object.assign({d1:r.d1,stn:r.stn,t0:r.t0},r.body||{});
+function bcsDiffHtml(key){const o=BCS.last.open.get(key);if(!o)return '';
+  if(o.wait)return `<p class="msg">${tL('서버 값을 받는 중…','Loading the server value…')}</p>`;
+  if(o.err)return `<p class="msg">${esc(o.err)}</p>`;
+  if(o.del)return `<p class="msg">${tL('서버에서는 삭제된 행입니다. 올리면 이 기기 값으로 복원됩니다.','This row is deleted on the server. Uploading restores it with this device’s values.')}</p>`;
+  const L=bcsFlat(o.loc),S=bcsFlat(o.srv),ks=[...new Set([...Object.keys(L),...Object.keys(S)])].filter(k=>mkcStable(L[k]===undefined?null:L[k])!==mkcStable(S[k]===undefined?null:S[k]));
+  if(!ks.length)return `<p class="msg">${tL('지금은 서버 값과 같습니다. 다시 비교해 주세요.','The server value now matches. Compare again.')}</p>`;
+  return `<table class="slt bcsdf"><tr><th>${tL('항목','Field')}</th><th>${tL('이 기기','This device')}</th><th>${tL('서버','Server')}</th></tr>${ks.map(k=>`<tr><td>${esc((BCS_F[k]||[k,k])[SDL.lang==='en'?1:0])}</td><td class="mono" data-noi18n>${esc(bcsVal(k,L[k]))}</td><td class="mono" data-noi18n>${esc(bcsVal(k,S[k]))}</td></tr>`).join('')}</table>`;}
+function bcsDraw(){const out=$('bcsOut'),B=BCS.last,P=BCS.pick;if(!out||!B||!P){if(out)out.innerHTML='';return;}
+  const grp=(g,title,note,keys)=>{if(!keys.length)return '';const n=keys.filter(k=>P.has(k)).length,show=keys.slice(0,B.show[g]);
+    return `<section class="bcsg" data-g="${g}"><h4>${title} <small>${keys.length.toLocaleString()}${tL('행','')} · ${tL('선택','selected')} ${n.toLocaleString()}</small></h4><p class="msg">${note}</p>
+      <div class="fields"><button type="button" class="btn sm" data-bcsall="${g}">${tL('모두 선택','Select all')}</button><button type="button" class="btn sm" data-bcsnone="${g}">${tL('선택 해제','Clear')}</button></div>
+      <table class="slt bcst"><tr><th></th><th>${tL('행','Row')}</th><th>${tL('상태','Status')}</th><th></th></tr>${show.map(k=>`<tr${P.has(k)?' class="on"':''}><td class="c"><input type="checkbox" data-bcsk="${esc(k)}"${P.has(k)?' checked':''} aria-label="${tL('올릴 행으로 선택','Select row to upload')}"></td><td class="l" data-noi18n>${bcsLabel(k)}</td>
+        <td>${g==='lo'?tL('서버에 없음','Not on server'):B.rest.has(k)?tL('서버에서 삭제됨','Deleted on server'):tL('서버와 다름','Differs from server')}</td><td>${g==='D'?`<button type="button" class="btn sm" data-bcsdf="${esc(k)}" aria-expanded="${B.open.has(k)}">${B.open.has(k)?tL('차이 닫기','Hide difference'):tL('차이 보기','Show difference')}</button>`:''}</td></tr>${B.open.has(k)?`<tr class="bcsdr"><td></td><td colspan="3">${bcsDiffHtml(k)}</td></tr>`:''}`).join('')}</table>
+      ${keys.length>show.length?`<button type="button" class="btn sm" data-bcsmore="${g}">${tL(`더 보기(${(keys.length-show.length).toLocaleString()}행 남음)`,`Show more (${(keys.length-show.length).toLocaleString()} left)`)}</button>`:''}</section>`;};
+  const nD=B.D.filter(k=>P.has(k)).length,nL=B.lo.filter(k=>P.has(k)).length;
+  out.innerHTML=grp('D',tL('다름','Different'),tL('고른 행은 서버 값을 이 기기 값으로 바꿉니다. 고르지 않은 행은 서버 값을 그대로 둡니다.','Selected rows replace the server value with this device’s value. Unselected rows keep the server value.'),B.D)
+    +grp('lo',tL('이 기기에만','This device only'),tL('고른 행은 서버에 새로 추가합니다.','Selected rows are added to the server.'),B.lo)
+    +(B.so.length?`<section class="bcsg"><h4>${tL('서버에만','Server only')} <small>${B.so.length.toLocaleString()}${tL('행','')}</small></h4><p class="msg">${tL('이 시험에서는 이 기기로 가져오지 않습니다.','Not imported to this device in this trial.')}</p><p class="mono msg" data-noi18n>${B.so.slice(0,20).map(k=>esc(k.split('|').slice(1).join(' · '))).join(' / ')}${B.so.length>20?' …':''}</p></section>`:'')
+    +(B.D.length+B.lo.length?`<div class="fields bcsgo"><span class="msg" id="bcsSel">${tL(`선택: 변경 ${nD.toLocaleString()}행 · 추가 ${nL.toLocaleString()}행`,`Selected: ${nD.toLocaleString()} to replace · ${nL.toLocaleString()} to add`)}</span><button type="button" class="btn pri" id="bcsUpSel"${nD+nL?'':' disabled'}>${tL('선택한 행 올리기','Upload selected rows')}</button></div>`:'');}
+async function bcsDiff(key){const B=BCS.last;if(!B||BCS.busy)return;
+  if(B.open.has(key)){B.open.delete(key);bcsDraw();return;}
+  const tok=BCS.tok,o={wait:1};B.open.set(key,o);bcsDraw();
+  const done=x=>{if(tok!==BCS.tok||BCS.last!==B||B.open.get(key)!==o)return;Object.assign(o,{wait:0},x);bcsDraw();};
+  try{const loc=bcsLocal().get(key),a=key.split('|'),k=[a[0],a.slice(1).join('|')];
+    if(!loc)return done({err:tL('이 기기에서 이 행이 없어졌습니다. 다시 비교해 주세요.','This row is no longer on this device. Compare again.')});
+    const r=await gApi('POST','bc/rows',{ctx:BCS.ctx,keys:[k]});
+    if(!r.ok)return done({err:r.err||tL('서버 값을 받지 못했습니다.','Could not load the server value.')});
+    const w=(r.rows||[])[0];
+    if(!w||w.rv!==B.rv.get(key))return done({err:tL('비교한 뒤 서버 값이 바뀌었습니다. 다시 비교해 주세요.','The server value changed after the comparison. Compare again.')});
+    done(w.del?{del:1}:{loc,srv:Object.assign({tb:w.tb},w.d)});}
+  catch(e){done({err:tL('서버 값을 받지 못했습니다.','Could not load the server value.')});}}
+document.addEventListener('change',e=>{const c=e.target.closest&&e.target.closest('#bcsOut [data-bcsk]');if(!c||!BCS.pick)return;
+  if(c.checked)BCS.pick.add(c.dataset.bcsk);else BCS.pick.delete(c.dataset.bcsk);bcsDraw();});
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#bcsOut [data-bcsall],#bcsOut [data-bcsnone],#bcsOut [data-bcsmore],#bcsOut [data-bcsdf],#bcsUpSel');if(!t||!BCS.last||!BCS.pick)return;
+  const B=BCS.last,d=t.dataset;
+  if(d.bcsall){B[d.bcsall].forEach(k=>BCS.pick.add(k));bcsDraw();}
+  else if(d.bcsnone){B[d.bcsnone].forEach(k=>BCS.pick.delete(k));bcsDraw();}
+  else if(d.bcsmore){B.show[d.bcsmore]+=200;bcsDraw();}
+  else if(d.bcsdf)bcsDiff(d.bcsdf);
+  else if(t.id==='bcsUpSel')bcsUp(true);});
 document.addEventListener('click',e=>{const b=e.target.closest('#bcsSt,#bcsOn,#bcsOff,#bcsUp,#bcsCmp');if(!b)return;
   if(b.id==='bcsSt')bcsState();else if(b.id==='bcsOn')bcsState('on');else if(b.id==='bcsOff')bcsState('off');else if(b.id==='bcsUp')bcsUp();else bcsCmp();});
 setInterval(bcsShow,3000);

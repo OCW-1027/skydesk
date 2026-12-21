@@ -514,6 +514,65 @@ async function bcPull(R, M, P) {
   }
   return J({ ok: true, gen, end, acl: mark, seq: last ? last.seq : from, ord: last ? last.ord : fromO, done: !cut && meta.length < lim, rows });
 }
+/* ── 전체 받기(GET bc/full, 3.145.0 — 3단계 준비): 지금 행을 표에서 바로(편 → 블록 → 영업 기록, 키 순). 캐시가 없는 기기 · 로그 보존 하한(min_cur) 뒤에 온 기기가 변경 기록 없이 현재 상태를 받음.
+   첫 쪽에서 세대 · 끝 순번(end) · 권한 표시를 고정. end 뒤에 바뀐 행(seq > end)은 빼고 줌 — 그 변경은 이어 받기(bc/pull, seq = end · ord)에 들어 있어 둘을 합치면 최신 상태(쪽 사이에 누가 저장해도 같음).
+   지운 행은 표식(del = 1 · 판)만, 권한 · 금액 규칙은 이어 받기와 같음. 숨긴 행만 있는 쪽도 위치는 전진. end가 보존 하한보다 앞이 되면 409 resync(처음부터) ── */
+const BC_FULL = [
+  { tb: 'inst', scope: 'ops', meta: `SELECT fid AS a, del, length(CAST(body AS BLOB)) AS sz FROM bc_inst WHERE seq<=? AND fid>? ORDER BY fid LIMIT ?`,
+    body: `SELECT * FROM bc_inst WHERE seq<=? AND fid>? AND fid<=? ORDER BY fid`, key: x => ['inst', x.fid], n: 1 },
+  { tb: 'block', scope: 'ops', meta: `SELECT id AS a, del, length(CAST(body AS BLOB)) AS sz FROM bc_block WHERE seq<=? AND id>? ORDER BY id LIMIT ?`,
+    body: `SELECT * FROM bc_block WHERE seq<=? AND id>? AND id<=? ORDER BY id`, key: x => ['block', x.id], n: 1 },
+  { tb: 'rec', meta: `SELECT kind AS a, k AS b, sk AS c, scope, del, length(CAST(body AS BLOB)) + length(CAST(amt AS BLOB)) AS sz FROM bc_rec WHERE seq<=? AND (kind,k,sk)>(?,?,?) ORDER BY kind,k,sk LIMIT ?`,
+    body: `SELECT * FROM bc_rec WHERE seq<=? AND (kind,k,sk)>(?,?,?) AND (kind,k,sk)<=(?,?,?) ORDER BY kind,k,sk`, key: x => ['rec', x.kind, x.k, x.sk], n: 3 }];
+async function bcFull(R, M, P) {
+  const db = R.db, q = R.url.searchParams, gen = +M.gen, cur = +M.seq || 0, minc = +M.min_cur || 0, mark = bcAclMark(P, M.acl_v || '0');
+  if (!BC_SCOPE.some(s => P[s].r)) return E('바차트 자료를 볼 권한이 없습니다.', 403);
+  const resync = () => J({ ok: false, resync: true, gen, end: cur, acl: mark, err: '자료를 처음부터 다시 받아야 합니다.' }, 409);
+  const num = k => /^\d+$/.test(q.get(k) || '') && Number.isSafeInteger(+q.get(k));
+  const resume = ['gen', 'end', 'acl', 'after'].some(k => q.has(k));
+  if (resume && (!num('gen') || +q.get('gen') !== gen || !num('end') || q.get('acl') !== mark)) return resync();
+  let ti = 0, at = [''];
+  if (q.has('after')) { const a = jp(q.get('after'), null);   // 위치 = [표 번호, 키…] — 받은 값을 그대로 돌려보냄
+    if (!Array.isArray(a) || !Number.isInteger(a[0]) || a[0] < 0 || a[0] >= BC_FULL.length || a.length !== BC_FULL[a[0]].n + 1 || a.slice(1).some(v => typeof v !== 'string' || v.length > 120)) return E('이어 받을 위치가 올바르지 않습니다.');
+    ti = a[0]; at = a.slice(1); }
+  const end = resume ? +q.get('end') : cur; if (end > cur || end < minc) return resync();
+  const lim = Math.min(500, Math.max(1, Math.trunc(+q.get('lim') || 200))), rows = []; let bytes = 0, seen = 0, cut = false;
+  while (ti < BC_FULL.length && !cut) {
+    const T = BC_FULL[ti], zero = Array(T.n).fill('');
+    if (T.scope && !P[T.scope].r) { ti++; at = ['']; continue; }   // 볼 수 없는 표는 통째로 건너뜀
+    if (T.n !== at.length) at = zero;
+    const meta = (await db.prepare(T.meta).bind(end, ...at, lim - seen).all()).results || [];
+    let last = null, any = false;
+    for (const m of meta) { const read = T.scope ? true : !!P[m.scope]?.r;
+      if (read) { const cost = 96 + (m.del ? 0 : m.sz || 0); if ((rows.length || any) && bytes + cost > BC_PULLB) { cut = true; break; } bytes += cost; any = true; }
+      last = m; seen++; }
+    if (last) { const to = T.n === 1 ? [last.a] : [last.a, last.b, last.c];
+      if (any) for (const x of (await db.prepare(T.body).bind(end, ...at, ...to).all()).results || []) {
+        if (!T.scope && !P[x.scope]?.r) continue;
+        rows.push(x.del ? { tb: T.tb, key: T.key(x), rv: x.rv, del: 1 } : { tb: T.tb, key: T.key(x), rv: x.rv, del: 0, d: bcOut(T.tb, x, P) }); }
+      at = to; }
+    if (cut || seen >= lim) { cut = true; break; }
+    if (meta.length < lim - (seen - meta.length)) { ti++; at = ['']; }   // 이 표는 끝 — 다음 표로
+  }
+  const done = ti >= BC_FULL.length, out = { ok: true, gen, end, acl: mark, done, rows };
+  if (done) { const o = end ? await db.prepare(`SELECT MAX(ord) AS o FROM bc_log WHERE gen=? AND seq=?`).bind(gen, end).first() : null; out.seq = end; out.ord = end ? (o && o.o != null ? o.o : 0) : -1; }   // 이어 받기(bc/pull) 시작 위치
+  else out.after = JSON.stringify([ti, ...at]);
+  return J(out);
+}
+/* 행 조회(POST bc/rows, 3.145.0): 키로 지금 행을 받음(한 번에 50개) — 행별 선택 화면의 「차이 보기」. 읽기 권한 · 금액 규칙은 이어 받기와 같고, 없는 행 · 볼 수 없는 행은 빼고 줌 */
+async function bcRows(R, M, P) {
+  if ((R.blen || 0) > BC_MAXB) return E(`한 번에 보낼 수 있는 양(${BC_MAXB.toLocaleString()}바이트)을 넘었습니다.`, 413);
+  const src = Array.isArray(R.body.keys) ? R.body.keys : []; if (!src.length) return E('조회할 행이 없습니다.'); if (src.length > 50) return E('한 번에 50행까지 조회할 수 있습니다.', 413);
+  const ok = v => typeof v === 'string' && v.length > 0 && v.length <= 120, keys = [];
+  for (const k of src) { if (!Array.isArray(k) || !k.every(v => typeof v === 'string')) return E('행 키가 올바르지 않습니다.');
+    if ((k[0] === 'inst' || k[0] === 'block') && k.length === 2 && ok(k[1])) keys.push({ tb: k[0], key: k });
+    else if (k[0] === 'rec' && k.length === 4 && ok(k[1]) && ok(k[2]) && k[3].length <= 60) keys.push({ tb: 'rec', key: k });
+    else return E('행 키가 올바르지 않습니다.'); }
+  const C = await bcCur(R.db, keys), rows = [];
+  for (const r of keys) { const x = C.get(JSON.stringify(r.key)); if (!x) continue; const sc = r.tb === 'rec' ? x.scope : 'ops'; if (!P[sc]?.r) continue;
+    rows.push(x.del ? { tb: r.tb, key: r.key, rv: x.rv, del: 1 } : { tb: r.tb, key: r.key, rv: x.rv, del: 0, d: bcOut(r.tb, x, P) }); }
+  return J({ ok: true, gen: +M.gen, seq: +M.seq || 0, rows });
+}
 /* ── 기준 판 게시(설계서 6절 · 4-3절 10): 시작(이전 판 번호) → 조각(gzip 원본 45,000바이트 이하 · Base64) → 완료(전체 해시 · 크기 · 압축 해제 크기 검증 뒤 이전 판이 그대로일 때만 포인터 교체).
    조각은 게시 ID마다 따로라 두 관리자가 같은 다음 판을 올려도 섞이지 않음. 완료 전에는 지금 판 유지, 완료 뒤 조각 변경 거절. 같은 번호 · 같은 내용 재전송은 성공으로 다시 답함 ── */
 const BC_PART = 45000, BC_PARTS = 400, BC_RAW = 16 * 1024 * 1024, BC_PUB_MS = 2 * 3600e3;
@@ -613,6 +672,8 @@ async function bcApi(R) {
   const P = await bcPerm(db, R.me);
   if (R.path[1] === 'save' && R.m === 'POST') return bcSave(R, M, P);
   if (R.path[1] === 'pull' && R.m === 'GET') return bcPull(R, M, P);
+  if (R.path[1] === 'full' && R.m === 'GET') return bcFull(R, M, P);
+  if (R.path[1] === 'rows' && R.m === 'POST') return bcRows(R, M, P);
   if (R.path[1] === 'pub' && R.m === 'POST') return bcPub(R, M);
   if (R.path[1] === 'base' && R.m === 'GET') return bcBase(R, M, P);
   return NF();
