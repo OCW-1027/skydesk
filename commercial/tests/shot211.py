@@ -3,6 +3,12 @@ import asyncio,json,os,re,subprocess,time,urllib.request,csv,io
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8896;U=f'http://localhost:{PORT}/'
 H={'X-G':'1','Origin':f'http://localhost:{PORT}','Content-Type':'application/json'}
+CK={}
+def call2(m,pth):
+    rq=urllib.request.Request(U+'api/g/'+pth,method=m,headers=dict(H,Cookie=CK.get('c','')))
+    try:
+        with urllib.request.urlopen(rq) as r:return r.status,json.loads(r.read())
+    except urllib.error.HTTPError as e:return e.code,{}
 def call(m,pth,body=None):
     rq=urllib.request.Request(U+'api/g/'+pth,method=m,data=json.dumps(body).encode() if body is not None else None,headers=H)
     try:
@@ -22,6 +28,7 @@ async def main():
                 cx=await b.new_context(viewport={'width':w,'height':h},accept_downloads=True);A=await cx.new_page();A.on('pageerror',lambda e:E.append(str(e)));A.on('dialog',lambda d:asyncio.ensure_future(d.accept()));await A.route(re.compile(r'https://.*'),lambda r:r.abort())
                 await A.goto(U);await A.wait_for_function("!document.getElementById('login').classList.contains('lgpre')||document.getElementById('login').hidden",timeout=180000)
                 await A.fill('#lgId','admin');await A.fill('#lgPw','Garrula-2026');await A.click('#lgGo');await A.wait_for_function("document.getElementById('login').hidden",timeout=60000)
+                ck=[c for c in await cx.cookies() if c['name']=='gs'];CK['c']=('gs='+ck[0]['value']) if ck else ''
                 await A.click('#grps [data-g="sal"]');await A.locator('#tabSis').dispatch_event('click');await A.wait_for_selector('#sisV .siskp',timeout=60000)
                 # ② 직접 분석: 여행사 줄 · 여행사 유형 칸
                 await A.click('[data-sv="rep"]');await A.wait_for_selector('#sisRepOut');await A.click('[data-srr="ag"]');await A.wait_for_function("document.querySelector('#sisRepOut table')")
@@ -66,7 +73,13 @@ async def main():
                     await A.click('[data-sv="rpt"]');await A.wait_for_selector('#sarDoc');con=await A.inner_text('#sarDoc .srmsg h4')
                     await A.click('[data-srpa="apv"]');await A.wait_for_selector('#rqT',timeout=30000);await A.wait_for_timeout(500)
                     ttl=await A.input_value('#rqT');body=await A.inner_text('#rqMain')
-                    chk('월간 영업 실적 보고' in ttl and con[:15] in body and '자동 해설' in body,'보고서 「결재 올리기」 → 업무 보고서 기안에 제목 · 결론 · 해설',[ttl,con[:30],body[:300]])
+                    await A.wait_for_function("document.getElementById('rqMain').innerText.includes('.csv')",timeout=30000);body=await A.inner_text('#rqMain')
+                    nt=await A.evaluate("document.querySelectorAll('#rqMain table').length")
+                    chk('[보고] 월간 영업 실적 보고' in ttl and con[:15] in body and all(x in body for x in ('1. 보고 개요','2. 결론','핵심 지표','지역별 실적','검토 · 결정 요청 사항','보고드립니다')) and nt>=4,f'보고서 「결재 올리기」 → 개요 · 결론 · 표 {nt}개 · 해설 · 결정 요청 사항',[ttl,body[:400]])
+                    chk('.csv' in body,'보고서 표 CSV가 첨부됨',body[-300:])
+                    await A.click('[data-rq="save"]');await A.wait_for_function("(document.getElementById('rqM')||{}).textContent!==undefined",timeout=5000);await A.wait_for_timeout(1500)
+                    st,tm=call2('GET','gw/tmp');ok=st==200 and any('월간 영업 실적 보고' in (x.get('ttl') or '') for x in tm.get('rows',[]))
+                    chk(ok,'서버가 본문(표 포함)을 받아 임시 보관됨',[st,str(tm)[:300]])
                     await A.click('#grps [data-g="sal"]');await A.locator('#tabSis').dispatch_event('click');await A.wait_for_selector('#sisV')
                 # ⑦ 계획 입력
                 await A.click('[data-sv="pl"]');await A.wait_for_selector('#splTbl')

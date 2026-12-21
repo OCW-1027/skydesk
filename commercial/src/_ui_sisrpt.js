@@ -247,13 +247,31 @@ document.addEventListener('click',e=>{const b=e.target.closest('#pSis button,.sr
 
 try{window.__sar={SRPT,sarNk,sarBody};}catch(e){}
 
-/* D8 4단계 ④: 보고서를 결재 「업무 보고서」(f_report) 양식에 붙여 올리기 — 기안 화면을 연 상태로 넘김(결재선 · 상신은 쓰는 사람이) */
+/* D8 4단계 ④(3.128.2 보강 — 사장님 12/21 「내용이 너무 단순」): 보고서를 결재 「업무 보고서」(f_report)로 — 보고 개요 · 결론 · 보고서의 모든 표(핵심 지표 · 지역 · 노선 · 여행사 …) · 해설 · 코멘트 ·
+   검토 · 결정 요청 사항(부진 노선 · 적자 추정 노선 · 특가 비중 · 계획 미달을 규칙으로 뽑음)을 본문에, 보고서 표 전체를 CSV 첨부로. 기안 화면을 연 상태로 넘김(결재선 · 상신은 쓰는 사람이) */
+function sarRange(){const m=SRPT.m;return SRPT.typ==='yr'?[Math.max(0,m-sisMo(m)+1),m]:[m,m];}
+function sarAsk(){const D=SIS.d,[a,b]=sarRange(),F=Object.assign({},SIS.f,{from:a,to:b}),rk=(t,i)=>D.S[t==='c'?D.C.s[i]:D.F.s[i]].rk,L=[],per=SRPT.typ==='yr'?sisYr(b)+'년':sarYm(b);
+  try{const A=sisAgg(F,rk,a,b),B=a>=12?sisAgg(F,rk,a-12,b-12):{},dl=Object.keys(A).map(k=>[k,(A[k].fare+A[k].yq)-((B[k]||{}).fare||0)-((B[k]||{}).yq||0),B[k]?((A[k].fare+A[k].yq)/((B[k].fare+B[k].yq)||1)-1)*100:NaN]).filter(x=>x[1]<0&&isFinite(x[2])).sort((x,y)=>x[1]-y[1]).slice(0,3);
+    if(dl.length)L.push(`부진 노선 원인 점검 — 전년 대비 매출 감소가 큰 노선: ${dl.map(x=>`${x[0]}(${(x[1]/1e6).toLocaleString(undefined,{maximumFractionDigits:0})}백만원, ${x[2].toFixed(1)}%)`).join(', ')}. 판촉 · 운임 조정 · 공급 조정 중 대응 방안 검토를 요청드립니다.`);}catch(e){}
+  try{const R=spfRoutes(F).filter(r=>r.pr<0).sort((x,y)=>x.pr-y.pr);if(R.length)L.push(`적자 추정 노선 ${R.length}개(비용 가정 기준) — ${R.slice(0,3).map(r=>`${r.rk}(${spfW(r.pr)}백만원, 탑승률 ${r.lf.toFixed(1)}% / 손익분기 ${isFinite(r.belf)?r.belf.toFixed(1)+'%':'–'})`).join(', ')}${R.length>3?' 외':''}. 운항 횟수 · 기재 · 운임 재검토 여부 결정을 요청드립니다.`);}catch(e){}
+  try{const X=sfcAgg(F,a,b),Y=a>=12?sfcAgg(F,a-12,b-12):null;if(X&&Y){const d=sfcGrp(X,['특가','프로모션'])-sfcGrp(Y,['특가','프로모션']);if(Math.abs(d)>=1)L.push(`특가 · 프로모션 운임 비중이 전년 대비 ${d>0?'+':''}${d.toFixed(1)}%p ${d>0?'늘어 평균 운임을 낮추고 있습니다 — 특가 좌석 할당 축소 여부':'줄었습니다 — 판매 속도 점검 및 특가 추가 투입 여부'} 결정을 요청드립니다.`);}}catch(e){}
+  try{if(a>=12){const P=sisPlanK(F,()=> 'T',a,b)['T'],A=sisAgg(F,()=> 'T',a,b)['T'];if(P&&A){const r=(A.fare+A.yq)/((P.fare+P.yq)||1)*100;const gap=(((P.fare+P.yq)-(A.fare+A.yq))/1e6).toLocaleString(undefined,{maximumFractionDigits:0});if(r<98)L.push(`계획 대비 여객매출 달성률 ${r.toFixed(1)}% — 미달분 ${gap}백만원에 대한 만회 계획 수립을 요청드립니다.`);else if(r<100)L.push(`계획 대비 여객매출 달성률 ${r.toFixed(1)}%(미달 ${gap}백만원) — 남은 기간 판매로 만회 가능한 수준입니다.`);else L.push(`계획 대비 여객매출 달성률 ${r.toFixed(1)}%로 계획을 달성했습니다.`);}}}catch(e){}
+  return [`위와 같이 ${per} 영업 실적을 보고드립니다.`].concat(L);}
+function sarTblRows(t){const R=[...t.querySelectorAll('tr')].map(tr=>[...tr.children].flatMap(c=>{const v=[...c.childNodes].map(n=>n.textContent.replace(/\s+/g,' ').trim()).filter(Boolean).join(' '),n=Math.max(1,Math.min(12,+c.colSpan||1));return [v].concat(Array(n-1).fill(''));})).filter(r=>r.some(Boolean)),w=Math.min(12,Math.max(0,...R.map(r=>r.length)));return R.map(r=>r.slice(0,w).concat(Array(Math.max(0,w-r.length)).fill('')));}   /* 서버 본문 규칙: 표는 줄마다 같은 칸 수 · 12칸 · 60줄까지 */
 function sarApv(){if(typeof GS==='undefined'||!GS.on)return noticeMsg('결재를 올리려면 Garrula 계정으로 로그인해 주세요.',1);if(!($('pRq')&&canPage('rq')))return noticeMsg('기안 화면을 쓸 권한이 없습니다. 관리자에게 문의해 주세요.',1);
-  const doc=$('sarDoc');if(!doc)return;const nm=(SRP_T.find(x=>x[0]===SRPT.typ)||SRP_T[0])[1],per=SRPT.typ==='yr'?sisYr(SRPT.m)+'년':sarYm(SRPT.m),sc=sarSc();
-  const t=sel=>[...doc.querySelectorAll(sel)].map(x=>x.textContent.replace(/\s+/g,' ').trim()).filter(Boolean);
-  const con=t('.srmsg h4')[0]||'',com=t('.srcom li').length?t('.srcom li'):t('.srcom p'),note=((DB.sisNote||{})[sarNk()]||'').trim(),P=s=>({t:'p',x:[s]});
-  const b=[{t:'h2',x:[`${nm} — ${per}${sc!=='전체 노선'?' · '+sc:''}`]},P('결론: '+(con||'–'))];
-  if(com.length)b.push({t:'h3',x:['자동 해설']},{t:'ul',x:com.slice(0,8).map(x=>[x])});
-  if(note)b.push({t:'h3',x:['코멘트']},...note.split('\n').filter(Boolean).map(P));
-  b.push(P(`보고서 바로 열기: ${sarLink()}`),P('※ 시연용 가상 실적으로 만든 보고서입니다.'));
-  RQ.pend={form:'f_report',miss:'「업무 보고서」 양식이 없거나 숨겨져 있습니다. 양식 관리에서 확인해 주세요.',ttl:`${nm} — ${per}`.slice(0,80),data:{body:{period:per,body:{b}}}};go('rq');}
+  const doc=$('sarDoc');if(!doc)return;const nm=(SRP_T.find(x=>x[0]===SRPT.typ)||SRP_T[0])[1],per=SRPT.typ==='yr'?sisYr(SRPT.m)+'년':sarYm(SRPT.m),sc=sarSc(),tx=e=>e?e.textContent.replace(/\s+/g,' ').trim():'';
+  const P=x=>({t:'p',x:[x]}),Pb=(k,v)=>({t:'p',x:[[k,'b'],v]}),b=[],csv=[];
+  b.push({t:'h2',x:['1. 보고 개요']},{t:'tbl',hd:1,x:[[['항목'],['내용']],[['보고서'],[nm]],[['기간'],[per]],[['범위'],[sc]],[['기준'],[tx(doc.querySelector('.srh p'))||'운항월 기준 · 비교 전년(PY) · 계획(PL)']],[['자료'],['SkyDesk Works 영업 실적 분석(시연용 가상 실적) · '+new Date().toISOString().slice(0,10)+' 작성']]]});
+  const con=tx(doc.querySelector('.srmsg h4')),sub=[...doc.querySelectorAll('.srmsg p')].map(tx).filter(Boolean);
+  b.push({t:'h2',x:['2. 결론']},{t:'p',x:[[con||'–','b']]});if(sub.length)b.push({t:'ul',x:sub.map(x=>[x])});
+  let n=3;const secs=[...doc.querySelectorAll('section')].filter(x=>!x.classList.contains('srmsg'));
+  secs.forEach(sec=>{const h=tx(sec.querySelector('h5'))||'표',T=sec.querySelectorAll('table'),com=sec.querySelector('.srcom');
+    if(T.length){b.push({t:'h2',x:[`${n++}. ${h}`]});T.forEach(t=>{const R=sarTblRows(t).slice(0,40);if(!R.length)return;b.push({t:'tbl',hd:1,x:R.map(r=>r.map(c=>[c]))});csv.push([h],...R,[]);});}
+    else if(com){const L=[...com.querySelectorAll('p:not(.srnote)')].map(tx).filter(Boolean);if(L.length)b.push({t:'h2',x:[`${n++}. ${h==='표'?'해설':h}`]},{t:'ul',x:L.map(x=>[x])});}
+    else if(sec.querySelector('svg')){const f=tx(sec.querySelector('.srfn'));b.push({t:'p',x:[[`※ ${h}: 그래프는 아래 보고서 링크에서 볼 수 있습니다.${f?' ('+f+')':''}`,'i']]});}});
+  const note=((DB.sisNote||{})[sarNk()]||'').trim();if(note)b.push({t:'h2',x:[`${n++}. 담당자 코멘트`]},...note.split('\n').filter(Boolean).map(P));
+  for(const lim of [40,20,10]){const sz=JSON.stringify(b).length;if(sz<60000)break;b.forEach(k=>{if(k.t==='tbl'&&k.x.length>lim+1)k.x=k.x.slice(0,lim+1);});}   // 본문 글자 한도(4만 자) 안으로
+  const ask=sarAsk();b.push({t:'h2',x:[`${n++}. 검토 · 결정 요청 사항`]},{t:'ol',x:ask.map(x=>[x])},Pb('담당자 의견: ','(필요하면 덧붙여 주세요)'));
+  b.push({t:'hr'},Pb('보고서 바로 열기: ',sarLink()),{t:'p',x:[['※ 시연용 가상 실적으로 만든 보고서입니다. 비용 · 손익은 「수익성」 화면의 비용 가정 기준 추정입니다.','i']]});
+  const fn=`${nm}_${per}${sc!=='전체 노선'?'_'+sc:''}`.replace(/[\\/:*?"<>|\s·]+/g,'_')+'.csv',q=v=>/[",\n]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':v,file=csv.length?new File(['\ufeff'+csv.map(r=>r.map(q).join(',')).join('\r\n')],fn,{type:'text/csv'}):null;
+  RQ.pend={form:'f_report',miss:'「업무 보고서」 양식이 없거나 숨겨져 있습니다. 양식 관리에서 확인해 주세요.',ttl:`[보고] ${nm} — ${per}${sc!=='전체 노선'?' · '+sc:''}`.slice(0,80),files:file?[file]:[],data:{body:{period:per,body:{b}}}};go('rq');}
