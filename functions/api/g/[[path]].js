@@ -2705,16 +2705,16 @@ async function hrApi(R) {
     if (m !== 'POST') return NF(); const kind = b.kind === 'out' ? 'out' : b.kind === 'join' ? 'join' : '', item = str(b.item, 40); if (!kind || !item || !(await hrChkTpl(db))[kind].includes(item)) return E('체크리스트 항목이 올바르지 않습니다.');
     await db.batch([b.on ? db.prepare(`INSERT INTO hr_chk(uid, kind, item, done_t, by_uid) VALUES(?,?,?,?,?) ON CONFLICT(uid, kind, item) DO UPDATE SET done_t=excluded.done_t, by_uid=excluded.by_uid`).bind(x.id, kind, item, now(), u.id) : db.prepare(`DELETE FROM hr_chk WHERE uid=? AND kind=? AND item=?`).bind(x.id, kind, item), bump(db)]); await audit(R, 'hr_chk', `${x.nm} ${kind} ${item} ${b.on ? '완료' : '취소'}`); return J({ ok: true }); }
   /* 3.63.0 인사 기록: 본인(1) · 범위 안 hr 2 조회. 고치기는 hr 3, 본인은 포상을 뺀 나머지. 구분마다 한 번에 저장하고 앞서 읽은 시각(t0)이 다르면 409(다른 사람이 먼저 고침) */
-  /* 3.132.0 셀프 서비스: 직원이 직접 고친 인사 기록(마지막으로 고친 사람이 본인인 구분) — 가족수당 · 통근 · 비상 연락 확인용. 인사 2 이상 · 범위 안 · 최근 N일(7 ~ 365), 포상 · 평가는 본인이 못 고치므로 없음. 읽기 1회 */
+  /* 3.132.0 셀프 서비스: 인사 기록 수정 이력(최종 수정자가 본인인 항목) — 가족수당 · 통근 · 비상 연락 확인용. 인사 2 이상 · 범위 안 · 최근 N일(7 ~ 365), 포상 · 평가는 본인이 못 고치므로 없음. 읽기 1회 */
   if (p[1] === 'selfchg' && m === 'GET') { if ((aclTop(G0).lvl || 0) < 2) return NF(); await hrProfTbl(db);
     const days = Math.min(365, Math.max(7, parseInt(R.url.searchParams.get('days'), 10) || 90)), t0 = now() - days * 864e5, td = await today(db), soon = new Date(Date.parse(td + 'T00:00:00Z') + 90 * 864e5).toISOString().slice(0, 10);
     const rows = (await db.prepare(`SELECT p.uid, p.sec, p.data, p.t, w.nm, w.dept, w.hq, w.ttl FROM hr_prof p JOIN users w ON w.id=p.uid WHERE p.by_uid=p.uid AND p.t>? AND w.del=0 AND (w.bot=0 OR w.demo IN (1,2)) AND p.sec NOT IN ('rew', 'ev') ORDER BY p.t DESC LIMIT 3000`).bind(t0).all()).results || [];
     const V = rows.filter(r => HR_PROF[r.sec] && aclCan(G0, u, 2, { id: r.uid, dept: r.dept || '', hq: r.hq || '' })), LIM = 500;
     const sum = (sec, d) => { const a = Array.isArray(d) ? d : [];
       if (sec === 'fam') return `가족 ${a.length}명 · 부양 ${a.filter(x => x && x.dep).length}명 · 동거 ${a.filter(x => x && x.live).length}명`;
-      if (sec === 'addr') { const o = d && !Array.isArray(d) ? d : {}; return [o.zip || o.addr ? `주소 ${[o.zip, o.addr].filter(Boolean).join(' ').slice(0, 60)}` : '주소 없음', o.ename ? `비상 연락처 ${o.ename}${o.erel ? '(' + o.erel + ')' : ''}` : '비상 연락처 없음'].join(' · '); }
+      if (sec === 'addr') { const o = d && !Array.isArray(d) ? d : {}; return [o.zip || o.addr ? `주소 ${[o.zip, o.addr].filter(Boolean).join(' ').slice(0, 60)}` : '주소 미등록', o.ename ? `비상 연락처 ${o.ename}${o.erel ? '(' + o.erel + ')' : ''}` : '비상 연락처 미등록'].join(' · '); }
       if (sec === 'mil') return '병역사항';
-      if (sec === 'lic' || sec === 'lang') { const e = a.map(x => x && x.d2).filter(x => x && x <= soon).sort(); return `${a.length}건${e.length ? ` · 90일 안 만료 ${e.length}건(가장 빠른 ${e[0]})` : ''}`; }
+      if (sec === 'lic' || sec === 'lang') { const e = a.map(x => x && x.d2).filter(x => x && x <= soon).sort(); return `${a.length}건${e.length ? ` · 90일 내 만료 ${e.length}건(최초 ${e[0]})` : ''}`; }
       return `${a.length}건`; };
     return J({ ok: true, days, more: Math.max(0, V.length - LIM), rows: V.slice(0, LIM).map(r => ({ uid: r.uid, nm: r.nm, dept: r.dept || '', hq: r.hq || '', ttl: r.ttl || '', sec: r.sec, t: r.t, pay: r.sec === 'fam' || r.sec === 'addr' ? 1 : 0, sum: sum(r.sec, jp(r.data, HR_PROF[r.sec].one ? {} : [])) })) }); }
   if (p[1] === 'prof') { await hrProfTbl(db); const x = await tgt(str(m === 'GET' ? R.url.searchParams.get('uid') : b.uid, 40) || u.id), self = !!x && x.id === u.id; if (!x || !aclCan(G0, u, self ? 1 : 2, x)) return NF(); const hr3 = aclCan(G0, u, 3, x);
@@ -5551,7 +5551,7 @@ async function svApi(R) {
    종류: 재직증명서(emp) · 경력증명서(career, 발령 이력 포함). 본인이 신청 → 인사 담당(hr 3 · 범위 안)이 발급 또는 반려.
    발급 시 그때의 인사 정보 · 회사 정보를 data에 남기고, 발급 번호와 내용 지문(SHA-256)을 붙임 — 진위 확인은 번호 + 지문 앞 12자리. 회사 정보는 관리자가 입력 */
 const CERT_K = { emp: '재직증명서', career: '경력증명서' };
-async function certCo(db) { const R = (await db.prepare(`SELECT k, v FROM settings WHERE k IN ('co_nm','co_ceo','co_addr','co_tel')`).all()).results || [], o = { co_nm: '', co_ceo: '', co_addr: '', co_tel: '' }; R.forEach(x => o[x.k] = x.v || ''); return o; }
+async function certCo(db) { const R = (await db.prepare(`SELECT k, v FROM settings WHERE k IN ('co_nm','co_ceo','co_addr','co_tel','co_nm_en','co_ceo_en','co_addr_en')`).all()).results || [], o = { co_nm: '', co_ceo: '', co_addr: '', co_tel: '', co_nm_en: '', co_ceo_en: '', co_addr_en: '' };   /* 3.133.0 G3: 영문 증명서용 회사 영문 이름 · 대표자 · 주소 */ R.forEach(x => o[x.k] = x.v || ''); return o; }
 const certCanon = d => JSON.stringify([d.no, d.kind, d.nm, d.eno, d.dept, d.ttl, d.join_d, d.leave_d || '', d.purpose, d.sub, d.issued, d.co_nm, d.co_ceo, (d.hist || []).map(h => [h.d, h.kind, h.dept || '', h.ttl || ''])].concat(d.cv >= 2 ? [d.co_addr || '', d.co_tel || ''] : []));   // W461-03: 2판부터 주소 · 대표 전화도 지문에(이미 발급된 1판은 그대로 유효)
 async function certApi(R) {
   const p = R.path, m = R.m, db = R.db, u = R.me, b = R.body || {}, q = R.url.searchParams, t = now(), adm = u.role === 'A' || !!u.mk, G = await aclOf(db, u, 'hr');
@@ -5559,7 +5559,7 @@ async function certApi(R) {
   const out = (x, full) => { const o = { id: x.id, uid: x.uid, kind: x.kind, knm: CERT_K[x.kind] || x.kind, purpose: x.purpose, sub: x.sub, st: x.st, no: x.no, by: x.by_uid, memo: x.memo, prints: x.prints || 0, t: x.t, decT: x.dec_t || 0 }; if (full) { o.data = jp(x.data, {}); o.hash = x.hash; } return o; };
   if (p[1] === 'co') {
     if (m === 'GET') return J({ ok: true, co: await certCo(db), can: { edit: adm ? 1 : 0 } });
-    if (m !== 'POST' || !adm) return NF(); const V = { co_nm: str(b.co_nm, 60), co_ceo: str(b.co_ceo, 30), co_addr: str(b.co_addr, 120), co_tel: str(b.co_tel, 30) };
+    if (m !== 'POST' || !adm) return NF(); const V = { co_nm: str(b.co_nm, 60), co_ceo: str(b.co_ceo, 30), co_addr: str(b.co_addr, 120), co_tel: str(b.co_tel, 30) }; for (const [k, n] of [['co_nm_en', 80], ['co_ceo_en', 40], ['co_addr_en', 160]]) if (typeof b[k] === 'string') V[k] = str(b[k], n);   // 3.133.0: 영문 칸은 보낸 때만(옛 화면이 지우지 않게)
     await db.batch(Object.entries(V).map(([k, v]) => db.prepare(`INSERT INTO settings(k, v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).bind(k, v)).concat([db.prepare(`DELETE FROM settings WHERE k='co_demo'`)])); await audit(R, 'cert_co', V.co_nm); return J({ ok: true });   // W461-02: 직접 저장하면 시연 표시를 지움(빼기에서 지우지 않음)
   }
   if (p[1] === 'my' && m === 'GET') return J({ ok: true, rows: ((await db.prepare(`SELECT * FROM cert_reqs WHERE uid=? ORDER BY t DESC LIMIT 100`).bind(u.id).all()).results || []).map(x => out(x)), kinds: CERT_K, handler: aclTop(G).lvl >= 3 ? 1 : 0 });

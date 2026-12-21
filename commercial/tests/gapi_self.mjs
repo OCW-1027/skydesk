@@ -1,4 +1,4 @@
-// node tests/gapi_self.mjs — 3.132.0 G2 셀프 서비스: 인사 관리 「직원이 고친 인사 기록」(GET hr/selfchg) — 본인이 마지막으로 고친 구분 · 요약 · 기간 · 권한 범위 · 호출 수
+// node tests/gapi_self.mjs — 3.132.0 G2 셀프 서비스: 인사 관리 「수정 이력」(GET hr/selfchg) — 본인이 마지막으로 고친 구분 · 요약 · 기간 · 권한 범위 · 호출 수
 import { DatabaseSync } from 'node:sqlite';
 import { onRequest } from '../server/garrula_api.js';
 let OK = 0; const BAD = [];
@@ -32,9 +32,15 @@ const r1 = R.find(x => x.uid === 's1'); ck(r1 && r1.pay === 1 && r1.sum === '가
 const r2 = R.find(x => x.uid === 's2'); ck(r2 && r2.pay === 1 && /100-0001 가상시/.test(r2.sum) && /비상 연락처 가상 가족\(배우자\)/.test(r2.sum), '주소 요약', r2);
 ck(R[0].t >= R[R.length - 1].t, '최근 고친 것부터');
 const y = await req(db, 'hr/selfchg?days=365', { cookie: C }), r3 = (y.j.rows || []).find(x => x.uid === 's3');
-ck(r3 && r3.pay === 0 && r3.sum === `2건 · 90일 안 만료 1건(가장 빠른 ${soon})`, '365일: 자격 요약 · 급여 확인 아님', r3);
+ck(r3 && r3.pay === 0 && r3.sum === `2건 · 90일 내 만료 1건(최초 ${soon})`, '365일: 자격 요약 · 급여 확인 아님', r3);
 const z = await req(db, 'hr/selfchg?days=3', { cookie: C }); ck(z.j.days === 7, '기간 최소 7일로 맞춤', z.j.days);
 const z2 = await req(db, 'hr/selfchg?days=9999', { cookie: C }); ck(z2.j.days === 365, '기간 최대 365일로 맞춤', z2.j.days);
+// 3.133.0 G3: 회사 영문 정보(영문 증명서) — 보낸 때만 바꿈
+const co1 = await req(db, 'cert/co', { cookie: C, body: { co_nm: '(가상) 트윈항공', co_ceo: '가상 대표', co_addr: '', co_tel: '', co_nm_en: 'Twin Air (fictional)', co_ceo_en: 'KIM Gasang', co_addr_en: '1-2-3 Fictional-ku' } });
+const g1 = (await req(db, 'cert/co', { cookie: C })).j.co || {};
+ck(co1.j.ok && g1.co_nm_en === 'Twin Air (fictional)' && g1.co_ceo_en === 'KIM Gasang' && g1.co_addr_en === '1-2-3 Fictional-ku', '회사 영문 정보 저장 · 읽기', g1);
+await req(db, 'cert/co', { cookie: C, body: { co_nm: '(가상) 트윈항공', co_ceo: '가상 대표', co_addr: '', co_tel: '' } });
+const g2 = (await req(db, 'cert/co', { cookie: C })).j.co || {}; ck(g2.co_nm_en === 'Twin Air (fictional)', '영문 칸을 보내지 않으면 그대로(옛 화면)', g2);
 // 권한: 메이커 · 관리 권한을 빼면 404, 영업팀만 보는 인사 2 → 영업팀만
 db.exec(`UPDATE users SET mk=0 WHERE id='${uid}'`);
 const b = await req(db, 'hr/selfchg', { cookie: C }); ck(b.r.status === 404, '인사 2단계 권한 없으면 404', b.r.status);
