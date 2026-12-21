@@ -48,6 +48,8 @@ ck(ja.all === 0 && ja.depts.length === 1 && ja.depts[0].nm === '객실1팀', '�
 const [cf] = [(await call(H1, 'GET', 'crew/cfg'))[1]]; ck(cf.can.view === 0 && cf.can.team === 1, '부서장 cfg: 편성 화면(view) 0 · 팀 스케줄 1', cf.can);
 for (const pth of [`crew/pairs?from=${t0 - D}&to=${t0 + 6 * D}`, `crew/hist?from=${t0 - 30 * D}&to=${t0}`, `crew/check?from=${t0}&to=${t0 + 5 * D}&uids=${B1.id}`]) { const [s2, j2] = await call(H1, 'GET', pth); const leak = JSON.stringify(j2).includes(B1.id); ck(!leak, `부서장에게 다른 팀 자료가 나오지 않음: ${pth.split('?')[0]}`, [s2, JSON.stringify(j2).slice(0, 200)]); }
 [a, ja] = await call(H1, 'GET', `crew/pairs?from=${t0 - D}&to=${t0 + 6 * D}`); ck(a === 200 && ja.rows.length === 0, '부서장(승무원이지만 그 편 미배정): 페어링 목록 0 — 전체 스케줄 안 보임', [a, ja.rows && ja.rows.length]);
+{ const [sp, jp2] = await call(H1, 'GET', 'crew/people'); ck(sp === 200 && jp2.rows.length === 1 && jp2.rows[0].uid === H1.id && !JSON.stringify(jp2).includes('경조'), 'CT1-01: 부서장 명부는 본인만 · 휴가 사유 없음', jp2.rows && jp2.rows.map(x => x.uid)); }
+{ const [sc, jc] = await call(H1, 'GET', `crew/check?from=${t0 - D}&to=${t0 + 5 * D}&uids=${A2.id}`); ck(sc === 200 && (jc.rows || []).every(r => r.uid === H1.id) && !JSON.stringify(jc).includes('"d2"'), 'CT1-02: 부서장 규정 점검은 본인만 · 팀원 작성 중 근무 겹침 안 보임', jc.rows && jc.rows.map(r => r.uid)); }
 [a, ja] = await call(A1, 'GET', q); ck(a === 404, '팀장이 아닌 승무원: 팀 스케줄 404(내 스케줄만)', a);
 [a, ja] = await call(E1, 'GET', q); ck(a === 404, '일반 직원 404', a);
 [a, ja] = await call(CB, 'GET', 'crew/cfg'); ck(ja.can.view === 1 && ja.can.team === 1, '범위 편성 담당(crew 3 부서)은 편성 화면 유지', ja.can);

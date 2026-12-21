@@ -3579,9 +3579,10 @@ async function crewApi(R) {
     const v = JSON.stringify({ rules, tz: tzs, fill, auto }); await db.batch([db.prepare(`INSERT INTO settings(k, v, u) VALUES('crew_cfg', ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, u=excluded.u`).bind(v, t), bump(db)]); await audit(R, 'cr_cfg', v); return J({ ok: true });
   }
   /* ── 승무원 명부: 등급 · 기종 ── */
-  if (p[1] === 'people' && m === 'GET') { const AWp = top >= 2 ? await crAway(db, null, await coTz(db)) : new Map(), lim = t - 40 * 864e5; return J({ ok: true, rows: (await crPeople(db)).filter(x => aclCan(GC, u, x.id === u.id ? 1 : 2, x)).map(x => { const o = crP(x), A = (AWp.get(x.id) || []).filter(a => a.e > lim); if (A.length) o.away = A.map(a => [a.s, a.e, a.why]); return o; }) }); }   // 3.49.0: 근무할 수 없는 기간(인사 변동) · 보직자 한도
+  if (p[1] === 'people' && m === 'GET') { const AWp = pv ? await crAway(db, null, await coTz(db)) : new Map(), lim = t - 40 * 864e5; return J({ ok: true, rows: (await crPeople(db)).filter(x => x.id === u.id || (pv && aclCan(GC, u, 2, x))).map(x => { const o = crP(x), A = (AWp.get(x.id) || []).filter(a => a.e > lim); if (A.length) o.away = A.map(a => [a.s, a.e, aclCan(GC, u, 3, x) ? a.why : a.lv ? '휴가' : '배정 제외']); return o; }) }); }   // 3.49.0: 근무할 수 없는 기간(인사 변동) · 보직자 한도
   /* 3.49.0 인사 변동과 겹친 근무: 입사 전 · 휴직 · 퇴직 · 정직 기간에 남아 있는 작성 중 · 확정 배정(앞으로의 근무만) — 편성 필요 화면에서 교체 */
   /* 3.58.0 맞교대 상대 근무: 같은 직군 · 같은 본부 동료의 확정된 앞으로의 근무(내 근무 앞뒤 기간) */
+  if (p[1] === 'mates' && u.role === 'V') return NF();
   if (p[1] === 'mates' && p[2] && p[3] === 'duties' && m === 'GET') {
     const me = await db.prepare(`SELECT e.job, x.dept, x.hq FROM hr_emp e JOIN users x ON x.id=e.uid WHERE e.uid=?`).bind(u.id).first(), o = await db.prepare(`SELECT e.job, x.dept, x.hq FROM hr_emp e JOIN users x ON x.id=e.uid AND x.del=0 WHERE e.uid=? AND e.st='on'`).bind(p[2]).first();
     if (!me || !o || p[2] === u.id || !['fc', 'cc'].includes(me.job) || o.job !== me.job || (me.hq ? o.hq !== me.hq : o.dept !== me.dept)) return NF();
@@ -3599,7 +3600,7 @@ async function crewApi(R) {
     if (!pv) return NF(); const AWa = await crAway(db, null, tz), U = [...AWa.keys()].filter(id => AWa.get(id).some(a => a.e > t)), out = [];
     for (let i = 0; i < U.length && out.length < 300; i += 80) { const part = U.slice(i, i + 80);
       for (const r of (await db.prepare(`SELECT w.id, w.uid, w.s, w.e, w.st, w.pos, w.ref, w.note, x.nm, x.dept, x.hq FROM wk_duties w JOIN users x ON x.id=w.uid WHERE w.uid IN (${part.map(() => '?').join(',')}) AND w.src='crew' AND w.ref<>'' AND w.st IN ('plan','pub') AND w.e>? ORDER BY w.s LIMIT 2000`).bind(...part, t).all()).results || []) {
-        const a = crAwayHit(AWa.get(r.uid), r.s, r.e); if (a && aclCan(GC, u, 2, { id: r.uid, dept: r.dept || '', hq: r.hq || '' })) out.push({ id: r.id, uid: r.uid, nm: r.nm, pair: r.ref, code: r.note, pos: r.pos, s: r.s, e: r.e, st: r.st, why: a.why }); } }
+        const a = crAwayHit(AWa.get(r.uid), r.s, r.e); if (a && aclCan(GC, u, 2, { id: r.uid, dept: r.dept || '', hq: r.hq || '' })) out.push({ id: r.id, uid: r.uid, nm: r.nm, pair: r.ref, code: r.note, pos: r.pos, s: r.s, e: r.e, st: r.st, why: aclCan(GC, u, 3, { id: r.uid, dept: r.dept, hq: r.hq }) ? a.why : a.lv ? '휴가' : '배정 제외' }); } }
     return J({ ok: true, rows: out.sort((a, c) => a.s - c.s).slice(0, 300) });
   }
   /* 3.53.0 바차트 편 하나 → 그 편을 가진 페어링 · 배정 승무원(자리 · 이름 · 상태) · 추가 탑승자. GD(General Declaration) 화면이 씀 */
@@ -3630,9 +3631,16 @@ async function crewApi(R) {
   /* 3.134.0 팀 스케줄: 부서장 · 본부장 · 범위 담당(crew 2, 범위 안)은 팀원의 확정 근무(확정 · 운항 완료)와 휴가 표시만 읽음 — 작성 중 근무 · 범위 밖 사람은 안 보임. 전사 담당은 부서를 골라 봄. 300명이 넘으면 부서를 고르게 함 */
   if (p[1] === 'team' && m === 'GET') { if (top < 2) return NF(); const from = Number(q.get('from')), to = Number(q.get('to')); if (!(from > 0 && to > from && to - from <= 35 * 864e5)) return E('기간을 35일 안에서 지정해 주세요.');
     const all = (await crPeople(db)).filter(x => x.est !== 'out' && aclCan(GC, u, 2, x)), DC = new Map(); all.forEach(x => DC.set(x.dept || '', (DC.get(x.dept || '') || 0) + 1));
-    const dp = q.has('dept') ? str(q.get('dept'), 40) : null; let P = dp != null ? all.filter(x => (x.dept || '') === dp) : all; const pick = P.length > 300; if (pick) P = [];
-    const D = P.length ? ((await db.prepare(`SELECT w.id, w.uid, w.kind, w.s, w.e, w.st, w.pos, w.legs, c.code FROM wk_duties w LEFT JOIN cr_pairs c ON c.id=w.ref AND w.ref<>'' WHERE w.uid IN (SELECT value FROM json_each(?)) AND w.s<? AND w.e>? AND w.st<>'cancel' AND (w.st IN ('pub', 'done') OR w.kind='lv') ORDER BY w.s, w.id LIMIT 6000`).bind(JSON.stringify(P.map(x => x.id)), to, from).all()).results || []) : [];
-    return J({ ok: true, from, to, all: pv ? 1 : 0, pick: pick ? 1 : 0, dept: dp, depts: [...DC].sort((a, b) => a[0].localeCompare(b[0], 'ko')).map(([nm, n]) => ({ nm, n })), people: P.map(x => ({ uid: x.id, nm: x.nm, dept: x.dept || '', rank: x.rnk || '', base: x.base || '', job: x.job })), rows: D.map(r => ({ id: r.id, uid: r.uid, kind: r.kind, s: r.s, e: r.e, st: r.kind === 'lv' ? '' : r.st, pos: r.kind === 'lv' ? '' : r.pos || '', code: r.kind === 'lv' ? '' : r.code || '', legs: r.kind === 'lv' ? [] : jp(r.legs, []).map(l => [l.from || '', l.to || '', l.dep || 0, l.arr || 0, l.dh ? 1 : 0, l.fl || '']) })) }); }
+    const dp = q.has('dept') ? str(q.get('dept'), 40) : null; const group = dp != null ? all.filter(x => (x.dept || '') === dp) : all;
+    const pick = all.length > 300, pages = Math.max(1, Math.ceil(group.length / 300));
+    const page = Math.min(pages - 1, Math.max(0, Math.floor(Number(q.get('page')) || 0)));
+    const P = pick && dp == null ? [] : group.slice(page * 300, page * 300 + 300);
+    const af = q.get('after') || '', j = af.indexOf(':'), at = j > 0 ? Number(af.slice(0, j)) : -1;
+    if (af && (j < 1 || !Number.isSafeInteger(at) || at < 0 || j === af.length - 1)) return E('조회 위치를 확인해 주세요.');
+    const D = P.length ? ((await db.prepare(`SELECT w.id, w.uid, w.kind, w.s, w.e, w.st, w.pos, w.legs, c.code FROM wk_duties w LEFT JOIN cr_pairs c ON c.id=w.ref AND w.ref<>'' WHERE w.uid IN (SELECT value FROM json_each(?)) AND w.s<? AND w.e>? AND w.st<>'cancel' AND (w.st IN ('pub', 'done') OR w.kind='lv') AND (w.s,w.id)>(?,?) ORDER BY w.s, w.id LIMIT 6001`).bind(JSON.stringify(P.map(x => x.id)), to, from, at, af.slice(j + 1)).all()).results || []) : [];
+    const next = D.length > 6000 ? D[5999].s + ':' + D[5999].id : '';
+    if (next) D.pop();
+    return J({ ok: true, page, pages, next, from, to, all: pv ? 1 : 0, pick: pick ? 1 : 0, dept: dp, depts: [...DC].sort((a, b) => a[0].localeCompare(b[0], 'ko')).map(([nm, n]) => ({ nm, n })), people: P.map(x => ({ uid: x.id, nm: x.nm, dept: x.dept || '', rank: x.rnk || '', base: x.base || '', job: x.job })), rows: D.map(r => ({ id: r.id, uid: r.uid, kind: r.kind, s: r.s, e: r.e, st: r.kind === 'lv' ? '' : r.st, pos: r.kind === 'lv' ? '' : r.pos || '', code: r.kind === 'lv' ? '' : r.code || '', legs: r.kind === 'lv' ? [] : jp(r.legs, []).map(l => [l.from || '', l.to || '', l.dep || 0, l.arr || 0, l.dh ? 1 : 0, l.fl || '']) })) }); }
   if (p[1] === 'pairs' && !p[2] && m === 'GET') {   // 짜는 사람(crew 2 이상) = 전부, 승무원 본인 = 자기가 공지받은 묶음과 같이 타는 사람
     const from = Number(q.get('from')), to = Number(q.get('to')); if (!(from > 0 && to > from && to - from <= 100 * 864e5)) return E('기간(from · to)을 100일 안에서 지정해 주세요.');
     if (q.get('lite')) {   // 판 23: 사람 이름 없이 자리별 배정 수만(작성 중 · 확정) — 달 전체를 나눠 받음(after = 앞 장의 마지막 「시작:번호」)
@@ -3643,8 +3651,8 @@ async function crewApi(R) {
     }
     const pairs = (await db.prepare(`SELECT * FROM cr_pairs WHERE s>=? AND s<? ORDER BY s, code LIMIT 3000`).bind(from, to).all()).results || [], A = {};
     ((await db.prepare(`SELECT w.id, w.uid, w.ref, w.pos, w.st, w.ack_t, w.ovr, w.s, w.e, w.o_s, w.o_e, x.nm FROM wk_duties w JOIN users x ON x.id=w.uid WHERE w.src='crew' AND w.ref<>'' AND w.s>=? AND w.s<? ORDER BY w.t LIMIT 30000`).bind(from, to).all()).results || []).forEach(r => (A[r.ref] = A[r.ref] || []).push(r));
-    const out = []; for (const x of pairs) { const rows = A[x.id] || [], mine = rows.find(r => r.uid === u.id && r.st !== 'plan'); if (!pv && !mine) continue;
-      out.push(Object.assign(crPairOut(x), { crew: rows.filter(r => pv ? r.st !== 'cancel' || r.ack_t === 0 : r.st === 'pub' || r.st === 'done' || r === mine).map(r => ({ id: r.id, uid: r.uid, nm: r.nm, pos: r.pos, st: r.st, os: r.o_s > 0 && (r.o_s !== r.s || r.o_e !== r.e) ? r.o_s : 0, ack: r.ack_t ? 1 : 0, ovr: pv ? r.ovr || '' : '' })) })); }
+    const out = []; for (const x of pairs) { const rows = A[x.id] || [], mine = rows.find(r => r.uid === u.id && (r.st === 'pub' || r.st === 'done')) || rows.find(r => r.uid === u.id && r.st === 'cancel' && !r.ack_t); if (!pv && !mine) continue;
+      out.push(Object.assign(crPairOut(x), { crew: rows.filter(r => pv ? r.st !== 'cancel' || r.ack_t === 0 : r === mine || (mine.st !== 'cancel' && (r.st === 'pub' || r.st === 'done'))).map(r => ({ id: r.id, uid: r.uid, nm: r.nm, pos: r.pos, st: r.st, os: r.o_s > 0 && (r.o_s !== r.s || r.o_e !== r.e) ? r.o_s : 0, ack: r.ack_t ? 1 : 0, ovr: pv ? r.ovr || '' : '' })) })); }
     return J({ ok: true, rows: out });
   }
   if (p[1] === 'pairs' && !p[2] && m === 'POST') {   // 새 묶음 여러 건
@@ -3811,8 +3819,8 @@ async function crewApi(R) {
   /* ── 점검표: 기간 안의 위반 · 확인 사항, 근무와 휴가 · 휴무 겹침, 누적 시간. 본인은 자기 것(공지된 근무만) ── */
   if (p[1] === 'check' && m === 'GET') {
     const from = Number(q.get('from')), to = Number(q.get('to')), want = (q.get('uids') || '').split(',').map(x => x.trim()).filter(Boolean).slice(0, 80); if (!(from > 0 && to > from && to - from <= 62 * 864e5)) return E('기간(from · to)을 62일 안에서 지정해 주세요.');
-    const ppl0 = (await crPeople(db, want.length ? want : top >= 2 ? null : [u.id])).filter(x => aclCan(GC, u, x.id === u.id ? 1 : 2, x)), ppl = ppl0.slice(0, 80), C = await crCfg(db), M = await byUid(ppl.map(x => x.id), from - CR_WIN, to + CR_WIN);
-    return J({ ok: true, more: ppl0.length > ppl.length ? ppl0.slice(80).map(x => x.id) : [], rows: ppl.map(P => { const full = aclCan(GC, u, 2, P), rows = (M[P.id] || []).filter(r => full || !(r.src === 'crew' && r.st === 'plan')), r = CREWR.checkPerson(crPerson(P), rows.map(crD), C.cfg, { tz: C.tz, from, to, asOf: to });
+    const ppl0 = (await crPeople(db, pv ? (want.length ? want : null) : (!want.length || want.includes(u.id) ? [u.id] : []))).filter(x => aclCan(GC, u, x.id === u.id ? 1 : 2, x)), ppl = ppl0.slice(0, 80), C = await crCfg(db), M = await byUid(ppl.map(x => x.id), from - CR_WIN, to + CR_WIN);
+    return J({ ok: true, more: ppl0.length > ppl.length ? ppl0.slice(80).map(x => x.id) : [], rows: ppl.map(P => { const full = pv && aclCan(GC, u, 2, P), rows = (M[P.id] || []).filter(r => full || !(r.src === 'crew' && r.st === 'plan')), r = CREWR.checkPerson(crPerson(P), rows.map(crD), C.cfg, { tz: C.tz, from, to, asOf: to });
       const duty = rows.filter(x => x.src === 'crew' && x.kind !== 'off' && x.kind !== 'lv' && x.s < to && x.e > from), rest = rows.filter(x => x.kind === 'lv' || x.kind === 'off'), clash = []; duty.forEach(d => rest.forEach(v => { if (v.e > d.s && v.s < d.e) clash.push({ duty: d.id, with: v.id, kind: v.kind, s: Math.max(d.s, v.s), e: Math.min(d.e, v.e) }); }));
       return { uid: P.id, nm: P.nm, findings: r.findings, clash, stat: r.stat, unack: rows.filter(x => x.src === 'crew' && x.ref && x.st === 'pub' && !x.ack_t && x.s < to && x.s >= from).length }; }) });
   }

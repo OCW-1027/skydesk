@@ -23,7 +23,7 @@ async function cwLoad(){const k=++CW.seq,v=CW.view,me=cwMe();if(cwNarrow()&&CW.d
   const now0=cwStart(cwNow());
   if(v==='my'||v==='give'){const tn=cwNow(),[p,c,c0,s]=await Promise.all([gApi('GET',`crew/pairs?from=${now0-7*cwDy}&to=${now0+35*cwDy}`),gApi('GET',`crew/check?from=${now0}&to=${now0+28*cwDy}&uids=${encodeURIComponent(me)}`),gApi('GET',`crew/check?from=${tn-28*cwDy}&to=${tn}&uids=${encodeURIComponent(me)}`),gApi('GET','crew/swaps')]);if(k!==CW.seq)return;
     /* W472-07: 내 스케줄은 담당을 겸해도 확정된 근무만(작성 중 제외) · W472-01: 최근 28일은 지금 시각 기준(앞으로 28일 점검과 분리) */
-    const mine=x=>(x.crew||[]).find(c=>c.uid===me&&c.st!=='plan');CW.my={rows:(p.ok?p.rows:[]).map(x=>Object.assign(x,{me:mine(x)})).filter(x=>x.me),chk:c.ok?(c.rows||[]).find(r=>r.uid===me)||null:null,past:c0.ok?(c0.rows||[]).find(r=>r.uid===me)||null:null};CW.sw=s.ok?s:null;}
+    const mine=x=>(x.crew||[]).find(c=>c.uid===me&&['pub','done'].includes(c.st))||(x.crew||[]).find(c=>c.uid===me&&c.st==='cancel'&&!c.ack);CW.my={rows:(p.ok?p.rows:[]).map(x=>Object.assign(x,{me:mine(x)})).filter(x=>x.me),chk:c.ok?(c.rows||[]).find(r=>r.uid===me)||null:null,past:c0.ok?(c0.rows||[]).find(r=>r.uid===me)||null:null};CW.sw=s.ok?s:null;}
   else if(v==='tm'){await cwTmLoad(k);if(k!==CW.seq)return;}
   else if(v==='sw'){const s=await gApi('GET','crew/swaps');if(k!==CW.seq)return;CW.sw=s.ok?s:null;}
   else if(v==='mo'){await cwMoLoad(k);if(k!==CW.seq)return;}
@@ -241,7 +241,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-cw]'
 });
 
 /* W473-08: 화면 너비가 700px 경계를 넘으면 바로 다시 그림(휴대폰 = 3일) */
-(()=>{let nw=innerWidth<700,tm=0;addEventListener('resize',()=>{clearTimeout(tm);tm=setTimeout(()=>{const n=innerWidth<700;if(n===nw)return;nw=n;const pg=$('pCrw');if(!pg||pg.hidden||!CW.d0)return;CW.days=n?3:Math.max(CW.days,7);if(['bd','pb','pl','ck'].includes(CW.view))cwLoad();},150);});})();
+(()=>{let nw=innerWidth<700,tm=0;addEventListener('resize',()=>{clearTimeout(tm);tm=setTimeout(()=>{const n=innerWidth<700;if(n===nw)return;nw=n;const pg=$('pCrw');if(!pg||pg.hidden||!CW.d0)return;CW.days=n?3:Math.max(CW.days,7);if(['bd','pb','pl','ck','tm'].includes(CW.view))cwLoad();},150);});})();
 
 /* 3.58.0 맞교대: 받을 사람을 고르면 그 사람의 확정 근무(내 근무 앞뒤 7일)를 보여 주고, 고르면 서로 바꾸기 — 안 고르면 넘겨주기(양도) */
 function cwGiveTheirs(x){if(!CW.gto)return '';const D=CW.gtd;
