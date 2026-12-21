@@ -3300,3 +3300,7 @@ button:not(:disabled),[role=button],[role=tab],[role=link],a[href],summary,selec
 .stbl tr.ngr td{color:#b91c1c}
 .stbl td.spl1{font-weight:700;background:#eef6ff}
 .spl-up{cursor:pointer}
+.sfch td{text-align:center;min-width:64px}
+.sfckp{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media (max-width:1100px){.sfckp{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:600px){.sfckp{grid-template-columns:repeat(2,minmax(0,1fr))}}

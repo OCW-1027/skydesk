@@ -33,6 +33,21 @@ async def main():
                 await A.click('[data-srr="rt"]');await A.click('[data-src=""]');tot2=await A.evaluate("(()=>{const t=document.querySelector('#sisRepOut tfoot td:last-child');return t?t.textContent:''})()")
                 chk(tot==tot2 and tot!='',f'{dv}: 여행사로 나눠도 탑승객 합계가 노선별 합계와 같음',[tot,tot2])
                 await A.click('[data-srr="ag"]');await A.click('[data-srk="lf"]');er=await A.inner_text('#sisRepOut');chk('계산하지 않습니다' in er,f'{dv}: 여행사 + 탑승률은 안내',er[:80]);await A.click('[data-srk="pax"]')
+                # ⑤ 운임 등급 · 예약 시점
+                await A.click('[data-sv="fc"]');await A.wait_for_selector('#sfcCls tbody tr',timeout=60000)
+                con=await A.inner_text('#sfcCon');nc=await A.evaluate("document.querySelectorAll('#sfcCls tbody tr').length");nl=await A.evaluate("document.querySelectorAll('#sfcLt tbody tr').length")
+                shs=await A.evaluate("[...document.querySelectorAll('#sfcCls tbody td[data-l=\"비중\"]')].map(x=>parseFloat(x.textContent))")
+                chk(nc==10 and nl==6 and '평균 예약 시점' in con and abs(sum(shs)-100)<0.6,f'{dv}: 운임 등급 · 예약 시점 — 등급 10 · 시점 6 · 비중 합 {sum(shs):.1f}%',[con[:120],shs])
+                pax=await A.evaluate("[...document.querySelectorAll('#sfcCls tbody td[data-l=\"탑승객\"]')].reduce((a,x)=>a+parseInt(x.textContent.replace(/,/g,'')),0)")
+                await A.click('[data-sv="sum"]');await A.wait_for_selector('#sisV .siskp');p0=await A.evaluate("parseInt(document.querySelector('#sisV .siskp .sk b').textContent.replace(/,/g,''))")
+                chk(abs(pax-p0)<=1,f'{dv}: 등급별 탑승객 합 = 요약 탑승객',[pax,p0])
+                await A.click('[data-sv="fc"]');await A.wait_for_selector('#sfcCls');await A.click('[data-shaul="장거리"]');await A.wait_for_selector('#sfcCon');c2=await A.inner_text('#sfcCon')
+                lt=lambda s:int(re.search(r'출발 (\d+)일 전',s).group(1));chk(lt(c2)>lt(con),f'{dv}: 장거리는 더 일찍 예약',[lt(con),lt(c2)]);await A.click('[data-shaul=""]')
+                if dv=='PC':
+                    async with A.expect_download() as dl:await A.click('[data-sfca="csv"]')
+                    d=await dl.value;t=open(await d.path(),encoding='utf-8-sig').read();chk(t.startswith('등급,구분,예약 시점') and t.count('\n')>=60,'운임 등급 CSV(60칸)',t[:60])
+                else:
+                    m=await A.evaluate("document.documentElement.scrollWidth");chk(m<=w+1,'폰: 운임 · 예약 시점 가로 넘침 없음',m)
                 # ⑥ 수익성
                 await A.click('[data-sv="pf"]');await A.wait_for_selector('#spfRt tbody tr');n=await A.evaluate("document.querySelectorAll('#spfRt tbody tr').length");nb=await A.evaluate("document.querySelectorAll('#spfBr tbody tr').length")
                 tx=await A.inner_text('#sisV');chk(n>=10 and nb>=3 and '추정 영업이익' in tx and '손익분기' in tx,f'{dv}: 수익성 — 노선 {n} · 지점 {nb} · 한 줄 결론',tx[:200])
