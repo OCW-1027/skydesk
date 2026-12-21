@@ -27,8 +27,15 @@ async def main():
                 cx=await b.new_context(viewport={'width':w,'height':h})
                 await cx.add_cookies([{'name':'gs','value':ck.split('=',1)[1],'domain':'localhost','path':'/api/g','httpOnly':True,'secure':True}])
                 A=await cx.new_page();A.on('pageerror',lambda e:E.append(str(e)));await A.route(re.compile(r'https://.*'),lambda r:r.abort());await A.goto(U)
-                await A.wait_for_function("document.getElementById('login').hidden && window.__g?.GS?.on && typeof go==='function'",timeout=180000);await A.evaluate("go('live')");await A.wait_for_timeout(1500)
-                await A.click('#lvPosGo');await A.wait_for_function("document.querySelectorAll('#lvPosTbl tr').length>1",timeout=20000)
+                await A.wait_for_function("document.getElementById('login').hidden && window.__g?.GS?.on && typeof go==='function'",timeout=180000)
+                # 로컬 로그인 뒤 위치 화면의 시계만 고정. 브라우저 타이머는 계속 실행.
+                await A.clock.set_fixed_time(1797908400)  # 2026-12-22 03:00 UTC
+                await A.evaluate("go('live')")
+                with_response = lambda r: r.url.startswith(U+'api/g/adsb?')
+                async with A.expect_response(with_response) as reply:
+                    await A.click('#lvPosGo')
+                assert (await reply.value).ok
+                await A.wait_for_function("window.__ADS?.at && !__ADS.busy && document.querySelectorAll('#lvPosTbl tr').length>1",timeout=20000)
                 t=await A.inner_text('#lvPosTbl');m=await A.inner_text('#lvPosMsg')
                 chk(await A.evaluate("!!document.querySelector('#lvPosMap svg g[transform]')"),f'{dv}: 위치 그림(비행기)')
                 chk('수신 중' in t and '편 수신' in m and '자료 fake' in m,f'{dv}: 표 · 수신 편수 · 자료원',(t[:200],m))

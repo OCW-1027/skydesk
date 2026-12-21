@@ -378,7 +378,12 @@ async function bcCur(db, rows) {
   const I = by('inst'), B = by('block'), Rc = by('rec');
   if (I.length) ((await db.prepare(`SELECT * FROM bc_inst WHERE fid IN (${I.map(() => '?').join(',')})`).bind(...I.map(r => r.key[1])).all()).results || []).forEach(x => C.set(JSON.stringify(['inst', x.fid]), x));
   if (B.length) ((await db.prepare(`SELECT * FROM bc_block WHERE id IN (${B.map(() => '?').join(',')})`).bind(...B.map(r => r.key[1])).all()).results || []).forEach(x => C.set(JSON.stringify(['block', x.id]), x));
-  if (Rc.length) ((await db.prepare(`SELECT * FROM bc_rec WHERE ${Rc.map(() => '(kind=? AND k=? AND sk=?)').join(' OR ')}`).bind(...Rc.flatMap(r => r.key.slice(1))).all()).results || []).forEach(x => C.set(JSON.stringify(['rec', x.kind, x.k, x.sk]), x));
+  // rec 키당 세 값. bc/rows의 50개도 한 문장 100바인딩 이내로 유지.
+  for (let i=0;i<Rc.length;i+=33) {
+    const part=Rc.slice(i,i+33);
+    const a=await db.prepare(`SELECT * FROM bc_rec WHERE ${part.map(() => '(kind=? AND k=? AND sk=?)').join(' OR ')}`).bind(...part.flatMap(r=>r.key.slice(1))).all();
+    for(const x of a.results||[])C.set(JSON.stringify(['rec',x.kind,x.k,x.sk]),x);
+  }
   return C;
 }
 /* 밖으로 내보낼 행 모양(금액은 매출 읽기 권한이 있을 때만) */
@@ -470,6 +475,23 @@ async function bcSave(R, M, P) {
   }
   return E('저장이 몰려 처리하지 못했습니다. 잠시 후 다시 저장해 주세요.', 503);
 }
+// 키·봉투·이스케이프까지 UTF-8 실측. 넘친 행 직전에서 잘라 다음 요청이 그 행부터 다시 읽게 한다.
+function bcPage(out,full) {
+  const rows=out.rows;
+  if(rows.length>1 && bcBytes(JSON.stringify(out))>BC_PULLB){
+    let bytes=bcBytes(JSON.stringify(rows));
+    out.done=false;
+    do {
+      bytes-=bcBytes(JSON.stringify(rows.pop()))+1;
+      const w=rows.at(-1);
+      if(full){
+        delete out.seq;delete out.ord;
+        out.after=JSON.stringify([BC_FULL.findIndex(t=>t.tb===w.tb),...w.key.slice(1)]);
+      }else{out.seq=w.seq;out.ord=w.ord;}
+    }while(rows.length>1 && bytes+bcBytes(JSON.stringify({...out,rows:[]}))-2>BC_PULLB);
+  }
+  return J(out);
+}
 async function bcPull(R, M, P) {
   const db = R.db, q = R.url.searchParams, gen = +M.gen, cur = +M.seq || 0, minc = +M.min_cur || 0, mark = bcAclMark(P, M.acl_v || '0');
   if (!BC_SCOPE.some(s => P[s].r)) return E('바차트 자료를 볼 권한이 없습니다.', 403);
@@ -481,7 +503,8 @@ async function bcPull(R, M, P) {
       !(num('ord') || (q.get('ord') === '-1' && +q.get('seq') === 0)) || (q.has('end') && !num('end')))) return resync();
   const from = resume ? +q.get('seq') : 0, fromO = resume ? +q.get('ord') : -1, end = q.has('end') ? +q.get('end') : cur;
   if (from < minc || end > cur || end < from) return resync();
-  if (from > minc && !await db.prepare('SELECT 1 FROM bc_log WHERE gen=? AND seq=? AND ord=?').bind(gen,from,fromO).first()) return resync();
+  // 정리된 순번의 중간 커서도 무효. 전체 받기가 발급하는 완료 표식만 예외(실제 ord는 0~9).
+  if (from > 0 && !(from === minc && fromO === BC_MAXR) && !await db.prepare('SELECT 1 FROM bc_log WHERE gen=? AND seq=? AND ord=?').bind(gen,from,fromO).first()) return resync();
   const lim = Math.min(500, Math.max(1, Math.trunc(+q.get('lim') || 200)));
   // 본문을 모두 읽기 전에 길이와 권한으로 페이지 끝을 정한다. 숨긴 행도 커서에는 포함한다.
   const meta=(await db.prepare(`SELECT seq,ord,scope,scope0,length(CAST(body AS BLOB)) AS sz
@@ -513,7 +536,7 @@ async function bcPull(R, M, P) {
       rows.push({...row,d:f});
     }
   }
-  return J({ ok: true, gen, end, acl: mark, seq: last ? last.seq : from, ord: last ? last.ord : fromO, done: !cut && meta.length < lim, rows });
+  return bcPage({ ok: true, gen, end, acl: mark, seq: last ? last.seq : from, ord: last ? last.ord : fromO, done: !cut && meta.length < lim, rows },false);
 }
 /* ── 전체 받기(GET bc/full, 3.145.0 — 3단계 준비): 지금 행을 표에서 바로(편 → 블록 → 영업 기록, 키 순). 캐시가 없는 기기 · 로그 보존 하한(min_cur) 뒤에 온 기기가 변경 기록 없이 현재 상태를 받음.
    첫 쪽에서 세대 · 끝 순번(end) · 권한 표시를 고정. end 뒤에 바뀐 행(seq > end)은 빼고 줌 — 그 변경은 이어 받기(bc/pull, seq = end · ord)에 들어 있어 둘을 합치면 최신 상태(쪽 사이에 누가 저장해도 같음).
@@ -523,8 +546,8 @@ const BC_FULL = [
     body: `SELECT * FROM bc_inst WHERE seq<=? AND fid>? AND fid<=? ORDER BY fid`, key: x => ['inst', x.fid], n: 1 },
   { tb: 'block', scope: 'ops', meta: `SELECT id AS a, del, length(CAST(body AS BLOB)) AS sz FROM bc_block WHERE seq<=? AND id>? ORDER BY id LIMIT ?`,
     body: `SELECT * FROM bc_block WHERE seq<=? AND id>? AND id<=? ORDER BY id`, key: x => ['block', x.id], n: 1 },
-  { tb: 'rec', meta: `SELECT kind AS a, k AS b, sk AS c, scope, del, length(CAST(body AS BLOB)) + length(CAST(amt AS BLOB)) AS sz FROM bc_rec WHERE seq<=? AND (kind,k,sk)>(?,?,?) ORDER BY kind,k,sk LIMIT ?`,
-    body: `SELECT * FROM bc_rec WHERE seq<=? AND (kind,k,sk)>(?,?,?) AND (kind,k,sk)<=(?,?,?) ORDER BY kind,k,sk`, key: x => ['rec', x.kind, x.k, x.sk], n: 3 }];
+  { tb: 'rec', meta: `SELECT kind AS a, k AS b, sk AS c, scope, del, length(CAST(body AS BLOB)) + length(CAST(amt AS BLOB)) AS sz FROM bc_rec WHERE seq<=? AND (kind,k,sk)>(?,?,?) AND scope IN (SELECT value FROM json_each(?)) ORDER BY kind,k,sk LIMIT ?`,
+    body: `SELECT * FROM bc_rec WHERE seq<=? AND (kind,k,sk)>(?,?,?) AND (kind,k,sk)<=(?,?,?) AND scope IN (SELECT value FROM json_each(?)) ORDER BY kind,k,sk`, key: x => ['rec', x.kind, x.k, x.sk], n: 3 }];
 async function bcFull(R, M, P) {
   const db = R.db, q = R.url.searchParams, gen = +M.gen, cur = +M.seq || 0, minc = +M.min_cur || 0, mark = bcAclMark(P, M.acl_v || '0');
   if (!BC_SCOPE.some(s => P[s].r)) return E('바차트 자료를 볼 권한이 없습니다.', 403);
@@ -542,13 +565,15 @@ async function bcFull(R, M, P) {
     const T = BC_FULL[ti], zero = Array(T.n).fill('');
     if (T.scope && !P[T.scope].r) { ti++; at = ['']; continue; }   // 볼 수 없는 표는 통째로 건너뜀
     if (T.n !== at.length) at = zero;
-    const meta = (await db.prepare(T.meta).bind(end, ...at, lim - seen).all()).results || [];
+    // 숨은 행 키가 after에 포함되지 않도록 메타 조회부터 권한 범위로 제한한다.
+    const allowed=T.scope?[]:[JSON.stringify(BC_SCOPE.filter(s=>P[s].r))];
+    const meta = (await db.prepare(T.meta).bind(end, ...at, ...allowed, lim - seen).all()).results || [];
     let last = null, any = false;
     for (const m of meta) { const read = T.scope ? true : !!P[m.scope]?.r;
       if (read) { const cost = 96 + (m.del ? 0 : m.sz || 0); if ((rows.length || any) && bytes + cost > BC_PULLB) { cut = true; break; } bytes += cost; any = true; }
       last = m; seen++; }
     if (last) { const to = T.n === 1 ? [last.a] : [last.a, last.b, last.c];
-      if (any) for (const x of (await db.prepare(T.body).bind(end, ...at, ...to).all()).results || []) {
+      if (any) for (const x of (await db.prepare(T.body).bind(end, ...at, ...to, ...allowed).all()).results || []) {
         if (!T.scope && !P[x.scope]?.r) continue;
         rows.push(x.del ? { tb: T.tb, key: T.key(x), rv: x.rv, del: 1 } : { tb: T.tb, key: T.key(x), rv: x.rv, del: 0, d: bcOut(T.tb, x, P) }); }
       at = to; }
@@ -556,9 +581,13 @@ async function bcFull(R, M, P) {
     if (meta.length < lim - (seen - meta.length)) { ti++; at = ['']; }   // 이 표는 끝 — 다음 표로
   }
   const done = ti >= BC_FULL.length, out = { ok: true, gen, end, acl: mark, done, rows };
-  if (done) { const o = end ? await db.prepare(`SELECT MAX(ord) AS o FROM bc_log WHERE gen=? AND seq=?`).bind(gen, end).first() : null; out.seq = end; out.ord = end ? (o && o.o != null ? o.o : 0) : -1; }   // 이어 받기(bc/pull) 시작 위치
-  else out.after = JSON.stringify([ti, ...at]);
-  return J(out);
+  if (done) {
+    const o=end?await db.prepare('SELECT MAX(ord) AS o FROM bc_log WHERE gen=? AND seq=?').bind(gen,end).first():null;
+    if(end>minc && o?.o==null)return resync();
+    out.seq=end;
+    out.ord=end?(o?.o??BC_MAXR):-1;
+  }else out.after=JSON.stringify([ti,...at]);
+  return bcPage(out,true);
 }
 /* 행 조회(POST bc/rows, 3.145.0): 키로 지금 행을 받음(한 번에 50개) — 행별 선택 화면의 「차이 보기」. 읽기 권한 · 금액 규칙은 이어 받기와 같고, 없는 행 · 볼 수 없는 행은 빼고 줌 */
 async function bcRows(R, M, P) {
@@ -1653,7 +1682,7 @@ async function adsbGet(R) {
       const old=M.get(x.cs);
       if(!old||(x.stamp??-1)>(old.stamp??-1))M.set(x.cs,x);
     }
-    return J({ok:true,src,t,...(missing.length?{partial:1,issues}:{}),ac:list.map(q=>{
+    return J({ok:true,src,t,...(missing.length?{partial:1,issues}:issues.includes('fr402')?{issues:['fr402']}:{}),ac:list.map(q=>{
       if(!M.has(q))return {q,k:'c',none:1,...(missing.includes(q)?{unavailable:1}:{})};
       const {stamp,...x}=M.get(q);
       return {q,k:'c',...x,seen:stamp==null?null:Math.max(0,Math.round((t-stamp)/1000))};

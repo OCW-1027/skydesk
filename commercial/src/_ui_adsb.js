@@ -36,7 +36,8 @@ async function adsLoad(){if(ADS.busy)return;const m=$('lvPosMsg');adsManSet();AD
   if(!cs.length){ADS.rows=[];ADS.err=ADS.man.length?tL('편명을 알아볼 수 없습니다. 예: KE001, OZ102, JL91 또는 KAL1','Flight numbers not recognised. e.g. KE001, OZ102, JL91 or KAL1'):'';ADS.at=Date.now();adsDraw();return;}
   ADS.busy=1;if(m)m.textContent=tL('불러오는 중…','Loading…');
   try{const r=await gApi('GET','adsb?c='+encodeURIComponent(cs.join(',')));
-    ADS.hold=(r.issues||[]).includes('fr402')?Date.now()+600000:0;   /* 3.145.1 GPT PK-02 권고: Flightradar24 결제 오류(402)가 나면 자동 갱신만 10분 쉼(직접 「위치 불러오기」는 그대로) */
+    if((r.issues||[]).includes('fr402'))ADS.hold=Date.now()+600000;
+    else if(r.ok||!(ADS.hold>Date.now()))ADS.hold=0;   /* 3.145.1 GPT PK-02 권고: Flightradar24 결제 오류(402)가 나면 자동 갱신만 10분 쉼(직접 「위치 불러오기」는 그대로) */
     if(!r.ok){
       if(!r.lim)ADS.err=tL(r.err||'위치를 받지 못했습니다.','Could not load positions. Please try again.');
       else {
@@ -48,7 +49,10 @@ async function adsLoad(){if(ADS.busy)return;const m=$('lvPosMsg');adsManSet();AD
     else{const M={};(r.ac||[]).forEach(a=>{M[a.q]=a;});ADS.rows=L.map(l=>{const q=adsCs(l.fn);return {l,k:'c',q,a:q?M[q]||{none:1}:{none:1,nokey:1}};});
       ADS.manRows=ADS.man.map(x=>({l:{id:'M:'+x.fn,fn:x.fn,from:'',to:'',man:1},k:'c',q:x.cs,a:x.cs?M[x.cs]||{none:1}:{none:1,nokey:1}}));ADS.src=r.src||'';ADS.err='';ADS.at=Date.now();
       if(r.partial)ADS.note=[tL('일부 편 조회 실패','Some lookups failed'),adsIssue(r)].filter(Boolean).join(' · ');}
-    if(ADS.hold){const w=tL('자동 갱신은 10분 뒤에 다시 시도합니다.','Auto refresh will retry in 10 minutes.');if(ADS.err)ADS.err+=' '+w;else ADS.note=[ADS.note,w].filter(Boolean).join(' · ');}}
+    if(ADS.hold){
+      if(r.ok&&!r.partial)ADS.note=adsIssue(r);
+      const n=Math.ceil((ADS.hold-Date.now())/60000);
+      const w=tL(`자동 갱신은 ${n}분 뒤에 다시 시도합니다.`,`Auto refresh will retry in ${n} minute${n===1?'':'s'}.`);if(ADS.err)ADS.err+=' '+w;else ADS.note=[ADS.note,w].filter(Boolean).join(' · ');}}
   catch(e){ADS.err=tL('위치를 받지 못했습니다.','Could not load positions.');}finally{ADS.busy=0;}adsDraw();}
 /* 3.143.1 세계 지도: 노선망의 육지 자료(GEO.land)로 평면 세계 지도(태평양 가운데)를 그리고, 받은 위치는 꽉 찬 비행기, 받지 못한 편은 스케줄로 계산한 예상 위치(빈 비행기)로 표시 */
 const D2Ra=Math.PI/180;
@@ -168,7 +172,7 @@ document.addEventListener('wheel',e=>{const sv=e.target.closest&&e.target.closes
   document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);}
 {const _lvR0=lvRender;lvRender=function(){const r=_lvR0.apply(this,arguments);try{adsDraw();}catch(e){}return r;};}
 document.addEventListener('click',e=>{if(e.target.closest('#lvPosGo'))adsLoad();});
-document.addEventListener('change',e=>{if(e.target.id!=='lvPosAuto')return;clearInterval(ADS.T);if(e.target.checked){adsLoad();ADS.T=setInterval(adsAuto,60000);}});
+document.addEventListener('change',e=>{if(e.target.id!=='lvPosAuto')return;clearInterval(ADS.T);if(e.target.checked){adsAuto();ADS.T=setInterval(adsAuto,60000);}});
 function adsAuto(){const pg=$('pLive');if(document.visibilityState==='visible'&&pg&&!pg.hidden&&!(ADS.hold>Date.now()))adsLoad();}
 
 document.addEventListener('keydown',e=>{if(e.target.id==='lvPosQ'&&e.key==='Enter'){e.preventDefault();adsLoad();}});

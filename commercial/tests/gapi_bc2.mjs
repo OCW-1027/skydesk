@@ -22,7 +22,7 @@ function d1(db, o = {}) {
   const hit = sql => { if (++st.calls > (o.limit || 50)) throw Error('D1 limit'); if (o.fail && o.fail(sql, st)) throw Error('injected'); };
   const stmt = (sql, a = []) => ({ sql, args: a, bind: (...v) => stmt(sql, v.map(x => x ?? null)),
     first() { hit(sql); return db.prepare(sql).get(...a) ?? null; },
-    all() { hit(sql); return { results: db.prepare(sql).all(...a) }; },
+    all() { hit(sql); if (a.length > 100) throw Error('D1 bind limit'); return { results: db.prepare(sql).all(...a) }; },
     run(inner) { if (!inner) hit(sql); const r = db.prepare(sql).run(...a); st.writes.push({ sql, a }); return { meta: { changes: r.changes } }; } });
   const GDB = { prepare: stmt, batch(list) { hit(list.map(x => x.sql).join('\n')); db.exec('BEGIN'); const w0 = st.writes.length;
     try { const out = list.map(x => { if (o.failIn && o.failIn(x.sql, st)) throw Error('injected in batch'); return x.run(true); }); db.exec('COMMIT'); st.cuts.push(st.writes.length); return out; }
@@ -102,8 +102,8 @@ const Bk = (k, rv, s, e, o = {}) => Object.assign({ tb: 'block', k, rv, kind: 'm
   let seq = null, ord = null, end = null, gen = null, acl = null, pages = 0, got = 0, maxB = 0, cur = '';
   for (;;) { const q = seq == null ? 'lim=500' : `gen=${gen}&seq=${seq}&ord=${ord}&end=${end}&acl=${encodeURIComponent(acl)}&lim=500`, p = await T.pull(q);
     if (p.r.status !== 200) { ck(false, 'S2-17 이어 받기', p.j); break; }
-    pages++; got += p.j.rows.length; maxB = Math.max(maxB, JSON.stringify(p.j).length); ({ seq, ord, end, gen, acl } = p.j); if (p.j.done || pages > 20) break; }
-  ck(got === 30 && pages >= 2 && maxB < 1100000, `S2-17 큰 행 30개(약 1.2MB) → ${pages}쪽으로 나눠 모두 받음 · 한 쪽 최대 ${maxB.toLocaleString()}자`, [got, pages, maxB]);
+    pages++; got += p.j.rows.length; maxB = Math.max(maxB, Buffer.byteLength(JSON.stringify(p.j))); ({ seq, ord, end, gen, acl } = p.j); if (p.j.done || pages > 20) break; }
+  ck(got === 30 && pages >= 2 && maxB <= 900000, `S2-17 큰 행 30개(약 1.2MB) → ${pages}쪽으로 나눠 모두 받음 · 한 쪽 최대 ${maxB.toLocaleString()}바이트`, [got, pages, maxB]);
   const one1 = await T.pull('lim=1'); ck(one1.j.rows.length === 1 && one1.j.done === false, 'S2-18 lim=1이면 한 행 · 다음 쪽 있음', one1.j.done);
 }
 {
@@ -170,7 +170,7 @@ const Bk = (k, rv, s, e, o = {}) => Object.assign({ tb: 'block', k, rv, kind: 'm
   const sync = async (lim, hook) => { const S = new Map(); let r = null, pages = 0, maxB = 0, calls = 0;
     for (;;) { const q = r ? '&' + new URLSearchParams({ gen: r.gen, end: r.end, acl: r.acl, after: r.after }) : '';
       const x = await get('bc/full?lim=' + lim + q); calls = Math.max(calls, x.st.calls); if (x.r.status !== 200) return { err: x, S, pages };
-      r = x.j; pages++; maxB = Math.max(maxB, JSON.stringify(r).length);
+      r = x.j; pages++; maxB = Math.max(maxB, Buffer.byteLength(JSON.stringify(r)));
       for (const w of r.rows) S.set(w.key.join('|'), w.rv + ':' + w.del);
       if (hook) await hook(pages); if (r.done) break; if (pages > 60) return { err: 'loop', S, pages }; }
     let c = { gen: r.gen, seq: r.seq, ord: r.ord, acl: r.acl }, end = null, pp = 0;
@@ -221,8 +221,42 @@ const Bk = (k, rv, s, e, o = {}) => Object.assign({ tb: 'block', k, rv, kind: 'm
 { /* 큰 행: 한 쪽 크기 한도 */
   const T = await bcEnv(), big = 'x'.repeat(40000); for (let i = 0; i < 30; i++) await T.save([I('G' + String(i).padStart(2, '0'), 0, { body: { pad: big } })]);
   let r = null, pages = 0, got = 0, maxB = 0;
-  for (;;) { const x = await req(T.db, 'bc/full?lim=500' + (r ? '&' + new URLSearchParams({ gen: r.gen, end: r.end, acl: r.acl, after: r.after }) : ''), { cookie: T.C, env: { SD_COMPANY: 'co-a' } }); r = x.j; pages++; got += (r.rows || []).length; maxB = Math.max(maxB, JSON.stringify(r).length); if (r.done || pages > 20) break; }
-  ck(got === 30 && pages >= 2 && maxB < 1100000, `S4-16 큰 행 30개(약 1.2MB) 전체 받기 → ${pages}쪽 · 한 쪽 최대 ${maxB.toLocaleString()}자`, [got, pages, maxB]);
+  for (;;) { const x = await req(T.db, 'bc/full?lim=500' + (r ? '&' + new URLSearchParams({ gen: r.gen, end: r.end, acl: r.acl, after: r.after }) : ''), { cookie: T.C, env: { SD_COMPANY: 'co-a' } }); r = x.j; pages++; got += (r.rows || []).length; maxB = Math.max(maxB, Buffer.byteLength(JSON.stringify(r))); if (r.done || pages > 20) break; }
+  ck(got === 30 && pages >= 2 && maxB <= 900000, `S4-16 큰 행 30개(약 1.2MB) 전체 받기 → ${pages}쪽 · 한 쪽 최대 ${maxB.toLocaleString()}바이트`, [got, pages, maxB]);
+}
+// F3: 전체 응답 크기, 기록 정리와 같은 순번 중간 커서, 3열 키 50건
+{
+  const T=await bcEnv(), env={SD_COMPANY:'co-a'};
+  const get=more=>req(T.db,'bc/full?'+new URLSearchParams(more),{cookie:T.C,env});
+  const cursor=j=>new URLSearchParams({gen:j.gen,seq:j.seq,ord:j.ord,acl:j.acl}).toString();
+  await T.save([I('i1',0),I('i2',0),I('i3',0)]);
+  const mid=(await T.pull('lim=1')).j;
+  T.db.exec('DELETE FROM bc_log');
+  ck((await get({})).j.resync,'F3 gap above floor must stop');
+  T.db.exec("UPDATE bc_meta SET v='1' WHERE k='min_cur'");
+  ck((await T.pull(cursor(mid))).j.resync,'F3 pruned middle cursor cannot skip ord 1 and 2');
+  const end=(await get({})).j;
+  ck(end.seq===1&&end.ord===10&&(await T.pull(cursor(end))).j.done,'F3 pruned full cursor resumes');
+  const keys=Array.from({length:50},(_,i)=>['rec','sales','R'+i,'2027-01-03']);
+  for(let i=0;i<50;i+=10)await T.save(keys.slice(i,i+10).map(k=>Rc(k[2],0)));
+  const read=await req(T.db,'bc/rows',{env,cookie:T.C,body:{keys}});
+  ck(read.j.rows?.length===50,'F3 read 50 record keys');
+  T.grant('com',0);
+  const hide=await get({lim:4});
+  ck(hide.j.done&&hide.j.rows.length===3&&!hide.j.after,'F3 hidden record keys absent from cursor');
+}
+{
+  const T=await bcEnv(), env={SD_COMPANY:'co-a'};
+  for(let i=0;i<20;i++)assert.equal((await T.save([I(String(i).padStart(4,'0')+'편'.repeat(55),0,{body:{txt:'가'.repeat(14945)}})])).r.status,200);
+  let q={},ok=true,keys=[],pages=0;
+  while(pages++<5){
+    const {j}=await req(T.db,'bc/full?'+new URLSearchParams(q),{cookie:T.C,env});
+    ok=ok&&Buffer.byteLength(JSON.stringify(j))<=900000;
+    keys.push(...j.rows.map(x=>x.key[1]));
+    if(j.done)break;
+    q={gen:j.gen,acl:j.acl,end:j.end,after:j.after};
+  }
+  ck(ok&&keys.length===20&&new Set(keys).size===20&&pages===2,'F3 UTF-8 response includes keys and envelope');
 }
 console.log(`\n== gapi_bc2: ${OK} ok / ${BAD.length} FAIL`, BAD);
 process.exit(BAD.length ? 1 : 0);
