@@ -354,7 +354,7 @@ function vBank(){const {D,L}=A,T0=D.T,recs=[];
     <p class="sm mut">거래 은행에서 매일 수신하는 판매 부서 수납 계좌의 입금 내역입니다(가상 자료). 판매 보고의 입금일 · 입금액과 자동 대조하며, 일치하지 않으면 승인할 수 없습니다. 원화 환산은 발권 월 적용 환율 기준입니다.</p>`;}
 
 /* ── 사용자 전환(데모) ── */
-ACT.who=()=>{const me=U.me(),SX={lock:'잠금',off:'사용 중지'},b=(u,full)=>`<button type="button" class="ub${u.id===me.id?' on':''}" data-act="setMe" data-id="${u.id}"${u.st!=='on'?' disabled':''}><b>${esc(u.nm)}</b><span>${full?esc(u.dept)+' · ':''}${esc(u.title)}${u.st!=='on'?' · '+SX[u.st]:''}</span></button>`;
+ACT.who=()=>{const me=U.me(),SX={lock:'잠금',off:'사용 중지'},b=(u,full)=>`<button type="button" class="ub${u.id===me.id?' on':''}" data-act="setMe" data-id="${u.id}"${u.st!=='on'?' disabled':''}><b>${esc(u.nm)}</b><span>${full?`<i>${esc(u.dept)}</i> · `:''}<i>${esc(u.title)}</i>${u.st!=='on'?` · <i>${SX[u.st]}</i>`:''}</span></button>`;   /* v0.20.20(R58-08): 소속 · 직책 · 상태가 중간에서 갈라지지 않게 */
   U.sheet(`<h2 id="sheetT">사용자 전환</h2><p class="sm mut">데모용 기능입니다. 실제 운영에서는 로그인한 사용자의 역할에 따라 메뉴와 처리 범위가 정해집니다. 본사 사용자는 역할의 권한 범위에서, 판매 부서 사용자는 자기 부서의 판매 보고만 처리합니다. 잠금 · 사용 중지 계정으로는 전환할 수 없습니다.</p>
     <h3>본사</h3><div class="ug">${U.HQU.map(id=>b(U.USERS[id],1)).join('')}</div>
     <h3>판매 부서</h3><div class="ut">${AGS.BRL.map(ag=>`<div><span>${esc(AG[ag].nm)}</span>${U.unitUsers(ag).sort((x,y)=>(x.role==='부서장')-(y.role==='부서장')).map(u=>b(u)).join('')}</div>`).join('')}</div>`);};

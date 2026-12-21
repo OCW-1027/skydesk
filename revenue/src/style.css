@@ -500,3 +500,21 @@ body.touring{padding-bottom:200px}body.touring .toast{bottom:auto;top:16px}
 .popbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 18px;background:#eef4ff;color:#1d3a6b;font-size:13px;border-bottom:1px solid #d6e2f7}
 .popbar b{font-size:14px}.popbar .poptag{color:#3b5b8f}.popbar .popat{color:#5a6b85;font-size:12px;margin-left:auto;white-space:nowrap}
 .popbar .btn{white-space:nowrap}
+/* v0.20.20(R58-05): 수수료표 — 휴대폰은 운임 종류별 카드 */
+.feeM{display:none}
+.ub i{font-style:normal;white-space:nowrap}
+/* v0.20.20(R58-06): 표 머리글 · 라벨 칸은 가운데(사용자 규칙 — 제목 · 라벨 칸 가운데). 값 칸은 금액 오른쪽 · 문장 왼쪽 그대로(회계 관례) */
+table th,table th.num,table.stm th:first-child,.fxt th:first-child{text-align:center!important}
+table td.hd,table td.lab{text-align:center}
+@media (max-width:860px){
+  table.feeP{display:none}
+  .feeM{display:grid;grid-template-columns:1fr;gap:12px;margin:6px 0 10px}
+  .feeM .fc{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff}
+  .feeM h3{margin:0 0 8px;font-size:15px;text-align:center}
+  .feeM .fg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;font-size:13px;padding:6px 0;border-top:1px solid var(--line2)}
+  .feeM .fg h4{grid-column:1 / -1;margin:0 0 2px;font-size:13px;color:var(--ink2);text-align:center}
+  .feeM .fg span{color:var(--ink3)}.feeM .fg b{text-align:right;white-space:nowrap;font-weight:680}
+  /* 영어 휴대폰 표시(EN-05 ~ 08): 상태 표시는 줄을 나눠 겹치지 않게 · 띠 그래프 안의 이름은 아래 범례로만 */
+  table.fit .pill,table.stm .pill,table.plain .pill,table.fit .stl{white-space:normal;line-height:1.25;display:inline-block;max-width:100%;overflow-wrap:anywhere}
+  .band .seg b,.band .seg i{display:none}
+}

@@ -83,7 +83,10 @@ if(!POP){
   /* v0.20.1(R39-08): 저장본 읽기와 화면 다시 그리기를 따로 셈 — 그린 저장본 표지(shown)가 지금 표지와 다르면(입력 칸에 포커스가 있어 미뤘던 경우 포함) 다시 그림.
      반영 시각은 실제로 다시 그린 때. 포커스가 빠지면 미뤘던 화면을 그림 */
   let rt=0,shown=null;const busy=()=>{const f=document.activeElement;return !!(f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName));};
-  const reload=()=>{clearTimeout(rt);if(busy()){rt=setTimeout(reload,1500);return;}U.sync();if(U.rev()!==shown){const sy=window.scrollY;U.render();window.scrollTo(0,sy);}};
+  /* v0.20.20(R58-04): 저장 알림을 받으면 확정 기록(IndexedDB)을 직접 읽어 그 값으로 — 공용 사본 쓰기가 실패해 사본이 이전 세대에 머물러도 최신 확정본을 표시(읽지 못하면 이전처럼 사본) */
+  const reload=()=>{clearTimeout(rt);if(busy()){rt=setTimeout(reload,1500);return;}
+    const fin=g=>{if(busy()){rt=setTimeout(reload,1500);return;}if(g&&typeof g==='object')U.sync(g);else U.sync();if(U.rev()!==shown){const sy=window.scrollY;U.render();window.scrollTo(0,sy);}};
+    let pr=null;try{pr=U.sdb&&U.sdb.get?U.sdb.get():null;}catch(e){pr=null;}if(pr&&pr.then)pr.then(fin,()=>fin(null));else fin(null);};
   if(BC)BC.addEventListener('message',e=>{const d=e.data||{};if(d.t==='saved'){clearTimeout(rt);rt=setTimeout(reload,250);}});
   window.addEventListener('storage',e=>{if(e.key===null||e.key==='sdr-state-v5'){clearTimeout(rt);rt=setTimeout(reload,300);}});
   document.addEventListener('focusout',()=>{setTimeout(()=>{if(!busy()&&A.D&&U.rev()!==shown)reload();},60);});

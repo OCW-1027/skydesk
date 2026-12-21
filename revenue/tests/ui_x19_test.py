@@ -1120,6 +1120,63 @@ with sync_playwright() as p:
     cx5.close()
     ok(n0 is None and sy is False and me1=='u1' and s2==['u1',False,True] and n2==1 and r2 is True and q2['me']=='u1' and q2['s']==[[110000,'u1'],[330000,'u1']] and q2['u']==['u1'],
        'R57-02 첫 확정 알림이 늦은 탭 — 이전 판 사본을 받아들이지 않고(false) 확정 기록을 읽어 u1 · A의 판매로, 안내 1회 · 새 판매 등록자 · 처리 기록 u1 '+json.dumps([n0,sy,me1,s2,n2,r2,q2],ensure_ascii=False))
+    # ── GPT 58차 조치(v0.20.20) ──
+    LSF="(()=>{const P=Storage.prototype;if(!P.__s0)P.__s0=P.setItem;P.setItem=function(k,v){if(k==='sdr-state-v5'&&window.__lsf)throw new DOMException('q','QuotaExceededError');return P.__s0.call(this,k,v);};window.__lsf=1;})()"
+    GSALE="t=>UI.sdb.get().then(g=>{const q=(g.S.ops||{}).gv||{};return {me:g.S.me,s:Object.values(q).filter(x=>x.buyer.indexOf(t)===0).map(x=>[x.amt,x.by]).sort()};})"
+    a4=pg4();b4=pg4();c4=pg4()
+    # R58-01 일반 저장: B가 u1로 판매 양식 작성 중, A가 사본 쓰기만 실패한 채 u4로 전환을 확정(B는 알림을 못 받음) → B 제출은 거절 · 판매 없음 · B 화면 u4
+    U1();SYNC3();STALE(b4,'sync');GVF(b4,'R58a B 330',330000)
+    a4.evaluate(LSF);a4.evaluate("UI.ACT.setMe({id:'u4'})");a4.evaluate("UI.saveWait()");a4.evaluate("window.__lsf=0");g1=a4.evaluate(GSALE,'R58a')
+    LGQ="UI.sdb.get().then(g=>g.S.log.filter(x=>typeof x.m==='string'&&x.m.indexOf('330,000원')>=0&&x.u==='u1').length)";lg0=a4.evaluate(LGQ)
+    TC(b4);b4.click(GVS);rb=b4.evaluate("UI.saveWait()");b4.wait_for_timeout(400);tb=TL(b4);mb=b4.evaluate("[UI.A.S.me,!document.querySelector('#sheet').hidden]");UNSTALE(b4)
+    g2=a4.evaluate(GSALE,'R58a');lg=a4.evaluate(LGQ)-lg0
+    ok(g1['me']=='u4' and '사용자를 바꿔' in tb and mb==['u4',False] and g2['s']==[] and g2['me']=='u4' and lg==0,'R58-01 일반 저장 — 다른 탭이 사용자를 바꿔 먼저 확정하면 이전 사용자 양식의 판매는 거절(판매 · 처리 기록 없음) · 화면 u4 · 입력 창 닫음 '+json.dumps([g1,rb,tb,mb,g2,lg],ensure_ascii=False))
+    # R58-01 남은 저장: A가 u4로 전환을 확정한 뒤, 그걸 못 본 B가 u1로 제출(잠금 대기)하고 떠남 → 남은 저장을 처리할 때 이전 사용자 처리는 버리고 안내
+    U1();SYNC3();STALE(b4,'sync');a4.evaluate("UI.ACT.setMe({id:'u4'})");a4.evaluate("UI.saveWait()")
+    h4=cx4.new_page();h4.goto(f'http://127.0.0.1:{PORT}/vela_master.json');HOLD(h4)
+    GVF(b4,'R58b B 330',330000);b4.click(GVS);WAITOK(b4,"UI.pend()>0");b4.goto('about:blank');h4.wait_for_function(PN+">0",timeout=20000)
+    TC(a4);TC(c4);RELEASE();WAITOK(a4,PN+"===0");a4.wait_for_timeout(1500);ta=TL(a4)+' | '+TL(c4)   # 남은 저장은 열린 탭 중 먼저 저장하는 탭이 처리(그 탭에 안내)
+    a4.evaluate("UI.act('R58b 정리',S=>{S.dl.r58b=1;})");a4.evaluate("UI.saveWait()")
+    g3=a4.evaluate(GSALE,'R58b');pn=a4.evaluate(PN);h4.close();b4.close();b4=pg4()
+    ok(g3['s']==[] and g3['me']=='u4' and pn==0 and '이전 사용자의 처리는' in ta,'R58-01 남은 저장 — 사용자를 바꾼 뒤의 이전 사용자 처리는 저장하지 않고 안내 · 남은 저장 0 '+json.dumps([g3,pn,ta],ensure_ascii=False))
+    # R58-01 대조: 같은 사용자끼리의 별개 판매는 그대로 합쳐 모두 확정
+    U1();SYNC3();STALE(b4,'sync');GVF(a4,'R58c A 110',110000);a4.click(GVS);a4.evaluate("UI.saveWait()");GVF(b4,'R58c B 220',220000);b4.click(GVS);rc=b4.evaluate("UI.saveWait()");UNSTALE(b4);g4=a4.evaluate(GSALE,'R58c')
+    ok(rc is True and g4['s']==[[110000,'u1'],[220000,'u1']],'R58-01 대조 — 같은 사용자끼리의 별개 판매는 합쳐 모두 확정 '+json.dumps([rc,g4],ensure_ascii=False))
+    # R58-02: 확정 사용자 u4 · 사본 없음 · 확정 기록 읽기 계속 실패 중 ?tour=dsr — 읽기 전에는 시연을 시작하지 않고, 읽은 뒤 시작해 마치면 u4
+    SYNC3();a4.evaluate("UI.ACT.setMe({id:'u4'})");a4.evaluate("UI.saveWait()");SYNC3();a4.close();b4.close();c4.close()
+    z=cx4.new_page();z.goto(f'http://127.0.0.1:{PORT}/vela_master.json');z.evaluate(f"localStorage.removeItem('{KEY}')");z.close()
+    e4=cx4.new_page();e4.on('pageerror',lambda e:errs.append(str(e)));e4.add_init_script(IDBF%100000);e4.goto(URL+'&tour=dsr#/dash');e4.wait_for_function(RDY,timeout=60000);e4.wait_for_timeout(900)
+    t0=e4.evaluate("[!!document.querySelector('#tour'),sessionStorage.getItem('sdr-tour')]")
+    e4.evaluate("window.__idbf=0");WAITOK(e4,"!!document.querySelector('#tour')");e4.wait_for_timeout(400)
+    t1=e4.evaluate("(JSON.parse(sessionStorage.getItem('sdr-tour')||'{}')).from||null")
+    e4.evaluate("UI.ACT.tourEnd()");e4.evaluate("UI.saveWait()");e4.wait_for_timeout(300);t2=e4.evaluate("UI.sdb.get().then(g=>g.S.me)");e4.close()
+    ok(t0==[False,None] and t1=='u4' and t2=='u4','R58-02 확정 기록 읽기 실패 중 시연 주소 — 읽기 전에는 시작하지 않음 · 읽은 뒤 시작(복귀 사용자 u4) · 마치면 u4 '+json.dumps([t0,t1,t2],ensure_ascii=False))
+    a4=pg4();b4=pg4();c4=pg4();U1();SYNC3()
+    # R58-03: 보기 전용 새 창 — 저장소(IndexedDB) 첫 열기만 실패해도 이전 판 사본으로 열지 않고 다시 읽어 원래 창과 같은 값
+    cx4.add_init_script("(()=>{const F=IDBFactory.prototype,O=F.open;F.open=function(nm,...a){if(nm==='sdr-state'&&window.opener&&localStorage.getItem('__r58op')){localStorage.removeItem('__r58op');throw new DOMException('x','UnknownError');}return O.call(this,nm,...a);};})()")
+    a4.evaluate("location.hash='#/dash'");a4.wait_for_timeout(300);OLDW(c4,'R58d 구판 260');a4.wait_for_timeout(800);a4.evaluate("localStorage.setItem('__r58op','1')")
+    with cx4.expect_page() as pi:a4.click('#popBtn')
+    pv=pi.value;pv.wait_for_function(RDY,timeout=60000);WAITOK(pv,"UI.rev()!=null&&!!UI.A.S.ops");pv.wait_for_timeout(600)
+    v=[pv.evaluate("Object.values((UI.A.S.ops||{}).gv||{}).some(x=>x.buyer==='R58d 구판 260')"),pv.evaluate(BAL)-0,a4.evaluate(BAL)-0,pv.evaluate("localStorage.getItem('__r58op')"),pv.evaluate("document.querySelector('#pg').innerText.includes('R58d 구판 260')")]
+    pv.close()
+    ok(v[0] is False and abs(v[1]-v[2])<1 and v[3] is None and v[4] is False,'R58-03 보기 전용 새 창 — 저장소 첫 열기 실패 뒤 다시 읽어 확정 값(이전 판 판매 없음 · 전표 원래 창과 같음) '+json.dumps(v,ensure_ascii=False))
+    a4.evaluate("UI.act('R58d 정리',S=>{S.dl.r58d=1;})");a4.evaluate("UI.saveWait()");SYNC3()
+    # R58-04: 원래 창의 사본 쓰기가 계속 실패하는 동안 저장하면, 새 창은 저장 알림 뒤 확정 기록을 직접 읽어 갱신
+    a4.evaluate(LSF);GVF(a4,'R58e A 330',330000);a4.click(GVS);a4.evaluate("UI.saveWait()");a4.evaluate("location.hash='#/ac-gv'");a4.wait_for_timeout(300)
+    with cx4.expect_page() as pi:a4.click('#popBtn')
+    pv=pi.value;pv.wait_for_function(RDY,timeout=60000);pv.wait_for_timeout(800);w0=pv.evaluate("Object.values((UI.A.S.ops||{}).gv||{}).filter(x=>x.buyer.indexOf('R58e')===0).map(x=>x.amt).sort()")
+    GVF(a4,'R58e A 440',440000);a4.click(GVS);a4.evaluate("UI.saveWait()");pv.wait_for_timeout(2500)
+    w=[w0,pv.evaluate("Object.values((UI.A.S.ops||{}).gv||{}).filter(x=>x.buyer.indexOf('R58e')===0).map(x=>x.amt).sort((a,b)=>a-b)"),pv.evaluate("document.querySelector('#pg').innerText.includes('R58e A 440')"),pv.evaluate(BAL)-0,a4.evaluate(BAL)-0]
+    a4.evaluate("window.__lsf=0");pv.close()
+    ok(w[1]==[330000,440000] and w[2] and abs(w[3]-w[4])<1,'R58-04 사본 쓰기 실패 중 원래 창 저장 — 새 창이 확정 기록을 읽어 최신 판매 · 전표로 갱신 '+json.dumps(w,ensure_ascii=False))
+    a4.evaluate("UI.act('R58e 정리',S=>{S.dl.r58e=1;})");a4.evaluate("UI.saveWait()");SYNC3()
+    # R58-07: 확정 기록 읽기 실패로 막혔다가 읽기가 돌아온 뒤에도 첨부 정리(고아 첨부 삭제)가 실행됨
+    a4.close();b4.close();c4.close()
+    z=cx4.new_page();z.goto(f'http://127.0.0.1:{PORT}/vela_master.json');z.evaluate(f"localStorage.removeItem('{KEY}')");z.close()   # 사본이 없어야 읽기 실패 때 처리를 막고 시작함
+    e4=cx4.new_page();e4.on('pageerror',lambda e:errs.append(str(e)));e4.add_init_script(IDBF%100000);e4.add_init_script("(()=>{window.__sw=0;const t=setInterval(()=>{if(window.UI&&UI.attSweep&&!UI.__swp){const o=UI.attSweep;UI.attSweep=(...a)=>{window.__sw++;return o(...a);};UI.__swp=1;clearInterval(t);}},5);})()")
+    e4.goto(URL+'#/dash');e4.wait_for_function(RDY,timeout=60000);e4.wait_for_timeout(900);s0=e4.evaluate("window.__sw")
+    e4.evaluate("window.__idbf=0");WAITOK(e4,"UI.rev()!=null");e4.wait_for_timeout(900);s1=e4.evaluate("window.__sw");bt=e4.evaluate("UI.rev()!=null");e4.close()
+    ok(bt and s1>s0,'R58-07 확정 기록 읽기가 돌아온 뒤 첨부 정리 실행 '+json.dumps([s0,s1,bt]))
     for q in list(cx4.pages):q.close()
     cx4.close()
     # R41-05: 원래 창 저장이 1.5초를 넘어도 새 창 안내와 원래 창 이동이 맞음 / 새 창이 취소한 요청은 열지 않음

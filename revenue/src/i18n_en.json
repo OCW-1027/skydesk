@@ -3642,5 +3642,20 @@
 "자료는 초기 상태로 복원했지만 첨부 정리는 완료하지 못했습니다. 다른 탭이나 다음에 열 때 이어서 정리합니다.": "Data was restored to the initial state, but clearing attachments did not finish. It will continue in another tab or the next time the app is opened.",
 "다른 탭에서 저장한 내용을 이 탭에서 확정하지 못했습니다. 입력하던 내용은 그대로입니다.": "This tab could not commit the changes saved in another tab. What you were entering is kept.",
 "이전 판 SkyDesk Revenue 탭에서 저장한 내용은 이 판과 함께 쓸 수 없어 반영하지 않았습니다. 이전 판 탭은 새로 고쳐 이 판으로 열고, 그 탭에서 입력한 내용은 다시 입력해 주십시오.": "Changes saved in an older SkyDesk Revenue tab cannot be used together with this version and were not applied. Reload the older tab to open this version, and enter those changes again there.",
-"저장소를 읽지 못해 저장된 자료를 아직 표시하지 못했습니다. 다시 읽는 중입니다. 잠시 뒤 다시 처리하십시오.": "The saved data could not be read from storage yet, so it is not shown. Reading it again — please try again in a moment."
+"저장소를 읽지 못해 저장된 자료를 아직 표시하지 못했습니다. 다시 읽는 중입니다. 잠시 뒤 다시 처리하십시오.": "The saved data could not be read from storage yet, so it is not shown. Reading it again — please try again in a moment.",
+"사용자 전환": "Switch user",
+"데모용 기능입니다. 실제 운영에서는 로그인한 사용자의 역할에 따라 메뉴와 처리 범위가 정해집니다. 본사 사용자는 역할의 권한 범위에서, 판매 부서 사용자는 자기 부서의 판매 보고만 처리합니다. 잠금 · 사용 중지 계정으로는 전환할 수 없습니다.": "Demo feature. In actual operation, menus and processing scope are set by the signed-in user's role. HQ users work within their role's permissions; sales unit users process only their own unit's sales reports. Locked or disabled accounts cannot be selected.",
+"현금 순수납액 (시스템)": "Net cash collected (system)",
+"카드 (자동 반영)": "Card (auto-posted)",
+"금일 기준 환율 #-#": "Today's rate #-#",
+"#월 적용 환율": "Applied rate (month #)",
+"ADM을 발행했습니다.": "ADM issued.",
+"처리 대기로 전환했습니다.": "Moved back to pending.",
+"소명을 기각하고 ADM을 확정했습니다.": "Dispute rejected; ADM confirmed.",
+"소명을 인정하여 ADM을 철회했습니다.": "Dispute accepted; ADM withdrawn.",
+"담당 부서에 시정을 요청했습니다.": "Correction requested from the responsible unit.",
+"노쇼 수수료": "No-show fee",
+"다른 탭에서 사용자를 바꿔 이전 사용자로 한 방금 처리는 저장하지 않았습니다. 바뀐 사용자로 화면을 다시 표시했습니다(이전 사용자의 입력 창은 닫음).": "The user was switched in another tab, so this action taken as the previous user was not saved. The screen now shows the new user (the previous user's form was closed).",
+"닫힌 탭에 남아 있던 이전 사용자의 처리는 다른 탭에서 사용자를 바꿔 저장하지 않았습니다.": "An action left by a closed tab under the previous user was not saved because the user was switched in another tab.",
+"다른 탭에서 저장한 내용을 확인하는 중입니다. 잠시 뒤 다시 처리하십시오.": "Checking changes saved in another tab. Please try again in a moment."
 }
