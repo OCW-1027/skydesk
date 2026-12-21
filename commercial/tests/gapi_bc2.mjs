@@ -106,5 +106,29 @@ const Bk = (k, rv, s, e, o = {}) => Object.assign({ tb: 'block', k, rv, kind: 'm
   ck(got === 30 && pages >= 2 && maxB < 1100000, `S2-17 큰 행 30개(약 1.2MB) → ${pages}쪽으로 나눠 모두 받음 · 한 쪽 최대 ${maxB.toLocaleString()}자`, [got, pages, maxB]);
   const one1 = await T.pull('lim=1'); ck(one1.j.rows.length === 1 && one1.j.done === false, 'S2-18 lim=1이면 한 행 · 다음 쪽 있음', one1.j.done);
 }
+{
+  const T=await bcEnv();
+  T.db.prepare("UPDATE users SET role='E',stn=? WHERE id=?").run('gmp;icn',T.uid);
+  const before=T.snap(),ok=I('local',0,{body:{fr:'gmp',to:'CJU'}}),out=I('out',0,{body:{fr:'NRT',to:'CJU'}});
+  ck((await T.save([ok,out])).r.status===403&&before===T.snap(),'S2-19 담당 안팎 혼합은 전체 미반영');
+  ck((await T.save([Rc('sales',0,{body:{fr:'CJU',to:'NRT'}})])).r.status===403&&before===T.snap(),'S2-20 범위 담당자의 rec 수입 보류');
+  ck((await T.save([ok])).r.status===200,'S2-21 소문자와 복수 공항');
+  T.db.prepare("UPDATE users SET mk=1 WHERE id=?").run(T.uid);
+  const ctx=JSON.stringify(['co-a',T.uid,1]),prior=T.snap();
+  const ctxSave=v=>req(T.db,'bc/save',{cookie:T.C,env:{SD_COMPANY:'co-a'},body:{ctx:v,rid:crypto.randomUUID(),rows:[out]}});
+  const changed=[['co-b',T.uid,1],['co-a','other',1],['co-a',T.uid,2]];
+  for(const x of changed)assert.equal((await ctxSave(JSON.stringify(x))).r.status,409);
+  ck(T.snap()===prior&&(await ctxSave(ctx)).r.status===200,'S2-22 회사·계정·세대 변경 시 중단, 같은 작업만 계속');
+}
+{
+  const T=await bcEnv();T.db.exec("UPDATE users SET role='E',stn=''");
+  const put=T.db.prepare("INSERT INTO bc_log(gen,seq,ord,tb,k,rv,del,body,scope,scope0) VALUES(1,?,0,'rec',?,?,0,?,?,'')");
+  for(let i=1;i<=4;i++)put.run(i,JSON.stringify(['rec','sales','R'+i,'']),i,JSON.stringify({body:JSON.stringify({txt:'가'.repeat(i===3?305000:1)})}),i<=2?'com':'ops');
+  T.db.exec("UPDATE bc_meta SET v='4' WHERE k='seq'");T.grant('com',0);T.grant('rev',0);
+  const next=async r=>(await T.pull('lim=2'+(r?'&'+new URLSearchParams({gen:r.gen,seq:r.seq,ord:r.ord,end:r.end,acl:r.acl}):''))).j;
+  const a=await next(),b=await next(a),c=await next(b);
+  ck(!a.done&&!a.rows.length&&a.seq===2,'S2-23 숨긴 두 행 뒤에도 전진');
+  ck(!b.done&&b.rows.length===1&&b.seq===3&&c.done&&c.seq===4&&c.rows.length===1,'S2-24 큰 첫 행도 한 번만 전송');
+}
 console.log(`\n== gapi_bc2: ${OK} ok / ${BAD.length} FAIL`, BAD);
 process.exit(BAD.length ? 1 : 0);
