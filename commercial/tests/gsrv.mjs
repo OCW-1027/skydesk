@@ -13,7 +13,7 @@ class St { constructor(sql, args) { this.sql = sql; this.args = args || []; }
   async run() { if (/^\s*SELECT/i.test(this.sql)) return { results: sq.prepare(this.sql).all(...this.args).map(r => ({ ...r })), meta: { changes: 0 } };   /* D1처럼 SELECT도 결과 */
     const r = sq.prepare(this.sql).run(...this.args); return { meta: { changes: Number(r.changes), last_row_id: Number(r.lastInsertRowid) } }; } }
 const GDB = { prepare: s => new St(s), async batch(list) { sq.exec('BEGIN'); try { const o = []; for (const s of list) o.push(await s.run()); sq.exec('COMMIT'); return o; } catch (e) { sq.exec('ROLLBACK'); throw e; } } };
-const env = process.env.G_OFF ? {} : Object.assign({ GDB }, process.env.G_RECOVERY ? { G_RECOVERY: process.env.G_RECOVERY } : {}, process.env.G_PUSH_KEY ? { G_PUSH_KEY: process.env.G_PUSH_KEY } : {}, process.env.G_ADSB_FAKE ? { G_ADSB_FAKE: '1' } : {});   // 3.44.3: 복구 키 시험
+const env = process.env.G_OFF ? {} : Object.assign({ GDB }, process.env.G_RECOVERY ? { G_RECOVERY: process.env.G_RECOVERY } : {}, process.env.G_PUSH_KEY ? { G_PUSH_KEY: process.env.G_PUSH_KEY } : {}, process.env.G_ADSB_FAKE ? { G_ADSB_FAKE: '1' } : {}, process.env.SD_COMPANY ? { SD_COMPANY: process.env.SD_COMPANY } : {});   // 3.44.3: 복구 키 시험
 const port = +(process.env.PORT || 8790);
 http.createServer(async (req, res) => {
   const u = new URL(req.url, `http://localhost:${port}`);

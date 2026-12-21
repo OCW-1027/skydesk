@@ -100,7 +100,7 @@ let I18N_CUST=null;const I18N_RW=()=>I18N_CUST?I18N_SKIP+',.cwnm b,.hmr>span.mon
 const i18nWritten=new WeakMap();   /* 추가 언어는 관리자가 넣은 문구만 바꾸므로 과정명 · 부서 등도 바꿀 수 있게(본문 · 증명서만 보호) */
 const I18N_RAW=I18N_SKIP+
   ',#agList td.l,#agList td:nth-child(3),#agList td:nth-last-child(2),#agTbl td:nth-child(2),#lgTbl td:nth-child(2) b,#lgTbl td:nth-child(10),#lgTbl td:nth-child(11)'+
-  ',#detail dd[style*="--f-ui"],span[title^="바차트"][title$="메모"],#bdOrg option[value]:not([value=""])'+
+  ',.gwav,#detail dd[style*="--f-ui"],span[title^="바차트"][title$="메모"],#bdOrg option[value]:not([value=""])'+
   ',#frTbl td:nth-last-child(3),#frTbl td:nth-last-child(2),#slTbl td:nth-last-child(3),#slTbl td:nth-last-child(2),tr:has([data-gs]) td:nth-child(2)'+
   ',.hxnt small,.hxntb small,.hmt b,.gwrw,[data-gwck],[data-tnck],.mgph b,.mgprof b,.mgpp b,.mgpd>span,.mgorg td.c:first-child,.mgorg td.l'+
   ',[data-cwtm]:not([data-cwtm="*"]),[data-py="slip"],[data-tn="pc"],.tnrow .gwrm small,.actree button,.actree small,[data-ad="dept"].adlink,.adcell b,.sfaum td:nth-child(2)';   /* EN2-01 · 02: 홈 제목 · 이름 · 부서 · 명단 보호 */
@@ -199,6 +199,10 @@ I18N_RX.unshift(
  [/^([A-Z]{3}) 지점에 등록한 정기 업무가 없습니다\.$/,'No recurring tasks at $1.']);
 Object.assign(I18N_EN,{'재확인':'Recheck','지상조업':'Ground handling','기내식':'Catering','수수료':'Fees','판촉':'Promotion','할인율':'Discount rate','출발 주별 예약률 — 8주':'Booking rate by departure week — 8 weeks'});
 function i18nT1(t,author){
+  if(t==='이 편 운임 기록')return 'Fares';
+  if(t==='탑승률(일부 예약 기준)')return 'Load factor (partly based on bookings)';
+  if(/^실시간 자료: (?:[0-9: -]+ 받음|아직 받지 않음) · 연결된 편 \d+ \/ \d+$/.test(t))
+    return t.replace('실시간 자료: ','Live data: ').replace(' 받음','').replace('아직 받지 않음','pending').replace('연결된 편','matched flights');
   if(Object.hasOwn(I18N_EN,t))return I18N_EN[t];
   if(/^(확정|작성) /.test(t)&&t.includes(' · '))return null;
   const sample=/^(.+) \(예시값 ([\d,]+)편 포함\)$/.exec(t);
