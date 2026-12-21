@@ -96,7 +96,8 @@ const I18N_EN={
 /* 숫자가 붙는 짧은 문구 */
 const I18N_RX=[[/^[월화수목금토일]{2,7}$/,m=>[...m].map(c=>({월:'Mon',화:'Tue',수:'Wed',목:'Thu',금:'Fri',토:'Sat',일:'Sun'})[c]).join(' ')],[/^([\d,]+)줄$/,'$1 rows'],[/^주 ([\d,]+)편$/,'$1 flights/week'],[/^전체 (\d+)곳$/,'All $1'],[/^다음 시즌 추가 \((\S+)\)$/,'Add next season ($1)'],[/^— ([\d,]+)줄 표시$/,'— $1 rows shown'],[/^(\d{4})년 예산 집행률$/,'$1 budget spend rate'],[/^(\d{4})년 예산 집행\(항목별\)$/,'$1 budget spend (by item)'],[/^([\d.]+)억원 \/ ([\d.]+)억원$/,'KRW $1 / $2 hundred million'],[/^(\d{4}-\d{2}-\d{2}) 기준$/,'As of $1'],[/^오후 (\d{2}:\d{2}) 집계$/,'Totaled $1 PM'],[/^오전 (\d{2}:\d{2}) 집계$/,'Totaled $1 AM'],[/^퇴직률 ([\d.]+%)$/,'Turnover $1'],[/^휴직 ([\d,]+)명$/,'On leave $1'],[/^(.+)\(admin\) 로그인$/,'Signed in as $1 (admin)'],[/^(\d{1,2}\/\d{1,2})\(([일월화수목금토])\) (\d{2}:\d{2})$/,(m,d,w,t)=>`${d} (${{일:'Sun',월:'Mon',화:'Tue',수:'Wed',목:'Thu',금:'Fri',토:'Sat'}[w]}) ${t}`],[/^(\d{2}-\d{2} \d{2}:\d{2})\(방금\)$/,'$1 (just now)'],[/^(\d{2}-\d{2} \d{2}:\d{2})\((\d+)분 전\)$/,'$1 ($2 min ago)'],[/^· ([\d,]+)대$/,'· $1 aircraft'],[/^([\d,]+) \/ ([\d,]+)대$/,'$1 / $2 aircraft'],[/^([+−-]\d+)분$/,'$1 min'],[/^(\S+) 영향$/,'$1 impact'],[/^최소 (\d+:\d{2})$/,'Min $1'],[/^⚠ 최소 (\d+:\d{2}) 미달$/,'⚠ Below min $1'],[/^\+유아 (\d+)$/,'+Infant $1'],[/^카운터 (\d{2}:\d{2}) ~ (\d{2}:\d{2})$/,'Counter $1 – $2'],[/^앞 도착 (.+)$/,'Prev arr $1'],[/^다음 출발 (.+)$/,'Next dep $1'],[/^(\d{2}-\d{2}) ([일월화수목금토])$/,(m,d,w)=>`${d} ${{일:'Sun',월:'Mon',화:'Tue',수:'Wed',목:'Thu',금:'Fri',토:'Sat'}[w]}`],[/^(\d{2}-\d{2})\(([일월화수목금토])\) 기준 자동 작성$/,(m,d,w)=>`Auto-generated as of ${d} (${{일:'Sun',월:'Mon',화:'Tue',수:'Wed',목:'Thu',금:'Fri',토:'Sat'}[w]})`],[/^지금 (\d{4}Z)$/,'Now $1'],[/^마지막 갱신 (.+)$/,'Last updated $1'],[/^(\d+%) \(([\d,]+)편\)$/,'$1 ($2 flights)'],[/^출발 ([\d,]+)편 기준$/,'Based on $1 departures'],[/^탑승 ([\d,]+)명$/,'$1 boarded'],[/^지연 (\d+)편 기준$/,'Based on $1 delayed flights'],[/^출발한 (\d+)편 중 (\d+)편이 지연 15분 미만$/,'$2 of $1 departed flights delayed under 15 min'],[/^실시간 자료: (\S+ \S+) 받음$/,'Live data: received $1'],[/^공항 기상: 받지 못했습니다\((.+)\)\.$/,'Airport weather: not received ($1).'],[/^출발 편이 있는 지점 (\d+)곳$/,'$1 stations with departures'],[/^배점 (\d+)$/,'Weight $1'],[/^노쇼 ([\d,]+)명$/,'No-show $1'],[/^이익률 ([+-][\d.]+%)$/,'Margin $1'],[/^실제 탑승률과 ([+-][\d.]+%p)$/,'$1 vs actual load factor'],[/^예시값 포함: (.+)$/,(m,x)=>'Includes samples: '+x],[/^편별 실적 표\(출발 (\d+)편\)$/,'Results by flight ($1 departures)'],[/^지연 원인\(15분 이상 (\d+)편\)$/,'Delay causes (15+ min, $1 flights)'],[/^(.+) (\d+)%$/,(m,x,n)=>I18N_EN[x]?`${I18N_EN[x]} ${n}%`:m],[/^(\S+) ([A-Z]{3})$/,(m,x,c)=>I18N_EN[x]?`${I18N_EN[x]} ${c}`:m],[/^([+-]?[\d.]+)백만$/,'$1M'],[/^([+-]?[\d.]+)만$/,(m,n)=>`${Math.round(parseFloat(n)*10*10)/10}K`],[/^([\d.]+)백만 명$/,'$1M people'],[/^([\d,]+)만원$/,(m,n)=>`KRW ${(parseFloat(n.replace(/,/g,''))/100).toFixed(2).replace(/\.?0+$/,'')}M`],[/^외 (\d+)곳$/,'+$1 more'],[/^출발 (\d{2}-\d{2})$/,'Dep $1'],[/^도착 (\d{2}-\d{2})$/,'Arr $1'],[/^출발 (\d{2}-\d{2}) ~ (\d{2}-\d{2})$/,'Dep $1 – $2'],[/^목표 ([\d,]+)명$/,'Target $1'],[/^견적 회신 (\S+)$/,'Quote reply $1'],[/^계약금 입금 (\S+)$/,'Deposit $1'],[/^명단 마감 (\S+)$/,'Name list due $1'],[/^발권 기한 (\S+)$/,'Ticketing due $1'],[/^발권 ([\d,]+)명$/,'Ticketed $1'],[/^(\d+)명당 무료 1석\((\d+)석\)$/,'1 free seat per $1 ($2 seats)'],[/^지원금 (예상 )?([\d,]+)만원$/,(m,e,n)=>`${e?'Est. support':'Support'} KRW ${(parseFloat(n.replace(/,/g,''))/100).toFixed(2).replace(/\.?0+$/,'')}M`],[/^좌석 ([\d,]+)석$/,'$1 seats'],[/^(\d+)박 (\d+)일$/,'$1 nights $2 days'],[/^재개 (\d+)개$/,'Resumed $1'],[/^운항 중단 (\d+)개$/,'Suspended $1'],[/^(\d+)개 노선$/,'$1 routes'],[/^(\d+) \/ (\d+)개 노선$/,'$1 / $2 routes'],[/^(\d+)주$/,'$1 weeks'],[/^노선 (\d+)개$/,'$1 routes'],[/^취항지 (\d+)곳$/,'$1 destinations'],[/^주 ([\d,]+)편\(편도\)$/,'$1 flights/week (one-way)'],[/^전년 같은 달 ([+-][\d.]+%)$/,'$1 vs same month last year'],[/^전년 대비 ([+-−][\d.]+%)(.*)$/,(m,a,b)=>`${a} YoY${b.replace('(엔화 가치)',' (yen value)')}`],[/^(\d{4}-\d{2})까지$/,'through $1'],[/^(\d{4}-\d{2}) 월평균$/,'$1 monthly avg'],[/^(\d{4}-\d{2}) ~ (\d{4}-\d{2}) \((\d+)개월\)$/,'$1 – $2 ($3 months)'],[/^자료: (\S+) ~ (\S+)$/,'Data: $1 – $2'],[/^([\d,]+)행$/,'$1 rows'],[/^한국 방일객 (\S+)$/,'Korean visitors to Japan $1'],[/^(.+) ·$/,(m,x)=>(I18N_EN[x]||x)+' ·'],[/^성인 ([\d,]+)$/,'Adult $1'],[/^소아 ([\d,]+)$/,'Child $1'],[/^유아 ([\d,]+)$/,'Infant $1'],[/^([\d,]+)석$/,'$1 seats'],[/^하루 ([\d.]+)h$/,'$1 h/day'],[/^([\d.,]+)억원?$/,'KRW $1 hundred million'],[/^([\d,]+)건$/,'$1'],[/^([\d,]+)편$/,'$1 flights'],[/^(\d{1,2}-\d{1,2}) 기준$/,'As of $1'],[/^전년 ([\d,.]+%?)$/,'Last year $1'],[/^([+-][\d,]+)명$/,'$1 pax'],[/^([+-]?\d+)명 \(예시\)$/,'$1 pax (sample)'],[/^(.+) \(예시\)$/,(m,x)=>(I18N_EN[x]||x)+' (sample)'],[/^가장 먼저 끝남 (\S+)$/,'Ends first $1'],[/^(\d+)일 남음$/,'$1 days left'],[/^방문 ([\d,]+)$/,'Visits $1'],[/^예약 ([\d,]+)$/,'Bookings $1'],[/^판매 (\S+) ~ (\S+)$/,'On sale $1 – $2'],[/^불만 (\d+)건$/,'$1 complaints'],[/^입력된 칸 (\d+)개$/,'$1 cells entered'],[/^(\d{4}-\d{2}-\d{2}) ~ (\d{4}-\d{2}-\d{2}) \((\d+)일\)$/,'$1 – $2 ($3 days)'],[/^\((\d+)개 중 (\d+)개 표시\)$/,'(showing $2 of $1)'],[/^1인 ([\d,]+)원$/,'KRW $1 per person'],[/^(\d{2}-\d{2}) \(([일월화수목금토])\)$/,(m,d,w)=>`${d} (${{일:'Sun',월:'Mon',화:'Tue',수:'Wed',목:'Thu',금:'Fri',토:'Sat'}[w]})`],[/^이수해야 할 교육 (\d+)개$/,'$1 required courses'],[/^질문 (\d+)개$/,'$1 questions'],[/^마감 (\d{4}-\d{2}-\d{2})$/,'Closes $1'],[/^응답 ([\d,]+)명$/,'$1 responses'],[/^작성 (.+)$/,'By $1'],[/^확정 (.+)$/,'Confirmed by $1'],[/^지급 ([\d,]+)(원|엔)$/,(m,n,c)=>`Paid ${n} ${c==='원'?'KRW':'JPY'}`],[/^실지급 ([\d,]+)(원|엔)$/,(m,n,c)=>`Net ${n} ${c==='원'?'KRW':'JPY'}`],[/^([\d,]+)(원|엔)$/,(m,n,c)=>`${n} ${c==='원'?'KRW':'JPY'}`],[/^(\d{4}-\d{2}) 정기 급여$/,'$1 regular payroll'],[/^권한 관리 — (.+)$/,(m,x)=>'Access Control — '+(I18N_EN[x]||x)],[/^근속 (\d+)년 (\d+)개월$/,'Tenure $1 y $2 m'],[/^근속 (\d+)년$/,'Tenure $1 y'],[/^근속 (\d+)개월$/,'Tenure $1 m'],[/^(.+)님, 오늘 처리할 일 ([\d,]+)건$/,'$1 — $2 items to handle today'],[/^(\d{4}-\d{2}-\d{2}) \(([일월화수목금토])\)$/,(m,d,w)=>`${d} (${{일:'Sun',월:'Mon',화:'Tue',수:'Wed',목:'Thu',금:'Fri',토:'Sat'}[w]})`],[/^출발 ([\d,]+)편 기준$/,'Based on $1 departures'],[/^나머지 ([\d,]+)건$/,'$1 more'],[/^실시간 (\d{1,2}:\d{2})$/,'Live $1'],[/^지연 \+(\d+)분$/,'Delay +$1 min'],[/^연결 지연 예상 \+(\d+)분$/,'Connection delay est. +$1 min'],[/^목표 ([+-]?[\d.]+%p?)$/,'Target $1'],[/^인사 (\S+) 기준$/,'HR as of $1'],[/^계약 만료 90일 ([\d,]+)$/,'Contracts ending in 90 days $1'],[/^입사 예정 ([\d,]+)$/,'Joining $1'],[/^휴직 ([\d,]+)$/,'On leave $1'],[/^(\d+)판$/,'v$1'],[/^제정 (\d+)일 전$/,'Enacted $1 days ago'],[/^(\d+)일 전$/,'$1 days ago'],[/^방금 전$/,'Just now'],[/^대상 과정 (\d+)개$/,'$1 required courses'],[/^(\d{4})년 상반기$/,'$1 H1'],[/^(\d{4})년 하반기$/,'$1 H2'],[/^(\d{4})년 연간$/,'$1 full year'],[/^(.+)님께 1:1 요청$/,'Request 1:1 with $1'],[/^(\d{1,2}\/\d{1,2})\(([일월화수목금토])\)$/,(m,d,w)=>`${d} (${{일:'Sun',월:'Mon',화:'Tue',수:'Wed',목:'Thu',금:'Fri',토:'Sat'}[w]})`],[/^(\d{1,2}\/\d{1,2}) \(([일월화수목금토])\)$/,(m,d,w)=>`${d} (${{일:'Sun',월:'Mon',화:'Tue',수:'Wed',목:'Thu',금:'Fri',토:'Sat'}[w]})`],[/^([일월화수목금토])$/,(m,w)=>({일:'Sun',월:'Mon',화:'Tue',수:'Wed',목:'Thu',금:'Fri',토:'Sat'})[w]],[/^(\d+)일 경과$/,'$1 days elapsed'],[/^(\d+)일 지남$/,'$1 days overdue'],[/^(\d+)건 반려$/,'$1 rejected'],[/^(\d+)시간$/,'$1 h'],[/^(\d+)분$/,'$1 min'],[/^(\d+)편$/,'$1 flights'],[/^(\d{4})년 (\d{1,2})월$/,(m,y,mo)=>['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+mo]+' '+y],[/^(\d{1,2})월 (\d{1,2})일$/,(m,mo,d)=>['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+mo]+' '+d],[/^자동 저장됨 (\d{1,2}:\d{2})$/,'Auto-saved $1'],[/^바차트 표시 기간 (\S+)( ~ \S+)? \((\d+)일\) · (.+?) 시즌$/,(m,a,b,n,z)=>`Bar chart period ${a}${b?b.replace(' ~ ',' – '):''} (${n} days) · ${z} season`],[/^바차트 표시 기간 (\S+)( ~ \S+)? \((\d+)일\) · 시즌 스케줄 없음$/,(m,a,b,n)=>`Bar chart period ${a}${b?b.replace(' ~ ',' – '):''} (${n} days) · no season schedule`],[/^(\d[\d,.]*)건$/,'$1'],[/^(\d[\d,.]*)명$/,'$1 people'],[/^(\d[\d,.]*)일$/,'$1 days'],[/^최근 (\d+)일$/,'Last $1 days'],[/^D-(\d+)$/,'D-$1'],[/^(\d[\d,.]*)개$/,'$1'],[/^(\d+)월$/,m=>['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m.slice(0,-1)]||m]];
 const I18N_SKIP='[contenteditable],textarea,script,style,[data-noi18n],.mgtx,.wkrich,.wkdoc,.wkpaper,.cepaper,.bdhd h3,.bdmeta,.bdpop h3,.bdcmts p,.gwrm b,.gwwho,.gwdoc h2,.gwdl dd,.gwsec,.myhd,.mydl dd,.hmrm,.rcm,#ssCt td:nth-child(2),#ssCt td:nth-child(3),#ssCt td:nth-child(5),.okcard b,.okkr';   /* SS1-05: 사용자 본문 · 이름 · 증명서 보호 */
-let I18N_CUST=null;const I18N_RW=()=>I18N_CUST?I18N_SKIP:I18N_RAW;   /* 추가 언어는 관리자가 넣은 문구만 바꾸므로 과정명 · 부서 등도 바꿀 수 있게(본문 · 증명서만 보호) */
+let I18N_CUST=null;const I18N_RW=()=>I18N_CUST?I18N_SKIP+',.cwnm b,.hmr>span.mono:first-child+b.mono+.msg':I18N_RAW+',.cwnm b,.hmr>span.mono:first-child+b.mono+.msg';
+const i18nWritten=new WeakMap();   /* 추가 언어는 관리자가 넣은 문구만 바꾸므로 과정명 · 부서 등도 바꿀 수 있게(본문 · 증명서만 보호) */
 const I18N_RAW=I18N_SKIP+
   ',#agList td.l,#agList td:nth-child(3),#agList td:nth-last-child(2),#agTbl td:nth-child(2),#lgTbl td:nth-child(2) b,#lgTbl td:nth-child(10),#lgTbl td:nth-child(11)'+
   ',#detail dd[style*="--f-ui"],span[title^="바차트"][title$="메모"],[data-bdu] td:first-child b,#bdTbl td:first-child,#bdOrg option[value]:not([value=""])'+
@@ -196,6 +197,7 @@ I18N_RX.unshift(
  [/^([A-Z]{3} · [\d-]+ · )(지점에서 판매한 항공권.*|지연 · 결항 · 회항.*)$/, (s,p,x)=>I18N_EN[x]?p+I18N_EN[x]:s],
  [/^계획 지상 ([\d:]+) · (실제|예상) ([\d:]+)(?: · 최소 ([\d:]+) 미달)?$/,(_,p,a,t,m)=>'Scheduled ground time '+p+' · '+(a==='실제'?'Actual ':'Est. ')+t+(m?' · Below minimum '+m:'')],
  [/^([A-Z]{3}) 지점에 등록한 정기 업무가 없습니다\.$/,'No recurring tasks at $1.']);
+Object.assign(I18N_EN,{'재확인':'Recheck','지상조업':'Ground handling','기내식':'Catering','수수료':'Fees','판촉':'Promotion','할인율':'Discount rate','출발 주별 예약률 — 8주':'Booking rate by departure week — 8 weeks'});
 function i18nT1(t,author){
   if(Object.hasOwn(I18N_EN,t))return I18N_EN[t];
   if(/^(확정|작성) /.test(t)&&t.includes(' · '))return null;
@@ -219,19 +221,35 @@ function i18nCode(t){const m=/^([A-Z]{3})(\s+)(.+?)((?:\s*\(UTC[^)]*\))?)$/.exec
 function i18nT(s,author=false){if(!s)return null;const t=s.trim();if(!t||!/[가-힣]/.test(t))return null;
   if(I18N_CUST){const C=I18N_CUST,v=Object.hasOwn(C,t)?C[t]:null;if(v)return s.replace(t,()=>v);if(t.includes(' · ')){const P=t.split(' · '),Q=P.map(x=>Object.hasOwn(C,x.trim())?C[x.trim()]:x);return Q.some((x,i)=>x!==P[i])?s.replace(t,()=>Q.join(' · ')):null;}return null;}   /* 3.141.0 추가 언어: 문구표에 있는 것만(비우면 한국어) */
   if(t.includes('\n')){const L=t.split('\n').map(x=>{const y=x.trim();if(!/[가-힣]/.test(y))return x;for(const [re,to] of I18N_LINE)if(re.test(y)){const z=y.replace(re,to);return /[가-힣]/.test(z)?(i18nT(z)||z):z;}return i18nT(y,author)||x;});const v=L.join('\n');return v===t?null:s.replace(t,()=>v);}
+  if(/^(?:결재|기안|품의|공지|게시글|문서|계약|설문|보고서|신청|휴가) — /.test(t)){
+    const i=t.indexOf(' — '),h=i18nT(t.slice(0,i),author);
+    return h?s.replace(t,()=>h+t.slice(i)):null;
+  }
   let v=i18nT1(t,author);if(v==null)v=i18nCode(t);
   if(v==null&&t.includes(' · ')){const Q=t.replace(/\s*…$/,'').split(' · ').map(x=>/[가-힣]/.test(x)?i18nT1(x.trim(),author):x);
     if(Q.every(x=>x!=null))v=Q.join(' · ')+(t.endsWith('…')?' …':'');}
   if(v==null)v=i18nPart(t,' · ',author)??i18nPart(t,' — ',author,true);   /* 3.140.0 조각 중 이름 · 부서 · (가상) 자료만 남으면 나머지는 번역 */
   return v==null?null:s.replace(t,()=>v);}
 const i18nData=x=>/^\(가상\)/.test(x)||/^[가-힣]{2,4}$/.test(x)||/^[가-힣A-Za-z0-9]+(팀|실|본부|지점|파트|센터|그룹)$/.test(x)||(typeof GS!=='undefined'&&((GS.users||[]).some(u=>u.nm===x)||(GS.depts||[]).some(d=>d.nm===x)));
-function i18nPart(t,sep,author,head){if(!t.includes(sep))return null;const P=t.split(sep);let n=0;const Q=P.map((x,i)=>{const y=x.trim();if(!/[가-힣]/.test(y))return x;const z=i18nT1(y,author)??i18nCode(y);if(z!=null){n++;return z;}return head?(i===0?null:x):i18nData(y)?x:null;});   /* 「종류 — 제목」: 앞(양식 · 문서 묶음 이름)만 번역, 제목은 그대로 */
+function i18nPart(t,sep,author,head){if(!t.includes(sep))return null;const P=t.split(sep);let n=0;const Q=P.map((x,i)=>{if(head&&i)return x;const y=x.trim();if(!/[가-힣]/.test(y))return x;const z=i18nT1(y,author)??i18nCode(y);if(z!=null){n++;return z;}return head?(i===0?null:x):i18nData(y)?x:null;});   /* 「종류 — 제목」: 앞(양식 · 문서 묶음 이름)만 번역, 제목은 그대로 */
   return n&&Q.every(x=>x!=null)?Q.join(sep):null;}
 /* 3.139.0 날짜 칸: 브라우저 언어가 한국어면 빈 날짜 칸에 「연도-월-일」이 보임 → 영어 화면에서는 빈 칸을 글자 칸(YYYY-MM-DD)으로, 누르면 날짜 고르기 */
 function i18nDate(e){if(e.dataset.dt||!(e.type==='date'||e.type==='month')||e.value)return;e.dataset.dt=e.type;if(!e.placeholder)e.placeholder=e.type==='date'?'YYYY-MM-DD':'YYYY-MM';e.type='text';}
+function i18nCustom(t,k){
+  const a=k?t.getAttribute(k):t.data;if(!a)return;
+  let m=i18nWritten.get(t);if(m?.[k]===a)return;
+  const v=i18nT(a);if(!v||v===a)return;
+  if(!m)i18nWritten.set(t,m={});m[k]=v;
+  if(k)t.setAttribute(k,v);else t.data=v;
+}
 function i18nNode(n){
+  if(I18N_CUST&&n.nodeType===1)
+    for(const b of n.querySelectorAll('.tnpaper .tnpcrs b,.tnpaper .tnmh b'))
+      if(b.firstChild?.nodeType===3)i18nCustom(b.firstChild,'');
   const text=t=>{const e=t.parentElement,s=t.data;
     if(e.classList.contains('hxntb')||e.classList.contains('hxnt'))return;
+    if(e.matches('.hxcal .hmr'))return;
+    if(I18N_CUST)return i18nCustom(t,'');
     if(e.classList.contains('stphg'))e.style.setProperty('white-space','normal','important');
     if(e.id==='dsState'&&s.endsWith(' · 카드에 마우스를 올리면 정의 · 출처')){
       const a=i18nT(s.slice(0,s.lastIndexOf(' · 카드에')));
@@ -247,7 +265,7 @@ function i18nNode(n){
     if(day&&e.matches('.sfvd,.sfaum tr[data-gd] td:first-child,select[data-f="dom"] option')){t.data=day[1]+day[2]+day[3];return;}   /* EN2-04 날짜 칸 */
     const v=i18nT(s,/(작성|확정) /.test(s)&&e.matches('[data-py="run"] .gwrm small'));
     if(v!=null&&v!==s)t.data=v;};
-  const attrs=e=>{if(e.tagName==='INPUT')i18nDate(e);if(!e.hasAttributes())return;for(const k of ['placeholder','title','aria-label']){const v=i18nT(e.getAttribute(k));if(v!=null&&v!==e.getAttribute(k))e.setAttribute(k,v);}};
+  const attrs=e=>{if(!I18N_CUST&&e.tagName==='INPUT')i18nDate(e);if(!e.hasAttributes())return;for(const k of ['placeholder','title','aria-label']){if(I18N_CUST){i18nCustom(e,k);continue;}const v=i18nT(e.getAttribute(k));if(v!=null&&v!==e.getAttribute(k))e.setAttribute(k,v);}};
   if(n.nodeType===3){if(n.parentElement&&!n.parentElement.closest(I18N_RW()))text(n);return;}
   if(n.nodeType!==1||n.closest(I18N_RW()))return;
   attrs(n);
@@ -271,19 +289,21 @@ i18nNode(document.body);
   new MutationObserver(M=>{for(const m of M){if(m.type==='characterData'){if(/[가-힣]/.test(m.target.data))q.add(m.target);}else if(m.type==='attributes')q.add(m.target);else m.addedNodes.forEach(n=>q.add(n));}if(!on){on=1;queueMicrotask(flush);}}).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['placeholder','title','aria-label']});}
 /* 3.141.0 G4 추가 언어: 이 기기에 둔 문구표로 바로 그리고, 서버의 최신 문구표를 받아 바뀌었으면 다시 */
 function i18nCustBoot(code){let c=null;try{c=JSON.parse(localStorage.getItem('sdLangD:'+code)||'null');}catch(e){}
-  if(c&&c.dict){I18N_CUST=c.dict;document.documentElement.lang=code;i18nObs();}
-  fetch('/api/g/lang/'+encodeURIComponent(code),{credentials:'same-origin'}).then(r=>r.status===404?{gone:1}:r.ok?r.json():null).then(j=>{if(!j)return;
-    if(j.gone){try{localStorage.removeItem('sdLangX');localStorage.removeItem('sdLangD:'+code);}catch(e){}if(I18N_CUST)location.reload();return;}
+  const use=o=>{if(o?.dict){I18N_CUST=o.dict;document.documentElement.lang=code;i18nObs();}};
+  fetch('/api/g/lang/'+encodeURIComponent(code),{credentials:'same-origin'}).then(r=>r.status===404?{gone:1}:r.ok?r.json():null).then(j=>{if(!j)return use(c);
+    if(j.gone){try{localStorage.removeItem('sdLangX');localStorage.removeItem('sdLangD:'+code);}catch(e){}SDL.cust='';const b=$('langBtn');if(b)b.textContent='EN';return;}
     if(!j.ok)return;try{localStorage.setItem('sdLangD:'+code,JSON.stringify({nm:j.nm,dict:j.dict,u:j.u}));}catch(e){}
-    if(c&&c.u===j.u&&I18N_CUST)return;I18N_CUST=j.dict||{};document.documentElement.lang=code;i18nObs();}).catch(()=>{});}
+    use(j);}).catch(()=>use(c));}
 let I18N_LANGS=null;
 function i18nPick(l){try{if(l==='ko'||l==='en'){localStorage.removeItem('sdLangX');localStorage.setItem('sdLang',l);}else{localStorage.setItem('sdLang','ko');localStorage.setItem('sdLangX',l);}}catch(e){}location.reload();}
-async function i18nMenu(b){if(I18N_LANGS==null){try{const r=await fetch('/api/g/lang',{credentials:'same-origin'});const j=r.ok?await r.json():null;I18N_LANGS=j&&j.ok?j.langs:[];}catch(e){I18N_LANGS=[];}}
+async function i18nMenu(b){if(window.SD_DEMO)I18N_LANGS=[];if(I18N_LANGS==null){try{const r=await fetch('/api/g/lang',{credentials:'same-origin'});const j=r.ok?await r.json():null;I18N_LANGS=j&&j.ok?j.langs:[];}catch(e){I18N_LANGS=[];}}
   if(!I18N_LANGS.length&&!SDL.cust)return i18nPick(SDL.lang==='en'?'ko':'en');
   let m=document.getElementById('langMenu');if(m){m.remove();return;}m=document.createElement('div');m.id='langMenu';m.className='langmenu';m.setAttribute('data-noi18n','');
   const cur=SDL.cust||SDL.lang,L=[['ko','한국어'],['en','English'],...I18N_LANGS.map(x=>[x.code,x.nm])];
   m.innerHTML=L.map(([k,n])=>`<button type="button" data-lpick="${esc(k)}" aria-pressed="${k===cur}">${esc(n)}</button>`).join('');
   const r=b.getBoundingClientRect();m.style.top=(r.bottom+4+window.scrollY)+'px';m.style.right=Math.max(8,document.documentElement.clientWidth-r.right)+'px';document.body.appendChild(m);
+  Object.assign(m.style,{boxSizing:'border-box',minWidth:'0',maxWidth:Math.max(110,r.right-8)+'px',maxHeight:Math.max(100,innerHeight-r.bottom-12)+'px',overflow:'auto'});
+  m.querySelectorAll('button').forEach(e=>Object.assign(e.style,{whiteSpace:'normal',overflowWrap:'anywhere',flexShrink:'0'}));
   m.addEventListener('click',e=>{const x=e.target.closest('[data-lpick]');if(x)i18nPick(x.dataset.lpick);});
   setTimeout(()=>document.addEventListener('click',function off(e){if(!e.target.closest('#langMenu,#langBtn')){const z=document.getElementById('langMenu');if(z)z.remove();document.removeEventListener('click',off);}}),0);}
 try{window.__i18n={I18N_EN,i18nT};}catch(e){}

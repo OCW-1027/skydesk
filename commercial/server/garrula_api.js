@@ -577,7 +577,7 @@ async function handle(req, env, ctx) {
     const ct = req.headers.get('Content-Type') || ''; if (m !== 'DELETE' && !/^application\/json/i.test(ct)) return E('허용되지 않은 요청입니다.', 415);
     const big = path[0] === 'gw' && path[1] === 'files' && (path.length === 2 || (path.length === 4 && path[3] === 'part')) && /(?:^|;\s*)gs=[0-9a-f]{64}/.test(req.headers.get('Cookie') || '');   // 판 12: 첨부 올리기만 큰 요청 허용(로그인 쿠키가 있을 때)
     const mid = path[0] === 'crew' && ['pairs', 'plan', 'alerts', 'pool'].includes(path[1]) && path.length === 2;   // 판 23: 자동 편성 묶음 올리기(페어링 300줄 · 배정 600줄)
-    const t = m === 'DELETE' ? '' : await req.text(); if (t.length > (big ? 2100000 : mid ? 700000 : 65536)) return E('요청이 너무 큽니다.', 413);
+    const t = m === 'DELETE' ? '' : await req.text(); if (t.length > (big ? 2100000 : path[0]==='admin' && path[1]==='lang' && m==='POST' ? LANG_BYTES : mid ? 700000 : 65536)) return E('요청이 너무 큽니다.', 413);
     if (path[0] === 'bc') R.blen = enc.encode(t).length;   // 판 34: 바차트 저장은 본문 바이트로 한도(60,000)
     try { R.body = t ? JSON.parse(t) : {}; } catch (e) { return E('요청 형식이 올바르지 않습니다.'); }
     if (!R.body || typeof R.body !== 'object' || Array.isArray(R.body)) R.body = {};
@@ -656,6 +656,7 @@ async function handle(req, env, ctx) {
   if (p0 === 'ui' && !path[1]) {   // 3.142.0 홈 꾸미기 — 사람마다 저장(settings 'ui:<사용자>', 4KB까지)
     const k = 'ui:' + R.me.id;
     if (m === 'GET') { const r = await R.db.prepare(`SELECT v FROM settings WHERE k=?`).bind(k).first(); return J({ ok: true, v: jp(r && r.v, null) }); }
+    if (m === 'POST' && R.body?.uid!=null && R.body.uid!==R.me.id) return E('계정이 변경되었습니다.',409);
     if (m === 'POST') { const b = R.body || {}, v = b.v && typeof b.v === 'object' && !Array.isArray(b.v) ? JSON.stringify(b.v) : ''; if (!v || v.length > 4000) return E('저장할 설정이 없거나 너무 깁니다.'); await R.db.prepare(`INSERT INTO settings(k, v, u) VALUES(?, ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, u=excluded.u`).bind(k, v, now()).run(); return J({ ok: true }); }
   }
   if (p0 === 'lang' && m === 'GET') return langGet(R);   // 3.141.0 G4 사용자 추가 언어 — 목록 · 문구표(로그인한 사람 누구나 읽음, 고치기는 관리자)
@@ -1436,7 +1437,12 @@ async function usJobSt(db, uid, b, t, ttl) {
 const LANG_RE = /^[a-z]{2,3}(-[a-z0-9]{2,4})?$/, LANG_MAX = 9000, LANG_BYTES = 900000;
 async function langGet(R) {
   const db = R.db, c = R.path[1];
-  if (!c) { const rows = (await db.prepare(`SELECT k, v FROM settings WHERE k LIKE 'lang:%' ORDER BY k`).all()).results || []; return J({ ok: true, langs: rows.map(r => { const o = jp(r.v, {}); return { code: r.k.slice(5), nm: o.nm || r.k.slice(5), n: Object.keys(o.dict || {}).length, u: o.u || 0 }; }) }); }
+  if (!c) {
+    const rows=await db.prepare(`SELECT substr(k,6) code,json_extract(v,'$.nm') nm,json_extract(v,'$.u') u,
+      COALESCE(json_extract(v,'$.n'),(SELECT count(*) FROM json_each(settings.v,'$.dict'))) n
+      FROM settings WHERE k LIKE 'lang:%' ORDER BY k`).all();
+    return J({ok:true,langs:rows.results||[]});
+  }
   if (!LANG_RE.test(c)) return NF(); const r = await db.prepare(`SELECT v FROM settings WHERE k=?`).bind('lang:' + c).first(); if (!r) return NF(); const o = jp(r.v, {}); return J({ ok: true, code: c, nm: o.nm || c, dict: o.dict || {}, u: o.u || 0 });
 }
 async function langSave(R) {
@@ -1446,7 +1452,7 @@ async function langSave(R) {
   const nm = str(b.nm, 30); if (!nm) return E('언어 이름을 입력해 주세요(예: 日本語).');
   const src = b.dict && typeof b.dict === 'object' && !Array.isArray(b.dict) ? b.dict : {}, dict = {}; let n = 0;
   for (const [k0, v0] of Object.entries(src)) { const k = String(k0).trim(), v = String(v0 == null ? '' : v0).trim(); if (!k || !v) continue; if (k.length > 400 || v.length > 600) return E('문구 하나는 400자, 번역은 600자까지입니다.'); if (!/[가-힣]/.test(k)) continue; dict[k] = v; if (++n > LANG_MAX) return E(`문구는 ${LANG_MAX}개까지 저장할 수 있습니다.`); }
-  const v = JSON.stringify({ nm, dict, u: now(), by: R.me.id }); if (v.length > LANG_BYTES) return E('문구표가 너무 큽니다. 긴 문구를 줄여 주세요.');
+  const v = JSON.stringify({ nm, dict, n:Object.keys(dict).length, u: now(), by: R.me.id }); if (enc.encode(v).length > LANG_BYTES) return E('문구표가 너무 큽니다. 긴 문구를 줄여 주세요.');
   await db.batch([db.prepare(`INSERT INTO settings(k, v, u) VALUES(?, ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, u=excluded.u`).bind('lang:' + c, v, now()), bump(db)]); await audit(R, 'lang_save', `${c} ${n}`); return J({ ok: true, code: c, n });
 }
 async function admin(R) {
@@ -1501,12 +1507,19 @@ async function admin(R) {
       if (nd !== x.dept) { const db0 = await deptBad(db, nd); if (db0) return E(db0); }
       const pg1 = b.pg === undefined ? (x.pg == null ? null : x.pg) : pgNorm(b.pg); if (pg1 === false) return E('사용 화면 목록이 올바르지 않습니다. 지금 판에 없는 화면 이름이 들어 있습니다.'); const rev1 = b.rev == null ? (x.rev ? 1 : 0) : (b.rev ? 1 : 0);
       const st = [db.prepare(`UPDATE users SET rev=?, pg=?, hq=?, part=?, nm=?, dept=?, ttl=?, stn=?, role=?, email=?, tel=?, u=? WHERE id=?`).bind(rev1, pg1, hq ? hq.hq : '', b.part != null ? orgNm(str(b.part, 40)) : (b.dept != null && nd !== x.dept ? '' : x.part || ''), str(b.nm, 40) || x.nm, nd, b.ttl != null ? str(b.ttl, 30) : x.ttl, b.stn != null ? stnsOf({ stn: str(b.stn, 40) }).join(',') : x.stn, role, b.email != null ? str(b.email, 80) : x.email, b.tel != null ? str(b.tel, 30) : x.tel, now(), x.id), bump(db)];
-      if (b.job != null) { const js = await usJobSt(db, x.id, b, now(), b.ttl != null ? b.ttl : x.ttl); if (!Array.isArray(js)) return E(js); st.push(...js); }   // 3.140.0 이미 있는 계정도 직군 · 등급 · 기지
+      if (b.job != null) { const js = await usJobSt(db, x.id, b, now(), b.ttl != null ? b.ttl : x.ttl); if (!Array.isArray(js)) return E(js);
+        const rank=CR_RANK[b.job]?.includes(b.rank)?b.rank:CR_RANK[b.job]?.at(-1);
+        const fill=(await crCfg(db)).fill,ok=Object.keys(CR_POS).filter(pos=>CR_POS[pos]===b.job&&fill[pos]?.includes(rank));
+        st.push(crGuard(db,`NOT EXISTS (SELECT 1 FROM wk_duties WHERE uid=? AND src='crew' AND st IN ('plan','pub') AND e>? AND COALESCE(pos,'') NOT IN (SELECT value FROM json_each(?)))`,x.id,now(),JSON.stringify(ok)),...js); }   // 3.140.0 이미 있는 계정도 직군 · 등급 · 기지
       if (role !== x.role) st.push(db.prepare(`DELETE FROM sessions WHERE uid=? AND th<>?`).bind(x.id, R.th || ''));
       { const c = {}, np = b.part != null ? orgNm(str(b.part, 40)) : (b.dept != null && nd !== x.dept ? '' : x.part || ''), nt = b.ttl != null ? str(b.ttl, 30) : x.ttl, ns = b.stn != null ? stnsOf({ stn: str(b.stn, 40) }).join(',') : x.stn;   // 판 9: 이력이 끊기지 않게
         if (nd !== x.dept) c.dept = nd; if (np !== (x.part || '')) c.part = np; if ((nt || '') !== (x.ttl || '')) c.ttl = nt; if ((ns || '') !== (x.stn || '')) c.stn = ns;
         if (Object.keys(c).length) { const t9 = now(); st.push(db.prepare(`INSERT INTO hr_moves(id, uid, d, kind, chg, note, by_uid, applied, at, t) VALUES(?,?,?,?,?,?,?,1,?,?)`).bind(rid('mv'), x.id, await today(db), 'fix', JSON.stringify(c), '관리자 화면에서 고침', R.me.id, t9, t9)); } }
-      await db.batch(st); await audit(R, 'user_edit', x.lid); return J({ ok: true });
+      try { await db.batch(st); } catch(e) {
+        if(crRace(e)) return E('새 직군이나 등급과 맞지 않는 진행 중 또는 예정 근무를 먼저 조정해 주세요.',409);
+        throw e;
+      }
+      await audit(R, 'user_edit', x.lid); return J({ ok: true });
     }
   }
   if (p[1] === 'org' && m === 'POST') return orgImport(R);
@@ -2596,7 +2609,7 @@ async function aclApi(R) {
     await audit(R, 'mods_set', `전체 ${o.all ? o.all.length : '-'} · 본부 ${Object.keys(o.hq).length} · 부서 ${Object.keys(o.dept).length}`);
     return J({ ok: true, mods: o });
   }
-  if (p[1] === 'me' && m === 'GET') { const o = {}; for (const sys of ACL_SYS) { const t = aclTop(await aclOf(db, u, sys)); if (t.lvl) o[sys] = { lvl: t.lvl, scope: t.scope }; } const ej = await db.prepare(`SELECT e.job, c.rnk FROM users x LEFT JOIN hr_emp e ON e.uid=x.id LEFT JOIN cr_crew c ON c.uid=x.id WHERE x.id=?`).bind(u.id).first(); let job = ej ? ej.job || '' : ''; if (!['fc', 'cc'].includes(job) && ej && CR_POS[ej.rnk]) job = CR_POS[ej.rnk];   /* 3.138.1: 인사 카드 직군이 비어도 승무원 명부에 있으면 승무원 */ return J({ ok: true, mods: modsPick(await modsCfg(db), u), fm: u.role === 'A' || (u.role !== 'V' && await gwFmAdm(db, u.id)) ? 1 : 0, mk: u.mk ? 1 : 0, acl: o, job }); }   // 3.47.0: 직군(승무원 스케줄 탭 표시용)
+  if (p[1] === 'me' && m === 'GET') { const o = {}; for (const sys of ACL_SYS) { const t = aclTop(await aclOf(db, u, sys)); if (t.lvl) o[sys] = { lvl: t.lvl, scope: t.scope }; } const ej = await db.prepare(`SELECT e.job, c.rnk FROM users x LEFT JOIN hr_emp e ON e.uid=x.id LEFT JOIN cr_crew c ON c.uid=x.id WHERE x.id=?`).bind(u.id).first(); let job = ej ? ej.job || '' : ''; if (!job && ej && CR_POS[ej.rnk]) job = CR_POS[ej.rnk];   /* 3.138.1: 인사 카드 직군이 비어도 승무원 명부에 있으면 승무원 */ return J({ ok: true, mods: modsPick(await modsCfg(db), u), fm: u.role === 'A' || (u.role !== 'V' && await gwFmAdm(db, u.id)) ? 1 : 0, mk: u.mk ? 1 : 0, acl: o, job }); }   // 3.47.0: 직군(승무원 스케줄 탭 표시용)
   const owner = !!u.mk || aclAll(await aclOf(db, u, 'pay'), 4);   // 급여 담당 책임자(또는 메이커)
   if (!adm && !owner) return NF();
   if (!p[1] && m === 'GET') {   // 권한 표 + 기다리는 요청. 관리자가 아닌 급여 담당 책임자에게는 급여 줄만
