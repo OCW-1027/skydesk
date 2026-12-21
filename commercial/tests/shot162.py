@@ -34,7 +34,7 @@ async def main():
                 chk(r['sw']<=r['iw'] and not r['wrap'],f'{tag}: 가로 스크롤 없음 · 단추 글자 줄바꿈 없음',r)
             A=await open_as(cka,1440,900,'crw');await A.wait_for_selector('#cwMain .cwboard',timeout=30000)
             r=await A.evaluate("({side:[...document.querySelectorAll('#cwSide .gwnav button span')].map(x=>x.textContent),rows:document.querySelectorAll('.cwboard .cwgr:not(.cwhd)').length,cells:document.querySelectorAll('.cwcell').length,gap:document.querySelectorAll('.cwgap').length,tab:!!document.querySelector('#tabCrw:not([hidden])')})")
-            chk([x for x in r['side'] if x!='규정 값 설정']==['월간 편성','시연 모드','편성 필요','확정 스케줄','확정 후 변경','스케줄 계획','페어링','지난달 스케줄','수정 이력','규정 점검','승무원 명부','근무 교환'],'메뉴: 편성 권한 기준(규정 값 설정은 관리 권한일 때만, W522-09)',r['side'])
+            chk([x for x in r['side'] if x not in ('규정 값 설정','팀 스케줄')]==['월간 편성','시연 모드','편성 필요','확정 스케줄','확정 후 변경','스케줄 계획','페어링','지난달 스케줄','수정 이력','규정 점검','승무원 명부','근무 교환'],'메뉴: 편성 권한 기준(규정 값 설정은 관리 권한일 때만, W522-09)',r['side'])
             chk(r['tab'] and r['rows']>=16 and r['cells']>20 and r['gap']>0,'보드: 운항 탭 · 메뉴 · 승무원 행 · 근무 칸 · 빈 자리',r);await layout(A,'스케줄 보드 PC','#pCrw')
             await A.screenshot(path=os.path.join(HERE,'shot162_board.png'),full_page=True)
             await A.click('[data-cw="job"][data-v="fc"]');await A.wait_for_timeout(200);n=await A.evaluate("document.querySelectorAll('.cwboard .cwgr:not(.cwhd)').length");chk(n==7,'직군 칩 「운항」 → 7명(3.51.0 운항승무2팀장 추가)',n);await A.click('[data-cw="job"][data-v=""]')

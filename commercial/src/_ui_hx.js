@@ -34,15 +34,16 @@ function hxCover(n){const el=$('hxHi');if(!el)return;const me=(hxOn()&&GS.me)||(
 /* 오른쪽 — 일정에 더할 자원 예약, 바로 작성, 공지 */
 function hxEvents(){const G=HX.gw;if(!G)return [];const z=n=>String(n).padStart(2,'0'),ymd=t=>{const d=new Date(t);return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`;},hm=t=>{const d=new Date(t);return `${z(d.getHours())}:${z(d.getMinutes())}`;};
   return G.bk.filter(b=>b.e>Date.now()).map(b=>[ymd(b.s),`${hm(b.s)} ${b.ttl}${b.inm?' · '+b.inm:''}${b.st==='req'?' (승인 대기)':''}`,1]);}
-function hxSideBoxes(){const G=HX.gw;if(!G)return '';const fav=G.forms.filter(f=>G.favs.includes(f.id)),F=(fav.length?fav:G.forms.filter(f=>['f_leave','f_exp','f_gian','f_tripd','f_safety','f_pum'].includes(f.id))).slice(0,6);
-  return `<div class="hmbox hxforms"><h4>바로 작성 <button class="btn sm" data-hx="new">양식 전체</button></h4><div class="hxfg">${F.map(f=>`<button class="btn" data-hx="form" data-id="${esc(f.id)}">${esc(f.nm)}</button>`).join('')}<button class="btn" data-hx="res">회의실 예약</button><button class="btn" data-hx="ctnew">계약 등록</button></div></div>`
+function hxSideBoxes(){const G=HX.gw;if(!G)return '';const crew=['fc','cc'].includes(window.__job||''),fav=G.forms.filter(f=>G.favs.includes(f.id)),   /* 3.140.0 승무원: 기본 양식을 휴가 · 안전 보고 · 증명서 · 교육 · 경조금으로, 회의실 · 계약 대신 근무 교환 · 내 스케줄 */
+    def=crew?['f_leave','f_lvc','f_safety','f_cert','f_edu','f_gift']:['f_leave','f_exp','f_gian','f_tripd','f_safety','f_pum'],F=(fav.length?fav:def.map(id=>G.forms.find(f=>f.id===id)).filter(Boolean)).slice(0,6);
+  return `<div class="hmbox hxforms"><h4>바로 작성 <button class="btn sm" data-hx="new">양식 전체</button></h4><div class="hxfg">${F.map(f=>`<button class="btn" data-hx="form" data-id="${esc(f.id)}">${esc(f.nm)}</button>`).join('')}${crew?'<button class="btn" data-hx="crsw">근무 교환 요청</button><button class="btn" data-hx="crmy">내 스케줄</button>':'<button class="btn" data-hx="res">회의실 예약</button><button class="btn" data-hx="ctnew">계약 등록</button>'}</div></div>`
     +`<div class="hmbox"><h4>공지 <button class="btn sm" data-hx="bdall">게시판</button></h4>${G.nt.length?G.nt.map(m=>`<button class="hmr hxnt${m.read?'':' un'}" data-hx="bd" data-id="${esc(m.id)}">${m.pin?'<b class="hxmust">필독</b> ':''}${esc(String(m.ttl).slice(0,60))}<small>${esc(m.bnm||'')} · ${esc((apvU(m.by)||{}).nm||'')}</small></button>`).join(''):'<p class="msg">공지가 없습니다.</p>'}</div>`;}
 /* 동작 */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-hx]');if(!b||!b.closest('#pTodo'))return;const a=b.dataset.hx,id=b.dataset.id||'';
   if(a==='f'){HX.f=b.dataset.v;renderTodo();return;}
   if(a==='apv'||a==='cir'){GW.box=a==='apv'?'apv':'circ';GW.sel='';go('wk');setTimeout(()=>{try{gwDoc(id);}catch(_){}} ,350);return;}
   if(a==='recv'){GW.box='recv';GW.sel='';go('wk');return;}
-  if(a==='ctr'){go('ct');setTimeout(()=>ctDoc(id),200);return;}if(a==='ctnew'){go('ct');setTimeout(()=>ctEdit(null),200);return;}
+  if(a==='crsw'||a==='crmy'){if(typeof CW!=='undefined'){CW.view=a==='crsw'?'sw':'my';}go('crw');return;}if(a==='ctr'){go('ct');setTimeout(()=>ctDoc(id),200);return;}if(a==='ctnew'){go('ct');setTimeout(()=>ctEdit(null),200);return;}
   if(a==='gdc'){if(typeof wkDocDlg==='function')wkDocDlg(id);return;}
   if(a==='rsv'){RS.mode='todo';go('rs');return;}if(a==='res'){RS.mode='grid';go('rs');return;}
   if(a==='new'){RQ.go={pick:1};go('rq');return;}if(a==='form'){RQ.go={form:id};go('rq');return;}if(a==='msg'){go('msg');return;}

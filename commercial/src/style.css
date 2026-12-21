@@ -3376,3 +3376,4 @@ html[lang=en] #popBtn .ptx{display:none}html[lang=en] #popBtn{padding-left:8px;p
 @media (max-width:760px){.demochip .dct{display:none}}
 
 .usjob{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end;width:100%}.usjob .msg{flex:1 1 260px;font-size:12px}
+.cwgo{font-size:13px;padding:3px 6px;max-width:150px;min-height:30px}

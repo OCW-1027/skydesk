@@ -29,6 +29,12 @@ async def main():
         st,l2,c2=call('POST','login',{'lid':nu['lid'],'pw':nu['tmp']});c2=c2.split(';')[0];call('POST','pw',{'old':nu['tmp'],'pw':'Yerin-2026-pur'},c2);st,l2,c2=call('POST','login',{'lid':nu['lid'],'pw':'Yerin-2026-pur'});c2=c2.split(';')[0]
         st,am,_=call('GET','acl/me',None,c2);chk(am.get('job')=='cc','사용자 등록으로 만든 계정도 승무원(acl/me job cc)',am.get('job'))
         st,pp,_=call('GET','crew/people',None,ack);chk(any(x.get('nm')=='한예린' for x in (pp.get('rows') or pp.get('people') or [])) if isinstance(pp,dict) else False,'승무원 명부에 바로 올라감',str(pp)[:200])
+        st,g0,_=call('POST','admin/users',{'auto':1,'nm':'박서연','dept':dept,'ttl':'승무원','role':'E','pg':''},ack);chk(g0.get('ok'),'직군 없이 등록(옛 방식)',g0)
+        st,ul,_=call('GET','admin/users',None,ack);x=[u for u in ul['users'] if u['nm']=='박서연'][0];chk(x.get('job') is None,'사용자 목록: 직군 없음(null) → 화면 「직군 미지정」',x.get('job'))
+        st,r,_=call('POST','admin/users/'+x['id'],{'nm':'박서연','dept':dept,'role':'E','job':'cc','rank':'CC','base':'ICN'},ack);chk(r.get('ok'),'수정에서 직군 객실 · CC',r)
+        st,ul,_=call('GET','admin/users',None,ack);x=[u for u in ul['users'] if u['nm']=='박서연'][0];chk(x.get('job')=='cc' and x.get('rank')=='CC' and x.get('jbase')=='ICN','사용자 목록에 직군 · 등급 · 기지',x)
+        st,pp,_=call('GET','crew/people',None,ack);chk(any(y.get('nm')=='박서연' for y in pp.get('rows',[])),'수정한 계정도 승무원 명부에 올라감')
+        st,r,_=call('POST','admin/users/'+x['id'],{'nm':'박서연','dept':dept,'role':'E','job':'zz'},ack);chk(not r.get('ok'),'없는 직군은 거부',r)
         async with async_playwright() as p:
             b=await p.chromium.launch()
             for w,h,dv in ((1440,900,'PC'),(390,844,'폰')):
@@ -49,6 +55,9 @@ async def main():
                 chk(await A.evaluate("!document.getElementById('pCrw').hidden"),f'{dv}: 「다음 근무」 → 승무원 스케줄(내 스케줄)')
                 chk('내 스케줄' in await A.inner_text('#cwTtl'),f'{dv}: 내 스케줄 화면',await A.inner_text('#cwTtl'))
                 sw=await A.evaluate("document.documentElement.scrollWidth");chk(sw<=w+1,f'{dv}: 가로 넘침 없음',sw)
+                await A.evaluate("go('todo')");await A.wait_for_timeout(2500);qf=await A.inner_text('.hxforms')
+                chk('안전 보고서' in qf and '근무 교환 요청' in qf and '계약 등록' not in qf,f'{dv}: 바로 작성 — 승무원 양식 · 근무 교환(계약 등록 없음)',qf[:200])
+                await A.click('.hxforms [data-hx="crsw"]');await A.wait_for_timeout(2000);chk('근무 교환' in await A.inner_text('#cwTtl'),f'{dv}: 근무 교환 요청 → 근무 교환 화면')
                 if dv=='PC':
                     await A.evaluate("go('todo')");await A.wait_for_timeout(1500);await A.screenshot(path='/tmp/shot231_crew.png')
                 await cx.close()

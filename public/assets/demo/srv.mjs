@@ -654,6 +654,7 @@ async function handle(req, env, ctx) {
   }
   if (p0 === 'card' && m === 'POST') return card(R);
   if (p0 === 'apv') return apvApi(R);   // 3차: 결재
+  if (p0 === 'lang' && m === 'GET') return langGet(R);   // 3.141.0 G4 사용자 추가 언어 — 목록 · 문구표(로그인한 사람 누구나 읽음, 고치기는 관리자)
   if (p0 === 'admin') { if (R.me.role !== 'A') { if (path[1] === 'forms' && R.me.role !== 'V' && await gwFmAdm(R.db, R.me.id)) return apvAdminForms(R); return NF(); } return admin(R); }   // 3.57.0 양식 관리 담당(관리자가 지정)
   return NF();
 }
@@ -1417,9 +1418,37 @@ async function adminExport(R) {
 }
 /* 3.90.1 E8-⑤ 계획 정지 · 장애 공지: settings 'sysntc' = { id, kind: plan(계획 정지) | down(장애) | done(복구) | info, ttl, body, from, to(밀리초, 0 = 정하지 않음), t, by }. 끝 시각이 지나면 보이지 않음 */
 async function sysNtc(db) { const r = await db.prepare(`SELECT v FROM settings WHERE k='sysntc'`).first(), o = jp(r && r.v, null); if (!o || !o.ttl) return null; const t = now(); if (o.to && t > o.to) return null; if (o.show && t < o.show) return null; return { id: o.id, kind: o.kind, ttl: o.ttl, body: o.body || '', from: o.from || 0, to: o.to || 0, t: o.t }; }
+/* 3.140.0 사용자 등록 · 수정에서 직군 · 승무원 등급 · 기지 — 인사 카드(없으면 입사일 = 오늘로 만듦) · 승무원 명부를 같은 묶음으로. 일반직으로 바꿀 때 카드가 없으면 만들지 않음 */
+async function usJobSt(db, uid, b, t, ttl) {
+  const job = b.job; if (!HR_JOB.includes(job)) return '직군이 올바르지 않습니다.';
+  const cr = job === 'fc' || job === 'cc', rank = cr ? (CR_RANK[job].includes(b.rank) ? b.rank : CR_RANK[job][CR_RANK[job].length - 1]) : '', bs = str(b.base, 4).toUpperCase(), base = /^[A-Z]{3,4}$/.test(bs) ? bs : (cr ? 'ICN' : '');
+  if (job === 'gen') return [db.prepare(`UPDATE hr_emp SET job='gen', u=? WHERE uid=?`).bind(t, uid)];
+  const jd = new Date(t + (await coTz(db)) * 3600e3).toISOString().slice(0, 10);
+  const st = [db.prepare(`INSERT INTO hr_emp(uid, join_d, etype, job, grade, base, st, u) VALUES(?,?,'reg',?,?,?,'on',?) ON CONFLICT(uid) DO UPDATE SET job=excluded.job, base=CASE WHEN excluded.base<>'' THEN excluded.base ELSE hr_emp.base END, u=excluded.u`).bind(uid, jd, job, str(ttl, 30), base, t)];
+  if (cr) st.push(db.prepare(`INSERT INTO cr_crew(uid, rnk, types, u) VALUES(?,?,'[]',?) ON CONFLICT(uid) DO UPDATE SET rnk=excluded.rnk, u=excluded.u`).bind(uid, rank, t));
+  return st;
+}
+/* 3.141.0 G4 사용자 추가 언어: settings 'lang:<코드>' = { nm, dict: { 한국어 문구: 번역 } } — 비운 문구는 화면에서 한국어 그대로. 영어(en) · 한국어(ko)는 내장이라 만들 수 없음 */
+const LANG_RE = /^[a-z]{2,3}(-[a-z0-9]{2,4})?$/, LANG_MAX = 9000, LANG_BYTES = 900000;
+async function langGet(R) {
+  const db = R.db, c = R.path[1];
+  if (!c) { const rows = (await db.prepare(`SELECT k, v FROM settings WHERE k LIKE 'lang:%' ORDER BY k`).all()).results || []; return J({ ok: true, langs: rows.map(r => { const o = jp(r.v, {}); return { code: r.k.slice(5), nm: o.nm || r.k.slice(5), n: Object.keys(o.dict || {}).length, u: o.u || 0 }; }) }); }
+  if (!LANG_RE.test(c)) return NF(); const r = await db.prepare(`SELECT v FROM settings WHERE k=?`).bind('lang:' + c).first(); if (!r) return NF(); const o = jp(r.v, {}); return J({ ok: true, code: c, nm: o.nm || c, dict: o.dict || {}, u: o.u || 0 });
+}
+async function langSave(R) {
+  const db = R.db, b = R.body || {}, c = String(R.path[2] || '').toLowerCase();
+  if (!LANG_RE.test(c) || c === 'ko' || c === 'en' || c.startsWith('ko-') || c.startsWith('en-')) return E('언어 코드는 영문 소문자 2 ~ 3자(예: ja, vi, zh-tw)로 입력해 주세요. 한국어 · 영어는 이미 있습니다.');
+  if (R.path[3] === 'del') { await db.batch([db.prepare(`DELETE FROM settings WHERE k=?`).bind('lang:' + c), bump(db)]); await audit(R, 'lang_del', c); return J({ ok: true }); }
+  const nm = str(b.nm, 30); if (!nm) return E('언어 이름을 입력해 주세요(예: 日本語).');
+  const src = b.dict && typeof b.dict === 'object' && !Array.isArray(b.dict) ? b.dict : {}, dict = {}; let n = 0;
+  for (const [k0, v0] of Object.entries(src)) { const k = String(k0).trim(), v = String(v0 == null ? '' : v0).trim(); if (!k || !v) continue; if (k.length > 400 || v.length > 600) return E('문구 하나는 400자, 번역은 600자까지입니다.'); if (!/[가-힣]/.test(k)) continue; dict[k] = v; if (++n > LANG_MAX) return E(`문구는 ${LANG_MAX}개까지 저장할 수 있습니다.`); }
+  const v = JSON.stringify({ nm, dict, u: now(), by: R.me.id }); if (v.length > LANG_BYTES) return E('문구표가 너무 큽니다. 긴 문구를 줄여 주세요.');
+  await db.batch([db.prepare(`INSERT INTO settings(k, v, u) VALUES(?, ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, u=excluded.u`).bind('lang:' + c, v, now()), bump(db)]); await audit(R, 'lang_save', `${c} ${n}`); return J({ ok: true, code: c, n });
+}
 async function admin(R) {
   const db = R.db, p = R.path, m = R.m, b = R.body || {};
   if (p[1] === 'export' && m === 'GET') return adminExport(R);
+  if (p[1] === 'lang' && p[2] && m === 'POST') return langSave(R);   // 3.141.0 G4
   if (p[1] === 'sysntc') {
     if (m === 'GET') { const r = await db.prepare(`SELECT v FROM settings WHERE k='sysntc'`).first(); return J({ ok: true, ntc: jp(r && r.v, null) }); }
     if (m !== 'POST') return NF();
@@ -1430,7 +1459,7 @@ async function admin(R) {
     await db.prepare(`INSERT INTO settings(k, v, u) VALUES('sysntc', ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, u=excluded.u`).bind(JSON.stringify(o), now()).run(); await audit(R, 'sysntc_set', `${kind} ${ttl}`);
     return J({ ok: true, ntc: o });
   }
-  if (p[1] === 'users' && !p[2] && m === 'GET') return J({ ok: true, users: ((await db.prepare(`SELECT * FROM users WHERE del=0 AND bot=0 ORDER BY dept, nm`).all()).results || []).map(x => Object.assign(pub(x), { tf: x.tf_on ? 1 : 0, lid: x.lid, must_change: x.must_change ? 1 : 0, mob_open: x.mob_open ? 1 : 0, rev: x.rev ? 1 : 0, pg: x.pg == null || x.pg === '' ? null : x.pg, mk: x.mk ? 1 : 0, u: x.u || 0 })) });
+  if (p[1] === 'users' && !p[2] && m === 'GET') { const HJ = {}, CJ = {}; ((await db.prepare(`SELECT uid, job, base FROM hr_emp`).all()).results || []).forEach(r => HJ[r.uid] = r); ((await db.prepare(`SELECT uid, rnk FROM cr_crew`).all()).results || []).forEach(r => CJ[r.uid] = r.rnk); return J({ ok: true, users: ((await db.prepare(`SELECT * FROM users WHERE del=0 AND bot=0 ORDER BY dept, nm`).all()).results || []).map(x => Object.assign(pub(x), { job: HJ[x.id] ? HJ[x.id].job || 'gen' : null, jbase: HJ[x.id] ? HJ[x.id].base || '' : '', rank: CJ[x.id] || '', tf: x.tf_on ? 1 : 0, lid: x.lid, must_change: x.must_change ? 1 : 0, mob_open: x.mob_open ? 1 : 0, rev: x.rev ? 1 : 0, pg: x.pg == null || x.pg === '' ? null : x.pg, mk: x.mk ? 1 : 0, u: x.u || 0 })) }); }
   if (p[1] === 'users' && !p[2] && m === 'POST') {
     const auto = !!b.auto, nm = str(b.nm, 40), role = ['A', 'E', 'V'].includes(b.role) ? b.role : 'E'; let lid = auto ? await nextLid(db) : lidRaw(b.lid);
     if (!lidOk(lid)) return E('ID는 영문 · 숫자 · . _ - 로 30자 이내로 지정해 주세요.'); if (!nm) return E('이름을 입력해 주세요.');
@@ -1440,12 +1469,7 @@ async function admin(R) {
     const tmp = tmpPw(), P = await setPw(tmp), id = rid('u'), t = now();
     const hq0 = await db.prepare(`SELECT hq FROM depts WHERE nm=? AND del=0`).bind(str(b.dept, 40)).first();
     for (let k = 0; ; k++) { try { await db.prepare(`INSERT INTO users(id, lid, nm, dept, hq, part, ttl, stn, role, email, tel, pw_salt, pw_hash, pw_iter, must_change, ct, u, rev, pg) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?,?,?)`).bind(id, lid, nm, orgNm(str(b.dept, 40)), hq0 ? hq0.hq : '', orgNm(str(b.part, 40)), str(b.ttl, 30), stnsOf({ stn: str(b.stn, 40) }).join(','), role, str(b.email, 80), str(b.tel, 30), P.salt, P.hash, P.iter, t, t, b.rev ? 1 : 0, pg0).run(); break; } catch (e) { if (!auto || k >= 4 || !/UNIQUE/i.test(String(e && e.message))) { if (/UNIQUE/i.test(String(e && e.message))) return E('이미 쓰는 ID입니다.'); throw e; } lid = await nextLid(db); } }   // 판 25.1: 동시에 자동 발급하면 다음 번호로
-    if (HR_JOB.includes(b.job) && b.job !== 'gen') {   // 3.139.0 사용자 등록에서 직군을 고르면 인사 카드(입사일 = 오늘) · 승무원은 명부(등급 · 기지)까지
-      const job = b.job, cr = job === 'fc' || job === 'cc', rank = cr && CR_RANK[job].includes(b.rank) ? b.rank : cr ? CR_RANK[job][CR_RANK[job].length - 1] : '', base = /^[A-Z]{3,4}$/.test(str(b.base, 4).toUpperCase()) ? str(b.base, 4).toUpperCase() : (cr ? 'ICN' : ''), jd = new Date(t + (await coTz(db)) * 3600e3).toISOString().slice(0, 10);
-      const st = [db.prepare(`INSERT INTO hr_emp(uid, join_d, etype, job, grade, base, st, u) VALUES(?,?,'reg',?,?,?,'on',?) ON CONFLICT(uid) DO UPDATE SET job=excluded.job, base=excluded.base, u=excluded.u`).bind(id, jd, job, str(b.ttl, 30), base, t)];
-      if (cr) st.push(db.prepare(`INSERT INTO cr_crew(uid, rnk, types, u) VALUES(?,?,'[]',?) ON CONFLICT(uid) DO UPDATE SET rnk=excluded.rnk, u=excluded.u`).bind(id, rank, t));
-      try { await db.batch(st); } catch (e) { }
-    }
+    if (HR_JOB.includes(b.job) && b.job !== 'gen') { const st = await usJobSt(db, id, b, t, b.ttl); if (Array.isArray(st)) try { await db.batch(st); } catch (e) { } }   // 3.139.0 사용자 등록에서 직군을 고르면 인사 카드(입사일 = 오늘) · 승무원은 명부(등급 · 기지)까지
     await bump(db).run(); await audit(R, 'user_new', lid);
     return J({ ok: true, id, tmp, lid });
   }
@@ -1473,6 +1497,7 @@ async function admin(R) {
       if (nd !== x.dept) { const db0 = await deptBad(db, nd); if (db0) return E(db0); }
       const pg1 = b.pg === undefined ? (x.pg == null ? null : x.pg) : pgNorm(b.pg); if (pg1 === false) return E('사용 화면 목록이 올바르지 않습니다. 지금 판에 없는 화면 이름이 들어 있습니다.'); const rev1 = b.rev == null ? (x.rev ? 1 : 0) : (b.rev ? 1 : 0);
       const st = [db.prepare(`UPDATE users SET rev=?, pg=?, hq=?, part=?, nm=?, dept=?, ttl=?, stn=?, role=?, email=?, tel=?, u=? WHERE id=?`).bind(rev1, pg1, hq ? hq.hq : '', b.part != null ? orgNm(str(b.part, 40)) : (b.dept != null && nd !== x.dept ? '' : x.part || ''), str(b.nm, 40) || x.nm, nd, b.ttl != null ? str(b.ttl, 30) : x.ttl, b.stn != null ? stnsOf({ stn: str(b.stn, 40) }).join(',') : x.stn, role, b.email != null ? str(b.email, 80) : x.email, b.tel != null ? str(b.tel, 30) : x.tel, now(), x.id), bump(db)];
+      if (b.job != null) { const js = await usJobSt(db, x.id, b, now(), b.ttl != null ? b.ttl : x.ttl); if (!Array.isArray(js)) return E(js); st.push(...js); }   // 3.140.0 이미 있는 계정도 직군 · 등급 · 기지
       if (role !== x.role) st.push(db.prepare(`DELETE FROM sessions WHERE uid=? AND th<>?`).bind(x.id, R.th || ''));
       { const c = {}, np = b.part != null ? orgNm(str(b.part, 40)) : (b.dept != null && nd !== x.dept ? '' : x.part || ''), nt = b.ttl != null ? str(b.ttl, 30) : x.ttl, ns = b.stn != null ? stnsOf({ stn: str(b.stn, 40) }).join(',') : x.stn;   // 판 9: 이력이 끊기지 않게
         if (nd !== x.dept) c.dept = nd; if (np !== (x.part || '')) c.part = np; if ((nt || '') !== (x.ttl || '')) c.ttl = nt; if ((ns || '') !== (x.stn || '')) c.stn = ns;
