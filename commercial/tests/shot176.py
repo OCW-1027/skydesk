@@ -47,7 +47,7 @@ async def main():
                     await A.click('.rced [data-rcc=per] [data-v=yr]');await A.click('.rced [data-rcc=kind] [data-v=perf]');await A.click('.rced [data-rcc=g] [data-v=A]');await A.fill('.rced [data-rcf=y]','2025');await A.fill('.rced [data-rcf=sc]','88');await A.fill('.rced [data-rcf=by]','팀장');await A.click('.rced [data-rcd=go]');await A.wait_for_selector('#rcBox_hm .rcrow',timeout=5000)
                     t=await A.inner_text('#rcBox_hm .rclist');chk('2025' in t and '연간' in t and '업적 평가' in t and 'A' in t,'PC: 3.70.0 평가사항 추가(연도 · 기간 · 종류 · 등급 · 점수 · 평가자)',t)
                     await A.click('#rcBox_hm [data-rc=tab][data-v=fam]');await A.screenshot(path=os.path.join(HERE,'shot176_card.png'))
-                    await A.click('[data-hm=stat]');await A.wait_for_selector('.hstiles',timeout=10000);t=await A.evaluate("[...document.querySelectorAll('.mysec')].map(s=>s.innerText).find(x=>x.includes('자격 · 어학 만료'))||''")
+                    await A.click('[data-hm=stat]');await A.wait_for_selector('.hstiles',timeout=10000);t=await A.evaluate("[...document.querySelectorAll('.mysec')].map(s=>s.innerText).find(x=>x.includes('자격 · 어학 · 교육 만료'))||''")
                     chk(P['nm'] in t and '항공무선통신사' in t and d in t,'PC: 인원 현황 → 자격 · 어학 만료 예정',t[:200])
                 else:
                     await A.click('#rcBox_hm [data-rc=tab][data-v=fam]');n=await A.evaluate("document.querySelectorAll('#rcBox_hm .rcrow').length");chk(n==1,f'{dv}: PC에서 넣은 가족 1건',n)

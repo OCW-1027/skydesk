@@ -33,6 +33,12 @@ ck(D.dist.map(x => x.n).join() === '2,2,2,6,2', '근속 분포(1년 미만 · 1 
 const sales = D.rows.find(x => x.dept === '영업팀'); ck(sales && sales.on === 10 && sales.out === 2, '부서별 표: 영업팀 재직 10 · 퇴직 2', sales);
 ck(D.push.some(x => x.uid === 's6' && x.used === 2 && x.left > 5) && !D.push.some(x => x.uid === 's0'), '연차 촉진 대상: 연차 연도 끝 90일 안 · 5일 이상 남은 사람만(1년 미만 제외)', D.push);
 ck(D.lv != null && D.lv > 0 && D.lv < 10, `연차 소진율 ${D.lv}%(병가는 빼고 연차만)`, D.lv);
+// 3.129.2 교육 대장 만료 → 인원 현황 만료 목록(같은 과정은 가장 늦은 만료일만)
+db.exec(`INSERT INTO trn_courses(id,nm,valid_m,u) VALUES('c1','비상탈출 정기훈련',12,1),('c2','위험물 교육',24,1)`);
+const TR = db.prepare(`INSERT INTO trn_recs(id,uid,course,d,exp,t) VALUES(?,?,?,?,?,1)`);
+TR.run('t1', 's1', 'c1', dA(-340), dA(25)); TR.run('t2', 's2', 'c1', dA(-700), dA(-5)); TR.run('t3', 's2', 'c1', dA(-10), dA(355)); TR.run('t4', 's3', 'c2', dA(-700), dA(-3));
+const ts = (await req(db, 'hr/stats', { cookie: C })).j, tl = (ts.lexp || []).filter(x => x.sec === 'trn');
+ck(tl.length === 2 && tl.some(x => x.uid === 's1' && !x.late && x.what === '비상탈출 정기훈련') && tl.some(x => x.uid === 's3' && x.late) && !tl.some(x => x.uid === 's2'), '교육 만료: 90일 안 · 지난 것, 다시 받은 사람(s2)은 빠짐', tl);
 // 권한: 일반 관리자 · 영업팀만 보는 인사 권한 + 근태 권한 없음
 const uid = db.prepare(`SELECT id FROM users WHERE lid='localtest'`).get().id; db.exec(`UPDATE users SET mk=0 WHERE id='${uid}'`);
 const b = await req(db, 'hr/dash', { cookie: C }); ck(b.r.status === 404, '인사 2단계 권한 없으면 404', b.r.status);
