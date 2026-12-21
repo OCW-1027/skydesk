@@ -1520,7 +1520,15 @@ async function langSave(R) {
    무료 자료원을 차례로: adsb.fi(비상업 · 초당 1회) → airplanes.live(비상업 · 초당 1회) → adsb.lol(IP당 하루 500회). 429 · 5xx · 시간 초과면 다음 자료원, 모두 실패면 lim=1로 알림(「수신 없음」과 구분).
    Cloudflare에 FR24_API_KEY가 있으면 Flightradar24 API(유료 · 데모용)를 먼저 씀 — 키는 사장님이 Cloudflare에 직접 넣음. 같은 질의는 30초 캐시. G_ADSB_FAKE(시험용)면 바깥에 나가지 않고 가상 위치 */
 const ADSB_RE = /^[A-Z]{3}[0-9]{1,4}[A-Z]?$/, ADSB_MAX = 40;
-const ADSB_SRC = [['adsb.fi', 'https://opendata.adsb.fi/api/v2/callsign/'], ['airplanes.live', 'https://api.airplanes.live/v2/callsign/'], ['adsb.lol', 'https://api.adsb.lol/v2/callsign/']];   // adsb.fi: 쉼표 묶음 조회 확인(2026-12-22)
+// 3.144.4 실제 사이트(Cloudflare 서버)에서는 adsb.fi 403 · adsb.lol 429(Ground 12/22 확인), airplanes.live는 키 필요 — 키 없는 무료 자료는 사실상 안 됨.
+//   AIRPLANES_LIVE_KEY(X-API-Key)가 있으면 airplanes.live를 먼저. 403 · 429를 받은 자료원은 5분 건너뜀(Cache API 표시)
+const ADSB_SRC = [['airplanes.live', 'https://api.airplanes.live/v2/callsign/', 'AIRPLANES_LIVE_KEY'], ['adsb.fi', 'https://opendata.adsb.fi/api/v2/callsign/'], ['adsb.lol', 'https://api.adsb.lol/v2/callsign/']];
+async function adsbSkip(R, nm, set) {
+  const cache = typeof caches !== 'undefined' && caches.default; if (!cache) return false;
+  const id = R.url.origin + '/.sd-cache/positions/skip?source=' + encodeURIComponent(nm);
+  try { if (!set) return !!(await cache.match(id)); bg(R, Promise.resolve().then(() => cache.put(id, new Response('1', { headers: { 'Cache-Control': 'public, max-age=300' } })))); } catch {}
+  return false;
+}
 const adsbNumber = v => typeof v==='number'&&Number.isFinite(v) ? v :
   typeof v==='string'&&v.trim()&&Number.isFinite(+v) ? +v : null;
 function adsbRow(a,at){
@@ -1535,7 +1543,7 @@ function adsbRow(a,at){
   return {cs,r:str(a.r||a.reg,12),t:str(a.t||a.type,6),lat,lon,alt:alt==null?null:Math.round(alt),
     gnd:ground||taxi?1:0,gs:gs==null?null:Math.round(gs),trk:track==null?null:Math.round(track),stamp};
 }
-async function adsbFetch(R,url,list,headers){
+async function adsbFetch(R,url,list,headers,fr24=!!headers){
   const cache=typeof caches!=='undefined'&&caches.default;
   const id=R.url.origin+'/.sd-cache/positions/v2?source='+encodeURIComponent(url);
   if(cache)try{
@@ -1550,7 +1558,7 @@ async function adsbFetch(R,url,list,headers){
     const res=await fetch(url,{signal:ac.signal,redirect:'error',headers:{
       'User-Agent':'SkyDesk-Works (ac-note.com)',Accept:'application/json',...headers}});
     if(res.status!==200)return {st:res.status};
-    const j=await res.json(),raw=headers?j?.data:Array.isArray(j?.ac)?j.ac:j?.aircraft;
+    const j=await res.json(),raw=fr24?j?.data:Array.isArray(j?.ac)?j.ac:j?.aircraft;
     if(!Array.isArray(raw)||j.error||j.success===false)return {st:0};
     const at=now(),rows=raw.map(a=>adsbRow(a,at)).filter(a=>a&&list.includes(a.cs));
     if(raw.length&&!rows.length)return {st:0};
@@ -1599,12 +1607,15 @@ async function adsbGet(R) {
     }
     if(!rest.length)return pick(found,'Flightradar24');
   }
-  for(const [nm,base] of ADSB_SRC){
-    const r=await adsbFetch(R,base+rest.map(encodeURIComponent).join(','),rest);
+  for(const [nm,base,kn] of ADSB_SRC){
+    if(kn&&!env[kn])continue;   // 키가 필요한 자료원은 키가 있을 때만
+    if(await adsbSkip(R,nm)){tried.push(nm+' 잠시 건너뜀');continue;}
+    const r=await adsbFetch(R,base+rest.map(encodeURIComponent).join(','),rest,kn?{'X-API-Key':env[kn]}:undefined,false);
+    if(r.st===429||r.st===403)await adsbSkip(R,nm,1);
     if(r.rows)return pick([...found,...r.rows],(found.length?'Flightradar24 + ':'')+nm+' (ODbL)');
     tried.push(nm+' '+(r.st===429?'사용 한도 초과':r.st||'응답 없음'));
   }
-  return J({ ok: false, lim: 1, err: '위치 자료원이 응답하지 않습니다(' + tried.join(' · ') + '). 잠시 후 다시 불러오세요.', tried }, 503);
+  return J({ ok: false, lim: 1, paid: env.FR24_API_KEY || env.AIRPLANES_LIVE_KEY ? 1 : 0, err: '위치 자료원이 응답하지 않습니다(' + tried.join(' · ') + '). 잠시 후 다시 불러오세요.', tried }, 503);
 }
 async function admin(R) {
   const db = R.db, p = R.path, m = R.m, b = R.body || {};

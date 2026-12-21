@@ -27,7 +27,7 @@ async function adsLoad(){if(ADS.busy)return;const m=$('lvPosMsg');adsManSet();AD
   if(!cs.length){ADS.rows=[];ADS.err=ADS.man.length?tL('편명을 알아볼 수 없습니다. 예: KE001, OZ102, JL91 또는 KAL1','Flight numbers not recognised. e.g. KE001, OZ102, JL91 or KAL1'):'';ADS.at=Date.now();adsDraw();return;}
   ADS.busy=1;if(m)m.textContent=tL('불러오는 중…','Loading…');
   try{const r=await gApi('GET','adsb?c='+encodeURIComponent(cs.join(',')));
-    if(!r.ok){ADS.err=r.lim?tL('위치 자료원이 지금 응답하지 않습니다(무료 자료원의 사용 한도 · 일시 장애). 잠시 후 다시 불러오세요.','Position sources are not responding now (free-tier limit or outage). Try again shortly.'):tL(r.err||'위치를 받지 못했습니다.','Could not load positions. Please try again.');}
+    if(!r.ok){ADS.err=r.lim&&!r.paid?tL('실제 위치를 받으려면 위치 자료 키가 필요합니다(무료 공개 자료는 이 서버에서 막혀 있음). 지도에는 스케줄로 계산한 예상 위치를 표시합니다.','A position-data key is needed for live positions (free public feeds block this server). The map shows positions estimated from the schedule.'):r.lim?tL('위치 자료원이 지금 응답하지 않습니다(무료 자료원의 사용 한도 · 일시 장애). 잠시 후 다시 불러오세요.','Position sources are not responding now (free-tier limit or outage). Try again shortly.'):tL(r.err||'위치를 받지 못했습니다.','Could not load positions. Please try again.');}
     else{const M={};(r.ac||[]).forEach(a=>{M[a.q]=a;});ADS.rows=L.map(l=>{const q=adsCs(l.fn);return {l,k:'c',q,a:q?M[q]||{none:1}:{none:1,nokey:1}};});
       ADS.manRows=ADS.man.map(x=>({l:{id:'M:'+x.fn,fn:x.fn,from:'',to:'',man:1},k:'c',q:x.cs,a:x.cs?M[x.cs]||{none:1}:{none:1,nokey:1}}));ADS.src=r.src||'';ADS.err='';ADS.at=Date.now();}}
   catch(e){ADS.err=tL('위치를 받지 못했습니다.','Could not load positions.');}finally{ADS.busy=0;}adsDraw();}

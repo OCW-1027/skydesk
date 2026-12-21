@@ -7,7 +7,7 @@ let clock=Date.UTC(2026,0,1), replies=[], jobs=[], requests=[], store=new Map(),
 const db={match:async k=>(store.get(String(k))?.exp>clock?store.get(String(k)).r.clone():null),put:async(k,r)=>{store.set(String(k),{r:r.clone(),exp:clock+Number((r.headers.get('Cache-Control')||'').match(/max-age=(\d+)/)?.[1]||0)*1000});}};
 const stub=async (url,opt)=>{
   const u=new URL(url), q=u.searchParams.get('callsigns')||u.pathname.split('/').at(-1);
-  requests.push([u.hostname,q.split(',').length,opt.headers['Accept-Version']==='v1'&&/^Bearer /.test(opt.headers.Authorization||''),u.pathname]);
+  requests.push([u.hostname,q.split(',').length,opt.headers['Accept-Version']==='v1'&&/^Bearer /.test(opt.headers.Authorization||''),u.pathname,opt.headers['X-API-Key']||'']);
   const a=replies.shift();
   if(a==='network'||!a)throw Error('offline');
   if(a==='timeout')return new Promise((_,reject)=>opt.signal.addEventListener('abort',()=>reject(Error('timeout'))));
@@ -19,10 +19,10 @@ const api=runInNewContext(code+'\nadsbGet',{URL,Response,AbortController,caches:
   J:(o,st=200)=>({...o,status:st}),E:(err,status=400)=>({status,err}),bg:(_,p)=>jobs.push(p.catch(()=>{})),str:(x,n)=>typeof x==='string'?x.trim().slice(0,n):''});
 const pos={flight:'KAL1',lat:37.5,lon:124.5,seen:3,alt_baro:22000,gs:380,track:360};
 const ok={ac:[pos]},fr={callsign:'KAL1 ',type:'A320',reg:'VL001',lat:42,lon:130,alt:35000,gspeed:437,track:117,timestamp:new Date(clock-7000).toISOString()};
-async function run(answers,fr24=false,count=1,reset=true,host='a.invalid'){
+async function run(answers,fr24=false,count=1,reset=true,host='a.invalid',extra={}){
   if(reset)store.clear();requests=[];jobs=[];replies=[...answers];
   const q=Array.from({length:count},(_,i)=>'KAL'+(i+1)).join(',');
-  const R={url:new URL('https://'+host+'/api/g/adsb?c='+q),env:{FR24_API_KEY:fr24}};
+  const R={url:new URL('https://'+host+'/api/g/adsb?c='+q),env:{FR24_API_KEY:fr24,...extra}};
   let r;try{r=await api(R)}catch{r={status:500}}
   await Promise.all(jobs);return r;
 }
@@ -32,7 +32,7 @@ for(const a of [429,403,402,502,'network','timeout','bad',{}, {error:'not availa
  check('FR fallback '+(typeof a==='object'?'shape':a),r.ac?.[0].lat===pos.lat&&requests.length===2);
 }
 let r=await run([429,403,502,'network'],true);
-check('all unavailable',r.status===503&&r.lim===1&&!/Bearer|offline/.test(JSON.stringify(r))&&requests.map(x=>x[0]).join()==='fr24api.flightradar24.com,opendata.adsb.fi,api.airplanes.live,api.adsb.lol');
+check('all unavailable',r.status===503&&r.lim===1&&!/Bearer|offline/.test(JSON.stringify(r))&&requests.map(x=>x[0]).join()==='fr24api.flightradar24.com,opendata.adsb.fi,api.adsb.lol'&&r.paid===1);
 for(const a of [{}, {ac:{}},{ac:[null]}, {error:'unsupported'},'bad','timeout']){
  r=await run([a,{aircraft:[pos]}]);check('ADS fallback',r.ac?.[0].lat===pos.lat&&requests.length===2);
 }
@@ -55,4 +55,9 @@ await run([ok]);clock+=12000;r=await run([],false,1,false);check('cache age',!re
 clock+=19000;r=await run([ok],false,1,false);check('expired',requests.length===1);
 await run([{data:[fr]}],true);r=await run([{data:[]}],true,1,false,'b.invalid');check('separate hosts',requests.length===1&&r.ac?.[0].none===1);
 await run(['bad',ok]);r=await run([ok],false,1,false);check('invalid response not cached',r.status===200);
+// 3.144.4 airplanes.live 키 · 403/429 자료원 5분 건너뛰기 · 키 없음 표시
+r=await run([ok],false,1,true,'a.invalid',{AIRPLANES_LIVE_KEY:'k1'});check('airplanes.live key first',requests[0]?.[0]==='api.airplanes.live'&&requests[0][4]==='k1'&&r.ac?.[0].lat===pos.lat&&/airplanes/.test(r.src));
+r=await run([403,429]);check('no key: lim without paid',r.status===503&&r.paid===0&&requests.length===2);
+r=await run([ok],false,1,false);check('403/429 sources skipped 5 min',r.status===503&&requests.length===0&&/건너뜀/.test(r.err));
+clock+=301000;r=await run([ok],false,1,false);check('skip expires',r.ac?.[0].lat===pos.lat&&requests.length===1);
 console.log({tests,failed});process.exitCode=failed?1:0;
