@@ -3374,3 +3374,5 @@ html[lang=en] #popBtn .ptx{display:none}html[lang=en] #popBtn{padding-left:8px;p
 .demochip{display:inline-flex;align-items:center;gap:6px;border:1px solid #f5c26b;background:#fff7e6;color:#7a4b00;border-radius:6px;padding:3px 4px 3px 9px;font-size:12px;white-space:nowrap}
 .demochip button{border:0;background:#7a4b00;color:#fff;border-radius:4px;padding:2px 7px;font-size:11.5px;cursor:pointer;font-family:inherit}
 @media (max-width:760px){.demochip .dct{display:none}}
+
+.usjob{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end;width:100%}.usjob .msg{flex:1 1 260px;font-size:12px}

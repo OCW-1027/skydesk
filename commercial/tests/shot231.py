@@ -25,6 +25,10 @@ async def main():
         L=[k for k in keys if k not in ('crw',)];st,r,_=call('POST','acl/mods',{'all':None,'hq':{},'dept':{dept:['wk','sched','bd','og']}},ack);chk(st==200 and r.get('ok'),'부서별 메뉴: 그 부서는 그룹웨어 · 스케줄 원본만(승무원 스케줄 뺌)',r)
         st,lg,c=call('POST','login',{'lid':jn['lid'],'pw':jn['tmp']});cck=c.split(';')[0];st,r,_=call('POST','pw',{'old':jn['tmp'],'pw':'Dasol-2026-cc'},cck);chk(st==200,'첫 로그인 비밀번호 변경',r)
         st,lg,c=call('POST','login',{'lid':jn['lid'],'pw':'Dasol-2026-cc'});cck=c.split(';')[0]
+        st,nu,_=call('POST','admin/users',{'auto':1,'nm':'한예린','dept':dept,'role':'E','pg':'','job':'cc','rank':'PUR','base':'ICN'},ack);chk(st==200 and nu.get('ok'),'사용자 등록에서 직군 객실 · 사무장 · ICN',nu)
+        st,l2,c2=call('POST','login',{'lid':nu['lid'],'pw':nu['tmp']});c2=c2.split(';')[0];call('POST','pw',{'old':nu['tmp'],'pw':'Yerin-2026-pur'},c2);st,l2,c2=call('POST','login',{'lid':nu['lid'],'pw':'Yerin-2026-pur'});c2=c2.split(';')[0]
+        st,am,_=call('GET','acl/me',None,c2);chk(am.get('job')=='cc','사용자 등록으로 만든 계정도 승무원(acl/me job cc)',am.get('job'))
+        st,pp,_=call('GET','crew/people',None,ack);chk(any(x.get('nm')=='한예린' for x in (pp.get('rows') or pp.get('people') or [])) if isinstance(pp,dict) else False,'승무원 명부에 바로 올라감',str(pp)[:200])
         async with async_playwright() as p:
             b=await p.chromium.launch()
             for w,h,dv in ((1440,900,'PC'),(390,844,'폰')):

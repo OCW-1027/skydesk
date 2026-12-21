@@ -1440,6 +1440,12 @@ async function admin(R) {
     const tmp = tmpPw(), P = await setPw(tmp), id = rid('u'), t = now();
     const hq0 = await db.prepare(`SELECT hq FROM depts WHERE nm=? AND del=0`).bind(str(b.dept, 40)).first();
     for (let k = 0; ; k++) { try { await db.prepare(`INSERT INTO users(id, lid, nm, dept, hq, part, ttl, stn, role, email, tel, pw_salt, pw_hash, pw_iter, must_change, ct, u, rev, pg) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?,?,?)`).bind(id, lid, nm, orgNm(str(b.dept, 40)), hq0 ? hq0.hq : '', orgNm(str(b.part, 40)), str(b.ttl, 30), stnsOf({ stn: str(b.stn, 40) }).join(','), role, str(b.email, 80), str(b.tel, 30), P.salt, P.hash, P.iter, t, t, b.rev ? 1 : 0, pg0).run(); break; } catch (e) { if (!auto || k >= 4 || !/UNIQUE/i.test(String(e && e.message))) { if (/UNIQUE/i.test(String(e && e.message))) return E('이미 쓰는 ID입니다.'); throw e; } lid = await nextLid(db); } }   // 판 25.1: 동시에 자동 발급하면 다음 번호로
+    if (HR_JOB.includes(b.job) && b.job !== 'gen') {   // 3.139.0 사용자 등록에서 직군을 고르면 인사 카드(입사일 = 오늘) · 승무원은 명부(등급 · 기지)까지
+      const job = b.job, cr = job === 'fc' || job === 'cc', rank = cr && CR_RANK[job].includes(b.rank) ? b.rank : cr ? CR_RANK[job][CR_RANK[job].length - 1] : '', base = /^[A-Z]{3,4}$/.test(str(b.base, 4).toUpperCase()) ? str(b.base, 4).toUpperCase() : (cr ? 'ICN' : ''), jd = new Date(t + (await coTz(db)) * 3600e3).toISOString().slice(0, 10);
+      const st = [db.prepare(`INSERT INTO hr_emp(uid, join_d, etype, job, grade, base, st, u) VALUES(?,?,'reg',?,?,?,'on',?) ON CONFLICT(uid) DO UPDATE SET job=excluded.job, base=excluded.base, u=excluded.u`).bind(id, jd, job, str(b.ttl, 30), base, t)];
+      if (cr) st.push(db.prepare(`INSERT INTO cr_crew(uid, rnk, types, u) VALUES(?,?,'[]',?) ON CONFLICT(uid) DO UPDATE SET rnk=excluded.rnk, u=excluded.u`).bind(id, rank, t));
+      try { await db.batch(st); } catch (e) { }
+    }
     await bump(db).run(); await audit(R, 'user_new', lid);
     return J({ ok: true, id, tmp, lid });
   }

@@ -249,6 +249,7 @@ function i18nNode(n){
   const w=document.createTreeWalker(n,5,{acceptNode:c=>skip.has(c)?2:1});
   for(let c;c=w.nextNode();)c.nodeType===1?attrs(c):text(c);
 }
+/*@@EN2@@*/
 document.addEventListener('click',e=>{const b=e.target.closest('[data-lang]');if(!b)return;const l=b.dataset.lang==='en'?'en':'ko';if(l!==SDL.lang)i18nLangSet(l);});
 function i18nLangSet(l){try{localStorage.setItem('sdLang',l==='en'?'en':'ko');}catch(e){}location.reload();}
 (function(){document.querySelectorAll('[data-lang]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.lang===SDL.lang)));const b=document.getElementById('langBtn');if(b){b.textContent=SDL.lang==='en'?'한':'EN';b.title=SDL.lang==='en'?'한국어로 보기':'View in English';b.onclick=()=>i18nLangSet(SDL.lang==='en'?'ko':'en');}
