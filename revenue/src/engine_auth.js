@@ -91,6 +91,8 @@ function authParse(text,D,S){const R=RV.csvRows(text),B={meta:{lines:0,skip:0,vi
 function authReqs(D,S){const q=S.auth.req,out=[];for(const x of D.AUTHQ){const o=q[x.rid]||{};out.push(Object.assign({rid:x.rid,st:'sub',rec:recOfTr(D.AUTH[x.k].tr),by:x.by,day:x.day,why:x.why,seed:1},o));}
   for(const rid in q)if(!D.AUTHQ.some(x=>x.rid===rid))out.push(Object.assign({rid},q[rid]));return out.sort((a,b)=>b.day-a.day||bySeq(b.rid,a.rid));}
 const ymT=D=>dstr(D.T).slice(2,4)+dstr(D.T).slice(5,7);
+/* 번호 id가 이미 등록되어 있는지(결재 대기 중인 기안은 제외) */
+function authRegd(D,S,id){return !!(S.auth.rec&&S.auth.rec[id])||D.AUTH.some((a,k)=>k&&a&&!a.pend&&a.id===id);}
 function authNextId(D,S,ty){const used=authIds(D,S);let n=201+S.auth.seq,id;do{id=ty+'-'+ymT(D)+'-'+n++;}while(used.has(id));return id;}
 /* 상신: 번호를 비우면 자동 부여. x.rev = 등록된 번호의 조건 변경(증빙 필수 — 결재가 완료되면 조건을 바꾸고 이전 조건은 기안에 남긴다). 반환 {err} 또는 {rid} */
 /* 결재선(v0.14.0): 무상 · 할인율 50% 이상(공시 운임의 50% 이하) · 비용 부담 부서의 이번 달 할인 · 무상 한도 초과(over)면 영업 팀장 → 본부장 2단계, 그 외 영업 팀장 1단계 */
@@ -103,10 +105,14 @@ function authSubmit(D,S,x,u,why,ctx){const rev=x.rev&&S.auth.rec[x.rev]?x.rev:''
   if(!o.err.length&&rev&&Object.values(S.auth.req).some(q=>q.st==='sub'&&q.rev&&q.rec.id===rev))o.err.push('dup');
   if(rev&&!att.length)o.err.push('att');if(o.err.length)return {err:o.err};
   S.auth.seq++;const rid='AR-'+ymT(D)+'-'+String(40+S.auth.seq).padStart(3,'0'),q={st:'sub',rec:o.rec,by:u,day:D.T,why:String(why||'').slice(0,300)};if(att.length)q.att=att;{const sp=RV.stamp(S);q.ord=sp.ord;q.ts=sp.ts;}
+  if(!rev&&!x.id)q.aid=1;   /* v0.20.9(R47-04): 번호를 비워 자동 부여한 기안 표시 — 직접 넣은 번호(수기)와 구별. 두 탭이 동시에 상신해 번호가 겹치면 자동 부여분만 다음 번호로 옮기고 수기 번호는 바꾸지 않음(겹치면 나중 상신 거절) */
   {const ln=authLine(o.rec,ctx&&ctx.over);if(ln.n>1)q.line=ln;}
   if(rev){const p=Object.assign({},S.auth.rec[rev]);q.rev=1;q.old=p;}S.auth.req[rid]=q;return {rid,id:o.rec.id,line:q.line?2:1};}
 /* 결재: 기안자 본인은 결재할 수 없다. 결재가 완료되면 번호를 등록(조건 변경이면 교체)하고 그룹웨어 전송을 기록(가상) */
 function authDecide(D,S,rid,u,okv,why){const q=authReqs(D,S).find(x=>x.rid===rid);if(!q||q.st!=='sub')return {err:'ST'};if(q.by===u)return {err:'SELF'};
+  /* v0.20.9(R47-04) · v0.20.10(R48-04) 결재 시점 재검증: 새 번호 기안인데 그 번호가 이미 등록되어 있으면 결재하지 않는다 — 2단계 결재선의 1단계 결재 기록도 남기지 않는다
+     (다른 기안이 먼저 결재되었거나 파일로 등록됨 — 등록 조건을 덮어쓰지 않음. 반려는 가능 · 반려 후 번호를 바꿔 다시 기안) */
+  if(okv&&!q.rev&&authRegd(D,S,q.rec.id))return {err:'DUP'};
   if(q.line&&q.line.n>1){const k=q.a1?1:0,ur=RV.userOf(S,u);if(!ur||ur.role!==AROLE[k])return {err:'ROLE'};if(k&&q.a1.u===u)return {err:'SELF'};
     if(okv&&!k){const sp0=RV.stamp(S);S.auth.req[rid]=Object.assign({},q,{a1:{u,day:D.T,why:String(why||'').slice(0,200),ord:sp0.ord,ts:sp0.ts}});return {id:q.rec.id,step:1};}}
   /* 결재 시점 재검증: 상신 뒤 비용 부담 부서가 사용 중지되었으면 결재하지 않는다(반려 후 부서를 바꿔 다시 상신) */
@@ -240,6 +246,6 @@ function fixSubmit(D,S,x,u){const e=[],i=+x.i;RV.audit(D);const v=i>=0&&i<D.n?D.
 function fixDecide(D,S,fid,u,okv,why){const q=S.fix.req[fid];if(!q||q.st!=='sub')return {err:'ST'};if(q.by===u)return {err:'SELF'};const sp=RV.stamp(S);Object.assign(q,{st:okv?'apv':'ret',aby:u,aday:D.T,awhy:String(why||'').slice(0,200),aord:sp.ord,ats:sp.ts});return {ok:1};}
 function fixRevoke(D,S,fid,u,why){const q=S.fix.req[fid];if(!q||q.st!=='apv')return {err:'ST'};const sp=RV.stamp(S);Object.assign(q,{st:'can',cby:u,cday:D.T,cwhy:String(why||'').slice(0,200),cord:sp.ord,cts:sp.ts});return {ok:1};}
 RV.reqSeq=reqSeq;
-Object.assign(RV,{authLine,AROLE,authNorm,toAuth,authSync,authIds,authExport,authParse,authReqs,authNextId,authSubmit,authDecide,authRegFile,authBusy,authUnreg,admJudge,admDirty,authStat,authRowOf:rowOf,fixList,fixHas,fixOpen,fixPeers,fixSubmit,fixDecide,fixRevoke,
+Object.assign(RV,{authLine,AROLE,authNorm,toAuth,authSync,authIds,authRegd,authExport,authParse,authReqs,authNextId,authSubmit,authDecide,authRegFile,authBusy,authUnreg,admJudge,admDirty,authStat,authRowOf:rowOf,fixList,fixHas,fixOpen,fixPeers,fixSubmit,fixDecide,fixRevoke,
   AUTHF:{ATY,AFB,ACOLS,AKEY,AERR,AVN,AMARK,FXK,FERR}});
 })(typeof window!=='undefined'?window:globalThis);

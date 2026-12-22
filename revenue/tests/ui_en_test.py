@@ -2,10 +2,11 @@
 #  ① 가로 넘침 · NaN · 잘린 글자 · 제목(ui_test.py와 같은 기준) ② 번역 범위 안에 한국어가 남지 않았는지 ③ 한국어 ↔ English 전환
 import asyncio,os,re,sys,json
 from playwright.async_api import async_playwright
+import os,sys;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import _settle;_settle.patch_async()   # 고정 대기 앞에 저장 확정을 기다림(R45-07)
 HERE=os.path.dirname(os.path.abspath(__file__));ASOF=os.environ.get('ASOF','2026-12-05')
 SRC=open(os.path.join(HERE,'ui_test.py'),encoding='utf-8').read()
 CHK=re.search(r'^CHK=("""[\s\S]*?""")',SRC,re.M).group(1);CHK=eval(CHK)
-BASE='file://'+os.path.abspath(os.path.join(HERE,'..','dist','index.html'))+'?asof='+ASOF
+BASE=_settle.url(HERE,ASOF)
 PAGES=os.environ.get('EN_PAGES','dash,todo,cal,ru-mst,dsr-apv,sale-void,st-acm,st-cb,st-rej,ac-brk,ru-hol,st-pro,st-cgo,ac-mlg,ac-gv,in-err,in-stat,in-up,in-feed,dsr-stat,dsr-chk,dsr-diff,dsr-bank,tx,sale-dsr,sale-chan,sale-rf,sale-cg,fl-day,fl-route,fl-ns,ru-areq,ru-auth,au-new,au-adm,au-int,au-end,au-wv,au-auth,au-fix,st-rec,st-bsp,st-ent,st-batch,st-age,st-ich,st-tax,ac-un,ac-rev,ac-gl,close,ac-ver,rp-chart,rp-region,rp-tax,rp-cc,ru-route,ru-fee,ru-fx,ru-oal,ru-ag,ru-cc,ad-user,ad-role,ad-menu,ad-chk,ad-log,sy-log,sy-if,doc/36,doc/8522,help').split(',')        # 1 · 2단계: 메뉴 · 대시보드 · 업무함 · 각 업무 화면 · 거래 상세(도움말은 3단계)
 HAN="""(sel=>{const out=[];const w=document.createTreeWalker(document.querySelector(sel),NodeFilter.SHOW_TEXT);let x;while(x=w.nextNode()){if(/[가-힣]/.test(x.nodeValue)&&!x.parentNode.closest('[data-noi18n],textarea'))out.push(x.nodeValue.trim().slice(0,60));}return out;})"""
 async def main():
@@ -57,7 +58,7 @@ async def main():
                 await pg.evaluate("UI.ACT.tourEnd()");await pg.wait_for_timeout(400)
                 left=await pg.evaluate(HAN+"('#toast')")
                 if left:bad.append(f'시연 마침 알림 {left[:3]}')
-                await pg.evaluate("a=>{localStorage.setItem('sdr-state-v5',a);sessionStorage.removeItem('sdr-tour');}",K0)
+                await pg.evaluate("async a=>{localStorage.setItem('sdr-state-v5',a);(UI.sdb&&await UI.sdb.put(a));sessionStorage.removeItem('sdr-tour');}",K0)
                 await pg.reload();await pg.wait_for_function("window.UI&&UI.A.D&&document.querySelector('#pg h1')",timeout=30000);await pg.wait_for_timeout(300)
                 # v0.11.2: 판매 보고의 「저장하지 않은 작성 내용」 안내 · 충돌 알림도 영어
                 r=await pg.evaluate("""(()=>{const ag=RV.AGS.BRL.find(a=>RV.AG[a].id==='BR-NRT'),o=RV.dsrOpen(UI.A.D,UI.A.L).filter(x=>x.ag===ag&&x.st==='none'&&x.cashL>0)[0];if(!o)return null;
@@ -71,7 +72,7 @@ async def main():
                     left=await pg.evaluate(HAN+"('#toast')")
                     if left:bad.append(f'충돌 알림 {left[:3]}')
                     # v0.11.3: 보관한 의견 상자 · 없는 첨부 안내
-                    await pg.evaluate(f"(()=>{{UI.A.dsrNote[UI.kk('{r}')]={{f:'V',act:'return',m:'note',why:'x',t:1,rs:localStorage.getItem('sdr-reset')||''}};UI.A.dsrKeep[UI.kk('{r}')]={{cash:'',dep:'',depDay:'2026-12-01',why:'',memo:'',att:[{{k:'bank',nm:'gone.pdf',id:'fGONE',type:'application/pdf'}}],t:1,rs:localStorage.getItem('sdr-reset')||''}};UI.render();}})()")
+                    await pg.evaluate(f"(()=>{{UI.A.dsrNote[UI.kk('{r}')]={{f:'V',act:'return',m:'note',why:'x',t:1,rs:UI.rg()||''}};UI.A.dsrKeep[UI.kk('{r}')]={{cash:'',dep:'',depDay:'2026-12-01',why:'',memo:'',att:[{{k:'bank',nm:'gone.pdf',id:'fGONE',type:'application/pdf'}}],t:1,rs:UI.rg()||''}};UI.render();}})()")
                     await pg.wait_for_timeout(400)
                     left=await pg.evaluate(HAN+"('#dsrNote')")
                     if left:bad.append(f'보관 의견 상자 {left[:3]}')
@@ -102,7 +103,7 @@ async def main():
  for(const k in out)out[k]=out[k].slice(0,2);return {ag,out,n:0,st:''};})"""
                 seen=set()
                 for V in (2,1,0):
-                    await pg.evaluate("a=>{localStorage.setItem('sdr-state-v5',a);sessionStorage.clear();location.hash='#/dash';}",K0);await pg.reload();await pg.wait_for_function("window.UI&&UI.A.D&&document.querySelector('#pg h1')",timeout=30000)
+                    await pg.evaluate("async a=>{localStorage.setItem('sdr-state-v5',a);(UI.sdb&&await UI.sdb.put(a));sessionStorage.clear();location.hash='#/dash';}",K0);await pg.reload();await pg.wait_for_function("window.UI&&UI.A.D&&document.querySelector('#pg h1')",timeout=30000)
                     r=await pg.evaluate(PREP+'('+str(V)+')');seen|=set(r['out'].keys());ks=[k for v in r['out'].values() for k in v];ag=r['ag']
                     for u,lst in [('w'+str(ag),['dsr-my']),('m'+str(ag),['dsr-apv','dsr-my']),('u2',['dsr-stat','dsr-chk','dsr-diff','dsr-bank','todo','dash'])]:
                         await pg.evaluate(f"UI.ACT.setMe({{id:'{u}'}})");await pg.wait_for_timeout(300)
@@ -112,7 +113,7 @@ async def main():
                             left=await pg.evaluate(HAN+"('#pg')")
                             if left:bad.append(f'판매 보고 V{V} {u} {h} {left[:3]}')
                 if seen!={'none','draft','sub','rcv','ok','ret','nil'}:bad.append('판매 보고 7개 상태 미확보 '+','.join(sorted(seen)))
-                await pg.evaluate("a=>{localStorage.setItem('sdr-state-v5',a);sessionStorage.clear();location.hash='#/dash';}",K0)
+                await pg.evaluate("async a=>{localStorage.setItem('sdr-state-v5',a);(UI.sdb&&await UI.sdb.put(a));sessionStorage.clear();location.hash='#/dash';}",K0)
                 await pg.reload();await pg.wait_for_function("window.UI&&UI.A.D&&document.querySelector('#pg h1')",timeout=30000);await pg.wait_for_timeout(300)
                 # CSV 내려받기(v0.10.4): 파일 이름 · 머리행 · 글자 칸이 영어, 숫자 칸은 그대로
                 await pg.evaluate("""(()=>{window.__dl=[];const B=window.Blob;window.Blob=function(p,o){try{if(o&&/csv/.test(o.type||''))window.__dl.push(p.join(''));}catch(e){}return new B(p,o);};const c=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(this.download){window.__dl.push('#NAME '+this.download);return;}return c.call(this);};})()""")
@@ -135,4 +136,5 @@ async def main():
             await cx.close()
         await b.close()
     print('errors',E);print('bad',json.dumps(bad,ensure_ascii=False,indent=1));print('PASS' if not bad and not E else 'FAIL')
+    if bad or E:sys.exit(1)
 asyncio.run(main())

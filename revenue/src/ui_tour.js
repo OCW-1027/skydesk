@@ -22,7 +22,7 @@ const STEPS=()=>{const g=unit(),nm=AG[g].nm;return [
   ['u1','ac-ver','회계 — 장부 검증','확정한 입금은 같은 장부에 들어가므로, 매출채권 · 선수금 등의 잔액이 명세와 맞는지 매일 다시 확인됩니다. 시연은 여기까지입니다.']];};
 let T=null;      // {i, from, v0, bl} — v0: 시작할 때 처리 번호, bl: 이 단계를 열 수 없는 이유 {k, u}
 let UNDO=null,FP=null;   // 시작 전 실행 취소(시작 사용자 것)와 그때의 업무 상태 지문 — 이 탭 메모리에만
-const fp=()=>{const o=Object.assign({},A.S);delete o.me;delete o.cfg;return JSON.stringify(o);};   // 사용자 · 설정(접속 기록 · 계정 상태) 밖의 업무 상태
+const fp=()=>{const o=Object.assign({},A.S);delete o.me;delete o.cfg;delete o._g;return JSON.stringify(o);};   // 사용자 · 설정(접속 기록 · 계정 상태) · 저장 세대 표시(_g, v0.20.8) 밖의 업무 상태
 const SK='sdr-tour';
 const keep=()=>{try{T?sessionStorage.setItem(SK,JSON.stringify({i:T.i,from:T.from,v0:T.v0})):sessionStorage.removeItem(SK);}catch(e){}};
 const on=id=>!!(U.USERS[id]&&U.USERS[id].st==='on');

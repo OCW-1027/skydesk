@@ -23,17 +23,36 @@ const needB=o=>o.cashL>0;
 const key2=k=>k.split('|').map(Number),docOf=k=>{const q=key2(k);return A.L.dsr(q[0],q[1]);};
 
 /* ── 첨부 파일 보관: 이 브라우저의 IndexedDB(서버 전송 없음) ── */
-U.att=(()=>{const mem=new Map();let dbp=null;
-  const db=()=>dbp||(dbp=new Promise(res=>{try{const r=indexedDB.open('sdr-att',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);}catch(e){res(null);}}));
-  const tx=async(mode,fn)=>{const d=await db();if(!d)return null;return new Promise(res=>{try{const t=d.transaction('f',mode),q=fn(t.objectStore('f'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>res(null);t.onabort=()=>res(null);}catch(e){res(null);}});};
+U.att=(()=>{const mem=new Map();let dbp=null,swept=null;
+  /* v0.20.1(R39-07): 보기 전용 창은 저장소를 새로 만들지 않음 — 없으면(만들기 단계가 열리면) 그 단계를 취소해 만들지 않고 빈 결과 */
+  let dbErr=false;   /* v0.20.5(R43-05): 저장소 열기 실패(메모리만 쓰는 브라우저와 구분) */
+  const db=()=>dbp||(dbp=new Promise(res=>{try{if(!window.indexedDB){dbErr=false;return res(null);}const r=indexedDB.open('sdr-att',1);
+    r.onupgradeneeded=()=>{if(window.RVPOP&&window.RVPOP.on){try{r.transaction.abort();}catch(e){}return;}r.result.createObjectStore('f');};
+    r.onsuccess=()=>{dbErr=false;res(r.result);};r.onerror=e=>{try{e.preventDefault();}catch(x){}dbErr=true;res(null);};r.onblocked=()=>{dbErr=true;res(null);};}catch(e){dbErr=true;res(null);}}).then(d=>{if(!d)dbp=null;return d;}));   /* R40-05 · v0.20.6(R44-05): 열지 못한 결과는 기억하지 않고 다음에 다시 열어 봄 */   /* R40-05: 새 창에서 저장소가 아직 없으면 기억하지 않고 다음 조회 때 다시 열어 봄 */
+  /* v0.19.0: 보기 전용 창(새 창)은 첨부 저장소에 쓰거나 지우지 않음 — 연결을 기다린 뒤 실제로 쓰기 직전에 다시 확인 */
+  const RO=()=>!!(window.RVPOP&&window.RVPOP.on);
+  const tx=async(mode,fn)=>{if(mode==='readwrite'&&RO())return null;const d=await db();if(!d)return null;if(mode==='readwrite'&&RO())return null;return new Promise(res=>{try{const t=d.transaction('f',mode),q=fn(t.objectStore('f'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>res(null);t.onabort=()=>res(null);}catch(e){res(null);}});};
   /* v0.11.4(GPT 18차 R17-01 잔여): put은 저장소 쓰기가 끝나야 true(실패하면 탭 메모리에도 남기지 않음).
      has는 탭 메모리를 거치지 않고 저장소에서 직접 확인 — 다른 탭의 초기화 등으로 지워졌으면 메모리 사본도 버림.
      저장소를 쓸 수 없는 브라우저(사생활 보호 모드 등)에서는 탭 메모리만 사용 */
-  return {put:async(id,data)=>{const d=await db();if(!d){mem.set(id,data);return true;}const ok=(await tx('readwrite',s=>s.put(data,id)))!=null;if(ok)mem.set(id,data);else mem.delete(id);return ok;},
+  return {put:async(id,data)=>{if(RO())return false;const d=await db();if(RO())return false;if(!d){mem.set(id,data);return true;}const ok=(await tx('readwrite',s=>s.put(data,id)))!=null;if(ok)mem.set(id,data);else mem.delete(id);return ok;},
     get:async id=>mem.get(id)||await tx('readonly',s=>s.get(id)),
     has:async id=>{const d=await db();if(!d)return mem.has(id);const r=await tx('readonly',s=>s.get(id));if(r==null){mem.delete(id);return false;}return true;},
-    del:id=>{mem.delete(id);return tx('readwrite',s=>s.delete(id));},   // v0.11.8: 붙이지 않은 파일 정리
-    clear:()=>{mem.clear();tx('readwrite',s=>s.clear());}};})();
+    del:id=>{if(RO())return Promise.resolve(null);mem.delete(id);return tx('readwrite',s=>s.delete(id));},   // v0.11.8: 붙이지 않은 파일 정리
+    /* v0.20.4(R42-05): 지우기가 끝났는지 돌려줌 — 저장소 없음(메모리만) true, 트랜잭션 완료 true, 중단 · 오류 false */
+    /* v0.20.5(R43-03 · 05): t0가 있으면 그 시각 이전에 저장한 첨부만 지움(초기화 뒤 다른 탭이 저장한 증빙은 남김 — 첨부 번호 f+시각, 자료 파일은 저장 시각 t).
+       저장소를 열지 못하면(메모리만 쓰는 브라우저 제외) · 지우기가 중단되면 false */
+    clear:async t0=>{if(RO())return false;mem.clear();const d=await db();if(RO())return false;if(!d)return !dbErr;
+      const tOf=(k,v)=>{const m=/^f([0-9a-z]{8})/.exec(String(k));if(m){const t=parseInt(m[1],36);if(t>1.5e12&&t<4e12)return t;}if(v&&typeof v==='object'){const t=(v.meta&&v.meta.t)||v.t;if(typeof t==='number')return t;}return null;};
+      return (await tx('readwrite',s=>{if(!t0){s.clear();return {result:true};}const q=s.openCursor();q.onsuccess=()=>{const c=q.result;if(!c)return;const t=tOf(c.key,c.value);if(t==null||t<t0)c.delete();c.continue();};return {result:true};}))===true;},
+    /* v0.20.7(R45-06): 초기화 세대 rg의 「초기화 전 첨부 정리」 — 끝낸 세대는 표지(localStorage sdr-att-rg)를 남겨 한 번만. 초기화한 탭이 마치지 못해도 그 세대를 본 다른 탭 · 다음 부팅이 이어서 함
+       (표지가 늦게 보여 한 번 더 하더라도 「그 시각 이전 첨부만 지움」이라 결과는 같음). 저장소를 쓸 수 없는 브라우저(탭 메모리만)는 이 탭 메모리만 비움 */
+    sweep:async(rg,rt)=>{if(RO()||!rg||!rt)return true;if(swept===rg)return true;
+      try{if(localStorage.getItem('sdr-att-rg')===rg){swept=rg;return true;}}catch(e){}
+      const d=await db();if(RO())return true;
+      if(!d){if(dbErr)return false;mem.clear();swept=rg;return true;}
+      if(!(await U.att.clear(rt)))return false;
+      try{localStorage.setItem('sdr-att-rg',rg);}catch(e){}swept=rg;return true;}};})();
 const readUrl=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f);});
 async function shrink(file){const url=await readUrl(file);return new Promise(res=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1280/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(im.width*k));cv.height=Math.max(1,Math.round(im.height*k));
     const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.drawImage(im,0,0,cv.width,cv.height);res(cv.toDataURL('image/jpeg',.78));};im.onerror=()=>res(null);im.src=url;});}
@@ -81,18 +100,19 @@ const dirty=e=>!!e&&vals(e)!==e.init;
 /* v0.11.3(GPT 17차): 보관분에는 데모 초기화 표지(rs)를 붙여, 어느 탭에서든 초기화하면 무효(R17-01).
    부서장 결재 · 수입관리 검증 양식이 충돌로 저장되지 않으면 입력한 의견 · 반려 사유도 보관(R16-01 잔여) */
 const KEEPK='sdr-dsrkeep',NOTEK='sdr-dsrnote';
-const RS=()=>{try{return localStorage.getItem('sdr-reset')||'';}catch(e){return '';}};
+/* v0.20.7(R45-06): 초기화 표지는 확정본의 초기화 세대(rg) — 초기화한 탭이 뒤처리를 마치지 못하고 떠나도 무효가 됨. 확정본을 읽기 전(undefined)에는 판정하지 않음 */
+const RS=()=>U.rg?U.rg():undefined;
 /* v0.11.13(26차 R26-01): 보관분 · 의견은 「보고 키@작성자」로 따로 보관 — 같은 보고라도 작성자마다 하나씩 */
 const kk=(key,u)=>key+'@'+(u||A.S.me);U.kk=kk;
-const loadK=k=>{try{const o=JSON.parse(sessionStorage.getItem(k)||'{}')||{},rs=RS();for(const x in o){if((o[x].rs||'')!==rs){delete o[x];continue;}if(!x.includes('@')){if(o[x].u)o[x+'@'+o[x].u]=o[x];delete o[x];}}return o;}catch(e){return {};}};
+const loadK=k=>{try{const o=JSON.parse(sessionStorage.getItem(k)||'{}')||{},rs=RS();for(const x in o){if(rs!==undefined&&(o[x].rs||'')!==rs){delete o[x];continue;}if(!x.includes('@')){if(o[x].u)o[x+'@'+o[x].u]=o[x];delete o[x];}}return o;}catch(e){return {};}};
 A.dsrKeep=loadK(KEEPK);A.dsrNote=loadK(NOTEK);
 const keepSave=()=>{try{sessionStorage.setItem(KEEPK,JSON.stringify(A.dsrKeep));sessionStorage.setItem(NOTEK,JSON.stringify(A.dsrNote));}catch(e){}};
-function park(e){const u=e.u||A.S.me;A.dsrKeep[kk(e.key,u)]={u,cash:e.cash,dep:e.dep,dep2:e.dep2||'',depDay:e.depDay,why:e.why,memo:e.memo,att:e.att.map(a=>Object.assign({},a)),t:Date.now(),rs:RS()};keepSave();}
+function park(e){const u=e.u||A.S.me;A.dsrKeep[kk(e.key,u)]={u,cash:e.cash,dep:e.dep,dep2:e.dep2||'',depDay:e.depDay,why:e.why,memo:e.memo,att:e.att.map(a=>Object.assign({},a)),t:Date.now(),rs:RS()||''};keepSave();}
 /* 초기화(이 탭 · 다른 탭) 때 보관분 · 작성 중 내용 비움 */
 /* v0.11.12(25차 R25-02): 사용자가 바뀌기 직전 작성 중인 판매 보고를 작성자 기준으로 보관(화면을 다시 그리기 전에) */
 U.dsrPark=()=>{const e=A.dsrEdit;if(!e)return;grab();if(dirty(e))park(e);A.dsrEdit=null;};
 U.dsrClear=()=>{A.dsrKeep={};A.dsrNote={};A.dsrEdit=null;keepSave();};
-const fresh=()=>{const rs=RS();let ch=0;for(const s of [A.dsrKeep,A.dsrNote])for(const x in s)if((s[x].rs||'')!==rs){delete s[x];ch=1;}if(ch)keepSave();};
+const fresh=()=>{const rs=RS();if(rs===undefined)return;let ch=0;for(const s of [A.dsrKeep,A.dsrNote])for(const x in s)if((s[x].rs||'')!==rs){delete s[x];ch=1;}if(ch)keepSave();};
 /* 첨부 저장소에 실제 파일이 있는지(가상 견본은 파일 없음) */
 const missing=async att=>{const r=[];for(const a of att){if(a.seed)continue;if(!a.id||!(await U.att.has(a.id)))r.push(a);}return r;};   // 탭 메모리가 아닌 저장소 기준(v0.11.4)
 function editInit(o){const r=o.rep||{},mn=MINU(o.cur),f=v=>v==null?'':String(v/mn);
@@ -236,25 +256,33 @@ function dsrSubmit(f,act){
     const rep={cash:num(ed.cash),dep:num(ed.dep),depDay:dn,why:ed.why.trim(),memo:ed.memo.trim()},att=ed.att,multi=RV.dsrAccts(o.ag).length>1,d2=multi?num(ed.dep2):null;
     if(multi&&rep.dep!=null&&rep.dep>0){const b2=d2==null?0:d2;rep.deps=[rep.dep-b2,b2];}
     /* 첨부 저장소에 실제 파일이 없는 첨부는 저장 · 상신하지 않고 다시 첨부를 요청(R17-01) */
-    if(!ed.chk){missing(att).then(miss=>{if(A.dsrEdit!==ed)return;if(miss.length){ed.att=ed.att.filter(a=>!miss.includes(a));ed.err=[`첨부 파일 ${miss.length}개를 이 브라우저에서 찾을 수 없습니다(데모 초기화 등으로 삭제됨). 필요한 증빙을 다시 첨부하십시오.`];U.render();const el=$('#dsrF');if(el)el.scrollIntoView({block:'start'});return;}
-      const f2=$('#dsrF');if(!f2||f2.dataset.key!==key)return;U.sync();ed.chk=1;try{dsrSubmit(f2,act);}finally{ed.chk=0;}});return;}
+    if(!ed.chk){missing(att).then(miss=>{
+      /* v0.20.3(R41-02) · v0.20.4: 첨부 확인을 기다리는 사이 이 탭 저장이 대기 중이 되면(다른 탭 저장분을 아직 합치지 못함) 무엇보다 먼저 막고 알림 — 작성 내용은 그대로, 저장 뒤 최신 화면에서 다시 */
+      if(U.pend&&U.pend()>0){U.pendNote();return;}
+      if(A.dsrEdit!==ed)return;if(miss.length){ed.att=ed.att.filter(a=>!miss.includes(a));ed.err=[`첨부 파일 ${miss.length}개를 이 브라우저에서 찾을 수 없습니다(데모 초기화 등으로 삭제됨). 필요한 증빙을 다시 첨부하십시오.`];U.render();const el=$('#dsrF');if(el)el.scrollIntoView({block:'start'});return;}
+      const f2=$('#dsrF');if(!f2||f2.dataset.key!==key)return;
+      U.sync();ed.chk=1;try{dsrSubmit(f2,act);}finally{ed.chk=0;}});return;}
     if(multi&&rep.dep!=null&&d2!=null&&(d2<0||d2>rep.dep)){ed.err=[RV.dsrAccts(o.ag)[1].nm+' 입금액은 0 이상, 입금액 이하로 입력하십시오.'];U.render();return;}
-    if(act==='save'){A.dsrEdit=null;U.act(lab+'를 임시 저장했습니다.',S=>RV.dsrAct(D,S,A.L,key,'save',{rep,att}));return;}
+    /* v0.20.7: 저장 단계에서 거절 · 실패하면(다른 탭이 같은 보고를 먼저 처리 등) 작성하던 내용을 보관분으로 남김 — 초기화로 거절된 경우는 남기지 않음 */
+    const rs0=RS(),keepEd=()=>{if(RS()!==rs0)return;park(ed);U.render();};
+    if(act==='save'){A.dsrEdit=null;U.act(lab+'를 임시 저장했습니다.',S=>RV.dsrAct(D,S,A.L,key,'save',{rep,att}),keepEd);return;}
     const er=[];
     if(rep.cash==null)er.push('현금 실사액을 입력하십시오. 현금 · 계좌이체 수납이 없으면 0을 입력합니다.');
     if(rep.cash>0){if(rep.dep==null)er.push('입금액을 입력하십시오.');if(multi&&rep.dep!=null&&d2!=null&&(d2<0||d2>rep.dep))er.push(RV.dsrAccts(o.ag)[1].nm+' 입금액은 0 이상, 입금액 이하로 입력하십시오.');if(dn==null)er.push('입금일을 입력하십시오.');else if(dn<day||dn>D.T)er.push('입금일은 해당 영업일부터 금일까지의 날짜여야 합니다.');if(!att.some(a=>a.k==='bank'))er.push('통장 사본(입금증)을 첨부하십시오.');}
     else if(rep.cash!=null){rep.dep=0;rep.depDay=Math.min(D.T,o.due);delete rep.deps;}
     if(rep.cash!=null&&(rep.cash!==o.cashL||(rep.cash>0&&rep.dep!=null&&rep.dep!==rep.cash))&&!rep.why)er.push('시스템 금액 · 실사액 · 입금액이 서로 다릅니다. 차액 사유를 입력하십시오.');
     if(er.length){ed.err=er;U.render();const el=$('#dsrF');if(el)el.scrollIntoView({block:'start'});return;}
-    A.dsrEdit=null;U.act(lab+'를 결재 상신했습니다.',S=>RV.dsrAct(D,S,A.L,key,'submit',{rep,att,u:S.me,hm:hmNow()}));return;}
+    A.dsrEdit=null;U.act(lab+'를 결재 상신했습니다.',S=>RV.dsrAct(D,S,A.L,key,'submit',{rep,att,u:S.me,hm:hmNow()}),keepEd);return;}
   if(f.dataset.base!==stampOf(o)){const m0=(f.elements.m.value||'').trim(),why=f.id==='dsrV'&&act==='return'&&f.elements.why?RWHY[f.elements.why.value]:'';
-    if(m0||why){A.dsrNote[kk(key)]={u:A.S.me,f:f.id==='dsrV'?'V':'M',act,m:m0,why,t:Date.now(),rs:RS()};keepSave();}
+    if(m0||why){A.dsrNote[kk(key)]={u:A.S.me,f:f.id==='dsrV'?'V':'M',act,m:m0,why,t:Date.now(),rs:RS()||''};keepSave();}
     U.render();U.toast(m0||why?'다른 탭 또는 다른 사용자가 이 보고를 먼저 처리했습니다. 입력한 의견은 보관했습니다.':'다른 탭 또는 다른 사용자가 이 보고를 먼저 처리했습니다. 최신 내용을 확인하십시오.');return;}
   const m=(f.elements.m.value||'').trim();
+  /* v0.20.7: 결재 · 검증이 저장 단계에서 거절 · 실패하면 입력한 의견 · 반려 사유를 보관(R16-01과 같은 보관) */
+  const rs1=RS(),K1=kk(key),u1=A.S.me,wy=f.id==='dsrV'&&act==='return'&&f.elements.why?RWHY[f.elements.why.value]:'',keepNote=()=>{if(RS()!==rs1||!(m||wy))return;A.dsrNote[K1]={u:u1,f:f.id==='dsrV'?'V':'M',act,m,why:wy,t:Date.now(),rs:RS()||''};keepSave();U.render();};
   if(f.id==='dsrM'){if(act==='reject'&&!m){U.toast('반려 사유를 입력하십시오.');f.elements.m.focus();return;}
-    U.act(act==='approve'?lab+'를 결재했습니다. 본사 수입관리팀으로 접수됩니다.':lab+'를 반려했습니다.',S=>RV.dsrAct(D,S,A.L,key,act,{u:S.me,hm:hmNow(),m}));return;}
-  if(act==='ok'){if(RV.dsrHard(o).length)return;U.act(lab+'를 승인했습니다. 현금 입금을 장부에 확정했습니다.',S=>RV.dsrAct(D,S,A.L,key,'ok',{u:S.me,hm:hmNow(),m}));}
-  else U.act(lab+'를 반려했습니다. 판매 부서에 보완을 요청했습니다.',S=>RV.dsrAct(D,S,A.L,key,'return',{u:S.me,hm:hmNow(),m:RWHY[f.elements.why.value]+(m?' '+m:'')}));}
+    U.act(act==='approve'?lab+'를 결재했습니다. 본사 수입관리팀으로 접수됩니다.':lab+'를 반려했습니다.',S=>RV.dsrAct(D,S,A.L,key,act,{u:S.me,hm:hmNow(),m}),keepNote);return;}
+  if(act==='ok'){if(RV.dsrHard(o).length)return;U.act(lab+'를 승인했습니다. 현금 입금을 장부에 확정했습니다.',S=>RV.dsrAct(D,S,A.L,key,'ok',{u:S.me,hm:hmNow(),m}),keepNote);}
+  else U.act(lab+'를 반려했습니다. 판매 부서에 보완을 요청했습니다.',S=>RV.dsrAct(D,S,A.L,key,'return',{u:S.me,hm:hmNow(),m:RWHY[f.elements.why.value]+(m?' '+m:'')}),keepNote);}
 ACT.print=()=>window.print();
 ACT.dsrAsk=d=>{const o=docOf(d.key);U.act(`${AG[o.ag].nm} ${md(o.day)} 판매 보고 제출을 요청했습니다.`,S=>{S.dsrq[d.key]={day:A.D.T,u:S.me};});};
 ACT.dsrAskAll=()=>{const l=U.dsrLate();if(!l.length)return;U.act(`입금 기한이 지난 판매 보고 ${l.length}건의 제출을 요청했습니다.`,S=>{for(const o of l)S.dsrq[o.key]={day:A.D.T,u:S.me};});};
@@ -326,7 +354,7 @@ function vBank(){const {D,L}=A,T0=D.T,recs=[];
     <p class="sm mut">거래 은행에서 매일 수신하는 판매 부서 수납 계좌의 입금 내역입니다(가상 자료). 판매 보고의 입금일 · 입금액과 자동 대조하며, 일치하지 않으면 승인할 수 없습니다. 원화 환산은 발권 월 적용 환율 기준입니다.</p>`;}
 
 /* ── 사용자 전환(데모) ── */
-ACT.who=()=>{const me=U.me(),SX={lock:'잠금',off:'사용 중지'},b=(u,full)=>`<button type="button" class="ub${u.id===me.id?' on':''}" data-act="setMe" data-id="${u.id}"${u.st!=='on'?' disabled':''}><b>${esc(u.nm)}</b><span>${full?esc(u.dept)+' · ':''}${esc(u.title)}${u.st!=='on'?' · '+SX[u.st]:''}</span></button>`;
+ACT.who=()=>{const me=U.me(),SX={lock:'잠금',off:'사용 중지'},b=(u,full)=>`<button type="button" class="ub${u.id===me.id?' on':''}" data-act="setMe" data-id="${u.id}"${u.st!=='on'?' disabled':''}><b>${esc(u.nm)}</b><span>${full?`<i>${esc(u.dept)}</i> · `:''}<i>${esc(u.title)}</i>${u.st!=='on'?` · <i>${SX[u.st]}</i>`:''}</span></button>`;   /* v0.20.20(R58-08): 소속 · 직책 · 상태가 중간에서 갈라지지 않게 */
   U.sheet(`<h2 id="sheetT">사용자 전환</h2><p class="sm mut">데모용 기능입니다. 실제 운영에서는 로그인한 사용자의 역할에 따라 메뉴와 처리 범위가 정해집니다. 본사 사용자는 역할의 권한 범위에서, 판매 부서 사용자는 자기 부서의 판매 보고만 처리합니다. 잠금 · 사용 중지 계정으로는 전환할 수 없습니다.</p>
     <h3>본사</h3><div class="ug">${U.HQU.map(id=>b(U.USERS[id],1)).join('')}</div>
     <h3>판매 부서</h3><div class="ut">${AGS.BRL.map(ag=>`<div><span>${esc(AG[ag].nm)}</span>${U.unitUsers(ag).sort((x,y)=>(x.role==='부서장')-(y.role==='부서장')).map(u=>b(u)).join('')}</div>`).join('')}</div>`);};

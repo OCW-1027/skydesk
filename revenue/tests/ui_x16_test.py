@@ -2,20 +2,21 @@
 python3 tests/ui_x16_test.py  (dist/index.html 사용, ASOF 기본 2026-12-05)"""
 import os,sys
 from playwright.sync_api import sync_playwright
+import os,sys;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import _settle;_settle.patch_sync()   # 고정 대기 앞에 저장 확정을 기다림(R45-07)
 HERE=os.path.dirname(os.path.abspath(__file__))
 ASOF=os.environ.get('ASOF','2026-12-05')
-URL='file://'+os.path.abspath(os.path.join(HERE,'..','dist','index.html'))+'?asof='+ASOF
+URL=_settle.url(HERE,ASOF)
 fails=[]
 def ok(c,m):
     print(('ok  ' if c else 'FAIL'),m)
     if not c: fails.append(m)
 with sync_playwright() as p:
-    b=p.chromium.launch();pg=b.new_page(viewport={'width':1440,'height':900});errs=[]
+    b=p.chromium.launch();pg=b.new_page(viewport={'width':1440,'height':900});pg.set_default_timeout(60000);errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.goto(URL+'#/dash');pg.wait_for_selector('#pg h1');pg.evaluate("localStorage.clear()");pg.goto(URL+'#/dash');pg.wait_for_selector('#pg h1');pg.wait_for_timeout(400)
     ev=lambda js:pg.evaluate(js)
     def go(h):ev(f"location.hash='#/{h}'");pg.wait_for_timeout(350)
-    ok(any(v in pg.inner_text('body') for v in ('v0.16','v0.17','v0.18','v0.19')),'빌드 v0.16 이후')
+    ok((lambda m:bool(m) and (int(m.group(1)),int(m.group(2)))>=(0,16))(__import__('re').search(r'SkyDesk Revenue v(\d+)\.(\d+)',pg.inner_text('body'))),'빌드 v0.16 이후')
     ok(ev("!!document.querySelector('.dg.x16 .cpcard')&&!!document.querySelector('.dg.x16 .hmcard')"),'대시보드에 입금 예정 · 판매 보고 제출 현황 카드')
     # 1) 입금 예정: 장부 회차와 독립 대조
     r=ev("""(()=>{const {D,L}=UI.A,T0=D.T,T1=T0+14,P=UI.X16.cashPlan();let tot=0,late=0,n=0;

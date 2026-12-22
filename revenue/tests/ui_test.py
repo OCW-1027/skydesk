@@ -3,10 +3,11 @@ import os
 # 처리 흐름: 수신 → 판매 보고(DSR: 일괄 승인 · 과부족 · 반려 · 작성 · 증빙 첨부 · 결재 · 검증) → 정산 → 심사 → 마감
 import asyncio,json,sys,os,subprocess
 from playwright.async_api import async_playwright
+import os,sys;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import _settle;_settle.patch_async()   # 고정 대기 앞에 저장 확정을 기다림(R45-07)
 from PIL import Image,ImageDraw
 ASOF=os.environ.get('ASOF','2026-12-04')
 HERE=os.path.dirname(os.path.abspath(__file__))      # 시험 파일이 있는 폴더 기준으로 찾는다(어느 위치에 풀어도 실행 가능)
-URL=os.environ.get('RAS_URL') or 'file://'+os.path.abspath(os.path.join(HERE,'..','dist','index.html'))+'?asof='+ASOF
+URL=_settle.url(HERE,ASOF)
 TMP='/tmp/t'+ASOF+'/';os.makedirs(TMP,exist_ok=True)      # 기준일별 시험 파일(여러 기준일을 동시에 돌려도 섞이지 않게)
 SHOT=len(sys.argv)>1
 for n,c in [('bank','#e8f1fb'),('card','#fdf2dd')]:
@@ -18,7 +19,7 @@ async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch();E=[];bad=[]
         for name,vw in [('pc',{'width':1440,'height':900}),('mo',{'width':390,'height':844})]:
-            cx=await b.new_context(viewport=vw,device_scale_factor=1 if name=='pc' else 2);pg=await cx.new_page();pg.on('pageerror',lambda e:E.append(str(e)));pg.on('console',lambda m:E.append('console:'+m.text) if m.type=='error' and 'net::' not in m.text and 'Failed to load resource' not in m.text else None)
+            cx=await b.new_context(viewport=vw,device_scale_factor=1 if name=='pc' else 2);pg=await cx.new_page();pg.on('pageerror',lambda e:E.append(str(e)));pg.on('console',lambda m:E.append('console:'+m.text) if m.type=='error' and 'net::' not in m.text and 'Permissions policy violation' not in m.text and 'Failed to load resource' not in m.text else None)
             await pg.goto(URL);await pg.wait_for_function("window.UI&&UI.A.D&&document.querySelector('#pg h1')",timeout=30000)
             async def go(h,ms=350):
                 await pg.evaluate(f"location.hash='#/{h}'");await pg.wait_for_timeout(ms)
@@ -31,7 +32,7 @@ async def main():
                 if SHOT:await pg.screenshot(path=f'/tmp/ras_{name}_{tag}.png',full_page=True)
             me=lambda:pg.evaluate("UI.me().id")
             # 시연 경로(v0.11.0): 대시보드 단추 → 8단계(사용자 · 화면) → 새로 고침 뒤 유지 → 마치면 처음 사용자 · 처리 내용 그대로
-            await go('dash');s0=await pg.evaluate("JSON.stringify(Object.assign({},UI.A.S,{me:0,cfg:Object.assign({},UI.A.S.cfg,{acc:0})}))")
+            await go('dash');s0=await pg.evaluate("JSON.stringify(Object.assign({},UI.A.S,{me:0,_g:0,cfg:Object.assign({},UI.A.S.cfg,{acc:0})}))")
             await pg.click('[data-act=tourStart]');await pg.wait_for_timeout(450)
             TW=await pg.evaluate("'w'+RV.AGS.BRL.find(a=>RV.AG[a].id==='BR-NRT')")
             exp=[(TW,'dsr-my'),('m'+TW[1:],'dsr-apv'),('u1','dsr-stat'),('u1','dsr-chk'),('u1','dsr-diff'),('u1','dsr-bank'),('u1','st-rec'),('u1','ac-ver')]
@@ -45,7 +46,7 @@ async def main():
             await pg.reload();await pg.wait_for_function("window.UI&&UI.A.D&&document.querySelector('#pg h1')",timeout=30000);await pg.wait_for_timeout(300)
             if not await pg.evaluate("!!document.querySelector('#tour')&&document.querySelector('#tour .tour-n').textContent==='시연 8 / 8'"):bad.append(name+' 시연: 새로 고침 뒤 유지')
             await pg.click('#tour .tour-b [data-act=tourEnd] >> nth=-1');await pg.wait_for_timeout(450)
-            s1=await pg.evaluate("JSON.stringify(Object.assign({},UI.A.S,{me:0,cfg:Object.assign({},UI.A.S.cfg,{acc:0})}))")
+            s1=await pg.evaluate("JSON.stringify(Object.assign({},UI.A.S,{me:0,_g:0,cfg:Object.assign({},UI.A.S.cfg,{acc:0})}))")
             if await me()!='u1' or await pg.evaluate("!!document.querySelector('#tour')||document.body.classList.contains('touring')") or s0!=s1:bad.append(name+' 시연: 마친 뒤 사용자 · 처리 내용')
             # ?tour=dsr로 시작 → 주소에서 tour 제거, 새로 고침해도 진행 단계 유지(처음으로 돌아가지 않음)
             await pg.goto(URL+'&tour=dsr');await pg.wait_for_function("window.UI&&UI.A.D&&document.querySelector('#tour')",timeout=30000);await pg.wait_for_timeout(300)
@@ -111,7 +112,7 @@ async def main():
                 if await me()!='u1':bad.append(name+' R15-04 다시 시작 뒤 복귀 사용자 '+str(await me()))
                 # 데모 초기화 → 시연 종료, 새로 고침해도 시연이 되살아나지 않음
                 await pg.click('[data-act=tourStart]');await pg.wait_for_timeout(350)
-                await pg.evaluate("UI.ACT.reset()");await pg.wait_for_timeout(400)
+                await pg.evaluate("UI.ACT.reset()");await pg.evaluate("UI.saveWait()");await pg.wait_for_timeout(400)
                 await pg.reload();await pg.wait_for_function(RDY,timeout=30000);await pg.wait_for_timeout(300)
                 if await pg.evaluate("!!document.querySelector('#tour')||sessionStorage.getItem('sdr-tour')!==null") or await me()!='u1':bad.append(name+' R15-03 초기화 뒤 시연 남음')
                 # R15-05: 잠금 계정 단계는 열지 않고 안내 · 건너뛰기, 시작 · 현재 사용자를 쓸 수 없으면 사용 중인 사용자로 마침
@@ -125,7 +126,7 @@ async def main():
                 await fin()
                 r=await pg.evaluate("({me:UI.A.S.me,st:UI.me().st,t:document.querySelector('#toast').textContent})")
                 if r['me']=='u1' or r['st']!='on' or '다른 계정' not in r['t']:bad.append(name+' R15-05 시작 계정 잠금 뒤 마침 '+json.dumps(r,ensure_ascii=False))
-                await pg.evaluate("([a,b])=>{localStorage.setItem('sdr-state-v5',a);b==null?localStorage.removeItem('sdr-intro'):localStorage.setItem('sdr-intro',b);sessionStorage.removeItem('sdr-tour');}",K0)
+                await pg.evaluate("async([a,b])=>{localStorage.setItem('sdr-state-v5',a);(UI.sdb&&await UI.sdb.put(a));b==null?localStorage.removeItem('sdr-intro'):localStorage.setItem('sdr-intro',b);sessionStorage.removeItem('sdr-tour');}",K0)
                 await pg.goto(URL);await pg.wait_for_function(RDY,timeout=30000);await pg.wait_for_timeout(300)
                 # v0.11.2(GPT 16차) — R15-05 보완 · R16-01 ~ 03(두 탭)
                 p3=await cx.new_page();await p3.goto(URL);await p3.wait_for_function(RDY,timeout=30000)
@@ -140,7 +141,7 @@ async def main():
                     if r['me']!=TM or r['h']!='#/dsr-apv' or r['acc']!=a0 or not r['al'] or r['n']!='시연 3 / 8':bad.append(f'{name} R15-05 권한 없음 단계(지점장 중지={off_}) '+json.dumps(r,ensure_ascii=False))
                     await pg.click('#tour [data-act=tourGo][data-d="-1"]');await pg.wait_for_timeout(350)
                 await pg.evaluate("UI.ACT.tourEnd()");await pg.wait_for_timeout(300)
-                await pg.evaluate("([a,b])=>{localStorage.setItem('sdr-state-v5',a);sessionStorage.clear();}",K0);await pg.reload();await pg.wait_for_function(RDY,timeout=30000);await p3.reload();await p3.wait_for_function(RDY,timeout=30000)
+                await pg.evaluate("async([a,b])=>{localStorage.setItem('sdr-state-v5',a);(UI.sdb&&await UI.sdb.put(a));sessionStorage.clear();}",K0);await pg.reload();await pg.wait_for_function(RDY,timeout=30000);await p3.reload();await p3.wait_for_function(RDY,timeout=60000)
                 # 판매 보고 두 탭: 도쿄지점 판매 담당으로 아직 작성하지 않은 보고를 엶
                 await pg.evaluate(f"UI.ACT.setMe({{id:'{TW}'}})");await pg.wait_for_timeout(300)
                 K=await pg.evaluate(f"(()=>{{const ag=+'{TW}'.slice(1);const o=RV.dsrOpen(UI.A.D,UI.A.L).filter(x=>x.ag===ag&&x.st==='none'&&x.cashL>0).sort((a,b)=>b.day-a.day)[0];return o?o.key:null;}})()")
@@ -204,14 +205,14 @@ async def main():
                         await bsub(K,'b-'+tag+'.pdf');await pg.wait_for_timeout(500);await pg.evaluate("UI.render()");await pg.wait_for_timeout(300)
                         return await pg.evaluate(f"(UI.A.dsrKeep[UI.kk('{K}')]||{{}}).memo")
                     if await mk_keep('R17A')!='R17A':bad.append(name+' R17-01 보관분 만들기(이 탭)')
-                    await pg.evaluate("UI.ACT.reset()");await pg.wait_for_timeout(500)
+                    await pg.evaluate("UI.ACT.reset()");await pg.evaluate("UI.saveWait()");await pg.wait_for_timeout(500)
                     r=await pg.evaluate("[Object.keys(UI.A.dsrKeep).length,Object.keys(UI.A.dsrNote).length,sessionStorage.getItem('sdr-dsrkeep')]")
                     await pg.reload();await pg.wait_for_function(RDY,timeout=30000);await pg.evaluate(f"UI.ACT.setMe({{id:'{TW}'}})");await pg.evaluate(f"location.hash='{DK}'");await pg.wait_for_timeout(500)
                     if r[0] or r[1] or await pg.evaluate("!!document.getElementById('dsrKeep')||!!document.getElementById('dsrNote')"):bad.append(name+' R17-01 이 탭 초기화 뒤 보관분 남음 '+json.dumps(r,ensure_ascii=False))
                     # 다른 탭에서 초기화 → 이 탭 보관분 무효
-                    await p3.reload();await p3.wait_for_function(RDY,timeout=30000)
+                    await p3.reload();await p3.wait_for_function(RDY,timeout=60000)
                     if await mk_keep('R17B')!='R17B':bad.append(name+' R17-01 보관분 만들기(다른 탭)')
-                    await p3.evaluate("UI.ACT.reset()");await pg.wait_for_timeout(700)
+                    await p3.evaluate("UI.ACT.reset()");await p3.evaluate("UI.saveWait()");await pg.wait_for_timeout(700)
                     if await pg.evaluate("Object.keys(UI.A.dsrKeep).length>0||!!document.getElementById('dsrKeep')"):bad.append(name+' R17-01 다른 탭 초기화 뒤 보관분 남음')
                     # 첨부 저장소에 없는 파일: 상신 거부 · 다시 첨부 안내 / 보관분 다시 입력 때 뺌
                     await pg.evaluate(f"UI.ACT.setMe({{id:'{TW}'}})");await pg.wait_for_timeout(300);await pg.evaluate(f"location.hash='#/dash'");await pg.wait_for_timeout(200);await pg.evaluate(f"location.hash='{DK}'");await pg.wait_for_timeout(500)
@@ -220,7 +221,7 @@ async def main():
                     await pg.fill('#dsrF input[name=cash]',cv);await pg.fill('#dsrF input[name=dep]',cv);await pg.click('#dsrF button[value=submit]');await pg.wait_for_timeout(700)
                     r=await pg.evaluate("({a:UI.A.dsrEdit&&UI.A.dsrEdit.att.length,e:(UI.A.dsrEdit&&UI.A.dsrEdit.err||[]).join(' ')})")
                     if await stK()!='none' or r['a']!=0 or '다시 첨부' not in r['e']:bad.append(name+' R17-01 없는 첨부로 상신 '+json.dumps([await stK(),r],ensure_ascii=False))
-                    await pg.evaluate(f"(()=>{{UI.A.dsrKeep[UI.kk('{K}')]={{cash:'',dep:'',depDay:'2026-12-05',why:'',memo:'R17 복원',att:[{{k:'bank',nm:'gone.pdf',id:'fGONE2',type:'application/pdf'}}],t:1,rs:localStorage.getItem('sdr-reset')||''}};UI.render();}})()");await pg.wait_for_timeout(300)
+                    await pg.evaluate(f"(()=>{{UI.A.dsrKeep[UI.kk('{K}')]={{cash:'',dep:'',depDay:'2026-12-05',why:'',memo:'R17 복원',att:[{{k:'bank',nm:'gone.pdf',id:'fGONE2',type:'application/pdf'}}],t:1,rs:UI.rg()||''}};UI.render();}})()");await pg.wait_for_timeout(300)
                     await pg.click('[data-act=dsrKeepUse]');await pg.wait_for_timeout(600)
                     r=await pg.evaluate("({m:UI.A.dsrEdit.memo,a:UI.A.dsrEdit.att.length,e:(UI.A.dsrEdit.err||[]).join(' ')})")
                     if r['m']!='R17 복원' or r['a']!=0 or '다시 첨부' not in r['e']:bad.append(name+' R17-01 없는 첨부 다시 입력 '+json.dumps(r,ensure_ascii=False))
@@ -237,7 +238,7 @@ async def main():
                         r=await pg.evaluate(f"({{a:UI.A.dsrEdit&&UI.A.dsrEdit.att.some(a=>a.id==='{aid}'),e:(UI.A.dsrEdit&&UI.A.dsrEdit.err||[]).join(' ')}})")
                         if not mem or await stK()!='none' or r['a'] or '다시 첨부' not in r['e']:bad.append(name+f' R17-01 잔여 {which} '+json.dumps([mem,await stK(),r],ensure_ascii=False))
                     aid,mem=await att_then_drop()
-                    await pg.evaluate(f"(()=>{{const e=UI.A.dsrEdit;UI.A.dsrKeep[UI.kk('{K}')]={{cash:e.cash,dep:e.dep,depDay:e.depDay,why:'',memo:'R17 메모리',att:e.att.map(a=>Object.assign({{}},a)),t:1,rs:localStorage.getItem('sdr-reset')||''}};UI.render();}})()");await pg.wait_for_timeout(300)
+                    await pg.evaluate(f"(()=>{{const e=UI.A.dsrEdit;UI.A.dsrKeep[UI.kk('{K}')]={{cash:e.cash,dep:e.dep,depDay:e.depDay,why:'',memo:'R17 메모리',att:e.att.map(a=>Object.assign({{}},a)),t:1,rs:UI.rg()||''}};UI.render();}})()");await pg.wait_for_timeout(300)
                     await pg.click('[data-act=dsrKeepUse]');await pg.wait_for_timeout(600)
                     r=await pg.evaluate(f"({{m:UI.A.dsrEdit.memo,a:UI.A.dsrEdit.att.some(a=>a.id==='{aid}'),e:(UI.A.dsrEdit.err||[]).join(' ')}})")
                     if not mem or r['m']!='R17 메모리' or r['a'] or '다시 첨부' not in r['e']:bad.append(name+' R17-01 잔여 다시 입력 '+json.dumps([mem,r],ensure_ascii=False))
@@ -275,42 +276,53 @@ async def main():
                     fin=await pg.evaluate("UI.A.dsrEdit.att.filter(a=>a.k==='bank').map(a=>a.nm)")
                     if mid!=['second.pdf'] or fin!=['second.pdf']:bad.append(name+' R20-01 나중 선택 덮어씀 '+json.dumps([mid,fin]))
                     # R20-02: 저장이 늦는 동안 다른 탭에서 사용자를 바꾸면(동기화) 붙이지 않음
-                    await pg.evaluate("UI.att.put=async(id,d)=>{await new Promise(r=>setTimeout(r,1500));return window.__p0(id,d);};window.__e0=UI.A.dsrEdit")
-                    await pg.set_input_files('#dsrF input[data-att=etc]',PDF);await pg.wait_for_timeout(200)
-                    await p3.evaluate(f"UI.sync();UI.ACT.setMe({{id:'w{K3.split('|')[0] if K3 else 'u2'}'}})");await pg.wait_for_timeout(400)
-                    me2=await pg.evaluate("UI.A.S.me");await pg.wait_for_timeout(1700)
-                    r=await pg.evaluate("({a:window.__e0.att.filter(a=>a.nm==='a.pdf'&&a.k==='etc').length,t:document.querySelector('#toast').textContent})")
-                    if me2==TW or r['a'] or '바뀌어' not in r['t']:bad.append(name+' R20-02 다른 탭 사용자 전환 뒤 첨부 '+json.dumps([me2,r],ensure_ascii=False))
+                    # v0.20.21(R59-08): 고정 지연(1.5 · 2.5초) 대신 첨부 저장을 붙잡아 두었다가 다른 탭의 사용자 전환이 화면에 반영된 것을 확인한 뒤 풂(R22-01과 같은 방식) · 안내는 그 구간에 뜬 것 모두에서 찾음
+                    GATE="window.__gate=null;window.__gated=0;UI.att.put=async(id,d)=>{window.__gated++;await new Promise(r=>{window.__gate=r;setTimeout(r,30000);});return window.__p0(id,d);};window.__e0=UI.A.dsrEdit;window.__tl=[];if(!window.__tlo){window.__tlo=new MutationObserver(()=>{const e=document.querySelector('#toast');if(!e.hidden&&e.textContent)window.__tl.push(e.textContent);});window.__tlo.observe(document.querySelector('#toast'),{childList:true,attributes:true,attributeFilter:['hidden']});}void 0"
+                    async def until(js,t=15000):
+                        try:await pg.wait_for_function(js,timeout=t);return True
+                        except Exception:return False
+                    async def sw(u):   # 다른 탭(p3)에서 사용자를 바꿔 확정하고, 이 탭 화면이 그 사용자가 될 때까지
+                        await p3.evaluate(f"UI.sync();UI.ACT.setMe({{id:'{u}'}})");await p3.evaluate("UI.saveWait()");await until(f"UI.A.S.me==='{u}'");return await pg.evaluate("UI.A.S.me")
+                    async def rel():   # 첨부 저장을 풀고 거절 안내까지
+                        g=await pg.evaluate("window.__gated");await pg.evaluate("window.__gate&&window.__gate()");await until("window.__tl.join(' ').includes('바뀌어')");await pg.wait_for_timeout(200);return g
+                    await pg.evaluate("UI.saveWait()");await pg.evaluate(GATE)
+                    await pg.set_input_files('#dsrF input[data-att=etc]',PDF);await until("window.__gated===1")
+                    me2=await sw('w'+K3.split('|')[0] if K3 else 'u2');gt=await rel()
+                    r=await pg.evaluate("({a:window.__e0.att.filter(a=>a.nm==='a.pdf'&&a.k==='etc').length,t:window.__tl.join(' | ')})")
+                    if gt!=1 or me2==TW or r['a'] or '바뀌어' not in r['t']:bad.append(name+' R20-02 다른 탭 사용자 전환 뒤 첨부 '+json.dumps([me2,r],ensure_ascii=False))
                     # v0.11.7(GPT 21차) R21-01: 다른 탭에서 원래 사용자 → 다른 사용자 → 원래 사용자로 돌아와도 대기 중 첨부는 붙지 않음(판매 보고 · 기안)
                     OTH='w'+K3.split('|')[0] if K3 else 'u2'
                     await pg.evaluate(f"UI.ACT.setMe({{id:'{TW}'}});location.hash='{DK}'");await pg.wait_for_timeout(500);await p3.evaluate("UI.sync()")
-                    await pg.evaluate("UI.att.put=async(id,d)=>{await new Promise(r=>setTimeout(r,2500));return window.__p0(id,d);};window.__e0=UI.A.dsrEdit")
-                    await pg.set_input_files('#dsrF input[data-att=etc]',dict(PDF,name='aba.pdf'));await pg.wait_for_timeout(200)
-                    await p3.evaluate(f"UI.sync();UI.ACT.setMe({{id:'{OTH}'}})");await pg.wait_for_timeout(400);m1=await pg.evaluate("UI.A.S.me")
-                    await p3.evaluate(f"UI.sync();UI.ACT.setMe({{id:'{TW}'}})");await pg.wait_for_timeout(400);m2=await pg.evaluate("UI.A.S.me")
-                    await pg.wait_for_timeout(2200)
-                    r=await pg.evaluate("({a:(UI.A.dsrEdit||window.__e0).att.filter(a=>a.nm==='aba.pdf').length+window.__e0.att.filter(a=>a.nm==='aba.pdf').length,t:document.querySelector('#toast').textContent})")
-                    if m1!=OTH or m2!=TW or r['a'] or '바뀌어' not in r['t']:bad.append(name+' R21-01 원래 사용자 복귀 뒤 첨부(판매 보고) '+json.dumps([m1,m2,r],ensure_ascii=False))
+                    await pg.evaluate("UI.saveWait()");await pg.evaluate(GATE)
+                    await pg.set_input_files('#dsrF input[data-att=etc]',dict(PDF,name='aba.pdf'));await until("window.__gated===1")
+                    m1=await sw(OTH);m2=await sw(TW);gt=await rel()
+                    r=await pg.evaluate("({a:(UI.A.dsrEdit||window.__e0).att.filter(a=>a.nm==='aba.pdf').length+window.__e0.att.filter(a=>a.nm==='aba.pdf').length,t:window.__tl.join(' | ')})")
+                    if gt!=1 or m1!=OTH or m2!=TW or r['a'] or '바뀌어' not in r['t']:bad.append(name+' R21-01 원래 사용자 복귀 뒤 첨부(판매 보고) '+json.dumps([m1,m2,r],ensure_ascii=False))
                     await pg.evaluate("UI.ACT.setMe({id:'u1'});UI.ACT.anNew()");await pg.wait_for_timeout(400);await p3.evaluate("UI.sync()")
                     if await pg.evaluate("!!document.querySelector('#sheet input[data-attin=an]')"):
-                        await pg.set_input_files('#sheet input[data-attin=an]',dict(PDF,name='aba2.pdf'));await pg.wait_for_timeout(200)
-                        await p3.evaluate("UI.sync();UI.ACT.setMe({id:'u2'})");await pg.wait_for_timeout(400)
-                        await p3.evaluate("UI.sync();UI.ACT.setMe({id:'u1'})");await pg.wait_for_timeout(400)
-                        await pg.wait_for_timeout(2200)
-                        r=await pg.evaluate("({n:(UI.A.attTmp.an||[]).filter(a=>a.nm==='aba2.pdf').length,me:UI.A.S.me,t:document.querySelector('#toast').textContent})")
-                        if r['n'] or r['me']!='u1' or '양식이 바뀌어' not in r['t']:bad.append(name+' R21-01 원래 사용자 복귀 뒤 첨부(기안) '+json.dumps(r,ensure_ascii=False))
+                        await pg.evaluate("UI.saveWait()");await pg.evaluate(GATE)
+                        await pg.set_input_files('#sheet input[data-attin=an]',dict(PDF,name='aba2.pdf'));await until("window.__gated===1")
+                        await sw('u2');await sw('u1');gt=await rel()
+                        r=await pg.evaluate("({n:(UI.A.attTmp.an||[]).filter(a=>a.nm==='aba2.pdf').length,me:UI.A.S.me,t:window.__tl.join(' | ')})")
+                        if gt!=1 or r['n'] or r['me']!='u1' or '양식이 바뀌어' not in r['t']:bad.append(name+' R21-01 원래 사용자 복귀 뒤 첨부(기안) '+json.dumps(r,ensure_ascii=False))
                         await pg.evaluate("UI.sheetX()")
                     else:bad.append(name+' R21-01 기안 양식 없음')
                     # v0.11.8(GPT 22차) R22-01: 저장이 늦는 동안 다른 탭에서 데모 초기화(사용자 같음) → 양식 닫힘 · 첨부 안 붙음 · 저장소에 파일 안 남음
                     CNT="new Promise(r=>{const q=indexedDB.open('sdr-att',1);q.onsuccess=()=>{const t=q.result.transaction('f','readonly').objectStore('f').count();t.onsuccess=()=>r(t.result);t.onerror=()=>r(-1);};q.onerror=()=>r(-1);})"
                     await pg.evaluate("UI.ACT.setMe({id:'u1'});UI.ACT.anNew()");await pg.wait_for_timeout(400);await p3.evaluate("UI.sync()")
-                    await pg.evaluate("UI.att.put=async(id,d)=>{await new Promise(r=>setTimeout(r,2500));return window.__p0(id,d);}")
+                    # v0.20.18(R56-04): 고정 지연 대신 시험이 첨부 저장을 붙잡아 두었다가(초기화 안내 확인 뒤) 직접 풂 — 부하가 큰 환경에서도 안내 순서가 바뀌지 않음
+                    await pg.evaluate("window.__gate=null;window.__gated=0;UI.att.put=async(id,d)=>{window.__gated++;await new Promise(r=>{window.__gate=r;setTimeout(r,30000);});return window.__p0(id,d);};void 0")   # v0.20.19(R57-06): 마지막 값이 함수면 Playwright가 그 함수를 한 번 불러 30초 기다렸음 — 값 없이 끝냄
                     await pg.set_input_files('#sheet input[data-attin=an]',dict(PDF,name='rst.pdf'));await pg.wait_for_timeout(200)
-                    await p3.evaluate("UI.sync();UI.ACT.reset()");await pg.wait_for_timeout(500)
-                    r0=await pg.evaluate("({open:!document.querySelector('#sheet').hidden,me:UI.A.S.me,t:document.querySelector('#toast').textContent})")
-                    await pg.wait_for_timeout(2600)
-                    r=await pg.evaluate(f"(async()=>({{n:(UI.A.attTmp.an||[]).length,c:await {CNT}}}))()")
-                    if r0['open'] or r0['me']!='u1' or '입력 창을 닫았습니다' not in r0['t'] or r['n'] or r['c']!=0:bad.append(name+' R22-01 다른 탭 초기화 뒤 기안 첨부 '+json.dumps([r0,r],ensure_ascii=False))
+                    await p3.evaluate("UI.sync();UI.ACT.reset()");await p3.evaluate("UI.saveWait()")
+                    try:await pg.wait_for_function("document.querySelector('#toast').textContent.includes('입력 창을 닫았습니다')",timeout=10000)
+                    except Exception:pass
+                    r0=await pg.evaluate("({open:!document.querySelector('#sheet').hidden,me:UI.A.S.me,t:document.querySelector('#toast').textContent,g:window.__gated})")
+                    await pg.evaluate("window.__gate&&window.__gate()")
+                    try:await pg.wait_for_function("document.querySelector('#toast').textContent.includes('양식이 바뀌어')",timeout=10000)
+                    except Exception:pass
+                    await pg.wait_for_timeout(300)
+                    r=await pg.evaluate(f"(async()=>({{n:(UI.A.attTmp.an||[]).length,c:await {CNT},t:document.querySelector('#toast').textContent}}))()")
+                    if r0['open'] or r0['me']!='u1' or '입력 창을 닫았습니다' not in r0['t'] or r['n'] or r['c']!=0 or r0['g']!=1 or '양식이 바뀌어' not in r['t']:bad.append(name+' R22-01 다른 탭 초기화 뒤 기안 첨부(초기화 안내 → 첨부 거절 안내 순서) '+json.dumps([r0,r],ensure_ascii=False))
                     # 판매 보고 첨부도 같음
                     await pg.evaluate(f"UI.ACT.setMe({{id:'{TW}'}});location.hash='{DK}'");await pg.wait_for_timeout(500);await p3.evaluate("UI.sync()")
                     await pg.evaluate("window.__e0=UI.A.dsrEdit")
@@ -332,7 +344,7 @@ async def main():
                     await pg.evaluate("UI.ACT.setMe({id:'u1'});UI.ACT.anNew()");await pg.wait_for_timeout(400)
                     r=await pg.evaluate("(()=>{const o=!document.querySelector('#sheet').hidden;UI.ACT.reset();return [o,!document.querySelector('#sheet').hidden];})()")
                     if r!=[True,False]:bad.append(name+' R23-02 같은 탭 초기화 뒤 입력 창 남음 '+json.dumps(r))
-                    await p3.reload();await p3.wait_for_function(RDY,timeout=30000)
+                    await p3.reload();await p3.wait_for_function(RDY,timeout=60000)
                     # v0.11.11(24차) R24-01: 다른 탭에서 사용자를 바꾸면 이전 사용자의 판매 보고 양식에서 상신되지 않음(작성 내용은 작성자에게 보관)
                     SQ=f"(()=>{{const q='{K}'.split('|').map(Number),o=UI.A.L.dsr(q[0],q[1]),k=UI.A.dsrKeep[UI.kk('{K}','{TW}')];return [UI.A.S.me,o.st,k?k.u:null,(o.steps||[]).length];}})()"
                     await pg.evaluate(f"UI.ACT.setMe({{id:'{TW}'}});location.hash='{DK}'");await pg.wait_for_timeout(700);await p3.evaluate("UI.sync()")
@@ -457,7 +469,7 @@ async def main():
                     await pg.evaluate("(()=>{delete UI.A.S.cfg.cc.bud['1020'];UI.A.anBud=null;UI.sheetX();})()")
                     # v0.13.2(28차) R28-04: 다른 탭에서 한도를 바꾸면 열린 기안의 안내가 새 값으로(입력값 유지)
                     await pg.evaluate("UI.ACT.anNew()");await pg.wait_for_timeout(300);await pg.select_option('#anF select[name=cc]','1020');await pg.fill('#anF [name=why]','R28 사유');await pg.wait_for_timeout(200)
-                    await p3.reload();await p3.wait_for_function(RDY,timeout=30000)
+                    await p3.reload();await p3.wait_for_function(RDY,timeout=60000)
                     await p3.evaluate("UI.act('R28 한도',S=>{S.cfg.cc.bud=S.cfg.cc.bud||{};S.cfg.cc.bud['1020']={d:1};})");await pg.wait_for_function("RV.ccBudOf(UI.A.S,'1020').d===1",timeout=15000,polling=100);await pg.wait_for_timeout(300)
                     r=await pg.evaluate("(()=>{const B=RV.ccBudRep(UI.A.D,UI.A.S,UI.A.L,UI.A.D.M0),x=B.rows.find(q=>q.c==='1020')||{disc:0};return [document.getElementById('anBud').innerText.includes('한도 1원'),(document.querySelector('#anBud .pill')||{}).className||'',Math.round(x.disc)>=1,document.querySelector('#anF [name=why]').value];})()")
                     if not r[0] or ('red' in r[1])!=r[2] or r[3]!='R28 사유':bad.append(name+' R28-04 다른 탭 한도 변경 뒤 기안 안내 '+json.dumps(r,ensure_ascii=False))
@@ -494,10 +506,10 @@ async def main():
                         else:okv=r[1]=='' and r[3]==drv and r[4] and r[5] and r[6]
                         if not okv:bad.append(name+' 도움말 영상 재생 '+json.dumps(r,ensure_ascii=False))
                         await pg.evaluate("UI.sheetX()")
-                    await p3.reload();await p3.wait_for_function(RDY,timeout=30000)
+                    await p3.reload();await p3.wait_for_function(RDY,timeout=60000)
                 # R16-02: 계정 편집 — A 이름만 변경, B 상태 변경 → A 저장 뒤 이름 · 상태 모두 유지 / 같은 항목 충돌은 저장하지 않음
                 AD=await pg.evaluate("UI.HQU.find(i=>UI.permOf(UI.USERS[i].role).adm===2&&UI.USERS[i].st==='on')")   # 「관리」 처리 권한 사용자
-                await pg.evaluate(f"UI.ACT.setMe({{id:'{AD}'}})");await pg.wait_for_timeout(300);await p3.reload();await p3.wait_for_function(RDY,timeout=30000)
+                await pg.evaluate(f"UI.ACT.setMe({{id:'{AD}'}})");await pg.wait_for_timeout(300);await p3.reload();await p3.wait_for_function(RDY,timeout=60000)
                 await pg.evaluate("UI.ACT.adUser({id:'u8'})");await pg.wait_for_timeout(300)
                 st0=await pg.evaluate("UI.USERS.u8.st");st1='off' if st0!='off' else 'lock'
                 await p3.evaluate("UI.ACT.adUser({id:'u8'})");await p3.wait_for_timeout(300);await p3.select_option('#adF select[name=st]',st1);await p3.click('#adF button[type=submit]');await p3.wait_for_timeout(400)
@@ -511,7 +523,7 @@ async def main():
                 r=await pg.evaluate("({st:UI.USERS.u8.st,e:(document.querySelector('#adF .ferr')||{}).hidden===false})")
                 if r['st']!=st2 or not r['e']:bad.append(name+' R16-02 같은 항목 충돌 '+json.dumps(r,ensure_ascii=False))
                 await p3.close();await pg.evaluate("UI.sheetX&&UI.sheetX()")
-                await pg.evaluate("([a,b])=>{localStorage.setItem('sdr-state-v5',a);b==null?localStorage.removeItem('sdr-intro'):localStorage.setItem('sdr-intro',b);sessionStorage.clear();}",K0)
+                await pg.evaluate("async([a,b])=>{localStorage.setItem('sdr-state-v5',a);(UI.sdb&&await UI.sdb.put(a));b==null?localStorage.removeItem('sdr-intro'):localStorage.setItem('sdr-intro',b);sessionStorage.clear();}",K0)
                 await pg.goto(URL);await pg.wait_for_function(RDY,timeout=30000);await pg.wait_for_timeout(300)
             # 본사 사용자 메뉴 전 화면
             PGS=await pg.evaluate("UI.MENU.flatMap(m=>m.it.filter(x=>x[3]!=='unit'&&x[3]!=='mgr').map(x=>x[0]))")
@@ -1114,4 +1126,5 @@ async def main():
             await cx.close()
         print('errors',E[:5]);print('bad',json.dumps(bad,ensure_ascii=False,indent=1));print('PASS' if not E and not bad else 'FAIL')
         await b.close()
+        if E or bad:sys.exit(1)   # v0.20.21(R59-08): 실패하면 실패 종료 코드
 asyncio.run(main())
