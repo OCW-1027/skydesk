@@ -6511,8 +6511,15 @@ async function ctrApi(R) {
     return r.err || J({ ok: true, path: '/sign/#' + key, code, exp, nm: x.nm });
   }
   if (p[3] === 'redo') {   // 반려 · 무효된 계약을 다시 작성 중으로: 판이 오르고 순서가 처음부터(앞 판의 처리 기록은 ctr_log에 남아 있음)
-    if (!C.own) return NF(); const r = await db.prepare(`UPDATE ctr_docs SET st='draft', cur=0, rev=rev+1, hash='', files_h='[]', u=? WHERE id=? AND st IN ('rej','void') AND rev=?`).bind(t, d.id, d.rev).run(); if (!r.meta.changes) return E('반려 또는 무효 처리된 계약만 수정할 수 있습니다.', 409);
-    await db.batch([db.prepare(`UPDATE ctr_steps SET st='wait', t=0, memo='', hash='', sig=CASE WHEN kind='ext' THEN json_object('x', 1, 'nm', COALESCE(json_extract(sig, '$.nm'), ''), 'org', COALESCE(json_extract(sig, '$.org'), ''), 'email', COALESCE(json_extract(sig, '$.email'), '')) ELSE '' END WHERE doc=?`).bind(d.id), ctrLog(R, d.id, 'redo', `${d.rev + 1}판`), bump(db)]); return J({ ok: true, rev: d.rev + 1 });
+    if (!C.own) return NF();
+    if (!['rej', 'void'].includes(d.st)) return E('반려 또는 무효 처리된 계약만 수정할 수 있습니다.', 409);
+    const r = await crBatch(db, [
+      db.prepare(`UPDATE ctr_docs SET st='draft', cur=0, rev=rev+1, hash='', files_h='[]', u=? WHERE id=? AND st IN ('rej','void') AND rev=?`).bind(t, d.id, d.rev),
+      crGuard(db, 'changes()=1'),
+      db.prepare(`UPDATE ctr_steps SET st='wait', t=0, memo='', hash='', sig=CASE WHEN kind='ext' THEN json_object('x', 1, 'nm', COALESCE(json_extract(sig, '$.nm'), ''), 'org', COALESCE(json_extract(sig, '$.org'), ''), 'email', COALESCE(json_extract(sig, '$.email'), '')) ELSE '' END WHERE doc=?`).bind(d.id),
+      ctrLog(R, d.id, 'redo', `${d.rev + 1}판`), bump(db)
+    ]);
+    return r.err || J({ ok: true, rev: d.rev + 1 });
   }
   if (p[3] === 'end') {   // 종료(만료 · 해지) 기록: 끝난 계약에 종료일과 사유를 남김(계약서 · 서명은 그대로)
     if (!(C.own || C.mgr)) return NF(); const ed = str(b.d, 10), memo = str(b.memo, 300); if (!dOk(ed)) return E('종료일을 입력해 주세요.'); if (memo.length < 2) return E('종료 사유를 입력해 주세요.');

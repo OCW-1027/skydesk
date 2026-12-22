@@ -122,6 +122,19 @@ sq.prepare(`UPDATE ctr_steps SET sig=json_set(sig, '$.nm', '다른 사람') WHER
 [st, j] = await X('rej', { k: KM, vk: OM.vk, memo: 'x', hash: H2 }); ck(st === 400 && j.c === 'memo', 'X57 거절 사유 필수', [st, j]);
 [st, j] = await X('rej', { k: KM, vk: OM.vk, memo: '금액 조건 재협의가 필요합니다.', hash: H2 }); ck(st === 200 && j.st === 'rej' && row(ID2).st === 'rej' && step(ID2, 1).st === 'rej' && log(ID2, 'ext_rej') === 1 && notes(A, /외부 서명 거절/).length === 1, 'X58 거절 → 계약 반려 · 올린 사람에게 알림', [st, j]);
 [st, j] = await X('open', { k: KM, code: M1.code }); ck(st === 200 && j.done === 1 && j.st === 'rej', 'X59 거절 뒤 같은 링크: 거절 확인만', j);
+// 재작성 기록 저장이 중단되면 머리와 단계 모두 반려 판에 남아야 한다.
+{
+  const before = row(ID2), prev = step(ID2, 1);
+  sq.exec(`CREATE TEMP TRIGGER fail_redo_log BEFORE INSERT ON ctr_log WHEN NEW.act='redo'
+    BEGIN SELECT RAISE(ABORT, 'simulated write failure'); END`);
+  let status;
+  try { [status] = await call(A, 'POST', `ctr/docs/${ID2}/redo`, {}); }
+  finally { sq.exec('DROP TRIGGER fail_redo_log'); }
+  const after = row(ID2), cur = step(ID2, 1);
+  ck(status === 500 && after.st === before.st && after.rev === before.rev &&
+    after.hash === before.hash && cur.st === prev.st && cur.sig === prev.sig &&
+    !log(ID2, 'redo'), 'X59a 재작성 실패 시 문서·단계·기록 원복');
+}
 [st, j] = await call(A, 'POST', `ctr/docs/${ID2}/redo`, {}); ck(st === 200 && j.rev === 2, 'X60 다시 쓰기', j);
 { const s1 = step(ID2, 1), x = JSON.parse(s1.sig); ck(s1.st === 'wait' && x.nm === '다나카 유키' && x.org === EXT.org && !x.th && !x.ch, 'X61 다시 쓰기: 외부 서명자 이름 · 소속 유지 · 링크 지문 삭제', s1.sig);
   [st, j] = await X('open', { k: KM, code: M1.code }); ck(st === 404, 'X62 다시 쓴 뒤 옛 링크 404', st); }

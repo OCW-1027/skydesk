@@ -17,7 +17,35 @@ try:
                 try:
                     p.evaluate(f"go('{t}')");p.wait_for_timeout(1300);r=p.evaluate(scan)
                     if r['bad'] or r['sw']>r['iw']+1:tot+=1;print(lang,w,t,json.dumps(r,ensure_ascii=False)[:420])
-                except Exception as e:print(lang,w,t,'ERR',str(e)[:100])
+                except Exception as e:tot+=1;print(lang,w,t,'ERR',type(e).__name__)
+            if w==1280:
+                # go()로 열리지 않는 창과 하위 탭도 실제 열기 단추로 확인한다.
+                for name,cmd,selector in (
+                    ('dash-pace',"go('dash');document.querySelector('#dsTab [data-v=pace]').click()",'#dash'),
+                    ('entry-led',"go('entry');document.querySelector('#enTab [data-v=led]').click()",'#entry'),
+                    ('team',"document.getElementById('teamBtn').click()",'#team'),
+                    ('help',"document.getElementById('helpBtn').click()",'#help'),
+                    ('print',"document.getElementById('prBtn').click()",'#prn')):
+                    try:
+                        p.evaluate("go('todo')")
+                        p.evaluate('()=>{'+cmd+'}')
+                        bar=p.locator(selector+' .helpbar').first
+                        bar.wait_for(state='visible',timeout=5000)
+                        for width in (1280,820,390):
+                            p.set_viewport_size(dict(width=width,height=820))
+                            p.evaluate('()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))))')
+                            r=bar.evaluate("""bar=>{
+                                const kids=[...bar.children].filter(e=>e.offsetHeight).map(e=>e.getBoundingClientRect());
+                                return {wide:document.documentElement.scrollWidth>innerWidth+1,
+                                    overlap:kids.some((a,i)=>kids.slice(i+1).some(b=>
+                                        Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1 &&
+                                        Math.min(a.right,b.right)-Math.max(a.left,b.left)>1)),
+                                    squeezed:[...bar.querySelectorAll('.msg,button,b')].some(e=>
+                                        e.offsetHeight>75 && e.offsetWidth<26 && e.innerText.trim().length>3)};
+                            }""")
+                            if any(r.values()):tot+=1;print(lang,width,name,r)
+                    except Exception as e:tot+=1;print(lang,name,'ERR',type(e).__name__)
+                    finally:p.set_viewport_size(dict(width=1280,height=820))
             c.close()
         b.close()
 finally:srv.terminate()

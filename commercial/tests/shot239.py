@@ -67,6 +67,7 @@ async def main():
             await S.click('[data-lang="ko"]');await S.fill('#sgNm','사토 미나');await S.click('.signbox button[type=submit]');await S.wait_for_selector('.seal',timeout=10000);t=await S.inner_text('body')
             chk('서명이 완료되었습니다' in t and '계약이 체결되었습니다' in t and '사토 미나' in t and '확인서 인쇄' in t and re.search(r'[0-9a-f]{64}',t) is not None,'서명 완료: 확인서(번호 · 서명자 · 일시 · 지문) · 체결 안내 · 인쇄 단추',t[:300])
             chk(not CSP,'서명 화면: CSP 위반 없음',CSP[:3])
+            chk(await S.evaluate("document.activeElement===document.querySelector('main h1')"),'완료 제목으로 초점 이동')
             # 같은 링크 다시: 확인서만
             S2,_=await sign_page(key);await S2.fill('#sgCode',code);await S2.click('button[type=submit]');await S2.wait_for_selector('.seal',timeout=10000);t=await S2.inner_text('body');chk('서명 완료' in t and '제1조' not in t and not await S2.query_selector('.signbox'),'서명 뒤 같은 링크: 확인서만(본문 · 서명란 없음)',t[:200]);await S2.close()
             # ── 본 화면: 완료 표시 · 알림 · 확인서 ──
@@ -88,6 +89,10 @@ async def main():
             d=await dl.value;pth=await d.path();chk(d.suggested_filename=='계약서 초안.txt' and open(pth,encoding='utf-8').read().startswith('첨부 시험'),'첨부 내려받기: 파일 이름 · 내용',d.suggested_filename)
             await M.click('.rej .btn.warn');await M.wait_for_selector('#sgMemo');await M.click('.rej .btn.warn');await M.wait_for_timeout(200);chk('reason' in (await M.inner_text('#sgMsg')).lower(),'거절: 사유가 없으면 진행되지 않음')
             await M.fill('#sgMemo','Price needs to be renegotiated.');await M.click('.rej .btn.warn');await M.wait_for_selector('.seal.rejd',timeout=10000);t=await M.inner_text('body');chk('You declined to sign' in t and 'Print' not in t,'거절 완료 화면',t[:200])
+            for lang,when,person,steps in [('en','Declined at','Declined by','Signing steps'),('ko','거절 일시','거절한 사람','진행 순서'),('ja','拒否日時','拒否した方','手続きの流れ')]:
+                await M.click('[data-lang="'+lang+'"]')
+                labels=await M.locator('.meta th').all_text_contents()
+                chk(when in labels and person in labels and await M.get_attribute('#steps','aria-label')==steps and await M.evaluate('document.documentElement.scrollWidth<=innerWidth'),lang+' 거절자 · 거절 일시 · 단계 레이블 · 390px')
             chk(not CSP2,'휴대폰 서명 화면: CSP 위반 없음',CSP2[:3])
             await A.click('[data-ct="back"]');await A.wait_for_timeout(700);await A.click('#ctSide [data-v="mine"]');await A.wait_for_timeout(900);await A.click('#ctMain .ctrb:has-text("기내 잡지")');await A.wait_for_selector('.ctdoc');t=await A.inner_text('#ctMain')
             chk('반려' in t and '외부 서명 거절' in t and 'Price needs to be renegotiated.' in t and await A.is_visible('[data-ct="redo"]'),'본 화면: 반려 · 외부 서명 거절 · 사유 · 재작성 단추',t[:300])
