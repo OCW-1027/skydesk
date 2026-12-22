@@ -1,6 +1,6 @@
-"""SkyDesk Revenue v0.20.23 — 확인 중 데모 초기화 · 머리글 폭 · 영어 처리/상태 낱말 · 단수/복수 · 거래 상세(GPT 60차 R60-01 ~ 03 · 61차 R61-01 ~ 02)
+"""SkyDesk Revenue v0.20.23 — 확인 중 데모 초기화 · 머리글 폭 · 영어 처리/상태 낱말 · 단수/복수 · 값 순서 · 거래 상세(GPT 60차 R60-01 ~ 03 · 61차 R61-01 ~ 02 · 62차)
 python3 tests/ui_x23_test.py  (RAS_DIST=<다른 빌드의 dist>로 비교판 대조)"""
-import os,sys,json,threading,http.server,socketserver,functools
+import os,re,sys,json,threading,http.server,socketserver,functools
 from playwright.sync_api import sync_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));DIST=os.environ.get('RAS_DIST') or os.path.abspath(os.path.join(HERE,'..','dist'));ASOF=os.environ.get('ASOF','2026-12-05')
 class H(http.server.SimpleHTTPRequestHandler):
@@ -130,14 +130,34 @@ with sync_playwright() as p:
         ok(bad==[],f'R61-01 {kind} {i} — '+' → '.join(['new']+path)+': 단추와 상태의 영어가 구분됨',bad)
     # ── R61-02: 영어 단수 · 복수 — 값이 정확히 1일 때만 단수 ──
     r=a.evaluate("['0일','1일','2일','3일','11일','21일','101일','1일 경과','2일 경과','11일 경과','1일 남음','21일 남음','결재 대기 1일','1건 보류','미승인 1건','탑승 자료 미수신 1편','탑승 자료 미수신 21편'].map(UI.tr)")
-    ok(r[:13]==['0 days','1 day','2 days','3 days','11 days','21 days','101 days','1 day overdue','2 days overdue','11 days overdue','1 day left','21 days left','Awaiting approval 1 day'],'R61-02 영어 기간의 단수 · 복수(0 · 1 · 2 · 11 · 21 · 101)',r)
+    ok(r[13:]==['1 on hold','1 not accepted','Flown data not received: 1 flight','Flown data not received: 21 flights'] and r[:13]==['0 days','1 day','2 days','3 days','11 days','21 days','101 days','1 day overdue','2 days overdue','11 days overdue','1 day left','21 days left','Awaiting approval 1 day'],'R61-02 영어 기간의 단수 · 복수(0 · 1 · 2 · 11 · 21 · 101)',r)
     RX=r"/(?<![\\d,.\\-–−~:\\/])1 (?:[a-z-]+ ){0,2}(?:days|tickets|sales|flights|months|items|cases|numbers|reports|coupons|records)(?![\\w-])/g".replace('\\\\','\\')
     bad=[];one=0
     for h in ('dash','todo','cal','fl-ns','dsr-chk','dsr-diff','dsr-apv','dsr-stat','st-ent','ru-areq','ru-ag','sy-if','ad-chk'):
         a.evaluate("h=>{location.hash='#/'+h}",h);a.wait_for_timeout(120);v=a.evaluate("()=>{const t=document.querySelector('#pg').innerText;return [t.match("+RX+")||[],(t.match(/(?<![\\d,.])1 day(?!s)/g)||[]).length];}");one+=v[1];bad+=[h+': '+x for x in v[0]]
     ok(bad==[] and one>0,f'R61-02 화면 13곳 — 「1 days」 같은 표기 없음(「1 day」 {one}곳)',bad[:6])
+    # ── R62: 영어 사전 전체 — 자리마다 다른 값을 넣어 빠지거나 겹치는 값이 없고, 모두 1이어도 안쪽 표시 문자가 남지 않음 ──
+    r=a.evaluate(r"""()=>{const EN=window.RV_EN,bad=[];let n=0;for(const k of Object.keys(EN)){if(/^(btn|st):/.test(k)||k.indexOf('@')>=0||k.indexOf('#')<0||k.indexOf('(#행 #건)')>=0)continue;n++;let i=0;const vs=[],s=k.replace(/#/g,()=>{const v=String(40+(++i)*3);vs.push(v);return v;});
+      const x=UI.tr(s),y=UI.tr(k.replace(/#/g,'1'));if(/[\ue000-\uf8ff]/.test(x+y))bad.push(['문자',y.slice(0,90)]);if(/[가-힣]/.test(x))continue;const g=x.replace(/(\d),(?=\d)/g,'$1').match(/\d+/g)||[];if(vs.some(v=>g.filter(q=>q===v).length!==1))bad.push(['값',x.slice(0,90)]);}return [n,bad];}""")
+    ok(r[0]>400 and r[1]==[],f'R62 영어 사전 {r[0]}개 — 값 빠짐 · 겹침 · 안쪽 문자 없음',r[1][:5])
+    # 한국어와 어순이 다른 문장: 값이 제자리에
+    OR=[('294,942건 중 최근 발권 40건 표시','Showing the 40 most recently issued of 294,942'),('미등록 번호 3개로 발권된 항공권 25건은 대조하지 못했습니다.','25 tickets issued with 3 unregistered numbers could not be matched.'),('검증 대기 2일 이상 5건','5 awaiting verification for 2 days or more'),('양식을 읽었습니다 — 12행 중 9건을 등록할 수 있습니다.','Form read — 9 of 12 rows can be registered.'),('파일을 읽었습니다 — 자료 500행 중 480행을 분석에 반영했습니다.','File read — 480 of 500 data rows used in the analysis.'),
+        ('적용 시작일은 최근 13개월의 1일부터 익월 말일까지 선택할 수 있습니다.','The effective date can be from day 1 of the month 13 months back to the end of next month.'),('BSP 한국에 318,600원 청구. 운임 · 유류할증료는 선수금, 세금 · 공항료는 예수금으로 계상합니다.','₩318,600 billed to BSP Korea. Fare and fuel surcharge go to unearned revenue; taxes and airport charges to taxes payable.'),('BSP 한국에 318,600원 청구(판매 수수료 3,680원 공제).','Billed ₩318,600 to BSP Korea (net of sales commission ₩3,680).'),
+        ('12-01 ~ 12-05 중 40% 경과','40% of 12-01 ~ 12-05 elapsed'),('2026-12-01 ~ 2026-12-05 중 40% 경과','40% of 2026-12-01 ~ 2026-12-05 elapsed'),('점검 9개 항목 중 7개 충족','7 of 9 checks met'),('1일 이전 미제출 1건','1 not submitted before the last 1 day'),('ADM 1건 일괄 발행',None),('ACM 결재 대기 1건','1 ACM awaiting approval'),('예산 · 만료 수입 추정 기준 결재 대기 1건','1 budget / breakage-policy document awaiting approval'),('0 ~ 1일','0 ~ 1 days'),('경과 0 ~ 1일','0–1 days overdue'),('양식을 읽었습니다 — 1행 중 1건을 등록할 수 있습니다.','Form read — 1 of 1 row can be registered.')]
+    v=a.evaluate("a=>a.map(UI.tr)",[x[0] for x in OR]);bad=[(o[0],o[1],q) for o,q in zip(OR,v) if (o[1] is not None and q!=o[1]) or '1 ADMs' in q];ok(bad==[],'R62 어순이 다른 영어 문장 — 값의 순서',bad[:4])
+    # 업무 자료와 대조: 예산 한도 · 사용액, 조회 건수, 편명(Flight 303) ↔ 편수(18 flights)
+    v=a.evaluate("""async()=>{const D=UI.A.D,o={},go=async h=>{location.hash='#/'+h;await new Promise(r=>setTimeout(r,200));return document.querySelector('#pg').innerText;};
+      const tx=await go('tx');o.tx=(tx.match(/Showing the [\\d,]+ most recently issued of [\\d,]+/)||[''])[0];o.n=D.n.toLocaleString('en-US');o.rows=document.querySelectorAll('#pg tbody tr').length;
+      const bad=[],seen={ow:0,rt:0};for(let i=11;i<D.n&&(seen.ow<25||seen.rt<25);i+=997){const w=D.ow[i]?'ow':'rt';if(seen[w]>=25)continue;seen[w]++;const t=await (async()=>{location.hash='#/doc/'+i;await new Promise(r=>setTimeout(r,15));await new Promise(r=>requestAnimationFrame(r));return [...document.querySelectorAll('.cp h3')].map(h=>h.firstChild.nodeValue);})();if(t.some(x=>/\\d flights?$/.test(x)||!/[Ff]light \\d+/.test(x)))bad.push([i,t]);const b=(document.querySelector('#pg').innerText.match(/(\\S+) billed to (\\S+)|Billed (\\S+) to (\\S+)/)||[]);if(b[0]&&!/^₩/.test(b[1]||b[3]))bad.push([i,b[0]]);}
+      o.bad=bad;o.seen=seen;const fd=await go('fl-day');o.day=[...document.querySelectorAll('#pg td.hd b')].slice(0,3).map(b=>b.textContent);o.cnt=(fd.match(/\\d+ flights?/)||[''])[0];await go('fl-route');o.rt=[...document.querySelectorAll('#pg [data-flt]')].slice(0,2).map(b=>b.textContent);return o;}""".replace('\\\\','\\'))
+    ok(v['tx']==f"Showing the 40 most recently issued of {v['n']}" and v['bad']==[] and all(re.fullmatch(r'Flight \d+',x) for x in v['day']) and len(v['day'])==3 and v['cnt'] and all(re.fullmatch(r'Flights \d+ · \d+',x) for x in v['rt']) and len(v['rt'])==2,'R62 영어 조회 건수 · 청구처와 금액 · 편명과 편수(편도 '+str(v['seen']['ow'])+' · 왕복 '+str(v['seen']['rt'])+'건)',v)
+    a.evaluate("UI.ACT.setMe({id:'u9',stay:1})");a.evaluate("UI.saveWait()");a.evaluate("location.hash='#/ru-areq'");a.wait_for_timeout(300);a.evaluate("document.querySelector('#pg [data-act=anNew]').click()");a.wait_for_timeout(300)
+    bd=a.evaluate("()=>{const e=document.querySelector('#anBud');const s=document.querySelector('#sheet select[name=cc],#pg select[name=cc],select[name=cc]');const o=[];for(const c of ['1020','4030']){s.value=c;s.dispatchEvent(new Event('change',{bubbles:true}));s.dispatchEvent(new Event('input',{bubbles:true}));o.push([c,document.querySelector('#anBud').textContent]);}return o;}");a.wait_for_timeout(200)
+    bt=a.evaluate("document.querySelector('#anBud').innerText");wk=a.evaluate("(()=>{const r=RV.ccBudRep(UI.A.D,UI.A.S,UI.A.L,UI.A.D.M0),x=(r.rows||r).find(q=>(q.c||q.cc)==='4030');return x?JSON.stringify(x).slice(0,300):null;})()")
+    m=re.search(r"₩([\d.,]+)([MB]?) of this month's ₩([\d.,]+)([MB]?) discount / free-fare limit used \(([\d.]+)%\)",bt);q=lambda x,u:float(x.replace(',',''))*{'':1,'M':1e6,'B':1e9}[u]
+    ok(bool(m) and abs(q(m[1],m[2])/q(m[3],m[4])*100-float(m[5]))<0.2,'R62-01 예산 안내 — 사용액 ÷ 한도 = 사용률',bt[:160],wk)
     # ── 해가 바뀌면 지난해 날짜가 연도까지 보임(2026-12-31) — 영어 전 메뉴 · 거래 상세에 한국어가 남지 않음(기준일 2027-01-01) ──
-    HN="(()=>{const w=document.createTreeWalker(document.querySelector('#pg'),NodeFilter.SHOW_TEXT),o=[];let x;while(x=w.nextNode())if(/[가-힣]/.test(x.nodeValue)&&!x.parentNode.closest('[data-noi18n],textarea')&&x.parentNode.getClientRects().length)o.push(x.nodeValue.trim().slice(0,80));return o;})()"
+    HN="(()=>{const w=document.createTreeWalker(document.querySelector('#pg'),NodeFilter.SHOW_TEXT),o=[];let x;while(x=w.nextNode())if(/[가-힣\\uE000-\\uF8FF]/.test(x.nodeValue)&&!x.parentNode.closest('[data-noi18n],textarea')&&x.parentNode.getClientRects().length)o.push(x.nodeValue.trim().slice(0,80));return o;})()"
     c2=ctx();y=c2.new_page();y.on('pageerror',lambda e:errs.append(str(e)));y.goto(f'{ORG}/index.html?asof=2027-01-01&lang=en#/dash');y.wait_for_function(RDY,timeout=60000);L={}
     ms=y.evaluate("[...new Set(UI.MENU0.flatMap(m=>m.it.map(x=>x[0])))]")
     for u in ('u1','u7','w5'):
@@ -145,7 +165,12 @@ with sync_playwright() as p:
         for h in ms+(['doc/%d'%q for q in range(5000,290000,9500)] if u=='u1' else []):
             y.evaluate("h=>{location.hash='#/'+h}",h);y.wait_for_timeout(70)
             for q in y.evaluate(HN):L.setdefault(q,u+' '+h)
-    c2.close();ok(L=={} and len(ms)>=60,f'영어 해 바뀜(2027-01-01) — 메뉴 {len(ms)}개 × 사용자 3명 · 거래 상세 30건에 한국어 없음',len(L),list(L.items())[:5])
+    y=c2.new_page();y.goto(f'{ORG}/index.html?asof=2026-12-31&lang=en#/dash');y.wait_for_function(RDY,timeout=60000)
+    ad=y.evaluate("(()=>{const o=[],x=UI.A.D.adc;for(let i=0;i<x.length;i++)if(x[i])o.push(i);return o;})()")
+    for i in ad:
+        y.evaluate("i=>{location.hash='#/doc/'+i}",i);y.wait_for_timeout(12);y.evaluate("()=>new Promise(r=>requestAnimationFrame(r))")
+        for q in y.evaluate(HN):L.setdefault(q,'12-31 doc/%d'%i)
+    c2.close();ok(L=={} and len(ms)>=60,f'영어 해 바뀜(2027-01-01) — 메뉴 {len(ms)}개 × 사용자 3명 · 거래 상세 30건 · 2026-12-31 운임 차액 거래 '+str(len(ad))+'건에 한국어 · 안쪽 표시 문자 없음',len(L),list(L.items())[:5])
     # ── 영어 거래 상세: 발권 · 변경 · 환불 · 노쇼 · 만료 · 예약 · 보류 등 여러 거래의 처리 이력에 한국어가 남지 않음 ──
     n=a.evaluate("UI.A.D.ag.length");ids=[(k*7919+13)%n for k in range(700)]+a.evaluate("[...new Set(UI.A.fs.map(f=>f.i))].slice(0,150)")
     k=a.evaluate("""async a=>{const o={};for(const i of a){location.hash='#/doc/'+i;await new Promise(r=>setTimeout(r,8));await new Promise(r=>requestAnimationFrame(r));const w=document.createTreeWalker(document.querySelector('#pg'),NodeFilter.SHOW_TEXT);let x;while(x=w.nextNode())if(/[가-힣]/.test(x.nodeValue)&&!x.parentNode.closest('[data-noi18n]'))o[x.nodeValue.trim().slice(0,80)]=i;}return o;}""",ids)
