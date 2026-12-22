@@ -6538,8 +6538,8 @@ async function ctrExt(R) {
   const db = R.db, b = R.body || {}, t = now(), act = R.path[1], X = (c, msg, st, o) => J(Object.assign({ ok: false, err: msg, c }, o || {}), st || 400), bad = () => X('link', '유효하지 않은 링크입니다. 만료 또는 회수되었거나 주소가 올바르지 않습니다.', 404);   // c = 화면이 언어별 문구를 고르는 구분값
   if (!['open', 'file', 'sign', 'rej'].includes(act)) return NF();
   const k = typeof b.k === 'string' ? b.k : '', mm = /^([A-Za-z0-9_]{3,40})\.(\d{1,2})\.([A-Za-z0-9_-]{43})$/.exec(k); if (!mm) return bad();
-  const d = await db.prepare(`SELECT * FROM ctr_docs WHERE id=?`).bind(mm[1]).first(), no = +mm[2], s = d ? await db.prepare(`SELECT * FROM ctr_steps WHERE doc=? AND no=? AND kind='ext'`).bind(d.id, no).first() : null, x = ctrX(s);
-  if (!s || !x.th || !same(await sha('xs|' + k), x.th)) return bad();
+  const d = await db.prepare(`SELECT * FROM ctr_docs WHERE id=?`).bind(mm[1]).first(), no = +mm[2], s = await db.prepare(`SELECT * FROM ctr_steps WHERE doc=? AND no=? AND kind='ext'`).bind(mm[1], no).first(), x = ctrX(s), kh = await sha('xs|' + k);   // 3.146.4: 계약 · 단계 · 링크가 있든 없든 같은 조회 2번 + 지문 계산 1번(걸린 시간으로 「있는 계약인지」 짐작하지 못하게)
+  if (!d || !s || !x.th || !same(kh, x.th)) return bad();
   const logX = (a, note) => db.prepare(`INSERT INTO ctr_log(doc, uid, act, t, note, hash, ip_h) VALUES(?,?,?,?,?,?,?)`).bind(d.id, s.uid, a, t, str(note || '', 300), d.hash || '', R.ip || '');
   const live = d.st === 'run' && d.cur === no && s.st === 'wait';
   if (act === 'open') {
