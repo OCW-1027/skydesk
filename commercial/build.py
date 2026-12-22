@@ -93,6 +93,7 @@ shutil.copy('src/login_bg.webp','dist/web/assets/login_bg.webp')
 # 3.138.0 G6 로그인 없이 시연: 브라우저 안 서버(sql.js · MIT 라이선스) + 같은 서버 코드(쿠키 머리글만 시연용 이름으로)
 os.makedirs('dist/web/assets/demo',exist_ok=True)
 for f in ('sql-wasm.js','sql-wasm.wasm'):shutil.copy('src/demo/'+f,'dist/web/assets/demo/'+f)
-_srv=open('server/garrula_api.js',encoding='utf-8').read();assert _srv.count("'Set-Cookie'")==3,'Set-Cookie'
+_srv=open('server/garrula_api.js',encoding='utf-8').read();assert _srv.count("'Set-Cookie'")==4,'Set-Cookie'
+assert _srv.count('const SSO_DEMO_OFF = false;')==1,'SSO_DEMO_OFF';_srv=_srv.replace('const SSO_DEMO_OFF = false;','const SSO_DEMO_OFF = true;')   # 3.150.0 시연 서버 사본은 통합 로그인을 항상 끔
 open('dist/web/assets/demo/srv.mjs','w',encoding='utf-8').write('/* SkyDesk Works 시연용 서버 사본 — 브라우저 안에서만 실행. © 2026 ac-note.com */\n'+_srv.replace("'Set-Cookie'","'X-Demo-Cookie'"))
 print(len(html), 'web', os.path.getsize('dist/web/index.html'), 'build', BUILD)

@@ -316,5 +316,5 @@ function gLookDlg(){const L=gLookGet(),cur=L.th||'base',C=L.th==='custom',v=(k,d
 function gWire(){const cl=$('mgClip');if(cl)cl.addEventListener('click',gClipDlg);document.addEventListener('pointerdown',()=>{const w=Date.now()-GS.act>120e3;GS.act=Date.now();if(w&&GS.on){gSync();gLoop();}},true);document.addEventListener('keydown',()=>{GS.act=Date.now();},true);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&GS.on){gSync();gLoop();}});
   gLookApply();
-  window.__g={GS,sync:()=>gSync(),cur:()=>MSG.c,react:(i,k)=>gReact(i,k),dm:u=>gOpenDm(u),logout:()=>gLogout(),back:()=>gBackSrv(),auto:(l,p)=>gAutoLogin(l,p,false),kv:(k,v)=>gKv(k,v)};   // 시험용
+  window.__g={GS,sync:()=>gSync(),cur:()=>MSG.c,react:(i,k)=>gReact(i,k),dm:u=>gOpenDm(u),logout:()=>gLogout(),back:()=>gBackSrv(),auto:(l,p)=>gAutoLogin(l,p,false),kv:(k,v)=>gKv(k,v),gApi:(m,p,b)=>gApi(m,p,b)};   // 시험용
   gInit();}

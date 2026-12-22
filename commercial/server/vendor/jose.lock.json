@@ -1,0 +1,26 @@
+{
+ "name": "jose",
+ "version": "6.3.1",
+ "license": "MIT",
+ "source": "https://registry.npmjs.org/jose/-/jose-6.3.1.tgz",
+ "tarball_sha512": "sha512-mk93iX+xGxYGLrE4ClUZQ7ejfBIr6BO8ZZJ0/sFHlMAA1lJJRkVTN1eOOf+OWHvX6d0yEAixxyPOE7P6oZhOEg==",
+ "tarball_sha256": "02f2a6868ce73e86add2805a1dc0d2e427499ae7fdb9578fe57d723c1842effb",
+ "esbuild": "0.25.12",
+ "entry": "export { jwtVerify } from 'jose/jwt/verify';\nexport { createLocalJWKSet } from 'jose/jwks/local';\nexport * as errors from 'jose/errors';\n",
+ "bundle": "jose-6.3.1.iife.js",
+ "bundle_sha256": "df3d8d268a61c862b213d234793fb9cc52bc99f7fdedaef2740e604be30330aa",
+ "license_sha256": "8078b0829d6c3e9ecde2f003e1966e4cad3efc6e7a640efbab0313cc166b1af1",
+ "files": {
+  "dist/webapi/jwks/local.js": "539d24547c9131739064b17c21b20d299428238127ea5c9d741ac1f6e724a64d",
+  "dist/webapi/jwt/verify.js": "e015a18744717762a1f138d0f0a88a40d3b660bc46f76ddf8309b32987175bef",
+  "dist/webapi/lib/buffer_utils.js": "112be82de6b562bde118bd347944b5090d1808c671274c18d388a73386eaba0b",
+  "dist/webapi/lib/jws_algorithms.js": "b814d06c8ca8bbfdc28ccf34398c92edd9e400606834c7921b7544771f8bea4d",
+  "dist/webapi/lib/jws_verify.js": "25e35e9b75f1521be13eaac6191e7836654a4204dbf2b47edb1b1850fa68545c",
+  "dist/webapi/lib/jwt_claims_set.js": "d838d011ab914821c9745ea5cc0f5b253f10df89c543c031cc05069cc4a7b85e",
+  "dist/webapi/lib/key.js": "8153e55e71acf46276745e5e2c66fd577ca7db3229cbdeb51e3ec150389c7f22",
+  "dist/webapi/lib/key_descriptor.js": "80ae05a1fc41271a29dbd5ab717255a1255ee0ac43b6820853d2f338d9e74b46",
+  "dist/webapi/lib/validate.js": "2bfc6cf900868bd5e53582d1ffc979959d4f73a0f0e15a91109b86d393572003",
+  "dist/webapi/util/base64url.js": "9c9c168e24c5be2db20956262065b94556de959e5dcc62430e31a0f57f821691",
+  "dist/webapi/util/errors.js": "9bb7503fd84d5387677f1b917969cdf7c20482c3d86e92e64972bc83938b95f8"
+ }
+}
