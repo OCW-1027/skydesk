@@ -22,17 +22,22 @@ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#lg
     const abr=document.querySelector('.abr');if(abr&&!document.getElementById('demoChip')){const c=document.createElement('span');c.id='demoChip';c.className='demochip';c.setAttribute('data-noi18n','');
       c.innerHTML=`<b>${en?'Demo':'시연'}</b>${en?'<span class="dcname">Vela Air<span class="dct"> (fictional) · not saved</span></span>':'<span class="dct">가상 항공사 벨라에어 · 저장되지 않음</span>'}<button type="button">${en?'End demo':'시연 종료'}</button>`;
       c.querySelector('button').addEventListener('click',()=>window.__demo&&window.__demo.end());abr.insertBefore(c,abr.firstChild);
-      /* 3.146.3: 위 메뉴를 가리지 않게 — 오른쪽 단추 묶음이 메뉴와 겹치면 설명을 접고, 그래도 겹치면 「시연」 글자도 접음(둘째 줄 오른쪽에 「시연 · 저장하지 않음」 표시가 따로 있음) */
-      const nav=document.getElementById('grps');let fitT=0;
-      const fit=()=>{
-        c.classList.remove('dc1','dc2','dc3');
-        if(!nav||!nav.offsetParent||innerWidth<=760)return;
-        const hit=()=>{
-          const a=c.getBoundingClientRect(),b=nav.getBoundingClientRect();
-          return a.top<b.bottom&&b.top<a.bottom&&a.left<b.right+8;
-        };
-        for(const cls of ['dc1','dc2','dc3']){if(!hit())break;c.classList.add(cls);}
-      };
-      const later=()=>{if(fitT)return;fitT=requestAnimationFrame(()=>{fitT=0;fit();});};addEventListener('resize',later);try{const ro=new ResizeObserver(later);ro.observe(nav);[...abr.children].forEach(x=>{if(x!==c)ro.observe(x);});new MutationObserver(later).observe(abr,{childList:true});}catch(e){}later();setTimeout(later,1500);}};
+      /* 3.146.3 → 3.146.5(GPT B3.diff: 칩 실측 · 메뉴를 다음 줄로) → 3.146.6: 접는 일은 아래 「위 줄 맞춤」(시연 · 일반 공통)이 함 */
+      try{window.__hdrFit&&window.__hdrFit();}catch(e){}}};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
+})();
+/* 3.146.6 위 줄 맞춤(시연 · 일반 공통): 오른쪽 단추 묶음(.abr)의 내용이 넘쳐 위 메뉴(#grps)를 가리면 차례로 접음
+   ① 시연 칩 설명 ② 계정 옆 부서 이름 ③ 메뉴 짧은 이름(영어 화면) ④ 시연 칩 「시연」 글자 ⑤ 메뉴 단추 좌우 여백 ⑥ 여백 더 + 글자 13px ⑦ 그래도 가리면 메뉴를 다음 줄로(GPT B3.diff의 dc3 — 시연이 아니면 body.hfw)
+   넓어지면 다시 폄(매번 다 편 상태에서 다시 잼 → 떨림 없음). 묶음 상자가 아니라 그 안 단추들의 실제 위치를 잼 — 내용이 넘치면 상자 밖 왼쪽으로 삐져나오기 때문 */
+(function(){let T=0;const HF=['hf1','hf2','hf3','hf4','hfw'];
+  const fit=()=>{const abr=document.querySelector('.abr'),nav=document.getElementById('grps'),B=document.body;if(!abr||!nav||!B)return;const chip=document.getElementById('demoChip');
+    HF.forEach(k=>B.classList.remove(k));if(chip)chip.classList.remove('dc1','dc2','dc3');if(!nav.offsetParent||innerWidth<=760)return;
+    const hit=()=>{let R=0,top=1e9,bot=-1e9;for(const e of nav.children){if(!e.offsetParent)continue;const r=e.getBoundingClientRect();if(r.right>R)R=r.right;if(r.top<top)top=r.top;if(r.bottom>bot)bot=r.bottom;}
+      for(const e of abr.children){if(!e.offsetParent)continue;const a=e.getBoundingClientRect();if(a.top<bot&&top<a.bottom&&a.left<R+8)return true;}return false;};
+    const steps=[()=>chip&&chip.classList.add('dc1'),()=>B.classList.add('hf1'),()=>B.classList.add('hf2'),()=>chip&&chip.classList.add('dc2'),()=>B.classList.add('hf3'),()=>B.classList.add('hf4'),()=>chip?chip.classList.add('dc3'):B.classList.add('hfw')];
+    for(const st of steps){if(!hit())break;st();}};
+  const later=()=>{if(T)return;T=requestAnimationFrame(()=>{T=0;try{fit();}catch(e){}});};window.__hdrFit=later;
+  const start=()=>{const abr=document.querySelector('.abr'),nav=document.getElementById('grps');if(!abr||!nav)return;addEventListener('resize',later);
+    try{const ro=new ResizeObserver(later);ro.observe(nav);ro.observe(document.body);new MutationObserver(later).observe(abr,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden']});new MutationObserver(later).observe(nav,{childList:true,subtree:true});}catch(e){}later();setTimeout(later,1500);};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();

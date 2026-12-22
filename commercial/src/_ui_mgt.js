@@ -85,7 +85,7 @@ function kpiHtml(D){const {P,S,M,M0}=D,rv=canRev();
     k('평균 구간거리',mgN(M.stage),'km',yo(M.stage,M0&&M0.stage))+
     k('블록시간',mgN(M.bh),'시간',yo(M.bh,M0&&M0.bh))+
     k(`출발 정시율(${otL()})`,trPct(M.otp),'%',M.known?`출발 ${num(M.known)}편 기준`:'실제 출발 기록 없음',yo(M.otp,M0&&M0.otp,1,0,0,o0))+
-    (rv?k('영업손익(추정)',mgEok(M.prof),'억 원',M.prof!=null&&M.tot?`이익률 ${trSgn(M.prof/M.tot*100,1)}%`:M.costCov<1?'비용 기준 일부 없음':''):'')+`</div>`;
+    (rv?k('영업손익(추정)',...(tL('k','e')==='e'&&M.prof!=null&&isFinite(M.prof)?[i18nEok(mgEok(M.prof)),'']:[mgEok(M.prof),'억 원']),M.prof!=null&&M.tot?`이익률 ${trSgn(M.prof/M.tot*100,1)}%`:M.costCov<1?'비용 기준 일부 없음':''):'')+`</div>`;
   if(!rv)h+='<p class="srnote">매출 · 비용 지표(Yield · RASK · CASK · 손익)는 매출 보기 권한이 있는 사용자에게만 보입니다.</p>';
   // 나눠 보기
   const G=D.S.G,keys=Object.keys(G).sort(MG.by==='rg'?(a,b)=>rgIdx(a)-rgIdx(b):(a,b)=>G[b].ask-G[a].ask);

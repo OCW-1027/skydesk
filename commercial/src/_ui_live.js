@@ -84,7 +84,7 @@ let LVD=null;   // 수집 폴더(팀 공유 폴더가 없을 때 직접 고른 �
 async function lvDirInit(){try{const h=typeof window.showDirectoryPicker==='function'?await Store.get('lvDirH'):null;if(h&&h.queryPermission){if((await h.queryPermission({mode:'read'}))==='granted')LVD=h;else LV.dirRe=h;}}catch(e){}lvDirUI();}
 function lvDirUI(){const s=$('lvDirSt');if(!s)return;s.textContent=(hub?`팀 공유 폴더(${hub.name||''})에서 먼저 찾습니다. `:'')+(LVD?`수집 폴더: ${LVD.name}`:LV.dirRe?`수집 폴더(${LV.dirRe.name||''})가 연결되어 있었습니다. 「수집 폴더 재연결」을 누르세요.`:(hub?'':'수집 폴더를 아직 고르지 않았습니다.'));$('lvDirRe').hidden=!(LV.dirRe&&!LVD);$('lvDirPick').hidden=typeof window.showDirectoryPicker!=='function';}
 /* 3.31.0: 제한 시간 30초(응답이 없으면 「받지 못했습니다: 시간 초과」로 끝나 다음 갱신이 막히지 않음) · 받은 내용이 객체 · 배열이 아니면 오류 */
-async function lvFetchJSON(url){const r=await netTx(url,LV.tmo||30e3,{cache:'no-store'});if(!r.ok)throw new Error('응답 '+r.status);const t=r.text.replace(/^\uFEFF/,'');if(/^\s*</.test(t))throw new Error('이 주소는 실시간 파일(JSON)이 아니라 웹 페이지입니다. 주소 칸을 비우면 기본 주소(GitHub 실시간 파일)로 돌아갑니다.');const o=JSON.parse(t);if(!o||typeof o!=='object')throw new Error('받은 내용이 실시간 파일 형식이 아닙니다.');return o;}
+async function lvFetchJSON(url){const r=await netTx(url,LV.tmo||30e3,{cache:'no-store'});if(!r.ok)throw new Error(tL('응답 '+r.status,'HTTP '+r.status));const t=r.text.replace(/^\uFEFF/,'');if(/^\s*</.test(t))throw new Error('이 주소는 실시간 파일(JSON)이 아니라 웹 페이지입니다. 주소 칸을 비우면 기본 주소(GitHub 실시간 파일)로 돌아갑니다.');const o=JSON.parse(t);if(!o||typeof o!=='object')throw new Error('받은 내용이 실시간 파일 형식이 아닙니다.');return o;}
 function lvReqs(){const c=lvCfg(),t=today(),d1=dstr(dnum(t)+1),q=[];const days=[t];if(new Date().getMinutes()<20||!LV.upd)days.push(d1);
   for(const d of days){const ymd=d.replace(/-/g,'');if(c.icn){q.push({name:'인천공항 출발',ap:'ICN',io:'D',date:d,path:`/B551177/statusOfAllFltDeOdp/getFltDeparturesDeOdp?searchDate=${ymd}&searchdtCode=S&passengerOrCargo=P&numOfRows=1000&pageNo=1&type=json`});q.push({name:'인천공항 도착',ap:'ICN',io:'A',date:d,path:`/B551177/statusOfAllFltDeOdp/getFltArrivalsDeOdp?searchDate=${ymd}&searchdtCode=S&passengerOrCargo=P&numOfRows=1000&pageNo=1&type=json`});}
     if(d===t)for(const ap of lvKacList())for(const io of ['D','A'])q.push({name:`${ap} ${io==='D'?'출발':'도착'}(한국공항공사)`,ap,io,date:d,path:c.kacPath.replace('{AP}',ap).replace('{IO}',io==='D'?'O':'I').replace('{DATE}',ymd)});}
@@ -125,24 +125,27 @@ async function lvHistRows(){const base=lvHistBase();if(!base)return {rows:[],day
   LVH.min=ds.length?ds[0]:null;LVH.want=ds.join(',');return {rows,days};}
 // 바차트 기간이 받아 둔 날짜 밖(지난 날짜)으로 옮겨지면 한 번 더 받기
 function lvHistWatch(){const c=lvCfg();if(c.src!=='drive'||!lvMode()||LV.busy||!LV.upd||!LVH.want)return;const w=lvHistDates().join(',');if(w!==LVH.want){LVH.want=w;setTimeout(()=>lvRefresh(false),50);}}
-async function lvRefresh(manual){const c=lvCfg();if(LV.busy||c.src==='off')return;LV.busy=true;lvStatus('받는 중…');let rows=[],note='';
-  try{if(c.src==='demo'){LV.recs=lvDemo();LV.raw=[];note='예시 자료';}
-    else if(c.src==='hub'){try{await lvWriteCfg();}catch(e){}const DS=[hub,LVD].filter(Boolean);if(!DS.length)throw new Error(LV.dirRe?'아래 「수집 폴더 재연결」을 누르세요(브라우저 보안상 SkyDesk를 새로 열면 한 번 허용이 필요합니다. 허용 창에서 「방문할 때마다 허용」을 고르면 다음부터는 묻지 않습니다).':'읽을 폴더가 없습니다. 아래 「수집 폴더 선택」로 수집 스크립트가 있는 폴더를 고르거나, 「팀 공유」에서 공유 폴더를 연결하세요.');let fh=null,dn='';for(const D of DS){fh=await D.getFileHandle(LVF).catch(()=>null);if(fh){dn=D.name;break;}}
-      if(!fh)throw new Error(`폴더에 「${LVF}」이(가) 없습니다. 수집 스크립트(1_지금_한번_받기)를 먼저 실행하세요.`);LV.raw=[];
-      const f=await fh.getFile(),o=JSON.parse((await f.text()).replace(/^\uFEFF/,''));rows=lvHubRows(o);note=`${dn} 폴더 파일(수집 ${o.upd||new Date(f.lastModified).toLocaleTimeString()})`;}
-    else if(c.src==='drive'){if(!/^https:\/\//.test(c.drv||''))throw new Error('실시간 운항 파일 주소(https://…)를 아래에 입력하세요.');const o=await lvFetchJSON(c.drv+(/raw\.githubusercontent|github\.io/.test(c.drv)?(c.drv.includes('?')?'&':'?')+'t='+Math.floor(Date.now()/60000):''));if(o&&o.err&&!(o.src||[]).length)throw new Error(o.err);rows=lvHubRows(o);note=`${/github/.test(c.drv)?'GitHub':'웹 주소'} 파일(수집 ${o.upd||'?'})`;
-      try{const raw0=LV.raw.slice(),H=await lvHistRows();LV.raw=raw0;if(H.rows.length){const have=new Set(rows.map(r=>r.ap+'|'+r.io+'|'+(r.date||'')));rows=rows.concat(H.rows.filter(r=>!have.has(r.ap+'|'+r.io+'|'+(r.date||''))));note+=` · 지난 편 실적 ${H.days}일`;}}catch(e){}}
-    else if(c.src==='gas'){if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(c.gas))throw new Error('Google Apps Script 웹 앱 주소(https://script.google.com/macros/s/…/exec)를 입력하세요.');LV.raw=[];
+async function lvRefresh(manual){const c=lvCfg();if(LV.busy||c.src==='off')return;LV.busy=true;lvStatus(tL('받는 중…','Loading…'));let rows=[],note='';
+  try{if(c.src==='demo'){LV.recs=lvDemo();LV.raw=[];note=tL('예시 자료','Sample data');}
+    else if(c.src==='hub'){try{await lvWriteCfg();}catch(e){}const DS=[hub,LVD].filter(Boolean);if(!DS.length)throw new Error(LV.dirRe?tL('아래 「수집 폴더 재연결」을 누르세요(브라우저 보안상 SkyDesk를 새로 열면 한 번 허용이 필요합니다. 허용 창에서 「방문할 때마다 허용」을 고르면 다음부터는 묻지 않습니다).','Press "Reconnect collection folder" below (for browser security, permission is needed once each time SkyDesk is reopened; choose "Allow on every visit" to skip this next time).'):tL('읽을 폴더가 없습니다. 아래 「수집 폴더 선택」로 수집 스크립트가 있는 폴더를 고르거나, 「팀 공유」에서 공유 폴더를 연결하세요.','No folder to read. Choose the folder that holds the collection script with "Select collection folder" below, or connect a shared folder in Team sharing.'));let fh=null,dn='';for(const D of DS){fh=await D.getFileHandle(LVF).catch(()=>null);if(fh){dn=D.name;break;}}
+      if(!fh)throw new Error(tL(`폴더에 「${LVF}」이(가) 없습니다. 수집 스크립트(1_지금_한번_받기)를 먼저 실행하세요.`,`The live flight file is not in the folder. Run the collection script first.`));LV.raw=[];
+      const f=await fh.getFile(),o=JSON.parse((await f.text()).replace(/^\uFEFF/,''));rows=lvHubRows(o);note=tL(`${dn} 폴더 파일(수집 ${o.upd||new Date(f.lastModified).toLocaleTimeString()})`,`File in folder ${dn} (collected ${o.upd||new Date(f.lastModified).toLocaleTimeString()})`);}
+    else if(c.src==='drive'){if(!/^https:\/\//.test(c.drv||''))throw new Error(tL('실시간 운항 파일 주소(https://…)를 아래에 입력하세요.','Enter the live flight file address (https://…) below.'));const o=await lvFetchJSON(c.drv+(/raw\.githubusercontent|github\.io/.test(c.drv)?(c.drv.includes('?')?'&':'?')+'t='+Math.floor(Date.now()/60000):''));if(o&&o.err&&!(o.src||[]).length)throw new Error(o.err);rows=lvHubRows(o);note=tL(`${/github/.test(c.drv)?'GitHub':'웹 주소'} 파일(수집 ${o.upd||'?'})`,`${/github/.test(c.drv)?'GitHub':'Web'} file (collected ${o.upd||'?'})`);
+      try{const raw0=LV.raw.slice(),H=await lvHistRows();LV.raw=raw0;if(H.rows.length){const have=new Set(rows.map(r=>r.ap+'|'+r.io+'|'+(r.date||'')));rows=rows.concat(H.rows.filter(r=>!have.has(r.ap+'|'+r.io+'|'+(r.date||''))));note+=tL(` · 지난 편 실적 ${H.days}일`,` · Past-flight actuals: ${H.days} ${H.days===1?'day':'days'}`);}}catch(e){}}
+    else if(c.src==='gas'){if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(c.gas))throw new Error(tL('Google Apps Script 웹 앱 주소(https://script.google.com/macros/s/…/exec)를 입력하세요.','Enter the Google Apps Script web app address (https://script.google.com/macros/s/…/exec).'));LV.raw=[];
       for(const q of lvReqs()){try{const o=await lvFetchJSON(c.gas+(c.gas.includes('?')?'&':'?')+'path='+encodeURIComponent(q.path));if(o&&o.error)throw new Error(o.error);const it=lvItems(o)||[];LV.raw.push({name:q.name+' '+q.date.slice(5),n:it.length});if(!LV.diag&&it.length)LV.diag=it[0];rows=rows.concat(lvNorm({name:q.name,ap:q.ap,io:q.io,date:q.date,rows:it}));}catch(e){LV.raw.push({name:q.name+' '+q.date.slice(5),n:0,err:String(e.message||e)});}}
-      note='Google Apps Script 중계';}
-    else if(c.src==='paste'){rows=LV.pasted||[];note='붙여 넣은 표';}
+      note=tL('Google Apps Script 중계','Google Apps Script relay');}
+    else if(c.src==='paste'){rows=LV.pasted||[];note=tL('붙여 넣은 표','Pasted table');}
     LV.rows=c.src==='demo'?[]:rows;
-    if(c.src!=='demo'){const M=lvMatch(rows);LV.recs=M.recs;LV.miss=M.mz;try{opxFromLive();}catch(e){}note+=` · 받은 ${rows.length}행 중 자사 편 ${M.hit}건 연결`+(M.miss?` · 스케줄에 없는 자사 편 ${M.miss}건`:'');}
+    if(c.src!=='demo'){const M=lvMatch(rows);LV.recs=M.recs;LV.miss=M.mz;try{opxFromLive();}catch(e){}note+=tL(` · 받은 ${rows.length}행 중 자사 편 ${M.hit}건 연결`,` · Rows received: ${rows.length} · Own flights matched: ${M.hit}`)+(M.miss?tL(` · 스케줄에 없는 자사 편 ${M.miss}건`,` · Own flights missing from schedule: ${M.miss}`):'');}
     LV.upd=Date.now();LV.msg=note;{const t1=dstr(dnum(today())-1),sr={};for(const k in LV.recs){const d=k.split('|')[1]||'';if(d>=t1)sr[k]=LV.recs[k];}DB.live.snap={upd:LV.upd,recs:sr,msg:note,miss:(LV.miss||[]).slice(0,400)};}dirty();try{lvSyncAuto();}catch(e){}}
-  catch(e){LV.msg='받지 못했습니다: '+(e.message||e);}
+  catch(e){LV.msg=tL('받지 못했습니다: ','Could not load data: ')+(e.message||e);}
   LV.busy=false;lvStatus();try{refresh();}catch(e){}if(curTab==='live')lvRender();if(!$('pTodo').hidden)renderTodo();else todoSoon();}
+/* 3.146.6: 한국어로 만들어져 저장된 안내 글을 영어 화면에서 볼 때 — GPT B3.diff의 statusText가 다루지 않는 나머지(폴더 파일 · 지난 편 실적 · 중계 · 예시 · 그 밖의 오류) */
+function lvNoteL(m){m=String(m||'');if(!m||tL('k','e')!=='e')return m;
+  return m.replace(/^(.+?) 폴더 파일\(수집 /,'File in folder $1 (collected ').replace(/^(GitHub|웹 주소) 파일\(수집 /,(_,k)=>(k==='GitHub'?'GitHub':'Web')+' file (collected ').replace(/ · 지난 편 실적 (\d+)일/,' · Past-flight actuals: $1 day(s)').replace(/ · 받은 (\d+)행 중 자사 편 (\d+)건 연결/,' · Rows received: $1 · Own flights matched: $2').replace(/ · 스케줄에 없는 자사 편 (\d+)건/,' · Own flights missing from schedule: $1').replace(/Google Apps Script 중계/,'Google Apps Script relay').replace(/^붙여 넣은 표/,'Pasted table').replace(/^예시 자료/,'Sample data').replace(/ \(저장된 자료\)/,' (saved data)').replace(/^받지 못했습니다: 응답 (\d+)$/,'Could not load data (HTTP $1)').replace(/^받지 못했습니다: /,'Could not load data: ');}
 function lvStatus(t){const el=$('lvChip');if(!el)return;const c=lvCfg();if(c.src==='off'||!lvMode()){el.hidden=true;return;}el.hidden=false;const n=Object.values(LV.recs),dl=n.filter(o=>o.st==='CNL'||lvDelay(o)>=15).length;
-  el.textContent=t||(LV.upd?`실시간 ${new Date(LV.upd).toTimeString().slice(0,5)}${dl?' · 지연·결항 '+dl:''}${c.src==='demo'?' (예시)':''}`:'실시간 대기');el.classList.toggle('warn',!!dl);el.title=LV.msg||'';}
+  el.textContent=t||(LV.upd?tL(`실시간 ${new Date(LV.upd).toTimeString().slice(0,5)}${dl?' · 지연·결항 '+dl:''}${c.src==='demo'?' (예시)':''}`,`Live ${new Date(LV.upd).toTimeString().slice(0,5)}${dl?' · delayed/cancelled '+dl:''}${c.src==='demo'?' (sample)':''}`):tL('실시간 대기','Awaiting live data'));el.classList.toggle('warn',!!dl);el.title=lvNoteL(LV.msg);}
 function lvDelay(o){if(!o)return 0;if(o.st==='CNL')return 0;const d=o.atd!=null&&o.std!=null?o.atd-o.std:o.etd!=null&&o.std!=null?o.etd-o.std:o.ata!=null&&o.sta!=null?o.ata-o.sta:o.eta!=null&&o.sta!=null?o.eta-o.sta:0;return d;}
 function lvTimer(){clearInterval(LV.timer);const c=lvCfg();if(c.src==='off'||!c.auto)return;LV.timer=setInterval(()=>lvRefresh(),Math.max(1,+c.iv||15)*60000);}
 /* ── 바차트 위 표시(표시 모드): 바 아래쪽 띠 = 실시간 시각, 꼬리표 = 지연 · 결항 ── */
@@ -174,7 +177,7 @@ function lvRender(){const c=lvCfg(),own=frOwn();$('lvSrc').value=c.src;$('lvIv')
   const msg=LV.msg||'';
   $('lvMsg').textContent=c.src==='off'?tL('실시간 꺼짐','Live updates off'):
     (LV.upd?tL(`마지막 갱신 ${new Date(LV.upd).toLocaleString()} · `,`Last updated ${new Date(LV.upd).toLocaleString('en-GB')} · `):tL('아직 받지 않았습니다 · ','Not received yet · '))+
-    tL(msg,statusText(msg))+(c.auto?tL(` · ${c.iv}분마다 자동 갱신`,` · auto-refresh every ${c.iv} min`):'');
+    tL(msg,lvNoteL(statusText(msg)))+(c.auto?tL(` · ${c.iv}분마다 자동 갱신`,` · auto-refresh every ${c.iv} min`):'');
   const R=lvRows(),F=LV.f,sh=R.filter(r=>F==='all'||(F==='dly'&&r.d>=otpMin())||(F==='cnl'&&r.o&&(r.o.st==='CNL'||r.o.st==='DIV'))||(F==='reg'&&r.rd)||(F==='imp'&&r.im)),withO=R.filter(r=>r.o),done=withO.filter(r=>(r.o.atd!=null||r.o.st==='DEP'||r.o.st==='ARR')&&!r.o.tqD),otp=done.length?done.filter(r=>r.d<otpMin()).length/done.length*100:null;
   const k=(t,v,cl)=>`<div class="kpi ${cl||''}"><b>${v}</b><span>${t}</span></div>`;
   $('lvK').innerHTML=k('실시간 자료가 연결된 편',withO.length+'편')+k(`출발 정시율(${otL()})`,otp==null?'–':Math.round(otp)+'% ('+done.length+'편)')+k(`지연 ${otpMin()}분 이상`,R.filter(r=>r.d>=otpMin()).length+'편',R.some(r=>r.d>=otpMin())?'caution':'')+k('결항 · 회항',R.filter(r=>r.o&&(r.o.st==='CNL'||r.o.st==='DIV')).length+'편',R.some(r=>r.o&&r.o.st==='CNL')?'bad':'')+k('기재 변경(등록부호 다름)',R.filter(r=>r.rd).length+'편')+k('연결 지연 예상',R.filter(r=>r.im).length+'편',R.some(r=>r.im)?'caution':'');
@@ -216,7 +219,7 @@ function doGet(e){
 }
 function out(o){ return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 `;}
-function liveInit(){lvCfg();if(DB.live.snap&&DB.live.snap.recs&&Date.now()-(DB.live.snap.upd||0)<3*3600e3){LV.recs=DB.live.snap.recs;LV.upd=DB.live.snap.upd;LV.msg=(DB.live.snap.msg||'')+' (저장된 자료)';}
+function liveInit(){lvCfg();if(DB.live.snap&&DB.live.snap.recs&&Date.now()-(DB.live.snap.upd||0)<3*3600e3){LV.recs=DB.live.snap.recs;LV.upd=DB.live.snap.upd;LV.msg=(DB.live.snap.msg||'')+tL(' (저장된 자료)',' (saved data)');}
   const S=(id,f)=>$(id).addEventListener('change',()=>{f($(id));dirty();lvTimer();lvStatus();try{refresh();}catch(e){}lvRender();});
   S('lvSrc',e=>{lvCfg().src=e.value;LV.recs={};LV.upd=0;LV.diag=null;if(e.value!=='off')lvRefresh(true);});S('lvIv',e=>lvCfg().iv=+e.value);S('lvAuto',e=>lvCfg().auto=e.checked?1:0);S('lvMode',e=>{lvCfg().mode=+e.value;$('lvMode2').value=e.value;});
   S('lvCode',e=>lvCfg().code=e.value.trim().toUpperCase());S('lvGas',e=>lvCfg().gas=e.value.trim());S('lvDrv',e=>{const c=lvCfg();c.drv=e.value.trim();lvCfg();lvRefresh(true);});S('lvIcn',e=>lvCfg().icn=e.checked?1:0);S('lvKac',e=>{lvCfg().kac=e.value.trim().toUpperCase();lvCfgLast='';lvWriteCfg().then(lvRender);});S('lvKacAuto',e=>{lvCfg().kacAuto=e.checked?1:0;lvCfgLast='';lvWriteCfg().then(lvRender);});S('lvKacPath',e=>lvCfg().kacPath=e.value.trim()||lvCfg().kacPath);
@@ -286,3 +289,4 @@ function lvMissAdd(g){if(!g)return;const own=frOwn();
     setDow(g.dl.map(d=>String(isoDow(dnum(d)))).join(''));
     const m=$('pMsg');if(m)m.textContent=`실시간 수집에서 가져옴(본 날짜 ${g.dl.map(d=>d.slice(5)).join(', ')}) — ${dp?'도착':'출발'} 시각과 운항 요일을 확인한 뒤 「저장」을 누르세요. 복편이 있으면 「복편도 함께 등록」을 쓰세요.`;
     $('pFn').scrollIntoView({block:'center'});(dp?$('pArr'):$('pDep')).focus();},250);}
+window.__lv={LV,lvCfg,lvRefresh,lvNoteL};   // 시험용 손잡이(3.146.6)

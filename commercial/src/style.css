@@ -3458,3 +3458,13 @@ html[lang=en] .fld>span{white-space:normal;max-width:240px;line-height:1.3}
   .abrow:has(#demoChip.dc3) .abr{flex:0 0 auto;margin-left:auto}
 }
 @media (max-width:760px){#demoChip .dcname{display:none}}
+/* 3.146.6 위 줄 맞춤: 오른쪽 묶음이 위 메뉴를 가릴 때만 — 부서 이름 접기 · 메뉴 짧은 이름(영어) · 메뉴 단추 여백 · (시연이 아닐 때) 메뉴를 다음 줄로 */
+body.hf1 .mebtn small{display:none}
+body.hf2 .grps .gl{display:none}body.hf2 .grps .gs{display:inline}
+@media (min-width:761px){body.hf3 .grps button{padding:0 8px}body.hf4 .grps button{padding:0 5px;font-size:13px}}
+@media (min-width:1180px){
+  :root:has(body.hfw){--abh:125px}
+  body.hfw .abrow{flex-wrap:wrap;height:auto;padding:6px 16px 0;gap:4px 12px}
+  body.hfw .abrow .grps{order:3;flex-basis:100%;height:36px}
+  body.hfw .abrow .abr{flex:0 0 auto;margin-left:auto}
+}
