@@ -18,6 +18,12 @@ function wxEval(x){const T=wxT(),why=[];let lv=0;const up=(v,t)=>{if(v>lv)lv=v;w
   const v=wxVisM(x.vis);if(v!=null&&v<T.vis2)up(2,`저시정 ${v}m`);else if(v!=null&&v<T.vis1)up(1,`시정 ${v}m`);
   const c=wxCeil(x.cl);if(c!=null&&c<T.cl2)up(2,`낮은 구름 ${c}ft`);else if(c!=null&&c<T.cl1)up(1,`구름 ${c}ft`);
   const w=String(x.wx||'');if(/TS/.test(w))up(2,'뇌우');if(/FZ(RA|DZ|FG)|GR|\+SN|BLSN/.test(w))up(2,'결빙 · 폭설');else if(/SN/.test(w))up(1,'눈');if(/\+RA/.test(w))up(1,'강한 비');if(/VA/.test(w))up(2,'화산재');
+  if(SDL.lang==='en'){
+    const name={'강풍':'Strong wind','바람':'Wind','저시정':'Low visibility','시정':'Visibility',
+      '낮은 구름':'Low ceiling','구름':'Ceiling','뇌우':'Thunderstorm','결빙 · 폭설':'Icing or heavy snow',
+      '눈':'Snow','강한 비':'Heavy rain','화산재':'Volcanic ash'};
+    return {lv,why:why.map(s=>s.replace(/^[^0-9]+/,m=>(name[m.trim()]||m.trim())+(m.endsWith(' ')?' ':'')))};
+  }
   return {lv,why};}
 /* 공항 하나: 지금(METAR) + 앞으로 12시간(TAF, 가능성 PROB는 한 단계 낮춤) */
 function wxAp(iata){const ic=wxIcao(iata);if(!ic||!WX.d)return null;const m=WX.d.metar&&WX.d.metar[ic],f=WX.d.taf&&WX.d.taf[ic];if(!m&&!f)return null;

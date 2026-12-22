@@ -199,6 +199,14 @@ I18N_RX.unshift(
  [/^([A-Z]{3}) 지점에 등록한 정기 업무가 없습니다\.$/,'No recurring tasks at $1.']);
 Object.assign(I18N_EN,{'재확인':'Recheck','지상조업':'Ground handling','기내식':'Catering','수수료':'Fees','판촉':'Promotion','할인율':'Discount rate','출발 주별 예약률 — 8주':'Booking rate by departure week — 8 weeks'});
 function i18nT1(t,author){
+  const amount=/^([+−-]?)(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?억 ?원(?: ?\(([+−-]?[\d.]+%|YoY)\))?$/.exec(t);
+  if(amount){
+    const [,sign,whole,frac='',extra]=amount;
+    const n=Number(whole.replace(/,/g,'')+'.'+frac)*100;
+    if(Number.isFinite(n))return 'KRW '+sign+n.toLocaleString('en-US',{maximumFractionDigits:Math.min(12,Math.max(0,frac.length-2))})+'m'+(extra?' ('+extra+')':'');
+  }
+  if(/^\d+곳 위험 · \d+곳 주의$/.test(t))return t.replace(/(\d+)곳 위험 · (\d+)곳 주의/,'At risk: $1 · Caution: $2');
+  if(/^(?:\d\d-\d\d )?\d\d:\d\d 수집$/.test(t))return 'Collected '+t.slice(0,-3);
   if(/^과정을 누르면 사람별 상태를 보고 여러 명의 이수를 한 번에 등록할 수 있습니다\. 기준일 /.test(t))
     return t.replace(/^.*기준일 ([\d-]+) · 만료 임박 = (\d+)일 이내\.$/,'Select a course to review individual status and record completions in bulk. As of $1. Expiring within $2 days.');
   const area=/^([\d-]+) 기준 · (최근 12개월 · )?왼쪽에서 고른 본부 · 부서만$/.exec(t);

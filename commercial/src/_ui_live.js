@@ -165,7 +165,16 @@ function lvRender(){const c=lvCfg(),own=frOwn();$('lvSrc').value=c.src;$('lvIv')
   {const A=lvKacAuto();$('lvKacNote').textContent=(c.kacAuto?`스케줄에 있는 국내 공항 ${A.length}곳을 자동으로 받습니다${A.length?'':'(스케줄에 한국공항공사 관할 공항이 없음)'}. `:'')+(c.src==='hub'?(LV.cfgOk?'수집 폴더의 「수집설정.json」에 반영했습니다 — 다음 수집부터 이 공항을 받습니다.':'수집 폴더에 쓰기 허용이 없어 「수집설정.json」을 쓰지 못했습니다. 「수집 폴더 선택」로 다시 고르고 「파일 수정 허용」을 누르세요.'):'');}
   $('lvCodeWarn').hidden=!(c.code&&c.code!==own);$('lvCodeWarn').textContent=`스케줄 편명은 「${own}」인데 「${c.code}」 항공사 편과 편명 숫자로 맞추고 있습니다. 스케줄이 실제 ${c.code} 편이 아니면 번호가 우연히 같은 다른 편이 붙습니다. 예시 스케줄에서는 이 칸을 비워 두세요.`;$('lvKacPath').value=c.kacPath;
   ['gas','hub','paste','drive'].forEach(k=>$('lvB-'+k).hidden=c.src!==k);$('lvDrv').value=c.drv||'';$('lvB-api').hidden=!(c.src==='gas'||c.src==='hub');
-  $('lvMsg').textContent=(LV.upd?tL(`마지막 갱신 ${new Date(LV.upd).toLocaleString()} · `,`Last updated ${new Date(LV.upd).toLocaleString('en-GB')} · `):tL('아직 받지 않았습니다 · ','Not received yet · '))+(LV.msg||'')+(c.src!=='off'&&c.auto?tL(` · ${c.iv}분마다 자동 갱신`,` · auto-refresh every ${c.iv} min`):'');
+  const statusText=s=>s.replace(/^붙여 넣은 표/,'Pasted table')
+    .replace(/^(GitHub|웹 주소) 파일\(수집 ([^)]+)\)/,(_,k,t)=>(k==='GitHub'?'GitHub':'Web')+' file (collected '+t+')')
+    .replace(/^받지 못했습니다: 응답 (\d+)$/,'Could not load data (HTTP $1)')
+    .replace(/ · 받은 (\d+)행 중 자사 편 (\d+)건 연결/,' · Rows received: $1 · Own flights matched: $2')
+    .replace(/ · 스케줄에 없는 자사 편 (\d+)건/,' · Own flights missing from schedule: $1')
+    .replace(/ \(저장된 자료\)$/,' (saved data)');
+  const msg=LV.msg||'';
+  $('lvMsg').textContent=c.src==='off'?tL('실시간 꺼짐','Live updates off'):
+    (LV.upd?tL(`마지막 갱신 ${new Date(LV.upd).toLocaleString()} · `,`Last updated ${new Date(LV.upd).toLocaleString('en-GB')} · `):tL('아직 받지 않았습니다 · ','Not received yet · '))+
+    tL(msg,statusText(msg))+(c.auto?tL(` · ${c.iv}분마다 자동 갱신`,` · auto-refresh every ${c.iv} min`):'');
   const R=lvRows(),F=LV.f,sh=R.filter(r=>F==='all'||(F==='dly'&&r.d>=otpMin())||(F==='cnl'&&r.o&&(r.o.st==='CNL'||r.o.st==='DIV'))||(F==='reg'&&r.rd)||(F==='imp'&&r.im)),withO=R.filter(r=>r.o),done=withO.filter(r=>(r.o.atd!=null||r.o.st==='DEP'||r.o.st==='ARR')&&!r.o.tqD),otp=done.length?done.filter(r=>r.d<otpMin()).length/done.length*100:null;
   const k=(t,v,cl)=>`<div class="kpi ${cl||''}"><b>${v}</b><span>${t}</span></div>`;
   $('lvK').innerHTML=k('실시간 자료가 연결된 편',withO.length+'편')+k(`출발 정시율(${otL()})`,otp==null?'–':Math.round(otp)+'% ('+done.length+'편)')+k(`지연 ${otpMin()}분 이상`,R.filter(r=>r.d>=otpMin()).length+'편',R.some(r=>r.d>=otpMin())?'caution':'')+k('결항 · 회항',R.filter(r=>r.o&&(r.o.st==='CNL'||r.o.st==='DIV')).length+'편',R.some(r=>r.o&&r.o.st==='CNL')?'bad':'')+k('기재 변경(등록부호 다름)',R.filter(r=>r.rd).length+'편')+k('연결 지연 예상',R.filter(r=>r.im).length+'편',R.some(r=>r.im)?'caution':'');

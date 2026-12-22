@@ -921,6 +921,10 @@ async function init(){
   $('tdStn').addEventListener('change',()=>{u().tdStn=$('tdStn').value;dirty();renderTodo();});
   $('tdFirst').addEventListener('change',()=>{u().home=$('tdFirst').checked?'todo':'chart';dirty();homeFill();});
   homeFill();$('homePg').addEventListener('change',()=>{u().home=$('homePg').value;dirty();});
+  if(window.SD_DEMO)try{
+    const v=localStorage.getItem('sd-fz');
+    if(FZV.includes(v))u().fz=v;
+  }catch(e){}
   fzApply(u().fz||'1');$('tourAgain').addEventListener('click',()=>tourStart());$('segFz').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{u().fz=b.dataset.v;fzApply(b.dataset.v);dirty();}));
   const openSync=()=>{$('openAll').checked=openAll();$('openMsg').textContent=openAll()?'현재: 모든 권한 해제됨':'현재: 사용자 권한 적용';};openSync();
   $('openAll').addEventListener('change',e=>{if(e.target.checked&&(()=>{const A=DB.adm;if(!A||!A.on)return false;const x=loggedIn()?meUser():null;return !x||x.role!=='A';})()){e.target.checked=false;$('openMsg').textContent='관리자만 켤 수 있습니다.';return;}u().openAll=e.target.checked?1:0;dirty();openSync();try{pgGuard();fillRev();}catch(x){}refresh();});

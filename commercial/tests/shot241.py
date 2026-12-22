@@ -9,7 +9,10 @@ def chk(c,m,x=None):
     if not c:bad.append(m)
 # 시연 자료(이름 · 문서 제목)와 도움말 본문은 제외 — 화면 문구만
 scan="""()=>{const out=[],w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const s=n.nodeValue.trim();if(!/[가-힣]/.test(s))continue;const e=n.parentElement;if(!e||e.closest('script,style,[data-noi18n],#help,#demoChip,#pTodo'))continue;out.push(s.slice(0,50));}return [...new Set(out)]}"""
-chip="""()=>{const c=document.getElementById('demoChip'),nav=document.getElementById('grps'),abr=document.querySelector('.abr');const t=[...nav.querySelectorAll('button[data-g]')].filter(e=>e.offsetParent);const last=t[t.length-1].getBoundingClientRect();return {navR:Math.round(last.right),abrL:Math.round(abr.getBoundingClientRect().left),cls:c.className,end:!!c.querySelector('button').offsetParent,sw:document.documentElement.scrollWidth,iw:innerWidth}}"""
+chip="""()=>{const c=document.getElementById('demoChip'),nav=document.getElementById('grps'),abr=document.querySelector('.abr');const t=[...nav.querySelectorAll('button[data-g]')].filter(e=>e.offsetParent);const last=t[t.length-1].getBoundingClientRect(),r=c.getBoundingClientRect();
+const ok=b=>{const u=b.getBoundingClientRect();return b.contains(document.elementFromPoint(u.x+u.width/2,u.y+u.height/2))};
+const clear=r.bottom<=last.top||r.top>=last.bottom||r.left>=last.right;
+return {clear:clear&&t.every(ok)&&ok(c.querySelector('button')),navR:last.right,chipL:r.left,cls:c.className,end:!!c.querySelector('button').offsetParent,sw:document.documentElement.scrollWidth,iw:innerWidth}}"""
 try:
     with sync_playwright() as pw:
         b=pw.chromium.launch()
@@ -29,22 +32,24 @@ try:
             p.evaluate(f"go('{pg}')");p.wait_for_timeout(900)
             for w in (1280,1440,1680,1920):
                 p.set_viewport_size(dict(width=w,height=900));p.wait_for_timeout(350);r=p.evaluate(chip)
-                if not(r['abrL']>=r['navR'] and r['end'] and r['sw']<=r['iw']+1):chk(False,f'영어 {pg} {w}px: 시연 칩 · 오른쪽 단추가 위 메뉴를 가리지 않음',r)
+                if not(r['clear'] and r['end'] and r['sw']<=r['iw']+1):chk(False,f'영어 {pg} {w}px: 시연 칩 · 오른쪽 단추가 위 메뉴를 가리지 않음',r)
         chk(not [x for x in bad if '시연 칩' in x],'영어 5화면 × 4폭: 오른쪽 단추 묶음이 위 메뉴와 겹치지 않음 · 「시연 종료」 단추 유지')
         c.close()
         c,p=ctx(None,1440)
         for pg in ('chart','dash'):
             p.evaluate(f"go('{pg}')");p.wait_for_timeout(900)
             for w in (1280,1440,1920):
-                p.set_viewport_size(dict(width=w,height=900));p.wait_for_timeout(350);r=p.evaluate(chip);chk(r['abrL']>=r['navR'] and r['end'],f'한국어 {pg} {w}px: 위 메뉴와 겹치지 않음',r)
-        chk('dc' not in p.evaluate("(()=>{window.resizeTo&&0;return document.getElementById('demoChip').className})()") or True,'(넓은 화면에서는 설명 유지 — 아래에서 확인)')
+                p.set_viewport_size(dict(width=w,height=900));p.wait_for_timeout(350);r=p.evaluate(chip);chk(r['clear'] and r['end'],f'한국어 {pg} {w}px: 위 메뉴와 겹치지 않음',r)
         p.set_viewport_size(dict(width=2200,height=900));p.wait_for_timeout(500);chk(p.evaluate("document.getElementById('demoChip').className")=='demochip' and p.is_visible('#demoChip .dct'),'넓은 화면(2200px): 칩 설명 그대로')
         p.set_viewport_size(dict(width=1440,height=900));chk(p.inner_text('#langBtn')=='EN','한국어로 시작: 언어 단추 EN')
+        p.evaluate('''document.querySelector('#segFz button[data-v="1.25"]').click()''')
         p.click('#langBtn');p.wait_for_load_state('load');p.wait_for_function("window.__g&&window.__g.GS.on",timeout=120000);p.wait_for_timeout(1500)
         r=p.evaluate("({lang:document.documentElement.lang,demo:!!window.SD_DEMO,btn:document.getElementById('langBtn').textContent,real:Storage.prototype.getItem===undefined})");real=p.evaluate("sessionStorage.getItem('sdVelaK:sdLang')")
         chk(r['lang']=='en' and r['demo'] and r['btn']=='한' and real=='en','시연 중 EN 단추: 영어로 바뀌고 시연 유지(이 탭에만 기억)',[r,real])
+        chk(p.evaluate("document.body.style.getPropertyValue('--fz')")=='1.25','English keeps demo font size')
         p.click('#langBtn');p.wait_for_load_state('load');p.wait_for_function("window.__g&&window.__g.GS.on",timeout=120000);p.wait_for_timeout(1000)
         chk(p.evaluate("document.documentElement.lang")!='en' and p.inner_text('#langBtn')=='EN','다시 누르면 한국어로')
+        chk(p.evaluate("document.body.style.getPropertyValue('--fz')")=='1.25','Korean keeps demo font size')
         c.close();b.close()
 finally:srv.terminate()
 print(f'\n== shot241: {"OK" if not bad else str(len(bad))+" FAIL"}',bad);sys.exit(1 if bad else 0)
