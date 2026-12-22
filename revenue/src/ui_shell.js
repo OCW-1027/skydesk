@@ -296,6 +296,8 @@ const fitBar=el=>{if(!el)return;el.classList.remove('ov',...NAVT);if(window.inne
   /* 현재 메뉴가 잘리면 필요한 만큼만 옮김 — 화면 이동 · 번역 · 창 크기 변경 때마다(오른쪽 끝 흐림 40px 고려) */
   const on=el.querySelector('a.on');if(on){const L=on.getBoundingClientRect().left-el.getBoundingClientRect().left+el.scrollLeft,R=L+on.offsetWidth,v0=el.scrollLeft,v1=v0+el.clientWidth-44;if(L<v0)el.scrollLeft=Math.max(0,L-8);else if(R>v1)el.scrollLeft=R-el.clientWidth+52;}
   el.classList.toggle('ov',el.scrollLeft+el.clientWidth<el.scrollWidth-2);};
-U.fitNav=()=>{fitBar(document.querySelector('#mnav .mods'));fitBar(document.querySelector('#mnav .subs'));};
+/* v0.20.21: 좁은 PC 창 · 태블릿(861px ~)에서 표가 테두리보다 넓으면 먼저 글자 · 간격을 줄이고(tig), 그래도 넘치면 그 표만 카드형(crd)으로 — 오른쪽 끝의 금액 · 처리 단추가 잘려 누를 수 없던 문제 */
+const fitTbl=()=>{const w=window.innerWidth;document.querySelectorAll('.tw>table.rsp').forEach(t=>{t.classList.remove('crd','tig');const ov=()=>t.scrollWidth>t.parentNode.clientWidth+1;if(w>860&&t.parentNode.clientWidth&&ov()){t.classList.add('tig');if(ov())t.classList.replace('tig','crd');}});};
+U.fitNav=()=>{fitBar(document.querySelector('#mnav .mods'));fitBar(document.querySelector('#mnav .subs'));fitTbl();};
 let fitT=0;window.addEventListener('resize',()=>{clearTimeout(fitT);fitT=setTimeout(U.fitNav,80);});
 })();

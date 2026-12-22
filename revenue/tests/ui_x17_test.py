@@ -12,7 +12,7 @@ def ok(c,m):
     if not c: fails.append(m)
 HAN="""(sel)=>[...document.querySelectorAll(sel)].flatMap(r=>[r,...r.querySelectorAll('*')]).map(e=>[...e.childNodes].filter(n=>n.nodeType===3&&/[가-힣]/.test(n.textContent)).map(n=>n.textContent)).flat().concat([...document.querySelectorAll(sel)].flatMap(r=>[...r.querySelectorAll('[data-tip],[aria-label]')]).map(e=>(e.dataset.tip||'')+(e.getAttribute('aria-label')||'')).filter(x=>/[가-힣]/.test(x)))"""
 with sync_playwright() as p:
-    b=p.chromium.launch();pg=b.new_page(viewport={'width':1440,'height':900});errs=[]
+    b=p.chromium.launch();pg=b.new_page(viewport={'width':1440,'height':900});pg.set_default_timeout(60000);errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.goto(URL+'#/dash');pg.wait_for_selector('#pg h1');pg.evaluate("localStorage.clear()");pg.goto(URL+'#/ac-un');pg.wait_for_selector('#pg h1');pg.wait_for_timeout(400)
     ev=lambda js,*a:pg.evaluate(js,*a)

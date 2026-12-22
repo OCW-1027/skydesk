@@ -136,4 +136,5 @@ async def main():
             await cx.close()
         await b.close()
     print('errors',E);print('bad',json.dumps(bad,ensure_ascii=False,indent=1));print('PASS' if not bad and not E else 'FAIL')
+    if bad or E:sys.exit(1)
 asyncio.run(main())

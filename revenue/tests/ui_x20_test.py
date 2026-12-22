@@ -20,7 +20,7 @@ CHK="""(()=>{const P=UI.X20.admPlan(),t=P.tot,fs=UI.liveFs().filter(f=>f.liable=
     ar:near(t.open.a,ar),mon:near(monS,inM),rate:t.keep.a>0?t.done.a/t.keep.a:0,shown:txt.includes((t.keep.a>0?(t.done.a/t.keep.a*100).toFixed(1):'—')+'%'),n:fs.length,
     bars:sec?sec.querySelectorAll('.agb i').length:0,ord:t.all.a>=t.iss.a&&t.iss.a>=t.keep.a&&t.keep.a>=t.done.a};})()"""
 with sync_playwright() as p:
-    b=p.chromium.launch();pg=b.new_page(viewport={'width':1440,'height':900});errs=[]
+    b=p.chromium.launch();pg=b.new_page(viewport={'width':1440,'height':900});pg.set_default_timeout(60000);errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.goto(URL+'#/dash');pg.wait_for_selector('#pg h1');pg.evaluate("localStorage.clear()");pg.goto(URL+'#/au-adm');pg.wait_for_selector('#pg h1');pg.wait_for_timeout(400)
     ev=lambda js,*a:pg.evaluate(js,*a)

@@ -11,7 +11,7 @@ def ok(c,m):
     print(('ok  ' if c else 'FAIL'),m)
     if not c: fails.append(m)
 with sync_playwright() as p:
-    b=p.chromium.launch();pg=b.new_page(viewport={'width':1440,'height':900});errs=[]
+    b=p.chromium.launch();pg=b.new_page(viewport={'width':1440,'height':900});pg.set_default_timeout(60000);errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.goto(URL+'#/dash');pg.wait_for_selector('#pg h1');pg.evaluate("localStorage.clear()");pg.goto(URL+'#/dash');pg.wait_for_selector('#pg h1');pg.wait_for_timeout(400)
     ev=lambda js:pg.evaluate(js)

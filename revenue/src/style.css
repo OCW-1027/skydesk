@@ -316,8 +316,10 @@ table.stm th,table.stm td{padding-left:4px;padding-right:4px}table.stm th:first-
   /* 표 → 카드 */
   table.rsp thead{display:none}table.rsp,table.rsp tbody,table.rsp tfoot{display:block}
   table.rsp tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px;padding:10px 12px;border-bottom:1px solid var(--line)}table.rsp tr:last-child{border-bottom:0}
-  table.rsp td{display:block;border:0;padding:1px 0;text-align:left!important;white-space:normal;min-width:0;background:none!important}
-  table.rsp td::before{content:attr(data-l);display:block;font-size:11.5px;color:var(--ink3);font-weight:650;line-height:1.3}
+  table.rsp td{display:block;border:0;padding:1px 0;text-align:left;white-space:normal;min-width:0;background:none!important}
+  /* v0.20.21(R59-02): 카드로 바뀐 표도 같은 규칙 — 항목 이름(라벨) 가운데 · 금액/숫자 오른쪽 · 설명 문장 왼쪽 */
+  table.rsp td.num{text-align:right}table.rsp td.c{text-align:center}
+  table.rsp td::before{content:attr(data-l);display:block;font-size:11.5px;color:var(--ink3);font-weight:650;line-height:1.3;text-align:center}
   table.rsp td.full{grid-column:1/-1}table.rsp td.hd{grid-column:1/-1;font-weight:740;font-size:15px}table.rsp td.hd::before{display:none}
   table.rsp td:empty{display:none}
   table.fit{font-size:12px;table-layout:fixed}table.fit th,table.fit td{padding:6px 3px;word-break:break-all}table.fit .old{display:none}
@@ -518,3 +520,33 @@ table td.hd,table td.lab{text-align:center}
   table.fit .pill,table.stm .pill,table.plain .pill,table.fit .stl{white-space:normal;line-height:1.25;display:inline-block;max-width:100%;overflow-wrap:anywhere}
   .band .seg b,.band .seg i{display:none}
 }
+/* v0.20.21(R59-01 · 13): 저장된 자료를 확인하는 동안 화면 맨 위에 계속 보이는 띠 */
+.bootbar{padding:9px 18px;background:#fff7e0;color:#5c4300;font-size:13px;line-height:1.5;border-bottom:1px solid #efd993}
+.bootbar b{margin-right:6px;white-space:nowrap}
+/* v0.20.21(R59-10 · 11): 영어 휴대폰 — 낱말 중간에서 갈라지지 않게(긴 낱말은 하이픈), 상태 표시는 낱말 단위 줄바꿈, 사용자 선택은 한 열 */
+@media (max-width:860px){
+  html.en table.fit th,html.en table.fit td{word-break:normal;overflow-wrap:break-word;hyphens:auto}
+  html.en table.fit .pill,html.en table.fit .stl,html.en table.stm .pill,html.en table.plain .pill{overflow-wrap:normal;word-break:normal;hyphens:manual;font-size:10.5px;padding:2px 4px;letter-spacing:-.01em}
+  html.en table.plain{font-size:12px}html.en table.plain th,html.en table.plain td{padding:7px 4px}html.en table.plain .pill{white-space:nowrap}
+}
+@media (max-width:520px){html.en .ug{grid-template-columns:minmax(0,1fr)}}
+/* v0.20.21: 열이 10개 이상인 표(수익 인식 등) — PC에서 마지막 금액이 테두리에 잘리지 않게 */
+@media (min-width:861px){table.wide{font-size:12.5px;letter-spacing:-.01em}table.wide th{font-size:12.5px}table.wide th,table.wide td{padding:9px 6px}table.wide td.hd{white-space:nowrap}}
+@media (max-width:860px){.pipe b{white-space:nowrap;font-size:16px;letter-spacing:-.03em}html.en table.plain{font-size:11.5px}html.en table.plain th{font-size:11.5px}html.en table.plain th,html.en table.plain td{padding:7px 3px}}
+/* v0.20.21: 좁은 PC 창에서 넘치는 표의 카드형(위 휴대폰 카드와 같은 규칙) */
+@media (min-width:861px){
+table.rsp.crd thead{display:none}table.rsp.crd,table.rsp.crd tbody,table.rsp.crd tfoot{display:block}
+table.rsp.crd tr{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:2px 12px;padding:10px 12px;border-bottom:1px solid var(--line)}table.rsp.crd tr:last-child{border-bottom:0}
+table.rsp.crd td{display:block;border:0;padding:1px 0;text-align:left;white-space:normal;min-width:0;background:none!important}
+table.rsp.crd td.num{text-align:right}table.rsp.crd td.c{text-align:center}
+table.rsp.crd td::before{content:attr(data-l);display:block;font-size:11.5px;color:var(--ink3);font-weight:650;line-height:1.3;text-align:center}
+table.rsp.crd td.full{grid-column:1/-1}table.rsp.crd td.hd{grid-column:1/-1;font-weight:740;font-size:15px;text-align:center}table.rsp.crd td.lab{text-align:center}table.rsp.crd td.hd::before{display:none}
+table.rsp.crd td:empty{display:none}
+}
+@media (min-width:861px) and (max-width:1000px){table.feeP{font-size:11.5px;letter-spacing:-.02em}table.feeP th{font-size:11.5px}table.feeP th,table.feeP td{padding:8px 3px}}
+@media (min-width:861px){table.rsp.tig{font-size:11.5px;letter-spacing:-.02em}table.rsp.tig th{font-size:11.5px}table.rsp.tig th,table.rsp.tig td{padding:8px 4px}table.rsp.tig td.hd{white-space:normal}table.rsp.tig .btn.sm{padding:4px 7px;font-size:12px}}
+/* v0.20.21: 영어 — 14일 현황 표의 상태 표시(PC · 태블릿)와 요약 칸 */
+@media (min-width:861px){html.en table.fit .pill{white-space:normal;font-size:10.5px;line-height:1.2;padding:2px 4px;letter-spacing:-.01em}html.en table.fit th,html.en table.fit td{padding-left:3px;padding-right:3px}}
+@media (min-width:861px) and (max-width:1180px){html.en table.fit .pill{font-size:9.5px;padding:2px;letter-spacing:-.03em}html.en table.fit .pill,html.en table.fit .stl,html.en table.fit td{word-break:normal;overflow-wrap:normal;hyphens:manual}html.en table.fit th,html.en table.fit td{padding-left:2px;padding-right:2px;font-size:12px}}
+@media (max-width:1000px){html.en .pipe b{white-space:nowrap;font-size:14px;letter-spacing:-.03em}}
+@media (max-width:860px){table.rsp .pill{white-space:normal;line-height:1.35}}

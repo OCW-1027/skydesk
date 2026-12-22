@@ -276,30 +276,35 @@ async def main():
                     fin=await pg.evaluate("UI.A.dsrEdit.att.filter(a=>a.k==='bank').map(a=>a.nm)")
                     if mid!=['second.pdf'] or fin!=['second.pdf']:bad.append(name+' R20-01 나중 선택 덮어씀 '+json.dumps([mid,fin]))
                     # R20-02: 저장이 늦는 동안 다른 탭에서 사용자를 바꾸면(동기화) 붙이지 않음
-                    await pg.evaluate("UI.att.put=async(id,d)=>{await new Promise(r=>setTimeout(r,1500));return window.__p0(id,d);};window.__e0=UI.A.dsrEdit")
-                    await pg.set_input_files('#dsrF input[data-att=etc]',PDF);await pg.wait_for_timeout(200)
-                    await p3.evaluate(f"UI.sync();UI.ACT.setMe({{id:'w{K3.split('|')[0] if K3 else 'u2'}'}})");await pg.wait_for_timeout(400)
-                    me2=await pg.evaluate("UI.A.S.me");await pg.wait_for_timeout(1700)
-                    r=await pg.evaluate("({a:window.__e0.att.filter(a=>a.nm==='a.pdf'&&a.k==='etc').length,t:document.querySelector('#toast').textContent})")
-                    if me2==TW or r['a'] or '바뀌어' not in r['t']:bad.append(name+' R20-02 다른 탭 사용자 전환 뒤 첨부 '+json.dumps([me2,r],ensure_ascii=False))
+                    # v0.20.21(R59-08): 고정 지연(1.5 · 2.5초) 대신 첨부 저장을 붙잡아 두었다가 다른 탭의 사용자 전환이 화면에 반영된 것을 확인한 뒤 풂(R22-01과 같은 방식) · 안내는 그 구간에 뜬 것 모두에서 찾음
+                    GATE="window.__gate=null;window.__gated=0;UI.att.put=async(id,d)=>{window.__gated++;await new Promise(r=>{window.__gate=r;setTimeout(r,30000);});return window.__p0(id,d);};window.__e0=UI.A.dsrEdit;window.__tl=[];if(!window.__tlo){window.__tlo=new MutationObserver(()=>{const e=document.querySelector('#toast');if(!e.hidden&&e.textContent)window.__tl.push(e.textContent);});window.__tlo.observe(document.querySelector('#toast'),{childList:true,attributes:true,attributeFilter:['hidden']});}void 0"
+                    async def until(js,t=15000):
+                        try:await pg.wait_for_function(js,timeout=t);return True
+                        except Exception:return False
+                    async def sw(u):   # 다른 탭(p3)에서 사용자를 바꿔 확정하고, 이 탭 화면이 그 사용자가 될 때까지
+                        await p3.evaluate(f"UI.sync();UI.ACT.setMe({{id:'{u}'}})");await p3.evaluate("UI.saveWait()");await until(f"UI.A.S.me==='{u}'");return await pg.evaluate("UI.A.S.me")
+                    async def rel():   # 첨부 저장을 풀고 거절 안내까지
+                        g=await pg.evaluate("window.__gated");await pg.evaluate("window.__gate&&window.__gate()");await until("window.__tl.join(' ').includes('바뀌어')");await pg.wait_for_timeout(200);return g
+                    await pg.evaluate("UI.saveWait()");await pg.evaluate(GATE)
+                    await pg.set_input_files('#dsrF input[data-att=etc]',PDF);await until("window.__gated===1")
+                    me2=await sw('w'+K3.split('|')[0] if K3 else 'u2');gt=await rel()
+                    r=await pg.evaluate("({a:window.__e0.att.filter(a=>a.nm==='a.pdf'&&a.k==='etc').length,t:window.__tl.join(' | ')})")
+                    if gt!=1 or me2==TW or r['a'] or '바뀌어' not in r['t']:bad.append(name+' R20-02 다른 탭 사용자 전환 뒤 첨부 '+json.dumps([me2,r],ensure_ascii=False))
                     # v0.11.7(GPT 21차) R21-01: 다른 탭에서 원래 사용자 → 다른 사용자 → 원래 사용자로 돌아와도 대기 중 첨부는 붙지 않음(판매 보고 · 기안)
                     OTH='w'+K3.split('|')[0] if K3 else 'u2'
                     await pg.evaluate(f"UI.ACT.setMe({{id:'{TW}'}});location.hash='{DK}'");await pg.wait_for_timeout(500);await p3.evaluate("UI.sync()")
-                    await pg.evaluate("UI.att.put=async(id,d)=>{await new Promise(r=>setTimeout(r,2500));return window.__p0(id,d);};window.__e0=UI.A.dsrEdit")
-                    await pg.set_input_files('#dsrF input[data-att=etc]',dict(PDF,name='aba.pdf'));await pg.wait_for_timeout(200)
-                    await p3.evaluate(f"UI.sync();UI.ACT.setMe({{id:'{OTH}'}})");await pg.wait_for_timeout(400);m1=await pg.evaluate("UI.A.S.me")
-                    await p3.evaluate(f"UI.sync();UI.ACT.setMe({{id:'{TW}'}})");await pg.wait_for_timeout(400);m2=await pg.evaluate("UI.A.S.me")
-                    await pg.wait_for_timeout(2200)
-                    r=await pg.evaluate("({a:(UI.A.dsrEdit||window.__e0).att.filter(a=>a.nm==='aba.pdf').length+window.__e0.att.filter(a=>a.nm==='aba.pdf').length,t:document.querySelector('#toast').textContent})")
-                    if m1!=OTH or m2!=TW or r['a'] or '바뀌어' not in r['t']:bad.append(name+' R21-01 원래 사용자 복귀 뒤 첨부(판매 보고) '+json.dumps([m1,m2,r],ensure_ascii=False))
+                    await pg.evaluate("UI.saveWait()");await pg.evaluate(GATE)
+                    await pg.set_input_files('#dsrF input[data-att=etc]',dict(PDF,name='aba.pdf'));await until("window.__gated===1")
+                    m1=await sw(OTH);m2=await sw(TW);gt=await rel()
+                    r=await pg.evaluate("({a:(UI.A.dsrEdit||window.__e0).att.filter(a=>a.nm==='aba.pdf').length+window.__e0.att.filter(a=>a.nm==='aba.pdf').length,t:window.__tl.join(' | ')})")
+                    if gt!=1 or m1!=OTH or m2!=TW or r['a'] or '바뀌어' not in r['t']:bad.append(name+' R21-01 원래 사용자 복귀 뒤 첨부(판매 보고) '+json.dumps([m1,m2,r],ensure_ascii=False))
                     await pg.evaluate("UI.ACT.setMe({id:'u1'});UI.ACT.anNew()");await pg.wait_for_timeout(400);await p3.evaluate("UI.sync()")
                     if await pg.evaluate("!!document.querySelector('#sheet input[data-attin=an]')"):
-                        await pg.set_input_files('#sheet input[data-attin=an]',dict(PDF,name='aba2.pdf'));await pg.wait_for_timeout(200)
-                        await p3.evaluate("UI.sync();UI.ACT.setMe({id:'u2'})");await pg.wait_for_timeout(400)
-                        await p3.evaluate("UI.sync();UI.ACT.setMe({id:'u1'})");await pg.wait_for_timeout(400)
-                        await pg.wait_for_timeout(2200)
-                        r=await pg.evaluate("({n:(UI.A.attTmp.an||[]).filter(a=>a.nm==='aba2.pdf').length,me:UI.A.S.me,t:document.querySelector('#toast').textContent})")
-                        if r['n'] or r['me']!='u1' or '양식이 바뀌어' not in r['t']:bad.append(name+' R21-01 원래 사용자 복귀 뒤 첨부(기안) '+json.dumps(r,ensure_ascii=False))
+                        await pg.evaluate("UI.saveWait()");await pg.evaluate(GATE)
+                        await pg.set_input_files('#sheet input[data-attin=an]',dict(PDF,name='aba2.pdf'));await until("window.__gated===1")
+                        await sw('u2');await sw('u1');gt=await rel()
+                        r=await pg.evaluate("({n:(UI.A.attTmp.an||[]).filter(a=>a.nm==='aba2.pdf').length,me:UI.A.S.me,t:window.__tl.join(' | ')})")
+                        if gt!=1 or r['n'] or r['me']!='u1' or '양식이 바뀌어' not in r['t']:bad.append(name+' R21-01 원래 사용자 복귀 뒤 첨부(기안) '+json.dumps(r,ensure_ascii=False))
                         await pg.evaluate("UI.sheetX()")
                     else:bad.append(name+' R21-01 기안 양식 없음')
                     # v0.11.8(GPT 22차) R22-01: 저장이 늦는 동안 다른 탭에서 데모 초기화(사용자 같음) → 양식 닫힘 · 첨부 안 붙음 · 저장소에 파일 안 남음
@@ -1121,4 +1126,5 @@ async def main():
             await cx.close()
         print('errors',E[:5]);print('bad',json.dumps(bad,ensure_ascii=False,indent=1));print('PASS' if not E and not bad else 'FAIL')
         await b.close()
+        if E or bad:sys.exit(1)   # v0.20.21(R59-08): 실패하면 실패 종료 코드
 asyncio.run(main())
