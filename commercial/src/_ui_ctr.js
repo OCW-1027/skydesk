@@ -157,7 +157,7 @@ function ctXEdit(i){ctEdKeep();const E=CT.ed,s=i>=0?E.steps[i]:{nm:'',org:'',ema
     async el=>{const nm=el.querySelector('#ctXn').value.trim().replace(/\s+/g,' '),org=el.querySelector('#ctXo').value.trim(),email=el.querySelector('#ctXe').value.trim();if(nm.length<2)return tx('ct.x.nmNeed');
       if(i>=0)Object.assign(E.steps[i],{nm,org,email});else{if(E.steps.length>=12)return '처리 순서는 12단계까지 정할 수 있습니다.';E.steps.push({kind:'ext',uid:'',nm,org,email});}setTimeout(ctEdDraw,0);return '';});}
 async function ctUpload(files){ctEdKeep();const E=CT.ed,m=$('ctEm');const N=Math.min(20,(await gwFcfg()).n);for(const f of files){if(E.files.length+E.nf.length>=N){m.textContent=`첨부 파일은 최대 ${N}개까지 등록할 수 있습니다.`;break;}
-  m.textContent=`「${f.name}」 업로드 중…`;const b64=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.readAsDataURL(f);});const r=await gwUpB64(f,b64);
+  m.textContent=i18nMsgL(`「${f.name}」 업로드 중…`);const b64=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.readAsDataURL(f);});const r=await gwUpB64(f,b64);
   if(!r.ok){m.textContent=r.err||`「${f.name}」을(를) 업로드하지 못했습니다.`;continue;}E.nf.push({id:r.id,nm:r.nm,size:r.size});m.textContent='';}ctEdDraw();}
 async function ctSave(){ctEdKeep();const E=CT.ed,m=$('ctEm'),b=document.querySelector('[data-ct="esave"]');const body={ttl:E.ttl,kind:E.kind,party:E.party,amt:E.amt,ccy:E.ccy,sd:E.sd,ed:E.ed,auto:E.auto?1:0,notice:E.notice,body:E.body||{b:[]},steps:E.steps,cc:E.cc,rev:E.rev};
   if(!E.ttl){m.textContent='계약명을 입력해 주세요.';return;}if(!E.party){m.textContent='계약 상대방을 입력해 주세요.';return;}if(b)b.disabled=true;

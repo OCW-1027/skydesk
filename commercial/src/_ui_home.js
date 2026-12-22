@@ -91,7 +91,7 @@ function hmKpi(st,T,W){const t0=today(),d0=dnum(t0),L=genLegs((d0-1)*1440,(d0+15
   if(lvMode()&&LV.upd){const R=lvRows().filter(r=>r.l.date===t0&&(!st||r.l.from===st||r.l.to===st)),dep=R.filter(r=>r.o&&r.o.atd!=null);
     ot=dep.length?Math.round(dep.filter(r=>r.d<otpMin()).length/dep.length*100)+'%':'–';ots=dep.length?`출발 ${dep.length}편 기준`:'아직 출발한 편 없음';dl=`${R.filter(r=>r.d>=otpMin()).length} · ${R.filter(r=>r.o&&r.o.st==='CNL').length}`;dls='15분 이상 지연 · 결항';}
   const A=aggV(dashAgg(L.filter(l=>l.date>=t0&&dnum(l.date)-d0<14),()=>'a').tot),wr=(W||[]).filter(w=>w.lv),it=hmItems(T,W);
-  const sl=typeof salesLast==='function'?salesLast():{u:0},src={stn:'스케줄 기준',ot:lvMode()&&LV.upd?'실시간 '+tsTxt(LV.upd).slice(6):'실시간 꺼짐',lf:sl.u?'예약 입력 '+tsTxt(sl.u):DB.ui.sample?'예시 값':'입력 없음',wx:WX.d?'기상 '+(WX.d.upd||'').slice(11)+' 수집':''};
+  const sl=typeof salesLast==='function'?salesLast():{u:0},src={stn:'스케줄 기준',ot:lvMode()&&LV.upd?'실시간 '+tsTxt(LV.upd).slice(6):'실시간 꺼짐',lf:sl.u?'예약 입력 '+tsTxt(sl.u):DB.ui.sample?'예시 값':'입력 없음',wx:WX.d?tL('기상 '+(WX.d.upd||'').slice(11)+' 수집','Weather '+(WX.d.upd||'').slice(11)):''};
   const K=[['오늘 운항',LT.length+'편',st?st+' 출발 · 도착':'전체 공항','stn',src.stn,'운항 편'],['출발 정시율',ot,ots,'stn',src.ot,'출발 정시율'],['지연 · 결항',dl,dls,'live',src.ot,''],
     ['14일 예약률',A.lf!=null?Math.round(A.lf)+'%':'–',A.tgd!=null?`목표 ${A.tgd>=0?'+':'−'}${Math.abs(Math.round(A.tgd))}%p`:'목표 미입력','dash',src.lf,'예약률'],
     ['기상 위험',wr.length?wr.slice(0,3).map(w=>w.ap).join(' · '):WX.d?'없음':'–',WX.d?`${wr.filter(w=>w.lv===2).length}곳 위험 · ${wr.filter(w=>w.lv===1).length}곳 주의`:WX.err?'기상 자료 없음':'불러오는 중','wx',src.wx,''],

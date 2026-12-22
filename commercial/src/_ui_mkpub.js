@@ -148,7 +148,7 @@ async function mkpDraw(){const box=document.querySelector('#mkpDlg .gbox');if(!b
     $('mkpPrev').onclick=()=>{const M=MKP.map;Object.assign(M,{y:rd('mkpY'),m:rd('mkpM'),ym:rd('mkpYm'),al:rd('mkpAl'),dep:rd('mkpDep'),arr:rd('mkpArr'),ap:rd('mkpAp'),kind:rd('mkpKind'),io:rd('mkpIo'),f:rd('mkpF'),pax:[...box.querySelectorAll('.mkpPax:checked')].map(x=>+x.value)});
       MKP.kr=$('mkpKr').value;MKP.intlOnly=$('mkpIntl').checked;
       const miss=[(M.ym<0&&(M.y<0||M.m<0))&&'연도 · 월',M.al<0&&'항공사',(M.ap<0&&(M.dep<0||M.arr<0))&&'공항',M.f<0&&'운항',!M.pax.length&&'탑승객'].filter(Boolean);
-      if(miss.length){$('mkpMsg').textContent='먼저 고를 열: '+miss.join(', ');return;}
+      if(miss.length){$('mkpMsg').textContent=i18nMsgL('먼저 고를 열: '+miss.join(', '));return;}
       MKP.prev=mkpParse(MKP.raw,M,{kr:MKP.kr,intlOnly:MKP.intlOnly});mkpDraw();};}
   const go=$('mkpGo');if(go)go.onclick=async()=>{const P=MKP.prev,ov=mkpOverlap(P),k=ov&&$('mkpK')&&$('mkpK').checked?ov.k:1;const s=await mkpStored();
     s.list.push({src:MKP.src||'자료',at:Date.now(),k,months:P.months,orgs:P.orgs,rows:P.rows});try{await Store.set('mktPub',s);}catch(e){$('mkpMsg').textContent='저장하지 못했습니다: '+e;return;}

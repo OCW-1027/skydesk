@@ -46,7 +46,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-pbk]
   if(k==='open'){PBK.fs++;PBK.reading=0;PBK.who=null;PB.sel='';PBK.rows=null;PBK.msg='';PBK.res='';PB.seq=(PB.seq||0)+1;document.querySelectorAll('#pbRows .hmrow.sel').forEach(x=>x.classList.remove('sel'));pbkDraw();if(innerWidth<=900){const c=$('pbCard');if(c)c.scrollIntoView({block:'start'});}return;}
   if(k==='tpl'){pbkTpl();return;}if(k==='x'){PBK.fs++;PBK.reading=0;PBK.rows=null;PBK.msg='';PBK.res='';const c=$('pbCard');if(c)c.innerHTML='<div class="gwempty"><p>왼쪽에서 직원을 선택하면 급여 기준을 보고 수정할 수 있습니다.</p></div>';return;}
   if(k==='go'){const R=(PBK.rows||[]).filter(x=>!x.err);if(!R.length||PBK.busy||PBK.reading)return;if(!await ask(`${R.length}명의 급여 기준을 등록하시겠습니까? 같은 직원 · 같은 달 기준이 있으면 덮어씁니다.`))return;PBK.busy=1;pbkDraw();let ok=0,fail=[];
-    for(let i=0;i<R.length;i+=200){const part=R.slice(i,i+200),m=$('pbkM');if(m)m.textContent=`등록 중… ${i}/${R.length}`;
+    for(let i=0;i<R.length;i+=200){const part=R.slice(i,i+200),m=$('pbkM');if(m)m.textContent=i18nMsgL(`등록 중… ${i}/${R.length}`);
       let P=part,r=await gApi('POST','pay/emp',{keep:1,rows:P.map(x=>Object.assign({uid:x.uid},x.row))});   /* 서버는 한 묶음을 다 넣거나 하나도 안 넣음 → 틀린 줄을 빼고 한 번 더 */
       if(!r.ok&&r.bad&&r.bad.length){const B=new Map(r.bad.map(([j,why])=>[j,why]));P.forEach((x,j)=>{if(B.has(j)){x.err=B.get(j);fail.push([x.line,x.err]);}});P=P.filter(x=>!x.err);r=P.length?await gApi('POST','pay/emp',{keep:1,rows:P.map(x=>Object.assign({uid:x.uid},x.row))}):{ok:true,n:0};}
       if(r.ok)ok+=P.length;else P.forEach(x=>{x.err=r.err||'저장하지 못했습니다';fail.push([x.line,x.err]);});}

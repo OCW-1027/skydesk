@@ -41,7 +41,7 @@ function vidPlay(k,inline){const M=vidMap(),v=k!=null?vidParse(M[k]):null,box=$(
 function vidMarks(){const M=vidMap();document.querySelectorAll('#helpBody .hvid').forEach(e=>e.remove());
   VCH.forEach(([k,t,hs])=>{(Array.isArray(hs)?hs:[hs]).forEach(h=>{if(!h)return;const sec=$(h);if(!sec)return;const h2=sec.querySelector('h2');if(!h2)return;const ok=!!vidParse(M[k]);
     h2.insertAdjacentHTML('beforeend',` <button class="btn sm hvid${ok?'':' off'}" data-vk="${k}" title="${ok?'도움말 영상 '+vidNo(k)+'편 보기':'영상 링크가 아직 없습니다'}">▶ 영상 ${vidNo(k)}편</button>`);});});
-  const n=VCH.filter(([k])=>vidParse(M[k])).length;$('helpVid').textContent=n?`▶ 도움말 영상 (${n}편)`:'▶ 도움말 영상';}
+  const n=VCH.filter(([k])=>vidParse(M[k])).length;$('helpVid').textContent=i18nMsgL(n?`▶ 도움말 영상 (${n}편)`:'▶ 도움말 영상');}
 function vidInit(){
   $('helpVid').addEventListener('click',()=>vidOpen('1'));
   $('helpBody').addEventListener('click',e=>{const b=e.target.closest('.hvid');if(b){e.preventDefault();vidOpen(b.dataset.vk);}});

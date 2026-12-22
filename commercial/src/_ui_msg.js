@@ -205,7 +205,7 @@ function msgThRender(P,me){const T=$('mgTh'),M=msgD(),p=MSG.th&&(GS.on?GS.msgs[M
 function msgOpen(){if(!$('pgMsg'))return;const M=msgD();if(!gSrv()&&!M.demo&&!Object.keys(M.ps).length&&!Object.keys(M.ppl).length&&!msgReal())msgSeed();msgRender();}
 const msgReal=()=>!!(DB.adm&&DB.adm.on&&Object.values(DB.adm.users||{}).filter(x=>!x.del).length>1);   // 계정이 둘 이상 = 실제로 쓰는 중 → 시연 자료를 저절로 넣지 않음
 /* ── 대화상자 ── */
-function msgDlg(t,html,wire){$('mgDt').textContent=t;$('mgDc').innerHTML=html;$('mgDlg').hidden=false;if(wire)wire($('mgDc'));}
+function msgDlg(t,html,wire){$('mgDt').textContent=i18nMsgL(t);$('mgDc').innerHTML=html;$('mgDlg').hidden=false;if(wire)wire($('mgDc'));}
 function msgDlgX(){$('mgDlg').hidden=true;}
 /* 사람 고르기(3.51.1 다시 디자인 — 사장님 12/14 「이쁘지 않다」): 검색 · 고른 사람 칩 · 부서 묶음(인원 · 모두 선택) · 이름+직책 줄 · 오른쪽 둥근 고름 표시.
    어느 창에 들어가도 모양이 같도록 입력 상자 공통 규칙(.rqfld input 등)의 영향을 받지 않게 .mgpw 안에서 따로 정함. 쓰는 곳: 메시지 채널 · 1:1 · 초대, 권한 개인 추가, 계약 · 설문 · 게시판 대상 */

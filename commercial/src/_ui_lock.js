@@ -13,7 +13,7 @@ function renderRv(){const c=rvCfg(),on=rvOn(),adm=myRole()==='A',has=!!RVK,ok=!!
   $('rvP1L').textContent=!on?'새 암호(8자 이상)':has?'변경할 새 암호(8자 이상)':'암호';
   show('rvGo',ok&&((!on&&adm)||(on&&!has)));$('rvGo').textContent=!on?'잠금 설정':'잠금 해제(이 PC에서 매출 보기)';
   show('rvChg',ok&&on&&has&&adm);show('rvLock',on&&has);show('rvOffBtn',ok&&on&&has&&adm);
-  $('rvInfo').textContent=!on?(adm?'':'잠금을 켜는 것은 관리자만 할 수 있습니다.'):`${c.by?c.by+' · ':''}${new Date(c.u).toLocaleDateString('ko-KR')}에 설정`+(rv.pend?` · 암호를 입력하기 전까지 내가 입력한 매출 ${rv.pend}건은 공유되지 않고 이 PC에만 남습니다`:'');}
+  $('rvInfo').textContent=i18nMsgL(!on?(adm?'':'잠금을 켜는 것은 관리자만 할 수 있습니다.'):`${c.by?c.by+' · ':''}${new Date(c.u).toLocaleDateString('ko-KR')}에 설정`+(rv.pend?` · 암호를 입력하기 전까지 내가 입력한 매출 ${rv.pend}건은 공유되지 않고 이 PC에만 남습니다`:''));}
 async function rvRun(msg,fn){if(rv.busy)return;rv.busy=true;const m=$('rvMsg');m.textContent=msg;try{await fn(m);}catch(e){m.textContent=e&&e.message==='nocrypto'?'이 화면에서는 암호 기능을 사용할 수 없습니다. PC에 저장한 프로그램 파일을 크롬이나 엣지로 열어 주세요.':'처리하지 못했습니다. 다시 시도해 주세요.';}finally{rv.busy=false;$('rvP1').value='';$('rvP2').value='';renderRv();}}
 async function rvDone(){const R=await rvPass();rv.pend=R.pend;rv.sigU=(rvCfg()||{}).u||0;rvForce();fillRev();dirty();refresh();if(!$('entry').hidden)renderEntry();renderChx();return R;}
 function rvInit(){

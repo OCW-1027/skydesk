@@ -149,7 +149,7 @@ function mkCmpOf(y,F){if(F.cmp==='yoy')return y-12;if(F.cmp==='y2')return y-24;i
 
 /* 3.31.2(S14-01): 시장 분석 화면에 다시 들어올 때, 받지 못한 실측 월 · 자동 월이 있고 1분이 지났으면 다시 받아 새로 만듦(받은 달은 유지) */
 function mkRetryDue(){const t=Date.now();return !!MK.d&&!MK.busy&&((!!MK.supSkip&&MK.supSkip.length>0&&t-(MK.supAt||0)>15*60e3)||(!!MK.pubSHold&&MK.pubSHold.some(h=>h.fail)&&t-(MK.pubSAt||0)>60e3)||(!!MK.pubSStale&&t-(MK.pubSAt||0)>60e3)||(!!MK.supLF&&t-MK.supLF>60e3));}
-function mkOpen(){if(mkRetryDue()){MK.d=null;MK.lfR=null;}mkCfgCheck();mkLoad();if(MK.d){mkInitF();mkRender();}if(!MSUP.idx&&!MSUP.busy)msupLoad(false).then(()=>{const s=document.querySelector('.mksupbn span');if(s&&MSUP.idx){const ds=msupDays();if(ds.length)s.textContent+=` · 자료 ${ds[0]} ~ ${ds[ds.length-1]} (${ds.length}일)`;}}).catch(()=>{});}
+function mkOpen(){if(mkRetryDue()){MK.d=null;MK.lfR=null;}mkCfgCheck();mkLoad();if(MK.d){mkInitF();mkRender();}if(!MSUP.idx&&!MSUP.busy)msupLoad(false).then(()=>{const s=document.querySelector('.mksupbn span');if(s&&MSUP.idx){const ds=msupDays();if(ds.length)s.textContent+=i18nMsgL(` · 자료 ${ds[0]} ~ ${ds[ds.length-1]} (${ds.length}일)`);}}).catch(()=>{});}
 function mkRender(){
   const el=$('mkBody');if(!el||$('pMkt').hidden)return;
   if(MK.busy){el.innerHTML='<div class="card"><p class="msg">시장 자료를 여는 중입니다… (약 10만 행)</p></div>';return;}

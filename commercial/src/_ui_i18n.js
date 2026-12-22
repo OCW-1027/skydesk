@@ -238,6 +238,7 @@ function i18nCode(t){const m=/^([A-Z]{3})(\s+)(.+?)((?:\s*\(UTC[^)]*\))?)$/.exec
   return e?m[1]+m[2]+e+m[4]:null;}
 function i18nT(s,author=false){if(!s)return null;const t=s.trim();if(!t||!/[가-힣]/.test(t))return null;
   if(I18N_CUST){const C=I18N_CUST,v=Object.hasOwn(C,t)?C[t]:null;if(v)return s.replace(t,()=>v);if(t.includes(' · ')){const P=t.split(' · '),Q=P.map(x=>Object.hasOwn(C,x.trim())?C[x.trim()]:x);return Q.some((x,i)=>x!==P[i])?s.replace(t,()=>Q.join(' · ')):null;}return null;}   /* 3.141.0 추가 언어: 문구표에 있는 것만(비우면 한국어) */
+  if(t.includes('\n')&&!author){const v=i18nMsg(t);if(v!=null)return s.replace(t,()=>v);}
   if(t.includes('\n')){const L=t.split('\n').map(x=>{const y=x.trim();if(!/[가-힣]/.test(y))return x;for(const [re,to] of I18N_LINE)if(re.test(y)){const z=y.replace(re,to);return /[가-힣]/.test(z)?(i18nT(z)||z):z;}return i18nT(y,author)||x;});const v=L.join('\n');return v===t?null:s.replace(t,()=>v);}
   if(/^(?:결재|기안|품의|공지|게시글|문서|계약|설문|보고서|신청|휴가) — /.test(t)){
     const i=t.indexOf(' — '),h=i18nT(t.slice(0,i),author);
@@ -246,6 +247,7 @@ function i18nT(s,author=false){if(!s)return null;const t=s.trim();if(!t||!/[가-
   let v=i18nT1(t,author);if(v==null)v=i18nCode(t);
   if(v==null&&t.includes(' · ')){const Q=t.replace(/\s*…$/,'').split(' · ').map(x=>/[가-힣]/.test(x)?i18nT1(x.trim(),author):x);
     if(Q.every(x=>x!=null))v=Q.join(' · ')+(t.endsWith('…')?' …':'');}
+  if(!author&&(v==null||/[가-힣]/.test(v))){const q=i18nMsg(t);if(q!=null&&(v==null||!/[가-힣]/.test(q)))v=q;}   /* 3.147.0 알림 · 상태 문구(_ui_i18n_msg.js) */
   if(v==null)v=i18nPart(t,' · ',author)??i18nPart(t,' — ',author,true);   /* 3.140.0 조각 중 이름 · 부서 · (가상) 자료만 남으면 나머지는 번역 */
   return v==null?null:s.replace(t,()=>v);}
 const i18nData=x=>/^\(가상\)/.test(x)||/^[가-힣]{2,4}$/.test(x)||/^[가-힣A-Za-z0-9]+(팀|실|본부|지점|파트|센터|그룹)$/.test(x)||(typeof GS!=='undefined'&&((GS.users||[]).some(u=>u.nm===x)||(GS.depts||[]).some(d=>d.nm===x)));
@@ -333,4 +335,4 @@ async function i18nMenu(b){if(window.SD_DEMO)I18N_LANGS=[];if(I18N_LANGS==null){
   m.querySelectorAll('button').forEach(e=>Object.assign(e.style,{whiteSpace:'normal',overflowWrap:'anywhere',flexShrink:'0'}));
   m.addEventListener('click',e=>{const x=e.target.closest('[data-lpick]');if(x)i18nPick(x.dataset.lpick);});
   setTimeout(()=>document.addEventListener('click',function off(e){if(!e.target.closest('#langMenu,#langBtn')){const z=document.getElementById('langMenu');if(z)z.remove();document.removeEventListener('click',off);}}),0);}
-try{window.__i18n={I18N_EN,i18nT};}catch(e){}
+try{window.__i18n={I18N_EN,i18nT,i18nMsgL:x=>i18nMsgL(x)};}catch(e){}

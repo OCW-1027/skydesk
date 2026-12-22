@@ -55,7 +55,7 @@ function helpFigs(){if(typeof HELPFIG==='undefined')return;$('helpBody').querySe
 function helpImgs(){if(typeof HELPFIG==='undefined')return;document.querySelectorAll('#helpBody img[data-src]').forEach(im=>{const F=HELPFIG[im.dataset.src];if(F){im.src=F.img;im.removeAttribute('data-src');}});}
 function helpSearch(q){q=q.trim().toLowerCase();const secs=[...$('helpBody').querySelectorAll('section')];let n=0;
   secs.forEach(s=>{const hit=!q||s.textContent.toLowerCase().includes(q);s.hidden=!hit;if(hit&&q)n++;const b=$('helpToc').querySelector(`[data-go="${s.id}"]`);if(b)b.classList.toggle('dim',!hit);});
-  $('helpQn').textContent=q?`${n}개 장`:'';if(q&&n){const f=secs.find(s=>!s.hidden);if(f)f.scrollIntoView({block:'start'});}}
+  $('helpQn').textContent=i18nMsgL(q?`${n}개 장`:'');if(q&&n){const f=secs.find(s=>!s.hidden);if(f)f.scrollIntoView({block:'start'});}}
 function helpZoom(src,alt){let z=$('hzbox');if(!z){z=document.createElement('div');z.id='hzbox';z.className='hzbox';z.innerHTML='<img alt=""><button class="btn pri">닫기</button>';document.body.appendChild(z);z.addEventListener('click',()=>z.hidden=true);}
   z.querySelector('img').src=src;z.querySelector('img').alt=alt;z.hidden=false;}
 function helpOpen(id){helpBuild();$('help').hidden=false;try{const hb=$('helpBody'),ht=$('helpTop');if(hb&&ht)ht.hidden=hb.scrollTop<600;}catch(e){}histPush('help');helpFigs();helpImgs();needJs('data_help',()=>typeof HELPFIG!=='undefined').then(()=>{helpFigs();helpImgs();}).catch(()=>{});if(id){const s=$(id);if(s){s.hidden=false;setTimeout(()=>s.scrollIntoView({block:'start'}),30);}}}

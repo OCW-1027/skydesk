@@ -32,7 +32,7 @@ function fmKeep(){const E=FM.ed;if(!E||!$('fmN'))return;const S=E.spec;E.nm=$('f
   if(S.jeon&&S.jeon.tiers)document.querySelectorAll('#fmMain .fmt').forEach(tr=>{const x=S.jeon.tiers[+tr.dataset.i];if(!x)return;const m=tr.querySelector('[data-tm]');if(m)x.max=m.value.replace(/[,\s]/g,'');const a=tr.querySelector('[data-ta]').value.split(',').map(v=>v.trim()).filter(Boolean);if(a.length)x.agr=a;else delete x.agr;});
   S.agr_block=($('fmAb')||{}).checked?1:0;S.edit=($('fmEe')||{}).checked?1:0;if($('fmRv')){if($('fmRv').checked)delete S.noRecv;else S.noRecv=1;}if($('fmFi')){if($('fmFi').checked)delete S.files;else S.files=0;}
   {const be=document.querySelector('#fmMain .sedarea[data-k="__b0"]');if(be){const B=sedBlocks(be);if(B.b&&B.b.length)S.body0=B;else delete S.body0;}}}   /* 3.57.0 본문 틀 */
-function fmEdDraw(){const el=$('fmMain'),E=FM.ed,S=E.spec,F=S.fields||[];$('fmTtl').textContent=E.id?`양식 수정 — ${E.nm}`:'새 양식';$('fmBar').innerHTML=`<button class="btn" data-fm="cancel">목록</button>`;
+function fmEdDraw(){const el=$('fmMain'),E=FM.ed,S=E.spec,F=S.fields||[];$('fmTtl').textContent=i18nMsgL(E.id?`양식 수정 — ${E.nm}`:'새 양식');$('fmBar').innerHTML=`<button class="btn" data-fm="cancel">목록</button>`;
   const chip=(grp,v,cur,lb,x)=>`<button type="button" class="wkpick sm" data-fmc="${grp}" data-v="${esc(String(v))}"${x||''} aria-pressed="${String(cur)===String(v)}">${esc(lb)}</button>`;
   const deps=(GS.depts||[]).map(d=>d.nm),NK=fmNumKeys(F),J=S.jeon&&Array.isArray(S.jeon.tiers)?S.jeon:null;
   el.innerHTML=`<div class="ctform fmform">
