@@ -28,10 +28,11 @@ const prep=(s,q)=>{const vals=[],mk=v=>{vals.push(v);return String.fromCharCode(
   const sl=[];t=t.replace(/[-]/g,c=>{sl.push(vals[c.charCodeAt(0)-MK0]);return '@';});return {t,sl};};
 const cache=new Map();
 /* v0.20.23(R61-02): 값이 정확히 1이면 바로 뒤의 복수 명사(앞에 꾸밈말 세 낱말까지)를 단수로 — 1 day · 1 unregistered number. 11 · 21 · 1.5 · 범위(0–1 days)는 그대로 */
-const NPL='days|months|weeks|hours|yrs|times|tickets|sales(?! (?:[a-z-]+ )?(?:reports|rows|records|units|items|files))|flights|rows|items|coupons|results|batches|checks|records|columns|departments|divisions|digits|mismatches|cases|countries|reports|seats|roles|numbers|chargebacks|findings|disputes|corrections|users|conflicts|units|violations|exceptions|steps|vouchers|videos|approvals|differences|under-remittances|parties|entries|sellers|segments|files|periods|accounts|requests|documents';
-const NPR=new RegExp('^((?: (?!(?:of|or|and|in|on|to|if|is|as|the|more|per|for|with|by|from|at)\\b)[A-Za-z][A-Za-z\\/-]*){0,3}? )('+NPL+')(?![\\w-])( (?:are|have|were|need)(?!\\w))?'),VRB={are:'is',have:'has',were:'was',need:'needs'};
+const NPL='ADMs|ACMs|days|months|weeks|hours|yrs|times|tickets|sales(?! (?:[a-z-]+ )?(?:reports|rows|records|units|items|files))|flights|rows|items|coupons|results|batches|checks|records|columns|departments|divisions|digits|mismatches|cases|countries|reports|seats|roles|numbers|chargebacks|findings|disputes|corrections|users|conflicts|units|violations|exceptions|steps|vouchers|videos|approvals|differences|under-remittances|parties|entries|sellers|segments|files|periods|accounts|requests|documents';
+const NPR=new RegExp('^((?: (?!(?:of|or|and|in|on|to|if|is|as|the|more|per|for|with|by|from|at)\\b)[A-Za-z][A-Za-z\\/-]*| \\/){0,4}? )('+NPL+')(?![\\w-])( (?:are|have|were|need)(?!\\w))?'),VRB={are:'is',have:'has',were:'was',need:'needs'};
 const sg1=w=>/(?:parties|countries|entries)$/.test(w)?w.slice(0,-3)+'y':/(?:batches|mismatches)$/.test(w)?w.slice(0,-2):w.slice(0,-1);
-const sing=s=>s.replace(/(^|[^\w#.,\-–−~:\/])1(?= [A-Za-z])/g,(m,p,o)=>p+'1\uE0F0').replace(/1\uE0F0([^\uE0F0]*)/g,(m,r)=>{let q=r.replace(NPR,(x,a,w,v)=>a+sg1(w)+(v?' '+VRB[v.trim()]:''));if(q===r)q=r.replace(/^ need(?= review)/,' needs');return '1'+q;});
+/* v0.20.24: 한 문장에 1이 여러 번 나와도 앞에서부터 하나씩(이전: 두 번째 1 뒤에 안쪽 표시 문자가 남았음) */
+const ONE=/(?:^|(?<![~–] )(?<![\w#.,\-–−~:\/]))1(?= [A-Za-z])/,sing=s=>{let o='',r=s,m;while((m=r.match(ONE))){const i=m.index+m[0].length;o+=r.slice(0,i);r=r.slice(i);const q=r.replace(NPR,(x,a,w,v)=>a+sg1(w)+(v?' '+VRB[v.trim()]:''));r=q===r?q.replace(/^ need(?= review)/,' needs'):q;}return o+r;};
 /* 번역문의 # · @는 차례대로, #{n} · @{n}은 원문의 n번째 값(어순이 바뀔 때) */
 /* v0.20.23: 다른 해의 날짜는 연도까지(2027-01-02), 올해 날짜는 월 · 일만(01-02) 보임 — 사전에 한쪽 모양만 있어도 찾도록 날짜를 한 모양(#-#)으로 맞춘 사전 */
 const DNUM=/\d{4}-\d{2}(?=-\d{2}(?!\d))|\d[\d,.]*/g,DK=x=>x.split('#-#-#').join('#-#');let DEN=null;
@@ -43,14 +44,16 @@ const tr=raw=>{if(!raw||!HAN.test(raw))return null;if(cache.has(raw))return cach
   if(r==null&&s.indexOf('「')>=0)r=one(s,1);
   /* v0.20.23: 여러 문장이 이어진 글은 문장마다 옮김(거래 상세의 처리 이력 · 안내 — 문장 조합이 거래마다 다름). 「 」 · ( ) 안에서는 끊지 않음 */
   if(r==null){const cm=s.match(/^([^:「(]{1,20}): ([\s\S]+)$/);if(cm){const x=tr(cm[1])||(HAN.test(cm[1])?null:cm[1]),y=HAN.test(cm[2])?tr(cm[2]):cm[2];if(x!=null&&y!=null)r=x+': '+y;}}   /* 「이름: 값」 */
-  if(r==null&&s.length>2&&s[s.length-1]==='.'&&!/[다오]\.$/.test(s)){const c=tr(s.slice(0,-1));if(c!=null)r=c+'.';}   /* 끝 마침표만 다른 짧은 말 */
   if(r==null&&/\. \S/.test(s)){const ps=[];let d=0,b=0;for(let i=0;i<s.length;i++){const c=s[i];if(c==='「'||c==='(')d++;else if((c==='」'||c===')')&&d)d--;else if(c==='.'&&!d&&/[^\d]/.test(s[i-1]||'')&&(s[i+1]===' ')){ps.push(s.slice(b,i+1));b=i+2;}}if(b<s.length)ps.push(s.slice(b));
     if(ps.length>1){const t=ps.map(p=>HAN.test(p)?tr(p):p);if(t.every(x=>x!=null))r=t.join(' ');}}
+  if(r==null&&s.length>2&&s[s.length-1]==='.'&&!/[다오]\.$/.test(s)){const c=tr(s.slice(0,-1));if(c!=null)r=c+'.';}   /* 끝 마침표만 다른 짧은 말 */
   if(r==null){const pm=s.match(/^(·\s+)?([\s\S]*?)(\s+·)?$/);if((pm[1]||pm[3])&&pm[2]&&pm[2]!==s){const c=tr(pm[2]);if(c!=null)r=(pm[1]||'')+c.trim()+(pm[3]||'');}}   /* 앞뒤에 걸린 「·」는 떼고 옮김(v0.10.4) */
   if(r==null){miss.add(prep(s).t.replace(NUM,'#'));if(cache.size<20000)cache.set(raw,null);return null;}const out=m[1]+sing(r)+m[3];if(cache.size<20000)cache.set(raw,out);return out;};
 U.tr=s=>tr(s)||s;
 /* v0.20.22(R60-03): 같은 한국어라도 단추(하는 일)와 상태(된 일)는 영어가 다름 — 사전의 「btn:문구」는 처리 단추, 「st:문구」는 상태 표시 · 상태 고르기 단추에서 먼저 찾음 */
 const trn=n=>{const s=n.nodeValue;if(!s||!HAN.test(s))return null;const p=n.parentElement,b=p&&p.closest('button,a.btn'),c=b?(b.dataset.act==='set'?'st:':'btn:'):p&&p.closest('.pill,.stl')?'st:':'',k=s.trim();
+  /* v0.20.24(R62-04): 「303편」은 편수(303 flights)와 편명(Flight 303)이 같은 말 — 편명을 적는 자리(data-flt)에서는 편명으로 */
+  if(p&&p.closest('[data-flt]')){const f=k.match(/^(\d+(?: · \d+)*)편$/);if(f)return s.replace(k,()=>(f[1].indexOf('·')>=0?'Flights ':'Flight ')+f[1]);}
   if(c&&Object.prototype.hasOwnProperty.call(EN,c+k))return s.replace(k,()=>EN[c+k]);return tr(s);};
 const ATTR=['placeholder','aria-label','title','data-tip','alt','data-l'];        // data-l: 휴대폰 폭에서 칸마다 보이는 표 머리말(v0.14.1)
 const node=n=>{if(n.nodeType===3){const p=n.parentNode;if(!p||SKIP[p.nodeName]||p.closest&&p.closest('[data-noi18n]'))return;const r=trn(n);if(r!=null&&r!==n.nodeValue)n.nodeValue=r;return;}

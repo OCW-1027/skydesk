@@ -46,7 +46,7 @@ const REP={
   route:m=>{const r=RV.routeRep(A.D,A.L,m),rows=[],T0={fl:0,s:0,p:0,tr:0,op:0,f:0,q:0,rev:0,ask:0};
     const line=(nm,x,cls)=>({cls,c:[{raw:`<td class="hd" data-l="노선">${nm}</td>`},N(x.fl),N(x.s),N(x.p),lf(x.p,x.s),N(x.tr),N(x.op),W(x.f),W(x.q),`<b>${W(x.rev)}</b>`,x.p?W(x.rev/x.p):'—',rask(x.rev,x.ask)]});
     for(const c of CONTS){const S0={fl:0,s:0,p:0,tr:0,op:0,f:0,q:0,rev:0,ask:0};
-      for(const x of r.filter(y=>y.r.cont===c)){const o={fl:x.fl,s:x.seats,p:x.pax,tr:x.tr,op:x.op,f:x.f,q:x.q,rev:x.rev,ask:x.seats*x.km};rows.push(line(`<b>${rtN(x.rt)}</b> <span class="sm mut">${x.r.f[0]} · ${x.r.f[1]}편</span>`,o));for(const k in S0){S0[k]+=o[k];T0[k]+=o[k];}}
+      for(const x of r.filter(y=>y.r.cont===c)){const o={fl:x.fl,s:x.seats,p:x.pax,tr:x.tr,op:x.op,f:x.f,q:x.q,rev:x.rev,ask:x.seats*x.km};rows.push(line(`<b>${rtN(x.rt)}</b> <span class="sm mut" data-flt>${x.r.f[0]} · ${x.r.f[1]}편</span>`,o));for(const k in S0){S0[k]+=o[k];T0[k]+=o[k];}}
       rows.push(line(`<b>${CONT[c]} 소계</b>`,S0,'sub'));}
     return {cols:[{h:'노선'},{h:'운항',a:'r'},{h:'공급석',a:'r'},{h:'탑승객',a:'r'},{h:'탑승률',a:'r'},{h:'이원',a:'r'},{h:'타사 발권',a:'r'},{h:'여객 수입',a:'r'},{h:'유류할증료',a:'r'},{h:'합계',a:'r'},{h:'1인당',a:'r'},{h:'좌석 · km당',a:'r'}],rows,
       foot:['<b>합계</b>',N(T0.fl),N(T0.s),N(T0.p),lf(T0.p,T0.s),N(T0.tr),N(T0.op),W(T0.f),W(T0.q),W(T0.rev),T0.p?W(T0.rev/T0.p):'—',rask(T0.rev,T0.ask)],

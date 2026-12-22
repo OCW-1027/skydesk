@@ -141,7 +141,7 @@ PAGES.doc=arg=>{const {D,S}=A,i=+arg;if(!(i>=0&&i<D.n))return `<section><h1>거�
     ${v.hd?'<p class="note">이 거래는 자료 수신 화면에서 보류 중이므로 선수금 · 매출채권에 반영하지 않았습니다. <a href="#/in">자료 수신</a></p>':
       it===3?`<p class="note">타사 발권 항공권입니다. 자사 구간 탑승분 ${W(m.rev+m.tax)}(세금 포함)을 ${esc(a.nm)}에 청구하며, ${T('타사 정산')}으로 회수합니다.</p>`:
       `<div class="mflow"><h3>결제 금액 <b>${W(m.paid)}</b>의 현재 구성</h3>${band(segs,{min:.2,fmt:W})}</div>`}</section>
-  <section><h2>쿠폰</h2><div class="cps">${v.cp.map(c=>`<div class="cp"><header><h3>${halfN(c.k)}${fltN(c)}<br><span class="sm mut">${apN(c.org)} → ${apN(c.dst)}</span></h3><span>${c.own?'':`<span class="pill blu">${c.cs?'공동운항':'타사 운항'}</span> `}<span class="pill ${STP[c.st]}">${RV.STN[c.st]}</span></span></header>
+  <section><h2>쿠폰</h2><div class="cps">${v.cp.map(c=>`<div class="cp"><header><h3 data-flt>${halfN(c.k)}${fltN(c)}<br><span class="sm mut">${apN(c.org)} → ${apN(c.dst)}</span></h3><span>${c.own?'':`<span class="pill blu">${c.cs?'공동운항':'타사 운항'}</span> `}<span class="pill ${STP[c.st]}">${RV.STN[c.st]}</span></span></header>
       <dl><dt>탑승일</dt><dd>${dstr(c.day)} (${U.DW[RV.dowOf(c.day)]})</dd><dt>운임</dt><dd>${W(c.f)}${m.adc&&c.k===(D.cgk[i]===1?0:v.h)?` <span class="sm mut">+ 차액 ${W(m.adc)}</span>`:''}</dd><dt>유류할증료</dt><dd>${W(c.q)}</dd>${c.a?`<dt>부가서비스</dt><dd>${W(c.a)}</dd>`:''}<dt>세금 · 공항료</dt><dd>${W(c.t)}</dd></dl></div>`).join('')}</div></section>
   <section><h2>처리 이력</h2><ol class="story">${st}</ol></section>
   ${U.proDoc?U.proDoc(i):''}${U.fxDoc?U.fxDoc(i):''}${fsH?`<section><h2>심사 적발 내역</h2>${fsH}</section>`:''}`;};
