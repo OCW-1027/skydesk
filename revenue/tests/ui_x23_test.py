@@ -1,4 +1,4 @@
-"""SkyDesk Revenue v0.20.22 — 확인 중 데모 초기화 · 머리글 폭 · 처리/상태 낱말(GPT 60차 R60-01 · 02 · 03)
+"""SkyDesk Revenue v0.20.23 — 확인 중 데모 초기화 · 머리글 폭 · 영어 처리/상태 낱말 · 단수/복수 · 거래 상세(GPT 60차 R60-01 ~ 03 · 61차 R61-01 ~ 02)
 python3 tests/ui_x23_test.py  (RAS_DIST=<다른 빌드의 dist>로 비교판 대조)"""
 import os,sys,json,threading,http.server,socketserver,functools
 from playwright.sync_api import sync_playwright
@@ -116,6 +116,40 @@ with sync_playwright() as p:
         a.evaluate("UI.saveWait()");a.wait_for_timeout(200);v=a.evaluate(PL,i)
         ok(l==lab and s==sub and v==after,f'R60-03 {i} — 단추 「{lab}」'+(f' · 등록 「{sub}」' if sub else '')+f' → 상태 「{after}」',l,s,v)
     act('rjRej','Reject','Reject','Rejected');act('rjSkip','Accept as billed','Accept','Accepted as billed');act('rjDen','Record re-rejection','Record re-rejection','Re-rejected by partner');act('rjWo','Accept · close','Accept · close','Accepted · closed');act('rjRej','Reject','Reject','Rejected');act('rjAcc','Record acceptance',None,'Accepted by partner (recovered)')
+    cx.close()
+    # ── R61-01: 영어 심사 화면 — 처리 단추(하는 일) → 처리 뒤 상태(된 일). 보류 · 시정 · 소명 · 종결을 실제로 처리 ──
+    cx=ctx();a=pg(cx,'au-new','&lang=en');user(a,'u1');ST2="id=>{const f=UI.A.fs.find(x=>x.id===id);const d=document.createElement('div');d.className='x61';d.innerHTML=UI.fdCard(f);document.querySelector('#pg').appendChild(d);return new Promise(z=>requestAnimationFrame(()=>{const r=[d.querySelector('header .pill').textContent.trim(),[...d.querySelectorAll('button[data-act=adm]')].map(b=>[b.dataset.to,b.textContent.trim()])];d.remove();z(r);}));}"
+    WANT={'ADM:new':('Pending',{'issued':'Issue ADM','skip':'Close as no issue','hold':'Put on hold'}),'INT:new':('Pending',{'asked':'Request correction','skip':'Close as no issue','hold':'Put on hold'}),'hold':('On hold',{'new':'Review again'}),'skip':('No issue',{'new':'Review again'}),'issued':('ADM issued',{'done':'Confirm collection','disputed':'Record dispute'}),'disputed':('Disputed',{'upheld':'Reject dispute · confirm','withdrawn':'Accept dispute · withdraw'}),'upheld':('Confirmed (awaiting collection)',{'done':'Confirm collection'}),'done':('Collected',{}),'withdrawn':('Withdrawn',{}),'asked':('Correction requested',{'fixed':'Mark as corrected'}),'fixed':('Corrected',{})}
+    for kind,path in (('ADM',['hold','new','issued','disputed','upheld','done']),('ADM',['issued','disputed','withdrawn']),('ADM',['skip','new']),('INT',['hold','new','asked','fixed']),('INT',['skip'])):
+        i=a.evaluate("k=>{window.__u=window.__u||[];const f=UI.A.fs.find(x=>x.liable===k&&UI.fst(x).st==='new'&&!window.__u.includes(x.id));window.__u.push(f.id);return f.id;}",kind);bad=[];st='new'
+        for to in path+[None]:
+            v=a.evaluate(ST2,i);w=WANT.get(kind+':'+st) or WANT[st]
+            if v[0]!=w[0] or dict(map(tuple,v[1]))!=w[1] or any(x[1]==v[0] for x in v[1]):bad.append([st,v])
+            if to is None:break
+            a.evaluate("([i,t,s])=>{UI.ACT.adm({id:i,to:t,from:s});}",[i,to,st]);a.evaluate("UI.saveWait()");st=to
+        ok(bad==[],f'R61-01 {kind} {i} — '+' → '.join(['new']+path)+': 단추와 상태의 영어가 구분됨',bad)
+    # ── R61-02: 영어 단수 · 복수 — 값이 정확히 1일 때만 단수 ──
+    r=a.evaluate("['0일','1일','2일','3일','11일','21일','101일','1일 경과','2일 경과','11일 경과','1일 남음','21일 남음','결재 대기 1일','1건 보류','미승인 1건','탑승 자료 미수신 1편','탑승 자료 미수신 21편'].map(UI.tr)")
+    ok(r[:13]==['0 days','1 day','2 days','3 days','11 days','21 days','101 days','1 day overdue','2 days overdue','11 days overdue','1 day left','21 days left','Awaiting approval 1 day'],'R61-02 영어 기간의 단수 · 복수(0 · 1 · 2 · 11 · 21 · 101)',r)
+    RX=r"/(?<![\\d,.\\-–−~:\\/])1 (?:[a-z-]+ ){0,2}(?:days|tickets|sales|flights|months|items|cases|numbers|reports|coupons|records)(?![\\w-])/g".replace('\\\\','\\')
+    bad=[];one=0
+    for h in ('dash','todo','cal','fl-ns','dsr-chk','dsr-diff','dsr-apv','dsr-stat','st-ent','ru-areq','ru-ag','sy-if','ad-chk'):
+        a.evaluate("h=>{location.hash='#/'+h}",h);a.wait_for_timeout(120);v=a.evaluate("()=>{const t=document.querySelector('#pg').innerText;return [t.match("+RX+")||[],(t.match(/(?<![\\d,.])1 day(?!s)/g)||[]).length];}");one+=v[1];bad+=[h+': '+x for x in v[0]]
+    ok(bad==[] and one>0,f'R61-02 화면 13곳 — 「1 days」 같은 표기 없음(「1 day」 {one}곳)',bad[:6])
+    # ── 해가 바뀌면 지난해 날짜가 연도까지 보임(2026-12-31) — 영어 전 메뉴 · 거래 상세에 한국어가 남지 않음(기준일 2027-01-01) ──
+    HN="(()=>{const w=document.createTreeWalker(document.querySelector('#pg'),NodeFilter.SHOW_TEXT),o=[];let x;while(x=w.nextNode())if(/[가-힣]/.test(x.nodeValue)&&!x.parentNode.closest('[data-noi18n],textarea')&&x.parentNode.getClientRects().length)o.push(x.nodeValue.trim().slice(0,80));return o;})()"
+    c2=ctx();y=c2.new_page();y.on('pageerror',lambda e:errs.append(str(e)));y.goto(f'{ORG}/index.html?asof=2027-01-01&lang=en#/dash');y.wait_for_function(RDY,timeout=60000);L={}
+    ms=y.evaluate("[...new Set(UI.MENU0.flatMap(m=>m.it.map(x=>x[0])))]")
+    for u in ('u1','u7','w5'):
+        y.evaluate("u=>{UI.ACT.setMe({id:u,stay:1});}",u);y.evaluate("UI.saveWait()")
+        for h in ms+(['doc/%d'%q for q in range(5000,290000,9500)] if u=='u1' else []):
+            y.evaluate("h=>{location.hash='#/'+h}",h);y.wait_for_timeout(70)
+            for q in y.evaluate(HN):L.setdefault(q,u+' '+h)
+    c2.close();ok(L=={} and len(ms)>=60,f'영어 해 바뀜(2027-01-01) — 메뉴 {len(ms)}개 × 사용자 3명 · 거래 상세 30건에 한국어 없음',len(L),list(L.items())[:5])
+    # ── 영어 거래 상세: 발권 · 변경 · 환불 · 노쇼 · 만료 · 예약 · 보류 등 여러 거래의 처리 이력에 한국어가 남지 않음 ──
+    n=a.evaluate("UI.A.D.ag.length");ids=[(k*7919+13)%n for k in range(700)]+a.evaluate("[...new Set(UI.A.fs.map(f=>f.i))].slice(0,150)")
+    k=a.evaluate("""async a=>{const o={};for(const i of a){location.hash='#/doc/'+i;await new Promise(r=>setTimeout(r,8));await new Promise(r=>requestAnimationFrame(r));const w=document.createTreeWalker(document.querySelector('#pg'),NodeFilter.SHOW_TEXT);let x;while(x=w.nextNode())if(/[가-힣]/.test(x.nodeValue)&&!x.parentNode.closest('[data-noi18n]'))o[x.nodeValue.trim().slice(0,80)]=i;}return o;}""",ids)
+    ok(k=={},f'영어 거래 상세 {len(ids)}건 — 한국어 잔존 없음',len(k),list(k.items())[:5])
     cx.close()
     ok(not errs,'페이지 오류 없음',errs[:2])
     b.close()
