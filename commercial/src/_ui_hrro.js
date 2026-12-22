@@ -56,7 +56,7 @@ function hroApv(){if(!($('pRq')&&canPage('rq')))return noticeMsg('기안 화면�
   if(mv.length)b.push({t:'h2',x:['4. 인원 이동 명단']},{t:'tbl',hd:1,x:[[['이름'],['직급'],['지금 부서'],['새 부서']]].concat(mv.slice(0,59).map(x=>[[x.nm],[x.ttl],[x.from],[x.to]]))}),mv.length>59?b.push(P(`외 ${mv.length-59}명 — 붙임 CSV 참고`)):0;
   b.push({t:'h2',x:[`${mv.length?5:4}. 검토 사항`]},{t:'ul',x:(iss.length?iss:['확인할 점 없음(부서장 · 인원 · 겸직 기준)']).slice(0,30).map(x=>[x])});
   b.push(P('승인되면 시행일에 맞춰 사람별 발령(전보)과 조직도 변경을 반영하겠습니다.'));
-  const C=hroCsv(),q=v=>/[",\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':String(v),fn=`조직개편안_${HRO.day||'시행일미정'}.csv`,file=new File(['\ufeff'+[C.H].concat(C.rows).map(r=>r.map(q).join(',')).join('\r\n')],fn,{type:'text/csv'});
+  const C=hroCsv(),q=v=>/[",\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':String(v),fn=dlNm(`조직개편안_${HRO.day||'시행일미정'}.csv`),file=new File(['\ufeff'+[C.H].concat(C.rows).map(r=>r.map(q).join(',')).join('\r\n')],fn,{type:'text/csv'});
   RQ.pend={form:'f_gian',miss:'「기안문」 양식이 없거나 숨겨져 있습니다. 양식 관리에서 확인해 주세요.',ttl:`[품의] ${HRO.ttl||'조직 개편안'}${HRO.day?' — '+HRO.day+' 시행':''}`.slice(0,80),files:[file],data:{body:{body:{b},att:`조직 개편 변경 명단(${fn}) 1부`}}};go('rq');}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-hro]');if(!b||!b.closest('#pHrm'))return;const k=b.dataset.hro,v=b.dataset.v;
   if(k==='open')return hroOpen();if(!HRO)return;hroKeep();

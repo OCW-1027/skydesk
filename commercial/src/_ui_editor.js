@@ -5,6 +5,8 @@
    드롭다운 없이 단추만. 화면 글자는 한/영 문구표(TX) — 영어판 준비 */
 const SDL={lang:(()=>{try{return localStorage.getItem('sdLang')==='en'?'en':'ko';}catch(e){return 'ko';}})()};
 try{if(SDL.lang==='ko'){const x=localStorage.getItem('sdLangX');if(x&&/^[a-z]{2,3}(-[a-z0-9]{2,4})?$/.test(x))SDL.cust=x;}}catch(e){}   /* 3.141.0 G4 관리자가 추가한 언어(코드) — 한국어 화면 위에 문구표로 바꿔 보임 */
+const DL_EN={감사기록:'AuditLog',회사자료:'CompanyData',사용자:'Users',접속현황:'SignIns',보안기록:'SecurityLog',부서근태:'DeptAttendance',검색:'filtered',계정:'Account',조직도:'OrgChart',직원:'Employees',일괄등록:'BulkUpload',양식:'Template',인사명단:'HRList',인사기록:'HRRecords',조직개편안:'ReorgPlan',시행일미정:'NoDate',공급동향:'Capacity',노선:'Route',원자료:'RawData',기번좌석표:'AircraftSeats',노선항공사탑승률:'RouteAirlineLoadFactor',급여기준:'PayTerms',스케줄:'Schedule',근무표:'Roster',확정:'Confirmed',초안:'Draft',영업실적:'SalesResults',보고서:'Report',운임등급:'FareClass',예약시점:'BookingWindow',노선수익성:'RouteProfitability',계획양식:'PlanTemplate',월간영업실적:'MonthlySales',지점보고:'StationReport',일일:'Daily',주간:'Weekly',월간:'Monthly',교육관리대장:'TrainingLedger',입력:'Entries',백업:'Backup',문구표:'TextTable'};
+const dlNm=n=>SDL.lang==='en'?String(n).replace(/[가-힣]+/g,w=>DL_EN[w]||w):n;   /* 3.149.0 영어 화면: 내려받는 파일 이름의 정해진 말만 영어로(부서 · 지점 이름은 그대로) */
 const tL=(k,e)=>SDL.lang==='en'?e:k;   /* 3.139.0 영어판: 숫자 · 이름이 섞인 문장은 만드는 곳에서 두 언어로 */
 const TX={ko:{
   'ed.mode.ed':'편집기','ed.mode.html':'HTML','ed.mode.txt':'텍스트','ed.undo':'되돌리기','ed.redo':'다시 하기',

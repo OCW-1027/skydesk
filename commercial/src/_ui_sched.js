@@ -27,7 +27,7 @@ function siInit(){
   $('pCopy').addEventListener('click',()=>{const {sn}=siSeason(),n=DB.pats.filter(p=>p.sn===sn).length,m=$('pMsg2');if(!n){m.textContent='이 시즌에는 편이 없습니다.';return;}
     clip(schTSV(sn)).then(()=>{m.textContent=`${sn} 시즌 ${n}줄을 복사했습니다. 엑셀 빈 시트의 A1 칸에 붙여 넣으세요. 수정한 뒤 표 전체를 복사해 아래 「붙여 넣기 가져오기」에 붙여 넣으면 됩니다.`;}).catch(()=>{m.textContent='이 화면에서는 복사 기능을 사용할 수 없습니다. 「CSV 파일로 저장」을 이용하거나 PC에 저장한 프로그램 파일로 열어 주세요.';});});
   $('pCsv').addEventListener('click',()=>{const {sn}=siSeason(),m=$('pMsg2');if(!DB.pats.some(p=>p.sn===sn)){m.textContent='이 시즌에는 편이 없습니다.';return;}
-    try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([schCSV(sn)],{type:'text/csv'}));a.download=`스케줄_${sn}_${today()}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);m.textContent=`${a.download} 파일로 저장했습니다(엑셀에서 바로 열립니다).`;}catch(e){m.textContent='이 화면에서는 파일 저장 기능을 사용할 수 없습니다. 「표 복사(엑셀용)」를 이용하세요.';}});
+    try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([schCSV(sn)],{type:'text/csv'}));a.download=dlNm(`스케줄_${sn}_${today()}.csv`);document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);m.textContent=`${a.download} 파일로 저장했습니다(엑셀에서 바로 열립니다).`;}catch(e){m.textContent='이 화면에서는 파일 저장 기능을 사용할 수 없습니다. 「표 복사(엑셀용)」를 이용하세요.';}});
   $('pImp').addEventListener('click',()=>{$('siForm').scrollIntoView({block:'start',behavior:'smooth'});setTimeout(()=>$('siTxt').focus(),300);});
   $('siTxt').addEventListener('input',()=>{clearTimeout(si.t);si.t=setTimeout(siRender,250);});
   $('siMode').addEventListener('change',siRender);$('snSel').addEventListener('change',siRender);

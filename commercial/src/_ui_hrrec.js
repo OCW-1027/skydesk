@@ -2,7 +2,7 @@
    인사 관리의 인사 카드(hm)와 내 정보(my)가 같이 씀. 조회: 본인 · 범위 안 인사 담당. 고치기: 인사 담당(전부) · 본인(포상 빼고).
    구분마다 한 번에 저장(앞서 읽은 시각이 다르면 「다른 사람이 먼저 수정했습니다」) */
 const RC={};
-const RC_CH={rel:{sp:'배우자',ch:'자녀',fa:'부',mo:'모',sib:'형제자매',gp:'조부모',etc:'기타'},lv:{hs:'고등학교',jc:'전문대학',ba:'대학교',ms:'대학원(석사)',phd:'대학원(박사)',etc:'기타'},st:{grad:'졸업',done:'수료',att:'재학',drop:'중퇴'},
+const RC_CH={rel:{sp:'배우자',ch:'자녀',fa:tL('부','Father'),mo:tL('모','Mother'),sib:'형제자매',gp:'조부모',etc:'기타'},lv:{hs:'고등학교',jc:'전문대학',ba:'대학교',ms:'대학원(석사)',phd:'대학원(박사)',etc:'기타'},st:{grad:'졸업',done:'수료',att:'재학',drop:'중퇴'},
   mst:{done:'군필',none:'미필',ex:'면제',na:'해당 없음',svc:'복무 중'},per:{yr:'연간',h1:'상반기',h2:'하반기',q1:'1분기',q2:'2분기',q3:'3분기',q4:'4분기'},evk:{perf:'업적 평가',comp:'역량 평가',mbo:'목표 관리(MBO)',prom:'승진 심사',etc:'기타'},grd:{S:'S',A:'A',B:'B',C:'C',D:'D'},br:{army:'육군',navy:'해군',af:'공군',mc:'해병대',etc:'기타'}};
 /* 칸: [키, 이름, 형태(t 글자 · d 날짜 · m 연월 · b 체크 · c:고르는 목록), 글자 수, 필수] */
 const RC_SEC=[
@@ -81,9 +81,9 @@ async function hrXlsx(btn){if(HM.xBusy)return;HM.xBusy=1;if(btn)btn.disabled=tru
   try{do{noticeMsg(`인사 기록을 모으는 중… ${R.length}명`);const r=await gApi('GET','hr/export?aft='+gE(aft)+q);if(!r.ok){noticeMsg(r.err||'내려받지 못했습니다.',1);return;}R.push(...r.rows);aft=r.aft;}while(aft&&++i<60);
     if(!R.length){noticeMsg('받을 직원이 없습니다.',1);return;}const ET={reg:'정규직',con:'계약직',disp:'파견',intern:'인턴'},ST={on:'재직',leave:'휴직',out:'퇴직'},K=x=>[x.eno,x.nm,x.dept];
     const S=[{nm:'기본',head:['사번','이름','본부','부서','파트','직급 · 직책','직군','고용 형태','입사일','계약 만료일','퇴직일','상태','근무지'],rows:R.map(x=>[x.eno,x.nm,x.hq,x.dept,x.part,x.ttl,(typeof MY_JOB!=='undefined'&&MY_JOB[x.job])||x.job,ET[x.etype]||x.etype||'정규직',x.join_d,x.end_d,x.st==='out'?x.leave_d:'',ST[x.st]||x.st,x.base])}];
-    for(const [k,l,F,one] of RC_SEC){const v=f=>(y,c)=>{const t=f[2],z=y[f[0]];if(z==null||z==='')return '';if(t==='b')return z?'예':'';if(t.startsWith('c:'))return (RC_CH[t.slice(2)]||{})[z]||z;return String(z);},rows=[];
+    for(const [k,l,F,one] of RC_SEC){const v=f=>(y,c)=>{const t=f[2],z=y[f[0]];if(z==null||z==='')return '';if(t==='b')return z?tL('예','Yes'):'';if(t.startsWith('c:'))return (RC_CH[t.slice(2)]||{})[z]||z;return String(z);},rows=[];
       for(const x of R){const d=x.prof[k];const L=one?(d&&Object.values(d).some(Boolean)?[d]:[]):(Array.isArray(d)?d:[]);for(const y of L)rows.push([...K(x),...F.map(f=>v(f)(y))]);}
       S.push({nm:l,head:['사번','이름','부서',...F.map(f=>f[1])],rows});}
-    const a=document.createElement('a');a.href=URL.createObjectURL(xlsxBlob(S));a.download=`SkyDesk_인사기록_${new Date().toISOString().slice(0,10)}.xlsx`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);noticeMsg(`${R.length}명 인사 기록을 내려받았습니다(시트 ${S.length}개).`);}
+    const a=document.createElement('a');a.href=URL.createObjectURL(xlsxBlob(S));a.download=dlNm(`SkyDesk_인사기록_${new Date().toISOString().slice(0,10)}.xlsx`);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);noticeMsg(`${R.length}명 인사 기록을 내려받았습니다(시트 ${S.length}개).`);}
   finally{HM.xBusy=0;if(btn)btn.disabled=false;}}
 window.__xw={xlsxBlob,hrXlsx};

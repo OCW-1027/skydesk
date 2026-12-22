@@ -52,7 +52,7 @@ function trPeriod(k,d){const n=dnum(d);if(k==='D')return {k,a:n,b:n,pa:n-1,pb:n-
   if(k==='W'){const a=n-(isoDow(n)-1),w=trIsoWeek(n);return {k,a,b:a+6,pa:a-7,pb:a-1,na:a+7,nb:a+13,lab:`${dstr(a)} ~ ${dstr(a+6).slice(5)}`,sub:w.w+'주',nm:'주간',pv:'지난주',nx:'다음 주'};}
   const y=+d.slice(0,4),m=+d.slice(5,7),len=k==='M'?1:k==='Q'?3:6,m0=Math.floor((m-1)/len)*len+1,first=(yy,mm)=>{while(mm>12){mm-=12;yy++;}while(mm<1){mm+=12;yy--;}return dnum(yy+'-'+pad(mm)+'-01');};
   const a=first(y,m0),b=first(y,m0+len)-1;
-  return {k,a,b,pa:first(y,m0-len),pb:a-1,na:b+1,nb:first(y,m0+2*len)-1,lab:k==='M'?`${y}년 ${m0}월`:k==='Q'?`${y}년 ${Math.floor((m0-1)/3)+1}분기`:`${y}년 ${m0===1?'상':'하'}반기`,sub:`${dstr(a).slice(5)} ~ ${dstr(b).slice(5)}`,nm:k==='M'?'월간':k==='Q'?'분기':'반기',pv:k==='M'?'지난달':k==='Q'?'지난 분기':'지난 반기',nx:k==='M'?'다음 달':k==='Q'?'다음 분기':'다음 반기'};}
+  return {k,a,b,pa:first(y,m0-len),pb:a-1,na:b+1,nb:first(y,m0+2*len)-1,lab:k==='M'?`${y}년 ${m0}월`:k==='Q'?`${y}년 ${Math.floor((m0-1)/3)+1}분기`:tL(`${y}년 ${m0===1?'상':'하'}반기`,`H${m0===1?1:2} ${y}`),sub:`${dstr(a).slice(5)} ~ ${dstr(b).slice(5)}`,nm:k==='M'?'월간':k==='Q'?'분기':'반기',pv:k==='M'?'지난달':k==='Q'?'지난 분기':'지난 반기',nx:k==='M'?'다음 달':k==='Q'?'다음 분기':'다음 반기'};}
 
 /* ── 집계: 지점의 현지 날짜 a ~ b(날짜 번호)에 출발 · 도착한 편(페리 제외) ── */
 const TRC={k:'',L:null};
@@ -298,6 +298,6 @@ function srpWire(){$('srpStn').addEventListener('change',e=>{SRP.st=e.target.val
   $('srpD').addEventListener('change',e=>{if(e.target.value){SRP.d=e.target.value;srpRender();}});$('srpPv').onclick=()=>srpShift(-1);$('srpNx').onclick=()=>srpShift(1);
   $('srpPrint').onclick=()=>{const R=SRP.R;if(!R)return;const op=$('srpDoc').querySelector('.srdet');trPrint(`${SDL.lang==='en'&&R.P.k==='D'?'Daily station report':R.P.nm+' 지점 보고'} ${R.st} ${R.P.lab}`,`<main class="srp">${srpHtml(R,{print:1,open:op&&op.open})}</main>`);};
   $('srpCopy').onclick=async()=>{if(!SRP.R)return;const ok=await clip(srpText(SRP.R));noticeMsg(ok===false?'이 화면에서는 복사할 수 없습니다.':'보고문을 복사했습니다. 메일 · 메신저에 붙여 넣으세요.',ok===false?1:0);};
-  $('srpCsv').onclick=()=>{const R=SRP.R;if(!R)return;try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+srpCsv(R)],{type:'text/csv;charset=utf-8'}));a.download=SDL.lang==='en'&&R.P.k==='D'?`StationReport_${R.st}_${dstr(R.P.a)}_Daily.csv`:`지점보고_${R.st}_${dstr(R.P.a)}_${R.P.k==='D'?'일일':R.P.k==='W'?'주간':'월간'}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}catch(e){}};
+  $('srpCsv').onclick=()=>{const R=SRP.R;if(!R)return;try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+srpCsv(R)],{type:'text/csv;charset=utf-8'}));a.download=SDL.lang==='en'&&R.P.k==='D'?`StationReport_${R.st}_${dstr(R.P.a)}_Daily.csv`:dlNm(`지점보고_${R.st}_${dstr(R.P.a)}_${R.P.k==='D'?'일일':R.P.k==='W'?'주간':'월간'}.csv`);document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}catch(e){}};
   $('srpDoc').addEventListener('click',e=>{const r=e.target.closest('[data-srday]');if(r&&SRP.R)stnGoDay(SRP.R.st,r.dataset.srday,r.dataset.srid||null);});
   $('srpDoc').addEventListener('change',e=>{if(e.target.id==='srpReq'&&SRP.R){stPut('srp',srpRecK(SRP.R),{req:e.target.value.trim()});SRP.R.rec.req=e.target.value.trim();noticeMsg('메모를 저장했습니다.');}});}

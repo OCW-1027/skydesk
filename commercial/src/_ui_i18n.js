@@ -102,7 +102,7 @@ const I18N_RAW=I18N_SKIP+
   ',#agList td.l,#agList td:nth-child(3),#agList td:nth-last-child(2),#agTbl td:nth-child(2),#lgTbl td:nth-child(2) b,#lgTbl td:nth-child(10),#lgTbl td:nth-child(11)'+
   ',.gwav,#detail dd[style*="--f-ui"],span[title^="바차트"][title$="메모"],#bdOrg option[value]:not([value=""])'+
   ',#frTbl td:nth-last-child(3),#frTbl td:nth-last-child(2),#slTbl td:nth-last-child(3),#slTbl td:nth-last-child(2),tr:has([data-gs]) td:nth-child(2)'+
-  ',.hxnt small,.hxntb small,.hmt b,.gwrw,[data-gwck],[data-tnck],.mgph b,.mgprof b,.mgpp b,.mgpd>span,.mgorg td.c:first-child,.mgorg td.l'+
+  ',.hxnt small,.hxntb small,.hmt b,.gwrw,[data-gwck],[data-tnck],.mgph b,.mgprof b,.mgpp b,.mgpd>span,:not(#gApF)>.mgorg td.c:first-child,:not(#gApF)>.mgorg td.l'+
   ',[data-cwtm]:not([data-cwtm="*"]),[data-py="slip"],[data-tn="pc"],.tnrow .gwrm small,.actree button,.actree small,[data-ad="dept"].adlink,.adcell b,.sfaum td:nth-child(2)';   /* EN2-01 · 02: 홈 제목 · 이름 · 부서 · 명단 보호 */
 Object.assign(I18N_EN,{'확정 전':'Not finalized','확정 요청':'Request finalization','확정 취소':'Undo finalization','확정 금액':'Finalized amount','확정 뒤 차액':'Adjustment after finalization','확정 금액과 차이가 없습니다.':'No difference from the finalized amount.'});   /* EN2-03 */
 // EN4. Fixed labels and anchored formats only. Keep entered values outside these rules.
@@ -251,7 +251,7 @@ function i18nT(s,author=false){if(!s)return null;const t=s.trim();if(!t||!/[가-
   if(v==null)v=i18nPart(t,' · ',author)??i18nPart(t,' — ',author,true);   /* 3.140.0 조각 중 이름 · 부서 · (가상) 자료만 남으면 나머지는 번역 */
   return v==null?null:s.replace(t,()=>v);}
 const i18nData=x=>/^\(가상\)/.test(x)||/^[가-힣]{2,4}$/.test(x)||/^[가-힣A-Za-z0-9]+(팀|실|본부|지점|파트|센터|그룹)$/.test(x)||(typeof GS!=='undefined'&&((GS.users||[]).some(u=>u.nm===x)||(GS.depts||[]).some(d=>d.nm===x)));
-function i18nPart(t,sep,author,head){if(!t.includes(sep))return null;const P=t.split(sep);let n=0;const Q=P.map((x,i)=>{if(head&&i)return x;const y=x.trim();if(!/[가-힣]/.test(y))return x;const z=i18nT1(y,author)??i18nCode(y);if(z!=null){n++;return z;}return head?(i===0?null:x):i18nData(y)?x:null;});   /* 「종류 — 제목」: 앞(양식 · 문서 묶음 이름)만 번역, 제목은 그대로 */
+function i18nPart(t,sep,author,head){if(!t.includes(sep))return null;const P=t.split(sep);let n=0;const Q=P.map((x,i)=>{if(head&&i)return x;const y=x.trim();if(!/[가-힣]/.test(y))return x;let z=i18nT1(y,author)??i18nCode(y);if(z==null&&!author&&!head){const q=i18nMsg(y);if(q!=null&&!/[가-힣]/.test(q))z=q;}if(z!=null){n++;return z;}return head?(i===0?null:x):i18nData(y)?x:null;});   /* 「종류 — 제목」: 앞(양식 · 문서 묶음 이름)만 번역, 제목은 그대로 */
   return n&&Q.every(x=>x!=null)?Q.join(sep):null;}
 /* 3.139.0 날짜 칸: 브라우저 언어가 한국어면 빈 날짜 칸에 「연도-월-일」이 보임 → 영어 화면에서는 빈 칸을 글자 칸(YYYY-MM-DD)으로, 누르면 날짜 고르기 */
 function i18nDate(e){if(e.dataset.dt||!(e.type==='date'||e.type==='month')||e.value)return;e.dataset.dt=e.type;if(!e.placeholder)e.placeholder=e.type==='date'?'YYYY-MM-DD':'YYYY-MM';e.type='text';}

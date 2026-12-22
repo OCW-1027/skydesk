@@ -187,10 +187,10 @@ function stGt(a,d,st,clock,short){const T=(d||a).t,dd=x=>dstr(Math.floor((x+sOff
   if(!T)return short?'기재 미배정':'<small class="msg">기재 미배정</small>';
   const L=(ST.byT&&ST.byT[T.id])||[];
   if(a){const n=L.filter(l=>l.from===st&&l.dep>=a.l.arr&&!l.cnl).sort((x,y)=>x.dep-y.dep)[0];
-    if(n){const g=n.dep-a.l.arr;return short?`다음 출발 ${n.fn} ${dd(n.dep)} ${clock(n.dep)} · 체류 ${dur(g)}`:`<div class="stgt" title="이 날 안에 이어지는 출발이 없어, 같은 기재의 다음 출발까지 시간을 보여 줍니다"><span class="stgk">체류</span> <b>${dur(g)}</b><br><small class="msg">다음 출발 ${esc(n.fn)} ${dd(n.dep)} ${clock(n.dep)}</small></div>`;}
+    if(n){const g=n.dep-a.l.arr;return short?`${tL('다음 출발','Next dep')} ${n.fn} ${dd(n.dep)} ${clock(n.dep)} · ${tL('체류','Ground')} ${dur(g)}`:`<div class="stgt" title="이 날 안에 이어지는 출발이 없어, 같은 기재의 다음 출발까지 시간을 보여 줍니다"><span class="stgk">체류</span> <b>${dur(g)}</b><br><small class="msg">다음 출발 ${esc(n.fn)} ${dd(n.dep)} ${clock(n.dep)}</small></div>`;}
     return short?'다음 출발 없음(표시 기간 안)':'<div class="stgt" title="바차트 표시 기간 안에 이 기재가 이 공항에서 다시 출발하는 편이 없습니다(기지 체류 또는 표시 기간 밖)"><small class="msg">다음 출발 없음<br>(표시 기간 안)</small></div>';}
   const pv=L.filter(l=>l.to===st&&l.arr<=d.l.dep&&!l.cnl).sort((x,y)=>y.arr-x.arr)[0];
-  if(pv){const g=d.l.dep-pv.arr;return short?`앞 도착 ${pv.fn} ${dd(pv.arr)} ${clock(pv.arr)} · 체류 ${dur(g)}`:`<div class="stgt" title="이 날 안에 앞선 도착이 없어, 같은 기재의 바로 앞 도착부터 시간을 보여 줍니다"><span class="stgk">체류</span> <b>${dur(g)}</b><br><small class="msg">앞 도착 ${esc(pv.fn)} ${dd(pv.arr)} ${clock(pv.arr)}</small></div>`;}
+  if(pv){const g=d.l.dep-pv.arr;return short?`${tL('앞 도착','Previous arr')} ${pv.fn} ${dd(pv.arr)} ${clock(pv.arr)} · ${tL('체류','Ground')} ${dur(g)}`:`<div class="stgt" title="이 날 안에 앞선 도착이 없어, 같은 기재의 바로 앞 도착부터 시간을 보여 줍니다"><span class="stgk">체류</span> <b>${dur(g)}</b><br><small class="msg">앞 도착 ${esc(pv.fn)} ${dd(pv.arr)} ${clock(pv.arr)}</small></div>`;}
   return short?'앞 도착 없음(첫 출발)':'<div class="stgt" title="바차트 표시 기간 안에 이 기재가 이 공항에 앞서 도착한 편이 없습니다(기지 출발 또는 표시 기간 밖)"><small class="msg">앞 도착 없음<br>(첫 출발 · 기지)</small></div>';}
 function stPairHtml(st,clock){const P=stPairs(),N=18;if(!P.length)return `<tr><td class="c">이 날짜에 이 지점을 출발 · 도착하는 편이 없습니다.</td></tr>`;
   if(window.innerWidth<=760)return stPairCards(P,clock);
