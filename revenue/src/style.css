@@ -553,3 +553,18 @@ table.rsp.crd td:empty{display:none}
 @media (min-width:861px) and (max-width:1180px){html.en table.fit .pill{font-size:9.5px;padding:2px;letter-spacing:-.03em}html.en table.fit .pill,html.en table.fit .stl,html.en table.fit td{word-break:normal;overflow-wrap:normal;hyphens:manual}html.en table.fit th,html.en table.fit td{padding-left:2px;padding-right:2px;font-size:12px}}
 @media (max-width:1000px){html.en .pipe b{white-space:nowrap;font-size:14px;letter-spacing:-.03em}}
 @media (max-width:860px){table.rsp .pill{white-space:normal;line-height:1.35}}
+/* v0.21.0: 시각화 7 인터라인 순액(가운데 선 좌우 막대) · 8 부채 잔액 추이 · 9 예산 대비 실적 */
+.bf{display:grid;grid-template-columns:max-content minmax(0,1fr) minmax(0,1fr) max-content;gap:0;align-items:stretch}.bfr>.agn{padding-right:14px}.bfr>.agv{padding-left:14px}.bfr{display:contents}.bfr>*{padding:6px 0;align-self:center}
+.bfl,.bfg{display:flex;align-items:center;gap:8px;min-width:0;height:100%}.bfl{justify-content:flex-end;box-shadow:1px 0 0 #9aa7a2}.bfl em,.bfg em{font-style:normal;font-size:12.5px;white-space:nowrap;color:var(--ink2);flex:none}
+.bf{--bfv:88px}.bfl i{background:#cf7420;border-radius:4px 0 0 4px}.bfg i{background:#0f7a5a;border-radius:0 4px 4px 0}.bfl i,.bfg i{display:block;height:16px;min-width:1px;flex:none}.bfl i:hover,.bfg i:hover,.but i:hover{filter:brightness(1.1)}
+.bfg{margin-left:0}.bfh em{font-size:12px;color:var(--ink3);padding:0 8px}
+.lbg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 22px}.lbm h4{font-size:13px;font-weight:700;margin:0;color:var(--ink2)}.lbm p{margin:0 0 6px;white-space:nowrap}.lbm p b{font-size:16px;font-weight:760}
+.bug{display:grid;grid-template-columns:minmax(90px,max-content) minmax(0,1fr) auto;gap:7px 10px;align-items:center}.bur{display:contents}
+.but{position:relative;display:block;height:14px;background:#f1f4f3;border-radius:4px}.but i{display:block;height:100%;border-radius:4px;background:#0f7a5a}.but i.lo,.but i.ov{background:#c4402f}.but i.wa{background:#c98a12}.but u{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:#1c2a26;text-decoration:none;box-shadow:0 0 0 1px #fff}
+.bug .agv em{display:block;font-style:normal;font-size:11.5px;color:var(--ink3)}
+#budChart{margin:6px 0 18px}#budChart .sm.mut{margin-top:10px}
+
+@media (max-width:860px){.lbg{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}.lbm p{white-space:normal}
+  .bf{--bfv:70px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0}.bfr{display:grid;grid-column:1/-1;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bfr>*{padding:0}.bfr>.agn{grid-column:1;grid-row:1;padding:8px 0 3px}.bfr>.agv{grid-column:2;grid-row:1;padding:8px 0 3px}.bfl{grid-column:1;grid-row:2}.bfg{grid-column:2;grid-row:2}.bfl em,.bfg em{font-size:11.5px}.bfl,.bfg{gap:5px;height:20px}.bfh>span:first-child,.bfh>span:last-child{display:none}
+  .bug{grid-template-columns:minmax(0,1fr);gap:10px}.bur{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;align-items:center}.but{grid-column:1/-1;grid-row:2}.bug .agv em{display:inline;margin-left:6px}}
+@media (max-width:480px){#ichChart .agk b{white-space:normal;line-height:1.2}.bug .agv em{display:block;margin:0}}
