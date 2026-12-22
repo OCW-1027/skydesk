@@ -1,4 +1,4 @@
-"""SkyDesk Revenue v0.20.21 — 화면 글자 검사: 메뉴 전 화면과 화면 안 탭 × 한국어 · 영어 × 390 · 900 · 1024 · 1440px
+"""SkyDesk Revenue v0.20.22 — 화면 글자 검사: 메뉴 전 화면과 화면 안 탭 × 한국어 · 영어 × 390 · 900 · 1024 · 1440px
 python3 tests/ui_x21_test.py  (GPT 59차 R59-02 · 09 · 10 · 11 · 12)
  1) 표 정렬: 머리글 · 라벨 가운데, 숫자 오른쪽(카드형 ::before 라벨 포함)
  2) 휴대폰 카드의 라벨(data-l — ::before로 실제 보이는 글자)과 화면 글자에 영어판 한국어 잔존 없음
@@ -30,6 +30,8 @@ CHK=r"""(()=>{const vis=e=>{const r=e.getBoundingClientRect();return r.width>0&&
  for(const e of root.querySelectorAll('.tw .pill,.tw .btn,.tw .stl,.tw td,.pipe b')){if(!vis(e))continue;const p=(e.closest('.tw')||e.parentNode).getBoundingClientRect(),r=document.createRange();r.selectNodeContents(e);const q=e.tagName==='TD'||e.tagName==='B'?r.getBoundingClientRect():e.getBoundingClientRect();if(q.width&&q.right>p.right+1)o.cut.push(t(e)+' +'+(q.right-p.right).toFixed(1));}
  for(const e of root.querySelectorAll('.btn,.ub'))if(vis(e)&&e.scrollWidth>e.clientWidth+1)o.cut.push(t(e)+' ['+e.scrollWidth+'>'+e.clientWidth+']');
  return o;})()"""
+# v0.20.22(R60-04): 정해진 시간을 기다리지 않고 「화면을 바꾼 바로 그 첫 그리기 직전」(requestAnimationFrame)에 검사 — 번역 · 폭 맞춤이 그 전에 끝나 있어야 함
+FIRST="a=>new Promise(z=>{const f=()=>requestAnimationFrame(()=>z(("+CHK+")));if(a.h!=null){const t='#/'+a.h;if(location.hash===t)return f();window.addEventListener('hashchange',f,{once:true});location.hash=t;}else{UI.ACT.set({k:a.k,v:a.v});f();}})"
 with sync_playwright() as p:
     b=p.chromium.launch();cx=b.new_context(viewport={'width':1440,'height':900});cx.route('https://cdn.jsdelivr.net/**',lambda r:r.abort());pg=cx.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
     for lang in ('ko','en'):
@@ -38,12 +40,14 @@ with sync_playwright() as p:
             pages=pg.evaluate("[...new Set(UI.MENU0.flatMap(m=>m.it.map(x=>x[0])))]")
             ids=[x for x in pages if x];tot={k:[] for k in ('th','lab','num','bef','han','brk','cut')};n=nv=0
             for h in ids+['doc/8522']:
-                pg.evaluate("h=>{location.hash='#/'+h}",h);pg.wait_for_timeout(180);r=pg.evaluate(CHK);n+=r['n']
+                r=pg.evaluate(FIRST,{'h':h});n+=r['n']
+                for k in tot:tot[k]+=[h+'(첫 화면): '+str(x) for x in r[k]]
+                pg.wait_for_timeout(330);r=pg.evaluate(CHK)   # 늦은 맞춤(60 · 300ms)까지 끝난 뒤에도 같음
                 for k in tot:tot[k]+=[h+': '+str(x) for x in r[k]]
                 # 화면 안의 탭(항목 · 월 선택 등)도 차례로 — 같은 선택 묶음은 앞 6개까지, 본 뒤 원래 값으로
                 for key,cur,vals in pg.evaluate("[...document.querySelectorAll('#pg .seg-sel')].map(s=>{const b=[...s.querySelectorAll('button[data-act=set]')],o=b.find(x=>x.classList.contains('on'));return b.length?[b[0].dataset.k,o?o.dataset.v:b[0].dataset.v,b.filter(x=>x!==o).slice(0,6).map(x=>x.dataset.v)]:null;}).filter(Boolean)"):
                     for val in vals:
-                        pg.evaluate("a=>{UI.ACT.set({k:a[0],v:a[1]});}",[key,val]);pg.wait_for_timeout(110);r=pg.evaluate(CHK);n+=r['n'];nv+=1
+                        r=pg.evaluate(FIRST,{'k':key,'v':val});n+=r['n'];nv+=1
                         for k in tot:tot[k]+=[f'{h}[{key}={val}]: '+str(x) for x in r[k]]
                     pg.evaluate("a=>{UI.ACT.set({k:a[0],v:a[1]});}",[key,cur])
             pg.evaluate("UI.ACT.who();0");pg.wait_for_timeout(200);r=pg.evaluate(CHK)

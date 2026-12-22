@@ -299,5 +299,7 @@ const fitBar=el=>{if(!el)return;el.classList.remove('ov',...NAVT);if(window.inne
 /* v0.20.21: 좁은 PC 창 · 태블릿(861px ~)에서 표가 테두리보다 넓으면 먼저 글자 · 간격을 줄이고(tig), 그래도 넘치면 그 표만 카드형(crd)으로 — 오른쪽 끝의 금액 · 처리 단추가 잘려 누를 수 없던 문제 */
 const fitTbl=()=>{const w=window.innerWidth;document.querySelectorAll('.tw>table.rsp').forEach(t=>{t.classList.remove('crd','tig');const ov=()=>t.scrollWidth>t.parentNode.clientWidth+1;if(w>860&&t.parentNode.clientWidth&&ov()){t.classList.add('tig');if(ov())t.classList.replace('tig','crd');}});};
 U.fitNav=()=>{fitBar(document.querySelector('#mnav .mods'));fitBar(document.querySelector('#mnav .subs'));fitTbl();};
+/* v0.20.22(R60-04): 화면 내용이 바뀌거나 영어로 옮겨진 직후(그리기 전)에 다시 맞춤 — 첫 화면이 잠깐 넘쳐 보이지 않게. 클래스만 바꾸므로 되풀이되지 않음 */
+{const mo=new MutationObserver(U.fitNav);for(const id of ['mnav','pg','sheet']){const el=document.getElementById(id);if(el)mo.observe(el,{childList:true,characterData:true,subtree:true});}}
 let fitT=0;window.addEventListener('resize',()=>{clearTimeout(fitT);fitT=setTimeout(U.fitNav,80);});
 })();

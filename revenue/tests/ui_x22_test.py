@@ -1,4 +1,4 @@
-"""SkyDesk Revenue v0.20.21 — 저장된 기록을 읽지 못한 시작 · 남은 저장 거절 안내(GPT 59차 R59-01 · 03 · 04 · 05 · 13)
+"""SkyDesk Revenue v0.20.22 — 저장된 기록을 읽지 못한 시작 · 남은 저장 거절 안내(GPT 59차 R59-01 · 03 · 04 · 05 · 13)
 python3 tests/ui_x22_test.py  (RAS_DIST=<다른 빌드의 dist>로 비교판 대조)
 시나리오마다 새 브라우저 프로필(문맥)을 씀 — 앞 시험의 탭 · 잠금 대기가 섞이지 않음"""
 import os,sys,json,threading,http.server,socketserver,functools
@@ -15,7 +15,10 @@ def ok(c,m,*d):
     print(('ok   ' if c else 'FAIL ')+m+(' '+json.dumps(d,ensure_ascii=False) if d else ''),flush=True)
     if not c:fails.append(m)
 RDY="window.UI&&UI.A.D&&document.querySelector('#pg h1')"
-TREC="(()=>{window.__tl=[];const go=()=>{const e=document.querySelector('#toast');if(!e){setTimeout(go,20);return;}new MutationObserver(()=>{if(!e.hidden&&e.textContent)window.__tl.push(e.textContent);}).observe(e,{childList:true,attributes:true,attributeFilter:['hidden']});};go();})()"
+# 안내 기록: 새 안내(내용 교체)마다 한 줄, 그 뒤 번역으로 글자가 바뀌면 같은 줄을 실제 표시된 글자로 갱신(v0.20.22 R60-05 — 이전: 번역 전 한국어를 적고, 안내 칸이 없는 페이지에서도 계속 기다렸음)
+TREC="""(()=>{window.__tl=[];document.addEventListener('DOMContentLoaded',()=>{const e=document.querySelector('#toast');if(!e)return;
+ new MutationObserver(rs=>{if(e.hidden||!e.textContent)return;if(rs.some(r=>r.type==='childList'&&r.target===e))window.__tl.push(e.innerText||e.textContent);else if(window.__tl.length&&rs.some(r=>r.type!=='attributes'))window.__tl[window.__tl.length-1]=e.innerText||e.textContent;})
+  .observe(e,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['hidden']});});})()"""
 # 저장소 첫 열기 n번 실패 / 확정 기록 첫 읽기 n번 중단 / 사본 쓰기 실패
 OPF="(()=>{window.__op=0;window.__of=%d;const F=IDBFactory.prototype,O=F.open;F.open=function(nm,...a){if(nm==='sdr-state'){window.__op++;if(window.__of>0){window.__of--;throw new DOMException('x','UnknownError');}}return O.call(this,nm,...a);};})()"
 RDF="(()=>{window.__rf=%d;const P=IDBObjectStore.prototype,G=P.get;P.get=function(k){if(this.name==='kv'&&k==='rec2'&&window.__rf>0){window.__rf--;const q=G.call(this,k);this.transaction.abort();return q;}return G.call(this,k);};})()"
@@ -113,17 +116,20 @@ with sync_playwright() as p:
     if ud:a.click('#toast [data-act=undo]')
     a.evaluate("UI.saveWait()");g2=[a.evaluate(GV,'정상 440'),a.evaluate(GV,'이전 330'),a.evaluate(REC)['me']];cx.close()
     ok(len(t)>=1 and '440,000원' in t[-1] and ud and g==[[[440000,'u4']],[]] and g2==[[],[],'u4'],'R59-04 정상 판매 완료 안내 · 실행 취소 단추와 거절 안내가 함께 · 취소 뒤에도 거절된 판매 없음',np,t,ud,g,g2)
-    # ── R59-05: 첫 확정 알림이 늦은 탭(저장 세대 0)이 확정 기록을 확인한 뒤 — 사용자가 바뀌었으면 이전 양식을 닫음 / 같은 사용자면 입력 유지 ──
-    for nm,u in (('사용자 바뀜','u4'),('같은 사용자','u1')):
+    # ── R59-05: 첫 확정 알림이 늦은 탭(저장 세대 0)이 확정 기록을 확인한 뒤 — 사용자 · 초기화가 바뀌었으면 이전 양식을 닫음 / 같은 사용자면 입력 유지 ──
+    # v0.20.22(R60-06): 정해진 시간 대신, 이 탭이 확정 기록(rev)을 실제로 받아들일 때까지 기다린 뒤 비교
+    for nm,u in (('사용자 바뀜','u4'),('같은 사용자','u1'),('같은 사용자 · 데모 초기화','rst')):
         cx=ctx();a=pg(cx);B=pg(cx);nosync(B);form(B,'이전 330',330000)
-        if u!='u1':user(a,u)
-        else:sale(a,'정상 110',110000)
-        a.wait_for_timeout(300);a.evaluate(f"(()=>{{const o=JSON.parse(localStorage.getItem('{KEY}'));delete o.n;delete o.cp;delete o.f;o.rev='oldy';localStorage.setItem('{KEY}',JSON.stringify(o));}})()")
-        W(B,f"(JSON.parse(localStorage.getItem('{KEY}')||'{{}}')).rev==='oldy'")
-        resync(B);B.evaluate("()=>{window.__tl=[];}");s0=B.evaluate("(()=>{const r=UI.sync();document.querySelector('#gvF button[type=submit]').click();return r;})()");c=' | '.join(TL(B))   # 확인이 끝나기 전(같은 순간)에 제출;B.wait_for_timeout(700)
-        s=B.evaluate("[UI.A.S.me,!document.querySelector('#sheet').hidden,(document.querySelector('#gvF input[name=amt]')||{}).value||null]");g=B.evaluate(GV,'이전 330');t=TL(B);cx.close()
-        want=['u4',False] if u=='u4' else ['u1',True]
-        ok(s0 is False and '확인하는 중' in c and s[:2]==want and (u=='u4' or s[2]=='330000') and g==[],f'R59-05 확정 기록 확인 뒤({nm}) — '+('이전 사용자 입력 창 닫음' if u=='u4' else '입력 중인 창 유지')+' · 확인 중 제출 막음',s0,c[:40],s,g,t[-1:] )
+        if u=='u4':user(a,u)
+        elif u=='u1':sale(a,'정상 110',110000)
+        else:a.evaluate("UI.ACT.reset()");a.evaluate("UI.saveWait()")
+        a.wait_for_timeout(300);R=a.evaluate("UI.sdb.get().then(g=>({rev:g.rev,rg:g.rg||null,me:g.S.me}))");a.evaluate(f"(()=>{{const o=JSON.parse(localStorage.getItem('{KEY}'));delete o.n;delete o.cp;delete o.f;o.rev='oldy';localStorage.setItem('{KEY}',JSON.stringify(o));}})()")
+        W(B,f"(JSON.parse(localStorage.getItem('{KEY}')||'{{}}')).rev==='oldy'");rv0=B.evaluate("UI.rev()")
+        resync(B);B.evaluate("()=>{window.__tl=[];}");s0=B.evaluate("(()=>{const r=UI.sync();document.querySelector('#gvF button[type=submit]').click();return r;})()");c=' | '.join(TL(B))   # 확인이 끝나기 전(같은 순간)에 제출
+        dn=W(B,f"UI.rev()==={json.dumps(R['rev'])}&&UI.pend()===0")   # 확인 완료 = 확정 기록의 세대를 받아들임
+        s=B.evaluate("[UI.A.S.me,!document.querySelector('#sheet').hidden,(document.querySelector('#gvF input[name=amt]')||{}).value||null]");rv=B.evaluate("UI.rev()");R2=B.evaluate("UI.sdb.get().then(g=>({rev:g.rev,rg:g.rg||null,me:g.S.me}))");g=B.evaluate(GV,'이전 330');t=TL(B);cx.close()
+        want={'u4':['u4',False],'u1':['u1',True],'rst':['u1',False]}[u]
+        ok(s0 is False and dn and rv0!=R['rev'] and rv==R['rev'] and R2==R and R['me']==want[0] and (u!='rst' or R['rg']) and '확인하는 중' in c and s[:2]==want and (u!='u1' or s[2]=='330000') and g==[],f'R59-05 확정 기록을 받아들인 뒤({nm}) — '+('입력 중인 창 유지' if u=='u1' else '이전 입력 창 닫음')+' · 확인 중 제출 막음',s0,dn,[rv0,rv,R],c[:40],s,g,t[-1:])
     ok(not errs,'페이지 오류 없음',errs[:2])
     b.close()
 srv.shutdown()

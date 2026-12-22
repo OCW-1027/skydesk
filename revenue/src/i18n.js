@@ -36,15 +36,18 @@ const tr=raw=>{if(!raw||!HAN.test(raw))return null;if(cache.has(raw))return cach
   if(r==null){const pm=s.match(/^(·\s+)?([\s\S]*?)(\s+·)?$/);if((pm[1]||pm[3])&&pm[2]&&pm[2]!==s){const c=tr(pm[2]);if(c!=null)r=(pm[1]||'')+c.trim()+(pm[3]||'');}}   /* 앞뒤에 걸린 「·」는 떼고 옮김(v0.10.4) */
   if(r==null){miss.add(prep(s).t.replace(NUM,'#'));if(cache.size<20000)cache.set(raw,null);return null;}const out=m[1]+r+m[3];if(cache.size<20000)cache.set(raw,out);return out;};
 U.tr=s=>tr(s)||s;
+/* v0.20.22(R60-03): 같은 한국어라도 단추(하는 일)와 상태(된 일)는 영어가 다름 — 사전의 「btn:문구」는 처리 단추, 「st:문구」는 상태 표시 · 상태 고르기 단추에서 먼저 찾음 */
+const trn=n=>{const s=n.nodeValue;if(!s||!HAN.test(s))return null;const p=n.parentElement,b=p&&p.closest('button,a.btn'),c=b?(b.dataset.act==='set'?'st:':'btn:'):p&&p.closest('.pill,.stl')?'st:':'',k=s.trim();
+  if(c&&Object.prototype.hasOwnProperty.call(EN,c+k))return s.replace(k,()=>EN[c+k]);return tr(s);};
 const ATTR=['placeholder','aria-label','title','data-tip','alt','data-l'];        // data-l: 휴대폰 폭에서 칸마다 보이는 표 머리말(v0.14.1)
-const node=n=>{if(n.nodeType===3){const p=n.parentNode;if(!p||SKIP[p.nodeName]||p.closest&&p.closest('[data-noi18n]'))return;const r=tr(n.nodeValue);if(r!=null&&r!==n.nodeValue)n.nodeValue=r;return;}
+const node=n=>{if(n.nodeType===3){const p=n.parentNode;if(!p||SKIP[p.nodeName]||p.closest&&p.closest('[data-noi18n]'))return;const r=trn(n);if(r!=null&&r!==n.nodeValue)n.nodeValue=r;return;}
   if(n.nodeType!==1||SKIP[n.nodeName]||n.hasAttribute('data-noi18n'))return;
   /* data-tr: 굵은 글자 등으로 나뉜 한 문장 — 문장 전체를 한 번에 옮김(영어 어순) */
   if(n.querySelectorAll)for(const e of [n,...n.querySelectorAll('[data-tr]')]){if(!e.hasAttribute||!e.hasAttribute('data-tr'))continue;const r=tr(e.textContent);if(r!=null)e.textContent=r;}
   for(const a of ATTR){const v=n.getAttribute(a);if(v&&HAN.test(v)){const r=tr(v);if(r!=null&&r!==v)n.setAttribute(a,r);}}
   if(n.nodeName==='INPUT'&&(n.type==='submit'||n.type==='button')&&HAN.test(n.value)){const r=tr(n.value);if(r!=null)n.value=r;}
   const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT,{acceptNode:x=>x.nodeType===1&&(SKIP[x.nodeName]||x.hasAttribute('data-noi18n'))?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
-  let x=w.nextNode();while(x){if(x.nodeType===3){const r=tr(x.nodeValue);if(r!=null&&r!==x.nodeValue)x.nodeValue=r;}else for(const a of ATTR){const v=x.getAttribute(a);if(v&&HAN.test(v)){const r=tr(v);if(r!=null&&r!==v)x.setAttribute(a,r);}}x=w.nextNode();}};
+  let x=w.nextNode();while(x){if(x.nodeType===3){const r=trn(x);if(r!=null&&r!==x.nodeValue)x.nodeValue=r;}else for(const a of ATTR){const v=x.getAttribute(a);if(v&&HAN.test(v)){const r=tr(v);if(r!=null&&r!==v)x.setAttribute(a,r);}}x=w.nextNode();}};
 U.i18nApply=()=>{if(lang!=='en')return;node(document.body);const t=tr(document.title);if(t)document.title=t;};
 /* 언어 전환 단추(상단) */
 const btn=()=>{const hd=document.querySelector('header.top');if(!hd||hd.querySelector('.lang'))return;const b=document.createElement('button');b.type='button';b.className='lang';b.setAttribute('data-noi18n','');b.setAttribute('data-act','lang');b.textContent=lang==='en'?'한국어':'English';b.setAttribute('aria-label',lang==='en'?'한국어로 보기':'View in English');hd.appendChild(b);};
