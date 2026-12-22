@@ -122,7 +122,7 @@ function cwLg(el){$('cwTtl').textContent='수정 이력';const L=CW.log;
   if(!L){el.innerHTML=`${top}<div class="gwempty"><p>${esc(CW.err||'수정 이력을 불러오지 못했습니다.')}</p></div>`;return;}
   const fx=t=>esc(t).replace(/\b(plan|pub|done|cancel)\b/g,m=>CW_ST[m]||m).replace(/\b(CAP|FO|PUR|CC)\b/g,m=>CW_POS[m]||m);
   let last='';const rows=L.rows.map(r=>{const d=cwYmd(r.t),hd=d!==last?`<h5 class="cwdh">${cwDay(r.t)}</h5>`:'';last=d;const AP=/^\[확정 후\] /.test(r.tgt),tg=AP?r.tgt.slice(7):r.tgt;return `${hd}<div class="cwlg"><span class="cwlgt">${cwHm(r.t)}</span>${cwPill(CW_LGC[r.act]||'plan',CW_LG[r.act]||r.act)}<span class="cwlgx">${AP?'<span class="gwpill cw-ap">확정 후 변경</span> ':''}${fx(tg)}</span><small class="cwlgb">${esc(r.by||'(알 수 없음)')}</small></div>`;}).join('');
-  el.innerHTML=`${top}<p class="msg">${L.rows.length}건${L.more?' · 500건까지만 보여 줍니다. 기간이나 구분을 좁혀 주세요.':''}</p>${rows||'<p class="msg">이 기간에 바뀐 내용이 없습니다.</p>'}`;}
+  el.innerHTML=`${top}<p class="msg">${tL(L.rows.length+'건',L.rows.length+' items')}${L.more?' · 500건까지만 보여 줍니다. 기간이나 구분을 좁혀 주세요.':''}</p>${rows||'<p class="msg">이 기간에 바뀐 내용이 없습니다.</p>'}`;}
 /* ── 페어링 목록 ── */
 function cwPl(el){$('cwTtl').textContent='페어링';if(cwCan('plan'))$('cwBar').innerHTML=`<button class="btn sm" data-cw="pub">스케줄 확정(발행)</button>`;
   if(!CW.pairs){el.innerHTML=`${cwRange()}<div class="gwempty"><p>${esc(CW.err||'페어링을 불러오지 못했습니다.')}</p></div>`;return;}

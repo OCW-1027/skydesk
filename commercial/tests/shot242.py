@@ -3,7 +3,8 @@
 import json,os,re,subprocess,sys,time
 from playwright.sync_api import sync_playwright
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));PORT=int(os.environ.get('PORT','8875'));URL=f'http://localhost:{PORT}';J='/tmp/i18nmsg.json'
-B_MAX=int(os.environ.get('B_MAX','1980'))   # 화면 틀 속 글 남은 수 기준(3.147.0) — 늘면 실패, 줄이면 이 값을 낮춤
+B_MAX=int(os.environ.get('B_MAX','10'))   # 화면 틀 속 글 남은 수 기준(3.148.0) — 늘면 실패, 줄이면 이 값을 낮춤
+C_MAX=int(os.environ.get('C_MAX','3850'))   # 3.148.0 이어 붙이는 글(목록 값 · 조건 글)
 bad=[];KO=re.compile('[가-힣]')
 def chk(c,n,x=None):
     print(('ok   ' if c else 'FAIL ')+n,'' if c else json.dumps(x,ensure_ascii=False)[:900],flush=True)
@@ -24,8 +25,9 @@ try:
         c,p,err=ctx('en')
         r=p.evaluate(RUN,D['A']);L=[m for m,x in zip(D['A'],r) if not x];chk(not L,f"알림 · 확인 · 상태 · 서버 오류 문구 {len(D['A'])}개: 영어 번역 없음 0",[(m['f'],m['l'],m['t'][:80]) for m in L[:12]])
         r=p.evaluate(RUN,D['B']);n=r.count(0);chk(n<=B_MAX,f"화면 틀 속 글 {len(D['B'])}개 중 번역 없음 {n}(기준 {B_MAX} 이하 — 다음 판에서 줄임)",n)
+        C=D.get('C',[]);r=p.evaluate(RUN.replace('window.__i18n.i18nT(','(x=>{const v=window.__i18n.i18nT(x);return v!=null&&!/[가-힣]/.test(v)?v:window.__i18n.i18nMsgL(x)})('),C);n=r.count(0);chk(n<=C_MAX,f"코드에서 이어 붙이는 글 {len(C)}개 중 번역 없음 {n}(기준 {C_MAX} 이하 — 시연 자료 포함, 3.149에서 줄임)")
         T=lambda a:p.evaluate("A=>A.map(x=>window.__i18n.i18nT(x))",a);M=lambda a:p.evaluate("A=>A.map(x=>window.__i18n.i18nMsgL(x))",a)
-        S=['급여 규정 수정','안전 교육 추가','인천 정비 일정 확인','김민수 저장됨','여름 휴가 신청','조업사 회의 안내 3건','부산 지점 회식 초대합니다'];r=T(S);chk(all(v is None or v==s for v,s in zip(r,S)),'사람이 쓴 짧은 제목은 화면에서 바꾸지 않음',list(zip(S,r)))
+        S=['1월 오사카 단체 45명 특가','탑승객 명단','서울점','급여 규정 수정','안전 교육 추가','인천 정비 일정 확인','김민수 저장됨','여름 휴가 신청','조업사 회의 안내 3건','부산 지점 회식 초대합니다'];r=T(S);chk(all(v is None or v==s for v,s in zip(r,S)),'사람이 쓴 짧은 제목은 화면에서 바꾸지 않음',list(zip(S,r)))
         r=M(['표 붙여 넣기: 12칸 저장 · 마감한 달 3칸은 건너뜀(마감 해제 뒤 다시) · 조직이 없는 달(개편 전 · 후) 2칸은 건너뜀 · 찾지 못한 이름 1개: 서울지점 외.','{0}'.replace('{0}','김민수')+'님의 발령을 등록했습니다.','이 문서\n승인하시겠습니까?',' · KE123 ICN–NRT 추가됨'])
         chk(r==['Table pasted: 12 cells saved · 3 cells in closed months skipped (reopen the month and retry) · 2 cells skipped for months when the unit did not exist · 1 names not found: 서울지점 and more.','The personnel action for 김민수 was registered.','This document\nApprove?',' · KE123 ICN–NRT added'],'조합 문장 · 이름은 그대로 · 여러 줄 · 앞 빈칸 유지',r)
         ms=p.evaluate("(()=>{const A=[...Array(3000)].map((_,i)=>'가상 자료 제목 '+i+' 번 — 번역 없는 글');const t=performance.now();for(const a of A)window.__i18n.i18nT(a);return performance.now()-t})()");chk(ms<3000,f'번역 없는 글 3,000개 처리 {ms:.0f}ms(글 하나 1ms 아래)',ms)
