@@ -22,7 +22,7 @@ async def main():
                 NET.clear();await A.click('#lgDemo');await A.wait_for_function("window.SD_DEMO&&window.__g&&window.__g.GS.on",timeout=120000);await A.wait_for_timeout(2000)
                 chk(await A.locator('#demoChip').count()==1,f'{dv}: 시연 표시 · 종료 단추')
                 if lang=='en':chk('Vela Air' in await A.inner_text('#demoChip'),f'{dv}: 영어 표시',await A.inner_text('#demoChip'))
-                me=await A.evaluate("window.__g.GS.me&&window.__g.GS.me.nm");chk(me=='시연 관리자',f'{dv}: 시연 계정으로 로그인',me)
+                me=await A.evaluate("window.__g.GS.me&&window.__g.GS.me.nm");chk(me==('Demo Admin' if '영어' in dv else '시연 관리자'),f'{dv}: 시연 계정으로 로그인(영어 화면이면 계정 이름도 영어)',me)
                 for pg in (['todo','sched','dash','sis','crw','wk'] if dv=='PC' else ['todo','crw','wk']):
                     await A.evaluate(f"go('{pg}')");await A.wait_for_timeout(2500)
                     t=await A.evaluate("document.body.innerText");L=sorted(set(BAD.findall(t)))

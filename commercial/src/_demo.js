@@ -42,7 +42,7 @@
     await script('/assets/demo/sql-wasm.js?v='+V());
     const SQL=await window.initSqlJs({locateFile:f=>'/assets/demo/'+f+'?v='+V()});
     const M=await import('/assets/demo/srv.mjs?v='+V()),srv={onRequest:M.onRequest,db:d1(SQL)};
-    await raw(srv,'POST','setup',{lid:'vela',nm:'시연 관리자',dept:'경영지원팀',pw:pwd()});
+    await raw(srv,'POST','setup',{lid:'vela',nm:(()=>{try{return localStorage.getItem('sdLang')==='en';}catch(e){return false;}})()?'Demo Admin':'시연 관리자',dept:'경영지원팀',pw:pwd()}   /* 3.146.1: 영어 화면으로 시연을 시작하면 계정 이름도 영어(화면 사진용 — 언어 설정 값만 읽음) */);
     await raw(srv,'POST','admin/seed',{});
     tell('');return srv;})().catch(e=>{boot=null;tell('시연 자료를 준비하지 못했습니다. 새로 고침해 주세요.');throw e;}));}
   window.fetch=function(u,o){const s=typeof u==='string'?u:(u&&u.url)||'';
