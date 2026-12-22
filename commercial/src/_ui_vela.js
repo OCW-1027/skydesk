@@ -21,6 +21,9 @@ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#lg
       .observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['title','aria-label']});
     const abr=document.querySelector('.abr');if(abr&&!document.getElementById('demoChip')){const c=document.createElement('span');c.id='demoChip';c.className='demochip';c.setAttribute('data-noi18n','');
       c.innerHTML=`<b>${en?'Demo':'시연'}</b><span class="dct">${en?'Vela Air (fictional) · not saved':'가상 항공사 벨라에어 · 저장되지 않음'}</span><button type="button">${en?'End demo':'시연 종료'}</button>`;
-      c.querySelector('button').addEventListener('click',()=>window.__demo&&window.__demo.end());abr.insertBefore(c,abr.firstChild);}};
+      c.querySelector('button').addEventListener('click',()=>window.__demo&&window.__demo.end());abr.insertBefore(c,abr.firstChild);
+      /* 3.146.3: 위 메뉴를 가리지 않게 — 오른쪽 단추 묶음이 메뉴와 겹치면 설명을 접고, 그래도 겹치면 「시연」 글자도 접음(둘째 줄 오른쪽에 「시연 · 저장하지 않음」 표시가 따로 있음) */
+      const nav=document.getElementById('grps');let fitT=0;const fit=()=>{c.classList.remove('dc1','dc2');if(!nav||!nav.offsetParent||innerWidth<=760)return;const hit=()=>abr.getBoundingClientRect().left<nav.getBoundingClientRect().right+8;if(hit()){c.classList.add('dc1');if(hit())c.classList.add('dc2');}};
+      const later=()=>{if(fitT)return;fitT=requestAnimationFrame(()=>{fitT=0;fit();});};addEventListener('resize',later);try{const ro=new ResizeObserver(later);ro.observe(nav);[...abr.children].forEach(x=>{if(x!==c)ro.observe(x);});new MutationObserver(later).observe(abr,{childList:true});}catch(e){}later();setTimeout(later,1500);}};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
 })();

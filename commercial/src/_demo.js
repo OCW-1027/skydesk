@@ -12,8 +12,8 @@
   window.SD_DEMO=1;
   /* 브라우저 저장소: 이 탭 메모리에서만(언어 · 글자 크기만 원래 값을 읽음) */
   try{const LS=window.localStorage,P=Storage.prototype,sI=P.setItem,gI=P.getItem,rI=P.removeItem,cl=P.clear,ov=new Map(),gone=new Set(),KEEP=new Set(['sdLang','sd-fz']);
-    P.setItem=function(k,v){if(this!==LS)return sI.call(this,k,v);k=String(k);ov.set(k,String(v));gone.delete(k);};
-    P.getItem=function(k){if(this!==LS)return gI.call(this,k);k=String(k);if(ov.has(k))return ov.get(k);if(gone.has(k)||!KEEP.has(k))return null;return gI.call(this,k);};
+    P.setItem=function(k,v){if(this!==LS)return sI.call(this,k,v);k=String(k);ov.set(k,String(v));gone.delete(k);if(KEEP.has(k))try{sI.call(sessionStorage,'sdVelaK:'+k,String(v));}catch(e){}};   /* 3.146.3: 시연 중 바꾼 언어 · 글자 크기는 이 탭에만 남김(화면을 다시 읽어도 유지, 기기 저장소는 그대로) */
+    P.getItem=function(k){if(this!==LS)return gI.call(this,k);k=String(k);if(ov.has(k))return ov.get(k);if(gone.has(k)||!KEEP.has(k))return null;try{const t=gI.call(sessionStorage,'sdVelaK:'+k);if(t!=null)return t;}catch(e){}return gI.call(this,k);};
     P.removeItem=function(k){if(this!==LS)return rI.call(this,k);k=String(k);ov.delete(k);gone.add(k);};
     P.clear=function(){if(this!==LS)return cl.call(this);ov.clear();};}catch(e){}
   /* 서버 대신: 브라우저 안 서버(요청은 한 번에 하나씩 — sql.js는 동시 거래를 지원하지 않음) */
@@ -50,5 +50,5 @@
     p=p.replace(/^\/api\/g\/?/,'');const m=((o&&o.method)||'GET').toUpperCase(),b=o&&o.body;
     const job=Q.then(async()=>{const srv=await start();return raw(srv,m,p,b);});Q=job.catch(()=>{});
     return job.catch(()=>new Response(JSON.stringify({ok:false,err:'시연 서버를 준비하지 못했습니다.'}),{status:503,headers:{'Content-Type':'application/json'}}));};
-  window.__demo={start,end(){try{sessionStorage.removeItem('sdVela');}catch(e){}location.href=location.pathname;}};
+  window.__demo={start,end(){try{sessionStorage.removeItem('sdVela');['sdLang','sd-fz'].forEach(k=>sessionStorage.removeItem('sdVelaK:'+k));}catch(e){}location.href=location.pathname;}};
 })();

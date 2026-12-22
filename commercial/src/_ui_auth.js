@@ -16,7 +16,7 @@ function lgSessSet(x,keep){if(TABOFF)return;   // 3.44.8(S46-02): 잠긴 탭은 
 function lgSessClear(){if(TABOFF)return;try{sessionStorage.removeItem('sdAuth');localStorage.removeItem('sdAuth');}catch(e){}}
 const lgKept=()=>{try{return !!localStorage.getItem('sdAuth');}catch(e){return false;}};
 function lgFind(id){const k=String(id||'').trim();if(!k)return null;const K=k.toUpperCase(),xs=lgUsers();return xs.find(x=>(x.lid||'').toUpperCase()===K)||xs.find(x=>x.nm===k)||null;}
-function lgMeLabel(x){return x?esc(x.nm)+(x.dept?` <small>· ${esc(x.dept)}</small>`:''):'';}
+function lgMeLabel(x){return x?esc(x.nm)+(x.dept?` <small>· ${esc(SDL.lang==='en'&&typeof I18N_DEPT!=='undefined'&&I18N_DEPT[x.dept]||x.dept)}</small>`:''):'';}
 /* 화면 전환 */
 function lgShow(v,msg,ok){LG.view=v;const L=$('login');L.hidden=false;L.classList.remove('lgpre');L.removeAttribute('aria-busy');{const im=L.querySelector('.lgimg');if(im&&im.dataset.src&&!im.getAttribute('src'))im.src=im.dataset.src;}document.body.classList.add('lgon');
   for(const k of ['setup','login','change','forgot','issued'])$('lg_'+k).hidden=k!==v;
