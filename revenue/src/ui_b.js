@@ -100,6 +100,7 @@ PAGES.settle=()=>{const {D,L}=A,T0=D.T,isC=b=>ENT[b.e].id==='CASH',bad=L.batches
   <section><h2>매출채권 연령 분석</h2>${U.X17.ageChart()}${tbl([{h:'입금 예정일 미도래',a:'r'},{h:'경과 7일 이내',a:'r'},{h:'경과 8 ~ 30일',a:'r'},{h:'경과 31일 이상',a:'r'},{h:'합계',a:'r'}],[[W(age[0]),W(age[1]),W(age[2]),W(age[3]),`<b>${W(age[0]+age[1]+age[2]+age[3])}</b>`]])}</section>
   <section><h2>${T('타사 정산')} <span class="sm mut">인터라인 · 공동운항</span></h2>
     <p class="lead" style="margin-bottom:12px">타사 발권 승객이 자사 편에 탑승하면 발권 항공사에 청구하고, 자사 항공권으로 타사 운항 구간을 이용하면 운항 항공사가 자사에 청구합니다. 탑승 월의 다음 달 25일에 상계하여 순액만 정산합니다.</p>
+    ${U.X24.ichChart()}
     ${tbl([{h:'탑승 월',a:'c'},{h:'제휴 항공사'},{h:'구분',a:'c'},{h:'청구액(수취 예정액)',a:'r'},{h:'피청구액(지급 예정액)',a:'r'},{h:'순액',a:'r'},{h:'정산일',a:'c'},{h:'상태',a:'c'},{h:'청구서 차이',a:'r'}],ich.map(x=>[`<b>${ymK(x.m)}</b>`,PRT[x.p].nm,PRT[x.p].kind,W(x.out),W(x.in),`<b>${W(x.net)}</b>`,md(x.day),`<span class="pill ${x.paid?'ok':''}">${x.paid?'정산 완료':'정산 예정'}</span>`,x.dn?`<a href="#/st-rej">${W(x.inv-x.in)}</a>${x.dsp?` <span class="pill amb">이의 ${W(x.dsp)}</span>`:''}`:'—']))}
     <p class="sm mut">미정산 잔액 — 타사 정산 미수금 ${W(L.bal[AI[1250]])} · 타사 정산 미지급금 ${W(-L.bal[AI[2300]])}. 청구액은 협정 요율의 자사 구간 운임 + 유류할증료 + 세금에서 연결 운송 수수료를 차감한 금액입니다. 피청구액은 자사 계산액이며, 제휴 항공사의 청구서가 이와 다른 구간은 「청구서 차이」에 표시하고 <a href="#/st-rej">타사 청구 이의</a>에서 건별로 처리합니다${L.ops&&L.ops.dsp?` — 타사 청구 이의 미수금 ${W(L.ops.dsp)}`:''}.</p></section>`;};
 
