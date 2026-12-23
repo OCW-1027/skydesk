@@ -27,7 +27,7 @@ function lgShow(v,msg,ok){LG.view=v;const L=$('login');L.hidden=false;L.classLis
   if(v==='login'){$('lgId').value=$('lgId').value||'';$('lgKeep').checked=lgKept();$('lgN').textContent=i18nMsgL(`등록 계정 ${lgUsers().length}개`);}
   if(v==='change'&&LG.cur){$('lgChWho').innerHTML=`${esc(LG.cur.lid||'')} · ${lgMeLabel(LG.cur)}`;$('lgChWhy').textContent=LG.cur.pin?'관리자가 발급한 임시 비밀번호입니다. 사용할 새 비밀번호를 지정해 주세요.':'아직 비밀번호가 없는 계정입니다. 사용할 비밀번호를 지정해 주세요.';}
   document.querySelectorAll('.lghub').forEach(b=>b.hidden=!canDir());try{lgSrvUi(v);}catch(e){}
-  setTimeout(()=>{const f=$('lg_'+v).querySelector('input:not([type=checkbox]):not([type=file])');if(f&&!('ontouchstart' in window))f.focus();},50);}
+  setTimeout(()=>{const f=$('lg_'+v).querySelector('input:not([type=checkbox]):not([type=file])');const a=document.activeElement,typing=a&&a!==f&&a.tagName==='INPUT'&&a.value&&$('lg_'+v).contains(a);if(f&&!typing&&!('ontouchstart' in window))f.focus();},50);}   /* 3.151.0: 이미 다른 칸에 입력 중이면 커서를 옮기지 않음 */
 function lgHide(){const L=$('login');L.hidden=true;L.classList.remove('lgpre');L.removeAttribute('aria-busy');document.body.classList.remove('lgon');}
 function lgMsg(t,ok){const m=$('lg_'+LG.view).querySelector('.lgmsg');if(m){m.textContent=t;m.classList.toggle('ok',!!ok);}}
 /* 로그인 완료 */
