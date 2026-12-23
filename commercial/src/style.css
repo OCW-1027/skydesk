@@ -3480,7 +3480,7 @@ body.hf2 .grps .gl{display:none}body.hf2 .grps .gs{display:inline}
 /* 3.151.0 입사 · 퇴직 할 일 · 체크리스트 항목 편집 */
 #mgDlg:has(.obdlg) .mgdb{max-width:min(760px,96vw);width:min(760px,96vw)}
 .obp{border-top:1px solid #e2e8f0;padding:12px 0 4px;margin-top:12px}.obp.sel .obn b{color:#1d4ed8}.obh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.obn{min-width:0;display:flex;flex-direction:column}.obn small{color:#5b6676;overflow-wrap:anywhere}
-.hmow{display:block;font-size:12px}.hmcki:disabled{cursor:default;opacity:1}.hjpre{margin-top:4px}.hjok{color:#177a55}
+.hmow{display:block;font-size:12px}.hmcki:disabled{cursor:default;opacity:1}.hjpre{margin-top:4px}.chk.hjpre{white-space:normal;min-width:0}.hbrow small.hbem{overflow-wrap:anywhere;min-width:0}.hjok{color:#177a55}
 .obsec{margin-top:14px}.obgh,.obrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,190px) 68px;gap:6px 8px;align-items:center}.obgh{font-size:12px;color:#5b6676;margin-bottom:4px}.obrow{margin-bottom:8px}.obrow input{width:100%;box-sizing:border-box;min-width:0;border:1px solid #cbd5e1;border-radius:8px;padding:7px 10px;background:#fff;font:inherit;color:inherit}.obrow input:focus-visible{outline:2px solid #1d4ed8;outline-offset:1px}.obrow .btn{white-space:nowrap}.obau,.obdp{grid-column:1/-1}.obau{margin-top:-2px}
 @media(max-width:600px){.obrow{grid-template-columns:minmax(0,1fr) 62px;border-bottom:1px solid #e2e8f0;padding-bottom:10px}.obrow .obi{grid-column:1/-1}.obgh{display:flex;gap:4px}.obgh span+span::before{content:'· '}}
 
@@ -3490,3 +3490,5 @@ body.hf2 .grps .gl{display:none}body.hf2 .grps .gs{display:inline}
 @media(max-width:600px){.hdtiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .hdtiles .hstile small{white-space:normal}
 .hddlg .rqfld{margin-top:10px}.hddlg .ctacts{margin-top:8px}
+/* 3.153.0 위에 붙은 메뉴에 가리지 않게 */
+#hmCard{scroll-margin-top:118px}

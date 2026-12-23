@@ -20,7 +20,7 @@ function usvDraw(){const x=(US.rows||[]).find(y=>y.id===(USV&&USV.id));if(!x)ret
   msgDlg(`사용자 상세 — ${x.nm}`,`<div class="usv"><table class="mytbl usvacc"><tbody>
     <tr><th>ID</th><td class="mono">${esc(x.lid||'ID 미발급')}</td><th>이름</th><td>${esc(x.nm)}${x.mk?' <small class="msg">메이커</small>':''}</td></tr>
     <tr><th>부서</th><td>${esc(x.dept||'–')}${hq&&hq!==x.dept?` <small class="msg">${esc(hq)}</small>`:''}</td><th>계정 권한</th><td>${ROLE[x.role]||esc(x.role)}</td></tr>
-    <tr><th>상태</th><td>${x.inv?'ID 미발급':x.must_change?'임시 비밀번호':'사용 중'}${x.tf?' · 2단계 인증':''}</td><th>수정 일시</th><td class="mono">${x.u?`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`:'–'}</td></tr>
+    <tr><th>상태</th><td>${x.inv?'ID 미발급':x.sx?tL('회사 계정만','Company account only'):x.must_change?'임시 비밀번호':'사용 중'}${x.tf?' · 2단계 인증':''}</td><th>수정 일시</th><td class="mono">${x.u?`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`:'–'}</td></tr>
     <tr><th>담당 공항</th><td>${x.role==='E'?esc(x.stn||'전체'):'전체'}</td><th>매출</th><td>${x.role==='A'||x.rev?'보기 · 입력':'–'}</td></tr>
     <tr><th>사용 화면</th><td colspan="3">${esc(pg)}</td></tr></tbody></table>
    <h4>시스템 권한 <small class="msg">실제 권한은 아래 근거 가운데 가장 넓은 것 · 「개인 권한」만 여기서 바꿉니다(부서 · 본부 · 전사원 줄은 기준 정보 → 권한 관리)</small></h4>

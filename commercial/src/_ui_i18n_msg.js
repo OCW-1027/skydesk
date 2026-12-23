@@ -2,6 +2,12 @@
    i18nMsg(글, 헐겁게): 전체 → 문장 → 「 · 」 조각 순으로 찾아 모두 번역될 때만 바꿈.
    헐겁게=true는 알림 · 확인 창(noticeMsg · ask · 브라우저 기본 창)에서만 — 화면 글 전체에 쓰면 사람이 쓴 제목(「급여 규정 수정」)까지 바뀌므로 한글 7자 미만 틀은 화면 글에 쓰지 않음 */
 const I18N_MSG=Object.assign(Object.create(null),{
+"전자우편 {0}은(는) 이미 다른 직원이 쓰고 있습니다.":"The email {0} is already used by another employee.",
+"같은 전자우편이 방금 등록되었습니다. 다시 시도해 주세요.":"The same email was just registered. Please try again.",
+"계약 서명에는 비밀번호 확인이 필요한데, 이 계정에는 로그인 ID와 비밀번호가 없습니다. 관리자에게 ID 발급을 요청해 주세요.":"Signing a contract requires your password, but this account has no login ID or password. Please ask an administrator to issue one.",
+"이 계정에는 비밀번호가 없습니다. 회사 계정으로 로그인하는 계정입니다.":"This account has no password. It signs in with a company account.",
+"전자우편 형식이 올바르지 않습니다":"the email format is not valid",
+"같은 파일에 같은 전자우편이 두 번 있습니다":"the same email appears twice in this file",
 "퇴직 발령이나 초안이 이미 있습니다. 발령 이력을 확인해 주세요.":"A leaving action or draft already exists. Please check the action history.",
 "해제하지 못했습니다.":"Could not remove.",
 "넘기지 못했습니다.":"Could not hand over.",
