@@ -19,8 +19,10 @@ try:
         d=SLOW[0] if SLOW else 0
         if d==-1:time.sleep(7);return route.abort()
         if d==-500:time.sleep(7);return route.fulfill(status=500,headers={'content-type':'application/json'},body='{}')
-        if d and 'cfg' in route.request.url:time.sleep(d)
         route.continue_()
+    # 늦춤은 화면 안의 fetch에서 함 — 시험 쪽에서 기다리면 그동안 입력을 보낼 수 없어, 답이 오기 전에 입력하는 순서를 만들지 못함
+    LATE="(()=>{const f=window.fetch;window.fetch=(u,o)=>/\\/api\\/g\\/cfg$/.test(String(u))?new Promise(r=>setTimeout(r,9000)).then(()=>f(u,o)):f(u,o)})()"
+    def late(p):p.add_init_script(LATE)
     WHO={}   # 문맥마다 가상 IdP가 돌려줄 사람(claims) 또는 오류
     def ctx(who=None,w=1440,h=900,lang=None,path=''):
         c=b.new_context(viewport={'width':w,'height':h})
@@ -33,7 +35,7 @@ try:
             else:to=q['redirect_uri'][0]+'?'+urllib.parse.urlencode(json.loads(urllib.request.urlopen(URL+'__idp/authorize?'+urllib.parse.urlencode({'u':loc,'c':json.dumps(st or {})})).read()))
             route.fulfill(status=302,headers={'location':to,'set-cookie':sc})
         c.route(re.compile(r'/api/g/sso/start'),idp);c.route(re.compile(r'https://.*'),lambda r:r.abort())
-        WHO[c]=who;p=c.new_page();p.on('pageerror',lambda e:E.append(str(e)[:300]));SLOW and p.route(re.compile(r'/api/g/(cfg|me)$'),slow);p.goto(URL+path,wait_until='domcontentloaded')
+        WHO[c]=who;p=c.new_page();p.on('pageerror',lambda e:E.append(str(e)[:300]));SLOW and SLOW[0]>0 and late(p);SLOW and SLOW[0]<0 and p.route(re.compile(r'/api/g/(cfg|me)$'),slow);p.goto(URL+path,wait_until='domcontentloaded')
         p.wait_for_function("!document.getElementById('login').classList.contains('lgpre')||document.getElementById('login').hidden",timeout=120000);return c,p
     view=lambda p:p.evaluate("({hidden:document.getElementById('login').hidden,view:['setup','login','change','forgot','issued','sso2'].find(k=>!document.getElementById('lg_'+k).hidden)||'',msg:[...document.querySelectorAll('#login section:not([hidden]) .lgmsg')].map(x=>x.textContent).join(''),q:location.search,path:location.pathname,sso:!document.getElementById('lgSso').hidden,btn:document.getElementById('lgSso').textContent})")
     READY="document.getElementById('login').hidden && window.__g?.GS?.on && !!window.__g.GS.me?.id && !window.__gApiN"
@@ -46,7 +48,7 @@ try:
     r=api(A,'POST','admin/users',{'lid':'h1','nm':'김하나','dept':'경영지원팀','role':'E','email':'hana@corp.test'});chk(api(A,'POST','admin/sso/allow',{'uids':[r['id']],'on':1})['n']==1,'준비: 김하나 사전 배정')
     # 1. 살아 있는 로그인 + 늦은 답: 안내가 먼저 보였다가 저절로 들어감
     c1,P=ctx({'sub':'sub-hana','email':'hana@corp.test'});sso(P);P.wait_for_function(READY,timeout=120000)
-    SLOW[:]=[9];P.route(re.compile(r'/api/g/(cfg|me)$'),slow);P.reload(wait_until='domcontentloaded');P.wait_for_function("!document.getElementById('login').classList.contains('lgpre')",timeout=60000);v=view(P)
+    SLOW[:]=[9];late(P);P.reload(wait_until='domcontentloaded');P.wait_for_function("!document.getElementById('login').classList.contains('lgpre')",timeout=60000);v=view(P)
     chk(not v['hidden'] and OFFM in v['msg'],'A1 답이 6초보다 늦으면 로그인 화면이 먼저 보임',v)
     P.wait_for_function(READY,timeout=60000);v=view(P);chk(v['hidden'] and P.evaluate("window.__g.GS.me.lid")=='h1','A2 답이 오면 그대로 들어감(다시 로그인하지 않음)',v)
     c1.close()
@@ -58,6 +60,17 @@ try:
     c,Q=ctx();Q.fill('#lgId','maker');Q.fill('#lgPw','Maker-pa');Q.wait_for_function("!document.querySelector('#lg_login .lgmsg').textContent",timeout=60000);v=view(Q)
     chk(Q.input_value('#lgId')=='maker' and Q.input_value('#lgPw')=='Maker-pa' and v['view']=='login' and v['sso'],'C1 입력하던 ID · 비밀번호는 그대로',v)
     Q.fill('#lgPw','Maker-pass-01');Q.click('#lgGo');Q.wait_for_function(READY,timeout=60000);chk(Q.evaluate("window.__g.GS.me.role")=='A','C2 이어서 로그인');c.close()
+    # 3-2. GPT L1-01: 입력 중 늦은 답이 와도 초점 · 「로그인 유지」 선택이 그대로
+    SLOW[:]=[9];c,Q=ctx();Q.click('#lgPw');Q.keyboard.type('Mak');k0=Q.is_checked('#lgKeep');Q.set_checked('#lgKeep',not k0);Q.click('#lgPw');Q.keyboard.press('End');Q.wait_for_function("!document.querySelector('#lg_login .lgmsg').textContent",timeout=60000)
+    Q.keyboard.type('er');chk(Q.evaluate("document.activeElement.id")=='lgPw' and Q.input_value('#lgPw')=='Maker' and Q.is_checked('#lgKeep')==(not k0) and view(Q)['sso'],'C3 초점 · 이어 치기 · 로그인 유지 선택 그대로',[Q.evaluate("document.activeElement.id"),Q.input_value('#lgPw')]);c.close()
+    # 3-3. GPT L1-02: 다른 사람(김하나)의 로그인이 살아 있어도, 늦은 답을 기다리는 동안 입력하고 누른 계정으로 들어감
+    for early in (True,False):
+        SLOW[:]=[];c,Q=ctx({'sub':'sub-hana','email':'hana@corp.test'});sso(Q);Q.wait_for_function(READY,timeout=120000)
+        SLOW[:]=[9];late(Q);Q.reload(wait_until='domcontentloaded');Q.wait_for_function("!document.getElementById('login').classList.contains('lgpre')",timeout=60000)
+        Q.fill('#lgId','maker');Q.fill('#lgPw','Maker-pass-01')
+        if not early:Q.wait_for_function("!document.querySelector('#lg_login .lgmsg').textContent",timeout=60000);chk(not view(Q)['hidden'] and not Q.evaluate("!!window.__g.GS.on"),'C4 입력 중이면 살아 있는 다른 로그인으로 들어가지 않음')
+        Q.click('#lgGo');Q.wait_for_function(READY,timeout=90000);Q.wait_for_timeout(1500);srvme=Q.evaluate("fetch('/api/g/me',{headers:{'X-G':'1'}}).then(r=>r.json()).then(j=>j.me.lid)")
+        chk(Q.evaluate("window.__g.GS.me.lid")=='maker' and srvme=='maker' and '관리자 오' in Q.inner_text('#meNm'),'C5 고른 계정으로 들어감(화면 · 서버 · 이름 같음) — '+('답 오기 전에 누름' if early else '답이 온 뒤에 누름'),[srvme,Q.inner_text('#meNm')]);c.close()
     # 4. 늦은 답이 끊김 · 오류면 안내를 그대로 둠, 시연 · 옛 계정으로 열리지 않음
     for d,nm in [(-1,'끊김'),(-500,'오류 답')]:
         SLOW[:]=[d];c,Q=ctx();Q.wait_for_timeout(4000);v=view(Q);chk(not v['hidden'] and v['view']=='login' and OFFM in v['msg'] and not Q.evaluate("!!window.__g.GS.on"),'D1 늦은 답이 '+nm+'이면 안내 그대로',v);c.close()

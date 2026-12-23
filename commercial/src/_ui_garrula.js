@@ -14,8 +14,11 @@ async function gApi0(m,p,body){const o={method:m,credentials:'same-origin',heade
 const gSrv=()=>!!(GS.cfg&&GS.cfg.on&&!GS.local);   // 서버를 쓰는 화면(로그인 전 포함)
 /* 3.50.0: GS.boot = 서버 확인이 끝났는지(로그인 화면이 기다림) · GS.cfgNet = 서버에 닿지 못함(꺼진 것과 구분) */
 async function gInit(){if(!/^https?:$/.test(location.protocol)){GS.boot=1;return;}
-  const r=await gApi('GET','cfg');GS.cfgNet=r.net?1:0;try{if(typeof sysNtcShow==='function')sysNtcShow(r.ntc);}catch(_){}if(!r.ok||!r.on){GS.boot=1;return;}GS.cfg=r;window.__gsrv=gSrv();try{navSync();}catch(e){}
-  if(!r.setup){const m=await gApi('GET','me');if(m.ok&&m.me){GS.me=m.me;GS.boot=1;if(!m.me.must_change)await gStart(m.me);}}
+  const gen=GS.initGen=(GS.initGen||0)+1;
+  const manual=()=>typeof lgManual==='function'&&lgManual();
+  const r=await gApi('GET','cfg');if(gen!==GS.initGen)return;GS.cfgNet=r.net?1:0;try{if(typeof sysNtcShow==='function')sysNtcShow(r.ntc);}catch(_){}if(!r.ok||!r.on){GS.boot=1;return;}GS.cfg=r;window.__gsrv=gSrv();try{navSync();}catch(e){}
+  if(!r.setup&&!manual()){const m=await gApi('GET','me');if(gen!==GS.initGen)return;
+    if(!manual()&&m.ok&&m.me){GS.me=m.me;GS.boot=1;if(!m.me.must_change)await gStart(m.me);}}
   GS.boot=1;try{navSync();}catch(e){}gCfgInfo();if(!$('pgMsg').hidden)msgRender();msgBadge();}
 async function gStart(me){GS.loginEpoch=(GS.loginEpoch||0)+1;gApi('GET','saved').then(r=>{if(r.ok)GS.saved=new Set((r.msgs||[]).map(x=>x.id));});GS.me=me;GS.on=true;GS.msg='';GS.ev=0;GS.cv='';GS.photoK='';gLookApply();gCfgInfo();GS.msgs={};GS.loaded={};GS.un={};GS.rd={};MSG.c='';MSG.th='';await gSync();gLoop();if(typeof psAfterLogin==='function')setTimeout(psAfterLogin,1500);}
 function gLost(msg){GS.on=false;GS.me=null;if(typeof bcsShow==='function')bcsShow();clearTimeout(GS.tm);GS.msg=msg||'';GS.photoK='';gLookApply();gCfgInfo();if(!$('pgMsg').hidden)msgRender();msgBadge();try{lgSrvLost(msg);}catch(e){}}   /* 3.50.0: 서버 계정으로 들어와 있었으면 사이트도 로그인 화면으로 */

@@ -124,6 +124,9 @@ async function acRcNew(){const x=meUser();if(!x||x.role!=='A')return;const rc=lg
 function lgWire(){if(LG.wired)return;LG.wired=1;
   const ent=(ids,fn)=>ids.forEach(k=>$(k).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fn();}}));
   $('lgSuGo').addEventListener('click',lgSetup);ent(['lgSuNm','lgSuDept','lgSuP1','lgSuP2'],lgSetup);
+  const intent=()=>{if(LG.off)LG.manual=true;};
+  for(const id of ['lgId','lgPw','lgKeep'])$(id).addEventListener('input',intent);
+  for(const id of ['lgGo','lgSso'])$(id).addEventListener('click',intent);
   $('lgGo').addEventListener('click',lgLogin);ent(['lgId','lgPw','lgTf'],lgLogin);
   {const g=$('lgSso');if(g)g.addEventListener('click',()=>{g.disabled=true;lgMsg('회사 계정 로그인 화면으로 이동합니다…',1);location.href='/api/g/sso/start?to='+encodeURIComponent(window.SD_APP==='g'?'/garrula/':'/');});}   /* 3.150.0 */
   $('lgS2Go').addEventListener('click',lgSso2);ent(['lgS2'],lgSso2);$('lgS2X').addEventListener('click',async()=>{try{await gApi('POST','sso/tf/cancel',{});}catch(e){}lgShow('login','로그인이 취소되었습니다.');});
@@ -187,8 +190,10 @@ function lgDemoIn(mk){const cfg=typeof GS!=='undefined'&&GS.cfg;{$('lgPw').value
 /* 서버 로그인 — 비밀번호가 틀려 거절되면 'fail'(메시지는 LG.srvErr), 그 밖에는 화면 처리까지 하고 'done' */
 async function lgLoginSrvCall(id,pw){const cfg=typeof GS!=='undefined'&&GS.cfg;LG.srvErr='';
   const b=$('lgGo');b.disabled=true;lgMsg('확인하는 중입니다…',1);
-  try{if(!cfg||!cfg.on){GS.boot=0;await gInit();if(GS.cfg&&GS.cfg.on&&GS.on&&GS.me){$('lgPw').value='';lgEnterSrv(GS.me,lgKept());return 'done';}}   /* 연결이 돌아왔고 로그인도 살아 있으면 그대로 들어감 */
+  try{LG.manual=true; // 사용자가 선택한 계정으로만 진행한다.
+    if(!cfg||!cfg.on){GS.boot=0;await gInit();}
     if(!GS.cfg||!GS.cfg.on){$('lgPw').value='';lgMsg('서버에 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.');return 'done';}
+    if(LG.off){LG.off=0;lgSrvUi('login');}
     LG.keep=$('lgKeep').checked;const tfc=$('lgTfW')&&!$('lgTfW').hidden?$('lgTf').value.trim():'',bd={lid:id,pw,keep:LG.keep};if(tfc)bd.code=tfc;const r=await gApi('POST','login',bd);$('lgPw').value='';if($('lgTf'))$('lgTf').value='';
     if(!r.ok&&r.need2fa){LG.tfPw=pw;LG.tfId=id;$('lgTfW').hidden=false;lgMsg(r.err||'인증 앱의 6자리 코드를 입력해 주세요.');setTimeout(()=>{try{$('lgTf').focus();}catch(_){}},30);return 'done';}   /* 3.91.0 */
     LG.tfPw='';if($('lgTfW'))$('lgTfW').hidden=true;
@@ -219,9 +224,14 @@ async function lgSetupSrv(nm,dept,p1){const lid=(($('lgSuId')||{}).value||'').tr
     LG.issued=`SkyDesk Works 관리자 계정\nID: ${r.me.lid}`;lgShow('issued');}finally{b.disabled=false;}}
 /* 3.150.4: 서버 답이 6초보다 늦게 온 경우 — 로그인 화면은 먼저 보이고, 답이 오면 이어서 처리(살아 있는 로그인은 그대로 들어가고, 통합 로그인 결과 안내도 표시).
    입력을 시작했거나 로그인하는 중이면 화면을 바꾸지 않음. 서버가 켜져 있다고 답한 때만 — 끊김 · 오류 답이면 안내를 그대로 둠 */
+function lgManual(){return LG.manual||!!(LG.off&&($('lgId').value||$('lgPw').value));}
 async function lgLate(){const t0=Date.now();while(!GS.boot&&Date.now()-t0<90000)await new Promise(r=>setTimeout(r,200));
   const cfg=GS.cfg;if(!GS.boot||!cfg||!cfg.on||!LG.off||$('login').hidden||LG.view!=='login'||$('lgGo').disabled||$('lgSso').disabled)return;
-  LG.off=0;if($('lgId').value.trim()||$('lgPw').value){const m=LG_SSO&&!LG.ssoSeen&&LG_SSOM[LG_SSO];LG.ssoSeen=1;return lgShow('login',m||'');}
+  if(lgManual()){
+    LG.off=0;lgSrvUi('login'); // 입력 중인 칸의 초점과 로그인 유지 선택을 보존
+    const m=LG_SSO&&!LG.ssoSeen&&LG_SSOM[LG_SSO];LG.ssoSeen=1;return lgMsg(m||'');
+  }
+  LG.off=0;
   return lgBoot();}
 /* 사이트를 열 때: 서버 답을 기다렸다가(최대 6초) — 로그인이 살아 있으면 바로 들어가고, 아니면 로그인(또는 첫 관리자 만들기) 화면 */
 async function lgBoot(){const t0=Date.now(),lim=window.SD_DEMO?90000:6000;while(typeof GS!=='undefined'&&!GS.boot&&Date.now()-t0<lim)await new Promise(r=>setTimeout(r,50));
