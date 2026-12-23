@@ -28,7 +28,7 @@ async def main():
                 chk(r['sw']<=r['iw'] and not r['wrap'],f'{tag}: 가로 스크롤 없음 · 단추 글자 줄바꿈 없음',r)
             A=await open_as(cka,1440,900,'ct');await A.wait_for_selector('#ctMain .gwrows',timeout=20000)
             r=await A.evaluate("({side:[...document.querySelectorAll('#ctSide .gwnav button span')].map(x=>x.textContent),rows:[...document.querySelectorAll('#ctMain .ctrb')].map(x=>x.innerText.replace(/\\s+/g,' ')),tab:!!document.querySelector('#tabs [data-tab=ct]:not([hidden])')})")
-            chk(r['tab'] and r['side']==['처리할 계약','내 계약','참여 계약','계약 대장','만료 임박'] and len(r['rows'])==1 and '광고 대행' in r['rows'][0] and '서명' in r['rows'][0],'처리할 계약: 내 서명 차례인 계약 1건 · 왼쪽 5개 함',r)
+            chk(r['tab'] and r['side'][:5]==['처리할 계약','내 계약','참여 계약','계약 대장','만료 임박'] and '거래처' in r['side'] and len(r['rows'])==1 and '광고 대행' in r['rows'][0] and '서명' in r['rows'][0],'처리할 계약: 내 서명 차례인 계약 1건 · 왼쪽 5개 함',r)
             await A.click('#ctMain .ctrb');await A.wait_for_selector('.ctdoc');t=await A.inner_text('#ctMain')
             chk('내용 지문' in t and '검토 완료' in t and '처리 중' in t and '서명' in t and '반려' in t and '3,500' in t,'상세: 계약 정보 · 처리 순서(검토 완료 → 내 서명 차례) · 지문 · 서명/반려 단추',t[:300])
             await A.click('button.sgb-s');await A.wait_for_selector('#sgpPad');pb=await (await A.query_selector('#sgpPad')).bounding_box();await A.mouse.move(pb['x']+80,pb['y']+90);await A.mouse.down()

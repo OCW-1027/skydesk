@@ -73,11 +73,13 @@ dialog.dlg{width:min(440px,calc(100vw - 32px));border:0;border-radius:16px;paddi
 .cert{width:min(794px,100%);margin:0 auto 24px}.cert .sheet,.fin .sheet{margin:0 auto}.fin{width:min(794px,100%);margin:0 auto}.cert .sg{height:86px}.cert .sg img{max-height:80px;max-width:240px}
 .foot{padding:14px max(16px,calc(50vw - 560px)) 18px;color:var(--mute);font-size:13px;text-align:center}
 .nojs{width:min(560px,100% - 32px);margin:24px auto;color:var(--err)}
+.col{min-width:0;display:grid;gap:18px}.ups h2{margin-top:0}.upr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:12px 0;border-top:1px solid #d9dee6}.upr .upn{flex:1;min-width:0}.upr b{display:block;color:var(--ink)}.upr small{color:var(--mute);font-size:13px}.upr.ok small{color:var(--ok);font-weight:600}
+.upr label.btn{position:relative;overflow:hidden;cursor:pointer}.upr input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}.upr label.btn:focus-within{outline:3px solid #93b4e8;outline-offset:2px}.upf{flex-basis:100%;display:flex;align-items:center;gap:10px;font-size:14px}.upf span{min-width:0;overflow-wrap:anywhere}.upf .btn{min-height:32px;padding:0 6px}
 @media (max-width:900px){.lay{grid-template-columns:minmax(0,1fr)}.side{position:static;order:2;background:#fff;border:1px solid #dfe3ea;border-radius:4px;padding:18px}}
 @media (max-width:560px){main{width:100%;padding:16px 12px 24px}.sheet h1{font-size:22px}.meta th{width:92px}.meta th,.meta td{padding:7px 9px}.lang button{padding:7px}.bar .gr{flex-basis:100%}.bar .ac{width:100%}.bar .ac .btn.pri{flex:1}}
 @page{size:A4;margin:16mm}
 @media print{
-  body,body.v-doc,body.v-done{display:block;background:#fff}.top,.foot,.bar,.dn,.side,.noprint{display:none!important}
+  body,body.v-doc,body.v-done{display:block;background:#fff}.top,.foot,.bar,.dn,.side,.ups,.noprint{display:none!important}
   main{width:100%;padding:0}.sheet{border:0;box-shadow:none;padding:0}.lay{display:block}
   .cert,.fin{width:100%;margin:0}.fin+.cert{break-before:page}.meta tr,.paper tr{break-inside:avoid}.sheet h2,.paper h3,.paper h4{break-after:avoid}.meta th{print-color-adjust:exact;-webkit-print-color-adjust:exact}
 }

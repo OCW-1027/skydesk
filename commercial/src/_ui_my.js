@@ -6,7 +6,7 @@ const MY_ET={reg:'정규직',con:'계약직',disp:'파견',intern:'인턴','':'�
 const myTen=d=>{if(!d)return '';const a=new Date(d+'T00:00:00'),n=new Date();let m=(n.getFullYear()-a.getFullYear())*12+n.getMonth()-a.getMonth();if(n.getDate()<a.getDate())m--;return m<0?'':`${Math.floor(m/12)}년 ${m%12}개월`;};
 const myWon=n=>(Math.round(+n||0)).toLocaleString('ko-KR')+'원';
 async function myOpen(){const el=$('myMain');if(!el)return;if(!GS.on){el.innerHTML=`<div class="gwempty"><p>${tx('gw.login')}</p><button class="btn pri" data-my="login">${tx('gw.loginBtn')}</button></div>`;return;}
-  const k=++MY.seq;el.innerHTML=`<div class="gwempty">${tx('gw.load')}</div>`;const [e,a,p,m,pf,nc]=await Promise.all([gApi('GET','hr/emp'),gApi('GET','acl/me'),gApi('GET','pay/my'),gApi('GET','me'),gApi('GET','hr/prof'),gApi('GET','pay/nc/my')]);if(k!==MY.seq)return;rcSet('my',pf);
+  const k=++MY.seq;el.innerHTML=`<div class="gwempty">${tx('gw.load')}</div>`;const [e,a,p,m,pf,nc]=await Promise.all([gApi('GET','hr/emp'),gApi('GET','acl/me'),gApi('GET','pay/my'),gApi('GET','me'),gApi('GET','hr/prof'),gApi('GET','pay/nc/my')]);if(k!==MY.seq)return;rcSet('my',pf);setTimeout(hsMine,0);
   MY.d={emp:e.ok?e.emp:null,moves:e.ok?e.moves||[]:[],acl:a.ok?a.acl||{}:{},slips:myGsMark(p.ok?p.rows||[]:[]),me:m.ok?m.me:GS.me,nc};myDraw();}
 /* W540-11: 같은 해 年末調整 · 再年末調整 중 가장 늦게 공개된 것이 현재 유효한 源泉徴収票 — 앞선 것은 「정정 전」 표시 */
 function myGsMark(L){const last={};L.forEach(s=>{if(s.kind!=='nen')return;const y=String(s.ym).slice(0,4);if(!last[y]||(s.openT||0)>(last[y].openT||0))last[y]=s;});L.forEach(s=>{if(s.kind!=='nen')return;const z=last[String(s.ym).slice(0,4)];if(z&&z!==s){s.gsOld=`${z.ym}${z.seq>1?' ('+z.seq+'차)':''} ${z.res&&z.res.nen&&z.res.nen.re?'再年末調整':'年末調整'}`;}else s.gsNow=1;});return L;}
@@ -21,6 +21,7 @@ function myDraw(){const el=$('myMain'),D=MY.d,me=D.me||{},x=D.emp||{nm:me.nm,dep
       <div class="ctrow"><label class="chk"><input type="checkbox" id="myMo"${me.mob_open?' checked':''}>휴대전화를 동료에게 공개</label><span class="mysp"></span><button class="btn pri" data-my="save">연락처 저장</button></div><p class="msg" id="myM" role="status"></p></section>
     <div id="rcBox_my">${typeof rcHtml==='function'?rcHtml('my'):''}</div>
     <section class="mysec" id="okrMy"><h4>목표 · 1:1 면담</h4><p class="msg">불러오는 중…</p></section>
+    <section class="mysec" id="hsMy" hidden></section>
     <section class="mysec"><h4>발령 이력</h4>${D.moves.length?`<table class="mytbl"><thead><tr><th>효력일</th><th>구분</th><th>내용</th><th>비고</th></tr></thead><tbody>${D.moves.map(v=>`<tr><td>${esc(v.d)}</td><td>${esc(MY_MV[v.kind]||v.kind)}${v.applied?'':' <small class="msg">(예정)</small>'}</td><td>${mvTxt(v.chg||{})||'—'}</td><td>${esc(v.note||'')}</td></tr>`).join('')}</tbody></table>`:'<p class="msg">발령 이력이 없습니다.</p>'}</section>
     ${['fc','cc'].includes(x.job)?'<section class="mysec" id="myPdSec"><h4>퍼듐(해외 체재비)</h4><p class="msg">불러오는 중…</p></section>':''}
     ${typeof myNcHtml==='function'?myNcHtml(D.nc):''}
