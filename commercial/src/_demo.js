@@ -4,10 +4,14 @@
    · 이 기기 저장(브라우저 저장소 · IndexedDB)은 읽지도 쓰지도 않음 — 처음 자료(공개 시간표 + 가상 영업 자료)에서 시작, 아무것도 남기지 않음
    · 화면의 항공사 이름 · 편명 · 등록부호는 가상(벨라에어 · VL · VL-)으로 바꿔 보임(_ui_vela.js) ═════════ */
 (function(){
+  /* 3.157.1(사장님 12/24): 공개 시연을 닫아 둠 — 다시 열 때 true로 바꾸면 단추 · ?demo=vela · 시연 파일(sync_works.sh)이 함께 열림. 개발 PC(localhost)에서는 시험용으로 항상 열림 */
+  const SD_DEMO_OPEN=false;
+  const open=SD_DEMO_OPEN||/^(localhost|127\.0\.0\.1)$/.test(location.hostname);window.SD_DEMO_OK=open?1:0;
   let on=false;
   try{const q=new URLSearchParams(location.search);
-    if(q.get('demo')==='vela'){sessionStorage.setItem('sdVela','1');q.delete('demo');const s=q.toString();history.replaceState(null,'',location.pathname+(s?'?'+s:'')+location.hash);}
-    on=sessionStorage.getItem('sdVela')==='1';}catch(e){}
+    if(!open)sessionStorage.removeItem('sdVela');
+    if(q.get('demo')==='vela'){if(open)sessionStorage.setItem('sdVela','1');q.delete('demo');const s=q.toString();history.replaceState(null,'',location.pathname+(s?'?'+s:'')+location.hash);}
+    on=open&&sessionStorage.getItem('sdVela')==='1';}catch(e){}
   if(!on||!/^https?:$/.test(location.protocol)||window.SD_APP)return;
   window.SD_DEMO=1;
   /* 브라우저 저장소: 이 탭 메모리에서만(언어 · 글자 크기만 원래 값을 읽음) */

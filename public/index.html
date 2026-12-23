@@ -3614,6 +3614,11 @@ body.hf2 .grps .gl{display:none}body.hf2 .grps .gs{display:inline}
 /* 휴대폰: 글을 누르면 열리는 막대 */
 @media (pointer:coarse){#pgMsg .mgp .mgacts{display:none}#pgMsg .mgp.act{flex-wrap:wrap}#pgMsg .mgp.act .mgacts{display:flex;position:static;order:4;flex:0 1 auto;max-width:100%;overflow-x:auto;scrollbar-width:none;margin-top:7px;transform:none}#pgMsg .mgp.act .mgacts button{height:40px;min-height:40px}#pgMsg .mgp.act .mgacts .q{width:38px;flex:none;font-size:21px}}
 @media (prefers-reduced-motion:reduce){.mgp.hl2{animation:none;background:color-mix(in srgb,var(--gac,#17498f) 12%,transparent)}}
+
+/* 3.157.1 Ground 전달: 창 안 입력 칸 테두리 · 글쓰기 칸 안내 글은 한 줄로 */
+.mgdlg .fld input:not([type=checkbox]):not([type=radio]):not([type=file]),.mgdlg .fld textarea{border:1px solid var(--line2,#cbd5e1);border-radius:9px;padding:7px 11px;background:#fff;width:100%;min-height:38px;height:auto}.mgdlg .fld input:focus,.mgdlg .fld textarea:focus{outline:2px solid #93b4f5;outline-offset:0}
+#pgMsg .mgcomp textarea::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:760px) and (pointer:fine){#pgMsg .mgp .mgacts{position:absolute;right:8px;top:-18px;left:auto;margin:0;padding:4px 5px;background:var(--pb);box-shadow:0 8px 28px rgba(18,30,50,.2);opacity:0;pointer-events:none}#pgMsg .mgp:hover .mgacts,#pgMsg .mgp:focus-within .mgacts{opacity:1;pointer-events:auto}}
 /* 서명 입력 창(3.155.0) — /sign/ 화면과 본 화면이 함께 씀 */
 dialog.sgp{width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;border:0;border-radius:16px;background:#fff;color:#1f2937;box-shadow:0 24px 64px rgba(15,23,42,.28);font-size:15px;line-height:1.55;overflow:auto;margin:auto}
 dialog.sgp::backdrop{background:rgba(15,23,42,.45)}
@@ -3683,7 +3688,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
         <button class="lgbtn" id="lgGo">로그인</button>
         <button type="button" class="lgbtn2 lgsso" id="lgSso" hidden>회사 계정으로 로그인</button>
         <div class="lgmsg"></div>
-        <div class="lgdemo"><button type="button" class="lgbtn2" id="lgDemo">로그인 없이 시연으로 보기</button><p>가상 항공사 벨라에어 자료로 모든 화면을 둘러봅니다. 이 브라우저 안에서만 동작하며 입력한 내용은 저장되지 않습니다.</p></div>
+        <div class="lgdemo" id="lgDemoW" hidden><button type="button" class="lgbtn2" id="lgDemo">로그인 없이 시연으로 보기</button><p>가상 항공사 벨라에어 자료로 모든 화면을 둘러봅니다. 이 브라우저 안에서만 동작하며 입력한 내용은 저장되지 않습니다.</p></div>
         <div class="lglinks"><button type="button" class="lglink" id="lgForgotL">비밀번호를 잊으셨나요?</button><button type="button" class="lglink" id="lgSuFirst" hidden>처음 시작하기 — 첫 관리자 만들기</button></div>
         <details class="lgmore"><summary>계정 정보 받기 <span id="lgN"></span></summary>
           <p>발급받은 ID가 이 기기에 없으면, 관리자가 쓰는 팀 공유 폴더를 연결하거나 관리자에게 받은 계정 파일을 불러오세요.</p>
@@ -3754,7 +3759,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 
 <header class="appbar" id="appbar">
  <div class="abrow">
-  <div class="brand"><b>SkyDesk<span class="bsub">Works</span></b><span class="ver mono" title="빌드 3.157.0 (2026-12-24)">v1.0</span><small id="seasonTag"></small></div>
+  <div class="brand"><b>SkyDesk<span class="bsub">Works</span></b><span class="ver mono" title="빌드 3.157.1 (2026-12-24)">v1.0</span><small id="seasonTag"></small></div>
   <nav class="grps" id="grps" aria-label="메뉴 그룹"><button data-g="home">홈</button><button data-g="msg">Garrula</button><button data-g="wk">그룹웨어</button><button data-g="hr">인사</button><button data-g="sal">영업</button><button data-g="pln">기획</button><button data-g="ops">운항</button><button data-g="tra">운송</button><button data-g="mgt">경영</button><button data-g="ref">기준 정보</button></nav>
   <div class="abr"><button class="abtn popbtn" id="popBtn" hidden aria-label="지금 화면을 새 창으로" title="지금 화면을 새 창으로"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="1.5" y="4.5" width="9" height="9" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 1.5h8.5V10" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span class="ptx"> 새 창</span></button><button class="abtn mebtn" id="meBtn" hidden title="내 계정 · 로그아웃" aria-haspopup="menu" aria-expanded="false" aria-controls="meMenu"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><circle cx="8" cy="5.2" r="3" fill="currentColor"/><path d="M2.5 14.5c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6z" fill="currentColor"/></svg> <span id="meNm"></span><svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true" class="mecar"><path d="M1.5 3.5 5 7l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="memenu" id="meMenu" role="menu" hidden><div class="mehd" id="meHd"></div><button type="button" role="menuitem" id="meAcct">내 계정 · 비밀번호 변경</button><button type="button" role="menuitem" class="meout" id="meOut">로그아웃</button></div><button class="abtn langbtn" id="langBtn" type="button" title="View in English" data-noi18n>EN</button><button class="abtn" id="helpBtn">도움말</button><button class="abtn" id="fsBtn">전체 화면</button></div>
  </div>
@@ -4508,7 +4513,7 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
       </div>
       <div class="form span2">
         <h3>프로그램 정보</h3>
-        <p class="msg">SkyDesk Works <b>v1.0</b> · 빌드 3.157.0 (2026-12-24) · © ac-note.com. 화면 위쪽의 「v1.0」은 공개판 번호이고, 빌드 번호는 수정한 내용을 구분하는 관리용 번호입니다. 문의할 때는 빌드 번호를 함께 알려 주세요.</p>
+        <p class="msg">SkyDesk Works <b>v1.0</b> · 빌드 3.157.1 (2026-12-24) · © ac-note.com. 화면 위쪽의 「v1.0」은 공개판 번호이고, 빌드 번호는 수정한 내용을 구분하는 관리용 번호입니다. 문의할 때는 빌드 번호를 함께 알려 주세요.</p>
       </div>
       <div class="form span2">
         <h3>글자 크기</h3>
@@ -5954,17 +5959,21 @@ body.fz{font-size:calc(13px * var(--fz,1))}body.fz h1{font-size:calc(19px * var(
 </div>
 
 <script>
-window.SD_BUILD='3.157.0';
+window.SD_BUILD='3.157.1';
 /* ═════════ 3.138.0 G6: 로그인 없이 시연(가상 항공사 벨라에어)
    · 로그인 화면 「로그인 없이 시연으로 보기」 또는 주소 ?demo=vela 로 들어옴 — 이 탭에서만(sessionStorage), 탭을 닫으면 끝
    · 서버(/api/g) 대신 브라우저 안 SQLite(sql.js)에서 같은 서버 코드(assets/demo/srv.mjs)를 돌림 — 실제 서버 · 실제 계정 · 실제 자료에 닿지 않음
    · 이 기기 저장(브라우저 저장소 · IndexedDB)은 읽지도 쓰지도 않음 — 처음 자료(공개 시간표 + 가상 영업 자료)에서 시작, 아무것도 남기지 않음
    · 화면의 항공사 이름 · 편명 · 등록부호는 가상(벨라에어 · VL · VL-)으로 바꿔 보임(_ui_vela.js) ═════════ */
 (function(){
+  /* 3.157.1(사장님 12/24): 공개 시연을 닫아 둠 — 다시 열 때 true로 바꾸면 단추 · ?demo=vela · 시연 파일(sync_works.sh)이 함께 열림. 개발 PC(localhost)에서는 시험용으로 항상 열림 */
+  const SD_DEMO_OPEN=false;
+  const open=SD_DEMO_OPEN||/^(localhost|127\.0\.0\.1)$/.test(location.hostname);window.SD_DEMO_OK=open?1:0;
   let on=false;
   try{const q=new URLSearchParams(location.search);
-    if(q.get('demo')==='vela'){sessionStorage.setItem('sdVela','1');q.delete('demo');const s=q.toString();history.replaceState(null,'',location.pathname+(s?'?'+s:'')+location.hash);}
-    on=sessionStorage.getItem('sdVela')==='1';}catch(e){}
+    if(!open)sessionStorage.removeItem('sdVela');
+    if(q.get('demo')==='vela'){if(open)sessionStorage.setItem('sdVela','1');q.delete('demo');const s=q.toString();history.replaceState(null,'',location.pathname+(s?'?'+s:'')+location.hash);}
+    on=open&&sessionStorage.getItem('sdVela')==='1';}catch(e){}
   if(!on||!/^https?:$/.test(location.protocol)||window.SD_APP)return;
   window.SD_DEMO=1;
   /* 브라우저 저장소: 이 탭 메모리에서만(언어 · 글자 크기만 원래 값을 읽음) */
@@ -13495,7 +13504,9 @@ async function gInit(once){if(!/^https?:$/.test(location.protocol)){GS.boot=1;re
   if(!r.setup&&!manual()){const m=await gAsk('me',gen,once,manual);if(gen!==GS.initGen)return;
     if(!manual()&&m.ok&&m.me){GS.me=m.me;GS.boot=1;if(!m.me.must_change)await gStart(m.me);}}
   GS.boot=1;try{navSync();}catch(e){}gCfgInfo();if(!$('pgMsg').hidden)msgRender();msgBadge();}
-async function gStart(me){GS.loginEpoch=(GS.loginEpoch||0)+1;gApi('GET','saved').then(r=>{if(r.ok)GS.saved=new Set((r.msgs||[]).map(x=>x.id));});GS.me=me;GS.on=true;GS.msg='';GS.ev=0;GS.cv='';GS.photoK='';gLookApply();gCfgInfo();GS.msgs={};GS.loaded={};GS.un={};GS.rd={};MSG.c='';MSG.th='';await gSync();gLoop();if(typeof psAfterLogin==='function')setTimeout(psAfterLogin,1500);}
+async function gStart(me){GS.loginEpoch=(GS.loginEpoch||0)+1;gApi('GET','saved').then(r=>{if(r.ok)GS.saved=new Set((r.msgs||[]).map(x=>x.id));});GS.me=me;GS.on=true;GS.msg='';GS.ev=0;GS.cv='';GS.photoK='';gLookApply();gCfgInfo();GS.msgs={};GS.loaded={};GS.un={};GS.rd={};MSG.c='';MSG.th='';GS.first=0;await gSync();GS.first=1;gReGo();gLoop();if(typeof psAfterLogin==='function')setTimeout(psAfterLogin,1500);}
+/* 3.157.1: 로그인 확인이나 첫 자료가 늦어 「로그인」 안내에 남은 그룹웨어 · 인사 화면을 한 번 다시 엶. 입력 중이면 그대로 둠 */
+function gReGo(){const t=GS.reGo;GS.reGo='';if(!t||!GS.on||curPage()!==t||!/^(wk|rq|bd|sv|gd|ct|rs|og|my|att|trn|cert|hrm|pay|crw|acl|fm)$/.test(t))return;const el=$(PG[t]),a=document.activeElement;if(el&&a&&el.contains(a)&&(a.isContentEditable||/^(INPUT|TEXTAREA)$/.test(a.tagName)))return;go(t);}
 function gLost(msg){GS.on=false;GS.me=null;if(typeof bcsShow==='function')bcsShow();clearTimeout(GS.tm);GS.msg=msg||'';GS.photoK='';gLookApply();gCfgInfo();if(!$('pgMsg').hidden)msgRender();msgBadge();try{lgSrvLost(msg);}catch(e){}}   /* 3.50.0: 서버 계정으로 들어와 있었으면 사이트도 로그인 화면으로 */
 async function gLogout(){if(!gSrv())return;
   const epoch=GS.loginEpoch;
@@ -13765,7 +13776,7 @@ function gImgBlob(file,max){return new Promise((ok,no)=>{const img=new Image(),u
 function gWire(){const cl=$('mgClip');if(cl)cl.addEventListener('click',gClipDlg);document.addEventListener('pointerdown',()=>{const w=Date.now()-GS.act>120e3;GS.act=Date.now();if(w&&GS.on){gSync();gLoop();}},true);document.addEventListener('keydown',()=>{GS.act=Date.now();},true);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&GS.on){gSync();gLoop();}});
   gLookApply();
-  window.__g={GS,sync:()=>gSync(),cur:()=>MSG.c,react:(i,k)=>gReact(i,k),dm:u=>gOpenDm(u),logout:()=>gLogout(),back:()=>gBackSrv(),auto:(l,p)=>gAutoLogin(l,p,false),kv:(k,v)=>gKv(k,v),gApi:(m,p,b)=>gApi(m,p,b)};   // 시험용
+  window.__g={GS,sync:()=>gSync(),cur:()=>MSG.c,react:(i,k)=>gReact(i,k),dm:u=>gOpenDm(u),logout:()=>gLogout(),back:()=>gBackSrv(),reGo:()=>gReGo(),auto:(l,p)=>gAutoLogin(l,p,false),kv:(k,v)=>gKv(k,v),gApi:(m,p,b)=>gApi(m,p,b)};   // 시험용
   gInit();}
 
 /* ═════════ 3.156.0 Garrula 새 화면 ═════════
@@ -15160,7 +15171,7 @@ window.__rs={RS,rsOpen,rsLoad};   // 시험용
 (function () {
   'use strict';
   var SP_T = {
-    ko: { t: '서명 입력', saved: '저장된 서명', draw: '그리기', name: '이름 서명', seal: '도장', file: '이미지', drawG: '아래 칸에 손가락이나 마우스로 서명해 주세요.', undo: '되돌리기', clear: '지우기', nameL: '서명에 쓸 이름', nameG: '원하는 글씨를 선택해 주세요.', sealL: '도장에 새길 이름', round: '원형', square: '사각', fileG: '서명이나 회사 도장(인감) 사진을 올리면 흰 배경을 지워 넣습니다.', fileB: '이미지 선택', bg: '흰 배경 지우기', keep: '다음에도 이 서명 사용', del: '저장된 서명 삭제', cancel: '취소', ok: '적용', close: '닫기', load: '글씨를 준비하는 중입니다…',
+    ko: { t: '서명 입력', saved: '저장된 서명', draw: '그리기', name: '이름 서명', seal: '도장', file: '이미지', drawG: '아래 칸에 손가락이나 마우스로 서명해 주세요.', undo: '되돌리기', clear: '지우기', nameL: '서명에 쓸 이름', nameG: '원하는 글씨를 선택해 주세요.', sealL: '도장에 새길 이름', round: '원형', square: '사각', fileG: '서명이나 직인(인감) 사진을 올리면 흰 배경을 지워 넣습니다.', fileB: '이미지 선택', bg: '흰 배경 지우기', keep: '다음에도 이 서명 사용', del: '저장된 서명 삭제', cancel: '취소', ok: '적용', close: '닫기', load: '글씨를 준비하는 중입니다…',
       eDraw: '서명을 그려 주세요.', eName: '이름을 입력해 주세요.', eFile: '이미지를 선택해 주세요.', eImg: '이미지를 읽지 못했습니다. PNG 또는 JPG 파일을 선택해 주세요.', eBig: '이미지가 너무 복잡합니다. 서명 부분만 잘라서 올려 주세요.', eSeal: '한글 · 한자 · 가나 이름으로만 도장을 만들 수 있습니다. 다른 방법을 선택해 주세요.' },
     en: { t: 'Add your signature', saved: 'Saved', draw: 'Draw', name: 'Type', seal: 'Seal', file: 'Image', drawG: 'Sign in the box with your finger or mouse.', undo: 'Undo', clear: 'Clear', nameL: 'Name to sign', nameG: 'Choose a style.', sealL: 'Name on the seal', round: 'Round', square: 'Square', fileG: 'Upload a photo of your signature or company seal. The white background is removed.', fileB: 'Choose image', bg: 'Remove white background', keep: 'Use this signature next time', del: 'Delete saved signature', cancel: 'Cancel', ok: 'Apply', close: 'Close', load: 'Preparing…',
       eDraw: 'Draw your signature.', eName: 'Enter your name.', eFile: 'Choose an image.', eImg: 'Could not read the image. Choose a PNG or JPG file.', eBig: 'The image is too detailed. Crop it to the signature and try again.', eSeal: 'Seals can be made from Korean, Chinese or Japanese names only. Choose another method.' },
@@ -15297,7 +15308,7 @@ function ctDraw(){const el=$('ctMain');if(!el)return;if(CT.view==='hs')return;if
     <span class="gwrr">${r.my?`<span class="gwtag r-acc">${tx('ct.k.'+r.my)}</span>`:r.st==='run'?`<small>${tx('ct.prog',r.cur,r.n)}</small>`:''}${CT.box==='exp'&&r.ed?`<small class="ctexp">~ ${esc(r.ed)}</small>`:''}</span></button></div>`).join('')}</div>`:`<div class="gwempty"><p>${tx('ct.empty')}</p></div>`;}
 /* ── 상세 ── */
 async function ctDoc(id){CT.view='doc';CT.doc=null;CT.vf=null;ctSide();ctDraw();const r=await gApi('GET','ctr/docs/'+gE(id));if(!r.ok){CT.view='list';noticeMsg(r.err||'계약을 열 수 없습니다.',1);ctLoad();return;}CT.doc=r;ctDraw();}
-const ctExtN=D=>D.steps.filter(s=>s.ext&&D.x.live.includes(s.no)).length,ctHow=s=>s.kind==='ext'?tx('ct.x.sig'):({sso:tL('회사 계정 확인','Company account verified'),seal:tL(`회사 도장 · 담당 ${(s.sig||{}).by||''}`,`Company seal · sent by ${(s.sig||{}).by||''}`)})[(s.sig||{}).how]||tx('ct.d.pw');
+const ctExtN=D=>D.steps.filter(s=>s.ext&&D.x.live.includes(s.no)).length,ctHow=s=>s.kind==='ext'?tx('ct.x.sig'):({sso:tL('회사 계정 확인','Company account verified'),seal:tL(`직인 · 담당 ${(s.sig||{}).by||''}`,`Company seal · sent by ${(s.sig||{}).by||''}`)})[(s.sig||{}).how]||tx('ct.d.pw');
 function ctSteps(D){const d=D.doc;return `<ol class="ctsteps">${D.steps.map(s=>{const w=D.who[s.uid]||{},cur=D.x.live.includes(s.no),sig=s.sig,x=s.kind==='ext'?s.ext||{}:null;
   const done=s.st==='ok'?tx(x?'ct.x.ok':'ct.d.'+s.kind):s.st==='rej'?tx(x?'ct.x.rej':'ct.d.rej'):'';
   return `<li class="s-${esc(s.st)}${cur?' cur':''}${x?' ext':''}"><span class="ctsn">${s.no}</span>${x?`<span class="gwav sm ctxav" aria-hidden="true">${gwIc('share')}</span>`:gwAv(s.uid,'sm')}<span class="ctsm"><b>${esc(x?x.nm:w.nm||ctNm(s.uid))}</b><small>${tx('ct.k.'+s.kind)}${x?(x.org?' · '+esc(x.org):''):(w.dept?' · '+esc(w.dept):'')}${w.gone?' · 퇴사/조회 전용':''}</small>
@@ -15365,13 +15376,13 @@ function ctXShow(r,ttl){const url=location.origin+r.path,row=(k,v,id)=>`<div cla
       el.querySelectorAll('[data-ctx]').forEach(b=>b.onclick=async()=>{const m=el.querySelector('#ctXm');try{const x=el.querySelector('#'+b.dataset.ctx);await navigator.clipboard.writeText(x.tagName==='TEXTAREA'?x.value:x.textContent);m.textContent=tx('ct.x.copied');}catch(e){m.textContent=tx('ct.x.nocopy');}});});}
 /* 3.154.0 서명 완료본(계약서 + 서명 확인서) — 저장된 내용의 지문을 다시 대조한 뒤에만 엶. 상대방에게 보낼 수 있게 한 · 영 · 일, 내부 검토 · 열람 단계는 고를 때만 넣음 */
 const CT_PR={
-  ko:{sso:'회사 계정 재로그인',seal:'회사 도장(등록된 도장)',emp:'직원',doc:'계약서',no:'계약 번호',rev:'{0}판',kind:'계약 종류',co:'계약 당사자',party:'계약 상대방',amt:'계약 금액',term:'계약 기간',renew:'연장',a1:'자동 연장',a0:'연장 없음',days:'종료 {0}일 전 통보',body:'계약 본문',nobody:'본문은 첨부 파일로 제공됩니다.',files:'첨부 파일',fnm:'파일 이름',fsz:'크기',fh:'파일 지문(SHA-256)',fg:'첨부 파일은 이 문서에 들어 있지 않습니다. 따로 받은 파일의 지문이 아래 값과 같으면 계약에 첨부된 파일과 같은 파일입니다.',
+  ko:{sso:'회사 계정 재로그인',seal:'직인(등록된 직인)',emp:'직원',doc:'계약서',no:'계약 번호',rev:'{0}판',kind:'계약 종류',co:'계약 당사자',party:'계약 상대방',amt:'계약 금액',term:'계약 기간',renew:'연장',a1:'자동 연장',a0:'연장 없음',days:'종료 {0}일 전 통보',body:'계약 본문',nobody:'본문은 첨부 파일로 제공됩니다.',files:'첨부 파일',fnm:'파일 이름',fsz:'크기',fh:'파일 지문(SHA-256)',fg:'첨부 파일은 이 문서에 들어 있지 않습니다. 따로 받은 파일의 지문이 아래 값과 같으면 계약에 첨부된 파일과 같은 파일입니다.',
     cert:'서명 확인서',ttl:'계약명',sent:'발송 일시',end:'서명 절차 완료',hash:'계약 내용 지문(SHA-256)',chk:'지문 대조',chkY:'일치({0} 대조)',step:'구분',who:'서명자',org:'소속',how:'본인 확인 방법',t:'처리 일시',m:'내용 지문',same:'일치',k:{rev:'검토',sign:'서명',view:'열람',ext:'서명(외부)'},pw:'로그인 · 비밀번호',link:'서명 링크 · 확인 코드',login:'로그인',
     stmt:'위 계약 내용에 동의하여 아래와 같이 서명합니다.',here:'여기에 서명',wait:'서명 전',rejd:'거절',at:'서명 일시',law:'이 확인서는 당사자가 합의한 전자서명의 기록입니다. 인증기관의 신원 확인이나 시점 확인(타임스탬프)은 포함하지 않습니다.',out:'출력',none:'—',ki:{}},
   en:{sso:'Company account sign-in',seal:'Company seal (registered)',emp:'Employee',doc:'Contract',no:'Contract no.',rev:'Rev. {0}',kind:'Type',co:'Party',party:'Counterparty',amt:'Amount',term:'Term',renew:'Renewal',a1:'Renews automatically',a0:'No renewal',days:'{0} days notice before end',body:'Contract text',nobody:'The contract text is provided as an attachment.',files:'Attachments',fnm:'File name',fsz:'Size',fh:'File fingerprint (SHA-256)',fg:'Attachments are not included in this document. A file you received separately is the one attached to the contract if its fingerprint matches the value below.',
     cert:'Signature record',ttl:'Title',sent:'Sent',end:'Signing completed',hash:'Contract fingerprint (SHA-256)',chk:'Fingerprint check',chkY:'Match (checked {0})',step:'Step',who:'Signer',org:'Organization',how:'Identity check',t:'Date and time',m:'Contents',same:'Match',k:{rev:'Review',sign:'Signature',view:'Acknowledgement',ext:'Signature (external)'},pw:'Login and password',link:'Signing link and code',login:'Login',
     stmt:'The parties agree to the terms above and sign below.',here:'Sign here',wait:'Not signed',rejd:'Declined',at:'Signed at',law:'This is a record of electronic signatures agreed on by the parties. It does not include identity verification or a timestamp issued by a certification authority.',out:'Printed',none:'—',ki:{sale:'Sale',svc:'Services',sup:'Supply',lease:'Lease',nda:'NDA',mou:'Partnership',agent:'Agency',etc:'Other'}},
-  ja:{sso:'会社アカウントで再ログイン',seal:'会社印(登録済み)',emp:'従業員',doc:'契約書',no:'契約番号',rev:'第{0}版',kind:'契約種別',co:'契約当事者',party:'契約相手方',amt:'契約金額',term:'契約期間',renew:'更新',a1:'自動更新',a0:'更新なし',days:'終了{0}日前までに通知',body:'契約本文',nobody:'本文は添付ファイルで提供されます。',files:'添付ファイル',fnm:'ファイル名',fsz:'サイズ',fh:'ファイルのハッシュ値(SHA-256)',fg:'添付ファイルは本書に含まれていません。別途受け取ったファイルのハッシュ値が下記と一致すれば、契約に添付されたファイルと同一です。',
+  ja:{sso:'会社アカウントで再ログイン',seal:'社印(登録済み)',emp:'従業員',doc:'契約書',no:'契約番号',rev:'第{0}版',kind:'契約種別',co:'契約当事者',party:'契約相手方',amt:'契約金額',term:'契約期間',renew:'更新',a1:'自動更新',a0:'更新なし',days:'終了{0}日前までに通知',body:'契約本文',nobody:'本文は添付ファイルで提供されます。',files:'添付ファイル',fnm:'ファイル名',fsz:'サイズ',fh:'ファイルのハッシュ値(SHA-256)',fg:'添付ファイルは本書に含まれていません。別途受け取ったファイルのハッシュ値が下記と一致すれば、契約に添付されたファイルと同一です。',
     cert:'署名確認書',ttl:'契約名',sent:'送信日時',end:'署名手続き完了',hash:'契約内容のハッシュ値(SHA-256)',chk:'ハッシュ値の照合',chkY:'一致({0} 照合)',step:'区分',who:'署名者',org:'所属',how:'本人確認の方法',t:'処理日時',m:'契約内容',same:'一致',k:{rev:'確認',sign:'署名',view:'閲覧',ext:'署名(社外)'},pw:'ログイン・パスワード',link:'署名リンク・確認コード',login:'ログイン',
     stmt:'上記の契約内容に同意し、以下のとおり署名します。',here:'ここに署名',wait:'未署名',rejd:'拒否',at:'署名日時',law:'本書は、当事者が合意した電子署名の記録です。認証局による本人確認およびタイムスタンプは含まれていません。',out:'出力',none:'—',ki:{sale:'売買',svc:'業務委託',sup:'供給',lease:'賃貸借',nda:'秘密保持',mou:'業務提携',agent:'代理店',etc:'その他'}}};
 const ctTz=t=>{if(!t)return '—';const o=-new Date(t).getTimezoneOffset(),a=Math.abs(o);return `${ctT(t)} (UTC${o<0?'-':'+'}${Math.floor(a/60)}${a%60?':'+String(a%60).padStart(2,'0'):''})`;};
@@ -15465,11 +15476,11 @@ document.addEventListener('input',e=>{if(e.target.id==='ctQ'){CT.q=e.target.valu
 window.__ct={CT,ctOpen,ctDoc};   // 시험용
 
 /* ══════════ 3.157.0 직원 서명 문서 · 거래처(계약 화면 안) — 서버 hs/* · ctr/co ══════════
-   왼쪽 메뉴: 계약(처리할 계약 …) · 외부업체(거래처 · 계약 서식) · 직원 서명(보내기 · 현황 · 서식 · 회사 도장 — 인사 3 이상만)
+   왼쪽 메뉴: 계약(처리할 계약 …) · 외부업체(거래처 · 계약 서식) · 직원 서명(보내기 · 현황 · 서식 · 직인 — 인사 3 이상만)
    보내기: ① 서식 ② 직원 ③ 값 확인 ④ 보내기(20명씩, 끊겨도 같은 묶음 번호로 이어서) */
 const HSG={v:'',seq:0,ty:'',st:'',q:'',uid:'',unm:'',L:null,W:null,P:null,ck:new Set()};
 const HS_TYN=k=>({emp:tL('근로계약서','Employment contract'),pay:tL('연봉계약서','Salary agreement'),nda:tL('비밀유지 서약서','Confidentiality pledge'),pi:tL('개인정보 동의서','Privacy consent'),etc:tL('기타','Other')})[k]||k;
-const HS_NAV=()=>[['x',tL('외부업체','External parties'),[['pt','book',tL('거래처','Business partners')],['otpl','doc',tL('계약 서식','Contract templates')]]],...((window.__hrLv||0)>=3?[['e',tL('직원 서명','Employee signing'),[['send','plus',tL('서명 문서 보내기','Send documents')],['stat','inbox',tL('서명 현황','Signing status')],['etpl','doc',tL('직원 서식','Employee templates')],['seal','check',tL('회사 도장','Company seal')]]]]:[])];
+const HS_NAV=()=>[['x',tL('외부업체','External parties'),[['pt','book',tL('거래처','Business partners')],['otpl','doc',tL('계약 서식','Contract templates')]]],...((window.__hrLv||0)>=3?[['e',tL('직원 서명','Employee signing'),[['send','plus',tL('서명 문서 보내기','Send documents')],['stat','inbox',tL('서명 현황','Signing status')],['etpl','doc',tL('직원 서식','Employee templates')],['seal','check',tL('직인','Company seal')]]]]:[])];
 const hsNav=()=>HS_NAV().map(([k,t,L])=>`<h4>${t}</h4>`+L.map(([v,ic,nm])=>`<button data-hs="go" data-v="${v}" aria-current="${CT.view==='hs'&&HSG.v===v}">${gwIc(ic)}<span>${nm}</span></button>`).join('')).join('');
 const hsDT=(d,t)=>[d,t].filter(Boolean).map(x=>SDL.lang==='en'?obIt(x):x).join(' · ');
 const hsErr=t=>`<div class="gwempty"><p>${esc(t||tL('불러오지 못했습니다.','Could not load.'))}</p></div>`,hsLoad=()=>`<div class="gwempty">${tx('gw.load')}</div>`,hsD=t=>t?ctT(t).slice(0,10):'';
@@ -15493,7 +15504,7 @@ async function hsSendStart(){const k=HSG.seq,[t,p]=await Promise.all([gApi('GET'
 const hsSteps=n=>`<ol class="hssteps">${[tL('서식','Template'),tL('직원','People'),tL('내용 확인','Check'),tL('보내기','Send')].map((t,i)=>`<li class="${i+1===n?'on':i+1<n?'ok':''}"${i+1===n?' aria-current="step"':''}><b>${i+1}</b><span>${t}</span></li>`).join('')}</ol>`;
 const hsCand=()=>{const W=HSG.W,q=W.q.trim().toLowerCase();return W.P.filter(p=>(!W.dept||p.dept===W.dept)&&(!q||(p.nm+' '+p.dept+' '+p.eno).toLowerCase().includes(q))&&(!W.tpl.pay||p.pay)&&(!W.only||!p.has[W.tpl.ty]));};
 function hsWDraw(){const W=HSG.W,el=$('ctMain'),nav=(bk,nx,dis)=>`<div class="ctacts hsnav">${bk?`<button class="btn" data-hs="wb">${tL('이전','Back')}</button>`:''}${nx?`<button class="btn pri" data-hs="wn"${dis?' disabled':''}>${nx}</button>`:''}</div>`;
-  if(W.step===1){el.innerHTML=`<div class="hsw">${hsSteps(1)}<p class="ctinfo">${tL('서식 본문은 예시입니다. 실제로 쓰기 전에 회사의 노무 · 법무 담당자가 내용을 확인해 주세요.','The templates are examples. Have your HR or legal adviser review them before use.')}</p><div class="hstpls">${W.T.map(t=>`<button data-hs="wt" data-id="${esc(t.id)}"><b data-noi18n>${esc(t.nm)}</b><small>${t.lang==='ja'?tL('일본 근무자용','For staff in Japan'):t.lang==='en'?'English':tL('한국어','Korean')}</small><span>${t.pay?`<i class="gwtag">${tL('임금 포함','Includes pay')}</i>`:''}${t.co?`<i class="gwtag">${tL('회사 도장','Company seal')}</i>`:''}</span></button>`).join('')}</div></div>`;return;}
+  if(W.step===1){el.innerHTML=`<div class="hsw">${hsSteps(1)}<p class="ctinfo">${tL('서식 본문은 예시입니다. 실제로 쓰기 전에 회사의 노무 · 법무 담당자가 내용을 확인해 주세요.','The templates are examples. Have your HR or legal adviser review them before use.')}</p><div class="hstpls">${W.T.map(t=>`<button data-hs="wt" data-id="${esc(t.id)}"><b data-noi18n>${esc(t.nm)}</b><small>${t.lang==='ja'?tL('일본 근무자용','For staff in Japan'):t.lang==='en'?'English':tL('한국어','Korean')}</small><span>${t.pay?`<i class="gwtag">${tL('임금 포함','Includes pay')}</i>`:''}${t.co?`<i class="gwtag">${tL('직인','Company seal')}</i>`:''}</span></button>`).join('')}</div></div>`;return;}
   if(W.step===2){const D=[...new Set(W.P.map(p=>p.dept).filter(Boolean))],L=hsCand(),on=L.filter(p=>W.sel.has(p.id)).length;
     el.innerHTML=`<div class="hsw">${hsSteps(2)}<h3 class="hsh" data-noi18n>${esc(W.tpl.nm)}</h3><input class="gwq" id="hsPq" type="search" value="${esc(W.q)}" placeholder="${esc(tL('이름 · 부서 · 사번','Name, department or ID'))}" aria-label="${esc(tL('직원 검색','Search people'))}">
       <div class="wkchips">${['',...D].map(d=>`<button class="wkpick sm" data-hs="wd" data-v="${esc(d)}" aria-pressed="${W.dept===d}">${d?esc(hsDT(d)):tL('모든 부서','All departments')}</button>`).join('')}</div>
@@ -15502,7 +15513,7 @@ function hsWDraw(){const W=HSG.W,el=$('ctMain'),nav=(bk,nx,dis)=>`<div class="ct
       <div class="hspeople">${L.length?L.slice(0,400).map(p=>`<label class="hsp${W.sel.has(p.id)?' on':''}"><input type="checkbox" data-hsp="${esc(p.id)}"${W.sel.has(p.id)?' checked':''}>${gwAv(p.id,'sm')}<span><b data-noi18n>${esc(p.nm)}</b><small>${esc(hsDT(p.dept,p.ttl))}</small></span>${p.has[W.tpl.ty]?`<i class="gwtag">${p.has[W.tpl.ty]===2?tL('서명 완료','Signed'):tL('진행 중','In progress')}</i>`:''}${p.acc?'':`<i class="gwtag">${tL('링크로 서명','By link')}</i>`}</label>`).join(''):`<p class="msg">${tL('해당하는 직원이 없습니다.','No matching people.')}</p>`}</div>${L.length>400?`<p class="msg">${tL('400명까지 표시합니다. 부서나 검색으로 좁혀 주세요.','Showing 400. Narrow by department or search.')}</p>`:''}
       ${nav(1,tL(`${W.sel.size}명 · 다음`,`Next (${W.sel.size})`),!W.sel.size)}</div>`;return;}
   if(W.step===3){const F=W.F;
-    el.innerHTML=`<div class="hsw">${hsSteps(3)}<h3 class="hsh" data-noi18n>${esc(W.tpl.nm)}</h3>${F.no?`<p class="ctwarn">${tL(`권한 범위 밖이거나 본인이라 보낼 수 없는 ${F.no}명은 뺐습니다.`,`${F.no} people were left out (outside your scope, or yourself).`)}</p>`:''}${F.seal?'':`<p class="ctwarn">${tL('회사 도장이 등록되어 있지 않습니다. 먼저 「회사 도장」에서 등록해 주세요.','No company seal is registered. Register it under Company seal first.')}</p>`}
+    el.innerHTML=`<div class="hsw">${hsSteps(3)}<h3 class="hsh" data-noi18n>${esc(W.tpl.nm)}</h3>${F.no?`<p class="ctwarn">${tL(`권한 범위 밖이거나 본인이라 보낼 수 없는 ${F.no}명은 뺐습니다.`,`${F.no} people were left out (outside your scope, or yourself).`)}</p>`:''}${F.seal?'':`<p class="ctwarn">${tL('직인이 등록되어 있지 않습니다. 먼저 「직인」에서 등록해 주세요.','No company seal is registered. Register it under Company seal first.')}</p>`}
       <section class="hsvars"><h4>${tL('문서에 들어갈 값','Values in the document')}</h4><p class="msg">${tL('인사 자료에서 알 수 있는 값은 채워 두었습니다. 비어 있는 칸은 여기에 넣으면 비어 있는 직원 모두에게 같은 값이 들어갑니다.','Known values come from HR records. Fill a blank here to apply the same value to everyone who is missing it.')}</p>
         ${F.vars.map((k,i)=>{const n=F.rows.filter(r=>!r.v[k].trim()).length,U=[...new Set(F.rows.map(r=>r.v[k]).filter(Boolean))];return `<div class="hsv${n?' miss':''}"><label for="hsv${i}" data-noi18n>${esc(k)}</label>${n||F.set.has(k)?`<span><input id="hsv${i}" data-hsv="${i}" maxlength="300" value="${esc(F.com[k]||'')}" placeholder="${esc(tL(`비어 있는 ${n}명에게 넣을 값`,`Value for the ${n} missing`))}"></span>`:`<span class="hsau" data-noi18n>${esc(U.length===1?U[0]:tL(`직원별 값 ${U.length}가지`,`${U.length} different values`))}</span>`}</div>`;}).join('')}</section>
       <section id="hsPpl">${hsPpl()}</section>
@@ -15521,18 +15532,18 @@ async function hsRun(){const W=HSG.W,S=W.S,k=HSG.seq;S.err='';hsWDraw();for(;S.a
 /* ── 서식 ── */
 async function hsTplLoad(cls){const k=HSG.seq,r=await gApi('GET','hs/tpl?cls='+cls);if(k!==HSG.seq)return;HSG.T=r;if(!r.ok){$('ctMain').innerHTML=hsErr(r.err);return;}
   $('ctMain').innerHTML=`<div class="hsw"><p class="ctinfo">${tL('기본 서식은 예시입니다. 실제로 쓰기 전에 회사의 노무 · 법무 담당자가 확인해 주세요.','The default templates are examples. Have your HR or legal adviser review them before use.')}</p>${r.can?`<div class="ctacts"><button class="btn pri" data-hs="tnew" data-v="${cls}">${tL('서식 추가','Add template')}</button></div>`:''}
-    <div class="hsrows">${r.rows.map(t=>`<div><span><b data-noi18n>${esc(t.nm)}</b><small>${cls==='emp'?esc(HS_TYN(t.ty))+' · ':''}${tL(`채울 항목 ${t.vars.length}`,`${t.vars.length} fields`)}${t.pay?' · '+tL('임금 포함','Includes pay'):''}${t.co?' · '+tL('회사 도장','Company seal'):''}</small></span><button class="btn sm" data-hs="tview" data-id="${esc(t.id)}" data-v="${cls}">${tL('미리 보기','Preview')}</button>${cls==='out'?`<button class="btn sm pri" data-hs="tuse" data-id="${esc(t.id)}">${tL('계약 작성','Use')}</button>`:''}${r.can?`<button class="btn sm" data-hs="tedit" data-id="${esc(t.id)}" data-v="${cls}">${tL('수정','Edit')}</button><button class="btn sm" data-hs="tdel" data-id="${esc(t.id)}" data-v="${cls}">${tL('삭제','Delete')}</button>`:''}</div>`).join('')}</div></div>`;}
+    <div class="hsrows">${r.rows.map(t=>`<div><span><b data-noi18n>${esc(t.nm)}</b><small>${cls==='emp'?esc(HS_TYN(t.ty))+' · ':''}${tL(`채울 항목 ${t.vars.length}`,`${t.vars.length} fields`)}${t.pay?' · '+tL('임금 포함','Includes pay'):''}${t.co?' · '+tL('직인','Company seal'):''}</small></span><button class="btn sm" data-hs="tview" data-id="${esc(t.id)}" data-v="${cls}">${tL('미리 보기','Preview')}</button>${cls==='out'?`<button class="btn sm pri" data-hs="tuse" data-id="${esc(t.id)}">${tL('계약 작성','Use')}</button>`:''}${r.can?`<button class="btn sm" data-hs="tedit" data-id="${esc(t.id)}" data-v="${cls}">${tL('수정','Edit')}</button><button class="btn sm" data-hs="tdel" data-id="${esc(t.id)}" data-v="${cls}">${tL('삭제','Delete')}</button>`:''}</div>`).join('')}</div></div>`;}
 const hsTplGet=async(id,cls)=>{const r=await gApi('GET',`hs/tpl/${gE(id)}?cls=${cls}`);if(!r.ok){noticeMsg(r.err||tL('서식을 열 수 없습니다.','Could not open the template.'),1);return null;}return r.tpl;};
 function hsTplEdit(t,cls){HSG.E=Object.assign({id:'',cls,ty:'etc',nm:'',lang:'ko',pay:0,co:0,rev:0,body:null},t||{});const E=HSG.E,ch=(k,L)=>`<div class="wkchips" data-hsek="${k}">${L.map(([v,n])=>`<button type="button" class="wkpick" data-hs="te" data-k="${k}" data-v="${v}" aria-pressed="${E[k]===v}">${n}</button>`).join('')}</div>`,V=cls==='emp'?['이름','사번','부서','직급','입사일','계약 종료일','근무지','고용 형태','업무','회사명','대표자','회사 주소','작성일','기본급','수당','연봉']:['회사명','거래처','대표자','계약 금액','계약 시작일','계약 종료일'];
   $('ctBar').innerHTML=`<button class="btn" data-hs="go" data-v="${cls==='emp'?'etpl':'otpl'}">${tx('ct.list')}</button>`;$('ctMain').innerHTML=`<div class="ctform hsw"><label class="rqfld rqw"><span class="rqlb">${tL('서식 이름','Template name')} <i class="apreq">필수</i></span><input id="hsTn" maxlength="40" value="${esc(E.nm)}"></label>
     ${cls==='emp'?`<div class="rqfld rqw"><span class="rqlb">${tL('문서 종류','Document type')}</span>${ch('ty',['emp','pay','nda','pi','etc'].map(x=>[x,HS_TYN(x)]))}</div>`:''}<div class="rqfld rqw"><span class="rqlb">${tL('문서 언어','Document language')}</span>${ch('lang',[['ko',tx('ct.x.l.ko')],['ja',tx('ct.x.l.ja')],['en',tx('ct.x.l.en')]])}</div>
-    ${cls==='emp'?`<label class="chk"><input type="checkbox" id="hsTp"${E.pay?' checked':''}>${tL('임금이 들어 있음(본인과 급여를 볼 수 있는 인사 담당만 열람)','Includes pay (visible only to the employee and HR staff who can view pay)')}</label><label class="chk"><input type="checkbox" id="hsTc"${E.co?' checked':''}>${tL('회사 도장을 자동으로 넣음','Add the company seal automatically')}</label>`:''}
+    ${cls==='emp'?`<label class="chk"><input type="checkbox" id="hsTp"${E.pay?' checked':''}>${tL('임금이 들어 있음(본인과 급여를 볼 수 있는 인사 담당만 열람)','Includes pay (visible only to the employee and HR staff who can view pay)')}</label><label class="chk"><input type="checkbox" id="hsTc"${E.co?' checked':''}>${tL('직인을 자동으로 넣음','Add the company seal automatically')}</label>`:''}
     <div class="rqfld rqw"><span class="rqlb">${tL('자동으로 채우는 항목','Fields filled automatically')}</span><div class="hsvl" data-noi18n>${V.map(x=>`<code>{${x}}</code>`).join('')}</div><p class="msg">${tL('본문에 {항목 이름}으로 적은 자리에 값이 들어갑니다. 목록에 없는 이름은 보낼 때 직접 입력합니다.','Write {field name} in the text. Names not listed here are entered when sending.')}</p></div>
     <div class="rqfld rqw">${sedHtml('hstpl',E.body&&E.body.b&&E.body.b.length?E.body:null,tL('서식 본문','Template text'),{})}</div><p class="msg" id="hsTm" role="status"></p><div class="ctacts"><button class="btn pri" data-hs="tsave">${tL('저장','Save')}</button></div></div>`;scrollTo(0,0);}
 async function hsTplSave(b){const E=HSG.E,ed=document.querySelector('#ctMain .sedarea');b.disabled=true;const r=await gApi('POST','hs/tpl',{id:E.id,cls:E.cls,ty:E.ty,lang:E.lang,rev:E.rev,nm:$('hsTn').value.trim(),pay:($('hsTp')||{}).checked?1:0,co:($('hsTc')||{}).checked?1:0,body:ed?sedBlocks(ed):E.body});b.disabled=false;if(!r.ok){$('hsTm').textContent=r.err||tL('저장하지 못했습니다.','Could not save.');return;}noticeMsg(tL('저장되었습니다.','Saved.'));hsGo(E.cls==='emp'?'etpl':'otpl');}
-/* ── 회사 도장 ── */
+/* ── 직인 ── */
 async function hsSeal(){const k=HSG.seq,r=await gApi('GET','hs/seal');if(k!==HSG.seq)return;if(!r.ok){$('ctMain').innerHTML=hsErr(r.err);return;}HSG.sl=r;
-  $('ctMain').innerHTML=`<div class="hsw"><p class="ctinfo">${tL('근로계약서처럼 회사가 함께 서명하는 문서를 보낼 때 자동으로 들어갑니다. 누가 보냈는지는 문서마다 기록되며, 도장을 바꿔도 이미 보낸 문서는 그대로입니다.','Added automatically to documents the company also signs. Each document records who sent it, and changing the seal does not affect documents already sent.')}</p><div class="hsseal">${r.seal?ctImg(r.seal.img):`<span>${tL('등록된 도장이 없습니다.','No seal registered.')}</span>`}</div>${r.seal?`<p class="msg" data-noi18n>${esc(r.seal.by)} · ${ctT(r.seal.t)}</p>`:''}${r.can?`<div class="ctacts"><button class="btn pri" data-hs="slset">${r.seal?tL('도장 바꾸기','Change seal'):tL('도장 등록','Register seal')}</button>${r.seal?`<button class="btn" data-hs="sldel">${tL('삭제','Delete')}</button>`:''}</div>`:`<p class="msg">${tL('도장은 전사 인사 담당자가 등록합니다.','Company-wide HR staff register the seal.')}</p>`}</div>`;}
+  $('ctMain').innerHTML=`<div class="hsw"><p class="ctinfo">${tL('근로계약서처럼 회사가 함께 서명하는 문서를 보낼 때 자동으로 들어갑니다. 누가 보냈는지는 문서마다 기록되며, 직인을 바꿔도 이미 보낸 문서는 그대로입니다.','Added automatically to documents the company also signs. Each document records who sent it, and changing the seal does not affect documents already sent.')}</p><div class="hsseal">${r.seal?ctImg(r.seal.img):`<span>${tL('등록된 직인이 없습니다.','No seal registered.')}</span>`}</div>${r.seal?`<p class="msg" data-noi18n>${esc(r.seal.by)} · ${ctT(r.seal.t)}</p>`:''}${r.can?`<div class="ctacts"><button class="btn pri" data-hs="slset">${r.seal?tL('직인 바꾸기','Change seal'):tL('직인 등록','Register seal')}</button>${r.seal?`<button class="btn" data-hs="sldel">${tL('삭제','Delete')}</button>`:''}</div>`:`<p class="msg">${tL('직인은 전사 인사 담당자가 등록합니다.','Company-wide HR staff register the seal.')}</p>`}</div>`;}
 /* ── 거래처 ── */
 async function ptLoad(){const k=HSG.seq,r=await gApi('GET','ctr/co');if(k!==HSG.seq)return;HSG.P=r;ptDraw();}
 function ptDraw(){const r=HSG.P;if(!r.ok){$('ctMain').innerHTML=hsErr(r.err);return;}if(!$('ptQ'))$('ctBar').innerHTML=`<input class="gwq ctq" id="ptQ" type="search" value="${esc(HSG.pq||'')}" placeholder="${esc(tL('거래처 · 담당자 검색','Search partner or contact'))}" aria-label="${esc(tL('검색','Search'))}"><button class="btn pri" data-hs="pnew">${tL('거래처 등록','Add partner')}</button>`;const q=(HSG.pq||'').trim().toLowerCase(),L=r.rows.filter(c=>!q||(c.nm+' '+c.mgr+' '+c.biz).toLowerCase().includes(q));
@@ -15565,7 +15576,7 @@ document.addEventListener('click',async e=>{const m=e.target.closest('[data-hsmy
   else if(k==='tdel'){if(!await ask(tL('이 서식을 삭제하시겠습니까? 이미 보낸 문서는 그대로 남습니다.','Delete this template? Documents already sent are kept.')))return;const r=await gApi('POST','hs/tpl/del',{id:b.dataset.id});if(!r.ok)noticeMsg(r.err,1);hsGo(HSG.v);}
   else if(k==='te'){HSG.E[b.dataset.k]=v;document.querySelectorAll(`[data-hsek="${b.dataset.k}"] .wkpick`).forEach(x=>x.setAttribute('aria-pressed',x===b));}else if(k==='tsave')hsTplSave(b);else if(k==='tuse')hsUse(b.dataset.id,null);
   else if(k==='slset')window.SigPad.open({lang:SDL.lang==='en'?'en':'ko',name:'',onDone:async g=>{const r=await gApi('POST','hs/seal',{img:g.img,m:g.m});noticeMsg(r.ok?tL('등록되었습니다.','Registered.'):r.err,r.ok?0:1);hsGo('seal');}});
-  else if(k==='sldel'){if(!await ask(tL('회사 도장을 삭제하시겠습니까?','Delete the company seal?')))return;await gApi('POST','hs/seal',{del:1});hsGo('seal');}
+  else if(k==='sldel'){if(!await ask(tL('직인을 삭제하시겠습니까?','Delete the company seal?')))return;await gApi('POST','hs/seal',{del:1});hsGo('seal');}
   else if(k==='pnew')ptEdit(null,()=>hsGo('pt'));else if(k==='pedit')ptEdit(HSG.P.rows.find(c=>c.id===b.dataset.id),()=>hsGo('pt'));
   else if(k==='pdel'){if(!await ask(tL('이 거래처를 삭제하시겠습니까? 계약은 그대로 남습니다.','Delete this partner? Its contracts are kept.')))return;const r=await gApi('POST','ctr/co/del',{id:b.dataset.id});if(!r.ok)noticeMsg(r.err,1);hsGo('pt');}
   else if(k==='pctr'){const c=HSG.P.rows.find(x=>x.id===b.dataset.id),t=await gApi('GET','hs/tpl?cls=out');msgDlg(tL('계약 작성','New contract'),`<div data-free="1"><p>${tL('어떤 서식으로 시작하시겠습니까?','Which template would you like to start from?')}</p><div class="ptpks">${(t.rows||[]).map(x=>`<button type="button" class="ptpk" data-id="${esc(x.id)}"><b data-noi18n>${esc(x.nm)}</b></button>`).join('')}<button type="button" class="ptpk" data-id=""><b>${tL('빈 계약서','Blank contract')}</b></button></div></div>`,el=>{el.querySelector('.ptpks').onclick=e=>{const z=e.target.closest('.ptpk');if(!z)return;msgDlgX();if(z.dataset.id)hsUse(z.dataset.id,c);else{ctEdit(null);Object.assign(CT.ed,{co:c.id,conm:c.nm,party:c.nm,cof:c});ctEdDraw();}};});}});
@@ -19390,7 +19401,7 @@ function msgRender(){const box=$('mgBox');if(!box)return;if(gGate())return;if(GS
     if(GS.on&&!GS.loaded[c.id]){gHist(c.id);if(!top.length)feed='<p class="mgempty">불러오는 중…</p>';}
     if(!(MSG.mob==='list'&&matchMedia('(max-width:760px)').matches))if(GS.on){if(GS.loaded[c.id]===2&&document.visibilityState==='visible')gRead(c.id);}else{const L=msgPosts(c.id);msgRd()[c.id]=Math.max(msgRd()[c.id]||0,L.length?L[L.length-1].t:0);}}
   const F=$('mgFeed'),apvw=MSG.view==='apv'&&GS.on&&!q,fk=apvw?'apv:'+AP.box:q||MSG.view?'?':c.id,chg=F.dataset.c!==fk,stick=F.scrollHeight-F.scrollTop-F.clientHeight<80||chg,keep=F.scrollTop;$('mgHead').innerHTML=head;F.innerHTML=feed;F.dataset.c=fk;F.classList.toggle('dm',!q&&!(MSG.view&&GS.on)&&c.k==='dm'&&!msgIsSelf(c,me));gxQtRender();{const sd=$('mgSide').querySelector('.gdms');if(sd&&GS.dmX)sd.scrollLeft=GS.dmX;if(sd)sd.addEventListener('scroll',()=>{GS.dmX=sd.scrollLeft;},{passive:true});}
-  const ro=!q&&c.ro,comp=$('mgComp');comp.hidden=!!q||!!(MSG.view&&GS.on)||c.k==='apv';   /* 3차: 결재함 · 결재 알림에는 글쓰기 칸 없음 */$('mgIn').disabled=!!ro;$('mgSend').disabled=!!ro;$('mgIn').placeholder=(x=>(typeof i18nT==='function'&&SDL.lang==='en'&&i18nT(x))||x)(ro?(c.k==='apv'?'결재 알림은 읽기 전용입니다 — 카드의 단추로 처리합니다':'전사 공지는 관리자만 글을 올릴 수 있습니다'):c&&msgIsSelf(c,me)?'나에게 메모 · 할 일은 줄 앞에 [ ]':c.k==='dm'?tL('메시지 보내기','Write a message'):tL(`${msgCname(c,me)}에 메시지 보내기`,`Message ${msgCname(c,me)}`));
+  const ro=!q&&c.ro,comp=$('mgComp');comp.hidden=!!q||!!(MSG.view&&GS.on)||c.k==='apv';   /* 3차: 결재함 · 결재 알림에는 글쓰기 칸 없음 */$('mgIn').disabled=!!ro;$('mgSend').disabled=!!ro;$('mgIn').placeholder=(x=>(typeof i18nT==='function'&&SDL.lang==='en'&&i18nT(x))||x)(ro?(c.k==='apv'?'결재 알림은 읽기 전용입니다 — 카드의 단추로 처리합니다':'전사 공지는 관리자만 글을 올릴 수 있습니다'):c&&msgIsSelf(c,me)?'나에게 메모 · 할 일은 줄 앞에 [ ]':c.k==='dm'?tL('메시지 보내기','Write a message'):innerWidth<=760?tL('메시지 보내기','Write a message'):tL(`${msgCname(c,me)}에 메시지 보내기`,`Message ${msgCname(c,me)}`));
   if(MSG.hl){const el=F.querySelector('.mgp.hl');if(el)el.scrollIntoView({block:'center'});}else F.scrollTop=apvw?(chg?0:keep):stick?F.scrollHeight:keep;   /* 3차: 결재함은 위에서부터 */const ed=$('mgEd');if(ed&&!ed._pk){ed._pk=1;ed._prev=ed.value;ed._pick=GS.on?gPicksFromMsg(GS.msgs[MSG.edit]):[];gTrackWire(ed);ed.addEventListener('input',()=>gTrack(ed));}if(ed&&document.activeElement!==ed){ed.focus();ed.setSelectionRange(ed.value.length,ed.value.length);}
   msgThRender(P,me);msgBadge();}
 function msgThRender(P,me){const T=$('mgTh'),M=msgD(),p=MSG.th&&(GS.on?GS.msgs[MSG.th]:M.ps[MSG.th]);T.hidden=!p;$('mgBox').classList.toggle('th',!!p);if(!p)return;
@@ -21268,7 +21279,7 @@ const I18N_MSG=Object.assign(Object.create(null),{
 "그 사이 서식이 변경되었습니다. 새로 고침 후 다시 시도해 주세요.":"The template was changed in the meantime. Refresh and try again.",
 "그 사이 서식이 변경되었습니다. 처음부터 다시 진행해 주세요.":"The template was changed in the meantime. Please start again.",
 "서식은 60개까지 등록할 수 있습니다.":"Up to 60 templates can be registered.",
-"도장 그림을 읽지 못했습니다. 다시 등록해 주세요.":"The seal image could not be read. Please register it again.",
+"직인 그림을 읽지 못했습니다. 다시 등록해 주세요.":"The seal image could not be read. Please register it again.",
 "서식을 찾을 수 없습니다.":"The template was not found.",
 "직원은 한 번에 1 ~ 300명까지 선택할 수 있습니다.":"Select between 1 and 300 people at a time.",
 "보내기 번호가 올바르지 않습니다.":"The send request is not valid.",
@@ -21276,7 +21287,7 @@ const I18N_MSG=Object.assign(Object.create(null),{
 "보낼 대상의 형식이 올바르지 않습니다.":"The recipient list is not valid.",
 "「{0}」 값이 비어 있습니다.":"\"{0}\" is blank.",
 "보낼 수 없는 직원이 포함되어 있습니다(퇴직 · 권한 범위 밖 · 본인). 대상을 다시 선택해 주세요.":"Some people cannot receive this (left the company, outside your scope, or yourself). Select the recipients again.",
-"회사 도장을 먼저 등록해 주세요.":"Register the company seal first.",
+"직인을 먼저 등록해 주세요.":"Register the company seal first.",
 "한 번에 {0}건까지 알릴 수 있습니다.":"You can remind up to {0} documents at a time.",
 "거래처는 등록한 사람과 계약 관리자만 수정할 수 있습니다.":"Only the person who added a partner and contract managers can edit it.",
 "거래처 이름을 입력해 주세요.":"Enter the partner name.",
@@ -29307,7 +29318,8 @@ try{window.__i18n={I18N_EN,i18nT,i18nMsgL:x=>i18nMsgL(x)};}catch(e){}
 /* ═════════ 3.138.0 G6: 시연(벨라에어) 화면 표시 — 실제 항공사 공개 시간표로 움직이는 화면을 가상 항공사로 바꿔 보임(자료는 그대로)
    항공사 이름 → 벨라에어(영어 Vela Air) · 편명 TW → VL · 항공사 코드 TW / TWB → VL / VLA · 자사 기단 등록부호 HL → VL-
    시연 모드(SD_DEMO)에서만. 입력 칸 · 편집기 안의 글자는 바꾸지 않음 ═════════ */
-document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#lgDemo')){try{sessionStorage.setItem('sdVela','1');}catch(_){}location.reload();}});
+{const w=document.getElementById('lgDemoW');if(w)w.hidden=!window.SD_DEMO_OK;}   /* 3.157.1: 공개 시연이 닫혀 있으면 단추를 보이지 않음 */
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#lgDemo')&&window.SD_DEMO_OK){try{sessionStorage.setItem('sdVela','1');}catch(_){}location.reload();}});
 (function(){if(!window.SD_DEMO)return;
   const en=typeof SDL!=='undefined'&&SDL.lang==='en',NM=en?'Vela Air':'벨라에어';
   let REG=null;const regs=()=>{if(REG)return REG;try{const T=typeof DB!=='undefined'&&DB&&DB.tails;if(!T)return new Set();REG=new Set(T.map(t=>t.id).filter(x=>/^HL\d{4}$/.test(x)));}catch(e){return new Set();}return REG;};
@@ -30369,7 +30381,7 @@ function runThin(manual){const r=thinSales(today());u().thinAt=today();if(r.remo
 const PG={sis:'pSis',prm:'pPrm',chart:'pgChart',todo:'pTodo',sched:'pSched',fleet:'pFleet',stn:'pStn',srp:'pSrp',skp:'pSkp',rtk:'pRtk',sft:'pSft',kpi:'pKpi',bud:'pBud',cfg:'pgCfg',itg:'pItg',adm:'pAdm',msg:'pgMsg',net:'pNet',slot:'pSlot',mkt:'pMkt',sup:'pSup',gpl:'pGpl',fare:'pFare',live:'pLive',gw:'pGw',wk:'pWk',rq:'pRq',gd:'pGd',og:'pOg',rs:'pRs',ct:'pCt',acl:'pAcl',bd:'pBd',fm:'pFm',sv:'pSy',my:'pMy',cert:'pCert',att:'pAtt',hrm:'pHrm',trn:'pTrn',pay:'pPay',crw:'pCrw'};
 const GRP={home:['todo'],msg:['msg'],wk:['wk','rq','bd','sv','gd','ct','rs','og'],hr:['my','att','trn','cert','hrm','pay'],sal:['dash','sis','prm','entry','fare','gpl'],pln:['net','slot','mkt','sup'],ops:['chart','live','crw'],tra:['stn','srp','skp','rtk','sft'],mgt:['kpi','bud'],ref:['sched','fleet','cfg','itg','adm','acl','fm']},gLast={};const grpOf=t=>{for(const g in GRP)if(GRP[g].includes(t))return g;return 'sal';},curPage=()=>!$('entry').hidden?'entry':!$('dash').hidden?'dash':curTab;let curTab='chart',lastSelD=null;
 function showPage(t){for(const k in PG)$(PG[k]).hidden=k!==t;}
-function go(t){
+function go(t){try{gxOrgX();}catch(e){}   // 3.157.1: 조직도 창이 열린 채 화면을 옮기면 창부터 닫아 조직도 화면을 제자리로(Ground 전달)
   if(POP&&popNo(t)&&POPDONE){popMain(t);return;}
   if(!canPage(t)){t=PAGES.find(canPage)||'chart';}setTimeout(()=>{try{popBtnSync();}catch(e){}},0);
   if(!$('prn').hidden)closePrn();
@@ -30380,7 +30392,7 @@ function go(t){
   if(t!=='dash'&&!$('dash').hidden)closeDash();
   if(t==='entry'){if($('entry').hidden)openEntry();}
   else if(t==='dash'){if($('dash').hidden)openDash();}
-  else{curTab=t;showPage(t);window.scrollTo(0,0);
+  else{curTab=t;showPage(t);window.scrollTo(0,0);if(typeof GS!=='undefined')GS.reGo=GS.on&&GS.first?'':t;   // 3.157.1: 로그인 확인 · 첫 자료를 받기 전에 연 화면은 받은 뒤 한 번 다시 엶(gReGo)
     if(t==='chart')requestAnimationFrame(()=>{fitHeight();render();});
     else if(t==='stn')renderStn();
     else if(t==='sft')sfOpen();

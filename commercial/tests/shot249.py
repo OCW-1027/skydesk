@@ -45,8 +45,8 @@ async def main():
                 st,j,_=call('POST','admin/users',{'lid':lid,'nm':nm,'dept':dept,'role':'E'},cka);tmp=j['tmp'];uid=j['id'];st,j,c=call('POST','login',{'lid':lid,'pw':tmp});ck=c.split(';')[0];st,j,c2=call('POST','pw',{'old':tmp,'pw':'New-pass-2026'},ck);return uid,(c2 or c).split(';')[0]
             U1,K1=user('e1','윤새봄','영업기획팀');U2,K2=user('e2','차이든','영업기획팀')
             A=await open_as(cka,1440,900,'ct');await A.wait_for_function("window.__hrLv>=3",timeout=20000);await A.wait_for_selector('#ctSide [data-hs="go"][data-v="send"]',timeout=20000)
-            # 회사 도장
-            await A.click('#ctSide [data-v="seal"]');await A.wait_for_selector('[data-hs="slset"]');await A.click('[data-hs="slset"]');await sig(A);await A.wait_for_selector('.hsseal img');chk(True,'회사 도장 등록');await shot(A,'seal')
+            # 직인
+            await A.click('#ctSide [data-v="seal"]');await A.wait_for_selector('[data-hs="slset"]');await A.click('[data-hs="slset"]');await sig(A);await A.wait_for_selector('.hsseal img');chk(True,'직인 등록');await shot(A,'seal')
             # 보내기
             await A.click('#ctSide [data-v="send"]');await A.wait_for_selector('.hstpls button');n=await A.locator('.hstpls button').count();chk(n==5,'서식 5개',n);await bad_layout(A,'서식 고르기');await shot(A,'tpl')
             await A.click('.hstpls button:has-text("근로계약서")');await A.wait_for_selector('.hspeople');await A.fill('#hsPq','영업기획');await A.wait_for_timeout(200);chk(await A.evaluate("document.activeElement.id")=='hsPq','검색 중 입력 위치 유지')
@@ -64,9 +64,9 @@ async def main():
             await A.check('#hsAll');await A.click('[data-hs="remind"]');await A.wait_for_timeout(700);chk('2명에게 다시 알렸습니다' in await A.inner_text('#toastBox'),'다시 알림')
             # 직원 서명(휴대폰)
             M=await open_as(K1,390,844,'my');await M.wait_for_selector('#hsMy [data-hsmy]',timeout=15000);t=await M.inner_text('#hsMy');chk('서명 필요' in t and '근로계약서' in t,'내 정보: 서명할 문서',t);await M.locator('#hsMy').scroll_into_view_if_needed();await shot(M,'my')
-            await M.click('#hsMy [data-hsmy]');await M.wait_for_selector('.ctdoc');t=await M.inner_text('.ctdoc');chk('계약 금액' not in t and '직원' in t and '회사 도장' in t,'직원 문서 상세: 필요한 정보만',t[:300]);await bad_layout(M,'직원 문서 휴대폰');chk(not await M.locator('#ctSide [data-v="send"]').count(),'직원에게는 보내기 메뉴가 없음')
+            await M.click('#hsMy [data-hsmy]');await M.wait_for_selector('.ctdoc');t=await M.inner_text('.ctdoc');chk('계약 금액' not in t and '직원' in t and '직인' in t,'직원 문서 상세: 필요한 정보만',t[:300]);await bad_layout(M,'직원 문서 휴대폰');chk(not await M.locator('#ctSide [data-v="send"]').count(),'직원에게는 보내기 메뉴가 없음')
             await M.locator('button.sgb-s').scroll_into_view_if_needed();await shot(M,'doc_m');await M.click('button.sgb-s');await sig(M);await M.wait_for_selector('#ctPw');await M.fill('#ctPw','New-pass-2026');await M.click('[data-ctd="go"]');await M.wait_for_timeout(1500);chk('체결 완료' in await M.inner_text('.ctdoc') and await M.locator('.sgb-s img').count()==2,'직원 서명 → 완료, 도장과 서명이 함께 보임')
-            await M.click('[data-ct="print"]');await M.wait_for_selector('.ctcopy');t=await M.inner_text('.ctcopy');chk('회사 도장(등록된 도장)' in t and '계약 금액' not in t and '직원' in t,'완료본: 확인 방법 표시',t[-500:])
+            await M.click('[data-ct="print"]');await M.wait_for_selector('.ctcopy');t=await M.inner_text('.ctcopy');chk('직인(등록된 직인)' in t and '계약 금액' not in t and '직원' in t,'완료본: 확인 방법 표시',t[-500:])
             # 인사 카드
             await A.evaluate("go('hrm')");await A.wait_for_selector('.hmrow');await A.fill('#hmQ','윤새봄');await A.wait_for_timeout(500);await A.click('.hmrow');await A.wait_for_selector('[data-hsgo="stat"]');await A.click('[data-hsgo="stat"]');await A.wait_for_selector('[data-hs="uoff"]',timeout=8000);await A.wait_for_timeout(400);chk(await A.locator('.hsw .ctrb').count()==1 and '윤새봄' in await A.inner_text('.hsw'),'인사 카드 → 그 직원의 서명 문서')
             await A.click('.hsw .ctrb');await A.wait_for_selector('.ctdoc');await A.click('[data-ct="back"]');await A.wait_for_selector('.hskpi');chk(True,'문서에서 목록으로 → 현황으로 돌아옴')

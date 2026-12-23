@@ -108,3 +108,8 @@
 /* 휴대폰: 글을 누르면 열리는 막대 */
 @media (pointer:coarse){#pgMsg .mgp .mgacts{display:none}#pgMsg .mgp.act{flex-wrap:wrap}#pgMsg .mgp.act .mgacts{display:flex;position:static;order:4;flex:0 1 auto;max-width:100%;overflow-x:auto;scrollbar-width:none;margin-top:7px;transform:none}#pgMsg .mgp.act .mgacts button{height:40px;min-height:40px}#pgMsg .mgp.act .mgacts .q{width:38px;flex:none;font-size:21px}}
 @media (prefers-reduced-motion:reduce){.mgp.hl2{animation:none;background:color-mix(in srgb,var(--gac,#17498f) 12%,transparent)}}
+
+/* 3.157.1 Ground 전달: 창 안 입력 칸 테두리 · 글쓰기 칸 안내 글은 한 줄로 */
+.mgdlg .fld input:not([type=checkbox]):not([type=radio]):not([type=file]),.mgdlg .fld textarea{border:1px solid var(--line2,#cbd5e1);border-radius:9px;padding:7px 11px;background:#fff;width:100%;min-height:38px;height:auto}.mgdlg .fld input:focus,.mgdlg .fld textarea:focus{outline:2px solid #93b4f5;outline-offset:0}
+#pgMsg .mgcomp textarea::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:760px) and (pointer:fine){#pgMsg .mgp .mgacts{position:absolute;right:8px;top:-18px;left:auto;margin:0;padding:4px 5px;background:var(--pb);box-shadow:0 8px 28px rgba(18,30,50,.2);opacity:0;pointer-events:none}#pgMsg .mgp:hover .mgacts,#pgMsg .mgp:focus-within .mgacts{opacity:1;pointer-events:auto}}

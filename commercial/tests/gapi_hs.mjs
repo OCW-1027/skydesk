@@ -11,6 +11,18 @@ class St { constructor(sql, args) { this.sql = sql; this.args = args || []; } bi
   async all() { NQ++; return { results: sq.prepare(this.sql).all(...this.args).map(r => ({ ...r })) }; }
   async run(inB) { if (!inB) NQ++; inj(this.sql); const r = sq.prepare(this.sql).run(...this.args); return { meta: { changes: Number(r.changes) } }; } }
 let BQ = Promise.resolve();
+// 두 요청 모두 조회를 마친 뒤 batch를 순서대로 실행
+async function together(pattern, a, b = a) {
+  const orig = GDB.batch;
+  let release, timer, n = 0;
+  const gate = new Promise(resolve => { release = resolve; timer = setTimeout(resolve, 3000); });
+  GDB.batch = async list => {
+    if (list.some(st => pattern.test(st.sql))) { if (++n === 2) release(); await gate; }
+    return orig.call(GDB, list);
+  };
+  try { const pair = await Promise.all([a(), b()]); if (n < 2) throw Error('batch 경계 미도달'); return pair; }
+  finally { GDB.batch = orig; clearTimeout(timer); }
+}
 const GDB = { prepare: s => new St(s), batch(list) { NQ++; const run = async () => { sq.exec('BEGIN'); try { const o = []; for (const s of list) o.push(await s.run(1)); sq.exec('COMMIT'); return o; } catch (e) { sq.exec('ROLLBACK'); throw e; } }; const p = BQ.then(run, run); BQ = p.catch(() => { }); return p; } };
 setInterval(() => { }, 1000);   // AbortSignal.timeout의 타이머는 프로세스를 붙잡지 않음 — 시간 초과 시험 동안 살려 둠
 const IDP = makeIdp(); globalThis.fetch = IDP.wrap(globalThis.fetch);
@@ -55,16 +67,16 @@ ck(T.HS_DEF.every(x => !/[<>]/.test(x[7].join('')) && T.hsVars(JSON.stringify(x[
 [s, j] = await call(HD, 'POST', 'hs/tpl', { cls: 'emp', nm: '시험', body: { b: [{ t: 'p', x: ['{이름}'] }] } }); ck(s === 404, 'H04 부서 범위 인사 담당은 서식을 고치지 못함');
 [s, j] = await call(HR, 'POST', 'hs/tpl', { cls: 'emp', ty: 'etc', nm: '장비 수령 확인서', body: { b: [{ t: 'p', x: ['{이름}은 {장비}를 받았습니다.'] }] } }); const T1 = j.id; ck(s === 200, 'H05 서식 등록', j);
 ck((await call(HR, 'POST', 'hs/tpl', { id: T1, nm: 'x', rev: 9, body: { b: [{ t: 'p', x: ['a'] }] } }))[0] === 409, 'H06 다른 사람이 먼저 고친 서식 → 409');
-/* ── 도장 ── */
-ck((await call(HD, 'POST', 'hs/seal', { img: SIGP }))[0] === 404 && (await call(HR, 'POST', 'hs/seal', { img: 'AAAA' }))[0] === 400, 'H07 도장: 전사 인사만 · 그림 검사');
+/* ── 직인 ── */
+ck((await call(HD, 'POST', 'hs/seal', { img: SIGP }))[0] === 404 && (await call(HR, 'POST', 'hs/seal', { img: 'AAAA' }))[0] === 400, 'H07 직인: 전사 인사만 · 그림 검사');
 /* ── 보내기 ── */
 const W = (id, v) => ({ uid: id, v });
 [s, j] = await call(HP, 'POST', 'hs/fill', { tpl: 'd_emp', uids: [A.id, B1.id, HP.id] }); const FA = j.rows.find(r => r.uid === A.id);
 ck(s === 200 && j.rows.length === 2 && j.no === 1 && FA.v['입사일'] === '2027년 1월 4일' && FA.v['기본급'] === '3,000,000원' && FA.v['계약 종료일'] === '기간의 정함이 없는 날' && FA.v['업무'] === '운항승무' && FA.v['회사명'] === '(시험) 벨라에어' && j.seal === 0, 'H08 인사 · 급여 값 채움, 본인은 대상에서 빠짐', FA && FA.v);
 ck((await call(HR, 'POST', 'hs/fill', { tpl: 'd_emp', uids: [A.id] }))[1].rows.length === 0, 'H09 급여 조회 권한이 없으면 임금 서식을 쓸 수 없음');
 const full = (vars, x) => Object.fromEntries(vars.map(k => [k, x[k] || '값 ' + k])); const EV = j.vars, VA = full(EV, Object.assign({}, FA.v, { '이름': '다른 이름', '근로 시간': '"09:00" ~ 18:00 \\ {휴게}' }));
-[s, j] = await call(HP, 'POST', 'hs/send', { bt: 'batch0000001', tpl: 'd_emp', rev: 1, rows: [W(A.id, VA)] }); ck(s === 409 && /도장/.test(j.err), 'H10 회사 도장이 없으면 보내지 않음', j);
-ck((await call(HR, 'POST', 'hs/seal', { img: SIGP }))[0] === 200, 'H11 도장 등록');
+[s, j] = await call(HP, 'POST', 'hs/send', { bt: 'batch0000001', tpl: 'd_emp', rev: 1, rows: [W(A.id, VA)] }); ck(s === 409 && /직인/.test(j.err), 'H10 직인이 없으면 보내지 않음', j);
+ck((await call(HR, 'POST', 'hs/seal', { img: SIGP }))[0] === 200, 'H11 직인 등록');
 [s, j] = await call(HP, 'POST', 'hs/send', { bt: 'batch0000001', tpl: 'd_emp', rev: 1, rows: [W(A.id, Object.assign({}, VA, { '근무지': '' }))] }); ck(s === 400 && /근무지/.test(j.err), 'H12 빈 값이 있으면 거절', j);
 ck((await call(HR, 'POST', 'hs/send', { bt: 'batch0000001', tpl: 'd_emp', rev: 1, rows: [W(A.id, VA)] }))[0] === 403 && (await call(HP, 'POST', 'hs/send', { bt: 'batch0000001', tpl: 'd_emp', rev: 1, rows: [W(HP.id, VA)] }))[0] === 403 && (await call(HD, 'POST', 'hs/send', { bt: 'batch0000001', tpl: 'd_nda', rev: 1, rows: [W(B1.id, full(['회사명', '부서', '직급', '이름', '입사일', '작성일'], {}))] }))[0] === 403, 'H13 임금 권한 없음 · 본인에게 · 범위 밖 직원 → 403');
 [s, j] = await call(HP, 'POST', 'hs/send', { bt: 'batch0000001', tpl: 'd_emp', rev: 1, rows: [W(A.id, VA), W(B1.id, VA)] }); ck(s === 200 && j.n === 2 && j.ext === 0, 'H14 두 명에게 보냄', j); const [DA, DB1] = j.ids;
@@ -73,7 +85,7 @@ ck((await call(HR, 'POST', 'hs/send', { bt: 'batch0000001', tpl: 'd_emp', rev: 1
 { FAIL = /^INSERT INTO hs_docs/; const [s1] = await call(HP, 'POST', 'hs/send', { bt: 'batch0000003', tpl: T1, rev: 1, rows: [W(Z.id, { '이름': 'x', '장비': 'y' })] }), n0 = n1(`SELECT COUNT(*) n FROM ctr_docs`); FAIL = null; const sq0 = n1(`SELECT n FROM gw_seq WHERE k LIKE 'ctr|%'`); ck(s1 >= 400 && n0 === 3 && sq0 === 3, 'H17 저장이 끊기면 아무것도 남지 않음(번호도)', [s1, n0, sq0]); }
 /* ── 보는 권한 ── */
 [s, j] = await call(A, 'GET', 'ctr/docs/' + DA); const body = JSON.stringify(j.doc && j.doc.body);
-ck(s === 200 && j.can.act === 'sign' && j.can.auth === 'pw' && j.x.hs === 1 && !j.log && body.includes('3,000,000원') && body.includes('가온') && !body.includes('다른 이름') && body.includes('{휴게}') && j.steps[0].sig.how === 'seal' && j.steps[0].sig.img === SIGP && j.steps[0].sig.nm === '(시험) 벨라에어', 'H18 본인이 열어 봄: 채운 값 · 이름은 인사 자료 · 회사 도장', j.steps);
+ck(s === 200 && j.can.act === 'sign' && j.can.auth === 'pw' && j.x.hs === 1 && !j.log && body.includes('3,000,000원') && body.includes('가온') && !body.includes('다른 이름') && body.includes('{휴게}') && j.steps[0].sig.how === 'seal' && j.steps[0].sig.img === SIGP && j.steps[0].sig.nm === '(시험) 벨라에어', 'H18 본인이 열어 봄: 채운 값 · 이름은 인사 자료 · 직인', j.steps);
 { const o = []; for (const U of [B1, HR, HD, LG, AD, Z]) o.push((await call(U, 'GET', 'ctr/docs/' + DA))[0]); ck(o.every(x => x === 404), 'H19 다른 직원 · 급여 권한 없는 인사 · 계약 관리자 · 관리자는 임금 문서를 볼 수 없음', o); }
 ck((await call(HP, 'GET', 'ctr/docs/' + DA))[0] === 200 && (await call(MK, 'GET', 'ctr/docs/' + DA))[0] === 200, 'H20 인사 + 급여 조회 · 메이커는 봄');
 ck(!(await call(LG, 'GET', 'ctr/list?box=all'))[1].rows.length && !(await call(HP, 'GET', 'ctr/list?box=mine'))[1].rows.length && (await call(A, 'GET', 'ctr/list?box=todo'))[1].rows.length === 1, 'H21 계약 대장 · 내 계약에는 섞이지 않고, 본인의 처리할 계약에는 나옴');
@@ -88,7 +100,7 @@ ck((await sign(HP, DA))[0] === 409 && (await sign(A, DA, { pw: 'wrong' }))[0] ==
 [s, j] = await sign(A, DA); ck(s === 200 && j.st === 'done' && stOf(DA).st === 'done', 'H28 본인 서명 → 완료', j);
 [s, j] = await call(HP, 'GET', `ctr/docs/${DA}/verify`); ck(j.same === 1, 'H29 지문 대조 일치', j);
 ck((await call(A, 'GET', 'hs/mine'))[1].rows.length === 1 && notes(HP, /계약 완료/).length === 1, 'H30 내 문서 보관 · 담당자 알림');
-await call(HR, 'POST', 'hs/seal', { del: 1 }); ck((await call(A, 'GET', 'ctr/docs/' + DA))[1].steps[0].sig.img === SIGP, 'H31 도장을 지워도 이미 보낸 문서의 도장은 그대로');
+await call(HR, 'POST', 'hs/seal', { del: 1 }); ck((await call(A, 'GET', 'ctr/docs/' + DA))[1].steps[0].sig.img === SIGP, 'H31 직인을 지워도 이미 보낸 문서의 직인은 그대로');
 [s, j] = await call(B1, 'POST', `ctr/docs/${DB1}/act`, { act: 'rej', hash: hashOf(DB1), memo: '근무지가 다릅니다' }); ck(s === 200 && stOf(DB1).st === 'rej' && (await call(HP, 'GET', 'hs/list?st=rej'))[1].rows[0].memo === '근무지가 다릅니다', 'H32 거절과 사유');
 /* ── 비밀번호 없는 직원: 회사 계정으로 다시 로그인 ── */
 { await call(MK, 'POST', 'admin/sso/allow', { uids: [Z.id], on: 1 }); const S = B(), L1 = await login(S, { sub: 'sub-z', email: Z.email, email_verified: true, name: 'z' }); sq.prepare(`UPDATE users SET pw_hash='' WHERE id=?`).run(Z.id);
@@ -112,10 +124,19 @@ await call(HR, 'POST', 'hs/seal', { del: 1 }); ck((await call(A, 'GET', 'ctr/doc
 { [s, j] = await call(HR, 'GET', 'hr/chk?uid=' + A.id); ck(j.tpl.auto.join['근로계약서 작성'] === 'ctr' && j.done.join['근로계약서 작성'] && j.done.join['근로계약서 작성'].auto === 1 && !j.done.join['보안 · 개인정보 서약서'], 'C01 근로계약서가 끝나면 체크리스트 자동 완료', j.done);
   const v = {}; for (const t of ['d_nda', 'd_pi']) { v[t] = full(T.hsVars(sq.prepare(`SELECT body FROM hs_tpl WHERE id=?`).get(t).body), {}); const r = await call(HR, 'POST', 'hs/send', { bt: 'batch000001' + t.replace('_', ''), tpl: t, rev: 1, rows: [W(A.id, v[t])] }); v[t] = r[1].ids[0]; }
   const n0 = notes(A, /다시 알림/).length; [s, j] = await call(HR, 'POST', 'hs/remind', { ids: [v.d_nda, v.d_pi, DA] }); ck(j.n === 2 && notes(A, /다시 알림/).length === n0 + 2, 'C02 서명하지 않은 것만 다시 알림', j); [s, j] = await call(HR, 'POST', 'hs/remind', { ids: [v.d_nda] }); ck(j.n === 0 && j.soon === 1, 'C03 12시간 안에는 한 번', j);
+  sq.prepare("DELETE FROM ctr_log WHERE doc=? AND act='remind'").run(v.d_nda);
+  const remind = () => call(HR, 'POST', 'hs/remind', { ids: [v.d_nda] });
+  await together(/'remind'/, remind);
+  const count = sq.prepare("SELECT count(*) n FROM ctr_log WHERE doc=? AND act='remind'").get(v.d_nda).n;
+  ck(count === 1, 'Z07 동시에 다시 알림 한 번', count);
   await sign(A, v.d_nda); ck(!(await call(HR, 'GET', 'hr/chk?uid=' + A.id))[1].done.join['보안 · 개인정보 서약서'], 'C04 서약서와 동의서가 모두 끝나야'); await sign(A, v.d_pi); ck(!!(await call(HR, 'GET', 'hr/chk?uid=' + A.id))[1].done.join['보안 · 개인정보 서약서'], 'C05 둘 다 끝나면 자동 완료'); }
 /* ── 많은 인원 · 호출 수 ── */
 { const st0 = sq.prepare(`INSERT INTO users(id, lid, nm, dept, role, bot, demo, del, ct, u) VALUES(?,?,?,?,'E',0,0,0,1,1)`); const ids = []; for (let i = 0; i < 300; i++) { st0.run('uq' + i, 'q' + i, '직원' + i, '객실팀'); ids.push('uq' + i); } let q0 = NQ; [s, j] = await call(HR, 'POST', 'hs/fill', { tpl: 'd_pi', uids: ids }); ck(j.rows.length === 300 && NQ - q0 < 20, 'N01 300명 채우기 · DB 호출', NQ - q0); q0 = NQ;
   const v = full(j.vars, {}); [s, j] = await call(HR, 'POST', 'hs/send', { bt: 'batch0000077', tpl: 'd_pi', rev: 1, rows: ids.slice(0, 20).map(i => W(i, v)) }); ck(j.n === 20 && NQ - q0 < 30, 'N02 20명 보내기 · DB 호출', [j, NQ - q0]); const nos = sq.prepare(`SELECT dno FROM ctr_docs WHERE dno<>'' ORDER BY dno`).all().map(r => r.dno); ck(new Set(nos).size === nos.length, 'N03 계약 번호 중복 없음'); ck((await call(HR, 'POST', 'hs/send', { bt: 'batch0000078', tpl: 'd_pi', rev: 1, rows: ids.slice(0, 21).map(i => W(i, v)) }))[0] === 400, 'N04 한 번에 20명까지');
+  const submit = () => call(HR, 'POST', 'hs/send', { bt: 'batch0000788', tpl: 'd_pi', rev: 1, rows: ids.slice(20, 40).map(i => W(i, v)) });
+  const pair = await together(/INSERT INTO hs_docs/, submit);
+  const retry = await submit();
+  ck(pair.map(r => r[0]).sort().join() === '200,409' && retry[1].n === 0 && n1("SELECT COUNT(DISTINCT d.dno) n FROM hs_docs h JOIN ctr_docs d ON d.id=h.doc WHERE h.bt='batch0000788'") === 20, 'Z08 같은 20명 동시 발송 후 재시도', [pair.map(r => r[0]), retry[1].n]);
   q0 = NQ; await call(HR, 'GET', 'hs/list'); await call(HR, 'GET', 'hs/people'); ck(NQ - q0 < 24, 'N05 현황 · 직원 목록 호출 수', NQ - q0); }
 /* ── 거래처 · 동시 서명 · 업체 서류 ── */
 [s, j] = await call(A, 'POST', 'ctr/co', { nm: '(주)한빛에어서비스', biz: '000-00-00000', mgr: '다나카', email: 'x@example.com' }); const CO = j.id; ck(s === 200, 'P01 거래처 등록', j);
@@ -141,11 +162,90 @@ await call(AD, 'POST', `ctr/docs/${D1}/act`, { act: 'ok', hash: hashOf(D1) }); c
 { const D = (await call(A, 'POST', 'ctr/docs', CB({ up: [], steps: [{ kind: 'sign', uid: B1.id }, EX('다나카 유키'), EX('사토 하나')] })))[1].id; await call(A, 'POST', `ctr/docs/${D}/send`, { rev: 1 }); const x = await lk(D, 2), y = await lk(D, 3); const h = hashOf(D); const r = await call(null, 'POST', 'xs/rej', { k: y.k, vk: y.vk, hash: h, memo: '조건 불일치' }); ck(r[0] === 200 && stOf(D).st === 'rej' && (await call(null, 'POST', 'xs/sign', { k: x.k, vk: x.vk, hash: h, agree: 1, img: SIGP }))[0] === 409 && (await sign(B1, D))[0] === 409, 'P22 한 명이 거절하면 나머지도 서명할 수 없음'); await call(A, 'POST', `ctr/docs/${D}/redo`, {}); ck(stOf(D).st === 'draft', 'P23 다시 쓰기'); }
 { const D = (await call(A, 'POST', 'ctr/docs', CB({ par: 0, up: [], steps: [EX('다나카 유키'), EX('사토 하나')] })))[1].id; await call(A, 'POST', `ctr/docs/${D}/send`, { rev: 1 }); ck((await call(A, 'POST', `ctr/docs/${D}/ext`, { act: 'link', no: 2 }))[0] === 409 && (await call(A, 'POST', `ctr/docs/${D}/ext`, { act: 'link' }))[0] === 200, 'P24 순서대로 서명하는 계약은 종전 그대로'); }
 { const [, a] = await call(A, 'GET', 'ctr/co'), [, z] = await call(HR, 'GET', 'ctr/co'); ck(a.rows[0].n === 3 && a.rows[0].exp === '2027-12-31' && z.rows[0].n === 0, 'P25 거래처의 계약은 볼 수 있는 사람에게만', [a.rows[0].n, z.rows[0].n]); }
+// HS1 가상 자료로 중복·재작성·원자성 확인
+{
+  const emp = async user => (await call(user, 'GET', 'hs/people'))[1].rows.find(r => r.id === A.id);
+  ck(!(await emp(HR)).has.emp && (await emp(HP)).has.emp === 2, 'Z09 직원별 현황의 임금 서식 범위 일치');
+  const co = () => call(A, 'POST', 'ctr/co', { nm: '가상 동시등록' });
+  const r = await together(/INSERT INTO pt_co/, co);
+  ck(r.map(a => a[0]).sort().join() === '200,409' && n1("SELECT COUNT(*) n FROM pt_co WHERE nm='가상 동시등록'") === 1, 'Z01 동시 거래처 한 줄', r.map(a => a[0]));
+  const id = (await call(A, 'POST', 'ctr/docs', CB({ steps: [EX('가상 업체')] })))[1].id;
+  await call(A, 'POST', 'ctr/docs/' + id + '/send', { rev: 1 });
+  const x = await lk(id, 1), file = { item: '사업자등록증', nm: '연습.pdf', size: 109, b64: b6(PDF(100)) };
+  const logs = () => sq.prepare("SELECT count(*) n FROM ctr_log WHERE doc=? AND act='x_up'").get(id).n;
+  FAIL = /^INSERT INTO gw_blobs/;
+  const [bad] = await xs(x, 'up', file); FAIL = null;
+  ck(bad >= 400 && logs() === 0, 'Z02 파일 저장 실패 때 이력도 원복', [bad, logs()]);
+  const [ok] = await xs(x, 'up', file);
+  const [v] = await call(A, 'POST', 'ctr/docs/' + id + '/void', { memo: '다시 작성' });
+  const [rr] = await call(A, 'POST', 'ctr/docs/' + id + '/redo', {});
+  const files = (await call(A, 'GET', 'ctr/docs/' + id))[1].x.upF;
+  ck(ok === 200 && v === 200 && rr === 200 && files.length === 0, 'Z03 재작성하면 이전 판 제출 서류는 별도 보존', [ok, v, rr, files.length]);
+  const p = (await call(A, 'POST', 'ctr/docs', CB({ up: [], steps: [{ kind: 'sign', uid: B1.id }, { kind: 'sign', uid: LG.id }] })))[1].id;
+  await call(A, 'POST', 'ctr/docs/' + p + '/send', { rev: 1 });
+  await sign(LG, p); const [code, end] = await sign(B1, p);
+  ck(code === 200 && end.st === 'done' && end.cur === stOf(p).cur, 'Z04 역순 완료 응답과 저장된 단계 일치', [code, end.st, end.cur, stOf(p).cur]);
+}
+{
+  const draft = async opts => {
+    const id = (await call(A, 'POST', 'ctr/docs', CB(opts)))[1].id;
+    await call(A, 'POST', 'ctr/docs/' + id + '/send', { rev: 1 });
+    return id;
+  };
+  const pair = () => draft({ up: [], steps: [{kind:'sign',uid:B1.id}, {kind:'sign',uid:LG.id}] });
+  const p = await pair(), url = 'ctr/docs/' + p;
+  await together(/UPDATE ctr_steps SET st=/, () => sign(B1,p), () => call(LG,'POST',url+'/act',{act:'rej',memo:'일정 변경',hash:hashOf(p)}));
+  ck(stOf(p).st === 'rej' && n1("SELECT COUNT(*) n FROM ctr_steps WHERE doc=? AND st='rej'", p) === 1, 'Z13 동시 승인·반려의 최종 상태');
+  const q = await draft({up: [], steps:[{kind:'sign',uid:B1.id}]});
+  const rr = await together(/UPDATE ctr_docs SET st=/, () => sign(B1,q), () => call(A,'POST','ctr/docs/'+q+'/void',{memo:'다시 작성'}));
+  ck(rr.filter(z => z[0] === 200).length === 1 && ['void','done'].includes(stOf(q).st), 'Z14 마지막 서명·무효 동시 처리 한 건', rr.map(z => z[0]));
+  const u = await draft({up: [], steps:[EX('가상 회사')]});
+  const link = () => call(A,'POST','ctr/docs/'+u+'/ext',{act:'link', no:1});
+  ck((await together(/UPDATE ctr_steps SET sig=/,link)).map(z => z[0]).sort().join() === '200,409', 'Z15 링크 동시 발급 한 번');
+  const nm = '면허 | 허가', v = await draft({up: [{nm, req:1}], steps:[EX('가상 업체')]});
+  const x = await lk(v,1);
+  const [a,b] = await xs(x,'up',{item:nm,nm:'문서.pdf',size:109,b64:b6(PDF(100))});
+  ck(a === 200 && b.up[0].ok === 1 && b.up[0].files.length === 1, 'Z16 구분 기호가 있는 제출 항목명 보존');
+  const label = '사업자등록증', z = await draft({steps:[EX('가상 회사')]}), signer = await lk(z, 1);
+  const upload = () => xs(signer, 'up', {item:label,nm:'확인.pdf',size:109,b64:b6(PDF(100))});
+  for (let i=0; i<9; i++) await upload();
+  await together(/INSERT INTO gw_files/, upload);
+  const getFiles = async () => (await call(A, 'GET', 'ctr/docs/' + z))[1].x.upF;
+  const ten = await getFiles();
+  ck(ten.length === 10, 'Z17 동시에 제출해도 업체 서류 열 개까지', ten.length);
+  {
+    for (let i=0; i<20; i++) {
+      await xs(signer,'updel',{id:(await getFiles())[0].id});
+      await upload();
+    }
+    await xs(signer,'updel',{id:(await getFiles())[0].id});
+    ck((await upload())[0] === 429 && n1("SELECT COUNT(*) n FROM ctr_log WHERE doc=? AND act='x_up'",z) === 30, 'Z18 링크당 30건 뒤 중단');
+  }
+}
 /* ── 만료 알림 ── */
 { const D = sq.prepare(`SELECT id FROM ctr_docs WHERE st='done' AND kind='용역'`).get().id, tick = async () => { T.G.hrDay = ''; sq.prepare(`DELETE FROM meta WHERE k='obday'`).run(); await call(A, 'GET', 'sync?ev=0'); }, set = (ed, last) => { sq.prepare(`UPDATE ctr_docs SET e_d=?, notice=30 WHERE id=?`).run(ed, D); sq.prepare(`INSERT INTO meta(k, v) VALUES('ctday', ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).run(last); }, c = () => notes(A, /만료 예정|연장 예정/).length;
   set(days(TD, 60), days(TD, -1)); let n0 = c(); await tick(); ck(c() === n0 + 1, 'D01 통보 기한 30일 전 알림', [c(), n0]); await tick(); ck(c() === n0 + 1, 'D02 하루 한 번'); set(days(TD, 58), days(TD, -4)); n0 = c(); await tick(); ck(c() === n0 + 1, 'D03 접속이 없던 날의 알림도 다음 접속 때'); set(days(TD, 50), days(TD, -1)); n0 = c(); await tick(); ck(c() === n0, 'D04 해당 날이 아니면 없음');
   sq.prepare(`UPDATE users SET del=1 WHERE id=?`).run(A.id); set(days(TD, 30), days(TD, -1)); T.G.hrDay = ''; sq.prepare(`DELETE FROM meta WHERE k='obday'`).run(); await call(LG, 'GET', 'sync?ev=0'); ck(notes(LG, /만료 예정/).length === 1, 'D05 올린 사람이 퇴사했으면 계약 관리자에게'); }
 /* ── 내보내기 ── */
 { sq.prepare(`DELETE FROM acl WHERE who=?`).run(AD.id); [s, j] = await call(AD, 'GET', 'admin/export?t=ctr_docs'); ck(s === 200 && j.rows.length > 0 && !j.rows.some(r => /^hs:/.test(r.kind)), 'O01 급여 권한 없는 관리자의 내보내기에는 직원 문서가 없음', j.err); [s, j] = await call(MK, 'GET', 'admin/export?t=ctr_docs'); ck(j.rows.some(r => /^hs:/.test(r.kind)), 'O02 메이커는 포함'); }
+{
+  const exported = async table => (await call(AD, 'GET', 'admin/export?t=' + table))[1].rows;
+  acl(AD, 'pay', 2);
+  const contract = row => row.id === DA || row.doc === DA;
+  ck(!(await exported('ctr_docs')).some(contract), 'Z10 전사 내보내기에서 임금 서식도 인사 범위 대조');
+  const rel = ['ctr_steps','ctr_log','hs_docs'];
+  const data = await Promise.all(rel.map(exported));
+  ck(data.every(rows => !rows.some(contract)), 'Z11 계약과 관련 표에 같은 내보내기 기준 적용');
+  acl(AD, 'hr', 3);
+  ck((await exported('ctr_docs')).some(contract), 'Z12 전사 인사와 급여 담당자 내보내기 유지');
+  for (let i = 0; i < 61; i++) sq.prepare("INSERT INTO ctr_docs(id,ttl,kind,e_d,by_uid,st) VALUES(?,?,'용역',?,?,'done')").run('zd' + i, '가상만료' + i, days(TD, 30), B1.id);
+  T.G.hrDay = ''; sq.prepare("UPDATE meta SET v=? WHERE k='ctday'").run(days(TD, -1));
+  const tick = () => call(B1, 'GET', 'sync?ev=0');
+  await Promise.all([tick(), tick()]); await tick(); await tick(); await tick();
+  const list = notes(B1, /가상만료/);
+  ck(list.length === 61 && new Set(list.map(z => z.ttl)).size === 61, 'Z05 동시 동기화와 재동기화 후 61건 각 한 번', list.length);
+  const fresh = T.ssoReUntil, t = 1800000000000;
+  if (fresh) ck(fresh(t / 1000 - 540, t) === t + 60000 && fresh(t / 1000 - 600, t) === 0 && fresh(undefined, t) === t + 600000, 'Z06 인증 시각이 있으면 남은 시간만 인정');
+}
 try { fs.unlinkSync(tmp); } catch (e) { }
 console.log(`\n== gapi_hs: ${OKN} 통과 · ${BAD.length} 실패` + (BAD.length ? '\n' + BAD.join('\n') : '')); process.exit(BAD.length ? 1 : 0);

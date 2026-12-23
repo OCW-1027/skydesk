@@ -658,7 +658,7 @@ function runThin(manual){const r=thinSales(today());u().thinAt=today();if(r.remo
 const PG={sis:'pSis',prm:'pPrm',chart:'pgChart',todo:'pTodo',sched:'pSched',fleet:'pFleet',stn:'pStn',srp:'pSrp',skp:'pSkp',rtk:'pRtk',sft:'pSft',kpi:'pKpi',bud:'pBud',cfg:'pgCfg',itg:'pItg',adm:'pAdm',msg:'pgMsg',net:'pNet',slot:'pSlot',mkt:'pMkt',sup:'pSup',gpl:'pGpl',fare:'pFare',live:'pLive',gw:'pGw',wk:'pWk',rq:'pRq',gd:'pGd',og:'pOg',rs:'pRs',ct:'pCt',acl:'pAcl',bd:'pBd',fm:'pFm',sv:'pSy',my:'pMy',cert:'pCert',att:'pAtt',hrm:'pHrm',trn:'pTrn',pay:'pPay',crw:'pCrw'};
 const GRP={home:['todo'],msg:['msg'],wk:['wk','rq','bd','sv','gd','ct','rs','og'],hr:['my','att','trn','cert','hrm','pay'],sal:['dash','sis','prm','entry','fare','gpl'],pln:['net','slot','mkt','sup'],ops:['chart','live','crw'],tra:['stn','srp','skp','rtk','sft'],mgt:['kpi','bud'],ref:['sched','fleet','cfg','itg','adm','acl','fm']},gLast={};const grpOf=t=>{for(const g in GRP)if(GRP[g].includes(t))return g;return 'sal';},curPage=()=>!$('entry').hidden?'entry':!$('dash').hidden?'dash':curTab;let curTab='chart',lastSelD=null;
 function showPage(t){for(const k in PG)$(PG[k]).hidden=k!==t;}
-function go(t){
+function go(t){try{gxOrgX();}catch(e){}   // 3.157.1: 조직도 창이 열린 채 화면을 옮기면 창부터 닫아 조직도 화면을 제자리로(Ground 전달)
   if(POP&&popNo(t)&&POPDONE){popMain(t);return;}
   if(!canPage(t)){t=PAGES.find(canPage)||'chart';}setTimeout(()=>{try{popBtnSync();}catch(e){}},0);
   if(!$('prn').hidden)closePrn();
@@ -669,7 +669,7 @@ function go(t){
   if(t!=='dash'&&!$('dash').hidden)closeDash();
   if(t==='entry'){if($('entry').hidden)openEntry();}
   else if(t==='dash'){if($('dash').hidden)openDash();}
-  else{curTab=t;showPage(t);window.scrollTo(0,0);
+  else{curTab=t;showPage(t);window.scrollTo(0,0);if(typeof GS!=='undefined')GS.reGo=GS.on&&GS.first?'':t;   // 3.157.1: 로그인 확인 · 첫 자료를 받기 전에 연 화면은 받은 뒤 한 번 다시 엶(gReGo)
     if(t==='chart')requestAnimationFrame(()=>{fitHeight();render();});
     else if(t==='stn')renderStn();
     else if(t==='sft')sfOpen();

@@ -1,7 +1,8 @@
 /* ═════════ 3.138.0 G6: 시연(벨라에어) 화면 표시 — 실제 항공사 공개 시간표로 움직이는 화면을 가상 항공사로 바꿔 보임(자료는 그대로)
    항공사 이름 → 벨라에어(영어 Vela Air) · 편명 TW → VL · 항공사 코드 TW / TWB → VL / VLA · 자사 기단 등록부호 HL → VL-
    시연 모드(SD_DEMO)에서만. 입력 칸 · 편집기 안의 글자는 바꾸지 않음 ═════════ */
-document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#lgDemo')){try{sessionStorage.setItem('sdVela','1');}catch(_){}location.reload();}});
+{const w=document.getElementById('lgDemoW');if(w)w.hidden=!window.SD_DEMO_OK;}   /* 3.157.1: 공개 시연이 닫혀 있으면 단추를 보이지 않음 */
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#lgDemo')&&window.SD_DEMO_OK){try{sessionStorage.setItem('sdVela','1');}catch(_){}location.reload();}});
 (function(){if(!window.SD_DEMO)return;
   const en=typeof SDL!=='undefined'&&SDL.lang==='en',NM=en?'Vela Air':'벨라에어';
   let REG=null;const regs=()=>{if(REG)return REG;try{const T=typeof DB!=='undefined'&&DB&&DB.tails;if(!T)return new Set();REG=new Set(T.map(t=>t.id).filter(x=>/^HL\d{4}$/.test(x)));}catch(e){return new Set();}return REG;};

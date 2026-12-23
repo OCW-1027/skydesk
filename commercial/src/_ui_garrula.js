@@ -27,7 +27,9 @@ async function gInit(once){if(!/^https?:$/.test(location.protocol)){GS.boot=1;re
   if(!r.setup&&!manual()){const m=await gAsk('me',gen,once,manual);if(gen!==GS.initGen)return;
     if(!manual()&&m.ok&&m.me){GS.me=m.me;GS.boot=1;if(!m.me.must_change)await gStart(m.me);}}
   GS.boot=1;try{navSync();}catch(e){}gCfgInfo();if(!$('pgMsg').hidden)msgRender();msgBadge();}
-async function gStart(me){GS.loginEpoch=(GS.loginEpoch||0)+1;gApi('GET','saved').then(r=>{if(r.ok)GS.saved=new Set((r.msgs||[]).map(x=>x.id));});GS.me=me;GS.on=true;GS.msg='';GS.ev=0;GS.cv='';GS.photoK='';gLookApply();gCfgInfo();GS.msgs={};GS.loaded={};GS.un={};GS.rd={};MSG.c='';MSG.th='';await gSync();gLoop();if(typeof psAfterLogin==='function')setTimeout(psAfterLogin,1500);}
+async function gStart(me){GS.loginEpoch=(GS.loginEpoch||0)+1;gApi('GET','saved').then(r=>{if(r.ok)GS.saved=new Set((r.msgs||[]).map(x=>x.id));});GS.me=me;GS.on=true;GS.msg='';GS.ev=0;GS.cv='';GS.photoK='';gLookApply();gCfgInfo();GS.msgs={};GS.loaded={};GS.un={};GS.rd={};MSG.c='';MSG.th='';GS.first=0;await gSync();GS.first=1;gReGo();gLoop();if(typeof psAfterLogin==='function')setTimeout(psAfterLogin,1500);}
+/* 3.157.1: 로그인 확인이나 첫 자료가 늦어 「로그인」 안내에 남은 그룹웨어 · 인사 화면을 한 번 다시 엶. 입력 중이면 그대로 둠 */
+function gReGo(){const t=GS.reGo;GS.reGo='';if(!t||!GS.on||curPage()!==t||!/^(wk|rq|bd|sv|gd|ct|rs|og|my|att|trn|cert|hrm|pay|crw|acl|fm)$/.test(t))return;const el=$(PG[t]),a=document.activeElement;if(el&&a&&el.contains(a)&&(a.isContentEditable||/^(INPUT|TEXTAREA)$/.test(a.tagName)))return;go(t);}
 function gLost(msg){GS.on=false;GS.me=null;if(typeof bcsShow==='function')bcsShow();clearTimeout(GS.tm);GS.msg=msg||'';GS.photoK='';gLookApply();gCfgInfo();if(!$('pgMsg').hidden)msgRender();msgBadge();try{lgSrvLost(msg);}catch(e){}}   /* 3.50.0: 서버 계정으로 들어와 있었으면 사이트도 로그인 화면으로 */
 async function gLogout(){if(!gSrv())return;
   const epoch=GS.loginEpoch;
@@ -297,5 +299,5 @@ function gImgBlob(file,max){return new Promise((ok,no)=>{const img=new Image(),u
 function gWire(){const cl=$('mgClip');if(cl)cl.addEventListener('click',gClipDlg);document.addEventListener('pointerdown',()=>{const w=Date.now()-GS.act>120e3;GS.act=Date.now();if(w&&GS.on){gSync();gLoop();}},true);document.addEventListener('keydown',()=>{GS.act=Date.now();},true);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&GS.on){gSync();gLoop();}});
   gLookApply();
-  window.__g={GS,sync:()=>gSync(),cur:()=>MSG.c,react:(i,k)=>gReact(i,k),dm:u=>gOpenDm(u),logout:()=>gLogout(),back:()=>gBackSrv(),auto:(l,p)=>gAutoLogin(l,p,false),kv:(k,v)=>gKv(k,v),gApi:(m,p,b)=>gApi(m,p,b)};   // 시험용
+  window.__g={GS,sync:()=>gSync(),cur:()=>MSG.c,react:(i,k)=>gReact(i,k),dm:u=>gOpenDm(u),logout:()=>gLogout(),back:()=>gBackSrv(),reGo:()=>gReGo(),auto:(l,p)=>gAutoLogin(l,p,false),kv:(k,v)=>gKv(k,v),gApi:(m,p,b)=>gApi(m,p,b)};   // 시험용
   gInit();}
