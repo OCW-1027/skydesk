@@ -1789,11 +1789,19 @@ async function ssoStart(R, C) {
   const att = hex(rnd(4)), ref = hex(rnd(32)), state = att + '.' + hex(rnd(32)), nonce = hex(rnd(32)), cv = ssoB64(rnd(32)), ch = ssoB64(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(cv))));
   const rec = { co: C.co, pur: 'login', to, st: await sha('ssos|' + state), nonce, cv, b: bh, t, exp: t + SSO_TTL }, kB = 'ssox:c:b:' + bh, kI = 'ssox:c:i:' + R.ip;
   const cnt = k => db.prepare(`INSERT INTO meta(k, v) VALUES(?, json_object('n', 1, 'exp', ?)) ON CONFLICT(k) DO UPDATE SET v=CASE WHEN json_extract(meta.v, '$.exp') < ? THEN excluded.v ELSE json_set(meta.v, '$.n', json_extract(meta.v, '$.n') + 1) END`).bind(k, t + SSO_TTL, t);
-  const rs = await db.batch([   // 한 묶음(한 거래): ① 만료 정리(50줄) ② 같은 브라우저의 오래된 시도 정리(4개만 남김) ③ 횟수 +1(브라우저 · 주소) ④ 한도 안일 때만 삽입
+  // 한도를 넘은 시작은 집계만 하고 진행 중인 탭은 유지한다.
+  const allowed = `(SELECT json_extract(v, '$.n') FROM meta WHERE k = ?) <= ?
+    AND (SELECT json_extract(v, '$.n') FROM meta WHERE k = ?) <= ?`;
+  const limits = [kB, SSO_BMAX, kI, SSO_IMAX];
+  const rs = await db.batch([
     db.prepare(`DELETE FROM meta WHERE k IN (SELECT k FROM meta WHERE k >= 'ssox:' AND k < 'ssox;' AND json_extract(v, '$.exp') < ? LIMIT 50)`).bind(t),
-    db.prepare(`DELETE FROM meta WHERE k IN (SELECT k FROM meta WHERE k >= 'ssox:r:' AND k < 'ssox:r;' AND json_extract(v, '$.b') = ? ORDER BY json_extract(v, '$.t') DESC, k LIMIT -1 OFFSET ?)`).bind(bh, SSO_TABS - 1),
     cnt(kB), cnt(kI),
-    db.prepare(`INSERT INTO meta(k, v) SELECT ?, ? WHERE (SELECT COUNT(*) FROM meta WHERE k >= 'ssox:r:' AND k < 'ssox:r;') < ? AND (SELECT json_extract(v, '$.n') FROM meta WHERE k = ?) <= ? AND (SELECT json_extract(v, '$.n') FROM meta WHERE k = ?) <= ?`).bind('ssox:r:' + await sha('ssor|' + ref), JSON.stringify(rec), SSO_ROWS, kB, SSO_BMAX, kI, SSO_IMAX)]);
+    db.prepare(`DELETE FROM meta WHERE ${allowed} AND k IN (
+      SELECT k FROM meta WHERE k >= 'ssox:r:' AND k < 'ssox:r;' AND json_extract(v, '$.b') = ?
+      ORDER BY json_extract(v, '$.t') DESC, k LIMIT ? OFFSET ?)`).bind(...limits, bh, SSO_ROWS, SSO_TABS - 1),
+    db.prepare(`INSERT INTO meta(k, v) SELECT ?, ? WHERE ${allowed}
+      AND (SELECT COUNT(*) FROM meta WHERE k >= 'ssox:r:' AND k < 'ssox:r;') < ?`)
+      .bind('ssox:r:' + await sha('ssor|' + ref), JSON.stringify(rec), ...limits, SSO_ROWS)]);
   if (!bm) ssoCk(H, ssoCkV('gsso_b', b, 86400));
   if (!(rs[4] && rs[4].meta && rs[4].meta.changes)) return back('limit');   // 한도(브라우저 20회 · 주소 300회 · 전체 1,000건) — 거절된 시작도 횟수에는 들어감
   const u = new URL(D.auth); for (const [k, v] of [['response_type', 'code'], ['client_id', C.cid], ['redirect_uri', R.url.origin + '/api/g/sso/cb'], ['scope', 'openid email profile'], ['state', state], ['nonce', nonce], ['code_challenge', ch], ['code_challenge_method', 'S256']]) u.searchParams.set(k, v);
@@ -1801,7 +1809,7 @@ async function ssoStart(R, C) {
   ssoCk(H, ssoCkV('gsso_' + att, ref, Math.floor(SSO_TTL / 1000))); H.set('Location', u.toString()); return new Response(null, { status: 302, headers: H });
 }
 async function ssoAsk(R, C, h, p, o) {   // 연결 요청(관리자 확인 대상) — 주체마다 하나, 전체 200건까지
-  const k = 'sso:q:' + h, v = JSON.stringify(Object.assign({ co: C.co, sub: p.sub, sub6: p.sub.slice(-6), email: str(p.email, 200).toLowerCase(), t: now() }, o));
+  const k = 'sso:q:' + h, v = JSON.stringify(Object.assign({ co: C.co, iss: C.iss, sub: p.sub, sub6: p.sub.slice(-6), email: str(p.email, 200).toLowerCase(), t: now() }, o));
   await R.db.prepare(`INSERT INTO meta(k, v) SELECT ?, ? WHERE (SELECT COUNT(*) FROM meta WHERE k >= 'sso:q:' AND k < 'sso:q;') < ? OR EXISTS (SELECT 1 FROM meta WHERE k = ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).bind(k, v, SSO_REQS, k).run();
 }
 function ssoLinkSt(R, C, h, sub, uid, how, by, tgt) {   // 연결 저장(한 묶음 안에서): 두 방향 모두 새로 넣음 — 한쪽이라도 이미 있거나 직원이 로그인할 수 없는 상태면 묶음 전체가 되돌아감
@@ -1822,9 +1830,9 @@ async function ssoCb(R, C) {
   const back = (to, why) => { H.set('Location', (SSO_TO.includes(to) ? to : '/') + (why ? '?sso=' + why : '')); return new Response(null, { status: 302, headers: H }); };
   if (!m) return back('/', 'retry');
   const cm = new RegExp('(?:^|;\\s*)gsso_' + m[1] + '=([0-9a-f]{64})(?:;|$)').exec(R.req.headers.get('Cookie') || ''); if (!cm) return back('/', 'retry');
-  ssoCk(H, ssoCkV('gsso_' + m[1], '', 0));
   const row = await db.prepare(`DELETE FROM meta WHERE k=? AND json_extract(v, '$.st')=? AND json_extract(v, '$.co')=? RETURNING v`).bind('ssox:r:' + await sha('ssor|' + cm[1]), await sha('ssos|' + state), C.co).first(), rec = jp(row && row.v, null);   // 한 번만 접수: 두 번째 요청은 빈손
   if (!rec || rec.pur !== 'login' || !SSO_TO.includes(rec.to)) return back('/', 'retry');
+  ssoCk(H, ssoCkV('gsso_' + m[1], '', 0));
   const to = rec.to, fail = async (why, show) => { await audit(R, 'sso_fail', why, ''); return back(to, show || 'err'); };
   if (rec.exp < t) return fail('expired', 'retry');
   if (q.has('error')) { const c = q.get('error') === 'access_denied'; return fail(c ? 'cancel' : 'idp', c ? 'cancel' : 'err'); }
@@ -1874,7 +1882,7 @@ async function ssoAdmin(R) {   // 관리자: 연결 · 연결 요청 · 사전 �
   const db = R.db, p = R.path, m = R.m, b = R.body || {}, C = ssoCfg(R.env);
   if (!p[2] && m === 'GET') {
     const rows = (await db.prepare(`SELECT k, v FROM meta WHERE k >= 'sso:' AND k < 'sso;' ORDER BY k LIMIT 6001`).all()).results || [], S = [], Um = {}, reqs = [], pre = [];
-    for (const r of rows.slice(0, 6000)) { const v = jp(r.v, {}) || {}; if (r.k.startsWith('sso:l:s:')) S.push({ h: r.k.slice(8), v }); else if (r.k.startsWith('sso:l:u:')) Um[r.k.slice(8)] = v; else if (r.k.startsWith('sso:q:')) reqs.push({ id: r.k.slice(6), sub6: str(v.sub6, 6), email: str(v.email, 200), t: v.t || 0, cand: str(v.cand, 40), n: v.n == null ? null : +v.n, unv: v.unv ? 1 : 0 }); else if (r.k.startsWith('sso:a:')) pre.push(r.k.slice(6)); }
+    for (const r of rows.slice(0, 6000)) { const v = jp(r.v, {}) || {}; if (r.k.startsWith('sso:l:s:')) S.push({ h: r.k.slice(8), v }); else if (r.k.startsWith('sso:l:u:')) Um[r.k.slice(8)] = v; else if (r.k.startsWith('sso:q:')) reqs.push({ id: r.k.slice(6), iss: str(v.iss, 300), sub6: str(v.sub6, 6), email: str(v.email, 200), t: v.t || 0, cand: str(v.cand, 40), n: v.n == null ? null : +v.n, unv: v.unv ? 1 : 0 }); else if (r.k.startsWith('sso:a:')) pre.push(r.k.slice(6)); }
     const ids = [...new Set(S.map(x => x.v.uid).concat(Object.keys(Um), reqs.map(x => x.cand)).filter(Boolean))], N = {};
     for (let i = 0; i < ids.length; i += 500) ((await db.prepare(`SELECT id, lid, nm, dept, del FROM users WHERE id IN (SELECT value FROM json_each(?))`).bind(JSON.stringify(ids.slice(i, i + 500))).all()).results || []).forEach(x => N[x.id] = x);
     const who = id => { const x = N[id]; return x ? { lid: x.lid || '', nm: x.nm, dept: x.dept || '', gone: x.del ? 1 : 0 } : { lid: '', nm: '', dept: '', gone: 1 }; }, seen = new Set();

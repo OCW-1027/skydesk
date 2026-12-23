@@ -58,6 +58,7 @@ try:
     chk('연결 1명' in sm and '요청 1건' in sm,'C2 설정 → 사용자 · 권한에 「회사 통합 로그인」 칸(연결 · 요청 · 사전 배정 수)',sm)
     A.click('#ssoOpen');A.wait_for_selector('.ssodlg [data-ssook]',timeout=10000);t=A.inner_text('#mgDc');sel=A.evaluate("document.querySelector('.ssodlg .ssosel').selectedOptions[0].textContent")
     chk('duri@corp.test' in t and '…b-duri' in t and '사전 배정 없음' in t and '이두리' in sel and '김하나' in t and '사전 배정' in t,'C3 연결 관리 창: 요청(전자우편 · 번호 끝 · 사유 · 후보 직원) · 연결된 직원',t[:300])
+    chk('https://idp.test/t1' in t,'C3a 요청 시점의 발급자 표시')
     A.screenshot(path='/tmp/sso_admin_ko.png')
     ov=A.evaluate("(()=>{const d=document.querySelector('#mgDlg .mgdb').getBoundingClientRect();return [Math.round(d.width),d.right<=innerWidth+1,[...document.querySelectorAll('.ssodlg button')].every(b=>b.getBoundingClientRect().height<40)]})()");chk(ov[1] and ov[2],'C4 창이 화면 안 · 단추 글자 줄바꿈 없음',ov)
     A.click('.ssodlg [data-ssook]');A.wait_for_selector('#cfm:not([hidden])');q=A.inner_text('#cfmMsg');A.click('#cfmOk');A.wait_for_function("document.getElementById('ssoMsg').textContent.includes('연결했습니다')",timeout=10000)

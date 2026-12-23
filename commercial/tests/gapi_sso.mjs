@@ -86,8 +86,7 @@ const U1 = await mkUser('u1', '김하나', 'hana@corp.test'), U2 = await mkUser(
   ck(r1.loc === '/' && r2.loc === '/?sso=retry' && sessN(U1.id) === n0 + 1 && writes() === w, 'D01 같은 콜백 두 번: 두 번째는 거절 · 쓰기 0', [r1.loc, r2.loc]);
   const S2 = B(), s2 = await start(S2), a2 = IDP.authorize(s2.loc, { sub: 'sub-hana' }), bad = a2.state.slice(0, 9) + (a2.state[9] === '0' ? '1' : '0') + a2.state.slice(10), w2 = writes(), r3 = await cb(S2, { code: a2.code, state: bad });
   ck(r3.loc === '/?sso=retry' && writes() === w2, 'D02 state가 다르면 거절하고 기록은 그대로(쓰기 0)', r3.loc);
-  const S2b = B(); S2b.jar = new Map(S2.jar); S2b.jar.set('gsso_' + a2.state.slice(0, 8), s2.r.headers.getSetCookie().find(c => c.startsWith('gsso_' + a2.state.slice(0, 8))).split(';')[0].split('=')[1]);
-  const r4 = await cb(S2b, a2); ck(r4.loc === '/', 'D03 그 뒤 올바른 state로는 정상 로그인(틀린 요청이 기록을 태우지 않음)', r4.loc);
+  const r4 = await cb(S2, a2); ck(r4.loc === '/', 'D03 그 뒤 올바른 state로는 정상 로그인(틀린 요청이 기록을 태우지 않음)', r4.loc);
   const S3 = B(), s3 = await start(S3), a3 = IDP.authorize(s3.loc, { sub: 'sub-hana' }), w3 = writes(), r5 = await cb(B(), a3); ck(r5.loc === '/?sso=retry' && writes() === w3, 'D04 다른 브라우저(쿠키 없음)가 code · state를 가져가도 거절 · 쓰기 0', r5.loc);
   const r6 = await cb(S3, { code: a3.code, state: 'zz' }), r7 = await cb(S3, { code: a3.code }); ck(r6.loc === '/?sso=retry' && r7.loc === '/?sso=retry', 'D05 형식이 틀린 state · state 없음');
   const S4 = B(), s4 = await start(S4), a4 = IDP.authorize(s4.loc, { sub: 'sub-hana' }); sq.prepare(`UPDATE meta SET v=json_set(v,'$.exp',?) WHERE k >= 'ssox:r:' AND k < 'ssox:r;' AND json_extract(v,'$.nonce')=?`).run(Date.now() - 1, new URL(s4.loc).searchParams.get('nonce'));
@@ -141,7 +140,7 @@ const U1 = await mkUser('u1', '김하나', 'hana@corp.test'), U2 = await mkUser(
 /* ── 7. 연결: 요청 · 관리자 확인 · 충돌 ── */
 { // 사전 배정 없음 → 연결 요청
   const S = B(), r = await login(S, { sub: 'sub-duri', email: 'duri@corp.test' }); let [, L] = await call(MK, 'GET', 'admin/sso'); const q = L.reqs.find(x => x.email === 'duri@corp.test');
-  ck(r.loc === '/?sso=wait' && lastAud().tgt === 'nolink' && await me(S) === 401 && q && q.cand === U2.id && q.sub6 === 'b-duri' && q.candNm === '이두리' && L.on === 1 && !L.reqs.some(x => 'sub' in x), 'G01 사전 배정이 없으면 로그인 거절 + 연결 요청(발급자 주체 끝 6자 · 전자우편 · 시각)', q);
+  ck(r.loc === '/?sso=wait' && lastAud().tgt === 'nolink' && await me(S) === 401 && q && q.iss === IDP.iss && q.cand === U2.id && q.sub6 === 'b-duri' && q.candNm === '이두리' && L.on === 1 && !L.reqs.some(x => 'sub' in x), 'G01 사전 배정이 없으면 로그인 거절 + 연결 요청(발급자 주체 끝 6자 · 전자우편 · 시각)', q);
   const r1b = await login(B(), { sub: 'sub-duri', email: 'duri@corp.test' }); ck(r1b.loc === '/?sso=wait' && cnt('sso:q:') === 1, 'G02 같은 사람이 다시 와도 요청은 하나');
   // 승인 직전 퇴직
   sq.prepare(`UPDATE users SET del=1 WHERE id=?`).run(U2.id); let w = writes(), [s, j] = await call(MK, 'POST', 'admin/sso/approve', { id: q.id, uid: U2.id }); ck(s === 409 && writes() === w && cnt('sso:l:') === 2, 'G03 승인 직전에 퇴직 처리된 직원: 거절 · 쓰기 0', j); sq.prepare(`UPDATE users SET del=0 WHERE id=?`).run(U2.id);
@@ -204,6 +203,9 @@ const U1 = await mkUser('u1', '김하나', 'hana@corp.test'), U2 = await mkUser(
   ck(bh.n === 5 && f1.loc === '/?sso=retry' && rest.every(x => x === '/'), 'H05 한 브라우저 5개까지: 여섯 번째를 시작하면 가장 오래된 시도만 서버에서 정리', [bh.n, f1.loc, rest]);
   // 브라우저 20 → 21회
   const S5 = B('10.2.0.1'), L5 = []; for (let i = 0; i < 21; i++) L5.push((await start(S5)).loc); const other = await start(B('10.2.0.1'));
+  const kept = sq.prepare(`SELECT COUNT(*) n FROM meta WHERE k GLOB 'ssox:r:*' AND 'ssox:c:b:' || json_extract(v,'$.b') IN
+    (SELECT k FROM meta WHERE k GLOB 'ssox:c:b:*' AND json_extract(v,'$.n') = 21)`).get();
+  ck(kept.n === 5, 'H06a 한도 거절은 이미 시작한 다섯 탭을 줄이지 않음');
   ck(L5.slice(0, 20).every(x => x.startsWith('https://idp.test/')) && L5[20] === '/?sso=limit' && other.loc.startsWith('https://idp.test/'), 'H06 한 브라우저 10분에 20번: 21번째는 「잠시 후 다시」 · 같은 주소의 다른 브라우저는 정상', L5[20]);
   const x22 = (await start(S5)).loc, kb = sq.prepare(`SELECT k, v FROM meta WHERE k >= 'ssox:c:b:' AND k < 'ssox:c:b;' ORDER BY json_extract(v,'$.n') DESC LIMIT 1`).get(); ck(x22 === '/?sso=limit' && JSON.parse(kb.v).n === 22, 'H07 거절된 시작도 횟수에 들어감(22)', kb.v);
   sq.prepare(`UPDATE meta SET v=json_set(v,'$.exp',?) WHERE k=?`).run(Date.now() - 1, kb.k); ck((await start(S5)).loc.startsWith('https://idp.test/') && JSON.parse(sq.prepare(`SELECT v FROM meta WHERE k=?`).get(kb.k).v).n === 1, 'H08 10분 창이 지나면 1부터 다시');
@@ -272,7 +274,7 @@ const U1 = await mkUser('u1', '김하나', 'hana@corp.test'), U2 = await mkUser(
 { const all = sq.prepare(`SELECT act, tgt FROM audit WHERE act LIKE 'sso_%'`).all(), txt = JSON.stringify(all); ck(all.length > 50 && !/@|eyJ|corp\.test|sub-/.test(txt) && all.every(x => x.tgt.length <= 40), 'K01 감사 기록에는 결과 구분값만(전자우편 · 토큰 · 주체 없음) — ' + all.length + '줄', [...new Set(all.map(x => x.tgt))].slice(0, 40));
   const m2 = JSON.stringify(sq.prepare(`SELECT k, v FROM meta WHERE k >= 'sso' AND k < 'ssp'`).all()); ck(!m2.includes(IDP.secret) && !/eyJ[A-Za-z0-9_-]{10,}\./.test(m2), 'K02 저장소에 앱 비밀 값 · 토큰이 남지 않음');
   const [, ex] = await call(MK, 'GET', 'admin/export'); ck(!JSON.stringify(ex).includes('sso:l:'), 'K03 회사 자료 내보내기에 연결 기록이 들어가지 않음(meta 제외)');
-  ck(n1(`SELECT v n FROM meta WHERE k='ver'`) == 35 || T.G, 'K04 표 판은 그대로(35)');
+  ck(Number(n1(`SELECT v n FROM meta WHERE k='ver'`)) === 35, 'K04 표 판은 그대로(35)');
 }
 /* ── 12. 시연 서버 사본 ── */
 { const demo = path.join(ROOT, 'dist', 'web', 'assets', 'demo', 'srv.mjs'); if (fs.existsSync(demo)) { const t2 = '/tmp/garrula_sso_demo_' + process.pid + '.mjs'; fs.writeFileSync(t2, fs.readFileSync(demo, 'utf8')); const D = await import(t2), sq2 = new DatabaseSync(':memory:');
