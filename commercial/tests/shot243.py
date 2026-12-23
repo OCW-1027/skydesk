@@ -59,6 +59,7 @@ try:
     A.click('#ssoOpen');A.wait_for_selector('.ssodlg [data-ssook]',timeout=10000);t=A.inner_text('#mgDc');sel=A.evaluate("document.querySelector('.ssodlg .ssosel').selectedOptions[0].textContent")
     chk('duri@corp.test' in t and '…b-duri' in t and '사전 배정 없음' in t and '이두리' in sel and '김하나' in t and '사전 배정' in t,'C3 연결 관리 창: 요청(전자우편 · 번호 끝 · 사유 · 후보 직원) · 연결된 직원',t[:300])
     chk('https://idp.test/t1' in t,'C3a 요청 시점의 발급자 표시')
+    chk('퇴직 발령을 처리' in A.inner_text('#ssoOut') and '12시간' in A.inner_text('#ssoOut'),'C3b 연결 관리 창: 퇴직 안내')
     # 3.150.3 연결 관리 창의 안내 3가지 · 100명씩 더 보기 — 서버 응답을 꾸민 별도 브라우저에서(실제 자료는 건드리지 않음)
     FAKE=json.dumps({'ok':True,'on':1,'mfa':0,'more':1,'lim':{'day':3,'week':9},'reqMax':1,'pre':[],'reqs':[{'id':'e'*64,'iss':'https://idp.test/t1','sub6':'abcdef','email':'full@corp.test','t':1,'cand':'','n':0,'unv':0}],'links':[{'uid':'x%d'%i,'lid':'L%d'%i,'nm':'N%d'%i,'dept':'','sub6':'abcdef','t':1,'how':'pre','half':0,'gone':0} for i in range(230)]})
     def fake(lang):
@@ -117,6 +118,13 @@ try:
     t=AE.evaluate("(()=>{const o=[],w=document.createTreeWalker(document.querySelector('#mgDlg .mgdb'),4);let n;while(n=w.nextNode()){const e=n.parentElement;if(e.closest('td.l,option,.ssochip'))continue;const s=n.data.trim();if(/[가-힣]/.test(s))o.push(s)}return o})()")
     chk(not KO.search(bt) and not t and 'Link requests' in AE.inner_text('#mgDc'),'I4 영어: 관리자 칸 · 연결 관리 창에 한국어 없음(이름 · 부서 제외)',[bt[:80],t[:6]]);AE.screenshot(path='/tmp/sso_admin_en.png')
     AE.click('.ssodlg [data-ssono]');AE.wait_for_selector('#cfm:not([hidden])');q=AE.inner_text('#cfmMsg');AE.click('#cfmNo') if AE.locator('#cfmNo').count() else AE.keyboard.press('Escape');chk(not KO.search(q),'I5 영어: 확인 창',q)
+    # 9-2. 3.150.6 퇴직 안내: 발령 등록 칸 · 체크리스트(퇴직) · 연결 관리 창 — 한 · 영, PC · 휴대폰
+    for lang,w,h in (('ko',1440,900),('en',390,844)):
+        cR=b.new_context(viewport={'width':w,'height':h});cR.add_cookies([dict(x) for x in cA.cookies()]);cR.add_init_script("localStorage.setItem('sdLang','%s')"%lang);cR.route(re.compile(r'https://.*'),lambda r:r.abort());R=cR.new_page();R.on('pageerror',lambda e:E.append(str(e)[:300]));R.goto(URL);R.wait_for_function(READY,timeout=120000)
+        R.evaluate("go('hrm')");R.wait_for_selector('#hmRows .hmrow',timeout=30000);R.click('#hmRows .hmrow:has-text("이두리")');R.wait_for_selector('[data-hm="mk"][data-v="out"]',timeout=20000);n0=R.locator('.hmsso').count()
+        R.click('[data-hm="mk"][data-v="out"]');R.wait_for_selector('.hmsso',timeout=5000);t1=R.inner_text('.hmsso');R.wait_for_selector('[data-hm="cktab"][data-v="out"]',timeout=10000);R.click('[data-hm="cktab"][data-v="out"]');R.wait_for_selector('#hmCkSec .hmsso',timeout=5000);t2=R.inner_text('#hmCkSec .hmsso');wd=R.evaluate("[document.documentElement.scrollWidth<=innerWidth+1,[...document.querySelectorAll('.hmsso')].every(x=>x.getBoundingClientRect().right<=innerWidth)]")
+        chk(n0==0 and all(wd) and (('이 발령으로 중지되지 않습니다' in t1 and '중지했는지 확인' in t2) if lang=='ko' else ('does not suspend' in t1 and 'also been suspended' in t2 and not KO.search(t1+t2))),'I6 퇴직 안내('+lang+' · '+str(w)+'): 퇴직을 고를 때와 퇴직 체크리스트에만 표시 · 화면 안',[n0,t1,t2,wd]);R.screenshot(path='/tmp/sso_out_%s.png'%lang);cR.close()
+    to=AE.inner_text('#ssoOut') if AE.locator('#ssoOut').count() else '';chk('12 hours' in to and not KO.search(to),'I7 연결 관리 창: 퇴직 안내(영어)',to)
     # 10. 휴대폰
     c8,M=ctx(w=390,h=800);ov=M.evaluate("(()=>{const a=document.getElementById('lgSso').getBoundingClientRect();return [a.left>=0,a.right<=innerWidth,document.documentElement.scrollWidth<=innerWidth+1,a.height]})()");chk(all(ov[:3]) and ov[3]>=40,'J1 휴대폰: 단추가 화면 안',ov);M.screenshot(path='/tmp/sso_login_m.png')
     chk(not E,'K1 화면 오류 0',E[:3])

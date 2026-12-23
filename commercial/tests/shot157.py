@@ -35,6 +35,7 @@ async def main():
             await A.fill('#hmEno','VD9999');await A.click('[data-hm="esave"]');await A.wait_for_timeout(1500);st,j,_=call('GET','hr/list',None,cka);P=next(x for x in j['rows'] if x['nm']=='박지민');chk(P['eno']=='VD9999','인사 카드 저장(사번)',P['eno'])
             await A.click('[data-hm="mk"][data-v="promo"]');await A.fill('#hmMttl','대리');await A.fill('#hmMdept','영업기');await A.wait_for_selector('#hmDp [data-hm="dp"]');await A.click('#hmDp [data-hm="dp"][data-v="영업기획팀"]');await A.click('[data-hm="mgo"]');await A.wait_for_timeout(1800)
             t=await A.inner_text('#hmCard');chk('대리' in t and '승진' in t,'승진 발령: 바로 반영 · 이력',t[:200])
+            await A.click('[data-hm="mk"][data-v="out"]');await A.wait_for_timeout(200);chk(await A.locator('.hmsso').count()==0 and '퇴직일부터 로그인' in await A.inner_text('#hmCard'),'통합 로그인이 꺼진 사이트: 회사 계정 안내 없음')
             await A.click('[data-hm="mk"][data-v="move"]');import datetime;fd=(datetime.date.today()+datetime.timedelta(days=40)).isoformat();await A.fill('#hmMd',fd);await A.fill('#hmMdept','재무팀');await A.click('[data-hm="mgo"]');await A.wait_for_timeout(1800);t=await A.inner_text('#hmCard')
             chk('예정' in t and '재무팀' in t,'미래 효력일 발령: 예정으로 등록',t[:300])
             await A.click('[data-hm="mdel"]');await A.click('#cfmOk');await A.wait_for_timeout(1500);t=await A.inner_text('#hmCard');chk(fd not in t,'예정 발령 취소',t[:200])
