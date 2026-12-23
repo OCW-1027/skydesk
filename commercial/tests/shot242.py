@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));PORT=int(os.environ.get('PORT','8875'));URL=f'http://localhost:{PORT}';J='/tmp/i18nmsg.json'
 B_MAX=int(os.environ.get('B_MAX','10'))   # 화면 틀 속 글 남은 수 기준(3.148.0) — 늘면 실패, 줄이면 이 값을 낮춤
 # 3.159.1: 294 = 290 + 회의록 인쇄 3개 언어 표의 한국어 칸(따로 영어 · 일본어가 있음)과 저장 값 비교용 글
-C_MAX=int(os.environ.get('C_MAX','290'))   # 3.149.0 이어 붙이는 글(목록 값 · 조건 글)
+C_MAX=int(os.environ.get('C_MAX','294'))   # 3.149.0 이어 붙이는 글(목록 값 · 조건 글)
 bad=[];KO=re.compile('[가-힣]')
 def chk(c,n,x=None):
     print(('ok   ' if c else 'FAIL ')+n,'' if c else json.dumps(x,ensure_ascii=False)[:900],flush=True)
