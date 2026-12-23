@@ -5,6 +5,8 @@ python3 tests/ui_x21_test.py  (GPT 59차 R59-02 · 09 · 10 · 11 · 12)
  3) 상태 표시 · 단추 · 사용자 선택의 낱말이 중간에서 갈라지지 않음 · 표/단추 경계 밖으로 넘치지 않음"""
 import os,sys,json,threading,http.server,socketserver,functools
 from playwright.sync_api import sync_playwright
+import os,sys
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import _settle
 HERE=os.path.dirname(os.path.abspath(__file__));DIST=os.environ.get('RAS_DIST') or os.path.abspath(os.path.join(HERE,'..','dist'));ASOF=os.environ.get('ASOF','2026-12-05')
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a):pass
@@ -33,7 +35,7 @@ CHK=r"""(()=>{const vis=e=>{const r=e.getBoundingClientRect();return r.width>0&&
 # v0.20.22(R60-04): 정해진 시간을 기다리지 않고 「화면을 바꾼 바로 그 첫 그리기 직전」(requestAnimationFrame)에 검사 — 번역 · 폭 맞춤이 그 전에 끝나 있어야 함
 FIRST="a=>new Promise(z=>{const f=()=>requestAnimationFrame(()=>z(("+CHK+")));if(a.h!=null){const t='#/'+a.h;if(location.hash===t)return f();window.addEventListener('hashchange',f,{once:true});location.hash=t;}else{UI.ACT.set({k:a.k,v:a.v});f();}})"
 with sync_playwright() as p:
-    b=p.chromium.launch();cx=b.new_context(viewport={'width':1440,'height':900});cx.route('https://cdn.jsdelivr.net/**',lambda r:r.abort());pg=cx.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
+    b=p.chromium.launch();cx=b.new_context(viewport={'width':1440,'height':900});cx.route('https://cdn.jsdelivr.net/**',lambda r:r.abort());cx.add_init_script(_settle.INIT);pg=cx.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
     for lang in ('ko','en'):
         for w in [int(x) for x in os.environ.get("W","1440,1024,900,390").split(",")]:
             pg.set_viewport_size({'width':w,'height':900});pg.goto(URL+f'&lang={lang}#/dash');pg.wait_for_function("window.UI&&UI.A.D&&document.querySelector('#pg h1')",timeout=60000)

@@ -13,8 +13,16 @@ def _msg(q,info):return '저장이 %d초 안에 끝나지 않았습니다 — %s
 def _live(q):
     try:return (not q.is_closed()) and q.url.startswith(('http','file'))
     except Exception:return False
-def patch_sync():
+TABS='.dpan[hidden]{display:block!important}'   # v0.22.0: 거래 상세의 모든 탭을 펼쳐 전체 글자를 검사(탭 전환 자체는 ui_x25_test.py)
+INIT="addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');s.textContent='%s';document.head.appendChild(s);});"%TABS
+def patch_sync(tabs=True):
     from playwright.sync_api import Page
+    if tabs:
+        g=Page.goto
+        def gt(self,*a,**k):
+            if not getattr(self,'_dt',0):self._dt=1;self.add_init_script(INIT)
+            return g(self,*a,**k)
+        Page.goto=gt
     o=Page.wait_for_timeout
     def w(self,ms):
         for q in list(self.context.pages):
@@ -31,8 +39,14 @@ def patch_sync():
                 o(self,50)
         return o(self,ms)
     Page.wait_for_timeout=w
-def patch_async():
+def patch_async(tabs=True):
     from playwright.async_api import Page
+    if tabs:
+        g=Page.goto
+        async def gt(self,*a,**k):
+            if not getattr(self,'_dt',0):self._dt=1;await self.add_init_script(INIT)
+            return await g(self,*a,**k)
+        Page.goto=gt
     o=Page.wait_for_timeout
     async def w(self,ms):
         for q in list(self.context.pages):
