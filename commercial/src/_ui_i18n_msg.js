@@ -2,6 +2,22 @@
    i18nMsg(글, 헐겁게): 전체 → 문장 → 「 · 」 조각 순으로 찾아 모두 번역될 때만 바꿈.
    헐겁게=true는 알림 · 확인 창(noticeMsg · ask · 브라우저 기본 창)에서만 — 화면 글 전체에 쓰면 사람이 쓴 제목(「급여 규정 수정」)까지 바뀌므로 한글 7자 미만 틀은 화면 글에 쓰지 않음 */
 const I18N_MSG=Object.assign(Object.create(null),{
+"해제하지 못했습니다.":"Could not remove.",
+"넘기지 못했습니다.":"Could not hand over.",
+"퇴직 인계가 지정되어 있어 부재 위임을 바꿀 수 없습니다. 부서장이나 관리자에게 문의해 주세요.":"A leaving handover is assigned, so the absence delegation cannot be changed. Please contact your department head or an administrator.",
+"확인 대기 중인 퇴직 발령이 아닙니다.":"This is not a leaving action awaiting confirmation.",
+"본인의 퇴직 발령은 다른 담당자가 확정해야 합니다.":"Your own leaving action must be confirmed by another HR officer.",
+"이미 퇴직 처리된 직원입니다.":"This employee has already left.",
+"퇴직일을 YYYY-MM-DD로 입력해 주세요.":"Please enter the termination date as YYYY-MM-DD.",
+"이미 처리된 초안이거나 같은 직원의 다른 퇴직 발령이 있습니다. 발령 이력을 확인해 주세요.":"This draft was already handled, or the employee has another leaving action. Please check the action history.",
+"퇴직 발령이 등록된 직원만 인계할 수 있습니다.":"A handover is only possible for employees with a registered leaving action.",
+"지정된 인계가 없습니다.":"No handover is assigned.",
+"후임을 선택해 주세요.":"Please choose a successor.",
+"{0}님은 조회 전용이라 넘겨받을 수 없습니다.":"{0} has a view-only account and cannot take over.",
+"후임은 같은 본부(본부가 없으면 같은 부서)의 직원으로 지정해 주세요. 다른 본부의 직원은 관리자가 지정할 수 있습니다.":"Choose a successor from the same division (or the same department if there is no division). An administrator can assign someone from another division.",
+"{0}님은 퇴직 예정이라 후임으로 지정할 수 없습니다.":"{0} is scheduled to leave and cannot be assigned as successor.",
+"넘길 항목을 선택해 주세요.":"Please choose the items to hand over.",
+"후임으로 지정할 수 없는 상태로 바뀌었습니다. 다시 확인해 주세요.":"The successor can no longer be assigned. Please check again.",
 "회사 계정으로 쓸 수 있는 전자우편이 아닙니다({0}). 「회사 계정으로 로그인 허용」을 끄거나 전자우편을 확인해 주세요.":"This email cannot be used as a company account ({0}). Turn off company account login or check the email.",
 "이미 다른 직원이 쓰는 전자우편입니다.":"Another employee already uses this email.",
 "전자우편 형식이 올바르지 않습니다.":"The email format is not valid.",
