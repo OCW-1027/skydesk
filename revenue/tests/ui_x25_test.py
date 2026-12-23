@@ -23,7 +23,7 @@ DOC="""ix=>{const {D,S}=UI.A,bad=[],n={gl:0,ex:0,cg:0};for(const i of ix){const 
 CLO="""m=>{const {D,S,L}=UI.A,T=D.T,last=RV.ymLast(m),Q=UI.X25.closePlan(m),cc={};RV.closeCheck(D,S,L,m).forEach(x=>cc[x.nm]=x);const cl=RV.isClosed(D,S,m),bad=[],due={'탑승 자료':4,'판매 자료':10,'판매 보고(DSR)':10,'입금 대조':10,'심사':10,'장부 검증':11,'월 마감':11,'회계 시스템 전송':12};
   const rows=[...document.querySelectorAll('#clPlan tbody tr')].map(r=>[...r.children].map(c=>c.innerText.trim()));
   Q.R.forEach((r,k)=>{if(due[r.nm]&&r.due!==last+due[r.nm])bad.push([r.nm,'기한']);const t=rows[k];if(!t||t[0]!==r.nm||t[1]!==UI.mdw(r.due))bad.push([r.nm,'표',t]);
-    const late=t&&t[3].includes('지연');if(late!==(r.st!=='ok'&&r.st!=='na'&&T>r.due))bad.push([r.nm,'지연',t]);if(cc[r.nm]&&!cl&&T>last&&(cc[r.nm].ok&&!cc[r.nm].warn)!==(r.st==='ok'))bad.push([r.nm,'상태',r.st]);if(cl&&cc[r.nm]&&r.st!=='ok')bad.push([r.nm,'마감 월']);});
+    const late=t&&t[3].includes('지연');if(late!==(r.st!=='ok'&&r.st!=='na'&&!(cc[r.nm]&&cc[r.nm].ok&&!cl)&&T>r.due))bad.push([r.nm,'지연',t]);if(cc[r.nm]&&!cl&&T>last&&(cc[r.nm].ok&&!cc[r.nm].warn)!==(r.st==='ok'))bad.push([r.nm,'상태',r.st]);if(cc[r.nm]&&!cl&&T>last&&cc[r.nm].ok&&cc[r.nm].warn&&(!t[3].includes('확인 필요 · 마감 가능')||t[3].includes('처리 기한')!==(T>r.due)))bad.push([r.nm,'확인 대상(R63-01)',t]);if(cl&&cc[r.nm]&&r.st!=='ok')bad.push([r.nm,'마감 월']);});
   const tx=L.remit.find(r=>r.m===m),t=Q.R.find(r=>r.nm==='세금 · 공항료 납부');if(!!tx!==!!t||(tx&&(t.due!==tx.day||(t.st==='ok')!==tx.paid)))bad.push('세금');
   return {bad,n:rows.length,want:Q.R.length,cards:document.querySelector('.cal').innerText.includes(UI.md(last+11))};}"""
 EXC="""(()=>{const {D,S,L}=UI.A,T=D.T,Q=UI.X25.excPlan(),bad=[],tx=document.querySelector('#excK').innerText;
@@ -33,7 +33,7 @@ EXC="""(()=>{const {D,S,L}=UI.A,T=D.T,Q=UI.X25.excPlan(),bad=[],tx=document.quer
   for(const x of Q.cl)if(RV.isClosed(D,S,x.m))bad.push(['마감 월',x.m]);if(Q.clO.some(x=>T<=RV.ymLast(x.m)+11))bad.push('마감 지연');
   const bd=[D.M0-1,D.M0].flatMap(m=>RV.ccBudRep(D,S,L,m).rows.filter(r=>r.d&&r.disc/r.d>=.8));if(bd.length!==Q.bd.length)bad.push(['한도',bd.length]);
   const c=[...document.querySelectorAll('#excK a')].map(a=>[a.querySelector('b').textContent,a.className]),w=[Q.ar.length,Q.aN,Q.ds.length,Q.clO.length,Q.bd.length];c.forEach((x,i)=>{if((w[i]?x[0].replace(/[^\\d]/g,'')!==String(w[i]):x[0]!=='없음')||(x[1]==='bad')!==!!w[i])bad.push(['칸',i,x]);});
-  const rn=s=>document.querySelectorAll(s+' tbody tr').length;if(rn('#excAr')!==Math.min(8,w[0])||rn('#excDs')!==Math.min(8,w[2])||rn('#excCl')!==Q.cl.length||rn('#excBd')!==w[4])bad.push('행 수');return {bad,w};})()"""
+  const cr=[...document.querySelectorAll('#excCl tbody tr')].map(r=>[...r.children].map(c=>c.innerText.trim()));Q.cl.forEach((x,k)=>{const e=RV.closeCheck(D,S,L,x.m).find(c=>c.nm===x.nm),t=cr[k];if(!t||(t[2]==='미충족')!==!e.ok||(t[2]==='확인 필요 · 마감 가능')!==!!(e.ok&&e.warn)||(t[4].includes('지연')&&e.ok))bad.push(['마감 판정(R63-01)',t]);});const rn=s=>document.querySelectorAll(s+' tbody tr').length;if(rn('#excAr')!==Math.min(8,w[0])||rn('#excDs')!==Math.min(8,w[2])||rn('#excCl')!==Q.cl.length||rn('#excBd')!==w[4])bad.push('행 수');return {bad,w};})()"""
 with sync_playwright() as p:
     b=p.chromium.launch();cx=b.new_context(viewport={'width':1440,'height':900});cx.route('https://cdn.jsdelivr.net/**',lambda r:r.abort());pg=cx.new_page();pg.set_default_timeout(60000);errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.goto(URL+'#/dash');pg.wait_for_selector('#pg h1');ev=lambda js,*a:pg.evaluate(js,*a)
