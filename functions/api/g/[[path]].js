@@ -817,6 +817,7 @@ async function handle(req, env, ctx) {
   if (p0 === 'res') return resApi(R);   // 판 15: 자원 예약
   if (p0 === 'mk') return mkApi(R);   // 3.95.0 D2 홍보 · 마케팅
   if (p0 === 'hs') return hsApi(R);   // 3.157.0 직원 서명 문서
+  if (p0 === 'sl') return slApi(R);   // 3.158.0 직인 대장
   if (p0 === 'ctr') return ctrApi(R);   // 판 16: 계약 · 전자서명
   if (p0 === 'sv') return svApi(R);   // 판 18: 설문
   if (p0 === 'cert') return certApi(R);   // 판 18: 제증명
@@ -3973,7 +3974,7 @@ async function aclApi(R) {
     await audit(R, 'mods_set', `전체 ${o.all ? o.all.length : '-'} · 본부 ${Object.keys(o.hq).length} · 부서 ${Object.keys(o.dept).length}`);
     return J({ ok: true, mods: o });
   }
-  if (p[1] === 'me' && m === 'GET') { const o = {}; for (const sys of ACL_SYS) { const t = aclTop(await aclOf(db, u, sys)); if (t.lvl) o[sys] = { lvl: t.lvl, scope: t.scope }; } const ej = await db.prepare(`SELECT e.job, c.rnk FROM users x LEFT JOIN hr_emp e ON e.uid=x.id LEFT JOIN cr_crew c ON c.uid=x.id WHERE x.id=?`).bind(u.id).first(); let job = ej ? ej.job || '' : ''; if (!job && ej && CR_POS[ej.rnk]) job = CR_POS[ej.rnk];   /* 3.138.1: 인사 카드 직군이 비어도 승무원 명부에 있으면 승무원 */ return J({ ok: true, mods: modsPick(await modsCfg(db), u), fm: u.role === 'A' || (u.role !== 'V' && await gwFmAdm(db, u.id)) ? 1 : 0, mk: u.mk ? 1 : 0, acl: o, job }); }   // 3.47.0: 직군(승무원 스케줄 탭 표시용)
+  if (p[1] === 'me' && m === 'GET') { const o = {}; let sl = 0; for (const sys of ACL_SYS) { const A = await aclOf(db, u, sys), t = aclTop(A); if (t.lvl) o[sys] = { lvl: t.lvl, scope: t.scope }; if ((sys === 'hr' || sys === 'ctr') && aclAll(A, 3)) sl = 2; } await slTbl(db); if (u.role === 'V') sl = 0; const ej = await db.prepare(`SELECT e.job, c.rnk, EXISTS(SELECT 1 FROM sl_seal z WHERE z.kp=x.id AND z.st='on') AS kp FROM users x LEFT JOIN hr_emp e ON e.uid=x.id LEFT JOIN cr_crew c ON c.uid=x.id WHERE x.id=?`).bind(u.id).first(); let job = ej ? ej.job || '' : ''; if (!job && ej && CR_POS[ej.rnk]) job = CR_POS[ej.rnk];   /* 3.138.1: 인사 카드 직군이 비어도 승무원 명부에 있으면 승무원 */ return J({ ok: true, mods: modsPick(await modsCfg(db), u), fm: u.role === 'A' || (u.role !== 'V' && await gwFmAdm(db, u.id)) ? 1 : 0, mk: u.mk ? 1 : 0, acl: o, job, sl: sl || (u.role !== 'V' && ej && ej.kp ? 1 : 0) }); }   // 3.47.0: 직군(승무원 스케줄 탭 표시용)
   const owner = !!u.mk || aclAll(await aclOf(db, u, 'pay'), 4);   // 급여 담당 책임자(또는 메이커)
   if (!adm && !owner) return NF();
   if (!p[1] && m === 'GET') {   // 권한 표 + 기다리는 요청. 관리자가 아닌 급여 담당 책임자에게는 급여 줄만
@@ -7866,6 +7867,94 @@ const sealGet = async db => jp(((await db.prepare(`SELECT v FROM settings WHERE 
 async function sealFill(db, S) {
   const W = S.filter(s => s.sig && /"sref"/.test(s.sig)); for (const s of W) { const g = jp(s.sig, null); if (!g || !/^[0-9a-f]{12}$/.test(g.sref || '')) continue; const r = jp(((await db.prepare(`SELECT v FROM meta WHERE k=?`).bind('seal:' + g.sref).first()) || {}).v, null); if (r) s.sig = JSON.stringify(Object.assign({}, g, { img: r.img })); } return S;
 }
+/* ══════════ 3.158.0 직인 대장(G9) ══════════
+   sl_seal 등록대장(종류 · 관리 책임자 · 보관 장소 · 인영 · 등록/폐기) · sl_use 사용대장(번호는 해마다 1부터, 지우지 않고 취소 표시만)
+   전자 문서에 들어간 직인(src e)은 보낼 때 같은 묶음으로 자동 기재. 종이 문서(p)는 결재가 끝난 「인감 · 직인 사용 신청」(f_seal)을 날인 처리하면 기재, 결재 없이 찍은 것(m)은 사유 필수
+   권한: 직인 관리자(인사 또는 계약 전사 3 · 메이커)는 전부, 관리 책임자는 맡은 직인의 사용만. 직원 문서의 이름 · 내용은 대장에 적지 않음 */
+let SL_OK = 0; const SL_KNM = { corp: '법인 인감', use: '사용 인감', job: '직인' }, SL_PG = 100;
+async function slTbl(db) {
+  if (SL_OK) return; if (await db.prepare(`SELECT 1 AS x FROM meta WHERE k='sl_ok'`).first()) { SL_OK = 1; return; } await hsTbl(db); const tz = `${await coTz(db)} hours`;
+  await db.batch([
+    db.prepare(`CREATE TABLE IF NOT EXISTS sl_seal(id TEXT PRIMARY KEY, kind TEXT, nm TEXT, fp TEXT DEFAULT '', auto INTEGER DEFAULT 0, kp TEXT DEFAULT '', loc TEXT DEFAULT '', memo TEXT DEFAULT '', st TEXT DEFAULT 'on', reg_d TEXT, off_d TEXT DEFAULT '', off_why TEXT DEFAULT '', by_uid TEXT DEFAULT '', t INTEGER, u INTEGER)`),
+    db.prepare(`CREATE UNIQUE INDEX IF NOT EXISTS sl_seal_auto ON sl_seal(auto) WHERE auto=1 AND st='on'`), db.prepare(`CREATE INDEX IF NOT EXISTS sl_seal_kp ON sl_seal(kp)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS sl_use(id TEXT PRIMARY KEY, y INTEGER, n INTEGER, d TEXT, seal TEXT, src TEXT, ttl TEXT, dest TEXT DEFAULT '', qty INTEGER DEFAULT 1, rq TEXT DEFAULT '', ref TEXT DEFAULT '', apv TEXT DEFAULT '', memo TEXT DEFAULT '', by_uid TEXT, st TEXT DEFAULT 'ok', v_why TEXT DEFAULT '', v_uid TEXT DEFAULT '', v_t INTEGER DEFAULT 0, t INTEGER, UNIQUE(y, n))`),
+    db.prepare(`CREATE UNIQUE INDEX IF NOT EXISTS sl_use_ref ON sl_use(ref) WHERE ref<>''`), db.prepare(`CREATE UNIQUE INDEX IF NOT EXISTS sl_use_apv ON sl_use(apv) WHERE apv<>'' AND st<>'void'`),
+    /* 대장을 만들기 전에 등록 · 사용한 직인도 옮겨 적음 */
+    db.prepare(`INSERT OR IGNORE INTO sl_seal(id, kind, nm, fp, auto, reg_d, t, u) SELECT 'sl_auto0', 'job', '직인', json_extract(v, '$.fp'), 1, date(json_extract(v, '$.t')/1000, 'unixepoch', ?), json_extract(v, '$.t'), json_extract(v, '$.t') FROM settings WHERE k='co_seal' AND json_extract(v, '$.fp') IS NOT NULL`).bind(tz),
+    db.prepare(`INSERT OR IGNORE INTO sl_use(id, y, n, d, seal, src, ttl, dest, qty, rq, ref, by_uid, st, t) SELECT 'slu_'||d.id, CAST(strftime('%Y', s.t/1000, 'unixepoch', ?1) AS INTEGER), ROW_NUMBER() OVER (PARTITION BY strftime('%Y', s.t/1000, 'unixepoch', ?1) ORDER BY s.t, d.dno), date(s.t/1000, 'unixepoch', ?1), COALESCE((SELECT z.id FROM sl_seal z WHERE z.fp=json_extract(s.sig, '$.sref') LIMIT 1), ''), 'e', COALESCE(p.nm, '직원 문서'), '직원', 1, d.by_uid, d.id, d.by_uid, 'ok', s.t FROM hs_docs h JOIN ctr_docs d ON d.id=h.doc JOIN ctr_steps s ON s.doc=d.id AND s.no=1 LEFT JOIN hs_tpl p ON p.id=h.tpl WHERE s.sig LIKE '%"sref"%'`).bind(tz),
+    db.prepare(`INSERT OR IGNORE INTO meta(k, v) VALUES('sl_ok', '1')`)]);
+  SL_OK = 1;
+}
+const slDay = async (db, t) => new Date(t + await coTz(db) * 3600e3).toISOString().slice(0, 10), slImg = (db, fp, img) => db.prepare(`INSERT INTO meta(k, v) VALUES(?, ?) ON CONFLICT(k) DO NOTHING`).bind('seal:' + fp, JSON.stringify({ img }));
+/* 전자 문서용 직인 바꾸기: 쓰던 것은 폐기로 남기고 새 줄. 관리 책임자 · 보관 장소는 이어받음 */
+async function slAutoSet(R, b) {
+  const db = R.db, u = R.me, t = now(), s = await sigImg(b); if (!s) return E('직인 그림을 읽지 못했습니다. 다시 등록해 주세요.'); const td = await slDay(db, t), cur = await db.prepare(`SELECT * FROM sl_seal WHERE auto=1 AND st='on'`).first(); if (cur && cur.fp === s.fp) return J({ ok: true, id: cur.id });
+  const id = rid('sl', 8), r = await crBatch(db, [crGuard(db, `COALESCE((SELECT id FROM sl_seal WHERE auto=1 AND st='on'), '')=?`, cur ? cur.id : ''), slImg(db, s.fp, s.img),
+    db.prepare(`UPDATE sl_seal SET st='off', off_d=?, off_why='새 직인으로 교체', u=? WHERE auto=1 AND st='on'`).bind(td, t),
+    db.prepare(`INSERT INTO sl_seal(id, kind, nm, fp, auto, kp, loc, reg_d, by_uid, t, u) VALUES(?, 'job', ?, ?, 1, ?, ?, ?, ?, ?, ?)`).bind(id, cur ? cur.nm : '직인', s.fp, cur ? cur.kp : '', cur ? cur.loc : '', td, u.id, t, t),
+    db.prepare(`INSERT INTO settings(k, v, u) VALUES('co_seal', ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, u=excluded.u`).bind(JSON.stringify({ fp: s.fp, t, by: u.nm }), t), auditStmt(R, 'co_seal', '등록 ' + s.fp)]);
+  return r.err || J({ ok: true, id });
+}
+async function slAutoOff(R, why, d) {
+  const db = R.db, t = now(); await db.batch([db.prepare(`UPDATE sl_seal SET st='off', off_d=?, off_why=?, u=? WHERE auto=1 AND st='on'`).bind(d || await slDay(db, t), why, t), db.prepare(`DELETE FROM settings WHERE k='co_seal'`), auditStmt(R, 'co_seal', '삭제')]); return J({ ok: true });
+}
+async function slApi(R) {
+  const p = R.path, m = R.m, db = R.db, u = R.me, b = R.body || {}, q = R.url.searchParams, t = now(); if (u.role === 'V') return NF(); await slTbl(db);
+  const mgr = aclAll(await aclOf(db, u, 'hr'), 3) || aclAll(await aclOf(db, u, 'ctr'), 3), own = ((await db.prepare(`SELECT id, kind, auto FROM sl_seal WHERE kp=? AND st='on'`).bind(u.id).all()).results || []); if (!mgr && !own.length) return NF();
+  const td = await slDay(db, t), kinds = own.filter(s => !s.auto).map(s => SL_KNM[s.kind]), scope = mgr ? '' : ` AND s.seal IN (SELECT id FROM sl_seal WHERE kp=?)`, sb = mgr ? [] : [u.id], y0 = +td.slice(0, 4);
+  const sealOf = async id => { const s = await db.prepare(`SELECT * FROM sl_seal WHERE id=?`).bind(str(id, 40)).first(); return s && (mgr || s.kp === u.id) ? s : null; };
+  const apvOf = async id => { const a = await db.prepare(`SELECT id, dno, ttl, body, by_uid, u FROM apv_docs WHERE id=? AND form='f_seal' AND st='done'`).bind(str(id, 40)).first(); if (!a) return null; const v = jp(a.body, {}) || {}; return mgr || kinds.includes(v.kind) ? Object.assign(a, { v }) : null; };
+  if (p[1] === 'seals' && m === 'GET') {
+    const L = (await db.prepare(`SELECT s.*, k.nm AS knm, k.dept AS kd, k.del AS kdel, k.role AS kr, w.nm AS bnm, CASE WHEN s.st='on' THEN g.v END AS img, (SELECT COUNT(*) FROM sl_use z WHERE z.seal=s.id AND z.st='ok') AS uses FROM sl_seal s LEFT JOIN users k ON k.id=s.kp LEFT JOIN users w ON w.id=s.by_uid LEFT JOIN meta g ON g.k='seal:'||s.fp WHERE 1=1${mgr ? '' : ' AND s.kp=?'} ORDER BY s.st='on' DESC, s.auto DESC, s.t DESC LIMIT 200`).bind(...sb).all()).results || [];
+    return J({ ok: true, mgr: mgr ? 1 : 0, td, rows: L.map(s => ({ id: s.id, kind: s.kind, nm: s.nm, auto: s.auto, kp: s.kp, knm: s.knm || '', kd: s.kd || '', gone: s.kp && (s.kdel || s.kr === 'V') ? 1 : 0, loc: s.loc, memo: s.memo, st: s.st, regD: s.reg_d, offD: s.off_d, offWhy: s.off_why, by: s.bnm || '', uses: s.uses, has: s.fp ? 1 : 0, img: (jp(s.img, null) || {}).img || '' })) });
+  }
+  if (p[1] === 'seal' && m === 'GET' && p[2]) { const s = await sealOf(p[2]), g = s && s.fp ? jp(((await db.prepare(`SELECT v FROM meta WHERE k=?`).bind('seal:' + s.fp).first()) || {}).v, null) : null; return g ? J({ ok: true, img: g.img }) : NF(); }
+  if (p[1] === 'seal' && m === 'POST') {
+    if (!mgr) return NF(); const cur = b.id ? await db.prepare(`SELECT * FROM sl_seal WHERE id=?`).bind(str(b.id, 40)).first() : null; if (b.id && !cur) return NF();
+    if (p[2] === 'off') {
+      const why = str(b.why, 200), d = str(b.d, 10); if (!cur) return NF(); if (cur.st !== 'on') return E('이미 폐기된 직인입니다.', 409); if (!why) return E('폐기 사유를 입력해 주세요.'); if (!dOk(d) || d > td || d < cur.reg_d) return E('폐기일은 등록일부터 오늘까지로 입력해 주세요.');
+      if (cur.auto) return slAutoOff(R, why, d); const r = await crBatch(db, [crGuard(db, `EXISTS(SELECT 1 FROM sl_seal WHERE id=? AND st='on')`, cur.id), db.prepare(`UPDATE sl_seal SET st='off', off_d=?, off_why=?, u=? WHERE id=? AND st='on'`).bind(d, why, t, cur.id), auditStmt(R, 'sl_seal_off', cur.nm)]); return r.err || J({ ok: true });
+    }
+    if (cur && cur.st !== 'on') return E('폐기된 직인은 수정할 수 없습니다.', 409);
+    if (p[2] === 'img') { if (!cur) return NF(); if (cur.auto || cur.fp) return E('인영이 이미 등록되어 있습니다. 인영이 바뀌었으면 폐기하고 새로 등록해 주세요.', 409); const s = await sigImg(b); if (!s) return E('직인 그림을 읽지 못했습니다. 다시 등록해 주세요.'); const r = await crBatch(db, [slImg(db, s.fp, s.img), db.prepare(`UPDATE sl_seal SET fp=?, u=? WHERE id=? AND st='on' AND fp=''`).bind(s.fp, t, cur.id), crGuard(db, 'changes()=1'), auditStmt(R, 'sl_seal_set', cur.nm + ' 인영')]); return r.err || J({ ok: true, id: cur.id }); }
+    const nm = str(b.nm, 40), kind = SL_KNM[b.kind] ? b.kind : '', kp = str(b.kp, 40), loc = str(b.loc, 80), memo = str(b.memo, 300); if (!nm) return E('직인 이름을 입력해 주세요.'); if (!kind) return E('종류를 선택해 주세요.');
+    if (kp && !(cur && cur.kp === kp)) { const k = await db.prepare(`SELECT role, del, bot FROM users WHERE id=?`).bind(kp).first(); if (!k || k.del || k.role === 'V') return E('관리 책임자로 지정할 수 없는 사용자입니다.'); }
+    if (cur) { const r = await crBatch(db, [db.prepare(`UPDATE sl_seal SET nm=?, kind=?, kp=?, loc=?, memo=?, u=? WHERE id=? AND st='on' AND u=?`).bind(nm, cur.auto ? 'job' : kind, kp, loc, memo, t, cur.id, b.u === undefined ? cur.u : b.u), crGuard(db, 'changes()=1'), auditStmt(R, 'sl_seal_set', nm)]); return r.err || J({ ok: true, id: cur.id }); }
+    const reg = str(b.regD, 10) || td; if (!dOk(reg) || reg > td) return E('등록일은 오늘까지로 입력해 주세요.'); let s = null; if (b.img) { s = await sigImg(b); if (!s) return E('직인 그림을 읽지 못했습니다. 다시 등록해 주세요.'); }
+    const id = rid('sl', 8); await db.batch([...(s ? [slImg(db, s.fp, s.img)] : []), db.prepare(`INSERT INTO sl_seal(id, kind, nm, fp, kp, loc, memo, reg_d, by_uid, t, u) VALUES(?,?,?,?,?,?,?,?,?,?,?)`).bind(id, kind, nm, s ? s.fp : '', kp, loc, memo, reg, u.id, t, t), auditStmt(R, 'sl_seal_new', nm)]); return J({ ok: true, id });
+  }
+  if (p[1] === 'wait' && m === 'GET') {   // 결재가 끝났는데 아직 대장에 없는 신청
+    const L = ((await db.prepare(`SELECT a.id, a.dno, a.body, a.u, x.nm, x.dept FROM apv_docs a LEFT JOIN users x ON x.id=a.by_uid WHERE a.form='f_seal' AND a.st='done' AND NOT EXISTS(SELECT 1 FROM sl_use s WHERE s.apv=a.id AND s.st<>'void') ORDER BY a.u LIMIT 300`).all()).results || []).map(a => { const v = jp(a.body, {}) || {}; return { id: a.id, no: a.dno, kind: str(v.kind, 20), doc: str(v.doc, 200), n: Math.max(1, Math.min(999, parseInt(v.n, 10) || 1)), nm: a.nm || '', dept: a.dept || '', okT: a.u || 0 }; });
+    return J({ ok: true, rows: mgr ? L : L.filter(a => kinds.includes(a.kind)) });
+  }
+  const listSql = `FROM sl_use s LEFT JOIN sl_seal z ON z.id=s.seal LEFT JOIN users r ON r.id=s.rq LEFT JOIN users w ON w.id=s.by_uid LEFT JOIN users v ON v.id=s.v_uid LEFT JOIN ctr_docs c ON c.id=s.ref AND s.ref<>'' LEFT JOIN apv_docs a ON a.id=s.apv AND s.apv<>'' WHERE s.y=?${scope}`;
+  const out = s => ({ id: s.id, no: s.n ? `SL-${s.y}-${String(s.n).padStart(4, '0')}` : '', d: s.d, seal: s.znm || '', kind: s.zk || '', src: s.src, ttl: s.ttl, dest: s.dest, qty: s.qty, rq: s.rnm || '', rqd: s.rd || '', by: s.wnm || '', memo: s.memo, st: s.st, vWhy: s.v_why, vBy: s.vnm || '', vT: s.v_t || 0, ref: s.ref, rno: s.cno || s.ano || '', rst: s.cst || '', apv: s.apv, can: s.src !== 'e' && s.st !== 'void' && (mgr || s.by_uid === u.id) ? 1 : 0 });
+  const cols = `s.*, z.nm AS znm, z.kind AS zk, r.nm AS rnm, r.dept AS rd, w.nm AS wnm, v.nm AS vnm, c.dno AS cno, c.st AS cst, a.dno AS ano`;
+  if (p[1] === 'use' && m === 'GET') {
+    const y = /^\d{4}$/.test(q.get('y') || '') ? +q.get('y') : y0, k = ['e', 'p', 'void', 'skip'].includes(q.get('k')) ? q.get('k') : '', seal = str(q.get('seal') || '', 40), f = str(q.get('q') || '', 40), off = Math.max(0, parseInt(q.get('off'), 10) || 0), csv = q.get('csv') === '1';
+    const w = (k === 'e' ? ` AND s.src='e'` : k === 'p' ? ` AND s.src<>'e' AND s.st<>'skip'` : k ? ` AND s.st='${k}'` : ` AND s.st<>'skip'`) + (seal ? ' AND s.seal=?' : '') + (f ? ` AND (instr(s.ttl, ?)>0 OR instr(s.dest, ?)>0 OR instr(COALESCE(r.nm,''), ?)>0 OR instr(COALESCE(c.dno,a.dno,''), ?)>0 OR instr('SL-'||s.y||'-'||printf('%04d', s.n), ?)>0)` : ''), args = [y, ...sb, ...(seal ? [seal] : []), ...(f ? [f, f, f, f, f] : [])];
+    const L = ((await db.prepare(`SELECT ${cols} ${listSql}${w} ORDER BY s.n IS NULL, s.n DESC, s.t DESC LIMIT ? OFFSET ?`).bind(...args, csv ? 5000 : SL_PG, csv ? 0 : off).all()).results || []).map(out); if (csv) { await audit(R, 'sl_csv', `${y}년 ${L.length}건`); return J({ ok: true, rows: L, y }); }
+    const c = await db.prepare(`SELECT COUNT(*) AS n ${listSql}${w}`).bind(...args).first(), ys = ((await db.prepare(`SELECT DISTINCT s.y FROM sl_use s WHERE 1=1${scope} ORDER BY s.y DESC LIMIT 30`).bind(...sb).all()).results || []).map(x => x.y); if (!ys.includes(y0)) ys.unshift(y0); return J({ ok: true, mgr: mgr ? 1 : 0, y, ys, n: c ? c.n : 0, rows: L });
+  }
+  if (p[1] === 'use' && m === 'POST') {
+    const s = await sealOf(b.seal); if (!s) return E('직인을 선택해 주세요.'); if (s.st !== 'on') return E('폐기된 직인입니다.', 409); if (s.auto) return E('전자 문서용 직인은 문서를 보낼 때 자동으로 기재됩니다.');
+    const a = b.apv ? await apvOf(b.apv) : null; if (b.apv && !a) return E('승인이 끝난 신청을 찾을 수 없습니다.', 404); if (a && SL_KNM[s.kind] !== a.v.kind) return E(`신청한 종류(${str(a.v.kind, 20)})와 선택한 직인의 종류가 다릅니다.`);
+    const ttl = a ? str(a.v.doc, 200) || a.ttl : str(b.ttl, 200), dest = str(b.dest, 100), memo = str(b.memo, 300), qty = Number(b.qty), d = str(b.d, 10); if (!ttl) return E('날인한 문서를 입력해 주세요.'); if (!a && !memo) return E('결재 없이 날인한 사유를 입력해 주세요.'); if (!Number.isInteger(qty) || qty < 1 || qty > 999) return E('부수는 1에서 999까지 입력해 주세요.'); if (!dOk(d) || d > td || d < s.reg_d) return E('날인일은 직인 등록일부터 오늘까지로 입력해 주세요.');
+    const y = +d.slice(0, 4), id = rid('slu', 8), ops = [crGuard(db, `EXISTS(SELECT 1 FROM sl_seal WHERE id=? AND st='on')`, s.id), ...(a ? [crGuard(db, `EXISTS(SELECT 1 FROM apv_docs WHERE id=? AND st='done')`, a.id)] : []),
+      db.prepare(`INSERT INTO sl_use(id, y, n, d, seal, src, ttl, dest, qty, rq, apv, memo, by_uid, st, t) SELECT ?, ?, COALESCE((SELECT MAX(n) FROM sl_use WHERE y=?), 0)+1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ok', ?`).bind(id, y, y, d, s.id, a ? 'p' : 'm', ttl, dest, qty, a ? a.by_uid : u.id, a ? a.id : '', memo, u.id, t), auditStmt(R, 'sl_use', `${s.nm} · ${ttl}`)];
+    if (a && a.by_uid !== u.id) { fanPlan(R, ops, [{ uid: a.by_uid, k: 'apv', doc: a.id, ttl: `[날인 완료] ${ttl}`, ln: [`${s.nm} · ${qty}부 · ${d}`, `담당: ${u.nm}`] }]); ops.push(bump(db)); }
+    const r = await crBatch(db, ops); if (r.err) return r.err; const z = await db.prepare(`SELECT y, n FROM sl_use WHERE id=?`).bind(id).first(); return J({ ok: true, id, no: `SL-${z.y}-${String(z.n).padStart(4, '0')}` });
+  }
+  if (p[1] === 'skip' && m === 'POST') {   // 승인은 났지만 날인하지 않기로 한 신청
+    const a = await apvOf(b.apv), why = str(b.why, 200); if (!a) return E('승인이 끝난 신청을 찾을 수 없습니다.', 404); if (!why) return E('사유를 입력해 주세요.'); const sid = mgr ? '' : (own.find(s => !s.auto && SL_KNM[s.kind] === a.v.kind) || {}).id || '';
+    const r = await crBatch(db, [db.prepare(`INSERT INTO sl_use(id, y, n, d, seal, src, ttl, qty, rq, apv, memo, by_uid, st, t) VALUES(?, ?, NULL, ?, ?, 'p', ?, 0, ?, ?, ?, ?, 'skip', ?)`).bind(rid('slu', 8), y0, td, sid, str(a.v.doc, 200) || a.ttl, a.by_uid, a.id, why, u.id, t), auditStmt(R, 'sl_skip', a.dno)]); return r.err || J({ ok: true });
+  }
+  if (p[1] === 'void' && m === 'POST') {   // 줄은 그대로 두고 취소 표시. 번호는 다시 쓰지 않음. 신청에서 온 줄이면 신청은 「날인할 신청」으로 돌아감
+    const s = await db.prepare(`SELECT * FROM sl_use WHERE id=?`).bind(str(b.id, 40)).first(), why = str(b.why, 200); if (!s || !(mgr || (s.by_uid === u.id && own.some(z => z.id === s.seal)))) return NF(); if (s.src === 'e') return E('전자 문서의 직인 기록은 취소할 수 없습니다. 문서를 무효로 처리하면 대장에 함께 표시됩니다.'); if (s.st === 'void') return E('이미 취소된 기록입니다.', 409); if (!why) return E('취소 사유를 입력해 주세요.');
+    const r = await crBatch(db, [db.prepare(`UPDATE sl_use SET st='void', v_why=?, v_uid=?, v_t=? WHERE id=? AND st=?`).bind(why, u.id, t, s.id, s.st), crGuard(db, 'changes()=1'), auditStmt(R, 'sl_void', `${s.y}-${s.n || ''} ${s.ttl}`)]); return r.err || J({ ok: true });
+  }
+  return NF();
+}
 async function hsApi(R) {
   const p = R.path, m = R.m, db = R.db, u = R.me, b = R.body || {}, q = R.url.searchParams, t = now(); await hsTbl(db);
   const tplOut = (x, full) => ({ id: x.id, cls: x.cls, ty: x.ty, nm: x.nm, lang: x.lang, pay: x.pay ? 1 : 0, co: x.co ? 1 : 0, rev: x.rev, u: x.u || 0, vars: hsVars(x.body), body: full ? jp(x.body, { b: [] }) : undefined });
@@ -7884,8 +7973,7 @@ async function hsApi(R) {
   if (!lead) return NF(); const GP = await aclOf(db, u, 'pay');
   if (p[1] === 'seal') {   // 직인(인사 전사 3): 그림 하나. 누가 등록했는지 남김
     if (m === 'GET') { const s = await sealGet(db), r = s ? jp(((await db.prepare(`SELECT v FROM meta WHERE k=?`).bind('seal:' + s.fp).first()) || {}).v, null) : null; return J({ ok: true, seal: r ? { img: r.img, t: s.t, by: s.by } : null, can: all3 ? 1 : 0 }); }
-    if (m !== 'POST' || !all3) return NF(); if (b.del === 1) { await db.batch([db.prepare(`DELETE FROM settings WHERE k='co_seal'`), auditStmt(R, 'co_seal', '삭제')]); return J({ ok: true }); }
-    const s = await sigImg(b); if (!s) return E('직인 그림을 읽지 못했습니다. 다시 등록해 주세요.'); await db.batch([db.prepare(`INSERT INTO meta(k, v) VALUES(?, ?) ON CONFLICT(k) DO NOTHING`).bind('seal:' + s.fp, JSON.stringify({ img: s.img })), db.prepare(`INSERT INTO settings(k, v, u) VALUES('co_seal', ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, u=excluded.u`).bind(JSON.stringify({ fp: s.fp, t, by: u.nm }), t), auditStmt(R, 'co_seal', '등록 ' + s.fp)]); return J({ ok: true });
+    if (m !== 'POST' || !all3) return NF(); await slTbl(db); return b.del === 1 ? slAutoOff(R, '전자 문서용 직인 삭제') : slAutoSet(R, b);
   }
   if (p[1] === 'people' && m === 'GET') {   // 보낼 수 있는 직원과 이미 받은 문서(진행 중 · 완료) 종류
     const L = ((await db.prepare(`SELECT x.id, x.nm, x.dept, x.hq, x.ttl, x.lid, x.role, x.email, e.join_d, e.etype, e.eno FROM users x LEFT JOIN hr_emp e ON e.uid=x.id WHERE x.del=0 AND (x.bot=0 OR x.demo=1) ORDER BY x.dept, x.nm`).all()).results || []).filter(x => hsCan(G, GP, u, x, 0)), D = {};
@@ -7912,7 +8000,7 @@ async function hsApi(R) {
     const V = hsVars(T.body), M = new Map(); for (const r of W) { const id = str(r && r.uid, 40), v = r && r.v && typeof r.v === 'object' ? r.v : {}, o = {}; if (!id || M.has(id)) return E('보낼 대상의 형식이 올바르지 않습니다.'); for (const k of V) { const s = Object.hasOwn(v, k) && typeof v[k] === 'string' ? v[k].replace(/[\u0000-\u001f]+/g, ' ').trim().slice(0, 300) : ''; if (!s) return E(`「${k}」 값이 비어 있습니다.`); o[k] = s; } M.set(id, o); }
     const K0 = [...M.keys()], X = (await people(K0)).sort((a, c) => K0.indexOf(a.id) - K0.indexOf(c.id)); if (X.length !== M.size || X.some(x => !hsCan(G, GP, u, x, T.pay))) return E('보낼 수 없는 직원이 포함되어 있습니다(퇴직 · 권한 범위 밖 · 본인). 대상을 다시 선택해 주세요.', 403);
     const had = new Set(((await db.prepare(`SELECT uid FROM hs_docs WHERE bt=?`).bind(bt).all()).results || []).map(r => r.uid)), N = X.filter(x => !had.has(x.id)); if (!N.length) return J({ ok: true, n: 0, skip: X.length, ids: [] });
-    const seal = T.co ? await sealGet(db) : null, C = await coV(); if (T.co && !seal) return E('직인을 먼저 등록해 주세요.', 409);
+    if (T.co) await slTbl(db); const seal = T.co ? await sealGet(db) : null, C = await coV(); if (T.co && !seal) return E('직인을 먼저 등록해 주세요.', 409);
     const y = new Date(t + await coTz(db) * 3600e3).getUTCFullYear(), k = 'ctr|' + y, n0 = ((await db.prepare(`SELECT n FROM gw_seq WHERE k=?`).bind(k).first()) || {}).n || 0, D = [], S = [], H = [], L = [], F = [];
     for (let i = 0; i < N.length; i++) { const x = N[i], ext = !(x.lid && x.role !== 'V'), vals = Object.assign({}, M.get(x.id)); for (const z of ['이름', '氏名']) if (Object.hasOwn(vals, z)) vals[z] = x.nm;   // 이름은 인사 자료 그대로
       const d = { id: rid('ct', 12), dno: `CT-${y}-${String(n0 + i + 1).padStart(4, '0')}`, ttl: `${T.nm} — ${x.nm}`.slice(0, 80), kind: 'hs:' + T.ty, party: x.nm, amt: '', ccy: 'KRW', s_d: '', e_d: '', auto: 0, notice: 0, body: hsFill(T.body, vals) }, st = [];
@@ -7927,6 +8015,8 @@ async function hsApi(R) {
       db.prepare(`INSERT INTO hs_docs(doc, uid, tpl, ty, pay, bt, t) SELECT ${v('j', ['doc', 'uid'])}, ?, ?, ?, ?, ? FROM json_each(?) j`).bind(T.id, T.ty, T.pay, bt, t, JSON.stringify(H)),
       db.prepare(`INSERT INTO ctr_log(doc, uid, act, t, note, hash, ip_h) SELECT j.value->>'doc', ?, j.value->>'act', ?, j.value->>'note', j.value->>'hash', ? FROM json_each(?) j`).bind(u.id, t, R.ip || '', JSON.stringify(L)),
       crGuard(db, 'EXISTS(SELECT 1 FROM hs_tpl WHERE id=? AND rev=? AND del=0)', T.id, T.rev), crGuard(db, 'NOT EXISTS(SELECT 1 FROM users WHERE id IN (SELECT value FROM json_each(?)) AND del=1)', JSON.stringify(N.map(x => x.id))),
+      ...(T.co ? [crGuard(db, `EXISTS(SELECT 1 FROM settings WHERE k='co_seal' AND json_extract(v, '$.fp')=?)`, seal.fp),   // 보내는 사이 직인이 바뀌면 처음부터
+        db.prepare(`INSERT INTO sl_use(id, y, n, d, seal, src, ttl, dest, qty, rq, ref, by_uid, st, t) SELECT 'slu_'||j.value, ?, COALESCE((SELECT MAX(n) FROM sl_use WHERE y=?), 0)+j.key+1, ?, COALESCE((SELECT id FROM sl_seal WHERE auto=1 AND st='on'), ''), 'e', ?, '직원', 1, ?, j.value, ?, 'ok', ? FROM json_each(?) j`).bind(y, y, new Date(t + await coTz(db) * 3600e3).toISOString().slice(0, 10), T.nm, u.id, u.id, t, JSON.stringify(D.map(d => d.id)))] : []),
       bump(db), auditStmt(R, 'hs_send', `${T.nm} ${N.length}명`)];
     fanPlan(R, ops, F); const r = await crBatch(db, ops); return r.err || J({ ok: true, n: N.length, skip: X.length - N.length, ext: N.length - F.length, ids: D.map(d => d.id) });
   }

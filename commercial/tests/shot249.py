@@ -46,7 +46,7 @@ async def main():
             U1,K1=user('e1','윤새봄','영업기획팀');U2,K2=user('e2','차이든','영업기획팀')
             A=await open_as(cka,1440,900,'ct');await A.wait_for_function("window.__hrLv>=3",timeout=20000);await A.wait_for_selector('#ctSide [data-hs="go"][data-v="send"]',timeout=20000)
             # 직인
-            await A.click('#ctSide [data-v="seal"]');await A.wait_for_selector('[data-hs="slset"]');await A.click('[data-hs="slset"]');await sig(A);await A.wait_for_selector('.hsseal img');chk(True,'직인 등록');await shot(A,'seal')
+            await A.click('#ctSide [data-v="slr"]');await A.wait_for_selector('[data-hs="slset"]');await A.click('[data-hs="slset"]');await sig(A);await A.wait_for_selector('.sxcard .hsseal img');chk(True,'직인 등록');await shot(A,'seal')
             # 보내기
             await A.click('#ctSide [data-v="send"]');await A.wait_for_selector('.hstpls button');n=await A.locator('.hstpls button').count();chk(n==5,'서식 5개',n);await bad_layout(A,'서식 고르기');await shot(A,'tpl')
             await A.click('.hstpls button:has-text("근로계약서")');await A.wait_for_selector('.hspeople');await A.fill('#hsPq','영업기획');await A.wait_for_timeout(200);chk(await A.evaluate("document.activeElement.id")=='hsPq','검색 중 입력 위치 유지')
@@ -86,11 +86,11 @@ async def main():
             await A.click('#ctSide [data-v="pt"]');await A.wait_for_selector('.ptl summary');chk('진행 중 1' in await A.inner_text('.ptl summary'),'거래처의 진행 중 계약')
             # 휴대폰 · 영어
             N=await open_as(cka,390,844,'ct');await N.wait_for_function("window.__hrLv>=3");
-            for v in ('send','stat','etpl','otpl','seal','pt'):
+            for v in ('send','stat','etpl','otpl','slu','slr','pt'):
                 await N.wait_for_timeout(300);await N.evaluate(f"__hs.hsGo('{v}')");await N.wait_for_timeout(700);await bad_layout(N,'휴대폰 '+v)
                 if v in ('send','stat'):await shot(N,'m_'+v)
             G=await open_as(cka,1280,900,'ct','en');await G.wait_for_function("window.__hrLv>=3")
-            for v in ('send','stat','etpl','otpl','seal','pt'):await G.evaluate(f"__hs.hsGo('{v}')");await G.wait_for_timeout(700);await ko(G,'영어 '+v)
+            for v in ('send','stat','etpl','otpl','slu','slr','pt'):await G.evaluate(f"__hs.hsGo('{v}')");await G.wait_for_timeout(700);await ko(G,'영어 '+v)
             await G.evaluate("__hs.hsGo('send')");await G.wait_for_selector('.hstpls button');await G.click('.hstpls button >> nth=2');await G.wait_for_selector('.hsp');await G.click('.hsp >> nth=0');await G.click('[data-hs="wn"]');await G.wait_for_selector('.hsvars');await ko(G,'영어 값 확인')
             chk(not E,'화면 오류 없음',E[:5]);await b.close()
     finally:
