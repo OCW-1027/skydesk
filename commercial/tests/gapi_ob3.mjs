@@ -61,9 +61,10 @@ let A1; { const n0 = audN('sso_allow'), [a, ja] = await J([R1('다 하나', ' Da
 { const rs = await Promise.all([J([R1('라 하나', 'race@corp.test')], { pre: 1 }), J([R1('라 두리', 'race@corp.test')], { pre: 1 })]); ck(rs.filter(x => x[0] === 200).length === 1 && n1(`SELECT COUNT(*) n FROM users WHERE email='race@corp.test' AND del=0`) === 1 && rs.every(x => x[0] < 500), 'M10 같은 전자우편을 동시에 등록하면 한쪽만', rs.map(x => [x[0], x[1].err, x[1].bad])); }
 { const p0 = GDB.batch; let once = 1; GDB.batch = async l => { if (once) { once = 0; sq.prepare(`INSERT INTO users(id, nm, email, ct, u) VALUES('uRACE','먼저 등록','late@corp.test',1,1)`).run(); } return p0(l); }; const [a, ja] = await J([R1('라 세나', 'late@corp.test')], { pre: 1 }); GDB.batch = p0; ck(a === 409 && /같은 전자우편/.test(ja.err) && !byNm('라 세나'), 'M11 검사와 저장 사이에 같은 전자우편이 생기면 409 · 저장 없음', [a, ja]); }
 { env = Object.assign({}, ENV0, { SSO_CLIENT_ID: '' }); reset(); const [a, ja] = await J([R1('마 하나', 'ma@other.test')], { pre: 1 }); env = Object.assign({}, ENV0); reset(); const x = byNm('마 하나'); ck(a === 200 && ja.pre === 0 && x.email === 'ma@other.test' && !alw(x.id), 'M12 통합 로그인을 쓰지 않는 사이트: 전자우편만 저장', [a, ja]); }
-{ FAIL = /obbk/; const [a] = await J([R1('마 두리', '')], { pre: 1, fin: 1 }); FAIL = null; ck(a === 200 && byNm('마 두리'), 'M13 알림 저장이 실패해도 등록은 성공', a); }
+{ FAIL = /INSERT INTO msgs/i; const [a] = await J([R1('마 두리', '')], { pre: 1, fin: 1 }); FAIL = null; ck(a === 200 && byNm('마 두리'), 'M13 알림 저장이 실패해도 등록은 성공', a); }
 { const [a] = await J([R1('바 하나', 'ba@corp.test')], { pre: 1 }, OT); ck(a !== 200 && !byNm('바 하나'), 'M14 인사 권한이 없으면 거절', a); }
 { const w = B(), r = await login(w, { sub: 'sub-da1', email: 'da.one@corp.test', email_verified: true, hd: 'corp.test' }); const [s, m] = await call(w, 'GET', 'me'); ck(s === 200 && m.me.id === A1.id, 'M15 ID 없이 등록된 직원이 회사 계정으로 첫 로그인', { r: r.loc, s });
+  ck(m.me.inv===0, 'Q09 본인도 회사 계정 사용 가능으로 표시', m.me.inv);
   const [, us] = await call(MK, 'GET', 'admin/users'), f = id => us.users.find(x => x.id === id), no = byNm('다 두리'); ck(f(A1.id).inv === 0 && f(A1.id).sx === 1 && f(byNm('다 세나').id).inv === 0 && f(no.id).inv === 1 && !f(no.id).sx && f(IT.id).sx === 0, 'M16 사용자 목록: 회사 계정으로 들어올 수 있으면 「ID 미발급」 아님');
   const pw = await call(w, 'POST', 'pw', { old: 'x', pw: 'New-pass-0001' }), tf = await call(w, 'POST', 'tfa/setup', { pw: 'x' }); ck(pw[0] === 400 && /비밀번호가 없습니다/.test(pw[1].err) && tf[0] === 400 && /비밀번호/.test(tf[1].err), 'M17 비밀번호 없는 계정의 비밀번호 변경 · 2단계 설정: 500이 아니라 안내', [pw[0], pw[1], tf[0], tf[1]]);
   const dd = (to) => call(OT, 'POST', 'apv/docs', { form: 'f_report', ttl: '보고', body: { period: '12월', body: { b: [{ t: 'p', x: ['보고'] }] } }, line: [{ kind: 'apv', uids: [to] }] }), [d1, dj] = await dd(A1.id), [d2, dk] = await dd(no.id), did = dj.doc ? dj.doc.id : dj.id, [d3] = await call(w, 'POST', `apv/docs/${did}/act`, { act: 'ok' });
@@ -73,4 +74,51 @@ let A1; { const n0 = audN('sso_allow'), [a, ja] = await J([R1('다 하나', ' Da
   const [s2] = await call(MK, 'POST', `admin/users/${A1.id}/reset`, { auto: 1 }), [, u2] = await call(MK, 'GET', 'admin/users'); ck(s2 === 200 && u2.users.find(x => x.id === A1.id).sx === 0 && byNm('다 하나').lid, 'M18 나중에 ID를 발급하면 보통 계정으로 표시', s2); }
 { const x = byNm('다 세나'); await allow([x.id], 0); const [, us] = await call(MK, 'GET', 'admin/users'); ck(us.users.find(y => y.id === x.id).inv === 1, 'M19 허용을 해제하면 다시 「ID 미발급」'); }
 { const rows = [...Array(100)].map((_, i) => R1('대량' + i, `bulk${i}@corp.test`)), q0 = NQ, [a, ja] = await J(rows, { pre: 1, fin: 1 }); ck(a === 200 && ja.pre === 100 && NQ - q0 <= 50 && cnt('sso:a:') >= 100, 'M20 100명 + 알림까지 DB 호출 50번 이하', NQ - q0); }
+/* 일괄 등록 후 실제 업무에서 쓸 수 있는 상태인지 대조 */
+{
+  const list = async id => (await call(MK,'GET','admin/users'))[1].users.find(x=>x.id===id);
+  const submit = async id => (await call(OT,'POST','apv/docs',{form:'f_report',ttl:'모의 보고',body:{period:'12월',body:{b:[{t:'p',x:['보고']}]}},line:[{kind:'apv',uids:[id]}]}))[0];
+  const emp = byNm('대량0'), empty = byNm('다 두리');
+  env = {...ENV0, SSO_CLIENT_ID:''}; reset();
+  const a = await list(emp.id), b = await submit(emp.id);
+  env = {...ENV0}; reset();
+  ck(a.inv===1 && b===400,'Q01 회사 로그인 중지 시 사전 배정만 된 직원의 결재자 표시', [a.inv,b]);
+  await allow([empty.id]);
+  const c = await list(empty.id), d = await submit(empty.id);
+  ck(c.inv===1 && d===400,'Q02 전자우편 없는 미연결 직원은 결재자에서 제외',[c.inv,d]);
+  await allow([empty.id],0);
+  const [first] = await J([R1('이전 직원','reuse@corp.test')],{pre:1});
+  const old = byNm('이전 직원'), [del] = await call(MK,'POST','admin/users/'+old.id+'/del',{});
+  const [second] = await J([R1('새 직원','Reuse@corp.test')],{pre:1,fin:1});
+  ck(first===200 && del===200 && second===200 && !alw(old.id) && alw(byNm('새 직원').id)===1,'Q03 삭제 뒤 대소문자 다른 동일 주소 재등록',[first,del,second]);
+  const row = R1('다 하나','da.one@corp.test');
+  const [skip,j] = await J([row],{},OT);
+  ck(skip!==200 && !j.skip,'Q04 기존 직원도 부서 권한 확인 후에만 건너뜀',skip);
+}
+{
+  const n=()=>cards(IT.id,P).length, title=()=>cards(IT.id,P).at(-1)?.ttl;
+  const first = Array.from({length:100},(_,i)=>R1('분할'+i,'part'+i+'@corp.test',{eno:'T'+i}));
+  const last = [R1('마지막','end@corp.test')], start=n(), q=NQ;
+  const [a] = await J(first,{pre:1}), q1=NQ-q, [b]=await J([R1('오류','error')],{fin:1});
+  const mid=n(), q2=NQ, [c]=await J(last,{pre:1,fin:1}), q3=NQ-q2;
+  await J(last,{pre:1,fin:1});
+  ck(a===200 && b===400 && c===200 && mid===start && n()===start+1 && title().includes('101명') && Math.max(q1,q3)<=50,'Q05 100명 뒤 오류 · 수정 후 마지막 묶음 재전송까지 101명 한 번',[a,b,c,q1,q3,title()]);
+  const clock=Date.now, at=clock()+1, before=n();
+  try {
+    Date.now=()=>at;
+    await J([R1('시각 하나','')],{fin:1});
+    await J([R1('시각 두리','')],{fin:1});
+  } finally { Date.now=clock; }
+  ck(n()===before+2,'Q06 같은 밀리초에 끝난 두 등록이 모두 알림에 포함',n()-before);
+  const old=n(), rows=[R1('이어서','')];
+  await J(rows);
+  sq.prepare("UPDATE hr_moves SET t=t-90000000 WHERE uid=? AND kind='join'").run(byNm('이어서').id);
+  await J(rows,{fin:1}); await J(rows,{fin:1});
+  ck(n()===old+1 && cards(IT.id,P).at(-1).ln.some(x=>x.includes('이어서')),'Q07 하루 지난 앞 묶음도 다시 마치면 한 번만 알림',n()-old);
+  const pre=n(), tail=[R1('재시도','')];
+  FAIL=/INSERT INTO msgs/i;
+  const [s] = await J(tail,{fin:1}), fired = !FAIL; FAIL=null;
+  await J(tail,{fin:1}); await J(tail,{fin:1});
+  ck(fired && s===200 && n()===pre+1 && title().includes('1명'),'Q08 카드 저장 실패 뒤 재전송해도 신규 입사와 알림 각각 한 번',[s,n()-pre]);
+}
 console.log(`\n== gapi_ob3: ${OKN} 통과 · ${BAD.length} 실패`, BAD.length ? BAD : ''); process.exit(BAD.length ? 1 : 0);

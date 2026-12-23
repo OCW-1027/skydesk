@@ -94,7 +94,11 @@ input:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{
   .receipt{grid-template-columns:1fr;justify-items:start}
   .acts .btn{flex:1 1 100%}
 }
+/* 3.154.0 인쇄할 때만 보이는 계약서 사본 */
+.copy{display:none}
+@page{size:A4;margin:16mm}
 @media print{
+  .copy{display:block;break-before:page}.copy tr,.copy li{break-inside:avoid}.copy h2{break-after:avoid}
   .top .lang,.steps,.acts,.foot,.signbox .rej,.rows .btn{display:none!important}
   body{font-size:12pt}.top,main{width:100%}
   .paper{border:0;padding:0}

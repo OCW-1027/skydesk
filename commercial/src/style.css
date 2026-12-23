@@ -2627,9 +2627,14 @@ button.ogc{font:inherit;color:inherit;text-align:left;cursor:pointer}button.ogc:
 .ctcc{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.ctx{border:0;background:none;cursor:pointer;color:#64748b;font-size:14px;padding:0 2px}
 .ctdlg{display:flex;flex-direction:column;gap:10px;min-width:min(440px,100%)}.ctdlgb{display:flex;gap:6px;justify-content:flex-end}
 
-#ctPrn{display:none}
-@media print{body.ctprinting>*:not(#ctPrn){display:none!important}body.ctprinting #ctPrn{display:block;font-size:11pt;color:#000}
-  #ctPrn h1{font-size:18pt;text-align:center;margin:0 0 14pt}#ctPrn h2{font-size:12pt;margin:14pt 0 6pt}#ctPrn table{width:100%;border-collapse:collapse}#ctPrn th,#ctPrn td{border:1px solid #444;padding:4pt 6pt;text-align:left;font-size:10pt}#ctPrn th{background:#f0f0f0;width:22%}.ctpf{margin-top:16pt;font-size:9pt;color:#555}}
+/* 3.154.0 서명 완료본 */
+.ctcbar .msg{flex:1 1 100%;margin:0}.ctcbar .ctcb{display:flex;gap:8px;margin-left:auto}.ctcbar .chk{white-space:normal}
+.ctcopy{word-break:keep-all;overflow-wrap:anywhere}.ctcopy h1{letter-spacing:0;font-size:23px;line-height:1.35;margin:6px 0 18px;text-wrap:balance}.ctcopy h2{font-size:15px;margin:24px 0 8px}.ctcopy[lang="ja"]{word-break:normal}
+.ctcopy .ctcno{text-align:right;margin:0;color:#444;font-size:12px}.ctcopy .ctcm,.ctcopy .ctcf,.ctcopy .ctcs{width:100%;border-collapse:collapse}.ctcopy .ctcm th,.ctcopy .ctcm td,.ctcopy .ctcf th,.ctcopy .ctcf td,.ctcopy .ctcs th,.ctcopy .ctcs td{border:1px solid #9aa3b2;padding:6px 9px;text-align:left;vertical-align:top;white-space:normal;position:static}.ctcopy .ctcm th{width:150px}.ctcopy .ctcm th,.ctcopy .ctcf th,.ctcopy .ctcs th{background:#f3f5f8;font-weight:600}
+.ctcopy .ctcs{margin-top:16px}.ctcopy td.nw{white-space:nowrap}.ctcopy code{font-size:11.5px;white-space:normal;word-break:break-all}.ctcopy .ctcg.ctch{margin:0 0 8px;break-after:avoid}.ctcopy small{color:#444}.ctcopy .ctcg{color:#444;font-size:12px;margin:10px 0 0}.ctcopy .ctcp{margin:26px 0 0;padding-top:8px;border-top:1px solid #9aa3b2;color:#444;font-size:11.5px}
+.ctcopy .ctcc{margin-top:36px;padding-top:28px;border-top:2px solid #111}
+@media (max-width:640px){.ctcopy .ctcm th{width:92px}.ctcopy .ctcf,.ctcopy .ctcs{font-size:12px}.ctcopy .ctcf th,.ctcopy .ctcf td,.ctcopy .ctcs th,.ctcopy .ctcs td{padding:5px 6px}.ctcbar .ctcb{margin-left:0}}
+@media print{.ctcopy .ctcc{break-before:page;margin-top:0;padding-top:0;border-top:0}.ctcopy tr{break-inside:avoid}.ctcopy h2{break-after:avoid}.ctcopy th{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 /* 대표 직속 조직 — 대표와 본부를 잇는 줄기 양옆 */
 .ogceo{padding-bottom:0}.ogceo::after{display:none}
 .ogdirect{display:grid;grid-template-columns:minmax(0,1fr) 2px minmax(0,1fr);gap:0 30px;min-height:30px;padding:14px 0 16px}
