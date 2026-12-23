@@ -153,4 +153,67 @@ sq.prepare(`INSERT INTO ctr_docs(id, dno, ttl, body, st, cur, rev, by_uid, t, u)
 { const X = await mkUser('zx1', '위임 직원', '', true, '영업1팀'), Y = await mkUser('zx2', '대리 직원', '', true, '영업1팀'), E1 = aid((await draft(U.dr, 'f_report', '보고 E1', LV, L(X)))[1]);
   await call(X, 'POST', 'apv/deleg', { to: Y.id, until: Date.now() + 9 * 864e5 }); await sync(Y); const y0 = cards(Y.id).filter(c => c.st === 'todo').length; await call(U.hr, 'POST', 'hr/moves', { uid: X.id, d: ymd(0), kind: 'out', chg: { otype: 'vol' } }); await sync(Y); const [s1] = await act(Y, E1);
   ck(y0 === 1 && !sq.prepare(`SELECT 1 x FROM apv_deleg WHERE uid=?`).get(X.id) && [403, 404].includes(s1) && !cards(Y.id).some(c => c.st === 'todo'), 'H23 일반 부재 위임은 퇴직하면 사라지고 대리인은 처리할 수 없음(전과 같음)', [y0, s1]); }
+/* 예정 인계 · 취소 · 조직 변경. 직전 시험의 영업기획팀장은 계정 삭제된 상태 */
+{
+  const out = (X, days) => call(U.hr, 'POST', 'hr/moves', { uid: X.id, d: ymd(days), kind: 'out', chg: { otype: 'vol' } });
+  const cancel = id => call(U.hr, 'POST', 'hr/moves/' + id + '/del', {});
+  const seat = X => sq.prepare('SELECT * FROM apv_deleg WHERE uid=?').get(X.id);
+  const A = U.e2, B = U.s2, C = U.dr;
+  ck(!cards(U.hh.id, '[퇴직 발령 초안]').length && cards(MK.id, '[퇴직 발령 초안]').some(c => c.op.id === U.hr.id), 'Q01 인사 담당 본인 초안은 조회만 하는 팀장 대신 편집 가능자에게');
+  const [s, a] = await out(A, 20), [dup, d] = await out(A, 21);
+  ck(s === 200 && dup === 409 && mvs(A.id).length === 1, 'Q02 직접 발령도 중복 퇴직 금지', [s, dup]);
+  if (dup === 200) await cancel(d.id);
+  const [hs, hv] = await hand(U.hq, A.id);
+  ck(hs === 200 && hv.can && (await tasks(U.hq)).hand.some(h => h.uid === A.id), 'Q03 부서장 공석이면 본부장에게 인계 지정과 할 일', [hs, hv.can]);
+  await give(MK, A.id, B.id);
+  const start = seat(A).from_t, [, b] = await out(B, 5), [g] = await give(MK, B.id, C.id);
+  ck(g === 200 && seat(A).to_uid === B.id && seat(A).from_t === start, 'Q04 후임의 미래 퇴직 인계가 앞 사람의 자리를 미리 바꾸지 않음', [g]);
+  await cancel(b.id);
+  ck(!seat(B) && seat(A).to_uid === B.id && seat(A).from_t === start, 'Q05 후임의 퇴직 취소 때 원래 인계 그대로');
+  await give(MK, A.id, B.id);
+  const [, b2] = await out(B, 5); await give(MK, B.id, C.id);
+  sq.prepare('UPDATE hr_moves SET d=? WHERE id=?').run(ymd(0), b2.id); T.G.hrDay = ''; await sync(MK);
+  ck(seat(A).to_uid === C.id && seat(A).from_t === start, 'Q06 후임 퇴직 반영 때 새 후임으로, 앞 사람의 예정일은 보존');
+  FAIL = /DELETE FROM apv_deleg/;
+  const [cs] = await cancel(a.id); FAIL = null;
+  ck(cs >= 400 && mvs(A.id).length === 1 && seat(A), 'Q07 인계 해제 실패 때 취소 전체 원복', cs);
+  if (mvs(A.id).length) await cancel(a.id);
+  sq.prepare('DELETE FROM apv_deleg WHERE uid=?').run(A.id);
+  await out(A, 10);
+  const batch = GDB.batch;
+  GDB.batch = function(l) {
+    if (l.some(q => q.sql.includes('INSERT INTO apv_deleg'))) {
+      GDB.batch = batch;
+      sq.prepare("DELETE FROM hr_moves WHERE uid=? AND kind='out'").run(A.id);
+    }
+    return batch.call(GDB, l);
+  };
+  const [rs] = await give(MK, A.id, C.id); GDB.batch = batch;
+  ck(rs === 409 && !seat(A) && !mvs(A.id).length, 'Q08 발령 취소가 먼저 끝나면 인계 저장도 중단', rs);
+  await out(A, 10); await give(MK, A.id, C.id);
+  const V = await mkUser('zobv', '가상 위임자', '', true, '영업1팀');
+  const [ds] = await call(V, 'POST', 'apv/deleg', { to: C.id, until: Date.now() + 864e5 });
+  const rows = sq.prepare("SELECT lid,nm,dept,hq,ttl,part,stn FROM users WHERE del=0 AND bot=0 AND dept<>'' AND id NOT IN (?,?)").all(A.id, V.id);
+  const [os] = await call(MK, 'POST', 'admin/org', { rows, retire: 1 }); await sync(C);
+  ck(ds === 200 && os === 200 && n1('SELECT COUNT(*) n FROM users WHERE del=1 AND id IN (?,?)', A.id, V.id) === 2 &&
+    seat(A).to_uid === C.id && !seat(V), 'Q09 조직도 퇴직 때 인계는 유지, 일반 위임은 제거', [ds, os, seat(V)?.ann]);
+}
+{
+  // 인사 편집 범위 밖의 300건이 내 부서의 초안보다 앞서 들어온 경우
+  sq.exec(`INSERT INTO users(id,nm,dept) WITH RECURSIVE a(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM a WHERE n<301)
+    SELECT 'scope_'||n,'가상'||n,CASE WHEN n=301 THEN '영업1팀' ELSE '총무팀' END FROM a;
+    INSERT INTO hr_moves(id,uid,d,kind,chg,applied,t)
+    SELECT 'mv_'||id,id,'2030-01-01','out','{}',-2,CAST(substr(id,7) AS INTEGER) FROM users WHERE id GLOB 'scope_*';`);
+  sq.prepare("INSERT INTO acl(id,sys,lvl,wk,who,scope) VALUES('scope_hr','hr',3,'u',?,'dept')").run(U.dr.id);
+  const v = await tasks(U.dr);
+  ck(v.drafts.length === 1 && v.drafts[0].uid === 'scope_301', 'Q10 편집 범위부터 적용한 뒤 초안 50건 표시', v.drafts.length);
+  const X = await mkUser('zobctr', '가상 검토자', '', true, '영업1팀');
+  for (let i=1; i<=11; i++) {
+    sq.prepare("INSERT INTO ctr_docs(id,dno,ttl,body,st,cur,rev,by_uid,t,u) VALUES(?,?,?,'{}','run',1,1,?,?,?)").run('cx'+i, 'TEST-'+i, '모의', U.ow.id, tnow, tnow+i);
+    sq.prepare("INSERT INTO ctr_steps(doc,no,kind,uid,st) VALUES(?,1,'sign',?,'wait')").run('cx'+i,X.id);
+  }
+  const [os] = await call(U.hr,'POST','hr/moves',{uid:X.id,d:ymd(5),kind:'out',chg:{otype:'vol'}});
+  const sent = cards(U.ow.id,'[계약 처리 순서 확인]').filter(c => c.op.id.startsWith('cx'));
+  ck(os === 200 && new Set(sent.map(c => c.op.id)).size === 11, 'Q11 열한 번째 진행 계약까지 기안자에게 안내', [os,sent.length]);
+}
 console.log(`\n== gapi_ob2: ${OKN} 통과 · ${BAD.length} 실패`, BAD.length ? BAD : ''); process.exit(BAD.length ? 1 : 0);

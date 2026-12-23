@@ -2723,7 +2723,7 @@ async function admin(R) {
       if (x.id === R.me.id) return E('지금 로그인한 본인은 삭제할 수 없습니다.');
       if (x.mk) return E('메이커 계정은 삭제할 수 없습니다. 메이커 지정을 먼저 풀어 주세요.');
       if (x.role === 'A') { const n = await db.prepare(`SELECT COUNT(*) AS n FROM users WHERE role='A' AND del=0 AND bot=0`).first(); if (n.n <= 1) return E('마지막 관리자는 삭제할 수 없습니다.'); }
-      await db.batch([db.prepare(`UPDATE users SET del=1, u=? WHERE id=?`).bind(now(), x.id), db.prepare(`DELETE FROM sessions WHERE uid=?`).bind(x.id), db.prepare(`DELETE FROM push_subs WHERE uid=?`).bind(x.id), db.prepare(`DELETE FROM apv_deleg WHERE (uid=? OR to_uid=?) AND until_t<${HAND_Q}`).bind(x.id, x.id), ssoGoneSt(db, [x.id]), bump(db)]); await audit(R, 'user_del', x.lid); await apvDelegOffSafe(R, x.id); return J({ ok: true });
+      await db.batch([db.prepare(`UPDATE users SET del=1, u=? WHERE id=?`).bind(now(), x.id), db.prepare(`DELETE FROM sessions WHERE uid=?`).bind(x.id), db.prepare(`DELETE FROM push_subs WHERE uid=?`).bind(x.id), db.prepare(`DELETE FROM apv_deleg WHERE (uid=? OR to_uid=?) AND until_t<${HAND_Q}`).bind(x.id, x.id), hrHandForward(db, [x.id]), ssoGoneSt(db, [x.id]), bump(db)]); await audit(R, 'user_del', x.lid); await apvDelegOffSafe(R, x.id); return J({ ok: true });
     }
     if (!p[3] && m === 'POST') {
       const role = ['A', 'E', 'V'].includes(b.role) ? b.role : x.role;
@@ -2808,13 +2808,15 @@ async function orgImport(R) {
   const st = ops.filter(o => !o.sys);
   st.push(db.prepare(`UPDATE depts SET del=1, u=?`).bind(t));
   Object.values(D).forEach((d, i) => st.push(db.prepare(`INSERT INTO depts(nm, hq, head, ord, del, u) VALUES(?,?,?,?,0,?) ON CONFLICT(nm) DO UPDATE SET hq=excluded.hq, head=excluded.head, ord=excluded.ord, del=0, u=excluded.u`).bind(d.nm, d.hq, d.head, i, t)));
-  if (retire) U.forEach(x => { if (!seen.has(x.id) && x.id !== R.me.id && !x.mk) { st.push(db.prepare(`UPDATE users SET del=1, u=? WHERE id=?`).bind(t, x.id)); st.push(mvOf(x.id, 'out', {}), db.prepare(`INSERT INTO hr_emp(uid, st, leave_d, u) VALUES(?, 'out', ?, ?) ON CONFLICT(uid) DO UPDATE SET st='out', leave_d=CASE WHEN hr_emp.leave_d='' THEN excluded.leave_d ELSE hr_emp.leave_d END, u=excluded.u`).bind(x.id, day, t)); st.push(db.prepare(`DELETE FROM sessions WHERE uid=?`).bind(x.id)); st.push(db.prepare(`DELETE FROM push_subs WHERE uid=?`).bind(x.id)); st.push(db.prepare(`DELETE FROM apv_deleg WHERE to_uid=? AND until_t<${HAND_Q}`).bind(x.id)); } });   // 퇴사자가 맡긴 위임은 줄을 남겨 두고(삭제된 사람이라 무효) 위임받은 사람의 다음 동기화에서 카드를 닫음(apvDelegTick)
-  if (retire) { const L = U.filter(x => !seen.has(x.id) && x.id !== R.me.id && !x.mk).map(x => x.id); if (L.length) st.push(ssoGoneSt(db, L)); }
+  if (retire) U.forEach(x => { if (!seen.has(x.id) && x.id !== R.me.id && !x.mk) { st.push(db.prepare(`UPDATE users SET del=1, u=? WHERE id=?`).bind(t, x.id)); st.push(mvOf(x.id, 'out', {}), db.prepare(`INSERT INTO hr_emp(uid, st, leave_d, u) VALUES(?, 'out', ?, ?) ON CONFLICT(uid) DO UPDATE SET st='out', leave_d=CASE WHEN hr_emp.leave_d='' THEN excluded.leave_d ELSE hr_emp.leave_d END, u=excluded.u`).bind(x.id, day, t)); st.push(db.prepare(`DELETE FROM sessions WHERE uid=?`).bind(x.id)); st.push(db.prepare(`DELETE FROM push_subs WHERE uid=?`).bind(x.id)); st.push(db.prepare(`DELETE FROM apv_deleg WHERE (uid=? OR to_uid=?) AND until_t<${HAND_Q}`).bind(x.id, x.id)); } });
+  const gone = retire ? U.filter(x => !seen.has(x.id) && x.id !== R.me.id && !x.mk).map(x => x.id) : [];
+  if (gone.length) st.push(hrHandForward(db, gone), ssoGoneSt(db, gone));
   st.push(bump(db));
   for (const o of ops) if (o.sys) st.push(putMsgStmt(db, { ch:o.ch, uid:'sys', body:o.x }).stmt);
   st.push(putMsgStmt(db, { ch:'all', uid:'sys', body:`조직도가 바뀌었습니다 — 이동 · 변경 ${out.move.length}명 · 신규 ${out.add.length}명${retire && out.out.length ? ` · 퇴사 처리 ${out.out.length}명` : ''}. 본부 · 부서 · 공항 채널 인원이 자동으로 옮겨졌습니다.` }).stmt,
     auditStmt(R, 'org', `move ${out.move.length} add ${out.add.length} out ${retire ? out.out.length : 0}`));
   await db.batch(st);
+  if (gone.length) await apvDelegOffSafe(R, gone);
   return J(Object.assign({ ok: true }, out));
 }
 
@@ -3926,7 +3928,7 @@ async function hrDue(R, uid) {
   if (rows.length) {
     const st = [], at = rows.map(m => { const i = st.length; hrApply(R,m,st); return i; });
     const outs = rows.filter(m => m.kind === 'out').map(m => m.uid);
-    const rs = await db.batch(st.concat(outs.length ? [ssoGoneSt(db, outs)] : [], bump(db),uid?[]:[db.prepare(`DELETE FROM meta WHERE k='hrLag'`)])), gone = [];
+    const rs = await db.batch(st.concat(outs.length ? [hrHandForward(db, outs), ssoGoneSt(db, outs)] : [], bump(db),uid?[]:[db.prepare(`DELETE FROM meta WHERE k='hrLag'`)])), gone = [];
     rows.forEach((m,i) => { if (rs[at[i]].meta.changes) { n++; if (m.kind==='out') gone.push(m.uid); } });
     if (gone.length) await apvDelegOffSafe(R,gone);
   }
@@ -4297,7 +4299,12 @@ async function hrApi(R) {
     if (kind === 'leave' && c.d2 && c.d2 <= d) return E('복직 예정일은 휴직일 뒤여야 합니다.');   // W510-07
     if (kind !== 'fix' && kind !== 'disc' && kind !== 'disp') { const later = await db.prepare(`SELECT d FROM hr_moves WHERE uid=? AND applied=1 AND d>? ORDER BY d DESC LIMIT 1`).bind(x.id, d).first(); if (later) return E(`${later.d}자로 이미 반영된 발령이 있습니다. 그보다 앞 날짜의 내용은 「정정」으로 업로드해 주세요.`, 409); }
     const id = rid('mv'), t = now(), apv = b.apv ? 1 : 0;   // 3.62.0 apv = 발령 품의(결재 끝난 뒤 반영 — applied -1 = 결재 대기)
-    await db.prepare(`INSERT INTO hr_moves(id, uid, d, kind, chg, note, doc, by_uid, applied, t) VALUES(?,?,?,?,?,?,?,?,?,?)`).bind(id, x.id, d, kind, JSON.stringify(c), str(b.note, 200), apv ? '' : str(b.doc, 40), u.id, apv ? -1 : 0, t).run();
+    const made = await db.prepare(`INSERT INTO hr_moves(id, uid, d, kind, chg, note, doc, by_uid, applied, t)
+      SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,?10 WHERE ?4<>'out' OR
+      (EXISTS (SELECT 1 FROM users WHERE id=?2 AND del=0) AND NOT EXISTS
+        (SELECT 1 FROM hr_moves WHERE uid=?2 AND kind='out' AND applied IN (-2,-1,0,1,3)))`)
+      .bind(id, x.id, d, kind, JSON.stringify(c), str(b.note, 200), apv ? '' : str(b.doc, 40), u.id, apv ? -1 : 0, t).run();
+    if (!made.meta.changes) return E('퇴직 발령이나 초안이 이미 있습니다. 발령 이력을 확인해 주세요.', 409);
     await audit(R, 'hr_move_new', `${kind} ${x.lid} ${d}${apv ? ' (품의)' : ''}`); let applied = apv ? -1 : 0; if (!apv && d <= td) { const r = await hrDue(R, x.id); applied = r.n ? 1 : 0; }
     const noown = kind === 'out' && !apv ? await hrObNotify(R, x.id) : []; if (kind === 'out' && !apv) await hrHandNotify(R, x.id); const mv = await db.prepare(`SELECT * FROM hr_moves WHERE id=?`).bind(id).first(); return J({ ok: true, id, applied: mv ? mv.applied : applied, noown });
   }
@@ -4317,9 +4324,14 @@ async function hrApi(R) {
   if (p[1] === 'moves' && p[2] && p[3] === 'del' && m === 'POST') {   // 아직 반영 전인 발령만 취소 — 지우는 문장의 조건으로 확인(그 사이 반영됐으면 409)
     const mv = await db.prepare(`SELECT * FROM hr_moves WHERE id=?`).bind(p[2]).first(), x = mv ? await tgt(mv.uid) : null; if (!mv || !x || !aclCan(G0, u, 3, x)) return NF();
     if (mv.doc && (await db.prepare(`SELECT 1 AS x FROM apv_docs WHERE id=? AND st='run'`).bind(mv.doc).first())) return E('결재가 진행 중인 품의가 있습니다. 결재 문서를 회수한 뒤 발령을 취소해 주세요.', 409);   // W528-09
-    const r = await db.prepare(`DELETE FROM hr_moves WHERE id=? AND applied<>1 AND NOT EXISTS (SELECT 1 FROM apv_docs a WHERE a.id=hr_moves.doc AND hr_moves.doc<>'' AND a.st='run')`).bind(mv.id).run(); if (!r.meta || !r.meta.changes) return E('이미 반영된 발령이거나 결재가 진행 중인 발령은 취소할 수 없습니다.', 409);
-    await audit(R, 'hr_move_del', `${mv.kind} ${x.lid} ${mv.d}`);
-    if (mv.kind === 'out') try { const g = await db.prepare(`DELETE FROM apv_deleg WHERE uid=?1 AND until_t>=${HAND_Q} AND EXISTS (SELECT 1 FROM users w WHERE w.id=?1 AND w.del=0) AND NOT EXISTS (SELECT 1 FROM hr_moves o WHERE o.uid=?1 AND o.kind='out' AND o.applied IN (0,1))`).bind(x.id).run(); if (g.meta && g.meta.changes) { await audit(R, 'hr_hand', `${x.lid} 해제(퇴직 발령 취소)`); await apvDelegOffSafe(R, x.id); await bump(db).run(); } } catch (e) { }   // 3.152.0 퇴직이 취소되면 인계도 해제(재직자에게 끝나지 않는 위임이 남지 않게)
+    const st = [db.prepare(`DELETE FROM hr_moves WHERE id=? AND applied<>1 AND NOT EXISTS (SELECT 1 FROM apv_docs a WHERE a.id=hr_moves.doc AND hr_moves.doc<>'' AND a.st='run')`).bind(mv.id),
+      crGuard(db, 'changes()=1'), auditStmt(R, 'hr_move_del', `${mv.kind} ${x.lid} ${mv.d}`)];
+    if (mv.kind === 'out') st.push(
+      db.prepare(`DELETE FROM apv_deleg WHERE uid=?1 AND until_t>=${HAND_Q} AND EXISTS (SELECT 1 FROM users w WHERE w.id=?1 AND w.del=0) AND NOT EXISTS (SELECT 1 FROM hr_moves o WHERE o.uid=?1 AND o.kind='out' AND o.applied IN (0,1))`).bind(x.id),
+      db.prepare(`INSERT INTO audit(t,uid,act,tgt,ip_h,ua) SELECT ?,?,'hr_hand',?,?,? WHERE changes()=1`).bind(now(), u.id, `${x.lid} 해제(퇴직 발령 취소)`, R.ip, R.ua), bump(db));
+    const z = await crBatch(db, st);
+    if (z.err) return E('이미 반영된 발령이거나 결재가 진행 중인 발령은 취소할 수 없습니다.', 409);
+    if (mv.kind === 'out' && z.rs[3].meta.changes) await apvDelegOffSafe(R, x.id);
     return J({ ok: true });
   }
   return NF();
@@ -5534,12 +5546,19 @@ async function hrObDaily(R, td) {
    ① 사직서(f_resign) 결재 완료 → 퇴직 발령 초안(applied=-2 「확인 대기」). 반영 · 부서 알림은 인사 담당이 확정(hr/moves/:id/ok)한 뒤. 같은 문서로는 한 번만(id 고정)
    ② 퇴직 인계(hr/hand): 정하는 사람 = 그 부서의 부서장(본인이 부서장이거나 부서장이 없으면 본부장) · 관리자. 대상 = 퇴직 발령이 등록(예정 · 반영)됐거나 이미 퇴직한 직원.
       결재 차례 → 인계 위임(후임이 그 자리를 대신 처리 — 지난 처리 기록은 그대로), 접수한 수신 문서의 담당 · 앞으로의 자원 예약 → 후임으로. 계약은 지문에 처리자가 들어 있어 넘기지 않고 올린 사람에게 알림 */
-async function hrEditorsOf(db, tu, max = 3) {   // 이 직원의 인사를 수정할 수 있는 사람: 인사 3 이상을 개인 · 부서 · 본부로 받았고 범위에 이 직원이 드는 사람(인사 부서 먼저). 없으면 인사 부서의 부서장
-  const rows = (await db.prepare(`SELECT u.id, u.dept, u.hq, u.mk, u.role, a.wk, a.lvl, a.scope, a.depts FROM users u JOIN acl a ON a.sys='hr' AND a.lvl>=3 AND (a.wk='a' OR (a.who<>'' AND ((a.wk='u' AND a.who=u.id) OR (a.wk='d' AND a.who=u.dept) OR (a.wk='h' AND a.who=u.hq)))) WHERE u.del=0 AND u.bot=0 ORDER BY (u.dept LIKE '인사%') DESC, u.ct, u.id LIMIT 2000`).all()).results || [], by = new Map(), out = [];
-  for (const x of rows) (by.get(x.id) || by.set(x.id, []).get(x.id)).push(Object.assign({}, x, { depts: new Set(jp(x.depts, []) || []) }));
-  for (const [id, G] of by) { const x = G[0]; if (id === tu.id || x.role === 'V' || !G.some(g => g.wk !== 'a')) continue; if (x.mk || aclCan(G, x, 3, tu)) out.push(id); if (out.length >= max) break; }
-  if (!out.length) for (const h of (await db.prepare(`SELECT d.head FROM depts d JOIN users u ON u.id=d.head AND u.del=0 AND u.bot=0 AND u.role<>'V' WHERE d.del=0 AND d.nm LIKE '인사%' AND d.head<>? LIMIT ?`).bind(tu.id, max).all()).results || []) out.push(h.head);
-  return out;
+async function hrEditorsOf(db, tu, max = 3) {
+  // 본인을 빼고 편집 범위를 먼저 적용한다. 자동 부서장 권한(조회)만 있으면 대상이 아니다.
+  const rows = (await db.prepare(`SELECT u.id FROM users u
+    WHERE u.del=0 AND u.bot=0 AND u.role<>'V' AND u.id<>?1 AND EXISTS (
+      SELECT 1 FROM acl a WHERE a.sys='hr' AND a.lvl>=3
+      AND (a.wk='a' OR (a.who<>'' AND ((a.wk='u' AND a.who=u.id) OR (a.wk='d' AND a.who=u.dept) OR (a.wk='h' AND a.who=u.hq))))
+      AND (a.scope='all' OR (a.scope='dept' AND u.dept<>'' AND u.dept=?2)
+        OR (a.scope='hq' AND u.hq<>'' AND u.hq=?3)
+        OR (a.scope='list' AND EXISTS (SELECT 1 FROM json_each(CASE WHEN json_valid(a.depts) THEN a.depts ELSE '[]' END) WHERE value=?2))))
+    ORDER BY (u.dept LIKE '인사%') DESC, u.ct, u.id LIMIT ?4`).bind(tu.id, tu.dept || '', tu.hq || '', max).all()).results || [];
+  if (rows.length) return rows.map(r => r.id);
+  const mk = await db.prepare(`SELECT id FROM users WHERE mk=1 AND del=0 AND bot=0 AND role<>'V' AND id<>? ORDER BY ct,id LIMIT 1`).bind(tu.id).first();
+  return mk ? [mk.id] : [];
 }
 async function hrResignDraft(R, d) {
   const db = R.db, day = str((jp(d.body, {}) || {}).day, 10), id = 'mvr_' + d.id, x = await db.prepare(`SELECT id, nm, dept, hq, ttl FROM users WHERE id=? AND del=0 AND bot=0`).bind(d.by_uid).first(); if (!x) return false;
@@ -5554,17 +5573,51 @@ async function hrResignDraft(R, d) {
 /* 할 일 응답에 덧붙임: 확인할 퇴직 발령 초안(내가 수정할 수 있는 직원 · 본인 제외) · 후임을 정할 퇴직 인계(내가 정하는 부서 · 결재 차례가 남았고 인계가 없는 사람) */
 async function hrObExtra(R, G0, td) {
   const db = R.db, u = R.me, o = { drafts: [], hand: [] }; if (u.role === 'V') return o;
-  if (G0.some(g => g.lvl >= 3 && g.scope !== 'self')) o.drafts = ((await db.prepare(`SELECT m.id, m.uid, m.d, m.doc, x.nm, x.dept, x.hq, x.ttl FROM hr_moves m JOIN users x ON x.id=m.uid AND x.del=0 WHERE m.applied=-2 AND m.kind='out' AND m.uid<>? ORDER BY m.t LIMIT 300`).bind(u.id).all()).results || []).filter(x => aclCan(G0, u, 3, { id: x.uid, dept: x.dept, hq: x.hq })).slice(0, 50).map(x => ({ id: x.id, uid: x.uid, nm: x.nm, dept: x.dept || '', ttl: x.ttl || '', d: x.d, doc: x.doc || '' }));
+  const editors = G0.filter(g => g.lvl >= 3 && g.scope !== 'self');
+  if (editors.length) {
+    const ds = new Set(), hqs = new Set();
+    for (const g of editors) {
+      if (g.scope === 'list') for (const d of g.depts) ds.add(d);
+      if (g.scope === 'dept' && u.dept) ds.add(u.dept);
+      if (g.scope === 'hq' && u.hq) hqs.add(u.hq);
+    }
+    o.drafts = ((await db.prepare(`SELECT m.id,m.uid,m.d,m.doc,x.nm,x.dept,x.ttl
+      FROM hr_moves m JOIN users x ON x.id=m.uid AND x.del=0
+      WHERE m.applied=-2 AND m.kind='out' AND m.uid<>?
+      AND (?=1 OR x.dept IN (SELECT value FROM json_each(?)) OR x.hq IN (SELECT value FROM json_each(?)))
+      ORDER BY m.t,m.id LIMIT 50`).bind(u.id, aclAll(editors,3) ? 1 : 0, JSON.stringify([...ds]), JSON.stringify([...hqs])).all()).results || [])
+      .map(x => ({ id: x.id, uid: x.uid, nm: x.nm, dept: x.dept || '', ttl: x.ttl || '', d: x.d, doc: x.doc || '' }));
+  }
   o.hand = ((await db.prepare(`SELECT * FROM (SELECT x.id AS uid, x.nm, x.dept, x.ttl, MIN(m.d) AS d, (SELECT COUNT(*) FROM apv_acts a JOIN apv_docs d ON d.id=a.doc WHERE a.uid=x.id AND a.st='wait' AND d.st='run' AND a.no>=d.cur) AS apv
     FROM hr_moves m JOIN users x ON x.id=m.uid AND x.bot=0 JOIN depts dp ON dp.nm=x.dept AND dp.del=0
-    WHERE m.kind='out' AND m.applied IN (0,1) AND m.d>=?1 AND x.id<>?2 AND (dp.head=?2 OR ((dp.head='' OR dp.head=x.id) AND EXISTS (SELECT 1 FROM depts h WHERE h.nm=dp.hq AND h.nm<>dp.nm AND h.del=0 AND h.head=?2)))
+    LEFT JOIN users dh ON dh.id=dp.head AND dh.del=0 AND dh.bot=0 AND dh.role<>'V'
+    WHERE m.kind='out' AND m.applied IN (0,1) AND m.d>=?1 AND x.id<>?2 AND (dh.id=?2 OR ((dh.id IS NULL OR dh.id=x.id) AND EXISTS (SELECT 1 FROM depts h WHERE h.nm=dp.hq AND h.nm<>dp.nm AND h.del=0 AND h.head=?2)))
       AND NOT EXISTS (SELECT 1 FROM apv_deleg g WHERE g.uid=x.id AND g.until_t>=${HAND_Q})
     GROUP BY x.id) WHERE apv>0 ORDER BY d LIMIT 30`).bind(dAdd(td, -HR_OB_BACK), u.id).all()).results || []).map(x => ({ uid: x.uid, nm: x.nm, dept: x.dept || '', ttl: x.ttl || '', d: x.d, apv: x.apv }));
   return o;
 }
+// 퇴직이 실제 반영된 중간 후임만 건너뛴다. 원래 자리의 시작일은 당기지 않는다.
+// 같은 묶음에 여러 퇴직자가 있어도 살아 있는 최종 후임으로 한 번에 연결한다.
+function hrHandForward(db, ids) {
+  return db.prepare(`WITH RECURSIVE hop(src,dst) AS (
+    SELECT g.uid,g.to_uid FROM apv_deleg g JOIN users u ON u.id=g.uid
+      WHERE g.until_t>=${HAND_Q} AND u.del=1 AND g.uid IN (SELECT value FROM json_each(?))
+    UNION
+    SELECT h.src,g.to_uid FROM hop h JOIN users u ON u.id=h.dst AND u.del=1
+      JOIN apv_deleg g ON g.uid=h.dst AND g.until_t>=${HAND_Q}
+  ), target AS MATERIALIZED (
+    SELECT h.src,h.dst FROM hop h JOIN users u ON u.id=h.dst AND u.del=0 AND u.bot=0 AND u.role<>'V'
+  )
+  UPDATE apv_deleg AS a SET to_uid=t.dst,ann=0,u=? FROM target t
+  WHERE a.to_uid=t.src AND a.uid<>t.dst AND a.until_t>=${HAND_Q}`).bind(JSON.stringify(ids), now());
+}
 const hrOutMv = (db, uid) => db.prepare(`SELECT id, d, applied FROM hr_moves WHERE uid=? AND kind='out' AND applied IN (0,1) ORDER BY applied DESC, d DESC LIMIT 1`).bind(uid).first();
 async function hrHandWho(db, x) {   // 인계를 정하는 사람(한 명): 부서장, 본인이 부서장이거나 부서장이 없으면 본부장
-  const r = x.dept ? await db.prepare(`SELECT d.head AS h1, COALESCE((SELECT h.head FROM depts h WHERE h.nm=d.hq AND h.nm<>d.nm AND h.del=0), '') AS h2 FROM depts d WHERE d.nm=? AND d.del=0`).bind(x.dept).first() : null; if (!r) return '';
+  const r = x.dept ? await db.prepare(`SELECT dh.id AS h1, hh.id AS h2 FROM depts d
+    LEFT JOIN users dh ON dh.id=d.head AND dh.del=0 AND dh.bot=0 AND dh.role<>'V'
+    LEFT JOIN depts h ON h.nm=d.hq AND h.nm<>d.nm AND h.del=0
+    LEFT JOIN users hh ON hh.id=h.head AND hh.del=0 AND hh.bot=0 AND hh.role<>'V'
+    WHERE d.nm=? AND d.del=0`).bind(x.dept).first() : null; if (!r) return '';
   return r.h1 && r.h1 !== x.id ? r.h1 : r.h2 && r.h2 !== x.id ? r.h2 : '';
 }
 const hrHandSum = (db, uid, t) => db.prepare(`SELECT
@@ -5576,12 +5629,12 @@ const hrHandSum = (db, uid, t) => db.prepare(`SELECT
   (SELECT COUNT(*) FROM apv_docs d WHERE d.by_uid=?1 AND d.st='run') AS mine,
   (SELECT COUNT(*) FROM apv_deleg g WHERE g.to_uid=?1 AND g.until_t>=${HAND_Q}) AS got,
   (SELECT COUNT(*) FROM apv_deleg g WHERE g.uid=?1 AND g.until_t>=${HAND_Q}) AS hand`).bind(uid, t).first();
-/* 퇴직 발령이 등록 · 확정된 직후: 인계를 정할 사람에게 한 번, 계약을 올린 사람에게 계약마다 한 번(10건까지). 실패해도 발령은 그대로 */
+/* 퇴직 발령이 등록 · 확정된 직후: 인계를 정할 사람에게 한 번, 계약을 올린 사람에게 계약마다 한 번. 실패해도 발령은 그대로 */
 async function hrHandNotify(R, uid) {
   try { const db = R.db, x = await db.prepare(`SELECT id, nm, dept, ttl FROM users WHERE id=? AND bot=0`).bind(uid).first(), mv = x ? await hrOutMv(db, uid) : null; if (!x || !mv) return;
     const S = await hrHandSum(db, uid, now()), who = await hrHandWho(db, x), N = [], st = [];
     if (who && !S.hand && (S.apv || S.recv || S.res || S.got)) N.push({ uid: who, k: 'hr', op: { pg: 'hd', id: uid }, ttl: `[퇴직 인계] ${x.nm} · ${mv.d}`, ln: [`${x.dept || ''}${x.ttl ? ' · ' + x.ttl : ''}`, `결재 차례 ${S.apv}건 · 수신 문서 ${S.recv}건 · 자원 예약 ${S.res}건`, '후임을 지정하면 한 번에 넘어갑니다.'] });
-    if (S.ctr) for (const c of (await db.prepare(`SELECT c.id, c.dno, c.ttl, c.by_uid FROM ctr_steps s JOIN ctr_docs c ON c.id=s.doc JOIN users o ON o.id=c.by_uid AND o.del=0 AND o.bot=0 WHERE s.uid=? AND s.st='wait' AND c.st='run' AND c.by_uid<>? ORDER BY c.u DESC LIMIT 10`).bind(uid, uid).all()).results || [])
+    if (S.ctr) for (const c of (await db.prepare(`SELECT DISTINCT c.id, c.dno, c.ttl, c.by_uid FROM ctr_steps s JOIN ctr_docs c ON c.id=s.doc JOIN users o ON o.id=c.by_uid AND o.del=0 AND o.bot=0 WHERE s.uid=? AND s.st='wait' AND c.st='run' AND c.by_uid<>? ORDER BY c.u DESC`).bind(uid, uid).all()).results || [])
       N.push({ uid: c.by_uid, k: 'hr', op: { pg: 'ct', id: c.id }, ttl: `[계약 처리 순서 확인] ${c.dno || ''} ${c.ttl}`, ln: [`처리 순서의 ${x.nm}님이 ${mv.d}자로 퇴직합니다.`, '남은 차례를 다른 사람으로 바꾸려면 「다시 쓰기」로 처리 순서를 수정해 주세요.'] });
     if (N.length) { fanPlan(R, st, N); st.push(bump(db)); await db.batch(st); }
   } catch (e) { }
@@ -5617,9 +5670,13 @@ async function hrHandApi(R, G0, tgt) {
   if (await hrOutMv(db, p.id)) return E(`${p.nm}님은 퇴직 예정이라 후임으로 지정할 수 없습니다.`);
   const want = { apv: b.apv !== 0 && b.apv !== false, recv: !!b.recv, res: !!b.res }; if (!want.apv && !want.recv && !want.res) return E('넘길 항목을 선택해 주세요.');
   let from = t; if (!x.del && mv && b.from !== 'now') { const f = Date.parse(mv.d + 'T00:00:00Z') - (await coTz(db)) * 3600e3; if (Number.isFinite(f) && f > t) from = f; }
-  const st = [], at = {}, S0 = await hrHandSum(db, x.id, t);
-  if (want.apv) { st.push(db.prepare(`INSERT INTO apv_deleg(uid, to_uid, from_t, until_t, ann, u) VALUES(?,?,?,?,0,?) ON CONFLICT(uid) DO UPDATE SET to_uid=excluded.to_uid, from_t=excluded.from_t, until_t=excluded.until_t, ann=0, u=excluded.u`).bind(x.id, p.id, from, HAND_T, t),
-    db.prepare(`UPDATE apv_deleg SET to_uid=?, from_t=MIN(from_t, ?), ann=0, u=? WHERE to_uid=? AND until_t>=${HAND_Q} AND uid<>?`).bind(p.id, t, t, x.id, p.id)); }   // 이 사람이 앞서 넘겨받은 자리도 함께 후임으로
+  // 취소 · 재등록 사이에 읽은 이전 발령으로는 저장하지 않는다.
+  const check = x.del ? crGuard(db, 'EXISTS (SELECT 1 FROM users WHERE id=? AND del=1)', x.id)
+    : crGuard(db, `EXISTS (SELECT 1 FROM hr_moves WHERE id=? AND uid=? AND kind='out' AND applied IN (0,1) AND d=?)`, mv.id, x.id, mv.d);
+  const st = [check], at = {}, S0 = await hrHandSum(db, x.id, t);
+  if (want.apv) { st.push(db.prepare(`INSERT INTO apv_deleg(uid, to_uid, from_t, until_t, ann, u) VALUES(?,?,?,?,0,?) ON CONFLICT(uid) DO UPDATE SET to_uid=excluded.to_uid, from_t=excluded.from_t, until_t=excluded.until_t, ann=0, u=excluded.u`).bind(x.id, p.id, from, HAND_T, t));
+    if (x.del) st.push(hrHandForward(db, [x.id]));
+  }
   if (want.recv) { at.recv = st.length; st.push(db.prepare(`UPDATE gw_recv SET owner=? WHERE owner=? AND st='acc'`).bind(p.id, x.id)); }
   if (want.res) { at.res = st.length; st.push(db.prepare(`UPDATE res_books SET uid=?, u=? WHERE uid=? AND e>? AND st IN ('ok','req')`).bind(p.id, t, x.id, t)); }
   st.push(crGuard(db, `EXISTS (SELECT 1 FROM users WHERE id=? AND del=0 AND bot=0 AND role<>'V') AND NOT EXISTS (SELECT 1 FROM hr_moves WHERE uid=? AND kind='out' AND applied IN (0,1))`, p.id, p.id), auditStmt(R, 'hr_hand', `${x.lid || x.id} → ${p.lid}${want.apv ? ' 결재' : ''}${want.recv ? ' 수신' : ''}${want.res ? ' 예약' : ''}`));

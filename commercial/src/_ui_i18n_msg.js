@@ -2,6 +2,7 @@
    i18nMsg(글, 헐겁게): 전체 → 문장 → 「 · 」 조각 순으로 찾아 모두 번역될 때만 바꿈.
    헐겁게=true는 알림 · 확인 창(noticeMsg · ask · 브라우저 기본 창)에서만 — 화면 글 전체에 쓰면 사람이 쓴 제목(「급여 규정 수정」)까지 바뀌므로 한글 7자 미만 틀은 화면 글에 쓰지 않음 */
 const I18N_MSG=Object.assign(Object.create(null),{
+"퇴직 발령이나 초안이 이미 있습니다. 발령 이력을 확인해 주세요.":"A leaving action or draft already exists. Please check the action history.",
 "해제하지 못했습니다.":"Could not remove.",
 "넘기지 못했습니다.":"Could not hand over.",
 "퇴직 인계가 지정되어 있어 부재 위임을 바꿀 수 없습니다. 부서장이나 관리자에게 문의해 주세요.":"A leaving handover is assigned, so the absence delegation cannot be changed. Please contact your department head or an administrator.",
