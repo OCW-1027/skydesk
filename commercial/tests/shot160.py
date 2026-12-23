@@ -26,7 +26,7 @@ async def main():
             async def layout(pg,tag,sel):
                 r=await pg.evaluate("""(sel)=>{const sw=document.documentElement.scrollWidth,iw=innerWidth,bt=[...document.querySelectorAll(sel+' .btn,'+sel+' .wkpick,'+sel+' .gwnav button')].filter(x=>x.offsetParent).filter(x=>{const w=document.createTreeWalker(x,NodeFilter.SHOW_TEXT);let n,tops=[];while(n=w.nextNode()){if(!n.nodeValue.trim())continue;const r=document.createRange();r.selectNodeContents(n);for(const q of r.getClientRects())tops.push(q.top);}return tops.length&&Math.max(...tops)-Math.min(...tops)>6;}).map(x=>x.textContent.trim());return {sw,iw,wrap:bt}}""",sel)
                 chk(r['sw']<=r['iw'] and not r['wrap'],f'{tag}: 가로 스크롤 없음 · 단추 글자 줄바꿈 없음',r)
-            A=await open_as(cka,1440,900,'msg');await A.wait_for_selector('[data-act="apvnew"]',timeout=30000);t=await A.inner_text('[data-act="apvnew"]');chk('기안' in t,'메신저 단추 이름 「+ 기안」',t)
+            A=await open_as(cka,1440,900,'msg');await A.wait_for_selector('[data-act="apvnew"]',timeout=30000);t=await A.inner_text('[data-act="apvnew"]');chk('기안' in t,'메신저 단추 이름 「기안 작성」',t)
             await A.click('[data-act="apvnew"]');await A.wait_for_timeout(1500);g=await A.evaluate("!document.getElementById('pRq').hidden");chk(g,'「+ 기안」 → 기안 화면',g)
             await A.evaluate("go('msg')");await A.wait_for_timeout(800);await A.click('[data-act="vapv"]');await A.wait_for_selector('.aplist .aprow',timeout=15000);t0=await A.evaluate("document.querySelector('.aplist .aprow b').textContent")
             g=await A.evaluate("!!document.querySelector('.apgo [data-act=\"gowk\"]')");chk(g,'결재함에 「결재 화면」 단추',g)

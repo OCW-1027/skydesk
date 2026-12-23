@@ -32,17 +32,17 @@ for (const [nm, hq, head] of [['영업기획팀', '영업본부', Tm.id], ['객�
 for (const [U, hq] of [[Tm, '영업본부'], [E1, '영업본부'], [E2, '영업본부'], [C1, '운항본부'], [HR1, '경영본부']]) sq.prepare(`UPDATE users SET hq=? WHERE id=?`).run(hq, U.id);
 sq.prepare(`INSERT INTO acl(id, sys, lvl, wk, who, scope, depts, t, u) VALUES('h3','hr',3,'u',?,'all','',1,1)`).run(HR1.id);
 const ver = () => sq.prepare(`SELECT v FROM meta WHERE k='ver'`).get().v;
-ck(ver() === '35' && sq.prepare(`SELECT COUNT(*) n FROM sqlite_master WHERE name IN ('hr_okr','hr_one','hr_okr_u','hr_one_m','hr_one_e')`).get().n === 5, '새 DB → 판 35 · 표 2 · 색인 3');
+ck(ver() === '36' && sq.prepare(`SELECT COUNT(*) n FROM sqlite_master WHERE name IN ('hr_okr','hr_one','hr_okr_u','hr_one_m','hr_one_e')`).get().n === 5, '새 DB → 판 35 · 표 2 · 색인 3');
 /* 이전: 판 34 → 35 */
 { sq.exec(`DROP TABLE hr_okr; DROP TABLE hr_one; UPDATE meta SET v='34' WHERE k='ver'`); T.G.ok = 0; T.G.wait = 0; let n = 0; const op = GDB.prepare; GDB.prepare = s => { n++; return op(s); };
-  await call(MK, 'GET', 'cfg'); GDB.prepare = op; ck(ver() === '35', `판 34 → 35 이전(문장 ${n}개)`, ver()); }
+  await call(MK, 'GET', 'cfg'); GDB.prepare = op; ck(ver() === '36', `판 34 → 35 이전(문장 ${n}개)`, ver()); }
 { sq.exec(`DROP TABLE hr_okr; DROP TABLE hr_one; UPDATE meta SET v='34' WHERE k='ver'`); T.G.ok = 0; T.G.wait = 0; HOOK = null;
   const ob = GDB.batch; GDB.batch = list => list.some(s => /CREATE TABLE IF NOT EXISTS hr_okr/.test(s.sql)) ? Promise.reject(new Error('injected')) : ob(list); await call(MK, 'GET', 'cfg'); GDB.batch = ob;
-  ck(ver() === '34' && T.G.wait > Date.now(), '생성 실패 → 판 34 그대로 · 1분 뒤 다시', [ver(), T.G.wait]); SKEW += 61e3; await call(MK, 'GET', 'cfg'); ck(ver() === '35', '1분 뒤 → 판 35', ver()); }
+  ck(ver() === '34' && T.G.wait > Date.now(), '생성 실패 → 판 34 그대로 · 1분 뒤 다시', [ver(), T.G.wait]); SKEW += 61e3; await call(MK, 'GET', 'cfg'); ck(ver() === '36', '1분 뒤 → 판 35', ver()); }
 { sq.exec(`DROP TABLE hr_one; CREATE TABLE hr_one(id TEXT PRIMARY KEY, mgr TEXT, emp TEXT, d TEXT, keep TEXT); INSERT INTO hr_one(id, keep) VALUES('x','자료'); UPDATE meta SET v='34' WHERE k='ver'`); T.G.ok = 0; T.G.wait = 0; await call(MK, 'GET', 'cfg');
-  ck(ver() === '34' && sq.prepare(`SELECT keep FROM hr_one WHERE id='x'`).get().keep === '자료', '표 정의가 다르면 지우지 않고 판 34', ver()); sq.exec(`DROP TABLE hr_one`); SKEW += 61e3; await call(MK, 'GET', 'cfg'); ck(ver() === '35', '고친 뒤 → 판 35'); }
+  ck(ver() === '34' && sq.prepare(`SELECT keep FROM hr_one WHERE id='x'`).get().keep === '자료', '표 정의가 다르면 지우지 않고 판 34', ver()); sq.exec(`DROP TABLE hr_one`); SKEW += 61e3; await call(MK, 'GET', 'cfg'); ck(ver() === '36', '고친 뒤 → 판 35'); }
 { sq.exec(`DROP INDEX hr_one_e; CREATE INDEX hr_one_e ON hr_one(d, emp); UPDATE meta SET v='34' WHERE k='ver'`); T.G.ok = 0; T.G.wait = 0; await call(MK, 'GET', 'cfg'); const r = sq.prepare(`SELECT sql FROM sqlite_master WHERE name='hr_one_e'`).get().sql;
-  ck(ver() === '35' && /hr_one\s*\(\s*emp\s*,\s*d\s*\)/.test(r), '같은 이름 다른 색인은 다시 만든 뒤 판 35', [ver(), r]); }
+  ck(ver() === '36' && /hr_one\s*\(\s*emp\s*,\s*d\s*\)/.test(r), '같은 이름 다른 색인은 다시 만든 뒤 판 35', [ver(), r]); }
 for (const U of [MK, Tm, E1, E2, C1, HR1]) await call(U, 'POST', 'login', { lid: U === MK ? 'maker' : U.lid, pw: U === MK ? 'Maker-pass-01' : 'New-pass-' + U.lid + '-9' });
 /* 목표(OKR) */
 let [s1, o1] = await call(E1, 'POST', 'hr/okr', { per: '2027-H1', obj: '일본 노선 단체 판매 늘리기', krs: [{ t: '단체 매출', tgt: 500, cur: 250, unit: '백만원' }, { t: '신규 여행사', tgt: 4, cur: 4, unit: '곳' }] });

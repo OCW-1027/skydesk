@@ -19,7 +19,7 @@ async def main():
         r=await pg.evaluate("(()=>({vis:!document.getElementById('pgMsg').hidden,side:[...document.querySelectorAll('#mgSide .mgci')].map(x=>x.dataset.c),demo:!document.getElementById('mgDemo').hidden,badge:document.getElementById('msgN').textContent,head:document.querySelector('#mgHead b').textContent}))()")
         chk(r['vis'] and r['demo'],'메뉴 「업무 연락」 → 화면 · 시연 자료',r)
         chk(all(c in r['side'] for c in ['all','ops','d:영업기획팀','c1','c2','c3','dm:ME:P04']),'채널 목록: 공지 · 운항 · 내 부서 · 채널 · 1:1',r['side'])
-        chk(r['head']=='# 운항 상황','처음 채널 = 운항 상황',r)
+        chk(r['head']=='운항 상황','처음 채널 = 운항 상황',r)
         # 글 보내기
         await pg.click('.mgci[data-c="d:영업기획팀"]');await pg.fill('#mgIn','내일 회의 10시로 옮깁니다');await pg.press('#mgIn','Enter');await pg.wait_for_timeout(300)
         r=await pg.evaluate("(()=>({last:[...document.querySelectorAll('#mgFeed .mgtx')].pop().textContent,inp:document.getElementById('mgIn').value}))()")
@@ -30,7 +30,7 @@ async def main():
         await pg.hover('#mgFeed .mgp:last-child');await pg.click('#mgFeed .mgp:last-child .mgacts [data-act="th"]');await pg.wait_for_timeout(200)
         await pg.fill('#mgThIn','네 확인했습니다');await pg.click('#mgThSend');await pg.wait_for_timeout(300)
         r=await pg.evaluate("(()=>({th:!document.getElementById('mgTh').hidden,reps:document.querySelector('#mgFeed .mgp:last-child .mgrep')&&document.querySelector('#mgFeed .mgp:last-child .mgrep').textContent,thx:[...document.querySelectorAll('#mgThFeed .mgtx')].map(x=>x.textContent)}))()")
-        chk(r['th'] and r['reps'] and r['reps'].startswith('답글 1개') and '네 확인했습니다' in r['thx'],'스레드 답글',r)
+        chk(r['th'] and r['reps'] and '답글 1개' in r['reps'] and '네 확인했습니다' in r['thx'],'스레드 답글',r)
         # 전사 공지: 관리자 글쓰기 가능(시연 = 관리자)
         # 검색
         await pg.fill('#mgQ','후쿠오카');await pg.wait_for_timeout(500)

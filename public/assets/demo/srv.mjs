@@ -3,7 +3,7 @@
 // 설계: 인계/Garrula_서버보안_설계서_v1_2026-12-10.md
 // 표준 Request/Response와 DB 어댑터(prepare · bind · first · all · run · batch)만 사용 → 사내 서버(Node.js)로 옮길 수 있음.
 // SQL은 SQLite · PostgreSQL 공통 문법(예외: audit의 AUTOINCREMENT — PostgreSQL은 SERIAL).
-const VER = 35, VER33 = 33, VER34 = 34, PW_ITER = 100000, IDLE = 12 * 3600e3, KEEP = 14 * 864e5, NOKEEP = 24 * 3600e3, TOUCH = 5 * 60e3;
+const VER = 36, VER33 = 33, VER34 = 34, VER35 = 35, PW_ITER = 100000, IDLE = 12 * 3600e3, KEEP = 14 * 864e5, NOKEEP = 24 * 3600e3, TOUCH = 5 * 60e3;
 const REACT = ['ok', '👍', '✅', '👀', '🙏', '🎉', '❤️', '😂', '😮', '😢', '🔥', '💯', '👏', '🙇', '🆗', '⏰', '📌', '🚀'], STATUS = ['', 'meet', 'out', 'trip', 'off', 'away', 'focus'], CARDK = ['aog', 'cnl', 'dly', 'ok'];
 const COMMON = ['12345678', '123456789', '1234567890', 'password', 'password1', 'qwerty123', '11111111', '00000000', 'abcd1234', 'qwertyui', '1q2w3e4r', 'iloveyou'];
 const enc = new TextEncoder(), G = { ok: 0 };
@@ -284,7 +284,8 @@ async function schema(db) {
   }
   let cv = +v.v;
   if (cv === VER33) { if (!(await bc34(db))) { G.wait = Date.now() + 60e3; return; } cv = VER34; }   // 판 34: bc_* 표 · 색인을 만들고 구조를 확인한 뒤에만 판 기록
-  if (cv === VER34) { if (!(await hr35(db))) { G.wait = Date.now() + 60e3; return; } cv = VER; }   // 판 35(3.131.0): 목표(OKR) · 1:1 면담 표
+  if (cv === VER34) { if (!(await hr35(db))) { G.wait = Date.now() + 60e3; return; } cv = VER35; }   // 판 35(3.131.0): 목표(OKR) · 1:1 면담 표
+  if (cv === VER35) { if (!(await gx36(db))) { G.wait = Date.now() + 60e3; return; } cv = VER; }   // 판 36(3.156.0): 인용 답글 · 프로필 사진 · 채널 이모지 표
   G.ok = 1;
 }
 /* 판 34(3.127.0) — 바차트 · 영업 자료 서버 저장(A6) 표. 설계서 v0.6 4-2절. 1단계는 표만 만들고 기능은 꺼짐(bc_meta 'on' 없음 → /api/g/bc 404).
@@ -340,6 +341,19 @@ async function hr35(db) {
   let bad; try { bad = await hr35Check(db); } catch (e) { return false; }
   if (bad.some(d => d.type === 'table')) return false;
   if (bad.length) { try { await db.batch(bad.flatMap(d => [db.prepare(`DROP INDEX IF EXISTS ${d.name}`), db.prepare(d.sql)])); if ((await hr35Check(db)).length) return false; } catch (e) { return false; } }
+  try { await db.prepare(`INSERT INTO meta(k, v) VALUES('ver', ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v WHERE CAST(meta.v AS INTEGER) < ?`).bind(String(VER35), VER35).run(); } catch (e) { return false; }
+  return true;
+}
+/* 판 36(3.156.0) — Garrula 인용 답글(msg_q) · 프로필 사진(u_photo) · 채널 이모지(ch_ic). 판 35와 같은 방식: 새 표만 만들고 구조를 확인한 뒤 판 기록. 정의가 다르면 지우지 않고 판 35에 머묾 */
+const GX36_SQL = [
+  `CREATE TABLE IF NOT EXISTS msg_q(msg TEXT PRIMARY KEY, ref TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS u_photo(uid TEXT PRIMARY KEY, mime TEXT NOT NULL CHECK(mime IN ('image/jpeg','image/png','image/webp')), b64 TEXT NOT NULL, t INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS ch_ic(ch TEXT PRIMARY KEY, ic TEXT NOT NULL, by_uid TEXT NOT NULL DEFAULT '', t INTEGER NOT NULL)`];
+const GX36_DEF = GX36_SQL.map(q => ({ name: /EXISTS (\w+)/.exec(q)[1], n: bcNorm(q) }));
+async function gx36(db) {
+  try { await db.batch(GX36_SQL.map(q => db.prepare(q))); } catch (e) { return false; }
+  let rows; try { rows = (await db.prepare(`SELECT type, name, sql FROM sqlite_master WHERE lower(name) IN (${GX36_DEF.map(() => '?').join(',')})`).bind(...GX36_DEF.map(d => d.name)).all()).results || []; } catch (e) { return false; }
+  if (GX36_DEF.some(d => !rows.some(r => r.type === 'table' && String(r.name).toLowerCase() === d.name && bcNorm(r.sql) === d.n))) return false;
   try { await db.prepare(`INSERT INTO meta(k, v) VALUES('ver', ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v WHERE CAST(meta.v AS INTEGER) < ?`).bind(String(VER), VER).run(); } catch (e) { return false; }
   return true;
 }
@@ -764,6 +778,10 @@ async function handle(req, env, ctx) {
     const b = R.body; await db.batch([db.prepare(`UPDATE users SET email=?, tel=?, mob=?, mob_open=?, u=? WHERE id=?`).bind(str(b.email, 80), str(b.tel, 30), str(b.mob, 30), b.mob_open ? 1 : 0, now(), R.me.id), bump(db)]); return J({ ok: true });
   }
   if (p0 === 'me' && path[1] === 'status' && m === 'POST') { const st = STATUS.includes(R.body.st) ? R.body.st : ''; await db.batch([db.prepare(`UPDATE users SET st=?, st_txt=?, u=? WHERE id=?`).bind(st, str(R.body.txt, 40), now(), R.me.id), bump(db)]); return J({ ok: true }); }
+  if (p0 === 'me' && path[1] === 'photo' && path.length === 2 && m === 'POST') return photoSet(R, R.me.id);   // 판 36 프로필 사진
+  if (p0 === 'photo' && path[1] && path.length === 2 && m === 'GET') return photoGet(R, path[1]);
+  if (p0 === 'photo' && path[1] && path[2] === 'del' && path.length === 3 && m === 'POST') { if (R.me.role !== 'A') return E('관리자만 지울 수 있습니다.', 403); R.body = { img: '' }; return photoSet(R, path[1]); }
+  if (p0 === 'gui' && path.length === 1 && m === 'POST') return guiSet(R);   // 판 36 Garrula 내 목록 설정(고정 · 보기)
   if (p0 === 'emoji') {
     if (!path[1] && m === 'GET') return J({ ok: true, emoji: (await db.prepare(`SELECT id, nm, img, by_uid FROM emoji WHERE del=0 ORDER BY nm`).all()).results || [] });
     if (!path[1] && m === 'POST') return emojiNew(R);
@@ -804,7 +822,8 @@ async function handle(req, env, ctx) {
     if (!path[1] && m === 'POST') return chNew(R);
     if (path[1] && path[2] === 'msgs' && m === 'GET') return hist(R, path[1]);
     if (path[1] && m === 'POST' && ['join', 'leave', 'invite', 'read', 'mute'].includes(path[2])) return chAct(R, path[1], path[2]);
-    if (path[1] && path[2] === 'pins' && m === 'GET') { const ci = await chInfo(R, path[1]); if (!ci.read) return NF(); const rows = (await db.prepare(`SELECT m.* FROM pins p JOIN msgs m ON m.id=p.msg WHERE p.ch=? AND m.del=0 ORDER BY p.t DESC`).bind(path[1]).all()).results || []; return J({ ok: true, msgs: rows.map(r => msgOut(r)) }); }
+    if (path[1] && path[2] === 'icon' && path.length === 3 && m === 'POST') return chIcon(R, path[1]);   // 판 36
+    if (path[1] && path[2] === 'pins' && m === 'GET') { const ci = await chInfo(R, path[1]); if (!ci.read) return NF(); const rows = (await db.prepare(`SELECT m.* FROM pins p JOIN msgs m ON m.id=p.msg WHERE p.ch=? AND m.del=0 ORDER BY p.t DESC`).bind(path[1]).all()).results || []; return J({ ok: true, msgs: await outMsgs(R, rows) }); }
   }
   if (p0 === 'dm' && m === 'POST') return dmOpen(R);
   if (p0 === 'msgs') {
@@ -1952,7 +1971,15 @@ function myChWhere(u, alias) {   // (ch IN fixed OR ch IN 내가 멤버인 채�
   const f = fixedOf(u), col = (alias ? alias + '.' : '') + 'ch';
   return { sql: `(${col} IN (${f.map(() => '?').join(',')}) OR ${col} IN (SELECT ch FROM ch_mem WHERE uid=? AND mem=1))`, args: f.concat([u.id]) };
 }
-function msgOut(r, re) { return { id: r.id, ch: r.ch, uid: r.uid, p: r.parent || '', x: r.del ? '' : (r.body || ''), cd: r.del || !r.card ? null : JSON.parse(r.card), t: r.t, ev: r.ev, ed: r.edited ? 1 : 0, del: r.del ? 1 : 0, ment: r.del ? '' : (r.ment || ''), mo: r.del ? '' : (r.mord || ''), re: re || {} }; }
+function msgOut(r, re, q) { return Object.assign(r.del || !q ? {} : { q }, { id: r.id, ch: r.ch, uid: r.uid, p: r.parent || '', x: r.del ? '' : (r.body || ''), cd: r.del || !r.card ? null : JSON.parse(r.card), t: r.t, ev: r.ev, ed: r.edited ? 1 : 0, del: r.del ? 1 : 0, ment: r.del ? '' : (r.ment || ''), mo: r.del ? '' : (r.mord || ''), re: re || {} }); }
+/* 판 36: 인용 — 글에는 「어느 글을 인용했는지」만 남기고, 인용한 글의 내용은 읽을 때 지금 상태로 붙임(지운 글은 내용 없이 del:1). 같은 채널의 글만 인용할 수 있어 볼 수 없는 글이 섞이지 않음 */
+async function quotesFor(R, rows) {
+  const ids = rows.filter(r => !r.del).map(r => r.id), out = {}; if (!ids.length) return out;
+  const rs = (await R.db.prepare(`SELECT q.msg, q.ref, a.ch AS ch0, m.ch, m.uid, m.del, substr(m.body, 1, 160) AS x FROM msg_q q JOIN msgs a ON a.id=q.msg LEFT JOIN msgs m ON m.id=q.ref WHERE q.msg IN (SELECT value FROM json_each(?))`).bind(JSON.stringify(ids)).all()).results || [];
+  for (const x of rs) out[x.msg] = x.uid && !x.del && x.ch === x.ch0 ? { id: x.ref, by: x.uid, x: x.x || '' } : { id: x.ref, by: '', x: '', del: 1 };
+  return out;
+}
+async function outMsgs(R, rows, re) { const q = await quotesFor(R, rows); return rows.map(r => msgOut(r, re && re[r.id], q[r.id])); }
 async function reactsFor(R, where, args) {
   const rs = (await R.db.prepare(`SELECT r.msg, r.uid, r.k FROM reacts r JOIN msgs m ON m.id=r.msg WHERE ${where}`).bind(...args).all()).results || [], out = {};
   for (const x of rs) { const o = out[x.msg] || (out[x.msg] = {}); (o[x.k] || (o[x.k] = [])).push(x.uid); }
@@ -1973,7 +2000,7 @@ async function sync(R) {
     if (open && !isFixed(open)) { const ci = await chInfo(R, open); if (ci.read && !ci.mem) { sql = `m.ev>? AND (${W.sql} OR m.ch=?)`; args = args.concat([open]); } }
     const rows = (await R.db.prepare(`SELECT m.* FROM msgs m WHERE ${sql} ORDER BY m.ev LIMIT 300`).bind(...args).all()).results || [];
     const re = await reactsFor(R, sql, args);
-    out.msgs = rows.map(r => msgOut(r, re[r.id]));
+    out.msgs = await outMsgs(R, rows, re);
     if (rows.length === 300) { out.more = 1; out.ev = rows[rows.length - 1].ev; }
   } else out.msgs = [];
   const cvr = await R.db.prepare(`SELECT v, EXISTS(SELECT 1 FROM meta WHERE k GLOB 'botact:*' AND CAST(v AS INTEGER)<=?) botDue, EXISTS(SELECT 1 FROM meta WHERE k GLOB 'fan:*' AND json_extract(v,'$[3]')<=?) fan FROM meta WHERE k='cv'`).bind(now(),now()).first(); out.cv = cvr ? cvr.v : '';
@@ -1999,16 +2026,18 @@ async function chanList(R) {
   const mem = (await db.prepare(`SELECT x.ch, x.uid FROM ch_mem x JOIN channels c ON c.id=x.ch LEFT JOIN ch_mem me ON me.ch=c.id AND me.uid=? WHERE x.mem=1 AND c.del=0 AND (me.mem=1 OR c.kind='pub')`).bind(u.id).all()).results || [];
   const M = {}; mem.forEach(x => (M[x.ch] || (M[x.ch] = [])).push(x.uid));
   const W = myChWhere(u, 'm');
-  const un = (await db.prepare(`SELECT m.ch, COUNT(*) AS n FROM msgs m LEFT JOIN ch_mem cm ON cm.ch=m.ch AND cm.uid=? WHERE m.del=0 AND m.parent IS NULL AND m.uid<>? AND m.t > COALESCE(cm.last_read, ?) AND ${W.sql} GROUP BY m.ch`).bind(u.id, u.id, u.ct || 0, ...W.args).all()).results || [];
-  const last = (await db.prepare(`SELECT m.ch, MAX(m.t) AS t FROM msgs m WHERE m.del=0 AND ${W.sql} GROUP BY m.ch`).bind(...W.args).all()).results || [];
-  const UN = {}, LT = {}; un.forEach(x => UN[x.ch] = x.n); last.forEach(x => LT[x.ch] = x.t);
-  const chans = f.map(id => ({ id, nm: id === 'all' ? '전사 공지' : id === 'ops' ? '운항 상황' : isApvCh(id) ? '결재 알림' : id.slice(2).split(PSEP).pop(), k: id === 'all' || id === 'ops' ? id : isApvCh(id) ? 'apv' : id[0] === 'd' ? 'dept' : id[0] === 'h' ? 'hq' : id[0] === 'p' ? 'part' : 'stn', auto: 1, in: 1, ro: (id === 'all' && u.role !== 'A') || isApvCh(id) ? 1 : 0, un: UN[id] || 0, lt: LT[id] || 0, mute: MU[id] || 0, pins: PN[id] || [] }))
-    .concat(cs.map(c => ({ id: c.id, nm: c.nm || '', k: c.kind, topic: c.topic || '', by: c.by_uid, in: c.mem ? 1 : 0, mem: M[c.id] || [], un: c.mem ? UN[c.id] || 0 : 0, lt: LT[c.id] || 0, demo: c.demo ? 1 : 0, mute: MU[c.id] || 0, pins: c.mem || c.kind === 'pub' ? PN[c.id] || [] : [] })));
-  const dm = await db.prepare(`SELECT COUNT(*) AS n FROM users WHERE demo=1 AND del=0`).first();
+  const MG = [u.id].concat(u.hq ? ['h:' + u.hq] : [], u.dept ? ['d:' + u.dept] : [], u.part ? [partKey(u.dept, u.part)] : [], ['*']);   /* 판 36: 안 읽은 글 가운데 나(내 조직 · 채널 전원)를 부른 글 수 — 같은 조회에서 함께 셈 */
+  const un = (await db.prepare(`SELECT m.ch, COUNT(*) AS n, SUM(CASE WHEN ${MG.map(() => `instr(',' || COALESCE(m.ment, '') || ',', ?) > 0`).join(' OR ')} THEN 1 ELSE 0 END) AS mn FROM msgs m LEFT JOIN ch_mem cm ON cm.ch=m.ch AND cm.uid=? WHERE m.del=0 AND m.parent IS NULL AND m.uid<>? AND m.t > COALESCE(cm.last_read, ?) AND ${W.sql} GROUP BY m.ch`).bind(...MG.map(x => ',' + x + ','), u.id, u.id, u.ct || 0, ...W.args).all()).results || [];
+  const last = (await db.prepare(`SELECT m.ch, MAX(m.t) AS t, m.uid, substr(m.body, 1, 90) AS x FROM msgs m WHERE m.del=0 AND ${W.sql} GROUP BY m.ch`).bind(...W.args).all()).results || [];
+  const UN = {}, LT = {}, LM = {}; const MN = {}; un.forEach(x => { UN[x.ch] = x.n; if (x.mn) MN[x.ch] = x.mn; }); last.forEach(x => { LT[x.ch] = x.t; LM[x.ch] = { by: x.uid, x: x.x || '' }; });   /* 판 36: 마지막 글 한 줄(묶음의 MAX(t) 줄 값) */
+  /* 채널 이모지 · 사진 판 · 내 목록 설정 · 허용 주소 · 회사 이모지 판 · 시연 여부 — 요청당 DB 호출을 늘리지 않게 한 번에 읽음 */
+  const IC = {}, PV = {}, X1 = {}; ((await db.prepare(`SELECT 'i' AS k, ch AS a, ic AS b FROM ch_ic UNION ALL SELECT 'p', uid, CAST(t AS TEXT) FROM u_photo UNION ALL SELECT 's', k, v FROM settings WHERE k IN (?, 'links') UNION ALL SELECT 'e', CAST(COUNT(*) AS TEXT), CAST(COALESCE(MAX(t), 0) AS TEXT) FROM emoji UNION ALL SELECT 'd', '', CAST(COUNT(*) AS TEXT) FROM users WHERE demo=1 AND del=0`).bind('gui:' + u.id).all()).results || []).forEach(x => { if (x.k === 'i') IC[x.a] = x.b; else if (x.k === 'p') PV[x.a] = +x.b; else if (x.k === 's') X1[x.a] = x.b; else if (x.k === 'e') X1.emv = x.a + ':' + x.b; else X1.demo = +x.b; });
+  const gui = jp(X1['gui:' + u.id], null);
+  users.forEach(x => { if (PV[x.id]) x.ph = PV[x.id]; });
+  const chans = f.map(id => ({ id, nm: id === 'all' ? '전사 공지' : id === 'ops' ? '운항 상황' : isApvCh(id) ? '결재 알림' : id.slice(2).split(PSEP).pop(), k: id === 'all' || id === 'ops' ? id : isApvCh(id) ? 'apv' : id[0] === 'd' ? 'dept' : id[0] === 'h' ? 'hq' : id[0] === 'p' ? 'part' : 'stn', auto: 1, in: 1, ro: (id === 'all' && u.role !== 'A') || isApvCh(id) ? 1 : 0, un: UN[id] || 0, mn: MN[id] || 0, lt: LT[id] || 0, lm: LM[id] || null, ic: IC[id] || '', mute: MU[id] || 0, pins: PN[id] || [] }))
+    .concat(cs.map(c => ({ id: c.id, nm: c.nm || '', k: c.kind, topic: c.topic || '', by: c.by_uid, in: c.mem ? 1 : 0, mem: M[c.id] || [], un: c.mem ? UN[c.id] || 0 : 0, mn: c.mem ? MN[c.id] || 0 : 0, lt: LT[c.id] || 0, lm: LM[c.id] || null, ic: IC[c.id] || '', demo: c.demo ? 1 : 0, mute: MU[c.id] || 0, pins: c.mem || c.kind === 'pub' ? PN[c.id] || [] : [] })));
   const depts = ((await db.prepare(`SELECT nm, hq, head, ord, area FROM depts WHERE del=0 ORDER BY ord, nm`).all()).results || []).map(d => Object.assign(d, { area: d.area || '' }));
-  const lk = await db.prepare(`SELECT v FROM settings WHERE k='links'`).first();
-  const em = await db.prepare(`SELECT COUNT(*) AS n, COALESCE(MAX(t), 0) AS t FROM emoji`).first();
-  return { me: pub(u, true), users, chans, depts, links: lk ? lk.v : '', emv: em ? em.n + ':' + em.t : '', demo: dm && dm.n ? 1 : 0, apv: { todo: await apvTodoN(R) } };
+  return { me: Object.assign(pub(u, true), PV[u.id] ? { ph: PV[u.id] } : {}), gui, users, chans, depts, links: X1.links || '', emv: X1.emv || '', demo: X1.demo ? 1 : 0, apv: { todo: await apvTodoN(R) } };
 }
 async function hist(R, ch) {
   const ci = await chInfo(R, ch); if (!ci.read) return NF();
@@ -2019,7 +2048,7 @@ async function hist(R, ch) {
   /* 3.45.7(S66-02): 결재 알림 채널을 열 때, 이 쪽에 실린 열린 요청 카드가 지금도 유효한지 맞춰서 내보냄(처리할 수 없는 카드에 단추가 보이지 않게) */
   if (isApvCh(ch)) { try { const open = rows.filter(r => !r.del && r.card && r.card.indexOf('"st":"todo"') >= 0), fx = open.length ? await apvCardFix(R, open) : []; if (fx.length) { const M = {}; fx.forEach(x => M[x.id] = x.card); rows.forEach(r => { if (M[r.id]) r.card = M[r.id]; }); await bump(R.db).run(); } } catch (e) { } }
   const re = await reactsFor(R, `${sql} AND m.t>=?`, args.concat([rows[0].t]));
-  return J({ ok: true, msgs: rows.map(r => msgOut(r, re[r.id])), more: rows.length === 200 ? 1 : 0 });
+  return J({ ok: true, msgs: await outMsgs(R, rows, re), more: rows.length === 200 ? 1 : 0 });
 }
 
 /* ── 채널 · DM ── */
@@ -2090,24 +2119,28 @@ async function post(R) {
   const ci = await chInfo(R, ch); if (!ci.read) return NF(); if (!ci.write) return E(ch === 'all' ? '전사 공지는 관리자만 글을 올릴 수 있습니다.' : '이 채널에 글을 올릴 수 없습니다.', 403);
   if (await rateMsg(R)) return E('잠시 후 다시 보내 주세요(1분에 30개까지).', 429);
   if (parent) { const pp = await R.db.prepare(`SELECT ch, parent FROM msgs WHERE id=?`).bind(parent).first(); if (!pp || pp.ch !== ch || pp.parent) return E('답글을 달 글을 찾을 수 없습니다.'); }
+  const qr = str(b.q, 40); let Q = null;   /* 판 36 인용: 같은 채널의 지워지지 않은 글만 */
+  if (qr) { const x = await R.db.prepare(`SELECT id, uid, substr(body, 1, 160) AS x FROM msgs WHERE id=? AND ch=? AND del=0`).bind(qr, ch).first(); if (!x) return E('인용할 글을 찾을 수 없습니다.'); Q = { id: x.id, by: x.uid, x: x.x || '' }; }
   const joining=!ci.fixed && !ci.mem && ci.kind==='pub';
   const M=await mentions(R,body,b.ment,ci,Array.isArray(b.mord)?b.mord:[]);
   const id=b.req?'m'+(await sha(JSON.stringify([u.id,ch,str(b.req,80)]))).slice(0,32):rid('m');
   const q=putMsgStmt(R.db,{id,ch,uid:u.id,body,parent,ment:M.ment,mord:M.mord});
   const st=[crGuard(R.db,'NOT EXISTS (SELECT 1 FROM msgs WHERE id=?)',id),q.stmt,
     R.db.prepare(`INSERT INTO ch_mem(ch, uid, mem, last_read, u) VALUES(?,?,?,?,?) ON CONFLICT(ch, uid) DO UPDATE SET mem=MAX(ch_mem.mem,excluded.mem),last_read=excluded.last_read,u=excluded.u`).bind(ch, u.id, ci.fixed ? 0 : 1, now(), now())];
+  if(Q)st.push(R.db.prepare(`INSERT INTO msg_q(msg, ref) VALUES(?,?) ON CONFLICT(msg) DO NOTHING`).bind(id,Q.id));
   if(joining)st.push(bump(R.db));
   fanChannel(R,st,id,await pushPost(R,ci,ch,M.ment));
   const z=await crBatch(R.db,st);
   if(z.err){
     const x=await R.db.prepare('SELECT * FROM msgs WHERE id=? AND del=0').bind(id).first();
-    return x && x.uid===u.id && x.ch===ch && x.body===body && (x.parent||'')===parent && x.ment===M.ment
-      ? J({ok:true,msg:msgOut(x)}) : z.err;
+    const q0=x?await R.db.prepare('SELECT ref FROM msg_q WHERE msg=?').bind(id).first():null;
+    return x && x.uid===u.id && x.ch===ch && x.body===body && (x.parent||'')===parent && x.ment===M.ment && (q0?q0.ref:'')===(Q?Q.id:'')
+      ? J({ok:true,msg:msgOut(x,null,Q)}) : z.err;
   }
   if(ci.kind==='dm') botDm(R,ch,id,body);
   fanStart(R,id);
   const r = await R.db.prepare(`SELECT * FROM msgs WHERE id=?`).bind(id).first();
-  return J({ ok: true, msg: msgOut(r) });
+  return J({ ok: true, msg: msgOut(r, null, Q) });
 }
 async function edit(R, id) {
   const r = await R.db.prepare(`SELECT * FROM msgs WHERE id=?`).bind(id).first();
@@ -2120,10 +2153,11 @@ async function edit(R, id) {
   return J({ ok: true });
 }
 async function react(R, id) {
-  const k = R.body.k; if (!REACT.includes(k)) { const cm = typeof k === 'string' && /^c:e[0-9a-f]{18}$/.test(k) ? await R.db.prepare(`SELECT 1 AS x FROM emoji WHERE id=? AND del=0`).bind(k.slice(2)).first() : null; if (!cm) return E('쓸 수 없는 반응입니다.'); }
+  const k = R.body.k; if (!REACT.includes(k) && !(typeof k === 'string' && k.length <= 30 && EMO_RE.test(k))) {   /* 판 36: 이모지 창에서 고른 것도 */ const cm = typeof k === 'string' && /^c:e[0-9a-f]{18}$/.test(k) ? await R.db.prepare(`SELECT 1 AS x FROM emoji WHERE id=? AND del=0`).bind(k.slice(2)).first() : null; if (!cm) return E('쓸 수 없는 반응입니다.'); }
   const r = await R.db.prepare(`SELECT ch, del FROM msgs WHERE id=?`).bind(id).first(); if (!r || r.del) return NF();
   const ci = await chInfo(R, r.ch); if (!ci.read) return NF();
   const has = await R.db.prepare(`SELECT 1 AS x FROM reacts WHERE msg=? AND uid=? AND k=?`).bind(id, R.me.id, k).first();
+  if (!has) { const n = await R.db.prepare(`SELECT COUNT(*) AS n FROM reacts WHERE msg=? AND uid=?`).bind(id, R.me.id).first(); if (n && n.n >= 20) return E('한 글에는 반응을 20개까지 달 수 있습니다.'); }
   await R.db.batch([has ? R.db.prepare(`DELETE FROM reacts WHERE msg=? AND uid=? AND k=?`).bind(id, R.me.id, k) : R.db.prepare(`INSERT INTO reacts(msg, uid, k, t) VALUES(?,?,?,?)`).bind(id, R.me.id, k, now()),
     R.db.prepare(`UPDATE msgs SET ev=(SELECT COALESCE(MAX(ev), 0) + 1 FROM msgs) WHERE id=?`).bind(id)]);
   return J({ ok: true, on: !has });
@@ -2495,6 +2529,7 @@ async function unseed(db, ops) {
   ops.push(db.prepare('DELETE FROM mk_rows WHERE demo=1'),
     db.prepare(`DELETE FROM msgs WHERE ch IN (SELECT 'a:' || id FROM users WHERE demo=1)`),
     db.prepare(`DELETE FROM apv_deleg WHERE uid IN (SELECT id FROM users WHERE demo=1) OR to_uid IN (SELECT id FROM users WHERE demo=1)`),
+    db.prepare(`DELETE FROM msg_q WHERE msg IN (SELECT id FROM msgs WHERE demo=1 OR ch IN (SELECT id FROM channels WHERE demo=1))`), db.prepare(`DELETE FROM ch_ic WHERE ch IN (SELECT id FROM channels WHERE demo=1)`),
     db.prepare(`DELETE FROM reacts WHERE msg IN (SELECT id FROM msgs WHERE demo=1) OR uid IN (SELECT id FROM users WHERE demo=1)`),
     db.prepare(`DELETE FROM msgs WHERE demo=1 OR ch IN (SELECT id FROM channels WHERE demo=1)`),
     db.prepare(`DELETE FROM ch_mem WHERE ch IN (SELECT id FROM channels WHERE demo=1) OR uid IN (SELECT id FROM users WHERE demo=1)`),
@@ -2506,7 +2541,7 @@ async function unseed(db, ops) {
 /* 3.81.0 업무 감사 기록 — 관리자 전용. 구분(act 앞부분) · 기간(한국 날짜) · 검색(대상 · 이름 · ID · 동작) · 쪽 넘김(id 아래로).
    급여(pay_ · pd_) 기록은 급여 전사 조회(2) 이상 또는 메이커만 — 시스템 관리자는 급여를 보지 않는 원칙. 내려받기(dl=1)는 최대 5,000건 · 감사에 남김 */
 const AUD_CAT = { acct: { i: ['login', 'fail', 'lock', 'pw', 'setup', 'recover', 'recover_fail', 'user_new', 'user_reset', 'user_del', 'user_edit', 'invite'], l: ['sso_'] },
-  sys: { i: ['settings', 'seed', 'unseed', 'gw_admin', 'dept_area', 'org', 'org_plead', 'push_test', 'emoji', 'audit_export'], l: ['acl_'] },
+  sys: { i: ['settings', 'seed', 'unseed', 'gw_admin', 'dept_area', 'org', 'org_plead', 'push_test', 'emoji', 'audit_export', 'photo', 'photo_del'], l: ['acl_'] },
   pay: { l: ['pay_', 'pd_'] }, hr: { l: ['hr_', 'trn_', 'cert_'] }, att: { l: ['wk_'] }, crew: { l: ['cr_'] },
   gw: { i: ['ch_new'], l: ['apv_', 'brd_', 'gw_', 'doc_', 'res_', 'sv_', 'ctr_'] }, dl: { i: ['cert_print', 'doc_file_get', 'gw_file_get', 'hr_export', 'audit_export'] } };
 function audWhere(c) { const W = [], B = []; if (c.i && c.i.length) { W.push(`a.act IN (${c.i.map(() => '?').join(',')})`); B.push(...c.i); } (c.l || []).forEach(x => { W.push(`a.act LIKE ? ESCAPE '!'`); B.push(x.replace(/[!%_]/g, '!$&') + '%'); }); return { w: '(' + W.join(' OR ') + ')', b: B }; }
@@ -2534,7 +2569,7 @@ async function audList(R) {
 async function deptBad(db, nm) { if (!nm) return ''; const n = await db.prepare(`SELECT COUNT(*) AS n FROM depts WHERE del=0`).first(); if (!n || !n.n) return ''; const x = await db.prepare(`SELECT 1 AS x FROM depts WHERE nm=? AND del=0`).bind(nm).first(); return x ? '' : `부서 「${nm}」는 조직도에 없습니다. 조직도의 부서를 골라 주세요.`; }
 /* 3.90.0 E8-④ 회사 전체 자료 내보내기(관리자): 표 목록 → 표마다 1,000줄씩. 로그인 · 알림 기기 · 잠금 기록 · 첨부 파일 본문 · 비밀번호 값 · IP 소금은 빼고, 급여 · 퍼듐 표는 메이커 또는 급여 전사 조회(2) 이상만 */
 const EXP_SKIP = new Set(['meta', 'sessions', 'auth_fail', 'push_subs', 'gw_blobs']), EXP_COLX = { users: ['pw_salt', 'pw_hash', 'pw_iter'], hr_one: ['pnote'] };   // 판 35: 1:1 면담자 메모는 내보내지 않음
-EXP_SKIP.add('hr_one'); EXP_SKIP.add('hr_okr');
+EXP_SKIP.add('hr_one'); EXP_SKIP.add('hr_okr'); EXP_SKIP.add('u_photo'); EXP_SKIP.add('msg_q');   // 판 36: 사진 · 인용 연결(1:1 대화 포함)은 내보내지 않음
 const expPay = t => /^(pay_|pd_)/.test(t);
 async function adminExport(R) {
   const db = R.db, u = R.me, q = R.url.searchParams, payOk = !!u.mk || aclAll(await aclOf(db, u, 'pay'), 2);
@@ -2741,7 +2776,7 @@ async function admin(R) {
       if (x.id === R.me.id) return E('지금 로그인한 본인은 삭제할 수 없습니다.');
       if (x.mk) return E('메이커 계정은 삭제할 수 없습니다. 메이커 지정을 먼저 풀어 주세요.');
       if (x.role === 'A') { const n = await db.prepare(`SELECT COUNT(*) AS n FROM users WHERE role='A' AND del=0 AND bot=0`).first(); if (n.n <= 1) return E('마지막 관리자는 삭제할 수 없습니다.'); }
-      await db.batch([db.prepare(`UPDATE users SET del=1, u=? WHERE id=?`).bind(now(), x.id), db.prepare(`DELETE FROM sessions WHERE uid=?`).bind(x.id), db.prepare(`DELETE FROM push_subs WHERE uid=?`).bind(x.id), db.prepare(`DELETE FROM apv_deleg WHERE (uid=? OR to_uid=?) AND until_t<${HAND_Q}`).bind(x.id, x.id), hrHandForward(db, [x.id]), ssoGoneSt(db, [x.id]), bump(db)]); await audit(R, 'user_del', x.lid); await apvDelegOffSafe(R, x.id); return J({ ok: true });
+      await db.batch([db.prepare(`UPDATE users SET del=1, u=? WHERE id=?`).bind(now(), x.id), db.prepare(`DELETE FROM sessions WHERE uid=?`).bind(x.id), db.prepare(`DELETE FROM push_subs WHERE uid=?`).bind(x.id), db.prepare(`DELETE FROM u_photo WHERE uid=?`).bind(x.id), db.prepare(`DELETE FROM apv_deleg WHERE (uid=? OR to_uid=?) AND until_t<${HAND_Q}`).bind(x.id, x.id), hrHandForward(db, [x.id]), ssoGoneSt(db, [x.id]), bump(db)]); await audit(R, 'user_del', x.lid); await apvDelegOffSafe(R, x.id); return J({ ok: true });
     }
     if (!p[3] && m === 'POST') {
       const role = ['A', 'E', 'V'].includes(b.role) ? b.role : x.role;
@@ -2826,7 +2861,7 @@ async function orgImport(R) {
   const st = ops.filter(o => !o.sys);
   st.push(db.prepare(`UPDATE depts SET del=1, u=?`).bind(t));
   Object.values(D).forEach((d, i) => st.push(db.prepare(`INSERT INTO depts(nm, hq, head, ord, del, u) VALUES(?,?,?,?,0,?) ON CONFLICT(nm) DO UPDATE SET hq=excluded.hq, head=excluded.head, ord=excluded.ord, del=0, u=excluded.u`).bind(d.nm, d.hq, d.head, i, t)));
-  if (retire) U.forEach(x => { if (!seen.has(x.id) && x.id !== R.me.id && !x.mk) { st.push(db.prepare(`UPDATE users SET del=1, u=? WHERE id=?`).bind(t, x.id)); st.push(mvOf(x.id, 'out', {}), db.prepare(`INSERT INTO hr_emp(uid, st, leave_d, u) VALUES(?, 'out', ?, ?) ON CONFLICT(uid) DO UPDATE SET st='out', leave_d=CASE WHEN hr_emp.leave_d='' THEN excluded.leave_d ELSE hr_emp.leave_d END, u=excluded.u`).bind(x.id, day, t)); st.push(db.prepare(`DELETE FROM sessions WHERE uid=?`).bind(x.id)); st.push(db.prepare(`DELETE FROM push_subs WHERE uid=?`).bind(x.id)); st.push(db.prepare(`DELETE FROM apv_deleg WHERE (uid=? OR to_uid=?) AND until_t<${HAND_Q}`).bind(x.id, x.id)); } });
+  if (retire) U.forEach(x => { if (!seen.has(x.id) && x.id !== R.me.id && !x.mk) { st.push(db.prepare(`UPDATE users SET del=1, u=? WHERE id=?`).bind(t, x.id), db.prepare(`DELETE FROM u_photo WHERE uid=?`).bind(x.id)); st.push(mvOf(x.id, 'out', {}), db.prepare(`INSERT INTO hr_emp(uid, st, leave_d, u) VALUES(?, 'out', ?, ?) ON CONFLICT(uid) DO UPDATE SET st='out', leave_d=CASE WHEN hr_emp.leave_d='' THEN excluded.leave_d ELSE hr_emp.leave_d END, u=excluded.u`).bind(x.id, day, t)); st.push(db.prepare(`DELETE FROM sessions WHERE uid=?`).bind(x.id)); st.push(db.prepare(`DELETE FROM push_subs WHERE uid=?`).bind(x.id)); st.push(db.prepare(`DELETE FROM apv_deleg WHERE (uid=? OR to_uid=?) AND until_t<${HAND_Q}`).bind(x.id, x.id)); } });
   const gone = retire ? U.filter(x => !seen.has(x.id) && x.id !== R.me.id && !x.mk).map(x => x.id) : [];
   if (gone.length) st.push(hrHandForward(db, gone), ssoGoneSt(db, gone));
   st.push(bump(db));
@@ -2885,7 +2920,38 @@ async function listView(R, kind) {
     : `SELECT m.* FROM msgs m WHERE m.del=0 AND m.uid<>? AND (${G.map(() => `',' || m.ment || ',' LIKE ?`).join(' OR ')} OR ',' || m.ment || ',' LIKE '%,*,%') AND ${W.sql} ORDER BY m.t DESC LIMIT 100`;
   const args = kind === 'saved' ? [u.id].concat(W.args) : [u.id].concat(G.map(x => '%,' + x + ',%'), W.args);
   const rows = (await R.db.prepare(sql).bind(...args).all()).results || [];
-  return J({ ok: true, msgs: rows.map(r => msgOut(r)) });
+  return J({ ok: true, msgs: await outMsgs(R, rows) });
+}
+/* ── 판 36: 프로필 사진 · 채널 이모지 · 내 목록 설정 ── */
+const PH_MAX = 60000, PH_MAGIC = { 'image/jpeg': h => h.startsWith('\xff\xd8\xff'), 'image/png': h => h.startsWith('\x89PNG\r\n\x1a\n'), 'image/webp': h => h.startsWith('RIFF') && h.slice(8, 12) === 'WEBP' };
+async function photoSet(R, uid) {
+  const img = typeof R.body.img === 'string' ? R.body.img : null, t = now(); if (img === null) return E('사진을 선택해 주세요.');
+  if (!img) { const r = await R.db.prepare(`DELETE FROM u_photo WHERE uid=?`).bind(uid).run(); if (r.meta && r.meta.changes) { await bump(R.db).run(); await audit(R, 'photo_del', uid); } return J({ ok: true }); }
+  const x = img.length <= PH_MAX ? /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(img) : null; let ok = false;
+  if (x && x[2].length % 4 === 0) { try { ok = PH_MAGIC[x[1]](atob(x[2].slice(0, 24))); } catch (e) { } }
+  if (!ok) return E('사진은 PNG · JPG · WEBP, 줄인 뒤 약 45KB 이하만 됩니다.');
+  const n = await R.db.prepare(`SELECT COUNT(*) AS n FROM audit WHERE uid=? AND act='photo' AND t>?`).bind(R.me.id, t - 864e5).first(); if (n && n.n >= 20) return E('사진은 하루 20번까지 바꿀 수 있습니다.', 429);
+  await R.db.batch([R.db.prepare(`INSERT INTO u_photo(uid, mime, b64, t) VALUES(?,?,?,?) ON CONFLICT(uid) DO UPDATE SET mime=excluded.mime, b64=excluded.b64, t=excluded.t`).bind(uid, x[1], x[2], t), bump(R.db)]);
+  await audit(R, 'photo', uid); return J({ ok: true, ph: t });
+}
+async function photoGet(R, uid) {
+  const r = await R.db.prepare(`SELECT p.mime, p.b64 FROM u_photo p JOIN users u ON u.id=p.uid WHERE p.uid=? AND u.del=0`).bind(uid).first(); if (!r) return NF();
+  const b = atob(r.b64), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i);
+  return new Response(a, { headers: { 'Content-Type': r.mime, 'Cache-Control': 'private, max-age=604800', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; sandbox", 'Cross-Origin-Resource-Policy': 'same-origin' } });
+}
+const EMO_RE = /^(?=.*[\p{Extended_Pictographic}\p{Regional_Indicator}])[\p{Extended_Pictographic}\p{Regional_Indicator}\u200d\ufe0f\u{1f3fb}-\u{1f3ff}\u{e0020}-\u{e007f}]{1,14}$/u;
+async function chIcon(R, ch) {
+  const ci = await chInfo(R, ch), ic = str(R.body.ic, 40); if (!ci.read) return NF();
+  if (ci.kind === 'dm' || ci.kind === 'apv') return E('이 채널에서는 할 수 없습니다.');
+  if (ci.fixed ? R.me.role !== 'A' : !ci.mem || R.me.role === 'V') return E(ci.fixed ? '회사 공통 채널의 이모지는 관리자만 바꿀 수 있습니다.' : '채널에 참여한 사람만 바꿀 수 있습니다.', 403);
+  if (ic) { const cm = /^c:e[0-9a-f]{18}$/.test(ic) ? await R.db.prepare(`SELECT 1 AS x FROM emoji WHERE id=? AND del=0`).bind(ic.slice(2)).first() : EMO_RE.test(ic); if (!cm) return E('이모지 하나를 선택해 주세요.'); }
+  await R.db.batch([ic ? R.db.prepare(`INSERT INTO ch_ic(ch, ic, by_uid, t) VALUES(?,?,?,?) ON CONFLICT(ch) DO UPDATE SET ic=excluded.ic, by_uid=excluded.by_uid, t=excluded.t`).bind(ch, ic, R.me.id, now()) : R.db.prepare(`DELETE FROM ch_ic WHERE ch=?`).bind(ch), bump(R.db)]);
+  return J({ ok: true });
+}
+async function guiSet(R) {   // 정해진 항목만 저장: fav 고정한 채널(순서대로) · col 보기(1 이름 한 줄에 하나 · 2 둘 · 3 마지막 글까지) · sort · nw 새 글 모아 보기
+  const v = R.body.v; if (!v || typeof v !== 'object' || Array.isArray(v)) return E('저장할 설정이 없습니다.');
+  const g = { fav: Array.isArray(v.fav) ? [...new Set(v.fav.filter(x => typeof x === 'string' && x && x.length <= 120))].slice(0, 100) : [], col: [1, 2, 3].includes(v.col) ? v.col : 2, sort: v.sort === 'nm' ? 'nm' : 'new', nw: v.nw === 0 ? 0 : 1 };
+  await R.db.prepare(`INSERT INTO settings(k, v, u) VALUES(?, ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, u=excluded.u`).bind('gui:' + R.me.id, JSON.stringify(g), now()).run(); return J({ ok: true, v: g });
 }
 async function emojiNew(R) {
   const b = R.body, nm = str(b.nm, 20).replace(/^:+|:+$/g, ''), img = typeof b.img === 'string' ? b.img : '';

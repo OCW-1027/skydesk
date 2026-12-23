@@ -2,6 +2,7 @@
    i18nMsg(글, 헐겁게): 전체 → 문장 → 「 · 」 조각 순으로 찾아 모두 번역될 때만 바꿈.
    헐겁게=true는 알림 · 확인 창(noticeMsg · ask · 브라우저 기본 창)에서만 — 화면 글 전체에 쓰면 사람이 쓴 제목(「급여 규정 수정」)까지 바뀌므로 한글 7자 미만 틀은 화면 글에 쓰지 않음 */
 const I18N_MSG=Object.assign(Object.create(null),{
+'관리자만 지울 수 있습니다.':'Only an administrator can delete this.','인용할 글을 찾을 수 없습니다.':'The message to quote was not found.','한 글에는 반응을 20개까지 달 수 있습니다.':'You can add up to 20 reactions to one message.','사진을 선택해 주세요.':'Choose a photo.','사진은 PNG · JPG · WEBP, 줄인 뒤 약 45KB 이하만 됩니다.':'Photos must be PNG, JPG or WEBP, about 45 KB or less after resizing.','사진은 하루 20번까지 바꿀 수 있습니다.':'You can change your photo up to 20 times a day.','회사 공통 채널의 이모지는 관리자만 바꿀 수 있습니다.':'Only an administrator can change the emoji of company channels.','채널에 참여한 사람만 바꿀 수 있습니다.':'Only channel members can change this.','이모지 하나를 선택해 주세요.':'Choose one emoji.','저장할 설정이 없습니다.':'There are no settings to save.',
 "서명을 입력해 주세요.":"Add your signature.",
 "전자우편 {0}은(는) 이미 다른 직원이 쓰고 있습니다.":"The email {0} is already used by another employee.",
 "같은 전자우편이 방금 등록되었습니다. 다시 시도해 주세요.":"The same email was just registered. Please try again.",

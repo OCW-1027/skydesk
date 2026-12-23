@@ -27,7 +27,7 @@ async def main():
         st,j=await A.evaluate(api,['POST','setup',{'lid':'x','nm':'x','pw':'Another-pass-1'}]);chk(st==409,'관리자가 생긴 뒤 setup 다시 불가',[st,j])
         st,j=await A.evaluate(api,['POST','msgs',{'ch':'ops','x':'위조'},False]);chk(st==403,'X-G 머리글 없는 변경 요청 거부',[st,j])
         # ID 발급(실제 화면)
-        await A.click('[data-act="org"]');await A.wait_for_selector('#gaL');await A.fill('#gaL','sd0102');await A.fill('#gaN','김지점');await A.fill('#gaD','인천공항지점');await A.fill('#gaS','ICN');await A.click('#gaGo')
+        await A.click('[data-act="org"]');await A.click('#gOrgW [data-x="acct"]');await A.wait_for_selector('#gaL');await A.fill('#gaL','sd0102');await A.fill('#gaN','김지점');await A.fill('#gaD','인천공항지점');await A.fill('#gaS','ICN');await A.click('#gaGo')
         await A.wait_for_selector('#gaM b.mono');tmp=await A.inner_text('#gaM b.mono');chk(len(tmp)==10,'ID 발급 → 임시 비밀번호(10자)',tmp)
         await A.click('#mgDx')
         # 기기 B: 휴대폰 390
@@ -50,7 +50,7 @@ async def main():
         st,j=await B.evaluate(api,['GET','admin/users']);chk(st==404,'B: 관리자 기능 불가',st)
         st,j=await B.evaluate(api,['POST','chans/demo_c3/join']);chk(st==404,'B: 비공개 채널 참여 불가',st)
         # A → B DM(실제 화면: 조직도 → 메시지)
-        await A.click('[data-act="org"]');await A.fill('#gOq','김지점');await A.click('.gp:not([hidden]) [data-dm]');await A.wait_for_timeout(800)
+        await A.click('[data-act="org"]');await A.click('#gOrgW [data-x="acct"]');await A.fill('#gOq','김지점');await A.click('.gp:not([hidden]) [data-dm]');await A.wait_for_timeout(800)
         chk(await A.evaluate("document.querySelector('#mgHead b').textContent")=='김지점','A: 조직도에서 「메시지」 → 김지점 DM')
         await A.fill('#mgIn','김지점님, 오늘 ICN 오후 탑승구 변경 건 확인 부탁드립니다.');await A.press('#mgIn','Enter');await A.wait_for_timeout(800)
         t0=time.time()

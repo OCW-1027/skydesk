@@ -39,10 +39,10 @@ async def main():
                 await pg.goto(URL);await pg.wait_for_function("typeof DB!=='undefined'&&!!DB&&Array.isArray(DB.tails)",timeout=180000);await pg.wait_for_function("window.__g&&window.__g.GS.cfg",timeout=20000);await pg.wait_for_timeout(600);return pg
             A=await page(1440,900,cookie=ck)
             await A.wait_for_function("window.__g.GS.on",timeout=15000)
-            await A.evaluate("go('msg')");await A.click('[data-act="org"]');await A.click('#gSeedB');await A.wait_for_function("window.__g.GS.demo",timeout=15000);await A.wait_for_timeout(800)
+            await A.evaluate("go('msg')");await A.click('[data-act="org"]');await A.click('#gOrgW [data-x="acct"]');await A.click('#gSeedB');await A.wait_for_function("window.__g.GS.demo",timeout=15000);await A.wait_for_timeout(800)
             r=await A.evaluate("[...document.querySelectorAll('#mgSide .mgci')].map(x=>x.dataset.c)")
             chk('h:영업본부' in r,'시연 자료: 본부 채널(영업본부) 자동',r)
-            await A.click('[data-act="org"]');await A.wait_for_selector('#gTree')
+            await A.click('[data-act="org"]');await A.click('#gOrgW [data-x="acct"]');await A.wait_for_selector('#gTree')
             r=await A.evaluate("(()=>({hq:[...document.querySelectorAll('.ghq>summary')].map(x=>x.firstChild.textContent.trim()),heads:document.querySelectorAll('.ghead').length}))()")
             chk('영업본부' in r['hq'] and '운항본부' in r['hq'] and r['heads']>=10,'조직도: 본부 → 부서 → 사람, 부서장 표시',r)
             await A.fill('#gOq','도쿄');await A.wait_for_timeout(200)
@@ -64,7 +64,7 @@ async def main():
             st,j,_=call('POST','admin/settings',{'links':'x.com'},ckb);chk(st==404,'B: 허용 주소 설정 불가',st)
             # 조직도 CSV(실제 화면): B 이동 · 신규 1명(부서장)
             csv='﻿사번,이름,본부,부서,직책,공항,이메일,내선,부서장\nadmin,오창우,영업본부,영업기획팀,차장,,,,\nsd0102,김지점,공항서비스본부,김포공항지점,대리,GMP,kim@example.com,1234,\nsd0201,조운송,공항서비스본부,운송팀,팀장,ICN,,,Y\n,이름빈부서,,,,,,,\n'
-            await A.click('[data-act="org"]');await A.set_input_files('#gOf',files=[{'name':'org.csv','mimeType':'text/csv','buffer':csv.encode('utf-8')}]);await A.wait_for_selector('.gpvw')
+            await A.click('[data-act="org"]');await A.click('#gOrgW [data-x="acct"]');await A.set_input_files('#gOf',files=[{'name':'org.csv','mimeType':'text/csv','buffer':csv.encode('utf-8')}]);await A.wait_for_selector('.gpvw')
             pv=await A.inner_text('.gpvw')
             chk('이동 · 변경 2' in pv and '신규 1' in pv and '5행' in pv,'미리 보기: 이동 2 · 신규 1 · 빈 줄 행 번호',pv[:300])
             chk(await A.evaluate("document.getElementById('gOa').disabled"),'오류 줄이 있으면 적용 단추 막힘')
@@ -77,12 +77,12 @@ async def main():
             st,j,_=call('GET','chans/'+'d:김포공항지점'.replace(':','%3A')+'/msgs',None,ckb);chk(any('합류' in m['x'] for m in j['msgs']),'새 부서 채널에 합류 안내',[m['x'] for m in j['msgs']][-2:])
             st,j,_=call('GET','chans/all/msgs',None,ckb);chk(any('조직도가 바뀌었습니다' in m['x'] for m in j['msgs']),'전사 공지에 조직 변경 안내')
             # 미발급 신규 → ID 발급(화면)
-            await A.click('[data-act="org"]');await A.wait_for_selector('#gAdm table');await A.fill('#gaQ','조운송');await A.click('tr:not([hidden]) [data-rs]');await A.wait_for_selector('#gaM b.mono');tmp2=await A.inner_text('#gaM b.mono')
+            await A.click('[data-act="org"]');await A.click('#gOrgW [data-x="acct"]');await A.wait_for_selector('#gAdm table');await A.fill('#gaQ','조운송');await A.click('tr:not([hidden]) [data-rs]');await A.wait_for_selector('#gaM b.mono');tmp2=await A.inner_text('#gaM b.mono')
             st,j,c=call('POST','login',{'lid':'sd0201','pw':tmp2});chk(st==200 and j['me']['must_change']==1,'미발급 신규 → ID 발급 → 임시 비밀번호로 로그인',[st,j.get('err')])
             st,j,_=call('GET','sync?ev=0',None,ckb);u=[x for x in j['users'] if x['nm']=='조운송'][0];chk(u['hq']=='공항서비스본부' and u['stn']=='ICN','신규 직원: 본부 · 공항 반영',u)
             await A.click('#mgDx')
             # 허용 주소 · 자료 카드 · 글자 안전
-            await A.click('[data-act="org"]');await A.fill('#gLk','https://drive.google.com/x, sharepoint.com');await A.click('#gLkS');await A.wait_for_timeout(800);await A.click('#mgDx')
+            await A.click('[data-act="org"]');await A.click('#gOrgW [data-x="acct"]');await A.fill('#gLk','https://drive.google.com/x, sharepoint.com');await A.click('#gLkS');await A.wait_for_timeout(800);await A.click('#mgDx')
             await A.wait_for_function("window.__g.GS.links==='drive.google.com,sharepoint.com'",timeout=10000)
             ch='d:영업기획팀';url='https://drive.google.com/file/d/abc123/view';name='1월 단체 명단'
             try:

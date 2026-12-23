@@ -121,8 +121,8 @@ function apvFormDlg(f){const s=f?JSON.parse(JSON.stringify(f.spec||{})):{fields:
     el.querySelector('#afF').addEventListener('change',e=>{if(drawing)return;if(e.target.matches('[data-t]')){read();draw();}else if(e.target.matches('[data-l]')){read();jkDraw();}});   /* 3.45.3: 칸 이름만 바뀌면 줄을 다시 그리지 않고 전결 기준 칸 목록만 고침(이름을 쓴 뒤 바로 종류를 누를 때 그 누름이 사라지지 않게) */
     el.querySelector('#afF').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;read();F.splice(+b.dataset.x,1);draw();});
     el.querySelector('#afAdd').addEventListener('click',()=>{read();if(F.length>=20)return;F.push({k:key(),label:'',type:'text',req:0});draw();const L=el.querySelectorAll('#afF [data-l]');L[L.length-1].focus();});
-    el.querySelector('#afX').addEventListener('click',()=>msgOrgDlg());
+    el.querySelector('#afX').addEventListener('click',()=>gOrgDlg());
     el.querySelector('#afS').addEventListener('click',async()=>{read();const m=el.querySelector('#afM'),jk=el.querySelector('#afJk').value,jm=el.querySelector('#afJm').value.trim();if(F.some(x=>!x.label)){m.textContent='이름이 빈 칸이 있습니다.';return;}if(jk&&jm===''){m.textContent='전결 금액을 숫자로 입력해 주세요.';return;}
       const spec={fields:F,depth:+el.querySelector('#afD').value,agr:el.querySelector('#afA').value.split(',').map(v=>v.trim()).filter(Boolean),agr_block:el.querySelector('#afB').checked?1:0,edit:el.querySelector('#afE').checked?1:0};if(jk)spec.jeon={k:jk,max:jm};   /* 입력한 글 그대로 — 서버가 금액 칸과 같은 규칙으로 확인하고 소수 글로 저장 */
-      const r=await gApi('POST','admin/forms',{id:f?f.id:'',nm:el.querySelector('#afN').value.trim(),spec,ord:f?f.ord:99});if(!r.ok){m.textContent=r.err||'저장하지 못했습니다.';return;}noticeMsg('양식을 저장했습니다.');msgOrgDlg();});
+      const r=await gApi('POST','admin/forms',{id:f?f.id:'',nm:el.querySelector('#afN').value.trim(),spec,ord:f?f.ord:99});if(!r.ok){m.textContent=r.err||'저장하지 못했습니다.';return;}noticeMsg('양식을 저장했습니다.');gOrgDlg();});
     draw();});}
