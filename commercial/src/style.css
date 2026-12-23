@@ -3497,3 +3497,9 @@ body.hf2 .grps .gl{display:none}body.hf2 .grps .gs{display:inline}
 .hddlg .rqfld{margin-top:10px}.hddlg .ctacts{margin-top:8px}
 /* 3.153.0 위에 붙은 메뉴에 가리지 않게 */
 #hmCard{scroll-margin-top:118px}
+
+/* 3.155.0 계약 상세 — 종이 모양 본문과 서명란 */
+.ctpaper{max-width:794px;margin:18px auto;padding:clamp(20px,5vw,52px) clamp(16px,5vw,56px);border:1px solid #d9dee6;border-radius:4px;background:#fff;box-shadow:0 1px 3px rgba(15,23,42,.06)}
+.ctpaper>h2{margin:0 0 24px;text-align:center;font-size:21px;line-height:1.4;text-wrap:balance}
+.ctsgpv{display:flex;align-items:center;justify-content:center;height:130px;margin-bottom:8px;border:1px solid #d9dee6;border-radius:10px;background:#fff}.ctsgpv img{max-width:90%;max-height:110px;object-fit:contain}
+.ctcopy .sgb{margin-top:40px}#ctSgRe{align-self:flex-start}

@@ -1,3 +1,4 @@
+import { SIGP } from './sig_png.mjs';
 import { fileURLToPath } from 'node:url'; import fs from 'node:fs'; import path from 'node:path'; import { DatabaseSync } from 'node:sqlite';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FN = process.env.G_FN || path.join(ROOT, 'server', 'garrula_api.js'), tmp = '/tmp/garrula_ctrx_' + process.pid + '.mjs'; fs.writeFileSync(tmp, fs.readFileSync(FN, 'utf8'));
@@ -49,7 +50,7 @@ const fid = await up(A, '계약서.pdf', '%PDF-1.4 external sign test ' + 'x'.re
 /* 차례 전: 발급 불가 */
 [st, j] = await call(A, 'POST', `ctr/docs/${ID}/ext`, { act: 'link' }); ck(st === 409, 'X09 외부 서명 차례가 아니면 발급 409', [st, j]);
 [st, j] = await call(LG, 'POST', `ctr/docs/${ID}/act`, { act: 'ok', hash: HASH }); ck(st === 200, 'X10 1단계 검토', j);
-[st, j] = await call(CEO, 'POST', `ctr/docs/${ID}/act`, { act: 'ok', hash: HASH, pw: pwOf('ceo'), name: '대표' }); ck(st === 200 && j.st === 'run' && j.cur === 3, 'X11 2단계 내부 서명 → 3단계(외부)', j);
+[st, j] = await call(CEO, 'POST', `ctr/docs/${ID}/act`, { act: 'ok', hash: HASH, pw: pwOf('ceo'), img: SIGP }); ck(st === 200 && j.st === 'run' && j.cur === 3, 'X11 2단계 내부 서명 → 3단계(외부)', j);
 ck(notes(A, /외부 서명 차례/).length === 1 && sq.prepare(`SELECT COUNT(*) n FROM msgs WHERE ch LIKE 'a:x:%'`).get().n === 0, 'X12 다음이 외부 서명 → 올린 사람에게 알림 · 외부 uid로 가는 알림 0', notes(A).map(c => c.ttl));
 [st, j] = await call(A, 'GET', 'ctr/docs/' + ID); ck(j.can.ext === 1 && j.can.act === '', 'X13 올린 사람: 링크 발급 가능', j.can);
 [st, j] = await call(CEO, 'GET', 'ctr/docs/' + ID); ck(j.can.ext === 0, 'X14 다른 참여자: 발급 불가', j.can);
@@ -79,14 +80,14 @@ ck(st === 200 && j.vk && j.doc.ttl === '지상 조업 위탁 계약' && j.doc.ha
 [st, j] = await X('file', { k: K, vk: 'A'.repeat(43), id: fid, no: 0 }); ck(st === 401 && j.c === 'view', 'X30 열람 세션이 다르면 401', [st, j]);
 { const other = await up(A, '다른파일.txt', 'secret other'); [st, j] = await X('file', { k: K, vk: OV.vk, id: other, no: 0 }); ck(st === 404, 'X31 이 계약의 첨부가 아닌 파일 404', st); [st, j] = await X('file', { k: K, vk: OV.vk, id: fid, no: 99 }); ck(st === 404, 'X32 없는 조각 404', st); }
 /* 서명 검사 */
-[st, j] = await X('sign', { k: K, vk: OV.vk, name: '다나카 유키', hash: HASH }); ck(st === 400 && j.c === 'agree', 'X33 동의 없음', [st, j]);
-[st, j] = await X('sign', { k: K, vk: OV.vk, name: '다나카', agree: 1, hash: HASH }); ck(st === 400 && j.c === 'name', 'X34 이름 다름', [st, j]);
-[st, j] = await X('sign', { k: K, vk: OV.vk, name: '다나카 유키', agree: 1, hash: 'f'.repeat(64) }); ck(st === 409 && j.c === 'hash', 'X35 지문 다름', [st, j]);
-[st, j] = await X('sign', { k: K, name: '다나카 유키', agree: 1, hash: HASH }); ck(st === 401, 'X36 열람 세션 없이 서명 401', st);
+[st, j] = await X('sign', { k: K, vk: OV.vk, img: SIGP, hash: HASH }); ck(st === 400 && j.c === 'agree', 'X33 동의 없음', [st, j]);
+[st, j] = await X('sign', { k: K, vk: OV.vk, img: 'bad', agree: 1, hash: HASH }); ck(st === 400 && j.c === 'sig', 'X34 서명 그림이 아님', [st, j]);
+[st, j] = await X('sign', { k: K, vk: OV.vk, img: SIGP, agree: 1, hash: 'f'.repeat(64) }); ck(st === 409 && j.c === 'hash', 'X35 지문 다름', [st, j]);
+[st, j] = await X('sign', { k: K, img: SIGP, agree: 1, hash: HASH }); ck(st === 401, 'X36 열람 세션 없이 서명 401', st);
 /* 재발급 → 옛 링크 · 옛 세션 무효 */
 [st, j] = await call(A, 'POST', `ctr/docs/${ID}/ext`, { act: 'link' }); const L2 = j, K2 = keyOf(j.path); ck(st === 200 && K2 !== K && Math.abs(j.exp - Date.now() - 7 * 864e5) < 5000, 'X37 재발급(기본 7일)', st);
 [st, j] = await X('open', { k: K, code: L1.code }); ck(st === 404, 'X38 옛 링크 404', st);
-[st, j] = await X('sign', { k: K2, vk: OV.vk, name: '다나카 유키', agree: 1, hash: HASH }); ck(st === 401, 'X39 옛 열람 세션으로 새 링크 서명 401', st);
+[st, j] = await X('sign', { k: K2, vk: OV.vk, img: SIGP, agree: 1, hash: HASH }); ck(st === 401, 'X39 옛 열람 세션으로 새 링크 서명 401', st);
 /* 잠김: 동시에 20번 틀려도 기록은 5줄 · 그 뒤 맞는 코드도 잠김 */
 { const codes = []; for (let i = 0; codes.length < 20; i++) { const c = String(100000 + i * 37).slice(0, 6); if (c !== L2.code) codes.push(c); }
   const R = await Promise.all(codes.map(c => X('open', { k: K2, code: c }))), n403 = R.filter(r => r[0] === 403).length, n429 = R.filter(r => r[0] === 429).length, f = n1(`SELECT COUNT(*) n FROM ctr_log WHERE doc=? AND act='x_fail' AND t>=?`, ID, JSON.parse(step(ID, 3).sig).lt);
@@ -102,9 +103,9 @@ ck(st === 200 && j.vk && j.doc.ttl === '지상 조업 위탁 계약' && j.doc.ha
 /* 열람 세션 만료 */
 [st, j] = await X('open', { k: K3, code: L3.code }); OV = j; ck(st === 200, 'X46 다시 열기', st);
 { const x = JSON.parse(step(ID, 3).sig), keep = x.vx; x.vx = Date.now() - 1; sq.prepare(`UPDATE ctr_steps SET sig=? WHERE doc=? AND no=3`).run(JSON.stringify(x), ID);
-  [st, j] = await X('sign', { k: K3, vk: OV.vk, name: '다나카 유키', agree: 1, hash: HASH }); ck(st === 401 && j.c === 'view', 'X47 열람 시간이 지나면 401', [st, j]); x.vx = keep; sq.prepare(`UPDATE ctr_steps SET sig=? WHERE doc=? AND no=3`).run(JSON.stringify(x), ID); }
+  [st, j] = await X('sign', { k: K3, vk: OV.vk, img: SIGP, agree: 1, hash: HASH }); ck(st === 401 && j.c === 'view', 'X47 열람 시간이 지나면 401', [st, j]); x.vx = keep; sq.prepare(`UPDATE ctr_steps SET sig=? WHERE doc=? AND no=3`).run(JSON.stringify(x), ID); }
 /* 서명: 동시에 두 번 → 한 번만 */
-{ const nA = notes(A, /계약 완료/).length, R = await Promise.all([X('sign', { k: K3, vk: OV.vk, name: ' 다나카  유키 ', agree: 1, hash: HASH }), X('sign', { k: K3, vk: OV.vk, name: '다나카 유키', agree: true, hash: HASH })]), ok = R.filter(r => r[0] === 200);
+{ const nA = notes(A, /계약 완료/).length, R = await Promise.all([X('sign', { k: K3, vk: OV.vk, img: SIGP, agree: 1, hash: HASH }), X('sign', { k: K3, vk: OV.vk, img: SIGP, agree: true, hash: HASH })]), ok = R.filter(r => r[0] === 200);
   ck(ok.length === 1 && ok[0][1].st === 'done' && R.some(r => r[0] === 409) && log(ID, 'ext_ok') === 1, 'X48 동시 서명: 한 번만 성공(다른 쪽 409) · 기록 1줄', R.map(r => [r[0], r[1].c || r[1].st]));
   const d = row(ID), s3 = step(ID, 3), sg = JSON.parse(s3.sig); ck(d.st === 'done' && d.done_t > 0 && s3.st === 'ok' && s3.hash === HASH && sg.how === 'link' && sg.nm === '다나카 유키', 'X49 계약 체결 완료 · 단계에 지문 · 서명 방식', [d.st, s3.st, sg.how]);
   ck(notes(A, /계약 완료/).length === nA + 1 && notes(CEO, /계약 완료/).length === 1 && notes(Z, /계약 완료/).length === 1 && sq.prepare(`SELECT COUNT(*) n FROM msgs WHERE ch LIKE 'a:x:%'`).get().n === 0 && aud('ctr_ext_ok') === 1, 'X50 완료 알림: 직원에게만 · 감사 기록', [notes(A).map(c => c.ttl)]); }
@@ -112,7 +113,7 @@ ck(st === 200 && j.vk && j.doc.ttl === '지상 조업 위탁 계약' && j.doc.ha
 [st, j] = await call(A, 'GET', 'ctr/docs/' + ID); { const e = j.steps[2], txt = JSON.stringify(j); ck(e.st === 'ok' && e.sig && e.sig.how === 'link' && e.sig.nm === '다나카 유키' && e.ext.link === 0 && !/"th"|"ch"|"vh"/.test(txt) && j.log.some(l => l.act === 'ext_ok' && l.nm === '다나카 유키'), 'X52 상세: 외부 서명 완료 표시 · 기록에 이름 · 누출 없음', e); }
 /* 서명 뒤 같은 링크: 확인서만 */
 [st, j] = await X('open', { k: K3, code: L3.code }); ck(st === 200 && j.done === 1 && j.st === 'ok' && j.doc.hash === HASH && !j.vk && !j.doc.body && !j.files, 'X53 서명 뒤 같은 링크: 확인서만(본문 · 첨부 · 세션 없음)', j);
-[st, j] = await X('sign', { k: K3, vk: OV.vk, name: '다나카 유키', agree: 1, hash: HASH }); ck(st === 409 && j.c === 'state', 'X54 다시 서명 409', [st, j]);
+[st, j] = await X('sign', { k: K3, vk: OV.vk, img: SIGP, agree: 1, hash: HASH }); ck(st === 409 && j.c === 'state', 'X54 다시 서명 409', [st, j]);
 /* 변조 탐지 */
 sq.prepare(`UPDATE ctr_steps SET sig=json_set(sig, '$.nm', '다른 사람') WHERE doc=? AND no=3`).run(ID); [st, j] = await call(A, 'GET', `ctr/docs/${ID}/verify`); ck(j.same === 0, 'X55 외부 서명자 이름을 바꾸면 지문 불일치', j.same); sq.prepare(`UPDATE ctr_steps SET sig=json_set(sig, '$.nm', '다나카 유키') WHERE doc=? AND no=3`).run(ID);
 /* ── 거절 → 다시 쓰기 ── */
@@ -142,15 +143,15 @@ sq.prepare(`UPDATE ctr_steps SET sig=json_set(sig, '$.nm', '다른 사람') WHER
 [st, j] = await call(A, 'GET', 'ctr/docs/' + ID2); [st, j] = await call(A, 'POST', 'ctr/docs/' + ID2, Object.assign(base({ ttl: '비밀유지 계약', steps: j.steps.map(s => s.kind === 'ext' ? { kind: 'ext', uid: s.uid, nm: s.ext.nm, org: s.ext.org, email: s.ext.email } : { kind: s.kind, uid: s.uid }) }), { rev: 2 })); ck(st === 200, 'X63 2판 저장', j);
 [st, j] = await call(A, 'POST', `ctr/docs/${ID2}/send`, { rev: 2 }); const H3 = j.hash; [st, j] = await call(A, 'POST', `ctr/docs/${ID2}/ext`, { act: 'link' }); const N1 = j, KN = keyOf(j.path); [st, j] = await X('open', { k: KN, code: N1.code }); const ON = j; ck(st === 200 && ON.doc.rev === 2, 'X64 2판 발송 · 발급 · 열기', st);
 [st, j] = await call(A, 'POST', `ctr/docs/${ID2}/void`, { memo: '조건 변경으로 무효' }); ck(st === 200 && sq.prepare(`SELECT COUNT(*) n FROM msgs WHERE ch LIKE 'a:x:%'`).get().n === 0, 'X65 무효 · 외부 uid 알림 0', st);
-[st, j] = await X('sign', { k: KN, vk: ON.vk, name: '다나카 유키', agree: 1, hash: H3 }); ck(st === 409 && j.c === 'state' && step(ID2, 1).st === 'wait', 'X66 무효된 계약: 서명 409', [st, j]);
+[st, j] = await X('sign', { k: KN, vk: ON.vk, img: SIGP, agree: 1, hash: H3 }); ck(st === 409 && j.c === 'state' && step(ID2, 1).st === 'wait', 'X66 무효된 계약: 서명 409', [st, j]);
 [st, j] = await X('open', { k: KN, code: N1.code }); ck(st === 409 && j.c === 'state', 'X67 무효된 계약: 열기 409', [st, j]);
 [st, j] = await call(A, 'POST', `ctr/docs/${ID2}/ext`, { act: 'link' }); ck(st === 409, 'X68 무효된 계약: 발급 409', st);
 /* ── 외부 서명 다음에 내부 서명 · 조회 전용 ── */
 [st, j] = await call(A, 'POST', 'ctr/docs', base({ ttl: '공급 계약', steps: [EXT, { kind: 'sign', uid: CEO.id }] })); const ID3 = j.id; [st, j] = await call(A, 'POST', `ctr/docs/${ID3}/send`, { rev: 1 }); const H4 = j.hash;
 [st, j] = await call(V, 'POST', `ctr/docs/${ID3}/ext`, { act: 'link' }); ck(st === 404, 'X69 조회 전용 계정: 발급 404', st);
 [st, j] = await call(A, 'POST', `ctr/docs/${ID3}/ext`, { act: 'link' }); const P1 = j, KP = keyOf(j.path); [st, j] = await X('open', { k: KP, code: P1.code }); const OP = j;
-{ const nC = notes(CEO, /서명 요청/).length; [st, j] = await X('sign', { k: KP, vk: OP.vk, name: '다나카 유키', agree: 1, hash: H4 }); ck(st === 200 && j.st === 'run' && row(ID3).cur === 2 && notes(CEO, /서명 요청/).length === nC + 1 && notes(A, /외부 서명 완료/).length === 1, 'X70 외부 서명 → 다음 내부 서명자 · 올린 사람에게 알림', [st, j]); }
-[st, j] = await call(CEO, 'POST', `ctr/docs/${ID3}/act`, { act: 'ok', hash: H4, pw: pwOf('ceo'), name: '대표' }); ck(st === 200 && j.st === 'done', 'X71 내부 서명으로 체결 완료', j);
+{ const nC = notes(CEO, /서명 요청/).length; [st, j] = await X('sign', { k: KP, vk: OP.vk, img: SIGP, agree: 1, hash: H4 }); ck(st === 200 && j.st === 'run' && row(ID3).cur === 2 && notes(CEO, /서명 요청/).length === nC + 1 && notes(A, /외부 서명 완료/).length === 1, 'X70 외부 서명 → 다음 내부 서명자 · 올린 사람에게 알림', [st, j]); }
+[st, j] = await call(CEO, 'POST', `ctr/docs/${ID3}/act`, { act: 'ok', hash: H4, pw: pwOf('ceo'), img: SIGP }); ck(st === 200 && j.st === 'done', 'X71 내부 서명으로 체결 완료', j);
 /* 서명자 요건: 외부 서명만 있어도 발송 가능, 서명 단계가 없으면 불가 */
 [st, j] = await call(A, 'POST', 'ctr/docs', base({ ttl: '각서', steps: [{ kind: 'rev', uid: LG.id }] })); [st, j] = await call(A, 'POST', `ctr/docs/${j.id}/send`, { rev: 1 }); ck(st === 400, 'X72 서명 단계가 없으면 발송 400', st);
 /* 발급 횟수 한도 */

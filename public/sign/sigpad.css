@@ -1,0 +1,34 @@
+/* 서명 입력 창(3.155.0) — /sign/ 화면과 본 화면이 함께 씀 */
+dialog.sgp{width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;border:0;border-radius:16px;background:#fff;color:#1f2937;box-shadow:0 24px 64px rgba(15,23,42,.28);font-size:15px;line-height:1.55;overflow:auto;margin:auto}
+dialog.sgp::backdrop{background:rgba(15,23,42,.45)}
+.sgp *{box-sizing:border-box}
+.sgp-h{display:flex;align-items:center;justify-content:space-between;padding:18px 20px 8px}.sgp-h h2{margin:0;padding:0;border:0;font-size:18px;line-height:1.4;font-weight:700;color:#111827;font-family:inherit}
+.sgp-x{width:36px;height:36px;border:0;border-radius:8px;background:none;color:#4b5563;font-size:24px;line-height:1;cursor:pointer}.sgp-x:hover{background:#f3f4f6}
+.sgp-tabs{display:flex;gap:20px;padding:0 20px;border-bottom:1px solid #e5e7eb;overflow-x:auto;scrollbar-width:none}.sgp-tabs::-webkit-scrollbar{display:none}
+.sgp-tabs button{flex:none;border:0;background:none;padding:10px 0;margin-bottom:-1px;font:inherit;color:#6b7280;border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap}.sgp-tabs button[aria-selected="true"]{color:#1f4f91;font-weight:700;border-bottom-color:#1f4f91}
+.sgp-b{padding:18px 20px 4px;min-height:276px}
+.sgp-g{margin:0 0 10px;color:#4b5563;font-size:14px}
+.sgp-pw{position:relative;height:210px;border:1px solid #cbd5e1;border-radius:12px;background:#fff}.sgp-pad{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;border-radius:12px}.sgp-ln{position:absolute;left:24px;right:24px;bottom:48px;border-bottom:1px solid #d1d5db;pointer-events:none}
+.sgp-t{display:flex;justify-content:flex-end;gap:16px;align-items:center;flex-wrap:wrap;margin-top:8px}.sgp-t.l{justify-content:flex-start;margin:0 0 12px}
+.sgp-lnk{border:0;background:none;padding:6px 2px;font:inherit;font-size:14px;color:#374151;text-decoration:underline;text-underline-offset:3px;cursor:pointer;white-space:nowrap}
+.sgp-fl{display:block;margin:0 0 14px}.sgp-fl span{display:block;font-size:14px;font-weight:600;margin-bottom:6px;color:#374151}.sgp-fl input{width:100%;height:44px;padding:0 12px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;font-size:16px;color:#111827;background:#fff}
+.sgp-ls{display:grid;gap:10px}.sgp-op{height:84px;padding:6px 16px;border:1px solid #d1d5db;border-radius:12px;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}.sgp-op canvas{height:72px;width:auto;max-width:100%;object-fit:contain}.sgp-op[aria-pressed="true"]{border:2px solid #1f4f91;padding:5px 15px;background:#f5f9ff}
+.sgp-pv{min-height:170px;display:flex;align-items:center;justify-content:center;border:1px solid #e5e7eb;border-radius:12px;padding:14px;background:#fff}.sgp-pv img,.sgp-pv canvas{max-width:100%;max-height:190px;object-fit:contain}.sgp-pv.seal canvas{width:132px;height:132px}
+.sgp-ch{display:flex;gap:8px;margin:0 0 12px}.sgp-c{min-height:36px;padding:0 16px;border:1px solid #cbd5e1;border-radius:999px;background:#fff;font:inherit;font-size:14px;color:#374151;cursor:pointer;white-space:nowrap}.sgp-c[aria-pressed="true"]{border-color:#1f4f91;color:#1f4f91;font-weight:700;background:#f5f9ff}
+.sgp-msg{margin:0;padding:0 20px;min-height:1.55em;color:#b42318;font-size:14px}
+.sgp-f{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 20px 20px}.sgp-a{display:flex;gap:8px;margin-left:auto}
+.sgp-k{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:#374151;cursor:pointer}.sgp-k input{width:18px;height:18px;margin:0;accent-color:#1f4f91}.sgp-k[hidden]{display:none}
+.sgp-btn{min-height:44px;padding:0 20px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#1f2937;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}.sgp-btn.pri{background:#1f4f91;border-color:#1f4f91;color:#fff}.sgp-btn.pri:hover{background:#183f75}
+.sgp :focus-visible{outline:2px solid #1f4f91;outline-offset:2px}
+@media (max-width:560px){dialog.sgp{width:100vw;max-width:none;margin:auto 0 0;border-radius:16px 16px 0 0;max-height:92dvh}.sgp-tabs{gap:18px}.sgp-a{flex:1 1 100%}.sgp-a .sgp-btn{flex:1}}
+
+/* 계약서 아래쪽 서명란 — 화면 · 완료본 · 인쇄 공통 */
+.sgb{margin:34px 0 0;break-inside:avoid}.sgb-i{margin:0 0 16px;text-align:center}
+.sgb-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.sgb-c{border:1px solid #d1d5db;border-radius:4px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;break-inside:avoid;min-width:0}
+.sgb-o{font-size:12.5px;color:#4b5563;min-height:1.5em}.sgb-n{font-weight:700;font-size:15px;color:#111827}.sgb-d{font-size:12px;color:#6b7280}
+.sgb-s{height:92px;margin:6px 0 4px;border-bottom:1px solid #9ca3af;display:flex;align-items:center;justify-content:center;color:#9ca3af;font-size:13px}.sgb-s img{max-width:100%;max-height:86px;object-fit:contain}.sgb-s b{color:#111827;font-size:17px;font-weight:600}
+button.sgb-s{width:100%;border:1.5px dashed #1f4f91;border-radius:8px;background:#f0f6ff;color:#1f4f91;font:inherit;font-size:15px;font-weight:700;cursor:pointer;gap:8px;white-space:nowrap}button.sgb-s:hover{background:#e3eeff}button.sgb-s.set{background:#fff;border-style:solid}
+button.sgb-s svg{width:18px;height:18px;flex:none}
+@media (max-width:560px){.sgb-g{grid-template-columns:1fr}}
+@media print{.sgb-g{grid-template-columns:repeat(2,minmax(0,1fr))}button.sgb-s,.sgb-s{border:0;border-bottom:1px solid #9ca3af;border-radius:0;background:none}.sgb-s img{print-color-adjust:exact;-webkit-print-color-adjust:exact}}

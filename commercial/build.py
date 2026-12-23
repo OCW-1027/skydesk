@@ -35,7 +35,7 @@ def page(web):
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-{r('style.css')}{fz_css.make(r('style.css'))}</style>
+{r('style.css')}{r('sign/sigpad.css')}{fz_css.make(r('style.css'))}</style>
 </head>
 <body>
 {BODY(web)}
@@ -53,7 +53,7 @@ window.SD_BUILD='{BUILD}';
 {'' if web else r('data_vidp.js')}
 {r('data_dly.js')}
 {r('core.js')}
-{r('ui.js').replace('/*@@MGMT@@*/',r('_ui_mgmt.js')+'\n'+r('_ui_admin.js')+'\n'+r('_ui_lang.js')).replace('/*@@TEAM@@*/',r('_ui_team.js')+'\n'+r('_ui_auth.js')+'\n'+r('_ui_usview.js')).replace('/*@@PRINT@@*/',r('_ui_print.js')).replace('/*@@SCHED@@*/',r('_ui_sched.js')+'\n'+r('_ui_aog.js')).replace('/*@@LOCK@@*/',r('_ui_lock.js')).replace('/*@@NET@@*/',r('_ui_net.js')).replace('/*@@SLOT@@*/',r('_ui_slot.js')+'\n'+r('_ui_shift.js')+'\n'+r('_ui_shift_auto.js')).replace('/*@@FARE@@*/',r('_ui_fare.js')).replace('/*@@SALES@@*/',r('_ui_sales.js')+'\n'+r('_ui_rm.js')).replace('/*@@LIVE@@*/',r('_ui_live.js')+'\n'+r('_ui_adsb.js')+'\n'+r('_ui_stn.js')+'\n'+r('_ui_trans.js')+'\n'+r('_ui_trans2.js')+'\n'+r('_ui_cfg2.js')+'\n'+r('_ui_mgt.js')).replace('/*@@MKT@@*/',r('_ui_mkt.js')+'\n'+r('_ui_mkpub.js')+'\n'+r('_ui_mksup.js')+'\n'+r('_ui_trust.js')).replace('/*@@VID@@*/',r('_ui_vid.js')+'\n'+r('_ui_garrula.js')+'\n'+r('_ui_apv.js')+'\n'+r('_ui_work.js')+'\n'+r('_ui_editor.js')+'\n'+r('_ui_req.js')+'\n'+r('_ui_apvline.js')+'\n'+r('_ui_fm.js')+'\n'+r('_ui_gw.js')+'\n'+r('_ui_gdoc.js')+'\n'+r('_ui_res.js')+'\n'+r('_ui_ctr.js')+'\n'+r('_ui_acl.js')+'\n'+r('_ui_brd.js')+'\n'+r('_ui_sv.js')+'\n'+r('_ui_my.js')+'\n'+r('_ui_att.js')+'\n'+r('_ui_hrm.js')+'\n'+r('_ui_ob.js')+'\n'+r('_ui_hrro.js')+'\n'+r('_ui_okr.js')+'\n'+r('_ui_self.js')+'\n'+r('_ui_hrrec.js')+'\n'+r('_ui_trn.js')+'\n'+r('crew_rules.js')+'\n'+r('crew_auto.js')+'\n'+r('_ui_crw.js')+'\n'+r('_ui_crw2.js')+'\n'+r('_ui_crwtm.js')+'\n'+r('pay_rules.js')+'\n'+r('pay_rules_jp.js')+'\n'+r('_ui_pay.js')+'\n'+r('jp_city.js')+'\n'+r('_ui_pay2.js')+'\n'+r('_ui_pbbulk.js')+'\n'+r('pd_rules.js')+'\n'+r('_ui_pd.js')+'\n'+r('_ui_msg.js')+'\n'+r('_ui_push.js')+'\n'+r('_ui_sis.js')+'\n'+r('_ui_sisrpt.js')+'\n'+r('_ui_sispf.js')+'\n'+r('_ui_sisfc.js')+'\n'+r('_ui_prm.js')+'\n'+r('_ui_hist.js')+'\n'+r('_ui_i18n.js').replace('/*@@EN2@@*/',r('_ui_i18n_en.js')+'\n'+r('_ui_i18n_msg.js'))+'\n'+r('_ui_vela.js')+'\n'+r('_ui_bcsrv.js')).replace('/*@@HELP@@*/',r('_ui_help.js')).replace('/*@@TOUR@@*/',r('_ui_tour.js')+'\n'+r('_ui_home.js')+'\n'+r('_ui_hx.js')+'\n'+r('_ui_hmdeco.js')+'\n'+r('_ui_plan.js'))}
+{r('ui.js').replace('/*@@MGMT@@*/',r('_ui_mgmt.js')+'\n'+r('_ui_admin.js')+'\n'+r('_ui_lang.js')).replace('/*@@TEAM@@*/',r('_ui_team.js')+'\n'+r('_ui_auth.js')+'\n'+r('_ui_usview.js')).replace('/*@@PRINT@@*/',r('_ui_print.js')).replace('/*@@SCHED@@*/',r('_ui_sched.js')+'\n'+r('_ui_aog.js')).replace('/*@@LOCK@@*/',r('_ui_lock.js')).replace('/*@@NET@@*/',r('_ui_net.js')).replace('/*@@SLOT@@*/',r('_ui_slot.js')+'\n'+r('_ui_shift.js')+'\n'+r('_ui_shift_auto.js')).replace('/*@@FARE@@*/',r('_ui_fare.js')).replace('/*@@SALES@@*/',r('_ui_sales.js')+'\n'+r('_ui_rm.js')).replace('/*@@LIVE@@*/',r('_ui_live.js')+'\n'+r('_ui_adsb.js')+'\n'+r('_ui_stn.js')+'\n'+r('_ui_trans.js')+'\n'+r('_ui_trans2.js')+'\n'+r('_ui_cfg2.js')+'\n'+r('_ui_mgt.js')).replace('/*@@MKT@@*/',r('_ui_mkt.js')+'\n'+r('_ui_mkpub.js')+'\n'+r('_ui_mksup.js')+'\n'+r('_ui_trust.js')).replace('/*@@VID@@*/',r('_ui_vid.js')+'\n'+r('_ui_garrula.js')+'\n'+r('_ui_apv.js')+'\n'+r('_ui_work.js')+'\n'+r('_ui_editor.js')+'\n'+r('_ui_req.js')+'\n'+r('_ui_apvline.js')+'\n'+r('_ui_fm.js')+'\n'+r('_ui_gw.js')+'\n'+r('_ui_gdoc.js')+'\n'+r('_ui_res.js')+'\n'+r('sign/sigpad.js')+'\n'+r('_ui_ctr.js')+'\n'+r('_ui_acl.js')+'\n'+r('_ui_brd.js')+'\n'+r('_ui_sv.js')+'\n'+r('_ui_my.js')+'\n'+r('_ui_att.js')+'\n'+r('_ui_hrm.js')+'\n'+r('_ui_ob.js')+'\n'+r('_ui_hrro.js')+'\n'+r('_ui_okr.js')+'\n'+r('_ui_self.js')+'\n'+r('_ui_hrrec.js')+'\n'+r('_ui_trn.js')+'\n'+r('crew_rules.js')+'\n'+r('crew_auto.js')+'\n'+r('_ui_crw.js')+'\n'+r('_ui_crw2.js')+'\n'+r('_ui_crwtm.js')+'\n'+r('pay_rules.js')+'\n'+r('pay_rules_jp.js')+'\n'+r('_ui_pay.js')+'\n'+r('jp_city.js')+'\n'+r('_ui_pay2.js')+'\n'+r('_ui_pbbulk.js')+'\n'+r('pd_rules.js')+'\n'+r('_ui_pd.js')+'\n'+r('_ui_msg.js')+'\n'+r('_ui_push.js')+'\n'+r('_ui_sis.js')+'\n'+r('_ui_sisrpt.js')+'\n'+r('_ui_sispf.js')+'\n'+r('_ui_sisfc.js')+'\n'+r('_ui_prm.js')+'\n'+r('_ui_hist.js')+'\n'+r('_ui_i18n.js').replace('/*@@EN2@@*/',r('_ui_i18n_en.js')+'\n'+r('_ui_i18n_msg.js'))+'\n'+r('_ui_vela.js')+'\n'+r('_ui_bcsrv.js')).replace('/*@@HELP@@*/',r('_ui_help.js')).replace('/*@@TOUR@@*/',r('_ui_tour.js')+'\n'+r('_ui_home.js')+'\n'+r('_ui_hx.js')+'\n'+r('_ui_hmdeco.js')+'\n'+r('_ui_plan.js'))}
 </script>
 </body>
 </html>
@@ -73,9 +73,11 @@ def gpage():
     ('<b>SkyDesk<span class="bsub">Works</span></b>','<b>Garrula</b>'),('<button data-g="wk">그룹웨어</button>','<button data-g="wk">결재 · 조직도</button>')]:
     assert t.count(o)>=1,o; t=t.replace(o,n,1)
   return t
-# 3.146.0 E5: 회사 밖 상대방 계약 서명 화면(/sign/) — 본 화면과 따로, 이 세 파일만(외부 글꼴 · 그림 없음, 줄 안 스크립트 없음 → 엄격한 CSP)
+# 3.146.0 E5: 회사 밖 상대방 계약 서명 화면(/sign/) — 본 화면과 따로(다른 사이트 자원 없음, 줄 안 스크립트 없음 → 엄격한 CSP)
 os.makedirs('dist/sign',exist_ok=True)
-for f in ('index.html','sign.css','sign.js'):shutil.copy('src/sign/'+f,'dist/sign/'+f)
+for f in ('index.html','sign.css','sign.js','sigpad.js','sigpad.css'):shutil.copy('src/sign/'+f,'dist/sign/'+f)
+# 3.155.0 서명 글씨(이름 서명 · 도장) — 필요할 때만 받음. 저장소에는 public/assets/sigfont에만 둠
+if os.path.isdir('src/sigfont'):shutil.copytree('src/sigfont','dist/web/assets/sigfont',dirs_exist_ok=True)
 os.makedirs('dist/garrula',exist_ok=True)
 open('dist/garrula/index.html','w',encoding='utf-8').write(gpage())
 for f in ('garrula.webmanifest','g-icon-192.png','g-icon-512.png'):

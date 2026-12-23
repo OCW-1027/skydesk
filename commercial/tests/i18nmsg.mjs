@@ -32,7 +32,7 @@ for(const f of files){if(/_ui_help|_ui_tour|_ui_vela|crew_rules|crew_auto|pay_ru
   const str=n=>n.type==='TemplateLiteral'||n.type==='Literal'&&typeof n.value==='string'||n.type==='BinaryExpression'&&n.operator==='+';
   walk.ancestor(acorn.parse(SS,OPT),{Literal:v,TemplateLiteral:v});
   function v(n,_,P){if(n.type==='Literal'&&(typeof n.value!=='string'||!KO.test(n.value))||n.type==='TemplateLiteral'&&!n.quasis.some(q=>KO.test(q.value.cooked)))return;
-    if(P.some(q=>q.type==='VariableDeclarator'&&q.id.name==='CT_PR'))return;   /* 언어를 골라 만드는 계약 완료본(한 · 영 · 일 표를 따로 가짐) */
+    if(P.some(q=>q.type==='VariableDeclarator'&&(q.id.name==='CT_PR'||q.id.name==='CT_XMSG')||q.type==='Property'&&/^ct\./.test(q.key.value||'')))return;   /* 언어를 골라 만드는 계약 완료본(한 · 영 · 일 표를 따로 가짐) */
     let i=P.length-1,top=n;while(i>0&&P[i-1].type==='BinaryExpression'&&P[i-1].operator==='+')top=P[--i];const up=P[i-1];if(!up)return;
     if(P.some(q=>q.type==='CallExpression'&&(EN2.has(q.callee.name)||q.callee.property&&['includes','startsWith','endsWith','indexOf','test','split','match','replace','replaceAll','getItem','setItem','has','querySelector'].includes(q.callee.property.name)&&q.arguments.includes(P[P.indexOf(q)+1]))))return;
     if(up.type==='BinaryExpression'&&/^[!=]==?$/.test(up.operator)||up.type==='SwitchCase'||up.type==='Property'&&up.key===top||up.type==='MemberExpression'||up.type==='AssignmentPattern'&&0)return;
