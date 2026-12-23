@@ -3933,7 +3933,7 @@ async function hrTick(R){
   let d;
   try{
     d=await today(R.db);if(G.hrDay===d)return;
-    const r=await hrDue(R);if(!r.more){G.hrDay=r.d;try{await hrObDaily(R,r.d);}catch{}}
+    const r=await hrDue(R);if(!r.more){try{await hrObDaily(R,r.d);G.hrDay=r.d;}catch{ /* 당일 완료 표시를 남기지 않고 다음 sync에서 재시도 */ }}
   }catch{
     if(d)try{
       await R.db.prepare(`INSERT INTO meta(k,v) SELECT 'hrLag',json_array(?,1)
@@ -3949,7 +3949,8 @@ async function hrApi(R) {
   const tgt = async id => id ? await db.prepare(`SELECT * FROM users WHERE id=? AND (bot=0 OR demo IN (1,2))`).bind(id).first() : null;   // 3.51.0: 가상 승무원 인사 카드도
   if (p[1] === 'emp' && m === 'GET') {   // 인사 카드: 본인 · 부서장(자기 부서) · hr 2 이상. 볼 수 없으면 없는 사람과 같은 404
     const x = await tgt(R.url.searchParams.get('uid') || u.id); if (!x || !aclCan(G0, u, x.id === u.id ? 1 : 2, x)) return NF();
-    const e = await db.prepare(`SELECT * FROM hr_emp WHERE uid=?`).bind(x.id).first() || {}, mv = ((await db.prepare(`SELECT m.*, a.st AS dst FROM hr_moves m LEFT JOIN apv_docs a ON a.id=m.doc AND m.doc<>'' WHERE m.uid=? ORDER BY m.d DESC, m.t DESC LIMIT 200`).bind(x.id).all()).results || []).map(r => Object.assign(hrMv(r), { dst: r.dst || '' }));   // W528-08: 연결된 품의의 상태(재품의 단추)
+    const pendingOut = x.id !== u.id && aclCan(G0, u, 3, x);
+    const e = await db.prepare(`SELECT * FROM hr_emp WHERE uid=?`).bind(x.id).first() || {}, mv = ((await db.prepare(`SELECT m.*, a.st AS dst FROM hr_moves m LEFT JOIN apv_docs a ON a.id=m.doc AND m.doc<>'' WHERE m.uid=? AND (?=1 OR m.kind<>'out' OR m.applied<>-1) ORDER BY m.d DESC, m.t DESC LIMIT 200`).bind(x.id, pendingOut ? 1 : 0).all()).results || []).map(r => Object.assign(hrMv(r), { dst: r.dst || '' }));   // W528-08: 연결된 품의의 상태(재품의 단추)
     const PLm = x.part ? (jp(((await db.prepare(`SELECT v FROM settings WHERE k='org_plead'`).first()) || {}).v, {}) || {}) : {};
     return J({ ok: true, emp: { uid: x.id, nm: x.nm, dept: x.dept || '', hq: x.hq || '', part: x.part || '', pl: x.part && PLm[x.dept + '|' + x.part] === x.id ? 1 : 0, ttl: x.ttl || '', stn: x.stn || '', del: x.del ? 1 : 0, eno: e.eno || '', join_d: e.join_d || '', leave_d: e.leave_d || '', end_d: e.end_d || '', etype: e.etype || '', job: e.job || 'gen', grade: e.grade || '', base: e.base || '', st: e.st || 'on' }, moves: mv, can: { edit: aclCan(G0, u, 3, x) ? 1 : 0 } });
   }
@@ -4245,8 +4246,9 @@ async function hrApi(R) {
     if (rank) st.push(db.prepare(`INSERT INTO cr_crew(uid, rnk, types, u) VALUES(?,?,?,?)`).bind(id, rank, JSON.stringify(types), t));
     if (em) st.push(crGuard(db, `NOT EXISTS (SELECT 1 FROM users WHERE lower(email)=? AND ${SSO_LIVE} AND id<>?)`, em, id));   // 같은 전자우편을 동시에 등록하면 한쪽만
     if (pre) st.push(db.prepare(`INSERT INTO meta(k, v) VALUES('sso:a:' || ?, ?)`).bind(id, JSON.stringify({ t, by: u.id })), auditStmt(R, 'sso_allow', 'on 1 ' + lid));
+    st.push(auditStmt(R, 'user_new', lid), auditStmt(R, 'hr_join', `${lid} ${eno} ${jd}`));
     try { await db.batch(st); } catch (e) { if (/UNIQUE/i.test(String(e && e.message))) return E('같은 ID나 사번이 방금 등록되었습니다. 다시 시도해 주세요.', 409); if (crRace(e)) return E('이미 다른 직원이 쓰는 전자우편입니다.', 409); throw e; }
-    await audit(R, 'user_new', lid); await audit(R, 'hr_join', `${lid} ${eno} ${jd}`); try { await sysMsg(db, 'd:' + dr.nm, `새 식구: ${nm}${ttl ? '(' + ttl + ')' : ''}님이 ${jd}자로 ${dr.nm}에 입사합니다.`); } catch (e) { }   // 안내가 실패해도 이미 만든 계정의 임시 비밀번호는 돌려줌
+    try { await sysMsg(db, 'd:' + dr.nm, `새 식구: ${nm}${ttl ? '(' + ttl + ')' : ''}님이 ${jd}자로 ${dr.nm}에 입사합니다.`); } catch (e) { }   // 안내가 실패해도 이미 만든 계정의 임시 비밀번호는 돌려줌
     return J({ ok: true, id, lid, tmp, eno, pre: pre ? 1 : 0, noown: await hrObNotify(R, id) });
   }
   if (p[1] === 'joins' && m === 'POST') {   /* 3.51.7 직원 일괄 등록(엑셀 · CSV) — hr 3, 한 번에 100명. 계정은 로그인 정보 없이 만들고(사용자 · 권한에서 임시 비밀번호 발급), 인사 카드 · 입사 발령 · 승무원 명부를 함께. 한 줄이라도 틀리면 아무것도 저장하지 않음 */
@@ -5448,20 +5450,42 @@ async function hrChkTpl(db) {
 }
 const hrAutoOn = (code, x, sso) => code === 'in' ? !!(sso ? x.lk : x.lid && !x.must_change) : code === 'move' ? !!x.mv : code === 'off' ? !!(!sso && x.del) : code === 'cert' ? !!x.ct : false;
 /* 입사 · 퇴직 대상자(지난 60일 ~ 앞으로 90일의 입사 · 퇴직 발령, 결재 대기 · 보류 제외)와 항목 상태. dept를 주면 그 부서가 맡은 항목만 */
-const HR_OB_BACK = 60, HR_OB_FWD = 90, HR_OB_MAX = 400, dAdd = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+const HR_OB_BACK = 60, HR_OB_FWD = 90, dAdd = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 async function hrObRows(R, T, td, o) {
   const db = R.db, sso = !!ssoCfg(R.env), pick = k => T[k].filter(i => o.dept != null ? T.own[k][i] === o.dept : T.own[k][i]); if (!pick('join').length && !pick('out').length) return [];
   await hrChkTbl(db);
-  const L = (await db.prepare(`SELECT m.id AS mid, m.uid, m.kind, m.d, u.nm, u.dept, u.ttl, u.del, u.lid, u.must_change, EXISTS (SELECT 1 FROM meta k WHERE k.k='sso:l:u:' || u.id) AS lk FROM hr_moves m JOIN users u ON u.id=m.uid WHERE m.kind IN ('join','out') AND m.applied IN (0,1) AND ${o.days ? 'm.d IN (SELECT value FROM json_each(?1))' : 'm.d>=?1 AND m.d<=?2'}${o.uid ? ` AND m.uid=${o.days ? '?2' : '?3'}` : ''} AND u.bot=0 ORDER BY m.d DESC, m.t DESC LIMIT ${HR_OB_MAX}`).bind(...(o.days ? [JSON.stringify(o.days)] : [dAdd(td, -HR_OB_BACK), dAdd(td, HR_OB_FWD)]), ...(o.uid ? [o.uid] : [])).all()).results || [];
-  const P = new Map(); for (const x of L) { const v = P.get(x.uid); if (!v || (x.kind === 'out' && v.kind === 'join')) P.set(x.uid, x); }   // 같은 사람은 한 줄(퇴직이 먼저) · 퇴직이 반영된 사람의 입사 항목은 보지 않음
-  const W = [...P.values()].filter(x => (x.kind === 'out' || !x.del) && pick(x.kind).length); if (!W.length) return [];
+  // 목록과 일일 알림은 같은 순서로 대상자를 결정한다. 표시 한도는 집계 후에만 적용한다.
+  const args = [dAdd(td, -HR_OB_BACK), dAdd(td, HR_OB_FWD)];
+  if (o.uid) args.push(o.uid);
+  if (o.days) args.push(JSON.stringify(o.days));
+  const L = (await db.prepare(`WITH ranked AS (
+    SELECT uid,kind,d,t,ROW_NUMBER() OVER (
+      PARTITION BY uid ORDER BY (kind='out') DESC, d DESC, t DESC, id DESC
+    ) AS rn FROM hr_moves
+    WHERE kind IN ('join','out') AND applied IN (0,1) AND d BETWEEN ? AND ?${o.uid ? ' AND uid=?' : ''}
+  )
+  SELECT m.uid,m.kind,m.d,u.nm,u.dept,u.ttl,u.del,u.lid,u.must_change,
+    EXISTS (SELECT 1 FROM meta WHERE k='sso:l:u:' || u.id) AS lk,
+    EXISTS (SELECT 1 FROM cert_reqs WHERE uid=u.id AND kind='career' AND st='ok') AS ct
+  FROM ranked m JOIN users u ON u.id=m.uid
+  WHERE m.rn=1 AND u.bot=0 AND (m.kind='out' OR u.del=0)
+    ${o.days ? 'AND m.d IN (SELECT value FROM json_each(?))' : ''}
+  ORDER BY m.d DESC,m.t DESC,m.uid`).bind(...args).all()).results || [];
+  const W = L.filter(x => pick(x.kind).length); if (!W.length) return [];
   const D = new Map(); for (const r of (await db.prepare(`SELECT c.uid, c.kind, c.item, c.done_t, w.nm FROM hr_chk c LEFT JOIN users w ON w.id=c.by_uid WHERE c.done_t>0 AND c.uid IN (SELECT value FROM json_each(?))`).bind(JSON.stringify(W.map(x => x.uid))).all()).results || []) D.set(r.uid + '|' + r.kind + '|' + r.item, r);
   return W.map(x => { x.mv = x.kind === 'out' ? 1 : 0; const items = pick(x.kind).map(i => { const h = D.get(x.uid + '|' + x.kind + '|' + i), au = T.auto[x.kind][i], on = au ? hrAutoOn(au, x, sso) : false; return { item: i, own: T.own[x.kind][i], done: h || on ? 1 : 0, auto: !h && on ? 1 : 0, t: h ? h.done_t : 0, by: h ? h.nm || '' : '' }; }); return { uid: x.uid, nm: x.nm, dept: x.dept || '', ttl: x.ttl || '', kind: x.kind, d: x.d, items, left: items.filter(i => !i.done).length }; });
 }
 /* 알림을 받을 사람: 맡은 부서의 부서장 · 파트장(3명까지), 없으면 부서원 3명까지 */
 async function hrObWho(db, depts, skip) {
   const M = new Map(depts.map(d => [d, []])); if (!depts.length) return M;
-  for (const r of (await db.prepare(`SELECT u.id, u.dept, CASE WHEN d.head=u.id THEN 0 WHEN u.ttl LIKE '%파트장%' THEN 1 ELSE 2 END AS r FROM users u JOIN depts d ON d.nm=u.dept AND d.del=0 WHERE u.dept IN (SELECT value FROM json_each(?)) AND u.del=0 AND u.bot=0 AND u.role<>'V' ORDER BY r, u.ct, u.id LIMIT 600`).bind(JSON.stringify(depts)).all()).results || []) { const L = M.get(r.dept); if (L && r.id !== skip && L.length < 3 && !(r.r === 2 && L.some(x => x.r < 2))) L.push(r); }
+  const rows = (await db.prepare(`WITH candidates AS (
+    SELECT u.id,u.dept,u.ct,CASE WHEN d.head=u.id THEN 0 WHEN u.ttl LIKE '%파트장%' THEN 1 ELSE 2 END AS r
+    FROM users u JOIN depts d ON d.nm=u.dept AND d.del=0
+    WHERE u.dept IN (SELECT value FROM json_each(?)) AND u.del=0 AND u.bot=0 AND u.role<>'V' AND u.id<>?
+  ) SELECT id,dept,r FROM (
+    SELECT *,ROW_NUMBER() OVER (PARTITION BY dept ORDER BY r,ct,id) AS rn FROM candidates
+  ) WHERE rn<=3 ORDER BY dept,rn`).bind(JSON.stringify(depts),skip || '').all()).results || [];
+  for (const r of rows) { const L = M.get(r.dept); if (L && !(r.r === 2 && L.some(x => x.r < 2))) L.push(r); }
   for (const [k, L] of M) M.set(k, L.map(x => x.id)); return M;
 }
 const hrObLn = x => { const L = x.items.filter(i => !i.done); return `${x.nm}${x.ttl ? '(' + x.ttl + ')' : ''} · ${x.dept} · ${x.kind === 'out' ? '퇴직' : '입사'} ${x.d}: ${L[0].item}${L.length > 1 ? ` 외 ${L.length - 1}건` : ''}`; };
@@ -5469,7 +5493,7 @@ const hrObLn = x => { const L = x.items.filter(i => !i.done); return `${x.nm}${x
 async function hrObNotify(R, uid) {
   try { const db = R.db, T = await hrChkTpl(db), x = (await hrObRows(R, T, await today(db), { uid }))[0]; if (!x || !x.left) return []; const by = new Map(); for (const i of x.items) if (!i.done) (by.get(i.own) || by.set(i.own, []).get(i.own)).push(i);
     const W = await hrObWho(db, [...by.keys()], uid), st = [], N = []; for (const [d, L] of by) for (const id of W.get(d)) N.push({ uid: id, k: 'hr', op: { pg: 'ob', id: uid }, ttl: `[${x.kind === 'out' ? '퇴직' : '입사'} 할 일] ${x.nm} · ${x.d}`, ln: [`${x.dept}${x.ttl ? ' · ' + x.ttl : ''}`, ...L.slice(0, 4).map(i => i.item)] });
-    if (N.length) { fanPlan(R, st, N.slice(0, 18)); st.push(bump(db)); await db.batch(st); }
+    if (N.length) { fanPlan(R, st, N); st.push(bump(db)); await db.batch(st); }
     return [...by.keys()].filter(d => !W.get(d).length);
   } catch (e) { return []; }
 }
@@ -5479,8 +5503,12 @@ async function hrObDaily(R, td) {
   const T = await hrChkTpl(db), L = (await hrObRows(R, T, td, { days: [dAdd(td, 3), td, dAdd(td, -3)] })).filter(x => x.left), by = new Map();
   for (const x of L) for (const d of new Set(x.items.filter(i => !i.done).map(i => i.own))) (by.get(d) || by.set(d, []).get(d)).push(Object.assign({}, x, { items: x.items.filter(i => i.own === d) }));
   const W = await hrObWho(db, [...by.keys()]), N = []; for (const [d, X] of by) for (const id of W.get(d)) { const Y = X.filter(x => x.uid !== id); if (Y.length) N.push({ uid: id, k: 'hr', op: { pg: 'ob', id: Y[0].uid }, ttl: `[입퇴사 할 일] ${Y.length}명 확인 필요`, ln: Y.slice(0, 4).map(hrObLn).concat(Y.length > 4 ? [`외 ${Y.length - 4}명`] : []) }); }
-  const st = [db.prepare(`INSERT INTO meta(k, v) VALUES('obday', ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v WHERE meta.v<excluded.v`).bind(td), crGuard(db, 'changes()=1')]; if (N.length) { fanPlan(R, st, N.slice(0, 18)); st.push(bump(db)); }
-  const r = await crBatch(db, st); return r.err ? 0 : N.length;
+  const st = [db.prepare(`INSERT INTO meta(k, v) VALUES('obday', ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v WHERE meta.v<excluded.v`).bind(td), crGuard(db, 'changes()=1')]; if (N.length) { fanPlan(R, st, N); st.push(bump(db)); }
+  const r = await crBatch(db, st);
+  if (!r.err) return N.length;
+  const committed = await db.prepare("SELECT v FROM meta WHERE k='obday'").first();
+  if (committed && committed.v >= td) return 0;
+  throw new Error('입퇴사 알림 저장 재시도 필요');
 }
 /* 퇴직 · 삭제된 직원의 회사 계정 연결 · 사전 배정 · 인증 대기를 지움(같은 회사 계정으로 다시 입사할 때 옛 연결에 막히지 않게). 지금 삭제 상태인 사람만 */
 const ssoGoneSt = (db, ids) => { const X = `(SELECT u.id FROM json_each(?1) j JOIN users u ON u.id=j.value WHERE u.del=1)`; return db.prepare(`DELETE FROM meta WHERE (k>='sso:a:' AND k<'sso:a;' AND substr(k, 7) IN ${X}) OR (k>='sso:l:u:' AND k<'sso:l:u;' AND substr(k, 9) IN ${X}) OR (k>='sso:l:s:' AND k<'sso:l:s;' AND json_extract(v, '$.uid') IN ${X}) OR (k>='ssox:p:' AND k<'ssox:p;' AND json_extract(v, '$.uid') IN ${X})`).bind(JSON.stringify(ids)); };

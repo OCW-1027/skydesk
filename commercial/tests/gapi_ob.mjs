@@ -84,6 +84,20 @@ let N1;
   const [d1] = await call(HR, 'POST', `hr/moves/${j.id}/del`, {}), t2 = rowOf(await tasks(IT), N1.id); ck(d1 === 200 && t2.kind === 'join', 'O18 발령을 취소하면 퇴직 할 일이 사라짐', t2);
   const n1c = allCards(), [s3, j3] = await out(HR, N1.id, ymd(10), { apv: 1 }); ck(s3 === 200 && j3.applied === -1 && allCards() === n1c && rowOf(await tasks(IT), N1.id).kind === 'join', 'O19 결재 대기 발령은 아직 알리지 않음'); await call(HR, 'POST', `hr/moves/${j3.id}/del`, {}); }
 
+// 결재 대기 기간에는 인사 카드도 같은 공개 시점을 따른다.
+{ const [,m] = await out(HR, N1.id, ymd(10), { apv: 1 });
+  const mine = (await call(N1.S, 'GET', 'hr/emp'))[1], editor = (await call(HR, 'GET', 'hr/emp?uid=' + N1.id))[1];
+  ck(m.applied === -1 && mine.moves?.every(x => x.id !== m.id) && editor.moves?.some(x => x.id === m.id), 'O37 퇴직 품의 중에는 인사 편집자만 대기 발령을 봄');
+  await call(HR, 'POST', 'hr/moves/' + m.id + '/del', {});
+}
+// 입사와 퇴직이 함께 있으면 할 일 목록과 일일 알림 모두 퇴직 우선
+{ const [,person] = await join(HR,{nm:'전환사례'}), [,m] = await out(HR, person.id, ymd(15)), n = cards(IT.id).length;
+  sq.exec("DELETE FROM meta WHERE k='obday'"); T.G.hrDay = '';
+  await call(MK, 'GET', 'sync?ev=0');
+  ck(!cards(IT.id).slice(n).some(c => c.op.id === person.id || c.ln.some(l=>l.includes('전환사례'))), 'O38 화면에서 빠진 입사 건은 다시 알리지 않음');
+  await call(HR, 'POST', 'hr/moves/' + m.id + '/del', {});
+}
+
 /* ── 5. 퇴직 반영: 회사 계정 연결 정리 · 재입사 ── */
 { const other = await mkUser('ot1', '다른 사람', 'other@corp.test', true, '영업기획팀'); await allow([other.id]); await login(B(), { sub: 'sub-other', email: 'other@corp.test' }); const l0 = cnt('sso:l:'), a0 = cnt('sso:a:');
   sq.prepare(`UPDATE hr_moves SET d=? WHERE uid=? AND kind='join'`).run(ymd(-5), N1.id); sq.prepare(`UPDATE hr_emp SET join_d=? WHERE uid=?`).run(ymd(-5), N1.id);   // 입사한 지 닷새 된 사람으로
@@ -94,6 +108,15 @@ let N1;
   const [s3, j3] = await join(HR, { nm: '신입 하나', email: 'new.one@corp.test', pre: 1, join_d: ymd(0) }), S = B(), r = await login(S, { sub: 'sub-new', email: 'new.one@corp.test' }); ck(s3 === 200 && r.loc === '/' && meta('sso:l:u:' + j3.id), 'O23 같은 회사 계정으로 재입사 → 새 계정에 바로 연결', [s3, j3, r.loc]);
   await call(MK, 'POST', `admin/users/${j3.id}/del`, {}); ck(!meta('sso:l:u:' + j3.id) && cnt('sso:l:') === l0 - 2, 'O24 관리자가 계정을 삭제해도 연결 정리');
   const live = n1(`SELECT COUNT(*) n FROM meta WHERE k >= 'sso:l:u:' AND k < 'sso:l:u;' AND substr(k, 9) IN (SELECT id FROM users WHERE del=1)`); ck(live === 0, 'O25 삭제된 직원에게 남은 연결 0', live); }
+
+// 담당 부서가 있는 자동 항목은 인사 체크리스트와 같은 기준
+{ const orig = (await call(HR, 'GET', 'hr/chktpl'))[1].tpl, cfg = structuredClone(orig), item = '경력증명서 발급';
+  cfg.own.out[item] = '총무팀'; await call(HR, 'POST', 'hr/chktpl', cfg);
+  sq.prepare("INSERT INTO cert_reqs(id,uid,kind,st) VALUES('sample-career',?,'career','ok')").run(N1.id);
+  const h = (await call(HR, 'GET', 'hr/chk?uid=' + N1.id))[1], a = rowOf(await tasks(GA), N1.id);
+  ck(h.done.out[item]?.auto === 1 && a.items.some(i=>i.item===item && i.auto && i.done), 'O39 발급 완료를 인사와 담당 부서에 같이 표시');
+  await call(HR, 'POST', 'hr/chktpl', orig);
+}
 
 { const [s, j] = await out(HR, IT2.id, ymd(20)), c0 = cards(IT2.id).length, [a] = await call(IT2, 'POST', 'hr/tasks', { uid: IT2.id, kind: 'out', item: '사내 계정 정지', on: 1 }), mine = rowOf(await tasks(IT2), IT2.id), [b] = await call(IT, 'POST', 'hr/tasks', { uid: IT2.id, kind: 'out', item: '사내 계정 정지', on: 1 });
   ck(s === 200 && a === 404 && !mine && c0 === 0 && b === 200, 'O25b 본인의 퇴직 할 일은 본인에게 보이지 않고 완료도 못 함 · 같은 부서 다른 사람은 가능', [s, a, mine, c0, b]); await call(HR, 'POST', `hr/moves/${j.id}/del`, {}); }
@@ -106,6 +129,12 @@ let N1;
   await tick(); await tick(); ck(sum(IT.id).length === a0 + 1, 'O28 같은 날 다시 동기화해도 두 번 보내지 않음');
   sq.prepare(`DELETE FROM meta WHERE k='obday'`).run(); const b0 = sum(IT.id).length; await Promise.all([1, 2, 3, 4].map(() => tick())); ck(sum(IT.id).length === b0 + 1, 'O29 여러 요청이 동시에 와도 한 번만', sum(IT.id).length - b0);
   { sq.prepare(`DELETE FROM meta WHERE k='obday'`).run(); const e0 = sum(IT.id).length, b1 = GDB.batch; GDB.batch = function (l) { GDB.batch = b1; sq.prepare(`INSERT INTO meta(k, v) VALUES('obday', ?)`).run(ymd(0)); return b1.call(GDB, l); }; await tick(); GDB.batch = b1; ck(sum(IT.id).length === e0, 'O29b 저장 직전에 다른 요청이 먼저 보냈으면 보내지 않음', sum(IT.id).length - e0); }
+  { sq.exec("DELETE FROM meta WHERE k='obday'"); const n = sum(IT.id).length;
+    FAIL=/INSERT INTO msgs/; const [status] = await tick(); FAIL=null;
+    const rolled = !n1("SELECT COUNT(*) n FROM meta WHERE k='obday'") && sum(IT.id).length === n;
+    await call(MK,'GET','sync?ev=0'); await call(MK,'GET','sync?ev=0');
+    ck(status===200 && rolled && sum(IT.id).length===n+1, 'O40 알림 저장 실패 직후 같은 프로세스의 다음 동기화에서 한 번만 복구');
+  }
   sq.prepare(`UPDATE meta SET v=? WHERE k='obday'`).run(ymd(-1)); for (const x of (await tasks(IT)).rows) for (const i of x.items) if (!i.done) await call(IT, 'POST', 'hr/tasks', { uid: x.uid, kind: x.kind, item: i.item, on: 1 }); const d0 = sum(IT.id).length; await tick(); ck(sum(IT.id).length === d0 && (await tasks(IT)).left === 0, 'O30 남은 일이 없으면 보내지 않음'); }
 
 /* ── 7. 항목 편집: 맡는 부서 · 자동 완료 ── */
@@ -116,11 +145,53 @@ let N1;
   ck(s2 === 400 && /없는 부서/.test(j2.err) && s3 === 404 && s4 === 200 && !Object.keys(j4.tpl.own.join).length && t4.rows.length === 0, 'O33 없는 부서 400 · 권한 밖 404 · 특이한 항목 이름에도 맡는 부서가 생기지 않음', [s2, s3, s4, j4.tpl]);
   await call(HR, 'POST', 'hr/chktpl', { join: g.join, out: g.out, own: g.own, auto: g.auto }); }
 
+// 19개 부서가 한 항목씩 담당
+{ const g = (await call(HR,'GET','hr/chktpl'))[1].tpl, cfg = {join:[],out:[],own:{join:{}}}, owners=[];
+  for(let i=0;i<19;i++){
+    const d='가상부서'+i, id='ob-owner'+i, item='항목'+i;
+    sq.prepare("INSERT INTO depts(nm,hq,head,del) VALUES(?,'',?,0)").run(d,id);
+    sq.prepare("INSERT INTO users(id,nm,dept,role) VALUES(?,?,?,'E')").run(id,id,d);
+    cfg.join.push(item); cfg.own.join[item]=d; owners.push(id);
+  }
+  await call(HR,'POST','hr/chktpl',cfg); const [s] = await join(HR,{nm:'배정시험'});
+  const reached = () => owners.filter(uid=>cards(uid).length).length, a = reached();
+  sq.exec("DELETE FROM meta WHERE k='obday'"); T.G.hrDay='';
+  const q=NQ; await call(MK,'GET','sync?ev=0'); const dq=NQ-q;
+  const b=owners.filter(uid=>cards(uid).some(c=>c.ttl.startsWith('[입퇴사 할 일]'))).length;
+  ck(s===200 && a===19 && b===19 && dq<=50,'O41 담당 19개 부서 모두 즉시 및 일일 알림',[a,b,dq]);
+  await call(HR,'POST','hr/chktpl',g);
+}
 /* ── 8. 받을 사람이 없는 부서 · 많은 인원 ── */
 { sq.prepare(`UPDATE users SET del=1 WHERE id=?`).run(GA.id); const [s, j] = await join(HR, { nm: '받을 사람' }); sq.prepare(`UPDATE users SET del=0 WHERE id=?`).run(GA.id); ck(s === 200 && j.noown.join() === '총무팀', 'O34 받을 사람이 없는 부서는 인사에 알려 줌', j.noown);
+  const before = (await tasks(IT)).left;
   const iu = sq.prepare(`INSERT INTO users(id, lid, nm, dept, role, del, bot, demo, ct, u, must_change) VALUES(?,?,?,'영업기획팀','E',0,0,0,1,1,1)`), im = sq.prepare(`INSERT INTO hr_moves(id, uid, d, kind, chg, note, by_uid, applied, at, t) VALUES(?,?,?,'join','{}','',?,1,1,1)`); for (let i = 0; i < 500; i++) { iu.run('mm' + i, 'mm' + i, '많은' + i); im.run('mv' + i, 'mm' + i, ymd(3), HR.id); }
   let q0 = NQ; const t = await tasks(IT), dq1 = NQ - q0; sq.prepare(`UPDATE meta SET v=? WHERE k='obday'`).run(ymd(-1)); T.G.hrDay = ''; q0 = NQ; await call(MK, 'GET', 'sync?ev=0&cv=&idle=0'); const dq2 = NQ - q0, last = cards(IT.id).at(-1);
+  ck(t.left===before+1000, 'O42 500명 × 두 항목 전체 집계',[before,t.left]);
   ck(t.rows.length === 200 && t.left >= 700 && dq1 <= 12 && dq2 <= 45 && last.ln.length === 5 && /외 \d+명/.test(last.ln[4]), 'O35 500명이 같은 날 입사해도 목록 200줄 · 카드 5줄 · D1 호출 한도 안', [t.rows.length, t.left, dq1, dq2, last]); }
 /* ── 9. 알림이 실패해도 등록은 남음 ── */
 { FAIL = /INSERT INTO msgs.*SELECT|INSERT INTO msgs/; const [s, j] = await join(HR, { nm: '알림 실패' }); FAIL = null; ck(s === 200 && j.id && sq.prepare(`SELECT 1 x FROM users WHERE id=?`).get(j.id), 'O36 알림 저장이 실패해도 입사 등록은 그대로', [s, j]); }
+// 입사 본체와 필수 감사 기록을 함께 저장
+{ const n=n1('SELECT COUNT(*) n FROM users'); FAIL=/INSERT INTO audit/;
+  const [status]=await join(HR,{nm:'감사저장시험'}); FAIL=null;
+  ck(status!==200 && n1('SELECT COUNT(*) n FROM users')===n,'O43 감사 실패 시 입사 자료도 원복');
+}
+// 다음 영업일의 발령 반영과 조직도 일괄 퇴직. 실제 계정 대신 시험용 직원 세 명만 대조한다.
+{ const a=await mkUser('ob-day','가상일일','day@corp.test',true,'인사팀'), b=await mkUser('ob-org','가상조직','org@corp.test',true,'인사팀'), c=await mkUser('ob-stay','가상재직','stay@corp.test',true,'인사팀');
+  await allow([a.id,b.id,c.id]);
+  for(const [user,name] of [[a,'day'],[b,'org'],[c,'stay']]){
+    await login(B(),{sub:'sample-'+name,email:name+'@corp.test'});
+    if(!meta('sso:l:u:'+user.id)||!sessN(user.id)) throw Error('가상 직원 초기 상태 불일치');
+  }
+  const gone = x=> !meta('sso:l:u:'+x.id) && !sessN(x.id) &&
+    !n1("SELECT COUNT(*) n FROM meta WHERE k GLOB 'sso:l:s:*' AND json_extract(v,'$.uid')=?",x.id);
+  const kept = x=> !!meta('sso:l:u:'+x.id) && sessN(x.id)>0;
+  const [s,m]=await out(HR,a.id,ymd(1));
+  sq.prepare('UPDATE hr_moves SET d=? WHERE id=?').run(ymd(0),m.id);
+  sq.exec("DELETE FROM meta WHERE k='obday'"); T.G.hrDay='';
+  const q=NQ,[sync]=await call(MK,'GET','sync?ev=0'),dq=NQ-q;
+  ck(s===200 && sync===200 && dq<=50 && gone(a) && kept(b) && kept(c),'O44 일일 반영은 해당 퇴직자만 정리');
+  const rows=sq.prepare("SELECT lid,nm,dept,hq,ttl,part,stn FROM users WHERE del=0 AND bot=0 AND id<>? AND lid IS NOT NULL AND dept<>''").all(b.id);
+  const [r]=await call(MK,'POST','admin/org',{rows,retire:1});
+  ck(r===200 && gone(b) && kept(c),'O45 조직도에서 빠진 퇴직자만 정리');
+}
 console.log(`\n== gapi_ob: ${OKN} 통과 · ${BAD.length} 실패`, BAD.length ? BAD : ''); process.exit(BAD.length ? 1 : 0);

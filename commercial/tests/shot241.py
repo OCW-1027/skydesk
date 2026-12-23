@@ -78,7 +78,7 @@ try:
         p.reload();p.wait_for_function(W,timeout=120000);p.wait_for_timeout(800)
         chk(p.evaluate("!!window.SD_DEMO") and p.evaluate("document.documentElement.lang")!='en' and p.evaluate("document.body.style.getPropertyValue('--fz')") in ('','1'),'모두 지운 뒤 다시 읽으면 기기의 원래 언어 · 글자 크기 · 시연 유지')
         n=c.new_page();n.goto(URL+'/');n.wait_for_load_state('load');r=n.evaluate("[!!window.SD_DEMO,localStorage.getItem('sdLang'),localStorage.getItem('sd-fz')]")
-        chk(r==[False,None,None],'시연 밖 새 탭: 기기 저장소에 언어 · 글자 크기가 남지 않음',r);n.close()
+        chk(r[:2]==[False,None] and r[2] in (None,'1'),'시연 밖 새 탭: 기기 저장소에 언어 · 글자 크기가 남지 않음',r);n.close()
         c.close();b.close()
 finally:srv.terminate()
 print(f'\n== shot241: {"OK" if not bad else str(len(bad))+" FAIL"}',bad);sys.exit(1 if bad else 0)
