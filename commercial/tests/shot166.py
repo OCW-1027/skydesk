@@ -137,14 +137,14 @@ async def main():
             cG=await b.new_context(viewport={'width':1440,'height':900});await cG.add_init_script(init+";try{localStorage.setItem('sdSrv','1')}catch(e){}");G=await cG.new_page();await G.route(re.compile(r'.*/api/g/.*'),lambda r:r.abort());await G.goto(URL,wait_until='domcontentloaded')
             await G.wait_for_function("!document.getElementById('login').classList.contains('lgpre')",timeout=60000);await G.evaluate("window.__old()");await G.wait_for_selector('#lgWaitGo',timeout=30000);chk(not await G.evaluate("!!document.getElementById('lg_login').offsetParent"),'오프라인: 연결하는 중(3.155.1)');await G.click('#lgWaitGo');await G.wait_for_selector('#lg_login:not([hidden])',timeout=8000);v=await vis(G);chk(v['view']=='login' and '연결하지 못했습니다' in v['msg'],'오프라인: 로그인 화면을 열면 연결 안내',v)
             v=await login(G,'SD0007','Old-local-pass-2');chk(not v['hidden'] and '연결하지 못했습니다' in v['msg'],'오프라인에서 옛 계정 로그인 안 됨',v)
-            v=await login(G,'1','1');chk(v['hidden'],'오프라인 · 문이 열려 있던 기기: 시연 계정은 들어감(이 기기 시연판)',v)
+            v=await login(G,'1','1');chk(not v['hidden'] and '연결하지 못했습니다' in v['msg'],'오프라인: 연결을 확인하기 전에는 시연 계정도 들어가지 않음(3.156.1 G36-01)',v)
             await G.evaluate("localStorage.setItem('sdDemo','0')");await G.reload(wait_until='domcontentloaded');await G.wait_for_function("!document.getElementById('login').classList.contains('lgpre')",timeout=60000)
             v=await vis(G)
             if not v['hidden']:
                 await G.wait_for_selector('#lgWaitGo',timeout=30000);await G.click('#lgWaitGo');await G.wait_for_selector('#lg_login:not([hidden])',timeout=8000)
             if v['hidden']:
                 await G.click('#meBtn');await G.click('#meOut');await G.wait_for_timeout(800)
-            v=await login(G,'1','1');chk(not v['hidden'] and '시연 계정' in v['msg'],'오프라인 · 문을 닫아 둔 기기: 연결을 끊어도 시연 계정으로 못 들어감',v)
+            v=await login(G,'1','1');chk(not v['hidden'] and ('시연 계정' in v['msg'] or '연결하지 못했습니다' in v['msg']),'오프라인 · 문을 닫아 둔 기기: 연결을 끊어도 시연 계정으로 못 들어감',v)
             # ⑪ 관리자 비밀번호 분실: 서버 복구 키로 다시 정하기
             cH,Hh=await dev();await step(Hh,'forgot','#lgForgotL',None,None,pane('forgot')+' && '+focused('lgFgId'));r=await Hh.evaluate("({l:document.getElementById('lgFgRcL').textContent,ty:document.getElementById('lgFgRc').type,p:document.getElementById('lgFgP').textContent})");chk(r['l']=='서버 복구 키' and r['ty']=='password' and 'G_RECOVERY' in r['p'],'비밀번호 다시 정하기: 서버 복구 키 칸(가림)',r)
             await Hh.fill('#lgFgId','SD0001');await Hh.fill('#lgFgRc','wrong-key-0000000000');await Hh.fill('#lgFgP1',PW_R);await Hh.fill('#lgFgP2',PW_R)

@@ -88,6 +88,18 @@ try:
         SLOW[:]=[];c,Q=ctx({'sub':'sub-hana','email':'hana@corp.test'});sso(Q);Q.wait_for_function(READY,timeout=120000)
         bad(Q,js);Q.add_init_script("window.__saw=0;new MutationObserver(()=>{const l=document.getElementById('login'),f=document.getElementById('lg_login');if(l&&f&&!l.hidden&&!f.hidden)window.__saw=1;}).observe(document,{subtree:true,attributes:true,childList:true})")
         Q.reload(wait_until='domcontentloaded');Q.wait_for_function(READY,timeout=60000);chk(Q.evaluate("window.__g.GS.me.lid")=='h1' and not Q.evaluate('window.__saw'),'G1 살아 있는 로그인은 로그인 화면 없이 들어감 — '+nm,Q.evaluate('window.__ask'));c.close()
+    # cfg가 먼저 도착한 뒤 me를 기다리면서 폼을 열고 입력한 경우
+    SLOW[:]=[];c,Q=ctx({'sub':'sub-hana','email':'hana@corp.test'});sso(Q);Q.wait_for_function(READY,timeout=60000)
+    Q.add_init_script('''(()=>{const f=window.fetch;window.fetch=(u,o)=>String(u).endsWith('/api/g/me')?
+      new Promise(r=>{window.resumeMe=()=>r(f(u,o))}):f(u,o)})()''')
+    Q.reload(wait_until='domcontentloaded');openf(Q);Q.fill('#lgId','tester')
+    Q.evaluate('window.resumeMe()');Q.wait_for_function('window.__g.GS.boot && !window.__gApiN',timeout=10000)
+    Q.wait_for_function("!document.querySelector('#lg_login .lgmsg').textContent",timeout=5000)
+    chk(not view(Q)['hidden'] and not Q.evaluate('!!window.__g.GS.on') and Q.input_value('#lgId')=='tester','G5 me 대기 중 직접 입력한 폼 유지');c.close()
+    # 성공 헤더 뒤에 본문 수신이 중단되면 각각 한 번 더 확인
+    c,Q=ctx();bad(Q,"{cfg:[200],me:[200]}");Q.reload(wait_until='domcontentloaded')
+    Q.wait_for_selector('#lg_login:not([hidden])',timeout=8000)
+    chk(Q.evaluate("window.__ask.map(x=>x[0]).join(',')")== 'cfg,cfg,me,me' and view(Q)['view']=='login','G6 불완전한 성공 응답 재시도');c.close()
     # 4-3. 로그인이 없으면(401) 바로 로그인 화면, 창을 다시 보면 바로 다시 물음
     c,Q=ctx();bad(Q,"{}");Q.reload(wait_until='domcontentloaded');Q.wait_for_selector('#lg_login:not([hidden])',timeout=8000);chk(Q.evaluate("window.__ask.filter(x=>x[0]==='me').length")==1,'G2 401이면 한 번만 묻고 로그인 화면');c.close()
     c,Q=ctx();bad(Q,"{cfg:[-1,-1,-1,-1,-1]}");Q.reload(wait_until='domcontentloaded');Q.wait_for_function("window.__ask.length>=5",timeout=30000);Q.wait_for_timeout(200);t0=time.time();Q.evaluate("window.dispatchEvent(new Event('online'))");Q.wait_for_selector('#lg_login:not([hidden])',timeout=8000);chk(time.time()-t0<3,'G3 인터넷이 돌아오면 바로 다시 물음',time.time()-t0);c.close()

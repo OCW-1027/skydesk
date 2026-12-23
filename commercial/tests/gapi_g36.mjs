@@ -34,6 +34,18 @@ ck(ver() === '36' && n(TB) === 3, '새 DB → 판 36 · 표 3');
 { sq.exec(`DROP TABLE msg_q; DROP TABLE u_photo; DROP TABLE ch_ic; UPDATE meta SET v='35' WHERE k='ver'`); T.G.ok = 0; T.G.wait = 0; let c = 0; const op = GDB.prepare; GDB.prepare = s => { c++; return op(s); }; await call(MK, 'GET', 'cfg'); GDB.prepare = op; ck(ver() === '36' && n(TB) === 3 && c <= 50, `판 35 → 36 이전(문장 ${c}개)`, ver()); }
 { sq.exec(`DROP TABLE msg_q; UPDATE meta SET v='35' WHERE k='ver'`); T.G.ok = 0; T.G.wait = 0; const ob = GDB.batch; GDB.batch = l => l.some(s => /msg_q/.test(s.sql)) ? Promise.reject(new Error('injected')) : ob(l); await call(MK, 'GET', 'cfg'); GDB.batch = ob; ck(ver() === '35', '만들기 실패 → 판 35에 머묾'); T.G.ok = 0; T.G.wait = 0; await call(MK, 'GET', 'cfg'); ck(ver() === '36' && n(TB) === 3, '다시 시도 → 판 36'); }
 { sq.exec(`DROP TABLE ch_ic; CREATE TABLE ch_ic(ch TEXT, zz TEXT); INSERT INTO ch_ic VALUES('x','y'); UPDATE meta SET v='35' WHERE k='ver'`); T.G.ok = 0; T.G.wait = 0; await call(MK, 'GET', 'cfg'); ck(ver() === '35' && n(`SELECT COUNT(*) n FROM ch_ic`) === 1, '정의가 다른 표 → 지우지 않고 판 35에 머묾'); sq.exec(`DROP TABLE ch_ic`); T.G.ok = 0; T.G.wait = 0; await call(MK, 'GET', 'cfg'); ck(ver() === '36', '정리 뒤 판 36'); }
+// 판 35 → 36 기록 실패. 대기 중에는 완료로 알리지 않고 1분 뒤 원래 자료로 재개한다.
+{
+  sq.exec("UPDATE meta SET v='35' WHERE k='ver'");
+  T.G.ok=0; T.G.wait=0;
+  HOOK={re:/INSERT INTO meta.*'ver'/,fn:async()=>{throw Error('test only')}};
+  const fail=await call(A,'GET','cfg'), wait=await call(A,'GET','sync?ev=0');
+  ck(ver()==='35'&&fail[0]===200&&fail[1].ver===35&&wait[0]===503, '미완료 판 명시 · 동기화 유예');
+  SKEW+=59000;
+  ck((await call(A,'GET','cfg'))[1].ver===35&&ver()==='35','59초에는 대기');
+  SKEW+=2000;
+  ck((await call(A,'GET','cfg'))[1].ver===36&&ver()==='36'&&n(TB)===3,'61초에는 자동 재시도');
+}
 /* 2. 인용 */
 const sync = async U => (await call(U, 'GET', 'sync?ev=0&cv='))[1], say = async (U, ch, x, o) => call(U, 'POST', 'msgs', Object.assign({ ch, x }, o || {}));
 const cid = (await call(A, 'POST', 'chans', { nm: '노선 협의', kind: 'priv', mem: [B.id] }))[1].id, dm = (await call(A, 'POST', 'dm', { uids: [B.id] }))[1].id, dm2 = (await call(A, 'POST', 'dm', { uids: [V.id] }))[1].id;
@@ -67,12 +79,29 @@ for (const e of ['🗾', '✈️', '🇯🇵', '🧑‍✈️', '👩🏻‍💻
 for (const e of ['a', '1', '#', '<b>', '✈️a', '\u200d', '\u{1f3fb}\u200d'.replace(/./, ''), '✈️'.repeat(20), 'c:e000000000000000000', ' ']) { const z = await ic(A, cid, e); ck(z[0] === 400 || !e.trim(), '이모지 아님 거절 ' + JSON.stringify(e).slice(0, 20), z); }
 ck((await ic(V, cid, '🎉'))[0] === 404 && (await ic(A, dm, '🎉'))[0] === 400 && (await ic(A, 'all', '🎉'))[0] === 403 && (await ic(MK, 'all', '📣'))[0] === 200 && (await ic(MK, 'a:' + MK.id, '🎉'))[0] === 400, '권한: 비공개 밖 404 · DM 400 · 공통 채널은 관리자만 · 결재 알림 400');
 { const e = (await call(A, 'POST', 'emoji', { nm: '정시출발', img: PNG }))[1].id; ck((await ic(A, cid, 'c:' + e))[0] === 200, '회사 이모지를 채널 이모지로'); ck((await ic(A, cid, ''))[0] === 200 && (await sync(A)).chans.find(c => c.id === cid).ic === '', '지우면 기본으로'); }
+ck((await ic(A, cid, '✈️🎉'))[0] === 400, '채널 그림 두 개는 거절');
+ck((await call(A, 'POST', 'msgs/' + m2.id + '/react', { k: '👍👍' }))[0] === 400, '반응 두 개는 거절');
 /* 5. 내 목록 설정 */
 r = await call(A, 'POST', 'gui', { v: { fav: [cid, cid, 'all', 5, '', 'x'.repeat(200)], col: 3, sort: 'nm', nw: 0, evil: 'x'.repeat(9000) } }); ck(JSON.stringify(r[1].v) === JSON.stringify({ fav: [cid, 'all'], col: 3, sort: 'nm', nw: 0 }) && JSON.stringify((await sync(A)).gui) === JSON.stringify(r[1].v) && !(await sync(B)).gui, '목록 설정: 정해진 항목만 · 나만', r);
 ck((await call(A, 'POST', 'gui', { v: [] }))[0] === 400 && (await call(A, 'POST', 'gui', {}))[0] === 400, '이상한 설정 거절');
 /* 6. 마지막 글 */
 { await say(B, cid, '마지막 글입니다'); const c = (await sync(A)).chans.find(x => x.id === cid); ck(c.lm.x === '마지막 글입니다' && c.lm.by === B.id && c.lt > 0, '채널 마지막 글 한 줄', c); const v = (await sync(V)).chans; ck(!v.some(x => x.id === cid) && !JSON.stringify(v).includes('마지막 글입니다'), '비공개 채널의 마지막 글은 멤버에게만'); }
 { const a0 = (await sync(A)).chans.find(x => x.id === cid).mn; await say(B, cid, '@직원 가 확인 부탁드립니다', { ment: [A.id] }); await say(B, cid, '@채널 모두 봐 주세요'); const a1 = (await sync(A)).chans.find(x => x.id === cid).mn, b1 = (await sync(B)).chans.find(x => x.id === cid).mn; await call(A, 'POST', 'chans/' + cid + '/read', { t: Date.now() + 5 }); ck(a1 === a0 + 2 && b1 === 0 && (await sync(A)).chans.find(x => x.id === cid).mn === 0, '안 읽은 멘션 수: 나 · @채널, 내가 쓴 것은 빼고, 읽으면 0', [a0, a1, b1]); }
+// 전체 조회와 같은 커서로 실제 증분 경로도 확인한다.
+{
+  const step=async s=>(await call(A,'GET','sync?ev='+s.ev+'&cv='+encodeURIComponent(s.cv)))[1];
+  const item=s=>(s.chans||s.changes||[]).find(c=>c.id===cid);
+  const start=await sync(A);
+  SKEW+=30;
+  const msg=(await say(B,cid,'@직원 가 이번 일정',{ment:[A.id]}))[1].msg;
+  const next=await step(start), c=item(next);
+  ck(c?.mn===1&&c?.lm?.x===msg.x,'증분 조회에 멘션 수와 마지막 글');
+  await call(B,'DELETE','msgs/'+msg.id);
+  const after=await step(next), d=item(after);
+  ck(d?.mn===0&&d?.lm?.x===item(start).lm?.x,'삭제 후 멘션과 이전 마지막 글 복원');
+  const outside=await sync(V);
+  ck(!outside.chans.some(x=>x.id===dm||x.id===cid),'비참여자 목록에 DM · 비공개 채널 없음');
+}
 /* 7. 내보내기 · 삭제 */
 for (const t of ['u_photo', 'msg_q']) ck((await call(MK, 'GET', 'admin/export?t=' + t))[0] === 400, '회사 내보내기 제외 ' + t);
 { const has = n(`SELECT COUNT(*) n FROM u_photo WHERE uid=?`, B.id); const z = await call(MK, 'DELETE', 'admin/users/' + B.id); const z2 = z[0] === 200 ? z : await call(MK, 'POST', 'admin/users/' + B.id + '/del'); ck(has === 1 && n(`SELECT COUNT(*) n FROM users WHERE id=? AND del=1`, B.id) === 1 && n(`SELECT COUNT(*) n FROM u_photo WHERE uid=?`, B.id) === 0, '계정 삭제 때 사진도 삭제', [has, z, z2]); }

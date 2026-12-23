@@ -8,6 +8,8 @@ async function gApi0(m,p,body){const o={method:m,credentials:'same-origin',heade
   if(m!=='GET'){o.headers['X-G']='1';if(m!=='DELETE'){o.headers['Content-Type']='application/json';o.body=JSON.stringify(body||{});}}
   let r;try{r=await fetch('/api/g/'+p,o);}catch(e){return {ok:false,err:'서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.',net:1};}
   let j={};try{j=await r.json();}catch(e){}
+  // 헤더 뒤에 전송이 중단된 성공 응답도 아직 확인하지 못한 상태다.
+  if(m==='GET'&&r.ok&&((p==='cfg'&&typeof j?.on!=='boolean')||(p==='me'&&!j?.me?.id)))return {ok:false,net:1,status:r.status};
   if(r.status===401&&!/^(login|setup|pw)$/.test(p)&&GS.on)gLost('로그인이 끝났습니다. 다시 로그인해 주세요.');
   if(j.ok&&m==='POST'&&(j.botDue||p==='apv/auto'&&j.more))gBotLater();
   return Object.assign({status:r.status},j,{ok:r.ok&&j.ok!==false});}
@@ -66,16 +68,22 @@ async function gSync(){if(!GS.on||GS.busy)return;GS.busy=1;let ch=false;
     if(r.on){const k=JSON.stringify(r.on);if(k!==GS.presK){GS.pres=r.on;GS.presK=k;ch=true;}}
     if(r.chans){GS.me=r.me;try{lgSrvSync(r.me);}catch(e){}{const ad=!!(r.me&&(r.me.role==='A'||r.me.mk));if(ad!==!!window.__gadm){window.__gadm=ad;try{navSync();}catch(e){}}if(typeof hxPing==='function')hxPing();if(typeof gwFcfg==='function')gwFcfg().catch(()=>{});if(!GS.aclT||Date.now()-GS.aclT>120e3){GS.aclT=Date.now();gApi('GET','acl/me').then(x=>{const L=s=>x.ok&&x.acl&&x.acl[s]?x.acl[s].lvl:0,k=[L('hr'),L('pay'),L('att'),L('crew'),L('mkt'),x.job||'',x.fm?1:0,((x.acl||{}).att||{}).scope||'',JSON.stringify(x.mods||null)].join();if(k!==window.__aclK){window.__aclK=k;window.__mods=Array.isArray(x.mods)?x.mods:null;window.__gfm=!!x.fm;window.__hrLv=L('hr');window.__mktLv=L('mkt');window.__payLv=L('pay');window.__attLv=L('att');window.__attSc=((x.acl||{}).att||{}).scope||'';window.__crewLv=L('crew');window.__job=x.job||'';try{navSync();}catch(e){}}});}}GS.users=r.users||[];GS.chans=r.chans;if(!GS.guiT||Date.now()-GS.guiT>4000)GS.gui=r.gui||null;GS.depts=r.depts||[];GS.links=r.links||'';if(r.emv!==GS.emv){GS.emv=r.emv;gApi('GET','emoji').then(e=>{if(e.ok){GS.emoji=e.emoji||[];if(!$('pgMsg').hidden)msgRender();}});}GS.un={};r.chans.forEach(c=>GS.un[c.id]=c.un||0);GS.demo=r.demo;GS.apv=r.apv||{todo:0};GS.cv=r.cv;ch=true;if(MSG.view==='apv')apvLoad();   /* 3차: 결재가 바뀌면 서버가 cv를 올림 → 결재함 목록도 다시 */
       for(const id in GS.msgs){const p=GS.msgs[id],u=GS.users.find(x=>x.id===p.by);if(u)p.nm=u.nm;}}
+    // 증분 응답은 바뀐 채널의 집계만 교체한다. 메시지 개수로 중복 가산하지 않는다.
+    if(r.changes){
+      const updates=new Map(r.changes.map(x=>[x.id,x]));
+      for(const c of GS.chans){const x=updates.get(c.id);if(!x||!c.in)continue;
+        Object.assign(c,x);GS.un[c.id]=gIsOpen(c.id)?0:c.un;ch=true;}
+    }
     const first=!GS.ev;
     for(const m of r.msgs||[]){const old=GS.msgs[m.id];GS.msgs[m.id]=gMap(m);ch=true;
-      if(!old&&!first&&GS.me&&m.uid!==GS.me.id&&!m.del){if(!r.chans&&!m.p&&!gIsOpen(m.ch))GS.un[m.ch]=(GS.un[m.ch]||0)+1;/* S36-04: 같은 응답에 채널별 안 읽음 집계가 있으면 그 값만 */if(!gIsOpen(m.ch))gNotify(m);}}
+      if(!old&&!first&&GS.me&&m.uid!==GS.me.id&&!m.del){if(!r.chans&&!r.changes&&!m.p&&!gIsOpen(m.ch))GS.un[m.ch]=(GS.un[m.ch]||0)+1;/* S36-04: 같은 응답에 채널별 안 읽음 집계가 있으면 그 값만 */if(!gIsOpen(m.ch))gNotify(m);}}
     GS.ev=r.ev||GS.ev;if(r.more)setTimeout(gSync,50);}
   finally{GS.busy=0;}
   if(ch){if(!$('pgMsg').hidden)msgRender();msgBadge();}}
 function gLoop(){clearTimeout(GS.tm);if(!GS.on)return;const vis=document.visibilityState==='visible',idle=Date.now()-GS.act>120e3,ms=!vis?60e3:idle?30e3:!$('pgMsg').hidden?3e3:10e3;GS.tm=setTimeout(async()=>{try{await gSync();}catch(e){}gLoop();},ms);}
 async function gHist(cid){if(GS.loaded[cid])return;GS.loaded[cid]=1;const r=await gApi('GET','chans/'+gE(cid)+'/msgs');if(!r.ok){GS.loaded[cid]=0;return;}
   (r.msgs||[]).forEach(m=>{GS.msgs[m.id]=gMap(m);});GS.loaded[cid]=2;if(!$('pgMsg').hidden)msgRender();}
-function gRead(cid){const L=gPosts(cid),t=L.length?L[L.length-1].t:0;GS.un[cid]=0;if(t&&t>(GS.rd[cid]||0)){GS.rd[cid]=t;gApi('POST','chans/'+gE(cid)+'/read',{t});}msgBadge();}
+function gRead(cid){const L=gPosts(cid),t=L.length?L[L.length-1].t:0;GS.un[cid]=0;const c=GS.chans.find(x=>x.id===cid);if(c)c.mn=c.un=0;if(t&&t>(GS.rd[cid]||0)){GS.rd[cid]=t;gApi('POST','chans/'+gE(cid)+'/read',{t});}msgBadge();}
 /* ── 자료를 업무 연락 화면 형식으로 ── */
 function gPeople(){const H={};GS.depts.forEach(d=>{if(d.head)H[d.head]=d.nm;});return GS.users.map(u=>({id:u.id,nm:u.nm,dept:u.dept||'미지정',hq:u.hq||'',part:u.part||'',stn:u.stn||'',ttl:u.ttl||'',bot:u.bot,role:u.role,email:u.email||'',tel:u.tel||'',mob:u.mob||'',inv:u.inv,head:H[u.id]===u.dept,lid:u.lid||''}));}
 function gMe(){const P=gPeople();return P.find(p=>p.id===(GS.me&&GS.me.id))||{id:GS.me?GS.me.id:'',nm:GS.me?GS.me.nm:'',dept:'',stn:'',ttl:''};}

@@ -284,7 +284,7 @@ async function schema(db) {
   let cv = +v.v;
   if (cv === VER33) { if (!(await bc34(db))) { G.wait = Date.now() + 60e3; return; } cv = VER34; }   // 판 34: bc_* 표 · 색인을 만들고 구조를 확인한 뒤에만 판 기록
   if (cv === VER34) { if (!(await hr35(db))) { G.wait = Date.now() + 60e3; return; } cv = VER35; }   // 판 35(3.131.0): 목표(OKR) · 1:1 면담 표
-  if (cv === VER35) { if (!(await gx36(db))) { G.wait = Date.now() + 60e3; return; } cv = VER; }   // 판 36(3.156.0): 인용 답글 · 프로필 사진 · 채널 이모지 표
+  if (cv === VER35) { if (!(await gx36(db))) { G.wait36 = 1; G.wait = Date.now() + 60e3; return; } cv = VER; }   // 판 36(3.156.0): 인용 답글 · 프로필 사진 · 채널 이모지 표
   G.ok = 1;
 }
 /* 판 34(3.127.0) — 바차트 · 영업 자료 서버 저장(A6) 표. 설계서 v0.6 4-2절. 1단계는 표만 만들고 기능은 꺼짐(bc_meta 'on' 없음 → /api/g/bc 404).
@@ -741,6 +741,11 @@ async function handle(req, env, ctx) {
   await schema(db);
   if (path[0] === 'px' && path.length === 1) return mkPx(req, db);   // 3.97.0 방문 집계(다른 사이트에서 오는 수집 — 로그인 · 위조 방지 머리글 없이, 합계만)
   if (!G.ok && path[0] === 'bc') return NF();
+  // 판 36 생성·검증·기록 실패 시 완료로 알리거나 미완성 표를 조회하지 않는다.
+  if (!G.ok && G.wait36 && (['sync','saved','mentions','chans','msgs','photo'].includes(path[0]) ||
+      (path[0]==='me' && path[1]==='photo') ||
+      (path[0]==='admin' && ['users','org','seed','unseed'].includes(path[1]) && m!=='GET')))
+    return E('메신저 자료 준비 중입니다.', 503);
   const R = { req, env, ctx, db, url, path, m, ip: '', ua: str(req.headers.get('User-Agent') || '', 160) };
   const salt = await db.prepare(`SELECT v FROM meta WHERE k='ipsalt'`).first();
   R.ip = await sha((salt ? salt.v : '') + (req.headers.get('CF-Connecting-IP') || req.headers.get('X-Forwarded-For') || ''));
@@ -756,7 +761,7 @@ async function handle(req, env, ctx) {
     if (!R.body || typeof R.body !== 'object' || Array.isArray(R.body)) R.body = {};
   }
   const p0 = path[0] || '';
-  if (p0 === 'cfg' && m === 'GET') { const c = await db.prepare(`SELECT COUNT(*) AS n FROM users WHERE bot=0 AND del=0`).first(); const dd = await db.prepare(`SELECT v FROM settings WHERE k='demo_door'`).first(); const sn = await sysNtc(db); return J(Object.assign({ ok: true, on: true, setup: !(c && c.n), ver: VER, rec: recKey(env) ? 1 : 0, push: pushKey(env) ? 1 : 0, demo: dd && dd.v === '0' ? 0 : 1, sso: ssoCfg(env) ? 1 : 0, ssoOnly: 0 }, sn ? { ntc: sn } : {})); }   // 3.90.1 E8-⑤ 계획 정지 · 장애 공지(로그인 전에도 보임)   /* 판 25: demo = 이 기기 시연 계정(메이커)으로 들어가기를 허용하는지(관리자가 끌 수 있음) */
+  if (p0 === 'cfg' && m === 'GET') { const c = await db.prepare(`SELECT COUNT(*) AS n FROM users WHERE bot=0 AND del=0`).first(); const dd = await db.prepare(`SELECT v FROM settings WHERE k='demo_door'`).first(); const sn = await sysNtc(db); return J(Object.assign({ ok: true, on: true, setup: !(c && c.n), ver: !G.ok && G.wait36 ? VER35 : VER, rec: recKey(env) ? 1 : 0, push: pushKey(env) ? 1 : 0, demo: dd && dd.v === '0' ? 0 : 1, sso: ssoCfg(env) ? 1 : 0, ssoOnly: 0 }, sn ? { ntc: sn } : {})); }   // 3.90.1 E8-⑤ 계획 정지 · 장애 공지(로그인 전에도 보임)   /* 판 25: demo = 이 기기 시연 계정(메이커)으로 들어가기를 허용하는지(관리자가 끌 수 있음) */
   if (p0 === 'setup' && m === 'POST') return setup(R);
   if (p0 === 'login' && m === 'POST') return login(R);
   if (p0 === 'recover' && m === 'POST') return recover(R);
@@ -2005,7 +2010,12 @@ async function sync(R) {
   const cvr = await R.db.prepare(`SELECT v, EXISTS(SELECT 1 FROM meta WHERE k GLOB 'botact:*' AND CAST(v AS INTEGER)<=?) botDue, EXISTS(SELECT 1 FROM meta WHERE k GLOB 'fan:*' AND json_extract(v,'$[3]')<=?) fan FROM meta WHERE k='cv'`).bind(now(),now()).first(); out.cv = cvr ? cvr.v : '';
   if(cvr?.botDue)out.botDue=1;
   if (cvr && cvr.fan && pushKey(R.env)) out.fan = 1;
-  if (cv !== out.cv) Object.assign(out, await chanList(R));
+  if (cv !== out.cv || (!ev && out.ev)) Object.assign(out, await chanList(R));
+  else if (out.msgs.length) {
+    const ids = [...new Set(out.msgs.map(x => x.ch))];
+    const {UN, MN, LT, LM} = await channelCounts(R, ids);
+    out.changes = ids.map(id => ({id, un:UN[id] || 0, mn:MN[id] || 0, lt:LT[id] || 0, lm:LM[id] || null}));
+  }
   return J(out);
 }
 /* 3.42: 접속 표시 — 최근 5분 안에 확인한 사람(1 = 접속 중, 2 = 자리 비움: 10분 넘게 움직임 없음 · 창을 내려 둠). 시연용 가상 직원은 정해진 모양 */
@@ -2016,6 +2026,19 @@ async function presence(R, t) {
   for (const x of rs) { if (x.bot) { const n = [...x.id].reduce((a, c) => a + c.charCodeAt(0), 0) % 5; if (n) o[x.id] = n === 1 ? 2 : 1; } else o[x.id] = x.idle ? 2 : 1; }
   return o;
 }
+async function channelCounts(R, ids) {
+  const db=R.db, u=R.me;
+  const W = myChWhere(u, 'm');
+  if(ids){
+    W.sql+=' AND m.ch IN (SELECT value FROM json_each(?))';
+    W.args=W.args.concat(JSON.stringify(ids));
+  }
+  const MG = [u.id].concat(u.hq ? ['h:' + u.hq] : [], u.dept ? ['d:' + u.dept] : [], u.part ? [partKey(u.dept, u.part)] : [], ['*']);   /* 판 36: 안 읽은 글 가운데 나(내 조직 · 채널 전원)를 부른 글 수 — 같은 조회에서 함께 셈 */
+  const un = (await db.prepare(`SELECT m.ch, COUNT(*) AS n, SUM(CASE WHEN ${MG.map(() => `instr(',' || COALESCE(m.ment, '') || ',', ?) > 0`).join(' OR ')} THEN 1 ELSE 0 END) AS mn FROM msgs m LEFT JOIN ch_mem cm ON cm.ch=m.ch AND cm.uid=? WHERE m.del=0 AND m.parent IS NULL AND m.uid<>? AND m.t > COALESCE(cm.last_read, ?) AND ${W.sql} GROUP BY m.ch`).bind(...MG.map(x => ',' + x + ','), u.id, u.id, u.ct || 0, ...W.args).all()).results || [];
+  const last = (await db.prepare(`SELECT m.ch, MAX(m.t) AS t, m.uid, substr(m.body, 1, 90) AS x FROM msgs m WHERE m.del=0 AND ${W.sql} GROUP BY m.ch`).bind(...W.args).all()).results || [];
+  const UN = {}, LT = {}, LM = {}; const MN = {}; un.forEach(x => { UN[x.ch] = x.n; if (x.mn) MN[x.ch] = x.mn; }); last.forEach(x => { LT[x.ch] = x.t; LM[x.ch] = { by: x.uid, x: x.x || '' }; });   /* 판 36: 마지막 글 한 줄(묶음의 MAX(t) 줄 값) */
+  return {UN, MN, LT, LM};
+}
 async function chanList(R) {
   const u = R.me, db = R.db, f = fixedOf(u);
   const users = ((await ssoPeople(R, 'w.*', 'w.del=0 AND w.demo<>2 ORDER BY w.dept, w.nm').all()).results || []).map(x => { const o = pub(x); if (u.role === 'A') { o.lid = x.lid; if (x.mk) o.mk = 1; o.must_change = x.must_change ? 1 : 0; } return o; });
@@ -2024,11 +2047,7 @@ async function chanList(R) {
   const cs = (await db.prepare(`SELECT c.id, c.nm, c.kind, c.topic, c.by_uid, c.demo, cm.mem, cm.last_read FROM channels c LEFT JOIN ch_mem cm ON cm.ch=c.id AND cm.uid=? WHERE c.del=0 AND (cm.mem=1 OR c.kind='pub')`).bind(u.id).all()).results || [];
   const mem = (await db.prepare(`SELECT x.ch, x.uid FROM ch_mem x JOIN channels c ON c.id=x.ch LEFT JOIN ch_mem me ON me.ch=c.id AND me.uid=? WHERE x.mem=1 AND c.del=0 AND (me.mem=1 OR c.kind='pub')`).bind(u.id).all()).results || [];
   const M = {}; mem.forEach(x => (M[x.ch] || (M[x.ch] = [])).push(x.uid));
-  const W = myChWhere(u, 'm');
-  const MG = [u.id].concat(u.hq ? ['h:' + u.hq] : [], u.dept ? ['d:' + u.dept] : [], u.part ? [partKey(u.dept, u.part)] : [], ['*']);   /* 판 36: 안 읽은 글 가운데 나(내 조직 · 채널 전원)를 부른 글 수 — 같은 조회에서 함께 셈 */
-  const un = (await db.prepare(`SELECT m.ch, COUNT(*) AS n, SUM(CASE WHEN ${MG.map(() => `instr(',' || COALESCE(m.ment, '') || ',', ?) > 0`).join(' OR ')} THEN 1 ELSE 0 END) AS mn FROM msgs m LEFT JOIN ch_mem cm ON cm.ch=m.ch AND cm.uid=? WHERE m.del=0 AND m.parent IS NULL AND m.uid<>? AND m.t > COALESCE(cm.last_read, ?) AND ${W.sql} GROUP BY m.ch`).bind(...MG.map(x => ',' + x + ','), u.id, u.id, u.ct || 0, ...W.args).all()).results || [];
-  const last = (await db.prepare(`SELECT m.ch, MAX(m.t) AS t, m.uid, substr(m.body, 1, 90) AS x FROM msgs m WHERE m.del=0 AND ${W.sql} GROUP BY m.ch`).bind(...W.args).all()).results || [];
-  const UN = {}, LT = {}, LM = {}; const MN = {}; un.forEach(x => { UN[x.ch] = x.n; if (x.mn) MN[x.ch] = x.mn; }); last.forEach(x => { LT[x.ch] = x.t; LM[x.ch] = { by: x.uid, x: x.x || '' }; });   /* 판 36: 마지막 글 한 줄(묶음의 MAX(t) 줄 값) */
+  const {UN, MN, LT, LM} = await channelCounts(R);
   /* 채널 이모지 · 사진 판 · 내 목록 설정 · 허용 주소 · 회사 이모지 판 · 시연 여부 — 요청당 DB 호출을 늘리지 않게 한 번에 읽음 */
   const IC = {}, PV = {}, X1 = {}; ((await db.prepare(`SELECT 'i' AS k, ch AS a, ic AS b FROM ch_ic UNION ALL SELECT 'p', uid, CAST(t AS TEXT) FROM u_photo UNION ALL SELECT 's', k, v FROM settings WHERE k IN (?, 'links') UNION ALL SELECT 'e', CAST(COUNT(*) AS TEXT), CAST(COALESCE(MAX(t), 0) AS TEXT) FROM emoji UNION ALL SELECT 'd', '', CAST(COUNT(*) AS TEXT) FROM users WHERE demo=1 AND del=0`).bind('gui:' + u.id).all()).results || []).forEach(x => { if (x.k === 'i') IC[x.a] = x.b; else if (x.k === 'p') PV[x.a] = +x.b; else if (x.k === 's') X1[x.a] = x.b; else if (x.k === 'e') X1.emv = x.a + ':' + x.b; else X1.demo = +x.b; });
   const gui = jp(X1['gui:' + u.id], null);
@@ -2938,7 +2957,7 @@ async function photoGet(R, uid) {
   const b = atob(r.b64), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i);
   return new Response(a, { headers: { 'Content-Type': r.mime, 'Cache-Control': 'private, max-age=604800', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; sandbox", 'Cross-Origin-Resource-Policy': 'same-origin' } });
 }
-const EMO_RE = /^(?=.*[\p{Extended_Pictographic}\p{Regional_Indicator}])[\p{Extended_Pictographic}\p{Regional_Indicator}\u200d\ufe0f\u{1f3fb}-\u{1f3ff}\u{e0020}-\u{e007f}]{1,14}$/u;
+const EMO_RE = /^(?=.{1,14}$)(?:\p{Regional_Indicator}{2}|\u{1f3f4}[\u{e0020}-\u{e007e}]+\u{e007f}|\p{Extended_Pictographic}\ufe0f?\p{Emoji_Modifier}?(?:\u200d\p{Extended_Pictographic}\ufe0f?\p{Emoji_Modifier}?)*)$/u;
 async function chIcon(R, ch) {
   const ci = await chInfo(R, ch), ic = str(R.body.ic, 40); if (!ci.read) return NF();
   if (ci.kind === 'dm' || ci.kind === 'apv') return E('이 채널에서는 할 수 없습니다.');
