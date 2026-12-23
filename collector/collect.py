@@ -255,6 +255,23 @@ def save_wx(now):
         if f.endswith('.json') and f[:10] < cut: os.remove(f'out/wx/h/{f}')
     log.append(f'기상 METAR {len(met)}곳 · TAF {len(taf)}곳')
 
+# ── 한국 공항경보: wx/warn.json {at, src, L:[{ic, ty, tm, a, b, tx}]} — 기상청 항공기상전문 조회서비스(2026-12-24 활용신청 승인, 하루 10,000회). SkyDesk Ground의 공항 기상이 읽음
+#    시각(tm 발표 · a 발효 시작 · b 발효 끝)은 세계시 yyyyMMddHHmm. 받지 못하면 앞 파일을 그대로 둠(at이 바뀌지 않아 화면이 3시간 뒤 스스로 버림)
+def save_warn():
+    o = json.loads(get('/1360000/AmmService/getWarning?pageNo=1&numOfRows=100&dataType=JSON'))
+    r = o.get('response') or {}; h = r.get('header') or {}; c = str(h.get('resultCode', ''))
+    if c not in ('00', '0000', '03'): raise RuntimeError(f"결과 코드 {c} {h.get('resultMsg')}")   # 03 = 발효 중인 경보 없음
+    it = (((r.get('body') or {}).get('items') or {}) or {}); it = it.get('item') if isinstance(it, dict) else it
+    it = [it] if isinstance(it, dict) else (it or []); L = []
+    for x in it if c != '03' else []:
+        g = lambda k: str(x.get(k) or '').strip()
+        if not g('icaoCode'): continue
+        e = {'ic': g('icaoCode'), 'ty': g('wrngType'), 'tm': g('tm'), 'a': g('validTm1'), 'b': g('validTm2'), 'tx': ' '.join(g('wrngMsg').split())[:400]}
+        if e not in L: L.append(e)
+    os.makedirs('out/wx', exist_ok=True)
+    json.dump({'at': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'src': '기상청 항공기상전문 조회서비스(공공데이터포털)', 'L': L}, open('out/wx/warn.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    log.append(f'한국 공항경보 {len(L)}건')
+
 # ── 수요 지표: dem/jnto.json(JNTO 방일 외래객 국적별 · 월별) · dem/fx.json(원/엔 · 엔/달러 월평균) — 하루 한 번 ──
 def dem_due(fn, hours):   # 파일 안의 at(받은 시각, 초)로 판단(이어받기 복사로 파일 시각이 바뀌므로)
     try: return (time.time() - float(json.load(open(fn, encoding='utf-8')).get('at', 0))) > hours * 3600
@@ -349,6 +366,8 @@ def main():
     except Exception as e: log.append(f'실측 공급 요약 오류 - {e}')
     try: save_wx(now)
     except Exception as e: log.append(f'기상 오류 - {e}')
+    try: save_warn()
+    except Exception as e: log.append(f'공항경보 오류 - {e}')
     try: save_dem(now)
     except Exception as e: log.append(f'수요 지표 오류 - {e}')
     # 받은 것이 전혀 없으면(모두 오류) 앞 파일을 덮지 않도록 실패로 끝냄
