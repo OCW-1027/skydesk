@@ -1292,6 +1292,7 @@ body.lgon{overflow:hidden}
 .lgrow{display:flex;gap:8px;flex-wrap:wrap}.lgrow .lgbtn{flex:1}
 .lgbtn2{flex:1;min-width:140px;display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 12px;border:1px solid var(--line2);border-radius:8px;background:#fff;color:#0f2e57;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;box-sizing:border-box}
 .lgbtn2:hover{border-color:#1f5fb0;background:#f3f7fc}
+.lgspin{width:30px;height:30px;border-radius:50%;border:3px solid #dbe3ee;border-top-color:#1f5fb0;animation:lgspin .9s linear infinite;margin:0 0 16px}@keyframes lgspin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.lgspin{animation-duration:3s}}
 .lgmsg{min-height:20px;margin-top:10px;font-size:13px;color:#b42318;line-height:1.5}.lgmsg.ok{color:#11733f}
 .lglinks{margin-top:4px}.lglink{border:0;background:none;padding:0;color:#1f5fb0;font-size:13px;cursor:pointer;font-family:inherit}
 .lglink:hover{text-decoration:underline}

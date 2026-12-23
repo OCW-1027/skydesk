@@ -30,7 +30,7 @@ const I18N_EN={
 '이유':'Reason','용도':'Purpose','제출처':'Submit to','첨부':'Attachments','수신':'Recipients','본문':'Body','코멘트':'Comment','해설':'Commentary','공지':'Notice','메시지':'Message','시스템':'System','사용자':'User','화면':'Screen',
 '설명(선택)':'Description (optional)','이름 검색':'Search name','이름 · 부서 검색':'Search name · department','이름 · 부서 · 직책 검색':'Search name · department · title','이름 · 부서':'Name · Department','승무원 이름 검색':'Search crew name',
 /* 로그인 · 계정 */
-'로그인':'Sign in','Garrula 로그인':'Garrula sign-in','로그인 유지':'Stay signed in','로그인 화면으로':'Back to sign-in','비밀번호':'Password','비밀번호 확인':'Confirm password','비밀번호 변경':'Change password','비밀번호 정하기':'Set password',
+'로그인':'Sign in','Garrula 로그인':'Garrula sign-in','로그인 유지':'Stay signed in','로그인 화면으로':'Back to sign-in','로그인 화면 열기':'Open the sign-in screen','연결하는 중':'Connecting','서버에 연결하고 있습니다. 연결되면 자동으로 이어집니다.':'Connecting to the server. You will continue automatically once connected.','연결이 늦어지고 있습니다. 계속 다시 연결하고 있으니 이 화면을 그대로 두셔도 됩니다.':'The connection is taking longer than usual. We keep retrying, so you can leave this screen open.','비밀번호':'Password','비밀번호 확인':'Confirm password','비밀번호 변경':'Change password','비밀번호 정하기':'Set password',
 '비밀번호 초기화':'Reset password','임시 비밀번호':'Temporary password','새 비밀번호(8자 이상)':'New password (8+ characters)','새 비밀번호 확인':'Confirm new password','복구 코드':'Recovery codes','복구 키':'Recovery key','ID 발급':'Issue ID','ID 미발급':'No ID',
 '내 계정 · 연락처':'My account · Contacts','연락처 저장':'Save contacts','보안 기록':'Security log','글자 크기':'Text size','📝 나에게 보내기':'📝 Note to self','● 상태 변경':'● Change status','🎨 꾸미기(이 기기)':'🎨 Theme (this device)','내 메뉴':'My menu',
 '메이커':'Maker','시연':'Demo','시연용 가상 자료':'Fictional demo data','가상':'Fictional','+ 대화':'+ Chat',

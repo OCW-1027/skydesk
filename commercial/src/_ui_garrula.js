@@ -13,11 +13,16 @@ async function gApi0(m,p,body){const o={method:m,credentials:'same-origin',heade
   return Object.assign({status:r.status},j,{ok:r.ok&&j.ok!==false});}
 const gSrv=()=>!!(GS.cfg&&GS.cfg.on&&!GS.local);   // 서버를 쓰는 화면(로그인 전 포함)
 /* 3.50.0: GS.boot = 서버 확인이 끝났는지(로그인 화면이 기다림) · GS.cfgNet = 서버에 닿지 못함(꺼진 것과 구분) */
-async function gInit(){if(!/^https?:$/.test(location.protocol)){GS.boot=1;return;}
+/* 3.155.1: 첫 물음(cfg · me)이 끊기거나 서버가 잠시 답하지 못하면(5xx · 429) 답이 올 때까지 다시 물음 — 로그인이 살아 있는데 로그인 화면이 뜨지 않게.
+   간격 0.4 → 0.9 → 1.8 → 3 → 5초, 열두 번 뒤에는 30초(요청 한도). 창을 다시 보거나 인터넷이 돌아오면 바로. once = 로그인 단추를 누른 때(한 번만 물음). 서버가 없는 주소는 404라 기다리지 않음 */
+const gNoAns=r=>!!(r.net||r.status===429||r.status>=500);
+const gNap=ms=>new Promise(res=>{let t=0;const end=()=>{clearTimeout(t);removeEventListener('online',end);document.removeEventListener('visibilitychange',vis);res();},vis=()=>{if(document.visibilityState==='visible')end();};t=setTimeout(end,ms);addEventListener('online',end);document.addEventListener('visibilitychange',vis);});
+async function gAsk(p,gen,once,stop){for(let i=0;;i++){const r=await gApi('GET',p);if(gen!==GS.initGen||!gNoAns(r)||once||(stop&&stop()))return r;await gNap(i<12?[400,900,1800,3000,5000][Math.min(i,4)]:30000);if(gen!==GS.initGen||(stop&&stop()))return r;}}
+async function gInit(once){if(!/^https?:$/.test(location.protocol)){GS.boot=1;return;}
   const gen=GS.initGen=(GS.initGen||0)+1;
   const manual=()=>typeof lgManual==='function'&&lgManual();
-  const r=await gApi('GET','cfg');if(gen!==GS.initGen)return;GS.cfgNet=r.net?1:0;try{if(typeof sysNtcShow==='function')sysNtcShow(r.ntc);}catch(_){}if(!r.ok||!r.on){GS.boot=1;return;}GS.cfg=r;window.__gsrv=gSrv();try{navSync();}catch(e){}
-  if(!r.setup&&!manual()){const m=await gApi('GET','me');if(gen!==GS.initGen)return;
+  const r=await gAsk('cfg',gen,once);if(gen!==GS.initGen)return;GS.cfgNet=gNoAns(r)?1:0;try{if(typeof sysNtcShow==='function')sysNtcShow(r.ntc);}catch(_){}if(!r.ok||!r.on){GS.boot=1;return;}GS.cfg=r;window.__gsrv=gSrv();try{navSync();}catch(e){}
+  if(!r.setup&&!manual()){const m=await gAsk('me',gen,once,manual);if(gen!==GS.initGen)return;
     if(!manual()&&m.ok&&m.me){GS.me=m.me;GS.boot=1;if(!m.me.must_change)await gStart(m.me);}}
   GS.boot=1;try{navSync();}catch(e){}gCfgInfo();if(!$('pgMsg').hidden)msgRender();msgBadge();}
 async function gStart(me){GS.loginEpoch=(GS.loginEpoch||0)+1;gApi('GET','saved').then(r=>{if(r.ok)GS.saved=new Set((r.msgs||[]).map(x=>x.id));});GS.me=me;GS.on=true;GS.msg='';GS.ev=0;GS.cv='';GS.photoK='';gLookApply();gCfgInfo();GS.msgs={};GS.loaded={};GS.un={};GS.rd={};MSG.c='';MSG.th='';await gSync();gLoop();if(typeof psAfterLogin==='function')setTimeout(psAfterLogin,1500);}

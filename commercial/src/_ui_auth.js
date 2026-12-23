@@ -22,12 +22,12 @@ const LG_SSO=(()=>{try{const q=new URLSearchParams(location.search),v=q.get('sso
 const LG_SSOM={cancel:'로그인이 취소되었습니다.',retry:'로그인 시간이 지났거나 이미 처리되었습니다. 다시 로그인해 주세요.',wait:'회사 계정은 확인했지만, 아직 이 사이트의 직원 계정과 연결되지 않았습니다. 관리자에게 연결을 요청해 주세요.',multi:'같은 전자우편을 쓰는 직원 계정이 여러 개라 연결하지 못했습니다. 관리자에게 문의해 주세요.',limit:'로그인 시도가 많습니다. 잠시 후 다시 시도해 주세요.',full:'회사 계정은 확인했지만, 지금은 연결 요청을 접수할 수 없습니다. 관리자에게 문의해 주세요.',err:'회사 계정으로 로그인하지 못했습니다. 잠시 후 다시 시도해 주세요.'};
 /* 화면 전환 */
 function lgShow(v,msg,ok){LG.view=v;const L=$('login');L.hidden=false;L.classList.remove('lgpre');L.removeAttribute('aria-busy');{const im=L.querySelector('.lgimg');if(im&&im.dataset.src&&!im.getAttribute('src'))im.src=im.dataset.src;}document.body.classList.add('lgon');
-  for(const k of ['setup','login','change','forgot','issued','sso2'])$('lg_'+k).hidden=k!==v;
+  for(const k of ['wait','setup','login','change','forgot','issued','sso2'])$('lg_'+k).hidden=k!==v;
   const m=$('lg_'+v).querySelector('.lgmsg');if(m){m.textContent=msg||'';m.classList.toggle('ok',!!ok);}
   if(v==='login'){$('lgId').value=$('lgId').value||'';$('lgKeep').checked=lgKept();$('lgN').textContent=i18nMsgL(`등록 계정 ${lgUsers().length}개`);}
   if(v==='change'&&LG.cur){$('lgChWho').innerHTML=`${esc(LG.cur.lid||'')} · ${lgMeLabel(LG.cur)}`;$('lgChWhy').textContent=LG.cur.pin?'관리자가 발급한 임시 비밀번호입니다. 사용할 새 비밀번호를 지정해 주세요.':'아직 비밀번호가 없는 계정입니다. 사용할 비밀번호를 지정해 주세요.';}
   document.querySelectorAll('.lghub').forEach(b=>b.hidden=!canDir());try{lgSrvUi(v);}catch(e){}
-  setTimeout(()=>{const f=$('lg_'+v).querySelector('input:not([type=checkbox]):not([type=file])');const a=document.activeElement,typing=a&&a!==f&&a.tagName==='INPUT'&&a.value&&$('lg_'+v).contains(a);if(f&&!typing&&!('ontouchstart' in window))f.focus();},50);}   /* 3.151.0: 이미 다른 칸에 입력 중이면 커서를 옮기지 않음 */
+  setTimeout(()=>{const f=$('lg_'+v).querySelector('input:not([type=checkbox]):not([type=file])');const a=document.activeElement,typing=a&&a!==f&&a.tagName==='INPUT'&&$('lg_'+v).contains(a);if(f&&!typing&&!('ontouchstart' in window))f.focus();},50);}   /* 3.151.0 · 3.155.1: 이미 다른 칸을 누른 상태면 커서를 옮기지 않음(아직 비어 있어도) */
 function lgHide(){const L=$('login');L.hidden=true;L.classList.remove('lgpre');L.removeAttribute('aria-busy');document.body.classList.remove('lgon');}
 function lgMsg(t,ok){const m=$('lg_'+LG.view).querySelector('.lgmsg');if(m){m.textContent=t;m.classList.toggle('ok',!!ok);}}
 /* 로그인 완료 */
@@ -121,7 +121,7 @@ async function acPwChange(){const x=meUser(),m=$('acMsg');if(!x)return;const p0=
   x.pin=await pinHash(x.id,p1);delete x.tmp;delete x.auto;x.ed=1;x.u=Date.now();u().pin=x.pin;lgSessSet(x,lgKept());if(typeof audLog==='function')audLog('pw',x,'비밀번호 변경(본인)');['acP0','acP1','acP2'].forEach(k=>$(k).value='');dirty();saveNow();m.textContent='비밀번호를 바꿨습니다. 다음 로그인부터 새 비밀번호를 씁니다.';}
 async function acRcNew(){const x=meUser();if(!x||x.role!=='A')return;const rc=lgGenRc();x.rc=await lgRcHash(x,rc);x.u=Date.now();dirty();saveNow();$('acRcMsg').innerHTML=`새 복구 코드: <b class="mono">${rc}</b> — 이 화면을 닫으면 다시 볼 수 없습니다. 따로 적어 두세요. <button class="btn sm" id="acRcCp">복사</button>`;
   $('acRcCp').onclick=()=>clip(`SkyDesk 관리자 복구 코드\nID: ${x.lid}\n복구 코드: ${rc}`).then(()=>{$('acRcCp').textContent='복사됨';}).catch(()=>{});}
-function lgWire(){if(LG.wired)return;LG.wired=1;
+function lgWire(){if(LG.wired)return;LG.wired=1;$('lgWaitGo').addEventListener('click',()=>{LG.wopen=1;});
   const ent=(ids,fn)=>ids.forEach(k=>$(k).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fn();}}));
   $('lgSuGo').addEventListener('click',lgSetup);ent(['lgSuNm','lgSuDept','lgSuP1','lgSuP2'],lgSetup);
   const intent=()=>{if(LG.off)LG.manual=true;};
@@ -191,8 +191,8 @@ function lgDemoIn(mk){const cfg=typeof GS!=='undefined'&&GS.cfg;{$('lgPw').value
 async function lgLoginSrvCall(id,pw){const cfg=typeof GS!=='undefined'&&GS.cfg;LG.srvErr='';
   const b=$('lgGo');b.disabled=true;lgMsg('확인하는 중입니다…',1);
   try{LG.manual=true; // 사용자가 선택한 계정으로만 진행한다.
-    if(!cfg||!cfg.on){GS.boot=0;await gInit();}
-    if(!GS.cfg||!GS.cfg.on){$('lgPw').value='';lgMsg('서버에 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.');return 'done';}
+    if(!cfg||!cfg.on){GS.boot=0;await gInit(1);}
+    if(!GS.cfg||!GS.cfg.on){if(GS.cfgNet){GS.boot=0;gInit();lgLate();}$('lgPw').value='';lgMsg('서버에 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.');return 'done';}
     if(LG.off){LG.off=0;lgSrvUi('login');}
     LG.keep=$('lgKeep').checked;const tfc=$('lgTfW')&&!$('lgTfW').hidden?$('lgTf').value.trim():'',bd={lid:id,pw,keep:LG.keep};if(tfc)bd.code=tfc;const r=await gApi('POST','login',bd);$('lgPw').value='';if($('lgTf'))$('lgTf').value='';
     if(!r.ok&&r.need2fa){LG.tfPw=pw;LG.tfId=id;$('lgTfW').hidden=false;lgMsg(r.err||'인증 앱의 6자리 코드를 입력해 주세요.');setTimeout(()=>{try{$('lgTf').focus();}catch(_){}},30);return 'done';}   /* 3.91.0 */
@@ -222,26 +222,28 @@ async function lgSetupSrv(nm,dept,p1){const lid=(($('lgSuId')||{}).value||'').tr
     if(($('lgSuSeed')||{}).checked)await gApi('POST','admin/seed');
     LG.cur={srvMe:r.me};LG.keep=false;$('lgIsBody').innerHTML=`<div class="lgkv"><span>ID</span><b class="mono">${esc(r.me.lid)}</b></div><div class="lgkv"><span>이름 · 부서</span><b>${lgMeLabel(r.me)}</b></div><div class="lgkv"><span>권한</span><b>관리자</b></div>`;
     LG.issued=`SkyDesk Works 관리자 계정\nID: ${r.me.lid}`;lgShow('issued');}finally{b.disabled=false;}}
-/* 3.150.4: 서버 답이 6초보다 늦게 온 경우 — 로그인 화면은 먼저 보이고, 답이 오면 이어서 처리(살아 있는 로그인은 그대로 들어가고, 통합 로그인 결과 안내도 표시).
+/* 3.150.4: 연결을 기다리다 로그인 화면을 직접 연 경우 — 답이 오면 이어서 처리(살아 있는 로그인은 그대로 들어가고, 통합 로그인 결과 안내도 표시).
    입력을 시작했거나 로그인하는 중이면 화면을 바꾸지 않음. 서버가 켜져 있다고 답한 때만 — 끊김 · 오류 답이면 안내를 그대로 둠 */
 function lgManual(){return LG.manual||!!(LG.off&&($('lgId').value||$('lgPw').value));}
-async function lgLate(){const t0=Date.now();while(!GS.boot&&Date.now()-t0<90000)await new Promise(r=>setTimeout(r,200));
-  const cfg=GS.cfg;if(!GS.boot||!cfg||!cfg.on||!LG.off||$('login').hidden||LG.view!=='login'||$('lgGo').disabled||$('lgSso').disabled)return;
+async function lgLate(){const n=LG.lateN=(LG.lateN||0)+1;while(!GS.boot)await new Promise(r=>setTimeout(r,200));
+  const cfg=GS.cfg;if(n!==LG.lateN||!GS.boot||!cfg||!cfg.on||!LG.off||$('login').hidden||LG.view!=='login'||$('lgGo').disabled||$('lgSso').disabled)return;
   if(lgManual()){
     LG.off=0;lgSrvUi('login'); // 입력 중인 칸의 초점과 로그인 유지 선택을 보존
     const m=LG_SSO&&!LG.ssoSeen&&LG_SSOM[LG_SSO];LG.ssoSeen=1;return lgMsg(m||'');
   }
   LG.off=0;
   return lgBoot();}
-/* 사이트를 열 때: 서버 답을 기다렸다가(최대 6초) — 로그인이 살아 있으면 바로 들어가고, 아니면 로그인(또는 첫 관리자 만들기) 화면 */
-async function lgBoot(){const t0=Date.now(),lim=window.SD_DEMO?90000:6000;while(typeof GS!=='undefined'&&!GS.boot&&Date.now()-t0<lim)await new Promise(r=>setTimeout(r,50));
-  let seen=false;try{seen=localStorage.getItem('sdSrv')==='1';}catch(e){}const cfg=typeof GS!=='undefined'&&GS.cfg;
+/* 사이트를 열 때: 서버 답을 기다렸다가 — 로그인이 살아 있으면 바로 들어가고, 아니면 로그인(또는 첫 관리자 만들기) 화면 */
+async function lgBoot(){const t0=Date.now(),dm=!!window.SD_DEMO;LG.wopen=0;while(typeof GS!=='undefined'&&!GS.boot&&!(dm?Date.now()-t0>90000:LG.wopen)){const d=Date.now()-t0;
+    if(!dm&&d>1500){if(LG.view!=='wait'){lgShow('wait');$('lgWaitL').hidden=true;$('lgWaitP').textContent='서버에 연결하고 있습니다. 연결되면 자동으로 이어집니다.';}if(d>8000&&$('lgWaitL').hidden){$('lgWaitL').hidden=false;$('lgWaitP').textContent='연결이 늦어지고 있습니다. 계속 다시 연결하고 있으니 이 화면을 그대로 두셔도 됩니다.';}}
+    await new Promise(r=>setTimeout(r,50));}   /* 3.155.1: 답이 올 때까지 「연결하는 중」 — 로그인 화면은 서버가 로그인이 없다고 답했거나 직접 열었을 때만 */
+  const cfg=typeof GS!=='undefined'&&GS.cfg;
   if(cfg&&cfg.on){try{localStorage.setItem('sdSrv','1');localStorage.setItem('sdDemo',cfg.demo===0?'0':'1');}catch(e){}
     if(GS.me&&!GS.me.must_change)return lgEnterSrv(GS.me,lgKept(),true);
     if(GS.me)return lgShow('login','임시 비밀번호로 다시 로그인한 뒤 새 비밀번호를 지정해 주세요.');
     if(LG_SSO&&!LG.ssoSeen){LG.ssoSeen=1;if(LG_SSO==='2fa'&&cfg.sso)return lgShow('sso2');if(LG_SSOM[LG_SSO])return lgShow(cfg.setup?'setup':'login',LG_SSOM[LG_SSO]);}   /* 3.150.0 */
     return lgShow(cfg.setup?'setup':'login');}
-  if(typeof GS!=='undefined'&&((seen&&GS.cfgNet)||!GS.boot)){if(!GS.boot)lgLate();LG.off=1;return lgShow('login','서버에 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 로그인해 주세요.');}   /* 서버를 쓰던 주소: 연결이 안 될 때 옛 계정으로 들어가지 못하게 */
+  if(typeof GS!=='undefined'&&(GS.cfgNet||!GS.boot)){if(!GS.boot)lgLate();LG.off=1;return lgShow('login','서버에 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 로그인해 주세요.');}   /* 연결이 안 될 때 옛 계정으로 들어가지 못하게 */
   authGo();}
 /* 3.36.0: 기본 계정 「메이커」(관리자, ID 1) — 없으면 만들고 로그인 화면을 항상 띄움. 처음 비밀번호는 1(바꾸면 바꾼 값 유지 · 지운 계정은 다시 만들지 않음)
    서버 없는 화면 잠금이라 실제 보안 장치는 아님 */
