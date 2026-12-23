@@ -164,6 +164,11 @@ const U1 = await mkUser('u1', '김하나', 'hana@corp.test'), U2 = await mkUser(
   // 이미 다른 주체와 연결된 직원에게 승인 → 거절(양방향 유일)
   const snap = () => JSON.stringify(sq.prepare(`SELECT k, v FROM meta WHERE k >= 'sso' AND k < 'ssp' ORDER BY k`).all()) + audN('sso_link'), sn0 = snap(); [s, j] = await call(MK, 'POST', 'admin/sso/approve', { id: qn.id, uid: U1.id }); ck(s === 409 && snap() === sn0 && meta('sso:l:u:' + U1.id) && cnt('sso:q:') === 1, 'G17 이미 연결된 직원에게 다른 주체를 승인: 거절 · 연결 · 요청 · 감사 기록 그대로(묶음 원복)', [s, j]);
   await call(MK, 'POST', 'admin/sso/reject', { id: qn.id });
+  // 3.150.3 연결 요청 상한(200건): 새 사람은 「접수할 수 없음」(승인 대기 아님), 이미 요청한 사람은 그대로
+  { const q0 = cnt('sso:q:'), rf = await login(B(), { sub: 'sub-full-a', email: 'fulla@corp.test' }), ins = sq.prepare(`INSERT INTO meta(k, v) VALUES(?, ?)`); for (let i = cnt('sso:q:'); i < 200; i++) ins.run('sso:q:' + String(i).padStart(64, 'e'), JSON.stringify({ co: 'x', sub6: 'pad', email: 'pad' + i + '@corp.test', t: 1 }));
+    const r2 = await login(B(), { sub: 'sub-full-b', email: 'fullb@corp.test' }), la = lastAud(), r3 = await login(B(), { sub: 'sub-full-a', email: 'fulla@corp.test' }), [, Lf] = await call(MK, 'GET', 'admin/sso');
+    ck(q0 === 0 && rf.loc === '/?sso=wait' && r2.loc === '/?sso=full' && la.tgt === 'reqfull' && r3.loc === '/?sso=wait' && cnt('sso:q:') === 200 && Lf.reqs.length === 200 && Lf.reqMax === 200 && !Lf.reqs.some(x => x.email === 'fullb@corp.test'), 'G17a 연결 요청 200건이 차면 새 사람은 「접수할 수 없음」 · 이미 요청한 사람은 그대로 · 관리자 목록 200건', [q0, rf.loc, r2.loc, la, r3.loc, cnt('sso:q:')]);
+    sq.prepare(`DELETE FROM meta WHERE k >= 'sso:q:' AND k < 'sso:q;'`).run(); }
   // 사전 배정 경로의 충돌: 직원 쪽 연결만 이미 있음
   sq.prepare(`INSERT INTO meta(k, v) VALUES(?, ?)`).run('sso:l:u:' + U5.id, JSON.stringify({ h: 'f'.repeat(64), t: 1 })); sq.prepare(`UPDATE users SET email='five@corp.test' WHERE id=?`).run(U5.id); sq.prepare(`INSERT INTO meta(k, v) VALUES(?, ?) ON CONFLICT(k) DO NOTHING`).run('sso:a:' + U5.id, '{"t":1}');
   rr = await login(B(), { sub: 'sub-five', email: 'five@corp.test' }); ck(rr.loc === '/?sso=err' && lastAud().tgt === 'conflict' && meta('sso:l:u:' + U5.id).h === 'f'.repeat(64) && n1(`SELECT COUNT(*) n FROM meta WHERE k >= 'sso:l:s:' AND k < 'sso:l:s;' AND json_extract(v,'$.uid')=?`, U5.id) === 0 && sessN(U5.id) === 1, 'G18 한쪽(직원 → 주체) 기록만 남은 직원: 연결하지 않고 거절 · 기존 기록 그대로', [rr.loc, lastAud()]);
@@ -202,12 +207,16 @@ const U1 = await mkUser('u1', '김하나', 'hana@corp.test'), U2 = await mkUser(
   const bh = sq.prepare(`SELECT json_extract(v,'$.b') b, COUNT(*) n FROM meta WHERE k >= 'ssox:r:' AND k < 'ssox:r;' GROUP BY 1 ORDER BY n DESC LIMIT 1`).get(), f1 = await cb(S4, A[0]), rest = []; for (const a of A.slice(1)) rest.push((await cb(S4, a)).loc);
   ck(bh.n === 5 && f1.loc === '/?sso=retry' && rest.every(x => x === '/'), 'H05 한 브라우저 5개까지: 여섯 번째를 시작하면 가장 오래된 시도만 서버에서 정리', [bh.n, f1.loc, rest]);
   // 브라우저 20 → 21회
+  const nl = () => n1(`SELECT COALESCE(SUM(json_extract(v,'$.n')),0) n FROM meta WHERE k GLOB 'ssox:n:*'`), nl0 = nl();
   const S5 = B('10.2.0.1'), L5 = []; for (let i = 0; i < 21; i++) L5.push((await start(S5)).loc); const other = await start(B('10.2.0.1'));
   const kept = sq.prepare(`SELECT COUNT(*) n FROM meta WHERE k GLOB 'ssox:r:*' AND 'ssox:c:b:' || json_extract(v,'$.b') IN
     (SELECT k FROM meta WHERE k GLOB 'ssox:c:b:*' AND json_extract(v,'$.n') = 21)`).get();
   ck(kept.n === 5, 'H06a 한도 거절은 이미 시작한 다섯 탭을 줄이지 않음');
   ck(L5.slice(0, 20).every(x => x.startsWith('https://idp.test/')) && L5[20] === '/?sso=limit' && other.loc.startsWith('https://idp.test/'), 'H06 한 브라우저 10분에 20번: 21번째는 「잠시 후 다시」 · 같은 주소의 다른 브라우저는 정상', L5[20]);
   const x22 = (await start(S5)).loc, kb = sq.prepare(`SELECT k, v FROM meta WHERE k >= 'ssox:c:b:' AND k < 'ssox:c:b;' ORDER BY json_extract(v,'$.n') DESC LIMIT 1`).get(); ck(x22 === '/?sso=limit' && JSON.parse(kb.v).n === 22, 'H07 거절된 시작도 횟수에 들어감(22)', kb.v);
+  { const nk = sq.prepare(`SELECT k, v FROM meta WHERE k GLOB 'ssox:n:*'`).all(), [, La] = await call(MK, 'GET', 'admin/sso');
+    ck(nl0 === 0 && nl() === 2 && nk.every(r => /^ssox:n:\d{4}-\d\d-\d\d$/.test(r.k) && Object.keys(JSON.parse(r.v)).sort().join() === 'exp,n'), 'H07a 한도로 거절된 시작만 날짜별로 셈(21 · 22번째 = 2) · 값은 횟수와 만료뿐(브라우저 · 주소 없음)', [nl0, nl(), nk]);
+    ck(La.lim && La.lim.week === 2 && La.lim.day <= 2, 'H07b 관리자 목록에 한도 초과 횟수(오늘 · 최근 7일)', La.lim); }
   sq.prepare(`UPDATE meta SET v=json_set(v,'$.exp',?) WHERE k=?`).run(Date.now() - 1, kb.k); ck((await start(S5)).loc.startsWith('https://idp.test/') && JSON.parse(sq.prepare(`SELECT v FROM meta WHERE k=?`).get(kb.k).v).n === 1, 'H08 10분 창이 지나면 1부터 다시');
   // 주소 300 → 301회(브라우저는 모두 다름)
   let ok300 = 0; for (let i = 0; i < 298; i++) { const s = await start({ jar: new Map(), ip: '10.2.0.1' }); if (s.loc.startsWith('https://idp.test/')) ok300++; }   // 위에서 같은 주소로 이미 24번(H06 21 + 다른 브라우저 1 + H07 1 + H08 1)

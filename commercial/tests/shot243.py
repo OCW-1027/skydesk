@@ -59,6 +59,19 @@ try:
     A.click('#ssoOpen');A.wait_for_selector('.ssodlg [data-ssook]',timeout=10000);t=A.inner_text('#mgDc');sel=A.evaluate("document.querySelector('.ssodlg .ssosel').selectedOptions[0].textContent")
     chk('duri@corp.test' in t and '…b-duri' in t and '사전 배정 없음' in t and '이두리' in sel and '김하나' in t and '사전 배정' in t,'C3 연결 관리 창: 요청(전자우편 · 번호 끝 · 사유 · 후보 직원) · 연결된 직원',t[:300])
     chk('https://idp.test/t1' in t,'C3a 요청 시점의 발급자 표시')
+    # 3.150.3 연결 관리 창의 안내 3가지 · 100명씩 더 보기 — 서버 응답을 꾸민 별도 브라우저에서(실제 자료는 건드리지 않음)
+    FAKE=json.dumps({'ok':True,'on':1,'mfa':0,'more':1,'lim':{'day':3,'week':9},'reqMax':1,'pre':[],'reqs':[{'id':'e'*64,'iss':'https://idp.test/t1','sub6':'abcdef','email':'full@corp.test','t':1,'cand':'','n':0,'unv':0}],'links':[{'uid':'x%d'%i,'lid':'L%d'%i,'nm':'N%d'%i,'dept':'','sub6':'abcdef','t':1,'how':'pre','half':0,'gone':0} for i in range(230)]})
+    def fake(lang):
+        c2=b.new_context(viewport={'width':1440,'height':900});c2.add_cookies([dict(x) for x in cA.cookies()]);c2.route(re.compile(r'https://.*'),lambda r:r.abort())
+        if lang:c2.add_init_script("localStorage.setItem('sdLang','%s')"%lang)
+        A2=c2.new_page();A2.on('pageerror',lambda e:E.append(str(e)[:300]));A2.route(re.compile(r'/api/g/admin/sso$'),lambda r:r.fulfill(status=200,content_type='application/json',body=FAKE) if r.request.method=='GET' else r.continue_())
+        A2.goto(URL);A2.wait_for_function(READY,timeout=120000);A2.click('#meBtn');A2.click('#meAcct');A2.click('#tmTab [data-v="users"]');A2.wait_for_selector('#usSsoBox:not([hidden]) #ssoOpen',timeout=20000);A2.click('#ssoOpen');A2.wait_for_selector('.ssodlg #ssoMoreL',timeout=10000);A2.wait_for_timeout(400)
+        r=A2.evaluate("({more:(document.querySelector('.ssodlg #ssoMore')||{}).textContent||'',lim:(document.querySelector('.ssodlg #ssoLim')||{}).textContent||'',rows:document.querySelectorAll('.ssodlg [data-ssoun]').length,btn:document.querySelector('.ssodlg #ssoMoreL').textContent,full:(document.querySelector('.ssodlg #ssoFull')||{}).textContent||''})")
+        A2.click('#ssoMoreL');A2.wait_for_timeout(300);r['rows2']=A2.locator('.ssodlg [data-ssoun]').count();A2.click('#ssoMoreL');A2.wait_for_timeout(300);r['rows3']=A2.locator('.ssodlg [data-ssoun]').count();r['btn3']=A2.locator('.ssodlg #ssoMoreL').count();c2.close();return r
+    r=fake('')
+    chk('6,000' in r['more'] and '오늘 3회' in r['lim'] and '최근 7일 9회' in r['lim'] and r['rows']==100 and r['rows2']==200 and r['rows3']==230 and r['btn3']==0 and '100 / 230' in r['btn'] and '가득' in r['full'],'C3b 연결 관리 창: 기록 잘림 안내 · 한도 초과 횟수 · 요청 가득 참 안내 · 연결된 직원 100명씩 더 보기',r)
+    r=fake('en');ko=re.compile('[가-힣]')
+    chk(r['more'] and r['lim'] and r['full'] and not ko.search(r['more']+r['lim']+r['full']+r['btn']) and r['rows3']==230,'C3c 영어: 같은 안내 3가지 · 더 보기 단추에 한국어 없음',r)
     A.screenshot(path='/tmp/sso_admin_ko.png')
     ov=A.evaluate("(()=>{const d=document.querySelector('#mgDlg .mgdb').getBoundingClientRect();return [Math.round(d.width),d.right<=innerWidth+1,[...document.querySelectorAll('.ssodlg button')].every(b=>b.getBoundingClientRect().height<40)]})()");chk(ov[1] and ov[2],'C4 창이 화면 안 · 단추 글자 줄바꿈 없음',ov)
     A.click('.ssodlg [data-ssook]');A.wait_for_selector('#cfm:not([hidden])');q=A.inner_text('#cfmMsg');A.click('#cfmOk');A.wait_for_function("document.getElementById('ssoMsg').textContent.includes('연결했습니다')",timeout=10000)
@@ -89,6 +102,7 @@ try:
     c4,X=ctx('access_denied');sso(X);v=view(X);chk(v['view']=='login' and v['msg']=='로그인이 취소되었습니다.' and v['q']=='','F1 회사 계정 화면에서 취소 → 안내',v)
     WHO[c4]='server_error';sso(X);v=view(X);chk('로그인하지 못했습니다' in v['msg'],'F2 회사 계정 쪽 오류 → 안내',v)
     WHO[c4]={'sub':'sub-x','email':'x@other.test'};sso(X);v=view(X);chk('로그인하지 못했습니다' in v['msg'] and v['view']=='login','F3 허용 도메인 밖 → 안내(사유는 화면에 드러내지 않음)',v)
+    X.goto(URL+'?sso=full');X.wait_for_selector('#lg_login:not([hidden])',timeout=60000);v=view(X);chk('접수할 수 없습니다' in v['msg'] and '연결을 요청' not in v['msg'] and v['q']=='','F3a 연결 요청이 가득 찼을 때: 「접수할 수 없음」 안내(승인 대기 안내가 아님)',v)
     X.goto(URL+'?sso=%3Cimg%20src%3Dx%3E');X.wait_for_selector('#lg_login:not([hidden])',timeout=60000);v=view(X);chk(v['msg']=='' and v['q']=='','F4 주소의 sso 값은 정해진 것만 받음',v)
     # 7. Garrula 단독 앱
     c5,G=ctx({'sub':'sub-hana','email':'hana@corp.test'},path='garrula/');v=view(G);chk(v['sso'],'G1 Garrula 로그인 화면에도 단추');sso(G);G.wait_for_function(READY,timeout=120000);chk(G.evaluate("location.pathname")=='/garrula/' and G.evaluate("window.__g.GS.me.lid")=='h1','G2 Garrula에서 시작하면 Garrula로 돌아와 로그인')

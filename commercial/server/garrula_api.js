@@ -1709,7 +1709,7 @@ var JOSE = (() => {
 })();
 /* <<< 넣은 파일 끝 */
 const SSO_DEMO_OFF = false;   // 시연 서버 사본(build.py가 true로 바꿈)에서는 환경 값이 있어도 끔
-const SSO_TTL = 600e3, SSO_TABS = 5, SSO_BMAX = 20, SSO_IMAX = 300, SSO_ROWS = 1000, SSO_ABS = 12 * 3600e3, SSO_PEND = 300e3, SSO_PTRY = 5, SSO_REQS = 200, SSO_SKEW = 60, SSO_IAT = 600, SSO_NET_MS = 5000, SSO_CACHE = 3600e3, SSO_KID_GAP = 60e3, SSO_BODY = 200000;
+const SSO_TTL = 600e3, SSO_TABS = 5, SSO_BMAX = 20, SSO_IMAX = 300, SSO_ROWS = 1000, SSO_ABS = 12 * 3600e3, SSO_PEND = 300e3, SSO_PTRY = 5, SSO_REQS = 200, SSO_NKEEP = 8 * 86400e3, SSO_SKEW = 60, SSO_IAT = 600, SSO_NET_MS = 5000, SSO_CACHE = 3600e3, SSO_KID_GAP = 60e3, SSO_BODY = 200000;
 const SSO_TO = ['/', '/garrula/'], SSO_HOSTS = { 'accounts.google.com': ['oauth2.googleapis.com', 'www.googleapis.com'] };   // 발급자와 다른 호스트를 쓰는 IdP(공개 문서 기준 — 실제 연결(S2) 전에 다시 확인)
 const SSO_MEM = { d: null, dp: null, dpi: '', k: null, kp: null, kt: 0 };   // 프로세스 메모리 캐시(성능용 — 없어도 동작)
 const ssoB64 = u8 => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -1801,7 +1801,9 @@ async function ssoStart(R, C) {
       ORDER BY json_extract(v, '$.t') DESC, k LIMIT ? OFFSET ?)`).bind(...limits, bh, SSO_ROWS, SSO_TABS - 1),
     db.prepare(`INSERT INTO meta(k, v) SELECT ?, ? WHERE ${allowed}
       AND (SELECT COUNT(*) FROM meta WHERE k >= 'ssox:r:' AND k < 'ssox:r;') < ?`)
-      .bind('ssox:r:' + await sha('ssor|' + ref), JSON.stringify(rec), ...limits, SSO_ROWS)]);
+      .bind('ssox:r:' + await sha('ssor|' + ref), JSON.stringify(rec), ...limits, SSO_ROWS),
+    // 3.150.3(GPT 권고): 한도로 거절된 시작 횟수 — 날짜별 합계만(브라우저 · 주소 값 없음), 8일 뒤 위 만료 정리로 지워짐. 바로 앞 삽입이 0줄일 때만
+    db.prepare(`INSERT INTO meta(k, v) SELECT ?, json_object('n', 1, 'exp', ?) WHERE changes() = 0 ON CONFLICT(k) DO UPDATE SET v=json_set(meta.v, '$.n', json_extract(meta.v, '$.n') + 1)`).bind('ssox:n:' + new Date(t).toISOString().slice(0, 10), t + SSO_NKEEP)]);
   if (!bm) ssoCk(H, ssoCkV('gsso_b', b, 86400));
   if (!(rs[4] && rs[4].meta && rs[4].meta.changes)) return back('limit');   // 한도(브라우저 20회 · 주소 300회 · 전체 1,000건) — 거절된 시작도 횟수에는 들어감
   const u = new URL(D.auth); for (const [k, v] of [['response_type', 'code'], ['client_id', C.cid], ['redirect_uri', R.url.origin + '/api/g/sso/cb'], ['scope', 'openid email profile'], ['state', state], ['nonce', nonce], ['code_challenge', ch], ['code_challenge_method', 'S256']]) u.searchParams.set(k, v);
@@ -1810,7 +1812,8 @@ async function ssoStart(R, C) {
 }
 async function ssoAsk(R, C, h, p, o) {   // 연결 요청(관리자 확인 대상) — 주체마다 하나, 전체 200건까지
   const k = 'sso:q:' + h, v = JSON.stringify(Object.assign({ co: C.co, iss: C.iss, sub: p.sub, sub6: p.sub.slice(-6), email: str(p.email, 200).toLowerCase(), t: now() }, o));
-  await R.db.prepare(`INSERT INTO meta(k, v) SELECT ?, ? WHERE (SELECT COUNT(*) FROM meta WHERE k >= 'sso:q:' AND k < 'sso:q;') < ? OR EXISTS (SELECT 1 FROM meta WHERE k = ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).bind(k, v, SSO_REQS, k).run();
+  const r = await R.db.prepare(`INSERT INTO meta(k, v) SELECT ?, ? WHERE (SELECT COUNT(*) FROM meta WHERE k >= 'sso:q:' AND k < 'sso:q;') < ? OR EXISTS (SELECT 1 FROM meta WHERE k = ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).bind(k, v, SSO_REQS, k).run();
+  return !!(r.meta && r.meta.changes);   // 3.150.3(GPT 권고): 상한(200건)에 걸려 저장되지 않았으면 false — 관리자가 볼 수 없는 요청에 「승인 대기」 안내를 하지 않음
 }
 function ssoLinkSt(R, C, h, sub, uid, how, by, tgt) {   // 연결 저장(한 묶음 안에서): 두 방향 모두 새로 넣음 — 한쪽이라도 이미 있거나 직원이 로그인할 수 없는 상태면 묶음 전체가 되돌아감
   const t = now(), db = R.db; return [
@@ -1841,11 +1844,11 @@ async function ssoCb(R, C) {
   const why = ssoPolicy(C, p, rec.nonce); if (why) return fail(why);
   const h = await sha(`ssol|${C.co}|${C.iss}|${p.sub}`), L = await ssoGet(db, 'sso:l:s:' + h); let uid = L && typeof L.uid === 'string' ? L.uid : '';
   if (!L) {   // 처음 온 사람: 확인된(email_verified = 참) 전자우편이 직원 한 명과만 맞고, 그 직원이 사전 배정되어 있을 때만 바로 연결
-    if (p.email_verified !== true) { await ssoAsk(R, C, h, p, { unv: 1 }); return fail('unverified', 'wait'); }
+    if (p.email_verified !== true) { return (await ssoAsk(R, C, h, p, { unv: 1 })) ? fail('unverified', 'wait') : fail('reqfull', 'full'); }
     const cs = (await db.prepare(`SELECT id FROM users WHERE lower(email)=? AND ${SSO_LIVE} LIMIT 3`).bind(p.email.trim().toLowerCase()).all()).results || [];
-    if (cs.length !== 1) { await ssoAsk(R, C, h, p, { n: cs.length }); return fail(cs.length ? 'multi' : 'nouser', cs.length ? 'multi' : 'wait'); }
+    if (cs.length !== 1) { return (await ssoAsk(R, C, h, p, { n: cs.length })) ? fail(cs.length ? 'multi' : 'nouser', cs.length ? 'multi' : 'wait') : fail('reqfull', 'full'); }
     uid = cs[0].id;
-    if (!(await ssoGet(db, 'sso:a:' + uid))) { await ssoAsk(R, C, h, p, { cand: uid, n: 1 }); return fail('nolink', 'wait'); }
+    if (!(await ssoGet(db, 'sso:a:' + uid))) { return (await ssoAsk(R, C, h, p, { cand: uid, n: 1 })) ? fail('nolink', 'wait') : fail('reqfull', 'full'); }
     try { await db.batch(ssoLinkSt(R, C, h, p.sub, uid, 'pre')); }
     catch (e) { const a = await ssoGet(db, 'sso:l:s:' + h), b = await ssoGet(db, 'sso:l:u:' + uid); if (!(a && b && a.uid === uid && b.h === h)) return fail('conflict'); }   // 이미 있는 기록과 완전히 같을 때만 통과
   }
@@ -1888,7 +1891,9 @@ async function ssoAdmin(R) {   // 관리자: 연결 · 연결 요청 · 사전 �
     const who = id => { const x = N[id]; return x ? { lid: x.lid || '', nm: x.nm, dept: x.dept || '', gone: x.del ? 1 : 0 } : { lid: '', nm: '', dept: '', gone: 1 }; }, seen = new Set();
     const links = S.map(x => { const uid = str(x.v.uid, 40), u2 = Um[uid]; seen.add(uid); return Object.assign({ uid, sub6: str(x.v.sub6, 6), t: x.v.t || 0, how: x.v.how === 'adm' ? 'adm' : 'pre', half: u2 && u2.h === x.h ? 0 : 1 }, who(uid)); })
       .concat(Object.keys(Um).filter(uid => !seen.has(uid)).map(uid => Object.assign({ uid, sub6: '', t: Um[uid].t || 0, how: '', half: 1 }, who(uid))));
-    return J({ ok: true, on: C ? 1 : 0, mfa: C && C.mfa ? 1 : 0, more: rows.length > 6000 ? 1 : 0, links, reqs: reqs.sort((x, y) => y.t - x.t).map(x => Object.assign(x, x.cand ? { candNm: who(x.cand).nm, candLid: who(x.cand).lid } : {})), pre });
+    const t0 = now(), d0 = new Date(t0).toISOString().slice(0, 10), d7 = new Date(t0 - 6 * 86400e3).toISOString().slice(0, 10), lim = { day: 0, week: 0 };   // 3.150.3: 한도로 거절된 시작 횟수(오늘 · 최근 7일, UTC 날짜)
+    for (const r of (await db.prepare(`SELECT k, v FROM meta WHERE k >= 'ssox:n:' AND k < 'ssox:n;' ORDER BY k DESC LIMIT 10`).all()).results || []) { const d = r.k.slice(7), n = +((jp(r.v, {}) || {}).n) || 0; if (d >= d7 && d <= d0) lim.week += n; if (d === d0) lim.day = n; }
+    return J({ ok: true, on: C ? 1 : 0, mfa: C && C.mfa ? 1 : 0, more: rows.length > 6000 ? 1 : 0, lim, reqMax: SSO_REQS, links, reqs: reqs.sort((x, y) => y.t - x.t).map(x => Object.assign(x, x.cand ? { candNm: who(x.cand).nm, candLid: who(x.cand).lid } : {})), pre });
   }
   if (m !== 'POST' || p.length !== 3) return NF();
   if (p[2] === 'reject') { const id = str(b.id, 64); if (!/^[0-9a-f]{64}$/.test(id)) return E('요청을 다시 골라 주세요.'); const r = await db.prepare(`DELETE FROM meta WHERE k=?`).bind('sso:q:' + id).run(); if (r.meta && r.meta.changes) await audit(R, 'sso_req_rej', ''); return J({ ok: true }); }
