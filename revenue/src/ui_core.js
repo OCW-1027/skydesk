@@ -580,7 +580,7 @@ const syncNote=()=>U.toast('다른 탭에서 저장한 내용을 불러왔습니
 const stale=el=>{const s=el&&el.closest&&el.closest('#sheet');return s?A.sheetG!==U.meGen:A.viewG!==U.meGen;};
 const blockStale=(e,el)=>{e.preventDefault();e.stopImmediatePropagation();const s=el&&el.closest&&el.closest('#sheet');if(s&&!$('#sheet').hidden)U.sheetX();U.render();U.toast(GENWHY==='reset'?'데모가 초기화되어 이전 화면의 처리를 실행하지 않았습니다. 최신 화면에서 다시 처리하십시오.':'사용자가 바뀌어 이전 화면의 처리를 실행하지 않았습니다. 바뀐 사용자로 다시 처리하십시오.');};
 /* v0.20.2(R40-02): 이 탭 저장이 끝나기 전(다른 탭 저장분을 아직 합치지 않은 화면)에는 처리 단추 · 제출을 실행하지 않음 — 저장이 끝나면 최신 상태로 다시 그림 */
-U.VIEWACT=new Set(['set','go','sheetX','term','why','introX','popMain','popBack','popOpen','lang','print','calPrint','calGo','gridCsv','repCsv','glCsv','sampleCsv','masterDl','attView','dsrView','hvPlay','txClear','ccPick','tip']);
+U.VIEWACT=new Set(['set','go','sheetX','term','why','introX','popMain','popBack','popOpen','lang','print','calPrint','calGo','gridCsv','repCsv','glCsv','sampleCsv','masterDl','attView','dsrView','hvPlay','txClear','ccPick','bdOpen','hnOpen','cpCsv','tip']);
 U.pendNote=()=>{toastNow('저장 중입니다. 잠시 뒤 최신 화면에서 다시 처리하십시오.');SAVEP.then(()=>{if(A.D&&!PEND){U.sync();U.render();}});};   /* 비동기 처리(첨부 확인 뒤 등)도 씀(R41-02) */
 /* v0.20.12(R50-04): 불러오기가 시작한 저장이 그 자리에서 실패한 경우(잠금 없는 탭 — 대기 수는 이미 0) — 실패 안내는 이미 떴으므로 처리만 막음(입력 유지) */
 const failBlock=e=>{e.preventDefault();e.stopImmediatePropagation();};

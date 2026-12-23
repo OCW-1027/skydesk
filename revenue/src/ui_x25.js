@@ -40,7 +40,7 @@ function closePlan(m){const {D,S,L}=A,T0=D.T,last=ymLast(m),cl=RV.isClosed(D,S,m
   const put=(nm,mod,due,go,st,txt)=>R.push({nm,mod,due,go,st,txt,late:st!=='ok'&&st!=='na'&&st!=='chk'&&T0>due?T0-due:0,od:st==='chk'&&T0>due?T0-due:0,left:due-T0});
   for(const x of RV.closeCheck(D,S,L,m)){const c=CLO[x.k];if(!c)continue;put(x.nm,c[0],last+c[1],c[2],cl?'ok':T0<=last&&x.k!=='ver'?'pre':x.ok?(x.warn?'chk':'ok'):'ng',x.txt);}
   put('월 마감','acct',last+11,'close',cl?'ok':T0<=last?'pre':'ng',cl?(cd?md(cd)+' 처리':'마감 완료'):T0<=last?'해당 월 진행 중':'점검 항목 충족 후 처리');
-  const G=RV.ccGl(D,S,L,m),old=m<=D.M0-2&&!G.sent;put('회계 시스템 전송','acct',last+12,'rp-cc',G.st==='sent'?'ok':old?'na':G.st==='open'?'pre':'ng',G.st==='sent'?`${md(G.sent.day)} 전송`:old?'이 데모에 전송 기록 없음':G.st==='open'?'월 마감 후 전송':G.st==='ready'?'전송 대기':'재전송 필요');
+  const G=RV.ccGl(D,S,L,m),old=m<=D.M0-2&&!G.sent;put('회계 시스템 전송','acct',last+12,'rp-cc',G.st==='sent'?(RV.X26.glStat(D,S,L,m).st==='part'?'ng':'ok'):old?'na':G.st==='open'?'pre':'ng',G.st==='sent'?`${md(G.sent.day)} 전송 · ${{ok:'접수 완료',part:'일부 반려 — 재전송 필요'}[RV.X26.glStat(D,S,L,m).st]||'접수 회신 대기'}`:old?'이 데모에 전송 기록 없음':G.st==='open'?'월 마감 후 전송':G.st==='ready'?'전송 대기':'재전송 필요');
   const tx=L.remit.find(r=>r.m===m);if(tx)put('세금 · 공항료 납부','settle',tx.day,'st-tax',tx.paid?'ok':'pre',W(tx.amt));
   const ic=L.ich.filter(r=>r.m===m);if(ic.length)put('타사 정산','settle',ic[0].day,'st-ich',ic[0].paid?'ok':'pre',`순액 ${W(ic.reduce((s,r)=>s+r.net,0))}`);
   return {m,cl,R,late:R.filter(r=>r.late),done:R.filter(r=>r.st==='ok').length};}

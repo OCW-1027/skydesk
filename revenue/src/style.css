@@ -576,3 +576,9 @@ table.rsp.crd td:empty{display:none}
 #clPlan{margin-top:30px}
 @media (max-width:860px){.dtabs{gap:0;margin-bottom:14px}.dtabs button{flex:1 1 auto;padding:9px 2px;font-size:13.5px;min-width:0}html.en .dtabs button{font-size:12px;letter-spacing:-.02em}.dtabs b{margin-left:2px;padding:0 5px;font-size:11px}.exl{flex-direction:column;gap:26px}.exl li+li::before{content:'↓';left:50%;top:-24px;transform:none}.exk{grid-template-columns:repeat(2,minmax(0,1fr))}.exk b{font-size:18px}}
 @media print{.dpan[hidden]{display:block!important}.dtabs{display:none}}
+/* v0.23.0: 고르기 단추(라디오) · 확인란 목록 */
+.rdo{display:flex!important;flex-wrap:wrap;gap:6px!important}.rdo label{cursor:pointer;position:relative}.fld2 .rdo input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;flex:none}.rdo span{white-space:nowrap}.rdo label>span{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:6px 13px;font-weight:620;font-size:14px;background:#fff}.rdo input:checked+span{background:var(--ink);border-color:var(--ink);color:#fff}.rdo input:checked+span .mut{color:#fff}.rdo input:focus-visible+span{outline:2px solid var(--pri);outline-offset:1px}
+.fld2 .cks{display:grid;gap:6px;align-items:start}.cks label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}.fld2 .cks input{flex:none;width:18px;height:18px;min-height:0;margin-top:3px}.cks span{font-size:14px}
+.fld2 textarea{flex:1 1 0;min-width:0;width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff;font:inherit;resize:vertical}.fld2 textarea:focus{outline:2px solid var(--pri);outline-offset:-1px}
+#sheetC h3{font-size:15.5px;margin:18px 0 6px}
+#sheetC .dkv{margin-bottom:16px}
