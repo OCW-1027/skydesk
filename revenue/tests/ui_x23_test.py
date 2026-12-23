@@ -2,6 +2,7 @@
 python3 tests/ui_x23_test.py  (RAS_DIST=<다른 빌드의 dist>로 비교판 대조)"""
 import os,re,sys,json,threading,http.server,socketserver,functools
 from playwright.sync_api import sync_playwright
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import _settle
 HERE=os.path.dirname(os.path.abspath(__file__));DIST=os.environ.get('RAS_DIST') or os.path.abspath(os.path.join(HERE,'..','dist'));ASOF=os.environ.get('ASOF','2026-12-05')
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a):pass
@@ -37,7 +38,7 @@ def W(q,c,t=20000):
 with sync_playwright() as p:
     b=p.chromium.launch()
     def ctx(*init):
-        cx=b.new_context(viewport={'width':1440,'height':900});cx.route('https://cdn.jsdelivr.net/**',lambda r:r.abort());cx.add_init_script(TREC)
+        cx=b.new_context(viewport={'width':1440,'height':900});cx.route('https://cdn.jsdelivr.net/**',lambda r:r.abort());cx.add_init_script(TREC);cx.add_init_script(_settle.INIT)
         for s in init:cx.add_init_script(s)
         return cx
     def pg(cx,h='ac-gv',q='',init=()):

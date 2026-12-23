@@ -3,6 +3,7 @@ python3 tests/ui_x19_test.py  (dist/index.html을 이 시험이 띄운 로컬 HT
 참고: Commercial tests/shot122 · 124 · 125 · 126 · 127(새 창 · 탭 · 늦은 저장)"""
 import os,sys,threading,http.server,socketserver,functools,json,subprocess
 from playwright.sync_api import sync_playwright
+import os,sys;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import _settle
 HERE=os.path.dirname(os.path.abspath(__file__));DIST=os.environ.get('RAS_DIST') or os.path.abspath(os.path.join(HERE,'..','dist'))   # RAS_DIST: 다른 빌드(예: 비교판)의 dist 폴더로 같은 시험을 실행
 ASOF=os.environ.get('ASOF','2026-12-05')
 # v0.20.8(R46-03): 실제 이전 판(v0.20.6 = 커밋 5408456의 배포 사본)을 같은 출처의 /_v0206.html로 제공 — 저장소 이력에서 꺼낼 수 없으면 None(그때는 같은 형식을 손으로 만들어 시험)
@@ -36,7 +37,7 @@ KEY='sdr-state-v5'
 VER="RV.verify(UI.A.D,UI.A.S,UI.A.L).every(x=>x.ok)&&RV.verify(UI.A.D,UI.A.S,UI.A.L).length===13"
 with sync_playwright() as p:
     b=p.chromium.launch();cx=b.new_context(viewport={'width':1440,'height':900});errs=[]
-    NOFONT=lambda c:(c.route('https://cdn.jsdelivr.net/**',lambda r:r.abort()),c)[1]   # v0.20.4(R42-06): 외부 글꼴 요청 차단
+    NOFONT=lambda c:(c.route('https://cdn.jsdelivr.net/**',lambda r:r.abort()),c.add_init_script(_settle.INIT),c)[2]   # v0.20.4(R42-06): 외부 글꼴 요청 차단
     NOFONT(cx)
     def page():
         q=cx.new_page();q.on('pageerror',lambda e:errs.append(str(e)));return q
