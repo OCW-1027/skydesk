@@ -818,6 +818,7 @@ async function handle(req, env, ctx) {
   if (p0 === 'mk') return mkApi(R);   // 3.95.0 D2 홍보 · 마케팅
   if (p0 === 'hs') return hsApi(R);   // 3.157.0 직원 서명 문서
   if (p0 === 'sl') return slApi(R);   // 3.158.0 직인 대장
+  if (p0 === 'mt') return mtApi(R);   // 3.159.0 회의체 관리
   if (p0 === 'ctr') return ctrApi(R);   // 판 16: 계약 · 전자서명
   if (p0 === 'sv') return svApi(R);   // 판 18: 설문
   if (p0 === 'cert') return certApi(R);   // 판 18: 제증명
@@ -2599,7 +2600,7 @@ async function audList(R) {
 /* 3.80.2: 사용자 부서는 조직도(depts)에 있는 부서만 — 조직도가 비어 있으면(첫 설정) 자유 입력 */
 async function deptBad(db, nm) { if (!nm) return ''; const n = await db.prepare(`SELECT COUNT(*) AS n FROM depts WHERE del=0`).first(); if (!n || !n.n) return ''; const x = await db.prepare(`SELECT 1 AS x FROM depts WHERE nm=? AND del=0`).bind(nm).first(); return x ? '' : `부서 「${nm}」는 조직도에 없습니다. 조직도의 부서를 골라 주세요.`; }
 /* 3.90.0 E8-④ 회사 전체 자료 내보내기(관리자): 표 목록 → 표마다 1,000줄씩. 로그인 · 알림 기기 · 잠금 기록 · 첨부 파일 본문 · 비밀번호 값 · IP 소금은 빼고, 급여 · 퍼듐 표는 메이커 또는 급여 전사 조회(2) 이상만 */
-const EXP_SKIP = new Set(['meta', 'sessions', 'auth_fail', 'push_subs', 'gw_blobs']), EXP_COLX = { users: ['pw_salt', 'pw_hash', 'pw_iter'], hr_one: ['pnote'] };   // 판 35: 1:1 면담자 메모는 내보내지 않음
+const EXP_SKIP = new Set(['meta', 'sessions', 'auth_fail', 'push_subs', 'gw_blobs']), EXP_COLX = { users: ['pw_salt', 'pw_hash', 'pw_iter'], hr_one: ['pnote'], mt_att: ['sig'] };   // 판 35: 1:1 면담자 메모는 내보내지 않음
 EXP_SKIP.add('hr_one'); EXP_SKIP.add('hr_okr'); EXP_SKIP.add('u_photo'); EXP_SKIP.add('msg_q');   // 판 36: 사진 · 인용 연결(1:1 대화 포함)은 내보내지 않음
 const expPay = t => /^(pay_|pd_)/.test(t);
 async function adminExport(R) {
@@ -4070,7 +4071,7 @@ async function hrTick(R){
   let d;
   try{
     d=await today(R.db);if(G.hrDay===d)return;
-    const r=await hrDue(R);if(!r.more){try{await hrObDaily(R,r.d);if(await ctrDaily(R,r.d)) G.hrDay=r.d;}catch{ /* 당일 완료 표시를 남기지 않고 다음 sync에서 재시도 */ }}
+    const r=await hrDue(R);if(!r.more){try{await hrObDaily(R,r.d);const c=await ctrDaily(R,r.d),w=await mtDaily(R,r.d);if(c&&w) G.hrDay=r.d;}catch{ /* 당일 완료 표시를 남기지 않고 다음 sync에서 재시도 */ }}
   }catch{
     if(d)try{
       await R.db.prepare(`INSERT INTO meta(k,v) SELECT 'hrLag',json_array(?,1)
@@ -4916,7 +4917,7 @@ function fanPlan(R, st, notes) {
     const card={k:n.k||'crew',st:'info',ttl:String(n.ttl).slice(0,80),
       ln:(n.ln||[]).filter(Boolean).map(x=>String(x).slice(0,120)).slice(0,5)};
     if (n.doc) card.doc=n.doc;
-    if(n.op&&/^(ct|rs|ob|hm|hd)$/.test(n.op.pg))card.op=n.op;
+    if(n.op&&/^(ct|rs|ob|hm|hd|mt)$/.test(n.op.pg))card.op=n.op;
     const q=putMsgStmt(db,n.mo||{ch:apvCh(n.uid),uid:'sys',body:card.ttl,card,cond:n.cond});
     st.push(q.stmt); ids.push(q.id);
   }
@@ -7955,6 +7956,147 @@ async function slApi(R) {
   }
   return NF();
 }
+/* ══════════ 3.159.0 회의체 관리(M1) ══════════
+   mt_body 회의체(조업사 · 사내 · 공항 · 기관, 분야, 주기, 고정 참석자, 기본 안건) · mt_meet 회의 한 번(예정 → 회의록 확정) · mt_att 참석자와 서명 · mt_act 조치 사항(끝날 때까지 다음 회의로 이어짐) · mt_log 처리 기록
+   정기 회의는 날마다 14일 앞까지 자동으로 만들고 담당자에게 알림. 비정기는 필요할 때 만듦
+   권한: 쓰기 = 회의 담당자 · 등록자 · 그 회의의 작성자 · 관리자, 읽기 = 쓰는 사람 + 고정 참석자 · 그 회의 참석자 + 같은 부서. 서명은 본인 계정 또는 담당자 기기에서 직접 */
+let MT_OK = 0; const MT_CLS = ['ho', 'in', 'ap'], MT_AR = ['pax', 'ramp', 'ops', 'cargo', 'mx', 'gse', 'sec', 'cat', 'cln', 'etc'], MT_CYC = ['w', 'b', 'm', 'q', 'h', 'y', 'n'], MT_STEP = { m: 1, q: 3, h: 6, y: 12 }, MT_LEAD = 14, MT_ATT = 40;
+async function mtTbl(db) {
+  if (MT_OK) return; if (await db.prepare(`SELECT 1 AS x FROM meta WHERE k='mt_ok'`).first()) { MT_OK = 1; return; }
+  await db.batch([
+    db.prepare(`CREATE TABLE IF NOT EXISTS mt_body(id TEXT PRIMARY KEY, cls TEXT, nm TEXT, stn TEXT DEFAULT '', co TEXT DEFAULT '', area TEXT DEFAULT '[]', cyc TEXT DEFAULT 'n', rule TEXT DEFAULT '{}', tm TEXT DEFAULT '', dur INTEGER DEFAULT 60, place TEXT DEFAULT '', own TEXT, mem TEXT DEFAULT '[]', ext TEXT DEFAULT '[]', ag TEXT DEFAULT '[]', memo TEXT DEFAULT '', st TEXT DEFAULT 'on', dept TEXT DEFAULT '', hq TEXT DEFAULT '', by_uid TEXT, rev INTEGER DEFAULT 1, t INTEGER, u INTEGER)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS mt_meet(id TEXT PRIMARY KEY, body TEXT, sd TEXT DEFAULT '', d TEXT, tm TEXT DEFAULT '', dur INTEGER DEFAULT 60, place TEXT DEFAULT '', kind TEXT DEFAULT 'reg', st TEXT DEFAULT 'plan', ttl TEXT, ag TEXT DEFAULT '[]', note TEXT DEFAULT '', wr TEXT DEFAULT '', why TEXT DEFAULT '', rev INTEGER DEFAULT 1, hash TEXT DEFAULT '', fin_t INTEGER DEFAULT 0, fin_uid TEXT DEFAULT '', by_uid TEXT, t INTEGER, u INTEGER)`),
+    db.prepare(`CREATE UNIQUE INDEX IF NOT EXISTS mt_meet_sd ON mt_meet(body, sd) WHERE sd<>''`), db.prepare(`CREATE INDEX IF NOT EXISTS mt_meet_d ON mt_meet(body, d)`), db.prepare(`CREATE INDEX IF NOT EXISTS mt_meet_st ON mt_meet(st, d)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS mt_att(meet TEXT, no INTEGER, uid TEXT DEFAULT '', nm TEXT, org TEXT DEFAULT '', ttl TEXT DEFAULT '', st TEXT DEFAULT '', sig TEXT DEFAULT '', s_t INTEGER DEFAULT 0, s_by TEXT DEFAULT '', PRIMARY KEY(meet, no))`), db.prepare(`CREATE UNIQUE INDEX IF NOT EXISTS mt_att_u ON mt_att(meet, uid) WHERE uid<>''`), db.prepare(`CREATE INDEX IF NOT EXISTS mt_att_uid ON mt_att(uid) WHERE uid<>''`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS mt_act(id TEXT PRIMARY KEY, body TEXT, meet TEXT, txt TEXT, uid TEXT DEFAULT '', who TEXT DEFAULT '', due TEXT DEFAULT '', st TEXT DEFAULT 'open', d_t INTEGER DEFAULT 0, d_uid TEXT DEFAULT '', d_note TEXT DEFAULT '', d_meet TEXT DEFAULT '', ntf TEXT DEFAULT '', by_uid TEXT, t INTEGER, u INTEGER)`), db.prepare(`CREATE INDEX IF NOT EXISTS mt_act_b ON mt_act(body, st)`), db.prepare(`CREATE INDEX IF NOT EXISTS mt_act_o ON mt_act(st, due)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS mt_log(id INTEGER PRIMARY KEY AUTOINCREMENT, meet TEXT, uid TEXT, act TEXT, note TEXT DEFAULT '', t INTEGER)`), db.prepare(`CREATE INDEX IF NOT EXISTS mt_log_m ON mt_log(meet)`),
+    db.prepare(`INSERT OR IGNORE INTO meta(k, v) VALUES('mt_ok', '1')`)]);
+  MT_OK = 1;
+}
+/* 주기에서 from(포함) 이후 첫 회의일. rule: wd 요일(0 일 ~ 6 토) · a 격주 기준일 · by dom(날짜) | nth(몇째 요일, 5 = 마지막) · m0 기준 달 */
+function mtNext(cyc, r, from) {
+  if (!r || cyc === 'n' || !dOk(from)) return ''; const wd = d => new Date(d + 'T00:00:00Z').getUTCDay();
+  if (cyc === 'w') { for (let i = 0; i < 7; i++) { const d = dAdd(from, i); if (wd(d) === r.wd) return d; } return ''; }
+  if (cyc === 'b') { if (!dOk(r.a)) return ''; const n = Math.round((Date.parse(from) - Date.parse(r.a)) / 864e5), k = ((n % 14) + 14) % 14; return n <= 0 ? r.a : k ? dAdd(from, 14 - k) : from; }
+  const step = MT_STEP[cyc]; if (!step) return ''; let y = +from.slice(0, 4), m = +from.slice(5, 7);
+  for (let i = 0; i < 26; i++) {
+    if (step === 1 || (((m - (r.m0 || 1)) % step) + step) % step === 0) {
+      const last = new Date(Date.UTC(y, m, 0)).getUTCDate(), p = `${y}-${String(m).padStart(2, '0')}-`; let day;
+      if (r.by === 'nth') { const f = (r.wd - wd(p + '01') + 7) % 7 + 1; day = f + 7 * ((r.nth || 1) - 1); if (r.nth === 5) { day = f; while (day + 7 <= last) day += 7; } if (day > last) day = 0; } else day = Math.min(r.dom || 1, last);
+      const d = day ? p + String(day).padStart(2, '0') : ''; if (d && d >= from) return d;
+    }
+    if (++m > 12) { m = 1; y++; }
+  } return '';
+}
+function mtRule(cyc, r) {
+  const R = r && typeof r === 'object' ? r : {}, I = (v, a, b) => Number.isInteger(v) && v >= a && v <= b; if (cyc === 'n') return {}; if (cyc === 'w') return I(R.wd, 0, 6) ? { wd: R.wd } : null; if (cyc === 'b') return dOk(R.a) ? { a: R.a } : null;
+  const o = cyc === 'm' ? {} : I(R.m0, 1, 12) ? { m0: R.m0 } : null; if (!o) return null; if (R.by === 'nth') return I(R.nth, 1, 5) && I(R.wd, 0, 6) ? Object.assign(o, { by: 'nth', nth: R.nth, wd: R.wd }) : null; return I(R.dom, 1, 31) ? Object.assign(o, { by: 'dom', dom: R.dom }) : null;
+}
+const mtTm = v => /^([01]\d|2[0-3]):[0-5]\d$/.test(v || '') ? v : '', mtL = (s, d) => { const x = jp(s, d); return Array.isArray(x) ? x : d; };
+const mtExt = L => (Array.isArray(L) ? L : []).slice(0, MT_ATT).map(x => ({ nm: str(x && x.nm, 40), org: str(x && x.org, 60), ttl: str(x && x.ttl, 40) })).filter(x => x.nm || x.org);
+const mtAdm = u => !!u.mk || u.role === 'A', mtW = (u, b, w) => u.role !== 'V' && (mtAdm(u) || b.own === u.id || b.by_uid === u.id || (!!w && w.wr === u.id));
+const MT_RD = `(?1=1 OR b.own=?2 OR b.by_uid=?2 OR (b.dept<>'' AND b.dept=?3) OR EXISTS(SELECT 1 FROM json_each(b.mem) j WHERE j.value=?2) OR EXISTS(SELECT 1 FROM mt_meet mm JOIN mt_att aa ON aa.meet=mm.id AND aa.uid=?2 WHERE mm.body=b.id))`, mtRb = u => [mtAdm(u) ? 1 : 0, u.id, u.dept || ''];
+const mtLog = (R, meet, act, note) => R.db.prepare(`INSERT INTO mt_log(meet, uid, act, note, t) VALUES(?,?,?,?,?)`).bind(meet, R.me ? R.me.id : 'sys', act, str(note, 300), now());
+/* 회의 한 번 만들기(여러 건을 한 묶음으로): 참석자는 담당자 + 고정 참석자 + 외부 고정 참석자, 안건은 기본 안건 */
+function mtMake(R, L, by, t) {
+  const db = R.db, M = [], A = []; for (const x of L) { const b = x.b, id = rid('mt', 10); x.id = id; M.push({ id, body: b.id, sd: x.sd || '', d: x.d, tm: x.tm || b.tm, dur: x.dur || b.dur, place: x.place || b.place, kind: x.sd ? 'reg' : 'adhoc', ttl: x.ttl || b.nm, ag: JSON.stringify(mtL(b.ag, []).map(s => ({ t: s, n: '', c: '' }))), wr: b.own, by });
+    [...new Set([b.own, ...mtL(b.mem, [])])].filter(Boolean).forEach(uid => A.push({ m: id, uid, nm: '', org: '', ttl: '' })); mtL(b.ext, []).forEach(e => A.push({ m: id, uid: '', nm: e.nm, org: e.org, ttl: e.ttl })); }
+  const v = (a) => a.map(z => `j.value->>'${z}'`).join(', ');
+  return [db.prepare(`INSERT INTO mt_meet(id, body, sd, d, tm, dur, place, kind, ttl, ag, wr, by_uid, t, u) SELECT ${v(['id', 'body', 'sd', 'd', 'tm', 'dur', 'place', 'kind', 'ttl', 'ag', 'wr', 'by'])}, ?, ? FROM json_each(?) j`).bind(t, t, JSON.stringify(M)),
+    db.prepare(`INSERT INTO mt_att(meet, no, uid, nm, org, ttl) SELECT j.value->>'m', ROW_NUMBER() OVER (PARTITION BY j.value->>'m' ORDER BY j.key), j.value->>'uid', COALESCE(x.nm, j.value->>'nm'), COALESCE(x.dept, j.value->>'org'), COALESCE(x.ttl, j.value->>'ttl') FROM json_each(?) j LEFT JOIN users x ON x.id=j.value->>'uid' AND j.value->>'uid'<>'' WHERE j.value->>'uid'='' OR (x.id IS NOT NULL AND x.del=0)`).bind(JSON.stringify(A))];
+}
+/* 날마다: 14일 앞까지의 정기 회의 만들기(한 번에 8건) · 기한이 된 조치 알림(20건). 남으면 false — 다음 동기화에서 이어 감 */
+async function mtDaily(R, td, quiet) {   // quiet: 방금 등록 · 수정한 사람에게는 예정 알림을 보내지 않음
+  const db = R.db, t = now(); if (!MT_OK && !(await db.prepare(`SELECT 1 AS x FROM meta WHERE k='mt_ok'`).first())) return true;
+  const B = ((await db.prepare(`SELECT b.*, x.del AS xd, (SELECT json_group_array(m.sd) FROM mt_meet m WHERE m.body=b.id AND m.sd>=?) AS had FROM mt_body b LEFT JOIN users x ON x.id=b.own WHERE b.st='on' AND b.cyc<>'n' ORDER BY b.id LIMIT 1000`).bind(td).all()).results || []), L = []; let more = false;
+  for (const b of B) { const had = mtL(b.had, []); let d = mtNext(b.cyc, jp(b.rule, null), td); while (d && d <= dAdd(td, MT_LEAD)) { if (!had.includes(d)) { if (L.length >= 8) { more = true; break; } L.push({ b, d, sd: d }); } d = mtNext(b.cyc, jp(b.rule, null), dAdd(d, 1)); } if (more) break; }
+  const A = ((await db.prepare(`SELECT a.*, b.nm AS bnm, b.own, x.del AS xd FROM mt_act a JOIN mt_body b ON b.id=a.body LEFT JOIN users x ON x.id=a.uid WHERE a.st='open' AND a.due<>'' AND a.due<=? AND a.ntf='' ORDER BY a.due LIMIT 21`).bind(td).all()).results || []); if (A.length > 20) { more = true; A.length = 20; }
+  if (!L.length && !A.length) return !more; const st = [], N = [];
+  if (L.length) { st.push(crGuard(db, `NOT EXISTS(SELECT 1 FROM json_each(?) j JOIN mt_meet m ON m.body=j.value->>'b' AND m.sd=j.value->>'d')`, JSON.stringify(L.map(x => ({ b: x.b.id, d: x.sd })))), ...mtMake(R, L, 'sys', t)); L.forEach(x => { if (x.b.own && !x.b.xd && x.b.own !== quiet) N.push({ uid: x.b.own, k: 'mt', op: { pg: 'mt', id: x.id }, ttl: `[회의 예정] ${x.b.nm}`, ln: [`${x.d}${x.b.tm ? ' ' + x.b.tm : ''}`, x.b.place] }); }); }
+  if (A.length) { st.push(crGuard(db, `(SELECT COUNT(*) FROM mt_act WHERE id IN (SELECT value FROM json_each(?)) AND st='open' AND ntf='')=?`, JSON.stringify(A.map(a => a.id)), A.length), db.prepare(`UPDATE mt_act SET ntf=? WHERE id IN (SELECT value FROM json_each(?))`).bind(td, JSON.stringify(A.map(a => a.id)))); A.forEach(a => N.push({ uid: a.uid && !a.xd ? a.uid : a.own, k: 'mt', op: { pg: 'mt', id: a.meet }, ttl: `[회의 조치 기한] ${a.txt.slice(0, 50)}`, ln: [a.bnm, `기한 ${a.due}${a.who && !a.uid ? ' · 담당 ' + a.who : ''}`] })); }
+  if (N.length) { fanPlan(R, st, N.filter(n => n.uid)); st.push(bump(db)); } const r = await crBatch(db, st); return !r.err && !more;
+}
+const mtCanon = async (w, A, C) => sha(JSON.stringify(['mt1', w.id, w.ttl, w.d, w.tm, w.place, jp(w.ag, []), w.note, await Promise.all(A.map(async a => [a.no, a.uid, a.nm, a.org, a.ttl, a.st, a.sig ? await sha(a.sig) : ''])), C.map(c => [c.id, c.txt, c.uid, c.who, c.due])]));
+async function mtApi(R) {
+  const p = R.path, m = R.m, db = R.db, u = R.me, b = R.body || {}, q = R.url.searchParams, t = now(); await mtTbl(db); const td = await today(db), OLD = '그 사이 다른 사람이 수정했습니다. 새로 고친 뒤 다시 시도해 주세요.';
+  const bOut = (x, full) => ({ id: x.id, cls: x.cls, nm: x.nm, stn: x.stn, co: x.co, area: mtL(x.area, []), cyc: x.cyc, rule: jp(x.rule, {}) || {}, tm: x.tm, dur: x.dur, place: x.place, own: x.own, st: x.st, rev: x.rev, nMem: mtL(x.mem, []).length + mtL(x.ext, []).length, mem: full ? mtL(x.mem, []) : undefined, ext: full ? mtL(x.ext, []) : undefined, ag: full ? mtL(x.ag, []) : undefined, memo: full ? x.memo : undefined, can: mtW(u, x) ? 1 : 0, next: x.nd || '', nextId: x.nid || '', auto: x.st === 'on' && !x.nd ? mtNext(x.cyc, jp(x.rule, null), td) : '', last: x.ld || '', open: x.no || 0 });
+  const aOut = a => ({ id: a.id, body: a.body, bnm: a.bnm || '', meet: a.meet, md: a.md || '', txt: a.txt, uid: a.uid, who: a.uid ? a.unm || a.who : a.who, due: a.due, st: a.st, dT: a.d_t || 0, dNote: a.d_note || '', dBy: a.dnm || '', can: u.role !== 'V' && (a.uid === u.id || mtW(u, { own: a.bown, by_uid: a.bby }, { wr: a.mwr })) ? 1 : 0 });
+  const ACT = `SELECT a.*, b.nm AS bnm, b.own AS bown, b.by_uid AS bby, m.d AS md, m.wr AS mwr, x.nm AS unm, z.nm AS dnm FROM mt_act a JOIN mt_body b ON b.id=a.body LEFT JOIN mt_meet m ON m.id=a.meet LEFT JOIN users x ON x.id=a.uid AND a.uid<>'' LEFT JOIN users z ON z.id=a.d_uid AND a.d_uid<>''`;
+  const NX = `(SELECT m.d FROM mt_meet m WHERE m.body=b.id AND m.st='plan' ORDER BY m.d<'${td}', m.d LIMIT 1) AS nd, (SELECT m.id FROM mt_meet m WHERE m.body=b.id AND m.st='plan' ORDER BY m.d<'${td}', m.d LIMIT 1) AS nid, (SELECT MAX(m.d) FROM mt_meet m WHERE m.body=b.id AND m.st='done') AS ld, (SELECT COUNT(*) FROM mt_act a WHERE a.body=b.id AND a.st='open') AS no`;
+  const bodyOf = async id => db.prepare(`SELECT b.*, ${NX} FROM mt_body b WHERE b.id=?4 AND ${MT_RD}`).bind(...mtRb(u), str(id, 40)).first();
+  if (p[1] === 'home' && m === 'GET') {
+    const [B, U, A] = await Promise.all([db.prepare(`SELECT b.*, ${NX} FROM mt_body b WHERE ${MT_RD} ORDER BY b.st='on' DESC, b.nm LIMIT 500`).bind(...mtRb(u)).all(),
+      db.prepare(`SELECT m.id, m.body, m.d, m.tm, m.place, m.kind, m.ttl, m.wr, b.nm AS bnm, b.cls, b.stn, b.own, b.by_uid, (SELECT COUNT(*) FROM mt_att a WHERE a.meet=m.id) AS n, (SELECT COUNT(*) FROM mt_att a WHERE a.meet=m.id AND a.s_t>0) AS s, (SELECT a.s_t=0 FROM mt_att a WHERE a.meet=m.id AND a.uid=?2) AS mine FROM mt_meet m JOIN mt_body b ON b.id=m.body WHERE m.st='plan' AND ${MT_RD} ORDER BY m.d, m.tm LIMIT 200`).bind(...mtRb(u)).all(),
+      db.prepare(`${ACT} WHERE a.st='open' AND ${MT_RD} ORDER BY a.due='', a.due, a.t LIMIT 300`).bind(...mtRb(u)).all()]);
+    return J({ ok: true, td, new: u.role === 'V' ? 0 : 1, bodies: (B.results || []).map(x => bOut(x)), up: (U.results || []).map(x => ({ id: x.id, body: x.body, bnm: x.bnm, cls: x.cls, stn: x.stn, d: x.d, tm: x.tm, place: x.place, kind: x.kind, ttl: x.ttl, n: x.n, s: x.s, mine: x.mine ? 1 : 0, can: mtW(u, x, x) ? 1 : 0 })), acts: (A.results || []).map(aOut) });
+  }
+  if (p[1] === 'body' && m === 'GET' && p[2]) {
+    const x = await bodyOf(p[2]); if (!x) return NF(); const [M, A, W] = await Promise.all([db.prepare(`SELECT m.id, m.d, m.tm, m.kind, m.st, m.ttl, m.place, (SELECT COUNT(*) FROM mt_att a WHERE a.meet=m.id) AS n, (SELECT COUNT(*) FROM mt_att a WHERE a.meet=m.id AND a.st='yes') AS y FROM mt_meet m WHERE m.body=? ORDER BY m.d DESC, m.t DESC LIMIT 200`).bind(x.id).all(), db.prepare(`${ACT} WHERE a.body=? ORDER BY a.st='open' DESC, a.due='', CASE WHEN a.st='open' THEN a.due END, a.d_t DESC LIMIT 200`).bind(x.id).all(), db.prepare(`SELECT id, nm, dept, ttl, del FROM users WHERE id=? OR id IN (SELECT value FROM json_each(?))`).bind(x.own || '', x.mem).all()]);
+    return J({ ok: true, td, body: bOut(x, 1), meets: M.results || [], acts: (A.results || []).map(aOut), who: Object.fromEntries((W.results || []).map(z => [z.id, { nm: z.nm, dept: z.dept || '', ttl: z.ttl || '', gone: z.del ? 1 : 0 }])) });
+  }
+  if (p[1] === 'body' && m === 'POST') {
+    if (u.role === 'V') return NF(); const cur = b.id ? await bodyOf(b.id) : null; if (b.id && (!cur || !mtW(u, cur))) return NF();
+    if (p[2] === 'st') { if (!cur) return NF(); const on = b.on ? 'on' : 'off'; const r = await crBatch(db, [db.prepare(`UPDATE mt_body SET st=?, u=?, rev=rev+1 WHERE id=? AND st<>?`).bind(on, t, cur.id, on), crGuard(db, 'changes()=1'), ...(on === 'off' ? [db.prepare(`UPDATE mt_meet SET st='cancel', why='회의체 종료', u=?, rev=rev+1 WHERE body=? AND st='plan' AND d>=? AND NOT EXISTS(SELECT 1 FROM mt_att a WHERE a.meet=mt_meet.id AND a.s_t>0)`).bind(t, cur.id, td)] : []), auditStmt(R, 'mt_body_st', `${cur.nm} ${on}`)]); if (!r.err && on === 'on') await mtDaily(R, td, u.id).catch(() => { }); return r.err || J({ ok: true }); }
+    const cls = MT_CLS.includes(b.cls) ? b.cls : '', nm = str(b.nm, 60), cyc = MT_CYC.includes(b.cyc) ? b.cyc : '', rule = cyc ? mtRule(cyc, b.rule) : null, area = MT_AR.filter(a => Array.isArray(b.area) && b.area.includes(a)), tm = mtTm(b.tm), dur = Number.isInteger(b.dur) && b.dur >= 10 && b.dur <= 600 ? b.dur : 60, own = str(b.own, 40) || u.id, mem = [...new Set((Array.isArray(b.mem) ? b.mem : []).filter(x => typeof x === 'string'))].slice(0, MT_ATT), ext = mtExt(b.ext), ag = (Array.isArray(b.ag) ? b.ag : []).map(x => str(x, 100)).filter(Boolean).slice(0, 20);
+    if (!cls) return E('구분을 선택해 주세요.'); if (!nm) return E('회의체 이름을 입력해 주세요.'); if (!cyc || !rule) return E('주기와 날짜를 선택해 주세요.'); if (b.tm && !tm) return E('시각을 확인해 주세요.'); if (mem.length + ext.length + 1 > MT_ATT) return E(`참석자는 ${MT_ATT}명까지 등록할 수 있습니다.`);
+    const X = ((await db.prepare(`SELECT id, role, del FROM users WHERE id IN (SELECT value FROM json_each(?))`).bind(JSON.stringify([own, ...mem])).all()).results || []), old = new Set(cur ? [cur.own, ...mtL(cur.mem, [])] : []); if ([own, ...mem].some(i => { const x = X.find(z => z.id === i); return !x || (x.del && !old.has(i)); })) return E('참석자를 찾을 수 없습니다. 다시 선택해 주세요.'); const ox = X.find(z => z.id === own); if ((ox.del || ox.role === 'V') && !(cur && cur.own === own)) return E('회의 담당자로 지정할 수 없는 사용자입니다.');
+    const V = [cls, str(b.stn, 10).toUpperCase(), str(b.co, 60), JSON.stringify(area), cyc, JSON.stringify(rule), tm, dur, str(b.place, 80), own, JSON.stringify(mem.filter(i => i !== own)), JSON.stringify(ext), JSON.stringify(ag), str(b.memo, 500)];
+    if (cur) {   // 주기 · 날짜가 바뀌면 아직 손대지 않은 앞날의 자동 예정은 지우고 새 주기로 다시 만듦
+      const chg = cur.cyc !== cyc || cur.rule !== JSON.stringify(rule), fut = `body=? AND st='plan' AND sd>=? AND sd<>'' AND rev=1 AND by_uid='sys' AND NOT EXISTS(SELECT 1 FROM mt_att a WHERE a.meet=mt_meet.id AND a.s_t>0) AND NOT EXISTS(SELECT 1 FROM mt_act c WHERE c.meet=mt_meet.id)`;
+      const r = await crBatch(db, [db.prepare(`UPDATE mt_body SET nm=?, cls=?, stn=?, co=?, area=?, cyc=?, rule=?, tm=?, dur=?, place=?, own=?, mem=?, ext=?, ag=?, memo=?, u=?, rev=rev+1 WHERE id=? AND rev=?`).bind(nm, ...V, t, cur.id, b.rev), crGuard(db, 'changes()=1'), ...(chg ? [db.prepare(`DELETE FROM mt_att WHERE meet IN (SELECT id FROM mt_meet WHERE ${fut})`).bind(cur.id, td), db.prepare(`DELETE FROM mt_meet WHERE ${fut}`).bind(cur.id, td)] : []), auditStmt(R, 'mt_body', nm)]); if (r.err) return E(OLD, 409); await mtDaily(R, td, u.id).catch(() => { }); return J({ ok: true, id: cur.id });
+    }
+    const split = Array.isArray(b.split) ? b.split.filter(z => z && area.includes(z.a) && str(z.nm, 60)).slice(0, MT_AR.length) : [], L = split.length > 1 ? split.map(z => ({ id: rid('mb', 8), nm: str(z.nm, 60), area: JSON.stringify([z.a]) })) : [{ id: rid('mb', 8), nm, area: V[3] }];
+    await db.batch([db.prepare(`INSERT INTO mt_body(id, nm, area, cls, stn, co, cyc, rule, tm, dur, place, own, mem, ext, ag, memo, dept, hq, by_uid, t, u) SELECT j.value->>'id', j.value->>'nm', j.value->>'area', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? FROM json_each(?) j`).bind(...V.filter((_, i) => i !== 3), u.dept || '', u.hq || '', u.id, t, t, JSON.stringify(L)), auditStmt(R, 'mt_body', L.map(x => x.nm).join(', '))]); await mtDaily(R, td, u.id).catch(() => { }); return J({ ok: true, id: L[0].id, ids: L.map(x => x.id) });
+  }
+  if (p[1] === 'new' && m === 'POST') {   // 비정기 회의, 또는 아직 만들어지지 않은 다음 정기 회의를 앞당겨 준비
+    const x = await bodyOf(b.body); if (!x || !mtW(u, x)) return NF(); if (x.st !== 'on') return E('종료한 회의체입니다.', 409); const d = str(b.d, 10); if (!dOk(d)) return E('날짜를 입력해 주세요.'); if (b.tm && !mtTm(b.tm)) return E('시각을 확인해 주세요.'); const reg = b.reg ? mtNext(x.cyc, jp(x.rule, null), td) : ''; if (b.reg && !reg) return E('다음 정기 회의가 없습니다.');
+    const L = [{ b: x, d: reg || d, sd: reg, tm: mtTm(b.tm), place: str(b.place, 80), ttl: str(b.ttl, 80) }], r = await crBatch(db, [...mtMake(R, L, u.id, t), mtLog(R, L[0].id || '', 'new', '')]); return r.err || J({ ok: true, id: L[0].id });
+  }
+  if (p[1] === 'act' && m === 'POST' && p[2] === 'st') {
+    const a = await db.prepare(`${ACT} WHERE a.id=?`).bind(str(b.id, 40)).first(); if (!a || !aOut(a).can) return NF(); const st = b.st === 'done' ? 'done' : 'open', note = str(b.note, 300), w = str(b.meet, 40);
+    const r = await crBatch(db, [st === 'done' ? db.prepare(`UPDATE mt_act SET st='done', d_t=?, d_uid=?, d_note=?, d_meet=?, u=? WHERE id=? AND st='open'`).bind(t, u.id, note, w, t, a.id) : db.prepare(`UPDATE mt_act SET st='open', d_t=0, d_uid='', d_note='', d_meet='', u=? WHERE id=? AND st='done'`).bind(t, a.id), crGuard(db, 'changes()=1'), mtLog(R, a.meet, st === 'done' ? 'act_ok' : 'act_re', a.txt.slice(0, 80))]); return r.err || J({ ok: true });
+  }
+  if (p[1] !== 'meet' || !p[2]) return NF();
+  const w = await db.prepare(`SELECT * FROM mt_meet WHERE id=?`).bind(str(p[2], 40)).first(); if (!w) return NF(); const x = await bodyOf(w.body), A = ((await db.prepare(`SELECT * FROM mt_att WHERE meet=? ORDER BY no`).bind(w.id).all()).results || []); if (!x) return NF(); const W = mtW(u, x, w), me = A.find(a => a.uid === u.id), C = ((await db.prepare(`${ACT} WHERE a.meet=? ORDER BY a.t, a.id`).bind(w.id).all()).results || []);
+  if (m === 'GET') {
+    const [P, L] = await Promise.all([db.prepare(`${ACT} WHERE a.body=?1 AND a.meet<>?2 AND (a.d_meet=?2 OR (a.st='open' AND COALESCE(m.d,'')<=?3)) ORDER BY a.due='', a.due, a.t LIMIT 200`).bind(x.id, w.id, w.d).all(), db.prepare(`SELECT l.*, z.nm FROM mt_log l LEFT JOIN users z ON z.id=l.uid WHERE l.meet=? ORDER BY l.id DESC LIMIT 100`).bind(w.id).all()]);
+    return J({ ok: true, td, body: bOut(x), meet: { id: w.id, d: w.d, tm: w.tm, dur: w.dur, place: w.place, kind: w.kind, st: w.st, ttl: w.ttl, ag: mtL(w.ag, []), note: w.note, wr: w.wr, why: w.why, rev: w.rev, hash: w.hash, finT: w.fin_t || 0, same: w.st === 'done' ? (await mtCanon(w, A, C)) === w.hash ? 1 : 0 : 1 }, att: A.map(a => ({ no: a.no, uid: a.uid, nm: a.nm, org: a.org, ttl: a.ttl, st: a.st, sT: a.s_t || 0, dev: a.s_by && a.s_by !== a.uid ? 1 : 0, img: (jp(a.sig, null) || {}).img || '' })), acts: C.map(aOut), prev: (P.results || []).map(aOut), log: (L.results || []).map(l => ({ t: l.t, nm: l.nm || '', act: l.act, note: l.note })), can: { w: W && w.st === 'plan' ? 1 : 0, open: W && w.st !== 'plan' ? 1 : 0, cancel: W && w.st === 'plan' ? 1 : 0, sign: w.st === 'plan' && w.d <= td && u.role !== 'V' ? (W ? 2 : me && !me.s_t ? 1 : 0) : 0 }, me: me ? me.no : 0 });
+  }
+  if (m !== 'POST' || u.role === 'V') return NF(); const k = p[3] || 'save', PLAN = `EXISTS(SELECT 1 FROM mt_meet WHERE id=? AND st='plan')`;
+  if (k === 'sign') {   // 참석 서명: 담당자 기기에서 돌려 가며, 또는 본인 계정에서. 회의 당일부터
+    const no = b.no, a = A.find(z => z.no === no); if (!a || !(W || a.uid === u.id)) return NF(); if (w.st !== 'plan') return E('확정했거나 취소한 회의입니다.', 409); if (w.d > td) return E('회의 당일부터 서명할 수 있습니다.', 409); const s = await sigImg(b); if (!s) return E('서명을 읽지 못했습니다. 다시 서명해 주세요.');
+    const r = await crBatch(db, [crGuard(db, PLAN, w.id), db.prepare(`UPDATE mt_att SET sig=?, s_t=?, s_by=?, st='yes' WHERE meet=? AND no=? AND s_t=0 AND nm=?`).bind(JSON.stringify({ img: s.img, fp: s.fp }), t, u.id, w.id, no, a.nm), crGuard(db, 'changes()=1'), mtLog(R, w.id, 'sign', a.nm || a.org)]); return r.err || J({ ok: true });
+  }
+  if (k === 'unsign') { const a = A.find(z => z.no === b.no), why = str(b.why, 200); if (!a || !(W || a.uid === u.id)) return NF(); if (!why) return E('사유를 입력해 주세요.'); const r = await crBatch(db, [crGuard(db, PLAN, w.id), db.prepare(`UPDATE mt_att SET sig='', s_t=0, s_by='' WHERE meet=? AND no=? AND s_t>0`).bind(w.id, a.no), crGuard(db, 'changes()=1'), mtLog(R, w.id, 'unsign', `${a.nm} · ${why}`)]); return r.err || J({ ok: true }); }
+  if (!W) return NF();
+  if (k === 'open') {   // 확정 · 취소 되돌리기(사유 필수)
+    const why = str(b.why, 200); if (w.st === 'plan') return E('이미 작성 중인 회의입니다.', 409); if (!why) return E('사유를 입력해 주세요.'); const r = await crBatch(db, [db.prepare(`UPDATE mt_meet SET st='plan', hash='', fin_t=0, fin_uid='', why='', rev=rev+1, u=? WHERE id=? AND st=? AND rev=?`).bind(t, w.id, w.st, w.rev), crGuard(db, 'changes()=1'), mtLog(R, w.id, 'open', why), auditStmt(R, 'mt_open', `${w.ttl} ${w.d}`)]); return r.err || J({ ok: true });
+  }
+  if (w.st !== 'plan') return E('확정했거나 취소한 회의입니다.', 409);
+  if (k === 'cancel') { const why = str(b.why, 200); if (!why) return E('사유를 입력해 주세요.'); const r = await crBatch(db, [db.prepare(`UPDATE mt_meet SET st='cancel', why=?, rev=rev+1, u=? WHERE id=? AND st='plan'`).bind(why, t, w.id), crGuard(db, 'changes()=1'), mtLog(R, w.id, 'cancel', why)]); return r.err || J({ ok: true }); }
+  if (k === 'att') {   // 참석자 명단: 서명한 사람은 이름 · 소속을 바꾸거나 뺄 수 없음(먼저 서명을 지움)
+    const L = (Array.isArray(b.rows) ? b.rows : []).slice(0, MT_ATT + 1); if (!L.length || L.length > MT_ATT) return E(`참석자는 1명에서 ${MT_ATT}명까지 등록할 수 있습니다.`); const ids = L.map(z => str(z && z.uid, 40)).filter(Boolean); if (new Set(ids).size !== ids.length) return E('같은 직원이 두 번 들어 있습니다.'); const X = new Map(((await db.prepare(`SELECT id, nm, dept, ttl, del FROM users WHERE id IN (SELECT value FROM json_each(?))`).bind(JSON.stringify(ids)).all()).results || []).map(z => [z.id, z])); let mx = Math.max(0, ...A.map(a => a.no)); const O = [], seen = new Set();
+    for (const z of L) { const a = Number.isInteger(z.no) ? A.find(c => c.no === z.no) : null; if (z.no && (!a || seen.has(z.no))) return E(OLD, 409); const uid = a ? a.uid : str(z.uid, 40); if (a) seen.add(a.no); if (a && a.s_t) { O.push({ no: a.no, uid: a.uid, nm: a.nm, org: a.org, ttl: a.ttl, st: 'yes', k: 1 }); continue; } const v = uid ? X.get(uid) : null; if (uid && (!v || (v.del && !a))) return E('참석자를 찾을 수 없습니다. 다시 선택해 주세요.'); const e = uid ? { nm: v.nm, org: v.dept || '', ttl: v.ttl || '' } : mtExt([z])[0]; if (!e) return E('외부 참석자의 이름이나 소속을 입력해 주세요.'); O.push(Object.assign({ no: a ? a.no : ++mx, uid, st: ['yes', 'no'].includes(z.st) ? z.st : '', k: 0 }, e)); }
+    if (A.some(a => a.s_t && !seen.has(a.no))) return E('서명한 참석자는 명단에서 뺄 수 없습니다. 서명을 먼저 지워 주세요.', 409);
+    const r = await crBatch(db, [db.prepare(`UPDATE mt_meet SET rev=rev+1, u=? WHERE id=? AND st='plan' AND rev=?`).bind(t, w.id, b.rev), crGuard(db, 'changes()=1'), crGuard(db, `(SELECT COUNT(*) FROM mt_att WHERE meet=? AND s_t>0)=?`, w.id, A.filter(a => a.s_t).length), db.prepare(`DELETE FROM mt_att WHERE meet=? AND s_t=0`).bind(w.id), db.prepare(`INSERT INTO mt_att(meet, no, uid, nm, org, ttl, st) SELECT ?, j.value->>'no', j.value->>'uid', j.value->>'nm', j.value->>'org', j.value->>'ttl', j.value->>'st' FROM json_each(?) j WHERE j.value->>'k'=0`).bind(w.id, JSON.stringify(O)), mtLog(R, w.id, 'att', `${O.length}명`)]); return r.err ? E(OLD, 409) : J({ ok: true, rev: w.rev + 1 });
+  }
+  if (k === 'save' || k === 'fin') {
+    const d = b.d === undefined ? w.d : str(b.d, 10), tm = b.tm === undefined ? w.tm : mtTm(b.tm), ttl = b.ttl === undefined ? w.ttl : str(b.ttl, 80), dur = Number.isInteger(b.dur) && b.dur >= 10 && b.dur <= 600 ? b.dur : w.dur, note = b.note === undefined ? w.note : str(b.note, 4000), AG = b.ag === undefined ? mtL(w.ag, []) : (Array.isArray(b.ag) ? b.ag : []).slice(0, 30).map(z => ({ t: str(z && z.t, 100), n: str(z && z.n, 1500), c: str(z && z.c, 700) })).filter(z => z.t || z.n || z.c), wr = b.wr === undefined ? w.wr : str(b.wr, 40);
+    if (!dOk(d)) return E('날짜를 입력해 주세요.'); if (b.tm && !tm) return E('시각을 확인해 주세요.'); if (!ttl) return E('회의 이름을 입력해 주세요.'); if (d > td && A.some(a => a.s_t)) return E('서명을 받은 회의는 앞날로 옮길 수 없습니다.', 409); if (wr !== w.wr) { const z = await db.prepare(`SELECT role, del FROM users WHERE id=?`).bind(wr).first(); if (!z || z.del || z.role === 'V') return E('작성자로 지정할 수 없는 사용자입니다.'); }
+    /* 조치 사항: 화면의 목록 그대로 저장. 이미 완료 처리한 줄은 지우거나 바꾸지 않음 */
+    let ops = []; let CC = C; if (b.acts !== undefined) { const L = (Array.isArray(b.acts) ? b.acts : []).slice(0, 40), keep = new Set(), V = []; for (const z of L) { const o = z && z.id ? C.find(c => c.id === z.id) : null; if (z && z.id && !o) return E(OLD, 409); const txt = str(z && z.txt, 300), due = str(z && z.due, 10); if (!txt) continue; if (due && !dOk(due)) return E('조치 기한을 확인해 주세요.'); if (o) keep.add(o.id); if (o && o.st === 'done') { V.push(o); continue; } V.push({ id: o ? o.id : rid('ma', 8), txt, uid: str(z.uid, 40), who: str(z.who, 60), due, nw: o ? 0 : 1, ch: !o || o.txt !== txt || o.uid !== str(z.uid, 40) || o.who !== str(z.who, 60) || o.due !== due ? 1 : 0, dc: o && o.due !== due ? 1 : 0, by: o ? o.by_uid : u.id, t: o ? o.t : t + V.length }); }
+      if (C.some(c => c.st === 'done' && !keep.has(c.id))) return E('완료한 조치는 삭제할 수 없습니다.', 409); const us = [...new Set(V.filter(v => v.ch && v.uid).map(v => v.uid))]; if (us.length) { const X = new Map(((await db.prepare(`SELECT id, nm FROM users WHERE id IN (SELECT value FROM json_each(?)) AND del=0`).bind(JSON.stringify(us)).all()).results || []).map(z => [z.id, z.nm])); if (us.some(i => !X.has(i))) return E('조치 담당자를 찾을 수 없습니다. 다시 선택해 주세요.'); V.forEach(v => { if (v.ch && v.uid) v.who = X.get(v.uid); }); }
+      const ch = V.filter(v => v.ch); ops = [db.prepare(`DELETE FROM mt_act WHERE meet=? AND st='open' AND id NOT IN (SELECT value FROM json_each(?))`).bind(w.id, JSON.stringify([...keep])), ...(ch.length ? [db.prepare(`INSERT INTO mt_act(id, body, meet, txt, uid, who, due, by_uid, t, u) SELECT j.value->>'id', ?, ?, j.value->>'txt', j.value->>'uid', j.value->>'who', j.value->>'due', j.value->>'by', j.value->>'t', ? FROM json_each(?) j WHERE 1 ON CONFLICT(id) DO UPDATE SET ntf=CASE WHEN mt_act.due<>excluded.due THEN '' ELSE mt_act.ntf END, txt=excluded.txt, uid=excluded.uid, who=excluded.who, due=excluded.due, u=excluded.u WHERE mt_act.st='open'`).bind(x.id, w.id, t, JSON.stringify(ch))] : []), crGuard(db, `(SELECT COUNT(*) FROM mt_act WHERE meet=? AND st='done')=?`, w.id, C.filter(c => c.st === 'done').length)]; CC = V; }
+    const w2 = Object.assign({}, w, { d, tm, dur, ttl, note, ag: JSON.stringify(AG), wr, place: b.place === undefined ? w.place : str(b.place, 80) }); let fin = [];
+    if (k === 'fin') {
+      if (d > td) return E('회의 당일부터 확정할 수 있습니다.', 409); if (!A.some(a => a.st === 'yes')) return E('참석자를 한 명 이상 표시해 주세요.'); if (!note && !AG.some(z => z.n || z.c)) return E('논의 내용이나 결정 사항을 입력해 주세요.');
+      const hash = await mtCanon(w2, A, CC.slice().sort((a, c) => a.t - c.t || (a.id < c.id ? -1 : 1))); fin = [crGuard(db, `(SELECT group_concat(no||':'||st||':'||s_t) FROM (SELECT no, st, s_t FROM mt_att WHERE meet=? ORDER BY no))=?`, w.id, A.map(a => `${a.no}:${a.st}:${a.s_t}`).join(',')), db.prepare(`UPDATE mt_meet SET st='done', hash=?, fin_t=?, fin_uid=? WHERE id=?`).bind(hash, t, u.id, w.id), mtLog(R, w.id, 'fin', hash.slice(0, 12)), auditStmt(R, 'mt_fin', `${ttl} ${d}`)];
+      const to = [...new Set([...A.filter(a => a.uid).map(a => a.uid), ...CC.filter(c => c.uid).map(c => c.uid)])].filter(i => i !== u.id); if (to.length) { fanPlan(R, fin, to.map(uid => { const n = CC.filter(c => c.uid === uid && c.st !== 'done').length; return { uid, k: 'mt', op: { pg: 'mt', id: w.id }, ttl: `[회의록] ${ttl}`, ln: [`${d} · 작성 ${u.nm}`, n ? `내 조치 사항 ${n}건` : ''] }; })); fin.push(bump(db)); }
+    }
+    const r = await crBatch(db, [db.prepare(`UPDATE mt_meet SET d=?, tm=?, dur=?, place=?, ttl=?, ag=?, note=?, wr=?, rev=rev+1, u=? WHERE id=? AND st='plan' AND rev=?`).bind(w2.d, w2.tm, w2.dur, w2.place, w2.ttl, w2.ag, w2.note, w2.wr, t, w.id, b.rev), crGuard(db, 'changes()=1'), ...ops, ...fin]); return r.err ? E(OLD, 409) : J({ ok: true, rev: w.rev + 1 });
+  }
+  return NF();
+}
 async function hsApi(R) {
   const p = R.path, m = R.m, db = R.db, u = R.me, b = R.body || {}, q = R.url.searchParams, t = now(); await hsTbl(db);
   const tplOut = (x, full) => ({ id: x.id, cls: x.cls, ty: x.ty, nm: x.nm, lang: x.lang, pay: x.pay ? 1 : 0, co: x.co ? 1 : 0, rev: x.rev, u: x.u || 0, vars: hsVars(x.body), body: full ? jp(x.body, { b: [] }) : undefined });
@@ -8347,5 +8489,5 @@ async function ctrExt(R) {
   const r = await crBatch(db, ops); if (r.err && ctrAgain(R, XR.par)) return ctrExt(R); if (r.err) return X('busy', '그 사이 계약 상태가 변경되었습니다. 처음부터 다시 확인해 주세요.', 409);
   return J({ ok: true, st: rej ? 'rej' : nx ? 'run' : 'done', t, no: d.dno || '', hash: d.hash });
 }
-onRequest._t = { ssoReUntil, CREWR, PAYR, payOne, pdAmt, pdForPay, gwRich, gwTable, ctrCanon, sha, apvSpec, pushEncrypt, vapidJwt, pushKey, b64u, ub64, aclOf, aclCan, aclTop, aclAll, hrDue, G, SSO_MEM, ssoCfg, ssoPolicy, hsVars, hsFill, HS_DEF };   // 시험에서 표준 문서의 값과 맞춰 보기 위한 손잡이(요청으로는 닿지 않음)
+onRequest._t = { mtNext, mtDaily, ssoReUntil, CREWR, PAYR, payOne, pdAmt, pdForPay, gwRich, gwTable, ctrCanon, sha, apvSpec, pushEncrypt, vapidJwt, pushKey, b64u, ub64, aclOf, aclCan, aclTop, aclAll, hrDue, G, SSO_MEM, ssoCfg, ssoPolicy, hsVars, hsFill, HS_DEF };   // 시험에서 표준 문서의 값과 맞춰 보기 위한 손잡이(요청으로는 닿지 않음)
 

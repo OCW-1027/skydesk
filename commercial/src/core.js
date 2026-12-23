@@ -413,7 +413,7 @@ const AUTH={ok:false,test:false};   // 로그인 상태(화면 안에서만 유�
 // 모든 권한 해제: 계정이 없으면 기본으로 켜짐(시연 · 혼자 쓰기), 계정이 생기면 관리자가 직접 켠 경우(1)만
 const openAll=()=>!!DB.ui&&(DB.ui.openAll===1||(DB.ui.openAll!==0&&!(DB.adm&&DB.adm.on&&Object.values(DB.adm.users||{}).some(x=>!x.del))));
 function canPage(k){if(typeof window!=='undefined'&&window.SD_APP==='g')return ['msg','wk','og'].includes(k);   // 3.87.0 D6 4-2: Garrula 단독 앱 — 메신저 · 결재 · 조직도만
-  {const M=typeof window!=='undefined'&&window.__gsrv&&Array.isArray(window.__mods)?window.__mods:null;if(M&&!['todo','msg','my','adm','acl','fm'].includes(k)&&!(k==='crw'&&['fc','cc'].includes(window.__job||''))){const pk={sup:'mkt',srp:'stn',skp:'stn',rtk:'stn',itg:'cfg',gw:'wk'}[k]||k;if(!M.includes(pk))return false;}}   // 3.89.0 D5 부서별 메뉴(서버 acl/me의 mods — 관리자는 null)
+  {const M=typeof window!=='undefined'&&window.__gsrv&&Array.isArray(window.__mods)?window.__mods:null;if(M&&!['todo','msg','my','adm','acl','fm'].includes(k)&&!(k==='crw'&&['fc','cc'].includes(window.__job||''))){const pk={sup:'mkt',srp:'stn',skp:'stn',rtk:'stn',itg:'cfg',gw:'wk',mt:'wk'}[k]||k;if(!M.includes(pk))return false;}}   // 3.89.0 D5 부서별 메뉴(서버 acl/me의 mods — 관리자는 null)
   if(k==='msg'&&DB.cfg&&DB.cfg.msgHide)return false;
   if(k==='prm')return typeof window!=='undefined'&&!!window.__gsrv&&((typeof GS!=='undefined'&&GS.me&&GS.me.mk)||(window.__mktLv||0)>=2);   // 3.95.0 D2 홍보 · 마케팅: mkt 권한 2(조회) 이상
   if(k==='pay')return typeof window!=='undefined'&&!!window.__gsrv&&((typeof GS!=='undefined'&&GS.me&&GS.me.mk)||(window.__payLv||0)>=2||(window.__attLv||0)>=4);   // 3.46.2 급여 작업 · 근태 마감
@@ -421,7 +421,7 @@ function canPage(k){if(typeof window!=='undefined'&&window.SD_APP==='g')return [
   if(k==='crw')return typeof window!=='undefined'&&!!window.__gsrv&&((typeof GS!=='undefined'&&GS.me&&GS.me.mk)||(window.__crewLv||0)>=2||['fc','cc'].includes(window.__job||''));   // 3.47.0 승무원 스케줄: 승무원 본인 · 스케줄 담당(crew 2 이상)
   if(k==='acl')return typeof window!=='undefined'&&!!window.__gsrv&&!!window.__gadm;
   if(k==='fm')return typeof window!=='undefined'&&!!window.__gsrv&&!!(window.__gadm||window.__gfm);   // 3.57.0 양식 관리 담당자   // 3.46.0 권한 관리: 서버 · 관리자(메이커)만
-  if(k==='gw'||k==='wk'||k==='rq'||k==='gd'||k==='rs'||k==='ct'||k==='og'||k==='bd'||k==='sv'||k==='my'||k==='cert'||k==='att'||k==='trn')return typeof window!=='undefined'&&!!window.__gsrv;   // 3.46.0 그룹웨어: 서버(Garrula)를 쓰는 사이트에서만 — 단독 파일 시연판에서는 숨김   // 3.38.0 업무 연락: 「설정 → 공통」에서 메뉴를 끌 수 있음
+  if(k==='gw'||k==='wk'||k==='rq'||k==='gd'||k==='rs'||k==='ct'||k==='mt'||k==='og'||k==='bd'||k==='sv'||k==='my'||k==='cert'||k==='att'||k==='trn')return typeof window!=='undefined'&&!!window.__gsrv;   // 3.46.0 그룹웨어: 서버(Garrula)를 쓰는 사이트에서만 — 단독 파일 시연판에서는 숨김   // 3.38.0 업무 연락: 「설정 → 공통」에서 메뉴를 끌 수 있음
   if(k==='sup')return canPage('mkt');if(k==='itg')return canPage('cfg');if(k==='adm'){if(!(DB.adm&&DB.adm.on)||!loggedIn())return false;const x=meUser();return !!x&&x.role==='A';}   // 3.37.1: 「모든 권한 해제」와 무관하게 실제 로그인한 관리자만 · 3.37.0 관리자 페이지: 계정을 쓰는 상태의 관리자만
      // 연계 현황(3.34.0)은 설정 권한을 따름
   if(k==='srp'||k==='skp'||k==='rtk')return canPage('stn');   // 운송 화면(3.27.0)은 지점 현황 권한을 따름

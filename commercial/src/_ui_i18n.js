@@ -5,7 +5,7 @@
 const I18N_EN={
 /* 메뉴 그룹 · 탭 */
 '홈':'Home','그룹웨어':'Groupware','인사':'HR','영업':'Sales','기획':'Planning','운항':'Operations','운송':'Ground Ops','경영':'Management','기준 정보':'Master Data','메뉴 그룹':'Menu groups',
-'결재':'Approvals','기안':'New Request','사규 · 매뉴얼':'Policies & Manuals','게시판':'Boards','설문':'Surveys','계약':'Contracts','자원 예약':'Resource Booking','조직도':'Org Chart',
+'결재':'Approvals','기안':'New Request','사규 · 매뉴얼':'Policies & Manuals','게시판':'Boards','설문':'Surveys','계약':'Contracts','자원 예약':'Resource Booking','회의':'Meetings','조직도':'Org Chart',
 '영업 대시보드':'Sales Dashboard','영업 실적 분석':'Sales Analysis','홍보 · 마케팅':'PR & Marketing','예약 입력':'Booking Entry','운임 비교':'Fare Comparison','단체 · 인센티브':'Groups & Incentives',
 '노선망 · 공항 정보':'Network & Airports','슬롯 관리':'Slot Management','시장 분석':'Market Analysis','공급 동향':'Capacity Trends','바차트':'Bar Chart','지점 현황':'Station Status','지점 보고':'Station Reports',
 '지점 성과':'Station Performance','정기 업무':'Recurring Tasks','근무표':'Duty Roster','경영 지표':'Business KPIs','사업계획 대비 실적':'Plan vs Actual','실시간 운항':'Live Operations','승무원 스케줄':'Crew Schedule',
