@@ -2545,7 +2545,9 @@ async function adminExport(R) {
   if (expPay(t) && !payOk) return E('급여 · 퍼듐 자료는 메이커 또는 급여 전사 조회 이상만 내보낼 수 있습니다.', 403);
   const after = Math.max(0, parseInt(q.get('after'), 10) || 0), N = 1000;
   const W = t === 'msgs' || t === 'reacts' || t === 'pins' ? (t === 'msgs' ? ` AND ch NOT IN (SELECT id FROM channels WHERE kind IN ('dm','priv'))` : ` AND msg NOT IN (SELECT m.id FROM msgs m JOIN channels c ON c.id=m.ch WHERE c.kind IN ('dm','priv'))`) : '';   // DM · 비공개 채널 글은 빼고(사생활)
-  const rows = (await db.prepare(`SELECT rowid AS _r, * FROM ${t} WHERE rowid > ?${W} ORDER BY rowid LIMIT ?`).bind(after, N + 1).all()).results || [];
+  // 업무용 내보내기에는 계약 단계 이력만 포함한다. 그림을 포함한 원본은 계약 상세에서 읽는다.
+  const cols = t === 'ctr_steps' ? 'doc,no,kind,uid,st,t,memo,hash' : '*';
+  const rows = (await db.prepare(`SELECT rowid AS _r, ${cols} FROM ${t} WHERE rowid > ?${W} ORDER BY rowid LIMIT ?`).bind(after, N + 1).all()).results || [];
   const more = rows.length > N; if (more) rows.length = N; const X = EXP_COLX[t] || [];
   if(t==='audit') for(const r of rows) if(['okr_new','okr_del'].includes(r.act)&&r.tgt?.includes(' ')) r.tgt='';
   const out = rows.map(r => { const o = {}; for (const k in r) if (k !== '_r' && !X.includes(k) && !(t === 'settings' && r.k === 'ipsalt')) o[k] = r[k]; return o; }).filter(o => !(t === 'settings' && Object.keys(o).length === 0));
@@ -7488,12 +7490,29 @@ const ctrCanon = (d, steps, fh) => JSON.stringify(['ctr1', d.id, d.ttl, d.kind, 
    링크 = /sign/#문서.단계.비밀값(43자, 256비트) — 비밀값과 확인 코드는 저장하지 않고 지문만 둠. 화면 · 응답에는 th · ch · vh를 내보내지 않음(ctrXPub) */
 /* 3.155.0 서명 그림: 화면이 만든 작은 PNG만 받음 — 모양(머리 · 조각 차례 · 크기) 검사, 글 조각이나 뒤에 붙은 자료가 있으면 거절. 돌려주는 값: { img, m, fp } 또는 null */
 const SIG_MAX = 44 * 1024, SIG_M = ['draw', 'name', 'seal', 'file'];
+// PNG 표준 청크 CRC-32. 형식 검사 중 깨진 파일을 걸러낸다.
+const sigCrcTable = Uint32Array.from({ length: 256 }, (_, c) => {
+  for (let i = 0; i < 8; i++) c = (c >>> 1) ^ ((c & 1) ? 0xedb88320 : 0);
+  return c;
+});
+function sigCrc(bytes, start, end) {
+  let c = 0xffffffff;
+  for (let i = start; i < end; i++) c = (c >>> 8) ^ sigCrcTable[(c ^ bytes[i]) & 255];
+  return (c ^ 0xffffffff) >>> 0;
+}
 async function sigImg(b) {
   const v = typeof b.img === 'string' ? b.img : ''; if (!v || v.length > SIG_MAX * 4 / 3 + 8 || !/^[A-Za-z0-9+/]+={0,2}$/.test(v)) return null; let d; try { const x = atob(v); d = Uint8Array.from(x, c => c.charCodeAt(0)); } catch (e) { return null; }
   if (d.length < 60 || d.length > SIG_MAX || [137, 80, 78, 71, 13, 10, 26, 10].some((x, i) => d[i] !== x)) return null;
   const D = new DataView(d.buffer), ty = i => String.fromCharCode(d[i], d[i + 1], d[i + 2], d[i + 3]); let i = 8, dat = 0, end = 0;
   while (i + 12 <= d.length) { const n = D.getUint32(i), t = ty(i + 4); if (i + 12 + n > d.length) return null; if (i === 8 ? t !== 'IHDR' || n !== 13 : !['IDAT', 'IEND', 'PLTE', 'tRNS', 'sRGB', 'gAMA', 'cHRM', 'pHYs', 'sBIT', 'iCCP'].includes(t)) return null;
-    if (t === 'IHDR') { const w = D.getUint32(i + 8), h = D.getUint32(i + 12); if (w < 8 || h < 8 || w > 1200 || h > 1200) return null; } if (t === 'IDAT') dat += n; i += 12 + n; if (t === 'IEND') { end = n === 0; break; } }
+    if (sigCrc(d, i + 4, i + 8 + n) !== D.getUint32(i + 8 + n)) return null;
+    if (t === 'IHDR') {
+      const w = D.getUint32(i + 8), h = D.getUint32(i + 12);
+      const depths = { 0: [1,2,4,8,16], 2: [8,16], 3: [1,2,4,8], 4: [8,16], 6: [8,16] };
+      if (w < 8 || h < 8 || w > 1200 || h > 1200 || !depths[d[25]]?.includes(d[24]) ||
+          d[26] !== 0 || d[27] !== 0 || d[28] > 1) return null;
+    }
+    if (t === 'IDAT') dat += n; i += 12 + n; if (t === 'IEND') { end = n === 0; break; } }
   if (!end || !dat || i !== d.length) return null; return { img: v, m: SIG_M.includes(b.m) ? b.m : 'draw', fp: (await sha('sig|' + v)).slice(0, 12) };
 }
 const ctrX = s => { const x = s && s.sig ? jp(s.sig, {}) : {}; return x && typeof x === 'object' ? { nm: String(x.nm || ''), org: String(x.org || ''), email: String(x.email || ''), th: x.th || '', ch: x.ch || '', exp: +x.exp || 0, lt: +x.lt || 0, vh: x.vh || '', vx: +x.vx || 0, how: x.how || '', ua: x.ua || '', img: x.img || '', m: x.m || '' } : { nm: '', org: '', email: '', th: '', ch: '', exp: 0, lt: 0, vh: '', vx: 0, how: '', ua: '', img: '', m: '' }; };
@@ -7865,7 +7884,13 @@ async function ctrExt(R) {
     const files = ((await db.prepare(`SELECT id, nm, size FROM gw_files WHERE own=? AND del=0 ORDER BY t`).bind('ctr:' + d.id).all()).results || []).map(f => ({ id: f.id, nm: f.nm, size: f.size, parts: gwParts(f.size) }));
     return J({ ok: true, vk, exp: x.exp, co, me: { nm: x.nm, org: x.org, no }, files,
       doc: Object.assign(base, { kind: d.kind || '', party: d.party || '', amt: d.amt || '', ccy: d.ccy || 'KRW', sd: d.s_d || '', ed: d.e_d || '', auto: d.auto ? 1 : 0, notice: d.notice || 0, rev: d.rev, sentT: d.sent_t || 0, body: jp(d.body, { b: [] }) }),
-      steps: S.filter(z => z.kind === 'sign' || z.kind === 'ext').map(z => z.kind === 'ext' ? { no: z.no, kind: 'ext', st: z.st, t: z.t || 0, nm: ctrX(z).nm, org: ctrX(z).org, img: z.st === 'ok' ? ctrX(z).img : '' } : { no: z.no, kind: 'sign', st: z.st, t: z.t || 0, img: z.st === 'ok' ? ctrX(z).img : '', nm: (who[z.uid] || {}).nm || '', org: [(who[z.uid] || {}).dept, (who[z.uid] || {}).ttl].filter(Boolean).join(' ') }) });
+      steps: S.filter(z => z.kind === 'sign' || z.kind === 'ext').map(z => {
+        const g = jp(z.sig, {}) || {}, w = who[z.uid] || {}, signed = z.st === 'ok';
+        const info = signed ? g : {};
+        return { no: z.no, kind: z.kind, st: z.st, t: z.t || 0, img: signed ? g.img || '' : '',
+          nm: z.kind === 'ext' ? g.nm || '' : info.nm ?? w.nm ?? '',
+          org: z.kind === 'ext' ? g.org || '' : [info.dept ?? w.dept, info.ttl ?? w.ttl].filter(Boolean).join(' ') };
+      }) });
   }
   /* 아래는 열람 세션(vk)이 있어야 함 */
   if (!live) return X('state', '현재 서명할 수 없는 계약입니다. 계약 담당자에게 문의해 주세요.', 409); if (x.exp < t) return X('exp', '링크의 유효 기간이 지났습니다. 계약 담당자에게 새 링크를 요청해 주세요.', 410);

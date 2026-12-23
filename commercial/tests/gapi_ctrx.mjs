@@ -84,6 +84,13 @@ ck(st === 200 && j.vk && j.doc.ttl === '지상 조업 위탁 계약' && j.doc.ha
 [st, j] = await X('sign', { k: K, vk: OV.vk, img: 'bad', agree: 1, hash: HASH }); ck(st === 400 && j.c === 'sig', 'X34 서명 그림이 아님', [st, j]);
 [st, j] = await X('sign', { k: K, vk: OV.vk, img: SIGP, agree: 1, hash: 'f'.repeat(64) }); ck(st === 409 && j.c === 'hash', 'X35 지문 다름', [st, j]);
 [st, j] = await X('sign', { k: K, img: SIGP, agree: 1, hash: HASH }); ck(st === 401, 'X36 열람 세션 없이 서명 401', st);
+const priorSigner = sq.prepare('SELECT nm,dept,ttl FROM users WHERE id=?').get(CEO.id);
+sq.prepare("UPDATE users SET nm='변경 후',dept='변경 부서',ttl='변경 직책' WHERE id=?").run(CEO.id);
+const [, snapshot] = await X('open', { k: K, code: L1.code });
+{ const saved = JSON.parse(step(ID, 2).sig);
+  ck(snapshot.steps[0].nm === saved.nm && snapshot.steps[0].org === [saved.dept, saved.ttl].filter(Boolean).join(' ') &&
+    snapshot.steps[0].img === saved.img, 'Z01 서명 뒤 인사 변경에도 외부 열람본은 서명 당시 이름·소속·그림을 표시');
+  sq.prepare('UPDATE users SET nm=?,dept=?,ttl=? WHERE id=?').run(priorSigner.nm,priorSigner.dept,priorSigner.ttl,CEO.id); }
 /* 재발급 → 옛 링크 · 옛 세션 무효 */
 [st, j] = await call(A, 'POST', `ctr/docs/${ID}/ext`, { act: 'link' }); const L2 = j, K2 = keyOf(j.path); ck(st === 200 && K2 !== K && Math.abs(j.exp - Date.now() - 7 * 864e5) < 5000, 'X37 재발급(기본 7일)', st);
 [st, j] = await X('open', { k: K, code: L1.code }); ck(st === 404, 'X38 옛 링크 404', st);
@@ -116,6 +123,12 @@ ck(st === 200 && j.vk && j.doc.ttl === '지상 조업 위탁 계약' && j.doc.ha
 [st, j] = await X('sign', { k: K3, vk: OV.vk, img: SIGP, agree: 1, hash: HASH }); ck(st === 409 && j.c === 'state', 'X54 다시 서명 409', [st, j]);
 /* 변조 탐지 */
 sq.prepare(`UPDATE ctr_steps SET sig=json_set(sig, '$.nm', '다른 사람') WHERE doc=? AND no=3`).run(ID); [st, j] = await call(A, 'GET', `ctr/docs/${ID}/verify`); ck(j.same === 0, 'X55 외부 서명자 이름을 바꾸면 지문 불일치', j.same); sq.prepare(`UPDATE ctr_steps SET sig=json_set(sig, '$.nm', '다나카 유키') WHERE doc=? AND no=3`).run(ID);
+{
+  const [status, data] = await call(MK, 'GET', 'admin/export?t=ctr_steps');
+  const rows = (data.rows || []).filter(r => r.doc === ID);
+  ck(status === 200 && rows.length === 3 && rows.every(r => !('sig' in r) && r.st === 'ok' && r.hash === HASH),
+    'Z02 업무용 내보내기는 단계 이력만 포함하고 서명 원본은 제외');
+}
 /* ── 거절 → 다시 쓰기 ── */
 [st, j] = await call(A, 'POST', 'ctr/docs', base({ ttl: '비밀유지 계약', steps: [EXT, { kind: 'sign', uid: CEO.id }] })); const ID2 = j.id;
 { const nC = notes(CEO).length; [st, j] = await call(A, 'POST', `ctr/docs/${ID2}/send`, { rev: 1 }); ck(st === 200 && notes(CEO).length === nC && sq.prepare(`SELECT COUNT(*) n FROM msgs WHERE ch LIKE 'a:x:%'`).get().n === 0, 'X56 첫 단계가 외부 서명: 발송 알림이 외부 uid로 가지 않음', st); } const H2 = j.hash;
