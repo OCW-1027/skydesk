@@ -14,8 +14,9 @@
   try{const LS=window.localStorage,P=Storage.prototype,sI=P.setItem,gI=P.getItem,rI=P.removeItem,cl=P.clear,ov=new Map(),gone=new Set(),KEEP=new Set(['sdLang','sd-fz']);
     P.setItem=function(k,v){if(this!==LS)return sI.call(this,k,v);k=String(k);ov.set(k,String(v));gone.delete(k);if(KEEP.has(k))try{sI.call(sessionStorage,'sdVelaK:'+k,String(v));}catch(e){}};   /* 3.146.3: 시연 중 바꾼 언어 · 글자 크기는 이 탭에만 남김(화면을 다시 읽어도 유지, 기기 저장소는 그대로) */
     P.getItem=function(k){if(this!==LS)return gI.call(this,k);k=String(k);if(ov.has(k))return ov.get(k);if(gone.has(k)||!KEEP.has(k))return null;try{const t=gI.call(sessionStorage,'sdVelaK:'+k);if(t!=null)return t;}catch(e){}return gI.call(this,k);};
-    P.removeItem=function(k){if(this!==LS)return rI.call(this,k);k=String(k);ov.delete(k);gone.add(k);};
-    P.clear=function(){if(this!==LS)return cl.call(this);ov.clear();};}catch(e){}
+    const dropK=k=>{try{rI.call(sessionStorage,'sdVelaK:'+k);}catch(e){}};   /* 3.150.2: 지운 언어 · 글자 크기는 이 탭 사본도 지움 — 화면을 다시 읽으면 기기의 원래 값(시연 종료와 같은 상태) */
+    P.removeItem=function(k){if(this!==LS)return rI.call(this,k);k=String(k);ov.delete(k);gone.add(k);if(KEEP.has(k))dropK(k);};
+    P.clear=function(){if(this!==LS)return cl.call(this);ov.clear();KEEP.forEach(k=>{gone.add(k);dropK(k);});};}catch(e){}
   /* 서버 대신: 브라우저 안 서버(요청은 한 번에 하나씩 — sql.js는 동시 거래를 지원하지 않음) */
   const V=()=>window.SD_BUILD||'0',of=window.fetch.bind(window),O=location.origin;let ck='',boot=null,Q=Promise.resolve();
   const pwd=()=>{const a=new Uint8Array(18);crypto.getRandomValues(a);return 'Vela-'+Array.from(a,b=>(b%36).toString(36)).join('');};
