@@ -1074,15 +1074,17 @@ body.fz .tscroll td,body.fz .tscroll th{padding-left:5px;padding-right:5px}
 .tourc .tcd i{width:7px;height:7px;border-radius:50%;background:#d5dbe3}.tourc .tcd i.on{background:#f08a24}
 body.fz .tourc{font-size:calc(14px * var(--fz,1))}
 .dstbl td.c:first-child{text-align:center}
-/* 알림 창: 화면 가운데, 몇 초 뒤 저절로 닫힘 */
-.toastbox{position:fixed;left:50%;top:50%;transform:translate(-50%,-46%) scale(.97);z-index:190;width:min(360px,calc(100vw - 32px));min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#16273d;color:#fff;border-radius:14px;padding:26px 24px 22px;box-shadow:0 16px 40px rgba(16,28,46,.32);font-size:14.5px;line-height:1.75;text-align:center;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}
-.toastbox.on{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto}
-.toastbox::before{content:"i";display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:#2f6fb3;font-weight:700;font-size:16px;font-family:Georgia,serif}
-.toastbox.warn::before{content:"!";background:#f0a020;color:#16273d;font-family:inherit}
-.toastbox .nt{display:block;word-break:keep-all}
-.toastbox .nx{position:absolute;top:8px;right:10px;border:0;background:transparent;color:#b9c6d6;font-size:16px;cursor:pointer;padding:2px 6px}
-.toastbox .nx:hover{color:#fff}
-body.fz .toastbox{font-size:calc(14.5px * var(--fz,1))}
+/* 알림: 메뉴 바로 아래 작은 띠, 몇 초 뒤 저절로 닫힘(3.158.1) */
+.toastbox{position:fixed;left:50%;top:64px;transform:translate(-50%,-10px);z-index:310;width:max-content;max-width:min(460px,calc(100vw - 24px));display:flex;align-items:center;gap:10px;background:#fff;color:#1c2733;border:1px solid #dfe5ec;border-radius:14px;padding:9px 16px 9px 11px;box-shadow:0 6px 22px rgba(16,28,46,.13);font-size:14px;font-weight:600;line-height:1.5;opacity:0;pointer-events:none;transition:opacity .16s,transform .16s}
+.toastbox.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toastbox .ni{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:15px;background:#eaf0f7;color:#3f5a7a}.toastbox .ni svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.toastbox.k-ok .ni{background:#dff4e8;color:#12804a}.toastbox.k-msg .ni{background:none}
+.toastbox.warn{border-color:#f0c36d;background:#fffbf2;border-radius:12px;align-items:flex-start;padding:11px 10px 11px 12px}.toastbox.warn .ni{background:#fbe3b0;color:#8a5300}.toastbox.warn .nt{padding-top:1px}
+.toastbox .nt{display:block;min-width:0;word-break:keep-all;overflow-wrap:anywhere;white-space:pre-line}
+.toastbox .nx{display:none;flex:none;border:0;background:transparent;color:#7a6a4a;font-size:14px;cursor:pointer;padding:3px 6px;border-radius:6px}.toastbox.warn .nx{display:block}.toastbox .nx:hover{background:#f5ead2}
+@media (max-width:760px){.toastbox{border-radius:12px}}
+@media (prefers-reduced-motion:reduce){.toastbox{transition:none}}
+body.fz .toastbox{font-size:calc(14px * var(--fz,1))}
 @media print{.toastbox{display:none}}
 /* 시장 분석 — 공개 자료 · 공급석 추정 */
 .mkpbox{width:min(1080px,100%)}
