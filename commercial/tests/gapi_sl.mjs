@@ -29,10 +29,10 @@ const IDP = makeIdp(); globalThis.fetch = IDP.wrap(globalThis.fetch);
 const ENV0 = { GDB, SSO_ISSUER: IDP.iss, SSO_CLIENT_ID: IDP.cid, SSO_CLIENT_SECRET: IDP.secret, SSO_DOMAINS: 'corp.test, sub.corp.test', SD_COMPANY: 'vela-test' }; let env = Object.assign({}, ENV0);
 const O = 'https://g.test';
 let bn = 1; const B = ip => ({ jar: new Map(), ip: ip || '10.1.0.' + (bn++ % 250) });   // 브라우저 하나 = 쿠키 통 하나
-async function raw(S, m, p, body, hdr) {
+async function raw(S, m, p, body, hdr, handler = onRequest) {
   const ck = S ? [...S.jar].map(([k, v]) => k + '=' + v).join('; ') : '';
   const h = Object.assign({ 'CF-Connecting-IP': S ? S.ip : '10.9.9.9' }, ck ? { Cookie: ck } : {}, m === 'GET' ? {} : { 'X-G': '1', Origin: O, 'Content-Type': 'application/json' }, hdr || {});
-  const r = await onRequest({ request: new Request(O + '/api/g/' + p, { method: m, headers: h, body: m === 'GET' ? undefined : JSON.stringify(body || {}) }), env, waitUntil: () => { } });
+  const r = await handler({ request: new Request(O + '/api/g/' + p, { method: m, headers: h, body: m === 'GET' ? undefined : JSON.stringify(body || {}) }), env, waitUntil: () => { } });
   if (S) for (const c of r.headers.getSetCookie()) { const mm = /^([^=]+)=([^;]*)/.exec(c); if (/Max-Age=0\b/.test(c) || !mm[2]) S.jar.delete(mm[1]); else S.jar.set(mm[1], mm[2]); }
   return r;
 }
@@ -65,6 +65,8 @@ const G0 = T.G; { const t0 = Date.now() - 864e5; sq.exec(`CREATE TABLE IF NOT EX
   sq.prepare(`INSERT INTO settings(k, v, u) VALUES('co_seal', ?, ?)`).run(JSON.stringify({ fp: 'aaaaaaaaaaaa', t: t0, by: '사장님' }), t0); sq.prepare(`INSERT INTO meta(k, v) VALUES('seal:aaaaaaaaaaaa', ?)`).run(JSON.stringify({ img: SIGP }));
   for (const [i, x] of [[1, A], [2, B1]]) { sq.prepare(`INSERT INTO ctr_docs(id, dno, ttl, kind, party, body, hash, cur, st, rev, by_uid, t, u, sent_t) VALUES(?,?,?,'hs:emp',?,'{}','h',2,'done',1,?,?,?,?)`).run('ctold' + i, `CT-${Y}-90${i}`, '근로계약서 — 이름', 'x', HR.id, t0, t0, t0); sq.prepare(`INSERT INTO hs_docs(doc, uid, tpl, ty, pay, bt, t) VALUES(?,?,'d_emp','emp',1,'old0000000',?)`).run('ctold' + i, x.id, t0); sq.prepare(`INSERT INTO ctr_steps(doc, no, kind, uid, st, t, hash, sig) VALUES(?,1,'sign',?,'ok',?,'h',?)`).run('ctold' + i, HR.id, t0 + i, JSON.stringify({ how: 'seal', sref: 'aaaaaaaaaaaa' })); } }
 let s, j, r;
+{ const both = await together(/CREATE TABLE IF NOT EXISTS sl_seal/, () => call(HR,'GET','sl/seals'), () => call(LG,'GET','sl/seals'));
+  ck(both.every(x => x[0]===200) && n1('SELECT COUNT(*) n FROM sl_use')===2, 'SL50 대장 동시 최초 조회와 이관'); }
 [s, j] = await call(HR, 'GET', 'sl/seals'); ck(s === 200 && j.mgr === 1 && j.rows.length === 1 && j.rows[0].auto === 1 && j.rows[0].img === SIGP && j.rows[0].uses === 2, 'L01 쓰던 직인을 등록대장으로 옮김', j);
 j = await use(HR, 'y=' + days(TD, -1).slice(0, 4)); ck(j.rows.length === 2 && j.rows.every(x => x.src === 'e' && x.ttl === '근로계약서') && j.rows.map(x => x.no).sort().join().endsWith('-0001,SL-' + days(TD, -1).slice(0, 4) + '-0002'), 'L02 보낸 문서의 직인도 번호를 붙여 옮김 · 직원 이름은 적지 않음', j.rows);
 ck(n1(`SELECT COUNT(*) n FROM meta WHERE k='sl_ok'`) === 1, 'L03 옮겨 적기는 한 번');
@@ -116,4 +118,50 @@ ck((await call(LG, 'POST', 'sl/seal/off', { id: J1, d: TD, why: '부서 폐지' 
 j = await use(LG, 'q=' + encodeURIComponent('리스 계약서')); ck(j.rows.length === 2 && j.rows.every(x => x.ttl === '리스 계약서'), 'L44 검색', j.rows.length); j = await use(LG, 'k=void'); ck(j.rows.length === 1, 'L45 취소만 보기'); j = await use(KP); ck(j.rows.length > 0 && j.rows.every(x => ['법인 인감', '사용 인감 1호', '대표 직인'].includes(x.seal)), 'L46 책임자의 목록은 맡은 직인만', j.rows.map(x => x.seal));
 for (let i = 0; i < 130; i++) sq.prepare(`INSERT INTO sl_use(id, y, n, d, seal, src, ttl, by_uid, st, t) VALUES(?,2020,?,'2020-05-01',?,'m','옛 문서',?,'ok',1)`).run('old' + i, i + 1, C1, KP.id); j = await use(LG, 'y=2020'); const j2 = await use(LG, 'y=2020&off=100'), j3 = await use(LG, 'y=2020&csv=1'); ck(j.n === 130 && j.rows.length === 100 && j.rows[0].no === 'SL-2020-0130' && j2.rows.length === 30 && j3.rows.length === 130 && j.ys.includes(2020) && j.ys.includes(Y) && audN('sl_csv') === 1, 'L47 해마다 · 100줄씩 · CSV는 전부', [j.n, j.rows.length, j2.rows.length, j3.rows.length, j.ys]);
 const V1 = await mk('v1', '열람 계정', '총무팀', 'V'); ck((await call(V1, 'GET', 'sl/use'))[0] === 404 && (await call(null, 'GET', 'sl/use'))[0] === 401, 'L48 조회 전용 · 로그인 전');
+// 읽기와 쓰기 사이에 다른 저장을 먼저 완료한다. 가상 SQLite 한 곳에서만 실행.
+async function beforeCommit(match, first, other) {
+  const orig = GDB.batch; let hit = 0;
+  GDB.batch = async list => {
+    if (!hit && list.some(x => match.test(x.sql))) {
+      hit++; const res = await other();
+      if (res[0] !== 200) throw Error('선행 저장 실패 ' + res[0]);
+    }
+    return orig.call(GDB, list);
+  };
+  try { const r = await first(); if (!hit) throw Error('저장 경계 미도달'); return r; }
+  finally { GDB.batch = orig; }
+}
+
+{
+  const on = async n => call(HR, 'POST', 'hs/seal', { img: PNG(n) });
+  await on(171);
+  const id = (await seals(HR)).rows.find(x => x.auto && x.st === 'on').id;
+  const z = await beforeCommit(/DELETE FROM settings WHERE k='co_seal'/,
+    () => call(LG, 'POST', 'sl/seal/off', { id, why: '기존 폐기', d: TD }), () => on(172));
+  const cnt = n1("SELECT count(*) n FROM sl_seal WHERE auto=1 AND st='on' AND id<>?", id);
+  ck(z[0] === 409 && cnt === 1 && n1("SELECT count(*) n FROM settings WHERE k='co_seal'") === 1, 'SL51 교체 뒤 옛 직인 폐기는 새 직인을 유지', [z[0], cnt]);
+  const x = await mkS({ kind: 'use', nm: '인수인계', kp: KP.id });
+  const ch = await beforeCommit(/INSERT INTO sl_use/, () => st(KP, {seal:x, ttl:'서류', memo:'사유'}),
+    () => call(HR, 'POST', 'sl/seal', {id:x, nm:'인수인계', kind:'use', kp:A.id}));
+  ck(ch[0] === 409 && !n1("SELECT count(*) n FROM sl_use WHERE seal=?", x), 'SL52 책임자 교체와 기재의 일관성', ch[0]);
+  for (let i=0; i<301; i++) req('other'+i, A, {kind:'직인', doc:'신청'+i, n:1});
+  req('localLast', B1, {kind:'법인 인감', doc:'대기', n:1});
+  sq.prepare("UPDATE apv_docs SET u=u+10000 WHERE id='localLast'").run();
+  ck((await call(KP,'GET','sl/wait'))[1].rows.some(a=>a.id==='localLast'), 'SL53 담당 종류를 먼저 고르고 대기 300건 제한');
+  const k = await call(LG,'POST','sl/seal',{id:C1,kind:'use',nm:'법인 인감',kp:KP.id});
+  ck(k[0] === 409 && (await use(KP,'y=2020')).rows[0].kind==='corp', 'SL54 이미 사용한 직인의 과거 종류 유지', k[0]);
+  const admin = await mk('audit1','일반 관리자','가상 부서','A');
+  const exp = await call(admin,'GET','admin/export?t=sl_use');
+  ck(exp[0] === 403 || exp[0] === 200 && exp[1].rows.length===0, 'SL55 전사 직인 관리 역할과 내보내기 범위 일치');
+}
+
+{
+  // 별도 모듈로 대장 도입 이전 자료를 다시 구성. 이 시험은 로컬 DB 마지막에서만 실행한다.
+  const alt = (await import(tmp + '?migration')).onRequest;
+  const old = Date.UTC(2022,0,1);
+  sq.prepare("UPDATE ctr_steps SET t=?,sig=json_object('how','seal','sref',?) WHERE doc='ctold1' AND no=1").run(old,'b'.repeat(12));
+  sq.exec("DELETE FROM meta WHERE k='sl_ok'; DROP TABLE sl_use; DROP TABLE sl_seal");
+  const res = await raw(HR,'GET','sl/seals',undefined,undefined,alt);
+  ck(res.status===200 && n1("SELECT count(*) n FROM sl_use s JOIN sl_seal z ON s.seal=z.id WHERE s.ref='ctold1' AND s.y=2022 AND s.n=1 AND z.st='off' AND z.fp=?", 'b'.repeat(12))===1, 'SL56 대장 도입 전 교체된 직인도 연도별 첫 번호와 연결');
+}
 console.log(`== gapi_sl: ${OKN} 통과 · ${BAD.length} 실패`); BAD.forEach(b => console.log('  - ' + b)); fs.unlinkSync(tmp); process.exit(BAD.length ? 1 : 0);

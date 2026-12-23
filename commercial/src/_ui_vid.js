@@ -2,7 +2,8 @@
 // 영상 편 ↔ 도움말 장(여러 장). 파일은 배포 사이트 assets/help/ 에 두고 주소로 재생(PC 파일판도 인터넷이 되면 재생)
 const VCH=[['1',"시작하기",["h-start", "h-screen", "h-todo"]],['2',"바차트 보기",["h-time", "h-bar"]],['3',"편 옮겨 보기 · 마이 바차트",["h-move", "h-view"]],['4',"AOG 대응안",["h-aog"]],['5',"예약 입력",["h-sales"]],['6',"영업 대시보드",["h-dash"]],['7',"단체 · 인센티브 · 운임 비교",["h-gpl", "h-fare"]],['8',"노선망 · 공항 정보 · 슬롯 관리",["h-net", "h-slot"]],['9',"시장 분석 · 공급 동향",["h-mkt", "h-sup"]],['10',"실시간 운항",["h-live"]],['11',"지점 현황 · 보고 · 성과 · 정기 업무",["h-stn", "h-srp", "h-skp", "h-rtk"]],['12',"근무표",["h-sft"]],['13',"경영 지표 · 사업계획 대비 실적",["h-mgk", "h-mgb"]],['14',"기준 정보 · 팀 공유 · 관리자",["h-sched", "h-fleet", "h-cfgd", "h-share", "h-itg", "h-adm"]]];
 // 3.37.6: 예전 장별 사용법 영상(구글 드라이브 v1.0, 3.29 화면)은 PC 「SkyDesk_사용법」 폴더에 그대로 둠
-const VBASE='https://skydesk-commercial.pages.dev/assets/help/',VID0=Object.fromEntries(VCH.map(([k])=>[k,VBASE+'sdc_help_'+String(k).padStart(2,'0')+'.mp4']));
+/* 3.159.1: 사이트에서 열면 그 사이트의 영상을 씀(주소가 바뀌어도 그대로). 파일로 열 때만 정해진 주소 */
+const VBASE=(typeof location!=='undefined'&&location.protocol==='https:'&&/(^|\.)skydesk-[a-z]+\.pages\.dev$/.test(location.hostname)?location.origin:'https://skydesk-commercial.pages.dev')+'/assets/help/',VID0=Object.fromEntries(VCH.map(([k])=>[k,VBASE+'sdc_help_'+String(k).padStart(2,'0')+'.mp4']));
 const vidMap=()=>Object.assign({},VID0);
 function vidParse(u){u=String(u||'').trim();let m=/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{20,})/.exec(u)||/[?&]id=([\w-]{20,})/.exec(u);
   if(m)return {kind:'drive',id:m[1],embed:`https://drive.google.com/file/d/${m[1]}/preview`,open:`https://drive.google.com/file/d/${m[1]}/view`,dl:`https://drive.google.com/uc?export=download&id=${m[1]}`};

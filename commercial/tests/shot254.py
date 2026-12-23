@@ -43,7 +43,7 @@ async def main():
             call('POST','cert/co',{'co_nm':'(시연) 벨라에어','co_ceo':'한가람','co_addr':'가상시 하늘로 1','co_tel':''},cka)
             def user(lid,nm,dept):
                 st,j,_=call('POST','admin/users',{'lid':lid,'nm':nm,'dept':dept,'role':'E'},cka);tmp=j['tmp'];uid=j['id'];st,j,c=call('POST','login',{'lid':lid,'pw':tmp});ck=c.split(';')[0];st,j,c2=call('POST','pw',{'old':tmp,'pw':'New-pass-2026'},ck);return uid,(c2 or c).split(';')[0]
-            U1,K1=user('e1','윤새봄','영업기획팀');U2,K2=user('e2','차이든','영업기획팀')
+            U1,K1=user('e1','윤새봄','영업기획팀');U3,K3=user('e3','한가람','인사팀');U2,K2=user('e2','차이든','영업기획팀')
             bad0=bad_layout
             A=await open_as(cka,1440,900,'mt');await A.wait_for_selector('#mtSide [data-mt="bnew"]',timeout=20000);await A.wait_for_timeout(600);chk('등록하면' in await A.inner_text('#mtMain'),'처음 화면 안내');await A.click('#mtSide [data-mt="bnew"]');await A.wait_for_selector('.mted')
             await A.fill('[data-e="nm"]','(가상) 하늘조업 월간 회의');await A.fill('[data-e="stn"]','nrt');await A.fill('[data-e="co"]','(가상) 하늘조업');await A.fill('[data-e="place"]','지점 회의실')
@@ -69,6 +69,9 @@ async def main():
             for l,w in (('ja','議事録'),('en','Meeting Minutes')):
                 await A.click(f'[data-prl="{l}"]');await A.wait_for_timeout(200);chk(w in await A.inner_text('.mtpr'),'인쇄 '+l)
             await A.click('[data-prl="ja"]');await A.wait_for_timeout(200);await shot(A,'pr_ja');await A.click('#mtPX');await A.click('[data-mt="reopen"]');await A.fill('[data-f="why"]','숫자 정정');await A.click('[data-ctd="go"]');await A.wait_for_timeout(1300);chk(await A.locator('#mtAg input').count()>0,'확정 해제')
+            # 한 번만 참석한 다른 부서 직원: 그 회의만 보이고, 회의체 화면에는 명단이 나오지 않음(3.159.1)
+            mid=await A.evaluate("__mt.MTG.M.meet.id");rv=await A.evaluate("__mt.MTG.M.meet.rev");st,mj,_=call('GET','mt/meet/'+mid,None,cka);st,j,_=call('POST',f'mt/meet/{mid}/att',{'rev':mj['meet']['rev'],'rows':[{k:a[k] for k in('no','uid','nm','org','ttl','st')} for a in mj['att']]+[{'uid':U3}]},cka);chk(st==200,'다른 부서 직원을 이 회의에만 추가',j)
+            O=await open_as(K3,1200,850,'mt');await O.wait_for_selector('.mtrow');chk(await O.locator('.mtrow').count()==1,'한 번 참석한 직원에게는 그 회의만');await O.locator('.mtrow').first.click();await O.wait_for_selector('.mtm');await O.evaluate("__mt.mtBody?__mt.mtBody(__mt.MTG.M.body.id):document.querySelector('[data-mt=\"tob\"]').click()");await O.wait_for_selector('.mydl');t=await O.inner_text('#mtMain');chk('고정 참석자' not in t and '월간 회의' in t and await O.locator('.mtrow').count()==1,'회의체 화면에 명단 · 다른 회의가 없음',t[:300]);await bad_layout(O,'한 번 참석한 직원')
             # 다음 회의에 조치가 이어짐
             await A.click('#mtSide [data-v="up"]');await A.wait_for_selector('.mtrow');await A.wait_for_timeout(500);await shot(A,'up');await A.locator('.mtrow').last.click();await A.wait_for_selector('.mtm');await A.wait_for_timeout(500);t=await A.inner_text('#mtMain');chk('지난 회의 조치 확인' in t and '정지선' in t,'남은 조치가 다음 회의에 나옴',t[:400])
             # 저장하지 않고 이동

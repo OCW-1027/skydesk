@@ -98,4 +98,88 @@ for (let i = 0; i < 20; i++) sq.prepare(`INSERT INTO mt_body(id, cls, nm, cyc, r
 { sq.prepare(`INSERT INTO mt_body(id, cls, nm, cyc, rule, own, by_uid, t, u) VALUES('mzf','ho','실패 시험','w',?,?,?,1,1)`).run(JSON.stringify({ wd: wdOf(days(TD, 2)) }), W2.id, W2.id); FAIL = /INSERT INTO mt_att/; T.G.hrDay = ''; await G1(OT, 'sync?ev=0'); FAIL = null; const a = n1(`SELECT COUNT(*) n FROM mt_meet WHERE body='mzf'`); T.G.hrDay = ''; await G1(OT, 'sync?ev=0'); ck(a === 0 && n1(`SELECT COUNT(*) n FROM mt_meet WHERE body='mzf'`) === 2, 'M58 만들다 실패하면 남기지 않고 다음에 다시', a); }
 const V1 = await mk('v1', '열람 계정', '나리타지점', 'V'); ck((await P1(V1, 'mt/body', BD()))[0] === 404 && (await G1(V1, 'mt/home'))[1].new === 0 && (await G1(null, 'mt/home'))[0] === 401, 'M59 조회 전용 · 로그인 전');
 { const q0 = NQ; await G1(MK, 'mt/home'); const a = NQ - q0, q1 = NQ; await G1(OW, 'mt/meet/' + X); ck(a <= 25 && NQ - q1 <= 25, 'M60 화면 하나의 DB 호출 수', [a, NQ - q1]); }
+// 읽기와 쓰기 사이에 다른 저장을 먼저 완료한다. 가상 SQLite 한 곳에서만 실행.
+async function beforeCommit(match, first, other) {
+  const orig = GDB.batch; let hit = 0;
+  GDB.batch = async list => {
+    if (!hit && list.some(x => match.test(x.sql))) {
+      hit++; const res = await other();
+      if (res[0] !== 200) throw Error('선행 저장 실패 ' + res[0]);
+    }
+    return orig.call(GDB, list);
+  };
+  try { const r = await first(); if (!hit) throw Error('저장 경계 미도달'); return r; }
+  finally { GDB.batch = orig; }
+}
+
+{
+  const body = (await P1(OW,'mt/body',BD({cyc:'n',mem:[],ext:[]})))[1].id;
+  const make = async () => (await P1(OW,'mt/new',{body,d:TD}))[1].id;
+  const post = (id,k,o,U=OW) => P1(U,'mt/meet/'+id+'/'+k,o);
+  const a = await make(), b = await make();
+  await post(a,'att',{rev:1,rows:[{no:1,uid:OW.id},{uid:OT.id}]});
+  await post(b,'save',{rev:1,wr:W2.id,acts:[act('별도 회의의 조치')]});
+  await post(b,'sign',{no:1,img:SIGP});
+  const one = await G1(OT,'mt/meet/'+a), peer = await G1(OT,'mt/meet/'+b);
+  const h = (await G1(OT,'mt/home'))[1], info = (await G1(OT,'mt/body/'+body))[1];
+  ck(one[0]===200 && peer[0]===404 && !one[1].prev.length && !h.up.some(x=>x.id===b) && !h.acts.some(x=>x.meet===b)
+    && !(info.meets||[]).some(x=>x.id===b) && !(info.acts||[]).some(x=>x.meet===b), 'MT61 일회 참석자의 범위는 해당 회의만', [one[0],peer[0],one[1].prev.length]);
+  const wr = await G1(W2,'mt/meet/'+b);
+  ck(wr[0]===200 && wr[1].can.w===1 && (await post(b,'save',{rev:2,note:'담당 변경'},W2))[0]===200, 'MT62 별도 부서 작성자도 담당 회의 저장', wr[0]);
+  const c = await make();
+  const sign = id => post(id,'sign',{no:1,img:SIGP});
+  const future = id => post(id,'save',{rev:1,d:days(TD,1)});
+  const left = await beforeCommit(/UPDATE mt_meet SET d=/,()=>future(c),()=>sign(c));
+  const e = await make(), right = await beforeCommit(/UPDATE mt_att SET sig=/,()=>sign(e),()=>future(e));
+  ck(left[0]===409 && right[0]===409 && (await D(OW,c)).meet.d===TD && !(await D(OW,e)).att[0].sT,'MT63 서명과 미래 이동 양방향 경합',[left[0],right[0]]);
+  const f = await make(); await sign(f);
+  const f1 = await post(f,'fin',{rev:1,note:'완료',acts:[act('결정 사항')]});
+  const aa = (await D(OW,f)).acts[0], done = id => P1(OW,'mt/act/st',{id:aa.id,st:'done',meet:id});
+  const cross = await done(X);
+  ck(cross[0]!==200, 'MT64 다른 회의체를 완료 확인 회의로 기록하지 않음',cross[0]);
+  if(cross[0]!==200) await done(f);
+  const reopen = await P1(OW,'mt/act/st',{id:aa.id,st:'open'});
+  ck(f1[0]===200 && reopen[0]===409 && (await D(OW,f)).meet.same===1,'MT65 확정 뒤 조치 완료 유지',reopen[0]);
+  const exp = (await G1(MK,'admin/export?t=mt_att'))[1].rows;
+  ck(exp.some(x=>x.s_t>0) && exp.every(x=>!Object.hasOwn(x,'sig')), 'MT66 내보내기에 서명 열 없음');
+  const k = await make(); await sign(k);
+  const finish = await beforeCommit(/UPDATE mt_meet SET d=/,()=>post(k,'fin',{note:'확정',rev:1}),()=>post(k,'unsign',{no:1,why:'정정'}));
+  ck(finish[0]===409 && (await D(OW,k)).meet.st==='plan', 'MT67 서명 취소와 확정이 겹치면 재확인');
+  const v = await make();
+  const initial = await post(v,'save',{rev:1,acts:[act('같은 날 기한',{uid:ME.id,due:TD})]});
+  const item = (await D(OW,v)).acts[0];
+  T.G.hrDay=''; await G1(TM,'sync?ev=0');
+  const z = await post(v,'save',{rev:initial[1].rev,acts:[{...item,uid:TM.id}]});
+  await G1(TM,'sync?ev=0'); await G1(TM,'sync?ev=0');
+  ck(z[0]===200 && notes(TM,/같은 날 기한/).length===1,'MT68 당일 담당 변경 뒤 새 담당자에게 한 번',notes(TM,/같은 날 기한/).length);
+  const b2 = (await P1(OW,'mt/body',BD({own:W2.id,nm:'인계회의'})))[1].id;
+  const status = on => P1(OW,'mt/body/st',{id:b2,on});
+  await status(0); await status(1);
+  ck(n1("SELECT COUNT(*) n FROM mt_meet WHERE body=? AND st='plan'",b2)===2,'MT69 재개 시 자동 취소된 정기 일정 복구');
+  sq.prepare('UPDATE users SET del=1 WHERE id=?').run(W2.id);
+  const day = days(TD,17); let drained = false;
+  // 한 묶음은 예정 8건까지. 임의 회의체 ID의 정렬 순서에 기대지 않는다.
+  for (let i=0;i<20 && !drained;i++) drained = await T.mtDaily({db:GDB,env:{},me:OW},day);
+  const first = sq.prepare("SELECT wr FROM mt_meet WHERE body=? AND d>=? LIMIT 1").get(b2,day);
+  ck(drained && first?.wr===OW.id && notes(OW,/인계회의/).length>0,'MT70 퇴직한 담당자는 등록자가 인계');
+}
+
+{
+  const R = {db:GDB,env:{},me:OW};
+  const ins = sq.prepare("INSERT INTO mt_body(id,cls,nm,cyc,rule,own,by_uid,t,u) VALUES(?,'in','순환','b',?,?,?,1,1)");
+  for(let i=0;i<1001;i++) ins.run('zz'+String(i).padStart(4,'0'),JSON.stringify({a:days(TD,100)}),OW.id,OW.id);
+  ins.run('zzlast',JSON.stringify({a:days(TD,1)}),OW.id,OW.id);
+  for(let i=0;i<20;i++) if(await T.mtDaily(R,TD)) break;
+  ck(n1("SELECT count(*) n FROM mt_meet WHERE body='zzlast'")===1,'MT71 천 번째 뒤의 회의체도 자동 생성');
+  const body=(await P1(OW,'mt/body',BD({cyc:'n',ext:[]})))[1].id;
+  const meet=(await P1(OW,'mt/new',{body,d:TD}))[1].id, path='mt/meet/'+meet+'/';
+  await P1(OW,path+'sign',{no:1,img:SIGP});
+  const bad = await P1(OW,path+'save',{rev:1,acts:Array.from({length:41},(_,i)=>act('가상 조치 '+i))});
+  ck(bad[0]===400 && !(await D(OW,meet)).acts.length,'MT72 41개 조치 일부만 저장하지 않음');
+  const rev=(await D(OW,meet)).meet.rev;
+  await P1(OW,path+'fin',{rev,note:'서명 확인'});
+  const ok=(await D(OW,meet)).meet.same;
+  sq.prepare('UPDATE mt_meet SET dur=dur+1 WHERE id=?').run(meet);
+  ck(ok===1 && (await D(OW,meet)).meet.same===0,'MT73 확정한 회의의 소요 시간도 지문 대조');
+}
 console.log(`== gapi_mt: ${OKN} 통과 · ${BAD.length} 실패`); BAD.forEach(b => console.log('  - ' + b)); fs.unlinkSync(tmp); process.exit(BAD.length ? 1 : 0);
