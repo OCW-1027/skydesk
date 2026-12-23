@@ -135,14 +135,14 @@ PAGES.doc=arg=>{const {D,S}=A,i=+arg;if(!(i>=0&&i<D.n))return `<section><h1>거�
   {let un=0;for(const c of v.cp)if(c.st==='N')un+=val(c);if(un)st+=li('fut',0,`<p>미사용 금액 ${W(un)}은 ${dstr(D.iss[i]+365)}에 만료됩니다.</p>`);}
   const segs=[{nm:'수익',v:m.rev,c:'rev'},{nm:'만료 수익',v:m.exp,c:'exp'},{nm:'수수료 수입',v:Math.max(0,m.fee),c:'fee'},{nm:'타사 지급',v:m.oal,c:'oal'},{nm:'선수금',v:m.un,c:'un'},{nm:'세금 · 공항료',v:m.tax,c:'tax'},{nm:'환불',v:m.rf,c:'rf'}].filter(x=>x.v>0);
   const fsH=v.fs.map(f=>U.fdCard(f,true)).join('');
-  return `<section><p class="sm"><a href="#/tx">← 거래 조회</a></p>
+  const head=`<section><p class="sm"><a href="#/tx">← 거래 조회</a></p>
     <div class="dochd"><h1>${esc(RV.paxName(D,i))}</h1><span class="mut">${PTN[D.pt[i]]}${D.pt[i]?' · 탑승일 기준 만 '+D.age[i]+'세':''}</span><span class="pill ${it?'blu':''}">${SMN[D.sm[i]]}</span>${v.hd?'<span class="pill amb">보류 — 장부 미반영</span>':''}</div>
     <div class="kv"><span>항공권 번호 <b>${RV.docNo(D,i)}</b></span><span>예약번호 <b>${RV.pnrCode(D.pnr[i])}</b></span><span>여정 <b>${U.tripTxt(D,i)}</b></span><span>판매처 <b>${esc(a.nm)}</b> <span class="sm mut">${AGT[a.t]}</span></span><span>${T('정산처')} <b>${ENT[D.ent[i]].nm}</b></span><span>통화 <b>${RV.CUR[D.cur[i]]}</b></span><span>등급 <b>${CLS[D.ci[i]].c}</b> <span class="sm mut">${BRN[CLS[D.ci[i]].br]}</span></span></div>
     ${v.hd?'<p class="note">이 거래는 자료 수신 화면에서 보류 중이므로 선수금 · 매출채권에 반영하지 않았습니다. <a href="#/in">자료 수신</a></p>':
       it===3?`<p class="note">타사 발권 항공권입니다. 자사 구간 탑승분 ${W(m.rev+m.tax)}(세금 포함)을 ${esc(a.nm)}에 청구하며, ${T('타사 정산')}으로 회수합니다.</p>`:
-      `<div class="mflow"><h3>결제 금액 <b>${W(m.paid)}</b>의 현재 구성</h3>${band(segs,{min:.2,fmt:W})}</div>`}</section>
-  <section><h2>쿠폰</h2><div class="cps">${v.cp.map(c=>`<div class="cp"><header><h3 data-flt>${halfN(c.k)}${fltN(c)}<br><span class="sm mut">${apN(c.org)} → ${apN(c.dst)}</span></h3><span>${c.own?'':`<span class="pill blu">${c.cs?'공동운항':'타사 운항'}</span> `}<span class="pill ${STP[c.st]}">${RV.STN[c.st]}</span></span></header>
-      <dl><dt>탑승일</dt><dd>${dstr(c.day)} (${U.DW[RV.dowOf(c.day)]})</dd><dt>운임</dt><dd>${W(c.f)}${m.adc&&c.k===(D.cgk[i]===1?0:v.h)?` <span class="sm mut">+ 차액 ${W(m.adc)}</span>`:''}</dd><dt>유류할증료</dt><dd>${W(c.q)}</dd>${c.a?`<dt>부가서비스</dt><dd>${W(c.a)}</dd>`:''}<dt>세금 · 공항료</dt><dd>${W(c.t)}</dd></dl></div>`).join('')}</div></section>
-  <section><h2>처리 이력</h2><ol class="story">${st}</ol></section>
-  ${U.proDoc?U.proDoc(i):''}${U.fxDoc?U.fxDoc(i):''}${fsH?`<section><h2>심사 적발 내역</h2>${fsH}</section>`:''}`;};
+      `<div class="mflow"><h3>결제 금액 <b>${W(m.paid)}</b>의 현재 구성</h3>${band(segs,{min:.2,fmt:W})}</div>`}</section>`;
+  const cpS=`<section><h2>쿠폰</h2><div class="cps">${v.cp.map(c=>`<div class="cp"><header><h3 data-flt>${halfN(c.k)}${fltN(c)}<br><span class="sm mut">${apN(c.org)} → ${apN(c.dst)}</span></h3><span>${c.own?'':`<span class="pill blu">${c.cs?'공동운항':'타사 운항'}</span> `}<span class="pill ${STP[c.st]}">${RV.STN[c.st]}</span></span></header>
+      <dl><dt>탑승일</dt><dd>${dstr(c.day)} (${U.DW[RV.dowOf(c.day)]})</dd><dt>운임</dt><dd>${W(c.f)}${m.adc&&c.k===(D.cgk[i]===1?0:v.h)?` <span class="sm mut">+ 차액 ${W(m.adc)}</span>`:''}</dd><dt>유류할증료</dt><dd>${W(c.q)}</dd>${c.a?`<dt>부가서비스</dt><dd>${W(c.a)}</dd>`:''}<dt>세금 · 공항료</dt><dd>${W(c.t)}</dd></dl></div>`).join('')}</div></section>`,X=U.X25,fx=U.fxDoc?U.fxDoc(i):'';
+  /* v0.22.0: 요약 · 이력 · 회계 · 교환 · 배분 · 심사 탭(ui_x25.js) */
+  return head+X.docTabs(i,[['sum','요약','',cpS],['his','이력','',`<section><h2>처리 이력</h2><ol class="story">${st}</ol></section>`],['gl','회계','',X.docGl(v)],['ex','교환','',X.docEx(i,v)],['pro','배분','',U.proDoc?U.proDoc(i):''],['aud','심사',v.fs.length||'',fx+(fsH?`<section><h2>심사 적발 내역</h2>${fsH}</section>`:'')]]);};
 })();
