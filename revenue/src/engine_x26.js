@@ -20,12 +20,14 @@ const bdAmt=r=>r.k==='bo'?r2(-(r.b||0)):r2(r.d||0);
 const bdWhy0=r=>r.k==='amt'?(r.nt?'no':'rate'):r.k==='vd'||r.k==='vs'?'void':r.k==='oo'?'miss':'chk';
 const bdSnap=(R,r)=>({ent:R.ent,from:R.from,to:R.to,c:R.c,cur:R.cur,k:r.k,ty:r.ty,tk:r.tk,i:r.i==null?null:r.i,agn:r.agn||'',tday:r.day||R.from,amt:bdAmt(r),fd:r.k==='amt'&&r.f.length&&!r.nt?r2(r.fd||0):0,f:r.k==='amt'?r.f.map(f=>f.id):[],bid:r.k==='vs'&&R.bt?R.bt.id:null});
 /* 문서로 옮긴 금액: 심사 적발에 ADM이 나가 있으면 그 몫, 무효 불일치에 ACM이 나가 있으면 전액 */
-function bdDoc(D,S,x,all){let v=0,ref='';if(x.f&&x.f.length&&x.fd){let s=0,g=0;for(const id of x.f){const f=all.get(id);if(!f)continue;s+=f.amt;const st=RV.admState(D,S,f).st;if(st==='issued'||st==='disputed'||st==='upheld'||st==='paid')g+=f.amt;}
+const ADM_ON={issued:1,disputed:1,upheld:1,done:1};   /* 발행 · 소명 접수 · 확정 · 수금 완료(R64-01: 수금 완료의 상태 값은 done — ACM의 paid와 다름) */
+function bdDoc(D,S,x,all){let v=0,ref='';if(x.f&&x.f.length&&x.fd){let s=0,g=0;for(const id of x.f){const f=all.get(id);if(!f)continue;s+=f.amt;if(ADM_ON[RV.admState(D,S,f).st])g+=f.amt;}
     if(s>0&&g>0){v=g===s?x.fd:r2(x.fd*g/s);ref='ADM';}}
   if(x.bid){const q=RV.acmOf(S,x.bid);if(q&&(q.st==='iss'||q.st==='paid')){v=x.amt;ref=q.id;}}
   return {v,ref};}
 function bdView(D,S,id,x,all){const u=RV.MINU(x.c),d=bdDoc(D,S,x,all),stl=x.stl||[],s=r2(stl.reduce((a,y)=>a+y.amt,0)),left=r2(x.amt-d.v-s),zero=Math.abs(left)<.5/u,done=zero&&(stl.length>0||!!d.ref);
-  return {id,x,doc:d.v,ref:d.ref,stl:s,left:zero?0:left,st:done?'done':x.ans?'ans':'open',over:!done&&!x.ans&&x.due<D.T?D.T-x.due:0};}
+  return {id,x,ex:!zero&&left*x.amt<0,   /* 초과 처리: 문서와 처리 결과의 합이 차이를 넘어 방향이 바뀜(R64-02) */
+    doc:d.v,ref:d.ref,stl:s,left:zero?0:left,st:done?'done':x.ans?'ans':'open',over:!done&&!x.ans&&x.due<D.T?D.T-x.due:0};}
 const bdMap=(D,S)=>{const m=new Map();for(const f of RV.admAll(D,S))m.set(f.id,f);return m;};
 function bdList(D,S){const q=get(S,'bdc'),ks=Object.keys(q);if(!ks.length)return [];const all=bdMap(D,S);return ks.map(id=>bdView(D,S,id,q[id],all)).sort((a,b)=>(a.st==='done')-(b.st==='done')||b.over-a.over||a.x.due-b.x.due||Math.abs(b.left)-Math.abs(a.left)||(a.id<b.id?-1:1));}
 /* 등록: rows = 대조 결과 줄. 이미 등록한 줄은 건너뜀 */
@@ -61,7 +63,8 @@ function hnReq(D,S,v,u){if(!hq(S,u))return {err:'PERM'};const to=hq(S,v.to);if(!
   g[id]={n,by:u,to:v.to,why:v.why,day:D.T,memo,items:its.map(x=>({stp:txt(x.stp,20),go:txt(x.go,20),h:txt(x.h,200)})),bs,st:'sent'};return {id};}
 function hnAct(D,S,id,act,note,u){const h=get(S,'hnd')[id];if(!h||h.st!=='sent')return {err:'ST'};if(!hq(S,u)||u!==(act==='wd'?h.by:h.to))return {err:'PERM'};note=txt(note,300);
   if(act==='wd'){h.st='wd';h.aday=D.T;return {ok:1};}if(act==='ret'){if(!note)return {err:'WHYT'};Object.assign(h,{st:'ret',aday:D.T,note});return {ok:1};}
-  if(act!=='ack')return {err:'ST'};if(h.bs.length&&!can(S,u,'settle'))return {err:'TOP'};let n=0;for(const k of h.bs){const x=get(S,'bdc')[k];if(!x||x.ow!==h.by)continue;x.ow=u;x.hist.push({d:D.T,u,t:'hnd',m:'',id,ow:u});n++;}
+  if(act!=='ack')return {err:'ST'};if(h.bs.length&&!can(S,u,'settle'))return {err:'TOP'};let n=0;const all=h.bs.length?bdMap(D,S):null;for(const k of h.bs){const x=get(S,'bdc')[k];if(!x||x.ow!==h.by||bdView(D,S,k,x,all).st==='done')continue;   /* 수령 전에 끝난 건은 담당자를 바꾸지 않음(R64-04) */
+    x.ow=u;x.hist.push({d:D.T,u,t:'hnd',m:'',id,ow:u});n++;}
   Object.assign(h,{st:'ack',aday:D.T,note,moved:n});return {ok:1,n};}
 const hnList=S=>{const q=get(S,'hnd');return Object.keys(q).map(id=>Object.assign({id},q[id])).sort((a,b)=>b.day-a.day||b.n-a.n);};
 
@@ -71,10 +74,10 @@ const balAt=(L,m)=>{const v=new Float64Array(ACC.length);for(const [mm,r] of L.m
 function cpMake(D,S,L,m,u,open){const ma=L.ma.get(m)||new Float64Array(ACC.length),b=balAt(L,m),g=grp(S,'cpk'),v=Object.keys(g).filter(k=>k.split('-')[0]===String(m)).length+1,gl=RV.ccGl(D,S,L,m);
   const rec={m,v,day:D.T,u,chk:RV.closeCheck(D,S,L,m).map(x=>[x.nm,x.ok?(x.warn?2:1):0,x.txt]),ver:RV.verify(D,S,L).map(x=>[x.nm,Math.round(x.a),Math.round(x.b),x.ok?1:0]),
     tr:[],bal:[],gl:[gl.n,gl.dr,gl.cr],open:open||[]};
-  ACC.forEach((a,k)=>{if(Math.abs(ma[k])>=1)rec.tr.push([a[0],Math.round(ma[k])]);if((a[2]==='자산'||a[2]==='부채')&&Math.abs(b[k])>=1)rec.bal.push([a[0],Math.round(b[k])]);});g[m+'-'+v]=rec;return rec;}
+  ACC.forEach((a,k)=>{if(Math.round(ma[k]))rec.tr.push([a[0],Math.round(ma[k])]);if((a[2]==='자산'||a[2]==='부채')&&Math.round(b[k]))rec.bal.push([a[0],Math.round(b[k])]);});g[m+'-'+v]=rec;return rec;}
 const cpList=(S,m)=>{const q=get(S,'cpk');return Object.keys(q).filter(k=>q[k].m===m).map(k=>Object.assign({id:k},q[k])).sort((a,b)=>b.v-a.v);};
 /* 보관한 전표 · 잔액과 지금 장부의 차이 */
-function cpDiff(L,p){const ma=L.ma.get(p.m)||new Float64Array(ACC.length),b=balAt(L,p.m),f=(rows,now,ok)=>{const M=new Map(rows),o=[];ACC.forEach((a,k)=>{if(!ok(a))return;const x=M.get(a[0])||0,y=Math.round(now[k]);if(Math.abs(x-y)>1)o.push([a[0],a[1],x,y]);});return o;};
+function cpDiff(L,p){const ma=L.ma.get(p.m)||new Float64Array(ACC.length),b=balAt(L,p.m),f=(rows,now,ok)=>{const M=new Map(rows),o=[];ACC.forEach((a,k)=>{if(!ok(a))return;const x=M.get(a[0])||0,y=Math.round(now[k]);if(x!==y)o.push([a[0],a[1],x,y]);});return o;};
   return {tr:f(p.tr,ma,()=>true),bal:f(p.bal,b,a=>a[2]==='자산'||a[2]==='부채')};}
 RV.X26={BD_WHY,BD_HOW,bdKey,bdAmt,bdWhy0,bdSnap,bdList,bdReg,bdAct,GR_WHY,glReply,glHist,glStat,glCx,HN_WHY,HN_ST,hnReq,hnAct,hnList,cpMake,cpList,cpDiff,balAt,can,hq};
 })(typeof window!=='undefined'?window:globalThis);
