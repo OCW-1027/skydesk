@@ -45,6 +45,14 @@ async def main():
             chk(re.match(rf'^http://localhost:{PORT}/sign/#[A-Za-z0-9_]+\.1\.[A-Za-z0-9_-]{{43}}$',url) is not None and re.match(r'^\d{6}$',code) is not None and '서로 다른 경로' in t and '유효 기간' in t,'발급 창: 서명 링크 · 확인 코드 6자리 · 전달 안내 · 유효 기간',[url[:60],code,t[-120:]])
             await A.click('[data-ctx="ctXu"]');await A.wait_for_timeout(300);cp=await A.evaluate("navigator.clipboard.readText()");chk(cp==url and '복사되었습니다' in await A.inner_text('#ctXm'),'발급 창: 링크 복사',cp[:50])
             r=await A.evaluate("(()=>{const d=document.querySelector('#mgDlg .ctxdlg').getBoundingClientRect();return {w:d.width,ov:[...document.querySelectorAll('.ctxrow code')].some(c=>c.scrollWidth>c.clientWidth+1)}})()");chk(not r['ov'],'발급 창: 긴 링크가 칸 밖으로 넘치지 않음',r)
+            # 3.150.5 상대방에게 보낼 안내문: 이름 · 계약명 · 링크 · 유효 기간은 있고 확인 코드는 없음, 세 언어, 복사
+            V={}
+            for l in ('ko','en','ja'):
+                await A.click(f'#ctXl [data-v="{l}"]');V[l]=await A.input_value('#ctXt')
+            await A.click('#ctXl [data-v="ko"]');await A.click('[data-ctx="ctXt"]');await A.wait_for_timeout(300);cp=await A.evaluate("navigator.clipboard.readText()")
+            chk(all('사토 미나' in v and '공항 라운지 이용 계약' in v and url in v and re.search(r'\d{4}-\d\d-\d\d \d\d:\d\d \(UTC[+-]\d',v) for v in V.values()) and not any(re.search(r'(?<!\d)'+code+r'(?!\d)',v.replace(url,'')) for v in V.values()) and '전자서명을 부탁' in V['ko'] and 'electronic signature' in V['en'] and '電子署名' in V['ja'] and cp.replace('\r','')==V['ko'],'안내문: 한 · 영 · 일, 링크 · 유효 기간(시간대) 포함 · 확인 코드 없음 · 복사',[V['ko'],cp[:60]])
+            r=await A.evaluate("(()=>{const b=[...document.querySelectorAll('.ctxdlg button')];return b.filter(x=>x.scrollWidth>x.clientWidth+1||x.offsetHeight>44).map(x=>x.textContent)})()");chk(not r,'발급 창: 단추 글자 줄바꿈 없음',r)
+            if os.environ.get('SHOTS'):await A.screenshot(path=os.environ['SHOTS']+'/x_pc.png')
             await A.click('.ctxdlg [data-ctd="x"]');await A.wait_for_timeout(600);t=await A.inner_text('#ctMain')
             chk('링크 발급됨' in t and await A.is_visible('[data-ct="xrevoke"]') and '재발급' in await A.inner_text('[data-ct="xlink"]'),'발급 후 상세: 「링크 발급됨 · …까지」 · 재발급 · 회수 단추',t[:260])
             key=url.split('#')[1]
@@ -65,7 +73,7 @@ async def main():
             chk('電子署名' in t and '契約本文' in t and r['ag'] and r['nm']=='사토' and r['lang']=='ja' and not re.search(r'[가-힣]',re.sub(r'사토 미나|사토|\(가상\)[^\n]*|공항 라운지 이용 계약|제1조[^\n]*|벨라에어[^\n]*|용역|한국어','',t)),'일본어 전환: 화면 문구 일본어 · 입력 유지 · 한국어 화면 문구 없음',[r,re.findall(r'[가-힣][^\n]{0,20}',re.sub(r'사토 미나|사토|\(가상\)[^\n]*|공항 라운지 이용 계약|제1조[^\n]*|벨라에어[^\n]*|용역|한국어','',t))[:6]])
             await S.click('[data-lang="en"]');await S.wait_for_timeout(200);t=await S.inner_text('body');chk('E-signature' in t and 'Contract text' in t and not re.search(r'[가-힣]',re.sub(r'사토 미나|사토|\(가상\)[^\n]*|공항 라운지 이용 계약|제1조[^\n]*|벨라에어[^\n]*|용역|한국어','',t)),'영어 전환: 화면 문구 영어 · 한국어 화면 문구 없음',re.findall(r'[가-힣][^\n]{0,20}',re.sub(r'사토 미나|사토|\(가상\)[^\n]*|공항 라운지 이용 계약|제1조[^\n]*|벨라에어[^\n]*|용역|한국어','',t))[:6])
             await S.click('[data-lang="ko"]');await S.fill('#sgNm','사토 미나');await S.click('.signbox button[type=submit]');await S.wait_for_selector('.seal',timeout=10000);t=await S.inner_text('body')
-            chk('서명이 완료되었습니다' in t and '계약이 체결되었습니다' in t and '사토 미나' in t and '확인서 인쇄' in t and re.search(r'[0-9a-f]{64}',t) is not None,'서명 완료: 확인서(번호 · 서명자 · 일시 · 지문) · 체결 안내 · 인쇄 단추',t[:300])
+            chk('서명이 완료되었습니다' in t and '모든 서명 절차가 완료되었습니다' in t and '체결되었' not in t and '사토 미나' in t and '확인서 인쇄' in t and re.search(r'[0-9a-f]{64}',t) is not None,'서명 완료: 확인서(번호 · 서명자 · 일시 · 지문) · 체결 안내 · 인쇄 단추',t[:300])
             chk(not CSP,'서명 화면: CSP 위반 없음',CSP[:3])
             chk(await S.evaluate("document.activeElement===document.querySelector('main h1')"),'완료 제목으로 초점 이동')
             # 같은 링크 다시: 확인서만
@@ -103,6 +111,10 @@ async def main():
             P=await open_as(cka,390,800,'ct','en');await P.click('#ctSide [data-ct="new"]');await P.wait_for_selector('[data-ct="xadd"]');await P.click('[data-ct="xadd"]');await P.wait_for_selector('#ctXn');await P.fill('#ctXn','Kim Lee');await P.click('[data-ctd="go"]');await P.wait_for_timeout(400)
             r=await P.evaluate("({sw:document.documentElement.scrollWidth,iw:innerWidth,li:document.querySelector('.ctesteps li').innerText.replace(/\\s+/g,' ')})");chk(r['sw']<=r['iw'] and 'Kim Lee' in r['li'] and 'External sign' in r['li'] and not re.search(r'[가-힣]',r['li']),'휴대폰 · 영어 등록 화면: 외부 서명자 줄(영어) · 가로 스크롤 없음',r)
             t=await P.inner_text('#ctMain');chk('Add external signer' in t,'영어 등록 화면: 「Add external signer」 단추',t[-200:])
+            await P.fill('#ctEt','Lounge agreement');await P.fill('#ctEp','Sky Lounge Ltd.');await P.click('#ctMain .sedarea');await P.keyboard.type('Article 1. Purpose.');await P.click('[data-ct="esave"]');await P.wait_for_selector('.ctdoc',timeout=15000);await P.click('[data-ct="send"]');await P.click('#cfmOk');await P.wait_for_selector('[data-ct="xlink"]',timeout=10000)
+            await P.click('[data-ct="xlink"]');await P.wait_for_selector('#ctXd');await P.click('[data-ctd="go"]');await P.wait_for_selector('#ctXt',timeout=10000);t=await P.inner_text('#mgDlg');v=await P.input_value('#ctXt');r=await P.evaluate("({sw:document.documentElement.scrollWidth,iw:innerWidth,ov:[...document.querySelectorAll('.ctxdlg *')].filter(x=>x.getBoundingClientRect().right>innerWidth+1).length})")
+            chk(not re.search(r'[가-힣]',t+v) and v.startswith('Dear Kim Lee') and '"Lounge agreement"' in v and r['sw']<=r['iw'] and not r['ov'],'영어 · 휴대폰 발급 창: 안내문이 영어로 시작 · 한국어 없음 · 화면 밖으로 넘치지 않음',[re.findall(r'[가-힣]+',t+v)[:5],r])
+            if os.environ.get('SHOTS'):await P.screenshot(path=os.environ['SHOTS']+'/x_en.png')
             chk(not E,'화면 오류 없음',E[:3]);await b.close()
     finally:
         srv.terminate()

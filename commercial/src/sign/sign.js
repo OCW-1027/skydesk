@@ -13,7 +13,7 @@
       signT: '전자서명', who: '서명자: {0}', agree: '위 계약 내용과 첨부 파일을 모두 확인하였으며, 이 계약에 전자적 방법으로 서명하는 데 동의합니다. 서명 일시와 접속 정보가 기록됩니다.',
       nameF: '서명란에 이름을 그대로 입력해 주십시오', sign: '서명', signing: '처리 중…', until: '링크 유효 기간: {0}까지',
       rejB: '서명 거절', rejF: '거절 사유', rejGo: '거절 확정', rejQ: '서명을 거절하면 이 계약은 반려됩니다. 거절하시겠습니까?', cancel: '취소',
-      doneT: '서명이 완료되었습니다', doneAll: '모든 서명이 완료되어 계약이 체결되었습니다.', doneRun: '남은 서명 절차가 끝나면 계약 담당자가 체결 결과를 안내합니다.', seal: '서명 완료', keep: '이 확인서를 인쇄하거나 보관해 주십시오.', print: '확인서 인쇄', signedAt: '서명 일시',
+      doneT: '서명이 완료되었습니다', doneAll: '모든 서명 절차가 완료되었습니다.', doneRun: '남은 서명 절차가 끝나면 계약 담당자가 결과를 안내합니다.', seal: '서명 완료', keep: '이 확인서를 인쇄하거나 보관해 주십시오.', print: '확인서 인쇄', signedAt: '서명 일시',
       rejT: '서명을 거절하였습니다', rejL: '계약 담당자에게 거절 사유가 전달되었습니다.', sealRej: '거절', title: '계약명',
       e: { link: '유효하지 않은 링크입니다. 만료 또는 회수되었거나 주소가 올바르지 않습니다.', fmt: '확인 코드 6자리를 입력해 주십시오.', state: '현재 서명할 수 없는 계약입니다. 계약 담당자에게 문의해 주십시오.', exp: '링크의 유효 기간이 지났습니다. 계약 담당자에게 새 링크를 요청해 주십시오.', lock: '확인 코드 오류 횟수를 초과하여 링크가 잠겼습니다. 계약 담당자에게 새 링크를 요청해 주십시오.', code: '확인 코드가 일치하지 않습니다.', view: '열람 시간이 만료되었습니다. 확인 코드를 다시 입력해 주십시오.', hash: '조회 이후 계약 내용이 변경되었습니다. 처음부터 다시 확인해 주십시오.', memo: '거절 사유를 입력해 주십시오.', agree: '전자서명 동의에 표시해 주십시오.', name: '서명란에 본인 이름을 정확히 입력해 주십시오.', busy: '잠시 후 다시 시도해 주십시오.', net: '서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주십시오.', etc: '처리하지 못했습니다. 잠시 후 다시 시도해 주십시오.' } },
     en: { language: 'Language', steps: 'Signing steps', declinedAt: 'Declined at', declinedBy: 'Declined by', brand: 'Contract e-signature', s1: 'Verification code', s2: 'Review', s3: 'Sign', foot: 'This page is for signing a contract only. Do not share the link or the verification code.',
@@ -25,7 +25,7 @@
       signT: 'E-signature', who: 'Signer: {0}', agree: 'I have reviewed the contract and all attachments, and I agree to sign this contract electronically. The time of signing and connection details are recorded.',
       nameF: 'Type your name exactly as shown', sign: 'Sign', signing: 'Processing…', until: 'Link valid until {0}',
       rejB: 'Decline to sign', rejF: 'Reason', rejGo: 'Confirm decline', rejQ: 'Declining returns this contract to its owner. Decline?', cancel: 'Cancel',
-      doneT: 'Your signature has been recorded', doneAll: 'All signatures are complete and the contract is executed.', doneRun: 'The contract owner will let you know once the remaining signatures are complete.', seal: 'Signed', keep: 'Print or keep this confirmation.', print: 'Print confirmation', signedAt: 'Signed at',
+      doneT: 'Your signature has been recorded', doneAll: 'All required signatures have been recorded.', doneRun: 'The contract owner will let you know once the remaining signatures are complete.', seal: 'Signed', keep: 'Print or keep this confirmation.', print: 'Print confirmation', signedAt: 'Signed at',
       rejT: 'You declined to sign', rejL: 'Your reason has been sent to the contract owner.', sealRej: 'Declined', title: 'Title',
       e: { link: 'This link is not valid. It has expired, been revoked, or the address is incomplete.', fmt: 'Enter the 6-digit verification code.', state: 'This contract cannot be signed right now. Contact the contract owner.', exp: 'This link has expired. Ask the contract owner for a new link.', lock: 'Too many incorrect codes. The link is locked; ask the contract owner for a new link.', code: 'The verification code is incorrect.', view: 'Your viewing session has expired. Enter the verification code again.', hash: 'The contract changed after you opened it. Start again from the beginning.', memo: 'Enter a reason for declining.', agree: 'Tick the consent box to sign.', name: 'Type your name exactly as shown.', busy: 'Try again in a moment.', net: 'Could not reach the server. Check your connection.', etc: 'Could not complete the request. Try again in a moment.' } },
     ja: { language: '言語', steps: '手続きの流れ', declinedAt: '拒否日時', declinedBy: '拒否した方', brand: '契約の電子署名', s1: '確認コード', s2: '内容の確認', s3: '署名', foot: 'このページは契約署名専用です。リンクと確認コードを第三者に渡さないでください。',
@@ -37,7 +37,7 @@
       signT: '電子署名', who: '署名者: {0}', agree: '上記の契約内容と添付ファイルをすべて確認し、本契約に電子的な方法で署名することに同意します。署名日時と接続情報が記録されます。',
       nameF: '署名欄にお名前をそのまま入力してください', sign: '署名する', signing: '処理中…', until: 'リンクの有効期限: {0}まで',
       rejB: '署名を拒否', rejF: '拒否の理由', rejGo: '拒否を確定', rejQ: '署名を拒否すると、この契約は差し戻されます。拒否しますか?', cancel: 'キャンセル',
-      doneT: '署名が完了しました', doneAll: 'すべての署名が完了し、契約が締結されました。', doneRun: '残りの署名手続きが終わり次第、契約担当者から締結結果をご案内します。', seal: '署名済', keep: 'この確認書を印刷または保管してください。', print: '確認書を印刷', signedAt: '署名日時',
+      doneT: '署名が完了しました', doneAll: '必要な署名がすべて完了しました。', doneRun: '残りの署名手続きが終わり次第、契約担当者から結果をご案内します。', seal: '署名済', keep: 'この確認書を印刷または保管してください。', print: '確認書を印刷', signedAt: '署名日時',
       rejT: '署名を拒否しました', rejL: '拒否の理由は契約担当者に送信されました。', sealRej: '拒否', title: '契約名',
       e: { link: '無効なリンクです。有効期限切れ・回収済み、またはアドレスが正しくありません。', fmt: '確認コード6桁を入力してください。', state: '現在この契約には署名できません。契約担当者にお問い合わせください。', exp: 'リンクの有効期限が切れました。契約担当者に新しいリンクを依頼してください。', lock: '確認コードの誤入力回数を超えたため、リンクがロックされました。契約担当者に新しいリンクを依頼してください。', code: '確認コードが一致しません。', view: '閲覧時間が終了しました。確認コードをもう一度入力してください。', hash: '表示後に契約内容が変更されました。最初から確認し直してください。', memo: '拒否の理由を入力してください。', agree: '電子署名への同意にチェックを入れてください。', name: '署名欄にご本人のお名前を正確に入力してください。', busy: 'しばらくしてからもう一度お試しください。', net: 'サーバーに接続できませんでした。通信環境を確認してください。', etc: '処理できませんでした。しばらくしてからもう一度お試しください。' } }
   };

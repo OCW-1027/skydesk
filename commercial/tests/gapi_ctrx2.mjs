@@ -3,13 +3,15 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FN = process.env.G_FN || path.join(ROOT, 'server', 'garrula_api.js'), tmp = '/tmp/garrula_ctrx2_' + process.pid + '.mjs'; fs.writeFileSync(tmp, fs.readFileSync(FN, 'utf8'));
 const { onRequest } = await import(tmp), T = onRequest._t;
 const sq = new DatabaseSync(':memory:'), norm = a => a.map(v => v === undefined ? null : typeof v === 'boolean' ? (v ? 1 : 0) : v);
+// 멈춤 지점(Y48): 한 요청을 「n번째 조회 직후 · 저장 직전 · 저장 직후」에 세워 두고 다른 요청을 끝까지 돌린 뒤 이어 감
+let GATE = null; const gate = async ph => { const g = GATE; if (!g) return; g.n[ph]++; if (g.ph !== ph || g.n[ph] !== g.at) return; GATE = null; g.hit(); await g.go; };
 let FAIL = null, NQ = 0; const inj = sql => { NQ++; if (FAIL && FAIL.test(sql)) { const f = FAIL; FAIL = null; throw new Error("inject " + f); } };
 class St { constructor(sql, args) { this.sql = sql; this.args = args || []; } bind(...a) { return new St(this.sql, norm(a)); }
-  async first() { inj(this.sql); const r = sq.prepare(this.sql).get(...this.args); return r === undefined ? null : { ...r }; }
-  async all() { NQ++; return { results: sq.prepare(this.sql).all(...this.args).map(r => ({ ...r })) }; }
+  async first() { inj(this.sql); const r = sq.prepare(this.sql).get(...this.args); await gate('read'); return r === undefined ? null : { ...r }; }
+  async all() { NQ++; const o = { results: sq.prepare(this.sql).all(...this.args).map(r => ({ ...r })) }; await gate('read'); return o; }
   async run() { inj(this.sql); const r = sq.prepare(this.sql).run(...this.args); return { meta: { changes: Number(r.changes) } }; } }
 let BQ = Promise.resolve();
-const GDB = { prepare: s => new St(s), batch(list) { const run = async () => { sq.exec('BEGIN'); try { const o = []; for (const s of list) o.push(await s.run()); sq.exec('COMMIT'); return o; } catch (e) { sq.exec('ROLLBACK'); throw e; } }; const p = BQ.then(run, run); BQ = p.catch(() => { }); return p; } };
+const GDB = { prepare: s => new St(s), async batch(list) { await gate('pre'); const run = async () => { sq.exec('BEGIN'); try { const o = []; for (const s of list) o.push(await s.run()); sq.exec('COMMIT'); return o; } catch (e) { sq.exec('ROLLBACK'); throw e; } }; const p = BQ.then(run, run); BQ = p.catch(() => { }); const o = await p; await gate('post'); return o; } };
 const env = { GDB }, O = 'https://g.test';
 async function raw(S, m, p, body, hdr) {
   const h = Object.assign({ 'CF-Connecting-IP': '10.0.0.' + (S ? S.n : 9) }, S && S.ck ? { Cookie: S.ck } : {}, m === 'GET' ? {} : { 'X-G': '1', Origin: O, 'Content-Type': 'application/json' }, hdr || {});
@@ -45,6 +47,7 @@ const consistent = id => { const d = row(id), S = sq.prepare(`SELECT * FROM ctr_
   if (d.st === 'draft') return S.every(s => s.st === 'wait' && !/"th"|"vh"|"ch"/.test(s.sig || ''));
   return log(id, 'ext_ok') >= sOk && log(id, 'ext_rej') >= sRj && (d.st !== 'done' || S.every(s => s.st === 'ok')) && (d.st !== 'rej' || S.filter(s => s.st === 'rej').length === 1) && (d.st !== 'run' || (S.find(s => s.no === d.cur) || {}).st === 'wait') && S.filter(s => s.st !== 'wait').every(s => s.hash === d.hash) && S.filter(s => s.st !== 'wait' && s.kind === 'ext').every(s => !/"vh"/.test(s.sig)); };
 
+const YMAXQ = 5;
 /* ── 1. 틀린 링크는 어느 경우든 같은 응답 · 쓰기 0 ── */
 { const cA = await ready(null, true), cB = await ready(), cI = await mk([{ kind: 'sign', uid: CEO.id }, E1]), secA = cA.k.split('.')[2], secB = cB.k.split('.')[2];
   const keys = { '없는 계약': `zzzzzzzzzzzz.1.${secA}`, '없는 단계': `${cA.id}.2.${secA}`, '내부 서명 단계': `${cI.id}.1.${secA}`, '링크 없는 외부 단계': `${cI.id}.2.${secA}`, '다른 비밀값': `${cA.id}.1.${secB}`, '다른 계약 번호 + 내 비밀값': `${cB.id}.1.${secA}`, '빈 값': '', '형식 다름': 'a.b.c', '비밀값 42자': `${cA.id}.1.${secA.slice(1)}`, '배열': [cA.k], '숫자': 12345, '객체': { k: cA.k }, '아주 긴 값': 'a'.repeat(50000) };
@@ -52,7 +55,7 @@ const consistent = id => { const d = row(id), S = sq.prepare(`SELECT * FROM ctr_
   const bodies = new Set(out.map(o => o[3]));
   ck(out.every(o => o[2] === 404) && bodies.size === 1 && writes() === w0, 'Y01 틀린 링크 13종 × 4처리: 모두 404 · 응답 글자까지 같음 · DB 쓰기 0', [out.filter(o => o[2] !== 404).map(o => o.slice(0, 3)), bodies.size, writes() - w0]);
   const wf = out.filter(o => typeof keys[o[0]] === 'string' && /^[A-Za-z0-9_]{3,40}\.\d{1,2}\.[A-Za-z0-9_-]{43}$/.test(keys[o[0]])), nq = new Set(wf.map(o => o[4]));
-  ck(wf.length === 24 && nq.size === 1, 'Y01b 형식이 맞는 틀린 링크 6종: 서버가 하는 DB 조회 수가 모두 같음(없는 계약 · 없는 단계 · 링크 없는 단계 · 다른 비밀값을 걸린 시간으로 구분하지 못하게)', [wf.length, [...nq]]);
+  ck(wf.length === 24 && nq.size === 1 && [...nq][0] <= YMAXQ, 'Y01b 형식이 맞는 틀린 링크 6종: 서버가 하는 DB 조회 수가 모두 같고 5번 이하(없는 계약 · 없는 단계 · 링크 없는 단계 · 다른 비밀값을 걸린 시간으로 구분하지 못하게)', [wf.length, [...nq]]);
   /* ── 2. 다른 계약의 열람 세션 ── */
   const r1 = await sign(cB, { vk: cA.vk }), r2 = await rej(cB, { vk: cA.vk }), r3 = await file(cB, { vk: cA.vk, id: cA.fid }), r4 = await file(cA);
   ck([r1, r2, r3].every(r => r[0] === 401 && r[1].c === 'view') && r4[0] === 200 && step(cB.id, 1).st === 'wait', 'Y02 계약 A의 열람 세션으로 계약 B 서명 · 거절 · 첨부 → 401(B는 그대로 대기) · A 세션은 계속 유효', [r1[0], r2[0], r3[0], r4[0]]);
@@ -90,12 +93,12 @@ const consistent = id => { const d = row(id), S = sq.prepare(`SELECT * FROM ctr_
   ck(r[0] === 200 && r[1].st === 'done' && again[0] === 409 && fa[0] === 409 && !/"vh"/.test(step(c.id, 1).sig) && consistent(c.id), 'Y20 서명 뒤: 같은 세션으로 서명 · 첨부 → 409 · 세션 지문 없음', [r[0], again[0], fa[0]]); }
 
 /* ── 5. 내부 처리와 외부 처리가 동시에: 두 가지 보내는 순서 × 6번 ── */
-// 동시 순서 훑기: 보내는 순서 2가지 × 뒤 요청을 늦추는 정도 16가지(앞 요청의 조회 · 지문 계산 · 저장 사이사이에 끼어들게) — 양쪽이 이기는 경우가 모두 나왔는지도 확인
+// 동시 순서 훑기: 보내는 순서 2가지 × 뒤 요청을 늦추는 정도 16가지(앞 요청의 조회 · 지문 계산 · 저장 사이사이에 끼어들게)
 const LAGS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 17, 20, 25], ticks = async n => { for (let i = 0; i < n; i++) await new Promise(r => setImmediate(r)); };   // 지문 계산(crypto.subtle)이 이벤트 루프 한 바퀴를 쓰므로 그 단위로 늦춤
 async function race(nm, title, opsOf, judge, both) { const bad = [], win = {}; let rounds = 0; for (const ord of [0, 1]) for (const lag of LAGS) { const c = await ready(); let ops = opsOf(c); if (ord) ops = ops.slice().reverse(); rounds++;
     const R = await Promise.all(ops.map((f, n) => ticks(n * lag).then(f))), by = {}; ops.forEach((f, n) => { (by[f.nm] = by[f.nm] || []).push(R[n]); if (R[n][0] === 200) win[f.nm] = (win[f.nm] || 0) + 1; });
     const e = await judge(c, by, R); if (e || !consistent(c.id) || R.some(r => r[0] >= 500)) bad.push([ord, lag, e || 'state', R.map(r => r[0])]); }
-  const seen = !both || both.every(k => win[k] > 0); ck(!bad.length && seen, `${nm} ${title} — ${rounds}가지 순서, 성공 ${Object.entries(win).map(([k, v]) => k + ' ' + v).join(' · ')}`, bad.length ? bad.slice(0, 3) : win); }
+  /* 어느 쪽이 이기는지는 컴퓨터 상태에 따라 달라 조건으로 삼지 않음 — 양쪽이 이기는 순서는 Y48b가 고정해서 모두 돌림 */ ck(!bad.length, `${nm} ${title} — ${rounds}가지 순서, 성공 ${Object.entries(win).map(([k, v]) => k + ' ' + v).join(' · ')}`, bad.length ? bad.slice(0, 3) : win); }
 const op = (nm, f) => Object.assign(f, { nm }), one = R => R.filter(r => r[0] === 200).length === 1;
 await race('Y21', '서명 ∥ 회수: 한쪽만 성공 · 회수가 이기면 단계 대기 · 링크 404', c => [op('sign', () => sign(c)), op('rv', () => revoke(c))], async (c, by, R) => { if (!one(R)) return 'both'; const s = step(c.id, 1), d = row(c.id);
   if (by.sign[0][0] === 200) return d.st === 'done' && s.st === 'ok' && log(c.id, 'x_revoke') === 0 ? '' : 'sign-won'; return d.st === 'run' && s.st === 'wait' && !/"th"/.test(s.sig) && log(c.id, 'ext_ok') === 0 && [404, 409].includes(by.sign[0][0]) && (await sign(c))[0] === 404 ? '' : 'rv-won'; }, ['sign', 'rv']);
@@ -116,8 +119,12 @@ await race('Y28', '열기 4번 동시(맞는 코드): 저장된 세션은 하나
   ck(!bad.length, 'Y29 무효 뒤 다시 쓰기 ∥ 옛 링크 서명: 서명은 안 됨 · 다시 쓰기 뒤 옛 링크 404 · 지문 삭제', bad); }
 /* 틀린 코드 20번 + 맞는 코드 1번 동시 */
 { const bad = []; for (let i = 0; i < 4; i++) { const c = await mk(), l = await link(c.id), wrong = l.code === '000000' ? '111111' : '000000', ops = [...Array(20)].map(() => () => X('open', { k: l.k, code: wrong })); ops.splice(i * 5, 0, () => X('open', { k: l.k, code: l.code })); const R = await Promise.all(ops.map(f => f())), f = log(c.id, 'x_fail'), n403 = R.filter(r => r[0] === 403).length;
-    if (!(f <= 5 && n403 <= 5 && n403 === f && R.every(r => [200, 403, 429, 409].includes(r[0])))) bad.push([i, f, n403, R.map(r => r[0]).join(',')]); }
-  ck(!bad.length, 'Y30 틀린 코드 20번 사이에 맞는 코드 1번(위치 4가지): 틀린 시도 기록은 5줄 이하 · 403 수와 같음', bad); }
+    const after = await X('open', { k: l.k, code: l.code }), okN = R.filter(r => r[0] === 200).length;
+    if (!(f >= 1 && f + okN > 0 && after[0] === (f >= 5 ? 429 : 200) && row(c.id).st === 'run' && step(c.id, 1).st === 'wait' && f <= 5 && n403 <= 5 && n403 === f && R.every(r => [200, 403, 429, 409].includes(r[0])))) bad.push([i, f, n403, R.map(r => r[0]).join(',')]); }
+  ck(!bad.length, 'Y30 틀린 코드 20번 사이에 맞는 코드 1번(위치 4가지): 틀린 시도 기록은 5줄 이하 · 403 수와 같음 · 끝난 뒤 5번 찼으면 429, 아니면 열림', bad);
+  const c = await mk(), l = await link(c.id), wrong = l.code === '000000' ? '111111' : '000000', s4 = []; for (let i = 0; i < 4; i++) s4.push((await X('open', { k: l.k, code: wrong }))[0]); const good = await X('open', { k: l.k, code: l.code });
+  const c2 = await mk(), l2 = await link(c2.id), w2 = l2.code === '000000' ? '111111' : '000000', s5 = []; for (let i = 0; i < 5; i++) s5.push((await X('open', { k: l2.k, code: w2 }))[0]); const lock = await X('open', { k: l2.k, code: l2.code });
+  ck(s4.every(x => x === 403) && good[0] === 200 && good[1].vk && s5.every(x => x === 403) && lock[0] === 429 && log(c2.id, 'x_fail') === 5, 'Y30b 정상 대조군: 4번 틀린 뒤 맞는 코드는 열림 · 5번 틀리면 맞는 코드도 429', [s4, good[0], s5, lock[0]]); }
 
 /* ── 6. 처리 도중 중단(가상 장애 주입): 일부만 반영되는 일이 없음 ── */
 { const c = await mk(null, true), l = await link(c.id); Object.assign(c, l); const nA = () => n1(`SELECT COUNT(*) n FROM msgs WHERE ch=?`, 'a:' + A.id);
@@ -129,7 +136,7 @@ await race('Y28', '열기 4번 동시(맞는 코드): 저장된 세션은 하나
   FAIL = /^INSERT INTO ctr_log\(doc, uid, act, t, note, hash, ip_h\) VALUES/; r = await call(null, 'POST', 'xs/open', { k: l.k, code: l.code });
   ck(r[0] === 500 && step(c.id, 1).sig === sig0 && log(c.id, 'x_open') === 1, 'Y34 열기 기록 쓰기 중 중단: 세션 변경도 함께 되돌림', r[0]);
   const m0 = nA(), a0 = n1(`SELECT COUNT(*) n FROM audit WHERE act LIKE 'ctr_ext_%' AND act NOT IN ('ctr_ext_link','ctr_ext_revoke')`);
-  for (const [nm, re, f] of [['계약 상태 저장', /^UPDATE ctr_docs SET st=CASE/, sign], ['감사 기록', /^INSERT INTO audit/, sign], ['처리 기록', /^INSERT INTO ctr_log\(doc, uid, act, t, note, hash, ip_h\) VALUES/, sign], ['거절 — 계약 상태 저장', /^UPDATE ctr_docs SET st='rej'/, rej]]) { FAIL = re; r = await call(null, 'POST', 'xs/' + (f === rej ? 'rej' : 'sign'), f === rej ? { k: c.k, vk: c.vk, memo: '조건 불일치', hash: c.hash } : { k: c.k, vk: c.vk, name: '다나카 유키', agree: 1, hash: c.hash }); const d = row(c.id), s = step(c.id, 1), leftover = FAIL; FAIL = null;
+  for (const [nm, re, f] of [['계약 상태 저장', /^UPDATE ctr_docs SET st=CASE/, sign], ['감사 기록', /^INSERT INTO audit/, sign], ['처리 기록', /^INSERT INTO ctr_log\(doc, uid, act, t, note, hash, ip_h\) VALUES/, sign], ['거절 — 계약 상태 저장', /^UPDATE ctr_docs SET st='rej'/, rej], ['거절 — 감사 기록', /^INSERT INTO audit/, rej], ['거절 — 처리 기록', /^INSERT INTO ctr_log\(doc, uid, act, t, note, hash, ip_h\) VALUES/, rej]]) { FAIL = re; r = await call(null, 'POST', 'xs/' + (f === rej ? 'rej' : 'sign'), f === rej ? { k: c.k, vk: c.vk, memo: '조건 불일치', hash: c.hash } : { k: c.k, vk: c.vk, name: '다나카 유키', agree: 1, hash: c.hash }); const d = row(c.id), s = step(c.id, 1), leftover = FAIL; FAIL = null;
     ck(r[0] === 500 && !leftover && d.st === 'run' && d.cur === 1 && s.st === 'wait' && s.sig === sig0 && log(c.id, 'ext_ok') + log(c.id, 'ext_rej') === 0 && nA() === m0 && n1(`SELECT COUNT(*) n FROM audit WHERE act LIKE 'ctr_ext_%' AND act NOT IN ('ctr_ext_link','ctr_ext_revoke')`) === a0, `Y35 서명 · 거절 저장 중 중단(${nm}): 단계 · 계약 · 기록 · 알림 모두 그대로`, [r[0], d.st, s.st, !!leftover]); }
   r = await sign(c); ck(r[0] === 200 && r[1].st === 'done' && log(c.id, 'ext_ok') === 1 && nA() === m0 + 1 && consistent(c.id), 'Y36 그 뒤 다시 서명하면 정상 완료 · 기록 1줄 · 알림 1건', [r[0], nA() - m0]); }
 
@@ -155,8 +162,34 @@ await race('Y28', '열기 4번 동시(맞는 코드): 저장된 세션은 하나
   const ms = []; for (const memo of [['a', 'b'], 'a', '', { x: 1 }, null]) ms.push((await rej(c, { memo }))[1].c); ck(ms.every(x => x === 'memo') && step(c.id, 1).st === 'wait', 'Y42 거절: 사유가 글자가 아니거나 2자 미만 → 400', ms);
   const h = { 'X-G': '1', Origin: O, 'Content-Type': 'application/json' }, body = JSON.stringify({ k: l.k, code: l.code }), rq = async (hd, m, p, b) => (await onRequest({ request: new Request(O + '/api/g/' + (p || 'xs/open'), { method: m || 'POST', headers: hd, body: m === 'GET' ? undefined : (b === undefined ? body : b) }), env, waitUntil: () => { } })).status;
   const hd = [await rq(Object.assign({}, h, { 'X-G': '0' })), await rq(Object.assign({}, h, { Origin: 'https://evil.test' })), await rq({ 'X-G': '1', 'Content-Type': 'application/json' }), await rq(Object.assign({}, h, { 'Content-Type': 'text/plain' })), await rq(h, 'POST', 'xs/open', JSON.stringify({ k: l.k, code: l.code, pad: 'x'.repeat(70000) })), await rq(h, 'POST', 'xs/open', '{bad json'), await rq(h, 'POST', 'xs/open/extra'), await rq(h, 'POST', 'xs/zzz'), await rq(h, 'POST', 'xs'), await rq({}, 'GET', 'xs/open'), await rq(h, 'PUT', 'xs/open'), await rq(h, 'DELETE', 'xs/open')];
-  ck(JSON.stringify(hd.slice(0, 6)) === '[403,403,403,415,413,400]' && hd.slice(6).every(s => s === 404 || s === 401) && log(c.id, 'x_fail') === 0, 'Y43 표시 머리글 없음 · 다른 출처 · 출처 없음 → 403 · 형식 415 · 큰 요청 413 · 깨진 JSON 400 · 다른 주소 · 방식 → 404/401', hd);
+  ck(JSON.stringify(hd) === '[403,403,403,415,413,400,401,404,401,401,401,401]' && log(c.id, 'x_fail') === 0, 'Y43 표시 머리글 없음 · 다른 출처 · 출처 없음 → 403 · 형식 415 · 큰 요청 413 · 깨진 JSON 400 · 없는 처리 이름 404 · 그 밖의 주소 · 방식은 로그인 필요 401', hd);
   const long = await rej(c, { memo: '가'.repeat(1000) }); ck(long[0] === 200 && step(c.id, 1).memo.length === 300 && row(c.id).st === 'rej' && consistent(c.id), 'Y44 거절 사유는 300자까지만 저장', [long[0], step(c.id, 1).memo.length]); }
+
+/* ── 9. 무효 · 다시 쓰기 · 서명 세 작업이 동시에 ── */
+{ const bad = [], win = {}; let rounds = 0; const P = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+  for (const ord of P) for (const lag of LAGS) { rounds++; const c = await ready(), ops = [() => voidIt(c), () => redo(c), () => sign(c)], R = []; await Promise.all(ord.map((k, n) => ticks(n * lag).then(ops[k]).then(r => { R[k] = r; })));
+    const [vd, rd, sg] = R, d = row(c.id), s = step(c.id, 1), key = (sg[0] === 200 ? '서명' : vd[0] === 200 && rd[0] === 200 ? '무효 뒤 다시 쓰기' : vd[0] === 200 ? '무효' : '없음'); win[key] = (win[key] || 0) + 1;
+    const ok = sg[0] === 200 ? vd[0] !== 200 && rd[0] !== 200 && d.st === 'done' && s.st === 'ok' && log(c.id, 'ext_ok') === 1 : log(c.id, 'ext_ok') === 0 && s.st === 'wait' && vd[0] === 200 && (rd[0] === 200 ? d.st === 'draft' && d.cur === 0 && d.hash === '' && !/"th"|"vh"|"ch"/.test(s.sig) : d.st === 'void');
+    if (!ok || R.some(r => r[0] >= 500) || !consistent(c.id)) bad.push([ord.join(''), lag, R.map(r => r[0]), d.st]); if (d.st === 'draft') sq.prepare(`UPDATE ctr_docs SET by_uid='done' WHERE id=?`).run(c.id); }   // 작성 중 계약 수 한도에 걸리지 않게 시험이 끝난 것은 주인을 바꿔 둠
+ 
+  ck(!bad.length, `Y47 무효 ∥ 다시 쓰기 ∥ 서명 — ${rounds}가지 순서: 서명이 이기면 나머지 실패, 무효가 이기면 서명 기록 없음 — ` + JSON.stringify(win), bad.slice(0, 4)); }
+
+/* ── 10. 순서를 고정한 시험: 앞 요청을 조회 하나하나의 직후 · 저장 직전 · 저장 직후에 세우고 뒤 요청을 끝까지 돌림 ── */
+{ const nmsg = () => n1(`SELECT COUNT(*) n FROM msgs`), naud = () => n1(`SELECT COUNT(*) n FROM audit`), OPS = { 서명: sign, 거절: rej, 회수: revoke, 재발급: relink, 무효: voidIt };
+  const shape = c => { const d = row(c.id), s = step(c.id, 1), g = JSON.parse(s.sig || '{}'); return JSON.stringify([d.st, d.cur, s.st, !!g.th, !!g.vh, sq.prepare(`SELECT act, COUNT(*) n FROM ctr_log WHERE doc=? GROUP BY act ORDER BY act`).all(c.id).map(x => x.act + x.n).join(',')]); };
+  const SOLO = {}; for (const [nm, f] of Object.entries(OPS)) { const c = await ready(), m = nmsg(), a = naud(); GATE = { n: { read: 0, pre: 0, post: 0 }, ph: '', at: 0 }; const G = GATE, r = await f(c); GATE = null; SOLO[nm] = { st: r[0], shape: shape(c), msg: nmsg() - m, aud: naud() - a, n: G.n }; }
+  ck(Object.values(SOLO).every(x => x.st === 200 && x.n.read > 0 && x.n.pre >= 1 && x.n.post === x.n.pre), 'Y48a 기준: 다섯 처리를 혼자 돌린 결과(상태 · 기록 · 알림 · 감사)와 멈춤 지점 수', SOLO);
+  const bad = [], hits = { read: 0, pre: 0, post: 0 }, wins = { 앞: 0, 뒤: 0 }; let total = 0;
+  for (const [n1x, f1] of Object.entries(OPS)) for (const [n2x, f2] of Object.entries(OPS)) { if (n1x === n2x) continue; const pts = []; for (const ph of ['read', 'pre', 'post']) for (let at = 1; at <= SOLO[n1x].n[ph]; at++) pts.push([ph, at]);
+    for (const [ph, at] of pts) { total++; const c = await ready(), m = nmsg(), a = naud(); let hit, go; const H = new Promise(r => hit = r), W = new Promise(r => go = r); GATE = { n: { read: 0, pre: 0, post: 0 }, ph, at, hit, go: W };
+      const p1 = f1(c), got = await Promise.race([H.then(() => 1), p1.then(() => 0)]); if (!got) { GATE = null; bad.push([n1x, n2x, ph, at, '멈춤 지점에 닿지 않음']); continue; } hits[ph]++;
+      const r2 = await f2(c); go(); const r1 = await p1, w = r1[0] === 200 && r2[0] !== 200 ? n1x : r2[0] === 200 && r1[0] !== 200 ? n2x : ''; const both = r1[0] === 200 && r2[0] === 200;
+      const S1 = SOLO[w] || {}, dm = nmsg() - m, da = naud() - a;
+      // 둘 다 성공할 수 있는 것은 「앞 처리가 저장을 마친 뒤 뒤 처리가 새 상태에서 다시 하는」 조합뿐: 링크 처리(회수 · 재발급) 뒤의 내부 처리
+      const seqOk = both && (['회수', '재발급'].includes(n1x) || ['회수', '재발급'].includes(n2x)) && ['회수', '재발급', '무효'].includes(n1x) && ['회수', '재발급', '무효'].includes(n2x);
+      if (w) wins[w === n1x ? '앞' : '뒤']++;
+      if (r1[0] >= 500 || r2[0] >= 500 || !consistent(c.id) || (!seqOk && (!w || shape(c) !== S1.shape || dm !== S1.msg || da !== S1.aud))) bad.push([n1x, n2x, ph + at, r1[0], r2[0], shape(c), dm, da]); } }
+  ck(!bad.length && hits.read > 0 && hits.pre > 0 && hits.post > 0 && wins.앞 > 0 && wins.뒤 > 0, `Y48b 두 처리의 순서 ${total}가지(조회 직후 ${hits.read} · 저장 직전 ${hits.pre} · 저장 직후 ${hits.post}): 이긴 쪽을 혼자 돌린 결과와 상태 · 기록 · 알림 · 감사 건수까지 같음`, [bad.length, bad.slice(0, 6)]); }
 
 ck(MAXST < 500, 'Y45 공개 경로 전체: 주입한 장애 말고는 5xx 응답 없음', MAXST);
 { const bad = ALL.filter(id => !consistent(id)); ck(!bad.length, `Y46 만든 계약 ${ALL.length}건 모두 상태 일치(기록 줄 수 · 단계 · 지문)`, bad.length); }
