@@ -14,6 +14,8 @@ class St { constructor(sql, args) { this.sql = sql; this.args = args || []; }
     const r = sq.prepare(this.sql).run(...this.args); return { meta: { changes: Number(r.changes), last_row_id: Number(r.lastInsertRowid) } }; } }
 const GDB = { prepare: s => new St(s), async batch(list) { sq.exec('BEGIN'); try { const o = []; for (const s of list) o.push(await s.run()); sq.exec('COMMIT'); return o; } catch (e) { sq.exec('ROLLBACK'); throw e; } } };
 const env = process.env.G_OFF ? {} : Object.assign({ GDB }, process.env.G_RECOVERY ? { G_RECOVERY: process.env.G_RECOVERY } : {}, process.env.G_PUSH_KEY ? { G_PUSH_KEY: process.env.G_PUSH_KEY } : {}, process.env.G_ADSB_FAKE ? { G_ADSB_FAKE: '1' } : {}, process.env.SD_COMPANY ? { SD_COMPANY: process.env.SD_COMPANY } : {});   // 3.44.3: 복구 키 시험
+/* 3.150.0 통합 로그인 시험(G_SSO_FAKE=1): 가상 IdP(tests/fake_idp.mjs)를 이 프로세스 안에 두고 https://idp.test/… 요청만 가로챔. 화면 시험은 /__idp/authorize 로 code를 받아 콜백으로 돌아옴 */
+let IDP = null; if (process.env.G_SSO_FAKE && env.GDB) { const { makeIdp } = await import('./fake_idp.mjs'); IDP = makeIdp(); globalThis.fetch = IDP.wrap(globalThis.fetch); Object.assign(env, { SSO_ISSUER: IDP.iss, SSO_CLIENT_ID: IDP.cid, SSO_CLIENT_SECRET: IDP.secret, SSO_DOMAINS: 'corp.test', SD_COMPANY: env.SD_COMPANY || 'vela-test' }, process.env.G_SSO_MFA ? { SSO_MFA_TRUST: '1' } : {}); }
 const port = +(process.env.PORT || 8790);
 http.createServer(async (req, res) => {
   const u = new URL(req.url, `http://localhost:${port}`);
@@ -21,8 +23,9 @@ http.createServer(async (req, res) => {
     const chunks = []; for await (const c of req) chunks.push(c);
     const body = chunks.length ? Buffer.concat(chunks) : undefined;
     const r = await onRequest({ request: new Request(u, { method: req.method, headers: req.headers, body: req.method === 'GET' || req.method === 'HEAD' ? undefined : body }), env, waitUntil: p => p });
-    const h = {}; r.headers.forEach((v, k) => { h[k] = v; }); res.writeHead(r.status, h); res.end(Buffer.from(await r.arrayBuffer())); return;
+    const h = {}; r.headers.forEach((v, k) => { h[k] = v; }); const sc = r.headers.getSetCookie(); if (sc.length) h['set-cookie'] = sc;   /* 3.150.0 쿠키가 여러 개일 때 하나씩 */ res.writeHead(r.status, h); res.end(Buffer.from(await r.arrayBuffer())); return;
   }
+  if (IDP && u.pathname === '/__idp/authorize') { const a = IDP.authorize(u.searchParams.get('u'), JSON.parse(u.searchParams.get('c') || '{}')); res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(a)); return; }
   const PWA = { '/sw.js': ['sw.js', 'text/javascript'], '/app.webmanifest': ['app.webmanifest', 'application/manifest+json'], '/assets/icon-192.png': ['icon-192.png', 'image/png'], '/assets/icon-512.png': ['icon-512.png', 'image/png'] };   // 3.84.0
   if (u.pathname.startsWith('/assets/demo/')) { const fn = path.join(ROOT, 'dist', 'web', 'assets', 'demo', path.basename(u.pathname)); if (fs.existsSync(fn)) { res.writeHead(200, { 'Content-Type': fn.endsWith('.wasm') ? 'application/wasm' : 'text/javascript; charset=utf-8' }); res.end(fs.readFileSync(fn)); return; } }   // 3.138.0 G6 시연 자료
   if (PWA[u.pathname]) { const [fn, ct] = PWA[u.pathname]; res.writeHead(200, { 'Content-Type': ct }); res.end(fs.readFileSync(path.join(ROOT, 'src', 'pwa', fn))); return; }

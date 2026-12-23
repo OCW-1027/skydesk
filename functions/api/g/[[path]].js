@@ -742,10 +742,16 @@ async function handle(req, env, ctx) {
     if (!R.body || typeof R.body !== 'object' || Array.isArray(R.body)) R.body = {};
   }
   const p0 = path[0] || '';
-  if (p0 === 'cfg' && m === 'GET') { const c = await db.prepare(`SELECT COUNT(*) AS n FROM users WHERE bot=0 AND del=0`).first(); const dd = await db.prepare(`SELECT v FROM settings WHERE k='demo_door'`).first(); const sn = await sysNtc(db); return J(Object.assign({ ok: true, on: true, setup: !(c && c.n), ver: VER, rec: recKey(env) ? 1 : 0, push: pushKey(env) ? 1 : 0, demo: dd && dd.v === '0' ? 0 : 1 }, sn ? { ntc: sn } : {})); }   // 3.90.1 E8-⑤ 계획 정지 · 장애 공지(로그인 전에도 보임)   /* 판 25: demo = 이 기기 시연 계정(메이커)으로 들어가기를 허용하는지(관리자가 끌 수 있음) */
+  if (p0 === 'cfg' && m === 'GET') { const c = await db.prepare(`SELECT COUNT(*) AS n FROM users WHERE bot=0 AND del=0`).first(); const dd = await db.prepare(`SELECT v FROM settings WHERE k='demo_door'`).first(); const sn = await sysNtc(db); return J(Object.assign({ ok: true, on: true, setup: !(c && c.n), ver: VER, rec: recKey(env) ? 1 : 0, push: pushKey(env) ? 1 : 0, demo: dd && dd.v === '0' ? 0 : 1, sso: ssoCfg(env) ? 1 : 0, ssoOnly: 0 }, sn ? { ntc: sn } : {})); }   // 3.90.1 E8-⑤ 계획 정지 · 장애 공지(로그인 전에도 보임)   /* 판 25: demo = 이 기기 시연 계정(메이커)으로 들어가기를 허용하는지(관리자가 끌 수 있음) */
   if (p0 === 'setup' && m === 'POST') return setup(R);
   if (p0 === 'login' && m === 'POST') return login(R);
   if (p0 === 'recover' && m === 'POST') return recover(R);
+  if (p0 === 'sso') {   // 3.150.0 회사 통합 로그인(환경 값이 없으면 404) — 화면 이동(start · cb)은 오류도 로그인 화면으로 돌려보냄
+    const C = ssoCfg(env); if (!C) return NF();
+    if (m === 'GET' && path.length === 2 && (path[1] === 'start' || path[1] === 'cb')) { try { return await (path[1] === 'start' ? ssoStart(R, C) : ssoCb(R, C)); } catch (e) { try { console.error('sso', e && e.stack || e); } catch (x) { } const H2 = ssoHdr(); H2.set('Location', '/?sso=err'); return new Response(null, { status: 302, headers: H2 }); } }
+    if (m === 'POST' && path[1] === 'tf' && (path.length === 2 || (path.length === 3 && path[2] === 'cancel'))) return ssoTf(R, C);
+    return NF();
+  }
   if (p0 === 'xs' && m === 'POST' && path.length === 2) return ctrExt(R);   // E5(3.146.0): 회사 밖 상대방 서명 — 로그인 없이 링크 + 확인 코드로만   // 3.44.3: 관리자 복구(Cloudflare 비밀값 G_RECOVERY)
   R.me = await session(R);
   if (p0 === 'logout' && m === 'POST') { if (R.th) await db.batch([db.prepare(`DELETE FROM sessions WHERE th=?`).bind(R.th), db.prepare(`DELETE FROM push_subs WHERE sth=?`).bind(R.th)]);   /* 4차: 로그아웃한 기기는 알림도 끊음 */ if (R.me) await db.prepare(`UPDATE users SET seen=0 WHERE id=?`).bind(R.me.id).run(); return J({ ok: true }, 200, { 'Set-Cookie': cookie('', 0) }); }
@@ -832,10 +838,11 @@ function getCookie(req) { const c = req.headers.get('Cookie') || '', mm = /(?:^|
 async function session(R) {
   const tok = getCookie(R.req); if (!tok) return null;
   const th = await sha(tok), t = now();
-  const s = await R.db.prepare(`SELECT s.th, s.exp, s.abs_exp, s.u AS su, u.* FROM sessions s JOIN users u ON u.id=s.uid WHERE s.th=?`).bind(th).first();
+  const s = await R.db.prepare(`SELECT s.th, s.exp, s.abs_exp, s.u AS su, s.keep AS skeep, u.* FROM sessions s JOIN users u ON u.id=s.uid WHERE s.th=?`).bind(th).first();
   if (!s) return null;
   if (s.exp < t || s.abs_exp < t || s.del || s.bot) { await R.db.prepare(`DELETE FROM sessions WHERE th=?`).bind(th).run(); return null; }
   if (t - s.su > TOUCH) await R.db.prepare(`UPDATE sessions SET exp=?, u=? WHERE th=?`).bind(Math.min(t + IDLE, s.abs_exp), t, th).run();
+  if (s.skeep === 2) { R.sso = 1; s.must_change = 0; }   // 3.150.0 통합 로그인 세션: 임시 비밀번호 변경 요구는 비밀번호로 들어올 때만
   R.th = th; return s;
 }
 async function newSession(R, uid, keep) {
@@ -964,6 +971,948 @@ async function chPw(R) {
   const P = await setPw(b.pw);
   await R.db.batch([R.db.prepare(`UPDATE users SET pw_salt=?, pw_hash=?, pw_iter=?, must_change=0, u=? WHERE id=?`).bind(P.salt, P.hash, P.iter, now(), u.id), R.db.prepare(`DELETE FROM sessions WHERE uid=? AND th<>?`).bind(u.id, R.th), R.db.prepare(`DELETE FROM push_subs WHERE uid=? AND (sth IS NULL OR sth<>?)`).bind(u.id, R.th)]);
   await audit(R, 'pw', u.lid); return J({ ok: true });
+}
+
+/* ══ 3.150.0 E9 ④ 회사 통합 로그인(SSO · OIDC Authorization Code + PKCE) 1단계 — 설계_SkyDesk_Works_통합로그인_SSO_v0.3
+   · 환경 값(SSO_ISSUER · SSO_CLIENT_ID · SSO_CLIENT_SECRET · SSO_DOMAINS · SD_COMPANY)이 없거나 형식이 틀리면 꺼짐(경로 404 · 로그인 화면 단추 없음)
+   · 왕복 기록은 서버(meta 'ssox:r:')에, 쿠키에는 무작위 참조 값만. 콜백은 기록을 한 번만 가져감(DELETE … RETURNING)
+   · 서명 · 표준 클레임 검증은 jose(아래 넣은 사본), IdP별 정책(대상 · azp · nonce · tid · hd · 도메인)은 ssoPolicy
+   · 연결은 「발급자 + sub」 ↔ 직원 양방향 유일(meta 'sso:l:s:' · 'sso:l:u:'), 첫 연결은 사전 배정 또는 관리자 확인
+   · 세션은 12시간 고정(sessions.keep = 2로 구분), 2단계 인증이 켜진 직원은 코드를 확인한 뒤에만 세션을 만듦
+   · 표 변경 없음(판 35). meta 키: ssox:* = 만료가 있는 것(왕복 · 횟수 · 인증 대기), sso:* = 연결 · 연결 요청 · 사전 배정 ══ */
+/* >>> 넣은 파일: server/vendor/jose-6.3.1.iife.js — 여기서 고치지 말 것. 판 · 지문 · 만드는 법: server/vendor/jose.lock.json (python3 server/embed.py가 지문을 확인) */
+/* jose 6.3.1 (panva/jose) — jwtVerify · createLocalJWKSet · errors 만 묶은 사본. 고치지 말 것(지문: server/vendor/jose.lock.json).
+   만드는 법: server/vendor/build_jose.sh
+
+The MIT License (MIT)
+
+Copyright (c) 2018 Filip Skokan
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+var JOSE = (() => {
+  var __defProp = Object.defineProperty;
+  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+  var __getOwnPropNames = Object.getOwnPropertyNames;
+  var __hasOwnProp = Object.prototype.hasOwnProperty;
+  var __export = (target, all) => {
+    for (var name in all)
+      __defProp(target, name, { get: all[name], enumerable: true });
+  };
+  var __copyProps = (to, from, except, desc) => {
+    if (from && typeof from === "object" || typeof from === "function") {
+      for (let key of __getOwnPropNames(from))
+        if (!__hasOwnProp.call(to, key) && key !== except)
+          __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+    }
+    return to;
+  };
+  var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+
+  // entry.mjs
+  var entry_exports = {};
+  __export(entry_exports, {
+    createLocalJWKSet: () => createLocalJWKSet,
+    errors: () => errors_exports,
+    jwtVerify: () => jwtVerify
+  });
+
+  // node_modules/jose/dist/webapi/util/errors.js
+  var errors_exports = {};
+  __export(errors_exports, {
+    JOSEAlgNotAllowed: () => JOSEAlgNotAllowed,
+    JOSEError: () => JOSEError,
+    JOSENotSupported: () => JOSENotSupported,
+    JWEDecryptionFailed: () => JWEDecryptionFailed,
+    JWEInvalid: () => JWEInvalid,
+    JWKInvalid: () => JWKInvalid,
+    JWKSInvalid: () => JWKSInvalid,
+    JWKSMultipleMatchingKeys: () => JWKSMultipleMatchingKeys,
+    JWKSNoMatchingKey: () => JWKSNoMatchingKey,
+    JWKSTimeout: () => JWKSTimeout,
+    JWSInvalid: () => JWSInvalid,
+    JWSSignatureVerificationFailed: () => JWSSignatureVerificationFailed,
+    JWTClaimValidationFailed: () => JWTClaimValidationFailed,
+    JWTExpired: () => JWTExpired,
+    JWTInvalid: () => JWTInvalid
+  });
+  var JOSEError = class extends Error {
+    static code = "ERR_JOSE_GENERIC";
+    code = "ERR_JOSE_GENERIC";
+    constructor(message2, options) {
+      super(message2, options), this.name = this.constructor.name, Error.captureStackTrace?.(this, this.constructor);
+    }
+  };
+  var JWTClaimValidationFailed = class extends JOSEError {
+    static code = "ERR_JWT_CLAIM_VALIDATION_FAILED";
+    code = "ERR_JWT_CLAIM_VALIDATION_FAILED";
+    claim;
+    reason;
+    payload;
+    constructor(message2, payload, claim = "unspecified", reason = "unspecified") {
+      super(message2, { cause: { claim, reason, payload } }), this.claim = claim, this.reason = reason, this.payload = payload;
+    }
+  };
+  var JWTExpired = class extends JOSEError {
+    static code = "ERR_JWT_EXPIRED";
+    code = "ERR_JWT_EXPIRED";
+    claim;
+    reason;
+    payload;
+    constructor(message2, payload, claim = "unspecified", reason = "unspecified") {
+      super(message2, { cause: { claim, reason, payload } }), this.claim = claim, this.reason = reason, this.payload = payload;
+    }
+  };
+  var JOSEAlgNotAllowed = class extends JOSEError {
+    static code = "ERR_JOSE_ALG_NOT_ALLOWED";
+    code = "ERR_JOSE_ALG_NOT_ALLOWED";
+  };
+  var JOSENotSupported = class extends JOSEError {
+    static code = "ERR_JOSE_NOT_SUPPORTED";
+    code = "ERR_JOSE_NOT_SUPPORTED";
+  };
+  var JWEDecryptionFailed = class extends JOSEError {
+    static code = "ERR_JWE_DECRYPTION_FAILED";
+    code = "ERR_JWE_DECRYPTION_FAILED";
+    constructor(message2 = "decryption operation failed", options) {
+      super(message2, options);
+    }
+  };
+  var JWEInvalid = class extends JOSEError {
+    static code = "ERR_JWE_INVALID";
+    code = "ERR_JWE_INVALID";
+  };
+  var JWSInvalid = class extends JOSEError {
+    static code = "ERR_JWS_INVALID";
+    code = "ERR_JWS_INVALID";
+  };
+  var JWTInvalid = class extends JOSEError {
+    static code = "ERR_JWT_INVALID";
+    code = "ERR_JWT_INVALID";
+  };
+  var JWKInvalid = class extends JOSEError {
+    static code = "ERR_JWK_INVALID";
+    code = "ERR_JWK_INVALID";
+  };
+  var JWKSInvalid = class extends JOSEError {
+    static code = "ERR_JWKS_INVALID";
+    code = "ERR_JWKS_INVALID";
+  };
+  var JWKSNoMatchingKey = class extends JOSEError {
+    static code = "ERR_JWKS_NO_MATCHING_KEY";
+    code = "ERR_JWKS_NO_MATCHING_KEY";
+    constructor(message2 = "no applicable key found in the JSON Web Key Set", options) {
+      super(message2, options);
+    }
+  };
+  var JWKSMultipleMatchingKeys = class extends JOSEError {
+    [Symbol.asyncIterator] = async function* () {
+    };
+    static code = "ERR_JWKS_MULTIPLE_MATCHING_KEYS";
+    code = "ERR_JWKS_MULTIPLE_MATCHING_KEYS";
+    constructor(message2 = "multiple matching keys found in the JSON Web Key Set", options) {
+      super(message2, options);
+    }
+  };
+  var JWKSTimeout = class extends JOSEError {
+    static code = "ERR_JWKS_TIMEOUT";
+    code = "ERR_JWKS_TIMEOUT";
+    constructor(message2 = "request timed out", options) {
+      super(message2, options);
+    }
+  };
+  var JWSSignatureVerificationFailed = class extends JOSEError {
+    static code = "ERR_JWS_SIGNATURE_VERIFICATION_FAILED";
+    code = "ERR_JWS_SIGNATURE_VERIFICATION_FAILED";
+    constructor(message2 = "signature verification failed", options) {
+      super(message2, options);
+    }
+  };
+
+  // node_modules/jose/dist/webapi/lib/key_descriptor.js
+  function table(entries) {
+    const out = { __proto__: null };
+    for (const alg in entries)
+      out[alg] = { ...entries[alg], alg };
+    return out;
+  }
+
+  // node_modules/jose/dist/webapi/lib/jws_algorithms.js
+  var sig = [["verify"], ["sign"]];
+  function hmac(bits) {
+    const subtle = { name: "HMAC", hash: `SHA-${bits}` };
+    return { kty: ["oct"], secret: true, subtle, signing: subtle, usages: sig };
+  }
+  function rsa(bits, saltLength) {
+    const subtle = { name: saltLength ? "RSA-PSS" : "RSASSA-PKCS1-v1_5", hash: `SHA-${bits}` };
+    return {
+      kty: ["RSA"],
+      subtle,
+      signing: saltLength ? { ...subtle, saltLength } : subtle,
+      usages: sig,
+      minRsaBits: 2048
+    };
+  }
+  function ecdsa(crv, bits) {
+    return {
+      kty: ["EC"],
+      crv,
+      rawKeyFormats: ["raw"],
+      subtle: { name: "ECDSA", namedCurve: crv },
+      signing: { name: "ECDSA", hash: `SHA-${bits}` },
+      usages: sig
+    };
+  }
+  function eddsa() {
+    const subtle = { name: "Ed25519" };
+    return {
+      kty: ["OKP"],
+      crv: "Ed25519",
+      rawKeyFormats: ["raw"],
+      subtle,
+      signing: subtle,
+      usages: sig
+    };
+  }
+  function mldsa(parameterSet) {
+    const subtle = { name: `ML-DSA-${parameterSet}` };
+    return {
+      kty: ["AKP"],
+      rawKeyFormats: ["raw-public", "raw-seed"],
+      subtle,
+      signing: subtle,
+      usages: sig
+    };
+  }
+  var JWS = table({
+    HS256: hmac(256),
+    HS384: hmac(384),
+    HS512: hmac(512),
+    RS256: rsa(256),
+    RS384: rsa(384),
+    RS512: rsa(512),
+    PS256: rsa(256, 32),
+    PS384: rsa(384, 48),
+    PS512: rsa(512, 64),
+    ES256: ecdsa("P-256", 256),
+    ES384: ecdsa("P-384", 384),
+    ES512: ecdsa("P-521", 512),
+    EdDSA: eddsa(),
+    Ed25519: eddsa(),
+    "ML-DSA-44": mldsa(44),
+    "ML-DSA-65": mldsa(65),
+    "ML-DSA-87": mldsa(87)
+  });
+  function jwsAlgorithm(alg) {
+    const entry = typeof alg == "string" ? JWS[alg] : void 0;
+    if (!entry)
+      throw new JOSENotSupported(`alg ${alg} is not supported either by JOSE or your javascript runtime`);
+    return entry;
+  }
+
+  // node_modules/jose/dist/webapi/lib/buffer_utils.js
+  var encoder = new TextEncoder();
+  var decoder = new TextDecoder();
+  var strictDecoder = new TextDecoder("utf-8", { fatal: true });
+  var UINT32_RANGE = 2 ** 32;
+  function concat(...buffers) {
+    const size = buffers.reduce((acc, { length }) => acc + length, 0), buf = new Uint8Array(size);
+    let i = 0;
+    for (const buffer of buffers)
+      buf.set(buffer, i), i += buffer.length;
+    return buf;
+  }
+  var NON_ASCII = /[^\x00-\x7f]/;
+  function encode(string) {
+    if (typeof string == "string" && string.length >= 128) {
+      if (NON_ASCII.test(string))
+        throw new TypeError("non-ASCII string encountered in encode()");
+      return encoder.encode(string);
+    }
+    const bytes = new Uint8Array(string.length);
+    for (let i = 0; i < string.length; i++) {
+      const code = string.charCodeAt(i);
+      if (code > 127)
+        throw new TypeError("non-ASCII string encountered in encode()");
+      bytes[i] = code;
+    }
+    return bytes;
+  }
+  function decodeBase64(encoded, url = false) {
+    if (Uint8Array.fromBase64)
+      return Uint8Array.fromBase64(encoded, { alphabet: url ? "base64url" : "base64" });
+    if (url) {
+      if (encoded.includes("+") || encoded.includes("/"))
+        throw new TypeError("Invalid base64url");
+      encoded = encoded.replace(/-/g, "+").replace(/_/g, "/");
+    }
+    const binary = atob(encoded), bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++)
+      bytes[i] = binary.charCodeAt(i);
+    return bytes;
+  }
+
+  // node_modules/jose/dist/webapi/util/base64url.js
+  var invalid = "The input to be decoded is not correctly encoded.";
+  function decode(input) {
+    try {
+      return decodeBase64(typeof input == "string" ? input : decoder.decode(input), true);
+    } catch (cause) {
+      throw new TypeError(invalid, { cause });
+    }
+  }
+
+  // node_modules/jose/dist/webapi/lib/validate.js
+  function isObject(input) {
+    if (typeof input != "object" || input === null || Object.prototype.toString.call(input) !== "[object Object]")
+      return false;
+    const prototype = Object.getPrototypeOf(input);
+    return prototype === null || Object.getPrototypeOf(prototype) === null;
+  }
+  function isJwkSet(input) {
+    return isObject(input) && Array.isArray(input.keys) && Array.from(input.keys).every(isObject);
+  }
+  function isDisjoint(...headers) {
+    const parameters = /* @__PURE__ */ new Set();
+    for (const header of headers)
+      if (header)
+        for (const parameter of Object.keys(header)) {
+          if (parameters.has(parameter))
+            return false;
+          parameters.add(parameter);
+        }
+    return true;
+  }
+  function decodeBase64url(value, label, ErrorClass) {
+    try {
+      return decode(value);
+    } catch (cause) {
+      throw new ErrorClass(`Failed to base64url decode the ${label}`, { cause });
+    }
+  }
+  function encodeAsciiMember(value, label, ErrorClass) {
+    try {
+      return encode(value);
+    } catch (cause) {
+      throw new ErrorClass(`The ${label} is not a valid base64url string`, { cause });
+    }
+  }
+  function parseJoseHeader(encodedProtectedHeader, ErrorClass, message2) {
+    let parsed;
+    try {
+      parsed = JSON.parse(strictDecoder.decode(decode(encodedProtectedHeader)));
+    } catch (cause) {
+      throw new ErrorClass(message2, { cause });
+    }
+    if (!isObject(parsed))
+      throw new ErrorClass(message2);
+    return parsed;
+  }
+  var JWS_RECOGNIZED = { __proto__: null, b64: true };
+  function validateAlgorithms(option, algorithms) {
+    if (algorithms !== void 0 && (!Array.isArray(algorithms) || algorithms.some((s) => typeof s != "string")))
+      throw new TypeError(`"${option}" option must be an array of strings`);
+    return algorithms === void 0 ? void 0 : new Set(algorithms);
+  }
+  function validateCrit(Err, recognizedDefault, recognizedOption, protectedHeader, joseHeader) {
+    if (joseHeader.crit !== void 0 && protectedHeader?.crit === void 0)
+      throw new Err('"crit" (Critical) Header Parameter MUST be integrity protected');
+    if (!protectedHeader || protectedHeader.crit === void 0)
+      return [];
+    if (!Array.isArray(protectedHeader.crit) || protectedHeader.crit.length === 0 || protectedHeader.crit.some((input) => typeof input != "string" || input.length === 0))
+      throw new Err('"crit" (Critical) Header Parameter MUST be an array of non-empty strings when present');
+    const recognized = recognizedOption === void 0 ? recognizedDefault : { __proto__: null, ...recognizedOption, ...recognizedDefault };
+    for (const parameter of protectedHeader.crit) {
+      if (!(parameter in recognized))
+        throw new JOSENotSupported(`Extension Header Parameter "${parameter}" is not recognized`);
+      if (!Object.hasOwn(joseHeader, parameter) || joseHeader[parameter] === void 0)
+        throw new Err(`Extension Header Parameter "${parameter}" is missing`);
+      if (recognized[parameter] && (!Object.hasOwn(protectedHeader, parameter) || protectedHeader[parameter] === void 0))
+        throw new Err(`Extension Header Parameter "${parameter}" MUST be integrity protected`);
+    }
+    return protectedHeader.crit;
+  }
+  function validateB64(protectedHeader, extensions) {
+    if (extensions.includes("b64")) {
+      const b64 = protectedHeader.b64;
+      if (typeof b64 != "boolean")
+        throw new JWSInvalid('The "b64" (base64url-encode payload) Header Parameter must be a boolean');
+      return b64;
+    }
+    return true;
+  }
+
+  // node_modules/jose/dist/webapi/lib/key.js
+  var tag = (key) => key[Symbol.toStringTag];
+  var jwkMatchesOp = (entry, key, usage) => {
+    const { alg } = entry;
+    if (key.use !== void 0) {
+      const expected = usage === "sign" || usage === "verify" ? "sig" : "enc";
+      if (key.use !== expected)
+        throw new TypeError(`Invalid key for this operation, its "use" must be "${expected}" when present`);
+    }
+    if (key.kty === "AKP" && key.alg === void 0)
+      throw new TypeError('missing "alg" (Algorithm) Parameter value');
+    if (key.alg !== void 0 && key.alg !== alg)
+      throw new TypeError(`Invalid key for this operation, its "alg" must be "${alg}" when present`);
+    if (Array.isArray(key.key_ops)) {
+      const expectedKeyOp = usage === "encrypt" || usage === "decrypt" ? entry.ops?.[usage === "encrypt" ? 0 : 1] : usage;
+      if (expectedKeyOp && !key.key_ops.includes(expectedKeyOp))
+        throw new TypeError(`Invalid key for this operation, its "key_ops" must include "${expectedKeyOp}" when present`);
+    }
+  };
+  async function prepareKey(entry, key, usage) {
+    const { alg, secret } = entry, requiresPrivateKey = usage === "decrypt" || usage === "sign";
+    if (secret && key instanceof Uint8Array)
+      return key;
+    let normalized, keyObject;
+    if (isObject(key)) {
+      if (normalized = normalizeJwk(key), typeof normalized.kty != "string")
+        throw invalidKeyType(alg, key, secret);
+      if (!(secret ? normalized.kty === "oct" && typeof normalized.k == "string" : normalized.kty !== "oct" && (requiresPrivateKey ? normalized.kty === "AKP" && typeof normalized.priv == "string" || typeof normalized.d == "string" : normalized.d === void 0 && normalized.priv === void 0)))
+        throw new TypeError(secret ? 'JSON Web Key for symmetric algorithms must have JWK "kty" (Key Type) equal to "oct" and the JWK "k" (Key Value) present' : `JSON Web Key for this operation must be a ${requiresPrivateKey ? "private" : "public"} JWK`);
+      if (jwkMatchesOp(entry, normalized, usage), normalized.kty === "oct")
+        return decode(normalized.k);
+      if (!Object.isFrozen(key)) {
+        const { key_ops } = key;
+        Array.isArray(key_ops) && Object.freeze(key_ops), Object.freeze(key);
+      }
+    } else {
+      if (!isKeyLike(key))
+        throw invalidKeyType(alg, key, secret);
+      const expectedType = secret ? "secret" : requiresPrivateKey ? "private" : "public";
+      if (key.type !== expectedType && (secret || ["secret", "public", "private"].includes(key.type)))
+        throw new TypeError(`${tag(key)} instances must be of type "${expectedType}" for the ${alg} algorithm`);
+      if (isCryptoKey(key))
+        return key;
+      if (keyObject = key, keyObject.type === "secret")
+        return keyObject.export();
+    }
+    cache ||= /* @__PURE__ */ new WeakMap();
+    const cacheKey = key;
+    let cached = cache.get(cacheKey);
+    if (cached?.[alg])
+      return cached[alg];
+    if (cached || cache.set(cacheKey, cached = {}), keyObject && typeof keyObject.toCryptoKey == "function") {
+      const isPublic = keyObject.type === "public", crv = nist[keyObject.asymmetricKeyDetails?.namedCurve], params = entry.resolve?.({ crv, asymmetricKeyType: keyObject.asymmetricKeyType }) ?? entry.subtle;
+      return cached[alg] = keyObject.toCryptoKey(params, isPublic, entry.usages[isPublic ? 0 : 1]);
+    }
+    return normalized ??= keyObject.export({ format: "jwk" }), normalized.alg = alg, cached[alg] = await jwkToKey(entry, normalized);
+  }
+  var cache;
+  var nist = {
+    __proto__: null,
+    prime256v1: "P-256",
+    secp384r1: "P-384",
+    secp521r1: "P-521"
+  };
+  var isCryptoKey = (key) => {
+    if (key?.[Symbol.toStringTag] === "CryptoKey")
+      return true;
+    try {
+      return key instanceof CryptoKey;
+    } catch {
+      return false;
+    }
+  };
+  var isKeyObject = (key) => key?.[Symbol.toStringTag] === "KeyObject";
+  var isKeyLike = (key) => isCryptoKey(key) || isKeyObject(key);
+  function message(msg, actual, ...types) {
+    if (types.length > 2) {
+      const last = types.pop();
+      msg += `one of type ${types.join(", ")}, or ${last}.`;
+    } else types.length === 2 ? msg += `one of type ${types[0]} or ${types[1]}.` : msg += `of type ${types[0]}.`;
+    return actual == null ? msg += ` Received ${actual}` : typeof actual == "function" && actual.name ? msg += ` Received function ${actual.name}` : typeof actual == "object" && actual != null && actual.constructor?.name && (msg += ` Received an instance of ${actual.constructor.name}`), msg;
+  }
+  function invalidKeyType(alg, actual, secret) {
+    const types = ["CryptoKey", "KeyObject", "JSON Web Key"];
+    return secret && types.push("Uint8Array"), new TypeError(message(`Key for the ${alg} algorithm must be `, actual, ...types));
+  }
+  var unusable = (name, prop = "algorithm.name") => new TypeError(`CryptoKey does not support this operation, its ${prop} must be ${name}`);
+  function checkUsage(key, usage) {
+    if (usage && !key.usages.includes(usage))
+      throw new TypeError(`CryptoKey does not support this operation, its usages must include ${usage}.`);
+  }
+  function checkModulusLength(alg, key) {
+    const { modulusLength } = key.algorithm;
+    if (typeof modulusLength != "number" || modulusLength < 2048)
+      throw new TypeError(`${alg} requires key modulusLength to be 2048 bits or larger`);
+  }
+  function checkCryptoKey(key, expected, usage) {
+    const algorithm = key.algorithm;
+    if (algorithm.name !== expected.name)
+      throw unusable(expected.name);
+    if (expected.hash && algorithm.hash?.name !== expected.hash)
+      throw unusable(expected.hash, "algorithm.hash");
+    if (expected.namedCurve && algorithm.namedCurve !== expected.namedCurve)
+      throw unusable(expected.namedCurve, "algorithm.namedCurve");
+    if (expected.length !== void 0 && algorithm.length !== expected.length)
+      throw unusable(expected.length, "algorithm.length");
+    checkUsage(key, usage);
+  }
+  function snapshotJwk(jwk) {
+    return { __proto__: null, ...jwk };
+  }
+  function normalizeJwk(jwk) {
+    const normalized = snapshotJwk(jwk);
+    if (normalized.ext !== void 0 && typeof normalized.ext != "boolean")
+      throw new TypeError('"ext" (Extractable) Parameter must be a boolean');
+    if (normalized.key_ops !== void 0) {
+      const value = normalized.key_ops, keyOps = Array.isArray(value) ? [...value] : void 0;
+      if (!keyOps || keyOps.some((operation) => typeof operation != "string") || new Set(keyOps).size !== keyOps.length)
+        throw new TypeError('"key_ops" (Key Operations) Parameter must be an array of unique strings');
+      normalized.key_ops = keyOps;
+    }
+    return normalized;
+  }
+  async function jwkToKey(entry, jwk, extractable) {
+    if (!entry.kty.includes(jwk.kty))
+      throw new JOSENotSupported('Invalid or unsupported JWK "alg" (Algorithm) Parameter value');
+    const algorithm = entry.resolve?.({ kty: jwk.kty, crv: jwk.crv }) ?? entry.subtle, isPrivate = !!(jwk.d || jwk.priv), keyData = { ...jwk, ext: extractable ?? jwk.ext };
+    return keyData.kty !== "AKP" && delete keyData.alg, delete keyData.use, crypto.subtle.importKey("jwk", keyData, algorithm, keyData.ext ?? !isPrivate, jwk.key_ops ?? entry.usages[isPrivate ? 1 : 0]);
+  }
+  async function rawKey(key, expected, usage, extractable = false) {
+    return key instanceof Uint8Array && (key = await crypto.subtle.importKey("raw", key, expected, extractable, [usage])), checkCryptoKey(key, expected, usage), key;
+  }
+
+  // node_modules/jose/dist/webapi/lib/jws_verify.js
+  function prepareVerify(options) {
+    return [options && validateAlgorithms("algorithms", options.algorithms), options?.crit];
+  }
+  function parseProtectedHeader(encodedProtectedHeader) {
+    return encodedProtectedHeader === void 0 ? {} : parseJoseHeader(encodedProtectedHeader, JWSInvalid, "JWS Protected Header is invalid");
+  }
+  function encodeCompactUnencodedPayload(payload) {
+    try {
+      return encode(payload);
+    } catch (cause) {
+      throw new JWSInvalid("JWS Compact Serialization payload must use only ASCII characters", {
+        cause
+      });
+    }
+  }
+  async function verifySignature(jws, shared, key, encodeUnencodedPayload, parsedProtected) {
+    const { protected: encodedProtectedHeader, header, payload: inputPayload } = jws, protectedHeader = parsedProtected ?? parseProtectedHeader(encodedProtectedHeader);
+    if (!isDisjoint(protectedHeader, header))
+      throw new JWSInvalid("JWS Protected and JWS Unprotected Header Parameter names must be disjoint");
+    const joseHeader = { ...protectedHeader, ...header }, b64 = validateB64(protectedHeader, validateCrit(JWSInvalid, JWS_RECOGNIZED, shared[1], protectedHeader, joseHeader)), { alg } = joseHeader;
+    if (typeof alg != "string" || !alg)
+      throw new JWSInvalid('JWS "alg" (Algorithm) Header Parameter missing or invalid');
+    if (shared[0] && !shared[0].has(alg))
+      throw new JOSEAlgNotAllowed('"alg" (Algorithm) Header Parameter value not allowed');
+    if (b64) {
+      if (typeof inputPayload != "string")
+        throw new JWSInvalid("JWS Payload must be a string");
+    } else if (typeof inputPayload != "string" && !(inputPayload instanceof Uint8Array))
+      throw new JWSInvalid("JWS Payload must be a string or an Uint8Array instance");
+    const signingPayload = b64 || typeof inputPayload != "string" ? inputPayload : encodeUnencodedPayload(inputPayload);
+    let resolvedKey = false;
+    typeof key == "function" && (key = await key(structuredClone(protectedHeader), structuredClone(jws)), resolvedKey = true);
+    const entry = jwsAlgorithm(alg), signingInput = concat(encodedProtectedHeader !== void 0 ? encode(encodedProtectedHeader) : new Uint8Array(), encode("."), typeof signingPayload == "string" ? shared[2] ??= encodeAsciiMember(signingPayload, "payload", JWSInvalid) : signingPayload), signature = decodeBase64url(jws.signature, "signature", JWSInvalid), verificationKey = await prepareKey(entry, key, "verify"), cryptoKey = await rawKey(verificationKey, entry.subtle, "verify");
+    entry.minRsaBits && checkModulusLength(entry.alg, cryptoKey);
+    let verified = false;
+    try {
+      verified = await crypto.subtle.verify(entry.signing, cryptoKey, signature, signingInput);
+    } catch (cause) {
+      throw new JWSSignatureVerificationFailed(void 0, { cause });
+    }
+    if (!verified)
+      throw new JWSSignatureVerificationFailed();
+    const result = { payload: typeof signingPayload == "string" ? decodeBase64url(signingPayload, "payload", JWSInvalid) : signingPayload };
+    return encodedProtectedHeader !== void 0 && (result.protectedHeader = protectedHeader), header !== void 0 && (result.unprotectedHeader = header), resolvedKey ? [{ ...result, key: verificationKey }, b64] : [result, b64];
+  }
+  async function verifyCompact(jws, shared, key) {
+    if (jws instanceof Uint8Array && (jws = decoder.decode(jws)), typeof jws != "string")
+      throw new JWSInvalid("Compact JWS must be a string or Uint8Array");
+    const { 0: protectedHeader, 1: payload, 2: signature, length } = jws.split(".");
+    if (length !== 3)
+      throw new JWSInvalid("Invalid Compact JWS");
+    return verifySignature({ payload, protected: protectedHeader, signature }, shared, key, encodeCompactUnencodedPayload);
+  }
+
+  // node_modules/jose/dist/webapi/lib/jwt_claims_set.js
+  var epoch = (date) => Math.floor(date.getTime() / 1e3);
+  var multipliers = {
+    s: 1,
+    m: 60,
+    h: 3600,
+    d: 86400,
+    w: 604800,
+    y: 31557600
+  };
+  var REGEX = /^(\+|\-)? ?(\d+|\d+\.\d+) ?(seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h|days?|d|weeks?|w|years?|yrs?|y)(?: (ago|from now))?$/i;
+  var checkFailed = "check_failed";
+  function invalidDuration() {
+    throw new TypeError("Invalid time period format");
+  }
+  function secs(str) {
+    typeof str != "string" && invalidDuration();
+    const matched = REGEX.exec(str);
+    (!matched || matched[4] && matched[1]) && invalidDuration();
+    const value = parseFloat(matched[2]), durationSeconds = Math.round(value * multipliers[matched[3][0].toLowerCase()]);
+    return Number.isFinite(durationSeconds) || invalidDuration(), matched[1] === "-" || matched[4]?.toLowerCase() === "ago" ? -durationSeconds : durationSeconds;
+  }
+  function validateInput(label, input) {
+    if (!Number.isFinite(input))
+      throw new TypeError(`Invalid ${label} input`);
+    return input;
+  }
+  var normalizeTyp = (value) => {
+    const normalized = value.toLowerCase();
+    return value.includes("/") ? normalized : `application/${normalized}`;
+  };
+  var checkAudiencePresence = (audPayload, audOption) => {
+    if (typeof audOption == "string")
+      audOption = [audOption];
+    else if (!Array.isArray(audOption))
+      return false;
+    return typeof audPayload == "string" ? audOption.includes(audPayload) : Array.isArray(audPayload) ? audOption.some((aud) => typeof aud == "string" && audPayload.includes(aud)) : false;
+  };
+  function validateNumericDate(claimsSet, claim, required = false) {
+    const value = claimsSet[claim];
+    if (!(value === void 0 && !required)) {
+      if (typeof value != "number")
+        throw new JWTClaimValidationFailed(`"${claim}" claim must be a number`, claimsSet, claim, "invalid");
+      return value;
+    }
+  }
+  function unexpectedClaim(claimsSet, claim) {
+    throw new JWTClaimValidationFailed(`unexpected "${claim}" claim value`, claimsSet, claim, checkFailed);
+  }
+  function validateClaimsSet(protectedHeader, claimsSetBytes, options = {}) {
+    let claimsSet;
+    try {
+      claimsSet = JSON.parse(strictDecoder.decode(claimsSetBytes));
+    } catch (cause) {
+      throw new JWTInvalid("JWT Claims Set must be a top-level JSON object", { cause });
+    }
+    if (!isObject(claimsSet))
+      throw new JWTInvalid("JWT Claims Set must be a top-level JSON object");
+    const { typ } = options;
+    if (typ !== void 0 && (typeof protectedHeader.typ != "string" || normalizeTyp(protectedHeader.typ) !== normalizeTyp(typ)))
+      throw new JWTClaimValidationFailed('unexpected "typ" JWT header value', claimsSet, "typ", checkFailed);
+    const { requiredClaims = [], issuer, subject, audience, maxTokenAge } = options, presenceCheck = [...requiredClaims];
+    maxTokenAge !== void 0 && presenceCheck.push("iat"), audience !== void 0 && presenceCheck.push("aud"), subject !== void 0 && presenceCheck.push("sub"), issuer !== void 0 && presenceCheck.push("iss");
+    for (const claim of new Set(presenceCheck.reverse()))
+      if (!Object.hasOwn(claimsSet, claim))
+        throw new JWTClaimValidationFailed(`missing required "${claim}" claim`, claimsSet, claim, "missing");
+    issuer !== void 0 && !(Array.isArray(issuer) ? issuer : [issuer]).includes(claimsSet.iss) && unexpectedClaim(claimsSet, "iss"), subject !== void 0 && claimsSet.sub !== subject && unexpectedClaim(claimsSet, "sub"), audience !== void 0 && !checkAudiencePresence(claimsSet.aud, audience) && unexpectedClaim(claimsSet, "aud");
+    const { clockTolerance } = options;
+    let tolerance = 0;
+    if (typeof clockTolerance == "string")
+      tolerance = secs(clockTolerance);
+    else if (clockTolerance !== void 0) {
+      if (typeof clockTolerance != "number")
+        throw new TypeError("Invalid clockTolerance option type");
+      tolerance = clockTolerance;
+    }
+    if (validateInput("clockTolerance option", tolerance), tolerance < 0)
+      throw new TypeError("Invalid clockTolerance option input");
+    const { currentDate } = options, now = validateInput("currentDate option", epoch(currentDate === void 0 ? /* @__PURE__ */ new Date() : currentDate)), iat = validateNumericDate(claimsSet, "iat", maxTokenAge !== void 0), nbf = validateNumericDate(claimsSet, "nbf");
+    if (nbf !== void 0 && nbf > now + tolerance)
+      throw new JWTClaimValidationFailed('"nbf" claim timestamp check failed', claimsSet, "nbf", checkFailed);
+    const exp = validateNumericDate(claimsSet, "exp");
+    if (exp !== void 0 && exp <= now - tolerance)
+      throw new JWTExpired('"exp" claim timestamp check failed', claimsSet, "exp", checkFailed);
+    if (maxTokenAge !== void 0) {
+      const age = now - iat, max = validateInput("maxTokenAge option", typeof maxTokenAge == "number" ? maxTokenAge : secs(maxTokenAge));
+      if (max < 0)
+        throw new TypeError("Invalid maxTokenAge option input");
+      if (age - tolerance > max)
+        throw new JWTExpired('"iat" claim timestamp check failed (too far in the past)', claimsSet, "iat", checkFailed);
+      if (age < -tolerance)
+        throw new JWTClaimValidationFailed('"iat" claim timestamp check failed (it should be in the past)', claimsSet, "iat", checkFailed);
+    }
+    return claimsSet;
+  }
+
+  // node_modules/jose/dist/webapi/jwt/verify.js
+  async function jwtVerify(jwt, key, options) {
+    const [verified, b64] = await verifyCompact(jwt, prepareVerify(options), key);
+    if (!b64)
+      throw new JWTInvalid("JWTs MUST NOT use unencoded payload");
+    const payload = validateClaimsSet(verified.protectedHeader, verified.payload, options);
+    return { ...verified, payload };
+  }
+
+  // node_modules/jose/dist/webapi/jwks/local.js
+  function isUsableJWK(jwk, entry, alg, kid) {
+    const { kty, key_ops: keyOps, ext, kid: jwkKid, alg: jwkAlg, use, crv } = jwk;
+    return (ext === void 0 || typeof ext == "boolean") && (keyOps === void 0 || Array.isArray(keyOps) && keyOps.every((operation, index) => typeof operation == "string" && keyOps.indexOf(operation) === index) && keyOps.includes("verify")) && entry.kty.includes(kty) && (kid === void 0 || typeof kid == "string" && kid === jwkKid) && (jwkAlg === void 0 ? kty !== "AKP" : alg === jwkAlg) && (use === void 0 || use === "sig") && (!entry.crv || crv === entry.crv);
+  }
+  async function importWithAlgCache(cache2, jwk, entry) {
+    const cached = cache2.get(jwk) || cache2.set(jwk, {}).get(jwk), { alg } = entry;
+    if (cached[alg] === void 0) {
+      const pending = jwkToKey(entry, jwk, true).then((key) => {
+        if (key.type !== "public")
+          throw new JWKSInvalid("JSON Web Key Set members must be public keys");
+        return cached[alg] = key, key;
+      }).catch((error) => {
+        throw cached[alg] === pending && delete cached[alg], error;
+      });
+      cached[alg] = pending;
+    }
+    return cached[alg];
+  }
+  function createLocalJWKSet(jwks) {
+    let snapshot;
+    try {
+      snapshot = structuredClone(jwks);
+    } catch (cause) {
+      throw new JWKSInvalid("JSON Web Key Set malformed", { cause });
+    }
+    if (!isJwkSet(snapshot))
+      throw new JWKSInvalid("JSON Web Key Set malformed");
+    const metadata = snapshot.keys.map((jwk) => {
+      const normalized = snapshotJwk(jwk);
+      return Array.isArray(normalized.key_ops) && (normalized.key_ops = [...normalized.key_ops]), normalized;
+    }), cached = /* @__PURE__ */ new WeakMap();
+    return Object.defineProperty(async (protectedHeader, token) => {
+      const { alg, kid } = { ...protectedHeader, ...token?.header }, entry = typeof alg == "string" ? JWS[alg] : void 0;
+      if (!entry || entry.secret)
+        throw new JOSENotSupported('Unsupported "alg" value for a JSON Web Key Set');
+      const candidates = snapshot.keys.filter((_, index) => isUsableJWK(metadata[index], entry, alg, kid)), { 0: jwk, length } = candidates;
+      if (!length)
+        throw new JWKSNoMatchingKey();
+      if (length !== 1) {
+        const error = new JWKSMultipleMatchingKeys();
+        throw error[Symbol.asyncIterator] = async function* () {
+          for (const jwk2 of candidates)
+            try {
+              yield await importWithAlgCache(cached, jwk2, entry);
+            } catch {
+            }
+        }, error;
+      }
+      return importWithAlgCache(cached, jwk, entry);
+    }, "jwks", {
+      value: () => structuredClone(snapshot)
+    });
+  }
+  return __toCommonJS(entry_exports);
+})();
+/* <<< 넣은 파일 끝 */
+const SSO_DEMO_OFF = false;   // 시연 서버 사본(build.py가 true로 바꿈)에서는 환경 값이 있어도 끔
+const SSO_TTL = 600e3, SSO_TABS = 5, SSO_BMAX = 20, SSO_IMAX = 300, SSO_ROWS = 1000, SSO_ABS = 12 * 3600e3, SSO_PEND = 300e3, SSO_PTRY = 5, SSO_REQS = 200, SSO_SKEW = 60, SSO_IAT = 600, SSO_NET_MS = 5000, SSO_CACHE = 3600e3, SSO_KID_GAP = 60e3, SSO_BODY = 200000;
+const SSO_TO = ['/', '/garrula/'], SSO_HOSTS = { 'accounts.google.com': ['oauth2.googleapis.com', 'www.googleapis.com'] };   // 발급자와 다른 호스트를 쓰는 IdP(공개 문서 기준 — 실제 연결(S2) 전에 다시 확인)
+const SSO_MEM = { d: null, dp: null, dpi: '', k: null, kp: null, kt: 0 };   // 프로세스 메모리 캐시(성능용 — 없어도 동작)
+const ssoB64 = u8 => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+function ssoCfg(env) {
+  if (SSO_DEMO_OFF || !env) return null;
+  const s = k => typeof env[k] === 'string' ? env[k].trim() : '', iss = s('SSO_ISSUER'), cid = s('SSO_CLIENT_ID'), sec = s('SSO_CLIENT_SECRET'), co = s('SD_COMPANY'), dom = s('SSO_DOMAINS').toLowerCase().split(',').map(x => x.trim()).filter(Boolean);
+  if (!iss || iss.length > 300 || !cid || cid.length > 200 || !sec || !dom.length || dom.length > 20 || !/^[a-z0-9-]{2,40}$/.test(co)) return null;
+  let u; try { u = new URL(iss); } catch (e) { return null; }
+  if (u.protocol !== 'https:' || u.search || u.hash || u.username || u.password) return null;
+  if (/\/(common|organizations|consumers)(\/|$)/i.test(u.pathname)) return null;   // Entra: 테넌트가 고정되지 않은 발급자는 받지 않음
+  if (!dom.every(d => /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(d))) return null;
+  return { iss, cid, sec, co, dom, host: u.host, tenant: s('SSO_TENANT'), hd: s('SSO_HD').toLowerCase(), mfa: s('SSO_MFA_TRUST') === '1' };
+}
+const ssoUrlOk = (C, s) => { let u; try { u = new URL(s); } catch (e) { return false; } return u.protocol === 'https:' && !u.username && !u.password && (u.host === C.host || (SSO_HOSTS[C.host] || []).includes(u.host)); };
+async function ssoNet(url, init) {   // IdP로 나가는 요청: 5초 · 다른 주소로 넘기는 응답은 받지 않음 · 본문 크기 한도
+  const r = await fetch(url, Object.assign({ redirect: 'manual', signal: AbortSignal.timeout(SSO_NET_MS) }, init || {})); if (r.status !== 200) throw new Error('http');
+  const tx = await r.text(); if (tx.length > SSO_BODY) throw new Error('big'); const j = JSON.parse(tx); if (!j || typeof j !== 'object') throw new Error('json'); return j;
+}
+async function ssoDisc(C) {   // discovery: issuer가 글자 그대로 같아야 하고, 끝점은 https + 허용 호스트
+  const m = SSO_MEM.d; if (m && m.iss === C.iss && now() - m.t < SSO_CACHE) return m.doc;
+  if (!SSO_MEM.dp || SSO_MEM.dpi !== C.iss) { SSO_MEM.dpi = C.iss; const p = SSO_MEM.dp = (async () => { try {
+    const d = await ssoNet(C.iss.replace(/\/$/, '') + '/.well-known/openid-configuration', { headers: { Accept: 'application/json' } });
+    if (d.issuer !== C.iss) throw new Error('disc_iss'); for (const k of ['authorization_endpoint', 'token_endpoint', 'jwks_uri']) if (typeof d[k] !== 'string' || !ssoUrlOk(C, d[k])) throw new Error('disc_url');
+    const am = d.token_endpoint_auth_methods_supported, doc = { auth: d.authorization_endpoint, token: d.token_endpoint, jwks: d.jwks_uri, basic: !(Array.isArray(am) && am.includes('client_secret_post')) };   // 목록이 없으면 표준 기본값(basic)
+    SSO_MEM.d = { iss: C.iss, doc, t: now() }; return doc; } finally { if (SSO_MEM.dp === p) SSO_MEM.dp = null; } })(); }
+  return SSO_MEM.dp;
+}
+async function ssoKeys(C, D, kid) {   // 서명 키 묶음: 1시간 캐시 · 갱신 요청은 하나로 합침 · 모르는 kid 때문에 다시 받는 것은 60초에 한 번
+  const t = now(); let m = SSO_MEM.k; if (m && (m.iss !== C.iss || m.uri !== D.jwks || t - m.t >= SSO_CACHE)) m = SSO_MEM.k = null;
+  if (m && (m.keys.some(k => k.kid === kid) || t - SSO_MEM.kt < SSO_KID_GAP)) return m;
+  if (!SSO_MEM.kp) { SSO_MEM.kt = t; const p = SSO_MEM.kp = (async () => { try {
+    const j = await ssoNet(D.jwks, { headers: { Accept: 'application/json' } }); if (!Array.isArray(j.keys) || j.keys.length > 50) throw new Error('jwks');
+    const keys = j.keys.filter(k => k && typeof k === 'object' && k.kty === 'RSA' && (k.use === undefined || k.use === 'sig')); if (!keys.length) throw new Error('jwks');
+    return SSO_MEM.k = { iss: C.iss, uri: D.jwks, keys, set: JOSE.createLocalJWKSet({ keys }), t: now() }; } finally { if (SSO_MEM.kp === p) SSO_MEM.kp = null; } })(); }
+  return SSO_MEM.kp;
+}
+async function ssoToken(C, D, code, cv, redir) {   // code → ID 토큰(한 번만 — 실패해도 다시 보내지 않음)
+  const B = new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: redir, code_verifier: cv }), Hd = { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' };
+  if (D.basic) Hd.Authorization = 'Basic ' + btoa(encodeURIComponent(C.cid) + ':' + encodeURIComponent(C.sec)); else { B.set('client_id', C.cid); B.set('client_secret', C.sec); }
+  let j; try { j = await ssoNet(D.token, { method: 'POST', headers: Hd, body: B.toString() }); } catch (e) { throw new Error(e && (e.name === 'TimeoutError' || e.name === 'AbortError') ? 'net' : 'token'); }
+  if (typeof j.id_token !== 'string') throw new Error('token'); return j.id_token;
+}
+async function ssoVerify(C, D, idt, t) {   // 토큰 검증(라이브러리): 서명 · RS256만 · 발급자 · 대상 · 만료 · iat(10분, 오차 60초) · 필수 클레임. 시각은 여기 한 곳(t)
+  if (typeof idt !== 'string' || idt.length > 16000 || idt.split('.').length !== 3) throw new Error('tok');
+  let kid = ''; try { const h = JSON.parse(atob(idt.split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))); kid = typeof h.kid === 'string' ? h.kid : ''; } catch (e) { throw new Error('tok'); }
+  const K = await ssoKeys(C, D, kid);
+  return (await JOSE.jwtVerify(idt, K.set, { issuer: C.iss, audience: C.cid, algorithms: ['RS256'], clockTolerance: SSO_SKEW, maxTokenAge: SSO_IAT, currentDate: new Date(t), requiredClaims: ['sub', 'exp', 'nonce'] })).payload;
+}
+function ssoPolicy(C, p, nonce) {   // IdP별 정책 검사 — 통과면 '', 아니면 사유 구분값(감사 기록용)
+  if (typeof p.sub !== 'string' || !p.sub || p.sub.length > 255) return 'sub';
+  if (Array.isArray(p.aud) ? !(p.aud.length === 1 && p.aud[0] === C.cid) : p.aud !== C.cid) return 'aud';   // 대상이 여러 개인 토큰은 받지 않음(허용한 조합 없음)
+  if (p.azp !== undefined && p.azp !== C.cid) return 'azp';
+  if (typeof p.nonce !== 'string' || !same(p.nonce, nonce)) return 'nonce';
+  if (C.tenant && p.tid !== C.tenant) return 'tid';
+  if (C.hd && (typeof p.hd !== 'string' || p.hd.toLowerCase() !== C.hd)) return 'hd';
+  const em = typeof p.email === 'string' ? p.email.trim().toLowerCase() : '', at = em.lastIndexOf('@');
+  if (!em || em.length > 200 || at < 1 || !C.dom.includes(em.slice(at + 1))) return 'domain';
+  return '';
+}
+function ssoWhy(e) {   // 실패 사유 구분값(토큰 · 전자우편 원문은 남기지 않음)
+  const c = e && e.code, m = String((e && e.message) || '');
+  if (e && (e.name === 'TimeoutError' || e.name === 'AbortError')) return 'net';
+  if (c === 'ERR_JWT_EXPIRED') return 'exp'; if (c === 'ERR_JWT_CLAIM_VALIDATION_FAILED') return 'claim_' + String(e.claim || '').replace(/[^a-z_]/g, '').slice(0, 12);
+  if (c === 'ERR_JWS_SIGNATURE_VERIFICATION_FAILED') return 'sig'; if (c === 'ERR_JOSE_ALG_NOT_ALLOWED' || c === 'ERR_JOSE_NOT_SUPPORTED') return 'alg'; if (c === 'ERR_JWKS_NO_MATCHING_KEY' || c === 'ERR_JWKS_MULTIPLE_MATCHING_KEYS') return 'kid';
+  if (typeof c === 'string' && /^ERR_J/.test(c)) return 'tok';
+  return /^(disc_iss|disc_url|jwks|token|tok|net)$/.test(m) ? m : m === 'http' || m === 'big' || m === 'json' || /fetch|network/i.test(m) ? 'net' : 'err';
+}
+const ssoHdr = () => new Headers({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' });
+const ssoCkV = (nm, v, age) => `${nm}=${v}; Path=/api/g/sso; HttpOnly; Secure; SameSite=Lax; Max-Age=${age}`;
+const ssoCk = (H, v) => H.append('Set-Cookie', v);
+const ssoGet = async (db, k) => jp(((await db.prepare(`SELECT v FROM meta WHERE k=?`).bind(k).first()) || {}).v, null);
+const SSO_LIVE = `del=0 AND bot=0 AND demo=0`;   // 로그인할 수 있는 직원: 삭제 · 퇴직(del) · 봇 · 가상 계정 제외
+async function ssoStart(R, C) {
+  const db = R.db, t = now(), to = SSO_TO.includes(R.url.searchParams.get('to')) ? R.url.searchParams.get('to') : '/', H = ssoHdr(), back = why => { H.set('Location', to + '?sso=' + why); return new Response(null, { status: 302, headers: H }); };
+  let D; try { D = await ssoDisc(C); } catch (e) { return back('err'); }
+  const bm = /(?:^|;\s*)gsso_b=([0-9a-f]{64})(?:;|$)/.exec(R.req.headers.get('Cookie') || ''), b = bm ? bm[1] : hex(rnd(32)), bh = await sha('ssob|' + b);
+  const att = hex(rnd(4)), ref = hex(rnd(32)), state = att + '.' + hex(rnd(32)), nonce = hex(rnd(32)), cv = ssoB64(rnd(32)), ch = ssoB64(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(cv))));
+  const rec = { co: C.co, pur: 'login', to, st: await sha('ssos|' + state), nonce, cv, b: bh, t, exp: t + SSO_TTL }, kB = 'ssox:c:b:' + bh, kI = 'ssox:c:i:' + R.ip;
+  const cnt = k => db.prepare(`INSERT INTO meta(k, v) VALUES(?, json_object('n', 1, 'exp', ?)) ON CONFLICT(k) DO UPDATE SET v=CASE WHEN json_extract(meta.v, '$.exp') < ? THEN excluded.v ELSE json_set(meta.v, '$.n', json_extract(meta.v, '$.n') + 1) END`).bind(k, t + SSO_TTL, t);
+  // 한도를 넘은 시작은 집계만 하고 진행 중인 탭은 유지한다.
+  const allowed = `(SELECT json_extract(v, '$.n') FROM meta WHERE k = ?) <= ?
+    AND (SELECT json_extract(v, '$.n') FROM meta WHERE k = ?) <= ?`;
+  const limits = [kB, SSO_BMAX, kI, SSO_IMAX];
+  const rs = await db.batch([
+    db.prepare(`DELETE FROM meta WHERE k IN (SELECT k FROM meta WHERE k >= 'ssox:' AND k < 'ssox;' AND json_extract(v, '$.exp') < ? LIMIT 50)`).bind(t),
+    cnt(kB), cnt(kI),
+    db.prepare(`DELETE FROM meta WHERE ${allowed} AND k IN (
+      SELECT k FROM meta WHERE k >= 'ssox:r:' AND k < 'ssox:r;' AND json_extract(v, '$.b') = ?
+      ORDER BY json_extract(v, '$.t') DESC, k LIMIT ? OFFSET ?)`).bind(...limits, bh, SSO_ROWS, SSO_TABS - 1),
+    db.prepare(`INSERT INTO meta(k, v) SELECT ?, ? WHERE ${allowed}
+      AND (SELECT COUNT(*) FROM meta WHERE k >= 'ssox:r:' AND k < 'ssox:r;') < ?`)
+      .bind('ssox:r:' + await sha('ssor|' + ref), JSON.stringify(rec), ...limits, SSO_ROWS)]);
+  if (!bm) ssoCk(H, ssoCkV('gsso_b', b, 86400));
+  if (!(rs[4] && rs[4].meta && rs[4].meta.changes)) return back('limit');   // 한도(브라우저 20회 · 주소 300회 · 전체 1,000건) — 거절된 시작도 횟수에는 들어감
+  const u = new URL(D.auth); for (const [k, v] of [['response_type', 'code'], ['client_id', C.cid], ['redirect_uri', R.url.origin + '/api/g/sso/cb'], ['scope', 'openid email profile'], ['state', state], ['nonce', nonce], ['code_challenge', ch], ['code_challenge_method', 'S256']]) u.searchParams.set(k, v);
+  if (C.hd) u.searchParams.set('hd', C.hd);
+  ssoCk(H, ssoCkV('gsso_' + att, ref, Math.floor(SSO_TTL / 1000))); H.set('Location', u.toString()); return new Response(null, { status: 302, headers: H });
+}
+async function ssoAsk(R, C, h, p, o) {   // 연결 요청(관리자 확인 대상) — 주체마다 하나, 전체 200건까지
+  const k = 'sso:q:' + h, v = JSON.stringify(Object.assign({ co: C.co, iss: C.iss, sub: p.sub, sub6: p.sub.slice(-6), email: str(p.email, 200).toLowerCase(), t: now() }, o));
+  await R.db.prepare(`INSERT INTO meta(k, v) SELECT ?, ? WHERE (SELECT COUNT(*) FROM meta WHERE k >= 'sso:q:' AND k < 'sso:q;') < ? OR EXISTS (SELECT 1 FROM meta WHERE k = ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).bind(k, v, SSO_REQS, k).run();
+}
+function ssoLinkSt(R, C, h, sub, uid, how, by, tgt) {   // 연결 저장(한 묶음 안에서): 두 방향 모두 새로 넣음 — 한쪽이라도 이미 있거나 직원이 로그인할 수 없는 상태면 묶음 전체가 되돌아감
+  const t = now(), db = R.db; return [
+    db.prepare(`INSERT INTO meta(k, v) SELECT ?, ? WHERE EXISTS (SELECT 1 FROM users WHERE id=? AND ${SSO_LIVE})`).bind('sso:l:s:' + h, JSON.stringify({ co: C.co, uid, sub, sub6: sub.slice(-6), t, how, by: by || '' }), uid),
+    crGuard(db, 'changes()=1'),
+    db.prepare(`INSERT INTO meta(k, v) VALUES(?, ?)`).bind('sso:l:u:' + uid, JSON.stringify({ h, t })),
+    db.prepare(`DELETE FROM meta WHERE k IN (?, ?)`).bind('sso:q:' + h, 'sso:a:' + uid),
+    auditStmt(R, 'sso_link', tgt || how, by || uid)];
+}
+async function ssoSession(R, uid, h) {   // 세션 발급 직전 재확인(재직 · 가상 아님 · 연결 양방향)을 삽입과 한 문장으로. 12시간 고정 · 로그인 유지 없음
+  const tok = hex(rnd(32)), t = now();
+  const r = await R.db.prepare(`INSERT INTO sessions(th, uid, exp, abs_exp, keep, ua, ip_h, t, u) SELECT ?,?,?,?,2,?,?,?,? WHERE EXISTS (SELECT 1 FROM users WHERE id=? AND ${SSO_LIVE}) AND EXISTS (SELECT 1 FROM meta WHERE k=? AND json_extract(v, '$.uid')=?) AND EXISTS (SELECT 1 FROM meta WHERE k=? AND json_extract(v, '$.h')=?)`).bind(await sha(tok), uid, Math.min(t + IDLE, t + SSO_ABS), t + SSO_ABS, R.ua, R.ip, t, t, uid, 'sso:l:s:' + h, uid, 'sso:l:u:' + uid, h).run();
+  return r.meta && r.meta.changes ? tok : '';
+}
+async function ssoCb(R, C) {
+  const db = R.db, t = now(), q = R.url.searchParams, state = q.get('state') || '', m = /^([0-9a-f]{8})\.[0-9a-f]{64}$/.exec(state), H = ssoHdr();
+  const back = (to, why) => { H.set('Location', (SSO_TO.includes(to) ? to : '/') + (why ? '?sso=' + why : '')); return new Response(null, { status: 302, headers: H }); };
+  if (!m) return back('/', 'retry');
+  const cm = new RegExp('(?:^|;\\s*)gsso_' + m[1] + '=([0-9a-f]{64})(?:;|$)').exec(R.req.headers.get('Cookie') || ''); if (!cm) return back('/', 'retry');
+  const row = await db.prepare(`DELETE FROM meta WHERE k=? AND json_extract(v, '$.st')=? AND json_extract(v, '$.co')=? RETURNING v`).bind('ssox:r:' + await sha('ssor|' + cm[1]), await sha('ssos|' + state), C.co).first(), rec = jp(row && row.v, null);   // 한 번만 접수: 두 번째 요청은 빈손
+  if (!rec || rec.pur !== 'login' || !SSO_TO.includes(rec.to)) return back('/', 'retry');
+  ssoCk(H, ssoCkV('gsso_' + m[1], '', 0));
+  const to = rec.to, fail = async (why, show) => { await audit(R, 'sso_fail', why, ''); return back(to, show || 'err'); };
+  if (rec.exp < t) return fail('expired', 'retry');
+  if (q.has('error')) { const c = q.get('error') === 'access_denied'; return fail(c ? 'cancel' : 'idp', c ? 'cancel' : 'err'); }
+  const code = q.get('code') || ''; if (!code || code.length > 4000) return fail('code');
+  let p; try { const D = await ssoDisc(C); p = await ssoVerify(C, D, await ssoToken(C, D, code, rec.cv, R.url.origin + '/api/g/sso/cb'), t); } catch (e) { return fail(ssoWhy(e)); }
+  const why = ssoPolicy(C, p, rec.nonce); if (why) return fail(why);
+  const h = await sha(`ssol|${C.co}|${C.iss}|${p.sub}`), L = await ssoGet(db, 'sso:l:s:' + h); let uid = L && typeof L.uid === 'string' ? L.uid : '';
+  if (!L) {   // 처음 온 사람: 확인된(email_verified = 참) 전자우편이 직원 한 명과만 맞고, 그 직원이 사전 배정되어 있을 때만 바로 연결
+    if (p.email_verified !== true) { await ssoAsk(R, C, h, p, { unv: 1 }); return fail('unverified', 'wait'); }
+    const cs = (await db.prepare(`SELECT id FROM users WHERE lower(email)=? AND ${SSO_LIVE} LIMIT 3`).bind(p.email.trim().toLowerCase()).all()).results || [];
+    if (cs.length !== 1) { await ssoAsk(R, C, h, p, { n: cs.length }); return fail(cs.length ? 'multi' : 'nouser', cs.length ? 'multi' : 'wait'); }
+    uid = cs[0].id;
+    if (!(await ssoGet(db, 'sso:a:' + uid))) { await ssoAsk(R, C, h, p, { cand: uid, n: 1 }); return fail('nolink', 'wait'); }
+    try { await db.batch(ssoLinkSt(R, C, h, p.sub, uid, 'pre')); }
+    catch (e) { const a = await ssoGet(db, 'sso:l:s:' + h), b = await ssoGet(db, 'sso:l:u:' + uid); if (!(a && b && a.uid === uid && b.h === h)) return fail('conflict'); }   // 이미 있는 기록과 완전히 같을 때만 통과
+  }
+  const U = await ssoGet(db, 'sso:l:u:' + uid); if (!U || U.h !== h) return fail('half');   // 한쪽 기록만 남음 — 자동으로 고치지 않음(관리자 확인)
+  const u = await db.prepare(`SELECT * FROM users WHERE id=? AND ${SSO_LIVE}`).bind(uid).first(); if (!u) return fail('user');
+  if (u.tf_on && !C.mfa) {   // 2단계 인증을 마친 뒤에만 세션: 지금은 「인증 대기」(5분)만 둠
+    const pt = hex(rnd(32)); await db.prepare(`INSERT INTO meta(k, v) VALUES(?, ?)`).bind('ssox:p:' + await sha('ssop|' + pt), JSON.stringify({ co: C.co, uid, h, to, n: 0, exp: t + SSO_PEND })).run();
+    ssoCk(H, ssoCkV('gsso_p', pt, Math.floor(SSO_PEND / 1000))); return back(to, '2fa');
+  }
+  const tok = await ssoSession(R, uid, h); if (!tok) return fail('user');
+  ssoCk(H, cookie(tok, 0)); await audit(R, 'sso_ok', u.lid, u.id); return back(to, '');
+}
+async function ssoTf(R, C) {   // 인증 대기 → 2단계 인증 코드 확인 → 세션. POST sso/tf {code} · POST sso/tf/cancel
+  const db = R.db, t = now(), cm = /(?:^|;\s*)gsso_p=([0-9a-f]{64})(?:;|$)/.exec(R.req.headers.get('Cookie') || ''), HH = new Headers(H), out = (o, st) => new Response(JSON.stringify(o), { status: st || 200, headers: HH });
+  const gone = async k => { if (k) await db.prepare(`DELETE FROM meta WHERE k=?`).bind(k).run(); ssoCk(HH, ssoCkV('gsso_p', '', 0)); return out({ ok: false, gone: 1, err: '확인 시간이 지났거나 이미 처리되었습니다. 다시 로그인해 주세요.' }, 401); };
+  if (!cm) return gone('');
+  const k = 'ssox:p:' + await sha('ssop|' + cm[1]); if (R.path[2] === 'cancel') { await db.prepare(`DELETE FROM meta WHERE k=?`).bind(k).run(); ssoCk(HH, ssoCkV('gsso_p', '', 0)); return out({ ok: true }); }
+  const P = await ssoGet(db, k); if (!P || P.exp < t || P.co !== C.co) return gone(k);
+  const u = await db.prepare(`SELECT * FROM users WHERE id=? AND ${SSO_LIVE}`).bind(P.uid).first(); if (!u || !u.tf_on) return gone(k);
+  const ka = 'u:' + String(u.lid || '').toLowerCase(), A = await db.prepare(`SELECT k, n, until, first FROM auth_fail WHERE k=?`).bind(ka).first();
+  if (A && A.until > t) return out({ ok: false, err: `잠시 후 다시 시도해 주세요(${Math.ceil((A.until - t) / 1000)}초).`, wait: Math.ceil((A.until - t) / 1000) }, 429);
+  const code = typeof R.body.code === 'string' ? R.body.code.replace(/[\s-]/g, '').slice(0, 20) : ''; if (!code) return out({ ok: false, err: '인증 앱의 6자리 코드를 입력해 주세요.' }, 400);
+  const v = await tfCheck(db, u, code);
+  if (!v) { const na = (A ? A.n : 0) + 1, last = (P.n || 0) + 1 >= SSO_PTRY;   // 비밀번호 로그인과 같은 잠금 + 이 인증 대기는 5번까지
+    await db.batch([db.prepare(`INSERT INTO auth_fail(k, n, until, first) VALUES(?,?,?,?) ON CONFLICT(k) DO UPDATE SET n=excluded.n, until=excluded.until, first=excluded.first`).bind(ka, na, t + lockFor(na), A ? A.first : t),
+      last ? db.prepare(`DELETE FROM meta WHERE k=?`).bind(k) : db.prepare(`UPDATE meta SET v=json_set(v, '$.n', json_extract(v, '$.n') + 1) WHERE k=?`).bind(k), auditStmt(R, 'tf_fail', u.lid, u.id)]);
+    if (last) return gone(''); return out({ ok: false, err: '입력한 인증 코드가 일치하지 않습니다.' }, 401); }
+  const got = await db.prepare(`DELETE FROM meta WHERE k=? AND json_extract(v, '$.exp')>=? RETURNING v`).bind(k, t).first(); if (!got) return gone('');   // 인증 대기는 한 번만 소비
+  const tok = await ssoSession(R, u.id, P.h); if (!tok) { await audit(R, 'sso_fail', 'user', ''); return gone(''); }
+  await db.batch([db.prepare(`DELETE FROM auth_fail WHERE k=?`).bind(ka), auditStmt(R, 'sso_ok', u.lid, u.id)].concat(v === 'rc' ? [auditStmt(R, 'tf_rc_use', u.lid, u.id)] : []));
+  ssoCk(HH, cookie(tok, 0)); ssoCk(HH, ssoCkV('gsso_p', '', 0)); return out({ ok: true, me: pub(Object.assign({}, u, { must_change: 0 }), true), to: SSO_TO.includes(P.to) ? P.to : '/' });
+}
+async function ssoAdmin(R) {   // 관리자: 연결 · 연결 요청 · 사전 배정. GET admin/sso · POST admin/sso/{allow|approve|reject|unlink}
+  const db = R.db, p = R.path, m = R.m, b = R.body || {}, C = ssoCfg(R.env);
+  if (!p[2] && m === 'GET') {
+    const rows = (await db.prepare(`SELECT k, v FROM meta WHERE k >= 'sso:' AND k < 'sso;' ORDER BY k LIMIT 6001`).all()).results || [], S = [], Um = {}, reqs = [], pre = [];
+    for (const r of rows.slice(0, 6000)) { const v = jp(r.v, {}) || {}; if (r.k.startsWith('sso:l:s:')) S.push({ h: r.k.slice(8), v }); else if (r.k.startsWith('sso:l:u:')) Um[r.k.slice(8)] = v; else if (r.k.startsWith('sso:q:')) reqs.push({ id: r.k.slice(6), iss: str(v.iss, 300), sub6: str(v.sub6, 6), email: str(v.email, 200), t: v.t || 0, cand: str(v.cand, 40), n: v.n == null ? null : +v.n, unv: v.unv ? 1 : 0 }); else if (r.k.startsWith('sso:a:')) pre.push(r.k.slice(6)); }
+    const ids = [...new Set(S.map(x => x.v.uid).concat(Object.keys(Um), reqs.map(x => x.cand)).filter(Boolean))], N = {};
+    for (let i = 0; i < ids.length; i += 500) ((await db.prepare(`SELECT id, lid, nm, dept, del FROM users WHERE id IN (SELECT value FROM json_each(?))`).bind(JSON.stringify(ids.slice(i, i + 500))).all()).results || []).forEach(x => N[x.id] = x);
+    const who = id => { const x = N[id]; return x ? { lid: x.lid || '', nm: x.nm, dept: x.dept || '', gone: x.del ? 1 : 0 } : { lid: '', nm: '', dept: '', gone: 1 }; }, seen = new Set();
+    const links = S.map(x => { const uid = str(x.v.uid, 40), u2 = Um[uid]; seen.add(uid); return Object.assign({ uid, sub6: str(x.v.sub6, 6), t: x.v.t || 0, how: x.v.how === 'adm' ? 'adm' : 'pre', half: u2 && u2.h === x.h ? 0 : 1 }, who(uid)); })
+      .concat(Object.keys(Um).filter(uid => !seen.has(uid)).map(uid => Object.assign({ uid, sub6: '', t: Um[uid].t || 0, how: '', half: 1 }, who(uid))));
+    return J({ ok: true, on: C ? 1 : 0, mfa: C && C.mfa ? 1 : 0, more: rows.length > 6000 ? 1 : 0, links, reqs: reqs.sort((x, y) => y.t - x.t).map(x => Object.assign(x, x.cand ? { candNm: who(x.cand).nm, candLid: who(x.cand).lid } : {})), pre });
+  }
+  if (m !== 'POST' || p.length !== 3) return NF();
+  if (p[2] === 'reject') { const id = str(b.id, 64); if (!/^[0-9a-f]{64}$/.test(id)) return E('요청을 다시 골라 주세요.'); const r = await db.prepare(`DELETE FROM meta WHERE k=?`).bind('sso:q:' + id).run(); if (r.meta && r.meta.changes) await audit(R, 'sso_req_rej', ''); return J({ ok: true }); }
+  if (p[2] === 'unlink') { const uid = str(b.uid, 40); if (!uid) return E('직원을 골라 주세요.'); const x = await db.prepare(`SELECT lid FROM users WHERE id=?`).bind(uid).first();   // 연결을 끊으면 그 직원의 세션도 모두 종료
+    const rs = await db.batch([db.prepare(`DELETE FROM meta WHERE k=?`).bind('sso:l:u:' + uid), db.prepare(`DELETE FROM meta WHERE k >= 'sso:l:s:' AND k < 'sso:l:s;' AND json_extract(v, '$.uid')=?`).bind(uid), db.prepare(`DELETE FROM meta WHERE k >= 'ssox:p:' AND k < 'ssox:p;' AND json_extract(v, '$.uid')=?`).bind(uid),
+      db.prepare(`DELETE FROM sessions WHERE uid=?`).bind(uid), db.prepare(`DELETE FROM push_subs WHERE uid=?`).bind(uid), auditStmt(R, 'sso_unlink', x ? x.lid : '')]);
+    return J({ ok: true, n: (rs[0].meta.changes || 0) + (rs[1].meta.changes || 0) }); }
+  if (!C) return E('통합 로그인이 켜져 있지 않습니다. Cloudflare 환경 값을 확인해 주세요.', 409);
+  if (p[2] === 'allow') { const ids = [...new Set((Array.isArray(b.uids) ? b.uids : []).map(x => str(x, 40)).filter(Boolean))]; if (!ids.length || ids.length > 500) return E('직원을 1명 이상 500명까지 골라 주세요.'); const on = !(b.on === 0 || b.on === false), js = JSON.stringify(ids);
+    const r = on ? await db.prepare(`INSERT INTO meta(k, v) SELECT 'sso:a:' || u.id, ? FROM users u WHERE u.id IN (SELECT value FROM json_each(?)) AND u.del=0 AND u.bot=0 AND u.demo=0 AND NOT EXISTS (SELECT 1 FROM meta l WHERE l.k = 'sso:l:u:' || u.id) ON CONFLICT(k) DO NOTHING`).bind(JSON.stringify({ t: now(), by: R.me.id }), js).run()
+      : await db.prepare(`DELETE FROM meta WHERE k IN (SELECT 'sso:a:' || value FROM json_each(?))`).bind(js).run();
+    const n = (r.meta && r.meta.changes) || 0; if (n) await audit(R, 'sso_allow', (on ? 'on ' : 'off ') + n); return J({ ok: true, n }); }
+  if (p[2] === 'approve') {   // 관리자 확인: 승인하는 순간에 요청 · 직원 · 기존 연결을 다시 확인하고, 하나라도 다르면 아무것도 바꾸지 않음
+    const id = str(b.id, 64), uid = str(b.uid, 40); if (!/^[0-9a-f]{64}$/.test(id) || !uid) return E('요청과 직원을 다시 골라 주세요.');
+    const same1 = async () => { const a = await ssoGet(db, 'sso:l:s:' + id), c = await ssoGet(db, 'sso:l:u:' + uid); return !!(a && c && a.uid === uid && c.h === id); };
+    const rq = await db.prepare(`SELECT v FROM meta WHERE k=?`).bind('sso:q:' + id).first(), Q = jp(rq && rq.v, null);
+    if (!Q) return (await same1()) ? J({ ok: true, same: 1 }) : E('이미 처리되었거나 없는 요청입니다. 목록을 다시 확인해 주세요.', 409);
+    if (Q.co !== C.co || typeof Q.sub !== 'string' || !Q.sub || await sha(`ssol|${C.co}|${C.iss}|${Q.sub}`) !== id) return E('지금 설정과 맞지 않는 요청입니다. 반려한 뒤 다시 로그인하게 해 주세요.', 409);
+    const x = await db.prepare(`SELECT lid FROM users WHERE id=? AND ${SSO_LIVE}`).bind(uid).first(); if (!x) return E('퇴직 · 삭제되었거나 가상 계정이라 연결할 수 없습니다.', 409);
+    try { await db.batch([db.prepare(`DELETE FROM meta WHERE k=? AND v=?`).bind('sso:q:' + id, rq.v), crGuard(db, 'changes()=1')].concat(ssoLinkSt(R, C, id, Q.sub, uid, 'adm', R.me.id, 'adm ' + (x.lid || '')))); }
+    catch (e) { if (await same1()) return J({ ok: true, same: 1 }); return E('요청 뒤에 직원 상태나 연결이 바뀌어 연결하지 못했습니다. 목록을 다시 확인해 주세요.', 409); }
+    return J({ ok: true });
+  }
+  return NF();
 }
 
 /* ── 채널 권한 ── */
@@ -1535,7 +2484,7 @@ async function unseed(db, ops) {
 }
 /* 3.81.0 업무 감사 기록 — 관리자 전용. 구분(act 앞부분) · 기간(한국 날짜) · 검색(대상 · 이름 · ID · 동작) · 쪽 넘김(id 아래로).
    급여(pay_ · pd_) 기록은 급여 전사 조회(2) 이상 또는 메이커만 — 시스템 관리자는 급여를 보지 않는 원칙. 내려받기(dl=1)는 최대 5,000건 · 감사에 남김 */
-const AUD_CAT = { acct: { i: ['login', 'fail', 'lock', 'pw', 'setup', 'recover', 'recover_fail', 'user_new', 'user_reset', 'user_del', 'user_edit', 'invite'] },
+const AUD_CAT = { acct: { i: ['login', 'fail', 'lock', 'pw', 'setup', 'recover', 'recover_fail', 'user_new', 'user_reset', 'user_del', 'user_edit', 'invite'], l: ['sso_'] },
   sys: { i: ['settings', 'seed', 'unseed', 'gw_admin', 'dept_area', 'org', 'org_plead', 'push_test', 'emoji', 'audit_export'], l: ['acl_'] },
   pay: { l: ['pay_', 'pd_'] }, hr: { l: ['hr_', 'trn_', 'cert_'] }, att: { l: ['wk_'] }, crew: { l: ['cr_'] },
   gw: { i: ['ch_new'], l: ['apv_', 'brd_', 'gw_', 'doc_', 'res_', 'sv_', 'ctr_'] }, dl: { i: ['cert_print', 'doc_file_get', 'gw_file_get', 'hr_export', 'audit_export'] } };
@@ -1729,6 +2678,7 @@ async function adsbGet(R) {
 async function admin(R) {
   const db = R.db, p = R.path, m = R.m, b = R.body || {};
   if (p[1] === 'export' && m === 'GET') return adminExport(R);
+  if (p[1] === 'sso') return ssoAdmin(R);   // 3.150.0 통합 로그인 연결 관리
   if (p[1] === 'lang' && p[2] && m === 'POST') return langSave(R);   // 3.141.0 G4
   if (p[1] === 'sysntc') {
     if (m === 'GET') { const r = await db.prepare(`SELECT v FROM settings WHERE k='sysntc'`).first(); return J({ ok: true, ntc: jp(r && r.v, null) }); }
@@ -6591,5 +7541,5 @@ async function ctrExt(R) {
   const r = await crBatch(db, ops); if (r.err) return X('busy', '그 사이 계약 상태가 변경되었습니다. 처음부터 다시 확인해 주세요.', 409);
   return J({ ok: true, st: rej ? 'rej' : nx ? 'run' : 'done', t, no: d.dno || '', hash: d.hash });
 }
-onRequest._t = { CREWR, PAYR, payOne, pdAmt, pdForPay, gwRich, gwTable, ctrCanon, sha, apvSpec, pushEncrypt, vapidJwt, pushKey, b64u, ub64, aclOf, aclCan, aclTop, aclAll, hrDue, G };   // 시험에서 표준 문서의 값과 맞춰 보기 위한 손잡이(요청으로는 닿지 않음)
+onRequest._t = { CREWR, PAYR, payOne, pdAmt, pdForPay, gwRich, gwTable, ctrCanon, sha, apvSpec, pushEncrypt, vapidJwt, pushKey, b64u, ub64, aclOf, aclCan, aclTop, aclAll, hrDue, G, SSO_MEM, ssoCfg, ssoPolicy };   // 시험에서 표준 문서의 값과 맞춰 보기 위한 손잡이(요청으로는 닿지 않음)
 
