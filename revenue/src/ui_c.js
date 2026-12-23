@@ -14,7 +14,7 @@ PAGES.close=()=>{const {D,S,L}=A,ms=[];for(let m=D.M0-3;m<=D.M0;m++)ms.push(m);c
   return `<section><h1>월 마감</h1><p class="lead">한 달의 자료가 모두 수신되고 서로 일치하는지 확인한 뒤 수치를 확정합니다. 미충족 항목은 사유와 조치 화면을 함께 표시합니다.</p>
     <div class="bar">${segSel('cl.m',ms.map(k=>[k,ymK(k)+(RV.isClosed(D,S,k)?' · 마감':k===D.M0?' · 진행 월':' · 마감 전')]),m)}</div>
     <div class="cal"><span>탑승분 확정 <b>${md(last+4)}</b></span><span>판매분 확정 <b>${md(last+10)}</b></span><span>마감 예정 <b>${md(last+11)}</b></span></div>
-    ${closed?`<p class="done">${ymL(m)}은 마감되었습니다${S.closed[m]?` (${md(S.closed[m].day)} 처리)`:''}. 해당 월의 수치는 확정되었으며, 이후 변동분은 익월 조정으로 처리합니다.</p>
+    ${closed?`<p class="done">${ymL(m)}은 마감되었습니다${S.closed[m]?` (${md(S.closed[m].day)} 처리)`:''}. 해당 월의 수치는 확정되었으며, 이후 변동분은 익월 조정으로 처리합니다.${RV.X26.cpList(S,m).length?` <a href="#/ac-pack">마감 자료</a>`:''}</p>
       ${snap&&drift>=1?`<div class="note"><b>마감 후 변동 ${W(drift/2)}</b> — 마감 이후 해당 월의 처리 내용이 변경되었습니다. 마감 시점 수치와의 차이는 익월 조정 전표로 반영해야 합니다.</div>`:''}
       <div class="bar"><button type="button" class="btn q" data-act="reopen" data-m="${m}">마감 취소</button></div>`:
     `<ul class="chk">${cc.map(x=>`<li class="${x.ok?(x.warn?'wn':''):'ng'}"><span class="ic" aria-hidden="true">${x.ok?(x.warn?'!':'✓'):'✕'}</span><b>${x.nm}</b><p>${x.txt}</p>${goBtn(x)}</li>`).join('')}</ul>
@@ -24,7 +24,7 @@ PAGES.close=()=>{const {D,S,L}=A,ms=[];for(let m=D.M0-3;m<=D.M0;m++)ms.push(m);c
     <div class="bar"><span class="pill ${Math.abs(dr-cr)<1?'ok':'red'}">${Math.abs(dr-cr)<1?'✓ 차변 = 대변':'차변 ≠ 대변'}</span><button type="button" class="btn g" data-act="glCsv" data-m="${m}">전표 요약 (CSV)</button></div>
     <p class="sm mut">계정별 월중 증감의 순액입니다. 항공권 건별 회계 처리를 계정별로 합산했으며, 건별 회계 처리는 거래 상세에서 확인할 수 있습니다.</p></section>
   <section><h2>장부 검증</h2>${tbl([{h:'검증 항목'},{h:'장부',a:'r'},{h:'명세 합계',a:'r'},{h:'결과',a:'c'}],RV.verify(D,S,L).map(v=>[{raw:`<td class="full" data-l="검증 항목">${v.nm}</td>`},W(v.a),W(v.b),`<span class="pill ${v.ok?'ok':'red'}">${v.ok?'일치':'불일치'}</span>`]))}</section>`;};
-ACT.close=d=>{const m=+d.m,r=A.L.ma.get(m);U.act(`${ymK(m)} 마감을 완료했습니다.`,S=>{S.closed[m]={day:A.D.T,snap:Array.from(r||[])};delete S.reopen[m];});};
+ACT.close=d=>{const m=+d.m,r=A.L.ma.get(m);U.act(`${ymK(m)} 마감을 완료했습니다.`,S=>{U.cpOnClose(S,m);S.closed[m]={day:A.D.T,snap:Array.from(r||[])};delete S.reopen[m];});};
 ACT.reopen=d=>{const m=+d.m;U.act(`${ymK(m)} 마감을 취소했습니다.`,S=>{delete S.closed[m];S.reopen[m]=1;});};
 ACT.glCsv=d=>{const m=+d.m;U.dl(`SkyDesk_Revenue_전표요약_${RV.ymStr(m)}.csv`,[['계정 번호','계정','구분','차변','대변']].concat(trial(m).map(x=>[x[0][0],x[0][1],x[0][2],x[1]>0?Math.round(x[1]):'',x[1]<0?Math.round(-x[1]):''])));};
 
@@ -150,6 +150,9 @@ PAGES.help=()=>`<section class="help"><h1>도움말</h1><p class="lead">SkyDesk 
     <li><b>운임 차액, 운임 배분, 화물, 마일리지, 상품권, 공휴일</b> — 탑승일을 운임이 더 높은 시기로 바꾸면 차액을 다시 계산해 받으며, 「판매 관리 › 변경 내역」에서 징수 현황을, 「심사 적발」에서 미징수 건을 확인합니다. 「정산 › 운임 배분 명세」는 타사와 운임을 나누는 항공권의 쿠폰 운임을 배분 협정(다자간 MPA · 특별 SPA)대로 다시 계산해 장부와 맞추고, 항공권 상세에 구간별 명세를 표시합니다. 「정산 › 화물 정산」에서 화물 운송장(AWB)과 CASS · 해외 화물 총판 회차의 입금 현황을 확인하고, 재계량 중량 차이는 CCA를 발행해 정정 청구합니다. 「회계 · 마감 › 마일리지 이연수익」과 「상품권 선수금」에서 이연 · 사용 내역과 잔액을 확인하고 상품권 법인 판매분을 등록합니다. 「기준 정보 › 공휴일 달력」에는 판매 부서가 있는 나라의 공휴일이 등록되어 있어 현금 입금 기한을 그 나라의 은행 영업일로 계산합니다. 한국 달력은 정산 회차의 입금 예정일에도 쓰입니다. 시스템 관리자가 앞날의 공휴일을 추가 · 해제합니다.</li>
     <li><b>항공권 상세의 탭</b> — 항공권 조회에서 거래를 열면 요약, 이력, 회계, 교환, 배분, 심사 탭으로 나누어 봅니다. 해당 내용이 있는 탭만 표시합니다. 「회계」는 그 항공권의 전표 전체와 계정별 잔액이고, 「교환」은 원 항공권부터 교환 발권까지의 번호와 잔여 가치입니다.</li>
     <li><b>마감 일정표</b> — 「월 마감」 아래에 단계별 기한, 담당 역할, 상태를 표시합니다. 기한이 지나도 끝나지 않은 단계는 지연 일수를 표시합니다.</li>
+    <li><b>BSP 차이 관리</b> — 「BSP 대조」에서 확인이 필요한 건을 등록하면 「정산 › BSP 차이 관리」에서 담당자, 회신 기한, 회신 내용, 처리 결과를 건별로 남깁니다. 남은 금액은 ADM · ACM으로 옮긴 금액과 처리 결과를 뺀 값입니다.</li>
+    <li><b>회계 전송 대조와 마감 자료</b> — 「회계 전송 대조」는 보낸 전표의 접수 · 반려 결과를 전송 금액과 맞추고, 재전송하면 이전 전송을 취소 전표로 연결합니다. 「마감 자료」는 월 마감을 처리한 때의 수치를 보관해 지금 장부와 비교합니다.</li>
+    <li><b>인계서</b> — 「종합 현황」에서 남은 업무와 의견을 인계서로 넘기고 인수자가 수령을 확인합니다. 본인이 담당하는 BSP 차이는 수령할 때 담당자가 바뀝니다.</li>
     <li><b>예외 현황</b> — 「보고서」에서 입금 지연 채권, 장기 미회수 ADM, 기한이 지난 판매 보고, 마감 미충족 · 확인 항목, 할인 한도 사용을 한 화면으로 확인합니다. 정상인 항목은 「없음」으로 표시합니다.</li>
     <li><b>회계 · 마감</b> — 선수금 현황과 수익 인식을 확인하고, 점검 항목을 모두 충족하면 전월을 마감합니다. 「만료 수입 추정」에서는 노쇼 뒤 환불하지 않은 쿠폰의 만료 수입을 만료일 전에 추정 인식하는 기준(경과 일수 · 반영 비율)을 회계 담당이 기안하고 수입관리 팀장이 결재합니다. 기준을 쓰면 월말에 추정액을 인식하고 다음 달 1일에 환입합니다.</li>
     <li><b>예산 결재 · 관리 부서의 일 단위 적용</b> — 「보고서 › 부서별 집계 › 예산 대비」의 「예산」 단추로 부서 · 대상 월의 판매 목표와 할인 · 무상 한도를 기안하고 본부장이 결재합니다(그 달만 또는 그 달부터 계속). 「기준 정보 › 부서 · 코스트센터」의 관리 부서 변경은 적용 시작일을 날짜로 정하며, 월 중간에 바꾸면 그날부터의 판매 · 수수료 · 전표만 새 부서로 집계합니다.</li>

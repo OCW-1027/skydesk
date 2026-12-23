@@ -66,7 +66,7 @@ function mergeIdl(b,o,t,kf){const A=x=>Array.isArray(x)?x:[],key=e=>kf&&isObj(e)
    v0.20.9: 상태 전체의 글자 치환을 하지 않음 — ① 그 기록 묶음에서 「기준에 없던 열쇠」(= 이 탭이 새로 만든 기록)의 열쇠 · 번호 필드(id · n)만 바꾸고
    ② 이 탭이 이번에 새로 남긴 처리 기록(기준에 없던 줄)의 문구에 그 번호가 낱말로 들어 있을 때만 함께 바꿈. 다른 묶음의 같은 글자(예: 승인 번호 GV-2612-901) · 사용자가 적은 문구(메모 · 사유)는 건드리지 않음
    c 카운터 경로 · m 기록 묶음 · re 번호 모양(앞부분, 숫자) · pad 자릿수 · add 번호 = 카운터 + add · fld 번호가 열쇠가 아니라 기록 안 필드인 묶음(화물 정정) */
-const SEQF=[{c:'ops.seq.GVS',m:'ops.gv',re:/^(GV-\d{4}-9)(\d+)$/,pad:2},{c:'ops.seq.CCA',m:'ops.cca',re:/^(CCA-\d{4}-)(\d+)$/,pad:3,fld:'id'},{c:'ops.seq.ACM',m:'ops.acm',re:/^(ACM-\d{4}-)(\d+)$/,pad:3},{c:'ops.seq.BK',m:'ops.brk',re:/^(BK-\d{4}-)(\d+)$/,pad:3},{c:'ops.seq.BG',m:'ops.bud',re:/^(BG-\d{4}-)(\d+)$/,pad:3},
+const SEQF=[{c:'ops.seq.GVS',m:'ops.gv',re:/^(GV-\d{4}-9)(\d+)$/,pad:2},{c:'ops.seq.CCA',m:'ops.cca',re:/^(CCA-\d{4}-)(\d+)$/,pad:3,fld:'id'},{c:'ops.seq.ACM',m:'ops.acm',re:/^(ACM-\d{4}-)(\d+)$/,pad:3},{c:'ops.seq.BK',m:'ops.brk',re:/^(BK-\d{4}-)(\d+)$/,pad:3},{c:'ops.seq.BG',m:'ops.bud',re:/^(BG-\d{4}-)(\d+)$/,pad:3},{c:'ops.seq.HO',m:'ops.hnd',re:/^(HO-\d{4}-)(\d+)$/,pad:3},
   {c:'fix.seq',m:'fix.req',re:/^(FX-\d{4}-)(\d+)$/,pad:3},{c:'mst.seq',m:'mst.req',re:/^(BM-\d{4}-)(\d+)$/,pad:3},{c:'auth.seq',m:'auth.req',re:/^(AR-\d{4}-)(\d+)$/,pad:3,add:40}];
 const at=(o,p)=>{for(const k of p.split('.')){if(o==null)return undefined;o=o[k];}return o;};
 const setAt=(o,p,v)=>{const ks=p.split('.'),last=ks.pop();for(const k of ks)o=o[k];o[last]=v;};
@@ -124,6 +124,7 @@ function dups(S){const c=new Map(),add=(k,id)=>{let x=c.get(k);if(!x)c.set(k,x=n
   const ac=at(S,'ops.acm')||{};for(const id in ac){const r=ac[id];if(r&&(r.st==='sub'||r.st==='iss'||r.st==='paid'))add('ACM '+r.bid,id);}
   const bk=at(S,'ops.brk')||{};for(const id in bk){const r=bk[id];if(r&&r.st==='sub')add('추정 수익 기준',id);}
   const bg=at(S,'ops.bud')||{};for(const id in bg){const r=bg[id];if(r&&r.st==='sub')add('예산 '+r.c,id);}
+  const hn=at(S,'ops.hnd')||{};for(const id in hn){const r=hn[id];if(r&&r.st==='sent')add('업무 인계 '+r.by+' '+r.to,id);}
   const fx=at(S,'fix.req')||{};for(const id in fx){const q=fx[id];if(!q||q.st!=='sub')continue;add('정정 요청 '+q.i,id);for(const j of (q.more||[]))add('정정 요청 '+j,id);}
   for(const [k,v] of [...c])if(v.size<2)c.delete(k);   /* 돌려주는 값: 중복인 대상 → 그 대상의 진행 중 문서 번호 묶음(v0.20.10 — 이전: 대상 이름만) */
   return c;}

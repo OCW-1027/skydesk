@@ -71,7 +71,7 @@ if(!POP){
   ['setMe','who','reset','undo','tourStart','popOpen'].forEach(k=>{ACT[k]=()=>{U.toast(NO);};});
   U.tourBoot=()=>{try{sessionStorage.removeItem('sdr-tour');const u=new URL(location.href);if(u.searchParams.has('tour')){u.searchParams.delete('tour');history.replaceState(null,'',u.toString());}}catch(e){}};   /* 시연 주소로 와도 시작하지 않음 */
   /* v0.20.1(R39-06): 보기 동작만 실행 — 그 밖의 단추(업로드 · 삭제 · 처리)는 상태를 바꾸기 전에(캡처 단계) 막음 */
-  const VIEW=new Set(['set','go','sheetX','term','why','introX','popMain','popBack','lang','print','calPrint','calGo','gridCsv','repCsv','glCsv','sampleCsv','masterDl','attView','dsrView','hvPlay','txClear','ccPick']);
+  const VIEW=new Set(['set','go','sheetX','term','why','introX','popMain','popBack','lang','print','calPrint','calGo','gridCsv','repCsv','glCsv','sampleCsv','masterDl','attView','dsrView','hvPlay','txClear','ccPick','bdOpen','hnOpen','cpCsv']);
   U.POPVIEW=VIEW;
   document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act]');if(!b||VIEW.has(b.dataset.act))return;e.preventDefault();e.stopImmediatePropagation();U.toast(NO);},true);
   /* 그래도 화면 안 처리로 이 창의 상태가 바뀌면 저장본으로 되돌림(공용 저장소에는 쓰지 않았음) */
