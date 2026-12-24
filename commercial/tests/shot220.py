@@ -32,7 +32,7 @@ async def main():
                 await A.wait_for_function("window.__g&&window.__g.GS.on&&window.__aclK",timeout=180000)
                 g=await A.evaluate("[...document.querySelectorAll('#grps button')].map(x=>x.innerText.trim())");lb=await A.inner_text('#langBtn')
                 if lang=='ko':
-                    chk(g[:4]==['홈','Garrula','그룹웨어','인사'] and lb=='EN','한국어: 메뉴 그대로 · 단추 EN',[g[:4],lb])
+                    chk(g[:4]==['홈','Garrula','그룹웨어','E-HR'] and lb=='EN','한국어: 메뉴 그대로 · 단추 EN',[g[:4],lb])
                     await A.evaluate("go('my')");await A.wait_for_selector('#ssMy .sstile',timeout=30000);t=await A.inner_text('#ssMy');chk('잔여 연차' in t,'한국어: 셀프 서비스 한국어',t[:80])
                     await A.evaluate("go('cert')");await A.wait_for_timeout(1500);await A.evaluate(f"window.__my.ceDoc('{cid}')");await A.wait_for_selector('[data-ce=print]',timeout=30000);await A.click('[data-ce=print]');await A.wait_for_timeout(800)
                     pr=await A.evaluate("(document.getElementById('wkPrn')||{}).innerHTML||''");chk('경력증명서' in pr and '위 사실을 증명합니다' in pr,'국문 증명서 인쇄 칸이 열림(인쇄 칸이 없던 문제)',pr[:200])

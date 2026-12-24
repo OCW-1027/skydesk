@@ -4123,7 +4123,7 @@ const I18N_MSG=Object.assign(Object.create(null),{
 "사진 Photo":"Photo",
 "출력 일시 Issued":"Issued",
 "확인 코드 Verification code":"Verification code",
-"출력 뒤 기록이 바뀌면 확인 코드가 달라집니다(SkyDesk Works → 인사 → 교육 → 개인 교육대장 → 출력본 확인).":"The verification code changes if records change after printing (SkyDesk Works → HR → Training → Personal training register → Verify printout).",
+"출력 뒤 기록이 바뀌면 확인 코드가 달라집니다(SkyDesk Works → E-HR → 교육 → 개인 교육대장 → 출력본 확인).":"The verification code changes if records change after printing (SkyDesk Works → E-HR → Training → Personal training register → Verify printout).",
 "인원 0명 — 없애거나 사람을 넣어 주세요":"no members — remove it or add people",
 "부서장 없음":"no department head",
 "본부 없음":"No division",

@@ -1,0 +1,32 @@
+{
+ "mt": {
+  "ko": [
+   "회의",
+   "회의체 등록부터 서명, 회의록 확정까지"
+  ],
+  "en": [
+   "Meetings",
+   "From setting up a series to signed, final minutes"
+  ]
+ },
+ "rq": {
+  "ko": [
+   "기안",
+   "양식을 골라 쓰고 결재 올리기"
+  ],
+  "en": [
+   "Drafting",
+   "Choose a form, write, and submit for approval"
+  ]
+ },
+ "wk": {
+  "ko": [
+   "결재",
+   "처리할 일 확인부터 승인, 부재 설정까지"
+  ],
+  "en": [
+   "Approvals",
+   "From your to-do list to approval and delegation"
+  ]
+ }
+}

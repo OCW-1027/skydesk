@@ -58,7 +58,9 @@ function helpSearch(q){q=q.trim().toLowerCase();const secs=[...$('helpBody').que
   $('helpQn').textContent=i18nMsgL(q?`${n}개 장`:'');if(q&&n){const f=secs.find(s=>!s.hidden);if(f)f.scrollIntoView({block:'start'});}}
 function helpZoom(src,alt){let z=$('hzbox');if(!z){z=document.createElement('div');z.id='hzbox';z.className='hzbox';z.innerHTML='<img alt=""><button class="btn pri">닫기</button>';document.body.appendChild(z);z.addEventListener('click',()=>z.hidden=true);}
   z.querySelector('img').src=src;z.querySelector('img').alt=alt;z.hidden=false;}
-function helpOpen(id){helpBuild();$('help').hidden=false;try{const hb=$('helpBody'),ht=$('helpTop');if(hb&&ht)ht.hidden=hb.scrollTop<600;}catch(e){}histPush('help');helpFigs();helpImgs();needJs('data_help',()=>typeof HELPFIG!=='undefined').then(()=>{helpFigs();helpImgs();}).catch(()=>{});if(id){const s=$(id);if(s){s.hidden=false;setTimeout(()=>s.scrollIntoView({block:'start'}),30);}}}
+/* 3.163.0: 새 도움말이 먼저. 예전 장(h-…)을 가리키는 단추는 예전 도움말을 그대로 엶 */
+function helpOpen(id){if(id&&/^h-/.test(id)){$('help').classList.remove('hgnew');return helpOpenOld(id);}return guideOpen(id||curPage());}
+function helpOpenOld(id){helpBuild();$('help').hidden=false;try{const hb=$('helpBody'),ht=$('helpTop');if(hb&&ht)ht.hidden=hb.scrollTop<600;}catch(e){}histPush('help');helpFigs();helpImgs();needJs('data_help',()=>typeof HELPFIG!=='undefined').then(()=>{helpFigs();helpImgs();}).catch(()=>{});if(id){const s=$(id);if(s){s.hidden=false;setTimeout(()=>s.scrollIntoView({block:'start'}),30);}}}
 
 /* 휴대폰에서 표를 카드처럼 쌓아 보이도록 표마다 모양을 표시(머리줄 이름 → data-th) */
 function helpTblTag(root){root.querySelectorAll('table').forEach(t=>{const hr=t.rows[0];if(!hr)return;const H=[...hr.cells].map(c=>c.tagName==='TH'?c.textContent.trim():'');if(!H.some(Boolean))return;t.classList.add('hstk');hr.classList.add('hhd');

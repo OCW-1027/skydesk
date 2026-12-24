@@ -29,7 +29,7 @@ async def main():
             st,me,_=call('GET','me',None,cka);st,j,_=call('POST','hr/emp',{'uid':me['me']['id'],'eno':'A0001','join_d':'2012-04-01','etype':'reg'},cka);chk(st==200,'관리자 인사 카드 입력',j)
             A=await open_as(cka,1440,900,'my');await A.wait_for_selector('#myMain .mycard',timeout=20000);t=await A.inner_text('#myMain')
             g=await A.evaluate("[...document.querySelectorAll('#grps button:not([hidden])')].map(x=>x.textContent)")
-            chk('인사' in g and 'A0001' in t and '2012-04-01' in t and '근속' in t and '정규직' in t,'내 정보: 인사 묶음 · 사번 · 입사일 · 근속 · 고용 형태',[g,t[:200]])
+            chk('E-HR' in g and 'A0001' in t and '2012-04-01' in t and '근속' in t and '정규직' in t,'내 정보: 인사 묶음 · 사번 · 입사일 · 근속 · 고용 형태',[g,t[:200]])
             await layout(A,'내 정보 PC','#pMy')
             await A.fill('#myTel','02-1234-5678');await A.click('[data-my="save"]');await A.wait_for_timeout(1500);st,m2,_=call('GET','me',None,cka);chk(m2['me']['tel']=='02-1234-5678','연락처 저장',m2['me'].get('tel'))
             await A.screenshot(path=os.path.join(HERE,'shot155_my.png'),full_page=True)

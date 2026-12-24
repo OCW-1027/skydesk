@@ -786,6 +786,7 @@ async function handle(req, env, ctx) {
   if (p0 === 'me' && path[1] === 'photo' && path.length === 2 && m === 'POST') return photoSet(R, R.me.id);   // 판 36 프로필 사진
   if (p0 === 'photo' && path[1] && path.length === 2 && m === 'GET') return photoGet(R, path[1]);
   if (p0 === 'photo' && path[1] && path[2] === 'del' && path.length === 3 && m === 'POST') { if (R.me.role !== 'A') return E('관리자만 지울 수 있습니다.', 403); R.body = { img: '' }; return photoSet(R, path[1]); }
+  if (p0 === 'guide' && path.length === 1) return m === 'GET' ? guideGet(R) : m === 'POST' ? guideSet(R) : NF();   // 3.163.0 내 도움말 설정(즐겨찾기 · 순서 · 마친 강)
   if (p0 === 'gui' && path.length === 1 && m === 'POST') return guiSet(R);   // 판 36 Garrula 내 목록 설정(고정 · 보기)
   if (p0 === 'emoji') {
     if (!path[1] && m === 'GET') return J({ ok: true, emoji: (await db.prepare(`SELECT id, nm, img, by_uid FROM emoji WHERE del=0 ORDER BY nm`).all()).results || [] });
@@ -2993,6 +2994,17 @@ async function chIcon(R, ch) {
   if (ic) { const cm = /^c:e[0-9a-f]{18}$/.test(ic) ? await R.db.prepare(`SELECT 1 AS x FROM emoji WHERE id=? AND del=0`).bind(ic.slice(2)).first() : /^a:[a-z]{2,10}$/.test(ic) || EMO_RE.test(ic); if (!cm) return E('이모지 하나를 선택해 주세요.'); }
   await R.db.batch([ic ? R.db.prepare(`INSERT INTO ch_ic(ch, ic, by_uid, t) VALUES(?,?,?,?) ON CONFLICT(ch) DO UPDATE SET ic=excluded.ic, by_uid=excluded.by_uid, t=excluded.t`).bind(ch, ic, R.me.id, now()) : R.db.prepare(`DELETE FROM ch_ic WHERE ch=?`).bind(ch), bump(R.db)]);
   return J({ ok: true });
+}
+/* 3.163.0 내 도움말 설정: 본인 것만 읽고 저장. 정해진 항목 · 글자 모양 · 개수만 받음(settings 'gde:'+본인 번호) */
+const GDE_ID = /^[a-z]{1,12}$/, GDE_LS = /^[a-z]{1,12}\/[a-z0-9]{1,16}$/;
+const gdeList = (L, n, f) => Array.isArray(L) ? [...new Set(L.slice(0, n * 2).filter(x => typeof x === 'string' && f(x)))].slice(0, n) : [];
+async function guideGet(R) { const r = await R.db.prepare(`SELECT v FROM settings WHERE k=?`).bind('gde:' + R.me.id).first(); return J({ ok: true, v: r ? jp(r.v, null) : null }); }
+async function guideSet(R) {
+  const v = R.body.v; if (!v || typeof v !== 'object' || Array.isArray(v)) return E('저장할 설정이 없습니다.');
+  const id = x => GDE_ID.test(x), it = {};
+  if (v.it && typeof v.it === 'object' && !Array.isArray(v.it)) for (const k of Object.keys(v.it).slice(0, 20)) if (id(k)) it[k] = gdeList(v.it[k], 60, id);
+  const g = { fav: gdeList(v.fav, 60, x => id(x) || GDE_LS.test(x)), sec: gdeList(v.sec, 20, id), it, done: gdeList(v.done, 800, x => GDE_LS.test(x)) };
+  await R.db.prepare(`INSERT INTO settings(k, v, u) VALUES(?, ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, u=excluded.u`).bind('gde:' + R.me.id, JSON.stringify(g), now()).run(); return J({ ok: true });
 }
 async function guiSet(R) {   // 정해진 항목만 저장: fav 고정한 채널(순서대로) · col 보기(1 이름 한 줄에 하나 · 2 둘 · 3 마지막 글까지) · sort · nw 새 글 모아 보기
   const v = R.body.v; if (!v || typeof v !== 'object' || Array.isArray(v)) return E('저장할 설정이 없습니다.');
