@@ -110,6 +110,12 @@ class Rec:
         await s.pg.evaluate("""([X,cx])=>{const w=document.createElement('div');w.id='__mk';w.style.cssText='position:fixed;inset:0;z-index:2147483647;pointer-events:none';w.innerHTML=X.map(([n,x,y,a,b])=>`<div style="position:absolute;left:${x-4}px;top:${y-4}px;width:${a+8}px;height:${b+8}px;border:2px solid #e8590c;border-radius:9px"></div><div style="position:absolute;left:${Math.max(cx+3,x-19)}px;top:${y-10}px;width:23px;height:23px;border-radius:50%;background:#e8590c;color:#fff;font:700 13px/23px 'IBM Plex Sans KR',sans-serif;text-align:center;box-shadow:0 0 0 2px #fff">${n}</div>`).join('');document.body.appendChild(w);w.popover='manual';w.style.cssText+=';display:block!important;visibility:visible!important;width:auto;height:auto;border:0;padding:0;margin:0;background:none;overflow:visible';w.showPopover()}""", [X, max(0, b["x"] - pad)])
         x, y = max(0, b['x'] - pad), max(0, b['y'] - pad); w, h = min(vw - x, b['width'] + 2 * pad), min(vh - y, b['height'] + 2 * pad, maxh)
         await s.pg.screenshot(path=f'{s.dir}/fig/{name}.png', clip={'x': x, 'y': y, 'width': w, 'height': h}); await s.pg.evaluate("document.getElementById('__mk').remove()"); s.figs[name] = [round(w), round(h)]
+    async def tall(s, h, *a, **k):
+        """긴 화면은 창 높이를 잠시 키워 그림을 찍음"""
+        global VH
+        v = VH; VH = h; await s.pg.set_viewport_size({'width': VW, 'height': h}); await s.pg.wait_for_timeout(600)
+        try: await s.fig(*a, **k)
+        finally: VH = v; await s.pg.set_viewport_size({'width': VW, 'height': v}); await s.pg.wait_for_timeout(500)
     async def sign(s, sel='#sgpPad'):
         """서명판에 획을 그으며 찍음"""
         await s.pg.wait_for_selector(sel); await s.still(); b = await s.pg.locator(sel).bounding_box(); import math

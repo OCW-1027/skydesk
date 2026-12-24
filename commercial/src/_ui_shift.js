@@ -174,7 +174,7 @@ function sfRng(ix){const o=[];let a=ix[0],b=ix[0];for(let i=1;i<=ix.length;i++){
 /* ── 화면 ── */
 function sfCan(stn){const r=myRole();if(r==='A')return true;if(r!=='E')return false;const ms=myStn();return !ms||ms.includes(stn);}
 function sfOpen(){plnInit();if(!SF.ym)SF.ym=today().slice(0,7);const st=Object.keys(DB.stn).sort();
-  if(!SF.stn||!DB.stn[SF.stn]){const has=sfAll('emp|').map(e=>e.stn);SF.stn=st.find(c=>has.includes(c))||(myStn()||[])[0]||st.find(c=>/Tokyo/.test(DB.stn[c].z||''))||st[0]||'';}
+  if(!SF.stn||!DB.stn[SF.stn]){const has=sfAll('emp|').map(e=>e.stn);SF.stn=st.find(c=>has.includes(c))||(myStn()||[])[0]||(st.includes($('stSel').value)?$('stSel').value:st[0])||'';}
   $('sfYm').value=SF.ym;$('sfStn').innerHTML=st.map(c=>`<option${c===SF.stn?' selected':''}>${c}</option>`).join('');
   $('sfDept').innerHTML='<option value="">전체 부서</option>'+SF_DEPT.map(d=>`<option${d===SF.dept?' selected':''}>${esc(d)}</option>`).join('');sfRender();}
 function sfRender(){document.querySelectorAll('#sfTab button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===SF.tab)));

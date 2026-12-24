@@ -3100,8 +3100,8 @@ input.gwq[type=search]:focus{border-color:var(--accent);outline:none;box-shadow:
 /* 3.75.0 年末調整 */
 .pynen th{font-weight:400;text-align:left}.pynen td{text-align:right}.ncsec{border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;margin:0 0 8px;background:#fff}.ncsec>b{display:block;margin:0 0 6px;font-size:13px}.ncsec .ctrow{flex-wrap:wrap}.pynenbox .wkchips{flex-wrap:wrap}
 /* 3.78.0 算定基礎 */
-.sttbl small{display:block;color:#5b6676;font-size:11px;font-weight:400}.sttbl td:nth-child(2),.sttbl td:nth-child(3){text-align:right}.sttbl td:last-child{text-align:center}
-@media (max-width:700px){.sttbl td:nth-child(2)::before{content:'4 ~ 6월 평균';display:block;color:#5b6676;font-size:11px}.sttbl td:nth-child(3)::before{content:'지금 → 9월';display:block;color:#5b6676;font-size:11px}.sttbl td:nth-child(2),.sttbl td:nth-child(3){text-align:left}}
+.tntbl.sttbl small{display:block;color:#5b6676;font-size:11px;font-weight:400}.tntbl.sttbl td:nth-child(2),.tntbl.sttbl td:nth-child(3){text-align:right}.tntbl.sttbl td:last-child{text-align:center}
+@media (max-width:700px){.tntbl.sttbl td:nth-child(2)::before{content:'4 ~ 6월 평균';display:block;color:#5b6676;font-size:11px}.tntbl.sttbl td:nth-child(3)::before{content:'지금 → 9월';display:block;color:#5b6676;font-size:11px}.tntbl.sttbl td:nth-child(2),.tntbl.sttbl td:nth-child(3){text-align:left}}
 @media (max-width:700px){.gmtbl td:nth-child(2)::before{content:'3개월 평균'}.gmtbl td:nth-child(3)::before{content:'지금 → 적용'}}
 
 /* 3.80.2 사용자 부서 고르기 */
@@ -3687,10 +3687,28 @@ div.stw{color:#0f172a}#sisV>*+*{margin-top:12px}#sisBody .sfr+.sfr{margin-top:6p
 #svRts input:focus{outline:2px solid var(--accent);outline-offset:-1px}
 
 /* 3.170.0 테두리를 따로 정하지 않은 입력 칸이 브라우저 기본 검은 테두리로 나오던 것 */
-:where(section.page,.help,.gbox) :where(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color])){border:1px solid var(--line2);border-radius:6px;padding:3px 6px;background:#fff}
+:where(section.page,.help,.gbox,.drawer) :where(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color])){border:1px solid var(--line2);border-radius:6px;padding:3px 6px;background:#fff}
 @media (min-width:1101px){#pSup .kpis.spk{grid-template-columns:repeat(7,minmax(0,1fr))}}
-@media (max-width:640px){.tscroll:has(>.tcard){overflow:visible;max-height:none!important;border:0}.tcard,.tcard tbody{display:block;min-width:0;width:100%}.tcard tr:has(th){display:none}
-  .tcard tr:has(td){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 14px;padding:10px 0;border-top:1px solid #e2e8f0}.tcard tr:has(td) td{border:0;padding:0;background:none;min-width:0;white-space:normal;text-align:right;overflow-wrap:anywhere}
-  .tcard tr:has(td) td[data-l]{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.tcard td[data-l]::before{content:attr(data-l);color:#64748b;font:400 12px var(--f-ui);white-space:nowrap;text-align:left}.tcard tr:has(td) td[data-l]:empty{display:none}.tcard tr:has(td) td:not([data-l]){grid-column:1/-1;text-align:left}
-  .tcard tr:has(td) td.l[data-l],#sl-apt .tcard td[data-l],#sl-chk .tcard td:nth-child(7){grid-column:1/-1}.tcard td.l[data-l]{text-align:left}}
-@media (max-width:640px){.tcard tr:has(td) td.mono{white-space:nowrap}.tcard tr:has(td) td.mono small{display:inline}}
+@media (max-width:640px){.tscroll:has(>.tbcard){overflow:visible;max-height:none!important;border:0}.tbcard,.tbcard tbody{display:block;min-width:0;width:100%}.tbcard tr:has(th){display:none}
+  .tbcard tr:has(td){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 14px;padding:10px 0;border-top:1px solid #e2e8f0}.tbcard tr:has(td) td{border:0;padding:0;background:none;min-width:0;white-space:normal;text-align:right;overflow-wrap:anywhere}
+  .tbcard tr:has(td) td[data-l]{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.tbcard td[data-l]::before{content:attr(data-l);color:#64748b;font:400 12px var(--f-ui);white-space:nowrap;text-align:left}.tbcard tr:has(td) td[data-l]:empty{display:none}.tbcard tr:has(td) td:not([data-l]){grid-column:1/-1;text-align:left}
+  .tbcard tr:has(td) td.l[data-l],#sl-apt .tbcard td[data-l],#sl-chk .tbcard td:nth-child(7){grid-column:1/-1}.tbcard td.l[data-l]{text-align:left}}
+@media (max-width:640px){.tbcard tr:has(td) td.mono{white-space:nowrap}.tbcard tr:has(td) td.mono small{display:inline}}
+#dDays{min-width:66px;flex:none}
+@media (max-width:640px){#kpis{display:grid;grid-template-columns:1fr 1fr;overflow:visible}#kpis .kpi{min-width:0;border-bottom:1px solid var(--line)}#kpis .kpi:nth-child(2n){border-right:0}}
+@media (max-width:640px){#lvSyTbl.tbcard td:nth-child(5){display:none}#lvTbl.tbcard td:nth-child(13){display:none}.tbcard tr:has(td) td.mono small{margin-left:4px}}
+@media (max-width:640px){#lvFlt{display:grid;grid-template-columns:repeat(6,1fr);width:100%}#lvFlt button{grid-column:span 2;padding-left:4px;padding-right:4px}#lvFlt button:nth-child(n+4){grid-column:span 3}#lvSyTbl.tbcard td.nw,#lvTbl.tbcard td.nw{display:flex;gap:6px}#lvSyTbl.tbcard td.nw .btn,#lvTbl.tbcard td.nw .btn{flex:1 1 0;width:auto;margin:0}}
+@media (max-width:640px){#pgChart #dDays{flex:0 0 66px;width:66px}#pgChart .tg:has(#dDate) .lb{display:none}#pgChart #dDate{flex:1 1 110px;min-width:0;width:auto}.altt.tbcard td:nth-child(1){display:none}}
+#stKpi .kpi{flex-direction:column;border-bottom:1px solid var(--line)}#stKpi .kpi b{order:0}
+@media (min-width:701px){#stKpi{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));overflow:visible}#stKpi .kpi{min-width:0}#stKpi .kpi:nth-child(5n){border-right:0}#stTbl th,#stTbl td{padding-left:5px;padding-right:5px}#stTbl td br+small.msg{display:inline-block;max-width:104px;white-space:normal;line-height:1.35}}
+@media (min-width:1200px){#bdTbl th,#bdTbl td{padding-left:3px;padding-right:3px}#bdTbl td.c input{width:88px;max-width:100%}}
+@media screen and (max-width:640px){.srp .srt.tbcard td,.srp .srt.tbcard tr.tot td{padding:0;border:0;text-align:right;background:none;white-space:normal}.srp .srt.tbcard thead{display:none}.srp .srt.tbcard{overflow:visible}.srp .srt.tbcard td[colspan]{grid-column:1/-1;text-align:left;font-weight:700}.srp .srt.tbcard tr td:first-child{font-weight:700}.srp .srt.tbcard td.l{white-space:normal}#cfgSkpBox table input{width:44px;padding:4px}#cfgSkpBox table th,#cfgSkpBox table td{padding-left:2px;padding-right:2px}#cfgSkpBox table td:first-child{white-space:normal;min-width:74px}}
+
+@media (min-width:701px){#stTbl td br+small.msg{display:block;max-width:112px;margin:0 auto 3px}#sf-emp td:nth-child(5){white-space:normal}#sf-emp td:nth-child(5) .sfskc{margin-bottom:3px}#sf-emp th,#sf-emp td{padding-left:4px;padding-right:4px}#sf-emp td:nth-child(5){min-width:0;width:262px}}
+.stdsr td.l,#rtkBody td.l{font-family:var(--f-ui)}
+@media screen and (max-width:640px){.srp .srt.tbcard td:not(.l){white-space:nowrap}.srp .srt.tbcard td[data-l]::before{white-space:normal}#cfgRtkBox .tbcard tr:has(td) td:first-child,#cfgOrgBox .tbcard tr:has(td) td:first-child,#sf-emp .tbcard td:nth-child(2),#sf-emp .tbcard td:nth-child(5),#sf-pat .tbcard td:nth-child(2),#cfgRtkBox .tbcard td:nth-child(8){grid-column:1/-1}#cfgRtkBox .tbcard input,#cfgRtkBox .tbcard select,#cfgOrgBox .tbcard input,#cfgOrgBox .tbcard select,#sf-emp .tbcard td[data-l]>input:not([type=checkbox]),#sf-emp .tbcard select,#sf-pat .tbcard input,#sf-pat .tbcard select{min-width:0;width:auto;max-width:100%;flex:0 1 auto}#cfgOrgBox .tbcard td[data-l]>input,#cfgOrgBox .tbcard td[data-l]>select{max-width:62%}#sf-emp .tbcard td:nth-child(5){flex-wrap:wrap;justify-content:flex-start}#cfgOrgBox .tbcard td{padding-left:0!important}}
+@media screen and (max-width:640px){.tbcard tr:has(td) td[data-l]{justify-content:flex-end}.tbcard td[data-l]::before{margin-right:auto}#sf-pat .tbcard input[type=color]{min-width:36px}}
+@media (min-width:701px){#sf-emp .sfskc{padding:1px 7px;position:relative}#sf-emp .sfskc input{position:absolute;opacity:0;width:1px;height:1px}#sf-emp .sfskc:focus-within{outline:2px solid var(--accent);outline-offset:1px}}
+#pStn .tscroll:has(#stTbl){max-height:62vh}#rtkBody .rtkt{background:#fff}
+@media (max-width:640px){#rtkBody .rtkscr{background:#fff;border:1px solid var(--line);border-radius:8px;padding:2px 12px}}
+@media screen and (max-width:640px){.tbcard tr:has(td) td[colspan]:not([colspan="1"]){grid-column:1/-1;white-space:normal;text-align:left;overflow-wrap:anywhere}}

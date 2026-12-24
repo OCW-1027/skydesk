@@ -1,0 +1,30 @@
+"""바차트 — 화면 → 막대 → 선택 상세 · 점검 → 옮기기 → 대체편 → AOG → 마이 바차트 · 인쇄(가상 스케줄 · 예시 실시간)"""
+import asyncio, sys
+import rec
+from rec import Rec, Srv
+async def run(lang='ko'):
+    sv = Srv(8909)
+    try:
+        ck = sv.admin(dept='운항통제팀'); sv.call('POST', 'admin/seed', {}, ck); R = Rec('chart', lang); await R.open(sv, ck, 'chart', '#chart .leg'); p = R.pg; await p.wait_for_timeout(2500)
+        VH0 = rec.VH
+        async def tall(h, *a, **k): rec.VH = h; await p.set_viewport_size({'width': rec.VW, 'height': h}); await p.wait_for_timeout(700); await R.fig(*a, **k); rec.VH = VH0; await p.set_viewport_size({'width': rec.VW, 'height': VH0}); await p.wait_for_timeout(700)
+        pick = "([a,b])=>{document.querySelectorAll('.gpk').forEach(e=>e.classList.remove('gpk'));const L=[...document.querySelectorAll('#chart .leg')].filter(e=>{const r=e.getBoundingClientRect(),c=document.getElementById('chart').getBoundingClientRect();return e.dataset.id.startsWith(a)&&r.width>=b&&r.left>c.left+130&&r.right<c.right-4&&r.top>c.top+70});if(L[0])L[0].classList.add('gpk');return L.length}"
+        await R.scene('바차트에서는 비행기마다의 하루 일정을 막대로 봅니다.', to='home')
+        await tall(900, 'home', '#kpis >>> .cmain', ['#kpis', '.tg:has(#dDate)', '.zmg', '#chart .axis .corner', '#chart .rhead >> nth=2', '#chart .vline.now i'], pad=6, maxh=760); await R.hl('#chart .rhead', nth=2)
+        await R.fig('tool', '#kpis + .tools', ['.tg:has(#segView)', '.tg:has(#lvMode2)', '.tg:has(#tzSel)', '#optBtn'], pad=6, maxh=300)
+        await p.select_option('#dDays', '1'); await p.wait_for_timeout(1200); await R.scene('막대의 길이가 비행시간이고, 꼬리표가 실제 상태입니다.', to='bar'); await p.evaluate("()=>{document.getElementById('chart').scrollTop=99}"); await tall(900, 'bar', '#chart', ['#chart .leg[data-id^=TW502] >> nth=0', '#chart .row .gap >> nth=1', '#chart .row .lvb.l3, #chart .row .lvb.l2 >> nth=0'], pad=0, maxh=430)
+        await R.scene('막대를 누르면 시각과 비행기, 예약이 나옵니다.', to='detail', still=False); print('pick', await p.evaluate(pick, ['TW502', 60])); await R.click('.gpk', wait=900); await tall(900, 'detail', '#drawer', ['#detail dl.dl > dd >> nth=0', '#detail dl.dl > dd >> nth=1', '#detail dl.dl > dt:text-is("기재") + dd', '#detail dl.dl > dt:text-is("예약") + dd'], pad=0, maxh=700)
+        await R.scene('점검 결과에서 문제가 있는 편을 찾습니다.', still=False); await R.click('#dwTab [data-v="iss"]', wait=600); await R.fig('issue', '#drawer', ['#dwIssN', '#issues li >> nth=1'], pad=0, maxh=460)
+        await R.scene('막대를 끌면 시각과 비행기를 바꾸어 볼 수 있습니다.', '실제 스케줄은 바뀌지 않습니다.', to='move', still=False); await p.evaluate("()=>{const c=document.getElementById('chart');c.scrollTop=0}"); print('pick', await p.evaluate(pick, ['TW162', 50])); l, b = await R.box('.gpk'); await R.move('.gpk'); await p.mouse.move(b['x'] + b['width'] / 2, b['y'] + b['height'] / 2); await p.mouse.down()
+        for k in range(1, 9): await p.mouse.move(b['x'] + b['width'] / 2 + k * 7, b['y'] + b['height'] / 2); await p.wait_for_timeout(40); R._ev(k='jump', x=b['x'] + b['width'] / 2 + k * 7, y=b['y'] + b['height'] / 2); await R.still('type')
+        await p.mouse.up(); await p.wait_for_timeout(900); await R.still(); await tall(900, 'moved', '#kpis + .tools >>> .cmain', ['#chart .leg em >> nth=0', '#chart .ghost >> nth=0', '#undo'], pad=6, maxh=620)
+        await p.click('#dwTab [data-v="det"]'); await p.wait_for_timeout(400); await tall(1300, 'acts', '#detail .detail-edit', ['[data-act="d15"]', '[data-act="cnl"]', '[data-act="orig"]'], pad=8, maxh=500); await R.scene('되돌리기를 누르면 원래대로 돌아갑니다.', still=False); await R.click('#undo', wait=900)
+        import datetime as dt; D = (dt.datetime.now() + dt.timedelta(days=1)).strftime('%Y-%m-%d'); await p.select_option('#dDays', '3'); await p.wait_for_timeout(900); L = f'#chart .leg[data-id^="TW301|{D}"]'; await p.evaluate("q=>document.querySelector(q).scrollIntoView({block:'center',inline:'center'})", L); await p.click(L); await p.wait_for_timeout(500); await R.scene('결항이 나면 손님을 옮길 다른 편을 찾아 줍니다.', to='alt', still=False); await R.click('[data-act="alt"]', until='#altBox table', wait=700); await p.fill('#altNeed', '40'); await p.keyboard.press('Tab'); await p.select_option('#altDays', '3'); await p.wait_for_timeout(700); await R.still(); await R.fig('alt', '#altBox', ['.fld:has(#altDays), label:has(#altDays)', '.fld:has(#altNeed), label:has(#altNeed)', '.altsum', '.altt tr >> nth=1'], pad=0, maxh=520); await p.click('#altClose'); await p.wait_for_timeout(400)
+        await p.select_option('#dDays', '5'); await p.wait_for_timeout(1000); await R.scene('비행기가 멈추면 세 가지 방법을 견주어 봅니다.', to='aog', still=False); await p.click('#chart .rhead[data-tail="HL8030"]'); await p.wait_for_timeout(500); await R.click('#aogBtn', until='#aogBox', wait=1200); await p.fill('#aogHrs', '10:00'); await p.click('#aogRun'); await p.wait_for_timeout(1200); await R.still(); await tall(900, 'aog', '#aogBox', ['.fields >> nth=0', '.aogT >> nth=0 >> xpath=preceding-sibling::*[1]', '.aogT >> nth=0 >> tbody', 'button:has-text("바차트에 그려 보기") >> nth=0'], pad=0, maxh=760); await p.click('#aogClose'); await p.wait_for_timeout(400)
+        await R.scene('마이 바차트에서 내 비행기와 노선만 고릅니다.', to='mine', still=False); await R.click('#dwTab [data-v="view"]', wait=600); await p.click('[data-pk="r-none"]'); await p.fill('#pickRq', 'NRT'); await p.wait_for_timeout(500)
+        for i in range(2): await p.check(f'#pickR label:visible input >> nth={i}')
+        await p.wait_for_timeout(800); await p.fill('#vName', '나리타 노선'); await R.still(); await tall(1000, 'mine', '#drawer', ['#pickT', '#pickR', '.fields:has(#vName)'], pad=0, maxh=900)
+        await p.click('[data-pk="r-all"]'); await p.wait_for_timeout(700); await R.scene('인쇄에서 바차트나 지점 운항표를 종이나 PDF로 만듭니다.', still=False); await R.click('#prBtn', until='#prn:not([hidden])', wait=1500); await R.fig('print', '#prn', ['#prKind', '#prO-chart', 'button:has-text("인쇄 · PDF로 저장")'], pad=0, maxh=620)
+        await R.close(); print('scenes', len(R.sc), 'stills', R.n, 'figs', list(R.figs))
+    finally: sv.stop()
+asyncio.run(run(sys.argv[1] if len(sys.argv) > 1 else 'ko'))

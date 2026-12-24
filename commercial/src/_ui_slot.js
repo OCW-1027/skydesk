@@ -8,8 +8,8 @@ const slUtc=(x,d)=>{const z=stz(x.ap)||(aptOf(x.ap)||{}).z;return z?l2u(z,d,x.tm
 function slOpen(){plnInit();const ss=$('slSn');ss.innerHTML=snOpts();const t0=today();
   if(!SL.sn||!DB.seasons.some(s=>s.id===SL.sn))SL.sn=(DB.seasons.find(s=>s.from<=t0&&t0<=s.to)||DB.seasons[0]||{}).id||'';ss.value=SL.sn;if(!$('slfTy').options.length)$('slfTy').innerHTML=slTyOpt();slRender();}
 function slApList(){const s=new Set(sltRecs().filter(x=>x.sn===SL.sn).map(x=>x.ap));for(const c in DB.stn){const v=slLv(c);if(v==='2'||v==='3')s.add(c);}return [...s].sort();}
-/* 휴대폰에서 표를 카드로: 제목 줄의 말을 칸마다 붙여 둠(모양은 style.css .tcard) */
-function tblCards(...els){for(const el of els)if(el)for(const t of el.matches('table')?[el]:el.querySelectorAll('table.slt')){const H=[...(t.rows[0]?.cells||[])].map(c=>{const x=c.textContent.trim();return SDL.lang==='en'&&i18nT(x)||x;});t.classList.add('tcard');
+/* 휴대폰에서 표를 카드로: 제목 줄의 말을 칸마다 붙여 둠(모양은 style.css .tbcard) */
+function tblCards(...els){for(const el of els)if(el)for(const t of el.matches('table')?[el]:el.querySelectorAll('table.slt')){const H=[...(t.rows[0]?.cells||[])].map(c=>{const x=c.textContent.trim();return SDL.lang==='en'&&i18nT(x)||x;});t.classList.add('tbcard');
   for(const r of t.rows)for(const d of r.cells)if(d.tagName==='TD'&&d.colSpan===1&&H[d.cellIndex]&&!d.querySelector('button'))d.dataset.l=H[d.cellIndex];}}
 function slRender(){const ap=$('slAp'),L=slApList();ap.innerHTML='<option value="">전체 공항</option>'+L.map(c=>`<option${c===SL.ap?' selected':''}>${c}</option>`).join('');if(SL.ap&&!L.includes(SL.ap)){ap.insertAdjacentHTML('beforeend',`<option selected>${esc(SL.ap)}</option>`);}
   $('slTab').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===SL.tab)));['led','use','chk','cal','apt'].forEach(k=>$('sl-'+k).hidden=k!==SL.tab);

@@ -19,7 +19,10 @@ function stTimes(l,k){const o=opxPick(l,typeof LV!=='undefined'?LV.recs[l.id]:nu
 const QMK=' <small class="stw" title="실시간 자료의 시각이 계획 날짜와 맞는지 확인이 필요합니다. 정시율 · 지연 코드 대상에서 뺐습니다. 지연 코드 창에서 실제 출발 시각을 직접 넣으면 그 값으로 계산합니다.">날짜 확인</small>';
 const STSN={CNL:'결항',DIV:'회항',DEP:'출발',ARR:'도착',AIR:'운항 중',DLY:'지연',GCL:'탑승 마감'};
 const STF=['siFn','siTy','siTm','siSt','siCt','siAc','stDc0','stDm0','stDc1','stDm1','stDc2','stDm2','stDr','stAtd','stPsc'];
-function renderStn(){if($('pStn').hidden)return;const snap={};STF.forEach(id=>{const n=$(id);if(n)snap[id]=n.value;});const fo=document.activeElement&&document.activeElement.id;
+/* 3.171.0 적는 중에 다시 그려도(휴대폰 자판이 열려 화면 크기가 바뀔 때 · 실시간 자료가 들어올 때) 입력 줄에 적던 값을 지킴 */
+function renderStn(){const k=ST.px||ST.dc,bx=document.querySelector('#stTbl .stdcbox'),V=k&&bx&&bx.dataset.k===k?[...bx.querySelectorAll('input,select')].map(e=>[e.id,e.value]):null,ae=V&&document.activeElement&&document.activeElement.id;
+  renderStn0();const nb=document.querySelector('#stTbl .stdcbox');if(nb&&k)nb.dataset.k=k;if(nb&&V){V.forEach(([i,v])=>{const e=$(i);if(e&&e.value!==v)e.value=v;});if(ae&&$(ae)&&nb.contains($(ae)))$(ae).focus();}}
+function renderStn0(){if($('pStn').hidden)return;const snap={};STF.forEach(id=>{const n=$(id);if(n)snap[id]=n.value;});const fo=document.activeElement&&document.activeElement.id;
   stnDraw();STF.forEach(id=>{const n=$(id);if(n&&snap[id]!=null)n.value=snap[id];});if(fo&&STF.includes(fo)&&$(fo))try{$(fo).focus();}catch(e){}
   try{wxStnBox($('stSel').value);if(ST.dc){const r=(ST.rows||[]).find(x=>x.l.id===ST.dc);if(r)wxDcFill(r.l);}}catch(e){console.error(e);}}
 function stnDraw(){const st=$('stSel').value,C=DB.cfg.cnt;if(!DB.stn[st])return;

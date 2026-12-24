@@ -733,7 +733,7 @@ function ovOpen(pages){return [...document.querySelectorAll('.help,.gdlg,.mgdlg,
 function ovClose(e){const f=OVC[e.id];try{if(f)f();else e.hidden=true;}catch(err){console.error(err);}return e.hidden;}
 /* Esc: 창이 둘 이상 겹쳐 있을 때 맨 위 창부터. 창이 하나일 때와 확인 창 · 둘러보기 · 로그인 화면 · 열린 작은 메뉴는 저마다의 처리에 맡김 */
 function ovEsc(e){if(e.key!=='Escape'||e.defaultPrevented)return;try{if(!$('cfm').hidden||(typeof TS!=='undefined'&&TS)||!$('login').hidden||document.querySelector('.memenu:not([hidden]),.mgpop:not([hidden])'))return;
-    const L=ovOpen(1);if(L.length<2)return;e.stopImmediatePropagation();e.preventDefault();ovClose(L[L.length-1]);}catch(err){console.error(err);}}
+    const L=ovOpen(1);if(L.length<2&&!(L[0]&&(L[0].id==='aogDlg'||L[0].id==='gdlg')))return;e.stopImmediatePropagation();e.preventDefault();ovClose(L[L.length-1]);}catch(err){console.error(err);}}
 function histInit(){try{const r={sd:1,root:1,i:0};history.replaceState(r,'');HIST.on=1;HIST.n=0;const st={sd:1,pg:curPage(),ov:'',i:++HIST.n};history.pushState(st,'');HIST.cur=st;}catch(e){return;}
   window.addEventListener('keydown',ovEsc,true);
   window.addEventListener('popstate',e=>{const s=e.state||{},prev=HIST.cur||{};HIST.bk=0;if(HIST.skip){HIST.skip=0;HIST.cur=s;return;}HIST.pop=1;
@@ -800,7 +800,8 @@ function initShell(){
   $('dwBtn').addEventListener('click',()=>{drawerShow(document.body.classList.contains('dwoff'));dirty();});
   if(u().dwOff)drawerShow(false);
   const pop=$('optPop'),ob=$('optBtn'),pclose=()=>{pop.hidden=true;ob.setAttribute('aria-expanded','false');};
-  ob.addEventListener('click',e=>{e.stopPropagation();pop.hidden=!pop.hidden;ob.setAttribute('aria-expanded',String(!pop.hidden));});
+  ob.addEventListener('click',e=>{e.stopPropagation();pop.hidden=!pop.hidden;ob.setAttribute('aria-expanded',String(!pop.hidden));
+    if(!pop.hidden){pop.style.transform='';const r=pop.getBoundingClientRect(),w=document.documentElement.clientWidth,x=r.left<12?12-r.left:r.right>w-12?w-12-r.right:0;if(x)pop.style.transform=`translateX(${x}px)`;}});   /* 3.171.0 창이 화면 왼쪽 밖으로 잘리던 것 */
   document.addEventListener('click',e=>{if(!pop.hidden&&!pop.contains(e.target)&&!ob.contains(e.target))pclose();});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!pop.hidden)pclose();});
   // 시각 칸: 930 · 0930 · 9:30 → 09:30 (24시간제)

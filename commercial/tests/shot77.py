@@ -81,9 +81,9 @@ async def main():
           /* 최근 7일(달력 기준이 아님)은 그대로 */
           __prep({idx:%s,dn:'7',got:['2026-11','2026-12']});o.d7=F.msupWin().xc.length;__unmock();return o;})()"""%(IDX,IDX))
         lv,au,ap,ou=r['live'],r['auto'],r['ap'],r['out']
-        chk('선택 기간 3일' in lv['src'] and '실시간 수집 2일' in lv['src'] and '+ 제외 1일' in lv['src'] and '제외 1일(실시간 수집 없음 1일 — 2026-12-02)' in lv['miss'] and lv['sum']==3 and lv['req']==0 and lv['cur']==2 and lv['xc']==['2026-12-02'],
+        chk('선택 기간 3일' in lv['src'] and '실시간 수집 2일' in lv['src'] and '+ 제외 1일' in lv['src'] and '제외 1일 (실시간 수집 없음 1일 — 2026-12-02)' in lv['miss'] and lv['sum']==3 and lv['req']==0 and lv['cur']==2 and lv['xc']==['2026-12-02'],
             'S9-04 실시간 수집만 12-01 ~ 03(목록에 1 · 3일): 실시간 2일 + 제외 1일 = 선택 3일, 빠진 날은 요청하지 않음',lv)
-        chk('선택 기간 3일' in au['src'] and '항공포털 실적 2일' in au['src'] and '+ 제외 1일' in au['src'] and '실시간 수집 없음 1일 — 2026-12-05' in au['miss'] and au['sum']==3,'S9-04 자동: 항공포털 2일 + 제외 1일(실시간 수집 없음) = 3일',au)
+        chk('선택 기간 3일' in au['src'] and '항공포털 실적 2일' in au['src'] and '+ 제외 1일' in au['src'] and '실시간 수집 없음 1일 — 2026-12-05' in au['miss'] and au['sum']==3,'S9-04 자동: 항공포털 2일 + 제외 1일 (실시간 수집 없음) = 3일',au)
         chk('선택 기간 3일' in ap['src'] and '항공포털 실적 2일' in ap['src'] and '+ 제외 1일' in ap['src'] and '보유 범위 밖 1일 — 2026-12-05' in ap['miss'] and ap['sum']==3,'S9-04 항공포털 실적만: 항공포털 범위 뒤 날짜는 「보유 범위 밖」으로 제외 = 3일',ap)
         # 3.31.0: 오늘 날짜에 따라 달라지는 부분(12-05 ~ 오늘)은 오늘 기준으로 기대값 계산 — 11-28 ~ min(12-20, 오늘)
         import datetime as _dt
