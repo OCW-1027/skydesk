@@ -44,7 +44,7 @@ const MGEMO=['👍','✅','👀','🙏','🎉','❤️','😂','😮','😢','�
 function msgRe(pid,k){if(GS.on)return gRe(pid,k);const M=msgD(),out=[];for(const key in M.rx){const r=M.rx[key],a=key.split('|');if(!r.del&&a[0]===pid&&(a[2]||'ok')===k)out.push(a[1]);}return out;}
 function msgReKeys(pid){if(GS.on){const p=GS.msgs[pid];return p?Object.keys(p.re||{}).filter(k=>k!=='ok'&&(p.re[k]||[]).length):[];}const M=msgD(),o=[];for(const key in M.rx){const a=key.split('|');if(!M.rx[key].del&&a[0]===pid&&a[2]&&!o.includes(a[2]))o.push(a[2]);}return o;}
 function msgReact(pid,k){if(GS.on)return gReact(pid,k);if(k==='ok')return msgRxToggle(pid);const M=msgD(),me=msgMe(),key=pid+'|'+me.id+'|'+k,r=M.rx[key],t=msgNow();if(r&&!r.del){r.del=1;r.u=t;r.w=msgW();}else M.rx[key]={u:t,w:msgW()};dirty();msgRender();}
-const msgEmoHtml=k=>{if(k.indexOf('c:')===0){const e=GS.emoji.find(x=>'c:'+x.id===k);return e?`<img class="gemj" src="${esc(e.img)}" alt=":${esc(e.nm)}:" title=":${esc(e.nm)}:">`:'';}return esc(k);};
+const msgEmoHtml=k=>{if(k.indexOf('a:')===0)return gxaT(k.slice(2));if(k.indexOf('c:')===0){const e=GS.emoji.find(x=>'c:'+x.id===k);return e?`<img class="gemj" src="${esc(e.img)}" alt=":${esc(e.nm)}:" title=":${esc(e.nm)}:">`:'';}return esc(k);};
 /* 내 글 수정 · 지우기(서버 없이도) */
 function msgEditDo(pid,x){if(GS.on){const ed=$('mgEd');if(ed&&ed._pk)gTrack(ed);return gEdit(pid,x,ed&&ed._pk?ed._pick:null);}const p=msgD().ps[pid],me=msgMe();if(!p||p.by!==me.id)return Promise.resolve(false);if(gTick(p.x)!==gTick(x.trim()))p.ed=1;p.x=x.trim().slice(0,4000);p.u=msgNow();p.w=msgW();dirty();return Promise.resolve(true);}
 function msgDelDo(pid){if(GS.on)return gDel(pid);const p=msgD().ps[pid],me=msgMe();if(!p||p.by!==me.id)return;p.del=1;p.u=msgNow();p.w=msgW();dirty();msgRender();}

@@ -81,6 +81,7 @@ ck((await ic(V, cid, '🎉'))[0] === 404 && (await ic(A, dm, '🎉'))[0] === 400
 { const e = (await call(A, 'POST', 'emoji', { nm: '정시출발', img: PNG }))[1].id; ck((await ic(A, cid, 'c:' + e))[0] === 200, '회사 이모지를 채널 이모지로'); ck((await ic(A, cid, ''))[0] === 200 && (await sync(A)).chans.find(c => c.id === cid).ic === '', '지우면 기본으로'); }
 ck((await ic(A, cid, '✈️🎉'))[0] === 400, '채널 그림 두 개는 거절');
 ck((await call(A, 'POST', 'msgs/' + m2.id + '/react', { k: '👍👍' }))[0] === 400, '반응 두 개는 거절');
+for (const e of ['a:depart', 'a:deice']) ck((await ic(A, cid, e))[0] === 200 && (await sync(B)).chans.find(c => c.id === cid).ic === e, '항공 아이콘 ' + e); for (const e of ['a:', 'a:x', 'a:DEPART', 'a:dep art', 'a:<b>', 'a:depart"x', 'a:' + 'z'.repeat(11), 'aa:depart', 'a:depart\n']) { const z = await ic(A, cid, e); ck(z[0] === 400 || e.trim() === 'a:depart', '아이콘 키가 아님 거절 ' + JSON.stringify(e), z); } await ic(A, cid, '');
 /* 5. 내 목록 설정 */
 r = await call(A, 'POST', 'gui', { v: { fav: [cid, cid, 'all', 5, '', 'x'.repeat(200)], col: 3, sort: 'nm', nw: 0, evil: 'x'.repeat(9000) } }); ck(JSON.stringify(r[1].v) === JSON.stringify({ fav: [cid, 'all'], col: 3, sort: 'nm', nw: 0 }) && JSON.stringify((await sync(A)).gui) === JSON.stringify(r[1].v) && !(await sync(B)).gui, '목록 설정: 정해진 항목만 · 나만', r);
 ck((await call(A, 'POST', 'gui', { v: [] }))[0] === 400 && (await call(A, 'POST', 'gui', {}))[0] === 400, '이상한 설정 거절');

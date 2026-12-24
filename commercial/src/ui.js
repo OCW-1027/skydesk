@@ -769,7 +769,7 @@ function todoEntry(l){if(POP&&popNo('entry')){popMain('entry','in',{fn:l.fn,date
 // 처음 보이는 화면(PC별). 기본은 오늘 할 일(예전 tdFirst 설정은 쓰지 않음)
 // 글자 크기(PC별): body.fz + --fz 배율. 생성 규칙은 tools/fz_css.py
 const FZV=['1','1.12','1.25'];
-function fzApply(v){v=FZV.includes(String(v))?String(v):'1';const b=document.body;b.classList.toggle('fz',v!=='1');b.style.setProperty('--fz',v);try{localStorage.setItem('sd-fz',v);}catch(e){}
+function fzApply(v){v=FZV.includes(String(v))?String(v):'1';const b=document.body;b.classList.toggle('fz',v!=='1');b.style.setProperty('--fz',v);try{localStorage.setItem('sd-fz',v);}catch(e){}if(window.__g&&$('pgMsg'))gLookApply().catch(()=>{});
   const g=$('segFz');if(g)g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.v===v)));
   requestAnimationFrame(()=>{window.dispatchEvent(new Event('resize'));try{fitHeight();render();}catch(e){}});}
 try{const v=localStorage.getItem('sd-fz');if(v&&v!=='1'){document.body.classList.add('fz');document.body.style.setProperty('--fz',v);}}catch(e){}

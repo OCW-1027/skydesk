@@ -285,8 +285,6 @@ function gCfgInfo(){const e=$('cfGInfo');if(!e)return;const srv=GS.cfg&&GS.cfg.o
 const GLK={base:['기본'],sky:['하늘','#eef6fc','#e1eef8','#2f7fb8','#1f2d3a','#d7e9f7'],mint:['민트','#eefaf5','#ddf3ea','#1f9a73','#1d3a30','#d2efe2'],peach:['복숭아','#fff5ef','#ffe7da','#d9653f','#4a2a1e','#ffdcca'],
   lav:['라벤더','#f6f3fd','#ebe5fa','#7457c4','#2e2645','#e3daf9'],lemon:['레몬','#fffbea','#fbf1c6','#b88a0c','#3d3410','#f6e9b0'],sakura:['벚꽃','#fff4f7','#fde4eb','#cf4f77','#4a2330','#fad6e1'],forest:['숲','#f2f7ef','#e1ecd9','#4b8538','#22311b','#d6e8cb'],
   cocoa:['코코아','#f8f2ec','#ecdfd2','#8a5a3b','#3a2a20','#e8d6c4'],night:['밤하늘','#161d2c','#0f1522','#7fb4ff','#e6ecf5','#24324d']};
-const GFN={'':['사이트 기본',''],gowun:['고운돋움 — 부드러운','Gowun Dodum'],jua:['주아 — 동글동글','Jua'],gaegu:['개구 — 손글씨','Gaegu'],pen:['나눔펜 — 펜글씨','Nanum Pen Script',3],hi:['하이멜로디 — 귀여운','Hi Melody',3],batang:['고운바탕 — 명조','Gowun Batang'],dohyeon:['도현 — 또렷한','Do Hyeon'],sun:['해바라기 — 단정한','Sunflower:wght@500']};
-const GFZ={s:['작게',13],m:['보통',14],l:['크게',16],xl:['아주 크게',18]};
 const gLookKey=()=>'garrula.look.'+(GS.on&&GS.me?GS.me.id:'local');
 function gLookGet(){try{const o=JSON.parse(localStorage.getItem(gLookKey())||'{}');return o&&typeof o==='object'?o:{};}catch(e){return {};}}
 function gLookSet(o){try{localStorage.setItem(gLookKey(),JSON.stringify(o));}catch(e){}gLookApply();}

@@ -8,8 +8,8 @@
 .gph1 .mgwall{inset:-30px;background:var(--gphoto,none) var(--gpos,center)/cover no-repeat;filter:blur(var(--gblur,0px))}
 .gph1 .mgwall+.mg:before{content:"";position:fixed;inset:0;z-index:-1;background:#fff;opacity:var(--gdim,.2);pointer-events:none}
 .gph1.gdk .mgwall+.mg:before{background:#0c1322}
-#pgMsg .mg{position:relative;z-index:1;border:0;background:none;overflow:visible;border-radius:0;gap:14px;grid-template-columns:348px minmax(0,1fr);color:var(--gi)}
-#pgMsg .mg.th{grid-template-columns:348px minmax(0,1fr) 348px}
+#pgMsg .mg{position:relative;z-index:1;border:0;background:none;overflow:visible;border-radius:0;gap:14px;grid-template-columns:calc(348px*var(--gw1,1)) minmax(0,1fr);color:var(--gi)}
+#pgMsg .mg.th{grid-template-columns:calc(348px*var(--gw1,1)) minmax(0,1fr) 348px}
 #pgMsg .mgside{background:none;border:0;color:var(--gi)}
 .gph1 .mgside{background:rgba(255,255,255,.76)!important;border-radius:24px;backdrop-filter:blur(14px);padding:0 6px 6px}
 .gph1.gdk .mgside{background:rgba(12,19,34,.66)!important}
@@ -40,7 +40,7 @@
 .gci{position:relative;min-width:0}.gmo{position:absolute;right:3px;top:50%;transform:translateY(-50%);width:28px;height:28px;border:0;border-radius:9px;background:var(--gsl);color:var(--gsi);display:none;place-items:center;padding:0;box-shadow:0 1px 4px rgba(18,30,50,.16)}
 @media (hover:hover){.gci:hover>.gmo{display:grid}}.gmo:focus-visible{display:grid}
 .gls{display:grid;grid-template-columns:minmax(0,1fr);gap:1px 4px;padding:0 2px}.gls.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
-#pgMsg .gnl{display:flex;align-items:center;gap:8px;width:100%;height:33px;min-height:33px;padding:0 9px;border-radius:11px;font-size:14px;min-width:0}#pgMsg .gnl .gem{font-size:15px;width:19px;flex:none;text-align:center;line-height:1}#pgMsg .gnl .mgcn{display:block;flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#pgMsg .gnl .mgur{margin-left:auto}
+#pgMsg .gnl{display:flex;align-items:center;gap:8px;width:100%;height:calc(33px*var(--gk,1));min-height:0;padding:0 9px;border-radius:11px;font-size:14px;min-width:0}#pgMsg .gnl .gem{font-size:15px;width:1.3em;flex:none;text-align:center;line-height:1}#pgMsg .gnl .mgcn{display:block;flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#pgMsg .gnl .mgur{margin-left:auto}
 .glk1{display:inline-flex;flex:none;opacity:.7;vertical-align:-1px;margin-left:-3px}.gtx .glk1,.mgtt .glk1{margin-left:4px}.gmu{display:inline-flex;opacity:.65;flex:none}
 #pgMsg .mgci:hover{background:var(--gsf)}#pgMsg .mgci.on{background:var(--gsl);color:var(--gsi);font-weight:700;box-shadow:0 2px 10px rgba(18,40,70,.12)}#pgMsg .mgci.gdm.on,#pgMsg .mgci.gdm:hover{box-shadow:none;background:none;color:var(--gi)}.gnwm{border:0;background:none;width:100%;min-height:34px;color:var(--gm);font-size:13px;border-radius:12px}.gnwm:hover{color:var(--gi);text-decoration:underline;text-underline-offset:3px}#pgMsg .mgci.unread .mgcn{font-weight:700}#pgMsg .mgci.muted:not(.on){opacity:.68}
 .gnw{background:var(--gbx);border-radius:20px;padding:5px;margin:0 2px 4px}
@@ -113,3 +113,10 @@
 .mgdlg .fld input:not([type=checkbox]):not([type=radio]):not([type=file]),.mgdlg .fld textarea{border:1px solid var(--line2,#cbd5e1);border-radius:9px;padding:7px 11px;background:#fff;width:100%;min-height:38px;height:auto}.mgdlg .fld input:focus,.mgdlg .fld textarea:focus{outline:2px solid #93b4f5;outline-offset:0}
 #pgMsg .mgcomp textarea::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:760px) and (pointer:fine){#pgMsg .mgp .mgacts{position:absolute;right:8px;top:-18px;left:auto;margin:0;padding:4px 5px;background:var(--pb);box-shadow:0 8px 28px rgba(18,30,50,.2);opacity:0;pointer-events:none}#pgMsg .mgp:hover .mgacts,#pgMsg .mgp:focus-within .mgacts{opacity:1;pointer-events:auto}}
+
+/* 3.160.0 항공 아이콘 타일 · 글꼴 분류 · 글자 크기를 목록까지 */
+.gai{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.26em;line-height:0;color:var(--c)}.gai svg{width:100%;height:100%;fill:currentColor;display:block}
+.gce>.gai{width:1.1em;height:1.1em;vertical-align:middle}.gdk .mgside .gai,.gnight .gai{color:color-mix(in srgb,var(--c) 34%,#fff)}#pgMsg.gdk:not(.gnight) .mgci.on .gai{color:var(--c)}
+.mgpop:has(.gep.wide){width:460px;max-width:min(460px,96vw)}.gep.wide .gepl{max-height:min(480px,58vh)}.gair{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}.geg.gair button{height:auto;min-height:62px;padding:8px 2px 6px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;font-size:23px}.geg.gair button[hidden]{display:none}.gab>span:last-child{font-size:12px;line-height:1.25;color:#334155;text-align:center;word-break:keep-all;overflow-wrap:anywhere;font-family:inherit}.geg.gair button[aria-pressed="true"]{background:#e6eef7;box-shadow:inset 0 0 0 1.5px #17498f}
+.glfg h5{margin:11px 0 6px;font-size:12.5px;font-weight:600;color:var(--muted)}.glfg section:first-child h5{margin-top:0}.glft button{font-size:15px}
+#pgMsg{--gw1:1}#pgMsg[style*="--gk"]{--gw1:calc(.5 + var(--gk,1)*.5)}

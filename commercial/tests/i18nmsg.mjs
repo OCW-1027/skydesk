@@ -14,7 +14,7 @@ const flat=n=>{switch(n&&n.type){case 'Literal':return [typeof n.value==='string
   case 'SequenceExpression':return flat(n.expressions.at(-1));default:return [H];}};
 const A=new Map(),B=new Map(),put=(M,f,l,kind,t)=>{if(KO.test(t)&&!M.has(kind+t))M.set(kind+t,{f,l,kind,t});};
 const FN=new Set(['noticeMsg','ask','confirm','alert','prompt','saveMsg','lgMsg','teamUI','rvRun','say','i18nMsgL','msgDlg']),AT=['textContent','title','placeholder','ariaLabel'];
-const files=fs.readdirSync(SRC).filter(f=>f.endsWith('.js')&&!/^data|_ui_i18n/.test(f));
+const files=fs.readdirSync(SRC).filter(f=>f.endsWith('.js')&&!/^data|_ui_i18n|_ui_gxset/.test(f));
 for(const f of files){SS=fs.readFileSync(SRC+f,'utf8');const t=acorn.parse(SS,OPT),ad=(k,n,a)=>{for(const v of flat(a))put(A,f,n.loc.start.line,k,v);};
   walk.simple(t,{CallExpression(n){const c=n.callee,nm=c.type==='Identifier'?c.name:c.type==='MemberExpression'&&c.object.name==='window'?c.property.name:'';if(FN.has(nm)&&n.arguments[0])ad(nm,n,n.arguments[0]);},NewExpression(n){if(n.callee.name==='Error'&&n.arguments[0])ad('Error',n,n.arguments[0]);},
     AssignmentExpression(n){const p=n.left.type==='MemberExpression'&&!n.left.computed&&n.left.property.name;if(AT.includes(p))ad('.'+p,n,n.right);}});

@@ -2,6 +2,11 @@
    i18nMsg(글, 헐겁게): 전체 → 문장 → 「 · 」 조각 순으로 찾아 모두 번역될 때만 바꿈.
    헐겁게=true는 알림 · 확인 창(noticeMsg · ask · 브라우저 기본 창)에서만 — 화면 글 전체에 쓰면 사람이 쓴 제목(「급여 규정 수정」)까지 바뀌므로 한글 7자 미만 틀은 화면 글에 쓰지 않음 */
 const I18N_MSG=Object.assign(Object.create(null),{
+'올린 파일을 찾을 수 없습니다. 다시 올려 주세요.':'The uploaded file was not found. Upload it again.',
+'회의 자료는 {0}개까지 붙일 수 있습니다.':'Up to {0} files can be attached to a meeting.',
+'확정한 회의록만 결재로 올릴 수 있습니다.':'Only finalized minutes can be submitted for approval.',
+'올린 결재 문서를 찾을 수 없습니다.':'The approval document was not found.',
+'명단에 같은 이름과 소속이 있습니다. 명단에서 이름을 찾아 서명해 주세요.':'This name and organization are already listed. Find the name on the list and sign there.',
 "전자 문서용 직인":"E-document seal",
 "회의체 등록 · 수정":"Meeting series saved",
 "회의체 시작 · 종료":"Meeting series opened / closed",

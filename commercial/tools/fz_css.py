@@ -21,8 +21,8 @@ def blocks(css,i=0):
 def pref(s):
     s=s.strip()
     if s.startswith(':root') or s.startswith('html') or s.startswith('@'):return None
-    if s.startswith('body'):return 'body.fz'+s[4:]
-    return 'body.fz '+s
+    if s.startswith('body'):return 'body:is(.fz,.fzg)'+s[4:]
+    return 'body:is(.fz,.fzg) '+s
 def gen(bl):
     o=[]
     for sel,d in bl:
