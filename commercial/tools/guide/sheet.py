@@ -7,6 +7,7 @@ for k, w, n in (('pc', 700, 3), ('m', 300, 6)):
     C = [[] for _ in range(n)]; H = [0] * n
     for f in [x for x in F if x.endswith('_m.png') == (k == 'm')]:
         i = Image.open(f).convert('RGB'); s = min(1, w / i.width * (1 if i.width > w else 1)); i = i.resize((int(i.width * s), int(i.height * s)), Image.LANCZOS); c = H.index(min(H)); C[c].append((H[c], i, os.path.basename(f)[:-4])); H[c] += i.height + 26
+    if not max(H): continue
     o = Image.new('RGB', (n * (w + 12), max(H)), '#889'); d = ImageDraw.Draw(o)
     for c, L in enumerate(C):
         for y, i, t in L: d.text((c * (w + 12) + 4, y + 6), t, fill='white'); o.paste(i, (c * (w + 12), y + 24))

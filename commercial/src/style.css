@@ -3617,4 +3617,6 @@ body.mtrolling{overflow:hidden}body.mtrolling>*:not(#mtRoll):not(dialog){visibil
 .hgt,.hgt :is(tbody,tr,td){display:block}.hgt thead{display:none}.hgt tr{border-bottom:1px solid #d3dbe4;padding:9px 0}.hgt td{border:0;padding:1px 0;width:auto!important}.hgt3 td:nth-child(n+2)::before{content:attr(data-th) ": ";color:#586679}}
 @media (max-width:480px){#help.hgnew #hgOpen{display:none}.hgls button{grid-template-columns:38px minmax(0,1fr) auto}.hgls em{display:none}}
 
-.bddlg>.rqfld{margin-bottom:14px}
+:is(.bddlg,.gdspd)>.rqfld{margin-bottom:14px}
+.syeq .fmfh input[data-eq],.syeq .fmc input[data-eo]{border:1px solid #cbd5e1;border-radius:7px;padding:7px 10px;font:inherit;font-size:14px;color:#0f172a;background:#fff;min-width:0}.syeq .fmc{flex-wrap:nowrap}.syeq .fmc input[data-eo]{flex:1 1 auto;max-width:420px}
+@media (max-width:900px){.ognav button[data-og="dept"]{padding-left:9px!important}}

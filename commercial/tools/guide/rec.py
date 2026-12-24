@@ -85,11 +85,13 @@ class Rec:
         clip, _, end = clip.partition(' >>> ')   # 'A >>> B' = A부터 B까지
         l = s.pg.locator(clip).nth(nth); top = await s.pg.evaluate("Math.max(0,...[...document.querySelectorAll('header,nav,.topbar,.subnav')].filter(e=>/sticky|fixed/.test(getComputedStyle(e).position)&&e.getBoundingClientRect().top<=1).map(e=>e.getBoundingClientRect().bottom).filter(b=>b<200))")
         await l.evaluate("(e,p)=>{const t=e.getBoundingClientRect().top;if(!e.closest('#mtRoll,#wkPrn,dialog'))scrollTo(0,Math.max(0,scrollY+t-p))}", max(top, 100) + pad); await s.pg.wait_for_timeout(120); b = await l.bounding_box(); X = []
-        if b['y'] + min(b['height'], 60) > vh: await l.scroll_into_view_if_needed(); await s.pg.wait_for_timeout(150); b = await l.bounding_box()   # 안쪽에서 따로 움직이는 칸
+        if b['y'] + min(b['height'], 420) > vh: await l.evaluate("e=>e.scrollIntoView({block:'center'})"); await s.pg.wait_for_timeout(150); b = await l.bounding_box()   # 안쪽에서 따로 움직이는 칸
         if b['y'] < max(top, 100) - 2 and vw > 700: await s.pg.evaluate('scrollTo(0,0)'); await s.pg.wait_for_timeout(150); b = await l.bounding_box()   # 따라 움직이는 옆 칸
         if end: q = await s.pg.locator(end).first.bounding_box(); x0 = min(b['x'], q['x']); b = {'x': x0, 'y': b['y'], 'width': max(b['x'] + b['width'], q['x'] + q['width']) - x0, 'height': q['y'] + q['height'] - b['y']}
         for i, m in enumerate(marks):
-            sel, n = (m, 0) if isinstance(m, str) else m; q = s.pg.locator(sel).filter(visible=True); q = (q if await q.count() > n else s.pg.locator(sel)).nth(n)
+            sel, n = (m, 0) if isinstance(m, str) else m; q = l.locator(sel).filter(visible=True)   # 그림 안에서 먼저 찾음
+            if await q.count() <= n: q = s.pg.locator(sel).filter(visible=True)
+            q = (q if await q.count() > n else s.pg.locator(sel)).nth(n)
             bb = await q.evaluate("e=>{const R=[...e.children].filter(c=>c.offsetParent).map(c=>c.getBoundingClientRect()),b=e.getBoundingClientRect(),g=/wkchips|mtsgm/.test(e.className)&&R.length;const x=b.left,y=b.top,r=g?Math.max(...R.map(c=>c.right)):b.right,o=b.bottom;return [x,y,r-x,o-y]}")
             X.append([i + 1, *bb])
         await s.pg.evaluate("""([X,cx])=>{const w=document.createElement('div');w.id='__mk';w.style.cssText='position:fixed;inset:0;z-index:2147483647;pointer-events:none';w.innerHTML=X.map(([n,x,y,a,b])=>`<div style="position:absolute;left:${x-4}px;top:${y-4}px;width:${a+8}px;height:${b+8}px;border:2px solid #e8590c;border-radius:9px"></div><div style="position:absolute;left:${Math.max(cx+3,x-19)}px;top:${y-10}px;width:23px;height:23px;border-radius:50%;background:#e8590c;color:#fff;font:700 13px/23px 'IBM Plex Sans KR',sans-serif;text-align:center;box-shadow:0 0 0 2px #fff">${n}</div>`).join('');document.body.appendChild(w);w.popover='manual';w.style.cssText+=';display:block!important;visibility:visible!important;width:auto;height:auto;border:0;padding:0;margin:0;background:none;overflow:visible';w.showPopover()}""", [X, max(0, b["x"] - pad)])
