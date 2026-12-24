@@ -755,7 +755,7 @@ async function handle(req, env, ctx) {
     const ct = req.headers.get('Content-Type') || ''; if (m !== 'DELETE' && !/^application\/json/i.test(ct)) return E('허용되지 않은 요청입니다.', 415);
     const big = path[0] === 'gw' && path[1] === 'files' && (path.length === 2 || (path.length === 4 && path[3] === 'part')) && /(?:^|;\s*)gs=[0-9a-f]{64}/.test(req.headers.get('Cookie') || '');   // 판 12: 첨부 올리기만 큰 요청 허용(로그인 쿠키가 있을 때)
     const mid = path[0] === 'crew' && ['pairs', 'plan', 'alerts', 'pool'].includes(path[1]) && path.length === 2 || path[0] === 'hs' && path[1] === 'send' && path.length === 2 && /(?:^|;\s*)gs=[0-9a-f]{64}/.test(req.headers.get('Cookie') || '');   // 판 23: 자동 편성 묶음 올리기(페어링 300줄 · 배정 600줄)
-    const mtBig = path[0] === 'mt' && path[1] === 'meet' && path.length === 4 && ['save', 'fin'].includes(path[3]) && /(?:^|;\s*)gs=[0-9a-f]{64}/.test(req.headers.get('Cookie') || '');   // 3.161.0 회의 저장 · 확정: 안건 30개를 모두 상한까지 적은 길이(약 10만 자)
+    const mtBig = m === 'POST' && path[0] === 'mt' && path[1] === 'meet' && path.length === 4 && ['save', 'fin'].includes(path[3]) && /(?:^|;\s*)gs=[0-9a-f]{64}(?=;|$)/.test(req.headers.get('Cookie') || '');   // 3.161.0 회의 저장 · 확정: 안건 30개를 모두 상한까지 적은 길이(약 10만 자)
     const t = m === 'DELETE' ? '' : await req.text(); if (t.length > (big ? 2100000 : path[0]==='admin' && path[1]==='lang' && m==='POST' ? LANG_BYTES : mid ? 700000 : mtBig ? 200000 : path[0] === 'xs' && path[1] === 'up' && path.length === 2 ? GW_CHUNK + 4096 : 65536)) return E('요청이 너무 큽니다.', 413);
     if (path[0] === 'bc') R.blen = enc.encode(t).length;   // 판 34: 바차트 저장은 본문 바이트로 한도(60,000)
     try { R.body = t ? JSON.parse(t) : {}; } catch (e) { return E('요청 형식이 올바르지 않습니다.'); }

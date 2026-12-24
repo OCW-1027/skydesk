@@ -388,4 +388,41 @@ async function beforeCommit(match, first, other) {
   ck(L.find(m=>m.id===a)?.why==='가상 사유' && L.find(m=>m.id===b)?.why==='','MC02 목록에 사유',L.map(m=>m.why));
   ck(O.ok && O.meets.length===1 && O.meets[0].id===b && !JSON.stringify(O).includes('가상 사유'),'MC03 다른 회의에만 참석한 사람에게는 사유가 가지 않음',O.meets);
 }
+/* 3.162.0 회의 요청 길이는 JSON 전체의 문자열 길이 */
+{
+  const body=(await P1(OW,'mt/body',BD({cyc:'n',mem:[],ext:[],ag:[],nm:'가상 경계 회의'})))[1].id;
+  const create=async()=> (await P1(OW,'mt/new',{body,d:TD}))[1].id;
+  const id=await create(), other=await create(), p='mt/meet/'+id+'/';
+  const detail=async()=> (await G1(OW,'mt/meet/'+id))[1].meet;
+  const sized=(obj,n)=>{
+    const data={...obj,pad:''};
+    data.pad='가'.repeat(n-JSON.stringify(data).length);
+    if(JSON.stringify(data).length!==n) throw Error('요청 길이');
+    return data;
+  };
+  const rv=(await detail()).rev;
+  const codes=async (m,who,tail,n)=> (await call(who,m,p+tail,sized({rev:rv},n)))[0];
+  const methods=[];
+  for(const m of ['PUT','PATCH']) for(const tail of ['save','fin']) methods.push(await codes(m,OW,tail,65537));
+  ck(methods.every(x=>x===413),'MB04 저장용 POST 외에는 기본 한도',methods);
+  const noUser=[await codes('POST',null,'save',65537),await codes('POST',null,'fin',65537),await codes('POST',null,'save',65536)];
+  ck(noUser[0]===413 && noUser[1]===413 && [401,403,404].includes(noUser[2]),'MB05 미로그인 기본 한도 및 저장 거절',noUser);
+  const paths=[];
+  for(const tail of ['att','cancel','save/more']) paths.push(await codes('POST',OW,tail,65537));
+  ck(paths.every(c=>c===413) && (await detail()).rev===rv,'MB06 다른 동작 및 경로 길이에는 기본 한도',paths);
+  const rc=await codes('POST',OW,'save',200000), v=(await detail()).rev;
+  ck(rc===200 && v===rv+1 && await codes('POST',OW,'save',200001)===413 && (await detail()).rev===v,'MB07 저장 200000자 경계와 거절 뒤 판 유지');
+  const att=await P1(OW,p+'att',{rev:v,rows:[{uid:OW.id,st:'yes'},{uid:OT.id}]});
+  const fin=async n=>(await P1(OW,p+'fin',sized({rev:att[1].rev,note:'가상 확정'},n)))[0];
+  ck(await fin(200001)===413 && (await detail()).rev===att[1].rev && await fin(200000)===200 && (await detail()).same===1,'MB08 확정 200000자 경계와 지문 유지');
+  await P1(OW,p+'open',{why:'가상 취소 준비'});
+  await P1(OW,p+'cancel',{why:'첫 일정 변경'});
+  await P1(OW,'mt/meet/'+other+'/cancel',{why:'둘째 일정 변경'});
+  const list=async U=>(await G1(U,'mt/body/'+body))[1];
+  const one=await list(OT), both=await list(TM);
+  ck(one.meets.length===1 && one.meets[0].id===id && one.meets[0].why==='첫 일정 변경' && !JSON.stringify(one).includes('둘째 일정 변경'),'MC04 단발 참석자는 취소된 두 회의 중 본인 회의 사유만 확인');
+  ck(both.meets.length===2 && both.meets.some(x=>x.why==='첫 일정 변경') && both.meets.some(x=>x.why==='둘째 일정 변경'),'MC05 회의체 열람자는 두 취소 사유 모두 확인');
+  await P1(OW,p+'open',{why:'재개'});
+  ck((await list(OT)).meets[0].why==='','MC06 취소를 되돌리면 목록 사유 비움');
+}
 console.log(`== gapi_mt: ${OKN} 통과 · ${BAD.length} 실패`); BAD.forEach(b => console.log('  - ' + b)); fs.unlinkSync(tmp); process.exit(BAD.length ? 1 : 0);
