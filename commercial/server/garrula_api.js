@@ -4310,7 +4310,7 @@ async function hrApi(R) {
     const dist = BK.map(([l, a, z]) => ({ l, n: on.filter(x => { const t = tenY(x); return t >= a && t < z; }).length }));
     /* wk/leave와 같은 연차 연도 경계 및 사용·예정 분리 */
     const lvU = on.filter(x => aclCan(GA, u, 2, x)), M = new Map(); if (lvU.length) { const f0 = Date.parse(dAdd(td, -400) + 'T00:00:00Z') - tz * 3600e3, t0 = Date.parse(dAdd(td, 400) + 'T00:00:00Z') - tz * 3600e3;
-      const L = await db.prepare(`SELECT uid,s,e,days FROM wk_duties WHERE kind='lv' AND st<>'cancel' AND (note LIKE '%연차%' OR note LIKE '%반차%') AND e>? AND s<?`).bind(f0,t0).all();
+      const L = await db.prepare(`SELECT w.uid,w.s,w.e,w.days,m.v AS off FROM wk_duties w LEFT JOIN meta m ON m.k='lvoff:'||w.id WHERE w.kind='lv' AND w.st<>'cancel' AND (w.note LIKE '%연차%' OR w.note LIKE '%반차%') AND w.e>? AND w.s<?`).bind(f0,t0).all();
       for (const r of L.results || []) { if (!M.has(r.uid)) M.set(r.uid, []); M.get(r.uid).push(r); } }
     const cut = now(), ms = d => Date.parse(d + 'T00:00:00Z') - tz * 3600e3; let gS = 0, uS = 0; const lvRow = new Map(), push = [];
     for (const x of lvU) { const n = mo(x.join_d, td); if (n < 0) continue; const yrs = Math.floor(n / 12), [jy, jm, jd] = x.join_d.split('-').map(Number), ann = k => { const y = jy + k, last = new Date(Date.UTC(y, jm, 0)).getUTCDate(); return `${y}-${String(jm).padStart(2, '0')}-${String(Math.min(jd, last)).padStart(2, '0')}`; };
@@ -4547,10 +4547,11 @@ async function lvDays(db, uid, kind, from, to) {
   const M = holMap(await holRaw(db), R.cty), off = []; for (let t = F; t <= T; t += 864e5) { const d = new Date(t).toISOString().slice(0, 10), w = new Date(t).getUTCDay(); if (M.has(d)) off.push({ d, nm: M.get(d) || '공휴일' }); else if (w === 0 || w === 6) off.push({ d, nm: w ? '토요일' : '일요일' }); }
   const n = span - off.length; return { days: half ? (n ? 0.5 : 0) : n, span, off, cal: '', cty: R.cty };
 }
-/* 연차 연도 경계를 걸친 휴가에서 [F, T)에 드는 몫. 쉬는 날을 뺀 휴가(days < 달력 날짜 수)는 평일 수로 나눔 */
+/* 연차 연도 경계를 걸친 휴가에서 [F, T)에 드는 몫. 승인할 때 뺀 날(meta 'lvoff:<근무 id>')이 남아 있으면 그 날짜대로 — 뒤에 공휴일 목록이 바뀌어도 그대로. 기록이 없으면 평일 수로 나눔 */
 function lvPart(r, F, T, tz) {
   if (r.days < 1) return r.s >= F && r.s < T ? r.days : 0; if (r.s >= F && r.e <= T) return r.days;
   const a = Math.max(r.s, F), b = Math.min(r.e, T), span = Math.max(1, Math.round((r.e - r.s) / 864e5)); if (b <= a) return 0;
+  const O = jp(r.off, null); if (Array.isArray(O)) { let n = 0; for (let t = a; t < b; t += 864e5) if (!O.includes(new Date(t + tz * 3600e3).toISOString().slice(0, 10))) n++; return n; }
   const wd = (x, y) => { let n = 0; for (let t = x; t < y; t += 864e5) { const w = new Date(t + tz * 3600e3).getUTCDay(); if (w && w !== 6) n++; } return n; }, all = r.days < span ? wd(r.s, r.e) : 0;
   return all ? wd(a, b) * r.days / all : Math.round((b - a) / 864e5) * r.days / span;
 }
@@ -4558,12 +4559,13 @@ function lvPart(r, F, T, tz) {
 async function wkLeaveFromApv(R, d) {
   if (!d || d.st !== 'done' || !(d.form === 'f_leave' || (jp(d.spec, {}) || {}).link === 'leave')) return false; const b = jp(d.body, {}) || {}; if (!dOk(b.from) || !dOk(b.to) || b.to < b.from) return false;
   const db = R.db, tz = await coTz(db), s = Date.parse(b.from + 'T00:00:00Z') - tz * 3600e3, e = Date.parse(b.to + 'T00:00:00Z') - tz * 3600e3 + 864e5, span = Math.round((e - s) / 864e5), ym = ymOf(s, tz), t = now();
-  if (!(span > 0 && span <= 60)) return false; const days = (await lvDays(db, d.by_uid, String(b.kind || ''), b.from, b.to)).days;
+  if (!(span > 0 && span <= 60)) return false; const LD = await lvDays(db, d.by_uid, String(b.kind || ''), b.from, b.to), days = LD.days;
   const id=rid('wd'), st=[];
   st.push(db.prepare(`INSERT INTO wk_duties(id, uid, kind, s, e, days, src, ref, st, ym, late, note, by_uid, t, u) SELECT ?,?,'lv',?,?,?,'apv',?,'done',?,(SELECT COUNT(*) FROM wk_close c WHERE c.ym=? AND c.st='closed'),?,?,?,? WHERE EXISTS (SELECT 1 FROM apv_docs x WHERE x.id=? AND x.st='done') ON CONFLICT DO NOTHING`).bind(id, d.by_uid, s, e, days, d.id, ym, ym, String(b.kind || '휴가').slice(0, 20), 'sys', t, t, d.id));
   const cond={sql:'EXISTS(SELECT 1 FROM wk_duties WHERE id=?)',bind:[id]};
   st.push(db.prepare(`INSERT INTO audit(t,uid,act,tgt,ip_h,ua)
     SELECT ?,'sys','wk_leave',?,?,? WHERE ${cond.sql}`).bind(t,`${d.dno} ${b.from}~${b.to} ${days}`,R.ip,R.ua,id));
+  if (LD.off.length && LD.off.length < LD.span) st.push(db.prepare(`INSERT INTO meta(k, v) SELECT ?, ? WHERE ${cond.sql} ON CONFLICT(k) DO NOTHING`).bind('lvoff:' + id, JSON.stringify(LD.off.map(x => x.d)), id));   // 연차 연도를 걸칠 때 어느 날을 뺐는지
   await wkLeaveClash(R,{uid:d.by_uid,s,e},st,cond);
   return !!(await db.batch(st))[0].meta.changes;
 }
@@ -4588,7 +4590,7 @@ async function wkApi(R) {
     const td = await today(db), [jy, jm, jdd] = jd.split('-').map(Number), [ty, tm, tdd] = td.split('-').map(Number); let mon = (ty - jy) * 12 + tm - jm; if (tdd < Math.min(jdd, new Date(Date.UTC(ty, tm, 0)).getUTCDate())) mon--;   // W461-07 남은 부분: 평년 2월 28일이 2월 29일 입사자의 기념일 if (mon < 0) return J({ ok: true, none: 1 });
     const yrs = Math.floor(mon / 12), pad = n => String(n).padStart(2, '0'), ann = k => { const y = jy + k, last = new Date(Date.UTC(y, jm, 0)).getUTCDate(); return `${y}-${pad(jm)}-${pad(Math.min(jdd, last))}`; }, from = yrs < 1 ? jd : ann(yrs), to = ann(yrs + 1);   // W461-07: 2월 29일 입사자는 평년에 2월 28일
     const grant = yrs < 1 ? Math.min(11, mon) : Math.min(25, 15 + Math.floor((yrs - 1) / 2)), ms = d => Date.parse(d + 'T00:00:00Z') - tz * 3600e3, t = now();
-    const F = ms(from), T = ms(to), rows = (await db.prepare(`SELECT id, s, e, days, note, ref, st FROM wk_duties WHERE uid=? AND kind='lv' AND st<>'cancel' AND s<? AND e>? ORDER BY s`).bind(x.id, T, F).all()).results || [];
+    const F = ms(from), T = ms(to), rows = (await db.prepare(`SELECT w.id, w.s, w.e, w.days, w.note, w.ref, w.st, m.v AS off FROM wk_duties w LEFT JOIN meta m ON m.k='lvoff:'||w.id WHERE w.uid=? AND w.kind='lv' AND w.st<>'cancel' AND w.s<? AND w.e>? ORDER BY w.s`).bind(x.id, T, F).all()).results || [];
     let used = 0, plan = 0; const L = rows.map(r => { const ded = /연차|반차/.test(r.note || '') ? 1 : 0, inP = lvPart(r, F, T, tz);   // W461-04: 기념일을 걸친 휴가는 연차 연도별로 나눠 셈
       const dd = Math.round(inP * 100) / 100; if (ded && dd > 0) { if (r.s < t) used += dd; else plan += dd; } return { s: r.s, e: r.e, days: dd, note: r.note || '', ref: r.ref || '', ded }; }).filter(r => r.days > 0);
     return J({ ok: true, uid: x.id, join_d: jd, yrs, mon, from, to, grant, used, plan, left: grant - used - plan, rows: L });

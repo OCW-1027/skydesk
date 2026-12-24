@@ -64,7 +64,8 @@ function rqLv(){if(!rqLvOn())return;const F=document.querySelector('#rqMain .rqf
   clearTimeout(RQ.lvT);RQ.lvT=setTimeout(async()=>{const [r,l]=await Promise.all([gApi('GET',`wk/lvdays?from=${a}&to=${b}&kind=${gE(kd)}`),gApi('GET','wk/leave')]);if(n!==RQ.lvN||!$('rqLv'))return;const e2=$('rqLv');if(!r.ok){e2.textContent='';return;}const ann=/연차|반차/.test(kd);
     if(ann&&!r.days){e2.classList.add('apwarn');e2.textContent=tL('선택한 기간이 모두 쉬는 날입니다.','Every day in this period is a day off.');return;}
     const D=[];if(r.off.length){const pb=r.off.filter(x=>!['토요일','일요일'].includes(x.nm)),wn=r.off.length-pb.length;if(wn)D.push(tL(`주말 ${wn}일`,`${wn} weekend day${wn>1?'s':''}`));pb.forEach(x=>D.push(`${+x.d.slice(5,7)}/${+x.d.slice(8)} ${holNm(x.nm)}`));}
-    const left=ann&&l.ok&&!l.none?Math.round((l.left-r.days)*100)/100:null;
+    const left=ann&&l.ok&&!l.none&&a>=l.from&&b<l.to?   /* 지금 연차 연도 안의 휴가만 — 다음 연도나 경계를 걸친 휴가는 남는 일수를 말하지 않음 */
+      Math.round((l.left-r.days)*100)/100:null;
     e2.innerHTML=`<b>${tL(`${r.days}일 사용`,`Uses ${r.days} day${r.days===1?'':'s'}`)}</b>${D.length?` · ${esc(tL('제외: '+D.join(', '),'Excluded: '+D.join(', ')))}`:''}${left!=null?` · ${tL(`승인되면 남는 연차 ${left}일`,`${left} days left if approved`)}`:''}`;if(left!=null&&left<0)e2.classList.add('apwarn');},250);}
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&['from','to'].includes(t.dataset.k)&&t.closest('#pRq'))rqLv();});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&['from','to'].includes(t.dataset.k)&&t.closest('#pRq'))rqLv();});
