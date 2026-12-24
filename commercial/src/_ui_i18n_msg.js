@@ -2,6 +2,7 @@
    i18nMsg(글, 헐겁게): 전체 → 문장 → 「 · 」 조각 순으로 찾아 모두 번역될 때만 바꿈.
    헐겁게=true는 알림 · 확인 창(noticeMsg · ask · 브라우저 기본 창)에서만 — 화면 글 전체에 쓰면 사람이 쓴 제목(「급여 규정 수정」)까지 바뀌므로 한글 7자 미만 틀은 화면 글에 쓰지 않음 */
 const I18N_MSG=Object.assign(Object.create(null),{
+'현장 등록은 회의 당일에만 할 수 있습니다.':'Walk-in sign-in is available only on the day of the meeting.',
 '올린 파일을 찾을 수 없습니다. 다시 올려 주세요.':'The uploaded file was not found. Upload it again.',
 '회의 자료는 {0}개까지 붙일 수 있습니다.':'Up to {0} files can be attached to a meeting.',
 '확정한 회의록만 결재로 올릴 수 있습니다.':'Only finalized minutes can be submitted for approval.',

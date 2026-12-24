@@ -199,10 +199,67 @@ async function beforeCommit(match, first, other) {
   /* 확정 · 지문 */
   j = await g(); await P1(OW, path + 'att', { rev: j.meet.rev, rows: j.att.map(a => ({ no: a.no, uid: a.uid, nm: a.nm, org: a.org, ttl: a.ttl, st: 'yes' })) }); [s] = await P1(OW, path + 'fin', { rev: (await g()).meet.rev, note: '완료' }); j = await g(); ck(s === 200 && j.meet.same === 1, 'MF09 자료가 있는 회의 확정 · 지문 일치', [s, j.meet.same]);
   ck((await P1(OW, path + 'file', { id: await up(OW) }))[0] === 409 && (await P1(OW, path + 'filedel', { id: j.files[0].id }))[0] === 409, 'MF10 확정 뒤에는 자료를 바꿀 수 없음'); sq.prepare(`UPDATE gw_files SET nm='바뀐이름.txt' WHERE id=?`).run(j.files[0].id); ck((await g()).meet.same === 0, 'MF11 자료가 바뀌면 지문 불일치');
+  sq.prepare('UPDATE gw_files SET nm=? WHERE id=?').run(j.files[0].nm, j.files[0].id);
   /* 결재 연결 */
   const doc = (id, U, form, st = 'run') => sq.prepare(`INSERT INTO apv_docs(id, dno, form, fnm, ttl, body, spec, by_uid, st, cur, t, u) VALUES(?,?,?,'회의록','[회의록]','{}','{}',?,?,1,1,1)`).run(id, 'GA-' + id, form, U.id, st); doc('qa', OW, 'f_minutes'); doc('qb', ME, 'f_minutes'); doc('qc', OW, 'f_exp');
   ck((await P1(OW, path + 'apv', { doc: 'qb' }))[0] === 404 && (await P1(OW, path + 'apv', { doc: 'qc' }))[0] === 404 && (await P1(ME, path + 'apv', { doc: 'qb' }))[0] === 404 && (await P1(OW, 'mt/meet/' + X2 + '/apv', { doc: 'qa' }))[0] === 409, 'MF12 내가 올린 회의록 양식 문서만 · 확정한 회의만'); { const p = await together(/INSERT INTO mt_log/, () => P1(OW, path + 'apv', { doc: 'qa' })); ck(p.map(z => z[0]).sort().join() === '200,409', 'MF13 같은 문서는 한 번만', p.map(z => z[0])); }
-  j = await g(ME); ck(j.meet.apv.no === 'GA-qa' && j.meet.apv.st === 'run' && j.meet.apv.my === 0 && j.log[0].note === 'GA-qa', 'MF14 결재 진행 상태 표시', j.meet.apv); sq.prepare(`UPDATE apv_docs SET st='done' WHERE id='qa'`).run(); ck((await g()).meet.apv.st === 'done', 'MF15 결재가 끝나면 완료');
+  j = await g(ME);
+  ck(!j.meet.apv && j.log.some(l => l.act === 'apv' && l.note === ''), 'MF14 회의만 읽는 참석자에게는 문서 연결과 번호 생략');
+  j = await g();
+  ck(j.meet.apv?.no === 'GA-qa' && j.meet.apv.st === 'run' && j.log[0].note === 'GA-qa', 'MZ01 기안자에게는 진행과 번호 표시');
+  sq.prepare(`UPDATE apv_docs SET st='done' WHERE id='qa'`).run();
+  ck((await g()).meet.apv?.st === 'done', 'MF15 결재가 끝나면 완료');
+  ck(!(await g(ME)).meet.apv, 'MZ02 결재 완료 후에도 문서 열람권 확인');
+  sq.prepare("INSERT INTO gw_circ(doc,uid,by_uid,t) VALUES('qa',?,?,1)").run(ME.id,OW.id);
+  const circ = await g(ME);
+  ck(circ.meet.apv?.no==='GA-qa' && circ.meet.apv.my===0 && circ.log[0].note==='GA-qa','MZ14 회람받은 사람에게는 완료 문서 번호 표시');
+  await P1(OW, path+'open', {why:'안건 수정'});
+  const re = await g();
+  const fin = await P1(OW, path+'fin', {rev:re.meet.rev, note:'수정된 회의록'});
+  ck(!re.meet.apv && fin[0] === 200 && !(await g()).meet.apv, 'MZ03 되돌리기와 재확정 후 옛 결재는 현재 연결이 아님');
+  const make = async (d=TD) => (await P1(OW, 'mt/new', {body,d}))[1].id;
+  const mid = await make(), p = 'mt/meet/'+mid+'/', get = () => g(OW,mid);
+  const v = await get(), rows = v.att.map(a=>({no:a.no,uid:a.uid,st:a.uid===ME.id?'no':'yes'}));
+  await P1(OW,p+'att',{rows,rev:v.meet.rev});
+  const off = await get();
+  ck(off.att.some(a=>a.uid===ME.id && a.st==='no') && !(await G1(ME,'mt/my'))[1].rows.some(a=>a.id===mid), 'MZ04 불참 처리한 비작성자의 홈 일정 제외');
+  const id = await up(OW);
+  const z = await beforeCommit(/DELETE FROM gw_blobs/, ()=>P1(OW,'gw/files/'+id+'/del'), ()=>P1(OW,p+'file',{id}));
+  ck(z[0]===409 && (await G1(ME,'gw/files/'+id+'/part/0'))[1].b64===b64, 'MZ05 붙인 뒤 도착한 임시 삭제는 409 · 자료 유지');
+  const expired = await up(OW);
+  sq.prepare('UPDATE gw_files SET t=t-? WHERE id=?').run(4*864e5,expired);
+  await beforeCommit(/DELETE FROM gw_blobs/, ()=>P1(OW,'gw/files',{nm:'다음.txt',b64}), ()=>P1(OW,p+'file',{id:expired}));
+  ck((await G1(OW,'gw/files/'+expired+'/part/0'))[1].b64===b64,'MZ06 첨부로 전환된 자료는 임시 정리에서 제외');
+  const rev = (await get()).meet.rev;
+  const zz = await beforeCommit(/DELETE FROM gw_blobs/, ()=>P1(OW,p+'filedel',{id}), ()=>P1(OW,p+'fin',{rev,note:'자료 확정'}));
+  ck(zz[0]===409 && (await get()).meet.same===1 && (await get()).files.length===2, 'MZ07 먼저 확정하면 자료 삭제 거절');
+  ck((await P1(OW,p+'apv',{doc:'qa'}))[0]===409, 'MZ08 이전 판에 연결했던 결재도 다른 회의로 옮기지 않음');
+  doc('qd',OW,'f_minutes');
+  const both = await together(/INSERT INTO mt_log/,()=>P1(OW,path+'apv',{doc:'qd'}),()=>P1(OW,p+'apv',{doc:'qd'}));
+  ck(both.map(z=>z[0]).sort().join()==='200,409' && n1("SELECT COUNT(*) n FROM mt_log WHERE act='apv' AND note='qd'")===1,'MZ15 하나의 결재를 확정 회의 두 곳에 동시 연결해도 하나만');
+  const only = await up(OW), second = 'mt/meet/'+X2+'/';
+  await P1(OW,second+'file',{id:only});
+  const readers = [OW,TM,ME,OT,MK];
+  const checks = await Promise.all(readers.map(async U=>{
+    const read=async q=>(await G1(U,q))[0], base='gw/files/'+only+'/';
+    return (await read('mt/meet/'+X2))===200 && (await read(base+'meta'))===200 && (await G1(U,base+'part/0'))[1].b64===b64;
+  }));
+  ck(checks.every(Boolean),'MZ16 회의체 열람자와 해당 회의 한 번만 참석한 사람의 자료 읽기');
+  const past = await make(days(TD,-1));
+  ck((await P1(OW,'mt/meet/'+past+'/walk',{nm:'어제 참석',img:SIGP}))[0]===409,'MZ09 전날 회의의 현장 등록 거절');
+  // 자료 없는 이전 두 형식을 기존 필드 순서로 독립 구성
+  const {createHash} = await import('node:crypto');
+  for (const legacy of [true,false]) {
+    const m = await make();
+    sq.prepare("UPDATE mt_att SET st='yes' WHERE meet=?").run(m);
+    const w = sq.prepare('SELECT * FROM mt_meet WHERE id=?').get(m);
+    const people = sq.prepare('SELECT * FROM mt_att WHERE meet=? ORDER BY no').all(m);
+    const old = [...(legacy?['mt1']:['mt2',w.dur,w.wr]),m,w.ttl,w.d,w.tm,w.place,JSON.parse(w.ag),w.note,
+      people.map(a=>[a.no,a.uid,a.nm,a.org,a.ttl,a.st,...(legacy?[]:[a.s_t,a.s_by]),'']),[]];
+    const hash = (legacy?'':'v2:')+createHash('sha256').update(JSON.stringify(old)).digest('hex');
+    sq.prepare("UPDATE mt_meet SET st='done',hash=? WHERE id=?").run(hash,m);
+    ck((await g(OW,m)).meet.same===1, legacy?'MZ10 자료 없는 mt1 호환':'MZ11 자료 없는 mt2 호환');
+  }
   /* 홈 일정 */
   const my = async U => (await G1(U, 'mt/my'))[1].rows; ck((await my(OT)).some(x => x.id === X2) && !(await my(OT)).some(x => x.id === X1) && !(await my(TM)).some(x => x.id === X2), 'MF16 홈 일정은 내가 참석 · 작성하는 회의만'); await P1(OW, 'mt/meet/' + X2 + '/cancel', { why: '취소' }); ck(!(await my(OT)).some(x => x.id === X2), 'MF17 취소한 회의는 빠짐');
 }
@@ -216,8 +273,20 @@ async function beforeCommit(match, first, other) {
   p = await together(/INSERT INTO mt_att/, () => P1(OW, path + 'walk', { ...W1, nm: '이가상' }), () => P1(OW, path + 'walk', { ...W1, nm: '박가상' })); j = await g(); ck(p.every(z => z[0] === 200) && new Set(j.att.map(z => z.no)).size === n0 + 4 && j.att.length === n0 + 4, 'MW05 동시에 온 두 사람 모두 저장 · 번호 겹치지 않음', p.map(z => z[0]));
   { const c = await g(), rows = c.att.map(z => ({ no: z.no, uid: z.uid, nm: z.nm, org: z.org, ttl: z.ttl, st: z.st })), z = await beforeCommit(/DELETE FROM mt_att/, () => P1(OW, path + 'att', { rev: c.meet.rev, rows: [...rows, { nm: '새 사람', org: '하늘조업' }] }), () => P1(OW, path + 'walk', { ...W1, nm: '정가상' })); j = await g(); ck(z[0] === 409 && j.att.some(q => q.nm === '정가상' && q.sT) && !j.att.some(q => q.nm === '새 사람'), 'MW06 명단을 고치는 사이 들어온 서명이 사라지지 않음', z[0]); }
   { const c = await g(), z = await beforeCommit(/UPDATE mt_meet SET d=/, () => P1(OW, path + 'fin', { rev: c.meet.rev, note: '확정' }), () => P1(OW, path + 'walk', { ...W1, nm: '최가상' })); ck(z[0] === 409 && (await g()).meet.st === 'plan', 'MW07 확정하는 사이 서명이 들어오면 다시 확인', z[0]); }
-  const n = (await g()).att.length; for (let i = n; i < 40; i++) await P1(OW, path + 'walk', { ...W1, nm: '가상' + i }); ck((await g()).att.length === 40 && (await P1(OW, path + 'walk', { ...W1, nm: '마흔한번째' }))[0] === 400, 'MW08 40명까지');
+  const c = await g();
+  const pending = () => P1(OW,path+'walk',{...W1,nm:'늦은 신청'});
+  const late = await beforeCommit(/INSERT INTO mt_att/, pending, ()=>P1(OW,path+'att',{rev:c.meet.rev,rows:c.att}));
+  ck(late[0]===409 && (await g()).att.length===c.att.length,'MZ12 명단 저장이 먼저면 옛 판의 현장 서명은 거절');
+  for(let i=c.att.length;i<39;i++) await P1(OW,path+'walk',{...W1,nm:'가상'+i});
+  const last = await together(/INSERT INTO mt_att/,pending,()=>P1(OW,path+'walk',{...W1,nm:'마지막'}));
+  ck(last.map(r=>r[0]).sort().join()==='200,409' && (await g()).att.length===40 && (await P1(OW,path+'walk',{...W1,nm:'추가'}))[0]===400,'MW08 39명에서 동시 등록 두 명 중 한 명만');
   [s] = await P1(OW, path + 'fin', { rev: (await g()).meet.rev, note: '확정' }); j = await g(); ck(s === 200 && j.meet.same === 1 && (await P1(OW, path + 'walk', { ...W1, nm: '늦은 사람' }))[0] === 409, 'MW09 확정 뒤에는 서명을 받지 않음', s);
   const fd = new Date(Date.parse(TD + 'T00:00:00Z') + 3 * 864e5).toISOString().slice(0, 10), F = (await P1(OW, 'mt/new', { body, d: fd }))[1].id; ck((await P1(OW, 'mt/meet/' + F + '/walk', W1))[0] === 409, 'MW10 회의 당일부터');
+  const mid=(await P1(OW,'mt/new',{body,d:TD}))[1].id, mp='mt/meet/'+mid+'/';
+  await P1(OW,mp+'walk',W1);
+  const v=(await G1(OW,'mt/meet/'+mid))[1];
+  const z=await beforeCommit(/INSERT INTO mt_att/,()=>P1(OW,mp+'walk',{...W1,nm:'추가'}),()=>P1(OW,mp+'fin',{rev:v.meet.rev,note:'확정'}));
+  const after=(await G1(OW,'mt/meet/'+mid))[1];
+  ck(z[0]===409 && after.meet.same===1 && after.att.length===v.att.length,'MZ13 확정이 먼저면 늦은 현장 서명을 거절');
 }
 console.log(`== gapi_mt: ${OKN} 통과 · ${BAD.length} 실패`); BAD.forEach(b => console.log('  - ' + b)); fs.unlinkSync(tmp); process.exit(BAD.length ? 1 : 0);
