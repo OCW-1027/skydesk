@@ -29,10 +29,10 @@ class Rec:
     def __init__(s, gid, lang='ko'):
         s.gid, s.lang = gid, lang; s.dir = f'{OUT}/{gid}/{lang}'; shutil.rmtree(s.dir, ignore_errors=True); os.makedirs(s.dir + '/st'); os.makedirs(s.dir + '/fig')
         s.sc = []; s.n = 0; s.cur = [VW * .62, VH * .6]; s.err = []; s.figs = {}; s.z = 1; s.cr = [0, 0, VW, VH]
-    async def open(s, srv, ck, page, wait):
+    async def open(s, srv, ck, page, wait, real=False):
         s.pw = await async_playwright().start(); s.b = await s.pw.chromium.launch(args=['--lang=' + ('ko-KR' if s.lang == 'ko' else 'en-GB')], env=dict(os.environ, LANGUAGE='ko' if s.lang == 'ko' else 'en_GB', LANG='ko_KR.UTF-8' if s.lang == 'ko' else 'en_GB.UTF-8'))
         cx = await s.b.new_context(viewport={'width': VW, 'height': VH}, device_scale_factor=DSF, locale='ko-KR' if s.lang == 'ko' else 'en-US', timezone_id='Asia/Seoul'); s.cx = cx
-        await cx.add_init_script("window.__SD_NOLOGIN__=true;window.print=()=>{};localStorage.setItem('sdLang','%s')" % s.lang)
+        await cx.add_init_script(("" if real else "window.__SD_NOLOGIN__=true;") + "window.print=()=>{};localStorage.setItem('sdLang','%s')" % s.lang)
         await cx.add_cookies([{'name': 'gs', 'value': ck.split('=', 1)[1], 'domain': 'localhost', 'path': '/api/g', 'httpOnly': True, 'secure': True}])
         s.pg = pg = await cx.new_page(); pg.on('pageerror', lambda e: s.err.append(str(e)))
         await pg.route(re.compile(r'https://.*'), lambda r: r.abort()); await pg.goto(srv.url)
@@ -106,8 +106,8 @@ class Rec:
             if await q.count() <= n: q = s.pg.locator(sel).filter(visible=True)
             q = (q if await q.count() > n else s.pg.locator(sel)).nth(n)
             bb = await q.evaluate("e=>{const R=[...e.children].filter(c=>c.offsetParent).map(c=>c.getBoundingClientRect()),b=e.getBoundingClientRect(),g=/wkchips|mtsgm/.test(e.className)&&R.length;const x=b.left,y=b.top,r=g?Math.max(...R.map(c=>c.right)):b.right,o=b.bottom;return [x,y,r-x,o-y]}")
-            X.append([i + 1, *bb])
-        await s.pg.evaluate("""([X,cx])=>{const w=document.createElement('div');w.id='__mk';w.style.cssText='position:fixed;inset:0;z-index:2147483647;pointer-events:none';w.innerHTML=X.map(([n,x,y,a,b])=>`<div style="position:absolute;left:${x-4}px;top:${y-4}px;width:${a+8}px;height:${b+8}px;border:2px solid #e8590c;border-radius:9px"></div><div style="position:absolute;left:${Math.max(cx+3,x-19)}px;top:${y-10}px;width:23px;height:23px;border-radius:50%;background:#e8590c;color:#fff;font:700 13px/23px 'IBM Plex Sans KR',sans-serif;text-align:center;box-shadow:0 0 0 2px #fff">${n}</div>`).join('');document.body.appendChild(w);w.popover='manual';w.style.cssText+=';display:block!important;visibility:visible!important;width:auto;height:auto;border:0;padding:0;margin:0;background:none;overflow:visible';w.showPopover()}""", [X, max(0, b["x"] - pad)])
+            if bb[2] > 0 and bb[3] > 0: X.append([i + 1, *bb])
+        await s.pg.evaluate("""([X,cx,cy])=>{const w=document.createElement('div');w.id='__mk';w.style.cssText='position:fixed;inset:0;z-index:2147483647;pointer-events:none';w.innerHTML=X.map(([n,x,y,a,b])=>`<div style="position:absolute;left:${x-4}px;top:${y-4}px;width:${a+8}px;height:${b+8}px;border:2px solid #e8590c;border-radius:9px"></div><div style="position:absolute;left:${Math.max(cx+3,x-19)}px;top:${Math.max(cy+2,y-10)}px;width:23px;height:23px;border-radius:50%;background:#e8590c;color:#fff;font:700 13px/23px 'IBM Plex Sans KR',sans-serif;text-align:center;box-shadow:0 0 0 2px #fff">${n}</div>`).join('');document.body.appendChild(w);w.popover='manual';w.style.cssText+=';display:block!important;visibility:visible!important;width:auto;height:auto;border:0;padding:0;margin:0;background:none;overflow:visible';w.showPopover()}""", [X, max(0, b["x"] - pad), max(0, b["y"] - pad)])
         x, y = max(0, b['x'] - pad), max(0, b['y'] - pad); w, h = min(vw - x, b['width'] + 2 * pad), min(vh - y, b['height'] + 2 * pad, maxh)
         await s.pg.screenshot(path=f'{s.dir}/fig/{name}.png', clip={'x': x, 'y': y, 'width': w, 'height': h}); await s.pg.evaluate("document.getElementById('__mk').remove()"); s.figs[name] = [round(w), round(h)]
     async def tall(s, h, *a, **k):
