@@ -38,7 +38,19 @@ class Rec:
         await pg.route(re.compile(r'https://.*'), lambda r: r.abort()); await pg.goto(srv.url)
         await pg.wait_for_function("window.__g&&window.__g.GS.on", timeout=180000)
         await pg.add_style_tag(content='*{caret-color:transparent!important;scroll-behavior:auto!important}*,*::before,*::after{transition:none!important;animation:none!important}.toastbox,#gcToast{display:none!important}')
-        await pg.evaluate(f"go('{page}')"); await pg.wait_for_selector(wait, timeout=30000); await pg.wait_for_timeout(900)
+        await s.goto(page, wait); await pg.wait_for_timeout(900)
+    async def goto(s, page, wait):
+        """권한을 다 읽기 전에는 관리 화면으로 옮겨지지 않으므로 열릴 때까지 다시 옮김"""
+        for i in range(20):
+            await s.pg.evaluate(f"go('{page}')")
+            try: await s.pg.wait_for_selector(wait, timeout=1500); return
+            except Exception:
+                if i == 19: raise
+    async def login(s, srv, ck, page, wait):
+        """찍는 도중 다른 사람으로 바꿔 들어감(직원 화면 → 담당자 화면)"""
+        await s.cx.clear_cookies(); await s.cx.add_cookies([{'name': 'gs', 'value': ck.split('=', 1)[1], 'domain': 'localhost', 'path': '/api/g', 'httpOnly': True, 'secure': True}]); pg = s.pg; await pg.goto(srv.url + '?u=2'); await pg.wait_for_function("window.__g&&window.__g.GS.on", timeout=180000)
+        await pg.add_style_tag(content='*{caret-color:transparent!important;scroll-behavior:auto!important}*,*::before,*::after{transition:none!important;animation:none!important}.toastbox,#gcToast{display:none!important}')
+        await s.goto(page, wait); await pg.wait_for_timeout(900)
     def _ev(s, **k): s.sc[-1]['ev'].append(k)
     async def still(s, kind='cut'):
         f = f'{s.dir}/st/{s.n:04d}.png'; await s.pg.screenshot(path=f); s.n += 1; s._ev(k='still', f=f, how=kind)

@@ -2533,7 +2533,7 @@ const I18N_MSG=Object.assign(Object.create(null),{
 "이 화면을 닫으면 임시 비밀번호를 다시 볼 수 없습니다. 받은 사람은 첫 로그인 때 자기 비밀번호로 변경합니다.":"The temporary password cannot be shown again after you close this screen. The person changes it at the first sign-in.",
 "부서 이름 일부를 입력하면 아래에서 선택할 수 있습니다":"Type part of a department name to choose it below",
 "예: 사원 · 대리 · 부기장":"e.g. Staff · Assistant manager · First officer",
-"계정 · 인사 카드 · 입사 발령{0}를 한 번에 만듭니다":"Creates the account, HR card and hiring action{0} together",
+"계정 · 인사 카드 · 입사 발령을 한 번에 만듭니다":"Creates the account, HR card and hiring action together","계정 · 인사 카드 · 입사 발령 · 승무원 명부를 한 번에 만듭니다":"Creates the account, HR card, hiring action and crew roster entry together",
 "직급 · 직책":"Grade · Title",
 "사번(비우면 자동)":"Employee no. (automatic if blank)",
 "계정 권한":"Account permission",

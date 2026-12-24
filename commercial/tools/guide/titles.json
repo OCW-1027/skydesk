@@ -88,5 +88,65 @@
    "Organization chart",
    "Find teams and people"
   ]
+ },
+ "my": {
+  "ko": [
+   "내 정보",
+   "인사 기록, 연차, 급여 명세서를 한곳에서"
+  ],
+  "en": [
+   "My profile",
+   "Records, leave and payslips in one place"
+  ]
+ },
+ "att": {
+  "ko": [
+   "근태",
+   "내 연차 확인부터 부서 근태, 월 마감까지"
+  ],
+  "en": [
+   "Attendance",
+   "From your leave balance to monthly closing"
+  ]
+ },
+ "trn": {
+  "ko": [
+   "교육",
+   "이수할 교육 확인부터 관리대장까지"
+  ],
+  "en": [
+   "Training",
+   "From required courses to the training ledger"
+  ]
+ },
+ "cert": {
+  "ko": [
+   "제증명",
+   "증명서 신청부터 발급, 진위 확인까지"
+  ],
+  "en": [
+   "Certificates",
+   "Request, issue and verify certificates"
+  ]
+ },
+ "hrm": {
+  "ko": [
+   "인사 관리",
+   "입사 등록부터 발령, 퇴직, 인원 현황까지"
+  ],
+  "en": [
+   "HR admin",
+   "From joining and transfers to leaving and headcount"
+  ]
+ },
+ "pay": {
+  "ko": [
+   "급여",
+   "급여 기준부터 계산, 확정, 명세서 공개까지"
+  ],
+  "en": [
+   "Payroll",
+   "From pay settings to calculation, approval and payslips"
+  ]
  }
 }

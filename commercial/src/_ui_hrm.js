@@ -79,7 +79,7 @@ function hmJoin(){HM.sel='';HM.stOn=0;HM.vs=(HM.vs||0)+1;HM.jn=HM.jn||{nm:'',dep
 const hmSsoOn=()=>!!(GS.cfg&&GS.cfg.sso&&!window.SD_DEMO);
 function hmJoinKeep(){const J=HM.jn;if(!J||!$('hjNm'))return;[['nm','hjNm'],['dept','hjDept'],['part','hjPart'],['ttl','hjTtl'],['d','hjD'],['eno','hjEno'],['base','hjBase'],['stn','hjStn'],['types','hjTy'],['email','hjMail']].forEach(([k,id])=>{const e=$(id);if(e)J[k]=e.value.trim();});const p=$('hjPre');if(p)J.pre=p.checked?1:0;}
 function hmJoinDraw(){const box=$('hmCard'),J=HM.jn;if(!box||!J)return;document.querySelectorAll('#hmRows .hmrow').forEach(b=>b.classList.remove('sel'));const crew=J.job==='fc'||J.job==='cc';
-  box.innerHTML=`<div class="hmcard"><section class="mysec"><h4>신규 입사 등록 <small class="msg">계정 · 인사 카드 · 입사 발령${crew?' · 승무원 명부':''}를 한 번에 만듭니다</small></h4>
+  box.innerHTML=`<div class="hmcard"><section class="mysec"><h4>신규 입사 등록 <small class="msg">${crew?'계정 · 인사 카드 · 입사 발령 · 승무원 명부를 한 번에 만듭니다':'계정 · 인사 카드 · 입사 발령을 한 번에 만듭니다'}</small></h4>
     <div class="ctrow"><label class="rqfld"><span class="rqlb">이름 <i class="apreq">필수</i></span><input id="hjNm" maxlength="40" value="${esc(J.nm)}"></label><label class="rqfld"><span class="rqlb">입사일 <i class="apreq">필수</i></span><input type="date" id="hjD" value="${esc(J.d)}"></label></div>
     <label class="rqfld rqw"><span class="rqlb">부서 <i class="apreq">필수</i></span><input id="hjDept" maxlength="40" value="${esc(J.dept)}" placeholder="부서 이름 일부를 입력하면 아래에서 선택할 수 있습니다"></label>
     <div class="wkchips hmdp" id="hjDp">${hmDp(J.dept).replace(/data-hm="dp"/g,'data-hm="jdp"')}</div>

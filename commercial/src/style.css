@@ -2811,6 +2811,7 @@ button.ogc{font:inherit;color:inherit;text-align:left;cursor:pointer}button.ogc:
 .tnsum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px;max-width:640px}.tnsum div{border-radius:10px;padding:10px;text-align:center;background:#f8fafc}.tnsum small{display:block;font-size:12px;color:#64748b}.tnsum b{font-size:24px}
 .tnsum .tn-soon b{color:#b45309}.tnsum .tn-exp b,.tnsum .tn-none b{color:#b91c1c}.tnsum .tn-ok b{color:#15803d}
 .tnrow{cursor:default}.tnrow:hover{background:none}.tnact{display:flex;gap:6px}
+.gwrb:has(>.gwrm:first-child){grid-template-columns:minmax(0,1fr) auto}#pTrn .tnrow .gwrr{display:flex;flex-direction:column;align-items:flex-end;gap:2px;white-space:nowrap}.tntbl td:first-child{font-family:inherit}
 .tntbl{width:100%;border-collapse:collapse;background:#fff;border:1px solid #e2e8f0;border-radius:10px;font-size:13px;margin-top:6px}.tntbl th{font-size:12px;color:#64748b;font-weight:600;text-align:center;padding:8px;border-bottom:1px solid #e2e8f0;white-space:nowrap}
 .tntbl td{padding:8px;border-bottom:1px solid #f1f5f9;text-align:center;font-variant-numeric:tabular-nums}.tntbl td:first-child{text-align:left}.tntbl td.w{color:#b45309;font-weight:700}.tntbl td.e{color:#b91c1c;font-weight:700}
 .tnlink{all:unset;cursor:pointer;display:flex;flex-direction:column}.tnlink b{color:#1d4ed8}.tnlink small{color:#64748b;font-size:12px}.tnlink:focus-visible{outline:2px solid #2563eb}
@@ -2940,7 +2941,7 @@ table.usold{width:auto;min-width:320px;margin:6px 0}table.usold td,table.usold t
 @media (max-width:700px){.pysum2{grid-template-columns:repeat(2,1fr)}.pysub thead{display:none}.pysub tr{display:grid;grid-template-columns:repeat(2,1fr);padding:6px 0;border-bottom:1px solid #eef2f6}.pysub td{border:0;padding:2px 6px;white-space:nowrap}}
 .orgpick .wkchips{margin:0}.orgpick .wkpick[aria-pressed="true"] small{color:inherit;opacity:.85}
 .apself{background:#f0f9ff;border:1px solid #cfe3f3;border-radius:8px;padding:8px 10px;color:#0f3a5f}
-.hmjoinb{width:100%;margin-bottom:8px;white-space:nowrap}
+.hmjoinb{width:100%;white-space:nowrap}.hmtool{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.hmtool .btn{padding-inline:6px;font-size:12.5px}.hmtool>[data-hm="join"],.hmtool>:not(.btn){grid-column:1/-1}.hmtool>.gwq{margin-top:4px}#hmCard .rqfld+.chk{margin-top:8px}
 /* 3.51.0: 칩 묶음이 이어지는 입력 칸 사이 간격(라벨이 위 칩에 붙지 않게) */
 .hmcard .rqfld.rqw+.rqfld.rqw,.hmcard .rqfld.rqw+.ctrow,.hmcard .ctrow+.rqfld.rqw,.hmcard .hmdp+.ctrow{margin-top:10px}.hmcard .hmdp{margin-top:6px}
 
@@ -3294,7 +3295,7 @@ td.hdng{color:#b91c1c;font-weight:600}
 .hdgrid>div{min-width:0}
 /* 3.129.1 조직 개편 미리 보기 */
 .hrolay{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:14px;margin:8px 0 12px}
-.hrolay>div{min-width:0}
+.hrolay>div{min-width:0}.hroact .sfr #hroHq,.hroact .sfr #hroRen{min-width:120px}
 .hrotree{border:1px solid #e2e8f0;border-radius:10px;padding:8px;max-height:520px;overflow:auto}
 .hrohq{margin-bottom:8px}.hrohq>b{display:block;font-size:12px;color:#475569;margin:4px 2px}
 .hrod{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;border:1px solid transparent;background:none;padding:5px 8px;border-radius:6px;font:inherit;font-size:13px;cursor:pointer}
@@ -3620,3 +3621,9 @@ body.mtrolling{overflow:hidden}body.mtrolling>*:not(#mtRoll):not(dialog){visibil
 :is(.bddlg,.gdspd)>.rqfld{margin-bottom:14px}
 .syeq .fmfh input[data-eq],.syeq .fmc input[data-eo]{border:1px solid #cbd5e1;border-radius:7px;padding:7px 10px;font:inherit;font-size:14px;color:#0f172a;background:#fff;min-width:0}.syeq .fmc{flex-wrap:nowrap}.syeq .fmc input[data-eo]{flex:1 1 auto;max-width:420px}
 @media (max-width:900px){.ognav button[data-og="dept"]{padding-left:9px!important}}
+/* 3.164.0 급여 줄: 휴대폰에서 작업 이름이 사라지던 것 · 본부별 소계 이름표 */
+#pPay .gwrr{display:flex;flex-direction:column;align-items:flex-end;gap:1px}
+@media (max-width:700px){#pyMain .gwrb{grid-template-columns:minmax(0,1fr)}#pyMain .gwrr{align-items:flex-start}.pysub td:nth-child(3)::before{content:'지급 '}.pysub td:nth-child(4)::before{content:'공제 '}.pysub td:nth-child(5)::before{content:'실지급 '}}
+/* 표 이름표의 영어판(CSS 글자는 사전이 바꾸지 못함) */
+@media (max-width:700px){html[lang=en] #pTrn .tntbl:not(.pytbl) td:nth-child(2)::before{content:'Required '}html[lang=en] #pTrn .tntbl:not(.pytbl) td:nth-child(3)::before{content:'Valid '}html[lang=en] #pTrn .tntbl:not(.pytbl) td:nth-child(4)::before{content:'Expiring '}html[lang=en] #pTrn .tntbl:not(.pytbl) td:nth-child(5)::before{content:'Expired '}html[lang=en] #pTrn .tntbl:not(.pytbl) td:nth-child(6)::before{content:'Missing '}html[lang=en] .pytbl td:nth-child(2)::before{content:'Gross '}html[lang=en] .pytbl td:nth-child(3)::before{content:'Deductions '}html[lang=en] .pytbl td:nth-child(4)::before{content:'Net '}html[lang=en] .pysub td:nth-child(3)::before{content:'Gross '}html[lang=en] .pysub td:nth-child(4)::before{content:'Deductions '}html[lang=en] .pysub td:nth-child(5)::before{content:'Net '}html[lang=en] .sttbl td:nth-child(2)::before{content:'Apr–Jun average'}html[lang=en] .sttbl td:nth-child(3)::before{content:'Now → Sep'}html[lang=en] .gmtbl td:nth-child(2)::before{content:'3-month average'}html[lang=en] .gmtbl td:nth-child(3)::before{content:'Now → New'}}
+html[lang=en] #help .helpbody .ex::before{content:"Tip"}html[lang=en] #help .helpbody .ex.eg::before{content:"Example"}
