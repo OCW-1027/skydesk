@@ -30,7 +30,7 @@ def body(L, gid, lang, figs, err):
             while i < len(L) and '|' in L[i]: R.append(L[i].rstrip().split('|')); i += 1
             w = len(R[0]); bad = [r for r in R if len(r) != w]
             if bad: err.append(f'{gid}: 표 칸 수 {bad[0]}')
-            o.append(f'<table class="hgt"><thead><tr>' + ''.join(f'<th>{inl(c)}</th>' for c in R[0]) + '</tr></thead><tbody>' + ''.join('<tr>' + ''.join(f'<td data-th="{html.escape(R[0][k])}">{inl(c)}</td>' for k, c in enumerate(r)) + '</tr>' for r in R[1:]) + '</tbody></table>')
+            o.append(f'<table class="hgt{" hgt3" if w > 2 else ""}"><thead><tr>' + ''.join(f'<th>{inl(c)}</th>' for c in R[0]) + '</tr></thead><tbody>' + ''.join('<tr>' + ''.join(f'<td data-th="{html.escape(R[0][k])}">{inl(c)}</td>' for k, c in enumerate(r)) + '</tr>' for r in R[1:]) + '</tbody></table>')
         elif re.match(r'@(tip|warn|ok) ', l): k, t = l[1:].split(' ', 1); o.append(f'<p class="hgb {k}"><b>{BOX[k][lang == "en"]}</b>{inl(t)}</p>')
         elif l.startswith('?? '):
             a = []

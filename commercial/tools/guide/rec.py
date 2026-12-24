@@ -85,6 +85,7 @@ class Rec:
         clip, _, end = clip.partition(' >>> ')   # 'A >>> B' = A부터 B까지
         l = s.pg.locator(clip).nth(nth); top = await s.pg.evaluate("Math.max(0,...[...document.querySelectorAll('header,nav,.topbar,.subnav')].filter(e=>/sticky|fixed/.test(getComputedStyle(e).position)&&e.getBoundingClientRect().top<=1).map(e=>e.getBoundingClientRect().bottom).filter(b=>b<200))")
         await l.evaluate("(e,p)=>{const t=e.getBoundingClientRect().top;if(!e.closest('#mtRoll,#wkPrn,dialog'))scrollTo(0,Math.max(0,scrollY+t-p))}", max(top, 100) + pad); await s.pg.wait_for_timeout(120); b = await l.bounding_box(); X = []
+        if b['y'] + min(b['height'], 60) > vh: await l.scroll_into_view_if_needed(); await s.pg.wait_for_timeout(150); b = await l.bounding_box()   # 안쪽에서 따로 움직이는 칸
         if b['y'] < max(top, 100) - 2 and vw > 700: await s.pg.evaluate('scrollTo(0,0)'); await s.pg.wait_for_timeout(150); b = await l.bounding_box()   # 따라 움직이는 옆 칸
         if end: q = await s.pg.locator(end).first.bounding_box(); x0 = min(b['x'], q['x']); b = {'x': x0, 'y': b['y'], 'width': max(b['x'] + b['width'], q['x'] + q['width']) - x0, 'height': q['y'] + q['height'] - b['y']}
         for i, m in enumerate(marks):

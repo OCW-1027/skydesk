@@ -3,18 +3,70 @@ const HG_B=(typeof location!=='undefined'&&/^http/.test(location.protocol)?'':'h
 /* 내 도움말 설정: 즐겨찾기 · 순서 · 마친 강. 이 기기와 계정(서버)에 함께 저장 */
 const hgSet=v=>{if(!v||typeof v!=='object')return;(Array.isArray(v.done)?v.done:Object.keys(v.done||{})).forEach(k=>GDE.done[k]=1);GDE.fav=Array.isArray(v.fav)?v.fav.slice():GDE.fav;GDE.sec=Array.isArray(v.sec)?v.sec.slice():GDE.sec;GDE.it=v.it&&typeof v.it==='object'?v.it:GDE.it;};
 const hgGet=()=>({done:Object.keys(GDE.done),fav:GDE.fav,sec:GDE.sec,it:GDE.it});
-try{hgSet(JSON.parse(localStorage.getItem('sdGuide')||'{}'));}catch(e){}
+// 소유자를 알 수 없는 옛 공용 sdGuide는 다른 계정으로 가져오지 않는다.
+const hgUser=()=>GS.on&&GS.me&&GS.me.id||'';
+function hgBind(){
+  const uid=hgUser();
+  if(GDE.uid===uid)return;
+  clearTimeout(GDE.sv);clearTimeout(GDE.t);
+  Object.assign(GDE,{uid,cache:uid?'sdGuide:'+uid:'sdGuide:local',pull:null,pending:null,sv0:null,done:{},fav:[],sec:[],it:{},ed:0});
+  try{hgSet(JSON.parse(localStorage.getItem(GDE.cache)||'{}'));}catch(e){}
+}
 /* 업무별 과정: 새 도움말이 있는 화면만 보임. 차례는 사람마다 바꿀 수 있음 */
 const HG_C=()=>{const C=[['all',tL('전 직원 기본','Everyone'),['rq','wk','bd','gd','mt','rs','og','sv','my','att','trn','cert','msg']],['stn',tL('지점 · 운송','Station'),['stn','srp','skp','rtk','sft','mt']],['sal',tL('영업','Sales'),['dash','sis','prm','entry','fare','gpl']],['pln',tL('기획','Planning'),['net','slot','mkt','sup']],['ops',tL('운항 · 승무원','Flight operations and crew'),['chart','live','crw']],['hr',tL('인사 · 급여','HR and payroll'),['hrm','pay','trn','cert','att']],['ct',tL('계약 · 총무','Contracts'),['ct','gd','rs','fm']],['mgt',tL('경영','Management'),['kpi','bud']],['adm',tL('관리자','Administrators'),['adm','acl','cfg','fm','itg','sched','fleet']]];
   const by=(L,O,f)=>O&&O.length?L.map((x,i)=>[x,i]).sort((a,b)=>{const p=O.indexOf(f(a[0])),q=O.indexOf(f(b[0]));return (p<0?999+a[1]:p)-(q<0?999+b[1]:q);}).map(x=>x[0]):L;return by(C.map(c=>[c[0],c[1],by(c[2].filter(i=>GDE.ix[i]),GDE.it[c[0]],x=>x)]).filter(c=>c[2].length),GDE.sec,c=>c[0]);};
 const hgJs=(p,ok)=>ok()?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src=HG_B+p+'?v='+(window.SD_BUILD||'');s.onload=()=>ok()?res():rej(new Error('empty'));s.onerror=()=>rej(new Error('load'));document.head.appendChild(s);});
-const hgSrc=p=>HG_B+p+'?v='+(window.SD_BUILD||''),hgMin=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`,hgKey=(id,k)=>id+'/'+k,hgSave=()=>{const v=hgGet();try{localStorage.setItem('sdGuide',JSON.stringify(v));}catch(e){}if(GS.on){clearTimeout(GDE.sv);GDE.sv=setTimeout(()=>gApi('POST','guide',{v}),700);}};
-const hgPull=async()=>{if(!GS.on||GDE.sv0===GS.me.id)return;const r=await gApi('GET','guide');if(r&&r.ok){GDE.sv0=GS.me.id;if(r.v){const n=JSON.stringify(hgGet());hgSet(r.v);if(n!==JSON.stringify(hgGet())&&!$('help').hidden&&!GDE.ed)guideDraw(1);}}};
+const hgSrc=p=>HG_B+p+'?v='+(window.SD_BUILD||''),hgMin=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`,hgKey=(id,k)=>id+'/'+k;
+function hgSave(){
+  const uid=GDE.uid;
+  if(uid!==hgUser()){hgBind();return;}
+  const data=JSON.stringify(hgGet());
+  try{localStorage.setItem(GDE.cache,data);}catch(e){}
+  if(!uid)return;
+  if(GDE.pull){GDE.pull.changed=true;return;}
+  if(GDE.pending){GDE.pending.changed=true;hgPull();return;}
+  clearTimeout(GDE.sv);
+  GDE.sv=setTimeout(()=>{
+    if(uid===GDE.uid&&uid===hgUser())gApi('POST','guide',{v:JSON.parse(data)});
+  },700);
+}
+async function hgPull(){
+  const uid=GDE.uid;
+  if(!uid||uid!==hgUser()||GDE.sv0===uid||GDE.pull)return;
+  const req=GDE.pull=GDE.pending||{start:JSON.parse(JSON.stringify(hgGet()))};
+  let r;
+  try{r=await gApi('GET','guide');}catch(e){r=null;}
+  if(req!==GDE.pull)return;
+  GDE.pull=null;
+  if(uid!==hgUser())return;
+  if(!r||!r.ok){GDE.pending=req;return;}
+  GDE.pending=null;
+  GDE.sv0=uid;
+  const before=JSON.stringify(hgGet()),cur=JSON.parse(before),base=req.start;
+  if(r.v)hgSet(r.v);
+  // 처음 읽는 동안 바뀐 항목만 서버 설정에 반영한다.
+  if(req.changed){
+    const changed=(a,b)=>JSON.stringify(a)!==JSON.stringify(b);
+    if(changed(cur.fav,base.fav)){
+      const keep=new Set(cur.fav);
+      GDE.fav=[...cur.fav,...GDE.fav.filter(k=>!keep.has(k)&&!base.fav.includes(k))].slice(0,60);
+    }
+    if(req.reset){GDE.sec=[];GDE.it={};}
+    if(changed(cur.sec,base.sec))GDE.sec=cur.sec;
+    for(const k of new Set([...Object.keys(base.it),...Object.keys(cur.it)])){
+      if(changed(cur.it[k],base.it[k])){if(cur.it[k])GDE.it[k]=cur.it[k];else delete GDE.it[k];}
+    }
+    hgSave();
+  }else if(r.v){
+    try{localStorage.setItem(GDE.cache,JSON.stringify(hgGet()));}catch(e){}
+  }
+  if(before!==JSON.stringify(hgGet())&&!$('help').hidden&&!GDE.ed)guideDraw(1);
+}
 const hgFavT=k=>{const [id,l]=k.split('/'),g=GDE.ix[id];if(!g)return '';if(!l)return g.t;const i=g.L.findIndex(x=>x[0]===l);return i<0?'':`${g.t} ${tL(`${i+1}강`,`lesson ${i+1}`)}. ${g.L[i][1]}`;},hgFavs=()=>GDE.fav.filter(hgFavT);
 const hgStar=k=>{const on=GDE.fav.includes(k);return `<button type="button" class="hgstar" data-hg="fav" data-f="${esc(k)}" aria-pressed="${on}" aria-label="${esc(tL('즐겨찾기','Favourite')+': '+hgFavT(k))}" title="${on?tL('즐겨찾기에서 빼기','Remove from favourites'):tL('즐겨찾기에 추가','Add to favourites')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.6 9.7l5.8-.8z"/></svg></button>`;};
 const hgTabs=()=>[...document.querySelectorAll('.tabs [data-tab][data-g],[role="tab"][data-tab][data-g]')].map(b=>({id:b.dataset.tab,g:b.dataset.g,t:[...b.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim()})),hgGrp=()=>Object.fromEntries([...document.querySelectorAll('button[data-g]:not([data-tab])')].map(b=>[b.dataset.g,b.firstChild?b.firstChild.textContent.trim():'']));
 const hgOld=id=>Object.keys(HOPEN).find(h=>HOPEN[h]===({entry:'entry'}[id]||id))||'';
-async function guideOpen(pg){const el=$('guide');$('help').classList.add('hgnew');$('help').hidden=false;histPush('help');const lg=SDL.lang==='en'?'en':'ko',n=++GDE.seq;el.innerHTML=`<p class="hgload">${tL('불러오는 중','Loading')}</p>`;
+async function guideOpen(pg){hgBind();const el=$('guide');$('help').classList.add('hgnew');$('help').hidden=false;histPush('help');const lg=SDL.lang==='en'?'en':'ko',n=++GDE.seq;el.innerHTML=`<p class="hgload">${tL('불러오는 중','Loading')}</p>`;
   try{try{await hgJs(lg+'/index.js',()=>window.GUIDEIX&&GUIDEIX[lg]);GDE.lang=lg;}catch(e){if(lg==='ko')throw e;}if(!(window.GUIDEIX&&GUIDEIX[lg]&&Object.keys(GUIDEIX[lg]).length)){await hgJs('ko/index.js',()=>window.GUIDEIX&&GUIDEIX.ko);GDE.lang='ko';}GDE.ix=GUIDEIX[GDE.lang];}
   catch(e){if(n===GDE.seq){$('help').classList.remove('hgnew');helpOpenOld();}return;}
   if(n!==GDE.seq)return;if(pg&&!GDE.ix[pg]&&hgOld(pg)){$('help').classList.remove('hgnew');helpOpenOld(hgOld(pg));return;}GDE.q='';GDE.ed=0;await guideGo(pg&&GDE.ix[pg]?pg:'','');hgPull();}
@@ -51,12 +103,14 @@ function guideLes(G){const i=G.L.findIndex(l=>l.k===GDE.k);if(i<0){GDE.k='';retu
   <footer class="hgft">${p?`<button type="button" class="btn" data-hg="les" data-k="${p.k}">${tL('이전','Back')}</button>`:'<span></span>'}<button type="button" class="btn pri" data-hg="nx" data-k="${n?n.k:''}">${n?`${tL(`다음 ${i+2}강`,`Next, lesson ${i+2}`)}: ${esc(n.t)}`:tL('마쳤습니다','Finish')}</button></footer></div>`;}
 function guideAll(G){return `<div class="hgwrap hgall"><p class="hgcr"><button type="button" class="hglk" data-hg="go" data-id="${esc(GDE.id)}">${esc(G.t)}</button></p>${hgVid(G)}${G.L.map((l,i)=>`<section>${hgHd(G,l,i)}<div class="hgbody">${l.h}</div></section>`).join('')}${G.qa?`<section><h2>${tL('자주 묻는 질문','Questions')}</h2>${G.qa}</section>`:''}</div>`;}
 function guideFind(){const W=GDE.q.toLowerCase().split(/\s+/).filter(Boolean),R=[];Object.entries(GDE.ix).forEach(([id,g])=>{const hit=(k,t,x)=>{const s=(g.t+' '+t+' '+x).toLowerCase();if(!W.every(w=>s.includes(w)))return;const p=x.toLowerCase().indexOf(W[0]),a=Math.max(0,p-30);R.push({id,k,t,s:(t.toLowerCase().includes(W[0])?20:0)+(g.t.toLowerCase().includes(W[0])?10:0)+W.reduce((n,w)=>n+Math.min(5,x.toLowerCase().split(w).length-1),0),x:p<0?x.slice(0,110):(a?'… ':'')+x.slice(a,a+110)});};g.L.forEach(l=>hit(l[0],l[1],l[3]));if(g.q)hit('',tL('자주 묻는 질문','Questions'),g.q);});R.sort((a,b)=>b.s-a.s);
-  const mk=t=>{let h=esc(t);W.forEach(w=>{h=h.replace(new RegExp(esc(w).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),m=>`<mark>${m}</mark>`);});return h;};
+  const words=[...new Set(W)].sort((a,b)=>b.length-a.length).map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+  const re=words.length?new RegExp('('+words.join('|')+')','gi'):null;
+  const mk=t=>re?t.split(re).map((x,i)=>i%2?`<mark>${esc(x)}</mark>`:esc(x)).join(''):esc(t);
   return `<div class="hgwrap"><h1>${tL(`「${esc(GDE.q)}」 찾은 결과`,`Results for "${esc(GDE.q)}"`)}</h1><p class="hglead">${tL(`${R.length}개 강`,`${R.length} lessons`)}</p>${R.slice(0,40).map(r=>`<button type="button" class="hgres" data-hg="les" data-id="${esc(r.id)}" data-k="${esc(r.k)}"><small>${esc(GDE.ix[r.id].t)}</small><b>${mk(r.t)}</b><span>${mk(r.x)} …</span></button>`).join('')||`<p>${tL('찾는 내용이 없습니다. 다른 말로 찾거나 예전 도움말에서 찾아 보세요.','Nothing found. Try another word, or look in the earlier help.')}</p><p><button type="button" class="btn" data-hg="old" data-id="">${tL('예전 도움말 열기','Open earlier help')}</button></p>`}</div>`;}
-document.addEventListener('click',e=>{const b=e.target.closest('#help [data-hg]');if(b){const k=b.dataset.hg;
+document.addEventListener('click',e=>{const b=e.target.closest('#help [data-hg]');if(b){if(GDE.uid!==hgUser()){guideOpen('');return;}const k=b.dataset.hg;
     if(k==='fav'){const f=b.dataset.f,i=GDE.fav.indexOf(f);if(i<0){if(GDE.fav.length>=60){noticeMsg(tL('즐겨찾기는 60개까지입니다.','Up to 60 favourites.'),1);return;}GDE.fav.push(f);}else GDE.fav.splice(i,1);hgSave();guideDraw(1);const n=[...document.querySelectorAll('#hgMain .hgstar')].find(x=>x.dataset.f===f);if(n)n.focus({preventScroll:true});return;}
     if(k==='up'||k==='dn'){const L=HG_C().map(c=>c[0]),i=L.indexOf(b.dataset.c),j=k==='up'?i-1:i+1;if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];GDE.sec=L;hgSave();guideDraw(1);const n=document.querySelector(`#hgMain [data-hg="${k}"][data-c="${b.dataset.c}"]`);if(n){n.focus({preventScroll:true});n.closest('section').scrollIntoView({block:'nearest'});}return;}
-    if(k==='reset'){GDE.sec=[];GDE.it={};hgSave();guideDraw(1);return;}if(k==='ed'){GDE.ed=GDE.ed?0:1;guideDraw();$('hgMain').scrollTop=0;return;}
+    if(k==='reset'){const req=GDE.pull||GDE.pending;if(req)req.reset=true;GDE.sec=[];GDE.it={};hgSave();guideDraw(1);return;}if(k==='ed'){GDE.ed=GDE.ed?0:1;guideDraw();$('hgMain').scrollTop=0;return;}
     GDE.ed=0;$('help').classList.remove('hgnv');
     if(k==='home'){GDE.q='';$('hgQ').value='';guideGo('','');}else if(k==='go'){GDE.q='';guideGo(b.dataset.id,'');}else if(k==='les'){GDE.q='';guideGo(b.dataset.id||GDE.id,b.dataset.k);}
     else if(k==='nx'){GDE.done[hgKey(GDE.id,GDE.k)]=1;hgSave();guideGo(GDE.id,b.dataset.k);}

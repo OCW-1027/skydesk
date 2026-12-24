@@ -28,5 +28,65 @@
    "Approvals",
    "From your to-do list to approval and delegation"
   ]
+ },
+ "bd": {
+  "ko": [
+   "게시판",
+   "공지 읽기부터 글쓰기, 필독 지정까지"
+  ],
+  "en": [
+   "Boards",
+   "Read notices, post, and mark must-read items"
+  ]
+ },
+ "gd": {
+  "ko": [
+   "사규 · 매뉴얼",
+   "규정을 찾아 읽고 열람을 확인하기"
+  ],
+  "en": [
+   "Policies and manuals",
+   "Find, read and acknowledge company rules"
+  ]
+ },
+ "sv": {
+  "ko": [
+   "설문",
+   "만들고, 받고, 결과 보기"
+  ],
+  "en": [
+   "Surveys",
+   "Create, collect, and read results"
+  ]
+ },
+ "ct": {
+  "ko": [
+   "계약",
+   "등록부터 서명, 만료 관리까지"
+  ],
+  "en": [
+   "Contracts",
+   "From registration to signature and expiry"
+  ]
+ },
+ "rs": {
+  "ko": [
+   "자원 예약",
+   "회의실과 차량 예약하기"
+  ],
+  "en": [
+   "Resource booking",
+   "Book rooms and vehicles"
+  ]
+ },
+ "og": {
+  "ko": [
+   "조직도",
+   "부서와 사람 찾기"
+  ],
+  "en": [
+   "Organization chart",
+   "Find teams and people"
+  ]
  }
 }
