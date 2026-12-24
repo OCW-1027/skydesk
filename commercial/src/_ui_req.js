@@ -55,7 +55,20 @@ function rqDraw(){const f=rqForm(),s=f.spec,S=RQ.st,fav=RQ.favs.includes(f.id);
     <section class="wksec rqpad"><h4>관련 근거 · 첨부</h4><div class="rqfld rqw"><span class="rqlb">관련 문서</span><div class="rqrel">${S.rel.map(x=>`<span class="appl">${esc(x.no)} ${esc(x.ttl)}<button data-relx="${esc(x.id)}" aria-label="삭제">✕</button></span>`).join('')}<button class="btn sm" data-rq="rel">＋ 관련 문서 추가</button></div></div>
       ${s.files===0?'':`<div class="rqfld rqw"><span class="rqlb">첨부 <small class="msg">최대 ${RQ.file.n}개 · 파일당 ${(RQ.file.max/1e6).toFixed(1)}MB</small></span><div class="rqrel">${S.files.map(x=>`<span class="appl">📎 ${esc(x.nm)} <small>${Math.max(1,Math.round(x.size/1024))} KB</small><button data-filex="${esc(x.id)}" aria-label="삭제">✕</button></span>`).join('')}<label class="btn sm rqup">＋ 파일 첨부<input type="file" id="rqFile" multiple hidden></label></div></div>`}</section>
     <div class="rqfoot"><span class="msg" id="rqM"></span><button class="btn" data-rq="save">임시 보관</button><button class="btn" data-rq="print">미리보기 · 인쇄</button><button class="btn pri" data-rq="go">상신</button></div></aside></div></div>`;
-  rqLineDraw();}
+  rqLineDraw();rqLv();}
+/* 3.166.0 휴가 신청: 고른 기간이 며칠로 세어지는지 — 셈은 서버(wk/lvdays) */
+const rqLvOn=()=>{const f=rqForm(),s=rqSpec();return !!f&&GS.on&&(f.id==='f_leave'||s.link==='leave')&&['kind','from','to'].every(k=>(s.fields||[]).some(x=>x.k===k));};
+function rqLv(){if(!rqLvOn())return;const F=document.querySelector('#rqMain .rqflds');if(!F)return;let el=$('rqLv');if(!el){el=document.createElement('p');el.id='rqLv';el.className='msg rqw rqlv';el.setAttribute('role','status');const to=F.querySelector('[data-k="to"]');(to?to.closest('.rqfld'):F.lastElementChild).after(el);}
+  const g=k=>(F.querySelector(`input[data-k="${k}"]`)||{}).value||'',kd=(F.querySelector('[data-k="kind"] [aria-pressed="true"]')||{dataset:{}}).dataset.sel||'',a=g('from'),b=g('to'),n=RQ.lvN=(RQ.lvN||0)+1;el.classList.remove('apwarn');
+  if(!kd||![a,b].every(x=>/^\d{4}-\d{2}-\d{2}$/.test(x))){el.textContent='';return;}if(b<a){el.classList.add('apwarn');el.textContent=tL('종료일이 시작일보다 빠릅니다.','The end date is before the start date.');return;}
+  clearTimeout(RQ.lvT);RQ.lvT=setTimeout(async()=>{const [r,l]=await Promise.all([gApi('GET',`wk/lvdays?from=${a}&to=${b}&kind=${gE(kd)}`),gApi('GET','wk/leave')]);if(n!==RQ.lvN||!$('rqLv'))return;const e2=$('rqLv');if(!r.ok){e2.textContent='';return;}const ann=/연차|반차/.test(kd);
+    if(ann&&!r.days){e2.classList.add('apwarn');e2.textContent=tL('선택한 기간이 모두 쉬는 날입니다.','Every day in this period is a day off.');return;}
+    const D=[];if(r.off.length){const pb=r.off.filter(x=>!['토요일','일요일'].includes(x.nm)),wn=r.off.length-pb.length;if(wn)D.push(tL(`주말 ${wn}일`,`${wn} weekend day${wn>1?'s':''}`));pb.forEach(x=>D.push(`${+x.d.slice(5,7)}/${+x.d.slice(8)} ${holNm(x.nm)}`));}
+    const left=ann&&l.ok&&!l.none?Math.round((l.left-r.days)*100)/100:null;
+    e2.innerHTML=`<b>${tL(`${r.days}일 사용`,`Uses ${r.days} day${r.days===1?'':'s'}`)}</b>${D.length?` · ${esc(tL('제외: '+D.join(', '),'Excluded: '+D.join(', ')))}`:''}${left!=null?` · ${tL(`승인되면 남는 연차 ${left}일`,`${left} days left if approved`)}`:''}`;if(left!=null&&left<0)e2.classList.add('apwarn');},250);}
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&['from','to'].includes(t.dataset.k)&&t.closest('#pRq'))rqLv();});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&['from','to'].includes(t.dataset.k)&&t.closest('#pRq'))rqLv();});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#pRq [data-k="kind"] [data-sel]');if(b)setTimeout(rqLv,0);});
 const rqSum=(R,k)=>{let q=0n;for(const r of R){const v=String(r[k]==null?'':r[k]).replace(/,/g,'').trim();if(/^\d{1,14}(\.\d{1,4})?$/.test(v)){const [a,b='']=v.split('.');q+=BigInt(a)*10000n+BigInt((b+'0000').slice(0,4));}}const a=q/10000n,b=(q%10000n).toString().padStart(4,'0').replace(/0+$/,'');return apvNumFmt(b?a+'.'+b:String(a));};
 /* 서식 본문: 편집기 → 정해진 덩어리 */
 const rqBlocks=ed=>sedBlocks(ed);   // 3.46.0: 문서 편집기(_ui_editor.js)가 읽음 — HTML · 텍스트 보기에서 고친 것도 함께

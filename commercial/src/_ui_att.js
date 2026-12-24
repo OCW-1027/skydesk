@@ -20,7 +20,7 @@ function atDraw(){const el=$('atMain'),V=AT.lv||{},mo=AT.mo,me=(GS.me||{}).id,my
   el.innerHTML=atTabs()+`<div class="atlay"><section class="atlv">${V.none?'<h4>연차</h4><p class="msg">인사 카드에 입사일이 없어 연차를 계산할 수 없습니다. 인사 담당자에게 문의해 주십시오.</p>':`<h4>연차 <small class="msg">${esc(V.from)} ~ ${esc(V.to)} · 근속 ${V.yrs}년 ${V.mon%12}개월</small></h4>
       <div class="atnums"><div><small>발생</small><b>${V.grant}</b></div><div><small>사용</small><b>${V.used}</b></div><div><small>예정</small><b>${V.plan}</b></div><div class="left"><small>잔여</small><b>${V.left}</b></div></div>
       <div class="atbar" role="img" aria-label="사용 ${V.used}일, 예정 ${V.plan}일, 잔여 ${V.left}일"><i class="u" style="width:${up}%"></i><i class="p" style="width:${pct-up}%"></i></div>
-      <p class="msg">연차 · 반차만 차감합니다(경조 휴가 · 병가 제외). 1년 미만은 다 채운 달마다 1일, 1년 이상은 15일에 3년차부터 2년마다 1일씩 더합니다(최대 25일).</p>`}
+      <p class="msg">연차 · 반차만 차감합니다(경조 휴가 · 병가 제외). 주말 · 공휴일은 빼고 셉니다(승무원 · 교대 근무자는 달력 날짜대로). 1년 미만은 다 채운 달마다 1일, 1년 이상은 15일에 3년차부터 2년마다 1일씩 더합니다(최대 25일).</p>`}
       <div class="atreq"><h4>신청</h4><div class="atfb">${AT_FORMS.map(([id,nm])=>`<button class="btn${id==='f_leave'?' pri':''}" data-at="form" data-id="${id}">${nm}</button>`).join('')}</div><small class="msg">결재가 끝나면 근태에 반영됩니다.</small></div></section>
     <section class="atmon"><div class="atmh"><button class="btn sm" data-at="mv" data-v="-1" aria-label="이전 달">◀</button><h4>${AT.ym.replace('-','년 ')}월</h4><button class="btn sm" data-at="mv" data-v="1" aria-label="다음 달">▶</button><button class="btn sm" data-at="now">이번 달</button></div>
       ${atCal()}<div class="atmob">${atList()}</div>
@@ -36,13 +36,14 @@ window.__at={AT,atOpen};   // 시험용
    부서장 · 근태 담당(2 이상)은 「부서 근태」, 전사 근태 담당(3 이상 · 전사)은 「근태 마감」 탭이 보임 */
 const AD={ym:'',dept:'',sum:null,d:null,pc:null,q:'',pg:0,seq:0};
 const atAll=()=>(window.__attLv||0)>=3&&window.__attSc==='all',atRun=()=>(window.__attLv||0)>=4&&window.__attSc==='all';   /* W528-16: 마감 · 해제 실행은 근태 4(전사), 3은 점검만 */
-function atTabs(){if((window.__attLv||0)<2)return '';const v=AT.view||'my',T=[['my','내 근태'],['dept','부서 근태'],...(atAll()?[['close','근태 마감']]:[])];
+function atTabs(){if((window.__attLv||0)<2)return '';const v=AT.view||'my',T=[['my','내 근태'],['dept','부서 근태'],...(atAll()?[['close','근태 마감'],['hol','공휴일']]:[])];
   return `<div class="wkchips attabs" role="tablist">${T.map(([k,l])=>`<button class="wkpick" role="tab" data-at="tab" data-v="${k}" aria-pressed="${v===k}">${l}</button>`).join('')}</div>`;}
 const adH=n=>(Math.round((+n||0)/6)/10).toLocaleString('ko-KR'),adHm=n=>(Math.round((+n||0)/360000)/10).toLocaleString('ko-KR');   // 분 → 시간 · 밀리초 → 시간
 const AD_NOW={flt:'비행',dh:'편승',gnd:'근무',trn:'교육',asb:'대기',hsb:'자택 대기',off:'휴무',lv:'휴가',sh:'근무'};
 function adMonHd(){return `<div class="atmh"><button class="btn sm" data-ad="mv" data-v="-1" aria-label="이전 달">◀</button><h4>${AD.ym.replace('-','년 ')}월</h4><button class="btn sm" data-ad="mv" data-v="1" aria-label="다음 달">▶</button><button class="btn sm" data-ad="now">이번 달</button></div>`;}
-async function atView(){const el=$('atMain');if(!AD.ym)AD.ym=AT.ym||atYm(new Date());if(AT.view==='close'&&!atAll())AT.view='dept';const k=++AD.seq;
+async function atView(){const el=$('atMain');if(!AD.ym)AD.ym=AT.ym||atYm(new Date());if((AT.view==='close'||AT.view==='hol')&&!atAll())AT.view='dept';const k=++AD.seq;
   if(!el.querySelector('.attabs'))el.innerHTML=atTabs()+`<div id="adBox"><div class="gwempty">${tx('gw.load')}</div></div>`;else{el.querySelectorAll('.attabs [data-at=tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===AT.view)));if(!$('adBox'))el.insertAdjacentHTML('beforeend','<div id="adBox"></div>');el.querySelectorAll('.atlay').forEach(x=>x.remove());}
+  if(AT.view==='hol'){AH.y=AH.y||new Date().getFullYear();const r=await gApi('GET','wk/hol?y='+AH.y);if(k!==AD.seq)return;AH.d=r;ahDraw();return;}
   if(AT.view==='close'){const r=await gApi('GET','wk/precheck?ym='+AD.ym);if(k!==AD.seq)return;AD.pc=r.ok?r:{err:r.err||'불러오지 못했습니다.'};adCloseDraw();return;}
   if(!AD.dept){const r=await gApi('GET','wk/dept?ym='+AD.ym);if(k!==AD.seq)return;AD.sum=r.ok?r:{err:r.err||'볼 수 있는 부서가 없습니다.'};if(r.ok&&r.rows.length===1){AD.dept=r.rows[0].dept;AD.one=1;}else{AD.one=0;adSumDraw();return;}}
   const r=await gApi('GET','wk/dept?ym='+AD.ym+'&dept='+gE(AD.dept));if(k!==AD.seq)return;AD.d=r.ok?r:{err:r.err||'불러오지 못했습니다.'};adDeptDraw();}
@@ -88,3 +89,20 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-ad]'
     if(!await ask(k==='close'?`${ym} 근태를 마감하시겠습니까?${w?`\n(${w}이 남아 있습니다)`:''}\n마감 후에는 그달 근무 기록을 수정할 수 없습니다.`:`${ym} 근태 마감을 해제하시겠습니까?`))return;b.disabled=true;
     const r=await gApi('POST','wk/'+k,{ym});b.disabled=false;if(!r.ok){noticeMsg(r.err||'처리하지 못했습니다.',1);return;}noticeMsg(k==='close'?'근태를 마감했습니다.':'근태 마감을 해제했습니다.');atView();return;}});
 window.__at.AD=AD;
+
+/* ── 3.166.0 공휴일: 연차 일수에서 빼는 날. 기본표(한국 · 일본)에 회사 휴무일을 더하거나 뺌 — 전사 근태 담당(3 이상) ── */
+const AH={y:0,c:'KR',d:null};
+const HOL_JP={'元日':'설날(元日)','成人の日':'성인의 날','建国記念の日':'건국기념일','天皇誕生日':'일왕 생일(天皇誕生日)','春分の日':'춘분','振替休日':'대체 휴일(振替休日)','昭和の日':'쇼와의 날','憲法記念日':'헌법기념일','みどりの日':'녹색의 날','こどもの日':'어린이날','海の日':'바다의 날','山の日':'산의 날','敬老の日':'경로의 날','国民の休日':'국민의 휴일','秋分の日':'추분','スポーツの日':'스포츠의 날','文化の日':'문화의 날','勤労感謝の日':'근로감사의 날'};
+function holNm(n){const J=HOL_JP[n],en=SDL.lang==='en',E=k=>(typeof I18N_EN!=='undefined'&&I18N_EN[k])||k;if(J)return en?E(J):J;if(!en)return n;const m=/^대체공휴일\((.+)\)$/.exec(n);return m?`Substitute holiday (${E(m[1])})`:E(n);}   /* 회사가 더한 이름은 적은 그대로 */
+function ahDraw(){const B=$('adBox'),D=AH.d;if(!B)return;if(!D.ok){B.innerHTML=`<div class="gwempty"><p>${esc(D.err||tL('불러오지 못했습니다.','Could not load.'))}</p></div>`;return;}
+  const y0=new Date().getFullYear(),L=D[AH.c],X=D.del[AH.c],W=SDL.lang==='en'?['Sun','Mon','Tue','Wed','Thu','Fri','Sat']:['일','월','화','수','목','금','토'],dw=d=>W[new Date(d+'T00:00:00Z').getUTCDay()],chip=(a,v,t,on)=>`<button type="button" class="wkpick sm" data-ah="${a}" data-v="${v}" aria-pressed="${on}">${t}</button>`;
+  B.innerHTML=`<section class="mysec adsec"><h4>${tL('공휴일','Public holidays')} <small class="msg">${tL('일반직의 연차 일수를 셀 때 주말과 함께 뺍니다','Excluded, with weekends, when counting annual leave for office staff')}</small></h4>
+    <div class="wkchips">${[y0,y0+1].map(y=>chip('y',y,tL(y+'년',String(y)),AH.y===y)).join('')}</div><div class="wkchips">${chip('c','KR',tL('한국 근무','Working in Korea'),AH.c==='KR')}${chip('c','JP',tL('일본 근무','Working in Japan'),AH.c==='JP')}</div>
+    ${String(AH.y)>D.maxY?`<p class="msg apwarn">${tL(`${AH.y}년 공휴일은 아직 들어 있지 않습니다. 정부 발표를 확인해 추가해 주세요.`,`Holidays for ${AH.y} are not included yet. Check the official list and add them.`)}</p>`:''}
+    <div class="ctrow ahadd"><label class="rqfld"><span class="rqlb">${tL('날짜','Date')}</span><input type="date" id="ahD" min="${AH.y}-01-01" max="${AH.y}-12-31"></label><label class="rqfld"><span class="rqlb">${tL('이름','Name')}</span><input id="ahN" maxlength="30" placeholder="${esc(tL('예: 임시공휴일, 창립기념일','e.g. Company anniversary'))}"></label><button class="btn pri" data-ah="add">${tL('추가','Add')}</button></div><p class="msg apwarn" id="ahM" role="status"></p>
+    <p class="msg">${tL(`${L.length}일`,`${L.length} days`)}</p><div class="ahl">${L.map(x=>`<div class="ahr"><b class="tnd">${esc(x.d)} (${dw(x.d)})</b><span data-noi18n>${esc(holNm(x.nm))}</span>${x.own?`<i class="gwtag r-acc">${tL('회사 추가','Added')}</i>`:''}<button class="btn sm" data-ah="del" data-v="${esc(x.d)}">${tL('제외','Remove')}</button></div>`).join('')||`<p class="msg">${tL('등록된 날이 없습니다.','No dates registered.')}</p>`}</div>
+    ${X.length?`<h4 class="adh">${tL('제외한 공휴일','Removed holidays')}</h4><div class="ahl">${X.map(x=>`<div class="ahr off"><b class="tnd">${esc(x.d)} (${dw(x.d)})</b><span data-noi18n>${esc(holNm(x.nm))}</span><button class="btn sm" data-ah="back" data-v="${esc(x.d)}">${tL('되돌리기','Restore')}</button></div>`).join('')}</div>`:''}
+    <p class="msg">${tL('승무원과 근무표에 들어 있는 교대 근무자는 주말과 공휴일도 근무일이 될 수 있어 달력 날짜대로 셉니다. 이미 승인된 휴가의 일수는 바뀌지 않습니다.','Crew and rostered shift workers are counted by calendar days, as weekends and holidays can be working days. Leave already approved is not recalculated.')}</p></section>`;}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-ah]');if(!b||!b.closest('#pAtt'))return;const k=b.dataset.ah,v=b.dataset.v;if(k==='y'){AH.y=+v;atView();return;}if(k==='c'){AH.c=v;ahDraw();return;}
+  const o={cty:AH.c,d:v};if(k==='add'){o.d=$('ahD').value;o.nm=$('ahN').value.trim();if(!o.d||!o.nm){$('ahM').textContent=tL('날짜와 이름을 입력해 주세요.','Enter a date and a name.');return;}}if(k==='del'){if(!await ask(tL(`${v}을(를) 공휴일에서 제외하시겠습니까?`,`Remove ${v} from the holidays?`)))return;o.del=1;}
+  b.disabled=true;const r=await gApi('POST','wk/hol',o);b.disabled=false;if(!r.ok){$('ahM').textContent=r.err||tL('저장하지 못했습니다.','Could not save.');return;}noticeMsg(tL('저장되었습니다.','Saved.'));atView();});

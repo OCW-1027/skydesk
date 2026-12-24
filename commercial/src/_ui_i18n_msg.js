@@ -2533,7 +2533,7 @@ const I18N_MSG=Object.assign(Object.create(null),{
 "이 화면을 닫으면 임시 비밀번호를 다시 볼 수 없습니다. 받은 사람은 첫 로그인 때 자기 비밀번호로 변경합니다.":"The temporary password cannot be shown again after you close this screen. The person changes it at the first sign-in.",
 "부서 이름 일부를 입력하면 아래에서 선택할 수 있습니다":"Type part of a department name to choose it below",
 "예: 사원 · 대리 · 부기장":"e.g. Staff · Assistant manager · First officer",
-"계정 · 인사 카드 · 입사 발령을 한 번에 만듭니다":"Creates the account, HR card and hiring action together","계정 · 인사 카드 · 입사 발령 · 승무원 명부를 한 번에 만듭니다":"Creates the account, HR card, hiring action and crew roster entry together",
+"선택한 기간이 모두 쉬는 날입니다. 일하는 날을 골라 주세요.":"Every day in this period is a day off. Choose a working day.","기간을 확인해 주세요.":"Check the period.","나라를 선택해 주세요.":"Choose a country.","날짜를 확인해 주세요.":"Check the date.","이미 빠진 날입니다.":"This day is already removed.","이미 공휴일로 등록된 날입니다.":"This day is already registered as a holiday.","회사가 더한 공휴일은 나라마다 400일까지입니다.":"You can add up to 400 company holidays per country.","계정 · 인사 카드 · 입사 발령을 한 번에 만듭니다":"Creates the account, HR card and hiring action together","계정 · 인사 카드 · 입사 발령 · 승무원 명부를 한 번에 만듭니다":"Creates the account, HR card, hiring action and crew roster entry together",
 "직급 · 직책":"Grade · Title",
 "사번(비우면 자동)":"Employee no. (automatic if blank)",
 "계정 권한":"Account permission",

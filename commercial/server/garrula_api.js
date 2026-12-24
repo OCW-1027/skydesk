@@ -3526,6 +3526,7 @@ async function apvNew(R) {
   const spec = jp(f.spec, null); if (!spec || !Array.isArray(spec.fields)) return E('양식 설정이 올바르지 않습니다. 관리자에게 문의해 주세요.');
   const ttl = str(b.ttl, 80); if (!ttl) return E('제목을 입력해 주세요.');
   const B = apvBody(spec, b.body); if (B.err) return E(B.err);
+  if (f.id === 'f_leave' || spec.link === 'leave') { const v = B.vals, k = String(v.kind || ''); if (/연차|반차/.test(k) && dOk(v.from) && dOk(v.to) && v.to >= v.from && !(await lvDays(db, u.id, k, v.from, v.to)).days) return E('선택한 기간이 모두 쉬는 날입니다. 일하는 날을 골라 주세요.'); }   // 3.166.0
   const n = await db.prepare(`SELECT COUNT(*) AS n FROM apv_docs WHERE by_uid=? AND t>?`).bind(u.id, t - 3600e3).first(); if (n && n.n >= 20) return E('결재 문서는 1시간에 최대 20건까지 상신할 수 있습니다.', 429);
   let prev = ''; if (b.prev) { const p = await db.prepare(`SELECT id, by_uid, st FROM apv_docs WHERE id=?`).bind(str(b.prev, 40)).first(); if (p && p.by_uid === u.id && (p.st === 'rej' || p.st === 'wd')) prev = p.id; }
   const X = await gwNewExtra(R, spec, b); if (X.err) return E(X.err);   // 판 12: 보안 등급 · 보존 연한 · 수신 부서 · 관련 문서 · 첨부
@@ -4317,9 +4318,7 @@ async function hrApi(R) {
       const F = ms(from), T = ms(to); let used = 0, plan = 0;
       for (const r of L) {
         if (r.e <= F || r.s >= T) continue;
-        const days = r.days < 1 ? (r.s >= F ? r.days : 0) :
-          Math.round((Math.min(r.e,T)-Math.max(r.s,F))/864e5)*r.days/Math.max(1,Math.round((r.e-r.s)/864e5));
-        const d = Math.round(days*100)/100;
+        const d = Math.round(lvPart(r, F, T, tz)*100)/100;
         if (r.s < cut) used += d; else plan += d;
       }
       used = Math.round(used * 10) / 10; plan = Math.round(plan * 10) / 10; if (grant > 0) { gS += grant; uS += Math.min(grant, used); }
@@ -4520,11 +4519,46 @@ function wkParse(x, tz) {
   const st = x.st == null ? 'plan' : str(x.st, 6); if (!WK_ST.includes(st)) return '상태가 올바르지 않습니다.';
   return { kind, s, e, as, ae, ft, aft, ot, night, hol, days, legs: L.length ? JSON.stringify(L) : '', comp: /^[A-Z0-9]{0,8}$/.test(x.comp || '') ? x.comp || '' : '', rest_cls: [1, 2, 3].includes(x.restCls) ? x.restCls : 0, cc_extra: [0, 1, 2, 3].includes(x.ccExtra) ? x.ccExtra : 0, ac_type: str(x.acType, 6).toUpperCase(), st, ym: ymOf(s, tz), note: str(x.note, 120) };
 }
-/* 휴가 결재가 끝난 문서 → 휴가 줄 한 건(문서 번호가 키라 몇 번 불러도 하나). 반차는 0.5일, 그 밖에는 시작 ~ 종료일의 달력 일수 */
+/* ── 3.166.0 연차 일수에서 쉬는 날 빼기(사장님 12/24) — 일반직은 토 · 일 · 공휴일을 빼고, 승무원과 근무표에 든 교대 근무자는 달력 날짜 그대로. 연차 · 반차만(경조 휴가 · 병가는 달력 날짜).
+   공휴일: 기본표(한국 = 관공서 공휴일, 일본 = 国民の祝日) + 회사가 더하거나 뺀 날(settings 'hol' = { KR:{ add:{날짜:이름}, del:[날짜] }, JP:{…} }) */
+const HOL_DEF = {
+  KR: { '2026-01-01': '신정', '2026-02-16': '설날 연휴', '2026-02-17': '설날', '2026-02-18': '설날 연휴', '2026-03-01': '삼일절', '2026-03-02': '대체공휴일(삼일절)', '2026-05-01': '노동절', '2026-05-05': '어린이날', '2026-05-24': '부처님 오신 날', '2026-05-25': '대체공휴일(부처님 오신 날)', '2026-06-03': '지방선거일', '2026-06-06': '현충일', '2026-07-17': '제헌절', '2026-08-15': '광복절', '2026-08-17': '대체공휴일(광복절)', '2026-09-24': '추석 연휴', '2026-09-25': '추석', '2026-09-26': '추석 연휴', '2026-10-03': '개천절', '2026-10-05': '대체공휴일(개천절)', '2026-10-09': '한글날', '2026-12-25': '성탄절',
+    '2027-01-01': '신정', '2027-02-06': '설날 연휴', '2027-02-07': '설날', '2027-02-08': '설날 연휴', '2027-02-09': '대체공휴일(설날)', '2027-03-01': '삼일절', '2027-05-01': '노동절', '2027-05-03': '대체공휴일(노동절)', '2027-05-05': '어린이날', '2027-05-13': '부처님 오신 날', '2027-06-06': '현충일', '2027-07-17': '제헌절', '2027-07-19': '대체공휴일(제헌절)', '2027-08-15': '광복절', '2027-08-16': '대체공휴일(광복절)', '2027-09-14': '추석 연휴', '2027-09-15': '추석', '2027-09-16': '추석 연휴', '2027-10-03': '개천절', '2027-10-04': '대체공휴일(개천절)', '2027-10-09': '한글날', '2027-10-11': '대체공휴일(한글날)', '2027-12-25': '성탄절', '2027-12-27': '대체공휴일(성탄절)' },
+  JP: { '2026-01-01': '元日', '2026-01-12': '成人の日', '2026-02-11': '建国記念の日', '2026-02-23': '天皇誕生日', '2026-03-20': '春分の日', '2026-04-29': '昭和の日', '2026-05-03': '憲法記念日', '2026-05-04': 'みどりの日', '2026-05-05': 'こどもの日', '2026-05-06': '振替休日', '2026-07-20': '海の日', '2026-08-11': '山の日', '2026-09-21': '敬老の日', '2026-09-22': '国民の休日', '2026-09-23': '秋分の日', '2026-10-12': 'スポーツの日', '2026-11-03': '文化の日', '2026-11-23': '勤労感謝の日',
+    '2027-01-01': '元日', '2027-01-11': '成人の日', '2027-02-11': '建国記念の日', '2027-02-23': '天皇誕生日', '2027-03-21': '春分の日', '2027-03-22': '振替休日', '2027-04-29': '昭和の日', '2027-05-03': '憲法記念日', '2027-05-04': 'みどりの日', '2027-05-05': 'こどもの日', '2027-07-19': '海の日', '2027-08-11': '山の日', '2027-09-20': '敬老の日', '2027-09-23': '秋分の日', '2027-10-11': 'スポーツの日', '2027-11-03': '文化の日', '2027-11-23': '勤労感謝の日' }
+};
+const HOL_MAXY = '2027', HOL_JPS = ['NRT', 'HND', 'KIX', 'ITM', 'NGO', 'FUK', 'CTS', 'OKA', 'KOJ', 'KMJ', 'OIT', 'KMI', 'NGS', 'HIJ', 'TAK', 'MYJ', 'SDJ', 'KIJ', 'KMQ', 'TOY', 'FSZ', 'UKB', 'OKJ', 'YGJ', 'HKD', 'AOJ', 'AXT', 'IBR', 'HSG', 'KKJ', 'ISG', 'MMY', 'SHI'];
+async function holRaw(db) { const r = await db.prepare(`SELECT v FROM settings WHERE k='hol'`).first(), o = jp(r && r.v, null) || {}, one = x => ({ add: x && x.add && typeof x.add === 'object' && !Array.isArray(x.add) ? x.add : {}, del: x && Array.isArray(x.del) ? x.del : [] }); return { raw: r ? r.v : null, KR: one(o.KR), JP: one(o.JP) }; }
+const holMap = (H, c) => { const M = new Map(Object.entries(HOL_DEF[c]).filter(([d]) => !H[c].del.includes(d))); for (const [d, n] of Object.entries(H[c].add)) if (dOk(d)) M.set(d, String(n || '')); return M; };
+/* 그 사람에게 쓸 셈법: cal = 달력 날짜 그대로(crew 승무원 · shift 교대 근무자), 아니면 근무 국가의 쉬는 날을 뺌 */
+async function lvRule(db, uid, s, e) {
+  const x = await db.prepare(`SELECT u.stn, e.job, e.base, d.area FROM users u LEFT JOIN hr_emp e ON e.uid=u.id LEFT JOIN depts d ON d.nm=u.dept AND d.del=0 WHERE u.id=?`).bind(uid).first() || {};
+  if (['fc', 'cc'].includes(x.job)) return { cal: 'crew' };
+  if (await db.prepare(`SELECT 1 AS x FROM wk_duties WHERE uid=? AND src='shift' AND st<>'cancel' AND s<? AND e>? LIMIT 1`).bind(uid, e + 45 * 864e5, s - 45 * 864e5).first()) return { cal: 'shift' };
+  let c = ''; try { const p = await db.prepare(`SELECT data FROM pay_emp WHERE uid=? ORDER BY ym DESC LIMIT 1`).bind(uid).first(); if (p) c = (jp(p.data, {}) || {}).cty === 'JP' ? 'JP' : 'KR'; } catch (er) { /* 급여 표를 아직 만들지 않은 회사 */ }
+  if (!c) { const jpn = z => HOL_JPS.includes(String(z || '').trim().toUpperCase()); c = (x.base ? jpn(x.base) : x.area === 'ovs' && String(x.stn || '').split(/[,\s]+/).filter(Boolean).every(jpn) && !!x.stn) ? 'JP' : 'KR'; }   // 급여 기준이 없으면 근무지로(담당 공항만 일본인 본사 직원은 한국)
+  return { cal: '', cty: c };
+}
+/* from ~ to의 휴가 일수. off = 뺀 날 */
+async function lvDays(db, uid, kind, from, to) {
+  const F = Date.parse(from + 'T00:00:00Z'), T = Date.parse(to + 'T00:00:00Z'), span = Math.round((T - F) / 864e5) + 1, half = /반차/.test(kind) && from === to; if (span > 366) return { days: span, span, off: [], cal: 'long' };
+  if (!/연차|반차/.test(kind)) return { days: span, span, off: [], cal: 'kind' };
+  const tz = await coTz(db) * 3600e3, R = await lvRule(db, uid, F - tz, T - tz + 864e5); if (R.cal) return { days: half ? 0.5 : span, span, off: [], cal: R.cal };
+  const M = holMap(await holRaw(db), R.cty), off = []; for (let t = F; t <= T; t += 864e5) { const d = new Date(t).toISOString().slice(0, 10), w = new Date(t).getUTCDay(); if (M.has(d)) off.push({ d, nm: M.get(d) || '공휴일' }); else if (w === 0 || w === 6) off.push({ d, nm: w ? '토요일' : '일요일' }); }
+  const n = span - off.length; return { days: half ? (n ? 0.5 : 0) : n, span, off, cal: '', cty: R.cty };
+}
+/* 연차 연도 경계를 걸친 휴가에서 [F, T)에 드는 몫. 쉬는 날을 뺀 휴가(days < 달력 날짜 수)는 평일 수로 나눔 */
+function lvPart(r, F, T, tz) {
+  if (r.days < 1) return r.s >= F && r.s < T ? r.days : 0; if (r.s >= F && r.e <= T) return r.days;
+  const a = Math.max(r.s, F), b = Math.min(r.e, T), span = Math.max(1, Math.round((r.e - r.s) / 864e5)); if (b <= a) return 0;
+  const wd = (x, y) => { let n = 0; for (let t = x; t < y; t += 864e5) { const w = new Date(t + tz * 3600e3).getUTCDay(); if (w && w !== 6) n++; } return n; }, all = r.days < span ? wd(r.s, r.e) : 0;
+  return all ? wd(a, b) * r.days / all : Math.round((b - a) / 864e5) * r.days / span;
+}
+/* 휴가 결재가 끝난 문서 → 휴가 줄 한 건(문서 번호가 키라 몇 번 불러도 하나). 반차는 0.5일, 연차는 쉬는 날을 뺀 일수(lvDays), 그 밖에는 시작 ~ 종료일의 달력 일수 */
 async function wkLeaveFromApv(R, d) {
   if (!d || d.st !== 'done' || !(d.form === 'f_leave' || (jp(d.spec, {}) || {}).link === 'leave')) return false; const b = jp(d.body, {}) || {}; if (!dOk(b.from) || !dOk(b.to) || b.to < b.from) return false;
-  const db = R.db, tz = await coTz(db), s = Date.parse(b.from + 'T00:00:00Z') - tz * 3600e3, e = Date.parse(b.to + 'T00:00:00Z') - tz * 3600e3 + 864e5, half = /반차/.test(String(b.kind || '')) && b.from === b.to, days = half ? 0.5 : Math.round((e - s) / 864e5), ym = ymOf(s, tz), t = now();
-  if (!(days > 0 && days <= 60)) return false;
+  const db = R.db, tz = await coTz(db), s = Date.parse(b.from + 'T00:00:00Z') - tz * 3600e3, e = Date.parse(b.to + 'T00:00:00Z') - tz * 3600e3 + 864e5, span = Math.round((e - s) / 864e5), ym = ymOf(s, tz), t = now();
+  if (!(span > 0 && span <= 60)) return false; const days = (await lvDays(db, d.by_uid, String(b.kind || ''), b.from, b.to)).days;
   const id=rid('wd'), st=[];
   st.push(db.prepare(`INSERT INTO wk_duties(id, uid, kind, s, e, days, src, ref, st, ym, late, note, by_uid, t, u) SELECT ?,?,'lv',?,?,?,'apv',?,'done',?,(SELECT COUNT(*) FROM wk_close c WHERE c.ym=? AND c.st='closed'),?,?,?,? WHERE EXISTS (SELECT 1 FROM apv_docs x WHERE x.id=? AND x.st='done') ON CONFLICT DO NOTHING`).bind(id, d.by_uid, s, e, days, d.id, ym, ym, String(b.kind || '휴가').slice(0, 20), 'sys', t, t, d.id));
   const cond={sql:'EXISTS(SELECT 1 FROM wk_duties WHERE id=?)',bind:[id]};
@@ -4555,9 +4589,25 @@ async function wkApi(R) {
     const yrs = Math.floor(mon / 12), pad = n => String(n).padStart(2, '0'), ann = k => { const y = jy + k, last = new Date(Date.UTC(y, jm, 0)).getUTCDate(); return `${y}-${pad(jm)}-${pad(Math.min(jdd, last))}`; }, from = yrs < 1 ? jd : ann(yrs), to = ann(yrs + 1);   // W461-07: 2월 29일 입사자는 평년에 2월 28일
     const grant = yrs < 1 ? Math.min(11, mon) : Math.min(25, 15 + Math.floor((yrs - 1) / 2)), ms = d => Date.parse(d + 'T00:00:00Z') - tz * 3600e3, t = now();
     const F = ms(from), T = ms(to), rows = (await db.prepare(`SELECT id, s, e, days, note, ref, st FROM wk_duties WHERE uid=? AND kind='lv' AND st<>'cancel' AND s<? AND e>? ORDER BY s`).bind(x.id, T, F).all()).results || [];
-    let used = 0, plan = 0; const L = rows.map(r => { const ded = /연차|반차/.test(r.note || '') ? 1 : 0, span = Math.max(1, Math.round((r.e - r.s) / 864e5)), inP = r.days < 1 ? (r.s >= F && r.s < T ? r.days : 0) : Math.round((Math.min(r.e, T) - Math.max(r.s, F)) / 864e5) * (r.days / span);   // W461-04: 기념일을 걸친 휴가는 연차 연도별로 나눠 셈
+    let used = 0, plan = 0; const L = rows.map(r => { const ded = /연차|반차/.test(r.note || '') ? 1 : 0, inP = lvPart(r, F, T, tz);   // W461-04: 기념일을 걸친 휴가는 연차 연도별로 나눠 셈
       const dd = Math.round(inP * 100) / 100; if (ded && dd > 0) { if (r.s < t) used += dd; else plan += dd; } return { s: r.s, e: r.e, days: dd, note: r.note || '', ref: r.ref || '', ded }; }).filter(r => r.days > 0);
     return J({ ok: true, uid: x.id, join_d: jd, yrs, mon, from, to, grant, used, plan, left: grant - used - plan, rows: L });
+  }
+  if (p[1] === 'lvdays' && m === 'GET') {   // 3.166.0 휴가 신청 화면: 고른 기간이 며칠로 세어지는지(본인만)
+    const f = q.get('from') || '', e = q.get('to') || '', k = str(q.get('kind') || '', 20); if (!dOk(f) || !dOk(e) || e < f) return E('기간을 확인해 주세요.');
+    return J(Object.assign({ ok: true }, await lvDays(db, u.id, k, f, e)));
+  }
+  if (p[1] === 'hol') {   // 3.166.0 공휴일: 읽기는 근태 3(전사), 고치기도 근태 3(전사)
+    if (!aclAll(GA, 3)) return NF(); const H = await holRaw(db);
+    if (m === 'GET') { const y = /^\d{4}$/.test(q.get('y') || '') ? q.get('y') : (await today(db)).slice(0, 4), L = c => { const M = holMap(H, c); return [...M].filter(([d]) => d.startsWith(y)).sort((a, z) => a[0] < z[0] ? -1 : 1).map(([d, nm]) => ({ d, nm, own: HOL_DEF[c][d] ? 0 : 1 })); };
+      return J({ ok: true, y, KR: L('KR'), JP: L('JP'), del: { KR: H.KR.del.filter(d => d.startsWith(y)).map(d => ({ d, nm: HOL_DEF.KR[d] || '' })), JP: H.JP.del.filter(d => d.startsWith(y)).map(d => ({ d, nm: HOL_DEF.JP[d] || '' })) }, maxY: HOL_MAXY }); }
+    if (m !== 'POST') return NF(); const c = b.cty, d = str(b.d, 10), nm = str(b.nm, 30); if (c !== 'KR' && c !== 'JP') return E('나라를 선택해 주세요.'); if (!dOk(d) || d < '2020-01-01' || d > '2099-12-31') return E('날짜를 확인해 주세요.');
+    const X = H[c], add = Object.assign({}, X.add); let del = X.del.slice();
+    if (b.del) { if (add[d] != null) delete add[d]; else if (HOL_DEF[c][d] && !del.includes(d)) del.push(d); else return E('이미 빠진 날입니다.', 409); }
+    else { if (holMap(H, c).has(d)) return E('이미 공휴일로 등록된 날입니다.', 409); if (HOL_DEF[c][d]) del = del.filter(z => z !== d); else { if (!nm) return E('이름을 입력해 주세요.'); if (Object.keys(add).length >= 400) return E('회사가 더한 공휴일은 나라마다 400일까지입니다.'); add[d] = nm; } }
+    const v = JSON.stringify(Object.assign({ KR: H.KR, JP: H.JP }, { [c]: { add, del } })), t = now();
+    const r = await crBatch(db, [crGuard(db, H.raw == null ? `NOT EXISTS (SELECT 1 FROM settings WHERE k='hol')` : `EXISTS (SELECT 1 FROM settings WHERE k='hol' AND v=?)`, ...(H.raw == null ? [] : [H.raw])), db.prepare(`INSERT INTO settings(k, v, u) VALUES('hol', ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, u=excluded.u`).bind(v, t), bump(db), auditStmt(R, 'wk_hol', `${c} ${d} ${b.del ? '빼기' : '더하기'}`)]);
+    return r.err || J({ ok: true });
   }
   if (p[1] === 'duties' && !p[2] && m === 'GET') {   // 기간 · 사람으로 읽기 — 볼 수 있는 사람의 줄만
     const from = Number(q.get('from')), to = Number(q.get('to')), one = q.get('uid') || ''; if (!(from > 0 && to > from && to - from <= 400 * 864e5)) return E('기간(from · to)을 400일 안에서 지정해 주세요.');
@@ -8652,5 +8702,5 @@ async function ctrExt(R) {
   const r = await crBatch(db, ops); if (r.err && ctrAgain(R, XR.par)) return ctrExt(R); if (r.err) return X('busy', '그 사이 계약 상태가 변경되었습니다. 처음부터 다시 확인해 주세요.', 409);
   return J({ ok: true, st: rej ? 'rej' : nx ? 'run' : 'done', t, no: d.dno || '', hash: d.hash });
 }
-onRequest._t = { mtNext, mtDaily, ssoReUntil, CREWR, PAYR, payOne, pdAmt, pdForPay, gwRich, gwTable, ctrCanon, sha, apvSpec, pushEncrypt, vapidJwt, pushKey, b64u, ub64, aclOf, aclCan, aclTop, aclAll, hrDue, G, SSO_MEM, ssoCfg, ssoPolicy, hsVars, hsFill, HS_DEF };   // 시험에서 표준 문서의 값과 맞춰 보기 위한 손잡이(요청으로는 닿지 않음)
+onRequest._t = { lvPart, mtNext, mtDaily, ssoReUntil, CREWR, PAYR, payOne, pdAmt, pdForPay, gwRich, gwTable, ctrCanon, sha, apvSpec, pushEncrypt, vapidJwt, pushKey, b64u, ub64, aclOf, aclCan, aclTop, aclAll, hrDue, G, SSO_MEM, ssoCfg, ssoPolicy, hsVars, hsFill, HS_DEF };   // 시험에서 표준 문서의 값과 맞춰 보기 위한 손잡이(요청으로는 닿지 않음)
 
