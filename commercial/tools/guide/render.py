@@ -5,7 +5,7 @@ import cv2, numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from rec import OUT
 W, H, FPS, CAP = 1920, 1080, 30, 88
-UH = H - CAP; SPD = .97; VOICE = 'F2'
+UH = H - CAP; SPD = 1.03; VOICE = 'F2'
 FB, FM = '/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc', '/usr/share/fonts/opentype/noto/NotoSansCJK-Medium.ttc'
 NAVY = (22, 35, 49); BLUE = (23, 73, 143)
 font = lambda p, s: ImageFont.truetype(p, s, index=1)
@@ -22,10 +22,19 @@ def kint(n):
     for u, m in ((10 ** 8, '억'), (10 ** 4, '만')):
         if n >= u: q = n // u; o += ('' if q == 1 and m == '만' else small(q)) + m; n %= u
     return o + (small(n) if n else '')
+NAT = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열', '열한', '열두', '열세', '열네', '열다섯', '열여섯', '열일곱', '열여덟', '열아홉', '스무']
+ABC = dict(zip('ABCDEFGHIJKLMNOPQRSTUVWXYZ', '에이 비 씨 디 이 에프 지 에이치 아이 제이 케이 엘 엠 엔 오 피 큐 알 에스 티 유 브이 더블유 엑스 와이 제트'.split()))
+WORD = {'SkyDesk Works': '스카이데스크 웍스', 'SkyDesk': '스카이데스크', 'Garrula': '가룰라', 'E-HR': '이에이치알', 'OKR': '오케이알', 'Enter': '엔터', 'Esc': '이에스씨', 'Shift': '시프트', 'Ctrl': '컨트롤', 'Alt': '알트', 'English': '잉글리시', 'Excel': '엑셀', 'Google': '구글', 'YouTube': '유튜브', 'Instagram': '인스타그램', 'SNS': '에스엔에스', 'km': '킬로미터', 'kg': '킬로그램', 'KRW': '원', 'JPY': '엔'}
 def reading(t, lang):
     if lang != 'ko': return t.replace('SkyDesk', 'Sky Desk')
-    for a, b in (('SkyDesk Works', '스카이데스크 웍스'), ('Garrula', '가룰라'), ('%', ' 퍼센트'), ('·', ', '), ('「', ''), ('」', ''), ('→', ', '), ('PDF', '피디에프'), ('CSV', '씨에스브이')): t = t.replace(a, b)
-    return re.sub(r'\d+', lambda m: kint(m[0]), t)
+    for a, b in WORD.items(): t = re.sub(r'(?<![A-Za-z])' + re.escape(a) + r'(?![A-Za-z])', b, t)
+    for a, b in (('「', ''), ('」', ''), ('→', ', '), (' · ', ', '), ('·', ', '), ('%p', ' 퍼센트포인트'), ('%', ' 퍼센트'), ('×', ' 곱하기 '), ('÷', ' 나누기 '), ('+', ' 더하기 '), ('＋', ' 더하기 '), ('(', ', '), (')', ' '), ('✓', ''), ('▶', ''), ('★', '별표')): t = t.replace(a, b)
+    t = re.sub(r'(\d),(?=\d{3})', r'\1', t); t = re.sub(r'(\d{4})-(\d\d)-(\d\d)', lambda m: f'{int(m[1])}년 {int(m[2])}월 {int(m[3])}일', t)
+    t = re.sub(r'(\d{1,2}):(\d\d)', lambda m: (NAT[int(m[1])] if 0 < int(m[1]) < 13 else kint(m[1])) + ' 시' + (' ' + kint(m[2]) + ' 분' if int(m[2]) else ''), t); t = re.sub(r'(\d+)/(\d+)', r'\1에 \2', t) if 0 else t
+    t = re.sub(r'(\d+) ?~ ?(\d+)', r'\1에서 \2', t); t = re.sub(r' ?~ ?', '에서 ', t).replace('/', ' ')
+    t = re.sub(r'(\d+)\.(\d+)', lambda m: kint(m[1]) + ' 쩜 ' + ''.join(SINO[int(c)] for c in m[2]), t)
+    t = re.sub(r'(\d+) ?(번째|개월|개|명|시간|시(?![가-힣])|곳|가지|장(?![가-힣]{2})|사람|칸|줄|달(?!러)|배|편|건|단계|살|쪽)', lambda m: (NAT[int(m[1])] if 0 < int(m[1]) <= 20 and m[2] not in ('개월', '단계', '배', '쪽') else kint(m[1])) + ' ' + m[2], t).replace('한 번째', '첫 번째')
+    t = re.sub(r'(?<![A-Za-z])([A-Z]{2,5}|[A-Z])(?![a-z])', lambda m: ''.join(ABC[c] for c in m[1]), t); t = re.sub(r'\d+', lambda m: kint(m[0]), t); return re.sub(r'\s+([.,?!])', r'\1', re.sub(r'\s{2,}', ' ', re.sub(r'(, )+(?=[.,])', '', t))).strip()
 _t = None
 def tts(text, lang):
     global _t
@@ -43,9 +52,16 @@ def cursor():
     a = np.array(im.resize((44, 60), Image.LANCZOS)).astype(np.float32); return a[..., :3], a[..., 3:] / 255
 CUR = cursor()
 def caption(t):
-    im = Image.new('RGB', (W, CAP), (255, 255, 255)); d = ImageDraw.Draw(im); d.rectangle([0, 0, W, 2], fill=(203, 211, 221)); s = 38
-    while d.textlength(t, font=font(FM, s)) > W - 100: s -= 1
+    im = Image.new('RGB', (W, CAP), (255, 255, 255)); d = ImageDraw.Draw(im); d.rectangle([0, 0, W, 2], fill=(203, 211, 221)); s = 38; f = lambda q, s: d.textlength(q, font=font(FM, s))
+    if f(t, 34) > W - 90:   # 긴 말은 두 줄
+        ws = t.split(' '); k = min(range(1, len(ws)), key=lambda i: abs(f(' '.join(ws[:i]), 30) - f(' '.join(ws[i:]), 30))) if len(ws) > 1 else 1; P = [' '.join(ws[:k]), ' '.join(ws[k:])]; s = 31
+        while max(f(p, s) for p in P) > W - 60: s -= 1
+        for p, y in zip(P, (26, 64)): d.text((W // 2, y), p, font=font(FM, s), fill=NAVY, anchor='mm')
+        return np.array(im)
+    while f(t, s) > W - 90: s -= 1
     d.text((W // 2, CAP // 2 + 1), t, font=font(FM, s), fill=NAVY, anchor='mm'); return np.array(im)
+def plate(n, t):
+    s = 46; m = ImageDraw.Draw(Image.new('RGB', (9, 9))); w = int(m.textlength(t, font=font(FB, s))) + 190; im = Image.new('RGB', (min(w, W - 160), 120), NAVY); d = ImageDraw.Draw(im); d.rectangle([0, 0, 96, 120], fill=(232, 89, 12)); d.text((48, 60), str(n), font=font(FB, 54), fill=(255, 255, 255), anchor='mm'); d.text((136, 61), t, font=font(FB, s), fill=(255, 255, 255), anchor='lm'); return np.array(im)
 def card(t, sub, foot):
     im = Image.new('RGB', (W, H), (255, 255, 255)); d = ImageDraw.Draw(im); x = 210
     d.text((x, 330), 'SkyDesk Works', font=font(FB, 34), fill=NAVY); d.rectangle([x, 392, W - x, 395], fill=NAVY)
@@ -54,21 +70,21 @@ def plan(J, lang):
     """장면마다 말 길이와 동작 길이를 맞춰 시각표를 만듦"""
     T = 0; out = []; caps = []; aud = []
     for sc in J['scenes']:
-        sc['at'] = T; t = T + .35
+        sc['at'] = T; t = T + (.3 if sc.get('to') else .16)
         for s in sc['say']:
-            a, sr = tts(s, lang); aud.append((t, a)); L = len(a) / sr; caps.append((t - .1, t + L + .25, s)); t += L + .32
-        talk = t - T + .15; D = {'cur': .62, 'click': .26, 'cut': .1, 'type': .075, 'fade': .3, 'hl': .4, 'cam': .7, 'jump': 0}
-        E = sc['ev']; dd = lambda e: D[e['how']] if e['k'] == 'still' else 0 if e.get('par') else D[e['k']]; need = sum(dd(e) for e in E); beats = [i for i, e in enumerate(E) if e['k'] in ('cur', 'hl')]; tail = .7
+            a, sr = tts(s, lang); aud.append((t, a)); L = len(a) / sr; caps.append((t - .1, t + L + .25, '' if sc.get('mute') else s)); t += L + .2
+        talk = t - T + .06; D = {'chap': 0, 'cur': .62, 'click': .26, 'cut': .1, 'type': .075, 'fade': .3, 'hl': .4, 'cam': .7, 'jump': 0}
+        E = sc['ev']; dd = lambda e: D[e['how']] if e['k'] == 'still' else 0 if e.get('par') or e.get('now') else D[e['k']]; need = sum(dd(e) for e in E); beats = [i for i, e in enumerate(E) if e['k'] in ('cur', 'hl') and not e.get('now')]; tail = .7
         dur = max(talk, need + tail + .25 * len(beats)); slack = dur - need - tail; gap = slack / (len(beats) + 1) if beats else 0; u = T
         for i, e in enumerate(E):
             if i in beats or e.get('par') and i + 1 in beats: u += gap
             if i in beats and i and E[i - 1].get('par'): u -= gap
-            d = dd(e); out.append((u, D['cam'] if e.get('par') else d, e)); u += d
+            d = dd(e); out.append((u, D['cam'] if e.get('par') else D[e['k']] if e.get('now') else d, e)); u += d
         T += dur
     return T, out, caps, aud, sr
 class Film:
     def __init__(s, J, lang):
-        s.J = J; s.T, s.ev, s.caps, s.aud, s.sr = plan(J, lang); s.k = J['dsf']; s.full = (0, 0, J['vw'], J['vh']); s.im = {}; s.cc = {}
+        s.J = J; s.T, s.ev, s.caps, s.aud, s.sr = plan(J, lang); s.k = J['dsf']; s.full = (0, 0, J['vw'], J['vh']); s.im = {}; s.cc = {}; s.pv = {}
     def img(s, f):
         if f not in s.im:
             if len(s.im) > 6: s.im.pop(next(iter(s.im)))
@@ -76,29 +92,34 @@ class Film:
         return s.im[f]
     def rect(s, e):
         if not e.get('r'): return s.full
-        x, y, w, h = e['r']; vw, vh = s.J['vw'], s.J['vh']; z = min(e.get('z', 1.7), vw / w, vh / h); z = max(1, z); ww, hh = vw / z, vh / z
-        return (min(max(0, x + w / 2 - ww / 2), vw - ww), min(max(0, y + h / 2 - hh / 2), vh - hh), ww, hh)
+        x, y, w, h = e['r']; vw, vh = s.J['vw'], s.J['vh']; ph = s.ph; z = min(e.get('z', 1.7), vw / w, vh / h); z = max(1, z); ww, hh = vw / z, vh / z
+        return (min(max(0, x + w / 2 - ww / 2), vw - ww), min(max(0, y + h / 2 - hh / 2), max(0, ph - hh)), ww, hh)
     def frame(s, t):
-        a = b = None; mix = 1; cam0 = cam1 = s.full; cm = 1; cx = cx0 = s.J['vw'] * .62; cy = cy0 = s.J['vh'] * .6; rip = None; hl = None
+        a = b = None; mix = 1; cam0 = cam1 = s.full; cm = 1; cx = cx0 = s.J['vw'] * .62; cy = cy0 = s.J['vh'] * .6; rip = None; hl = None; ch = None; s.ph = s.J['vh']
         for u, d, e in s.ev:
             if u > t + 1e-6: break
             q = 1 if d <= 0 else min(1, (t - u) / d); k = e['k']
-            if k == 'still': a, b, mix = b, e['f'], q if e['how'] == 'fade' else 1; hl = None if e['how'] != 'type' else hl
+            if k == 'still': s.ph = e.get('vh', s.J['vh']); a, b, mix = b, e['f'], q if e['how'] == 'fade' else 1; hl = None if e['how'] != 'type' else hl
             elif k == 'cur': c = ease(q); x0, y0 = cx, cy; cx, cy = x0 + (e['x'] - x0) * c, y0 + (e['y'] - y0) * c
             elif k == 'jump': cx, cy = e['x'], e['y']
             elif k == 'click': rip = q if q < 1 or t - u < .45 else None; rip = min(1, (t - u) / .45) if t - u < .45 else None
             elif k == 'cam':
                 p = [cam0[i] + (cam1[i] - cam0[i]) * ease(cm) for i in range(4)]; cam0, cam1, cm = tuple(p), s.rect(e), q
-            elif k == 'hl': hl = (e['r'], ease(q))
+            elif k == 'hl': hl = (e['r'], ease(q)) if e['r'] else None
+            elif k == 'chap': ch = (e['n'], e['t'], t - u) if t - u < 2.4 else None
+        c = next((z for p, q, z in s.caps if p <= t < q), None)
+        if c is None: c = next((z for p, q, z in reversed(s.caps) if q <= t), '')
         cam = tuple(cam0[i] + (cam1[i] - cam0[i]) * ease(cm) for i in range(4)); key = (a if mix < 1 else None, b, round(mix, 3), tuple(round(v, 2) for v in cam))
         if s.cc.get('k') != key:
             def cut(f):
                 x, y, w, h = [v * s.k for v in cam]; I = s.img(f); M = np.float32([[W / w, 0, -x * W / w], [0, UH / h, -y * UH / h]])
-                if cam == s.full: return cv2.resize(I, (W, UH), interpolation=cv2.INTER_AREA)
+                if cam == s.full and I.shape[0] == int(s.J['vh'] * s.k): return cv2.resize(I, (W, UH), interpolation=cv2.INTER_AREA)
                 return cv2.warpAffine(I, M, (W, UH), flags=cv2.INTER_AREA if w > W else cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
             v = cut(b)
             if mix < 1 and a: v = cv2.addWeighted(cut(a), 1 - mix, v, mix, 0)
             s.cc = {'k': key, 'v': v}
+        st = (key, round(cx, 1), round(cy, 1), hl and (tuple(hl[0]), round(hl[1], 2)), rip and round(rip, 3), c, ch and (ch[0], round(min(ch[2], .3), 3), round(max(ch[2], 2.0), 3)))
+        if s.pv.get('k') == st: return s.pv['v']
         F = np.empty((H, W, 3), np.uint8); F[:UH] = s.cc['v']; sx, sy = W / cam[2], UH / cam[3]; X, Y = (cx - cam[0]) * sx, (cy - cam[1]) * sy
         if hl:
             r, q = hl; p = [int((r[0] - cam[0]) * sx), int((r[1] - cam[1]) * sy), int((r[0] + r[2] - cam[0]) * sx), int((r[1] + r[3] - cam[1]) * sy)]; o = F.copy(); cv2.rectangle(o, (p[0], p[1]), (p[2], p[3]), (232, 89, 12), 5, cv2.LINE_AA); F = cv2.addWeighted(o, q, F, 1 - q, 0)
@@ -106,9 +127,11 @@ class Film:
             o = F.copy(); cv2.circle(o, (int(X), int(Y)), int(12 + 34 * rip), (232, 89, 12), -1, cv2.LINE_AA); F = cv2.addWeighted(o, .42 * (1 - rip), F, 1 - .42 * (1 - rip), 0)
         x, y = int(X) - 6, int(Y) - 4; C, A = CUR; h, w = A.shape[:2]
         if 0 <= x < W and 0 <= y < UH: h, w = min(h, UH - y), min(w, W - x); F[y:y + h, x:x + w] = (F[y:y + h, x:x + w] * (1 - A[:h, :w]) + C[:h, :w] * A[:h, :w]).astype(np.uint8)
-        c = next((z for p, q, z in s.caps if p <= t < q), None) or next((z for p, q, z in reversed(s.caps) if q <= t), '')
-        if c not in s.im: s.im.setdefault('c' + c, None)
-        s.cp = getattr(s, 'cp', {}); s.cp.setdefault(c, caption(c) if c else np.full((CAP, W, 3), 255, np.uint8)); F[UH:] = s.cp[c]; return F
+        if ch:
+            P = plate(ch[0], ch[1]); q = min(1, ch[2] / .3) * min(1, max(0, (2.4 - ch[2]) / .4)); h, w = P.shape[:2]; Y0 = UH - h - 70; F[Y0:Y0 + h, 80:80 + w] = cv2.addWeighted(P, q, F[Y0:Y0 + h, 80:80 + w], 1 - q, 0)
+        s.cp = getattr(s, 'cp', {})
+        if c not in s.cp: s.cp[c] = caption(c) if c else np.full((CAP, W, 3), 255, np.uint8)
+        F[UH:] = s.cp[c]; s.pv = {'k': st, 'v': F}; return F
 def main():
     gid, lang = sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else 'ko'; d = f'{OUT}/{gid}/{lang}'; J = json.load(open(d + '/scenes.json')); M = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'titles.json')))[gid][lang]
     f = Film(J, lang); I0, I1 = 2.4, .8; C = card(M[0], M[1], {'ko': '화면의 회사 · 사람 · 숫자는 모두 가상 자료입니다.  © ac-note.com', 'en': 'All companies, people and figures shown are fictional.  © ac-note.com'}[lang])
@@ -119,7 +142,7 @@ def main():
     for t, a in f.aud: i = int((I0 + t) * f.sr); A[i:i + len(a)] += a[:len(A) - i]
     A = A * (.82 * 32767 / max(1, np.abs(A).max())); w = wave.open(d + '/a.wav', 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(f.sr); w.writeframes(A.astype(np.int16).tobytes()); w.close()
     o = f'{d}/{gid}_{lang}.mp4'; n = int((I0 + f.T + I1) * FPS)
-    p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-i', d + '/a.wav', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '24', '-tune', 'animation', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', '-shortest', o + '.tmp.mp4'], stdin=subprocess.PIPE)
+    p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-i', d + '/a.wav', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '30', '-tune', 'animation', '-g', '300', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '48k', '-movflags', '+faststart', '-shortest', o + '.tmp.mp4'], stdin=subprocess.PIPE)
     for i in range(n):
         t = i / FPS
         if t < I0 - .3: F = C

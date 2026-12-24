@@ -2,9 +2,10 @@
 한 번 적은 순서(spec_*.py)로 그림 · 영상 · 언어판을 다시 찍을 수 있음. 자료는 시험 서버의 가상 자료만 사용."""
 import asyncio, base64, datetime, json, os, re, shutil, subprocess, time, urllib.error, urllib.parse, urllib.request
 from playwright.async_api import async_playwright
+from mdinfo import load, sents
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.environ.get('GUIDE_OUT', '/home/claude/guide')
-VW, VH, DSF = 1440, 744, 2
+VW, VH, DSF = 1440, 744, 2; BH = VH   # BH = 영상에 한 번에 보이는 높이(긴 화면을 찍을 때 VH만 커짐)
 
 class Srv:
     def __init__(s, port=8891):
@@ -28,7 +29,11 @@ class Rec:
     """장면(scene) = 말 한 묶음 + 그동안 화면에서 일어나는 일"""
     def __init__(s, gid, lang='ko'):
         s.gid, s.lang = gid, lang; s.dir = f'{OUT}/{gid}/{lang}'; shutil.rmtree(s.dir, ignore_errors=True); os.makedirs(s.dir + '/st'); os.makedirs(s.dir + '/fig')
-        s.sc = []; s.n = 0; s.cur = [VW * .62, VH * .6]; s.err = []; s.figs = {}; s.z = 1; s.cr = [0, 0, VW, VH]; s.left = {}; s.seen = set()
+        s.sc = []; s.n = 0; s.cur = [VW * .62, VH * .6]; s.err = []; s.figs = {}; s.z = 1; s.cr = [0, 0, VW, BH]; s.left = {}; s.seen = set()
+        try: s.S, s.F = load(gid, lang)
+        except FileNotFoundError: s.S, s.F = {}, {}
+        sp = os.path.join(os.path.dirname(os.path.abspath(__file__)), f'spec_{gid}.py'); src = open(sp, encoding='utf8').read() if os.path.exists(sp) else ''
+        s.mine = set(re.findall(r"R\.step\('([\w-]+)', '?(\w+)'?", src)); s.chap = []; s.done = set(); s.auto = True
     async def open(s, srv, ck, page, wait, real=False):
         s.pw = await async_playwright().start(); s.b = await s.pw.chromium.launch(args=['--lang=' + ('ko-KR' if s.lang == 'ko' else 'en-GB')], env=dict(os.environ, LANGUAGE='ko' if s.lang == 'ko' else 'en_GB', LANG='ko_KR.UTF-8' if s.lang == 'ko' else 'en_GB.UTF-8'))
         cx = await s.b.new_context(viewport={'width': VW, 'height': VH}, device_scale_factor=DSF, locale='ko-KR' if s.lang == 'ko' else 'en-US', timezone_id='Asia/Seoul'); s.cx = cx
@@ -67,8 +72,52 @@ class Rec:
         if s.lang == 'en': await s.pg.evaluate('__dtu()')
     def _ev(s, **k): s.sc[-1]['ev'].append(k)
     async def still(s, kind='cut'):
-        f = f'{s.dir}/st/{s.n:04d}.png'; await s.shot(path=f); s.n += 1; s._ev(k='still', f=f, how=kind)
+        f = f'{s.dir}/st/{s.n:04d}.png'; await s.shot(path=f); s.n += 1; s._ev(k='still', f=f, how=kind, vh=VH)
     async def scene(s, *say, still=True, to=None):
+        """to = 도움말 항목. 처음 나오면 항목 제목 · 소개를 도움말 글에서 읽음. 글에 소개가 있으면 여기 적은 말은 쓰지 않음"""
+        if to and s.auto and to in s.S:
+            if to not in s.chap:
+                await s.chapter(to)
+                if s.S[to]['intro'] or s.S[to]['pre']: return
+            to = None
+        await s._scene(*say, still=still, to=to)
+    async def chapter(s, k):
+        c = s.S[k]; s.chap.append(k); await s._scene(c['t'] + ('.' if s.lang == 'ko' else ''), to=k); s.sc[-1]['mute'] = 1; s._ev(k='hl', r=None, now=1); s._ev(k='cam', r=None, par=1, now=1); s._ev(k='chap', n=c['n'], t=c['t'], now=1); s.cr = [0, 0, VW, BH]
+        if c['intro']: await s._scene(*sents(c['intro']), still=False)
+        for q in c['pre']: await s.told(k, q)
+    async def told(s, k, q):
+        """따라 하기 · 주의 한 줄. spec이 R.step으로 직접 해 보이는 것은 건너뜀"""
+        kd, n, t = q
+        if kd == 'st' and (k, n) in s.mine: return
+        say = sents(t)
+        if kd == 'warn': say[0] = {'ko': '주의하세요. ', 'en': 'Please note. '}[s.lang] + say[0]
+        await s._scene(*say, still=False); await s.point(t)
+    async def step(s, k, n):
+        """도움말 글의 「n. 」 줄을 말하면서, 이어지는 조작을 실제로 해 보임"""
+        if k not in s.chap: await s.chapter(k)
+        L = s.S[k]['pre'] + [q for f in s.F.values() if f['k'] == k for q in f['post']]; t = next(x[2] for x in L if x[0] == 'st' and x[1] == str(n)); s._ev(k='hl', r=None, now=1) if s.sc else None; await s._scene(*sents(t), still=False)
+    async def point(s, t):
+        """글에 나온 「화면 글자」를 화면에서 찾아 커서와 테두리로 가리킴"""
+        for lab in [y.strip() for x in re.findall(r'「([^」]+)」', t) for y in x.split('→')][:3]:
+            b = await s.pg.evaluate("""q=>{const n=s=>(s||'').replace(/\\s+/g,' ').trim().toLowerCase(),W=n(q),R=[],D=[...document.querySelectorAll('dialog[open]')].pop()||document;for(const e of D.querySelectorAll('button,a,label,summary,th,h2,h3,h4,b,span,option,[role=tab],input')){if(!e.offsetParent&&getComputedStyle(e).position!=='fixed')continue;const x=n(e.tagName==='INPUT'?e.placeholder:e.textContent);if(x!==W&&!(x.startsWith(W)&&x.length<W.length+5))continue;const b=e.getBoundingClientRect();if(b.width<8||b.height<8||b.top<0||b.left<0||b.bottom>innerHeight||b.right>innerWidth)continue;const c=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);if(!c||!(e.contains(c)||c.contains(e)))continue;R.push([/BUTTON|A|SUMMARY/.test(e.tagName)?0:1,x===W?0:1,b.left,b.top,b.width,b.height]);}R.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);return R[0]?R[0].slice(2):null}""", lab)
+            if b: x, y, w, h = b; s.follow({'x': x, 'y': y, 'width': w, 'height': h}); s._ev(k='cur', x=x + w * .5, y=y + h * .55); s._ev(k='hl', r=[x - 5, y - 5, w + 10, h + 10], now=1)
+    async def walk(s, name, X, b):
+        """도움말 그림의 번호 설명을 하나씩 테두리로 보이며 말함"""
+        f = s.F.get(name)
+        if not f or name in s.done or not s.auto: return
+        s.done.add(name); k = f['k']
+        if k not in s.chap: await s.chapter(k)
+        B = {i: r for i, *r in X}; hh = await s.pg.evaluate('innerHeight'); w = min(VW, b['width'] + 80); z = max(1, min(1.6 if w < 1000 else 1.35, max(VW / w, 1.35))); s.z = z; s.cr = [0, 0, VW, BH]
+        for i, t in enumerate(f['mk']):
+            await s._scene(*sents(t), still=not i); r = B.get(i + 1)
+            if r and r[1] < hh - 8 and r[1] + r[3] > 0:
+                q = {'x': r[0], 'y': r[1], 'width': r[2], 'height': min(r[3], hh - r[1])}
+                s.follow(q)
+                s._ev(k='hl', r=[max(3, r[0] - 5), max(3, r[1] - 5), min(VW - 6 - max(3, r[0] - 5), r[2] + 10), min(hh - 6 - max(3, r[1] - 5), r[3] + 10)], now=1)
+            else: s._ev(k='hl', r=None, now=1)
+        for q in f['post']: await s.told(k, q)
+        await s._scene(still=False); s._ev(k='hl', r=None, now=1); s._ev(k='cam', r=None, par=1, now=1); s.z = 1; s.cr = [0, 0, VW, BH]
+    async def _scene(s, *say, still=True, to=None):
         s.sc.append({'say': list(say), 'ev': [], 'to': to})
         if still: await s.still('fade')
     async def box(s, sel, nth=0):
@@ -80,12 +129,12 @@ class Rec:
         x, y = b['x'] + b['width'] * dx, b['y'] + b['height'] * dy; s.follow(b); s._ev(k='cur', x=x, y=y); return l
     def follow(s, b):
         """확대 중이면 누를 곳이 화면 가운데쯤 들어올 때만 따라감(자주 흔들리지 않게)"""
-        w, h = VW / s.z, VH / s.z; x, y, cw, ch = s.cr; X, Y = b['x'] + min(b['width'], w * .8) / 2, b['y'] + b['height'] / 2
+        w, h = VW / s.z, BH / s.z; x, y, cw, ch = s.cr; X, Y = b['x'] + min(b['width'], w * .8) / 2, b['y'] + b['height'] / 2
         if abs(cw - w) < 1 and x + w * .1 < X < x + w * .9 and y + h * .16 < Y < y + h * .84 and b['x'] >= x - 4: return
-        s.cr = [min(max(0, min(X - w * .42, b['x'] - 120)), VW - w), min(max(0, Y - h * .45), VH - h), w, h]; s._ev(k='cam', r=list(s.cr), z=9, par=1)
+        s.cr = [min(max(0, min(X - w * .42, b['x'] - 120)), VW - w), min(max(0, Y - h * .45), max(0, VH - h)), w, h]; s._ev(k='cam', r=list(s.cr), z=9, par=1)
     def zoom(s, z=1):
         s.z = z
-        if z == 1 and s.cr[2] != VW: s.cr = [0, 0, VW, VH]; s._ev(k='cam', r=None, par=1)
+        if z == 1 and s.cr[2] != VW: s.cr = [0, 0, VW, BH]; s._ev(k='cam', r=None, par=1)
     async def click(s, sel, nth=0, wait=350, until=None, dx=.5, dy=.5):
         l = await s.move(sel, nth, dx, dy); s._ev(k='click'); await l.click()
         if until: await s.pg.wait_for_selector(until, timeout=15000)
@@ -123,6 +172,7 @@ class Rec:
             q = (q if await q.count() > n else s.pg.locator(sel)).nth(n)
             bb = await q.evaluate("e=>{const R=[...e.children].filter(c=>c.offsetParent).map(c=>c.getBoundingClientRect()),b=e.getBoundingClientRect(),g=/wkchips|mtsgm/.test(e.className)&&R.length;const x=b.left,y=b.top,r=g?Math.max(...R.map(c=>c.right)):b.right,o=b.bottom;return [x,y,r-x,o-y]}")
             if bb[2] > 0 and bb[3] > 0: X.append([i + 1, *bb])
+        if vw == VW: await s.walk(name, X, b)
         await s.pg.evaluate("""([X,cx,cy])=>{const w=document.createElement('div');w.id='__mk';w.style.cssText='position:fixed;inset:0;z-index:2147483647;pointer-events:none';w.innerHTML=X.map(([n,x,y,a,b])=>`<div style="position:absolute;left:${x-4}px;top:${y-4}px;width:${a+8}px;height:${b+8}px;border:2px solid #e8590c;border-radius:9px"></div><div style="position:absolute;left:${Math.max(cx+3,x-19)}px;top:${Math.max(cy+2,y-10)}px;width:23px;height:23px;border-radius:50%;background:#e8590c;color:#fff;font:700 13px/23px 'IBM Plex Sans KR',sans-serif;text-align:center;box-shadow:0 0 0 2px #fff">${n}</div>`).join('');document.body.appendChild(w);w.popover='manual';w.style.cssText+=';display:block!important;visibility:visible!important;width:auto;height:auto;border:0;padding:0;margin:0;background:none;overflow:visible';w.showPopover()}""", [X, max(0, b["x"] - pad), max(0, b["y"] - pad)])
         x, y = max(0, b['x'] - pad), max(0, b['y'] - pad); w, h = min(vw - x, b['width'] + 2 * pad), min(vh - y, b['height'] + 2 * pad, maxh)
         await s.shot(path=f'{s.dir}/fig/{name}.png', clip={'x': x, 'y': y, 'width': w, 'height': h}); await s.pg.evaluate("document.getElementById('__mk').remove()"); s.figs[name] = [round(w), round(h)]
@@ -142,5 +192,7 @@ class Rec:
             if i % 4 == 3: s._ev(k='jump', x=q[0], y=q[1]); await s.still('type')
         await s.pg.mouse.up(); await s.still('type')
     async def close(s):
+        if s.auto and s.S:
+            O = [s.S[k]['n'] for k in s.chap]; print('항목 순서', O, '' if O == sorted(O) and len(O) == len(s.S) else f"← 확인: 빠짐 {[k for k in s.S if k not in s.chap]}", '| 말하지 않은 그림', [n for n in s.F if n not in s.done])
         json.dump({'id': s.gid, 'lang': s.lang, 'vw': VW, 'vh': VH, 'dsf': DSF, 'scenes': s.sc, 'figs': s.figs}, open(s.dir + '/scenes.json', 'w'), ensure_ascii=False); json.dump(s.left, open(s.dir + '/left.json', 'w'), ensure_ascii=False, indent=0); json.dump(sorted(s.seen), open(s.dir + '/seen.json', 'w'), ensure_ascii=False, indent=0)
         await s.b.close(); await s.pw.stop(); assert not s.err, s.err[:3]

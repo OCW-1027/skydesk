@@ -36,6 +36,17 @@ async def main():
                     await g.evaluate("i=>window.__gd.guideGo(i,'all')",'crw');await g.wait_for_timeout(700);await g.screenshot(path=f'{OUT}/s259_{lg}_{vw}.png');await g.click('#helpClose')
                     if vw>500:
                         await g.evaluate("go('chart')");await g.wait_for_timeout(1500);await g.click('#legend [data-hgo]');await g.wait_for_selector('#hgMain .hglh h1');h=await g.inner_text('#hgMain .hglh h1');ck(h.strip().startswith('2'),t+' 「바 읽는 법」 단추가 막대 읽기로',h);await g.click('#helpClose')
+                    # 3.173.1 도움말을 닫거나 앞 화면으로 돌아가면 영상 소리가 멈춤, 「약 n분」 없음, 목차
+                    await g.evaluate("HTMLMediaElement.prototype.play=function(){this.__p=1;return Promise.resolve()};const _p=HTMLMediaElement.prototype.pause;HTMLMediaElement.prototype.pause=function(){this.__p=0;return _p.call(this)};Object.defineProperty(HTMLMediaElement.prototype,'paused',{get(){return !this.__p}})")
+                    R=[]
+                    for how in ('home','close','menu'):
+                        await g.evaluate("i=>window.__gd.guideOpen(i)",'crw');await g.wait_for_selector('#hgVid');await g.evaluate("window.__v=document.getElementById('hgVid');__v.play()")
+                        if how=='home':await g.evaluate("window.__gd.guideGo('','')")
+                        elif how=='close':await g.click('#helpClose')
+                        else:await g.evaluate("go('todo')")
+                        await g.wait_for_timeout(200);R.append(await g.evaluate("__v.paused"))
+                    ck(all(R),t+' 나가면 영상이 멈춤',R)
+                    await g.evaluate("i=>window.__gd.guideOpen(i)",'crw');await g.wait_for_selector('#hgVid');S=await g.inner_text('#hgMain');ck(not re.search(r'약 \d+분|차례\n|about \d+ min',S) and ('목차' if lg=='ko' else 'Contents') in S,t+' 목차 · 분 표시 없음',S[:200]);await g.screenshot(path=f'{OUT}/s259c_{lg}_{vw}.png');await g.click('#helpClose')
                     await g.evaluate("tourStart()");await g.wait_for_timeout(500);T=''
                     for _ in range(4):T+=await g.inner_text('#tourCard')+'\n';await g.click('#tourCard .btn.pri');await g.wait_for_timeout(500)
                     T+=await g.inner_text('#tourCard');ck('5 / 5' in T,t+' 처음 안내 5단계',T[-80:])

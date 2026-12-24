@@ -669,7 +669,7 @@ function go(t){try{gxOrgX();}catch(e){}   // 3.157.1: 조직도 창이 열린 �
   if(!canPage(t)){t=PAGES.find(canPage)||'chart';}setTimeout(()=>{try{popBtnSync();}catch(e){}},0);
   if(!$('prn').hidden)closePrn();
   $('optPop').hidden=true;$('optBtn').setAttribute('aria-expanded','false');
-  if(!$('help').hidden)$('help').hidden=true;
+  if(!$('help').hidden){hgMute();$('help').hidden=true;}
   if(!$('team').hidden)closeTeam();
   if(t!=='entry'&&!$('entry').hidden)closeEntry();
   if(t!=='dash'&&!$('dash').hidden)closeDash();
@@ -724,7 +724,7 @@ function go(t){try{gxOrgX();}catch(e){}   // 3.157.1: 조직도 창이 열린 �
 const HIST={on:0,pop:0,skip:0,n:0,cur:null};
 function histPush(ov){if(!HIST.on||HIST.pop)return;try{const pg=curPage(),c=history.state||{};ov=ov||'';if(c.sd&&!c.root&&c.pg===pg&&(c.ov||'')===ov)return;const st={sd:1,pg,ov,i:++HIST.n,prv:c.sd?c.i:null};try{if(!ov&&typeof SUBV!=='undefined'&&SUBV[pg]){st.sv=SUBV[pg].get();setTimeout(()=>histSubFix(st.i),0);setTimeout(()=>histSubFix(st.i),900);}}catch(e){}history.pushState(st,'');HIST.cur=st;if(typeof HLOG!=='undefined')HLOG[st.i]=st;}catch(e){}}
 function histOvOff(ov){if(HIST.pop)return;try{const c=history.state||{};if(c.sd&&c.ov===ov){HIST.skip=1;history.back();}}catch(e){}}
-function helpHide(){$('help').hidden=true;histOvOff('help');}
+function helpHide(){hgMute();$('help').hidden=true;histOvOff('help');}
 /* ── 겹친 창(3.45.3 · S62-03): 「뒤로」와 Esc는 지금 맨 위에 보이는 창 하나만 닫음 — 그 아래 창과 화면은 그대로 ──
    맨 위 = 열려 있는 창 가운데 z-index가 가장 큰 것(같으면 문서에서 뒤에 있는 것). 예약 입력 · 대시보드는 「화면」이라 뒤로에서는 창으로 집계하지 않음(화면 이동으로 처리) */
 const OVC={help:()=>helpHide(),brf:()=>brfClose(),rrDlg:()=>rrClose(),gpDlg:()=>gpClose(),sfaDlg:()=>sfaClose(),team:()=>closeTeam(),prn:()=>closePrn(),histDlg:()=>closeHist(),altDlg:()=>closeAlt(),gdlg:()=>closeG(),aogDlg:()=>closeAog(),mkcDlg:()=>mkcClose(),mgDlg:()=>msgDlgX(),wkPrn:()=>{$('wkPrn').hidden=true;document.body.classList.remove('wkprinting');},cfm:()=>{if(typeof cfmDone==='function'&&cfmDone)cfmDone(false);},entry:()=>{closeEntry();histPush('');},dash:()=>{closeDash();histPush('');}},

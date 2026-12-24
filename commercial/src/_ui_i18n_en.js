@@ -173,4 +173,4 @@ Object.assign(I18N_EN,{'자격 · 면허 추가':'Add license','교범':'Manual'
 /* 나라 이름: 공항 자료의 한국어 이름 → 영어(브라우저의 나라 이름표) */
 if(SDL.lang==='en')try{const K=new Intl.DisplayNames(['ko'],{type:'region'}),E=new Intl.DisplayNames(['en'],{type:'region'});for(let a=65;a<91;a++)for(let b=65;b<91;b++){const c=String.fromCharCode(a,b),k=K.of(c);if(k!==c&&/[가-힣]/.test(k)&&!Object.hasOwn(I18N_EN,k))I18N_EN[k]=E.of(c);}}catch(e){}
 Object.assign(I18N_EN,{'원':'KRW','직인':'Company seal','명단 ›':'List ›','수량':'Qty','품목':'Item','휴':'OFF','공':'PH','연':'AL','결':'ABS','자격 · 면허 추가':'Add a license or qualification','1월 ~ 12월(한국 기준)':'January to December (Korea)','예: OO전자 우수 대리점 포상':'e.g. Top dealer trip, OO Electronics','비품 · 소모품 신청':'Supplies request'});
-Object.assign(I18N_EN,{'차례':'Contents','이 화면 열기':'Open this screen','무엇을 하려고 하시나요? 예: 서명, 결재선':'What would you like to do? e.g. sign, approval line','도움말 검색':'Search help','도움말':'Help'});
+Object.assign(I18N_EN,{'목차':'Contents','이 화면 열기':'Open this screen','무엇을 하려고 하시나요? 예: 서명, 결재선':'What would you like to do? e.g. sign, approval line','도움말 검색':'Search help','도움말':'Help'});
