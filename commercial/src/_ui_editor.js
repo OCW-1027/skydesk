@@ -20,8 +20,8 @@ const TX={ko:{
   'tpl.pum':[['h2','1. 품의 목적'],['p',''],['h2','2. 추진 내용'],['ol',['','']],['h2','3. 소요 예산'],['p','아래 내역 표와 같습니다.'],['h2','4. 기대 효과'],['p',''],['h2','5. 붙임'],['p','']],
   'tpl.gian':[['p','1. 관련: '],['p','2. 위 호와 관련하여 아래와 같이 시행하고자 하오니 검토 후 재가하여 주시기 바랍니다.'],['ol',['','']],['p',''],['p','붙임  1부.  끝.']],
   'tpl.sihang':[['p','1. 귀사의 무궁한 발전을 기원합니다.'],['p','2. '],['ol',['','']],['p',''],['p','붙임  1부.  끝.']],
-  'tpl.f_minutes':[['h2','1. 안건'],['ol',['','']],['h2','2. 논의 내용'],['p',''],['h2','3. 결정 사항'],['ol',['']],['h2','4. 후속 조치(담당 · 기한)'],['ul',['']]],
-  'tpl.f_report':[['h2','1. 개요'],['p',''],['h2','2. 추진 실적'],['ul',['','']],['h2','3. 문제점 및 대책'],['p',''],['h2','4. 향후 계획'],['p','']],
+  'tpl.f_minutes':[['h2','1. 요약'],['p',''],['h2','2. 결정 사항'],['ol',['']],['h2','3. 조치 사항'],['tbl',[['내용','담당','기한'],['','',''],['','','']]],['h2','4. 안건별 논의'],['p',''],['h2','5. 참석'],['p','']],
+  'tpl.f_report':[['h2','1. 요약'],['p',''],['h2','2. 핵심 지표'],['tbl',[['지표','이번 기간','앞 기간','목표'],['','','',''],['','','','']]],['h2','3. 추진 실적'],['ul',['','']],['h2','4. 문제점과 대책'],['tbl',[['문제점','원인','대책','담당 · 기한'],['','','',''],['','','','']]],['h2','5. 다음 기간 계획'],['ul',['']]],
   'tpl.f_result':[['h2','1. 개요'],['p',''],['h2','2. 추진 결과'],['ul',['','']],['h2','3. 성과 및 시사점'],['p','']],
   'tpl.f_coop':[['p','1. 관련: '],['p','2. 아래와 같이 업무 협조를 요청하오니 협조하여 주시기 바랍니다.'],['h3','가. 협조 내용'],['p',''],['h3','나. 회신 방법'],['p',''],['p','끝.']],
   'tpl.f_tripd':[['h2','1. 출장 목적'],['p',''],['h2','2. 출장 일정'],['ol',['','']],['h2','3. 동행자'],['p','']],
@@ -41,11 +41,21 @@ const TX={ko:{
   'ed.txtHint':'# Heading · - Bullet · 1. Number (two spaces per level) · | Table | · --- Divider','ed.tblMax':'Tables can have up to 12 columns × 60 rows.',
   'tpl.pum':[['h2','1. Purpose'],['p',''],['h2','2. Plan'],['ol',['','']],['h2','3. Budget'],['p','See the cost table below.'],['h2','4. Expected benefits'],['p',''],['h2','5. Attachments'],['p','']],
   'tpl.gian':[['p','1. Reference: '],['p','2. In connection with the above, we request approval to proceed as follows.'],['ol',['','']],['p',''],['p','Attachment: 1 copy.  End.']],
-  'tpl.sihang':[['p','1. We extend our best wishes for your continued success.'],['p','2. '],['ol',['','']],['p',''],['p','Attachment: 1 copy.  End.']]
+  'tpl.sihang':[['p','1. We extend our best wishes for your continued success.'],['p','2. '],['ol',['','']],['p',''],['p','Attachment: 1 copy.  End.']],
+  'tpl.f_minutes':[['h2','1. Summary'],['p',''],['h2','2. Decisions'],['ol',['']],['h2','3. Action items'],['tbl',[['Action','Owner','Due'],['','',''],['','','']]],['h2','4. Discussion by item'],['p',''],['h2','5. Attendance'],['p','']],
+  'tpl.f_report':[['h2','1. Summary'],['p',''],['h2','2. Key figures'],['tbl',[['Measure','This period','Previous','Target'],['','','',''],['','','','']]],['h2','3. Results'],['ul',['','']],['h2','4. Issues and actions'],['tbl',[['Issue','Cause','Action','Owner, due'],['','','',''],['','','','']]],['h2','5. Plan for the next period'],['ul',['']]],
+  'tpl.f_result':[['h2','1. Overview'],['p',''],['h2','2. Results'],['ul',['','']],['h2','3. Achievements and lessons'],['p','']],
+  'tpl.f_coop':[['p','1. Reference: '],['p','2. We request your cooperation on the following.'],['h3','a. Request'],['p',''],['h3','b. How to reply'],['p',''],['p','End.']],
+  'tpl.f_tripd':[['h2','1. Purpose'],['p',''],['h2','2. Itinerary'],['ol',['','']],['h2','3. Travelers'],['p','']],
+  'tpl.f_tripi':[['h2','1. Purpose'],['p',''],['h2','2. Itinerary (local time)'],['ol',['','']],['h2','3. Places and contacts'],['ul',['']],['h2','4. Travelers'],['p','']],
+  'tpl.f_triprep':[['h2','1. Overview'],['p',''],['h2','2. Main activities'],['ol',['','']],['h2','3. Results and follow-up'],['p','']],
+  'tpl.f_safety':[['h2','1. Summary (date, place, flight)'],['p',''],['h2','2. What happened'],['p',''],['h2','3. Probable cause'],['p',''],['h2','4. Suggested prevention'],['p','']],
+  'tpl.f_hire':[['h2','1. Reason for hiring'],['p',''],['h2','2. Duties'],['ul',['']],['h2','3. Requirements'],['ul',['','']],['h2','4. Preferred'],['ul',['']]],
+  'tpl.f_promo':[['h2','1. Purpose'],['p',''],['h2','2. Plan (media, period, audience)'],['ul',['','']],['h2','3. Expected effect (sales, load factor)'],['p','']]
 }};
 const tx=(k,...a)=>{const D=TX[SDL.lang]||TX.ko;let s=D[k]!=null?D[k]:TX.ko[k]!=null?TX.ko[k]:k;return a.length&&typeof s==='string'?s.replace(/\{(\d)\}/g,(m,i)=>a[i]):s;};
 /* 기본 틀 → 덩어리 */
-function sedTpl(tpl){const T=tx('tpl.'+tpl);if(!Array.isArray(T))return null;return {b:T.map(([t,x])=>t==='ol'||t==='ul'?{t,x:x.map(s=>s?[s]:[])}:{t,x:x?[x]:[]})};}
+function sedTpl(tpl){const T=tx('tpl.'+tpl);if(!Array.isArray(T))return null;return {b:T.map(([t,x])=>t==='ol'||t==='ul'?{t,x:x.map(s=>s?[s]:[])}:t==='tbl'?{t,hd:1,x:x.map(r=>r.map(c=>c?[c]:[]))}:{t,x:x?[x]:[]})};}
 /* 아이콘(선 그림, 16px) */
 const SEDI={
   undo:'<path d="M4 7h7a4 4 0 0 1 0 8H8"/><path d="M7 4 4 7l3 3"/>',redo:'<path d="M12 7H5a4 4 0 0 0 0 8h3"/><path d="m9 4 3 3-3 3"/>',

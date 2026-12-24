@@ -84,6 +84,19 @@ async def main():
                 await G.evaluate(f"__mt.mtGo('{v}')");await G.wait_for_timeout(900);await ko(G,'영어 '+v);await bad_layout(G,'영어 '+v)
             await G.evaluate("__mt.mtGo('up')");await G.wait_for_timeout(700);await G.locator('.mtrow').first.click();await G.wait_for_selector('.mtm');await G.wait_for_timeout(500);await ko(G,'영어 회의');await bad_layout(G,'영어 회의');await shot(G,'en');await G.click('#mtSide [data-mt="bnew"]');await G.wait_for_selector('.mted');await ko(G,'영어 등록');await bad_layout(G,'영어 등록')
             await M.evaluate("__mt.mtGo('body')");await M.wait_for_timeout(700);await bad_layout(M,'회의체 휴대폰');await M.click('#mtSide [data-mt="bnew"]');await M.wait_for_selector('.mted');await M.click('[data-mt="exadd"]');await bad_layout(M,'등록 휴대폰');await shot(M,'ed_m')
+            # 3.162.0 지난 회의 기록 없음 → 사유를 적어 취소, 목록에 사유
+            st,j,_=call('GET','mt/home',None,cka);bid=j['bodies'][0]['id'];yd=(datetime.date.fromisoformat(tdy)-datetime.timedelta(days=9)).isoformat()
+            for z in (yd,(datetime.date.fromisoformat(yd)-datetime.timedelta(days=7)).isoformat()):st,j,_=call('POST','mt/new',{'body':bid,'d':z,'ttl':'(가상) 지난 회의'},cka);chk(st==200,'지난 회의 등록',j)
+            await A.evaluate("__mt.mtGo('body')");await A.wait_for_timeout(900);chk('기록 없음 2' in await A.inner_text('#mtMain'),'회의체 카드에 기록 없음 건수')
+            await A.evaluate(f"__mt.mtBody('{bid}')") if await A.evaluate("!!__mt.mtBody") else await A.click(f'[data-mt="body"][data-id="{bid}"]')
+            await A.wait_for_selector('.mtnr');t=await A.inner_text('#mtMain');chk('지난 회의 2건' in t and await A.locator('[data-mt="skip"]').count()==2,'기록 없음 안내 · 취소 단추 2',t[:400]);await A.click('[data-mt="skip"] >> nth=0');await A.wait_for_selector('[data-f="why"]');await A.click('[data-ctd="go"]');await A.wait_for_timeout(300);chk(await A.locator('[data-f="why"]').count()==1,'사유 없이는 취소되지 않음')
+            await A.fill('[data-f="why"]','(가상) 조업사 일정으로 열지 않음');await A.click('[data-ctd="go"]');await A.wait_for_timeout(1300);t=await A.inner_text('#mtMain');chk('사유 · (가상) 조업사 일정으로 열지 않음' in t and '지난 회의 1건' in t and await A.locator('[data-mt="skip"]').count()==1,'취소 사유가 목록에 보임',t[:500]);await bad_layout(A,'기록 없음');await shot(A,'none')
+            for X,n in ((G,'영어'),(M,'휴대폰')):
+                await X.evaluate("()=>{__mt.mtGo('body')}");await X.wait_for_timeout(800)
+                if n=='휴대폰' and await X.locator('#cfmOk').count():await X.click('#cfmOk');await X.wait_for_timeout(800)
+                if await X.locator(f'[data-mt="body"][data-id="{bid}"]').count():
+                    await X.click(f'[data-mt="body"][data-id="{bid}"]');await X.wait_for_timeout(900);await bad_layout(X,n+' 기록 없음');await shot(X,'none_'+('en' if X is G else 'm'))
+                    if X is G:await ko(X,'영어 기록 없음')
             await b.close()
         chk(not E,'화면 오류 없음',E[:4])
     finally:srv.terminate()

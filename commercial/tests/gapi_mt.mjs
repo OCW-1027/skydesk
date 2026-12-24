@@ -378,4 +378,14 @@ async function beforeCommit(match, first, other) {
   const r0=await rv(), s3=await P1(OW,'mt/meet/'+id+'/save',{rev:r0,ag:[{n:f('가',200001)}]}), s4=await P1(OW,'mt/new',{body,d:TD,note:f('가',70000)});
   ck(s3[0]===413 && s4[0]===413 && await rv()===r0,'MB03 새 한도를 넘거나 다른 요청이면 그대로 거절',[s3[0],s4[0]]);
 }
+/* 3.162.0 회의체의 회의 목록에 취소 사유: 그 회의를 읽을 수 있는 사람에게만 */
+{
+  const body=(await P1(OW,'mt/body',BD({cyc:'n',mem:[],ext:[],ag:[],nm:'가상 취소 사유'})))[1].id, a=(await P1(OW,'mt/new',{body,d:days(TD,-3)}))[1].id, b=(await P1(OW,'mt/new',{body,d:TD}))[1].id;
+  const rv=async i=>(await G1(OW,'mt/meet/'+i))[1].meet.rev;
+  await P1(OW,'mt/meet/'+b+'/att',{rev:await rv(b),rows:[{uid:OW.id},{uid:OT.id}]});
+  ck((await P1(OW,'mt/meet/'+a+'/cancel',{why:' '}))[0]===400 && (await P1(OW,'mt/meet/'+a+'/cancel',{why:'가상 사유'}))[0]===200,'MC01 취소는 사유가 있어야 함');
+  const L=(await G1(OW,'mt/body/'+body))[1].meets, O=(await G1(OT,'mt/body/'+body))[1];
+  ck(L.find(m=>m.id===a)?.why==='가상 사유' && L.find(m=>m.id===b)?.why==='','MC02 목록에 사유',L.map(m=>m.why));
+  ck(O.ok && O.meets.length===1 && O.meets[0].id===b && !JSON.stringify(O).includes('가상 사유'),'MC03 다른 회의에만 참석한 사람에게는 사유가 가지 않음',O.meets);
+}
 console.log(`== gapi_mt: ${OKN} 통과 · ${BAD.length} 실패`); BAD.forEach(b => console.log('  - ' + b)); fs.unlinkSync(tmp); process.exit(BAD.length ? 1 : 0);

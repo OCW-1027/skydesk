@@ -39,9 +39,9 @@ async def main():
         await pg.click('#segView button[data-v="ops"]')
         # 2) 지점 운항표
         await pg.evaluate("go('stn')");await pg.select_option('#stSel','FUK');await pg.wait_for_timeout(300);await pg.click('#stPr');await pg.wait_for_timeout(600)
-        print('2) stn',await pg.inner_text('#prState'),'| stn',await pg.input_value('#prStn'),await pg.input_value('#prDay'),'| rows',await pg.evaluate("document.querySelectorAll('#prSheets tbody tr').length"),'|',await pg.inner_text('#prSheets .psub'))
+        print('2) stn',await pg.inner_text('#prState'),'| stn',await pg.input_value('#prStn'),await pg.input_value('#prDay'),'| rows',await pg.evaluate("document.querySelectorAll('#prSheets tbody tr').length"),'|',await pg.inner_text('#prSheets .pskp'))
         print('   pdf',await pdf(pg,'/tmp/pr/stn_time.pdf'))
-        await pg.select_option('#prFmt','turn');await pg.wait_for_timeout(400);print('   turn rows',await pg.evaluate("document.querySelectorAll('#prSheets tbody tr').length"),'|',await pg.inner_text('#prSheets .psub'),await pdf(pg,'/tmp/pr/stn_turn.pdf'))
+        await pg.select_option('#prFmt','turn');await pg.wait_for_timeout(400);print('   turn rows',await pg.evaluate("document.querySelectorAll('#prSheets tbody tr').length"),'|',await pg.inner_text('#prSheets .pskp'),await pdf(pg,'/tmp/pr/stn_turn.pdf'))
         await pg.select_option('#prSPaper','A4P');await pg.select_option('#prSDays','3');await pg.select_option('#prStn','ICN');await pg.wait_for_timeout(600);print('   ICN 3d portrait',await pdf(pg,'/tmp/pr/stn_icn.pdf'),'| days',await pg.evaluate("document.querySelectorAll('#prSheets .pday').length"))
         await pg.uncheck('#prBk');await pg.uncheck('#prGrp');await pg.uncheck('#prCt');await pg.select_option('#prFmt','time');await pg.wait_for_timeout(400);print('   no bk/grp/ct cols',await pg.evaluate("document.querySelectorAll('#prSheets thead th').length"))
         await pg.check('#prBk');await pg.check('#prGrp');await pg.check('#prCt');await pg.select_option('#prSPaper','A4L');await pg.select_option('#prSDays','1');await pg.select_option('#prStn','FUK')
