@@ -65,9 +65,9 @@ async def main():
             await M.click('#mtSide [data-v="acts"]');await M.wait_for_selector('.mtact');await bad_layout(M,'조치 휴대폰');await shot(M,'acts_m');await M.locator('.mtact tr:has-text("방송") [data-mt="aok"]').click();await M.fill('[data-f="n"]','배포 완료');await M.click('[data-ctd="go"]');await M.wait_for_timeout(1000);chk('방송 문안' not in await M.inner_text('#mtMain'),'조치 완료')
             # 확정 · 인쇄
             await A.evaluate("__mt.mtMeet(__mt.MTG.M.meet.id)");await A.wait_for_timeout(900);chk('서명 2 / 3' in await A.inner_text('#mtMain') and '완료' in await A.inner_text('#mtAc'),'다른 사람의 서명 · 완료가 보임');await A.click('[data-mt="fin"]');await A.wait_for_selector('#cfmOk');chk('서명이 없습니다' in await A.inner_text('#cfm'),'서명하지 않은 참석자 수를 알림');await A.click('#cfmOk');await A.wait_for_timeout(1500);t=await A.inner_text('#mtMain');chk('확정' in t and not await A.locator('#mtAg input').count() and '탑승 시작을 5분 앞당김' in t,'확정하면 읽기 화면',t[:300]);await A.wait_for_timeout(3500);await shot(A,'done');await bad_layout(A,'확정 뒤')
-            await A.click('[data-mt="print"]');await A.wait_for_selector('.mtpr');await shot(A,'pr_ko')
+            await A.click('[data-mt="print"]');await A.wait_for_selector('.rv');await shot(A,'pr_ko')
             for l,w in (('ja','議事録'),('en','Meeting Minutes')):
-                await A.click(f'[data-prl="{l}"]');await A.wait_for_timeout(200);chk(w in await A.inner_text('.mtpr'),'인쇄 '+l)
+                await A.click(f'[data-prl="{l}"]');await A.wait_for_timeout(200);chk(w in await A.inner_text('.rv'),'인쇄 '+l)
             await A.click('[data-prl="ja"]');await A.wait_for_timeout(200);await shot(A,'pr_ja');await A.click('#mtPX');await A.click('[data-mt="reopen"]');await A.fill('[data-f="why"]','숫자 정정');await A.click('[data-ctd="go"]');await A.wait_for_timeout(1300);chk(await A.locator('#mtAg input').count()>0,'확정 해제')
             # 한 번만 참석한 다른 부서 직원: 그 회의만 보이고, 회의체 화면에는 명단이 나오지 않음(3.159.1)
             mid=await A.evaluate("__mt.MTG.M.meet.id");rv=await A.evaluate("__mt.MTG.M.meet.rev");st,mj,_=call('GET','mt/meet/'+mid,None,cka);st,j,_=call('POST',f'mt/meet/{mid}/att',{'rev':mj['meet']['rev'],'rows':[{k:a[k] for k in('no','uid','nm','org','ttl','st')} for a in mj['att']]+[{'uid':U3}]},cka);chk(st==200,'다른 부서 직원을 이 회의에만 추가',j)
