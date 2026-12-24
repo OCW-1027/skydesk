@@ -46,7 +46,7 @@ function renderPace(){const D=u().ds,[a,b]=dsRange(),L=sxLegs(a,b,D.stn,D.cat),G
 /* ── 여행사 실적 ── */
 const agReal=()=>{plnInit();return Object.values(DB.agy).filter(x=>x&&x.id&&!x.del);};
 /* 예시 여행사 실적: 실제 실적이 하나도 없고 「예시값 표시」가 켜져 있을 때만(저장하지 않음) */
-const AGS=[['하나투어',.24,.06],['모두투어',.17,.04],['노랑풍선',.11,.08],['참좋은여행',.09,.05],['인터파크트리플',.08,.12],['교원투어',.07,.05],['롯데관광',.06,.04],['KRT',.05,.04],['온라인투어',.04,.06],['웹투어',.03,.03]];   // 예시: 모두 성장세(빌드 3.16.4)
+const AGS=[['한빛투어',.24,.06],['누리여행',.17,.04],['푸른하늘여행사',.11,.08],['트래블링크',.09,.12],['별빛투어',.08,.05],['바다건너투어',.07,.05],['사쿠라트래블코리아',.06,.04],['대륙여행사',.05,.04],['여행가자닷컴',.04,.06],['하늘길콘솔',.03,.03]];   // 예시: 영업 실적 분석과 같은 가상 여행사(실제 회사 이름은 쓰지 않음)
 let _ags=null;function agSample(){const key=today().slice(0,7)+'|'+DB.pats.length;if(_ags&&_ags.k===key)return _ags.v;const cnt={};
   for(const p of allPats()){if(!/^[A-Z]{3}$/.test(p.fr||'')||!/^[A-Z]{3}$/.test(p.to||'')||isKR(p.fr)&&isKR(p.to))continue;const k=rkOf(p.fr,p.to);cnt[k]=(cnt[k]||0)+String(p.dow||'').length;}
   const rts=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,8).map(x=>x[0]),out=[],m0=ymAdd(today().slice(0,7),-1);let n=0;
@@ -309,7 +309,7 @@ function salesInit(){
   $('agQ').addEventListener('input',e=>{SX.ag.q=e.target.value.trim();renderAgy();});
   $('afSave').addEventListener('click',agSave);$('afNew').addEventListener('click',()=>{agForm(null);$('afMsg').textContent='';renderAgy();});
   $('agPaste').addEventListener('click',()=>{$('agImpBox').hidden=!$('agImpBox').hidden;});$('agImp').addEventListener('click',agImport);
-  $('agTpl').addEventListener('click',async()=>{const lm=ymAdd(today().slice(0,7),-1),ok=await clip(`월\t여행사\t코드\t노선\t발권 인원\t매출\t메모\n${lm}\t하나투어\t17300011\tICN-NRT\t420\t96600000\t\n${lm}\t모두투어\t\tICN-FUK\t185\t31450000\t`);$('agImpMsg').textContent=ok===false?'이 화면에서는 복사 기능을 사용할 수 없습니다.':'빈 양식(제목 행 + 예시 두 줄)을 복사했습니다. 엑셀에 붙여 넣어 작성한 뒤 표 전체를 복사해 붙여 넣으세요. 노선을 비우면 「전체」로 등록됩니다.';});
+  $('agTpl').addEventListener('click',async()=>{const lm=ymAdd(today().slice(0,7),-1),ok=await clip(`월\t여행사\t코드\t노선\t발권 인원\t매출\t메모\n${lm}\t한빛투어\t17300011\tICN-NRT\t420\t96600000\t\n${lm}\t누리여행\t\tICN-FUK\t185\t31450000\t`);$('agImpMsg').textContent=ok===false?'이 화면에서는 복사 기능을 사용할 수 없습니다.':'빈 양식(제목 행 + 예시 두 줄)을 복사했습니다. 엑셀에 붙여 넣어 작성한 뒤 표 전체를 복사해 붙여 넣으세요. 노선을 비우면 「전체」로 등록됩니다.';});
   $('dsAgy').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.ae){agForm(DB.agy[t.dataset.ae]);renderAgy();$('agForm').scrollIntoView({block:'nearest'});}
     else if(t.dataset.ad){const x=DB.agy[t.dataset.ad];if(x&&await ask(`${x.ym} ${x.ag} ${num(x.pax)}명 실적을 삭제합니다. 정말 삭제하시겠습니까?`)){planSave('agy',x.id,Object.assign({},x,{del:1}));dirty();renderAgy();}}});
   $('dsProf').addEventListener('change',e=>{const i=e.target.closest('.pfin');if(!i||!sxCanEd()||!canRev())return;const k=i.dataset.ck,v=frNum(i.value);const wasSmp=cstSmp();planSave('cst',k,{id:k,v:v==null?null:Math.round(v)});dirty();i.value=v==null?'':Math.round(v).toLocaleString();renderProf(!(wasSmp!==cstSmp()));});

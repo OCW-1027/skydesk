@@ -62,7 +62,7 @@ function dsLegs(D){const [a,b]=dsRange(),fa=dstr(a),fb=dstr(b);
 function dsAttn(L){const t0=dnum(today()),nd=DB.cfg.nn.days||14,low=[],nn=[],ov=[];L.forEach(l=>{const dd=dnum(l.date)-t0;if(dd<0)return;const r=salesRec(l),s=seatsOf(l),g=grpSum(l);if(g.nn&&dd<=nd+7)nn.push([dd,l,g]);if(!r||r.b==null)return;const lf=r.b/s*100,tp=tgNow(r),bar=tp!=null?tp-10:(dd<=7?60:null);if(dd<=21&&bar!=null&&lf<bar)low.push([lf,l,r,dd,tp]);if(r.b>s)ov.push([r.b-s,l,r]);});
   low.sort((x,y)=>(x[0]-(x[4]==null?60:x[4]))-(y[0]-(y[4]==null?60:y[4])));nn.sort((x,y)=>x[0]-y[0]);ov.sort((x,y)=>y[0]-x[0]);return {low,nn,ov};}
 function renderDash(){
-  if(!$('dsTgt').hidden){renderTgt();return;}
+  if(!$('dsTgt').hidden){$('dsState').textContent=tL('노선과 출발 월마다 목표를 입력합니다.','Enter targets by route and departure month.');renderTgt();return;}
   const D=u().ds;Object.assign(D,{span:$('dsSpan').value,stn:$('dsStn').value,cat:$('dsCat').value,grp:$('dsGrp').value});if(D.span===''){D.from=$('dsFrom').value;D.to=$('dsTo').value;}
   if(dsV!=='main'){const [a0,b0]=dsRange();$('dsFrom').value=dstr(a0);$('dsTo').value=dstr(b0);$('dsFrom').disabled=$('dsTo').disabled=D.span!=='';sxRender(dsV);return;}
   const [a,b]=dsRange(),fa=dstr(a),fb=dstr(b),days=b-a+1,rv=canRev(),td=today();$('dsFrom').value=fa;$('dsTo').value=fb;$('dsFrom').disabled=$('dsTo').disabled=D.span!=='';
@@ -96,7 +96,7 @@ function renderDash(){
   const sc=C.find(c=>c[0]===ds.sort),rows=G.rows.slice().sort(sc?(x,y)=>{const p=sc[2](x),q=sc[2](y);return (p==null?1:0)-(q==null?1:0)||((p>q?1:p<q?-1:0)*ds.dir);}:(x,y)=>x.k<y.k?-1:1);ds.sorted=rows;
   const line=r=>`<tr${r===T?' class="tot"':''}><td>${esc(r.k)}</td>${C.map(c=>{const v=c[2](r);return `<td class="${c[4]===1?(v<0?'neg':v>0?'pos':''):c[4]===2&&v?'neg':''}">${c[3](v)}</td>`;}).join('')}</tr>`;
   $('dsTbl').innerHTML=`<tr><th>${esc(gl.replace('별',''))}</th>${C.map(c=>`<th><button class="sortb" data-s="${c[0]}" aria-label="${c[1]} 정렬">${c[1]}${ds.sort===c[0]?(ds.dir>0?' ▲':' ▼'):''}</button></th>`).join('')}</tr>`+(rows.length?line(T):'')+rows.map(line).join('');
-  $('dsTbl').querySelectorAll('.sortb').forEach(bn=>bn.addEventListener('click',()=>{if(ds.sort===bn.dataset.s)ds.dir=-ds.dir;else{ds.sort=bn.dataset.s;ds.dir=-1;}renderDash();}));
+  $('dsTbl').querySelectorAll('.sortb').forEach(bn=>bn.addEventListener('click',()=>{if(ds.sort===bn.dataset.s)ds.dir=-ds.dir;else{ds.sort=bn.dataset.s;ds.dir=/^(tgd|yoy)$/.test(ds.sort)?1:-1;}renderDash();}));
   $('dsRecent').innerHTML=recentHTML(8);
 }
 function renderTgt(){
@@ -128,10 +128,10 @@ function teamUI(msg,warn){try{pgGuard();}catch(e){}
   st.textContent=on?`연결됨${HS.online.length?' · 함께 '+HS.online.length+'명':''}`:!$('hbRe').hidden?'다시 연결 필요':'연결 안 됨';st.className='tst'+(on?' on':!$('hbRe').hidden?' warn':'');{const tb=$('teamBtn');if(tb)tb.classList.toggle('off',!on&&$('hbRe').hidden);}   /* 3.100.2 연결 안 됨이면 눈에 덜 띄게(휴대폰은 숨김) */
   $('hbOn').textContent=on?`폴더 「${hub.name||''}」 · 자료 파일 ${HS.files}개 · 현재 접속자: ${HS.online.length?[...new Set(HS.online)].join(', '):'없음'}`:'';
   $('enState').textContent=on?`팀 공유 폴더 연결됨${HS.online.length?' · 함께 '+HS.online.length+'명':''}`:'이 컴퓨터에만 저장 중';
-  $('enWho').textContent=me?me+(DB.adm.on?' · '+ROLE[myRole()]:''):'로그인 필요';
+  $('enWho').textContent=me?me+(DB.adm.on?' · '+ROLE[myRole()]:''):DB.adm.on?'로그인 필요':'이름 설정';
   $('tmState').textContent=on?'공유 폴더 연결됨':'이 컴퓨터에만 저장 중';
   const mv=DB.masterV?new Date(DB.masterV):null,newer=HS.master&&HS.master.v>(DB.masterV||0);$('msAuto').checked=!!u().autoMaster;$('msGet').hidden=!newer;$('msPub').disabled=!on||myRole()!=='A';
-  $('msMsg').textContent=newer?`새 팀 기준(${HS.master.by||'이름 없음'})이 등록되어 있습니다. 「즉시 수신」를 누르면 반영됩니다.`:mv?`팀 기준 ${DB.masterBy||''} · ${pad(mv.getMonth()+1)}-${pad(mv.getDate())} ${pad(mv.getHours())}:${pad(mv.getMinutes())} 버전을 사용 중입니다.`:on?'아직 팀 기준을 올린 사람이 없습니다. 각자 프로그램에 저장된 스케줄을 사용합니다.':'공유 폴더를 연결하면 사용할 수 있습니다.';
+  $('msMsg').textContent=newer?`새 팀 기준(${HS.master.by||'이름 없음'})이 등록되어 있습니다. 「즉시 수신」을 누르면 반영됩니다.`:mv?`팀 기준 ${DB.masterBy||''} · ${pad(mv.getMonth()+1)}-${pad(mv.getDate())} ${pad(mv.getHours())}:${pad(mv.getMinutes())} 버전을 사용 중입니다.`:on?'아직 팀 기준을 올린 사람이 없습니다. 각자 프로그램에 저장된 스케줄을 사용합니다.':'공유 폴더를 연결하면 사용할 수 있습니다.';
 }
 async function hubWrite(name,obj,H=hub,g=hubGen){if(POP||TABOFF)return;const fh=await H.getFileHandle(name,{create:true});if(POP||TABOFF)return;const w=await fh.createWritable();   // 3.44.8(S46-03): 기다린 뒤 다시 확인 — 잠겼으면 쓰던 것을 버림(abort)
   const ab=async()=>{try{await w.abort();}catch(e){}};if(TABOFF){await ab();return;}await w.write(JSON.stringify(obj));if(TABOFF){await ab();return;}await w.close();try{const f=await fh.getFile();if(g===hubGen)HS.seen[name]=f.lastModified+':'+f.size;}catch(e){}}

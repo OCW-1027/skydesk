@@ -198,5 +198,45 @@
    "Form management",
    "From building a form to approval limits"
   ]
+ },
+ "dash": {
+  "ko": [
+   "영업 대시보드",
+   "뒤처진 노선 찾기부터 예측, 보고서까지"
+  ],
+  "en": [
+   "Sales dashboard",
+   "From routes falling behind to forecasts and reports"
+  ]
+ },
+ "entry": {
+  "ko": [
+   "예약 입력",
+   "숫자 넣기부터 좌석 블록, 명단까지"
+  ],
+  "en": [
+   "Booking entry",
+   "From entering numbers to seat blocks and name lists"
+  ]
+ },
+ "fare": {
+  "ko": [
+   "운임 비교",
+   "조사 준비부터 매주 조사, 추이까지"
+  ],
+  "en": [
+   "Fare comparison",
+   "From survey setup to weekly checks and trends"
+  ]
+ },
+ "gpl": {
+  "ko": [
+   "단체 · 인센티브",
+   "등록부터 기한, 좌석 관리까지"
+  ],
+  "en": [
+   "Groups · Incentives",
+   "From registration to deadlines and seats"
+  ]
  }
 }

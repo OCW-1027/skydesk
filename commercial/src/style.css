@@ -287,7 +287,7 @@ body.big .notice,body.big .head .sub{display:none}
 .hbt{position:relative;height:13px}
 .hbt i{position:absolute;left:0;top:0;bottom:0;background:#257de0;border-radius:0 4px 4px 0;min-width:1px}
 .hbt em{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);margin-left:-1px}
-.hbv{font-family:var(--f-mono);font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
+.agc .hbr{grid-template-columns:132px 1fr 64px}.hbv{white-space:nowrap;font-family:var(--f-mono);font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
 .att{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);gap:12px}
 .att h4{margin:0 0 4px;font-size:12.5px}
 .att button{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;padding:4px 2px;font-size:12px;text-align:left}
@@ -3658,3 +3658,30 @@ div.stw{color:#0f172a}#sisV>*+*{margin-top:12px}#sisBody .sfr+.sfr{margin-top:6p
 @media (min-width:900px){#acMain table.stbl{display:table;width:100%}#acMain table.stbl td:not(.nm){text-align:center}}
 .fmform .rqfld>.btn{align-self:flex-start;width:auto}
 @media (max-width:640px){.acur .actbl,.acur .actbl tbody{display:block}.acur .actbl thead{display:none}.acur .actbl tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--line)}.acur .actbl td{border:0;padding:0;min-width:0}.acur .actbl td:first-child{font-weight:600}.acur .actbl td.aculv{text-align:right}.acur .actbl td:nth-child(3){white-space:normal}}
+
+/* 3.169.0 영업 화면: 파일 선택 단추 · 검색 칸 · 휴대폰에서 운임 조사와 단체 목록을 카드로 */
+.flb{cursor:pointer;white-space:nowrap}.flrow{display:flex;align-items:center;gap:8px;min-width:0}.flnm{overflow-wrap:anywhere;min-width:0}
+#gpQ{border:1px solid var(--line2);border-radius:6px;padding:5px 8px;background:#fff;font:inherit;font-size:13px;min-width:0}
+@media (max-width:640px){
+  .svcard .tscroll{overflow:visible;border:0}.svt,.svt tbody{display:block}.svt tr:has(th){display:none}
+  .svt tr:has(td){display:grid;grid-template-columns:auto 1fr;gap:6px 10px;padding:10px 0;border-top:1px solid #e2e8f0}.svt tr:has(td) td{border:0;padding:0;background:none;text-align:left;min-width:0}
+  .svt td.svp{font-weight:700;font-size:14px}.svt td.svd{font-size:13.5px;align-self:center}.svt tr:has(td) td:not(.svp):not(.svd){grid-column:1/-1;white-space:normal}
+  .svt tr:has(td) td[data-l]{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}.svt td[data-l]::before{content:attr(data-l);color:#64748b;font:400 12px var(--f-ui);min-width:74px}
+  .svt .svin{flex:1 1 90px;width:auto;height:34px}.svt .svls{flex:0 1 84px;width:84px;height:34px;margin:0}.svt .svlk{font-size:12px;padding:4px 7px;margin:0 3px 3px 0}
+  #pGpl .tscroll{overflow:visible;max-height:none;border:0}#gpTbl,#gpTbl tbody{display:block;min-width:0}#gpTbl tr:has(th){display:none}
+  #gpTbl tr:has(td){display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 10px;padding:12px 0;border-top:1px solid #e2e8f0}#gpTbl tr:has(td) td{border:0;padding:0;background:none;text-align:left;white-space:normal;min-width:0}
+  #gpTbl td.gpck{align-self:center}#gpTbl tr:has(td) td.gpcn,#gpTbl tr:has(td) td[data-l],#gpTbl tr:has(td) td.gpcb{grid-column:1/-1}#gpTbl td.gpcn b{font-size:14.5px}#gpTbl tr:has(td) td[data-l]{position:relative;padding-left:112px;min-height:18px}#gpTbl td[data-l]::before{content:attr(data-l);position:absolute;left:0;top:1px;color:#64748b;font:400 12px var(--f-ui);white-space:nowrap}#gpTbl tr:has(td) td.gpno{display:none}
+}
+@media (max-width:640px){.svt tr:has(td) td.svc[data-l]{flex-wrap:nowrap}.svt tr:has(td) td.svc .svin{min-width:0}.svt tr:has(td) td.svc .svls{flex:0 0 72px;width:72px}}
+.rpc b{white-space:nowrap;font-size:17px}#tgTbl input:not(:focus):not(.has){border:1px solid #dbe1ea;background:#fff}
+@media (max-width:640px){
+  #enLed .entbl{height:auto;overflow:visible;border:0;background:none}#lgTbl,#lgTbl tbody{display:block;min-width:0}#lgTbl tr:has(th){display:none}
+  #lgTbl tr:has(td.lgn){display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 10px;padding:12px;margin-bottom:8px;border:1px solid var(--line);border-radius:10px;background:#fff}#lgTbl tr:has(td.lgn) td{border:0;padding:0;background:none;text-align:left;white-space:normal;min-width:0}#lgTbl td.lgk{align-self:center}
+  #lgTbl tr:has(td.lgn) td.lgn,#lgTbl tr:has(td.lgn) td[data-l],#lgTbl tr:has(td.lgn) td.lgb{grid-column:1/-1}#lgTbl td.lgn{order:-1;font-size:14.5px}#lgTbl tr:has(td.lgn) td[data-l]{position:relative;padding-left:84px}#lgTbl td[data-l]::before{content:attr(data-l);position:absolute;left:0;top:1px;color:#64748b;font:400 12px var(--f-ui)}#lgTbl tr:has(td.lgn) td.lgno{display:none}
+  #svCfg .tscroll{overflow:visible;border:0}#svRts,#svRts tbody{display:block}#svRts tr:has(th){display:none}#svRts tr:has(td){display:grid;grid-template-columns:20px 1fr 1fr auto;gap:6px 8px;align-items:center;padding:10px 0;border-top:1px solid #e2e8f0}#svRts tr:has(td) td{border:0;padding:0;background:none;min-width:0;white-space:nowrap}#svRts td input{width:100%!important;box-sizing:border-box;height:34px}
+  #svRts td:nth-child(4),#svRts td:nth-child(5){grid-column:1/-1;order:2;display:flex;align-items:center;gap:8px}#svRts td:nth-child(4)::before{content:var(--svcr)}#svRts td:nth-child(5)::before{content:var(--svst)}#svRts td:nth-child(4)::before,#svRts td:nth-child(5)::before{flex:0 0 70px;text-align:left;color:#64748b;font:400 12px var(--f-ui)}
+  #frOwn td .btn.sm{min-width:76px}#frOwn tr>:nth-child(5){display:none}
+}
+:root{--svcr:"경쟁사";--svst:"편당 좌석"}html[lang=en]{--svcr:"Competitors";--svst:"Seats/flight"}
+#svRts input{border:1px solid var(--line2);border-radius:6px;padding:4px 7px;background:#fff}
+#svRts input:focus{outline:2px solid var(--accent);outline-offset:-1px}

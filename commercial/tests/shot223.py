@@ -26,8 +26,8 @@ if sys.argv[1:]==['--table']:
   if t=='prm' and s.startswith(('오션뷰','푸른하늘')):return 'b'
   if t=='sis' and (p.startswith(('l/TR/','P/srcom')) or re.fullmatch(r'.+(투어|트립|트래블|여행|여행사|여행몰|여행가자닷컴|콘솔|허브|트래블코리아|플러스|링크|지점|파트)',s) and p.startswith('nm/') and not s.startswith('기타')):return 'b'
   if t=='dash':
-   if s in '하나투어 모두투어 노랑풍선 참좋은여행 교원투어 인터파크트리플 롯데관광 온라인투어 웹투어'.split():return 'b'
-   if s=='e.g. 하나투어':return 'b'
+   if s in '한빛투어 누리여행 푸른하늘여행사 트래블링크 별빛투어 바다건너투어 사쿠라트래블코리아 대륙여행사 여행가자닷컴 하늘길콘솔'.split():return 'b'
+   if s=='e.g. OO투어':return 'b'
   if t in ('prm','srp') and (p.startswith(('SMALL/prmtx','B/prmitem')) or re.match(r'TW\d+ 승객',s)):return 'b'
   if t in ('hrm','pay','att','crw','my','acl','team','trn','adm','wk'):
    if p.startswith(('SMALL/hmrm','SMALL/SPAN/acup','acbn/','sub/modt','hrod/','B/hrohq','adlink/','B/adcell','DD/myf')):return 'b'
