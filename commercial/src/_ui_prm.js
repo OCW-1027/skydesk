@@ -129,7 +129,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-pm]'
   if(k==='csave'){if(PRM.busy)return;PRM.busy=1;b.disabled=true;try{await prmCampSave(b.dataset.id);}finally{PRM.busy=0;b.disabled=false;}return;}
   if(k==='tnew'){prmContForm(null);return;}if(k==='tedit'){prmContForm(PRM.cont.find(x=>x.id===b.dataset.id));return;}
   if(k==='tsave'){if(PRM.busy)return;PRM.busy=1;b.disabled=true;try{await prmContSave(b.dataset.id);}finally{PRM.busy=0;b.disabled=false;}return;}
-  if(k==='cdel'||k==='tdel'){if(!confirm('삭제하시겠습니까? 되돌릴 수 없습니다.'))return;const r=await gApi('POST','mk/del',{id:b.dataset.id});if(!r.ok){const m=$('prmDm');if(m)m.textContent=r.err||'삭제하지 못했습니다.';return;}msgDlgX();noticeMsg('삭제했습니다.');await prmLoad();prmDraw();return;}
+  if(k==='cdel'||k==='tdel'){if(!await ask('삭제하시겠습니까? 되돌릴 수 없습니다.'))return;const r=await gApi('POST','mk/del',{id:b.dataset.id});if(!r.ok){const m=$('prmDm');if(m)m.textContent=r.err||'삭제하지 못했습니다.';return;}msgDlgX();noticeMsg('삭제했습니다.');await prmLoad();prmDraw();return;}
   if(k==='tst'){const v=b.dataset.v,c0=PRM.cont.find(x=>x.id===b.dataset.id),bd={id:b.dataset.id,st:v,u:c0?c0.u:undefined};   /* W540-32 · 33 본 판 */if(v==='rej')bd.why=($('pmWhy')||{}).value||'';if(v==='pub')bd.link=(($('pmLk')||{}).value||'').trim();b.disabled=true;const r=await gApi('POST','mk/st',bd);b.disabled=false;if(!r.ok&&/바뀌었습니다/.test(r.err||'')){await prmLoad();prmDraw();msgDlgX();await prmCont(bd.id);const m2=$('prmDm');if(m2){m2.textContent=r.err+' (최신 내용으로 다시 열었습니다)';m2.classList.add('apwarn');}return;}if(!r.ok){const m=$('prmDm');if(m)m.textContent=r.err||'처리하지 못했습니다.';return;}
     msgDlgX();noticeMsg({req:'결재를 요청했습니다.',ok:'승인했습니다.',rej:'반려했습니다.',pub:'게시 완료로 바꿨습니다.',draft:'작성 중으로 되돌렸습니다.'}[v]||'처리했습니다.');await prmLoad();prmDraw();return;}
 });
@@ -215,7 +215,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-pm]'
   if(k==='vsave'){await prmSave('voc','',{d:g('pmVd'),ty:PRM.fx.ty,cat:PRM.fx.cat,ch:PRM.fx.ch,rt:g('pmVr').trim(),flt:g('pmVf').trim(),body:g('pmVb').trim(),ans:'',own:''},'open','고객의 소리를 등록했습니다.');return;}
   if(k==='vupd'){const x=PRM.voc.find(z=>z.id===b.dataset.id);if(!x)return;await prmSave('voc',x.id,{d:x.d,ty:x.ty,cat:x.cat,ch:x.ch,rt:x.rt,flt:x.flt,body:x.body,ans:g('pmVa').trim(),own:g('pmVo').trim()},PRM.fx.st,'처리 내용을 저장했습니다.');return;}
   if(k==='nsave'){const c=[...document.querySelectorAll('[data-np]')].map(i=>prmN(i.value)).map(v=>v===''?0:v);if(c.some(v=>!Number.isInteger(v)||v<0)){m().textContent='응답 수는 0 이상 정수로 입력해 주세요.';return;}await prmSave('nps','',{ym:g('pmNy'),src:g('pmNs').trim(),c},'','NPS를 저장했습니다.');return;}
-  if(['edel','bdel','ppdel','pdel','vdel'].includes(k)){if(!confirm('삭제하시겠습니까? 되돌릴 수 없습니다.'))return;const r=await gApi('POST','mk/del',{id:b.dataset.id});if(!r.ok){if(m())m().textContent=r.err||'삭제하지 못했습니다.';return;}msgDlgX();noticeMsg('삭제했습니다.');await prmLoad();prmDraw();return;}
+  if(['edel','bdel','ppdel','pdel','vdel'].includes(k)){if(!await ask('삭제하시겠습니까? 되돌릴 수 없습니다.'))return;const r=await gApi('POST','mk/del',{id:b.dataset.id});if(!r.ok){if(m())m().textContent=r.err||'삭제하지 못했습니다.';return;}msgDlgX();noticeMsg('삭제했습니다.');await prmLoad();prmDraw();return;}
   }finally{PRM.busy=0;b.disabled=false;}
 });
 
@@ -284,7 +284,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-pm]'
   if(k==='nal'){PRM.na=b.dataset.v;prmDraw();return;}if(k==='nkick'){prmNewsKick();return;}if(k==='nyr'){PRM.ny=b.dataset.v;PRM.nd='';const L=(PRM.nms||[]).filter(x=>x.ym.startsWith(PRM.ny)).sort((a,b)=>a.ym<b.ym?1:-1);PRM.nym=L.length?L[0].ym:'';prmDraw();return;}if(k==='nym'){PRM.nym=b.dataset.v;PRM.nd='';if(!PRM.nym)PRM.ny='';prmDraw();return;}if(k==='nday'){PRM.nd=b.dataset.v;prmDraw();return;}if(k==='nre'){PRM.nerr='';PRM.news=null;prmDraw();return;}
   if(k==='nclip'){const x=prmNewsItems().find(z=>z.id===b.dataset.id)||(PRM.news&&PRM.news.items||[]).find(z=>z.id===b.dataset.id);if(!x)return;b.disabled=true;const r=await gApi('POST','mk/save',{kind:'clip',data:{ttl:x.ttl,link:x.link,src:x.src,d:prmKst(x.t).slice(0,10),nk:x.kind,al:x.al||[],nid:x.id,lang:x.lang||'',t:x.t||'',memo:''}});b.disabled=false;if(!r.ok){noticeMsg(r.err||'스크랩하지 못했습니다.',1);return;}noticeMsg('스크랩했습니다. 팀원 모두 「스크랩」에서 볼 수 있습니다.');await prmLoad();prmDraw();return;}
   if(k==='nunclip'){const r=await gApi('POST','mk/del',{id:b.dataset.id});if(!r.ok){noticeMsg(r.err||'빼지 못했습니다.',1);return;}await prmLoad();prmDraw();return;}
-  if(k==='pxkey'&&!confirm('새 수집 키를 만드시겠습니까?\n\n지난 방문 통계는 그대로 이어집니다. 다만 홈페이지에 넣은 수집 코드를 새 코드로 바꿀 때까지 새 방문은 집계되지 않습니다.'))return;   /* W540-31 */
+  if(k==='pxkey'&&!await ask('새 수집 키를 만드시겠습니까?\n\n지난 방문 통계는 그대로 이어집니다. 다만 홈페이지에 넣은 수집 코드를 새 코드로 바꿀 때까지 새 방문은 집계되지 않습니다.'))return;   /* W540-31 */
   if(k==='pxsave'||k==='pxkey'){const org=(($('pmPo')||{}).value||'').split(',').map(x=>x.trim()).filter(Boolean),r=await gApi('POST','mk/pxcfg',{org,newKey:k==='pxkey'});if(!r.ok){const m=$('prmPm');if(m)m.textContent=r.err||'저장하지 못했습니다.';return;}noticeMsg(k==='pxkey'?'새 사이트 키를 만들었습니다. 홈페이지의 코드도 바꿔 주세요.':'수집 설정을 저장했습니다.');PRM.px=null;prmDraw();return;}
 });
 

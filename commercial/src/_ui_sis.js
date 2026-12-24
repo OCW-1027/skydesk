@@ -309,7 +309,7 @@ function sisRaw(){const F=SIS.f,v=$('sisV'),R=sisRawRows(F,SIS.rawN);
   <div class="sfr"><button class="btn" data-sraw="csv">CSV 내려받기(지금 조건 전체, 최대 20만 줄)</button>${R.length>=SIS.rawN?'<button class="btn" data-sraw="more">더 보기</button>':''}</div>
   <div class="stw sraw"><table class="stbl"><thead><tr>${SISRAWH.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${R.map(r=>`<tr>${r.map((x,j)=>`<td${j<14?' class="nm"':''}>${typeof x==='number'&&j>=14?x.toLocaleString():esc(String(x))}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;}
 /* 단추 */
-document.addEventListener('click',e=>{const b=e.target.closest('#pSis button');if(!b)return;const F=SIS.f,d=b.dataset;if(!F)return;
+document.addEventListener('click',async e=>{const b=e.target.closest('#pSis button');if(!b)return;const F=SIS.f,d=b.dataset;if(!F)return;
   if(d.sv){SIS.v=d.sv;SIS.rawN=300;return sisRender();}
   if(d.sper){F.per=d.sper;const L=SIS_N-1,y=sisYr(L);if(d.sper==='l12'){F.from=L-11;F.to=L;}else if(d.sper==='ytd'){F.from=(y-SIS_Y0)*12;F.to=L;}else if(d.sper==='ly'){F.from=(y-1-SIS_Y0)*12;F.to=F.from+11;}else if(d.sper==='l3m'){F.from=L-2;F.to=L;}else if(d.sper==='y19'){F.from=48;F.to=59;}return sisRender();}
   if(d.scmp!=null){F.cmp=d.scmp;return sisRender();}if(d.sreg!=null){F.reg=d.sreg;return sisRender();}if(d.shaul!=null){F.haul=d.shaul;return sisRender();}if(d.sagx){F.ag='';return sisRender();}if(d.sagt!=null){SIS.agt=d.sagt;return sisRender();}if(d.sag!=null){F.ag=d.sag;return sisRender();}if(d.ssale!=null){F.sale=d.ssale;return sisRender();}if(d.sgrp!=null){F.grp=d.sgrp;return sisRender();}if(d.spos!=null){F.pos=d.spos;return sisRender();}if(d.sdir!=null){F.dir=d.sdir;return sisRender();}if(d.sby){F.by=d.sby;return sisRender();}
@@ -318,7 +318,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#pSis button');i
   if(d.sra==='csv')return sisRepCsv();if(d.sra==='prn')return sisRepPrint();
   if(d.sra==='save'){const t=($('sisRT')&&$('sisRT').value.trim())||'';R.ttl=t;const L=DB.sisRep||(DB.sisRep=[]);L.push({id:'r'+Date.now().toString(36),ttl:t||`${SISREPD.find(x=>x[0]===R.r)[1]}별 ${SISM.find(x=>x[0]===R.k)[1]}`,r:R.r,c:R.c,k:R.k,ch:R.ch,f:JSON.parse(JSON.stringify(F)),t:Date.now(),by:(DB.ui&&DB.ui.me)||''});dirty();noticeMsg('보고서를 저장했습니다. 「저장한 보고서」에서 다시 열 수 있습니다.');return sisRender();}
   if(d.srl){const x=(DB.sisRep||[]).find(y=>y.id===d.srl);if(x){SIS.rep={r:x.r,c:x.c,k:x.k,ch:x.ch,ttl:x.ttl};SIS.f=Object.assign(sisF0(),x.f||{});}return sisRender();}
-  if(d.srd){const x=(DB.sisRep||[]).find(y=>y.id===d.srd);if(x&&confirm(`「${x.ttl}」 보고서를 지울까요?`)){x.del=1;dirty();}return sisRender();}
+  if(d.srd){const x=(DB.sisRep||[]).find(y=>y.id===d.srd);if(x&&await ask(`「${x.ttl}」 보고서를 삭제하시겠습니까?`)){x.del=1;dirty();}return sisRender();}
   if(d.sraw==='more'){SIS.rawN+=1000;return sisRender();}
   if(d.sraw==='csv'){const R2=sisRawRows(F,200000);admCSV(`영업실적_원자료_${sisYm(F.from)}_${sisYm(F.to)}.csv`,SISRAWH,R2,true);return;}});
 document.addEventListener('input',e=>{if(e.target.id==='sisQ'){SIS.q=e.target.value;const p=e.target.selectionStart;sisRender();const q=$('sisQ');if(q){q.focus();try{q.setSelectionRange(p,p);}catch(_){}}}else if(e.target.id==='sisRT'){sisRepDef().ttl=e.target.value;}});

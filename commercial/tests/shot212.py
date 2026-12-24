@@ -40,14 +40,14 @@ async def main():
                 await A.fill('#hroHq','경영지원본부');await A.click('[data-hro=hqn]');cmp=await A.inner_text('#hroCmp');chk('DX추진팀' in cmp and '경영지원본부' in cmp,f'{dv}: 이름 바꾸기 · 본부 옮기기 → 비교표',cmp[:200])
                 # 통합: 다른 작은 부서를 src로 합치기
                 tgt=await A.evaluate(f"[...document.querySelectorAll('.hrod')].map(b=>b.dataset.v).filter(v=>v!=='{src}'&&v!=='DX추진팀')[0]")
-                await A.click(f'.hrod[data-v="{tgt}"]');await A.click(f'[data-hro=merge][data-v="{src}"]');await A.wait_for_selector(f'.hrod[data-v="{src}"].on')
+                await A.click(f'.hrod[data-v="{tgt}"]');await A.click(f'[data-hro=merge][data-v="{src}"]');await A.click('#cfmOk');await A.wait_for_selector(f'.hrod[data-v="{src}"].on')
                 gone=await A.evaluate(f"!document.querySelector('.hrod[data-v=\"{tgt}\"]')");cmp=await A.inner_text('#hroCmp');chk(gone and '없어짐' in cmp,f'{dv}: 「{tgt}」 통합 → 비교표에 없어짐',cmp[-200:])
                 if dv=='PC':
                     await A.fill('#hroTtl','2027 조직 개편 시험안');await A.fill('#hroDay','2027-01-01');await A.click('[data-hro=save]');await A.wait_for_selector('.hro [data-hro=load]')
                     sv=await A.inner_text('.hro .ctacts');chk('2027 조직 개편 시험안' in sv,'개편안 저장',sv[:120])
                     async with A.expect_download() as dl:await A.click('[data-hro=csv]')
                     t=open(await (await dl.value).path(),encoding='utf-8-sig').read();chk(t.startswith('사번,이름') and 'DX추진팀' in t and '부서 폐지' in t and '2027-01-01' in t,'변경 명단 CSV',t[:300])
-                    await A.click('[data-hro=reset]');n1=await A.evaluate("document.querySelectorAll('.hrod').length");chk(n1==n0,'지금 조직으로 다시',[n0,n1])
+                    await A.click('[data-hro=reset]');await A.click('#cfmOk');await A.wait_for_timeout(300);n1=await A.evaluate("document.querySelectorAll('.hrod').length");chk(n1==n0,'지금 조직으로 다시',[n0,n1])
                     await A.click('.hro [data-hro=load]');await A.wait_for_selector('.hrod[data-v="DX추진팀"]');chk(True,'저장한 안 불러오기')
                     await A.click('[data-hro=apv]');await A.wait_for_selector('#rqT',timeout=30000);await A.wait_for_function("document.getElementById('rqMain').innerText.includes('.csv')",timeout=30000)
                     ttl=await A.input_value('#rqT');body=await A.inner_text('#rqMain')

@@ -58,22 +58,22 @@ function hroApv(){if(!($('pRq')&&canPage('rq')))return noticeMsg('기안 화면�
   b.push(P('승인되면 시행일에 맞춰 사람별 발령(전보)과 조직도 변경을 반영하겠습니다.'));
   const C=hroCsv(),q=v=>/[",\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':String(v),fn=dlNm(`조직개편안_${HRO.day||'시행일미정'}.csv`),file=new File(['\ufeff'+[C.H].concat(C.rows).map(r=>r.map(q).join(',')).join('\r\n')],fn,{type:'text/csv'});
   RQ.pend={form:'f_gian',miss:'「기안문」 양식이 없거나 숨겨져 있습니다. 양식 관리에서 확인해 주세요.',ttl:`[품의] ${HRO.ttl||'조직 개편안'}${HRO.day?' — '+HRO.day+' 시행':''}`.slice(0,80),files:[file],data:{body:{body:{b},att:`조직 개편 변경 명단(${fn}) 1부`}}};go('rq');}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-hro]');if(!b||!b.closest('#pHrm'))return;const k=b.dataset.hro,v=b.dataset.v;
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-hro]');if(!b||!b.closest('#pHrm'))return;const k=b.dataset.hro,v=b.dataset.v;
   if(k==='open')return hroOpen();if(!HRO)return;hroKeep();
   if(k==='sel'){HRO.sel=v;HRO.chk={};return hroDraw();}
-  if(k==='reset'){if(!confirm('지금까지 바꾼 내용을 버리고 지금 조직으로 다시 시작할까요?'))return;hroInit();return hroDraw();}
+  if(k==='reset'){if(!await ask('지금까지 바꾼 내용을 버리고 지금 조직으로 다시 시작하시겠습니까?'))return;hroInit();return hroDraw();}
   if(k==='add'){const n=hroName(($('hroNew')||{}).value);if(!n)return;const S=hroD(HRO.sel);HRO.d.push({nm:n,hq:S?S.hq:'',head:'',o:''});HRO.sel=n;hroLog(`신설 ${n}`);return hroDraw();}
   const S=hroD(HRO.sel);if(!S&&k!=='save'&&k!=='load'&&k!=='del'&&k!=='csv'&&k!=='apv')return;
   if(k==='ren'){const n=String(($('hroRen')||{}).value||'').trim();if(n===S.nm)return;const ok=hroName(n);if(!ok)return;Object.keys(HRO.p).forEach(u=>{if(HRO.p[u]===S.nm)HRO.p[u]=ok;});hroLog(`이름 ${S.nm} → ${ok}`);S.nm=ok;HRO.sel=ok;return hroDraw();}
   if(k==='hq'||k==='hqn'){const h=k==='hq'?v:String(($('hroHq')||{}).value||'').trim();if(!h)return noticeMsg('본부 이름을 입력해 주세요.',1);if(h===S.hq)return;hroLog(`본부 ${S.nm}: ${S.hq||'없음'} → ${h}`);S.hq=h;return hroDraw();}
-  if(k==='merge'){const T=hroD(v);if(!T||!confirm(`「${S.nm}」 인원 ${hroAfter()[S.nm]||0}명을 「${T.nm}」로 합치고 「${S.nm}」를 없앨까요?`))return;Object.keys(HRO.p).forEach(u=>{if(HRO.p[u]===S.nm)HRO.p[u]=T.nm;});if(!T.head&&S.head)T.head=S.head;HRO.d=HRO.d.filter(d=>d!==S);hroLog(`통합 ${S.nm} → ${T.nm}`);HRO.sel=T.nm;return hroDraw();}
+  if(k==='merge'){const T=hroD(v);if(!T||!await ask(`「${S.nm}」 인원 ${hroAfter()[S.nm]||0}명을 「${T.nm}」로 합치고 「${S.nm}」를 없애시겠습니까?`))return;Object.keys(HRO.p).forEach(u=>{if(HRO.p[u]===S.nm)HRO.p[u]=T.nm;});if(!T.head&&S.head)T.head=S.head;HRO.d=HRO.d.filter(d=>d!==S);hroLog(`통합 ${S.nm} → ${T.nm}`);HRO.sel=T.nm;return hroDraw();}
   if(k==='rm'){if(hroAfter()[S.nm])return;HRO.d=HRO.d.filter(d=>d!==S);hroLog(`폐지 ${S.nm}`);HRO.sel='';return hroDraw();}
   if(k==='head'){S.head=v;hroLog(`부서장 ${S.nm}: ${hroNm(v)}`);return hroDraw();}
   if(k==='mv'){const ids=Object.keys(HRO.chk).filter(u=>HRO.chk[u]&&HRO.p[u]===S.nm);if(!ids.length)return noticeMsg('옮길 사람을 먼저 고르세요.',1);ids.forEach(u=>{HRO.p[u]=v;if(S.head===u)S.head='';});hroLog(`이동 ${ids.length}명 ${S.nm} → ${v}`);HRO.chk={};return hroDraw();}
   if(k==='save'){const L=DB.hrReorg||(DB.hrReorg=[]),live=L.filter(x=>x&&!x.del);const ttl=HRO.ttl||`개편안 ${new Date().toISOString().slice(0,10)}`,ex=HRO.id&&L.find(x=>x.id===HRO.id&&!x.del);if(!ex&&live.length>=5)return noticeMsg('개편안은 5개까지 저장합니다. 쓰지 않는 안을 지운 뒤 저장해 주세요.',1);
     const rec={id:ex?ex.id:'ro'+Date.now().toString(36),ttl,day:HRO.day,d:JSON.parse(JSON.stringify(HRO.d)),p:Object.assign({},HRO.p),log:HRO.log.slice(-200),t:Date.now()};if(ex)Object.assign(ex,rec);else L.push(rec);HRO.id=rec.id;HRO.ttl=ttl;dirty();noticeMsg(`「${ttl}」을 저장했습니다.`);return hroDraw();}
   if(k==='load'){const x=(DB.hrReorg||[]).find(y=>y.id===v&&!y.del);if(!x)return;HRO={d:JSON.parse(JSON.stringify(x.d)),p:Object.assign({},x.p),sel:'',chk:{},day:x.day||'',ttl:x.ttl||'',log:(x.log||[]).slice(),id:x.id};const now=new Set(hroPeople().map(y=>y.uid));Object.keys(HRO.p).forEach(u=>{if(!now.has(u))delete HRO.p[u];});hroPeople().forEach(y=>{if(!(y.uid in HRO.p))HRO.p[y.uid]=y.dept||'';});return hroDraw();}
-  if(k==='del'){const x=(DB.hrReorg||[]).find(y=>y.id===v);if(x&&confirm(`「${x.ttl}」 안을 지울까요?`)){x.del=1;dirty();if(HRO.id===v)HRO.id='';}return hroDraw();}
+  if(k==='del'){const x=(DB.hrReorg||[]).find(y=>y.id===v);if(x&&await ask(`「${x.ttl}」 안을 삭제하시겠습니까?`)){x.del=1;dirty();if(HRO.id===v)HRO.id='';}return hroDraw();}
   if(k==='csv'){const C=hroCsv();admCSV(`조직개편안_${HRO.day||'시행일미정'}.csv`,C.H,C.rows);return;}
   if(k==='apv')return hroApv();
 });

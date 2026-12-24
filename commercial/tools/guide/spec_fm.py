@@ -1,0 +1,21 @@
+"""양식 관리 — 목록 → 새 양식(출장비 정산: 기본 정보 · 입력 칸 · 표) → 결재선 → 전결 단계표 → 기안 기본값 → 문서 설정"""
+import asyncio, sys
+from rec import Rec, Srv
+async def run(lang='ko'):
+    sv = Srv()
+    try:
+        ck = sv.admin(dept='총무팀'); sv.call('POST', 'admin/seed', {}, ck); ko = lang == 'ko'; T = lambda a, b: a if ko else b
+        R = Rec('fm', lang); await R.open(sv, ck, 'fm', '#fmMain .fmrow'); p = R.pg; pg = '#pFm .gwlay'; sec = lambda i: f'#fmMain .fmsec >> nth={i}'
+        await R.scene('결재 양식을 만들고 고치는 화면입니다.', to='list'); await R.fig('list', pg, ['[data-fm="new"]', '#fmSide .gwnav', '.fmord >> nth=1', '.fmrow >> nth=5 >> .fmnm', '.fmrow >> nth=1 >> .fmbt'], pad=6, maxh=620)
+        await R.scene('새 양식을 누르고 이름과 분류를 정합니다.', still=False, to='new'); await R.click('[data-fm="new"]', until='#fmN', wait=500); await R.type('#fmN', T('출장비 정산', 'Travel expense claim')); await p.wait_for_timeout(200); await R.click('[data-fmc="cat"][data-v="출장"]', wait=300); await R.fig('base', sec(0), ['#fmN', '.rqfld >> nth=1', '.rqfld >> nth=2', '.ctrow >> nth=0 >> .rqfld >> nth=0', '.ctrow >> nth=0 >> .rqfld >> nth=1'], pad=8, maxh=520)
+        await p.fill('.fmf >> nth=0 >> [data-fl]', T('출장 목적', 'Purpose')); await p.click('.fmf >> nth=0 >> [data-fmc="ft"][data-v="area"]'); await p.wait_for_timeout(200)
+        await R.scene('칸 추가로 직원이 적을 칸을 만듭니다.', '표에는 합계를 낼 수 있습니다.', still=False); await R.box(sec(1)); await R.still(); await R.click('[data-fm="fadd"]', wait=300); await p.fill('.fmf >> nth=1 >> [data-fl]', T('비용 내역', 'Expenses')); await R.click('.fmf >> nth=1 >> [data-fmc="ft"][data-v="table"]', until='.fmcols', wait=400); await p.check('.fmf >> nth=1 >> [data-fr]'); await p.wait_for_timeout(200)
+        await R.fig('fields', sec(1), ['.fmf >> nth=1 >> [data-fl]', '.fmf >> nth=1 >> .chk >> nth=0', '.fmf >> nth=1 >> .alord', '.fmf >> nth=1 >> .wkchips >> nth=0', '.fmcols'], pad=8, maxh=620)
+        await R.scene('결재선 규칙에서 몇 단계까지 결재받을지 정합니다.', still=False, to='line'); await R.box(sec(2)); await R.still(); await R.click('[data-fmc="depth"][data-v="2"]', wait=300); await R.click('[data-fmc="agr"][data-v="재무팀"]', wait=300); await R.fig('line', sec(2), ['.rqfld:has([data-fmc="depth"])', '.rqfld:has([data-fmc="rdef"])', '.rqfld:has([data-fmc="agr"])', '.chk:has(#fmAb)', '.chk:has(#fmEe)'], pad=8, maxh=700)
+        await R.scene('전결 단계표를 쓰면 금액에 따라 결재 단계가 달라집니다.', still=False, to='tier'); await R.box(sec(3)); await R.still(); await R.click('[data-fmc="jk"] >> nth=1', until='.fmtier', wait=500); await R.click('[data-fm="tadd"]', wait=400); await p.fill('.fmt >> nth=0 >> [data-tm]', '300,000'); await p.fill('.fmt >> nth=1 >> [data-tm]', '3,000,000'); await p.fill('.fmt >> nth=2 >> [data-ta]', T('재무팀', '재무팀')); await p.click('.fmt >> nth=0 >> [data-fmc="td"][data-v="1"]'); await p.wait_for_timeout(250); await p.click('.fmt >> nth=1 >> [data-fmc="td"][data-v="2"]'); await p.wait_for_timeout(250); await p.click('.fmt >> nth=2 >> [data-fmc="td"][data-v="3"]'); await p.wait_for_timeout(300); await R.still(); await R.fig('tier', sec(3), ['.rqfld >> nth=0', '.fmt >> nth=0 >> [data-tm]', '.fmt >> nth=1 >> .wkchips', '.fmt >> nth=2 >> [data-ta]'], pad=8, maxh=520)
+        await R.box(sec(4)); await p.wait_for_timeout(300); await R.fig('def', sec(4) + ' >>> [data-fm="save"]', ['.sedarea, .sed', '.rqfld:has([data-fm="ldef"])', '.rqfld:has([data-fm="pdef"]) >> nth=0', '[data-fm="save"]'], pad=8, maxh=720)
+        await R.scene('등록하면 직원의 기안 화면에 바로 나옵니다.', still=False, to='def'); await R.still(); await R.click('[data-fm="save"]', until='#fmMain .fmrow', wait=1500); await p.evaluate("()=>{const r=[...document.querySelectorAll('.fmrow')].pop();r.scrollIntoView({block:'center'})}"); await p.wait_for_timeout(300); await R.still(); await R.hl('#fmMain .fmrow >> nth=-1')
+        await p.evaluate('scrollTo(0,0)'); await p.click('#fmSide [data-fm="set"]'); await p.wait_for_selector('#fmSMb'); await p.wait_for_timeout(500); await R.fig('set', '#fmMain', ['.cfgrid .rqfld >> nth=0', '.cfgrid .rqfld >> nth=1', '.mysec >> nth=1'], pad=6, maxh=460)
+        await R.close(); print('scenes', len(R.sc), 'stills', R.n, 'figs', list(R.figs))
+    finally: sv.stop()
+asyncio.run(run(sys.argv[1] if len(sys.argv) > 1 else 'ko'))

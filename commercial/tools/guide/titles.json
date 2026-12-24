@@ -178,5 +178,25 @@
    "Sales analysis",
    "From reading results to finished reports"
   ]
+ },
+ "acl": {
+  "ko": [
+   "권한 관리",
+   "누가 무엇을 볼지 정하고 기록 확인하기"
+  ],
+  "en": [
+   "Permissions",
+   "Decide who sees what, and check the records"
+  ]
+ },
+ "fm": {
+  "ko": [
+   "양식 관리",
+   "결재 양식 만들기부터 전결 기준까지"
+  ],
+  "en": [
+   "Form management",
+   "From building a form to approval limits"
+  ]
  }
 }

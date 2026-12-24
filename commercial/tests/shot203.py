@@ -39,7 +39,7 @@ async def main():
                     await A.wait_for_selector('[data-ntc="post"]',timeout=20000);t=await A.inner_text('#acMain');chk('지금 게시 중' in t and '시스템 점검' in t,'관리 화면: 지금 게시 중',t[:120])
                     await A.locator('[data-ntc="k"][data-v="down"]').click();await A.fill('#ntT','결재 화면 장애');await A.click('[data-ntc="post"]');await A.wait_for_timeout(500)
                     _,cf,_=call('GET','cfg');chk(cf.get('ntc',{}).get('kind')=='down' and cf['ntc']['ttl']=='결재 화면 장애' and await A.evaluate("document.getElementById('sysNtc').innerText.includes('장애')"),'관리 화면에서 장애 공지로 바꿔 올림 → 바로 띠',cf.get('ntc'))
-                    A.on('dialog',lambda d:asyncio.ensure_future(d.accept()));await A.click('[data-ntc="off"]');await A.wait_for_timeout(600)
+                    A.on('dialog',lambda d:asyncio.ensure_future(d.accept()));await A.click('[data-ntc="off"]');await A.click('#cfmOk');await A.wait_for_timeout(600)
                     _,cf,_=call('GET','cfg');chk('ntc' not in cf and not await A.evaluate("!!document.getElementById('sysNtc')"),'내리기 → cfg에 없음 · 띠 사라짐',cf.get('ntc'))
                     _,au,_=call('GET','admin/audit?k=all&n=50',None,ck);acts=[x.get('act') for x in au.get('rows',[])];chk('sysntc_set' in acts and 'sysntc_off' in acts,'감사 기록',acts[:8])
                 await cx.close()

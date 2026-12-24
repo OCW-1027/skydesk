@@ -107,7 +107,7 @@ function fmSetDraw(){const el=$('fmMain');$('fmTtl').textContent='문서 설정 
   el.innerHTML=`<section class="mysec"><h4>첨부 파일 한도</h4><p class="msg">결재 문서 · 게시판 · 계약 · 사규 문서의 첨부에 함께 적용됩니다. 큰 파일은 900KB씩 나눠 저장하고 내려받을 때 다시 합칩니다.</p>
     <div class="cfgrid"><label class="rqfld"><span class="rqlb">파일당 최대</span><span class="cfin"><input type="number" id="fmSMb" min="1" max="20" step="0.5" value="${mb(F.max)}"><small>MB <span class="msg">(1 ~ 20, 기본 1.5)</span></small></span></label>
       <label class="rqfld"><span class="rqlb">문서당 첨부 개수</span><span class="cfin"><input type="number" id="fmSN" min="1" max="30" step="1" value="${F.n}"><small>개 <span class="msg">(1 ~ 30, 기본 10)</span></small></span></label></div>
-    <p class="msg">지금까지 저장한 첨부 ${(S.used/1e6).toLocaleString(undefined,{maximumFractionDigits:1})}MB${S.upng?` · 전송 중 ${(S.upng/1e6).toLocaleString(undefined,{maximumFractionDigits:1})}MB`:''}(원본 크기 기준 — 데이터베이스에는 약 1.3배로 저장) · Cloudflare D1 무료 저장 공간은 5GB(다른 자료 포함)입니다. 20MB보다 큰 파일이 필요하면 파일 저장소(R2)를 연결해야 합니다.</p>
+    <p class="msg">지금까지 저장한 첨부 ${(S.used/1e6).toLocaleString(undefined,{maximumFractionDigits:1})}MB${S.upng?` · 전송 중 ${(S.upng/1e6).toLocaleString(undefined,{maximumFractionDigits:1})}MB`:''}입니다. 파일 하나는 20MB까지 올릴 수 있습니다.</p>
     </section><section class="mysec"><h4>양식 관리 담당자</h4><p class="msg">관리자 말고도 이 사람들이 양식을 등록 · 수정 · 숨길 수 있습니다(문서 설정 · 권한 관리는 관리자만).</p>${fmPplHtml(FM.set.fmAdm||[],'fmadmx',null)}<button class="btn sm" data-fm="fmadm">＋ 담당자</button>
     <p class="msg apwarn" id="fmSM" role="status"></p><div class="ctacts"><button class="btn pri" data-fm="setsave">저장</button></div></section>`;}
 

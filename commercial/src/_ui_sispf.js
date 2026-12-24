@@ -74,20 +74,20 @@ function splParse(t){const D=SIS.d,RT=new Set(D.RTS),L=String(t||'').replace(/^\
   return {ok,bad};}
 document.addEventListener('change',e=>{if(e.target.id!=='splFile')return;const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
   if(f.size>2e6){const m=$('splMsg');if(m)m.textContent='파일이 너무 큽니다(2MB까지).';return;}
-  f.text().then(t=>{const {ok,bad}=splParse(t),n=Object.keys(ok).length,m=$('splMsg');
+  f.text().then(async t=>{const {ok,bad}=splParse(t),n=Object.keys(ok).length,m=$('splMsg');
     if(!n){if(m)m.innerHTML=`<span class="ngc">올릴 수 있는 줄이 없습니다.</span> ${bad.slice(0,5).map(esc).join(' ')}`;return;}
-    if(bad.length&&!confirm(`${bad.length}줄은 형식이 맞지 않아 빼고, ${n}칸만 계획으로 넣을까요?\n\n${bad.slice(0,5).join('\n')}`))return;
+    if(bad.length&&!await ask(`${bad.length}줄은 형식이 맞지 않아 빼고, ${n}칸만 계획으로 넣으시겠습니까?\n\n${bad.slice(0,5).join('\n')}`))return;
     const P=DB.sisPlan||(DB.sisPlan={rows:{}});P.rows=Object.assign(P.rows||{},ok);P.t=Date.now();dirty();sisRender();
     const m2=$('splMsg');if(m2)m2.innerHTML=`계획 ${n.toLocaleString()}칸을 넣었습니다${bad.length?` · ${bad.length}줄은 형식이 맞지 않아 뺐습니다`:''}. 비교 「계획」에 바로 반영됩니다.`;}).catch(()=>{const m=$('splMsg');if(m)m.textContent='파일을 읽지 못했습니다.';});});
-document.addEventListener('click',e=>{const b=e.target.closest('#pSis button');if(!b||!SIS.f)return;const d=b.dataset;
+document.addEventListener('click',async e=>{const b=e.target.closest('#pSis button');if(!b||!SIS.f)return;const d=b.dataset;
   if(d.spfs){SIS.pfS=d.spfs;return sisRender();}
   if(d.spfa==='csv')return spfCsv();
   if(d.spfa==='prn')return spfPrint();
   if(d.spfa==='save'){const c={cask:{},pax:SPF_PAX0,br:{},t:Date.now()};document.querySelectorAll('[data-spfc]').forEach(x=>{const n=+x.value;if(isFinite(n)&&n>0&&n<=500)c.cask[x.dataset.spfc]=n;});
     const px=+(($('spfPax')||{}).value);if(isFinite(px)&&px>=0&&px<=500000)c.pax=px;document.querySelectorAll('[data-spfb]').forEach(x=>{const n=+x.value;if(isFinite(n)&&n>=0&&n<=100000)c.br[x.dataset.spfb]=n;});
     DB.sisCost=c;dirty();return sisRender();}
-  if(d.spfa==='reset'){if(!confirm('비용 가정을 가상 기본값으로 되돌릴까요?'))return;delete DB.sisCost;dirty();return sisRender();}
+  if(d.spfa==='reset'){if(!await ask('비용 가정을 가상 기본값으로 되돌리시겠습니까?'))return;delete DB.sisCost;dirty();return sisRender();}
   if(d.sply){SIS.plY=+d.sply;return sisRender();}
   if(d.spla==='tpl')return splTpl();
-  if(d.spla==='clr'){const y=splYear(),R=splRows(),ks=Object.keys(R).filter(k=>k.split('|')[1].startsWith(y+'-'));if(!ks.length||!confirm(`${y}년에 올린 계획 ${ks.length}칸을 지우고 추정 계획으로 되돌릴까요?`))return;ks.forEach(k=>delete R[k]);DB.sisPlan.t=Date.now();dirty();return sisRender();}
+  if(d.spla==='clr'){const y=splYear(),R=splRows(),ks=Object.keys(R).filter(k=>k.split('|')[1].startsWith(y+'-'));if(!ks.length||!await ask(`${y}년에 올린 계획 ${ks.length}칸을 삭제하고 추정 계획으로 되돌리시겠습니까?`))return;ks.forEach(k=>delete R[k]);DB.sisPlan.t=Date.now();dirty();return sisRender();}
 });
