@@ -42,7 +42,7 @@ async def main():
             A=await open_as(cka,1440,900,'crw');await A.wait_for_selector('#cwSide [data-v="mo"]',timeout=30000)
             r=await A.evaluate("[...document.querySelectorAll('#cwSide .gwnav button span')].map(x=>x.textContent)");chk(r[:5]==['월간 편성','시연 모드','편성 필요','확정 스케줄','확정 후 변경'],'메뉴: 월간 편성 · 시연 모드 · 편성 필요가 맨 위(W522-09)',r)
             await A.click('#cwSide [data-v="mo"]');await A.wait_for_selector('.cwbudget',timeout=20000);await A.click('[data-cw="momv"][data-v="1"]') if '2027년 1월' not in await A.inner_text('#cwMain .cwrange b') else None;await A.wait_for_selector('.cwbudget')
-            t=await A.inner_text('#cwMain');chk('2027년 1월' in t and '오늘 Cloudflare 저장 사용' in t and await A.evaluate("document.querySelector('[data-cw=mosc][data-v=KWJ]').getAttribute('aria-pressed')")=='true','월간 편성: 2027년 1월 · 저장 한도 표시 · 범위 기본 = 광주(가장 작은 기지)',t[:300])
+            t=await A.inner_text('#cwMain');chk('2027년 1월' in t and '오늘 저장 사용량' in t and await A.evaluate("document.querySelector('[data-cw=mosc][data-v=KWJ]').getAttribute('aria-pressed')")=='true','월간 편성: 2027년 1월 · 저장 한도 표시 · 범위 기본 = 광주(가장 작은 기지)',t[:300])
             await layout(A,'월간 편성 PC','#pCrw');await A.click('[data-cw="mogen"]');await A.wait_for_selector('[data-cw="moput"]',timeout=120000)
             t=await A.inner_text('#cwMain');n=int(re.search(r'서버에 등록\(([\d,]+)줄\)',t).group(1).replace(',',''));chk('새로 등록할 로테이션' in t and n>50 and '예상 저장 약' in t and '오늘 남은 한도' in t,f'① 페어링 미리 보기: 광주 기지 {n}줄 · 예상 저장 행 · 남은 한도',t[t.find('①'):t.find('②')][:400])
             await A.screenshot(path=os.path.join(HERE,'shot163_gen.png'),full_page=True)

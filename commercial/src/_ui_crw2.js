@@ -38,7 +38,7 @@ async function cwMoGen(){await cwCfgSync();const [lo,hi]=cwMoRange(),L=cwBcLegs(
 const cwRowsOf=R=>R.duties.map(d=>({code:d.code,rot:R.code,kind:d.kind,s:d.s,e:d.e,legs:d.legs,comp:d.comp,restCls:d.restCls,ccExtra:d.ccExtra,acType:d.acType,base:R.base,need:R.need,rk:R.rk,cat:R.cat,src:'bc',posn:R.pos?(R.pos.kind+'>'+R.pos.to):R.posOut?('out:'+R.posOut.kind+'<'+R.posOut.from):''}));
 async function cwMoPut(){const G=CW.moGen;if(!G||!G.rows.length)return;if(G.lo!==cwMoRange()[0]||G.scope!==CW.moScope){CW.moGen=null;noticeMsg('미리 보기의 달 · 기지가 지금 화면과 다릅니다. ① 미리 보기를 다시 해 주세요.',1);cwDraw();return;}   /* W522-01 */
   await cwCfgSync();if(G.sig!==cwCfgSig()){CW.moGen=null;noticeMsg('그 사이 규정 값이 바뀌었습니다. ① 미리 보기를 다시 해 주세요.',1);cwDraw();return;}   /* W522-03 */
- const n=G.rows.length,w=cwWc();if(!await ask(`페어링 ${cwN(n)}줄을 서버에 등록하시겠습니까?\n(예상 저장 약 ${cwN(n*w.pair)}행 — Cloudflare 무료 사용량에 포함됩니다)`))return;
+ const n=G.rows.length,w=cwWc();if(!await ask(`페어링 ${cwN(n)}줄을 서버에 등록하시겠습니까?\n(예상 저장 약 ${cwN(n*w.pair)}행)`))return;
   if(await cwCfgSync()||G.sig!==cwCfgSig()){CW.moGen=null;noticeMsg('확인하는 사이 규정 값이 바뀌었습니다. ① 미리 보기를 다시 해 주세요.',1);cwDraw();return;}   /* W524-03: 확인 창 뒤에도 다시 */
   /* W480-06: 한 로테이션의 근무는 한 요청에 같이(중간에 끊겨도 로테이션이 반쪽으로 남지 않게) */
   const B=[];let cur=[];for(let i=0;i<n;){let j=i;while(j<n&&G.rows[j].rot===G.rows[i].rot)j++;const g=G.rows.slice(i,j);if(cur.length&&cur.length+g.length>250){B.push(cur);cur=[];}cur=cur.concat(g);i=j;}if(cur.length)B.push(cur);
@@ -104,7 +104,7 @@ function cwMo(el){const I=CW.moI,[lo,hi]=cwMoRange(),ym=cwYm(lo);$('cwTtl').text
     <div class="cwkpi"><small>확정 기한</small><b class="tnd">${esc(due)}</b><span>${I.st==='pub'?'확정됨':dd>=0?`D-${dd}`:`${-dd}일 지남`}${I.dueDflt?' · 기본(전달 20일)':''}</span></div>
     <div class="cwkpi"><small>페어링 · 자리</small><b>${cwN(I.pairs)} · ${cwN(I.seats)}</b><span>바차트에서 만든 것 ${cwN(I.bc)}</span></div>
     <div class="cwkpi"><small>배정(작성 중 · 확정)</small><b>${cwN(I.plan)} · ${cwN(I.pub)}</b><span>${cwN(I.people)}명${I.alerts?` · 편성 필요 ${I.alerts}건`:''}</span></div></div>`;
-  const bud=`<div class="cwbudget"><div><b>오늘 Cloudflare 저장 사용</b> <span class="tnd">${cwN(B.used)} / ${cwN(B.cap)}행</span><small>D1 무료 한도(하루 10만 행)를 지키려고 자동 편성 묶음 작업에만 한도를 둡니다. 한 달 전체(서울 포함)는 약 12만 행 — 기지별로 나눠 며칠에 걸쳐 하거나 한도를 올려(유료) 주세요.</small></div><div class="cwbbar"><i style="width:${bp}%"></i></div>${adm?`<div class="cwfr"><input id="cwWcap" type="number" min="1000" step="1000" value="${B.cap}" aria-label="하루 한도"><button class="btn sm" data-cw="mowcap">한도 저장</button></div>`:''}</div>`;
+  const bud=`<div class="cwbudget"><div><b>오늘 저장 사용량</b> <span class="tnd">${cwN(B.used)} / ${cwN(B.cap)}행</span><small>자동 편성처럼 많은 자료를 한꺼번에 저장하는 작업의 하루 한도입니다. 한 달 전체(서울 포함)는 약 12만 행이므로 기지별로 나눠 며칠에 걸쳐 하거나 한도를 올려 주세요.</small></div><div class="cwbbar"><i style="width:${bp}%"></i></div>${adm?`<div class="cwfr"><input id="cwWcap" type="number" min="1000" step="1000" value="${B.cap}" aria-label="하루 한도"><button class="btn sm" data-cw="mowcap">한도 저장</button></div>`:''}</div>`;
   const hr=(I.noQual&&I.noQual.length)||(I.offDuty&&I.offDuty.length)?`<section class="mysec cwhr"><h4>인사 연동 확인</h4>${I.noQual.length?`<p><b>자격 미지정 ${I.noQual.length}명</b> — 인사에서 승무원 직군으로 들어왔지만 ${'등급 · 기종'}이 없어 자동 배정에서 빠집니다: ${I.noQual.slice(0,12).map(x=>`<span class="cwk">${esc(x.nm)}${x.rank?' '+(CW_POS[x.rank]||x.rank):''}</span>`).join(' ')}${I.noQual.length>12?` 외 ${I.noQual.length-12}명`:''}</p>`:''}${I.offDuty.length?`<p class="apwarn"><b>휴직 · 퇴직인데 배정이 남은 사람 ${I.offDuty.length}명</b>: ${I.offDuty.map(x=>`<span class="cwk">${esc(x.nm)} ${x.n}건</span>`).join(' ')} — 배정 해제 후 다시 자동 배정해 주세요.</p>`:''}</section>`:'';
   /* ① */
   let s1=`<section class="mysec cwstep"><h4>① 바차트 편 → 페어링</h4><p class="msg">SkyDesk 바차트(PDC)의 정기 · 부정기 편으로 로테이션(기지 출발 → 기지 복귀)을 만듭니다. 운항 · 객실 규정(항공안전법 시행규칙 별표 18 · 19)을 모두 통과한 것만 만듭니다.</p>`;
@@ -301,7 +301,7 @@ async function cwDmRun(){const k=CW.dmSeq=(CW.dmSeq||0)+1;await cwCfgSync();cons
   if(k===CW.dmSeq){CW.dmBusy='';if(CW.view==='dm')cwDraw();}}
 function cwDm(el){$('cwTtl').textContent='시연 모드';$('cwBar').innerHTML='';const [lo]=cwDmRange(),D=CW.dm&&CW.dm.ym===cwYm(lo)?CW.dm:null,busy=CW.dmBusy;
   const nav=`<div class="cwrange"><button class="btn sm" data-cw="dmmv" data-v="-1" aria-label="이전 달"${busy?' disabled':''}>◀</button><b>${cwYm(lo)}</b><button class="btn sm" data-cw="dmmv" data-v="1" aria-label="다음 달"${busy?' disabled':''}>▶</button></div>`;
-  let h=`${nav}<p class="msg">바차트의 이 달 편 전체(모든 기지)로 페어링을 만들고, 명부 승무원에 모자란 인원은 화면 안에서만 만든 「시연」 승무원을 더해 자동 배정합니다. <b>서버에 저장하지 않습니다</b> — Cloudflare 저장량 0, 새로 고침하면 사라집니다. 실제 편성은 「월간 편성」에서 합니다.</p>
+  let h=`${nav}<p class="msg">바차트의 이 달 편 전체(모든 기지)로 페어링을 만들고, 명부 승무원에 모자란 인원은 화면 안에서만 만든 「시연」 승무원을 더해 자동 배정합니다. <b>서버에 저장하지 않습니다</b> — 새로 고침하면 사라집니다. 실제 편성은 「월간 편성」에서 합니다.</p>
     <div class="ctacts dmtop"><button class="btn pri" data-cw="dmrun"${busy?' disabled':''}>${busy?esc(busy):D?'다시 돌리기':'시연 돌리기'}</button></div>`;
   if(D){const st=D.stats,pct=cwPct(st.open,st.seats).replace('%',''),J={fc:'운항',cc:'객실'},RK={CAP:'기장',FO:'부기장',PUR:'사무장',CC:'승무원'};
     const box=(l,v)=>`<div class="dmk"><small>${l}</small><b>${v}</b></div>`;

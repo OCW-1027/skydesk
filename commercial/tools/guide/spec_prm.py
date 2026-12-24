@@ -1,0 +1,37 @@
+"""홍보 · 마케팅 — 브리핑 → 새 캠페인 · 성과 → 콘텐츠 작성 · 결재 요청 · 승인 → 예산 → 제휴 · 고객의 소리 → 업계 동향(지어낸 회사의 가상 기사) → 방문 분석"""
+import asyncio, datetime, json, re, sys
+from rec import Rec, Srv
+T0 = datetime.datetime.now(datetime.UTC)
+def news(lang):
+    ko = [('route', '별빛에어, 내년 봄 인천 - 삿포로 매일 운항', '여행일보(가상)'), ('promo', '가온항공, 동남아 노선 새해 특가 판매 시작', '하늘신문(가상)'), ('promo', '바다항공 회원 대상 왕복 할인 행사', '관광저널(가상)'), ('route', '가온항공, 청주 - 타이베이 신규 취항', '하늘신문(가상)'), ('ind', '겨울 여행 예약, 지난해보다 늘어', '여행일보(가상)'), ('promo', '별빛에어, 학생 할인 운임 내놓아', '관광저널(가상)')]
+    en = [('route', 'Starlight Air to fly Incheon - Sapporo daily next spring', 'Travel Daily (sample)'), ('promo', 'Gaon Airways opens New Year sale to Southeast Asia', 'Sky News (sample)'), ('promo', 'Bada Airlines offers members a round-trip discount', 'Tourism Journal (sample)'), ('route', 'Gaon Airways launches Cheongju - Taipei', 'Sky News (sample)'), ('ind', 'Winter travel bookings up on last year', 'Travel Daily (sample)'), ('promo', 'Starlight Air introduces student fares', 'Tourism Journal (sample)')]
+    return {'u': T0.strftime('%Y-%m-%dT%H:%MZ'), 'items': [{'id': f'n{i}', 't': (T0 - datetime.timedelta(hours=3 + 7 * i)).strftime('%Y-%m-%dT%H:%MZ'), 'ttl': t, 'link': 'https://example.com/', 'src': s, 'kind': k, 'al': [], 'lang': lang} for i, (k, t, s) in enumerate(ko if lang == 'ko' else en)]}
+async def run(lang='ko'):
+    sv = Srv()
+    try:
+        ck = sv.admin(dept='마케팅팀'); sv.call('POST', 'admin/seed', {}, ck); u, k1 = sv.user(ck, 'm1', '한지우', '마케팅팀'); r = sv.call('POST', 'acl', {'sys': 'mkt', 'lvl': 3, 'wk': 'u', 'who': u, 'scope': 'all', 'depts': []}, ck); assert r[0] == 200, r
+        R = Rec('prm', lang); await R.open(sv, k1, 'hm' if False else 'prm', '#prmBody .prmtabs'); p = R.pg; pg = '#prmBody'; box = '#mgDlg .gdlgc, #mgDc'
+        J, M = json.dumps(news(lang)), json.dumps({'months': [{'ym': (T0 - datetime.timedelta(days=30 * i)).strftime('%Y-%m'), 'n': 120 - 9 * i} for i in range(3)][::-1]})
+        await p.route(re.compile(r'months\.json'), lambda r: r.fulfill(body=M, content_type='application/json', headers={'Access-Control-Allow-Origin': '*'})); await p.route(re.compile(r'news/index\.json'), lambda r: r.fulfill(body=J, content_type='application/json', headers={'Access-Control-Allow-Origin': '*'}))
+        async def fresh(): await p.evaluate("()=>{__prm.PRM.nerr='';__prm.PRM.news=null}"); await p.click('.prmtabs [data-v="sum"]'); await p.wait_for_timeout(1500)
+        async def tab(v): await p.evaluate('scrollTo(0,0)'); await p.click(f'.prmtabs [data-v="{v}"]'); await p.wait_for_timeout(700)
+        async def shut(): await p.click('#mgDx'); await p.wait_for_timeout(400)
+        await fresh(); await R.scene('홍보 마케팅의 첫 화면입니다. 오늘 할 일과 진행 중인 캠페인이 나옵니다.', to='sum'); await R.fig('sum', pg, ['.prmtabs', '.pdsum', '.prmcols .prmlist >> nth=0', '.prmspark', '.prmhb3'], pad=4, maxh=700); await R.hl('.pdsum')
+        await R.scene('새 캠페인에 기간과 노선, 운임을 적습니다.', still=False, to='camp'); await R.click('.prmtabs [data-v="camp"]', until='[data-pm="cnew"]', wait=500); await R.click('[data-pm="cnew"]', until='.prmform #pmNm', wait=600)
+        await p.fill('#pmNm', '겨울 일본 노선 특가' if lang == 'ko' else 'Winter Japan sale'); d = lambda n: (T0 + datetime.timedelta(days=n)).strftime('%Y-%m-%d')
+        for i, n in (('pmS0', 3), ('pmS1', 17), ('pmT0', 21), ('pmT1', 66)): await p.fill('#' + i, d(n))
+        await p.fill('#pmRt', 'ICN-NRT, ICN-KIX'); await p.fill('.prmfr [data-f="amt"]', '89,000'); await p.fill('#pmCd', 'JP_WINTER27'); await R.still(); await R.fig('cnew', '#mgDc', ['#pmNm', '.pdcond >> nth=0', '.prmd4', '#pmRt', '#pmFr', '#pmCd'], pad=6, maxh=740); await R.click('[data-pm="csave"]', wait=1500)
+        await R.scene('캠페인을 열면 노선 실적을 전년과 비교해 보여 줍니다.', still=False); await R.click('tr[data-pm="camp"]:has-text("가을 일본")' if lang == 'ko' else 'tr[data-pm="camp"] >> nth=10', until='.prmdet .prmperf', wait=700); await R.fig('cdet', '#mgDc', ['.prmdl', '.prmperf', '[data-pm="cedit"]'], pad=6, maxh=900); await shut()
+        await R.scene('보도자료와 SNS 글은 콘텐츠 일정에서 씁니다.', still=False, to='cont'); await R.click('.prmtabs [data-v="cont"]', until='[data-pm="tnew"]', wait=500); await R.click('[data-pm="tnew"]', until='#pmTt', wait=500); await p.fill('#pmTt', '겨울 일본 노선 특가 안내' if lang == 'ko' else 'Winter Japan sale post'); await p.click('.prmform [data-k="tch"][data-v="x"]'); await p.click('.prmform [data-k="tlg"][data-v="ja"]'); await p.fill('#pmDd', d(3)); await p.fill('#pmTm', '10:00')
+        await p.fill('#pmBy', '이번 겨울, 따뜻한 온천으로 떠나 보세요.\n인천 - 도쿄 · 오사카 편도 89,000원부터.\n판매 기간과 좌석 수는 홈페이지에서 확인하세요.' if lang == 'ko' else 'Head for the hot springs this winter.\nIncheon - Tokyo / Osaka from KRW 89,000 one way.\nSee our website for dates and seats.'); await R.still(); await p.evaluate("document.querySelector('.mgdb').scrollTop=0;document.querySelector('.mgdc').scrollTop=0"); await R.fig('tnew', '.prmform', ['#pmTt', '.pdcond >> nth=0', '#pmDd', '.pdcond >> nth=1', '#pmBy'], pad=10, maxh=600); await R.click('[data-pm="tsave"]', wait=1500)
+        nm = '겨울 일본 노선 특가 안내' if lang == 'ko' else 'Winter Japan sale post'; it = f'.prmitem:has-text("{nm}")'
+        await R.scene('다 쓰면 결재를 요청합니다.', still=False); await R.click(it, until='.prmacts', wait=500); await R.fig('treq', '#mgDc', ['.gwpill', '[data-v="tedit"]', '[data-v="req"]'], pad=6, maxh=620); await R.click('.prmacts [data-v="req"]', wait=1500)
+        await R.login(sv, ck, 'prm', '#prmBody .prmtabs'); await fresh(); await tab('cont'); await R.scene('관리 권한이 있는 다른 사람이 읽고 승인합니다.', still=False); await R.still(); await R.click(it, until='.prmacts', wait=500); await R.fig('tok', '#mgDc', ['.prmbody', '#pmWhy', '.prmacts'], pad=6, maxh=640); await R.click('.prmacts [data-v="ok"]', wait=1500)
+        await R.scene('예산 화면에서는 항목마다 얼마나 썼는지 봅니다.', still=False, to='bud'); await R.click('.prmtabs [data-v="bud"]', until='[data-pm="enew"]', wait=600); await R.fig('bud', pg, ['.prmbar .wkchips', '[data-pm="enew"]', '.pdsum', '.prmtbl tbody tr >> nth=0'], pad=4, maxh=620); await R.click('[data-pm="enew"]', until='#pmEa', wait=500); await p.fill('#pmEa', '3,300,000'); await p.fill('#pmEv', '하늘광고(가상)' if lang == 'ko' else 'Haneul Ads (sample)'); await R.fig('exp', '#mgDc', ['.pdcond >> nth=0', '.ctrow', '.pdcond >> nth=1', '[data-pm="esave"]'], pad=6, maxh=640); await shut()
+        await tab('ptn'); await R.fig('ptn', pg, ['.prmbar .wkchips', '.prmtbl thead th >> nth=3', '.prmtbl tbody tr >> nth=1'], pad=4, maxh=480)
+        await tab('voc'); await R.scene('고객의 소리에서는 어떤 불만이 많은지 확인하고 답변을 남깁니다.', to='ptn'); await R.fig('voc', pg, ['[data-pm="vnew"]', '.prmbox >> nth=0', '.prmbox >> nth=1', '.prmtbl tbody tr >> nth=0'], pad=4, maxh=620)
+        await tab('news'); await p.wait_for_timeout(900); await R.scene('업계 동향에는 다른 항공사의 특가와 취항 기사가 모입니다.', to='news'); await R.fig('news', pg, ['.prmnnav', '.prmbar:has([data-k="nk"])', '#prmNq', '.prmnews li a >> nth=0', '[data-pm="nclip"] >> nth=0'], pad=4, maxh=700)
+        await tab('px'); await p.wait_for_timeout(900); await R.scene('방문 분석에서는 어느 광고가 예약으로 이어졌는지 봅니다.', to='px'); await R.fig('px', pg, ['.prmbar .wkchips', '.pdsum', '.prmtbl >> nth=0'], pad=4, maxh=720); await R.box('.prmtbl >> nth=1'); await p.wait_for_timeout(200); await R.still(); await R.fig('cpg', '#prmBody .prmtbl >> nth=1', ['tbody tr >> nth=0'], pad=10, maxh=420)
+        await R.close(); print('scenes', len(R.sc), 'stills', R.n, 'figs', list(R.figs))
+    finally: sv.stop()
+asyncio.run(run(sys.argv[1] if len(sys.argv) > 1 else 'ko'))

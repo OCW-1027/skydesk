@@ -26,7 +26,7 @@ function sfcCurve(A){const lo=[0,8,15,31,61,91],hi=[7,14,30,60,90,180],sh=SFC_LT
   for(const d of [120,90,75,60,45,30,21,14,7,3,0]){let done=0;sh.forEach((v,l)=>{if(lo[l]>d)done+=v;else if(hi[l]>=d)done+=v*Math.max(0,Math.min(1,(hi[l]-d)/(hi[l]-lo[l]+1)));});pts.push([d,done*100]);}return pts;}
 function sfcCurveSvg(cur,cmp,nm){const W=560,H=220,L=40,Rr=12,T=12,B=30,x=d=>L+(120-d)/120*(W-L-Rr),y=v=>T+(100-v)/100*(H-T-B);let s=`<svg viewBox="0 0 ${W} ${H}" class="srsvg" role="img" aria-label="예약 곡선">`;
   [0,25,50,75,100].forEach(v=>{s+=`<line class="gr" x1="${L}" x2="${W-Rr}" y1="${y(v)}" y2="${y(v)}"/><text class="yl" x="${L-6}" y="${y(v)+4}">${v}%</text>`;});
-  [120,90,60,30,14,0].forEach(d=>{s+=`<text class="xl" x="${x(d)}" y="${H-10}">${d?d+'일 전':'출발'}</text>`;});
+  [120,90,60,30,14,0].forEach(d=>{s+=`<text class="xl"${d?d===120?' style="text-anchor:start"':'':' style="text-anchor:end"'} x="${x(d)}" y="${H-10}">${d?d+'일 전':'출발'}</text>`;});
   const path=(P,c,dash)=>`<polyline fill="none" stroke="${c}" stroke-width="2.2"${dash?' stroke-dasharray="5 4"':''} points="${P.map(([d,v])=>x(d).toFixed(1)+','+y(v).toFixed(1)).join(' ')}"/>`;
   if(cmp)s+=path(cmp,'#94a3b8',1);s+=path(cur,'#1d4ed8');return s+`</svg><div class="srlg"><span><i class="sdot" style="background:#1d4ed8"></i>이번 기간</span>${cmp?`<span><i class="sdot" style="background:#94a3b8"></i>${esc(nm)}</span>`:''}</div>`;}
 function sfcData(F){const A=sfcAgg(F,F.from,F.to),r=sisCmpRange(F),C=r?sfcAgg(F,r[0],r[1]):null;return {A,C};}

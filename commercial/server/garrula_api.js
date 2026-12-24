@@ -5108,7 +5108,7 @@ async function crPublish(R, from, to, tz, t, mon, again, scope) {
 const CR_WC = { duty: 5, pair: 3, person: 7, alert: 3 }, CR_WCAP = 50000;
 async function crBudget(db, tz) { const day = new Date(now() + tz * 3600e3).toISOString().slice(0, 10), r = await db.prepare(`SELECT k, v FROM settings WHERE k IN ('crew_wq','crew_wcap')`).all(), M = {}; (r.results || []).forEach(x => M[x.k] = x.v);
   const q = String(M.crew_wq || '').split(':'), cap = Math.max(1000, Number(M.crew_wcap) || CR_WCAP); return { day, used: q[0] === day ? Number(q[1]) || 0 : 0, cap }; }
-async function crSpend(db, tz, rows) { const B = await crBudget(db, tz); if (B.used + rows > B.cap) return { err: `오늘 자동 편성에 쓸 수 있는 저장 한도를 넘습니다(오늘 ${B.used.toLocaleString()} + 이번 ${rows.toLocaleString()} > 한도 ${B.cap.toLocaleString()}행, Cloudflare D1 무료 사용량 보호). 범위를 줄이거나 내일 이어서 해 주세요.`, B };
+async function crSpend(db, tz, rows) { const B = await crBudget(db, tz); if (B.used + rows > B.cap) return { err: `오늘 자동 편성에 쓸 수 있는 저장 한도를 넘습니다(오늘 ${B.used.toLocaleString()} + 이번 ${rows.toLocaleString()} > 한도 ${B.cap.toLocaleString()}행). 범위를 줄이거나 내일 이어서 해 주세요.`, B };
   /* W480-05: 동시에 저장해도 한도를 넘지 않게 — 같은 묶음(트랜잭션) 안에서 다시 확인(guard)하고 「더하기」로 올림(읽은 값을 덮어쓰지 않음) */
   const used = `CAST(CASE WHEN substr(COALESCE((SELECT v FROM settings WHERE k='crew_wq'), ''), 1, 10) = ?1 THEN substr((SELECT v FROM settings WHERE k='crew_wq'), 12) ELSE '0' END AS INTEGER)`;
   return { st: [db.prepare(`INSERT INTO cr_guard(k) SELECT NULL WHERE NOT (${used} + ?2 <= ?3)`).bind(B.day, rows, B.cap),

@@ -123,7 +123,7 @@ function sisCmp(F,key,useCh){if(!F.cmp)return {};if(F.cmp==='plan')return sisPla
 const SISM=[['pax','탑승객','명'],['seat','공급석','석'],['ops','운항편수','편'],['lf','탑승률','%'],['rev','여객매출','백만원'],['fare','운임 매출','백만원'],['yq','유류할증료','백만원'],['ar','평균 운임(A/R)','원'],['rpf','편당 매출','백만원'],['rask','좌석 km당 매출(RASK)','원']];
 const sisV=(x,k)=>!x?NaN:k==='lf'?(x.seat>0?x.pax/x.seat*100:NaN):k==='rev'?x.fare+x.yq:k==='ar'?(x.pax>0?(x.fare+x.yq)/x.pax:NaN):k==='rpf'?(x.ops>0?(x.fare+x.yq)/x.ops:NaN):k==='rask'?(x.ask>0?(x.fare+x.yq)/x.ask:NaN):x[k];
 const sisFmt=(k,v)=>!isFinite(v)?'–':k==='lf'?v.toFixed(1)+'%':['rev','fare','yq','rpf'].includes(k)?(v/1e6).toLocaleString(undefined,{maximumFractionDigits:v>=1e9?0:1}):k==='rask'?v.toFixed(1):Math.round(v).toLocaleString();
-const sisDlt=(k,a,b)=>{if(!isFinite(a)||!isFinite(b))return '';if(k==='lf'){const d=a-b;return `<span class="${d>=0?'sup':'sdn'}">${d>=0?'+':''}${d.toFixed(1)}p</span>`;}if(!b)return '';const r=(a/b-1)*100;return `<span class="${r>=0?'sup':'sdn'}">${r>=0?'+':''}${r.toFixed(1)}%</span>`;};
+const sisDlt=(k,a,b)=>{if(!isFinite(a)||!isFinite(b))return '';if(k==='lf'){let d=a-b;if(Math.abs(d)<.05)d=0;return `<span class="${d>=0?'sup':'sdn'}">${d>=0?'+':''}${d.toFixed(1)}p</span>`;}if(!b)return '';let r=(a/b-1)*100;if(Math.abs(r)<.05)r=0;return `<span class="${r>=0?'sup':'sdn'}">${r>=0?'+':''}${r.toFixed(1)}%</span>`;};
 const SISCMPN={yoy:'전년',19:'2019년',plan:'계획','':''};
 const SISCOL=['#2563eb','#f59e0b','#10b981','#ef4444','#8b5cf6','#06b6d4','#84cc16','#ec4899','#64748b','#a16207'];
 /* 열기 · 그리기 */

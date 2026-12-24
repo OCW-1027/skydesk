@@ -18,7 +18,7 @@ function cwTm(el){$('cwTtl').textContent='팀 스케줄';const T=CW.tm;if(!T){el
   const days=[];for(let i=0;i<CW.days;i++)days.push(CW.d0+i*cwDy);const by=new Map();T.rows.forEach(r=>{(by.get(r.uid)||by.set(r.uid,[]).get(r.uid)).push(r);});
   const n=k=>T.rows.filter(r=>r.kind===k).length,chip=(v,l,c)=>`<button type="button" class="wkpick sm" data-cwtm="${esc(v)}" aria-pressed="${c}">${esc(l)}</button>`;
   const D=T.depts||[],dsel=D.length>1||T.all?`<div class="wkchips cwtmd">${T.pick?'':chip('*','전체',CW.tmD==null)}${D.map(d=>chip(d.nm,`${d.nm||'미지정'} ${d.n}`,CW.tmD===d.nm)).join('')}</div>`:'';
-  const cell=(uid,d)=>{const L=(by.get(uid)||[]).filter(r=>r.s<d+cwDy&&r.e>d);return L.length?L.map(r=>`<span class="cwtc k-${esc(r.kind)}" title="${esc(cwTmCell(r))} ${cwHm(r.s)}–${cwHm(r.e)}">${esc(cwTmCell(r))}${r.kind!=='lv'&&r.s>=d?`<small>${cwHm(r.s)}</small>`:''}</span>`).join(''):'<span class="cwtoff">—</span>';};
+  const cell=(uid,d)=>{const L=(by.get(uid)||[]).filter(r=>r.s<d+cwDy&&r.e>d);return L.length?L.map(r=>`<span class="cwtc k-${esc(r.kind)}" title="${esc(cwTmCell(r))} ${cwHm(r.s)}–${cwHm(r.e)}">${esc(cwTmCell(r)).replace(/→/g,'→<wbr>')}${r.kind!=='lv'&&r.s>=d?`<small>${cwHm(r.s)}</small>`:''}</span>`).join(''):'<span class="cwtoff">—</span>';};
   el.innerHTML=`${cwRange()}${dsel}
     ${T.pages>1&&T.people.length?`<div class="wkchips"><button class="btn sm" data-cwpage="-1" ${T.page?'':'disabled'}>이전</button>${T.page+1}/${T.pages}쪽 <button class="btn sm" data-cwpage="1" ${T.page+1<T.pages?'':'disabled'}>다음</button>이 쪽 기준</div>`:''}
     <p class="hdcon">${T.people.length}명 · 비행 ${n('flt')} · 대기 ${n('asb')+n('hsb')} · 교육 ${n('trn')} · 휴가 ${n('lv')} <small class="msg">확정된 근무만 표시됩니다. 작성 중인 근무와 다른 팀은 표시되지 않습니다.</small></p>

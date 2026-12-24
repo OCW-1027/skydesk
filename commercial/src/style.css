@@ -3629,3 +3629,27 @@ body.mtrolling{overflow:hidden}body.mtrolling>*:not(#mtRoll):not(dialog){visibil
 html[lang=en] #help .helpbody .ex::before{content:"Tip"}html[lang=en] #help .helpbody .ex.eg::before{content:"Example"}
 /* 3.166.0 공휴일 · 휴가 일수 */
 .ahl{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px 14px;margin:6px 0 12px}.ahr{display:flex;align-items:center;gap:8px;border-bottom:1px solid #eef2f6;padding:6px 2px;font-size:13px;min-width:0}.ahr>span{flex:1;min-width:0;overflow-wrap:anywhere}.ahr.off b,.ahr.off span{color:#94a3b8;text-decoration:line-through}.ahr .btn,.ahr b{white-space:nowrap}.ahadd{align-items:flex-end;margin-top:8px}.ahadd .btn{flex:none}.rqlv{margin:0;padding:7px 0 8px 130px;border-bottom:1px solid var(--line)}.rqlv:empty{display:none}@media (max-width:760px){.rqlv{padding-left:0}}.rqlv b{color:#1d4ed8}.rqlv.apwarn b{color:inherit}
+
+/* 3.167.0 승무원 스케줄: 본문 여백 · 글 입력 칸 모양을 다른 화면과 같게 */
+#cwMain{padding:12px 14px 16px}#cwMain input:not([type]),#cwMain input[type=number]{border:1px solid var(--line,#d5dbe5);border-radius:7px;padding:6px 9px;font:inherit;font-size:13px;background:#fff;color:inherit;min-height:32px;box-sizing:border-box}#cwMain input:not([type]):focus,#cwMain input[type=number]:focus{outline:2px solid #9ec1ef;outline-offset:0;border-color:#1f4e8c}
+#cwMain>.mysec+.mysec,#cwMain>.cwbudget+.mysec{margin-top:10px}.cwstep .cwact+.cwfr{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:14px}.cwstep .cwact+.cwfr input[type=date]{width:170px}
+@media (min-width:641px){.cwrs tbody tr:not(.cwrsed) td,.cwlm td{text-align:center}.cwrs td:last-child{text-align:right}}
+.cwckd td{white-space:normal!important;font-family:inherit}.cwckd li{font-family:inherit}.cwck td:not(:first-child){text-align:center!important}.cwtc{overflow-wrap:normal}
+@media (max-width:640px){.cwck{table-layout:fixed}.cwck th{white-space:normal;word-break:keep-all;padding:6px 2px}.cwck th:first-child{width:24%}.cwleg{grid-template-columns:repeat(6,minmax(0,1fr));margin-bottom:10px}.cwleg>input:not([type=time]){grid-column:span 2}.cwleg>input[type=time]{grid-column:span 3}.cwleg>button{grid-column:1/-1;justify-self:end}}
+/* 3.167.0 표 첫 칸 글꼴은 화면 글꼴로(이름 · 제목이 고정폭으로 벌어지지 않게) · 홍보 표는 넓은 화면에서 칸을 다 씀 · 입력 창 간격 */
+.mytbl td:first-child{font-family:var(--f-ui)}
+@media (min-width:1101px){#prmBody table.prmtbl,#prmBody .pdtbl{display:table;width:100%}}
+.prmform{display:flex;flex-direction:column;gap:12px}.prmform h4{margin:4px 0 -4px;font-size:14px}.prmform .ctrow{margin:0}.prmform .prmd4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.prmform>.btn.sm{align-self:flex-start}.prmdet .prmlist,.prmdet ul.prmlist{padding:0;margin:0 0 12px}.prmdet h4{margin:14px 0 6px}
+@media (max-width:700px){.prmform .prmd4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.prmdet .ctacts{margin-top:14px}
+@media (min-width:601px){#prmBody .pdtbl td:last-child{text-align:center}}
+@media (max-width:600px){.prmdet .prmdl{grid-template-columns:76px minmax(0,1fr)}.prmdet .prmdl dt{margin-top:0}}
+/* 3.167.0 영업 실적: 표 글자색(다른 화면의 .stw 주의색이 섞이던 것) · 표가 칸을 다 씀 · 묶음 사이 간격 · 예약 곡선 글자 크기 */
+div.stw{color:#0f172a}#sisV>*+*{margin-top:12px}#sisBody .sfr+.sfr{margin-top:6px}
+.srsvg .yl,.srsvg .xl{font-size:10px;fill:#475569}.srsvg .yl{text-anchor:end}.srsvg .xl{text-anchor:middle}
+@media (min-width:1101px){#sisBody .stw:not(.sraw) table.stbl{display:table;width:100%}}
+@media (min-width:1101px){#sisBody .stbl td:not(.nm){text-align:center}}.srlg{display:flex;flex-wrap:wrap;gap:4px 14px}
+/* 3.167.0 영업 실적 표 — 휴대폰은 옆으로 밀지 않고 한 줄을 한 묶음으로(왼쪽 숫자 · 오른쪽 전년 대비), 제목은 정렬 단추로 */
+@media (max-width:600px){#sisBody .stbl:has(td[data-l]){display:block;overflow:visible}#sisBody .stbl:has(td[data-l]) tfoot{display:none}#sisBody .stbl:has(td[data-l]) tbody{display:block}
+#sisBody .stbl:has(td[data-l]) thead{display:block}#sisBody .stbl:has(td[data-l]) thead tr{display:flex;flex-wrap:wrap;gap:5px;padding:4px 0 8px}#sisBody .stbl:has(td[data-l]) thead th{display:none}#sisBody .stbl:has(td[data-l]) thead th[data-ssort]{display:block;border:1px solid #cbd5e1;border-radius:14px;background:#fff;padding:3px 10px;font-size:12px;color:#334155}#sisBody .stbl:has(td[data-l]) thead th[data-ssort].on{border-color:#1e40af;color:#1e40af;background:#eef4ff}#sisBody .stbl thead th[data-ssort] small{display:none}
+#sisBody .stbl tr:has(td[data-l]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:3px 16px;padding:10px 2px;border-bottom:1px solid #e2e8f0}#sisBody .stbl tr:has(td[data-l]) td{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border:0;padding:0;min-width:0;background:none;text-align:right;white-space:normal}#sisBody .stbl tr:has(td[data-l]) td::before{content:attr(data-l);color:#64748b;font:400 11.5px var(--f-ui);white-space:nowrap}#sisBody .stbl tr:has(td[data-l]) td.nm{grid-column:1/-1;font-weight:700;font-size:14px;justify-content:flex-start}#sisBody .stbl tr:has(td[data-l]) td.nm::before{display:none}}

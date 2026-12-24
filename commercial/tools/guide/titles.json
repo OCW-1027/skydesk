@@ -148,5 +148,35 @@
    "Payroll",
    "From pay settings to calculation, approval and payslips"
   ]
+ },
+ "crw": {
+  "ko": [
+   "승무원 스케줄",
+   "한 달 편성부터 확정, 근무 교환까지"
+  ],
+  "en": [
+   "Crew schedule",
+   "From monthly rostering to publishing and swaps"
+  ]
+ },
+ "prm": {
+  "ko": [
+   "홍보 · 마케팅",
+   "캠페인과 콘텐츠부터 예산, 방문 분석까지"
+  ],
+  "en": [
+   "Marketing",
+   "Campaigns, content, budget and web visits"
+  ]
+ },
+ "sis": {
+  "ko": [
+   "영업 실적 분석",
+   "노선과 판매 실적 읽기부터 보고서까지"
+  ],
+  "en": [
+   "Sales analysis",
+   "From reading results to finished reports"
+  ]
  }
 }
