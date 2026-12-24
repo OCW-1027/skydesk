@@ -4,7 +4,7 @@
 const AP={box:'todo',docs:null,forms:null,seq:0};
 const APST={run:['진행 중','run'],done:['승인 완료','done'],rej:['반려','rej'],wd:['회수','wd']};
 const APBOX=[['todo','결재할 문서'],['mine','내가 올린 문서'],['done','처리한 문서'],['ref','참조']];
-const APKIND={apv:'결재',agr:'합의',ref:'참조'},APFT={text:'한 줄 글',area:'여러 줄 글',date:'날짜',num:'숫자',sel:'선택형'};
+const APKIND={get apv(){return tL('결재','Approval')},get agr(){return tL('합의','Agreement')},get ref(){return tL('참조','CC')}},APFT={text:'한 줄 글',area:'여러 줄 글',date:'날짜',num:'숫자',sel:'선택형'};
 const apvTodo=()=>GS.on&&GS.apv?GS.apv.todo||0:0;
 const apvU=id=>GS.users.find(x=>x.id===id)||(GS.me&&GS.me.id===id?GS.me:null);
 const apvNm=id=>{const p=apvU(id);return p?p.nm:'(없는 사용자)';};

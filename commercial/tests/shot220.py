@@ -37,7 +37,7 @@ async def main():
                     await A.evaluate("go('cert')");await A.wait_for_timeout(1500);await A.evaluate(f"window.__my.ceDoc('{cid}')");await A.wait_for_selector('[data-ce=print]',timeout=30000);await A.click('[data-ce=print]');await A.wait_for_timeout(800)
                     pr=await A.evaluate("(document.getElementById('wkPrn')||{}).innerHTML||''");chk('경력증명서' in pr and '위 사실을 증명합니다' in pr,'국문 증명서 인쇄 칸이 열림(인쇄 칸이 없던 문제)',pr[:200])
                     await cx.close();continue
-                chk(g[:2]==['Home','Garrula'] and g[2] in ('Groupware','Office') and g[3:5]==['HR','Sales'] and lb=='한',f'영어({w}): 메뉴 그룹 영어 · 단추 한',[g[:5],lb])
+                chk(g[:2]==['Home','Garrula'] and g[2] in ('Groupware','Office') and g[3:5]==['E-HR','Sales'] and lb=='KO',f'영어({w}): 메뉴 그룹 영어 · 단추 KO',[g[:5],lb])
                 chk(await A.evaluate("document.documentElement.lang")=='en','html lang=en')
                 if w>760:
                     await A.evaluate("(()=>{const b=document.getElementById('meBtn');b.hidden=false;document.getElementById('meNm').innerHTML='오창우 <small>· 정보시스템팀</small>';})()");await A.wait_for_timeout(300)

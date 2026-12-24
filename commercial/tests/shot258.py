@@ -42,9 +42,9 @@ async def main():
                 await g.mouse.move(h['x']+10,h['y']+10);await g.mouse.down();await g.mouse.move(h['x']+10,h['y']+30,steps=4);await g.mouse.move(h['x']+10,z['y']+z['height']-3,steps=6);await g.screenshot(path=f'{OUT}/s258_{t}_ord.png');await g.mouse.up();ck(await L()==a[::-1] and len(a)==2,t+' 끌어서 순서 바꾸기',(a,await L()))
                 await g.keyboard.press('ArrowUp');ck(await L()==a,t+' 화살표로 되돌리기');await g.wait_for_timeout(1000);ck(sv.call('GET','guide',None,cv)[1]['v']['fav']==a,t+' 계정에 저장됨')
                 await g.click('[data-hg="ed"]')
-                if vw<500: await g.click('.hgnvb')
-                await g.locator('#hgNav [data-hg="old"][data-id=""]').click();await g.wait_for_timeout(1500);ck(await g.is_visible('#helpBody') and not await g.is_visible('#guide'),t+' 예전 도움말 열림');await g.screenshot(path=f'{OUT}/s258_{t}_old.png')
-                await g.click('[data-hg="new"]');await g.wait_for_timeout(500);ck(await g.is_visible('#guide'),t+' 새 도움말로 돌아옴');await g.click('#helpClose');ck(not await g.is_visible('#help'),t+' 닫기');ck(not E,t+' 오류 없음',E[:3]);await cx.close()
+
+                ck(await g.locator('[data-hg="old"],#helpBody,#vid').count()==0 and '예전 도움말' not in await g.inner_text('#help'),t+' 예전 도움말이 남지 않음')
+                await g.click('#helpClose');ck(not await g.is_visible('#help'),t+' 닫기');ck(not E,t+' 오류 없음',E[:3]);await cx.close()
             await b.close()
     finally: sv.stop()
     print('실패',BAD);sys.exit(1 if BAD else 0)

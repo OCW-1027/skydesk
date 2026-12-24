@@ -10,7 +10,7 @@ function stDel(c,k){plnInit();if(!DB[c][k])return;DB[c][k]={del:1,u:Date.now(),b
 function dsrItems(){const r=stRec('stc','dsr');return r&&Array.isArray(r.v)&&r.v.length?r.v:DSR0;}
 function stCur(st){const r=stRec('stc','cur|'+st);if(r&&r.v)return r.v;if(isKR(st))return 'KRW';let c='';try{c=mkGeo(st).cty;}catch(e){}return {JP:'JPY',CN:'CNY',TW:'TWD',HK:'HKD',MO:'MOP',TH:'THB',VN:'VND',PH:'PHP',SG:'SGD',MY:'MYR',ID:'IDR',US:'USD',GU:'USD',MP:'USD',AU:'AUD',MN:'MNT',KZ:'KZT',UZ:'UZS',CZ:'CZK',DE:'EUR',FR:'EUR',IT:'EUR',ES:'EUR',GB:'GBP'}[c]||'USD';}
 const dcTxt=c=>{const x=DLYM[c];return x?`${x[0]} ${x[1]} ${x[4]}`:c;};
-const dcSel=(v)=>`<option value="">— 선택 —</option>`+Object.keys(DLYG).map(g=>{const xs=DLY.filter(x=>x[2]===g);return xs.length?`<optgroup label="${esc(DLYG[g][0])}">${xs.map(x=>`<option value="${x[0]}"${x[0]===v?' selected':''}>${x[0]} ${x[1]} · ${esc(x[4])}</option>`).join('')}</optgroup>`:'';}).join('');
+const dcSel=(v)=>`<option value="">— 선택 —</option>`+Object.keys(DLYG).map(g=>{const xs=DLY.filter(x=>x[2]===g);return xs.length?`<optgroup label="${esc(DLYG[g][SDL.lang==='en'?1:0])}">${xs.map(x=>`<option value="${x[0]}"${x[0]===v?' selected':''}>${x[0]} ${x[1]} · ${esc(SDL.lang==='en'?x[3]:x[4])}</option>`).join('')}</optgroup>`:'';}).join('');
 /* 한 편의 계획 · 예상 · 실제(출발 또는 도착 쪽) */
 function stTimes(l,k){const o=opxPick(l,typeof LV!=='undefined'?LV.recs[l.id]:null),pl=k==='D'?l.dep:l.arr;
   const es=o?(k==='D'?o.etd:o.eta):null,ac=o?(k==='D'?o.atd:o.ata):null,cur=ac!=null?ac:es!=null?es:null,df=cur!=null?Math.round(cur-pl):null;

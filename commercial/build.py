@@ -6,11 +6,6 @@ import base64,os
 LGIMG='data:image/webp;base64,'+base64.b64encode(open('src/login_bg.webp','rb').read()).decode()
 import re as _re
 import json as _js,glob as _gl
-_vp={}
-for _f in sorted(_gl.glob('src/vidp/p*.jpg')):
-  _k=os.path.basename(_f)[1:-4];_k='0' if _k=='all' else ('00' if _k=='00' else str(int(_k)))
-  _vp[_k]='data:image/jpeg;base64,'+base64.b64encode(open(_f,'rb').read()).decode()
-open('src/data_vidp.js','w',encoding='utf-8').write('const VIDP='+_js.dumps(_vp)+';\n')
 BUILD=_re.search(r'빌드 (\d+\.\d+\.\d+)',r('body.html')).group(1)
 def BODY(web):
   b=r('body.html')
@@ -49,11 +44,9 @@ window.SD_BUILD='{BUILD}';
 {MKT(web)}
 {'' if web else r('data_pub.js')}
 {r('data_dem.js')}
-{'' if web else r('data_help.js')}
-{'' if web else r('data_vidp.js')}
 {r('data_dly.js')}
 {r('core.js')}
-{r('ui.js').replace('/*@@MGMT@@*/',r('_ui_mgmt.js')+'\n'+r('_ui_admin.js')+'\n'+r('_ui_lang.js')).replace('/*@@TEAM@@*/',r('_ui_team.js')+'\n'+r('_ui_auth.js')+'\n'+r('_ui_usview.js')).replace('/*@@PRINT@@*/',r('_ui_print.js')).replace('/*@@SCHED@@*/',r('_ui_sched.js')+'\n'+r('_ui_aog.js')).replace('/*@@LOCK@@*/',r('_ui_lock.js')).replace('/*@@NET@@*/',r('_ui_net.js')).replace('/*@@SLOT@@*/',r('_ui_slot.js')+'\n'+r('_ui_shift.js')+'\n'+r('_ui_shift_auto.js')).replace('/*@@FARE@@*/',r('_ui_fare.js')).replace('/*@@SALES@@*/',r('_ui_sales.js')+'\n'+r('_ui_rm.js')).replace('/*@@LIVE@@*/',r('_ui_live.js')+'\n'+r('_ui_adsb.js')+'\n'+r('_ui_stn.js')+'\n'+r('_ui_trans.js')+'\n'+r('_ui_trans2.js')+'\n'+r('_ui_cfg2.js')+'\n'+r('_ui_mgt.js')).replace('/*@@MKT@@*/',r('_ui_mkt.js')+'\n'+r('_ui_mkpub.js')+'\n'+r('_ui_mksup.js')+'\n'+r('_ui_trust.js')).replace('/*@@VID@@*/',r('_ui_vid.js')+'\n'+r('_ui_gxset.js')+'\n'+r('_ui_garrula.js')+'\n'+r('_ui_gx.js')+'\n'+r('_ui_apv.js')+'\n'+r('_ui_work.js')+'\n'+r('_ui_editor.js')+'\n'+r('_ui_req.js')+'\n'+r('_ui_apvline.js')+'\n'+r('_ui_fm.js')+'\n'+r('_ui_gw.js')+'\n'+r('_ui_gdoc.js')+'\n'+r('_ui_res.js')+'\n'+r('sign/sigpad.js')+'\n'+r('_ui_ctr.js')+'\n'+r('_ui_hs.js')+'\n'+r('_ui_sl.js')+'\n'+r('_ui_mt.js')+'\n'+r('_ui_acl.js')+'\n'+r('_ui_brd.js')+'\n'+r('_ui_sv.js')+'\n'+r('_ui_my.js')+'\n'+r('_ui_att.js')+'\n'+r('_ui_hrm.js')+'\n'+r('_ui_ob.js')+'\n'+r('_ui_hrro.js')+'\n'+r('_ui_okr.js')+'\n'+r('_ui_self.js')+'\n'+r('_ui_hrrec.js')+'\n'+r('_ui_trn.js')+'\n'+r('crew_rules.js')+'\n'+r('crew_auto.js')+'\n'+r('_ui_crw.js')+'\n'+r('_ui_crw2.js')+'\n'+r('_ui_crwtm.js')+'\n'+r('pay_rules.js')+'\n'+r('pay_rules_jp.js')+'\n'+r('_ui_pay.js')+'\n'+r('jp_city.js')+'\n'+r('_ui_pay2.js')+'\n'+r('_ui_pbbulk.js')+'\n'+r('pd_rules.js')+'\n'+r('_ui_pd.js')+'\n'+r('_ui_msg.js')+'\n'+r('_ui_push.js')+'\n'+r('_ui_sis.js')+'\n'+r('_ui_sisrpt.js')+'\n'+r('_ui_sispf.js')+'\n'+r('_ui_sisfc.js')+'\n'+r('_ui_prm.js')+'\n'+r('_ui_hist.js')+'\n'+r('_ui_i18n.js').replace('/*@@EN2@@*/',r('_ui_i18n_en.js')+'\n'+r('_ui_i18n_msg.js'))+'\n'+r('_ui_vela.js')+'\n'+r('_ui_bcsrv.js')).replace('/*@@HELP@@*/',r('_ui_help.js')+'\n'+r('_ui_guide.js')).replace('/*@@TOUR@@*/',r('_ui_tour.js')+'\n'+r('_ui_home.js')+'\n'+r('_ui_hx.js')+'\n'+r('_ui_hmdeco.js')+'\n'+r('_ui_plan.js'))}
+{r('ui.js').replace('/*@@MGMT@@*/',r('_ui_mgmt.js')+'\n'+r('_ui_admin.js')+'\n'+r('_ui_lang.js')).replace('/*@@TEAM@@*/',r('_ui_team.js')+'\n'+r('_ui_auth.js')+'\n'+r('_ui_usview.js')).replace('/*@@PRINT@@*/',r('_ui_print.js')).replace('/*@@SCHED@@*/',r('_ui_sched.js')+'\n'+r('_ui_aog.js')).replace('/*@@LOCK@@*/',r('_ui_lock.js')).replace('/*@@NET@@*/',r('_ui_net.js')).replace('/*@@SLOT@@*/',r('_ui_slot.js')+'\n'+r('_ui_shift.js')+'\n'+r('_ui_shift_auto.js')).replace('/*@@FARE@@*/',r('_ui_fare.js')).replace('/*@@SALES@@*/',r('_ui_sales.js')+'\n'+r('_ui_rm.js')).replace('/*@@LIVE@@*/',r('_ui_live.js')+'\n'+r('_ui_adsb.js')+'\n'+r('_ui_stn.js')+'\n'+r('_ui_trans.js')+'\n'+r('_ui_trans2.js')+'\n'+r('_ui_cfg2.js')+'\n'+r('_ui_mgt.js')).replace('/*@@MKT@@*/',r('_ui_mkt.js')+'\n'+r('_ui_mkpub.js')+'\n'+r('_ui_mksup.js')+'\n'+r('_ui_trust.js')).replace('/*@@GRL@@*/',r('_ui_gxset.js')+'\n'+r('_ui_garrula.js')+'\n'+r('_ui_gx.js')+'\n'+r('_ui_apv.js')+'\n'+r('_ui_work.js')+'\n'+r('_ui_editor.js')+'\n'+r('_ui_req.js')+'\n'+r('_ui_apvline.js')+'\n'+r('_ui_fm.js')+'\n'+r('_ui_gw.js')+'\n'+r('_ui_gdoc.js')+'\n'+r('_ui_res.js')+'\n'+r('sign/sigpad.js')+'\n'+r('_ui_ctr.js')+'\n'+r('_ui_hs.js')+'\n'+r('_ui_sl.js')+'\n'+r('_ui_mt.js')+'\n'+r('_ui_acl.js')+'\n'+r('_ui_brd.js')+'\n'+r('_ui_sv.js')+'\n'+r('_ui_my.js')+'\n'+r('_ui_att.js')+'\n'+r('_ui_hrm.js')+'\n'+r('_ui_ob.js')+'\n'+r('_ui_hrro.js')+'\n'+r('_ui_okr.js')+'\n'+r('_ui_self.js')+'\n'+r('_ui_hrrec.js')+'\n'+r('_ui_trn.js')+'\n'+r('crew_rules.js')+'\n'+r('crew_auto.js')+'\n'+r('_ui_crw.js')+'\n'+r('_ui_crw2.js')+'\n'+r('_ui_crwtm.js')+'\n'+r('pay_rules.js')+'\n'+r('pay_rules_jp.js')+'\n'+r('_ui_pay.js')+'\n'+r('jp_city.js')+'\n'+r('_ui_pay2.js')+'\n'+r('_ui_pbbulk.js')+'\n'+r('pd_rules.js')+'\n'+r('_ui_pd.js')+'\n'+r('_ui_msg.js')+'\n'+r('_ui_push.js')+'\n'+r('_ui_sis.js')+'\n'+r('_ui_sisrpt.js')+'\n'+r('_ui_sispf.js')+'\n'+r('_ui_sisfc.js')+'\n'+r('_ui_prm.js')+'\n'+r('_ui_hist.js')+'\n'+r('_ui_i18n.js').replace('/*@@EN2@@*/',r('_ui_i18n_en.js')+'\n'+r('_ui_i18n_msg.js'))+'\n'+r('_ui_vela.js')+'\n'+r('_ui_bcsrv.js')).replace('/*@@HELP@@*/',r('_ui_help.js')+'\n'+r('_ui_guide.js')).replace('/*@@TOUR@@*/',r('_ui_tour.js')+'\n'+r('_ui_home.js')+'\n'+r('_ui_hx.js')+'\n'+r('_ui_hmdeco.js')+'\n'+r('_ui_plan.js'))}
 </script>
 </body>
 </html>
@@ -87,9 +80,7 @@ def asset(src,dst,keep=None):
   lines=[l for l in t.split('\n') if (keep is None or l.startswith(keep))]
   out='\n'.join(_re.sub(r'^const ([A-Za-z_0-9]+)=',r'window.\1=',l) for l in lines)
   open('dist/web/assets/'+dst,'w',encoding='utf-8').write(out)
-asset('data_help.js','data_help.js')
 asset('data_pub.js','data_pub.js')
-asset('data_vidp.js','data_vidp.js')
 asset('data_mkt.js','data_mkt.js',keep='const MKT_B64')
 # 3.163.0 도움말(강좌) 글 — 그림 · 영상은 guide_media(저장소에는 public/assets/guide)에서 따로 옮김
 sys.path.insert(0,'tools/guide');import build_help

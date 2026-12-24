@@ -1122,7 +1122,7 @@ const I18N_MSG=Object.assign(Object.create(null),{
 "대상자 추가":"Add participants",
 "{0} 예약률":"{0} booking rate",
 "{0} 예약률 — 공급석이 많은 16개(전체 {1}개는 아래 표)":"{0} booking rate — top 16 by capacity (all {1} are in the table below)",
-"{0} 집계":"By {0}",
+"{0} 집계":"{0}",
 "{0}개 노선 · 입력 칸 {1}개 · 단위 명":"{0} routes · {1} input cells · unit: passengers",
 "{0}개 노선 · 입력 칸 {1}개 · 단위 백만원":"{0} routes · {1} input cells · unit: KRW million",
 "연결됨 · 함께 {0}명":"Connected · {0} people online",
@@ -2209,7 +2209,7 @@ const I18N_MSG=Object.assign(Object.create(null),{
 "문서 편집 잠금":"Document edit locks",
 "문서 열람 확인":"Document acknowledgements",
 "결재 회람":"Approval circulation",
-"즐겨 쓰는 양식":"Favourite forms",
+"즐겨 쓰는 양식":"Favorite forms",
 "첨부 파일 목록":"Attachment list",
 "저장한 결재선":"Saved approval lines",
 "후결":"Post-approval",
@@ -2559,7 +2559,7 @@ const I18N_MSG=Object.assign(Object.create(null),{
 "사번(비우면 자동)":"Employee no. (automatic if blank)",
 "계정 권한":"Account permission",
 "입사 등록":"Register new hire",
-"오류 행 {0}개":"{0} rows with errors",
+"오류 행 {0}개":"Rows with errors: {0}",
 "{0}번째 줄":"Row {0}",
 "오류 행":"Rows with errors",
 "{0}번째 줄 · {1} · {2}{3}{4}{5}":"Row {0} · {1} · {2}{3}{4}{5}",
@@ -3334,8 +3334,8 @@ const I18N_MSG=Object.assign(Object.create(null),{
 "{0} 예약률 {1}":"{0} booking rate {1}",
 "{0} 예약률{1} {2}":"{0} booking rate{1} {2}",
 "예약 추이 — 기준일별 누적 기록":"Booking trend — cumulative records by base date",
-"{0} 집계{1}":"By {0}{1}",
-"{0} 집계 — 전체 {1}개":"By {0} — all {1}",
+"{0} 집계{1}":"{0}{1}",
+"{0} 집계 — 전체 {1}개":"{0} — all {1}",
 "같은 편의 예약을 서로 다른 날짜에 두 번 이상 입력하면 그래프가 표시됩니다.":"The chart appears once bookings of the same flight are entered on two or more dates.",
 "자료가 많아 최근 것만 보여 줍니다 — {0}. 예산 집행 합계는 전체 기준입니다.":"Only recent items are shown because there is a lot of data — {0}. Budget spending totals cover everything.",
 "가상 자료 넣기":"Add fictional data",
@@ -6550,8 +6550,8 @@ const I18N_MSG=Object.assign(Object.create(null),{
 "예약률 60% 미만":"Booking rate under 60%",
 "1페이지(뒤에 표 전체)":"Page 1 (full tables follow)",
 "{0} 예약률 — 공급석이 많은 9개 {1}":"{0} booking rate — top 9 by seats {1}",
-"{0} 집계 — 앞에서부터 {1}개 (전체 {2}개)":"By {0} — first {1} (of {2})",
-"{0} 집계 — 공급석이 많은 {1}개 (전체 {2}개)":"By {0} — top {1} by seats (of {2})",
+"{0} 집계 — 앞에서부터 {1}개 (전체 {2}개)":"{0} — first {1} (of {2})",
+"{0} 집계 — 공급석이 많은 {1}개 (전체 {2}개)":"{0} — top {1} by seats (of {2})",
 "※ 예약 미입력 {0}편은 예시값으로 계산했습니다.":"※ {0} flights without bookings use sample values.",
 "요약 1페이지 + 표 전체":"Summary page + full tables",
 "모두 {0}페이지":"{0} pages in total",
@@ -8107,3 +8107,4 @@ function i18nMsg(s,loose=false){const t=String(s||'').trim();if(!t||!/[가-힣]/
 /* 알림 · 확인 창에 넣기 직전에 부름: 영어 화면이면 영어, 아니면 그대로 */
 function i18nMsgL(s){if(SDL.lang!=='en'||I18N_CUST)return s;const H=/[가-힣]/;let v=i18nMsg(s,true)??i18nMsg1(String(s||'').trim(),true,true,true);if(v==null||H.test(v)){const w=i18nT(String(s??''));if(w!=null&&(v==null||!H.test(w)))v=w;}if(v==null)return s;const q=String(s);return (/^\s*/.exec(q)[0])+String(v).trim()+(q.trim()?/\s*$/.exec(q)[0]:'');}
 try{for(const k of ['confirm','alert','prompt']){const f=window[k];if(typeof f==='function')window[k]=function(m,...a){return f.call(window,typeof m==='string'?i18nMsgL(m):m,...a);};}}catch(e){}
+window.__i8={i18nT,i18nMsgL,RW:()=>I18N_RW()};   // 도움말 영어판 촬영용

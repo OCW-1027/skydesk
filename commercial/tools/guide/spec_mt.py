@@ -46,7 +46,7 @@ async def run(lang='ko'):
         await R.click('[data-mt="fin"]', until='#cfmOk', wait=300); await R.click('#cfmOk', until='[data-mt="reopen"]', wait=900)
         await R.fig('done', '#pMt', ['[data-mt="print"]', '[data-mt="apv"]', '[data-mt="reopen"]'], pad=0, maxh=330)
         await R.scene('인쇄를 누르면 한국어, 일본어, 영어 회의록을 볼 수 있습니다.', still=False)
-        await R.click('[data-mt="print"]', until='.rv', wait=500); await R.fig('print', '#wkPrn', pad=0, maxh=700); await R.click('[data-prl="ja"]', wait=500); await R.click('[data-prl="ko"]', wait=400); await p.click('#mtPX'); await p.wait_for_timeout(300)
+        await R.click('[data-mt="print"]', until='.rv', wait=500); await R.fig('print', '#wkPrn', pad=0, maxh=700); await R.click('[data-prl="ja"]', wait=500); await R.click(f'[data-prl="{lang}"]', wait=400); await p.click('#mtPX'); await p.wait_for_timeout(300)
         await R.scene('확정한 회의록은 결재로 올리거나 그대로 보관합니다.'); await R.hl('[data-mt="apv"]')
         await p.evaluate(f"__mt.mtBody('{b2['id']}')") if await p.evaluate('!!__mt.mtBody') else await p.evaluate("__mt.mtGo('body')")
         await p.wait_for_timeout(900)

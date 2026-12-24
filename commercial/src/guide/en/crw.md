@@ -1,0 +1,199 @@
+# Crew Schedule
+page: crw
+lead: Assign crew to the flights on the bar chart and send them their published roster. Flight time and rest rules are checked automatically with every assignment.
+who: Crew members check their own schedule and request swaps. Schedulers build and publish the monthly roster. Department heads see their team's published schedule.
+before: The month's flights on the bar chart | Crew ranks and aircraft qualifications | Your company's scheduling rule values
+goal: Check your schedule and swap a duty. | Build and publish a month in four steps. | Update the roster when flights or leave change after publishing. | Find and fix assignments that break a rule.
+
+## home | The screen and its terms | 2
+@fig home
+1) **New pairing**. Create a single flight duty by hand.
+2) **Monthly roster**. Builds a whole month automatically.
+3) **Roster actions**. Changes since publishing. The number shows how many need attention.
+4) **Roster planning**. Edit directly on a table of people and dates.
+5) **Rule check**. Lists the people affected by a rule.
+6) **Duty swaps**. Approve swaps that crew members have agreed.
+The menu depends on your permission. Crew members see 「My schedule」 and 「Duty swaps」.
+@tbl
+Term|Meaning
+Pairing|A set of flights from reporting for duty until release
+Rotation|From leaving base until returning to it. With a night away, it covers several days
+Report time|When you must report. It is set as a fixed time before the first departure
+Deadhead|Traveling as a passenger without working
+Base|The airport where crew members start and finish duty
+
+## my | Checking your schedule | 2
+This is the first screen crew members see after signing in. It covers the past week and the next five.
+@fig my
+1) **Acknowledge schedule**. Confirm all new or changed duties at once.
+2) Your next duty and report time.
+3) Hours flown in the last 28 days.
+4) One duty, with flight numbers, sectors, times and the crew flying with you.
+5) Use this to confirm just one duty.
+6) Request a swap with **Duty swaps**.
+1. You get an alert when a new schedule is published. Select it to open this screen.
+2. Check the report times and sectors, then select 「Acknowledge schedule」.
+@ok The yellow 「Unconfirmed」 label disappears, and the scheduler sees that you have confirmed.
+@tip If a report time changes after publishing, the old time is shown as well and the duty becomes 「Unconfirmed」 again. Check the new time and confirm once more.
+
+## swap | Swapping a duty | 3
+You can exchange a duty with another crew member, or hand yours over. It changes only after they accept and a scheduler approves.
+### Making a request
+1. Select 「Duty swaps」 on the duty you want to change.
+@fig give
+1) The duty you are giving up.
+2) Search for a colleague by name. Only crew in the same division and job group are listed.
+3) Choose who will take it.
+4) **Their duty to exchange**. Choose one to swap, or none to hand yours over.
+5) Enter the **reason**.
+6) Select **Request** to notify them.
+### Receiving a request
+@fig recv
+1) The details. The person who asked is on the left.
+2) **Accept** sends it to the scheduler.
+3) **Decline** if you cannot do it.
+### Approving (schedulers)
+@fig swok
+1) Swaps waiting for approval.
+2) **Approve**. The rules are checked again for both people, then the duties change.
+3) **Reject**. Nothing changes, and both people are notified.
+@warn Your original duty stands until the swap is approved. Report for it unless you see that the swap is approved.
+
+## month | Building a month | 6
+Work through the four steps in 「Monthly roster」 from top to bottom. Choose the month and base first.
+@fig head
+1) The month to build.
+2) Current status and the publishing deadline. By default it is the 20th of the month before.
+3) **Scope**. Work base by base. Start with the base that has the fewest crew.
+4) How much can be saved today. Ignore it if there is plenty left.
+### Step 1. Build pairings from flights
+1. Select 「Preview pairings」. It reads the flights on the bar chart and groups them into trips that leave and return to base.
+@fig s1
+1) Flights in the month, and the rotations created.
+2) Same-day trips, trips with a night away, and home standby duties.
+3) Select **Register on the server** to save.
+### Step 2. Match the crew you need
+@fig s2
+1) Required and current crew by base, aircraft type and position. A minus in **Difference** means a shortage.
+2) Total shortage and surplus.
+3) **Match crew list**. Fills gaps with fictional crew who cannot sign in. Use it only for a trial. For a real roster, register crew in HR.
+### Step 3. Assign automatically
+2. Decide what to do with positions that stay open, then select 「Preview auto-assignment」.
+@fig s3
+1) **Positions still open**. Fill them by going slightly past company criteria, or leave them open. Legal limits and leave are respected either way.
+2) How much has been filled.
+3) Whether flight hours are even. The smaller the **spread**, the fairer the split.
+4) **Save as draft**. Crew members cannot see it yet.
+### Step 4. Publish
+3. Review and edit once more in 「Roster planning」.
+4. Come back and publish.
+@fig s4
+1) **Publish**. Crew members are notified and asked to acknowledge.
+2) **Open schedule planning**. Check the table before you publish.
+3) You can change the deadline.
+@ok The status at the top changes to published.
+@tip 「Demo mode」 runs the same calculation without saving. Use it to see whether you have enough crew for next month.
+
+## plan | Editing on the table | 4
+### Reading the table
+@fig bd
+1) The period shown. You can also jump to a date.
+2) View flight crew and cabin crew separately.
+3) Solid color is published, a dotted outline is a draft, and an orange dot means the crew member has not confirmed yet.
+4) Open positions for each date. Select a number to see only that day's open pairings.
+5) **Fill vacancies**. Fills only the period shown.
+6) **Publish**. Publishes the drafts in the period shown.
+### Putting someone into an open position
+1. Select a duty or an open number to open the pairing.
+2. Select 「View candidates」 on the open position.
+@fig cand
+1) Who is assigned to each position, and which ones are open.
+2) **Candidates**. People who meet the rules come first, then those at the same base, then those with fewer recent flight hours.
+3) **Result**. If it says 「Rule violation」, the rule is shown below.
+4) Select **Assign** to put them in.
+5) Use **Unassign** to remove someone.
+@warn Only people with manage permission can assign someone who breaks a rule, and they must enter a reason. The reason is kept on record.
+### Creating a flight or training by hand
+Use 「New pairing」 for training, ground duty or standby that is not on the bar chart.
+@fig new
+1) **Pairing number**.
+2) Type of duty. Sectors are not needed unless it is a flight.
+3) Report and end times. An earlier end time means the next day.
+4) Enter the sectors in order.
+5) Crew needed for each position.
+
+## change | Handling changes after publishing | 4
+### Roster actions
+Flight changes on the bar chart, and crew going on leave, are collected here. Open it at least once a day.
+@fig al
+1) Switch between open and finished items.
+2) A crew member who can no longer work.
+3) **Auto-replace**. Finds someone else who meets the rules.
+4) **Open pairing**. Choose someone yourself.
+@tbl
+Change|Button|What happens
+Flight added|Create pairing, auto-assign|Creates a new pairing and assigns crew
+Time changed|Apply time|Checks the rules again for each person and updates the times
+Aircraft changed|Apply aircraft|Checks aircraft qualifications again
+Cancelled|Cancel pairing|Cancels the duty and notifies the crew
+Leave|Auto-replace|Replaces the crew member
+Items with less than 48 hours to departure have a different color. Deal with those first.
+### Seeing what changed
+「Roster changes」 compares the current roster with the one first published and lists additions, cancellations, time changes and replacements. You can send another reminder to crew who have not confirmed.
+### Entering actual flight times
+After the flight, open the pairing and enter the actual times. Accumulated flight hours and overseas allowances are calculated from them.
+@fig act
+1) When the crew reported.
+2) **Block out**. When the aircraft left the stand.
+3) **Block in**. When it arrived on stand.
+4) **Save results**. Everyone assigned changes to 「Flown」.
+5) **Fill with planned times** puts the original plan back.
+
+## rule | Rules and qualifications | 3
+### Rule check
+@fig ck
+1) Violations, items to check, leave conflicts and unconfirmed duties in the period.
+2) People with a problem are listed first. Select a name for details.
+@tbl
+Label|Meaning|What to do
+Violation|Breaks a legal limit on flight time or rest|Replace the person
+Check|Not enough data to decide, or close to a limit|Read the details and decide
+Leave conflict|A duty falls on a day of leave|Replace under 「Roster actions」
+Unconfirmed|The crew member has not acknowledged|Send a reminder
+### Crew list
+@fig rs
+1) Filter by flight crew, cabin crew and base.
+2) **Type qualification not set**. Find new crew here and add their rank and type. Without them, they are left out of auto-assignment.
+3) **Monthly cap**. Flight hours for people who fly less, such as team leaders.
+4) **Unavailable periods**. Leave, joining and leaving dates come from HR automatically.
+5) Use **Edit** to change rank, type and monthly limit.
+### Company rule values
+Under 「Rule settings」, set report time, minimum days off per month, flight hour limits, the standby ratio and more. Leave a value empty to use the default. Changes apply from the next calculation. Legal limits are always checked, whatever you set here.
+
+## team | Team schedule and past months | 2
+### Team schedule
+Department heads see the published schedule of their own team. Drafts and other teams are not shown.
+@fig tm
+1) Choose a department.
+2) The number of flights, standbys, training days and leave.
+3) Select a name to see only that person's schedule.
+### Last month
+@fig lm
+1) Average, highest and lowest flight hours.
+2) Sort from high to low, or low to high.
+3) Flight hours and routes for each person. Anyone more than 20% away from the average is marked, so you can even things out next month.
+「Edit history」 shows who changed what, and when.
+
+## qa | Questions
+?? I cannot see my schedule.
+That month has not been published yet. You will get an alert when it is.
+?? Auto-assignment keeps leaving someone out.
+Check their rank and aircraft qualification in the 「Crew list」, and whether they have unavailable dates or a monthly limit.
+?? I want to run auto-assignment again.
+Select 「Delete draft assignments」 and start again from step 3. Published duties are not deleted.
+?? It tells me to calculate again.
+A rule value or the crew list changed during the calculation. Start again from the preview.
+?? On my phone I see only three days.
+The screen is narrow, so it shows three days at a time. Choose a date to jump straight to it.
+?? Can I download it to Excel?
+The roster table cannot be downloaded yet. Flight hours and allowances are available under overseas stay allowance in Payroll.

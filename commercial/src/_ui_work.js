@@ -29,7 +29,7 @@ function wkRich(body){const B=body&&Array.isArray(body.b)?body.b:[];return B.map
 const wkRow=(tag,title,meta,btns,key)=>`<div class="wkrow"${key?` data-k="${esc(key)}"`:''}><div class="wkm"><b>${tag?`<span class="wktag">${esc(tag)}</span>`:''}${title}</b><small>${meta}</small></div><div class="wka">${btns}</div></div>`;
 const wkBtn=(act,id,label,pri,extra)=>`<button class="btn${pri?' pri':''}" data-act="${act}" data-id="${esc(id)}"${extra||''}>${label}</button>`;
 function wkItems(d){const now=Date.now(),H=3600e3,rd=x=>String(x.rdept||'')[0]==='@'?tL('개인 수신','To me'):esc(x.rdept),docT=x=>`${esc(x.fnm)} — ${esc(x.ttl)}`,L=[];
-  for(const x of d.apv)L.push({sec:'apv',urg:now-x.u>24*H?'24시간 경과':'',key:'apv:'+x.id,html:(u)=>wkRow(u,docT(x),`${tL("기안","Submitted by")} ${wkWho(x.by)}${wkDept(x.by)} · ${esc(x.no)} · ${wkAgo(x.u)}`,wkBtn('open',x.id,'결재',1))});
+  for(const x of d.apv)L.push({sec:'apv',urg:now-x.u>24*H?'24시간 경과':'',key:'apv:'+x.id,html:(u)=>wkRow(u,docT(x),`${tL("기안","Submitted by")} ${wkWho(x.by)}${wkDept(x.by)} · ${esc(x.no)} · ${wkAgo(x.u)}`,wkBtn('open',x.id,tL('결재','Review'),1))});
   for(const x of d.recv)L.push({sec:'recv',urg:x.rst==='new'&&now-x.at>24*H?'접수 대기':'',key:'recv:'+x.rid,html:(u)=>wkRow(u,docT(x),x.rst==='new'?`${rd(x)} 수신 · 기안 ${wkWho(x.by)}${wkDept(x.by)} · ${wkAgo(x.at)}`:`본인 담당 · ${rd(x)} · ${esc(x.no)}`,
     x.rst==='new'?wkBtn('open',x.id,'열람')+wkBtn('rAcc',x.rid,'접수',1)+wkBtn('rBack',x.rid,'반송'):wkBtn('open',x.id,'열람')+wkBtn('rDone',x.rid,'처리 완료',1))});
   for(const x of d.post)L.push({sec:'post',key:'post:'+x.id,html:(u)=>wkRow(u,docT(x),`${wkWho(x.by2)}님 대결 처리 · ${wkAgo(x.at)}`,wkBtn('open',x.id,'열람')+wkBtn('postOk',x.id,'후결 확인',1))});

@@ -75,11 +75,11 @@ function renderDash(){
     +k(T.gn?'bad':'',num(T.gt)+' · '+num(T.gn)+'석','블록·인센티브 · 노네임')+k('',V.flf==null?'–':Math.round(V.flf)+'% ('+T.fln+'편)','탑승률(실적 입력 편)')+k(V.entp!=null&&V.entp<50?'caution':'',V.entp==null?'–':Math.round(V.entp)+'%'+(T.old?' · 7일 경과 '+T.old:''),'입력률 · 7일 경과 편');
   {const sl=typeof salesLast==='function'?salesLast():{u:0};$('dsState').textContent=`${fa} ~ ${fb} (${days}일)`+(T.smp?` · 미입력 ${T.smp.toLocaleString()}편은 예시값`:T.n&&!T.ent?' · 입력 자료 없음':' · 입력 자료 기준')+(sl.u?` · 예약 입력 마지막 ${tsTxt(sl.u)}${sl.by?'('+sl.by+')':''}`:'')+' · 카드에 마우스를 올리면 정의 · 출처';}
   // 그래프 1: 출발 시기별
-  const tg=days<=45?'day':days<=200?'week':'month',tG=dashAgg(L,dsKeyFn(tg)).rows.sort((x,y)=>x.k<y.k?-1:1);$('dsT1').textContent=i18nMsgL({day:'출발일별',week:'출발 주별',month:'출발 월별'}[tg]+' 예약률');
+  const tg=days<=45?'day':days<=200?'week':'month',tG=dashAgg(L,dsKeyFn(tg)).rows.sort((x,y)=>x.k<y.k?-1:1);$('dsT1').textContent=tL({day:'출발일별',week:'출발 주별',month:'출발 월별'}[tg]+' 예약률','Booking rate by departure '+{day:'date',week:'week',month:'month'}[tg]);
   colChart($('dsC1'),tG.map(r=>{const v=aggV(r);return {label:tg==='month'?r.k.slice(2):r.k.slice(5,10),v:v.lf,tg:v.tg,tip:tipOf(r.k+(tg==='day'?' '+DOWK[isoDow(dnum(r.k))]:''),r)};}));
   // 그래프 2: 묶음 비교(공급석이 많은 16개)
   const gl=$('dsGrp').selectedOptions[0].textContent,big=G.rows.filter(r=>r.seats).sort((x,y)=>y.seats-x.seats).slice(0,16).sort((x,y)=>aggV(y).lf-aggV(x).lf);
-  $('dsT2').textContent=i18nMsgL(gl+' 예약률'+(G.rows.length>16?` — 공급석이 많은 16개(전체 ${G.rows.length}개는 아래 표)`:''));$('dsT3').textContent=i18nMsgL(gl+' 집계');
+  $('dsT2').textContent=SDL.lang==='en'?'Booking rate '+(i18nT(gl)||gl).replace(/^By/,'by')+(G.rows.length>16?` — top 16 by capacity (all ${G.rows.length} are in the table below)`:''):gl+' 예약률'+(G.rows.length>16?` — 공급석이 많은 16개(전체 ${G.rows.length}개는 아래 표)`:'');$('dsT3').textContent=i18nMsgL(gl+' 집계');
   rowChart($('dsC2'),big.map(r=>{const v=aggV(r);return {label:r.k,v:v.lf,tg:v.tg,tip:tipOf(r.k,r)};}));
   lineChart($('dsC3'),curve(L));
   // 우선 확인 편

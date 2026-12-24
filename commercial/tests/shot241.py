@@ -52,7 +52,7 @@ try:
         p.evaluate('''document.querySelector('#segFz button[data-v="1.25"]').click()''')
         p.click('#langBtn');p.wait_for_load_state('load');p.wait_for_function("window.__g&&window.__g.GS.on",timeout=120000);p.wait_for_timeout(1500)
         r=p.evaluate("({lang:document.documentElement.lang,demo:!!window.SD_DEMO,btn:document.getElementById('langBtn').textContent,real:Storage.prototype.getItem===undefined})");real=p.evaluate("sessionStorage.getItem('sdVelaK:sdLang')")
-        chk(r['lang']=='en' and r['demo'] and r['btn']=='한' and real=='en','시연 중 EN 단추: 영어로 바뀌고 시연 유지(이 탭에만 기억)',[r,real])
+        chk(r['lang']=='en' and r['demo'] and r['btn']=='KO' and real=='en','시연 중 EN 단추: 영어로 바뀌고 시연 유지(이 탭에만 기억)',[r,real])
         chk(p.evaluate("document.body.style.getPropertyValue('--fz')")=='1.25','English keeps demo font size')
         fzbad=[]
         for w in (1280,1440,1600,1760,1920):

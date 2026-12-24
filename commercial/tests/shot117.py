@@ -42,7 +42,6 @@ async def main():
           const C=DB.mkCfg||(DB.mkCfg={al:{},rt:{}});C.al=C.al||{};const prev=C.al.KAL;C.al.KAL={s:432,all:1};F.mkSeatEst&&F.mkSeatEst(M.d);
           document.getElementById('mkCmpBtn').click();await __sleep(800);o.c1=kal();o.txt=document.querySelector('#mkxDlg').innerText.includes('추정 ÷ (실측 × 포털 탑승객 ÷ 파일 탑승객) − 1');
           document.querySelector('#mkxDlg [data-x=close]').click();if(prev)C.al.KAL=prev;else delete C.al.KAL;
-          o.help=document.body.innerHTML.includes('추정 ÷ (실측 × 포털 탑승객 ÷ 파일 탑승객) − 1이고');o.helpOld=document.body.innerHTML.includes('추정 ÷ 실측 × 탑승객 비율 − 1');
           window.fetch=window.__f0;return o;})()""")
         print(json.dumps(r.get("dbg"),ensure_ascii=False)[:800])
         f,pu,a=r['file'],r['pub'],r['after']
@@ -54,7 +53,7 @@ async def main():
         ck(a['mode']=='file' and a['base']==166 and not a['busy'] and r['afterTxt'] is False and r['afterTbl']>0 and 'file:true' in r['pressed'],'S41-01 연속 전환 뒤 마지막 기준(실적 파일)으로 계산 · 「여는 중」 없음 · 표 · 단추 표시',{'a':a,'t':r['afterTxt'],'n':r['afterTbl'],'p':r['pressed']})
         ck(r['e6']==0 and r['nEq'],'S41-04 비교의 항공포털 쪽은 실측 월 환산 좌석 없이 순수 추정',{'e6':r['e6'],'nEq':r['nEq']})
         ck(r['c1']['se']>r['c0']['se']*1.2 and r['c1']['pp']==r['c0']['pp'],'S41-02 대한항공 편당 432석 저장 뒤 비교 창 다시 열면 새 좌석으로 계산(여객은 같음)',{'c0':r['c0'],'c1':r['c1']})
-        ck(r['txt'] and r['help'] and not r['helpOld'],'S41-05 비교 창 · 도움말 산식 = 추정 ÷ (실측 × 포털 탑승객 ÷ 파일 탑승객) − 1')
+        ck(r['txt'],'S41-05 비교 창 산식 = 추정 ÷ (실측 × 포털 탑승객 ÷ 파일 탑승객) − 1')
         ck(not E,'페이지 오류 없음 '+str(E[:3]))
         await b.close()
     print(f'\n== shot117: {len(OK)} ok / {len(BAD)} FAIL',BAD)

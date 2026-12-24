@@ -1,5 +1,5 @@
 """제증명 — 신청 → 발급 처리(담당자) → 인쇄 → 진위 확인 → 회사 정보"""
-import asyncio, sys
+import re, asyncio, sys
 from rec import Rec, Srv
 MX = "()=>{document.getElementById('mgDlg').hidden=true;document.getElementById('mgDc').innerHTML=''}"
 async def run(lang='ko'):
@@ -16,7 +16,7 @@ async def run(lang='ko'):
         await p.wait_for_timeout(1200); await p.click('#ceSide [data-v="co"]'); await p.wait_for_selector('#coN'); await p.wait_for_timeout(300); await R.fig('co', '.page:not([hidden]) .gwmain', ['#coN', '#coC', '#coA', '#coNe', '[data-ce="cosave"]'], pad=6, maxh=520)
         await R.login(sv, k1, 'cert', '#ceMain .gwrow'); await R.scene('발급되면 바로 인쇄하거나 PDF로 저장합니다.', to='print'); await R.click('#ceMain .gwrow:has-text("대출") [data-ce="open"]', until='.cepaper', wait=600); await R.fig('paper', '.page:not([hidden]) .gwmain', ['[data-ce="print"]', '[data-ce="printen"]', '.cetbl', '.ceno'], pad=6, maxh=1000); T = await p.inner_text('.ceno'); await R.cam('.cepaper', maxz=1.2)
         if await p.locator('[data-ce="printen"]').count(): await R.click('[data-ce="printen"]', until='#ceEnN', wait=400); await p.fill('#ceEnN', 'YOON Saebom'); await p.fill('#ceEnP', 'Bank loan application'); await R.fig('en', '#mgDc', ['#ceEnN', '#ceEnD', '#ceEnT', '#ceEnP', '#ceEnS', '[data-cen="go"]'], pad=14); await p.evaluate(MX)
-        no = T.split('발급 번호')[1].split('·')[0].strip(); h = T.split('확인 코드')[1].split()[0].strip(); print(no, h)
+        no = re.search(r'(?:발급 번호|Certificate No\.)\s*(\S+)', T)[1]; h = re.search(r'(?:확인 코드|Verification code)\s*(\S+)', T)[1]; print(no, h)
         await p.evaluate('scrollTo(0,0)'); await R.scene('받은 증명서가 진짜인지는 발급 번호와 확인 코드로 확인합니다.', still=False, to='verify'); await R.click('#ceSide [data-v="verify"]', until='#ceVn', wait=400); R.zoom(1.25); await R.type('#ceVn', no, step=3); await R.type('#ceVh', h, step=3); await R.click('[data-ce="vgo"]', wait=900); await R.fig('verify', '.page:not([hidden]) .gwmain', ['#ceVn', '#ceVh', '[data-ce="vgo"]', '#ceVr'], pad=6, maxh=340)
         await R.close(); print('scenes', len(R.sc), 'stills', R.n, 'figs', list(R.figs))
     finally: sv.stop()

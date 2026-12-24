@@ -26,7 +26,7 @@ function rcLine(k,r){const C=RC_CH,j=a=>a.filter(Boolean).join(' · ');
   if(k==='fam')return [j([C.rel[r.rel],esc(r.nm)]),j([rcD(r.birth),esc(r.job||''),r.live?'동거':'',r.dep?'부양':''])];
   if(k==='edu')return [j([C.lv[r.lv],esc(r.sch)]),j([esc(r.maj||''),rcRng(r.d1,r.d2),C.st[r.st]])];
   if(k==='car')return [esc(r.co),j([esc(r.dept||''),esc(r.pos||''),rcRng(r.d1,r.d2),esc(r.task||'')])];
-  if(k==='lic'||k==='lang'){const late=r.d2&&r.d2<new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);return [k==='lic'?esc(r.nm):j([esc(r.lng),esc(r.test||''),esc(r.score||'')]),j([k==='lic'?esc(r.no||''):'',k==='lic'?esc(r.org||''):'',r.d1?'취득 '+rcD(r.d1):'',r.d2?`<span class="${late?'cwwarn':''}">만료 ${rcD(r.d2)}${late?' (지남)':''}</span>`:''])];}
+  if(k==='lic'||k==='lang'){const late=r.d2&&r.d2<new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);return [k==='lic'?esc(r.nm):j([esc(r.lng),esc(r.test||''),esc(r.score||'')]),j([k==='lic'?esc(r.no||''):'',k==='lic'?esc(r.org||''):'',r.d1?tL('취득 ','Obtained ')+rcD(r.d1):'',r.d2?`<span class="${late?'cwwarn':''}">만료 ${rcD(r.d2)}${late?' (지남)':''}</span>`:''])];}
   if(k==='rew')return [esc(r.kind),j([rcD(r.d),esc(r.org||''),esc(r.note||'')])];return ['',''];}
 function rcOneHtml(k,v){const D=rcSec(k)[2],C=RC_CH,val=f=>{const x=v[f[0]];if(!x)return '';if(f[2].startsWith('c:'))return esc(C[f[2].slice(2)][x]||x);if(f[2]==='d'||f[2]==='m')return rcD(x);return esc(x);};
   const L=D.filter(f=>v[f[0]]);return L.length?`<dl class="mydl rcdl">${L.map(f=>`<div class="myf"><dt>${esc(f[1])}</dt><dd>${val(f)}</dd></div>`).join('')}</dl>`:'<p class="msg">등록된 내용이 없습니다.</p>';}

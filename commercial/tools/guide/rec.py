@@ -8,7 +8,7 @@ VW, VH, DSF = 1440, 744, 2
 
 class Srv:
     def __init__(s, port=8891):
-        s.port = port; s.url = f'http://localhost:{port}/'
+        port = s.port = int(os.environ.get('GUIDE_PORT', port)); s.url = f'http://localhost:{port}/'
         s.p = subprocess.Popen(['node', ROOT + '/tests/gsrv.mjs'], env=dict(os.environ, PORT=str(port)), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1.5)
     def call(s, m, pth, body=None, ck=None):
         h = {'X-G': '1', 'Origin': f'http://localhost:{s.port}', 'Content-Type': 'application/json'}
@@ -28,13 +28,22 @@ class Rec:
     """장면(scene) = 말 한 묶음 + 그동안 화면에서 일어나는 일"""
     def __init__(s, gid, lang='ko'):
         s.gid, s.lang = gid, lang; s.dir = f'{OUT}/{gid}/{lang}'; shutil.rmtree(s.dir, ignore_errors=True); os.makedirs(s.dir + '/st'); os.makedirs(s.dir + '/fig')
-        s.sc = []; s.n = 0; s.cur = [VW * .62, VH * .6]; s.err = []; s.figs = {}; s.z = 1; s.cr = [0, 0, VW, VH]
+        s.sc = []; s.n = 0; s.cur = [VW * .62, VH * .6]; s.err = []; s.figs = {}; s.z = 1; s.cr = [0, 0, VW, VH]; s.left = {}; s.seen = set()
     async def open(s, srv, ck, page, wait, real=False):
         s.pw = await async_playwright().start(); s.b = await s.pw.chromium.launch(args=['--lang=' + ('ko-KR' if s.lang == 'ko' else 'en-GB')], env=dict(os.environ, LANGUAGE='ko' if s.lang == 'ko' else 'en_GB', LANG='ko_KR.UTF-8' if s.lang == 'ko' else 'en_GB.UTF-8'))
         cx = await s.b.new_context(viewport={'width': VW, 'height': VH}, device_scale_factor=DSF, locale='ko-KR' if s.lang == 'ko' else 'en-US', timezone_id='Asia/Seoul'); s.cx = cx
         await cx.add_init_script(("" if real else "window.__SD_NOLOGIN__=true;") + "window.print=()=>{};localStorage.setItem('sdLang','%s')" % s.lang)
+        if s.lang == 'en': h = os.path.dirname(os.path.abspath(__file__)); await cx.add_init_script('window.__DATA_EN=Object.assign(' + open(h + '/en/names.json').read() + ',' + open(h + '/en/data.json').read() + ');' + open(h + '/dtv.js').read())
         await cx.add_cookies([{'name': 'gs', 'value': ck.split('=', 1)[1], 'domain': 'localhost', 'path': '/api/g', 'httpOnly': True, 'secure': True}])
-        s.pg = pg = await cx.new_page(); pg.on('pageerror', lambda e: s.err.append(str(e)))
+        s.pg = pg = await cx.new_page()
+        if s.lang == 'en':   # 영어 화면의 빈 날짜 칸은 누를 때 날짜 칸으로 바뀜 → 먼저 누른 뒤 넣음
+            f0 = pg.fill
+            async def fill(q, v, **k):
+                l = pg.locator(q).first; await l.wait_for(state='attached')
+                if await l.evaluate("e=>!!e.dataset.dt&&e.type==='text'"): await l.focus(); await pg.wait_for_timeout(80)
+                await f0(q, v, **k)
+            pg.fill = fill
+        pg.on('pageerror', lambda e: s.err.append(str(e)))
         await pg.route(re.compile(r'https://.*'), lambda r: r.abort()); await pg.goto(srv.url)
         await pg.wait_for_function("window.__g&&window.__g.GS.on", timeout=180000)
         await pg.add_style_tag(content='*{caret-color:transparent!important;scroll-behavior:auto!important}*,*::before,*::after{transition:none!important;animation:none!important}.toastbox,#gcToast{display:none!important}')
@@ -51,9 +60,14 @@ class Rec:
         await s.cx.clear_cookies(); await s.cx.add_cookies([{'name': 'gs', 'value': ck.split('=', 1)[1], 'domain': 'localhost', 'path': '/api/g', 'httpOnly': True, 'secure': True}]); pg = s.pg; await pg.goto(srv.url + '?u=2'); await pg.wait_for_function("window.__g&&window.__g.GS.on", timeout=180000)
         await pg.add_style_tag(content='*{caret-color:transparent!important;scroll-behavior:auto!important}*,*::before,*::after{transition:none!important;animation:none!important}.toastbox,#gcToast{display:none!important}')
         await s.goto(page, wait); await pg.wait_for_timeout(900)
+    async def shot(s, **k):
+        """영어판은 찍기 직전에 입력 칸의 가상 자료도 영어로 보이고, 찍은 뒤 되돌림"""
+        if s.lang == 'en': s.left |= await s.pg.evaluate('__dtv()'); s.seen |= set(await s.pg.evaluate('__seen()'))
+        await s.pg.screenshot(**k)
+        if s.lang == 'en': await s.pg.evaluate('__dtu()')
     def _ev(s, **k): s.sc[-1]['ev'].append(k)
     async def still(s, kind='cut'):
-        f = f'{s.dir}/st/{s.n:04d}.png'; await s.pg.screenshot(path=f); s.n += 1; s._ev(k='still', f=f, how=kind)
+        f = f'{s.dir}/st/{s.n:04d}.png'; await s.shot(path=f); s.n += 1; s._ev(k='still', f=f, how=kind)
     async def scene(s, *say, still=True, to=None):
         s.sc.append({'say': list(say), 'ev': [], 'to': to})
         if still: await s.still('fade')
@@ -78,6 +92,7 @@ class Rec:
         await s.pg.mouse.move(2, 2); await s.pg.wait_for_timeout(wait); await s.still()
     async def type(s, sel, text, nth=0, step=2):
         l = await s.move(sel, nth, .3 if len(text) < 40 else .2, .5); s._ev(k='click'); await l.click()
+        if s.lang == 'en' and re.search('[가-힣]', text): step = len(text)   # 찾는 이름은 한 번에 넣고 영어로 보임
         for i in range(step, len(text) + step, step):
             await l.fill(text[:i]); await s.still('type')
     async def hl(s, sel, nth=0, pad=6):
@@ -94,6 +109,7 @@ class Rec:
         if mpost: await s.pg.evaluate(mpost)
         await s.pg.set_viewport_size({'width': VW, 'height': VH}); await s.pg.wait_for_timeout(350); await s.pg.evaluate('y=>scrollTo(0,y)', y0)
     async def _fig(s, name, clip, marks, nth, pad, maxh, vw, vh):
+        if s.lang == 'en': await s.pg.evaluate('__dtv();__dtu()'); await s.pg.wait_for_timeout(60)
         clip, _, end = clip.partition(' >>> ')   # 'A >>> B' = A부터 B까지
         l = s.pg.locator(clip).nth(nth); top = await s.pg.evaluate("Math.max(0,...[...document.querySelectorAll('header,nav,.topbar,.subnav')].filter(e=>/sticky|fixed/.test(getComputedStyle(e).position)&&e.getBoundingClientRect().top<=1).map(e=>e.getBoundingClientRect().bottom).filter(b=>b<200))")
         await l.evaluate("(e,p)=>{const t=e.getBoundingClientRect().top;if(!e.closest('#mtRoll,#wkPrn,dialog'))scrollTo(0,Math.max(0,scrollY+t-p))}", max(top, 100) + pad); await s.pg.wait_for_timeout(120); b = await l.bounding_box(); X = []
@@ -109,7 +125,7 @@ class Rec:
             if bb[2] > 0 and bb[3] > 0: X.append([i + 1, *bb])
         await s.pg.evaluate("""([X,cx,cy])=>{const w=document.createElement('div');w.id='__mk';w.style.cssText='position:fixed;inset:0;z-index:2147483647;pointer-events:none';w.innerHTML=X.map(([n,x,y,a,b])=>`<div style="position:absolute;left:${x-4}px;top:${y-4}px;width:${a+8}px;height:${b+8}px;border:2px solid #e8590c;border-radius:9px"></div><div style="position:absolute;left:${Math.max(cx+3,x-19)}px;top:${Math.max(cy+2,y-10)}px;width:23px;height:23px;border-radius:50%;background:#e8590c;color:#fff;font:700 13px/23px 'IBM Plex Sans KR',sans-serif;text-align:center;box-shadow:0 0 0 2px #fff">${n}</div>`).join('');document.body.appendChild(w);w.popover='manual';w.style.cssText+=';display:block!important;visibility:visible!important;width:auto;height:auto;border:0;padding:0;margin:0;background:none;overflow:visible';w.showPopover()}""", [X, max(0, b["x"] - pad), max(0, b["y"] - pad)])
         x, y = max(0, b['x'] - pad), max(0, b['y'] - pad); w, h = min(vw - x, b['width'] + 2 * pad), min(vh - y, b['height'] + 2 * pad, maxh)
-        await s.pg.screenshot(path=f'{s.dir}/fig/{name}.png', clip={'x': x, 'y': y, 'width': w, 'height': h}); await s.pg.evaluate("document.getElementById('__mk').remove()"); s.figs[name] = [round(w), round(h)]
+        await s.shot(path=f'{s.dir}/fig/{name}.png', clip={'x': x, 'y': y, 'width': w, 'height': h}); await s.pg.evaluate("document.getElementById('__mk').remove()"); s.figs[name] = [round(w), round(h)]
     async def tall(s, h, *a, **k):
         """긴 화면은 창 높이를 잠시 키워 그림을 찍음"""
         global VH
@@ -126,5 +142,5 @@ class Rec:
             if i % 4 == 3: s._ev(k='jump', x=q[0], y=q[1]); await s.still('type')
         await s.pg.mouse.up(); await s.still('type')
     async def close(s):
-        json.dump({'id': s.gid, 'lang': s.lang, 'vw': VW, 'vh': VH, 'dsf': DSF, 'scenes': s.sc, 'figs': s.figs}, open(s.dir + '/scenes.json', 'w'), ensure_ascii=False)
+        json.dump({'id': s.gid, 'lang': s.lang, 'vw': VW, 'vh': VH, 'dsf': DSF, 'scenes': s.sc, 'figs': s.figs}, open(s.dir + '/scenes.json', 'w'), ensure_ascii=False); json.dump(s.left, open(s.dir + '/left.json', 'w'), ensure_ascii=False, indent=0); json.dump(sorted(s.seen), open(s.dir + '/seen.json', 'w'), ensure_ascii=False, indent=0)
         await s.b.close(); await s.pw.stop(); assert not s.err, s.err[:3]

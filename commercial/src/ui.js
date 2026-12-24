@@ -363,7 +363,7 @@ function renderDetail(){
     <div class="detail-edit">
       <div class="fields"><label class="fld"><span>예약(명)</span><input type="number" id="qB" min="0" value="${en.b==null?'':en.b}"></label><label class="fld"><span>목표(%)</span><input type="number" id="qT" min="0" max="130" value="${en.tg==null?'':en.tg}"></label><label class="fld fgrow"><span>메모</span><input type="text" id="qM" value="${esc(l.memo||'')}" placeholder="예: 기재 변경 예정"></label><button class="btn pri" data-act="lsave">저장</button><button class="btn" data-act="gopen">블록 · 인센티브</button></div>
       <div class="acts"><button class="btn sm" data-act="d-15">−15분</button><button class="btn sm" data-act="d15">+15분</button><button class="btn sm" data-act="d30">+30분</button><button class="btn sm" data-act="d60">+60분</button>
-      <button class="btn sm" data-act="cnl">${l.cnl?'결항 취소':'결항'}</button><button class="btn sm" data-act="tray">미배정 처리</button>
+      <button class="btn sm" data-act="cnl">${l.cnl?tL('결항 취소','Undo cancellation'):tL('결항','Cancel flight')}</button><button class="btn sm" data-act="tray">미배정 처리</button>
       <button class="btn sm" data-act="hist">변경 이력</button><button class="btn sm" data-act="alt">대체편 조회</button>${canPage('fare')?'<button class="btn sm" data-act="fare">운임 조회</button>':''}<button class="btn sm" data-act="swap">이 편부터 기재 교환</button><button class="btn sm" data-act="orig">계획 복원</button></div></div>`;if(typeof crLegLoad==='function')crLegLoad(l);}
   else if(sel.kind==='blk'){const b=DB.blocks.find(x=>x.id===sel.id);if(!b){el.innerHTML='';return;}
     el.innerHTML=`<dl class="dl"><dt>블록</dt><dd>${esc(b.label)}</dd><dt>기재</dt><dd>${esc(b.tail)}</dd><dt>기간</dt><dd>${dtx(b.s,0)}Z – ${dtx(b.e,0)}Z (${dur(b.e-b.s)})</dd></dl><div class="acts"><button class="btn sm" data-act="b-60">1시간 줄이기</button><button class="btn sm" data-act="b60">1시간 늘리기</button><button class="btn sm" data-act="b1440">하루 늘리기</button><button class="btn sm danger" data-act="bdel">블록 삭제</button>${b.kind!=='STBY'?'<button class="btn sm pri" data-act="aog">AOG 대응안</button>':''}</div>`;}
@@ -420,8 +420,8 @@ function lvLegend(){if(typeof lvMode!=='function'||!lvMode())return '';const st=
 function legendHTML(P){
   const sw=(c,b)=>`<span class="sw" style="background:${c};border-color:${b}"></span>`,U=u();
   if(U.view==='sales'){const M=METRICS[U.metric],th=M[2],un=M[1];
-    return `<span><b>${M[0]}</b></span><span>${sw('#fbe3df','#de8c82')}${th[0]}${un} 미만</span><span>${sw('#fff0cf','#dcb14e')}${th[0]}~${th[1]}${un}</span><span>${sw('#e6f3d9','#93bd6a')}${th[1]}~${th[2]}${un}</span><span>${sw('#d6efdf','#55ab7e')}${th[2]}${un} 이상</span>${U.metric==='lf'?`<span>${sw('#e9e2fb','#8b6fd6')}좌석 초과</span>`:''}<span>${sw('#f1f3f6','#b8c0cc')}자료 없음</span><span>바 안의 진한 띠 = 예약률</span><span style="color:#c8281c">N숫자 = 노네임 좌석</span><span style="color:#177a55">G = 명단 OK 단체</span>${lvLegend()}${P?'':'<button class="btn sm lgh" data-hgo="h-bar">바 읽는 법 ?</button>'}`;}
-  return `<span>${sw('var(--dom)','var(--dom-b)')}국내</span><span>${sw('var(--reg)','var(--reg-b)')}단거리(4시간 미만)</span><span>${sw('var(--mid)','var(--mid-b)')}중거리</span><span>${sw('var(--lh)','var(--lh-b)')}장거리(7시간 이상)</span><span>왼쪽 굵은 띠 = 계획에서 기재를 바꾼 편</span><span>주황 숫자 = 변경 시간(분)</span><span>점선 빈 칸 = 원래 자리</span><span>검은 모서리 = 메모</span><span style="color:#c8281c">N숫자 = 노네임 좌석</span><span style="color:#177a55">G = 명단 OK 단체</span><span>바 사이 숫자 = 지상시간</span><span><b class="kdtag kC">전세</b> <b class="kdtag kX">부정기</b> <b class="kdtag kF">페리</b> = 부정기 · 전세 편(굵은 테두리, 빗금은 협의 중)</span><span>점선 세로줄 = 현지 자정</span>${P?'':'<span style="color:#e0457b">분홍 선 = 지금</span>'}${lvLegend()}${P?'':'<button class="btn sm lgh" data-hgo="h-bar">바 읽는 법 ?</button>'}${window.__crFill&&Object.keys(window.__crFill).length?'<span><i class="crdot f"></i>승무원 편성 완료</span><span><i class="crdot o"></i>승무원 빈 자리</span>':''}`;
+    return `<span><b>${M[0]}</b></span><span>${sw('#fbe3df','#de8c82')}${th[0]}${un} 미만</span><span>${sw('#fff0cf','#dcb14e')}${th[0]}~${th[1]}${un}</span><span>${sw('#e6f3d9','#93bd6a')}${th[1]}~${th[2]}${un}</span><span>${sw('#d6efdf','#55ab7e')}${th[2]}${un} 이상</span>${U.metric==='lf'?`<span>${sw('#e9e2fb','#8b6fd6')}좌석 초과</span>`:''}<span>${sw('#f1f3f6','#b8c0cc')}자료 없음</span><span>바 안의 진한 띠 = 예약률</span><span style="color:#c8281c">N숫자 = 노네임 좌석</span><span style="color:#177a55">G = 명단 OK 단체</span>${lvLegend()}${P?'':'<button class="btn sm lgh" data-hgo="bar">바 읽는 법 ?</button>'}`;}
+  return `<span>${sw('var(--dom)','var(--dom-b)')}국내</span><span>${sw('var(--reg)','var(--reg-b)')}단거리(4시간 미만)</span><span>${sw('var(--mid)','var(--mid-b)')}중거리</span><span>${sw('var(--lh)','var(--lh-b)')}장거리(7시간 이상)</span><span>왼쪽 굵은 띠 = 계획에서 기재를 바꾼 편</span><span>주황 숫자 = 변경 시간(분)</span><span>점선 빈 칸 = 원래 자리</span><span>검은 모서리 = 메모</span><span style="color:#c8281c">N숫자 = 노네임 좌석</span><span style="color:#177a55">G = 명단 OK 단체</span><span>바 사이 숫자 = 지상시간</span><span><b class="kdtag kC">전세</b> <b class="kdtag kX">부정기</b> <b class="kdtag kF">페리</b> = 부정기 · 전세 편(굵은 테두리, 빗금은 협의 중)</span><span>점선 세로줄 = 현지 자정</span>${P?'':'<span style="color:#e0457b">분홍 선 = 지금</span>'}${lvLegend()}${P?'':'<button class="btn sm lgh" data-hgo="bar">바 읽는 법 ?</button>'}${window.__crFill&&Object.keys(window.__crFill).length?'<span><i class="crdot f"></i>승무원 편성 완료</span><span><i class="crdot o"></i>승무원 빈 자리</span>':''}`;
 }
 function renderSales(){
   if($('entry').hidden||$('enXl').hidden)return;
@@ -546,7 +546,7 @@ function renderLed(){
 /*@@SALES@@*/
 /*@@LIVE@@*/
 /*@@MKT@@*/
-/*@@VID@@*/
+/*@@GRL@@*/
 /*@@HELP@@*/
 /*@@TOUR@@*/
 let fareLeg=null;
@@ -727,8 +727,8 @@ function histOvOff(ov){if(HIST.pop)return;try{const c=history.state||{};if(c.sd&
 function helpHide(){$('help').hidden=true;histOvOff('help');}
 /* ── 겹친 창(3.45.3 · S62-03): 「뒤로」와 Esc는 지금 맨 위에 보이는 창 하나만 닫음 — 그 아래 창과 화면은 그대로 ──
    맨 위 = 열려 있는 창 가운데 z-index가 가장 큰 것(같으면 문서에서 뒤에 있는 것). 예약 입력 · 대시보드는 「화면」이라 뒤로에서는 창으로 집계하지 않음(화면 이동으로 처리) */
-const OVC={vid:()=>vidClose(),help:()=>helpHide(),brf:()=>brfClose(),rrDlg:()=>rrClose(),gpDlg:()=>gpClose(),sfaDlg:()=>sfaClose(),team:()=>closeTeam(),prn:()=>closePrn(),histDlg:()=>closeHist(),altDlg:()=>closeAlt(),gdlg:()=>closeG(),aogDlg:()=>closeAog(),mkcDlg:()=>mkcClose(),mgDlg:()=>msgDlgX(),wkPrn:()=>{$('wkPrn').hidden=true;document.body.classList.remove('wkprinting');},cfm:()=>{if(typeof cfmDone==='function'&&cfmDone)cfmDone(false);},entry:()=>{closeEntry();histPush('');},dash:()=>{closeDash();histPush('');}},
-  OVK={vid:'vid',help:'help',brf:'brf',rrDlg:'rr',gpDlg:'gp',sfaDlg:'sfa'};   // 방문 기록에 남는 창: 창 id → 기록의 ov 값
+const OVC={help:()=>helpHide(),brf:()=>brfClose(),rrDlg:()=>rrClose(),gpDlg:()=>gpClose(),sfaDlg:()=>sfaClose(),team:()=>closeTeam(),prn:()=>closePrn(),histDlg:()=>closeHist(),altDlg:()=>closeAlt(),gdlg:()=>closeG(),aogDlg:()=>closeAog(),mkcDlg:()=>mkcClose(),mgDlg:()=>msgDlgX(),wkPrn:()=>{$('wkPrn').hidden=true;document.body.classList.remove('wkprinting');},cfm:()=>{if(typeof cfmDone==='function'&&cfmDone)cfmDone(false);},entry:()=>{closeEntry();histPush('');},dash:()=>{closeDash();histPush('');}},
+  OVK={help:'help',brf:'brf',rrDlg:'rr',gpDlg:'gp',sfaDlg:'sfa'};   // 방문 기록에 남는 창: 창 id → 기록의 ov 값
 function ovOpen(pages){return [...document.querySelectorAll('.help,.gdlg,.mgdlg,.hzbox,#wkPrn')].filter(e=>!e.hidden&&e.id&&(pages||(e.id!=='entry'&&e.id!=='dash'))).map((e,i)=>({e,i,z:+getComputedStyle(e).zIndex||0})).sort((a,b)=>a.z-b.z||a.i-b.i).map(x=>x.e);}   // 아래 → 위
 function ovClose(e){const f=OVC[e.id];try{if(f)f();else e.hidden=true;}catch(err){console.error(err);}return e.hidden;}
 /* Esc: 창이 둘 이상 겹쳐 있을 때 맨 위 창부터. 창이 하나일 때와 확인 창 · 둘러보기 · 로그인 화면 · 열린 작은 메뉴는 저마다의 처리에 맡김 */
@@ -753,9 +753,8 @@ function histInit(){try{const r={sd:1,root:1,i:0};history.replaceState(r,'');HIS
       if(window.histDraftSave)histDraftSave(prev);   /* W513-02: 떠나는 작성 화면의 내용 보관 */
       if(s.pg&&s.pg!==curPage())go(s.pg);
       if(typeof histSubRestore==='function')histSubRestore(s);   /* 3.51.1: 화면 안의 위치(메뉴 · 상세)도 되돌림 */
-      /* 기록이 가리키는 창을 되살림: 도움말, 영상(도움말 위) — 화면과 기록을 맞춰 다음 뒤로가 그 창을 닫게(3.45.4: 영상도 되살림) */
-      if((s.ov==='help'||s.ov==='vid')&&$('help').hidden)helpOpen();
-      if(s.ov==='vid'&&$('vid').hidden)vidOpen(typeof VIDCUR!=='undefined'&&VIDCUR!=null?VIDCUR:undefined);}
+      /* 기록이 가리키는 창을 되살림: 도움말 — 화면과 기록을 맞춰 다음 뒤로가 그 창을 닫게 */
+      if(s.ov==='help'&&$('help').hidden)helpOpen();}
     catch(err){console.error(err);}finally{HIST.pop=0;}});}
 /* ── 오늘 할 일 ── */
 const td={more:{}};
@@ -824,7 +823,6 @@ async function init(){
   const setCab=()=>{const c=TYPES[$('aType').value].cab;$('aJ').value=c[0];$('aW').value=c[1];$('aY').value=c[2];};setCab();$('aType').addEventListener('change',setCab);
   try{mkInit();}catch(e){console.error(e);}
   try{supInit();}catch(e){console.error(e);}
-  try{vidInit();}catch(e){console.error(e);}
   if(DB.ui)DB.ui.start=today();   // 바차트는 열 때마다 오늘(맨 위 「현지 시각」 기준 — 지점 현지 · UTC · 기기)부터 표시(3.23.0)
   fillSelects();fillPickers();syncControls();renderCfg();$('snSel').value=DB.seasons[0].id;renderPats();
   $('csvSnap').value=today();$('bDay').value=u().start;
@@ -865,11 +863,10 @@ async function init(){
   $('fsBtn').addEventListener('click',()=>{if(big){if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});setBig(false);return;}
     setBig(true);const el=document.documentElement;try{const p=el.requestFullscreen&&el.requestFullscreen();if(p&&p.catch)p.catch(()=>{});}catch(e){}});
   document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&big)setBig(false);else setTimeout(()=>{fitHeight();render();},120);});
-  try{helpBuild();}catch(e){console.error(e);}
   // 맨 위 남색 바의 실제 높이(휴대폰은 두세 줄) — 도움말 · 대화 상자가 그 아래에서 시작하도록
   {const hd=()=>{const a=$('appbar');if(a)document.documentElement.style.setProperty('--hdrh',a.offsetHeight+'px');};hd();window.addEventListener('resize',hd);setTimeout(hd,800);if(window.ResizeObserver&&$('appbar'))new ResizeObserver(hd).observe($('appbar'));}
   $('helpBtn').addEventListener('click',()=>{if(!$('help').hidden){helpHide();return;}helpOpen();$('helpClose').focus();});   /* 3.45.2: 열려 있을 때 다시 누르면 닫힘 */
-  $('legend').addEventListener('click',e=>{const b=e.target.closest('[data-hgo]');if(!b)return;helpOpen(lvMode()&&lvView()?'h-live':b.dataset.hgo);});
+  $('legend').addEventListener('click',e=>{const b=e.target.closest('[data-hgo]');if(!b)return;if(lvMode()&&lvView())helpOpen('live');else helpOpen('chart',b.dataset.hgo);});
   $('helpClose').addEventListener('click',()=>{helpHide();$('helpBtn').focus();});
   // 나만의 바차트
   document.querySelectorAll('[data-pk]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.pk,U=u();if(k==='t-all')U.fT=null;else if(k==='t-none')U.fT=[];else if(k==='r-all')U.fR=null;else U.fR=[];fillPickers();dirty();render();}));

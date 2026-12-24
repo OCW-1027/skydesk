@@ -12,10 +12,10 @@ const acHqs=()=>[...new Set((GS.depts||[]).filter(d=>d.hq).map(d=>d.hq))];
 const acWho=r=>r.wk==='a'?'전사원':r.wk==='u'?((apvU(r.who)||{}).nm||'(알 수 없는 사용자)'):r.who;
 const acScope=r=>r.scope==='list'?`${AC_SC.list}(${(r.depts||[]).join(', ')})`:AC_SC[r.scope]||r.scope;
 /* 한 사람의 실제 권한(가장 넓은 것)과 근거 */
-function acEff(u,sys){const R=[],heads=(GS.depts||[]).filter(d=>d.head===u.id);if(u.role==='V')return {lvl:AC_SELF.includes(sys)?1:0,why:AC_SELF.includes(sys)?['본인 기본']:[],scope:'self'};
-  if(AC_SELF.includes(sys))R.push({lvl:1,scope:'self',why:'본인 기본'});
-  (AC.rows||[]).filter(r=>r.sys===sys&&(r.wk==='a'||(r.wk==='h'&&r.who===u.hq)||(r.wk==='d'&&r.who===u.dept)||(r.wk==='u'&&r.who===u.id))).forEach(r=>R.push({lvl:r.lvl,scope:r.scope,why:`${AC_WK[r.wk]}${r.wk==='a'?'':' '+acWho(r)} · ${AC_LV[r.lvl]}(${acScope(r)})`}));
-  if(AC_HEAD.includes(sys)&&heads.length)R.push({lvl:2,scope:heads.some(d=>d.hq===d.nm)?'hq':'dept',why:`부서장 자동(${heads.map(d=>d.nm).join(', ')})`});
+function acEff(u,sys){const R=[],heads=(GS.depts||[]).filter(d=>d.head===u.id);if(u.role==='V')return {lvl:AC_SELF.includes(sys)?1:0,why:AC_SELF.includes(sys)?[tL('본인 기본','Default for own data')]:[],scope:'self'};
+  if(AC_SELF.includes(sys))R.push({lvl:1,scope:'self',why:tL('본인 기본','Default for own data')});
+  (AC.rows||[]).filter(r=>r.sys===sys&&(r.wk==='a'||(r.wk==='h'&&r.who===u.hq)||(r.wk==='d'&&r.who===u.dept)||(r.wk==='u'&&r.who===u.id))).forEach(r=>R.push({lvl:r.lvl,scope:r.scope,why:tL(`${AC_WK[r.wk]}${r.wk==='a'?'':' '+acWho(r)} · ${AC_LV[r.lvl]}(${acScope(r)})`,`${i18nMsgL(AC_WK[r.wk])}${r.wk==='a'?'':' '+(I18N_DEPT[acWho(r)]||acWho(r))} · ${i18nMsgL(AC_LV[r.lvl])} (${i18nMsgL(acScope(r))})`)}));
+  if(AC_HEAD.includes(sys)&&heads.length)R.push({lvl:2,scope:heads.some(d=>d.hq===d.nm)?'hq':'dept',why:tL(`부서장 자동(${heads.map(d=>d.nm).join(', ')})`,`Department head (${heads.map(d=>I18N_DEPT[d.nm]||d.nm).join(', ')})`)});
   const top=R.reduce((a,x)=>!a||x.lvl>a.lvl||(x.lvl===a.lvl&&['self','dept','list','hq','all'].indexOf(x.scope)>['self','dept','list','hq','all'].indexOf(a.scope))?x:a,null);
   return {lvl:top?top.lvl:0,scope:top?top.scope:'',why:R.map(x=>x.why)};}
 async function acOpen(){const s=$('acSide');if(!s)return;if(!GS.on||!window.__gadm){s.hidden=true;$('acMain').innerHTML=`<div class="gwempty"><p>관리자만 사용할 수 있습니다.</p></div>`;return;}s.hidden=false;
@@ -28,11 +28,11 @@ function acDraw(){const el=$('acMain');if(!el)return;if(AC.view==='mods')return 
   const bl=base?base.lvl:0,bs=base?base.scope:'all';
   el.innerHTML=`<div class="aclay"><div class="acmainc">
     <section class="accard acbase"><header><b>전사원 기본 권한</b><small>모든 직원(조회 전용 계정 제외)에게 적용됩니다. 기본은 본인 · 조회까지이며, 편집 · 관리는 아래에서 본부 · 부서 · 개인별로 추가합니다.</small></header>
-      ${pay?`<p class="msg">급여 권한은 개인에게만 지정할 수 있습니다(2인 승인). 직원 본인의 명세서 열람은 기본으로 허용됩니다.</p>`:`<div class="acrow"><span class="aclb">단계</span><div class="wkchips" id="acBl">${[0,1,2].map(l=>`<button class="wkpick" data-v="${l}" aria-pressed="${bl===l}">${AC_LV[l]}</button>`).join('')}</div></div>
+      ${pay?`<p class="msg">급여 권한은 개인에게만 지정할 수 있습니다(2인 승인). 직원 본인의 명세서 열람은 기본으로 허용됩니다.</p>`:`<div class="acrow"><span class="aclb">${tL('단계','Level')}</span><div class="wkchips" id="acBl">${[0,1,2].map(l=>`<button class="wkpick" data-v="${l}" aria-pressed="${bl===l}">${AC_LV[l]}</button>`).join('')}</div></div>
       <div class="acrow" id="acBsW"${bl===2?'':' hidden'}><span class="aclb">범위</span><div class="wkchips" id="acBs">${['dept','hq','all'].map(s=>`<button class="wkpick" data-v="${s}" aria-pressed="${bs===s}">${AC_SC[s]}</button>`).join('')}</div></div>
       ${AC.can.grant?`<div class="acrow"><span class="aclb"></span><button class="btn pri" data-ac="base">저장</button>${base?`<small class="msg">최종 지정: ${esc((apvU(base.by)||{}).nm||'')} · ${ctT(base.t)}</small>`:''}</div>`:''}`}</section>
     <section class="accard"><header><b>추가 권한</b><small>${add.length}건 · 같은 직원에게 여러 줄이 해당되면 가장 넓은 권한이 적용됩니다.</small></header>
-      ${add.length?`<table class="actbl acadd"><thead><tr><th>대상</th><th>단계</th><th>범위</th><th>지정</th><th></th></tr></thead><tbody>${add.map(r=>`<tr><td><span class="actag w-${r.wk}">${AC_WK[r.wk]}</span> ${esc(acWho(r))}</td><td data-l="단계"><span class="aclv l${r.lvl}">${AC_LV[r.lvl]}</span></td><td data-l="범위">${esc(acScope(r))}</td><td data-l="지정"><small data-noi18n>${esc((apvU(r.by)||{}).nm||'')}${r.ok?tL(' · 승인 ',' · Approved by ')+esc((apvU(r.ok)||{}).nm||''):''} <br>${ctT(r.t)}</small></td>
+      ${add.length?`<table class="actbl acadd"><thead><tr><th>대상</th><th>${tL('단계','Level')}</th><th>범위</th><th>지정</th><th></th></tr></thead><tbody>${add.map(r=>`<tr><td><span class="actag w-${r.wk}">${AC_WK[r.wk]}</span> ${esc(acWho(r))}</td><td data-l="단계"><span class="aclv l${r.lvl}">${AC_LV[r.lvl]}</span></td><td data-l="범위">${esc(acScope(r))}</td><td data-l="지정"><small data-noi18n>${esc((apvU(r.by)||{}).nm||'')}${r.ok?tL(' · 승인 ',' · Approved by ')+esc((apvU(r.ok)||{}).nm||''):''} <br>${ctT(r.t)}</small></td>
         <td class="acops">${AC.can.grant?`<button class="btn sm" data-ac="edit" data-id="${esc(r.id)}">수정</button><button class="btn sm warn" data-ac="del" data-id="${esc(r.id)}">삭제</button>`:''}</td></tr>`).join('')}</tbody></table>`:`<p class="msg">추가 권한이 없습니다.</p>`}</section></div>
     <aside class="acpv">${acPreview(sys)}</aside></div>`;}
 function acPreview(sys){const P=acPeople(),H=acHqs(),byH={},q=AC.pq.trim().toLowerCase();P.forEach(u=>{const h=u.hq||u.dept||'(미배치)',e=acEff(u,sys);(byH[h]=byH[h]||[0,0,0,0,0])[e.lvl]++;});
@@ -57,7 +57,7 @@ function acAddDlg(wk,row,uid){const sys=AC.sys,S={wk,targets:row?[row.who]:uid?[
     :row||uid?`<p><b>${esc((apvU(S.targets[0])||{}).nm||'')}</b></p>`:`<div class="ctpick">${msgPick(acPeople(),{id:'\u0000'},[],true)}</div>`;
   const body=()=>`<div class="ctdlg acdlg"><p class="msg">${AC_NM[sys]} · ${AC_WK[wk]} 권한${row?' 수정':' 추가'}${sys==='pay'?' — 급여 권한은 다른 급여 책임자의 승인 후 적용됩니다.':''}</p>
     ${row?`<p><span class="actag w-${wk}">${AC_WK[wk]}</span> <b>${esc(acWho(row))}</b></p>`:`<div class="rqfld rqw"><span class="rqlb">대상 <i class="apreq">필수</i></span>${tgt()}</div>`}
-    <div class="rqfld rqw"><span class="rqlb">단계</span><div class="wkchips" id="acLv">${[1,2,3,4].map(l=>`<button class="wkpick" data-v="${l}" aria-pressed="${S.lvl===l}">${AC_LV[l]}</button>`).join('')}</div><small class="msg">본인: 자기 자료만 · 조회: 범위 안 자료 보기 · 편집: 등록 · 수정 · 관리: 확정 · 권한 · 설정</small></div>
+    <div class="rqfld rqw"><span class="rqlb">${tL('단계','Level')}</span><div class="wkchips" id="acLv">${[1,2,3,4].map(l=>`<button class="wkpick" data-v="${l}" aria-pressed="${S.lvl===l}">${AC_LV[l]}</button>`).join('')}</div><small class="msg">본인: 자기 자료만 · 조회: 범위 안 자료 보기 · 편집: 등록 · 수정 · 관리: 확정 · 권한 · 설정</small></div>
     <div class="rqfld rqw" id="acScW"${S.lvl===1?' hidden':''}><span class="rqlb">범위</span><div class="wkchips" id="acSc">${['dept','hq','all','list'].map(s=>`<button class="wkpick" data-v="${s}" aria-pressed="${S.scope===s}">${AC_SC[s]}</button>`).join('')}</div>
       <div class="actree" id="acDl"${S.scope==='list'?'':' hidden'}>${acHqs().map(h=>`<div><small>${esc(h)}</small><div class="wkchips">${D.filter(d=>d.hq===h).map(d=>`<button class="wkpick" data-v="${esc(d.nm)}" aria-pressed="${S.depts.includes(d.nm)}">${esc(d.nm)}</button>`).join('')}</div></div>`).join('')}</div></div>
     <p class="msg" id="acDm" role="status"></p><div class="ctdlgb"><button class="btn" data-acd="x">취소</button><button class="btn pri" data-acd="go">${row?'저장':'추가'}</button></div></div>`;
@@ -97,7 +97,7 @@ const AUD={k:'all',from:'',to:'',q:'',rows:null,more:false,pay:0,err:'',busy:0,s
 const AUD_K=[['all','전체'],['acct','로그인 · 계정'],['sys','권한 · 설정'],['pay','급여 · 퍼듐'],['hr','인사 · 교육 · 증명서'],['att','근태'],['crew','승무원 스케줄'],['gw','그룹웨어 · 문서'],['dl','다운로드 · 출력']];
 const AUD_A={login:'로그인',fail:'로그인 실패',lock:'로그인 잠금',pw:'비밀번호 변경',setup:'첫 관리자 등록',recover:'복구 키로 재설정',recover_fail:'복구 키 불일치',user_new:'ID 발급',user_reset:'비밀번호 초기화',user_del:'계정 삭제',user_edit:'계정 수정',invite:'초대',sso_ok:'회사 계정 로그인',sso_fail:'회사 계정 로그인 실패',sso_link:'회사 계정 연결',sso_unlink:'회사 계정 연결 해제',sso_allow:'통합 로그인 사전 배정',sso_req_rej:'연결 요청 반려',
   settings:'설정 변경',seed:'시연 자료 넣기',unseed:'시연 자료 빼기',gw_admin:'그룹웨어 관리 설정',dept_area:'부서 국내/해외',org:'조직 변경',org_plead:'파트장 지정',push_test:'알림 시험',emoji:'이모지',audit_export:'감사 기록 다운로드',
-  acl_set:'권한 지정',acl_del:'권한 삭제',acl_maker:'메이커 지정',acl_req:'급여 권한 요청',acl_req_ok:'급여 권한 승인',acl_req_rej:'급여 권한 거절',acl_req_cancel:'급여 권한 요청 취소',
+  acl_set:'권한 지정',mods_set:'부서별 메뉴 변경',acl_del:'권한 삭제',acl_maker:'메이커 지정',acl_req:'급여 권한 요청',acl_req_ok:'급여 권한 승인',acl_req_rej:'급여 권한 거절',acl_req_cancel:'급여 권한 요청 취소',
   pay_run_new:'급여 작업 생성',pay_calc:'급여 계산',pay_req:'급여 확정 요청',pay_ok:'급여 확정',pay_open:'명세서 공개',pay_back:'급여 되돌림',pay_void:'급여 작업 취소',pay_slip:'명세 수정',pay_emp:'급여 기준 저장',pay_cfg:'급여 설정',pay_cfg_jp:'일본 급여 설정',pay_nc:'年末調整 申告(담당)',pay_nc_self:'年末調整 申告(본인)',pay_stdrem:'標準報酬 적용',
   pd_calc:'퍼듐 계산',pd_close:'퍼듐 확정',pd_reopen:'퍼듐 다시 열기',pd_cfg:'퍼듐 계산 규칙',pd_rates:'퍼듐 기준표',pd_item:'퍼듐 선지급 · 차액',pd_item_del:'퍼듐 항목 삭제',pd_adj:'퍼듐 조정',pd_obj:'퍼듐 이의 신청',pd_obj_ans:'퍼듐 이의 답변',
   hr_emp:'인사 카드 저장',hr_prof:'인사기록카드 저장',hr_move:'발령 등록',hr_move_new:'발령 품의',hr_move_del:'예정 발령 취소',hr_join:'입사 등록',hr_joins:'직원 일괄 등록',hr_export:'인사 기록 다운로드',hr_chk:'입퇴사 체크리스트',hr_chk_tpl:'체크리스트 항목',
@@ -145,7 +145,7 @@ const MOD={c:null,keys:null,t:'all',busy:0,msg:'',dirty:0};
 async function acModsLoad(){const r=await gApi('GET','acl/mods');if(!r.ok){MOD.msg=r.err||'설정을 불러오지 못했습니다.';return;}MOD.c=r.mods;MOD.keys=r.keys;MOD.dirty=0;}
 const MOD_NM={sched:'스케줄 원본(바차트 편)',crw:'승무원 스케줄'};   /* 3.138.0: 기준 정보의 「스케줄」을 승무원 스케줄로 오해하지 않게 */
 const modNm=k=>{if(MOD_NM[k])return MOD_NM[k];const b=document.querySelector(`#tabs [data-tab="${k}"]`);return b?(b.childNodes[0]&&b.childNodes[0].nodeType===3?b.childNodes[0].textContent:b.textContent).trim():k;};
-const modGn=g=>{const b=document.querySelector(`#grps [data-g="${g}"]`);return b?b.textContent.trim():g;};
+const modGn=g=>{const b=document.querySelector(`#grps [data-g="${g}"]`);return b?(b.querySelector('.gl')||b).textContent.trim():g;};
 function modList(t){const C=MOD.c;if(!C)return null;if(t==='all')return C.all;const [w,n]=[t.slice(0,2),t.slice(2)];return w==='h:'?(C.hq[n]||null):(C.dept[n]||null);}
 function modEff(dept,hq){const C=MOD.c;if(!C)return null;return (dept&&C.dept[dept])||(hq&&C.hq[hq])||C.all||null;}
 function modSet(t,L){const C=MOD.c;if(t==='all')C.all=L;else if(t.startsWith('h:')){if(L)C.hq[t.slice(2)]=L;else delete C.hq[t.slice(2)];}else{if(L)C.dept[t.slice(2)]=L;else delete C.dept[t.slice(2)];}MOD.dirty=1;}
