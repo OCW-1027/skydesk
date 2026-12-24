@@ -77,10 +77,10 @@ async def main():
           __prep(base);__mock(()=>({v:'fail'}));F.supRender();await __settle();const cb=document.getElementById('spWd');cb.checked=false;cb.dispatchEvent(new Event('change'));await __settle();o.ui0={on:S.wd,note:nt()};cb.checked=true;cb.dispatchEvent(new Event('change'));await __settle();o.ui1={on:S.wd,note:!!nt()};__unmock();
           o.H=H;return o;})()""")
         on,off=r['on'],r['off']
-        chk(on['chk'] and abs(on['wk']-22/13*7)<0.6 and '선택 기간 13일(1일 뺌 — 2026-11-04)' in on['note'] and '비교 기간 13일' in on['note'] and '0.0%' in on['kpi'],'요일 맞춤 켬(52주 전): 비교 2025-11-05 자료 없음 → 선택 기간에서 짝 11-04 뺌 · 두 기간 13일 · 주간 운항 증감 0.0%',on)
+        chk(on['chk'] and abs(on['wk']-22/13*7)<0.6 and '선택 기간 13일 (1일 뺌 — 2026-11-04)' in on['note'] and '비교 기간 13일' in on['note'] and '0.0%' in on['kpi'],'요일 맞춤 켬(52주 전): 비교 2025-11-05 자료 없음 → 선택 기간에서 짝 11-04 뺌 · 두 기간 13일 · 주간 운항 증감 0.0%',on)
         chk(not off['note'] and abs(off['wk']-16)<0.6 and '35.1%' in off['kpi'],'요일 맞춤 끔: 전과 같음(선택 14일 주간 16편 · 비교 13일, 증감 +35.1%)',off)
         chk(not r['f1']['note'] and r['f1']['kpi']==r['f0']['kpi'] and r['f1']['wk']==r['f0']['wk'],'빠진 날이 없으면 켬 · 끔 결과 같음 · 요일 맞춤 안내 없음',[r['f1'],r['f0']])
-        chk('선택 기간 6일(1일 뺌 — 2026-11-10)' in r['pv']['note'] and '비교 기간 6일' in r['pv']['note'],'바로 앞 같은 기간: 비교 11-03 자료 없음 → 선택 기간에서 같은 요일 11-10 뺌 · 두 기간 6일',r['pv'])
+        chk('선택 기간 6일 (1일 뺌 — 2026-11-10)' in r['pv']['note'] and '비교 기간 6일' in r['pv']['note'],'바로 앞 같은 기간: 비교 11-03 자료 없음 → 선택 기간에서 같은 요일 11-10 뺌 · 두 기간 6일',r['pv'])
         chk(r['u']=={'cur':['2026-11-08','2026-11-09'],'pre':['2026-11-01','2026-11-02'],'dc':['2026-11-10'],'dp':[]},'함수: 짝 없는 날을 먼저 뺌(11-10 ↔ 11-03 없음)',r['u'])
         chk(r['ui0']=={'on':False,'note':''} and r['ui1']['on'] and r['ui1']['note'],'「요일 맞춤」 단추로 끄고 켬',[r['ui0'],r['ui1']])
         await pg.close()

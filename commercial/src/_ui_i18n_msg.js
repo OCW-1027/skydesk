@@ -2865,7 +2865,7 @@ const I18N_MSG=Object.assign(Object.create(null),{
 "항공포털 「항공통계 → 일자별 통계 → 노선」은 한국 공항 × 상대 공항 ×":"The Air Portal page \"Statistics → Daily → Route\" gives, by Korean airport × other airport ×",
 "별 운항 · 여객(유임+환승, 잠정치)을 날짜별로 줍니다. 이 여객을 같은 날짜의 실측 공급석(실제 운항 편 · 기종 · 기번)으로 나누면":", daily flights and passengers (revenue + transfer, provisional). Dividing them by the observed seats of the same date (actual flights, types and registrations) gives",
 "자사 · 경쟁사 각각의 탑승률":"the load factor of own and competing airlines",
-"이 사람이 묻지 않아도 매주 계산됩니다.":"every week without asking anyone.",
+"이 매주 저절로 계산됩니다.":"every week without asking anyone.",
 "항공포털 실적 가져오기 · 받기 단추":"Import Air Portal data · download button",
 "실측 공급석 부족":"Not enough observed seats",
 "이 기간은 공급 동향 자료(항공포털 실적 · 실시간 수집)가 있는 날이 {0}%입니다. 탑승률은 실측이 있는 날끼리만 계산합니다.":"Capacity data (Air Portal or live) exists for {0}% of the days in this period. Load factors use only days with observed data.",

@@ -238,5 +238,45 @@
    "Groups · Incentives",
    "From registration to deadlines and seats"
   ]
+ },
+ "net": {
+  "ko": [
+   "노선망 · 공항 정보",
+   "지구본에서 노선과 공항, 갈 수 있는 거리까지"
+  ],
+  "en": [
+   "Network · Airports",
+   "Routes, airports and range on the globe"
+  ]
+ },
+ "slot": {
+  "ko": [
+   "슬롯 관리",
+   "대장 만들기부터 신청, 사용률까지"
+  ],
+  "en": [
+   "Slot management",
+   "From the register to requests and usage"
+  ]
+ },
+ "mkt": {
+  "ko": [
+   "시장 분석",
+   "노선 탑승률 찾기부터 노선 검토서까지"
+  ],
+  "en": [
+   "Market analysis",
+   "From route load factors to a route review"
+  ]
+ },
+ "sup": {
+  "ko": [
+   "공급 동향",
+   "어제까지의 공급과 경쟁사 움직임"
+  ],
+  "en": [
+   "Supply trends",
+   "Supply up to yesterday and competitor moves"
+  ]
  }
 }

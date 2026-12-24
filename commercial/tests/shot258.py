@@ -43,7 +43,7 @@ async def main():
                 await g.keyboard.press('ArrowUp');ck(await L()==a,t+' 화살표로 되돌리기');await g.wait_for_timeout(1000);ck(sv.call('GET','guide',None,cv)[1]['v']['fav']==a,t+' 계정에 저장됨')
                 await g.click('[data-hg="ed"]')
                 if vw<500: await g.click('.hgnvb')
-                await g.locator('#hgNav summary',has_text='기획').first.click();await g.wait_for_timeout(200);await g.locator('#hgNav [data-hg="old"][data-id="net"]').click();await g.wait_for_timeout(1500);ck(await g.is_visible('#helpBody') and not await g.is_visible('#guide'),t+' 예전 도움말 열림');await g.screenshot(path=f'{OUT}/s258_{t}_old.png')
+                await g.locator('#hgNav summary',has_text='운항').first.click();await g.wait_for_timeout(200);await g.locator('#hgNav [data-hg="old"][data-id="chart"]').click();await g.wait_for_timeout(1500);ck(await g.is_visible('#helpBody') and not await g.is_visible('#guide'),t+' 예전 도움말 열림');await g.screenshot(path=f'{OUT}/s258_{t}_old.png')
                 await g.click('[data-hg="new"]');await g.wait_for_timeout(500);ck(await g.is_visible('#guide'),t+' 새 도움말로 돌아옴');await g.click('#helpClose');ck(not await g.is_visible('#help'),t+' 닫기');ck(not E,t+' 오류 없음',E[:3]);await cx.close()
             await b.close()
     finally: sv.stop()

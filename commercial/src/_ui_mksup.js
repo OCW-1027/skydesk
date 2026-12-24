@@ -81,7 +81,7 @@ const MSUP_ALN={WE:'파라타항공','9G':'썬푸꾸옥항공',GJ:'룽에어',QW
 const msupAlN=al=>{const a=(MKAL[msupIc(al)]||[''])[0]||MSUP_ALN[al];if(a)return a;const ds=msupDays();for(let i=ds.length-1;i>=0;i--){const n=((msupGet(ds[i])||{}).names||{})[al];if(n)return n;}return '';};
 const msupIsOwn=al=>{try{return al===frOwn();}catch(e){return false;}};
 const msupRegOf=(oth,dom)=>{if(dom)return '국내';let c='';try{c=mkGeo(oth).cty;}catch(e){}return c==='KR'?'국내':MKC[c]?MKC[c][1]:'기타';};
-const msupApN=c=>{let n='';try{if(MK.d){const x=mkDI(c);if(x&&x.nm&&x.nm!==c)n=x.nm;}}catch(e){}return n||((APT[c]||STN0[c]||[''])[0])||'';};
+const msupApN=c=>{let n='';try{if(MK.d){const x=mkDI(c);if(x&&x.nm&&x.nm!==c)n=x.nm;}}catch(e){}const k=(APT[c]||STN0[c]||[''])[0]||'';return n&&(/[가-힣]/.test(n)||!k)?n:k;};
 /* 좌석: 기번 입력 → 자사 기재(기재 관리) → 항공사 × 기종 입력 → 기종 대표 좌석 → (3.29.9) 최근 실시간 수집의 같은 항공사 × 노선 편당 좌석 → 시장 자료 편당 공급석 → 최근 실측 항공사 평균 → 189 */
 /* ── 3.30.3 항공사 통합: 아시아나항공(OZ · AAR)은 2026-12-17 출발편부터 대한항공 편명(KE)으로 운항(대한항공 공지) ──
    ① 좌석: 통합 뒤 KE로 뜨는 옛 아시아나 기체는 기번으로 아시아나 좌석 배치(A380 495석 등)를 씀 — 기번 목록 = 아래 고정 목록(2026-11-29 ~ 12-03 인천 실시간 수집 51대)
@@ -457,7 +457,7 @@ function dpxCalc(imp){const own=msupIc(msupOwn()),R=msupRecs(),idx={};for(const 
 const dpxAlN=ic=>{const a=MKAL[ic];if(a)return a[0];const c=dpxAl2(ic);return c?msupAlN(c)||ic:ic;};
 function dpxCard(){const L=DPX.list||[],[r0,r1]=dpxRange();
   const how=`항공포털(airportal.go.kr) 화면에서 「항공포털 일괄 다운로드」 단추(즐겨찾기)를 누르면 15개 공항 × 국제 · 국내 × 날짜별 <b>노선 · 항공사별 여객</b>을 CSV 하나로 받습니다(지난주면 1분 안팎) → 「가져오기」. 최근 7일은 항공포털에서 조회되지 않으므로 매주 월요일에 지난주(${r0.slice(5)}~${r1.slice(5)}처럼)를 받습니다.`;
-  if(!L.length)return `<div class="card mkwide spdpx"><h3>노선 · 항공사별 탑승률 — 항공포털 실적 ÷ 실측 공급석</h3><p class="msg">${how}</p><p class="msg">항공포털 「항공통계 → 일자별 통계 → 노선」은 한국 공항 × 상대 공항 × <b>항공사</b>별 운항 · 여객(유임+환승, 잠정치)을 날짜별로 줍니다. 이 여객을 같은 날짜의 실측 공급석(실제 운항 편 · 기종 · 기번)으로 나누면 <b>자사 · 경쟁사 각각의 탑승률</b>이 사람이 묻지 않아도 매주 계산됩니다.</p><div class="fields"><button class="btn pri sm" id="dpxOpen">항공포털 실적 가져오기 · 받기 단추</button></div></div>`;
+  if(!L.length)return `<div class="card mkwide spdpx"><h3>노선 · 항공사별 탑승률 — 항공포털 실적 ÷ 실측 공급석</h3><p class="msg">${how}</p><p class="msg">항공포털 「항공통계 → 일자별 통계 → 노선」은 한국 공항 × 상대 공항 × <b>항공사</b>별 운항 · 여객(유임+환승, 잠정치)을 날짜별로 줍니다. 이 여객을 같은 날짜의 실측 공급석(실제 운항 편 · 기종 · 기번)으로 나누면 <b>자사 · 경쟁사 각각의 탑승률</b>이 매주 저절로 계산됩니다.</p><div class="fields"><button class="btn pri sm" id="dpxOpen">항공포털 실적 가져오기 · 받기 단추</button></div></div>`;
   const imp=L[Math.min(DPX.sel,L.length-1)],R=dpxCalc(imp),T=R.reduce((t,r)=>{t.p+=r.pm;t.s+=r.sl;return t;},{p:0,s:0}),mine=R.filter(r=>r.own),cov=R.length?Math.round(R.reduce((t,r)=>t+r.cov,0)/Math.max(1,R.reduce((t,r)=>t+r.tot,0))*100):0;DPX.rows=R;
   const f=v=>isFinite(v)?v.toFixed(1)+'%':'–',q=(DPX.q||'').toUpperCase(),V=R.filter(r=>(!DPX.mine||r.own)&&(!q||(r.key+' '+r.als.map(a=>a.al).join(' ')).toUpperCase().includes(q)));
   return `<div class="card mkwide spdpx"><h3>노선 · 항공사별 탑승률 — 항공포털 실적 ÷ 실측 공급석 <small>${esc(imp.from)} ~ ${esc(imp.to)} · 노선 ${R.length}개 · 실측 공급석이 있는 날 ${cov}%</small><span class="mkfill"></span><select id="dpxSel">${L.map((x,i)=>`<option value="${i}"${i===Math.min(DPX.sel,L.length-1)?' selected':''}>${esc(x.from)} ~ ${esc(x.to)}</option>`).join('')}</select><button class="btn sm" id="dpxOpen">가져오기 · 목록</button><button class="btn sm" id="dpxCsv">CSV 다운로드</button></h3>

@@ -3685,3 +3685,12 @@ div.stw{color:#0f172a}#sisV>*+*{margin-top:12px}#sisBody .sfr+.sfr{margin-top:6p
 :root{--svcr:"경쟁사";--svst:"편당 좌석"}html[lang=en]{--svcr:"Competitors";--svst:"Seats/flight"}
 #svRts input{border:1px solid var(--line2);border-radius:6px;padding:4px 7px;background:#fff}
 #svRts input:focus{outline:2px solid var(--accent);outline-offset:-1px}
+
+/* 3.170.0 테두리를 따로 정하지 않은 입력 칸이 브라우저 기본 검은 테두리로 나오던 것 */
+:where(section.page,.help,.gbox) :where(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color])){border:1px solid var(--line2);border-radius:6px;padding:3px 6px;background:#fff}
+@media (min-width:1101px){#pSup .kpis.spk{grid-template-columns:repeat(7,minmax(0,1fr))}}
+@media (max-width:640px){.tscroll:has(>.tcard){overflow:visible;max-height:none!important;border:0}.tcard,.tcard tbody{display:block;min-width:0;width:100%}.tcard tr:has(th){display:none}
+  .tcard tr:has(td){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 14px;padding:10px 0;border-top:1px solid #e2e8f0}.tcard tr:has(td) td{border:0;padding:0;background:none;min-width:0;white-space:normal;text-align:right;overflow-wrap:anywhere}
+  .tcard tr:has(td) td[data-l]{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.tcard td[data-l]::before{content:attr(data-l);color:#64748b;font:400 12px var(--f-ui);white-space:nowrap;text-align:left}.tcard tr:has(td) td[data-l]:empty{display:none}.tcard tr:has(td) td:not([data-l]){grid-column:1/-1;text-align:left}
+  .tcard tr:has(td) td.l[data-l],#sl-apt .tcard td[data-l],#sl-chk .tcard td:nth-child(7){grid-column:1/-1}.tcard td.l[data-l]{text-align:left}}
+@media (max-width:640px){.tcard tr:has(td) td.mono{white-space:nowrap}.tcard tr:has(td) td.mono small{display:inline}}
