@@ -755,7 +755,8 @@ async function handle(req, env, ctx) {
     const ct = req.headers.get('Content-Type') || ''; if (m !== 'DELETE' && !/^application\/json/i.test(ct)) return E('허용되지 않은 요청입니다.', 415);
     const big = path[0] === 'gw' && path[1] === 'files' && (path.length === 2 || (path.length === 4 && path[3] === 'part')) && /(?:^|;\s*)gs=[0-9a-f]{64}/.test(req.headers.get('Cookie') || '');   // 판 12: 첨부 올리기만 큰 요청 허용(로그인 쿠키가 있을 때)
     const mid = path[0] === 'crew' && ['pairs', 'plan', 'alerts', 'pool'].includes(path[1]) && path.length === 2 || path[0] === 'hs' && path[1] === 'send' && path.length === 2 && /(?:^|;\s*)gs=[0-9a-f]{64}/.test(req.headers.get('Cookie') || '');   // 판 23: 자동 편성 묶음 올리기(페어링 300줄 · 배정 600줄)
-    const t = m === 'DELETE' ? '' : await req.text(); if (t.length > (big ? 2100000 : path[0]==='admin' && path[1]==='lang' && m==='POST' ? LANG_BYTES : mid ? 700000 : path[0] === 'xs' && path[1] === 'up' && path.length === 2 ? GW_CHUNK + 4096 : 65536)) return E('요청이 너무 큽니다.', 413);
+    const mtBig = path[0] === 'mt' && path[1] === 'meet' && path.length === 4 && ['save', 'fin'].includes(path[3]) && /(?:^|;\s*)gs=[0-9a-f]{64}/.test(req.headers.get('Cookie') || '');   // 3.161.0 회의 저장 · 확정: 안건 30개를 모두 상한까지 적은 길이(약 10만 자)
+    const t = m === 'DELETE' ? '' : await req.text(); if (t.length > (big ? 2100000 : path[0]==='admin' && path[1]==='lang' && m==='POST' ? LANG_BYTES : mid ? 700000 : mtBig ? 200000 : path[0] === 'xs' && path[1] === 'up' && path.length === 2 ? GW_CHUNK + 4096 : 65536)) return E('요청이 너무 큽니다.', 413);
     if (path[0] === 'bc') R.blen = enc.encode(t).length;   // 판 34: 바차트 저장은 본문 바이트로 한도(60,000)
     try { R.body = t ? JSON.parse(t) : {}; } catch (e) { return E('요청 형식이 올바르지 않습니다.'); }
     if (!R.body || typeof R.body !== 'object' || Array.isArray(R.body)) R.body = {};
@@ -8079,7 +8080,24 @@ async function mtDaily(R, td, quiet) {   // quiet: 방금 등록 · 수정한 �
 const MT_FN = 10, mtFiles = async (db, id) => ((await db.prepare(`SELECT id, nm, size, by_uid, t FROM gw_files WHERE own=? AND del=0 ORDER BY t, id`).bind('mt:' + id).all()).results || []);
 async function mtCanFile(R, id) { await mtTbl(R.db); return !!(await R.db.prepare(`SELECT 1 AS ok FROM mt_meet m JOIN mt_body b ON b.id=m.body WHERE m.id=?4 AND ${MT_READ}`).bind(...mtRb(R.me), id).first()); }
 /* 3.161.0 안건 하나: t 제목 · n 논의 · c 결정 · h 원인과 개선 대책 · k 구분(r 보고 · d 협의 · q 결정 필요) · r 결론(ok 합의 · hold 보류 · next 다음 회의로) · by 설명한 사람 · kp 지점 실적 값. 새 칸은 적었을 때만 저장(적지 않은 회의의 지문은 그대로) */
-const MT_KP = ['otp15', 'otpG', 'dep', 'cnl', 'mbr'], mtKp = z => { if (!z || typeof z !== 'object' || !dOk(str(z.a, 10)) || !dOk(str(z.b, 10)) || !Array.isArray(z.v)) return null; const N = x => typeof x === 'number' && isFinite(x) && Math.abs(x) < 1e7 ? Math.round(x * 100) / 100 : null, sn = new Set(), v = z.v.slice(0, 5).map(x => Array.isArray(x) && MT_KP.includes(x[0]) && !sn.has(x[0]) && sn.add(x[0]) ? [x[0], N(x[1]), N(x[2]), N(x[3]), (Array.isArray(x[4]) ? x[4] : []).slice(0, 6).map(N)] : null).filter(x => x && x[1] != null); return v.length ? { a: str(z.a, 10), b: str(z.b, 10), v, ...(z.x ? { x: 1 } : {}) } : null; },
+const MT_KP = ['otp15', 'otpG', 'dep', 'cnl', 'mbr'], mtKp = z => {
+  if (!z || typeof z !== 'object' || !Array.isArray(z.v)) return null;
+  const a = typeof z.a === 'string' ? z.a.trim() : '', b = typeof z.b === 'string' ? z.b.trim() : '';
+  if (!dOk(a) || !dOk(b) || a > b) return null;
+  const N = x => {
+    if (!Number.isFinite(x)) return null;
+    const n = Math.round(x * 100) / 100;
+    return Math.abs(n) < 1e7 ? n : null;
+  };
+  const sn = new Set(), v = [];
+  for (const row of z.v.slice(0, 5)) {
+    if (!Array.isArray(row) || !MT_KP.includes(row[0]) || sn.has(row[0])) continue;
+    const n = N(row[1]); if (n == null) continue;
+    sn.add(row[0]);
+    v.push([row[0], n, N(row[2]), N(row[3]), (Array.isArray(row[4]) ? row[4] : []).slice(0, 6).map(N)]);
+  }
+  return v.length ? { a, b, v, ...(z.x === 1 || z.x === true ? { x: 1 } : {}) } : null;
+},
   mtAgOne = z => { z = z && typeof z === 'object' ? z : {}; const o = { t: str(z.t, 100), n: str(z.n, 1500), c: str(z.c, 700) }, h = str(z.h, 1000), by = str(z.by, 60), kp = mtKp(z.kp); if (h) o.h = h; if (['r', 'd', 'q'].includes(z.k)) o.k = z.k; if (['ok', 'hold', 'next'].includes(z.r)) o.r = z.r; if (by) o.by = by; if (kp) o.kp = kp; return o; };
 const mtCanon = async (w, A, C, legacy=false, F=[]) => (legacy ? '' : 'v2:') + await sha(JSON.stringify([...(legacy ? ['mt1'] : ['mt2',w.dur,w.wr]), w.id, w.ttl, w.d, w.tm, w.place, jp(w.ag, []), w.note, await Promise.all(A.map(async a => [a.no, a.uid, a.nm, a.org, a.ttl, a.st, ...(legacy ? [] : [a.s_t,a.s_by]), a.sig ? await sha(a.sig) : ''])), C.map(c => [c.id, c.txt, c.uid, c.who, c.due]), ...(F.length ? [F.map(f => [f.id, f.nm, f.size])] : [])]));
 async function mtApi(R) {
@@ -8163,7 +8181,12 @@ async function mtApi(R) {
       ORDER BY l.id DESC LIMIT 1`).bind(w.id, w.rev).first() : null;
     const Q = linked && await apvCanRead(R, linked) ? linked : null;
     // 지난 회의에서 보류 · 다음 회의로 넘긴 안건(쓰는 사람에게만, 그 회의도 읽을 수 있을 때) · 다음에 잡힌 회의
-    const near = (st, op, or) => db.prepare(`SELECT m.id, m.d, m.tm, m.ag FROM mt_meet m JOIN mt_body b ON b.id=m.body WHERE m.body=?4 AND m.id<>?5 AND m.st='${st}' AND (m.d${op}?6 OR (m.d=?6 AND m.t${op}?7)) AND ${MT_READ} ORDER BY m.d ${or}, m.t ${or} LIMIT 1`).bind(...mtRb(u), x.id, w.id, w.d, w.t).first();
+    // 시작 시각이 같을 때만 등록 시각과 ID로 순서를 정한다. 미정은 같은 날의 첫 시각 앞에 둔다.
+    const near = (st, op, or) => db.prepare(`SELECT m.id, m.d, m.tm, m.ag FROM mt_meet m JOIN mt_body b ON b.id=m.body
+      WHERE m.body=?4 AND m.id<>?5 AND m.st='${st}' AND ${MT_READ}
+        AND (m.d,COALESCE(m.tm,''),m.t,m.id) ${op} (?6,?7,?8,?5)
+      ORDER BY m.d ${or}, COALESCE(m.tm,'') ${or}, m.t ${or}, m.id ${or} LIMIT 1`)
+      .bind(...mtRb(u), x.id, w.id, w.d, w.tm || '', w.t).first();
     const pv = W && w.st === 'plan' ? await near('done', '<', 'DESC') : null, nx = await near('plan', '>', 'ASC'), car = pv ? mtL(pv.ag, []).filter(z => z.r === 'hold' || z.r === 'next').map(z => ({ t: z.t, k: z.k || '', n: z.c || z.n || '' })) : [];
     return J({ ok: true, td, body: bOut(x), meet: { id: w.id, d: w.d, tm: w.tm, dur: w.dur, place: w.place, kind: w.kind, st: w.st, ttl: w.ttl, ag: mtL(w.ag, []), note: w.note, wr: w.wr, why: w.why, rev: w.rev, hash: w.hash, finT: w.fin_t || 0, same: w.st === 'done' ? (await mtCanon(w, A, C, !String(w.hash).startsWith('v2:'), F)) === w.hash ? 1 : 0 : 1, apv: Q ? { id: Q.id, no: Q.dno, st: Q.st, my: Q.by_uid === u.id ? 1 : 0 } : null }, car, carD: car.length ? pv.d : '', nx: nx ? { d: nx.d, tm: nx.tm } : null, files: F.map(f => ({ id: f.id, nm: f.nm, size: f.size })), att: A.map(a => ({ no: a.no, uid: a.uid, nm: a.nm, org: a.org, ttl: a.ttl, st: a.st, sT: a.s_t || 0, dev: a.s_by && a.s_by !== a.uid ? 1 : 0, img: (jp(a.sig, null) || {}).img || '' })), acts: C.map(aOut), prev: (P.results || []).map(aOut), log: (L.results || []).map(l => ({ t: l.t, nm: l.nm || '', act: l.act, note: l.act === 'apv' ? (Q && Q.id === l.note ? Q.dno : '') : l.note })), can: { w: W && w.st === 'plan' ? 1 : 0, open: W && w.st !== 'plan' ? 1 : 0, cancel: W && w.st === 'plan' ? 1 : 0, sign: w.st === 'plan' && w.d <= td && u.role !== 'V' ? (W ? 2 : me && !me.s_t ? 1 : 0) : 0 }, me: me ? me.no : 0 });
   }
@@ -8202,7 +8225,7 @@ async function mtApi(R) {
     const r = await crBatch(db, [db.prepare(`UPDATE mt_meet SET rev=rev+1, u=? WHERE id=? AND st='plan' AND rev=?`).bind(t, w.id, b.rev), crGuard(db, 'changes()=1'), crGuard(db, `(SELECT json_group_array(json_array(no,s_t)) FROM (SELECT no,s_t FROM mt_att WHERE meet=? AND s_t>0 ORDER BY no))=?`, w.id, JSON.stringify(A.filter(a=>a.s_t).map(a=>[a.no,a.s_t]))), db.prepare(`DELETE FROM mt_att WHERE meet=? AND s_t=0`).bind(w.id), db.prepare(`INSERT INTO mt_att(meet, no, uid, nm, org, ttl, st) SELECT ?, j.value->>'no', j.value->>'uid', j.value->>'nm', j.value->>'org', j.value->>'ttl', j.value->>'st' FROM json_each(?) j WHERE j.value->>'k'=0`).bind(w.id, JSON.stringify(O)), mtLog(R, w.id, 'att', `${O.length}명`)]); return r.err ? E(OLD, 409) : J({ ok: true, rev: w.rev + 1 });
   }
   if (k === 'save' || k === 'fin') {
-    const d = b.d === undefined ? w.d : str(b.d, 10), tm = b.tm === undefined ? w.tm : mtTm(b.tm), ttl = b.ttl === undefined ? w.ttl : str(b.ttl, 80), dur = Number.isInteger(b.dur) && b.dur >= 10 && b.dur <= 600 ? b.dur : w.dur, note = b.note === undefined ? w.note : str(b.note, 4000), AG = b.ag === undefined ? mtL(w.ag, []) : (Array.isArray(b.ag) ? b.ag : []).slice(0, 30).map(mtAgOne).filter(z => z.t || z.n || z.c || z.h), wr = b.wr === undefined ? w.wr : str(b.wr, 40);
+    const d = b.d === undefined ? w.d : str(b.d, 10), tm = b.tm === undefined ? w.tm : mtTm(b.tm), ttl = b.ttl === undefined ? w.ttl : str(b.ttl, 80), dur = Number.isInteger(b.dur) && b.dur >= 10 && b.dur <= 600 ? b.dur : w.dur, note = b.note === undefined ? w.note : str(b.note, 4000), AG = b.ag === undefined ? mtL(w.ag, []) : (Array.isArray(b.ag) ? b.ag : []).slice(0, 30).map(mtAgOne).filter(z => z.t || z.n || z.c || z.h || z.kp), wr = b.wr === undefined ? w.wr : str(b.wr, 40);
     if (!dOk(d)) return E('날짜를 입력해 주세요.'); if (b.tm && !tm) return E('시각을 확인해 주세요.'); if (!ttl) return E('회의 이름을 입력해 주세요.'); if (d > td && A.some(a => a.s_t)) return E('서명을 받은 회의는 앞날로 옮길 수 없습니다.', 409); if (wr !== w.wr) { const z = await db.prepare(`SELECT role, del FROM users WHERE id=?`).bind(wr).first(); if (!z || z.del || z.role === 'V') return E('작성자로 지정할 수 없는 사용자입니다.'); }
     /* 조치 사항: 화면의 목록 그대로 저장. 이미 완료 처리한 줄은 지우거나 바꾸지 않음 */
     let ops = []; let CC = C; if (b.acts !== undefined) { if (!Array.isArray(b.acts) || b.acts.length>40) return E('조치는 40건까지 저장할 수 있습니다.'); const L = b.acts, keep = new Set(), V = []; for (const z of L) { const o = z && z.id ? C.find(c => c.id === z.id) : null; if (z && z.id && (!o || keep.has(z.id))) return E(OLD, 409); const txt = str(z && z.txt, 300), due = str(z && z.due, 10); if (!txt) continue; if (due && !dOk(due)) return E('조치 기한을 확인해 주세요.'); if (o) keep.add(o.id); if (o && o.st === 'done') { V.push(o); continue; } V.push({ id: o ? o.id : rid('ma', 8), txt, uid: str(z.uid, 40), who: str(z.who, 60), due, nw: o ? 0 : 1, ch: !o || o.txt !== txt || o.uid !== str(z.uid, 40) || o.who !== str(z.who, 60) || o.due !== due ? 1 : 0, dc: o && o.due !== due ? 1 : 0, by: o ? o.by_uid : u.id, t: o ? o.t : t + V.length }); }

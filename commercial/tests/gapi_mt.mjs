@@ -301,4 +301,81 @@ async function beforeCommit(match, first, other) {
   await P1(OW, `mt/meet/${Y}/att`, { rev: j.meet.rev, rows: [{ uid: OW.id }, { uid: OT.id }] }); const o = await g(OT, Y); ck(o.ok && o.car.length === 0 && o.carD === '' && o.nx === null, 'MV06 한 번만 참석한 사람에게는 지난 회의의 안건이 보이지 않음', [o.car, o.carD]);
   const Z = (await P1(OW, 'mt/new', { body, d: nd }))[1].id; await P1(OW, `mt/meet/${Z}/save`, { rev: (await g(OW, Z)).meet.rev, wr: OT.id }); const w = await g(OT, Z); ck(w.can.w === 1 && w.car.length === 0, 'MV07 지난 회의를 읽을 수 없는 작성자에게도 보이지 않음', w.car); await sv([{ t: '가', n: '', c: '', h: '대책' }], Y); sq.prepare(`UPDATE mt_meet SET d=? WHERE id=?`).run(TD, Y); j = await g(OW, Y); await P1(OW, `mt/meet/${Y}/att`, { rev: j.meet.rev, rows: j.att.map(a => ({ no: a.no, uid: a.uid, st: 'yes' })) }); ck((await sv([{ t: '가', n: '', c: '', h: '대책' }], Y, 'fin'))[0] === 200, 'MV08 대책만 적어도 확정할 수 있음');
 }
+/* 3.161.0 회의 시각 · 열람 범위 · 저장 후 재저장 */
+{
+  const body = (await P1(OW,'mt/body',BD({cyc:'n',mem:[ME.id],ext:[],ag:[],nm:'가상 시각 확인'})))[1].id;
+  const mk = async (tm,d=TD) => (await P1(OW,'mt/new',{body,d,tm}))[1].id;
+  const read = async (id,U=OW) => (await G1(U,'mt/meet/'+id))[1];
+  const put = async (id,obj,k='save') => {
+    const [rc] = await P1(OW,'mt/meet/'+id+'/'+k,{rev:(await read(id)).meet.rev,...obj});
+    if(rc!==200) throw Error('회의 시험 준비 '+k+' '+rc);
+  };
+  const done = async (id,title) => {
+    await put(id,{rows:[{uid:OW.id,st:'yes'}]},'att');
+    await put(id,{ag:[{t:title,n:'논의',r:'hold'},{t:'끝',c:'확정',r:'ok'}]},'fin');
+  };
+  const pm=await mk('15:00'), noon=await mk('12:00'), am=await mk('09:00');
+  await done(am,'오전');
+  const x=await read(am), y=await read(noon), z=await read(pm);
+  ck(x.nx?.tm==='12:00' && y.nx?.tm==='15:00' && !z.nx,'MA01 같은 날 역순 등록해도 다음 일정은 시작 시각순',[x.nx?.tm,y.nx?.tm,z.nx?.tm]);
+  ck(y.carD===TD && y.car.length===1 && y.car[0].t==='오전','MA02 먼저 등록한 오후 회의도 오전 보류를 이어받음',y.car.length);
+  await done(pm,'오후');
+  const before=await read(noon);
+  ck(before.car[0]?.t==='오전','MA03 나중 시각의 확정 안건은 앞 회의에 넘기지 않음',before.car[0]?.t);
+  const next=await mk('09:00',days(TD,1));
+  ck((await read(next)).car[0]?.t==='오후','MA04 전날 마지막 확정 시각 기준으로 넘김',(await read(next)).car[0]?.t);
+  const member=await read(noon,ME);
+  ck(!member.can.w && !member.car.length && !member.carD && member.nx?.d===days(TD,1),'MA05 두 회의를 모두 읽는 비작성자에게 이월 생략');
+  await put(noon,{wr:OT.id});
+  const only=await read(noon,OT);
+  ck(only.can.w && !only.car.length && !only.carD && !only.nx,'MA06 이번 회의의 작성자 권한만 있을 때 앞뒤 비공개');
+  const later=await mk('10:00',days(TD,2));
+  await put(later,{rows:[{uid:OW.id},{uid:OT.id}]},'att');
+  const visible=await read(noon,OT);
+  ck(visible.nx?.d===days(TD,2) && visible.nx.tm==='10:00','MA07 읽을 수 있는 다음 회의만 반환');
+  const a=days(TD,-2), b=TD, kp={a,b,v:[['dep',12,10,null,[]]]};
+  await put(next,{ag:[{kp}]});
+  ck((await read(next)).meet.ag[0]?.kp?.v[0][1]===12,'MA08 실적만 입력한 안건의 수치 보존');
+  const rows = [
+    {a:a+'xyz'}, {a:b,b:a}, {x:'0'}, {v:[['dep',9999999.999]]},
+    {v:[['dep',null],['dep',7]]}
+  ].map((extra,i)=>({t:'가상'+i,kp:{...kp,...extra}}));
+  await put(next,{ag:rows});
+  const saved=(await read(next)).meet.ag;
+  ck(!saved[0].kp && !saved[1].kp,'MA09 날짜 전체 형식과 시작·종료 순서 확인');
+  ck(!saved[2].kp?.x,'MA10 잘못된 표시값을 1로 바꾸지 않음');
+  await put(next,{ag:saved});
+  ck(!saved[3].kp && JSON.stringify((await read(next)).meet.ag)===JSON.stringify(saved),'MA11 반올림 경계에서도 다시 저장한 값이 같음');
+  ck(saved[4].kp?.v[0][1]===7,'MA12 잘못된 수치 뒤의 유효한 같은 지표 보존');
+  const plain=await mk('08:00',days(TD,-1));
+  await put(plain,{rows:[{uid:OW.id,st:'yes'}]},'att');
+  const old=[{t:'기존',n:'검토',c:''}];
+  await put(plain,{ag:[{...old[0],h:'',by:'',k:'',r:'',kp:null}]},'fin');
+  const w=sq.prepare('SELECT * FROM mt_meet WHERE id=?').get(plain);
+  const att=sq.prepare('SELECT * FROM mt_att WHERE meet=? ORDER BY no').all(plain);
+  const v2=['mt2',w.dur,w.wr,w.id,w.ttl,w.d,w.tm,w.place,old,w.note,
+    att.map(a=>[a.no,a.uid,a.nm,a.org,a.ttl,a.st,a.s_t,a.s_by,'']),[]];
+  const {createHash}=await import('node:crypto');
+  ck(w.ag===JSON.stringify(old) && w.hash==='v2:'+createHash('sha256').update(JSON.stringify(v2)).digest('hex'),'MA13 빈 새 칸은 이전 형식 저장과 확정 지문 유지');
+  const lengths=[100,1500,700,1000,60];
+  await put(next,{ag:Array.from({length:31},(_,i)=>i ? {t:'기본'} : ({t:'가'.repeat(101),n:'나'.repeat(1501),c:'다'.repeat(701),h:'라'.repeat(1001),by:'마'.repeat(61)}))});
+  const list=(await read(next)).meet.ag;
+  ck(list.length===30 && ['t','n','c','h','by'].every((key,i)=>list[0][key].length===lengths[i]),'MA14 안건 수와 다섯 글자 칸 상한');
+  const sameTime=await mk('10:00',days(TD,2));
+  const tail=await read(sameTime);
+  ck((await read(later)).nx?.tm==='10:00' && !tail.nx,'MA15 같은 시작 시각은 등록 순서로 구분');
+}
+/* 3.161.0 긴 안건의 요청 한도(GPT MT3-04) */
+{
+  const body=(await P1(OW,'mt/body',BD({cyc:'n',mem:[ME.id],ext:[],ag:[],nm:'가상 긴 안건'})))[1].id, id=(await P1(OW,'mt/new',{body,d:TD,tm:'09:00'}))[1].id;
+  const rv=async()=>(await G1(OW,'mt/meet/'+id))[1].meet.rev, f=(c,n)=>c.repeat(n);
+  const ag=Array.from({length:30},()=>({t:f('가',100),n:f('나',1500),c:f('다',700),h:f('라',1000),by:f('마',60),k:'d',r:'ok'}));
+  const s1=await P1(OW,'mt/meet/'+id+'/save',{rev:await rv(),ag}), g1=(await G1(OW,'mt/meet/'+id))[1].meet.ag;
+  ck(s1[0]===200 && g1.length===30 && g1[29].h.length===1000,'MB01 안건 30개를 모두 상한까지 적어도 저장',s1[0]);
+  await P1(OW,'mt/meet/'+id+'/att',{rev:await rv(),rows:[{uid:OW.id,st:'yes'}]});
+  const s2=await P1(OW,'mt/meet/'+id+'/fin',{rev:await rv(),ag});
+  ck(s2[0]===200,'MB02 같은 길이로 확정',s2);
+  const r0=await rv(), s3=await P1(OW,'mt/meet/'+id+'/save',{rev:r0,ag:[{n:f('가',200001)}]}), s4=await P1(OW,'mt/new',{body,d:TD,note:f('가',70000)});
+  ck(s3[0]===413 && s4[0]===413 && await rv()===r0,'MB03 새 한도를 넘거나 다른 요청이면 그대로 거절',[s3[0],s4[0]]);
+}
 console.log(`== gapi_mt: ${OKN} 통과 · ${BAD.length} 실패`); BAD.forEach(b => console.log('  - ' + b)); fs.unlinkSync(tmp); process.exit(BAD.length ? 1 : 0);
