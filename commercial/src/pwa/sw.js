@@ -5,7 +5,7 @@ self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch (_) { d = {}; }
-  const t = String(d.t || '새 알림이 있습니다').slice(0, 120), o = { body: String(d.b || '').slice(0, 300), tag: d.ch ? 'ch:' + d.ch : (d.k === 'apv' && d.m ? 'apv:' + d.m : (d.k || 'sd')), renotify: true, data: { ch: d.ch || '', m: d.m || '', k: d.k || '' }, icon: '/assets/icon-192.png', badge: '/assets/icon-192.png' };
+  const t = String(d.t || '새 알림이 있습니다').slice(0, 120), o = { body: String(d.b || '').slice(0, 300), tag: d.ch ? 'ch:' + d.ch : (d.k === 'apv' && d.m ? 'apv:' + d.m : (d.k || 'sd')), renotify: true, data: { ch: d.ch || '', m: d.m || '', k: d.k || '' }, icon: '/assets/icon-192.png?v=lb', badge: '/assets/badge-96.png' };
   e.waitUntil(self.registration.showNotification(t, o));
 });
 self.addEventListener('notificationclick', e => {

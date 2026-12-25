@@ -26,7 +26,7 @@ http.createServer(async (req, res) => {
     const h = {}; r.headers.forEach((v, k) => { h[k] = v; }); const sc = r.headers.getSetCookie(); if (sc.length) h['set-cookie'] = sc;   /* 3.150.0 쿠키가 여러 개일 때 하나씩 */ res.writeHead(r.status, h); res.end(Buffer.from(await r.arrayBuffer())); return;
   }
   if (IDP && u.pathname === '/__idp/authorize') { const a = IDP.authorize(u.searchParams.get('u'), JSON.parse(u.searchParams.get('c') || '{}')); res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(a)); return; }
-  const PWA = { '/sw.js': ['sw.js', 'text/javascript'], '/app.webmanifest': ['app.webmanifest', 'application/manifest+json'], '/assets/icon-192.png': ['icon-192.png', 'image/png'], '/assets/icon-512.png': ['icon-512.png', 'image/png'] };   // 3.84.0
+  const PWA = { '/sw.js': ['sw.js', 'text/javascript'], '/app.webmanifest': ['app.webmanifest', 'application/manifest+json'], '/assets/icon-192.png': ['icon-192.png', 'image/png'], '/assets/icon-512.png': ['icon-512.png', 'image/png'], '/assets/badge-96.png': ['badge-96.png', 'image/png'] };   // 3.84.0
   if (u.pathname.startsWith('/assets/sigfont/')) { const fn = [path.join(ROOT, 'src', 'sigfont'), path.join(ROOT, '..', 'public', 'assets', 'sigfont')].map(d => path.join(d, path.basename(u.pathname))).find(f => fs.existsSync(f)) || ''; if (fs.existsSync(fn)) { res.writeHead(200, { 'Content-Type': fn.endsWith('.css') ? 'text/css; charset=utf-8' : 'font/woff2' }); res.end(fs.readFileSync(fn)); return; } }   // 3.155.0 서명 글씨
   /* 실제 사이트처럼: 부분 전송(206)은 functions/assets/help 가 맡는 /assets/help/ 주소에서만 됨 */
   const HV = /^\/assets\/help\/(ko|en)_([a-z]+)\.mp4$/.exec(u.pathname); if (HV) { u.pathname = `/assets/guide/${HV[1]}/${HV[2]}/video.mp4`; }
