@@ -205,5 +205,7 @@ class Rec:
         if s.auto and s.S:
             s.sc.sort(key=lambda c: c['n']); s.chap.sort(key=lambda k: s.S[k]['n'])   # 찍은 순서와 관계없이 목차 순서로 이어 붙임
             O = [s.S[k]['n'] for k in s.chap]; print('항목 순서', O, '' if O == sorted(O) and len(O) == len(s.S) else f"← 확인: 빠짐 {[k for k in s.S if k not in s.chap]}", '| 말하지 않은 그림', [n for n in s.F if n not in s.done], '| 말하지 않은 주의', [x[0] for x in getattr(s, 'wait', [])])
+        if s.lang == 'en':   # 영어 영상에 한국어 글이 남으면 멈춤(3.177.0)
+            import re as _re; ko = _re.findall(r'[^"]*[가-힣][^"]*', json.dumps([s.sc, s.figs], ensure_ascii=False)); assert not ko, ('영어 문장에 한국어', ko[:3])
         json.dump({'id': s.gid, 'lang': s.lang, 'vw': VW, 'vh': VH, 'dsf': DSF, 'scenes': s.sc, 'figs': s.figs}, open(s.dir + '/scenes.json', 'w'), ensure_ascii=False); json.dump(s.left, open(s.dir + '/left.json', 'w'), ensure_ascii=False, indent=0); json.dump(sorted(s.seen), open(s.dir + '/seen.json', 'w'), ensure_ascii=False, indent=0)
         await s.b.close(); await s.pw.stop(); assert not s.err, s.err[:3]

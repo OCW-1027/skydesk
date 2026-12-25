@@ -28,6 +28,7 @@ function hmdSet(p){
 }
 /* 화면에 반영: 상단 디자인 · 색 · 글자 · 배치 · 칸 */
 function hmdAfter(st){const H=hmdGet(),pg=$('pTodo');if(!pg)return;pg.dataset.hero=H.hero;pg.style.setProperty('--hmacc',(HMD_ACC[H.acc]||HMD_ACC.blue)[0]);pg.classList.toggle('hmfs-l',H.fs==='l');pg.classList.toggle('hmlay-b',H.lay==='b');
+  const sk=$('hxSky'),lg=document.querySelector('.lgimg');if(sk&&lg&&!sk.getAttribute('src')&&H.hero==='base'){sk.src=lg.dataset.src||lg.src;sk.onload=()=>{sk.hidden=false;};}   /* 3.177.0 기본 디자인: 뜻 없던 점선 대신 관제탑에서 본 공항 사진(로그인 화면과 같은 그림). 못 받으면 남색 바탕만 */
   const k=$('hmKpi');if(k)k.hidden=!H.kpi;
   const bt=document.querySelector('#pTodo .hxbtns');if(bt&&!$('hmDeco')){const b=document.createElement('button');b.className='btn';b.id='hmDeco';b.type='button';b.textContent='홈 꾸미기';b.addEventListener('click',hmdOpen);bt.insertBefore(b,bt.querySelector('.chk'));}
   const off=new Set(H.off||[]);document.querySelectorAll('#hmSide > .hmbox').forEach(x=>{const t=hmdBoxT(x);x.hidden=!!t&&off.has(t);});
