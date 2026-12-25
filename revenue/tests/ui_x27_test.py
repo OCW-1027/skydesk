@@ -1,4 +1,4 @@
-"""Liberaura Revenue v0.23.2 ~ v0.23.4 화면 시험 — 제품 이름 변경: 보이는 곳에 이전 이름 없음 · 이전 이름 파일도 그대로 읽음 · 머리글 폭
+"""Liberaura Revenue v0.23.2 ~ v0.23.5 화면 시험 — 제품 이름 변경: 보이는 곳에 이전 이름 없음 · 이전 이름 파일도 그대로 읽음 · 머리글 폭
 python3 tests/ui_x27_test.py  (ASOF 기본 2026-12-05)"""
 import os,sys,threading,http.server,socketserver,functools
 from playwright.sync_api import sync_playwright
@@ -70,6 +70,13 @@ with sync_playwright() as p:
     x=at('ac-ver',"document.querySelector('#pg').innerText");ok('−₩0' not in x,'7 0원에 빼기 표시 없음')
     at('help',"UI.ACT.hvPlay({n:3})");x=g.evaluate("[document.getElementById('hvV').getAttribute('src'),document.getElementById('sheetC').innerText,(document.getElementById('sheetC').innerText.match(/[가-힣]+/g)||[]).length,document.querySelector('#pg').innerText.includes('Korean')]")
     ok(x[0]=='/assets/help/en_rvdsr.mp4' and 'English narration' in x[1] and x[2]==0 and not x[3],f'7 영어 화면은 영어 영상 {x[0]}');c7.close()
+    # 8 v0.23.5 첫 화면 위쪽 띠: 장식 그림 없음 · 위아래 여백 · 단추가 제목과 겹치지 않고 한 줄 · 넘침 없음
+    for lg in ('ko','en'):
+        for w in (1920,1440,1100,900,820,390,360):
+            c8=b.new_context(viewport={'width':w,'height':844});g=c8.new_page();g.on('pageerror',lambda e:errs.append(str(e)));g.goto(URL+'&lang='+lg);g.wait_for_function("window.UI&&UI.A.D&&document.querySelector('#pg .hero h1')",timeout=90000);g.wait_for_timeout(250)
+            z=g.evaluate("""(()=>{const h=document.querySelector('.hero'),r=x=>x.getBoundingClientRect(),H=r(h),t=r(h.querySelector('.hero-h')),k=r(h.querySelector('.kps')),q=r(h.querySelector('h1').parentElement),B=[...h.querySelectorAll('.hbtn')].map(r);
+              return [h.querySelectorAll('svg').length,Math.round(t.top-H.top),Math.round(H.bottom-k.bottom),B.every(b=>b.height<48&&b.right<=H.right&&!(b.left<q.right-1&&b.right>q.left+1&&b.top<q.bottom-1&&b.bottom>q.top+1)),new Set(B.map(b=>Math.round(b.top))).size,document.documentElement.scrollWidth-innerWidth];})()""")
+            ok(z[0]==0 and abs(z[1]-z[2])<=8 and z[3] and z[4]==1 and z[5]<=0,f'8 {lg} {w} 첫 화면 띠 {z}');c8.close()
     ok(not errs,f'화면 오류 없음 {errs[:3]}');b.close()
 print('ALL PASS' if not fails else f'FAIL {len(fails)}')
 sys.exit(1 if fails else 0)
