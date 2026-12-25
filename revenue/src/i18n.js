@@ -18,7 +18,7 @@ const num=t=>Number(t.replace(/,/g,'').replace('−','-')),won=v=>{const a=Math.
 /* 자리(@)로 바꿀 것: 날짜 · 월 · 금액 · 요일 · 고유 이름 — 이 차례로 찾아 표시 문자로 두었다가, 마지막에 왼쪽부터 @로 바꾸고 값을 쌓는다 */
 const SLOT=[[/(\d{4})년 (\d{1,2})월 (\d{1,2})일/g,(m,y,mo,d)=>MON[mo-1]+' '+d+', '+y],[/(\d{4})년 (\d{1,2})월/g,(m,y,mo)=>MON[mo-1]+' '+y],[/(?<![\d,.])(\d{1,2})월(?![가-힣])/g,(m,mo)=>MON[mo-1]||m],
   [/([−-]?\d[\d,]*(?:\.\d+)?)억 원/g,(m,n)=>won(num(n)*1e8)],[/([−-]?\d[\d,]*(?:\.\d+)?)만 원/g,(m,n)=>won(num(n)*1e4)],[/([−-]?\d[\d,]*(?:\.\d+)?)억(?![가-힣])/g,(m,n)=>won(num(n)*1e8)],
-  [/([−-]?\d[\d,]*)원(?![가-힣])/g,(m,n)=>(n[0]==='−'||n[0]==='-'?'−':'')+'₩'+n.replace(/^[−-]/,'')],[/\((월|화|수|목|금|토|일)\)/g,(m,d)=>'('+DWE[d]+')'],[/(월|화|수|목|금|토|일)요일/g,(m,d)=>DWF[d]],
+  [/([−-]?\d[\d,]*(?:\.\d+)?)원(?![가-힣])/g,(m,n)=>(n[0]==='−'||n[0]==='-'?'−':'')+'₩'+n.replace(/^[−-]/,'')],[/\((월|화|수|목|금|토|일)\)/g,(m,d)=>'('+DWE[d]+')'],[/(월|화|수|목|금|토|일)요일/g,(m,d)=>DWF[d]],
   [/(KRW|JPY|CNY|THB|USD|SGD|AUD|EUR|VND) ([−-]?\d[\d,.]*)/g,(m,c,n)=>c+' '+n],[/(?<![\d,.])([−-]?\d[\d,.]*) (KRW|JPY|CNY|THB|USD|SGD|AUD|EUR|VND)(?![A-Za-z])/g,(m,n,c)=>n+' '+c],[/「(Liberaura_Revenue_[^」]+)」/g,(m,f)=>'「'+f+'」'],[/(?<![A-Za-z])([A-Z])등급/g,(m,c)=>'Class '+c],[/(?<![가-힣A-Za-z])등급 ([A-Z](?: · [A-Z])*)(?![A-Za-z0-9])/g,(m,c)=>'Class '+c],[/(?<=예약 )([A-Z0-9]{6})(?![A-Z0-9])/g,m=>m]];
 const AT='',MK0=0xE100;
 const prep=(s,q)=>{const vals=[],mk=v=>{vals.push(v);return String.fromCharCode(MK0+vals.length-1);};let t=s.replace(/@/g,AT),bad=0;
@@ -54,16 +54,20 @@ U.tr=s=>tr(s)||s;
 const trn=n=>{const s=n.nodeValue;if(!s||!HAN.test(s))return null;const p=n.parentElement,b=p&&p.closest('button,a.btn'),c=b?(b.dataset.act==='set'?'st:':'btn:'):p&&p.closest('.pill,.stl')?'st:':'',k=s.trim();
   /* v0.20.24(R62-04): 「303편」은 편수(303 flights)와 편명(Flight 303)이 같은 말 — 편명을 적는 자리(data-flt)에서는 편명으로 */
   if(p&&p.closest('[data-flt]')){const f=k.match(/^(\d+(?: · \d+)*)편$/);if(f)return s.replace(k,()=>(f[1].indexOf('·')>=0?'Flights ':'Flight ')+f[1]);}
-  if(c&&Object.prototype.hasOwnProperty.call(EN,c+k))return s.replace(k,()=>EN[c+k]);return tr(s);};
+  if(c&&Object.prototype.hasOwnProperty.call(EN,c+k))return s.replace(k,()=>EN[c+k]);
+  /* v0.23.4: 자리에 따라 영어가 다른 말 — 표 머리말(th:) · 단위(em:) · 권한(pm:) · 사용자 수(us:) */
+  const x=p&&(p.closest('[data-perm],.pm')?'pm:':p.closest('[data-us]')?'us:':p.nodeName==='TH'?'th:':p.nodeName==='EM'?'em:':'');if(x){const e=EN[x+k.replace(NUM,'#')];if(e!=null){const v=k.match(NUM)||[];let i=0;return s.replace(k,()=>e.replace(/#/g,()=>v[i++]));}}
+  return tr(s);};
+const atr=(n,a,v)=>{const x=a==='data-l'?'th:':a==='title'&&n.classList.contains('pm')?'pm:':'';return x&&EN[x+v]!=null?EN[x+v]:tr(v);};
 const ATTR=['placeholder','aria-label','title','data-tip','alt','data-l'];        // data-l: 휴대폰 폭에서 칸마다 보이는 표 머리말(v0.14.1)
 const node=n=>{if(n.nodeType===3){const p=n.parentNode;if(!p||SKIP[p.nodeName]||p.closest&&p.closest('[data-noi18n]'))return;const r=trn(n);if(r!=null&&r!==n.nodeValue)n.nodeValue=r;return;}
   if(n.nodeType!==1||SKIP[n.nodeName]||n.hasAttribute('data-noi18n'))return;
   /* data-tr: 굵은 글자 등으로 나뉜 한 문장 — 문장 전체를 한 번에 옮김(영어 어순) */
   if(n.querySelectorAll)for(const e of [n,...n.querySelectorAll('[data-tr]')]){if(!e.hasAttribute||!e.hasAttribute('data-tr'))continue;const r=tr(e.textContent);if(r!=null)e.textContent=r;}
-  for(const a of ATTR){const v=n.getAttribute(a);if(v&&HAN.test(v)){const r=tr(v);if(r!=null&&r!==v)n.setAttribute(a,r);}}
+  for(const a of ATTR){const v=n.getAttribute(a);if(v&&HAN.test(v)){const r=atr(n,a,v);if(r!=null&&r!==v)n.setAttribute(a,r);}}
   if(n.nodeName==='INPUT'&&(n.type==='submit'||n.type==='button')&&HAN.test(n.value)){const r=tr(n.value);if(r!=null)n.value=r;}
   const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT,{acceptNode:x=>x.nodeType===1&&(SKIP[x.nodeName]||x.hasAttribute('data-noi18n'))?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
-  let x=w.nextNode();while(x){if(x.nodeType===3){const r=trn(x);if(r!=null&&r!==x.nodeValue)x.nodeValue=r;}else for(const a of ATTR){const v=x.getAttribute(a);if(v&&HAN.test(v)){const r=tr(v);if(r!=null&&r!==v)x.setAttribute(a,r);}}x=w.nextNode();}};
+  let x=w.nextNode();while(x){if(x.nodeType===3){const r=trn(x);if(r!=null&&r!==x.nodeValue)x.nodeValue=r;}else for(const a of ATTR){const v=x.getAttribute(a);if(v&&HAN.test(v)){const r=atr(x,a,v);if(r!=null&&r!==v)x.setAttribute(a,r);}}x=w.nextNode();}};
 U.i18nApply=()=>{if(lang!=='en')return;node(document.body);const t=tr(document.title);if(t)document.title=t;};
 /* 언어 전환 단추(상단) */
 const btn=()=>{const hd=document.querySelector('header.top');if(!hd||hd.querySelector('.lang'))return;const b=document.createElement('button');b.type='button';b.className='lang';b.setAttribute('data-noi18n','');b.setAttribute('data-act','lang');b.textContent=lang==='en'?'한국어':'English';b.setAttribute('aria-label',lang==='en'?'한국어로 보기':'View in English');hd.appendChild(b);};
