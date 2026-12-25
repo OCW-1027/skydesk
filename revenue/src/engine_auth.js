@@ -6,7 +6,7 @@
 (function(G){
 'use strict';
 const RV=G.RV;const {AG,CLS,ROUTES,CONT,CONTS,dstr,dnum,hash}=RV;
-const ATY={GV:'단체',PR:'프로모션',CP:'상용 계약',ST:'우대 · 무상'},AFB={P:'공시 운임',B:'기준 운임',F:'무상'},AMARK='SkyDesk Revenue 가상 자료';
+const ATY={GV:'단체',PR:'프로모션',CP:'상용 계약',ST:'우대 · 무상'},AFB={P:'공시 운임',B:'기준 운임',F:'무상'},AMARK='Liberaura Revenue 가상 자료';
 const ACOLS=['승인 번호','종류','명칭','예약 등급','지역','노선','판매처 유형','판매처 코드','탑승 시작일','탑승 종료일','운임 기준','운임율(%)','발권 한도','성수기 제외','비용 부담 부서','발행 부서','발행자','발행일','비고'];
 const AKEY=['id','ty','nm','cls','conts','rt','agt','ag','from','to','fb','pct','max','emb','cc','dept','by','day','memo'];
 const ASYN={id:['승인번호','오스코드','승인코드','authcode','authno','auth'],ty:['종류','구분','type'],nm:['명칭','제목','name'],cls:['예약등급','등급','class','rbd'],conts:['지역','대륙','region'],rt:['노선','route'],
@@ -79,7 +79,7 @@ function authExport(D){const L=['승인 번호 표준 양식,'+cell(AMARK+'(벨�
 /* 양식 파일 읽기: 열 이름 줄을 찾아 한 줄씩 표준 기록으로 바꾸고, 오류 행은 등록에서 제외 */
 function authParse(text,D,S){const R=RV.csvRows(text),B={meta:{lines:0,skip:0,virtual:false,miss:[]},rows:[],iss:{}},issue=(k,r,id)=>{const x=B.iss[k]||(B.iss[k]={n:0,rows:[]});x.n++;if(x.rows.length<5)x.rows.push(r);};
   let hi=-1,map={};for(let r=0;r<Math.min(R.length,30);r++){const nm=R[r].map(nz);if(nm.filter(x=>x&&Object.values(ASYN).some(s=>s.includes(x))).length>=5){hi=r;for(const k of AKEY){const j=nm.findIndex(x=>ASYN[k].includes(x));if(j>=0)map[k]=j;}break;}
-    if(R[r].join(',').indexOf(AMARK)>=0)B.meta.virtual=true;}
+    if(/(?:Liberaura|SkyDesk) Revenue 가상 자료/.test(R[r].join(',')))B.meta.virtual=true;}
   if(hi<0)throw new Error('NOHEAD');B.meta.miss=['id','cls','from','to','fb'].filter(k=>map[k]==null);if(B.meta.miss.length)throw new Error('NOCOL');
   const used=authIds(D,S),seen=new Set();
   for(let r=hi+1;r<R.length;r++){const f=R[r];if(!f.some(x=>x.trim()!==''))continue;B.meta.lines++;const x={};for(const k in map)x[k]=map[k]<f.length?f[map[k]]:'';const o=authNorm(x),ln=r+1;

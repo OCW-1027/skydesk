@@ -127,7 +127,7 @@ ACT.adReview=()=>{if(U.me().unit!=null||U.lv('adm')<1)return;const sl=sodList().
 
 /* ── 접속 · 변경 이력 ── */
 function vLog(){const c=cfg(),isA=P.ad.log==='acc',al=c.alog.slice().reverse(),ac=c.acc.slice().reverse(),who=id=>{const u=U.uOf(id);return `${esc(u.nm)} <span class="sm mut">${esc(u.dept)} ${esc(u.title)}</span>`;};
-  if(!isA)A.gridCsv=['SkyDesk_Revenue_변경이력.csv',[['시각','처리자','구분','대상','변경 전','변경 후']].concat(al.map(l=>[new Date(l.t).toISOString(),U.uOf(l.u).nm,l.k,l.tg,l.b,l.a]))];
+  if(!isA)A.gridCsv=['Liberaura_Revenue_변경이력.csv',[['시각','처리자','구분','대상','변경 전','변경 후']].concat(al.map(l=>[new Date(l.t).toISOString(),U.uOf(l.u).nm,l.k,l.tg,l.b,l.a]))];
   return `<div class="bar">${segSel('ad.log',[['chg','변경 이력',al.length],['acc','접속 이력',ac.length]],isA?'acc':'chg')}${!isA&&al.length?'<span class="sp"></span><button type="button" class="btn g" data-act="gridCsv">CSV</button>':''}</div>
     ${isA?tbl([{h:'접속 시각',a:'c',w:'150px'},{h:'사용자'},{h:'사용자 ID',a:'c'}],ac.slice(0,P.gn).map(x=>[fmtT(x.t),who(x.u),U.uOf(x.u).uid||'—']),{cls:'plain',empty:'접속 기록이 없습니다. 화면 오른쪽 위에서 사용자를 전환하면 기록됩니다.'})+U.more(ac.length)
       :tbl([{h:'시각',a:'c',w:'120px'},{h:'처리자',w:'190px'},{h:'구분',a:'c',w:'70px'},{h:'대상'},{h:'변경 전'},{h:'변경 후'}],al.slice(0,P.gn).map(l=>[fmtT(l.t),who(l.u),l.k,esc(l.tg),esc(l.b),`<b>${esc(l.a)}</b>`]),{empty:'변경 이력이 없습니다. 계정 · 역할 · 메뉴를 변경하면 변경 전 · 후 값과 함께 기록됩니다.'})+U.more(al.length)}

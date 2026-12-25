@@ -82,7 +82,7 @@ ACT.sampleCsv=()=>{const D=A.D,rows=[['예약번호','항공권번호','발권�
   for(let j=0,k=0;j<D.n&&k<30;j+=53){const i=A.ord[j];if(D.old[i]||D.it[i]===3)continue;k++;const nc=D.nc[i],seg=[],fl=[],dy=[];let f=0,q=0,t=0,a=0;
     for(let c=0;c<nc;c++){const g=segInfo(D.sg[c][i]);if(!c)seg.push(g.org);seg.push(g.dst);fl.push(g.flt);dy.push(dstr(D.dd[c][i]));f+=D.ff[c][i];q+=D.qq[c][i];t+=D.tt[c][i];a+=D.aa[c][i];}
     rows.push([RV.pnrCode(D.pnr[i]),RV.docNo(D,i),dstr(D.iss[i]),AG[D.ag[i]].id,AG[D.ag[i]].nm,ENT[D.ent[i]].nm,SMN[D.sm[i]],RV.PTC[D.pt[i]],seg.join('-'),fl.join('/'),dy.join('/'),CLS[D.ci[i]].c,RV.CUR[D.cur[i]],f,q,t,a,D.pd[i],D.cm[i],D.au[i]?D.AUTH[D.au[i]].id:'']);}
-  U.dl('SkyDesk_Revenue_판매자료_표준양식.csv',rows);};
+  U.dl('Liberaura_Revenue_판매자료_표준양식.csv',rows);};
 
 /* ── 거래 조회 ── */
 const STP={O:'',F:'ok',R:'',N:'amb',X:'',W:'red'};

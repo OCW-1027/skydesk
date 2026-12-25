@@ -9,7 +9,7 @@ const DOW=['일','월','화','수','목','금','토'];
 const days=dw=>DOW.map((d,i)=>(dw>>i)&1?i:-1).filter(i=>i>=0);
 RV.masterOf=(build,src)=>{const S=src||{};const out={
   schema:'vela-master/1',
-  note:'모든 자료는 가상(데모용). 실제 항공사 · 여행사 · 사람과 관계없음. 기준: SkyDesk Revenue 엔진',
+  note:'모든 자료는 가상(데모용). 실제 항공사 · 여행사 · 사람과 관계없음. 기준: Liberaura Revenue 엔진',
   build:build||'',
   source:S.source||'build',
   source_note:S.source==='browser'?'이 브라우저의 현재 기준 정보(부서 이름 · 추가 · 사용 중지, 판매처의 관리 부서 변경 중 '+(S.month||'당월')+' 적용분 포함)로 만든 파일. 저장소의 vela_master.json은 빌드 기본값':'빌드 기본값(엔진의 기준 정보). 화면에서 바꾼 부서 · 관리 부서는 들어 있지 않음 — 그 값은 화면의 「공통 기준 자료 내려받기」로 받음',

@@ -216,7 +216,7 @@ function vDoc(arg){const q=String(arg||'').split('-').map(Number),ag=q[0],day=q[
   const rt=o.st==='ret'?o.steps[o.steps.length-1]:null,ask=S.dsrq[o.key];
   const lines=s.ln.slice().sort((a,b)=>a[1]-b[1]||a[2]-b[2]),show=P.dsr.all?lines:lines.slice(0,10);
   const lt=tbl([{h:'구분',a:'c'},{h:'항공권 번호'},{h:'승객',cls:'nw'},{h:'여정'},{h:'결제 수단',a:'c'},{h:`금액${c?'('+CUR[c]+')':''}`,a:'r'}].concat(c?[{h:'원화 환산',a:'r'}]:[]),show.map(l=>{const i=l[0];return [TN[l[1]],{raw:`<td class="hd nw" data-l="항공권 번호">${hq?`<a href="#/doc/${i}">${RV.docNo(D,i)}</a>`:RV.docNo(D,i)}</td>`},esc(RV.paxName(D,i)),U.tripTxt(D,i),FOPN[l[2]],(l[1]===2?'−':'')+LM(l[4],c)].concat(c?[(l[1]===2?'−':'')+W(l[3])]:[]);}));
-  A.gridCsv=[`SkyDesk_Revenue_${docNo(o)}_판매명세.csv`,[['구분','항공권번호','승객','결제수단','통화','금액','원화환산']].concat(lines.map(l=>[TN[l[1]],RV.docNo(D,l[0]),RV.paxName(D,l[0]),FOPN[l[2]],c?CUR[c]:'KRW',(l[1]===2?-1:1)*l[4]/MINU(c),(l[1]===2?-1:1)*l[3]]))];
+  A.gridCsv=[`Liberaura_Revenue_${docNo(o)}_판매명세.csv`,[['구분','항공권번호','승객','결제수단','통화','금액','원화환산']].concat(lines.map(l=>[TN[l[1]],RV.docNo(D,l[0]),RV.paxName(D,l[0]),FOPN[l[2]],c?CUR[c]:'KRW',(l[1]===2?-1:1)*l[4]/MINU(c),(l[1]===2?-1:1)*l[3]]))];
   const bk=o.bank,nxt=o.st==='none'||o.st==='draft'||o.st==='ret'?['w'+ag,o.st==='ret'?'보완 · 재상신':'작성 · 결재 상신',canW]:o.st==='sub'?['m'+ag,'결재',canM]:o.st==='rcv'?[(U.pick('dsr')||{}).id,'검증 · 승인',canV]:null;
   const hard=r?RV.dsrHard(o):[],soft=r?RV.dsrSoft(o):[];
   let act='';

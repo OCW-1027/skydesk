@@ -97,7 +97,7 @@ let REV=null,RG,NGEN=0,RTM=0,LEG=[];   /* REV 저장본 표지 · RG 이 탭이 
 const parseS=o=>{const S=Object.assign(RV.newState(),o.S),c0=RV.newCfg();S.cfg=Object.assign(c0,S.cfg||{});S.cfg.menu=Object.assign(RV.newCfg().menu,S.cfg.menu||{});return S;};
 /* 처음 읽기(부팅) · 보기 전용 창의 다시 읽기 — 부팅 때 읽어 둔 확정 기록(BOOTREC)이 있으면 그것을 기준으로(pick) */
 let BOOTREC,BOOTF=0,FREV=null,FAD=null,FO=null,OLDB=null,OLDP=null,BOOTERR=0;const OLDN=new Set(),MIGREV=new Set();   /* v0.20.18: OLDN 실제로 안내한 이전 판 사본(rev) · v0.20.19: OLDB 부팅 뒤 안내할 사본(rev) · OLDP 안내를 기다리는 사본(rev — 저장 결과 안내와 함께 · 따로 표시한 뒤 OLDN) · BOOTERR 확정 기록을 읽지 못한 채 시작(처리 막음) · MIGREV 확정 기록이 없음을 확인한 사본(이관) */
-const OLDMSG='이전 판 SkyDesk Revenue 탭에서 저장한 내용은 이 판과 함께 쓸 수 없어 반영하지 않았습니다. 이전 판 탭은 새로 고쳐 이 판으로 열고, 그 탭에서 입력한 내용은 다시 입력해 주십시오.';
+const OLDMSG='이전 판 Liberaura Revenue 탭에서 저장한 내용은 이 판과 함께 쓸 수 없어 반영하지 않았습니다. 이전 판 탭은 새로 고쳐 이 판으로 열고, 그 탭에서 입력한 내용은 다시 입력해 주십시오.';
 /* v0.20.19(R57-05): 안내는 저장 결과 안내(단일 대기 TQ)와 따로 둠 — 저장 중이면 저장이 끝난 뒤 그 결과 안내와 함께(실행 취소 단추 유지), 실제로 표시한 뒤에만 「안내함」으로 기록 */
 function oldTab(o){if(!o||!o.rev||OLDN.has(o.rev))return;OLDP=o.rev;if(PEND===0)setTimeout(noteShow,0);}
 /* v0.20.21(R59-03 · 04): 닫힌 탭의 이전 사용자 처리를 버렸다는 안내(RJP)도 이전 판 안내처럼 따로 기다렸다가 저장 결과 안내 아래에 함께 — 완료 안내 · 실행 취소 단추를 바꿔 끼우지 않음. 결과 안내가 없으면(부팅 복구 등) 따로 한 번 */
