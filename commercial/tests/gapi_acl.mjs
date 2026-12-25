@@ -89,7 +89,7 @@ sq.prepare(`UPDATE users SET del=1 WHERE id=?`).run(P2.id); ck(!(await can(P2, '
 [st] = await call(MK, 'POST', `admin/users/${E1.id}/maker`, { on: true }); ck(st === 400 && !row(E1).mk, '관리자가 아닌 계정은 메이커가 될 수 없음', st);
 [st] = await call(MK, 'POST', `admin/users/${MK.id}/maker`, { on: false }); ck(st === 400 && row(MK).mk === 1, '마지막 메이커는 풀 수 없음', st);
 [st] = await call(MK, 'POST', `admin/users/${AD2.id}/maker`, { on: true }); j = await me(AD2); ck(st === 200 && j.mk === 1 && j.acl.pay.lvl === 4, '메이커가 다른 관리자를 메이커로 지정');
-[st] = await call(AD, 'POST', `admin/users/${AD2.id}`, { role: 'E' }); const [st9] = await call(AD, 'POST', `admin/users/${AD2.id}/del`); ck(st === 400 && st9 === 400 && row(AD2).role === 'A' && !row(AD2).del, '메이커 계정은 역할을 낮추거나 삭제할 수 없음', [st, st9]);
+[st] = await call(AD, 'POST', `admin/users/${AD2.id}`, { role: 'E' }); const [st9] = await call(AD, 'POST', `admin/users/${AD2.id}/del`); ck(st === 403 && st9 === 400 && row(AD2).role === 'A' && !row(AD2).del, '메이커 계정은 역할을 낮추거나 삭제할 수 없음', [st, st9]);
 [st] = await call(AD2, 'POST', `admin/users/${AD2.id}/maker`, { on: false }); ck(st === 200 && !row(AD2).mk && (await me(AD2)).acl.pay.lvl === 1, '메이커 지정을 풀면 권한도 바로 사라짐');
 [st, j] = await call(AD, 'GET', 'sync?ev=0&cv='); const um = (j.users || []).find(x => x.id === MK.id), [, je] = await call(E1, 'GET', 'sync?ev=0&cv='), ue = (je.users || []).find(x => x.id === MK.id);
 ck(um && um.mk === 1 && ue && ue.mk === undefined, '사용자 목록의 메이커 표시는 관리자에게만', [um && um.mk, ue && ue.mk]);
