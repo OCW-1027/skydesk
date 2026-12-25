@@ -3599,3 +3599,7 @@ div.stw{color:#0f172a}#sisV>*+*{margin-top:12px}#sisBody .sfr+.sfr{margin-top:6p
 @media (min-width:701px){#pTodo[data-hero="base"] .hxcov{align-items:center;padding:20px 24px;min-height:124px}#pTodo[data-hero="base"] .hxhead{flex:1 1 300px}#pTodo[data-hero="base"] .hxctl{flex:0 1 auto;gap:10px}
 #pTodo[data-hero="base"] .tdbar{align-items:center;gap:10px;flex-wrap:nowrap}#pTodo[data-hero="base"] .tdbar .fld{flex-direction:row;align-items:center;gap:8px;margin:0}#pTodo[data-hero="base"] .tdbar .fld>span{white-space:nowrap;margin:0}#pTodo[data-hero="base"] .hxctl .seg{margin:0}}
 @media (min-width:701px) and (max-width:1000px){#pTodo[data-hero="base"] .hxhead,#pTodo[data-hero="base"] .hxctl{flex:1 1 100%}#pTodo[data-hero="base"] .hxctl{align-items:flex-start}#pTodo[data-hero="base"] .hxbtns{justify-content:flex-start}}
+/* 3.178.0 로그인한 기기 */
+.dvl{list-style:none;margin:8px 0 0;padding:0;border-top:1px solid var(--line)}.dvl li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 2px;border-bottom:1px solid var(--line)}.dvl li>div{min-width:0}.dvl b{font-weight:600}.dvl .btn{flex:none;white-space:nowrap}.dvt{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:3px;color:#64748b;font-size:12px}.dvall{display:flex;justify-content:flex-end;margin-top:10px}.mgpv.gdv{padding:12px 14px}.gdv>.msg{margin:0}
+.mgpv.gdv{display:block}.mgpv.gdv .dvl{width:100%;margin:8px 0 0;padding:0}.mgpv.gdv .dvl li{margin:0;padding:9px 2px}
+.psrow .chk{white-space:normal}

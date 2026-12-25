@@ -49,7 +49,7 @@ await call(MK, 'POST', 'admin/users/' + uid, { nm: '김입력', dept: '운송팀
 { const r = await raw(MK, 'POST', 'admin/demo', { on: 0 }, { Origin: 'https://evil.test' }); ck(r.status === 403, '다른 출처에서는 못 바꿈', r.status); }
 // 로그인 · 계정 기록
 const X = S(); await call(X, 'POST', 'login', { lid: 'SD0002', pw: 'Wrong-pass-000' });
-[st, j] = await call(MK, 'GET', 'admin/audit?k=auth'); const acts = new Set((j.rows || []).map(r => r.act)), ALLOW = ['login', 'fail', 'lock', 'pw', 'setup', 'recover', 'recover_fail', 'user_new', 'user_reset', 'user_del', 'user_edit', 'settings'];
+[st, j] = await call(MK, 'GET', 'admin/audit?k=auth'); const acts = new Set((j.rows || []).map(r => r.act)), ALLOW = ['dev_new', 'sess_end', 'sess_clear', 'login', 'fail', 'lock', 'pw', 'setup', 'recover', 'recover_fail', 'user_new', 'user_reset', 'user_del', 'user_edit', 'settings'];
 ck(st === 200 && j.rows.length <= 100 && [...acts].every(a => ALLOW.includes(a)) && ['setup', 'user_new', 'login', 'fail', 'pw', 'user_edit', 'settings'].every(a => acts.has(a)), '기록 k=auth: 로그인 · 실패 · 계정 변경만', [...acts]);
 ck(!JSON.stringify(j.rows).includes('Wrong-pass') && !JSON.stringify(j.rows).includes(TP1), '기록에 비밀번호가 남지 않음');
 [st, j] = await call(U, 'GET', 'admin/audit?k=auth'); ck(st === 404 && !j.rows, '관리자가 아니면 기록 없음(404)', [st, j]);

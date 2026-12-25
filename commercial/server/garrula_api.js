@@ -726,6 +726,7 @@ async function bcApi(R) {
 }
 const H = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin' };
 const J = (o, st = 200, extra) => new Response(JSON.stringify(o), { status: st, headers: Object.assign({}, H, extra || {}) });
+const JC = (o, cks) => { const h = new Headers(H); for (const c of cks) h.append('Set-Cookie', c); return new Response(JSON.stringify(o), { status: 200, headers: h }); };   // 쿠키가 둘 이상일 때
 const E = (msg, st = 400) => J({ ok: false, err: msg }, st);
 const NF = () => E('찾을 수 없습니다.', 404);
 
@@ -802,7 +803,7 @@ async function handle(req, env, ctx) {
   }
   if (p0 === 'mentions' && m === 'GET') return listView(R, 'ment');
   if (p0 === 'saved' && m === 'GET') return listView(R, 'saved');
-  if (p0 === 'sessions' && path[1] === 'clear' && m === 'POST') { await db.batch([db.prepare(`DELETE FROM sessions WHERE uid=? AND th<>?`).bind(R.me.id, R.th), db.prepare(`DELETE FROM push_subs WHERE uid=? AND (sth IS NULL OR sth<>?)`).bind(R.me.id, R.th)]); return J({ ok: true }); }
+  if (p0 === 'sessions' && path.length <= 2) return sessApi(R);
   if (p0 === 'me' && path[1] === 'away' && m === 'POST') { await db.prepare(`UPDATE users SET seen=0 WHERE id=?`).bind(R.me.id).run(); return J({ ok: true }); }   // 4차: 앱을 닫거나 가릴 때 화면이 알림 — 「보고 있는 중」 표시를 바로 내려 그 뒤의 글이 푸시로 가게(다른 기기가 켜져 있으면 그 기기의 다음 동기화가 다시 올림)
   if (p0 === 'push') return pushApi(R);
   if (p0 === 'tfa') return tfApi(R);   // 3.91.0 2단계 인증(내 계정)
@@ -879,6 +880,39 @@ async function newSession(R, uid, keep) {
   await R.db.prepare(`INSERT INTO sessions(th, uid, exp, abs_exp, keep, ua, ip_h, t, u) VALUES(?,?,?,?,?,?,?,?,?)`).bind(await sha(tok), uid, Math.min(t + IDLE, t + (keep ? KEEP : NOKEEP)), t + (keep ? KEEP : NOKEEP), keep ? 1 : 0, R.ua, R.ip, t, t).run();
   return cookie(tok, keep);
 }
+/* 3.178.0 로그인한 기기: 브라우저마다 임의 값 쿠키(gd, 스크립트가 읽을 수 없음)를 두고 서버에는 사람별로 변환한 값만 남김(meta 'dev:<직원>:<값>').
+   처음 보는 기기에서 로그인하면 본인의 결재 · 알림 대화에 알림 카드 + 휴대폰 알림. 그 사람의 첫 기기는 알리지 않음(비교할 기기가 없음). 로그인 자체는 이 처리가 실패해도 막지 않음 */
+const DEV_MAX = 20, DEV_AGE = 400 * 864e5, devRng = uid => ['dev:' + uid + ':', 'dev:' + uid + ';'];
+const uaNm = u => { u = String(u || ''); const b = /Edg(A|iOS)?\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /(Firefox|FxiOS)\//.test(u) ? 'Firefox' : /(Chrome|CriOS)\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : '', o = /Android/.test(u) ? 'Android' : /iPhone|iPad/.test(u) ? 'iOS' : /Windows/.test(u) ? 'Windows' : /Mac OS/.test(u) ? 'Mac' : /Linux/.test(u) ? 'Linux' : ''; return [b, o].filter(Boolean).join(' · ') || '알 수 없는 기기'; };
+const devCk = v => `gd=${v}; Path=/api/g; HttpOnly; Secure; SameSite=Lax; Max-Age=${DEV_AGE / 1000}`;
+const devOf = req => { const m = /(?:^|;\s*)gd=([0-9a-f]{64})(?:;|$)/.exec(req.headers.get('Cookie') || ''); return m ? m[1] : ''; };
+const devKey = async (uid, v) => 'dev:' + uid + ':' + (await sha('gd|' + uid + '|' + v)).slice(0, 32);
+const devForget = async (R, uid) => { const v = devOf(R.req), k = v ? await devKey(uid, v) : ''; return R.db.prepare(`DELETE FROM meta WHERE k>=? AND k<? AND k<>?`).bind(...devRng(uid), k); };   // 비밀번호를 바꾸거나 다른 기기를 모두 로그아웃하면 그 기기들은 다시 「처음 보는 기기」
+async function devSeen(R, u) {   // 로그인이 끝난 뒤 한 번. 돌려주는 값 = 기기 쿠키
+  const v = devOf(R.req) || hex(rnd(32));
+  try {
+    const db = R.db, t = now(), k = await devKey(u.id, v), [a, b] = devRng(u.id);
+    const c = await db.prepare(`SELECT COUNT(*) AS n, COALESCE(SUM(k=?), 0) AS me FROM meta WHERE k>=? AND k<? AND json_extract(v, '$.l')>?`).bind(k, a, b, t - DEV_AGE).first(), fresh = c.n > 0 && !c.me;
+    const st = [db.prepare(`INSERT INTO meta(k, v) VALUES(?, json_object('t', ?, 'l', ?)) ON CONFLICT(k) DO UPDATE SET v=json_set(meta.v, '$.l', excluded.v->>'$.l')`).bind(k, t, t),
+      db.prepare(`DELETE FROM meta WHERE k>=? AND k<? AND k NOT IN (SELECT k FROM meta WHERE k>=? AND k<? AND json_extract(v, '$.l')>? ORDER BY json_extract(v, '$.l') DESC LIMIT ?)`).bind(a, b, a, b, t - DEV_AGE, DEV_MAX)];
+    let id = [];
+    if (fresh) { id = fanPlan(R, st, [{ uid: u.id, k: 'sec', ttl: '[로그인 알림] 새 기기에서 로그인했습니다.', ln: ['기기: ' + uaNm(R.ua), '본인이 아니면 비밀번호를 바꾸고 「로그인한 기기」에서 그 기기를 로그아웃해 주세요.'] }]); st.push(auditStmt(R, 'dev_new', uaNm(R.ua), u.id)); }
+    await db.batch(st);
+    if (fresh) fanStart(R, id);
+  } catch (e) { try { console.error('dev', e && e.stack || e); } catch (x) { } }
+  return devCk(v);
+}
+const sessId = async th => (await sha('sl|' + th)).slice(0, 20);   // 화면에는 세션 지문 대신 다시 변환한 짧은 값만
+async function sessApi(R) {   // GET sessions = 내가 로그인한 기기 · POST sessions/end {id} = 그 기기만 로그아웃 · POST sessions/clear = 이 기기만 남김
+  const db = R.db, me = R.me.id, act = R.path[1];
+  if (R.m === 'POST' && act === 'clear') { await db.batch([db.prepare(`DELETE FROM sessions WHERE uid=? AND th<>?`).bind(me, R.th), db.prepare(`DELETE FROM push_subs WHERE uid=? AND (sth IS NULL OR sth<>?)`).bind(me, R.th), await devForget(R, me), auditStmt(R, 'sess_clear', '')]); return J({ ok: true }); }
+  const t = now(), S = (await db.prepare(`SELECT th, ua, t, u, keep FROM sessions WHERE uid=? AND exp>=? AND abs_exp>=? ORDER BY u DESC LIMIT 100`).bind(me, t, t).all()).results || [];
+  if (R.m === 'GET' && !act) { const rows = []; for (const s of S) rows.push({ id: await sessId(s.th), dev: uaNm(s.ua), t: s.t, u: s.u, keep: s.keep === 1 ? 1 : 0, sso: s.keep === 2 ? 1 : 0, cur: s.th === R.th ? 1 : 0 }); return J({ ok: true, rows: rows.sort((x, y) => y.cur - x.cur) }); }
+  if (R.m === 'POST' && act === 'end') { const id = str(R.body.id, 20); let s = null; for (const x of S) if (await sessId(x.th) === id) { s = x; break; }
+    if (!s) return E('이미 로그아웃된 기기입니다.', 404); if (s.th === R.th) return E('현재 기기는 「로그아웃」으로 종료해 주세요.', 409);
+    await db.batch([db.prepare(`DELETE FROM sessions WHERE th=? AND uid=?`).bind(s.th, me), db.prepare(`DELETE FROM push_subs WHERE uid=? AND sth=?`).bind(me, s.th), auditStmt(R, 'sess_end', uaNm(s.ua))]); return J({ ok: true }); }
+  return NF();
+}
 const auditStmt = (R, act, tgt, uid) => R.db.prepare(`INSERT INTO audit(t, uid, act, tgt, ip_h, ua) VALUES(?,?,?,?,?,?)`).bind(now(), N(uid || (R.me && R.me.id) || ''), act, str(tgt || '', 200), R.ip, R.ua);
 const audit = (...a) => auditStmt(...a).run();
 /* 회사 로그인 전용 결재 후보. 연결된 사람은 현재 회사의 양방향 연결로,
@@ -919,7 +953,7 @@ async function setup(R) {
   await bump(R.db).run(); await audit(R, 'setup', lid, id);
   const ck = await newSession(R, id, !!b.keep);
   const u = await R.db.prepare(`SELECT * FROM users WHERE id=?`).bind(id).first();
-  return J({ ok: true, me: pub(u, true) }, 200, { 'Set-Cookie': ck });
+  return JC({ ok: true, me: pub(u, true) }, [ck, await devSeen(R, u)]);
 }
 /* 3.44.3: 관리자 복구 — 서버 비밀값 G_RECOVERY(16자 이상, Cloudflare 화면에서 사용자가 직접 넣음)를 아는 사람만.
    그 ID를 관리자로 되살리고(없으면 새로 만듦 · 지워졌으면 되살림 · 권한을 관리자로) 새 비밀번호를 정함. 그 ID의 모든 세션은 끊음.
@@ -1006,14 +1040,14 @@ async function login(R) {
   }
   await R.db.prepare(`DELETE FROM auth_fail WHERE k=?`).bind(ka).run();
   const ck = await newSession(R, u.id, !!b.keep); await audit(R, 'login', u.lid, u.id);
-  return J({ ok: true, me: pub(u, true) }, 200, { 'Set-Cookie': ck });
+  return JC({ ok: true, me: pub(u, true) }, [ck, await devSeen(R, u)]);
 }
 async function chPw(R) {
   const b = R.body, u = R.me; if (!u.pw_hash) return E('이 계정에는 비밀번호가 없습니다. 회사 계정으로 로그인하는 계정입니다.', 400); const h = await pwHash(typeof b.old === 'string' ? b.old.slice(0, 200) : '', u.pw_salt, u.pw_iter);
   if (!same(h, u.pw_hash)) return E('현재 비밀번호가 일치하지 않습니다.', 400);
   const bad = pwBad(b.pw, u.lid); if (bad) return E(bad); if (b.pw === b.old) return E('현재와 다른 비밀번호를 지정해 주세요.');
   const P = await setPw(b.pw);
-  await R.db.batch([R.db.prepare(`UPDATE users SET pw_salt=?, pw_hash=?, pw_iter=?, must_change=0, u=? WHERE id=?`).bind(P.salt, P.hash, P.iter, now(), u.id), R.db.prepare(`DELETE FROM sessions WHERE uid=? AND th<>?`).bind(u.id, R.th), R.db.prepare(`DELETE FROM push_subs WHERE uid=? AND (sth IS NULL OR sth<>?)`).bind(u.id, R.th)]);
+  await R.db.batch([R.db.prepare(`UPDATE users SET pw_salt=?, pw_hash=?, pw_iter=?, must_change=0, u=? WHERE id=?`).bind(P.salt, P.hash, P.iter, now(), u.id), R.db.prepare(`DELETE FROM sessions WHERE uid=? AND th<>?`).bind(u.id, R.th), R.db.prepare(`DELETE FROM push_subs WHERE uid=? AND (sth IS NULL OR sth<>?)`).bind(u.id, R.th), await devForget(R, u.id)]);
   await audit(R, 'pw', u.lid); return J({ ok: true });
 }
 
@@ -1914,7 +1948,7 @@ async function ssoCb(R, C) {
   }
   const tok = await ssoSession(R, uid, h); if (!tok) return fail('user');
   if (re > now()) await ssoFresh(db, await sha(tok), u.id, p.auth_time === undefined ? now() + SIG_RE : re).run();
-  ssoCk(H, cookie(tok, 0)); await audit(R, 'sso_ok', u.lid, u.id); return back(to, '');
+  ssoCk(H, cookie(tok, 0)); await audit(R, 'sso_ok', u.lid, u.id); ssoCk(H, await devSeen(R, u)); return back(to, '');
 }
 async function ssoTf(R, C) {   // 인증 대기 → 2단계 인증 코드 확인 → 세션. POST sso/tf {code} · POST sso/tf/cancel
   const db = R.db, t = now(), cm = /(?:^|;\s*)gsso_p=([0-9a-f]{64})(?:;|$)/.exec(R.req.headers.get('Cookie') || ''), HH = new Headers(H), out = (o, st) => new Response(JSON.stringify(o), { status: st || 200, headers: HH });
@@ -1934,7 +1968,7 @@ async function ssoTf(R, C) {   // 인증 대기 → 2단계 인증 코드 확인
   const got = await db.prepare(`DELETE FROM meta WHERE k=? AND json_extract(v, '$.exp')>=? RETURNING v`).bind(k, t).first(); if (!got) return gone('');   // 인증 대기는 한 번만 소비
   const tok = await ssoSession(R, u.id, P.h); if (!tok) { await audit(R, 'sso_fail', 'user', ''); return gone(''); }
   await db.batch([db.prepare(`DELETE FROM auth_fail WHERE k=?`).bind(ka), auditStmt(R, 'sso_ok', u.lid, u.id)].concat(v === 'rc' ? [auditStmt(R, 'tf_rc_use', u.lid, u.id)] : [], P.re > now() ? [ssoFresh(db, await sha(tok), u.id, P.noTime ? now() + SIG_RE : P.re)] : []));
-  ssoCk(HH, cookie(tok, 0)); ssoCk(HH, ssoCkV('gsso_p', '', 0)); return out({ ok: true, me: pub(Object.assign({}, u, { must_change: 0, sx: 1 }), true), to: SSO_TO.includes(P.to) ? P.to : '/' });
+  ssoCk(HH, cookie(tok, 0)); ssoCk(HH, await devSeen(R, u)); ssoCk(HH, ssoCkV('gsso_p', '', 0)); return out({ ok: true, me: pub(Object.assign({}, u, { must_change: 0, sx: 1 }), true), to: SSO_TO.includes(P.to) ? P.to : '/' });
 }
 async function ssoAdmin(R) {   // 관리자: 연결 · 연결 요청 · 사전 배정. GET admin/sso · POST admin/sso/{allow|approve|reject|unlink}
   const db = R.db, p = R.path, m = R.m, b = R.body || {}, C = ssoCfg(R.env);
@@ -2574,7 +2608,7 @@ async function unseed(db, ops) {
 }
 /* 3.81.0 업무 감사 기록 — 관리자 전용. 구분(act 앞부분) · 기간(한국 날짜) · 검색(대상 · 이름 · ID · 동작) · 쪽 넘김(id 아래로).
    급여(pay_ · pd_) 기록은 급여 전사 조회(2) 이상 또는 메이커만 — 시스템 관리자는 급여를 보지 않는 원칙. 내려받기(dl=1)는 최대 5,000건 · 감사에 남김 */
-const AUD_CAT = { acct: { i: ['login', 'fail', 'lock', 'pw', 'setup', 'recover', 'recover_fail', 'user_new', 'user_reset', 'user_del', 'user_edit', 'invite'], l: ['sso_'] },
+const AUD_CAT = { acct: { i: ['login', 'fail', 'lock', 'pw', 'setup', 'recover', 'recover_fail', 'user_new', 'user_reset', 'user_del', 'user_edit', 'invite', 'dev_new', 'sess_end', 'sess_clear'], l: ['sso_'] },
   sys: { i: ['settings', 'seed', 'unseed', 'gw_admin', 'dept_area', 'org', 'org_plead', 'push_test', 'emoji', 'audit_export', 'photo', 'photo_del'], l: ['acl_'] },
   pay: { l: ['pay_', 'pd_'] }, hr: { l: ['hr_', 'trn_', 'cert_'] }, att: { l: ['wk_'] }, crew: { l: ['cr_'] },
   gw: { i: ['ch_new'], l: ['apv_', 'brd_', 'gw_', 'doc_', 'res_', 'sv_', 'ctr_'] }, dl: { i: ['cert_print', 'doc_file_get', 'gw_file_get', 'hr_export', 'audit_export'] } };
@@ -2858,7 +2892,7 @@ async function admin(R) {
   if (p[1] === 'push' && m === 'POST') { const v = JSON.stringify({ off: b.off ? 1 : 0, hide: b.hide ? 1 : 0 }); await db.prepare(`INSERT INTO settings(k, v, u) VALUES('push', ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, u=excluded.u`).bind(v, now()).run(); await audit(R, 'settings', 'push=' + v); return J({ ok: true, pol: JSON.parse(v) }); }   // 4차: 푸시 정책(전체 끄기 · 내용 숨김 강제)
   if (m === 'POST' && (p[1] === 'seed' || p[1] === 'unseed')) return seed(R, p[1] === 'unseed');
   if (p[1] === 'audit' && m === 'GET' && R.url.searchParams.get('k') !== 'auth') return audList(R);   // 3.81.0: 업무 감사 기록(구분 · 기간 · 검색 · 쪽 넘김)
-  if (p[1] === 'audit' && m === 'GET') { const AU = ['login', 'fail', 'lock', 'pw', 'setup', 'recover', 'recover_fail', 'user_new', 'user_reset', 'user_del', 'user_edit', 'settings'], auth = R.url.searchParams.get('k') === 'auth';   // 판 25: k=auth — 로그인 · 계정 기록만(사이트 「사용자 · 권한」의 보안 기록)
+  if (p[1] === 'audit' && m === 'GET') { const AU = ['login', 'fail', 'lock', 'pw', 'setup', 'recover', 'recover_fail', 'user_new', 'user_reset', 'user_del', 'user_edit', 'settings', 'dev_new', 'sess_end', 'sess_clear'], auth = R.url.searchParams.get('k') === 'auth';   // 판 25: k=auth — 로그인 · 계정 기록만(사이트 「사용자 · 권한」의 보안 기록)
     return J({ ok: true, rows: (await db.prepare(`SELECT a.t, a.act, a.tgt, a.ua, u.nm FROM audit a LEFT JOIN users u ON u.id=a.uid ${auth ? `WHERE a.act IN (${AU.map(() => '?').join(',')})` : ''} ORDER BY a.id DESC LIMIT 100`).bind(...(auth ? AU : [])).all()).results || [] }); }
   return NF();
 }
@@ -3012,6 +3046,7 @@ async function guiSet(R) {   // 정해진 항목만 저장: fav 고정한 채널
   await R.db.prepare(`INSERT INTO settings(k, v, u) VALUES(?, ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, u=excluded.u`).bind('gui:' + R.me.id, JSON.stringify(g), now()).run(); return J({ ok: true, v: g });
 }
 async function emojiNew(R) {
+  if (R.me.role === 'V') return E('조회 권한 계정은 이모지를 등록할 수 없습니다.', 403);   // 3.178.0 회사 전체가 함께 쓰는 자리라 조회 전용은 등록하지 않음
   const b = R.body, nm = str(b.nm, 20).replace(/^:+|:+$/g, ''), img = typeof b.img === 'string' ? b.img : '';
   if (!/^[0-9A-Za-z가-힣_-]{2,20}$/.test(nm)) return E('이름은 한글 · 영문 · 숫자 2 ~ 20자로 지정해 주세요.');
   if (!/^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(img) || img.length > 24000) return E('그림은 PNG · JPG · GIF · WEBP, 작게 줄인 것(약 16KB 이하)만 됩니다.');
@@ -4646,7 +4681,7 @@ async function wkApi(R) {
     await audit(R, 'wk_put', `${src} ${ids.length - miss.length}/${ids.length}`); return J({ ok: true, ids: ids.filter(id => !miss.includes(id)), skipped: miss });   // skipped: 마감된 달이거나 그 사이 지워진 줄
   }
   if (p[1] === 'duties' && p[2] === 'del' && m === 'POST') {
-    const src = str(b.src, 6), sys = WK_SRC[src]; if (!sys) return E('쓰는 곳(src)이 올바르지 않습니다.'); const G1 = sys === 'crew' ? GC : GA, ids = (Array.isArray(b.ids) ? b.ids : []).map(x => str(x, 40)).filter(Boolean).slice(0, 200); if (!ids.length) return E('지울 줄이 없습니다.');
+    const src = str(b.src, 6), sys = WK_SRC[src]; if (!sys) return E('쓰는 곳(src)이 올바르지 않습니다.'); const G1 = sys === 'crew' ? GC : GA, ids = (Array.isArray(b.ids) ? b.ids : []).map(x => str(x, 40)).filter(Boolean).slice(0, 200); if (aclTop(G1).lvl < 3) return NF(); if (!ids.length) return E('지울 줄이 없습니다.');
     const U = {}; (await users()).forEach(x => U[x.id] = x); const rows = (await db.prepare(`SELECT id, uid FROM wk_duties WHERE src=? AND id IN (${ids.map(() => '?').join(',')})`).bind(src, ...ids).all()).results || [];
     if (rows.some(r => !U[r.uid] || !aclCan(G1, u, 3, U[r.uid]))) return NF();
     const rs = await db.batch(rows.map(r => db.prepare(`DELETE FROM wk_duties WHERE id=? AND src=? AND ref='' AND NOT EXISTS (SELECT 1 FROM wk_close c WHERE c.ym=wk_duties.ym AND c.st='closed')`).bind(r.id, src)).concat([bump(db)]));
@@ -4995,6 +5030,7 @@ function fanPlan(R, st, notes) {
     JOIN push_subs s ON s.uid=substr(m.ch,3) AND s.pk=? AND s.last>? AND s.fail<?
     JOIN users u ON u.id=s.uid AND u.bot=0 AND u.del=0`)
     .bind(JSON.stringify(ids),key.tag,now()-PUSH_AGE,PUSH_FAIL));
+  return ids;
 }
 // 별도 요청에서 최대 24기기. 메시지 원문은 큐에 복제하지 않는다.
 async function fanDrain(R,key,t,mid) {
@@ -5324,6 +5360,7 @@ async function crewApi(R) {
     await audit(R, 'cr_unassign', `${r.pym ? '[확정 후] ' : await ap(r.ym)}${r.note} ${r.pos} ${P.nm} ${r.st}`); if (r.st === 'pub') await crNote(R, [{ uid: r.uid, ttl: `[근무 취소] ${r.note}`, ln: [`${day(r.s)} ~ ${day(r.e)}`, '내 스케줄에서 확인해 주세요.'] }]); return J({ ok: true });
   }
   if (p[1] === 'publish' && m === 'POST') {   // 기간 안의 「짜는 중」 배정을 공지 — 사람마다 한 문장, 바뀐 사람에게만 알림. 몇 번 눌러도 같은 결과
+    if (top < 3) return NF();   // 3.178.0 권한 전수 시험: 편성 권한이 없으면 「0건」이 아니라 거절(기록도 남기지 않음)
     const from = Math.floor(Number(b.from)), to = Math.floor(Number(b.to)); if (!(from > 0 && to > from && to - from <= 62 * 864e5)) return E('기간(from · to)을 62일 안에서 지정해 주세요.');
     let scope, skipped=0;
     if (!aclAll(GC,3)) {

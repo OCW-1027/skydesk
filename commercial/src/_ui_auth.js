@@ -95,7 +95,7 @@ function lgFromFile(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{c
 function lgExport(){const A=DB.adm,o={type:'skydesk-accounts',ver:1,at:Date.now(),by:u().me||'',adm:{on:A.on,u:A.u,users:A.users,gp:A.gp}};
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download=dlNm(`Liberaura_계정_${today()}.json`);document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);return true;}catch(e){return false;}}
 /* 내 계정 탭 */
-function renderAcct(){if(typeof psDraw==='function')psDraw();if(typeof tfDraw==='function')tfDraw();const x=AUTH.ok?meUser():null;if(!x){$('acInfo').innerHTML='<div class="msg">로그인하지 않았습니다.</div>';return;}
+function renderAcct(){if(typeof psDraw==='function')psDraw();if(typeof tfDraw==='function')tfDraw();if(typeof dvDraw==='function')dvDraw();const x=AUTH.ok?meUser():null;if(!x){$('acInfo').innerHTML='<div class="msg">로그인하지 않았습니다.</div>';return;}
   $('acInfo').innerHTML=`<div class="lgkv"><span>ID</span><b class="mono">${esc(x.lid||'–')}</b></div><div class="lgkv"><span>이름</span><b>${esc(x.nm)}</b></div><div class="lgkv"><span>부서</span><b>${esc(x.dept||'–')}</b></div><div class="lgkv"><span>권한</span><b>${x.srv&&typeof GS!=='undefined'&&GS.me&&GS.me.mk?'메이커(최상위 관리자 — 모든 기능)':ROLE[x.role]}</b></div><div class="lgkv"><span>담당 공항</span><b>${x.role==='E'?esc(x.stn||'전체'):'전체'}</b></div><div class="lgkv"><span>매출</span><b>${x.role==='A'||x.rev?'보기 · 입력':'보이지 않음'}</b></div><div class="lgkv"><span>로그인 유지</span><b>${lgKept()?'이 기기에서 유지':x.srv?'유지 안 함 — 사용을 마치면 로그아웃을 눌러 주세요':'창을 닫으면 로그아웃'}</b></div>`;
   {const sv=lgSrv(),f=$('acGF');if(f)f.hidden=sv;$('acRcF').hidden=sv||x.role!=='A';const pf=$('acPw').closest('.form');if(pf)pf.hidden=sv&&!x.srv;const pn=$('acSrvNote');if(pn){pn.hidden=!sv;pn.textContent=x.srv?'서버 계정입니다 — 어느 기기에서 로그인해도 같은 ID · 비밀번호를 씁니다. 여기서 바꾼 비밀번호는 Garrula(메신저) · 그룹웨어에도 그대로 적용되고, 다른 기기의 로그인은 끊깁니다.':'이 기기 시연 계정(메이커)입니다. 서버에 저장되지 않으며 다른 사람과 오가지 않습니다. 실제 업무는 발급받은 ID로 로그인해 주세요.';}}
   if(!lgSrv())$('acRcF').hidden=x.role!=='A';const gi=$('acGlid');if(gi&&document.activeElement!==gi)gi.value=x.glid||'';const gm=$('acGMsg');if(gm)gm.textContent=typeof GS!=='undefined'&&GS.on&&GS.me?`Garrula 로그인됨 · ${GS.me.nm}(${GS.me.lid||''})`:'Garrula 서버에는 아직 로그인하지 않았습니다.';
@@ -287,6 +287,15 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-tf]'
   if(k==='rccopy'){try{await navigator.clipboard.writeText(TF.rc.join('\n'));TF.msg='복구 코드를 복사했습니다.';}catch(_){}return tfDraw();}
   if(k==='rcok'){TF.rc=null;return tfDraw();}
   if(k==='off'||k==='rcnew'){const r=await gApi('POST','tfa/'+(k==='off'?'off':'rc'),{pw:$('tfPw')?$('tfPw').value:'',code:v('tfCode')});if(r.ok){if(k==='off')TF.msg='2단계 인증을 껐습니다.';else{TF.rc=r.rc;TF.msg='복구 코드를 새로 만들었습니다. 예전 코드는 쓸 수 없습니다.';}TF.d=null;}else TF.msg=r.err||'처리하지 못했습니다.';return tfDraw();}});
+/* ═════════ 3.178.0 로그인한 기기 — 내 계정 · Garrula 「내 계정 · 연락처」 같은 목록 ═════════ */
+async function dvDraw(el,msg){const box=el||$('dvBox'),f=el?null:$('acDev');if(!box||(!el&&!f))return;if(f){const on=typeof gSrv==='function'&&gSrv()&&typeof GS!=='undefined'&&GS.on;f.hidden=!on;if(!on)return;}
+  const r=await gApi('GET','sessions');if(!r.ok){box.innerHTML=`<p class="msg">${esc(r.err||'기기 목록을 불러오지 못했습니다.')}</p>`;return;}
+  const n=r.rows.filter(x=>!x.cur).length;
+  box.innerHTML=`<p class="msg">지금 이 계정으로 로그인해 있는 기기입니다. 처음 보는 기기에서 로그인하면 Garrula 알림으로 알려 드립니다. 본인이 쓰지 않는 기기가 있으면 로그아웃하고 비밀번호를 바꿔 주세요.</p>
+    <ul class="dvl">${r.rows.map(x=>`<li><div><b>${esc(x.dev)}</b>${x.cur?' <small class="okc">현재 기기</small>':''}${x.sso?' <small class="msg">회사 계정</small>':''}<small class="dvt"><span>${tL('로그인','Signed in')} ${tsTxt(x.t)}</span><span>${tL('마지막 사용','Last used')} ${tsTxt(x.u)}</span></small></div>${x.cur?'':`<button class="btn sm" data-dv="${esc(x.id)}">로그아웃</button>`}</li>`).join('')}</ul>
+    ${n>1?'<div class="dvall"><button class="btn" data-dv="all">다른 기기 모두 로그아웃</button></div>':''}${msg?`<p class="msg" role="status">${esc(msg)}</p>`:''}`;box.classList.add('dvbox');}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-dv]');if(!b)return;const box=b.closest('.dvbox');if(!box)return;b.disabled=true;const all=b.dataset.dv==='all',r=all?await gApi('POST','sessions/clear'):await gApi('POST','sessions/end',{id:b.dataset.dv});
+  dvDraw(box.id==='dvBox'?null:box,r.ok?(all?'다른 기기의 로그인을 모두 끝냈습니다.':'기기를 로그아웃했습니다.'):(r.err||'처리하지 못했습니다.'));});
 /* ═════════ 3.150.0 회사 통합 로그인 — 관리자: 연결 요청 확인 · 연결 해제 · 사전 배정(설정 → 사용자 · 권한) ═════════ */
 const SSOA={d:null,msg:'',nL:100};
 function ssoBoxDraw(){const box=$('usSsoBox');if(!box)return;const on=!!(typeof GS!=='undefined'&&GS.cfg&&GS.cfg.sso&&usSrvAdm()&&!window.SD_DEMO);box.hidden=!on;if(!on||box.dataset.w)return;box.dataset.w='1';
