@@ -35,7 +35,7 @@ CHK=r"""(()=>{const vis=e=>{const r=e.getBoundingClientRect();return r.width>0&&
 # v0.20.22(R60-04): 정해진 시간을 기다리지 않고 「화면을 바꾼 바로 그 첫 그리기 직전」(requestAnimationFrame)에 검사 — 번역 · 폭 맞춤이 그 전에 끝나 있어야 함
 FIRST="a=>new Promise(z=>{const f=()=>requestAnimationFrame(()=>z(("+CHK+")));if(a.h!=null){const t='#/'+a.h;if(location.hash===t)return f();window.addEventListener('hashchange',f,{once:true});location.hash=t;}else{UI.ACT.set({k:a.k,v:a.v});f();}})"
 with sync_playwright() as p:
-    b=p.chromium.launch();cx=b.new_context(viewport={'width':1440,'height':900});cx.route('https://cdn.jsdelivr.net/**',lambda r:r.abort());cx.add_init_script(_settle.INIT);pg=cx.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
+    b=p.chromium.launch();cx=b.new_context(viewport={'width':1440,'height':900});cx.route('https://fonts.googleapis.com/**',lambda r:r.abort());cx.add_init_script(_settle.INIT);pg=cx.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
     for lang in ('ko','en'):
         for w in [int(x) for x in os.environ.get("W","1440,1024,900,390").split(",")]:
             pg.set_viewport_size({'width':w,'height':900});pg.goto(URL+f'&lang={lang}#/dash');pg.wait_for_function("window.UI&&UI.A.D&&document.querySelector('#pg h1')",timeout=60000)

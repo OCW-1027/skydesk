@@ -39,7 +39,7 @@ BUD="""(()=>{const {D,S,L}=UI.A,m=+UI.P.cc.m,B=RV.ccBudRep(D,S,L,m),[g1,g2]=docu
   const nl=B.rows.filter(low).length,ns=B.rows.filter(r=>r.s>0).length,mo=(g1.innerText.match(/나머지 (\\d+)개/)||[0,0])[1];
   return {a:a.length,b:b.length,bad,low:a.filter(x=>x.pill==='목표 미달').length===nl,lim:b.length===B.rows.filter(r=>r.d>0).length,rest:a.length+(+mo)===ns,prog:B.prog,line:g1.innerText.includes(B.prog<1?'기간 진도율 '+pc(B.prog):'목표 100%')};})()"""
 with sync_playwright() as p:
-    b=p.chromium.launch();cx=b.new_context(viewport={'width':1440,'height':900});cx.route('https://cdn.jsdelivr.net/**',lambda r:r.abort());pg=cx.new_page();pg.set_default_timeout(60000);errs=[]
+    b=p.chromium.launch();cx=b.new_context(viewport={'width':1440,'height':900});cx.route('https://fonts.googleapis.com/**',lambda r:r.abort());pg=cx.new_page();pg.set_default_timeout(60000);errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.goto(URL+'#/dash');pg.wait_for_selector('#pg h1');pg.evaluate("localStorage.clear()");pg.goto(URL+'#/st-ich');pg.reload();pg.wait_for_selector('#ichChart')
     ev=lambda js,*a:pg.evaluate(js,*a)

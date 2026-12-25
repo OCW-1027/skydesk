@@ -60,10 +60,10 @@ const toBlob=d=>{const [h,b]=d.split(','),bin=atob(b),u=new Uint8Array(bin.lengt
 
 /* ── 가상 증빙(견본): 가상 진행분 · 초기 자료의 통장 사본(입금증)을 그림으로 표시 ── */
 function evSvg(o,a){const c=o.cur,nm=AG[o.ag].nm,r=o.rep||{};
-  const frame=(title,rows)=>{const h=96+rows.length*34;return `<svg class="evs" viewBox="0 0 440 ${h}" role="img" aria-label="${title} 가상 견본"><rect x="1" y="1" width="438" height="${h-2}" rx="8" fill="#fff" stroke="#c9d4cf"/>
+  const frame=(title,rows)=>{const h=96+rows.length*34;return `<svg class="evs" viewBox="0 0 440 ${h}" role="img" aria-label="${title} 가상 견본"><rect x="1" y="1" width="438" height="${h-2}" rx="8" fill="#fff" stroke="#c9d2dd"/>
     <text x="220" y="${h/2+26}" class="wm" text-anchor="middle" transform="rotate(-16 220 ${h/2+10})">가상 견본</text>
-    <text x="22" y="36" class="t1">${title}</text><text x="418" y="36" class="t3" text-anchor="end">데모용 가상 견본</text><line x1="22" y1="50" x2="418" y2="50" stroke="#1c2a26" stroke-width="1.4"/>
-    ${rows.map((x,k)=>`<text x="22" y="${78+k*34}" class="t3">${x[0]}</text><text x="418" y="${78+k*34}" class="${x[2]?'t2b':'t2'}" text-anchor="end">${esc(x[1])}</text><line x1="22" y1="${90+k*34}" x2="418" y2="${90+k*34}" stroke="#e3e9e6"/>`).join('')}</svg>`;};
+    <text x="22" y="36" class="t1">${title}</text><text x="418" y="36" class="t3" text-anchor="end">데모용 가상 견본</text><line x1="22" y1="50" x2="418" y2="50" stroke="#172436" stroke-width="1.4"/>
+    ${rows.map((x,k)=>`<text x="22" y="${78+k*34}" class="t3">${x[0]}</text><text x="418" y="${78+k*34}" class="${x[2]?'t2b':'t2'}" text-anchor="end">${esc(x[1])}</text><line x1="22" y1="${90+k*34}" x2="418" y2="${90+k*34}" stroke="#e3e8ee"/>`).join('')}</svg>`;};
   if(a.k==='bank'){let day=o.bank?o.bank.day:r.depDay,amt=o.bank?o.bank.amt:r.dep,sd=o.day;
     if(a.wrong){sd=o.day-1;day=RV.cashDue(sd,o.ag);const p=A.L.dsr(o.ag,sd);amt=p.cashL>0?p.cashL:Math.round((amt||0)*.8);}
     return frame('입금 확인증',[['수납 계좌',`벨라에어 ${nm} 수납 계좌`],['입금일',dstr(day)+' ('+U.DW[dowOf(day)]+')'],['입금액',LC(amt||0,c),1],['적요',`${nm} ${md(sd)} 판매분`]]);}
@@ -355,7 +355,7 @@ function vBank(){const {D,L}=A,T0=D.T,recs=[];
 
 /* ── 사용자 전환(데모) ── */
 ACT.who=()=>{const me=U.me(),SX={lock:'잠금',off:'사용 중지'},b=(u,full)=>`<button type="button" class="ub${u.id===me.id?' on':''}" data-act="setMe" data-id="${u.id}"${u.st!=='on'?' disabled':''}><b>${esc(u.nm)}</b><span>${full?`<i>${esc(u.dept)}</i> · `:''}<i>${esc(u.title)}</i>${u.st!=='on'?` · <i>${SX[u.st]}</i>`:''}</span></button>`;   /* v0.20.20(R58-08): 소속 · 직책 · 상태가 중간에서 갈라지지 않게 */
-  U.sheet(`<h2 id="sheetT">사용자 전환</h2><p class="sm mut">데모용 기능입니다. 실제 운영에서는 로그인한 사용자의 역할에 따라 메뉴와 처리 범위가 정해집니다. 본사 사용자는 역할의 권한 범위에서, 판매 부서 사용자는 자기 부서의 판매 보고만 처리합니다. 잠금 · 사용 중지 계정으로는 전환할 수 없습니다.</p>
+  U.sheet(`<div class="shh"><h2 id="sheetT">사용자 전환</h2><button type="button" class="btn sm q" data-act="logout">로그아웃</button></div><p class="sm mut">데모용 기능입니다. 실제 운영에서는 로그인한 사용자의 역할에 따라 메뉴와 처리 범위가 정해집니다. 본사 사용자는 역할의 권한 범위에서, 판매 부서 사용자는 자기 부서의 판매 보고만 처리합니다. 잠금 · 사용 중지 계정으로는 전환할 수 없습니다.</p>
     <h3>본사</h3><div class="ug">${U.HQU.map(id=>b(U.USERS[id],1)).join('')}</div>
     <h3>판매 부서</h3><div class="ut">${AGS.BRL.map(ag=>`<div><span>${esc(AG[ag].nm)}</span>${U.unitUsers(ag).sort((x,y)=>(x.role==='부서장')-(y.role==='부서장')).map(u=>b(u)).join('')}</div>`).join('')}</div>`);};
 ACT.setMe=d=>{const u=U.USERS[d.id];if(!u)return;if(u.st!=='on'){U.toast('잠금 또는 사용 중지 상태의 계정으로는 전환할 수 없습니다.');return;}

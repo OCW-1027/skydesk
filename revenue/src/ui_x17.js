@@ -28,7 +28,7 @@ function flowFall(m){const {f,cur,st}=fallSteps(m);let run=0;const bars=st.map((
    오늘이 예정일인 회차도 미도래(대시보드 「경과」 = 예정일이 기준일보다 앞선 것만, R33-01과 같은 기준). 표(ui_b.js)도 이 함수를 쓴다 */
 const ageK=(b,T0)=>{const d=T0-b.due;return d<=0?0:d<=7?1:d<=30?2:3;};
 U.ageK=ageK;
-const BK=[['입금 예정일 미도래','#9fcdbd'],['경과 7일 이내','#e8c35a'],['경과 8 ~ 30일','#e0873a'],['경과 31일 이상','#c4402f']];
+const BK=[['입금 예정일 미도래','#a9c0de'],['경과 7일 이내','#e8c35a'],['경과 8 ~ 30일','#e0873a'],['경과 31일 이상','#c4402f']];
 function agePlan(){const {D,L}=A,T0=D.T,rows=new Map(),tot=[0,0,0,0];
   for(const b of L.batches){const v=RV.arOf(b);if(!v)continue;const k=ageK(b,T0);
     if(!rows.has(b.e))rows.set(b.e,{e:b.e,by:[0,0,0,0],n:[0,0,0,0]});const r=rows.get(b.e);r.by[k]+=v;r.n[k]++;tot[k]+=v;}

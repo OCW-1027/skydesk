@@ -17,7 +17,7 @@ BD="""()=>{const {D,S,L}=UI.A,R=UI.A.bsR,X=RV.X26,ls=X.bdList(D,S),by={},bad=[];
     const s=w.x.stl.reduce((a,y)=>a+y.amt,0);if(Math.abs(w.doc-doc)>.01||Math.abs(w.left-(amt-doc-s))>.011||((w.st==='done')!==(Math.abs(amt-doc-s)<.01&&(w.x.stl.length>0||doc!==0))))bad.push(['남은 금액',r.tk,w.doc,doc,w.left,w.st]);}
   return {n,reg:ls.length,open:ls.filter(w=>w.st!=='done').length,bad:bad.slice(0,5),nb:bad.length};}"""
 with sync_playwright() as p:
-    b=p.chromium.launch();cx=b.new_context(viewport={'width':1440,'height':900});cx.route('https://cdn.jsdelivr.net/**',lambda r:r.abort());pg=cx.new_page();pg.set_default_timeout(60000);errs=[];pg.on('pageerror',lambda e:errs.append(str(e)+' '+(e.stack or '')[:300]))
+    b=p.chromium.launch();cx=b.new_context(viewport={'width':1440,'height':900});cx.route('https://fonts.googleapis.com/**',lambda r:r.abort());pg=cx.new_page();pg.set_default_timeout(60000);errs=[];pg.on('pageerror',lambda e:errs.append(str(e)+' '+(e.stack or '')[:300]))
     pg.goto(URL+'#/dash');pg.wait_for_selector('#pg h1');ev=lambda js,*a:pg.evaluate(js,*a)
     def go(h):ev("h=>{location.hash='#/'+h}",h);pg.wait_for_timeout(350)
     def shot(n):
