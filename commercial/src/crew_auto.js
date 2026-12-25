@@ -198,6 +198,8 @@ const CREWA = (() => {
     const by = { fc: list.filter(p => p.job === 'fc'), cc: list.filter(p => p.job === 'cc') };
     return { cfg, rules, tz, P, list, by, FILL, grp, known, addDuty, ymOf, baseKeys, opt, inp, mLo, mHi, fleetOf, baseOf, exp: {}, out: { asg: [], open: [] } };
   }
+  /* 3.179.2 체류 중(기지 밖에서 돌아오는 편을 기다리는 사이)인지 — 근무 목록 L에서 시각 순서로 i번째 앞뒤 구간을 봄. 그 사이에는 자택 대기나 다른 근무를 넣지 않음 */
+  function layAt(L, i, base, g) { let a = i - 1, z = i; while (a >= 0 && !(L[a].legs || []).length) a--; while (z < L.length && !(L[z].legs || []).length) z++; if (a < 0 || z >= L.length) return ''; const at = L[a].legs[L[a].legs.length - 1].to, nx = L[z].legs[0].from; return g(at) !== base && g(at) === g(nx) ? at : ''; }
   const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; };
   /* 로테이션 한 개 배정. 반환: 채운 수 */
   /* W543-01: 근무마다 빈 자리가 다르면(R.left = 근무 번호 → 자리별 남은 수) 자리마다 실제로 맡을 근무만 모아 작은 로테이션으로 나눠 배정.
@@ -244,6 +246,7 @@ const CREWA = (() => {
     const RD = []; { const st = new Set(); for (const d of R.duties) for (let n = dayNo(d.s, tz); n <= dayNo(d.e - 1, tz); n++) st.add(n); RD.push(...[...st].sort((a, b) => a - b)); }
     const RDs = new Set(RD);   /* W512-01: 로테이션이 실제로 근무하는 날만(떨어진 근무 사이를 연속으로 세지 않음) */
     const restOf = (role, d) => d.kind !== 'flt' ? 0 : (role === 'fc' ? CREWR.restNeed(rules.fc.rest, ((d.fdpE || Math.max(d.s, ...(d.legs || []).map(l => l.arr))) - d.s) / H) : CCROW(rules, d.ccExtra | 0).rest) * H;
+    const gapR = []; for (let i = 0; i + 1 < rd.length; i++) if (rd[i].legs.length && S.grp(rd[i].legs[rd[i].legs.length - 1].to) !== R.base) gapR.push([rd[i].e, rd[i + 1].s]);
     let filled = 0; const taken = new Set(Object.values(fixed).flat()), mine = R._sub ? [] : S.out.asg.filter(a => a.rot === R.code), relax = !!S.relax && !isSby; mine.forEach(a => taken.add(a.uid));   /* 3.105.0 2차(완화) 배정: 1차에서 이 로테이션에 이미 넣은 사람 · 자리는 빼고 */
     for (const pos of ['CAP', 'FO', 'PUR', 'CC']) {
       let need = (R.need[pos] || 0) - (fixed[pos] || []).length - mine.filter(a => a.pos === pos).length; if (need <= 0) continue; const job = pos === 'CAP' || pos === 'FO' ? 'fc' : 'cc', ranks = FILL[pos] || [pos], why = { qual: 0, busy: 0, rest: 0, cap: 0, rule: 0 };
@@ -256,10 +259,11 @@ const CREWA = (() => {
         /* W514-02: 로테이션 전체 기간이 아니라 근무 하나하나로 겹침 · 앞뒤 휴식 점검(떨어진 근무 사이의 다른 근무는 허용) */
         const L = p.duties, hit = new Map(), used = new Set(); let bad = '', lf = null;   /* W516-03: 대기 호출은 근무마다(근무 번호 → 그 근무와 겹치는 대기) */
         const canS = x => S.opt.callout && x.kind === 'hsb' && !x.fixedHard;
+        if (gapR.length && L.some(x => gapR.some(g => x.s >= g[0] && x.s < g[1]))) { why.busy++; continue; }   /* 이 로테이션의 체류 중에 이미 다른 근무(대기 포함)가 있음 */
         for (let di = 0; di < R.duties.length; di++) { const d = R.duties[di];
           if (d.kind === 'flt') lf = d;
           if (p.aw.length && p.aw.some(a => a[1] > d.s && a[0] < d.e)) { bad = 'busy'; break; }   /* 3.49.0 인사 변동: 입사 전 · 휴직 · 퇴직 · 정직 기간은 배정하지 않음 */
-          let lo = 0, hi = L.length; while (lo < hi) { const m = (lo + hi) >> 1; if (L[m].s < d.s) lo = m + 1; else hi = m; } const i = lo, prev = L[i - 1], next = L[i];
+          let lo = 0, hi = L.length; while (lo < hi) { const m = (lo + hi) >> 1; if (L[m].s < d.s) lo = m + 1; else hi = m; } const i = lo, prev = L[i - 1], next = L[i]; if (layAt(L, i, p.base, S.grp)) { bad = 'busy'; break; }
           if (prev && prev.e > d.s) { if (canS(prev) && !hit.has(di)) { hit.set(di, prev); used.add(prev); } else { bad = 'busy'; break; } }
           if (next && next.s < d.e) { if (canS(next) && (!hit.has(di) || hit.get(di) === next) && !(L[i + 1] && L[i + 1].s < d.e)) { hit.set(di, next); used.add(next); } else { bad = 'busy'; break; } }
           let a = i - 1, z = i; while (a >= 0 && used.has(L[a])) a--; while (z < L.length && used.has(L[z])) z++; const pv = L[a], nx = L[z];

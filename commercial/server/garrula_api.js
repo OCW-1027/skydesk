@@ -4936,6 +4936,8 @@ const CR_POS = { CAP: 'fc', FO: 'fc', PUR: 'cc', CC: 'cc' }, CR_RANK = { fc: ['C
 const CR_FP = `(SELECT COUNT(*) || ':' || COALESCE(MAX(u),0) || ':' || COALESCE(SUM(s),0) || ':' || COALESCE(SUM(e),0) || ':' || COALESCE(SUM(ft),0) FROM wk_duties WHERE uid=? AND st<>'cancel' AND e>? AND s<?)`;
 const crGuard = (db, cond, ...b) => db.prepare(`INSERT INTO cr_guard(k) SELECT NULL WHERE NOT (${cond})`).bind(...b), crRace = e => /cr_guard/.test(String((e && e.message) || e)), CR_RACE = '그 사이에 다른 사람이 바꿨습니다. 다시 불러와 주세요.';
 /* 근무 기록 한 줄 → 규정 점검용 근무(실적 시각이 있으면 실적으로) */
+/* 3.179.2 대기 근무를 체류 중(기지 밖에서 돌아오는 편을 기다리는 사이)에 넣지 않게 — 체류지면 공항, 아니면 '' */
+const crLay = (rows, base, s) => { const g = x => x === 'GMP' || x === 'ICN' ? 'SEL' : x, L = rows.map(r => ({ s: r.s, l: jp(r.legs, []) })).filter(x => Array.isArray(x.l) && x.l.length).sort((a, b) => a.s - b.s); let a = null, z = null; for (const x of L) { if (x.s < s) a = x; else { z = x; break; } } if (!a || !z || !base) return ''; const at = a.l[a.l.length - 1].to; return g(at) !== g(base) && g(at) === g(z.l[0].from) ? at : ''; };
 const crD = r => ({ id: r.id, kind: r.kind, s: r.as_t || r.s, e: r.ae_t || r.e, legs: jp(r.legs, []).map(l => ({ dep: l.adep && l.aarr ? l.adep : l.dep, arr: l.adep && l.aarr ? l.aarr : l.arr, from: l.from, to: l.to, dh: l.dh ? 1 : 0 })), comp: r.comp || '', restCls: r.rest_cls || 0, ccExtra: r.cc_extra || 0, acType: r.ac_type || '' });
 const crPerson = P => ({ id: P.id, role: P.job === 'cc' ? 'cc' : 'fc', base: P.base || '', quals: [] });
 /* 3.51.0 승무원 팀: 운항 = 기종별 팀(A330 계열 → 운항승무2팀, 그 밖 → 1팀) · 기장/부기장 파트, 객실 = 객실본부 객실승무 1 ~ 4팀 · 1/2파트(번호 순으로 고르게) */
@@ -5346,6 +5348,7 @@ async function crewApi(R) {
     if ((await db.prepare(`SELECT COUNT(*) AS n FROM wk_duties WHERE src='crew' AND ref=? AND pos=? AND st<>'cancel'`).bind(pair.id, pos).first()).n - (old ? 1 : 0) >= need[pos]) return E('그 자리는 이미 찼습니다.', 409);
     const sb = b.sby ? await db.prepare(`SELECT * FROM wk_duties WHERE id=? AND uid=? AND kind IN ('hsb','asb') AND st IN ('plan','pub')`).bind(str(b.sby, 40), P.id).first() : null;   // 판 23: 대기(스탠바이) 호출 — 그 대기 근무를 빼고 이 근무를 넣음
     const id = rid('wd'), X = await crPlace(db, P, crD(Object.assign({}, pair, { id })), C, sb ? [sb.id] : null, sb ? [Math.min(sb.s, pair.s), Math.max(sb.e, pair.e)] : null); if (X.overlap.length) { const aw = X.overlap.find(x => x.kind === 'away'); return J({ ok: false, err: aw ? `${P.nm}님은 ${aw.why} 기간이라 배정할 수 없습니다.` : '그 시간에 다른 근무 · 휴가가 있습니다.', overlap: X.overlap }, 409); }
+    if (pair.kind === 'hsb' || pair.kind === 'asb') { const at = crLay((await db.prepare(`SELECT s, legs FROM wk_duties WHERE uid=? AND st<>'cancel' AND kind IN ('flt','dh') AND s BETWEEN ? AND ?`).bind(P.id, pair.s - 14 * 864e5, pair.s + 14 * 864e5).all()).results || [], P.base, pair.s); if (at) return E(`${P.nm}님은 그 시간에 ${at}에 체류 중이라 대기 근무를 넣을 수 없습니다.`, 409); }
     let ovr = ''; if (!X.chk.ok) { if (!b.force) return J({ ok: false, err: '규정에 걸려 배정할 수 없습니다.', findings: X.chk.findings }, 409); ovr = str(b.why, 120); if (!aclCan(GC, u, 4, P) || ovr.length < 2) return J({ ok: false, err: '규정을 넘겨 배정하려면 관리 권한과 사유가 필요합니다.', findings: X.chk.findings }, 403); }
     let capOv = 0;
     if (P.cap > 0 && pair.kind === 'flt') { const cur = (await crMonFt(db, [P.id], [pair.ym]))[P.id + '|' + pair.ym] || 0, H = ms => Math.round(ms / 36e4) / 10;   // 3.49.0 보직자 월 편성 한도
@@ -5521,6 +5524,7 @@ async function crewApi(R) {
       CNT[pair.id + '|u|' + P.id] = 1; CNT[pair.id + '|' + pos] = (CNT[pair.id + '|' + pos] || 0) + 1; (NEW[P.id] = NEW[P.id] || []).push({ i, id: rid('wd'), pair, pos, uid: P.id }); });
     const ins = []; let dels = [];
     for (const uid of Object.keys(NEW)) { const P = PM[uid], per = crPerson(P), opt = { tz: C.tz }, ex = (EX[uid] || []), keep = ex.filter(r => !(DROP[uid] || []).includes(r));
+      { const all = keep.concat(NEW[uid].map(n => n.pair)); NEW[uid] = NEW[uid].filter(n => { const at = n.pair.kind === 'hsb' || n.pair.kind === 'asb' ? crLay(all, P.base, n.pair.s) : ''; if (at) bad.push([n.i, `${at} 체류 중이라 대기 근무를 넣을 수 없습니다.`]); return !at; }); if (!NEW[uid].length) continue; }
       const F = crNew(CREWR.checkPerson(per, ex.map(crD), C.cfg, opt).findings, CREWR.checkPerson(per, keep.map(crD).concat(NEW[uid].map(n => crD(Object.assign({}, n.pair, { id: n.id })))), C.cfg, opt).findings).filter(f => f.sev === 'v');
       if (F.length) { const ids = new Set(F.map(f => f.duty)), hit = NEW[uid].filter(n => ids.has(n.id)); (hit.length ? hit : NEW[uid]).forEach(n => bad.push([n.i, '규정에 걸립니다: ' + F[0].msg])); if (hit.length && hit.length < NEW[uid].length) { NEW[uid].filter(n => !ids.has(n.id)).forEach(n => bad.push([n.i, '같은 사람의 다른 줄이 규정에 걸려 함께 보류했습니다.'])); } continue; }
       NEW[uid].forEach(n => ins.push({ id: n.id, uid, pair: n.pair.id, pos: n.pos })); dels = dels.concat((DROP[uid] || []).map(r => r)); }

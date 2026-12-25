@@ -2,6 +2,16 @@
 import asyncio,json,os,re,subprocess,time,urllib.request
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8964;U=f'http://localhost:{PORT}/';H={'X-G':'1','Origin':U[:-1],'Content-Type':'application/json'}
+def layover_sby(f):   # 3.179.2 기지 밖에서 돌아오는 편을 기다리는 사이의 대기 근무 수
+    import sqlite3
+    g=lambda x:'SEL' if x in('ICN','GMP') else x;d=sqlite3.connect(f);B=dict(d.execute("select uid,base from hr_emp"));R={};n=0;tot=0
+    for u,k,l in d.execute("select uid,kind,legs from wk_duties where src='crew' and st<>'cancel' order by uid,s"):R.setdefault(u,[]).append((k,json.loads(l or '[]')))
+    for u,L in R.items():
+        for i,(k,l) in enumerate(L):
+            if k!='hsb':continue
+            tot+=1;a=next((x[1] for x in reversed(L[:i]) if x[1]),None);z=next((x[1] for x in L[i+1:] if x[1]),None)
+            if a and z and g(a[-1]['to'])!=g(B[u]) and g(a[-1]['to'])==g(z[0]['from']):n+=1
+    print('대기 근무',tot);return n
 async def main():
     bad=[];E=[];PW='Garrula-2026';DBF='/tmp/vela264.db'
     for x in ('','-wal','-shm'):
@@ -21,6 +31,7 @@ async def main():
             chk('멈춤' not in t and t.count('완료')==6 and '빈 자리 0' in t,'이번 달 확정 · 다음 달 페어링까지 끝',t);await A.screenshot(path=os.path.join(HERE,'shot264_mo.png'))
             m=await A.evaluate("(async()=>{const y=d=>new Date(Date.now()+9*36e5+d*864e5).toISOString().slice(0,7);const r=await window.__g.gApi('GET','crew/month?ym='+y(0));return r;})()");print({k:m.get(k) for k in ('st','pairs','seats','plan','pub','people','budget')});chk(m['st']=='pub' and m['pub']>5000,'이번 달 확정 상태',m)
             await A.click('#cwSide [data-v="bd"]');await A.wait_for_timeout(4000);await A.screenshot(path=os.path.join(HERE,'shot264_pl.png'));await b.close()
+        n=layover_sby(DBF);chk(n==0,'체류 중 자택 대기 0건',n)
         chk(not E,'화면 오류 없음',E[:3])
     finally:srv.terminate()
     print(f'\n== shot264: {"모두 통과" if not bad else str(len(bad))+" FAIL"} {bad}')
