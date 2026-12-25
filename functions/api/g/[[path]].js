@@ -892,13 +892,15 @@ async function devSeen(R, u) {   // 로그인이 끝난 뒤 한 번. 돌려주�
   const v = devOf(R.req) || hex(rnd(32));
   try {
     const db = R.db, t = now(), k = await devKey(u.id, v), [a, b] = devRng(u.id);
-    const c = await db.prepare(`SELECT COUNT(*) AS n, COALESCE(SUM(k=?), 0) AS me FROM meta WHERE k>=? AND k<? AND json_extract(v, '$.l')>?`).bind(k, a, b, t - DEV_AGE).first(), fresh = c.n > 0 && !c.me;
-    const st = [db.prepare(`INSERT INTO meta(k, v) VALUES(?, json_object('t', ?, 'l', ?)) ON CONFLICT(k) DO UPDATE SET v=json_set(meta.v, '$.l', excluded.v->>'$.l')`).bind(k, t, t),
-      db.prepare(`DELETE FROM meta WHERE k>=? AND k<? AND k NOT IN (SELECT k FROM meta WHERE k>=? AND k<? AND json_extract(v, '$.l')>? ORDER BY json_extract(v, '$.l') DESC LIMIT ?)`).bind(a, b, a, b, t - DEV_AGE, DEV_MAX)];
-    let id = [];
-    if (fresh) { id = fanPlan(R, st, [{ uid: u.id, k: 'sec', ttl: '[로그인 알림] 새 기기에서 로그인했습니다.', ln: ['기기: ' + uaNm(R.ua), '본인이 아니면 비밀번호를 바꾸고 「로그인한 기기」에서 그 기기를 로그아웃해 주세요.'] }]); st.push(auditStmt(R, 'dev_new', uaNm(R.ua), u.id)); }
-    await db.batch(st);
-    if (fresh) fanStart(R, id);
+    /* DEV1-01(GPT 12/25): 「처음 보는 기기인가」를 기록 변경과 같은 거래 안에서 정함 — 동시에 로그인해도 카드 · 감사 기록이 빠지거나 겹치지 않음 */
+    const cond = { sql: `(SELECT COUNT(*)>0 AND COALESCE(SUM(k=?),0)=0 FROM meta WHERE k>=? AND k<? AND json_extract(v,'$.l')>?)`, bind: [k, a, b, t - DEV_AGE] };
+    const st = [], id = fanPlan(R, st, [{ uid: u.id, k: 'sec', cond, ttl: '[로그인 알림] 새 기기에서 로그인했습니다.', ln: ['기기: ' + uaNm(R.ua), '본인이 아니면 비밀번호를 바꾸고 「로그인한 기기」에서 그 기기를 로그아웃해 주세요.'] }]);
+    st.push(db.prepare(`INSERT INTO audit(t, uid, act, tgt, ip_h, ua) SELECT ?,?,'dev_new',?,?,? WHERE EXISTS (SELECT 1 FROM msgs WHERE id=?)`).bind(t, u.id, uaNm(R.ua), R.ip, R.ua, id[0]));
+    /* DEV1-02: 같은 밀리초의 순서는 직원별 순번(ord)으로. 늦게 끝난 요청이 최근 시각을 되돌리지 않음 */
+    st.push(db.prepare(`INSERT INTO meta(k, v) VALUES(?, json_object('t', ?, 'l', ?, 'ord', (SELECT COALESCE(MAX(json_extract(v,'$.ord')),0)+1 FROM meta WHERE k>=? AND k<?)))
+      ON CONFLICT(k) DO UPDATE SET v=json_set(excluded.v, '$.t', MIN(json_extract(meta.v,'$.t'), json_extract(excluded.v,'$.t')), '$.l', MAX(json_extract(meta.v,'$.l'), json_extract(excluded.v,'$.l')))`).bind(k, t, t, a, b),
+      db.prepare(`DELETE FROM meta WHERE k>=? AND k<? AND k NOT IN (SELECT k FROM meta WHERE k>=? AND k<? AND json_extract(v,'$.l')>? ORDER BY json_extract(v,'$.l') DESC, COALESCE(json_extract(v,'$.ord'),0) DESC, k LIMIT ?)`).bind(a, b, a, b, t - DEV_AGE, DEV_MAX));
+    const rs = await db.batch(st); if (rs[0].meta.changes) fanStart(R, id);
   } catch (e) { try { console.error('dev', e && e.stack || e); } catch (x) { } }
   return devCk(v);
 }
