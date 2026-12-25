@@ -74,7 +74,7 @@ U.sel=(key,opts,cur,lab)=>`<select data-set="${key}" aria-label="${lab||''}">${o
 /* 금액 구성 띠: segs = [{nm, v, c}] */
 U.band=(segs,o)=>{o=o||{};const tot=segs.reduce((s,x)=>s+Math.max(0,x.v),0)||1,f=o.fmt||WK;
   return `<div class="band ${o.cls||''}" role="img" aria-label="${esc(segs.map(x=>x.nm+' '+W(x.v)).join(', '))}">${segs.filter(x=>x.v>0).map(x=>`<span class="seg ${x.c||''}${x.v/tot>(o.min||.13)?'':' nl'}" style="flex:${Math.max(.002,x.v/tot)} 1 0" data-tip="${esc(x.nm)} ${W(x.v)} (${pc(x.v,tot)})">${x.v/tot>(o.min||.13)?`<b>${x.nm}</b><i>${f(x.v)}</i>`:''}</span>`).join('')}</div>`+
-    (o.key===false?'':`<ul class="bandk">${segs.map(x=>`<li><span class="chip ${x.c||''}"${x.c?'':' style="border:1.5px solid #c4cfca"'}></span>${x.nm} <b>${f(x.v)}</b><em>${pc(x.v,tot)}</em></li>`).join('')}</ul>`);};
+    (o.key===false?'':`<ul class="bandk">${segs.map(x=>`<li><span class="chip ${x.c||''}"${x.c?'':' style="border:1.5px solid #c3cdd9"'}></span>${x.nm} <b>${f(x.v)}</b><em>${pc(x.v,tot)}</em></li>`).join('')}</ul>`);};
 /* 가로 막대: rows = [{nm, sub, v, note, tip}] */
 U.hbars=(rows,o)=>{o=o||{};const max=o.max||Math.max(1,...rows.map(r=>r.v)),f=o.fmt||WK;
   return `<div class="hb${o.cls?' '+o.cls:''}">${rows.map(r=>`<div class="hbr" tabindex="0" data-tip="${esc(r.nm)} ${W(r.v)}${r.tip?' · '+esc(r.tip):''}"><span class="hbl">${r.nm}${r.sub?`<em>${r.sub}</em>`:''}</span><span class="hbt"><i style="width:${Math.max(.6,r.v/max*100)}%"></i></span><span class="hbv"><b>${f(r.v)}</b>${r.note?`<em>${r.note}</em>`:''}</span></div>`).join('')}</div>`;};

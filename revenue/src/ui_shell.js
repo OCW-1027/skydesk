@@ -79,8 +79,8 @@ function hubMap(m){const {D,L}=A,rr=RV.routeRep(D,L,m),cx=330,cy=232,mx=Math.max
     if(side==='b')return `<text x="${n.px.toFixed(1)}" y="${(n.py+n.r+13).toFixed(1)}" text-anchor="middle" class="nl">${t}</text>`;
     return `<text x="${(n.px+(side==='r'?n.r+6:-n.r-6)).toFixed(1)}" y="${(n.py+4).toFixed(1)}" text-anchor="${side==='r'?'start':'end'}" class="nl">${t}</text>`;};
   return `<svg class="hubsvg" viewBox="0 0 660 452" role="img" aria-label="인천 기점 노선망 현황: ${esc(nodes.map(n=>SHORT[n.b]+' 수익 '+WK(n.x.rev)+' 탑승률 '+n.lf.toFixed(1)+'%').join(', '))}">
-    <defs><radialGradient id="hg" cx="50%" cy="51%" r="60%"><stop offset="0" stop-color="#e3f1ec"/><stop offset=".55" stop-color="#f3f8f6"/><stop offset="1" stop-color="#fff"/></radialGradient>
-      <linearGradient id="ag" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b5946"/><stop offset="1" stop-color="#19a37f"/></linearGradient></defs>
+    <defs><radialGradient id="hg" cx="50%" cy="51%" r="60%"><stop offset="0" stop-color="#e4ecf5"/><stop offset=".55" stop-color="#f4f7fa"/><stop offset="1" stop-color="#fff"/></radialGradient>
+      <linearGradient id="ag" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a2140"/><stop offset="1" stop-color="#5f8cc8"/></linearGradient></defs>
     <rect width="660" height="452" fill="url(#hg)" rx="10"/>${rings}
     ${nodes.map(n=>`<path d="${arc(n)}" class="ash" stroke-width="${(n.w+2).toFixed(1)}" transform="translate(0,5)"/>`).join('')}
     ${nodes.map(n=>`<path d="${arc(n)}" class="arc" stroke-width="${n.w.toFixed(1)}"/>`).join('')}
@@ -272,8 +272,8 @@ U.render=()=>{if(!A.D)return;A.viewG=U.meGen;   /* v0.11.11(R24-01): 이 화면�
   if((isDoc&&(unit||!canSee('tx')))||(isDsr&&!canSee('dsr-stat'))||(!isDoc&&!isDsr&&!canSee(k))){k=home();isDoc=isDsr=false;try{history.replaceState(null,'','#/'+k);}catch(e){}}
   cur=isDoc?'tx':isDsr?'dsr-stat':k;
   const v=VKEY[cur],b=badges(),bd=(x,cls)=>x?`<i class="n${typeof x==='string'?' m':''}${cls||''}">${x}</i>`:'',mods=MENU.filter(m=>m.it.some(x=>vis(m,x)));
-  $('#mnav').innerHTML=`<div class="mods c${mods.length}">${mods.map(m=>`<a href="#/${m.it.find(x=>vis(m,x))[0]}" class="${m===v.mod?'on':''}"${m===v.mod?' aria-current="true"':''}>${m.nm}${bd(b.mod[m.k])}</a>`).join('')}</div>
-    <div class="subs">${v.mod.it.filter(x=>vis(v.mod,x)).map(x=>`<a href="#/${x[0]}" class="${x[0]===cur?'on':''}"${x[0]===cur&&!isDsr&&!isDoc?' aria-current="page"':''}>${x[1]}${bd(b.it[x[0]])}</a>`).join('')}</div>`;
+  $('#mnM').innerHTML=`<div class="mods c${mods.length}">${mods.map(m=>`<a href="#/${m.it.find(x=>vis(m,x))[0]}" class="${m===v.mod?'on':''}"${m===v.mod?' aria-current="true"':''}>${m.nm}${bd(b.mod[m.k])}</a>`).join('')}</div>`;
+  $('#mnS').innerHTML=`<div class="subs">${v.mod.it.filter(x=>vis(v.mod,x)).map(x=>`<a href="#/${x[0]}" class="${x[0]===cur?'on':''}"${x[0]===cur&&!isDsr&&!isDoc?' aria-current="page"':''}>${x[1]}${bd(b.it[x[0]])}</a>`).join('')}</div>`;
   const hb=$('#helpBtn');if(hb){if(cur==='help')hb.setAttribute('aria-current','page');else hb.removeAttribute('aria-current');}
   const body=isDoc?PAGES.doc(arg):isDsr?U.DSR.vDoc(arg):FN[k]();
   $('#pg').innerHTML=k==='dash'&&!isDoc&&!isDsr?body:isDoc?`<p class="crumb">${v.mod.nm}<i>›</i><a href="#/tx">항공권 조회</a><i>›</i>거래 상세</p>${body.replace(/<p class="sm"><a href="#\/tx">[\s\S]*?<\/p>/,'')}`:
@@ -298,7 +298,10 @@ const fitBar=el=>{if(!el)return;el.classList.remove('ov',...NAVT);if(window.inne
   el.classList.toggle('ov',el.scrollLeft+el.clientWidth<el.scrollWidth-2);};
 /* v0.20.21: 좁은 PC 창 · 태블릿(861px ~)에서 표가 테두리보다 넓으면 먼저 글자 · 간격을 줄이고(tig), 그래도 넘치면 그 표만 카드형(crd)으로 — 오른쪽 끝의 금액 · 처리 단추가 잘려 누를 수 없던 문제 */
 const fitTbl=()=>{const w=window.innerWidth;document.querySelectorAll('.tw>table.rsp').forEach(t=>{t.classList.remove('crd','tig');const ov=()=>t.scrollWidth>t.parentNode.clientWidth+1;if(w>860&&t.parentNode.clientWidth&&ov()){t.classList.add('tig');if(ov())t.classList.replace('tig','crd');}});};
-U.fitNav=()=>{fitBar(document.querySelector('#mnav .mods'));fitBar(document.querySelector('#mnav .subs'));fitTbl();};
+/* v0.24.0: 넓은 화면에서 메뉴가 머리글 오른쪽 단추와 겹치지 않게 그 폭만큼 비움 */
+const fitTop=()=>{const h=document.querySelector('header.top'),a=document.querySelector('#helpBtn');if(!h||!a||!a.offsetWidth)return;const v=Math.ceil(h.getBoundingClientRect().right-a.getBoundingClientRect().left+10)+'px',r=document.documentElement;if(r.style.getPropertyValue('--nr')!==v)r.style.setProperty('--nr',v);};
+U.fitNav=()=>{fitTop();fitBar(document.querySelector('#mnav .mods'));{const t=document.querySelector('#mnav .tools'),b=document.querySelector('#mnav .subs');if(t)t.classList.remove('tight');fitBar(b);if(t&&b&&b.classList.contains('t2')||b&&b.classList.contains('t3')){t.classList.add('tight');fitBar(b);}}   /* 세부 메뉴가 많으면 조회 칸을 줄여 자리를 냄 */
+  fitTbl();};
 /* v0.20.22(R60-04): 화면 내용이 바뀌거나 영어로 옮겨진 직후(그리기 전)에 다시 맞춤 — 첫 화면이 잠깐 넘쳐 보이지 않게. 클래스만 바꾸므로 되풀이되지 않음 */
 {const mo=new MutationObserver(U.fitNav);for(const id of ['mnav','pg','sheet']){const el=document.getElementById(id);if(el)mo.observe(el,{childList:true,characterData:true,subtree:true});}}
 let fitT=0;window.addEventListener('resize',()=>{clearTimeout(fitT);fitT=setTimeout(U.fitNav,80);});

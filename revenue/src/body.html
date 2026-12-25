@@ -1,13 +1,18 @@
 <a class="skip" href="#pg">본문 바로가기</a>
+<div class="login" id="login" role="dialog" aria-modal="true" aria-labelledby="lgT" hidden>
+  <div class="lg-l"><div><b>Liberaura <i>Revenue</i></b><p>항공사 수입관리 재무 업무 — 판매 대금 수납 · 심사 · 정산 · 월 마감</p></div></div>
+  <div class="lg-r" id="lgR"><div class="lg-h"><span class="tile"><svg viewBox="0 0 64 64" width="24" height="24" aria-hidden="true"><path fill="#fff" transform="rotate(-45 32 32)" d="M61 32c0 1.9-2.6 3.3-6 3.3H42.6L30.2 55h-5.4l6.1-19.7H18.6l-4.9 6.3H9.4L12.1 32 9.4 22.4h4.3l4.9 6.3h12.3L24.8 9h5.4l12.4 19.7H55c3.4 0 6 1.4 6 3.3z"/></svg></span><div><b>Liberaura Revenue</b><small>수입관리 재무 업무 시스템</small></div></div><div id="lgC"></div></div>
+</div>
+<script>/* v0.24.0 시연용 로그인: 처음 여는 브라우저에서만 표시. 기준일(asof) · 새 창(pop) · 시연 경로(tour) 주소는 건너뜀, login=1이면 항상 표시 */
+(function(){try{var q=new URLSearchParams(location.search),on=q.get('login')==='1';if(!on&&!q.has('asof')&&!q.has('pop')&&!q.has('tour')){var v=null;try{v=localStorage.getItem('sdr-login');}catch(e){}var d=new Date();on=v!==[d.getFullYear(),d.getMonth()+1,d.getDate()].join('-');}if(on){document.documentElement.classList.add('lgon');document.getElementById('login').hidden=false;}}catch(e){}})();
+</script>
 <header class="top">
-  <a class="brand" href="#/dash"><b>Liberaura Revenue</b><span>수입관리 재무 업무 · 벨라에어<small>(가상 항공사)</small></span></a>
-  <form class="find" id="findF" role="search"><input id="findQ" type="search" autocomplete="off" placeholder="예약번호 · 항공권 번호 · 승객 성 · 판매처" aria-label="거래 조회"><button type="submit">조회</button></form>
-  <div class="asof">기준일 <b id="asof">—</b></div>
-  <button type="button" class="popb" id="popBtn" data-act="popOpen" aria-label="지금 화면을 새 창으로(보기 전용)">새 창</button>
+  <a class="brand" href="#/dash" aria-label="Liberaura Revenue"><span class="tile"><svg viewBox="0 0 64 64" width="17" height="17" aria-hidden="true"><path fill="#fff" transform="rotate(-45 32 32)" d="M61 32c0 1.9-2.6 3.3-6 3.3H42.6L30.2 55h-5.4l6.1-19.7H18.6l-4.9 6.3H9.4L12.1 32 9.4 22.4h4.3l4.9 6.3h12.3L24.8 9h5.4l12.4 19.7H55c3.4 0 6 1.4 6 3.3z"/></svg></span><b>Liberaura <i>Revenue</i></b></a>
+  <span class="sp"></span>
   <a class="helpb" id="helpBtn" href="#/help">도움말</a>
   <div class="who" id="who"></div>
 </header>
-<nav class="mnav" id="mnav" aria-label="메뉴"></nav>
+<nav class="mnav" id="mnav" aria-label="메뉴"><div id="mnM"></div><div class="subrow"><div id="mnS"></div><div class="tools"><div class="asof"><span>기준일</span> <b id="asof">—</b></div><button type="button" class="popb" id="popBtn" data-act="popOpen" aria-label="지금 화면을 새 창으로(보기 전용)">새 창</button><form class="find" id="findF" role="search"><input id="findQ" type="search" autocomplete="off" placeholder="예약번호 · 항공권 번호 · 승객 성 · 판매처" aria-label="거래 조회"><button type="submit">조회</button></form></div></div></nav>
 <main id="pg" tabindex="-1"><p class="boot">가상 자료를 생성하고 장부를 집계하는 중입니다. 잠시 기다려 주십시오.</p></main>
 <footer class="foot">
   <p>이 화면의 항공사 · 판매처 · 승객 · 금액 · 요율은 모두 <b>가상 자료</b>입니다. 처리 내용은 이 브라우저에만 저장되며, 날짜가 바뀌면 새 자료로 초기화됩니다.</p>

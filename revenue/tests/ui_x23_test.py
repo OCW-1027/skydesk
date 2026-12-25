@@ -38,7 +38,7 @@ def W(q,c,t=20000):
 with sync_playwright() as p:
     b=p.chromium.launch()
     def ctx(*init):
-        cx=b.new_context(viewport={'width':1440,'height':900});cx.route('https://cdn.jsdelivr.net/**',lambda r:r.abort());cx.add_init_script(TREC);cx.add_init_script(_settle.INIT)
+        cx=b.new_context(viewport={'width':1440,'height':900});cx.route('https://fonts.googleapis.com/**',lambda r:r.abort());cx.add_init_script(TREC);cx.add_init_script(_settle.INIT)
         for s in init:cx.add_init_script(s)
         return cx
     def pg(cx,h='ac-gv',q='',init=()):
@@ -95,7 +95,7 @@ with sync_playwright() as p:
         for u in us:
             user(a,u);a.wait_for_timeout(60)
             for w in (861,900,1024,1100,1101,1140,1180,1181,1190,1200,1240,1241,1300,1440):
-                a.set_viewport_size({'width':w,'height':900});r=a.evaluate("(()=>{const h=document.querySelector('header.top'),L=h.querySelector('.lang').getBoundingClientRect(),f=h.querySelector('.find'),W=document.documentElement.clientWidth,hb=h.getBoundingClientRect();return [document.documentElement.scrollWidth-W,h.scrollWidth-h.clientWidth,Math.round(Math.min(W,hb.right)-L.right),f.offsetWidth,[...h.children].every((x,i,q)=>!i||!x.offsetWidth||!q[i-1].offsetWidth||x.getBoundingClientRect().left>=q[i-1].getBoundingClientRect().right-1)];})()")
+                a.set_viewport_size({'width':w,'height':900});r=a.evaluate("(()=>{const h=document.querySelector('header.top'),L=h.querySelector('.lang').getBoundingClientRect(),f=document.querySelector('#mnav .find'),W=document.documentElement.clientWidth,hb=h.getBoundingClientRect();return [document.documentElement.scrollWidth-W,h.scrollWidth-h.clientWidth,Math.round(Math.min(W,hb.right)-L.right),f.offsetWidth,[...h.children].every((x,i,q)=>!i||!x.offsetWidth||!q[i-1].offsetWidth||x.getBoundingClientRect().left>=q[i-1].getBoundingClientRect().right-1)];})()")
                 if r[3]:mn=min(mn,r[3])
                 if r[0]>0 or r[1]>1 or r[2]<0 or not r[4]:bad.append([u,w,r])
         cx.close();ok(bad==[] and mn>=140 and len(us)>=9,f'R60-02 머리글 폭({lang}) — 사용자 {len(us)}명 × 14개 폭: 가로 넘침 · 겹침 없음, 언어 단추가 화면 안, 조회 칸 최소 {mn}px',len(bad),bad[:4])

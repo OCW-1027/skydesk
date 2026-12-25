@@ -6,7 +6,7 @@ const RV=window.RV,U=window.UI,{AG,ENT,dstr,dowOf,ymFirst,ymLast}=RV;
 const {esc,N,W,WK,md,mdw,ymK,ymL,A}=U;
 
 /* 정산처 묶음: 업무 일정과 같은 묶음(ENT.grp) + 화물. 상품권은 입금이 없어 제외 */
-const GRP=[['BSP','BSP · ARC','#0f6e56'],['카드','카드 · 간편결제','#58a6ea'],['판매사','제휴 판매사 · 총판','#c9a227'],['현금','지점 수납(현금)','#8f4a9e'],['타사','타사 정산(ICH)','#1f6fb5'],['화물','화물(CASS · 총판)','#d9772b']];
+const GRP=[['BSP','BSP · ARC','#23497c'],['카드','카드 · 간편결제','#58a6ea'],['판매사','제휴 판매사 · 총판','#c9a227'],['현금','지점 수납(현금)','#8f4a9e'],['타사','타사 정산(ICH)','#1f6fb5'],['화물','화물(CASS · 총판)','#d9772b']];
 const GI={};GRP.forEach((g,j)=>GI[g[0]]=j);
 
 /* 오늘 ~ 앞으로 14일(업무 일정 화면과 같은 기간) 입금 예정 + 입금 예정일이 지난 미입금 */

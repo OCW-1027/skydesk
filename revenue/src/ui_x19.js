@@ -60,15 +60,15 @@ if(!POP){
   /* ── 보기 전용 창 ── */
   document.body.classList.add('popwin');try{sessionStorage.removeItem('sdr-tour');}catch(e){}   /* 원래 창에서 이어받은 시연 상태는 쓰지 않음 */
   const bar=document.createElement('div');bar.className='popbar';bar.id='popbar';
-  bar.innerHTML='<b id="popNm"></b><span class="poptag">보기 전용 창</span><button type="button" class="btn sm" data-act="popMain">원래 창에서 열기</button><button type="button" class="btn sm q" data-act="popBack">원래 창으로</button><span class="popat" id="popAt"></span>';
-  document.body.insertBefore(bar,document.body.firstChild);
+  bar.innerHTML='<b id="popNm"></b><span class="poptag">보기 전용 창</span><button type="button" class="btn sm" data-act="popMain">원래 창에서 열기</button><button type="button" class="btn sm q" data-act="popBack">원래 창으로</button><span class="popat"><span>기준일</span> <span id="popDay"></span> · <span id="popAt"></span></span>';
+  document.body.insertBefore(bar,document.body.firstChild);{const e=bar.querySelector('#popDay');setTimeout(()=>{e.textContent=$('#asof').textContent;},0);}
   const NO='보기 전용 창입니다. 처리 · 입력은 원래 창에서 합니다 — 「원래 창에서 열기」를 누르십시오.';
   let at=0;const note=()=>{const e=$('#popAt');if(e&&at){const d=new Date(at);e.textContent='반영 '+[d.getHours(),d.getMinutes(),d.getSeconds()].map(x=>String(x).padStart(2,'0')).join(':');}};
   /* 처리 · 입력 창 · 사용자 전환 · 시연 · 초기화 · 실행 취소는 하지 않음 */
   const a0=U.act;U.act=()=>{U.toast(NO);};U.popA0=a0;
   /* 설명 · 용어 같은 읽기 창은 열고, 입력 칸이 있는 창은 열지 않음 */
   const s0=U.sheet;U.sheet=h=>{if(/<(form|input|textarea|select)\b/i.test(String(h)))U.toast(NO);else s0(h);};U.popS0=s0;
-  ['setMe','who','reset','undo','tourStart','popOpen'].forEach(k=>{ACT[k]=()=>{U.toast(NO);};});
+  ['setMe','who','login','loginTour','logout','reset','undo','tourStart','popOpen'].forEach(k=>{ACT[k]=()=>{U.toast(NO);};});
   U.tourBoot=()=>{try{sessionStorage.removeItem('sdr-tour');const u=new URL(location.href);if(u.searchParams.has('tour')){u.searchParams.delete('tour');history.replaceState(null,'',u.toString());}}catch(e){}};   /* 시연 주소로 와도 시작하지 않음 */
   /* v0.20.1(R39-06): 보기 동작만 실행 — 그 밖의 단추(업로드 · 삭제 · 처리)는 상태를 바꾸기 전에(캡처 단계) 막음 */
   const VIEW=new Set(['set','go','sheetX','term','why','introX','popMain','popBack','lang','print','calPrint','calGo','gridCsv','repCsv','glCsv','sampleCsv','masterDl','attView','dsrView','hvPlay','txClear','ccPick','bdOpen','hnOpen','cpCsv']);

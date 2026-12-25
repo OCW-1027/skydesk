@@ -38,7 +38,7 @@ def W(q,c,t=20000):
 with sync_playwright() as p:
     b=p.chromium.launch()
     def ctx(*init):
-        cx=b.new_context(viewport={'width':1440,'height':900});cx.route('https://cdn.jsdelivr.net/**',lambda r:r.abort());cx.add_init_script(TREC)
+        cx=b.new_context(viewport={'width':1440,'height':900});cx.route('https://fonts.googleapis.com/**',lambda r:r.abort());cx.add_init_script(TREC)
         for s in init:cx.add_init_script(s)
         return cx
     def pg(cx,h='ac-gv',q='',init=()):
