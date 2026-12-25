@@ -5,7 +5,7 @@ const RV=window.RV,{ROUTES,AG,ENT,AP,dstr,ymOf,ymFirst,ymLast,dowOf,AI}=RV;
 const U=window.UI={};
 const $=(s,r)=>(r||document).querySelector(s),$$=(s,r)=>[...(r||document).querySelectorAll(s)];
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const N=v=>Math.round(v).toLocaleString('ko-KR').replace('-','−');
+const N=v=>(Math.round(v)+0).toLocaleString('ko-KR').replace('-','−');
 const W=v=>N(v)+'원';
 const WK=v=>{const a=Math.abs(v),s=v<0?'−':'';if(a>=1e8)return s+(a/1e8).toFixed(a>=1e10?0:1).replace(/\B(?=(\d{3})+(?!\d))/g,',')+'억 원';if(a>=1e4)return s+Math.round(a/1e4).toLocaleString('ko-KR')+'만 원';return s+Math.round(a).toLocaleString('ko-KR')+'원';};
 const DW='일월화수목금토';

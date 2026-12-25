@@ -122,14 +122,14 @@ const HV=[[1,'종합현황','종합 현황','대시보드 · 업무함 · 업무
   [4,'판매보고_검증','판매 보고 — 접수 · 검증','본사의 DSR 현황 · 접수 · 검증 · 과부족 · 은행 입금','rvcheck'],[5,'판매관리','판매 관리','항공권 조회 · 정산처별 · 판매처별 판매 · 환불 · 변경 · 무효','rvsale'],[6,'운송실적','운송 실적','편별 탑승 실적 · 노선 수익 · 노쇼 · 미사용 항공권','rvflown'],
   [7,'운임승인','운임 승인','운임 기안 · 결재 · 한도 안내 · 승인 번호','rvfare'],[8,'심사','심사','심사 적발 · ADM · 내부 시정 · 승인 번호 대조 · 정정','rvaudit'],[9,'정산','정산','입금 대조 · BSP · 지불 거절 · 매출채권 · 타사 정산','rvsettle'],
   [10,'회계마감','회계 · 마감','선수금 · 수익 인식 · 전표 · 월 마감 · 회계 전송','rvacct'],[11,'보고서','보고서','경영 요약 · 예외 현황 · 지역별 매출 · 부서별 집계','rvreport'],[12,'기준정보','기준 정보','노선 · 운임 · 수수료 · 공휴일 · 변경 기안 · 부서','rvrules'],[13,'관리시스템','관리 · 시스템','계정 · 역할 · 권한 점검 · 연계 현황','rvadmin']];
-const hvWeb=v=>'ko_'+v[4]+'.mp4',hvSrc=v=>location.protocol==='file:'?HVD+'Liberaura_Revenue_도움말_'+String(v[0]).padStart(2,'0')+'_'+v[1]+'.mp4':'/assets/help/'+hvWeb(v);
+const hvEn=()=>RV.LANG==='en',hvWeb=v=>(hvEn()?'en_':'ko_')+v[4]+'.mp4',hvSrc=v=>location.protocol!=='file:'?'/assets/help/'+hvWeb(v):hvEn()?HVW+hvWeb(v):HVD+'Liberaura_Revenue_도움말_'+String(v[0]).padStart(2,'0')+'_'+v[1]+'.mp4';
 ACT.hvPlay=d=>{const n=+d.n,v=HV.find(x=>x[0]===n);if(!v)return;
-  U.sheet(`<h2 id="sheetT">도움말 영상 ${n} · ${esc(v[2])}</h2><p class="sm mut">${esc(v[3])} · 한국어 내레이션 · 자막</p>
+  U.sheet(`<h2 id="sheetT">도움말 영상 ${n} · ${esc(v[2])}</h2><p class="sm mut"><span>${esc(v[3])}</span>${hvEn()?'<span data-noi18n> · English narration · captions</span>':'<span> · 한국어 내레이션 · 자막</span>'}</p>
     <div id="hvBox"><video id="hvV" controls playsinline preload="metadata" style="width:100%;max-height:70vh;background:#0f2440;border-radius:8px" src="${hvSrc(v)}"></video></div>
     <p class="sm mut" id="hvE" hidden>영상을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 열어 주십시오.</p>
     <div class="bar">${n>1?`<button type="button" class="btn g" data-act="hvPlay" data-n="${n-1}">이전 영상</button>`:''}<span class="sp"></span>${n<HV.length?`<button type="button" class="btn g" data-act="hvPlay" data-n="${n+1}">다음 영상</button>`:''}</div>`);
   const el=document.getElementById('hvV');el.addEventListener('error',()=>{if(location.protocol==='file:'&&!el.dataset.web){el.dataset.web='1';el.src=HVW+hvWeb(v);return;}document.getElementById('hvE').hidden=false;});};
-const hvList=()=>`<h2>업무별 도움말 영상 <span class="sm mut">13편 · 편마다 3분 이내 · 한국어</span></h2>
+const hvList=()=>`<h2>업무별 도움말 영상 ${hvEn()?'<span class="sm mut" data-noi18n>13 videos · under 3 min each · English</span>':'<span class="sm mut">13편 · 편마다 3분 이내 · 한국어</span>'}</h2>
   <div class="hvl">${HV.map(v=>`<button type="button" class="hvc" data-act="hvPlay" data-n="${v[0]}"><span class="hvn">${v[0]}</span><b>${esc(v[2])}</b><small>${esc(v[3])}</small><i>▶ 보기</i></button>`).join('')}</div>`;
 PAGES.help=()=>`<section class="help"><h1>도움말</h1><p class="lead">Liberaura Revenue는 항공사 수입관리 부서의 재무 업무 — 판매 대금 수납, 판매 보고 결재, 심사, 탑승 실적에 따른 수익 인식, 정산, 월 마감 — 를 하나의 흐름으로 관리하는 데모입니다.</p><p class="lead">항공권 쿠폰 단위의 수입 계산(발권 쿠폰과 탑승 실적 매칭, 연결 구간 운임 배분, 타사 정산 청구 자료 작성)은 항공사가 별도로 운영하는 수입 계산 시스템의 영역입니다. 이 데모는 그 결과를 받아 수입관리 부서가 처리하는 재무 업무(수납 · 결재 · 대조 · 심사 · 전표 · 마감)를 다룹니다.</p>
   ${hvList()}

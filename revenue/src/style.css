@@ -586,3 +586,8 @@ table.rsp.crd td:empty{display:none}
 #sheetC .dkv{margin-bottom:16px}
 /* v0.23.3: 휴대폰 머리글 — 1줄 제품 이름 + 도움말, 2줄 사용자 · 언어 · 기준일, 3줄 조회 */
 @media (max-width:480px){.top{gap:8px}.top .brand{order:0;flex:1 1 calc(100% - 90px);min-width:0}.top .helpb{order:1;padding:7px 12px}.top .who{order:2;margin-left:0}.top .lang{order:2;padding:7px 10px}.top .asof{order:2;margin-left:auto;font-size:11.5px}.top .find{order:3}}
+/* v0.23.4: 영어 PC 표 — 낱말 가운데에서 끊지 않음 */
+@media (min-width:861px){html.en table th,html.en table td{overflow-wrap:break-word}}
+/* v0.23.4: 영어 좁은 PC 창 머리글 — 「도움말」이 늘어난 만큼 조회 칸 자리를 남김 */
+@media (min-width:861px) and (max-width:1080px){html.en .top .popb{display:none}html.en .top{gap:10px}}
+@media (min-width:861px) and (max-width:1000px){html.en .top .brand small{display:none}}
