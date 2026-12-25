@@ -25,8 +25,18 @@ def kint(n):
 NAT = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열', '열한', '열두', '열세', '열네', '열다섯', '열여섯', '열일곱', '열여덟', '열아홉', '스무']
 ABC = dict(zip('ABCDEFGHIJKLMNOPQRSTUVWXYZ', '에이 비 씨 디 이 에프 지 에이치 아이 제이 케이 엘 엠 엔 오 피 큐 알 에스 티 유 브이 더블유 엑스 와이 제트'.split()))
 WORD = {'SkyDesk Works': '스카이데스크 웍스', 'SkyDesk': '스카이데스크', 'Garrula': '가룰라', 'E-HR': '이에이치알', 'OKR': '오케이알', 'Enter': '엔터', 'Esc': '이에스씨', 'Shift': '시프트', 'Ctrl': '컨트롤', 'Alt': '알트', 'English': '잉글리시', 'Excel': '엑셀', 'Google': '구글', 'YouTube': '유튜브', 'Instagram': '인스타그램', 'SNS': '에스엔에스', 'km': '킬로미터', 'kg': '킬로그램', 'KRW': '원', 'JPY': '엔'}
+JA = (('標準報酬', '표준보수', 'standard remuneration'), ('賞与', '상여', 'bonus'), ('年末調整', '연말조정', 'year-end adjustment'))
+SYM = {'ko': (('▲▼', '위아래 화살표'), ('▲', '위쪽 화살표'), ('▼', '아래쪽 화살표'), ('✕', '엑스 표시'), ('☆', '별표 '), ('★', '별표 '), ('○○', '아무개'), ('Δ', '델타 '), ('−', '마이너스 '), ('&', ' 앤 '), ('@를', '골뱅이를'), ('@', '골뱅이 ')),
+       'en': (('▲▼', 'the up and down arrows'), ('▲', 'the up arrow'), ('▼', 'the down arrow'), ('✕', 'the X'), ('☆', 'the star '), ('★', 'the star '), ('Δ', 'delta '), ('−', 'minus '), ('÷', ' divided by '), ('→', ', then '), (' · ', ', '), ('·', ', '), ('&', ' and '), ('@', 'at '), ('~', ' to '), ('✓', 'the check mark'), ('○○', 'someone'))}
+OKC = re.compile(r"[^가-힣A-Za-z0-9 .,?!:;%()'\"/+\-]")
 def reading(t, lang):
-    if lang != 'ko': return t.replace('SkyDesk', 'Sky Desk')
+    for a, k, e in JA: t = t.replace(a, k if lang == 'ko' else e)
+    t = re.sub(r'(?<![\d ] )×(?! [\d(가-힣A-Za-z])', '엑스 표시' if lang == 'ko' else 'the X', t) if not re.search(r'\S × \S', t) else t
+    if lang != 'ko': t = t.replace('×', ' times ')
+    for a, b in SYM[lang]: t = t.replace(a, b)
+    if lang != 'ko': return re.sub(r'\s+([.,?!])', r'\1', re.sub(r'\s{2,}', ' ', OKC.sub(' ', re.sub('[“”「」]', '', t.replace('SkyDesk', 'Sky Desk').replace('’', "'"))))).strip()
+    return re.sub(r'\s+([.,?!])', r'\1', re.sub(r'\s{2,}', ' ', OKC.sub(' ', reading_ko(t)))).strip()
+def reading_ko(t, lang='ko'):
     for a, b in WORD.items(): t = re.sub(r'(?<![A-Za-z])' + re.escape(a) + r'(?![A-Za-z])', b, t)
     for a, b in (('「', ''), ('」', ''), ('→', ', '), (' · ', ', '), ('·', ', '), ('%p', ' 퍼센트포인트'), ('%', ' 퍼센트'), ('×', ' 곱하기 '), ('÷', ' 나누기 '), ('+', ' 더하기 '), ('＋', ' 더하기 '), ('(', ', '), (')', ' '), ('✓', ''), ('▶', ''), ('★', '별표')): t = t.replace(a, b)
     t = re.sub(r'(\d),(?=\d{3})', r'\1', t); t = re.sub(r'(\d{4})-(\d\d)-(\d\d)', lambda m: f'{int(m[1])}년 {int(m[2])}월 {int(m[3])}일', t)
@@ -52,6 +62,7 @@ def cursor():
     a = np.array(im.resize((44, 60), Image.LANCZOS)).astype(np.float32); return a[..., :3], a[..., 3:] / 255
 CUR = cursor()
 def caption(t):
+    if not re.search('[가-힣]', t): t = t.replace('「', '“').replace('」', '”')   # 영어 자막은 영어 따옴표
     im = Image.new('RGB', (W, CAP), (255, 255, 255)); d = ImageDraw.Draw(im); d.rectangle([0, 0, W, 2], fill=(203, 211, 221)); s = 38; f = lambda q, s: d.textlength(q, font=font(FM, s))
     if f(t, 34) > W - 90:   # 긴 말은 두 줄
         ws = t.split(' '); k = min(range(1, len(ws)), key=lambda i: abs(f(' '.join(ws[:i]), 30) - f(' '.join(ws[i:]), 30))) if len(ws) > 1 else 1; P = [' '.join(ws[:k]), ' '.join(ws[k:])]; s = 31

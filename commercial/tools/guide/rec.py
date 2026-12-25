@@ -3,6 +3,7 @@
 import asyncio, base64, datetime, json, os, re, shutil, subprocess, time, urllib.error, urllib.parse, urllib.request
 from playwright.async_api import async_playwright
 from mdinfo import load, sents
+from polish import polish
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.environ.get('GUIDE_OUT', '/home/claude/guide')
 VW, VH, DSF = 1440, 744, 2; BH = VH   # BH = 영상에 한 번에 보이는 높이(긴 화면을 찍을 때 VH만 커짐)
@@ -68,6 +69,7 @@ class Rec:
     async def shot(s, **k):
         """영어판은 찍기 직전에 입력 칸의 가상 자료도 영어로 보이고, 찍은 뒤 되돌림"""
         if s.lang == 'en': s.left |= await s.pg.evaluate('__dtv()'); s.seen |= set(await s.pg.evaluate('__seen()'))
+        await s.pg.evaluate("()=>{const R=/https?:\\/\\/localhost:\\d+/g,V='https://works.example.com',w=document.createTreeWalker(document.body,4);let n;while(n=w.nextNode())if(n.data.includes('localhost:'))n.data=n.data.replace(R,V);for(const e of document.querySelectorAll('input,textarea'))if((e.value||'').includes('localhost:'))e.value=e.value.replace(R,V)}")
         await s.pg.screenshot(**k)
         if s.lang == 'en': await s.pg.evaluate('__dtu()')
     def _ev(s, **k): s.sc[-1]['ev'].append(k)
@@ -75,6 +77,7 @@ class Rec:
         f = f'{s.dir}/st/{s.n:04d}.png'; await s.shot(path=f); s.n += 1; s._ev(k='still', f=f, how=kind, vh=VH)
     async def scene(s, *say, still=True, to=None):
         """to = 도움말 항목. 처음 나오면 항목 제목 · 소개를 도움말 글에서 읽음. 글에 소개가 있으면 여기 적은 말은 쓰지 않음"""
+        if s.lang == 'ko': say = [polish(x) for x in say]
         if to and s.auto and to in s.S:
             if to not in s.chap:
                 await s.chapter(to)
@@ -82,9 +85,16 @@ class Rec:
             to = None
         await s._scene(*say, still=still, to=to)
     async def chapter(s, k):
-        c = s.S[k]; s.chap.append(k); await s._scene(c['t'] + ('.' if s.lang == 'ko' else ''), to=k); s.sc[-1]['mute'] = 1; s._ev(k='hl', r=None, now=1); s._ev(k='cam', r=None, par=1, now=1); s._ev(k='chap', n=c['n'], t=c['t'], now=1); s.cr = [0, 0, VW, BH]
+        c = s.S[k]; s.chap.append(k); s.ck = c['n']; await s._scene(c['t'] + ('.' if s.lang == 'ko' else ''), to=k); s.sc[-1]['mute'] = 1; s._ev(k='hl', r=None, now=1); s._ev(k='cam', r=None, par=1, now=1); s._ev(k='chap', n=c['n'], t=c['t'], now=1); s.cr = [0, 0, VW, BH]
         if c['intro']: await s._scene(*sents(c['intro']), still=False)
-        for q in c['pre']: await s.told(k, q)
+        hold = False
+        for q in c['pre']:   # 직접 해 보이는 줄 뒤의 주의는 그 조작이 끝난 뒤 R.rest로 말함
+            if q[0] == 'st' and (k, q[1]) in s.mine: hold = True
+            if hold and q[0] == 'warn': s.wait = getattr(s, 'wait', []) + [(k, q)]
+            else: await s.told(k, q)
+    async def rest(s, k):
+        W = [x for x in getattr(s, 'wait', []) if x[0] == k]; s.wait = [x for x in getattr(s, 'wait', []) if x[0] != k]
+        for a, q in W: await s.told(a, q)
     async def told(s, k, q):
         """따라 하기 · 주의 한 줄. spec이 R.step으로 직접 해 보이는 것은 건너뜀"""
         kd, n, t = q
@@ -107,7 +117,7 @@ class Rec:
         if not f or name in s.done or not s.auto: return
         s.done.add(name); k = f['k']
         if k not in s.chap: await s.chapter(k)
-        B = {i: r for i, *r in X}; hh = await s.pg.evaluate('innerHeight'); w = min(VW, b['width'] + 80); z = max(1, min(1.6 if w < 1000 else 1.35, max(VW / w, 1.35))); s.z = z; s.cr = [0, 0, VW, BH]
+        s.ck = s.S[k]['n']; B = {i: r for i, *r in X}; hh = await s.pg.evaluate('innerHeight'); w = min(VW, b['width'] + 80); z = max(1, min(1.6 if w < 1000 else 1.35, max(VW / w, 1.35))); s.z = z; s.cr = [0, 0, VW, BH]
         for i, t in enumerate(f['mk']):
             await s._scene(*sents(t), still=not i); r = B.get(i + 1)
             if r and r[1] < hh - 8 and r[1] + r[3] > 0:
@@ -118,7 +128,7 @@ class Rec:
         for q in f['post']: await s.told(k, q)
         await s._scene(still=False); s._ev(k='hl', r=None, now=1); s._ev(k='cam', r=None, par=1, now=1); s.z = 1; s.cr = [0, 0, VW, BH]
     async def _scene(s, *say, still=True, to=None):
-        s.sc.append({'say': list(say), 'ev': [], 'to': to})
+        s.sc.append({'say': list(say), 'ev': [], 'to': to, 'n': getattr(s, 'ck', 0)})
         if still: await s.still('fade')
     async def box(s, sel, nth=0):
         l = s.pg.locator(sel).nth(nth) if isinstance(sel, str) else sel
@@ -193,6 +203,7 @@ class Rec:
         await s.pg.mouse.up(); await s.still('type')
     async def close(s):
         if s.auto and s.S:
-            O = [s.S[k]['n'] for k in s.chap]; print('항목 순서', O, '' if O == sorted(O) and len(O) == len(s.S) else f"← 확인: 빠짐 {[k for k in s.S if k not in s.chap]}", '| 말하지 않은 그림', [n for n in s.F if n not in s.done])
+            s.sc.sort(key=lambda c: c['n']); s.chap.sort(key=lambda k: s.S[k]['n'])   # 찍은 순서와 관계없이 목차 순서로 이어 붙임
+            O = [s.S[k]['n'] for k in s.chap]; print('항목 순서', O, '' if O == sorted(O) and len(O) == len(s.S) else f"← 확인: 빠짐 {[k for k in s.S if k not in s.chap]}", '| 말하지 않은 그림', [n for n in s.F if n not in s.done], '| 말하지 않은 주의', [x[0] for x in getattr(s, 'wait', [])])
         json.dump({'id': s.gid, 'lang': s.lang, 'vw': VW, 'vh': VH, 'dsf': DSF, 'scenes': s.sc, 'figs': s.figs}, open(s.dir + '/scenes.json', 'w'), ensure_ascii=False); json.dump(s.left, open(s.dir + '/left.json', 'w'), ensure_ascii=False, indent=0); json.dump(sorted(s.seen), open(s.dir + '/seen.json', 'w'), ensure_ascii=False, indent=0)
         await s.b.close(); await s.pw.stop(); assert not s.err, s.err[:3]

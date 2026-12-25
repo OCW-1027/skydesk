@@ -24,11 +24,14 @@ async def run(lang='ko'):
         await R.fig('new2', '.mted .rqfld:has([data-mt="emem"]) >>> .mted .mtft', ['.mted .rqfld:has([data-mt="emem"]) .btn', '#mtExt', '[data-e="ag"]', '[data-mt="esave"]'], pad=14, maxh=640)
         await R.scene('저장하면 정기 회의가 2주 전에 자동으로 만들어집니다.', '날짜를 따로 챙기지 않아도 됩니다.', still=False)
         R.zoom(1); await R.click('[data-mt="esave"]', until='.mtbt', wait=700); bid = await p.evaluate('__mt.MTG.B.body.id')
+        await R.step('prep', 1); await R.click('#mtSide [data-v="body"]', until=f'[data-mt="body"][data-id="{bid}"]', wait=600); await R.click(f'[data-mt="body"][data-id="{bid}"]', until='[data-mt="adhoc"]', wait=800)
+        await R.step('prep', 2); await R.click('[data-mt="adhoc"]', wait=700)
+        await R.step('prep', 3); await R.still(); await p.keyboard.press('Escape'); await p.evaluate("()=>{const d=document.getElementById('mgDlg');if(d)d.hidden=true;document.querySelectorAll('dialog[open]').forEach(e=>e.close())}"); await p.wait_for_timeout(300)
         # 오늘 회의 하나를 준비(촬영용)
         me = [u for u in sv.call('GET', 'me', None, ck)[1].items()]; mt = sv.call('POST', 'mt/new', {'body': bid, 'd': td, 'tm': '14:00', 'ttl': '하늘조업 월간 회의'}, ck)[1]['id']
         g = sv.call('GET', 'mt/meet/' + mt, None, ck)[1]; keep = [{k: a[k] for k in ('no', 'uid', 'nm', 'org', 'ttl', 'st')} for a in g['att']]
         sv.call('POST', f'mt/meet/{mt}/att', {'rev': g['meet']['rev'], 'rows': keep + [{'uid': U[0][0]}, {'uid': U[1][0]}, {'nm': '(가상) 스즈키', 'org': '(가상) 하늘조업', 'ttl': '램프 반장'}]}, ck)
-        await p.evaluate(f"__mt.mtMeet('{mt}')"); await p.wait_for_selector('.mtm'); await p.wait_for_timeout(600); await p.evaluate('scrollTo(0,0)')
+        await p.evaluate(f"__mt.mtMeet('{mt}')"); await p.wait_for_selector('.mtm'); await p.wait_for_timeout(600); await p.evaluate('scrollTo(0,0)'); await R.rest('prep')
         await R.scene('회의 당일에는 회의를 열어 안건마다 논의 내용과 결정 사항을 적습니다.', to='agenda'); R.zoom(1.4)
         await R.type('#mtAg .mtag >> nth=0 >> [data-ag="n"]', '12월 출발 정시율은 82%입니다. 지연 11편 중 6편이 탑승 지연입니다.', step=4); await R.type('#mtAg .mtag >> nth=0 >> [data-ag="c"]', '탑승 시작을 5분 앞당깁니다.', step=3); await R.click('#mtAg .mtag >> nth=0 >> [data-k="r"][data-v="ok"]', wait=150)
         await R.fig('agenda', '#mtAg .mtag', ['#mtAg .mtag >> nth=0 >> [data-ag="n"]', '#mtAg .mtag >> nth=0 >> [data-ag="c"]', '#mtAg .mtag >> nth=0 >> .mtagr .mtsgm'])

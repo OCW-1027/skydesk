@@ -59,7 +59,7 @@ It is saved to your account, so it looks the same on every device. Select 「Res
 1) Find a guide by the name of its screen. 「All guides」 at the top shows the full list.
 2) Select the star to add a guide to your favorites.
 3) Turn on changing the order, then drag to arrange the list.
-Each video is about a minute and gives you an overview. Follow the text below it for the details. Select the time next to a heading to play the video from there.
+Each video walks through the screen in the order of the contents. Select the time next to a heading to play the video from there. The same steps are written out below with pictures.
 
 ## qa | Questions
 ?? A number is marked as a sample.

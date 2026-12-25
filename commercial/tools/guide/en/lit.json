@@ -471,5 +471,7 @@
 "휴가나 출장으로 자리를 비울 때는, 부재 설정에서 대신 처리할 사람을 정합니다.": "When you are away, choose someone to act for you under Absence settings.",
 "대출": "loan",
 "홍보물": "leaflet",
-"[data-prl=\"ko\"]": "[data-prl=\"en\"]"
+"[data-prl=\"ko\"]": "[data-prl=\"en\"]",
+" 겨울에는 지정된 외투를 함께 입습니다.": " In winter, wear the issued coat as well.",
+"겨울 외투 착용 기준을 추가함": "Added the winter coat rule"
 }

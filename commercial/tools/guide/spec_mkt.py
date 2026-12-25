@@ -17,6 +17,7 @@ async def run(lang='ko'):
         await R.scene('좌석이 손님보다 빨리 늘어난 노선은 조심해야 합니다.', still=False); await R.move('#mkOver h3'); await R.fig('over', '#mkOver', ['h3'], pad=6, maxh=360)
         await p.click('#mkHmv [data-v] >> nth=1'); await p.wait_for_timeout(500); await R.scene('계절성에서 언제 손님이 많은지 확인합니다.', still=False); await p.evaluate("document.getElementById('mkHm').closest('.card').scrollIntoView({block:'center'})"); await p.wait_for_timeout(400); await R.still(); await R.move('#mkHmv'); await R.fig('season', '.card:has(#mkHm)', ['#mkHmv', '#mkHm'], pad=6, maxh=460)
         await R.scene('노선 검토서는 시장과 손익을 몇 쪽으로 정리해 줍니다.', to='report', still=False); await p.fill('#mkQ', 'ICN-KIX'); await p.wait_for_timeout(600); await R.move('#mkRtT tr >> nth=1'); await R.click('#mkRtT button >> nth=-1', until='#rrDlg:not([hidden]) #rrBody *', wait=1200); await R.fig('rr', '#rrDlg .gbox', ['.rrin', '#rrBody .rvsm', '#rrBody .rvk'], pad=0, maxh=700); await p.evaluate("document.getElementById('rrBody').scrollTo(0,700)"); await p.wait_for_timeout(300); await R.still()
+        await p.evaluate("()=>{document.getElementById('rrDlg').hidden=true;document.body.classList.remove('modal')}"); await p.evaluate('scrollTo(0,0)'); await p.wait_for_timeout(500); await R.scene(to='data'); await R.move('#mkCmpBtn'); await R.click('#mkCmpBtn', wait=1200); await R.still()
         await R.close(); print('scenes', len(R.sc), 'stills', R.n, 'figs', list(R.figs))
     finally: sv.stop()
 asyncio.run(run(sys.argv[1] if len(sys.argv) > 1 else 'ko'))
