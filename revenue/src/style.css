@@ -499,9 +499,11 @@ body.touring{padding-bottom:200px}body.touring .toast{bottom:auto;top:16px}
   .agg{grid-template-columns:minmax(0,1fr);gap:8px}.agr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center}.agb{grid-column:1/-1;grid-row:2}}
 /* v0.19.0 — 화면 분리(새 창, 보기 전용) */
 .top .popb{border:1px solid var(--ln,#d5dbe3);background:#fff;border-radius:8px;padding:4px 10px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap;flex:none}
+.top .helpb{border:1px solid var(--ln,#d5dbe3);background:#fff;border-radius:8px;padding:4px 10px;font-size:13px;color:inherit;text-decoration:none;white-space:nowrap;flex:none}
+.top .helpb:hover{background:#f3f6fa}.top .helpb[aria-current]{border-color:#0a4a3a;color:#0a4a3a;font-weight:700}
 .top .popb:hover{background:#f3f6fa}.top .popb:disabled{opacity:.45;cursor:default;background:#fff}
 @media (max-width:900px),(pointer:coarse){.top .popb{display:none}}
-.popwin #mnav,.popwin #who,.popwin .find,.popwin #popBtn,.popwin .foot [data-act=reset]{display:none!important}
+.popwin #mnav,.popwin #who,.popwin .find,.popwin #popBtn,.popwin #helpBtn,.popwin .foot [data-act=reset]{display:none!important}
 .popbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 18px;background:#eef4ff;color:#1d3a6b;font-size:13px;border-bottom:1px solid #d6e2f7}
 .popbar b{font-size:14px}.popbar .poptag{color:#3b5b8f}.popbar .popat{color:#5a6b85;font-size:12px;margin-left:auto;white-space:nowrap}
 .popbar .btn{white-space:nowrap}
@@ -582,3 +584,5 @@ table.rsp.crd td:empty{display:none}
 .fld2 textarea{flex:1 1 0;min-width:0;width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff;font:inherit;resize:vertical}.fld2 textarea:focus{outline:2px solid var(--pri);outline-offset:-1px}
 #sheetC h3{font-size:15.5px;margin:18px 0 6px}
 #sheetC .dkv{margin-bottom:16px}
+/* v0.23.3: 휴대폰 머리글 — 1줄 제품 이름 + 도움말, 2줄 사용자 · 언어 · 기준일, 3줄 조회 */
+@media (max-width:480px){.top{gap:8px}.top .brand{order:0;flex:1 1 calc(100% - 90px);min-width:0}.top .helpb{order:1;padding:7px 12px}.top .who{order:2;margin-left:0}.top .lang{order:2;padding:7px 10px}.top .asof{order:2;margin-left:auto;font-size:11.5px}.top .find{order:3}}

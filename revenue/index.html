@@ -514,9 +514,11 @@ body.touring{padding-bottom:200px}body.touring .toast{bottom:auto;top:16px}
   .agg{grid-template-columns:minmax(0,1fr);gap:8px}.agr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center}.agb{grid-column:1/-1;grid-row:2}}
 /* v0.19.0 — 화면 분리(새 창, 보기 전용) */
 .top .popb{border:1px solid var(--ln,#d5dbe3);background:#fff;border-radius:8px;padding:4px 10px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap;flex:none}
+.top .helpb{border:1px solid var(--ln,#d5dbe3);background:#fff;border-radius:8px;padding:4px 10px;font-size:13px;color:inherit;text-decoration:none;white-space:nowrap;flex:none}
+.top .helpb:hover{background:#f3f6fa}.top .helpb[aria-current]{border-color:#0a4a3a;color:#0a4a3a;font-weight:700}
 .top .popb:hover{background:#f3f6fa}.top .popb:disabled{opacity:.45;cursor:default;background:#fff}
 @media (max-width:900px),(pointer:coarse){.top .popb{display:none}}
-.popwin #mnav,.popwin #who,.popwin .find,.popwin #popBtn,.popwin .foot [data-act=reset]{display:none!important}
+.popwin #mnav,.popwin #who,.popwin .find,.popwin #popBtn,.popwin #helpBtn,.popwin .foot [data-act=reset]{display:none!important}
 .popbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 18px;background:#eef4ff;color:#1d3a6b;font-size:13px;border-bottom:1px solid #d6e2f7}
 .popbar b{font-size:14px}.popbar .poptag{color:#3b5b8f}.popbar .popat{color:#5a6b85;font-size:12px;margin-left:auto;white-space:nowrap}
 .popbar .btn{white-space:nowrap}
@@ -597,6 +599,8 @@ table.rsp.crd td:empty{display:none}
 .fld2 textarea{flex:1 1 0;min-width:0;width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff;font:inherit;resize:vertical}.fld2 textarea:focus{outline:2px solid var(--pri);outline-offset:-1px}
 #sheetC h3{font-size:15.5px;margin:18px 0 6px}
 #sheetC .dkv{margin-bottom:16px}
+/* v0.23.3: 휴대폰 머리글 — 1줄 제품 이름 + 도움말, 2줄 사용자 · 언어 · 기준일, 3줄 조회 */
+@media (max-width:480px){.top{gap:8px}.top .brand{order:0;flex:1 1 calc(100% - 90px);min-width:0}.top .helpb{order:1;padding:7px 12px}.top .who{order:2;margin-left:0}.top .lang{order:2;padding:7px 10px}.top .asof{order:2;margin-left:auto;font-size:11.5px}.top .find{order:3}}
 </style>
 </head>
 <body>
@@ -606,6 +610,7 @@ table.rsp.crd td:empty{display:none}
   <form class="find" id="findF" role="search"><input id="findQ" type="search" autocomplete="off" placeholder="예약번호 · 항공권 번호 · 승객 성 · 판매처" aria-label="거래 조회"><button type="submit">조회</button></form>
   <div class="asof">기준일 <b id="asof">—</b></div>
   <button type="button" class="popb" id="popBtn" data-act="popOpen" aria-label="지금 화면을 새 창으로(보기 전용)">새 창</button>
+  <a class="helpb" id="helpBtn" href="#/help">도움말</a>
   <div class="who" id="who"></div>
 </header>
 <nav class="mnav" id="mnav" aria-label="메뉴"></nav>
@@ -6147,6 +6152,7 @@ U.render=()=>{if(!A.D)return;A.viewG=U.meGen;   /* v0.11.11(R24-01): 이 화면�
   const v=VKEY[cur],b=badges(),bd=(x,cls)=>x?`<i class="n${typeof x==='string'?' m':''}${cls||''}">${x}</i>`:'',mods=MENU.filter(m=>m.it.some(x=>vis(m,x)));
   $('#mnav').innerHTML=`<div class="mods c${mods.length}">${mods.map(m=>`<a href="#/${m.it.find(x=>vis(m,x))[0]}" class="${m===v.mod?'on':''}"${m===v.mod?' aria-current="true"':''}>${m.nm}${bd(b.mod[m.k])}</a>`).join('')}</div>
     <div class="subs">${v.mod.it.filter(x=>vis(v.mod,x)).map(x=>`<a href="#/${x[0]}" class="${x[0]===cur?'on':''}"${x[0]===cur&&!isDsr&&!isDoc?' aria-current="page"':''}>${x[1]}${bd(b.it[x[0]])}</a>`).join('')}</div>`;
+  const hb=$('#helpBtn');if(hb){if(cur==='help')hb.setAttribute('aria-current','page');else hb.removeAttribute('aria-current');}
   const body=isDoc?PAGES.doc(arg):isDsr?U.DSR.vDoc(arg):FN[k]();
   $('#pg').innerHTML=k==='dash'&&!isDoc&&!isDsr?body:isDoc?`<p class="crumb">${v.mod.nm}<i>›</i><a href="#/tx">항공권 조회</a><i>›</i>거래 상세</p>${body.replace(/<p class="sm"><a href="#\/tx">[\s\S]*?<\/p>/,'')}`:
     isDsr?`<p class="crumb">${v.mod.nm}<i>›</i><a href="#/${unit?'dsr-my':'dsr-stat'}">${unit?'작성 · 상신':'DSR 현황'}</a><i>›</i>판매 보고</p>${body}`:
