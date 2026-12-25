@@ -406,7 +406,7 @@ body.touring{padding-bottom:200px}body.touring .toast{bottom:auto;top:16px}
 .hvc .hvn{grid-row:1/4;width:28px;height:28px;border-radius:50%;background:#0f6b4f;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
 .hvc b{font-size:14px}.hvc small{color:#6b7a8c;font-size:12px;line-height:1.45;margin-top:2px}.hvc i{font-style:normal;color:#0f6b4f;font-size:12px;font-weight:600;margin-top:6px}
 .sheet-b:has(#hvV){max-width:min(1080px,94vw);width:94vw}
-.hvf{position:relative;width:100%;padding-top:56.25%;background:#0f2440;border-radius:8px;overflow:hidden}.hvf iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+
 .sheet-b:has(#hvBox){max-width:min(1080px,94vw);width:94vw}
 /* v0.14.0: 결재 알림 · 입력 줄(대결 · 전결 · 기준 정보 변경) */
 .alerts{display:grid;gap:8px;margin:0 0 16px}

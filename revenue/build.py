@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """SkyDesk Revenue — 한 파일 HTML로 묶기: python3 build.py"""
 import pathlib,re,sys
-B='0.23.2'
+B='0.23.3'
 R=pathlib.Path(__file__).parent;S=R/'src'
 rd=lambda n:(S/n).read_text(encoding='utf-8')
 import json
@@ -18,6 +18,9 @@ html=f'''<!DOCTYPE html>
 <meta name="description" content="항공사 수입관리 데모 — 자료 수신 · 판매 보고 결재 · 심사 · 정산 · 마감을 한 흐름으로. 모든 자료는 가상입니다.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="app.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css">
 <style>
@@ -31,4 +34,5 @@ html=f'''<!DOCTYPE html>
 '''.replace('__BUILD__',B)
 assert '</script>' not in js
 (R/'dist').mkdir(exist_ok=True);(R/'dist'/'index.html').write_text(html,encoding='utf-8')
+for n in ('app.webmanifest','icon-192.png','icon-512.png'):(R/'dist'/n).write_bytes((R/'pwa'/n).read_bytes())   # v0.23.3 휴대폰 설치 정보 · 아이콘
 print('build',B,len(html.encode('utf-8'))//1024,'KB')
