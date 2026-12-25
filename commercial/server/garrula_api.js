@@ -1972,6 +1972,8 @@ async function ssoTf(R, C) {   // 인증 대기 → 2단계 인증 코드 확인
   await db.batch([db.prepare(`DELETE FROM auth_fail WHERE k=?`).bind(ka), auditStmt(R, 'sso_ok', u.lid, u.id)].concat(v === 'rc' ? [auditStmt(R, 'tf_rc_use', u.lid, u.id)] : [], P.re > now() ? [ssoFresh(db, await sha(tok), u.id, P.noTime ? now() + SIG_RE : P.re)] : []));
   ssoCk(HH, cookie(tok, 0)); ssoCk(HH, await devSeen(R, u)); ssoCk(HH, ssoCkV('gsso_p', '', 0)); return out({ ok: true, me: pub(Object.assign({}, u, { must_change: 0, sx: 1 }), true), to: SSO_TO.includes(P.to) ? P.to : '/' });
 }
+/* 3.180.0(DA1 권고): 메이커 지정 · 해제와 관리자 저장이 겹쳐도, 실제로 저장되는 순간의 담당자와 대상을 다시 확인 */
+const acctGate = (R, ids) => crGuard(R.db, `EXISTS (SELECT 1 FROM users a WHERE a.id=? AND a.del=0 AND a.bot=0 AND a.role='A' AND (a.mk=1 OR NOT EXISTS (SELECT 1 FROM users WHERE mk=1 AND id IN (SELECT value FROM json_each(?)))))`, R.me.id, JSON.stringify(ids));
 async function ssoAdmin(R) {   // 관리자: 연결 · 연결 요청 · 사전 배정. GET admin/sso · POST admin/sso/{allow|approve|reject|unlink}
   const db = R.db, p = R.path, m = R.m, b = R.body || {}, C = ssoCfg(R.env);
   if (!p[2] && m === 'GET') {
@@ -1988,15 +1990,18 @@ async function ssoAdmin(R) {   // 관리자: 연결 · 연결 요청 · 사전 �
   }
   if (m !== 'POST' || p.length !== 3) return NF();
   if (p[2] === 'reject') { const id = str(b.id, 64); if (!/^[0-9a-f]{64}$/.test(id)) return E('요청을 다시 골라 주세요.'); const r = await db.prepare(`DELETE FROM meta WHERE k=?`).bind('sso:q:' + id).run(); if (r.meta && r.meta.changes) await audit(R, 'sso_req_rej', ''); return J({ ok: true }); }
-  if (!R.me.mk && ['unlink', 'allow', 'approve'].includes(p[2]) && !(p[2] === 'allow' && (b.on === 0 || b.on === false))) { const ids = JSON.stringify((Array.isArray(b.uids) ? b.uids : [b.uid]).map(x => str(x, 40)).slice(0, 500)); if (await db.prepare(`SELECT 1 AS x FROM users WHERE mk=1 AND id IN (SELECT value FROM json_each(?))`).bind(ids).first()) return E('메이커 계정의 회사 계정 연결은 메이커만 바꿀 수 있습니다.', 403); }   // 3.180.0
+  const preOff = p[2] === 'allow' && (b.on === 0 || b.on === false), tgt = p[2] === 'allow' ? [...new Set((Array.isArray(b.uids) ? b.uids : []).map(x => str(x, 40)).filter(Boolean))] : [str(b.uid, 40)];
+  if (p[2] === 'allow' && (!tgt.length || tgt.length > 500)) return E('직원을 1명 이상 500명까지 골라 주세요.');
+  if (!R.me.mk && !preOff && ['unlink', 'allow', 'approve'].includes(p[2]) && await db.prepare(`SELECT 1 AS x FROM users WHERE mk=1 AND id IN (SELECT value FROM json_each(?))`).bind(JSON.stringify(tgt)).first()) return E('메이커 계정의 회사 계정 연결은 메이커만 바꿀 수 있습니다.', 403);   // 3.180.0
+  const gated = async st => { try { return (await db.batch([acctGate(R, preOff ? [] : tgt)].concat(st))).slice(1); } catch (e) { if (crRace(e)) return null; throw e; } };
   if (p[2] === 'unlink') { const uid = str(b.uid, 40); if (!uid) return E('직원을 골라 주세요.'); const x = await db.prepare(`SELECT lid FROM users WHERE id=?`).bind(uid).first();   // 연결을 끊으면 그 직원의 세션도 모두 종료
-    const rs = await db.batch([db.prepare(`DELETE FROM meta WHERE k=?`).bind('sso:l:u:' + uid), db.prepare(`DELETE FROM meta WHERE k >= 'sso:l:s:' AND k < 'sso:l:s;' AND json_extract(v, '$.uid')=?`).bind(uid), db.prepare(`DELETE FROM meta WHERE k >= 'ssox:p:' AND k < 'ssox:p;' AND json_extract(v, '$.uid')=?`).bind(uid),
-      db.prepare(`DELETE FROM sessions WHERE uid=?`).bind(uid), db.prepare(`DELETE FROM push_subs WHERE uid=?`).bind(uid), auditStmt(R, 'sso_unlink', x ? x.lid : '')]);
+    const rs = await gated([db.prepare(`DELETE FROM meta WHERE k=?`).bind('sso:l:u:' + uid), db.prepare(`DELETE FROM meta WHERE k >= 'sso:l:s:' AND k < 'sso:l:s;' AND json_extract(v, '$.uid')=?`).bind(uid), db.prepare(`DELETE FROM meta WHERE k >= 'ssox:p:' AND k < 'ssox:p;' AND json_extract(v, '$.uid')=?`).bind(uid),
+      db.prepare(`DELETE FROM sessions WHERE uid=?`).bind(uid), db.prepare(`DELETE FROM push_subs WHERE uid=?`).bind(uid), auditStmt(R, 'sso_unlink', x ? x.lid : '')]); if (!rs) return E(CR_RACE, 409);
     return J({ ok: true, n: (rs[0].meta.changes || 0) + (rs[1].meta.changes || 0) }); }
   if (!C) return E('통합 로그인이 켜져 있지 않습니다. Cloudflare 환경 값을 확인해 주세요.', 409);
-  if (p[2] === 'allow') { const ids = [...new Set((Array.isArray(b.uids) ? b.uids : []).map(x => str(x, 40)).filter(Boolean))]; if (!ids.length || ids.length > 500) return E('직원을 1명 이상 500명까지 골라 주세요.'); const on = !(b.on === 0 || b.on === false), js = JSON.stringify(ids);
-    const r = on ? await db.prepare(`INSERT INTO meta(k, v) SELECT 'sso:a:' || u.id, ? FROM users u WHERE u.id IN (SELECT value FROM json_each(?)) AND u.del=0 AND u.bot=0 AND u.demo=0 AND NOT EXISTS (SELECT 1 FROM meta l WHERE l.k = 'sso:l:u:' || u.id) ON CONFLICT(k) DO NOTHING`).bind(JSON.stringify({ t: now(), by: R.me.id }), js).run()
-      : await db.prepare(`DELETE FROM meta WHERE k IN (SELECT 'sso:a:' || value FROM json_each(?))`).bind(js).run();
+  if (p[2] === 'allow') { const on = !preOff, js = JSON.stringify(tgt);
+    const rs = await gated([on ? db.prepare(`INSERT INTO meta(k, v) SELECT 'sso:a:' || u.id, ? FROM users u WHERE u.id IN (SELECT value FROM json_each(?)) AND u.del=0 AND u.bot=0 AND u.demo=0 AND NOT EXISTS (SELECT 1 FROM meta l WHERE l.k = 'sso:l:u:' || u.id) ON CONFLICT(k) DO NOTHING`).bind(JSON.stringify({ t: now(), by: R.me.id }), js)
+      : db.prepare(`DELETE FROM meta WHERE k IN (SELECT 'sso:a:' || value FROM json_each(?))`).bind(js)]); if (!rs) return E(CR_RACE, 409); const r = rs[0];
     const n = (r.meta && r.meta.changes) || 0; if (n) await audit(R, 'sso_allow', (on ? 'on ' : 'off ') + n); return J({ ok: true, n }); }
   if (p[2] === 'approve') {   // 관리자 확인: 승인하는 순간에 요청 · 직원 · 기존 연결을 다시 확인하고, 하나라도 다르면 아무것도 바꾸지 않음
     const id = str(b.id, 64), uid = str(b.uid, 40); if (!/^[0-9a-f]{64}$/.test(id) || !uid) return E('요청과 직원을 다시 골라 주세요.');
@@ -2005,7 +2010,7 @@ async function ssoAdmin(R) {   // 관리자: 연결 · 연결 요청 · 사전 �
     if (!Q) return (await same1()) ? J({ ok: true, same: 1 }) : E('이미 처리되었거나 없는 요청입니다. 목록을 다시 확인해 주세요.', 409);
     if (Q.co !== C.co || typeof Q.sub !== 'string' || !Q.sub || await sha(`ssol|${C.co}|${C.iss}|${Q.sub}`) !== id) return E('지금 설정과 맞지 않는 요청입니다. 반려한 뒤 다시 로그인하게 해 주세요.', 409);
     const x = await db.prepare(`SELECT lid FROM users WHERE id=? AND ${SSO_LIVE}`).bind(uid).first(); if (!x) return E('퇴직 · 삭제되었거나 가상 계정이라 연결할 수 없습니다.', 409);
-    try { await db.batch([db.prepare(`DELETE FROM meta WHERE k=? AND v=?`).bind('sso:q:' + id, rq.v), crGuard(db, 'changes()=1')].concat(ssoLinkSt(R, C, id, Q.sub, uid, 'adm', R.me.id, 'adm ' + (x.lid || '')))); }
+    try { await db.batch([acctGate(R, [uid]), db.prepare(`DELETE FROM meta WHERE k=? AND v=?`).bind('sso:q:' + id, rq.v), crGuard(db, 'changes()=1')].concat(ssoLinkSt(R, C, id, Q.sub, uid, 'adm', R.me.id, 'adm ' + (x.lid || '')))); }
     catch (e) { if (await same1()) return J({ ok: true, same: 1 }); return E('요청 뒤에 직원 상태나 연결이 바뀌어 연결하지 못했습니다. 목록을 다시 확인해 주세요.', 409); }
     return J({ ok: true });
   }
@@ -2605,6 +2610,7 @@ async function unseed(db, ops) {
     db.prepare(`DELETE FROM msgs WHERE demo=1 OR ch IN (SELECT id FROM channels WHERE demo=1)`),
     db.prepare(`DELETE FROM ch_mem WHERE ch IN (SELECT id FROM channels WHERE demo=1) OR uid IN (SELECT id FROM users WHERE demo=1)`),
     db.prepare(`DELETE FROM channels WHERE demo=1`),
+    ...['sessions', 'push_subs'].map(t => db.prepare(`DELETE FROM ${t} WHERE uid IN (SELECT id FROM users WHERE demo=1)`)),   // 3.180.0(DA1-02)
     db.prepare(`DELETE FROM users WHERE demo=1`),
     db.prepare(`DELETE FROM depts WHERE demo=1`)
   );
@@ -2841,7 +2847,7 @@ async function admin(R) {
     { const db0 = await deptBad(db, orgNm(str(b.dept, 40))); if (db0) return E(db0); }
     const tmp = tmpPw(), P = await setPw(tmp), id = rid('u'), t = now();
     const hq0 = await db.prepare(`SELECT hq FROM depts WHERE nm=? AND del=0`).bind(str(b.dept, 40)).first();
-    for (let k = 0; ; k++) { try { await db.prepare(`INSERT INTO users(id, lid, nm, dept, hq, part, ttl, stn, role, email, tel, pw_salt, pw_hash, pw_iter, must_change, ct, u, rev, pg) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?,?,?)`).bind(id, lid, nm, orgNm(str(b.dept, 40)), hq0 ? hq0.hq : '', orgNm(str(b.part, 40)), str(b.ttl, 30), stnsOf({ stn: str(b.stn, 40) }).join(','), role, str(b.email, 80), str(b.tel, 30), P.salt, P.hash, P.iter, t, t, b.rev ? 1 : 0, pg0).run(); break; } catch (e) { if (!auto || k >= 4 || !/UNIQUE/i.test(String(e && e.message))) { if (/UNIQUE/i.test(String(e && e.message))) return E('이미 쓰는 ID입니다.'); throw e; } lid = await nextLid(db); } }   // 판 25.1: 동시에 자동 발급하면 다음 번호로
+    for (let k = 0; ; k++) { try { const w9 = await db.prepare(`INSERT INTO users(id, lid, nm, dept, hq, part, ttl, stn, role, email, tel, pw_salt, pw_hash, pw_iter, must_change, ct, u, rev, pg) SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,1,?15,?16,?17,?18 WHERE NOT EXISTS (SELECT 1 FROM users WHERE lower(lid)=lower(?2))`).bind(id, lid, nm, orgNm(str(b.dept, 40)), hq0 ? hq0.hq : '', orgNm(str(b.part, 40)), str(b.ttl, 30), stnsOf({ stn: str(b.stn, 40) }).join(','), role, str(b.email, 80), str(b.tel, 30), P.salt, P.hash, P.iter, t, t, b.rev ? 1 : 0, pg0).run(); if (!w9.meta || !w9.meta.changes) throw new Error('UNIQUE lid'); break; } catch (e) { if (!auto || k >= 4 || !/UNIQUE/i.test(String(e && e.message))) { if (/UNIQUE/i.test(String(e && e.message))) return E('이미 쓰는 ID입니다.'); throw e; } lid = await nextLid(db); } }   // 판 25.1: 동시에 자동 발급하면 다음 번호로
     if (HR_JOB.includes(b.job) && b.job !== 'gen') { const st = await usJobSt(db, id, b, t, b.ttl); if (Array.isArray(st)) try { await db.batch(st); } catch (e) { } }   // 3.139.0 사용자 등록에서 직군을 고르면 인사 카드(입사일 = 오늘) · 승무원은 명부(등급 · 기지)까지
     await bump(db).run(); await audit(R, 'user_new', lid);
     return J({ ok: true, id, tmp, lid });
@@ -2855,7 +2861,7 @@ async function admin(R) {
     if (p[3] === 'reset' && m === 'POST') {
       if (x.mk && !R.me.mk) return E('메이커 계정의 비밀번호는 메이커만 초기화할 수 있습니다.', 403);   // 3.180.0: 시스템 관리자가 메이커로 들어가는 길을 막음(2단계 인증 끄기와 같은 규칙)
       let lid = x.lid; if (!lid) { lid = b.auto ? await nextLid(db) : lidRaw(b.lid); if (!lidOk(lid)) return E('로그인 ID(사번)를 지정해 주세요. 영문 · 숫자 · . _ - 30자까지.'); const dup = await db.prepare(`SELECT 1 AS x FROM users WHERE lower(lid)=lower(?)`).bind(lid).first(); if (dup) return E('이미 쓰는 ID입니다.'); }
-      const tmp = tmpPw(), P = await setPw(tmp); await db.batch([db.prepare(`UPDATE users SET lid=?, pw_salt=?, pw_hash=?, pw_iter=?, must_change=1, u=? WHERE id=?`).bind(lid, P.salt, P.hash, P.iter, now(), x.id), bump(db), db.prepare(`DELETE FROM sessions WHERE uid=?`).bind(x.id), db.prepare(`DELETE FROM push_subs WHERE uid=?`).bind(x.id)]); await audit(R, 'user_reset', lid); return J({ ok: true, tmp, lid }); }
+      const tmp = tmpPw(), P = await setPw(tmp); try { await db.batch([acctGate(R, [x.id]), crGuard(db, `NOT EXISTS (SELECT 1 FROM users WHERE lower(lid)=lower(?) AND id<>?)`, lid, x.id), db.prepare(`UPDATE users SET lid=?, pw_salt=?, pw_hash=?, pw_iter=?, must_change=1, u=? WHERE id=?`).bind(lid, P.salt, P.hash, P.iter, now(), x.id), bump(db), db.prepare(`DELETE FROM sessions WHERE uid=?`).bind(x.id), db.prepare(`DELETE FROM push_subs WHERE uid=?`).bind(x.id)]); } catch (e) { if (crRace(e)) return E(CR_RACE, 409); throw e; } await audit(R, 'user_reset', lid); return J({ ok: true, tmp, lid }); }
     if (p[3] === 'maker' && m === 'POST') return aclMaker(R, x);   // 판 8: 메이커 지정 · 해제(메이커만)
     if (p[3] === 'del' && m === 'POST') {
       if (x.id === R.me.id) return E('지금 로그인한 본인은 삭제할 수 없습니다.');
@@ -2871,7 +2877,7 @@ async function admin(R) {
       const nd = b.dept != null ? orgNm(str(b.dept, 40)) : x.dept, hq0 = await db.prepare(`SELECT hq FROM depts WHERE nm=? AND del=0`).bind(nd).first(), hq = hq0 || (nd && nd === x.dept ? { hq: x.hq || '' } : null);   // W539-02: 부서 그대로면(조직도에서 빠진 옛 부서도) 본부 유지, 비우면 본부도 비움
       if (nd !== x.dept) { const db0 = await deptBad(db, nd); if (db0) return E(db0); }
       const pg1 = b.pg === undefined ? (x.pg == null ? null : x.pg) : pgNorm(b.pg); if (pg1 === false) return E('사용 화면 목록이 올바르지 않습니다. 지금 판에 없는 화면 이름이 들어 있습니다.'); const rev1 = b.rev == null ? (x.rev ? 1 : 0) : (b.rev ? 1 : 0);
-      const st = [db.prepare(`UPDATE users SET rev=?, pg=?, hq=?, part=?, nm=?, dept=?, ttl=?, stn=?, role=?, email=?, tel=?, u=? WHERE id=?`).bind(rev1, pg1, hq ? hq.hq : '', b.part != null ? orgNm(str(b.part, 40)) : (b.dept != null && nd !== x.dept ? '' : x.part || ''), str(b.nm, 40) || x.nm, nd, b.ttl != null ? str(b.ttl, 30) : x.ttl, b.stn != null ? stnsOf({ stn: str(b.stn, 40) }).join(',') : x.stn, role, b.email != null ? str(b.email, 80) : x.email, b.tel != null ? str(b.tel, 30) : x.tel, now(), x.id), bump(db)];
+      const st = [acctGate(R, [x.id]), db.prepare(`UPDATE users SET rev=?, pg=?, hq=?, part=?, nm=?, dept=?, ttl=?, stn=?, role=?, email=?, tel=?, u=? WHERE id=?`).bind(rev1, pg1, hq ? hq.hq : '', b.part != null ? orgNm(str(b.part, 40)) : (b.dept != null && nd !== x.dept ? '' : x.part || ''), str(b.nm, 40) || x.nm, nd, b.ttl != null ? str(b.ttl, 30) : x.ttl, b.stn != null ? stnsOf({ stn: str(b.stn, 40) }).join(',') : x.stn, role, b.email != null ? str(b.email, 80) : x.email, b.tel != null ? str(b.tel, 30) : x.tel, now(), x.id), bump(db)];
       if (b.job != null) { const js = await usJobSt(db, x.id, b, now(), b.ttl != null ? b.ttl : x.ttl); if (!Array.isArray(js)) return E(js);
         const rank=CR_RANK[b.job]?.includes(b.rank)?b.rank:CR_RANK[b.job]?.at(-1);
         const fill=(await crCfg(db)).fill,ok=Object.keys(CR_POS).filter(pos=>CR_POS[pos]===b.job&&fill[pos]?.includes(rank));
@@ -2881,7 +2887,7 @@ async function admin(R) {
         if (nd !== x.dept) c.dept = nd; if (np !== (x.part || '')) c.part = np; if ((nt || '') !== (x.ttl || '')) c.ttl = nt; if ((ns || '') !== (x.stn || '')) c.stn = ns;
         if (Object.keys(c).length) { const t9 = now(); st.push(db.prepare(`INSERT INTO hr_moves(id, uid, d, kind, chg, note, by_uid, applied, at, t) VALUES(?,?,?,?,?,?,?,1,?,?)`).bind(rid('mv'), x.id, await today(db), 'fix', JSON.stringify(c), '관리자 화면에서 고침', R.me.id, t9, t9)); } }
       try { await db.batch(st); } catch(e) {
-        if(crRace(e)) return E('새 직군이나 등급과 맞지 않는 진행 중 또는 예정 근무를 먼저 조정해 주세요.',409);
+        if(crRace(e)) return E(b.job!=null&&(R.me.mk||!(await db.prepare(`SELECT mk FROM users WHERE id=?`).bind(x.id).first()||{}).mk)?'새 직군이나 등급과 맞지 않는 진행 중 또는 예정 근무를 먼저 조정해 주세요.':CR_RACE,409);
         throw e;
       }
       await audit(R, 'user_edit', x.lid); return J({ ok: true });
@@ -2909,16 +2915,17 @@ async function admin(R) {
 const DACCT = [['control', 'P04'], ['schedule', 'P05'], ['captain', 'P23'], ['firstofficer', 'P26'], ['purser', 'P29'], ['cabincrew', 'P33'], ['cabinhead', 'P124'], ['sales', 'P01'], ['hr', 'P18'], ['payroll', 'P22'], ['sysadmin', 'P82', 'A']];
 async function demoAcct(R) {
   const db = R.db, u = R.me, b = R.body || {}; if (!u.mk || String((R.env && R.env.SD_COMPANY) || '') !== 'vela') return NF();
+  const cv = (await db.prepare(`SELECT v FROM meta WHERE k='cv'`).first() || {}).v;   // 읽기 전의 상태 — 그 사이 자료를 다시 넣거나 다른 요청이 먼저 끝나면 저장하지 않음
   const ids = JSON.stringify(DACCT.map(x => 'b_' + x[1])), rows = (await db.prepare(`SELECT id, lid, nm, dept, ttl, role, bot FROM users WHERE demo=1 AND del=0 AND id IN (SELECT value FROM json_each(?))`).bind(ids).all()).results || [], U = {}; rows.forEach(x => U[x.id] = x);
   const list = on => DACCT.map(([lid, k]) => { const x = U['b_' + k]; return { lid, nm: x ? x.nm : '', dept: x ? x.dept : '', ttl: x ? x.ttl : '', on: x ? (on == null ? (x.bot ? 0 : 1) : on) : 0, no: x ? 0 : 1 }; });
   if (R.m === 'GET') return J({ ok: true, rows: list() }); if (R.m !== 'POST') return NF();
   if (rows.length !== DACCT.length) return E('시연 자료(가상 직원)를 먼저 넣어 주세요.', 409);
-  const t = now(), have = `(SELECT COUNT(*) FROM users WHERE demo=1 AND del=0 AND id IN (SELECT value FROM json_each(?)))=?`, st = [crGuard(db, have, ids, DACCT.length)], cut = [db.prepare(`DELETE FROM sessions WHERE uid IN (SELECT value FROM json_each(?))`).bind(ids), db.prepare(`DELETE FROM push_subs WHERE uid IN (SELECT value FROM json_each(?))`).bind(ids)];
+  const t = now(), have = `(SELECT COUNT(*) FROM users WHERE demo=1 AND del=0 AND id IN (SELECT value FROM json_each(?)))=?`, st = [crGuard(db, `COALESCE((SELECT v FROM meta WHERE k='cv'),'')=?`, String(cv == null ? '' : cv)), crGuard(db, have, ids, DACCT.length)], cut = [db.prepare(`DELETE FROM sessions WHERE uid IN (SELECT value FROM json_each(?))`).bind(ids), db.prepare(`DELETE FROM push_subs WHERE uid IN (SELECT value FROM json_each(?))`).bind(ids)];
   if (b.off) st.push(db.prepare(`UPDATE users SET bot=1, lid=NULL, role='E', pw_salt='', pw_hash='', must_change=0, tf_on=0, tf_sec='', tf_tmp='', tf_rc='', u=? WHERE demo=1 AND id IN (SELECT value FROM json_each(?))`).bind(t, ids), ...cut);
   else {
     const pw = typeof b.pw === 'string' ? b.pw : ''; for (const [lid] of DACCT) { const e = pwBad(pw, lid); if (e) return E(e); }
     const dup = (await db.prepare(`SELECT lid FROM users WHERE lower(lid) IN (SELECT value FROM json_each(?)) AND id NOT IN (SELECT value FROM json_each(?)) LIMIT 1`).bind(JSON.stringify(DACCT.map(x => x[0])), ids).first()); if (dup) return E(`이미 쓰는 ID가 있어 만들 수 없습니다(${dup.lid}).`, 409);
-    const P = await setPw(pw);
+    const P = await setPw(pw); st.push(crGuard(db, `NOT EXISTS (SELECT 1 FROM users WHERE lower(lid) IN (SELECT value FROM json_each(?)) AND id NOT IN (SELECT value FROM json_each(?)))`, JSON.stringify(DACCT.map(x => x[0])), ids));   // DA1-01
     for (const [lid, k, role] of DACCT) st.push(db.prepare(`UPDATE users SET bot=0, lid=?, role=?, pw_salt=?, pw_hash=?, pw_iter=?, must_change=0, tf_on=0, tf_sec='', tf_tmp='', tf_rc='', u=? WHERE id=? AND demo=1 AND del=0`).bind(lid, role || 'E', P.salt, P.hash, P.iter, t, 'b_' + k));
     st.push(...cut, ...[['ops', 3, 'P04'], ['com', 3, 'P01']].map(([sys, lvl, k]) => db.prepare(`INSERT INTO acl(id, sys, lvl, wk, who, scope, depts, by_uid, ok_uid, t, u) VALUES(?,?,?,'u',?,'all','',?,?,?,?) ON CONFLICT(sys, wk, who) DO NOTHING`).bind('demo_' + rid('ac', 6), sys, lvl, 'b_' + k, u.id, u.id, t, t)));
   }
@@ -2944,7 +2951,7 @@ async function orgImport(R) {
     const x = lid ? byLid[lid.toLowerCase()] : U.find(y => !seen.has(y.id) && y.nm === nm && !y.lid);
     const isHead = /^(y|yes|o|1|부서장|예)$/i.test(String(r.head || '').trim());
     if (x) { seen.add(x.id); if (isHead) { D[dept].head = x.id; D[dept].hn = nm; }
-      const ch = ['nm', 'dept', 'hq', 'part', 'ttl', 'stn'].filter(k => (x[k] || '') !== n[k]).concat(n.email && n.email !== (x.email || '') ? ['email'] : [], n.tel && n.tel !== (x.tel || '') ? ['tel'] : []);
+      const ch = ['nm', 'dept', 'hq', 'part', 'ttl', 'stn'].filter(k => (x[k] || '') !== n[k]).concat(n.email && !(x.mk && !R.me.mk) && n.email !== (x.email || '') ? ['email'] : [], n.tel && n.tel !== (x.tel || '') ? ['tel'] : []);
       if (ch.length) { out.move.push({ nm, from: [x.hq, x.dept, x.part].filter(Boolean).join(' / '), to: [n.hq, n.dept, n.part].filter(Boolean).join(' / '), ch });
         ops.push(db.prepare(`UPDATE users SET nm=?, dept=?, hq=?, part=?, ttl=?, stn=?, email=?, tel=?, u=? WHERE id=?`).bind(n.nm, n.dept, n.hq, n.part, n.ttl, n.stn, (x.mk && !R.me.mk ? '' : n.email) || x.email || '', n.tel || x.tel || '', t, x.id));
         { const c = {}; for (const k of ['dept', 'part', 'ttl', 'stn']) if (ch.includes(k)) c[k] = n[k]; if (Object.keys(c).length) ops.push(mvOf(x.id, c.dept != null ? 'move' : 'fix', c)); }
