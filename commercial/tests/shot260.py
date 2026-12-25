@@ -32,6 +32,14 @@ async def main():
             RQ.clear();await A.click(f'[data-py="run"][data-id="{O["id"]}"]');await A.wait_for_selector('.pytbl tbody tr',timeout=20000);n=await A.evaluate("[document.querySelectorAll('.pytbl tbody tr').length,new Set(__py.PY.cur.slips.map(x=>x.uid)).size,__py.PY.cur.run.n]")
             g=[x for x in RQ if x[0]=='GET'];chk(n[0]==n[1]==n[2] and len(g)>=3 and all('pg=1' in x[1] for x in g),f'명세 {n[2]}명을 {len(g)}번에 나눠 읽어 모두 표시',[n,g])
             nm=await A.evaluate("__py.PY.cur.slips.map(x=>x.nm)");chk(all(nm[i]<=nm[i+1] for i in range(len(nm)-1)),'이름 순서 유지',nm[:6])
+            # 읽는 사이 다시 계산되면(서버 409 restart) 처음부터 다시 읽음
+            k2=[0]
+            async def rs(route):
+                if 'after=' in route.request.url and not k2[0]:
+                    k2[0]=1;await route.fulfill(status=409,content_type='application/json',body=json.dumps({'ok':False,'restart':1,'err':'x'}));return
+                await route.continue_()
+            await A.route('**/pay/runs/*pg=1*',rs);RQ.clear();await A.evaluate(f"__py.pyRun('{O['id']}')");await A.wait_for_function("document.querySelectorAll('.pytbl tbody tr').length>50",timeout=20000);await A.unroute('**/pay/runs/*pg=1*')
+            f=[x for x in RQ if x[0]=='GET' and 'after=' not in x[1]];n=await A.evaluate("[document.querySelectorAll('.pytbl tbody tr').length,__py.PY.cur.run.n]");chk(k2[0]==1 and len(f)==2 and n[0]==n[1],'읽는 사이 다시 계산되면 처음부터 다시 읽음',[len(f),n])
             # 새 달: 앞선 달을 마감하고 계산
             import datetime;d=datetime.date.today().replace(day=1)
             for _ in range(8):
