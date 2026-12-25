@@ -45,6 +45,17 @@ with sync_playwright() as p:
       return o;})()""")
     for k,nm in (('auth','승인 번호 양식'),('bsp','BSP 보고'),('feed','판매 자료')):
         x=r[k];ok(x[0] and x[1] and x[2][0] is True and x[2][1]>0 and x[3]==x[2] and x[4][0] is False,f'5 {nm}: 새 파일은 새 이름 표시, 이전 이름 파일도 똑같이 가상 자료로 읽음, 표시 없는 파일은 외부 자료 {x}')
+    # 6 머리글의 도움말 단추: 폭 · 언어 · 역할에 관계없이 보이고, 누르면 도움말 화면
+    for lg in ('ko','en'):
+        for w in (1440,1100,900,768,390,360):
+            c6=b.new_context(viewport={'width':w,'height':800});g=c6.new_page();g.on('pageerror',lambda e:errs.append(str(e)));g.goto(URL+'&lang='+lg);g.wait_for_function("window.UI&&UI.A.D&&document.querySelector('#pg h1')",timeout=90000)
+            z=g.evaluate("(()=>{const r=document.getElementById('helpBtn').getBoundingClientRect(),h=document.querySelector('header.top');return [r.left>=0&&r.right<=innerWidth&&r.width>0,document.documentElement.scrollWidth-innerWidth,h.offsetHeight];})()")
+            g.click('#helpBtn');g.wait_for_timeout(300);n=g.locator('.hvc').count();cu=g.get_attribute('#helpBtn','aria-current')
+            ok(z[0] and z[1]<=0 and z[2]<=(152 if w<861 else 72) and n==13 and cu=='page',f'6 {lg} {w} 도움말 단추 보임 · 줄 넘침 없음 · 누르면 도움말 {z} 영상 {n}')
+            if w==1440 and lg=='ko':
+                for u in ('u7','w5','m5'):
+                    g.evaluate("u=>UI.ACT.setMe({id:u})",u);g.wait_for_timeout(300);g.click('#helpBtn');g.wait_for_timeout(300);ok(g.locator('.hvc').count()==13,f'6 사용자 {u} 도움말 열림')
+            c6.close()
     ok(not errs,f'화면 오류 없음 {errs[:3]}');b.close()
 print('ALL PASS' if not fails else f'FAIL {len(fails)}')
 sys.exit(1 if fails else 0)
