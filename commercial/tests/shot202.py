@@ -51,7 +51,7 @@ async def main():
             await A.wait_for_selector('[data-exp="all"]',timeout=20000)
             async with A.expect_download(timeout=120000) as dl:await A.click('[data-exp="all"]')
             d=await dl.value;doc=json.load(open(await d.path(),encoding='utf-8'))
-            chk(doc['meta']['app']=='SkyDesk Works' and 'users' in doc['tables'] and not any('pw_hash' in r for r in doc['tables']['users']) and len(doc['tables']['msgs'])==doc['meta']['tables']['msgs'],'화면: 전체 내려받기(JSON) — 표 · 줄 수 · 비밀번호 값 없음',doc['meta'])
+            chk(doc['meta']['app']=='Liberaura Works' and 'users' in doc['tables'] and not any('pw_hash' in r for r in doc['tables']['users']) and len(doc['tables']['msgs'])==doc['meta']['tables']['msgs'],'화면: 전체 내려받기(JSON) — 표 · 줄 수 · 비밀번호 값 없음',doc['meta'])
             async with A.expect_download() as dl:await A.locator('[data-exp="csv"][data-t="depts"]').click()
             d=await dl.value;txt=open(await d.path(),encoding='utf-8-sig').read();chk(txt.startswith('nm,') or ',nm,' in txt.split('\n')[0],'화면: 표 하나 CSV',txt[:80])
             await A.screenshot(path=os.path.join(HERE,'shot202_pc.png'))

@@ -2,7 +2,7 @@
 page: msg
 lead: Your company's own messenger. There are channels for each department and airport, and work news such as cancellations and approvals is posted automatically. You can work without using a personal messenger.
 who: All employees
-before: Nothing to prepare. It opens together with SkyDesk Works when you sign in.
+before: Nothing to prepare. It opens together with Liberaura Works when you sign in.
 goal: Exchange messages in channels and DMs. | Call the people you need. | Keep conversations tidy with acknowledgements, quotes and replies. | Adjust alerts and the look to suit you.
 
 ## home | Reading the screen | 2
@@ -50,7 +50,7 @@ Discuss one topic at length|Reply
 Come back to a message later|Save for later
 
 ## card | Receiving work news | 2
-Things that happen in SkyDesk Works are posted to channels as cards.
+Things that happen in Liberaura Works are posted to channels as cards.
 @fig card
 1) What happened, and who did it.
 2) Select it to open the bar chart at that flight.

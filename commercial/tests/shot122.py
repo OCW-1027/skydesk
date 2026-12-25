@@ -81,7 +81,7 @@ async def main():
         except Exception as e: rr={'err':str(e)[:100]}
         ck(rr.get('mark') is None and rr.get('ss') is None,'S44-02 분리 창은 세션을 지우고 다시 읽음(업무 화면 정리)',rr)
         await ctx.close()
-        # S44-07 / S44-09: 실제 SkyDesk 로그인(gsrv)
+        # S44-07 / S44-09: 실제 Liberaura 로그인(gsrv)
         time.sleep(0.5)
         H0={'X-G':'1','Origin':f'http://localhost:{GPORT}','Content-Type':'application/json'}
         urllib.request.urlopen(urllib.request.Request(f'http://localhost:{GPORT}/api/g/setup',method='POST',data=json.dumps({'lid':'SD0001','nm':'오창우','dept':'영업기획팀','pw':'Garrula-2026'}).encode(),headers=H0)).read()
@@ -96,7 +96,7 @@ async def main():
             return c,q,R
         c1,q1,R1=await login('')
         v=await q1.evaluate("({ok:typeof meUser==='function'&&!!meUser()&&meUser().id,on:window.__g.GS.on})")
-        ck(v['ok']=='MAKER' and len(R1)==0 and not v['on'],'S44-07 연결 ID 없는 메이커의 SkyDesk 로그인 → Garrula 로그인 요청 없음',{'v':v,'req':len(R1)})
+        ck(v['ok']=='MAKER' and len(R1)==0 and not v['on'],'S44-07 연결 ID 없는 메이커의 Liberaura 로그인 → Garrula 로그인 요청 없음',{'v':v,'req':len(R1)})
         await c1.close()
         c2,q2,R2=await login('SD0001')
         await q2.evaluate("go('msg')");await q2.wait_for_timeout(800)

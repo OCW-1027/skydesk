@@ -1,4 +1,4 @@
-/* SkyDesk Works · Garrula 알림 서비스 워커(3.87.0) — 알림만 다룸. 화면 · 업무 자료 · 글은 보관하지 않음 */
+/* Liberaura Works · Garrula 알림 서비스 워커(3.87.0) — 알림만 다룸. 화면 · 업무 자료 · 글은 보관하지 않음 */
 const b64u = s => { s = String(s || '').replace(/-/g, '+').replace(/_/g, '/'); s += '='.repeat((4 - s.length % 4) % 4); return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
 const ub64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 self.addEventListener('install', () => self.skipWaiting());
@@ -10,7 +10,7 @@ self.addEventListener('push', e => {
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close(); const d = e.notification.data || {}, q = d.k === 'apv' ? '?g=apv' : d.ch ? '?ch=' + encodeURIComponent(d.ch) : '';
-  /* 3.87.0: Garrula 앱(/garrula/) 창이 있으면 그쪽, 없으면 SkyDesk 창. 둘 다 없으면 마지막에 쓴 쪽을 새로 엶 */
+  /* 3.87.0: Garrula 앱(/garrula/) 창이 있으면 그쪽, 없으면 Liberaura 창. 둘 다 없으면 마지막에 쓴 쪽을 새로 엶 */
   const app = () => caches.open('sd-app').then(c => c.match('/__sd_app')).then(r => r ? r.text() : 'w').catch(() => 'w');
   e.waitUntil(Promise.all([self.clients.matchAll({ type: 'window', includeUncontrolled: true }), app()]).then(([L, a]) => {
     const at = p => L.find(c => { try { const u = new URL(c.url); return u.origin === self.location.origin && u.pathname.replace(/index\.html$/, '') === p && !u.searchParams.get('pop');   /* W540-23 /index.html도 같은 창 */ } catch (_) { return false; } });

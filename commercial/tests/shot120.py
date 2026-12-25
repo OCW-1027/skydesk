@@ -43,7 +43,7 @@ async def main():
             chk(not g2['gate'] and not g2['local'] and g2['lid']=='admin','Garrula ID를 연결한 메이커: 시연판 대신 로그인 화면 · ID 칸에 연결 ID',g2)
             await G.evaluate("window.__g.auto(meUser().glid,'Garrula-2026')");await G.wait_for_timeout(1500)
             g3=await G.evaluate("({on:window.__g.GS.on,me:window.__g.GS.me&&window.__g.GS.me.lid})")
-            chk(g3['on'] and g3['me']=='admin','연결 ID + 같은 비밀번호 → Garrula 서버에 자동 로그인(SkyDesk 로그인 때와 같은 경로)',g3)
+            chk(g3['on'] and g3['me']=='admin','연결 ID + 같은 비밀번호 → Garrula 서버에 자동 로그인(Liberaura 로그인 때와 같은 경로)',g3)
             U=await page('U2')
             u=await U.evaluate("({gate:document.getElementById('mgGate').hidden,local:window.__g.GS.local})")
             chk(not u['gate'] and not u['local'],'다른 계정: Garrula 로그인 화면 그대로',u)

@@ -1,6 +1,6 @@
 # Getting started
 page: todo
-lead: For anyone opening SkyDesk Works for the first time. Learn how to sign in, handle today's tasks from Home, and arrange the guides your own way.
+lead: For anyone opening Liberaura Works for the first time. Learn how to sign in, handle today's tasks from Home, and arrange the guides your own way.
 who: All employees
 before: The ID and temporary password from your administrator
 goal: Sign in and set your password. | Find the screen you need. | Check and handle today's tasks on Home. | Arrange Home and the guides to suit you.

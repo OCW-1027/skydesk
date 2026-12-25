@@ -409,7 +409,7 @@ const ds=[];for(let d=new Date(m[1]+'T00:00');d<=new Date(m[2]+'T00:00');d.setDa
 const ap=${JSON.stringify(DPX_AP)},out=[['날짜','한국공항','상대공항','항공사','운항출발','운항도착','여객출발','여객도착']],T0=document.title;let n=0,bad=0;
 for(const d of ds)for(const k of ap)for(const ty of ['I','D']){n++;document.title='받는 중 '+n+'/'+(ds.length*ap.length*2);try{const r=await fetch('/stats/transport/selectDailyStatisticsByRoute.do',{method:'POST',headers:{'Content-Type':'application/json; charset=UTF-8'},body:JSON.stringify({startDt:d.replace(/-/g,''),endDt:d.replace(/-/g,''),koreaAirport:k,airlineType:ty})});const j=await r.json();(j.content||[]).forEach(x=>out.push([d,k,x.ap_ROUTE,x.al_ICAO,x.dep_FP,x.arr_FP,x.dep_PERSON,x.arr_PERSON]));}catch(e){bad++;}await new Promise(r=>setTimeout(r,150));}
 document.title=T0;const b=new Blob(['\\ufeff'+out.map(r=>r.join(',')).join('\\r\\n')],{type:'text/csv'}),l=document.createElement('a');l.href=URL.createObjectURL(b);l.download='airportal_daily_'+ds[0]+'_'+ds[ds.length-1]+'.csv';document.body.appendChild(l);l.click();
-alert('완료: '+(out.length-1)+'줄'+(bad?' (실패 '+bad+'건)':'')+'\\n내려받은 파일을 SkyDesk 「공급 동향 → 항공포털 실적 가져오기」에 넣으세요.');})();`;}
+alert('완료: '+(out.length-1)+'줄'+(bad?' (실패 '+bad+'건)':'')+'\\n내려받은 파일을 Liberaura 「공급 동향 → 항공포털 실적 가져오기」에 넣으세요.');})();`;}
 /* 받기 코드로 만든 CSV(날짜 · 한국공항 · 상대공항 · 항공사 · 운항출발/도착 · 여객출발/도착) */
 function dpxParseGrab(rows){const H=rows[0].map(x=>String(x||'').trim()),ix=n=>H.indexOf(n),cD=ix('날짜'),cK=ix('한국공항'),cO=ix('상대공항'),cA=ix('항공사'),fd=ix('운항출발'),fa=ix('운항도착'),pd=ix('여객출발'),pa=ix('여객도착');
   const nv=v=>{const x=parseFloat(String(v==null?'':v).replace(/,/g,''));return isFinite(x)?x:0;},agg={},unAp={};let n=0,skip=0;

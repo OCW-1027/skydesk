@@ -1,6 +1,6 @@
 # Integrations
 page: itg
-lead: One table shows which company system each set of SkyDesk Works data comes from, and what links them. Use it when preparing to roll out, or when numbers do not match.
+lead: One table shows which company system each set of Liberaura Works data comes from, and what links them. Use it when preparing to roll out, or when numbers do not match.
 who: Administrators, IT
 before: Nothing to prepare
 goal: See where the data on each screen comes from. | Check the status and when data last arrived. | List what must be matched before rolling out.

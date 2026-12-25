@@ -43,12 +43,12 @@ async function gLogout(){if(!gSrv())return;
     if(GS.loginEpoch!==epoch)return; // 기다리는 동안 다시 로그인한 사람의 화면을 지우지 않는다.
   }
   GS.on=false;GS.me=null;if(typeof bcsShow==='function')bcsShow();if(window.__gadm||window.__hrLv||window.__gfm||window.__mods){window.__gadm=false;window.__gfm=false;window.__hrLv=0;window.__slLv=0;window.__mktLv=0;window.__payLv=0;window.__attLv=0;window.__crewLv=0;window.__job='';window.__aclK='';window.__mods=null;GS.aclT=0;try{navSync();}catch(e){}}GS.msgs={};GS.chans=[];GS.users=[];GS.pres={};GS.photoK='';gLookApply();gCfgInfo();msgBadge();if(!$('pgMsg').hidden)msgRender();}
-/* SkyDesk 로그인에 성공하면 같은 ID · 비밀번호로 Garrula에도 로그인해 봄(비밀번호가 같으면 한 번 로그인으로 둘 다) */
+/* Liberaura 로그인에 성공하면 같은 ID · 비밀번호로 Garrula에도 로그인해 봄(비밀번호가 같으면 한 번 로그인으로 둘 다) */
 async function gAutoLogin(lid,pw,keep){try{let n=0;while(!GS.cfg&&n++<20)await new Promise(r=>setTimeout(r,250));if(!gSrv()||GS.on||!lid||!pw)return;
   const r=await gApi('POST','login',{lid,pw,keep:!!keep});if(r.ok&&r.me){GS.me=r.me;if(!r.me.must_change)await gStart(r.me);else if(!$('pgMsg').hidden)msgRender();}
-  else if(!r.net){GS.msg=r.status===429&&r.err?'Garrula 자동 로그인: '+r.err:`SkyDesk 비밀번호로 Garrula(${lid}) 자동 로그인이 되지 않았습니다 — 아래에서 Garrula 비밀번호로 따로 로그인해 주세요.`;if(!$('pgMsg').hidden)msgRender();}}catch(e){}}   // 3.44.4(S44-09)
+  else if(!r.net){GS.msg=r.status===429&&r.err?'Garrula 자동 로그인: '+r.err:`Liberaura 비밀번호로 Garrula(${lid}) 자동 로그인이 되지 않았습니다 — 아래에서 Garrula 비밀번호로 따로 로그인해 주세요.`;if(!$('pgMsg').hidden)msgRender();}}catch(e){}}   // 3.44.4(S44-09)
 /* ── 동기화(짧은 주기) ── */
-function gMap(m){const u=GS.users.find(x=>x.id===m.uid);return {id:m.id,c:m.ch,by:m.uid,nm:m.uid==='sys'?'SkyDesk':u?u.nm:'(알 수 없음)',x:m.x,p:m.p||'',cd:m.cd,t:m.t,ed:m.ed,del:m.del,ment:m.ment||'',mo:m.mo||'',re:m.re||{},q:m.q||null};}
+function gMap(m){const u=GS.users.find(x=>x.id===m.uid);return {id:m.id,c:m.ch,by:m.uid,nm:m.uid==='sys'?'Liberaura':u?u.nm:'(알 수 없음)',x:m.x,p:m.p||'',cd:m.cd,t:m.t,ed:m.ed,del:m.del,ment:m.ment||'',mo:m.mo||'',re:m.re||{},q:m.q||null};}
 const gNarrow=()=>matchMedia('(max-width:760px)').matches;
 const gIsOpen=ch=>!$('pgMsg').hidden&&document.visibilityState==='visible'&&MSG.c===ch&&!MSG.q&&!(MSG.mob==='list'&&gNarrow());
 const gMent=m=>{const L=String(m.ment||'').split(',');return !!GS.me&&(L.includes(GS.me.id)||L.includes('*')||msgMyGroups(GS.me).some(t=>L.includes(t)));};
@@ -131,7 +131,7 @@ function gCard(stns,cd,key){const ln=(cd.ln||[]).filter(x=>!/^처리 /.test(x));
 async function gEdit(pid,x,picks){const o=GS.msgs[pid],c0=o&&GS.chans.find(z=>z.id===o.c),T0=gTrim(x,picks||gPicksFromMsg(o)),MO=gMentOf(T0.x,T0.picks,!!(c0&&c0.k==='dm')),r=await gApi('PATCH','msgs/'+gE(pid),{x:T0.x,ment:MO.ment,mord:MO.mord});if(!r.ok){noticeMsg(r.err||'고치지 못했습니다.',1);return false;}const p=GS.msgs[pid];if(p){if(gTick(p.x)!==gTick(x.trim()))p.ed=1;p.x=x.trim();}gSync();return true;}
 async function gDel(pid){const r=await gApi('DELETE','msgs/'+gE(pid));if(!r.ok){noticeMsg(r.err||'지우지 못했습니다.',1);return;}const p=GS.msgs[pid];if(p)p.del=1;msgRender();gSync();}
 /* ── 로그인 · 첫 관리자 · 비밀번호 화면 ── */
-/* 3.44.1: SkyDesk 기본 계정 「메이커」(MAKER)는 Garrula 로그인 화면 없이 바로 이 기기 시연판으로(서버 계정이 아니므로). 「Garrula 로그인으로」를 누르면 그 뒤로는 로그인 화면 */
+/* 3.44.1: Liberaura 기본 계정 「메이커」(MAKER)는 Garrula 로그인 화면 없이 바로 이 기기 시연판으로(서버 계정이 아니므로). 「Garrula 로그인으로」를 누르면 그 뒤로는 로그인 화면 */
 function gMakerIn(){const x=typeof meUser==='function'&&meUser(),mk=!!x&&x.id===LG_MAKER;if(GS.mkAuto&&GS.local&&!mk){GS.local=0;GS.mkAuto=0;GS.mkNote=0;gLookApply();gCfgInfo();}   // 다른 계정으로 바뀌면 자동 시연판을 풂
   if(!mk||x.glid||GS.on||GS.local||GS.mkBack||!gSrv()||(GS.cfg&&GS.cfg.setup))return false;   // 3.44.2: Garrula ID를 연결한 메이커는 시연판으로 돌리지 않음(로그인 화면 · 자동 로그인)
   GS.local=1;GS.mkAuto=1;GS.photoK='';gLookApply();gCfgInfo();if(!GS.mkNote){GS.mkNote=1;noticeMsg('메이커 계정은 Garrula에 바로 로그인됩니다(이 기기 시연판). 서버의 팀 메신저를 쓰려면 내 이름 메뉴 → 「Garrula 로그인으로」.');}return true;}
@@ -141,7 +141,7 @@ function gGate(){gMakerIn();const g=$('mgGate'),need=gSrv()&&!GS.on;g.hidden=!ne
   g.innerHTML=`<div class="ggate"><div class="glogo">Garrula</div><p class="gsub">항공사 사내 메신저 · 업무 연락</p>`+(setup?
     `<h3>처음 시작하기 — 관리자 만들기</h3><p class="msg">이 서버에 아직 계정이 없습니다. 첫 관리자를 만들면 이 화면은 다시 나오지 않습니다. 비밀번호는 8자 이상.</p>${fl('gLid','ID','text',x&&(x.glid||x.lid)||'','autocomplete="username" maxlength="30"')}${fl('gNm','이름','text',x&&x.nm||u().me||'','maxlength="40"')}${fl('gDept','부서','text',x&&x.dept||'영업기획팀','maxlength="40"')}${fl('gPw','비밀번호','password','','autocomplete="new-password"')}${fl('gPw2','비밀번호 확인','password','','autocomplete="new-password"')}<label class="chk"><input type="checkbox" id="gSeed" checked> 시연 자료(가상 직원 · 대화) 불러오기</label><button class="btn pri" id="gGo">관리자 만들고 시작</button>`
     :chg?`<h3>비밀번호 정하기</h3><p class="msg">${esc(me.nm)}님, 처음 로그인했습니다. 받은 임시 비밀번호를 넣고 새 비밀번호(8자 이상)를 지정해 주세요.</p>${fl('gOld','임시 비밀번호','password','','autocomplete="current-password"')}${fl('gPw','새 비밀번호','password','','autocomplete="new-password"')}${fl('gPw2','새 비밀번호 확인','password','','autocomplete="new-password"')}<button class="btn pri" id="gGo">정하고 시작</button>`
-    :`<h3>로그인</h3><p class="msg">SkyDesk Works와 같은 계정입니다. 관리자가 발급한 ID와 비밀번호로 로그인하면 사이트 전체가 그 계정으로 바뀝니다.</p>${fl('gLid','ID','text',x&&(x.glid||x.lid)||'','autocomplete="username" maxlength="30"')}${fl('gPw','비밀번호','password','','autocomplete="current-password"')}<label class="chk"><input type="checkbox" id="gKeep"> 이 기기에서 로그인 유지(14일)</label><button class="btn pri" id="gGo">로그인</button>`)
+    :`<h3>로그인</h3><p class="msg">Liberaura Works와 같은 계정입니다. 관리자가 발급한 ID와 비밀번호로 로그인하면 사이트 전체가 그 계정으로 바뀝니다.</p>${fl('gLid','ID','text',x&&(x.glid||x.lid)||'','autocomplete="username" maxlength="30"')}${fl('gPw','비밀번호','password','','autocomplete="current-password"')}<label class="chk"><input type="checkbox" id="gKeep"> 이 기기에서 로그인 유지(14일)</label><button class="btn pri" id="gGo">로그인</button>`)
     +msg+`<button class="mgsm glocal" id="gLocal">서버 없이 이 기기 시연판으로 보기</button></div>`;
   const go=async()=>{const v=id=>{const e=$(id);return e?e.value:'';},M=t=>{GS.msg=t;$('gMsg').textContent=t;},b=$('gGo');b.disabled=true;
     try{if(setup){if(v('gPw')!==v('gPw2'))return M('비밀번호와 확인 입력이 일치하지 않습니다.');const r=await gApi('POST','setup',{lid:v('gLid').trim(),nm:v('gNm').trim(),dept:v('gDept').trim(),pw:v('gPw')});if(!r.ok)return M(r.err||'만들지 못했습니다.');GS.cfg.setup=false;if($('gSeed').checked){GS.me=r.me;await gApi('POST','admin/seed');}GS.msg='';await gStart(r.me);try{lgSrvAdopt(r.me,false);}catch(e){}}

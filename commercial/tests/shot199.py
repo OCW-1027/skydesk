@@ -1,4 +1,4 @@
-# 3.87.0 D6 4-2 Garrula 단독 앱(/garrula/): 로그인 → 메신저 첫 화면 · 메뉴는 Garrula · 결재 · 조직도만 · SkyDesk 창과 함께 열어도 잠기지 않음 · 앱 정보 파일 · 아이콘 · 카드 「열기」는 SkyDesk(?op=) · 휴대폰 화면
+# 3.87.0 D6 4-2 Garrula 단독 앱(/garrula/): 로그인 → 메신저 첫 화면 · 메뉴는 Garrula · 결재 · 조직도만 · Liberaura 창과 함께 열어도 잠기지 않음 · 앱 정보 파일 · 아이콘 · 카드 「열기」는 Liberaura(?op=) · 휴대폰 화면
 import asyncio,json,os,re,subprocess,time,urllib.request
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8890;U=f'http://localhost:{PORT}/'
@@ -22,7 +22,7 @@ async def main():
             for w,h,dv in ((1440,900,'PC'),(390,844,'폰')):
                 cx=await b.new_context(viewport={'width':w,'height':h});G=await cx.new_page();G.on('pageerror',lambda e:E.append(str(e)));await G.route(re.compile(r'https://.*'),lambda r:r.abort())
                 await G.goto(U+'garrula/');await G.wait_for_function("!document.getElementById('login').classList.contains('lgpre')||document.getElementById('login').hidden",timeout=180000)
-                lt=await G.inner_text('#login .lgbrand');chk('Garrula' in lt and 'SkyDesk Works 계정' in lt,f'{dv}: 로그인 화면 이름 Garrula',lt)
+                lt=await G.inner_text('#login .lgbrand');chk('Garrula' in lt and 'Liberaura Works 계정' in lt,f'{dv}: 로그인 화면 이름 Garrula',lt)
                 await G.fill('#lgId','admin');await G.fill('#lgPw','Garrula-2026');await G.click('#lgGo');await G.wait_for_function("document.getElementById('login').hidden&&window.__g&&window.__g.GS.on&&!document.getElementById('pgMsg').hidden",timeout=60000)
                 v=await G.evaluate(VIS)
                 chk(v['msg'] and v['brand']=='Garrula' and v['title']=='Garrula' and v['man']=='/garrula/app.webmanifest' and not v['lock'],f'{dv}: 로그인 → Garrula 메신저가 첫 화면 · 이름 · 앱 정보 파일',v)
@@ -33,16 +33,16 @@ async def main():
                     await G.click('#tabOg');await G.wait_for_timeout(800);og=await G.evaluate("!document.getElementById('pOg').hidden")
                     await G.evaluate("location.hash=''");ch=await G.evaluate("window.__g.GS.chans.find(c=>c.k!=='dm'&&c.in).id")
                     chk(og,'PC: 조직도 열림')
-                    # 같은 브라우저에서 SkyDesk(/)도 함께 — 서로 잠그지 않음, 같은 계정
+                    # 같은 브라우저에서 Liberaura(/)도 함께 — 서로 잠그지 않음, 같은 계정
                     S=await cx.new_page();S.on('pageerror',lambda e:E.append(str(e)));await S.route(re.compile(r'https://.*'),lambda r:r.abort());await S.goto(U)
                     await S.wait_for_function("document.getElementById('login').hidden&&window.__g&&window.__g.GS.on",timeout=180000);await G.wait_for_timeout(1500)
                     l1=await G.evaluate("!!document.getElementById('tabLock')");l2=await S.evaluate("!!document.getElementById('tabLock')");me=await S.evaluate("window.__g.GS.me&&window.__g.GS.me.lid")
-                    chk(not l1 and not l2 and me=='admin','PC: SkyDesk 창과 Garrula 앱을 함께 열어도 어느 쪽도 잠기지 않음 · 같은 계정으로 바로 들어감',[l1,l2,me])
+                    chk(not l1 and not l2 and me=='admin','PC: Liberaura 창과 Garrula 앱을 함께 열어도 어느 쪽도 잠기지 않음 · 같은 계정으로 바로 들어감',[l1,l2,me])
                     sg=await S.evaluate("[...document.querySelectorAll('#grps button')].filter(e=>e.offsetParent!==null).length")
-                    chk(sg>4,'PC: SkyDesk 창은 업무 메뉴 그대로',sg)
-                    # 카드 「열기」 → SkyDesk ?op=
+                    chk(sg>4,'PC: Liberaura 창은 업무 메뉴 그대로',sg)
+                    # 카드 「열기」 → Liberaura ?op=
                     await S.goto(U+'?op=rs&id=demo_rb_1');await S.wait_for_function("!document.getElementById('pRs').hidden",timeout=60000)
-                    chk(await S.evaluate("location.search===''"),'PC: SkyDesk 주소 ?op=rs&id= → 자원 예약 화면 열림 · 주소 정리')
+                    chk(await S.evaluate("location.search===''"),'PC: Liberaura 주소 ?op=rs&id= → 자원 예약 화면 열림 · 주소 정리')
                     await S.close()
                     m=await (await G.request.get(U+'garrula/app.webmanifest')).json();i1=await G.request.get(U+'garrula/icon-192.png');i2=await G.request.get(U+'garrula/icon-512.png')
                     chk(m['name']=='Garrula' and m['scope']=='/garrula/' and m['start_url']=='/garrula/' and i1.status==200 and i2.status==200,'앱 정보 파일(이름 Garrula · 범위 /garrula/) · 아이콘 192 · 512',m)

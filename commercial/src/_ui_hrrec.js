@@ -84,6 +84,6 @@ async function hrXlsx(btn){if(HM.xBusy)return;HM.xBusy=1;if(btn)btn.disabled=tru
     for(const [k,l,F,one] of RC_SEC){const v=f=>(y,c)=>{const t=f[2],z=y[f[0]];if(z==null||z==='')return '';if(t==='b')return z?tL('예','Yes'):'';if(t.startsWith('c:'))return (RC_CH[t.slice(2)]||{})[z]||z;return String(z);},rows=[];
       for(const x of R){const d=x.prof[k];const L=one?(d&&Object.values(d).some(Boolean)?[d]:[]):(Array.isArray(d)?d:[]);for(const y of L)rows.push([...K(x),...F.map(f=>v(f)(y))]);}
       S.push({nm:l,head:['사번','이름','부서',...F.map(f=>f[1])],rows});}
-    const a=document.createElement('a');a.href=URL.createObjectURL(xlsxBlob(S));a.download=dlNm(`SkyDesk_인사기록_${new Date().toISOString().slice(0,10)}.xlsx`);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);noticeMsg(`${R.length}명 인사 기록을 내려받았습니다(시트 ${S.length}개).`);}
+    const a=document.createElement('a');a.href=URL.createObjectURL(xlsxBlob(S));a.download=dlNm(`Liberaura_인사기록_${new Date().toISOString().slice(0,10)}.xlsx`);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);noticeMsg(`${R.length}명 인사 기록을 내려받았습니다(시트 ${S.length}개).`);}
   finally{HM.xBusy=0;if(btn)btn.disabled=false;}}
 window.__xw={xlsxBlob,hrXlsx};

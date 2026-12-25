@@ -1,4 +1,4 @@
-# SkyDesk Works
+# Liberaura Works (옛 이름 SkyDesk Works)
 
 항공사 업무 시스템(영업 · 기획 · 운항 · 운송 · 그룹웨어 · E-HR)(파일 하나짜리 웹 프로그램).
 

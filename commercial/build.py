@@ -17,13 +17,13 @@ def MKT(web):
   return '\n'.join(l for l in t.split('\n') if not l.startswith('const MKT_B64'))
 def page(web):
   return f'''<!DOCTYPE html>
-<!-- SkyDesk Works · © 2026 ac-note.com. All rights reserved. -->
+<!-- Liberaura Works · © 2026 ac-note.com. All rights reserved. -->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="manifest" href="/app.webmanifest"><meta name="theme-color" content="#0f1f3d"><link rel="apple-touch-icon" href="/assets/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
-<title>SkyDesk Works</title>
+<title>Liberaura Works</title>
 <meta name="author" content="ac-note.com">
 <meta name="copyright" content="© 2026 ac-note.com">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -56,14 +56,14 @@ os.makedirs('dist/web/assets',exist_ok=True)
 html=page(False)
 open('dist/index.html','w',encoding='utf-8').write(html)
 open('dist/web/index.html','w',encoding='utf-8').write(page(True))
-# 3.87.0 D6 4-2: Garrula 단독 앱(/garrula/) — 같은 원본 · 같은 로그인, 메신저 · 결재 · 조직도만 보이고 이 기기의 SkyDesk 자료는 저장하지 않음. 큰 자료(도움말 · 공시 · 영상 미리보기 · 시장)는 싣지 않음
+# 3.87.0 D6 4-2: Garrula 단독 앱(/garrula/) — 같은 원본 · 같은 로그인, 메신저 · 결재 · 조직도만 보이고 이 기기의 Liberaura 자료는 저장하지 않음. 큰 자료(도움말 · 공시 · 영상 미리보기 · 시장)는 싣지 않음
 def gpage():
   t=page(True)
-  for o,n in [('<title>SkyDesk Works</title>','<title>Garrula</title>'),
+  for o,n in [('<title>Liberaura Works</title>','<title>Garrula</title>'),
     ('<link rel="manifest" href="/app.webmanifest"><meta name="theme-color" content="#0f1f3d"><link rel="apple-touch-icon" href="/assets/icon-192.png">','<link rel="manifest" href="/garrula/app.webmanifest"><meta name="theme-color" content="#0b5d57"><link rel="apple-touch-icon" href="/garrula/icon-192.png"><meta name="apple-mobile-web-app-title" content="Garrula">'),
     ("window.SD_BUILD='","window.SD_APP='g';window.SD_BUILD='"),('<body>','<body class="app-g">'),
-    ('<div class="lgbn">SkyDesk <span>Works</span></div><div class="lgbs">항공사 업무 시스템 — 영업 · 운항 · 운송 · 그룹웨어 · E-HR</div>','<div class="lgbn">Garrula</div><div class="lgbs">업무 메신저 · 결재 — SkyDesk Works 계정으로 로그인합니다</div>'),
-    ('<b>SkyDesk<span class="bsub">Works</span></b>','<b>Garrula</b>'),('<button data-g="wk">그룹웨어</button>','<button data-g="wk">결재 · 조직도</button>')]:
+    ('<div class="lgbn">Liberaura <span>Works</span></div><div class="lgbs">항공사 업무 시스템 — 영업 · 운항 · 운송 · 그룹웨어 · E-HR</div>','<div class="lgbn">Garrula</div><div class="lgbs">업무 메신저 · 결재 — Liberaura Works 계정으로 로그인합니다</div>'),
+    ('<b>Liberaura<span class="bsub">Works</span></b>','<b>Garrula</b>'),('<button data-g="wk">그룹웨어</button>','<button data-g="wk">결재 · 조직도</button>')]:
     assert t.count(o)>=1,o; t=t.replace(o,n,1)
   return t
 # 3.146.0 E5: 회사 밖 상대방 계약 서명 화면(/sign/) — 본 화면과 따로(다른 사이트 자원 없음, 줄 안 스크립트 없음 → 엄격한 CSP)
@@ -91,5 +91,5 @@ os.makedirs('dist/web/assets/demo',exist_ok=True)
 for f in ('sql-wasm.js','sql-wasm.wasm'):shutil.copy('src/demo/'+f,'dist/web/assets/demo/'+f)
 _srv=open('server/garrula_api.js',encoding='utf-8').read();assert _srv.count("'Set-Cookie'")==4,'Set-Cookie'
 assert _srv.count('const SSO_DEMO_OFF = false;')==1,'SSO_DEMO_OFF';_srv=_srv.replace('const SSO_DEMO_OFF = false;','const SSO_DEMO_OFF = true;')   # 3.150.0 시연 서버 사본은 통합 로그인을 항상 끔
-open('dist/web/assets/demo/srv.mjs','w',encoding='utf-8').write('/* SkyDesk Works 시연용 서버 사본 — 브라우저 안에서만 실행. © 2026 ac-note.com */\n'+_srv.replace("'Set-Cookie'","'X-Demo-Cookie'"))
+open('dist/web/assets/demo/srv.mjs','w',encoding='utf-8').write('/* Liberaura Works 시연용 서버 사본 — 브라우저 안에서만 실행. © 2026 ac-note.com */\n'+_srv.replace("'Set-Cookie'","'X-Demo-Cookie'"))
 print(len(html), 'web', os.path.getsize('dist/web/index.html'), 'build', BUILD)

@@ -1,4 +1,4 @@
-/* SkyDesk Works — 회사 밖 상대방 계약 서명(E5, 3.146.0)
+/* Liberaura Works — 회사 밖 상대방 계약 서명(E5, 3.146.0)
    주소: /sign/#문서.단계.비밀값 — # 뒤는 서버로 가지 않음(요청 본문으로만 보냄). 로그인 쿠키는 보내지 않음(credentials: 'omit').
    서버에서 온 글은 모두 textContent로만 넣음(innerHTML 없음). 한국어 · English · 日本語 */
 (function () {

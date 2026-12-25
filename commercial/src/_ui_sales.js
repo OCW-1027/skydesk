@@ -277,7 +277,7 @@ function rpBuild(){const R=SX.rp,S=rpS(),rv=canRev(),stn=u().ds.stn,td=today(),t
     const CP=rpCompBox(stn,45);if(CP.html)sec(AX,`<h3>부록 ${rv?4:3}. 경쟁사 공급석 · 예약률 조사</h3>${CP.html}`);}
   const memo=(DB.rpm&&DB.rpm[rpKey()]&&DB.rpm[rpKey()].t)||'';
   if(memo||R.k==='M')sec(P1,`<h3>담당자 의견</h3><div class="rpmemo">${memo?esc(memo).replace(/\n/g,'<br>'):'<span class="msg rpph">(아래 「담당자 의견」 칸에 입력하면 여기에 표시됩니다)</span>'}</div>`);if(memo)txt.push('■ 의견: '+memo.replace(/\n+/g,' / '));
-  const smp=sxLegs(t0,t0,stn,'').length&&DB.ui.sample,foot=`<p class="rpfoot">SkyDesk · 업무 참고용 보고서입니다. 예약 · 매출 수치는 입력된 자료 기준이며${smp?' 미입력 편은 예시값이 포함될 수 있습니다':''}. 신호: <span class="rpd s-g">양호</span> 목표 −2%p 이내(전년 대비 0% 이상) · <span class="rpd s-w">주의</span> −8%p 이내(−10% 이내) · <span class="rpd s-b">경고</span> 그보다 낮음. © ac-note.com</p>`;
+  const smp=sxLegs(t0,t0,stn,'').length&&DB.ui.sample,foot=`<p class="rpfoot">Liberaura · 업무 참고용 보고서입니다. 예약 · 매출 수치는 입력된 자료 기준이며${smp?' 미입력 편은 예시값이 포함될 수 있습니다':''}. 신호: <span class="rpd s-g">양호</span> 목표 −2%p 이내(전년 대비 0% 이상) · <span class="rpd s-w">주의</span> −8%p 이내(−10% 이내) · <span class="rpd s-b">경고</span> 그보다 낮음. © ac-note.com</p>`;
   return {html:`<div class="rphead"><h2>${esc(ttl)}</h2><p>${esc(sub)}</p></div>${P1.join('')}${S.apx&&AX.length?`<div class="rpapx"><div class="rphead rpsm"><h2>부록 — 상세 자료</h2><p>${esc(ttl)} · ${esc(sc)}</p></div>${AX.join('')}</div>`:''}${foot}`,txt:txt.join('\n'),ttl};}
 /* 범위 고르기(전체 · 지역 · 노선 체크) */
 function rpPickDraw(){const S=rpS(),box=$('rpPick');$('rpSc').value=S.sc;$('rpApx').checked=!!S.apx;if(S.sc==='all'){box.hidden=true;box.innerHTML='';return;}box.hidden=false;

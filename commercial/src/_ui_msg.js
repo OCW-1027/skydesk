@@ -35,7 +35,7 @@ function msgBadge(){const b=$('msgN');if(!b)return;let n=0;try{const me=msgMe();
 function msgPut(o){const M=msgD(),id=o.id||msgId('m'),t=msgNow();M.ps[id]=Object.assign({id,p:'',cd:null,t,u:t,w:msgW()},o,{id});return M.ps[id];}
 function msgSend(cid,x,par,inp,q){if(GS.on){const c=msgCh(cid);if(!c||(c.ro&&!par))return null;return gSend(cid,x,par,inp,q);}if(POP){noticeMsg('이 기기 혼자 쓰는 모드에서는 새 창에서 글을 보낼 수 없습니다 — 원래 창에서 보내 주세요.',1);return null;}   /* 3.44.0 */x=String(x||'').trim();if(!x)return null;const me=msgMe(),c=msgCh(cid);if(!c||(c.ro&&!par)){return null;}
   if(!c.in&&c.k==='pub')msgJoin(cid,me);const p=msgPut(Object.assign({c:cid,by:me.id,nm:me.nm,x:x.slice(0,4000),p:par||''},q?{q:{id:q}}:{}));msgRd()[cid]=p.t;dirty();return p;}
-function msgSys(cid,x,cd,o){return msgPut(Object.assign({c:cid,by:'sys',nm:'SkyDesk',x,cd:cd||null},o||{}));}
+function msgSys(cid,x,cd,o){return msgPut(Object.assign({c:cid,by:'sys',nm:'Liberaura',x,cd:cd||null},o||{}));}
 function msgJoin(cid,me){if(GS.on){gChAct(cid,'join');return;}const M=msgD(),c=M.ch[cid];if(!c)return;c.mem=c.mem||[];if(!c.mem.includes(me.id)){c.mem.push(me.id);c.u=msgNow();c.w=msgW();msgSys(cid,`${me.nm}님이 채널에 참여했습니다.`);}}
 /* 확인 표시 */
 function msgRx(pid){return msgRe(pid,'ok');}
@@ -83,7 +83,7 @@ function msgSeed(){if(GS.on){if(msgAdm())gApi('POST','admin/seed').then(()=>{GS.
   ch('c2','동계-스케줄','pub',['P01','P02','P04','P05','ME'],'동계 시즌 스케줄 변경 · 기재 운용');
   ch('c3','연말 프로모션 TF','priv',['P01','P02','P03','ME'],'12월 프로모션 준비(비공개)');
   ch('dm:ME:P04','','dm',['ME','P04']);
-  let n=0;const post=(c,by,t,x,o)=>{const id='d'+(++n);N.ps[id]=Object.assign({id,c,by,nm:by==='sys'?'SkyDesk':N.ppl[by].nm,t,x,p:'',cd:null,u:1,w:'',demo:1},o||{});return id;};
+  let n=0;const post=(c,by,t,x,o)=>{const id='d'+(++n);N.ps[id]=Object.assign({id,c,by,nm:by==='sys'?'Liberaura':N.ppl[by].nm,t,x,p:'',cd:null,u:1,w:'',demo:1},o||{});return id;};
   post('all','P18',at(1,9,0),'[공지] 1월 1일부로 조직이 일부 바뀝니다. 바뀐 조직도는 업무 연락에 자동으로 반영되며, 부서 · 공항 채널 인원도 함께 옮겨집니다.');
   post('all','P01',at(0,8,30),'동계 성수기 특별 운항 기간(12/20 ~ 1/5) 동안 각 지점 근무 협조 부탁드립니다. 지점별 인력 계획은 이번 주 금요일까지 공유해 주세요.');
   post('ops','P05',at(0,7,40),'제주(CJU) 오후 강풍 예보 — 15시 ~ 18시 측풍 기준 근접 가능성이 있습니다. 해당 시간대 편은 지연 · 결항 대비 부탁드립니다.');
@@ -325,7 +325,7 @@ function msgWire(){const pg=$('pgMsg');if(!pg)return;
   msgBadge();}
 
 /* 3.82.0 B9: 알림 카드의 계약 · 자원 예약 열기 — 그 화면으로 가서 해당 건을 엶(권한 없거나 지워졌으면 그 화면이 안내) */
-function msgOpenTo(pg,id){if(window.SD_APP){try{window.open('/?op='+encodeURIComponent(pg)+'&id='+encodeURIComponent(id),'_blank','noopener');}catch(_){}return;}   // 3.87.0: 단독 앱 → SkyDesk 화면에서 열기
+function msgOpenTo(pg,id){if(window.SD_APP){try{window.open('/?op='+encodeURIComponent(pg)+'&id='+encodeURIComponent(id),'_blank','noopener');}catch(_){}return;}   // 3.87.0: 단독 앱 → Liberaura 화면에서 열기
   if(pg==='ct'){if(typeof canPage==='function'&&!canPage('ct')){noticeMsg('계약 화면을 쓸 수 없는 계정입니다.',1);return;}go('ct');setTimeout(()=>{try{ctDoc(id);}catch(_){}},350);return;}
   if(pg==='mt'){if(typeof canPage==='function'&&!canPage('mt'))return;MTG.v='meet';MTG.M=null;MTG.dirty=0;go('mt');setTimeout(()=>{try{mtMeet(id);}catch(_){}},350);return;}   // 3.159.0 회의
   if(pg==='ob'){obOpen(id);return;}   // 3.151.0 입사 · 퇴직 할 일

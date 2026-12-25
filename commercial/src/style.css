@@ -1229,7 +1229,7 @@ body.lgon{overflow:hidden}
 }
 /* 처음 여는 동안: 반쯤 그려진 로그인 대신 흰 바탕에 이름만 */
 .lgpre{background:#fff}.lgpre>*{visibility:hidden}
-.lgpre:before{content:'SkyDesk Works';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;letter-spacing:.3px;color:#0f2e57;animation:lgpre 1.4s ease-in-out infinite alternate}
+.lgpre:before{content:'Liberaura Works';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;letter-spacing:.3px;color:#0f2e57;animation:lgpre 1.4s ease-in-out infinite alternate}
 @media all{.lgpre[data-err]:before{content:attr(data-err);animation:none;color:#b42318;font-weight:600;padding:0 24px;text-align:center}}
 @keyframes lgpre{from{opacity:.35}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.lgpre:before{animation:none}}
@@ -3011,7 +3011,7 @@ input.gwq[type=search]:focus{border-color:var(--accent);outline:none;box-shadow:
 
 #psNudge{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(440px,calc(100vw - 24px));background:#fff;border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 6px 24px rgba(15,39,68,.18);padding:14px 16px;z-index:9000;font-size:13.5px;line-height:1.55;color:#1e293b}
 #psNudge p{margin:0 0 10px}#psNudge .psnb{display:flex;gap:8px;justify-content:flex-end}#psNudge .btn{white-space:nowrap}
-/* 3.87.0 D6 4-2: Garrula 단독 앱 — SkyDesk 업무 메뉴 · 팀 공유 · 새 창 단추 숨김 */
+/* 3.87.0 D6 4-2: Garrula 단독 앱 — Liberaura 업무 메뉴 · 팀 공유 · 새 창 단추 숨김 */
 .app-g #popBtn,.app-g #tabSt,.app-g #grps button:not([data-g="msg"]):not([data-g="wk"]){display:none!important}
 .app-g .brand b{color:#fff}
 /* 3.88.0 D8 영업 실적 분석 */
@@ -3435,7 +3435,7 @@ body.mtrolling{overflow:hidden}body.mtrolling>*:not(#mtRoll):not(dialog){visibil
 @media print{.wkpaper.rv{padding:0;font-size:10pt}.rvh h2{font-size:19pt}.rv h3{font-size:12.5pt;margin:18px 0 6px;break-after:avoid}.rv h4{font-size:10.5pt;margin:11px 0 4px;break-after:avoid}.rvsm p{font-size:10.5pt;line-height:1.6}.rv .rvt :is(th,td){padding:4px 6px;font-size:9.5pt}.rvt tr{break-inside:avoid}.rvk b{font-size:16pt}.rvk span,.rvk small{font-size:8.5pt}.rvk{break-inside:avoid}.rvd b{font-size:10.5pt}}
 /* 지점 보고 · 지점 성과 · 경영 지표 · 사업계획 대비 실적도 같은 틀(3.161.0) */
 .srp{border-radius:3px;padding:30px 44px 26px;font-size:14px;line-height:1.6;color:#162231;counter-reset:rv;letter-spacing:-.005em}.srp.srs{padding:30px 38px 26px}
-.srp::before{content:"SkyDesk Works";display:block;font-size:13px;font-weight:600;padding-bottom:9px;margin-bottom:18px;border-bottom:2px solid #162231}
+.srp::before{content:"Liberaura Works";display:block;font-size:13px;font-weight:600;padding-bottom:9px;margin-bottom:18px;border-bottom:2px solid #162231}
 .srp .srh{border-bottom:0;padding-bottom:0}.srp .kick{font-size:14px;letter-spacing:0;color:#17498f;font-weight:600}.srp h1{font-size:27px;letter-spacing:-.02em}
 .srp h2{counter-increment:rv;font-size:18px;line-height:1.4;color:#162231;letter-spacing:-.01em;margin:32px 0 10px;gap:0 9px;flex-wrap:wrap;align-items:baseline}.srp h2 small{font-weight:400}.srp h2::before{content:counter(rv);min-width:1em;color:#17498f;font-variant-numeric:tabular-nums}.srp h2::after{content:none}
 .srp .srks{gap:0;border-top:1px solid #b8c3cf}.srp .srks+.srks{margin-top:0;border-top:0}.srp .srk{border:0;border-bottom:1px solid #e4e9ef;border-radius:0;padding:11px 14px 10px 0}.srp .srk .t{color:#3d4b5c}.srp .srk .v{font-family:inherit;font-weight:700;font-size:27px}
@@ -3444,7 +3444,7 @@ body.mtrolling{overflow:hidden}body.mtrolling>*:not(#mtRoll):not(dialog){visibil
 @media (max-width:760px){.srp,.srp.srs{padding:16px 14px 20px}.srp h1{font-size:22px}.srp .srk .v{font-size:24px}}
 .srp table.srt{width:100%}.srp .srt td *{font-family:inherit}
 /* 영업 보고서(월간 · 노선 · 채널 · 계획 · 연간)도 같은 틀. 비교 표기(IBCS)는 그대로 */
-.srep2{border-radius:3px;padding:28px 34px 24px;font-size:13.5px;line-height:1.55;color:#162231;counter-reset:rv}.srep2::before{content:"SkyDesk Works";display:block;font-size:13px;font-weight:600;padding-bottom:9px;margin-bottom:16px;border-bottom:2px solid #162231}
+.srep2{border-radius:3px;padding:28px 34px 24px;font-size:13.5px;line-height:1.55;color:#162231;counter-reset:rv}.srep2::before{content:"Liberaura Works";display:block;font-size:13px;font-weight:600;padding-bottom:9px;margin-bottom:16px;border-bottom:2px solid #162231}
 .srep2 .srh{border-bottom:0;padding-bottom:0}.srep2 .srh h3{font-size:27px;line-height:1.3;letter-spacing:-.02em;font-weight:700;margin:0 0 4px}
 .srep2 h5{counter-increment:rv;border-bottom:0;padding:0;margin:26px 0 8px;font-size:17px;letter-spacing:-.01em;color:#162231}.srep2 h5::before{content:counter(rv);display:inline-block;min-width:1.45em;color:#17498f;font-variant-numeric:tabular-nums}
 .srep2 .srmsg{background:none;border:0;border-radius:0;padding:0;margin:16px 0 0}.srep2 .srmsg h4{font-size:17px;line-height:1.6;margin:0 0 2px;font-weight:600}.srep2 .srmsg p{font-size:14.5px;line-height:1.7;margin:0}

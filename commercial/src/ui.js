@@ -75,7 +75,7 @@ if(POP){try{const LS=window.localStorage,P=Storage.prototype,sI=P.setItem,gI=P.g
   P.removeItem=function(k){if(this===LS&&!LSDBK.has(String(k))){k=String(k);O.ov.delete(k);O.gone.add(k);return;}return rI.call(this,k);};
   P.clear=function(){if(this===LS)return;return cl.call(this);};}catch(e){}}
 const POPRO=()=>POP&&storeMode==='ls';   // 3.44.14(S52-03): 대체 저장(localStorage)은 따로 연 창 사이에 최신 본문이 늦게 보일 수 있어 분리 창은 보기 전용(원래 창만 저장)
-function dirty(){dbBump();window.__bcEditT=Date.now();if(window.SD_APP||window.SD_DEMO)return;   // 3.87.0: Garrula 단독 앱은 이 기기의 SkyDesk 자료를 저장하지 않음(같은 기기의 SkyDesk 창 자료를 덮어쓰지 않게)
+function dirty(){dbBump();window.__bcEditT=Date.now();if(window.SD_APP||window.SD_DEMO)return;   // 3.87.0: Garrula 단독 앱은 이 기기의 Liberaura 자료를 저장하지 않음(같은 기기의 Liberaura 창 자료를 덮어쓰지 않게)
   if(POPRO()){popUndo();return;}if(TABOFF)return;saveMsg('저장 중…');clearTimeout(saveT);saveT=setTimeout(saveNow,600);if(!POP)shareLater();}
 /* 3.44.14(S52-02): 한 창 안의 저장은 차례대로(앞 저장이 끝난 뒤 다음). 다른 창이 먼저 저장해 세대가 다르면 다시 읽어 합치고 다시 저장 — 최대 5번,
    그래도 겹치면 입력을 화면 자료에 둔 채 2초 뒤 다시 저장 */
@@ -740,7 +740,7 @@ function histInit(){try{const r={sd:1,root:1,i:0};history.replaceState(r,'');HIS
     try{const fwd=s.sd&&(s.i||0)>(prev.i||0);
       if(!fwd&&$('login').hidden){const L=ovOpen(),top=L[L.length-1],pid=prev.ov?Object.keys(OVK).find(k=>OVK[k]===prev.ov):'';
         if(pid&&$(pid).hidden){   /* 3.45.4(S63-03): 물러난 기록이 가리키는 창이 화면에 없음(앞으로에서 되살리지 못한 창 등) → 이 뒤로는 빈 기록만 치운 것이므로, 한 칸 더 물러나 지금 보이는 창 · 화면을 처리(헛도는 뒤로가 없게) */
-          HIST.cur=s;if(s.root){noticeMsg('뒤로를 한 번 더 누르면 SkyDesk에서 나갑니다.');return;}history.back();return;}
+          HIST.cur=s;if(s.root){noticeMsg('뒤로를 한 번 더 누르면 Liberaura에서 나갑니다.');return;}history.back();return;}
         if(top){   /* 열린 창이 있으면 맨 위 하나만 닫고 끝 — 화면은 옮기지 않음 */
           const own=OVK[top.id]&&prev.ov===OVK[top.id];ovClose(top);
           if(own){HIST.cur=s;return;}
@@ -748,7 +748,7 @@ function histInit(){try{const r={sd:1,root:1,i:0};history.replaceState(r,'');HIS
           try{history.pushState(prev.sd?prev:{sd:1,pg:curPage(),ov:'',i:++HIST.n},'');HIST.cur=history.state;}catch(err){}return;}}   /* 기록에 남기지 않는 창(설정 · 변경 이력 · 인쇄 미리 보기 등): 물러난 한 칸을 되돌려 지금 화면에 머묾 */
       else if(s.pg&&s.pg!==curPage())ovOpen().slice().reverse().forEach(x=>ovClose(x));   /* 「앞으로」로 다른 화면에 갈 때만 열린 창을 닫고 이동(같은 화면이면 창은 그대로 두고 기록의 창만 다시 엶) */
       HIST.cur=s;
-      if(s.root){noticeMsg('뒤로를 한 번 더 누르면 SkyDesk에서 나갑니다.');return;}
+      if(s.root){noticeMsg('뒤로를 한 번 더 누르면 Liberaura에서 나갑니다.');return;}
       if(!s.sd)return;
       if(window.histDraftSave)histDraftSave(prev);   /* W513-02: 떠나는 작성 화면의 내용 보관 */
       if(s.pg&&s.pg!==curPage())go(s.pg);
@@ -813,7 +813,7 @@ function setBig(on){big=on;document.body.classList.toggle('big',on);$('fsBtn').t
 function addSeason(id,f,t,open,name){DB.seasons.push({id,name:name||'',from:f,to:t,open:open||''});DB.seasons.sort((a,b)=>a.from<b.from?-1:1);fillSelects();$('snSel').value=id;const prev=DB.seasons[DB.seasons.findIndex(s=>s.id===id)-1];if(prev)$('snCopy').value=prev.id;renderPats();dirty();}
 
 async function init(){
-  if(!POP&&!window.SD_APP&&!window.SD_DEMO)tabInit();   // 3.87.0: Garrula 단독 앱은 SkyDesk 창과 함께 열어도 서로 잠그지 않음   // 3.44.8(S46-01): 자료를 읽기 전에 먼저 알려, 앞 탭이 잠긴 뒤의 자료를 읽음
+  if(!POP&&!window.SD_APP&&!window.SD_DEMO)tabInit();   // 3.87.0: Garrula 단독 앱은 Liberaura 창과 함께 열어도 서로 잠그지 않음   // 3.44.8(S46-01): 자료를 읽기 전에 먼저 알려, 앞 탭이 잠긴 뒤의 자료를 읽음
   const d=await loadDB();DB=d?fillDefaults(d):defaultDB();BASE=d?baseSnap(DB):null;if(window.SD_DEMO){const st=$('saveState');if(st)st.textContent=(typeof SDL!=='undefined'&&SDL.lang==='en')?'Demo · not saved':'시연 · 저장하지 않음';const tb=$('teamBtn');if(tb)tb.hidden=true;}try{POPUI=JSON.parse(JSON.stringify(DB.ui));}catch(e){}await rvBoot();
   $('dDays').innerHTML=[1,2,3,4,5,6,7,10,14,21,28,31].map(n=>`<option value="${n}">${n}일</option>`).join('');
   $('metricSel').innerHTML=Object.keys(METRICS).map(k=>`<option value="${k}">${METRICS[k][0]}</option>`).join('');
@@ -920,7 +920,7 @@ async function init(){
     clip(lines.join('\n')).then(()=>{$('enMsg').textContent=`${en.list.length}편 × ${en.dates.length}일을 복사했습니다(단위 ${unitTxt()}). 엑셀에서 수정한 뒤 숫자 부분만 선택해 복사하고 첫 날짜 칸에 붙여 넣으면 그대로 입력됩니다.`;}).catch(()=>{$('enMsg').textContent='이 화면에서는 복사 기능을 사용할 수 없습니다. PC에 저장한 프로그램 파일로 열어 주세요.';});});
   arm($('enClr'),()=>{let n=0;en.rows.forEach(r=>Object.values(r.by).forEach(l=>{const e2=enteredRec(l);if(e2&&e2[$('enItem').value]!=null&&enSet(l,''))n++;}));dirty();renderEntry();$('enMsg').textContent=`${n}칸의 입력을 삭제했습니다.`;});
   // 영업: 공유
-  $('shEx').addEventListener('click',async()=>{try{await rvPass();}catch(e){}const txt=JSON.stringify(rvOutData(shareData(),true)),name=`SkyDesk_입력_${(u().me||'공유').replace(/[^\w가-힣]/g,'')}_${today()}.json`,m=$('shMsg2');try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=dlNm(name);document.body.appendChild(a);a.click();a.remove();m.textContent=`${name} 내보내기 완료 — 이 파일을 전달하면 받는 사람이 「수신 파일 병합」로 합칩니다.`;}catch(e){m.textContent='이 화면에서는 다운로드 기능을 사용할 수 없습니다. PC에 저장한 프로그램 파일로 열어 주세요.';}});
+  $('shEx').addEventListener('click',async()=>{try{await rvPass();}catch(e){}const txt=JSON.stringify(rvOutData(shareData(),true)),name=`Liberaura_입력_${(u().me||'공유').replace(/[^\w가-힣]/g,'')}_${today()}.json`,m=$('shMsg2');try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=dlNm(name);document.body.appendChild(a);a.click();a.remove();m.textContent=`${name} 내보내기 완료 — 이 파일을 전달하면 받는 사람이 「수신 파일 병합」로 합칩니다.`;}catch(e){m.textContent='이 화면에서는 다운로드 기능을 사용할 수 없습니다. PC에 저장한 프로그램 파일로 열어 주세요.';}});
   $('shIm').addEventListener('click',async()=>{const fs=[...$('shFile').files],m=$('shMsg2');if(!fs.length){m.textContent='받은 파일을 먼저 선택해 주세요.';return;}let n=0,bad=0;for(const f of fs){try{const o=JSON.parse(await f.text());if(o.type!=='tw-barchart-share')throw 0;n+=mergeShare(o);}catch(e){bad++;}}await rvAfter();dirty();refresh();supOnMerge();m.textContent=`${fs.length-bad}개 파일을 합쳤습니다 — 새로 반영된 기록 ${n}건${bad?`, ${bad}개는 이 프로그램의 공유 파일이 아니어서 건너뜀`:''}.`;});
   initMgmt();renderChx();initShell();initPrint();siInit();altInit();aogInit();admInit();try{msgWire();}catch(e){console.error(e);}rvInit();histDlgInit();netInit();slotInit();sfWire();sfaWire();srpWire();skpWire();rtkWire();cfgWire();mgtWire();fareInit();salesInit();liveInit();
   $('tdStn').addEventListener('change',()=>{u().tdStn=$('tdStn').value;dirty();renderTodo();});
@@ -995,7 +995,7 @@ async function init(){
   // 점검 기준
   $('cfCurfewSave').addEventListener('click',()=>{const list={};let bad=0;$('cfCurfew').value.split(/[,\n]/).map(x=>x.trim()).filter(Boolean).forEach(x=>{const k=/^([A-Za-z]{3})\s+(\d{2}):?(\d{2})\s*[-~]\s*(\d{2}):?(\d{2})$/.exec(x);if(k)list[k[1].toUpperCase()]=[+k[2]*60+ +k[3],+k[4]*60+ +k[5]];else bad++;});if(bad){$('cfMsg').textContent=i18nMsgL(`형식이 맞지 않는 항목이 ${bad}개 있어 저장하지 않았습니다. 예: GMP 2300-0600`);return;}DB.cfg.curfew.list=list;dirty();render();renderCfg();$('cfMsg').textContent=i18nMsgL(`커퓨 ${Object.keys(list).length}곳 저장됨`);});
   // 저장 · 백업
-  $('exBtn').addEventListener('click',async()=>{try{await rvPass();}catch(e){}const txt=JSON.stringify(rvOutData(DB,true)),name=`SkyDesk_백업_${today()}.json`,m=$('dataMsg');try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=dlNm(name);document.body.appendChild(a);a.click();a.remove();u().bkAt=today();dirty();renderDataState();m.textContent=`${name} 내보내기 완료 (${(txt.length/1024).toFixed(0)}KB). 다운로드 폴더를 확인하세요. 다운로드되지 않으면 PC에 저장한 프로그램 파일로 열어 다시 눌러 주세요.`;}catch(e){m.textContent='이 화면에서는 다운로드 기능을 사용할 수 없습니다. PC에 저장한 프로그램 파일로 열어 주세요.';}});
+  $('exBtn').addEventListener('click',async()=>{try{await rvPass();}catch(e){}const txt=JSON.stringify(rvOutData(DB,true)),name=`Liberaura_백업_${today()}.json`,m=$('dataMsg');try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=dlNm(name);document.body.appendChild(a);a.click();a.remove();u().bkAt=today();dirty();renderDataState();m.textContent=`${name} 내보내기 완료 (${(txt.length/1024).toFixed(0)}KB). 다운로드 폴더를 확인하세요. 다운로드되지 않으면 PC에 저장한 프로그램 파일로 열어 다시 눌러 주세요.`;}catch(e){m.textContent='이 화면에서는 다운로드 기능을 사용할 수 없습니다. PC에 저장한 프로그램 파일로 열어 주세요.';}});
   $('imBtn').addEventListener('click',()=>{const f=$('imFile').files[0],m=$('dataMsg');if(!f){m.textContent='백업 파일(.json)을 먼저 선택해 주세요.';return;}const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(String(r.result));if(!d||d.ver!==2||!d.pats||!d.tails)throw 0;DB=fillDefaults(d);salesFlag(true);UNDO.length=0;REDO.length=0;sel=null;curView='';fillSelects();fillPickers();syncControls();renderCfg();renderPats();rvAfter().then(()=>{fillRev();dirty();refresh();});m.textContent='백업을 불러왔습니다.'+(rvOn()&&!RVK?' 이 백업은 매출이 암호로 잠겨 있습니다. 「팀 공유 → 사용자 · 권한」에서 암호를 입력하면 표시됩니다.':'');}catch(e){m.textContent='이 프로그램의 백업 파일이 아닙니다.';}};r.readAsText(f);});
   arm($('rsOps'),()=>{DB.inst={};DB.blocks=[];UNDO.length=0;REDO.length=0;sel=null;dirty();refresh();$('dataMsg').textContent='변경한 시각·기재·결항·블록을 삭제하고 다시 자동 배정했습니다. 스케줄·기재·영업 자료·메모는 그대로 유지됩니다.';});
   arm($('rsAll'),()=>{DB=defaultDB();salesFlag(true);UNDO.length=0;REDO.length=0;sel=null;curView='';fillSelects();fillPickers();syncControls();renderCfg();$('snSel').value=DB.seasons[0].id;renderPats();dirty();refresh();$('dataMsg').textContent='처음 상태(공개 시간표 기본값)로 되돌렸습니다.';});
@@ -1037,12 +1037,12 @@ function popOpen(t){t=t||popCur();if(popNo(t)||!(PG[t]||t==='dash'||t==='entry')
   if(!w){noticeMsg('브라우저가 새 창을 막았습니다 — 주소창 오른쪽의 팝업 차단 표시를 눌러 이 사이트를 허용한 뒤 다시 눌러 주세요.',1);return;}try{w.focus();}catch(e){}}
 function popBtnSync(){const b=$('popBtn');if(!b)return;const t=popCur(),no=popNo(t);b.disabled=no;b.title=no?tL('설정 · 관리자 화면은 새 창으로 나누지 않습니다','Settings and admin screens cannot open in a new window'):tL(`「${pgNm(t)}」 화면을 새 창으로 — 다른 모니터로 옮겨 함께 쓸 수 있습니다(새 창에서도 입력 · 저장)`,`Open ${(typeof i18nT==='function'&&i18nT(pgNm(t)))||pgNm(t)} in a new window to use it on another monitor (entries are saved there too)`);}
 let popRT=0,popRAt=0,popBusy=false,POPDONE=false;const POPW={};
-/* 3.44.5: 같은 브라우저에서 SkyDesk 본 창(탭)을 둘 이상 열면 마지막에 연 탭만 저장 — 앞서 연 탭은 잠금.
+/* 3.44.5: 같은 브라우저에서 Liberaura 본 창(탭)을 둘 이상 열면 마지막에 연 탭만 저장 — 앞서 연 탭은 잠금.
    저장은 자료 전체(db)를 한 번에 쓰므로, 오래된 탭이 저장하면 다른 탭에서 만든 계정 · 입력이 지워졌음(사용자 12/11 SD0001 사라짐) */
 const TABID=Math.random().toString(36).slice(2,10),TABT=Date.now();
 function tabOff(){if(TABOFF)return;TABOFF=true;clearTimeout(saveT);try{clearTimeout(hubT);}catch(e){}
   const o=document.createElement('div');o.id='tabLock';o.setAttribute('role','alertdialog');o.setAttribute('aria-modal','true');
-  o.innerHTML='<div class="tabLockBox"><b>SkyDesk가 다른 탭(창)에서 열렸습니다</b><p>같은 자료를 두 탭에서 고치면 한쪽에서 만든 계정 · 입력이 지워질 수 있어 이 탭은 잠갔습니다. 이 탭에서 바꾼 내용은 저장되지 않습니다.</p><button class="btn pri" id="tabLockGo">이 탭에서 계속 사용</button><p class="msg">누르면 이 탭이 최신 자료로 다시 열리고, 다른 탭이 잠깁니다.</p></div>';
+  o.innerHTML='<div class="tabLockBox"><b>Liberaura가 다른 탭(창)에서 열렸습니다</b><p>같은 자료를 두 탭에서 고치면 한쪽에서 만든 계정 · 입력이 지워질 수 있어 이 탭은 잠갔습니다. 이 탭에서 바꾼 내용은 저장되지 않습니다.</p><button class="btn pri" id="tabLockGo">이 탭에서 계속 사용</button><p class="msg">누르면 이 탭이 최신 자료로 다시 열리고, 다른 탭이 잠깁니다.</p></div>';
   try{const a=document.activeElement;if(a&&a.blur)a.blur();}catch(e){}
   for(const el of [...document.body.children])if(el!==o)try{el.inert=true;el.setAttribute('aria-hidden','true');}catch(e){}   // 3.44.8(S46-02): 아래 화면은 키보드 · 마우스 · 화면 읽기에서 빠짐
   document.body.appendChild(o);$('tabLockGo').onclick=()=>location.reload();try{$('tabLockGo').focus();}catch(e){}
@@ -1084,7 +1084,7 @@ function popInit(){
         else if(popNo(p)&&PG[p]&&canPage(p)){go(p);ok=true;}}catch(_){ok=false;}
       try{window.focus();}catch(_){}try{if(e.source&&d.id)e.source.postMessage({sdpop:'ack',id:String(d.id),ok},POPORG());}catch(_){}});return;}   // 예약 입력 · 대시보드를 닫을 때도 단추 상태 맞춤
   const t=popNo(POP)||!(PG[POP]||POP==='dash')?(PAGES.find(canPage)||'chart'):POP;
-  document.body.classList.add('popwin');document.title=i18nMsgL(pgNm(POP==='entry'?'entry':t)+' — SkyDesk Works (새 창)');
+  document.body.classList.add('popwin');document.title=i18nMsgL(pgNm(POP==='entry'?'entry':t)+' — Liberaura Works (새 창)');
   const bar=document.createElement('div');bar.className='popbar';bar.setAttribute('role','note');
   bar.innerHTML=`<b>${esc(pgNm(POP==='entry'?'entry':t))}</b><span>${POPRO()?'보기 전용 창 — 이 브라우저는 대체 저장(IndexedDB를 쓸 수 없음)이라 새 창에서는 저장하지 않습니다. 자료 수정은 원래 창에서 하면 여기에 바로 반영됩니다':'새 창 — 여기서 수정한 내용도 저장되고, 다른 창에서 저장한 내용은 여기에 바로 반영됩니다'}</span><span class="popat" id="popAt"></span><button class="btn sm" id="popMain">원래 창으로</button>`;
   $('appbar').appendChild(bar);

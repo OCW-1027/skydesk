@@ -972,7 +972,7 @@ async function tfApi(R) {
   if (m !== 'POST') return NF();
   const pwOk = async () => !!u.pw_hash && same(await pwHash(typeof b.pw === 'string' ? b.pw.slice(0, 200) : '', u.pw_salt, u.pw_iter), u.pw_hash);
   if (p[1] === 'setup') { if (u.tf_on) return E('이미 켜져 있습니다.'); if (!(await pwOk())) return E('비밀번호가 일치하지 않습니다.', 400); const sec = b32e(crypto.getRandomValues(new Uint8Array(20))); await db.prepare(`UPDATE users SET tf_tmp=? WHERE id=?`).bind(sec, u.id).run();
-    const iss = 'SkyDesk Works', lbl = encodeURIComponent(iss + ':' + (u.lid || u.nm)); return J({ ok: true, sec, uri: `otpauth://totp/${lbl}?secret=${sec}&issuer=${encodeURIComponent(iss)}&algorithm=SHA1&digits=6&period=30` }); }
+    const iss = 'Liberaura Works', lbl = encodeURIComponent(iss + ':' + (u.lid || u.nm)); return J({ ok: true, sec, uri: `otpauth://totp/${lbl}?secret=${sec}&issuer=${encodeURIComponent(iss)}&algorithm=SHA1&digits=6&period=30` }); }
   if (p[1] === 'on') { const r = await db.prepare(`SELECT tf_tmp FROM users WHERE id=?`).bind(u.id).first(), sec = r && r.tf_tmp; if (!sec) return E('먼저 「설정 시작」을 눌러 주세요.'); const code = str(b.code, 10).replace(/\s/g, '');
     const s1 = /^\d{6}$/.test(code) ? await tfMatch(sec, code, 0) : 0; if (!s1) return E('입력한 인증 코드가 일치하지 않습니다. 앱의 시각이 맞는지도 확인해 주세요.');
     const C = tfCodes(), H = []; for (const c of C) H.push(await sha('tfrc|' + c.replace('-', ''))); await db.prepare(`UPDATE users SET tf_on=1, tf_sec=?, tf_tmp='', tf_ls=?, tf_rc=?, u=? WHERE id=?`).bind(sec, s1, JSON.stringify(H), now(), u.id).run(); await audit(R, 'tf_on', u.lid); return J({ ok: true, rc: C }); }
@@ -2501,7 +2501,7 @@ async function seedHR(R, o) {
     const Q1 = [{ k: 'q1', q: '송년회 날짜로 가능한 날을 모두 고르십시오.', type: 'multi', req: 1, opts: ['12/19(금)', '12/22(월)', '12/23(화)', '12/26(금)'] }, { k: 'q2', q: '선호하는 형태', type: 'one', opts: ['한식 회식', '뷔페', '사내 행사(케이터링)'], etc: 1 }, { k: 'q3', q: '하고 싶은 말', type: 'text' }];
     const R1 = ids.slice(0, 38); sv('sv1', 'P18', '사내 송년회 일정 · 형태 투표', '12월 송년회 일정과 형태를 정하려고 합니다. 근무표를 확인하시고 응답해 주십시오.', Q1, { st: 'open', due: addD(4), ago: 3, n: R1.length });
     R1.forEach((id, i) => ans('sv1', id, { q1: [Q1[0].opts[i % 4], Q1[0].opts[(i * 3 + 1) % 4]].filter((v, j, A) => A.indexOf(v) === j), q2: Q1[1].opts[i % 3], ...(i % 7 === 0 ? { q3: ['교대 근무자도 참석할 수 있게 1, 2부로 나눠 주세요.', '장소는 본사 근처가 좋겠습니다.', '경품 추첨 기대합니다!'][i % 3] } : {}) }, 0, i + 2));
-    const Q2 = [{ k: 'q1', q: '업무 시스템(SkyDesk Works) 전반 만족도', type: 'score', max: 5, req: 1 }, { k: 'q2', q: '가장 자주 쓰는 기능', type: 'one', opts: ['결재', '근태', '자원 예약', '게시판', '조직도'], req: 1 }, { k: 'q3', q: '개선이 필요한 점', type: 'text' }];
+    const Q2 = [{ k: 'q1', q: '업무 시스템(Liberaura Works) 전반 만족도', type: 'score', max: 5, req: 1 }, { k: 'q2', q: '가장 자주 쓰는 기능', type: 'one', opts: ['결재', '근태', '자원 예약', '게시판', '조직도'], req: 1 }, { k: 'q3', q: '개선이 필요한 점', type: 'text' }];
     const R2 = ids.slice(0, 74); sv('sv2', 'P22', '업무 시스템 만족도 조사(익명)', '응답자는 기록되지 않습니다.', Q2, { st: 'closed', due: addD(-5), ago: 20, n: R2.length, anon: 1 });
     R2.forEach((id, i) => ans('sv2', id, { q1: [5, 4, 4, 3, 5, 4, 2, 4][i % 8], q2: Q2[1].opts[[0, 0, 1, 2, 0, 3, 4, 1][i % 8]], ...(i % 9 === 0 ? { q3: ['휴대폰에서 결재선 보기가 편했으면 합니다.', '근태 신청 화면이 빨라졌으면 합니다.', '알림을 메신저로 받고 싶습니다.'][(i / 9) % 3] } : {}) }, 1, i + 30)); }
   /* 6-6. 제증명(판 18): 회사 정보가 비어 있을 때만 가상 회사 정보를 넣음(빼기에서 함께 지움) · 대기 신청 2건 */
@@ -2709,7 +2709,7 @@ async function adsbFetch(R,url,list,headers,fr24=!!headers){
   const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),6000);
   try{
     const res=await fetch(url,{signal:ac.signal,redirect:'error',headers:{
-      'User-Agent':'SkyDesk-Works (ac-note.com)',Accept:'application/json',...headers}});
+      'User-Agent':'Liberaura-Works (ac-note.com)',Accept:'application/json',...headers}});
     if(res.status!==200)return {st:res.status};
     const j=await res.json(),raw=fr24?j?.data:Array.isArray(j?.ac)?j.ac:j?.aircraft;
     if(!Array.isArray(raw)||j.error||j.success===false)return {st:0};

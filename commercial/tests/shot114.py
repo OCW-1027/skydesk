@@ -1,4 +1,4 @@
-# 3.42.4: GPT 39차 — S39-01 같은 이름 연달아 · S39-02 옛 글 체크 · S39-03 자리별 강조 · 링크 안 @ · SkyDesk 비밀번호 8자
+# 3.42.4: GPT 39차 — S39-01 같은 이름 연달아 · S39-02 옛 글 체크 · S39-03 자리별 강조 · 링크 안 @ · Liberaura 비밀번호 8자
 # (머리: shot113과 같은 준비) — S38-01 고른 대상은 @ 자리에 묶임(둘 중 하나를 지우면 남은 쪽만 · 작성 · 고치기 모두) · S38-02 띄어쓰기 있는 이름 전체 강조 · 서버 표 판 5(mord)
 import asyncio,json,os,re,subprocess,time,urllib.request,urllib.parse
 from playwright.async_api import async_playwright
@@ -70,9 +70,9 @@ async def main():
                 out[nm+'L']=await P.evaluate(f"(()=>{{const p=document.querySelector('#mgFeed .mgp[data-id=\"{m4}\"]');const a=p.querySelector('.mgtx a');return {{href:a?a.getAttribute('href'):'',inA:a?a.querySelectorAll('.mgat').length:-1,at:p.querySelectorAll('.mgat').length,me:p.querySelectorAll('.mgat.me').length}}}})()")
             chk(out['x']==[True,False],'S39-03 운항지원부 직원: 첫째 자리만 「나를 부름」',out['x']);chk(out['y']==[False,True],'S39-03 공항서비스부 직원: 둘째 자리만',out['y'])
             L=out['xL'];chk(L['href']=='https://example.com/@운영파트' and L['inA']==0 and L['at']==1 and L['me']==1,'링크 주소 · 링크 글자 안의 @는 강조 안 함, 본문 언급만',L)
-            # SkyDesk 비밀번호 8자(파일판 화면)
+            # Liberaura 비밀번호 8자(파일판 화면)
             F=await b.new_page();await F.route(re.compile(r'https://.*'),lambda r:r.abort());await F.goto('file://'+os.path.abspath(os.path.join(HERE,'..','dist','index.html')))
-            await F.wait_for_timeout(1500);r=await F.evaluate("[...document.querySelectorAll('#lgSuP1,#lgChP1,#lgFgP1')].map(i=>i.closest('label').textContent)");chk(len(r)==3 and all('8자 이상' in x for x in r),'SkyDesk 첫 화면 비밀번호 안내 8자 이상',r)
+            await F.wait_for_timeout(1500);r=await F.evaluate("[...document.querySelectorAll('#lgSuP1,#lgChP1,#lgFgP1')].map(i=>i.closest('label').textContent)");chk(len(r)==3 and all('8자 이상' in x for x in r),'Liberaura 첫 화면 비밀번호 안내 8자 이상',r)
             chk(not E,'페이지 오류 없음',E[:3]);await b.close()
     finally: srv.terminate()
     print('결과:', '통과' if not bad else '실패 %d건'%len(bad), bad)

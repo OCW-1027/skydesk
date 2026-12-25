@@ -31,7 +31,7 @@ async function psDraw(){const box=$('psBox'),f=$('acPush');if(!box||!f)return;co
     <div class="psrow"><b>이 기기</b> <span class="${here?'okc':'msg'}">${here?'알림 받는 중':!psSup()?'이 브라우저는 알림을 지원하지 않음':psIOS()?'홈 화면에 추가한 앱에서만 켤 수 있음':Notification.permission==='denied'?'브라우저에서 알림이 차단됨':'알림 꺼짐'}</span>
       ${here?'<button class="btn" data-ps="off">이 기기 알림 끄기</button><button class="btn" data-ps="test">시험 알림</button>':`<button class="btn pri" data-ps="on"${!D.on||!psSup()?' disabled':''}>이 기기에서 알림 받기</button>`}</div>
     <div class="psrow"><b>받을 알림</b>${[['dm','나에게 온 메시지'],['ment','나를 부른 글(@이름 · @채널 · @부서)'],['inv','채널 초대'],['apv','결재 · 업무 알림(결재 · 참조 · 계약 · 예약 · 근무 · 급여)'],['chp','내 채널의 모든 새 글(많을 수 있음)']].map(([k,l])=>`<label class="chk"><input type="checkbox" data-psp="${k}"${k==='chp'?(P.chp?' checked':''):P[k]!==0?' checked':''}> ${l}</label>`).join('')}<label class="chk"><input type="checkbox" data-psp="hide"${P.hide?' checked':''}${pol.hide?' disabled':''}> 내용 숨김(「새 알림이 있습니다」만)</label></div>
-    <p class="msg">채널의 보통 글은 「내 채널의 모든 새 글」을 켠 경우에만 알립니다. 알림을 끈 채널은 오지 않습니다. 어느 기기에서든 SkyDesk 화면을 보고 있는 동안에는 휴대폰 알림이 가지 않습니다(화면 알림이 뜸).${psIOS()?' 아이폰은 Safari 공유 → 「홈 화면에 추가」로 연 앱에서 켜 주세요.':''}</p>
+    <p class="msg">채널의 보통 글은 「내 채널의 모든 새 글」을 켠 경우에만 알립니다. 알림을 끈 채널은 오지 않습니다. 어느 기기에서든 Liberaura 화면을 보고 있는 동안에는 휴대폰 알림이 가지 않습니다(화면 알림이 뜸).${psIOS()?' 아이폰은 Safari 공유 → 「홈 화면에 추가」로 연 앱에서 켜 주세요.':''}</p>
     ${(D.subs||[]).length?`<table class="pstbl"><thead><tr><th>등록된 기기</th><th>등록</th><th>마지막 사용</th><th></th></tr></thead><tbody>${D.subs.map(x=>`<tr><td data-l="기기">${esc(psUa(x.ua))}${x.cur?' <small class="okc">이 로그인</small>':''}${x.old?' <small class="ngc">옛 키 — 다시 켜 주세요</small>':''}</td><td class="nw" data-l="등록">${tsTxt(x.t)}</td><td class="nw" data-l="마지막 사용">${x.last?tsTxt(x.last):'–'}</td><td class="psbt"><button class="btn sm" data-ps="rm" data-id="${esc(x.id)}">해제</button></td></tr>`).join('')}</tbody></table>`:''}
     ${PS.msg?`<p class="msg" id="psMsg">${esc(PS.msg)}</p>`:''}
     ${adm?`<div class="psadm"><h4>관리자 — 알림 설정</h4><div class="psrow"><b>서버 키</b> ${D.set?(D.keyok?'<span class="okc">설정됨 · 정상</span>':'<span class="ngc">값은 있으나 모양이 올바르지 않음</span>'):'<span class="msg">없음</span>'}</div>
@@ -54,8 +54,8 @@ document.addEventListener('change',async e=>{const c=e.target;if(!c.closest||!c.
 /* 알림을 눌러 연 주소(?ch= · ?g=apv) 또는 열린 창으로 온 알림 → Garrula의 그 대화 · 결재함 */
 function psGoto(ch,k){if(typeof go!=='function')return;go('msg');setTimeout(()=>{try{if(k==='apv'){MSG.view='apv';}else if(ch){MSG.view='';MSG.c=ch;MSG.th='';MSG.mob='chat';}msgRender();}catch(_){}},300);}
 if(psSup()){navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.sdpush===1)psGoto(d.ch,d.k);else if(d.sdpush==='resub')psRefresh();});}
-function psBoot(){try{caches.open('sd-app').then(c=>c.put('/__sd_app',new Response(window.SD_APP==='g'?'g':'w'))).catch(()=>{});}catch(_){}   // 3.87.0: 알림을 눌렀을 때 열 화면(마지막에 쓴 쪽 — Garrula 앱 · SkyDesk)
-  try{const q=new URLSearchParams(location.search),op=q.get('op'),oid=q.get('id');if(op&&oid&&!window.SD_APP){history.replaceState(null,'',location.pathname);const t0=Date.now(),w=()=>{if(typeof GS!=='undefined'&&GS.on&&typeof AUTH!=='undefined'&&AUTH.ok)msgOpenTo(op,oid);else if(Date.now()-t0<30e3)setTimeout(w,500);};setTimeout(w,800);}}catch(_){}   // Garrula 앱 카드의 「계약 열기」 등 → SkyDesk 그 화면
+function psBoot(){try{caches.open('sd-app').then(c=>c.put('/__sd_app',new Response(window.SD_APP==='g'?'g':'w'))).catch(()=>{});}catch(_){}   // 3.87.0: 알림을 눌렀을 때 열 화면(마지막에 쓴 쪽 — Garrula 앱 · Liberaura)
+  try{const q=new URLSearchParams(location.search),op=q.get('op'),oid=q.get('id');if(op&&oid&&!window.SD_APP){history.replaceState(null,'',location.pathname);const t0=Date.now(),w=()=>{if(typeof GS!=='undefined'&&GS.on&&typeof AUTH!=='undefined'&&AUTH.ok)msgOpenTo(op,oid);else if(Date.now()-t0<30e3)setTimeout(w,500);};setTimeout(w,800);}}catch(_){}   // Garrula 앱 카드의 「계약 열기」 등 → Liberaura 그 화면
   try{const q=new URLSearchParams(location.search),ch=q.get('ch'),g=q.get('g');if(ch||g==='apv'){history.replaceState(null,'',location.pathname);const t0=Date.now(),w=()=>{if(typeof GS!=='undefined'&&GS.on)psGoto(ch,g);else if(Date.now()-t0<20e3)setTimeout(w,500);};w();}}catch(_){}
   const t0=Date.now(),w2=()=>{if(typeof GS!=='undefined'&&GS.on)psRefresh();else if(Date.now()-t0<60e3)setTimeout(w2,2000);};setTimeout(w2,3000);}
 /* 화면이 가려지면 「보고 있는 중」을 바로 내림(알림이 가게) */
@@ -69,7 +69,7 @@ async function psNudge(){psNudgeHide();if(!(typeof GS!=='undefined'&&GS.on)||!ps
   if(psLS('sd_ps_off')==='1')return;const sn=+psLS('sd_ps_snz')||0;if(sn>Date.now())return;
   const ios=psIOS();if(!ios&&!psSup())return;if(!ios&&Notification.permission!=='default')return;if(!ios&&await psSub())return;
   const d=document.createElement('div');d.id='psNudge';d.setAttribute('role','dialog');d.setAttribute('aria-label','알림 받기');
-  d.innerHTML=ios?`<p><b>휴대폰 알림을 받으려면</b><br>Safari 아래 공유 단추 → 「홈 화면에 추가」로 연 SkyDesk 앱에서 로그인해 주세요. 메시지 · 결재 알림이 옵니다.</p><div class="psnb"><button class="btn" data-psn="later">나중에</button></div>`
+  d.innerHTML=ios?`<p><b>휴대폰 알림을 받으려면</b><br>Safari 아래 공유 단추 → 「홈 화면에 추가」로 연 Liberaura 앱에서 로그인해 주세요. 메시지 · 결재 알림이 옵니다.</p><div class="psnb"><button class="btn" data-psn="later">나중에</button></div>`
     :`<p><b>이 기기에서 알림을 받으시겠어요?</b><br>나에게 온 메시지 · 나를 부른 글 · 결재 요청이 오면 알려 드립니다. 다음 창에서 「허용」을 눌러 주세요.</p><div class="psnb"><button class="btn pri" data-psn="on">알림 켜기</button><button class="btn" data-psn="later">나중에</button></div>`;
   document.body.appendChild(d);}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-psn]');if(!b)return;

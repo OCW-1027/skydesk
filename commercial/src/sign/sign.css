@@ -1,4 +1,4 @@
-/* SkyDesk Works — 회사 밖 상대방 계약 서명 화면(E5). 3.155.0에서 일반 전자계약 방식(종이 모양 문서 + 서명란 + 아래 실행 줄)으로 다시 만듦 */
+/* Liberaura Works — 회사 밖 상대방 계약 서명 화면(E5). 3.155.0에서 일반 전자계약 방식(종이 모양 문서 + 서명란 + 아래 실행 줄)으로 다시 만듦 */
 :root{--ink:#111827;--text:#374151;--mute:#6b7280;--rule:#e5e7eb;--pri:#1f4f91;--err:#b42318;--ok:#15803d;
   --sans:Pretendard,system-ui,-apple-system,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic","Hiragino Sans","Yu Gothic UI","Noto Sans KR","Noto Sans JP",sans-serif}
 *{box-sizing:border-box}

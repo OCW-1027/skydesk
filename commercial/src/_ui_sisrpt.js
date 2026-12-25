@@ -106,7 +106,7 @@ function sarHtml(R){const st=sarStory(R),F=SIS.f,sc=[F.reg,F.haul].filter(Boolea
   <section><h5>지역별 실적</h5>${sarRegTbl(R)}</section>
   <section><h5>노선 — 전년 대비 매출 변화</h5>${sarRtTbl(R)}</section>
   <div class="srg2"><section><h5>판매 — 여행사 상위 8(간판)</h5>${sarAgTbl(R)}</section><section><h5>해설</h5><div class="srcom">${st.com.map(x=>`<p>${esc(x)}</p>`).join('')}${note?`<p class="srnote"><b>코멘트</b> ${esc(note).replace(/\n/g,'<br>')}</p>`:''}</div></section></div>
-  <footer class="srf">표기: ${sarMk('py')}PY 전년 · ${sarMk('ac')}AC 실적 · ${sarMk('pl')}PL 계획 · 차이 막대 <span class="up">초록 좋음</span> · <span class="dn">빨강 나쁨</span>(IBCS 표기) · Yield · RASK는 여객매출(운임 + 유류할증료) 기준 · SkyDesk Works</footer></article>`;}
+  <footer class="srf">표기: ${sarMk('py')}PY 전년 · ${sarMk('ac')}AC 실적 · ${sarMk('pl')}PL 계획 · 차이 막대 <span class="up">초록 좋음</span> · <span class="dn">빨강 나쁨</span>(IBCS 표기) · Yield · RASK는 여객매출(운임 + 유류할증료) 기준 · Liberaura Works</footer></article>`;}
 const SRP_CSS=`body{font-family:'IBM Plex Sans KR',sans-serif;color:#0f172a;margin:0}@page{size:A4 landscape;margin:10mm}`;
 function sarPrint(){const nm=(SRP_T.find(x=>x[0]===SRPT.typ)||SRP_T[0])[1],d=$('sarDoc');if(!d)return;const w=window.open('','_blank');if(!w)return noticeMsg('새 창을 열 수 없습니다(팝업 차단을 풀어 주세요).',1);
   const css=[...document.querySelectorAll('style')].map(s=>s.textContent).join('\n').split('\n').filter(l=>/\.sr|srep2|srmk|srsvg/.test(l)).join('\n');
@@ -123,7 +123,7 @@ const sarRv=x=>x?x.fare+x.yq:0,sarSc=()=>{const F=SIS.f;return [F.reg,F.haul].fi
 const sarNk=()=>{const F=SIS.f,sc=[F.reg,F.haul].filter(Boolean).join('|');return SRPT.typ==='mon'&&!sc?sisYm(SRPT.m):[SRPT.typ,SRPT.typ==='yr'?sisYr(SRPT.m):sisYm(SRPT.m),sc].join('|');};
 const sarF0=()=>Object.assign({},SIS.f,{rts:[],dir:'',sale:'',grp:'',pos:'',ag:''});
 function sarHead(nm,per,cmp){return `<header class="srh"><div><h3>${nm}</h3><p>${per} · 범위 ${esc(sarSc())} · 운항월 기준 · ${cmp}</p></div><p class="srmeta">만든 날 ${new Date().toISOString().slice(0,10)}<br>시연용 가상 자료</p></header>`;}
-function sarFoot(){return `<footer class="srf">표기: ${sarMk('py')}PY 전년 · ${sarMk('ac')}AC 실적 · ${sarMk('pl')}PL 계획 · 차이 막대 <span class="up">초록 좋음</span> · <span class="dn">빨강 나쁨</span>(IBCS 표기) · Yield · RASK는 여객매출(운임 + 유류할증료) 기준 · SkyDesk Works</footer>`;}
+function sarFoot(){return `<footer class="srf">표기: ${sarMk('py')}PY 전년 · ${sarMk('ac')}AC 실적 · ${sarMk('pl')}PL 계획 · 차이 막대 <span class="up">초록 좋음</span> · <span class="dn">빨강 나쁨</span>(IBCS 표기) · Yield · RASK는 여객매출(운임 + 유류할증료) 기준 · Liberaura Works</footer>`;}
 function sarNoteHtml(){const n=((DB.sisNote||{})[sarNk()]||'').trim();return n?`<p class="srnote"><b>코멘트</b> ${esc(n).replace(/\n/g,'<br>')}</p>`:'';}
 /* 선 그래프(IBCS: AC 진한 실선 · PY 회색) — 점 값 표시 */
 function sarLineSvg(xs,ser,o){o=o||{};const W=720,H=o.h||210,L=34,R=10,T=24,B=24,iw=W-L-R,ih=H-T-B,all=ser.flatMap(s=>s.v.filter(isFinite)),mn=o.min!=null?o.min:Math.min(...all),mx=o.max!=null?o.max:Math.max(...all),sp=(mx-mn)||1,x=i=>L+iw*(xs.length>1?i/(xs.length-1):.5),y=v=>T+ih-(v-mn)/sp*ih;
@@ -274,7 +274,7 @@ function sarApv(){if(typeof GS==='undefined'||!GS.on)return noticeMsg('결재를
   finally{SRPT.lang=lang;}
   const tx=e=>e?e.textContent.replace(/\s+/g,' ').trim():'';
   const P=x=>({t:'p',x:[x]}),Pb=(k,v)=>({t:'p',x:[[k,'b'],v]}),b=[],csv=[];
-  b.push({t:'h2',x:['1. 보고 개요']},{t:'tbl',hd:1,x:[[['항목'],['내용']],[['보고서'],[nm]],[['기간'],[per]],[['범위'],[sc?sarT(sc):'전체 노선']],[['기준'],[tx(doc.querySelector('.srh p'))||'운항월 기준 · 비교 전년(PY) · 계획(PL)']],[['자료'],['SkyDesk Works 영업 실적 분석(시연용 가상 실적) · '+new Date().toISOString().slice(0,10)+' 작성']]]});
+  b.push({t:'h2',x:['1. 보고 개요']},{t:'tbl',hd:1,x:[[['항목'],['내용']],[['보고서'],[nm]],[['기간'],[per]],[['범위'],[sc?sarT(sc):'전체 노선']],[['기준'],[tx(doc.querySelector('.srh p'))||'운항월 기준 · 비교 전년(PY) · 계획(PL)']],[['자료'],['Liberaura Works 영업 실적 분석(시연용 가상 실적) · '+new Date().toISOString().slice(0,10)+' 작성']]]});
   const con=tx(doc.querySelector('.srmsg h4')),sub=[...doc.querySelectorAll('.srmsg p')].map(tx).filter(Boolean);
   b.push({t:'h2',x:['2. 결론']},{t:'p',x:[[con||'–','b']]});if(sub.length)b.push({t:'ul',x:sub.map(x=>[x])});
   let n=3;const secs=[...doc.querySelectorAll('section')].filter(x=>!x.classList.contains('srmsg'));

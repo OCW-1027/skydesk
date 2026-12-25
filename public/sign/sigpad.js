@@ -1,4 +1,4 @@
-/* SkyDesk Works — 서명 입력 창(3.155.0). 외부 서명 화면(/sign/)과 본 화면이 함께 씀.
+/* Liberaura Works — 서명 입력 창(3.155.0). 외부 서명 화면(/sign/)과 본 화면이 함께 씀.
    그리기 · 이름 서명 · 도장 · 이미지 → 배경이 투명한 작은 PNG 하나로 만들어 돌려줌. 서버에서 온 글은 textContent로만 넣음 */
 (function () {
   'use strict';

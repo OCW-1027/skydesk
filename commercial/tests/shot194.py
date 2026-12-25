@@ -57,7 +57,7 @@ async def main():
                     await A.fill('#audQ','');await A.click('[data-aud=go]');await A.wait_for_selector('.audtbl tbody tr',timeout=15000)
                     async with A.expect_download() as di:await A.click('[data-aud=csv]')
                     d=await di.value;pth=await d.path();txt=open(pth,encoding='utf-8-sig').read()
-                    chk(d.suggested_filename.startswith('SkyDesk_감사기록_all_') and txt.startswith('기록 번호,일시(한국),ID,이름,동작,동작 코드,대상,접속(가림)') and txt.count('\n')>130,'PC: CSV 다운로드(머리글 · 건수)',[d.suggested_filename,txt[:80],txt.count('\n')])
+                    chk(d.suggested_filename.startswith('Liberaura_감사기록_all_') and txt.startswith('기록 번호,일시(한국),ID,이름,동작,동작 코드,대상,접속(가림)') and txt.count('\n')>130,'PC: CSV 다운로드(머리글 · 건수)',[d.suggested_filename,txt[:80],txt.count('\n')])
                     st2,j2,_=call('GET','admin/audit?k=dl&n=5',None,ck);chk(st2==200 and any(x['act']=='audit_export' for x in j2['rows']),'PC: CSV 다운로드는 감사 기록에 남음',j2['rows'][:2])
                     await A.screenshot(path=os.path.join(HERE,'shot194_pc.png'))
                 else:

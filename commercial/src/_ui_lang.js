@@ -49,7 +49,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-lgx]
   if(a==='pg'){LGX.pg+=Number(v);renderAdm();const t=$('admBody');if(t)t.scrollIntoView({block:'start'});return;}
   if(a==='addk'){const k=$('lgxNewK').value.trim(),val=$('lgxNewV').value.trim(),m=$('lgxMsg');if(!/[가-힣]/.test(k)){m.textContent='한국어 문구를 입력해 주세요.';return;}if(!val){m.textContent='번역을 입력해 주세요.';return;}LGX.dict[k]=val;LGX.dirty=1;LGX.q=k;LGX.f='all';LGX.pg=0;LGX.err='추가했습니다. 「저장」을 눌러야 반영됩니다.';renderAdm();return;}
   if(a==='csv'){const D=LGX.dict||{},B=lgxBase(),t='\uFEFF'+['ko,en,'+lgxCsvCell(LGX.code)].concat(B.map(k=>[k,I18N_EN[k]||'',D[k]||''].map(lgxCsvCell).join(','))).join('\r\n');
-    const u=URL.createObjectURL(new Blob([t],{type:'text/csv'})),l=document.createElement('a');l.href=u;l.download=dlNm(`SkyDesk_문구표_${LGX.code}_${today()}.csv`);document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);return;}
+    const u=URL.createObjectURL(new Blob([t],{type:'text/csv'})),l=document.createElement('a');l.href=u;l.download=dlNm(`Liberaura_문구표_${LGX.code}_${today()}.csv`);document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);return;}
   if(a==='save'){if(LGX.busy)return;LGX.busy=1;renderAdm();const r=await gApi('POST','admin/lang/'+encodeURIComponent(LGX.code),{nm:LGX.nm,dict:LGX.dict});LGX.busy=0;
     if(!r.ok){LGX.err=r.err||'저장하지 못했습니다.';renderAdm();return;}LGX.dirty=0;LGX.err=`저장했습니다(${r.n.toLocaleString()}개). 이 언어로 보는 사람은 다음에 화면을 열 때 반영됩니다.`;
     try{localStorage.removeItem('sdLangD:'+LGX.code);}catch(_){}if(typeof I18N_LANGS!=='undefined')I18N_LANGS=null;renderAdm();return;}

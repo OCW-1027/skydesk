@@ -141,7 +141,7 @@ function wkPrint(d,who){who=who||{};const W=id=>who[id]||apvU(id)||{nm:'(알 수
       <tr><th>제목</th><td colspan="3" class="ttl">${esc(d.ttl)}</td></tr></table>
     ${rowsT.length?`<table class="wkpflds">${rowsT.join('')}</table>`:''}${blocks.join('')}
     ${tpl&&has('att')&&B.att?`<p class="wkpatt">붙임 &nbsp;${esc(B.att).replace(/\n/g,'<br>')}&nbsp;&nbsp;끝.</p>`:''}${d.files&&d.files.length?`<p class="wkpatt">첨부 파일 ${d.files.map(x=>esc(x.nm)).join(', ')}</p>`:''}${d.rel&&d.rel.length?`<p class="wkpatt">관련 문서 ${d.rel.map(x=>esc(x.no)+' '+esc(x.ttl)).join(', ')}</p>`:''}
-    ${tpl==='sihang'&&B.sender?`<p class="wkpsender">${esc(B.sender)}</p>`:''}<p class="wkpfoot">${esc(d.no)} · SkyDesk · 출력 ${day(Date.now())}</p></div>`;
+    ${tpl==='sihang'&&B.sender?`<p class="wkpsender">${esc(B.sender)}</p>`:''}<p class="wkpfoot">${esc(d.no)} · Liberaura · 출력 ${day(Date.now())}</p></div>`;
   let ov=$('wkPrn');if(!ov){ov=document.createElement('div');ov.id='wkPrn';ov.className='wkprn';document.body.appendChild(ov);}
   ov.innerHTML=`<div class="wkpbar"><b>인쇄 미리보기</b><span class="msg">인쇄 대상에서 「PDF로 저장」을 선택하면 PDF 파일로 저장됩니다.</span><button class="btn pri" id="wkPrGo">인쇄</button><button class="btn" id="wkPrX">닫기</button></div>${html}`;ov.hidden=false;document.body.classList.add('wkprinting');
   $('wkPrGo').onclick=()=>window.print();$('wkPrX').onclick=()=>{ov.hidden=true;document.body.classList.remove('wkprinting');};}
