@@ -1,4 +1,4 @@
-# SkyDesk Revenue — 소스
+# Liberaura Revenue(옛 이름 SkyDesk Revenue, 2026-12-25 변경) — 소스
 
 - 화면: `public/revenue/index.html`(배포) · `revenue/index.html`(같은 파일 사본). 둘 다 `revenue/build.py`가 만든 `revenue/dist/index.html`을 복사한 것
 - 빌드: `cd revenue && python3 build.py` → `dist/index.html` · `dist/vela_master.json`

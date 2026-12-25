@@ -6,7 +6,7 @@
 'use strict';
 const RV=G.RV;const {AG,ENT,EI,CUR,dstr,dnum,ymOf,ymFirst,ymLast,hash,fxOf}=RV;
 const BCOLS=['AgentCode','AgentName','TransactionType','TicketNumber','TransactionDate','Currency','DocumentAmount','CommissionAmount','NetAmount','FormOfPayment','RelatedTicketNumber'];
-const BMARK='SkyDesk Revenue 가상 자료',BCUR={BSPKR:0,BSPJP:1,BSPCN:2,BSPTH:3,ARC:4,BSPSG:5,BSPAU:6,BSPDE:7,BSPFR:7};
+const BMARK='Liberaura Revenue 가상 자료',BCUR={BSPKR:0,BSPJP:1,BSPCN:2,BSPTH:3,ARC:4,BSPSG:5,BSPAU:6,BSPDE:7,BSPFR:7};
 const BSPS=Object.keys(BCUR).filter(id=>EI[id]!=null),TYN={SALE:'발권',REFUND:'환불',FEE:'변경 수수료',VOID:'무효',EXCH:'교환 발권'},TYA={SALE:'SALE',TKTT:'SALE',발권:'SALE',REFUND:'REFUND',RFND:'REFUND',환불:'REFUND',FEE:'FEE',EMDS:'FEE',EMDA:'FEE',변경수수료:'FEE',VOID:'VOID',CANX:'VOID',CANN:'VOID',무효:'VOID',EXCH:'EXCH',교환발권:'EXCH',교환:'EXCH'};
 /* 정산 주기: BSP는 월 4회(1 ~ 7일 / 8 ~ 15일 / 16 ~ 23일 / 24일 ~ 말일), ARC는 주 1회(월 ~ 일) — 장부의 정산 회차와 같은 기준 */
 const wk=ent=>!!ent&&EI[ent]!=null&&ENT[EI[ent]].cyc==='W';
@@ -70,7 +70,7 @@ const pNum=s=>{s=String(s||'').replace(/[,\s]/g,'');if(s==='')return 0;return /^
 /* 파일 읽기: 머리말(BSP · 정산 주기) + 열 이름 + 자료. 오류 행은 대조에서 제외 */
 function bspParse(text){const R=csvRows(text),norm=RV.FEED.norm,B={meta:{ent:'',from:0,to:0,virtual:false,lines:0,skip:0,miss:[]},rows:[],iss:{}},issue=(k,r)=>{const x=B.iss[k]||(B.iss[k]={n:0,rows:[]});x.n++;if(x.rows.length<5)x.rows.push(r);};
   let hi=-1,map={};for(let r=0;r<Math.min(R.length,40);r++){const nm=R[r].map(norm);if(nm.filter(x=>Object.values(BSYN).some(s=>s.includes(x))).length>=4){hi=r;for(const k in BSYN){const j=nm.findIndex(x=>BSYN[k].includes(x));if(j>=0)map[k]=j;}break;}
-    const c0=(R[r][0]||'').trim(),c1=(R[r][1]||'').trim();if(/^bsp/i.test(c0))B.meta.ent=c1.toUpperCase();if(/period|주기|기간/i.test(c0)){const m=c1.match(/(\d{4}-\d{2}-\d{2}).*?(\d{4}-\d{2}-\d{2})/);if(m){B.meta.from=dnum(m[1]);B.meta.to=dnum(m[2]);}}if((c0+c1).indexOf(BMARK)>=0)B.meta.virtual=true;}
+    const c0=(R[r][0]||'').trim(),c1=(R[r][1]||'').trim();if(/^bsp/i.test(c0))B.meta.ent=c1.toUpperCase();if(/period|주기|기간/i.test(c0)){const m=c1.match(/(\d{4}-\d{2}-\d{2}).*?(\d{4}-\d{2}-\d{2})/);if(m){B.meta.from=dnum(m[1]);B.meta.to=dnum(m[2]);}}if(/(?:Liberaura|SkyDesk) Revenue 가상 자료/.test(c0+c1))B.meta.virtual=true;}
   if(hi<0)throw new Error('NOHEAD');B.meta.miss=['tk','ty','net'].filter(k=>map[k]==null);if(B.meta.miss.length)throw new Error('NOCOL');const seen=new Set(),ec=BCUR[B.meta.ent]!=null?CUR[BCUR[B.meta.ent]]:'';        // 정산 통화: 통화 열이 있으면 모든 행이 이 통화여야 한다
   for(let r=hi+1;r<R.length;r++){const f=R[r];if(!f.some(x=>x.trim()!==''))continue;B.meta.lines++;const g=k=>map[k]==null||map[k]>=f.length?'':f[map[k]].trim(),ln=r+1;
     const ty=TYA[g('ty').toUpperCase().replace(/\s/g,'')],tk0=g('tk')||(ty==='EXCH'?g('rel'):'');let bad='';      // 교환 발권은 항공권 번호 칸이 비어 있으면 원 항공권 번호로 맞춘다(R30-04)

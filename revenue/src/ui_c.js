@@ -26,7 +26,7 @@ PAGES.close=()=>{const {D,S,L}=A,ms=[];for(let m=D.M0-3;m<=D.M0;m++)ms.push(m);c
   <section><h2>장부 검증</h2>${tbl([{h:'검증 항목'},{h:'장부',a:'r'},{h:'명세 합계',a:'r'},{h:'결과',a:'c'}],RV.verify(D,S,L).map(v=>[{raw:`<td class="full" data-l="검증 항목">${v.nm}</td>`},W(v.a),W(v.b),`<span class="pill ${v.ok?'ok':'red'}">${v.ok?'일치':'불일치'}</span>`]))}</section>`;};
 ACT.close=d=>{const m=+d.m,r=A.L.ma.get(m);U.act(`${ymK(m)} 마감을 완료했습니다.`,S=>{U.cpOnClose(S,m);S.closed[m]={day:A.D.T,snap:Array.from(r||[])};delete S.reopen[m];});};
 ACT.reopen=d=>{const m=+d.m;U.act(`${ymK(m)} 마감을 취소했습니다.`,S=>{delete S.closed[m];S.reopen[m]=1;});};
-ACT.glCsv=d=>{const m=+d.m;U.dl(`SkyDesk_Revenue_전표요약_${RV.ymStr(m)}.csv`,[['계정 번호','계정','구분','차변','대변']].concat(trial(m).map(x=>[x[0][0],x[0][1],x[0][2],x[1]>0?Math.round(x[1]):'',x[1]<0?Math.round(-x[1]):''])));};
+ACT.glCsv=d=>{const m=+d.m;U.dl(`Liberaura_Revenue_전표요약_${RV.ymStr(m)}.csv`,[['계정 번호','계정','구분','차변','대변']].concat(trial(m).map(x=>[x[0][0],x[0][1],x[0][2],x[1]>0?Math.round(x[1]):'',x[1]<0?Math.round(-x[1]):''])));};
 
 /* ── 보고서 ── */
 const lf=(p,s)=>pc(p,s),rask=(rev,ask)=>ask?(rev/ask).toFixed(1)+'원':'—';
@@ -86,7 +86,7 @@ PAGES.report=()=>{const {D}=A,F=P.rp,ms=[];for(let m=D.M0-3;m<=D.M0;m++)ms.push(
   const r=REP[F.k](F.m,F.day);A.repCsv=r.csv;
   return `<section>${head}<div class="bar">${F.k==='dsr'?sel('rp.day',days,F.day,'일자'):segSel('rp.m',ms,F.m)}<button type="button" class="btn g" data-act="repCsv">CSV</button></div>
     ${r.pre||''}${tbl(r.cols,r.rows,{foot:r.foot})}${r.post||''}<p class="sm mut">${r.note}</p></section>`;};
-ACT.repCsv=()=>{const F=P.rp;U.dl(`SkyDesk_Revenue_${REPN.find(x=>x[0]===F.k)[1].replace(/ /g,'')}_${F.k==='dsr'?dstr(F.day):RV.ymStr(F.m)}.csv`,A.repCsv);};
+ACT.repCsv=()=>{const F=P.rp;U.dl(`Liberaura_Revenue_${REPN.find(x=>x[0]===F.k)[1].replace(/ /g,'')}_${F.k==='dsr'?dstr(F.day):RV.ymStr(F.m)}.csv`,A.repCsv);};
 
 /* ── 기준 정보 ── */
 PAGES.rules=()=>{const {D}=A,im=D.M0,sDay=RV.dnum('2026-10-15'),dwN=w=>w===127?'매일':'주 '+[0,1,2,3,4,5,6].filter(d=>w>>d&1).length+'회 ('+[1,2,3,4,5,6,0].filter(d=>w>>d&1).map(d=>U.DW[d]).join(' · ')+')';
@@ -130,12 +130,12 @@ const hvSrc=n=>{const v=HV.find(x=>x[0]===n);return v?HVD+'SkyDesk_Revenue_도�
 ACT.hvPlay=d=>{const n=+d.n,v=HV.find(x=>x[0]===n);if(!v)return;
   U.sheet(`<h2 id="sheetT">도움말 영상 ${n} · ${esc(v[2])}</h2><p class="sm mut">${esc(v[3])} · 한국어 내레이션 · 자막</p>
     <div id="hvBox">${location.protocol!=='file:'&&HVG[n]?hvDrive(n):`<video id="hvV" controls playsinline preload="metadata" style="width:100%;max-height:70vh;background:#0f2440;border-radius:8px" src="${hvSrc(n)}"></video>`}</div>
-    <p class="sm mut" id="hvE" hidden>${location.protocol==='file:'?'영상 파일을 찾을 수 없습니다. SkyDesk_Revenue.html과 같은 폴더의 「도움말영상」 폴더에 영상 파일이 있어야 합니다.':'이 영상은 아직 준비 중입니다.'}</p>
+    <p class="sm mut" id="hvE" hidden>${location.protocol==='file:'?'영상 파일을 찾을 수 없습니다. Liberaura_Revenue.html과 같은 폴더의 「도움말영상」 폴더에 영상 파일이 있어야 합니다.':'이 영상은 아직 준비 중입니다.'}</p>
     <div class="bar">${n>1?`<button type="button" class="btn g" data-act="hvPlay" data-n="${n-1}">이전 영상</button>`:''}<span class="sp"></span>${n<HV.length?`<button type="button" class="btn g" data-act="hvPlay" data-n="${n+1}">다음 영상</button>`:''}</div>`);
   const el=document.getElementById('hvV');if(el)el.addEventListener('error',()=>{const b=document.getElementById('hvBox');if(HVG[n]&&b){b.innerHTML=hvDrive(n);return;}const e=document.getElementById('hvE');if(e)e.hidden=false;});};
 const hvList=()=>`<h2>업무별 도움말 영상 <span class="sm mut">13편 · 편마다 2분 이내 · 한국어</span></h2>
   <div class="hvl">${HV.map(v=>`<button type="button" class="hvc" data-act="hvPlay" data-n="${v[0]}"><span class="hvn">${v[0]}</span><b>${esc(v[2])}</b><small>${esc(v[3])}</small><i>▶ 보기</i></button>`).join('')}</div>`;
-PAGES.help=()=>`<section class="help"><h1>도움말</h1><p class="lead">SkyDesk Revenue는 항공사 수입관리 부서의 재무 업무 — 판매 대금 수납, 판매 보고 결재, 심사, 탑승 실적에 따른 수익 인식, 정산, 월 마감 — 를 하나의 흐름으로 관리하는 데모입니다.</p><p class="lead">항공권 쿠폰 단위의 수입 계산(발권 쿠폰과 탑승 실적 매칭, 연결 구간 운임 배분, 타사 정산 청구 자료 작성)은 항공사가 별도로 운영하는 수입 계산 시스템의 영역입니다. 이 데모는 그 결과를 받아 수입관리 부서가 처리하는 재무 업무(수납 · 결재 · 대조 · 심사 · 전표 · 마감)를 다룹니다.</p>
+PAGES.help=()=>`<section class="help"><h1>도움말</h1><p class="lead">Liberaura Revenue는 항공사 수입관리 부서의 재무 업무 — 판매 대금 수납, 판매 보고 결재, 심사, 탑승 실적에 따른 수익 인식, 정산, 월 마감 — 를 하나의 흐름으로 관리하는 데모입니다.</p><p class="lead">항공권 쿠폰 단위의 수입 계산(발권 쿠폰과 탑승 실적 매칭, 연결 구간 운임 배분, 타사 정산 청구 자료 작성)은 항공사가 별도로 운영하는 수입 계산 시스템의 영역입니다. 이 데모는 그 결과를 받아 수입관리 부서가 처리하는 재무 업무(수납 · 결재 · 대조 · 심사 · 전표 · 마감)를 다룹니다.</p>
   ${hvList()}
   <h2>이용 안내</h2><ol>
     <li><b>종합 현황</b> — 「대시보드」에서 앞으로 14일 입금 예정(정산처별) · 판매 보고 제출 현황(부서 × 7일) · 전월 마감 단계와 남은 날, 노선망 · 금일 운항 · 환율 · 각 지역 시각과 주요 지표를 확인하고, 「업무함」에서 처리할 업무를 순서대로 처리합니다. 「업무 일정 · 인수인계」에서는 앞으로 14일의 입금 · 기한 · 마감 일정과 업무별 주기 · 담당 역할, 남은 업무를 한 화면으로 확인합니다(담당자가 바뀔 때 인수인계 자료로 사용).</li>

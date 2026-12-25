@@ -19,7 +19,7 @@ const num=t=>Number(t.replace(/,/g,'').replace('−','-')),won=v=>{const a=Math.
 const SLOT=[[/(\d{4})년 (\d{1,2})월 (\d{1,2})일/g,(m,y,mo,d)=>MON[mo-1]+' '+d+', '+y],[/(\d{4})년 (\d{1,2})월/g,(m,y,mo)=>MON[mo-1]+' '+y],[/(?<![\d,.])(\d{1,2})월(?![가-힣])/g,(m,mo)=>MON[mo-1]||m],
   [/([−-]?\d[\d,]*(?:\.\d+)?)억 원/g,(m,n)=>won(num(n)*1e8)],[/([−-]?\d[\d,]*(?:\.\d+)?)만 원/g,(m,n)=>won(num(n)*1e4)],[/([−-]?\d[\d,]*(?:\.\d+)?)억(?![가-힣])/g,(m,n)=>won(num(n)*1e8)],
   [/([−-]?\d[\d,]*)원(?![가-힣])/g,(m,n)=>(n[0]==='−'||n[0]==='-'?'−':'')+'₩'+n.replace(/^[−-]/,'')],[/\((월|화|수|목|금|토|일)\)/g,(m,d)=>'('+DWE[d]+')'],[/(월|화|수|목|금|토|일)요일/g,(m,d)=>DWF[d]],
-  [/(KRW|JPY|CNY|THB|USD|SGD|AUD|EUR|VND) ([−-]?\d[\d,.]*)/g,(m,c,n)=>c+' '+n],[/(?<![\d,.])([−-]?\d[\d,.]*) (KRW|JPY|CNY|THB|USD|SGD|AUD|EUR|VND)(?![A-Za-z])/g,(m,n,c)=>n+' '+c],[/「(SkyDesk_Revenue_[^」]+)」/g,(m,f)=>'「'+f+'」'],[/(?<![A-Za-z])([A-Z])등급/g,(m,c)=>'Class '+c],[/(?<![가-힣A-Za-z])등급 ([A-Z](?: · [A-Z])*)(?![A-Za-z0-9])/g,(m,c)=>'Class '+c],[/(?<=예약 )([A-Z0-9]{6})(?![A-Z0-9])/g,m=>m]];
+  [/(KRW|JPY|CNY|THB|USD|SGD|AUD|EUR|VND) ([−-]?\d[\d,.]*)/g,(m,c,n)=>c+' '+n],[/(?<![\d,.])([−-]?\d[\d,.]*) (KRW|JPY|CNY|THB|USD|SGD|AUD|EUR|VND)(?![A-Za-z])/g,(m,n,c)=>n+' '+c],[/「(Liberaura_Revenue_[^」]+)」/g,(m,f)=>'「'+f+'」'],[/(?<![A-Za-z])([A-Z])등급/g,(m,c)=>'Class '+c],[/(?<![가-힣A-Za-z])등급 ([A-Z](?: · [A-Z])*)(?![A-Za-z0-9])/g,(m,c)=>'Class '+c],[/(?<=예약 )([A-Z0-9]{6})(?![A-Z0-9])/g,m=>m]];
 const AT='',MK0=0xE100;
 const prep=(s,q)=>{const vals=[],mk=v=>{vals.push(v);return String.fromCharCode(MK0+vals.length-1);};let t=s.replace(/@/g,AT),bad=0;
   /* q: 「 」 안의 말을 먼저 옮겨 자리(@)로 — 메뉴 이름 등이 바뀌는 알림 문구(v0.10.4) */

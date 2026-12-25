@@ -8,7 +8,7 @@ const RV=G.RV;const {AG,ENT,CLS,CUR,POSL,PTC,dstr,dnum,ymOf,ymFirst,ymLast,hash,
 const COLS=['Aircraft Reg','Month','DepartureDate','FlightNumber','DepartureStation','ArrivalStation','PNR','TicketNumber','BookingDate','Channel','SalesChannel','SalesMethod','CreatedAgentCode','CreatedAgentLocation','CreatedOrganizationCode',
   'SourceAgentCode','SourceAgentLocation','SourceOrganizationCode','SourceOrganizationName','PassengerID','LastName','FirstName','Gender','Pax Title','DOB','Nationality','Seat Number','PaxType','SSRInfant','SSRAmount','FareClass','FareBasisCode',
   'CurrencyCodeBooking','PromotionDetail','DiscountDetail','FlightRevenue','YQ_ChargeAmount','YQ_CurrencyCode','FEE_ChargeAmount','FEE_CurrencyCode','Discount','FarePrice','PromotionDiscount','TravelFee','ConversionRate'];
-const VMARK='SkyDesk Revenue 가상 자료';
+const VMARK='Liberaura Revenue 가상 자료';
 /* 표준 항목: [키, 이름, 필요도(2 필수 · 1 권장 · 0 선택), 같은 뜻의 열 이름(소문자 · 기호 제거), 보관 여부] */
 const FSTD=[['dep','출발일',2,['departuredate','flightdate','depdate','출발일','탑승일'],1],['flt','편명',2,['flightnumber','flightno','fltno','flight','편명'],1],['org','출발 공항',2,['departurestation','origin','org','출발지','출발공항'],1],
   ['dst','도착 공항',2,['arrivalstation','destination','dst','도착지','도착공항'],1],['rev','운임 수익',2,['flightrevenue','farerevenue','revenue','fareamount','운임수익','운임'],1],['cur','통화',1,['currencycodebooking','currencycode','currency','통화'],1],
@@ -73,7 +73,7 @@ function feedParser(o){o=o||{};const T=o.T||0;let rem='',rowNo=0,head=null,map=n
     F.meta.auto=auto;F.meta.map=map;const used=new Set(Object.values(map));F.meta.pii=head.filter((h,c)=>PII.test(nm[c])&&!used.has(c));F.meta.unused=head.filter((h,c)=>h&&!used.has(c)&&!PII.test(nm[c]));}
   function row(f){rowNo++;
     if(!head){const c0=(f[0]||'').trim(),c1=(f[1]||'').trim();if(f.filter(x=>x.trim()).length>=5&&f.map(norm).filter(x=>FSTD.some(s=>s[3].includes(x))).length>=4){setHead(f);return;}
-      if(c0){F.meta.pre[c0.replace(/:$/,'')]=c1;if(/start|from|시작/i.test(c0))F.meta.from=pDay(c1);if(/end|종료/i.test(c0))F.meta.to=pDay(c1);if((c0+c1).indexOf(VMARK)>=0)F.meta.virtual=true;}
+      if(c0){F.meta.pre[c0.replace(/:$/,'')]=c1;if(/start|from|시작/i.test(c0))F.meta.from=pDay(c1);if(/end|종료/i.test(c0))F.meta.to=pDay(c1);if(/(?:Liberaura|SkyDesk) Revenue 가상 자료/.test(c0+c1))F.meta.virtual=true;}
       if(rowNo>40&&!head)throw new Error('NOHEAD');return;}
     let any=false;for(let j=0;j<f.length;j++)if(f[j]!==''){any=true;break;}if(!any){F.meta.empty++;return;}F.meta.lines++;
     const g=k=>{const j=map[k];return j==null||j>=f.length?'':f[j].trim();};let bad=false;

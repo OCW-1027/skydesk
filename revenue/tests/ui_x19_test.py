@@ -82,7 +82,7 @@ with sync_playwright() as p:
         except Exception:pass
     TL=lambda q:q.evaluate("(window.__tl||[]).join(' | ')")
     toast=lambda q:q.evaluate("document.querySelector('#toast').hidden?'':document.querySelector('#toast').textContent")
-    ok((lambda m:bool(m) and (int(m.group(1)),int(m.group(2)))>=(0,19))(__import__('re').search(r'SkyDesk Revenue v(\d+)\.(\d+)',pg.inner_text('body'))),'빌드 v0.19 이후')
+    ok((lambda m:bool(m) and (int(m.group(1)),int(m.group(2)))>=(0,19))(__import__('re').search(r'Liberaura Revenue v(\d+)\.(\d+)',pg.inner_text('body'))),'빌드 v0.19 이후')
     # 0) Commercial 채널(skydesk-pop)에는 아무것도 보내지 않음 — 듣기 시작
     ev("window.__cm=[];window.__rv=[];const c=new BroadcastChannel('skydesk-pop');c.onmessage=e=>__cm.push(e.data);const r=new BroadcastChannel('skydesk-rv-pop');r.onmessage=e=>__rv.push(e.data);0")
     # 1) 「새 창」 단추 — PC 폭 · 입력 화면은 꺼짐 · 휴대폰 폭은 숨김
@@ -873,7 +873,7 @@ with sync_playwright() as p:
     b4.evaluate(f"(()=>{{const o=JSON.parse(localStorage.getItem('{KEY}'));for(const k of ['n','sd','f','leg','rg','rt','pd','cp'])delete o[k];o.rev='oldtab463';o.S.dl.r463o=1;o.S.log.push({{t:Date.now(),m:'R46-03 이전 판 탭',u:o.S.me}});Storage.prototype.setItem.call(localStorage,'{KEY}',JSON.stringify(o));}})()")
     a4.evaluate("UI.act('R46-03 새 판 2',S=>{S.dl.r463m=1;})");rm=a4.evaluate("UI.saveWait()");UNSTALE(a4);t=TL(a4)
     r=a4.evaluate("UI.sdb.get().then(g=>[g.S.dl.r463o||0,g.S.dl.r463m||0,g.S.dl.r463a||0,g.S.dl.r463b||0])")
-    ok(rm is True and r==[0,1,1,1] and '이전 판 SkyDesk Revenue 탭' in t,'R46-03(v0.20.18) 이전 판 탭이 지금 확정본에서 이어 쓴 n 없는 값도 합치지 않음 — 이 탭의 저장 · 이관 · 이전 확정 기록 유지, 안내 표시 '+json.dumps([rm,r,t],ensure_ascii=False))
+    ok(rm is True and r==[0,1,1,1] and '이전 판 Liberaura Revenue 탭' in t,'R46-03(v0.20.18) 이전 판 탭이 지금 확정본에서 이어 쓴 n 없는 값도 합치지 않음 — 이 탭의 저장 · 이관 · 이전 확정 기록 유지, 안내 표시 '+json.dumps([rm,r,t],ensure_ascii=False))
     # R47-06 → v0.20.18: 이전 형식 사본(n 없음)은 세대 표시가 확정 세대와 같은 값이든 더 오래된 값이든 화면 · 부팅 · 저장 어디에서도 받아들이지 않음
     a4.evaluate("UI.sync()");b4.evaluate("UI.sync()");gn=a4.evaluate("UI.sdb.get().then(g=>g.n)")
     b4.evaluate(f"(()=>{{const o=JSON.parse(localStorage.getItem('{KEY}'));for(const k of ['n','sd','f','leg','rg','rt','pd','cp'])delete o[k];window.__o0=JSON.parse(JSON.stringify(o));o.rev='nl476a';o.S.dl.r476=1;localStorage.setItem('{KEY}',JSON.stringify(o));}})()")
@@ -923,7 +923,7 @@ with sync_playwright() as p:
     TC(a4);v4=OLDSELL('R48-01 구판 220',220000);a4.wait_for_timeout(800);sy=a4.evaluate("UI.sync()");scr=a4.evaluate("Object.values((UI.A.S.ops||{}).gv||{}).some(x=>x.buyer==='R48-01 구판 220')")
     GVF(a4,'R48-01 새 판 330',330000);a4.click(GVS);rs=a4.evaluate("UI.saveWait()");t=TL(a4)
     e4=pg4();r3=e4.evaluate(GVA,'R48-01');b1=e4.evaluate("UI.A.L.bal[RV.AI[2500]]")-0;vr=e4.evaluate(VER);e4.close()
-    ok(sy is False and not scr and rs is True and '이전 판 SkyDesk Revenue 탭' in t and r3==[110000,330000] and abs(abs(b1-b0)-330000)<1 and vr,
+    ok(sy is False and not scr and rs is True and '이전 판 Liberaura Revenue 탭' in t and r3==[110000,330000] and abs(abs(b1-b0)-330000)<1 and vr,
        f'R48-01(v0.20.18) {v4} 탭이 이어 쓴 판매 — 화면에 넣지 않고 안내, 이 판의 판매만 확정 · 전표 '+json.dumps([sy,scr,rs,t,r3,b1-b0],ensure_ascii=False))
     # R48-06: 초기화 뒤 이전 판 탭의 사본을 받아도 초기화 세대 · 시각을 잃지 않음 — 초기화 전에 열어 둔 양식이 남긴 저장은 버려지고 초기화 뒤 판매만 남음
     BOTH();GVF(b4,'R48-06 초기화 전 400',400000);STALE(b4,'sync')
@@ -988,7 +988,7 @@ with sync_playwright() as p:
         a4.evaluate("UI.ACT.setMe({id:'u1',stay:1})");a4.evaluate("UI.saveWait()")
     # ── GPT 56차 조치(v0.20.18) — 사장님 결정: 이전 판 탭(저장 세대 n 없는 사본)과 동시 사용 제외 ──
     #   확정 기록이 있으면 이전 판 탭이 쓴 사본은 받아들이지도 합치지도 않고 안내만 함. 이 판 탭끼리의 저장 · 남은 저장 복구는 그대로
-    OLDK='이전 판 SkyDesk Revenue 탭'
+    OLDK='이전 판 Liberaura Revenue 탭'
     GLOG="t=>UI.sdb.get().then(g=>g.S.log.filter(x=>typeof x.m==='string'&&x.m.indexOf(t)>=0).length)"
     NOLD="UI.sdb.get().then(g=>{const lo=JSON.parse(localStorage.getItem('sdr-state-v5')||'null');return [g.n,lo&&lo.n!=null,lo&&lo.rev===g.rev];})"
     def CNT(q):return q.evaluate("k=>(window.__tl||[]).filter(x=>x.indexOf(k)>=0).length",OLDK)
@@ -1042,7 +1042,7 @@ with sync_playwright() as p:
     a4.evaluate("UI.act('P5 정리',S=>{S.dl.p5=1;})");a4.evaluate("UI.saveWait()");SYNC3()
     ok(sy==[False,False,False] and n5a>=1 and n5==n5a,'P5 같은 이전 판 사본 — 다시 불러와도 받아들이지 않고 안내도 되풀이하지 않음 '+json.dumps([sy,n5a,n5]))
     # ── GPT 57차 조치(v0.20.19) ── 이전 판 사본이 「확정 기록을 아직 모르는」 경로로 들어오지 않게 · 안내가 저장 결과 안내와 함께 남게
-    OLDE='older SkyDesk Revenue tab'
+    OLDE='older Liberaura Revenue tab'
     def OLDW(q,tag,me='u4'):   # 이전 판 탭이 쓴 것과 같은 형식(n 없음)의 사본 — 판매 1건과 사용자 전환이 담긴 값(정책상 반영되지 않으므로 형식만 같으면 됨)
         return q.evaluate(f"""a=>{{const o=JSON.parse(localStorage.getItem('{KEY}')),S=o.S,rv='oldw'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),T=(window.UI&&UI.A&&UI.A.D)?UI.A.D.T:0;S.ops=S.ops||{{}};S.ops.gv=S.ops.gv||{{}};S.ops.seq=S.ops.seq||{{}};S.ops.seq.GVS=(S.ops.seq.GVS||0)+1;
           S.ops.gv['GV-OLD-'+Date.now().toString(36)]={{day:T,buyer:a[0],amt:260000,by:a[1],memo:''}};S.me=a[1];S.log.push({{t:Date.now(),m:'상품권 판매를 등록했습니다 — 260,000원',u:a[1]}});

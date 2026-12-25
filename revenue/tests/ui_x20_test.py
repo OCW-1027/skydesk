@@ -25,7 +25,7 @@ with sync_playwright() as p:
     pg.goto(URL+'#/dash');pg.wait_for_selector('#pg h1');pg.evaluate("localStorage.clear()");pg.goto(URL+'#/au-adm');pg.wait_for_selector('#pg h1');pg.wait_for_timeout(400)
     ev=lambda js,*a:pg.evaluate(js,*a)
     def go(h):ev(f"location.hash='#/{h}'");pg.wait_for_timeout(350)
-    ok((lambda m:bool(m) and (int(m.group(1)),int(m.group(2)))>=(0,20))(__import__('re').search(r'SkyDesk Revenue v(\d+)\.(\d+)',pg.inner_text('body'))),'빌드 v0.20 이후')
+    ok((lambda m:bool(m) and (int(m.group(1)),int(m.group(2)))>=(0,20))(__import__('re').search(r'Liberaura Revenue v(\d+)\.(\d+)',pg.inner_text('body'))),'빌드 v0.20 이후')
     r=ev(CHK);print(json.dumps(r))
     ok(r['sec'] and r['n']>0 and r['bars']>=4,'1-1 ADM 관리에 회수 흐름(깔때기 · 월별 막대)')
     ok(r['all'] and r['iss'] and r['keep'] and r['done'] and r['ord'],'1-2 단계 금액이 상태별 합계와 같고 깔때기 순서(적발 ≥ 발행 ≥ 유지 ≥ 수금)')

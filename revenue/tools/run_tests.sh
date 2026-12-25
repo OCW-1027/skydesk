@@ -15,7 +15,7 @@ if [ "$what" != ui ]; then
 fi
 if [ "$what" != engine ]; then
   run merge_test node tests/merge_test.js
-  for t in ui_test ui_en_test ui_x14_test ui_x141_test ui_x15_test ui_x16_test ui_x17_test ui_x19_test ui_x20_test ui_x21_test ui_x22_test ui_x23_test ui_x24_test ui_x25_test ui_x26_test; do run "$t 2026-12-05" env ASOF=2026-12-05 python3 tests/$t.py; done
+  for t in ui_test ui_en_test ui_x14_test ui_x141_test ui_x15_test ui_x16_test ui_x17_test ui_x19_test ui_x20_test ui_x21_test ui_x22_test ui_x23_test ui_x24_test ui_x25_test ui_x26_test ui_x27_test; do run "$t 2026-12-05" env ASOF=2026-12-05 python3 tests/$t.py; done
   for d in 2026-12-31 2027-01-01 2027-03-01; do for t in ui_x16_test ui_x17_test ui_x20_test ui_x24_test ui_x25_test ui_x26_test; do run "$t $d" env ASOF=$d python3 tests/$t.py; done; done
 fi
 if [ ${#BAD[@]} -eq 0 ]; then echo "합계 $N건 — ALL PASS"; else echo "합계 $N건 — FAIL ${#BAD[@]}: ${BAD[*]}"; exit 1; fi

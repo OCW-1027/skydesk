@@ -21,7 +21,7 @@ const fareT=a=>a.kk?'공시 운임의 '+Math.round(a.kk*100)+'%':a.k?'기준 운
 const perT=a=>'<span class="nw">'+dstr(a.from)+' ~</span> <span class="nw">'+dstr(a.to)+'</span>'+(a.emb?' <span class="sm mut">성수기 제외</span>':'');
 const ccT=a=>a.cc&&a.cc!=='AG'?RV.ccTag(a.cc):'판매처의 관리 부서';
 const condLine=a=>`등급 ${a.cls.split('').join(' · ')} · ${tgt(a)} · <span data-tr>탑승 <span class="nw">${dstr(a.from)} ~</span> <span class="nw">${dstr(a.to)}</span></span>${a.emb?'(성수기 제외)':''} · ${fareT(a)}${a.max?' · 한도 '+N(a.max)+'장':''} · 비용 부담 ${ccT(a)}`;
-const fname=()=>`SkyDesk_Revenue_가상승인번호양식_${dstr(A.D.T)}.csv`;
+const fname=()=>`Liberaura_Revenue_가상승인번호양식_${dstr(A.D.T)}.csv`;
 const errT=B=>Object.keys(B.iss).map(k=>AF.AERR[k]+' '+N(B.iss[k].n)+'건(행 '+B.iss[k].rows.join(' · ')+')').join(' / ');
 
 /* 양식 업로드: 읽어서 미리 보여 주고, 「등록」을 눌러야 반영 */
@@ -143,7 +143,7 @@ function vUse(){const D=A.D,S=A.S,st=stat(),t=st.tot,rows=[];D.AUTH.forEach((a,k
     a.pend?'<span class="pill amb">미등록</span>':nv([a,k,s])?'<span class="pill red">위반</span>':s.n?'<span class="pill ok">적합</span>':'<span class="pill">미발권</span>']})),{empty:'해당하는 번호가 없습니다.'});
   let det='';if(P.an.code){const k=D.AUTH.findIndex(q=>q&&q.id===P.an.code),a=D.AUTH[k],av=D._av,fm=new Map();for(const f of RV.audit(D))if(f.rule==='auth'||f.rule==='fare'||f.rule==='foc')fm.set(f.i,f);
     const ix=[];for(let i=0;i<D.n;i++)if(av[i]&&RV.auOf(D,i)===k&&!RV.held(D,S,i)&&(!P.an.only||av[i]===2||av[i]===3))ix.push(i);ix.sort((x,y)=>(av[y]>1?1:0)-(av[x]>1?1:0)||D.iss[y]-D.iss[x]||y-x);
-    A.gridCsv=[`SkyDesk_Revenue_승인번호대조_${a.id}.csv`,[['항공권번호','판매처','발권일','탑승일','등급','운임','판정','사유']].concat(ix.map(i=>{let f=0;for(let q=0;q<D.nc[i];q++)f+=D.ff[q][i];const g=fm.get(i);return [RV.docNo(D,i),AG[D.ag[i]].nm,dstr(D.iss[i]),dstr(D.od[0][i]||D.dd[0][i]),CLS[D.ci[i]].c,f,AF.AVN[av[i]],g?g.note:''];}))];
+    A.gridCsv=[`Liberaura_Revenue_승인번호대조_${a.id}.csv`,[['항공권번호','판매처','발권일','탑승일','등급','운임','판정','사유']].concat(ix.map(i=>{let f=0;for(let q=0;q<D.nc[i];q++)f+=D.ff[q][i];const g=fm.get(i);return [RV.docNo(D,i),AG[D.ag[i]].nm,dstr(D.iss[i]),dstr(D.od[0][i]||D.dd[0][i]),CLS[D.ci[i]].c,f,AF.AVN[av[i]],g?g.note:''];}))];
     det=`<section id="anD"><h2>${a.id} 항공권별 판정 <span class="sm mut">${a.pend?'조건 미등록':esc(a.nm)}</span></h2>
       ${a.pend?'<p class="note warn"><b>미등록</b> 이 번호의 조건이 등록되지 않아 판정하지 못했습니다. <a href="#/ru-auth">승인 번호 등록</a></p>':`<p class="note">${condLine(a)}</p>`}
       <div class="bar">${a.pend?'':segSel('an.only',[[0,'전체',st.st[k].n],[1,'위반만',st.st[k].vio+st.st[k].low]],P.an.only)}<span class="sp"></span>${ix.length?'<button type="button" class="btn g" data-act="gridCsv">CSV</button>':''}</div>

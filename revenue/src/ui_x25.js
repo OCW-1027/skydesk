@@ -65,7 +65,7 @@ function excPlan(){const {D,S,L}=A,T0=D.T,m1=D.M0-1;
 const DST={none:'미작성',draft:'작성 중',sub:'결재 대기',rcv:'검증 대기',ret:'반려'};
 function vExc(){const {D}=A,Q=excPlan(),s=(a,f)=>a.reduce((x,y)=>x+f(y),0),mx=(a,f)=>a.length?Math.max(...a.map(f)):0;
   const S=[['ar','입금 지연 채권',Q.ar.length,'개 회차',s(Q.ar,x=>x.v),mx(Q.ar,x=>x.d),'st-age'],['ad',`${ADM_L}일 초과 미회수 ADM`,Q.aN,'건',Q.aV,Q.aD,'au-adm'],['ds','기한 경과 판매 보고',Q.ds.length,'건',s(Q.ds,x=>x.v),mx(Q.ds,x=>x.d),'dsr-stat'],['cl','마감 지연',Q.clO.length,'개월',null,mx(Q.clO,x=>x.d),'close'],['bd','할인 · 무상 한도 80% 이상',Q.bd.length,'건',s(Q.bd,x=>x.disc),0,'rp-cc']];
-  A.gridCsv=[`SkyDesk_Revenue_예외현황_${dstr(D.T)}.csv`,[['구분','건수','금액','최장 경과일']].concat(S.map(x=>[x[1],x[2],x[4]==null?'':Math.round(x[4]),x[5]||'']))];
+  A.gridCsv=[`Liberaura_Revenue_예외현황_${dstr(D.T)}.csv`,[['구분','건수','금액','최장 경과일']].concat(S.map(x=>[x[1],x[2],x[4]==null?'':Math.round(x[4]),x[5]||'']))];
   const top=(a,n)=>a.slice(0,n),more=(a,n,go)=>a.length>n?`<p class="sm mut"><span>외 ${N(a.length-n)}건</span> · <a href="#/${go}">전체 보기</a></p>`:'',none=t=>`<p class="done">${t}</p>`;
   return `<div class="bar"><span class="sm mut">${mdw(D.T)} 기준</span><span class="sp"></span><button type="button" class="btn g" data-act="gridCsv">CSV</button><button type="button" class="btn g" data-act="calPrint">인쇄</button></div>
     <div class="exk" id="excK">${S.map(x=>`<a href="#/${x[6]}" class="${x[2]?'bad':'ok'}"><span>${x[1]}</span><b>${x[2]?N(x[2])+x[3]:'없음'}</b><small>${x[2]?[x[4]!=null?`<span>${WK(x[4])}</span>`:'',x[5]?`<span>최장 ${N(x[5])}일</span>`:''].filter(Boolean).join(' · '):'정상'}</small></a>`).join('')}</div>
