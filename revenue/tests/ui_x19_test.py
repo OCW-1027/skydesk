@@ -37,7 +37,7 @@ KEY='sdr-state-v5'
 VER="RV.verify(UI.A.D,UI.A.S,UI.A.L).every(x=>x.ok)&&RV.verify(UI.A.D,UI.A.S,UI.A.L).length===13"
 with sync_playwright() as p:
     b=p.chromium.launch();cx=b.new_context(viewport={'width':1440,'height':900});errs=[]
-    NOFONT=lambda c:(c.route('https://cdn.jsdelivr.net/**',lambda r:r.abort()),c.add_init_script(_settle.INIT),c)[2]   # v0.20.4(R42-06): 외부 글꼴 요청 차단
+    NOFONT=lambda c:(c.route('https://fonts.googleapis.com/**',lambda r:r.abort()),c.add_init_script(_settle.INIT),c)[2]   # v0.20.4(R42-06): 외부 글꼴 요청 차단
     NOFONT(cx)
     def page():
         q=cx.new_page();q.on('pageerror',lambda e:errs.append(str(e)));return q

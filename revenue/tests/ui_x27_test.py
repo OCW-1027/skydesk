@@ -21,7 +21,7 @@ HD=r"""(()=>{const b=document.querySelector('.brand b'),r=document.createRange()
  for(const e of h.querySelectorAll('button,a:not(.brand),nav')){const x=e.getBoundingClientRect();if(!x.width||!x.height||e.closest('.brand'))continue;if(x.left<B.right-1&&x.right>B.left+1&&x.top<B.bottom-1&&x.bottom>B.top+1)ov.push((e.innerText||e.getAttribute('aria-label')||e.className).slice(0,20));}
  return {t:b.textContent,lines:tops.size,cut:b.scrollWidth-b.clientWidth,right:Math.round(q.right),vw:innerWidth,sx:document.documentElement.scrollWidth-innerWidth,ov};})()"""
 with sync_playwright() as p:
-    b=p.chromium.launch();cx=b.new_context(viewport={'width':1440,'height':900},accept_downloads=True);cx.route('https://cdn.jsdelivr.net/**',lambda r:r.abort());cx.add_init_script(_settle.INIT);pg=cx.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
+    b=p.chromium.launch();cx=b.new_context(viewport={'width':1440,'height':900},accept_downloads=True);cx.route('https://fonts.googleapis.com/**',lambda r:r.abort());cx.add_init_script(_settle.INIT);pg=cx.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
     RDY="window.UI&&UI.A.D&&document.querySelector('#pg h1')"
     for lang in ('ko','en'):
         pg.set_viewport_size({'width':1440,'height':900});pg.goto(URL+f'&lang={lang}#/dash');pg.wait_for_function(RDY,timeout=60000)
