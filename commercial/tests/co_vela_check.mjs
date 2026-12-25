@@ -1,0 +1,21 @@
+// 시연 항공사(벨라에어) 스케줄: 기재로 이어지는지(자동 배정 100% · 규칙 점검) · 페어링 · 레이오버 · 필요 인원 · 자동 배정
+import fs from 'node:fs'; import vm from 'node:vm'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+const S = path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), 'src') + '/', H = 3600e3, D = 864e5;
+for (const f of ['crew_rules.js', 'crew_auto.js']) (0, eval)(fs.readFileSync(S + f, 'utf8'));
+const ctx = { console, Intl, Date, Math, JSON, URLSearchParams, localStorage: { getItem() { return null; }, setItem() { } }, navigator: { userAgent: 'node' }, location: { protocol: 'https:', hostname: 'liberaura-works-vela.pages.dev', search: '' }, document: {}, setTimeout, clearTimeout }; ctx.globalThis = ctx; ctx.window = ctx; vm.createContext(ctx);
+for (const f of ['data.js', 'data_iata.js', 'co_vela.js', 'core.js']) vm.runInContext(fs.readFileSync(S + f, 'utf8'), ctx, { filename: f });
+let n = 0; const bad = [], ck = (c, m, x) => { console.log((c ? 'ok   ' : 'FAIL ') + m + (c || x === undefined ? '' : ' ' + JSON.stringify(x).slice(0, 700))); c ? n++ : bad.push(m); };
+for (const ym of ['2027-01', '2027-07']) {
+  const y = +ym.slice(0, 4), m = +ym.slice(5), from = Date.UTC(y, m - 1, 1) - 9 * H, to = Date.UTC(y, m, 1) - 9 * H;
+  const BC = vm.runInContext(`(()=>{DB=defaultDB();const a=dnum('${ym}-01')*1440;const L=genLegs(a-9*1440,a+39*1440);const as=autoAssign(L);return {as,nt:DB.tails.length,un:L.filter(l=>!l.tail).map(l=>l.fn+' '+l.date).slice(0,12),use:L.map(l=>({t:l.tail,ty:l.ty,dep:l.dep,arr:l.arr,from:l.from,to:l.to,fn:l.fn})),legs:L.map(l=>({k:l.id,fn:l.fn,from:l.from,to:l.to,dep:l.dep*60000,arr:l.arr*60000,ty:(tailById(l.tail)||{}).type||l.ty,kind:l.kind,cnl:0,seats:seatsOf(l),dom:isKR(l.from)&&isKR(l.to)?1:0})),tz:Object.fromEntries(Object.keys(DB.stn).map(c=>[c,sOff(c,a)/60]))};})()`, ctx);
+  ck(BC.as.fail === 0, `${ym} 기재 ${BC.nt}대로 모든 편 배정(${BC.as.n}편)`, [BC.as, BC.un]);
+  const by = {}; BC.use.forEach(l => (by[l.t] = by[l.t] || []).push(l)); let brk = 0, mn = 1e9; for (const t in by) { const L = by[t].sort((a, b) => a.dep - b.dep); for (let i = 1; i < L.length; i++) { if (L[i].from !== L[i - 1].to) brk++; mn = Math.min(mn, L[i].dep - L[i - 1].arr); } }
+  const days = 31, hr = Object.values(by).map(L => L.reduce((s, l) => s + l.arr - l.dep, 0) / 60 / 48); ck(brk === 0 && mn >= 30, `${ym} 기재 연결 끊김 0 · 최소 지상 ${mn}분 · 쓰는 기재 ${Object.keys(by).length}대 · 대당 하루 ${(hr.reduce((a, b) => a + b, 0) / hr.length).toFixed(1)}시간`, [brk, mn]);
+  const cfg = { bases: { TAE: [], CJJ: [], KWJ: [] }, augTurnFt: 10 }, tz = BC.tz, W = BC.legs.filter(l => l.dep >= from && l.dep < to), R = CREWA.pairGen(BC.legs, cfg, { from, to, tz }), SB = CREWA.standbyGen(R, cfg, { from, to }), sz = CREWA.sizing(R, cfg, { from, to });
+  const lay = {}; let one = 0, dh = 0; for (const r of R) { if (r.duties.length < 2) one++; for (let i = 0; i < r.duties.length - 1; i++) { const L = r.duties[i].legs, a = L[L.length - 1].to; lay[a] = (lay[a] || 0) + 1; } if (r.duties.some(d => d.legs.some(l => l.dh))) dh++; }
+  console.log('     월', W.length, '편 · 하루', (W.length / days).toFixed(0), '· 로테이션', R.length, '당일', one, '편승', dh, '문제', R.filter(r => r.bad || r.chk).length, '\n     체류(회)', JSON.stringify(lay)); const N = {}; sz.forEach(g => N[g.base + ' ' + g.pos] = (N[g.base + ' ' + g.pos] || 0) + g.need); console.log('     필요', JSON.stringify(N), '합', sz.reduce((s, g) => s + g.need, 0));
+  ck(!R.some(r => r.bad), `${ym} 규정을 넘는 로테이션 없음`, R.filter(r => r.bad).slice(0, 5).map(r => r.code)); ck(['CJU', 'TAE', 'CJJ'].every(a => lay[a] > 20) && ['NRT', 'CTS', 'KIX', 'BKK', 'SYD', 'FCO', 'CXR', 'DPS'].every(a => lay[a] >= 10), `${ym} 지방 · 해외 · 중장거리 레이오버 모두 있음`, lay);
+  const TY = { NB: ['B738', 'B38M'], A330: ['A332', 'A333', 'A339'], B777: ['B77W'] }, crew = []; for (const g of sz) for (let i = 0; i < g.need; i++) crew.push({ uid: 'u' + crew.length, job: g.job, rank: g.pos, base: g.base, types: g.job === 'fc' ? TY[g.fleet] : [], on: 1 });
+  const o = CREWA.roster({ rots: R.filter(r => r.s >= from && r.s < to && !r.bad && !r.chk).concat(SB), crew, from, to }, cfg, { tz }); ck(o.stats.fill > .995, `${ym} 자동 배정 ${o.stats.seats}자리 · 미배정 ${o.open.length}`, o.open.slice(0, 5));
+}
+console.log(`\n${n} ok, ${bad.length} fail`); if (bad.length) process.exit(1);

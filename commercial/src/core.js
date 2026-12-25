@@ -41,19 +41,24 @@ const REGS={A333:['HL8500','HL8501','HL8502','HL8560','HL8561'],A332:['HL8708','
   B738:['HL8030','HL8056','HL8067','HL8069','HL8070','HL8086','HL8095','HL8098','HL8220','HL8235','HL8300','HL8306','HL8323','HL8324','HL8326','HL8327','HL8329','HL8354','HL8363','HL8378','HL8379','HL8547','HL8564','HL8565','HL8737','HL8738']};
 const REG_MAP=(()=>{const m={};REGS.A333.forEach((r,i)=>m['333-0'+(i+1)]=r);REGS.A332.slice(1).forEach((r,i)=>m['332-0'+(i+2)]=r);REGS.B38M.slice(3,9).forEach((r,i)=>m['7M8-'+pad(i+4)]=r);REGS.B738.forEach((r,i)=>m['738-'+pad(i+1)]=r);return m;})();
 
+/* 회사별 기본 자료(3.179.0): 주소로 회사를 정함 — 프로그램은 하나, 자료만 다름. 주소가 회사 목록에 없으면 원래 자료 */
+const SD_CO=(()=>{try{const h=String(location.hostname||'');if(/^liberaura-works-vela\./.test(h))return CO_VELA;if(/^(localhost|127\.0\.0\.1)$/.test(h)&&(new URLSearchParams(location.search).get('co')||localStorage.getItem('sdCo'))==='vela'){localStorage.setItem('sdCo','vela');return CO_VELA;}}catch(e){}return null;})();
 function defaultDB(){
   const stn={};for(const c in STN0)stn[c]={n:STN0[c][0],z:STN0[c][1],kr:STN0[c][2]?1:0};
+  if(SD_CO)for(const sn of ['W26','S27'])SD_CO[sn].forEach(r=>r.split(' ').slice(1,3).forEach(c=>{if(!stn[c]&&APT[c])stn[c]={n:APT[c][0],z:APT[c][1],kr:APT[c][2]?1:0};}));
   const tails=[];const T=(id,type,base,o)=>tails.push(Object.assign({id,type,seats:TYPES[type].seats,cab:TYPES[type].cab.slice(),base},o||{}));
+  if(SD_CO)SD_CO.tails.forEach(([id,ty,b])=>T(id,ty,b,{known:1}));else{
   // 트리니티항공 기단 51대(2026-11-29 확인, Flightradar24 · Planespotters 기준) — 좌석은 기종 기본값
   T('HL8707','B77W','ICN',{known:1});T('HL8706','B77W','ICN',{known:1,seats:294,cab:[59,34,201]});
   REGS.A333.forEach(r=>T(r,'A333','ICN',{known:1}));
   REGS.A332.forEach(r=>T(r,'A332','ICN',r==='HL8708'?{known:1,seats:264,cab:[18,0,246]}:{known:1}));
   REGS.B38M.forEach(r=>T(r,'B38M','ICN',{known:1}));
   const bases=['ICN','ICN','ICN','ICN','ICN','ICN','ICN','ICN','ICN','GMP','GMP','GMP','GMP','GMP','TAE','TAE','TAE','TAE','TAE','CJJ','CJJ','CJJ','PUS','PUS','PUS','KWJ'];
-  REGS.B738.forEach((r,i)=>T(r,'B738',bases[i],{known:1}));
+  REGS.B738.forEach((r,i)=>T(r,'B738',bases[i],{known:1}));}
   const wide={};for(const k in WIDE_FN)WIDE_FN[k].forEach(n=>wide[n]=k);
   const pats=[];let n=0;
-  SCHED_W26.trim().split(/[\n|]/).forEach(r=>{const a=r.trim().split(/\s+/);if(a.length<6)return;
+  if(SD_CO)for(const sn of ['W26','S27'])SD_CO[sn].forEach(r=>{const a=r.split(' ');pats.push({id:'P'+(++n),sn,fn:SD_CO.code+a[0],fr:a[1],to:a[2],dep:hhmm(a[3]),arr:hhmm(a[4]),dow:a[5]==='D'?'1234567':a[5],ty:a[6]||'NB',ef:'',et:'',src:'P'});});
+  else SCHED_W26.trim().split(/[\n|]/).forEach(r=>{const a=r.trim().split(/\s+/);if(a.length<6)return;
     pats.push({id:'P'+(++n),sn:'W26',fn:'TW'+a[0],fr:a[1],to:a[2],dep:hhmm(a[3]),arr:hhmm(a[4]),dow:a[5]==='D'?'1234567':a[5],ty:wide[+a[0]]||'NB',ef:a[6]&&a[6]!=='-'?a[6]:'',et:a[7]||'',src:'P'});});
   return {ver:2,rev:21,schV:1,seq:n,
     seasons:[{id:'W26',name:'2026/27 동계',from:'2026-10-25',to:'2027-03-27'},{id:'S27',name:'2027 하계',from:'2027-03-28',to:'2027-10-30'}],

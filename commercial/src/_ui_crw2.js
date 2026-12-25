@@ -11,6 +11,8 @@ function cwBcLegs(lo,hi){if(typeof genLegs!=='function'||!DB||!DB.pats)return nu
   return L.map(l=>{const t=l.tail&&l.tail!=='TRAY'&&tailById(l.tail);return {k:l.id,fn:l.fn,from:l.from,to:l.to,dep:l.dep*6e4,arr:l.arr*6e4,ty:t?t.type:l.ty,kind:l.kind||'S',fp:l.fp||'',fcc:l.fcc?1:0,cnl:l.cnl?1:0,seats:seatsOf(l),dom:isKR(l.from)&&isKR(l.to)?1:0};});}
 function cwBcTz(at){const o={};for(const c in DB.stn)o[c]=sOff(c,Math.floor(at/6e4))/60;return o;}
 async function cwPaged(path){const out=[];let after='';for(let i=0;i<60;i++){const r=await gApi('GET',`${path}${path.includes('?')?'&':'?'}after=${encodeURIComponent(after)}`);if(!r.ok)return {err:r.err||'불러오지 못했습니다.'};out.push(...r.rows);after=r.next;if(!after)break;}return {rows:out};}
+/* 3.179.0 회사별 승무원 기지 · 편성 기본값(co_*.js의 crew) — 회사 자료가 있으면 그 회사 기지만 */
+if(typeof SD_CO!=='undefined'&&SD_CO&&SD_CO.crew){const B=SD_CO.crew.bases;for(const k of Object.keys(CREWA.DEF.bases))if(!B[k])delete CREWA.DEF.bases[k];Object.assign(CREWA.DEF.bases,B);CW_BASES.splice(0,CW_BASES.length,...Object.keys(B));if(SD_CO.crew.augTurnFt)CREWA.DEF.augTurnFt=SD_CO.crew.augTurnFt;}
 const cwAuto=()=>(CW.cfg&&CW.cfg.set&&CW.cfg.set.auto)||{};   /* 3.52.1 회사 편성 규정(규정 값 설정) — 자동 편성 · 시연 · 편성 필요에 씀 */
 const cwBaseOf=b=>{for(const k of CW_BASES)if(CREWA.DEF.bases[k].includes(b)||k===b)return k;return b;};
 const cwMoRange=()=>{const lo=CW.moYm,hi=cwMonth(lo,1);return [lo,hi];};
