@@ -94,7 +94,6 @@ setInterval(()=>{if(document.querySelector('[data-tz]'))U.tick();},15000);
 function fxRows(){const T0=A.D.T,r=[];for(let c=1;c<CUR.length;c++){const u=c===1?100:1,a=RV.fxDay(c,T0)*u,b=RV.fxDay(c,T0-1)*u;r.push({c,code:CUR[c],unit:u,a,b,d:a-b});}return r;}
 const FXN={JPY:'일본 엔',CNY:'중국 위안',THB:'태국 밧',USD:'미국 달러',SGD:'싱가포르 달러',AUD:'호주 달러',EUR:'유로'};
 const fxD=x=>x.d>0?`<span class="up">▲ ${x.d.toFixed(2)}</span>`:x.d<0?`<span class="dn">▼ ${(-x.d).toFixed(2)}</span>`:'<span class="mut">— 0.00</span>';
-const PLANE='<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M61 30.5c0 1.9-2.6 3.3-6 3.3H42.6L30.2 53.5h-5.4l6.1-19.7H18.6l-4.9 6.3H9.4l2.7-9.6-2.7-9.6h4.3l4.9 6.3h12.3L24.8 7.5h5.4l12.4 19.7H55c3.4 0 6 1.4 6 3.3z"/></svg>';
 function vDash(){const {D,S,L}=A,T0=D.T,dt=new Date(A.ASOF+'T00:00:00'),pm=D.M0-1,m=P.dash.m,td=U.todos();
   const fl=RV.fltDay(D,S,T0).sort((a,b)=>ROUTES[a.rt].f[a.leg]-ROUTES[b.rt].f[b.leg]),fp=fl.reduce((s,x)=>s+x.pax,0),fs=fl.reduce((s,x)=>s+x.seats,0);
   const rM=L.ma.get(D.M0)||new Float64Array(ACC.length),rev=-(rM[AI[4100]]+rM[AI[4110]]+rM[AI[4210]]),rP=L.ma.get(pm)||new Float64Array(ACC.length),revP=-(rP[AI[4100]]+rP[AI[4110]]+rP[AI[4210]]);
@@ -102,7 +101,7 @@ function vDash(){const {D,S,L}=A,T0=D.T,dt=new Date(A.ASOF+'T00:00:00'),pm=D.M0-
   const kp=(lab,val,sub)=>`<div class="kp"><span>${lab}</span><strong>${val}</strong><small>${sub}</small></div>`;
   const crm=RV.contRep(D,L,m),ct=crm.reduce((s,x)=>s+x.rev,0);
   return `<div class="dash">
-  <section class="hero"><div class="hero-art" aria-hidden="true">${PLANE}<svg viewBox="0 0 600 220" preserveAspectRatio="none"><path d="M-20 200Q200 10 620 60"/><path d="M-20 230Q260 60 620 130"/><path d="M80 240Q340 120 620 190"/></svg></div>
+  <section class="hero">
     <div class="hero-h"><div><h1>벨라에어 수입관리 종합 현황</h1><p>${dt.getFullYear()}년 ${dt.getMonth()+1}월 ${dt.getDate()}일 ${U.DW[dt.getDay()]}요일 · ${closed?ymK(pm)+' 마감 완료':ymK(pm)+' 마감 진행 중 ('+okN+'/'+cc.length+')'}</p></div>
       <div class="hbtns"><button type="button" class="hbtn g" data-act="tourStart">시연 경로</button><a class="hbtn" href="#/todo">업무함 <b>${td.n}</b></a></div></div>
     <div class="kps">${kp('금일 운항',`${N(fl.length)}편`,`예약 ${N(fp)}명 · 예약률 ${pc(fp,fs)}`)}${kp(`${ymK(D.M0)} 탑승 수익`,WK(rev),`전월 ${WK(revP)}`)}${kp(`${ymK(D.M0)} 판매`,WK(sold),'운임 + 유류할증료 + 부가서비스')}${kp(`${ymK(pm)} 탑승률`,pc(pp,ps),`탑승객 ${N(pp)}명`)}${kp('선수금 잔액',WK(L.unBal),`매출채권 ${WK(L.bal[AI[1200]])}`)}</div></section>

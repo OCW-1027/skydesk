@@ -186,10 +186,8 @@ main.wide{max-width:1320px;padding-top:22px}
 .dash{display:grid;gap:18px}.dash section{margin:0}
 .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px;box-shadow:0 1px 2px rgba(16,40,32,.05),0 12px 28px -14px rgba(16,40,32,.22);min-width:0}
 .card>header{display:flex;justify-content:space-between;align-items:center;gap:8px 12px;margin:0 0 10px;flex-wrap:wrap}.card h2{margin:0;font-size:16.5px}.card .bar{margin:0}
-.hero{position:relative;overflow:hidden;border-radius:18px;padding:26px 28px 24px;color:#fff;background:linear-gradient(120deg,#0a4435 0%,#0f6e56 55%,#1a9a79 100%);box-shadow:0 20px 40px -20px rgba(10,68,53,.6)}
-.hero-art{position:absolute;inset:0;pointer-events:none}.hero-art svg+svg{position:absolute;inset:0;width:100%;height:100%}.hero-art svg+svg path{fill:none;stroke:rgba(255,255,255,.14);stroke-width:1.5}
-.hero-art svg:first-child{position:absolute;right:150px;top:8px;width:104px;height:104px;fill:rgba(255,255,255,.14);transform:rotate(-20deg)}
-.hero-h{position:relative;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin:0 0 20px}.hero h1{color:#fff;font-size:25px;margin:0 0 4px}.hero p{margin:0;color:#cfe9e0;font-size:14px}
+.hero{position:relative;overflow:hidden;border-radius:18px;padding:22px 28px 24px;color:#fff;background:linear-gradient(120deg,#0a4435 0%,#0f6e56 55%,#1a9a79 100%);box-shadow:0 20px 40px -20px rgba(10,68,53,.6)}
+.hero-h{position:relative;display:flex;justify-content:space-between;align-items:center;gap:16px;margin:0 0 18px}.hero h1{color:#fff;font-size:25px;margin:0 0 4px}.hero p{margin:0;color:#cfe9e0;font-size:14px}
 .hbtn{background:#fff;color:var(--pri2);font-weight:760;border-radius:999px;padding:8px 16px;white-space:nowrap;box-shadow:0 6px 16px rgba(0,0,0,.2)}.hbtn:hover{text-decoration:none;background:#eefaf5}.hbtn b{background:var(--amb);color:#fff;border-radius:9px;padding:1px 7px;margin-left:4px;font-size:12.5px}
 .kps{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
 .kp{background:rgba(255,255,255,.11);border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:12px 14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 10px 18px -12px rgba(0,0,0,.4);min-width:0}
@@ -308,7 +306,7 @@ table.stm th,table.stm td{padding-left:4px;padding-right:4px}table.stm th:first-
   .mods i.n{position:absolute;top:3px;right:4px;min-width:16px;height:16px;font-size:10px;padding:0 4px}
   .subs{padding:8px;gap:6px}.subs a{font-size:13px;padding:7px 10px;border:1px solid #c5d1cb;min-height:36px}.subs a.on{border-color:var(--pri);box-shadow:inset 0 0 0 1px var(--pri)}
   main.wide{padding-top:14px}.dash{gap:14px}.card{padding:14px 14px}.hero{padding:18px 16px 16px;border-radius:14px}.hero h1{font-size:19px}.hero p{font-size:12.5px}.hero-h{margin-bottom:14px}
-  .hero-art svg:first-child{right:8px;top:44px;width:70px;height:70px}.hbtn{padding:6px 12px;font-size:13px}
+  .hbtn{padding:6px 12px;font-size:13px}
   .kps{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kp{padding:10px 11px}.kp strong{font-size:18.5px}.kp:last-child{grid-column:1/-1}
   .clk{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.clk span{font-size:10.5px;min-height:2.5em;display:grid;place-items:center}.clk b{font-size:15.5px}.clk em{font-size:9.5px}
   .dg{grid-template-columns:minmax(0,1fr);gap:14px}.dcol{gap:14px}.hubsvg .nl{font-size:15px}.hubsvg .rl{font-size:12px}
@@ -591,3 +589,6 @@ table.rsp.crd td:empty{display:none}
 /* v0.23.4: 영어 좁은 PC 창 머리글 — 「도움말」이 늘어난 만큼 조회 칸 자리를 남김 */
 @media (min-width:861px) and (max-width:1080px){html.en .top .popb{display:none}html.en .top{gap:10px}}
 @media (min-width:861px) and (max-width:1000px){html.en .top .brand small{display:none}}
+/* v0.23.5: 첫 화면 위쪽 띠 — 뜻 없는 곡선 · 비행기 그림 없앰, 휴대폰은 제목 아래에 단추 한 줄 */
+@media (max-width:560px){.hero-h{flex-direction:column;align-items:stretch;gap:10px}.hbtns{justify-content:flex-start;flex-wrap:nowrap}}
+@media (max-width:860px){.hbtns{align-items:stretch}.hbtns .hbtn{font-size:13px;line-height:1.5}}
