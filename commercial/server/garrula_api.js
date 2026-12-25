@@ -2397,7 +2397,7 @@ async function pdRosterPack(db, rows, when = '1') {
 async function seedHR(R, o) {
   const db = R.db, me = R.me, t0 = o.t0, D = 864e5, H = 3600e3, KST = 9 * H, B = o.B, pad = n => String(n).padStart(2, '0'), q = [];
   const today0 = Math.floor((t0 + KST) / D) * D - KST, nd = new Date(t0 + KST), py = nd.getUTCMonth() === 0 ? nd.getUTCFullYear() - 1 : nd.getUTCFullYear(), pm = nd.getUTCMonth() === 0 ? 12 : nd.getUTCMonth(), ymP = `${py}-${pad(pm)}`, start = Date.UTC(py, pm - 1, 1) - KST, ymOfK = ms => new Date(ms + KST).toISOString().slice(0, 7), dayOf = ms => new Date(ms + KST).toISOString().slice(0, 10);
-  const W = {}, HJ = {}, roster = new Set();
+  const W = {}, HJ = {}, roster = new Set(), VLC = String((R.env && R.env.SD_COMPANY) || '') === 'vela';   /* 3.179.1 시연 회사: 편성은 「시연 자료 만들기」가 바차트로 만드므로, 여기서는 급여에 쓰는 지난달 근무만 넣음 */
   const work = uid => W[uid] ||= { ft: 0, ot: 0, hol: 0, night: 0 };
   const run = async () => {
     for (let i = 0; i < q.length;) {
@@ -2419,20 +2419,20 @@ async function seedHR(R, o) {
     q.push(db.prepare(`INSERT INTO hr_moves(id, uid, d, kind, chg, note, by_uid, applied, at, t) VALUES(?,?,?,'join',?,'입사',?,1,?,?)`).bind('demo_' + rid('mv', 6), uid, jd, JSON.stringify({ dept, ttl }), B('P18'), t0, t0));
     if (i % 4 === 1) q.push(db.prepare(`INSERT INTO hr_moves(id, uid, d, kind, chg, note, by_uid, applied, at, t) VALUES(?,?,?,'promo',?,'정기 승진',?,1,?,?)`).bind('demo_' + rid('mv', 6), uid, `${py}-03-01`, JSON.stringify({ ttl }), B('P18'), t0, t0));
     if (job === 'fc' || job === 'cc') {
-      q.push(db.prepare(`INSERT INTO cr_crew(uid, rnk, types, u) VALUES(?,?,?,?) ON CONFLICT(uid) DO NOTHING`).bind(uid, RANK[id] || (job === 'fc' ? 'FO' : 'CC'), JSON.stringify(job === 'fc' ? (id === 'P25' ? ['A321', 'B738'] : id === 'P123' ? ['A330'] : ['A321']) : []), t0));
+      q.push(db.prepare(`INSERT INTO cr_crew(uid, rnk, types, u) VALUES(?,?,?,?) ON CONFLICT(uid) DO NOTHING`).bind(uid, RANK[id] || (job === 'fc' ? 'FO' : 'CC'), JSON.stringify(job === 'fc' ? (VLC ? (id === 'P123' ? ['A332', 'A333', 'A339'] : ['B738', 'B38M']) : id === 'P25' ? ['A321', 'B738'] : id === 'P123' ? ['A330'] : ['A321']) : []), t0));
       roster.add(q[q.length - 1]);
     }
   });
   /* 2. 근무 묶음 · 배정: 오전 묶음 A는 지난달 1일 ~ 2주 뒤 매일(기장 · 부기장 · 사무장 3명씩, 객실 7명이 돌아가며), 오후 묶음 B는 오늘부터 이틀마다(객실 자리는 비워 둠 — 추천 확인용) */
   const CAP = ['P23', 'P24', 'P25'], FO = ['P26', 'P27', 'P28'], PUR = ['P29', 'P30', 'P31'], CC = ['P32', 'P33', 'P34', 'P35', 'P36', 'P37', 'P38'], NEED = JSON.stringify({ CAP: 1, FO: 1, PUR: 1, CC: 2 });
-  const RT = [['ICN', 'NRT', 'VL101', 'VL102'], ['ICN', 'KIX', 'VL121', 'VL122'], ['ICN', 'FUK', 'VL141', 'VL142'], ['GMP', 'CJU', 'VL201', 'VL202', 'VL203', 'VL204']], M = 60e3;
+  const RT = VLC ? [['ICN', 'HIJ', 'VL201', 'VL202'], ['ICN', 'TAK', 'VL211', 'VL212'], ['ICN', 'KOJ', 'VL231', 'VL232'], ['GMP', 'CJU', 'VL103', 'VL104', 'VL105', 'VL106']] : [['ICN', 'NRT', 'VL101', 'VL102'], ['ICN', 'KIX', 'VL121', 'VL122'], ['ICN', 'FUK', 'VL141', 'VL142'], ['GMP', 'CJU', 'VL201', 'VL202', 'VL203', 'VL204']], M = 60e3;
   const legsOf = (d0, r, pmo) => r.length === 4 ? [{ fl: r[2], dep: d0 + 7 * H, arr: d0 + 9 * H + 20 * M, from: r[0], to: r[1] }, { fl: r[3], dep: d0 + 10 * H + 30 * M, arr: d0 + 12 * H + 50 * M, from: r[1], to: r[0] }]
     : [0, 1, 2, 3].map(j => ({ fl: r[2 + j], dep: d0 + (pmo ? 14 : 7) * H + j * 2 * H, arr: d0 + (pmo ? 14 : 7) * H + j * 2 * H + 70 * M, from: j % 2 ? r[1] : r[0], to: j % 2 ? r[0] : r[1] }));
-  const days = Math.round((today0 - start) / D) + 14; let lvSet = null;
+  const days = VLC ? new Date(Date.UTC(py, pm, 0)).getUTCDate() : Math.round((today0 - start) / D) + 14; let lvSet = null;
   const pair = (k, d0, legs, s, code, crew) => { const rel = Math.round((d0 - today0) / D), st = rel < 0 ? 'done' : rel <= 6 ? 'pub' : 'plan', e = legs[legs.length - 1].arr + 30 * M, ft = legs.reduce((x, l) => x + l.arr - l.dep, 0), id = 'demo_cp' + rid('', 8), ym = ymOfK(s), L = JSON.stringify(legs), LA = JSON.stringify(legs.map(l => Object.assign({}, l, { adep: l.dep, aarr: l.arr })));
-    q.push(db.prepare(`INSERT INTO cr_pairs(id, code, rot, kind, s, e, ft, legs, comp, rest_cls, cc_extra, ac_type, base, need, st, ym, note, by_uid, t, u, rev) VALUES(?,?,'','flt',?,?,?,?,'C1F1',0,0,'A321','ICN',?,'open',?,'',?,?,?,1)`).bind(id, code, s, e, ft, L, NEED, ym, B('P05'), t0, t0));
+    q.push(db.prepare(`INSERT INTO cr_pairs(id, code, rot, kind, s, e, ft, legs, comp, rest_cls, cc_extra, ac_type, base, need, st, ym, note, by_uid, t, u, rev) VALUES(?,?,'','flt',?,?,?,?,'C1F1',0,0,?,'ICN',?,'open',?,'',?,?,?,1)`).bind(id, code, s, e, ft, L, VLC ? 'B738' : 'A321', NEED, ym, B('P05'), t0, t0));
     if (ym === ymP) for (const [x] of crew) work(B(x)).ft += ft;
-    crew.forEach(([x, pos]) => q.push(db.prepare(`INSERT INTO wk_duties(id, uid, kind, s, e, as_t, ae_t, ft, aft, legs, comp, ac_type, src, ref, st, ym, note, pos, ack_t, by_uid, t, u) VALUES(?,?,'flt',?,?,?,?,?,?,?,'C1F1','A321','crew',?,?,?,?,?,?,?,?,?)`).bind(rid('wd'), B(x), s, e, st === 'done' ? s : 0, st === 'done' ? e : 0, ft, st === 'done' ? ft : 0, st === 'done' ? LA : L, id, st, ym, code, pos, st === 'done' || (st === 'pub' && rel < 3) ? t0 : 0, B('P05'), t0, t0)));
+    crew.forEach(([x, pos]) => q.push(db.prepare(`INSERT INTO wk_duties(id, uid, kind, s, e, as_t, ae_t, ft, aft, legs, comp, ac_type, src, ref, st, ym, note, pos, ack_t, by_uid, t, u) VALUES(?,?,'flt',?,?,?,?,?,?,?,'C1F1',?,'crew',?,?,?,?,?,?,?,?,?)`).bind(rid('wd'), B(x), s, e, st === 'done' ? s : 0, st === 'done' ? e : 0, ft, st === 'done' ? ft : 0, st === 'done' ? LA : L, VLC ? 'B738' : 'A321', id, st, ym, code, pos, st === 'done' || (st === 'pub' && rel < 3) ? t0 : 0, B('P05'), t0, t0)));
     return { rel, s, e }; };
   for (let k = 0; k < days; k++) { const d0 = start + k * D, r = RT[k % 4], md = dayOf(d0).slice(5).replace('-', '');
     const a = pair(k, d0, legsOf(d0, r), d0 + 6 * H, `${r[2]}-${md}`, [[CAP[k % 3], 'CAP'], [FO[k % 3], 'FO'], [PUR[k % 3], 'PUR'], [CC[(2 * k) % 7], 'CC'], [CC[(2 * k + 1) % 7], 'CC']]);
@@ -2444,7 +2444,7 @@ async function seedHR(R, o) {
     work(B('P10')).ot += wd === 5 ? 60 : 0; work(B('P10')).hol += hol ? 480 : 0;
     q.push(db.prepare(`INSERT INTO wk_duties(id, uid, kind, s, e, ot, hol, src, st, ym, note, by_uid, t, u) VALUES(?,?,'sh',?,?,?,?,'att','done',?,?,?,?,?)`).bind(rid('wd'), B('P10'), d0 + 6 * H, d0 + 15 * H + (wd === 5 ? H : 0), wd === 5 ? 60 : 0, hol ? 480 : 0, ymP, hol ? '휴일 근무' : '', B('P09'), t0, t0)); }
   await run();
-  q.push(db.prepare(`INSERT INTO wk_close(ym, st, by_uid, t, n) VALUES(?, 'closed', 'demo', ?, 0) ON CONFLICT(ym) DO NOTHING`).bind(ymP, t0),
+  q.push(db.prepare(`INSERT INTO wk_close(ym, st, by_uid, t, n) VALUES(?, ?, 'demo', ?, 0) ON CONFLICT(ym) DO NOTHING`).bind(ymP, VLC ? 'open' : 'closed', t0),
     db.prepare(`INSERT INTO wk_month(uid, ym, ft, duty, ot, night, hol, lv, n, u) SELECT uid, ?, SUM(CASE WHEN aft>0 THEN aft ELSE ft END), SUM(CASE WHEN kind IN (${WK_WORK}) THEN (CASE WHEN ae_t>as_t AND as_t>0 THEN ae_t-as_t ELSE e-s END) ELSE 0 END), SUM(ot), SUM(night), SUM(hol), SUM(CASE WHEN kind='lv' THEN days ELSE 0 END), COUNT(*), ? FROM wk_duties WHERE ym=? AND st<>'cancel' AND uid IN (SELECT id FROM users WHERE demo=1) GROUP BY uid ON CONFLICT(uid, ym) DO NOTHING`).bind(ymP, t0, ymP));
   /* 4. 급여 기준 · 지난달 급여(확정 · 공개) — 그달 정기 작업이 이미 있으면 넣지 않음 */
   const BASE = { 실장: [6200000], 파트장: [4600000], 비서: [3300000], 대표이사: [12000000], 본부장: [7500000], 팀장: [5200000], 지점장: [5200000], 통제실장: [5600000], 과장: [4300000], 대리: [3600000], 사원: [3000000], 운항관리사: [4000000], 정비사: [3800000], 기장: [8800000, 70000], 부기장: [5900000, 45000], 사무장: [3500000, 16000], 승무원: [2700000, 12000] };
@@ -5567,7 +5567,7 @@ async function crewApi(R) {
     const nq = (await crPeople(db)).filter(x => x.est === 'on' && (!x.rnk || (x.job === 'fc' && !jp(x.types, []).length))).map(x => ({ uid: x.id, nm: x.nm, job: x.job, rank: x.rnk || '' })).slice(0, 50);
     const off = (await db.prepare(`SELECT w.uid, x.nm, e.st, COUNT(*) AS n FROM wk_duties w JOIN hr_emp e ON e.uid=w.uid AND e.st<>'on' JOIN users x ON x.id=w.uid WHERE w.src='crew' AND w.ref<>'' AND w.st IN ('plan','pub') AND w.s>=? AND w.s<? GROUP BY w.uid LIMIT 50`).bind(Math.max(lo, t), hi).all()).results || [];
     const BG = await crBudget(db, tz);
-    return J({ ok: true, scope: (jp(row.info, {}) || {}).scope || [], budget: BG, wc: CR_WC, ym, from: lo, to: hi, st: row.st || 'draft', due: row.due || dflt, dueDflt: row.due ? 0 : 1, pubT: row.pub_t || 0, pubBy: row.pub_nm || '', pairs: a.n, bc: a.bc || 0, seats: a.seats, plan: d.a || 0, pub: d.b || 0, people: d.ppl || 0, alerts: al.n, noQual: nq, offDuty: off.map(x => ({ uid: x.uid, nm: x.nm, st: x.st, n: x.n })) });
+    return J({ ok: true, scope: (jp(row.info, {}) || {}).scope || [], cl: ((await db.prepare(`SELECT ym FROM wk_close WHERE st='closed' ORDER BY ym DESC LIMIT 60`).all()).results || []).map(x => x.ym), budget: BG, wc: CR_WC, ym, from: lo, to: hi, st: row.st || 'draft', due: row.due || dflt, dueDflt: row.due ? 0 : 1, pubT: row.pub_t || 0, pubBy: row.pub_nm || '', pairs: a.n, bc: a.bc || 0, seats: a.seats, plan: d.a || 0, pub: d.b || 0, people: d.ppl || 0, alerts: al.n, noQual: nq, offDuty: off.map(x => ({ uid: x.uid, nm: x.nm, st: x.st, n: x.n })) });
   }
   /* 편성 필요 알림: 바차트와 맞춰 본 결과(추가 · 결항 · 시각 변경 · 기재 변경)를 화면이 올림 → 스케줄 담당 누구나 봄. 같은 변경은 한 번만, 바차트에서 되돌린 변경은 저절로 닫힘 */
   if (p[1] === 'alerts') {
