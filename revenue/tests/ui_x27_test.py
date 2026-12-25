@@ -1,0 +1,50 @@
+"""Liberaura Revenue v0.23.2 화면 시험 — 제품 이름 변경: 보이는 곳에 이전 이름 없음 · 이전 이름 파일도 그대로 읽음 · 머리글 폭
+python3 tests/ui_x27_test.py  (ASOF 기본 2026-12-05)"""
+import os,sys,threading,http.server,socketserver,functools
+from playwright.sync_api import sync_playwright
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import _settle
+HERE=os.path.dirname(os.path.abspath(__file__));DIST=os.environ.get('RAS_DIST') or os.path.abspath(os.path.join(HERE,'..','dist'));ASOF=os.environ.get('ASOF','2026-12-05');SHOT=os.environ.get('SHOT')
+class H(http.server.SimpleHTTPRequestHandler):
+    def log_message(self,*a):pass
+srv=socketserver.ThreadingTCPServer(('127.0.0.1',0),functools.partial(H,directory=DIST));srv.daemon_threads=True
+threading.Thread(target=srv.serve_forever,daemon=True).start()
+URL=f'http://127.0.0.1:{srv.server_address[1]}/index.html?asof={ASOF}';fails=[]
+def ok(c,m):
+    print(('ok   ' if c else 'FAIL ')+m,flush=True)
+    if not c:fails.append(m)
+# 화면 글자 · 창 제목 · 설명 글(title · placeholder · aria-label) · 화면 표 내려받기의 파일 이름과 내용
+CHK=r"""(()=>{const o=[],R=/sky\s*_?desk|스카이데스크/i,t=document.body.innerText;if(R.test(t))o.push('글자 '+t.match(/.{0,20}sky\s*_?desk.{0,20}/i));if(R.test(document.title))o.push('제목 '+document.title);
+ for(const e of document.querySelectorAll('[title],[placeholder],[aria-label],[alt],[download]'))for(const a of ['title','placeholder','aria-label','alt','download'])if(R.test(e.getAttribute(a)||''))o.push(a+' '+e.getAttribute(a));
+ const g=UI.A.gridCsv;if(g&&R.test(JSON.stringify(g)))o.push('CSV '+g[0]);return [o,g?g[0]:''];})()"""
+HD=r"""(()=>{const b=document.querySelector('.brand b'),r=document.createRange();r.selectNodeContents(b);const q=b.getBoundingClientRect(),h=document.querySelector('header')||b.closest('div');
+ const tops=new Set([...r.getClientRects()].filter(x=>x.width>0).map(x=>Math.round(x.top)));let ov=[];const B=document.querySelector('.brand').getBoundingClientRect();
+ for(const e of h.querySelectorAll('button,a:not(.brand),nav')){const x=e.getBoundingClientRect();if(!x.width||!x.height||e.closest('.brand'))continue;if(x.left<B.right-1&&x.right>B.left+1&&x.top<B.bottom-1&&x.bottom>B.top+1)ov.push((e.innerText||e.getAttribute('aria-label')||e.className).slice(0,20));}
+ return {t:b.textContent,lines:tops.size,cut:b.scrollWidth-b.clientWidth,right:Math.round(q.right),vw:innerWidth,sx:document.documentElement.scrollWidth-innerWidth,ov};})()"""
+with sync_playwright() as p:
+    b=p.chromium.launch();cx=b.new_context(viewport={'width':1440,'height':900},accept_downloads=True);cx.route('https://cdn.jsdelivr.net/**',lambda r:r.abort());cx.add_init_script(_settle.INIT);pg=cx.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
+    RDY="window.UI&&UI.A.D&&document.querySelector('#pg h1')"
+    for lang in ('ko','en'):
+        pg.set_viewport_size({'width':1440,'height':900});pg.goto(URL+f'&lang={lang}#/dash');pg.wait_for_function(RDY,timeout=60000)
+        ids=[x for x in pg.evaluate("[...new Set(UI.MENU0.flatMap(m=>m.it.map(x=>x[0])))]") if x]+['doc/8522'];bad=[];names=set()
+        for h in ids:
+            pg.evaluate("h=>{UI.A.gridCsv=null;location.hash='#/'+h;}",h);pg.wait_for_timeout(200);r=pg.evaluate(CHK);bad+=[h+': '+x for x in r[0]]
+            if r[1]:names.add(r[1])
+        ok(len(ids)>=60 and not bad,f'1 {lang} 전 화면 {len(ids)}개에 이전 이름 없음(글자 · 창 제목 · 설명 글 · 표 내려받기) {bad[:4]}')
+        ok(len(names)>=5 and all(x.startswith('Liberaura_Revenue_') or not x.lower().startswith('sky') for x in names),f'2 {lang} 내려받는 파일 이름 {len(names)}종 예: {sorted(names)[:2]}')
+        ok('Liberaura Revenue' in pg.title() and 'Liberaura Revenue v0.' in pg.evaluate("document.body.innerText"),f'3 {lang} 창 제목 · 아래쪽 판 표기 {pg.title()!r}')
+        for w in (1440,1280,1024,900,820,390,360):
+            pg.set_viewport_size({'width':w,'height':900});pg.goto(URL+f'&lang={lang}#/dash');pg.wait_for_function(RDY,timeout=60000);pg.wait_for_timeout(450);r=pg.evaluate(HD)
+            ok(r['t']=='Liberaura Revenue' and r['lines']==1 and r['cut']<=1 and r['right']<=r['vw'] and r['sx']<=0 and not r['ov'],f'4 {lang} {w}px 위쪽 이름 한 줄 · 넘침 · 겹침 없음 {r}')
+            if SHOT and w in (1440,1024,390):pg.screenshot(path=f'{SHOT}/{lang}_{w}.png',clip={'x':0,'y':0,'width':w,'height':420})
+    # 5) 이전 이름으로 내려받아 둔 파일도 지금처럼 「가상 자료」로 읽음, 새 파일의 표시는 새 이름
+    r=pg.evaluate(r"""(()=>{const A=UI.A,D=A.D,old=s=>s.replaceAll('Liberaura Revenue','SkyDesk Revenue'),non=s=>s.replaceAll('Liberaura Revenue 가상 자료','외부 자료'),o={};
+      const au=RV.authExport(D).text,af=t=>{const B=RV.authParse(t,D,A.S);return [B.meta.virtual,B.rows.length];};
+      const P=RV.bspPers(D,'BSPKR',1)[0],bs=RV.bspExport(D,'BSPKR',P.key).text,bf=t=>{const B=RV.bspParse(t);return [B.meta.virtual,B.rows.length];};
+      let fd='';RV.feedExport(D,{from:D.T-3,to:D.T-1},s=>{fd+=s;});const ff=t=>{const q=RV.feedParser({T:D.T});q.push(t);const F=q.end();return [F.meta.virtual,F.n];};
+      for(const [k,t,f] of [['auth',au,af],['bsp',bs,bf],['feed',fd,ff]])o[k]=[t.includes('Liberaura Revenue 가상 자료')&&!/skydesk/i.test(t),old(t)!==t,f(t),f(old(t)),f(non(t))];
+      return o;})()""")
+    for k,nm in (('auth','승인 번호 양식'),('bsp','BSP 보고'),('feed','판매 자료')):
+        x=r[k];ok(x[0] and x[1] and x[2][0] is True and x[2][1]>0 and x[3]==x[2] and x[4][0] is False,f'5 {nm}: 새 파일은 새 이름 표시, 이전 이름 파일도 똑같이 가상 자료로 읽음, 표시 없는 파일은 외부 자료 {x}')
+    ok(not errs,f'화면 오류 없음 {errs[:3]}');b.close()
+print('ALL PASS' if not fails else f'FAIL {len(fails)}')
+sys.exit(1 if fails else 0)

@@ -100,7 +100,7 @@ if(!POP){
     ackId='';ACKT=Date.now();U.toast(d.ok?'원래 창에서 열었습니다.':'원래 창에서 열 수 없는 화면입니다. 원래 창에서 직접 열어 주십시오.');});
   /* 열기 결과 안내 직후(3초) 원래 창 저장으로 생긴 「불러왔습니다」 안내가 결과를 덮지 않게 */
   let ACKT=0;{const t0=U.toast;U.toast=(m,...x)=>{if(ACKT&&Date.now()-ACKT<3000&&typeof m==='string'&&m.indexOf('저장한 내용을 불러왔습니다')>=0)return;return t0(m,...x);};}
-  ACT.popMain=()=>{const w=window.opener;if(!w||w.closed){U.toast('원래 창이 없습니다. SkyDesk Revenue 원래 창에서 이 화면을 열어 주십시오.');return;}
+  ACT.popMain=()=>{const w=window.opener;if(!w||w.closed){U.toast('원래 창이 없습니다. Liberaura Revenue 원래 창에서 이 화면을 열어 주십시오.');return;}
     if(ackId){try{w.postMessage({sdrpop:'cancel',id:ackId},ORG());}catch(e){}}   /* R42-04: 기다리던 앞 요청은 취소 */
     ackId=Math.random().toString(36).slice(2,10);try{w.postMessage({sdrpop:'open',p:raw(),id:ackId},ORG());}catch(e){}
     clearTimeout(ackT);ackT=setTimeout(expire,1500);};   /* 시간이 다 되면 원래 창에 취소를 보내 뒤늦게 열지 않게 */
@@ -110,7 +110,7 @@ if(!POP){
   const r0=U.render;U.render=(...a)=>{r0(...a);const r=raw(),b=base(r);   /* 권한에 따른 이동이 끝난 실제 화면 기준 */
     if(POPNO.has(b)&&A.D)$('#pg').innerHTML=`<header class="ph"><h1>${esc(NM(r))}</h1></header><p class="note">이 화면은 입력 · 설정 화면이라 새 창에서는 보이지 않습니다. 원래 창에서 쓰십시오.</p><p><button type="button" class="btn" data-act="popMain">원래 창에서 열기</button></p>`;
     if(A.D&&U.rev()!==shown){shown=U.rev();at=Date.now();note();}
-    const n=$('#popNm');if(n)n.textContent=NM(r);if(A.D){const en=U.lang&&U.lang()==='en';document.title=(en?U.tr(NM(r)):NM(r))+(en?' (new window · view only)':' (새 창 · 보기 전용)')+' — SkyDesk Revenue';}
+    const n=$('#popNm');if(n)n.textContent=NM(r);if(A.D){const en=U.lang&&U.lang()==='en';document.title=(en?U.tr(NM(r)):NM(r))+(en?' (new window · view only)':' (새 창 · 보기 전용)')+' — Liberaura Revenue';}
     if(!at){at=Date.now();note();}};
 }
 })();

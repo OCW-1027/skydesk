@@ -10,7 +10,7 @@ const canE=()=>U.me().unit==null&&U.lv('in')>=2,tick=()=>new Promise(r=>setTimeo
 const PERN={m1:'전월 1개월',m3:'최근 3개월',fw:'최근 3개월 + 향후 예약'};
 const perOf=k=>{const D=A.D,m=D.M0;return k==='m1'?[ymFirst(m-1),ymLast(m-1)]:k==='m3'?[ymFirst(m-2),D.T-1]:[ymFirst(m-2),D.T+400];};
 const cntOf=k=>{A.fdCnt=A.fdCnt||{};if(A.fdCnt[k]==null){const p=perOf(k);A.fdCnt[k]=RV.feedCount(A.D,p[0],p[1]);}return A.fdCnt[k];};
-const fname=(k,bad)=>{const p=perOf(k);return `SkyDesk_Revenue_가상추출파일_${dstr(p[0])}_${dstr(Math.min(p[1],A.D.T+400))}${bad?'_오류포함':''}.csv`;};
+const fname=(k,bad)=>{const p=perOf(k);return `Liberaura_Revenue_가상추출파일_${dstr(p[0])}_${dstr(Math.min(p[1],A.D.T+400))}${bad?'_오류포함':''}.csv`;};
 const mb=b=>b>=1048576?(b/1048576).toFixed(1)+'MB':Math.max(1,Math.round(b/1024))+'KB';
 const fmtT=t=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return `${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`;};
 /* 저장해 둔 업로드 자료를 처음 한 번 불러옴 */
@@ -73,7 +73,7 @@ function vFeed(){load();const F=A.feed,D=A.D;if(A.feed===undefined)return '<p cl
   const all=RV.feedStats(F,D.T),ms=all.months.map(x=>x.m);if(P.fd.m&&!ms.includes(+P.fd.m))P.fd.m=0;const m=+P.fd.m,S=m?RV.feedStats(F,D.T,m):all,t=S.tot,sum=o=>o.rev+o.yq+o.fee;
   const pc=(a,b)=>b?(a/b*100).toFixed(1)+'%':'—',grp=(L,h,top)=>tbl([{h},{h:'구간',a:'r'},{h:'운임 수익',a:'r'},{h:'비중',a:'r'}],L.slice(0,top||12).map(x=>[`<b>${esc(x.k)}</b>`,N(x.n),W(Math.round(x.rev)),pc(x.rev,t.rev)]),{cls:'plain'});
   const mrows=all.months.map(x=>[{raw:`<td class="hd c" data-l="월"><b>${ymK(x.m)}</b></td>`},N(x.fl.n),W(Math.round(x.fl.rev)),W(Math.round(x.fl.yq)),W(Math.round(x.fl.fee)),`<b>${W(Math.round(sum(x.fl)))}</b>`,x.bk.n?N(x.bk.n):'—',x.bk.n?W(Math.round(sum(x.bk))):'—']);
-  A.gridCsv=['SkyDesk_Revenue_업로드자료_월별집계.csv',[['월','탑승 구간','운임 수익','유류할증료','부가수수료','합계','예약 구간','예약 금액']].concat(all.months.map(x=>[ymStr(x.m),x.fl.n,Math.round(x.fl.rev),Math.round(x.fl.yq),Math.round(x.fl.fee),Math.round(sum(x.fl)),x.bk.n,Math.round(sum(x.bk))]))];
+  A.gridCsv=['Liberaura_Revenue_업로드자료_월별집계.csv',[['월','탑승 구간','운임 수익','유류할증료','부가수수료','합계','예약 구간','예약 금액']].concat(all.months.map(x=>[ymStr(x.m),x.fl.n,Math.round(x.fl.rev),Math.round(x.fl.yq),Math.round(x.fl.fee),Math.round(sum(x.fl)),x.bk.n,Math.round(sum(x.bk))]))];
   let rec='';
   if(F.meta.virtual){const R=RV.feedRecon(D,A.L,F),ng=R.filter(x=>!x.ok&&!x.part).length,lm=D.liftMiss.filter(x=>!A.S.lift[x.id]).length,hs=D.holds.filter(h=>!A.S.rel[h.id]).length;
     rec=`<section><h2>장부 대조 <span class="sm mut">탑승분 — 운임 + 유류할증료 + 부가서비스</span></h2>

@@ -8,7 +8,7 @@ P.bs={ent:'BSPKR',per:0,tab:'diff'};
 const canE=()=>U.me().unit==null&&U.lv('settle')>=2;
 const pers=()=>RV.bspPers(A.D,P.bs.ent,5);
 const perN=p=>p.w?`${md(p.from)} ~ ${md(p.to)} 주간`:`${ymK(p.m)} ${p.p+1}회차(${+dstr(p.from).slice(8)} ~ ${+dstr(p.to).slice(8)}일)`;
-const fname=(ent,p)=>`SkyDesk_Revenue_가상BSP보고_${ent}_${dstr(p.from)}_${dstr(p.to)}.csv`;
+const fname=(ent,p)=>`Liberaura_Revenue_가상BSP보고_${ent}_${dstr(p.from)}_${dstr(p.to)}.csv`;
 const mb=b=>b>=1048576?(b/1048576).toFixed(1)+'MB':Math.max(1,Math.round(b/1024))+'KB';
 function load(){if(A.bsp!==undefined||A.bsLoading)return;A.bsLoading=1;U.att.get('bsp').then(x=>{A.bsp=x&&x.B&&x.B.rows?Object.assign({},x,{B:RV.bspUp(x.B)}):null;A.bsLoading=0;U.render();});}
 const logIt=m=>{(A.S.log=A.S.log||[]).push({t:Date.now(),m,u:A.S.me});if(A.S.log.length>300)A.S.log.shift();U.saveS();};
@@ -60,7 +60,7 @@ function vBsp(){load();if(!BS.BSPS.includes(P.bs.ent))P.bs.ent='BSPKR';const D=A
     if((r.ty==='EXCH'||r.ty==='VOID')&&r.k==='oo')return ask(r,r.ty==='VOID'?'자사 무효 기록 — BSP 보고 누락':'자사 변경 기록 — BSP 교환 발권 보고 누락');
     if(r.k==='amt')return (r.f.length?r.f.map(f=>RV.RULES[f.rule].nm).join(' · ')+` — <a href="#/doc/${r.i}">심사 내역</a>`:'보고 금액 확인 필요')+(r.hd?' <span class="pill amb">장부 보류</span>':'');
     const k=`${R.ent}|${R.from}|${r.k}|${r.tk}${r.ty}`,q=bx[k];return (r.k==='bo'?'자사 발권 기록 없음':'BSP 보고 누락')+(q?` — <span class="pill blu">확인 요청 ${md(q.day)}</span>`:E?` <button type="button" class="btn sm g" data-act="bspAsk" data-k="${k}">확인 요청</button>`:'');};
-  A.gridCsv=[`SkyDesk_Revenue_BSP대조_${R.ent}_${dstr(R.from)}.csv`,[['구분','거래','항공권번호','대리점','거래일','BSP보고순액','기준순액','차이','통화','사유']].concat(R.rows.filter(r=>r.k!=='ok').map(r=>[KN[r.k][0],BS.TYN[r.ty],r.tk,r.agn,r.day?dstr(r.day):'',r.b,r.x==null?'':r.x,r.d,R.cur,r.f.map(f=>RV.RULES[f.rule].nm).join(' / ')]))];
+  A.gridCsv=[`Liberaura_Revenue_BSP대조_${R.ent}_${dstr(R.from)}.csv`,[['구분','거래','항공권번호','대리점','거래일','BSP보고순액','기준순액','차이','통화','사유']].concat(R.rows.filter(r=>r.k!=='ok').map(r=>[KN[r.k][0],BS.TYN[r.ty],r.tk,r.agn,r.day?dstr(r.day):'',r.b,r.x==null?'':r.x,r.d,R.cur,r.f.map(f=>RV.RULES[f.rule].nm).join(' / ')]))];
   const is=Object.keys(B.iss),t=R.tie;
   return ctl+`<section><h2>대조 결과 <span class="sm mut"><span data-noi18n>${esc(X.name)}</span> · ${mb(X.size)}</span></h2>
     ${U.sumBar([['BSP 보고',N(B.rows.length)+'건',`${ENT[EI[R.ent]].nm} · ${dstr(R.from)} ~ ${dstr(R.to)}`],['일치',N(s.ok)+'건',''],['금액 차이',N(s.amt)+'건',s.adm?'ADM 대상 '+LA(s.adm):''],['무효 불일치',N(s.vd+s.vs)+'건',`무효 · 교환 발권 행 ${N(nVE)}건`],['발권 기록 확인 불가',N(s.bo)+'건','자사 발권 기록 없음'],['BSP 기록 없음',N(s.oo)+'건','BSP 보고 누락']])}
