@@ -110,7 +110,7 @@ function msgOut(me){if(gSrv())return null;const M=msgD(),o={type:'tw-hub-msg',ve
 function msgMerge(o){const M=msgD();let n=0;['ppl','ch','ps','rx'].forEach(k=>{const X=o[k]||{};for(const id in X){const a=M[k][id],b=X[id];if(!isObj(b))continue;if(!a||(b.u||0)>(a.u||0)){M[k][id]=b;n++;}}});return n;}
 function msgOnMerge(){msgBadge();if(!$('pgMsg').hidden)msgRender();}
 /* ── 화면 ── */
-const msgAv=(p,id)=>{const nm=(p&&p.nm)||'?',i=[...String(id||nm)].reduce((s,c)=>s+c.charCodeAt(0),0),t=id==='sys'?'SD':nm.length>=3?nm.slice(1,3):nm.slice(-2);return `<span class="mgav" style="background:${id==='sys'?'#17212d':MGPAL[i%MGPAL.length]}" aria-hidden="true">${esc(t)}${gxImg(id)}${gPresDot(id)}</span>`;};
+const msgAv=(p,id)=>{const nm=(p&&p.nm)||'?',i=[...String(id||nm)].reduce((s,c)=>s+c.charCodeAt(0),0),t=id==='sys'?'LB':nm.length>=3?nm.slice(1,3):nm.slice(-2);return `<span class="mgav" style="background:${id==='sys'?'#17212d':MGPAL[i%MGPAL.length]}" aria-hidden="true">${esc(t)}${gxImg(id)}${gPresDot(id)}</span>`;};
 const msgTm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes());};
 const msgDay=t=>{const d=new Date(t),z=new Date(),y=new Date(z.getTime()-864e5),s=x=>x.toDateString();return s(d)===s(z)?'오늘':s(d)===s(y)?'어제':`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} (${'일월화수목금토'[d.getDay()]})`;};
 /* 3.40.0: 주소 → 링크, 드라이브 · 원드라이브 · SharePoint 등은 자료 카드. 관리자가 허용 주소를 정했으면 그 밖의 주소는 글자로만 */

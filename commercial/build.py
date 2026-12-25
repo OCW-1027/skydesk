@@ -22,7 +22,7 @@ def page(web):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="manifest" href="/app.webmanifest"><meta name="theme-color" content="#0f1f3d"><link rel="apple-touch-icon" href="/assets/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/app.webmanifest"><meta name="theme-color" content="#0f1f3d"><link rel="apple-touch-icon" href="/assets/icon-192.png?v=lb"><meta name="apple-mobile-web-app-capable" content="yes">
 <title>Liberaura Works</title>
 <meta name="author" content="ac-note.com">
 <meta name="copyright" content="© 2026 ac-note.com">
@@ -60,7 +60,7 @@ open('dist/web/index.html','w',encoding='utf-8').write(page(True))
 def gpage():
   t=page(True)
   for o,n in [('<title>Liberaura Works</title>','<title>Garrula</title>'),
-    ('<link rel="manifest" href="/app.webmanifest"><meta name="theme-color" content="#0f1f3d"><link rel="apple-touch-icon" href="/assets/icon-192.png">','<link rel="manifest" href="/garrula/app.webmanifest"><meta name="theme-color" content="#0b5d57"><link rel="apple-touch-icon" href="/garrula/icon-192.png"><meta name="apple-mobile-web-app-title" content="Garrula">'),
+    ('<link rel="manifest" href="/app.webmanifest"><meta name="theme-color" content="#0f1f3d"><link rel="apple-touch-icon" href="/assets/icon-192.png?v=lb">','<link rel="manifest" href="/garrula/app.webmanifest"><meta name="theme-color" content="#0b5d57"><link rel="apple-touch-icon" href="/garrula/icon-192.png"><meta name="apple-mobile-web-app-title" content="Garrula">'),
     ("window.SD_BUILD='","window.SD_APP='g';window.SD_BUILD='"),('<body>','<body class="app-g">'),
     ('<div class="lgbn">Liberaura <span>Works</span></div><div class="lgbs">항공사 업무 시스템 — 영업 · 운항 · 운송 · 그룹웨어 · E-HR</div>','<div class="lgbn">Garrula</div><div class="lgbs">업무 메신저 · 결재 — Liberaura Works 계정으로 로그인합니다</div>'),
     ('<b>Liberaura<span class="bsub">Works</span></b>','<b>Garrula</b>'),('<button data-g="wk">그룹웨어</button>','<button data-g="wk">결재 · 조직도</button>')]:
