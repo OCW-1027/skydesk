@@ -1,4 +1,4 @@
-"""Liberaura Revenue v0.23.2 화면 시험 — 제품 이름 변경: 보이는 곳에 이전 이름 없음 · 이전 이름 파일도 그대로 읽음 · 머리글 폭
+"""Liberaura Revenue v0.23.2 ~ v0.23.4 화면 시험 — 제품 이름 변경: 보이는 곳에 이전 이름 없음 · 이전 이름 파일도 그대로 읽음 · 머리글 폭
 python3 tests/ui_x27_test.py  (ASOF 기본 2026-12-05)"""
 import os,sys,threading,http.server,socketserver,functools
 from playwright.sync_api import sync_playwright
@@ -56,6 +56,20 @@ with sync_playwright() as p:
                 for u in ('u7','w5','m5'):
                     g.evaluate("u=>UI.ACT.setMe({id:u})",u);g.wait_for_timeout(300);g.click('#helpBtn');g.wait_for_timeout(300);ok(g.locator('.hvc').count()==13,f'6 사용자 {u} 도움말 열림')
             c6.close()
+    # 7 v0.23.4 영어 화면: 소수점 금액 · 예약 · 권한 이름 · 앞말과 띄어쓰기 · −₩0 없음 · 낱말 가운데 줄 바꿈 없음 · 영어 영상 주소
+    c7=b.new_context(viewport={'width':1536,'height':864});g=c7.new_page();g.on('pageerror',lambda e:errs.append(str(e)));g.goto(URL+'&lang=en');g.wait_for_function("window.UI&&UI.A.D&&document.querySelector('#pg h1')",timeout=90000)
+    def at(h,js,u='u1'):
+        g.evaluate("([u,h])=>{UI.ACT.setMe({id:u});location.hash='#/'+h}",[u,h]);g.wait_for_timeout(350);return g.evaluate(js)
+    CUT="""(()=>{const o=[];for(const c of document.querySelectorAll('#pg table th,#pg table td')){if(!c.offsetParent)continue;const w=document.createTreeWalker(c,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())for(const m of n.nodeValue.matchAll(/[A-Za-z]{3,}/g)){const r=document.createRange();r.setStart(n,m.index);r.setEnd(n,m.index+m[0].length);if(new Set([...r.getClientRects()].map(x=>Math.round(x.top))).size>1)o.push(m[0]);}}return o;})()"""
+    x=at('fl-route',"document.querySelector('#pg').innerText");ok('.₩' not in x and '₩96.7' in x,'7 좌석 · km당 금액 소수점(₩96.7)')
+    for h in ('fl-route','cal','sale-rf','st-cgo','ru-cc'):x=at(h,CUT);ok(not x,f'7 {h} 표의 낱말이 끊기지 않음 {x[:4]}')
+    at('fl-day',"(()=>{const s=document.querySelector('#pg select'),T=UI.A.D.T;s.value=[...s.options].find(x=>+x.value===T+7).value;s.dispatchEvent(new Event('change',{bubbles:true}));})()");g.wait_for_timeout(400)
+    x=g.evaluate("(document.querySelector('#pg').innerText.match(/[가-힣]+/g)||[])");ok(not x and 'Booked' in g.inner_text('#pg'),f'7 앞으로의 운항일 화면 영어 {x[:4]}')
+    x=at('ad-role',"[...document.querySelector('select[data-perm]').options].map(o=>o.text)",'u7');ok(x==['None','View'] or x==['None','View','Process'],f'7 권한 이름 {x}')
+    x=at('st-rec',"document.querySelector('#pg').innerText");ok('BSP Matching shows' in x,'7 이름 뒤 띄어쓰기')
+    x=at('ac-ver',"document.querySelector('#pg').innerText");ok('−₩0' not in x,'7 0원에 빼기 표시 없음')
+    at('help',"UI.ACT.hvPlay({n:3})");x=g.evaluate("[document.getElementById('hvV').getAttribute('src'),document.getElementById('sheetC').innerText,(document.getElementById('sheetC').innerText.match(/[가-힣]+/g)||[]).length,document.querySelector('#pg').innerText.includes('Korean')]")
+    ok(x[0]=='/assets/help/en_rvdsr.mp4' and 'English narration' in x[1] and x[2]==0 and not x[3],f'7 영어 화면은 영어 영상 {x[0]}');c7.close()
     ok(not errs,f'화면 오류 없음 {errs[:3]}');b.close()
 print('ALL PASS' if not fails else f'FAIL {len(fails)}')
 sys.exit(1 if fails else 0)
