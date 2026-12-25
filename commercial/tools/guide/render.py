@@ -24,7 +24,7 @@ def kint(n):
     return o + (small(n) if n else '')
 NAT = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열', '열한', '열두', '열세', '열네', '열다섯', '열여섯', '열일곱', '열여덟', '열아홉', '스무']
 ABC = dict(zip('ABCDEFGHIJKLMNOPQRSTUVWXYZ', '에이 비 씨 디 이 에프 지 에이치 아이 제이 케이 엘 엠 엔 오 피 큐 알 에스 티 유 브이 더블유 엑스 와이 제트'.split()))
-WORD = {'Liberaura Works': '스카이데스크 웍스', 'Liberaura': '스카이데스크', 'Garrula': '가룰라', 'E-HR': '이에이치알', 'OKR': '오케이알', 'Enter': '엔터', 'Esc': '이에스씨', 'Shift': '시프트', 'Ctrl': '컨트롤', 'Alt': '알트', 'English': '잉글리시', 'Excel': '엑셀', 'Google': '구글', 'YouTube': '유튜브', 'Instagram': '인스타그램', 'SNS': '에스엔에스', 'km': '킬로미터', 'kg': '킬로그램', 'KRW': '원', 'JPY': '엔'}
+WORD = {'Liberaura Works': '리베라우라 웍스', 'Liberaura': '리베라우라', 'Garrula': '가룰라', 'E-HR': '이에이치알', 'OKR': '오케이알', 'Enter': '엔터', 'Esc': '이에스씨', 'Shift': '시프트', 'Ctrl': '컨트롤', 'Alt': '알트', 'English': '잉글리시', 'Excel': '엑셀', 'Google': '구글', 'YouTube': '유튜브', 'Instagram': '인스타그램', 'SNS': '에스엔에스', 'km': '킬로미터', 'kg': '킬로그램', 'KRW': '원', 'JPY': '엔'}
 JA = (('標準報酬', '표준보수', 'standard remuneration'), ('賞与', '상여', 'bonus'), ('年末調整', '연말조정', 'year-end adjustment'))
 SYM = {'ko': (('▲▼', '위아래 화살표'), ('▲', '위쪽 화살표'), ('▼', '아래쪽 화살표'), ('✕', '엑스 표시'), ('☆', '별표 '), ('★', '별표 '), ('○○', '아무개'), ('Δ', '델타 '), ('−', '마이너스 '), ('&', ' 앤 '), ('@를', '골뱅이를'), ('@', '골뱅이 ')),
        'en': (('▲▼', 'the up and down arrows'), ('▲', 'the up arrow'), ('▼', 'the down arrow'), ('✕', 'the X'), ('☆', 'the star '), ('★', 'the star '), ('Δ', 'delta '), ('−', 'minus '), ('÷', ' divided by '), ('→', ', then '), (' · ', ', '), ('·', ', '), ('&', ' and '), ('@', 'at '), ('~', ' to '), ('✓', 'the check mark'), ('○○', 'someone'))}

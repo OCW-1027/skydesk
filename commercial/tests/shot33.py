@@ -9,9 +9,9 @@ async def main():
         b=await p.chromium.launch();pg=await b.new_page(viewport={'width':1600,'height':950});E=[]
         pg.on('pageerror',lambda e:E.append(str(e)))
         HTML=open('/home/claude/barchart2/dist/index.html',encoding='utf-8').read()
-        await pg.route('https://skydesk-commercial.pages.dev/**',lambda r:r.fulfill(status=200,content_type='text/html; charset=utf-8',body=HTML))
+        await pg.route('https://liberaura-works.pages.dev/**',lambda r:r.fulfill(status=200,content_type='text/html; charset=utf-8',body=HTML))
         await pg.route('https://raw.githubusercontent.com/**',lambda r:r.fulfill(status=200,content_type='text/plain; charset=utf-8',body=TXT,headers={'Access-Control-Allow-Origin':'*'}))
-        await pg.add_init_script('window.__SD_NOLOGIN__=true');await pg.goto('https://skydesk-commercial.pages.dev/');await pg.wait_for_timeout(3500)
+        await pg.add_init_script('window.__SD_NOLOGIN__=true');await pg.goto('https://liberaura-works.pages.dev/');await pg.wait_for_timeout(3500)
         await pg.evaluate("go('chart')");await pg.fill('#dDate','2026-11-29');await pg.dispatch_event('#dDate','change');await pg.select_option('#dDays','3');await pg.wait_for_timeout(800)
         for mode in ['2','1','0']:
             await pg.select_option('#lvMode2',mode);await pg.wait_for_timeout(600)

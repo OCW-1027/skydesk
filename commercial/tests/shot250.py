@@ -9,7 +9,7 @@ def chk(c,m,x=None):
 CFG='{"ok":true,"on":true,"setup":false,"ver":36,"rec":1,"push":0,"demo":1,"sso":0,"ssoOnly":0}'
 with sync_playwright() as p:
     b=p.chromium.launch()
-    for host,opened in (('https://skydesk-commercial.pages.dev',0),('http://localhost:8999',1)):
+    for host,opened in (('https://liberaura-works.pages.dev',0),('http://localhost:8999',1)):
         for w,lang in ((1440,'ko'),(390,'en')):
             c=b.new_context(viewport={'width':w,'height':900});q=c.new_page();err=[];ask=[];q.on('pageerror',lambda e:err.append(str(e)))
             def rt(r):

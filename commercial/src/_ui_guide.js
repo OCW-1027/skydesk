@@ -1,5 +1,5 @@
 /* ── 도움말(3.163.0): 화면마다 차례대로 따라 하기(3.172.0: 「1강」 · 「강좌」 같은 말은 쓰지 않음) ── 글 · 그림 · 영상은 assets/guide/에서 필요할 때 받음. */
-const HG_B=(typeof location!=='undefined'&&/^http/.test(location.protocol)?'':'https://skydesk-commercial.pages.dev')+'/assets/guide/',GDE={id:'',k:'',lang:'ko',q:'',ix:null,seq:0,done:{},fav:[],sec:[],it:{},ed:0};
+const HG_B=(typeof location!=='undefined'&&/^http/.test(location.protocol)?'':'https://liberaura-works.pages.dev')+'/assets/guide/',GDE={id:'',k:'',lang:'ko',q:'',ix:null,seq:0,done:{},fav:[],sec:[],it:{},ed:0};
 /* 내 도움말 설정: 즐겨찾기 · 순서 · 마친 항목. 이 기기와 계정(서버)에 함께 저장 */
 const hgSet=v=>{if(!v||typeof v!=='object')return;(Array.isArray(v.done)?v.done:Object.keys(v.done||{})).forEach(k=>GDE.done[k]=1);GDE.fav=Array.isArray(v.fav)?v.fav.slice():GDE.fav;GDE.sec=Array.isArray(v.sec)?v.sec.slice():GDE.sec;GDE.it=v.it&&typeof v.it==='object'?v.it:GDE.it;};
 const hgGet=()=>({done:Object.keys(GDE.done),fav:GDE.fav,sec:GDE.sec,it:GDE.it});

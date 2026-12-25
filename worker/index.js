@@ -40,9 +40,9 @@ export default {
 };
 
 /* 3.101.2 업계 동향 「지금 수집」(홍보 · 마케팅 책임자 단추): SkyDesk 사이트에서 온 요청만, 최근 10분 안에 돌았거나 도는 중이면 다시 돌리지 않음. 토큰은 밖으로 나가지 않음 */
-const KICK_ORIGINS = ['https://skydesk-commercial.pages.dev'];
+const KICK_ORIGINS = ['https://liberaura-works.pages.dev', 'https://skydesk-commercial.pages.dev'];   // 새 주소 · 옛 주소(12/25부터 둘 다 씀)
 async function kickNews(req, env) {
-  const o = req.headers.get('Origin') || '', okO = KICK_ORIGINS.includes(o) || /^https:\/\/[a-z0-9-]+\.skydesk-commercial\.pages\.dev$/.test(o) || /^http:\/\/localhost(:\d+)?$/.test(o);
+  const o = req.headers.get('Origin') || '', okO = KICK_ORIGINS.includes(o) || /^https:\/\/[a-z0-9-]+\.(liberaura-works|skydesk-commercial)\.pages\.dev$/.test(o) || /^http:\/\/localhost(:\d+)?$/.test(o);
   const H = { 'Access-Control-Allow-Origin': okO ? o : 'null', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Cache-Control': 'no-store', Vary: 'Origin' };
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: H });
   if (req.method !== 'POST') return Response.json({ ok: false, msg: 'POST만 됩니다' }, { status: 405, headers: H });

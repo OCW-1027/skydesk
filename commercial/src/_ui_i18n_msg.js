@@ -3459,7 +3459,7 @@ const I18N_MSG=Object.assign(Object.create(null),{
 "값은 있으나 모양이 올바르지 않음":"A value exists but its format is not valid",
 "관리자 — 알림 설정":"Administrator — notification settings",
 "아래 「키 만들기」를 누르면 이 브라우저 안에서 키 한 쌍을 만들어 한 줄로 보여 줍니다. 서버로 보내지 않습니다.":"\"Create keys\" below creates a key pair in this browser and shows it on one line. It is not sent to the server.",
-"Cloudflare → Workers 및 Pages → skydesk-commercial → 설정 → 변수 및 비밀 → 「비밀(Secret)」로 이름":"In Cloudflare → Workers & Pages → skydesk-commercial → Settings → Variables and Secrets, add a Secret named",
+"Cloudflare → Workers 및 Pages → liberaura-works → 설정 → 변수 및 비밀 → 「비밀(Secret)」로 이름":"In Cloudflare → Workers & Pages → liberaura-works → Settings → Variables and Secrets, add a Secret named",
 ", 값에 그 한 줄을 붙여 넣고 저장합니다.":", paste that line as its value and save.",
 "배포 목록에서 최신 배포를 「다시 배포」하면 적용됩니다. 이 화면의 「서버 키」가 「설정됨 · 정상」이 되면 끝입니다.":"\"Redeploy\" the latest deployment in the deployment list to apply it. You are done when \"Server key\" on this screen shows \"Set · OK\".",
 "한 줄은 비밀번호처럼 다룹니다 — 채팅 · 메일 · 문서에 남기지 마세요. 키를 바꾸면 모든 기기가 알림을 다시 켜야 합니다.":"Treat the line like a password — do not leave it in chats, emails or documents. If the key changes, every device must turn on notifications again.",
