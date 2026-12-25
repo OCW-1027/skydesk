@@ -1841,6 +1841,7 @@ const I18N_MSG=Object.assign(Object.create(null),{
 "보고 대상이 너무 많습니다.":"There are too many people to report.",
 "작성 중인 작업만 계산할 수 있습니다.":"Only draft runs can be calculated.",
 "年末調整 대상(일본 근무 · 12월 재직)이 없습니다.":"There is no one eligible for the year-end adjustment (working in Japan, employed in December).",
+"계산하는 동안 급여 기준 · 인사 · 확정 명세가 바뀌었거나 다른 사람이 계산을 시작했습니다. 「계산」을 다시 눌러 주세요(앞서 계산한 명세는 그대로 있습니다).":"Pay data, employee records or confirmed payslips changed during the calculation, or someone else started one. Please press “Calculate” again (the previous payslips are unchanged).",
 "한 번에 계산할 수 있는 인원을 넘었습니다.":"This exceeds the number of people that can be calculated at once.",
 "작성 중인 작업만 고칠 수 있습니다.":"Only draft runs can be edited.",
 "이 작업에 없는 사람입니다. 먼저 계산해 주세요.":"This person is not in the run. Please calculate first.",
