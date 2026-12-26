@@ -38,7 +38,7 @@ function stnDraw(){const st=$('stSel').value,C=DB.cfg.cnt;if(!DB.stn[st])return;
     if(e.k==='D'&&i>0&&ls[i-1].to===st)cn=`${ls[i-1].fn} ${clock(ls[i-1].arr)} 도착 · 계획 지상 ${dur(l.dep-ls[i-1].arr)}`;
     const dom=isDom(l),ct=e.k==='D'?`${clock(l.dep-(dom?C.do:C.io))} ~ ${clock(l.dep-(dom?C.dc:C.ic))}`:'–',T=stTimes(l,e.k),cnl=l.cnl||T.st==='CNL';
     if(T.o&&!T.o.hist)K.live++;
-    const sop=e.k==='D'?stRec('sop',l.id):null,dcs=sop&&sop.dc?sop.dc.filter(x=>x[0]):[];
+    const sop=e.k==='D'?sopOf(l):null,dcs=sop&&sop.dc?sop.dc.filter(x=>x[0]):[];
     if(e.k==='D'){if(cnl)K.cnl++;else if(T.st==='DIV')K.div++;else if(T.df!=null&&!T.q&&(T.ac!=null||T.st==='DEP')){K.dep++;if(T.df<otpMin())K.d15++;if(T.df>0){K.dsum+=T.df;K.dn++;}}
       if(!cnl&&T.df!=null&&!T.q&&T.df>=dcMin()&&!dcs.length&&(T.ac!=null||T.st==='DEP'))K.need++;}
     ST.rows.push({e,l,T,dcs,sop,cnl,b,t,ct});
@@ -171,7 +171,7 @@ function stIrrWire(){const el=$('stIrr'),cur=()=>[$('stSel').value,$('stDay').va
 function stnInit(){$('stView').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;u().stv=b.dataset.v;dirty();ST.dc=null;renderStn();});let rz=0;window.addEventListener('resize',()=>{if($('pStn').hidden)return;clearTimeout(rz);rz=setTimeout(renderStn,250);});stDcWire();stDsrWire();stIrrWire();$('stDayCopy').addEventListener('click',()=>stCopy(stDayTxt($('stSel').value,$('stDay').value),'지점 일일 보고를 복사했습니다. 메일 · 메신저에 붙여 넣으세요.'));$('stDayRpt').addEventListener('click',()=>{SRP.st=$('stSel').value;SRP.k='D';SRP.d=$('stDay').value||today();go('srp');});}
 /* 오늘 할 일: 지연 코드 미입력(어제 · 오늘, 15분 이상 지연한 출발 편) */
 function stNeedDc(stf){if(typeof LV==='undefined'||!LV.upd)return [];const t=dnum(today()),L=genLegs((t-2)*1440,(t+1)*1440),out=[];
-  for(const l of L){if(l.cnl||(stf&&l.from!==stf))continue;const T=stTimes(l,'D');if(!T.o||T.o.qD||T.st==='CNL'||T.df==null||T.df<dcMin()||(T.ac==null&&T.st!=='DEP'))continue;const s=stRec('sop',l.id);if(s&&s.dc&&s.dc.length)continue;const ld=dstr(Math.floor((l.dep+sOff(l.from,l.dep))/1440));if(dnum(ld)<t-1)continue;out.push({l,d:T.df,ld});}
+  for(const l of L){if(l.cnl||(stf&&l.from!==stf))continue;const T=stTimes(l,'D');if(!T.o||T.o.qD||T.st==='CNL'||T.df==null||T.df<dcMin()||(T.ac==null&&T.st!=='DEP'))continue;const s=sopOf(l);if(s&&s.dc&&s.dc.length)continue;const ld=dstr(Math.floor((l.dep+sOff(l.from,l.dep))/1440));if(dnum(ld)<t-1)continue;out.push({l,d:T.df,ld});}
   return out.sort((a,b)=>b.d-a.d);}
 
 /* 짝 보기: 같은 기재의 도착(왼쪽) ↔ 다음 출발(오른쪽) — 턴어라운드 한 줄 */

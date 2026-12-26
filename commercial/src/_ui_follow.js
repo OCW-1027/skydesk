@@ -111,3 +111,21 @@ document.addEventListener('pointercancel',()=>{if(FL)FL.dn=0;},true);
 document.addEventListener('click',e=>{if(flwHit(e))flwDid();},true);
 window.addEventListener('resize',()=>{if(FL){FL.pos=null;flwTick();}});
 window.__fl={list:FLW,el:()=>flwEl(),start:flwStart,end:flwEnd,st:()=>FL&&{id:FL.f.id,i:FL.i,n:FL.f.s.length,has:FL.has}};
+
+/* ── 3.184.0 시연 순서(가상 항공사 사이트에서만): 도움말 첫 화면 맨 위. 어느 계정으로 무엇을 보여 줄지 차례로 ── */
+const DGO=()=>[
+ {acc:'control',pg:'chart',f:'bar',t:tL('오늘 운항 상황 보기','See today\'s operation'),d:tL('바차트에서 출발 · 도착 · 지연이 지금 시각에 맞춰 바뀌는 것을 보여 줍니다. 앞 편이 늦으면 같은 기재의 다음 편도 늦어집니다.','Show departures, arrivals and delays moving with the clock on the bar chart. A late inbound aircraft delays its next flight.')},
+ {acc:'control',pg:'stn',t:tL('지점 현황과 지연 원인 입력','Station status and delay codes'),d:tL('공항을 선택해 편별 실제 시각을 봅니다. 「미입력」으로 나온 편에 지연 코드를 넣거나 실제 출발 시각을 고치면 다음 편까지 다시 계산됩니다.','Choose an airport to see actual times. Add a delay code where one is missing, or change an actual departure time and the next flights are recalculated.')},
+ {acc:'schedule',pg:'crw',v:'ap',t:tL('승무원이 지금 어디에 있는지','Where every crew member is now'),d:tL('공항별 체류 · 근무 인원과 비행 중인 편의 승무원을 봅니다. 「3시간 뒤」를 누르면 앞으로의 위치도 볼 수 있습니다.','See crew at each airport and on every flight in the air. Move three hours ahead to see where they will be.')},
+ {acc:'control',pg:'crw',v:'al',t:tL('편이 바뀌었을 때 승무원 편성','Crew changes after a flight change'),d:tL('바차트에서 편 시각을 바꾸거나 결항으로 처리한 뒤 「편성 필요」에서 영향을 받은 근무를 확인합니다. 같은 브라우저에서 이어서 하세요.','Move or cancel a flight on the bar chart, then see the affected duties here. Use the same browser for both steps.')},
+ {acc:'schedule',pg:'crw',v:'mo',f:'month',t:tL('다음 달 스케줄 만들기','Build next month\'s roster'),d:tL('다음 달은 페어링까지 만들어 두었습니다. 자동 배정 결과와 규정 점검을 보여 줍니다.','Next month already has its pairings. Show automatic assignment and the rule checks.')},
+ {acc:'cabincrew',pg:'crw',v:'my',f:'roster',t:tL('승무원 휴대폰에서 스케줄 확인','Check the roster on a phone'),d:tL('승무원 계정으로 휴대폰에서 로그인하면 가장 잘 보입니다. 근무 교환 요청도 이 화면에서 합니다.','Best shown by signing in on a phone. Duty swaps are requested on the same screen.')},
+ {acc:'cabincrew',pg:'rq',f:'leave',t:tL('휴가 신청','Request leave'),d:tL('신청서를 상신하면 결재선이 자동으로 정해지고 결재자에게 알림이 갑니다.','The approval line is set automatically and the approver is notified.')},
+ {acc:'purser',pg:'wk',f:'approve',t:tL('휴가 결재','Approve the request'),d:tL('사무장 계정으로 결재 대기 문서를 승인합니다. 승인된 휴가는 승무원 배정에서 자동으로 빠집니다.','Approve it as the purser. Approved leave is kept out of crew assignment automatically.')},
+ {acc:'hr',pg:'hrm',t:tL('인사 · 근태','Employees and attendance'),d:tL('직원 정보와 근태를 봅니다. 확정된 비행 시간이 근태와 수당으로 이어집니다.','Show employee records and attendance. Published flight hours flow into attendance and allowances.')},
+ {acc:'sales',pg:'entry',f:'book',t:tL('예약 입력과 영업 화면','Bookings and sales'),d:tL('편별 예약을 입력하고 예약률과 매출이 바뀌는 것을 보여 줍니다.','Enter bookings and show how load factor and revenue change.')},
+ {acc:'sysadmin',pg:'adm',f:'account',t:tL('계정과 권한','Accounts and access'),d:tL('직원 계정을 발급하고 부서와 직책에 따라 보이는 메뉴가 달라지는 것을 설명합니다.','Issue an account and explain how department and role decide which menus appear.')}];
+function dgoHtml(){if(!flwDemo())return '';const me=(typeof GS!=='undefined'&&GS.me)||{},F=Object.fromEntries(FLW().map(f=>[f.id,f]));
+  return `<section class="hgcs"><h2>${tL('시연 순서','Demo walkthrough')}</h2><p class="hgno">${tL('고객에게 보여 줄 때 이 차례로 진행하면 편합니다. 지금 로그인한 계정으로 할 수 있는 단계에는 단추가 나옵니다.','Follow this order when presenting. Steps you can do with your current account show buttons.')}</p><ol class="dgol">${DGO().map(x=>{const mine=canPage(x.pg)&&(x.v==null||x.v==='my'||!['fc','cc'].includes(window.__job||''))&&(me.mk||me.lid===x.acc||x.acc!=='cabincrew'&&x.acc!=='purser'),f=x.f&&F[x.f];
+    return `<li><b>${x.t}</b><small>${tL(`${x.acc} 계정`,`Account: ${x.acc}`)}</small><p>${x.d}</p>${mine?`<div><button type="button" class="btn sm pri" data-hg="dgo" data-p="${x.pg}" data-v="${x.v||''}">${tL('화면 열기','Open the screen')}</button>${f&&flwOk(f)?`<button type="button" class="btn sm" data-hg="flw" data-f="${f.id}">${tL('따라 하기','Follow along')}</button>`:''}</div>`:''}</li>`;}).join('')}</ol></section>`;}
+function dgoGo(p,v){helpHide();if(p==='crw'&&v){CW.view=v;CW.cand=null;}if(curPage()===p){if(p==='crw')cwLoad();}else go(p);}

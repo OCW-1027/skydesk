@@ -106,6 +106,7 @@ function genLegs(a,b){
 }
 /* ═════════ 변경 기록(되돌리기) ═════════ */
 let TX=null;const UNDO=[],REDO=[];
+function dryInst(f){const X=TX,I=DB.inst;TX=null;DB.inst={};try{return f();}finally{DB.inst=I;TX=X;}}   /* 3.184.0: 배정을 계산만 하고 자료 · 되돌리기 기록에는 남기지 않음 */
 function begin(){TX={inst:{},blocks:JSON.stringify(DB.blocks)};}
 function setI(key,patch){if(TX&&!(key in TX.inst))TX.inst[key]=DB.inst[key]?Object.assign({},DB.inst[key]):null;DB.inst[key]=Object.assign(DB.inst[key]||{},patch);}
 function end(){if(TX){UNDO.push(TX);if(UNDO.length>100)UNDO.shift();REDO.length=0;TX=null;}}
@@ -116,6 +117,14 @@ function autoAssign(legs){
   const by={};DB.tails.forEach(t=>by[t.id]=[]);
   legs.forEach(l=>{if(l.tail&&by[l.tail])by[l.tail].push(l);});
   let n=0,fail=0;
+  /* 3.184.0 이미 배정된 날보다 앞날(지난 날짜로 옮겨 볼 때): 뒤에서 앞으로 이어 붙임 — 앞에서부터 채우면 뒤 편의 출발지와 맞지 않아 대부분 미배정으로 남았음 */
+  let m0=1e15;for(const k in by)if(by[k].length&&(m0===1e15||(SD_CO?by[k][0].dep>m0:by[k][0].dep<m0)))m0=by[k][0].dep;
+  if(m0<1e15){const B=legs.filter(l=>!l.tail&&!l.cnl&&l.dep<m0).sort((x,y)=>y.arr-x.arr||y.dep-x.dep);
+    for(const l of B){let best=null,bs=-1e9;const scan=(ok,gap)=>{for(const t of DB.tails){if(!ok(t)||!tailAvail(t,l))continue;const nx=by[t.id][0];if(nx&&(l.arr+minTurn(l,nx,t)>nx.dep||nx.from!==l.to&&!(gap&&nx.dep-l.arr>=360)))continue;if(blockHit(t.id,l))continue;
+        const sc=nx?1e6-(nx.dep-l.arr):(t.base===l.to?500:100);if(sc>bs){bs=sc;best=t;}}};
+      scan(t=>typeMatch(t,l.ty));if(!best){const alt=ALT[l.ty]||[];if(alt.length)scan(t=>alt.indexOf(t.type)>=0);}
+      if(!best&&SD_CO)scan(t=>typeMatch(t,l.ty),1);   /* 시연 회사: 이어지는 기재가 없으면 6시간 넘게 쉬는 기재에 */
+      if(best){l.tail=best.id;if(!l.tail0)l.tail0=best.id;by[best.id].unshift(l);setI(l.id,{t:best.id,t0:l.tail0});n++;}}}
   for(const l of legs){if(l.tail||l.cnl)continue;let best=null,bs=-1e9;
     const scan=ok=>{for(const t of DB.tails){if(!ok(t)||!tailAvail(t,l))continue;const arr=by[t.id];let i=arr.length;while(i>0&&arr[i-1].dep>l.dep)i--;const p=arr[i-1],nx=arr[i];
       if(p&&(p.to!==l.from||p.arr+minTurn(p,l,t)>l.dep))continue;if(nx&&(nx.from!==l.to||l.arr+minTurn(l,nx,t)>nx.dep))continue;if(blockHit(t.id,l))continue;

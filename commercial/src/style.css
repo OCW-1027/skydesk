@@ -3624,3 +3624,22 @@ div.stw{color:#0f172a}#sisV>*+*{margin-top:12px}#sisBody .sfr+.sfr{margin-top:6p
 .cwboard.n14 .cwhd>div:not(.cwnm) b{white-space:normal;line-height:1.3;word-break:keep-all}
 .cwboard.n14 .cwcell,.cwboard.n14 .cwlay{white-space:normal;word-break:keep-all;text-overflow:clip;padding:2px 1px;line-height:1.25;text-align:center}
 @media (max-width:1300px){.cwboard.n14 .cwgr>div:not(.cwnm){padding:3px 1px}.cwboard.n14 .cwcell,.cwboard.n14 .cwlay{font-size:10.5px}}
+
+/* 3.184.0 공항별 승무원 현황 · 시연 순서 */
+.cwapg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:0 26px;border-top:1px solid #dbe3ec;align-items:start;grid-auto-flow:dense}.cwapg details[open]{grid-column:1/-1}.cwapd .cwapw{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:0 26px}
+.cwapf{border-top:1px solid #dbe3ec}
+.cwapd{border-bottom:1px solid #e8edf3}
+.cwapd>summary{display:grid;align-items:center;gap:2px 10px;padding:10px 2px;cursor:pointer;list-style:none}.cwapd>summary::-webkit-details-marker{display:none}
+.cwapd>summary:hover .nm{color:#174a8b;text-decoration:underline}.cwapd>summary:focus-visible{outline:2px solid #2563eb;outline-offset:1px}
+.cwapg .cwapd>summary{grid-template-columns:44px minmax(0,1fr) auto}.cwapg .cwapd small{grid-column:2/-1;color:#5b6b7d;font-size:12.5px;line-height:1.5}
+.cwapf .cwapd>summary{grid-template-columns:64px 104px minmax(150px,320px) 84px 1fr}
+.cwapd .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cwapd .ct{font-weight:600;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.cwapd .tm{display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums;white-space:nowrap}.cwapd .tm i{flex:1;height:4px;border-radius:2px;background:#e2e8f0;overflow:hidden}.cwapd .tm u{display:block;height:100%;background:#2f6db5}
+.cwapd .late{font-size:12.5px;color:#5b6b7d;white-space:nowrap}.cwapd .late.on{color:#b45309;font-weight:600}
+.cwapw{padding:0 0 10px}.cwapw button{display:flex;flex-wrap:wrap;gap:1px 10px;align-items:baseline;width:100%;border:0;background:none;font:inherit;font-size:13px;text-align:left;padding:5px 2px;cursor:pointer;color:#162231}
+.cwapw button:hover{background:#f3f7fb}.cwapw b{white-space:nowrap;min-width:52px}.cwapw span,.cwapw i{color:#5b6b7d;font-style:normal;white-space:nowrap}.cwapw em{font-style:normal;color:#334155;margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cwapb th,.mysec .cwapb td{text-align:center}.mysec .cwapb td:first-child{text-align:left}.mysec .cwapb tbody td:last-child{text-align:center}
+.dgol{list-style:none;counter-reset:dg;margin:0;padding:0;border-top:1px solid #b8c3cf;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:0 34px}
+.dgol li{counter-increment:dg;display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:3px 6px;padding:14px 2px;border-bottom:1px solid #e4e9ef;align-content:start}.dgol li::before{content:counter(dg);font-weight:600;color:#17498f;font-variant-numeric:tabular-nums}
+.dgol li>small{color:#5b6b7d;white-space:nowrap;font-size:13px}.dgol li>p,.dgol li>div{grid-column:2/-1;margin:0}.dgol li>p{font-size:14px;line-height:1.6;color:#334155}.dgol li>div{display:flex;gap:7px;margin-top:5px}.dgol .btn{white-space:nowrap}
+@media (max-width:700px){.cwapf .cwapd>summary{grid-template-columns:62px minmax(0,1fr) auto}.cwapf .cwapd .tm{grid-column:2/3;grid-row:2}.cwapf .cwapd .ct{grid-column:3;grid-row:1}.cwapf .cwapd .late{grid-column:3;grid-row:2;text-align:right}.cwapb thead{display:none}.cwapb tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;padding:8px 0;border-bottom:1px solid #e8edf3}.mysec .cwapb td{display:flex;justify-content:space-between;gap:8px;border:0;padding:4px 2px;text-align:left!important}.mysec .cwapb td:first-child{grid-column:1/-1;font-weight:600}.cwapb td[data-l]::before{content:attr(data-l);color:#5b6b7d}}

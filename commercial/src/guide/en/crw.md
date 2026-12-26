@@ -148,6 +148,14 @@ After the flight, open the pairing and enter the actual times. Accumulated fligh
 3) **Block in**. When it arrived on stand.
 4) **Save results**. Everyone assigned changes to 「Flown」.
 5) **Fill with planned times** puts the original plan back.
+If the bar chart already has the actual departure and arrival times, select **Fill from bar chart actuals** to enter them all at once. Check them before you save.
+### Seeing where crew are
+「Crew by airport」 shows the crew at each airport now and the crew on every flight in the air. Crew on layover also show their next flight and its departure time.
+1) **3 h earlier, 3 h later**. Move the clock to see where crew are at that time. You can also choose another date.
+2) **Airport**. Select it to list the names and positions of the crew there.
+3) **In flight**. Each flight shows its actual departure, estimated arrival and any delay.
+4) **Name**. Select it to open that person's duty.
+@tip When a flight is late or cancelled, this is a quick way to find crew who are already at the airport.
 
 ## rule | Rules and qualifications | 3
 ### Rule check

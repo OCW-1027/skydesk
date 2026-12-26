@@ -358,7 +358,7 @@ async def main():
             # W482-03: 추가편 페어링은 만들었는데 배정이 한도로 실패 → 다시 맞춰 봐도 알림 유지
             await A.evaluate("""()=>{DB.pats.push({id:'PX3',sn:'*',fn:'TW9903',fr:'KWJ',to:'CJU',dep:600,arr:655,dow:'1234567',ty:'NB',ef:'2027-01-14',et:'2027-01-14',src:'P',kind:'C'},{id:'PX4',sn:'*',fn:'TW9904',fr:'CJU',to:'KWJ',dep:735,arr:790,dow:'1234567',ty:'NB',ef:'2027-01-14',et:'2027-01-14',src:'P',kind:'C'});grpTouch();}""")
             await A.evaluate("__CW.view='al';__CW.alSt='';__cwLoad()");await A.wait_for_selector('[data-cw="alscan"]',timeout=30000);await A.click('[data-cw="alscan"]');await cfm(A);await idle(A)
-            mo=month();u0=mo['budget']['used'];call('POST','crew/month',{'ym':'2027-01','wcap':u0+3},cka)
+            mo=month();u0=mo['budget']['used'];call('POST','crew/month',{'ym':'2027-01','wcap':u0+4},cka)
             await A.click('.cwal:has-text("TW9903") [data-cw="aladd"]');await cfm(A);await idle(A);nt=await A.evaluate("(document.getElementById('toastBox')||{}).innerText||''")
             await A.wait_for_selector('[data-cw="alscan"]',timeout=30000);await A.click('[data-cw="alscan"]');await cfm(A);await idle(A);st,al6,_=call('GET','crew/alerts',None,cka)
             call('POST','crew/month',{'ym':'2027-01','wcap':50000},cka)

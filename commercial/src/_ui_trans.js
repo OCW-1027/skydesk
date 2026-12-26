@@ -6,7 +6,7 @@ function trH(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);
 function opxRec(id){plnInit();const r=DB.opx[id];return r&&!r.del?r:null;}   // 직접 입력한 값(편마다)
 function opxPut(id,o){const r=Object.assign({},opxRec(id)||{},o);for(const k in r)if(r[k]==null)delete r[k];delete r.del;planSave('opx',id,r);}
 /* 실시간에서 쌓은 값(opd[날짜] = {v:{'편명|출발지':[출발 지연 분, 도착 지연 분, C 결항 · D 회항]}}): 편마다 기록하면 팀 공유 파일이 커지므로 날짜마다 한 기록 */
-function opxAuto(l){plnInit();const r=DB.opd[l.date],a=r&&!r.del&&r.v?r.v[l.fn+'|'+l.from]:null;return a?{atd:a[0]!=null?l.dep0+a[0]:null,ata:a[1]!=null?l.arr0+a[1]:null,st:a[2]==='C'?'CNL':a[2]==='D'?'DIV':''}:null;}
+function opxAuto(l){plnInit();if(FLO_ON)return floAuto(l);const r=DB.opd[l.date],a=r&&!r.del&&r.v?r.v[l.fn+'|'+l.from]:null;return a?{atd:a[0]!=null?l.dep0+a[0]:null,ata:a[1]!=null?l.arr0+a[1]:null,st:a[2]==='C'?'CNL':a[2]==='D'?'DIV':''}:null;}
 /* 한 편의 실적: 쌓은 값 위에 직접 입력한 값(출발 시각 · 셀프 체크인 · 결항)을 덮음 */
 function opxOf(l){const m=opxRec(l.id),a=opxAuto(l);if(!m&&!a)return null;const o=Object.assign({atd:null,ata:null,st:''},a||{});if(m){if(m.atd!=null){o.atd=m.atd;o.md=1;}if(m.ata!=null)o.ata=m.ata;if(m.sc!=null)o.sc=m.sc;if(m.st)o.st=m.st;}return o;}
 function opdMerge(byDate){let n=0;plnInit();for(const d in byDate){const r=DB.opd[d],v=Object.assign({},r&&!r.del&&r.v?r.v:{});let ch=false;for(const k in byDate[d]){const a=byDate[d][k],b=v[k];if(!b||b[0]!==a[0]||b[1]!==a[1]||(b[2]||'')!==(a[2]||'')){v[k]=a;ch=true;}}if(ch){planSave('opd',d,{v});n++;}}return n;}
@@ -76,7 +76,7 @@ function trSum(st,ev,a,b){const now=Date.now()/60000,C=skpCfg(),RS=trRespSet(C),
     if(v!=null){S.pax+=v;S.seats+=seats;S.nP++;D.pax+=v;D.seats+=seats;}
     if(p.f!=null){S.nF++;S.brd+=p.f;if(p.b!=null&&p.ns!=null){S.ns+=p.ns;S.gs+=p.gs||0;S.nsB+=p.b;}}
     const atd=o&&o.atd!=null&&!o.qD?o.atd:sx&&sx.atd!=null?sx.atd:null,dl=atd!=null?Math.round(atd-l.dep):null;if(sx&&sx.atd!=null&&!(o&&o.atd!=null))S.smp.ops=1;
-    const sop=stRec('sop',l.id),dc=sop&&sop.dc&&sop.dc.some(x=>x[0])?sop.dc.filter(x=>x[0]):(sx&&sx.dc)||[];
+    const sop=sopOf(l),dc=sop&&sop.dc&&sop.dc.some(x=>x[0])?sop.dc.filter(x=>x[0]):(sx&&sx.dc)||[];
     const xr=opxOf(l),sc=xr&&xr.sc!=null?+xr.sc:(useS&&p.f!=null?Math.round(p.f*(.45+trH('scs'+l.from)*.3+(trH('sc'+l.id)-.5)*.1)):null);
     if(sc!=null&&p.f!=null){S.sc+=sc;S.scB+=p.f;S.scN++;if(!(xr&&xr.sc!=null))S.smp.ops=1;}
     let rm=0,late15=false,lateG=false,need=false;
