@@ -233,7 +233,8 @@ async function repair33(db) {
   const ix = ALTER.find(q => q.startsWith('CREATE UNIQUE INDEX IF NOT EXISTS cert_no '));
   if (ix) try { await db.prepare(ix).run(); } catch (e) { if (!/UNIQUE constraint failed/i.test(String(e))) throw e; }
 }
-const schOk = () => !!G.ok;   // 자료 구조 이전이 끝났는지(함수 안에서 G를 권한 이름으로 쓰는 곳용)
+const schV = n => !!G.ok || (G.sv || 0) >= n;   // 그 판의 표까지 준비되었는지 — 뒤 판의 이전이 실패해도 앞 기능은 계속
+const schOk = () => schV(39);   // 자료 구조 이전이 끝났는지(함수 안에서 G를 권한 이름으로 쓰는 곳용)
 async function schema(db) {
   if (G.ok) return; if (G.wait && Date.now() < G.wait) return;   // W510-04: 필수 이전이 실패하면 1분 뒤 다시(요청마다 되풀이하지 않음)
   let v = null;
@@ -282,7 +283,7 @@ async function schema(db) {
       if (!ok) { G.wait = Date.now() + 60e3; return; }
       try { await db.prepare(`DELETE FROM meta WHERE k='fix26'`).run(); } catch (e) { } }
   }
-  let cv = +v.v;
+  let cv = +v.v; G.sv = cv;   // 저장소에 기록된 판 — schV()가 봄
   if (cv === VER33) { if (!(await bc34(db))) { G.wait = Date.now() + 60e3; return; } cv = VER34; }   // 판 34: bc_* 표 · 색인을 만들고 구조를 확인한 뒤에만 판 기록
   if (cv === VER34) { if (!(await hr35(db))) { G.wait = Date.now() + 60e3; return; } cv = VER35; }   // 판 35(3.131.0): 목표(OKR) · 1:1 면담 표
   if (cv === VER35) { if (!(await gx36(db))) { G.wait36 = 1; G.wait = Date.now() + 60e3; return; } cv = VER36; }   // 판 36(3.156.0): 인용 답글 · 프로필 사진 · 채널 이모지 표
@@ -746,7 +747,7 @@ async function handle(req, env, ctx) {
   if (!db) return path[0] === 'cfg' ? J({ ok: true, on: false }) : E('서버가 연결되지 않았습니다.', 503);
   await schema(db);
   if (path[0] === 'px' && path.length === 1) return mkPx(req, db);   // 3.97.0 방문 집계(다른 사이트에서 오는 수집 — 로그인 · 위조 방지 머리글 없이, 합계만)
-  if (!G.ok && path[0] === 'bc') return NF();
+  if (!schV(34) && path[0] === 'bc') return NF();
   // 판 36 생성·검증·기록 실패 시 완료로 알리거나 미완성 표를 조회하지 않는다.
   if (!G.ok && G.wait36 && (['sync','saved','mentions','chans','msgs','photo'].includes(path[0]) ||
       (path[0]==='me' && path[1]==='photo') ||
@@ -4320,7 +4321,7 @@ async function hrApi(R) {
      목표: 본인이 쓰고 수정 · 부서장 · 인사 2단계(범위 안)는 봄 · 인사 3단계(범위 안)는 수정. 기간 YYYY · YYYY-H1/H2 · YYYY-Q1~Q4, 한 사람 한 기간 목표 10개 · 핵심 결과 5개.
      1:1: 두 사람(면담자 mgr · 대상자 emp)만 내용을 봄 · 면담자 메모(pnote)는 면담자만. 면담자가 만들려면 대상자가 인사 2단계 범위 안(부서장 포함), 대상자가 만들면 면담자는 자기 부서 · 본부의 부서장 */
   if (p[1] === 'okr' || p[1] === 'one') {
-    if (!G.ok) return E('인사 자료 준비 중입니다.', 503);
+    if (!schV(35)) return E('인사 자료 준비 중입니다.', 503);
     if (m === 'POST' && u.role === 'V') return E('조회 전용입니다.', 403);
     const remove = async (table, r, act, target) => {
       if (b.u0 !== r.u) return E(CR_RACE, 409);
@@ -7752,15 +7753,19 @@ const ICS = (() => {
     else if (f === 'WEEKLY') { const W = (by.length ? by.map(x => x[1]) : [wd(s)]).sort((x, y) => x - y); for (let w = add(s, -wd(s)); w <= end && n < ct && g++ < 5000; w = add(w, 7 * iv)) for (const k of W) put(add(w, k)); }
     else if (f === 'MONTHLY' || f === 'YEARLY') { const st = f === 'YEARLY' ? 12 * iv : iv, bm = +r.BYMONTH || 0; let i = +s.slice(0, 4) * 12 + +s.slice(5, 7) - 1; if (f === 'YEARLY' && bm) i = +s.slice(0, 4) * 12 + bm - 1; for (; n < ct && g++ < 2400; i += st) { const y = Math.floor(i / 12), m = i % 12, A = `${y}-${p2(m + 1)}-01`; if (A > end) break; const Z = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(), L = []; if (by.length) { for (const [k, w] of by) { const H = []; for (let q = 1; q <= Z; q++) if (wd(add(A, q - 1)) === w) H.push(q); if (k) { const v = k > 0 ? H[k - 1] : H[H.length + k]; v && L.push(v); } else L.push(...H); } if (r.BYSETPOS) { L.sort((x, y) => x - y); const k = +r.BYSETPOS, v = k > 0 ? L[k - 1] : L[L.length + k]; L.length = 0; v && L.push(v); } } else for (const q of md.length ? md : [+s.slice(8)]) { const v = q < 0 ? Z + 1 + q : q; if (v >= 1 && v <= Z) L.push(v); } [...new Set(L)].sort((x, y) => x - y).forEach(q => put(add(A, q - 1))); } }
     else return [s]; return o; }
-  /* 돌려주는 것: { L: [{ u, t, l, O: [[날짜, 분 또는 '']] }], n 날짜 수, x 읽지 못한 일정 수, z 모르는 시간대 수 } */
+  /* 시작 → 끝의 실제 길이(분). 두 시각의 시간대가 달라도 맞게 */
+  const abs = q => { const w = D(q.d) + q.tm * 6e4; return q.z ? w - off(q.z, w - off(q.z, w)) : w - TZ * 36e5; }, span = q => q.e && q.e.tm !== '' ? Math.max(0, Math.min(366 * 1440, Math.round((abs(q.e) - abs(q.s)) / 6e4))) : 0;
+  /* 돌려주는 것: { L: [{ u 번호, r 반복 회차(원래 날짜), d, tm, d2, tm2, t 제목, l 장소 }], U 파일에 있는 모든 번호(취소 포함), n 건수, x 읽지 못한 일정 수, z 모르는 시간대 수 } */
   function parse(tx, a, b, max = 1500, tz = 9) { TZ = tz; const bad = { z: 0 }, E = []; let e = null, dp = 0, x = 0; if (!/BEGIN:VCALENDAR/i.test(tx)) return null;
     for (const l of tx.replace(/\r?\n[ \t]/g, '').split(/\r?\n/)) { const m = /^([A-Za-z0-9-]+)((?:;[^:=;]+=(?:"[^"]*"|[^:;"]*))*):(.*)$/.exec(l); if (!m) continue; const k = m[1].toUpperCase(), v = m[3]; if (k === 'BEGIN') { if (v.toUpperCase() === 'VEVENT') { e = { ex: [] }; dp = 0; } else if (e) dp++; continue; } if (k === 'END') { if (v.toUpperCase() === 'VEVENT' && e) { E.push(e); e = null; } else if (e && dp) dp--; continue; } if (!e || dp) continue;
       const P = {}; for (const q of m[2].match(/;[^:=;]+=(?:"[^"]*"|[^:;"]*)/g) || []) { const i = q.indexOf('='); P[q.slice(1, i).toUpperCase()] = q.slice(i + 1); }
       if (k === 'UID') e.u = v.trim().slice(0, 200); else if (k === 'SUMMARY') e.t = un(v).replace(/\s+/g, ' ').slice(0, 200); else if (k === 'LOCATION') e.l = un(v).replace(/\s+/g, ' ').slice(0, 120); else if (k === 'STATUS') e.st = v.trim().toUpperCase(); else if (k === 'DTSTART') e.s = dt(v, P, bad); else if (k === 'DTEND') e.e = dt(v, P, bad); else if (k === 'RECURRENCE-ID') e.ri = dt(v, P, bad); else if (k === 'EXDATE') v.split(',').forEach(q => { const d = dt(q, P, bad); d && e.ex.push(d.d); }); else if (k === 'RRULE') { e.r = {}; v.split(';').forEach(q => { const [n, w] = q.split('='); if (w) e.r[n.toUpperCase()] = w.toUpperCase(); }); } }
-    const mv = {}; E.forEach(q => { if (q.ri && q.u) (mv[q.u] = mv[q.u] || []).push(q.ri.d); }); const M = new Map(); let n = 0;
-    for (const q of E) { if (q.st === 'CANCELLED') continue; if (!q.s) { x++; continue; } const ln = q.s.tm === '' && q.e && q.e.tm === '' ? Math.min(31, Math.max(1, Math.round((D(q.e.d) - D(q.s.d)) / DAY))) : 1, ds = q.r && !q.ri ? rep(q.r, q.s.d, add(a, -32), add(b, 1)).filter(d => !q.ex.includes(d) && !(mv[q.u] || []).includes(d)) : [q.s.d], O = [];
-      for (const d of ds) for (let i = 0; i < ln; i++) { const [k, t] = q.s.tm === '' ? [add(d, i), ''] : toK(d, q.s.tm, q.s.z); if (k >= a && k <= b) O.push([k, t]); } if (!O.length) continue; const u = q.u || 'x' + E.indexOf(q), g = M.get(u) || { u, t: q.t || '', l: q.l || '', n: q.s.tm !== '' && q.e && q.e.tm !== '' ? Math.max(5, Math.min(1440, (D(q.e.d) - D(q.s.d)) / 6e4 + q.e.tm - q.s.tm)) : 60, O: [] }; for (const y of O) { if (n >= max) break; g.O.push(q.ri && q.t && q.t !== g.t ? [...y, q.t] : y); n++; } M.set(u, g); }
-    return { L: [...M.values()], n, x, z: bad.z, max: n >= max ? 1 : 0 }; }
+    const mv = {}; E.forEach(q => { if (q.ri && q.u) (mv[q.u] = mv[q.u] || []).push(q.ri.d); }); const L = [], U = [...new Set(E.map(q => q.u).filter(Boolean))]; let n = 0;
+    E.forEach((q, qi) => { if (q.st === 'CANCELLED') return; if (!q.s) { x++; return; } const ad = q.s.tm === '', u = q.u || 'x' + qi, ln = ad && q.e && q.e.tm === '' ? Math.max(1, Math.round((D(q.e.d) - D(q.s.d)) / DAY)) : 1, mn = ad ? 0 : span(q);
+      const ds = q.r && !q.ri ? rep(q.r, q.s.d, add(a, -32), add(b, 1)).filter(d => !q.ex.includes(d) && !(mv[q.u] || []).includes(d)) : [q.s.d];
+      for (const d of ds) { if (n >= max) break; const [k, t] = ad ? [d, ''] : toK(d, q.s.tm, q.s.z), z = ad ? add(k, ln - 1) : add(k, Math.floor((t + mn) / 1440)); if (k > b || z < a) continue; const m2 = ad ? 0 : (t + mn) % 1440, bk = !ad && !m2 && z > k;   /* 자정에 끝나면 앞 날 23:59까지 */
+        L.push({ u, r: q.ri ? q.ri.d : q.r ? d : '', d: k, tm: t, d2: bk ? add(z, -1) : z, tm2: ad || !mn ? '' : bk ? 1439 : m2, t: q.t || '', l: q.l || '' }); n++; } });
+    return { L, U, n, x, z: bad.z, max: n >= max ? 1 : 0 }; }
   return { build, parse };
 })();
 /* <<< 넣은 파일 끝 */
@@ -7780,18 +7785,18 @@ async function calRows(db, u, f, t, tz, inc) {
     on('mt', async () => { for (const r of await all(`SELECT m.id, m.d, m.tm, m.dur, m.ttl, m.place FROM mt_meet m WHERE m.st<>'cancel' AND m.d>=?1 AND m.d<=?2 AND (m.wr=?3 OR EXISTS(SELECT 1 FROM mt_att a WHERE a.meet=m.id AND a.uid=?3 AND a.st<>'no')) ORDER BY m.d LIMIT 500`, f, t, u.id)) O.push({ k: 'mt', id: r.id, t: r.ttl, d: r.d, d2: r.d, s: r.tm || '', e: calHm(r.tm) ? calAt(calMn(r.tm) + (r.dur || 60)) : '', pl: r.place || '' }); });
     on('act', async () => { for (const r of await all(`SELECT a.id, a.meet, a.txt, a.due FROM mt_act a LEFT JOIN mt_meet m ON m.id=a.meet WHERE a.uid=? AND a.st='open' AND a.due>=? AND a.due<=? AND COALESCE(m.st, '')<>'cancel' ORDER BY a.due LIMIT 300`, u.id, f, t)) O.push({ k: 'act', id: r.id, go: r.meet, t: r.txt, d: r.due, d2: r.due, s: '', e: '', pl: '' }); }); }
   on('trn', async () => { for (const r of await all(`SELECT s.id, s.d, s.d2, s.s, s.e, s.place, COALESCE(NULLIF(s.ttl, ''), c.nm, '') AS ttl FROM trn_ses s JOIN trn_att a ON a.sid=s.id AND a.uid=? AND a.st<>'no' LEFT JOIN trn_courses c ON c.id=s.course WHERE s.st IN ('open','done') AND s.d<=? AND MAX(s.d, s.d2)>=? ORDER BY s.d LIMIT 300`, u.id, t, f)) O.push({ k: 'trn', id: r.id, t: r.ttl, d: r.d, d2: r.d2 > r.d ? r.d2 : r.d, s: r.s, e: r.e, pl: r.place }); });
-  on('rs', async () => { for (const r of await all(`SELECT b.id, b.item, b.s, b.e, b.ttl, b.st, i.nm FROM res_books b JOIN res_items i ON i.id=b.item WHERE b.uid=? AND b.st IN ${RES_LIVE} AND b.s<? AND b.e>? ORDER BY b.s LIMIT 300`, u.id, z, a)) { const d = dd(r.s), d2 = dd(r.e - 1); O.push({ k: 'rs', id: r.id, t: `${r.nm}${r.ttl ? ' · ' + r.ttl : ''}`, d, d2, s: hm(r.s), e: d2 > d ? '' : hm(r.e), pl: '', req: r.st === 'req' ? 1 : 0 }); } });
+  on('rs', async () => { for (const r of await all(`SELECT b.id, b.item, b.s, b.e, b.ttl, b.st, i.nm FROM res_books b JOIN res_items i ON i.id=b.item WHERE b.uid=? AND b.st IN ${RES_LIVE} AND b.s<? AND b.e>? ORDER BY b.s LIMIT 300`, u.id, z, a)) { const d = dd(r.s), d2 = dd(r.e - 1); O.push({ k: 'rs', id: r.id, t: `${r.nm}${r.ttl ? ' · ' + r.ttl : ''}`, d, d2, s: hm(r.s), e: hm(r.e) === '00:00' ? '24:00' : hm(r.e), ms: r.e - r.s, pl: '', req: r.st === 'req' ? 1 : 0 }); } });
   on('wk', async () => { for (const r of await all(`SELECT id, kind, s, e, note FROM wk_duties WHERE uid=? AND st<>'cancel' AND NOT (src='crew' AND st='plan') AND src<>'clk' AND s<? AND e>? ORDER BY s LIMIT 600`, u.id, z, a)) { const ad = ['lv', 'off'].includes(r.kind), d = dd(r.s), d2 = ad ? dd(r.e - 1) : d; O.push({ k: 'wk', id: r.id, w: r.kind, t: CAL_WK[r.kind] || '근무', d, d2, s: ad ? '' : hm(r.s), e: ad ? '' : hm(r.e), nx: !ad && dd(r.e - 1) > d ? 1 : 0, ms: ad ? 0 : r.e - r.s, pl: '' }); } });
   await Promise.all(J0); return O.sort((x, y) => x.d < y.d ? -1 : x.d > y.d ? 1 : (x.s || '') < (y.s || '') ? -1 : 1);
 }
-const calIcs = (L, tz) => ICS.build(L.map(r => { const td = calHm(r.s) && r.d === r.d2, n = r.ms ? Math.round(r.ms / 6e4) : td && calHm(r.e) && r.e > r.s ? calMn(r.e) - calMn(r.s) : 60; return { u: r.k + '-' + r.id, d: r.d, d2: r.d2, tm: td ? calMn(r.s) : '', n, t: r.t, l: r.pl, c: CAL_LB[r.k] }; }), { tz, name: 'Liberaura Works' });
+const calIcs = (L, tz) => ICS.build(L.map(r => { const td = calHm(r.s), dn = Math.round((Date.parse(r.d2 + 'T00:00:00Z') - Date.parse(r.d + 'T00:00:00Z')) / 6e4), n = !td ? 0 : r.ms ? Math.round(r.ms / 6e4) : calHm(r.e) ? Math.max(1, dn + calMn(r.e) - calMn(r.s)) : dn ? dn + 1440 - calMn(r.s) : 60; return { u: r.k + '-' + r.id, d: r.d, d2: r.d2, tm: td ? calMn(r.s) : '', n, t: r.t, l: r.pl, c: CAL_LB[r.k] }; }), { tz, name: 'Liberaura Works' });
 async function calFeed(R) {
-  const db = R.db, m = /^([A-Za-z0-9_-]{43})\.ics$/.exec(R.path[1] || ''); if (!m || !schOk()) return NF(); const r = await db.prepare(`SELECT c.uid, c.inc, c.seen FROM cal_feed c JOIN users u ON u.id=c.uid WHERE c.th=? AND u.del=0 AND u.bot=0 AND NOT EXISTS (SELECT 1 FROM hr_emp e WHERE e.uid=u.id AND e.st='out')`).bind(await sha(m[1])).first(); if (!r) return NF();
+  const db = R.db, m = /^([A-Za-z0-9_-]{43})\.ics$/.exec(R.path[1] || ''); if (!m || !schV(40)) return NF(); const r = await db.prepare(`SELECT c.uid, c.inc, c.seen FROM cal_feed c JOIN users u ON u.id=c.uid WHERE c.th=? AND u.del=0 AND u.bot=0 AND NOT EXISTS (SELECT 1 FROM hr_emp e WHERE e.uid=u.id AND e.st='out')`).bind(await sha(m[1])).first(); if (!r) return NF();
   const u = await db.prepare(`SELECT * FROM users WHERE id=?`).bind(r.uid).first(), t = now(), tz = await coTz(db), td = await today(db), L = await calRows(db, u, dAdd(td, -31), dAdd(td, 185), tz, CAL_K.filter(k => (jp(r.inc, []) || []).includes(k))); if (t - r.seen > 36e5) await db.prepare(`UPDATE cal_feed SET seen=? WHERE uid=? AND th=?`).bind(t, r.uid, await sha(m[1])).run();
   return new Response(calIcs(L, tz), { headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': 'inline; filename="liberaura-works.ics"', 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff', 'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'no-referrer', 'Content-Security-Policy': "default-src 'none'; sandbox" } });
 }
 async function calApi(R) {
-  const p = R.path, m = R.m, db = R.db, u = R.me, b = R.body || {}, q = R.url.searchParams, t = now(), a = p[1] || ''; if (!schOk()) return E('자료를 준비하고 있습니다. 1분 뒤에 다시 시도해 주세요.', 503); const inc = v => CAL_K.filter(k => (Array.isArray(v) ? v : []).includes(k));
+  const p = R.path, m = R.m, db = R.db, u = R.me, b = R.body || {}, q = R.url.searchParams, t = now(), a = p[1] || ''; if (!schV(40)) return E('자료를 준비하고 있습니다. 1분 뒤에 다시 시도해 주세요.', 503); const inc = v => CAL_K.filter(k => (Array.isArray(v) ? v : []).includes(k));
   if (!a && m === 'GET') { const f = str(q.get('from'), 10), e = str(q.get('to'), 10); if (!dOk(f) || !dOk(e) || e < f || e > dAdd(f, 62)) return E('기간을 확인해 주세요.'); const tz = await coTz(db), H = await holRaw(db), co = await calCo(db, u), hd = !!(u.dept && await db.prepare(`SELECT 1 AS x FROM depts WHERE del=0 AND nm=? AND head=?`).bind(u.dept, u.id).first()), ed = r => u.role === 'V' ? 0 : r.k === 'me' ? 1 : r.k === 'dept' ? (r.own || co || hd ? 1 : 0) : r.k === 'co' ? (co ? 1 : 0) : undefined, hol = c => [...holMap(H, c)].filter(([d]) => d >= f && d <= e); return J({ ok: true, td: await today(db), tz, rows: (await calRows(db, u, f, e, tz, CAL_K)).map(r => Object.assign(r, { ed: ed(r) })), kr: hol('KR'), jp: hol('JP'), dept: u.dept || '', co: co ? 1 : 0, w: u.role === 'V' ? 0 : 1 }); }
   if (a === 'ics' && m === 'GET') { const K = inc(str(q.get('inc'), 80).split(',')), tz = await coTz(db), td = await today(db); return new Response(calIcs(await calRows(db, u, dAdd(td, -31), dAdd(td, 185), tz, K.length ? K : CAL_DEF), tz), { headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': 'attachment; filename="liberaura-works.ics"', 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' } }); }
   if (a === 'feed') { const row = async () => { const r = await db.prepare(`SELECT inc, t, seen FROM cal_feed WHERE uid=?`).bind(u.id).first(); return r ? { on: 1, inc: inc(jp(r.inc, [])), t: r.t, seen: r.seen } : { on: 0, inc: CAL_DEF }; };
@@ -7803,9 +7808,12 @@ async function calApi(R) {
   if (m !== 'POST' || u.role === 'V') return NF();
   const chk = o => { const ttl = str(o.ttl, 100).trim(), d = str(o.d, 10), d2 = str(o.d2, 10) || d, s = str(o.s, 5), e = str(o.e, 5); if (!ttl) return { err: '제목을 입력해 주세요.' }; if (!dOk(d) || !dOk(d2)) return { err: '날짜를 확인해 주세요.' }; if (d2 < d || d2 > dAdd(d, 366)) return { err: '종료일을 확인해 주세요.' }; if ((s && !calHm(s)) || (e && !calHm(e)) || (e && !s)) return { err: '시각을 확인해 주세요.' }; if (s && e && d === d2 && e <= s) return { err: '종료 시각은 시작 시각보다 늦어야 합니다.' }; return { ttl, d, d2, s, e, place: str(o.place, 80), memo: str(o.memo, 1000) }; };
   if (a === 'imp') {   // 가져오기: 개인 일정으로만. 같은 번호(x)는 덮어씀
-    const L = Array.isArray(b.rows) ? b.rows : []; if (!L.length) return E('가져올 일정이 없습니다.'); if (L.length > 100) return E('한 번에 100건까지 가져올 수 있습니다.', 413); const V = []; for (const o of L) { const v = chk(o || {}), x = str(o && o.x, 260); if (v.err || !x) return E(v.err || '일정 번호가 없습니다.'); V.push({ ...v, x, id: rid('ce') }); }
+    const L = Array.isArray(b.rows) ? b.rows : []; if (!L.length) return E('가져올 일정이 없습니다.'); if (L.length > 100) return E('한 번에 100건까지 가져올 수 있습니다.', 413); const V = []; for (const o of L) { const v = chk(o || {}), xb = str(o && o.u, 200), r = str(o && o.r, 10); if (v.err || !xb || (r && !dOk(r))) return E(v.err || '일정 번호가 없습니다.'); V.push({ ...v, xb, x: xb + (r ? '#' + r : ''), id: rid('ce') }); }
+    const xk = str(b.k, 40); if (!xk) return E('요청 형식이 올바르지 않습니다.'); if (new Set(V.map(v => v.x)).size !== V.length) return E('같은 일정이 두 번 있습니다.');
     if ((await db.prepare(`SELECT COUNT(*) AS n FROM cal_ev WHERE uid=? AND x<>''`).bind(u.id).first()).n + V.length > 5000) return E('가져온 일정은 5,000건까지 보관할 수 있습니다. 「가져온 일정 모두 삭제」를 누른 뒤 다시 시도해 주세요.', 413);
-    const g = k => `json_extract(j.value, '$.${k}')`; await db.prepare(`INSERT INTO cal_ev(id, uid, sc, dept, ttl, d, d2, s, e, place, memo, x, t, u) SELECT ${g('id')}, ?1, 'me', '', ${g('ttl')}, ${g('d')}, ${g('d2')}, ${g('s')}, ${g('e')}, ${g('place')}, '', ${g('x')}, ?2, ?2 FROM json_each(?3) j WHERE 1 ON CONFLICT(uid, x) WHERE x<>'' DO UPDATE SET ttl=excluded.ttl, d=excluded.d, d2=excluded.d2, s=excluded.s, e=excluded.e, place=excluded.place, rev=cal_ev.rev+1, u=excluded.u`).bind(u.id, t, JSON.stringify(V)).run(); return J({ ok: true, n: V.length }); }
+    const g = k => `json_extract(j.value, '$.${k}')`; await db.prepare(`INSERT INTO cal_ev(id, uid, sc, dept, ttl, d, d2, s, e, place, memo, x, xb, xk, t, u) SELECT ${g('id')}, ?1, 'me', '', ${g('ttl')}, ${g('d')}, ${g('d2')}, ${g('s')}, ${g('e')}, ${g('place')}, '', ${g('x')}, ${g('xb')}, ?4, ?2, ?2 FROM json_each(?3) j WHERE 1 ON CONFLICT(uid, x) WHERE x<>'' DO UPDATE SET ttl=excluded.ttl, d=excluded.d, d2=excluded.d2, s=excluded.s, e=excluded.e, place=excluded.place, xk=excluded.xk, rev=cal_ev.rev+1, u=excluded.u`).bind(u.id, t, JSON.stringify(V), xk).run(); return J({ ok: true, n: V.length }); }
+  if (a === 'impend') {   // 가져오기 마침: 파일에 있던 번호의 일정 가운데 이번에 들어오지 않은 것(날짜가 빠졌거나 취소된 회차)을 지움. 가져오는 기간보다 앞의 기록은 그대로
+    const xk = str(b.k, 40), f = str(b.from, 10), L = (Array.isArray(b.uids) ? b.uids : []).map(v => str(v, 200)).filter(Boolean); if (!xk || !dOk(f)) return E('요청 형식이 올바르지 않습니다.'); if (L.length > 500) return E('요청 형식이 올바르지 않습니다.', 413); const r = await db.prepare(`DELETE FROM cal_ev WHERE uid=? AND sc='me' AND x<>'' AND xk<>? AND d2>=? AND xb IN (SELECT value FROM json_each(?))`).bind(u.id, xk, f, JSON.stringify(L)).run(); return J({ ok: true, n: r.meta.changes }); }
   if (a === 'impx') { const r = await db.prepare(`DELETE FROM cal_ev WHERE uid=? AND sc='me' AND x<>''`).bind(u.id).run(); return J({ ok: true, n: r.meta.changes }); }
   const cur = b.id ? await db.prepare(`SELECT * FROM cal_ev WHERE id=?`).bind(str(b.id, 40)).first() : null, co = await calCo(db, u), boss = async d => !!(await db.prepare(`SELECT 1 AS x FROM depts WHERE del=0 AND nm=? AND head=?`).bind(d, u.id).first());
   if (b.id) { if (!cur || (cur.sc === 'me' && cur.uid !== u.id) || (cur.sc === 'dept' && cur.dept !== u.dept && cur.uid !== u.id && !co)) return NF(); if (!(cur.sc === 'me' ? cur.uid === u.id : cur.sc === 'dept' ? (cur.uid === u.id && cur.dept === u.dept) || co || await boss(cur.dept) : co)) return E('등록한 사람이나 부서장 · 관리자만 수정할 수 있습니다.', 403); }
@@ -8230,7 +8238,7 @@ async function trnApi(R) {
   const cOut = c => ({ id: c.id, nm: c.nm, cat: c.cat, valid_m: c.valid_m, tgt: jp(c.tgt, { all: 1 }), hours: c.hours, prov: c.prov, law: c.law, ord: c.ord });
   const people = async () => ((await db.prepare(`SELECT x.id, x.nm, x.dept, x.hq, x.ttl, COALESCE(e.job,'gen') AS job FROM users x LEFT JOIN hr_emp e ON e.uid=x.id WHERE x.del=0 AND (x.bot=0 OR x.demo=1) ORDER BY x.hq, x.dept, x.nm`).all()).results || []);
   if (['el', 'ts', 'ql', 'crt'].includes(p[1])) {   // 3.186.0 이러닝 · 교육 일정 · 자격 · 수료증
-    if (!schOk()) return E('교육 자료 준비 중입니다. 잠시 후 다시 시도해 주세요.', 503);   // 판 38 표가 확인되기 전에는 읽기 · 쓰기 모두 막음
+    if (!schV(38)) return E('교육 자료 준비 중입니다. 잠시 후 다시 시도해 주세요.', 503);   // 판 38 표가 확인되기 전에는 읽기 · 쓰기 모두 막음
     const C = await courses(), me0 = await db.prepare(`SELECT x.id, x.nm, x.dept, x.hq, x.ttl, COALESCE(e.job,'gen') AS job FROM users x LEFT JOIN hr_emp e ON e.uid=x.id WHERE x.id=?`).bind(u.id).first(); let P = null;
     const X = { td, soon, mgr, top, G, C, open, adm, me: () => me0, people: async () => P || (P = await people()) }; if (m !== 'GET' && u.role === 'V' && !(p[1] === 'el')) return E('조회 전용 권한으로는 처리할 수 없습니다.', 403);
     return p[1] === 'el' ? trnEl(R, X) : p[1] === 'ts' ? trnTs(R, X) : p[1] === 'ql' ? trnQl(R, X) : trnCrt(R, X);
@@ -8347,7 +8355,7 @@ const CF39_SQL = [   // 출퇴근 정정: 신청(소명) · 시스템 오류 처
   `CREATE TABLE IF NOT EXISTS wk_ckex(uid TEXT NOT NULL, d TEXT NOT NULL, bat TEXT NOT NULL, PRIMARY KEY(uid, d))`
 ];
 const CAL40_SQL = [   // 달력: 개인 · 부서 · 전사 일정 · 외부 달력 구독 주소(해시만)
-  `CREATE TABLE IF NOT EXISTS cal_ev(id TEXT PRIMARY KEY, uid TEXT NOT NULL, sc TEXT NOT NULL CHECK(sc IN ('me','dept','co')), dept TEXT NOT NULL DEFAULT '', ttl TEXT NOT NULL, d TEXT NOT NULL, d2 TEXT NOT NULL, s TEXT NOT NULL DEFAULT '', e TEXT NOT NULL DEFAULT '', place TEXT NOT NULL DEFAULT '', memo TEXT NOT NULL DEFAULT '', x TEXT NOT NULL DEFAULT '', rev INTEGER NOT NULL DEFAULT 1, t INTEGER NOT NULL, u INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS cal_ev(id TEXT PRIMARY KEY, uid TEXT NOT NULL, sc TEXT NOT NULL CHECK(sc IN ('me','dept','co')), dept TEXT NOT NULL DEFAULT '', ttl TEXT NOT NULL, d TEXT NOT NULL, d2 TEXT NOT NULL, s TEXT NOT NULL DEFAULT '', e TEXT NOT NULL DEFAULT '', place TEXT NOT NULL DEFAULT '', memo TEXT NOT NULL DEFAULT '', x TEXT NOT NULL DEFAULT '', xb TEXT NOT NULL DEFAULT '', xk TEXT NOT NULL DEFAULT '', rev INTEGER NOT NULL DEFAULT 1, t INTEGER NOT NULL, u INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS cal_ev_u ON cal_ev(uid, sc, d)`,
   `CREATE INDEX IF NOT EXISTS cal_ev_d ON cal_ev(sc, dept, d)`,
   `CREATE UNIQUE INDEX IF NOT EXISTS cal_ev_x ON cal_ev(uid, x) WHERE x<>''`,
