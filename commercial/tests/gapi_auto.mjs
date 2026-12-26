@@ -150,11 +150,11 @@ const srvLegs = async () => { const got = []; let after = ''; do { const [, r] =
   /* W480-05: 하루 한도 동시 저장 — 더하기 + 같은 묶음 안 확인 */
   await call(MK, 'POST', 'crew/month', { ym: YM, wcap: 1000 }); setUsed(0); const big = k => [...Array(200)].map((_, i) => mk(`QA${k}-${i}`, 'flt', d0 + 20 * D + i * 6 * H, d0 + 20 * D + i * 6 * H + 4 * H, 'bc'));
   gate(); const R5 = await Promise.all([call(CS, 'POST', 'crew/pairs', { rows: big('A') }), call(CS, 'POST', 'crew/pairs', { rows: big('B') })]);
-  ck(R5.filter(x => x[0] === 200).length === 1 && R5.some(x => x[0] === 409 || x[0] === 429) && used() === 600 && n1(`SELECT COUNT(*) n FROM cr_pairs WHERE code LIKE 'QA%'`) === 200, 'W480-05 동시 저장: 한도 1,000행 안에서 한 요청(600행)만 · 사용량 600 그대로 기록', [R5.map(x => x[0]), used()]);
+  ck(R5.filter(x => x[0] === 200).length === 1 && R5.some(x => x[0] === 409 || x[0] === 429) && used() === 800 && n1(`SELECT COUNT(*) n FROM cr_pairs WHERE code LIKE 'QA%'`) === 200, 'W480-05 동시 저장: 한도 1,000행 안에서 한 요청(800행)만 · 사용량 800 그대로 기록', [R5.map(x => x[0]), used()]);
   /* W480-09: 작은 바차트 등록도 셈 · 손 등록은 안 셈 · 지울 것 없으면 안 셈 */
   setUsed(0); await call(CS, 'POST', 'crew/pairs', { rows: [mk('QB-1', 'flt', d0 + 60 * D, d0 + 60 * D + 4 * H, 'bc')] }); const u1 = used(); await call(CS, 'POST', 'crew/pairs', { rows: [mk('QM-1', 'flt', d0 + 61 * D, d0 + 61 * D + 4 * H)] }); const u2 = used();
   const [sc0, jc0] = await call(CS, 'POST', 'crew/gen/clear', { from: d0 + 90 * D, to: d0 + 95 * D }), u3 = used();
-  ck(u1 === 3 && u2 === 3 && sc0 === 200 && jc0.duties === 0 && u3 === 3, 'W480-09 바차트 1줄 등록 3행 · 손 등록 0행 · 지울 것 없는 다시 만들기 0행', [u1, u2, jc0, u3]);
+  ck(u1 === 4 && u2 === 4 && sc0 === 200 && jc0.duties === 0 && u3 === 4, 'W480-09 바차트 1줄 등록 4행 · 손 등록 0행 · 지울 것 없는 다시 만들기 0행', [u1, u2, jc0, u3]);
   /* W480-08: 되돌림으로 닫힌 알림이 다시 생기면 다시 엶 · 내용이 바뀌면 갱신 · 처리한 뒤 사라졌다 다시 생겨도 엶 */
   await call(MK, 'POST', 'crew/month', { ym: YM, wcap: 1000000 }); const f8 = to + 1 * D, t8 = f8 + 10 * D, it = (i, arr) => ({ id: 'time:QA' + i + '|x:' + (f8 + i * H) / 6e4, kind: 'time', k: 'QA' + i + '|x', d: f8 + i * H, info: { fn: 'QA' + i, dep: f8 + i * H, arr: arr || f8 + i * H + H } });
   const L10 = [...Array(10)].map((_, i) => it(i)), [, a1] = await call(CS, 'POST', 'crew/alerts', { from: f8, to: t8, items: L10 }), [, a2] = await call(CS, 'POST', 'crew/alerts', { from: f8, to: t8, items: [] }), [, a3] = await call(CS, 'POST', 'crew/alerts', { from: f8, to: t8, items: L10 });
@@ -193,7 +193,7 @@ const srvLegs = async () => { const got = []; let after = ''; do { const [, r] =
   await call(MK, 'POST', 'crew/month', { ym: YM, wcap: 1000 }); setUsed(980); const s6 = to + 80 * D;
   await call(CS, 'POST', 'crew/pairs', { rows: [Object.assign(mk('MX-B', '', s6, 'TAE', 'CJU'), { src: 'bc' }), mk('MX-H', '', s6 + D, 'TAE', 'CJU')] }); const u1 = used();
   const it = i => ({ id: 'time:QZ' + i + '|x:' + i, kind: 'time', k: 'QZ' + i + '|x', d: s6 + i * H, info: { fn: 'QZ' + i } }), [, a6] = await call(CS, 'POST', 'crew/alerts', { from: s6 - D, to: s6 + 10 * D, items: [...Array(10)].map((_, i) => it(i)) }), u2 = used();
-  ck(u1 === 983 && a6.added === 10 && u2 === 1013, 'W482-06 바차트 줄만 셈(983) · 한도 1,000을 넘어도 알림 10건 저장 · 사용량에 30행 더함(1,013)', [u1, a6, u2]);
+  ck(u1 === 984 && a6.added === 10 && u2 === 1014, 'W482-06 바차트 줄만 셈(984) · 한도 1,000을 넘어도 알림 10건 저장 · 사용량에 30행 더함(1,014)', [u1, a6, u2]);
   await call(MK, 'POST', 'crew/month', { ym: YM, wcap: 1000000 }); await call(CS, 'POST', 'crew/alerts', { from: s6 - D, to: s6 + 10 * D, items: [] });
   /* W482-08: 직접 등록 KWJ → CJU를 PUS로 고치면 노선 키도 KWJ-PUS */
   const s8 = to + 85 * D, [, r8] = await call(CS, 'POST', 'crew/pairs', { rows: [mk('RT8', '', s8, 'KWJ', 'CJU')] }), cur8 = sq.prepare(`SELECT * FROM cr_pairs WHERE id=?`).get(r8.ids[0]);

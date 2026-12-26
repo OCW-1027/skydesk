@@ -5849,6 +5849,7 @@ const I18N_MSG=Object.assign(Object.create(null),{
 "지난달 시연 자료를 만드시겠습니까? 끝날 때까지 이 화면을 닫지 마세요.":"Build demo data for last month? Keep this screen open until it finishes.",
 "시연용 대표 계정의 로그인을 끄시겠습니까? 자료는 그대로 남습니다.":"Turn off sign-in for the demo accounts? Their data stays.",
 "시연용 대표 계정 11개의 비밀번호를 지정하시겠습니까?":"Set the password for the 11 demo accounts?",
+"오늘 저장 한도에 가까워 멈췄습니다. 내일 오전 9시 이후에 같은 단추를 다시 누르면 이어서 만듭니다.":"Stopped near today's write limit. Select the same button after 09:00 tomorrow to continue.",
 "로그인을 껐습니다.":"Sign-in turned off.",
 "{0}님은 그 시간에 {1}에 체류 중이라 대기 근무를 넣을 수 없습니다.":"{0} is on a layover at {1} at that time, so standby cannot be assigned.",
 "대표 계정 11개를 사용할 수 있습니다.":"The 11 demo accounts are ready.",

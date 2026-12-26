@@ -27,8 +27,13 @@ async def main():
             await A.goto(U+'?co=vela');await A.wait_for_function("!document.getElementById('login').classList.contains('lgpre')",timeout=180000);await A.fill('#lgId','ocw');await A.fill('#lgPw',PW);await A.click('#lgGo');await A.wait_for_function("document.getElementById('login').hidden&&window.__g&&window.__g.GS.on",timeout=60000)
             print('seed',await A.evaluate("(async()=>{const r=await window.__g.gApi('POST','admin/seed');return JSON.stringify(r).slice(0,300)})()"));await A.reload();await A.wait_for_timeout(6000);await A.evaluate("go('crw')");await A.wait_for_timeout(3000);await A.screenshot(path='/tmp/d.png');await A.locator('#cwSide [data-v="mo"]').click(timeout=8000);await A.wait_for_selector('[data-cw="cobld"][data-v="now"]',timeout=20000);t0=time.time()
             await A.click('[data-cw="cobld"][data-v="now"]');await A.wait_for_timeout(500);await A.click('#cfmOk')
-            await A.wait_for_function("!document.querySelector('.cwautor')&&/완료|멈춤/.test((document.querySelector('.cwstep')||{}).innerText||'')",timeout=480000);t=await A.locator('.cwstep').first.inner_text();print(round(time.time()-t0),'초');print(t)
-            chk('멈춤' not in t and t.count('완료')==6 and '빈 자리 0' in t,'이번 달 확정 · 다음 달 페어링까지 끝',t);await A.screenshot(path=os.path.join(HERE,'shot265_mo.png'))
+            await A.wait_for_function("!document.querySelector('.cwautor')&&/완료|멈춤/.test((document.querySelector('.cwstep')||{}).innerText||'')",timeout=480000);t=await A.locator('.cwstep').first.inner_text();n=1
+            chk('멈춤' in t and '한도' in t,'하루 한도 앞에서 멈춤',t[-300:])
+            while '멈춤' in t and n<5:   # 다음 날로 넘긴 셈: 사용량을 비우고 같은 단추로 이어서
+                import sqlite3;c=sqlite3.connect(DBF,timeout=20);u=c.execute("SELECT v FROM settings WHERE k='crew_wq'").fetchone();print('하루 사용량',u);c.execute("DELETE FROM settings WHERE k='crew_wq'");c.commit();c.close()
+                await A.click('[data-cw="cobld"][data-v="now"]');await A.wait_for_timeout(500);await A.click('#cfmOk');await A.wait_for_timeout(1500);await A.wait_for_function("!document.querySelector('.cwautor')&&/완료|멈춤/.test((document.querySelector('.cwstep')||{}).innerText||'')",timeout=480000);t=await A.locator('.cwstep').first.inner_text();n+=1;print('이어서',n,t[-420:])
+            print(round(time.time()-t0),'초',n,'일')
+            chk('멈춤' not in t and t.count('완료')==6 and '확정 10,' in t,'이번 달 확정 · 다음 달 페어링까지 끝',t);await A.screenshot(path=os.path.join(HERE,'shot265_mo.png'))
             m=await A.evaluate("(async()=>{const y=d=>new Date(Date.now()+9*36e5+d*864e5).toISOString().slice(0,7);const r=await window.__g.gApi('GET','crew/month?ym='+y(0));return r;})()");print({k:m.get(k) for k in ('st','pairs','seats','plan','pub','people','budget')});chk(m['st']=='pub' and m['pub']>5000,'이번 달 확정 상태',m)
             await A.click('#cwSide [data-v="bd"]');await A.wait_for_timeout(4000);await A.screenshot(path=os.path.join(HERE,'shot265_pl.png'));await b.close()
         n=layover_sby(DBF);chk(n==0,'체류 중 자택 대기 0건',n)

@@ -5175,12 +5175,13 @@ async function crPublish(R, from, to, tz, t, mon, again, scope) {
         pub_by=CASE WHEN pub_t>0 THEN pub_by ELSE excluded.pub_by END,u=excluded.u`).bind(mon,t,R.me.id,t));
   }
   fanPlan(R,st,who.filter(x=>x.demo!=null && x.demo!==2).map(x => ({ uid: x.uid, ttl: `[${again ? '스케줄 변경 확정' : '스케줄 확정'}] ${day(from)} ~ ${day(to - 1)}`, ln: [again ? `확정 뒤 새로 더해진 근무 ${x.n}건` : `새로 확정된 근무 ${x.n}건`, '내 스케줄에서 내용을 보고 「스케줄 확인」을 눌러 주세요.'] })));
+  const nW=who.reduce((x,y)=>x+y.n,0);if(nW)st.push(await crAdd(db,tz,nW*CR_WC.pub));   /* 3.183.0: 확정도 사용량에 셈(12/26 벨라에어: 셈 70,000 · 실제 142,000행) */
   const r=await crBatch(db,st);
   return r.err ? r : {n:r.rs[1].meta.changes,people:who.length};
 }
 /* 판 23 Cloudflare D1 아끼기: 자동 편성 묶음 작업(명부 · 페어링 · 배정 · 지우기 · 알림)이 하루에 쓰는 행 수(색인 포함 추정)를 세고 한도를 넘으면 막음.
    D1 무료 한도는 하루 10만 행 쓰기 — 기본 한도 5만 행으로 평소 업무 몫을 남김. 관리자(crew 4 전사)가 변경할 수 있음 */
-const CR_WC = { duty: 5, pair: 3, person: 7, alert: 3 }, CR_WCAP = 50000;
+const CR_WC = { duty: 9, pub: 3, pair: 4, person: 8, alert: 3 }, CR_WCAP = 50000;
 async function crBudget(db, tz) { const day = new Date(now() + tz * 3600e3).toISOString().slice(0, 10), r = await db.prepare(`SELECT k, v FROM settings WHERE k IN ('crew_wq','crew_wcap')`).all(), M = {}; (r.results || []).forEach(x => M[x.k] = x.v);
   const q = String(M.crew_wq || '').split(':'), cap = Math.max(1000, Number(M.crew_wcap) || CR_WCAP); return { day, used: q[0] === day ? Number(q[1]) || 0 : 0, cap }; }
 async function crSpend(db, tz, rows) { const B = await crBudget(db, tz); if (B.used + rows > B.cap) return { err: `오늘 자동 편성에 사용할 수 있는 저장 한도를 넘습니다(오늘 ${B.used.toLocaleString()} + 이번 ${rows.toLocaleString()} > 한도 ${B.cap.toLocaleString()}행). 범위를 줄이거나 내일 이어서 해 주세요.`, B };
