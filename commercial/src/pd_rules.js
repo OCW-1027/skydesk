@@ -1,5 +1,5 @@
 /* ══════════ 승무원 퍼듐(해외 체재비) 계산 규칙 — 서버 · 화면 공통(3.68.0) ══════════
-   서버는 python3 server/embed.py 로 이 파일을 그대로 넣어 씀(여기만 고침).
+   서버는 python3 server/embed.py 로 이 파일을 그대로 넣어 씀(여기만 수정).
    rates = [{ k(도시 키), nm, area, iata:'NRT,HND', cur:'USD', fc(운항 시간당), cc(객실 시간당), r:{CAP,FO,PUR,CC}(직급별 시간당 — 비면 운항 · 객실 값), mp:[조,중,석](호텔 제공 끼니 1/0 — 옛 bk는 조식), memo(물가 메모), dom(국내 1/0), tz(현지 시차, 시간), d0:'YYYY-MM-DD'(적용 시작일) }]
    duties = [{ id, kind, s, e, as, ae, legs:[{ from, to, dep, arr, adep, aarr, dh }] }] — 한 사람의 근무(시각은 ms)
    결과 = { rows:[체재 한 건], tot:{ 통화: 금액 }, warn:[] } */

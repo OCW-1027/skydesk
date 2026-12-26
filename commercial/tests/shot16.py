@@ -16,7 +16,7 @@ async def main():
         # 2) 같은 표를 붙이면 변화 없음
         await pg.fill('#siTxt',t);await pg.wait_for_timeout(500)
         print('2) same',await pg.inner_text('#siMsg'),'| apply disabled',await pg.is_disabled('#siApply'))
-        # 3) 고쳐서 붙이기
+        # 3) 수정해서 붙이기
         rows=L[1:];r=rows[0].split('\t');r[3]='10:05';r[5]='135';rows[0]='\t'.join(r);gone=rows.pop(1)
         rows+=['TW9001\tICN\tNRT\t07:00\t09:20\t매일\tB737\t2026-12-01\t','9003\tICN\tHAN\t8:00\t10:30\tx2x4x6x\tA330-300\t\t','TW9005\tICN\tZZZ\t25:00\t10:30\t9\tB999\t2026-13-01\t']
         txt='\n'.join([L[0]]+rows)
@@ -32,7 +32,7 @@ async def main():
         print('   applied',n0,'->',n1,'|',await pg.inner_text('#siMsg'),'| HAN',await pg.evaluate("!!DB.stn.HAN"),'| row label',await pg.evaluate("[...document.querySelectorAll('#patTbl td')].filter(td=>td.textContent==='붙여 넣기').length"))
         # 바차트에 새 편 나옴
         print('   legs TW9001 on 12-01',await pg.evaluate("genLegs((dnum('2026-12-01')-1)*1440,(dnum('2026-12-01')+1)*1440).filter(l=>l.fn==='TW9001'&&l.date==='2026-12-01').length"),'| TW102 gone',await pg.evaluate("genLegs((dnum('2026-12-01')-1)*1440,(dnum('2026-12-03'))*1440).filter(l=>l.fn==='"+gone.split('\t')[0]+"').length"))
-        # 4) 휴지통에서 되살리기
+        # 4) 휴지통에서 복원
         await pg.evaluate("go('cfg')");await pg.wait_for_timeout(300)
         lab=await pg.evaluate("[...document.querySelectorAll('#trTbl tr')].slice(1,3).map(r=>r.innerText.replace(/\\t/g,' | '))");print('4) trash',lab)
         await pg.locator('#trTbl button').first.click();await pg.wait_for_timeout(300)

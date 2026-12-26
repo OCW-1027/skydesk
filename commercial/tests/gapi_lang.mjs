@@ -27,7 +27,7 @@ const E1 = await mkUser('sd0101', '이입력', '영업기획팀', 'E');
 [st, j] = await call(MK, 'POST', 'admin/lang/ja', { nm: '日本語', dict: { '홈': 'ホーム', '결재': '決裁', '  ': 'x', 'Home': 'ignored', '빈칸': '' } }); ck(st === 200 && j.n === 2, '관리자: 일본어 추가(한국어 아닌 키 · 빈 번역은 버림)', j);
 [st, j] = await call(E1, 'GET', 'lang'); ck(st === 200 && j.langs.length === 1 && j.langs[0].code === 'ja' && j.langs[0].nm === '日本語' && j.langs[0].n === 2, '직원: 목록 읽기', j);
 [st, j] = await call(E1, 'GET', 'lang/ja'); ck(st === 200 && j.dict['홈'] === 'ホーム' && !('Home' in j.dict), '직원: 문구표 읽기', j);
-[st, j] = await call(E1, 'POST', 'admin/lang/ja', { nm: 'x', dict: {} }); ck(st === 404, '직원은 고칠 수 없음', [st, j]);
+[st, j] = await call(E1, 'POST', 'admin/lang/ja', { nm: 'x', dict: {} }); ck(st === 404, '직원은 수정할 수 없음', [st, j]);
 [st, j] = await call(MK, 'POST', 'admin/lang/en', { nm: 'English', dict: {} }); ck(st === 400, '영어 · 한국어 코드는 거절', [st, j]);
 [st, j] = await call(MK, 'POST', 'admin/lang/JA!', { nm: 'x', dict: {} }); ck(st === 400, '틀린 코드 거절', [st, j]);
 [st, j] = await call(MK, 'POST', 'admin/lang/vi', { nm: '', dict: {} }); ck(st === 400, '이름 없으면 거절', [st, j]);

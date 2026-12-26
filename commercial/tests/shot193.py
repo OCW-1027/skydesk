@@ -24,7 +24,7 @@ async def main():
                 await step(A,'org','window.__g.GS.depts?.length>3')
                 await A.click('#meBtn');await A.click('#meAcct');await A.click('#tmTab [data-v="users"]');await A.wait_for_selector('#usTbl tr:nth-child(2) [data-se]',timeout=30000)
                 r=await A.evaluate("({ro:document.getElementById('usDept').readOnly,w:!document.getElementById('usDpW').hidden,hq:[...document.querySelectorAll('#usDpW [data-usd=h]')].map(x=>x.dataset.v),dp:document.querySelectorAll('#usDpW [data-usd=d]').length})")
-                chk(r['ro'] and r['w'] and len(r['hq'])>=3 and r['dp']==0,f'{dv}: 부서 칸은 직접 입력 안 됨 · 본부 칩 표시(본부 고르기 전에는 부서 칩 없음)',r)
+                chk(r['ro'] and r['w'] and len(r['hq'])>=3 and r['dp']==0,f'{dv}: 부서 칸은 직접 입력 안 됨 · 본부 칩 표시(본부 선택 전에는 부서 칩 없음)',r)
                 hq=r['hq'][1];await A.click(f'#usDpW [data-usd=h][data-v="{hq}"]')
                 d=await A.evaluate("[...document.querySelectorAll('#usDpW [data-usd=d]')].map(x=>x.dataset.v)")
                 exp=await A.evaluate(f"window.__g.GS.depts.filter(x=>(x.hq||x.nm)==={json.dumps(hq,ensure_ascii=False)}).map(x=>x.nm)")
@@ -44,7 +44,7 @@ async def main():
                     await A.click(f'#usTbl tr:has-text("부서고름") [data-se]')
                     r3=await A.evaluate("({v:document.getElementById('usDept').value,on:[...document.querySelectorAll('#usDpW [aria-pressed=true]')].map(x=>x.dataset.v)})")
                     chk(r3['v']==pick and pick in r3['on'],'PC: 수정할 사람을 선택하면 그 부서와 본부가 눌린 상태로',r3)
-                    # W539-02: 조직도에서 빠진 옛 부서 — 이름만 고치면 저장, 부서 비우기도 수정에서는 저장
+                    # W539-02: 조직도에서 빠진 옛 부서 — 이름만 수정하면 저장, 부서 비우기도 수정에서는 저장
                     await A.evaluate(f"window.__g.GS.depts=window.__g.GS.depts.filter(d=>d.nm!=={json.dumps(pick,ensure_ascii=False)})");await A.click(f'#usTbl tr:has-text("부서고름") [data-se]');await A.fill('#usNm','부서고름2');await step(A,'edit',"document.querySelector('#usMsg').textContent.includes('저장됨') && document.querySelector('#usTbl').textContent.includes('부서고름2') && !window.__gApiN",'#usSave','admin/users/'+str(x[0]['id']))
                     st,j,_=call('GET','admin/users',None,ck);x=[u for u in j['users'] if u['nm']=='부서고름2'];m3=await A.inner_text('#usMsg')
                     chk(len(x)==1 and x[0]['dept']==pick and '저장됨' in m3,'W539-02 PC: 조직도에서 빠진 옛 부서 그대로 이름만 수정 → 저장',[x,m3])

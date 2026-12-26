@@ -1,4 +1,4 @@
-# 3.58.0 페어링 수정 화면: 번호 · 시각 고쳐 저장 → 서버 반영(배정 유지), 휴대폰 잘림 없음
+# 3.58.0 페어링 수정 화면: 번호 · 시각 수정해 저장 → 서버 반영(배정 유지), 휴대폰 잘림 없음
 import asyncio,json,os,re,subprocess,time,urllib.request
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8877;U=f'http://localhost:{PORT}/'

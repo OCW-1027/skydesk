@@ -1,4 +1,4 @@
-# 3.160.0 회의 2차: 공항 × 분야 표 · 거래처에서 고르기 · 지점 실적 가져오기 · 확정한 회의록 결재 올리기(영어 · 휴대폰)
+# 3.160.0 회의 2차: 공항 × 분야 표 · 거래처에서 선택 · 지점 실적 가져오기 · 확정한 회의록 결재 올리기(영어 · 휴대폰)
 import asyncio,json,os,re,subprocess,time,urllib.request,urllib.parse,base64
 from playwright.async_api import async_playwright
 SIGP=re.search(r"'([^']+)'",open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'sig_png.mjs')).read())[1]

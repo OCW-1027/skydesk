@@ -43,7 +43,7 @@ async def main():
                 if not await A.query_selector('.orgpick'):
                     await A.evaluate("(document.querySelector('#pPay .gwrow button, #pPay [data-id]')||{click(){}}).click()");await A.wait_for_timeout(2500)
                 r=await A.evaluate("({pick:!!document.querySelector('#pPay .orgpick'),sub:[...document.querySelectorAll('#pPay .pysub tbody tr td:first-child')].map(x=>x.innerText),n:document.querySelectorAll('#pPay .pytbl tbody tr').length})")
-                chk(r['pick'] and len(r['sub'])>=5 and r['n']>=100,dv+' 급여: 조직 고르기 · 본부별 소계',r)
+                chk(r['pick'] and len(r['sub'])>=5 and r['n']>=100,dv+' 급여: 조직 선택 · 본부별 소계',r)
                 await A.click('#pPay [data-pyo="ar"][data-v="ovs"]');await A.wait_for_timeout(500)
                 r=await A.evaluate("({rows:[...document.querySelectorAll('#pPay .pytbl tbody tr')].map(x=>x.innerText.split('\\n').slice(0,2).join(' ')),sum:(document.querySelector('#pPay .pysum2')||{}).innerText||''})")
                 chk(len(r['rows'])>=3 and all(('도쿄' in x or '오사카' in x or '후쿠오카' in x) for x in r['rows']) and '선택한 조직 인원' in r['sum'],dv+' 급여: 해외만 → 해외 지점 직원 · 합계',r)

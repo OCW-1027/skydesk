@@ -46,7 +46,7 @@ async function gwLoad(){if(!GS.on||GW.box==='todo')return;const k=++GW.seq,b=GW.
   if(['apv','run','mine','rej','done','ref'].includes(b)){r=await gApi('GET','apv/docs?box='+({apv:'todo',run:'mine',mine:'mine',rej:'mine',done:'done',ref:'ref'}[b]));if(r.ok)r.rows=(r.docs||[]).filter(d=>b==='run'?d.st==='run':b==='rej'?(d.st==='rej'||d.st==='wd'):true);}
   else if(b==='tmp'){r=await gApi('GET','gw/tmp');}else if(b==='recvm'){r=await gApi('GET','gw/box?k=recv');if(r.ok)r.rows=(r.rows||[]).filter(x=>x.owner===(GS.me||{}).id&&x.st!=='new');}else r=await gApi('GET','gw/box?k='+b);
   if(k!==GW.seq)return;if(!r.ok){GW.err=r.err||tx('gw.empty');gwList();return;}GW.rows=r.rows||[];gwList();}
-/* 한 줄로 고르기: 상자마다 모양이 달라 같은 꼴로 맞춤 */
+/* 한 줄로 선택: 상자마다 모양이 달라 같은 꼴로 맞춤 */
 function gwItem(b,r){const d=r.doc||r;const o={id:d.id,no:d.no||'',fnm:d.fnm||'',ttl:d.ttl||'',st:d.st||'',by:d.by||'',t:d.u||d.t||r.t||0,n:d.n,cur:d.cur,tag:'',extra:''};
   if(b==='tmp'){const f=(RQ.forms||[]).find(x=>x.id===r.form);Object.assign(o,{id:'tmp:'+r.id,fnm:f?f.nm:'',ttl:r.ttl||'(제목 없음)',st:'tmp',by:(GS.me||{}).id,t:r.u});}
   else if(b==='recv'||b==='recvm'){o.tag=`<span class="gwtag r-${esc(r.st)}">${tx('gw.r.'+(r.st||'new'))}</span>`;o.t=r.t||o.t;o.extra=r.st==='new'?wkBtn('rAcc',r.rid,'접수',1)+wkBtn('rBack',r.rid,'반송'):r.st==='acc'&&r.owner===(GS.me||{}).id?wkBtn('rDone',r.rid,'처리 완료',1):'';}
@@ -66,7 +66,7 @@ function gwList(){const el=$('gwList');if(!el||GW.box==='todo')return;
 /* ── 문서 보기(넓으면 오른쪽 판, 좁으면 창) ── */
 async function gwDoc(id){if(id.startsWith('tmp:')){RQ.go={tmp:id.slice(4)};go('rq');return;}
   const pg0=curPage(),wide=gwWide()&&!$('pWk').hidden;GW.sel=id;if(wide)document.querySelectorAll('#gwList .gwrow').forEach(r=>r.classList.toggle('sel',r.querySelector('[data-id]').dataset.id===id));
-  const pv=wide?$('gwPv'):null;if(pv)pv.innerHTML=`<div class="gwpv0"><p>${tx('gw.load')}</p></div>`;const [a,g]=await Promise.all([gApi('GET','apv/docs/'+gE(id)),gApi('GET','gw/docs/'+gE(id))]);if(GW.sel!==id||curPage()!==pg0)return;   /* W511-06: 그 사이 다른 화면으로 갔으면 늦은 응답은 버림 */
+  const pv=wide?$('gwPv'):null;if(pv)pv.innerHTML=`<div class="gwpv0"><p>${tx('gw.load')}</p></div>`;const [a,g]=await Promise.all([gApi('GET','apv/docs/'+gE(id)),gApi('GET','gw/docs/'+gE(id))]);if(GW.sel!==id||curPage()!==pg0)return;   /* W511-06: 그사이 다른 화면으로 갔으면 늦은 응답은 버림 */
   if(!a.ok){const m=esc(a.err||'문서를 찾을 수 없거나 볼 수 있는 권한이 없습니다.');if(pv)pv.innerHTML=`<div class="gwpv0"><p>${m}</p></div>`;else noticeMsg(m,1);return;}GW.doc={d:a.doc,g:g.ok?g:{}};
   if(wide){GW.tgt='gwPv';gwDocDraw();return;}GW.tgt='gwPvM';msgDlg(`${a.doc.fnm} · ${a.doc.no}`,'<div id="gwPvM" class="gwpvm"></div>',()=>gwDocDraw());if(window.histSubTick)histSubTick(pg0);}   // 좁은 화면: 같은 문서 보기를 창에
 function gwStep(d,g){const who=(g&&g.who)||{},nm=id=>(apvU(id)||who[id]||{}).nm||'—',ttl=id=>(apvU(id)||who[id]||{}).ttl||'';

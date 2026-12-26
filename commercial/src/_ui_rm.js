@@ -62,9 +62,9 @@ function rmFarePos(l){let R=[];try{R=(typeof svRecs==='function'?svRecs():[]).co
 /* 판매 조치 권고(규칙 기반 — 실제 운임 · 재고 변경은 담당자 판단) */
 function rmAdv(f,th){const g=f.tg!=null?f.fc-f.tg:null,fp=f.fp?f.fp.v:null,A=[];
   if(g!=null&&g<-th){if(f.x>=21)A.push(['lo','판촉 · 하위 운임 열기 검토']);else if(f.x>=7)A.push(['lo','판촉 강화 · 여행사 · 단체 블록 활용']);else A.push(['lo','막판 판매(특가 · 여행사 긴급 판매) 검토']);
-    if(fp!=null&&fp>10)A.push(['lo',`경쟁사보다 ${Math.round(fp)}% 비쌈 — 운임 조정 검토`]);}
+    if(fp!=null&&fp>10)A.push(['lo',`경쟁사보다 ${Math.round(fp)}% 높음 — 운임 조정 검토`]);}
   if(f.fc>=95){A.push(['hi',`하위 운임 닫기 · 초과 예약 점검${f.ns!=null?'(노쇼 '+(f.ns*100).toFixed(1)+'%)':''}`]);}
-  else if(g!=null&&g>=5&&f.x>=7){A.push(['hi','목표 초과 예상 — 하위 운임 축소 · 운임 인상 여지'+(fp!=null&&fp<-10?`(경쟁사보다 ${Math.round(-fp)}% 쌈)`:'')]);}
+  else if(g!=null&&g>=5&&f.x>=7){A.push(['hi','목표 초과 예상 — 하위 운임 축소 · 운임 인상 여지'+(fp!=null&&fp<-10?`(경쟁사보다 ${Math.round(-fp)}% 낮음)`:'')]);}
   return A;}
 /* ── ① 최종 탑승률 예측 화면 ── */
 function renderFc(){const D=u().ds,[a,b]=dsRange(),d0=dnum(today()),a2=Math.max(a,d0),el=$('fcBody');

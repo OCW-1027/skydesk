@@ -71,7 +71,7 @@ document.addEventListener('click',async e=>{const c=e.target.closest('[data-fmc]
     else if(g==='agr'){S.agr=S.agr||[];S.agr=S.agr.includes(v)?S.agr.filter(x=>x!==v):S.agr.concat([v]);}
     else if(g==='cdef'){const r=S.ccDef||[];S.ccDef=r.includes(v)?r.filter(x=>x!==v):r.concat([v]).slice(0,10);}
     else if(g==='rdef'){const r=S.recvDef||[];S.recvDef=r.includes(v)?r.filter(x=>x!==v):r.concat([v]).slice(0,10);if(S.recvDef.length)S.recv=1;else S.recvDef=[];}
-    else if(g==='self'){const k=c.dataset.k;if(!S.self||S.self.k!==k)S.self={k,v:[]};S.self.v=S.self.v.includes(v)?S.self.v.filter(x=>x!==v):S.self.v.concat([v]);if(!S.self.v.length)S.self=0;}   /* W516-01: 해제는 0으로 저장(서버 보완이 되살리지 않게) */
+    else if(g==='self'){const k=c.dataset.k;if(!S.self||S.self.k!==k)S.self={k,v:[]};S.self.v=S.self.v.includes(v)?S.self.v.filter(x=>x!==v):S.self.v.concat([v]);if(!S.self.v.length)S.self=0;}   /* W516-01: 해제은 0으로 저장(서버 보완이 복원하지 않게) */
     else if(g==='ft'){const f=S.fields[i];f.type=v;if(v==='sel'&&!f.opts)f.opts=[];if(v!=='sel')delete f.opts;if(v==='table'&&!f.cols)f.cols=[{k:'c1',label:'항목',type:'text'},{k:'c2',label:'금액(원)',type:'num',sum:1}];if(v!=='table'){delete f.cols;delete f.max;}
       if(S.jeon&&S.jeon.tiers&&!fmNumKeys(S.fields).some(x=>x[0]===S.jeon.k))delete S.jeon;}
     else if(g==='ct'){const col=S.fields[i].cols[+c.dataset.c];col.type=v;if(v!=='num')delete col.sum;if(S.jeon&&S.jeon.tiers&&!fmNumKeys(S.fields).some(x=>x[0]===S.jeon.k))delete S.jeon;}

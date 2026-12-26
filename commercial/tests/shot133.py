@@ -1,4 +1,4 @@
-# 3.44.16: GPT 54차 조치 — S54-01 키 없는 창의 일괄 입력(직접 고친 기록)도 키 기다림 표시
+# 3.44.16: GPT 54차 조치 — S54-01 키 없는 창의 일괄 입력(직접 수정한 기록)도 키 기다림 표시
 #          S54-02 키를 기다린 기록을 다시 잠그면 저장 시각을 올려 팀 공유 수신자가 최종본을 받음 · S54-03 마이 바차트 보기는 이름 단위로 합침
 import asyncio,json,os,re
 from playwright.async_api import async_playwright
@@ -28,13 +28,13 @@ async def main():
         ck(await B.evaluate("!RVK&&rvOn()"),'준비: 분리 창은 키 없음 · 잠금 켜짐')
         # ── S54-01 일괄 입력처럼 기록을 직접 바꿈(setBooked를 거치지 않음)
         await B.evaluate("""([k,sn])=>{const h=DB.sales[k],pv=h[sn];h[sn]=Object.assign({},pv,{b:25,fr:2345600,u:Date.now()});stouch(k,sn,true);__tw.f().dirty();}""",[k1,sn])
-        # ── S54-02 준비: 운임 300,000으로 고치고 부가매출 지움(setBooked)
+        # ── S54-02 준비: 운임 300,000으로 수정하고 부가매출 지움(setBooked)
         await B.evaluate("""([k,sn])=>{setBooked({id:k},{fr:300000,anc:null},sn);__tw.f().dirty();}""",[k2,sn])
         await B.evaluate("async()=>{await rvPass();return 1;}")
         pend=await B.evaluate("""([k,sn])=>JSON.parse(JSON.stringify(rvOutData(DB,true).sales[k][sn]))""",[k2,sn])
         await B.evaluate(SAVE);await A.wait_for_timeout(3500)
         v=await A.evaluate("""async([k1,k2,sn])=>{await rvPass();const r=DB.sales[k1][sn],r2=DB.sales[k2][sn];return {b:r.b,fr:r.fr,xp:r.xp||null,fr2:r2.fr,anc2:r2.anc==null?null:r2.anc,u2:r2.u};}""",[k1,k2,sn])
-        ck(v['b']==25 and v['fr']==2345600 and v['xp'] is None,'S54-01 직접 고친 기록(일괄 입력 경로)의 새 운임 2,345,600 · 예약 25명이 원래 창에서 유지',v)
+        ck(v['b']==25 and v['fr']==2345600 and v['xp'] is None,'S54-01 직접 수정한 기록(일괄 입력 경로)의 새 운임 2,345,600 · 예약 25명이 원래 창에서 유지',v)
         await A.evaluate(SAVE)
         raw=await A.evaluate("Array.from(RVRAW)");rvc=await A.evaluate("JSON.parse(JSON.stringify(DB.adm.rv))")
         A3=await ctx.new_page();await A3.goto(URL,wait_until='domcontentloaded');await ready(A3)

@@ -1,7 +1,7 @@
 /* ══════════ 그룹웨어 · 문서(사규 · 매뉴얼 · 부서 문서)와 조직도(3.46.0) ══════════
    문서: 서버 doc/*(판 14) — 묶음(사규 · 교범 · 부서 문서 …) → 문서 목록(상위 · 하위 문서) → 읽기(공개된 판 · 개정 사유 · 첨부 · 읽고 확인 · 판 기록).
    관리자: 등록 · 수정(문서 편집기) · 저장(판 누적) · 게시(사규 · 교범은 개정 사유) · 폐지/폐지 취소 · 삭제 · 조회 현황 · 첨부 업로드.
-   같이 고치는 중이면 알림(2분 표시), 그 사이 남이 저장했으면 최신 판을 보여 주고 합치게 함.
+   같이 수정하는 중이면 알림(2분 표시), 그사이 남이 저장했으면 최신 판을 보여 주고 합치게 함.
    조직도: 본부 → 부서 나무 + 부서원(직책 · 부서장 표시) + 이름 · 부서로 찾기. 화면 글자는 한/영 문구표 */
 Object.assign(TX.ko,{'gd.ttl':'사규 · 매뉴얼','gd.q':'문서 검색(2자 이상)','gd.new':'등록','gd.empty':'등록된 문서가 없습니다.','gd.pick':'왼쪽에서 분류를, 가운데에서 문서를 선택하면 여기에 표시됩니다.','gd.k.rule':'사규','gd.k.manual':'교범 · 매뉴얼','gd.k.wiki':'문서','gd.k.ctr':'계약',
   'gd.st.pub':'게시','gd.st.draft':'작성 중','gd.st.old':'폐지','gd.rev':'{0}판','gd.est':'제정','gd.amd':'개정','gd.need':'열람 확인 필요','gd.acked':'열람 확인 완료','gd.ack':'열람 확인','gd.edit':'수정','gd.vers':'개정 이력','gd.reads':'조회 현황','gd.old':'폐지','gd.live':'폐지 취소','gd.del':'삭제',
@@ -30,7 +30,7 @@ function gdList(){const el=$('gdList'),sp=(GD.spaces||[]).find(x=>x.id===GD.sp);
   el.innerHTML=`<div class="gwrows">${gdTree(GD.rows).map(([r,d])=>{const need=r.ack&&r.st==='pub'&&r.pubRev>0&&r.myAck<r.pubRev;return `<div class="gwrow${GD.sel===r.id?' sel':''}"><button class="gwrb gdrb" data-gd="pg" data-id="${esc(r.id)}" style="padding-left:${18+d*18}px"><span class="gwrm"><small>${tx('gd.rev',r.pubRev||r.rev)}${r.st!=='pub'?' · '+tx('gd.st.'+r.st):''}</small><b>${d?'└ ':''}${esc(r.ttl)}</b></span><span class="gwrt">${need?`<span class="gwtag new">${tx('gd.need')}</span>`:''}${gwDay(r.pubT||r.u)}</span></button></div>`;}).join('')}</div>`;}
 /* 읽기 */
 async function gdPage(id,pub){GD.sel=id;GD.mode='read';gdLock(0);const wide=gdWide()&&!$('pGd').hidden;GD.tgt=wide?'gdPv':'gdPvM';document.querySelectorAll('#gdList .gwrow').forEach(r=>r.classList.toggle('sel',r.querySelector('[data-id]').dataset.id===id));
-  const r=await gApi('GET','doc/pages/'+gE(id)+(pub?'?pub=1':''));if(GD.sel!==id||$('pGd').hidden)return;   /* W511-06: 그 사이 다른 화면으로 갔으면 늦은 응답은 버림 */if(!r.ok){noticeMsg(r.err||'문서를 열지 못했습니다.',1);return;}GD.page=r;if(!wide){msgDlg(r.page.ttl,'<div id="gdPvM" class="gwpvm"></div>',()=>gdDraw());if(window.histSubTick)histSubTick('gd');}else gdDraw();}
+  const r=await gApi('GET','doc/pages/'+gE(id)+(pub?'?pub=1':''));if(GD.sel!==id||$('pGd').hidden)return;   /* W511-06: 그사이 다른 화면으로 갔으면 늦은 응답은 버림 */if(!r.ok){noticeMsg(r.err||'문서를 열지 못했습니다.',1);return;}GD.page=r;if(!wide){msgDlg(r.page.ttl,'<div id="gdPvM" class="gwpvm"></div>',()=>gdDraw());if(window.histSubTick)histSubTick('gd');}else gdDraw();}
 function gdDraw(){const pv=$(GD.tgt);if(!pv||!GD.page)return;const r=GD.page,p=r.page,c=r.can||{},sp=(GD.spaces||[]).find(x=>x.id===p.space)||{},F=r.files||[];if(GD.mode==='edit')return gdEditDraw();
   const stp=`<span class="gwpill p-${p.st==='pub'?'done':p.st==='old'?'wd':'tmp'}">${tx('gd.st.'+p.st)}</span>`;
   pv.innerHTML=`<article class="gwdoc gdoc"><div class="gwdh">${stp}<span class="msg">${esc(sp.nm||'')} · ${tx('gd.rev',p.rev)}${r.work?'':''}</span><span class="gwsp"></span>${c.write?`<button class="btn sm" data-gd="edit">${tx('gd.edit')}</button>`:''}<button class="btn sm" data-gd="sum" aria-pressed="${!!GD.sum}">요약 보기</button><button class="btn sm" data-gd="vers">${tx('gd.vers')}</button>${c.write?`<button class="btn sm" data-gd="reads">${tx('gd.reads')}</button>`:''}<button class="gwx" data-gd="pvx" aria-label="${esc(tx('gw.d.close'))}">✕</button></div>
@@ -103,7 +103,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-gd]'
 Object.assign(TX.ko,{'og.ceo':'대표','og.hqh':'본부장','og.tlead':'팀장','og.plead':'파트장','og.noPl':'파트장 미지정','og.direct':'직속','og.mem':'팀원 {0}명','og.show':'팀원 보기','og.hide':'접기','og.open':'모두 펼치기','og.fold':'모두 접기','og.where':'조직도에서 위치 보기','og.dm':'메시지','og.unassigned':'미배치','og.res':'검색 결과 {0}명','og.mail':'이메일','og.tel':'내선','og.mob':'휴대전화','og.path':'소속'});
 Object.assign(TX.en,{'og.ceo':'CEO','og.hqh':'Division head','og.tlead':'Team lead','og.plead':'Part lead','og.noPl':'No part lead','og.direct':'Direct','og.mem':'{0} members','og.show':'Show members','og.hide':'Hide','og.open':'Expand all','og.fold':'Collapse all','og.where':'Show in chart','og.dm':'Message','og.unassigned':'Unassigned','og.res':'{0} results','og.mail':'Email','og.tel':'Ext.','og.mob':'Mobile','og.path':'Unit'});
 const OG={sel:'',q:'',open:new Set(),hot:'',pc:null,pm:{}};   // 3.51.0 pc = 가상 승무원 팀 · 파트별 인원, pm = 펼친 팀의 가상 승무원
-/* ── 3.51.0 조직 범위 고르기(급여 · 인사 공용): 국내/해외 → 본부 → 부서 칩. st = {ar, hq, dp} ──
+/* ── 3.51.0 조직 범위 선택(급여 · 인사 공용): 국내/해외 → 본부 → 부서 칩. st = {ar, hq, dp} ──
    부서의 국내/해외는 조직 정보(area)가 있으면 그것, 없으면 소속 직원의 담당 공항(한국 밖 공항이면 해외) */
 const ORG_KR=new Set(['ICN','GMP','PUS','CJU','TAE','CJJ','KWJ','RSU','USN','MWX','KPO','WJU','YNY','HIN','KUV','KAG']);
 function orgArea(nm){const d=(GS.depts||[]).find(x=>x.nm===nm);if(d&&d.area)return d.area;const st=(GS.users||[]).filter(u=>u.dept===nm).flatMap(u=>String(u.stn||'').split(',').filter(Boolean));return st.length&&st.every(s=>!ORG_KR.has(s))?'ovs':'dom';}
@@ -118,7 +118,7 @@ function orgPickHTML(st,rows0,k,ex){const D=(GS.depts||[]),rows=ex?rows0.concat(
   return `<div class="orgpick"><div class="wkchips">${[['','전체'],['dom','국내'],['ovs','해외']].map(([v,l])=>chip('ar',v,l,cnt(x=>!v||orgArea(x.dept)===v),(st.ar||'')===v)).join('')}</div>
     ${H.length>1||st.hq?`<div class="wkchips">${chip('hq','','본부 전체',null,!st.hq)}${H.map(h=>chip('hq',h,h,cnt(x=>inAr(x)&&hqOf(x)===h),st.hq===h)).join('')}</div>`:''}
     ${P.length?`<div class="wkchips">${chip('dp','','부서 전체',null,!st.dp)}${P.map(d=>chip('dp',d,d,cnt(x=>x.dept===d),st.dp===d)).join('')}</div>`:''}</div>`;}
-/* 칩을 누르면 st를 고치고 true */
+/* 칩을 누르면 st를 수정하고 true */
 function orgPickSet(st,t,v){if(t==='dp'&&v&&!st.hq)st.hq=orgHqOf(v);if(t==='ar'){st.ar=v;st.hq='';st.dp='';}else if(t==='hq'){st.hq=v;st.dp='';}else if(t==='dp')st.dp=v;else return false;return true;}
 const OGC=['#3b5b8c','#3f7a6e','#5f5a8f','#8a6a3d','#4a6f8a','#7a5566','#5b7347','#6b7280'];   // 3.46.0: 차분한 본부 색(점 · 가는 선에만 씀)
 const ogPeople=()=>GS.users.filter(u=>!u.bot||GS.demo);

@@ -53,10 +53,10 @@ async def main():
             await A.evaluate("__g.GS.cv='';__g.sync()");await A.wait_for_timeout(1200)
             await A.fill('#mgIn','@김지점');await pick('인사팀');await A.type('#mgIn','인사 서류 확인');await A.press('#mgIn','Enter');await A.wait_for_timeout(1500)
             m=last('인사 서류');chk(m['ment']==kid,'S37-01 같은 이름 사람 — 선택한 사람만',m['ment'])
-            # 고친 글: 원래 선택한 언급 유지
+            # 수정한 글: 원래 선택한 언급 유지
             mid=last('교대 점검표')['id']
             await A.hover(f'#mgFeed .mgp[data-id="{mid}"]');await A.click(f'#mgFeed .mgp[data-id="{mid}"] .mgacts [data-act="edit"]');await A.fill('#mgEd','@운영파트 교대 점검표 다시 확인');await A.press('#mgEd','Enter');await A.wait_for_timeout(1500)
-            m=last('점검표 다시');chk(m['ment']==kx and m['ed']==1,'고친 글은 원래 선택한 쪽 유지',m)
+            m=last('점검표 다시');chk(m['ment']==kx and m['ed']==1,'수정한 글은 원래 선택한 쪽 유지',m)
             # S37-02 화면
             await A.fill('#mgIn','@운항지원팀장 직책 검수 화면');await A.wait_for_timeout(200);await A.keyboard.press('Escape');await A.press('#mgIn','Enter');await A.wait_for_timeout(1500)
             m=last('직책 검수 화면');chk(m['ment']=='','S37-02 화면: 「@운항지원팀장」 → 아무도 안 부름',m['ment'])

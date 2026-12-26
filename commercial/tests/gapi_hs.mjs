@@ -64,9 +64,9 @@ let s, j;
 [s, j] = await call(HR, 'GET', 'hs/tpl'); ck(s === 200 && j.rows.length === 5 && j.can === 1 && j.rows[0].vars.includes('이름'), 'H01 기본 직원 서식 5개', j.rows && j.rows.length);
 ck((await call(A, 'GET', 'hs/tpl'))[0] === 404 && (await call(LG, 'GET', 'hs/tpl'))[0] === 404 && (await call(A, 'GET', 'hs/tpl?cls=out'))[1].rows.length === 4, 'H02 직원 서식은 인사 3부터 · 외부 서식은 직원 누구나');
 ck(T.HS_DEF.every(x => !/[<>]/.test(x[7].join('')) && T.hsVars(JSON.stringify(x[7])).length > 0), 'H03 기본 서식의 채울 항목');
-[s, j] = await call(HD, 'POST', 'hs/tpl', { cls: 'emp', nm: '시험', body: { b: [{ t: 'p', x: ['{이름}'] }] } }); ck(s === 404, 'H04 부서 범위 인사 담당은 서식을 고치지 못함');
+[s, j] = await call(HD, 'POST', 'hs/tpl', { cls: 'emp', nm: '시험', body: { b: [{ t: 'p', x: ['{이름}'] }] } }); ck(s === 404, 'H04 부서 범위 인사 담당은 서식을 수정하지 못함');
 [s, j] = await call(HR, 'POST', 'hs/tpl', { cls: 'emp', ty: 'etc', nm: '장비 수령 확인서', body: { b: [{ t: 'p', x: ['{이름}은 {장비}를 받았습니다.'] }] } }); const T1 = j.id; ck(s === 200, 'H05 서식 등록', j);
-ck((await call(HR, 'POST', 'hs/tpl', { id: T1, nm: 'x', rev: 9, body: { b: [{ t: 'p', x: ['a'] }] } }))[0] === 409, 'H06 다른 사람이 먼저 고친 서식 → 409');
+ck((await call(HR, 'POST', 'hs/tpl', { id: T1, nm: 'x', rev: 9, body: { b: [{ t: 'p', x: ['a'] }] } }))[0] === 409, 'H06 다른 사람이 먼저 수정한 서식 → 409');
 /* ── 직인 ── */
 ck((await call(HD, 'POST', 'hs/seal', { img: SIGP }))[0] === 404 && (await call(HR, 'POST', 'hs/seal', { img: 'AAAA' }))[0] === 400, 'H07 직인: 전사 인사만 · 그림 검사');
 /* ── 보내기 ── */
@@ -92,7 +92,7 @@ ck(!(await call(LG, 'GET', 'ctr/list?box=all'))[1].rows.length && !(await call(H
 ck((await call(HR, 'GET', 'hs/list'))[1].rows.length === 1 && (await call(HP, 'GET', 'hs/list'))[1].rows.length === 3 && (await call(HD, 'GET', 'hs/list'))[1].rows.length === 0 && (await call(A, 'GET', 'hs/list'))[0] === 404, 'H22 현황은 권한 범위만');
 ck(notes(A, /서명 요청.*근로계약서/).length === 1 && !JSON.stringify(notes(A, /./)).includes('3,000,000'), 'H23 알림에는 임금이 없음');
 { sq.prepare(`UPDATE acl SET lvl=1 WHERE id=?`).run('ac' + HP.id + 'pay'); ck((await call(HP, 'GET', 'ctr/docs/' + DA))[0] === 404 && (await call(HP, 'POST', `ctr/docs/${DA}/void`, { memo: '무효 처리' }))[0] === 404, 'H24 보낸 사람이라도 급여 권한이 없어지면 볼 수 없음'); sq.prepare(`UPDATE acl SET lvl=2 WHERE id=?`).run('ac' + HP.id + 'pay'); }
-{ const o = []; for (const [p, b] of [['', { ttl: 'x' }], ['/send', { rev: 1 }], ['/redo', {}], ['/del', {}], ['/files', { files: ['x'] }]]) o.push((await call(HP, 'POST', 'ctr/docs/' + DA + p, b))[0]); ck(o.every(x => x === 404), 'H25 보낸 직원 문서는 고치기 · 다시 쓰기 · 삭제 · 첨부 불가', o); }
+{ const o = []; for (const [p, b] of [['', { ttl: 'x' }], ['/send', { rev: 1 }], ['/redo', {}], ['/del', {}], ['/files', { files: ['x'] }]]) o.push((await call(HP, 'POST', 'ctr/docs/' + DA + p, b))[0]); ck(o.every(x => x === 404), 'H25 보낸 직원 문서는 수정 · 다시 쓰기 · 삭제 · 첨부 불가', o); }
 ck((await call(A, 'POST', 'ctr/docs', { ttl: 'x', party: 'y', kind: 'hs:emp', steps: [{ kind: 'sign', uid: B1.id }] }))[0] === 400, 'H26 일반 계약을 직원 문서로 꾸밀 수 없음');
 /* ── 서명 ── */
 const hashOf = id => sq.prepare(`SELECT hash FROM ctr_docs WHERE id=?`).get(id).hash, stOf = id => sq.prepare(`SELECT st, cur FROM ctr_docs WHERE id=?`).get(id), sign = (U, id, o) => call(U, 'POST', `ctr/docs/${id}/act`, Object.assign({ act: 'ok', hash: hashOf(id), pw: U.pw, img: SIGP, m: 'draw' }, o || {}));

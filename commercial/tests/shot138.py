@@ -1,4 +1,4 @@
-# 3.45.0: Garrula 3차 결재 — 결재함 · 새 문서(자동 결재선 · 전결 · 결재선 고치기) · 승인 · 반려 · 다시 올리기 · 회수 · 부재 위임 · 알림 카드 · 관리자 양식 · 휴대폰 · 권한
+# 3.45.0: Garrula 3차 결재 — 결재함 · 새 문서(자동 결재선 · 전결 · 결재선 수정) · 승인 · 반려 · 다시 올리기 · 회수 · 부재 위임 · 알림 카드 · 관리자 양식 · 휴대폰 · 권한
 # 시험 서버: node tests/gsrv.mjs (D1 대신 Node 내장 SQLite). 서버 API 시험은 node tests/gapi_apv.mjs
 import asyncio,json,os,re,sqlite3,subprocess,time
 from playwright.async_api import async_playwright
@@ -46,7 +46,7 @@ async def main():
         # 새 문서: 휴가(결재선 고정)
         await A.evaluate('__w.apvNewDlg()');await A.wait_for_selector('#anGo');await A.wait_for_function("document.querySelectorAll('#anL .apstp').length>0",timeout=8000)
         r=await A.evaluate("(()=>({forms:[...document.querySelectorAll('#anF option')].map(x=>x.textContent),flds:document.querySelectorAll('#anB [data-k]').length,line:document.querySelector('#anL').innerText.replace(/\\s+/g,' '),ed:!!document.getElementById('anEd')}))()")
-        chk(len(r['forms'])==4 and r['flds']==4 and '정하늘' in r['line'] and not r['ed'],'새 문서(휴가 신청): 양식 4종 · 입력 칸 · 결재선 자동(부서장) · 고칠 수 없는 양식',r)
+        chk(len(r['forms'])==4 and r['flds']==4 and '정하늘' in r['line'] and not r['ed'],'새 문서(휴가 신청): 양식 4종 · 입력 칸 · 결재선 자동(부서장) · 수정할 수 없는 양식',r)
         await A.click('#anGo');await A.wait_for_timeout(200);chk('제목' in await A.inner_text('#anM'),'제목 없이 올리기 → 안내')
         await A.fill('#anT','연차(1/5)');await A.click('#anGo');await A.wait_for_timeout(500);chk('휴가 종류' in await A.inner_text('#anM'),'필수 칸이 비면 서버 안내를 그대로 보여 줌',await A.inner_text('#anM'))
         await A.select_option('[data-k="kind"]','연차');await A.fill('[data-k="from"]','2027-01-05');await A.fill('[data-k="to"]','2027-01-05');await A.click('#anGo')
@@ -55,7 +55,7 @@ async def main():
         chk(r['sel']=='mine' and '연차(1/5)' in r['first'] and '진행 중' in r['first'],'올린 뒤 「내 기안 문서」에 진행 중으로 표시',r)
         await A.wait_for_timeout(4500);await A.evaluate(f"(async()=>{{{sync}}})()");await A.wait_for_timeout(500)
         chk('승인 완료' in await A.inner_text('.aprow'),'가상 부서장이 승인 → 목록이 자동으로 「승인 완료」로')
-        # 지출 품의: 전결 · 결재선 고치기(참조 추가)
+        # 지출 품의: 전결 · 결재선 수정(참조 추가)
         await A.evaluate('__w.apvNewDlg()');await A.wait_for_selector('#anGo');await A.select_option('#anF','f_exp');await A.wait_for_function("document.querySelectorAll('#anL .apstp').length==2",timeout=8000)
         await A.fill('[data-k="amt"]','300000');await A.wait_for_function("document.querySelectorAll('#anL .apstp').length==1",timeout=8000)
         chk('전결' in await A.inner_text('#anL'),'지출 품의 30만 원: 전결 → 결재 1단계로 줄고 안내 표시')
@@ -65,7 +65,7 @@ async def main():
         opt=await A.evaluate("[...document.querySelectorAll('#anDl option')].map(o=>o.value).find(v=>v.startsWith('류나래'))")
         await A.fill('[data-pa="2"]',opt);await A.dispatch_event('[data-pa="2"]','change');await A.wait_for_timeout(200)
         r=await A.evaluate("(()=>({steps:[...document.querySelectorAll('#anL .apstp')].map(x=>x.querySelector('select').value+':'+[...x.querySelectorAll('.appl')].map(y=>y.innerText.replace(/\\s+/g,' ').replace('✕','').trim()).join('|')),dl:[...document.querySelectorAll('#anDl option')].some(o=>o.value.startsWith('류나래')||o.value.startsWith('오창우'))}))()")
-        chk(len(r['steps'])==3 and r['steps'][2].startswith('ref:류나래') and not r['dl'],'결재선 고치기: 참조 단계 추가 · 넣은 사람과 나는 목록에서 빠짐',r)
+        chk(len(r['steps'])==3 and r['steps'][2].startswith('ref:류나래') and not r['dl'],'결재선 수정: 참조 단계 추가 · 넣은 사람과 나는 목록에서 빠짐',r)
         await A.click('#anGo');await A.wait_for_function("document.getElementById('mgDlg').hidden",timeout=10000);await A.wait_for_timeout(400)
         await A.click('.aprow');await A.wait_for_selector('.apdoc');chk(await A.evaluate("document.querySelectorAll('.apline .apstp').length==3&&!!document.getElementById('apWd')"),'올린 문서 보기: 3단계 · 처리 전이라 「회수」 가능')
         await A.click('#apWd');await A.click('#cfmOk');await A.wait_for_function("document.querySelector('.apdh .apst').textContent==='회수'",timeout=10000)
@@ -75,7 +75,7 @@ async def main():
         await A.click('[data-k="amt"]');await A.keyboard.type('500000');await A.click('#anT');await A.wait_for_function("document.querySelectorAll('#anL .apstp').length==1",timeout=8000);v0=await A.input_value('[data-k="amt"]')
         await A.click('[data-k="amt"]');await A.keyboard.press('End');await A.keyboard.type('.0004');await A.click('#anT');await A.keyboard.type('경계 금액');await A.fill('[data-k="use"]','시험');await A.wait_for_function("document.querySelectorAll('#anL .apstp').length==2",timeout=8000)
         v1=await A.input_value('[data-k="amt"]');n1=await A.evaluate("document.querySelectorAll('#anL .apstp').length")
-        chk(v0=='500,000' and v1=='500,000.0004' and n1==2,'S61-01 금액 500,000 → 전결(1단계), 500,000.0004로 고치고 다른 칸으로 옮겨도 값이 그대로 · 결재선 2단계',[v0,v1,n1])
+        chk(v0=='500,000' and v1=='500,000.0004' and n1==2,'S61-01 금액 500,000 → 전결(1단계), 500,000.0004로 수정하고 다른 칸으로 옮겨도 값이 그대로 · 결재선 2단계',[v0,v1,n1])
         await A.click('#anGo');await A.wait_for_function("document.getElementById('mgDlg').hidden",timeout=10000);await A.wait_for_timeout(400)
         st,j=await A.evaluate(api,['GET','apv/docs?box=mine']);d=[x for x in j['docs'] if x['ttl']=='경계 금액'][0];st,j=await A.evaluate(api,['GET','apv/docs/'+d['id']])
         await A.click('.aprow');await A.wait_for_selector('.apdoc');shown=await A.evaluate("[...document.querySelectorAll('.apfld tr')].map(x=>x.innerText.replace(/\\s+/g,' ')).find(x=>x.includes('금액'))||''");await A.click('#apX')
@@ -160,7 +160,7 @@ async def main():
         st,j=await B.evaluate(api,['GET','apv/deleg']);chk(len(j.get('tome',[]))==1 and j['tome'][0]['uid']==aid,'B: 내가 대신 처리하는 결재 목록',j)
         await A.click('#adOff');await A.wait_for_function("!document.getElementById('adOff')",timeout=8000);chk(True,'부재 위임 해제');await A.click('#mgDx')
         # 관리자: 양식
-        await A.click('[data-act="org"]');await A.click('#gOrgW [data-x="acct"]');await A.wait_for_selector('#gApF table');r=await A.evaluate("[...document.querySelectorAll('#gApF tr')].map(x=>x.innerText.replace(/\\s+/g,' '))");chk(len(r)==47 and any('품의서' in x and '금액 구간 3개' in x and '새 양식' in x for x in r) and await A.evaluate("document.querySelectorAll('#gApF [data-fe]').length===4"),'관리자: 결재 양식 표(46종 — 새 양식 4종은 「새 양식」으로 표시되고 예전 편집기의 고치기 단추가 없음)',r)
+        await A.click('[data-act="org"]');await A.click('#gOrgW [data-x="acct"]');await A.wait_for_selector('#gApF table');r=await A.evaluate("[...document.querySelectorAll('#gApF tr')].map(x=>x.innerText.replace(/\\s+/g,' '))");chk(len(r)==47 and any('품의서' in x and '금액 구간 3개' in x and '새 양식' in x for x in r) and await A.evaluate("document.querySelectorAll('#gApF [data-fe]').length===4"),'관리자: 결재 양식 표(46종 — 새 양식 4종은 「새 양식」으로 표시되고 예전 편집기의 수정 단추가 없음)',r)
         await A.click('#apfNew');await A.wait_for_selector('#afS');await A.fill('#afN','출장 신청');await A.fill('#afF [data-l]','출장지');await A.click('#afAdd');await A.wait_for_timeout(100)
         await A.evaluate("(()=>{const r=[...document.querySelectorAll('#afF .apfr')].pop();r.querySelector('[data-l]').value='예상 비용';const s=r.querySelector('[data-t]');s.value='num';s.dispatchEvent(new Event('change',{bubbles:true}));})()");await A.wait_for_timeout(150)
         await A.select_option('#afJk',index=1);await A.fill('#afJm','200000');await A.select_option('#afD','2');await A.click('#afS');await A.wait_for_selector('#gApF table',timeout=10000);await A.wait_for_timeout(300)
@@ -175,7 +175,7 @@ async def main():
         await A.select_option('#afJk',index=1);await A.fill('#afJm','9,999,999,999,999');await A.select_option('#afD','2');await A.click('#afS');await A.wait_for_selector('#gApF table',timeout=10000);await A.wait_for_timeout(300)
         r=await A.evaluate("[...document.querySelectorAll('#gApF tr')].map(x=>x.innerText.replace(/\\s+/g,' ')).find(x=>x.includes('큰 금액 품의'))||''");st,j=await A.evaluate(api,['GET','admin/forms']);fj=[f for f in j['forms'] if f['nm']=='큰 금액 품의'];K=fj[0]['spec']['fields'][0]['k'] if fj else 'amt'
         chk('9,999,999,999,999 이하' in r and len(fj)==1 and fj[0]['spec']['jeon']['max']=='9999999999999','S62-01 양식의 전결 기준 9,999,999,999,999 저장 → 표에 그대로 · 서버에는 소수 글로',[r,fj and fj[0]['spec'].get('jeon')])
-        await A.evaluate("[...document.querySelectorAll('#gApF [data-fe]')].find(b=>b.closest('tr').innerText.includes('큰 금액 품의')).click()");await A.wait_for_selector('#afS');v=await A.input_value('#afJm');chk(v=='9,999,999,999,999','S62-01 양식 고치기 창에도 기준 금액이 그대로',v);await A.click('#mgDx')
+        await A.evaluate("[...document.querySelectorAll('#gApF [data-fe]')].find(b=>b.closest('tr').innerText.includes('큰 금액 품의')).click()");await A.wait_for_selector('#afS');v=await A.input_value('#afJm');chk(v=='9,999,999,999,999','S62-01 양식 수정 창에도 기준 금액이 그대로',v);await A.click('#mgDx')
         await A.evaluate('__w.apvNewDlg()');await A.wait_for_selector('#anGo');await A.select_option('#anF',label='큰 금액 품의');await A.wait_for_function("document.querySelectorAll('#anL .apstp').length==2",timeout=8000)
         await A.click(f'[data-k="{K}"]');await A.keyboard.type('9999999999999');await A.click('#anT');await A.wait_for_function("document.querySelectorAll('#anL .apstp').length==1",timeout=8000);v0=await A.input_value(f'[data-k="{K}"]')
         await A.click(f'[data-k="{K}"]');await A.keyboard.press('End');await A.keyboard.type('.0001');await A.click('#anT');await A.keyboard.type('상한 근처 금액');await A.wait_for_function("document.querySelectorAll('#anL .apstp').length==2",timeout=8000)
@@ -190,17 +190,17 @@ async def main():
         st,j=await A.evaluate(api,['GET','apv/docs?box=mine']);ds=[x for x in j['docs'] if x['ttl']=='상한 근처 금액' and x['st']=='run'];st,j=await A.evaluate(api,['GET','apv/docs/'+ds[0]['id']]) if ds else (0,{})
         chk(v2=='9,999,999,999,999.0001' and len(ds)==1 and j['doc']['body'][K]=='9999999999999.0001' and len(j['doc']['steps'])==2 and j['doc']['prev']==d['id'],'S62-01 회수 → 재기안: 금액 칸에 그대로 · 다시 올린 문서도 같은 금액 · 두 단계',[v2,len(ds),j.get('doc',{}).get('body')])
         if ds:await A.evaluate(api,['POST','apv/docs/'+ds[0]['id']+'/withdraw',{}])
-        # 3.45.5(S64-02): 예전(3.45.2)에 숫자로 저장된 전결 기준 1.234567 — 양식 표 · 고치기 창에 1.2345로 보이고, 이름만 변경해 저장할 수 있음
+        # 3.45.5(S64-02): 예전(3.45.2)에 숫자로 저장된 전결 기준 1.234567 — 양식 표 · 수정 창에 1.2345로 보이고, 이름만 변경해 저장할 수 있음
         if fj:
             cx=sqlite3.connect(GDBF,timeout=10);sp=json.loads(cx.execute("SELECT spec FROM apv_forms WHERE id=?",(fj[0]['id'],)).fetchone()[0]);sp['jeon']['max']=1.234567;cx.execute("UPDATE apv_forms SET spec=? WHERE id=?",(json.dumps(sp,ensure_ascii=False),fj[0]['id']));cx.commit();cx.close()
             await A.click('[data-act="org"]');await A.click('#gOrgW [data-x="acct"]');await A.wait_for_selector('#gApF table');r=await A.evaluate("[...document.querySelectorAll('#gApF tr')].map(x=>x.innerText.replace(/\\s+/g,' ')).find(x=>x.includes('큰 금액 품의'))||''")
             await A.evaluate("[...document.querySelectorAll('#gApF [data-fe]')].find(b=>b.closest('tr').innerText.includes('큰 금액 품의')).click()");await A.wait_for_selector('#afS');v=await A.input_value('#afJm')
-            await A.fill('#afN','큰 금액 품의 고침');await A.click('#afS');await A.wait_for_timeout(1500)
-            if await A.evaluate("!!document.getElementById('afS')"):await A.click('#afX')   # 저장이 거절돼 고치기 창에 남아 있으면 취소(3.45.4 서버와 견줄 때)
+            await A.fill('#afN','큰 금액 품의 수정');await A.click('#afS');await A.wait_for_timeout(1500)
+            if await A.evaluate("!!document.getElementById('afS')"):await A.click('#afX')   # 저장이 거절돼 수정 창에 남아 있으면 취소(3.45.4 서버와 비교할 때)
             await A.wait_for_selector('#gApF table',timeout=10000);await A.wait_for_timeout(300)
-            r2=await A.evaluate("[...document.querySelectorAll('#gApF tr')].map(x=>x.innerText.replace(/\\s+/g,' ')).find(x=>x.includes('큰 금액 품의 고침'))||''");st,j=await A.evaluate(api,['GET','admin/forms']);f2=[f for f in j['forms'] if f['id']==fj[0]['id']]
+            r2=await A.evaluate("[...document.querySelectorAll('#gApF tr')].map(x=>x.innerText.replace(/\\s+/g,' ')).find(x=>x.includes('큰 금액 품의 수정'))||''");st,j=await A.evaluate(api,['GET','admin/forms']);f2=[f for f in j['forms'] if f['id']==fj[0]['id']]
             cx=sqlite3.connect(GDBF,timeout=10);raw=json.loads(cx.execute("SELECT spec FROM apv_forms WHERE id=?",(fj[0]['id'],)).fetchone()[0])['jeon']['max'];cx.close()
-            chk('1.2345 이하' in r and v=='1.2345' and '1.2345 이하' in r2 and len(f2)==1 and f2[0]['nm']=='큰 금액 품의 고침' and raw=='1.2345','S64-02 예전 숫자 기준 1.234567 양식: 표 · 고치기 창에 1.2345 → 이름만 변경해 저장됨 · 저장된 기준은 소수 글 1.2345',[r,v,r2,raw]);await A.click('#mgDx')
+            chk('1.2345 이하' in r and v=='1.2345' and '1.2345 이하' in r2 and len(f2)==1 and f2[0]['nm']=='큰 금액 품의 수정' and raw=='1.2345','S64-02 예전 숫자 기준 1.234567 양식: 표 · 수정 창에 1.2345 → 이름만 변경해 저장됨 · 저장된 기준은 소수 글 1.2345',[r,v,r2,raw]);await A.click('#mgDx')
         # 서버가 꺼진 곳(시연판): 결재 묶음 없음
         C=await page(1280,800,False,f'http://localhost:{PORT+1}/');await C.evaluate("go('msg')");await C.wait_for_timeout(800)
         chk(await C.evaluate("!document.querySelector('#mgSide .gapv')&&!!document.querySelector('#mgSide .mgci')"),'서버 없는 시연판: 결재 묶음이 나오지 않고 기존 화면 그대로')

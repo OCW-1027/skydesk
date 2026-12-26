@@ -1,4 +1,4 @@
-# 3.42.3: GPT 38차 — S38-01 선택한 대상은 @ 자리에 묶임(둘 중 하나를 삭제하면 남은 쪽만 · 작성 · 고치기 모두) · S38-02 띄어쓰기 있는 이름 전체 강조 · 서버 표 판 5(mord)
+# 3.42.3: GPT 38차 — S38-01 선택한 대상은 @ 자리에 묶임(둘 중 하나를 삭제하면 남은 쪽만 · 작성 · 수정 모두) · S38-02 띄어쓰기 있는 이름 전체 강조 · 서버 표 판 5(mord)
 import asyncio,json,os,re,subprocess,time,urllib.request,urllib.parse
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8792;URL=f'http://localhost:{PORT}/'
@@ -53,18 +53,18 @@ async def main():
             m=last('작성3');chk(set(m['ment'].split(','))=={kx,ky} and m['mo']==ky+','+kx,'두 개 남기면 둘 다 · 자리 순서대로',[m['ment'],m['mo']])
             await A.fill('#mgIn','@운영파트 다음 글');await A.press('#mgIn','Enter');await A.wait_for_timeout(1500)
             m=last('다음 글');chk(m['ment']=='','다음 글에는 앞 글의 선택한 것 없음',m['ment'])
-            # 고치기: 작성3(공항, 운항) — 다른 문구만 고침 → 둘 다 유지
+            # 수정: 작성3(공항, 운항) — 다른 문구만 수정 → 둘 다 유지
             mid=last('작성3')['id']
             async def edit(fn):
                 await A.hover(f'#mgFeed .mgp[data-id="{mid}"]');await A.click(f'#mgFeed .mgp[data-id="{mid}"] .mgacts [data-act="edit"]');await A.wait_for_timeout(200);await A.evaluate(fn);await A.keyboard.press('Backspace');await A.press('#mgEd','Enter');await A.wait_for_timeout(1500)
             await edit("(()=>{const e=document.getElementById('mgEd'),k=e.value.indexOf('끝');e.focus();e.setSelectionRange(k,k+1);})()")
-            m=last('작성3');chk(set(m['ment'].split(','))=={kx,ky},'고치기: 다른 문구만 삭제하면 둘 다 유지',[m['ment'],m['x']])
+            m=last('작성3');chk(set(m['ment'].split(','))=={kx,ky},'수정: 다른 문구만 삭제하면 둘 다 유지',[m['ment'],m['x']])
             await edit("(()=>{const e=document.getElementById('mgEd'),k=e.value.lastIndexOf('@');e.focus();e.setSelectionRange(k,e.value.length);})()")
-            m=last('작성3');chk(m['ment']==ky and m['mo']==ky,'S38-01 고치기: 둘째(운항지원부)를 삭제하면 첫째(공항서비스부)만',[m['ment'],m['mo'],m['x']])
-            # 고치기: 첫째 지움
+            m=last('작성3');chk(m['ment']==ky and m['mo']==ky,'S38-01 수정: 둘째(운항지원부)를 삭제하면 첫째(공항서비스부)만',[m['ment'],m['mo'],m['x']])
+            # 수정: 첫째 지움
             await two('작성4','공항서비스부','운항지원부');await A.press('#mgIn','Enter');await A.wait_for_timeout(1500);mid=last('작성4')['id']
             await edit("(()=>{const e=document.getElementById('mgEd'),k=e.value.indexOf('@');e.focus();e.setSelectionRange(k,k+'@운영파트 '.length);})()")
-            m=last('작성4');chk(m['ment']==kx,'S38-01 고치기: 첫째(공항서비스부)를 삭제하면 둘째(운항지원부)만',[m['ment'],m['x']])
+            m=last('작성4');chk(m['ment']==kx,'S38-01 수정: 첫째(공항서비스부)를 삭제하면 둘째(운항지원부)만',[m['ment'],m['x']])
             # 할 일 체크는 자리별 대상 유지
             await A.fill('#mgIn','');await A.type('#mgIn','[ ] ');await A.type('#mgIn','@운영');await pick('공항서비스부');await A.type('#mgIn','점검 ');await A.type('#mgIn','@운영');await pick('운항지원부');await A.type('#mgIn','보고');await A.press('#mgIn','Enter');await A.wait_for_timeout(1500)
             mid=last('점검')['id'];await A.click(f'#mgFeed .mgp[data-id="{mid}"] button.gckb');await A.wait_for_timeout(1500)
@@ -79,11 +79,11 @@ async def main():
             rh=await Hh.evaluate(f"(()=>{{const p=document.querySelector('#mgFeed .mgp[data-id=\"{m['id']}\"]');return p?{{me:p.querySelectorAll('.mgat.me').length,ment:p.classList.contains('ment')}}:null}})()")
             rz=await Z.evaluate(f"(()=>{{const p=document.querySelector('#mgFeed .mgp[data-id=\"{m['id']}\"]');return p?{{me:p.querySelectorAll('.mgat.me').length,at:p.querySelectorAll('.mgat').length}}:null}})()")
             chk(rh and rh['me']==1 and rh['ment'],'S38-02 그 부서 직원: 「나를 부름」',rh);chk(rz and rz['me']==0 and rz['at']==1,'S38-02 다른 부서: 일반 언급',rz)
-            # 옛 글(mord 없음) 고치기 — 하나뿐인 대상은 유지
+            # 옛 글(mord 없음) 수정 — 하나뿐인 대상은 유지
             st,j,_=call('POST','msgs',{'ch':'all','x':'@운영파트 옛 글 시험','ment':[kx]},cka);mid=j['msg']['id'];chk(j['msg']['mo']=='','(준비) mord 없는 글')
             await A.evaluate('__g.sync()');await A.wait_for_timeout(1200)
             await edit("(()=>{const e=document.getElementById('mgEd'),k=e.value.indexOf('시험');e.focus();e.setSelectionRange(k,k+2);})()")
-            m=last('옛 글');chk(m['ment']==kx,'mord 없는 옛 글도 고치면 원래 대상 유지',[m['ment'],m['x']])
+            m=last('옛 글');chk(m['ment']==kx,'mord 없는 옛 글도 수정하면 원래 대상 유지',[m['ment'],m['x']])
             chk(not E,'페이지 오류 없음',E[:3]);await b.close()
     finally: srv.terminate()
     print('결과:', '통과' if not bad else '실패 %d건'%len(bad), bad)

@@ -45,7 +45,7 @@ async def run(lang='ko'):
         for i in range(5):
             y = p.locator('.mtatt li').nth(i).locator('[data-v="yes"]')
             if await y.count() and await y.get_attribute('aria-pressed') != 'true': await y.click(); await p.wait_for_timeout(700)
-        await R.scene('회의가 끝나면 회의록을 확정합니다.', '확정한 내용은 잠기고, 고치려면 사유를 남겨야 합니다.', to='done')
+        await R.scene('회의가 끝나면 회의록을 확정합니다.', '확정한 내용은 잠기고, 수정하려면 사유를 남겨야 합니다.', to='done')
         await R.click('[data-mt="fin"]', until='#cfmOk', wait=300); await R.click('#cfmOk', until='[data-mt="reopen"]', wait=900)
         await R.fig('done', '#pMt', ['[data-mt="print"]', '[data-mt="apv"]', '[data-mt="reopen"]'], pad=0, maxh=330)
         await R.scene('인쇄를 누르면 한국어, 일본어, 영어 회의록을 볼 수 있습니다.', still=False)

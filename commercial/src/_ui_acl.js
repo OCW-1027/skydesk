@@ -143,7 +143,7 @@ window.__aud={AUD,audNm};   // 시험용
 /* ── 3.89.0 D5 부서별 메뉴(메뉴 단위 권한) — 권한 관리 → 화면 → 부서별 메뉴. 회사 전체 기본값 · 본부 · 부서마다 보이는 메뉴를 고름(부서 → 본부 → 전체 순서). 홈 · Garrula · 내 정보는 항상, 관리자 · 메이커는 전부 ── */
 const MOD={c:null,keys:null,t:'all',busy:0,msg:'',dirty:0};
 async function acModsLoad(){const r=await gApi('GET','acl/mods');if(!r.ok){MOD.msg=r.err||'설정을 불러오지 못했습니다.';return;}MOD.c=r.mods;MOD.keys=r.keys;MOD.dirty=0;}
-const MOD_NM={sched:'스케줄 원본(바차트 편)',crw:'승무원 스케줄'};   /* 3.138.0: 기준 정보의 「스케줄」을 승무원 스케줄로 오해하지 않게 */
+const MOD_NM={sched:'스케줄 원본(바차트 편)',crw:'승무원 스케줄',trn:'교육(이러닝 · 일정 · 자격 포함)'};   /* 3.138.0: 기준 정보의 「스케줄」을 승무원 스케줄로 오해하지 않게 */
 const modNm=k=>{if(MOD_NM[k])return MOD_NM[k];const b=document.querySelector(`#tabs [data-tab="${k}"]`);return b?(b.childNodes[0]&&b.childNodes[0].nodeType===3?b.childNodes[0].textContent:b.textContent).trim():k;};
 const modGn=g=>{const b=document.querySelector(`#grps [data-g="${g}"]`);return b?(b.querySelector('.gl')||b).textContent.trim():g;};
 function modList(t){const C=MOD.c;if(!C)return null;if(t==='all')return C.all;const [w,n]=[t.slice(0,2),t.slice(2)];return w==='h:'?(C.hq[n]||null):(C.dept[n]||null);}
@@ -183,7 +183,7 @@ async function acExpDraw(){const el=$('acMain');if(!el)return;$('acTtl').textCon
   if(!EXP.L){el.innerHTML=`<p class="msg ngc">${esc(EXP.msg||'목록을 불러오지 못했습니다.')}</p>`;return;}
   const tot=EXP.L.reduce((a,x)=>a+(x.no?0:x.n),0);
   el.innerHTML=`<p class="msg">이 회사 서버(Garrula · 그룹웨어 · 인사 · 급여 · 계약 등)의 자료를 한 파일(JSON)로 내려받습니다 — 다른 시스템으로 옮기거나 별도로 보관할 때 사용합니다. 내려받은 내역은 업무 감사 기록에 남습니다.</p>
-  <p class="msg">제외 항목: 비밀번호 값 · 로그인 · 알림 기기 · 로그인 실패 기록 · 첨부 파일 본문(목록은 포함) · <b>DM과 비공개 채널 글</b>(사생활). ${EXP.pay?'':'급여 · 퍼듐 자료는 급여 전사 조회 권한이 없어 빠집니다. '}Liberaura 화면 자료(바차트 · 예약 입력 등 이 기기 자료)는 「설정 → 자료」의 백업으로 따로 받습니다.</p>
+  <p class="msg">제외 항목: 비밀번호 값 · 로그인 · 알림 기기 · 로그인 실패 기록 · 첨부 파일 본문(목록은 포함) · <b>DM과 비공개 채널 글</b>(사생활). ${EXP.pay?'':'급여 · 퍼듐 자료는 급여 전사 조회 권한이 없어 제외됩니다. '}Liberaura 화면 자료(바차트 · 예약 입력 등 이 기기 자료)는 「설정 → 자료」의 백업으로 따로 받습니다.</p>
   <div class="sfr"><button class="btn pri" data-exp="all"${EXP.busy?' disabled':''}>전체 내려받기(JSON, ${tot.toLocaleString()}줄)</button>${EXP.msg?`<span class="msg">${esc(EXP.msg)}</span>`:''}</div>
   <div class="stw"><table class="stbl"><thead><tr><th>표</th><th>내용</th><th>줄 수</th><th></th></tr></thead><tbody>${EXP.L.map(x=>`<tr><td class="nm mono" data-l="표">${esc(x.t)}</td><td class="nm" data-l="내용">${esc(EXPNM[x.t]||'')}</td><td data-l="줄 수">${x.no?'<span class="msg">권한 없음</span>':x.n.toLocaleString()}</td><td>${x.no||!x.n?'':`<button class="btn sm" data-exp="csv" data-t="${esc(x.t)}">CSV</button>`}</td></tr>`).join('')}</tbody></table></div>`;}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-exp]');if(!b||!$('pAcl')||$('pAcl').hidden||EXP.busy)return;const k=b.dataset.exp;
@@ -209,7 +209,7 @@ const dtl=v=>{if(!v)return '';const d=new Date(v);return `${d.getFullYear()}-${p
 async function acNtcDraw(){const el=$('acMain');if(!el)return;$('acTtl').textContent='권한 관리 — 계획 정지 · 장애 공지';$('acBar').innerHTML='';
   if(NTC.c===null&&!NTC.busy){NTC.busy=1;const r=await gApi('GET','admin/sysntc');NTC.busy=0;NTC.c=r.ok?(r.ntc||false):false;}
   const c=NTC.c,F=NTC.f,live=c&&(!c.to||c.to>Date.now());
-  el.innerHTML=`<p class="msg">시스템 점검(계획 정지) · 장애 · 복구 소식을 모든 사람 화면 맨 위에 띠로 띄웁니다. 로그인 화면에도 보이고, 끝 시각이 지나면 자동으로 내려갑니다. 사람마다 「✕」로 그 창에서만 닫을 수 있습니다. 올리고 내린 기록은 업무 감사 기록에 남습니다.</p>
+  el.innerHTML=`<p class="msg">시스템 점검(계획 정지) · 장애 · 복구 소식을 모든 사람 화면 맨 위에 띠로 표시합니다. 로그인 화면에도 보이고, 끝 시각이 지나면 자동으로 내려갑니다. 사람마다 「✕」로 그 창에서만 닫을 수 있습니다. 올리고 내린 기록은 업무 감사 기록에 남습니다.</p>
   ${live?`<div class="scard"><h4>지금 게시 중</h4><p><b class="snk" style="background:${(SNK[c.kind]||SNK.info)[1]}">${(SNK[c.kind]||SNK.info)[0]}</b> <b>${esc(c.ttl)}</b> ${c.from||c.to?`<span class="msg">${snT(c.from)} ~ ${snT(c.to)}</span>`:''}</p>${c.body?`<p class="msg">${esc(c.body)}</p>`:''}<button class="btn" data-ntc="off">내리기</button></div>`:'<p class="msg">지금 게시 중인 공지가 없습니다.</p>'}
   <div class="scard"><h4>새로 올리기${live?' (현재 공지 대체)':''}</h4>
    <div class="sfr"><span class="lb">종류</span>${Object.entries(SNK).map(([k,v])=>`<button class="sch${F.kind===k?' on':''}" data-ntc="k" data-v="${k}">${v[0]}</button>`).join('')}</div>

@@ -47,7 +47,7 @@ async def main():
                 ck('ZZP1' not in s['memo'] and 'ZZM1' in s['memo'] and 'ZZM1' in m['memo'],'[ls] 새 창 입력은 저장 안 됨 · 원래 창 저장은 새 창에 반영',{'s':s['memo'],'pop':m['memo']})
                 await ctx.close();continue
             ck('저장' in bar and '보기 전용' not in bar,f'[{mode}] 새 창 줄: 입력 · 저장 안내(보기 전용 문구 없음)',bar)
-            # 1) 새 창에서 고친 내용이 저장되고 원래 창에 반영
+            # 1) 새 창에서 수정한 내용이 저장되고 원래 창에 반영
             await pp.evaluate("DB.memo['ZZP1']={t:'새 창 메모',u:Date.now()};__tw.f().dirty()")
             await pp.wait_for_timeout(3500)
             s=await pg.evaluate(STORED);m=await pg.evaluate(MEM)
@@ -67,13 +67,13 @@ async def main():
             await pg.evaluate(SAVE);await pp.evaluate(SAVE);await pg.wait_for_timeout(2500)
             s=await pg.evaluate(STORED)
             ck(s['zza'] and s['zza'].get('n')=='원래 창 이름 변경' and s['zza'].get('kr')==1,f'[{mode}] 같은 기록 안의 다른 칸은 한 칸씩 합침',s['zza'])
-            # 4) 같은 칸을 두 창이 고침 → 나중에 저장한 창 것 + 안내
+            # 4) 같은 칸을 두 창이 수정 → 나중에 저장한 창 것 + 안내
             await pp.wait_for_timeout(1600)
             await pg.evaluate("DB.stn.ZZB.n='원래 창 값'");await pp.evaluate("DB.stn.ZZB.n='새 창 값'")
             await pg.evaluate(SAVE);await pp.evaluate(SAVE);await pg.wait_for_timeout(2500)
             s=await pg.evaluate(STORED);mp=await pp.evaluate(MEM);mm=await pg.evaluate(MEM)
             ck(s['zzb'] and s['zzb'].get('n')=='새 창 값' and mm['zzb'] and mm['zzb'].get('n')=='새 창 값',f'[{mode}] 같은 칸: 나중에 저장한 창 값 · 원래 창도 그 값으로',{'s':s['zzb'],'main':mm['zzb']})
-            ck('같은 칸' in mp['toast'],f'[{mode}] 같은 칸을 두 창이 고치면 알림',mp['toast'])
+            ck('같은 칸' in mp['toast'],f'[{mode}] 같은 칸을 두 창이 수정하면 알림',mp['toast'])
             # 5) 지우기도 합쳐짐: 원래 창은 ZZ-T1 삭제, 새 창은 ZZC 추가
             await pp.wait_for_timeout(1600)
             await pg.evaluate("DB.tails=DB.tails.filter(t=>t.id!=='ZZ-T1')");await pp.evaluate("DB.stn.ZZC={n:'C',z:'UTC',kr:0}")

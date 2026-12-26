@@ -37,7 +37,7 @@ sq.prepare(`INSERT INTO depts(nm, hq, head, ord, u) VALUES('영업기획팀','�
   ck(o1 === 200 && /^CERT-\d{4}-0001$/.test(r1.no) && o2 === 409 && g.c.data.nm === '직원 가' && g.c.data.join_d === '2019-03-02' && g.c.data.co_nm === '시험 항공' && g.c.hash.length === 64 && g.can.print === 1 && p1 === 200 && p2 === 404 && n1(`SELECT prints n FROM cert_reqs WHERE id=?`, C1) === 1, '발급: 번호 · 발급 때 정보 · 지문 · 인쇄 기록(본인만)', [o1, r1, o2, p1, p2]);
   const [, v1] = await call(B, 'GET', `cert/verify?no=${g.c.no}&h=${g.c.hash.slice(0, 12)}`), [, v2] = await call(B, 'GET', `cert/verify?no=${g.c.no}&h=000000000000`), [v3] = await call(B, 'GET', `cert/verify?no=${g.c.no}&h=abc`);
   sq.prepare(`UPDATE cert_reqs SET data=json_set(data, '$.ttl', '부장') WHERE id=?`).run(C1); const [, v4] = await call(B, 'GET', `cert/verify?no=${g.c.no}&h=${g.c.hash.slice(0, 12)}`);
-  ck(v1.valid === 1 && v1.nm === '직원 가' && v2.valid === 0 && v3 === 400 && v4.valid === 0, '진위 확인: 번호 + 지문 12자리 · 틀리면 무효 · 내용을 고치면 무효', [v1, v2, v3, v4]); }
+  ck(v1.valid === 1 && v1.nm === '직원 가' && v2.valid === 0 && v3 === 400 && v4.valid === 0, '진위 확인: 번호 + 지문 12자리 · 틀리면 무효 · 내용을 수정하면 무효', [v1, v2, v3, v4]); }
 { const [, r] = await call(A, 'POST', 'cert', { kind: 'career', purpose: '비자' }), [o] = await call(HR, 'POST', `cert/${r.id}/ok`), [, g] = await call(A, 'GET', 'cert/' + r.id);
   ck(o === 200 && g.c.data.hist.length >= 1 && g.c.data.hist.some(h => h.ttl === '대리') && /0002$/.test(g.c.no), '경력증명서: 발령 이력 포함 · 번호 이어서', g.c.data.hist); }
 { const [, r] = await call(B, 'POST', 'cert', { kind: 'emp', purpose: '제출' }), [j1] = await call(HR, 'POST', `cert/${r.id}/rej`, { memo: '' }), [j2] = await call(HR, 'POST', `cert/${r.id}/rej`, { memo: '입사일 확인 필요' }), [, my] = await call(B, 'GET', 'cert/my');

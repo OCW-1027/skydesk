@@ -52,11 +52,11 @@ ck(bad.length === 0 && sq.prepare(`SELECT COUNT(*) n FROM wk_duties`).get().n ==
 /* 2. 읽기: 볼 수 있는 사람의 줄만 */
 [st, j] = await get(E1, all); const [, jc] = await get(C1, all), [, jt] = await get(Tm, all), [, jh] = await get(HR1, all), [, js] = await get(CS, all), [s6] = await get(E1, all + '&uid=' + C1.id), [, ja] = await get(AD, all), [s7] = await get(E1, 'from=1&to=2&x=' ), [s8] = await get(HR1, `from=${at(1, 0)}&to=${at(1, 0) + 500 * 864e5}`);
 ck(j.rows.length === 2 && jc.rows.length === 1 && jc.rows[0].st !== 'plan' && jt.rows.length === 3 && jh.rows.length === 5 && js.rows.length === 5 && s6 === 404 && ja.rows.length === 0 && s8 === 400, '읽기: 본인 2(승무원 본인은 짜는 중인 근무를 보지 못함 — 판 11) · 부서장은 자기 부서 3 · 근태/스케줄 담당 전부 · 남의 것 404 · 시스템 관리자는 없음', [j.rows.length, jc.rows.length, jt.rows.length, jh.rows.length, js.rows.length, s6, ja.rows.length, s8]);
-/* 3. 고치기 · 지우기: 자기 src의 줄만 */
+/* 3. 수정 · 지우기: 자기 src의 줄만 */
 [st, j] = await put(CS, 'crew', [Object.assign({}, F1, { id: f1, as: at(3, 6, 10), ae: at(3, 16), st: 'done', legs: F1.legs.map((l, i) => Object.assign({}, l, i < 2 ? { adep: l.dep + 600e3, aarr: l.arr + 1800e3 } : {})) })]);
-ck(st === 200 && j.ids[0] === f1 && dr(f1).aft === 5 * H1 + 40 * 60e3 && dr(f1).as_t === at(3, 6, 10) && dr(f1).st === 'done' && sq.prepare(`SELECT COUNT(*) n FROM wk_duties`).get().n === 5, '실적 넣기(같은 줄 고침): 실적 승무시간 5:40', [st, j, dr(f1).aft]);
+ck(st === 200 && j.ids[0] === f1 && dr(f1).aft === 5 * H1 + 40 * 60e3 && dr(f1).as_t === at(3, 6, 10) && dr(f1).st === 'done' && sq.prepare(`SELECT COUNT(*) n FROM wk_duties`).get().n === 5, '실적 넣기(같은 줄 수정): 실적 승무시간 5:40', [st, j, dr(f1).aft]);
 [st, j] = await put(HR1, 'shift', [{ id: f2, uid: C1.id, kind: 'sh', s: at(4, 6), e: at(4, 12) }]); const [s9, j9] = await call(HR1, 'POST', 'wk/duties/del', { src: 'shift', ids: [f2] }), [s10, j10] = await call(E1, 'POST', 'wk/duties/del', { src: 'shift', ids: [h1] });
-ck(st === 200 && j.skipped.length === 1 && dr(f2).kind === 'asb' && s9 === 200 && j9.n === 0 && !!dr(f2) && s10 === 404 && !!dr(h1), '남의 src 줄은 고치기 · 지우기 안 됨 · 권한 없는 지우기 404', [st, j.skipped, s9, j9, s10]);
+ck(st === 200 && j.skipped.length === 1 && dr(f2).kind === 'asb' && s9 === 200 && j9.n === 0 && !!dr(f2) && s10 === 404 && !!dr(h1), '남의 src 줄은 수정 · 지우기 안 됨 · 권한 없는 지우기 404', [st, j.skipped, s9, j9, s10]);
 [st, j] = await call(CS, 'POST', 'wk/duties/del', { src: 'crew', ids: [f2] }); ck(st === 200 && j.n === 1 && !dr(f2), '자기 src 줄 지우기');
 /* 4. 휴가 결재 → 근무 기록 */
 const lv = async (U, from, to, kind, ap) => { const [s, r] = await call(U, 'POST', 'apv/docs', { form: 'f_leave', ttl: '휴가', body: { kind: kind || '연차', from, to, why: '' }, line: [{ kind: 'apv', uids: [(ap || Tm).id] }] }); if (s !== 200) throw new Error('draft ' + JSON.stringify(r)); return r.id; }, dd = (d, y, m) => `${y || PY}-${String(m || PM).padStart(2, '0')}-${String(d).padStart(2, '0')}`, lrow = id => sq.prepare(`SELECT * FROM wk_duties WHERE src='apv' AND ref=?`).all(id);
@@ -74,10 +74,10 @@ ck(c1 === 404 && c2 === 400 && c3 === 400 && j4.closed === 0 && j4.rows.length =
 await put(HR1, 'shift', [{ uid: E2.id, kind: 'sh', s: at(5, 9), e: at(5, 18), st: 'cancel', ot: 999 }]);
 [st, j] = await call(HRM, 'POST', 'wk/close', { ym: ym1 }); const [c5] = await call(HRM, 'POST', 'wk/close', { ym: ym1 }), mrow = U => sq.prepare(`SELECT * FROM wk_month WHERE uid=? AND ym=?`).get(U.id, ym1), mc = mrow(C1), me1 = mrow(E1), me2 = mrow(E2);
 ck(st === 200 && j.n === 3 && c5 === 409 && mc.ft === 5 * H1 + 40 * 60e3 && mc.duty === at(3, 16) - at(3, 6, 10) && me1.duty === 11 * H1 + 9 * H1 && me1.ot === 120 && me1.night === 480 && me1.hol === 540 && me1.lv === 4 && me2.lv === 0.5 && me2.ot === 0 && me2.duty === 9 * H1, '마감: 사람별 집계(실적이 있으면 실적 · 취소 줄 제외 · 휴가 일수) · 두 번째 마감은 409', [st, j, c5, mc, me1, me2]);
-/* 마감 뒤: 그달에는 쓰기 · 고치기 · 지우기 · 옮겨 넣기가 들어가지 않음 */
-[st, j] = await put(CS, 'crew', [Object.assign({}, F1, { s: at(20, 6), e: at(20, 9), legs: [] })]); const [s11, j11] = await put(CS, 'crew', [Object.assign({}, F1, { id: f1, note: '마감 뒤 고침' })]), [s12, j12] = await call(CS, 'POST', 'wk/duties/del', { src: 'crew', ids: [f1] });
+/* 마감 뒤: 그달에는 쓰기 · 수정 · 지우기 · 옮겨 넣기가 들어가지 않음 */
+[st, j] = await put(CS, 'crew', [Object.assign({}, F1, { s: at(20, 6), e: at(20, 9), legs: [] })]); const [s11, j11] = await put(CS, 'crew', [Object.assign({}, F1, { id: f1, note: '마감 뒤 수정' })]), [s12, j12] = await call(CS, 'POST', 'wk/duties/del', { src: 'crew', ids: [f1] });
 const NEXT = at(28, 0) + 6 * 864e5, [s13, j13] = await put(CS, 'crew', [Object.assign({}, F1, { id: f1, s: NEXT, e: NEXT + 3 * H1, legs: [] })]);
-ck(st === 200 && j.ids.length === 0 && j.skipped.length === 1 && j11.skipped.length === 1 && dr(f1).note === '' && j12.n === 0 && !!dr(f1) && j13.skipped.length === 1 && dr(f1).ym === ym1, '마감된 달: 새 줄 · 고치기 · 지우기 · 다른 달로 옮기기 모두 들어가지 않음', [j, j11, j12, j13]);
+ck(st === 200 && j.ids.length === 0 && j.skipped.length === 1 && j11.skipped.length === 1 && dr(f1).note === '' && j12.n === 0 && !!dr(f1) && j13.skipped.length === 1 && dr(f1).ym === ym1, '마감된 달: 새 줄 · 수정 · 지우기 · 다른 달로 옮기기 모두 들어가지 않음', [j, j11, j12, j13]);
 [st, j] = await put(CS, 'crew', [Object.assign({}, F1, { s: NEXT, e: NEXT + 3 * H1, legs: [] })]); ck(st === 200 && j.ids.length === 1 && dr(j.ids[0]).ym === ym0, '열려 있는 달에는 들어감'); const n0 = j.ids[0];
 [st, j] = await put(CS, 'crew', [Object.assign({}, F1, { id: n0, legs: [] })]); ck(j.skipped.length === 1 && dr(n0).ym === ym0, '열린 달의 줄을 마감된 달로 옮기는 것도 안 됨', j);
 /* 마감 뒤 승인된 휴가: 줄은 생기되 late 표시, 집계는 그대로. 다시 열고 마감하면 반영 */
@@ -85,12 +85,12 @@ sq.prepare(`UPDATE depts SET head=? WHERE nm='객실팀'`).run(CS.id); let L6 = 
 ck(st === 200 && lrow(L6).length === 1 && lrow(L6)[0].late === 1 && j.closed === 1 && j.late === 1 && j.rows.length === 3 && mrow(C1).lv === 0 && je.rows.length === 1 && je.rows[0].uid === E1.id && je.late === 0, '마감 뒤 승인된 휴가: 줄 + 늦게 들어옴 표시 · 집계는 그대로 · 직원은 자기 집계만', [lrow(L6), j.late, je.rows.length]);
 const [, jp1] = await call(P1, 'GET', 'wk/month?ym=' + ym1), [, jtm] = await call(Tm, 'GET', 'wk/month?ym=' + ym1); ck(jp1.rows.length === 3 && jtm.rows.length === 2, '급여 담당은 전원 · 부서장은 자기 부서의 집계', [jp1.rows.length, jtm.rows.length]);
 const [r0] = await call(HR1, 'POST', 'wk/reopen', { ym: ym1 }); [st] = await call(HRM, 'POST', 'wk/reopen', { ym: ym1 }); const [r2] = await call(HRM, 'POST', 'wk/reopen', { ym: ym1 }); ck(r0 === 404 && st === 200 && r2 === 409 && aud('wk_reopen') === 1, '다시 열기는 att 4만 · 기록 남음 · 이미 열린 달은 409', [r0, st, r2]);
-[st, j] = await put(CS, 'crew', [Object.assign({}, F1, { id: f1, note: '다시 연 뒤 고침' })]); ck(j.ids.length === 1 && dr(f1).note === '다시 연 뒤 고침', '다시 열면 수정할 수 있음');
+[st, j] = await put(CS, 'crew', [Object.assign({}, F1, { id: f1, note: '다시 연 뒤 수정' })]); ck(j.ids.length === 1 && dr(f1).note === '다시 연 뒤 수정', '다시 열면 수정할 수 있음');
 [st, j] = await call(HRM, 'POST', 'wk/close', { ym: ym1 }); ck(st === 200 && mrow(C1).lv === 2 && lrow(L6)[0].late === 0 && sq.prepare(`SELECT COUNT(*) n FROM wk_month WHERE ym=?`).get(ym1).n === 3, '다시 마감: 늦게 들어온 휴가가 집계에 들어가고 표시가 풀림 · 집계가 겹쳐 생기지 않음', [mrow(C1), lrow(L6)[0].late]);
 /* 달 경계: 회사 시각으로 가름 */
 [st, j] = await put(CS, 'crew', [Object.assign({}, F1, { s: Date.UTC(2027, 0, 31, 16, 0), e: Date.UTC(2027, 0, 31, 20, 0), legs: [] }), Object.assign({}, F1, { s: Date.UTC(2027, 0, 31, 14, 0), e: Date.UTC(2027, 0, 31, 20, 0), legs: [] })]); ck(st === 200 && dr(j.ids[0]).ym === '2027-02' && dr(j.ids[1]).ym === '2027-01', '달은 근무가 시작한 회사 시각의 달(UTC 1/31 16:00 = 2/1 01:00)', j.ids.map(i => dr(i).ym));
 [st, j] = await call(HRM, 'GET', 'wk/close'); ck(st === 200 && j.rows.length === 1 && j.rows[0].ym === ym1 && j.rows[0].st === 'closed' && j.rows[0].n === 3, '마감 목록', j.rows);
-[st, j] = await call(MK, 'GET', 'cfg'); ck(j.ver === 37, '표 판 23', j.ver);
+[st, j] = await call(MK, 'GET', 'cfg'); ck(j.ver === 38, '표 판 23', j.ver);
 /* 3.76.0 근무표 → 근태(wk/shift): 사번으로 찾기 · 없는 사람 · 권한 없음 · 다시 보내면 통째로 바뀜 · 시각 검사 · 마감 집계에 연장 · 야간 · 휴일 · 마감 뒤 409 */
 { const ymS = '2026-10', SX = await mkUser('sx1', '공항 교대 직원', '경영지원팀'), at = (d, h) => Date.UTC(2026, 9, d, h) - 9 * 3600e3; sq.prepare(`INSERT INTO hr_emp(uid, eno, join_d, st, u) VALUES(?, 'K9001', '2020-01-01', 'on', 1) ON CONFLICT(uid) DO UPDATE SET eno='K9001'`).run(SX.id);
   const day = (d, o) => Object.assign({ c: 'A', k: 'W', s: at(d, 22), e: at(d + 1, 7), ot: 0, night: 420, hol: 0 }, o || {}), rowsOf = () => sq.prepare(`SELECT ot, night, hol, kind, ref, src, st FROM wk_duties WHERE uid=? AND src='shift' AND ym=?`).all(SX.id, ymS);

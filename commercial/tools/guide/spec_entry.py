@@ -17,11 +17,11 @@ async def run(lang='ko'):
             for c, v in enumerate(l):
                 if await p.locator(C(r, c)).count(): await p.fill(C(r, c), str(v)); await p.keyboard.press('Enter')
         await p.wait_for_timeout(500); await R.still(); await R.fig('cell', '.entbl:has(#enTbl)', [C(0, 1), '#enTbl input[data-row="0"]'], pad=6, maxh=330)
-        await R.scene('요일마다 같은 값을 한꺼번에 넣을 수 있습니다.', to='bulk', still=False)
+        await R.scene('요일마다 같은 값을 한 번에 넣을 수 있습니다.', to='bulk', still=False)
         for w, v in zip('1234567', ('75', '75', '75', '78', '88', '90', '86')): await p.fill(f'#enDow [data-w="{w}"]', v)
         await R.still(); await R.fig('bulk', '#enBulk', ['.fld:has(#enAll)', '.fld:has(#enDow)', '#enClr'], pad=8, maxh=300); await R.move('#enDowBtn')
         await p.fill(C(0, 1), '92'); await p.keyboard.press('Enter'); await p.wait_for_timeout(300); await p.fill(C(0, 1), '95'); await p.keyboard.press('Enter'); await p.wait_for_timeout(300); await p.click(C(0, 1))
-        await R.scene('잘못 고쳤으면 그 칸의 변경 이력에서 되돌립니다.', to='hist', still=False); await R.click('#enHist', until='#histBox table', wait=600); await R.fig('hist', '#histBox', ['table tr >> nth=1', '[data-hr] >> nth=0'], pad=0, maxh=460); await p.click('#histClose'); await p.wait_for_timeout(400)
+        await R.scene('잘못 수정했으면 그 칸의 변경 이력에서 되돌립니다.', to='hist', still=False); await R.click('#enHist', until='#histBox table', wait=600); await R.fig('hist', '#histBox', ['table tr >> nth=1', '[data-hr] >> nth=0'], pad=0, maxh=460); await p.click('#histClose'); await p.wait_for_timeout(400)
         await tab('led', '#lgNm'); await R.scene('좌석 블록 대장에서는 여행사에 준 좌석과 명단을 관리합니다.', to='led')
         d = await p.evaluate("[__tw.day(20),__tw.day(48)]"); fn = await p.evaluate("[...document.getElementById('lgFn').options].find(o=>/ICN–NRT/.test(o.text)).value")
         await p.select_option('#lgFn', fn); await R.type('#lgNm', '누리여행 도쿄 주말', step=3); await p.fill('#lgS', '30'); await p.fill('#lgF', d[0]); await p.fill('#lgT', d[1])

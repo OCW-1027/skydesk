@@ -1,4 +1,4 @@
-# 3.131.0 G2 목표(OKR) · 1:1 면담 — 내 정보에서 목표 추가 · 고치기 · 진행률, 인사 관리 「팀 목표 · 1:1」 → 1:1 잡기 · 면담자 메모 · 할 일 · 완료, 내 정보 1:1 목록 (PC · 휴대폰)
+# 3.131.0 G2 목표(OKR) · 1:1 면담 — 내 정보에서 목표 추가 · 수정 · 진행률, 인사 관리 「팀 목표 · 1:1」 → 1:1 잡기 · 면담자 메모 · 할 일 · 완료, 내 정보 1:1 목록 (PC · 휴대폰)
 import asyncio,json,os,re,subprocess,time,urllib.request
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8899;U=f'http://localhost:{PORT}/'
@@ -30,7 +30,7 @@ async def main():
                     await A.fill('[data-okk="1"][data-f="t"]','신규 여행사');await A.fill('[data-okk="1"][data-f="cur"]','3');await A.fill('[data-okk="1"][data-f="tgt"]','3')
                     await A.click('[data-okr=save]');await A.wait_for_selector('#okrMy .okcard');t=await A.inner_text('#okrMy');chk('일본 노선 단체 판매' in t and '63%' in t,'목표 추가 → 카드 · 진행률 (25% + 100%) ÷ 2 ≈ 63%',t[:300])
                     await A.click('#okrMy [data-okr=ed]');await A.fill('[data-okk="0"][data-f="cur"]','480');await A.click('[data-okst="done"]');await A.click('[data-okr=save]');await A.wait_for_function("document.getElementById('okrMy').innerText.includes('달성')",timeout=15000)
-                    t=await A.inner_text('#okrMy');chk('달성' in t and '100%' in t,'고치기 → 100% · 달성',t[:300])
+                    t=await A.inner_text('#okrMy');chk('달성' in t and '100%' in t,'수정 → 100% · 달성',t[:300])
                     bad0=await A.evaluate("(async()=>{document.querySelector('#okrMy [data-okr=new]').click();await new Promise(r=>setTimeout(r,200));document.getElementById('okObj').value='x';document.querySelector('[data-okk=\"0\"][data-f=\"t\"]').value='k';document.querySelector('[data-okk=\"0\"][data-f=\"tgt\"]').value='0';document.querySelector('[data-okr=save]').click();await new Promise(r=>setTimeout(r,300));return document.getElementById('okMsg').textContent})()")
                     chk('0보다 큰' in bad0,'목표값 0 → 안내',bad0);await A.click('[data-okr=x]')
                     # 인사 관리 → 팀 목표 · 1:1 → 1:1 잡기

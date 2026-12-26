@@ -19,7 +19,7 @@ async def run(lang='ko'):
         await R.scene('참여할 설문을 열고, 질문마다 답을 고릅니다.', still=False, to='ans'); await R.click(row + ' [data-sy="open"]', until='.syqs', wait=700); R.zoom(1.25)
         await R.click('.syop:has-text("1월 22일") input', wait=250); await R.click('.syop:has-text("현장 견학") input', wait=250); await R.click('[data-sys="q3"][data-v="4"]', wait=300)
         await R.fig('ans', '.sydoc', ['.sydoc header .msg', '.syq >> nth=0', '.syq >> nth=1', '.syq >> nth=2'], pad=10, maxh=640)
-        await R.scene('응답 제출을 누르면 끝납니다.', '한 번 낸 응답은 고칠 수 없으니, 내기 전에 확인하세요.', still=False); await R.type('.sytx', '오후 일정이면 좋겠습니다.', step=3); await R.click('[data-sy="submit"]', wait=1200); R.zoom(1)
+        await R.scene('응답 제출을 누르면 끝납니다.', '한 번 낸 응답은 수정할 수 없으니, 내기 전에 확인하세요.', still=False); await R.type('.sytx', '오후 일정이면 좋겠습니다.', step=3); await R.click('[data-sy="submit"]', wait=1200); R.zoom(1)
         await R.scene('설문을 만들려면 새 설문을 누르고, 제목과 마감일을 정합니다.', still=False, to='new'); await p.evaluate('scrollTo(0,0)'); await R.click('#sySide .gwnew', until='#syEt', wait=500); R.zoom(1.25); await R.type('#syEt', '사내 식당 만족도 조사', step=2); await p.fill('#syEi', '더 나은 식사를 위해 의견을 듣습니다. 1분이면 됩니다.'); await p.fill('#syEd', D(7)); await R.click('#syEa', wait=250)
         await R.fig('new', '.fmsec >> nth=0', ['#syEt', '#syEi', '#syEd', '.chk:has(#syEa)', '.wkchips:has([data-syc="res"])'], pad=12, maxh=560)
         await R.scene('받을 사람을 고르고, 질문을 하나씩 만듭니다.', still=False, to='qs'); await R.click('[data-syc="aud"][data-v="sel"]', wait=300); await R.click('[data-syc="dep"][data-v="영업기획팀"]', wait=250); await R.fig('aud', '.fmsec >> nth=1', ['.wkchips:has([data-syc="aud"])', '.fmdeps', '[data-sy="upick"]'], pad=12, maxh=460)

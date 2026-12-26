@@ -34,7 +34,7 @@ async def main():
         st,j,_=api('GET','me',ck=A);chk(st==401,'복구한 ID의 기존 세션은 끊김',[st])
         st,j,_=api('POST','login',{'lid':'admin','pw':'Garrula-2026'},ip='9.9.9.3');chk(st==401,'옛 비밀번호로는 로그인 안 됨',[st])
         st,j,sc=api('POST','login',{'lid':'admin','pw':'NewPass-2026'},ip='9.9.9.3');A=ck(sc);chk(st==200 and j['me']['role']=='A' and not j['me']['must_change'],'새 비밀번호로 로그인 · 관리자 · 변경 강요 없음',[st,j.get('me')])
-        # 직원(E) · 지워진 관리자 → 관리자로 되살림, 없는 ID → 새 관리자
+        # 직원(E) · 지워진 관리자 → 관리자로 복원, 없는 ID → 새 관리자
         st,j,_=api('POST','admin/users',{'lid':'emp1','nm':'직원1','role':'E'},ck=A)
         st,j,_=api('POST','recover',{'key':KEY,'lid':'emp1','pw':'Emp1-Pass-2026'});st,j,sc=api('POST','login',{'lid':'emp1','pw':'Emp1-Pass-2026'},ip='9.9.9.4')
         chk(st==200 and j['me']['role']=='A','직원 ID를 복구하면 관리자 권한으로',[st,j.get('me')])
@@ -42,7 +42,7 @@ async def main():
         st,u,_=api('GET','admin/users',ck=A);sd=[x for x in u.get('users',[]) if x.get('lid')=='SD0001']
         st,j,_=api('POST','admin/users/'+sd[0]['id']+'/del',{},ck=A);chk(j.get('ok'),'SD0001 삭제(시험 준비)',j)
         st,j,_=api('POST','recover',{'key':KEY,'lid':'SD0001','pw':'Sd0001-Pass-2027'});st,j,sc=api('POST','login',{'lid':'SD0001','pw':'Sd0001-Pass-2027'},ip='9.9.9.5')
-        chk(st==200 and j['me']['role']=='A','지워진 관리자 ID → 되살림 · 로그인',[st,j.get('me')])
+        chk(st==200 and j['me']['role']=='A','지워진 관리자 ID → 복원 · 로그인',[st,j.get('me')])
         # 화면: 메이커 · 관리자만 보임, 복구 → Garrula 로그인 · 내 계정에 연결 ID
         async with async_playwright() as p:
             b=await p.chromium.launch()

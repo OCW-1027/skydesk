@@ -36,5 +36,5 @@ function floRecs(){if(lvCfg().src==='off')return {};const now=floNow(),t=dnum(to
     R[id]=o;}}
   FLO.k=k;return FLO.r=R;}
 if(FLO_ON)Object.defineProperty(LV,'recs',{get:floRecs,set(){},enumerable:true,configurable:true});
-function floRefresh(){LV.raw=[];LV.rows=[];LV.upd=Date.now();LV.msg=tL('가상 항공사의 시연용 실적입니다. 스케줄과 지금 시각으로 계산하며 저장하지 않습니다. 직접 입력한 시각이 있으면 그 값을 먼저 씁니다','Demo actuals for a fictional airline, calculated from the schedule and the current time. Nothing is stored. Times you enter yourself come first');
+function floRefresh(){LV.raw=[];LV.rows=[];LV.upd=Date.now();LV.msg=tL('가상 항공사의 시연용 실적입니다. 스케줄과 지금 시각으로 계산하며 저장하지 않습니다. 직접 입력한 시각이 있으면 그 값을 먼저 사용합니다','Demo actuals for a fictional airline, calculated from the schedule and the current time. Nothing is stored. Times you enter yourself come first');
   lvStatus();try{refresh();}catch(e){}if(curTab==='live')lvRender();if(!$('pTodo').hidden)renderTodo();else todoSoon();}

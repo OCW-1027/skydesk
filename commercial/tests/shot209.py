@@ -31,7 +31,7 @@ async def main():
                     if dv=='폰':
                         m=await A.evaluate("document.documentElement.scrollWidth");chk(m<=w+1,f'폰: {key} 가로 넘침 없음',m)
                     elif t=='yr':
-                        await A.click('[data-srpm]:nth-of-type(4)');tx=await A.inner_text('#sarDoc .srmsg');chk(re.search(r'20\d\d년',tx) is not None,'연간: 다른 해 고르기',tx[:80])
+                        await A.click('[data-srpm]:nth-of-type(4)');tx=await A.inner_text('#sarDoc .srmsg');chk(re.search(r'20\d\d년',tx) is not None,'연간: 다른 해 선택',tx[:80])
                         await A.click('[data-srpm="'+str(2020*12-2015*12+11)+'"]');tx=await A.inner_text('#sarDoc');chk('운휴' in tx or '코로나' in tx,'2020년: 노선망 변화(운휴 · 코로나)',tx[-400:])
                 if dv=='PC':
                     await A.click('[data-srpt="rt"]');await A.click('[data-sreg="유럽"]');await A.wait_for_function("document.querySelector('#sarDoc .srh p').textContent.includes('유럽')")

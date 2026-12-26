@@ -1,4 +1,4 @@
-# 3.41.0: Garrula — 서버 없이: 내 글 수정(글 아래 「수정됨」) · 삭제 · 이모지 반응 · @ 고르기 / 서버: @언급 알림 · 언급 모아 보기 · @채널 · 채널 밖 사람 초대 묻기 · 회사 이모지 · 상태 · 고정 · 저장 · 알림 끄기 · 남의 글 고정 권한
+# 3.41.0: Garrula — 서버 없이: 내 글 수정(글 아래 「수정됨」) · 삭제 · 이모지 반응 · @ 선택 / 서버: @언급 알림 · 언급 모아 보기 · @채널 · 채널 밖 사람 초대 묻기 · 회사 이모지 · 상태 · 고정 · 저장 · 알림 끄기 · 남의 글 고정 권한
 import asyncio,json,os,re,subprocess,time,urllib.request,urllib.parse
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8796;URL=f'http://localhost:{PORT}/'
@@ -75,7 +75,7 @@ async def main():
             st,j,_=call('POST',f'msgs/{mid}/react',{'k':'c:'+eid},ckb);chk(st==200,'회사 이모지로 반응',st)
             st,j,_=call('POST',f'msgs/{mid}/react',{'k':'c:e000000000000000000'},ckb);chk(st==400,'없는 이모지 반응 거부',st)
             await A.wait_for_function(f"!!document.querySelector('.mgp[data-id=\"{mid}\"] .mgchip img.gemj')",timeout=15000);chk(True,'A: 회사 이모지 반응이 그림으로 보임')
-            await A.hover(f'.mgp[data-id="{mid}"]');await A.click(f'.mgp[data-id="{mid}"] .mgacts [data-act="pick"]');chk(await A.evaluate("!!document.querySelector('#mgPop .geg.cus img')"),'반응 고르기에 회사 이모지');await A.keyboard.press('Escape')
+            await A.hover(f'.mgp[data-id="{mid}"]');await A.click(f'.mgp[data-id="{mid}"] .mgacts [data-act="pick"]');chk(await A.evaluate("!!document.querySelector('#mgPop .geg.cus img')"),'반응 선택에 회사 이모지');await A.keyboard.press('Escape')
             # 상태
             st,j,_=call('POST','me/status',{'st':'meet','txt':'15시까지'},ckb);await A.wait_for_function(f"(window.__g.GS.users.find(u=>u.id==='{bid}')||{{}}).st==='meet'",timeout=15000)
             await A.click('[data-act="org"]');await A.click('#gOrgW [data-x="acct"]');await A.fill('#gOq','김지점');chk(await A.evaluate("!!document.querySelector('.gp:not([hidden]) .gst')"),'B 상태(📅 회의 중)가 조직도에 보임');await A.click('#mgDx')

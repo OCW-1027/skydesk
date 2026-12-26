@@ -46,7 +46,7 @@ async def main():
             # 일괄 승인 · 새 창 · 담당 수신함
             await A.evaluate("go('wk')");await A.wait_for_timeout(1500);await A.click('#gwSide [data-box="apv"]');await A.wait_for_selector('#gwList .gwrow.ck',timeout=15000)
             n0=await A.evaluate("document.querySelectorAll('#gwList .gwrow.ck').length");side=await A.evaluate("[...document.querySelectorAll('#gwSide .gwnav button span')].map(x=>x.textContent)")
-            chk(n0>=1 and '담당 수신함' in side,'결재 대기: 고르기 칸 · 왼쪽에 담당 수신함',[n0,side])
+            chk(n0>=1 and '담당 수신함' in side,'결재 대기: 선택 칸 · 왼쪽에 담당 수신함',[n0,side])
             await A.click('#gwList .gwrow.ck .gwrb');await A.wait_for_selector('#gwPv [data-gw="win"]',timeout=10000)
             async with A.context.expect_page() as pi:await A.click('#gwPv [data-gw="win"]')
             W=await pi.value;await W.wait_for_function("window.__g&&window.__g.GS&&window.__g.GS.on",timeout=120000);await W.wait_for_selector('.gwdoc h2',timeout=30000);t=await W.inner_text('.gwdoc h2');t0=await A.inner_text('#gwPv .gwdoc h2')

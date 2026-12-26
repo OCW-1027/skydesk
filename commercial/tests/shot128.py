@@ -1,4 +1,4 @@
-# 3.44.10 · 3.44.11 · 3.44.12: GPT 48차 S48-01 · 49차 S49-01(세대를 본문 안 _g에 — 한 번의 쓰기) · 50차 S50-01(_g를 쓰지 않는 이전 빌드 탭의 저장) — IndexedDB를 못 쓸 때(localStorage 대체 저장) 탭 사이 직렬화 · 저장 세대 · 합침
+# 3.44.10 · 3.44.11 · 3.44.12: GPT 48차 S48-01 · 49차 S49-01(세대를 본문 안 _g에 — 한 번의 쓰기) · 50차 S50-01(_g를 사용하지 않는 이전 빌드 탭의 저장) — IndexedDB를 못 쓸 때(localStorage 대체 저장) 탭 사이 직렬화 · 저장 세대 · 합침
 import asyncio,json,os,re,threading,functools,http.server
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=int(os.environ.get('P128','8801'))
@@ -8,7 +8,7 @@ def ck(c,m,x=None):
     print(('ok   ' if c else 'FAIL ')+m+('' if c or x is None else ' '+json.dumps(x,ensure_ascii=False)[:400]));(OK if c else BAD).append(m)
 NOIDB="""(()=>{const o=IDBFactory.prototype.open;IDBFactory.prototype.open=function(n,...a){if(n==='tw-barchart')throw new Error('시험: IndexedDB 막음');return o.call(this,n,...a);};})()"""
 NOLOCK="""Object.defineProperty(Navigator.prototype,'locks',{get(){return undefined;},configurable:true});"""
-# 다른 탭(A)이 그 사이 계정 SD9999와 메모 mA를 저장한 것처럼 localStorage를 바꿈(세대 +1)
+# 다른 탭(A)이 그사이 계정 SD9999와 메모 mA를 저장한 것처럼 localStorage를 바꿈(세대 +1)
 OTHER="""(()=>{const d=JSON.parse(localStorage.getItem('tw-barchart-db'));d.adm=d.adm||{on:0,u:0,users:{}};const U=d.adm.users=d.adm.users||{},k0=Object.keys(U)[0];const r=k0?JSON.parse(JSON.stringify(U[k0])):{id:'SD9999',lid:'SD9999',role:'S'};
   const t=Date.now()+1000;r.u=t;r.ed=1;delete r.auto;r.nm='시험 계정';if('id' in r)r.id='SD9999';if('lid' in r)r.lid='SD9999';U.SD9999=r;d.adm.u=t;
   d.memo=d.memo||{};d.memo.mA={t:'A 메모',u:t,by:'A'};const g=(d._g||0)+1;delete d._g;localStorage.setItem('tw-barchart-db',JSON.stringify(Object.assign({_g:g},d)));return g;})()"""
@@ -61,7 +61,7 @@ async def main():
         before=await C.evaluate("localStorage.getItem('tw-barchart-db')")
         await C.evaluate("(async()=>{DB.memo.mB={t:'C 메모',u:Date.now(),by:'C'};await __tw.saveNow();})()");await C.wait_for_timeout(300)
         after=await C.evaluate("localStorage.getItem('tw-barchart-db')");s3=await C.evaluate(STORED)
-        ck(before==after and s3['acc'] and s3['bc']==0 and '새로 고쳐' in s3['toast'],'S48-01 잠금 기능 없는 브라우저: 덮어쓰지 않고 새로 고침 안내 · 방송 없음',s3)
+        ck(before==after and s3['acc'] and s3['bc']==0 and '새로 고침해' in s3['toast'],'S48-01 잠금 기능 없는 브라우저: 덮어쓰지 않고 새로 고침 안내 · 방송 없음',s3)
         await ctx.close()
         # 3) 잠금 기능 없음 · 충돌 없음 → 저장됨
         ctx,D=await ctxpage(NOLOCK)
@@ -84,7 +84,7 @@ async def main():
             await F.evaluate("(async()=>{DB.memo.mB={t:'새 빌드 메모',u:Date.now(),by:'B'};await __tw.saveNow();})()");await F.wait_for_timeout(400)
             q=await F.evaluate(STORED);after=await F.evaluate("localStorage.getItem('tw-barchart-db')")
             if lock: ck(gw==g0 and q['acc'] and q['mA'] and q['mB'] and q['svg']==g0+1 and q['first']=='_g' and '합쳐 저장' in q['toast'] and q['bc']>=1,'S50-01 '+label+' — 세대가 같아도 옛 빌드 계정 · 메모와 새 메모 모두 남음 · 세대 +1',{'g0':g0,**q})
-            else: ck(gw==g0 and before==after and q['bc']==0 and '새로 고쳐' in q['toast'],'S50-01 '+label+' — 옛 빌드 저장 그대로 · 방송 없음',{'g0':g0,**q})
+            else: ck(gw==g0 and before==after and q['bc']==0 and '새로 고침해' in q['toast'],'S50-01 '+label+' — 옛 빌드 저장 그대로 · 방송 없음',{'g0':g0,**q})
             await ctx.close()
         await b.close()
     srv.shutdown()

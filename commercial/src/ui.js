@@ -31,7 +31,7 @@ const Store={db:null,
   // 여러 개를 한 번에 쓰고 삭제(한 거래로 묶어 중간에 끊겨도 반쯤 저장되지 않게)
   setMany(puts,dels,gen){if(TABOFF)return Promise.resolve(false);return new Promise((res,rej)=>{const tx=Store.db.transaction('kv','readwrite'),st=tx.objectStore('kv');let stale=false;
     const go=()=>{for(const k in puts)st.put(puts[k],k);(dels||[]).forEach(k=>st.delete(k));if(gen!==undefined)st.put(gen+1,'svg');};
-    if(gen===undefined)go();else{const q=st.get('svg');q.onsuccess=()=>{if((q.result||0)!==gen){stale=true;try{tx.abort();}catch(e){}return;}go();};}   // 3.44.8(S46-01): 같은 거래 안에서 저장 세대 확인 — 그 사이 다른 탭이 저장했으면 쓰지 않음
+    if(gen===undefined)go();else{const q=st.get('svg');q.onsuccess=()=>{if((q.result||0)!==gen){stale=true;try{tx.abort();}catch(e){}return;}go();};}   // 3.44.8(S46-01): 같은 거래 안에서 저장 세대 확인 — 그사이 다른 탭이 저장했으면 쓰지 않음
     tx.oncomplete=()=>res(true);tx.onerror=()=>rej(stale?STALE:tx.error);tx.onabort=()=>rej(stale?STALE:tx.error);});},
   // 3.44.9(S47-01): db · svg · sm: 를 읽기 거래 하나로 — 본문과 세대가 같은 시점
   snap(){return new Promise((res,rej)=>{const tx=Store.db.transaction('kv','readonly'),st=tx.objectStore('kv'),o={db:undefined,svg:0,sm:{}};
@@ -87,7 +87,7 @@ async function saveRun(){if(TABOFF||POPRO()||window.SD_APP||window.SD_DEMO)retur
         if(!ok)return;   // 잠겨서 건너뜀 — 완료 안내 · 분리 창 방송 없음
         const d=new Date();saveMsg(`자동 저장됨 ${pad(d.getHours())}:${pad(d.getMinutes())}`);try{POPBC&&POPBC.postMessage({t:'saved',at:Date.now(),w:TABID});}catch(e){}return;}
       catch(e){if(e===STALE&&!TABOFF&&i<4){await tabResync();continue;}
-        if(e===STALE){if(storeMode==='ls'){saveMsg('다른 탭이 먼저 저장해 이번 저장을 멈췄습니다 — 화면을 새로 고쳐 주세요',1);return;}
+        if(e===STALE){if(storeMode==='ls'){saveMsg('다른 탭이 먼저 저장해 이번 저장을 멈췄습니다 — 화면을 새로 고침해 주세요',1);return;}
           saveMsg('다른 창의 저장과 계속 겹쳐 잠시 뒤 다시 저장합니다(입력한 내용은 이 창에 남아 있음)',1);clearTimeout(saveT);saveT=setTimeout(saveNow,2000);return;}
         saveMsg('이 화면에서는 자동 저장 불가 — PC 파일로 열어 주세요',1);return;}}}
   finally{SAVING--;SAVESEQ++;}
@@ -96,9 +96,9 @@ async function saveRun(){if(TABOFF||POPRO()||window.SD_APP||window.SD_DEMO)retur
    키가 바뀌면 기록별 잠금 상태 기억(RVS)을 비워, 예전 키로 만든 암호문을 새 키로 다시 잠그게 함. 맞는 키가 없으면 새 암호문을 만들지 않음(내 입력은 이 기기에 평문으로 보존) */
 async function rvKeyCheck(){try{if(!rvCfg())return;const had=RVK;await rvSync();if(rvOn()&&!RVK)await rvBoot();if(had!==RVK)rvReset();}catch(e){}}
 /* 3.44.10(S48-01) · 3.44.11(S49-01): localStorage 대체 저장도 저장 세대를 둠 — 세대는 본문 안 맨 앞 `_g`(한 번의 setItem으로 본문 · 세대를 같이 바꿈,
-   용량 초과 등으로 쓰기가 실패하면 둘 다 그대로). 저장은 탭 사이 잠금(navigator.locks) 안에서: 세대가 내가 읽은 것과 다르면(다른 탭이 그 사이 저장)
+   용량 초과 등으로 쓰기가 실패하면 둘 다 그대로). 저장은 탭 사이 잠금(navigator.locks) 안에서: 세대가 내가 읽은 것과 다르면(다른 탭이 그사이 저장)
    저장된 자료를 읽어 계정 · 기록 · 시장 분석 설정을 기록 단위로 합친 뒤 씀. 잠금 기능이 없는 브라우저는 세대가 다르면 쓰지 않고 새로 고침 안내 */
-/* 3.44.12(S50-01): 세대만으로는 _g를 쓰지 않는 이전 빌드(3.44.9 이하) 탭의 저장을 알 수 없음 — 마지막으로 읽거나 저장한 본문 문자열(LSLAST)을 기억해
+/* 3.44.12(S50-01): 세대만으로는 _g를 사용하지 않는 이전 빌드(3.44.9 이하) 탭의 저장을 알 수 없음 — 마지막으로 읽거나 저장한 본문 문자열(LSLAST)을 기억해
    저장 직전 본문과 다르면 세대가 같아도 충돌로 봄(합침 또는 차단) */
 let LSLAST;
 function lsGenOf(s){const m=/^\{"_g":(\d+)/.exec(s?s.slice(0,32):'');return m?+m[1]:0;}
@@ -113,7 +113,7 @@ async function lsSave(){
     TABGEN=g+1;LSLAST=str;BASE=nb;try{localStorage.removeItem('tw-barchart-svg');}catch(e){}
     if(merged)syncNote(cf);return true;};
   if(navigator.locks&&navigator.locks.request)return navigator.locks.request('skydesk-ls-save',run);
-  if(lsGen()!==TABGEN||lsCur()!==LSLAST){saveMsg('다른 탭이 먼저 저장해 이번 저장을 멈췄습니다 — 화면을 새로 고쳐 주세요',1);return false;}
+  if(lsGen()!==TABGEN||lsCur()!==LSLAST){saveMsg('다른 탭이 먼저 저장해 이번 저장을 멈췄습니다 — 화면을 새로 고침해 주세요',1);return false;}
   return run();}
 /* 3.44.8(S46-01): 저장 직전에 다른 탭(앞서 쓰던 탭의 마지막 저장 등)이 먼저 쓴 것을 알면, 저장된 자료를 읽어 계정 · 기록을 기록 단위로 합친 뒤(새 것이 이김) 다시 저장 */
 async function tabResync(){const d=await loadDB();if(!d)return;const cf=syncMerge(d);salesFlag().SALL=true;syncNote(cf);}
@@ -139,7 +139,7 @@ function m3(b,l,s,dp,jb,jl,js){jb=jb!==undefined?jb:J3(b);jl=jl!==undefined?jl:J
     if(ren.length){const all=new Set(l.concat(s).map(e=>String(e.id)));for(const e of ren){const pre=String(e.id).replace(/\d+$/,'');let id;do{id=pre+(++M3SEQ);}while(all.has(id));all.add(id);out.push(Object.assign({},e,{id}));M3MAP.set(String(e.id),id);M3REN++;}}
     for(const e of s)if(!lm.has(K(e))){const r=m3(bm.get(K(e)),undefined,e,dp+1);c+=r.c;if(r.v!==undefined)out.push(r.v);}return {v:out,c};}
   return {v:l,c:1};}
-// d = 저장된 자료(loadDB가 막 읽은 것). DB에 합치고 BASE를 그 저장본으로. 반환 = 두 창이 같은 칸을 고친 수
+// d = 저장된 자료(loadDB가 막 읽은 것). DB에 합치고 BASE를 그 저장본으로. 반환 = 두 창이 같은 칸을 수정한 수
 let M3REN=0;
 function syncMerge(d){const f=fillDefaults(d),nb=new Map();let cf=0;M3SEQ=Math.max(DB.seq||0,f.seq||0,seqSeen());M3REN=0;M3MAP.clear();try{POPUI=JSON.parse(JSON.stringify(f.ui||null));}catch(e){}
   const ks=new Set();for(const k in DB)if(!RECK.has(k))ks.add(k);for(const k in f)if(!RECK.has(k))ks.add(k);
@@ -158,7 +158,7 @@ function m3Remap(){try{if(sel&&sel.kind==='blk'&&M3MAP.has(String(sel.id)))sel=O
 let popUndoT=0;function popUndo(){noticeMsg('이 창은 보기 전용입니다(이 브라우저는 대체 저장) — 입력 · 수정은 원래 창에서 해 주세요. 변경한 내용은 되돌립니다.',1);
   clearTimeout(popUndoT);popUndoT=setTimeout(async()=>{try{const d=await loadDB(true);if(!d)return;const ui=DB.ui;DB=fillDefaults(d);if(ui)DB.ui=ui;BASE=baseSnap(DB);TABGEN=d.__g||0;LSLAST=d.__s;sel=null;drag=null;swap=null;dbBump();
     const t=popCur();if(t==='chart')refresh();else if(t==='dash'){try{renderDash();}catch(e){}}else if(t!=='msg'&&t!=='live')go(t);try{renderDetail();}catch(e){}}catch(e){}},50);}
-function syncNote(cf){if(POP&&!cf)return;noticeMsg(cf?`다른 창에서 저장된 자료를 합쳤습니다 — 두 창에서 같은 칸(${cf}곳)을 고쳐 이 창의 내용을 남겼습니다.`:'다른 창에서 저장된 자료를 합쳐 저장했습니다.',cf?1:0);}
+function syncNote(cf){if(POP&&!cf)return;noticeMsg(cf?`다른 창에서 저장된 자료를 합쳤습니다 — 두 창에서 같은 칸(${cf}곳)을 수정해 이 창의 내용을 남겼습니다.`:'다른 창에서 저장된 자료를 합쳐 저장했습니다.',cf?1:0);}
 /* 바뀐 출발 월만 저장 · 나머지 설정 · 스케줄은 db 한 덩어리(작음) */
 async function saveSplit(){try{const R=await rvPass();if(typeof rv!=='undefined')rv.pend=R.pend;}catch(e){}
   const F=salesFlag(),all=F.SALL,months=all?null:new Set(F.SDM);F.SDM.clear();F.SALL=false;
@@ -172,7 +172,7 @@ async function saveSplit(){try{const R=await rvPass();if(typeof rv!=='undefined'
 function tailRename(d,o,id){for(const k in d.inst){const s=d.inst[k];if(s.t===o)s.t=id;if(s.t0===o)s.t0=id;}(d.blocks||[]).forEach(b=>{if(b.tail===o)b.tail=id;});if(d.ui&&d.ui.fT)d.ui.fT=d.ui.fT.map(x=>x===o?id:x);(d.views||[]).forEach(v=>{if(v.fT)v.fT=v.fT.map(x=>x===o?id:x);});}
 function schMig(d,f){f=f||defaultDB();/* 3.29.4: 2026-12-01 운항 시작 노선(인천 · 제주–마카오, 대구–간사이–괌) · 12-18 인천–고베 추가, 지난 · 칭다오 12월 시각 변경.
       ① 기본값과 편명 · 구간 · 요일 · 시각이 똑같은 기존 줄(출처 무관, 종료일 없음)에는 기본값의 종료일만 넣음.
-      ② 날짜가 붙은 새 기본 줄만 더함(직접 지운 기본 줄을 되살리지 않음). id는 고정값(시즌 포함)이라 팀 공유에서 겹치지 않음.
+      ② 날짜가 붙은 새 기본 줄만 더함(직접 지운 기본 줄을 복원하지 않음). id는 고정값(시즌 포함)이라 팀 공유에서 겹치지 않음.
       ③ 3.29.5(S5-02): 새 줄이 같은 시즌 · 편명 · 출발 공항에서 요일과 기간이 겹치는 기존 줄(직접 수정한 줄 등)과 만나면 더하지 않고 d.schCx에 남겨 홈 · 스케줄에서 확인하게 함 */
     const key=p=>[p.sn,p.fn,p.fr,p.to,p.dow,p.dep,p.arr].join('|'),ex=new Map((d.pats||[]).map(p=>[key(p),p])),add=[];
     for(const p of f.pats){const e=ex.get(key(p));
@@ -324,7 +324,7 @@ function renderIssues(){
   const s=[...VI].sort((a,b)=>(a.sev==='e'?0:1)-(b.sev==='e'?0:1)).slice(0,300);
   // 「실시간으로 보기」에서는 실제 지연 · 결항 때문에 생긴 점검 결과를 따로 표시
   const lvI=i=>{if(!lvView())return false;return i.ids.some(id=>{const o=LV.recs[id];return o&&(o.st==='CNL'||Math.abs(lvDelay(o))>=otpMin());});};
-  el.innerHTML=(lvView()?'<li class="lvnote" style="cursor:default">실시간 시각 기준 점검입니다. 「실시간 지연」 표시는 실제 지연 · 결항 때문에 계획상 같은 기재의 다음 편과 겹치거나 지상시간이 모자라게 된 경우입니다(계획 자체의 오류가 아님).</li>':'')+s.map(i=>`<li data-id="${esc(i.ids[i.ids.length-1])}"><span class="tag ${i.sev}">${i.sev==='e'?'오류':'주의'}</span>${lvI(i)?'<span class="tag lvt">실시간 지연</span>':''}<span>${esc(i.msg)}</span></li>`).join('');
+  el.innerHTML=(lvView()?'<li class="lvnote" style="cursor:default">실시간 시각 기준 점검입니다. 「실시간 지연」 표시는 실제 지연 · 결항 때문에 계획상 같은 기재의 다음 편과 겹치거나 지상시간이 부족하게 된 경우입니다(계획 자체의 오류가 아님).</li>':'')+s.map(i=>`<li data-id="${esc(i.ids[i.ids.length-1])}"><span class="tag ${i.sev}">${i.sev==='e'?'오류':'주의'}</span>${lvI(i)?'<span class="tag lvt">실시간 지연</span>':''}<span>${esc(i.msg)}</span></li>`).join('');
   el.querySelectorAll('li[data-id]').forEach(li=>li.addEventListener('click',()=>{sel={kind:'leg',id:li.dataset.id};render();reveal(li.dataset.id);}));
 }
 function reveal(id){const el=[...chart.querySelectorAll('[data-id]')].find(x=>x.dataset.id===id);if(!el)return;const row=el.closest('.row');chart.scrollTo({left:Math.max(0,parseFloat(el.style.left)-220),top:Math.max(0,row.offsetTop-140),behavior:'smooth'});}
@@ -661,8 +661,8 @@ function renderTrash(){if(!$('trTbl'))return;const xs=trashList();$('trCount').t
 function runThin(manual){const r=thinSales(today());u().thinAt=today();if(r.removed)dirty();renderDataState();if(manual)$('thinMsg').textContent=r.removed?`오래된 기준일 기록 ${r.removed.toLocaleString()}건을 정리했습니다. 남은 기록 ${r.kept.toLocaleString()}건.`:'정리할 기록이 없습니다.';return r;}
 
 /* ── 작업 화면 탭 · 오른쪽 패널 · 보기 설정 ── */
-const PG={sis:'pSis',prm:'pPrm',chart:'pgChart',todo:'pTodo',sched:'pSched',fleet:'pFleet',stn:'pStn',srp:'pSrp',skp:'pSkp',rtk:'pRtk',sft:'pSft',kpi:'pKpi',bud:'pBud',cfg:'pgCfg',itg:'pItg',adm:'pAdm',msg:'pgMsg',net:'pNet',slot:'pSlot',mkt:'pMkt',sup:'pSup',gpl:'pGpl',fare:'pFare',live:'pLive',gw:'pGw',wk:'pWk',rq:'pRq',gd:'pGd',og:'pOg',rs:'pRs',ct:'pCt',mt:'pMt',acl:'pAcl',bd:'pBd',fm:'pFm',sv:'pSy',my:'pMy',cert:'pCert',att:'pAtt',hrm:'pHrm',trn:'pTrn',pay:'pPay',crw:'pCrw'};
-const GRP={home:['todo'],msg:['msg'],wk:['wk','rq','bd','sv','gd','ct','mt','rs','og'],hr:['my','att','trn','cert','hrm','pay'],sal:['dash','sis','prm','entry','fare','gpl'],pln:['net','slot','mkt','sup'],ops:['chart','live','crw'],tra:['stn','srp','skp','rtk','sft'],mgt:['kpi','bud'],ref:['sched','fleet','cfg','itg','adm','acl','fm']},gLast={};const grpOf=t=>{for(const g in GRP)if(GRP[g].includes(t))return g;return 'sal';},curPage=()=>!$('entry').hidden?'entry':!$('dash').hidden?'dash':curTab;let curTab='chart',lastSelD=null;
+const PG={sis:'pSis',prm:'pPrm',chart:'pgChart',todo:'pTodo',sched:'pSched',fleet:'pFleet',stn:'pStn',srp:'pSrp',skp:'pSkp',rtk:'pRtk',sft:'pSft',kpi:'pKpi',bud:'pBud',cfg:'pgCfg',itg:'pItg',adm:'pAdm',msg:'pgMsg',net:'pNet',slot:'pSlot',mkt:'pMkt',sup:'pSup',gpl:'pGpl',fare:'pFare',live:'pLive',gw:'pGw',wk:'pWk',rq:'pRq',gd:'pGd',og:'pOg',rs:'pRs',ct:'pCt',mt:'pMt',acl:'pAcl',bd:'pBd',fm:'pFm',sv:'pSy',my:'pMy',cert:'pCert',att:'pAtt',hrm:'pHrm',trn:'pTrn',eln:'pEln',tsc:'pTsc',qlf:'pQlf',pay:'pPay',crw:'pCrw'};
+const GRP={home:['todo'],msg:['msg'],wk:['wk','rq','bd','sv','gd','ct','mt','rs','og'],hr:['my','att','cert','hrm','pay'],edu:['trn','eln','tsc','qlf'],sal:['dash','sis','prm','entry','fare','gpl'],pln:['net','slot','mkt','sup'],ops:['chart','live','crw'],tra:['stn','srp','skp','rtk','sft'],mgt:['kpi','bud'],ref:['sched','fleet','cfg','itg','adm','acl','fm']},gLast={};const grpOf=t=>{for(const g in GRP)if(GRP[g].includes(t))return g;return 'sal';},curPage=()=>!$('entry').hidden?'entry':!$('dash').hidden?'dash':curTab;let curTab='chart',lastSelD=null;
 function showPage(t){for(const k in PG)$(PG[k]).hidden=k!==t;}
 function go(t){try{gxOrgX();}catch(e){}   // 3.157.1: 조직도 창이 열린 채 화면을 옮기면 창부터 닫아 조직도 화면을 제자리로(Ground 전달)
   if(POP&&popNo(t)&&POPDONE){popMain(t);return;}
@@ -715,6 +715,9 @@ function go(t){try{gxOrgX();}catch(e){}   // 3.157.1: 조직도 창이 열린 �
     else if(t==='att')atOpen();
     else if(t==='hrm')hmOpen();
     else if(t==='trn')tnOpen();
+    else if(t==='eln')elOpen();
+    else if(t==='tsc')tsOpen();
+    else if(t==='qlf')qfOpen();
     else if(t==='crw')cwOpen();
     else if(t==='pay')pyOpen();
     else if(t==='wk')gwOpen();
@@ -739,8 +742,8 @@ function histInit(){try{const r={sd:1,root:1,i:0};history.replaceState(r,'');HIS
   window.addEventListener('popstate',e=>{const s=e.state||{},prev=HIST.cur||{};HIST.bk=0;if(HIST.skip){HIST.skip=0;HIST.cur=s;return;}HIST.pop=1;
     try{const fwd=s.sd&&(s.i||0)>(prev.i||0);
       if(!fwd&&$('login').hidden){const L=ovOpen(),top=L[L.length-1],pid=prev.ov?Object.keys(OVK).find(k=>OVK[k]===prev.ov):'';
-        if(pid&&$(pid).hidden){   /* 3.45.4(S63-03): 물러난 기록이 가리키는 창이 화면에 없음(앞으로에서 되살리지 못한 창 등) → 이 뒤로는 빈 기록만 치운 것이므로, 한 칸 더 물러나 지금 보이는 창 · 화면을 처리(헛도는 뒤로가 없게) */
-          HIST.cur=s;if(s.root){noticeMsg('뒤로를 한 번 더 누르면 Liberaura에서 나갑니다.');return;}history.back();return;}
+        if(pid&&$(pid).hidden){   /* 3.45.4(S63-03): 물러난 기록이 가리키는 창이 화면에 없음(앞으로에서 복원하지 못한 창 등) → 이 뒤로는 빈 기록만 치운 것이므로, 한 칸 더 물러나 지금 보이는 창 · 화면을 처리(헛도는 뒤로가 없게) */
+          HIST.cur=s;if(s.root){noticeMsg('뒤로를 한 번 더 누르면 Liberaura가 종료됩니다.');return;}history.back();return;}
         if(top){   /* 열린 창이 있으면 맨 위 하나만 닫고 끝 — 화면은 옮기지 않음 */
           const own=OVK[top.id]&&prev.ov===OVK[top.id];ovClose(top);
           if(own){HIST.cur=s;return;}
@@ -748,12 +751,12 @@ function histInit(){try{const r={sd:1,root:1,i:0};history.replaceState(r,'');HIS
           try{history.pushState(prev.sd?prev:{sd:1,pg:curPage(),ov:'',i:++HIST.n},'');HIST.cur=history.state;}catch(err){}return;}}   /* 기록에 남기지 않는 창(설정 · 변경 이력 · 인쇄 미리 보기 등): 물러난 한 칸을 되돌려 지금 화면에 머묾 */
       else if(s.pg&&s.pg!==curPage())ovOpen().slice().reverse().forEach(x=>ovClose(x));   /* 「앞으로」로 다른 화면에 갈 때만 열린 창을 닫고 이동(같은 화면이면 창은 그대로 두고 기록의 창만 다시 엶) */
       HIST.cur=s;
-      if(s.root){noticeMsg('뒤로를 한 번 더 누르면 Liberaura에서 나갑니다.');return;}
+      if(s.root){noticeMsg('뒤로를 한 번 더 누르면 Liberaura가 종료됩니다.');return;}
       if(!s.sd)return;
       if(window.histDraftSave)histDraftSave(prev);   /* W513-02: 떠나는 작성 화면의 내용 보관 */
       if(s.pg&&s.pg!==curPage())go(s.pg);
       if(typeof histSubRestore==='function')histSubRestore(s);   /* 3.51.1: 화면 안의 위치(메뉴 · 상세)도 되돌림 */
-      /* 기록이 가리키는 창을 되살림: 도움말 — 화면과 기록을 맞춰 다음 뒤로가 그 창을 닫게 */
+      /* 기록이 가리키는 창을 복원: 도움말 — 화면과 기록을 맞춰 다음 뒤로가 그 창을 닫게 */
       if(s.ov==='help'&&$('help').hidden)helpOpen();}
     catch(err){console.error(err);}finally{HIST.pop=0;}});}
 /* ── 오늘 할 일 ── */
@@ -920,7 +923,7 @@ async function init(){
     clip(lines.join('\n')).then(()=>{$('enMsg').textContent=`${en.list.length}편 × ${en.dates.length}일을 복사했습니다(단위 ${unitTxt()}). 엑셀에서 수정한 뒤 숫자 부분만 선택해 복사하고 첫 날짜 칸에 붙여 넣으면 그대로 입력됩니다.`;}).catch(()=>{$('enMsg').textContent='이 화면에서는 복사 기능을 사용할 수 없습니다. PC에 저장한 프로그램 파일로 열어 주세요.';});});
   arm($('enClr'),()=>{let n=0;en.rows.forEach(r=>Object.values(r.by).forEach(l=>{const e2=enteredRec(l);if(e2&&e2[$('enItem').value]!=null&&enSet(l,''))n++;}));dirty();renderEntry();$('enMsg').textContent=`${n}칸의 입력을 삭제했습니다.`;});
   // 영업: 공유
-  $('shEx').addEventListener('click',async()=>{try{await rvPass();}catch(e){}const txt=JSON.stringify(rvOutData(shareData(),true)),name=`Liberaura_입력_${(u().me||'공유').replace(/[^\w가-힣]/g,'')}_${today()}.json`,m=$('shMsg2');try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=dlNm(name);document.body.appendChild(a);a.click();a.remove();m.textContent=`${name} 내보내기 완료 — 이 파일을 전달하면 받는 사람이 「수신 파일 병합」로 합칩니다.`;}catch(e){m.textContent='이 화면에서는 다운로드 기능을 사용할 수 없습니다. PC에 저장한 프로그램 파일로 열어 주세요.';}});
+  $('shEx').addEventListener('click',async()=>{try{await rvPass();}catch(e){}const txt=JSON.stringify(rvOutData(shareData(),true)),name=`Liberaura_입력_${(u().me||'공유').replace(/[^\w가-힣]/g,'')}_${today()}.json`,m=$('shMsg2');try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=dlNm(name);document.body.appendChild(a);a.click();a.remove();m.textContent=`${name} 내보내기 완료 — 이 파일을 전달하면 받는 사람이 「수신 파일 병합」으로 합칩니다.`;}catch(e){m.textContent='이 화면에서는 다운로드 기능을 사용할 수 없습니다. PC에 저장한 프로그램 파일로 열어 주세요.';}});
   $('shIm').addEventListener('click',async()=>{const fs=[...$('shFile').files],m=$('shMsg2');if(!fs.length){m.textContent='받은 파일을 먼저 선택해 주세요.';return;}let n=0,bad=0;for(const f of fs){try{const o=JSON.parse(await f.text());if(o.type!=='tw-barchart-share')throw 0;n+=mergeShare(o);}catch(e){bad++;}}await rvAfter();dirty();refresh();supOnMerge();m.textContent=`${fs.length-bad}개 파일을 합쳤습니다 — 새로 반영된 기록 ${n}건${bad?`, ${bad}개는 이 프로그램의 공유 파일이 아니어서 건너뜀`:''}.`;});
   initMgmt();renderChx();initShell();initPrint();siInit();altInit();aogInit();admInit();try{msgWire();}catch(e){console.error(e);}rvInit();histDlgInit();netInit();slotInit();sfWire();sfaWire();srpWire();skpWire();rtkWire();cfgWire();mgtWire();fareInit();salesInit();liveInit();
   $('tdStn').addEventListener('change',()=>{u().tdStn=$('tdStn').value;dirty();renderTodo();});
@@ -1018,7 +1021,7 @@ async function init(){
 /* 3.44.0: 화면 분리(여러 모니터) — 원래 창의 「새 창」 단추로 지금 화면만 새 창에. 같은 화면은 같은 창 하나(이름 sdpop_<화면>)로 다시 앞으로 */
 function popCur(){return !$('entry').hidden?'entry':!$('dash').hidden?'dash':curTab;}
 /* 3.46.0: 그룹웨어 화면 이름 · 「지금 보고 있는 것」(문서함 · 문서 · 계약 · 사규 쪽 · 예약 날짜 등)을 새 창에 그대로 */
-const PGWN={wk:'결재',rq:'기안',gd:'사규 · 매뉴얼',ct:'계약',rs:'자원 예약',bd:'게시판',sv:'설문',my:'내 정보',att:'근태',cert:'제증명',hrm:'인사 관리',trn:'교육',pay:'급여',crw:'승무원 스케줄',og:'조직도',acl:'권한 관리',fm:'양식 관리',gw:'홈'},pgNm=t=>t==='entry'?'예약 입력':PGN[t]||PGWN[t]||t,POPSRV=new Set(['wk','rq','gd','ct','rs','og','acl','bd','fm','sv','my','cert','att','hrm','trn','pay','crw']);
+const PGWN={wk:'결재',rq:'기안',gd:'사규 · 매뉴얼',ct:'계약',rs:'자원 예약',bd:'게시판',sv:'설문',my:'내 정보',att:'근태',cert:'제증명',hrm:'인사 관리',trn:'교육 관리대장',eln:'이러닝',tsc:'교육 일정 · 만료',qlf:'자격 관리',pay:'급여',crw:'승무원 스케줄',og:'조직도',acl:'권한 관리',fm:'양식 관리',gw:'홈'},pgNm=t=>t==='entry'?'예약 입력':PGN[t]||PGWN[t]||t,POPSRV=new Set(['wk','rq','gd','ct','rs','og','acl','bd','fm','sv','my','cert','att','hrm','trn','eln','tsc','qlf','pay','crw']);
 function popState(t){try{if(t==='wk')return {box:GW.box,sel:GW.sel||''};if(t==='ct')return {box:CT.box,doc:CT.view==='doc'&&CT.doc&&CT.doc.doc?CT.doc.doc.id:''};if(t==='gd')return {sp:GD.sp||'',sel:GD.sel||''};
   if(t==='rs')return {mode:RS.mode,sel:RS.sel||'',d:RS.d||0,view:RS.view};if(t==='og')return {sel:OG.sel||''};if(t==='sv')return {box:SY.box,id:SY.view==='doc'&&SY.cur?SY.cur.sv.id:''};if(t==='bd')return {sel:BD.sel||'',post:BD.view==='post'&&BD.post?BD.post.post.id:''};if(t==='acl')return {sys:AC.sys,view:AC.view,uid:AC.uid||''};}catch(e){}return null;}
 function popApply(t,s){if(!s||typeof s!=='object')return;const str=v=>typeof v==='string'&&v.length<80?v:'';try{
@@ -1030,10 +1033,10 @@ function popApply(t,s){if(!s||typeof s!=='object')return;const str=v=>typeof v==
   else if(t==='rs'){if(['grid','my','todo','adm'].includes(s.mode))RS.mode=s.mode;RS.sel=str(s.sel);if(Number.isFinite(s.d)&&s.d>0)RS.d=s.d;if(s.view==='week'||s.view==='day')RS.view=s.view;rsOpen();}
   else if(t==='og'){if(str(s.sel))ogFocus(str(s.sel),'');}
   else if(t==='acl'){if(AC_SYS.includes(s.sys))AC.sys=s.sys;if(['sys','user','req'].includes(s.view))AC.view=s.view;AC.uid=str(s.uid);acOpen();}}catch(e){}}
-function popOpen(t){t=t||popCur();if(popNo(t)||!(PG[t]||t==='dash'||t==='entry')){noticeMsg('설정 · 관리자 화면은 새 창으로 나누지 않습니다 — 원래 창에서 써 주세요.',1);return;}
+function popOpen(t){t=t||popCur();if(popNo(t)||!(PG[t]||t==='dash'||t==='entry')){noticeMsg('설정 · 관리자 화면은 새 창으로 나누지 않습니다 — 원래 창에서 사용해 주세요.',1);return;}
   const st=popState(t),url=location.pathname+'?pop='+t+(st?'&s='+encodeURIComponent(JSON.stringify(st)):''),feat='popup=yes,width='+Math.min(1400,screen.availWidth||1400)+',height='+Math.min(900,screen.availHeight||900);
   let w=POPW[t];if(w&&!w.closed){try{if(st)w.postMessage({sdpop:'nav',s:st},POPORG());w.focus();}catch(e){}return;}   // 이미 열린 창: 지금 보고 있는 것으로 옮기고 앞으로   // 3.44.4(S44-04): 이미 열린 창은 다시 띄우지 않고 앞으로만(날짜 · 위치 유지)
-  w=window.open('','sdpop_'+t,feat);if(w){let blank=true;try{blank=!w.location.href||w.location.href==='about:blank';}catch(e){blank=false;}if(blank)w.location.href=url;else if(st){try{w.postMessage({sdpop:'nav',s:st},POPORG());}catch(e){}}POPW[t]=w;}   // 원래 창을 새로 고친 뒤에도 같은 이름의 열린 창은 그대로
+  w=window.open('','sdpop_'+t,feat);if(w){let blank=true;try{blank=!w.location.href||w.location.href==='about:blank';}catch(e){blank=false;}if(blank)w.location.href=url;else if(st){try{w.postMessage({sdpop:'nav',s:st},POPORG());}catch(e){}}POPW[t]=w;}   // 원래 창을 새로 고침한 뒤에도 같은 이름의 열린 창은 그대로
   if(!w){noticeMsg('브라우저가 새 창을 막았습니다 — 주소창 오른쪽의 팝업 차단 표시를 눌러 이 사이트를 허용한 뒤 다시 눌러 주세요.',1);return;}try{w.focus();}catch(e){}}
 function popBtnSync(){const b=$('popBtn');if(!b)return;const t=popCur(),no=popNo(t);b.disabled=no;b.title=no?tL('설정 · 관리자 화면은 새 창으로 나누지 않습니다','Settings and admin screens cannot open in a new window'):tL(`「${pgNm(t)}」 화면을 새 창으로 — 다른 모니터로 옮겨 함께 사용할 수 있습니다(새 창에서도 입력 · 저장)`,`Open ${(typeof i18nT==='function'&&i18nT(pgNm(t)))||pgNm(t)} in a new window to use it on another monitor (entries are saved there too)`);}
 let popRT=0,popRAt=0,popBusy=false,POPDONE=false;const POPW={};
@@ -1042,7 +1045,7 @@ let popRT=0,popRAt=0,popBusy=false,POPDONE=false;const POPW={};
 const TABID=Math.random().toString(36).slice(2,10),TABT=Date.now();
 function tabOff(){if(TABOFF)return;TABOFF=true;clearTimeout(saveT);try{clearTimeout(hubT);}catch(e){}
   const o=document.createElement('div');o.id='tabLock';o.setAttribute('role','alertdialog');o.setAttribute('aria-modal','true');
-  o.innerHTML='<div class="tabLockBox"><b>Liberaura가 다른 탭(창)에서 열렸습니다</b><p>같은 자료를 두 탭에서 고치면 한쪽에서 만든 계정 · 입력이 지워질 수 있어 이 탭은 잠갔습니다. 이 탭에서 변경한 내용은 저장되지 않습니다.</p><button class="btn pri" id="tabLockGo">이 탭에서 계속 사용</button><p class="msg">누르면 이 탭이 최신 자료로 다시 열리고, 다른 탭이 잠깁니다.</p></div>';
+  o.innerHTML='<div class="tabLockBox"><b>Liberaura가 다른 탭(창)에서 열렸습니다</b><p>같은 자료를 두 탭에서 수정하면 한쪽에서 만든 계정 · 입력이 지워질 수 있어 이 탭은 잠갔습니다. 이 탭에서 변경한 내용은 저장되지 않습니다.</p><button class="btn pri" id="tabLockGo">이 탭에서 계속 사용</button><p class="msg">누르면 이 탭이 최신 자료로 다시 열리고, 다른 탭이 잠깁니다.</p></div>';
   try{const a=document.activeElement;if(a&&a.blur)a.blur();}catch(e){}
   for(const el of [...document.body.children])if(el!==o)try{el.inert=true;el.setAttribute('aria-hidden','true');}catch(e){}   // 3.44.8(S46-02): 아래 화면은 키보드 · 마우스 · 화면 읽기에서 빠짐
   document.body.appendChild(o);$('tabLockGo').onclick=()=>location.reload();try{$('tabLockGo').focus();}catch(e){}
@@ -1068,7 +1071,7 @@ async function popReload(){if(popBusy||TABOFF)return;const act=document.activeEl
   if(drag||typing||SAVING||saveT){clearTimeout(popRT);popRT=setTimeout(popReload,1500);return;}   // 입력 중 · 저장 중이면 잠시 뒤(저장이 먼저면 저장 쪽에서 합침)
   popBusy=true;const s0=SAVESEQ;try{const d=await loadDB(true);if(!d)return;
     if(SAVING||saveT||SAVESEQ!==s0||(d.__g||0)<TABGEN){clearTimeout(popRT);popRT=setTimeout(popReload,1500);return;}   // 3.44.14(S52-05): 읽는 사이 저장이 시작 · 끝났거나 이 창이 아는 세대보다 오래된 읽기면 버림(세대 · 화면 그대로)
-    const ui=DB.ui,cf=syncMerge(d);TABGEN=d.__g||0;if(storeMode==='ls')LSLAST=d.__s;if(ui)DB.ui=ui;if(cf)noticeMsg(`다른 창에서 저장된 자료를 합쳤습니다 — 두 창에서 같은 칸(${cf}곳)을 고쳐 이 창의 내용을 남겼습니다(이 창에서 저장하면 반영).`,1);
+    const ui=DB.ui,cf=syncMerge(d);TABGEN=d.__g||0;if(storeMode==='ls')LSLAST=d.__s;if(ui)DB.ui=ui;if(cf)noticeMsg(`다른 창에서 저장된 자료를 합쳤습니다 — 두 창에서 같은 칸(${cf}곳)을 수정해 이 창의 내용을 남겼습니다(이 창에서 저장하면 반영).`,1);
     await rvKeyCheck();if(RVK)try{await rvPass();}catch(e){}popRAt=Date.now();
     const t=popCur(),sy=window.scrollY,sl=chart.scrollLeft;
     if(t==='chart'){refresh();chart.scrollLeft=sl;}else if(t==='dash'){try{renderDash();}catch(e){}}else if(t==='entry'){refresh();}else if(t!=='msg'&&t!=='live'){go(t);window.scrollTo(0,sy);}

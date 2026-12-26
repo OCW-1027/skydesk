@@ -27,7 +27,7 @@ async def main():
                 await A.evaluate("go('hrm')");await A.wait_for_selector('[data-hro=open]',timeout=30000);await A.wait_for_selector('#hmRows .hmrow',timeout=30000)
                 await A.click('[data-hro=open]');await A.wait_for_selector('.hrotree .hrod')
                 n0=await A.evaluate("document.querySelectorAll('.hrod').length");chk(n0>=5,f'{dv}: 개편판 — 지금 조직 {n0}개 부서',n0)
-                # 부서 고르기 → 구성원 2명 → 새 부서로 이동
+                # 부서 선택 → 구성원 2명 → 새 부서로 이동
                 src=await A.evaluate("[...document.querySelectorAll('.hrod')].map(b=>[b.dataset.v,parseInt(b.querySelector('small').textContent.split('→')[1])]).filter(x=>x[1]>=3)[0][0]")
                 await A.click(f'.hrod[data-v="{src}"]');await A.fill('#hroNew','디지털혁신팀');await A.click('[data-hro=add]');await A.wait_for_selector('.hrod[data-v="디지털혁신팀"].on')
                 await A.click(f'.hrod[data-v="{src}"]');await A.wait_for_selector('[data-hroc]');ids=await A.evaluate("[...document.querySelectorAll('[data-hroc]')].slice(0,2).map(x=>x.dataset.hroc)")

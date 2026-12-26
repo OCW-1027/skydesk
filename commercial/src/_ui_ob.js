@@ -17,7 +17,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-ob]'
   if(k==='t'){const D=OB.d;if(OB.busy||!D)return;const x=D.rows.find(y=>y.uid===b.dataset.u&&y.kind===b.dataset.k),i=x&&x.items.find(y=>y.item===b.dataset.v);if(!i)return;OB.busy=1;b.disabled=true;
     const r=await gApi('POST','hr/tasks',{uid:x.uid,kind:x.kind,item:i.item,on:i.done?0:1});OB.busy=0;if(OB.d!==D)return;if(!r.ok){obDraw();if($('obM'))$('obM').textContent=i18nMsgL(r.err||'저장하지 못했습니다.');return;}
     if(r.row){const n=D.rows.indexOf(x);D.rows[n]=r.row;}else D.rows.splice(D.rows.indexOf(x),1);obDraw();const q=$('obBox')&&[...$('obBox').querySelectorAll('[data-ob="t"]')].find(y=>y.dataset.u===x.uid&&y.dataset.v===i.item);if(q)q.focus();if(typeof hxLoad==='function')hxLoad(1);}});
-/* 홈 「처리할 일」: 2주 안(지난 것 포함)에 남은 일이 있는 사람 — 6명까지 한 줄씩, 나머지는 한 줄로 */
+/* 홈 「처리할 일」: 2주 안(만료된 항목 포함)에 남은 일이 있는 사람 — 6명까지 한 줄씩, 나머지는 한 줄로 */
 function obHome(R){if(!R||!R.rows)return [];const lim=new Date(Date.parse(R.today+'T00:00:00Z')+14*864e5).toISOString().slice(0,10),L=R.rows.filter(x=>x.left&&x.d<=lim),bt=id=>`<button class="btn sm" data-ob="open" data-id="${esc(id)}">${tL('할 일 열기','Open tasks')}</button>`;
   const O=L.slice(0,6).map(x=>{const I=x.items.filter(i=>!i.done);return {c:'ob',sv:obLate(x,R.today)?2:1,t:`<b data-noi18n>${esc(x.nm)}</b> · ${obKd(x.kind)} ${esc(x.d)} · ${esc(obIt(I[0].item))}${I.length>1?tL(` 외 ${I.length-1}건`,` and ${I.length-1} more`):''}`,b:bt(x.uid),k:x.d};});
   if(L.length>6)O.push({c:'ob',sv:1,t:tL(`그 밖에 ${L.length-6}명`,`${L.length-6} more people`),b:bt(''),k:'9'});

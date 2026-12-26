@@ -52,7 +52,7 @@ function msgRxToggle(pid){if(GS.on)return gReact(pid,'ok');const M=msgD(),me=msg
 /* ── 업무 시스템 연동 카드: AOG · 결항 · 시각 변경 → 「운항 상황」 + 관련 공항 채널 ── */
 function msgCardTo(stns,x,cd,key){if(GS.on)return gCard(stns,cd,key);if(gSrv())return;const C=msgChans().map(c=>c.id),ids=['ops'].concat([...new Set(stns)].map(s=>'s:'+s).filter(id=>C.includes(id)));
   const M=msgD(),now=msgNow();let first=null;
-  for(const cid of ids){let p=key&&Object.values(M.ps).find(q=>!q.del&&q.c===cid&&q.cd&&q.cd.key===key&&q.w===msgW()&&now-q.t<180000);   // 3분 안에 같은 편을 다시 변경하면 그 카드를 고침
+  for(const cid of ids){let p=key&&Object.values(M.ps).find(q=>!q.del&&q.c===cid&&q.cd&&q.cd.key===key&&q.w===msgW()&&now-q.t<180000);   // 3분 안에 같은 편을 다시 변경하면 그 카드를 수정
     if(p){p.x=x;p.cd=Object.assign({key},cd);p.u=now;}else p=msgSys(cid,x,Object.assign({key},cd));if(!first)first=p;}
   dirty();msgBadge();if(!$('pgMsg').hidden)msgRender();msgBotFollow(first,cd);return first;}
 const msgFl=l=>`${l.fn} ${l.from}→${l.to} ${l.date.slice(5).replace('-','/')} ${hm(l.dep,sOff(l.from,l.dep)).replace(/^(\d\d)/,'$1:')}`;
@@ -99,7 +99,7 @@ function msgSeed(){if(GS.on){if(msgAdm())gApi('POST','admin/seed').then(()=>{GS.
   post('c3','P01',at(1,18,0),'연말 프로모션 문구 초안 공유합니다. 금요일까지 의견 주세요.');
   post('s:NRT','P14',at(0,6,50),'NRT 카운터 오픈 시각이 내일부터 출발 3시간 전으로 바뀝니다. 공항 안내 문구 바꿔 두었습니다.');
   post('s:ICN','P09',at(0,6,20),'인천 오전 출발 편 탑승구 변경 2건 있습니다. 상세 내용은 지점 현황에 올렸습니다.');
-  post('dm:ME:P04','P04',at(0,9,40),'오늘 오후 AOG 대응안 시뮬레이션 결과 공유 가능할까요? 동계 스케줄 회의 때 같이 보면 좋겠습니다.');
+  post('dm:ME:P04','P04',at(0,9,40),'오늘 오후 AOG 대응안 시뮬레이션 결과 공유 가능하시겠습니까? 동계 스케줄 회의 때 같이 보면 좋겠습니다.');
   N.rx[r1+'|P04']={u:1,w:'',demo:1};N.rx[t1+'|P01']={u:1,w:'',demo:1};
   const R=msgRd();for(const k of Object.keys(R))delete R[k];['all','d:영업기획팀','c2','c3'].forEach(c=>R[c]=at(0,9,15));
   MSG.c='ops';MSG.th='';dirty();}
@@ -124,7 +124,7 @@ const msgTx=x=>{const cards=[];let h=esc(x).replace(/https:\/\/[^\s<>"']+/g,m=>{
 function msgPostHtml(p,P,me,prev,inTh){const who=P.find(x=>x.id===p.by)||(p.by===me.id?me:null),rx=msgRx(p.id),mine=rx.includes(me.id),reps=inTh?[]:msgPosts(p.c).filter(q=>q.p===p.id);
   const cont=prev&&prev.by===p.by&&!p.cd&&!prev.cd&&p.t-prev.t<300000&&msgDay(prev.t)===msgDay(p.t)&&!p.ed&&!prev.ed;
   const ttl=who?[who.ttl,who.dept].filter(Boolean).join(' · '):p.by==='sys'?'업무 시스템':'';
-  const cd=p.cd&&p.cd.k==='apv'?apvCardHtml(p.cd):p.cd?`<div class="mgcard k-${p.cd.k||'x'}"><div class="mgct"${p.cd.k==='hr'?' data-noi18n':''}>${esc(p.cd.k==='hr'?obCard(p.cd.ttl||''):p.cd.ttl||'')}</div><ul${p.cd.k==='hr'?' data-noi18n':''}>${(p.cd.ln||[]).map(x=>`<li>${esc(p.cd.k==='hr'?obCard(x):x)}</li>`).join('')}</ul>${p.cd.go?`<button class="btn sm" data-act="go" data-go="${esc(p.cd.go)}">바차트에서 보기</button>`:''}${p.cd.op&&p.cd.op.id?`<button class="btn sm" data-act="op" data-pg="${esc(p.cd.op.pg)}" data-id="${esc(p.cd.op.id)}">${p.cd.op.pg==='ct'?'계약 열기':p.cd.op.pg==='mt'?tL('회의 열기','Open meeting'):p.cd.op.pg==='at'?tL('근태 열기','Open attendance'):p.cd.op.pg==='ob'?tL('할 일 열기','Open tasks'):p.cd.op.pg==='hm'?tL('인사 카드 열기','Open HR card'):p.cd.op.pg==='hd'?tL('인계 열기','Open handover'):'예약 열기'}</button>`:''}</div>`:'';
+  const cd=p.cd&&p.cd.k==='apv'?apvCardHtml(p.cd):p.cd?`<div class="mgcard k-${p.cd.k||'x'}"><div class="mgct"${p.cd.k==='hr'?' data-noi18n':''}>${esc(p.cd.k==='hr'?obCard(p.cd.ttl||''):p.cd.ttl||'')}</div><ul${p.cd.k==='hr'?' data-noi18n':''}>${(p.cd.ln||[]).map(x=>`<li>${esc(p.cd.k==='hr'?obCard(x):x)}</li>`).join('')}</ul>${p.cd.go?`<button class="btn sm" data-act="go" data-go="${esc(p.cd.go)}">바차트에서 보기</button>`:''}${p.cd.op&&p.cd.op.id?`<button class="btn sm" data-act="op" data-pg="${esc(p.cd.op.pg)}" data-id="${esc(p.cd.op.id)}">${p.cd.op.pg==='ct'?'계약 열기':p.cd.op.pg==='mt'?tL('회의 열기','Open meeting'):p.cd.op.pg==='at'?tL('근태 열기','Open attendance'):p.cd.op.pg==='eln'?tL('강좌 열기','Open course'):p.cd.op.pg==='tsc'?tL('교육 일정 열기','Open sessions'):p.cd.op.pg==='qlf'?tL('자격 열기','Open qualification'):p.cd.op.pg==='ob'?tL('할 일 열기','Open tasks'):p.cd.op.pg==='hm'?tL('인사 카드 열기','Open HR card'):p.cd.op.pg==='hd'?tL('인계 열기','Open handover'):'예약 열기'}</button>`:''}</div>`:'';
   const nmOf=L=>L.map(id=>{const q=P.find(x=>x.id===id)||(id===me.id?me:null);return q?q.nm:'';}).filter(Boolean).join(', ');
   const own=p.by===me.id&&!p.cd&&!p.pend&&p.by!=='sys',pinned=GS.on&&gPinsOf(p.c).includes(p.id),saved=GS.on&&GS.saved.has(p.id),ment=GS.on?gMent(p):msgMentLocal(p,me,P);
   const ech=msgReKeys(p.id).map(k=>{const L=msgRe(p.id,k),h=msgEmoHtml(k);return h&&L.length?`<button class="mgchip${L.includes(me.id)?' on':''}" data-act="emo" data-k="${esc(k)}" title="${esc(nmOf(L))}">${h} ${L.length}</button>`:'';}).join('');
@@ -148,7 +148,7 @@ function msgMorePop(anchor,pid){const p=GS.on?GS.msgs[pid]:msgD().ps[pid],me=msg
     pop.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',()=>{pop.hidden=true;const m=b.dataset.m;
       if(m==='edit'){MSG.edit=pid;msgRender();}else if(m==='del')ask('이 메시지를 삭제하시겠습니까? 삭제하면 되돌릴 수 없습니다.').then(ok=>{if(ok)msgDelDo(pid);});
       else if(m==='pin')gPin(pid);else if(m==='save')gSave(pid);else if(m==='copy'){try{navigator.clipboard.writeText(p.x||(p.cd?[p.cd.ttl].concat(p.cd.ln||[]).join('\n'):''));noticeMsg('복사했습니다.');}catch(e){}}}));});}
-/* @ 누르면 사람 고르기(채널 멤버 먼저 · @채널) */
+/* @ 누르면 사람 선택(채널 멤버 먼저 · @채널) */
 function msgAtWire(inp){let box=null,list=[],sel=0;const close=()=>{if(box)box.hidden=true;list=[];};
   const cur=()=>{const v=inp.value.slice(0,inp.selectionStart),m=/(^|[\s(])@([^\s@]{0,20})$/.exec(v);return m?{q:m[2],at:v.length-m[2].length-1}:null;};
   const show=()=>{const c=cur();if(!c){close();return;}const P=msgPeople(),me=msgMe(P),ch=msgCh(MSG.c),mem=ch?ch.mem:[],q=c.q.toLowerCase();
@@ -194,7 +194,7 @@ const msgReal=()=>!!(DB.adm&&DB.adm.on&&Object.values(DB.adm.users||{}).filter(x
 /* ── 대화상자 ── */
 function msgDlg(t,html,wire){$('mgDlg').classList.remove('gdock');$('mgDt').textContent=i18nMsgL(t);$('mgDc').innerHTML=html;$('mgDlg').hidden=false;if(wire)wire($('mgDc'));}
 function msgDlgX(){$('mgDlg').hidden=true;}
-/* 사람 고르기(3.51.1 다시 디자인 — 사장님 12/14 「이쁘지 않다」): 검색 · 선택한 사람 칩 · 부서 묶음(인원 · 모두 선택) · 이름+직책 줄 · 오른쪽 둥근 고름 표시.
+/* 사람 선택(3.51.1 다시 디자인 — 사장님 12/14 「이쁘지 않다」): 검색 · 선택한 사람 칩 · 부서 묶음(인원 · 모두 선택) · 이름+직책 줄 · 오른쪽 둥근 고름 표시.
    어느 창에 들어가도 모양이 같도록 입력 상자 공통 규칙(.rqfld input 등)의 영향을 받지 않게 .mgpw 안에서 따로 정함. 쓰는 곳: 메시지 채널 · 1:1 · 초대, 권한 개인 추가, 계약 · 설문 · 게시판 대상 */
 function msgPick(P,me,sel,multi){const D={};P.filter(p=>p.id!==me.id).forEach(p=>(D[p.dept||'소속 없음']=D[p.dept||'소속 없음']||[]).push(p));
   return `<div class="mgpw${multi?' multi':''}"><div class="mgpsrch">${gwIc('search')}<input class="mgpq" type="search" placeholder="이름 · 부서 · 직책 검색" aria-label="사람 검색"></div>
@@ -327,6 +327,7 @@ function msgWire(){const pg=$('pgMsg');if(!pg)return;
 /* 3.82.0 B9: 알림 카드의 계약 · 자원 예약 열기 — 그 화면으로 가서 해당 건을 엶(권한 없거나 지워졌으면 그 화면이 안내) */
 function msgOpenTo(pg,id){if(window.SD_APP){try{window.open('/?op='+encodeURIComponent(pg)+'&id='+encodeURIComponent(id),'_blank','noopener');}catch(_){}return;}   // 3.87.0: 단독 앱 → Liberaura 화면에서 열기
   if(pg==='ct'){if(typeof canPage==='function'&&!canPage('ct')){noticeMsg('계약 화면을 사용할 수 없는 계정입니다.',1);return;}go('ct');setTimeout(()=>{try{ctDoc(id);}catch(_){}},350);return;}
+  if(pg==='eln'||pg==='tsc'||pg==='qlf'){if(typeof canPage==='function'&&!canPage(pg))return;if(pg==='tsc'){ED.ts.v='ses';ED.ts.old=0;}else if(pg==='eln'){ED.el.v='list';ED.el.E=null;}else{ED.ql.v='my';ED.ql.E=null;}go(pg);if(pg!=='tsc')setTimeout(()=>{try{pg==='eln'?elDoc(id):qfOne(id);}catch(_){}},350);return;}   // 3.186.0
   if(pg==='mt'){if(typeof canPage==='function'&&!canPage('mt'))return;MTG.v='meet';MTG.M=null;MTG.dirty=0;go('mt');setTimeout(()=>{try{mtMeet(id);}catch(_){}},350);return;}   // 3.159.0 회의
   if(pg==='at'){if(typeof canPage==='function'&&!canPage('att'))return;AT.view=id==='cko'?'cko':'my';go('att');return;}   // 3.185.0 출퇴근 · 잔업
   if(pg==='ob'){obOpen(id);return;}   // 3.151.0 입사 · 퇴직 할 일

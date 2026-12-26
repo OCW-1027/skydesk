@@ -71,13 +71,13 @@ function mkMrgApply(D){if(!D)return;if(!D.a0)D.a0=D.a.slice();for(const m of AL_
 async function mkLoad(){
   if(MK.d||MK.busy)return;MK.busy=true;MK.stale=false;const mode=MK.srcMode;   /* 3.43.2(S41-01): 받는 중에 자료 기준을 변경하면 끝난 뒤 마지막 기준으로 다시 계산 */MK.err='';{const g=mkCfgSig();MK.cfgPa=g.pa;MK.cfgSeat=g.seat;}mkRender();
   try{
-    if(typeof DecompressionStream==='undefined')throw new Error('이 브라우저는 압축 해제를 지원하지 않습니다. 최신 Chrome · Edge · Safari에서 열어 주세요.');
+    if(typeof DecompressionStream==='undefined')throw new Error('이 브라우저는 압축 해제을 지원하지 않습니다. 최신 Chrome · Edge · Safari에서 열어 주세요.');
     await needJs('data_mkt',()=>typeof MKT_B64!=='undefined');
     const bin=Uint8Array.from(atob(MKT_B64),c=>c.charCodeAt(0));
     const txt=await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
     const J=JSON.parse(txt);let add=null,pub=null;try{add=await Store.get('mktAdd');}catch(e){}try{pub=await Store.get('mktPub');}catch(e){}
     try{const B=await mkPubBuiltin();if(B)pub={list:[{rows:B.rows,k:1,builtin:1,nm:B.src,at:B.made}].concat(pub&&pub.list||[])};MK.pubB=B?{from:B.from,to:B.to,src:B.src,n:B.rows.length}:null;}catch(e){console.error(e);}
-    // 3.30.4: 내장 월 실적(2026-10까지) 뒤 달은 매일 받는 항공포털 일자별 실적(supa)을 월로 합쳐 자동으로 이어 붙임 — 한 달이 다 찬 달만(진행 중인 달은 실측 공급석과 날 수가 안 맞아 뺌)
+    // 3.30.4: 내장 월 실적(2026-10까지) 뒤 달은 매일 받는 항공포털 일자별 실적(supa)을 월로 합쳐 자동으로 이어 붙임 — 한 달이 다 찬 달만(진행 중인 달은 실측 공급석과 날 수가 맞지 않아 제외)
     const cut=mode==='pub'&&MK.pubB?mkYmI(MK.pubB.from)-1:null,D0=mkBuild(J,add,cut);D0.cut=cut;D0.mode=mode;let pubF=null;   /* 3.43.2(S41-03): 기본 자료를 먼저 만들어 끝 달을 알고, 실적 파일 기준이면 그 뒤 달만 따로 이어 붙임 */
     try{const S=await mkSupaRows(MK.pubB&&MK.pubB.to);   // 3.31.1(S13-03): 화면의 8초 일괄 제한 대신 요청별 제한(목록 15초 · 월 45초) — 늦게라도 받은 달은 붙이고, 받지 못한 달만 보류
     MK.pubS=S&&S.rows.length?{from:S.from,to:S.to,n:S.rows.length}:null;MK.pubSHold=S&&S.hold&&S.hold.length?S.hold:null;MK.pubSStale=S&&S.stale&&S.stale.length?S.stale:null;MK.pubSEst=S&&S.est&&S.est.length?S.est:null;MK.pubSAt=Date.now();if(S&&S.rows.length&&!MK.pubSStale&&!(MK.pubSHold&&MK.pubSHold.some(h=>h.fail)))MK.pubSOk=MK.pubSAt;   // 3.35.3(S23-02): 시도 시각(pubSAt, 재시도 기준)과 따로 마지막 정상 수신 시각(pubSOk) — 연계 현황은 pubSOk
@@ -122,7 +122,7 @@ function mkBuild(J,add,cut){
   dInf.forEach((x,i)=>x.pax=dP[i]);
   return {O,D,A,dInf,aInf,o,d,a,ym,f,s,p,use,n,mx,mn,cP,add:add&&add.rows?{n:add.rows.length,months:[...rep].sort((x,y)=>x-y).map(mkYm),at:add.at}:null};}
 function mkInitF(){if(!MK.d||MK.f)return;const mx=MK.d.paxMx||MK.d.mx;MK.f={from:mx-11,to:mx,cmp:'yoy',sc:'intl',org:'',reg:'',cty:'',ap:'',grp:'',al:''};}
-// 조건에 맞는 줄 고르기(기간은 따로)
+// 조건에 맞는 줄 선택(기간은 따로)
 function mkPass(i,F,ignore){const D=MK.d,di=D.dInf[D.d[i]];if(!D.use[i])return false;
   if(F.sc==='intl'&&di.reg==='국내')return false;if(F.sc==='dom'&&di.reg!=='국내')return false;
   if(F.org&&D.O[D.o[i]]!==F.org&&!(di.reg==='국내'&&D.D[D.d[i]]===F.org))return false;
@@ -178,7 +178,7 @@ function mkRender(){
   const kp=(lb,v,c,fmt,pp,note)=>`<div class="kpi"><span>${lb}</span><b>${fmt(v)}</b><small>${pp?mkDTxt(isFinite(v)&&isFinite(c)?(v-c)*100:'',1):mkDTxt(mkDelta(v,c))} <i>${note||cmpN}</i></small></div>`;
   let h=msupBanner()+`<div class="kpis mkk">${kp('운항(편)',T.f,C.f,mkFmt)}${kp('공급석',T.s,C.s,mkFmt)}${kp('탑승객',mkPx(T),mkPx(C),mkFmt)}${kp('탑승률',mkLf(T),mkLf(C),v=>isFinite(v)?(v*100).toFixed(1)+'%':'–',1)}${kp('편당 탑승객',mkPx(T)/T.f,mkPx(C)/C.f,v=>isFinite(v)?Math.round(v):'–')}${kp('운항 노선',nRt,nRtC,mkFmt)}</div>`;
   const fl=[F.org&&('한국 공항 '+F.org),F.reg,F.cty&&(MKC[F.cty]?MKC[F.cty][0]:F.cty),F.ap&&(F.ap+' '+((D.dInf[D.D.indexOf(F.ap)]||{}).nm||'')),F.grp&&MKGN[F.grp],F.al&&(F.al+' '+((MKAL[F.al]||[''])[0]))].filter(Boolean);
-  h+=`<p class="msg mknote">${fl.length?'<b>'+esc(fl.join(' · '))+'</b> · ':''}${mkYm(F.from)} ~ ${mkYm(F.to)} (${months}개월) · 비교: ${cmpN}${MK.route?` · <b>노선 ${esc(MK.route)}</b> <button class="btn sm" id="mkRtX">노선 선택 해제</button>`:''} · 공항 기준 <b>출발+도착 합계</b>(국내선은 한쪽 공항만 셈) · 탑승률은 공급석이 있는 편만으로 계산</p>`;
+  h+=`<p class="msg mknote">${fl.length?'<b>'+esc(fl.join(' · '))+'</b> · ':''}${mkYm(F.from)} ~ ${mkYm(F.to)} (${months}개월) · 비교: ${cmpN}${MK.route?` · <b>노선 ${esc(MK.route)}</b> <button class="btn sm" id="mkRtX">노선 선택 해제</button>`:''} · 공항 기준 <b>출발+도착 합계</b>(국내선은 한쪽 공항만 집계) · 탑승률은 공급석이 있는 편만으로 계산</p>`;
   if(D.supFrom!=null&&F.to>=D.supFrom){const nk=[];for(let y=Math.max(F.from,D.supFrom);y<=F.to;y++)if(D.supDays[y]!=null&&!D.supPax.has(y))nk.push(mkYm(y));
     h+=`<p class="mkest mksm"><b>실측 포함</b> ${mkYm(Math.max(F.from,D.supFrom))} 이후 운항 · 공급석은 <b>실제 운항 편 · 기종(기번)</b>${tL('으로 계산한 값입니다(공급 동향 월별 묶음',' (monthly summary of capacity trends')}${Object.keys(D.supDays).filter(y=>+y>=F.from&&+y<=F.to).map(y=>{const d=D.supDays[y],dm=new Date(2013+Math.floor(y/12),y%12+1,0).getDate();return d<dm?tL(` · ${mkYm(+y)} ${d}일 자료를 한 달로 환산`,` · ${mkYm(+y)}: ${d} days scaled to a month`):'';}).join('')}). ${nk.length?`<span class="neg">탑승객 미입력 달: ${nk.join(', ')}</span> — 「공개 자료 → 공개 자료 가져오기」로 그달 항공포털 실적(항공포털 「한 번에 받기」 등)을 입력하면 노선 · 항공사별 <b>탑승률이 자동으로</b> 계산됩니다.`:tL('탑승객은 가져온 공개 실적, 탑승률 = 탑승객 ÷ 실측 공급석.','Passengers come from imported public data; load factor = passengers ÷ observed seats.')}</p>`;}
   if(D.estFrom!=null&&F.to>=D.estFrom)h+=`<p class="mkest"><b>추정 포함</b> ${mkYm(Math.max(F.from,D.estFrom))} 이후 운항 · 탑승객은 항공포털 실적(공식 통계)이고, <b>공급석은 편당 좌석 × 운항으로 낸 추정(대략치)</b>입니다 — 공급석 · 탑승률은 참고용(이 기간 공급석 중 추정 ${T.s?Math.round((T.es||0)/T.s*100):0}%).${(()=>{const g=[];for(let y=Math.max(F.from,D.estFrom);y<=F.to;y++)if(!D.estHas.has(y)&&!(D.supDays&&D.supDays[y]))g.push(mkYm(y));return g.length?` <span class="neg">자료 없는 달 ${g.length}개(${g.length>3?g[0]+' ~ '+g[g.length-1]:g.join(', ')}) — 합계에서 빠짐</span>`:'';})()} <button class="btn sm" id="mkEstCfg">공급석 추정표</button></p>`;
@@ -221,12 +221,12 @@ function mkRender(){
   // 편당 공급석(기재 크기) 변화 — 항공사별
   {const A=Object.keys(al).filter(a=>al[a].f>0&&al[a].s>0&&alC[a]&&alC[a].f>0&&alC[a].s>0).sort((a,b)=>al[b].p-al[a].p).slice(0,12).map(a=>{const x=al[a],c=alC[a],g=x.s/x.f,gc=c.s/c.f;return {a,g,gc,d:(g/gc-1)*100,gi:(D.aInf[D.A.indexOf(a)]||{g:'X'}).g};});
    const mx=Math.max(1,...A.map(o=>Math.max(o.g,o.gc)));
-   h+=`<div class="card" id="mkGauge"><h3>편당 공급석(기재 크기) <small>탑승객 상위 12개 항공사 · 선택 기간 vs ${cmpN} · 커지면 대형기 투입${D.estFrom!=null&&F.to>=D.estFrom?' · 공급석 추정 구간(2024-09 이후)은 기재 변경이 반영되지 않아 실제 변화보다 작게 나옴':''}</small></h3><div class="mkhb">${A.map(o=>`<button class="mkhr mkgr" data-mkal="${esc(o.a)}"><span class="l"><span class="mono">${esc(o.a)}</span> ${alNmH(o.a)}</span><span class="t"><i style="width:${(o.g/mx*100).toFixed(1)}%;background:${MKGC[o.gi]}"></i><u style="left:${(o.gc/mx*100).toFixed(1)}%"></u></span><span class="v">${Math.round(o.g)}석</span>${mkDTxt(o.d)}</button>`).join('')||'<p class="msg">비교할 자료가 없습니다.</p>'}</div><div class="mkhh"><span></span><span>막대 = 지금 · 눈금 = ${cmpN}</span><span>편당</span><span>증감</span></div></div>`;}
+   h+=`<div class="card" id="mkGauge"><h3>편당 공급석(기재 크기) <small>탑승객 상위 12개 항공사 · 선택 기간 vs ${cmpN} · 커지면 대형기 투입${D.estFrom!=null&&F.to>=D.estFrom?' · 공급석 추정 구간(2024-09 이후)은 기재 변경이 반영되지 않아 실제 변화보다 작게 표시됨':''}</small></h3><div class="mkhb">${A.map(o=>`<button class="mkhr mkgr" data-mkal="${esc(o.a)}"><span class="l"><span class="mono">${esc(o.a)}</span> ${alNmH(o.a)}</span><span class="t"><i style="width:${(o.g/mx*100).toFixed(1)}%;background:${MKGC[o.gi]}"></i><u style="left:${(o.gc/mx*100).toFixed(1)}%"></u></span><span class="v">${Math.round(o.g)}석</span>${mkDTxt(o.d)}</button>`).join('')||'<p class="msg">비교할 자료가 없습니다.</p>'}</div><div class="mkhh"><span></span><span>막대 = 지금 · 눈금 = ${cmpN}</span><span>편당</span><span>증감</span></div></div>`;}
   // 계절성(지역 × 월 탑승률 / 수요 지수)
   h+=`<div class="card mkwide"><h3>계절성 — 지역별 월 ${MK.hmv==='idx'?'수요 지수':'탑승률'} <div class="seg" id="mkHmv"><button data-v="lf" aria-pressed="${MK.hmv!=='idx'}">탑승률</button><button data-v="idx" aria-pressed="${MK.hmv==='idx'}">수요 지수</button></div> <small>${mkYm(F.from)} ~ ${mkYm(F.to)} · ${MK.hmv==='idx'?'월평균 탑승객 = 100, 100보다 크면 성수기(12개월 이상 선택하면 정확)':'진할수록 높음'} · 칸 위에 마우스를 올리면 탑승객</small></h3><div id="mkHm" class="mkhm"></div></div>`;
   h+=typeof demCard==='function'?demCard(F):'';
   // 노선 표
-  h+=`<div class="card mkwide"><h3>노선별 실적 <small>노선을 누르면 그 노선만 보고, 아래에 항공사별 상세가 나옵니다 · 줄 끝 「검토서」로 노선 검토서 작성</small><span class="mkfill"></span><button class="btn sm pri" id="mkRrPick">노선 검토서 작성</button><label class="fld mkq"><input type="text" id="mkQ" placeholder="공항 · 도시 · 국가" value="${esc(MK.q)}"></label><button class="btn sm" id="mkCsv">CSV 복사</button></h3><div class="tscroll mkrt"><table id="mkRtT"></table></div><div class="fields"><button class="btn sm" id="mkMore">더 보기</button><span class="msg" id="mkRtN"></span></div></div>`;
+  h+=`<div class="card mkwide"><h3>노선별 실적 <small>노선을 누르면 그 노선만 보고, 아래에 항공사별 상세가 표시됩니다 · 줄 끝 「검토서」로 노선 검토서 작성</small><span class="mkfill"></span><button class="btn sm pri" id="mkRrPick">노선 검토서 작성</button><label class="fld mkq"><input type="text" id="mkQ" placeholder="공항 · 도시 · 국가" value="${esc(MK.q)}"></label><button class="btn sm" id="mkCsv">CSV 복사</button></h3><div class="tscroll mkrt"><table id="mkRtT"></table></div><div class="fields"><button class="btn sm" id="mkMore">더 보기</button><span class="msg" id="mkRtN"></span></div></div>`;
   h+=`</div>`;
   el.innerHTML=h;
   // 노선 표 자료
@@ -359,7 +359,7 @@ async function mkPaste(){const txt=$('mkAddTxt').value.trim(),msg=$('mkAddMsg');
   msg.textContent=`${rows.length.toLocaleString()}줄(${[...months].sort((a,b)=>a-b).map(mkYm).join(', ')})을 반영했습니다.${bad.length?' 읽지 못한 줄 '+bad.length+'개.':''}`;$('mkAddTxt').value='';MK.d=null;MK.f=null;mkLoad();}
 
 /* ── 3.30.0 노선 · 항공사별 탑승률 찾기(시장 분석 · 공급 동향 공통, 화면 맨 위) ──
-   R = [{k 노선, nm 도시, sub, lf %, dlf %p, p 탑승객, own, als:[[코드, 이름, lf %, 탑승객]]}] — 노선을 선택해도 목록은 고르기 전 전체 그대로 */
+   R = [{k 노선, nm 도시, sub, lf %, dlf %p, p 탑승객, own, als:[[코드, 이름, lf %, 탑승객]]}] — 노선을 선택해도 목록은 선택 전 전체 그대로 */
 const lfPct=v=>isFinite(v)?v.toFixed(1)+'%':'–';
 const lfCls=(v,q)=>!isFinite(v)?'':(v>100||q==='c')?'lfx':(v>=85?'lfh':v<60?'lfl':'lfm')+(q==='e'?' lfe':'');
 // 3.30.1: q = '' 기종 · 실측 기준 · 'e' 기종 정보 없이 좌석 추정(≈) · 'c' 추정 좌석이 탑승객보다 적어 97%로 맞춘 달이 많음(좌석 확인)
@@ -373,7 +373,7 @@ function lfCard(id,R,q,sel,per,pU){const x=lfRows(R,q,sel);const nTxt=n=>tL(`${n
   return `<div class="card mkwide lff" id="${id}Lf"><h3>노선 · 항공사별 탑승률 <small>${esc(per)} · ${tL('자사 노선뿐 아니라 모든 노선 · 줄을 누르면 바로 아래에 항공사별 상세','all routes, not only own · click a row for details by airline')}</small></h3>
   <div class="lffs"><input type="search" id="${id}LfQ" placeholder="노선 · 공항 · 도시 · 항공사 (예: NRT, 도쿄, ICN KIX, 7C)" value="${esc(q||'')}" aria-label="노선 탑승률 찾기"><span class="msg" id="${id}LfN">${nTxt(x.n)}</span>${sel?`<button class="btn sm" id="${id}LfX">노선 선택 해제</button>`:''}</div>
   <div class="tscroll"><table class="spt lfft"><thead><tr><th>노선</th><th>도착 도시</th><th>노선 탑승률<br><small>비교 대비</small></th><th>탑승객${esc(pU||'')}</th><th>항공사별 탑승률 (탑승객 많은 순)</th></tr></thead><tbody id="${id}LfB">${x.h}</tbody></table></div>
-  <p class="msg">${id==='mk'&&MK.srcMode!=='pub'?tL('탑승률 85% 이상 초록 · 60% 미만 빨강 · 「–」 = 탑승객 자료 없음. 탑승률 = 탑승객 ÷ 공급석. 「실적 파일」이 있는 달은 실제 공급석으로 계산하고, 그 뒤 달은 추정한 공급석을 씁니다.','85%+ green · below 60% red · “–” = no passenger data. Load factor = passengers ÷ seats. Months in the performance file use actual seats; later months use estimated seats.'):'탑승률 85% 이상 초록 · 60% 미만 빨강 · 회색 = 공급석 추정이 실제보다 적음(좌석 확인) · 「≈」 = 기종 정보 없이 좌석을 추정한 값(참고용) · 「–」 = 탑승객 자료 없음. 탑승률 = 탑승객(실적) ÷ 공급석(추정) — 공급석은 기종 · 좌석 배치로 잡은 추정이라 실제와 몇 %p 다를 수 있습니다.'}</p></div>`;}
+  <p class="msg">${id==='mk'&&MK.srcMode!=='pub'?tL('탑승률 85% 이상 초록 · 60% 미만 빨강 · 「–」 = 탑승객 자료 없음. 탑승률 = 탑승객 ÷ 공급석. 「실적 파일」이 있는 달은 실제 공급석으로 계산하고, 그 뒤 달은 추정한 공급석을 사용합니다.','85%+ green · below 60% red · “–” = no passenger data. Load factor = passengers ÷ seats. Months in the performance file use actual seats; later months use estimated seats.'):'탑승률 85% 이상 초록 · 60% 미만 빨강 · 회색 = 공급석 추정이 실제보다 적음(좌석 확인) · 「≈」 = 기종 정보 없이 좌석을 추정한 값(참고용) · 「–」 = 탑승객 자료 없음. 탑승률 = 탑승객(실적) ÷ 공급석(추정) — 공급석은 기종 · 좌석 배치로 잡은 추정이라 실제와 몇 %p 다를 수 있습니다.'}</p></div>`;}
 function lfWire(id,R,setQ,sel,pick){const q=$(id+'LfQ');if(!q)return;const nTxt=n=>tL(`${n.toLocaleString()}개 노선${n>15?' · 탑승객 많은 15개 표시':''}`,`${n.toLocaleString()} routes${n>15?' · top 15 by passengers shown':''}`);
   q.addEventListener('input',()=>{setQ(q.value);const x=lfRows(R,q.value,sel);$(id+'LfB').innerHTML=x.h;$(id+'LfN').textContent=nTxt(x.n);});
   $(id+'LfB').addEventListener('click',e=>{const r=e.target.closest('[data-lfrt]');if(r)pick(r.dataset.lfrt===sel?null:r.dataset.lfrt);});const xb=$(id+'LfX');if(xb)xb.onclick=()=>pick(null);}

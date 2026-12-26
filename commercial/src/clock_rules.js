@@ -1,4 +1,4 @@
-// 출퇴근 · 시차출근 · 플렉시블 · 잔업 셈 규칙 — 순수 계산(저장 · 화면 없음). 화면과 서버가 같은 파일을 씀.  © ac-note.com
+// 출퇴근 · 시차출근 · 자율 출퇴근 · 잔업 셈 규칙 — 순수 계산(저장 · 화면 없음). 화면과 서버가 같은 파일을 씀.  © ac-note.com
 // 시각은 UTC 밀리초, 하루 안의 시각은 분(0 ~ 1440), tz는 회사 기준 시간대(시간). 한도 · 소정시간은 모두 회사 설정값(도입 전 노무 검토 필요).
 const CLKR = (() => {
   const M = 60e3, H = 3600e3, D = 864e5, DOW = '일월화수목금토';
@@ -8,7 +8,7 @@ const CLKR = (() => {
     base: 540, work: 480, brk: 60,   // 기본 출근 09:00 · 소정 8시간 · 휴게 1시간
     grace: 0,         // 지각으로 보지 않는 분
     stay: 30,         // 근무 끝 뒤 이 분 이상 남으면 잔류로 물음
-    stg: 1, flex: 0, flexOk: '',     // 시차출근 · 완전 플렉시블(서면합의 · 노사협정 날짜가 있어야 켜짐)
+    stg: 1, flex: 0, flexOk: '',     // 시차출근 · 자율 출퇴근(서면합의 · 노사협정 날짜가 있어야 켜짐)
     core: null,       // 반드시 근무하는 시간대 [시작 분, 끝 분]
     off: [],          // 신청을 받지 않는 부서
     lim: { JP: { m: 45, y: 360, sp: 0, my: 720, mm: 100, avg: 80, n: 6 }, KR: { w: 12 } }
@@ -50,7 +50,7 @@ const CLKR = (() => {
     if (i && o.prev && i - o.prev < 11 * H && i > o.prev) F.push('rest'); if (r.in_w === 'out' || r.out_w === 'out') F.push('loc'); if (r.in_w === 'no' || r.out_w === 'no') F.push('noloc');
     return F;
   }
-  /* 플렉시블 정산: 기간 [f, t]의 날마다 { d, need(소정 분), min(일한 분), off(휴일 근무) } → 소정 총시간 · 법정 총시간 · 일한 시간 · 모자람 · 연장 */
+  /* 자율 출퇴근 정산: 기간 [f, t]의 날마다 { d, need(소정 분), min(일한 분), off(휴일 근무) } → 소정 총시간 · 법정 총시간 · 일한 시간 · 부족 · 연장 */
   function settle(days) {
     const need = days.reduce((s, x) => s + x.need, 0), work = days.reduce((s, x) => s + (x.off ? 0 : x.min), 0), legal = Math.round(days.length / 7 * 2400);
     return { need, work, legal, lack: Math.max(0, need - work), over: Math.max(0, work - need), ot: Math.max(0, work - legal) };

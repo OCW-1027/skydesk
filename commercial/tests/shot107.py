@@ -70,7 +70,7 @@ async def main():
         st=await B.evaluate("async id=>{const r=await fetch('/api/g/msgs/'+id,{method:'DELETE',headers:{'X-G':'1'}});return r.status}",mid);chk(st==403,'B: 남의 글 삭제 불가',st)
         await A.hover(f'.mgp[data-id="{mid}"]');await A.click(f'.mgp[data-id="{mid}"] .mgacts [data-act="edit"]');await A.fill('#mgEd','김지점님, 오늘 ICN 오후 탑승구 변경 2건 확인 부탁드립니다.');await A.click('[data-act="edsave"]');await A.wait_for_timeout(500)
         await B.wait_for_function("[...document.querySelectorAll('#mgFeed .mgp')].some(x=>{const t=x.querySelector('.mgtx'),e=x.querySelector('.mged2');return t&&t.textContent.indexOf('변경 2건')>=0&&e&&e.textContent==='수정됨';})",timeout=15000)
-        chk(True,'A가 고친 글이 B 화면에서도 바뀜(글 아래 「수정됨」)')
+        chk(True,'A가 수정한 글이 B 화면에서도 바뀜(글 아래 「수정됨」)')
         # 반응
         await B.evaluate(f"window.__g.react({json.dumps(mid)},'👍')");await A.wait_for_function(f"(window.__g.GS.msgs[{json.dumps(mid)}].re['👍']||[]).length===1",timeout=15000)
         chk(True,'B의 👍 반응이 A에 보임')
@@ -85,7 +85,7 @@ async def main():
         await A.wait_for_function("Object.values(window.__g.GS.msgs).some(p=>p.c==='ops'&&p.p&&/결항 확인/.test(p.x))",timeout=15000)
         chk(True,'시연: 가상 직원이 카드에 답글')
         # 가상 직원 DM 자동 답장
-        await A.evaluate("go('msg')");await A.evaluate("window.__g.dm(['b_P05'])");await A.wait_for_timeout(800);await A.fill('#mgIn','내일 오전 기상 브리핑 가능할까요?');await A.press('#mgIn','Enter')
+        await A.evaluate("go('msg')");await A.evaluate("window.__g.dm(['b_P05'])");await A.wait_for_timeout(800);await A.fill('#mgIn','내일 오전 기상 브리핑 가능하시겠습니까?');await A.press('#mgIn','Enter')
         await A.wait_for_function("[...document.querySelectorAll('#mgFeed .mgtx')].some(x=>/가능합니다/.test(x.textContent))",timeout=15000);chk(True,'시연: 가상 직원 DM 자동 답장')
         # 휴대폰 화면 넘침
         r=await B.evaluate("document.documentElement.scrollWidth-innerWidth");chk(r<=1,'B 휴대폰 가로 넘침 없음',r)

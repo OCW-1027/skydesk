@@ -1,7 +1,7 @@
 /* ═════════ 근무표(시프트) — 3.25.0 ═════════
    운송 등 교대 근무자의 월 근무표를 엑셀 대신 시스템에서 작성 · 점검 · 관리.
    자료는 DB.sft(기록마다 u · by, 팀 공유): set|규칙 세트 · pat|근무 패턴 · emp|직원 · req|월|직원 요청 · ros|월|지점 근무표 · need|지점 필요 인원 · cfg
-   법 기준은 프리셋(한국 · 일본) 기본값이며 회사 취업규칙 값으로 고쳐 씀. 금액은 법정 최소 기준 추정. */
+   법 기준은 프리셋(한국 · 일본) 기본값이며 회사 취업규칙 값으로 수정해 씀. 금액은 법정 최소 기준 추정. */
 const SF={ym:'',stn:'',dept:'',tab:'ros',mode:'w',sel:[],anchor:null,drag:0,undo:[],clip:null,vf:'all',fc:'',rq:'O',rqc:''};
 const SF_KIND={W:'근무',T:'교육(근무)',S:'대기(근무)',O:'휴무',H:'공휴 휴무',L:'연차(유급)',X:'결근 · 무급'};
 const SF_WORK=k=>k==='W'||k==='T'||k==='S';
@@ -9,15 +9,15 @@ const SF_SK=['감독','발권','위험물','램프','영어','일본어','한국
 const SF_DEPT=['카운터','게이트 · 도착','램프 · 수하물','사무'];
 // 규칙 목록: t = c(계산 기준 숫자) · g(켜기/끄기) · k(점검: 막음 B / 경고 W / 끔 O + 기준값)
 const SF_RULES=[
-  {g:'계산 기준',k:'dstd',t:'c',n:'1일 소정 근로시간',u:'시간',kr:8,jp:8,d:'이 시간을 넘는 근무는 연장(시간외)으로 셈'},
+  {g:'계산 기준',k:'dstd',t:'c',n:'1일 소정 근로시간',u:'시간',kr:8,jp:8,d:'이 시간을 넘는 근무는 연장(시간외)으로 계산'},
   {g:'계산 기준',k:'wstd',t:'c',n:'1주 법정 근로시간',u:'시간',kr:40,jp:40,d:'한 주 합계가 이 시간을 넘으면 넘는 만큼 연장(일 단위 연장분 제외)'},
   {g:'계산 기준',k:'wkS',t:'c',n:'한 주 시작 요일',u:'1=월 … 7=일',kr:1,jp:7,d:'주 단위 계산 · 주휴 점검의 기준(일본은 취업규칙에 정함이 없으면 일요일 시작)'},
   {g:'계산 기준',k:'nS',t:'c',n:'야간 시작',u:'시',kr:22,jp:22,d:'한국 22–06시 · 일본 22–05시'},
   {g:'계산 기준',k:'nE',t:'c',n:'야간 끝',u:'시',kr:6,jp:5,d:''},
-  {g:'계산 기준',k:'eH',t:'c',n:'이른 근무 기준',u:'시 이전 시작',kr:6,jp:6,d:'시작이 이 시각보다 이르면 이른 근무로 셈'},
-  {g:'계산 기준',k:'flex',t:'g',n:'변형 · 탄력적 근로시간제(월 평균)',kr:0,jp:0,d:'켜면 일 · 주 대신 「월 합계 − 주 법정 × 일수 ÷ 7」을 연장으로 셈(한국 탄력적 근로시간제 · 일본 1개월 단위 변형)'},
+  {g:'계산 기준',k:'eH',t:'c',n:'이른 근무 기준',u:'시 이전 시작',kr:6,jp:6,d:'시작이 이 시각보다 이르면 이른 근무로 분류'},
+  {g:'계산 기준',k:'flex',t:'g',n:'변형 · 탄력적 근로시간제(월 평균)',kr:0,jp:0,d:'켜면 일 · 주 대신 「월 합계 − 주 법정 × 일수 ÷ 7」을 연장으로 계산(한국 탄력적 근로시간제 · 일본 1개월 단위 변형)'},
   {g:'계산 기준',k:'lhd',t:'c',n:'법정휴일(주휴일) 요일',u:'0=지정 안 함 · 1=월 … 7=일',kr:0,jp:0,d:'취업규칙에 정한 법정휴일 요일. 정하면 그 요일 근무는 다른 날 쉬어도 휴일근로(일본 35% · 한국 주휴일 50%). 0이면 「휴일 없이 7일 근무한 주의 마지막 날」로 추정하고 금액에 「추정」 표시. 사전에 휴일을 변경한(振替) 날은 아직 따로 입력하지 않음'},
-  {g:'계산 기준',k:'holPub',t:'g',n:'공휴일(祝日) 근무를 휴일근로로 셈',kr:1,jp:0,d:'한국: 5인 이상 사업장은 관공서 공휴일이 유급휴일 / 일본: 祝日는 법정휴일이 아님(회사가 정하면 켬)'},
+  {g:'계산 기준',k:'holPub',t:'g',n:'공휴일(祝日) 근무를 휴일근로로 계산',kr:1,jp:0,d:'한국: 5인 이상 사업장은 관공서 공휴일이 유급휴일 / 일본: 祝日는 법정휴일이 아님(회사가 정하면 켬)'},
   {g:'계산 기준',k:'small',t:'g',n:'5인 미만 사업장(한국)',kr:0,jp:0,d:'한국 상시 5인 미만: 연장 · 야간 · 휴일 가산과 법정 주 52시간 점검(근로기준법 제50 · 53 · 56조)을 적용하지 않음. 휴게 · 주휴일 점검은 그대로. 회사 상한은 「주 최대 근로(회사 기준)」로'},
   {g:'가산율',k:'rOT',t:'c',n:'연장(시간외) 가산',u:'%',kr:50,jp:25,d:''},
   {g:'가산율',k:'rOT60',t:'c',n:'월 60시간 넘는 시간외 가산',u:'%',kr:50,jp:50,d:'일본: 월 60시간 초과분 50%(2023-04부터 중소기업 포함). 한국은 연장과 같게'},
@@ -25,7 +25,7 @@ const SF_RULES=[
   {g:'가산율',k:'rH',t:'c',n:'휴일근로 가산(8시간까지)',u:'%',kr:50,jp:35,d:''},
   {g:'가산율',k:'rH8',t:'c',n:'휴일근로 가산(8시간 넘는 부분)',u:'%',kr:100,jp:35,d:'한국 휴일 8시간 초과 100%'},
   {g:'법정 점검',k:'brk',t:'k',n:'휴게 시간',kr:['B',0],jp:['B',0],d:'한국: 4시간 30분 · 8시간 1시간 / 일본: 6시간 넘으면 45분 · 8시간 넘으면 60분'},
-  {g:'법정 점검',k:'rest',t:'k',n:'주 1회 이상 휴일',u:'일 / 주',kr:['B',1],jp:['B',1],d:'한 주(시작 요일 기준)에 휴무 · 공휴 휴무가 이 일수 이상. 휴일 없이 7일 근무한 주의 마지막 날은 휴일근로로 셈'},
+  {g:'법정 점검',k:'rest',t:'k',n:'주 1회 이상 휴일',u:'일 / 주',kr:['B',1],jp:['B',1],d:'한 주(시작 요일 기준)에 휴무 · 공휴 휴무가 이 일수 이상. 휴일 없이 7일 근무한 주의 마지막 날은 휴일근로로 계산'},
   {g:'법정 점검',k:'wk52',t:'k',n:'주 최대 근로(휴일근로 포함)',u:'시간',kr:['B',52],jp:['O',52],d:'한국 주 40 + 연장 12 = 52시간'},
   {g:'법정 점검',k:'mOT',t:'k',n:'월 시간외 상한',u:'시간',kr:['O',45],jp:['W',45],d:'일본 36協定 원칙 월 45시간(특별조항 시 넘을 수 있음)'},
   {g:'법정 점검',k:'mOTH',t:'k',n:'월 시간외 + 휴일근로 상한(미만)',u:'시간',kr:['O',100],jp:['B',100],d:'일본 특별조항이 있어도 단월 100시간 미만'},
@@ -153,7 +153,7 @@ function sfEval(e,ym,S,P,hol){const n0=dnum(ym+'-01'),N=sfDays(ym),out={v:[],day
     else if(r.t==='S'&&r.c&&q.c!==r.c)add(d,'pref',`희망 ${r.c} · 배치 ${q.c||'없음'}`);
     else if(r.t==='L'&&!r.must&&SF_WORK(q.k))add(d,'pref',`연차 요청 · 근무 ${q.c}`);}
   // 금액(통상시급이 있을 때, 법정 최소 기준 추정)
-  {let ne=0;for(const n in hwEst)if(+n>=n0&&+n<n0+N&&D[n]&&SF_WORK(D[n].k))ne++;if(ne){t.hwEst=ne;out.v.push({eid:e.id,d:N,k:'lhdE',lv:'W',msg:S.base==='JP'?`법정휴일 요일이 지정되지 않아 휴일 없이 7일 근무한 주의 마지막 날 ${ne}일을 법정휴일근로로 추정(후생노동성 예시: 법정휴일을 특정하지 않은 경우 그 주에서 뒤에 오는 휴일) — 주 시작 요일 · 소정휴일이 취업규칙과 같을 때만 맞음, 휴일 가산 금액은 확정 아님(규칙 탭 「법정휴일(주휴일) 요일」)`:`주휴일 요일이 지정되지 않아 휴일 없이 7일 근무한 주의 마지막 날 ${ne}일을 휴일근로로 임시 추정 — 한국은 주휴일을 근로계약 · 취업규칙으로 정하므로 이 금액은 참고용이며 확정 급여에 쓰지 말 것(규칙 탭 「법정휴일(주휴일) 요일」에 정한 요일을 넣으세요)`});}}
+  {let ne=0;for(const n in hwEst)if(+n>=n0&&+n<n0+N&&D[n]&&SF_WORK(D[n].k))ne++;if(ne){t.hwEst=ne;out.v.push({eid:e.id,d:N,k:'lhdE',lv:'W',msg:S.base==='JP'?`법정휴일 요일이 지정되지 않아 휴일 없이 7일 근무한 주의 마지막 날 ${ne}일을 법정휴일근로로 추정(후생노동성 예시: 법정휴일을 특정하지 않은 경우 그 주에서 뒤에 오는 휴일) — 주 시작 요일 · 소정휴일이 취업규칙과 같을 때만 맞음, 휴일 가산 금액은 확정 아님(규칙 탭 「법정휴일(주휴일) 요일」)`:`주휴일 요일이 지정되지 않아 휴일 없이 7일 근무한 주의 마지막 날 ${ne}일을 휴일근로로 임시 추정 — 한국은 주휴일을 근로계약 · 취업규칙으로 정하므로 이 금액은 참고용이며 확정 급여에 사용하지 마세요(규칙 탭 「법정휴일(주휴일) 요일」에 정한 요일을 넣으세요)`});}}
   if(e.wage>0){const g=krSmall?0:1,w=e.wage/60,rOT=sfRv(S,'rOT')/100*g,r60=sfRv(S,'rOT60')/100*g,rN=sfRv(S,'rN')/100*g,rH=sfRv(S,'rH')/100*g,rH8=sfRv(S,'rH8')/100*g;
     t.pay=Math.round((t.ot-t.ot60)*w*(1+rOT)+t.ot60*w*(1+r60)+t.night*w*rN+t.hw8*w*(1+rH)+t.hwx*w*(1+rH8));}
   return out;}
@@ -167,7 +167,7 @@ function sfCover(emps,ym,S,P,hol,stn){const n0=dnum(ym+'-01'),N=sfDays(ym),need=
     const dw=hol.has(dstr(n))?8:isoDow(n),H=need[dw];if(H&&R('need').m!=='O'){const bad=[];let gap=0;for(let i=0;i<48;i++){const nd=+H[Math.floor(i/2)]||0;if(c[i]<nd){bad.push(i);gap=Math.max(gap,nd-c[i]);}}
       res.short[d]=gap;if(bad.length)res.v.push({eid:'',d,k:'need',lv:R('need').m,msg:`필요 인원 미달 ${sfRng(bad)}(최대 ${gap}명 부족)`});}}
   res.bu=Object.keys(BU).sort();if(res.bu.length&&(R('need').m!=='O'||R('sup').m!=='O'))res.v.push({eid:'',d:N,k:'bu',lv:'W',msg:`휴게 시작이 비어 있는 근무(${res.bu.slice(0,6).join(' · ')}${res.bu.length>6?' 외':''})는 휴게 중에도 인원으로 셈 — 이 날의 인원 · 감독자 수는 휴게 위치 미확정 상태의 최대 인원이며 충족 확정이 아님. 「근무 패턴」에 휴게 시작을 입력하면 휴게 시간을 빼고 점검`});
-  const bi=Object.keys(BI).sort();if(bi.length)res.v.push({eid:'',d:N,k:'bi',lv:'W',msg:`휴게 시작이 근무 시간 밖인 근무(${bi.slice(0,6).join(' · ')}${bi.length>6?' 외':''}) — 입력 오류로 보고 휴게를 빼지 못함. 「근무 패턴」에서 휴게 시작을 고쳐 주세요`});
+  const bi=Object.keys(BI).sort();if(bi.length)res.v.push({eid:'',d:N,k:'bi',lv:'W',msg:`휴게 시작이 근무 시간 밖인 근무(${bi.slice(0,6).join(' · ')}${bi.length>6?' 외':''}) — 입력 오류로 보고 휴게를 빼지 못함. 「근무 패턴」에서 휴게 시작을 수정해 주세요`});
   return res;}
 function sfRng(ix){const o=[];let a=ix[0],b=ix[0];for(let i=1;i<=ix.length;i++){if(ix[i]===b+1){b=ix[i];continue;}o.push(sfT(a*30)+'–'+sfT(b*30+30));a=b=ix[i];}return o.slice(0,3).join(', ')+(o.length>3?tL(` 외 ${o.length-3}곳`,` +${o.length-3} more`):'');}
 
@@ -185,7 +185,7 @@ function sfFlash(id,t){const m=$(id);if(m){m.textContent=t;clearTimeout(m._t);m.
 
 /* 근무표 격자 */
 function sfRenderRos(){const ym=SF.ym,stn=SF.stn,N=sfDays(ym),n0=dnum(ym+'-01'),S=sfSetOf(stn),P=sfPats(),hol=sfHolSet(S),emps=sfEmps(stn,SF.dept),R=sfRos(ym,stn),can=sfCan(stn)&&R.st!=='F',W='일월화수목금토';
-  const box=$('sfGrid');if(!emps.length){box.innerHTML=`<div class="sfempty"><p><b>${esc(stn)} 지점에 등록된 직원이 없습니다.</b></p><p class="msg">「직원」 탭에서 직원을 등록하거나, 아래 단추로 예시 자료(운송 근무 패턴 · 직원 18명 · 필요 인원 · 이달 예시 근무표)를 넣어 볼 수 있습니다.</p><p><button class="btn pri" id="sfSample">예시 자료 불러오기</button></p></div>`;$('sfChk').innerHTML='';$('sfPal').innerHTML='';$('sfSt').textContent='';
+  const box=$('sfGrid');if(!emps.length){box.innerHTML=`<div class="sfempty"><p><b>${esc(stn)} 지점에 등록된 직원이 없습니다.</b></p><p class="msg">「직원」 탭에서 직원을 등록하거나, 아래 단추로 예시 자료(운송 근무 패턴 · 직원 18명 · 필요 인원 · 이달 예시 근무표)를 등록해 볼 수 있습니다.</p><p><button class="btn pri" id="sfSample">예시 자료 불러오기</button></p></div>`;$('sfChk').innerHTML='';$('sfPal').innerHTML='';$('sfSt').textContent='';
     const b=$('sfSample');if(b)b.onclick=()=>{sfSample();sfRender();};return;}
   const EV={},V=[];for(const e of emps){EV[e.id]=sfEval(e,ym,S,P,hol);V.push(...EV[e.id].v);}const CV=sfCover(sfEmps(stn,''),ym,S,P,hol,stn);V.push(...CV.v);
   const vx={};for(const v of V){const k=v.eid+'|'+v.d;(vx[k]=vx[k]||[]).push(v);}
@@ -208,21 +208,21 @@ function sfRenderRos(){const ym=SF.ym,stn=SF.stn,N=sfDays(ym),n0=dnum(ym+'-01'),
   box.innerHTML=h;
   // 상태 · 팔레트 · 점검 목록
   $('sfSt').innerHTML=R.st==='F'?`<span class="sfstf">확정</span> ${esc(R.fixBy||'')} ${R.fixAt?new Date(R.fixAt).toLocaleString():''}`:'<span class="sfstd">초안</span>';
-  $('sfFix').textContent=R.st==='F'?'확정 풀기':'확정';{const at=$('sfAtt');if(at)at.hidden=!(R.st==='F'&&window.__g&&window.__g.GS&&window.__g.GS.on);}$('sfSmpClr').hidden=!(sfHasSmp(stn)&&sfCan(stn));$('sfFix').disabled=!sfCan(stn);
+  $('sfFix').textContent=R.st==='F'?'확정 해제':'확정';{const at=$('sfAtt');if(at)at.hidden=!(R.st==='F'&&window.__g&&window.__g.GS&&window.__g.GS.on);}$('sfSmpClr').hidden=!(sfHasSmp(stn)&&sfCan(stn));$('sfFix').disabled=!sfCan(stn);
   sfRenderPal(P,can);
   const nb=V.filter(v=>v.lv==='B').length,nw=V.filter(v=>v.lv==='W').length,EN={};for(const e of emps)EN[e.id]=e.nm;
   const VL=V.filter(v=>SF.vf==='all'||v.lv===SF.vf).sort((a,b)=>(a.lv==='B'?0:1)-(b.lv==='B'?0:1)||a.d-b.d);
-  $('sfChk').innerHTML=`<div class="sfchh"><b>점검</b> <button class="sfvf${SF.vf==='all'?' on':''}" data-vf="all">전체 ${V.length}</button><button class="sfvf${SF.vf==='B'?' on':''}" data-vf="B"><span class="sfb">막음</span> ${nb}</button><button class="sfvf${SF.vf==='W'?' on':''}" data-vf="W"><span class="sfw">경고</span> ${nw}</button></div>`+
-    (VL.length?'<ul>'+VL.slice(0,300).map(v=>{const rl=SF_RULES.find(x=>x.k===v.k)||(v.k==='code'?{n:'근무 코드'}:v.k==='ovl'?{n:'근무 겹침'}:v.k==='bu'?{n:'휴게 시작 미입력(최대 인원으로 셈)'}:v.k==='bi'?{n:'휴게 시작 입력 오류'}:v.k==='lhdE'?{n:'법정휴일 미지정'}:null);return `<li class="lv${v.lv}" data-ge="${v.eid}" data-gd="${v.d}"><span class="sfvd">${v.d}일</span> <b>${esc(v.eid?EN[v.eid]||'':'지점')}</b> <span class="sfvr">${esc(rl?rl.n:v.k)}</span><br><small>${esc(v.msg)}</small></li>`;}).join('')+'</ul>'+(VL.length>300?`<p class="msg">외 ${VL.length-300}건</p>`:''):'<p class="msg">위반 · 경고가 없습니다.</p>');
+  $('sfChk').innerHTML=`<div class="sfchh"><b>점검</b> <button class="sfvf${SF.vf==='all'?' on':''}" data-vf="all">전체 ${V.length}</button><button class="sfvf${SF.vf==='B'?' on':''}" data-vf="B"><span class="sfb">차단</span> ${nb}</button><button class="sfvf${SF.vf==='W'?' on':''}" data-vf="W"><span class="sfw">경고</span> ${nw}</button></div>`+
+    (VL.length?'<ul>'+VL.slice(0,300).map(v=>{const rl=SF_RULES.find(x=>x.k===v.k)||(v.k==='code'?{n:'근무 코드'}:v.k==='ovl'?{n:'근무 겹침'}:v.k==='bu'?{n:'휴게 시작 미입력(최대 인원으로 계산)'}:v.k==='bi'?{n:'휴게 시작 입력 오류'}:v.k==='lhdE'?{n:'법정휴일 미지정'}:null);return `<li class="lv${v.lv}" data-ge="${v.eid}" data-gd="${v.d}"><span class="sfvd">${v.d}일</span> <b>${esc(v.eid?EN[v.eid]||'':'지점')}</b> <span class="sfvr">${esc(rl?rl.n:v.k)}</span><br><small>${esc(v.msg)}</small></li>`;}).join('')+'</ul>'+(VL.length>300?`<p class="msg">외 ${VL.length-300}건</p>`:''):'<p class="msg">위반 · 경고가 없습니다.</p>');
   sfSelPaint();}
 function sfRenderPal(P,can){$('sfPal').classList.toggle('rqm',SF.mode!=='w');const ps=Object.values(P).filter(p=>!SF.dept||!p.dept||p.dept===SF.dept).sort((a,b)=>'WTSOHLX'.indexOf(a.k)-'WTSOHLX'.indexOf(b.k)||a.c.localeCompare(b.c));
-  if(SF.mode==='w')$('sfPal').innerHTML=ps.map(p=>`<button class="sfp" data-pc="${esc(p.c)}" style="background:${esc(p.col||'#fff')}" ${can?'':'disabled'} title="${esc(p.n+(p.s?' '+p.s+'–'+p.e:'')+' · '+(SF_KIND[p.k]||''))}"><b>${esc(p.c)}</b><small>${esc(p.s?p.s+'–'+p.e:p.n)}</small></button>`).join('')+`<button class="sfp sfpx" data-pc="" ${can?'':'disabled'}>삭제</button><button class="sfp sfpl" data-lock="1" ${can?'':'disabled'} title="선택한 칸을 잠금 / 풀기 — 잠근 칸은 변경하거나 복사로 덮어쓰지 않음">잠금</button>`;
+  if(SF.mode==='w')$('sfPal').innerHTML=ps.map(p=>`<button class="sfp" data-pc="${esc(p.c)}" style="background:${esc(p.col||'#fff')}" ${can?'':'disabled'} title="${esc(p.n+(p.s?' '+p.s+'–'+p.e:'')+' · '+(SF_KIND[p.k]||''))}"><b>${esc(p.c)}</b><small>${esc(p.s?p.s+'–'+p.e:p.n)}</small></button>`).join('')+`<button class="sfp sfpx" data-pc="" ${can?'':'disabled'}>삭제</button><button class="sfp sfpl" data-lock="1" ${can?'':'disabled'} title="선택한 칸을 잠금 / 해제 — 잠근 칸은 변경하거나 복사로 덮어쓰지 않음">잠금</button>`;
   else $('sfPal').innerHTML=`<button class="sfp sfrq rqo" data-rq="O1" ${can?'':'disabled'}><b>필수 휴무</b></button><button class="sfp sfrq rqp" data-rq="O0" ${can?'':'disabled'}><b>희망 휴무</b></button><button class="sfp sfrq rql" data-rq="L1" ${can?'':'disabled'}><b>연차 신청</b></button><span class="sfrqs"><select id="sfRqC">${ps.filter(p=>SF_WORK(p.k)).map(p=>`<option>${esc(p.c)}</option>`).join('')}</select><button class="sfp sfrq rqs" data-rq="S" ${can?'':'disabled'}><b>희망 근무조</b></button></span><button class="sfp sfpx" data-rq="" ${can?'':'disabled'}>요청 삭제</button>`;}
 function sfSelPaint(){document.querySelectorAll('#sfTbl td.sel').forEach(x=>x.classList.remove('sel'));for(const [eid,d] of SF.sel){const td=document.querySelector(`#sfTbl tr[data-eid="${eid}"] td[data-d="${d}"]`);if(td)td.classList.add('sel');}
   $('sfSelN').textContent=i18nMsgL(SF.sel.length?`${SF.sel.length}칸 선택`:'');}
 function sfRowIds(){return [...document.querySelectorAll('#sfTbl tbody tr[data-eid]')].map(r=>r.dataset.eid);}
 function sfSelRect(a,b){const ids=sfRowIds(),i0=ids.indexOf(a[0]),i1=ids.indexOf(b[0]),o=[];if(i0<0||i1<0)return [b];for(let i=Math.min(i0,i1);i<=Math.max(i0,i1);i++)for(let d=Math.min(a[1],b[1]);d<=Math.max(a[1],b[1]);d++)o.push([ids[i],d]);return o;}
-function sfEditRos(fn,label){const ym=SF.ym,stn=SF.stn,k='ros|'+ym+'|'+stn,R=JSON.parse(JSON.stringify(sfRos(ym,stn)));R.a=R.a||{};R.lk=R.lk||{};if(R.st==='F'){sfFlash('sfMsg','확정된 근무표입니다. 고치려면 「확정 풀기」를 누르세요.');return;}
+function sfEditRos(fn,label){const ym=SF.ym,stn=SF.stn,k='ros|'+ym+'|'+stn,R=JSON.parse(JSON.stringify(sfRos(ym,stn)));R.a=R.a||{};R.lk=R.lk||{};if(R.st==='F'){sfFlash('sfMsg','확정된 근무표입니다. 수정하려면 「확정 해제」를 누르세요.');return;}
   SF.undo.push({k,prev:JSON.stringify(sfRos(ym,stn))});if(SF.undo.length>60)SF.undo.shift();fn(R);sfPut(k,R);sfRenderRos();if(label)sfFlash('sfMsg',label);}
 function sfApply(code){if(!SF.sel.length){sfFlash('sfMsg','먼저 칸을 선택하세요(누르기 · 끌기 · Shift+누르기).');return;}let n=0,sk=0;
   sfEditRos(R=>{for(const [eid,d] of SF.sel){if(R.lk[eid]&&R.lk[eid][d]){sk++;continue;}const a=R.a[eid]=R.a[eid]||{};if(code)a[d]=code;else delete a[d];n++;}},'');sfFlash('sfMsg',`${n}칸 ${code?code+' 넣음':'지움'}${sk?` · 잠긴 칸 ${sk}개 건너뜀`:''}`);}
@@ -236,10 +236,10 @@ function sfCopyPrev(){const ym=SF.ym,pv=sfAddYm(ym,-1),Rp=sfRos(pv,SF.stn),n0=dn
 function sfRepeatWeek(){if(!SF.sel.length){sfFlash('sfMsg','반복할 칸(한 주 이하)을 선택하세요.');return;}const ds=SF.sel.map(x=>x[1]),d0=Math.min(...ds),d1=Math.max(...ds),len=d1-d0+1,N=sfDays(SF.ym);if(len>7){sfFlash('sfMsg','반복할 칸은 7일 이하로 선택하세요.');return;}
   const ids=[...new Set(SF.sel.map(x=>x[0]))];let n=0;sfEditRos(R=>{for(const eid of ids){const a=R.a[eid]=R.a[eid]||{},lk=R.lk[eid]||{};for(let d=d1+1;d<=N;d++){if(lk[d])continue;const c=a[d0+((d-d0)%7)];if((d-d0)%7>=len)continue;if(c){a[d]=c;n++;}else delete a[d];}}},'');sfFlash('sfMsg',`선택한 주를 이달 끝까지 반복했습니다(${n}칸).`);}
 async function sfFixToggle(){const ym=SF.ym,stn=SF.stn,k='ros|'+ym+'|'+stn,R=JSON.parse(JSON.stringify(sfRos(ym,stn)));
-  if(R.st==='F'){R.st='D';delete R.fixAt;delete R.fixBy;sfPut(k,R);try{audLog('근무표 확정 풀기',stn+' '+ym);}catch(e){}sfRenderRos();return;}
+  if(R.st==='F'){R.st='D';delete R.fixAt;delete R.fixBy;sfPut(k,R);try{audLog('근무표 확정 해제',stn+' '+ym);}catch(e){}sfRenderRos();return;}
   const S=sfSetOf(stn),P=sfPats(),hol=sfHolSet(S),emps=sfEmps(stn,'');let nb=0,blank=0;const N=sfDays(ym);for(const e of emps){nb+=sfEval(e,ym,S,P,hol).v.filter(v=>v.lv==='B').length;for(let d=1;d<=N;d++)if(!((R.a||{})[e.id]||{})[d])blank++;}
   nb+=sfCover(emps,ym,S,P,hol,stn).v.filter(v=>v.lv==='B').length;
-  if(nb){sfFlash('sfMsg',`「막음」 항목이 ${nb}건 있어 확정할 수 없습니다. 오른쪽 점검 목록을 확인하세요.`);return;}
+  if(nb){sfFlash('sfMsg',`「차단」 항목이 ${nb}건 있어 확정할 수 없습니다. 오른쪽 점검 목록을 확인하세요.`);return;}
   if(blank&&!(await ask(`빈칸이 ${blank}개 있습니다. 그래도 확정하시겠습니까?`)))return;
   R.st='F';R.fixAt=Date.now();R.fixBy=DB.ui.me||'';sfPut(k,R);try{audLog('근무표 확정',stn+' '+ym);}catch(e){}sfRenderRos();sfFlash('sfMsg','확정했습니다. 직원 개인 근무표 · 인쇄 · 엑셀에 이 판이 쓰입니다.');}
 function sfCsv(){const ym=SF.ym,stn=SF.stn,N=sfDays(ym),S=sfSetOf(stn),P=sfPats(),hol=sfHolSet(S),emps=sfEmps(stn,SF.dept),R=sfRos(ym,stn),q=s=>'"'+String(s==null?'':s).replace(/"/g,'""')+'"';
@@ -267,7 +267,7 @@ function sfReqImport(){const ym=SF.ym,N=sfDays(ym),emps=sfEmps(SF.stn,''),P=sfPa
 
 /* 직원 탭 */
 function sfRenderEmp(){const emps=sfEmps(SF.stn,SF.dept),can=sfCan(SF.stn);const _S=sfSetOf(SF.stn),_PT=sfaPT(sfPats(),_S);
-  let h=`<p class="msg">이 지점(${esc(SF.stn)}) 직원입니다. 통상시급은 넣으면 연장 · 야간 · 휴일 추가 지급액(법정 최소 기준 추정)을 계산합니다. 시급 · 금액은 지점 담당 · 관리자에게만 보입니다.</p><div class="sfscr"><table class="slt sfet"><tr><th>사번</th><th>이름</th><th>부서</th><th>직무</th><th>자격</th><th title="자격 · 공항 출입증의 만료일. 만료 뒤에는 그 자격이 필요한 근무조에 배치할 수 없고(출입증은 모든 근무), 만료 전에 홈 · 정기 업무에 알립니다">만료일</th><th>고용</th><th>주 계약시간</th><th>야간 가능</th><th>이른 출근</th><th title="자동 초안이 이 직원에게 넣을 수 있는 근무조. 비우면 부서 · 자격에 맞는 근무조(흐린 글자)를 씁니다">자동 배치 근무조</th><th>연차 잔여</th>${can?'<th>통상시급</th>':''}<th></th></tr>`;
+  let h=`<p class="msg">이 지점(${esc(SF.stn)}) 직원입니다. 통상시급은 넣으면 연장 · 야간 · 휴일 추가 지급액(법정 최소 기준 추정)을 계산합니다. 시급 · 금액은 지점 담당 · 관리자에게만 표시됩니다.</p><div class="sfscr"><table class="slt sfet"><tr><th>사번</th><th>이름</th><th>부서</th><th>직무</th><th>자격</th><th title="자격 · 공항 출입증의 만료일. 만료 뒤에는 그 자격이 필요한 근무조에 배치할 수 없고(출입증은 모든 근무), 만료 전에 홈 · 정기 업무에 알립니다">만료일</th><th>고용</th><th>주 계약시간</th><th>야간 가능</th><th>이른 출근</th><th title="자동 초안이 이 직원에게 넣을 수 있는 근무조. 비우면 부서 · 자격에 맞는 근무조(흐린 글자)를 사용합니다">자동 배치 근무조</th><th>연차 잔여</th>${can?'<th>통상시급</th>':''}<th></th></tr>`;
   for(const e of emps){h+=`<tr data-emp="${e.id}"><td><input class="mono" data-f="no" value="${esc(e.no||'')}" style="width:62px" ${can?'':'disabled'}></td><td><input data-f="nm" value="${esc(e.nm)}" style="width:90px" ${can?'':'disabled'}></td>
       <td><select data-f="dept" ${can?'':'disabled'}>${SF_DEPT.map(d=>`<option${d===e.dept?' selected':''}>${esc(d)}</option>`).join('')}</select></td><td><input data-f="role" value="${esc(e.role||'')}" style="width:76px" ${can?'':'disabled'}></td>
       <td class="sfsk">${SF_SK.map(s=>`<label class="sfskc${(e.sk||[]).includes(s)?' on':''}"><input type="checkbox" data-sk="${esc(s)}" ${(e.sk||[]).includes(s)?'checked':''} ${can?'':'disabled'}>${esc(s)}</label>`).join('')}</td>
@@ -277,7 +277,7 @@ function sfRenderEmp(){const emps=sfEmps(SF.stn,SF.dept),can=sfCan(SF.stn);const
       <td class="c"><input type="checkbox" data-f="night" ${e.night!==0?'checked':''} ${can?'':'disabled'}></td><td class="c"><input type="checkbox" data-f="early" ${e.early!==0?'checked':''} ${can?'':'disabled'}></td><td><input class="mono" data-f="pc" value="${esc(e.pc||'')}" placeholder="${esc(sfaAllow(Object.assign({},e,{pc:''}),_PT,_S).map(x=>_PT[x].c).join(' '))}" style="width:118px" ${can?'':'disabled'}></td>
       <td><input type="number" data-f="al" value="${e.al!=null?e.al:''}" min="0" step="0.5" style="width:56px" ${can?'':'disabled'}></td>${can?`<td><input type="number" data-f="wage" value="${e.wage||''}" min="0" style="width:80px"></td>`:''}
       <td>${can?`<button class="btn sm" data-del="${e.id}">삭제</button>`:''}</td></tr>`;
-    if(SF.sx===e.id)h+=`<tr class="sfsxr" data-emp="${e.id}"><td colspan="${can?14:13}"><div class="fields"><b>${esc(e.nm)} 만료일</b>${(e.sk||[]).map(s=>`<label class="fld"><span>${esc(s)}</span><input type="date" data-sxk="${esc(s)}" value="${esc((e.sx&&e.sx[s])||'')}" ${can?'':'disabled'}></label>`).join('')}<label class="fld"><span>공항 출입증</span><input type="date" data-f="ps" value="${esc(e.ps||'')}" ${can?'':'disabled'}></label><button class="btn sm" data-sx="${e.id}">닫기</button><span class="msg">만료일은 그날까지 유효합니다. 비워 두면 만료 없음으로 봅니다.</span></div></td></tr>`;}
+    if(SF.sx===e.id)h+=`<tr class="sfsxr" data-emp="${e.id}"><td colspan="${can?14:13}"><div class="fields"><b>${esc(e.nm)} 만료일</b>${(e.sk||[]).map(s=>`<label class="fld"><span>${esc(s)}</span><input type="date" data-sxk="${esc(s)}" value="${esc((e.sx&&e.sx[s])||'')}" ${can?'':'disabled'}></label>`).join('')}<label class="fld"><span>공항 출입증</span><input type="date" data-f="ps" value="${esc(e.ps||'')}" ${can?'':'disabled'}></label><button class="btn sm" data-sx="${e.id}">닫기</button><span class="msg">만료일은 그날까지 유효합니다. 비워 두면 만료 없음으로 처리합니다.</span></div></td></tr>`;}
   h+=`</table></div>${can?`<div class="fields"><button class="btn pri" id="sfEmpAdd">직원 추가</button>${emps.length?'':'<button class="btn" id="sfSample2">예시 자료 불러오기</button>'}<span class="msg" id="sfEmpMsg"></span></div>`:''}`;
   $('sf-emp').innerHTML=h;}
 /* 자격 · 출입증 만료(3.27.0): 직원 기록 sx = {자격: 만료일} · ps = 출입증 만료일. 만료일까지 유효 */
@@ -297,7 +297,7 @@ async function sfEmpDel(id){const e=sfRec('emp|'+id);if(!e||!(await ask(`${e.nm}
 
 /* 근무 패턴 탭 */
 function sfRenderPat(){const P=Object.values(sfPats()).sort((a,b)=>'WTSOHLX'.indexOf(a.k)-'WTSOHLX'.indexOf(b.k)||a.c.localeCompare(b.c)),S=sfSetOf(SF.stn),can=myRole()!=='V';
-  let h=`<p class="msg">근무 패턴은 모든 지점이 함께 씁니다. 근무시간 · 야간 · 휴게 점검은 이 지점 규칙 세트(${esc(S.nm)}) 기준으로 계산합니다. 휴게 시작을 입력하면 야간 시간이 정확해지고, 비우면 비례로 계산합니다.</p><div class="sfscr"><table class="slt sfpt"><tr><th>코드</th><th>이름</th><th>부서</th><th>종류</th><th>시작</th><th>끝</th><th>휴게(분)</th><th>휴게 시작</th><th>필요 자격</th><th>색</th><th>근무시간</th><th>야간</th><th>휴게 점검</th><th></th></tr>`;
+  let h=`<p class="msg">근무 패턴은 모든 지점이 함께 사용합니다. 근무시간 · 야간 · 휴게 점검은 이 지점 규칙 세트(${esc(S.nm)}) 기준으로 계산합니다. 휴게 시작을 입력하면 야간 시간이 정확해지고, 비우면 비례로 계산합니다.</p><div class="sfscr"><table class="slt sfpt"><tr><th>코드</th><th>이름</th><th>부서</th><th>종류</th><th>시작</th><th>끝</th><th>휴게(분)</th><th>휴게 시작</th><th>필요 자격</th><th>색</th><th>근무시간</th><th>야간</th><th>휴게 점검</th><th></th></tr>`;
   for(const p of P){const x=sfPatCalc(p,S),nd=SF_WORK(p.k)?sfBrkNeed(x.w,S):0,ok=!SF_WORK(p.k)||(+p.b||0)>=nd,dis=can?'':'disabled';
     h+=`<tr data-pat="${esc(p.c)}"><td class="mono"><b>${esc(p.c)}</b></td><td><input data-f="n" value="${esc(p.n||'')}" style="width:96px" ${dis}></td><td><select data-f="dept" ${dis}><option value="">공통</option>${SF_DEPT.map(d=>`<option${d===p.dept?' selected':''}>${esc(d)}</option>`).join('')}</select></td>
       <td><select data-f="k" ${dis}>${Object.keys(SF_KIND).map(k=>`<option value="${k}"${k===p.k?' selected':''}>${SF_KIND[k]}</option>`).join('')}</select></td>
@@ -310,13 +310,13 @@ function sfPatChange(el){const tr=el.closest('[data-pat]');if(!tr)return;const k
   if(f==='s'||f==='e'||f==='bs'){v=v.trim();if(v&&sfHM(v)==null){sfFlash('sfPatMsg','시각은 05:30처럼 넣으세요(24:00까지).');return;}if(v){const m=sfHM(v);v=pad(Math.floor(m/60))+':'+pad(m%60);}}
   p[f]=f==='b'?+v||0:v;const x=SF_WORK(p.k)?sfPatCalc(p,sfSetOf(SF.stn)):null;
   if(x&&x.bi&&(f==='bs'||f==='b')){sfFlash('sfPatMsg',`휴게 시작 ${p.bs}부터 ${p.b}분이 근무 시간(${p.s}–${p.e}) 안에 들어가지 않아 저장하지 않았습니다.`);sfRenderPat();return;}   // 오입력은 저장 제한(3.26.4)
-  sfPut(k,p);sfRenderPat();sfFlash('sfPatMsg',x&&x.bi?`저장했습니다. 휴게 시작 ${p.bs}이 바뀐 근무 시간 밖이 되었습니다 — 휴게 시작을 고쳐 주세요.`:'저장했습니다.');}
+  sfPut(k,p);sfRenderPat();sfFlash('sfPatMsg',x&&x.bi?`저장했습니다. 휴게 시작 ${p.bs}이 바뀐 근무 시간 밖이 되었습니다 — 휴게 시작을 수정해 주세요.`:'저장했습니다.');}
 function sfPatAdd(){const c=($('sfPatNew').value||'').trim();if(!c){sfFlash('sfPatMsg','코드를 넣으세요.');return;}if(sfRec('pat|'+c)){sfFlash('sfPatMsg','이미 있는 코드입니다.');return;}sfPut('pat|'+c,{c,n:'새 근무',dept:'',k:'W',s:'09:00',e:'18:00',b:60,bs:'',sk:'',col:'#eef2ff'});sfRenderPat();}
 function sfPat0(){for(const a of SF_PAT0){if(sfRec('pat|'+a[0]))continue;planSave('sft','pat|'+a[0],{smp:1,c:a[0],n:a[1],dept:a[2],k:a[3],s:a[4],e:a[5],b:a[6],bs:a[7],sk:a[8],col:a[9]});}dirty();}
 
 /* 필요 인원 탭 */
 function sfRenderNeed(){const H=sfNeed(SF.stn),can=sfCan(SF.stn),W=['','월','화','수','목','금','토','일','공휴일'];
-  let h=`<p class="msg">${esc(SF.stn)} 지점의 시간대별 최소 근무 인원(부서 합계)입니다. 비워 두면 그 시간은 점검하지 않습니다. 근무표 머리의 「−2」는 그날 가장 많이 모자란 인원입니다.</p><div class="sfnw"><table class="slt sfnt"><tr><th>시간</th>${W.slice(1).map(w=>`<th>${w}</th>`).join('')}</tr>`;
+  let h=`<p class="msg">${esc(SF.stn)} 지점의 시간대별 최소 근무 인원(부서 합계)입니다. 비워 두면 그 시간은 점검하지 않습니다. 근무표 머리의 「−2」는 그날 가장 많이 부족한 인원입니다.</p><div class="sfnw"><table class="slt sfnt"><tr><th>시간</th>${W.slice(1).map(w=>`<th>${w}</th>`).join('')}</tr>`;
   for(let i=0;i<24;i++){h+=`<tr><th class="mono">${pad(i)}–${pad(i+1)}</th>`;for(let w=1;w<=8;w++){const v=(H[w]||[])[i];h+=`<td><input type="number" min="0" max="99" data-nw="${w}" data-nh="${i}" value="${v||v===0?v:''}" ${can?'':'disabled'}></td>`;}h+='</tr>';}
   h+=`</table></div>${can?`<div class="fields"><button class="btn" id="sfNeedCopy">월요일 값을 모든 요일에 복사</button><span class="msg" id="sfNeedMsg"></span></div>`:''}`;$('sf-need').innerHTML=h;}
 function sfNeedChange(el){const k='need|'+SF.stn,r=JSON.parse(JSON.stringify(sfRec(k)||{h:{}}));r.h=r.h||{};const w=el.dataset.nw,i=+el.dataset.nh;r.h[w]=r.h[w]||new Array(24).fill('');r.h[w][i]=el.value===''?'':+el.value;sfPut(k,r);sfFlash('sfNeedMsg','저장했습니다.');}
@@ -326,13 +326,13 @@ function sfNeedCopy(){const k='need|'+SF.stn,r=JSON.parse(JSON.stringify(sfRec(k
 function sfRenderRule(){const S=sfSetOf(SF.stn),Ss=sfSets(),can=myRole()==='A',dis=can?'':'disabled';let g='';
   let h=`<div class="fields"><label class="fld"><span>${esc(SF.stn)} 지점 규칙 세트</span><select id="sfSetSel" ${sfCan(SF.stn)?'':'disabled'}>${Object.values(Ss).map(x=>`<option value="${esc(x.id)}"${x.id===S.id?' selected':''}>${esc(x.nm)}</option>`).join('')}</select></label>
     ${can?`<button class="btn" id="sfSetCopy">이 세트 복사해 새로 만들기</button><button class="btn" id="sfSetReset">${S.base==='JP'?'일본':'한국'} 기본값으로 되돌리기</button>`:''}<span class="msg" id="sfRuleMsg"></span></div>
-    <p class="msg">「막음」은 확정을 막고 칸을 빨갛게, 「경고」는 노랗게 표시만, 「끔」은 점검하지 않습니다. 법 기준은 바뀔 수 있으니 회사 취업규칙 · 노무사(일본은 社労士) 확인 후 값을 맞추세요. 규칙은 관리자만 고칩니다.</p>
+    <p class="msg">「차단」은 확정을 막고 칸을 빨갛게, 「경고」는 노랗게 표시만, 「끔」은 점검하지 않습니다. 법 기준은 바뀔 수 있으니 회사 취업규칙 · 노무사(일본은 社労士) 확인 후 값을 맞추세요. 규칙은 관리자만 수정합니다.</p>
     <label class="fld"><span>세트 이름</span><input id="sfSetNm2" value="${esc(S.nm)}" style="width:240px" ${dis}></label>
     <div class="sfscr"><table class="slt sfrl"><tr><th>항목</th><th>점검</th><th>값</th><th>설명</th></tr>`;
   for(const x of SF_RULES){if(x.g!==g){g=x.g;h+=`<tr class="sfrg"><td colspan="4">${esc(g)}</td></tr>`;}const r=sfRule(S,x.k);
-    h+=`<tr data-rk="${x.k}"><td class="l"><b>${esc(x.n)}</b></td><td class="c">${x.t==='k'?`<select data-rm ${dis}><option value="B"${r.m==='B'?' selected':''}>막음</option><option value="W"${r.m==='W'?' selected':''}>경고</option><option value="O"${r.m==='O'?' selected':''}>끔</option></select>`:x.t==='g'?`<label><input type="checkbox" data-rg ${+r.v?'checked':''} ${dis}> 사용</label>`:''}</td>
+    h+=`<tr data-rk="${x.k}"><td class="l"><b>${esc(x.n)}</b></td><td class="c">${x.t==='k'?`<select data-rm ${dis}><option value="B"${r.m==='B'?' selected':''}>차단</option><option value="W"${r.m==='W'?' selected':''}>경고</option><option value="O"${r.m==='O'?' selected':''}>끔</option></select>`:x.t==='g'?`<label><input type="checkbox" data-rg ${+r.v?'checked':''} ${dis}> 사용</label>`:''}</td>
       <td class="c">${x.t==='g'||(x.t==='k'&&!x.u)?'':`<input type="number" data-rv value="${r.v}" step="0.5" style="width:64px" ${dis}> <small>${esc(x.u||'')}</small>`}</td><td class="l"><small>${esc(x.d)}</small></td></tr>`;}
-  h+=`</table></div><label class="fld fgrow sfhol"><span>공휴일(쉼표로 구분, YYYY-MM-DD) — 근무표 머리에 빨갛게 표시, 「공휴일 근무를 휴일근로로 셈」이 켜져 있으면 휴일근로로 계산</span><textarea id="sfHol" rows="3" ${dis}>${esc(S.hol||'')}</textarea></label>`;
+  h+=`</table></div><label class="fld fgrow sfhol"><span>공휴일(쉼표로 구분, YYYY-MM-DD) — 근무표 머리에 빨갛게 표시, 「공휴일 근무를 휴일근로로 계산」이 켜져 있으면 휴일근로로 계산</span><textarea id="sfHol" rows="3" ${dis}>${esc(S.hol||'')}</textarea></label>`;
   $('sf-rule').innerHTML=h;}
 function sfSetSave(fn){const S=JSON.parse(JSON.stringify(sfSetOf(SF.stn)));fn(S);sfPut('set|'+S.id,S);sfFlash('sfRuleMsg','저장했습니다.');}
 function sfRuleChange(el){const tr=el.closest('[data-rk]');if(el.id==='sfSetSel'){const c=JSON.parse(JSON.stringify(sfRec('cfg')||{}));c.stnSet=c.stnSet||{};c.stnSet[SF.stn]=el.value;sfPut('cfg',c);sfRender();return;}
@@ -340,7 +340,7 @@ function sfRuleChange(el){const tr=el.closest('[data-rk]');if(el.id==='sfSetSel'
   if(el.id==='sfSetNm2'){sfSetSave(S=>{S.nm=el.value.trim()||S.nm;});sfRender();return;}
   if(!tr)return;const k=tr.dataset.rk;sfSetSave(S=>{const r=S.r[k]=Object.assign({},sfRule(S,k));if(el.hasAttribute('data-rm'))r.m=el.value;else if(el.hasAttribute('data-rg'))r.v=el.checked?1:0;else r.v=+el.value||0;});}
 function sfSetCopy(){const S=sfSetOf(SF.stn),id='C'+Date.now().toString(36),n=JSON.parse(JSON.stringify(S));n.id=id;n.nm=S.nm+' (복사)';sfPut('set|'+id,n);const c=JSON.parse(JSON.stringify(sfRec('cfg')||{}));c.stnSet=c.stnSet||{};c.stnSet[SF.stn]=id;sfPut('cfg',c);sfRender();}
-async function sfSetReset(){const S=sfSetOf(SF.stn);if(!(await ask(`「${S.nm}」을 ${S.base==='JP'?'일본':'한국'} 기본값으로 되돌릴까요?`)))return;const d=sfSetDefault(S.base);d.id=S.id;if(S.id!==S.base)d.nm=S.nm;sfPut('set|'+S.id,d);sfRender();}
+async function sfSetReset(){const S=sfSetOf(SF.stn);if(!(await ask(`「${S.nm}」을 ${S.base==='JP'?'일본':'한국'} 기본값으로 되돌리시겠습니까?`)))return;const d=sfSetDefault(S.base);d.id=S.id;if(S.id!==S.base)d.nm=S.nm;sfPut('set|'+S.id,d);sfRender();}
 
 const SF_SMPNM={jp:['佐藤 陽菜','鈴木 大翔','高橋 結衣','田中 蓮','伊藤 美咲','渡辺 悠斗','山本 さくら','中村 湊','小林 葵','加藤 陽太','吉田 凛','山田 颯','佐々木 芽依','松本 樹','井上 心春','木村 大和','林 七海','清水 蒼'],kr:['김하늘','박서준','이서연','정도윤','최지우','강민준','조수아','윤시우','장하은','임주원','한예린','오지호','서다인','신유찬','권나윤','황도현','안채원','송태윤']};
 /* 예시 자료: 운송 패턴 · 직원 18명 · 필요 인원 · 요청 · 이달 근무표(예시) */
@@ -351,7 +351,7 @@ function sfSample(){const stn=SF.stn,jp=sfCountry(stn)==='JP';sfPat0();
     ['램프 · 수하물','램프',['램프','위험물']],['램프 · 수하물','램프',['램프']],['램프 · 수하물','램프',['램프']],['램프 · 수하물','램프',['램프','위험물']],['사무','사무',['발권']]];
   const ids=[];SP.forEach((s,i)=>{const id='E'+Date.now().toString(36)+i;ids.push(id);planSave('sft','emp|'+id,{smp:1,id,nm:NM[i],no:(jp?'J':'K')+String(1001+i),stn,dept:s[0],role:s[1],sk:s[2].concat(jp?['일본어']:['한국어']),emp:i===17?'계약':'정규',wh:40,night:i===4||i===12?0:1,early:i===9?0:1,al:[15,12,10,15,8,14,15,11,9,15,6,13,15,10,12,15,14,15][i],wage:0,sx:s[2].includes('위험물')?{'위험물':dstr(dnum(today())+(i===1?140:18))}:undefined,ps:i===9?dstr(dnum(sfAddYm(SF.ym,1)+'-01')+4):i===15?dstr(dnum(today())+300):undefined});});
   const nd={};for(let w=1;w<=8;w++){nd[w]=['','','','','',3,6,6,6,6,5,5,5,5,4,5,5,5,4,3,3,2,1,''];}planSave('sft','need|'+stn,{h:nd,smp:1});
-  // 예시 근무표(간단한 자동 배치): 주 2일 휴무를 고르게 돌리고, 날마다 필요 인원이 모자란 시간대를 채우는 근무조를 고름
+  // 예시 근무표(간단한 자동 배치): 주 2일 휴무를 고르게 돌리고, 날마다 필요 인원이 부족한 시간대를 채우는 근무조를 고름
   const ym=SF.ym,N=sfDays(ym),n0=dnum(ym+'-01'),S=sfSetOf(stn),P=sfPats(),need=nd,a={},rq={};
   const OPT={'카운터':['E1','E2','D1','L1'],'게이트 · 도착':['G1','L2','D1'],'램프 · 수하물':['R1','R2'],'사무':['D1','T1']};
   const X={};for(const c in P)X[c]=sfPatCalc(P[c],S);
@@ -369,7 +369,7 @@ function sfSample(){const stn=SF.stn,jp=sfCountry(stn)==='JP';sfPat0();
         for(let i=0;i<48;i++){const m=i*30;if(sfAt(x,m)){const nd=+H[Math.floor(i/2)]||0;v+=cov[i]<nd?3:-.4;if(e.sup&&sv[i]===0)v+=4;}}
         if(c===pv)v+=1;if(v>bv){bv=v;best=c;}}
       best=best||opts[0];a[e.id][d]=best;const x=X[best];for(let i=0;i<48;i++){const m=i*30;if(sfAt(x,m)){cov[i]++;if(e.sup)sv[i]++;}}}}
-  // 다듬기: 모자란 시간대 · 감독자 빈 시간이 줄어드는 쪽으로 근무조를 바꿔 봄(근무 간격 11시간 · 이른 근무 연속 지킴)
+  // 다듬기: 부족한 시간대 · 감독자 빈 시간이 줄어드는 쪽으로 근무조를 바꿔 봄(근무 간격 11시간 · 이른 근무 연속 지킴)
   const eH=sfRv(S,'eH')*60,okAt=(e,d,c)=>{const x=X[c],p=X[a[e.id][d-1]],q=X[a[e.id][d+1]];if(!e.early&&x.s<eH)return false;if(!e.night&&(x.x||x.night>=120))return false;if(p&&p.s!=null&&x.s+1440-p.e<660)return false;if(q&&q.s!=null&&q.s+1440-x.e<660)return false;
     if(x.s<eH){let k=1;for(let z=d-1;z>=1;z--){const y=X[a[e.id][z]];if(y&&y.s!=null&&y.s<eH)k++;else break;}for(let z=d+1;z<=N;z++){const y=X[a[e.id][z]];if(y&&y.s!=null&&y.s<eH)k++;else break;}if(k>3)return false;}return true;};
   const cost=d=>{const cov=new Array(48).fill(0),sv=new Array(48).fill(0),H=need[isoDow(n0+d-1)]||[];for(const e of emps){const x=X[a[e.id][d]];if(!x||x.s==null)continue;for(let i=0;i<48;i++){const m=i*30;if(sfAt(x,m)){cov[i]++;if(e.sup)sv[i]++;}}}
@@ -402,8 +402,8 @@ async function sfSampleClear(){const stn=SF.stn,E=sfAll('emp|').filter(e=>e.stn=
   const sp=sfAll('pat|').filter(p=>p.smp||SF_PAT0.some(a=>a[0]===p.c&&a[1]===p.n&&a[4]===p.s&&a[5]===p.e));
   if(sp.length&&!sfAll('emp|').some(e=>sfIsSmp(e))&&(await ask(`예시 근무 패턴 ${sp.length}개(E1 · D1 · 휴 등)도 삭제하시겠습니까?\n「취소」를 누르면 패턴은 남겨 두고 회사 근무 패턴으로 수정해 사용할 수 있습니다.`))){for(const p of sp)planSave('sft','pat|'+p.c,Object.assign({},p,{del:1}));dirty();}
   try{audLog('근무표 예시 자료 삭제',stn);}catch(e){}sfRender();sfFlash('sfMsg','예시 자료를 삭제했습니다.');}
-async function sfClearMonth(){const ym=SF.ym,stn=SF.stn,R=sfRos(ym,stn);if(R.st==='F'){sfFlash('sfMsg','확정된 근무표입니다. 「확정 풀기」 뒤에 비우세요.');return;}
-  const emps=sfEmps(stn,SF.dept);if(!(await ask(`${ym} ${stn}${SF.dept?' '+SF.dept:''} 근무표의 칸을 모두 비울까요?\n잠근 칸과 요청은 남깁니다. 「되돌리기」로 되돌릴 수 있습니다.`)))return;
+async function sfClearMonth(){const ym=SF.ym,stn=SF.stn,R=sfRos(ym,stn);if(R.st==='F'){sfFlash('sfMsg','확정된 근무표입니다. 「확정 해제」 뒤에 비우세요.');return;}
+  const emps=sfEmps(stn,SF.dept);if(!(await ask(`${ym} ${stn}${SF.dept?' '+SF.dept:''} 근무표의 칸을 모두 비우시겠습니까?\n잠근 칸과 요청은 유지됩니다. 「되돌리기」로 되돌릴 수 있습니다.`)))return;
   let n=0;sfEditRos(R=>{for(const e of emps){const a=R.a[e.id]||{},lk=R.lk[e.id]||{};for(const d in a){if(lk[d])continue;delete a[d];n++;}}},'');sfFlash('sfMsg',`${n}칸을 비웠습니다.`);}
 /* 이벤트 */
 function sfWire(){

@@ -61,9 +61,9 @@ async def main():
         r=await pg.evaluate(f"""(()=>{{const P=Object.values(DB.msg.ps).filter(p=>p.cd&&p.cd.key==='leg:'+{json.dumps(L['id'])});return {{n:P.length,ch:P.map(p=>p.c),k:P.map(p=>p.cd.k),go:P[0]&&P[0].cd.go,badge:document.getElementById('msgN').textContent}};}})()""")
         chk(r['n']>=1 and 'ops' in r['ch'] and r['k'][0]=='cnl','결항 → 「운항 상황」 카드',r)
         chk(any(c.startswith('s:') for c in r['ch']),'결항 카드가 관련 공항 채널에도',r)
-        await pg.click('button[data-act="cnl"]');await pg.wait_for_timeout(300)   # 결항 취소 → 3분 안 같은 편 = 카드 고침
+        await pg.click('button[data-act="cnl"]');await pg.wait_for_timeout(300)   # 결항 취소 → 3분 안 같은 편 = 카드 수정
         r2=await pg.evaluate(f"""Object.values(DB.msg.ps).filter(p=>p.cd&&p.cd.key==='leg:'+{json.dumps(L['id'])}&&p.c==='ops').map(p=>p.cd.k)""")
-        chk(r2==['ok'],'3분 안에 같은 편을 다시 변경하면 카드를 고침(새 카드 없음)',r2)
+        chk(r2==['ok'],'3분 안에 같은 편을 다시 변경하면 카드를 수정(새 카드 없음)',r2)
         await pg.wait_for_timeout(4200)
         r=await pg.evaluate(f"""(()=>{{const p=Object.values(DB.msg.ps).find(p=>p.cd&&p.cd.key==='leg:'+{json.dumps(L['id'])}&&p.c==='ops');return Object.values(DB.msg.ps).filter(q=>q.p===p.id).map(q=>q.nm);}})()""")
         chk(len(r)>=1,'시연: 가상 직원이 카드에 답글',r)

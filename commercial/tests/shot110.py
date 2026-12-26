@@ -100,7 +100,7 @@ async def main():
             st,j,_=call('GET',f'chans/{sid}/msgs',None,ckb);chk(st==404,'다른 사람은 내 「나에게」 못 봄',st)
             st,j,_=call('POST','msgs',{'ch':sid,'x':'[ ] 동계 보고서\n[ ] 회의 준비'},cka);mid=j['msg']['id']
             call('PATCH',f'msgs/{mid}',{'x':'[x] 동계 보고서\n[ ] 회의 준비'},cka);st,j,_=call('GET',f'chans/{sid}/msgs',None,cka);m=[x for x in j['msgs'] if x['id']==mid][0];chk(m['ed']==0 and m['x'].startswith('[x]'),'체크만 변경하면 「수정됨」 없음',m)
-            call('PATCH',f'msgs/{mid}',{'x':'[x] 동계 보고서 제출\n[ ] 회의 준비'},cka);st,j,_=call('GET',f'chans/{sid}/msgs',None,cka);m=[x for x in j['msgs'] if x['id']==mid][0];chk(m['ed']==1,'글자를 고치면 「수정됨」',m)
+            call('PATCH',f'msgs/{mid}',{'x':'[x] 동계 보고서 제출\n[ ] 회의 준비'},cka);st,j,_=call('GET',f'chans/{sid}/msgs',None,cka);m=[x for x in j['msgs'] if x['id']==mid][0];chk(m['ed']==1,'글자를 수정하면 「수정됨」',m)
             # 조직도 CSV 파트 열
             st,j,_=call('POST','admin/org',{'dry':1,'rows':[{'lid':'sd0102','nm':'김지점','hq':'공항서비스본부','dept':'인천공항지점','part':'수하물파트','stn':'ICN'}]},cka);chk(any('수하물파트' in x['to'] for x in j['move']),'조직도 CSV 「파트」 열 → 이동 미리 보기',j.get('move'))
             # ── 화면(서버)
@@ -112,7 +112,7 @@ async def main():
             A=await page(cka);B=await page(ckb,390,844,True)
             r=await A.evaluate("({srv:[...document.querySelectorAll('#mgQuick .gsrv')].every(x=>!x.hidden),me:document.querySelector('#mgMe b').textContent})");chk(r['srv'] and r['me']=='오창우','서버판: 언급 · 저장 단추 · 내 이름 메뉴',r)
             await A.click('.mgci[data-c="all"]');await A.fill('#mgIn','@여객');await A.wait_for_timeout(200)
-            r=await A.evaluate("[...document.querySelectorAll('.mgatl:not([hidden]) button')].map(x=>x.textContent)");chk(any('여객서비스파트' in x and '파트' in x and '전원에게' in x for x in r),'서버판 @여객 → 파트 고르기',r)
+            r=await A.evaluate("[...document.querySelectorAll('.mgatl:not([hidden]) button')].map(x=>x.textContent)");chk(any('여객서비스파트' in x and '파트' in x and '전원에게' in x for x in r),'서버판 @여객 → 파트 선택',r)
             await A.keyboard.press('Escape');await A.fill('#mgIn','')
             await B.wait_for_timeout(3500)
             await B.evaluate("go('msg')");await B.click('.mgci[data-c="all"]') if await B.is_visible('.mgci[data-c="all"]') else None;await B.wait_for_timeout(600)

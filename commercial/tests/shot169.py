@@ -1,4 +1,4 @@
-# 3.51.1 사람 고르기 다시 디자인(권한 개인 추가 · 계약 서명자 · 설문 대상 · 메시지 채널) — 줄바꿈 · 겹침 · 모양 점검, PC · 휴대폰
+# 3.51.1 사람 선택 다시 디자인(권한 개인 추가 · 계약 서명자 · 설문 대상 · 메시지 채널) — 줄바꿈 · 겹침 · 모양 점검, PC · 휴대폰
 import asyncio,json,os,re,subprocess,time,urllib.request,urllib.parse
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8848;U=f'http://localhost:{PORT}/'
@@ -50,7 +50,7 @@ async def main():
                 A=await page(w,h,'ct');await A.wait_for_timeout(800)
                 await A.evaluate("document.querySelector('#pCt [data-ct=new]').click()");await A.wait_for_timeout(1200)
                 await A.evaluate("(document.querySelector('#pCt [data-ct=pick][data-v=step]')||document.querySelector('#pCt [data-ct=pick]')).click()");await A.wait_for_timeout(800)
-                good(await A.evaluate(CHK,'.ctpick .mgpw'),dv,'계약 서명자 고르기');await A.screenshot(path=f'/tmp/s169_ct_{dv}.png');await A.context.close()
+                good(await A.evaluate(CHK,'.ctpick .mgpw'),dv,'계약 서명자 선택');await A.screenshot(path=f'/tmp/s169_ct_{dv}.png');await A.context.close()
                 A=await page(w,h,'sv');await A.wait_for_timeout(800)
                 await A.evaluate("document.querySelector('#pSy [data-sy=new]').click()");await A.wait_for_timeout(1200)
                 await A.evaluate("document.querySelector('#pSy [data-v=sel]')?.click()");await A.wait_for_timeout(500);await A.evaluate("(document.querySelector('#pSy [data-sy=upick]')||{click(){}}).click()");await A.wait_for_timeout(800)

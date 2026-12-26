@@ -163,18 +163,18 @@ function sfaUnmet(ym,stn,dept){const M=sfaModel(ym,stn,'',{mode:'fill'}),C=sfaCo
         if(lk)why='잠근 칸';else if(r.must||r.t==='L')why='직접 넣은 근무가 남아 있음(「다시 만들기」로 반영)';
         else{const sh=[],su=[];for(const s of p.st){if(M.need[d]&&C.cov[d][s]-1<M.need[d][s])sh.push(s);if(RU.sup&&e.sup&&C.sp[d][s]===1&&C.cov[d][s]>1)su.push(s);}
           let paid=0;for(let x=1;x<=N;x++){const z=e.A[x+IX];if(z>=0)paid+=PT[z].w;else if(z===SFA_LV)paid+=RU.dstd;}
-          why=sh.length?`쉬면 ${rng(d,sh)} 필요 인원이 모자람`:su.length?`쉬면 ${rng(d,su)} 감독자가 없음`:paid-p.w<e.paidT-RU.ctr?`쉬면 계약 근무시간에 모자람(${sfH(paid-p.w)} / ${sfH(e.paidT)}시간)`:'다른 날과 맞바꿀 여지 있음(공평 · 근무 흐름으로 배치)';}}
+          why=sh.length?`쉬면 ${rng(d,sh)} 필요 인원이 부족`:su.length?`쉬면 ${rng(d,su)} 감독자가 없음`:paid-p.w<e.paidT-RU.ctr?`쉬면 계약 근무시간에 부족(${sfH(paid-p.w)} / ${sfH(e.paidT)}시간)`:'다른 날과 맞바꿀 여지 있음(공평 · 근무 흐름으로 배치)';}}
       else{if(r.p<0){if(v>=0&&PT[v].c===r.c)continue;why='등록되지 않았거나 근무가 아닌 코드';}else{if(v===r.p)continue;const p=PT[r.p];
           if(lk)why='잠근 칸';else if(!e.as[r.p])why=p.sk&&RU.skill&&!(sfRec('emp|'+e.id).sk||[]).includes(p.sk)?`「${p.sk}」 자격 필요`:p.nt&&RU.staff?'야간 근무 불가 직원':p.early&&RU.staff?'이른 출근 불가 직원':'자동 배치할 수 없는 근무조(교육 · 대기 · 휴게 부족 등)';
           else if(v===SFA_LV)why='그날 연차';else{const old=e.A[d+IX];e.A[d+IX]=SFA_BL;const bad=sfaCheck(M,i,d,r.p);e.A[d+IX]=old;
-            if(bad)why=bad;else if(v===SFA_OFF)why='그날 휴무(주 휴일 · 월 휴무일 배치)';else{const q=PT[v],sh=[];for(const s of q.st)if(p.st.indexOf(s)<0&&M.need[d]&&C.cov[d][s]-1<M.need[d][s])sh.push(s);why=sh.length?`변경하면 ${rng(d,sh)} 필요 인원이 모자람`:'변경할 여지 있음(필요 인원 · 공평으로 배치)';}}}}
+            if(bad)why=bad;else if(v===SFA_OFF)why='그날 휴무(주 휴일 · 월 휴무일 배치)';else{const q=PT[v],sh=[];for(const s of q.st)if(p.st.indexOf(s)<0&&M.need[d]&&C.cov[d][s]-1<M.need[d][s])sh.push(s);why=sh.length?`변경하면 ${rng(d,sh)} 필요 인원이 부족`:'변경할 여지 있음(필요 인원 · 공평으로 배치)';}}}}
       out.push({eid:e.id,nm:e.nm,dept:e.dept,d,lab,cur,why,must:r.must||r.t==='L'?1:0});}});
   return out.sort((a,b)=>(b.must-a.must)||a.d-b.d||a.nm.localeCompare(b.nm));}
 
 /* ── 화면 ── */
 function sfaOptRead(){const o=SFA.opt;o.fN=$('sfaFN').checked?1:0;o.fE=$('sfaFE').checked?1:0;o.fW=$('sfaFW').checked?1:0;o.pO=$('sfaPO').checked?1:0;o.pS=$('sfaPS').checked?1:0;o.pri=$('sfaPri').value;o.lvl=+$('sfaLvl').value;return o;}
 function sfaView(v){$('sfaOpt').hidden=v!=='opt';$('sfaProg').hidden=v!=='run';$('sfaRes').hidden=v!=='res';}
-function sfaOpen(){const R=sfRos(SF.ym,SF.stn);if(R.st==='F'){sfFlash('sfMsg','확정된 근무표입니다. 「확정 풀기」 뒤에 자동 초안을 만드세요.');return;}if(!sfCan(SF.stn)){sfFlash('sfMsg','이 지점의 입력 권한이 없습니다.');return;}
+function sfaOpen(){const R=sfRos(SF.ym,SF.stn);if(R.st==='F'){sfFlash('sfMsg','확정된 근무표입니다. 「확정 해제」 후 자동 초안을 만드세요.');return;}if(!sfCan(SF.stn)){sfFlash('sfMsg','이 지점의 입력 권한이 없습니다.');return;}
   const o=SFA.opt;$('sfaFN').checked=!!o.fN;$('sfaFE').checked=!!o.fE;$('sfaFW').checked=!!o.fW;$('sfaPO').checked=!!o.pO;$('sfaPS').checked=!!o.pS;$('sfaPri').value=o.pri;$('sfaLvl').value=o.lvl;
   $('sfaTitle').textContent='자동 초안';sfaPre();sfaView('opt');$('sfaDlg').hidden=false;$('sfaDlg').scrollTop=0;histPush('sfa');}
 function sfaClose(){if($('sfaDlg').hidden||SFA.busy)return;$('sfaDlg').hidden=true;histOvOff('sfa');}
@@ -185,8 +185,8 @@ function sfaPre(){const o=SFA.opt;document.querySelectorAll('#sfaMode button').f
   $('sfaModeMsg').textContent=o.mode==='fill'?'넣어 둔 칸과 잠근 칸은 그대로 두고 빈칸만 채웁니다.':'잠근 칸과 연차 · 결근 · 교육 · 대기 칸만 남기고, 근무 · 휴무 칸은 새로 만듭니다.';
   const warn=[];if(!M.offC)warn.push('「근무 패턴」에 종류가 「휴무」인 패턴이 없어 휴무 칸을 넣을 수 없습니다. 휴무 패턴을 먼저 추가하세요.');
   if(!M.PT.some(p=>p.auto))warn.push('자동 배치할 수 있는 근무 패턴(종류 「근무」)이 없습니다.');
-  if(M.noPat.length)warn.push(`맡을 수 있는 근무조가 없어 건너뛰는 직원: ${M.noPat.join(', ')} — 「직원」 탭의 「자동 배치 근무조」에 코드를 넣으세요.`);
-  if(!M.need.some(Boolean))warn.push('「필요 인원」 표가 비어 있습니다. 필요 인원 없이 날짜 · 시간대에 고르게 나눕니다.');
+  if(M.noPat.length)warn.push(`맡을 수 있는 근무조가 없어 건너뛰는 직원: ${M.noPat.join(', ')} — 「직원」 탭의 「자동 배치 근무조」에 코드를 입력하세요.`);
+  if(!M.need.some(Boolean))warn.push('「필요 인원」 표가 비어 있습니다. 필요 인원 없이 날짜 · 시간대에 균등하게 배분합니다.');
   if(!M.lvC&&inS.some(e=>Object.values(e.RQ).some(r=>r.t==='L')))warn.push('종류가 「연차」인 패턴이 없어 연차 요청은 휴무로 넣지 않고 비워 둡니다.');
   SFA.ok=!!M.offC&&M.PT.some(p=>p.auto)&&cells>0;
   $('sfaPre').innerHTML=`<div class="sfakp"><div><b>${cells}</b><span>채울 칸</span></div><div><b>${keep}</b><span>그대로 두는 칸</span></div><div><b>${mu}</b><span>필수 요청</span></div><div><b>${po}</b><span>희망 휴무</span></div><div><b>${ps}</b><span>희망 근무조</span></div></div>`+
@@ -207,8 +207,8 @@ function sfaApply(r){let n=0;sfEditRos(R=>{for(const id in r.out){const a=R.a[id
 function sfaRunSync(o,seed){const ym=SF.ym,stn=SF.stn,dept=SF.dept,before=sfaStat(ym,stn),M=sfaModel(ym,stn,dept,o),t=Date.now(),sol=sfaSolver(M,o,seed||1);while(!sol.done)sol.step(50000);const r=sol.result(),n=sfaApply(r);return {before,after:sfaStat(ym,stn),n,hard:r.hard,it:r.it,ms:Date.now()-t,noPat:M.noPat,cost:Math.round(r.cost),cost0:Math.round(r.cost0)};}
 function sfaResult(fresh){const ym=SF.ym,stn=SF.stn,dept=SF.dept,st=sfaStat(ym,stn),L=fresh?SFA.last:null,um=sfaUnmet(ym,stn,dept),F=sfaFair(ym,stn,dept);
   const ch=(a,b,u)=>L?`<small>${a}${u} → </small><b class="${b<a?'pos':b>a?'neg':''}">${b}${u}</b>`:`<b>${b}${u}</b>`,r1=x=>Math.round(x*10)/10;
-  let h=fresh?`<p class="sfadone"><b>${L.n}칸을 근무표에 넣었습니다.</b> <span class="msg">${num(L.it)}번 바꿔 봄 · ${(L.ms/1000).toFixed(1)}초. 마음에 들지 않으면 「되돌리기」, 다른 배치를 보려면 「다른 안 만들기」를 누르세요. 넣은 뒤에는 평소처럼 직접 수정할 수 있습니다.</span></p>`:'';
-  h+=`<div class="sfakp"><div>${ch(L&&L.before.B,st.B,'')}<span>막음</span></div><div>${ch(L&&L.before.W,st.W,'')}<span>경고</span></div><div>${ch(L&&r1(L.before.short),r1(st.short),'')}<span>필요 인원 부족(인 · 시간)</span></div><div>${ch(L&&r1(L.before.sup),r1(st.sup),'')}<span>감독자 없는 시간</span></div><div><b>${st.mM} / ${st.mT}</b><span>필수 요청 반영</span></div><div><b>${st.pM} / ${st.pT}</b><span>희망 요청 반영</span></div><div><b>${st.blank}</b><span>빈칸(지점 전체)</span></div></div>`;
+  let h=fresh?`<p class="sfadone"><b>${L.n}칸을 근무표에 넣었습니다.</b> <span class="msg">${num(L.it)}번 바꿔 봄 · ${(L.ms/1000).toFixed(1)}초. 결과를 취소하려면 「되돌리기」, 다른 배치를 비교하려면 「다른 안 만들기」를 누르세요. 적용한 뒤에도 직접 수정할 수 있습니다.</span></p>`:'';
+  h+=`<div class="sfakp"><div>${ch(L&&L.before.B,st.B,'')}<span>차단</span></div><div>${ch(L&&L.before.W,st.W,'')}<span>경고</span></div><div>${ch(L&&r1(L.before.short),r1(st.short),'')}<span>필요 인원 부족(인 · 시간)</span></div><div>${ch(L&&r1(L.before.sup),r1(st.sup),'')}<span>감독자 없는 시간</span></div><div><b>${st.mM} / ${st.mT}</b><span>필수 요청 반영</span></div><div><b>${st.pM} / ${st.pT}</b><span>희망 요청 반영</span></div><div><b>${st.blank}</b><span>빈칸(지점 전체)</span></div></div>`;
   if(L&&L.noPat.length)h+=`<ul class="sfawarn"><li>맡을 근무조가 없어 건너뛴 직원: ${esc(L.noPat.join(', '))}</li></ul>`;
   h+=`<h4>반영되지 않은 요청 <small>${um.length}건 · 지금 근무표 기준</small></h4>`+(um.length?`<div class="sfscr"><table class="slt sfaum"><tr><th>날짜</th><th>직원</th><th>요청</th><th>배치</th><th>이유</th></tr>${um.map(u=>`<tr data-ge="${u.eid}" data-gd="${u.d}" class="${u.must?'must':''}"><td class="c mono">${u.d}일</td><td class="l"><b>${esc(u.nm)}</b></td><td class="l">${esc(u.lab)}</td><td class="c mono">${esc(u.cur)}</td><td class="l">${esc(u.why)}</td></tr>`).join('')}</table></div><p class="msg">줄을 누르면 근무표에서 그 칸으로 갑니다.</p>`:'<p class="msg">모든 요청이 반영되어 있습니다(빈칸의 요청은 집계하지 않습니다).</p>');
   // 공평 지표: 부서 평균과 2 넘게 차이 나면 표시

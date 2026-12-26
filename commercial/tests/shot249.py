@@ -48,10 +48,10 @@ async def main():
             # 직인
             await A.click('#ctSide [data-v="slr"]');await A.wait_for_selector('[data-hs="slset"]');await A.click('[data-hs="slset"]');await sig(A);await A.wait_for_selector('.sxcard .hsseal img');chk(True,'직인 등록');await shot(A,'seal')
             # 보내기
-            await A.click('#ctSide [data-v="send"]');await A.wait_for_selector('.hstpls button');n=await A.locator('.hstpls button').count();chk(n==5,'서식 5개',n);await bad_layout(A,'서식 고르기');await shot(A,'tpl')
+            await A.click('#ctSide [data-v="send"]');await A.wait_for_selector('.hstpls button');n=await A.locator('.hstpls button').count();chk(n==5,'서식 5개',n);await bad_layout(A,'서식 선택');await shot(A,'tpl')
             await A.click('.hstpls button:has-text("근로계약서")');await A.wait_for_selector('.hspeople');await A.fill('#hsPq','영업기획');await A.wait_for_timeout(200);chk(await A.evaluate("document.activeElement.id")=='hsPq','검색 중 입력 위치 유지')
             for nm in ('윤새봄','차이든'):await A.click(f'.hsp:has-text("{nm}")')
-            chk('2명' in await A.inner_text('[data-hs="wn"]'),'직원 2명 선택');await bad_layout(A,'직원 고르기');await shot(A,'people')
+            chk('2명' in await A.inner_text('[data-hs="wn"]'),'직원 2명 선택');await bad_layout(A,'직원 선택');await shot(A,'people')
             await A.click('[data-hs="wn"]');await A.wait_for_selector('.hsvars');t=await A.inner_text('#ctMain');chk('벨라에어' in t and await A.is_disabled('[data-hs="wn"]'),'인사 · 회사 값은 채워지고, 빈 값이 있으면 보낼 수 없음');await shot(A,'vals0')
             n=await A.locator('.hsv.miss input').count()
             for i in range(n):

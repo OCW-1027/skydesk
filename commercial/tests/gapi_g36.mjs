@@ -30,10 +30,10 @@ MK.id = sq.prepare(`SELECT id FROM users WHERE lid='maker'`).get().id;
 const A = await mkUser('a1', '직원 가', '영업기획팀'), B = await mkUser('b1', '직원 나', '영업기획팀'), V = await mkUser('v1', '조회자', '객실팀', 'V');
 const ver = () => sq.prepare(`SELECT v FROM meta WHERE k='ver'`).get().v, n = (q, ...a) => sq.prepare(q).get(...a).n, TB = `SELECT COUNT(*) n FROM sqlite_master WHERE name IN ('msg_q','u_photo','ch_ic')`;
 /* 1. 판 올림 */
-ck(ver() === '37' && n(TB) === 3, '새 DB → 판 36 · 표 3');
-{ sq.exec(`DROP TABLE msg_q; DROP TABLE u_photo; DROP TABLE ch_ic; UPDATE meta SET v='35' WHERE k='ver'`); T.G.ok = 0; T.G.wait = 0; let c = 0; const op = GDB.prepare; GDB.prepare = s => { c++; return op(s); }; await call(MK, 'GET', 'cfg'); GDB.prepare = op; ck(ver() === '37' && n(TB) === 3 && c <= 50, `판 35 → 36 이전(문장 ${c}개)`, ver()); }
-{ sq.exec(`DROP TABLE msg_q; UPDATE meta SET v='35' WHERE k='ver'`); T.G.ok = 0; T.G.wait = 0; const ob = GDB.batch; GDB.batch = l => l.some(s => /msg_q/.test(s.sql)) ? Promise.reject(new Error('injected')) : ob(l); await call(MK, 'GET', 'cfg'); GDB.batch = ob; ck(ver() === '35', '만들기 실패 → 판 35에 머묾'); T.G.ok = 0; T.G.wait = 0; await call(MK, 'GET', 'cfg'); ck(ver() === '37' && n(TB) === 3, '다시 시도 → 판 36'); }
-{ sq.exec(`DROP TABLE ch_ic; CREATE TABLE ch_ic(ch TEXT, zz TEXT); INSERT INTO ch_ic VALUES('x','y'); UPDATE meta SET v='35' WHERE k='ver'`); T.G.ok = 0; T.G.wait = 0; await call(MK, 'GET', 'cfg'); ck(ver() === '35' && n(`SELECT COUNT(*) n FROM ch_ic`) === 1, '정의가 다른 표 → 지우지 않고 판 35에 머묾'); sq.exec(`DROP TABLE ch_ic`); T.G.ok = 0; T.G.wait = 0; await call(MK, 'GET', 'cfg'); ck(ver() === '37', '정리 뒤 판 36'); }
+ck(ver() === '38' && n(TB) === 3, '새 DB → 판 36 · 표 3');
+{ sq.exec(`DROP TABLE msg_q; DROP TABLE u_photo; DROP TABLE ch_ic; UPDATE meta SET v='35' WHERE k='ver'`); T.G.ok = 0; T.G.wait = 0; let c = 0; const op = GDB.prepare; GDB.prepare = s => { c++; return op(s); }; await call(MK, 'GET', 'cfg'); GDB.prepare = op; ck(ver() === '38' && n(TB) === 3 && c <= 60, `판 35 → 36 이전(문장 ${c}개)`, ver()); }
+{ sq.exec(`DROP TABLE msg_q; UPDATE meta SET v='35' WHERE k='ver'`); T.G.ok = 0; T.G.wait = 0; const ob = GDB.batch; GDB.batch = l => l.some(s => /msg_q/.test(s.sql)) ? Promise.reject(new Error('injected')) : ob(l); await call(MK, 'GET', 'cfg'); GDB.batch = ob; ck(ver() === '35', '만들기 실패 → 판 35에 머묾'); T.G.ok = 0; T.G.wait = 0; await call(MK, 'GET', 'cfg'); ck(ver() === '38' && n(TB) === 3, '다시 시도 → 판 36'); }
+{ sq.exec(`DROP TABLE ch_ic; CREATE TABLE ch_ic(ch TEXT, zz TEXT); INSERT INTO ch_ic VALUES('x','y'); UPDATE meta SET v='35' WHERE k='ver'`); T.G.ok = 0; T.G.wait = 0; await call(MK, 'GET', 'cfg'); ck(ver() === '35' && n(`SELECT COUNT(*) n FROM ch_ic`) === 1, '정의가 다른 표 → 지우지 않고 판 35에 머묾'); sq.exec(`DROP TABLE ch_ic`); T.G.ok = 0; T.G.wait = 0; await call(MK, 'GET', 'cfg'); ck(ver() === '38', '정리 뒤 판 36'); }
 // 판 35 → 36 기록 실패. 대기 중에는 완료로 알리지 않고 1분 뒤 원래 자료로 재개한다.
 {
   sq.exec("UPDATE meta SET v='35' WHERE k='ver'");
@@ -44,7 +44,7 @@ ck(ver() === '37' && n(TB) === 3, '새 DB → 판 36 · 표 3');
   SKEW+=59000;
   ck((await call(A,'GET','cfg'))[1].ver===35&&ver()==='35','59초에는 대기');
   SKEW+=2000;
-  ck((await call(A,'GET','cfg'))[1].ver===37&&ver()==='37'&&n(TB)===3,'61초에는 자동 재시도');
+  ck((await call(A,'GET','cfg'))[1].ver===38&&ver()==='38'&&n(TB)===3,'61초에는 자동 재시도');
 }
 /* 2. 인용 */
 const sync = async U => (await call(U, 'GET', 'sync?ev=0&cv='))[1], say = async (U, ch, x, o) => call(U, 'POST', 'msgs', Object.assign({ ch, x }, o || {}));
@@ -53,7 +53,7 @@ const m1 = (await say(A, dm, '결과표를 오후 2시까지 보내 드리겠습
 ck(r[0] === 200 && m2.q && m2.q.id === m1.id && m2.q.by === A.id && m2.q.x === m1.x, 'DM 인용 답글', r);
 { const h = (await call(A, 'GET', 'chans/' + dm + '/msgs'))[1].msgs, x = h.find(z => z.id === m2.id), y = h.find(z => z.id === m1.id); ck(x.q.x === m1.x && !('q' in y), '지난 글 읽기에 인용이 붙고, 인용 아닌 글에는 없음', [x, y]); }
 { const e0 = (await sync(A)).ev; const z = (await say(B, dm, '하나 더', { q: m1.id }))[1].msg; const s = (await call(A, 'GET', 'sync?ev=' + e0 + '&cv='))[1]; ck(s.msgs.find(q => q.id === z.id).q.id === m1.id, '동기화에도 인용이 붙음'); }
-await call(A, 'PATCH', 'msgs/' + m1.id, { x: '결과표를 오후 3시까지 보내 드리겠습니다.' }); { const x = (await call(B, 'GET', 'chans/' + dm + '/msgs'))[1].msgs.find(z => z.id === m2.id); ck(/3시/.test(x.q.x), '인용한 글이 고쳐지면 고친 내용으로'); }
+await call(A, 'PATCH', 'msgs/' + m1.id, { x: '결과표를 오후 3시까지 보내 드리겠습니다.' }); { const x = (await call(B, 'GET', 'chans/' + dm + '/msgs'))[1].msgs.find(z => z.id === m2.id); ck(/3시/.test(x.q.x), '인용한 글이 수정되면 수정한 내용으로'); }
 await call(A, 'DELETE', 'msgs/' + m1.id); { const x = (await call(B, 'GET', 'chans/' + dm + '/msgs'))[1].msgs.find(z => z.id === m2.id); ck(x.q.del === 1 && x.q.x === '' && x.q.by === '', '인용한 글이 지워지면 내용 없이 「삭제된 글」', x.q); }
 ck((await say(B, dm, '삭제된 글 인용', { q: m1.id }))[0] === 400, '삭제된 글은 인용할 수 없음');
 const s1 = (await say(A, dm2, '비밀 이야기입니다'))[1].msg;

@@ -29,20 +29,20 @@ async def main():
                 for c in ['rb','cr','hd']: await P.click(f'#T [data-et="{c}"]')
                 t=await P.evaluate("()=>__sed.sedBlocks(document.querySelector('#T .sedarea')).b.find(k=>k.t==='tbl')")
                 chk(vis and t and len(t['x'])==4 and len(t['x'][0])==4 and not t.get('hd'),'표: 칸에 들어가면 표 도구가 보이고, 줄 · 칸 더하기와 머리글 끄기가 됨',[vis,t and (len(t['x']),len(t['x'][0]),t.get('hd'))])
-                # HTML 보기 → 고치기 → 편집기
+                # HTML 보기 → 수정 → 편집기
                 await P.click('#T [data-em="html"]'); src=await P.input_value('#T .sedsrc')
                 await P.fill('#T .sedsrc','<h1 style="text-align:center">새 제목</h1><p>앞 <b>굵게</b> <script>alert(1)</script><img src=x onerror=alert(2)> <span style="color:#1d4ed8">파랑</span></p><ol><li>하나<ol><li>가</li></ol></li><li>둘</li></ol><table><tr><th>a</th><th>b</th></tr><tr><td>1</td><td>2</td></tr></table>')
                 await P.click('#T [data-em="ed"]')
                 B=await P.evaluate("()=>__sed.sedBlocks(document.querySelector('#T .sedarea')).b"); html=await P.inner_html(ed)
-                chk('<h2>' in src and B[0]=={'t':'h1','x':['새 제목'],'al':'c'} and B[2]['lv']==[0,1,0] and B[3]['hd']==1 and 'script' not in html and '<img' not in html and ['파랑','B'] in B[1]['x'],'HTML 보기: 원본이 보이고, 고친 HTML은 정해진 덩어리로 정리(스크립트 · 그림 버림, 색 · 목록 단계 · 표 머리글 유지)',[B,html[:300]])
+                chk('<h2>' in src and B[0]=={'t':'h1','x':['새 제목'],'al':'c'} and B[2]['lv']==[0,1,0] and B[3]['hd']==1 and 'script' not in html and '<img' not in html and ['파랑','B'] in B[1]['x'],'HTML 보기: 원본이 보이고, 수정한 HTML은 정해진 덩어리로 정리(스크립트 · 그림 버림, 색 · 목록 단계 · 표 머리글 유지)',[B,html[:300]])
                 # 텍스트 보기 왕복
                 await P.click('#T [data-em="txt"]'); txt=await P.input_value('#T .sedsrc')
                 await P.fill('#T .sedsrc','# 큰 제목\n본문 한 줄\n- 가\n  - 나\n1. 하나\n2. 둘\n| 구분 | 값 |\n| --- | --- |\n| A | 1 |\n---\n    들여쓴 줄')
                 await P.click('#T [data-em="ed"]'); B=await P.evaluate("()=>__sed.sedBlocks(document.querySelector('#T .sedarea')).b")
-                chk(txt.startswith('# 새 제목') and [k['t'] for k in B]==['h1','p','ul','ol','tbl','hr','p'] and B[2]['lv']==[0,1] and B[4]['hd']==1 and B[6]['ind']==2,'텍스트 보기: 마크다운 비슷한 글로 보이고 고친 글이 제목 · 목록 단계 · 표 · 구분선 · 들여쓰기로 돌아옴',[txt[:80],B])
+                chk(txt.startswith('# 새 제목') and [k['t'] for k in B]==['h1','p','ul','ol','tbl','hr','p'] and B[2]['lv']==[0,1] and B[4]['hd']==1 and B[6]['ind']==2,'텍스트 보기: 마크다운 비슷한 글로 보이고 수정한 글이 제목 · 목록 단계 · 표 · 구분선 · 들여쓰기로 돌아옴',[txt[:80],B])
                 # 텍스트 보기에서 바로 값 읽기(보기 변경하지 않고 저장할 때)
                 await P.click('#T [data-em="txt"]'); await P.fill('#T .sedsrc','바로 저장'); B=await P.evaluate("()=>__sed.sedBlocks(document.querySelector('#T .sedarea')).b")
-                chk(B==[{'t':'p','x':['바로 저장']}],'텍스트 · HTML 보기에 있는 채로 저장해도 고친 내용이 읽힘',B)
+                chk(B==[{'t':'p','x':['바로 저장']}],'텍스트 · HTML 보기에 있는 채로 저장해도 수정한 내용이 읽힘',B)
                 await P.click('#T [data-em="ed"]')
                 # 붙여 넣기: 워드 비슷한 HTML
                 await P.evaluate("""()=>{const ed=document.querySelector('#T .sedarea');ed.innerHTML='<p><br></p>';ed.focus();const dt=new DataTransfer();dt.setData('text/html','<html><head><style>p{}</style></head><body><!--StartFragment--><h2>회의 결과</h2><p style="margin-left:40px">들여쓴 <span style="font-weight:700">문단</span></p><ul><li>첫째</li><li>둘째</li></ul><table><tr><td>x</td><td>y</td></tr></table><p><img src="a.png">그림 뒤</p><script>alert(3)</script><!--EndFragment--></body></html>');dt.setData('text/plain','회의 결과');ed.dispatchEvent(new ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true}));}""")

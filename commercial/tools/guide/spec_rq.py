@@ -1,4 +1,4 @@
-"""기안 — 양식 고르기 → 내용 → 결재선 → 문서 정보 → 미리보기 → 상신"""
+"""기안 — 양식 선택 → 내용 → 결재선 → 문서 정보 → 미리보기 → 상신"""
 import asyncio, datetime, sys
 from rec import Rec, Srv
 MP = "()=>{document.querySelector('#gwList .gwrow.sel [data-gw=\"doc\"],#gwList [data-gw=\"doc\"]').click()}"   # 휴대폰: 문서는 창으로 열림
@@ -30,12 +30,12 @@ async def run(lang='ko'):
         await R.click('[data-opt="sec"] [data-v="open"]', wait=250); await R.click('[data-opt="keep"] [data-v="3"]', wait=250)
         await R.fig('info', '.rqside .wksec >> nth=1', ['[data-opt="sec"]', '[data-opt="keep"]', '.rqdd', '[data-v="recvU"]', '.rqdd >> nth=1', '[data-v="ccU"]'], pad=12, maxh=720); await R.fig('attach', '.rqside .wksec >> nth=2', ['[data-rq="rel"]', '.rqup'], pad=12)
         await R.scene('미리보기로 인쇄될 모양을 확인합니다.', still=False, to='go'); R.zoom(1); await R.click('[data-rq="print"]', until='#wkPrn .wkpaper', wait=600); await R.fig('print', '#wkPrn', ['#wkPrGo', '#wkPrX'], pad=0, maxh=700); await R.click('#wkPrX', wait=300)
-        await R.scene('상신을 누르면 첫 결재자에게 알림이 갑니다.', '아직 다 못 썼으면 임시 보관을 누릅니다.', still=False); R.zoom(1.4); await R.fig('foot', '.rqfoot', ['[data-rq="save"]', '[data-rq="print"]', '[data-rq="go"]'], pad=18); await R.click('[data-rq="go"]', until='.rqcard', wait=700)
+        await R.scene('상신을 누르면 첫 결재자에게 알림이 발송됩니다.', '아직 다 못 썼으면 임시 보관을 누릅니다.', still=False); R.zoom(1.4); await R.fig('foot', '.rqfoot', ['[data-rq="save"]', '[data-rq="print"]', '[data-rq="go"]'], pad=18); await R.click('[data-rq="go"]', until='.rqcard', wait=700)
         assert not await p.locator('#rqT').count(), '상신 실패'
         await p.evaluate("()=>{go('wk')}"); await p.wait_for_timeout(700); await p.click('[data-gw="box"][data-box="mine"]'); await p.wait_for_selector('#gwList .gwrow'); await p.wait_for_timeout(500); R.zoom(1)
         await R.scene('올린 문서는 결재 화면의 기안 문서에서 어디까지 왔는지 볼 수 있습니다.', to='track'); await R.click('#gwList [data-gw="doc"] >> nth=0', until='.gwstep', wait=700); await R.fig('track', '#gwPv', ['.gwstep', '[data-gw="wd"]'], pad=0, maxh=640, mclip='#gwPvM', mpre=MP, mpost=MX); await R.hl('.gwstep')
         await p.evaluate("()=>{const x=document.querySelector('[data-gw=\"pvx\"]');x&&x.click()}"); await p.click('[data-gw="box"][data-box="rej"]'); await p.wait_for_selector('#gwList .gwrow'); await p.wait_for_timeout(400)
-        await R.scene('반려된 문서는 사유를 확인하고 재기안을 눌러 고쳐 올립니다.', to='redo'); await R.click('#gwList [data-gw="doc"] >> nth=0', until='[data-gw="redo"]', wait=700); await R.fig('redo', '#gwPv', ['.gwstep q', '[data-gw="redo"]'], pad=0, maxh=640, mclip='#gwPvM', mpre=MP, mpost=MX); await R.hl('[data-gw="redo"]')
+        await R.scene('반려된 문서는 사유를 확인하고 재기안을 눌러 수정해 올립니다.', to='redo'); await R.click('#gwList [data-gw="doc"] >> nth=0', until='[data-gw="redo"]', wait=700); await R.fig('redo', '#gwPv', ['.gwstep q', '[data-gw="redo"]'], pad=0, maxh=640, mclip='#gwPvM', mpre=MP, mpost=MX); await R.hl('[data-gw="redo"]')
         await R.close(); print('scenes', len(R.sc), 'stills', R.n, 'figs', R.figs)
     finally: sv.stop()
 asyncio.run(run(sys.argv[1] if len(sys.argv) > 1 else 'ko'))

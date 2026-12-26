@@ -206,7 +206,7 @@ function setBooked(l,patch,snap){
   const h=DB.sales[l.id]=DB.sales[l.id]||{},ks=Object.keys(h).sort(),base=ks.length?h[ks[ks.length-1]]:{};
   const prev=h[snap],xs=prev&&prev.x!=null?prev:base,r=h[snap]=Object.assign({},base,prev,patch);for(const k in patch)if(patch[k]==null)delete r[k];
   histPut(prev,r,Object.keys(patch));if(r.x&&RVK&&RVS.has(xs)&&RVS.get(xs)!=='!')delete r.x;
-  else if(r.x)rvPend(r,Object.keys(patch));   // 3.44.15(S53-03): 키 없이 고친 매출 칸 — 나중에 암호문을 풀 때 이 칸은 새 입력(지운 것 포함)을 남김
+  else if(r.x)rvPend(r,Object.keys(patch));   // 3.44.15(S53-03): 키 없이 수정한 매출 칸 — 나중에 암호문을 풀 때 이 칸은 새 입력(지운 것 포함)을 남김
   r.u=editU(prev,base);r.e=editId();delete r.xv;if(DB.ui.me)r.by=DB.ui.me;else delete r.by;   // 삭제한 칸도 기록으로 남겨 공유 때 삭제해진 것이 전달되게 함
   stouch(l.id,snap,!!DB.ui.me);
 }
@@ -224,7 +224,7 @@ function mkcRecs(by,C0){const C=C0||(DB&&DB.mkCfg)||{},o={};for(const s of MKCS)
 /* 3.33.1(S21-01): 같은 저장 시각이면 저장한 사람 이름 → 내용 순으로 정해 어느 순서로 받아도 모든 기기가 같은 값으로 모임(옛 항목 u 0끼리도 같음 — u가 있는 항목은 u 0이 덮지 않음) */
 function mkcCmp(x,y){const d=(x.u||0)-(y.u||0);if(d)return d;const bx=String(x.by||''),by=String(y.by||'');if(bx!==by)return bx<by?-1:1;let jx='',jy='';try{jx=JSON.stringify(x);jy=JSON.stringify(y);}catch(e){}return jx===jy?0:jx<jy?-1:1;}
 /* 3.33.1(S21-02): 내 기기 저장 시각 = 지금과 (그 항목에 이미 있는 시각 + 1) 중 큰 값 — 기기 시계가 늦어도 받은 값 뒤의 수정 · 취소가 이김 */
-/* 3.35.3(GPT 23차 S23-01): 키를 정렬한 내용 문자열 — 대장 쓰기 판단에 그대로 씀(해시 충돌 없음) */
+/* 3.35.3(GPT 23차 S23-01): 키를 정렬한 내용 문자열 — 대장 쓰기 판단에 그대로 사용(해시 충돌 없음) */
 function mkcStable(v){if(v===null||typeof v!=='object')return JSON.stringify(v);if(Array.isArray(v))return '['+v.map(mkcStable).join(',')+']';return '{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+mkcStable(v[k])).join(',')+'}';}
 function mkcHash(k,r){let t='';try{t=k+'\u0001'+JSON.stringify(r);}catch(e){t=k;}let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))%2147483647;return h;}
 function mkcU(prev){return Math.max(Date.now(),((prev&&+prev.u)||0)+1);}
@@ -233,12 +233,12 @@ function mkcMerge(KC){let n=0;if(!KC||typeof KC!=='object')return 0;for(const ke
 function shareData(){plnInit();const o={type:'tw-barchart-share',ver:1,at:Date.now(),by:DB.ui.me||'',sales:DB.sales,memo:DB.memo,grp:DB.grp,tgt:DB.tgt,chx:DB.chx,mkc:mkcRecs()};for(const c of PLN)o[c]=DB[c]||{};return o;}
 const grpTie=(b,a)=>{const x=JSON.stringify(b),y=JSON.stringify(a);return x!==y&&x>y;};
 /* 3.44.16(S54-02) → 3.44.17(S55-01): 키를 기다린 기록을 다시 잠근 것은 입력 시각(u)이 아니라 다시 잠금 순번(xv)으로 표시.
-   기록 고르기: 입력 시각이 늦은 쪽 → 같으면 다시 잠금 순번이 큰 쪽(같은 입력의 최종 암호문). 오래된 대기본을 늦게 다시 잠가도 더 새 입력을 이기지 않음 */
-/* 3.44.18(S56-01): 사용자 입력마다 편집 번호(e)를 붙이고, 입력 시각(u)은 그 기록의 이전 시각보다 늘 크게(editU) — 보고 고친 입력은 언제나 더 늦은 시각.
+   기록 선택: 입력 시각이 늦은 쪽 → 같으면 다시 잠금 순번이 큰 쪽(같은 입력의 최종 암호문). 오래된 대기본을 늦게 다시 잠가도 더 새 입력을 이기지 않음 */
+/* 3.44.18(S56-01): 사용자 입력마다 편집 번호(e)를 붙이고, 입력 시각(u)은 그 기록의 이전 시각보다 늘 크게(editU) — 보고 수정한 입력은 언제나 더 늦은 시각.
    같은 시각이면: 같은 편집(e 같음)끼리만 다시 잠금 순번(xv)으로 최종본을 선택하고, 서로 다른 편집이면 편집 번호로 정해 모든 창 · 팀이 같은 쪽을 고름 */
 const editId=()=>{try{const a=new Uint32Array(2);crypto.getRandomValues(a);return a[0].toString(36)+a[1].toString(36);}catch(e){return Math.random().toString(36).slice(2);}};
 const editU=(...o)=>Math.max(Date.now(),...o.map(x=>x&&x.u?x.u+1:0));
-/* 3.44.19(S57-01): 비교에 진 사본의 암호문으로 빈 칸을 채우는 것은 같은 편집(u · e 같음)의 실제 누락일 때만 — 키를 기다리는 표시(xp)가 있는 대기본이나 다른 편집이면 채우지 않음(이미 지운 값이 되살아나지 않게) */
+/* 3.44.19(S57-01): 비교에 진 사본의 암호문으로 빈 칸을 채우는 것은 같은 편집(u · e 같음)의 실제 누락일 때만 — 키를 기다리는 표시(xp)가 있는 대기본이나 다른 편집이면 채우지 않음(이미 지운 값이 복원되지 않게) */
 /* 3.44.20(S58-01): 채웠으면 변경 수(n)에 넣어, 키 없는 창의 팀 공유 동기화에서도 저장(afterMerge → saveNow)되게 함 */
 const xFill=(b,a,F)=>!!b.x&&!a.x&&!b.xp&&(b.u||0)===(a.u||0)&&(b.e||'')===(a.e||'')&&(b.xv||0)>=(a.xv||0)&&!rvPlain(a,F);
 const recNewer=(b,a)=>{const bu=b.u||0,au=a.u||0;if(bu!==au)return bu>au;if((b.e||'')===(a.e||''))return (b.xv||0)>(a.xv||0);return String(b.e||'')>String(a.e||'');};
@@ -292,7 +292,7 @@ function grpRt(g){const k=g.rt&&DB.grp[g.rt];if(!g.rfn||!g.r){if(k&&!k.del){k.de
   const c=old?Object.assign(old,base):grpNew(Object.assign({id},base));delete c.del;grpSave(c);
   if(g.rt!==c.id){g.rt=c.id;grpSave(g);}   // 부모의 짝 변경도 공유되는 변경으로 저장
   return c;}
-// 오는 편을 직접 고친 경우: 좌석 · 명단 · 편 · 출발일을 가는 편에 올리고 다시 맞춤
+// 오는 편을 직접 수정한 경우: 좌석 · 명단 · 편 · 출발일을 가는 편에 올리고 다시 맞춤
 function grpRtUp(c){const p=c&&c.pid&&DB.grp[c.pid];if(!p||p.del)return null;p.s=c.s;p.ok=c.ok;p.rfn=c.fn;p.rfr=c.fr;p.rto=c.to;p.r=c.f;if(c.memo!=null)p.memo=c.memo;grpSave(p);grpRt(p);return p;}
 // 병합 · 복원 뒤 짝 점검(3.26.4): ① 짝을 잃은 오는 편은 삭제 ② 오는 편이 없어진 가는 편은 오는 편을 다시 만듦(id 고정)
 // ③ 짝이 맞는데 좌석 · 명단 · 단계가 다르면 나중에 저장된 쪽 값으로 맞춤. 같은 자료를 다시 병합하면 아무것도 바뀌지 않음
@@ -421,13 +421,13 @@ function chxClash(x){const ds=chxDates(x);for(const d of ds){const n=dnum(d),dw=
    DB.adm.on 이 0이면 누구나 모든 편을 입력할 수 있음. 관리자를 등록하면 켜지고, 이름(+비밀번호)으로 들어온 사람의 권한대로 화면에서 막음 */
 const ROLE={A:'관리자',E:'입력',V:'조회'};
 /* 화면별 권한(v3.2): 사용자 기록의 pg = 사용할 수 있는 화면 목록(없으면 전체). 등록되지 않은 사람은 adm.gp. 화면에서만 막는 방식 */
-const PGN={todo:'홈',msg:'Garrula(업무 연락)',dash:'영업 대시보드',sis:'영업 실적 분석',prm:'홍보 · 마케팅',entry:'예약 입력',fare:'운임 비교',gpl:'단체 · 인센티브',net:'노선망 · 공항 정보',slot:'슬롯 관리',mkt:'시장 분석',sup:'공급 동향(최신)',chart:'바차트',stn:'지점 현황',srp:'지점 보고',skp:'지점 성과',rtk:'정기 업무',sft:'근무표',kpi:'경영 지표',bud:'사업계획 대비 실적',live:'실시간 운항',sched:'스케줄',fleet:'기재',cfg:'설정',itg:'연계 현황',adm:'관리자'},PAGES=Object.keys(PGN),PGDER={sup:1,srp:1,skp:1,rtk:1,itg:1,adm:1},PAGES_SEL=PAGES.filter(k=>!PGDER[k]);   // 지점 보고 · 성과 · 정기 업무는 지점 현황 권한을 따르므로 권한 고르기 목록에서는 뺌
+const PGN={todo:'홈',msg:'Garrula(업무 연락)',dash:'영업 대시보드',sis:'영업 실적 분석',prm:'홍보 · 마케팅',entry:'예약 입력',fare:'운임 비교',gpl:'단체 · 인센티브',net:'노선망 · 공항 정보',slot:'슬롯 관리',mkt:'시장 분석',sup:'공급 동향(최신)',chart:'바차트',stn:'지점 현황',srp:'지점 보고',skp:'지점 성과',rtk:'정기 업무',sft:'근무표',kpi:'경영 지표',bud:'사업계획 대비 실적',live:'실시간 운항',sched:'스케줄',fleet:'기재',cfg:'설정',itg:'연계 현황',adm:'관리자'},PAGES=Object.keys(PGN),PGDER={sup:1,srp:1,skp:1,rtk:1,itg:1,adm:1},PAGES_SEL=PAGES.filter(k=>!PGDER[k]);   // 지점 보고 · 성과 · 정기 업무는 지점 현황 권한을 따르므로 권한 선택 목록에서는 뺌
 /* 권한 전체 해제(시험 단계): 켜져 있으면(기본) 사용자 권한 · 화면 제한 · 매출 보기 제한 없이 누구나 모든 화면 · 매출 · 입력 · 관리 가능. 「설정 → 권한 해제」에서 끔 */
 const AUTH={ok:false,test:false};   // 로그인 상태(화면 안에서만 유지)
 // 모든 권한 해제: 계정이 없으면 기본으로 켜짐(시연 · 혼자 쓰기), 계정이 생기면 관리자가 직접 켠 경우(1)만
 const openAll=()=>!!DB.ui&&(DB.ui.openAll===1||(DB.ui.openAll!==0&&!(DB.adm&&DB.adm.on&&Object.values(DB.adm.users||{}).some(x=>!x.del))));
 function canPage(k){if(typeof window!=='undefined'&&window.SD_APP==='g')return ['msg','wk','og'].includes(k);   // 3.87.0 D6 4-2: Garrula 단독 앱 — 메신저 · 결재 · 조직도만
-  {const M=typeof window!=='undefined'&&window.__gsrv&&Array.isArray(window.__mods)?window.__mods:null;if(M&&!['todo','msg','my','adm','acl','fm'].includes(k)&&!(k==='crw'&&['fc','cc'].includes(window.__job||''))){const pk={sup:'mkt',srp:'stn',skp:'stn',rtk:'stn',itg:'cfg',gw:'wk',mt:'wk'}[k]||k;if(!M.includes(pk))return false;}}   // 3.89.0 D5 부서별 메뉴(서버 acl/me의 mods — 관리자는 null)
+  {const M=typeof window!=='undefined'&&window.__gsrv&&Array.isArray(window.__mods)?window.__mods:null;if(M&&!['todo','msg','my','adm','acl','fm'].includes(k)&&!(k==='crw'&&['fc','cc'].includes(window.__job||''))){const pk={sup:'mkt',srp:'stn',skp:'stn',rtk:'stn',itg:'cfg',gw:'wk',mt:'wk',eln:'trn',tsc:'trn',qlf:'trn'}[k]||k;if(!M.includes(pk))return false;}}   // 3.89.0 D5 부서별 메뉴(서버 acl/me의 mods — 관리자는 null)
   if(k==='msg'&&DB.cfg&&DB.cfg.msgHide)return false;
   if(k==='prm')return typeof window!=='undefined'&&!!window.__gsrv&&((typeof GS!=='undefined'&&GS.me&&GS.me.mk)||(window.__mktLv||0)>=2);   // 3.95.0 D2 홍보 · 마케팅: mkt 권한 2(조회) 이상
   if(k==='pay')return typeof window!=='undefined'&&!!window.__gsrv&&((typeof GS!=='undefined'&&GS.me&&GS.me.mk)||(window.__payLv||0)>=2||(window.__attLv||0)>=4);   // 3.46.2 급여 작업 · 근태 마감
@@ -435,7 +435,7 @@ function canPage(k){if(typeof window!=='undefined'&&window.SD_APP==='g')return [
   if(k==='crw')return typeof window!=='undefined'&&!!window.__gsrv&&((typeof GS!=='undefined'&&GS.me&&GS.me.mk)||(window.__crewLv||0)>=2||['fc','cc'].includes(window.__job||''));   // 3.47.0 승무원 스케줄: 승무원 본인 · 스케줄 담당(crew 2 이상)
   if(k==='acl')return typeof window!=='undefined'&&!!window.__gsrv&&!!window.__gadm;
   if(k==='fm')return typeof window!=='undefined'&&!!window.__gsrv&&!!(window.__gadm||window.__gfm);   // 3.57.0 양식 관리 담당자   // 3.46.0 권한 관리: 서버 · 관리자(메이커)만
-  if(k==='gw'||k==='wk'||k==='rq'||k==='gd'||k==='rs'||k==='ct'||k==='mt'||k==='og'||k==='bd'||k==='sv'||k==='my'||k==='cert'||k==='att'||k==='trn')return typeof window!=='undefined'&&!!window.__gsrv;   // 3.46.0 그룹웨어: 서버(Garrula)를 쓰는 사이트에서만 — 단독 파일 시연판에서는 숨김   // 3.38.0 업무 연락: 「설정 → 공통」에서 메뉴를 끌 수 있음
+  if(k==='gw'||k==='wk'||k==='rq'||k==='gd'||k==='rs'||k==='ct'||k==='mt'||k==='og'||k==='bd'||k==='sv'||k==='my'||k==='cert'||k==='att'||k==='trn'||k==='eln'||k==='tsc'||k==='qlf')return typeof window!=='undefined'&&!!window.__gsrv;   // 3.46.0 그룹웨어: 서버(Garrula)를 쓰는 사이트에서만 — 단독 파일 시연판에서는 숨김   // 3.38.0 업무 연락: 「설정 → 공통」에서 메뉴를 끌 수 있음
   if(k==='sup')return canPage('mkt');if(k==='itg')return canPage('cfg');if(k==='adm'){if(!(DB.adm&&DB.adm.on)||!loggedIn())return false;const x=meUser();return !!x&&x.role==='A';}   // 3.37.1: 「모든 권한 해제」와 무관하게 실제 로그인한 관리자만 · 3.37.0 관리자 페이지: 계정을 쓰는 상태의 관리자만
      // 연계 현황(3.34.0)은 설정 권한을 따름
   if(k==='srp'||k==='skp'||k==='rtk')return canPage('stn');   // 운송 화면(3.27.0)은 지점 현황 권한을 따름
@@ -703,7 +703,7 @@ async function rvSetup(pass,raw){if(!SUB())throw new Error('nocrypto');raw=raw||
 async function rvUnlock(pass){const r=rvCfg();if(!r||!r.on||!SUB())return null;try{const kek=await rvKek(pass,ub64(r.salt),r.it),raw=await rvDec(kek,r.wk);await rvHold(raw);return raw;}catch(e){return null;}}
 // 기억해 둔 키가 지금 잠금과 맞는지 확인하고 씀
 async function rvUse(raw){const r=rvCfg();if(!r||!r.on||!raw||!SUB())return false;try{const k=await rvImp(raw);await rvDec(k,r.ck);RVRAW=raw;RVK=k;return true;}catch(e){return false;}}
-// 잠금 풀기(끄기): 키를 공개해 남아 있는 잠긴 값을 누구나 풀 수 있게 함
+// 잠금 해제(끄기): 키를 공개해 남아 있는 잠긴 값을 누구나 풀 수 있게 함
 function rvOff(){if(!RVRAW)return false;DB.adm.rv={on:0,dk:b64(RVRAW),u:Date.now(),by:DB.ui.me||''};return true;}
 // 받은 설정에 맞춰 키 상태를 정리(다른 사람이 잠금을 켜거나 끄거나 새 키로 변경했을 때)
 async function rvSync(){const r=rvCfg();if(!r||!SUB())return;if(!r.on){if(r.dk&&!RVK){try{await rvHold(ub64(r.dk));}catch(e){}}return;}
@@ -724,7 +724,7 @@ async function rvPass(){const on=rvOn(),me=DB.ui.me||'',R={sealed:0,opened:0,pen
   else if(on)for(const [r,F,k,sn] of rvRecs()){const pl=rvPlain(r,F);if(!pl)continue;if((r.by||'')!==me){for(const f of F)delete r[f];touch(k,sn,r);R.purged++;}else{R.pend++;if(r.x)rvPend(r,Object.keys(pl));}}   // 3.44.16(S54-01): 키 없이 들어온 평문(일괄 입력 · 계약 · 목표 등 어느 경로든)은 키를 기다리는 칸으로 표시
   return R;}
 // 밖으로 나갈 기록(out=공유 · 백업 · 내보내기)과 이 PC 저장용 기록: 잠금이 켜져 있으면 평문 매출을 뺀 사본
-// 키를 기다리는 칸(xp) 표시 — 암호문(x)이 있는 기록에서 키 없이 고치거나 지운 칸
+// 키를 기다리는 칸(xp) 표시 — 암호문(x)이 있는 기록에서 키 없이 수정하거나 지운 칸
 function rvPend(r,keys){const t=keys.filter(k=>RVSALL.indexOf(k)>=0);if(t.length)r.xp=[...new Set((r.xp||[]).concat(t))];}
 function rvStrip(r,F,out){if(!rvOn())return r;let has=false;for(const f of F)if(r[f]!=null){has=true;break;}if(!has)return r;
   if(!out){const st=RVS.get(r);if(!(RVK&&r.x&&st&&st!=='!'))return r;}   // 키가 없어 잠그지 못한 내 값은 이 PC에 그대로 둬야 잃지 않음

@@ -80,7 +80,7 @@ sq.prepare(`INSERT INTO ctr_docs(id, dno, ttl, body, st, cur, rev, by_uid, t, u)
 { const m = mvs(U.e1.id)[0], h0 = await hand(U.hd, U.e1.id), [g0] = await give(U.hd, U.e1.id, U.su.id);
   ck(h0[0] === 200 && h0[1].can === 0 && h0[1].elig === 0 && h0[1].n.apv === 3 && g0 === 409, 'P06 확정 전에는 인계할 수 없음(넘길 일은 미리 볼 수 있음)', [h0[1].n, g0]);
   const q0 = NQ, [s, j] = await call(U.hr, 'POST', `hr/moves/${m.id}/ok`, { d: ymd(25), chg: { otype: 'vol' }, note: '확정' }), dq = NQ - q0, m2 = mvs(U.e1.id)[0];
-  ck(s === 200 && j.applied === 0 && m2.applied === 0 && m2.d === ymd(25) && m2.by_uid === U.hr.id && m2.doc === D1 && audN2('hr_move_ok') === 1 && dq <= 45, 'P07 인사 담당이 퇴직일을 고쳐 확정 → 예정 발령', [s, j, dq]);
+  ck(s === 200 && j.applied === 0 && m2.applied === 0 && m2.d === ymd(25) && m2.by_uid === U.hr.id && m2.doc === D1 && audN2('hr_move_ok') === 1 && dq <= 45, 'P07 인사 담당이 퇴직일을 수정해 확정 → 예정 발령', [s, j, dq]);
   const hc = cards(U.hd.id, '[퇴직 인계]'), cc = cards(U.ow.id, '[계약 처리 순서 확인]'), ob = cards(U.ot.id, '[퇴직 할 일]');
   ck(hc.length === 1 && hc[0].op.pg === 'hd' && hc[0].op.id === U.e1.id && hc[0].ln.some(x => x.includes('결재 차례 3건') && x.includes('수신 문서 1건') && x.includes('자원 예약 1건')) && cc.length === 1 && cc[0].op.pg === 'ct' && cc[0].op.id === 'ct1' && ob.length === 1 && !cards(U.hq.id, '[퇴직 인계]').length, 'P08 확정하면 부서장에게 인계 안내 · 계약을 올린 사람에게 안내 · 맡은 부서 할 일', [hc, cc, ob.length]);
   ck(!/일신상|의원퇴직|vol/.test(JSON.stringify([hc, cc])), 'P09 인계 · 계약 안내에 퇴직 사유 없음');
@@ -93,7 +93,7 @@ sq.prepare(`INSERT INTO ctr_docs(id, dno, ttl, body, st, cur, rev, by_uid, t, u)
   const id2 = await resign(U.e2, ymd(12)); ck(mvs(U.e2.id).length === 1 && docSt(id2).st === 'done', 'P13 이미 퇴직 발령이 있는 직원의 사직서는 초안을 만들지 않음'); await call(U.hr, 'POST', `hr/moves/${m.id}/del`, {});
   const id3 = await resign(U.e2, ymd(11)); sq.prepare(`UPDATE hr_moves SET d='' WHERE uid=? AND applied=-2`).run(U.e2.id); const m3 = mvs(U.e2.id)[0]; const [s1] = await call(U.hr, 'POST', `hr/moves/${m3.id}/ok`, {}), [s2, j2] = await call(U.hr, 'POST', `hr/moves/${m3.id}/del`, {});
   T.G.ok = 1; await call(U.e2, 'GET', 'apv/docs/' + id3); await call(U.hr, 'GET', 'apv/docs/' + id3);
-  ck(m3 && m3.applied === -2 && m3.d === '' && s1 === 400 && s2 === 200 && !mvs(U.e2.id).length, 'P14 날짜가 없는 초안(양식에서 퇴직 희망일 칸을 뺀 회사): 날짜를 넣어야 확정 · 초안을 취소하면 문서를 다시 열어도 되살아나지 않음', [m3, s1, s2]); }
+  ck(m3 && m3.applied === -2 && m3.d === '' && s1 === 400 && s2 === 200 && !mvs(U.e2.id).length, 'P14 날짜가 없는 초안(양식에서 퇴직 희망일 칸을 뺀 회사): 날짜를 넣어야 확정 · 초안을 취소하면 문서를 다시 열어도 복원되지 않음', [m3, s1, s2]); }
 { const id = await resign(U.hr, ymd(40)), m = mvs(U.hr.id)[0], [s1, j1] = await call(U.hr, 'POST', `hr/moves/${m.id}/ok`, {}), t = await tasks(U.hr), [s2] = await call(MK, 'POST', `hr/moves/${m.id}/ok`, {});
   ck(m.applied === -2 && s1 === 400 && /본인/.test(j1.err) && !t.drafts.some(x => x.uid === U.hr.id) && s2 === 200, 'P15 인사 담당 본인의 초안은 다른 담당자가 확정', [s1, j1, s2]); await call(MK, 'POST', `hr/moves/${m.id}/del`, {}); }
 

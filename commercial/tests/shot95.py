@@ -1,7 +1,7 @@
 # 3.35.4: GPT 25차(S25-01 ~ 03)
 # S25-01(조정) 원래 계획도 커퓨인 편을 미뤄도 커퓨면 「원래 계획도 커퓨」 표시(결항으로 새로 세지 않음) · 원래 밖 → 미룬 시각 커퓨면 결항(커퓨) · 원래 커퓨 → 미룬 시각 밖이면 지연만
 # S25-02 회전 묶음은 모든 편이 같은 기종 또는 각 편의 대체 기종일 때만(B77W · NB 혼합 왕복에 A332만 → 묶음 투입 0) · 실제 자료 투입안 전수에서 기종 조건 위반 0
-# S25-03 UTC 06:75(분 범위 밖) → 칸 빨강 · 안내 · 그려 보기 막음 · 직전 결과 유지, 05:45로 고치면 다시 계산
+# S25-03 UTC 06:75(분 범위 밖) → 칸 빨강 · 안내 · 그려 보기 막음 · 직전 결과 유지, 05:45로 수정하면 다시 계산
 import asyncio,json,os,re
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__))
@@ -52,7 +52,7 @@ async def main():
         chk(t['viol']==0 and not any(r[1]=='swap' and r[0]=='Y2' and r[3]=='A332' for r in t['rows']),'S25-02 혼합 왕복을 A332에 묶음 투입하지 않음',t)
         a=o['s2all'];chk(a['n']>100 and a['v']==0 and a['rot']>0,'S25-02 실제 자료 투입안 전수: 기종 조건 위반 0 · 회전 묶음 유지',a)
         r=o['s3'];chk(r['bad'] and r['err'] and r['dis'] and r['keep'],'S25-03 06:75 → 칸 빨강 · 안내 · 그려 보기 막음 · 직전 결과 유지',r)
-        chk(r['fix']['s']==-15 and r['fix']['err'] and r['fix']['en'] and not r['fix']['bad'],'S25-03 05:45로 고치면 다시 계산 · 안내 사라짐',r)
+        chk(r['fix']['s']==-15 and r['fix']['err'] and r['fix']['en'] and not r['fix']['bad'],'S25-03 05:45로 수정하면 다시 계산 · 안내 사라짐',r)
         chk(r['hrs'],'S25-03 복귀까지 0시간도 거부',r)
         chk(not E,'페이지 오류 없음',E[:3])
         print('PASS shot95' if not bad else 'FAIL',bad);await b.close()

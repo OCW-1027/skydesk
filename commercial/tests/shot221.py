@@ -1,4 +1,4 @@
-# 3.134.0 팀 스케줄 — 전사 담당(메이커) 부서 고르기 · 팀원 확정 근무 표 · 이름 → 개인 스케줄 창 (PC · 휴대폰)
+# 3.134.0 팀 스케줄 — 전사 담당(메이커) 부서 선택 · 팀원 확정 근무 표 · 이름 → 개인 스케줄 창 (PC · 휴대폰)
 import asyncio,json,os,re,subprocess,time,urllib.request
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8899;U=f'http://localhost:{PORT}/'
@@ -26,7 +26,7 @@ async def main():
                 await A.evaluate("go('crw')");await A.wait_for_selector('#cwSide [data-v=tm]',timeout=60000);await A.click('#cwSide [data-v=tm]');await A.wait_for_selector('#cwTmT',timeout=60000)
                 t=await A.inner_text('#cwMain');n=await A.locator('#cwTmT tbody tr [data-cwtp]').count()
                 chk('확정된 근무만 표시됩니다' in t and n>0,f'{dv}: 팀 스케줄 표 · 승무원 {n}명',t[:200])
-                chk(await A.locator('[data-cwtm]').count()>=2,f'{dv}: 부서 고르기(전사 담당)')
+                chk(await A.locator('[data-cwtm]').count()>=2,f'{dv}: 부서 선택(전사 담당)')
                 await A.click('[data-cwtm]:not([data-cwtm="*"]) >> nth=0');await A.wait_for_timeout(1500);await A.wait_for_selector('#cwTmT',timeout=30000)
                 n2=await A.locator('#cwTmT tbody tr [data-cwtp]').count();chk(0<n2<=n,f'{dv}: 부서를 선택하면 그 팀만({n2}명)',[n,n2])
                 await A.click('#cwTmT [data-cwtp] >> nth=0');await A.wait_for_selector('#mgDlg:not([hidden])',timeout=15000);dt=await A.inner_text('#mgDlg')

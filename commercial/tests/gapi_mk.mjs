@@ -38,7 +38,7 @@ const [s1, sj] = await call(MW, 'POST', 'mk/save', { kind: 'camp', data: base })
 ck(bad.every(v => v === 400) && s1 === 200 && c1 && c1.st === 'plan' && c1.rts.join() === 'ICN-NRT,ICN-KIX' && c1.ch.join() === 'web,app' && c1.byNm === '마케팅 담당', '캠페인: 이름 · 기간 순서 · 탑승 기간 짝 · 노선 형식 · 운임(구분 · 음수 · 통화) · 좌석 정수 · 코드 · 주소 · 없는 날짜 400 · 저장(대문자 · 중복 · 모르는 채널 정리)', [bad, s1, c1]);
 const [u1] = await call(MW, 'POST', 'mk/save', { kind: 'camp', id: sj.id, u: c1.u, st: 'run', data: Object.assign({}, base, { nm: '겨울 일본 특가(연장)' }) }), [u2] = await call(MA, 'POST', 'mk/save', { kind: 'camp', id: sj.id, u: c1.u, data: base }), [, L2] = await call(MW, 'GET', 'mk/list?kind=camp'), c2 = L2.rows.find(x => x.id === sj.id);
 const [d1] = await call(MW, 'POST', 'mk/del', { id: sj.id });
-ck(u1 === 200 && u2 === 409 && c2.st === 'run' && c2.nm === '겨울 일본 특가(연장)' && d1 === 403, '캠페인 고치기 · 상태 진행 중 · 같은 판(u)으로 두 번째 저장 409 · 진행 중 캠페인은 편집(3)이 못 지움', [u1, u2, c2.st, c2.nm, d1]);
+ck(u1 === 200 && u2 === 409 && c2.st === 'run' && c2.nm === '겨울 일본 특가(연장)' && d1 === 403, '캠페인 수정 · 상태 진행 중 · 같은 판(u)으로 두 번째 저장 409 · 진행 중 캠페인은 편집(3)이 못 지움', [u1, u2, c2.st, c2.nm, d1]);
 /* 콘텐츠: 작성 → 결재 요청 → 승인 → 게시 */
 const cb = { ttl: '겨울 특가 SNS', ck: 'sns', d: '2027-01-06', tm: '19:00', ch: ['ig', 'x'], lang: ['ko', 'ja'], body: '본문', camp: sj.id, link: '' };
 const tb = []; for (const x of [{ ttl: '' }, { d: '' }, { tm: '25:00' }, { ch: [] }, { link: 'ftp://x' }]) tb.push((await call(MW, 'POST', 'mk/save', { kind: 'cont', data: Object.assign({}, cb, x) }))[0]);
@@ -46,13 +46,13 @@ const [t1, tj] = await call(MW, 'POST', 'mk/save', { kind: 'cont', data: cb }), 
 const a = await stc(MW, 'ok'), r1 = await stc(MW, 'req'), [, Lx] = await call(MW, 'GET', 'mk/list?kind=cont'), cx = Lx.rows.find(x => x.id === id), [e1] = await call(MW, 'POST', 'mk/save', { kind: 'cont', id, u: cx.u, data: cb });
 const own = await stc(MW, 'ok'), rj0 = await stc(MA, 'rej'), rj = await stc(MA, 'rej', { why: '문구 확인' }), [, Ly] = await call(MW, 'GET', 'mk/list?kind=cont'), cy = Ly.rows.find(x => x.id === id);
 ck(tb.every(v => v === 400) && t1 === 200 && a[0] === 409 && r1[0] === 200 && e1 === 409 && own[0] === 403 && rj0[0] === 400 && rj[0] === 200 && cy.st === 'rej' && cy.rejWhy === '문구 확인' && cy.okNm === '마케팅 팀장',
-  '콘텐츠: 검사 400 · 작성 중에 승인 409 · 결재 요청 · 요청 중 고치기 409 · 편집(3)은 승인 403 · 반려 사유 필수 · 반려 기록', [tb, t1, a, r1[0], e1, own, rj0, rj[0], cy.st, cy.rejWhy, cy.okNm]);
+  '콘텐츠: 검사 400 · 작성 중에 승인 409 · 결재 요청 · 요청 중 수정 409 · 편집(3)은 승인 403 · 반려 사유 필수 · 반려 기록', [tb, t1, a, r1[0], e1, own, rj0, rj[0], cy.st, cy.rejWhy, cy.okNm]);
 const [e2] = await call(MW, 'POST', 'mk/save', { kind: 'cont', id, u: cy.u, data: Object.assign({}, cb, { ttl: '겨울 특가 SNS(수정)' }) }), r2 = await stc(MW, 'req'), ok = await stc(MA, 'ok'), p0 = await stc(MW, 'pub', { link: 'javascript:x' }), p1 = await stc(MW, 'pub', { link: 'https://example.com/p/1' }), p2 = await stc(MW, 'draft');
 const [, Lz] = await call(MV, 'GET', 'mk/list?kind=cont'), cz = Lz.rows.find(x => x.id === id), [dd] = await call(MW, 'POST', 'mk/del', { id }), [da] = await call(MA, 'POST', 'mk/del', { id });
 ck(e2 === 200 && r2[0] === 200 && ok[0] === 200 && p0[0] === 400 && p1[0] === 200 && p2[0] === 409 && cz.st === 'pub' && cz.link === 'https://example.com/p/1' && cz.pubT > 0 && !cz.rejWhy && dd === 403 && da === 200,
-  '반려 뒤 고쳐 다시 요청 → 관리(4) 승인 → 게시(주소 검사) · 게시 뒤 되돌리기 409 · 게시된 것은 관리(4)만 지움', [e2, r2[0], ok[0], p0[0], p1[0], p2[0], cz.st, cz.link, dd, da]);
+  '반려 뒤 수정해 다시 요청 → 관리(4) 승인 → 게시(주소 검사) · 게시 뒤 되돌리기 409 · 게시된 것은 관리(4)만 지움', [e2, r2[0], ok[0], p0[0], p1[0], p2[0], cz.st, cz.link, dd, da]);
 const aud = sq.prepare(`SELECT COUNT(*) n FROM audit WHERE act LIKE 'mk_%'`).get().n;
-ck(aud >= 8, '감사 기록: 추가 · 고치기 · 상태 · 삭제', aud);
+ck(aud >= 8, '감사 기록: 추가 · 수정 · 상태 · 삭제', aud);
 /* 3.96.0 예산 · 집행 · 제휴 · 실적 · 고객의 소리 · NPS */
 { const sv = async (U, kind, data, x) => call(U, 'POST', 'mk/save', Object.assign({ kind, data }, x || {}));
   const bb = []; for (const d of [{ yr: 1999, nm: 'a', plan: 1 }, { yr: 2027, nm: '', plan: 1 }, { yr: 2027, nm: 'a', plan: -1 }]) bb.push((await sv(MW, 'bud', d))[0]);
@@ -112,7 +112,7 @@ ck(sd === 200 && dm === 34 && Lc.rows.some(x => x.st === 'run') && Lt.rows.some(
   const [, c] = await call(MW, 'POST', 'mk/save', { kind: 'cont', data: { ttl: '본문 1', ck: 'pr', d: '2027-02-01', body: '본문 1' } }); await wait();
   const u0 = U(c.id), [e1] = await call(MW, 'POST', 'mk/save', { kind: 'cont', id: c.id, u: u0, data: { ttl: '본문 4', ck: 'pr', d: '2027-02-01', body: '본문 4' } }), [q1, qj] = await call(MW, 'POST', 'mk/st', { id: c.id, st: 'req', u: u0 }), b4 = JSON.parse(sq.prepare(`SELECT data FROM mk_rows WHERE id=?`).get(c.id).data).body;
   const [nv] = await call(MW, 'POST', 'mk/save', { kind: 'cont', id: c.id, data: { ttl: 'x', ck: 'pr', d: '2027-02-01' } });
-  ck(e1 === 200 && q1 === 409 && /바뀌었습니다/.test(qj.err) && b4 === '본문 4' && nv === 409, 'W540-32 · 43: 옛 판으로 결재 요청 409(수정한 본문 유지) · 판 없이 고치기 409', [e1, q1, b4, nv]);
+  ck(e1 === 200 && q1 === 409 && /바뀌었습니다/.test(qj.err) && b4 === '본문 4' && nv === 409, 'W540-32 · 43: 옛 판으로 결재 요청 409(수정한 본문 유지) · 판 없이 수정 409', [e1, q1, b4, nv]);
   await wait(); const [q2] = await call(MW, 'POST', 'mk/st', { id: c.id, st: 'req', u: U(c.id) }), seen = U(c.id); await wait();
   await call(MW, 'POST', 'mk/st', { id: c.id, st: 'draft', u: seen }); await wait(); await call(MW, 'POST', 'mk/save', { kind: 'cont', id: c.id, u: U(c.id), data: { ttl: '본문 3', ck: 'pr', d: '2027-02-01', body: '본문 3' } }); await wait(); await call(MW, 'POST', 'mk/st', { id: c.id, st: 'req', u: U(c.id) });
   const [a1, aj] = await call(MA, 'POST', 'mk/st', { id: c.id, st: 'ok', u: seen }), stNow = sq.prepare(`SELECT st FROM mk_rows WHERE id=?`).get(c.id).st, [a2] = await call(MA, 'POST', 'mk/st', { id: c.id, st: 'ok', u: U(c.id) });

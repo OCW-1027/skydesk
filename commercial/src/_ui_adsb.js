@@ -31,7 +31,7 @@ function adsIssue(r){
 }
 async function adsLoad(){if(ADS.busy)return;const m=$('lvPosMsg');adsManSet();ADS.manRows=[];ADS.src='';ADS.note='';
   if(window.SD_DEMO){ADS.err=tL('시연에서는 실제 위치를 받지 않습니다(지도에는 스케줄로 계산한 예상 위치).','Live positions are not loaded in the demo (the map shows positions estimated from the schedule).');adsDraw();return;}
-  if(!(typeof lgSrv==='function'&&lgSrv())){ADS.err=tL('서버에 연결된 사이트에서 씁니다.','Available on a server-connected site.');adsDraw();return;}
+  if(!(typeof lgSrv==='function'&&lgSrv())){ADS.err=tL('서버에 연결된 사이트에서 사용합니다.','Available on a server-connected site.');adsDraw();return;}
   const L=adsAir(),cs=[...new Set(L.map(l=>adsCs(l.fn)).concat(ADS.man.map(x=>x.cs)).filter(Boolean))];
   if(!cs.length){ADS.rows=[];ADS.err=ADS.man.length?tL('편명을 알아볼 수 없습니다. 예: KE001, OZ102, JL91 또는 KAL1','Flight numbers not recognised. e.g. KE001, OZ102, JL91 or KAL1'):'';ADS.at=Date.now();adsDraw();return;}
   ADS.busy=1;if(m)m.textContent=tL('불러오는 중…','Loading…');

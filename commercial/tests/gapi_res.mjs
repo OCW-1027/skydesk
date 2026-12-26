@@ -25,8 +25,8 @@ async function mkUser(lid, nm, dept, role) { const [s1, r] = await call(MK, 'POS
 const AD = await mkUser('ad', '관리자', '경영지원팀', 'A'), GM = await mkUser('gm', '총무 담당', '총무팀'), GM2 = await mkUser('gm2', '총무 부담당', '총무팀'), A = await mkUser('ua', '직원 가', '영업기획팀'), B = await mkUser('ub', '직원 나', '재무팀'), V = await mkUser('uv', '조회 전용', '재무팀', 'V');
 const n1 = (sql, ...a) => sq.prepare(sql).get(...a).n, aud = a => n1(`SELECT COUNT(*) n FROM audit WHERE act=?`, a), notes = (U, re) => sq.prepare(`SELECT card FROM msgs WHERE ch=? ORDER BY rowid`).all('a:' + U.id).map(r => JSON.parse(r.card || '{}')).filter(c => c.k === 'res' && (!re || re.test(c.ttl)));
 const M5 = 5 * 60e3, H = 3600e3, D = 864e5, T0 = Math.ceil((Date.now() + 2 * H) / H) * H;   // 두 시간쯤 뒤의 정각
-[st, j] = await call(MK, 'GET', 'cfg'); ck(j.ver === 37, '표 판 23', j.ver);
-/* 자원: 관리자만 만들고 고침 */
+[st, j] = await call(MK, 'GET', 'cfg'); ck(j.ver === 38, '표 판 23', j.ver);
+/* 자원: 관리자만 만들고 수정 */
 [st] = await call(A, 'POST', 'res/items', { nm: '회의실', kind: 'room' }); const s0 = st;
 [st, j] = await call(AD, 'POST', 'res/items', { nm: '대회의실', kind: 'room', note: '7층' }); const ROOM = j.id;
 let [s2, j2] = await call(AD, 'POST', 'res/items', { nm: '대회의실', kind: 'room' }), [s3, j3] = await call(AD, 'POST', 'res/items', { nm: '차량 1', kind: 'car', appr: 1, mgr: [GM.id, GM2.id], maxh: 12 }); const CAR = j3.id;
@@ -67,8 +67,8 @@ const book = (U, item, s, e, x) => call(U, 'POST', 'res/books', Object.assign({ 
 { const [, a] = await book(A, ROOM, T0 + 30 * H, T0 + 31 * H), id = a.books[0].id, [, o] = await book(B, ROOM, T0 + 32 * H, T0 + 33 * H);
   const [m1, j1] = await call(A, 'POST', `res/books/${id}/move`, { s: T0 + 32 * H + M5, e: T0 + 33 * H + M5 }), [m2] = await call(A, 'POST', `res/books/${id}/move`, { s: T0 + 31 * H, e: T0 + 32 * H }), [m3] = await call(B, 'POST', `res/books/${id}/move`, { s: T0 + 40 * H, e: T0 + 41 * H }), [m4] = await call(A, 'POST', `res/books/${id}/move`, { s: T0 + 30 * H + M5, e: T0 + 31 * H + M5 }), [m5] = await call(A, 'POST', `res/books/${id}/move`, { s: T0 - 5 * H, e: T0 - 4 * H });
   const r = sq.prepare(`SELECT s, e FROM res_books WHERE id=?`).get(id); ck(m1 === 409 && j1.clash.id === o.books[0].id && m2 === 200 && m3 === 404 && m4 === 200 && m5 === 400 && r.s === T0 + 30 * H + M5, '옮기기: 빈 자리로만(겹치면 409) · 자기 자리와 겹치게 조금 미는 것은 됨 · 남의 예약은 못 옮김 · 지난 시간으로는 못 옮김', [m1, m2, m3, m4, m5]);
-  const [, c] = await book(A, CAR, T0 + 50 * H, T0 + 51 * H), cid = c.books[0].id; await call(GM, 'POST', `res/books/${cid}/ok`); const [, mv] = await call(A, 'POST', `res/books/${cid}/move`, { s: T0 + 52 * H, e: T0 + 53 * H }), [, mt] = await call(A, 'POST', `res/books/${cid}/move`, { ttl: '용도만 고침' }), [, mg] = await call(GM, 'POST', `res/books/${cid}/move`, { s: T0 + 54 * H, e: T0 + 55 * H });
-  ck(mv.st === 'req' && mt.st === 'req' && mg.st === 'ok' && notes(A, /변경/).length === 1, '승인된 차량 예약을 본인이 옮기면 다시 승인 대기 · 용도만 고치면 상태 그대로 · 담당자가 옮기면 확정(예약한 사람에게 알림)', [mv, mt, mg]); }
+  const [, c] = await book(A, CAR, T0 + 50 * H, T0 + 51 * H), cid = c.books[0].id; await call(GM, 'POST', `res/books/${cid}/ok`); const [, mv] = await call(A, 'POST', `res/books/${cid}/move`, { s: T0 + 52 * H, e: T0 + 53 * H }), [, mt] = await call(A, 'POST', `res/books/${cid}/move`, { ttl: '용도만 수정' }), [, mg] = await call(GM, 'POST', `res/books/${cid}/move`, { s: T0 + 54 * H, e: T0 + 55 * H });
+  ck(mv.st === 'req' && mt.st === 'req' && mg.st === 'ok' && notes(A, /변경/).length === 1, '승인된 차량 예약을 본인이 옮기면 다시 승인 대기 · 용도만 수정하면 상태 그대로 · 담당자가 옮기면 확정(예약한 사람에게 알림)', [mv, mt, mg]); }
 /* 반복 겹침은 전체 거절. 별도 묶음으로 일괄 취소 확인 */
 { const s = T0 + 10 * D; await book(B, ROOM, s + 2 * D, s + 2 * D + H); const [sr, jr] = await book(A, ROOM, s, s + H, { rep: { every: 'd', n: 5 } }), [, jw] = await book(A, BEAM, s, s + H, { rep: { every: 'w', n: 3 } });
   const zero=sq.prepare('SELECT count(*) n FROM res_books WHERE uid=? AND item=? AND s>=? AND s<?').get(A.id,ROOM,s,s+5*D).n;

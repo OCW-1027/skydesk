@@ -35,7 +35,7 @@ async def main():
                     dl=await d.value;csv=open(await dl.path(),encoding='utf-8-sig').read();chk(csv.startswith('ko,en,ja') and 'グループウェア' in csv and '安全管理システム' in csv,f'{dv}: CSV 내려받기(ko,en,ja)',csv[:120])
                     await A.click('[data-lgx="save"]');await A.wait_for_timeout(1200);t=await A.inner_text('#admBody');chk('저장했습니다(2개)' in t,f'{dv}: 저장',t[:300])
                     st,lj,_=call('GET','lang/ja',None,ck);chk(lj.get('dict',{}).get('그룹웨어')=='グループウェア',f'{dv}: 서버에 저장됨',lj)
-                await A.click('#langBtn');await A.wait_for_selector('#langMenu',timeout=10000);m=await A.inner_text('#langMenu');chk('한국어' in m and 'English' in m and '日本語' in m,f'{dv}: 언어 단추 → 언어 고르기(한국어 · English · 日本語)',m)
+                await A.click('#langBtn');await A.wait_for_selector('#langMenu',timeout=10000);m=await A.inner_text('#langMenu');chk('한국어' in m and 'English' in m and '日本語' in m,f'{dv}: 언어 단추 → 언어 선택(한국어 · English · 日本語)',m)
                 await A.click('#langMenu [data-lpick="ja"]');await A.wait_for_function("document.getElementById('login').hidden && window.__g?.GS?.on",timeout=180000);await A.wait_for_timeout(2500)
                 lang=await A.evaluate("document.documentElement.lang");chk(lang=='ja',f'{dv}: 일본어 화면(html lang ja)',lang)
                 body=await A.evaluate("document.body.innerText");chk('グループウェア' in body and '그룹웨어' not in body,f'{dv}: 넣은 문구는 일본어',body[:200])

@@ -39,13 +39,13 @@ async def main():
                 await A.wait_for_timeout(3500);await C.wait_for_timeout(500)
                 await C.evaluate(HOLD)
                 ua=await A.evaluate("""([k,sn,rk,ym])=>{const uB=DB.sales[k][sn].u,o=Date.now;Date.now=()=>uB;try{DB.ui.me='작성자A';setBooked({id:k},{b:26,fr:300000},sn);setTgt(rk,ym,{rev:300000,lf:76});}finally{Date.now=o;}__tw.f().dirty();return [uB,DB.sales[k][sn].u];}""",[k,sn,rk,ym])
-                ck(ua[1]>ua[0],'S56-01 (보고 고침) 시계가 같아도 A의 입력 시각은 B 기록보다 큼',ua)
+                ck(ua[1]>ua[0],'S56-01 (보고 수정) 시계가 같아도 A의 입력 시각은 B 기록보다 큼',ua)
                 await A.evaluate(SAVE)
                 await C.wait_for_function("window.__hold===1",timeout=20000)
                 await C.evaluate("async(raw)=>{await rvUse(new Uint8Array(raw));return 1;}",raw);await C.evaluate(SAVE);await C.evaluate("window.__rel()");await A.wait_for_timeout(3000)
                 A3=await ctx.new_page();await A3.goto(URL,wait_until='domcontentloaded');await ready(A3)
                 v=await A3.evaluate(READ,[raw,k,sn,tk])
-                ck(v['fr']==300000 and v['b']==26 and v['trev']==300000 and v['tl']==76 and v['by']=='작성자A','S56-01 (보고 고침) 편집 없는 C의 늦은 다시 잠금 뒤에도 A의 300,000 · 26명 · 목표 76 · 작성자 A',v)
+                ck(v['fr']==300000 and v['b']==26 and v['trev']==300000 and v['tl']==76 and v['by']=='작성자A','S56-01 (보고 수정) 편집 없는 C의 늦은 다시 잠금 뒤에도 A의 300,000 · 26명 · 목표 76 · 작성자 A',v)
             else:
                 # 서로 보지 못한 채 같은 밀리초에 입력(진짜 동시) → 어느 쪽이든 모든 창 · 저장본이 같은 값으로 정착
                 ub=await B.evaluate("""([k,sn,rk,ym])=>{DB.ui.me='작성자B';setBooked({id:k},{b:25,fr:200000},sn);setTgt(rk,ym,{rev:200000,lf:75});return DB.sales[k][sn].u;}""",[k,sn,rk,ym])

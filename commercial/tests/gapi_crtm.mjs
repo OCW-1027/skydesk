@@ -44,7 +44,7 @@ ck(a === 200 && ja.people.map(x => x.uid).sort().join() === [H1.id, A1.id, A2.id
 ck(ja.rows.map(r => r.id).sort().join() === 'd1,d3', '확정 근무와 휴가만(작성 중 · 취소 · 다른 팀 제외)', ja.rows && ja.rows.map(r => r.id));
 const lv = ja.rows.find(r => r.id === 'd3'); ck(lv && lv.kind === 'lv' && !('note' in lv) && lv.code === '' && lv.legs.length === 0, '휴가는 종류만(사유 · 구간 없음)', lv);
 const fl = ja.rows.find(r => r.id === 'd1'); ck(fl && fl.code === 'P-101' && fl.legs.length === 2 && fl.legs[0][0] === 'ICN' && fl.legs[0][5] === 'TW101', '비행: 페어링 번호 · 구간 · 편명', fl);
-ck(ja.all === 0 && ja.depts.length === 1 && ja.depts[0].nm === '객실1팀', '부서장은 부서 고르기 없음(자기 팀 하나)', ja.depts);
+ck(ja.all === 0 && ja.depts.length === 1 && ja.depts[0].nm === '객실1팀', '부서장은 부서 선택 없음(자기 팀 하나)', ja.depts);
 const [cf] = [(await call(H1, 'GET', 'crew/cfg'))[1]]; ck(cf.can.view === 0 && cf.can.team === 1, '부서장 cfg: 편성 화면(view) 0 · 팀 스케줄 1', cf.can);
 for (const pth of [`crew/pairs?from=${t0 - D}&to=${t0 + 6 * D}`, `crew/hist?from=${t0 - 30 * D}&to=${t0}`, `crew/check?from=${t0}&to=${t0 + 5 * D}&uids=${B1.id}`]) { const [s2, j2] = await call(H1, 'GET', pth); const leak = JSON.stringify(j2).includes(B1.id); ck(!leak, `부서장에게 다른 팀 자료가 나오지 않음: ${pth.split('?')[0]}`, [s2, JSON.stringify(j2).slice(0, 200)]); }
 [a, ja] = await call(H1, 'GET', `crew/pairs?from=${t0 - D}&to=${t0 + 6 * D}`); ck(a === 200 && ja.rows.length === 0, '부서장(승무원이지만 그 편 미배정): 페어링 목록 0 — 전체 스케줄 안 보임', [a, ja.rows && ja.rows.length]);
@@ -53,7 +53,7 @@ for (const pth of [`crew/pairs?from=${t0 - D}&to=${t0 + 6 * D}`, `crew/hist?from
 [a, ja] = await call(A1, 'GET', q); ck(a === 404, '팀장이 아닌 승무원: 팀 스케줄 404(내 스케줄만)', a);
 [a, ja] = await call(E1, 'GET', q); ck(a === 404, '일반 직원 404', a);
 [a, ja] = await call(CB, 'GET', 'crew/cfg'); ck(ja.can.view === 1 && ja.can.team === 1, '범위 편성 담당(crew 3 부서)은 편성 화면 유지', ja.can);
-[a, ja] = await call(MK, 'GET', q); ck(a === 200 && ja.all === 1 && ja.people.length === 4 && ja.depts.length === 2, '전사(메이커): 모든 팀 · 부서 고르기', [a, ja.all, ja.people && ja.people.length, ja.depts]);
+[a, ja] = await call(MK, 'GET', q); ck(a === 200 && ja.all === 1 && ja.people.length === 4 && ja.depts.length === 2, '전사(메이커): 모든 팀 · 부서 선택', [a, ja.all, ja.people && ja.people.length, ja.depts]);
 [a, ja] = await call(MK, 'GET', q + '&dept=' + encodeURIComponent('객실2팀')); ck(a === 200 && ja.people.length === 1 && ja.rows.length === 1 && ja.rows[0].id === 'd4', '부서를 선택하면 그 팀만', [ja.people && ja.people.length, ja.rows && ja.rows.map(r => r.id)]);
 [a] = await call(H1, 'GET', `crew/team?from=${t0}&to=${t0 + 40 * D}`); ck(a === 400, '기간 35일 넘으면 400', a);
 console.log(`\n== gapi_crtm: ${BAD.length ? 'FAIL ' + BAD.length : '모두 통과 ' + OKN}`, BAD); try { fs.unlinkSync(tmp); } catch (e) { } if (BAD.length) process.exit(1);

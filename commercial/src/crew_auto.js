@@ -328,7 +328,7 @@ const CREWA = (() => {
       if (Math.abs(l.dep - s.dep) > tol || Math.abs(l.arr - s.arr) > tol) out.push({ kind: 'time', k: l.k, fn: l.fn, from: l.from, to: l.to, dep: l.dep, arr: l.arr, dep0: s.dep, arr0: s.arr, pair: s.pair, code: s.code, n: s.n || 0 });
       if (s.acType && ty && ty !== s.acType) out.push({ kind: 'type', fleet: (fleetOf[ty] || ty) !== (fleetOf[s.acType] || s.acType) ? 1 : 0, k: l.k, fn: l.fn, from: l.from, to: l.to, dep: l.dep, ty, ty0: s.acType, pair: s.pair, code: s.code, n: s.n || 0 }); }
     /* W546-07 · W547-03 · W548-02: 객실 동반은 로테이션 단위 — 지금 바차트에서 그 로테이션의 구간 중 객실이 타야 하는 구간(일반 편 · 「객실승무원도 편성」 페리)이 있는지 ↔ 저장된 페어링 정원에 사무장 · 객실이 있는지(pcab).
-       자동 편성은 로테이션 공통 정원(페리 뒤 일반 편으로 돌아오면 객실도 함께 이동)이므로 근무 하나만 따로 보지 않음. 페리 구간이 낀 로테이션만. 담당자가 정원을 고쳐 처리하면 그 정원이 다음 비교 기준
+       자동 편성은 로테이션 공통 정원(페리 뒤 일반 편으로 돌아오면 객실도 함께 이동)이므로 근무 하나만 따로 보지 않음. 페리 구간이 낀 로테이션만. 담당자가 정원을 수정해 처리하면 그 정원이 다음 비교 기준
        W548-01 · 03: 알림 시각(at)은 비교 기간 안에 남아 있는 첫 구간 — 기간 안 구간이 없으면 비교하지 않음(기간 밖 시각으로 알림을 만들지 않음). 알림 번호는 로테이션(gk — 날이 지나 앞 구간이 비교 창에서 빠져도 같은 번호), 표시는 지금 남은 첫 구간 */
     { const G = new Map(); for (const s of srv) if (s.pair) { const key = s.rot ? 'r:' + (s.base || '') + '|' + s.rot : 'p:' + s.pair, g = G.get(key) || G.set(key, { L: [], P: new Map() }).get(key); g.L.push(s); if (s.pcab != null && !g.P.has(s.pair)) g.P.set(s.pair, s); }
       /* W549-01: 바차트 비교 창(opt.cf ~ opt.ct) 밖 구간은 서버에 저장된 구간(페리 · 객실 동반)으로 대신 — 조회 끝에 걸친 로테이션도 전체 구간으로 판정. 창 안인데 지금 바차트에 없으면 삭제

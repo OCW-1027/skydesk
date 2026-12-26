@@ -20,16 +20,16 @@ await call('POST', 'admin/seed'); [st, j] = await call('POST', 'msgs', { ch: 'op
 [st, j] = await call('GET', 'cfg'); ck(j.ver === 5, '옛 서버 표 판 5', j);
 [st, j] = await call('GET', 'sync?ev=0&cv='); const U0 = j.users.length, C0 = j.chans.map(c => c.id).sort().join(), M0 = sq.prepare(`SELECT COUNT(*) AS n FROM msgs`).get().n;
 fn = await load(NEW, 'new');
-[st, j] = await call('GET', 'cfg'); ck(j.ver === 37, '새 서버: 표 판 23', j);
+[st, j] = await call('GET', 'cfg'); ck(j.ver === 38, '새 서버: 표 판 23', j);
 { const mk = sq.prepare(`SELECT lid FROM users WHERE mk=1`).all(), [, ja] = await call('GET', 'acl/me'); ck(mk.length === 1 && ja.ok && ja.mk === 1 && ja.acl.pay.lvl === 4, '판 8: 가장 먼저 만든 관리자가 메이커 · 권한 표 생김', [mk, ja.mk]); }
 [st, j] = await call('GET', 'sync?ev=0&cv='); const C1 = j.chans.map(c => c.id).filter(x => x.slice(0, 2) !== 'a:').sort().join();
 ck(st === 200 && j.users.length === U0 && C1 === C0 && j.chans.some(c => c.k === 'apv') && j.apv && j.apv.todo === 0, '로그인 유지 · 사용자 · 채널 그대로 + 결재 알림 채널 추가', [st, j.users && j.users.length, U0]);
 ck(sq.prepare(`SELECT COUNT(*) AS n FROM msgs`).get().n === M0 && !!sq.prepare(`SELECT 1 AS x FROM msgs WHERE id=?`).get(mid), '글 그대로');
 [st, j] = await call('GET', 'apv/forms'); ck(st === 200 && j.forms.length === 4, '기본 양식 4종 생김', j.forms && j.forms.length);
-[st, j] = await call('POST', 'admin/forms', { id: 'f_leave', nm: '휴가 신청(고침)', spec: j.forms.find(f => f.id === 'f_leave').spec }); ck(st === 200, '양식 고치기');
+[st, j] = await call('POST', 'admin/forms', { id: 'f_leave', nm: '휴가 신청(수정)', spec: j.forms.find(f => f.id === 'f_leave').spec }); ck(st === 200, '양식 수정');
 sq.prepare(`UPDATE meta SET v='5' WHERE k='ver'`).run(); fn = await load(NEW, 'new2');
 [st, j] = await call('GET', 'apv/forms'); ck(sq.prepare(`SELECT COUNT(*) AS n FROM users WHERE mk=1`).get().n === 1, '판 올리기를 다시 거쳐도 메이커는 한 명');
-ck(j.forms.length === 4 && j.forms.some(f => f.nm === '휴가 신청(고침)'), '판 올리기를 다시 거쳐도 관리자가 고친 양식을 덮지 않음 · 겹쳐 생기지 않음', j.forms && j.forms.map(f => f.nm));
+ck(j.forms.length === 4 && j.forms.some(f => f.nm === '휴가 신청(수정)'), '판 올리기를 다시 거쳐도 관리자가 수정한 양식을 덮지 않음 · 겹쳐 생기지 않음', j.forms && j.forms.map(f => f.nm));
 [st, j] = await call('POST', 'apv/docs', { form: 'f_leave', ttl: '판 6 첫 문서', body: { kind: '연차', from: '2027-01-05', to: '2027-01-05' } }); ck(st === 200 && j.doc.steps.length === 1, '옛 시연 자료(본부장 없음)에서도 기안 가능(부서장 1단계)', [st, j.err]);
 [st, j] = await call('GET', 'push'); ck(st === 200 && j.on === 0 && Array.isArray(j.subs) && j.subs.length === 0 && sq.prepare(`SELECT COUNT(*) AS n FROM push_subs`).get().n === 0, '판 7: 푸시 표가 생기고(빈 채), 키가 없어 꺼진 상태', [st, j.on]);
 /* 판 6(3.45.7) 자료 → 판 7: 결재 문서 · 카드 · 위임이 그대로 */

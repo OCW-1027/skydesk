@@ -12,12 +12,12 @@ async def run(lang='ko'):
             rec.VH = 1320; await p.set_viewport_size({'width': rec.VW, 'height': 1320}); await p.wait_for_timeout(500); await R.fig(*a, **k); rec.VH = VH0; await p.set_viewport_size({'width': rec.VW, 'height': VH0}); await p.wait_for_timeout(400)
         tab = lambda v: p.click(f'#ntTab [data-v="{v}"]')
         await R.scene('노선망에서는 우리 노선을 지구본에서 봅니다.', to='home'); await R.fig('home', '#pNet', ['.tg:has(#ntSn)', '#ntMode', '.ntsearch', '#ntFit', '#ntLeg'], pad=6, maxh=660)
-        await R.scene('공항을 검색하면 활주로와 슬롯 등급이 나옵니다.', to='apt', still=False); await R.type('#ntQ', 'NRT', step=1); await p.wait_for_timeout(500); await R.still(); await p.keyboard.press('Enter'); await p.wait_for_selector('#nt-apt h4'); await p.wait_for_timeout(1500); await R.still()
+        await R.scene('공항을 검색하면 활주로와 슬롯 등급이 표시됩니다.', to='apt', still=False); await R.type('#ntQ', 'NRT', step=1); await p.wait_for_timeout(500); await R.still(); await p.keyboard.press('Enter'); await p.wait_for_selector('#nt-apt h4'); await p.wait_for_timeout(1500); await R.still()
         await tall('apt', '#nt-apt', ['.nthd', 'h4:has-text("기본 정보")', 'h4:has-text("슬롯 조정")', 'h4:has-text("활주로")'], pad=6, maxh=820)
         await p.click('[data-na="edit"]'); await p.wait_for_selector('#afSrc'); I = '#nt-apt [data-af]'
         await p.evaluate("()=>{const s=(k,v)=>{const e=document.querySelector(`#nt-apt [data-af=\"${k}\"]`);if(e)e.value=v};s('hours','06:00~24:00');s('gha','(가상) 새벽지상조업');s('ctc','(가상) 운항지원실 02-0000-0000')}"); await p.fill('#afSrc', '사내 취항 준비 자료'); await p.wait_for_timeout(200)
         await R.scene('회사에서 확인한 정보는 직접 더할 수 있습니다.'); await tall('edit', '#nt-apt .ntform', [I + ' >> nth=2', '#afSrc', '[data-na="save"]'], pad=8, maxh=1100); await R.click('[data-na="save"]', wait=600)
-        await tab('rg'); await p.wait_for_selector('[data-rk]'); await R.scene('기종마다 항속거리를 적으면 갈 수 있는 범위가 원으로 나옵니다.', to='range', still=False); K = lambda i: f'#nt-rg [data-rk] >> nth={i}'
+        await tab('rg'); await p.wait_for_selector('[data-rk]'); await R.scene('기종마다 항속거리를 적으면 갈 수 있는 범위가 원으로 표시됩니다.', to='range', still=False); K = lambda i: f'#nt-rg [data-rk] >> nth={i}'
         await R.type(K(0), '11000'); await p.keyboard.press('Tab'); await p.wait_for_timeout(300)
         await p.evaluate("()=>{const L=[...document.querySelectorAll('#nt-rg [data-rk]')];[[1,13600],[6,8200],[7,11300],[15,4600],[16,5400]].forEach(([i,v])=>{const e=document.querySelectorAll('#nt-rg [data-rk]')[i];if(e){e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))}})}"); await p.wait_for_timeout(700); await R.still()
         await tall('range', '#nt-rg', ['.ntrgh .fld >> nth=0', '.ntrgh .fld >> nth=2', '.ntty >> nth=0 >> .rw >> nth=0', 'button.btn[data-rg] >> nth=0'], pad=6, maxh=560)

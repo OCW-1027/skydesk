@@ -38,7 +38,7 @@ async def main():
                 if dv=='PC':
                     await A.click('#fmMain .sedarea[data-k="__b0"]');await A.keyboard.press('Control+End');await A.keyboard.type(' 추가 문장');await A.click('#pFm [data-fm=save]');await A.wait_for_timeout(1500)
                     _,fl,_=call('GET','admin/forms',None,ck);sp=[f for f in fl['forms'] if f['id']==fid][0]['spec'];txt=json.dumps(sp.get('body0'),ensure_ascii=False)
-                    chk('추가 문장' in txt and len(sp.get('lineDef',[]))==2 and sp.get('recvUDef')==[P[2]['id']],'PC: 양식 관리에서 본문 틀 고쳐 저장(결재선 · 수신인 그대로)',txt[:200])
+                    chk('추가 문장' in txt and len(sp.get('lineDef',[]))==2 and sp.get('recvUDef')==[P[2]['id']],'PC: 양식 관리에서 본문 틀 수정해 저장(결재선 · 수신인 그대로)',txt[:200])
                     await A.screenshot(path=os.path.join(HERE,'shot172_fm.png'),full_page=True)
                 cl=await A.evaluate("document.documentElement.scrollWidth<=document.documentElement.clientWidth");chk(cl,f'{dv}: 가로 스크롤 없음')
                 await cx.close()

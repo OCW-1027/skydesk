@@ -175,10 +175,10 @@ const U1 = await mkUser('u1', '김하나', 'hana@corp.test'), U2 = await mkUser(
   [, L] = await call(MK, 'GET', 'admin/sso'); ck(L.links.some(x => x.uid === U5.id && x.half === 1), 'G19 관리자 목록에 「확인 필요」(한쪽만 남음)로 표시');
   // 반대쪽만 남음(주체 → 직원)
   const h2 = meta('sso:l:u:' + U2.id).h; sq.prepare(`DELETE FROM meta WHERE k=?`).run('sso:l:u:' + U2.id); rr = await login(B(), { sub: 'sub-duri', email: 'duri@corp.test' }); [, L] = await call(MK, 'GET', 'admin/sso');
-  ck(rr.loc === '/?sso=err' && lastAud().tgt === 'half' && L.links.some(x => x.uid === U2.id && x.half === 1) && meta('sso:l:s:' + h2), 'G20 한쪽(주체 → 직원) 기록만 남으면 로그인 거절 · 자동으로 고치지 않음', lastAud());
+  ck(rr.loc === '/?sso=err' && lastAud().tgt === 'half' && L.links.some(x => x.uid === U2.id && x.half === 1) && meta('sso:l:s:' + h2), 'G20 한쪽(주체 → 직원) 기록만 남으면 로그인 거절 · 자동으로 수정하지 않음', lastAud());
   // 연결 해제 → 세션 종료
   ck(await me(S) === 200, 'G21a 해제 전에는 세션이 살아 있음'); [s, j] = await call(MK, 'POST', 'admin/sso/unlink', { uid: U2.id }); ck(s === 200 && j.n === 1 && !meta('sso:l:s:' + h2) && sessN(U2.id) === 0 && await me(S) === 401 && await me(U2) === 401 && lastAud().act === 'sso_unlink', 'G21 연결 해제: 기록 삭제 + 그 직원의 세션 모두 종료(바로 401)', j);
-  [s, j] = await call(MK, 'POST', 'admin/sso/unlink', { uid: U5.id }); ck(s === 200 && !meta('sso:l:u:' + U5.id), 'G22 한쪽만 남은 기록도 해제로 정리');
+  [s, j] = await call(MK, 'POST', 'admin/sso/unlink', { uid: U5.id }); ck(s === 200 && !meta('sso:l:u:' + U5.id), 'G22 한쪽만 남은 기록도 해제으로 정리');
   // 퇴직 · 가상 · 봇
   sq.prepare(`UPDATE users SET del=1 WHERE id=?`).run(U4.id); rr = await login(B(), { sub: 'sub-twin', email: 'twin@corp.test' }); const a1 = lastAud().tgt; sq.prepare(`UPDATE users SET del=0, demo=1 WHERE id=?`).run(U4.id); const rr2 = await login(B(), { sub: 'sub-twin', email: 'twin@corp.test' }); sq.prepare(`UPDATE users SET demo=0, bot=1 WHERE id=?`).run(U4.id); const rr3 = await login(B(), { sub: 'sub-twin', email: 'twin@corp.test' }); sq.prepare(`UPDATE users SET bot=0 WHERE id=?`).run(U4.id);
   ck(rr.loc === '/?sso=err' && a1 === 'user' && rr2.loc === '/?sso=err' && rr3.loc === '/?sso=err' && (await login(B(), { sub: 'sub-twin', email: 'twin@corp.test' })).loc === '/', 'G23 연결되어 있어도 퇴직 · 가상 · 봇 계정은 로그인 거절(되돌리면 통과)', [rr.loc, rr2.loc, rr3.loc]);
@@ -283,7 +283,7 @@ const U1 = await mkUser('u1', '김하나', 'hana@corp.test'), U2 = await mkUser(
 { const all = sq.prepare(`SELECT act, tgt FROM audit WHERE act LIKE 'sso_%'`).all(), txt = JSON.stringify(all); ck(all.length > 50 && !/@|eyJ|corp\.test|sub-/.test(txt) && all.every(x => x.tgt.length <= 40), 'K01 감사 기록에는 결과 구분값만(전자우편 · 토큰 · 주체 없음) — ' + all.length + '줄', [...new Set(all.map(x => x.tgt))].slice(0, 40));
   const m2 = JSON.stringify(sq.prepare(`SELECT k, v FROM meta WHERE k >= 'sso' AND k < 'ssp'`).all()); ck(!m2.includes(IDP.secret) && !/eyJ[A-Za-z0-9_-]{10,}\./.test(m2), 'K02 저장소에 앱 비밀 값 · 토큰이 남지 않음');
   const [, ex] = await call(MK, 'GET', 'admin/export'); ck(!JSON.stringify(ex).includes('sso:l:'), 'K03 회사 자료 내보내기에 연결 기록이 들어가지 않음(meta 제외)');
-  ck(Number(n1(`SELECT v n FROM meta WHERE k='ver'`)) === 37, 'K04 표 판은 그대로(35)');
+  ck(Number(n1(`SELECT v n FROM meta WHERE k='ver'`)) === 38, 'K04 표 판은 그대로(35)');
 }
 /* ── 12. 시연 서버 사본 ── */
 { const demo = path.join(ROOT, 'dist', 'web', 'assets', 'demo', 'srv.mjs'); if (fs.existsSync(demo)) { const t2 = '/tmp/garrula_sso_demo_' + process.pid + '.mjs'; fs.writeFileSync(t2, fs.readFileSync(demo, 'utf8')); const D = await import(t2), sq2 = new DatabaseSync(':memory:');

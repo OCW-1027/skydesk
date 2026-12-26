@@ -42,7 +42,7 @@ async def main():
                     await A.fill('.rced [data-rcf=nm]','항공무선통신사');await A.fill('.rced [data-rcf=d2]',d);await A.click('.rced [data-rcd=go]');await A.wait_for_selector('#rcBox_hm .rcrow',timeout=5000)
                     await A.click('#rcBox_hm [data-rc=tab][data-v=mil]');await A.click('#rcBox_hm [data-rc=ed][data-i="-1"]');await A.wait_for_selector('.rced',timeout=5000)
                     await A.click('.rced [data-rcc=st] [data-v=done]');await A.click('.rced [data-rcc=br] [data-v=af]');await A.fill('.rced [data-rcf=rk]','병장');await A.click('.rced [data-rcd=go]');await A.wait_for_timeout(800)
-                    t=await A.inner_text('#rcBox_hm .rcdl');chk('군필' in t and '공군' in t and '병장' in t,'PC: 병역(한 묶음) 고치기',t)
+                    t=await A.inner_text('#rcBox_hm .rcdl');chk('군필' in t and '공군' in t and '병장' in t,'PC: 병역(한 묶음) 수정',t)
                     await A.click('#rcBox_hm [data-rc=tab][data-v=ev]');await A.click('#rcBox_hm [data-rc=ed][data-i="-1"]');await A.wait_for_selector('.rced',timeout=5000)   # 3.70.0 평가사항
                     await A.click('.rced [data-rcc=per] [data-v=yr]');await A.click('.rced [data-rcc=kind] [data-v=perf]');await A.click('.rced [data-rcc=g] [data-v=A]');await A.fill('.rced [data-rcf=y]','2025');await A.fill('.rced [data-rcf=sc]','88');await A.fill('.rced [data-rcf=by]','팀장');await A.click('.rced [data-rcd=go]');await A.wait_for_selector('#rcBox_hm .rcrow',timeout=5000)
                     t=await A.inner_text('#rcBox_hm .rclist');chk('2025' in t and '연간' in t and '업적 평가' in t and 'A' in t,'PC: 3.70.0 평가사항 추가(연도 · 기간 · 종류 · 등급 · 점수 · 평가자)',t)
@@ -53,7 +53,7 @@ async def main():
                     await A.click('#rcBox_hm [data-rc=tab][data-v=fam]');n=await A.evaluate("document.querySelectorAll('#rcBox_hm .rcrow').length");chk(n==1,f'{dv}: PC에서 넣은 가족 1건',n)
                     await A.click('#rcBox_hm [data-rc=ed][data-i="0"]');await A.wait_for_selector('.rced',timeout=5000)
                     o=await A.evaluate("(()=>{const d=document.querySelector('.rced');const r=d.getBoundingClientRect();return {w:r.width,vw:innerWidth,sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth}})()")
-                    chk(o['w']<=o['vw'] and o['sw']<=o['cw'],f'{dv}: 고치기 창이 화면 안',o);await A.screenshot(path=os.path.join(HERE,'shot176_phdlg.png'));await A.click('.rced [data-rcd=x]')
+                    chk(o['w']<=o['vw'] and o['sw']<=o['cw'],f'{dv}: 수정 창이 화면 안',o);await A.screenshot(path=os.path.join(HERE,'shot176_phdlg.png'));await A.click('.rced [data-rcd=x]')
                     await A.click('#rcBox_hm [data-rc=tab][data-v=lic]')
                     wr=await A.evaluate("[...document.querySelectorAll('#rcBox_hm .nw')].filter(e=>e.getClientRects().length>1).length");chk(wr==0,f'{dv}: 날짜 줄바꿈 없음',wr)
                     cl=await A.evaluate("document.documentElement.scrollWidth<=document.documentElement.clientWidth");chk(cl,f'{dv}: 가로 스크롤 없음');await A.screenshot(path=os.path.join(HERE,'shot176_ph.png'),full_page=False)

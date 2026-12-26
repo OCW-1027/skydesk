@@ -31,7 +31,7 @@ async def main():
                 chk(all(x in r['lb'] for x in ['수신 부서','수신인','참조 부서','참조인']),f'{dv}: 기안 화면에 수신 부서 · 수신인 · 참조 부서 · 참조인',r['lb'])
                 await A.click("[data-rq=pickU][data-v=ccU]");await A.wait_for_selector('.ctpick .mgpp',timeout=5000);await A.fill('.ctpick .mgpq','재무');await A.wait_for_timeout(200)
                 await A.click('.ctpick .mgpp:visible >> nth=0');await A.click('[data-rqp=go]');await A.wait_for_timeout(300)
-                n=await A.evaluate("document.querySelectorAll('#rqMain .rqppl .appl').length");chk(n==1,f'{dv}: 참조인 고르기 → 1명 표시',n)
+                n=await A.evaluate("document.querySelectorAll('#rqMain .rqppl .appl').length");chk(n==1,f'{dv}: 참조인 선택 → 1명 표시',n)
                 t=await A.evaluate("[...document.querySelectorAll('#rqMain .rqlb')].map(x=>x.textContent).find(x=>x.startsWith('첨부'))||''");chk('12개' in t and '5.0MB' in t,f'{dv}: 첨부 안내에 회사 한도(12개 · 5MB)',t)
                 if dv=='PC':
                     await A.set_input_files('#rqMain input[type=file]',big);await A.wait_for_selector('#rqMain [data-filex]',timeout=60000)

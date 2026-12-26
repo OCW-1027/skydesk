@@ -1,4 +1,4 @@
-# 3.44.19: GPT 57차 조치 — S57-01 비교에 진 사본 · 키 기다림 대기본의 암호문으로 지운 금액이 되살아나지 않음
+# 3.44.19: GPT 57차 조치 — S57-01 비교에 진 사본 · 키 기다림 대기본의 암호문으로 지운 금액이 복원되지 않음
 #          S57-02 이름 없는 보기 자동 이름이 사용자 이름을 차지하지 않음 · S57-03 여러 칸을 변경한 편의 「변경 이력」
 import asyncio,json,os,re,tempfile
 from playwright.async_api import async_playwright
@@ -41,7 +41,7 @@ async def main():
             await A.wait_for_timeout(3000)
             A3=await ctx.new_page();await A3.goto(URL,wait_until='domcontentloaded');await ready(A3)
             v=await A3.evaluate("""async([raw,k,sn,tk])=>{await rvUse(new Uint8Array(raw));await rvPass();const r=DB.sales[k][sn],t=DB.tgt[tk];return {fr:r.fr==null?null:r.fr,b:r.b,e:r.e,trev:t.rev==null?null:t.rev,lf:t.lf,te:t.e};}""",[raw,k,sn,tk])
-            ck(v['fr'] is None and v['b']==26 and v['trev'] is None and v['lf']==76 and v['e']=='e-zzz','S57-01 ('+order+') 같은 시각 다른 편집 — 지운 쪽이 이기면 금액은 빈 값 그대로(되살아나지 않음)',v)
+            ck(v['fr'] is None and v['b']==26 and v['trev'] is None and v['lf']==76 and v['e']=='e-zzz','S57-01 ('+order+') 같은 시각 다른 편집 — 지운 쪽이 이기면 금액은 빈 값 그대로(복원되지 않음)',v)
             await ctx.close()
         # ── S57-01 ② 같은 편집의 대기본(지움 표시)을 최종본 뒤에 다시 받음
         ctx=await newctx()

@@ -89,7 +89,7 @@ def run(browser):
     msg = act(b, '#bcsCmp')
     a.evaluate("setI('VL1001|2027-01-10|ICN',{dt:77})"); act(a, '#bcsCmp'); act(a, '#bcsUp')
     b.locator('#bcsOut [data-bcsdf="inst|VL1001|2027-01-10|ICN"]').click(); b.wait_for_function("/다시 비교/.test(document.querySelector('#bcsOut .bcsdr')?.textContent||'')")
-    check(True, '비교 뒤 서버 값이 바뀐 행 → 「다시 비교」 안내(옛 값으로 견주지 않음)')
+    check(True, '비교 뒤 서버 값이 바뀐 행 → 「다시 비교」 안내(옛 값으로 비교하지 않음)')
     rv = [w for w in A.request.post(U + 'api/g/bc/rows', headers=H, data={'keys': [['inst', 'VL1002|2027-01-10|ICN']]}).json()['rows']][0]['rv']
     assert A.request.post(U + 'api/g/bc/save', headers=H, data={'rid': secrets.token_hex(8), 'rows': [{'tb': 'inst', 'k': 'VL1002|2027-01-10|ICN', 'rv': rv, 'del': 1}]}).ok
     msg = act(b, '#bcsCmp'); row = b.locator('#bcsOut tr', has=b.locator('[data-bcsk="inst|VL1002|2027-01-10|ICN"]'))

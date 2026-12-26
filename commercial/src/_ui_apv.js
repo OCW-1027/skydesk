@@ -46,7 +46,7 @@ function apvDocShow(d,focusMemo){const me=GS.me||{},can=d.can||{},agr=can.act===
     on('#apOk',()=>go('ok'));on('#apRej',()=>go('rej'));on('#apX',msgDlgX);on('#apPrev',()=>apvDocDlg(d.prev));on('#apRedo',()=>(d.tpl||(d.fields||[]).some(f=>f.type==='rich'||f.type==='table'))?rqRedo(d):apvNewDlg(d));on('#apPrn',()=>wkPrintDoc(d));
     on('#apWd',async()=>{if(!await ask('이 문서를 회수하시겠습니까? 회수한 문서는 수정해 다시 상신할 수 있습니다.'))return;const r=await gApi('POST',`apv/docs/${gE(d.id)}/withdraw`);if(!r.ok){noticeMsg(r.err||'회수하지 못했습니다.',1);apvDocDlg(d.id);return;}noticeMsg('회수했습니다.');apvDocShow(r.doc);apvAfter();});
     if(focusMemo){const t=el.querySelector('#apMemo');if(t)t.focus();}});}
-/* 사람 고르기(이름 · 부서로 찾기): 입력칸 + 목록. 보이는 글 → 사용자 id */
+/* 사람 선택(이름 · 부서로 찾기): 입력칸 + 목록. 보이는 글 → 사용자 id */
 function apvPplList(skip){const m=new Map();GS.users.filter(p=>!skip.includes(p.id)&&(!p.bot||GS.demo)).forEach(p=>{let k=[p.nm,p.dept,p.ttl].filter(Boolean).join(' · ');while(m.has(k))k+=' ';m.set(k,p.id);});return m;}
 /* 새 문서 · 재기안(prev = 반려 · 회수된 내 문서) */
 async function apvNewDlg(prev){if(!GS.on)return;if(GS.me&&GS.me.role==='V'){noticeMsg('조회 권한으로는 결재 문서를 올릴 수 없습니다.',1);return;}
@@ -98,7 +98,7 @@ async function apvDelegDlg(){const r=await gApi('GET','apv/deleg');if(!r.ok){not
       const from=f===today?Date.now():new Date(f+'T00:00:00').getTime(),until=new Date(u2+'T23:59:59').getTime();if(!(until>from)){m.textContent='종료일이 시작일보다 빠릅니다.';return;}
       const r2=await gApi('POST','apv/deleg',{to,from,until});if(!r2.ok){m.textContent=r2.err||'저장하지 못했습니다.';return;}noticeMsg('부재 위임을 저장했습니다.');apvAfter();apvDelegDlg();});});}
 /* 관리자: 결재 양식 */
-/* 3.46.0: 서식 본문 · 표 칸 · 전결 단계표 · 휴가 취소가 든 양식은 이 창(칸 5종만 아는 예전 편집기)에서 고치면 손상되므로 수정를 막음 — 업무 화면의 양식 관리에서 고침 */
+/* 3.46.0: 서식 본문 · 표 칸 · 전결 단계표 · 휴가 취소가 든 양식은 이 창(칸 5종만 아는 예전 편집기)에서 수정하면 손상되므로 수정을 막음 — 업무 화면의 양식 관리에서 수정 */
 const apvNewSpec=s=>!!s&&((s.fields||[]).some(f=>f.type==='rich'||f.type==='table')||!!(s.jeon&&s.jeon.tiers)||s.link==='leave_cancel'||s.link==='flex');
 async function apvAdmForms(box){const r=await gApi('GET','admin/forms');if(!r.ok){box.innerHTML=`<p class="msg">${esc(r.err||'불러오지 못했습니다.')}</p>`;return;}
   box.innerHTML=`<p class="msg">결재 문서의 입력 칸과 결재선 규칙을 설정합니다. 결재선은 조직도의 부서장 → 본부장 순서로 자동으로 만들어집니다(본부장 = 본부 이름과 같은 부서의 부서장). 이미 올라간 문서는 바뀌지 않습니다.</p><table class="mgorg"><tr><th>양식</th><th>입력 칸</th><th>결재 단계</th><th>합의 부서</th><th>전결</th><th></th></tr>${r.forms.map(f=>{const s=f.spec||{};return `<tr><td class="c">${esc(f.nm)}</td><td class="c">${(s.fields||[]).length}개</td><td class="c">${s.depth||1}단계${s.edit?' · 기안자 수정 가능':''}</td><td class="c">${esc((s.agr||[]).join(', ')||'–')}</td><td class="c">${s.jeon?(Array.isArray(s.jeon.tiers)?`금액 구간 ${s.jeon.tiers.length}개`:esc(apvNumFmt(s.jeon.max))+' 이하'):'–'}</td><td class="c">${apvNewSpec(s)?'<span class="msg">새 양식</span>':`<button class="btn sm" data-fe="${esc(f.id)}">수정</button>`} <button class="btn sm" data-fd="${esc(f.id)}">삭제</button></td></tr>`;}).join('')}</table><div class="mgdf"><button class="btn" id="apfNew">＋ 새 양식</button></div>`;
@@ -118,7 +118,7 @@ function apvFormDlg(f){const s=f?JSON.parse(JSON.stringify(f.spec||{})):{fields:
     let drawing=0;   /* 3.45.3: 칸을 다시 그리는 도중(이름 칸이 지워지며 내는 change)에 또 그리지 않게 */
     const jkDraw=()=>{const jk=el.querySelector('#afJk'),cur=jk.value||(s.jeon?s.jeon.k:'');jk.innerHTML='<option value="">쓰지 않음</option>'+F.filter(x=>x.type==='num').map(x=>`<option value="${esc(x.k)}"${x.k===cur?' selected':''}>${esc(x.label||x.k)}</option>`).join('');};
     const draw=()=>{drawing=1;try{el.querySelector('#afF').innerHTML=F.map((x,i)=>`<div class="apfr"><input data-l maxlength="30" placeholder="칸 이름" value="${esc(x.label||'')}" aria-label="칸 이름"><select data-t aria-label="종류">${Object.keys(APFT).map(k=>`<option value="${k}"${x.type===k?' selected':''}>${APFT[k]}</option>`).join('')}</select><label class="chk"><input type="checkbox" data-r${x.req?' checked':''}> 필수</label><button class="mgsm" data-x="${i}">삭제</button>${x.type==='sel'?`<input data-o class="apfo" maxlength="400" placeholder="선택할 값을 쉼표로 나눠 입력(2개 이상)" value="${esc((x.opts||[]).join(', '))}" aria-label="선택할 값">`:''}</div>`).join('');}finally{drawing=0;}jkDraw();};
-    el.querySelector('#afF').addEventListener('change',e=>{if(drawing)return;if(e.target.matches('[data-t]')){read();draw();}else if(e.target.matches('[data-l]')){read();jkDraw();}});   /* 3.45.3: 칸 이름만 바뀌면 줄을 다시 그리지 않고 전결 기준 칸 목록만 고침(이름을 쓴 뒤 바로 종류를 누를 때 그 누름이 사라지지 않게) */
+    el.querySelector('#afF').addEventListener('change',e=>{if(drawing)return;if(e.target.matches('[data-t]')){read();draw();}else if(e.target.matches('[data-l]')){read();jkDraw();}});   /* 3.45.3: 칸 이름만 바뀌면 줄을 다시 그리지 않고 전결 기준 칸 목록만 수정(이름을 쓴 뒤 바로 종류를 누를 때 그 누름이 사라지지 않게) */
     el.querySelector('#afF').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;read();F.splice(+b.dataset.x,1);draw();});
     el.querySelector('#afAdd').addEventListener('click',()=>{read();if(F.length>=20)return;F.push({k:key(),label:'',type:'text',req:0});draw();const L=el.querySelectorAll('#afF [data-l]');L[L.length-1].focus();});
     el.querySelector('#afX').addEventListener('click',()=>gOrgDlg());

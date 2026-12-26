@@ -58,7 +58,7 @@ async def main():
             pre={'B가 읽을 때':st,'A 저장 직후':mid,'붙잡은 알림':held,'A 잠김':alock,'B 잠김':block}
             ck(st['b']==0 and st['first']!='_g' and mid['acc'] and mid['mA'] and mid['g']==0 and held>=1 and alock and not block,('잠금 있음' if lock else '잠금 없음')+' · 준비: B가 세대 0(_g 없음)으로 읽은 뒤 A(3.44.9)가 _g 없이 계정 · 메모 저장, 그 뒤 A 잠김',pre)
             if lock: ck(q['acc'] and q['mA'] and q['mB'] and q['first']=='_g' and '합쳐' in q['toast'],'S50-01 잠금 있음: 3.44.9 탭의 계정 · 메모와 3.44.12 탭 메모 모두 남음(합침)',{**pre,**q})
-            else: ck(q['acc'] and q['mA'] and not q['mB'] and '새로 고쳐' in q['toast'],'S50-01 잠금 없음: 3.44.9 탭 저장을 덮어쓰지 않고 새로 고침 안내',{**pre,**q})
+            else: ck(q['acc'] and q['mA'] and not q['mB'] and '새로 고침해' in q['toast'],'S50-01 잠금 없음: 3.44.9 탭 저장을 덮어쓰지 않고 새로 고침 안내',{**pre,**q})
             await ctx.close()
         await b.close()
     srv.shutdown();shutil.rmtree(tmp,ignore_errors=True)

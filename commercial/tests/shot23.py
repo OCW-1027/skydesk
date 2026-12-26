@@ -5,7 +5,7 @@ async def main():
         b=await p.chromium.launch();pg=await b.new_page(viewport={'width':1500,'height':900});E=[]
         pg.on('pageerror',lambda e:E.append(str(e)));pg.on('console',lambda m:E.append(m.text) if m.type=='error' else None)
         await pg.add_init_script('window.__SD_NOLOGIN__=true');await pg.goto('file:///home/claude/barchart2/dist/index.html');await pg.wait_for_timeout(1500)
-        # 수집 스크립트 결과 파일 모양(인천 items 배열 · 한국공항공사 다른 항목 이름 · 오류 1건)을 OPFS 폴더에 넣고, 폴더 고르기를 흉내
+        # 수집 스크립트 결과 파일 모양(인천 items 배열 · 한국공항공사 다른 항목 이름 · 오류 1건)을 OPFS 폴더에 넣고, 폴더 선택을 흉내
         ok=await pg.evaluate("""(async()=>{const t=new Date(Date.now()+9*3600e3).toISOString().slice(0,10),ymd=t.replace(/-/g,'');
           const o={upd:t+' 12:00',src:[
            {name:'인천공항 출발',ap:'ICN',io:'D',date:t,rows:[{airline:'제주항공',flightId:'7C1101',scheduleDatetime:ymd+'0800',estimatedDatetime:ymd+'0835',remark:'지연',airportCode:'NRT',gatenumber:'31',aircraftRegNo:'HL8000'},{airline:'대한항공',flightId:'KE701',scheduleDatetime:ymd+'0900',remark:'출발',airportCode:'NRT'}],err:null},

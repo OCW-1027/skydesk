@@ -61,7 +61,7 @@ ck(row(E2).ttl === '과장' && erow(E2).grade === 'G4' && mrow(m2).applied === 1
 [st, j] = await mv(HR1, C1, day(5), 'move', { dept: '객실팀' }); const m4 = j.id; [st] = await call(HR1, 'POST', `hr/moves/${m4}/del`); const [s8] = await call(HR1, 'POST', `hr/moves/${m3}/del`), [s9] = await call(E1, 'POST', `hr/moves/${m3}/del`);
 ck(st === 200 && !mrow(m4) && s8 === 409 && s9 === 404 && !!mrow(m3), '반영 전 발령은 취소 · 반영된 발령은 409 · 권한 없으면 404', [st, s8, s9]);
 [st, j] = await mv(HR1, C1, day(-10), 'move', { dept: '객실팀' }); ck(st === 409 && row(C1).dept === '영업기획팀', '이미 반영된 발령보다 앞 날짜의 발령은 409(최신 값을 덮지 않음)', [st, j.err]);
-[st, j] = await mv(HR1, C1, day(-10), 'fix', { ttl: '주임' }); const [s10] = await mv(HR1, C1, day(3), 'fix', { ttl: 'x' }); ck(st === 200 && j.applied === 1 && row(C1).ttl === '주임' && row(C1).dept === '영업기획팀' && s10 === 400, '정정은 앞 날짜로 올려도 지금 값만 고침 · 뒤 날짜 정정은 400', [st, s10]);
+[st, j] = await mv(HR1, C1, day(-10), 'fix', { ttl: '주임' }); const [s10] = await mv(HR1, C1, day(3), 'fix', { ttl: 'x' }); ck(st === 200 && j.applied === 1 && row(C1).ttl === '주임' && row(C1).dept === '영업기획팀' && s10 === 400, '정정은 앞 날짜로 올려도 지금 값만 수정 · 뒤 날짜 정정은 400', [st, s10]);
 const bad = []; for (const [d, k, c] of [['2027-13-01', 'move', { dept: '객실팀' }], [day(0), 'jump', { dept: '객실팀' }], [day(0), 'move', {}], [day(0), 'move', { dept: '없는팀' }], [day(0), 'move', { job: 'ceo' }], ['1999-01-01', 'move', { ttl: 'a' }], [day(2000), 'move', { ttl: 'a' }]]) { const [s] = await mv(HR1, C1, d, k, c); if (s !== 400) bad.push([s, d, k]); }
 ck(bad.length === 0, '틀린 발령 7가지는 400', bad);
 /* 6. 부서가 없어진 발령은 보류 */
@@ -75,12 +75,12 @@ await call(C1, 'POST', 'apv/deleg', { to: E2.id, until: Date.now() + 3600e3 });
 ck(st === 200 && j.applied === 1 && row(C1).del === 1 && erow(C1).st === 'out' && erow(C1).leave_d === day(0) && s11 === 401 && s12 !== 200 && sq.prepare(`SELECT COUNT(*) n FROM apv_deleg WHERE uid=?`).get(C1.id).n === 0, '퇴직: 계정 닫힘(로그인 · 세션 · 위임 정리) · 퇴직일 기록', [st, s11, s12]);
 [st] = await mv(HR1, MK, day(0), 'out', { otype: 'vol' }); const [s13] = await mv(HR1, HR1, day(0), 'out', { otype: 'vol' }); ck(st === 400 && s13 === 400 && !row(MK).del && !row(HR1).del, '메이커 · 본인의 퇴직 발령은 400', [st, s13]);
 [st, j] = await mv(HR1, P2, day(3), 'out', { otype: 'vol' }); const m6 = j.id; ck(st === 200 && j.applied === 0 && !row(P2).del, '뒤 날짜 퇴직은 그날까지 재직'); await call(HR1, 'POST', `hr/moves/${m6}/del`);
-/* 8. 관리자 화면에서 직접 고치면 정정 발령이 함께 남음 */
+/* 8. 관리자 화면에서 직접 수정하면 정정 발령이 함께 남음 */
 const n0 = sq.prepare(`SELECT COUNT(*) n FROM hr_moves WHERE uid=?`).get(P2.id).n; [st] = await call(AD, 'POST', `admin/users/${P2.id}`, { dept: '경영지원팀', ttl: '대리' }); const last = sq.prepare(`SELECT * FROM hr_moves WHERE uid=? ORDER BY t DESC LIMIT 1`).get(P2.id);
 ck(st === 200 && row(P2).dept === '경영지원팀' && sq.prepare(`SELECT COUNT(*) n FROM hr_moves WHERE uid=?`).get(P2.id).n === n0 + 1 && last.kind === 'fix' && last.applied === 1 && JSON.parse(last.chg).dept === '경영지원팀' && JSON.parse(last.chg).ttl === '대리', '관리자 화면의 소속 · 직책 변경 → 정정 발령 한 건', last && last.chg);
 [st] = await call(AD, 'POST', `admin/users/${P2.id}`, { email: 'a@b.co' }); ck(sq.prepare(`SELECT COUNT(*) n FROM hr_moves WHERE uid=?`).get(P2.id).n === n0 + 1, '소속 · 직책 · 지점이 안 바뀐 수정은 발령을 만들지 않음');
 [st, j] = await emp(HR1, E1); ck(st === 200 && j.moves.length === 1 && j.moves[0].kind === 'move' && j.moves[0].note === '객실 전환' && j.can.edit === 1 && j.emp.eno === 'V1001', '인사 카드에 발령 이력', j.moves);
-[st, j] = await call(MK, 'GET', 'cfg'); ck(j.ver === 37, '표 판 23', j.ver);
+[st, j] = await call(MK, 'GET', 'cfg'); ck(j.ver === 38, '표 판 23', j.ver);
 /* 판 14: 조직도 일괄 올리기로 바뀐 것도 발령 기록에 남음 */
 { const U0 = sq.prepare(`SELECT lid, nm, dept, hq, ttl FROM users WHERE del=0 AND bot=0`).all(), who = U0.find(x => x.lid === 'e1'), m0 = sq.prepare(`SELECT COUNT(*) n FROM hr_moves`).get().n;
   const HQ = {}; U0.forEach(x => { const d = x.dept || '경영지원팀'; if (x.hq && !HQ[d]) HQ[d] = x.hq; }); const hqOf = d => HQ[d] || '경영본부';   // 3.81.1: 한 부서에는 본부 하나

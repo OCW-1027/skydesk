@@ -12,9 +12,9 @@ async function rqOpen(){if(!GS.on){$('rqMain').innerHTML=`<div class="wksec"><di
   if(RQ.redo){const d=RQ.redo;RQ.redo=null;if(RQ.forms.some(x=>x.id===d.form)){rqStart(d.form,{ttl:d.ttl,data:{body:d.body,doc:d.doc||null,prev:d.id,sec:d.sec,keep:d.keep}});return;}}
   if(RQ.go){const g=RQ.go;RQ.go=null;if(g.tmp){const x=RQ.tmps.find(y=>y.id===g.tmp);if(x){rqStart(x.form,x);return;}}if(g.form&&RQ.forms.some(x=>x.id===g.form)){rqStart(g.form);return;}if(g.pick){RQ.st=null;rqPick();return;}}   // 그룹웨어 홈 · 결재 화면에서 바로 쓰기 · 이어 쓰기
   if(RQ.st&&rqForm())rqDraw();else rqPick();}
-/* 반려 · 회수된 서식 문서를 고쳐서 재기안 → 이 화면에서(본문 · 표를 그대로 채움) */
+/* 반려 · 회수된 서식 문서를 수정해서 재기안 → 이 화면에서(본문 · 표를 그대로 채움) */
 function rqRedo(d){msgDlgX();RQ.redo=d;RQ.st=null;go('rq');}
-/* ── 1. 고르기 ── */
+/* ── 1. 선택 ── */
 function rqPick(){RQ.st=null;RQ.form='';const q=RQ.q.trim(),F=RQ.forms.filter(f=>!q||f.nm.includes(q)||(f.spec.cat||'').includes(q)),cats=[...new Set(F.map(f=>f.spec.cat||'기타'))].sort((a,b)=>{const O=['일반','지출','출장','근태','인사','총무','영업','운항 · 안전'],i=x=>{const n=O.indexOf(x);return n<0?99:n;};return i(a)-i(b);}),card=f=>`<button class="rqcard" data-rq="pick" data-id="${esc(f.id)}"><b>${esc(f.nm)}</b><small>${esc(rqDesc(f.spec))}</small></button>`;
   const fav=F.filter(f=>RQ.favs.includes(f.id));
   $('rqMain').innerHTML=`<div class="rqpick"><h3>양식 선택</h3><input class="rqq" id="rqQ" placeholder="양식 검색(예: 품의, 휴가, 출장)" value="${esc(RQ.q)}" aria-label="양식 검색">
@@ -72,7 +72,7 @@ document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&['from','t
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#pRq [data-k="kind"] [data-sel]');if(b)setTimeout(rqLv,0);});
 const rqSum=(R,k)=>{let q=0n;for(const r of R){const v=String(r[k]==null?'':r[k]).replace(/,/g,'').trim();if(/^\d{1,14}(\.\d{1,4})?$/.test(v)){const [a,b='']=v.split('.');q+=BigInt(a)*10000n+BigInt((b+'0000').slice(0,4));}}const a=q/10000n,b=(q%10000n).toString().padStart(4,'0').replace(/0+$/,'');return apvNumFmt(b?a+'.'+b:String(a));};
 /* 서식 본문: 편집기 → 정해진 덩어리 */
-const rqBlocks=ed=>sedBlocks(ed);   // 3.46.0: 문서 편집기(_ui_editor.js)가 읽음 — HTML · 텍스트 보기에서 고친 것도 함께
+const rqBlocks=ed=>sedBlocks(ed);   // 3.46.0: 문서 편집기(_ui_editor.js)가 읽음 — HTML · 텍스트 보기에서 수정한 것도 함께
 function rqVals(){const S=RQ.st,o={};(rqSpec().fields||[]).forEach(fd=>{const el=document.querySelector(`#rqMain [data-k="${CSS.escape(fd.k)}"]`);if(!el)return;
   if(fd.type==='rich')o[fd.k]=rqBlocks(el);else if(fd.type==='table')o[fd.k]=(S.vals[fd.k]||[]).filter(r=>Object.values(r).some(v=>String(v||'').trim()));else if(fd.type==='sel')o[fd.k]=S.vals[fd.k]||'';else o[fd.k]=el.value;});return o;}
 function rqKeep(){const S=RQ.st;if(!S||!document.querySelector('#rqMain #rqT'))return;S.ttl=$('rqT').value;const v=rqVals();(rqSpec().fields||[]).forEach(fd=>{if(fd.type!=='table')S.vals[fd.k]=v[fd.k];});const de=document.querySelector('#rqMain [data-k="__doc"]');if(de)S.doc=sedBlocks(de);}   // 판 17: 양식 공통 본문
@@ -87,7 +87,7 @@ function rqLineDraw(){const box=$('rqL'),S=RQ.st;if(!box||!S)return;const L=S.se
   box.innerHTML=(L.length?`<ol class="rqline">${L.map((s,i)=>`<li><b>${i+1}</b><span class="rqk">${APKIND[s.kind]}</span>${s.uids.map(id=>`<span class="appl">${wkWho(id)}</span>`).join('')}${s.uids.length>1&&s.kind!=='ref'?`<small class="msg">${s.rule==='any'?'1인 처리':'전원 처리'}</small>`:''}</li>`).join('')}</ol>`:'<p class="msg apwarn">조직도에 부서장이 지정되지 않아 결재선을 자동 지정할 수 없습니다.</p>')
     +`<p class="msg">${S.line&&S.lineNm==='직접 지정'?'결재선을 직접 지정하였습니다.':S.line?`나의 결재선 「${esc(S.lineNm)}」 적용`:S.jeon?'전결: 금액 기준에 따라 결재 단계가 조정되었습니다.':'조직도와 전결 규정에 따라 자동 지정되었습니다.'}</p>`
     +(edit?`<div class="wkchips"><button class="wkpick" data-ln="" aria-pressed="${!S.line}">자동 지정</button>${(RQ.lines||[]).map(x=>`<button class="wkpick" data-ln="${esc(x.id)}" aria-pressed="${S.lineNm===x.nm&&!!S.line}">${esc(x.nm)}</button>`).join('')}<button class="btn sm pri" data-rq="lineEd">결재선 지정</button><button class="btn sm" data-rq="lineSave">나의 결재선으로 저장</button></div>`:'<p class="msg">이 양식은 결재선이 고정되어 있습니다.</p>');}
-/* 관련 문서 고르기: 내가 볼 수 있는 끝난 문서(내가 올린 것 · 내가 결재한 것) */
+/* 관련 문서 선택: 내가 볼 수 있는 끝난 문서(내가 올린 것 · 내가 결재한 것) */
 async function rqRelDlg(){const [a,b]=await Promise.all([gApi('GET','apv/docs?box=mine'),gApi('GET','apv/docs?box=done')]),M=new Map();[...(a.docs||[]),...(b.docs||[])].filter(d=>d.st==='done').forEach(d=>M.set(d.id,d));const S=RQ.st,L=[...M.values()].sort((x,y)=>y.u-x.u).slice(0,60);
   msgDlg('관련 문서 추가',L.length?`<p class="msg">본인이 기안 · 결재한 완료 문서만 추가할 수 있습니다(최대 10건).</p><div class="wkchips rqrelpick">${L.map(d=>`<button class="wkpick" data-id="${esc(d.id)}" data-no="${esc(d.no)}" data-t="${esc(d.ttl)}" aria-pressed="${S.rel.some(x=>x.id===d.id)}">${esc(d.no)} · ${esc(d.ttl)}</button>`).join('')}</div><div class="mgdf"><button class="btn pri" id="rqRelOk">추가</button></div>`:'<p class="msg">추가할 수 있는 완료 문서가 없습니다.</p>',el=>{
     el.querySelectorAll('.rqrelpick .wkpick').forEach(b=>b.addEventListener('click',()=>b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'))));
@@ -160,6 +160,6 @@ function rqPickU(k){rqKeep();const S=RQ.st,me=GS.me||{},P=(GS.users||[]).filter(
   msgDlg(k==='recvU'?'수신인 선택':'참조인 선택',`<div class="ctpick">${msgPick(P,{id:'\u0000'},S[k],true)}<div class="ctdlgb"><button class="btn" data-rqp="x">취소</button><button class="btn pri" data-rqp="go">확인</button></div></div>`,el=>{msgPickWire(el);
     el.querySelector('[data-rqp="x"]').onclick=()=>msgDlgX();el.querySelector('[data-rqp="go"]').onclick=()=>{const ids=[...el.querySelectorAll('input[name="mgpk"]:checked')].map(x=>x.value);if(ids.length>lim){noticeMsg(`${k==='recvU'?'수신인':'참조인'}은 ${lim}명까지 지정할 수 있습니다.`,1);return;}S[k]=ids;msgDlgX();rqDraw();};});}
 
-/* 3.57.0 양식 기본 결재선: 결재선 수정를 허용한 양식만 · 기안자 본인과 없는 사람은 빼고, 빈 단계는 버림 */
+/* 3.57.0 양식 기본 결재선: 결재선 수정을 허용한 양식만 · 기안자 본인과 없는 사람은 빼고, 빈 단계는 버림 */
 function rqLineDef(s){if(!s||!s.edit||!Array.isArray(s.lineDef)||!s.lineDef.length)return null;const me=(GS.me||{}).id,L=s.lineDef.map(x=>({kind:x.kind,uids:(x.uids||[]).filter(id=>id!==me&&apvU(id))})).filter(x=>x.uids.length);return L.some(x=>x.kind==='apv')?L:null;}
 window.__rq={RQ,rqStart};   // 시험용

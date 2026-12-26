@@ -41,7 +41,7 @@ async def main():
         await pg.click('#orgSmp');await pg.wait_for_timeout(300)
         o=await pg.evaluate("(()=>{const F=__tw.f(),T=F.orgTree(),id=n=>T.L.find(x=>x.nm===n).id;return {n:T.L.length,smp:F.orgSmp(),tk:id('도쿄지점'),os:id('오사카지점'),jp:id('일본지역실'),sal:id('영업본부')};})()");print('org',o)
         if o['n']!=17 or o['smp']:bad.append('org from sample')
-        # 상위 조직 고르기: 자기 하위는 선택할 수 없음(고리 방지)
+        # 상위 조직 선택: 자기 하위는 선택할 수 없음(고리 방지)
         cyc=await pg.evaluate(f"[...document.querySelectorAll('#cfgOrg tr[data-org=\"{o['sal']}\"] select option')].some(x=>x.value==='{o['tk']}')")
         if cyc:bad.append('org cycle option')
         # 금액: 도쿄지점 11월(회계연도 1월 시작 → 10번째 칸) 예산 · 실적, 12월은 예산만
@@ -63,7 +63,7 @@ async def main():
         pst=await pg.evaluate(f"""(()=>{{const inp=document.querySelector('#bdTbl input[data-r="0"][data-c="0"]');const dt=new DataTransfer();dt.setData('text/plain','100\\t200\\n300\\t400\\n');inp.dispatchEvent(new ClipboardEvent('paste',{{clipboardData:dt,bubbles:true,cancelable:true}}));
           const v=__tw.f().bdgGet('{o['os']}',2026,'b');return [v.pr[0],v.pr[1],v.ar[0],v.ar[1],document.getElementById('bdMsg').textContent];}})()""");print('paste',pst)
         if pst[:4]!=[100000,200000,300000,400000]:bad.append('paste')
-        # 실적 입력: 표째 붙여 넣기(이름 맞춤 · 없는 조직 알림)
+        # 실적 입력: 표로 붙여 넣기(이름 맞춤 · 없는 조직 알림)
         await pg.click('#bdV button[data-v="act"]');await pg.wait_for_timeout(300);await pg.evaluate("document.querySelector('.bdbulk').open=true")
         await pg.fill('#bdBulk','조직\t계정\t1월\t2월\n오사카지점\t인건비\t1\t2\n없는조직\t인건비\t5\n');await pg.click('#bdBulkGo');await pg.wait_for_timeout(300)
         bk=await pg.evaluate(f"(()=>{{const v=__tw.f().bdgGet('{o['os']}',2026,'a');return [v.lab&&v.lab[0],v.lab&&v.lab[1],document.getElementById('bdMsg').textContent];}})()");print('bulk',bk)

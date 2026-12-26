@@ -118,13 +118,13 @@ ck(st === 404 && s20 === 200 && row(a4).st === 'cancel' && row(a4).ack_t === 0 &
 ck(st === 200 && s21 === 200 && !row(a4b) && s22 === 409, '취소한 뒤 같은 사람을 다시 배정할 수 있음 · 짜는 중인 줄은 풀면 지워짐 · 이미 취소된 줄은 409', [st, s21, s22]);
 [, j] = await call(K1, 'GET', 'crew/pairs?' + rng); ck(j.rows.find(x => x.id === P4) && j.rows.find(x => x.id === P4).crew.length === 1 && j.rows.find(x => x.id === P4).crew[0].st === 'cancel', '본인은 취소된 내 근무를 계속 봄(확인용)');
 
-/* 9. 근무 기록 쪽으로는 배정된 줄을 고치거나 삭제할 수 없음 */
+/* 9. 근무 기록 쪽으로는 배정된 줄을 수정하거나 삭제할 수 없음 */
 [st, j] = await call(CS, 'POST', 'wk/duties', { src: 'crew', rows: [{ id: a1, uid: K1.id, kind: 'flt', s: at(0, 6), e: at(0, 23), legs: [] }] }); const [, jd] = await call(CS, 'POST', 'wk/duties/del', { src: 'crew', ids: [a1] });
 ck(st === 200 && j.skipped.includes(a1) && jd.n === 0 && row(a1).e === at(0, 12), '근무 기록 쓰기로는 배정된 줄이 바뀌지 않음(규정 점검을 건너뛸 수 없게)', [st, j, jd]);
 
-/* 10. 묶음 고치기 */
+/* 10. 묶음 수정 */
 [st, j] = await call(CS, 'POST', 'crew/pairs/' + P1, Object.assign(flt('P-101', 0, 6, 12), { rev: 99 })); const [s23] = await call(CS, 'POST', 'crew/pairs/' + P1, Object.assign(flt('P-101', 0, 6, 12), { need: { CAP: 1, FO: 1, PUR: 1, CC: 1 } }));
-ck(st === 409 && s23 === 409, '묶음 고치기: 판이 다르면 409 · 배정된 인원보다 자리를 줄이면 409', [st, s23]);
+ck(st === 409 && s23 === 409, '묶음 수정: 판이 다르면 409 · 배정된 인원보다 자리를 줄이면 409', [st, s23]);
 [st, j] = await call(CS, 'POST', 'crew/pairs/' + P1, flt('P-101', 0, 5, 11)); p1 = pair(P1);
 ck(st === 200 && p1.s === at(0, 5) && p1.rev === 2 && row(a1).s === at(0, 5) && row(a1).e === at(0, 11) && row(a1).ack_t === 0 && n1(`SELECT COUNT(*) n FROM wk_duties WHERE ref=? AND s=?`, P1, at(0, 5)) === 5 && notes(K1).length === 3 && /스케줄 변경/.test(notes(K1)[2].ttl) && notes(C1).length === 2, '시각을 당기면 배정된 5명의 근무가 함께 바뀌고 수령 확인이 풀리며 알림이 감', [st, j, p1.rev]);
 [st, j] = await call(CS, 'POST', 'crew/pairs/' + P1, flt('P-101', 0, 9, 15)); const bd = (j.bad || []).find(x => x.uid === K1.id);
@@ -169,7 +169,7 @@ ck(todoN === 1 && st === 200 && row(xk1).uid === K2.id && n1(`SELECT COUNT(*) n 
   AFTER = { re: RD, fn: async () => { inner = await asg(CM, await mkPair(flt('S-705', 16, 13, 18)), K2, 'CAP'); } }; [st, j] = await swAct(CS, w5, 'ok');
   ck(inner[0] === 200 && st === 409 && /다른 사용자가 변경했/.test(j.err) && row(y3).uid === K1.id && row(y4).uid === K2.id && sq.prepare(`SELECT st FROM cr_swaps WHERE id=?`).get(w5).st === 'acc', '교대 승인하는 사이 상대에게 다른 근무가 배정되면 409(두 줄 모두 그대로)', [inner, st, j]);
   [st, j] = await swAct(CS, w5, 'ok'); const [s50] = await swAct(CS, w5, 'ok', { force: 1, why: '사유' }), [s51] = await swAct(CM, w5, 'ok', { force: 1, why: '대체 인원 없음' });
-  ck(st === 409 && j.findings && s50 === 403 && s51 === 200 && row(y3).uid === K2.id && /대체 인원/.test(row(y3).ovr), '승인 때 다시 점검: 그 사이 생긴 규정 위반은 409 · 넘기려면 crew 4 + 사유', [st, s50, s51]);
+  ck(st === 409 && j.findings && s50 === 403 && s51 === 200 && row(y3).uid === K2.id && /대체 인원/.test(row(y3).ovr), '승인 때 다시 점검: 그사이 생긴 규정 위반은 409 · 넘기려면 crew 4 + 사유', [st, s50, s51]);
   /* 요청이 걸린 근무를 풀면 요청이 닫힘 */
   const Y6 = await mkPair(flt('S-706', 24, 6, 11)), y6 = await d(Y6, K1, 'CAP'); await call(CS, 'POST', 'crew/publish', { from: at(23, 0), to: at(25, 0) }); [, j] = await sw(K1, { mine: y6, to: K2.id }); const w6 = j.id; await call(CS, 'POST', 'crew/unassign', { id: y6 }); const [s52] = await swAct(K2, w6, 'accept');
   ck(sq.prepare(`SELECT st FROM cr_swaps WHERE id=?`).get(w6).st === 'void' && s52 === 409, '교대 요청이 걸린 근무를 풀면 요청이 자동으로 닫힘'); }
@@ -192,7 +192,7 @@ ck(todoN === 1 && st === 200 && row(xk1).uid === K2.id && n1(`SELECT COUNT(*) n 
   const [se] = await call(CS, 'POST', 'crew/unassign', { id: z1 }), [sf] = await call(CS, 'POST', `crew/pairs/${Z1}/del`, { all: 1 }); ck(se === 409 && sf === 409, '끝난 근무는 풀거나 묶음을 취소할 수 없음', [se, sf]);
   const Z2 = await mkPair(flt('Z-802', 22, 6, 12)), z3 = await d(Z2, K1, 'CAP'), z4 = await d(Z2, C1, 'CC'); await call(CB, 'POST', 'crew/publish', { from: at(21, 0), to: at(23, 0) }); const nk = notes(C1).length;
   const [sg, jg] = await call(CS, 'POST', `crew/pairs/${Z2}/del`, {}), [sh, jh] = await call(CS, 'POST', `crew/pairs/${Z2}/del`, { all: 1 }), [si] = await asg(CS, Z2, K2, 'CAP'), [sj] = await call(CS, 'POST', 'crew/pairs/' + Z2, flt('Z-802', 22, 7, 12));
-  ck(sg === 409 && jg.n === 2 && sh === 200 && !row(z3) && row(z4).st === 'cancel' && pair(Z2).st === 'cancel' && notes(C1).length === nk + 1 && si === 409 && sj === 409, '묶음 취소(결항): 확인 뒤에만 · 짜는 중인 줄은 지우고 공지된 줄은 취소 + 알림 · 취소된 묶음에는 배정 · 고치기 불가', [sg, sh, si, sj]); }
+  ck(sg === 409 && jg.n === 2 && sh === 200 && !row(z3) && row(z4).st === 'cancel' && pair(Z2).st === 'cancel' && notes(C1).length === nk + 1 && si === 409 && sj === 409, '묶음 취소(결항): 확인 뒤에만 · 짜는 중인 줄은 지우고 공지된 줄은 취소 + 알림 · 취소된 묶음에는 배정 · 수정 불가', [sg, sh, si, sj]); }
 
 /* 13-2. 판 14: 휴가가 승인됐는데 그 기간에 공지된 근무가 있으면 전사 스케줄 담당에게 알림 */
 { sq.prepare(`UPDATE depts SET head=? WHERE nm='객실팀'`).run(CB.id); const Zp = await mkPair(flt('L-901', 30, 6, 12)), z = await d(Zp, C2, 'CC'); await call(CS, 'POST', 'crew/publish', { from: at(29, 0), to: at(31, 0) });
@@ -235,7 +235,7 @@ ck(n1(`SELECT COUNT(*) n FROM wk_duties WHERE src='crew' AND ref<>'' AND ym IS N
   const [r1, jr] = await call(CS, 'POST', 'crew/chg/remind', { ym: YMc }), [r2] = await call(CS, 'POST', 'crew/chg/remind', { ym: YMc }), nK1 = notes(K1).map(c => c.ttl);
   await call(K1, 'POST', 'crew/ack', { ids: [tK1.id] }); const [, j3] = await call(CS, 'GET', `crew/chg?ym=${YMc}`), [, kp] = await call(K1, 'GET', `crew/pairs?from=${at(49, 0)}&to=${at(51, 0)}`), me = ((kp.rows || []).find(x => x.code === 'CG1') || { crew: [] }).crew.find(c => c.uid === K1.id) || {};
   ck(r1 === 200 && jr.n === 3 && r2 === 429 && nK1.some(x => x.startsWith('[스케줄 확인 요청]')) && mine(j3).find(r => r.id === tK1.id).ack === 1 && me.os === at(50, 9), '3.54.0 확인 요청(30분에 한 번) · 확인하면 「확인」 · 내 근무에 원래 시각', [r1, jr, r2, nK1, me.os]); }
-/* W524-02 · 04 · 06: 처음 월간 확정본 기준(먼저 기간 확정 뒤 고친 것은 기준에 포함) · 달 경계(전날 출근 · 다음 달로 옮김) · 확인 요청 동시 */
+/* W524-02 · 04 · 06: 처음 월간 확정본 기준(먼저 기간 확정 뒤 수정한 것은 기준에 포함) · 달 경계(전날 출근 · 다음 달로 옮김) · 확인 요청 동시 */
 { const ym0 = new Date(at(110, 0) + TZ).toISOString().slice(0, 7), m1 = Date.UTC(+ym0.slice(0, 4), +ym0.slice(5, 7), 1) - TZ, YM = new Date(m1 + TZ).toISOString().slice(0, 7), mk = (code, s, e, dep, arr) => ({ code, kind: 'flt', s, e, acType: 'A333', base: 'ICN', need: { CAP: 1 }, legs: [{ fl: 'VL' + code.slice(-3), dep, arr, from: 'ICN', to: 'NRT' }] });
   const pa = await mkPair(mk('WB701', m1 - 90 * 60e3, m1 + 4 * H, m1 + 30 * 60e3, m1 + 3 * H)), pb = await mkPair(mk('WB702', m1 + 3 * D + 6 * H, m1 + 3 * D + 12 * H, m1 + 3 * D + 7 * H, m1 + 3 * D + 10 * H)), pc = await mkPair(mk('WB703', m1 + 6 * D + 6 * H, m1 + 6 * D + 12 * H, m1 + 6 * D + 7 * H, m1 + 6 * D + 10 * H));
   await asg(CS, pa, K1, 'CAP'); await asg(CS, pb, K2, 'CAP'); await asg(CS, pc, K1, 'CAP');
@@ -248,7 +248,7 @@ ck(n1(`SELECT COUNT(*) n FROM wk_duties WHERE src='crew' AND ref<>'' AND ym IS N
   const [, j1] = await call(CS, 'GET', `crew/chg?ym=${YM}`), M = mine(j1), by = c => M.find(r => r.code === c) || { k: [] };
   sq.prepare(`DELETE FROM settings WHERE k=?`).run('crew_rm_' + YM); const RR = await Promise.all([call(CS, 'POST', 'crew/chg/remind', { ym: YM }), call(CM, 'POST', 'crew/chg/remind', { ym: YM })]), st2 = RR.map(x => x[0]).sort();
   ck(sp === 200 && mine(j0).length === 0 && by('WB701').k.includes('time') && by('WB702').k.includes('time') && !M.some(r => r.code === 'WB703') && st2.join() === '200,429',
-    'W524-02 · 04 · 06 전날 출근 · 다음 달로 옮긴 근무도 처음 확정한 달에 · 먼저 기간 확정 뒤 고친 것은 기준 · 확인 요청 동시엔 한 번', [sp, mine(j0).length, M.map(r => r.code + ':' + r.k.join('+')), st2]); }
+    'W524-02 · 04 · 06 전날 출근 · 다음 달로 옮긴 근무도 처음 확정한 달에 · 먼저 기간 확정 뒤 수정한 것은 기준 · 확인 요청 동시엔 한 번', [sp, mine(j0).length, M.map(r => r.code + ':' + r.k.join('+')), st2]); }
 { const [, g] = await call(CS, 'GET', 'crew/cfg'), sig = JSON.stringify(g.set.auto), [c1] = await call(CS, 'POST', 'crew/pairs', { rows: [flt('SG1', 90, 9, 15)], cfgSig: '{"x":1}' }), [c2] = await call(CS, 'POST', 'crew/plan', { rows: [{ pair: 'x', pos: 'CAP', uid: K1.id }], cfgSig: '{"x":1}' }), [c3] = await call(CS, 'POST', 'crew/pairs', { rows: [flt('SG2', 91, 9, 15)], cfgSig: sig });
   ck(c1 === 409 && c2 === 409 && c3 === 200, 'W524-03 계산 당시 규정 값과 서버 값이 다르면 등록 · 저장 409(같으면 200)', [c1, c2, c3]); }
 /* 3.59.0 교육 만료 ↔ 배정: 「승무 배정 필수」 과정을 미이수 · 만료하면 그 뒤로 배정 불가(대상 직군만) */

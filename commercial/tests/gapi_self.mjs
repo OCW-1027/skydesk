@@ -1,4 +1,4 @@
-// node tests/gapi_self.mjs — 3.132.0 G2 셀프 서비스: 인사 관리 「수정 이력」(GET hr/selfchg) — 본인이 마지막으로 고친 구분 · 요약 · 기간 · 권한 범위 · 호출 수
+// node tests/gapi_self.mjs — 3.132.0 G2 셀프 서비스: 인사 관리 「수정 이력」(GET hr/selfchg) — 본인이 마지막으로 수정한 구분 · 요약 · 기간 · 권한 범위 · 호출 수
 import { DatabaseSync } from 'node:sqlite';
 import { onRequest } from '../server/garrula_api.js';
 let OK = 0; const BAD = [];
@@ -18,19 +18,19 @@ P.run('s1', 'fam', JSON.stringify([{ rel: 'sp', nm: '가상 배우자', live: 1,
 P.run('s2', 'addr', JSON.stringify({ zip: '100-0001', addr: '가상시 가상구 1-2-3', ename: '가상 가족', erel: '배우자', etel: '000' }), T - 5 * D, 's2');
 const soon = new Date(T + 30 * D).toISOString().slice(0, 10);
 P.run('s3', 'lic', JSON.stringify([{ nm: '가상 자격', d2: soon }, { nm: '가상 자격2', d2: '2099-01-01' }]), T - 200 * D, 's3');
-P.run('s4', 'fam', JSON.stringify([{ rel: 'sp', nm: '가상', dep: 1 }]), T - 1 * D, uid);   // 인사 담당이 고침 → 안 나옴
+P.run('s4', 'fam', JSON.stringify([{ rel: 'sp', nm: '가상', dep: 1 }]), T - 1 * D, uid);   // 인사 담당이 수정 → 안 나옴
 P.run('s5', 'rew', JSON.stringify([{ kind: '가상 포상' }]), T - 1 * D, 's5');          // 포상은 본인 구분 아님 → 안 나옴
 P.run('s6', 'fam', JSON.stringify([]), T - 1 * D, 's6');                                // 지운 사람 → 안 나옴
 P.run('s7', 'addr', JSON.stringify({ addr: '가상' }), T - 1 * D, 's7');
-// 본인이 화면에서 고친 경우(경로 그대로): 담당자 본인의 주소 저장
+// 본인이 화면에서 수정한 경우(경로 그대로): 담당자 본인의 주소 저장
 const w = await req(db, 'hr/prof', { cookie: C, body: { uid, sec: 'addr', data: { addr: '가상 본인 주소' }, t0: 0 } }); ck(w.j.ok, '본인 주소 저장', w.j);
 const a = await req(db, 'hr/selfchg', { cookie: C }), R = a.j.rows || [];
 ck(a.r.status === 200 && a.j.days === 90, '기본 90일 응답', a.j);
 ck(a.st.calls <= 15, `호출 수 ${a.st.calls}회(15회 이내 — 세션 · 권한 · 표 확인 포함, 목록 읽기 1회)`);
-ck(R.map(x => x.uid).sort().join() === [uid, 's1', 's2', 's7'].sort().join(), '본인이 마지막으로 고친 구분만(인사 담당이 고친 것 · 포상 · 지운 사람 · 90일 밖 제외)', R.map(x => [x.uid, x.sec]));
+ck(R.map(x => x.uid).sort().join() === [uid, 's1', 's2', 's7'].sort().join(), '본인이 마지막으로 수정한 구분만(인사 담당이 수정한 것 · 포상 · 지운 사람 · 90일 밖 제외)', R.map(x => [x.uid, x.sec]));
 const r1 = R.find(x => x.uid === 's1'); ck(r1 && r1.pay === 1 && r1.sum === '가족 2명 · 부양 1명 · 동거 2명', '가족사항 요약 · 급여 확인 표시', r1);
 const r2 = R.find(x => x.uid === 's2'); ck(r2 && r2.pay === 1 && /100-0001 가상시/.test(r2.sum) && /비상 연락처 가상 가족\(배우자\)/.test(r2.sum), '주소 요약', r2);
-ck(R[0].t >= R[R.length - 1].t, '최근 고친 것부터');
+ck(R[0].t >= R[R.length - 1].t, '최근 수정한 것부터');
 const y = await req(db, 'hr/selfchg?days=365', { cookie: C }), r3 = (y.j.rows || []).find(x => x.uid === 's3');
 ck(r3 && r3.pay === 0 && r3.sum === `2건 · 90일 내 만료 1건(최초 ${soon})`, '365일: 자격 요약 · 급여 확인 아님', r3);
 const z = await req(db, 'hr/selfchg?days=3', { cookie: C }); ck(z.j.days === 7, '기간 최소 7일로 맞춤', z.j.days);

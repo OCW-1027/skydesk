@@ -91,7 +91,7 @@ ck(OUT.stats.fill === 1 && OUT.asg.length > 0 && !OUT.asg.some(a => a.uid === NE
 /* 서버 규정 재점검이 실제로 막는지: 같은 사람에게 휴식 없이 이어지는 두 근무 */
 { const fo = PP.rows.find(x => x.rank === 'FO' && x.base === 'TAE'), d0 = to + 3 * D, mk = (c, s, e) => ({ code: c, kind: 'flt', s, e, acType: 'B738', base: 'TAE', need: { CAP: 1, FO: 1 }, legs: [{ fl: 'TW9', dep: s + 2 * H, arr: e - H / 2, from: 'TAE', to: 'CJU' }] });
   const [, r] = await call(CS, 'POST', 'crew/pairs', { rows: [mk('X-1', d0, d0 + 6 * H), mk('X-2', d0 + 9 * H, d0 + 15 * H)] }), [s4, j4] = await call(CS, 'POST', 'crew/plan', { rows: [{ pair: r.ids[0], pos: 'FO', uid: fo.uid }, { pair: r.ids[1], pos: 'FO', uid: fo.uid }] });
-  ck(s4 === 200 && j4.n === 0 && j4.bad.length === 2 && j4.bad.some(x => /규정/.test(x[1])), '서버 재점검: 휴식이 모자라는 배정은 저장하지 않음', j4); for (const id of r.ids) await call(CS, 'POST', `crew/pairs/${id}/del`, {}); }
+  ck(s4 === 200 && j4.n === 0 && j4.bad.length === 2 && j4.bad.some(x => /규정/.test(x[1])), '서버 재점검: 휴식이 부족한 배정은 저장하지 않음', j4); for (const id of r.ids) await call(CS, 'POST', `crew/pairs/${id}/del`, {}); }
 /* ── 월간 확정 ── */
 { const [, m0] = await call(CS, 'GET', `crew/month?ym=${YM}`), [s5, j5] = await call(CS, 'POST', 'crew/month', { ym: YM, act: 'pub' }), [, m1] = await call(CS, 'GET', `crew/month?ym=${YM}`), [s6, j6] = await call(CS, 'POST', 'crew/month', { ym: YM, act: 'pub' });
   ck(m0.st === 'draft' && m0.due === '2026-12-20' && m0.plan > 0 && m0.pub === 0 && s5 === 200 && j5.n === m0.plan && m1.st === 'pub' && m1.plan === 0 && m1.pub === m0.plan && m1.pubBy === '스케줄 담당' && j6.n === 0 && n1(`SELECT COUNT(*) n FROM wk_duties WHERE st='pub' AND ack_t=0 AND uid IN (SELECT id FROM users WHERE demo=2)`) === 0,
@@ -195,10 +195,10 @@ const srvLegs = async () => { const got = []; let after = ''; do { const [, r] =
   const it = i => ({ id: 'time:QZ' + i + '|x:' + i, kind: 'time', k: 'QZ' + i + '|x', d: s6 + i * H, info: { fn: 'QZ' + i } }), [, a6] = await call(CS, 'POST', 'crew/alerts', { from: s6 - D, to: s6 + 10 * D, items: [...Array(10)].map((_, i) => it(i)) }), u2 = used();
   ck(u1 === 984 && a6.added === 10 && u2 === 1014, 'W482-06 바차트 줄만 셈(984) · 한도 1,000을 넘어도 알림 10건 저장 · 사용량에 30행 더함(1,014)', [u1, a6, u2]);
   await call(MK, 'POST', 'crew/month', { ym: YM, wcap: 1000000 }); await call(CS, 'POST', 'crew/alerts', { from: s6 - D, to: s6 + 10 * D, items: [] });
-  /* W482-08: 직접 등록 KWJ → CJU를 PUS로 고치면 노선 키도 KWJ-PUS */
+  /* W482-08: 직접 등록 KWJ → CJU를 PUS로 수정하면 노선 키도 KWJ-PUS */
   const s8 = to + 85 * D, [, r8] = await call(CS, 'POST', 'crew/pairs', { rows: [mk('RT8', '', s8, 'KWJ', 'CJU')] }), cur8 = sq.prepare(`SELECT * FROM cr_pairs WHERE id=?`).get(r8.ids[0]);
   const [s8b, j8b] = await call(CS, 'POST', `crew/pairs/${r8.ids[0]}`, { rev: cur8.rev, code: 'RT8', kind: 'flt', s: s8, e: s8 + 6 * H, acType: 'B738', base: 'TAE', need: { CC: 1 }, legs: [{ fl: 'TW8', dep: s8 + 2 * H, arr: s8 + 5 * H, from: 'KWJ', to: 'PUS' }] }), rk8 = sq.prepare(`SELECT rk FROM cr_pairs WHERE id=?`).get(r8.ids[0]).rk;
-  ck(s8b === 200 && rk8 === 'KWJ-PUS', 'W482-08 구간을 고치면 노선 키도 KWJ-PUS', [s8b, j8b, rk8]); }
+  ck(s8b === 200 && rk8 === 'KWJ-PUS', 'W482-08 구간을 수정하면 노선 키도 KWJ-PUS', [s8b, j8b, rk8]); }
 /* ── 3.49.0 인사 변동(입사 전 · 휴직 · 퇴직 · 정직) · 보직자 월 편성 한도 ── */
 { const dstr = ms => new Date(ms + 9 * H).toISOString().slice(0, 10), U = [];
   for (const k of ['h1', 'h2', 'h3']) { const x = await mkUser(k, '인사' + k, '운항관리팀'); sq.prepare(`INSERT INTO hr_emp(uid, job, base, st, join_d, u) VALUES(?, 'cc', 'TAE', 'on', '2020-01-01', 0) ON CONFLICT(uid) DO UPDATE SET job='cc', base='TAE', st='on', join_d='2020-01-01'`).run(x.id); U.push(x.id); }

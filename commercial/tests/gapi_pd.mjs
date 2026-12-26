@@ -104,7 +104,7 @@ ck(z1 === 400 && /MNT/.test(zj.err) && z2 === 200 && z3 === 200 && I(sc3, /^해�
   const [q1, qj] = await call(PA, 'POST', `pay/runs/${rn.id}/req`, { rev: r0.run.rev }); GDB.prepare = op; const st1 = sq.prepare(`SELECT st FROM pay_runs WHERE id=?`).get(rn.id).st;
   const ob = GDB.batch; GDB.batch = function (list) { GDB.batch = ob; sq.prepare(`UPDATE pay_runs SET st='req' WHERE id=?`).run(rn.id); return ob.call(GDB, list); };   // 확정 취소 검사 뒤 · 저장 직전에 급여가 확정 요청된 경우
   const [q2] = await call(PA, 'POST', 'pd/reopen', { ym }); GDB.batch = ob; const pc = sq.prepare(`SELECT st FROM pd_close WHERE ym=?`).get(ym).st; sq.prepare(`UPDATE pay_runs SET st='draft' WHERE id=?`).run(rn.id);
-  ck(q0 === 200 && q1 === 409 && /퍼듐/.test(qj.err) && st1 === 'draft' && q2 === 409 && pc === 'closed', 'W533-22 퍼듐이 그 사이 다시 확정되면 확정 요청 409(작성 중 유지) · 급여가 그 사이 확정 요청되면 퍼듐 확정 취소 409(확정 유지)', [q0, q1, qj.err, st1, q2, pc]); }
+  ck(q0 === 200 && q1 === 409 && /퍼듐/.test(qj.err) && st1 === 'draft' && q2 === 409 && pc === 'closed', 'W533-22 퍼듐이 그사이 다시 확정되면 확정 요청 409(작성 중 유지) · 급여가 그사이 확정 요청되면 퍼듐 확정 취소 409(확정 유지)', [q0, q1, qj.err, st1, q2, pc]); }
 /* 3.71.2 W534-01 · 02 · 03: 계산 중 기준표 · 규칙 · 명단이 바뀌면 409 · 확정 뒤에도 내 임시 줄 정리 */
 { const [o0] = await call(PA, 'POST', 'pd/reopen', { ym }), st = async () => (await call(PA, 'POST', 'pd/calc', { ym, step: 'start' }))[1], stg = () => sq.prepare(`SELECT COUNT(*) AS n FROM pd_month WHERE ym LIKE ?`).get(ym + '#%').n, [, cf] = await call(PA, 'GET', 'pd/cfg'), wait = () => new Promise(r => setTimeout(r, 5));
   const A = await st(); await wait(); const [r1] = await call(PA, 'POST', 'pd/rates', { rows: cf.rates }), [p1, pj] = await call(PA, 'POST', 'pd/calc', { ym, step: 'part', gen: A.gen, off: 0 }), s1 = stg();

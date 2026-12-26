@@ -11,7 +11,7 @@ async def run(lang='ko'):
             for k, v in zip(('fr', 'to', 'cr'), r): await p.fill(f'#svRts [data-sf="{i}|{k}"]', v)
         for _ in range(2): await p.click('#svRts [data-sm="0|1"]')
         await p.wait_for_timeout(300); await p.evaluate('scrollTo(0,0)')
-        await R.scene('운임 비교는 매주 경쟁사의 운임을 적어 견주는 화면입니다.', to='home'); await R.fig('cfg', '#svCfg', ['.fields >> nth=0', '.chk:has(#svSeat)', '#svRts tr >> nth=1', '#svRts [data-sf="0|sup"]', '#svFill', '#svSave'], pad=0, maxh=560)
+        await R.scene('운임 비교는 매주 경쟁사의 운임을 적어 비교하는 화면입니다.', to='home'); await R.fig('cfg', '#svCfg', ['.fields >> nth=0', '.chk:has(#svSeat)', '#svRts tr >> nth=1', '#svRts [data-sf="0|sup"]', '#svFill', '#svSave'], pad=0, maxh=560)
         await R.scene('조사할 노선과 경쟁사를 정하고 저장합니다.', still=False); await R.click('#svSave', wait=1000)
         if await p.locator('#svCfg:visible').count(): await p.click('#svCfgBtn'); await p.wait_for_timeout(300)
         # 지난 12주 기록(가상)

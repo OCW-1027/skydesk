@@ -71,7 +71,7 @@ const lv = sq.prepare(`SELECT * FROM wk_duties WHERE uid=? AND kind='lv' AND src
 [st, j] = await call(MK, 'POST', 'admin/forms', { id: 'f_leave', nm: '휴가 신청', spec: Object.assign({}, JSON.parse(sq.prepare(`SELECT spec FROM apv_forms WHERE id='f_leave'`).get().spec), { self: { k: 'kind', v: ['없는 값'] } }) }); ck(st === 400 && /본인 전결/.test(j.err || ''), '본인 전결 값은 그 칸의 값만', j);
 sq.prepare(`UPDATE apv_forms SET spec=json_remove(json_remove(spec, '$.recvDef'), '$.self') WHERE id IN ('f_leave','f_exp')`).run(); sq.prepare(`UPDATE apv_forms SET spec=json_set(spec, '$.recvDef', json('["총무팀"]')) WHERE id='f_buy'`).run(); sq.prepare(`UPDATE meta SET v='25' WHERE k='ver'`).run(); T.G.ok = 0; await get('cfg');
 { const sp = id => JSON.parse(sq.prepare(`SELECT spec FROM apv_forms WHERE id=?`).get(id).spec); ck(sp('f_exp').recvDef?.[0] === '재무팀' && sp('f_leave').self?.v?.[0] === '경조 휴가' && sp('f_buy').recvDef?.[0] === '총무팀', '판 26 올리기: 기존 양식에 기본값을 넣되 관리자가 정한 값은 그대로', [sp('f_exp').recvDef, sp('f_buy').recvDef]); }
-/* ══ W510 고침(3.51.1) ══ */
+/* ══ W510 수정(3.51.1) ══ */
 { const mx = n1(`SELECT MAX(CAST(eno AS INTEGER)) n FROM hr_emp WHERE eno<>'' AND eno NOT GLOB '*[^0-9]*'`), nx = new Date(Date.now() + 9 * 3600e3).getUTCFullYear() + 1;
   [st, j] = await call(MK, 'POST', 'hr/join', { nm: '내년 입사', dept: '인사팀', join_d: `${nx}-02-01`, ttl: '사원' }); ck(st === 200 && +j.eno === mx + 1, 'W510-06 입사 연도가 바뀌어도 사번은 최댓값+1', [mx, j.eno]); }
 [st, j] = await call(MK, 'POST', 'hr/moves', { uid: fo, d: ymd(60), kind: 'leave', chg: { ltype: 'sick', d2: ymd(60) } }); ck(st === 400 && /복직 예정일/.test(j.err || ''), 'W510-07 복직 예정일이 휴직일과 같으면 거절', [st, j]);
@@ -109,10 +109,10 @@ sq.prepare(`UPDATE apv_forms SET spec=json_remove(json_remove(spec, '$.recvDef')
 /* W510-03 · 04: 판 25 → 26 이전 */
 { sq.prepare(`DELETE FROM depts WHERE nm IN ('객실승무3팀', '객실본부')`).run(); sq.prepare(`UPDATE meta SET v='25' WHERE k='ver'`).run(); T.G.ok = 0; T.G.wait = 0; await get('crew/people');
   const dp = sq.prepare(`SELECT del FROM depts WHERE nm='객실승무3팀'`).get(), orph = n1(`SELECT COUNT(*) n FROM users u WHERE u.demo=2 AND u.del=0 AND u.dept<>'' AND NOT EXISTS (SELECT 1 FROM depts d WHERE d.nm=u.dept AND d.del=0)`);
-  ck(dp && dp.del === 0 && orph === 0 && sq.prepare(`SELECT v FROM meta WHERE k='ver'`).get().v === '37', 'W510-03 옮긴 가상 승무원의 팀 · 객실본부가 조직표에 생김(소속 없는 인원 0)', { dp, orph });
+  ck(dp && dp.del === 0 && orph === 0 && sq.prepare(`SELECT v FROM meta WHERE k='ver'`).get().v === '38', 'W510-03 옮긴 가상 승무원의 팀 · 객실본부가 조직표에 생김(소속 없는 인원 0)', { dp, orph });
   const vic = sq.prepare(`SELECT id, dept FROM users WHERE demo=2 AND del=0 LIMIT 1`).get(); sq.prepare(`UPDATE users SET dept='유령팀' WHERE id=?`).run(vic.id); sq.prepare(`UPDATE meta SET v='25' WHERE k='ver'`).run(); T.G.ok = 0; T.G.wait = 0;
   for (let k = 0; k < 5; k++) { T.G.ok = 0; T.G.wait = 0; await get('crew/people'); } ck(sq.prepare(`SELECT v FROM meta WHERE k='ver'`).get().v === '25' && T.G.wait > Date.now(), 'W510-04 필수 이전이 덜 되면 몇 번을 실패해도 판 번호를 올리지 않음(1분 뒤 다시)');
-  sq.prepare(`UPDATE users SET dept=? WHERE id=?`).run(vic.dept, vic.id); T.G.ok = 0; T.G.wait = 0; await get('crew/people'); ck(sq.prepare(`SELECT v FROM meta WHERE k='ver'`).get().v === '37', 'W510-04 고쳐지면 다음 요청에서 판 26'); }
+  sq.prepare(`UPDATE users SET dept=? WHERE id=?`).run(vic.dept, vic.id); T.G.ok = 0; T.G.wait = 0; await get('crew/people'); ck(sq.prepare(`SELECT v FROM meta WHERE k='ver'`).get().v === '38', 'W510-04 수정되면 다음 요청에서 판 26'); }
 /* W510-04: 예전 판이 실패를 완료로 기록한 DB(판 26인데 area 칸 · 휴가 양식 기본값이 없음) → 서버가 다시 보완 */
 { sq.exec(`ALTER TABLE depts DROP COLUMN area`); sq.prepare(`UPDATE apv_forms SET spec=json_remove(json_remove(spec, '$.recvDef'), '$.self') WHERE id='f_leave'`).run(); T.G.ok = 0; T.G.wait = 0; await get('crew/people');
   let ar = 1; try { sq.prepare(`SELECT area FROM depts LIMIT 1`).all(); } catch (e) { ar = 0; } const sp = JSON.parse(sq.prepare(`SELECT spec FROM apv_forms WHERE id='f_leave'`).get().spec);
@@ -127,7 +127,7 @@ sq.prepare(`UPDATE apv_forms SET spec=json_remove(json_remove(spec, '$.recvDef')
 { const f0 = sq.prepare(`SELECT nm, spec, ord FROM apv_forms WHERE id='f_leave'`).get(), sp = JSON.parse(f0.spec); sp.self = 0; sp.recvDef = [];
   const [sa] = await call(MK, 'POST', 'admin/forms', { id: 'f_leave', nm: f0.nm, spec: sp, ord: f0.ord }); const a1 = JSON.parse(sq.prepare(`SELECT spec FROM apv_forms WHERE id='f_leave'`).get().spec);
   sq.prepare(`INSERT INTO meta(k, v) VALUES('fix26', '1') ON CONFLICT(k) DO UPDATE SET v='1'`).run(); T.G.ok = 0; T.G.wait = 0; await get('crew/people'); const a2 = JSON.parse(sq.prepare(`SELECT spec FROM apv_forms WHERE id='f_leave'`).get().spec);
-  ck(sa === 200 && a1.self === 0 && Array.isArray(a1.recvDef) && !a1.recvDef.length && a2.self === 0 && Array.isArray(a2.recvDef) && !a2.recvDef.length, 'W516-01 관리자가 해제한 본인 전결 · 기본 수신 부서는 보완이 되살리지 않음', { sa, a1: [a1.self, a1.recvDef], a2: [a2.self, a2.recvDef] });
+  ck(sa === 200 && a1.self === 0 && Array.isArray(a1.recvDef) && !a1.recvDef.length && a2.self === 0 && Array.isArray(a2.recvDef) && !a2.recvDef.length, 'W516-01 관리자가 해제한 본인 전결 · 기본 수신 부서는 보완이 복원하지 않음', { sa, a1: [a1.self, a1.recvDef], a2: [a2.self, a2.recvDef] });
   sq.prepare(`UPDATE apv_forms SET spec=? WHERE id='f_leave'`).run(f0.spec); }
 /* 3.51.7 직원 일괄 등록(hr/joins): 오류 줄이 있으면 아무것도 안 넣음 · 맞으면 계정(로그인 정보 없음) · 인사 카드 · 입사 발령 · 승무원 명부 */
 { const n0 = sq.prepare(`SELECT COUNT(*) AS n FROM users`).get().n;
@@ -166,7 +166,7 @@ sq.prepare(`UPDATE apv_forms SET spec=json_remove(json_remove(spec, '$.recvDef')
   const os = await mkUser('ck2', '영업 직원 둘', '영업기획팀'), [c3] = await call(os, 'POST', 'hr/chk', { uid: nw.id, kind: 'join', item: t0.tpl.join[1], on: 1 }), [c4] = await call(os, 'POST', 'hr/chktpl', { join: ['a'], out: [] }), [, st] = await call(MK, 'GET', 'hr/stats'), td1 = (st.todo || []).find(x => x.uid === nw.id);
   const [c5, t5] = await call(MK, 'POST', 'hr/chktpl', { join: ['근로계약서 작성', '노트북 지급'], out: ['장비 반납'] }), [, k2] = await call(MK, 'GET', 'hr/chk?uid=' + nw.id), [c6] = await call(MK, 'POST', 'hr/chk', { uid: nw.id, kind: 'join', item: t0.tpl.join[0], on: 0 });
   ck(g0 === 200 && t0.tpl.join.length === 8 && t0.tpl.out.length === 7 && c1 === 200 && c2 === 400 && k1.done.join[t0.tpl.join[0]] && k1.can === 1 && c3 === 404 && c4 === 404 && td1 && td1.done === 2 && td1.total === 8 && !k1.done.join[t0.tpl.join[0]].auto && k1.done.join[t0.tpl.join[3]].auto === 1 && c5 === 200 && k2.tpl.join.length === 2 && k2.done.join['근로계약서 작성'] && c6 === 200,
-    '3.61.0 입사 · 퇴직 체크리스트: 기본 항목 · 완료 표시(누가 · 언제) · 없는 항목 400 · 권한 밖 404 · 인원 현황에 남은 사람 · 항목 고치기(인사 전사) · 3.151.0 첫 로그인을 마친 사람의 「사내 계정 만들기」는 자동 완료', [g0, t0.tpl.join.length, c1, c2, c3, c4, td1, c5, c6]); }
+    '3.61.0 입사 · 퇴직 체크리스트: 기본 항목 · 완료 표시(누가 · 언제) · 없는 항목 400 · 권한 밖 404 · 인원 현황에 남은 사람 · 항목 수정(인사 전사) · 3.151.0 첫 로그인을 마친 사람의 「사내 계정 만들기」는 자동 완료', [g0, t0.tpl.join.length, c1, c2, c3, c4, td1, c5, c6]); }
 /* 3.62.0 발령 품의: 결재 대기로 등록 → 품의 상신(hrmv) → 결재 완료되면 반영 */
 { const pm = await mkUser('pm1', '승진 대상', '인사팀'), td = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
   const [m1, j1] = await call(MK, 'POST', 'hr/moves', { uid: pm.id, kind: 'promo', d: td, chg: { ttl: '과장' }, apv: 1 }), u0 = sq.prepare(`SELECT ttl FROM users WHERE id=?`).get(pm.id).ttl;
@@ -174,7 +174,7 @@ sq.prepare(`UPDATE apv_forms SET spec=json_remove(json_remove(spec, '$.recvDef')
   const mv0 = sq.prepare(`SELECT applied, doc FROM hr_moves WHERE id=?`).get(j1.id); sq.prepare(`UPDATE apv_docs SET st='done' WHERE id=?`).run(ja.id); T.G.ok = 1; await call(MK, 'GET', 'apv/docs/' + ja.id);
   const mv1 = sq.prepare(`SELECT applied FROM hr_moves WHERE id=?`).get(j1.id), u1 = sq.prepare(`SELECT ttl FROM users WHERE id=?`).get(pm.id).ttl;
   ck(m1 === 200 && j1.applied === -1 && u0 !== '과장' && a0 === 409 && a1 === 200 && mv0.applied === -1 && mv0.doc === ja.id && mv1.applied === 1 && u1 === '과장', '3.62.0 발령 품의: 결재 대기 → 품의 연결 → 결재 완료되면 반영(그 전엔 그대로)', [m1, j1.applied, u0, a0, a1, mv0, mv1, u1]); }
-/* 3.63.0 인사 기록: 인사 담당 · 본인(포상 빼고) 고치기 · 형식 검사 · 동시 고침 409 · 권한 밖 404 · 자격 만료 → 인원 현황 */
+/* 3.63.0 인사 기록: 인사 담당 · 본인(포상 빼고) 수정 · 형식 검사 · 동시 수정 409 · 권한 밖 404 · 자격 만료 → 인원 현황 */
 { const pe = await mkUser('pf1', '기록 직원', '영업기획팀'), os = await mkUser('pf2', '객실 직원 셋', '객실승무1팀'), tz9 = n => new Date(Date.now() + 9 * 3600e3 + n * 864e5).toISOString().slice(0, 10);
   const [g0, p0] = await call(MK, 'GET', 'hr/prof?uid=' + pe.id), fam = [{ rel: 'sp', nm: '배우자 이름', birth: '1988-04-01', live: 1, dep: 1 }];
   const [w1, r1] = await call(MK, 'POST', 'hr/prof', { uid: pe.id, sec: 'fam', data: fam, t0: 0 }), [w2] = await call(MK, 'POST', 'hr/prof', { uid: pe.id, sec: 'fam', data: fam, t0: 0 });   // 낡은 t0 → 409
@@ -184,7 +184,7 @@ sq.prepare(`UPDATE apv_forms SET spec=json_remove(json_remove(spec, '$.recvDef')
   const [o1] = await call(os, 'GET', 'hr/prof?uid=' + pe.id), [o2] = await call(os, 'POST', 'hr/prof', { uid: pe.id, sec: 'addr', data: {} }), [, g2] = await call(MK, 'GET', 'hr/prof?uid=' + pe.id), [, st] = await call(MK, 'GET', 'hr/stats'), lx = (st.lexp || []).filter(x => x.uid === pe.id);
   const [w9] = await call(MK, 'POST', 'hr/prof', { uid: pe.id, sec: 'car', data: [...Array(31)].map((_, i) => ({ co: 'c' + i })) });
   ck(g0 === 200 && Array.isArray(p0.prof.fam) && p0.can.hr === 1 && w1 === 200 && r1.t > 0 && w2 === 409 && w3 === 400 && w4 === 400 && w5 === 400 && w6 === 400 && w7 === 200 && w8 === 200 && s1 === 200 && s2 === 404 && s2e === 404 && s3 === 200 && sp.can.self === 1 && !sp.can.hr && sp.prof.addr.addr === '도쿄' && sp.prof.fam[0].dep === 1 && sp.meta.addr.self === 1 && o1 === 404 && o2 === 404 && g2.prof.lic.length === 2 && g2.prof.mil.br === 'af' && lx.length === 1 && lx[0].what === '항공무선통신사' && w9 === 400,
-    '3.63.0 인사 기록: 인사 담당 저장 · 동시 고침 409 · 형식(날짜 순서 · 선택하는 값 · 필수 · 구분 · 줄 수) 400 · 본인 주소 저장 · 본인 포상 404 · 권한 밖 404 · 자격 만료 → 인원 현황', [g0, w1, r1.t, w2, w3, w4, w5, w6, w7, w8, s1, s2, s3, sp.can, o1, o2, lx, w9]); }
+    '3.63.0 인사 기록: 인사 담당 저장 · 동시 수정 409 · 형식(날짜 순서 · 선택하는 값 · 필수 · 구분 · 줄 수) 400 · 본인 주소 저장 · 본인 포상 404 · 권한 밖 404 · 자격 만료 → 인원 현황', [g0, w1, r1.t, w2, w3, w4, w5, w6, w7, w8, s1, s2, s3, sp.can, o1, o2, lx, w9]); }
 /* 3.64.0 부서 근태 현황 · 부서 확인 · 마감 전 점검 */
 { const hd = await mkUser('ad1', '부서장 근태', '재무팀'), w1 = await mkUser('ad2', '재무 직원', '재무팀'), ot = await mkUser('ad3', '다른 직원', '객실승무1팀'), d0 = new Date(Date.now() + 9 * 3600e3), pm = new Date(Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() - 5, 3)), ym = pm.toISOString().slice(0, 7), s0 = pm.getTime() - 9 * 3600e3 + 9 * 3600e3;
   sq.prepare(`INSERT OR IGNORE INTO depts(nm, hq, head, ord, demo, del, u) VALUES('재무팀', '경영지원본부', '', 0, 0, 0, 0)`).run(); sq.prepare(`UPDATE depts SET head=?, del=0 WHERE nm='재무팀'`).run(hd.id);
@@ -279,7 +279,7 @@ sq.prepare(`UPDATE apv_forms SET spec=json_remove(json_remove(spec, '$.recvDef')
   const [p1] = await call(MK, 'POST', 'hr/plead', { uid: A.id, on: 1 }), [, e1] = await call(MK, 'GET', 'hr/emp?uid=' + A.id), [, e2] = await call(MK, 'GET', 'hr/emp?uid=' + B.id), [, op] = await call(MK, 'GET', 'org/pool'), L1 = (op.pl || []).find(x => x.dept === '객실승무1팀' && x.part === '7파트');
   const [p2] = await call(MK, 'POST', 'hr/plead', { uid: B.id, on: 0 }), [, e3] = await call(MK, 'GET', 'hr/emp?uid=' + A.id), [p3] = await call(MK, 'POST', 'hr/plead', { uid: A.id, on: 0 }), [, op2] = await call(MK, 'GET', 'org/pool'), L2 = (op2.pl || []).find(x => x.dept === '객실승무1팀' && x.part === '7파트');
   const [p4] = await call(B, 'POST', 'hr/plead', { uid: B.id, on: 1 }), [p5] = await call(MK, 'POST', 'hr/plead', { uid: 'nobody', on: 1 }), pv = JSON.parse(sq.prepare(`SELECT v FROM settings WHERE k='org_plead'`).get().v)['객실승무1팀|7파트'];
-  ck(p1 === 200 && e1.emp.pl === 1 && !e2.emp.pl && L1 && L1.id === A.id && p2 === 200 && e3.emp.pl === 1 && p3 === 200 && !L2 && pv === '-' && p4 === 404 && p5 === 404, '3.67.0 파트장: 지정 → 카드 · 조직도에 표시, 다른 사람 해제는 그대로, 해제하면 「-」(자동 배정 안 함), 권한 없음 · 없는 사람 404', [p1, e1.emp.pl, L1, p2, e3.emp.pl, p3, L2, pv, p4, p5]);
+  ck(p1 === 200 && e1.emp.pl === 1 && !e2.emp.pl && L1 && L1.id === A.id && p2 === 200 && e3.emp.pl === 1 && p3 === 200 && !L2 && pv === '-' && p4 === 404 && p5 === 404, '3.67.0 파트장: 지정 → 카드 · 조직도에 표시, 다른 사람 해제은 그대로, 해제하면 「-」(자동 배정 안 함), 권한 없음 · 없는 사람 404', [p1, e1.emp.pl, L1, p2, e3.emp.pl, p3, L2, pv, p4, p5]);
   const [g1, da] = await call(MK, 'GET', 'hr/deptarea'), r0 = (da.rows || []).find(x => x.dept === '재무팀');
   const [s1] = await call(MK, 'POST', 'hr/deptarea', { rows: [{ dept: '재무팀', area: 'ovs' }] }), [s2] = await call(MK, 'POST', 'hr/deptarea', { rows: [{ dept: '재무팀', area: 'xx' }] }), [s3] = await call(B, 'POST', 'hr/deptarea', { rows: [{ dept: '재무팀', area: 'dom' }] });
   const a1 = sq.prepare(`SELECT area FROM depts WHERE nm='재무팀'`).get().area; await call(MK, 'POST', 'hr/deptarea', { rows: [{ dept: '재무팀', area: '' }] }); const a2 = sq.prepare(`SELECT area FROM depts WHERE nm='재무팀'`).get().area;

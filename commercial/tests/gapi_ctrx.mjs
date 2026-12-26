@@ -27,7 +27,7 @@ const AD = await mkUser('ad', '관리자', '경영지원팀', 'A'), LG = await m
 const pwOf = lid => 'New-pass-' + lid + '-9';
 const n1 = (sql, ...a) => sq.prepare(sql).get(...a).n, aud = a => n1(`SELECT COUNT(*) n FROM audit WHERE act=?`, a), notes = (U, re) => sq.prepare(`SELECT card FROM msgs WHERE ch=? ORDER BY rowid`).all('a:' + U.id).map(r => JSON.parse(r.card || '{}')).filter(c => c.k === 'ctr' && (!re || re.test(c.ttl))), log = (id, act) => n1(`SELECT COUNT(*) n FROM ctr_log WHERE doc=? AND act=?`, id, act), row = id => sq.prepare(`SELECT * FROM ctr_docs WHERE id=?`).get(id), step = (id, no) => sq.prepare(`SELECT * FROM ctr_steps WHERE doc=? AND no=?`).get(id, no);
 const b64 = s => Buffer.from(s).toString('base64'), up = async (U, nm, data) => (await call(U, 'POST', 'gw/files', { nm, b64: b64(data) }))[1].id;
-[st, j] = await call(MK, 'GET', 'cfg'); ck(j.ver === 37, 'X00 표 판 35 그대로(표를 늘리지 않음)', j.ver);
+[st, j] = await call(MK, 'GET', 'cfg'); ck(j.ver === 38, 'X00 표 판 35 그대로(표를 늘리지 않음)', j.ver);
 await call(MK, 'POST', 'acl', { sys: 'ctr', lvl: 3, wk: 'u', who: LG.id, scope: 'all' });
 await call(MK, 'POST', 'cert/co', { co_nm: '(시험) 트라이얼에어', co_ceo: '대표', co_addr: '', co_tel: '' });
 const BODY = { b: [{ t: 'h2', x: ['제1조(목적)'] }, { t: 'p', x: ['갑과 을은 지상 조업 업무에 관하여 다음과 같이 계약한다.', ['<script>alert(1)</script>', 'b']] }] };
@@ -40,7 +40,7 @@ const X = (act, body) => call(null, 'POST', 'xs/' + act, body), keyOf = p => p.s
 [st, j] = await call(A, 'POST', 'ctr/docs', base()); const ID = j.id; ck(st === 200 && ID, 'X02 외부 서명 단계가 든 계약 등록', j);
 { const s3 = step(ID, 3), x = JSON.parse(s3.sig); ck(s3.kind === 'ext' && /^x:[0-9a-f]{12}$/.test(s3.uid) && x.nm === '다나카 유키' && x.org === EXT.org && x.email === EXT.email && !x.th, 'X03 단계: kind ext · uid x:… · sig에 이름 · 소속 · 전자우편(링크 없음)', s3);
   [st, j] = await call(A, 'GET', 'ctr/docs/' + ID); const e = j.steps[2]; ck(e.kind === 'ext' && e.ext.nm === '다나카 유키' && e.ext.link === 0 && e.sig === null && j.who[e.uid].ext === 1 && j.who[e.uid].nm === '다나카 유키' && j.can.ext === 0, 'X04 상세: 외부 서명자 정보 · 링크 없음 · 발급 불가(작성 중)', [e, j.can]);
-  // 고쳐 저장해도 uid 유지
+  // 수정해 저장해도 uid 유지
   [st, j] = await call(A, 'POST', 'ctr/docs/' + ID, Object.assign(base({ steps: [{ kind: 'rev', uid: LG.id }, { kind: 'sign', uid: CEO.id }, Object.assign({}, EXT, { uid: s3.uid })] }), { rev: 1 })); ck(st === 200 && step(ID, 3).uid === s3.uid, 'X05 수정 저장: 외부 단계 uid 유지', [st, j]); }
 const fid = await up(A, '계약서.pdf', '%PDF-1.4 external sign test ' + 'x'.repeat(300)); await call(A, 'POST', `ctr/docs/${ID}/files`, { files: [fid] });
 [st, j] = await call(A, 'POST', `ctr/docs/${ID}/send`, { rev: 1 }); const HASH = j.hash; ck(st === 200 && /^[0-9a-f]{64}$/.test(HASH), 'X06 발송', j);

@@ -36,7 +36,7 @@ async def main():
         for w in ['매출 달성률','비용 집행률','예산 없는 집행','마감 전(잠정)','매출 — 목표 · 실적 · 달성률','비용 — 예산 · 집행 · 집행률','80.0']:
             if w not in t:bad.append('screen word '+w)
         if '실적 대비' in await pg.inner_text('#bdV'):bad.append('old tab label')
-        # 실적 입력: 마감 달 잠김, 마감 단추, 표째 붙여 넣기 건너뜀
+        # 실적 입력: 마감 달 잠김, 마감 단추, 표로 붙여 넣기 건너뜀
         await pg.click('#bdV button[data-v="act"]');await pg.wait_for_timeout(300);await pg.select_option('#bdOrg','OX');await pg.wait_for_timeout(300)
         lk=await pg.evaluate("[...document.querySelectorAll('#bdTbl input[data-r=\"0\"]')].map(x=>x.disabled).slice(0,4)");print('locked',lk)
         if lk!=[True,True,False,False]:bad.append('lock closed '+json.dumps(lk))
@@ -81,7 +81,7 @@ async def main():
         # 개편 취소
         await pg.click('#cfgOrg [data-oundo="OY"]');await ok();await pg.wait_for_timeout(500)
         if await pg.evaluate("!!__tw.f().orgTree().by.OY.to"):bad.append('undo')
-        # 예전 판에서 지운 조직(금액 있음) → 되살리기 목록
+        # 이전 버전에서 삭제한 조직(금액 있음) → 복원 목록
         await pg.evaluate("(()=>{const D=__tw.DB(),F=__tw.f();F.stPut('org','OQ',{nm:'옛조직',kd:'',par:'',ord:0});F.bdgPut('OQ',2026,'b','pr',0,5);D.org.OQ={del:1,u:Date.now()};F.dbBump();F.cfgOrgRender();})()");await pg.wait_for_timeout(200)
         if not await pg.locator('#cfgOrg [data-orest="OQ"]').count():bad.append('deleted list')
         else:

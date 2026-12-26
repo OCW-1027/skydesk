@@ -47,7 +47,7 @@ async def main():
             await A.click('[data-sy="qadd"]');await A.fill('.syeq[data-i="1"] [data-eq]','교육 만족도');await A.click('.syeq[data-i="1"] [data-syc="qt"][data-v="score"]')
             await A.click('[data-syc="aud"][data-v="sel"]');await A.click('[data-syc="dep"][data-v="영업기획팀"]');await layout(A,'새 설문 PC','#pSy')
             await A.click('[data-sy="estart"]');await A.wait_for_timeout(1500);await A.wait_for_selector('.sydoc',timeout=10000);t=await A.inner_text('#syMain .sydoc')
-            chk('진행 중' in t and '영업기획팀' in t and '엑셀' in t and '응답 제출' in t,'새 설문: 대상 부서 · 여러 개 고르기 · 저장 후 시작',t[:200])
+            chk('진행 중' in t and '영업기획팀' in t and '엑셀' in t and '응답 제출' in t,'새 설문: 대상 부서 · 여러 개 선택 · 저장 후 시작',t[:200])
             M=await open_as(cka,390,844,'sv');await M.wait_for_selector('#syMain .gwrows',timeout=20000);await layout(M,'설문 목록 휴대폰','#pSy');await M.click('#syMain .gwrb');await M.wait_for_selector('.sydoc');await layout(M,'설문 휴대폰','#pSy');await M.screenshot(path=os.path.join(HERE,'shot154_m.png'),full_page=True)
             await b.close()
         chk(not E,'화면 오류 없음',E[:5])

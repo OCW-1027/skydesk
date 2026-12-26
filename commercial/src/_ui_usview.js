@@ -26,7 +26,7 @@ function usvDraw(){const x=(US.rows||[]).find(y=>y.id===(USV&&USV.id));if(!x)ret
    <h4>시스템 권한 <small class="msg">실제 권한은 아래 근거 가운데 가장 넓은 것 · 「개인 권한」만 여기서 변경합니다(부서 · 본부 · 전사원 줄은 기준 정보 → 권한 관리)</small></h4>
    ${x.mk?'<p class="msg">메이커 계정은 모든 시스템 · 모든 범위 권한이 있습니다.</p>':x.role==='V'?'<p class="msg">조회 전용 계정은 기본값(내 것 보기)까지만 사용할 수 있고 권한을 추가할 수 없습니다.</p>':x.role==='A'?'<p class="msg">관리자 계정이라도 시스템 권한은 따로 주어야 보입니다(권한을 줄 수만 있음).</p>':''}
    <div class="hstw"><table class="mytbl usvacl" id="usvAcl"><thead><tr><th>시스템</th><th>실제 권한</th><th>근거</th><th>개인 권한 바꾸기</th></tr></thead><tbody>${AC_SYS.map(row).join('')}</tbody></table></div>
-   <p class="msg" id="usvMsg">급여 권한은 바로 생기지 않고 급여 담당 책임자의 승인을 받아야 적용됩니다(요청한 사람은 승인할 수 없음).</p>
+   <p class="msg" id="usvMsg">급여 권한은 바로 부여되지 않고 급여 담당 책임자의 승인을 받아야 적용됩니다(요청한 사람은 승인할 수 없음).</p>
    ${aud.length?`<h4>최근 보안 기록</h4><ul class="usvaud">${aud.map(a=>{const t=new Date(a.t);return `<li><span class="mono">${pad(t.getMonth()+1)}-${pad(t.getDate())} ${pad(t.getHours())}:${pad(t.getMinutes())}</span> ${esc(US_ACT[a.act]||a.act)}${a.nm?` · ${esc(a.nm)}`:''}</li>`;}).join('')}</ul>`:''}
    <div class="mgdf"><button class="btn" data-usvx="1">닫기</button><button class="btn" data-usvedit="${esc(x.id)}">계정 정보 수정</button></div></div>`);}
 document.addEventListener('click',async e=>{const b=e.target.closest('#mgDc [data-usvl],#mgDc [data-usvs],#mgDc [data-usvgo],#mgDc [data-usvx],#mgDc [data-usvedit],[data-usview]');if(!b)return;
@@ -37,7 +37,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('#mgDc [dat
   if(b.dataset.usvl){const sys=b.dataset.usvl,E=usvEff(x,USV.rows,sys),cur=USV.ed[sys]||{lvl:E.mine?E.mine.lvl:0,scope:E.mine?E.mine.scope:'dept'};USV.ed[sys]={lvl:+b.dataset.v,scope:+b.dataset.v===1?'self':(cur.scope==='self'?'dept':cur.scope)};return usvDraw();}
   if(b.dataset.usvs){const sys=b.dataset.usvs,c=USV.ed[sys]||{lvl:2};USV.ed[sys]={lvl:c.lvl,scope:b.dataset.v};return usvDraw();}
   if(b.dataset.usvgo){const sys=b.dataset.usvgo,ed=USV.ed[sys],E=usvEff(x,USV.rows,sys),m=$('usvMsg');if(!ed)return;b.disabled=true;let r;
-    if(!ed.lvl){if(!E.mine){delete USV.ed[sys];return usvDraw();}if(!await ask(`「${x.nm}」의 ${AC_NM[sys]} 개인 권한(${AC_LV[E.mine.lvl]})을 뺄까요? 부서 · 본부 · 전사원 줄의 권한은 그대로 남습니다.`)){b.disabled=false;return;}r=await gApi('POST',`acl/${gE(E.mine.id)}/del`,{});}
+    if(!ed.lvl){if(!E.mine){delete USV.ed[sys];return usvDraw();}if(!await ask(`「${x.nm}」의 ${AC_NM[sys]} 개인 권한(${AC_LV[E.mine.lvl]})을 삭제하시겠습니까? 부서 · 본부 · 전사원 줄의 권한은 그대로 남습니다.`)){b.disabled=false;return;}r=await gApi('POST',`acl/${gE(E.mine.id)}/del`,{});}
     else r=await gApi('POST','acl',{sys,lvl:ed.lvl,wk:'u',who:x.id,scope:ed.lvl===1?'self':ed.scope,depts:[]});
     if(!r.ok){b.disabled=false;if(m)m.innerHTML=`<span class="ngc">${esc(r.err||'저장하지 못했습니다.')}</span>`;return;}
     const g=await gApi('GET','acl');if(g.ok){USV.rows=g.rows||[];USV.req=g.req||[];}delete USV.ed[sys];usvDraw();const m2=$('usvMsg');if(m2)m2.innerHTML=r.wait?`${AC_NM[sys]} 권한 요청을 올렸습니다 — 급여 담당 책임자가 승인하면 적용됩니다.`:`${tL(`${AC_NM[sys]} 개인 권한을 ${ed.lvl?`「${AC_LV[ed.lvl]}${ed.lvl>1?' · '+AC_SC[ed.scope]:''}」로 저장했`:'뺐'}습니다. 다음 동기화부터 그 사람 화면에 반영됩니다.`,`${i18nMsgL(AC_NM[sys])} individual permission ${ed.lvl?`saved as "${i18nMsgL(AC_LV[ed.lvl])}${ed.lvl>1?' · '+i18nMsgL(AC_SC[ed.scope]):''}"`:'removed'}. It applies to their screen from the next sync.`)}`;}

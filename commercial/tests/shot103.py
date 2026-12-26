@@ -1,4 +1,4 @@
-# 3.37.6: GPT 31차 S31-01 — 서로 다른 계정을 두 기기에서 고친 뒤 순서대로 공유 폴더에 연결하면 _관리.json에 두 변경이 모두 들어가고, 새 기기 C도 둘 다 받음. 같은 내용이면 다시 쓰지 않음
+# 3.37.6: GPT 31차 S31-01 — 서로 다른 계정을 두 기기에서 수정한 뒤 순서대로 공유 폴더에 연결하면 _관리.json에 두 변경이 모두 들어가고, 새 기기 C도 둘 다 받음. 같은 내용이면 다시 쓰지 않음
 import asyncio,json,os,re
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__))

@@ -1,8 +1,8 @@
 /* ══════════ 3.144.0 A6 2단계 — 바차트 서버 저장 어댑터(메이커 시험) ══════════
    폴더 경로(hubSync)는 그대로 두고, 서버 경로만 따로: 상태(admin/bc) · 올리기(bc/save, 10줄 · 55,000바이트씩, 요청 번호 rid) · 이어 받기(bc/pull, 끝 순번 고정).
-   서버에서 받은 행은 이 기기 바차트에 넣지 않고 비교에만 씀(시험 수입). 회사 · 계정이 바뀌면 진행 중 응답은 버림(BCS.tok).
+   서버에서 받은 행은 이 기기 바차트에 넣지 않고 비교에만 사용(시험 수입). 회사 · 계정이 바뀌면 진행 중 응답은 버림(BCS.tok).
    3.145.0(3단계 준비): ① 캐시가 없거나 변경 기록이 정리된 뒤에는 전체 받기(bc/full)로 지금 상태를 받고 이어 받기로 마무리 ② 로그아웃 · 계정 · 권한이 바뀌면 이 기기의 낡은 비교 캐시를 지움
-   ③ 비교 결과에서 행을 선택해 올림(다름 · 이 기기에만 — 기본은 모두 선택, 「차이 보기」는 bc/rows로 서버 값을 그때 받아 칸별로 견줌) */
+   ③ 비교 결과에서 행을 선택해 올림(다름 · 이 기기에만 — 기본은 모두 선택, 「차이 보기」는 bc/rows로 서버 값을 그때 받아 칸별로 비교) */
 const BCS={busy:0,tok:0,last:null};
 const bcsMsg=t=>{const m=$('bcsMsg');if(m)m.textContent=t;};
 const bcsOwner=()=>!TABOFF&&!POP&&lgSrv()&&GS.me?.mk&&!window.SD_DEMO?GS.me.id:'';
@@ -245,7 +245,7 @@ async function bcsUp(strict){
       send.push({...row,rv:s?s.rv:0});
     }
     bcsCheck(tok);
-    if(changed&&!window.confirm(tL(`총 ${send.length}행 중 서버 ${changed}행을 변경하고 ${send.length-changed}행을 추가합니다. 삭제된 행은 복원됩니다. 계속할까요?`,`Upload ${send.length} rows (${changed} replacements, ${send.length-changed} additions)? Deleted rows will be restored.`))){
+    if(changed&&!window.confirm(tL(`총 ${send.length}행 중 서버 ${changed}행을 변경하고 ${send.length-changed}행을 추가합니다. 삭제된 행은 복원됩니다. 계속하시겠습니까?`,`Upload ${send.length} rows (${changed} replacements, ${send.length-changed} additions)? Deleted rows will be restored.`))){
       bcsMsg(tL('취소했습니다.','Cancelled.'));return;
     }
     let n=0,part=[],rid=bcsRid();const bad=[],utf=new TextEncoder();

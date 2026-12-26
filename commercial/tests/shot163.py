@@ -62,7 +62,7 @@ async def main():
             r=await A.evaluate("[...document.querySelectorAll('.cwmtbl tbody tr')].map(x=>x.innerText.replace(/\\s+/g,' '))");chk(len(r)>=4 and all(x.startswith('KWJ') for x in r),'② 필요 인원: 광주 기지 자리별',r)
             await A.click('[data-cw="mofill"]');await cfm(A);await busy(A);await A.wait_for_selector('.cwbudget');st,pl,_=call('GET','crew/pool',None,cka);npool=sum(x['n'] for x in pl['rows'] if x['pool'])
             chk(npool>20,f'가상 승무원 채우기: {npool}명',pl['rows'][:3])
-            t=await A.inner_text('#cwMain');chk('필요' in t and '명부' in t and '모자람 0명' in t and '가상' in t,'명부 맞추기 요약: 채운 뒤 모자람 0명 · 묶음별 가상 인원 칸',t[t.find('②'):t.find('③')][:300])
+            t=await A.inner_text('#cwMain');chk('필요' in t and '명부' in t and '부족 0명' in t and '가상' in t,'명부 맞추기 요약: 채운 뒤 부족 0명 · 묶음별 가상 인원 칸',t[t.find('②'):t.find('③')][:300])
             st,j,_=call('GET','sync?ev=0&cv=x',None,cka);chk(not any(u['id'].startswith('vc') for u in j.get('users',[])),'가상 승무원은 메신저 · 조직도 목록에 없음')
             await A.click('[data-cw="morun"]');await A.wait_for_selector('[data-cw="mosave"],[data-cw="morunx"]',timeout=240000);t=await A.inner_text('#cwMain');fill=float(re.search(r'충원율 ([\d.]+)%',t).group(1));nrow=int(re.search(r'작성 중으로 저장\(([\d,]+)줄\)',t).group(1).replace(',',''))
             chk(fill>=95 and nrow>100,f'③ 자동 배정 미리 보기: 충원율 {fill}% · {nrow}줄',t[t.find('③'):t.find('④')][:400]);await layout(A,'자동 배정 결과 PC','#pCrw');await A.evaluate("document.querySelector('.cwmtbl').scrollIntoView()");await A.screenshot(path=os.path.join(HERE,'shot163_run.png'))
@@ -131,7 +131,7 @@ async def main():
             r10=await A.evaluate("async()=>{__CW.moGen={sz:[{job:'cc',pos:'CC',base:'KWJ',fleet:'*',need:2}],rows:[],fresh:[],legs:[],resume:[],sel:[],skip:[],SB:[],part:0,ms:0,scope:'KWJ',lo:__CW.moYm,sig:''};__CW.moPool=null;__CW.moPoolErr='조회 실패';await __cwT.cwMoFill(1);const t1=(document.querySelector('#toastBox .nt')||{}).textContent||'';await __cwT.cwMoMatch();return t1;}")
             chk(FK['made']==0 and FK['trim']==[] and '불러오지 못해' in r10,'W542-10 명부 조회 실패는 0명으로 보지 않음 — 가상 승무원 추가 · 정리 막음',[FK['made'],FK['trim'],r10])
             r5=await A.evaluate("()=>{__CW.view='mo';__CW.moGen={sz:[{job:'cc',pos:'CC',base:'KWJ',fleet:'*',need:2}],rows:[],fresh:[],legs:[],resume:[],sel:[],skip:[],SB:[],part:0,ms:0,scope:'KWJ',lo:__CW.moYm,sig:''};__CW.moPool=null;__CW.moPoolErr='조회 실패';__cwDraw();const t=document.getElementById('cwMain').innerText;return {t:t.slice(t.indexOf('②'),t.indexOf('③')),btn:!!document.querySelector('[data-cw=momatch]'),fill:!!document.querySelector('[data-cw=mofill]'),re:!!document.querySelector('[data-cw=mopoolre]')};}")
-            chk('확인 안 됨' in r5['t'] and '모자람' not in r5['t'] and '명부 0명' not in r5['t'] and not r5['btn'] and not r5['fill'] and r5['re'],'W543-05 명부 조회 실패: 필요 인원만 · 명부 「확인 안 됨」 · 맞추기 · 채우기 단추 없음 · 다시 불러오기',r5)
+            chk('확인 안 됨' in r5['t'] and '부족' not in r5['t'] and '명부 0명' not in r5['t'] and not r5['btn'] and not r5['fill'] and r5['re'],'W543-05 명부 조회 실패: 필요 인원만 · 명부 「확인 안 됨」 · 맞추기 · 채우기 단추 없음 · 다시 불러오기',r5)
             await A.unroute(re.compile(r'.*/api/g/crew/.*'));await A.evaluate("async()=>{__CW.moGen=null;__CW.moOut=null;__CW.moScope='KWJ';}")
             # 확정 스케줄: 수천 명 대비 — 60명씩 쪽 나눔 · 이름 검색 · 근무 있는 사람만
             await A.evaluate("__CW.view='pb';__CW.d0=Date.UTC(2027,0,10)-9*3600000;__CW.days=7;__CW.bdPg=0;__CW.bdQ='';__CW.bdOnly=false;__cwLoad()");await A.wait_for_selector('.cwboard',timeout=30000)
@@ -188,12 +188,12 @@ async def main():
             await A.evaluate("__CW.view='ck';__CW.d0=Date.UTC(2027,0,10)-9*3600000;__CW.days=7;window.__ckP=[];const o=new MutationObserver(()=>{const b=document.querySelector('#cwMain .cwbusy b');if(b)window.__ckP.push(b.textContent)});o.observe(document.getElementById('cwMain'),{childList:true,subtree:true});__cwLoad()")
             await A.wait_for_selector('#cwMain .cwbusy',state='detached',timeout=120000);await A.wait_for_timeout(800);P=await A.evaluate("window.__ckP");t=await A.inner_text('#cwMain')
             tot=int(re.sub(r'[^0-9]','',P[0].split('/')[1])) if P else 0;chk(P and P[0].startswith('80 /') and tot>80 and '규정 점검 중' not in t and '위반' in t and '휴가 겹침' in t,f'규정 점검 진행률: {P[0] if P else ""} → 끝나면 결과 표',[P[:4],t[:200]])
-            # W480-11: 이 기기에서 편 자료를 고친 뒤 30초 조용하면 한 번 비교 · 보기 설정만 바뀐 것은 비교하지 않음
+            # W480-11: 이 기기에서 편 자료를 수정한 뒤 30초 조용하면 한 번 비교 · 보기 설정만 바뀐 것은 비교하지 않음
             PO=[];A.on('request',lambda r:PO.append(r.url) if r.method=='POST' and 'crew/alerts' in r.url and not re.search(r'alerts/.',r.url) else None)
             await A.evaluate("window.__bcSig0=__cwT.cwBcSig();window.__bcEditT=Date.now()-31000");await A.wait_for_timeout(7000);n0=len(PO)
             await A.evaluate("window.__bcEditT=Date.now()-5000");await A.wait_for_timeout(7000);n1=len(PO)
             await A.evaluate("()=>{const a=dnum('2027-01-11')*1440,l=genLegs(a,a+1440).filter(l=>l.from==='KWJ'&&!l.cnl)[0];DB.inst[l.id]=Object.assign(DB.inst[l.id]||{},{dt:25});grpTouch();window.__bcEditT=Date.now()-31000;}");await poWait(A,PO,1);n2=len(PO)
-            chk(n0==0 and n1==0 and n2==1,'W480-11 편 자료 그대로면 비교 안 함 · 고친 지 30초 전이면 기다림 · 30초 지나면 한 번 비교',[n0,n1,n2])
+            chk(n0==0 and n1==0 and n2==1,'W480-11 편 자료 그대로면 비교 안 함 · 수정한 지 30초 전이면 기다림 · 30초 지나면 한 번 비교',[n0,n1,n2])
             # W482-04: 25분 → 26분처럼 한 글자만 바뀌어도 다시 비교(전체 대조)
             await A.evaluate("()=>{const a=dnum('2027-01-11')*1440,l=genLegs(a,a+1440).filter(l=>l.from==='KWJ'&&!l.cnl)[0];DB.inst[l.id].dt=26;grpTouch();window.__bcEditT=Date.now()-31000;}");await poWait(A,PO,2);n3=len(PO)
             await A.evaluate("window.__bcEditT=Date.now()-31000");await A.wait_for_timeout(7000);n4=len(PO)
@@ -328,7 +328,7 @@ async def main():
             await A.route(RM,mEmpty);await A.route(RP,pEmpty)
             q19=await A.evaluate("(async()=>{__cwT.cwAlFail(1,'시험 실패');const r=await __cwT.cwAlScan(1);return {n:r&&r.items.length,f:__CW.alFail}})()");await A.unroute(RM);await A.unroute(RP)
             chk(q19['n']==0 and not q19['f'],'W555-03 비교할 범위가 없음 → 정상 끝(실패 안내 · 재시도 멈춤)',q19)
-            # W555-02: 실패 뒤 새로 고친 것이 있으면 수동 실패 재시도도 마지막 편집 뒤 30초까지 기다림
+            # W555-02: 실패 뒤 새 변경이 있으면 수동 실패 재시도도 마지막 편집 뒤 30초까지 기다림
             q20=await A.evaluate("(async()=>{window.__bcE0=window.__bcEditT;__cwT.cwAlFail(1,'시험 실패');const t0=Date.now()-31000;__cwT.cwAlT(t0);window.__bcEditT=Date.now()-3000;await new Promise(r=>setTimeout(r,7000));const t1=__cwT.cwAlT()[0];window.__bcEditT=window.__bcE0;__cwT.cwAlT(Date.now()-31000);for(let i=0;i<40&&__cwT.cwAlT()[0]<Date.now()-20000;i++)await new Promise(r=>setTimeout(r,250));return {same:t1===t0,ran:__cwT.cwAlT()[0]>Date.now()-20000}})()")
             await idle(A);await A.evaluate("__cwT.cwAlScan(1)")
             chk(q20['same'] and q20['ran'],'W555-02 실패 뒤 3초 전 편집 → 7초 동안 재시도 안 함 · 편집이 없으면 재시도',q20)
@@ -341,7 +341,7 @@ async def main():
             await A.unroute(RM);n21,_=srvN();q22=await A.evaluate("(async()=>{const r=await __cwT.cwAlScan(1);return {p:!!(r&&r.posted)}})()");n22,_=srvN()
             await A.evaluate(dt26);await A.evaluate("__cwT.cwAlScan(1)")
             chk(q21['r'] and n21==n0 and q22['p'] and n22>n0,'W556-01 조회 중 바차트 변경 → 그 결과는 버림(서버 그대로) · 다음 비교는 최신 자료로 저장',[q21,q22,n0,n21,n22])
-            # W556-02: 「처리한 것」을 연 채 자동 비교가 저장하면 완료 목록을 서버에서 다시 읽고 미처리 건수도 고침
+            # W556-02: 「처리한 것」을 연 채 자동 비교가 저장하면 완료 목록을 서버에서 다시 읽고 미처리 건수도 수정
             DN={'n':0}
             async def dcount(route):
                 if route.request.method=='GET':DN['n']+=1

@@ -1,5 +1,5 @@
 # 3.44.15: GPT 53차 조치 — S53-01 새 번호를 받은 블록의 선택 · 상세 · S53-02 사용자가 입력한 기재 등록부호는 새 번호 안 줌
-#          S53-03 키 없이 고친 매출 칸 보존(새 값 · 지운 값) · S53-04 대체 저장 보기 전용 창의 입력은 막고 되돌림
+#          S53-03 키 없이 수정한 매출 칸 보존(새 값 · 지운 값) · S53-04 대체 저장 보기 전용 창의 입력은 막고 되돌림
 import asyncio,json,os,re
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__))
@@ -52,7 +52,7 @@ async def main():
         tb=await B.evaluate("(document.getElementById('toastBox')||{}).textContent||''")
         ck('같은 칸' in tb,'S53-02 같은 칸 충돌 알림',tb[-60:])
         await ctx.close()
-        # ── S53-03 키 없는 분리 창에서 기존 암호문이 있는 매출을 고침 → 새 값 · 지운 값이 원래 창에서 유지
+        # ── S53-03 키 없는 분리 창에서 기존 암호문이 있는 매출을 수정 → 새 값 · 지운 값이 원래 창에서 유지
         ctx=await b.new_context(viewport={'width':1440,'height':900});await ctx.add_init_script('window.__SD_NOLOGIN__=true');await ctx.route(re.compile(r'https://.*'),lambda r:r.abort())
         A=await ctx.new_page();A.on('pageerror',lambda e:E.append('rvA:'+str(e)));await A.goto(URL,wait_until='domcontentloaded');await ready(A)
         key="TZ5301|2026-12-21|ICN";key2="TZ5302|2026-12-21|ICN";sn='2026-12-12'

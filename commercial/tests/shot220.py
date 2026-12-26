@@ -23,7 +23,7 @@ async def main():
             b=await p.chromium.launch()
             cx=await b.new_context(viewport={'width':1280,'height':800});L=await cx.new_page();L.on('pageerror',lambda e:E.append(str(e)));await L.route(re.compile(r'https://.*'),lambda r:r.abort());await L.goto(U);await L.wait_for_selector('#lg_login:not([hidden])',timeout=60000)
             chk(await L.inner_text('#lg_login h2')=='로그인','로그인 화면 한국어(기본)');await L.click('.lglang [data-lang=en]');await L.wait_for_load_state();await L.wait_for_selector('#lg_login:not([hidden])',timeout=60000);await L.wait_for_timeout(300)
-            chk(await L.inner_text('#lg_login h2')=='Sign in' and await L.get_attribute('.lglang [data-lang=en]','aria-pressed')=='true','로그인 화면 언어 고르기 → English(다시 열어도 유지)');await L.click('.lglang [data-lang=ko]');await L.wait_for_load_state();await L.wait_for_selector('#lg_login:not([hidden])',timeout=60000)
+            chk(await L.inner_text('#lg_login h2')=='Sign in' and await L.get_attribute('.lglang [data-lang=en]','aria-pressed')=='true','로그인 화면 언어 선택 → English(다시 열어도 유지)');await L.click('.lglang [data-lang=ko]');await L.wait_for_load_state();await L.wait_for_selector('#lg_login:not([hidden])',timeout=60000)
             chk(await L.inner_text('#lg_login h2')=='로그인','로그인 화면 → 한국어로 되돌림');await cx.close()
             for lang,w,h in (('en',1440,900),('ko',1440,900),('en',390,844),('en',1100,700),('en',1500,700)):
                 cx=await b.new_context(viewport={'width':w,'height':h});await cx.add_init_script("window.__SD_NOLOGIN__=true;try{localStorage.setItem('sdLang','%s')}catch(e){}"%lang)

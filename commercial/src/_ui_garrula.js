@@ -98,7 +98,7 @@ function gPosts(cid){return Object.values(GS.msgs).filter(p=>p.c===cid&&!p.del).
 const gRe=(pid,k)=>{const p=GS.msgs[pid];return p&&p.re&&p.re[k]||[];};
 function gReact(pid,k){const p=GS.msgs[pid];if(!p||!GS.me)return;const L=(p.re[k]=p.re[k]||[]),i=L.indexOf(GS.me.id);if(i>=0)L.splice(i,1);else L.push(GS.me.id);msgRender();gApi('POST','msgs/'+gE(pid)+'/react',{k}).then(r=>{if(!r.ok){noticeMsg(r.err||'반영하지 못했습니다.',1);GS.cv='';}gSync();});}
 /* 언급: 글의 @ 자리에서 가장 긴 이름만. 같은 이름이 여럿이면 @ 목록에서 선택한 것(picked) — 조직은 못 선택하면 내 조직만. DM에서는 조직 없음(S36-05) */
-/* 3.42.3(S38-01): 언급 대상은 「글 속 @ 자리」마다 — 선택한 것 {at(@ 위치), nm, id}. 글을 고치면 gTrack이 위치를 옮기고, 그 자리를 삭제하면 그 선택한 것도 지움.
+/* 3.42.3(S38-01): 언급 대상은 「글 속 @ 자리」마다 — 선택한 것 {at(@ 위치), nm, id}. 글을 수정하면 gTrack이 위치를 옮기고, 그 자리를 삭제하면 그 선택한 것도 지움.
    보낼 때 자리마다: 그 자리에 선택한 것이 있으면 그것, 없으면 사람은 그 이름 모두 · 조직은 하나면 그것 · 여럿이면 내 조직만(DM에서는 조직 없음). mord = 자리별 선택한 대상(글 수정할 때 복원) */
 function gNames(dm){const P=gPeople(),G=dm?[]:msgGroups(P);return {P,G,names:P.map(p=>p.nm).concat(G.map(g=>g.nm))};}
 function gMentOf(x,picks,dm){const {P,G,names}=gNames(dm),L=gAtListPos(x,names),pk=Array.isArray(picks)?picks:[],my=msgMyGroups(GS.me),out=[],mord=[];
@@ -109,7 +109,7 @@ function gMentOf(x,picks,dm){const {P,G,names}=gNames(dm),L=gAtListPos(x,names),
 function gTrack(inp){const o=inp._prev||'',n=inp.value;if(o===n){inp._bi=null;return;}const bi=inp._bi;inp._bi=null;let os=-1,oe=-1;const k=o.length-n.length;
   /* S39-01: 입력 직전(beforeinput)의 실제 선택 범위로 바뀐 곳을 정함 — 같은 이름이 연달아 있어도 어느 쪽을 지웠는지 구분. 맞지 않으면 앞 · 뒤가 같은 범위로 */
   if(bi&&bi.v===o){const cand=[];if(bi.e>bi.s)cand.push([bi.s,bi.e]);if(k>0){cand.push([bi.s-k,bi.s]);cand.push([bi.s,bi.s+k]);}cand.push([bi.s,bi.s]);
-    for(const [a,b] of cand){if(a<0||b>o.length||a>b)continue;const ins=n.length-(o.length-(b-a));if(ins<0)continue;if(o.slice(0,a)===n.slice(0,a)&&o.slice(b)===n.slice(a+ins)){const R=o.slice(a,b),I=n.slice(a,a+ins),mm=Math.min(R.length,I.length);let cp=0;while(cp<mm&&R[cp]===I[cp])cp++;let cs=0;while(cs<mm-cp&&R[R.length-1-cs]===I[I.length-1-cs])cs++;os=a+cp;oe=b-cs;break;}   /* 변경한 범위 안에서도 같은 앞 · 뒤는 그대로 둠(전체 선택 후 고쳐 쓰기 등) */}}
+    for(const [a,b] of cand){if(a<0||b>o.length||a>b)continue;const ins=n.length-(o.length-(b-a));if(ins<0)continue;if(o.slice(0,a)===n.slice(0,a)&&o.slice(b)===n.slice(a+ins)){const R=o.slice(a,b),I=n.slice(a,a+ins),mm=Math.min(R.length,I.length);let cp=0;while(cp<mm&&R[cp]===I[cp])cp++;let cs=0;while(cs<mm-cp&&R[R.length-1-cs]===I[I.length-1-cs])cs++;os=a+cp;oe=b-cs;break;}   /* 변경한 범위 안에서도 같은 앞 · 뒤는 그대로 둠(전체 선택 후 수정해 사용하기 등) */}}
   if(os<0){let p=0;const mx=Math.min(o.length,n.length);while(p<mx&&o[p]===n[p])p++;let s=0;while(s<mx-p&&o[o.length-1-s]===n[n.length-1-s])s++;os=p;oe=o.length-s;}
   const d=n.length-o.length;inp._pick=(Array.isArray(inp._pick)?inp._pick:[]).filter(z=>{const e=z.at+1+z.nm.length;if(e<=os)return true;if(z.at>=oe){z.at+=d;return true;}return false;});inp._prev=n;}
 function gTrackWire(inp){if(inp._tw)return;inp._tw=1;inp.addEventListener('beforeinput',()=>{inp._bi={s:inp.selectionStart,e:inp.selectionEnd,v:inp.value};});}
@@ -129,7 +129,7 @@ async function gChAct(cid,act,body){const r=await gApi('POST','chans/'+gE(cid)+'
 async function gOpenDm(uids){gxOrgX();const r=await gApi('POST','dm',{uids});if(!r.ok){noticeMsg(r.err||'대화를 열지 못했습니다.',1);return;}GS.cv='';await gSync();MSG.c=r.id;MSG.th='';MSG.mob='chat';msgRender();}
 async function gNewCh(nm,kind,topic,mem){const r=await gApi('POST','chans',{nm,kind,topic,mem});if(!r.ok)return r.err||'만들지 못했습니다.';GS.cv='';await gSync();MSG.c=r.id;MSG.th='';MSG.mob='chat';msgRender();return '';}
 function gCard(stns,cd,key){const ln=(cd.ln||[]).filter(x=>!/^처리 /.test(x));gApi('POST','card',{stns:[...new Set(stns.filter(Boolean))],card:{k:cd.k,ttl:cd.ttl,ln,go:cd.go||''},key}).then(r=>{if(!r.ok)noticeMsg('업무 카드를 올리지 못했습니다: '+(r.err||''),1);gSync();setTimeout(gSync,4200);});}
-async function gEdit(pid,x,picks){const o=GS.msgs[pid],c0=o&&GS.chans.find(z=>z.id===o.c),T0=gTrim(x,picks||gPicksFromMsg(o)),MO=gMentOf(T0.x,T0.picks,!!(c0&&c0.k==='dm')),r=await gApi('PATCH','msgs/'+gE(pid),{x:T0.x,ment:MO.ment,mord:MO.mord});if(!r.ok){noticeMsg(r.err||'고치지 못했습니다.',1);return false;}const p=GS.msgs[pid];if(p){if(gTick(p.x)!==gTick(x.trim()))p.ed=1;p.x=x.trim();}gSync();return true;}
+async function gEdit(pid,x,picks){const o=GS.msgs[pid],c0=o&&GS.chans.find(z=>z.id===o.c),T0=gTrim(x,picks||gPicksFromMsg(o)),MO=gMentOf(T0.x,T0.picks,!!(c0&&c0.k==='dm')),r=await gApi('PATCH','msgs/'+gE(pid),{x:T0.x,ment:MO.ment,mord:MO.mord});if(!r.ok){noticeMsg(r.err||'수정하지 못했습니다.',1);return false;}const p=GS.msgs[pid];if(p){if(gTick(p.x)!==gTick(x.trim()))p.ed=1;p.x=x.trim();}gSync();return true;}
 async function gDel(pid){const r=await gApi('DELETE','msgs/'+gE(pid));if(!r.ok){noticeMsg(r.err||'삭제하지 못했습니다.',1);return;}const p=GS.msgs[pid];if(p)p.del=1;msgRender();gSync();}
 /* ── 로그인 · 첫 관리자 · 비밀번호 화면 ── */
 /* 3.44.1: Liberaura 기본 계정 「메이커」(MAKER)는 Garrula 로그인 화면 없이 바로 이 기기 시연판으로(서버 계정이 아니므로). 「Garrula 로그인으로」를 누르면 그 뒤로는 로그인 화면 */
@@ -178,7 +178,7 @@ function gOrgDlg(){const P=gPeople().filter(p=>!p.bot||GS.demo),me=gMe(),adm=GS.
       const t='﻿사번,이름,본부,부서,파트,직책,공항,이메일,내선,부서장\n'+rows.map(r=>r.map(x=>/[",\n]/.test(x||'')?'"'+String(x).replace(/"/g,'""')+'"':(x||'')).join(',')).join('\n')+'\n',b=new Blob([t],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=dlNm('Garrula_조직도.csv');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);});
     el.querySelector('#gOf').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;e.target.value='';const R0=msgCsv(await f.text());if(R0.length<2){el.querySelector('#gOp').innerHTML='<p class="msg">읽을 수 있는 줄이 없습니다.</p>';return;}
       const H=R0[0].map(x=>x.trim()),ix=k=>H.findIndex(h=>k.test(h)),c={lid:ix(/사번|^id$/i),nm:ix(/이름/),hq:ix(/본부/),dept:ix(/부서$|^부서/),part:ix(/파트|^part$/i),ttl:ix(/직책|직위/),stn:ix(/공항|지점 ?코드/),email:ix(/메일/),tel:ix(/내선|전화/),head:ix(/부서장/)};
-      if(c.nm<0||c.dept<0){el.querySelector('#gOp').innerHTML='<p class="msg">첫 줄에 「이름」 · 「부서」 열이 있어야 합니다. 「양식 다운로드」로 받은 파일을 고쳐 올려 주세요.</p>';return;}
+      if(c.nm<0||c.dept<0){el.querySelector('#gOp').innerHTML='<p class="msg">첫 줄에 「이름」 · 「부서」 열이 있어야 합니다. 「양식 다운로드」로 받은 파일을 수정해 올려 주세요.</p>';return;}
       const rows=R0.slice(1).map(r=>{const o={};for(const k in c)o[k]=c[k]>=0?String(r[c[k]]||'').trim():'';return o;});gOrgPreview(el,rows);});
     el.querySelector('#gLkS').addEventListener('click',async()=>{const r=await gApi('POST','admin/settings',{links:el.querySelector('#gLk').value});noticeMsg(r.ok?`허용 주소를 저장했습니다: ${r.links||'제한 없음'}`:(r.err||'저장하지 못했습니다.'),!r.ok);if(r.ok){el.querySelector('#gLk').value=(r.links||'').split(',').filter(Boolean).join(', ');GS.cv='';gSync();}});
     const sd=el.querySelector('#gSeedB'),rm=el.querySelector('#gUnseed');
@@ -202,7 +202,7 @@ async function gOrgPreview(el,rows){const pv=el.querySelector('#gOp');pv.innerHT
   const li=(xs,f)=>xs.length?`<ul>${xs.slice(0,200).map(f).join('')}${xs.length>200?`<li>… 외 ${xs.length-200}명</li>`:''}</ul>`:'<p class="msg">없음</p>';
   pv.innerHTML=`<div class="gpvw"><p><b>본부 · 부서 ${d.depts}</b> · <b>이동 · 변경 ${d.move.length}</b> · <b>신규 ${d.add.length}</b> · 명단에 없음 ${d.out.length} · 그대로 ${d.same}${d.err.length?` · <span class="gerr">이름 · 부서가 없는 줄 또는 중복된 사번 ${d.err.slice(0,10).join(', ')}행</span>`:''}${(d.hqErr||[]).length?` · <span class="gerr">같은 부서에 다른 본부 ${d.hqErr.slice(0,10).join(', ')}행</span>`:''}</p>
     <h5>이동 · 변경</h5>${li(d.move,x=>`<li>${esc(x.nm)}: ${esc(x.from||'–')} → <b>${esc(x.to)}</b></li>`)}<h5>신규(ID 미발급)</h5>${li(d.add,x=>`<li>${esc(x.nm)} — ${esc(x.to)}${x.lid?` · 사번 ${esc(x.lid)}`:''}</li>`)}<h5>부서장</h5>${li(d.heads,x=>`<li>${esc(x)}</li>`)}<h5>명단에 없음</h5>${li(d.out,x=>`<li>${esc(x.nm)} — ${esc(x.from)}</li>`)}
-    ${d.out.length?'<label class="chk"><input type="checkbox" id="gRet"> 명단에 없는 사람을 퇴사 처리(로그인 차단, 쓴 글은 남음)</label>':''}
+    ${d.out.length?'<label class="chk"><input type="checkbox" id="gRet"> 명단에 없는 사람을 퇴사 처리(로그인 차단, 작성한 글은 남음)</label>':''}
     <div class="mgdf"><button class="btn" id="gOc">취소</button><button class="btn pri" id="gOa"${d.err.length||(d.hqErr||[]).length?' disabled':''}>적용</button></div></div>`;
   pv.querySelector('#gOc').addEventListener('click',()=>{pv.innerHTML='';});
   pv.querySelector('#gOa').addEventListener('click',async()=>{const rt=pv.querySelector('#gRet');const r=await gApi('POST','admin/org',{rows,dry:0,retire:!!(rt&&rt.checked)});if(!r.ok){noticeMsg(r.err||'적용하지 못했습니다.',1);return;}noticeMsg(`조직도를 적용했습니다 — 이동 · 변경 ${r.move.length}명 · 신규 ${r.add.length}명.`);GS.cv='';await gSync();msgDlgX();msgRender();});

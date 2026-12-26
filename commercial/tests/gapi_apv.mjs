@@ -87,9 +87,9 @@ ck(st === 200 && j.doc.steps.map(s => s.kind).join() === 'apv,agr,apv' && j.doc.
 await act(T1, D4, 'ok'); [st, j] = await act(O1, D4, 'rej', '좌석 여유 없음');
 ck(st === 200 && j.doc.st === 'rej', '합의 반대 → 문서 반려', j.doc && j.doc.st); c = await lastCard(A1); ck(c && c.st === 'rej' && c.ln.some(x => x.includes('좌석 여유 없음')), '기안자에게 반려 카드 · 사유', c);
 ck(await todoN(H1) === 0, '반려 뒤 다음 단계로 가지 않음');
-[st, j] = await draft(A1, 'f_grp', '오사카 단체(수정)', { route: 'ICN-KIX', date: '2027-01-16', pax: 40, fare: 175000 }, null, { prev: D4 }); ck(st === 200 && j.doc.prev === D4, '반려 문서를 고쳐 다시 올림(앞 문서 연결)', j.doc && j.doc.prev); const D5 = j.id;
+[st, j] = await draft(A1, 'f_grp', '오사카 단체(수정)', { route: 'ICN-KIX', date: '2027-01-16', pax: 40, fare: 175000 }, null, { prev: D4 }); ck(st === 200 && j.doc.prev === D4, '반려 문서를 수정해 다시 올림(앞 문서 연결)', j.doc && j.doc.prev); const D5 = j.id;
 [st, j] = await draft(T1, 'f_leave', '남의 문서 연결', LV, null, { prev: D4 }); ck(st === 200 && j.doc.prev === '' && j.doc.steps[0].acts[0].uid === H1.id, '남의 문서는 앞 문서로 연결되지 않음 · 부서장이 기안하면 결재선은 본부장부터', [st, j.err, j.doc && j.doc.prev]); await call(T1, 'POST', `apv/docs/${j.id}/withdraw`);
-[st, j] = await draft(X1, 'f_leave', '부서장 없는 부서', LV); ck(st === 400 && /부서장/.test(j.err || ''), '부서장이 없는 부서의 기안(결재선을 고칠 수 없는 양식) → 400 · 이유 안내', [st, j.err]);
+[st, j] = await draft(X1, 'f_leave', '부서장 없는 부서', LV); ck(st === 400 && /부서장/.test(j.err || ''), '부서장이 없는 부서의 기안(결재선을 수정할 수 없는 양식) → 400 · 이유 안내', [st, j.err]);
 
 /* 5. 직접 정한 결재선: 병렬 합의(전원) · 참조 · 한 명 처리 */
 const line = [{ kind: 'apv', uids: [T1.id] }, { kind: 'agr', rule: 'all', uids: [O1.id, X1.id] }, { kind: 'apv', uids: [H1.id] }, { kind: 'ref', uids: [V1.id] }];
@@ -120,7 +120,7 @@ await bad([{ kind: 'apv', uids: [V1.id] }], '조회 전용을 결재자로 → 4
 await bad([{ kind: 'agr', uids: [T1.id] }, { kind: 'ref', uids: [H1.id] }], '결재 단계 없는 결재선 → 400');
 await bad([{ kind: 'apv', uids: ['u_nobody'] }], '없는 사람 → 400');
 await bad(Array.from({ length: 11 }, () => ({ kind: 'apv', uids: [T1.id] })), '11단계 → 400');
-[st, j] = await draft(A1, 'f_leave', '고칠 수 없는 양식', LV, [{ kind: 'apv', uids: [X1.id] }]); ck(st === 200 && j.doc.steps[0].acts[0].uid === T1.id, '결재선을 고칠 수 없는 양식은 보낸 결재선을 쓰지 않음', j.doc && j.doc.steps); await call(A1, 'POST', `apv/docs/${j.id}/withdraw`);
+[st, j] = await draft(A1, 'f_leave', '수정할 수 없는 양식', LV, [{ kind: 'apv', uids: [X1.id] }]); ck(st === 200 && j.doc.steps[0].acts[0].uid === T1.id, '결재선을 수정할 수 없는 양식은 보낸 결재선을 쓰지 않음', j.doc && j.doc.steps); await call(A1, 'POST', `apv/docs/${j.id}/withdraw`);
 [st, j] = await draft(A1, 'f_leave', '', LV); const [s3] = await draft(A1, 'f_leave', '칸 빠짐', { kind: '연차' }), [s4] = await draft(A1, 'f_leave', '없는 값', { kind: '무급', from: '2026-12-01', to: '2026-12-02' }), [s5] = await draft(A1, 'f_exp', '음수', { amt: -5, use: 'x' }), [s6] = await draft(A1, 'f_none', 'x', {});
 ck(st === 400 && s3 === 400 && s4 === 400 && s5 === 400 && s6 === 400, '제목 없음 · 필수 칸 빠짐 · 선택할 수 없는 값 · 음수 · 없는 양식 → 400', [st, s3, s4, s5, s6]);
 [st] = await draft(V1, 'f_leave', '조회 전용 기안', LV); ck(st === 403, '조회 전용의 기안 → 403', st);
@@ -170,7 +170,7 @@ ck(f1 === 400 && f2 === 400 && f3 === 400 && f4 === 400 && f5 === 400, '양식: 
 [st, j] = await draft(A1, F1, '출장', { what: '도쿄 지점', cost: 900000 }); const D12 = j.id;
 ck(st === 200 && j.doc.steps.map(s => s.kind + ':' + s.acts.map(a => a.uid).join('+')).join() === `apv:${T1.id},agr:${O1.id},apv:${H1.id}`, '새 양식: 단계 수는 조직도에 있는 만큼(2단계) · 없는 합의 부서는 빼고 진행', j.doc && j.doc.steps);
 await act(T1, D12, 'ok'); [st, j] = await act(O1, D12, 'rej', '일정 겹침'); ck(st === 200 && j.doc.st === 'run' && j.doc.cur === 3, '합의 반대여도 멈추지 않는 양식(agr_block 끔) → 다음 단계로', j.doc && [j.doc.st, j.doc.cur]);
-[st, j] = await call(AD, 'POST', 'admin/forms', { id: F1, nm: '출장 신청', spec: Object.assign({}, SP, { fields: [{ k: 'what', label: '출장 내용', type: 'area', req: 1 }] , jeon: null }) }); ck(st === 200, '양식 고치기', [st, j.err]);
+[st, j] = await call(AD, 'POST', 'admin/forms', { id: F1, nm: '출장 신청', spec: Object.assign({}, SP, { fields: [{ k: 'what', label: '출장 내용', type: 'area', req: 1 }] , jeon: null }) }); ck(st === 200, '양식 수정', [st, j.err]);
 [st, j] = await call(A1, 'GET', 'apv/docs/' + D12); ck(j.doc.fields.length === 2 && j.doc.fields[0].label === '내용', '이미 올린 문서는 올릴 때의 양식 그대로', j.doc && j.doc.fields);
 [st] = await call(AD, 'POST', `admin/forms/${F1}/del`); [st, j] = await call(A1, 'GET', 'apv/forms'); ck(!j.forms.some(f => f.id === F1), '양식 삭제 뒤 목록에서 빠짐');
 [st, j] = await act(H1, D12, 'ok'); ck(st === 200 && j.doc.st === 'done', '양식이 지워져도 진행 중 문서는 끝까지 처리', [st, j.doc && j.doc.st]);
@@ -195,7 +195,7 @@ const wd = (U, id) => call(U, 'POST', `apv/docs/${id}/withdraw`);
   for (const [v, n] of good) { [st, j] = await draft(A1, 'f_exp', '금액 경계', { amt: v, use: 'x' }); got.push([st, j.doc && j.doc.steps.length, j.doc && j.doc.body.amt]); if (j.id) await wd(A1, j.id); }
   ck(got.every((g, i) => g[0] === 200 && g[1] === good[i][1]) && got[5][2] === '1000000' && got[4][2] === '300000' && got[0][2] === '0', 'S60-01 정상 0원 · 499,999 · 500,000은 1단계(전결), 500,001은 2단계, 숫자만 든 글(자리 쉼표 포함)은 같은 금액으로 저장(3.45.3부터 소수 글)', got);
   const o2 = []; for (const b of [{ kind: 5, from: '2027-01-05', to: '2027-01-05' }, { kind: '연차', from: 20270105, to: '2027-01-05' }, { kind: '연차', from: ['2027-01-05'], to: '2027-01-05' }]) o2.push((await draft(A1, 'f_leave', '종류 시험', b))[0]);
-  ck(o2.every(x => x === 400), 'S60-01 고르기 · 날짜 칸에 글이 아닌 값 → 400', o2); }
+  ck(o2.every(x => x === 400), 'S60-01 선택 · 날짜 칸에 글이 아닌 값 → 400', o2); }
 /* S60-04 달력에 없는 날짜 · 같은 단계 중복 */
 { const o = []; for (const dts of ['2027-02-29', '2027-13-01', '2027-04-31', '0000-01-01', '2027-1-5']) o.push((await draft(A1, 'f_leave', '날짜 시험', { kind: '연차', from: dts, to: '2027-03-01' }))[0]);
   [st, j] = await draft(A1, 'f_leave', '윤년', { kind: '연차', from: '2028-02-29', to: '2028-02-29' }); ck(o.every(x => x === 400) && st === 200, 'S60-04 달력에 없는 날짜(2027-02-29 · 13월 · 4월 31일 …) → 400, 실제 윤일(2028-02-29)은 통과', [o, st]); if (j.id) await wd(A1, j.id);
@@ -262,7 +262,7 @@ await call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 3600e3 }); 
 SKEW += 61 * 60e3;   // 만료됨(아직 위임받은 사람의 동기화 전)
 { let hit = 0; HOOK = { re: /UPDATE apv_deleg SET ann=2/, fn: async () => { HOOK = null; hit++; await call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 3600e3 }); } };   // 만료를 읽은 뒤, 상태를 바꾸기 직전에 연장 저장이 끼어듦
   [st, j] = await call(P1, 'GET', 'sync?ev=0&cv='); HOOK = null; const oc = openCards(P1, H1, G1), [, jd] = await call(P1, 'GET', 'apv/deleg'), [s1, j1] = await call(P1, 'GET', 'apv/docs/' + G1);
-  ck(hit === 1 && st === 200 && jd.tome.some(x => x.uid === H1.id) && oc.length === 1 && oc[0].c.st === 'todo' && s1 === 200 && j1.doc.can.as === H1.id && (await call(P1, 'GET', 'apv/docs?box=todo'))[1].docs.some(d => d.id === G1), 'S61-02 만료를 읽은 동기화가 그 사이 저장된 연장 위임을 닫지 않음(위임 유효 · 카드 열림 · 결재할 문서에 있음)', [hit, jd.tome.length, oc.map(x => x.c.st), s1]); }
+  ck(hit === 1 && st === 200 && jd.tome.some(x => x.uid === H1.id) && oc.length === 1 && oc[0].c.st === 'todo' && s1 === 200 && j1.doc.can.as === H1.id && (await call(P1, 'GET', 'apv/docs?box=todo'))[1].docs.some(d => d.id === G1), 'S61-02 만료를 읽은 동기화가 그사이 저장된 연장 위임을 닫지 않음(위임 유효 · 카드 열림 · 결재할 문서에 있음)', [hit, jd.tome.length, oc.map(x => x.c.st), s1]); }
 SKEW += 61 * 60e3;   // 다시 만료
 { let hit = 0; HOOK = { re: /FROM apv_acts a JOIN apv_docs d ON d\.id=a\.doc JOIN msgs m|card FROM msgs WHERE ch=\? AND del=0/, fn: async () => { HOOK = null; hit++; await call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 864e5 }); } };   // 만료 상태로 변경한 뒤, 카드를 닫기 직전에 연장 저장이 끼어듦
   [st, j] = await call(P1, 'GET', 'sync?ev=0&cv='); HOOK = null; await call(P1, 'GET', 'sync?ev=0&cv='); const oc = openCards(P1, H1, G1), [, jd] = await call(P1, 'GET', 'apv/deleg');
@@ -289,7 +289,7 @@ SKEW += 61 * 60e3; await call(AD, 'GET', 'sync?ev=0&cv=');
 /* S62-01 금액은 소수 글로 저장 · 비교 — 10조 근처에서도 소수 넷째 자리가 그대로 */
 { const SPJ = { fields: [{ k: 'amt', label: '금액', type: 'num', req: 1 }], depth: 2, jeon: { k: 'amt', max: '9,999,999,999,999' } };
   [st, j] = await call(AD, 'POST', 'admin/forms', { nm: '큰 금액 품의', spec: SPJ }); let FJ = j.id; ck(st === 200 && j.spec.jeon.max === '9999999999999', 'S62-01 전결 기준 금액도 소수 글로 저장(자리 쉼표는 빼고)', [st, j.spec && j.spec.jeon]);
-  if (!FJ) { [st, j] = await call(AD, 'POST', 'admin/forms', { nm: '큰 금액 품의', spec: Object.assign({}, SPJ, { jeon: { k: 'amt', max: 9999999999999 } }) }); FJ = j.id; }   // 3.45.2 서버와 견줄 때: 글로 된 기준을 받지 않으므로 숫자로 만들어 아래 항목을 이어서 확인
+  if (!FJ) { [st, j] = await call(AD, 'POST', 'admin/forms', { nm: '큰 금액 품의', spec: Object.assign({}, SPJ, { jeon: { k: 'amt', max: 9999999999999 } }) }); FJ = j.id; }   // 3.45.2 서버와 비교할 때: 글로 된 기준을 받지 않으므로 숫자로 만들어 아래 항목을 이어서 확인
   const bad = []; for (const mx of ['1,00', 'abc', 1e14, 1e12, '0.00005', true, '10000000000000.0001']) bad.push((await call(AD, 'POST', 'admin/forms', { nm: '틀린 기준', spec: Object.assign({}, SPJ, { jeon: { k: 'amt', max: mx } }) }))[0]);
   ck(bad.every(x => x === 400), 'S62-01 전결 기준에 틀린 쉼표 · 글자 · 범위 밖 · 소수 5자리 · 참 → 400', bad);
   const cases = [['9999999999999.0001', 200, 2, '9999999999999.0001'], ['9,999,999,999,999.0001', 200, 2, '9999999999999.0001'], ['9999999999999', 200, 1, '9999999999999'], ['9999999999998.9999', 200, 1, '9999999999998.9999'], ['9999999999999.0000', 200, 1, '9999999999999'],
@@ -378,18 +378,18 @@ SKEW += 61 * 60e3; await call(AD, 'GET', 'sync?ev=0&cv=');
   await call(H1, 'POST', 'apv/deleg', { to: '' }); await act(H1, E1, 'ok'); }
 /* 10-7. GPT 64차 조치(3.45.5) */
 SKEW += 61 * 60e3; await call(AD, 'GET', 'sync?ev=0&cv=');
-/* S64-02 예전 숫자 기준(소수 5자리 이상 · 지수 표기)의 양식도 고치기 → 이름만 변경해 저장할 수 있음, 전결 결과는 그대로 */
+/* S64-02 예전 숫자 기준(소수 5자리 이상 · 지수 표기)의 양식도 수정 → 이름만 변경해 저장할 수 있음, 전결 결과는 그대로 */
 { const F0 = { fields: [{ k: 'amt', label: '금액', type: 'num', req: 1 }], depth: 2, jeon: { k: 'amt', max: '1' } }; const out = [];
   for (const [mx, want, lo, hi] of [[1.234567, '1.2345', '1.2345', '1.2346'], [1e-8, '0', '0', '0.0001'], [100000000000.5, '100000000000.5', '100000000000.5', '100000000000.5001']]) {
     [st, j] = await call(AD, 'POST', 'admin/forms', { nm: '옛 양식 ' + want, spec: F0 }); const id = j.id; const sp = JSON.parse(sq.prepare(`SELECT spec FROM apv_forms WHERE id=?`).get(id).spec); sp.jeon.max = mx; sq.prepare(`UPDATE apv_forms SET spec=? WHERE id=?`).run(JSON.stringify(sp), id);
     const steps = async v => (await call(A1, 'POST', 'apv/line', { form: id, body: { amt: v } }))[1].steps.length, b = [await steps(lo), await steps(hi)];
     const [, jf] = await call(AD, 'GET', 'admin/forms'), f = jf.forms.find(x => x.id === id), [, ju] = await call(A1, 'GET', 'apv/forms'), fu = ju.forms.find(x => x.id === id);
-    const [s2, j2] = await call(AD, 'POST', 'admin/forms', { id, nm: '옛 양식 고침 ' + want, spec: f.spec, ord: f.ord }), a = [await steps(lo), await steps(hi)], saved = JSON.parse(sq.prepare(`SELECT nm, spec FROM apv_forms WHERE id=?`).get(id).spec).jeon.max;
+    const [s2, j2] = await call(AD, 'POST', 'admin/forms', { id, nm: '옛 양식 수정 ' + want, spec: f.spec, ord: f.ord }), a = [await steps(lo), await steps(hi)], saved = JSON.parse(sq.prepare(`SELECT nm, spec FROM apv_forms WHERE id=?`).get(id).spec).jeon.max;
     out.push(f.spec.jeon.max === want && fu.spec.jeon.max === want && s2 === 200 && saved === want && b[0] === 1 && b[1] === 2 && a[0] === 1 && a[1] === 2 ? 1 : [mx, f.spec.jeon.max, s2, j2.err, saved, b, a]); await call(AD, 'POST', `admin/forms/${id}/del`); }
   ck(out.every(x => x === 1), 'S64-02 숫자 기준 1.234567 · 1e-8 · 100,000,000,000.5 양식: 내보낼 때 소수 글(1.2345 · 0 · …) → 그 값 그대로 이름만 변경해 저장 200 · 저장 전후 전결 경계가 같음', out.filter(x => x !== 1));
   const [s5] = await call(AD, 'POST', 'admin/forms', { nm: '새 기준 제한', spec: Object.assign({}, F0, { jeon: { k: 'amt', max: '1.234567' } }) }), [s6] = await call(AD, 'POST', 'admin/forms', { nm: '새 기준 제한', spec: Object.assign({}, F0, { jeon: { k: 'amt', max: 1.234567 } }) });
   ck(s5 === 400 && s6 === 400, 'S64-02 새로 넣는 기준의 제한(소수 넷째 자리까지)은 그대로', [s5, s6]); }
-/* S64-01 거두는 쪽이 시각을 읽은 뒤 · 고치기 전에 같은 대리인에게 새 위임이 저장되면 열린 카드 한 장이 남음 */
+/* S64-01 거두는 쪽이 시각을 읽은 뒤 · 수정 전에 같은 대리인에게 새 위임이 저장되면 열린 카드 한 장이 남음 */
 SKEW += 61 * 60e3; await call(AD, 'GET', 'sync?ev=0&cv=');
 { const mk = async ttl => (await draft(A1, 'f_exp', ttl, { amt: 2000000, use: 'x' }, [{ kind: 'apv', uids: [H1.id] }]))[1].id, todoHas = async (U, id) => (await call(U, 'GET', 'apv/docs?box=todo'))[1].docs.some(d => d.id === id);
   const RX = /UPDATE msgs SET (del=1|card=\?)[\s\S]*NOT EXISTS \(SELECT 1 FROM apv_deleg g/, INS = /INSERT INTO msgs[\s\S]*apv_deleg g/;
@@ -441,7 +441,7 @@ SKEW += 61 * 60e3; await call(AD, 'GET', 'sync?ev=0&cv=');
     ck(hit === 1 && m && m.to === R1.id && q.cards.filter(x => x === 'todo').length === 1 && q.todo && !p.cards.includes('todo') && !p.todo, 'S65-01 (3) 순서를 변경해도 마지막에 저장된 대리인(R1)에게만 열린 카드 한 장', [hit, m, p, q]); }
   /* (4) 겹치지 않는 보통 순서: R1 → P1로 변경 → 해제 */
   [st] = await call(H1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 3600e3 }); const a1 = [await st2(P1, M1), await st2(R1, M1)]; await call(H1, 'POST', 'apv/deleg', { to: '' }); const a2 = [await st2(P1, M1), await st2(R1, M1)];
-  ck(a1[0].cards.filter(x => x === 'todo').length === 1 && a1[0].todo && !a1[1].cards.includes('todo') && !a1[1].todo && !a2[0].cards.includes('todo') && !a2[1].cards.includes('todo'), 'S65-01 (4) 보통 순서의 대리인 변경 · 해제는 예전대로(바뀐 사람에게만 한 장 → 해제하면 모두 닫힘)', [a1, a2]);
+  ck(a1[0].cards.filter(x => x === 'todo').length === 1 && a1[0].todo && !a1[1].cards.includes('todo') && !a1[1].todo && !a2[0].cards.includes('todo') && !a2[1].cards.includes('todo'), 'S65-01 (4) 보통 순서의 대리인 변경 · 해제은 예전대로(바뀐 사람에게만 한 장 → 해제하면 모두 닫힘)', [a1, a2]);
   /* (5) 맡긴 사람 삭제가 겹침: 관리자의 삭제 요청이 쓰기 전에 그 사람이 대리인을 바꿈 → 삭제 뒤 어느 대리인에게도 열린 카드 없음 */
   const Z1 = await mkUser('z1', '삭제될 결재자', '재무팀'); [st, j] = await draft(A1, 'f_exp', '삭제 겹침', { amt: 2000000, use: 'x' }, [{ kind: 'apv', uids: [Z1.id] }]); const M2 = j.id; await call(Z1, 'POST', 'apv/deleg', { to: P1.id, until: Date.now() + 3600e3 });
   const zc = (U) => sq.prepare(`SELECT card FROM msgs WHERE ch=? AND del=0 AND ckey=?`).all('a:' + U.id, `apv:${M2}:1:d:${Z1.id}`).map(r => JSON.parse(r.card).st);
@@ -481,8 +481,8 @@ SKEW += 61 * 60e3; await call(AD, 'GET', 'sync?ev=0&cv=');
   /* (가) 한 번만 실패: 바로 다시 해서 닫힘 — 요청은 200 */
   await dgOn(); const W1 = await mk('카드 실패: 한 번'); FAILQ = { re: UPD, n: 1 }; [st, j] = await wd(A1, W1); const f1 = FAILQ.hit || 0; FAILQ = null; FAILB = null;
   ck(st === 200 && f1 === 1 && j.doc.st === 'wd' && raw(P1, W1).join() === 'wd' && raw(H1, W1).join() === 'wd', 'S66-02 회수 중 카드 갱신이 한 번 실패 → 요청은 200, 바로 다시 해서 본인 · 대리 카드 모두 닫힘(wd)', [st, f1, raw(P1, W1), raw(H1, W1)]);
-  /* (나) 계속 실패해 열린 카드가 남음 → 위임 해제로 대리 카드 정리, 맡긴 사람이 알림 채널을 열면 본인 카드 정리 */
-  const W2 = await mk('카드 실패: 해제로 복구'), V1 = await mk('유효한 대기 문서'); FAILQ = { re: UPD, n: 99 }; FAILB = { re: UPD, n: 99 }; [st, j] = await wd(A1, W2); const f2 = FAILQ.hit || 0; FAILQ = null; FAILB = null; const stale = [raw(P1, W2).join(), raw(H1, W2).join()], [s409] = [(await call(P1, 'GET', 'apv/docs?box=todo'))[1].docs.some(d => d.id === W2)];
+  /* (나) 계속 실패해 열린 카드가 남음 → 위임 해제으로 대리 카드 정리, 맡긴 사람이 알림 채널을 열면 본인 카드 정리 */
+  const W2 = await mk('카드 실패: 해제으로 복구'), V1 = await mk('유효한 대기 문서'); FAILQ = { re: UPD, n: 99 }; FAILB = { re: UPD, n: 99 }; [st, j] = await wd(A1, W2); const f2 = FAILQ.hit || 0; FAILQ = null; FAILB = null; const stale = [raw(P1, W2).join(), raw(H1, W2).join()], [s409] = [(await call(P1, 'GET', 'apv/docs?box=todo'))[1].docs.some(d => d.id === W2)];
   ck(st === 200 && f2 >= 2 && j.doc.st === 'wd' && stale[0] === 'todo' && stale[1] === 'todo' && !s409, 'S66-02 카드 갱신이 계속 실패해도 회수는 200으로 끝남(문서 wd · 결재함에서 빠짐) — 카드만 열린 채 남음', [st, f2, stale]);
   await dgOff(); const a1 = [raw(P1, W2).join(), raw(P1, V1).join(), raw(H1, V1).join()]; const hc = await cardsOf(H1, W2), a2 = raw(H1, W2).join();
   ck(a1[0] === 'wd' && a1[1] === 'skip' && a1[2] === 'todo' && hc[0].st === 'wd' && a2 === 'wd', 'S66-02 위임 해제 → 끝난 문서의 열린 대리 카드가 닫힘(wd) · 유효한 대기 문서의 본인 카드는 그대로. 맡긴 사람이 알림 채널을 열면 본인 카드도 닫혀 보임', [a1, hc.map(c => c.st), a2]);

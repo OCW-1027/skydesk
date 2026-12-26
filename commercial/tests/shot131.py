@@ -55,7 +55,7 @@ async def main():
         await A.wait_for_timeout(500)
         mm=await A.evaluate(MEMOS);st=await B.evaluate("document.getElementById('toastBox')?document.getElementById('toastBox').textContent:''")
         ck(mm==['ZQA','ZQB','ZQC'],'S52-02 세 창 메모 모두 저장(B는 다시 읽어 합친 뒤 또 저장)',{'stored':mm,'toast':st[-60:]})
-        ck('새로 고쳐' not in st,'S52-02 B에 「새로 고쳐 주세요」 없음',st[-60:])
+        ck('새로 고침해' not in st,'S52-02 B에 「새로 고침해 주세요」 없음',st[-60:])
         # 동시 세 창 저장
         await A.wait_for_timeout(2000)
         await A.evaluate("DB.memo['ZQA2']={t:'A2',u:Date.now()}");await B.evaluate("DB.memo['ZQB2']={t:'B2',u:Date.now()}");await C.evaluate("DB.memo['ZQC2']={t:'C2',u:Date.now()}")

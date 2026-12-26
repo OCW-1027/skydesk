@@ -26,7 +26,7 @@ const AD = await mkUser('ad', '관리자', '경영지원팀', 'A'), A = await mk
 const n1 = (sql, ...a) => sq.prepare(sql).get(...a).n, aud = a => n1(`SELECT COUNT(*) n FROM audit WHERE act=?`, a);
 const b64 = s => Buffer.from(s).toString('base64'), up = async (U, nm, data) => (await call(U, 'POST', 'gw/files', { nm, b64: b64(data) }))[1].id;
 const doc = t => ({ b: [{ t: 'p', x: [t] }] }), ymd = d => new Date(Date.now() + 9 * 3600e3 + d * 864e5).toISOString().slice(0, 10);
-[st, j] = await call(MK, 'GET', 'cfg'); ck(j.ver === 37, '표 판 23', j.ver);
+[st, j] = await call(MK, 'GET', 'cfg'); ck(j.ver === 38, '표 판 23', j.ver);
 /* 기본 게시판 4개 */
 [st, j] = await call(A, 'GET', 'brd/boards'); const BD = Object.fromEntries((j.rows || []).map(r => [r.id, r]));
 ck(st === 200 && j.rows.length === 5 && !!BD.b_event && BD.b_notice.can.write === 0 && BD.b_free.can.write === 1 && BD.b_dept.can.write === 1 && j.can.admin === 0, '기본 게시판 5개(경조사 포함) · 공지는 직원이 못 씀', j);
@@ -64,7 +64,7 @@ const post = (U, board, ttl, x) => call(U, 'POST', 'brd/posts', Object.assign({ 
 /* 수정 충돌 · 권한 · 삭제 */
 { const [, g] = await call(A, 'GET', 'brd/posts/' + F), u0 = g.post.u; const [e1] = await call(B, 'POST', 'brd/posts/' + F, { ttl: '남의 글', body: doc('x'), u: u0 }), [e2] = await call(A, 'POST', 'brd/posts/' + F, { ttl: '점심 메뉴 추천(수정)', body: doc('y'), u: u0 }), [e3] = await call(A, 'POST', 'brd/posts/' + F, { ttl: '늦은 수정', body: doc('z'), u: u0 }), [e4] = await call(A, 'POST', 'brd/posts/' + F, { ttl: '필독으로', body: doc('z'), pin: 1, u: (await call(A, 'GET', 'brd/posts/' + F))[1].post.u });
   const [e5] = await call(AD, 'POST', 'brd/posts/' + F + '/del'), [e6] = await call(A, 'GET', 'brd/posts/' + F), [e7] = await call(AD, 'POST', `brd/boards/${CLUB}/del`), [e8] = await call(AD, 'POST', 'brd/boards/b_dept/del');
-  ck(e1 === 403 && e2 === 200 && e3 === 409 && e4 === 400 && e5 === 200 && e6 === 404 && e7 === 200 && e8 === 409 && aud('brd_post_edit') === 1 && aud('brd_post_del') === 1, '수정: 작성자 · 담당자만 · 먼저 고친 사람이 있으면 거절 · 필독은 담당자만 · 관리자 삭제 · 글 있는 게시판은 삭제 불가', [e1, e2, e3, e4, e5, e6, e7, e8]); }
+  ck(e1 === 403 && e2 === 200 && e3 === 409 && e4 === 400 && e5 === 200 && e6 === 404 && e7 === 200 && e8 === 409 && aud('brd_post_edit') === 1 && aud('brd_post_del') === 1, '수정: 작성자 · 담당자만 · 먼저 수정한 사람이 있으면 거절 · 필독은 담당자만 · 관리자 삭제 · 글 있는 게시판은 삭제 불가', [e1, e2, e3, e4, e5, e6, e7, e8]); }
 /* 검색 · 쪽 */
 { for (let i = 0; i < 22; i++) await call(AD, 'POST', 'brd/posts', { board: 'b_free', ttl: '공지 테스트 ' + i, body: doc('') }); const [, p0] = await call(A, 'GET', 'brd/posts?board=b_free'), [, p1] = await call(A, 'GET', 'brd/posts?board=b_free&p=1'), [, q] = await call(A, 'GET', 'brd/posts?board=b_free&q=' + encodeURIComponent('테스트 1')), [, q2] = await call(A, 'GET', 'brd/posts?board=b_free&q=' + encodeURIComponent('관리자')), [, q3] = await call(A, 'GET', 'brd/posts?board=b_free&q=%25');
   ck(p0.rows.length === 20 && p1.rows.length === 2 && p0.total === 22 && q.rows.length === 11 && q2.total === 22 && q3.rows.length === 0, '목록 20건씩 · 제목 · 작성자 검색 · % 문자 그대로', [p0.total, p1.rows.length, q.rows.length, q2.rows.length, q3.rows.length]); }

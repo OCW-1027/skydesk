@@ -14,16 +14,20 @@ const SUBV={
     set:s=>{const o=JSON.parse(s);if(o.v==='run'&&o.id){pyRun(o.id);return;}PY.view=o.v;PY.cur=null;pyLoad();}},
   trn:{get:()=>subJ({v:TN.view,pu:TN.view==='pc'?TN.pu:'',c:TN.course||''}),
     set:s=>{const o=JSON.parse(s);TN.view=o.v;TN.pu=o.pu;TN.course=o.c;tnLoad();}},
+  eln:{get:()=>subJ({v:ED.el.v,id:ED.el.v==='doc'&&ED.el.D?ED.el.D.el.id:ED.el.v==='who'&&ED.el.W?ED.el.W.el.id:''}),   // 시험 · 편집 중에는 뒤로 눌러도 목록으로(입력은 이어서 볼 수 있음)
+    set:s=>{const o=JSON.parse(s);if(o.v==='doc'&&o.id){ED.el.v='';elDoc(o.id);return;}if(o.v==='who'&&o.id){elWho(o.id);return;}ED.el.v='list';elLoad();}},
+  tsc:{get:()=>subJ({v:ED.ts.v}),set:s=>{const o=JSON.parse(s);ED.ts.v=o.v==='edit'&&!ED.ts.E?'ses':o.v;ED.ts.L?tsDraw():tsLoad();}},
+  qlf:{get:()=>subJ({v:ED.ql.v,q:ED.ql.v==='q'?ED.ql.qid:'',id:ED.ql.v==='one'&&ED.ql.P?ED.ql.P.q.id:''}),set:s=>{const o=JSON.parse(s);if(o.v==='one'&&o.id){qfOne(o.id);return;}ED.ql.v=o.v==='edit'&&!ED.ql.E?'defs':o.v;if(o.q)ED.ql.qid=o.q;ED.ql.P=null;ED.ql.L?qfDraw():qfLoad();}},
   cert:{get:()=>subJ({v:CE.view,id:CE.view==='doc'?SUBID.cert||'':''}),
     set:s=>{const o=JSON.parse(s);if(o.v==='doc'&&o.id){ceDoc(o.id);return;}CE.view=o.v;CE.cur=null;ceLoad();}},
   bd:{get:()=>subJ({sel:BD.sel,v:BD.view,id:BD.view==='post'?SUBID.bd||'':BD.view==='edit'&&BD.ed?BD.ed.id||'':''}),
-    set:async s=>{const o=JSON.parse(s);BD.sel=o.sel;   /* W511-04: 작성 화면도 되살림(새 글 · 고치던 글) */
+    set:async s=>{const o=JSON.parse(s);BD.sel=o.sel;   /* W511-04: 작성 화면도 복원(새 글 · 수정하던 글) */
       if(o.v==='edit'){if(o.id){await bdPost(o.id);if(BD.post)bdEdit(BD.post);}else{if(!BD.boards)await bdLoad();bdEdit(null);}return;}
       if(o.v==='post'&&o.id){bdPost(o.id);return;}BD.view=o.v==='res'?'list':o.v;BD.post=null;BD.ed=null;bdLoad();}},
   sv:{get:()=>subJ({b:SY.box,v:SY.view,id:SY.view==='doc'||SY.view==='res'?SUBID.sv||'':SY.view==='edit'&&SY.ed?SY.ed.id||'':''}),
     set:async s=>{const o=JSON.parse(s);SY.box=o.b;
       if(o.v==='edit'){if(o.id){await syDoc(o.id);if(SY.cur)syEdit(SY.cur);}else syEdit(null);return;}
-      if((o.v==='doc'||o.v==='res')&&o.id){await syDoc(o.id);if(o.v==='res'&&SY.cur&&SY.cur.sv&&SY.cur.sv.id===o.id)syRes();return;}   /* W513-03: 결과 화면도 되살림 */
+      if((o.v==='doc'||o.v==='res')&&o.id){await syDoc(o.id);if(o.v==='res'&&SY.cur&&SY.cur.sv&&SY.cur.sv.id===o.id)syRes();return;}   /* W513-03: 결과 화면도 복원 */
       SY.view=o.v==='res'?'list':o.v;SY.cur=null;SY.ed=null;syLoad();}},
   ct:{get:()=>subJ({b:CT.box,v:CT.view,id:CT.view==='doc'?SUBID.ct||'':CT.view==='edit'&&CT.ed?CT.ed.id||'':''}),
     set:async s=>{const o=JSON.parse(s);CT.box=o.b;
@@ -50,12 +54,12 @@ const SUBV={
   pyRun=w(pyRun,'pay');ceDoc=w(ceDoc,'cert');bdPost=w(bdPost,'bd');syDoc=w(syDoc,'sv');ctDoc=w(ctDoc,'ct');}
 /* 기록 칸들(번호 → 칸) — 화면 안 「목록」 단추로 바로 앞 칸과 같은 위치가 되면 새 칸을 쌓지 않고 뒤로 간 것으로 침 */
 const HLOG={};
-/* 화면에 막 들어왔을 때: 불러오기가 끝난 뒤의 위치로 그 칸을 고쳐 둠(새 칸을 쌓지 않음) */
+/* 화면에 막 들어왔을 때: 불러오기가 끝난 뒤의 위치로 그 칸을 수정해 둠(새 칸을 쌓지 않음) */
 function histSubFix(i){try{const c=history.state||{};if(!c.sd||c.i!==i||c.ov)return;const a=SUBV[c.pg];if(!a||c.pg!==curPage())return;const sv=a.get();if(c.sv===sv)return;const st=Object.assign({},c,{sv});history.replaceState(st,'');HIST.cur=st;HLOG[st.i]=st;}catch(e){}}
 function histSubTick(pg0){if(!HIST.on||HIST.pop)return;if(HIST.bk&&Date.now()-HIST.bk<2000)return;   /* W551-04: 방금 「목록으로 돌아감」(history.back)을 했으면 그 이동이 끝날 때까지 기다림 — 클릭 직후 · 0.9초 뒤 두 번 살피다 두 번 뒤로 가 홈까지 가던 문제 */try{if(ovOpen(1).some(e=>!(e.id==='mgDlg'&&e.querySelector('.gwpvm'))))return;   /* 창(확인 · 인쇄 · 입력 창 등)이 떠 있으면 기록을 건드리지 않음 — 뒤로가 그 창을 닫아 버리지 않게(휴대폰 문서 창만 예외) */
   const pg=curPage(),a=SUBV[pg];if(!a||pg!==pg0)return;const sv=a.get(),c=history.state||{};if(!c.sd||c.root||c.pg!==pg||c.ov)return;
     if(c.sv==null){const st=Object.assign({},c,{sv});history.replaceState(st,'');HIST.cur=st;HLOG[st.i]=st;return;}if(c.sv===sv)return;
-    const p=c.prv!=null?HLOG[c.prv]:null;if(p&&p.pg===pg&&!p.ov&&p.sv===sv){delete HDRAFT[c.i];HIST.bk=Date.now();HIST.skip=1;history.back();return;}   /* 3.122.0: 화면은 이미 앞 기록과 같음 — 기록만 한 칸 물림(그 사이 뜬 확인 창을 popstate가 닫지 않게) */   /* 「목록」 · 저장 뒤 돌아가기 = 작성 끝 → 보관한 내용 버림 */
+    const p=c.prv!=null?HLOG[c.prv]:null;if(p&&p.pg===pg&&!p.ov&&p.sv===sv){delete HDRAFT[c.i];HIST.bk=Date.now();HIST.skip=1;history.back();return;}   /* 3.122.0: 화면은 이미 앞 기록과 같음 — 기록만 한 칸 물림(그사이 뜬 확인 창을 popstate가 닫지 않게) */   /* 「목록」 · 저장 뒤 돌아가기 = 작성 끝 → 보관한 내용 버림 */
     histDraftSave(c);
     const st={sd:1,pg,ov:'',sv,i:++HIST.n,prv:c.i};history.pushState(st,'');HIST.cur=st;HLOG[st.i]=st;}catch(e){}}
 /* 클릭 바로 뒤와 불러오기가 끝날 즈음 한 번 더 살핌(상세는 불러온 뒤에 위치가 정해지는 곳이 있음). 다른 화면으로 가는 클릭은 histPush가 맡음 */

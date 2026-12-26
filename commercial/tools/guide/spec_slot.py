@@ -13,7 +13,7 @@ async def run(lang='ko'):
         await R.scene('신청할 줄을 고르면 신청 전문 초안을 만들어 줍니다.', to='scr', still=False)
         for i in range(4): await p.check(f'#slTbl [data-sx] >> nth={i}')
         await R.still(); await R.click('#slScrN', until='#slOut:not([hidden])', wait=700); await R.fig('scr', '#slOut', ['#slOutTxt', '#slOutNote'], pad=6, maxh=460)
-        await p.evaluate("document.getElementById('slOut').hidden=true"); await p.check('#slAll'); await p.wait_for_timeout(300); await p.select_option('#slBulkSt', 'K'); await R.scene('회신이 오면 상태를 한꺼번에 바꿉니다.', still=False); await R.still(); await R.fig('bulk', '#sl-led .fields:has(#slBulkSt)', ['.fld:has(#slBulkSt)', '#slBulk'], pad=8, maxh=160); await R.click('#slBulk', wait=900)
+        await p.evaluate("document.getElementById('slOut').hidden=true"); await p.check('#slAll'); await p.wait_for_timeout(300); await p.select_option('#slBulkSt', 'K'); await R.scene('회신이 오면 상태를 한 번에 바꿉니다.', still=False); await R.still(); await R.fig('bulk', '#sl-led .fields:has(#slBulkSt)', ['.fld:has(#slBulkSt)', '#slBulk'], pad=8, maxh=160); await R.click('#slBulk', wait=900)
         # 사용률: 결항이 많은 편과 여유가 적은 편(가상)
         await p.evaluate("""()=>{const D=__tw.DB(),S=Object.values(D.slt).filter(x=>x&&x.ap==='NRT'&&x.ad==='D'&&!x.del).sort((a,b)=>a.tm-b.tm),day=k=>__tw.day(k);
           const cx=(x,wd,n)=>{let c=0;for(let k=-50;k<80&&c<n;k++){const d=day(k),w=(new Date(d+'T00:00:00Z').getUTCDay()+6)%7+1;if(w!==wd)continue;const key=x.fn+'|'+d+'|NRT';window.__cx(D,key);c++}};

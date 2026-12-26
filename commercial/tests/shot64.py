@@ -48,7 +48,7 @@ async def main():
         print('edit loads return:',await pg.input_value('#gpRFn'),await pg.input_value('#gpR'))
         await pg.select_option('#gpRFn','');await pg.fill('#gpR','');await pg.click('#gpFSave');await pg.wait_for_timeout(300)
         print('after one-way:',await pg.evaluate("Object.values(__tw.DB().grp).map(g=>(g.pid?'R':'O')+(g.del?'-del':'')).join(',')"),'|',(await pg.inner_text('#gpTbl tr:nth-child(2)')).replace('\n',' ').replace('\t',' ')[:120])
-        # 다시 왕복으로 → 같은 오는 편 기록 되살림
+        # 다시 왕복으로 → 같은 오는 편 기록 복원
         await pg.click('#gpTbl [data-gpe]');await pg.wait_for_timeout(200);await pg.fill('#gpR',r);await pg.dispatch_event('#gpR','change');await pg.click('#gpFSave');await pg.wait_for_timeout(300)
         print('back to round:',await pg.evaluate("Object.values(__tw.DB().grp).map(g=>(g.pid?'R':'O')+(g.del?'-del':'')).join(',')"))
         # 블록 시리즈 + 오는 편

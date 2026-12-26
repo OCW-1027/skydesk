@@ -1,4 +1,4 @@
-# 3.89.0 D5 부서별 메뉴: 서버 acl/mods(관리자만 · 모르는 키 · 없는 부서 버림) · acl/me mods(부서 → 본부 → 전체, 관리자 null) · 화면(권한 관리 → 부서별 메뉴 고르기 · 저장) · 직원 화면 메뉴 줄 · 휴대폰
+# 3.89.0 D5 부서별 메뉴: 서버 acl/mods(관리자만 · 모르는 키 · 없는 부서 버림) · acl/me mods(부서 → 본부 → 전체, 관리자 null) · 화면(권한 관리 → 부서별 메뉴 선택 · 저장) · 직원 화면 메뉴 줄 · 휴대폰
 import asyncio,json,os,re,subprocess,time,urllib.request
 from playwright.async_api import async_playwright
 from _shot_steps import run, chk, step, signin, server
