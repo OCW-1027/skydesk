@@ -9,7 +9,7 @@ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#lg
   const R=[[/트리니티\s?항공|티웨이\s?항공|트리니티/g,NM],[/Trinity Air(?:lines|ways)?|T'way Air|Trinity/g,'Vela Air'],[/\bTWB\b/g,'VLA'],[/\bTW(\s?\d{1,4}[A-Z]?)\b/g,'VL$1'],[/\bTW\b/g,'VL'],
     ...(CO&&!window.SD_DEMO?[]:[[/\bHL(\d{4})\b/g,(m,d)=>regs().size&&!regs().has(m)?m:'VL-'+d]])];
   const fix=s=>{if(!s||!/[트티TH]/.test(s))return null;let v=s;for(const [re,to] of R)v=v.replace(re,to);return v===s?null:v;};
-  const SKIP='input,textarea,select,[contenteditable],script,style,.wkrich,.mgtx';
+  const SKIP='input,textarea,select,[contenteditable],script,style,.wkrich,.mgtx'+(CO&&!window.SD_DEMO?',#pSup,#pMkt':'');   /* 3.185.2: 가상 항공사 사이트의 시장 화면(공급 동향 · 시장 분석)은 실제 항공사 통계라 이름을 바꾸지 않음 */
   const node=n=>{if(n.nodeType===3){const e=n.parentElement;if(!e||e.closest(SKIP))return;const v=fix(n.data);if(v!=null)n.data=v;return;}
     if(n.nodeType!==1||n.closest(SKIP))return;
     for(const k of ['title','aria-label','placeholder']){const a=n.getAttribute&&n.getAttribute(k);const v=fix(a);if(v!=null)n.setAttribute(k,v);}
