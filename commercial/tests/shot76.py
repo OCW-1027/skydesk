@@ -91,7 +91,7 @@ async def main():
         a,ap,lv=r['auto'],r['ap'],r['live']
         chk('항공포털 실적 5일' in a['src'] and '실시간 수집 1일' in a['src'] and '이 중 항공포털 대체 1일' in a['src'] and '실시간 수집으로 대체 1일(날짜 누락 1일)' in a['miss'] and '제외 1일 (날짜 누락 1일 — 2026-11-07)' in a['miss']
             and [x['s'] for x in a['of']]==['A','S',''],'S8-03 자동: 항공포털 5일 + 실시간 대체 1일(날짜 누락) + 제외 1일 (날짜 누락, 날짜 표시) — 출처 · 알림 일치',a)
-        chk('항공포털 실적 5일' in ap['src'] and '실시간 수집' not in ap['src'] and '제외 2일 (날짜 누락 2일' in ap['miss'] and '대체 1일' not in ap['miss'] and '「항공포털 실적만」 보기에서는' in ap['miss'],
+        chk('항공포털 실적 5일' in ap['src'] and '실시간 수집' not in ap['src'] and '제외 2일 (날짜 누락 2일' in ap['miss'] and '대체 1일' not in ap['miss'] and '「실적만」 보기에서는' in ap['miss'],
             'S8-03 항공포털 실적만: 대체 없이 제외 2일 · 출처에 실시간 수집 없음 · 대체하지 않는다는 안내',ap)
         chk('실시간 수집 2일' in lv['src'] and '항공포털' not in lv['src'] and '대체' not in lv['src'] and '으로 대체' not in lv['miss'] and '제외 5일 (보유 범위 밖 4일 · 실시간 수집 없음 1일' in lv['miss'] and '선택 기간 7일' in lv['src'] and [x['s'] for x in lv['of']][:2]==['L','L'],
             'S8-03 실시간 수집만: 실시간 수집 2일 · 대체 표시 없음(항공포털을 사용하지 않는 보기) · 3.30.7부터 달력 7일 가운데 목록에 없는 5일은 제외로 표시',lv)

@@ -1,6 +1,6 @@
 /* ═════════ 경영(빌드 3.29.0): 경영 지표 · 사업계획 대비 실적 — 관리 회계용 추정(공식 결산 아님) ═════════
    자료: 스케줄(편 · 좌석 · 블록시간) · 공항 좌표(대권거리) · 예약 입력(승객 · 여객매출 · 부가매출) · 비용 기준(노선 수익성) · 운항 실적(정시율)
-   예산(3.29.1): 조직(본부 · 실 · 지점 · 부서 — 단계 자유) × 계정(매출 · 비용) × 월. 실적은 회계 · 재무에서 뽑은 월 합계를 붙여 넣음 */
+   예산(3.29.1): 조직(본부 · 실 · 지점 · 부서 — 단계 자유) × 계정(매출 · 비용) × 월. 실적은 회계 · 재무에서 집계한 월 합계를 붙여 넣음 */
 const MG={k:'M',d:'',sc:'',by:'rg',bv:'var',bk:'M',bd:'',bu:'',bb:'now'};
 /* 설정 → 경영(재무): 회계연도 시작 월 · 예산 미달 알림 기준(%) */
 function mgCfg(){const v=dbVer(),c=mgCfg.c;if(c&&c.v===v)return c;let fy=1,th=10,un=1000;try{const r=stRec('stc','mgt'),x=r&&r.v;if(x){/* 회계연도 1월 시작 고정(한국 기준) — 예전 판에 저장한 fy는 무시 */if(x.th!=null&&isFinite(+x.th))th=Math.max(0,+x.th);if([1,1000,1e6].includes(+x.un))un=+x.un;}}catch(e){}return mgCfg.c={v,fy,th,un};}
@@ -288,7 +288,7 @@ function orgReApply(){if(!cfgAdm())return;const T=orgTree(),u=$('orgReU').value,
   if(o.fr&&M<=o.fr){msg('적용 시작 월은 대상 조직의 시작 월보다 뒤여야 합니다.');return;}const to=mgYm(+M.slice(0,4),+M.slice(5,7)-1);
   let nx=[];if(k==='m'){const v=document.querySelector('.orgReS[data-i="0"]').value;if(!v){msg('업무를 승계할 조직을 선택하세요.');return;}nx=[{id:v,r:1}];}
   if(k==='s'){const R=[...document.querySelectorAll('.orgReS')].map(s=>({id:s.value,r:+(document.querySelector(`.orgReR[data-i="${s.dataset.i}"]`).value||0)})).filter(x=>x.id&&x.r>0);
-    if(R.length<2){msg('분할은 승계 조직을 둘 이상 선택하고 비율을 입력하세요.');return;}if(new Set(R.map(x=>x.id)).size!==R.length){msg('같은 조직을 두 번 선택했습니다.');return;}const s=R.reduce((a,b)=>a+b.r,0);if(Math.abs(s-100)>0.01+1e-9){msg(`비율 합계가 ${+s.toFixed(4)}%입니다. 100%가 되게 맞춰 주세요.`);return;}nx=R.map(x=>({id:x.id,r:x.r/s}));}   // 3.30.5(S7-01): 허용 ±0.01%p(경계 포함) 안이면 합으로 나눠 저장 — 이어받기 비율의 합은 항상 1
+    if(R.length<2){msg('분할은 승계 조직을 둘 이상 선택하고 비율을 입력하세요.');return;}if(new Set(R.map(x=>x.id)).size!==R.length){msg('같은 조직을 두 번 선택했습니다.');return;}const s=R.reduce((a,b)=>a+b.r,0);if(Math.abs(s-100)>0.01+1e-9){msg(`비율 합계가 ${+s.toFixed(4)}%입니다. 100%가 되도록 맞춰 주세요.`);return;}nx=R.map(x=>({id:x.id,r:x.r/s}));}   // 3.30.5(S7-01): 허용 ±0.01%p(경계 포함) 안이면 합으로 나눠 저장 — 이어받기 비율의 합은 항상 1
   const bad=new Set(orgDesc(u,T));if(nx.some(x=>bad.has(x.id)||!orgOn(T.by[x.id],M))){msg('승계 조직은 대상 조직의 하위가 아니고, 적용 시작 월에 운영 중이어야 합니다.');return;}
   /* 적용 시작 월 이후 실적이 있으면 개편하지 않음(실적은 그달 조직에 있어야 함) */
   const after=fyAll(u).filter(fy=>fy>=+M.slice(0,4));for(const fy of after){const A=bdgGet(u,fy,'a');for(const a in A)if((A[a]||[]).some((x,i)=>x!=null&&mgYm(fy,1+i)>=M)){msg(`${M} 이후 이 조직에 실적(매출 실적 · 비용 집행)이 있습니다. 그 실적을 승계할 조직으로 옮기거나 삭제한 뒤 개편하세요.`);return;}}

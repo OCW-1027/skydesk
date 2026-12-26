@@ -54,7 +54,13 @@ There are two sources. Both arrive automatically every day, so there is little f
 Source|Contents
 Air portal results|From December 2006 to yesterday, with flights and passengers
 Live collection|From 29 November 2026 to today, with cancellations and aircraft types
-Where both exist, the air portal is used. Cancellations and types are shown only for the live collection period.
+Choose which to use under 「Data」 at the top.
+@tbl
+Choice|Load factor|How it is worked out
+Results + latest flights|Yes|Passengers and flights come from air portal results; seats come from aircraft types in the live data. Days without results are filled from the live data
+Results only|Yes|Only days with air portal results
+Latest flights only|No|Flights, aircraft types and seats. There is no passenger data
+The air portal has no seat data. When the actual aircraft type for the day is known, its seats are used; other flights use recent averages for the same airline and route. 「Seat basis」 in the route details shows the share of actual types.
 ### Monthly check
 Once a month, check that the two sources agree. A reminder appears at the top and on Home.
 @fig cmp

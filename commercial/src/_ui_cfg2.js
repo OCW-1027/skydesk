@@ -39,7 +39,7 @@ async function cfgSkpClick(e){if(!cfgAdm())return;
   if(e.target.id!=='skpSave')return;const M=$('skpMsg'),iv=id=>Math.round(+$(id).value),ot=iv('skpOt'),dc=iv('skpDc');
   if(!(ot>=1&&ot<=60)||!(dc>=1&&dc<=60)){M.textContent='정시 기준과 지연 코드 입력 대상은 1 ~ 60분으로 입력해 주세요.';return;}
   const v={ot,dc,th:Math.max(0,+$('skpTh').value||0),codes:$('skpCodes').value.trim(),tg:+$('skpTg').value||0,w:{},b:{}};if(!trRespSet(v).size){M.textContent='지점 책임 지연 코드를 「11-19,31-39」처럼 입력해 주세요.';return;}
-  for(const k in SKPN){v.w[k]=Math.max(0,+document.querySelector(`#cfgSkp [data-skw="${k}"]`).value||0);v.b[k]=[0,1,2,3].map(i=>+document.querySelector(`#cfgSkp [data-skb="${k}"][data-i="${i}"]`).value);const b=v.b[k],up=SKPN[k][2];if(b.some(x=>!isFinite(x))||[0,1,2].some(i=>up?b[i]<b[i+1]:b[i]>b[i+1])){M.textContent=`${SKPN[k][0]}: S → C 순서로 ${up?'큰 값에서 작은 값':'작은 값에서 큰 값'}이 되게 입력해 주세요.`;return;}}
+  for(const k in SKPN){v.w[k]=Math.max(0,+document.querySelector(`#cfgSkp [data-skw="${k}"]`).value||0);v.b[k]=[0,1,2,3].map(i=>+document.querySelector(`#cfgSkp [data-skb="${k}"][data-i="${i}"]`).value);const b=v.b[k],up=SKPN[k][2];if(b.some(x=>!isFinite(x))||[0,1,2].some(i=>up?b[i]<b[i+1]:b[i]>b[i+1])){M.textContent=`${SKPN[k][0]}: S → C 순서로 ${up?'큰 값부터 작은 값':'작은 값부터 큰 값'}까지 입력해 주세요.`;return;}}
   if(!Object.values(v.w).some(x=>x>0)){M.textContent='배점을 하나 이상 입력해 주세요.';return;}
   stPut('stc','skp',{v});cfgSkpRender();noticeMsg(`운송 지표 기준을 저장했습니다(정시 D${ot}).`);try{todoBadge();}catch(x){}}
 

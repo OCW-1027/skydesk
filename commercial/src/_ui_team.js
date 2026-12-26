@@ -317,7 +317,7 @@ function initTeam(){
           if(!r.ok){m.textContent=r.err||'발급하지 못했습니다.';return;}usClear();US.rows=null;renderUsers();usIssued({nm,dept,lid:r.lid},r.tmp,'ID를 발급했습니다');m.textContent='';}}
       finally{b.disabled=false;}return;}
     const A=DB.adm,m=$('usMsg'),nm=$('usNm').value.trim(),dept=$('usDept').value.trim(),first=!A.on,role=first?'A':$('usRole').value;if(myRole()!=='A')return;if(!nm){m.textContent='이름을 입력해 주세요.';return;}if(role!=='A'&&pgGet('usPg')===''){m.textContent='사용 화면을 하나 이상 선택해 주세요.';return;}
-    if(Object.values(A.users).some(x=>!x.del&&x.nm===nm&&x.id!==usEdit)){m.textContent='같은 이름이 이미 있습니다. 입력 기록에 이름이 남으므로 구분되게 입력해 주세요(예: 김민수(영업)).';return;}
+    if(Object.values(A.users).some(x=>!x.del&&x.nm===nm&&x.id!==usEdit)){m.textContent='같은 이름이 이미 있습니다. 입력 기록에 이름이 남으므로 구분되도록 입력해 주세요(예: 김민수(영업)).';return;}
     const old=usEdit&&A.users[usEdit],id=old?old.id:lgNewId();if(old&&old.role==='A'&&role!=='A'&&Object.values(A.users).filter(x=>!x.del&&x.role==='A').length<=1){m.textContent='관리자가 한 명뿐이라 권한을 변경할 수 없습니다.';return;}
     const x=A.users[id]=Object.assign(old||{},{id,lid:(old&&old.lid)||lgNextLid(),nm,dept,role,stn:$('usStn').value.toUpperCase().split(/[^A-Z]+/).filter(Boolean).join(', '),rev:$('usRev').checked?1:0,pg:pgGet('usPg'),u:Date.now()});delete x.auto;x.ed=1;
     let pw=null,rc=null;if(!old){pw=lgGenPw();x.pin=await pinHash(id,pw);x.tmp=1;if(role==='A'){rc=lgGenRc();x.rc=await lgRcHash(x,rc);}}
