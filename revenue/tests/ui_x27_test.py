@@ -69,7 +69,7 @@ with sync_playwright() as p:
     x=at('st-rec',"document.querySelector('#pg').innerText");ok('BSP Matching shows' in x,'7 이름 뒤 띄어쓰기')
     x=at('ac-ver',"document.querySelector('#pg').innerText");ok('−₩0' not in x,'7 0원에 빼기 표시 없음')
     at('help',"UI.ACT.hvPlay({n:3})");x=g.evaluate("[document.getElementById('hvV').getAttribute('src'),document.getElementById('sheetC').innerText,(document.getElementById('sheetC').innerText.match(/[가-힣]+/g)||[]).length,document.querySelector('#pg').innerText.includes('Korean')]")
-    ok(x[0]=='/assets/help/en_rvdsr.mp4?v=241' and 'English narration' in x[1] and x[2]==0 and not x[3],f'7 영어 화면은 영어 영상 {x[0]}');c7.close()
+    ok(x[0]=='/assets/help/en_rvdsr.mp4?v=243' and 'English narration' in x[1] and x[2]==0 and not x[3],f'7 영어 화면은 영어 영상 {x[0]}');c7.close()
     # 8 v0.23.5 첫 화면 위쪽 띠: 장식 그림 없음 · 위아래 여백 · 단추가 제목과 겹치지 않고 한 줄 · 넘침 없음
     for lg in ('ko','en'):
         for w in (1920,1440,1100,900,820,390,360):
