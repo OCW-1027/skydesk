@@ -151,8 +151,8 @@ Set your company's rules in 「Clock settings」. Only company-wide attendance m
 1. Enter the regular start time, daily hours and break.
 2. Choose whether to use staggered hours and fully flexible hours. Fully flexible needs a labor agreement date.
 3. Check the overtime limits. Values above the legal maximum are not accepted.
-4. Register each workplace with a name, location and radius under 「Add workplace」. If you are there now, use 「Use my current location」.
-@warn Work-hour rules and limits must match your rules of employment and labor agreements. Have them checked by a labor specialist when you first set them.
+4. Register each workplace with a name, location and radius under 「Add workplace」. If you are there now, use 「Use my current location」. Without a workplace, location is never checked.
+@warn Work-hour rules and limits must match your rules of employment and labor agreements. Have them checked by a labor specialist when you first set them. In Korea, also check the consent and filing rules of the Location Information Act before using location check.
 
 ## qa | Questions
 ?? My leave was approved, but it is not on the calendar.
