@@ -30,10 +30,10 @@ MK.id = sq.prepare(`SELECT id FROM users WHERE lid='maker'`).get().id;
 const A = await mkUser('a1', '직원 가', '영업기획팀'), B = await mkUser('b1', '직원 나', '영업기획팀'), V = await mkUser('v1', '조회자', '객실팀', 'V');
 const ver = () => sq.prepare(`SELECT v FROM meta WHERE k='ver'`).get().v, n = (q, ...a) => sq.prepare(q).get(...a).n, TB = `SELECT COUNT(*) n FROM sqlite_master WHERE name IN ('msg_q','u_photo','ch_ic')`;
 /* 1. 판 올림 */
-ck(ver() === '40' && n(TB) === 3, '새 DB → 판 36 · 표 3');
-{ sq.exec(`DROP TABLE msg_q; DROP TABLE u_photo; DROP TABLE ch_ic; UPDATE meta SET v='35' WHERE k='ver'`); T.G.ok = 0; T.G.wait = 0; let c = 0; const op = GDB.prepare; GDB.prepare = s => { c++; return op(s); }; await call(MK, 'GET', 'cfg'); GDB.prepare = op; ck(ver() === '40' && n(TB) === 3 && c <= 75, `판 35 → 36 이전(문장 ${c}개)`, ver()); }
-{ sq.exec(`DROP TABLE msg_q; UPDATE meta SET v='35' WHERE k='ver'`); T.G.ok = 0; T.G.wait = 0; const ob = GDB.batch; GDB.batch = l => l.some(s => /msg_q/.test(s.sql)) ? Promise.reject(new Error('injected')) : ob(l); await call(MK, 'GET', 'cfg'); GDB.batch = ob; ck(ver() === '35', '만들기 실패 → 판 35에 머묾'); T.G.ok = 0; T.G.wait = 0; await call(MK, 'GET', 'cfg'); ck(ver() === '40' && n(TB) === 3, '다시 시도 → 판 36'); }
-{ sq.exec(`DROP TABLE ch_ic; CREATE TABLE ch_ic(ch TEXT, zz TEXT); INSERT INTO ch_ic VALUES('x','y'); UPDATE meta SET v='35' WHERE k='ver'`); T.G.ok = 0; T.G.wait = 0; await call(MK, 'GET', 'cfg'); ck(ver() === '35' && n(`SELECT COUNT(*) n FROM ch_ic`) === 1, '정의가 다른 표 → 지우지 않고 판 35에 머묾'); sq.exec(`DROP TABLE ch_ic`); T.G.ok = 0; T.G.wait = 0; await call(MK, 'GET', 'cfg'); ck(ver() === '40', '정리 뒤 판 36'); }
+ck(ver() === '41' && n(TB) === 3, '새 DB → 판 36 · 표 3');
+{ sq.exec(`DROP TABLE msg_q; DROP TABLE u_photo; DROP TABLE ch_ic; UPDATE meta SET v='35' WHERE k='ver'`); T.G.ok = 0; T.G.wait = 0; let c = 0; const op = GDB.prepare; GDB.prepare = s => { c++; return op(s); }; await call(MK, 'GET', 'cfg'); GDB.prepare = op; ck(ver() === '41' && n(TB) === 3 && c <= 95, `판 35 → 36 이전(문장 ${c}개)`, ver()); }
+{ sq.exec(`DROP TABLE msg_q; UPDATE meta SET v='35' WHERE k='ver'`); T.G.ok = 0; T.G.wait = 0; const ob = GDB.batch; GDB.batch = l => l.some(s => /msg_q/.test(s.sql)) ? Promise.reject(new Error('injected')) : ob(l); await call(MK, 'GET', 'cfg'); GDB.batch = ob; ck(ver() === '35', '만들기 실패 → 판 35에 머묾'); T.G.ok = 0; T.G.wait = 0; await call(MK, 'GET', 'cfg'); ck(ver() === '41' && n(TB) === 3, '다시 시도 → 판 36'); }
+{ sq.exec(`DROP TABLE ch_ic; CREATE TABLE ch_ic(ch TEXT, zz TEXT); INSERT INTO ch_ic VALUES('x','y'); UPDATE meta SET v='35' WHERE k='ver'`); T.G.ok = 0; T.G.wait = 0; await call(MK, 'GET', 'cfg'); ck(ver() === '35' && n(`SELECT COUNT(*) n FROM ch_ic`) === 1, '정의가 다른 표 → 지우지 않고 판 35에 머묾'); sq.exec(`DROP TABLE ch_ic`); T.G.ok = 0; T.G.wait = 0; await call(MK, 'GET', 'cfg'); ck(ver() === '41', '정리 뒤 판 36'); }
 // 판 35 → 36 기록 실패. 대기 중에는 완료로 알리지 않고 1분 뒤 원래 자료로 재개한다.
 {
   sq.exec("UPDATE meta SET v='35' WHERE k='ver'");
@@ -44,7 +44,7 @@ ck(ver() === '40' && n(TB) === 3, '새 DB → 판 36 · 표 3');
   SKEW+=59000;
   ck((await call(A,'GET','cfg'))[1].ver===35&&ver()==='35','59초에는 대기');
   SKEW+=2000;
-  ck((await call(A,'GET','cfg'))[1].ver===40&&ver()==='40'&&n(TB)===3,'61초에는 자동 재시도');
+  ck((await call(A,'GET','cfg'))[1].ver===41&&ver()==='41'&&n(TB)===3,'61초에는 자동 재시도');
 }
 /* 2. 인용 */
 const sync = async U => (await call(U, 'GET', 'sync?ev=0&cv='))[1], say = async (U, ch, x, o) => call(U, 'POST', 'msgs', Object.assign({ ch, x }, o || {}));
