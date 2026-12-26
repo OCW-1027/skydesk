@@ -3677,3 +3677,4 @@ div.stw{color:#0f172a}#sisV>*+*{margin-top:12px}#sisBody .sfr+.sfr{margin-top:6p
 .edcert td{text-align:left}
 @media (max-width:860px){.edpg{border-radius:10px;min-height:0}#elMain,#tsMain,#qfMain{padding:10px 12px 22px}}
 @media (max-width:700px){.edpg .gwrm b,.edpg .gwrm small{white-space:normal;overflow:visible;text-overflow:clip}}
+.edpg .gwrr{display:flex;flex-direction:column;align-items:flex-end;gap:2px}

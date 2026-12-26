@@ -1,11 +1,11 @@
-# Training
+# Training register
 page: trn
 lead: Check which training you need and when it is due, and record what you have completed. Training managers can see everyone's status at a glance.
 who: All employees. 「Pending review」 is for training managers, and 「Courses」 is for company-wide training managers and administrators. Everyone can see the 「Training register」 if your company makes it public.
 goal: Know which training you need, and by when. | Record training you took elsewhere. | Print a training record for an audit. | Training managers: record completions and manage courses.
 
 ## home | Your training | 2
-Open **E-HR**, then **Training**.
+Open **Training**, then **Training register**.
 @fig home
 1) **Add training record**. Enter training you completed.
 2) **Personal training ledger**. Your records as a card you can print.
