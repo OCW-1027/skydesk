@@ -283,7 +283,7 @@ const U1 = await mkUser('u1', '김하나', 'hana@corp.test'), U2 = await mkUser(
 { const all = sq.prepare(`SELECT act, tgt FROM audit WHERE act LIKE 'sso_%'`).all(), txt = JSON.stringify(all); ck(all.length > 50 && !/@|eyJ|corp\.test|sub-/.test(txt) && all.every(x => x.tgt.length <= 40), 'K01 감사 기록에는 결과 구분값만(전자우편 · 토큰 · 주체 없음) — ' + all.length + '줄', [...new Set(all.map(x => x.tgt))].slice(0, 40));
   const m2 = JSON.stringify(sq.prepare(`SELECT k, v FROM meta WHERE k >= 'sso' AND k < 'ssp'`).all()); ck(!m2.includes(IDP.secret) && !/eyJ[A-Za-z0-9_-]{10,}\./.test(m2), 'K02 저장소에 앱 비밀 값 · 토큰이 남지 않음');
   const [, ex] = await call(MK, 'GET', 'admin/export'); ck(!JSON.stringify(ex).includes('sso:l:'), 'K03 회사 자료 내보내기에 연결 기록이 들어가지 않음(meta 제외)');
-  ck(Number(n1(`SELECT v n FROM meta WHERE k='ver'`)) === 39, 'K04 표 판은 그대로(35)');
+  ck(Number(n1(`SELECT v n FROM meta WHERE k='ver'`)) === 40, 'K04 표 판은 그대로(35)');
 }
 /* ── 12. 시연 서버 사본 ── */
 { const demo = path.join(ROOT, 'dist', 'web', 'assets', 'demo', 'srv.mjs'); if (fs.existsSync(demo)) { const t2 = '/tmp/garrula_sso_demo_' + process.pid + '.mjs'; fs.writeFileSync(t2, fs.readFileSync(demo, 'utf8')); const D = await import(t2), sq2 = new DatabaseSync(':memory:');

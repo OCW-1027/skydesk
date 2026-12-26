@@ -25,7 +25,7 @@ async function mkUser(lid, nm, dept, role) { const [s1, r] = await call(MK, 'POS
 const AD = await mkUser('ad', '관리자', '경영지원팀', 'A'), GM = await mkUser('gm', '총무 담당', '총무팀'), GM2 = await mkUser('gm2', '총무 부담당', '총무팀'), A = await mkUser('ua', '직원 가', '영업기획팀'), B = await mkUser('ub', '직원 나', '재무팀'), V = await mkUser('uv', '조회 전용', '재무팀', 'V');
 const n1 = (sql, ...a) => sq.prepare(sql).get(...a).n, aud = a => n1(`SELECT COUNT(*) n FROM audit WHERE act=?`, a), notes = (U, re) => sq.prepare(`SELECT card FROM msgs WHERE ch=? ORDER BY rowid`).all('a:' + U.id).map(r => JSON.parse(r.card || '{}')).filter(c => c.k === 'res' && (!re || re.test(c.ttl)));
 const M5 = 5 * 60e3, H = 3600e3, D = 864e5, T0 = Math.ceil((Date.now() + 2 * H) / H) * H;   // 두 시간쯤 뒤의 정각
-[st, j] = await call(MK, 'GET', 'cfg'); ck(j.ver === 39, '표 판 23', j.ver);
+[st, j] = await call(MK, 'GET', 'cfg'); ck(j.ver === 40, '표 판 23', j.ver);
 /* 자원: 관리자만 만들고 수정 */
 [st] = await call(A, 'POST', 'res/items', { nm: '회의실', kind: 'room' }); const s0 = st;
 [st, j] = await call(AD, 'POST', 'res/items', { nm: '대회의실', kind: 'room', note: '7층' }); const ROOM = j.id;
