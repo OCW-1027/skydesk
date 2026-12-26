@@ -54,7 +54,7 @@ function dsrCard(){const {D,L}=A,T0=D.T,me=U.me(),units=me.unit!=null?[me.unit]:
   return `<section class="card hmcard"><header><h2>판매 보고(DSR) 제출 현황</h2><a class="sm" href="#/dsr-stat">판매 보고 현황</a></header>
     <div class="hmk"><span class="${c.late?'bad':''}">미제출 <b>${N(c.late||0)}</b></span><span>처리 중 <b>${N(pend)}</b></span><span>승인 <b>${N(c.ok||0)}</b></span></div>
     <div class="hmg"><div class="hmr hmh"><span class="hml">최근 7일</span>${hd.join('')}</div>${rows}</div>
-    ${lateOut>0?`<p class="sm" style="margin:8px 0 0"><span class="pill red">7일 이전 미제출 ${N(lateOut)}건</span> 업무함 · 판매 보고 현황은 최근 21일을 봅니다.</p>`:''}
+    ${lateOut>0?`<p class="sm" style="margin:8px 0 0"><span class="pill red">7일 이전 미제출 ${N(lateOut)}건</span> 업무함 · 판매 보고 현황은 최근 21일을 표시합니다.</p>`:''}
     <p class="lgd hml2">${['late','wr','sub','rcv','ret','ok'].map(k=>`<span><i class="hm ${k}"></i>${{late:'미제출',wr:'작성 전 · 중',sub:'결재 대기',rcv:'검증 대기',ret:'반려',ok:'승인'}[k]}</span>`).join('')}</p></section>`;}
 
 /* 월 마감 진행: 점검 항목을 업무 순서대로 단계 표시 + 마감 예정일까지 남은 날 */

@@ -29,6 +29,6 @@ function admFlow(){const P=admPlan(),t=P.tot;
     <h3 class="sm" style="margin:12px 0 4px">적발 월별 처리 결과</h3>
     <div class="agg">${mon}</div>
     <p class="lgd agl">${K.map(k=>`<span><i style="background:${k[2]}"></i>${k[1]} <b>${WK(t[k[0]].a)}</b></span>`).join('')}</p>
-    <p class="sm mut" style="margin:4px 0 10px">여행사 귀책(ADM 대상) 적발 건만 셉니다(직판 건의 내부 시정은 제외). 금액은 과소 징수액 + ADM 수수료이며, 위 단계 표시 · 아래 목록과 같은 기준입니다. 회수율은 철회를 뺀 청구 금액 중 수금이 끝난 비율이고, 미회수 ADM은 장부의 ADM 미수금과 같습니다. 월별 막대는 적발일이 속한 달 기준이며 최근 네 달만 보입니다.</p></section>`;}
+    <p class="sm mut" style="margin:4px 0 10px">여행사 귀책(ADM 대상) 적발 건만 셉니다(직판 건의 내부 시정은 제외). 금액은 과소 징수액 + ADM 수수료이며, 위 단계 표시 · 아래 목록과 같은 기준입니다. 회수율은 철회를 제외한 청구 금액 중 수금이 끝난 비율이고, 미회수 ADM은 장부의 ADM 미수금과 같습니다. 월별 막대는 적발일이 속한 달 기준이며 최근 네 달만 표시됩니다.</p></section>`;}
 U.X20={admPlan,admFlow};
 })();

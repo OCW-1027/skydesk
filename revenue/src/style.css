@@ -635,3 +635,11 @@ main:not(.wide){background:#fff;border:1px solid var(--line);border-radius:8px;m
 @media (min-width:861px){.tools.tight{gap:8px}.tools.tight .find{width:168px}.tools.tight .asof span{display:none}.tools.tight .find button{padding:0 10px}}
 .shh{display:flex;align-items:center;gap:12px;margin:0 34px 6px 0}.shh h2{margin:0}
 @media print{.btn[data-act=gridCsv],.btn[data-act=cpCsv],.btn[data-act=calPrint],.btn[data-act=print]{display:none!important}}
+/* v0.24.2: 줄바꿈 — 마지막 줄에 한두 글자만 남지 않게. text-wrap(줄임 표기)은 white-space:nowrap을 풀어 버리므로 쓰지 않음 */
+p,li,dd,dt,small,h1,h2,h3,td,th,.lead,.note,.prob{text-wrap-style:pretty}
+td.dt1{white-space:nowrap}
+html.en .prob dl{grid-template-columns:max-content 1fr}
+@media (max-width:900px){html.en table.pmx th{font-size:9.5px;letter-spacing:-.03em}}
+/* 휴대폰의 역할 · 권한 표: 역할 이름이 가운데에서 끊기지 않게 세로로 */
+@media (max-width:600px){table.pmx thead th:not(:first-child){writing-mode:vertical-rl;white-space:nowrap;padding:8px 0;font-size:11.5px;letter-spacing:0;line-height:1;vertical-align:middle}html.en table.pmx thead th:not(:first-child){font-size:11px;letter-spacing:0}}
+html.en #pg:has(table.pmx) table.plain td:first-child b{overflow-wrap:normal}

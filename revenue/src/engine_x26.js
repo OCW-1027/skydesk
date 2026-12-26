@@ -15,7 +15,7 @@ const txt=(v,n)=>String(v==null?'':v).replace(/\s+/g,' ').trim().slice(0,n||200)
 const BD_WHY={rate:'운임 · 수수료 적용 차이',miss:'보고 누락',void:'무효 처리 차이',no:'번호 오류',chk:'원인 확인 중'};
 const BD_HOW={rep:'대리점 정정 보고',dep:'별도 입금 · 환급 확인',own:'자사 기록 정정',acc:'차이 인정'};
 const bdKey=(R,r)=>[R.ent,R.from,r.k,r.tk+r.ty].join('|');
-/* 대상 금액(정산 통화): 양수 = 대리점에서 받을 금액, 음수 = 돌려줄 금액. 발권 기록 확인 불가는 보고 금액 전체가 대상 */
+/* 대상 금액(정산 통화): 양수 = 대리점에서 받을 금액, 음수 = 환급할 금액. 발권 기록 확인 불가는 보고 금액 전체가 대상 */
 const bdAmt=r=>r.k==='bo'?r2(-(r.b||0)):r2(r.d||0);
 const bdWhy0=r=>r.k==='amt'?(r.nt?'no':'rate'):r.k==='vd'||r.k==='vs'?'void':r.k==='oo'?'miss':'chk';
 const bdSnap=(R,r)=>({ent:R.ent,from:R.from,to:R.to,c:R.c,cur:R.cur,k:r.k,ty:r.ty,tk:r.tk,i:r.i==null?null:r.i,agn:r.agn||'',tday:r.day||R.from,amt:bdAmt(r),fd:r.k==='amt'&&r.f.length&&!r.nt?r2(r.fd||0):0,f:r.k==='amt'?r.f.map(f=>f.id):[],bid:r.k==='vs'&&R.bt?R.bt.id:null});
@@ -45,7 +45,7 @@ function bdAct(D,S,id,act,v,u){if(!can(S,u,'settle'))return {err:'PERM'};const x
 /* ── ② 회계 전송 대조 ── */
 const GR_WHY={cc:'부서 코드가 회계 시스템에 등록되지 않음',per:'전기 기간이 열려 있지 않음'};
 const glCx=no=>no.replace('VLGL','VLGC');
-/* 가상 회신: ok = 전부 접수, part = 전표 줄이 가장 적은 부서 하나의 줄을 반려 */
+/* 가상 회신: ok = 전체 접수, part = 전표 줄이 가장 적은 부서 하나의 줄을 반려 */
 function glReply(D,S,L,m,kind,u){if(!can(S,u,'acct'))return {err:'PERM'};const G=RV.ccGl(D,S,L,m),q=G.sent;if(!q||!q.no||G.st!=='sent')return {err:'ST'};const g=grp(S,'glr');if(g[q.no])return {err:'DONE'};
   let rj=[];if(kind==='part'){const by=new Map();for(const l of G.lines)if(l.cc)by.set(l.cc,(by.get(l.cc)||0)+1);const cc=[...by].sort((a,b)=>a[1]-b[1]||(a[0]<b[0]?-1:1))[0];if(!cc)return {err:'ST'};rj=G.lines.filter(l=>l.cc===cc[0]).map(l=>({code:l.code,cc:l.cc,dr:l.dr,cr:l.cr,why:'cc'}));}
   const s=(a,k)=>a.reduce((x,y)=>x+y[k],0),rd=s(rj,'dr'),rc=s(rj,'cr');
