@@ -26,7 +26,7 @@ with sync_playwright() as p:
     ok(g.evaluate("[...document.querySelectorAll('.lg-u button')].every(x=>!x.disabled&&x.querySelector('b').innerText.length>1)")and g.locator('.lg-u button').count()==8,'1 시연 계정 8개')
     # 2 계정으로 들어가기 · 역할
     g.click('.lg-u button[data-id=w5]');g.wait_for_timeout(500);r=g.evaluate("({h:document.getElementById('login').hidden,me:UI.A.S.me,u:location.hash,m:document.querySelectorAll('.mods a').length,i:document.querySelector('#pg').inert,t:document.querySelector('#toast').hidden})")
-    ok(r=={'h':True,'me':'w5','u':'#/dsr-my','m':2,'i':False,'t':True},f'2 판매 담당으로 들어감 {r}')
+    ok(r=={'h':True,'me':'w5','u':'#/dsr-my','m':1,'i':False,'t':True},f'2 판매 담당으로 들어감 {r}')
     g.reload();g.wait_for_function(RDY,timeout=90000);ok(g.evaluate("document.getElementById('login').hidden&&UI.A.S.me==='w5'"),'2 새로 고침 → 다시 묻지 않고 사용자 그대로')
     g2=page(cx);g2.goto(B+'#/st-age');g2.wait_for_function(RDY,timeout=90000);ok(g2.evaluate("document.getElementById('login').hidden"),'2 같은 브라우저의 다른 탭 → 묻지 않음');g2.close()
     # 3 로그아웃
@@ -67,6 +67,18 @@ with sync_playwright() as p:
         h.set_viewport_size({'width':1366,'height':900});h.evaluate("location.hash='#/st-cgo'");h.wait_for_timeout(500)
         z=h.evaluate("[...document.querySelectorAll('#pg td.dt1')].map(t=>{const r=document.createRange();r.selectNodeContents(t);return new Set([...r.getClientRects()].map(q=>Math.round(q.top))).size;})")
         ok(len(z)>4 and max(z)==1,f'8 {lg} 화물 정산의 날짜 칸이 한 줄 {len(z)}칸');c6.close()
+    # 9 v0.24.3: 휴대폰 머리글 한 줄 · 「설정」 단추 · 메뉴 네 칸씩 세 줄 · 조회 안내 글이 잘리지 않음
+    for lg in ('ko','en'):
+        for w in (320,360,384,412,430,480,600,768):
+            c7=ctx(w,800);h=page(c7);h.goto(B+'?asof='+ASOF+'&lang='+lg);h.wait_for_function(RDY,timeout=90000);h.wait_for_timeout(400)
+            z=h.evaluate("""(()=>{const T=document.querySelector('header.top'),E=[...T.querySelectorAll('.brand,.helpb,.whob,.lang')].filter(e=>e.offsetWidth).map(e=>e.getBoundingClientRect());let o=0;for(let i=1;i<E.length;i++)if(E[i].left<E[i-1].right)o++;
+              const M=[...document.querySelectorAll('.mods a')].map(e=>Math.round(e.getBoundingClientRect().top)),q=document.getElementById('findQ'),c=getComputedStyle(q),x=document.createElement('canvas').getContext('2d');x.font=c.fontWeight+' '+c.fontSize+' '+c.fontFamily;
+              return [E.length,o,Math.max(...E.map(r=>r.right))<=innerWidth,T.offsetHeight<=56,document.documentElement.scrollWidth<=innerWidth,M.length,new Set(M).size,x.measureText(q.placeholder).width<=q.clientWidth-parseFloat(c.paddingLeft)-parseFloat(c.paddingRight)];})()""")
+            ok(z==[5,0,True,True,True,12,3,True],f'9 {lg} {w} 머리글 한 줄 · 메뉴 12칸 세 줄 {z}')
+            if w==384:
+                h.click('#setBtn');h.wait_for_timeout(300);z=h.evaluate("[location.hash,document.getElementById('setBtn').getAttribute('aria-current'),document.querySelectorAll('.mods a.on').length,[...document.querySelectorAll('.subs a')].length]");ok(z==['#/sy-log','page',0,3],f'9 {lg} 설정 → 처리 이력 {z}')
+                h.evaluate("UI.ACT.setMe({id:'w5'})");h.wait_for_timeout(300);ok(h.evaluate("document.getElementById('setBtn').hidden&&!!document.getElementById('helpBtn').offsetWidth"),f'9 {lg} 판매 부서 사용자는 설정 없음 · 도움말은 있음')
+            c7.close()
     c5.close();ok(not errs,f'화면 오류 없음 {errs[:3]}');b.close()
 print('ALL PASS' if not fails else f'FAIL {len(fails)}')
 sys.exit(1 if fails else 0)

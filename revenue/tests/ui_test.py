@@ -540,7 +540,7 @@ async def main():
             lateK=ks.get('late') or ks.get('none')
             ag=lateK.split('-')[0]
             await pg.evaluate(f"UI.ACT.setMe({{id:'m{ag}'}})");await pg.wait_for_timeout(350)
-            if not await pg.evaluate("location.hash==='#/dsr-my'&&document.querySelectorAll('.mods a').length===2"):bad.append(name+' 판매 부서 사용자 메뉴')
+            if not await pg.evaluate("location.hash==='#/dsr-my'&&document.querySelectorAll('.mods a').length===1"):bad.append(name+' 판매 부서 사용자 메뉴')
             for h in ['dsr-my','dsr-apv','dsr-stat','help']:
                 await go(h);await look('unit_'+h)
             await go('dash')
@@ -552,7 +552,7 @@ async def main():
             await pg.evaluate("UI.ACT.setMe({id:'u1'})");await pg.wait_for_timeout(350)
             # ── 관리(v0.5): 권한 적용 · 계정 · 역할 · 메뉴 · 권한 점검 ──
             ev=pg.evaluate
-            if await ev("document.querySelectorAll('.mods a').length")!=13:bad.append(name+' 팀장 메뉴 13개')
+            if await ev("document.querySelectorAll('.mods a').length")!=12:bad.append(name+' 팀장 메뉴 12개')
             await go('ad-user')
             if await ev("!!document.querySelector('[data-act=adUser]')") or not await ev("!!document.querySelector('.note.ro')"):bad.append(name+' 팀장은 관리 조회만')
             if await ev("UI.admIssues()")!=4:bad.append(name+' 기본 점검 건수 '+str(await ev("UI.admIssues()")))
@@ -566,7 +566,7 @@ async def main():
             if await ev("location.hash")=='#/ad-user':bad.append(name+' 심사 담당 관리 메뉴 차단')
             # 시스템 관리자: 관리 · 기준 정보 · 시스템만
             await ev("UI.ACT.setMe({id:'u7'})");await pg.wait_for_timeout(350)
-            if await ev("document.querySelectorAll('.mods a').length")!=3 or await ev("location.hash")=='#/dash':bad.append(name+' 시스템 관리자 메뉴 '+await ev("location.hash"))
+            if await ev("document.querySelectorAll('.mods a').length")!=2 or await ev("location.hash")=='#/dash':bad.append(name+' 시스템 관리자 메뉴 '+await ev("location.hash"))
             await go('st-rec')
             if await ev("location.hash")=='#/st-rec':bad.append(name+' 시스템 관리자 업무 화면 차단')
             await go('ad-user');await look('ad-user_adm')
@@ -607,7 +607,7 @@ async def main():
             mm=await ev("({rep:UI.MENU.some(m=>m.k==='rep'),sale:UI.MENU.find(m=>m.k==='sale').nm,adm:UI.MENU.findIndex(m=>m.k==='adm'),rules:UI.MENU.findIndex(m=>m.k==='rules')})")
             if mm['rep'] or mm['sale']!='판매 조회' or mm['adm']>mm['rules']:bad.append(name+' 메뉴 관리 '+json.dumps(mm,ensure_ascii=False))
             await ev("UI.ACT.setMe({id:'u1',stay:1})");await pg.wait_for_timeout(300);await go('rp-chart')
-            if await ev("location.hash")=='#/rp-chart' or await ev("document.querySelectorAll('.mods a').length")!=12:bad.append(name+' 미사용 메뉴 제외')
+            if await ev("location.hash")=='#/rp-chart' or await ev("document.querySelectorAll('.mods a').length")!=11:bad.append(name+' 미사용 메뉴 제외')
             await look('menu_changed')
             await ev("UI.ACT.setMe({id:'u7',stay:1})");await pg.wait_for_timeout(300);await go('ad-menu');await pg.click('[data-act=adMenuReset]');await pg.wait_for_timeout(400)
             if not await ev("UI.MENU.some(m=>m.k==='rep')&&UI.MENU.find(m=>m.k==='sale').nm==='판매 관리'"):bad.append(name+' 메뉴 기본 구성 복원')
@@ -701,7 +701,7 @@ async def main():
             await go('todo')
             if '미등록 승인 번호' not in await ev("document.getElementById('pg').innerText"):bad.append(name+' 업무함: 미등록 승인 번호')
             await ev("UI.ACT.setMe({id:'u9'})");await pg.wait_for_timeout(300)
-            if await ev("document.querySelectorAll('.mods a').length")!=8:bad.append(name+' 영업 사용자 메뉴 8개 '+str(await ev("document.querySelectorAll('.mods a').length")))
+            if await ev("document.querySelectorAll('.mods a').length")!=7:bad.append(name+' 영업 사용자 메뉴 7개 '+str(await ev("document.querySelectorAll('.mods a').length")))
             await go('ru-auth');await pg.click('[data-act=anGenUp]');await pg.wait_for_function("UI.A.anUp",timeout=10000);await pg.wait_for_timeout(300);await look('ru-auth_prev')
             pv=await ev("({n:UI.A.anUp.B.rows.length,skip:UI.A.anUp.B.meta.skip,txt:document.getElementById('pg').innerText})")
             if pv['n']!=t0['pendC']-1 or pv['skip']!=2 or '결재 중인 번호 1건' not in pv['txt'] or '탑승 기간 오류 1건' not in pv['txt']:bad.append(name+' 양식 미리 보기 '+json.dumps({k:v for k,v in pv.items() if k!='txt'}))
