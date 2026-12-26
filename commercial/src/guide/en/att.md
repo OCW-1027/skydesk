@@ -1,6 +1,6 @@
 # Attendance
 page: att
-lead: See your remaining leave and this month's work, and request leave or overtime. Department heads check their team's attendance, and HR closes the month.
+lead: Clock in and out, see your remaining leave, and request leave or overtime. Department heads check their team's attendance, and HR closes the month.
 who: All employees. 「Department attendance」 appears for department heads and attendance managers, and 「Attendance close」 for company-wide attendance managers.
 goal: Find out how much leave you have left. | Request and cancel leave. | Department heads: check a month of team attendance. | HR: close the month.
 
@@ -22,6 +22,40 @@ Flight, airport standby, home standby|Crew duties
 Leave runs in one-year periods from your joining date. In your first year you earn 1 day for each full month. After one year you have 15 days. From the third year, 1 day is added every two years, up to 25.
 Only annual leave and half days are deducted. Family event leave and sick leave do not reduce your balance. If you are off from Friday to Monday, the weekend is not counted, so it uses 2 days.
 @warn Your balance starts again each year on your joining date. Check your remaining days before the period shown next to 「Annual leave」 ends.
+
+## clock | Clocking in and out | 2
+Open **Attendance** and today's clock card is at the top. You can also clock in from Home.
+1. Select 「Clock in」 when you start work.
+2. Select 「Clock out」 when you finish. If you did it too early, use 「Clock out again」.
+@ok The time appears right away. See past days under 「Clock records」.
+### Location check
+If your company has registered a workplace, you will see 「Agree and turn on」. Once you agree, your location is checked only at the moment you clock in or out, and only the distance to the workplace is saved. Map coordinates are never saved. You can still clock in if you do not agree or your location cannot be found.
+### If you forgot
+In 「Clock records」, select 「Request correction」 for that day. For a missing clock-in or clock-out, enter the right time as 09:00 and it is filled in automatically once approved.
+@tip Crew do not clock in. Actual flights in the crew schedule become their work record.
+
+## flex | Changing your work hours (staggered and flexible) | 2
+Select 「Request a change」 on the clock card.
+@tbl
+Work pattern|Meaning
+Staggered hours|Choose a start time from 07:00 to 11:00 in 30-minute steps. Your daily hours stay the same
+Fully flexible|No fixed hours; you work to a monthly total. Available only after your company has a labor agreement
+Back to regular hours|Return to the company's regular start time
+1. Choose a work pattern, and a start time for staggered hours.
+2. Choose the start date and days. Leave the end date blank to keep it going.
+3. Enter the reason and submit.
+@ok Once approved, the new hours apply to your clock card from the start date. Nothing changes before approval.
+With fully flexible hours, a bar shows the hours you need this month and the hours worked so far.
+@tip Crew and employees on a shift roster cannot apply. Ask your roster manager.
+
+## ot | Signing an overtime form | 2
+On a day with an overtime order, a form is created when you clock out.
+1. Select 「Review and sign」 on the clock card.
+2. Check the start and end times. If they are wrong, change them and enter a reason.
+3. Select 「Sign」 and add your signature.
+@ok Your manager is asked to approve it. Once approved, the overtime is added to your attendance. If it is returned, read the reason and sign again.
+### If you stayed late without an order
+When you stay after your shift, you are asked whether it was work. Select 「It was work」 and describe it to create a form, or 「Not work」 if it was not.
 
 ## req | Requesting leave and overtime | 3
 Each button opens an approval document. Once approved, it appears on the calendar automatically.
@@ -54,6 +88,17 @@ Select 「Leave cancellation」, attach the leave document as a related document
 ### Leave you have taken
 @fig hist
 1) Leave used in the current leave year. Leave still to come is marked 「Scheduled」, and leave that is not deducted is marked 「not deducted」.
+
+## team | Team clock records and overtime (department heads) | 3
+### Ordering overtime
+1. In 「Overtime」, select 「Order overtime」 and choose the employees.
+2. Enter the date, times and work, then select 「Order」.
+If an order goes over the limit or overlaps a shift, you are told who it affects and nothing is saved.
+### Approving overtime
+Under 「Awaiting approval」, compare the ordered time, the actual record and this week's overtime (this month's in Japan), then approve or return it. You can select several and approve them together. Nobody can approve their own overtime.
+### Comparing records
+In 「Department clock」, select a name to see planned hours, clock records, card records and overtime side by side for each day. Late arrivals, missing records and clock-ins outside the workplace are marked in color. You can download the tables as files that open in Excel.
+@tip Attendance managers can fix times with 「Correct」 and load existing card data with 「Import card data」. The previous time and the reason stay in 「History」.
 
 ## dept | Checking your team (department heads) | 3
 At the end of each month, department heads check that their team's attendance is correct. HR relies on this before closing.
@@ -100,6 +145,14 @@ These dates are not counted when leave days are calculated. Korean and Japanese 
 5) Select **Add**.
 6) **Remove**. Remove a date that is a working day for your company. You can restore it below.
 @warn If a one-off public holiday is announced, add it right away. Leave that is already approved is not recalculated. If needed, ask the person to cancel and request again.
+
+## ckset | Clock settings (attendance managers) | 3
+Set your company's rules in 「Clock settings」. Only company-wide attendance managers see it.
+1. Enter the regular start time, daily hours and break.
+2. Choose whether to use staggered hours and fully flexible hours. Fully flexible needs a labor agreement date.
+3. Check the overtime limits. Values above the legal maximum are not accepted.
+4. Register each workplace with a name, location and radius under 「Add workplace」. If you are there now, use 「Use my current location」.
+@warn Work-hour rules and limits must match your rules of employment and labor agreements. Have them checked by a labor specialist when you first set them.
 
 ## qa | Questions
 ?? My leave was approved, but it is not on the calendar.

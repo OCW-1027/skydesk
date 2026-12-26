@@ -3,22 +3,22 @@
 /
   Content-Security-Policy: frame-ancestors 'self' https://ac-note.com https://www.ac-note.com
   Strict-Transport-Security: max-age=31536000
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Permissions-Policy: camera=(), microphone=(), geolocation=(self), payment=(), usb=()
 /index.html
   Content-Security-Policy: frame-ancestors 'self' https://ac-note.com https://www.ac-note.com
   Strict-Transport-Security: max-age=31536000
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Permissions-Policy: camera=(), microphone=(), geolocation=(self), payment=(), usb=()
 /app.webmanifest
   Content-Type: application/manifest+json; charset=utf-8
 # 3.87.0 Garrula 단독 앱(/garrula/) — 주 화면과 같은 보안 헤더 · 앱 정보 파일 형식
 /garrula/
   Content-Security-Policy: frame-ancestors 'self' https://ac-note.com https://www.ac-note.com
   Strict-Transport-Security: max-age=31536000
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Permissions-Policy: camera=(), microphone=(), geolocation=(self), payment=(), usb=()
 /garrula/index.html
   Content-Security-Policy: frame-ancestors 'self' https://ac-note.com https://www.ac-note.com
   Strict-Transport-Security: max-age=31536000
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Permissions-Policy: camera=(), microphone=(), geolocation=(self), payment=(), usb=()
 /garrula/app.webmanifest
   Content-Type: application/manifest+json; charset=utf-8
 # 3.146.0 E5 회사 밖 상대방 계약 서명 화면(/sign/) — 줄 안 스크립트 · 다른 사이트 자원 없음(엄격한 CSP, 3.155.0 서명 그림 data: · 서명 글씨는 우리 사이트 것만), 틀에 넣기 · 검색 · 저장 금지

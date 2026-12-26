@@ -4,7 +4,7 @@
 const AT={ym:'',lv:null,du:null,mo:null,seq:0};
 const AT_K={flt:'비행',dh:'편승',gnd:'지상 근무',trn:'교육',asb:'공항 대기',hsb:'자택 대기',off:'휴무',lv:'휴가',sh:'교대'},AT_FORMS=[['f_leave','휴가 신청'],['f_ot','연장 · 휴일 근무'],['f_remote','재택 · 외근'],['f_attfix','근태 정정'],['f_lvc','휴가 취소']];
 const atYm=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
-async function atOpen(){const el=$('atMain');if(!el)return;if(GS.on&&AT.view&&AT.view!=='my'&&(window.__attLv||0)>=2){atView();return;}if(!GS.on){el.innerHTML=`<div class="gwempty"><p>${tx('gw.login')}</p><button class="btn pri" data-at="login">${tx('gw.loginBtn')}</button></div>`;return;}
+async function atOpen(){const el=$('atMain');if(!el)return;if(GS.on&&AT.view&&AT.view!=='my'&&((window.__attLv||0)>=2||AT.view==='ckm')){atView();return;}if(!GS.on){el.innerHTML=`<div class="gwempty"><p>${tx('gw.login')}</p><button class="btn pri" data-at="login">${tx('gw.loginBtn')}</button></div>`;return;}
   if(!AT.ym)AT.ym=atYm(new Date());const k=++AT.seq,[y,m]=AT.ym.split('-').map(Number),from=new Date(y,m-1,1).getTime(),to=new Date(y,m,1).getTime();el.innerHTML=AT.lv?el.innerHTML:`<div class="gwempty">${tx('gw.load')}</div>`;
   const [lv,du,mo]=await Promise.all([gApi('GET','wk/leave'),gApi('GET',`wk/duties?from=${from}&to=${to}&uid=${gE((GS.me||{}).id||'')}`),gApi('GET','wk/month?ym='+AT.ym)]);if(k!==AT.seq)return;
   AT.lv=lv.ok?lv:{none:1};AT.du=du.ok?(du.rows||[]).filter(r=>r.st!=='cancel'):[];AT.mo=mo.ok?mo:null;AT.from=from;AT.to=to;atDraw();}
@@ -17,7 +17,7 @@ function atList(){const L=AT.du.slice().sort((a,b)=>a.s-b.s);if(!L.length)return
   return `<ul class="atlist">${L.map(r=>`<li><span class="atc k-${esc(r.kind)}">${esc(AT_K[r.kind]||r.kind)}</span><b>${f(r.s)}${r.e-r.s>864e5?' ~ '+f(r.e-1):''}</b><small>${r.kind==='lv'?esc(r.note||'')+(r.days?` · ${r.days}일`:''):`${z(new Date(r.s).getHours())}:${z(new Date(r.s).getMinutes())} ~ ${z(new Date(r.e).getHours())}:${z(new Date(r.e).getMinutes())}`}</small></li>`).join('')}</ul>`;}
 function atDraw(){const el=$('atMain'),V=AT.lv||{},mo=AT.mo,me=(GS.me||{}).id,my=mo&&mo.rows?mo.rows.find(r=>r.uid===me):null,h=n=>(Math.round((+n||0)/6)/10).toLocaleString('ko-KR')+'시간',hm=n=>(Math.round((+n||0)/360000)/10).toLocaleString('ko-KR')+'시간';   // 근무(duty)는 밀리초, 연장 · 야간 · 휴일은 분
   const pct=V.grant?Math.min(100,Math.round((V.used+V.plan)/V.grant*100)):0,up=V.grant?Math.min(100,Math.round(V.used/V.grant*100)):0;
-  el.innerHTML=atTabs()+`<div class="atlay"><section class="atlv">${V.none?'<h4>연차</h4><p class="msg">인사 카드에 입사일이 없어 연차를 계산할 수 없습니다. 인사 담당자에게 문의해 주십시오.</p>':`<h4>연차 <small class="msg">${esc(V.from)} ~ ${esc(V.to)} · 근속 ${V.yrs}년 ${V.mon%12}개월</small></h4>
+  el.innerHTML=atTabs()+`<div id="ckBox" hidden></div><div class="atlay"><section class="atlv">${V.none?'<h4>연차</h4><p class="msg">인사 카드에 입사일이 없어 연차를 계산할 수 없습니다. 인사 담당자에게 문의해 주십시오.</p>':`<h4>연차 <small class="msg">${esc(V.from)} ~ ${esc(V.to)} · 근속 ${V.yrs}년 ${V.mon%12}개월</small></h4>
       <div class="atnums"><div><small>발생</small><b>${V.grant}</b></div><div><small>사용</small><b>${V.used}</b></div><div><small>예정</small><b>${V.plan}</b></div><div class="left"><small>잔여</small><b>${V.left}</b></div></div>
       <div class="atbar" role="img" aria-label="사용 ${V.used}일, 예정 ${V.plan}일, 잔여 ${V.left}일"><i class="u" style="width:${up}%"></i><i class="p" style="width:${pct-up}%"></i></div>
       <p class="msg">연차 · 반차만 차감합니다(경조 휴가 · 병가 제외). 주말 · 공휴일은 제외합니다(승무원 · 교대 근무자는 달력 날짜대로). 1년 미만은 만근한 달마다 1일, 1년 이상은 15일에 3년차부터 2년마다 1일씩 더합니다(최대 25일).</p>`}
@@ -25,7 +25,7 @@ function atDraw(){const el=$('atMain'),V=AT.lv||{},mo=AT.mo,me=(GS.me||{}).id,my
     <section class="atmon"><div class="atmh"><button class="btn sm" data-at="mv" data-v="-1" aria-label="이전 달">◀</button><h4>${AT.ym.replace('-','년 ')}월</h4><button class="btn sm" data-at="mv" data-v="1" aria-label="다음 달">▶</button><button class="btn sm" data-at="now">이번 달</button></div>
       ${atCal()}<div class="atmob">${atList()}</div>
       <div class="atsum">${mo&&mo.closed&&my?`<h4>월 집계 <small class="msg">마감됨</small></h4><div class="atnums sm"><div><small>근무</small><b>${hm(my.duty)}</b></div><div><small>연장</small><b>${h(my.ot)}</b></div><div><small>야간</small><b>${h(my.night)}</b></div><div><small>휴일</small><b>${h(my.hol)}</b></div><div><small>휴가</small><b>${my.lv||0}일</b></div></div>`:`<p class="msg">${mo&&mo.closed?'이 달 집계에 내 기록이 없습니다.':'이 달은 아직 마감 전입니다. 마감 후 근무 · 연장 · 야간 · 휴일 시간이 표시됩니다.'}</p>`}</div></section>
-    ${V.rows&&V.rows.length?`<section class="atlvl"><h4>연차 연도 휴가 내역</h4><ul class="atlist">${V.rows.map(r=>{const d=new Date(r.s);return `<li><span class="atc k-lv">${esc(r.note||'휴가')}</span><b>${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}</b><small>${r.days}일${r.ded?'':' · 차감 안 함'}${r.s>Date.now()?' · 예정':''}</small></li>`;}).join('')}</ul></section>`:''}</div>`;}
+    ${V.rows&&V.rows.length?`<section class="atlvl"><h4>연차 연도 휴가 내역</h4><ul class="atlist">${V.rows.map(r=>{const d=new Date(r.s);return `<li><span class="atc k-lv">${esc(r.note||'휴가')}</span><b>${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}</b><small>${r.days}일${r.ded?'':' · 차감 안 함'}${r.s>Date.now()?' · 예정':''}</small></li>`;}).join('')}</ul></section>`:''}</div>`;ckDraw();ckLoad();}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-at]');if(!b||!b.closest('#pAtt'))return;const k=b.dataset.at;
   if(k==='login'){go('msg');return;}if(k==='form'){RQ.go={form:b.dataset.id};go('rq');return;}
   if(k==='tab'){AT.view=b.dataset.v;atOpen();return;}
@@ -36,13 +36,14 @@ window.__at={AT,atOpen};   // 시험용
    부서장 · 근태 담당(2 이상)은 「부서 근태」, 전사 근태 담당(3 이상 · 전사)은 「근태 마감」 탭이 보임 */
 const AD={ym:'',dept:'',sum:null,d:null,pc:null,q:'',pg:0,seq:0};
 const atAll=()=>(window.__attLv||0)>=3&&window.__attSc==='all',atRun=()=>(window.__attLv||0)>=4&&window.__attSc==='all';   /* W528-16: 마감 · 해제 실행은 근태 4(전사), 3은 점검만 */
-function atTabs(){if((window.__attLv||0)<2)return '';const v=AT.view||'my',T=[['my','내 근태'],['dept','부서 근태'],...(atAll()?[['close','근태 마감'],['hol','공휴일']]:[])];
+function atTabs(){const v=AT.view||'my',T=[['my','내 근태'],['ckm',tL('출퇴근 기록','Clock records')],...((window.__attLv||0)<2?[]:[['ckd',tL('부서 출퇴근','Department clock')],['cko',tL('잔업','Overtime')],['dept','부서 근태']]),...(atAll()?[['close','근태 마감'],['hol','공휴일'],['cks',tL('출퇴근 설정','Clock settings')]]:[])];
   return `<div class="wkchips attabs" role="tablist">${T.map(([k,l])=>`<button class="wkpick" role="tab" data-at="tab" data-v="${k}" aria-pressed="${v===k}">${l}</button>`).join('')}</div>`;}
 const adH=n=>(Math.round((+n||0)/6)/10).toLocaleString('ko-KR'),adHm=n=>(Math.round((+n||0)/360000)/10).toLocaleString('ko-KR');   // 분 → 시간 · 밀리초 → 시간
 const AD_NOW={flt:'비행',dh:'편승',gnd:'근무',trn:'교육',asb:'대기',hsb:'자택 대기',off:'휴무',lv:'휴가',sh:'근무'};
 function adMonHd(){return `<div class="atmh"><button class="btn sm" data-ad="mv" data-v="-1" aria-label="이전 달">◀</button><h4>${AD.ym.replace('-','년 ')}월</h4><button class="btn sm" data-ad="mv" data-v="1" aria-label="다음 달">▶</button><button class="btn sm" data-ad="now">이번 달</button></div>`;}
-async function atView(){const el=$('atMain');if(!AD.ym)AD.ym=AT.ym||atYm(new Date());if((AT.view==='close'||AT.view==='hol')&&!atAll())AT.view='dept';const k=++AD.seq;
-  if(!el.querySelector('.attabs'))el.innerHTML=atTabs()+`<div id="adBox"><div class="gwempty">${tx('gw.load')}</div></div>`;else{el.querySelectorAll('.attabs [data-at=tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===AT.view)));if(!$('adBox'))el.insertAdjacentHTML('beforeend','<div id="adBox"></div>');el.querySelectorAll('.atlay').forEach(x=>x.remove());}
+async function atView(){const el=$('atMain');if(!AD.ym)AD.ym=AT.ym||atYm(new Date());if(['close','hol','cks'].includes(AT.view)&&!atAll())AT.view='dept';const k=++AD.seq;
+  if(!el.querySelector('.attabs'))el.innerHTML=atTabs()+`<div id="adBox"><div class="gwempty">${tx('gw.load')}</div></div>`;else{el.querySelectorAll('.attabs [data-at=tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===AT.view)));if(!$('adBox'))el.insertAdjacentHTML('beforeend','<div id="adBox"></div>');el.querySelectorAll('.atlay,#ckBox').forEach(x=>x.remove());}
+  if(CK_V[AT.view]){CK_V[AT.view]();return;}
   if(AT.view==='hol'){AH.y=AH.y||new Date().getFullYear();const r=await gApi('GET','wk/hol?y='+AH.y);if(k!==AD.seq)return;AH.d=r;ahDraw();return;}
   if(AT.view==='close'){const r=await gApi('GET','wk/precheck?ym='+AD.ym);if(k!==AD.seq)return;AD.pc=r.ok?r:{err:r.err||'불러오지 못했습니다.'};adCloseDraw();return;}
   if(!AD.dept){const r=await gApi('GET','wk/dept?ym='+AD.ym);if(k!==AD.seq)return;AD.sum=r.ok?r:{err:r.err||'볼 수 있는 부서가 없습니다.'};if(r.ok&&r.rows.length===1){AD.dept=r.rows[0].dept;AD.one=1;}else{AD.one=0;adSumDraw();return;}}

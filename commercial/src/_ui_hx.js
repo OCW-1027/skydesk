@@ -12,7 +12,7 @@ async function hxLoad(force){if(!hxOn()){HX.gw=null;return;}if(HX.busy||(!force&
     HX.gw={mt:mt&&mt.ok?mt.rows||[]:[],ib:ib.ok?ib:null,ct:ct.ok?ct.rows||[]:[],bk:(bk.ok?bk.rows||[]:[]).filter(b=>(b.st==='ok'||b.st==='req')&&inDept(b.uid)).map(b=>Object.assign({inm:items[b.item]||''},b)),
       nt:nt.ok?(nt.notice||[]).slice(0,4):[],must:nt.ok?nt.must||[]:[],sv:sv&&sv.ok?sv.rows||[]:[],ob:ob&&ob.ok?ob:null,forms:fm.ok?fm.forms||[]:[],favs:fm.ok?fm.favs||[]:[]};HX.at=Date.now();
     if(ib.ok&&typeof wkBadge==='function'){WK.d=ib;wkBadge(ib.n);}}finally{HX.busy=0;}
-  if($('pTodo')&&!$('pTodo').hidden){renderTodo();if(HX.gw&&typeof bdPopup==='function')bdPopup(HX.gw.must);}}
+  if($('pTodo')&&!$('pTodo').hidden){renderTodo();ckHome();if(HX.gw&&typeof bdPopup==='function')bdPopup(HX.gw.must);}}
 function hxPing(){if(hxOn()&&!HX.gw&&$('pTodo')&&!$('pTodo').hidden)hxLoad();}
 /* 그룹웨어 항목 → 홈 목록 항목 */
 function hxItems(){const G=HX.gw;if(!G)return [];const I=[],ib=G.ib||{},bt=(a,id,t,pri)=>`<button class="btn sm${pri?' pri':''}" data-hx="${a}" data-id="${esc(id)}">${t}</button>`,ago=t=>{const d=Math.floor((Date.now()-t)/864e5);return d>=1?` · ${d}일 경과`:'';};
