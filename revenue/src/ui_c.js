@@ -121,7 +121,7 @@ const HVD='도움말영상/',HVW='https://liberaura-works.pages.dev/assets/help/
 const HV=[[1,'종합현황','종합 현황','로그인 · 대시보드 · 업무함 · 업무 일정 · 인계서','rvhome'],[2,'자료수신','자료 수신','수신 오류 · 보류 · 수신 현황 · 자료 업로드','rvin'],[3,'판매보고_작성결재','판매 보고 — 작성 · 결재','판매 부서의 작성 · 상신 · 부서장 결재','rvdsr'],
   [4,'판매보고_검증','판매 보고 — 접수 · 검증','본사의 DSR 현황 · 접수 · 검증 · 과부족 · 은행 입금','rvcheck'],[5,'판매관리','판매 관리','항공권 조회 · 정산처별 · 판매처별 판매 · 환불 · 변경 · 무효','rvsale'],[6,'운송실적','운송 실적','편별 탑승 실적 · 노선 수익 · 노쇼 · 미사용 항공권','rvflown'],
   [7,'운임승인','운임 승인','운임 기안 · 결재 · 한도 안내 · 승인 번호','rvfare'],[8,'심사','심사','심사 적발 · ADM · 내부 시정 · 승인 번호 대조 · 정정','rvaudit'],[9,'정산','정산','입금 대조 · BSP · 지불 거절 · 매출채권 · 타사 정산','rvsettle'],
-  [10,'회계마감','회계 · 마감','선수금 · 수익 인식 · 전표 · 월 마감 · 회계 전송','rvacct'],[11,'보고서','보고서','경영 요약 · 예외 현황 · 지역별 매출 · 부서별 집계','rvreport'],[12,'기준정보','기준 정보','노선 · 운임 · 수수료 · 공휴일 · 변경 기안 · 부서','rvrules'],[13,'관리시스템','관리 · 시스템','계정 · 역할 · 권한 점검 · 연계 현황','rvadmin']];
+  [10,'회계마감','회계 · 마감','선수금 · 수익 인식 · 전표 · 월 마감 · 회계 전송','rvacct'],[11,'보고서','보고서','경영 요약 · 예외 현황 · 지역별 매출 · 부서별 집계','rvreport'],[12,'기준정보','기준 정보','노선 · 운임 · 수수료 · 공휴일 · 변경 기안 · 부서','rvrules'],[13,'관리시스템','관리 · 설정','계정 · 역할 · 권한 점검 · 연계 현황','rvadmin']];
 const hvEn=()=>RV.LANG==='en',hvWeb=v=>(hvEn()?'en_':'ko_')+v[4]+'.mp4?v='+HVN,hvSrc=v=>location.protocol!=='file:'?'/assets/help/'+hvWeb(v):hvEn()?HVW+hvWeb(v):HVD+'Liberaura_Revenue_도움말_'+String(v[0]).padStart(2,'0')+'_'+v[1]+'.mp4';
 ACT.hvPlay=d=>{const n=+d.n,v=HV.find(x=>x[0]===n);if(!v)return;
   U.sheet(`<h2 id="sheetT">도움말 영상 ${n} · ${esc(v[2])}</h2><p class="sm mut"><span>${esc(v[3])}</span>${hvEn()?'<span data-noi18n> · English narration · captions</span>':'<span> · 한국어 내레이션 · 자막</span>'}</p>
