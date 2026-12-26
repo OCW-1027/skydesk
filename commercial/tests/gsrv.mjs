@@ -1,5 +1,6 @@
 // Garrula 시험 서버: dist/index.html + /api/g/* (Cloudflare D1 대신 Node 내장 SQLite) — 시험 전용
 import http from 'node:http'; import { fileURLToPath } from 'node:url'; import fs from 'node:fs'; import path from 'node:path'; import { DatabaseSync } from 'node:sqlite';
+if (+process.env.G_SKEW) { const D0 = Date, K = +process.env.G_SKEW; globalThis.Date = class extends D0 { constructor(...a) { if (a.length) super(...a); else super(D0.now() + K); } static now() { return D0.now() + K; } }; }   /* 도움말 촬영: 정한 날짜로(시험 전용) */
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FN = process.env.G_FN || path.join(ROOT, 'server', 'garrula_api.js');   // 배포 파일(functions/api/g/[[path]].js)과 같은 사본
 const tmp = '/tmp/garrula_fn_' + process.pid + '.mjs'; fs.writeFileSync(tmp, fs.readFileSync(FN, 'utf8'));

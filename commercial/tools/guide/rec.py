@@ -8,10 +8,17 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 OUT = os.environ.get('GUIDE_OUT', '/home/claude/guide')
 VW, VH, DSF = 1440, 744, 2; BH = VH   # BH = 영상에 한 번에 보이는 높이(긴 화면을 찍을 때 VH만 커짐)
 
+SKEW = 0   # 정한 날짜로 찍을 때 now_at('2026-12-23T08:52')
+def now_at(t):
+    global SKEW
+    SKEW = int((datetime.datetime.fromisoformat(t + ':00+09:00').timestamp() - time.time()) * 1000)
 class Srv:
-    def __init__(s, port=8891):
+    def __init__(s, port=8891, db=''):
+        s.db = db
+        for x in ('', '-wal', '-shm', '-journal'):
+            if db and os.path.exists(db + x): os.remove(db + x)
         port = s.port = int(os.environ.get('GUIDE_PORT', port)); s.url = f'http://localhost:{port}/'
-        s.p = subprocess.Popen(['node', ROOT + '/tests/gsrv.mjs'], env=dict(os.environ, PORT=str(port)), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1.5)
+        s.p = subprocess.Popen(['node', ROOT + '/tests/gsrv.mjs'], env=dict(os.environ, PORT=str(port), G_SKEW=str(SKEW), **({'G_DB': s.db} if s.db else {})), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1.5)
     def call(s, m, pth, body=None, ck=None):
         h = {'X-G': '1', 'Origin': f'http://localhost:{s.port}', 'Content-Type': 'application/json'}
         if ck: h['Cookie'] = ck
@@ -39,6 +46,7 @@ class Rec:
         s.pw = await async_playwright().start(); s.b = await s.pw.chromium.launch(args=['--lang=' + ('ko-KR' if s.lang == 'ko' else 'en-GB')], env=dict(os.environ, LANGUAGE='ko' if s.lang == 'ko' else 'en_GB', LANG='ko_KR.UTF-8' if s.lang == 'ko' else 'en_GB.UTF-8'))
         cx = await s.b.new_context(viewport={'width': VW, 'height': VH}, device_scale_factor=DSF, locale='ko-KR' if s.lang == 'ko' else 'en-US', timezone_id='Asia/Seoul'); s.cx = cx
         await cx.add_init_script(("" if real else "window.__SD_NOLOGIN__=true;") + "window.print=()=>{};localStorage.setItem('sdLang','%s')" % s.lang)
+        if SKEW: await cx.add_init_script("{const D0=Date,K=%d;window.Date=class extends D0{constructor(...a){if(a.length)super(...a);else super(D0.now()+K)}static now(){return D0.now()+K}}}" % SKEW)
         if s.lang == 'en': h = os.path.dirname(os.path.abspath(__file__)); await cx.add_init_script('window.__DATA_EN=Object.assign(' + open(h + '/en/names.json').read() + ',' + open(h + '/en/data.json').read() + ');' + open(h + '/dtv.js').read())
         await cx.add_cookies([{'name': 'gs', 'value': ck.split('=', 1)[1], 'domain': 'localhost', 'path': '/api/g', 'httpOnly': True, 'secure': True}])
         s.pg = pg = await cx.new_page()

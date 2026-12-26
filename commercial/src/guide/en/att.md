@@ -12,9 +12,11 @@ Open **E-HR**, then **Attendance**.
 3) **Requests**. Ask for leave or overtime.
 4) Move between months.
 5) Each day shows work, leave and training. On a phone you see a list by date instead of a calendar.
+The clock card at the top is explained in the next topic.
 @tbl
 Label|Meaning
-Shift|Your assigned work
+Work|A day you clocked in and out
+Shift|Work assigned on a shift roster
 Leave|Annual leave, half day, family event leave or sick leave
 Training|A day with training
 Flight, airport standby, home standby|Crew duties
@@ -25,13 +27,26 @@ Only annual leave and half days are deducted. Family event leave and sick leave 
 
 ## clock | Clocking in and out | 2
 Open **Attendance** and today's clock card is at the top. You can also clock in from Home.
+@fig clock
+1) Your work hours today.
+2) When you clocked in and out, and the time worked so far.
+3) This shows 「Clock in」 before you start and 「Clock out」 while you work.
+4) Choose whether to use location check. This appears only when your company has registered a workplace.
+5) Overtime that needs your review appears here.
+6) Your current work pattern. To change your hours, use the button on the right.
 1. Select 「Clock in」 when you start work.
 2. Select 「Clock out」 when you finish. If you did it too early, use 「Clock out again」.
 @ok The time appears right away. See past days under 「Clock records」.
 ### Location check
 If your company has registered a workplace, you will see 「Agree and turn on」. Once you agree, your location is checked only at the moment you clock in or out, and only the distance to the workplace is saved. Map coordinates are never saved. You can still clock in if you do not agree or your location cannot be found.
 ### If you forgot
-In 「Clock records」, select 「Request correction」 for that day. For a missing clock-in or clock-out, enter the right time as 09:00 and it is filled in automatically once approved.
+At the top, open 「Clock records」 and select 「Request correction」 for that day.
+@fig ckrec
+1) The date and planned hours.
+2) When you clocked in and out, and the time worked.
+3) Late arrivals, missing records and other points to check are marked in color.
+4) **Request correction**. Enter the right time and submit it for approval.
+For a missing clock-in or clock-out, enter the right time as 09:00 and it is filled in automatically once approved.
 @tip Crew do not clock in. Actual flights in the crew schedule become their work record.
 
 ## flex | Changing your work hours (staggered and flexible) | 2
@@ -41,9 +56,14 @@ Work pattern|Meaning
 Staggered hours|Choose a start time from 07:00 to 11:00 in 30-minute steps. Your daily hours stay the same
 Fully flexible|No fixed hours; you work to a monthly total. Available only after your company has a labor agreement
 Back to regular hours|Return to the company's regular start time
-1. Choose a work pattern, and a start time for staggered hours.
-2. Choose the start date and days. Leave the end date blank to keep it going.
-3. Enter the reason and submit.
+@fig flex
+1) Choose a work pattern.
+2) For staggered hours, choose a start time.
+3) Choose when it starts.
+4) The end date. Leave it blank to keep it going.
+5) Choose the days it applies to.
+6) A preview of your start and finish times once approved.
+1. Fill in the form, enter a reason and submit.
 @ok Once approved, the new hours apply to your clock card from the start date. Nothing changes before approval.
 With fully flexible hours, a bar shows the hours you need this month and the hours worked so far.
 @tip Crew and employees on a shift roster cannot apply. Ask your roster manager.
@@ -51,8 +71,11 @@ With fully flexible hours, a bar shows the hours you need this month and the hou
 ## ot | Signing an overtime form | 2
 On a day with an overtime order, a form is created when you clock out.
 1. Select 「Review and sign」 on the clock card.
-2. Check the start and end times. If they are wrong, change them and enter a reason.
-3. Select 「Sign」 and add your signature.
+@fig otform
+1) Your shift, your clock record and the ordered time for that day.
+2) When the overtime started and ended. Change it if it is wrong.
+3) If you changed the time, enter a reason.
+4) Select **Sign** and add your signature.
 @ok Your manager is asked to approve it. Once approved, the overtime is added to your attendance. If it is returned, read the reason and sign again.
 ### If you stayed late without an order
 When you stay after your shift, you are asked whether it was work. Select 「It was work」 and describe it to create a form, or 「Not work」 if it was not.
@@ -95,9 +118,29 @@ Select 「Leave cancellation」, attach the leave document as a related document
 2. Enter the date, times and work, then select 「Order」.
 If an order goes over the limit or overlaps a shift, you are told who it affects and nothing is saved.
 ### Approving overtime
-Under 「Awaiting approval」, compare the ordered time, the actual record and this week's overtime (this month's in Japan), then approve or return it. You can select several and approve them together. Nobody can approve their own overtime.
+Under 「Awaiting approval」, review each form.
+@fig otok
+1) **Order overtime**. You can order it for several people at once.
+2) The employee, date and overtime hours. The work and the actual clock record are shown below.
+3) Whether it ended later than ordered, and how much overtime was used this week. For employees in Japan, it shows this month.
+4) View the employee's signature.
+5) **Return**. Send it back with a reason.
+6) **Approve**. It is added to attendance right away.
+You can select several and approve them together. Nobody can approve their own overtime.
 ### Comparing records
-In 「Department clock」, select a name to see planned hours, clock records, card records and overtime side by side for each day. Late arrivals, missing records and clock-ins outside the workplace are marked in color. You can download the tables as files that open in Excel.
+At the top, open 「Department clock」 and select a name.
+@fig ckrep
+1) The month to check.
+2) Approved overtime, days to check, and employees close to the limit.
+3) Download the tables as files that open in Excel.
+4) One employee's month. Select the name to open the daily view.
+@fig ckday
+1) The planned hours.
+2) When the employee clocked in. The clock-out is on its right.
+3) The time from the card reader, shown when card data has been imported.
+4) Overtime and its approval status.
+5) Late arrivals, missing records and other points to check, marked in color.
+On a phone, swipe the table sideways.
 @tip Attendance managers can fix times with 「Correct」 and load existing card data with 「Import card data」. The previous time and the reason stay in 「History」.
 
 ## dept | Checking your team (department heads) | 3
@@ -148,10 +191,13 @@ These dates are not counted when leave days are calculated. Korean and Japanese 
 
 ## ckset | Clock settings (attendance managers) | 3
 Set your company's rules in 「Clock settings」. Only company-wide attendance managers see it.
-1. Enter the regular start time, daily hours and break.
-2. Choose whether to use staggered hours and fully flexible hours. Fully flexible needs a labor agreement date.
-3. Check the overtime limits. Values above the legal maximum are not accepted.
-4. Register each workplace with a name, location and radius under 「Add workplace」. If you are there now, use 「Use my current location」. Without a workplace, location is never checked.
+@fig ckset
+1) Choose whether to use clock-in and location check.
+2) Enter the regular start time, daily hours, break and late arrival allowance.
+3) Choose whether to use staggered hours and fully flexible hours. Fully flexible needs a labor agreement date.
+4) The overtime limits. Values above the legal maximum are not accepted.
+1. Check the settings and select 「Save」.
+2. Register each workplace with a name, location and radius under 「Add workplace」. If you are there now, use 「Use my current location」. Without a workplace, location is never checked.
 @warn Work-hour rules and limits must match your rules of employment and labor agreements. Have them checked by a labor specialist when you first set them. In Korea, also check the consent and filing rules of the Location Information Act before using location check.
 
 ## qa | Questions
