@@ -501,7 +501,7 @@ async def main():
                         # v0.23.3: 배포 주소는 같은 주소의 /assets/help/ko_rvdsr.mp4, PC(file://)는 같은 폴더의 파일을 먼저 쓰고 없으면 배포 주소의 영상
                         r=await pg.evaluate("(()=>{const v=document.getElementById('hvV');return [location.protocol,v?decodeURIComponent(v.getAttribute('src')):'',!document.querySelector('#hvBox iframe'),!!document.querySelector('#sheet [data-act=hvPlay][data-n=\"2\"]'),!!document.querySelector('#sheet [data-act=hvPlay][data-n=\"4\"]')];})()")
                         LV='도움말영상/Liberaura_Revenue_도움말_03_판매보고_작성결재.mp4';hv=os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','dist',LV))
-                        okv=r[1]==('/assets/help/ko_rvdsr.mp4' if r[0]!='file:' else LV if hv else 'https://liberaura-works.pages.dev/assets/help/ko_rvdsr.mp4') and r[2] and r[3] and r[4]
+                        okv=r[1]==('/assets/help/ko_rvdsr.mp4?v=241' if r[0]!='file:' else LV if hv else 'https://liberaura-works.pages.dev/assets/help/ko_rvdsr.mp4?v=241') and r[2] and r[3] and r[4]
                         if not okv:bad.append(name+' 도움말 영상 재생 '+json.dumps(r,ensure_ascii=False))
                         await pg.evaluate("UI.sheetX()")
                     await p3.reload();await p3.wait_for_function(RDY,timeout=60000)
