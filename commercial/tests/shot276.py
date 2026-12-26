@@ -55,6 +55,7 @@ async def main():
             fp=await (await dl.value).path();chk('BEGIN:VCALENDAR' in open(fp,encoding='utf-8').read(),'파일 저장')
             ics=f"BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:g1\r\nDTSTART;TZID=Asia/Tokyo:{td.replace('-','')}T080000\r\nDTEND;TZID=Asia/Tokyo:{td.replace('-','')}T084500\r\nSUMMARY:구글 조찬\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";open('/tmp/s276.ics','w',newline='').write(ics)
             await A.set_input_files('#caF','/tmp/s276.ics');await A.wait_for_selector('#cfmOk');await A.click('#cfmOk');await A.wait_for_timeout(900);chk(sql("SELECT s,e FROM cal_ev WHERE ttl='구글 조찬'")==[('08:00','08:45')],'가져오기: 시각',sql("SELECT s,e FROM cal_ev"))
+            open('/tmp/s276b.ics','w',newline='').write(ics.replace('SUMMARY','STATUS:CANCELLED\r\nSUMMARY'));await A.set_input_files('#caF','/tmp/s276b.ics');await A.wait_for_selector('#cfmOk');await A.click('#cfmOk');await A.wait_for_timeout(900);chk(sql("SELECT COUNT(*) FROM cal_ev WHERE ttl='구글 조찬'")==[(0,)],'취소된 일정만 있는 파일: 전에 가져온 일정 삭제')
             await A.click('[data-ca="off"]');await A.wait_for_selector('#cfmOk');await A.click('#cfmOk');await A.wait_for_timeout(700)
             try:urllib.request.urlopen(u1);z=200
             except urllib.error.HTTPError as e:z=e.code
