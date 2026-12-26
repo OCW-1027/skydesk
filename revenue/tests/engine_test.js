@@ -467,7 +467,7 @@ console.log('search',RV.search(D,S0,RV.pnrCode(D.pnr[500])).n,RV.search(D,S0,'�
   const prep=()=>{const S=cl(S0);RV.authSync(D,S);rev(S,nb,98,D.T-8);reg(S,nb,C1,{pct:100},D.T-8);return S;};
   const Sp=nb?prep():null,kb=nb?D.AUTH.findIndex(A=>A&&A.id===nb):-1,f0=nb?RV.audit(D).find(q=>q.liable==='ADM'&&q.rule==='fare'&&RV.auOf(D,q.i)===kb&&!D._fb.has(q.id)&&!RV.held(D,Sp,q.i)):null;
   if(!f0)ok(true,'R7-01 · R7-02 해당 적발 없음(기준일 자료)');else{const id=f0.id,i=f0.i,v0=sum(f0);
-    /* R7-01: 발행일 T−1에 번호 정정 5건(경우가 너무 많아 금액 확인 필요) + 다음 날 등록한 번호로 정정 · 취소 → 다음 날 등록한 번호는 후보가 아님 → 등록 취소 가능 */
+    /* R7-01: 발행일 T−1에 번호 정정 5건(경우가 많아 금액 확인 필요) + 다음 날 등록한 번호로 정정 · 취소 → 다음 날 등록한 번호는 후보가 아님 → 등록 취소 가능 */
     {const S=prep();RV.admSet(D,S,RV.audit(D).find(q=>q.id===id),'issued');S.adm[id].day=D.T-1;for(let k=0;k<5;k++)fix(S,{i,kind:'au',to:k%2?nb:C1},D.T-1);reg(S,nb,C4,{pct:100},D.T);const fid=fix(S,{i,kind:'au',to:C4},D.T);RV.fixRevoke(D,S,fid,'u1','시험');RV.authSync(D,S);
       const T=cl(S);delete T.adm[id].f;led(T);const u=T.adm[id].f,a=u.aids||[u.aid];RV.authSync(D,T);
       ok(u.unk&&u.amt===0&&a.includes(nb)&&a.includes(C1)&&!a.includes(C4)&&!RV.authBusy(D,T,C4)&&RV.authUnreg(D,cl(T),C4)===true&&RV.authBusy(D,T,C1)&&RV.authBusy(D,T,nb),'R7-01 같은 날 정정 5건: 금액 확인 필요 · 번호 후보는 발행일에 적용될 수 있었던 '+nb+' · '+C1+'만 — 다음 날 등록한 '+C4+'는 등록 취소 가능');}

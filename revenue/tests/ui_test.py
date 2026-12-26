@@ -281,7 +281,7 @@ async def main():
                     async def until(js,t=15000):
                         try:await pg.wait_for_function(js,timeout=t);return True
                         except Exception:return False
-                    async def sw(u):   # 다른 탭(p3)에서 사용자를 바꿔 확정하고, 이 탭 화면이 그 사용자가 될 때까지
+                    async def sw(u):   # 다른 탭(p3)에서 사용자를 변경해 확정하고, 이 탭 화면이 그 사용자가 될 때까지
                         await p3.evaluate(f"UI.sync();UI.ACT.setMe({{id:'{u}'}})");await p3.evaluate("UI.saveWait()");await until(f"UI.A.S.me==='{u}'");return await pg.evaluate("UI.A.S.me")
                     async def rel():   # 첨부 저장을 풀고 거절 안내까지
                         g=await pg.evaluate("window.__gated");await pg.evaluate("window.__gate&&window.__gate()");await until("window.__tl.join(' ').includes('바뀌어')");await pg.wait_for_timeout(200);return g

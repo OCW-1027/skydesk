@@ -133,7 +133,7 @@ with sync_playwright() as p:
     # 5) 원래 창에서 열기(답 확인)
     go(pg,'dash');go(pp,'au-new');pp.click('#popbar [data-act=popMain]');pp.wait_for_timeout(900)
     ok(ev("location.hash")=='#/au-new' and '원래 창에서 열었습니다' in toast(pp),'5-1 새 창 「원래 창에서 열기」 → 원래 창이 그 화면을 열고 답 → 「열었습니다」')
-    go(pp,'in-up');ok('새 창에서는 보이지 않습니다' in pp.inner_text('#pg'),'5-2 새 창에서 입력 화면으로 가면 내용 대신 원래 창 안내')
+    go(pp,'in-up');ok('새 창에서는 표시되지 않습니다' in pp.inner_text('#pg'),'5-2 새 창에서 입력 화면으로 가면 내용 대신 원래 창 안내')
     pp.click('#pg [data-act=popMain]');pp.wait_for_timeout(900);ok(ev("location.hash")=='#/in-up','5-3 입력 화면은 원래 창에서 열림')
     go(pg,'dash')
     T=ev("UI.A.D.T");N=ev("UI.A.D.n")
@@ -214,7 +214,7 @@ with sync_playwright() as p:
     pq=pi3.value;pq.wait_for_function(RDY,timeout=60000);pq.wait_for_timeout(400)
     ev(f"UI.ACT.setMe({{id:'{unit}'}})");SETTLE(pg);pq.wait_for_timeout(1500)
     r=pq.evaluate("({h:location.hash,t:document.querySelector('#pg').innerText,ti:document.title,nm:document.querySelector('#popNm').textContent})")
-    ok(r['h']=='#/dsr-my' and '새 창에서는 보이지 않습니다' in r['t'] and r['ti'].startswith('작성 · 상신') and r['nm']=='작성 · 상신','R39-06 사용자 전환 뒤 실제 화면(작성 · 상신)에 분리 제외 · 제목 '+json.dumps(r,ensure_ascii=False))
+    ok(r['h']=='#/dsr-my' and '새 창에서는 표시되지 않습니다' in r['t'] and r['ti'].startswith('작성 · 상신') and r['nm']=='작성 · 상신','R39-06 사용자 전환 뒤 실제 화면(작성 · 상신)에 분리 제외 · 제목 '+json.dumps(r,ensure_ascii=False))
     ev("UI.ACT.setMe({id:'u1'})");SETTLE(pg);pq.wait_for_timeout(1200);pq.close()
     # BSP 업로드 · 삭제는 상태를 바꾸기 전에 막음
     pb2=page();pb2.goto(URL+'&pop=st-bsp#/st-bsp');pb2.wait_for_function(RDY,timeout=60000);pb2.wait_for_timeout(400)
@@ -1134,7 +1134,7 @@ with sync_playwright() as p:
     LGQ="UI.sdb.get().then(g=>g.S.log.filter(x=>typeof x.m==='string'&&x.m.indexOf('330,000원')>=0&&x.u==='u1').length)";lg0=a4.evaluate(LGQ)
     TC(b4);b4.click(GVS);rb=b4.evaluate("UI.saveWait()");b4.wait_for_timeout(400);tb=TL(b4);mb=b4.evaluate("[UI.A.S.me,!document.querySelector('#sheet').hidden]");UNSTALE(b4)
     g2=a4.evaluate(GSALE,'R58a');lg=a4.evaluate(LGQ)-lg0
-    ok(g1['me']=='u4' and '사용자를 바꿔' in tb and mb==['u4',False] and g2['s']==[] and g2['me']=='u4' and lg==0,'R58-01 일반 저장 — 다른 탭이 사용자를 바꿔 먼저 확정하면 이전 사용자 양식의 판매는 거절(판매 · 처리 기록 없음) · 화면 u4 · 입력 창 닫음 '+json.dumps([g1,rb,tb,mb,g2,lg],ensure_ascii=False))
+    ok(g1['me']=='u4' and '사용자를 변경해' in tb and mb==['u4',False] and g2['s']==[] and g2['me']=='u4' and lg==0,'R58-01 일반 저장 — 다른 탭이 사용자를 변경해 먼저 확정하면 이전 사용자 양식의 판매는 거절(판매 · 처리 기록 없음) · 화면 u4 · 입력 창 닫음 '+json.dumps([g1,rb,tb,mb,g2,lg],ensure_ascii=False))
     # R58-01 남은 저장: A가 u4로 전환을 확정한 뒤, 그걸 못 본 B가 u1로 제출(잠금 대기)하고 떠남 → 남은 저장을 처리할 때 이전 사용자 처리는 버리고 안내
     U1();SYNC3();STALE(b4,'sync');a4.evaluate("UI.ACT.setMe({id:'u4'})");a4.evaluate("UI.saveWait()")
     h4=cx4.new_page();h4.goto(f'http://127.0.0.1:{PORT}/vela_master.json');HOLD(h4)

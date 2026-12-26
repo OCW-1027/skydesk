@@ -98,7 +98,7 @@ function vMenu(){const E=canE(),c=cfg().menu,ord=U.menuOrd();if(!ord.includes(P.
     <section><h2>세부 화면</h2><div class="bar">${segSel('ad.mod',ord.map(k=>[k,esc(nmE(k))]),mk)}</div>
       ${tbl([{h:'순서',a:'c',w:'92px'},{h:'화면'},{h:'대상',a:'c'},{h:'사용 여부',a:'c'},{h:'이름',a:'c'}],io.map((k,i)=>{const x=m0.it.find(y=>y[0]===k);return {cls:c.off[k]&&!U.FIXI[k]?'dim':'',c:[mv(k,i,io.length,mk),nmC(k),AUD[x[3]]||'공통',tg(k,U.FIXI[k]),rn(k)]};}),{cls:'plain'})}
       ${E&&changed?'<div class="bar"><button type="button" class="btn q" data-act="adMenuReset">기본 구성으로 복원</button></div>':''}
-      <ul class="sm mut lgd"><li>미사용으로 변경한 업무 영역과 화면은 모든 사용자의 메뉴에서 제외되며 주소로도 열 수 없습니다. 자료와 처리 내용은 그대로 유지됩니다.</li><li>「필수」 항목(관리 영역, 도움말, 문서 화면의 상위 화면)은 미사용으로 변경할 수 없습니다.</li><li>사용자별 메뉴는 여기서 정한 구성에 <a href="#/ad-role">역할 · 권한</a>을 적용한 결과입니다.</li></ul></section>`;}
+      <ul class="sm mut lgd"><li>미사용으로 변경한 업무 영역과 화면은 모든 사용자의 메뉴에서 제외되며 주소로도 열 수 없습니다. 자료와 처리 내용은 그대로 유지됩니다.</li><li>「필수」 항목(관리 영역, 도움말, 문서 화면의 상위 화면)은 미사용으로 변경할 수 없습니다.</li><li>사용자별 메뉴는 이 화면에서 정한 구성에 <a href="#/ad-role">역할 · 권한</a>을 적용한 결과입니다.</li></ul></section>`;}
 ACT.adMv=d=>{const dir=+d.dir,o=d.mod?U.itemOrd(d.mod):U.menuOrd(),i=o.indexOf(d.k),j=i+dir;if(i<0||j<0||j>=o.length)return;[o[i],o[j]]=[o[j],o[i]];
   admDo(`「${nmE(d.k)}」의 메뉴 순서를 변경했습니다.`,c=>{if(d.mod)c.menu.iord[d.mod]=o;else c.menu.mord=o;},[{k:'메뉴',tg:nmE(d.k),b:(i+1)+'번째',a:(j+1)+'번째'}]);};
 ACT.adTog=d=>{const k=d.k;if(U.FIXM[k]||U.FIXI[k])return;const off=!cfg().menu.off[k];admDo(`「${nmE(k)}」 메뉴를 「${off?'미사용':'사용'}」으로 변경했습니다.`,c=>{if(off)c.menu.off[k]=1;else delete c.menu.off[k];},[{k:'메뉴',tg:nmE(k),b:off?'사용':'미사용',a:off?'미사용':'사용'}]);};

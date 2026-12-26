@@ -15,6 +15,36 @@ def _live(q):
     except Exception:return False
 TABS='.dpan[hidden]{display:block!important}'   # v0.22.0: 거래 상세의 모든 탭을 펼쳐 전체 글자를 검사(탭 전환 자체는 ui_x25_test.py)
 INIT="addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');s.textContent='%s';document.head.appendChild(s);});"%TABS
+# v0.24.2: 화면(ui_x29.js)이 줄바꿈 자리를 정하려고 넣는 보이지 않는 문자(U+00A0 · U+2060)를 빼고 글자를 읽음 — 견주는 내용은 그대로
+PLAIN="""(()=>{const f=s=>typeof s==='string'?s.replace(/\\u00a0/g,' ').replace(/\\u2060/g,''):s;for(const [P,k] of [[HTMLElement.prototype,'innerText'],[Node.prototype,'textContent']]){const d=Object.getOwnPropertyDescriptor(P,k);Object.defineProperty(P,k,{configurable:true,enumerable:d.enumerable,get(){return f(d.get.call(this));},set(v){d.set.call(this,v);}});}})()"""
+def plain(s):return s.replace('\u00a0',' ').replace('\u2060','') if isinstance(s,str) else [plain(x) for x in s] if isinstance(s,list) else s
+def _plain_sync():
+    from playwright.sync_api import Page,Locator,ElementHandle
+    g=Page.goto
+    def gt(self,*a,**k):
+        if not getattr(self,'_pl',0):self._pl=1;self.add_init_script(PLAIN)
+        return g(self,*a,**k)
+    Page.goto=gt
+    for C in (Page,Locator,ElementHandle):
+        for n in ('inner_text','text_content','all_inner_texts','all_text_contents'):
+            if hasattr(C,n):
+                def mk(o):return lambda self,*a,**k:plain(o(self,*a,**k))
+                setattr(C,n,mk(getattr(C,n)))
+def _plain_async():
+    from playwright.async_api import Page,Locator,ElementHandle
+    g=Page.goto
+    async def gt(self,*a,**k):
+        if not getattr(self,'_pl',0):self._pl=1;await self.add_init_script(PLAIN)
+        return await g(self,*a,**k)
+    Page.goto=gt
+    for C in (Page,Locator,ElementHandle):
+        for n in ('inner_text','text_content','all_inner_texts','all_text_contents'):
+            if hasattr(C,n):
+                def mk(o):
+                    async def r(self,*a,**k):return plain(await o(self,*a,**k))
+                    return r
+                setattr(C,n,mk(getattr(C,n)))
+_plain_sync();_plain_async()
 def patch_sync(tabs=True):
     from playwright.sync_api import Page
     if tabs:
