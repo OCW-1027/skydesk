@@ -4741,11 +4741,12 @@ async function wkApi(R) {
     /* 마감: 「열림 → 마감」으로 변경하는 문장이 성공했을 때만, 같은 묶음에서 그달 집계를 새로 만듦(겹쳐 눌러도 한 번). 집계 = 취소되지 않은 줄, 실적 시각이 있으면 실적으로 */
     const me = `EXISTS (SELECT 1 FROM wk_close c WHERE c.ym=? AND c.st='closed' AND c.t=? AND c.by_uid=?)`, B = [ym, t, u.id];
     /* 정산에 쓴 자료(출퇴근 · 근무 형태 · 근무 · 휴가 · 설정)가 마감하는 순간에도 같을 때만 마감. 달라졌으면 다시 셈 */
-    const SIG = `(SELECT COUNT(*)||':'||COALESCE(SUM(u), 0) FROM wk_clock WHERE substr(d, 1, 7)=?)||'/'||(SELECT COUNT(*)||':'||COALESCE(SUM(u), 0) FROM wk_duties WHERE ym=? AND src<>'clk')||'/'||(SELECT COUNT(*)||':'||COALESCE(SUM(ok_t), 0) FROM wk_flex)||'/'||COALESCE((SELECT GROUP_CONCAT(k||u) FROM settings WHERE k IN ('ck','hol')), '')`;
-    let rs; for (let k = 0; k < 3; k++) { const sig = (await db.prepare(`SELECT ${SIG} AS s`).bind(ym, ym).first()).s;
+    const SIG = `(SELECT COUNT(*)||':'||COALESCE(SUM(u), 0) FROM wk_clock WHERE substr(d, 1, 7)=?)||'/'||(SELECT COUNT(*)||':'||COALESCE(SUM(u), 0) FROM wk_duties WHERE e>? AND s<? AND src<>'clk')||'/'||(SELECT COUNT(*)||':'||COALESCE(SUM(ok_t), 0) FROM wk_flex)||'/'||COALESCE((SELECT GROUP_CONCAT(k||u) FROM settings WHERE k IN ('ck','hol')), '')`;
+    const sz = CLKR.day0(ym + '-01', tz), SB = [ym, sz - 864e5, sz + 33 * 864e5];   // 앞 달에서 이어지는 근무 · 휴가도 — ckCtx가 읽는 기간을 모두 덮음
+    let rs; for (let k = 0; k < 3; k++) { const sig = (await db.prepare(`SELECT ${SIG} AS s`).bind(...SB).first()).s;
     const FX = JSON.stringify((await ckSettle(db, ym)).filter(x => x.ot > 0).map(x => [x.uid, x.ot])), fz = Date.parse(ym + '-01T00:00:00Z') - tz * 3600e3;   // 판 37: 플렉시블은 달이 끝난 뒤 법정 총시간을 넘은 만큼만 연장으로(근무시간 0인 줄)
     rs = await db.batch([
-      db.prepare(`INSERT INTO wk_close(ym, st, by_uid, t) SELECT ?, 'closed', ?, ? WHERE ${SIG}=? ON CONFLICT(ym) DO UPDATE SET st='closed', by_uid=excluded.by_uid, t=excluded.t WHERE wk_close.st<>'closed'`).bind(ym, u.id, t, ym, ym, sig),
+      db.prepare(`INSERT INTO wk_close(ym, st, by_uid, t) SELECT ?, 'closed', ?, ? WHERE ${SIG}=? ON CONFLICT(ym) DO UPDATE SET st='closed', by_uid=excluded.by_uid, t=excluded.t WHERE wk_close.st<>'closed'`).bind(ym, u.id, t, ...SB, sig),
       db.prepare(`DELETE FROM wk_duties WHERE src='clk' AND ref='fx:'||? AND ${me}`).bind(ym, ...B),
       db.prepare(`INSERT INTO wk_duties(id, uid, kind, s, e, ot, src, ref, st, ym, note, by_uid, t, u) SELECT 'fx_'||?||'_'||(j.value->>0), j.value->>0, 'off', ?, ?, j.value->>1, 'clk', 'fx:'||?, 'done', ?, '플렉시블 정산', 'sys', ?, ? FROM json_each(?) j WHERE ${me}`).bind(ym, fz, fz + 1, ym, ym, t, t, FX, ...B),
       db.prepare(`DELETE FROM wk_month WHERE ym=? AND ${me}`).bind(ym, ...B),
