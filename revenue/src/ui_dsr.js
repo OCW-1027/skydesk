@@ -138,7 +138,7 @@ ACT.dsrKeepUse=async d=>{fresh();const K=kk(d.key),k=A.dsrKeep[K];if(!k)return U
   if(location.hash!==h0||A.dsrEdit!==e0){U.toast('다른 화면으로 이동해 작성하던 내용을 불러오지 않았습니다. 해당 보고에서 다시 불러오십시오.');return;}   /* v0.11.13(26차 R26-02): 첨부 확인 사이 다른 보고 · 양식으로 이동 — 지금 양식과 보관분 모두 그대로 */
   const q=key2(d.key),o=A.L.dsr(q[0],q[1]);if(!['none','draft','ret'].includes(o.st))return;
   if(miss.length)k.att=k.att.filter(a=>!miss.includes(a));{const f=$('#dsrF');if(f)f.dataset.key='';}/* 화면의 옛 입력값이 불러온 내용을 덮지 않게 */editInit(o);Object.assign(A.dsrEdit,{cash:k.cash,dep:k.dep,dep2:k.dep2||'',depDay:k.depDay,why:k.why,memo:k.memo,att:k.att.map(a=>Object.assign({},a))});
-  delete A.dsrKeep[K];keepSave();if(miss.length)A.dsrEdit.err=[`첨부 파일 ${miss.length}개를 이 브라우저에서 찾을 수 없어 뺐습니다(데모 초기화 등으로 삭제됨). 필요한 증빙을 다시 첨부하십시오.`];
+  delete A.dsrKeep[K];keepSave();if(miss.length)A.dsrEdit.err=[`첨부 파일 ${miss.length}개를 이 브라우저에서 찾을 수 없어 제외했습니다(데모 초기화 등으로 삭제됨). 필요한 증빙을 다시 첨부하십시오.`];
   U.render();U.toast(miss.length?'작성하던 내용을 다시 입력했습니다. 찾을 수 없는 첨부 파일은 다시 첨부하십시오.':'작성하던 내용을 다시 입력했습니다. 확인한 뒤 저장 또는 상신하십시오.');};
 ACT.dsrKeepDrop=d=>{delete A.dsrKeep[kk(d.key)];keepSave();U.render();};
 const conflict=e=>{if(dirty(e))park(e);A.dsrEdit=null;U.render();U.toast(dirty(e)?'다른 탭 또는 다른 사용자가 이 보고를 먼저 저장했습니다. 작성하던 내용은 보관했습니다.':'다른 탭 또는 다른 사용자가 이 보고를 먼저 저장했습니다. 최신 내용을 확인하십시오.');};
@@ -239,7 +239,7 @@ function vDoc(arg){const q=String(arg||'').split('-').map(Number),ag=q[0],day=q[
     ${rt?`<div class="prob red"><h3>반려 — ${uFull(rt.u)}</h3><p style="margin:4px 0 0">${esc(rt.m||'사유가 기재되지 않았습니다.')}</p><p class="sm mut" style="margin:6px 0 0">${md(rt.day)} ${rt.hm} · 판매 담당이 보완한 뒤 재상신합니다.</p></div>`:''}
     ${hint}
     ${canW?keepH(o,edit):''}${noteH(o)}
-    <section><h2>결제 수단별 집계 <span class="sm mut">단위 ${c?CUR[c]:'원'} · 예약 시스템 자료 기준</span></h2>${sum}<p class="sm mut">판매 부서는 현금 · 계좌이체 수납분만 실사해 보고합니다. 카드 결제분은 카드 승인 자료에서 자동으로 반영하며, 카드사 입금은 <b>정산 → 입금 대조</b>에서 맞춰 봅니다.</p></section>
+    <section><h2>결제 수단별 집계 <span class="sm mut">단위 ${c?CUR[c]:'원'} · 예약 시스템 자료 기준</span></h2>${sum}<p class="sm mut">판매 부서는 현금 · 계좌이체 수납분만 실사해 보고합니다. 카드 결제분은 카드 승인 자료에서 자동으로 반영하며, 카드사 입금은 <b>정산 → 입금 대조</b>에서 대조합니다.</p></section>
     ${edit?`<section><h2>${o.st==='ret'?'보완 · 재상신':'보고 입력'}</h2>${formH(o)}</section>`:r?`<section><h2>입금 내역 · 증빙</h2><div class="g2 dg2"><div>${dkv}</div><div>${chkH(o,hq)}</div></div>${evs}</section>`:`<p class="empty">아직 작성되지 않았습니다.${hq?' 판매 부서의 작성 · 결재가 완료되면 검증할 수 있습니다.':''}</p>`}
     ${act}
     <section><h2>판매 명세 <span class="sm mut">${N(lines.length)}건</span></h2><div class="bar np"><button type="button" class="btn g" data-act="gridCsv">CSV</button><button type="button" class="btn q" data-act="print">인쇄</button></div>${lt}${lines.length>10?`<div class="bar"><button type="button" class="btn q" data-act="set" data-k="dsr.all" data-v="${P.dsr.all?0:1}">${P.dsr.all?'10건만 표시':'전체 '+N(lines.length)+'건 표시'}</button></div>`:''}</section>

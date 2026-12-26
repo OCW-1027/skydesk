@@ -1,5 +1,5 @@
 /* SkyDesk Revenue — 승인 번호(v0.7): 표준 양식 하나로 기안 · 결재 · 일괄 등록 · 항공권 자동 대조
-   영업이 발행하는 승인 번호(공시 운임보다 낮게 팔거나 무상으로 발권할 수 있는 근거)를 한 가지 틀로 받는다.
+   영업이 발행하는 승인 번호(공시 운임보다 낮게 판매하거나 무상으로 발권할 수 있는 근거)를 한 가지 틀로 받는다.
    틀: 번호 · 종류 · 등급 · 지역/노선 · 판매처 · 탑승 기간 · 운임 기준 · 발권 한도 · 성수기 제외. 번호가 몇 건이든 심사 규칙은 이 틀 하나만 읽는다.
    등록 경로 ① 기안 → 결재(결재가 완료되면 등록 · 그룹웨어 전송 기록) ② 기존 발행분 양식 파일 일괄 등록.
    항공권에 기재된 번호가 등록되어 있지 않으면 「미등록」으로 두고 판정하지 않는다. 등록하는 순간 조건 · 승인 운임 · 한도를 대조한다. */
@@ -111,7 +111,7 @@ function authSubmit(D,S,x,u,why,ctx){const rev=x.rev&&S.auth.rec[x.rev]?x.rev:''
 /* 결재: 기안자 본인은 결재할 수 없다. 결재가 완료되면 번호를 등록(조건 변경이면 교체)하고 그룹웨어 전송을 기록(가상) */
 function authDecide(D,S,rid,u,okv,why){const q=authReqs(D,S).find(x=>x.rid===rid);if(!q||q.st!=='sub')return {err:'ST'};if(q.by===u)return {err:'SELF'};
   /* v0.20.9(R47-04) · v0.20.10(R48-04) 결재 시점 재검증: 새 번호 기안인데 그 번호가 이미 등록되어 있으면 결재하지 않는다 — 2단계 결재선의 1단계 결재 기록도 남기지 않는다
-     (다른 기안이 먼저 결재되었거나 파일로 등록됨 — 등록 조건을 덮어쓰지 않음. 반려는 가능 · 반려 후 번호를 바꿔 다시 기안) */
+     (다른 기안이 먼저 결재되었거나 파일로 등록됨 — 등록 조건을 덮어쓰지 않음. 반려는 가능 · 반려 후 번호를 변경해 다시 기안) */
   if(okv&&!q.rev&&authRegd(D,S,q.rec.id))return {err:'DUP'};
   if(q.line&&q.line.n>1){const k=q.a1?1:0,ur=RV.userOf(S,u);if(!ur||ur.role!==AROLE[k])return {err:'ROLE'};if(k&&q.a1.u===u)return {err:'SELF'};
     if(okv&&!k){const sp0=RV.stamp(S);S.auth.req[rid]=Object.assign({},q,{a1:{u,day:D.T,why:String(why||'').slice(0,200),ord:sp0.ord,ts:sp0.ts}});return {id:q.rec.id,step:1};}}
@@ -134,11 +134,11 @@ const nOf=(D,k)=>(D.AUTH[k]||{}).id||'',tkOf=x=>[x[0]].concat(x[3]),
   fixHist=S=>{const fq=(S.fix&&S.fix.req)||{};return Object.keys(fq).filter(k=>fq[k].st==='apv'||fq[k].st==='can').sort(bySeq).map(k=>{const q=fq[k];return [q.i,q.kind,q.to,q.more||[],q.aday||0,q.st==='can'?(q.cday||0):Infinity,k,q.from,q.day||0,q.aord||0,q.st==='can'?(q.cord||0):0,q.aday||0];});},        // [11] 결재일 원값(v0.9.1 — 순서 키 변환 전)        // [7] 신청 시점의 번호(v0.8.11) · [8] 신청일(v0.8.12)
   /* 항공권이 거쳐 간 번호: 원래 번호 + 그 항공권의 정정(취소한 것 포함) 대상 번호 */
   numHist=(D,hist)=>{const m=new Map();for(const x of hist)if(x[2])for(const t of tkOf(x)){let s=m.get(t);if(!s)m.set(t,s=new Set());s.add(x[2]);}return t=>{const s=new Set(m.get(t)||[]);s.add(nOf(D,D.au[t]));s.delete('');return s;};},
-  /* 정정 x가 항공권 i의 판정에 영향을 줄 수 있는지: 그 항공권의 정정이거나, i가 거쳐 간 번호를 쓰는(썼던 · 옮겨 가는) 다른 항공권의 정정 — 발권 한도처럼 같은 번호의 다른 항공권에 의존하는 판정 */
+  /* 정정 x가 항공권 i의 판정에 영향을 줄 수 있는지: 그 항공권의 정정이거나, i가 거쳐 간 번호를 사용하는(썼던 · 옮겨 가는) 다른 항공권의 정정 — 발권 한도처럼 같은 번호의 다른 항공권에 의존하는 판정 */
   fixRel=(H,x,i,Hi)=>{const tk=tkOf(x);if(tk.includes(i)||(x[2]&&Hi.has(x[2])))return true;for(const t of tk)for(const n of H(t))if(Hi.has(n))return true;return false;},
   fixOn=(x,d)=>x[4]<d&&x[5]>d,fixAmb=(x,d)=>x[4]<=d&&x[5]>=d&&(x[4]===d||x[5]===d);        // 발행일에 확실히 유효 / 같은 날 결재 · 취소되어 발행 전후를 가를 수 없음
 /* 고정 금액 없는 발행 기록을 현재 판정으로 보충해도 되는지(v0.8.6 · v0.8.7): 발행일(같은 날 포함) 이후에 관련 번호의 조건 변경 · 등록,
-   그 항공권 또는 같은 번호를 쓰는 다른 항공권의 정정 결재 · 정정 취소가 하나라도 있으면 현재 판정 ≠ 발행일 판정일 수 있으므로 재판정 대상 */
+   그 항공권 또는 같은 번호를 사용하는 다른 항공권의 정정 결재 · 정정 취소가 하나라도 있으면 현재 판정 ≠ 발행일 판정일 수 있으므로 재판정 대상 */
 function admDirty(D,S,i,day){const hist=fixHist(S),H=numHist(D,hist),Hi=H(i),rec=(S.auth&&S.auth.rec)||{};
   {const R=hist.filter(x=>fixRel(H,x,i,Hi)).map(x=>x[6]),a=R.slice().sort(),b=R.slice().sort(bySeq);if(a.some((k,q)=>k!==b[q]))return true;}        // 관련 정정의 문자열 · 숫자 순서가 다르면 현재 판정 ≠ 이전 판 발행일 판정일 수 있음(v0.9.1)
   for(const x of revsOf(S))if(x.q.aday>=day&&Hi.has(x.q.rec.id))return true;

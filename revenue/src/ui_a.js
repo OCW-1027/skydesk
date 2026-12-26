@@ -14,7 +14,7 @@ U.flowBand=m=>{const f=U.flowOf(m),cur=m===A.D.M0;
 U.dayChart=(n,h)=>{const {D,L}=A,pts=[];for(let d=D.T-n;d<=D.T-1;d++){const v=L.dayRev[d-D.F0]||0,dom=+dstr(d).slice(8);pts.push({v,tip:`${mdw(d)} ${W(v)}`,x:dom===1?md(d):dom>=28?'':(dom%10===0||(n<=45&&dom%5===0))?String(dom):''});}
   return cols(pts,{h:h||170,cls:n>45?'dense':''});};
 PAGES.today=()=>{const {D,S,L}=A,td=U.todos(),d=new Date(A.ASOF+'T00:00:00'),m=P.flowM;
-  let intro='';try{if(!localStorage.getItem('sdr-intro'))intro=`<div class="intro"><p><b>처음 이용하십니까?</b> 가상 항공사의 가상 자료로 동작하는 수입관리 재무 업무 관리 데모입니다. 할 일을 위에서부터 차례로 처리하면 전월 마감까지 진행됩니다.</p><a class="btn g" href="#/help">이용 안내</a><button type="button" class="btn q" data-act="introX">닫기</button></div>`;}catch(e){}
+  let intro='';try{if(!localStorage.getItem('sdr-intro'))intro=`<div class="intro"><p><b>처음 이용하십니까?</b> 가상 항공사의 가상 자료로 동작하는 수입관리 재무 업무 관리 데모입니다. 업무를 위에서부터 차례로 처리하면 전월 마감까지 진행됩니다.</p><a class="btn g" href="#/help">이용 안내</a><button type="button" class="btn q" data-act="introX">닫기</button></div>`;}catch(e){}
   const todo=td.length?`<ul class="todo">${td.map(t=>`<li class="lv-${t.lv}"><span class="stp">${t.stp}</span><div><b>${t.h}</b><p>${t.p}</p></div><button type="button" class="btn${t.lv==='inf'?' q':' g'}" data-act="go" data-to="${t.go}"${t.set?` data-set="${t.set}"`:''}>${t.b}</button></li>`).join('')}</ul>`:'';
   const rM=L.ma.get(D.M0)||new Float64Array(ACC.length),rev=-(rM[AI[4100]]+rM[AI[4110]]+rM[AI[4210]]);
   const months=[];for(let k=D.M0-3;k<=D.M0;k++)months.push([k,ymK(k)]);

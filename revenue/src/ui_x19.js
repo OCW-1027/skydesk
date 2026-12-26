@@ -30,11 +30,11 @@ U.popRouteOk=routeOk;
 if(!POP){
   /* ── 원래 창 ── */
   const POPW={};
-  ACT.popOpen=()=>{const r=raw(),b=base(r);if(POPNO.has(b)){U.toast('이 화면은 입력 · 설정 화면이라 새 창으로 나누지 않습니다. 이 창에서 쓰십시오.');return;}
+  ACT.popOpen=()=>{const r=raw(),b=base(r);if(POPNO.has(b)){U.toast('이 화면은 입력 · 설정 화면이라 새 창으로 나누지 않습니다. 이 창에서 사용하십시오.');return;}
     const q=new URLSearchParams(location.search);q.set('pop',b);const url=location.pathname+'?'+q.toString()+'#/'+r,nm='sdrpop_'+r.replace(/[^a-z0-9]/gi,'_');
     let w=POPW[nm];if(w&&!w.closed){try{w.focus();}catch(e){}return;}   /* 이미 열린 창은 다시 띄우지 않고 앞으로만 */
     const feat='popup=yes,width='+Math.min(1400,screen.availWidth||1400)+',height='+Math.min(900,screen.availHeight||900);
-    w=window.open('',nm,feat);if(!w){U.toast('브라우저가 새 창을 막았습니다. 주소창의 팝업 차단 표시를 눌러 이 사이트를 허용한 뒤 다시 누르십시오.');return;}
+    w=window.open('',nm,feat);if(!w){U.toast('브라우저가 새 창을 막았습니다. 주소창의 팝업 차단 표시를 선택해 이 사이트를 허용한 뒤 다시 누르십시오.');return;}
     let blank=true;try{blank=!w.location.href||w.location.href==='about:blank';}catch(e){blank=false;}
     if(blank)w.location.href=url;POPW[nm]=w;try{w.focus();}catch(e){}};
   U.popSaved=()=>{try{if(BC)BC.postMessage({t:'saved'});}catch(e){}};
@@ -108,7 +108,7 @@ if(!POP){
   window.addEventListener('pagehide',()=>{if(!ackId)return;try{const w=window.opener;w&&!w.closed&&w.postMessage({sdrpop:'cancel',id:ackId},ORG());}catch(x){}ackId='';clearTimeout(ackT);});
   ACT.popBack=()=>{const w=window.opener;if(w&&!w.closed){try{w.focus();}catch(e){}}else U.toast('원래 창이 없습니다.');};
   const r0=U.render;U.render=(...a)=>{r0(...a);const r=raw(),b=base(r);   /* 권한에 따른 이동이 끝난 실제 화면 기준 */
-    if(POPNO.has(b)&&A.D)$('#pg').innerHTML=`<header class="ph"><h1>${esc(NM(r))}</h1></header><p class="note">이 화면은 입력 · 설정 화면이라 새 창에서는 보이지 않습니다. 원래 창에서 쓰십시오.</p><p><button type="button" class="btn" data-act="popMain">원래 창에서 열기</button></p>`;
+    if(POPNO.has(b)&&A.D)$('#pg').innerHTML=`<header class="ph"><h1>${esc(NM(r))}</h1></header><p class="note">이 화면은 입력 · 설정 화면이라 새 창에서는 표시되지 않습니다. 원래 창에서 사용하십시오.</p><p><button type="button" class="btn" data-act="popMain">원래 창에서 열기</button></p>`;
     if(A.D&&U.rev()!==shown){shown=U.rev();at=Date.now();note();}
     const n=$('#popNm');if(n)n.textContent=NM(r);if(A.D){const en=U.lang&&U.lang()==='en';document.title=(en?U.tr(NM(r)):NM(r))+(en?' (new window · view only)':' (새 창 · 보기 전용)')+' — Liberaura Revenue';}
     if(!at){at=Date.now();note();}};
