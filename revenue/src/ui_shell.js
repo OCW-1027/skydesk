@@ -30,7 +30,7 @@ const MENU=[
     ['ru-fx','환율','통화별 기준 환율입니다. 외화 판매분은 발권 월 적용 환율로 원화 환산합니다.'],['ru-hol','공휴일 달력','판매 부서가 있는 나라의 공휴일입니다. 현금 · 계좌이체 수납분의 입금 기한을 그 나라의 은행 영업일로 계산하는 데 씁니다.'],['ru-oal','제휴 항공사','인터라인 · 공동운항 제휴 항공사와 정산 요율입니다.'],['ru-ag','판매처 · 정산처','판매처, 정산처, 계정 과목입니다.'],['ru-mst','기준 정보 변경','노선 기준 운임과 판매처 계약 수수료율을 기안 · 결재해 적용일부터 반영합니다. 적용 예정 값과 변경 이력을 함께 표시합니다.'],['ru-cc','부서 · 코스트센터','부서 코드표입니다. 판매액 · 수수료 · 할인 · 과부족 · 심사 금액의 귀속 부서를 이 표 하나로 정합니다. 표의 편집은 관리 처리 권한이 있는 사용자가 합니다.']]},
   {k:'adm',nm:'관리',it:[['ad-user','계정 관리','사용자 계정을 등록 · 수정하고 역할을 지정합니다. 퇴직 · 전출한 사용자의 계정은 사용 중지로 전환합니다.'],['ad-role','역할 · 권한','역할별로 업무 영역의 권한(없음 · 조회 · 처리)을 정합니다. 사용자에게는 역할을 지정해 권한을 부여합니다.'],
     ['ad-menu','메뉴 관리','업무 영역과 세부 화면의 표시 이름 · 순서 · 사용 여부를 정합니다. 변경하면 모든 사용자의 메뉴에 바로 적용됩니다.'],['ad-chk','권한 점검','직무 분리 충돌과 확인이 필요한 계정을 점검하고, 정기 점검 결과를 기록합니다.'],['ad-log','접속 · 변경 이력','계정 · 권한 · 메뉴의 변경 내역과 사용자 접속 기록입니다.']]},
-  {k:'sys',nm:'시스템',it:[['sy-log','처리 이력','이 브라우저에서 수행한 처리 내역입니다.'],['sy-if','연계 현황','외부 시스템 연계별 최근 수신 상태입니다.'],['help','도움말','Liberaura Revenue는 항공사 수입관리 부서의 재무 업무(판매 대금 수납, 판매 보고 결재, 심사, 탑승 실적에 따른 수익 인식, 정산, 월 마감)를 하나의 흐름으로 관리하는 데모입니다.']]}];
+  {k:'sys',nm:'설정',it:[['sy-log','처리 이력','이 브라우저에서 수행한 처리 내역입니다.'],['sy-if','연계 현황','외부 시스템 연계별 최근 수신 상태입니다.'],['help','도움말','Liberaura Revenue는 항공사 수입관리 부서의 재무 업무(판매 대금 수납, 판매 보고 결재, 심사, 탑승 실적에 따른 수익 인식, 정산, 월 마감)를 하나의 흐름으로 관리하는 데모입니다.']]}];
 const VKEY={};MENU.forEach(m=>m.it.forEach(x=>VKEY[x[0]]={mod:m,nm:x[1],lead:x[2],aud:x[3]}));
 /* 메뉴 관리 설정(S.cfg.menu: 표시 이름 · 순서 · 사용 여부)을 MENU · VKEY에 반영. MENU0 = 기본 구성 */
 const MENU0=MENU.map(m=>({k:m.k,nm:m.nm,it:m.it.map(x=>x.slice())}));U.MENU0=MENU0;
@@ -272,9 +272,11 @@ U.render=()=>{if(!A.D)return;A.viewG=U.meGen;   /* v0.11.11(R24-01): 이 화면�
   if((isDoc&&(unit||!canSee('tx')))||(isDsr&&!canSee('dsr-stat'))||(!isDoc&&!isDsr&&!canSee(k))){k=home();isDoc=isDsr=false;try{history.replaceState(null,'','#/'+k);}catch(e){}}
   cur=isDoc?'tx':isDsr?'dsr-stat':k;
   const v=VKEY[cur],b=badges(),bd=(x,cls)=>x?`<i class="n${typeof x==='string'?' m':''}${cls||''}">${x}</i>`:'',mods=MENU.filter(m=>m.it.some(x=>vis(m,x)));
-  $('#mnM').innerHTML=`<div class="mods c${mods.length}">${mods.map(m=>`<a href="#/${m.it.find(x=>vis(m,x))[0]}" class="${m===v.mod?'on':''}"${m===v.mod?' aria-current="true"':''}>${m.nm}${bd(b.mod[m.k])}</a>`).join('')}</div>`;
+  const mm=mods.filter(m=>m.k!=='sys');   /* v0.24.3: 「설정」(처리 이력 · 연계 현황)은 메뉴 칸이 아니라 머리글 단추로 */
+  $('#mnM').innerHTML=`<div class="mods c${mm.length}">${mm.map(m=>`<a href="#/${m.it.find(x=>vis(m,x))[0]}" class="${m===v.mod?'on':''}"${m===v.mod?' aria-current="true"':''}>${m.nm}${bd(b.mod[m.k])}</a>`).join('')}</div>`;
   $('#mnS').innerHTML=`<div class="subs">${v.mod.it.filter(x=>vis(v.mod,x)).map(x=>`<a href="#/${x[0]}" class="${x[0]===cur?'on':''}"${x[0]===cur&&!isDsr&&!isDoc?' aria-current="page"':''}>${x[1]}${bd(b.it[x[0]])}</a>`).join('')}</div>`;
   const hb=$('#helpBtn');if(hb){if(cur==='help')hb.setAttribute('aria-current','page');else hb.removeAttribute('aria-current');}
+  const sb=$('#setBtn'),sm=mods.find(m=>m.k==='sys'),si=sm&&sm.it.find(x=>x[0]!=='help'&&vis(sm,x));if(sb){sb.hidden=!si;if(si){sb.setAttribute('href','#/'+si[0]);if(sb.textContent!==sm.nm)sb.textContent=sm.nm;}if(v.mod.k==='sys'&&cur!=='help')sb.setAttribute('aria-current','page');else sb.removeAttribute('aria-current');}
   const body=isDoc?PAGES.doc(arg):isDsr?U.DSR.vDoc(arg):FN[k]();
   $('#pg').innerHTML=k==='dash'&&!isDoc&&!isDsr?body:isDoc?`<p class="crumb">${v.mod.nm}<i>›</i><a href="#/tx">항공권 조회</a><i>›</i>거래 상세</p>${body.replace(/<p class="sm"><a href="#\/tx">[\s\S]*?<\/p>/,'')}`:
     isDsr?`<p class="crumb">${v.mod.nm}<i>›</i><a href="#/${unit?'dsr-my':'dsr-stat'}">${unit?'작성 · 상신':'DSR 현황'}</a><i>›</i>판매 보고</p>${body}`:
@@ -299,8 +301,11 @@ const fitBar=el=>{if(!el)return;el.classList.remove('ov',...NAVT);if(window.inne
 /* v0.20.21: 좁은 PC 창 · 태블릿(861px ~)에서 표가 테두리보다 넓으면 먼저 글자 · 간격을 줄이고(tig), 그래도 넘치면 그 표만 카드형(crd)으로 — 오른쪽 끝의 금액 · 처리 단추가 잘려 누를 수 없던 문제 */
 const fitTbl=()=>{const w=window.innerWidth;document.querySelectorAll('.tw>table.rsp').forEach(t=>{t.classList.remove('crd','tig');const ov=()=>t.scrollWidth>t.parentNode.clientWidth+1;if(w>860&&t.parentNode.clientWidth&&ov()){t.classList.add('tig');if(ov())t.classList.replace('tig','crd');}});};
 /* v0.24.0: 넓은 화면에서 메뉴가 머리글 오른쪽 단추와 겹치지 않게 그 폭만큼 비움 */
+/* v0.24.3: 조회 칸의 안내 글은 칸 너비에 다 들어가는 것으로(중간에 잘리지 않게) */
+const PHK=['예약번호 · 항공권 번호 · 승객 성 · 판매처','예약번호 · 항공권 번호 · 승객 성','예약번호 · 항공권 번호','예약번호'],PHE=['PNR · ticket · name','PNR · ticket','PNR'];let phC=null;
+const fitPh=()=>{const q=$('#findQ');if(!q||!q.offsetWidth)return;const cs=getComputedStyle(q),w=q.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-2;phC=phC||document.createElement('canvas').getContext('2d');phC.font=`${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;const L=U.lang()==='en'?PHE:PHK,x=L.find(t=>phC.measureText(t).width<=w)||L[L.length-1];if(q.placeholder!==x)q.placeholder=x;};
 const fitTop=()=>{const h=document.querySelector('header.top'),a=document.querySelector('#helpBtn');if(!h||!a||!a.offsetWidth)return;const v=Math.ceil(h.getBoundingClientRect().right-a.getBoundingClientRect().left+10)+'px',r=document.documentElement;if(r.style.getPropertyValue('--nr')!==v)r.style.setProperty('--nr',v);};
-U.fitNav=()=>{fitTop();fitBar(document.querySelector('#mnav .mods'));{const t=document.querySelector('#mnav .tools'),b=document.querySelector('#mnav .subs');if(t)t.classList.remove('tight');fitBar(b);if(t&&b&&b.classList.contains('t2')||b&&b.classList.contains('t3')){t.classList.add('tight');fitBar(b);}}   /* 세부 메뉴가 많으면 조회 칸을 줄여 자리를 냄 */
+U.fitNav=()=>{fitTop();fitBar(document.querySelector('#mnav .mods'));{const t=document.querySelector('#mnav .tools'),b=document.querySelector('#mnav .subs');if(t)t.classList.remove('tight');fitBar(b);if(t&&b&&b.classList.contains('t2')||b&&b.classList.contains('t3')){t.classList.add('tight');fitBar(b);}}fitPh();   /* 세부 메뉴가 많으면 조회 칸을 줄여 자리를 냄 */
   fitTbl();};
 /* v0.20.22(R60-04): 화면 내용이 바뀌거나 영어로 옮겨진 직후(그리기 전)에 다시 맞춤 — 첫 화면이 잠깐 넘쳐 보이지 않게. 클래스만 바꾸므로 되풀이되지 않음 */
 {const mo=new MutationObserver(U.fitNav);for(const id of ['mnav','pg','sheet']){const el=document.getElementById(id);if(el)mo.observe(el,{childList:true,characterData:true,subtree:true});}}

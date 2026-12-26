@@ -497,7 +497,7 @@ body.touring{padding-bottom:200px}body.touring .toast{bottom:auto;top:16px}
 .top .helpb:hover{background:#f3f6fa}.top .helpb[aria-current]{border-color:#0f2e57;color:#0f2e57;font-weight:700}
 .top .popb:hover{background:#f3f6fa}.top .popb:disabled{opacity:.45;cursor:default;background:#fff}
 
-.popwin #mnav,.popwin #who,.popwin .find,.popwin #popBtn,.popwin #helpBtn,.popwin .foot [data-act=reset]{display:none!important}
+.popwin #mnav,.popwin #who,.popwin .find,.popwin #popBtn,.popwin #helpBtn,.popwin #setBtn,.popwin .foot [data-act=reset]{display:none!important}
 .popbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 18px;background:#eef4ff;color:#1d3a6b;font-size:13px;border-bottom:1px solid #d6e2f7}
 .popbar b{font-size:14px}.popbar .poptag{color:#3b5b8f}.popbar .popat{color:#5a6b85;font-size:12px;margin-left:auto;white-space:nowrap}
 .popbar .btn{white-space:nowrap}
@@ -615,7 +615,11 @@ main:not(.wide){background:#fff;border:1px solid var(--line);border-radius:8px;m
   .subrow{display:block;padding:0}.subs{padding:8px}.subs a.on{border-color:#c9a14b;box-shadow:inset 0 0 0 1px #c9a14b}.tools{padding:0 8px 9px;gap:8px}.tools .find{flex:1;width:auto;order:0}.tools .asof{margin:0;font-size:12px}.tools .find input{padding:7px 10px}
   main,main.wide{padding:12px 10px 34px}main:not(.wide){margin:10px 8px;padding:16px 13px 30px}
   .hero{display:block;padding:0;border-radius:8px}.hero-h{padding:13px 14px;margin:0;border-bottom:1px solid var(--line)}.hero h1{font-size:16.5px}.kps{gap:0}.kp{border-left:0;border-top:1px solid var(--line2);padding:10px 14px}.kp:nth-child(-n+2){border-top:0}.kp:nth-child(even){border-left:1px solid var(--line2)}.dash,.dg,.dcol{gap:10px}}
-@media (max-width:430px){.top .brand{flex:1 1 calc(100% - 84px)}.top .sp{display:none}.top .helpb{order:1}.top .who{order:2;flex:1}.top .lang{order:3}}
+/* v0.24.3: 휴대폰 머리글은 한 줄 — 표지 · 도움말 · 설정 · 사용자(첫 글자) · 언어(두 글자) */
+.top .helpb[hidden]{display:none}.top .lang .ls{display:none}
+@media (max-width:480px){.top{flex-wrap:nowrap;gap:5px;padding:9px 10px}.top .brand{gap:6px;flex:none}.brand b{font-size:14.5px;letter-spacing:-.01em}.top .helpb,.top .lang{padding:0 7px;height:34px;display:inline-flex;align-items:center;font-size:12.5px}.top .whob{height:34px;padding:0 6px 0 3px;gap:4px}.top .whob>span:not(.av){display:none}.top .lang .lf{display:none}.top .lang .ls{display:inline}}
+@media (max-width:374px){.brand b{font-size:0}.brand b i{font-size:14.5px}}
+@media (max-width:394px){html.en .brand b{font-size:0}html.en .brand b i{font-size:14.5px}}
 .popwin .tools,.popwin .top .lang{display:none!important}
 @media print{main:not(.wide){border:0;margin:0}body{background:#fff}}
 /* v0.24.0: 시연용 로그인 화면 */
