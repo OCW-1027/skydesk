@@ -42,7 +42,7 @@ function psUa(u){u=String(u||'');const b=/Edg\//.test(u)?'Edge':/Chrome\//.test(
 async function psGen(){const k=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']),j=await crypto.subtle.exportKey('jwk',k.privateKey),pub=await crypto.subtle.exportKey('raw',k.publicKey);PS.key=`${j.d}.${psU64(pub)}`;psDraw();}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-ps]');if(!b||!b.closest('#acPush'))return;const k=b.dataset.ps;
   if(k==='on')return psOn();
-  if(k==='off'){psLS('sd_ps_off','1');const o=await psOffHere();PS.msg=o.srv&&o.br?'이 기기 알림을 껐습니다.':!o.srv?'이 기기 알림을 껐습니다. 서버 등록 해제은 실패해 다음에 열 때 다시 정리합니다.':'이 기기 알림을 껐습니다. 브라우저 구독 해제가 끝나지 않아 다음에 열 때 다시 정리합니다.';await psLoad();return psDraw();}
+  if(k==='off'){psLS('sd_ps_off','1');const o=await psOffHere();PS.msg=o.srv&&o.br?'이 기기 알림을 껐습니다.':!o.srv?'이 기기 알림을 껐습니다. 서버 등록 해제는 실패해 다음에 열 때 다시 정리합니다.':'이 기기 알림을 껐습니다. 브라우저 구독 해제가 끝나지 않아 다음에 열 때 다시 정리합니다.';await psLoad();return psDraw();}
   if(k==='test'){const r=await gApi('POST','push/test');PS.msg=r.ok?(r.sent?`시험 알림을 보냈습니다(${r.sent}대). 몇 초 안에 오지 않으면 브라우저 · 기기 알림 설정을 확인해 주세요.`:'보낼 기기가 없습니다.'):(r.err||'보내지 못했습니다.');return psDraw();}
   if(k==='rm'){const r=await gApi('POST','push/unsub',{id:b.dataset.id});PS.msg=r.ok?'기기를 해제했습니다.':(r.err||'해제하지 못했습니다.');await psLoad();return psDraw();}
   if(k==='gen')return psGen();

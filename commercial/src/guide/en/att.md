@@ -36,6 +36,7 @@ Open **Attendance** and today's clock card is at the top. You can also clock in 
 6) Your current work pattern. To change your hours, use the button on the right.
 1. Select 「Clock in」 when you start work.
 2. Select 「Clock out」 when you finish. If you did it too early, use 「Clock out again」.
+3. For a day you missed, open 「Clock records」 and select 「Request correction」.
 @ok The time appears right away. See past days under 「Clock records」.
 ### Location check
 If your company has registered a workplace, you will see 「Agree and turn on」. Once you agree, your location is checked only at the moment you clock in or out, and only the distance to the workplace is saved. Map coordinates are never saved. You can still clock in if you do not agree or your location cannot be found.
@@ -45,8 +46,14 @@ At the top, open 「Clock records」 and select 「Request correction」 for tha
 1) The date and planned hours.
 2) When you clocked in and out, and the time worked.
 3) Late arrivals, missing records and other points to check are marked in color.
-4) **Request correction**. Enter the right time and submit it for approval.
-For a missing clock-in or clock-out, enter the right time as 09:00 and it is filled in automatically once approved.
+4) **Request correction**. Send HR the actual time and the reason.
+Neither employees nor department heads can edit recorded times. If a time is wrong, request a correction; it is applied once HR approves it.
+@fig ckrq
+1) Change these to the actual times. Clear a time that was recorded by mistake.
+2) Choose one reason type.
+3) Describe what happened.
+4) **Send**. HR is notified.
+The day shows 「Correction pending」 while HR reviews it. If it is declined, the reason is shown and you can request again. You can request corrections for the last 62 days, but not for a closed month.
 @tip Crew do not clock in. Actual flights in the crew schedule become their work record.
 
 ## flex | Changing your work hours (staggered and flexible) | 2
@@ -86,7 +93,7 @@ Each button opens an approval document. Once approved, it appears on the calenda
 1) **Leave request**. Annual leave, half day (morning or afternoon), family event leave or sick leave.
 2) **Overtime · holiday work**. Request it before you work.
 3) **Remote · field work**. Working from home, off-site work, or going straight to or from a site.
-4) **Attendance correction**. Ask for a record to be fixed when it does not match what happened.
+4) **Attendance correction**. Use this when your department must approve first. HR then checks and applies it. 「Request correction」 in 「Clock records」 is usually quicker.
 5) **Leave cancellation**. Withdraw leave that has already been approved.
 1. Select 「Leave request」.
 2. Choose the type, start and end dates, then enter the reason and any handover notes.
@@ -141,7 +148,46 @@ At the top, open 「Department clock」 and select a name.
 4) Overtime and its approval status.
 5) Late arrivals, missing records and other points to check, marked in color.
 On a phone, swipe the table sideways.
-@tip Attendance managers can fix times with 「Correct」 and load existing card data with 「Import card data」. The previous time and the reason stay in 「History」.
+### Viewing one day
+At the top, open 「Daily view」 and choose a date to see who has clocked in and who has not.
+@fig ckdaily
+1) Change the date.
+2) Filter by status, such as working, clocked out or not clocked. The numbers are people.
+3) Search by name or employee number.
+4) Points to check are marked in color.
+5) HR sees 「Correct」 and department heads see 「Request correction」. A head can send a request for an employee who cannot do it.
+
+## fix | Correcting clock records (HR) | 3
+Only HR staff with company-wide attendance rights can change clock records. The previous time, the reason and the person who changed it all stay in 「History」.
+### Handling requests
+At the top, open 「Corrections」. The button shows how many are waiting.
+@fig ckq
+1) Switch between employee requests and system errors.
+2) The employee, department and date.
+3) The reason type and the employee's explanation. The recorded time and the requested time are shown above.
+4) **Approve**. The change is applied right away.
+5) **Decline**. Send it back with a reason.
+1. Read the explanation and select 「Approve」 or 「Decline」. You can select several and approve them together.
+2. If you received a written explanation, use 「Correct」 in 「Daily view」 or 「Department clock」 to change it directly.
+Your own record, and requests you sent, must be handled by another HR member.
+### When a system error affected several people
+@fig cksys
+1) Enter the date and the time of the error. You can narrow it down by department.
+2) Employees who were due to start or finish in that time. Clear anyone you do not want to change.
+3) Choose how to handle it.
+4) Describe the error. It is also kept in each employee's history.
+5) Apply it to everyone selected.
+3. Select 「System error, many people」.
+4. Enter the date and time, then select 「Find affected employees」.
+5. Choose a method, describe the error and apply it.
+@tbl
+Method|What happens
+Use scheduled times|Affected clock-ins and clock-outs are filled with the scheduled times
+Use a set time|Affected clock-ins and clock-outs are filled with the times you enter
+Exclude from checks|Recorded times stay and only blanks are filled. The day is not counted as late, early or missing
+@tip If you made a mistake, select 「Undo」 under 「History」. Records corrected later are kept.
+### Importing card data
+If you have card reader records, load them with 「Import card data」 in 「Department clock」 to compare.
 
 ## dept | Checking your team (department heads) | 3
 At the end of each month, department heads check that their team's attendance is correct. HR relies on this before closing.
@@ -165,12 +211,12 @@ At the end of each month, department heads check that their team's attendance is
 ## close | Closing the month (HR) | 3
 Payroll is calculated from the closed month.
 @fig close
-1) Departments checked, requests in approval, records received after closing, and employees with no record. Orange means it needs attention.
+1) Departments checked, requests in approval, corrections to handle, overtime not approved, records received after closing, and employees with no record. Orange means it needs attention.
 2) Shows that the month is still open.
 3) **Attendance close**. Available once the month is over.
 4) Whether each department has been checked. Green means yes.
 1. Contact the departments that have not been checked.
-2. Open the documents under 「Attendance requests in approval」 below and ask the approvers to finish them.
+2. Open the documents under 「Attendance requests in approval」 below and ask the approvers to finish them. Handle remaining corrections and overtime too; they cannot be approved after closing.
 3. Select 「Attendance close」. If anything is left, you are told how many items there are and asked whether to close anyway.
 @fig closed
 1) After closing, keep an eye on late records.

@@ -26,7 +26,7 @@ const AD = await mkUser('ad', '관리자', '경영지원팀', 'A'), A = await mk
 const n1 = (sql, ...a) => sq.prepare(sql).get(...a).n, aud = a => n1(`SELECT COUNT(*) n FROM audit WHERE act=?`, a);
 const b64 = s => Buffer.from(s).toString('base64'), up = async (U, nm, data) => (await call(U, 'POST', 'gw/files', { nm, b64: b64(data) }))[1].id;
 const doc = t => ({ b: [{ t: 'p', x: [t] }] }), ymd = d => new Date(Date.now() + 9 * 3600e3 + d * 864e5).toISOString().slice(0, 10);
-[st, j] = await call(MK, 'GET', 'cfg'); ck(j.ver === 38, '표 판 23', j.ver);
+[st, j] = await call(MK, 'GET', 'cfg'); ck(j.ver === 39, '표 판 23', j.ver);
 /* 기본 게시판 4개 */
 [st, j] = await call(A, 'GET', 'brd/boards'); const BD = Object.fromEntries((j.rows || []).map(r => [r.id, r]));
 ck(st === 200 && j.rows.length === 5 && !!BD.b_event && BD.b_notice.can.write === 0 && BD.b_free.can.write === 1 && BD.b_dept.can.write === 1 && j.can.admin === 0, '기본 게시판 5개(경조사 포함) · 공지는 직원이 못 씀', j);

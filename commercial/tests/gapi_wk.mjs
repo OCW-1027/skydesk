@@ -90,7 +90,7 @@ const [r0] = await call(HR1, 'POST', 'wk/reopen', { ym: ym1 }); [st] = await cal
 /* 달 경계: 회사 시각으로 가름 */
 [st, j] = await put(CS, 'crew', [Object.assign({}, F1, { s: Date.UTC(2027, 0, 31, 16, 0), e: Date.UTC(2027, 0, 31, 20, 0), legs: [] }), Object.assign({}, F1, { s: Date.UTC(2027, 0, 31, 14, 0), e: Date.UTC(2027, 0, 31, 20, 0), legs: [] })]); ck(st === 200 && dr(j.ids[0]).ym === '2027-02' && dr(j.ids[1]).ym === '2027-01', '달은 근무가 시작한 회사 시각의 달(UTC 1/31 16:00 = 2/1 01:00)', j.ids.map(i => dr(i).ym));
 [st, j] = await call(HRM, 'GET', 'wk/close'); ck(st === 200 && j.rows.length === 1 && j.rows[0].ym === ym1 && j.rows[0].st === 'closed' && j.rows[0].n === 3, '마감 목록', j.rows);
-[st, j] = await call(MK, 'GET', 'cfg'); ck(j.ver === 38, '표 판 23', j.ver);
+[st, j] = await call(MK, 'GET', 'cfg'); ck(j.ver === 39, '표 판 23', j.ver);
 /* 3.76.0 근무표 → 근태(wk/shift): 사번으로 찾기 · 없는 사람 · 권한 없음 · 다시 보내면 통째로 바뀜 · 시각 검사 · 마감 집계에 연장 · 야간 · 휴일 · 마감 뒤 409 */
 { const ymS = '2026-10', SX = await mkUser('sx1', '공항 교대 직원', '경영지원팀'), at = (d, h) => Date.UTC(2026, 9, d, h) - 9 * 3600e3; sq.prepare(`INSERT INTO hr_emp(uid, eno, join_d, st, u) VALUES(?, 'K9001', '2020-01-01', 'on', 1) ON CONFLICT(uid) DO UPDATE SET eno='K9001'`).run(SX.id);
   const day = (d, o) => Object.assign({ c: 'A', k: 'W', s: at(d, 22), e: at(d + 1, 7), ot: 0, night: 420, hol: 0 }, o || {}), rowsOf = () => sq.prepare(`SELECT ot, night, hol, kind, ref, src, st FROM wk_duties WHERE uid=? AND src='shift' AND ym=?`).all(SX.id, ymS);

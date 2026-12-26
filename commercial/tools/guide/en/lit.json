@@ -477,5 +477,8 @@
 "회사가 올린 강좌를 읽고 시험을 봅니다.": "Read the courses your company provides and take the test.",
 "(가상) 기내 서비스 기본": "(Sample) In-flight service basics",
 "예정된 교육을 확인하고 참석을 신청합니다.": "See upcoming sessions and sign up.",
-"내 자격과 만료일을 확인합니다.": "Check your qualifications and their expiry dates."
+"내 자격과 만료일을 확인합니다.": "Check your qualifications and their expiry dates.",
+"거래처로 바로 출근했습니다": "I went straight to a client site",
+"회의가 길어져 퇴근을 누르지 못했습니다": "A meeting ran late and I forgot to clock out",
+"출퇴근 서버 점검": "Clock server maintenance"
 }

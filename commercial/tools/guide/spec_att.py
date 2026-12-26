@@ -35,17 +35,19 @@ async def run(lang='ko'):
                 a, b = 540 - (j * 7 + n * 5) % 13 - 1, 1082 + (j * 5 + n * 3) % 9
                 if n == 0 and d.day == 16: a = 548
                 if d.day == 22: b = (1234, 1215, 1161)[n] if n < 3 else b
-                cr.append({'no': no, 'nm': NM[i], 'd': d.strftime('%Y-%m-%d'), 'in': hm(a), **({} if n == 0 and d.day == 17 else {'out': hm(b)})})
+                cr.append({'no': no, 'nm': NM[i], 'd': d.strftime('%Y-%m-%d'), **({} if d.day == 21 and n in (1, 2, 4) else {'in': hm(a)}), **({} if n == 0 and d.day == 17 else {'out': hm(b)})})
         for k in range(0, len(cr), 100): r = sv.call('POST', 'wk/ck/imp', {'rows': cr[k:k + 100], 'fill': 1}, ck); assert r[0] == 200, r
         r = sv.call('POST', 'wk/ck/ot/order', {'uids': [u, P[1][0]], 'd': '2026-12-22', 'from': '18:00', 'to': '20:00', 'why': '연말 실적 자료 정리'}, ck); assert r[0] == 200, r
         o = [x for x in sv.call('GET', 'wk/ck/me', None, K['V0244'])[1]['ot'] if x['st'] == 'wait'][0]; r = sv.call('POST', 'wk/ck/ot/sign', {'id': o['id'], 'img': png(), 'm': 'draw'}, K['V0244']); assert r[0] == 200, r
         r = sv.call('POST', 'wk/ck/stay', {'d': '2026-12-22', 'v': 'ot', 'why': '거래처 견적 회신'}, K['V0257']); assert r[0] == 200, r; r = sv.call('POST', 'wk/ck/ot/sign', {'id': r[1]['id'], 'img': png(), 'm': 'draw'}, K['V0257']); assert r[0] == 200, r
+        r = sv.call('POST', 'wk/ck/rq', {'d': '2026-12-18', 'in': '08:40', 'kind': 'out', 'why': '거래처로 바로 출근했습니다'}, K['V0244']); assert r[0] == 200, r
         R = Rec('att', lang); await R.open(sv, k1, 'att', '#atMain .atnums'); p = R.pg; pm = (td.replace(day=1) - datetime.timedelta(days=1)).strftime('%Y-%m')
         await R.scene('근태 화면에서는 남은 연차와 이번 달 근무를 한눈에 봅니다.'); await R.cam('.atlv', maxz=1.4)
         await R.fig('home', '.atlay', ['.atnums', '.atbar', '.atreq', '.atmh', '.atcal, .atmob'], pad=8, maxh=620)
         await p.evaluate('scrollTo(0,0)'); await R.scene(to='clock'); await R.fig('clock', '.ckcard', ['.ckplan', '.cktm', '.ckbig', '.ckloc', '.ckrow:has([data-ck="sign"])', '.ckfx'], pad=10, maxh=560)
         await R.step('clock', 1); await R.click('.ckbig', wait=900)
-        await R.click('[data-at="tab"][data-v="ckm"]', until='.ckday', wait=700); await R.fig('ckrec', '#adBox', [f'.ckday:has([data-v="{x}"]) {y}' for x, y in (('퇴근 누락', 'b'), ('퇴근 누락', '.cktt'), ('퇴근 누락', '.ckfl'), ('퇴근 누락', '[data-ck="attfix"]'))], pad=8, maxh=560)
+        await R.click('[data-at="tab"][data-v="ckm"]', until='.ckday', wait=700); await R.fig('ckrec', '#adBox', [f'.ckday:has(b:text-matches("12/17")) {y}' for y in ('b', '.cktt', '.ckfl', '[data-ck="rq"]')], pad=8, maxh=560)
+        await R.step('clock', 3); await R.click('[data-ck="rq"][data-d="2026-12-17"]', until='#ckK', wait=600); await p.fill('#ckE', '18:05'); await R.still(); await R.click('#ckK [data-v="miss"]'); await R.type('#ckW', '회의가 길어져 퇴근을 누르지 못했습니다', step=2); await R.fig('ckrq', '#mgDlg .mgdb', ['.ckte', '#ckK', '#ckW', '[data-ctd="go"]'], pad=0, maxh=640); await R.click('[data-ctd="go"]', wait=1000)
         await R.click('[data-at="tab"][data-v="my"]', until='.ckcard', wait=900); await R.scene(to='flex'); await R.click('[data-ck="flex"]', until='#rqDow', wait=900); await R.click('[data-sel="시차출근"]'); await R.click('[data-sel="08:00"]'); await p.fill('input[data-k="from"]', '2027-01-04'); await p.wait_for_timeout(200)
         await R.fig('flex', '.rqflds', ['[data-k="kind"]', '[data-k="at"]', 'input[data-k="from"]', 'input[data-k="to"]', '#rqDow', '#rqFxM'], pad=10, maxh=560)
         await p.evaluate("go('att')"); await p.wait_for_selector('.ckcard [data-ck="sign"]'); await p.wait_for_timeout(700)
@@ -59,6 +61,11 @@ async def run(lang='ko'):
         await R.login(sv, ck, 'att', '#atMain .attabs'); await R.scene(to='team'); await R.click('[data-at="tab"][data-v="cko"]', until='[data-ck="ok"]', wait=700)
         await R.step('team', 1); await R.move('[data-ck="order"]'); await R.fig('otok', '#adBox', ['[data-ck="order"]', '.ckrow:has([data-ck="ok"]) b', '.ckrow:has([data-ck="ok"]) small:has(.cklim)', '[data-ck="img"]', '[data-ck="rej"]', '[data-ck="ok"]'], pad=8, maxh=560); await R.click('.ckrow:has-text("오하린") [data-ck="ok"]', wait=1200)
         await R.click('[data-at="tab"][data-v="ckd"]', until='.adtbl', wait=700); await R.click('.adlink:has-text("윤새봄")', until='.ckdet', wait=500); await R.fig('ckrep', '#adBox', ['.atmh', '.adtiles', '.adtool', 'tr:has(.adlink[aria-expanded="true"])'], pad=8, maxh=640); await R.fig('ckday', '.ckdet', [f'.ckdet th:nth-child({x})' for x in (2, 3, 5, 8, 9)], pad=4, maxh=560)
+        await R.click('[data-at="tab"][data-v="ckv"]', until='#ckDd', wait=700); await p.fill('#ckDd', '2026-12-21'); await p.dispatch_event('#ckDd', 'change'); await p.wait_for_timeout(1000); await R.still(); await R.fig('ckdaily', '#adBox', ['.atmh', '.ckfl2', '.gwq', '.adtbl tbody tr:has(.ckp.r) td:nth-child(8)', '.adtbl tbody tr:has(.ckp.r) td:nth-child(9)'], pad=8, maxh=600)
+        await R.scene(to='fix'); await R.click('[data-at="tab"][data-v="ckq"]', until='[data-ck="qok"]', wait=700); await R.fig('ckq', '#adBox', ['.cksub', '.ckrow:has([data-ck="qok"]) b', '.ckrow:has([data-ck="qok"]) small:nth-of-type(2)', '[data-ck="qok"]', '[data-ck="qrej"]'], pad=8, maxh=520); await R.step('fix', 1); await R.click('[data-ck="qok"]', wait=1200)
+        await R.step('fix', 3); await R.click('[data-ck="qv"][data-v="sys"]', until='#csF', wait=600); await p.fill('#csD', '2026-12-21'); await p.fill('#csF', '08:30'); await p.fill('#csT', '09:30'); await R.still(); await R.click('[data-ck="cspre"]', until='.csl', wait=700); await R.click('[data-ck="csall"]', wait=300)
+        for x in await p.evaluate("__ck.CK.cs.L.filter(r=>!r.in&&!r.me).map(r=>r.uid)"): await p.check(f'[data-ckc2="{x}"]'); await p.wait_for_timeout(150)
+        await R.step('fix', 5); await R.type('#csW', '출퇴근 서버 점검', step=1); await R.tall(1100, 'cksys', '#adBox', [('.csf', 0), ('.csl', 0), ('.csm', 0), ('#csW', 0), ('[data-ck="csrun"]', 0)], pad=8, maxh=900); await R.click('[data-ck="csrun"]', until='#cfmOk', wait=300); await R.click('#cfmOk', wait=1500)
         await R.step('dept', 1); await R.click('[data-at="tab"][data-v="dept"]', until='.adtbl', wait=700); await R.fig('sum', '#adBox', ['.atmh', '.adtbl th:nth-child(3)', '.adrow', '.adrow td:nth-last-child(2)', '.adrow td:last-child'], pad=8, maxh=520); await R.step('dept', 2); await R.click('.adrow:has-text("영업기획팀") .adlink', until='.adtiles', wait=700); await R.fig('dept', '#adBox', ['.adtiles', '.adok', '[data-ad="ok"]', '#adQ', '[data-ad="csv"]', '.adtbl tbody tr:has-text("윤새봄")'], pad=8, maxh=640)
         if await p.locator('[data-ad="ok"]').count():
             await R.click('[data-ad="ok"]', wait=500)

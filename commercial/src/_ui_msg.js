@@ -329,7 +329,7 @@ function msgOpenTo(pg,id){if(window.SD_APP){try{window.open('/?op='+encodeURICom
   if(pg==='ct'){if(typeof canPage==='function'&&!canPage('ct')){noticeMsg('계약 화면을 사용할 수 없는 계정입니다.',1);return;}go('ct');setTimeout(()=>{try{ctDoc(id);}catch(_){}},350);return;}
   if(pg==='eln'||pg==='tsc'||pg==='qlf'){if(typeof canPage==='function'&&!canPage(pg))return;if(pg==='tsc'){ED.ts.v='ses';ED.ts.old=0;}else if(pg==='eln'){ED.el.v='list';ED.el.E=null;}else{ED.ql.v='my';ED.ql.E=null;}go(pg);if(pg!=='tsc')setTimeout(()=>{try{pg==='eln'?elDoc(id):qfOne(id);}catch(_){}},350);return;}   // 3.186.0
   if(pg==='mt'){if(typeof canPage==='function'&&!canPage('mt'))return;MTG.v='meet';MTG.M=null;MTG.dirty=0;go('mt');setTimeout(()=>{try{mtMeet(id);}catch(_){}},350);return;}   // 3.159.0 회의
-  if(pg==='at'){if(typeof canPage==='function'&&!canPage('att'))return;AT.view=id==='cko'?'cko':'my';go('att');return;}   // 3.185.0 출퇴근 · 잔업
+  if(pg==='at'){if(typeof canPage==='function'&&!canPage('att'))return;AT.view=['cko','ckq','ckm'].includes(id)?id:'my';go('att');return;}   // 3.185.0 출퇴근 · 잔업
   if(pg==='ob'){obOpen(id);return;}   // 3.151.0 입사 · 퇴직 할 일
   if(pg==='hd'){hdOpen(id);return;}if(pg==='hm'){obToCard(id);return;}   // 3.152.0 퇴직 인계 · 퇴직 발령 초안
   if(pg==='sis'){if(typeof canPage==='function'&&!canPage('sis')){noticeMsg('영업 실적 분석 화면을 사용할 수 없는 계정입니다.',1);return;}sarOpenLink(id);return;}   // 3.100.0 공유한 영업 보고서 링크
