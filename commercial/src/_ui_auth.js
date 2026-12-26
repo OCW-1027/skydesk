@@ -239,7 +239,7 @@ async function lgLate(){const n=LG.lateN=(LG.lateN||0)+1;while(n===LG.lateN&&!GS
   return lgBoot();}
 /* 사이트를 열 때: 서버 답을 기다렸다가 — 로그인이 살아 있으면 바로 들어가고, 아니면 로그인(또는 첫 관리자 만들기) 화면 */
 async function lgBoot(){const t0=Date.now(),dm=!!window.SD_DEMO;LG.wopen=0;while(typeof GS!=='undefined'&&!GS.boot&&!(dm?Date.now()-t0>90000:LG.wopen)){const d=Date.now()-t0;
-    if(!dm&&d>1500){if(LG.view!=='wait'){lgShow('wait');$('lgWaitL').hidden=true;$('lgWaitP').textContent='서버에 연결하고 있습니다. 연결되면 자동으로 이어집니다.';}if(d>8000&&$('lgWaitL').hidden){$('lgWaitL').hidden=false;$('lgWaitP').textContent='연결이 늦어지고 있습니다. 계속 다시 연결하고 있으니 이 화면을 그대로 두셔도 됩니다.';}}
+    if(!dm&&d>1500){if(LG.view!=='wait'){lgShow('wait');$('lgWaitL').hidden=true;$('lgWaitP').textContent='서버에 연결하고 있습니다. 연결되면 자동으로 이어집니다.';}if(GS.quota&&$('lgWaitP').textContent!==i18nMsgL(GS.quota)){$('lgWaitL').hidden=false;$('lgWaitP').textContent=i18nMsgL(GS.quota);}else if(!GS.quota&&d>8000&&$('lgWaitL').hidden){$('lgWaitL').hidden=false;$('lgWaitP').textContent='연결이 늦어지고 있습니다. 계속 다시 연결하고 있으니 이 화면을 그대로 두셔도 됩니다.';}}
     await new Promise(r=>setTimeout(r,50));}   /* 3.155.1: 답이 올 때까지 「연결하는 중」 — 로그인 화면은 서버가 로그인이 없다고 답했거나 직접 열었을 때만 */
   // cfg만 도착하고 me는 아직 기다리는 경우에도 직접 연 폼의 입력을 우선한다.
   if(typeof GS!=='undefined'&&!GS.boot){

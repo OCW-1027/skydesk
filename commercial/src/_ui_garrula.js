@@ -8,6 +8,7 @@ async function gApi0(m,p,body){const o={method:m,credentials:'same-origin',heade
   if(m!=='GET'){o.headers['X-G']='1';if(m!=='DELETE'){o.headers['Content-Type']='application/json';o.body=JSON.stringify(body||{});}}
   let r;try{r=await fetch('/api/g/'+p,o);}catch(e){return {ok:false,err:'서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.',net:1};}
   let j={};try{j=await r.json();}catch(e){}
+  GS.quota=j&&j.quota?j.err:r.ok?'':GS.quota||'';
   // 헤더 뒤에 전송이 중단된 성공 응답도 아직 확인하지 못한 상태다.
   if(m==='GET'&&r.ok&&((p==='cfg'&&typeof j?.on!=='boolean')||(p==='me'&&!j?.me?.id)))return {ok:false,net:1,status:r.status};
   if(r.status===401&&!/^(login|setup|pw)$/.test(p)&&GS.on)gLost('로그인이 끝났습니다. 다시 로그인해 주세요.');

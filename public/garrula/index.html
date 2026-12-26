@@ -7408,7 +7408,7 @@ async function lgLate(){const n=LG.lateN=(LG.lateN||0)+1;while(n===LG.lateN&&!GS
   return lgBoot();}
 /* 사이트를 열 때: 서버 답을 기다렸다가 — 로그인이 살아 있으면 바로 들어가고, 아니면 로그인(또는 첫 관리자 만들기) 화면 */
 async function lgBoot(){const t0=Date.now(),dm=!!window.SD_DEMO;LG.wopen=0;while(typeof GS!=='undefined'&&!GS.boot&&!(dm?Date.now()-t0>90000:LG.wopen)){const d=Date.now()-t0;
-    if(!dm&&d>1500){if(LG.view!=='wait'){lgShow('wait');$('lgWaitL').hidden=true;$('lgWaitP').textContent='서버에 연결하고 있습니다. 연결되면 자동으로 이어집니다.';}if(d>8000&&$('lgWaitL').hidden){$('lgWaitL').hidden=false;$('lgWaitP').textContent='연결이 늦어지고 있습니다. 계속 다시 연결하고 있으니 이 화면을 그대로 두셔도 됩니다.';}}
+    if(!dm&&d>1500){if(LG.view!=='wait'){lgShow('wait');$('lgWaitL').hidden=true;$('lgWaitP').textContent='서버에 연결하고 있습니다. 연결되면 자동으로 이어집니다.';}if(GS.quota&&$('lgWaitP').textContent!==i18nMsgL(GS.quota)){$('lgWaitL').hidden=false;$('lgWaitP').textContent=i18nMsgL(GS.quota);}else if(!GS.quota&&d>8000&&$('lgWaitL').hidden){$('lgWaitL').hidden=false;$('lgWaitP').textContent='연결이 늦어지고 있습니다. 계속 다시 연결하고 있으니 이 화면을 그대로 두셔도 됩니다.';}}
     await new Promise(r=>setTimeout(r,50));}   /* 3.155.1: 답이 올 때까지 「연결하는 중」 — 로그인 화면은 서버가 로그인이 없다고 답했거나 직접 열었을 때만 */
   // cfg만 도착하고 me는 아직 기다리는 경우에도 직접 연 폼의 입력을 우선한다.
   if(typeof GS!=='undefined'&&!GS.boot){
@@ -12725,6 +12725,7 @@ async function gApi0(m,p,body){const o={method:m,credentials:'same-origin',heade
   if(m!=='GET'){o.headers['X-G']='1';if(m!=='DELETE'){o.headers['Content-Type']='application/json';o.body=JSON.stringify(body||{});}}
   let r;try{r=await fetch('/api/g/'+p,o);}catch(e){return {ok:false,err:'서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.',net:1};}
   let j={};try{j=await r.json();}catch(e){}
+  GS.quota=j&&j.quota?j.err:r.ok?'':GS.quota||'';
   // 헤더 뒤에 전송이 중단된 성공 응답도 아직 확인하지 못한 상태다.
   if(m==='GET'&&r.ok&&((p==='cfg'&&typeof j?.on!=='boolean')||(p==='me'&&!j?.me?.id)))return {ok:false,net:1,status:r.status};
   if(r.status===401&&!/^(login|setup|pw)$/.test(p)&&GS.on)gLost('로그인이 끝났습니다. 다시 로그인해 주세요.');
@@ -26748,6 +26749,7 @@ const I18N_MSG=Object.assign(Object.create(null),{
 "시연용 대표 계정의 로그인을 끄시겠습니까? 자료는 그대로 남습니다.":"Turn off sign-in for the demo accounts? Their data stays.",
 "시연용 대표 계정 11개의 비밀번호를 지정하시겠습니까?":"Set the password for the 11 demo accounts?",
 "오늘 저장 한도에 가까워 멈췄습니다. 내일 오전 9시 이후에 같은 단추를 다시 누르면 이어서 만듭니다.":"Stopped near today's write limit. Select the same button after 09:00 tomorrow to continue.",
+"서버의 하루 저장 한도를 모두 사용해 지금은 로그인과 저장을 할 수 없습니다. 저장된 자료는 그대로이며, 오전 9시(한국 · 일본 시간)부터 다시 사용할 수 있습니다.":"The server has reached its daily write limit, so sign-in and saving are unavailable for now. Saved data is safe, and service resumes at 09:00 (Korea and Japan time).",
 "로그인을 껐습니다.":"Sign-in turned off.",
 "{0}님은 그 시간에 {1}에 체류 중이라 대기 근무를 넣을 수 없습니다.":"{0} is on a layover at {1} at that time, so standby cannot be assigned.",
 "대표 계정 11개를 사용할 수 있습니다.":"The 11 demo accounts are ready.",

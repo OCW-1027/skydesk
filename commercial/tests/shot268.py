@@ -51,7 +51,12 @@ async def main():
                 return out
             OK={'c','i','v','pass','stop'};good=lambda o:all(r in OK for i,r in o)
             X=await lg('ocw','Garrula-2026');await X.evaluate("go('crw')");await X.wait_for_timeout(3000);await X.click('#cwSide [data-v="mo"]');await X.wait_for_selector('[data-cw="cobld"][data-v="now"]',timeout=20000);await X.click('[data-cw="cobld"][data-v="now"]');await X.wait_for_timeout(500);await X.click('#cfmOk')
-            await X.wait_for_function("!document.querySelector('.cwautor')&&/완료|멈춤/.test((document.querySelector('.cwstep')||{}).innerText||'')",timeout=480000);t=await X.locator('.cwstep').first.inner_text();ck('승무원 자료 만듦','멈춤' not in t,t[-200:])
+            import sqlite3
+            for d in range(5):   # 하루 한도에서 멈추면 다음 날로 넘긴 셈으로 이어서
+                await X.wait_for_function("!document.querySelector('.cwautor')&&/완료|멈춤/.test((document.querySelector('.cwstep')||{}).innerText||'')",timeout=480000);t=await X.locator('.cwstep').first.inner_text()
+                if '멈춤' not in t:break
+                c=sqlite3.connect(DB,timeout=20);c.execute("DELETE FROM settings WHERE k='crew_wq'");c.commit();c.close();await X.click('[data-cw="cobld"][data-v="now"]');await X.wait_for_timeout(500);await X.click('#cfmOk');await X.wait_for_timeout(1500)
+            ck('승무원 자료 만듦','멈춤' not in t,t[-200:])
             for w in ('cabincrew','captain','firstofficer'):
                 A=await lg(w);await A.evaluate("go('crw')");await A.wait_for_timeout(2500);n=await A.evaluate("[document.querySelectorAll('#cwMain .cwduty:not(.past)').length,document.querySelectorAll('[data-cw=\"give\"]').length,(document.querySelector('[data-cw=\"ackall\"]')||{}).innerText||'']");print(w,'앞으로 근무 · 교환 가능 · 확인',n)
                 await A.evaluate("go('rq')");await A.wait_for_timeout(500)

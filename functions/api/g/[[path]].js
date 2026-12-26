@@ -730,9 +730,11 @@ const JC = (o, cks) => { const h = new Headers(H); for (const c of cks) h.append
 const E = (msg, st = 400) => J({ ok: false, err: msg }, st);
 const NF = () => E('찾을 수 없습니다.', 404);
 
+/* 3.183.0: Cloudflare D1 무료 하루 한도(계정 전체 합계) 초과 — 고장이 아니라 한도임을 알림 */
+const isQuota = e => /free tier[^.]*limit|daily[^.]*(row (read|write)|limit)/i.test(String(e && e.message || e) + ' ' + String(e && e.cause && e.cause.message || ''));
 export async function onRequest(ctx) {
   try { return await handle(ctx.request, ctx.env || {}, ctx); }
-  catch (e) { try { console.error('garrula', e && e.stack || e); } catch (x) { } return E('서버 오류가 났습니다. 잠시 후 다시 시도해 주세요.', 500); }
+  catch (e) { try { console.error('garrula', e && e.stack || e); } catch (x) { } if (isQuota(e)) return J({ ok: false, quota: 1, err: '서버의 하루 저장 한도를 모두 사용해 지금은 로그인과 저장을 할 수 없습니다. 저장된 자료는 그대로이며, 오전 9시(한국 · 일본 시간)부터 다시 사용할 수 있습니다.' }, 503); return E('서버 오류가 났습니다. 잠시 후 다시 시도해 주세요.', 500); }
 }
 
 async function handle(req, env, ctx) {
@@ -871,7 +873,7 @@ async function session(R) {
   const s = await R.db.prepare(`SELECT s.th, s.exp, s.abs_exp, s.u AS su, s.keep AS skeep, u.* FROM sessions s JOIN users u ON u.id=s.uid WHERE s.th=?`).bind(th).first();
   if (!s) return null;
   if (s.exp < t || s.abs_exp < t || s.del || s.bot) { await R.db.prepare(`DELETE FROM sessions WHERE th=?`).bind(th).run(); return null; }
-  if (t - s.su > TOUCH) await R.db.prepare(`UPDATE sessions SET exp=?, u=? WHERE th=?`).bind(Math.min(t + IDLE, s.abs_exp), t, th).run();
+  if (t - s.su > TOUCH) try { await R.db.prepare(`UPDATE sessions SET exp=?, u=? WHERE th=?`).bind(Math.min(t + IDLE, s.abs_exp), t, th).run(); } catch (e) { if (!isQuota(e)) throw e; }   // 한도를 넘은 날에도 로그인해 둔 사람은 조회할 수 있게(시간만 늘리지 않음)
   if (s.skeep === 2) { R.sso = 1; s.must_change = 0; }   // 3.150.0 통합 로그인 세션: 임시 비밀번호 변경 요구는 비밀번호로 들어올 때만
   R.th = th; return s;
 }
