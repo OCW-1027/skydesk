@@ -63,7 +63,7 @@ sq.prepare(`INSERT INTO depts(nm, hq, head, ord, u) VALUES('영업기획팀','�
 { // W461-03: 주소 · 대표 전화도 지문에
   const [, a] = await call(A, 'POST', 'cert', { kind: 'emp', purpose: '주소 시험' }); await call(HR, 'POST', `cert/${a.id}/ok`); const [, g] = await call(A, 'GET', 'cert/' + a.id);
   sq.prepare(`UPDATE cert_reqs SET data=json_set(data, '$.co_addr', '다른 주소') WHERE id=?`).run(a.id); const [, v] = await call(B, 'GET', `cert/verify?no=${g.c.no}&h=${g.c.hash.slice(0, 12)}`);
-  ck(g.c.data.cv === 2 && v.valid === 0, 'W461-03 주소를 바꾸면 무효', [g.c.data.cv, v]); }
+  ck(g.c.data.cv === 2 && v.valid === 0, 'W461-03 주소를 변경하면 무효', [g.c.data.cv, v]); }
 { // W461-08: 본인 신청은 발급 · 반려 단추 없음
   const [, a] = await call(HR, 'POST', 'cert', { kind: 'emp', purpose: '본인' }), [, g] = await call(HR, 'GET', 'cert/' + a.id);
   ck(g.can.dec === 0 && g.can.cancel === 1, 'W461-08 본인 신청: 처리 단추 없음 · 취소만', g.can); }

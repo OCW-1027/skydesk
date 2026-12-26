@@ -149,7 +149,7 @@ function sisRender(){const el=$('sisBody'),F=SIS.f,D=SIS.d;if(!el||!D)return;
   try{({sum:sisSum,rt:sisRt,ch:sisCh,ag:sisAg,pos:sisPos,fl:sisFl,mk:sisMk,rpt:sisRpt,rep:sisRep,raw:sisRaw,pf:sisPf,pl:sisPl,fc:sisFc})[SIS.v]();}catch(e){$('sisV').innerHTML='<p class="msg ngc">화면을 그리지 못했습니다: '+esc(e.message||e)+'</p>';console.error(e);}}
 /* 요약: 지표 카드 · 월별 추이(올해 · 비교) · 노선 상위 */
 function sisKpis(F){const T=sisAgg(F,()=> 'T',F.from,F.to)['T'],C=sisCmp(F,()=> 'T')['T'],nm=SISCMPN[F.cmp];
-  return `<div class="siskp">${(sisAgOn(F)?[['pax','탑승객'],['rev','여객매출(백만원)'],['ar','평균 운임(원)']]:[['pax','탑승객'],['lf','탑승률'],['rev','여객매출(백만원)'],['ar','평균 운임(원)'],['ops','운항편수'],['rpf','편당 매출(백만원)']]).map(([k,t])=>`<div class="sk"><span>${t}</span><b>${sisFmt(k,sisV(T,k))}</b><small>${F.cmp&&C?`${nm} ${sisFmt(k,sisV(C,k))} ${sisDlt(k,sisV(T,k),sisV(C,k))}`:'&nbsp;'}</small></div>`).join('')}</div>${sisChF(F)?'<p class="msg">판매 조건을 고르면 탑승률은 그 판매분 탑승객 ÷ 전체 공급석으로 계산합니다.</p>':''}`;}
+  return `<div class="siskp">${(sisAgOn(F)?[['pax','탑승객'],['rev','여객매출(백만원)'],['ar','평균 운임(원)']]:[['pax','탑승객'],['lf','탑승률'],['rev','여객매출(백만원)'],['ar','평균 운임(원)'],['ops','운항편수'],['rpf','편당 매출(백만원)']]).map(([k,t])=>`<div class="sk"><span>${t}</span><b>${sisFmt(k,sisV(T,k))}</b><small>${F.cmp&&C?`${nm} ${sisFmt(k,sisV(C,k))} ${sisDlt(k,sisV(T,k),sisV(C,k))}`:'&nbsp;'}</small></div>`).join('')}</div>${sisChF(F)?'<p class="msg">판매 조건을 선택하면 탑승률은 그 판매분 탑승객 ÷ 전체 공급석으로 계산합니다.</p>':''}`;}
 function sisMonthly(F,k,el,h){const D=SIS.d,xs=[],cur=[],cmp=[];const A=sisAgg(F,(t,i)=>t==='c'?D.C.m[i]:D.F.m[i],F.from,F.to),B=sisCmp(F,(t,i,sh)=>(t==='c'?D.C.m[i]:D.F.m[i])+(sh||0));
   for(let m=F.from;m<=F.to;m++){xs.push(sisYm(m).slice(2).replace('-','.'));cur.push(sisV(A[m],k));cmp.push(F.cmp?sisV(B[m],k):NaN);}
   const s=[{n:sisPerTxt(F),v:cur,c:'#2563eb',w:2.4}];if(F.cmp)s.push({n:SISCMPN[F.cmp],v:cmp,c:'#94a3b8',dash:1});
@@ -200,7 +200,7 @@ function sisMix(F,dimFn,names,el,lg){const D=SIS.d,yr=F.to-F.from>=36,A=sisAgg(F
 function sisCh(){const F=SIS.f,v=$('sisV');v.innerHTML=`${sisKpis(F)}<div class="scard"><h4>판매채널 그룹 비중(탑승객) — ${F.to-F.from>=36?'연도별':'월별'}</h4><div id="sisC1" class="schart"></div><div id="sisL1"></div></div>
   <div class="scard"><h4>판매채널별 실적</h4>${sisTable(F,'ch',0,['pax','rev','fare','ar'])}</div><div class="scard"><h4>직판 / 간판</h4>${sisTable(F,'sale',0,['pax','rev','ar'])}</div>`;
   sisMix(F,ci=>SIS_CH[ci][2],['직판 online','직판 offline','간판 online','간판 offline'],$('sisC1'),$('sisL1'));}
-/* 3.98.0 여행사: 간판 판매를 여행사(대리점) 단위로 — 순위 · 점유율 · 전년 대비 · 주력 지역 · 집중도, 여행사를 고르면 노선 · 월별 */
+/* 3.98.0 여행사: 간판 판매를 여행사(대리점) 단위로 — 순위 · 점유율 · 전년 대비 · 주력 지역 · 집중도, 여행사를 선택하면 노선 · 월별 */
 function sisAgAgg(F,a,b){const D=SIS.d,o={},ok=D.S.map(x=>sisSegOk(x,F));if(a<0)return o;
   for(let i=D.CI[Math.max(0,a)];i<D.CI[Math.min(SIS_N,b+1)];i++){const s=D.C.s[i],ci=D.C.c[i];if(!ok[s]||SIS_CH[ci][0]!=='간판'||!sisChOk(ci,F))continue;const rg=D.S[s].reg;
     for(const e of sisCell(i)){if(e[1]<0)continue;const x=o[e[1]]||(o[e[1]]={pax:0,fare:0,yq:0,rg:{}});x.pax+=e[2];x.fare+=e[3];x.yq+=e[4];x.rg[rg]=(x.rg[rg]||0)+e[2];}}   /* W541-04 배분표 */
@@ -228,15 +228,15 @@ function sisAg(){const F=SIS.f,v=$('sisV');
   v.querySelectorAll('tr[data-sagr]').forEach(tr=>tr.onclick=()=>{SIS.f.ag=tr.dataset.sagr;sisRender();});}
 function sisPos(){const F=SIS.f,v=$('sisV'),D=SIS.d;v.innerHTML=`${sisKpis(F)}<div class="scard"><h4>판매지역 비중(탑승객) — 한국 판매 · 해외 판매</h4><div id="sisC1" class="schart"></div><div id="sisL1"></div></div><div class="scard"><h4>판매지역별 실적</h4>${sisTable(F,'pos',0,['pax','rev','ar'])}</div>`;
   sisMix(F,ci=>ci<13?'한국 판매':'해외 판매',['한국 판매','해외 판매'],$('sisC1'),$('sisL1'));}
-/* 편별: 노선 하나를 고르면 편 · 월 실적 */
-function sisFl(){let F=SIS.f;const v=$('sisV');if(F.rts.length!==1){v.innerHTML=`<div class="scard"><p class="msg">위 「노선」에서 노선을 하나 고르면 편별 실적이 나옵니다(노선별 표에서 노선을 눌러도 됩니다).</p>${sisTable(F,'rt',15,['pax','lf','rev'])}</div>`;sisTblWire(v);return;}
-  const rk=F.rts[0],S=SIS.d.S.filter(x=>x.rk===rk),cf=sisChF(F);   /* W541-05 판매 조건 · 여행사를 고른 채로 편마다(배분표) — 공급(좌석 · 탑승률)은 판매 조건으로 나누지 않음 */
+/* 편별: 노선 하나를 선택하면 편 · 월 실적 */
+function sisFl(){let F=SIS.f;const v=$('sisV');if(F.rts.length!==1){v.innerHTML=`<div class="scard"><p class="msg">위 「노선」에서 노선을 하나 선택하면 편별 실적이 나옵니다(노선별 표에서 노선을 눌러도 됩니다).</p>${sisTable(F,'rt',15,['pax','lf','rev'])}</div>`;sisTblWire(v);return;}
+  const rk=F.rts[0],S=SIS.d.S.filter(x=>x.rk===rk),cf=sisChF(F);   /* W541-05 판매 조건 · 여행사를 선택한 채로 편마다(배분표) — 공급(좌석 · 탑승률)은 판매 조건으로 나누지 않음 */
   v.innerHTML=`${sisKpis(F)}<div class="scard"><h4>${esc(rk)} — ${esc(S[0]?S[0].reg:'')} · 거리 ${Math.round(S[0]?S[0].km:0).toLocaleString()}km · ${S[0]&&S[0].seats===347?'A330(347석)':'B737(189석)'}</h4><div class="sisg2"><div><h5>월별 탑승객</h5><div id="sisC1" class="schart"></div></div><div><h5>${cf?'월별 여객매출':'월별 탑승률'}</h5><div id="sisC2" class="schart"></div></div></div></div>
-  <div class="scard"><h4>편별 실적${cf?' <small>(고른 판매 조건 · 여행사 몫 — 탑승률 · 좌석은 편 전체 기준이라 뺌)</small>':''}</h4>${sisTable(F,'fl',0,['ops','seat','pax','lf','rev','ar','rpf'])}</div>`;sisMonthly(F,'pax',$('sisC1'));sisMonthly(F,cf?'rev':'lf',$('sisC2'));}
+  <div class="scard"><h4>편별 실적${cf?' <small>(선택한 판매 조건 · 여행사 몫 — 탑승률 · 좌석은 편 전체 기준이라 뺌)</small>':''}</h4>${sisTable(F,'fl',0,['ops','seat','pax','lf','rev','ar','rpf'])}</div>`;sisMonthly(F,'pax',$('sisC1'));sisMonthly(F,cf?'rev':'lf',$('sisC2'));}
 /* 타사 비교 — 시장 분석 자료(2013 ~ 최근, 공항 통계)의 같은 노선 항공사별 탑승률 · 점유율 */
 function sisMk(){const F=SIS.f,v=$('sisV');const rk=F.rts.length===1?F.rts[0]:'';
-  if(!rk){v.innerHTML=`<div class="scard"><p class="msg">위 「노선」에서 노선을 하나 고르면, 같은 노선을 다니는 다른 항공사의 탑승률 · 탑승객 점유율과 비교합니다(자료: 시장 분석 — 2013년부터 공항 통계).</p>${sisTable(F,'rt',15,['pax','lf','rev'])}</div>`;sisTblWire(v);return;}
-  if(typeof MK==='undefined'){v.innerHTML='<p class="msg">시장 분석 자료를 쓸 수 없습니다.</p>';return;}
+  if(!rk){v.innerHTML=`<div class="scard"><p class="msg">위 「노선」에서 노선을 하나 선택하면, 같은 노선을 다니는 다른 항공사의 탑승률 · 탑승객 점유율과 비교합니다(자료: 시장 분석 — 2013년부터 공항 통계).</p>${sisTable(F,'rt',15,['pax','lf','rev'])}</div>`;sisTblWire(v);return;}
+  if(typeof MK==='undefined'){v.innerHTML='<p class="msg">시장 분석 자료를 사용할 수 없습니다.</p>';return;}
   if(!MK.d){v.innerHTML='<p class="msg">시장 분석 자료(타사 실적)를 불러오는 중…</p>';Promise.resolve(mkLoad()).then(()=>{if(SIS.v==='mk'&&MK.d)sisMk();else if(SIS.v==='mk')v.innerHTML=`<p class="msg ngc">시장 분석 자료를 불러오지 못했습니다${MK.err?': '+esc(MK.err):''}.</p>`;});return;}
   const D=MK.d,[a,b]=rk.split('-'),dom=SIS_KR.has(a)&&SIS_KR.has(b),f0=F.from+24,t0=F.to+24,al={},mon={},own=c=>{try{return mkOwn(c);}catch(e){return false;}};
   for(let i=0;i<D.n;i++){if(!D.use[i])continue;const o=D.O[D.o[i]],d=D.D[D.d[i]];const hit=dom?(o===a&&d===b)||(o===b&&d===a):o===a&&d===b;if(!hit)continue;const y=D.ym[i];if(y<f0||y>t0)continue;const ai=D.aInf[D.a[i]];if(own(ai.c))continue;
@@ -251,7 +251,7 @@ function sisMk(){const F=SIS.f,v=$('sisV');const rk=F.rts.length===1?F.rts[0]:''
   ${L.map(([c,x])=>`<tr><td class="nm" data-l="항공사">${esc(x.nm)} <small class="mono">${esc(c)}</small></td><td data-l="운항편수">${mkFmt(x.f)}</td><td data-l="공급석">${mkFmt(x.s)}</td><td data-l="탑승객">${mkFmt(x.p)}</td><td data-l="탑승률">${x.ls>0?(x.sp/x.ls*100).toFixed(1)+'%':'–'}</td><td data-l="점유율"><span class="sbar"><i style="width:${tot?x.p/tot*100:0}%"></i></span>${tot?(x.p/tot*100).toFixed(1):'–'}%</td></tr>`).join('')}
   </tbody></table></div><p class="msg">타사 숫자는 시장 분석(공항 통계, 출발 + 도착 합계)이고, 우리 회사 숫자는 시연용 가상 실적입니다. 우리 회사(실제 운항사) 실적은 타사 목록에서 뺐습니다.</p></div>`;
   if(L.length){const ser=[{n:'우리 회사',v:sMe,c:'#2563eb',w:2.6},{n:'타사 전체',v:sMk,c:'#475569',w:2,dash:1}].concat(top.map(([c,x],j)=>({n:x.nm,v:sT[j],c:SISCOL[(j+1)%SISCOL.length],w:1.4})));mkSvgLine($('sisC1'),xs,ser,{h:240,min:0,max:100,fy:v=>isFinite(v)?v.toFixed(0)+'%':'–'});$('sisL1').innerHTML=sisLegend(ser);}}
-/* 보고서 만들기: 줄 · 칸 · 지표를 골라 표 · 그래프, 내려받기 · 인쇄 · 저장 */
+/* 보고서 만들기: 줄 · 칸 · 지표를 선택해 표 · 그래프, 내려받기 · 인쇄 · 저장 */
 const SISREPD=[['rt','노선'],['seg','소노선'],['reg','지역'],['haul','거리'],['fl','편명'],['ch','판매채널'],['grp','채널 그룹'],['sale','직판/간판'],['pos','판매지역'],['ag','여행사'],['agt','여행사 유형'],['y','연도'],['q','분기'],['m','월'],['mo','월(연도 합산)']];
 function sisRepDef(){return SIS.rep||(SIS.rep={r:'rt',c:'y',k:'pax',ch:'bar',ttl:''});}
 /* W540-15: 편명 × 판매 조건 — 판매 줄(채널)을 같은 달 · 같은 소노선의 편에 탑승객 비율로 나눠 교차 집계(원자료와 같은 방식) */
@@ -259,8 +259,8 @@ function sisFlX(F,R){const D=SIS.d,o={},ok=D.S.map(x=>sisSegOk(x,F)),ag=sisAgOn(
   for(let i=D.CI[F.from];i<D.CI[F.to+1];i++){const s=D.C.s[i];if(!ok[s]||!sisChOk(D.C.c[i],F))continue;const km=D.S[s].km;
     for(const e of sisCell(i)){if(ag>=0&&e[1]!==ag)continue;const j=e[0],r=R.r==='fl'?lb(j):fr('c',i,D),c=R.c==='fl'?lb(j):fc?fc('c',i,D):tL('계','Total');if(r==null||c==null)continue;const x=o[r+'\u0001'+c]||(o[r+'\u0001'+c]=SISACC());x.pax+=e[2];x.fare+=e[3];x.yq+=e[4];x.rpk+=e[2]*km;}}
   return o;}
-function sisPivot(F,R){const D=SIS.d,fr=SISBY[R.r][1],fc=R.c?SISBY[R.c][1]:null,ch=sisChDim(R.r)||(R.c&&sisChDim(R.c));if(ch&&['lf','rpf','rask','ops','seat'].includes(R.k))return {err:'판매채널 · 판매지역 · 여행사로 나누면 탑승률 · 편수 · 공급석은 계산하지 않습니다(판매 줄에는 공급이 없음). 탑승객 · 매출 · 평균 운임을 골라 주세요.'};
-  const flX=(R.r==='fl'||R.c==='fl')&&(ch||sisChF(F));if(flX&&['lf','rpf','rask','ops','seat'].includes(R.k))return {err:'편명을 판매 조건(직판 · 간판 · 채널 · 지역 · 여행사)과 함께 보면 탑승률 · 편수 · 공급석은 계산하지 않습니다(판매 줄에는 공급이 없음). 탑승객 · 매출 · 평균 운임을 골라 주세요.'};
+function sisPivot(F,R){const D=SIS.d,fr=SISBY[R.r][1],fc=R.c?SISBY[R.c][1]:null,ch=sisChDim(R.r)||(R.c&&sisChDim(R.c));if(ch&&['lf','rpf','rask','ops','seat'].includes(R.k))return {err:'판매채널 · 판매지역 · 여행사로 나누면 탑승률 · 편수 · 공급석은 계산하지 않습니다(판매 줄에는 공급이 없음). 탑승객 · 매출 · 평균 운임을 선택해 주세요.'};
+  const flX=(R.r==='fl'||R.c==='fl')&&(ch||sisChF(F));if(flX&&['lf','rpf','rask','ops','seat'].includes(R.k))return {err:'편명을 판매 조건(직판 · 간판 · 채널 · 지역 · 여행사)과 함께 보면 탑승률 · 편수 · 공급석은 계산하지 않습니다(판매 줄에는 공급이 없음). 탑승객 · 매출 · 평균 운임을 선택해 주세요.'};
   const A=(sisAgDim(R.r)||sisAgDim(R.c))?sisAgPivotAgg(F,R):flX?sisFlX(F,R):sisAgg(F,(t,i)=>{const r=fr(t,i,D);if(r==null)return null;const c=fc?fc(t,i,D):tL('계','Total');return c==null?null:r+'\u0001'+c;},F.from,F.to,ch),rows=[],cols=[];
   for(const k in A){const [r,c]=k.split('\u0001');if(!rows.includes(r))rows.push(r);if(!cols.includes(c))cols.push(c);}
   const ord=['y','q','m','mo'];cols.sort((a,b)=>a<b?-1:1);const rt={};rows.forEach(r=>{const x=SISACC();cols.forEach(c=>{const y=A[r+'\u0001'+c];if(y)for(const f in x)x[f]+=y[f];});rt[r]=x;});

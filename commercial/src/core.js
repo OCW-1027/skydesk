@@ -202,7 +202,7 @@ function setBooked(l,patch,snap){
   stouch(l.id,snap,!!DB.ui.me);
 }
 /* 공유: 편·기준일별 기록마다 수정한 시각(u)을 두고, 더 나중 것을 남기는 방식으로 합침 */
-/* 날짜별 운항 실적(opd)은 한 기록에 그날 편이 모두 들어 있어, 나중 저장분으로 통째 바꾸면 다른 PC만 가진 편이 사라질 수 있음 → 편 단위로 합침.
+/* 날짜별 운항 실적(opd)은 한 기록에 그날 편이 모두 들어 있어, 나중 저장분으로 통째 변경하면 다른 PC만 가진 편이 사라질 수 있음 → 편 단위로 합침.
    나중 기록이 앞 기록의 편을 다 가지고 있으면 그대로 받고, 아니면 합친 기록을 이 PC가 새로 저장한 것으로 둠(다른 PC도 이 기록을 받아 같아짐) */
 function opdUnion(k,a,b){const bl=(b.u||0)>(a.u||0)||((b.u||0)===(a.u||0)&&JSON.stringify(b.v)>JSON.stringify(a.v)),late=bl?b:a,early=bl?a:b,v=Object.assign({},late.v);let add=false;
   for(const f in early.v)if(!(f in v)){v[f]=early.v[f];add=true;}
@@ -226,7 +226,7 @@ const grpTie=(b,a)=>{const x=JSON.stringify(b),y=JSON.stringify(a);return x!==y&
 /* 3.44.16(S54-02) → 3.44.17(S55-01): 키를 기다린 기록을 다시 잠근 것은 입력 시각(u)이 아니라 다시 잠금 순번(xv)으로 표시.
    기록 고르기: 입력 시각이 늦은 쪽 → 같으면 다시 잠금 순번이 큰 쪽(같은 입력의 최종 암호문). 오래된 대기본을 늦게 다시 잠가도 더 새 입력을 이기지 않음 */
 /* 3.44.18(S56-01): 사용자 입력마다 편집 번호(e)를 붙이고, 입력 시각(u)은 그 기록의 이전 시각보다 늘 크게(editU) — 보고 고친 입력은 언제나 더 늦은 시각.
-   같은 시각이면: 같은 편집(e 같음)끼리만 다시 잠금 순번(xv)으로 최종본을 고르고, 서로 다른 편집이면 편집 번호로 정해 모든 창 · 팀이 같은 쪽을 고름 */
+   같은 시각이면: 같은 편집(e 같음)끼리만 다시 잠금 순번(xv)으로 최종본을 선택하고, 서로 다른 편집이면 편집 번호로 정해 모든 창 · 팀이 같은 쪽을 고름 */
 const editId=()=>{try{const a=new Uint32Array(2);crypto.getRandomValues(a);return a[0].toString(36)+a[1].toString(36);}catch(e){return Math.random().toString(36).slice(2);}};
 const editU=(...o)=>Math.max(Date.now(),...o.map(x=>x&&x.u?x.u+1:0));
 /* 3.44.19(S57-01): 비교에 진 사본의 암호문으로 빈 칸을 채우는 것은 같은 편집(u · e 같음)의 실제 누락일 때만 — 키를 기다리는 표시(xp)가 있는 대기본이나 다른 편집이면 채우지 않음(이미 지운 값이 되살아나지 않게) */
@@ -259,7 +259,7 @@ function grpSum(l){let tot=0,nn=0,n=0;const nm=[];for(const x of grpFor(l)){tot+
 let GRPCLK=0;
 function grpSave(g){g.u=Math.max(Date.now(),GRPCLK+1);GRPCLK=g.u;if(DB.ui.me)g.by=DB.ui.me;DB.grp[g.id]=g;grpTouch();}
 function grpNew(o){return Object.assign({id:'G'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ty:'B',nm:'',fn:'',fr:'',to:'',f:'',t:'',dow:'1234567',s:0,ok:0,tl:null,memo:'',ov:{}},o);}
-/* 왕복 단체(빌드 3.26.3): 가는 편(부모, rt) ↔ 오는 편(자식, pid). 좌석 · 명단 · 날짜 제외 · 삭제는 어느 경로에서 바꿔도 짝에 같이 반영.
+/* 왕복 단체(빌드 3.26.3): 가는 편(부모, rt) ↔ 오는 편(자식, pid). 좌석 · 명단 · 날짜 제외 · 삭제는 어느 경로에서 변경해도 짝에 같이 반영.
    짝의 같은 날 = 가는 편 날짜 + 체류일(오는 편 시작 − 가는 편 시작) */
 function grpMate(g){if(!g)return null;const m=g.pid?DB.grp[g.pid]:g.rt?DB.grp[g.rt]:null;if(!m||m.id===g.id)return null;return (g.pid?m.rt===g.id:m.pid===g.id)?m:null;}
 function grpStay(g,m){const p=g.pid?m:g,c=g.pid?g:m;return p.r?dnum(p.r)-dnum(p.f):dnum(c.f)-dnum(p.f);}
@@ -411,7 +411,7 @@ function chxClash(x){const ds=chxDates(x);for(const d of ds){const n=dnum(d),dw=
 /* ═════════ 사용자 · 권한 ═════════
    DB.adm.on 이 0이면 누구나 모든 편을 입력할 수 있음. 관리자를 등록하면 켜지고, 이름(+비밀번호)으로 들어온 사람의 권한대로 화면에서 막음 */
 const ROLE={A:'관리자',E:'입력',V:'조회'};
-/* 화면별 권한(v3.2): 사용자 기록의 pg = 쓸 수 있는 화면 목록(없으면 전체). 등록되지 않은 사람은 adm.gp. 화면에서만 막는 방식 */
+/* 화면별 권한(v3.2): 사용자 기록의 pg = 사용할 수 있는 화면 목록(없으면 전체). 등록되지 않은 사람은 adm.gp. 화면에서만 막는 방식 */
 const PGN={todo:'홈',msg:'Garrula(업무 연락)',dash:'영업 대시보드',sis:'영업 실적 분석',prm:'홍보 · 마케팅',entry:'예약 입력',fare:'운임 비교',gpl:'단체 · 인센티브',net:'노선망 · 공항 정보',slot:'슬롯 관리',mkt:'시장 분석',sup:'공급 동향(최신)',chart:'바차트',stn:'지점 현황',srp:'지점 보고',skp:'지점 성과',rtk:'정기 업무',sft:'근무표',kpi:'경영 지표',bud:'사업계획 대비 실적',live:'실시간 운항',sched:'스케줄',fleet:'기재',cfg:'설정',itg:'연계 현황',adm:'관리자'},PAGES=Object.keys(PGN),PGDER={sup:1,srp:1,skp:1,rtk:1,itg:1,adm:1},PAGES_SEL=PAGES.filter(k=>!PGDER[k]);   // 지점 보고 · 성과 · 정기 업무는 지점 현황 권한을 따르므로 권한 고르기 목록에서는 뺌
 /* 권한 전체 해제(시험 단계): 켜져 있으면(기본) 사용자 권한 · 화면 제한 · 매출 보기 제한 없이 누구나 모든 화면 · 매출 · 입력 · 관리 가능. 「설정 → 권한 해제」에서 끔 */
 const AUTH={ok:false,test:false};   // 로그인 상태(화면 안에서만 유지)
@@ -676,7 +676,7 @@ function altFlights(l,legs,opt){const O=Object.assign({days:2,city:0},opt||{}),d
 
 /* ═════════ 4회차: 매출 암호 잠금 ═════════
    매출 · 운임 · 계약 금액 칸만 기록마다 AES-GCM으로 잠가(x) 저장 · 공유한다. 화면 메모리에는 풀린 값이 있고, 저장 · 공유 · 백업으로 나갈 때 평문을 뺀다.
-   키(무작위 256비트)는 암호에서 만든 키(PBKDF2-SHA256)로 싸서 DB.adm.rv.wk에 둔다 → 암호를 바꿔도 기록을 다시 잠글 필요가 없다. */
+   키(무작위 256비트)는 암호에서 만든 키(PBKDF2-SHA256)로 싸서 DB.adm.rv.wk에 둔다 → 암호를 변경해도 기록을 다시 잠글 필요가 없다. */
 const RVF={sales:['fr','rev','anc','hx'],chx:['camt'],tgt:['rev']},RVSALL=['fr','rev','anc','hx','camt'];
 let RVK=null,RVRAW=null;let RVS=new WeakMap();const rvReset=()=>{RVS=new WeakMap();};   // RVS: 기록 → 마지막으로 잠그거나 푼 내용('!' = 이 키로 못 풂)
 const rvCfg=()=>(DB.adm&&DB.adm.rv)||null,rvOn=()=>{const r=rvCfg();return !!(r&&r.on);},rvReady=()=>!rvOn()||!!RVK;
@@ -696,7 +696,7 @@ async function rvUnlock(pass){const r=rvCfg();if(!r||!r.on||!SUB())return null;t
 async function rvUse(raw){const r=rvCfg();if(!r||!r.on||!raw||!SUB())return false;try{const k=await rvImp(raw);await rvDec(k,r.ck);RVRAW=raw;RVK=k;return true;}catch(e){return false;}}
 // 잠금 풀기(끄기): 키를 공개해 남아 있는 잠긴 값을 누구나 풀 수 있게 함
 function rvOff(){if(!RVRAW)return false;DB.adm.rv={on:0,dk:b64(RVRAW),u:Date.now(),by:DB.ui.me||''};return true;}
-// 받은 설정에 맞춰 키 상태를 정리(다른 사람이 잠금을 켜거나 끄거나 새 키로 바꿨을 때)
+// 받은 설정에 맞춰 키 상태를 정리(다른 사람이 잠금을 켜거나 끄거나 새 키로 변경했을 때)
 async function rvSync(){const r=rvCfg();if(!r||!SUB())return;if(!r.on){if(r.dk&&!RVK){try{await rvHold(ub64(r.dk));}catch(e){}}return;}
   if(RVK){try{await rvDec(RVK,r.ck);}catch(e){rvForget();}}}
 const rvPlain=(r,F)=>{let o=null;for(const f of F)if(r[f]!=null)(o=o||{})[f]=r[f];return o;};

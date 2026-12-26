@@ -77,7 +77,7 @@ async def main():
             await A.click('[data-cw="bdmatch"]');await A.wait_for_selector('[data-cw="momatch"]',timeout=240000);t=await A.inner_text('#cwMain')
             chk(await A.evaluate("__CW.view==='mo'&&__CW.moScope==='ALL'&&!!__CW.moGen") and '명부 맞추기' in t and '필요' in t,'스케줄 계획 「명부 맞추기」: 월간 편성 ② 필요 인원 대 명부(전체 기지)와 단추가 바로 보임',t[t.find('②'):t.find('③')][:300])
             await A.evaluate("__CW.moScope='KWJ';__CW.moGen=null;__CW.moOut=null")
-            # W542-01 · 04 · 05 · 10: 서버 응답을 가로채 가짜 자료로 확인(서버 자료는 바꾸지 않음)
+            # W542-01 · 04 · 05 · 10: 서버 응답을 가로채 가짜 자료로 확인(서버 자료는 변경하지 않음)
             HH=3600000
             def day(n): return int(time.mktime((2027,1,n,0,0,0,0,0,0))*0) + (__import__('calendar').timegm((2027,1,n,0,0,0))*1000) - 9*HH
             def pr(i,rot,n,fill):
@@ -104,7 +104,7 @@ async def main():
                 FK['pairs']=pairs;return await A.evaluate(f"""async()=>{{__CW.view='mo';__CW.moYm={day(1)};__CW.moScope='KWJ';__CW.moRelax=1;__CW.moPrev=0;__CW.moOut=null;await __cwT.cwMoRun();const O=__CW.moOut||{{}};return {{n:(O.rows||[]).length,pairs:[...new Set((O.rows||[]).map(r=>r.pair))].join(",")}};}}""")
             ra=await run1([pr('ZP1','ZR',12,{'CAP':[1,0],'FO':[1,0]}),pr('ZP2','ZR',13,{})]);rb=await run1([pr('ZP1','ZR',12,{}),pr('ZP2','ZR',13,{'CAP':[1,0],'FO':[1,0]})])
             chk(ra=={'n':2,'pairs':'ZP2'} and rb=={'n':2,'pairs':'ZP1'},'W542-01 두 근무 로테이션: 앞 근무가 차 있으면 뒤 근무 2자리만, 뒤가 차 있으면 앞 근무 2자리만',[ra,rb])
-            # W545-01 · 02: 광주 → 제주(앞 근무 찬 상태) · 제주 → 광주(빈) — 제주에서 사람을 바꾸지 않고 「이동 확인 필요」, 충원율은 근무 × 자리 기준 50%
+            # W545-01 · 02: 광주 → 제주(앞 근무 찬 상태) · 제주 → 광주(빈) — 제주에서 사람을 변경하지 않고 「이동 확인 필요」, 충원율은 근무 × 자리 기준 50%
             def pr1(i,n,a,b,fill):
                 x=pr(i,'ZM',n,fill);x['legs']=[dict(x['legs'][0],**{'from':a,'to':b})];x['e']=x['s']+4*HH;return x
             await run1([pr1('ZM1',14,'KWJ','CJU',{'CAP':[1,0],'FO':[1,0]}),pr1('ZM2',15,'CJU','KWJ',{})])
@@ -159,9 +159,9 @@ async def main():
             st,al2,_=call('GET','crew/alerts',None,cka);st,ps,_=call('GET','crew/pairs?from=%d&to=%d'%(1799587800000,1799760600000),None,cka);px=[x for x in ps['rows'] if 'TW9901' in x['code']]
             nt=await A.evaluate("(document.getElementById('notice')||document.body).innerText")
             chk(px and len(px[0]['crew'])>=2 and all(c['st']=='plan' for c in px[0]['crew']) and [l['fl'] for l in px[0]['legs']]==['TW9901','TW9902'] and (len(al2['rows'])==1 if len(px[0]['crew'])>=sum(px[0]['need'].values()) else any(x['kind']=='add' and 'TW9901' in x['k'] for x in al2['rows'])),'추가편 → 왕복 페어링 생성(TW9901 · TW9902) · 자동 배정(작성 중) · W490-02 빈 자리가 남으면 알림 유지(다 채우면 닫힘)',[len(al2['rows']),px and [px[0]['code'],len(px[0]['crew']),[l['fl'] for l in px[0]['legs']]]])
-            # 시각 변경 반영: 확정된 페어링의 구간 시각을 바꾸고 배정 승무원은 서버가 다시 점검
+            # 시각 변경 반영: 확정된 페어링의 구간 시각을 변경하고 배정 승무원은 서버가 다시 점검
             t=await A.inner_text('#cwMain');chk('시각 반영' in t and '페어링 취소' not in t,'시각 변경 알림에 「시각 반영」 단추',t[:300])
-            await A.click('[data-cw="alfix"]');await A.wait_for_timeout(2500);nt0=await A.evaluate("(document.getElementById('toastBox')||{}).innerText||''");chk('다음 구간' in nt0 and '겹칩니다' in nt0,'다음 편이 그대로면 겹친다고 알리고 바꾸지 않음',nt0[-200:])
+            await A.click('[data-cw="alfix"]');await A.wait_for_timeout(2500);nt0=await A.evaluate("(document.getElementById('toastBox')||{}).innerText||''");chk('다음 구간' in nt0 and '겹칩니다' in nt0,'다음 편이 그대로면 겹친다고 알리고 변경하지 않음',nt0[-200:])
             # 같은 기재 다음 편도 50분 지연 → 다시 맞춰 보기 → 같은 페어링 시각 변경 2건을 한 번에 반영
             st,psx,_=call('GET','crew/pairs?from=%d&to=%d'%(1799418600000,1799591400000),None,cka);PX=[x for x in psx['rows'] if x['st']=='open' and any(l.get('k')==info for l in x['legs'])][0];ix=[l.get('k') for l in PX['legs']].index(info);NK=[l['k'] for l in PX['legs'][ix+1:] if l.get('k')];nk=','.join(NK)
             await A.evaluate("ks=>{for(const k of ks)DB.inst[k]=Object.assign(DB.inst[k]||{},{dt:50});if(typeof grpTouch==='function')grpTouch();}",NK)

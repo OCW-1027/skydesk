@@ -40,7 +40,7 @@ async def main():
                 await P.fill('#T .sedsrc','# 큰 제목\n본문 한 줄\n- 가\n  - 나\n1. 하나\n2. 둘\n| 구분 | 값 |\n| --- | --- |\n| A | 1 |\n---\n    들여쓴 줄')
                 await P.click('#T [data-em="ed"]'); B=await P.evaluate("()=>__sed.sedBlocks(document.querySelector('#T .sedarea')).b")
                 chk(txt.startswith('# 새 제목') and [k['t'] for k in B]==['h1','p','ul','ol','tbl','hr','p'] and B[2]['lv']==[0,1] and B[4]['hd']==1 and B[6]['ind']==2,'텍스트 보기: 마크다운 비슷한 글로 보이고 고친 글이 제목 · 목록 단계 · 표 · 구분선 · 들여쓰기로 돌아옴',[txt[:80],B])
-                # 텍스트 보기에서 바로 값 읽기(보기 바꾸지 않고 저장할 때)
+                # 텍스트 보기에서 바로 값 읽기(보기 변경하지 않고 저장할 때)
                 await P.click('#T [data-em="txt"]'); await P.fill('#T .sedsrc','바로 저장'); B=await P.evaluate("()=>__sed.sedBlocks(document.querySelector('#T .sedarea')).b")
                 chk(B==[{'t':'p','x':['바로 저장']}],'텍스트 · HTML 보기에 있는 채로 저장해도 고친 내용이 읽힘',B)
                 await P.click('#T [data-em="ed"]')

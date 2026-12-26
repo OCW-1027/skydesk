@@ -1,5 +1,5 @@
-/* ── 3.129.1 G2 조직 개편 미리 보기 — 인사 관리 오른쪽 칸에서 지금 조직을 복사해 부서를 만들고 · 합치고 · 이름 바꾸고 · 본부를 옮기고 · 사람을 옮겨 보는 연습판.
-   실제 조직 · 인사 자료는 바꾸지 않음. 결과는 비교표 · 확인할 점 · 변경 명단(CSV) · 「기안문」 결재로 넘김(승인 뒤 발령은 인사 담당이 기존 발령으로). 안은 이 회사 자료(DB.hrReorg)에 5개까지 저장 ── */
+/* ── 3.129.1 G2 조직 개편 미리 보기 — 인사 관리 오른쪽 칸에서 지금 조직을 복사해 부서를 만들고 · 합치고 · 이름 변경하고 · 본부를 옮기고 · 사람을 옮겨 보는 연습판.
+   실제 조직 · 인사 자료는 변경하지 않음. 결과는 비교표 · 확인할 점 · 변경 명단(CSV) · 「기안문」 결재로 넘김(승인 뒤 발령은 인사 담당이 기존 발령으로). 안은 이 회사 자료(DB.hrReorg)에 5개까지 저장 ── */
 let HRO=null;
 function hroPeople(){return (HM.rows||[]).filter(x=>!x.pool&&x.st!=='out');}
 function hroInit(){const P=hroPeople(),D=new Map();(GS.depts||[]).forEach(d=>{if(d&&d.nm&&!d.del)D.set(d.nm,{nm:d.nm,hq:d.hq||'',head:d.head||'',o:d.nm});});
@@ -11,7 +11,7 @@ function hroLog(t){HRO.log.push(t);}
 function hroMoves(){const P=hroPeople(),org=Object.fromEntries((GS.depts||[]).map(d=>[d.nm,d])),o=[];
   P.forEach(x=>{const to=HRO.p[x.uid],d=hroD(to);if(to==null)return;const from=x.dept||'',ren=d&&d.o===from&&d.nm!==from;if(to!==from)o.push({uid:x.uid,nm:x.nm,ttl:x.ttl||'',eno:x.eno||'',from,to,why:ren?'부서 이름 변경':'부서 이동'});});
   return o;}
-function hroIssues(){const A=hroAfter(),I=[],heads={};HRO.d.forEach(d=>{const n=A[d.nm]||0;if(!n)I.push(d.nm+tL(': 인원 0명 — 없애거나 사람을 넣어 주세요',': no members — remove it or add people'));else if(n===1)I.push(d.nm+tL(': 1명 부서',': 1-person department'));if(n&&!d.head)I.push(d.nm+tL(': 부서장 없음',': no department head'));if(d.head){if(HRO.p[d.head]!==d.nm)I.push(d.nm+tL(`: 부서장(${hroNm(d.head)})이 다른 부서에 있음`,`: the head (${hroNm(d.head)}) is in another department`));(heads[d.head]=heads[d.head]||[]).push(d.nm);}if(n>40)I.push(d.nm+tL(`: ${n}명 — 한 부서장 관리 범위가 넓음(40명 초과)`,`: ${n} people — a wide span for one head (over 40)`));});
+function hroIssues(){const A=hroAfter(),I=[],heads={};HRO.d.forEach(d=>{const n=A[d.nm]||0;if(!n)I.push(d.nm+tL(': 인원 0명 — 폐지하거나 인원을 배치해 주세요',': no members — remove it or add people'));else if(n===1)I.push(d.nm+tL(': 1명 부서',': 1-person department'));if(n&&!d.head)I.push(d.nm+tL(': 부서장 없음',': no department head'));if(d.head){if(HRO.p[d.head]!==d.nm)I.push(d.nm+tL(`: 부서장(${hroNm(d.head)})이 다른 부서에 있음`,`: the head (${hroNm(d.head)}) is in another department`));(heads[d.head]=heads[d.head]||[]).push(d.nm);}if(n>40)I.push(d.nm+tL(`: ${n}명 — 한 부서장 관리 범위가 넓음(40명 초과)`,`: ${n} people — a wide span for one head (over 40)`));});
   Object.entries(heads).forEach(([u,L])=>{if(L.length>1)I.push(`${hroNm(u)}: ${L.join(' · ')} 부서장 겸직`);});return I;}
 function hroNm(uid){const x=hroPeople().find(y=>y.uid===uid);return x?x.nm:uid;}
 function hroOpen(){if(!HM.rows){noticeMsg('직원 명단을 불러온 뒤 다시 눌러 주세요.',1);return;}if(!HRO)hroInit();HM.sel='';HM.stOn=0;HM.card=null;document.querySelectorAll('#hmRows .hmrow').forEach(b=>b.classList.remove('sel'));hroDraw();}
@@ -30,7 +30,7 @@ function hroDraw(){const box=$('hmCard');if(!box||!HRO)return;const B=hroBefore(
      ${!(A[S.nm]||0)?`<div class="sfr"><button class="btn sm" data-hro="rm">이 부서 없애기</button></div>`:''}
      <h5>구성원 <small class="msg">선택한 사람을 다른 부서로 옮기거나 부서장으로 지정</small></h5>
      <div class="hromem">${mem.map(x=>`<label class="hrom"><input type="checkbox" data-hroc="${esc(x.uid)}"${HRO.chk[x.uid]?' checked':''}><b>${esc(x.nm)}</b> <small>${esc(x.ttl||'')}${x.dept!==S.nm&&x.dept!==S.o?` · 원래 ${esc(x.dept)}`:''}</small>${S.head===x.uid?'<span class="gwpill cw-ok nw">부서장</span>':`<button class="btn sm" data-hro="head" data-v="${esc(x.uid)}">부서장으로</button>`}</label>`).join('')||'<p class="msg">구성원이 없습니다.</p>'}</div>
-     ${mem.length?`<div class="sfr"><span class="lb">선택한 사람 →</span>${HRO.d.filter(d=>d.nm!==S.nm).map(d=>`<button class="sch" data-hro="mv" data-v="${esc(d.nm)}">${esc(d.nm)}</button>`).join('')}</div>`:''}`:'<p class="msg">왼쪽에서 부서를 고르세요. 부서를 만들고 · 합치고 · 이름 바꾸고 · 본부를 옮기고 · 사람을 옮겨 볼 수 있습니다.</p>'}</div></div>
+     ${mem.length?`<div class="sfr"><span class="lb">선택한 사람 →</span>${HRO.d.filter(d=>d.nm!==S.nm).map(d=>`<button class="sch" data-hro="mv" data-v="${esc(d.nm)}">${esc(d.nm)}</button>`).join('')}</div>`:''}`:'<p class="msg">왼쪽에서 부서를 선택하세요. 부서 신설 · 통합 · 명칭 변경 · 본부 이동과 인원 이동을 검토할 수 있습니다.</p>'}</div></div>
    <h5>비교 <small class="msg">바뀐 줄만 진하게</small></h5><div class="hstw"><table class="mytbl hstbl" id="hroCmp"><thead><tr><th>본부</th><th>부서</th><th>지금</th><th>개편 뒤</th><th>차이</th><th>부서장</th></tr></thead><tbody>
    ${HRO.d.slice().sort((a,b)=>(a.hq+a.nm).localeCompare(b.hq+b.nm,'ko')).map(d=>{const b0=d.o?(B[d.o]||0):0,a1=A[d.nm]||0,c=chg(d);return `<tr class="${c?'hrochg':''}"><td>${esc(d.hq||'—')}</td><td>${esc(d.nm)}${d.o&&d.o!==d.nm?` <small class="msg">← ${esc(d.o)}</small>`:''}${!d.o?' <small class="msg">새</small>':''}</td><td>${d.o?b0:'–'}</td><td>${a1}</td><td>${a1-b0?(a1-b0>0?'+':'')+(a1-b0):'–'}</td><td>${d.head?esc(hroNm(d.head)):'<span class="msg">없음</span>'}</td></tr>`;}).join('')}
    ${gone.map(g=>`<tr class="hrochg"><td>${esc((org[g]||{}).hq||'—')}</td><td><s>${esc(g)}</s> <small class="msg">없어짐</small></td><td>${B[g]||0}</td><td>0</td><td>${B[g]?'−'+B[g]:'–'}</td><td></td></tr>`).join('')}</tbody></table></div>
@@ -46,7 +46,7 @@ function hroCsv(){const mv=hroMoves(),org=Object.fromEntries((GS.depts||[]).map(
   HRO.d.forEach(d=>{const o=org[d.o];if(!d.o)rows.push(['','','',`(새 부서) ${d.nm}`,d.hq,'부서 신설',HRO.day||'']);else if(o&&(o.hq||'')!==d.hq)rows.push(['','','',d.nm,`${o.hq||'본부 없음'} → ${d.hq||'본부 없음'}`,'본부 이동',HRO.day||'']);});
   (GS.depts||[]).filter(d=>!d.del&&!HRO.d.some(x=>x.o===d.nm)).forEach(d=>rows.push(['','','',d.nm,'','부서 폐지 · 통합',HRO.day||'']));
   return {H:['사번','이름','직급','지금 부서','새 부서 · 본부','구분','시행일'],rows};}
-function hroApv(){if(!($('pRq')&&canPage('rq')))return noticeMsg('기안 화면을 쓸 권한이 없습니다. 관리자에게 문의해 주세요.',1);hroKeep();
+function hroApv(){if(!($('pRq')&&canPage('rq')))return noticeMsg('기안 화면을 사용할 권한이 없습니다. 관리자에게 문의해 주세요.',1);hroKeep();
   const B=hroBefore(),A=hroAfter(),mv=hroMoves(),iss=hroIssues(),org=Object.fromEntries((GS.depts||[]).map(d=>[d.nm,d])),gone=(GS.depts||[]).filter(d=>!d.del&&!HRO.d.some(x=>x.o===d.nm)).map(d=>d.nm),P=x=>({t:'p',x:[x]}),b=[];
   const nw=HRO.d.filter(d=>!d.o).map(d=>d.nm),ren=HRO.d.filter(d=>d.o&&d.o!==d.nm).map(d=>`${d.o} → ${d.nm}`),hqm=HRO.d.filter(d=>d.o&&org[d.o]&&(org[d.o].hq||'')!==d.hq).map(d=>`${d.nm}(${org[d.o].hq||'본부 없음'} → ${d.hq||'본부 없음'})`),hd=HRO.d.filter(d=>d.o&&org[d.o]&&(org[d.o].head||'')!==d.head&&d.head).map(d=>`${d.nm}: ${hroNm(d.head)}`);
   b.push({t:'h2',x:['1. 개편 목적']},P('(개편 목적과 기대 효과를 적어 주세요)'));
@@ -61,7 +61,7 @@ function hroApv(){if(!($('pRq')&&canPage('rq')))return noticeMsg('기안 화면�
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-hro]');if(!b||!b.closest('#pHrm'))return;const k=b.dataset.hro,v=b.dataset.v;
   if(k==='open')return hroOpen();if(!HRO)return;hroKeep();
   if(k==='sel'){HRO.sel=v;HRO.chk={};return hroDraw();}
-  if(k==='reset'){if(!await ask('지금까지 바꾼 내용을 버리고 지금 조직으로 다시 시작하시겠습니까?'))return;hroInit();return hroDraw();}
+  if(k==='reset'){if(!await ask('지금까지 변경한 내용을 버리고 지금 조직으로 다시 시작하시겠습니까?'))return;hroInit();return hroDraw();}
   if(k==='add'){const n=hroName(($('hroNew')||{}).value);if(!n)return;const S=hroD(HRO.sel);HRO.d.push({nm:n,hq:S?S.hq:'',head:'',o:''});HRO.sel=n;hroLog(`신설 ${n}`);return hroDraw();}
   const S=hroD(HRO.sel);if(!S&&k!=='save'&&k!=='load'&&k!=='del'&&k!=='csv'&&k!=='apv')return;
   if(k==='ren'){const n=String(($('hroRen')||{}).value||'').trim();if(n===S.nm)return;const ok=hroName(n);if(!ok)return;Object.keys(HRO.p).forEach(u=>{if(HRO.p[u]===S.nm)HRO.p[u]=ok;});hroLog(`이름 ${S.nm} → ${ok}`);S.nm=ok;HRO.sel=ok;return hroDraw();}
@@ -69,8 +69,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-hro]
   if(k==='merge'){const T=hroD(v);if(!T||!await ask(`「${S.nm}」 인원 ${hroAfter()[S.nm]||0}명을 「${T.nm}」로 합치고 「${S.nm}」를 없애시겠습니까?`))return;Object.keys(HRO.p).forEach(u=>{if(HRO.p[u]===S.nm)HRO.p[u]=T.nm;});if(!T.head&&S.head)T.head=S.head;HRO.d=HRO.d.filter(d=>d!==S);hroLog(`통합 ${S.nm} → ${T.nm}`);HRO.sel=T.nm;return hroDraw();}
   if(k==='rm'){if(hroAfter()[S.nm])return;HRO.d=HRO.d.filter(d=>d!==S);hroLog(`폐지 ${S.nm}`);HRO.sel='';return hroDraw();}
   if(k==='head'){S.head=v;hroLog(`부서장 ${S.nm}: ${hroNm(v)}`);return hroDraw();}
-  if(k==='mv'){const ids=Object.keys(HRO.chk).filter(u=>HRO.chk[u]&&HRO.p[u]===S.nm);if(!ids.length)return noticeMsg('옮길 사람을 먼저 고르세요.',1);ids.forEach(u=>{HRO.p[u]=v;if(S.head===u)S.head='';});hroLog(`이동 ${ids.length}명 ${S.nm} → ${v}`);HRO.chk={};return hroDraw();}
-  if(k==='save'){const L=DB.hrReorg||(DB.hrReorg=[]),live=L.filter(x=>x&&!x.del);const ttl=HRO.ttl||`개편안 ${new Date().toISOString().slice(0,10)}`,ex=HRO.id&&L.find(x=>x.id===HRO.id&&!x.del);if(!ex&&live.length>=5)return noticeMsg('개편안은 5개까지 저장합니다. 쓰지 않는 안을 지운 뒤 저장해 주세요.',1);
+  if(k==='mv'){const ids=Object.keys(HRO.chk).filter(u=>HRO.chk[u]&&HRO.p[u]===S.nm);if(!ids.length)return noticeMsg('이동할 직원을 먼저 선택하세요.',1);ids.forEach(u=>{HRO.p[u]=v;if(S.head===u)S.head='';});hroLog(`이동 ${ids.length}명 ${S.nm} → ${v}`);HRO.chk={};return hroDraw();}
+  if(k==='save'){const L=DB.hrReorg||(DB.hrReorg=[]),live=L.filter(x=>x&&!x.del);const ttl=HRO.ttl||`개편안 ${new Date().toISOString().slice(0,10)}`,ex=HRO.id&&L.find(x=>x.id===HRO.id&&!x.del);if(!ex&&live.length>=5)return noticeMsg('개편안은 5개까지 저장합니다. 사용하지 않는 안을 삭제한 뒤 저장해 주세요.',1);
     const rec={id:ex?ex.id:'ro'+Date.now().toString(36),ttl,day:HRO.day,d:JSON.parse(JSON.stringify(HRO.d)),p:Object.assign({},HRO.p),log:HRO.log.slice(-200),t:Date.now()};if(ex)Object.assign(ex,rec);else L.push(rec);HRO.id=rec.id;HRO.ttl=ttl;dirty();noticeMsg(`「${ttl}」을 저장했습니다.`);return hroDraw();}
   if(k==='load'){const x=(DB.hrReorg||[]).find(y=>y.id===v&&!y.del);if(!x)return;HRO={d:JSON.parse(JSON.stringify(x.d)),p:Object.assign({},x.p),sel:'',chk:{},day:x.day||'',ttl:x.ttl||'',log:(x.log||[]).slice(),id:x.id};const now=new Set(hroPeople().map(y=>y.uid));Object.keys(HRO.p).forEach(u=>{if(!now.has(u))delete HRO.p[u];});hroPeople().forEach(y=>{if(!(y.uid in HRO.p))HRO.p[y.uid]=y.dept||'';});return hroDraw();}
   if(k==='del'){const x=(DB.hrReorg||[]).find(y=>y.id===v);if(x&&await ask(`「${x.ttl}」 안을 삭제하시겠습니까?`)){x.del=1;dirty();if(HRO.id===v)HRO.id='';}return hroDraw();}

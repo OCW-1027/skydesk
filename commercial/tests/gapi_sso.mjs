@@ -148,7 +148,7 @@ const U1 = await mkUser('u1', '김하나', 'hana@corp.test'), U2 = await mkUser(
   FAIL = /INSERT INTO meta\(k, v\) VALUES\(\?, \?\)$/; w = writes(); [s, j] = await call(MK, 'POST', 'admin/sso/approve', { id: q.id, uid: U2.id }); FAIL = null; ck(s === 409 && cnt('sso:q:') === 1 && cnt('sso:l:') === 2 && audN('sso_link') === 1, 'G04 승인 묶음 도중 실패: 요청 · 연결 · 감사 기록 모두 그대로', [s, cnt('sso:q:'), cnt('sso:l:')]);
   // 승인
   [s, j] = await call(MK, 'POST', 'admin/sso/approve', { id: q.id, uid: U2.id }); const la = lastAud(); ck(s === 200 && !j.same && cnt('sso:q:') === 0 && meta('sso:l:u:' + U2.id).h === q.id && meta('sso:l:s:' + q.id).how === 'adm' && la.act === 'sso_link' && la.tgt === 'adm u2' && la.uid === MK.id, 'G05 관리자 승인 → 두 방향 연결 · 요청 삭제 · 감사 기록', [j, la]);
-  w = writes(); [s, j] = await call(MK, 'POST', 'admin/sso/approve', { id: q.id, uid: U2.id }); ck(s === 200 && j.same === 1 && writes() === w, 'G06 같은 요청을 두 번 승인: 두 번째는 아무것도 바꾸지 않음', j);
+  w = writes(); [s, j] = await call(MK, 'POST', 'admin/sso/approve', { id: q.id, uid: U2.id }); ck(s === 200 && j.same === 1 && writes() === w, 'G06 같은 요청을 두 번 승인: 두 번째는 아무것도 변경하지 않음', j);
   [s, j] = await call(MK, 'POST', 'admin/sso/approve', { id: q.id, uid: U3.id }); ck(s === 409, 'G07 처리된 요청을 다른 직원에게 승인 → 거절', j);
   const r2 = await login(S, { sub: 'sub-duri', email: 'duri@corp.test' }); ck(r2.loc === '/' && await me(S) === 200, 'G08 승인 뒤에는 로그인');
   // 확인되지 않은 전자우편 · 문자열 "true"
@@ -158,7 +158,7 @@ const U1 = await mkUser('u1', '김하나', 'hana@corp.test'), U2 = await mkUser(
   // 직원 2명이 같은 전자우편
   const U4 = await mkUser('u4', '최사랑', 'twin@corp.test'), U5 = await mkUser('u5', '정오성', 'TWIN@corp.test'); await allow([U4.id, U5.id]);
   let rr = await login(B(), { sub: 'sub-twin', email: 'twin@corp.test' }); [, L] = await call(MK, 'GET', 'admin/sso'); ck(rr.loc === '/?sso=multi' && lastAud().tgt === 'multi' && L.reqs.length === 1 && L.reqs[0].n === 2 && !L.reqs[0].cand && cnt('sso:l:') === 4, 'G14 같은 전자우편의 직원이 2명이면 거절하고 관리자 안내', [rr.loc, L.reqs]);
-  [s, j] = await call(MK, 'POST', 'admin/sso/approve', { id: L.reqs[0].id, uid: U4.id }); rr = await login(B(), { sub: 'sub-twin', email: 'twin@corp.test' }); ck(s === 200 && rr.loc === '/' && meta('sso:l:u:' + U4.id), 'G15 관리자가 직원을 골라 승인하면 연결');
+  [s, j] = await call(MK, 'POST', 'admin/sso/approve', { id: L.reqs[0].id, uid: U4.id }); rr = await login(B(), { sub: 'sub-twin', email: 'twin@corp.test' }); ck(s === 200 && rr.loc === '/' && meta('sso:l:u:' + U4.id), 'G15 관리자가 직원을 선택해 승인하면 연결');
   // 직원이 없는 사람
   rr = await login(B(), { sub: 'sub-none', email: 'nobody@corp.test' }); [, L] = await call(MK, 'GET', 'admin/sso'); const qn = L.reqs.find(x => x.email === 'nobody@corp.test'); ck(rr.loc === '/?sso=wait' && lastAud().tgt === 'nouser' && qn && qn.n === 0 && n1(`SELECT COUNT(*) n FROM users WHERE email='nobody@corp.test'`) === 0, 'G16 직원 계정이 없는 사람: 거절(자동 생성 없음) + 요청', qn);
   // 이미 다른 주체와 연결된 직원에게 승인 → 거절(양방향 유일)
@@ -233,7 +233,7 @@ const U1 = await mkUser('u1', '김하나', 'hana@corp.test'), U2 = await mkUser(
   // 만료 51건
   sq.prepare(`DELETE FROM meta WHERE k >= 'ssox:' AND k < 'ssox;'`).run(); for (let i = 0; i < 51; i++) ins.run('ssox:r:' + String(i).padStart(64, 'b'), JSON.stringify({ co: 'vela-test', b: 'x', t: 1, exp: Date.now() - 1000 }));
   await start(B()); const left1 = n1(`SELECT COUNT(*) n FROM meta WHERE k >= 'ssox:r:' AND k < 'ssox:r;' AND json_extract(v,'$.exp') < ?`, Date.now()); await start(B()); const left2 = n1(`SELECT COUNT(*) n FROM meta WHERE k >= 'ssox:r:' AND k < 'ssox:r;' AND json_extract(v,'$.exp') < ?`, Date.now());
-  ck(left1 === 1 && left2 === 0, 'H12 만료 51건: 한 번에 50줄까지 정리 · 다음 시작에서 나머지', [left1, left2]);
+  ck(left1 === 1 && left2 === 0, 'H12 만료 51건: 1회 50줄까지 정리 · 다음 시작에서 나머지', [left1, left2]);
   ck(cnt('sso:l:') > 0 && n1(`SELECT COUNT(*) n FROM meta WHERE k IN ('cv','ipsalt')`) === 2, 'H13 정리는 만료가 있는 기록만(연결 · 다른 meta는 그대로)');
 }
 /* ── 9. 2단계 인증 ── */

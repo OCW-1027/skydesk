@@ -1,4 +1,4 @@
-# 3.37.2: GPT 28차(S28-01 늦게 도착한 3.37.0 기본 메이커가 실제 변경 · 삭제를 덮지 않음, S28-02 이름 바꾼 계정의 옛 로그인 기록을 로그인 ID로 셈)
+# 3.37.2: GPT 28차(S28-01 늦게 도착한 3.37.0 기본 메이커가 실제 변경 · 삭제를 덮지 않음, S28-02 이름 변경한 계정의 옛 로그인 기록을 로그인 ID로 셈)
 # 실제 로그인(ID 1 · 비밀번호 1)으로 실행 — 시험 우회 없음
 import asyncio,json,os,re
 from playwright.async_api import async_playwright
@@ -19,7 +19,7 @@ async def main():
         r=await pg.evaluate("""(async()=>{const F=__tw.f(),D=__tw.DB(),now=Date.now(),def=await F.pinHash('MAKER','1'),chg=await F.pinHash('MAKER','changed99');
           const old=()=>({id:'MAKER',lid:'1',nm:'메이커',dept:'',role:'A',stn:'',rev:1,pin:def,u:now+60000});   // 3.37.0 형식(auto 없음 · 생성 시각이 더 늦음)
           const base={id:'MAKER',lid:'1',nm:'메이커',dept:'',role:'A',stn:'',rev:1};const o={};
-          // 1) 바꾼 비밀번호 + 계정 설정 gp
+          // 1) 변경한 비밀번호 + 계정 설정 gp
           D.adm.users.MAKER=Object.assign({},base,{pin:chg,u:now-1000});D.adm.u=now-1000;D.adm.gp='chart,sched';
           F.mergeAdm({on:1,u:now+60000,users:{MAKER:old()}});o.pw=[D.adm.users.MAKER.pin===chg,D.adm.gp];
           // 2) 삭제 표시
@@ -38,13 +38,13 @@ async def main():
           go('adm');await new Promise(r=>setTimeout(r,150));document.querySelector('#admTab button[data-v="us"]').click();await new Promise(r=>setTimeout(r,120));
           o.rows=[...document.querySelectorAll('#admBody table.admT tbody tr')].map(tr=>[...tr.children].map(td=>td.innerText.trim())).filter(x=>x[0]==='SD9032'||x[0]==='SD9033').map(x=>[x[0],x[1],x[x.length-1]]);
           return o;})()""")
-        chk(r['pw']==[True,'chart,sched'],'S28-01 늦게 온 3.37.0 기본 메이커가 바꾼 비밀번호 · 계정 설정을 덮지 않음',r)
+        chk(r['pw']==[True,'chart,sched'],'S28-01 늦게 온 3.37.0 기본 메이커가 변경한 비밀번호 · 계정 설정을 덮지 않음',r)
         chk(r['del']==1,'S28-01 늦게 온 3.37.0 기본 메이커가 삭제 표시를 덮지 않음',r)
         chk(r['real'],'S28-01 실제 비밀번호 변경은 여전히 반영',r)
         chk(r['add']==[1,1],'S28-01 로컬에 없으면 시각 1 · auto로 받음',r)
         chk(r['tmp'],'S28-01 관리자 초기화(임시) 기록은 일반 비교',r)
         rows={x[0]:x[2] for x in r['rows']}
-        chk(rows.get('SD9032')=='2','S28-02 이름 바꾼 SD9032 = 옛 기록 1 + 새 기록 1 = 2(다른 ID · 같은 이름 다른 ID 제외)',r['rows'])
+        chk(rows.get('SD9032')=='2','S28-02 이름 변경한 SD9032 = 옛 기록 1 + 새 기록 1 = 2(다른 ID · 같은 이름 다른 ID 제외)',r['rows'])
         chk(rows.get('SD9033')=='2','S28-02 SD9033 「운항」 = ID 기록 1 + 이름만 기록 1 = 2',r['rows'])
         chk(not E,'페이지 오류 없음',E[:3])
         await b.close()

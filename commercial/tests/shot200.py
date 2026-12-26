@@ -55,7 +55,7 @@ async def main():
                     d=await dl.value;txt=open(await d.path(),encoding='utf-8-sig').read();chk(txt.startswith('지역 / 탑승객') and '국내' in txt,'보고서 CSV 내려받기',txt[:120])
                     await A.fill('#sisRT','지역별 연도 탑승객');await A.click('#pSis [data-sra="save"]');await A.wait_for_timeout(300);sv=await A.evaluate("[...document.querySelectorAll('#pSis [data-srl]')].map(x=>x.innerText)")
                     chk('지역별 연도 탑승객' in sv,'보고서 저장 → 「저장한 보고서」',sv)
-                    await A.click('#pSis [data-srr="ch"]');await A.click('#pSis [data-srk="lf"]');await A.wait_for_timeout(200);er=await A.inner_text('#sisRepOut');chk('계산하지 않습니다' in er,'판매채널로 나누고 탑승률을 고르면 안내(공급이 없는 줄)',er[:80])
+                    await A.click('#pSis [data-srr="ch"]');await A.click('#pSis [data-srk="lf"]');await A.wait_for_timeout(200);er=await A.inner_text('#sisRepOut');chk('계산하지 않습니다' in er,'판매채널로 나누고 탑승률을 선택하면 안내(공급이 없는 줄)',er[:80])
                     await A.click('#pSis [data-srk="pax"]')
                     await A.click('#pSis [data-sper="l3m"]');await A.click('#pSis [data-sv="raw"]');await A.wait_for_timeout(400)
                     rw=await A.evaluate("({h:[...document.querySelectorAll('#sisV thead th')].map(x=>x.innerText),n:document.querySelectorAll('#sisV tbody tr').length,r:document.querySelector('#sisV tbody tr').innerText})")

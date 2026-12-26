@@ -3619,3 +3619,8 @@ div.stw{color:#0f172a}#sisV>*+*{margin-top:12px}#sisBody .sfr+.sfr{margin-top:6p
 .flwb b{font-weight:600}.flwb span{font-size:13px;color:#5b6b7d;white-space:nowrap}.flwb:hover b{color:#174a8b;text-decoration:underline}
 .flwb.off{cursor:default;flex-direction:column;align-items:flex-start;gap:3px}.flwb.off b{font-weight:500;color:#5b6b7d;text-decoration:none!important}.flwb.off span{white-space:normal}
 @media (prefers-reduced-motion:reduce){.flwr{transition:none}}
+
+/* 3.182.0 14일 보기: 좁은 창에서 날짜 · 근무명이 겹치지 않게 두 줄로 */
+.cwboard.n14 .cwhd>div:not(.cwnm) b{white-space:normal;line-height:1.3;word-break:keep-all}
+.cwboard.n14 .cwcell,.cwboard.n14 .cwlay{white-space:normal;word-break:keep-all;text-overflow:clip;padding:2px 1px;line-height:1.25;text-align:center}
+@media (max-width:1300px){.cwboard.n14 .cwgr>div:not(.cwnm){padding:3px 1px}.cwboard.n14 .cwcell,.cwboard.n14 .cwlay{font-size:10.5px}}

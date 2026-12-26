@@ -1,10 +1,10 @@
 /* ══════════ 문서 편집기(3.46.0) — 기안문 · 품의서 · 시행문 · 사규 · 매뉴얼 · 게시판이 함께 씀 ══════════
    보기 세 가지: 편집기(보이는 그대로) · HTML(원본 수정) · 텍스트(마크다운 비슷한 글). 어느 쪽에서 고쳐도 저장은 같은 「정해진 덩어리」로만 —
    문단 · 제목 1~3 · 목록(단계 0~3) · 표 · 구분선, 글자 표시(굵게 · 기울임 · 밑줄 · 취소선 · 색 5가지 · 형광 · 크게/작게), 정렬(좌 · 중 · 우 · 양쪽) · 들여쓰기 1~4.
-   붙여 넣기(워드 · 한글 · 웹)는 이 덩어리로 바꿔서 살림 — 스크립트 · 그림 · 낯선 서식은 버림. 서버(gwRich)가 같은 규칙으로 다시 확인함.
+   붙여 넣기(워드 · 한글 · 웹)는 이 덩어리로 변경해서 살림 — 스크립트 · 그림 · 낯선 서식은 버림. 서버(gwRich)가 같은 규칙으로 다시 확인함.
    드롭다운 없이 단추만. 화면 글자는 한/영 문구표(TX) — 영어판 준비 */
 const SDL={lang:(()=>{try{return localStorage.getItem('sdLang')==='en'?'en':'ko';}catch(e){return 'ko';}})()};
-try{if(SDL.lang==='ko'){const x=localStorage.getItem('sdLangX');if(x&&/^[a-z]{2,3}(-[a-z0-9]{2,4})?$/.test(x))SDL.cust=x;}}catch(e){}   /* 3.141.0 G4 관리자가 추가한 언어(코드) — 한국어 화면 위에 문구표로 바꿔 보임 */
+try{if(SDL.lang==='ko'){const x=localStorage.getItem('sdLangX');if(x&&/^[a-z]{2,3}(-[a-z0-9]{2,4})?$/.test(x))SDL.cust=x;}}catch(e){}   /* 3.141.0 G4 관리자가 추가한 언어(코드) — 한국어 화면 위에 문구표로 변경해 보임 */
 const DL_EN={감사기록:'AuditLog',회사자료:'CompanyData',사용자:'Users',접속현황:'SignIns',보안기록:'SecurityLog',부서근태:'DeptAttendance',검색:'filtered',계정:'Account',조직도:'OrgChart',직원:'Employees',일괄등록:'BulkUpload',양식:'Template',인사명단:'HRList',인사기록:'HRRecords',조직개편안:'ReorgPlan',시행일미정:'NoDate',공급동향:'Capacity',노선:'Route',원자료:'RawData',기번좌석표:'AircraftSeats',노선항공사탑승률:'RouteAirlineLoadFactor',급여기준:'PayTerms',스케줄:'Schedule',근무표:'Roster',확정:'Confirmed',초안:'Draft',영업실적:'SalesResults',보고서:'Report',운임등급:'FareClass',예약시점:'BookingWindow',노선수익성:'RouteProfitability',계획양식:'PlanTemplate',월간영업실적:'MonthlySales',지점보고:'StationReport',일일:'Daily',주간:'Weekly',월간:'Monthly',교육관리대장:'TrainingLedger',입력:'Entries',백업:'Backup',문구표:'TextTable'};
 const dlNm=n=>SDL.lang==='en'?String(n).replace(/[가-힣]+/g,w=>DL_EN[w]||w):n;   /* 3.149.0 영어 화면: 내려받는 파일 이름의 정해진 말만 영어로(부서 · 지점 이름은 그대로) */
 const tL=(k,e)=>SDL.lang==='en'?e:k;   /* 3.139.0 영어판: 숫자 · 이름이 섞인 문장은 만드는 곳에서 두 언어로 */
@@ -168,7 +168,7 @@ document.addEventListener('selectionchange',()=>{const s=getSelection(),n=s&&s.a
 document.addEventListener('input',e=>{const w=e.target.closest&&e.target.closest('.sed');if(w){clearTimeout(w._tc);w._tc=setTimeout(()=>sedCount(w),250);}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){const w=document.querySelector('.sed.full');if(w){e.preventDefault();sedCmd(w,'full');}}
   const ed=e.target.closest&&e.target.closest('.sedarea');if(!ed)return;if(e.key==='Tab'){const b=sedBlk(ed,sedSel(ed));if(b&&b.nodeName==='LI'){e.preventDefault();document.execCommand(e.shiftKey?'outdent':'indent');}}});
-/* 붙여 넣기: HTML이면 정해진 덩어리로 바꿔 살림(워드 · 한글 · 웹), 아니면 글만 */
+/* 붙여 넣기: HTML이면 정해진 덩어리로 변경해 살림(워드 · 한글 · 웹), 아니면 글만 */
 document.addEventListener('paste',e=>{const ed=e.target.closest&&e.target.closest('.sedarea');if(!ed)return;e.preventDefault();const cd=e.clipboardData||window.clipboardData,h=cd.getData('text/html'),t=cd.getData('text/plain');
   if(h&&h.length<400000){const B=sedFromHtml(h.replace(/<!--[\s\S]*?-->/g,''));if(B.length){if(B.length===1&&B[0].t==='p'&&!B[0].ind&&!B[0].al)document.execCommand('insertHTML',false,wkRuns(B[0].x));else document.execCommand('insertHTML',false,wkRich({b:B}));return;}}
   document.execCommand('insertText',false,t||'');});

@@ -61,7 +61,7 @@ try:
             except Exception:pass
         p.click('#hmCard [data-ob="mok"]');p.wait_for_selector('#odD');p.wait_for_timeout(400);t=strip(p.inner_text('#mgDlg'));chk(not KO.search(t),f'N0 영어 {g}: 확정 창에 한국어 없음',KO.search(t) and t);lay(p,f'N0 영어 {g}: 확정 창','#mgDlg .mgdb');p.click('[data-od="x"]');t=strip(p.inner_text('#hmCard .hmmvtbl'));chk('Awaiting confirmation' in t and 'Resignation' in t,f'N0 영어 {g}: 발령 이력의 확인 대기',t[:300]);c.close()
     A.click('#hmCard [data-ob="mok"]');A.wait_for_selector('#odD');chk(A.input_value('#odD')==D(20) and D(19) in A.inner_text('#odLw') and A.get_attribute('#odOt [data-v="vol"]','aria-pressed')=='true','D3 확정 창: 퇴직 희망일 · 마지막 근무일 · 사유가 채워져 있음');lay(A,'D4 확정 창 PC','#mgDlg .mgdb');A.screenshot(path=os.path.join(HERE,'shot246_ok.png'))
-    A.fill('#odD','');A.click('[data-od="go"]');chk('퇴직일' in A.inner_text('#odM'),'D5 퇴직일이 없으면 확정되지 않음');A.fill('#odD',D(25));chk(D(24) in A.inner_text('#odLw'),'D6 날짜를 바꾸면 마지막 근무일도 바뀜')
+    A.fill('#odD','');A.click('[data-od="go"]');chk('퇴직일' in A.inner_text('#odM'),'D5 퇴직일이 없으면 확정되지 않음');A.fill('#odD',D(25));chk(D(24) in A.inner_text('#odLw'),'D6 날짜를 변경하면 마지막 근무일도 바뀜')
     A.click('[data-od="go"]');A.wait_for_function("document.getElementById('mgDlg').hidden");A.wait_for_selector('#hmHdSec',timeout=20000);t=A.inner_text('#hmCard .hmmvtbl');chk('예정' in t and D(25) in t and '확인 대기' not in t,'D7 확정 → 예정 발령 · 「퇴직 인계」 칸 표시',t)
     # 2. 부서장: 영어 화면(지정 전)
     for w,h,g in [(1440,900,'PC'),(390,844,'휴대폰')]:
@@ -72,7 +72,7 @@ try:
     # 3. 부서장: 후임 지정
     H=P['hd1'];home(H,'[data-ob="hd"]');t=H.evaluate("document.querySelector('[data-ob=hd]').closest('.hmr,li,div').textContent");chk('신사직' in t and '결재 차례 2건' in t,'H1 부서장 홈에 「후임 지정」',t)
     H.click('[data-ob="hd"]');H.wait_for_selector('#hdBox [data-hd="go"]');t=H.inner_text('#hdBox');chk('업무 보고서' in t and '주간 보고' not in t and '지금 차례' in t and '고후임' in t and '나인사' not in H.inner_text('#hdC') and '일신상' not in t,'H2 인계 창: 넘길 결재(번호 · 양식 · 기안자, 제목 없음) · 같은 본부 후보만 · 사유 없음',t[:400]);lay(H,'H3 인계 창 PC','#mgDlg .mgdb');H.screenshot(path=os.path.join(HERE,'shot246_hand.png'))
-    H.click('[data-hd="go"]');chk('후임' in H.inner_text('#hdM'),'H4 후임을 고르지 않으면 넘기지 않음');H.fill('#hdQ','고후');chk(H.locator('#hdC [data-hd="to"]').count()==1,'H5 이름으로 후보 찾기');H.click('#hdC [data-hd="to"]');H.click('[data-hd="f"][data-v="now"]');H.click('[data-hd="go"]');H.click('#cfmOk');H.wait_for_selector('#hdBox .hdnow',timeout=20000);t=H.inner_text('#hdBox .hdnow')
+    H.click('[data-hd="go"]');chk('후임' in H.inner_text('#hdM'),'H4 후임을 선택하지 않으면 넘기지 않음');H.fill('#hdQ','고후');chk(H.locator('#hdC [data-hd="to"]').count()==1,'H5 이름으로 후보 찾기');H.click('#hdC [data-hd="to"]');H.click('[data-hd="f"][data-v="now"]');H.click('[data-hd="go"]');H.click('#cfmOk');H.wait_for_selector('#hdBox .hdnow',timeout=20000);t=H.inner_text('#hdBox .hdnow')
     chk('고후임' in t and '지금 결재를 대신 처리' in t,'H6 넘기기 → 지정된 후임 표시',t);H.screenshot(path=os.path.join(HERE,'shot246_done.png'));H.click('#mgDx');H.evaluate("go('todo')");H.evaluate("window.__ob.hxLoad(1)");H.wait_for_timeout(2500);chk(H.locator('[data-ob="hd"]').count()==0,'H7 지정하면 홈 할 일에서 사라짐')
     # 4. 후임: 대신 처리 카드 → 승인
     U=P['su1'];U.reload();U.wait_for_function(READY,timeout=120000);U.evaluate("go('msg')");U.wait_for_timeout(1500);U.click('#mgSide .mgci[data-c^="a:"]');U.wait_for_selector('.mgcard.k-apv',timeout=20000);t=' '.join(U.locator('.mgcard').all_inner_texts());chk('신사직님 부재로 대신 처리' in t and '업무를 넘겨받았습니다' in t,'S1 후임에게 인계 안내 · 대신 처리 요청 카드',t[:500])

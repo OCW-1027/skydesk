@@ -72,7 +72,7 @@ const YMAXQ = 5;
   const a1 = await sign({ k: l1.k, vk: vk1, hash: c.hash }), a2 = await rej({ k: l1.k, vk: vk1, hash: c.hash }); ck(a1[0] === 409 && a1[1].c === 'state' && a2[0] === 409 && log(c.id, 'ext_ok') === 1, 'Y07 서명한 링크 + 그 세션으로 다시 서명 · 거절 → 409 · 기록 1줄 그대로', [a1, a2]);
   const l2 = await link(c.id), p1 = l1.k.split('.'), p2 = l2.k.split('.'); ck(p2[1] === '2' && p2[2] !== p1[2], 'Y08 2단계 링크는 새 비밀값', p2[1]);
   const b1 = await sign({ k: l2.k, vk: vk1, hash: c.hash }, { img: SIGP }), b2 = await Xt('open', { k: `${p2[0]}.1.${p2[2]}`, code: l2.code }), b3 = await Xt('open', { k: `${p1[0]}.2.${p1[2]}`, code: l1.code });
-  ck(b1[0] === 401 && b2[0] === 404 && b3[0] === 404, 'Y09 2단계 링크 + 1단계 세션 → 401 · 단계 번호만 바꾼 링크 → 404', [b1[0], b2[0], b3[0]]);
+  ck(b1[0] === 401 && b2[0] === 404 && b3[0] === 404, 'Y09 2단계 링크 + 1단계 세션 → 401 · 단계 번호만 변경한 링크 → 404', [b1[0], b2[0], b3[0]]);
   if (l1.code !== l2.code) { [st, o] = await X('open', { k: l2.k, code: l1.code }); ck(st === 403 && o.c === 'code', 'Y10 1단계 확인 코드로 2단계 링크 → 403', [st, o]); }
   [st, o] = await X('open', { k: l2.k, code: l2.code }); const vk2 = o.vk; ck(st === 200 && o.me.nm === '사토 겐' && o.me.no === 2 && o.steps.length === 2 && o.steps[0].st === 'ok', 'Y11 2단계 열기: 본인 이름 · 앞 단계 서명 완료 표시', o.me);
   const n1r = await sign({ k: l2.k, vk: vk2, hash: c.hash }, { img: '' }); ck(n1r[0] === 400 && n1r[1].c === 'sig', 'Y12 서명 그림 없이 → 400', n1r);
@@ -171,7 +171,7 @@ await race('Y28', '열기 4번 동시(맞는 코드): 저장된 세션은 하나
   for (const ord of P) for (const lag of LAGS) { rounds++; const c = await ready(), ops = [() => voidIt(c), () => redo(c), () => sign(c)], R = []; await Promise.all(ord.map((k, n) => ticks(n * lag).then(ops[k]).then(r => { R[k] = r; })));
     const [vd, rd, sg] = R, d = row(c.id), s = step(c.id, 1), key = (sg[0] === 200 ? '서명' : vd[0] === 200 && rd[0] === 200 ? '무효 뒤 다시 쓰기' : vd[0] === 200 ? '무효' : '없음'); win[key] = (win[key] || 0) + 1;
     const ok = sg[0] === 200 ? vd[0] !== 200 && rd[0] !== 200 && d.st === 'done' && s.st === 'ok' && log(c.id, 'ext_ok') === 1 : log(c.id, 'ext_ok') === 0 && s.st === 'wait' && vd[0] === 200 && (rd[0] === 200 ? d.st === 'draft' && d.cur === 0 && d.hash === '' && !/"th"|"vh"|"ch"/.test(s.sig) : d.st === 'void');
-    if (!ok || R.some(r => r[0] >= 500) || !consistent(c.id)) bad.push([ord.join(''), lag, R.map(r => r[0]), d.st]); if (d.st === 'draft') sq.prepare(`UPDATE ctr_docs SET by_uid='done' WHERE id=?`).run(c.id); }   // 작성 중 계약 수 한도에 걸리지 않게 시험이 끝난 것은 주인을 바꿔 둠
+    if (!ok || R.some(r => r[0] >= 500) || !consistent(c.id)) bad.push([ord.join(''), lag, R.map(r => r[0]), d.st]); if (d.st === 'draft') sq.prepare(`UPDATE ctr_docs SET by_uid='done' WHERE id=?`).run(c.id); }   // 작성 중 계약 수 한도에 걸리지 않게 시험이 끝난 것은 주인을 변경해 둠
  
   ck(!bad.length, `Y47 무효 ∥ 다시 쓰기 ∥ 서명 — ${rounds}가지 순서: 서명이 이기면 나머지 실패, 무효가 이기면 서명 기록 없음 — ` + JSON.stringify(win), bad.slice(0, 4)); }
 

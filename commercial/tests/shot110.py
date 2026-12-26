@@ -27,7 +27,7 @@ async def main():
         await L.fill('#mgIn','@영업');await L.wait_for_timeout(200)
         r=await L.evaluate("[...document.querySelectorAll('.mgatl:not([hidden]) button')].map(x=>x.textContent)");chk(any('영업기획팀' in x and '전원에게 알림' in x for x in r) and any('영업본부' in x for x in r)==False,'@영업 → 부서 「영업기획팀 · n명 전원에게 알림」(시연판에는 본부 없음)',r)
         await L.evaluate("(()=>{const i=[...document.querySelectorAll('.mgatl:not([hidden]) button')].findIndex(x=>x.textContent.indexOf('전원에게')>=0);document.querySelectorAll('.mgatl:not([hidden]) button')[i].dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));})()")
-        chk((await L.input_value('#mgIn'))=='@영업기획팀 ','고르면 「@영업기획팀 」',await L.input_value('#mgIn'))
+        chk((await L.input_value('#mgIn'))=='@영업기획팀 ','선택하면 「@영업기획팀 」',await L.input_value('#mgIn'))
         await L.type('#mgIn','주간 회의 자료 올렸습니다');await L.press('#mgIn','Enter');await L.wait_for_timeout(300)
         r=await L.evaluate("(()=>{const p=[...document.querySelectorAll('#mgFeed .mgp')].pop();return {grp:!!p.querySelector('.mgat.grp.me'),own:p.classList.contains('own'),st:!!p.querySelector('.mgph .gst')};})()");chk(r['grp'] and r['own'] and r['st'],'@부서 강조(내 부서) · 내 글 · 이름 옆 상태',r)
         # 내 이름 → 나에게 보내기
@@ -49,7 +49,7 @@ async def main():
         await L.set_input_files('#gLkF',PHOTO);await L.wait_for_function("document.getElementById('pgMsg').classList.contains('gph1')&&document.getElementById('pgMsg').style.getPropertyValue('--gphoto').indexOf('blob:')>=0",timeout=8000)
         r=await L.evaluate("({ph:document.getElementById('pgMsg').style.getPropertyValue('--gphoto'),ls:JSON.parse(localStorage.getItem('garrula.look.local')).photo})");chk(r['ph'].startswith('url("blob:') and r['ls']==1,'배경 사진 → 이 기기(IndexedDB) · blob 주소로 표시',r)
         await L.evaluate("(()=>{const i=document.querySelector('[data-r=dim]');i.value=70;i.dispatchEvent(new Event('input'));})()");r=await L.evaluate("document.getElementById('pgMsg').style.getPropertyValue('--gdim')");chk(r=='0.7','덮기 조절',r)
-        await L.evaluate("(()=>{const i=document.querySelector('#gLkAc');i.value='#ff6699';i.dispatchEvent(new Event('input'));})()");r=await L.evaluate("({ls:JSON.parse(localStorage.getItem('garrula.look.local')),v:document.getElementById('pgMsg').style.getPropertyValue('--gac')})");chk(r['ls']['acc']=='#ff6699' and r['ls']['th']=='photo' and r['v']=='#ff6699','내가 고른 강조색',r)
+        await L.evaluate("(()=>{const i=document.querySelector('#gLkAc');i.value='#ff6699';i.dispatchEvent(new Event('input'));})()");r=await L.evaluate("({ls:JSON.parse(localStorage.getItem('garrula.look.local')),v:document.getElementById('pgMsg').style.getPropertyValue('--gac')})");chk(r['ls']['acc']=='#ff6699' and r['ls']['th']=='photo' and r['v']=='#ff6699','내가 선택한 강조색',r)
         await L.click('#mgDx');await L.screenshot(path=os.path.join(HERE,'shot110_local_look.png'))
         # 다시 열어도 유지(이 기기)
         await L.reload();await L.wait_for_function("typeof DB!=='undefined'&&!!DB&&Array.isArray(DB.tails)",timeout=180000);await L.evaluate("go('msg')");await L.wait_for_timeout(600)
@@ -86,7 +86,7 @@ async def main():
             st,j,c=call('POST','login',{'lid':'sd0201','pw':'Pw-sd0201-2026'});ckc=c.split(';')[0]
             # @부서 · @파트 · @본부
             st,j,_=call('POST','msgs',{'ch':'all','x':'@인천공항지점 동계 근무표 확인 바랍니다','ment':['d:인천공항지점']},cka);chk(j['msg']['ment']=='d:인천공항지점','@부서 → d:표시 저장',j.get('msg',{}).get('ment'))
-            st,j,_=call('POST','msgs',{'ch':'all','x':'@여객서비스파트 안내 문구 바꿔 주세요','ment':['p:인천공항지점›여객서비스파트','d:없는부서','h:공항서비스본부']},cka);chk(j['msg']['ment']=='p:인천공항지점›여객서비스파트','@파트만 저장(글에 없는 이름 · 없는 조직은 버림)',j.get('msg',{}).get('ment'))
+            st,j,_=call('POST','msgs',{'ch':'all','x':'@여객서비스파트 안내 문구 변경해 주세요','ment':['p:인천공항지점›여객서비스파트','d:없는부서','h:공항서비스본부']},cka);chk(j['msg']['ment']=='p:인천공항지점›여객서비스파트','@파트만 저장(글에 없는 이름 · 없는 조직은 버림)',j.get('msg',{}).get('ment'))
             st,j,_=call('POST','msgs',{'ch':'all','x':'@공항서비스본부 연말 인사','ment':['h:공항서비스본부']},cka);chk(j['msg']['ment']=='h:공항서비스본부','@본부 저장',j.get('msg',{}).get('ment'))
             st,j,_=call('GET','mentions',None,ckb);xs=[m['x'] for m in j['msgs']];chk(any('근무표' in x for x in xs) and any('안내 문구' in x for x in xs),'B: @부서 · @파트 글이 「＠ 언급」에',xs)
             st,j,_=call('GET','mentions',None,ckc);xs=[m['x'] for m in j['msgs']];chk(not any('근무표' in x or '안내 문구' in x for x in xs),'C(다른 부서): 받지 않음',xs)
@@ -99,7 +99,7 @@ async def main():
             st,j,_=call('GET','sync?ev=0',None,cka);c0=[c for c in j['chans'] if c['id']==sid][0];chk(c0['k']=='dm' and c0['mem']==[call('GET','me',None,cka)[1]['me']['id']],'나만 멤버',c0)
             st,j,_=call('GET',f'chans/{sid}/msgs',None,ckb);chk(st==404,'다른 사람은 내 「나에게」 못 봄',st)
             st,j,_=call('POST','msgs',{'ch':sid,'x':'[ ] 동계 보고서\n[ ] 회의 준비'},cka);mid=j['msg']['id']
-            call('PATCH',f'msgs/{mid}',{'x':'[x] 동계 보고서\n[ ] 회의 준비'},cka);st,j,_=call('GET',f'chans/{sid}/msgs',None,cka);m=[x for x in j['msgs'] if x['id']==mid][0];chk(m['ed']==0 and m['x'].startswith('[x]'),'체크만 바꾸면 「수정됨」 없음',m)
+            call('PATCH',f'msgs/{mid}',{'x':'[x] 동계 보고서\n[ ] 회의 준비'},cka);st,j,_=call('GET',f'chans/{sid}/msgs',None,cka);m=[x for x in j['msgs'] if x['id']==mid][0];chk(m['ed']==0 and m['x'].startswith('[x]'),'체크만 변경하면 「수정됨」 없음',m)
             call('PATCH',f'msgs/{mid}',{'x':'[x] 동계 보고서 제출\n[ ] 회의 준비'},cka);st,j,_=call('GET',f'chans/{sid}/msgs',None,cka);m=[x for x in j['msgs'] if x['id']==mid][0];chk(m['ed']==1,'글자를 고치면 「수정됨」',m)
             # 조직도 CSV 파트 열
             st,j,_=call('POST','admin/org',{'dry':1,'rows':[{'lid':'sd0102','nm':'김지점','hq':'공항서비스본부','dept':'인천공항지점','part':'수하물파트','stn':'ICN'}]},cka);chk(any('수하물파트' in x['to'] for x in j['move']),'조직도 CSV 「파트」 열 → 이동 미리 보기',j.get('move'))

@@ -84,7 +84,7 @@ async def main():
         await A.evaluate("""async()=>{await rvPass();rvOff();rvForget();const raw=await rvSetup('pw-two');await __tw.Store.set('rvk',null);rvReset();__tw.f().dirty();await __tw.saveNow();return true;}""")
         await B.wait_for_timeout(3500)
         kb2=await B.evaluate("!!RVK")
-        ck(not kb2,'S52-04 원래 창이 새 키로 바꾸면 분리 창은 예전 키를 버림(새 키는 이 기기에 기억 안 함)',kb2)
+        ck(not kb2,'S52-04 원래 창이 새 키로 변경하면 분리 창은 예전 키를 버림(새 키는 이 기기에 기억 안 함)',kb2)
         key="TZ5299|2026-12-20|ICN"
         await B.evaluate("""(k)=>{const t=Date.now();DB.sales[k]={'2026-12-12':{b:11,fr:54321,u:t,by:DB.ui.me||''}};stouch(k,'2026-12-12',true);__tw.f().dirty();}""",key)
         await B.evaluate(SAVE);await A.wait_for_timeout(3500)

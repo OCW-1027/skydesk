@@ -101,9 +101,9 @@ async def main():
         chk(r['mrg'] and r['a0'] and r['nA']>100 and r['nA']==r['nK'] and r['ds']==0 and r['de']==0 and r['dc']==0,'S6-04 합쳐 보기에서 좌석을 다시 계산해도 공급석 · 근거 · 상한 표시가 한 줄도 바뀌지 않음(옛 아시아나 줄 '+str(r['nA'])+'개는 원래 항공사 기준)',r)
         if r['supErr']:print('  (실측 월 자료를 받지 못함 — S6-06 · S6-11 실자료 확인은 건너뜀:',r['supErr'],')')
         else:
-            chk(r['sm']>0 and r['smCp']==0 and r['cpJ']==0,'S6-06 실측 공급석으로 바꾼 줄 '+str(r['sm'])+'개에 97% 상한 표시 없음 · 다시 계산해도 지워짐',r)
+            chk(r['sm']>0 and r['smCp']==0 and r['cpJ']==0,'S6-06 실측 공급석으로 변경한 줄 '+str(r['sm'])+'개에 97% 상한 표시 없음 · 다시 계산해도 지워짐',r)
             chk(r['mnKAL'] and r['mKAL']==0 and r['mN']>0,'S6-11 소형기 실측 평균은 화물 운항 항공사(대한항공) 포함, 노선별 실측(spfM)은 제외',r)
-        # S6-07: 노선을 고른 상태에서 조건 · 좌석 설정이 바뀌어도 찾기 카드는 전체 노선
+        # S6-07: 노선을 선택한 상태에서 조건 · 좌석 설정이 바뀌어도 찾기 카드는 전체 노선
         r=await pg.evaluate("""(()=>{const F=__tw.f(),MK=F.MK(),D=MK.d;MK.route=null;F.mkRender();const n0=MK.lfR.length,top=MK.lfR.slice().sort((a,b)=>(b.p||0)-(a.p||0))[0];MK.route=top.k;F.mkRender();const n1=MK.lfR.length;
           MK.f.from=MK.f.from+1;F.mkRender();const n2=MK.lfR.length,rows=MK.rows.length;
           // 좌석 설정 변경 → 카드 값이 따라 바뀜
@@ -111,8 +111,8 @@ async def main():
           let lf1=null,rk='';if(i0>=0){rk=F.mkAo(D,i0)+'|'+top.k;C.rt[rk]={s:999};F.mkSeatEst(D);F.mkRender();lf1=MK.lfR.find(x=>x.k===top.k).lf;delete C.rt[rk];F.mkSeatEst(D);F.mkRender();}
           const lf2=MK.lfR.find(x=>x.k===top.k).lf;MK.route=null;return {n0,n1,n2,rows,top:top.k,lf0,lf1,lf2,rk};})()""")
         print('mk lf',json.dumps(r,ensure_ascii=False))
-        chk(r['n0']>50 and r['n1']==r['n0'] and r['n2']>50 and r['rows']==1,'S6-07 시장 분석: 노선 선택 중 기간을 바꿔도 찾기 카드 '+str(r['n2'])+'개 노선 유지(노선표는 선택한 1개)',r)
-        chk(r['lf1'] is None or (abs(r['lf1']-r['lf0'])>0.01 and abs(r['lf2']-r['lf0'])<1e-6),'S6-07 시장 분석: 좌석 설정을 바꾸면 선택 중에도 카드 탑승률이 따라 바뀌고, 되돌리면 원래 값',r)
+        chk(r['n0']>50 and r['n1']==r['n0'] and r['n2']>50 and r['rows']==1,'S6-07 시장 분석: 노선 선택 중 기간을 변경해도 찾기 카드 '+str(r['n2'])+'개 노선 유지(노선표는 선택한 1개)',r)
+        chk(r['lf1'] is None or (abs(r['lf1']-r['lf0'])>0.01 and abs(r['lf2']-r['lf0'])<1e-6),'S6-07 시장 분석: 좌석 설정을 변경하면 선택 중에도 카드 탑승률이 따라 바뀌고, 되돌리면 원래 값',r)
         await pg.close()
 
         # ── 공급 동향(실자료): S6-07 · S6-12 ──
@@ -122,7 +122,7 @@ async def main():
         await pg.click('#spMrg');await pg.wait_for_timeout(2500);await pg.wait_for_function("!__tw.f().MSUP().loadingW",timeout=60000)
         r2=await pg.evaluate("(()=>{const S=__tw.f().MSUP();return {n:S.lfR.length,rows:S.rows.length,route:S.route,oz:S.lfR.some(x=>x.als.some(a=>a[0]==='OZ')),mrg:__tw.f().alMrgOn()};})()")
         print('sup lf',r,r2)
-        chk(r['n0']>30 and r['n1']==r['n0'] and r['rows1']==1 and r2['mrg'] and r2['route']==r['k'] and r2['rows']==1 and r2['n']>30 and not r2['oz'],'S6-07 공급 동향: 노선 선택 중 합쳐 보기를 바꿔도 찾기 카드 '+str(r2['n'])+'개 노선 유지 · 아시아나 줄 없음',[r,r2])
+        chk(r['n0']>30 and r['n1']==r['n0'] and r['rows1']==1 and r2['mrg'] and r2['route']==r['k'] and r2['rows']==1 and r2['n']>30 and not r2['oz'],'S6-07 공급 동향: 노선 선택 중 합쳐 보기를 변경해도 찾기 카드 '+str(r2['n'])+'개 노선 유지 · 아시아나 줄 없음',[r,r2])
         await pg.click('#spMrg');await pg.wait_for_timeout(1500)
         # S6-12: 받은 달 안에서 날짜가 빠진 경우 — 로딩을 반복하지 않고 그날을 빼고 표시
         r=await pg.evaluate("""(async()=>{const F=__tw.f(),S=F.MSUP();S.route=null;S.days='c';S.from='2026-11-10';S.to='2026-11-16';S.cmp='prev';F.supRender();

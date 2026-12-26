@@ -18,7 +18,7 @@ function lgxList(box){
   const rows=LGX.list.map(x=>[`<b class="mono">${esc(x.code)}</b>`,esc(x.nm),`${x.n.toLocaleString()} / ${Object.keys(I18N_EN).length.toLocaleString()}`,x.u?tsTxt(x.u):'–',`<button class="btn sm" data-lgx="edit" data-v="${esc(x.code)}">문구 입력</button> <button class="btn sm danger" data-lgx="del" data-v="${esc(x.code)}">삭제</button>`]);
   box.innerHTML=`<div class="form admnf"><h3>언어 추가</h3><div class="fields"><label class="fld"><span>언어 코드</span><input type="text" id="lgxCode" maxlength="8" placeholder="예: ja, vi, zh-tw" style="width:130px" autocapitalize="off" spellcheck="false"></label><label class="fld"><span>언어 이름(그 언어로)</span><input type="text" id="lgxNm" maxlength="30" placeholder="예: 日本語" style="width:160px"></label><button class="btn pri" id="lgxAdd">추가</button><span class="msg" id="lgxMsg">${esc(LGX.err)}</span></div></div>
     ${admT(['코드','이름','입력한 문구','수정 일시','관리'],rows)}
-    <p class="msg admnote">한국어 · 영어는 기본으로 있습니다. 추가한 언어는 화면 오른쪽 위 언어 단추에서 고릅니다. 입력하지 않은 문구는 한국어로 보입니다. 과정명 · 부서 이름처럼 직접 입력한 글은 「문구 추가」로 넣으면 그 언어 화면(교육대장 · 인쇄 미리보기 포함)에서 바뀝니다. 영문 재직 · 경력증명서는 영어판을 씁니다.</p>`;
+    <p class="msg admnote">한국어 · 영어는 기본으로 있습니다. 추가한 언어는 화면 오른쪽 위 언어 단추에서 선택합니다. 입력하지 않은 문구는 한국어로 보입니다. 과정명 · 부서 이름처럼 직접 입력한 글은 「문구 추가」로 넣으면 그 언어 화면(교육대장 · 인쇄 미리보기 포함)에서 바뀝니다. 영문 재직 · 경력증명서는 영어판을 씁니다.</p>`;
   $('lgxAdd').addEventListener('click',async()=>{const c=$('lgxCode').value.trim().toLowerCase(),n=$('lgxNm').value.trim(),m=$('lgxMsg');
     if(!/^[a-z]{2,3}(-[a-z0-9]{2,4})?$/.test(c)){m.textContent='언어 코드는 영문 소문자 2 ~ 3자(예: ja, vi, zh-tw)로 입력해 주세요.';return;}if(!n){m.textContent='언어 이름을 입력해 주세요.';return;}
     if(LGX.list.some(x=>x.code===c)){m.textContent='이미 있는 언어입니다. 「문구 입력」에서 고쳐 주세요.';return;}

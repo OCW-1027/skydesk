@@ -1,5 +1,5 @@
 # 3.31.0: 정기 개선 1 · 2순위
-#  가. 공급 동향 밖에서 바꾼 좌석(기준 정보 기재 · 좌석 입력 저장소 · 시장 분석 좌석 추정)을 공급 동향이 바로 반영
+#  가. 공급 동향 밖에서 변경한 좌석(기준 정보 기재 · 좌석 입력 저장소 · 시장 분석 좌석 추정)을 공급 동향이 바로 반영
 #  나. 시장 분석 · 실시간 운항 요청의 제한 시간과 형식 검사
 import asyncio,json,os,re
 from playwright.async_api import async_playwright
@@ -44,7 +44,7 @@ async def main():
           /* ④ 시장 분석 좌석 추정이 바뀜(MK.dv) → 집계를 다시 만듦 */
           const r1=F.msupRecs();const M=F.MK();M.dv=(M.dv||0)+1;o.mk=F.msupRecs()!==r1;o.same=F.msupRecs()===F.msupRecs();return o;})()""")
         chk(abs(r['base']-407)<0.5 and abs(r['rsc']-380)<0.5 and r['verSame'] and abs(r['tail']-399)<0.5 and r['scr'] and abs(r['back']-380)<0.5 and abs(r['back2']-407)<0.5 and r['mk'] and r['same'],
-            '가. 공급 동향 밖에서 바꾼 좌석 바로 반영: 기본 407 → 좌석 입력 380 → 기재 좌석 399(화면 주간 공급석 2,793석) → 되돌림 380 · 407, 시장 분석 좌석 추정 변경 시 다시 계산 · 바뀐 것이 없으면 캐시 재사용',r)
+            '가. 공급 동향 밖에서 변경한 좌석 바로 반영: 기본 407 → 좌석 입력 380 → 기재 좌석 399(화면 주간 공급석 2,793석) → 되돌림 380 · 407, 시장 분석 좌석 추정 변경 시 다시 계산 · 바뀐 것이 없으면 캐시 재사용',r)
 
         # ── 나-1: 시장 분석 자동 월 이어 붙이기 — 형식이 틀린 달은 「받지 못해 보류」, 앞 달은 붙음 ──
         r=await pg.evaluate("""(async()=>{const F=__tw.f(),S=F.MSUP(),o={};const full=m=>{const n=new Date(Date.UTC(+m.slice(0,4),+m.slice(5,7),0)).getUTCDate(),d={};for(let i=1;i<=n;i++)d[m+'-'+String(i).padStart(2,'0')]={'ICN|D':{'KE|NRT':[2,300]}};return d;};

@@ -37,7 +37,7 @@ async def main():
                 good(await A.evaluate(CHK,'.acdlg .mgpw'),dv,'권한 개인 추가')
                 await A.evaluate("document.querySelectorAll('.acdlg .mgpp input')[1].click();document.querySelectorAll('.acdlg .mgpp input')[2].click()");await A.wait_for_timeout(200)
                 r=await A.evaluate("({n:document.querySelector('.acdlg .mgpn b').textContent,c:document.querySelectorAll('.acdlg .mgpc').length,on:document.querySelectorAll('.acdlg .mgpp.on').length})")
-                chk(r=={'n':'2','c':2,'on':2},dv+' 고른 사람 칩 2개 · 고른 줄 강조',r)
+                chk(r=={'n':'2','c':2,'on':2},dv+' 선택한 사람 칩 2개 · 선택한 줄 강조',r)
                 await A.evaluate("document.querySelector('.acdlg .mgpc').click()");await A.wait_for_timeout(150)
                 r=await A.evaluate("document.querySelector('.acdlg .mgpn b').textContent");chk(r=='1',dv+' 칩 × 로 빼기',r)
                 await A.evaluate("document.querySelector('.acdlg .mgpall').click()");await A.wait_for_timeout(150)

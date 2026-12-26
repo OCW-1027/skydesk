@@ -97,7 +97,7 @@ ck(z1 === 400 && /MNT/.test(zj.err) && z2 === 200 && z3 === 200 && I(sc3, /^해�
   ck(rc === 200 && gOf(ym) !== gOld && j1 === 409 && j2 === 400 && j3 === 200 && mo.g === gOf(ym), 'W532-04 다시 계산된 뒤 옛 세대로 보낸 조정 409 · 세대 없으면 400 · 지금 세대는 200 · 월 목록에 세대(g)', [rc, j1, j2, j3, mo.g]);
   const pr = sq.prepare(`SELECT COUNT(*) AS n FROM pd_month WHERE ym=? AND plan>0`).get(ym).n; ck(mo.planN === pr && mo.rows.filter(x => x.plan).length === pr, 'W533-07 월 목록 계획 표시 · 인원이 줄 값과 같음', [mo.planN, pr]);
   await call(PA, 'POST', 'pd/cfg', { cfg: { fxd: 'first' } }); const [x1] = await call(PA, 'POST', 'pd/close', { g: gOf(ym), ym, fx: FX }); await call(PA, 'POST', 'pd/cfg', { cfg: { fxd: 'end' } }); const [, m2] = await call(PA, 'GET', 'pd/month?ym=' + ym);
-  ck(x1 === 200 && m2.fxd === 'first' && m2.fx && m2.fx._d === undefined, 'W533-08 확정 당시 환율 기준일(매월 1일) 보존 · 설정을 바꿔도 그대로, 환율 목록에는 섞이지 않음', [x1, m2.fxd, m2.fx]); }
+  ck(x1 === 200 && m2.fxd === 'first' && m2.fx && m2.fx._d === undefined, 'W533-08 확정 당시 환율 기준일(매월 1일) 보존 · 설정을 변경해도 그대로, 환율 목록에는 섞이지 않음', [x1, m2.fxd, m2.fx]); }
 /* 3.71.1 GPT W533-22 · W532-01: 급여 상태 변경 문장 안에서 퍼듐 판 대조 · 퍼듐 확정 취소 묶음 안에서 급여 상태 대조 */
 { const [q0] = await call(PA, 'POST', `pay/runs/${rn.id}/calc`, {}), [, r0] = await call(PA, 'GET', `pay/runs/${rn.id}`), op = GDB.prepare;
   GDB.prepare = sql => { if (/^UPDATE pay_runs SET st='req'/.test(sql)) { GDB.prepare = op; sq.prepare(`UPDATE pd_close SET ct=ct+1 WHERE ym=?`).run(ym); } return op(sql); };   // 판 대조 뒤 · 상태 변경 직전에 퍼듐이 다시 확정된 경우
@@ -167,7 +167,7 @@ ck(z1 === 400 && /MNT/.test(zj.err) && z2 === 200 && z3 === 200 && I(sc3, /^해�
     const mk = v => Object.assign({}, oth0, { on: 1, KR: Object.assign({}, oth0.KR, { asb: [v, v] }), JP: Object.assign({}, oth0.JP, { asb: [v / 10, v / 10] }) });
     fx0._cfg = Object.assign({}, fx0._cfg || {}, { oth: mk(40000) }); sq.prepare(`UPDATE pd_close SET fx=? WHERE ym=?`).run(JSON.stringify(fx0), ym); await call(PA, 'POST', 'pd/cfg', { cfg: { oth: mk(80000) } });
     const [, pj4] = await call(PA, 'GET', `pd/peek?ym=${ym}&uid=${C1.id}`); sq.prepare(`UPDATE pd_close SET fx=? WHERE ym=?`).run(cl0, ym); await call(PA, 'POST', 'pd/cfg', { cfg: { oth: oth0 } });
-    ck(pj4.oth && pj4.oth.base === 'close' && pj4.oth.d > 0 && pj4.oth.rate === pj4.oth.d && pj4.oth.amt1 - pj4.oth.amt0 === pj4.oth.d, 'W541-02: 확정 뒤 단가를 바꿔도 근무 변경 차액은 확정 당시 단가(공항 대기 1회분) · 단가 소급분은 따로', pj4.oth);
+    ck(pj4.oth && pj4.oth.base === 'close' && pj4.oth.d > 0 && pj4.oth.rate === pj4.oth.d && pj4.oth.amt1 - pj4.oth.amt0 === pj4.oth.d, 'W541-02: 확정 뒤 단가를 변경해도 근무 변경 차액은 확정 당시 단가(공항 대기 1회분) · 단가 소급분은 따로', pj4.oth);
     const [pk3, pj3] = await call(PA, 'GET', `pd/peek?ym=${ym}&uid=${C1.id}`); sq.prepare(`DELETE FROM wk_duties WHERE id=?`).run('asb1' + C1.id);
     ck(pk3 === 200 && pj3.oth && pj3.oth.chg.asb && pj3.oth.chg.asb[0] === 0 && pj3.oth.chg.asb[1] === 1 && ['KRW', 'JPY'].includes(pj3.oth.cur), 'W540-05: 확정 뒤 공항 대기 1회 추가 → 기타 승무수당 건수 변화(0 → 1)와 급여 통화를 알려 줌', pj3.oth); }
   const [o0] = await call(C1, 'POST', 'pd/obj', { ym, msg: '11/20 도쿄 체재가 빠졌습니다.', mine: 1 }), [o1] = await call(E1, 'POST', 'pd/obj', { ym, msg: '확인', mine: 1 }), [o2] = await call(C1, 'POST', 'pd/obj', { ym, msg: '  ', mine: 1 }), [o3] = await call(C1, 'POST', 'pd/obj', { ym, msg: 'x'.repeat(501), mine: 1 });

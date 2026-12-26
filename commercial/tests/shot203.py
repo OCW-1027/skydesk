@@ -20,7 +20,7 @@ async def main():
         st,_,_=call('POST','admin/sysntc',{'kind':'plan','ttl':'x'},e1);chk(st in (403,404),'직원은 공지 못 올림',st)
         now=int(time.time()*1000)
         st,j,_=call('POST','admin/sysntc',{'kind':'plan','ttl':'점검','to':now-1000},ck);chk(st==400,'끝 시각이 지난 공지는 거절',j)
-        st,j,_=call('POST','admin/sysntc',{'kind':'plan','ttl':'12/20 02:00 ~ 04:00 시스템 점검','body':'점검 중에는 Garrula · 결재를 쓸 수 없습니다.','from':now+3600e3,'to':now+7200e3},ck);chk(st==200,'관리자 공지 올리기',j)
+        st,j,_=call('POST','admin/sysntc',{'kind':'plan','ttl':'12/20 02:00 ~ 04:00 시스템 점검','body':'점검 중에는 Garrula · 결재를 사용할 수 없습니다.','from':now+3600e3,'to':now+7200e3},ck);chk(st==200,'관리자 공지 올리기',j)
         _,cf,_=call('GET','cfg');chk(cf.get('ntc',{}).get('ttl','').startswith('12/20') and cf['ntc']['kind']=='plan','로그인 전 cfg에 공지',cf.get('ntc'))
         async with async_playwright() as p:
             b=await p.chromium.launch()
@@ -38,7 +38,7 @@ async def main():
                     await A.click('#grps [data-g="ref"]');await A.locator('#tabAcl').dispatch_event('click');await A.wait_for_selector('#acSide [data-v="ntc"]',timeout=30000);await A.locator('#acSide [data-v="ntc"]').dispatch_event('click')
                     await A.wait_for_selector('[data-ntc="post"]',timeout=20000);t=await A.inner_text('#acMain');chk('지금 게시 중' in t and '시스템 점검' in t,'관리 화면: 지금 게시 중',t[:120])
                     await A.locator('[data-ntc="k"][data-v="down"]').click();await A.fill('#ntT','결재 화면 장애');await A.click('[data-ntc="post"]');await A.wait_for_timeout(500)
-                    _,cf,_=call('GET','cfg');chk(cf.get('ntc',{}).get('kind')=='down' and cf['ntc']['ttl']=='결재 화면 장애' and await A.evaluate("document.getElementById('sysNtc').innerText.includes('장애')"),'관리 화면에서 장애 공지로 바꿔 올림 → 바로 띠',cf.get('ntc'))
+                    _,cf,_=call('GET','cfg');chk(cf.get('ntc',{}).get('kind')=='down' and cf['ntc']['ttl']=='결재 화면 장애' and await A.evaluate("document.getElementById('sysNtc').innerText.includes('장애')"),'관리 화면에서 장애 공지로 변경해 올림 → 바로 띠',cf.get('ntc'))
                     A.on('dialog',lambda d:asyncio.ensure_future(d.accept()));await A.click('[data-ntc="off"]');await A.click('#cfmOk');await A.wait_for_timeout(600)
                     _,cf,_=call('GET','cfg');chk('ntc' not in cf and not await A.evaluate("!!document.getElementById('sysNtc')"),'내리기 → cfg에 없음 · 띠 사라짐',cf.get('ntc'))
                     _,au,_=call('GET','admin/audit?k=all&n=50',None,ck);acts=[x.get('act') for x in au.get('rows',[])];chk('sysntc_set' in acts and 'sysntc_off' in acts,'감사 기록',acts[:8])

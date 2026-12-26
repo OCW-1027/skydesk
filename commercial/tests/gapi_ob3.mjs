@@ -74,7 +74,7 @@ let A1; { const n0 = audN('sso_allow'), [a, ja] = await J([R1('다 하나', ' Da
   const [s2] = await call(MK, 'POST', `admin/users/${A1.id}/reset`, { auto: 1 }), [, u2] = await call(MK, 'GET', 'admin/users'); ck(s2 === 200 && u2.users.find(x => x.id === A1.id).sx === 0 && byNm('다 하나').lid, 'M18 나중에 ID를 발급하면 보통 계정으로 표시', s2); }
 { const x = byNm('다 세나'); await allow([x.id], 0); const [, us] = await call(MK, 'GET', 'admin/users'); ck(us.users.find(y => y.id === x.id).inv === 1, 'M19 허용을 해제하면 다시 「ID 미발급」'); }
 { const rows = [...Array(100)].map((_, i) => R1('대량' + i, `bulk${i}@corp.test`)), q0 = NQ, [a, ja] = await J(rows, { pre: 1, fin: 1 }); ck(a === 200 && ja.pre === 100 && NQ - q0 <= 50 && cnt('sso:a:') >= 100, 'M20 100명 + 알림까지 DB 호출 50번 이하', NQ - q0); }
-/* 일괄 등록 후 실제 업무에서 쓸 수 있는 상태인지 대조 */
+/* 일괄 등록 후 실제 업무에서 사용할 수 있는 상태인지 대조 */
 {
   const list = async id => (await call(MK,'GET','admin/users'))[1].users.find(x=>x.id===id);
   const submit = async id => (await call(OT,'POST','apv/docs',{form:'f_report',ttl:'모의 보고',body:{period:'12월',body:{b:[{t:'p',x:['보고']}]}},line:[{kind:'apv',uids:[id]}]}))[0];

@@ -114,8 +114,8 @@ async function mkpDraw(){const box=document.querySelector('#mkpDlg .gbox');if(!b
   <p class="msg">기본 자료는 <b>${D?mkYm(D.baseMx):'2024-08'}</b>까지입니다. ${D&&D.cut==null&&MK.pubB?tL(`실적 파일 기준이라 내장 항공포털 실적(${MK.pubB.from} ~ ${MK.pubB.to})은 실적 파일과 겹쳐 「항공포털과 비교」에서 나란히 보고, 화면에는 실적 파일 끝 달 뒤 달만 이어 붙입니다`,`Because the actual file is used, the built-in Air Portal data (${MK.pubB.from} ~ ${MK.pubB.to}) overlaps it and is shown side by side in "Compare with air portal"; only months after the end of the actual file are added to the screens`):tL(`그 뒤 ${MK.pubB?MK.pubB.from+' ~ '+MK.pubB.to:'2024-09 ~ 2026-10'}은 항공포털 실적(운항 · 탑승객)이 프로그램에 들어 있고`,`Air Portal data (flights, passengers) for ${MK.pubB?MK.pubB.from+' ~ '+MK.pubB.to:'2024-09 ~ 2026-10'} is built in`)}${MK.pubS?tL(`, ${MK.pubS.from} ~ ${MK.pubS.to}는 매일 받는 항공포털 일자별 실적을 월로 합쳐 자동으로 이어 붙였습니다(다 찬 달만)`,`, and ${MK.pubS.from} ~ ${MK.pubS.to} was added automatically from daily Air Portal data (complete months only)`):''}${MK.pubSHold?` · <b>${MK.pubSHold.map(h=>h.m+(h.none?tL('은 수집 목록에 없어 보류',' on hold (not in the collection list)'):h.fail?tL('은 받지 못해 보류',' on hold (not received)'):h.zero?tL('은 여객 값이 없어 보류',' on hold (no passenger figures)'):tL('은 '+h.need+'일 중 '+h.have+'일만 수집되어 보류',' on hold ('+h.have+' of '+h.need+' days collected)'))).join(', ')}</b>(빠진 날짜가 채워지거나 다시 받으면 자동으로 붙습니다)${MK.pubSHold.filter(h=>h.have>0&&!h.zero&&!h.none&&!h.fail).map(h=>` <button class="btn" data-pubadd="${esc(h.m)}" data-have="${h.have}" data-need="${h.need}" title="있는 날 합계 × ${h.need} ÷ ${h.have} — 추정. 그 달이 다 차면 실제 자료로 자동으로 바뀝니다. 선택은 팀 공유 폴더로 함께 나눔">${esc(h.m)} ${h.have}일 자료를 한 달로 환산해 추가</button>`).join('')}`:''}${MK.pubSEst?` · <b>${MK.pubSEst.map(e=>e.m+tL('은 '+e.need+'일 중 '+e.have+'일 자료를 한 달로 환산해 추가함(추정)',' added, scaling '+e.have+' of '+e.need+' days to a month (estimate)')).join(', ')}</b>(그 달이 다 차면 실제 자료로 자동으로 바뀝니다)${MK.pubSEst.map(e=>` <button class="btn" data-pubdel="${esc(e.m)}">${esc(e.m)} 추가 취소</button>`).join('')}`:''}${(()=>{const S=MK.pubSStale||[],lf=S.includes('목록'),ms=S.filter(m=>m!=='목록'),used=lf&&!!MK.pubS;   /* 3.44.4(S44-06): 목록 실패와 보관 월 사용을 나눔 — 실제로 붙인 달이 없으면 「보관본으로 계산」 안내를 하지 않음 */
     return (ms.length||used?` · <b>${(used?['자동 월 목록']:[]).concat(ms).join(', ')}</b>은 다시 받지 못했거나 받은 자료가 한 달에 못 미쳐 전에 받은 완결 자료로 계산했습니다(1분 뒤 다시 받습니다)`:'')+(lf&&!used?' · 항공포털 자동 월 목록을 받지 못했습니다 — 지금 붙인 달은 없습니다(1분 뒤 다시 받습니다)':'');})()}${MK.supLF&&MK.supM?` · 실측 월 목록을 받지 못해 전에 받은 실측 월로 계산했습니다(1분 뒤 다시 받습니다)`:''}${MK.supSkip&&MK.supSkip.length?` · 실측 월 <b>${MK.supSkip.join(', ')}</b>은 받지 못했거나 형식이 맞지 않아 추정 공급석으로 계산했습니다`:''}, 여기서 더 가져온 자료는 같은 달 · 같은 한국 공항의 내장 자료보다 우선합니다. 공개 통계에 없는 <b>공급석은 「공급석 추정표」로 계산</b>해 「추정」으로 표시합니다.</p>
   <ol class="mkpsteps"><li><b>인천공항 자료</b>: 공공데이터포털에서 「인천국제공항공사_항공사별 노선별 운송실적」 CSV를 내려받습니다(반기마다 갱신, 인천공항만).</li>
-  <li><b>전국 공항</b>: 항공정보포털 → 항공통계 → 상세조회에서 항공사 · 노선(출발 · 도착 공항) · 월을 고르고 운항 · 여객을 엑셀로 내려받습니다.</li>
-  <li>아래에 파일을 고르거나(CSV · xlsx) 엑셀 표를 복사해 붙여 넣은 뒤, 열을 확인하고 「가져오기」를 누릅니다. 같은 달 · 같은 한국 공항 자료는 새로 가져온 것으로 바뀝니다.</li></ol>
+  <li><b>전국 공항</b>: 항공정보포털 → 항공통계 → 상세조회에서 항공사 · 노선(출발 · 도착 공항) · 월을 선택하고 운항 · 여객을 엑셀로 내려받습니다.</li>
+  <li>아래에 파일을 선택하거나(CSV · xlsx) 엑셀 표를 복사해 붙여 넣은 뒤, 열을 확인하고 「가져오기」를 누릅니다. 같은 달 · 같은 한국 공항 자료는 새로 가져온 것으로 바뀝니다.</li></ol>
   <div class="fields"><label class="btn"><input type="file" id="mkpFile" accept=".csv,.txt,.tsv,.xlsx" hidden>파일 선택</label><span class="msg" id="mkpFn">${esc(MKP.src||'')}</span></div>
   <textarea id="mkpTxt" spellcheck="false" placeholder="또는 엑셀에서 제목 줄까지 복사해 여기에 붙여 넣기"></textarea><div class="fields"><button class="btn" id="mkpRead">붙여 넣은 내용 확인</button><span class="msg" id="mkpMsg"></span></div>`;
   if(MKP.map){const M=MKP.map;
@@ -148,12 +148,12 @@ async function mkpDraw(){const box=document.querySelector('#mkpDlg .gbox');if(!b
     $('mkpPrev').onclick=()=>{const M=MKP.map;Object.assign(M,{y:rd('mkpY'),m:rd('mkpM'),ym:rd('mkpYm'),al:rd('mkpAl'),dep:rd('mkpDep'),arr:rd('mkpArr'),ap:rd('mkpAp'),kind:rd('mkpKind'),io:rd('mkpIo'),f:rd('mkpF'),pax:[...box.querySelectorAll('.mkpPax:checked')].map(x=>+x.value)});
       MKP.kr=$('mkpKr').value;MKP.intlOnly=$('mkpIntl').checked;
       const miss=[(M.ym<0&&(M.y<0||M.m<0))&&'연도 · 월',M.al<0&&'항공사',(M.ap<0&&(M.dep<0||M.arr<0))&&'공항',M.f<0&&'운항',!M.pax.length&&'탑승객'].filter(Boolean);
-      if(miss.length){$('mkpMsg').textContent=i18nMsgL('먼저 고를 열: '+miss.join(', '));return;}
+      if(miss.length){$('mkpMsg').textContent=i18nMsgL('먼저 선택할 열: '+miss.join(', '));return;}
       MKP.prev=mkpParse(MKP.raw,M,{kr:MKP.kr,intlOnly:MKP.intlOnly});mkpDraw();};}
   const go=$('mkpGo');if(go)go.onclick=async()=>{const P=MKP.prev,ov=mkpOverlap(P),k=ov&&$('mkpK')&&$('mkpK').checked?ov.k:1;const s=await mkpStored();
     s.list.push({src:MKP.src||'자료',at:Date.now(),k,months:P.months,orgs:P.orgs,rows:P.rows});try{await Store.set('mktPub',s);}catch(e){$('mkpMsg').textContent='저장하지 못했습니다: '+e;return;}
     MKP.prev=null;MKP.map=null;MKP.raw=null;MK.d=null;MK.f=null;await mkLoad();mkpDraw();noticeMsg(`공개 자료를 붙였습니다. ${mkYm(MK.d.baseMx+1)} 이후는 「추정」으로 표시됩니다. 공급석 근거는 「공급석 추정표」에서 확인 · 수정하세요.`);};
-  if(POP){box.querySelectorAll('[data-mkpdel],[data-pubadd],[data-pubdel],#mkpGo,#mkpFile,#mkpRead,#mkpTxt').forEach(b=>{b.disabled=true;});const n=document.createElement('p');n.className='msg';n.textContent='새 창에서는 공개 자료를 가져오거나 지울 수 없습니다 — 원래 창에서 해 주세요.';box.prepend(n);}}   // 3.44.4(S44-01)
+  if(POP){box.querySelectorAll('[data-mkpdel],[data-pubadd],[data-pubdel],#mkpGo,#mkpFile,#mkpRead,#mkpTxt').forEach(b=>{b.disabled=true;});const n=document.createElement('p');n.className='msg';n.textContent='새 창에서는 공개 자료를 가져오거나 삭제할 수 없습니다 — 원래 창에서 해 주세요.';box.prepend(n);}}   // 3.44.4(S44-01)
 function mkpAfterRead(){if(!MKP.raw||MKP.raw.length<2){$('mkpMsg').textContent='읽을 줄이 없습니다.';return;}MKP.map=mkpGuess(MKP.raw);MKP.prev=null;mkpDraw();}
 
 /* ---------- 공급석 추정표 ---------- */
@@ -167,7 +167,7 @@ function mkcDraw(){const box=document.querySelector('#mkcDlg .gbox'),D=MK.d;if(!
   const st={};for(let i=D.pubAt;i<D.n;i++){if(!D.use[i])continue;const a=mkAo(D,i),x=st[a]||(st[a]={f:0,e:{1:0,2:0,3:0,4:0}});x.f+=D.pf[i];x.e[D.e[i]]+=D.pf[i];}
   const als=Object.keys(st).sort((a,b)=>st[b].f-st[a].f);const has=als.length>0;
   let h=`<div class="ghead"><b>공급석 추정표</b><span class="hbtn"><button class="btn pri" id="mkcX">닫기</button></span></div><div class="mkpin">
-  <p class="msg">공개 통계에는 공급석이 없어서 <b>편당 공급석 × 운항(여객기)</b>으로 계산합니다. 근거 순서: <b>노선 수동 값</b> → 항공사 수동 값(「모든 노선」 체크 시) → <b>노선 실적</b>(${mkYm(D.baseMx-11)} ~ ${mkYm(D.baseMx)} 같은 항공사 · 같은 노선의 편당 공급석) → 항공사 수동 값 → <b>항공사 평균</b>. 바꾸면 팀 공유 자료에도 저장됩니다.</p>
+  <p class="msg">공개 통계에는 공급석이 없어서 <b>편당 공급석 × 운항(여객기)</b>으로 계산합니다. 근거 순서: <b>노선 수동 값</b> → 항공사 수동 값(「모든 노선」 체크 시) → <b>노선 실적</b>(${mkYm(D.baseMx-11)} ~ ${mkYm(D.baseMx)} 같은 항공사 · 같은 노선의 편당 공급석) → 항공사 수동 값 → <b>항공사 평균</b>. 변경하면 팀 공유 자료에도 저장됩니다.</p>
   <p class="msg">기본 자료로 시험한 정확도(${mkYm(D.baseMx-7)} ~ ${mkYm(D.baseMx)}을 앞 12개월 실적으로 추정): ${mkcBack(D)}</p>`;
   if(!has)h+='<p class="neg">아직 붙인 공개 자료가 없습니다. 먼저 「공개 자료 가져오기」로 자료를 입력해 주세요. 표는 미리 채워 둘 수 있습니다.</p>';
   const list=has?als:Object.keys(D.spfA).sort((a,b)=>(D.alF[b]||0)-(D.alF[a]||0)).slice(0,60);
@@ -224,7 +224,7 @@ function mkPubAppend(D,pub){const C=DB&&DB.mkCfg||{al:{},rt:{}};D.baseMx=D.mx;D.
 function mkSpfW(H,ppf,R1){mkSpfW.x=0;if(!H||H.length<4||!(ppf>0))return 0;let ws=0,wv=0;for(const r of H){const d=Math.abs(Math.log(r[2]/ppf)),w=Math.exp(-((d/0.08)**2))*Math.exp(-(R1-r[0])/18);ws+=w;wv+=w*r[1];}
   // 실적 달 어느 때보다 편당 탑승객이 5% 넘게 많으면(그 뒤 기재를 키움) 좌석을 그대로 쓰면 97%에 붙음 → 편당 탑승객이 가장 많던 3개 달의 탑승률이 이어진다고 보고 좌석을 늘림(x = 1, 화면 「≈」)
   const top=H.slice().sort((a,b)=>b[2]-a[2]).slice(0,3),mx=top[0][2];if(ppf>mx*1.05){const lf=top.reduce((x,r)=>x+r[2]/r[1],0)/top.length;if(lf>0.3&&lf<1.02){mkSpfW.x=1;return ppf/Math.min(lf,0.95);}}
-  /* 가중치 「합」이 1e-6 이하일 때만 가장 가까운 달 하나 — 낱낱은 작아도 합이 살아 있으면 비슷한 정도대로 섞는 쪽이 한 달을 고르는 것보다 안정적(3.30.4 S6-09 검토) */
+  /* 가중치 「합」이 1e-6 이하일 때만 가장 가까운 달 하나 — 낱낱은 작아도 합이 살아 있으면 비슷한 정도대로 섞는 쪽이 한 달을 선택하는 것보다 안정적(3.30.4 S6-09 검토) */
   if(ws>1e-6)return wv/ws;let b=null;for(const r of H){const d=Math.abs(Math.log(r[2]/ppf));if(!b||d<b[0])b=[d,r[1]];}return b?b[1]:0;}
 function mkSeatEst(D,C){if(!D)return;MK.dv=(MK.dv||0)+1;C=C||(DB&&DB.mkCfg)||{al:{},rt:{}};const ca=C.al||{},cr=C.rt||{};D._bt=null;if(!D.cp||D.cp.length<D.n)D.cp=new Uint8Array(D.n);
   for(let i=D.pubAt;i<D.n;i++){if(D.sm&&D.sm[i]){D.cp[i]=0;continue;}const a=mkAo(D,i),rk=a+'|'+D.O[D.o[i]]+'-'+D.D[D.d[i]],m=cr[rk],am=ca[a];let spf=0,e=4,xp=0;
@@ -238,7 +238,7 @@ function mkSeatEst(D,C){if(!D)return;MK.dv=(MK.dv||0)+1;C=C||(DB&&DB.mkCfg)||{al
 
 /* ---------- 실측 월(공급 동향 월별 묶음 sup/m) 붙이기 ----------
    운항 · 공급석 = 실제 운항 편 · 기종 · 기번(자료 일수가 한 달보다 적으면 한 달로 환산), 탑승객 = 같은 달 공개 실적(가져온 경우)
-   같은 달 · 노선 · 항공사의 공개 실적 줄이 있으면 그 줄의 공급석만 실측으로 바꾸고, 없으면 탑승객 미입력(-1) 줄을 새로 붙임 */
+   같은 달 · 노선 · 항공사의 공개 실적 줄이 있으면 그 줄의 공급석만 실측으로 변경하고, 없으면 탑승객 미입력(-1) 줄을 새로 붙임 */
 /* 3.31.0: 실측 월 묶음 검사 — days는 그 달 날짜 목록, src[공항|방향][항공사|상대] = [운항(0 이상), 결항, {기종: 편}, {기번: 편}, …], regs는 객체. 어긋난 달은 건너뜀(그 달은 추정 공급석 유지) */
 function mkSupChk(m,o){if(!isObj(o)||!Array.isArray(o.days)||!isObj(o.src)||(o.regs!=null&&!isObj(o.regs)))return false;if(o.days.some(d=>typeof d!=='string'||d.slice(0,7)!==m))return false;
   for(const sk in o.src){const x=o.src[sk];if(!isObj(x))return false;for(const rk in x){const z=x[rk];if(!Array.isArray(z)||!Number.isFinite(z[0])||z[0]<0||(z[2]!=null&&!isObj(z[2]))||(z[3]!=null&&!isObj(z[3])))return false;}}return true;}
@@ -259,7 +259,7 @@ function mkSupAppend(D,M){if(!D)return;D.supDays={};D.supPax=new Set();D.supFrom
   const yms=Object.keys(D.supDays).map(Number);if(!yms.length){mkPaxMx(D);return;}D.supFrom=Math.min(...yms);
   const ex=new Map();for(let i=D.pubAt;i<D.n;i++)if(D.supDays[D.ym[i]]!=null)ex.set(D.O[D.o[i]]+'|'+D.D[D.d[i]]+'|'+D.A[D.a[i]]+'|'+D.ym[i],i);
   const add=[];D.sm=new Uint8Array(D.n+rows.size);
-  for(const [key,v] of rows){const i=ex.get(key);if(i!=null){D.s[i]=Math.round(v[5]);D.e[i]=v[6];D.sm[i]=1;if(D.cp)D.cp[i]=0;if(D.p[i]>0)D.supPax.add(v[3]);}/* 3.30.4(S6-06): 실측 공급석으로 바꾼 줄은 97% 상한 표시(cp)를 지움 */else add.push(v);}
+  for(const [key,v] of rows){const i=ex.get(key);if(i!=null){D.s[i]=Math.round(v[5]);D.e[i]=v[6];D.sm[i]=1;if(D.cp)D.cp[i]=0;if(D.p[i]>0)D.supPax.add(v[3]);}/* 3.30.4(S6-06): 실측 공급석으로 변경한 줄은 97% 상한 표시(cp)를 지움 */else add.push(v);}
   const N=D.n+add.length,grow=(A,T)=>{const z=new T(N);z.set(A.subarray(0,D.n));return z;};
   ['o','d','a'].forEach(k=>D[k]=grow(D[k],Uint16Array));D.ym=grow(D.ym,Int16Array);['f','s','p','pf'].forEach(k=>D[k]=grow(D[k],Int32Array));D.use=grow(D.use,Uint8Array);D.e=grow(D.e,Uint8Array);
   const oi={},di={},ai={};D.O.forEach((x,i)=>oi[x]=i);D.D.forEach((x,i)=>di[x]=i);D.A.forEach((x,i)=>ai[x]=i);
@@ -295,12 +295,12 @@ function mkCmpDraw(){const box=document.querySelector('#mkxDlg .gbox');if(!box)r
   const eS=pc(T.sE,T.sS*(T.pE/(T.pS||1)));
   const seg=(id,cur,items)=>`<span class="seg" data-g="${id}">${items.map(([v,t])=>`<button data-v="${v}" aria-pressed="${cur===v}">${t}</button>`).join('')}</span>`;
   box.innerHTML=`<div class="ghead"><b id="mkxT">항공포털과 비교 — ${mkYm(m0)} ~ ${mkYm(m1)}</b><span class="hbtn"><button class="btn pri" data-x="close">닫기</button></span></div><div class="mkpin">
-  <p class="msg">같은 달을 <b>실적 파일</b>(운항 · 공급석 CFG · 탑승객 OBD)과 <b>항공포털</b>(일자별 통계 월 합계 — 운항 · 여객)로 나란히 봅니다. 공급석은 항공포털에 없어서 <b>공급석 추정표만으로 추정한 값</b>(실측 월 운항 자료로 바꾼 좌석은 섞지 않은 순수 추정)과 실적 파일 실측을 비교합니다. 둘 다 공항 기준 출발 + 도착, 국내선은 한쪽만입니다.</p>
+  <p class="msg">같은 달을 <b>실적 파일</b>(운항 · 공급석 CFG · 탑승객 OBD)과 <b>항공포털</b>(일자별 통계 월 합계 — 운항 · 여객)로 나란히 봅니다. 공급석은 항공포털에 없어서 <b>공급석 추정표만으로 추정한 값</b>(실측 월 운항 자료로 변경한 좌석은 섞지 않은 순수 추정)과 실적 파일 실측을 비교합니다. 둘 다 공항 기준 출발 + 도착, 국내선은 한쪽만입니다.</p>
   <div class="kpis mkk">${kp('운항(편)',mkM(T.ff)+' / '+mkM(T.fp),'실적 파일 / 항공포털 '+dt(pc(T.fp,T.ff)))}${kp('탑승객(명)',mkM(T.pf)+' / '+mkM(T.pp),'실적 파일 / 항공포털 '+dt(pc(T.pp,T.pf)))}${kp('공급석 추정 오차',isFinite(eS)?dt(eS):'–','순수 추정 ÷ 실측(같은 탑승객 기준)')}${kp('탑승률',(isFinite(lf(T.pS,T.sS))?lf(T.pS,T.sS).toFixed(1)+'%':'–')+' / '+(isFinite(lf(T.pE,T.sE))?lf(T.pE,T.sE).toFixed(1)+'%':'–'),'실측 / 추정 '+dpp(lf(T.pE,T.sE),lf(T.pS,T.sS)))}</div>
   <div class="fields mkxf"><span class="lb">묶음</span>${seg('lv',MKX.lv,[['m','월'],['a','항공사'],['r','노선'],['ar','항공사 × 노선']])}<span class="lb">정렬</span>${seg('sort',MKX.sort,[['sz','규모'],['f','운항 차이'],['p','탑승객 차이'],['s','공급석 오차']])}<input id="mkxQ" type="search" placeholder="항공사 · 공항 · 도시" value="${esc(MKX.q)}" aria-label="비교 표 찾기"></div>
   <div class="tblw"><table class="tbl mkxt"><thead><tr><th rowspan="2">${{m:'월',a:'항공사',r:'노선',ar:'항공사 · 노선'}[MKX.lv]}</th><th colspan="3">운항(편)</th><th colspan="3">탑승객(명)</th><th colspan="3">공급석</th><th colspan="2">탑승률</th></tr>
   <tr><th>파일</th><th>포털</th><th>차이</th><th>파일</th><th>포털</th><th>차이</th><th>실측</th><th>추정</th><th>오차</th><th>실측</th><th>추정</th></tr></thead><tbody>${rows.map(r=>{const e=r.sS>0&&r.sE>0?pc(r.sE,r.sS*(r.pE/(r.pS||1))):NaN;return `<tr><td class="l" title="${esc(r.k)}">${esc(mkCmpNm(r.k))}</td><td>${mkFmt(r.ff)}</td><td>${mkFmt(r.fp)}</td><td>${dt(pc(r.fp,r.ff))}</td><td>${mkFmt(r.pf)}</td><td>${mkFmt(r.pp)}</td><td>${dt(pc(r.pp,r.pf))}</td><td>${r.sf?mkFmt(r.sf):'–'}</td><td>${r.se?mkFmt(r.se):'–'}</td><td>${dt(e)}</td><td>${isFinite(lf(r.pS,r.sS))?lf(r.pS,r.sS).toFixed(1):'–'}</td><td>${isFinite(lf(r.pE,r.sE))?lf(r.pE,r.sE).toFixed(1):'–'}</td></tr>`;}).join('')}</tbody></table></div>
-  <p class="msg">${tot>rows.length?`${tot.toLocaleString()}줄 중 ${rows.length}줄 · <button class="btn sm" data-x="more">더 보기</button> · `:''}차이 = 항공포털 ÷ 실적 파일 − 1. 공급석 오차 = 추정 ÷ (실측 × 포털 탑승객 ÷ 파일 탑승객) − 1(같은 줄, 탑승객이 있는 줄끼리). 운항은 두 자료 모두 화물기를 포함할 수 있습니다. 정렬의 차이 · 오차는 편수 · 명수 · 좌석 수 크기순입니다. 화면의 기본 자료는 위 「자료 기준」에서 실적 파일 · 항공포털 중 고릅니다.</p></div>`;
+  <p class="msg">${tot>rows.length?`${tot.toLocaleString()}줄 중 ${rows.length}줄 · <button class="btn sm" data-x="more">더 보기</button> · `:''}차이 = 항공포털 ÷ 실적 파일 − 1. 공급석 오차 = 추정 ÷ (실측 × 포털 탑승객 ÷ 파일 탑승객) − 1(같은 줄, 탑승객이 있는 줄끼리). 운항은 두 자료 모두 화물기를 포함할 수 있습니다. 정렬의 차이 · 오차는 편수 · 명수 · 좌석 수 크기순입니다. 화면의 기본 자료는 위 「자료 기준」에서 실적 파일 · 항공포털 중 선택합니다.</p></div>`;
   box.querySelector('[data-x="close"]').onclick=()=>{$('mkxDlg').hidden=true;};const mo=box.querySelector('[data-x="more"]');if(mo)mo.onclick=()=>{MKX.lim+=200;mkCmpDraw();};
   box.querySelectorAll('.seg[data-g] button').forEach(b=>b.onclick=()=>{MKX[b.parentNode.dataset.g]=b.dataset.v;MKX.lim=100;mkCmpDraw();});
   const qi=box.querySelector('#mkxQ');qi.oninput=()=>{MKX.q=qi.value;MKX.lim=100;clearTimeout(MKX.t);MKX.t=setTimeout(()=>{const p=qi.selectionStart;mkCmpDraw();const n=document.getElementById('mkxQ');if(n){n.focus();n.setSelectionRange(p,p);}},250);};}

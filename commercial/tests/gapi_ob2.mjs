@@ -108,7 +108,7 @@ sq.prepare(`INSERT INTO ctr_docs(id, dno, ttl, body, st, cur, rev, by_uid, t, u)
 /* ── 4. 퇴직일부터 넘기기 ── */
 { await call(U.e1, 'POST', 'apv/deleg', { to: U.vw.id }); const [s0] = await call(U.e1, 'POST', 'apv/deleg', { to: U.dr.id, until: Date.now() + 5 * 864e5 }); const q0 = NQ, [s, j] = await give(U.hd, U.e1.id, U.su.id, { recv: 1, res: 1 }), dq = NQ - q0, g = sq.prepare(`SELECT * FROM apv_deleg WHERE uid=?`).get(U.e1.id);
   ck(s0 === 200 && s === 200 && g.to_uid === U.su.id && g.until_t === HAND && g.from_t > Date.now() + 23 * 864e5 && j.moved.recv === 1 && j.moved.res === 1 && j.hand.to === U.su.id && j.hand.own === 1 && dq <= 45 && audN2('hr_hand') === 2, 'H04 부서장이 후임 지정 → 퇴직일 0시부터 유효한 인계 · 수신 문서 · 예약은 바로 · 앞선 부재 위임은 대체', [s, g, j.moved, dq]);
-  ck(sq.prepare(`SELECT owner FROM gw_recv WHERE id='rv1'`).get().owner === U.su.id && sq.prepare(`SELECT uid FROM res_books WHERE id='rb1'`).get().uid === U.su.id && sq.prepare(`SELECT uid FROM ctr_steps WHERE doc='ct1'`).get().uid === U.e1.id, 'H05 수신 문서 담당 · 예약은 후임으로 · 계약의 처리자는 바꾸지 않음(지문 유지)');
+  ck(sq.prepare(`SELECT owner FROM gw_recv WHERE id='rv1'`).get().owner === U.su.id && sq.prepare(`SELECT uid FROM res_books WHERE id='rb1'`).get().uid === U.su.id && sq.prepare(`SELECT uid FROM ctr_steps WHERE doc='ct1'`).get().uid === U.e1.id, 'H05 수신 문서 담당 · 예약은 후임으로 · 계약의 처리자는 변경하지 않음(지문 유지)');
   const c1 = cards(U.su.id, '[퇴직 인계]'), c2 = cards(U.e1.id, '[퇴직 인계]'); ck(c1.length === 1 && c1[0].ln.some(x => x.includes(ymd(25))) && c2.length === 2 && c2[1].ttl.includes('후임 하나'), 'H06 후임 · 본인에게 안내', [c1, c2]);
   await sync(U.su); const [x1] = await act(U.su, a1), todo = (await call(U.su, 'GET', 'apv/docs?box=todo'))[1]; ck([403, 404].includes(x1) && docSt(a1).cur === 1 && !cards(U.su.id).some(c => c.ckey && c.ckey.includes(':d:' + U.e1.id) && c.st === 'todo'), 'H07 퇴직일 전에는 후임이 대신 처리할 수 없음 · 요청 카드 없음', x1);
   const dm = (await call(U.e1, 'GET', 'apv/deleg'))[1], [d1, e1] = await call(U.e1, 'POST', 'apv/deleg', { to: '' }), [d2] = await call(U.e1, 'POST', 'apv/deleg', { to: U.dr.id, until: Date.now() + 864e5 }), g2 = sq.prepare(`SELECT * FROM apv_deleg WHERE uid=?`).get(U.e1.id);
@@ -167,7 +167,7 @@ sq.prepare(`INSERT INTO ctr_docs(id, dno, ttl, body, st, cur, rev, by_uid, t, u)
   ck(hs === 200 && hv.can && (await tasks(U.hq)).hand.some(h => h.uid === A.id), 'Q03 부서장 공석이면 본부장에게 인계 지정과 할 일', [hs, hv.can]);
   await give(MK, A.id, B.id);
   const start = seat(A).from_t, [, b] = await out(B, 5), [g] = await give(MK, B.id, C.id);
-  ck(g === 200 && seat(A).to_uid === B.id && seat(A).from_t === start, 'Q04 후임의 미래 퇴직 인계가 앞 사람의 자리를 미리 바꾸지 않음', [g]);
+  ck(g === 200 && seat(A).to_uid === B.id && seat(A).from_t === start, 'Q04 후임의 미래 퇴직 인계가 앞 사람의 자리를 미리 변경하지 않음', [g]);
   await cancel(b.id);
   ck(!seat(B) && seat(A).to_uid === B.id && seat(A).from_t === start, 'Q05 후임의 퇴직 취소 때 원래 인계 그대로');
   await give(MK, A.id, B.id);

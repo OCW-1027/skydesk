@@ -73,7 +73,7 @@ def run(browser):
     b.locator('#bcsOut [data-bcsk="inst|VL1001|2027-01-10|ICN"]').uncheck(); b.locator('#bcsOut [data-bcsk="inst|VL2001|2027-01-11|ICN"]').uncheck()
     check('변경 2행 · 추가 1행' in b.inner_text('#bcsSel'), '두 행 선택 해제 → 변경 2 · 추가 1', b.inner_text('#bcsSel'))
     s0 = seq(); msg = act(b, '#bcsUpSel')
-    check(seq() == s0 + 1 and '저장 3' in msg and '그대로 둔 2행' in msg, '선택한 행 올리기 → 3행 저장 · 고르지 않은 2행은 그대로', msg)
+    check(seq() == s0 + 1 and '저장 3' in msg and '그대로 둔 2행' in msg, '선택한 행 올리기 → 3행 저장 · 선택하지 않은 2행은 그대로', msg)
     msg = act(b, '#bcsCmp')
     check('같음 32' not in msg and '다름 1' in msg and '이 기기에만 1' in msg, '다시 비교 → 남긴 2행만 다름 1 · 이 기기에만 1', msg)
     b.locator('#bcsOut [data-bcsnone="D"]').click(); b.locator('#bcsOut [data-bcsnone="lo"]').click()

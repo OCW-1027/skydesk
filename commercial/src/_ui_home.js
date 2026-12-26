@@ -52,7 +52,7 @@ const HMSV=['참고','주의','긴급'],HMROLE={me:'내 업무',all:'전체',sal
 const hmRoleRaw=()=>HMROLE[u().hmRole]?u().hmRole:'all';
 /* 3.46.0 「내 업무」: 소속 부서로 영업 · 운송 · 기획을 고름(해당 없으면 전체) */
 const hmRole=()=>{const r=hmRoleRaw();if(r!=='me')return r;if(hmArea().crew)return 'all';const d=((typeof GS!=='undefined'&&GS.on&&GS.me&&GS.me.dept)||(typeof meUser==='function'&&meUser()&&meUser().dept)||'');return /영업|지점|판매/.test(d)?'sal':/운항|공항|운송|정비|승무|통제/.test(d)?'ops':/기획|전략/.test(d)?'pln':'all';};
-/* 3.138.0 홈은 쓸 수 있는 화면 기준(사장님 12/21 — 승무원 홈에 운항 · 영업 현황이 나옴): 영업 · 운송 · 기획 항목 · 현황 칸은 그 화면을 쓰는 사람에게만, 승무원은 내 근무 */
+/* 3.138.0 홈은 사용할 수 있는 화면 기준(사장님 12/21 — 승무원 홈에 운항 · 영업 현황이 나옴): 영업 · 운송 · 기획 항목 · 현황 칸은 그 화면을 쓰는 사람에게만, 승무원은 내 근무 */
 const hmArea=()=>{const c=k=>canPage(k);return {sal:c('dash')||c('entry')||c('sis'),ops:c('stn')||c('live')||c('chart'),pln:c('slot')||c('net')||c('mkt'),crew:c('crw')&&['fc','cc'].includes(window.__job||'')};};
 const hmOk=c=>{if(hmCfg().off[c])return false;const A=hmArea(),r=hmRole(),g=HMCAT[c][2];if(['sal','ops','pln'].includes(g)&&!A[g])return false;if(g==='all'&&!(A.sal||A.ops||A.pln))return false;return r==='all'||g===r||g==='all'||g==='gw';};
 /* 승무원: 홈의 「다음 근무」 · 「내 근무 일정(14일)」 — 확정 · 운항 완료 근무만(내 스케줄과 같은 기준) */
@@ -141,7 +141,7 @@ function hmWire(){wxCfgWire();$('hmRole').addEventListener('click',e=>{const b=e
   $('pTodo').addEventListener('click',e=>{const b=e.target.closest('[data-hk],[data-hwx]');if(!b)return;const k=b.dataset.hk;
     if(b.dataset.hwx){go('stn');if(DB.stn[b.dataset.hwx]){$('stSel').value=b.dataset.hwx;renderStn();}return;}
     if(k==='list'){$('tdGrid').scrollIntoView({block:'start',behavior:'smooth'});return;}
-    if(k==='hc'){if(typeof canPage==='function'&&canPage('hrm')){go('hrm');}else noticeMsg('인사 관리 화면을 쓸 수 없는 계정입니다.',1);return;}   /* 3.83.0 D4 */
+    if(k==='hc'){if(typeof canPage==='function'&&canPage('hrm')){go('hrm');}else noticeMsg('인사 관리 화면을 사용할 수 없는 계정입니다.',1);return;}   /* 3.83.0 D4 */
     if(k==='wx'){const w=(WX.d?wxAps($('tdStn').value):[]).find(x=>x.lv)||null;go('stn');if(w&&DB.stn[w.ap]){$('stSel').value=w.ap;renderStn();}return;}
     if(k==='dem'){MK.demOpen=1;go('mkt');setTimeout(()=>{const c=$('mkDem');if(c)c.scrollIntoView({block:'start'});},600);return;}
     if(k==='crw'){if(canPage('crw')){if(typeof CW!=='undefined')CW.view='my';go('crw');}return;}

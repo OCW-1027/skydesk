@@ -44,7 +44,7 @@ async def main():
         await B.evaluate("(()=>{document.getElementById('enQ').value='KEEP1';document.getElementById('enStart').value='2026-12-01';})()")
         await P.evaluate("window.opener.postMessage({sdpop:'open',id:'d1',p:'entry',todo:{fn:'TW211',date:'2026-02-30'}},location.origin)");await P.wait_for_timeout(900)
         q=await B.evaluate("({open:!document.getElementById('entry').hidden,fn:document.getElementById('enQ').value,d:document.getElementById('enStart').value})")
-        ck(q['open'] and q['fn']!='TW211' and q['d']!='2026-02-30' and q['d']!='','S46-04 달력에 없는 날짜(2026-02-30)면 편명 · 날짜를 바꾸지 않고 예약 입력만',q)
+        ck(q['open'] and q['fn']!='TW211' and q['d']!='2026-02-30' and q['d']!='','S46-04 달력에 없는 날짜(2026-02-30)면 편명 · 날짜를 변경하지 않고 예약 입력만',q)
         await b.close()
     srv.shutdown()
     ck(not E,'페이지 오류 없음 '+str(E[:3]))

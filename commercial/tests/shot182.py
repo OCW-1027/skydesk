@@ -38,7 +38,7 @@ async def main():
                 await A.click('[data-pbk=open]');await A.wait_for_selector('#pbkF',state='attached',timeout=10000);await A.set_input_files('#pbkF',fp);await A.wait_for_selector('.pbktbl',timeout=15000)
                 r=await A.evaluate("({n:document.querySelectorAll('.pbktbl tbody tr').length,bad:document.querySelectorAll('.pbktbl tr.pbkbad').length,t:[...document.querySelectorAll('.pbktbl tr.pbkbad td[data-l=확인]')].map(e=>e.textContent),go:document.querySelector('[data-pbk=go]').textContent,base:document.querySelector('.pbktbl tbody tr td[data-l=기본급]').textContent})")
                 t=' '.join(r['t'])
-                chk(r['n']==4 and r['bad']==2 and '직원이 없습니다' in t and '적용 시작 달' in t and '기본급' in t and '원천징수' in t and '수당1' in t and r['go']=='맞는 2줄 등록' and r['base']=='3,210,000',f'{dv}: 미리 보기 — 4줄 · 틀린 줄 2(없는 직원 · 달 · 금액 · 비율 · 수당) · 쉼표 금액 · 2027년 3월',r)
+                chk(r['n']==4 and r['bad']==2 and '직원이 없습니다' in t and '적용 시작 달' in t and '기본급' in t and '원천징수' in t and '수당1' in t and r['go']=='맞는 2줄 등록' and r['base']=='3,210,000',f'{dv}: 미리 보기 — 4줄 · 오류 줄 2(없는 직원 · 달 · 금액 · 비율 · 수당) · 쉼표 금액 · 2027년 3월',r)
                 if dv=='폰':
                     m=await A.evaluate("({sw:document.documentElement.scrollWidth,mx:Math.max(...[...document.querySelectorAll('.pbktbl td,#pbCard button')].map(e=>e.getBoundingClientRect().right)),wrap:[...document.querySelectorAll('#pbCard .btn')].some(e=>e.getBoundingClientRect().height>44&&e.offsetParent)})")
                     chk(m['sw']<=390 and m['mx']<=392 and not m['wrap'],'폰: 일괄 등록 카드 — 넘침 · 단추 줄바꿈 없음',m);await A.screenshot(path=os.path.join(HERE,'shot182_ph.png'))

@@ -24,7 +24,7 @@ const MK = S(); let [st, j] = await call(MK, 'POST', 'setup', { lid: 'maker', nm
 async function mkUser(lid, nm, dept, role) { const [s1, r] = await call(MK, 'POST', 'admin/users', { lid, nm, dept, role: role || 'E' }); if (s1 !== 200) throw new Error('user ' + lid + JSON.stringify(r)); const U = S(); await call(U, 'POST', 'login', { lid, pw: r.tmp }); const [s2] = await call(U, 'POST', 'pw', { old: r.tmp, pw: 'New-pass-' + lid + '-9' }); if (s2 !== 200) throw new Error('pw ' + lid); U.id = sq.prepare(`SELECT id FROM users WHERE lid=?`).get(lid).id; U.nm = nm; return U; }
 
 const get = p => call(MK, 'GET', p), n1 = (sql, ...a) => sq.prepare(sql).get(...a).n, ymd = d => new Date(Date.now() + 9 * 3600e3 + d * 864e5).toISOString().slice(0, 10);
-[st, j] = await call(MK, 'POST', 'admin/seed', {}); ck(st === 200, '시연 자료 넣기', [st, j]);
+[st, j] = await call(MK, 'POST', 'admin/seed', {}); ck(st === 200, '시연 자료 등록', [st, j]);
 /* ── 입사 등록 ── */
 [st, j] = await call(MK, 'POST', 'hr/join', { nm: '신입 승무원', dept: '객실승무2팀', part: '1파트', ttl: '승무원', job: 'cc', etype: 'reg', join_d: ymd(10), rank: 'CC', base: 'ICN' });
 const J1 = j; ck(st === 200 && /^SD\d{4,}$/.test(j.lid) && j.tmp && /^\d+$/.test(j.eno), '입사 등록: ID · 임시 비밀번호 · 사번 자동', j);
@@ -129,13 +129,13 @@ sq.prepare(`UPDATE apv_forms SET spec=json_remove(json_remove(spec, '$.recvDef')
   sq.prepare(`INSERT INTO meta(k, v) VALUES('fix26', '1') ON CONFLICT(k) DO UPDATE SET v='1'`).run(); T.G.ok = 0; T.G.wait = 0; await get('crew/people'); const a2 = JSON.parse(sq.prepare(`SELECT spec FROM apv_forms WHERE id='f_leave'`).get().spec);
   ck(sa === 200 && a1.self === 0 && Array.isArray(a1.recvDef) && !a1.recvDef.length && a2.self === 0 && Array.isArray(a2.recvDef) && !a2.recvDef.length, 'W516-01 관리자가 해제한 본인 전결 · 기본 수신 부서는 보완이 되살리지 않음', { sa, a1: [a1.self, a1.recvDef], a2: [a2.self, a2.recvDef] });
   sq.prepare(`UPDATE apv_forms SET spec=? WHERE id='f_leave'`).run(f0.spec); }
-/* 3.51.7 직원 일괄 등록(hr/joins): 틀린 줄이 있으면 아무것도 안 넣음 · 맞으면 계정(로그인 정보 없음) · 인사 카드 · 입사 발령 · 승무원 명부 */
+/* 3.51.7 직원 일괄 등록(hr/joins): 오류 줄이 있으면 아무것도 안 넣음 · 맞으면 계정(로그인 정보 없음) · 인사 카드 · 입사 발령 · 승무원 명부 */
 { const n0 = sq.prepare(`SELECT COUNT(*) AS n FROM users`).get().n;
   let [s1, j1] = await call(MK, 'POST', 'hr/joins', { rows: [{ nm: '일괄 하나', dept: '인사팀', join_d: ymd(0) }, { nm: '일괄 둘', dept: '없는부서', join_d: ymd(0) }] });
   const n1 = sq.prepare(`SELECT COUNT(*) AS n FROM users`).get().n;
   let [s2, j2] = await call(MK, 'POST', 'hr/joins', { rows: [{ nm: '일괄 일반', dept: '인사팀', join_d: ymd(0), ttl: '사원' }, { nm: '일괄 객실', dept: '객실승무1팀', join_d: ymd(0), job: 'cc', rank: 'CC', base: 'ICN' }, { nm: '일괄 운항', dept: '운항승무1팀', join_d: ymd(0), job: 'fc', rank: 'FO', types: ['A321'] }] });
   const U = sq.prepare(`SELECT u.id, u.lid, u.pw_hash, e.eno, c.rnk FROM users u JOIN hr_emp e ON e.uid=u.id LEFT JOIN cr_crew c ON c.uid=u.id WHERE u.nm LIKE '일괄 %' ORDER BY e.eno`).all(), mv = sq.prepare(`SELECT COUNT(*) AS n FROM hr_moves WHERE note='일괄 등록'`).get().n, en = U.map(x => +x.eno);
-  ck(s1 === 400 && j1.bad && j1.bad[0][0] === 1 && n1 === n0 && s2 === 200 && j2.n === 3 && U.length === 3 && U.every(x => !x.lid && !x.pw_hash) && en[1] === en[0] + 1 && en[2] === en[1] + 1 && U.filter(x => x.rnk).length === 2 && mv === 3, '일괄 등록: 틀린 줄 → 전부 거절 · 3명 등록(로그인 정보 없음 · 사번 연속 · 승무원 명부 2 · 입사 발령 3)', { s1, bad: j1.bad, n0, n1, s2, U, mv });
+  ck(s1 === 400 && j1.bad && j1.bad[0][0] === 1 && n1 === n0 && s2 === 200 && j2.n === 3 && U.length === 3 && U.every(x => !x.lid && !x.pw_hash) && en[1] === en[0] + 1 && en[2] === en[1] + 1 && U.filter(x => x.rnk).length === 2 && mv === 3, '일괄 등록: 오류 줄 → 전부 거절 · 3명 등록(로그인 정보 없음 · 사번 연속 · 승무원 명부 2 · 입사 발령 3)', { s1, bad: j1.bad, n0, n1, s2, U, mv });
   const [s3] = await call(MK, 'POST', 'hr/joins', { rows: [{ nm: '사번 겹침', dept: '인사팀', join_d: ymd(0), eno: U[0].eno }] }); ck(s3 === 400, '일괄 등록: 이미 쓰는 사번 거절', s3); }
 /* W517-01 · 02 · 03 · 04 · 08: 다시 보내면 이미 등록된 사람은 건너뜀 · 틀린 직군/고용 형태 · 100명 초과 · 날짜 뒤 글자 거절 */
 { const n0 = sq.prepare(`SELECT COUNT(*) AS n FROM users`).get().n, rr = [{ nm: '일괄 일반', dept: '인사팀', join_d: ymd(0), ttl: '사원' }, { nm: '일괄 새사람', dept: '인사팀', join_d: ymd(0) }];
@@ -184,7 +184,7 @@ sq.prepare(`UPDATE apv_forms SET spec=json_remove(json_remove(spec, '$.recvDef')
   const [o1] = await call(os, 'GET', 'hr/prof?uid=' + pe.id), [o2] = await call(os, 'POST', 'hr/prof', { uid: pe.id, sec: 'addr', data: {} }), [, g2] = await call(MK, 'GET', 'hr/prof?uid=' + pe.id), [, st] = await call(MK, 'GET', 'hr/stats'), lx = (st.lexp || []).filter(x => x.uid === pe.id);
   const [w9] = await call(MK, 'POST', 'hr/prof', { uid: pe.id, sec: 'car', data: [...Array(31)].map((_, i) => ({ co: 'c' + i })) });
   ck(g0 === 200 && Array.isArray(p0.prof.fam) && p0.can.hr === 1 && w1 === 200 && r1.t > 0 && w2 === 409 && w3 === 400 && w4 === 400 && w5 === 400 && w6 === 400 && w7 === 200 && w8 === 200 && s1 === 200 && s2 === 404 && s2e === 404 && s3 === 200 && sp.can.self === 1 && !sp.can.hr && sp.prof.addr.addr === '도쿄' && sp.prof.fam[0].dep === 1 && sp.meta.addr.self === 1 && o1 === 404 && o2 === 404 && g2.prof.lic.length === 2 && g2.prof.mil.br === 'af' && lx.length === 1 && lx[0].what === '항공무선통신사' && w9 === 400,
-    '3.63.0 인사 기록: 인사 담당 저장 · 동시 고침 409 · 형식(날짜 순서 · 고르는 값 · 필수 · 구분 · 줄 수) 400 · 본인 주소 저장 · 본인 포상 404 · 권한 밖 404 · 자격 만료 → 인원 현황', [g0, w1, r1.t, w2, w3, w4, w5, w6, w7, w8, s1, s2, s3, sp.can, o1, o2, lx, w9]); }
+    '3.63.0 인사 기록: 인사 담당 저장 · 동시 고침 409 · 형식(날짜 순서 · 선택하는 값 · 필수 · 구분 · 줄 수) 400 · 본인 주소 저장 · 본인 포상 404 · 권한 밖 404 · 자격 만료 → 인원 현황', [g0, w1, r1.t, w2, w3, w4, w5, w6, w7, w8, s1, s2, s3, sp.can, o1, o2, lx, w9]); }
 /* 3.64.0 부서 근태 현황 · 부서 확인 · 마감 전 점검 */
 { const hd = await mkUser('ad1', '부서장 근태', '재무팀'), w1 = await mkUser('ad2', '재무 직원', '재무팀'), ot = await mkUser('ad3', '다른 직원', '객실승무1팀'), d0 = new Date(Date.now() + 9 * 3600e3), pm = new Date(Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() - 5, 3)), ym = pm.toISOString().slice(0, 7), s0 = pm.getTime() - 9 * 3600e3 + 9 * 3600e3;
   sq.prepare(`INSERT OR IGNORE INTO depts(nm, hq, head, ord, demo, del, u) VALUES('재무팀', '경영지원본부', '', 0, 0, 0, 0)`).run(); sq.prepare(`UPDATE depts SET head=?, del=0 WHERE nm='재무팀'`).run(hd.id);
@@ -320,7 +320,7 @@ sq.prepare(`UPDATE apv_forms SET spec=json_remove(json_remove(spec, '$.recvDef')
   ck(t0 === 200 && L.length === 24 && last.ym === ym1 && last.n === exp && t1 === 200 && dj >= 1 && dl >= 1 && chain && t2 === 404, '입퇴사 추이: 24개월 · 마지막 달 재직 = 실제 재직 수 · 부서만 · 달마다 이어짐(전달 + 입사 − 퇴직) · 인사 권한 없으면 404', [t0, L.length, last, exp, dj, dl, chain, t2]);
   const [e0, ex] = await call(MK, 'GET', 'hr/export?dept=' + encodeURIComponent('인사팀')), [e1, ex1] = await call(MK, 'GET', 'hr/export?out=1&dept=' + encodeURIComponent('인사팀')), [e2] = await call(xn, 'GET', 'hr/export'), ra = (ex.rows || []).find(x => x.uid === xa.id), hasB = (ex.rows || []).some(x => x.uid === xb.id), rb = (ex1.rows || []).find(x => x.uid === xb.id);
   const au = sq.prepare(`SELECT COUNT(*) AS n FROM audit WHERE act='hr_export'`).get().n, allD = (ex.rows || []).every(x => x.dept === '인사팀');
-  ck(e0 === 200 && ra && ra.eno === 'X001' && ra.prof.lic[0].no === '=1+1' && !hasB && e1 === 200 && rb && rb.st === 'out' && rb.leave_d && allD && e2 === 404 && au >= 2, '인사 기록 내려받기: 고른 부서만 · 인사기록카드 구분 포함 · 퇴직자는 「퇴직자 포함」 때만 · 권한 없으면 404 · 감사 기록', [e0, ra, hasB, e1, rb, allD, e2, au]);
+  ck(e0 === 200 && ra && ra.eno === 'X001' && ra.prof.lic[0].no === '=1+1' && !hasB && e1 === 200 && rb && rb.st === 'out' && rb.leave_d && allD && e2 === 404 && au >= 2, '인사 기록 내려받기: 선택한 부서만 · 인사기록카드 구분 포함 · 퇴직자는 「퇴직자 포함」 때만 · 권한 없으면 404 · 감사 기록', [e0, ra, hasB, e1, rb, allD, e2, au]);
   let n = 0, aft = '', loops = 0; for (let i = 0; i < 230; i++) { const u0 = 'zx' + String(i).padStart(4, '0'); sq.prepare(`INSERT INTO users(id, lid, nm, dept, role, del, bot) VALUES(?,?,?,'인사팀','E',0,0)`).run('u_' + u0, u0, '대량 ' + i); sq.prepare(`INSERT INTO hr_emp(uid, join_d, st, u) VALUES(?, '2022-01-01', 'on', 1)`).run('u_' + u0); }
   do { const [s3, r3] = await call(MK, 'GET', 'hr/export?dept=' + encodeURIComponent('인사팀') + '&aft=' + encodeURIComponent(aft)); if (s3 !== 200) break; n += r3.rows.length; aft = r3.aft; loops++; } while (aft && loops < 10);
   const tot = sq.prepare(`SELECT COUNT(*) AS n FROM users u LEFT JOIN hr_emp e ON e.uid=u.id WHERE u.dept='인사팀' AND (u.bot=0 OR u.demo IN (1,2)) AND u.del=0 AND COALESCE(e.st, 'on')<>'out'`).get().n;

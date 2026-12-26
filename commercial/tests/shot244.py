@@ -47,7 +47,7 @@ try:
     OFFM='서버에 연결하지 못했습니다'
     cA,A=ctx();r=api(A,'POST','setup',{'lid':'maker','nm':'관리자 오','pw':'Maker-pass-01','dept':'경영지원팀'});chk(r['ok'],'준비: 첫 관리자')
     r=api(A,'POST','admin/users',{'lid':'h1','nm':'김하나','dept':'경영지원팀','role':'E','email':'hana@corp.test'});chk(api(A,'POST','admin/sso/allow',{'uids':[r['id']],'on':1})['n']==1,'준비: 김하나 사전 배정')
-    # 1. 살아 있는 로그인 + 늦은 답: 안내가 먼저 보였다가 저절로 들어감
+    # 1. 살아 있는 로그인 + 늦은 답: 안내가 먼저 보였다가 자동으로 들어감
     c1,P=ctx({'sub':'sub-hana','email':'hana@corp.test'});sso(P);P.wait_for_function(READY,timeout=120000)
     SLOW[:]=[9];late(P);P.reload(wait_until='domcontentloaded');P.wait_for_function("!document.getElementById('login').classList.contains('lgpre')",timeout=60000);v=view(P)
     chk(not v['hidden'] and v['view']=='wait' and OFFM not in v['msg'],'A1 답이 늦으면 로그인 화면 대신 연결하는 중',v)
@@ -76,7 +76,7 @@ try:
         except Exception:   # 멈췄을 때 원인을 남김
             print('STALL',early,Q.evaluate("({h:document.getElementById('login').hidden,on:window.__g.GS.on,me:(window.__g.GS.me||{}).lid,n:window.__gApiN,msg:document.querySelector('#lg_login .lgmsg').textContent,go:document.getElementById('lgGo').disabled,res:performance.getEntriesByType('resource').filter(e=>/api.g/.test(e.name)).slice(-10).map(e=>[e.name.slice(-34),e.responseStatus,Math.round(e.startTime),Math.round(e.duration)]),now:Math.round(performance.now())})"));raise
         Q.wait_for_timeout(1500);srvme=Q.evaluate("fetch('/api/g/me',{headers:{'X-G':'1'}}).then(r=>r.json()).then(j=>j.me.lid)")
-        chk(Q.evaluate("window.__g.GS.me.lid")=='maker' and srvme=='maker' and '관리자 오' in Q.inner_text('#meNm'),'C5 고른 계정으로 들어감(화면 · 서버 · 이름 같음) — '+('답 오기 전에 누름' if early else '답이 온 뒤에 누름'),[srvme,Q.inner_text('#meNm')]);c.close()
+        chk(Q.evaluate("window.__g.GS.me.lid")=='maker' and srvme=='maker' and '관리자 오' in Q.inner_text('#meNm'),'C5 선택한 계정으로 들어감(화면 · 서버 · 이름 같음) — '+('답 오기 전에 누름' if early else '답이 온 뒤에 누름'),[srvme,Q.inner_text('#meNm')]);c.close()
     # 4. 계속 끊김 · 오류 답: 로그인 화면으로 넘어가지 않고 기다림, 시연 · 옛 계정으로 열리지 않음. 직접 열면 안내
     CNT="(()=>{const f=window.fetch,B=%s;window.__ask=[];window.fetch=(u,o)=>{const m=String(u).match(/\\/api\\/g\\/(cfg|me)$/);if(!m)return f(u,o);const n=window.__ask.filter(x=>x[0]===m[1]).length;window.__ask.push([m[1],Math.round(performance.now())]);const b=B[m[1]]||[];const k=n<b.length?b[n]:b.all||0;if(k===-1)return Promise.reject(new TypeError('net'));if(k)return Promise.resolve(new Response('{}',{status:k,headers:{'content-type':'application/json'}}));return f(u,o);};})()"
     def bad(p,js):p.add_init_script(CNT%js)

@@ -25,7 +25,7 @@ async def main():
         chk(st==200 and j['mods']['all']==['wk','og'] and list(j['mods']['hq'])==['객실본부'] and list(j['mods']['dept'])==['국제영업팀'],'저장: 모르는 키 · 없는 본부 · 부서는 버림',j)
         m1=call('GET','acl/me',None,e1)[1].get('mods');m2=call('GET','acl/me',None,e2)[1].get('mods');ma=call('GET','acl/me',None,ck)[1].get('mods')
         chk(m1==['crw','wk','og','att'] and m2==['dash','sis','fare','wk'] and ma is None,'acl/me: 객실승무1팀 → 본부(객실본부) 설정, 국제영업팀 → 부서 설정, 관리자 → 제한 없음',[m1,m2,ma])
-        call('POST','acl/mods',{'all':['wk','og']},ck);m1b=call('GET','acl/me',None,e1)[1].get('mods');chk(m1b==['wk','og'],'본부 설정을 지우면 회사 전체 기본값을 따름',m1b)
+        call('POST','acl/mods',{'all':['wk','og']},ck);m1b=call('GET','acl/me',None,e1)[1].get('mods');chk(m1b==['wk','og'],'본부 설정을 삭제하면 회사 전체 기본값을 따름',m1b)
         call('POST','acl/mods',{'all':None,'hq':{'객실본부':['crw','wk','og','att']},'dept':{'국제영업팀':['dash','sis','fare','wk']}},ck)
         VIS="[...document.querySelectorAll('#grps button')].filter(b=>b.offsetParent!==null&&getComputedStyle(b).display!=='none').map(b=>b.dataset.g)"
         async with async_playwright() as p:

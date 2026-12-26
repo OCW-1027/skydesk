@@ -1,4 +1,4 @@
-# W524-01 · 08: 편 상세 「승무원 편성」 — 늦게 온 다른 편 응답을 버림(GD에 다른 편 명단이 들어가지 않음), 구분을 바꿔도 이름 · 메모 유지
+# W524-01 · 08: 편 상세 「승무원 편성」 — 늦게 온 다른 편 응답을 버림(GD에 다른 편 명단이 들어가지 않음), 구분을 변경해도 이름 · 메모 유지
 import asyncio,json,os,re,subprocess,time,urllib.request,urllib.parse
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8878;U=f'http://localhost:{PORT}/'
@@ -44,7 +44,7 @@ async def main():
                 chk(r['k']==ids[1] and all(c in r['t'] for c in codesB) and not any(c in r['t'] for c in codesA if c not in codesB),'W524-01 늦게 온 앞 편 응답은 버리고 지금 편 명단만',{'k':r['k'],'B':codesB,'A':codesA})
                 await A.fill('#crlNm','점검 옵저버');await A.fill('#crlNote','국토부');await A.click('[data-crl=kind][data-v=ins]')
                 v=await A.evaluate("[document.getElementById('crlNm').value,document.getElementById('crlNote').value,document.querySelector('[data-crl=kind][data-v=ins]').getAttribute('aria-pressed')]")
-                chk(v==['점검 옵저버','국토부','true'],'W524-08 구분을 바꿔도 이름 · 메모 그대로',v)
+                chk(v==['점검 옵저버','국토부','true'],'W524-08 구분을 변경해도 이름 · 메모 그대로',v)
             await b.close()
         chk(not E,'화면 오류 없음',E[:3])
     finally:srv.kill()

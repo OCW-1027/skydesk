@@ -28,7 +28,7 @@ async def main():
                 chk('확정된 근무만 표시됩니다' in t and n>0,f'{dv}: 팀 스케줄 표 · 승무원 {n}명',t[:200])
                 chk(await A.locator('[data-cwtm]').count()>=2,f'{dv}: 부서 고르기(전사 담당)')
                 await A.click('[data-cwtm]:not([data-cwtm="*"]) >> nth=0');await A.wait_for_timeout(1500);await A.wait_for_selector('#cwTmT',timeout=30000)
-                n2=await A.locator('#cwTmT tbody tr [data-cwtp]').count();chk(0<n2<=n,f'{dv}: 부서를 고르면 그 팀만({n2}명)',[n,n2])
+                n2=await A.locator('#cwTmT tbody tr [data-cwtp]').count();chk(0<n2<=n,f'{dv}: 부서를 선택하면 그 팀만({n2}명)',[n,n2])
                 await A.click('#cwTmT [data-cwtp] >> nth=0');await A.wait_for_selector('#mgDlg:not([hidden])',timeout=15000);dt=await A.inner_text('#mgDlg')
                 chk('개인 스케줄' in dt,f'{dv}: 이름 → 개인 스케줄 창',dt[:120]);await A.click('[data-cwtx]')
                 sw=await A.evaluate("document.documentElement.scrollWidth");chk(sw<=w+1,f'{dv}: 가로 넘침 없음',sw)

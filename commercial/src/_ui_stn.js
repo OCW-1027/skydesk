@@ -96,7 +96,7 @@ function stPxSave(id){const r=ST.rows.find(x=>x.l.id===id);if(!r)return;const l=
   if(!Object.keys(P).length&&sc==null){noticeMsg('입력한 인원이 없습니다.',1);return;}
   if(sc!=null)opxPut(l.id,{sc});
   const t=today(),snap=l.date<t?l.date:t;if(Object.keys(P).length)setBooked(l,P,snap);dirty();ST.px=null;renderStn();noticeMsg(`${l.fn} 인원을 저장했습니다.`);}
-function stPxClear(id){const r=ST.rows.find(x=>x.l.id===id);if(!r)return;const t=today(),snap=r.l.date<t?r.l.date:t;setBooked(r.l,{fl:null,fc:null,fi:null,gsh:null,pc:null,pi:null},snap);if((opxRec(id)||{}).sc!=null)opxPut(id,{sc:null});dirty();ST.px=null;renderStn();noticeMsg(`${r.l.fn} 인원 입력을 지웠습니다(예약 합계는 유지).`);}
+function stPxClear(id){const r=ST.rows.find(x=>x.l.id===id);if(!r)return;const t=today(),snap=r.l.date<t?r.l.date:t;setBooked(r.l,{fl:null,fc:null,fi:null,gsh:null,pc:null,pi:null},snap);if((opxRec(id)||{}).sc!=null)opxPut(id,{sc:null});dirty();ST.px=null;renderStn();noticeMsg(`${r.l.fn} 인원 입력을 삭제했습니다(예약 합계는 유지).`);}
 /* 지연 코드 입력 줄 */
 function stDcEditor(l,T,sop){const dc=(sop&&sop.dc)||[],dl=T.df!=null&&T.df>0?T.df:0,ed=canEdit(l.from,l.to);
   const row=(i)=>{const x=dc[i]||['',''];return `<label class="fld"><span>${i?'부 원인':'주 원인'}</span><select id="stDc${i}" ${ed?'':'disabled'}>${dcSel(x[0])}</select></label><label class="fld fnum"><span>분</span><input type="number" id="stDm${i}" min="0" value="${x[1]||(i===0&&!dc.length&&dl?dl:'')}" ${ed?'':'disabled'}></label>`;};
@@ -123,7 +123,7 @@ function stDsrRender(st,day){const el=$('stDsr');if(!el)return;const its=dsrItem
   ${ST.set?stDsrSetHtml(its):''}
   <div class="tscroll"><table class="slt stdsr"><tr><th>항목</th><th>건수</th><th>금액(${esc(cu)})</th><th>이번 달 누계 건수</th><th>이번 달 누계 금액</th></tr>${body}<tr class="tot"><td class="l"><b>합계</b></td><td>${tc?num(tc):'–'}</td><td><b>${ta?num(ta):'–'}</b></td><td>${mc?num(mc):'–'}</td><td><b>${ma?num(ma):'–'}</b></td></tr></table></div>
   <div class="fields"><label class="fld fgrow"><span>비고</span><input type="text" id="stDsrRm" value="${esc(D.rm||'')}" placeholder="예: 카드 단말기 오류로 현금 결제 3건, 환불 1건 포함" ${ed?'':'disabled'}></label><span class="msg" id="stDsrM">${D.u?`저장됨 · ${hTime(D.u).slice(5)}${D.by?' · '+esc(D.by):''}`:'숫자를 입력하면 바로 저장됩니다.'} 누계는 이번 달 1일부터 이 날짜까지(같은 통화).</span></div>`;}
-function stDsrSetHtml(its){return `<div class="stset"><p class="msg">항목 이름을 바꾸거나 늘릴 수 있습니다(예: 사전 좌석 지정, 라운지, 변경 수수료, 기내 판매). 지운 항목의 지난 기록은 남아 있고 화면에만 나오지 않습니다. 모든 지점에 같은 항목이 쓰입니다.</p><div id="stSetL">${its.map((x,i)=>`<div class="fields" data-si="${i}"><label class="fld fgrow"><span>항목 ${i+1}</span><input type="text" data-sn="${i}" value="${esc(x.nm)}"></label><button class="btn sm" data-sup="${i}" ${i?'':'disabled'}>↑</button><button class="btn sm" data-sdn="${i}" ${i<its.length-1?'':'disabled'}>↓</button><button class="btn sm danger" data-sdel="${i}" ${its.length>1?'':'disabled'}>삭제</button></div>`).join('')}</div><div class="fields"><button class="btn sm" id="stSetAdd">항목 추가</button><button class="btn sm" id="stSetDef">기본 항목 복원</button></div></div>`;}
+function stDsrSetHtml(its){return `<div class="stset"><p class="msg">항목 이름을 변경하거나 늘릴 수 있습니다(예: 사전 좌석 지정, 라운지, 변경 수수료, 기내 판매). 지운 항목의 지난 기록은 남아 있고 화면에만 나오지 않습니다. 모든 지점에 같은 항목이 쓰입니다.</p><div id="stSetL">${its.map((x,i)=>`<div class="fields" data-si="${i}"><label class="fld fgrow"><span>항목 ${i+1}</span><input type="text" data-sn="${i}" value="${esc(x.nm)}"></label><button class="btn sm" data-sup="${i}" ${i?'':'disabled'}>↑</button><button class="btn sm" data-sdn="${i}" ${i<its.length-1?'':'disabled'}>↓</button><button class="btn sm danger" data-sdel="${i}" ${its.length>1?'':'disabled'}>삭제</button></div>`).join('')}</div><div class="fields"><button class="btn sm" id="stSetAdd">항목 추가</button><button class="btn sm" id="stSetDef">기본 항목 복원</button></div></div>`;}
 function stDsrWire(){const el=$('stDsr'),cur=()=>[$('stSel').value,$('stDay').value];
   el.addEventListener('change',e=>{const [st,day]=cur(),k=st+'|'+day,i=e.target;
     if(i.dataset.ds!=null){const D=stRec('dsr',k)||{},V=Object.assign({},D.v||{}),a=(V[i.dataset.ds]||['','']).slice();a[+i.dataset.i]=i.value===''?'':Math.max(0,+i.value);V[i.dataset.ds]=a;stPut('dsr',k,{v:V,cur:D.cur||stCur(st)});stKpiOnly();return;}
@@ -167,7 +167,7 @@ function stIrrWire(){const el=$('stIrr'),cur=()=>[$('stSel').value,$('stDay').va
     if(b.id==='siCopyAll'){stCopy(stDayTxt(st,day),'지점 일일 보고를 복사했습니다. 메일 · 메신저에 붙여 넣으세요.');return;}
     if(b.dataset.sie){ST.irr=b.dataset.sie;stIrrRender(st,day);return;}
     if(b.dataset.sic){const r=stRec('irr',b.dataset.sic);if(r)stCopy(stIrrTxt(r,st,day),'보고문을 복사했습니다.');return;}
-    if(b.dataset.sid){ask('이 비정상 보고를 지울까요?').then(ok=>{if(!ok)return;stDel('irr',b.dataset.sid);renderStn();});}});}
+    if(b.dataset.sid){ask('이 비정상 보고를 삭제하시겠습니까?').then(ok=>{if(!ok)return;stDel('irr',b.dataset.sid);renderStn();});}});}
 function stnInit(){$('stView').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;u().stv=b.dataset.v;dirty();ST.dc=null;renderStn();});let rz=0;window.addEventListener('resize',()=>{if($('pStn').hidden)return;clearTimeout(rz);rz=setTimeout(renderStn,250);});stDcWire();stDsrWire();stIrrWire();$('stDayCopy').addEventListener('click',()=>stCopy(stDayTxt($('stSel').value,$('stDay').value),'지점 일일 보고를 복사했습니다. 메일 · 메신저에 붙여 넣으세요.'));$('stDayRpt').addEventListener('click',()=>{SRP.st=$('stSel').value;SRP.k='D';SRP.d=$('stDay').value||today();go('srp');});}
 /* 오늘 할 일: 지연 코드 미입력(어제 · 오늘, 15분 이상 지연한 출발 편) */
 function stNeedDc(stf){if(typeof LV==='undefined'||!LV.upd)return [];const t=dnum(today()),L=genLegs((t-2)*1440,(t+1)*1440),out=[];
@@ -190,10 +190,10 @@ function stGt(a,d,st,clock,short){const T=(d||a).t,dd=x=>dstr(Math.floor((x+sOff
   if(!T)return short?'기재 미배정':'<small class="msg">기재 미배정</small>';
   const L=(ST.byT&&ST.byT[T.id])||[];
   if(a){const n=L.filter(l=>l.from===st&&l.dep>=a.l.arr&&!l.cnl).sort((x,y)=>x.dep-y.dep)[0];
-    if(n){const g=n.dep-a.l.arr;return short?`${tL('다음 출발','Next dep')} ${n.fn} ${dd(n.dep)} ${clock(n.dep)} · ${tL('체류','Ground')} ${dur(g)}`:`<div class="stgt" title="이 날 안에 이어지는 출발이 없어, 같은 기재의 다음 출발까지 시간을 보여 줍니다"><span class="stgk">체류</span> <b>${dur(g)}</b><br><small class="msg">다음 출발 ${esc(n.fn)} ${dd(n.dep)} ${clock(n.dep)}</small></div>`;}
+    if(n){const g=n.dep-a.l.arr;return short?`${tL('다음 출발','Next dep')} ${n.fn} ${dd(n.dep)} ${clock(n.dep)} · ${tL('체류','Ground')} ${dur(g)}`:`<div class="stgt" title="이 날 안에 이어지는 출발이 없어, 같은 기재의 다음 출발까지 시간을 표시합니다"><span class="stgk">체류</span> <b>${dur(g)}</b><br><small class="msg">다음 출발 ${esc(n.fn)} ${dd(n.dep)} ${clock(n.dep)}</small></div>`;}
     return short?'다음 출발 없음(표시 기간 안)':'<div class="stgt" title="바차트 표시 기간 안에 이 기재가 이 공항에서 다시 출발하는 편이 없습니다(기지 체류 또는 표시 기간 밖)"><small class="msg">다음 출발 없음<br>(표시 기간 안)</small></div>';}
   const pv=L.filter(l=>l.to===st&&l.arr<=d.l.dep&&!l.cnl).sort((x,y)=>y.arr-x.arr)[0];
-  if(pv){const g=d.l.dep-pv.arr;return short?`${tL('앞 도착','Previous arr')} ${pv.fn} ${dd(pv.arr)} ${clock(pv.arr)} · ${tL('체류','Ground')} ${dur(g)}`:`<div class="stgt" title="이 날 안에 앞선 도착이 없어, 같은 기재의 바로 앞 도착부터 시간을 보여 줍니다"><span class="stgk">체류</span> <b>${dur(g)}</b><br><small class="msg">앞 도착 ${esc(pv.fn)} ${dd(pv.arr)} ${clock(pv.arr)}</small></div>`;}
+  if(pv){const g=d.l.dep-pv.arr;return short?`${tL('앞 도착','Previous arr')} ${pv.fn} ${dd(pv.arr)} ${clock(pv.arr)} · ${tL('체류','Ground')} ${dur(g)}`:`<div class="stgt" title="이 날 안에 앞선 도착이 없어, 같은 기재의 바로 앞 도착부터 시간을 표시합니다"><span class="stgk">체류</span> <b>${dur(g)}</b><br><small class="msg">앞 도착 ${esc(pv.fn)} ${dd(pv.arr)} ${clock(pv.arr)}</small></div>`;}
   return short?'앞 도착 없음(첫 출발)':'<div class="stgt" title="바차트 표시 기간 안에 이 기재가 이 공항에 앞서 도착한 편이 없습니다(기지 출발 또는 표시 기간 밖)"><small class="msg">앞 도착 없음<br>(첫 출발 · 기지)</small></div>';}
 function stPairHtml(st,clock){const P=stPairs(),N=18;if(!P.length)return `<tr><td class="c">이 날짜에 이 지점을 출발 · 도착하는 편이 없습니다.</td></tr>`;
   if(window.innerWidth<=760)return stPairCards(P,clock);

@@ -1,6 +1,6 @@
 # 3.30.7: GPT 9차 검수(S9-01 ~ S9-04) 재현값 고정
 #  S9-01 먼저 시작해 늦게 도착한 답(성공 · 실패)이 나중 요청이 받은 자료를 덮지 않음(최근 8일 새로 받기 포함)
-#  S9-02 답이 오지 않는 요청은 제한 시간 뒤 실패로 끝내고 진행 상태를 풂 · 받는 중 조건을 바꾸면 앞 요청을 기다리지 않음
+#  S9-02 답이 오지 않는 요청은 제한 시간 뒤 실패로 끝내고 진행 상태를 풂 · 받는 중 조건을 변경하면 앞 요청을 기다리지 않음
 #  S9-03 통합 전 기번 수집도 받지 못한 날의 1분 대기를 따름(「새로 받기」는 바로)
 #  S9-04 직접 선택의 달력 날짜 가운데 자료 목록에 없는 날을 제외로 세어 날 수 합 = 선택 날 수
 import asyncio,json,os
@@ -44,7 +44,7 @@ async def main():
           __prep(base);__mock((k,key,n)=>n===1?{v:'ok',ms:400,f:2}:{v:'fail',ms:20});p1=F.msupLiveDay(d);await __sleep(30);const t2=await F.msupLiveDay(d,true);const midSt=S.c[d]&&S.c[d].st;const t1=await p1;const b2={t1,t2,midSt:midSt||'',f:__flt(d)};
           __prep(base);__mock((k,key,n)=>n===1?{v:'fail',ms:400}:{v:'none',ms:20});p1=F.msupLiveDay(d);await __sleep(30);const u2=await F.msupLiveDay(d,true);const u1=await p1;const c={u1,u2,st:S.c[d].st};__unmock();return {a,b:b2,c};})()"""%IDX)
         chk(r['a']=={'s1':'ok','s2':'ok','f':9} and r['b']['t2']=='fail' and r['b']['midSt']=='fail' and r['b']['t1']=='ok' and r['b']['f']==2 and r['c']=={'u1':'none','u2':'none','st':'none'},
-            'S9-01 늦게 온 실패는 새 자료를 덮지 않음 · 나중 요청이 실패한 경우 먼저 시작한 성공은 받아들임 · 늦게 온 실패가 나중의 「파일 없음」 기록을 바꾸지 않음',r)
+            'S9-01 늦게 온 실패는 새 자료를 덮지 않음 · 나중 요청이 실패한 경우 먼저 시작한 성공은 받아들임 · 늦게 온 실패가 나중의 「파일 없음」 기록을 변경하지 않음',r)
 
         # ── S9-02 가: 답이 오지 않는 하루 요청 — 제한 시간 뒤 실패로 끝나고 진행 목록 · 화면 로딩이 풀림, 1분 뒤 다시 받을 수 있음 ──
         r=await pg.evaluate("""(async()=>{const F=__tw.f(),S=F.MSUP(),d='2026-12-05';__prep({idx:%s,days:[d],from:d,to:d,got:['2026-10','2026-11','2026-12'],tmo:{d:300,m:300,i:300}});
@@ -58,7 +58,7 @@ async def main():
           __mock(k=>k==='m'?{v:'hang'}:{v:'ok',f:3});const t0=Date.now();F.supRender();const t=await __settle();const o={ms:Date.now()-t0,busy:Object.keys(S.A.busy).length,lw:S.loadingW,loading:t.loading,miss:t.miss,get:__flt('2026-11-05'),m:__n.m['2026-11']};__unmock();return o;})()"""%IDX)
         chk(r['ms']<3000 and r['busy']==0 and not r['lw'] and not r['loading'] and '받지 못한 달 2026-11' in r['miss'] and r['get']==3 and r['m']==1,'S9-02 답이 오지 않는 월 요청: 제한 시간 뒤 「받지 못한 달」 · 실시간 대체로 조회 종료',r)
 
-        # ── S9-02 다: 받는 중에 조건을 바꾸면 앞 요청(6초 대기)을 기다리지 않음 — 다른 기간은 바로 집계, 긴 기간은 바로 조회 기간 확인, 앞 요청이 끝나도 새 화면 유지 ──
+        # ── S9-02 다: 받는 중에 조건을 변경하면 앞 요청(6초 대기)을 기다리지 않음 — 다른 기간은 바로 집계, 긴 기간은 바로 조회 기간 확인, 앞 요청이 끝나도 새 화면 유지 ──
         r=await pg.evaluate("""(async()=>{const F=__tw.f(),S=F.MSUP(),ms=[];for(let y=2019;y<=2026;y++)for(let m=1;m<=12;m++)ms.push(y+'-'+String(m).padStart(2,'0'));const D={};for(let i=1;i<=7;i++)D['2026-10-0'+i]={'ICN|D':{'KE|NRT':[5,900]}};
           __prep({idx:{from:'2019-01-01',to:'2026-12-04',months:ms},from:'2026-11-03',to:'2026-11-07',tmo:{d:6000,m:6000,i:6000}});
           __mock((k,key)=>k==='m'&&key==='2026-11'?{v:'hang'}:k==='m'&&key==='2026-10'?{v:'ok',ms:30,days:D}:{v:'fail'});F.supRender();await __sleep(150);const a={loading:__scr().loading,lw:!!S.loadingW};
@@ -76,7 +76,7 @@ async def main():
           __prep({idx:{from:'2026-10-01',to:'2026-12-04',months:['2026-10','2026-11','2026-12']},from:'2026-12-03',to:'2026-12-05',got:['2026-12'],a:{'2026-12-03':[1,300],'2026-12-04':[1,300]},live:{'2026-12-04':2}});__mock(()=>({v:'fail'}));F.supRender();t=await __settle();o.auto={src:t.src,miss:t.miss,sum:sum()};
           /* 항공포털 실적만: 같은 기간 — 12-05는 항공포털 범위 밖 */
           __prep({idx:{from:'2026-10-01',to:'2026-12-04',months:['2026-10','2026-11','2026-12']},sm:'ap',from:'2026-12-03',to:'2026-12-05',got:['2026-12'],a:{'2026-12-03':[1,300],'2026-12-04':[1,300]},live:{'2026-12-05':2}});__mock(()=>({v:'fail'}));F.supRender();t=await __settle();o.ap={src:t.src,miss:t.miss,sum:sum()};
-          /* 보유 범위 앞 날짜부터 고른 경우 + 끝 날이 오늘 이후(오늘까지만 셈) */
+          /* 보유 범위 앞 날짜부터 선택한 경우 + 끝 날이 오늘 이후(오늘까지만 셈) */
           __prep({idx:{from:'2026-12-01',to:'2026-12-04',months:['2026-12']},from:'2026-11-28',to:'2026-12-20',got:['2026-12'],a:{'2026-12-01':[1,300],'2026-12-02':[1,300],'2026-12-03':[1,300],'2026-12-04':[1,300]},live:{}});__mock(()=>({v:'fail'}));F.supRender();t=await __settle();o.out={src:t.src,miss:t.miss,sum:sum(),today:(d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'))(new Date())};
           /* 최근 7일(달력 기준이 아님)은 그대로 */
           __prep({idx:%s,dn:'7',got:['2026-11','2026-12']});o.d7=F.msupWin().xc.length;__unmock();return o;})()"""%(IDX,IDX))
@@ -92,7 +92,7 @@ async def main():
             'S9-04 보유 범위 앞 3일 + 오늘(자료 없음)까지 8일: 항공포털 4일 + 제외 4일 · 오늘 이후 날짜는 세지 않음 · 최근 7일은 달력 기준 아님',{'out':ou,'d7':r['d7']})
         await pg.close()
 
-        # ── S9-03: 통합 전 기번 수집 — 받지 못한 날은 59초까지 다시 받지 않고 61초 뒤 1회, 「새로 받기」로 기록을 지우면 바로 ──
+        # ── S9-03: 통합 전 기번 수집 — 받지 못한 날은 59초까지 다시 받지 않고 61초 뒤 1회, 「새로 받기」로 기록을 삭제하면 바로 ──
         pg=await b.new_page(viewport={'width':1500,'height':950},timezone_id='Asia/Seoul');pg.on('pageerror',lambda e:E.append(str(e)))
         await pg.add_init_script("window.__SD_NOLOGIN__=true;(()=>{const D=Date,off=new D('2026-12-18T03:00:00Z').getTime()-D.now();class X extends D{constructor(...a){if(a.length)super(...a);else super(D.now()+off);}static now(){return D.now()+off;}}window.Date=X;})()")
         await pg.goto(URL,wait_until='domcontentloaded');await pg.wait_for_function("window.__tw&&document.body&&typeof DB!=='undefined'&&!!DB&&Array.isArray(DB.tails)",timeout=90000)
@@ -103,7 +103,7 @@ async def main():
           S.c[bad].at=Date.now()-61e3;n=0;await F.msupExRegLearn();const n61=n,st=S.c[bad].st;
           /* 「새로 받기」가 하는 일(받지 못한 날 기록 지움) 뒤에는 바로 */
           for(const d in S.c)if(!S.c[d].o)delete S.c[d];mode='ok';n=0;await F.msupExRegLearn();const nR=n,ok2=localStorage.getItem('sd-exreg-ok');window.fetch=f0;return {today:new Date().toISOString().slice(0,10),n1,ok1,n2,n59,n61,st,nR,ok2};})()""")
-        chk(r['n1']==7 and r['ok1'] is None and r['n2']==0 and r['n59']==0 and r['n61']==1 and r['st']=='fail' and r['nR']==1 and r['ok2']=='2026-12-17','S9-03 통합 전 기번 수집: 받지 못한 날은 즉시 · 59초 0회, 61초 1회, 받지 못한 기록을 지운 뒤(「새로 받기」)는 바로 1회 → 완료',r)
+        chk(r['n1']==7 and r['ok1'] is None and r['n2']==0 and r['n59']==0 and r['n61']==1 and r['st']=='fail' and r['nR']==1 and r['ok2']=='2026-12-17','S9-03 통합 전 기번 수집: 받지 못한 날은 즉시 · 59초 0회, 61초 1회, 받지 못한 기록을 삭제한 뒤(「새로 받기」)는 바로 1회 → 완료',r)
         await pg.close()
         print('errs',E);print('BAD',bad);print('PASS shot77' if not E and not bad else 'FAIL shot77')
         await b.close()

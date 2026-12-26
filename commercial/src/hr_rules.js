@@ -12,7 +12,7 @@ const HRR = (() => {
   const yearsDays = n => n;
   const annual = (n, c) => Math.min(c.cap, c.base + Math.floor(Math.max(0, n - 1) / c.addEvery));   // 근속 n년차에 생기는 연차(1년 15 · 3년 16 · 5년 17 … 한도 25)
   const rnd = (x, c) => c.round === 'floor' ? Math.floor(x + 1e-9) : c.round === 'half' ? Math.ceil(x * 2 - 1e-9) / 2 : Math.ceil(x - 1e-9);
-  /* 입사일 기준: 입사일부터 asOf까지 생긴 연차 목록 [{ d: 생긴 날, n: 일수, kind: 'm' 1년 미만 월 단위 | 'y' 연 단위, until: 쓸 수 있는 마지막 날 }]
+  /* 입사일 기준: 입사일부터 asOf까지 생긴 연차 목록 [{ d: 생긴 날, n: 일수, kind: 'm' 1년 미만 월 단위 | 'y' 연 단위, until: 사용할 수 있는 마지막 날 }]
      miss = 개근하지 못한 달(월 단위 발생에서 뺌)의 시작일 목록, low = 출근율 80% 미만이었던 근속 연차 번호 목록(그해는 15일 대신 개근한 달 수만큼 — 여기서는 0으로 두고 화면에서 따로 입력) */
   function grantsJoin(join, asOf, c, o) {
     const j = P(join), a = P(asOf), out = []; if (!j || !a || a < j) return out; o = o || {}; const miss = new Set(o.miss || []), low = new Set(o.low || []);
@@ -33,7 +33,7 @@ const HRR = (() => {
     return out.sort((p, q) => p.d < q.d ? -1 : p.d > q.d ? 1 : 0);
   }
   const grants = (join, asOf, cfg, o) => { const c = Object.assign({}, DEFAULT, cfg || {}); return c.basis === 'fiscal' ? grantsFiscal(join, asOf, c, o) : grantsJoin(join, asOf, c, o); };
-  /* 잔여: asOf에 쓸 수 있는 연차(기한이 지난 것은 소멸) − 사용. used = [{ d, n }] — 먼저 생긴 것부터 차감(기한 안에 쓴 것만 그 연차에서 빠짐) */
+  /* 잔여: asOf에 사용할 수 있는 연차(기한이 지난 것은 소멸) − 사용. used = [{ d, n }] — 먼저 생긴 것부터 차감(기한 안에 쓴 것만 그 연차에서 빠짐) */
   function balance(join, asOf, used, cfg, o) {
     const G = grants(join, asOf, cfg, o).map(g => Object.assign({ left: g.n }, g)), U = (used || []).filter(u => u.d <= asOf).slice().sort((p, q) => p.d < q.d ? -1 : 1); let over = 0;
     for (const u of U) { let n = u.n; for (const g of G) { if (n <= 0) break; if (g.d > u.d || g.until < u.d || g.left <= 0) continue; const x = Math.min(g.left, n); g.left -= x; n -= x; } over += n; }

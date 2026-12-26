@@ -37,7 +37,7 @@ async def main():
             m=await A.inner_text('#bcsMsg');chk(f'같음 {n0:,}' in m and '다름 0' in m and '서버에만 0' in m and '이 기기에만 0' in m,'비교 → 모두 같음',m)
             chk(await A.evaluate("JSON.stringify([DB.inst,DB.blocks])")==snap,'올리기 · 비교 뒤에도 이 기기 바차트는 그대로')
             await A.evaluate("setI(Object.keys(DB.inst)[0],{c:1})");await A.click('#bcsCmp');await A.wait_for_function("/다름 1/.test(document.getElementById('bcsMsg').textContent)",timeout=30000)
-            chk(True,'이 기기에서 한 편을 바꾸면 비교 → 다름 1')
+            chk(True,'이 기기에서 한 편을 변경하면 비교 → 다름 1')
             q='lim=500';tot=0;pg=0
             while True:
                 st,j,_=call('GET','bc/pull?'+q,None,ck);tot+=len(j.get('rows',[]));pg+=1

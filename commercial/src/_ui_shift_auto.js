@@ -1,6 +1,6 @@
 /* ═════════ 근무표 자동 초안 — 3.26.0 ═════════
    조건(규칙 세트 · 필수 요청 · 가능 근무조)을 지키면서 필요 인원을 채우고, 야간 · 이른 · 주말 근무를 고르게 나누고, 희망 요청을 되도록 반영.
-   방식: ① 날짜순 배치(휴무일 → 근무조) ② 비용을 줄이는 방향으로 바꿔 보기(담금질 탐색) ③ 마무리 다듬기.
+   방식: ① 날짜순 배치(휴무일 → 근무조) ② 비용을 줄이는 방향으로 변경해 보기(담금질 탐색) ③ 마무리 다듬기.
    지키는 조건(규칙이 켜져 있을 때): 근무 겹침 · 근무 간격 · 야간 다음 날 · 연속 근무 · 이른/야간 연속 · 주 1회 휴일 · 주 최대 근로 · 자격 · 야간/이른 가능 여부 · 필수 휴무/연차.
    줄이는 것: 필요 인원 부족 > 감독자 공백 > 계약시간 차이 · 월 휴무일 > 희망 요청 > 공평(야간 · 이른 · 주말) > 근무 흐름. */
 const SFA={opt:{mode:'fill',fN:1,fE:1,fW:1,pO:1,pS:1,pri:'need',lvl:1},seed:1,busy:0,last:null};
@@ -111,7 +111,7 @@ function sfaSolver(M,opt,seed){const {N,PT,E,need,RU}=M,IX=SFA_IX,rnd=sfaRng(see
       carry=want-did;}})();
   let cost=0;for(let d=1;d<=N;d++){dC[d]=dayCost(d);cost+=dC[d];}for(let i=0;i<nE;i++){eC[i]=empEval(i);cost+=eC[i];}for(let g=0;g<G.length;g++){gC[g]=grpCost(g);cost+=gC[g];}
   const cost0=cost;
-  /* ② 바꿔 보기 */
+  /* ② 변경해 보기 */
   const dayFree=[[]];for(let d=1;d<=N;d++){const L=[];for(const i of act)if(!E[i].FX[d+IX])L.push(i);dayFree.push(L);}
   const es=[],dsT=[],gs=[],sv=[];
   function tryMove(ch,T){es.length=0;dsT.length=0;gs.length=0;sv.length=0;
@@ -167,7 +167,7 @@ function sfaUnmet(ym,stn,dept){const M=sfaModel(ym,stn,'',{mode:'fill'}),C=sfaCo
       else{if(r.p<0){if(v>=0&&PT[v].c===r.c)continue;why='등록되지 않았거나 근무가 아닌 코드';}else{if(v===r.p)continue;const p=PT[r.p];
           if(lk)why='잠근 칸';else if(!e.as[r.p])why=p.sk&&RU.skill&&!(sfRec('emp|'+e.id).sk||[]).includes(p.sk)?`「${p.sk}」 자격 필요`:p.nt&&RU.staff?'야간 근무 불가 직원':p.early&&RU.staff?'이른 출근 불가 직원':'자동 배치할 수 없는 근무조(교육 · 대기 · 휴게 부족 등)';
           else if(v===SFA_LV)why='그날 연차';else{const old=e.A[d+IX];e.A[d+IX]=SFA_BL;const bad=sfaCheck(M,i,d,r.p);e.A[d+IX]=old;
-            if(bad)why=bad;else if(v===SFA_OFF)why='그날 휴무(주 휴일 · 월 휴무일 배치)';else{const q=PT[v],sh=[];for(const s of q.st)if(p.st.indexOf(s)<0&&M.need[d]&&C.cov[d][s]-1<M.need[d][s])sh.push(s);why=sh.length?`바꾸면 ${rng(d,sh)} 필요 인원이 모자람`:'바꿀 여지 있음(필요 인원 · 공평으로 배치)';}}}}
+            if(bad)why=bad;else if(v===SFA_OFF)why='그날 휴무(주 휴일 · 월 휴무일 배치)';else{const q=PT[v],sh=[];for(const s of q.st)if(p.st.indexOf(s)<0&&M.need[d]&&C.cov[d][s]-1<M.need[d][s])sh.push(s);why=sh.length?`변경하면 ${rng(d,sh)} 필요 인원이 모자람`:'변경할 여지 있음(필요 인원 · 공평으로 배치)';}}}}
       out.push({eid:e.id,nm:e.nm,dept:e.dept,d,lab,cur,why,must:r.must||r.t==='L'?1:0});}});
   return out.sort((a,b)=>(b.must-a.must)||a.d-b.d||a.nm.localeCompare(b.nm));}
 
@@ -190,7 +190,7 @@ function sfaPre(){const o=SFA.opt;document.querySelectorAll('#sfaMode button').f
   if(!M.lvC&&inS.some(e=>Object.values(e.RQ).some(r=>r.t==='L')))warn.push('종류가 「연차」인 패턴이 없어 연차 요청은 휴무로 넣지 않고 비워 둡니다.');
   SFA.ok=!!M.offC&&M.PT.some(p=>p.auto)&&cells>0;
   $('sfaPre').innerHTML=`<div class="sfakp"><div><b>${cells}</b><span>채울 칸</span></div><div><b>${keep}</b><span>그대로 두는 칸</span></div><div><b>${mu}</b><span>필수 요청</span></div><div><b>${po}</b><span>희망 휴무</span></div><div><b>${ps}</b><span>희망 근무조</span></div></div>`+
-    (warn.length?`<ul class="sfawarn">${warn.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:'')+(cells?'':'<p class="msg">채울 빈칸이 없습니다. 「다시 만들기」를 고르거나 「이달 비우기」 뒤에 실행하세요.</p>')+
+    (warn.length?`<ul class="sfawarn">${warn.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:'')+(cells?'':'<p class="msg">채울 빈칸이 없습니다. 「다시 만들기」를 선택하거나 「이달 비우기」 뒤에 실행하세요.</p>')+
     `<details class="sfadt"><summary>직원별 맡을 근무조 · 이달 기준 근무시간</summary><div class="sfscr"><table class="slt"><tr><th>직원</th><th>부서</th><th>맡을 근무조</th><th>계약 기준(시간)</th><th>채울 칸</th></tr>${inS.map(e=>`<tr><td class="l"><b>${esc(e.nm)}</b></td><td class="l">${esc(e.dept)}</td><td class="l mono">${esc(e.allow.map(x=>M.PT[x].c).join(' · ')||'없음')}</td><td class="c">${sfH(e.paidT)}</td><td class="c">${e.OUT.reduce((s,x)=>s+x,0)}</td></tr>`).join('')}</table></div></details>`;
   $('sfaRun').disabled=!SFA.ok;}
 function sfaRun(next){if(SFA.busy||!SFA.ok)return;const o=sfaOptRead(),ym=SF.ym,stn=SF.stn,dept=SF.dept;if(next)SFA.seed++;
@@ -229,6 +229,6 @@ function sfaWire(){if(!$('sfaDlg'))return;
     if(!b)return;if(b.closest('#sfaMode')){SFA.opt.mode=b.dataset.v;sfaPre();}else if(b.id==='sfaRun')sfaRun(false);else if(b.id==='sfaOk')sfaClose();
     else if(b.id==='sfaUndo'){if(sfaUndo()){sfaClose();sfFlash('sfMsg','자동 초안을 되돌렸습니다.');}else sfFlash('sfaMsg','이미 다른 수정이 있어 여기서는 되돌릴 수 없습니다. 근무표의 「되돌리기」를 쓰세요.');}
     else if(b.id==='sfaAgain'){if(sfaUndo()){sfaPre();sfaRun(true);}else{sfaPre();sfaView('opt');sfFlash('sfaMsg','이미 다른 수정이 있어 다시 만들 수 없습니다. 옵션을 확인하고 「초안 만들기」를 누르세요.');}}
-    else if(b.id==='sfaBack'){if(sfaUndo()){sfaPre();sfaView('opt');sfFlash('sfaMsg','넣었던 초안을 되돌렸습니다. 옵션을 바꿔 다시 만드세요.');}else{sfaPre();sfaView('opt');}}});
+    else if(b.id==='sfaBack'){if(sfaUndo()){sfaPre();sfaView('opt');sfFlash('sfaMsg','넣었던 초안을 되돌렸습니다. 옵션을 변경해 다시 만드세요.');}else{sfaPre();sfaView('opt');}}});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sfaDlg').hidden)sfaClose();});}
 window.sfaDbg={x:{SF,sfRos,sfEditRos,sfRowIds,sfEmps,sfRec,sfPut,sfAddYm,sfSample,sfReq},run:sfaRunSync,model:sfaModel,solver:sfaSolver,stat:sfaStat,unmet:sfaUnmet,fair:sfaFair,S:SFA};

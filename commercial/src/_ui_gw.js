@@ -90,7 +90,7 @@ function gwDocDraw(){const pv=$(GW.tgt);if(!pv||!GW.doc)return;const {d,g}=GW.do
     ${recv}${circ}${files}${rel}
     ${can.wd||redo?`<div class="gwab gwab2">${can.wd?`<button class="btn" data-gw="wd">${tx('gw.d.wd')}</button>`:''}${redo?`<button class="btn pri" data-gw="redo">${tx('gw.d.redo')}</button>`:''}</div>`:''}
     ${cm}</article>`;}
-/* 3.46.1 일괄 승인: 고른 문서를 하나씩 열어(현재 내 차례 · 대결 여부 확인) 의견 없이 승인 — 한 건이 실패해도 나머지는 계속 */
+/* 3.46.1 일괄 승인: 선택한 문서를 하나씩 열어(현재 내 차례 · 대결 여부 확인) 의견 없이 승인 — 한 건이 실패해도 나머지는 계속 */
 async function gwBulk(){const ids=[...GW.chk];if(!ids.length||!await ask(tx('gw.bulkQ',ids.length)))return;const btn=document.querySelector('[data-gw="bulk"]');if(btn)btn.disabled=true;let ok=0;const bad=[];
   for(const id of ids){const a=await gApi('GET','apv/docs/'+gE(id));const d=a.ok?a.doc:null,can=d?d.can||{}:{};
     if(!d||!can.act){bad.push((d&&d.ttl)||id);continue;}const r=await gApi('POST',`apv/docs/${gE(id)}/act`,{act:'ok',memo:'',as:can.as||'',no:d.cur==null?'':d.cur});if(r.ok){ok++;GW.chk.delete(id);}else bad.push(`${d.ttl}(${r.err||'오류'})`);}

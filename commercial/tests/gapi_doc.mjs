@@ -46,7 +46,7 @@ ck(st === 200 && j.rev === 2 && s14 === 409 && j14.cur.rev === 2 && j14.cur.byNm
 { const r = await Promise.all([post(O1, 'doc/pages/' + P1, { rev: 3, ttl: '제1장 총칙', body: RB('동시에 A') }), post(O2, 'doc/pages/' + P1, { rev: 3, ttl: '제1장 총칙', body: RB('동시에 B') })]), okN = r.filter(x => x[0] === 200).length, cf = r.filter(x => x[0] === 409).length;
   ck(okN === 1 && cf === 1 && pgr(P1).rev === 4 && n1(`SELECT COUNT(*) n FROM doc_vers WHERE page=?`, P1) === 4 && n1(`SELECT COUNT(*) n FROM cr_guard`) === 0, '정확히 동시에 온 두 저장도 하나만 들어감(쓰는 묶음 안에서 판을 다시 확인)', r.map(x => x[0])); }
 [st, j] = await post(O1, `doc/pages/${P1}/edit`, {}); const [, j17] = await post(O2, `doc/pages/${P1}/edit`, {}), [s18] = await post(C1, `doc/pages/${P1}/edit`, {}); await post(O1, `doc/pages/${P1}/edit`, { off: 1 }); const [, j19] = await post(O2, `doc/pages/${P1}/edit`, {});
-ck(st === 200 && j.editing.length === 0 && j17.editing.length === 1 && j17.editing[0].nm === '운항 하나' && s18 === 404 && j19.editing.length === 0, '「고치는 중」 표시: 다른 사람이 고치는 중이면 이름이 보임 · 그만두면 사라짐 · 읽는 사람은 쓸 수 없음');
+ck(st === 200 && j.editing.length === 0 && j17.editing.length === 1 && j17.editing[0].nm === '운항 하나' && s18 === 404 && j19.editing.length === 0, '「고치는 중」 표시: 다른 사람이 고치는 중이면 이름이 보임 · 그만두면 사라짐 · 읽는 사람은 사용할 수 없음');
 
 /* 4. 공개 → 읽는 사람은 공개된 판만 */
 const [s20] = await post(O1, `doc/pages/${P1}/pub`, { rev: 3, note: '제정' }), [s21] = await post(C1, `doc/pages/${P1}/pub`, { rev: 4, note: '제정' }); [st, j] = await post(O1, `doc/pages/${P1}/pub`, { rev: 4 }); const pubTxt = pgr(P1).body;
@@ -80,5 +80,5 @@ ck(st === 200 && JSON.parse(pgr(P1).body).b[0].x[0] === '동시에 ' + (JSON.par
   await post(O1, `doc/pages/${P9}/pub`, { rev: 1, note: '제정' }); const [, a1] = await get(C1, 'doc/box?k=ack'), [, d3] = await get(O1, 'doc/box?k=draft'); await post(C1, `doc/pages/${P9}/ack`, { rev: 1 }); const [, a2] = await get(C1, 'doc/box?k=ack');
   await post(O1, `doc/pages/${P9}/old`, { note: '통합' }); const [, o1] = await get(C1, 'doc/box?k=old'), [, o2] = await get(S1, 'doc/box?k=old');
   ck(d1.rows.some(x => x.id === P9) && !d2.rows.length && a1.rows.some(x => x.id === P9) && !d3.rows.some(x => x.id === P9) && !a2.rows.some(x => x.id === P9) && o1.rows.some(x => x.id === P9) && !o2.rows.some(x => x.id === P9),
-    '보관함: 작성 중(쓸 수 있는 분류만) → 공개되면 「확인 필요」 → 확인하면 빠짐 → 폐지 문서(읽을 수 있는 분류만)', [d1.rows.length, d2.rows.length, a1.rows.length, a2.rows.length, o1.rows.length, o2.rows.length]); }
+    '보관함: 작성 중(사용할 수 있는 분류만) → 공개되면 「확인 필요」 → 확인하면 빠짐 → 폐지 문서(읽을 수 있는 분류만)', [d1.rows.length, d2.rows.length, a1.rows.length, a2.rows.length, o1.rows.length, o2.rows.length]); }
 console.log(`\n== gapi_doc: ${OKN} ok / ${BAD.length} FAIL`, BAD); process.exit(BAD.length ? 1 : 0);

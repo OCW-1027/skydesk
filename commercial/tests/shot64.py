@@ -43,7 +43,7 @@ async def main():
         print('ok after 명단:',await pg.evaluate("Object.values(__tw.DB().grp).filter(g=>!g.del).map(g=>g.ok+(g.pid?'R':'O')).join(',')"))
         # 관리대장 표시
         await pg.evaluate("openEntry&&openEntry()") if await pg.evaluate("typeof openEntry==='function'") else None
-        # 수정: 편도로 바꾸면 오는 편 기록 삭제
+        # 수정: 편도로 변경하면 오는 편 기록 삭제
         await pg.click('#gpTbl [data-gpe]');await pg.wait_for_timeout(200)
         print('edit loads return:',await pg.input_value('#gpRFn'),await pg.input_value('#gpR'))
         await pg.select_option('#gpRFn','');await pg.fill('#gpR','');await pg.click('#gpFSave');await pg.wait_for_timeout(300)

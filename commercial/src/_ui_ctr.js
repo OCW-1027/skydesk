@@ -134,7 +134,7 @@ function ctXShow(r,ttl){const url=location.origin+r.path,row=(k,v,id)=>`<div cla
       const o=-new Date(r.exp).getTimezoneOffset(),z=`${ctT(r.exp)} (UTC${o<0?'-':'+'}${Math.floor(Math.abs(o)/60)}${o%60?':'+String(Math.abs(o)%60).padStart(2,'0'):''})`,set=l=>{el.querySelector('#ctXt').value=CT_XMSG[l](r.nm,ttl||'',url,z);el.querySelectorAll('#ctXl [data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===l));};
       el.querySelectorAll('#ctXl [data-v]').forEach(b=>b.onclick=()=>set(b.dataset.v));set(SDL.lang==='en'?'en':'ko');
       el.querySelectorAll('[data-ctx]').forEach(b=>b.onclick=async()=>{const m=el.querySelector('#ctXm');try{const x=el.querySelector('#'+b.dataset.ctx);await navigator.clipboard.writeText(x.tagName==='TEXTAREA'?x.value:x.textContent);m.textContent=tx('ct.x.copied');}catch(e){m.textContent=tx('ct.x.nocopy');}});});}
-/* 3.154.0 서명 완료본(계약서 + 서명 확인서) — 저장된 내용의 지문을 다시 대조한 뒤에만 엶. 상대방에게 보낼 수 있게 한 · 영 · 일, 내부 검토 · 열람 단계는 고를 때만 넣음 */
+/* 3.154.0 서명 완료본(계약서 + 서명 확인서) — 저장된 내용의 지문을 다시 대조한 뒤에만 엶. 상대방에게 보낼 수 있게 한 · 영 · 일, 내부 검토 · 열람 단계는 선택할 때만 넣음 */
 const CT_PR={
   ko:{sso:'회사 계정 재로그인',seal:'직인(등록된 직인)',emp:'직원',doc:'계약서',no:'계약 번호',rev:'{0}판',kind:'계약 종류',co:'계약 당사자',party:'계약 상대방',amt:'계약 금액',term:'계약 기간',renew:'연장',a1:'자동 연장',a0:'연장 없음',days:'종료 {0}일 전 통보',body:'계약 본문',nobody:'본문은 첨부 파일로 제공됩니다.',files:'첨부 파일',fnm:'파일 이름',fsz:'크기',fh:'파일 지문(SHA-256)',fg:'첨부 파일은 이 문서에 들어 있지 않습니다. 따로 받은 파일의 지문이 아래 값과 같으면 계약에 첨부된 파일과 같은 파일입니다.',
     cert:'서명 확인서',ttl:'계약명',sent:'발송 일시',end:'서명 절차 완료',hash:'계약 내용 지문(SHA-256)',chk:'지문 대조',chkY:'일치({0} 대조)',step:'구분',who:'서명자',org:'소속',how:'본인 확인 방법',t:'처리 일시',m:'내용 지문',same:'일치',k:{rev:'검토',sign:'서명',view:'열람',ext:'서명(외부)'},pw:'로그인 · 비밀번호',link:'서명 링크 · 확인 코드',login:'로그인',

@@ -73,7 +73,7 @@ ck((await call(HD, 'POST', 'hs/seal', { img: SIGP }))[0] === 404 && (await call(
 const W = (id, v) => ({ uid: id, v });
 [s, j] = await call(HP, 'POST', 'hs/fill', { tpl: 'd_emp', uids: [A.id, B1.id, HP.id] }); const FA = j.rows.find(r => r.uid === A.id);
 ck(s === 200 && j.rows.length === 2 && j.no === 1 && FA.v['입사일'] === '2027년 1월 4일' && FA.v['기본급'] === '3,000,000원' && FA.v['계약 종료일'] === '기간의 정함이 없는 날' && FA.v['업무'] === '운항승무' && FA.v['회사명'] === '(시험) 벨라에어' && j.seal === 0, 'H08 인사 · 급여 값 채움, 본인은 대상에서 빠짐', FA && FA.v);
-ck((await call(HR, 'POST', 'hs/fill', { tpl: 'd_emp', uids: [A.id] }))[1].rows.length === 0, 'H09 급여 조회 권한이 없으면 임금 서식을 쓸 수 없음');
+ck((await call(HR, 'POST', 'hs/fill', { tpl: 'd_emp', uids: [A.id] }))[1].rows.length === 0, 'H09 급여 조회 권한이 없으면 임금 서식을 사용할 수 없음');
 const full = (vars, x) => Object.fromEntries(vars.map(k => [k, x[k] || '값 ' + k])); const EV = j.vars, VA = full(EV, Object.assign({}, FA.v, { '이름': '다른 이름', '근로 시간': '"09:00" ~ 18:00 \\ {휴게}' }));
 [s, j] = await call(HP, 'POST', 'hs/send', { bt: 'batch0000001', tpl: 'd_emp', rev: 1, rows: [W(A.id, VA)] }); ck(s === 409 && /직인/.test(j.err), 'H10 직인이 없으면 보내지 않음', j);
 ck((await call(HR, 'POST', 'hs/seal', { img: SIGP }))[0] === 200, 'H11 직인 등록');
@@ -132,7 +132,7 @@ await call(HR, 'POST', 'hs/seal', { del: 1 }); ck((await call(A, 'GET', 'ctr/doc
   await sign(A, v.d_nda); ck(!(await call(HR, 'GET', 'hr/chk?uid=' + A.id))[1].done.join['보안 · 개인정보 서약서'], 'C04 서약서와 동의서가 모두 끝나야'); await sign(A, v.d_pi); ck(!!(await call(HR, 'GET', 'hr/chk?uid=' + A.id))[1].done.join['보안 · 개인정보 서약서'], 'C05 둘 다 끝나면 자동 완료'); }
 /* ── 많은 인원 · 호출 수 ── */
 { const st0 = sq.prepare(`INSERT INTO users(id, lid, nm, dept, role, bot, demo, del, ct, u) VALUES(?,?,?,?,'E',0,0,0,1,1)`); const ids = []; for (let i = 0; i < 300; i++) { st0.run('uq' + i, 'q' + i, '직원' + i, '객실팀'); ids.push('uq' + i); } let q0 = NQ; [s, j] = await call(HR, 'POST', 'hs/fill', { tpl: 'd_pi', uids: ids }); ck(j.rows.length === 300 && NQ - q0 < 20, 'N01 300명 채우기 · DB 호출', NQ - q0); q0 = NQ;
-  const v = full(j.vars, {}); [s, j] = await call(HR, 'POST', 'hs/send', { bt: 'batch0000077', tpl: 'd_pi', rev: 1, rows: ids.slice(0, 20).map(i => W(i, v)) }); ck(j.n === 20 && NQ - q0 < 30, 'N02 20명 보내기 · DB 호출', [j, NQ - q0]); const nos = sq.prepare(`SELECT dno FROM ctr_docs WHERE dno<>'' ORDER BY dno`).all().map(r => r.dno); ck(new Set(nos).size === nos.length, 'N03 계약 번호 중복 없음'); ck((await call(HR, 'POST', 'hs/send', { bt: 'batch0000078', tpl: 'd_pi', rev: 1, rows: ids.slice(0, 21).map(i => W(i, v)) }))[0] === 400, 'N04 한 번에 20명까지');
+  const v = full(j.vars, {}); [s, j] = await call(HR, 'POST', 'hs/send', { bt: 'batch0000077', tpl: 'd_pi', rev: 1, rows: ids.slice(0, 20).map(i => W(i, v)) }); ck(j.n === 20 && NQ - q0 < 30, 'N02 20명 보내기 · DB 호출', [j, NQ - q0]); const nos = sq.prepare(`SELECT dno FROM ctr_docs WHERE dno<>'' ORDER BY dno`).all().map(r => r.dno); ck(new Set(nos).size === nos.length, 'N03 계약 번호 중복 없음'); ck((await call(HR, 'POST', 'hs/send', { bt: 'batch0000078', tpl: 'd_pi', rev: 1, rows: ids.slice(0, 21).map(i => W(i, v)) }))[0] === 400, 'N04 1회 20명까지');
   const submit = () => call(HR, 'POST', 'hs/send', { bt: 'batch0000788', tpl: 'd_pi', rev: 1, rows: ids.slice(20, 40).map(i => W(i, v)) });
   const pair = await together(/INSERT INTO hs_docs/, submit);
   const retry = await submit();

@@ -4,7 +4,7 @@
 const RC={};
 const RC_CH={rel:{sp:'배우자',ch:'자녀',fa:tL('부','Father'),mo:tL('모','Mother'),sib:'형제자매',gp:'조부모',etc:'기타'},lv:{hs:'고등학교',jc:'전문대학',ba:'대학교',ms:'대학원(석사)',phd:'대학원(박사)',etc:'기타'},st:{grad:'졸업',done:'수료',att:'재학',drop:'중퇴'},
   mst:{done:'군필',none:'미필',ex:'면제',na:'해당 없음',svc:'복무 중'},per:{yr:'연간',h1:'상반기',h2:'하반기',q1:'1분기',q2:'2분기',q3:'3분기',q4:'4분기'},evk:{perf:'업적 평가',comp:'역량 평가',mbo:'목표 관리(MBO)',prom:'승진 심사',etc:'기타'},grd:{S:'S',A:'A',B:'B',C:'C',D:'D'},br:{army:'육군',navy:'해군',af:'공군',mc:'해병대',etc:'기타'}};
-/* 칸: [키, 이름, 형태(t 글자 · d 날짜 · m 연월 · b 체크 · c:고르는 목록), 글자 수, 필수] */
+/* 칸: [키, 이름, 형태(t 글자 · d 날짜 · m 연월 · b 체크 · c:선택하는 목록), 글자 수, 필수] */
 const RC_SEC=[
   ['fam','가족사항',[['rel','관계','c:rel'],['nm','이름','t',40,1],['birth','생년월일','d'],['job','직업','t',40],['live','동거','b'],['dep','부양가족(가족수당 대상)','b']]],
   ['edu','학력사항',[['lv','구분','c:lv'],['sch','학교','t',60,1],['maj','전공','t',60],['d1','입학','m'],['d2','졸업 · 수료','m'],['st','상태','c:st']]],
@@ -76,7 +76,7 @@ function xlsxBlob(S){const nm=S.map((x,i)=>xwEsc(String(x.nm).replace(/[\[\]:*?\
   ['xl/_rels/workbook.xml.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${S.map((x,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${S.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
   ['xl/styles.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs></styleSheet>'],
   ...S.map((x,i)=>[`xl/worksheets/sheet${i+1}.xml`,xwSheet(x.head,x.rows)])]);}
-/* 3.72.0 인사 기록 전체 내려받기 — 기본 + 인사기록카드 구분마다 시트(사번 · 이름 · 부서 + 칸). 고르는 값은 화면 글자로 */
+/* 3.72.0 인사 기록 전체 내려받기 — 기본 + 인사기록카드 구분마다 시트(사번 · 이름 · 부서 + 칸). 선택하는 값은 화면 글자로 */
 async function hrXlsx(btn){if(HM.xBusy)return;HM.xBusy=1;if(btn)btn.disabled=true;const o=HM.org||{},q=(o.dp?'&dept='+gE(o.dp):'')+(o.hq?'&hq='+gE(o.hq):'')+(HM.xOut?'&out=1':''),R=[];let aft='',i=0;
   try{do{noticeMsg(`인사 기록을 모으는 중… ${R.length}명`);const r=await gApi('GET','hr/export?aft='+gE(aft)+q);if(!r.ok){noticeMsg(r.err||'내려받지 못했습니다.',1);return;}R.push(...r.rows);aft=r.aft;}while(aft&&++i<60);
     if(!R.length){noticeMsg('받을 직원이 없습니다.',1);return;}const ET={reg:'정규직',con:'계약직',disp:'파견',intern:'인턴'},ST={on:'재직',leave:'휴직',out:'퇴직'},K=x=>[x.eno,x.nm,x.dept];

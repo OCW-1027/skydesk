@@ -65,9 +65,9 @@ try:
         # 3.150.2 시연 저장소 가림막: 지우기 · 모두 지우기가 이 탭 사본도 정리, 새 창은 시연 그대로, 기기 저장소는 그대로
         W="window.__g&&window.__g.GS.on"
         r=p.evaluate("(()=>{localStorage.removeItem('sd-fz');return [sessionStorage.getItem('sdVelaK:sd-fz'),localStorage.getItem('sd-fz'),sessionStorage.getItem('sdVelaK:sdLang')]})()")
-        chk(r[0] is None and r[1] is None and r[2] is not None,'시연: 글자 크기를 지우면 이 탭 사본도 지움(언어 사본은 그대로)',r)
+        chk(r[0] is None and r[1] is None and r[2] is not None,'시연: 글자 크기를 삭제하면 이 탭 사본도 지움(언어 사본은 그대로)',r)
         p.reload();p.wait_for_function(W,timeout=120000);p.wait_for_timeout(800)
-        chk(p.evaluate("!!window.SD_DEMO") and p.evaluate("document.body.style.getPropertyValue('--fz')") in ('','1'),'지운 뒤 다시 읽으면 글자 크기는 기기의 원래 값 · 시연 유지',p.evaluate("document.body.style.getPropertyValue('--fz')"))
+        chk(p.evaluate("!!window.SD_DEMO") and p.evaluate("document.body.style.getPropertyValue('--fz')") in ('','1'),'삭제한 뒤 다시 읽으면 글자 크기는 기기의 원래 값 · 시연 유지',p.evaluate("document.body.style.getPropertyValue('--fz')"))
         p.evaluate('''document.querySelector('#segFz button[data-v="1.25"]').click()''');p.click('#langBtn');p.wait_for_load_state('load');p.wait_for_function(W,timeout=120000);p.wait_for_timeout(800)
         with c.expect_page() as np:p.evaluate("window.open(location.pathname)")
         q=np.value;q.wait_for_function(W,timeout=120000);q.wait_for_timeout(800)
@@ -76,7 +76,7 @@ try:
         r=p.evaluate("(()=>{localStorage.clear();return [sessionStorage.getItem('sdVelaK:sd-fz'),sessionStorage.getItem('sdVelaK:sdLang'),localStorage.getItem('sdLang'),localStorage.getItem('sd-fz'),sessionStorage.getItem('sdVela')]})()")
         chk(r[:4]==[None,None,None,None] and r[4]=='1','시연: 모두 지우기 뒤 두 사본 없음 · 시연 표식은 유지',r)
         p.reload();p.wait_for_function(W,timeout=120000);p.wait_for_timeout(800)
-        chk(p.evaluate("!!window.SD_DEMO") and p.evaluate("document.documentElement.lang")!='en' and p.evaluate("document.body.style.getPropertyValue('--fz')") in ('','1'),'모두 지운 뒤 다시 읽으면 기기의 원래 언어 · 글자 크기 · 시연 유지')
+        chk(p.evaluate("!!window.SD_DEMO") and p.evaluate("document.documentElement.lang")!='en' and p.evaluate("document.body.style.getPropertyValue('--fz')") in ('','1'),'모두 삭제한 뒤 다시 읽으면 기기의 원래 언어 · 글자 크기 · 시연 유지')
         n=c.new_page();n.goto(URL+'/');n.wait_for_load_state('load');r=n.evaluate("[!!window.SD_DEMO,localStorage.getItem('sdLang'),localStorage.getItem('sd-fz')]")
         chk(r[:2]==[False,None] and r[2] in (None,'1'),'시연 밖 새 탭: 기기 저장소에 언어 · 글자 크기가 남지 않음',r);n.close()
         c.close();b.close()

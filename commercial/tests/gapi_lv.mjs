@@ -55,7 +55,7 @@ for (const q of ['from=2027-01-11&to=2027-01-08', 'from=2027-02-30&to=2027-03-02
 sq.prepare(`UPDATE depts SET head=? WHERE nm='객실팀'`).run(CS.id);
 const req = (U, f, t, k, ap) => call(U, 'POST', 'apv/docs', { form: 'f_leave', ttl: '휴가', body: { kind: k || '연차', from: f, to: t, why: '' }, line: [{ kind: 'apv', uids: [(ap || Tm).id] }] }), row1 = id => sq.prepare(`SELECT * FROM wk_duties WHERE ref=? AND src='apv'`).get(id);
 [st, j] = await req(E1, '2027-01-08', '2027-01-11'); const L1 = j.id; [st] = await call(Tm, 'POST', `apv/docs/${L1}/act`, { act: 'ok', memo: '' }); ck(st === 200 && row1(L1).days === 2 && row1(L1).e - row1(L1).s === 4 * 864e5, 'L10 승인되면 휴가 줄은 4일 걸침 · 일수 2', row1(L1));
-[st, j] = await req(E1, '2027-01-09', '2027-01-10'); ck(st === 400 && /쉬는 날/.test(j.err), 'L11 모두 쉬는 날이면 상신 안 됨', [st, j]); [st, j] = await req(E1, '2027-01-09', '2027-01-10', '병가'); ck(st === 200, 'L12 병가는 주말만 골라도 됨', j);
+[st, j] = await req(E1, '2027-01-09', '2027-01-10'); ck(st === 400 && /쉬는 날/.test(j.err), 'L11 모두 쉬는 날이면 상신 안 됨', [st, j]); [st, j] = await req(E1, '2027-01-09', '2027-01-10', '병가'); ck(st === 200, 'L12 병가는 주말만 선택해도 됨', j);
 [st, j] = await req(C1, '2027-01-09', '2027-01-10', '연차', CS); await call(CS, 'POST', `apv/docs/${j.id}/act`, { act: 'ok', memo: '' }); ck(row1(j.id).days === 2, 'L13 승무원의 주말 연차 = 2일', row1(j.id));
 /* 연차 연도 경계: 입사 기념일 1월 15일(금)에 걸친 1/14(목) ~ 1/19(화) — 평일 4일(14 · 15 · 18 · 19) */
 [st, j] = await req(E1, '2027-01-14', '2027-01-19'); const L2 = j.id; await call(Tm, 'POST', `apv/docs/${L2}/act`, { act: 'ok', memo: '' }); ck(row1(L2).days === 4, 'L14 경계를 걸친 휴가 = 4일', row1(L2));

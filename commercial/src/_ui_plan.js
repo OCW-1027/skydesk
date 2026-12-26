@@ -129,6 +129,6 @@ function rrWire(){if(!$('rrDlg'))return;$('rrClose').onclick=rrClose;
   document.addEventListener('click',e=>{const b=e.target.closest('#mkRrBtn');if(b&&MK.route){rrOpen(MK.route);return;}const r=e.target.closest('[data-rrk]');if(r){rrOpen(r.dataset.rrk);return;}
     if(e.target.closest('#mkRrPick')){const v=(MK.view||[]);const k=MK.route||(v[0]&&v[0].k);if(k)rrOpen(k);else noticeMsg('조건에 맞는 노선이 없습니다.',1);}});
   $('rrRt').addEventListener('change',e=>{if(e.target.value)rrOpen(e.target.value);});
-  $('rrCalc').onclick=()=>{const n=id=>{const v=+$(id).value;return isFinite(v)&&v>0?v:null;};RR.in={k:RR.k,wk:n('rrWk')||7,seat:n('rrSeat')||189,lf:n('rrLf'),fare:n('rrFare'),ty:$('rrTy').value};rrRender();$('rrMsg').textContent='가정을 바꿔 다시 계산했습니다.';};
+  $('rrCalc').onclick=()=>{const n=id=>{const v=+$(id).value;return isFinite(v)&&v>0?v:null;};RR.in={k:RR.k,wk:n('rrWk')||7,seat:n('rrSeat')||189,lf:n('rrLf'),fare:n('rrFare'),ty:$('rrTy').value};rrRender();$('rrMsg').textContent='가정을 변경해 다시 계산했습니다.';};
   $('rrCopy').onclick=async()=>{const ok=await clip(RR.txt);$('rrMsg').textContent=ok===false?'이 화면에서는 복사할 수 없습니다.':'복사했습니다. 메일 · 메신저에 붙여 넣으세요.';};
   $('rrPrint').onclick=()=>rvPrev(rrDoc(RR.B,1),`RR-${RR.k}-${today().replace(/-/g,'')}`,`${tL('노선_검토서','Route_Review')}_${RR.k}`);}

@@ -42,7 +42,7 @@ async def main():
                 await A.fill('#pdAa','12.50');await A.fill('#pdAw','시험 조정');await A.click('[data-pdx=adj]');await A.wait_for_function("document.getElementById('mgDlg').hidden",timeout=15000);await A.wait_for_timeout(1200)
                 r=await A.evaluate("[...document.querySelectorAll('tr[data-pd=row] td[data-l=조정]')].map(e=>e.textContent).filter(Boolean)")
                 chk('소수 둘째' in m1 and '12.50' in r,f'{dv}: 조정 — 소수 셋째 자리 거절 · 저장 뒤 목록 반영',[m1,r])
-                if dv=='PC':   # W532-05: 명세 응답이 늦는 사이 달을 바꾸면 그 응답은 버림
+                if dv=='PC':   # W532-05: 명세 응답이 늦는 사이 달을 변경하면 그 응답은 버림
                     async def slow(rt):
                         await asyncio.sleep(1.8);await rt.continue_()
                     await A.route(re.compile(r'.*/api/g/pd/person.*'),slow);await A.click('tr[data-pd=row] >> nth=0');await A.wait_for_timeout(200)

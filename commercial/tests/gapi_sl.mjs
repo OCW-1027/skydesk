@@ -57,7 +57,7 @@ const HR = await mk('hr1', '인사 담당', '경영지원팀'), HP = await mk('h
 acl(HR, 'hr', 3); acl(HP, 'hr', 3); acl(HP, 'pay', 2); acl(LG, 'ctr', 3);
 for (const [U, d] of [[A, '운항팀'], [B1, '객실팀'], [Z, '객실팀'], [KP, '총무팀']]) sq.prepare(`UPDATE users SET dept=? WHERE id=?`).run(d, U.id);
 const Y = +TD.slice(0, 4), seals = async U => (await call(U, 'GET', 'sl/seals'))[1], use = async (U, q = '') => (await call(U, 'GET', 'sl/use?' + q))[1], S2 = (await import('./sig_png.mjs'));
-/* 다른 그림: 같은 PNG에 tEXt는 허용되지 않으므로 픽셀을 바꾼 PNG를 만듦 */
+/* 다른 그림: 같은 PNG에 tEXt는 허용되지 않으므로 픽셀을 변경한 PNG를 만듦 */
 const zlib = (await import('node:zlib')).default; const PNG = c => { const w = 60, h = 60, raw = Buffer.concat(Array.from({ length: h }, (_, y) => Buffer.concat([Buffer.from([0]), Buffer.concat(Array.from({ length: w }, (_, x) => Buffer.from([c, 0, 0, (x + y) % 2 ? 255 : 0])))]))); const T1 = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; }), crc = b => { let c = ~0 >>> 0; for (const x of b) c = T1[(c ^ x) & 255] ^ (c >>> 8); return ~c >>> 0; }, ch = (t, d) => { const l = Buffer.alloc(4), e = Buffer.alloc(4), b = Buffer.concat([Buffer.from(t), d]); l.writeUInt32BE(d.length); e.writeUInt32BE(crc(b)); return Buffer.concat([l, b, e]); }, hd = Buffer.alloc(13); hd.writeUInt32BE(w); hd.writeUInt32BE(h, 4); hd[8] = 8; hd[9] = 6; return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), ch('IHDR', hd), ch('IDAT', zlib.deflateSync(raw)), ch('IEND', Buffer.alloc(0))]).toString('base64'); };
 
 /* 1. 대장을 만들기 전에 쓰던 직인 · 보낸 문서 옮겨 적기 */
@@ -86,7 +86,7 @@ const c0 = sq.prepare(`SELECT u FROM sl_seal WHERE id=?`).get(U1).u; ck((await c
 r = (await seals(HR)).rows.find(x => x.auto && x.st === 'on').id; await call(HR, 'POST', 'sl/seal', { id: r, nm: '대표 직인', kind: 'corp', kp: KP.id, loc: '전산' }); ck(sq.prepare(`SELECT kind FROM sl_seal WHERE id=?`).get(r).kind === 'job', 'L13 전자 문서용 직인의 종류는 직인으로 고정');
 ck((await call(HR, 'POST', 'hs/seal', { img: PNG(77) }))[0] === 200, 'L14 전자 문서용 직인 교체'); j = await seals(HR); { const on = j.rows.filter(x => x.auto && x.st === 'on'), off = j.rows.filter(x => x.auto && x.st === 'off'); ck(on.length === 1 && on[0].nm === '대표 직인' && on[0].kp === KP.id && on[0].loc === '전산' && off.length === 1 && off[0].offWhy === '새 직인으로 교체' && off[0].img === '' && (await call(HR, 'GET', 'sl/seal/' + off[0].id))[1].img === SIGP, 'L15 쓰던 직인은 폐기 이력으로, 책임자 · 보관 장소는 이어받음', [on, off]); }
 ck((await call(HR, 'POST', 'hs/seal', { img: PNG(77) }))[0] === 200 && n1(`SELECT COUNT(*) n FROM sl_seal WHERE auto=1`) === 2, 'L16 같은 그림을 다시 등록하면 줄이 늘지 않음');
-{ const p = await together(/INSERT INTO sl_seal/, () => call(HR, 'POST', 'hs/seal', { img: PNG(101) }), () => call(HP, 'POST', 'hs/seal', { img: PNG(102) })); ck(p.map(x => x[0]).sort().join() === '200,409' && n1(`SELECT COUNT(*) n FROM sl_seal WHERE auto=1 AND st='on'`) === 1 && JSON.parse(sq.prepare(`SELECT v FROM settings WHERE k='co_seal'`).get().v).fp === sq.prepare(`SELECT fp FROM sl_seal WHERE auto=1 AND st='on'`).get().fp, 'L17 동시에 바꿔도 쓰는 직인은 하나 · 설정과 대장이 같음', p.map(x => x[0])); }
+{ const p = await together(/INSERT INTO sl_seal/, () => call(HR, 'POST', 'hs/seal', { img: PNG(101) }), () => call(HP, 'POST', 'hs/seal', { img: PNG(102) })); ck(p.map(x => x[0]).sort().join() === '200,409' && n1(`SELECT COUNT(*) n FROM sl_seal WHERE auto=1 AND st='on'`) === 1 && JSON.parse(sq.prepare(`SELECT v FROM settings WHERE k='co_seal'`).get().v).fp === sq.prepare(`SELECT fp FROM sl_seal WHERE auto=1 AND st='on'`).get().fp, 'L17 동시에 변경해도 쓰는 직인은 하나 · 설정과 대장이 같음', p.map(x => x[0])); }
 ck((await call(LG, 'POST', 'sl/seal/off', { id: J1, d: TD }))[0] === 400 && (await call(LG, 'POST', 'sl/seal/off', { id: J1, d: days(TD, 1), why: 'x' }))[0] === 400 && (await call(LG, 'POST', 'sl/seal/off', { id: J1, d: days(TD, -31), why: 'x' }))[0] === 400, 'L18 폐기는 사유 · 날짜 필요');
 
 /* 4. 신청 결재 → 날인 */
@@ -147,7 +147,7 @@ async function beforeCommit(match, first, other) {
   for (let i=0; i<301; i++) req('other'+i, A, {kind:'직인', doc:'신청'+i, n:1});
   req('localLast', B1, {kind:'법인 인감', doc:'대기', n:1});
   sq.prepare("UPDATE apv_docs SET u=u+10000 WHERE id='localLast'").run();
-  ck((await call(KP,'GET','sl/wait'))[1].rows.some(a=>a.id==='localLast'), 'SL53 담당 종류를 먼저 고르고 대기 300건 제한');
+  ck((await call(KP,'GET','sl/wait'))[1].rows.some(a=>a.id==='localLast'), 'SL53 담당 종류를 먼저 선택하고 대기 300건 제한');
   const k = await call(LG,'POST','sl/seal',{id:C1,kind:'use',nm:'법인 인감',kp:KP.id});
   ck(k[0] === 409 && (await use(KP,'y=2020')).rows[0].kind==='corp', 'SL54 이미 사용한 직인의 과거 종류 유지', k[0]);
   const admin = await mk('audit1','일반 관리자','가상 부서','A');

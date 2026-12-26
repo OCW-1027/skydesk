@@ -108,7 +108,7 @@ async def main():
             if os.environ.get('SHOTS'):await A.screenshot(path=os.environ['SHOTS']+'/x_copy.png');await A.pdf(path='/tmp/x_copy.pdf',prefer_css_page_size=True)
             await A.click('#ctPrX');chk(not await A.is_visible('#wkPrn') and not await A.evaluate("document.body.classList.contains('wkprinting')"),'닫기')
             await A.route('**/verify',lambda rt:rt.fulfill(status=200,content_type='application/json',body='{"ok":true,"same":0,"steps":[],"files":[],"extra":[]}'));await A.click('[data-ct="print"]');await A.wait_for_timeout(700);t=await A.inner_text('#ctMain');chk(not await A.is_visible('#wkPrn') and '일치하지 않습니다' in t,'지문이 맞지 않으면 완료본을 만들지 않음',t[:200]);await A.unroute('**/verify')
-            # ── 완료본: 첨부 지문 · 내부 단계는 고를 때만 ──
+            # ── 완료본: 첨부 지문 · 내부 단계는 선택할 때만 ──
             st,j,_=call('GET','me',None,cka);uid=j['me']['id'];st,j,_=call('POST','gw/files',{'nm':'별첨 1 요금표.txt','b64':base64.b64encode('요금표'.encode()).decode()},cka);fa=j['id'];st,j,_=call('POST','ctr/docs',{'ttl':'지상 조업 위탁 계약','kind':'용역','party':'(가상) 하늘조업','amt':'120000000','ccy':'JPY','sd':'2027-01-01','ed':'2027-12-31','auto':1,'notice':60,'body':{'b':[{'t':'h2','x':['제1조']},{'t':'p','x':['<b>글자</b> 그대로']}]+[{'t':'p','x':['조항 내용을 정한다. '*12]} for _ in range(30)]},'steps':[{'kind':'rev','uid':uid},{'kind':'ext','nm':'Aki Sora','org':'(가상) 하늘조업','email':''}],'cc':[]},cka);id3=j['id']
             call('POST',f'ctr/docs/{id3}/files',{'files':[fa]},cka);call('POST',f'ctr/docs/{id3}/send',{'rev':1},cka);st,j,_=call('GET',f'ctr/docs/{id3}',None,cka);hs=j['doc']['hash'];call('POST',f'ctr/docs/{id3}/act',{'act':'ok','hash':hs},cka);st,j,_=call('POST',f'ctr/docs/{id3}/ext',{'act':'link'},cka);k3=j['path'].split('#')[1];st,o,_=call('POST','xs/open',{'k':k3,'code':j['code']});st,o2,_=call('POST','xs/sign',{'k':k3,'vk':o.get('vk'),'img':SIGP,'agree':1,'hash':hs});chk(st==200 and o2.get('st')=='done','준비: 첨부 · 내부 검토가 있는 계약 완료',[o,o2])
             await A.click('[data-ct="back"]');await A.wait_for_timeout(900);await A.click('#ctMain .ctrb:has-text("지상 조업 위탁")');await A.wait_for_selector('[data-ct="print"]');await A.click('[data-ct="print"]');await A.wait_for_selector('.ctcopy');t=await A.inner_text('.ctcopy');n0=await A.locator('.ctcs tr').count();await A.check('#ctPrA');n1=await A.locator('.ctcs tr').count()
@@ -129,7 +129,7 @@ async def main():
             d=await dl.value;pth=await d.path();chk(d.suggested_filename=='계약서 초안.txt' and open(pth,encoding='utf-8').read().startswith('첨부 시험'),'첨부 내려받기: 파일 이름 · 내용',d.suggested_filename)
             await M.click('#sgRej');await M.wait_for_selector('#sgMemo');await M.click('#sgRgo');await M.wait_for_timeout(200);chk('reason' in (await M.inner_text('#sgRm')).lower(),'거절: 사유가 없으면 진행되지 않음')
             await M.fill('#sgMemo','Price needs to be renegotiated.');await M.click('#sgRgo');await M.wait_for_selector('.dn .ic.no',timeout=10000);t=await M.inner_text('body');chk('You declined to sign' in t and 'PDF' not in t,'거절 완료 화면',t[:200])
-            for lang,when,person in [('en','Declined at','Declined by'),('ko','거절 일시','거절한 사람'),('ja','拒否日時','拒否した方')]:
+            for lang,when,person in [('en','Declined at','Declined by'),('ko','거절 일시','거절한 사람'),('ja','拒否日時','拒否者')]:
                 await M.click('[data-lang="'+lang+'"]')
                 labels=await M.locator('.meta th').all_text_contents()
                 chk(when in labels and person in labels and await M.evaluate('document.documentElement.scrollWidth<=innerWidth'),lang+' 거절자 · 거절 일시 · 레이블 · 390px')

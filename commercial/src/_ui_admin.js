@@ -60,7 +60,7 @@ function renderAdm(){const box=$('admBody');if(!box)return;if(!canPage('adm')){b
       fail=A.filter(r=>r.t==='fail'&&r.at>=now-864e5).length,nt=ntcActive().length,er=errList().length;
     const card=(k,v,s,w)=>`<div class="admc${w?' w':''}"><span>${k}</span><b>${v}</b><small>${s||''}</small></div>`;
     box.innerHTML=`<div class="admcards">${card('계정',live.length+'개',`사용 중 ${live.length-tmp} · 임시 ${tmp} · 삭제 ${U.length-live.length}`)}${card('오늘 접속',todayN+'명',`최근 7일 ${wk}명`)}${card('로그인 실패(24시간)',fail+'건',fail?'보안 기록에서 확인':'',fail>=5)}${card('게시 중 공지',nt+'건','')}${card('빌드',SD_BUILD,'')}${card('저장 용량','<span id="admSto">확인 중</span>','이 기기 브라우저')}${card('팀 공유',typeof hub!=='undefined'&&hub?'연결됨':'연결 안 됨',typeof hub!=='undefined'&&hub?'접속 · 보안 기록이 함께 모임':'이 기기 기록만 보임')}${card('오류 기록',er+'건','이 기기 · 최근 50건',er>0)}</div>
-      <p class="msg admnote">관리자 페이지는 서버 없이 이 프로그램 안의 기록(팀 공유 폴더로 모인 기록 포함)을 모아 보여 줍니다. <b>IP 주소는 서버가 없어 모으지 않습니다</b> — 필요하면 서버형(2단계)으로 확장합니다.</p>`;
+      <p class="msg admnote">관리자 페이지는 서버 없이 이 프로그램 안의 기록(팀 공유 폴더로 모인 기록 포함)을 모아 표시합니다. <b>IP 주소는 서버가 없어 모으지 않습니다</b> — 필요하면 서버형(2단계)으로 확장합니다.</p>`;
     try{navigator.storage.estimate().then(e=>{const s=$('admSto');if(s)s.textContent=(e.usage/1048576).toFixed(1)+' MB';}).catch(()=>{const s=$('admSto');if(s)s.textContent='확인 불가';});}catch(e){const s=$('admSto');if(s)s.textContent='확인 불가';}
     return;}
   if(ADM.tab==='us'){const H=['ID','이름','부서','권한','상태','마지막 접속','기기','접속 기기 수','로그인(30일)'];const rows=U.sort((a,b)=>(a.del?1:0)-(b.del?1:0)||(a.lid||'').localeCompare(b.lid||'')).map(x=>{const ss=S.filter(r=>r.uid===x.id),l=ss[0],n=A.filter(r=>r.t==='login'&&r.at>=now-30*864e5&&(r.uid?r.uid===x.id:admOldWho(r.who,x))).length;   // 3.37.1: 계정 ID로(옛 기록은 이름 · ID 완전 일치)

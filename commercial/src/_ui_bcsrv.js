@@ -2,7 +2,7 @@
    폴더 경로(hubSync)는 그대로 두고, 서버 경로만 따로: 상태(admin/bc) · 올리기(bc/save, 10줄 · 55,000바이트씩, 요청 번호 rid) · 이어 받기(bc/pull, 끝 순번 고정).
    서버에서 받은 행은 이 기기 바차트에 넣지 않고 비교에만 씀(시험 수입). 회사 · 계정이 바뀌면 진행 중 응답은 버림(BCS.tok).
    3.145.0(3단계 준비): ① 캐시가 없거나 변경 기록이 정리된 뒤에는 전체 받기(bc/full)로 지금 상태를 받고 이어 받기로 마무리 ② 로그아웃 · 계정 · 권한이 바뀌면 이 기기의 낡은 비교 캐시를 지움
-   ③ 비교 결과에서 행을 골라 올림(다름 · 이 기기에만 — 기본은 모두 선택, 「차이 보기」는 bc/rows로 서버 값을 그때 받아 칸별로 견줌) */
+   ③ 비교 결과에서 행을 선택해 올림(다름 · 이 기기에만 — 기본은 모두 선택, 「차이 보기」는 bc/rows로 서버 값을 그때 받아 칸별로 견줌) */
 const BCS={busy:0,tok:0,last:null};
 const bcsMsg=t=>{const m=$('bcsMsg');if(m)m.textContent=t;};
 const bcsOwner=()=>!TABOFF&&!POP&&lgSrv()&&GS.me?.mk&&!window.SD_DEMO?GS.me.id:'';
@@ -216,13 +216,13 @@ async function bcsPullAll(tok,ctx){
     }
   }
 }
-// 비교 화면에서 확인한 서버 판과 기기 내용이 둘 다 같을 때만 기존 행을 바꾼다.
+// 비교 화면에서 확인한 서버 판과 기기 내용이 둘 다 같을 때만 기존 행을 변경한다.
 function bcsProof(key,s,h){return JSON.stringify([key,s.rv,s.del,h]);}
 
 const bcsRid=()=>crypto.randomUUID();
 async function bcsUp(strict){
   bcsShow();if(!BCS.owner||BCS.busy)return;
-  // 고른 행은 비교 때 목록에 있던 행에만 적용. 「선택한 행 올리기」는 비교 뒤 기기 자료가 바뀌었으면 멈춤
+  // 선택한 행은 비교 때 목록에 있던 행에만 적용. 「선택한 행 올리기」는 비교 뒤 기기 자료가 바뀌었으면 멈춤
   const compared=BCS.last,listed=compared?.all;
   if(strict&&(!BCS.pick||!listed||dbVer()!==BCS.last.ver)){BCS.pick=null;BCS.proof=null;BCS.last=null;$('bcsOut').innerHTML='';bcsMsg(tL('비교한 뒤 이 기기 자료가 바뀌었습니다. 다시 비교해 주세요.','Local data changed after the comparison. Compare again.'));return;}
   BCS.busy=1;$('bcsBox').setAttribute('aria-busy','true');
@@ -237,7 +237,7 @@ async function bcsUp(strict){
     for(const [key,row] of L){
       const s=S.get(key),h=await bcsHash(row);hashes.set(key,h);
       if(s&&!s.del&&s.h===h)continue;
-      if(pick&&(strict||listed?.has(key))&&!pick.has(key)){skipped++;continue;}   // 비교 화면에서 고르지 않은 행은 그대로 둠(비교 뒤 새로 생긴 행은 종전대로)
+      if(pick&&(strict||listed?.has(key))&&!pick.has(key)){skipped++;continue;}   // 비교 화면에서 선택하지 않은 행은 그대로 둠(비교 뒤 새로 생긴 행은 종전대로)
       if(s){
         if(!proof?.has(bcsProof(key,s,h)))throw Error(tL('서버와 다른 행이 있습니다. 먼저 서버 자료와 비교해 주세요.','Server rows differ. Compare before uploading.'));
         changed++;
@@ -281,7 +281,7 @@ async function bcsUp(strict){
     }
     await flush();bcsCheck(tok);
     if(n){await bcsCache(cacheKey,done);bcsCheck(tok);}
-    bcsMsg(tL(`올리기 끝 — 이 기기 ${L.size.toLocaleString()}행 중 바뀐 ${send.length.toLocaleString()}행, 저장 ${n.toLocaleString()} · 실패 ${bad.length}${skipped?` · 고르지 않아 그대로 둔 ${skipped.toLocaleString()}행`:''}`,`Upload done — ${send.length.toLocaleString()} of ${L.size.toLocaleString()} rows changed, saved ${n.toLocaleString()} · failed ${bad.length}${skipped?` · ${skipped.toLocaleString()} left unselected`:''}`));
+    bcsMsg(tL(`올리기 끝 — 이 기기 ${L.size.toLocaleString()}행 중 바뀐 ${send.length.toLocaleString()}행, 저장 ${n.toLocaleString()} · 실패 ${bad.length}${skipped?` · 선택하지 않아 그대로 둔 ${skipped.toLocaleString()}행`:''}`,`Upload done — ${send.length.toLocaleString()} of ${L.size.toLocaleString()} rows changed, saved ${n.toLocaleString()} · failed ${bad.length}${skipped?` · ${skipped.toLocaleString()} left unselected`:''}`));
     if(bad.length)out.innerHTML=`<table class="slt"><tr><th>${tL('키','Key')}</th><th>${tL('이유','Reason')}</th></tr>${bad.slice(0,30).map(([k,e])=>`<tr><td class="mono">${esc(k)}</td><td class="l">${esc(e)}</td></tr>`).join('')}</table>`;}
   catch(e){if(e.message!=='stale')bcsMsg(e.message||tL('올리지 못했습니다.','Upload failed.'));}finally{if(tok===BCS.tok){BCS.busy=0;$('bcsBox').removeAttribute('aria-busy');}}}
 async function bcsCmp(){bcsShow();if(!BCS.owner||BCS.busy)return;BCS.proof=null;BCS.pick=null;BCS.busy=1;$('bcsBox').setAttribute('aria-busy','true');const tok=++BCS.tok,out=$('bcsOut');out.innerHTML='';
@@ -328,8 +328,8 @@ function bcsDraw(){const out=$('bcsOut'),B=BCS.last,P=BCS.pick;if(!out||!B||!P){
         <td>${g==='lo'?tL('서버에 없음','Not on server'):B.rest.has(k)?tL('서버에서 삭제됨','Deleted on server'):tL('서버와 다름','Differs from server')}</td><td>${g==='D'?`<button type="button" class="btn sm" data-bcsdf="${esc(k)}" aria-label="${B.open.has(k)?tL('차이 닫기','Hide difference'):tL('차이 보기','Show difference')} ${esc(k)}" aria-expanded="${B.open.has(k)}">${B.open.has(k)?tL('차이 닫기','Hide difference'):tL('차이 보기','Show difference')}</button>`:''}</td></tr>${B.open.has(k)?`<tr class="bcsdr"><td></td><td colspan="3">${bcsDiffHtml(k)}</td></tr>`:''}`).join('')}</table>
       ${keys.length>show.length?`<button type="button" class="btn sm" data-bcsmore="${g}">${tL(`더 보기(${(keys.length-show.length).toLocaleString()}행 남음)`,`Show more (${(keys.length-show.length).toLocaleString()} left)`)}</button>`:''}</section>`;};
   const nD=B.D.filter(k=>P.has(k)).length,nL=B.lo.filter(k=>P.has(k)).length;
-  out.innerHTML=grp('D',tL('다름','Different'),tL('고른 행은 서버 값을 이 기기 값으로 바꿉니다. 고르지 않은 행은 서버 값을 그대로 둡니다.','Selected rows replace the server value with this device’s value. Unselected rows keep the server value.'),B.D)
-    +grp('lo',tL('이 기기에만','This device only'),tL('고른 행은 서버에 새로 추가합니다.','Selected rows are added to the server.'),B.lo)
+  out.innerHTML=grp('D',tL('다름','Different'),tL('선택한 행은 서버 값을 이 기기 값으로 변경합니다. 선택하지 않은 행은 서버 값을 그대로 둡니다.','Selected rows replace the server value with this device’s value. Unselected rows keep the server value.'),B.D)
+    +grp('lo',tL('이 기기에만','This device only'),tL('선택한 행은 서버에 새로 추가합니다.','Selected rows are added to the server.'),B.lo)
     +(B.so.length?`<section class="bcsg"><h4>${tL('서버에만','Server only')} <small>${B.so.length.toLocaleString()}${tL('행','')}</small></h4><p class="msg">${tL('이 시험에서는 이 기기로 가져오지 않습니다.','Not imported to this device in this trial.')}</p><p class="mono msg" data-noi18n>${B.so.slice(0,20).map(k=>esc(k.split('|').slice(1).join(' · '))).join(' / ')}${B.so.length>20?' …':''}</p></section>`:'')
     +(B.D.length+B.lo.length?`<div class="fields bcsgo"><span class="msg" id="bcsSel">${tL(`선택: 변경 ${nD.toLocaleString()}행 · 추가 ${nL.toLocaleString()}행`,`Selected: ${nD.toLocaleString()} to replace · ${nL.toLocaleString()} to add`)}</span><button type="button" class="btn pri" id="bcsUpSel"${nD+nL?'':' disabled'}>${tL('선택한 행 올리기','Upload selected rows')}</button></div>`:'');
   if(attr){

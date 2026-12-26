@@ -35,15 +35,15 @@ async def main():
                 if dv=='PC':
                     await A.fill('#usNm','부서고름');await A.evaluate("document.querySelectorAll('#usPg [data-pg]').forEach(i=>{i.checked=['todo','msg'].includes(i.dataset.pg);})");await step(A,'issue',"!document.querySelector('#usIss').hidden && document.querySelector('#usTbl').textContent.includes('부서고름')",'#usSave','admin/users')
                     st,j,_=call('GET','admin/users',None,ck);x=[u for u in j['users'] if u['nm']=='부서고름']
-                    chk(len(x)==1 and x[0]['dept']==pick,'PC: 고른 부서로 ID 발급(서버에 저장)',x)
+                    chk(len(x)==1 and x[0]['dept']==pick,'PC: 선택한 부서로 ID 발급(서버에 저장)',x)
                     await A.evaluate("document.getElementById('usDept').value='조직도밖팀'");await A.fill('#usNm','밖사람');await A.click('#usSave');m=await A.inner_text('#usMsg')
                     chk('조직도에 없습니다' in m,'PC: 조직도에 없는 부서는 발급 막음(화면)',m)
                     await A.click('#usNew');r2=await A.evaluate("({v:document.getElementById('usDept').value,dp:document.querySelectorAll('#usDpW [data-usd=d]').length})")
                     await A.fill('#usNm','부서없음사람');await A.click('#usSave');m2=await A.inner_text('#usMsg')
-                    chk(r2['v']=='' and r2['dp']==0 and '부서를 조직도에서 골라' in m2,'PC: 새 사용자 → 부서 비움 · 부서 없이 발급 안 됨',[r2,m2])
+                    chk(r2['v']=='' and r2['dp']==0 and '부서를 조직도에서 선택해' in m2,'PC: 새 사용자 → 부서 비움 · 부서 없이 발급 안 됨',[r2,m2])
                     await A.click(f'#usTbl tr:has-text("부서고름") [data-se]')
                     r3=await A.evaluate("({v:document.getElementById('usDept').value,on:[...document.querySelectorAll('#usDpW [aria-pressed=true]')].map(x=>x.dataset.v)})")
-                    chk(r3['v']==pick and pick in r3['on'],'PC: 수정할 사람을 고르면 그 부서와 본부가 눌린 상태로',r3)
+                    chk(r3['v']==pick and pick in r3['on'],'PC: 수정할 사람을 선택하면 그 부서와 본부가 눌린 상태로',r3)
                     # W539-02: 조직도에서 빠진 옛 부서 — 이름만 고치면 저장, 부서 비우기도 수정에서는 저장
                     await A.evaluate(f"window.__g.GS.depts=window.__g.GS.depts.filter(d=>d.nm!=={json.dumps(pick,ensure_ascii=False)})");await A.click(f'#usTbl tr:has-text("부서고름") [data-se]');await A.fill('#usNm','부서고름2');await step(A,'edit',"document.querySelector('#usMsg').textContent.includes('저장됨') && document.querySelector('#usTbl').textContent.includes('부서고름2') && !window.__gApiN",'#usSave','admin/users/'+str(x[0]['id']))
                     st,j,_=call('GET','admin/users',None,ck);x=[u for u in j['users'] if u['nm']=='부서고름2'];m3=await A.inner_text('#usMsg')

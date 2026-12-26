@@ -1,5 +1,5 @@
 # 3.44.19: GPT 57차 조치 — S57-01 비교에 진 사본 · 키 기다림 대기본의 암호문으로 지운 금액이 되살아나지 않음
-#          S57-02 이름 없는 보기 자동 이름이 사용자 이름을 차지하지 않음 · S57-03 여러 칸을 바꾼 편의 「변경 이력」
+#          S57-02 이름 없는 보기 자동 이름이 사용자 이름을 차지하지 않음 · S57-03 여러 칸을 변경한 편의 「변경 이력」
 import asyncio,json,os,re,tempfile
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__))
@@ -65,9 +65,9 @@ async def main():
         ck(d.get('이름 없는 보기 (1)')==19 and d.get('감사 보기')==1 and d.get('감사 보기 (3)')==5 and len(set(names))==len(names)==5 and sorted(x for _,x in vs)==[1,2,3,5,19],'S57-02 사용자가 붙인 이름은 그대로(19일 · 감사 보기 · 감사 보기 (3)), 자동 이름은 겹치지 않음',vs)
         await A.evaluate("go('chart')");await A.wait_for_timeout(300)
         sel=await A.evaluate("()=>{const s=document.getElementById('viewSel');s.value='이름 없는 보기 (1)';s.dispatchEvent(new Event('change'));return (DB.views.find(v=>v.name===s.value)||{}).days;}")
-        ck(sel==19,'S57-02 「이름 없는 보기 (1)」을 고르면 19일 보기',sel)
+        ck(sel==19,'S57-02 「이름 없는 보기 (1)」을 선택하면 19일 보기',sel)
         await ctx.close()
-        # ── S57-03 예약 · 운임을 바꾼 편의 「변경 이력」
+        # ── S57-03 예약 · 운임을 변경한 편의 「변경 이력」
         ctx=await newctx()
         A=await ctx.new_page();errs=[];A.on('pageerror',lambda e:errs.append(str(e)));await A.goto(URL,wait_until='domcontentloaded');await ready(A)
         lid=await A.evaluate("(document.querySelector('[data-kind=\"leg\"]')||{dataset:{}}).dataset.id||null")

@@ -59,7 +59,7 @@ const [s11] = await call(PA, 'POST', `pay/runs/${R1}/req`, { rev: 1 }); [st, j] 
 const adj = (U, id, body) => call(U, 'POST', `pay/runs/${id}/slip`, body); const g0 = slip(R1, E1).gross, n0 = slip(R1, E1).net;
 [st, j] = await adj(PA, R1, { uid: E1.id, rev: 2, extra: [{ nm: '성과급', amt: 500000 }], ded: [{ nm: '사우회비', amt: 10000 }], note: '4분기 성과급' }); const [s12] = await adj(PA, R1, { uid: E1.id, extra: [{ nm: '음수', amt: -5 }] }), [s13] = await adj(PA, R1, { uid: E3.id, extra: [{ nm: 'x', amt: 1 }] }), [s14] = await adj(PV, R1, { uid: E1.id, extra: [] }), [s15] = await adj(PA, R1, { uid: E1.id, rev: 2, extra: [] }), [s16] = await adj(PA, R1, { uid: E1.id, extra: [{ nm: '', amt: 1 }] });
 ck(st === 200 && slip(R1, E1).gross === g0 + 500000 && slip(R1, E1).res.other === 10000 && slip(R1, E1).net < n0 + 500000 - 10000 && slip(R1, E1).note === '4분기 성과급' && j.rev === 3 && s12 === 400 && s13 === 409 && s14 === 404 && s15 === 409 && s16 === 400, '추가 지급 · 공제: 그 사람만 다시 계산(성과급에도 세금이 붙음) · 정기 작업에는 음수 불가 · 작업에 없는 사람 409 · 옛 판으로 보내면 409', [st, s12, s13, s14, s15, s16]);
-[st, j] = await call(PA, 'POST', `pay/runs/${R1}/calc`, {}); ck(st === 200 && slip(R1, E1).gross === g0 + 500000 && slip(R1, E1).note === '4분기 성과급', '다시 계산해도 손으로 넣은 추가 지급 · 공제는 남음', [st]);
+[st, j] = await call(PA, 'POST', `pay/runs/${R1}/calc`, {}); ck(st === 200 && slip(R1, E1).gross === g0 + 500000 && slip(R1, E1).note === '4분기 성과급', '다시 계산해도 직접 입력한 추가 지급 · 공제는 남음', [st]);
 
 /* 4. 확정 요청 → 확정(2인 통제) */
 let rv = run(R1).rev; const [s17] = await call(PB, 'POST', `pay/runs/${R1}/ok`, { rev: rv }); [st] = await call(PB, 'POST', `pay/runs/${R1}/req`, { rev: rv }); rv = run(R1).rev;
@@ -72,7 +72,7 @@ ck(s24 === 409 && s25 === 409 && s26 === 409 && st === 200 && s27 === 409 && run
 
 /* 5. 확정 뒤에는 굳음 */
 const [s28] = await adj(PA, R1, { uid: E1.id, extra: [] }), [s29] = await call(PB, 'POST', `pay/runs/${R1}/void`, { rev: run(R1).rev }), [s30, j30] = await emp(PA, [Object.assign({ uid: E1.id, ym }, EMP1, { base: 9000000 })]), [s31, j31] = await call(HM, 'POST', 'wk/reopen', { ym }), [s32] = await emp(PA, [Object.assign({ uid: E1.id, ym: ymNext }, EMP1, { base: 9000000 })]);
-ck(s28 === 409 && s29 === 409 && s30 === 400 && /확정/.test(j30.bad[0][1]) && s31 === 409 && /급여/.test(j31.err) && s32 === 200 && slip(R1, E1).gross === g0 + 500000 && slip(R1, E1).emp.base === 3000000, '확정 뒤: 명세서 · 작업 변경 불가 · 그달까지의 급여 기준 변경 불가 · 근무 기록 다시 열기 불가 — 다음 달부터의 기준을 바꿔도 지난 명세서는 그대로', [s28, s29, s30, s31, s32]);
+ck(s28 === 409 && s29 === 409 && s30 === 400 && /확정/.test(j30.bad[0][1]) && s31 === 409 && /급여/.test(j31.err) && s32 === 200 && slip(R1, E1).gross === g0 + 500000 && slip(R1, E1).emp.base === 3000000, '확정 뒤: 명세서 · 작업 변경 불가 · 그달까지의 급여 기준 변경 불가 · 근무 기록 다시 열기 불가 — 다음 달부터의 기준을 변경해도 지난 명세서는 그대로', [s28, s29, s30, s31, s32]);
 
 /* 6. 공개 전에는 본인에게 보이지 않음 → 공개 */
 [, j] = await call(E1, 'GET', 'pay/my'); const [s33] = await call(E1, 'GET', 'pay/runs/' + R1), [s34] = await call(E1, 'GET', 'pay/runs'), [s35] = await call(PA, 'POST', `pay/runs/${R1}/open`, { rev: run(R1).rev }), [s36] = await call(PB2, 'POST', `pay/runs/${R1}/open`, { rev: run(R1).rev }), [, j37] = await call(E1, 'GET', 'pay/my'), [, j38] = await call(E3, 'GET', 'pay/my');
@@ -115,7 +115,7 @@ ck(run(V1).n === 0 && s47 === 404 && s48 === 409 && s49 === 200 && n1(`SELECT CO
   const [a3] = await call(PA, 'POST', `pay/runs/${R2}/slip`, { uid: E5.id, extra: [{ nm: '성과급', amt: 100000 }], ded: [{ nm: '회비', amt: 10000 }], cur: 'KRW' }); ie.run(E5.id, '2000-02', JSON.stringify(Object.assign({}, J0, { base: 250000 })));
   const [a4, j4] = await call(PA, 'POST', `pay/runs/${R2}/calc`, {}), s5 = slip(R2, E5), d5 = JSON.parse(sq.prepare(`SELECT data FROM pay_slips WHERE run=? AND uid=?`).get(R2, E5.id).data);
   ck(r0 === 200 && L.nJ >= 1 && dt.run.nJ === L.nJ && dt.run.gj === L.gj && dt.run.nj === L.nj && L.gj > 0 && a1 === 200 && hi1 === hi0 && a2 === 409 && a3 === 200 && a4 === 200 && j4.held === 1 && s5.res.cur === 'JPY' && !(s5.inp.extra || []).length && d5.hold && [].concat(d5.hold)[0].cur === 'KRW' && [].concat(d5.hold)[0].extra[0].amt === 100000 && JSON.parse(run(R2).cfg).jp,
-    'W527-03 · 04 · 07 · 12: 목록 · 상세 엔화 합계 같음 · 설정을 바꿔도 개인 재계산은 작업 때 설정(健康保険 그대로) · 다른 통화로 조정 409 · 국가가 바뀌면 이전 원화 조정 보류(엔으로 쓰지 않음)', [r0, L.nJ, dt.run && [dt.run.nJ, dt.run.gj], a1, hi0, hi1, a2, a3, a4, j4.held, s5 && s5.res.cur, d5.hold]);
+    'W527-03 · 04 · 07 · 12: 목록 · 상세 엔화 합계 같음 · 설정을 변경해도 개인 재계산은 작업 때 설정(健康保険 그대로) · 다른 통화로 조정 409 · 국가가 바뀌면 이전 원화 조정 보류(엔으로 쓰지 않음)', [r0, L.nJ, dt.run && [dt.run.nJ, dt.run.gj], a1, hi0, hi1, a2, a3, a4, j4.held, s5 && s5.res.cur, d5.hold]);
   await call(PA, 'POST', `pay/runs/${R2}/void`, { rev: run(R2).rev }); }
 /* W529-08 · 09 · 10: 보류 유지 · 복원 · 폐기, 일본 설정 없는 옛 작업, 명시적 null */
 { const E4 = { id: sq.prepare(`SELECT id FROM users WHERE lid='e4'`).get().id }, E5 = { id: sq.prepare(`SELECT id FROM users WHERE lid='e5'`).get().id }, J0 = { cty: 'JP', base: 300000, commute: 15000, allow: [] };

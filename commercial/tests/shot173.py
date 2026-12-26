@@ -41,7 +41,7 @@ async def main():
                     chk(st2==200 and '이동 확인 필요' in t1 and '페리 · 정비 입고' in t1 and '기장 · 부기장만' in t1,'페리(정비 입고) 페어링: 「페리 · 정비 입고」 「기장 · 부기장만」 · 이동 확인 필요 안내',[st2,t1[:300]])
                     await A.click('[data-cw=pedit]');await A.wait_for_selector('[data-pe=code]');await A.click('[data-cw=pedmv][data-v=end]');await A.wait_for_selector('[data-pe=fr1]')
                     pv=await A.evaluate("[document.querySelector('[data-pe=fr1]').value,document.querySelector('[data-pe=to1]').value,!!document.querySelector('[data-cw=pedpm][data-v=oal][aria-pressed=true]')]")
-                    # W546-08: 나리타까지만 넣으면 계속 안내 → 인천으로 바꾸면 사라짐
+                    # W546-08: 나리타까지만 넣으면 계속 안내 → 인천으로 변경하면 사라짐
                     await A.fill('[data-pe=f1]','OZ999');await A.fill('[data-pe=to1]','NRT');await A.click('[data-cw=pedsave]');await A.wait_for_timeout(2500);t15=await A.inner_text('#cwMain')
                     chk('이동 확인 필요' in t15 and 'NRT에서 기지' in t15,'W546-08 샤먼 → 나리타 타사 편승만 넣으면 「이동 확인 필요」(나리타에서 기지로) 유지',[t15[:300]])
                     await A.click('[data-cw=pedit]');await A.wait_for_selector('[data-pe=to1]');await A.fill('[data-pe=to1]','ICN');await A.click('[data-cw=pedsave]');await A.wait_for_timeout(2500);t2=await A.inner_text('#cwMain')

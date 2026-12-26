@@ -58,7 +58,7 @@ async def main():
             else: chk(False,'시험 직원 로그인',j)
             await A.click('#tnSide [data-v="pend"]');await A.wait_for_timeout(1500);t=await A.inner_text('#tnMain');chk('(시험) 국토교통성 항공보안 인스트럭터' in t and '목록에 없는 교육' in t and '파리 교육장' in t and '해외' in t,'W472-05 확인 대기: 목록에 없는 교육도 이름 · 장소 · 해외 표시',t[:300])
             await A.click('#tnSide [data-v="crs"]');await A.wait_for_selector('[data-tn="open"]');chk(await A.evaluate("document.querySelector('[data-tn=\"open\"][data-v=\"1\"]').getAttribute('aria-pressed')")=='true','과정 관리: 공개 범위 기본 「전 직원 열람」')
-            await A.click('[data-tn="open"][data-v="0"]');await A.wait_for_timeout(1200);st,j,_=call('GET','trn/my',None,cku) if cku else (0,{},None);chk(j.get('can',{}).get('ledger')==0,'「교육 담당만」으로 바꾸면 일반 직원 대장 메뉴 없음',j.get('can'))
+            await A.click('[data-tn="open"][data-v="0"]');await A.wait_for_timeout(1200);st,j,_=call('GET','trn/my',None,cku) if cku else (0,{},None);chk(j.get('can',{}).get('ledger')==0,'「교육 담당만」으로 변경하면 일반 직원 대장 메뉴 없음',j.get('can'))
             await A.click('[data-tn="open"][data-v="1"]');await A.wait_for_timeout(800)
             # 3.47.0 개인 교육대장
             await A.click('#tnSide [data-v="lg"]');await A.wait_for_timeout(1200)

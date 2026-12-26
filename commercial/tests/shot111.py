@@ -30,7 +30,7 @@ async def main():
         st,j,_=call('POST','msgs',{'ch':kx,'x':'운영파트 내부 공지'},cky);chk(st==404,'S36-01 다른 부서 같은 이름 파트 채널에 못 씀',st)
         st,j,_=call('POST','msgs',{'ch':'all','x':'@운영파트 야간 점검 확인 바랍니다','ment':[kx]},cka);chk(j['msg']['ment']==kx,'S36-01 @파트 토큰 = 부서 › 파트',j.get('msg'))
         mx=[m['x'] for m in call('GET','mentions',None,ckx)[1]['msgs']];my=[m['x'] for m in call('GET','mentions',None,cky)[1]['msgs']]
-        chk(any('야간 점검' in x for x in mx) and not any('야간 점검' in x for x in my),'S36-01 고른 부서의 파트에만 언급',[mx,my])
+        chk(any('야간 점검' in x for x in mx) and not any('야간 점검' in x for x in my),'S36-01 선택한 부서의 파트에만 언급',[mx,my])
         # S36-02
         call('POST','me/profile',{'mob':'090-1111-2222','mob_open':False},ckx)
         us=call('GET','admin/users',None,cka)[1]['users'];ux=[u for u in us if u['id']==xid][0];chk(ux['mob']=='' and ux['lid']=='u01' and ux['mob_open']==0,'S36-02 관리자 사용자 목록: 비공개 휴대폰 없음 · ID는 보임',ux)
@@ -62,9 +62,9 @@ async def main():
             i=[k for k,x in enumerate(r) if '공항서비스부' in x][0]
             await A.evaluate(f"document.querySelectorAll('.mgatl:not([hidden]) button')[{i}].dispatchEvent(new PointerEvent('pointerdown',{{bubbles:true}}))")
             await A.type('#mgIn','게이트 장비 교체');await A.press('#mgIn','Enter');await A.wait_for_timeout(1500)
-            ms=call('GET','chans/all/msgs',None,cka)[1]['msgs'];m=[x for x in ms if '게이트 장비' in x['x']][0];chk(m['ment']==ky,'화면: 고른 쪽(공항서비스부 운영파트)만 언급',m['ment'])
-            await A.fill('#mgIn','@운영파트 고르지 않고 직접');await A.press('#mgIn','Enter');await A.wait_for_timeout(1500)
-            ms=call('GET','chans/all/msgs',None,cka)[1]['msgs'];m=[x for x in ms if '고르지 않고' in x['x']][0];chk(m['ment']=='','화면: 같은 이름 조직을 고르지 않으면(내 조직도 아니면) 아무에게도 안 감',m['ment'])
+            ms=call('GET','chans/all/msgs',None,cka)[1]['msgs'];m=[x for x in ms if '게이트 장비' in x['x']][0];chk(m['ment']==ky,'화면: 선택한 쪽(공항서비스부 운영파트)만 언급',m['ment'])
+            await A.fill('#mgIn','@운영파트 선택하지 않고 직접');await A.press('#mgIn','Enter');await A.wait_for_timeout(1500)
+            ms=call('GET','chans/all/msgs',None,cka)[1]['msgs'];m=[x for x in ms if '선택하지 않고' in x['x']][0];chk(m['ment']=='','화면: 같은 이름 조직을 선택하지 않으면(내 조직도 아니면) 아무에게도 안 감',m['ment'])
             await A.fill('#mgIn','@운항지원팀 확인');await A.wait_for_timeout(200);await A.keyboard.press('Escape');await A.press('#mgIn','Enter');await A.wait_for_timeout(1500)
             ms=call('GET','chans/all/msgs',None,cka)[1]['msgs'];m=[x for x in ms if x['x']=='@운항지원팀 확인'][0];chk(m['ment']=='d:운항지원팀','화면: 「@운항지원팀」 → 운항지원팀만',m['ment'])
             # S36-04: 상태 변경 + DM 1건이 한 응답에 → 안 읽음 1

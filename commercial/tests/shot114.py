@@ -1,5 +1,5 @@
 # 3.42.4: GPT 39차 — S39-01 같은 이름 연달아 · S39-02 옛 글 체크 · S39-03 자리별 강조 · 링크 안 @ · Liberaura 비밀번호 8자
-# (머리: shot113과 같은 준비) — S38-01 고른 대상은 @ 자리에 묶임(둘 중 하나를 지우면 남은 쪽만 · 작성 · 고치기 모두) · S38-02 띄어쓰기 있는 이름 전체 강조 · 서버 표 판 5(mord)
+# (머리: shot113과 같은 준비) — S38-01 선택한 대상은 @ 자리에 묶임(둘 중 하나를 삭제하면 남은 쪽만 · 작성 · 고치기 모두) · S38-02 띄어쓰기 있는 이름 전체 강조 · 서버 표 판 5(mord)
 import asyncio,json,os,re,subprocess,time,urllib.request,urllib.parse
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8791;URL=f'http://localhost:{PORT}/'
@@ -48,18 +48,18 @@ async def main():
             sel1="(()=>{const i=document.getElementById('ID'),k=i.value.indexOf('@');i.focus();i.setSelectionRange(k,k+'@운영파트 '.length);})()"
             sel2="(()=>{const i=document.getElementById('ID'),k=i.value.indexOf('@',1);i.focus();i.setSelectionRange(k,k+'@운영파트 '.length);})()"
             await pair('연달아1');await A.evaluate(sel1.replace('ID','mgIn'));await A.keyboard.press('Backspace');await A.press('#mgIn','Enter');await A.wait_for_timeout(1500)
-            m=last('연달아1');chk(m['ment']==ky and m['mo']==ky,'S39-01 작성: 연달아 둘 중 첫째를 지우면 둘째(공항서비스부)만',[m['ment'],m['mo'],m['x']])
+            m=last('연달아1');chk(m['ment']==ky and m['mo']==ky,'S39-01 작성: 연달아 둘 중 첫째를 삭제하면 둘째(공항서비스부)만',[m['ment'],m['mo'],m['x']])
             await pair('연달아2');await A.evaluate(sel2.replace('ID','mgIn'));await A.keyboard.press('Backspace');await A.press('#mgIn','Enter');await A.wait_for_timeout(1500)
-            m=last('연달아2');chk(m['ment']==kx and m['mo']==kx,'S39-01 작성: 둘째를 지우면 첫째(운항지원부)만',[m['ment'],m['mo'],m['x']])
+            m=last('연달아2');chk(m['ment']==kx and m['mo']==kx,'S39-01 작성: 둘째를 삭제하면 첫째(운항지원부)만',[m['ment'],m['mo'],m['x']])
             await pair('연달아3');await A.press('#mgIn','Enter');await A.wait_for_timeout(1500);m=last('연달아3');chk(m['mo']==kx+','+ky,'연달아 둘 다 남기면 자리 순서대로 둘 다',m['mo']);mid=m['id']
             async def edit(fn):
                 await A.hover(f'#mgFeed .mgp[data-id="{mid}"]');await A.click(f'#mgFeed .mgp[data-id="{mid}"] .mgacts [data-act="edit"]');await A.wait_for_timeout(200);await A.evaluate(fn);await A.keyboard.press('Backspace');await A.press('#mgEd','Enter');await A.wait_for_timeout(1500)
-            await edit(sel1.replace('ID','mgEd'));m=last('연달아3');chk(m['ment']==ky and m['mo']==ky,'S39-01 고치기: 첫째를 지우면 둘째만',[m['ment'],m['mo']])
+            await edit(sel1.replace('ID','mgEd'));m=last('연달아3');chk(m['ment']==ky and m['mo']==ky,'S39-01 고치기: 첫째를 삭제하면 둘째만',[m['ment'],m['mo']])
             await pair('연달아4');await A.press('#mgIn','Enter');await A.wait_for_timeout(1500);mid=last('연달아4')['id']
-            await edit(sel2.replace('ID','mgEd'));m=last('연달아4');chk(m['ment']==kx and m['mo']==kx,'S39-01 고치기: 둘째를 지우면 첫째만',[m['ment'],m['mo']])
+            await edit(sel2.replace('ID','mgEd'));m=last('연달아4');chk(m['ment']==kx and m['mo']==kx,'S39-01 고치기: 둘째를 삭제하면 첫째만',[m['ment'],m['mo']])
             # S39-02 화면: 옛 글 체크 다시 풀기
             await A.evaluate('__g.sync()');await A.wait_for_timeout(1200);await A.click(f'#mgFeed .mgp[data-id="{old["id"]}"] button.gckb');await A.wait_for_timeout(1500)
-            m=[x for x in call('GET','chans/all/msgs',None,cka)[1]['msgs'] if x['id']==old['id']][0];chk(m['x'].startswith('[ ]') and set(m['ment'].split(','))=={kx,ky},'S39-02 화면: 옛 글 체크를 바꿔도 두 대상 유지',[m['x'][:4],m['ment']])
+            m=[x for x in call('GET','chans/all/msgs',None,cka)[1]['msgs'] if x['id']==old['id']][0];chk(m['x'].startswith('[ ]') and set(m['ment'].split(','))=={kx,ky},'S39-02 화면: 옛 글 체크를 변경해도 두 대상 유지',[m['x'][:4],m['ment']])
             # S39-03 · 링크 안 @
             st,j,_=call('POST','msgs',{'ch':'all','x':'@운영파트 @운영파트 자리별 강조','ment':[kx,ky],'mord':[kx,ky]},cka);m3=j['msg']['id']
             st,j,_=call('POST','msgs',{'ch':'all','x':'https://example.com/@운영파트 와 @운영파트 링크 시험','ment':[kx],'mord':[kx]},cka);m4=j['msg']['id']

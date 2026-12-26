@@ -1,5 +1,5 @@
 /* ══════════ 운항 · 승무원 스케줄 — 팀 스케줄(3.134.0) · 서버 crew/team ══════════
-   부서장 · 본부장 · 범위 담당은 자기 팀원의 확정 근무만(작성 중 근무 · 다른 팀은 안 보임). 전사 담당은 부서를 골라 봄.
+   부서장 · 본부장 · 범위 담당은 자기 팀원의 확정 근무만(작성 중 근무 · 다른 팀은 안 보임). 전사 담당은 부서를 선택해 봄.
    이름을 누르면 그 사람의 개인 스케줄(승무원 본인이 보는 형식)을 창으로 보여 줌 */
 const CW_TK={flt:'비행',dh:'편승',gnd:'지상',trn:'교육',asb:'공항 대기',hsb:'자택 대기',lv:'휴가'};
 async function cwTmLoad(k){const q=`crew/team?page=${CW.tmPage||0}&from=${CW.d0}&to=${CW.d0+CW.days*cwDy}${CW.tmD!=null?'&dept='+encodeURIComponent(CW.tmD):''}`,r=await gApi('GET',q);if(k!==CW.seq)return;CW.tm=null;CW.err=null;

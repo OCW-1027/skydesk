@@ -21,7 +21,7 @@ async def main():
         await pg.evaluate("go('entry')");await pg.select_option('#enStn','FUK');await pg.wait_for_timeout(200)
         c=pg.locator('#enTbl input[data-c="3"]').first;await c.fill('66');await c.press('Enter');await pg.wait_for_timeout(2500)
         print('written after one edit:',[x for x in await pg.evaluate("window.__w") if not x.startswith('접속_')])
-        # 내 파일을 누가 지우면 다시 쓰는지
+        # 내 파일을 누가 삭제하면 다시 쓰는지
         mine=[k for k in await pg.evaluate("Object.keys(window.__files)") if k.startswith('입력_김대리_') and '기준' in k]
         await pg.evaluate("n=>{delete window.__files[n]}",mine[0]);await pg.evaluate("document.getElementById('hbNow').click()");await pg.wait_for_timeout(1500)
         print('healed:',mine[0] in await pg.evaluate("Object.keys(window.__files)"))

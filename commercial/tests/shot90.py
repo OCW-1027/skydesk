@@ -36,7 +36,7 @@ async def main():
           /* S22-02: JJA 기종 메모 「A320 #1」 · KAL 321석으로 시장 분석 계산 → 팀에서 KAL 340석(u 1100) 받음 → 재진입 */
           DB.mkCfg={al:{JJA:{t:'A320 #1',u:900,by:'A'},KAL:{s:321,u:1000,by:'A'}},rt:{}};M.d=null;M.lfR=null;await F.mkLoad();for(let i=0;i<100&&(M.busy||!M.d);i++)await __sleep(100);
           const dv0=M.dv,d0=M.d;F.mergeShare({type:'tw-hub-data',mkc:{'al|KAL':{s:340,u:1100,by:'B'}}});F.mkOpen();await __sleep(300);o.b={dv:M.dv>dv0,same:M.d===d0,s:DB.mkCfg.al.KAL.s};
-          /* 메모의 # 뒤를 바꿔도(좌석 그대로) 다시 계산됨 — 메모만 바뀐 것도 좌석 지문 변화 */
+          /* 메모의 # 뒤를 변경해도(좌석 그대로) 다시 계산됨 — 메모만 바뀐 것도 좌석 지문 변화 */
           const dv1=M.dv;F.mergeShare({type:'tw-hub-data',mkc:{'al|JJA':{t:'A320 #2',u:1200,by:'B'}}});F.mkOpen();await __sleep(300);o.b.memo=M.dv>dv1;
           DB.mkCfg=cfg0;DB.ui.me=me0;M.d=null;return o;})()""")
         a,b2=r['a'],r['b']

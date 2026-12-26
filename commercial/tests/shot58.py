@@ -54,11 +54,11 @@ async def main():
         print('ap:',await kp(pg))
         await jclick(pg,'#spReset');await pg.wait_for_timeout(1500)
         await jclick(pg,'#spDays button[data-v="c"]');await pg.wait_for_timeout(500)
-        # 3.30.6: 시작일만 먼저 바꾼 중간 상태(2011 ~ 오늘)는 받지 않고 「조회 기간 확인」만 표시 → 끝 날까지 넣으면 두 달만 받음
+        # 3.30.6: 시작일만 먼저 변경한 중간 상태(2011 ~ 오늘)는 받지 않고 「조회 기간 확인」만 표시 → 끝 날까지 넣으면 두 달만 받음
         await pg.fill('#spFrom','2011-05-01');await pg.dispatch_event('#spFrom','change');await pg.wait_for_timeout(600)
         big=await pg.evaluate("(()=>{const S=__tw.f().MSUP();return {card:!!document.getElementById('spBig'),loading:!!S.loadingW,months:Object.keys(S.A.m).length};})()")
         print('조회 기간 확인:',big);okb=big['card'] and not big['loading'] and big['months']<40
-        print('ok   시작일만 바꾼 중간 범위는 받지 않음' if okb else 'FAIL 중간 범위 확인');BAD.append('big range') if not okb else None
+        print('ok   시작일만 변경한 중간 범위는 받지 않음' if okb else 'FAIL 중간 범위 확인');BAD.append('big range') if not okb else None
         await pg.fill('#spTo','2011-06-30');await pg.dispatch_event('#spTo','change');await ready(pg)
         y=await pg.evaluate("(()=>{const F=__tw.f(),W=F.msupWin();return {from:W.cur[0],to:W.cur[W.cur.length-1],n:W.cur.length,card:!!document.getElementById('spBig')};})()")
         print('Y2011 기간:',y);oky=y['from']=='2011-05-01' and y['to']=='2011-06-30' and y['n']==61 and not y['card']

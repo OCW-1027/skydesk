@@ -40,7 +40,7 @@ async def main():
                     chk(KK==['POST'] and '수집 중' in t,'「지금 수집」(메이커 · 마케팅 책임자): 수집 요청 → 단추 잠금',[KK,t])
                 t=await A.inner_text('#prmBody');n=await A.evaluate("document.querySelectorAll('[data-pm=nday]').length")
                 chk('2026년 12월' in t and n>=2 and '영구 보관' in t,f'{dv}: 연도 → 월(자동) → 일자 칩',[n,t[:200]])
-                await A.click('[data-pm=nday]:nth-of-type(2)');await A.wait_for_function("document.querySelector('[data-pm=nday]:nth-of-type(2)').getAttribute('aria-pressed')==='true'",timeout=10000);d=await A.evaluate("document.querySelectorAll('.prmday').length");chk(d==1,f'{dv}: 일자를 고르면 그날 기사만',d)
+                await A.click('[data-pm=nday]:nth-of-type(2)');await A.wait_for_function("document.querySelector('[data-pm=nday]:nth-of-type(2)').getAttribute('aria-pressed')==='true'",timeout=10000);d=await A.evaluate("document.querySelectorAll('.prmday').length");chk(d==1,f'{dv}: 일자를 선택하면 그날 기사만',d)
                 await A.click('[data-pm=nym][data-v=""]');t=await A.inner_text('#prmBody');chk('최근 60일' in t,f'{dv}: 최근 60일로 돌아가기')
                 if dv=='폰':
                     m=await A.evaluate("document.documentElement.scrollWidth");chk(m<=w+1,'폰: 가로 넘침 없음',m)

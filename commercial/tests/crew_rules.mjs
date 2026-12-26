@@ -150,7 +150,7 @@ for (const [comp, ft, fdp] of [['C1', 8, 13], ['C1F1', 8, 13], ['C1F1E1', 12, 15
   const q = [one(Date.UTC(2027, 1, 10), 600), one(Date.UTC(2027, 1, 13), 600), one(Date.UTC(2027, 2, 10), 600), one(Date.UTC(2027, 2, 13), 600), one(Date.UTC(2027, 3, 10), 600), one(Date.UTC(2027, 3, 13), 360)];
   r = C.checkPerson(PC, q, cfg, { known: B - 60 * D }); t('회사 규정: 3개월 한도', has(r, 'CC_FT3M', q[5].id) && !has(r, 'CC_FT3M', q[4].id), r.findings);
 }
-/* ── 설정 덮어쓰기는 기본값을 바꾸지 않음 ── */
+/* ── 설정 덮어쓰기는 기본값을 변경하지 않음 ── */
 { const c = C.config({ fc: { duty: { d7: 55 } } }); t('설정 병합', c.fc.duty.d7 === 55 && c.fc.duty.d28 === 190 && C.DEFAULT.fc.duty.d7 === 60 && c.fc.rest.length === 13 && c.fc.day.C2F1[1] === 16.5); }
 /* ── 무작위 대조: 굴리는 창 계산을 1분 눈금 전수 계산과 비교 ── */
 { let seed = 20261213; const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff, ri = (a, b) => a + Math.floor(rnd() * (b - a + 1));

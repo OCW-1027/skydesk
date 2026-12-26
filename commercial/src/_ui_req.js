@@ -1,4 +1,4 @@
-/* ══════════ 업무 · 요청(3.46.0) — 하려는 일을 고르면 필요한 칸만, 결재선은 규칙이 자동으로 ══════════
+/* ══════════ 업무 · 요청(3.46.0) — 하려는 일을 선택하면 필요한 칸만, 결재선은 규칙이 자동으로 ══════════
    기안문 · 품의서 · 시행문 같은 서식 문서(본문 편집기 · 내역 표 · 합계)와 기존 신청서(휴가 · 지출 …)를 한 화면에서 씀.
    보안 등급 · 보존 연한 · 수신 부서 · 관련 문서 · 첨부 · 임시 저장 · 나의 결재선 · 결재란이 찍힌 인쇄(브라우저의 PDF 저장 포함).
    드롭다운 없이 단추 · 칩만. 서식 본문은 정해진 덩어리(문단 · 제목 · 목록 · 표 · 구분선, 굵게 · 기울임 · 밑줄)로만 저장 — 붙여 넣은 글의 서식 · 그림은 버림 */
@@ -56,7 +56,7 @@ function rqDraw(){const f=rqForm(),s=f.spec,S=RQ.st,fav=RQ.favs.includes(f.id);
       ${s.files===0?'':`<div class="rqfld rqw"><span class="rqlb">첨부 <small class="msg">최대 ${RQ.file.n}개 · 파일당 ${(RQ.file.max/1e6).toFixed(1)}MB</small></span><div class="rqrel">${S.files.map(x=>`<span class="appl">📎 ${esc(x.nm)} <small>${Math.max(1,Math.round(x.size/1024))} KB</small><button data-filex="${esc(x.id)}" aria-label="삭제">✕</button></span>`).join('')}<label class="btn sm rqup">＋ 파일 첨부<input type="file" id="rqFile" multiple hidden></label></div></div>`}</section>
     <div class="rqfoot"><span class="msg" id="rqM"></span><button class="btn" data-rq="save">임시 보관</button><button class="btn" data-rq="print">미리보기 · 인쇄</button><button class="btn pri" data-rq="go">상신</button></div></aside></div></div>`;
   rqLineDraw();rqLv();}
-/* 3.166.0 휴가 신청: 고른 기간이 며칠로 세어지는지 — 셈은 서버(wk/lvdays) */
+/* 3.166.0 휴가 신청: 선택한 기간이 며칠로 세어지는지 — 셈은 서버(wk/lvdays) */
 const rqLvOn=()=>{const f=rqForm(),s=rqSpec();return !!f&&GS.on&&(f.id==='f_leave'||s.link==='leave')&&['kind','from','to'].every(k=>(s.fields||[]).some(x=>x.k===k));};
 function rqLv(){if(!rqLvOn())return;const F=document.querySelector('#rqMain .rqflds');if(!F)return;let el=$('rqLv');if(!el){el=document.createElement('p');el.id='rqLv';el.className='msg rqw rqlv';el.setAttribute('role','status');const to=F.querySelector('[data-k="to"]');(to?to.closest('.rqfld'):F.lastElementChild).after(el);}
   const g=k=>(F.querySelector(`input[data-k="${k}"]`)||{}).value||'',kd=(F.querySelector('[data-k="kind"] [aria-pressed="true"]')||{dataset:{}}).dataset.sel||'',a=g('from'),b=g('to'),n=RQ.lvN=(RQ.lvN||0)+1;el.classList.remove('apwarn');
@@ -112,7 +112,7 @@ document.addEventListener('click',async e=>{const root=e.target.closest('#pRq');
   if(act==='lineEd'){apvLineDlg(S.line||S.auto||[],st=>{S.line=st;S.lineNm='직접 지정';rqLineDraw();});return;}
   if(act==='lineSave'){const L=S.line||S.auto;if(!L||!L.length)return;wkMemoDlg('나의 결재선 저장','현재 결재선에 이름을 지정하여 저장합니다. 다음 기안부터 바로 선택할 수 있습니다.','이름','저장',1,async v=>{const r=await gApi('POST','gw/lines',{nm:v,steps:L});if(!r.ok){noticeMsg(r.err||'저장하지 못했습니다.',1);return;}msgDlgX();RQ.lines=null;noticeMsg('나의 결재선이 저장되었습니다.');rqLine();});return;}
   if(b.dataset.ln!=null){const x=(RQ.lines||[]).find(y=>y.id===b.dataset.ln);S.line=x?x.steps:null;S.lineNm=x?x.nm:'';rqLineDraw();return;}
-  if(b.dataset.sel!=null){const box=b.closest('[data-k]');S.vals[box.dataset.k]=b.dataset.sel;box.querySelectorAll('.wkpick').forEach(c=>c.setAttribute('aria-pressed',String(c===b)));const sf=rqSpec().self;if(sf&&sf.k===box.dataset.k)rqLine();return;}   // 3.51.0 본인 전결 값을 고르면 결재선 다시
+  if(b.dataset.sel!=null){const box=b.closest('[data-k]');S.vals[box.dataset.k]=b.dataset.sel;box.querySelectorAll('.wkpick').forEach(c=>c.setAttribute('aria-pressed',String(c===b)));const sf=rqSpec().self;if(sf&&sf.k===box.dataset.k)rqLine();return;}   // 3.51.0 본인 전결 값을 선택하면 결재선 다시
   if(b.closest('[data-opt]')){const k=b.closest('[data-opt]').dataset.opt,v=b.dataset.v;if(k==='recv'||k==='ccD'){S[k]=S[k].includes(v)?S[k].filter(x=>x!==v):S[k].concat(v).slice(0,10);b.setAttribute('aria-pressed',String(S[k].includes(v)));}else{S[k]=k==='keep'?+v:v;b.parentNode.querySelectorAll('.wkpick').forEach(c=>c.setAttribute('aria-pressed',String(c===b)));const ik=$('rqIK'),is=$('rqIS');if(ik)ik.textContent=RQKEEP[S.keep]||'';if(is)is.textContent=RQSEC[S.sec]||'';}return;}
   if(b.dataset.relx!=null){rqKeep();S.rel=S.rel.filter(x=>x.id!==b.dataset.relx);rqDraw();return;}
   if(b.dataset.filex!=null){rqKeep();const id=b.dataset.filex;S.files=S.files.filter(x=>x.id!==id);gApi('POST',`gw/files/${gE(id)}/del`);rqDraw();return;}

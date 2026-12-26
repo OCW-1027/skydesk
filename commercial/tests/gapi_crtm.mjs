@@ -54,6 +54,6 @@ for (const pth of [`crew/pairs?from=${t0 - D}&to=${t0 + 6 * D}`, `crew/hist?from
 [a, ja] = await call(E1, 'GET', q); ck(a === 404, '일반 직원 404', a);
 [a, ja] = await call(CB, 'GET', 'crew/cfg'); ck(ja.can.view === 1 && ja.can.team === 1, '범위 편성 담당(crew 3 부서)은 편성 화면 유지', ja.can);
 [a, ja] = await call(MK, 'GET', q); ck(a === 200 && ja.all === 1 && ja.people.length === 4 && ja.depts.length === 2, '전사(메이커): 모든 팀 · 부서 고르기', [a, ja.all, ja.people && ja.people.length, ja.depts]);
-[a, ja] = await call(MK, 'GET', q + '&dept=' + encodeURIComponent('객실2팀')); ck(a === 200 && ja.people.length === 1 && ja.rows.length === 1 && ja.rows[0].id === 'd4', '부서를 고르면 그 팀만', [ja.people && ja.people.length, ja.rows && ja.rows.map(r => r.id)]);
+[a, ja] = await call(MK, 'GET', q + '&dept=' + encodeURIComponent('객실2팀')); ck(a === 200 && ja.people.length === 1 && ja.rows.length === 1 && ja.rows[0].id === 'd4', '부서를 선택하면 그 팀만', [ja.people && ja.people.length, ja.rows && ja.rows.map(r => r.id)]);
 [a] = await call(H1, 'GET', `crew/team?from=${t0}&to=${t0 + 40 * D}`); ck(a === 400, '기간 35일 넘으면 400', a);
 console.log(`\n== gapi_crtm: ${BAD.length ? 'FAIL ' + BAD.length : '모두 통과 ' + OKN}`, BAD); try { fs.unlinkSync(tmp); } catch (e) { } if (BAD.length) process.exit(1);

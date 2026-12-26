@@ -48,11 +48,11 @@ async def main():
             await pg.evaluate("go('entry')");await pg.wait_for_timeout(700)
             if not await pg.evaluate("document.getElementById('enHist').getBoundingClientRect().width>0"):await pg.click('#enCond');await pg.wait_for_timeout(300)   # 휴대폰은 조건 줄이 접혀 있음
             await pg.evaluate("document.getElementById('enHist').scrollIntoView({block:'center'})");await pg.click('#enHist');await pg.wait_for_timeout(300)
-            m0=await pg.inner_text('#enMsg');chk('먼저 선택' in m0 and await pg.evaluate("document.getElementById('histDlg').hidden"),f'{nm}: 예약 입력 「변경 이력」 — 칸을 고르지 않으면 안내 문구',m0)
+            m0=await pg.inner_text('#enMsg');chk('먼저 선택' in m0 and await pg.evaluate("document.getElementById('histDlg').hidden"),f'{nm}: 예약 입력 「변경 이력」 — 칸을 선택하지 않으면 안내 문구',m0)
             cell=await pg.evaluate("(()=>{const i=document.querySelector('#enTbl input[data-k]');if(!i)return false;i.scrollIntoView({block:'center'});i.focus();return true;})()");await pg.wait_for_timeout(200)
             if cell:
                 await pg.evaluate("document.getElementById('enHist').scrollIntoView({block:'center'})");await pg.click('#enHist');await pg.wait_for_timeout(400)
-                chk(await pg.evaluate("!document.getElementById('histDlg').hidden"),f'{nm}: 칸을 고른 뒤 「변경 이력」 → 이력 창이 열림')
+                chk(await pg.evaluate("!document.getElementById('histDlg').hidden"),f'{nm}: 칸을 선택한 뒤 「변경 이력」 → 이력 창이 열림')
                 await pg.keyboard.press('Escape');await pg.wait_for_timeout(300);chk(await pg.evaluate("document.getElementById('histDlg').hidden"),f'{nm}: 이력 창은 Esc로 닫힘')
                 await pg.click('#enHist');await pg.wait_for_timeout(300);await pg.mouse.click(5,h-5);await pg.wait_for_timeout(300);chk(await pg.evaluate("document.getElementById('histDlg').hidden"),f'{nm}: 이력 창은 바깥을 누르면 닫힘')
             else:chk(False,f'{nm}: 예약 입력 표에 입력 칸이 없음')

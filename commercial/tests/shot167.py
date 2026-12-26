@@ -46,7 +46,7 @@ async def main():
                 chk(r['pick'] and len(r['sub'])>=5 and r['n']>=100,dv+' 급여: 조직 고르기 · 본부별 소계',r)
                 await A.click('#pPay [data-pyo="ar"][data-v="ovs"]');await A.wait_for_timeout(500)
                 r=await A.evaluate("({rows:[...document.querySelectorAll('#pPay .pytbl tbody tr')].map(x=>x.innerText.split('\\n').slice(0,2).join(' ')),sum:(document.querySelector('#pPay .pysum2')||{}).innerText||''})")
-                chk(len(r['rows'])>=3 and all(('도쿄' in x or '오사카' in x or '후쿠오카' in x) for x in r['rows']) and '고른 조직 인원' in r['sum'],dv+' 급여: 해외만 → 해외 지점 직원 · 합계',r)
+                chk(len(r['rows'])>=3 and all(('도쿄' in x or '오사카' in x or '후쿠오카' in x) for x in r['rows']) and '선택한 조직 인원' in r['sum'],dv+' 급여: 해외만 → 해외 지점 직원 · 합계',r)
                 await A.click('#pPay [data-pyo="ar"][data-v="dom"]');await A.wait_for_timeout(300);await A.click('#pPay [data-pyo="hq"][data-v="객실본부"]');await A.wait_for_timeout(300)
                 r=await A.evaluate("({dp:[...document.querySelectorAll('#pPay [data-pyo=dp]')].map(x=>x.dataset.v),sub:[...document.querySelectorAll('#pPay .pysub tbody tr td:first-child')].map(x=>x.innerText)})")
                 chk('객실승무1팀' in r['dp'] and '객실승무4팀' in r['dp'] and len(r['sub'])>=4,dv+' 급여: 국내 → 객실본부 → 부서 칩 · 부서별 소계',r)
@@ -57,7 +57,7 @@ async def main():
                 t=await A.inner_text('#hmN');chk('가상 승무원 48명' in t,dv+' 인사 관리: 가상 승무원 수 안내',t)
                 await A.click('#pHrm [data-hmo="hq"][data-v="객실본부"]');await A.wait_for_timeout(300);await A.click('#pHrm [data-hmo="dp"][data-v="객실승무2팀"]');await A.wait_for_timeout(2000)
                 r=await A.evaluate("({n:document.querySelectorAll('#hmRows .hmrow').length,t:document.getElementById('hmN').textContent})")
-                chk(r['n']>=11,dv+' 인사 관리: 부서를 고르면 가상 승무원도 목록에',r)
+                chk(r['n']>=11,dv+' 인사 관리: 부서를 선택하면 가상 승무원도 목록에',r)
                 await A.screenshot(path=f'/tmp/s167_hrm_{dv}.png');await A.context.close()
                 # 신규 입사 등록
                 A=await page(w,h,'hrm');await A.wait_for_timeout(1200);await A.click('#pHrm [data-hm="join"]');await A.wait_for_selector('#hjNm')

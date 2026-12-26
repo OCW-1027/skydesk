@@ -86,10 +86,10 @@ async def main():
             await pg.evaluate("([k,v])=>{const e=document.querySelector('.spsi[data-rsk=\"'+k+'\"]');e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));}",[k,v]);await pg.wait_for_timeout(700)
             return await pg.evaluate("(()=>{const S=__tw.f().MSUP();return [Math.round(S.rows[0].lf*100)/100,Math.round(S.lfR.find(x=>x.k==='ICN-NRT').lf*100)/100,S.rows.length];})()")
         a=r['lf0'];b1=await seat('500') if r['inp'] else None;c1=await seat('') if r['inp'] else None
-        chk(r['inp'] and a==[73.71,73.71,1] and b1==[60,60,1] and c1==[73.71,73.71,1],'S7-04 노선 선택 중 대한항공 A380 좌석을 500석으로 저장 → 노선표 · 카드 모두 73.71% → 60%, 지우면 둘 다 73.71%',[a,b1,c1])
+        chk(r['inp'] and a==[73.71,73.71,1] and b1==[60,60,1] and c1==[73.71,73.71,1],'S7-04 노선 선택 중 대한항공 A380 좌석을 500석으로 저장 → 노선표 · 카드 모두 73.71% → 60%, 삭제하면 둘 다 73.71%',[a,b1,c1])
         hasR=await pg.evaluate("!!document.querySelector('.spsi[data-rsk=\"R:HL7611\"]')")
         d1=await seat('450','R:HL7611') if hasR else None;e1=await seat('','R:HL7611') if hasR else None
-        chk(hasR and d1==[66.67,66.67,1] and e1==[73.71,73.71,1],'S7-04 기번(HL7611) 좌석을 450석으로 저장 → 둘 다 66.67%, 지우면 둘 다 73.71%',[d1,e1])
+        chk(hasR and d1==[66.67,66.67,1] and e1==[73.71,73.71,1],'S7-04 기번(HL7611) 좌석을 450석으로 저장 → 둘 다 66.67%, 삭제하면 둘 다 73.71%',[d1,e1])
         # S7-05: 1년 + 52주 전 비교 — 두 기간이 겹치는 날은 양쪽 합계에
         r=await pg.evaluate("""(async()=>{const F=__tw.f(),S=F.MSUP(),ms=[];for(let y=2024;y<=2026;y++)for(let m=1;m<=12;m++)ms.push(y+'-'+String(m).padStart(2,'0'));F.stPut('rsc','T:KE|388',{s:100});
           __prep({idx:{from:'2024-12-01',to:'2026-12-04',months:ms},days:365,cmp:'yoy',got:ms,a:{'2025-12-05':[1,100],'2025-06-01':[1,40]},live:{'2025-12-05':1,'2025-06-01':1}});S.wd=false;   /* 3.32.0: 겹치는 날 합산 검사이므로 요일 맞춤 끔(켜면 짝 없는 일요일 2025-06-01이 빠져 비교도 100%) */

@@ -122,7 +122,7 @@ const [, snapshot] = await X('open', { k: K, code: L1.code });
 [st, j] = await X('open', { k: K3, code: L3.code }); ck(st === 200 && j.done === 1 && j.st === 'ok' && j.doc.hash === HASH && !j.vk && !j.doc.body && !j.files, 'X53 서명 뒤 같은 링크: 확인서만(본문 · 첨부 · 세션 없음)', j);
 [st, j] = await X('sign', { k: K3, vk: OV.vk, img: SIGP, agree: 1, hash: HASH }); ck(st === 409 && j.c === 'state', 'X54 다시 서명 409', [st, j]);
 /* 변조 탐지 */
-sq.prepare(`UPDATE ctr_steps SET sig=json_set(sig, '$.nm', '다른 사람') WHERE doc=? AND no=3`).run(ID); [st, j] = await call(A, 'GET', `ctr/docs/${ID}/verify`); ck(j.same === 0, 'X55 외부 서명자 이름을 바꾸면 지문 불일치', j.same); sq.prepare(`UPDATE ctr_steps SET sig=json_set(sig, '$.nm', '다나카 유키') WHERE doc=? AND no=3`).run(ID);
+sq.prepare(`UPDATE ctr_steps SET sig=json_set(sig, '$.nm', '다른 사람') WHERE doc=? AND no=3`).run(ID); [st, j] = await call(A, 'GET', `ctr/docs/${ID}/verify`); ck(j.same === 0, 'X55 외부 서명자 이름을 변경하면 지문 불일치', j.same); sq.prepare(`UPDATE ctr_steps SET sig=json_set(sig, '$.nm', '다나카 유키') WHERE doc=? AND no=3`).run(ID);
 {
   const [status, data] = await call(MK, 'GET', 'admin/export?t=ctr_steps');
   const rows = (data.rows || []).filter(r => r.doc === ID);

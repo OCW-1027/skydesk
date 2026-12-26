@@ -45,7 +45,7 @@ async def main():
                     chk(m['r']<=390 and m['br']<=390 and m['bh']<48 and m['sw']<=390,'폰: 파트장 단추 한 줄 · 넘침 없음',m);await A.screenshot(path=os.path.join(HERE,'shot180_phpl.png'))
                 await A.click('[data-hm=darea]');await A.wait_for_selector('.hmdar',timeout=15000)
                 r=await A.evaluate("(()=>{const r=[...document.querySelectorAll('.hmdar')];return {n:r.length,c:r[0].querySelectorAll('[data-hm=dachip]').length,auto:!!r[0].querySelector('small'),dis:document.querySelector('[data-hm=dasave]').disabled,sel:document.querySelectorAll('select').length}})()")
-                chk(r['n']>3 and r['c']==3 and r['dis'],f'{dv}: 부서 국내/해외 — 부서마다 자동 · 국내 · 해외 칩, 바꾸기 전 저장 꺼짐',r)
+                chk(r['n']>3 and r['c']==3 and r['dis'],f'{dv}: 부서 국내/해외 — 부서마다 자동 · 국내 · 해외 칩, 변경하기 전 저장 꺼짐',r)
                 d0=await A.evaluate("document.querySelector('.hmdar [data-hm=dachip]').dataset.d")
                 await A.click(f'.hmdar [data-hm=dachip][data-d="{d0}"][data-v=ovs]');await A.click('[data-hm=dasave]');await A.click('#cfmOk');await A.wait_for_timeout(1500)
                 _,da,_=call('GET','hr/deptarea',None,ck);a=[x for x in da['rows'] if x['dept']==d0][0]['area']

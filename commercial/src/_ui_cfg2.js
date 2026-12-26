@@ -59,11 +59,11 @@ async function cfgRtkClick(e){const b=e.target.closest('button');if(!b)return;co
   if(d.rtview){RTK.st=st;RTK.v='todo';go('rtk');return;}if(!cfgAdm())return;
   if(d.rtsm){const n=rtkSample(st);rtkEdAfter();noticeMsg(n?`예시 업무 ${n}개를 넣었습니다. 회사 업무에 맞게 고쳐 쓰세요.`:'예시 묶음이 이미 들어 있습니다.');return;}
   if(b.id==='rtkAdd'){const id='T'+Date.now().toString(36);planSave('rtk',id,{id,nm:'새 업무',cat:'운송',cyc:'M',dom:1,stn:st,from:today()});dirty();rtkEdAfter();const i=document.querySelector(`#cfgRtk [data-rt="${id}"] [data-f="nm"]`);if(i){i.focus();i.select();}return;}
-  if(b.id==='rtkSmpClr'){if(!(await ask('예시로 넣은 정기 업무를 지울까요?\n넣은 뒤 수정한 업무와 직접 추가한 업무는 남깁니다.')))return;let n=0;for(const t of rtkAll(st))if(t.smp){planSave('rtk',t.id,{id:t.id,del:1});n++;}dirty();rtkEdAfter();noticeMsg(`예시 업무 ${n}개를 지웠습니다.`);return;}
-  if(d.rtx){const t=DB.rtk[d.rtx];if(!t||!(await ask(`「${t.nm}」 업무를 삭제할까요? (완료 기록은 남습니다)`)))return;planSave('rtk',t.id,{id:t.id,del:1});dirty();rtkEdAfter();return;}}
+  if(b.id==='rtkSmpClr'){if(!(await ask('예시로 넣은 정기 업무를 삭제하시겠습니까?\n넣은 뒤 수정한 업무와 직접 추가한 업무는 남깁니다.')))return;let n=0;for(const t of rtkAll(st))if(t.smp){planSave('rtk',t.id,{id:t.id,del:1});n++;}dirty();rtkEdAfter();noticeMsg(`예시 업무 ${n}개를 삭제했습니다.`);return;}
+  if(d.rtx){const t=DB.rtk[d.rtx];if(!t||!(await ask(`「${t.nm}」 업무를 삭제하시겠습니까? (완료 기록은 남습니다)`)))return;planSave('rtk',t.id,{id:t.id,del:1});dirty();rtkEdAfter();return;}}
 function cfgRtkChange(e){if(!cfgAdm())return;const tr=e.target.closest('[data-rt]'),f=e.target.dataset.f;if(!tr||!f)return;const t=Object.assign({},DB.rtk[tr.dataset.rt]);if(!t.id)return;let v=e.target.value;
   if(f==='nm'){v=v.trim();if(!v){$('rtkMsg').textContent='업무 이름은 비울 수 없습니다.';e.target.value=t.nm;return;}}if(f==='lead')v=v===''?'':Math.max(0,Math.min(90,Math.round(+v||0)));if(f==='dow'||f==='mon')v=+v;if(f==='dom'&&v!=='L')v=+v;if(f==='who'||f==='memo')v=v.trim();
-  t[f]=v;if(f==='cyc'){delete t.lead;if(v==='1'&&!t.dt)t.dt=today();}delete t.smp;if(f!=='nm'&&f!=='who'&&f!=='memo'&&f!=='cat'&&f!=='lead')t.from=today();   // 주기 · 기준일을 바꾸면 오늘부터 다시 셈
+  t[f]=v;if(f==='cyc'){delete t.lead;if(v==='1'&&!t.dt)t.dt=today();}delete t.smp;if(f!=='nm'&&f!=='who'&&f!=='memo'&&f!=='cat'&&f!=='lead')t.from=today();   // 주기 · 기준일을 변경하면 오늘부터 다시 셈
   planSave('rtk',t.id,t);dirty();if(f==='cyc'||f==='stn')rtkEdRender();else $('rtkMsg').textContent='저장했습니다.';try{todoBadge();}catch(x){}try{rtkBadge();}catch(x){}}
 
 function cfgWire(){$('cfgDept').addEventListener('click',e=>{const b=e.target.closest('button');if(b)cfgDeptShow(b.dataset.v);});

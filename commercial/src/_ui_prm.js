@@ -21,7 +21,7 @@ function prmDraw(){const el=$('prmBody');if(!el)return;const T=[['sum','마케�
   const head=`<div class="prmhd"><h2>홍보 · 마케팅</h2><div class="prmtabs">${T.map(([k,l])=>`<button type="button" class="wkpick" data-pm="tab" data-v="${k}" aria-pressed="${PRM.tab===k}">${l}</button>`).join('')}</div></div>`;
   if(PRM.err){el.innerHTML=head+`<p class="msg apwarn">${esc(PRM.err)}</p>`;return;}
   const KN={camp:'캠페인',cont:'콘텐츠',bud:'예산',exp:'집행',ptn:'제휴사',pp:'제휴 실적',voc:'고객의 소리',nps:'NPS',clip:'스크랩'},cutN=(PRM.cut||[]).filter(k=>k!=='clip'||PRM.tab==='news');
-  const cutH=cutN.length?`<p class="msg apwarn prmcut">자료가 많아 최근 것만 보여 줍니다 — ${cutN.map(k=>`${KN[k]||k} ${(PRM.cnt[k]||0).toLocaleString('ko-KR')}건 중 최근 2,000건`).join(' · ')}. 예산 집행 합계는 전체 기준입니다.</p>`:'';   /* W540-29 */
+  const cutH=cutN.length?`<p class="msg apwarn prmcut">자료가 많아 최근 것만 표시합니다 — ${cutN.map(k=>`${KN[k]||k} ${(PRM.cnt[k]||0).toLocaleString('ko-KR')}건 중 최근 2,000건`).join(' · ')}. 예산 집행 합계는 전체 기준입니다.</p>`:'';   /* W540-29 */
   el.innerHTML=head+cutH+(PRM.tab==='camp'?prmCampHtml():PRM.tab==='cont'?prmContHtml():PRM.tab==='bud'?prmBudHtml():PRM.tab==='ptn'?prmPtnHtml():PRM.tab==='voc'?prmVocHtml():PRM.tab==='news'?prmNewsHtml():PRM.tab==='px'?prmPxHtml():prmSumHtml());
   if(PRM.tab==='news'&&!PRM.news&&!PRM.nerr)prmNewsLoad();if(PRM.tab==='px'&&!PRM.px)prmPxLoad();}
 /* 마케팅 브리핑(3.97.2 「한눈에」에서 이름 변경) */
@@ -116,7 +116,7 @@ async function prmContSave(id){const m=$('prmDm'),g=i=>($(i)||{}).value||'',d={t
 document.addEventListener('keydown',e=>{if(e.key==='Enter'){const r=e.target.closest&&e.target.closest('tr[data-pm=camp]');if(r)prmCamp(r.dataset.id);}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-pm]');if(!b||!(b.closest('#prmBody')||b.closest('.prmdet')||b.closest('.prmform')))return;const k=b.dataset.pm;
   if(k==='tab'){PRM.tab=b.dataset.v;prmDraw();return;}
-  if(k==='seed'){if(PRM.busy)return;PRM.busy=1;b.disabled=true;const r=await gApi('POST','mk/seed',{});PRM.busy=0;if(!r.ok){b.disabled=false;noticeMsg(r.err||'가상 자료를 넣지 못했습니다.');return;}PRM.px=null;await prmLoad();prmDraw();noticeMsg('홍보 · 마케팅 가상 자료를 넣었습니다(캠페인 · 콘텐츠 · 예산 · 제휴 · 고객의 소리 · NPS).');return;}
+  if(k==='seed'){if(PRM.busy)return;PRM.busy=1;b.disabled=true;const r=await gApi('POST','mk/seed',{});PRM.busy=0;if(!r.ok){b.disabled=false;noticeMsg(r.err||'가상 자료를 등록하지 못했습니다.');return;}PRM.px=null;await prmLoad();prmDraw();noticeMsg('홍보 · 마케팅 가상 자료를 넣었습니다(캠페인 · 콘텐츠 · 예산 · 제휴 · 고객의 소리 · NPS).');return;}
   if(k==='chip'){const f=b.dataset.k,v=b.dataset.v;
     if(f==='cf'||f==='tf'||f==='tk'){PRM[f]=v;prmDraw();return;}
     const grp=b.closest('.wkchips');if(b.dataset.multi){const key={ch:'ch',tch:'ch',tlg:'lang'}[f],L=PRM.fx[key];const i=L.indexOf(v);if(i>=0)L.splice(i,1);else L.push(v);b.setAttribute('aria-pressed',String(i<0));return;}
@@ -131,7 +131,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-pm]'
   if(k==='tsave'){if(PRM.busy)return;PRM.busy=1;b.disabled=true;try{await prmContSave(b.dataset.id);}finally{PRM.busy=0;b.disabled=false;}return;}
   if(k==='cdel'||k==='tdel'){if(!await ask('삭제하시겠습니까? 되돌릴 수 없습니다.'))return;const r=await gApi('POST','mk/del',{id:b.dataset.id});if(!r.ok){const m=$('prmDm');if(m)m.textContent=r.err||'삭제하지 못했습니다.';return;}msgDlgX();noticeMsg('삭제했습니다.');await prmLoad();prmDraw();return;}
   if(k==='tst'){const v=b.dataset.v,c0=PRM.cont.find(x=>x.id===b.dataset.id),bd={id:b.dataset.id,st:v,u:c0?c0.u:undefined};   /* W540-32 · 33 본 판 */if(v==='rej')bd.why=($('pmWhy')||{}).value||'';if(v==='pub')bd.link=(($('pmLk')||{}).value||'').trim();b.disabled=true;const r=await gApi('POST','mk/st',bd);b.disabled=false;if(!r.ok&&/바뀌었습니다/.test(r.err||'')){await prmLoad();prmDraw();msgDlgX();await prmCont(bd.id);const m2=$('prmDm');if(m2){m2.textContent=r.err+' (최신 내용으로 다시 열었습니다)';m2.classList.add('apwarn');}return;}if(!r.ok){const m=$('prmDm');if(m)m.textContent=r.err||'처리하지 못했습니다.';return;}
-    msgDlgX();noticeMsg({req:'결재를 요청했습니다.',ok:'승인했습니다.',rej:'반려했습니다.',pub:'게시 완료로 바꿨습니다.',draft:'작성 중으로 되돌렸습니다.'}[v]||'처리했습니다.');await prmLoad();prmDraw();return;}
+    msgDlgX();noticeMsg({req:'결재를 요청했습니다.',ok:'승인했습니다.',rej:'반려했습니다.',pub:'게시 완료로 변경했습니다.',draft:'작성 중으로 되돌렸습니다.'}[v]||'처리했습니다.');await prmLoad();prmDraw();return;}
 });
 window.__prm={PRM,prmOpen,prmPerf,prmLoad};
 
@@ -243,10 +243,10 @@ function prmNewsHtml(){if(PRM.nerr==='first')return `<section class="fmsec"><p c
     ${(PRM.nym?mc&&mc!=='…':!PRM.ny)?(()=>{const C={};((PRM.nym?mc.items:PRM.news.items)||[]).forEach(x=>{const d=prmKst(x.t).slice(0,10);C[d]=(C[d]||0)+1;});return `<div class="prmbar prmnday"><span class="lb">일자</span><button type="button" class="wkpick sm" data-pm="nday" data-v="" aria-pressed="${!PRM.nd}">${PRM.nym?'한 달 전체':'전체'}</button>${Object.keys(C).sort().map(d=>`<button type="button" class="wkpick sm" data-pm="nday" data-v="${d}" aria-pressed="${PRM.nd===d}">${PRM.nym?'':+d.slice(5,7)+'/'}${+d.slice(8)}일 <small>${C[d]}</small></button>`).join('')}</div>`;})():''}
     <div class="prmbar"><p class="msg">기사는 달마다 따로 영구 보관합니다(연도 → 월 → 일자로 찾기). 「최근 60일」은 빠르게 보는 목록입니다. 자동 수집 하루 3번(07 · 12 · 18시). ${MS.length?(()=>{const f=MS.map(x=>x.ym).sort()[0];return `보관은 ${f.slice(0,4)}년 ${+f.slice(5)}월부터라 그 전 기사는 없습니다.`;})():''}</p>${prmCanKick()?`<button type="button" class="btn sm" data-pm="nkick"${PRM.nkick?' disabled':''}>${PRM.nkick==='run'?'요청 중…':PRM.nkick?'수집 중…':'지금 수집'}</button>`:''}</div></div>`;
   if(PRM.nym&&(!mc||mc==='…'))return `<section class="fmsec">${nav}<p class="msg">${PRM.nym} 기사를 불러오는 중…</p></section>`;
-  if(!PRM.nym&&PRM.ny)return `<section class="fmsec">${nav}<p class="msg">위에서 달을 고르세요.</p></section>`;
+  if(!PRM.nym&&PRM.ny)return `<section class="fmsec">${nav}<p class="msg">위에서 달을 선택하세요.</p></section>`;
   const I=prmNewsItems().filter(x=>!PRM.nd||prmKst(x.t).slice(0,10)===PRM.nd),td=prmTd(),w7=prmAdd(td,-6),saved=new Set(PRM.clip.map(c=>c.nid)),q=PRM.nq.trim().toLowerCase();
   const A={};(PRM.nym?I:I.filter(x=>{const d=prmKst(x.t).slice(0,10);return d>=w7&&d<=td;})).forEach(x=>(x.al||[]).forEach(a=>{const o=A[a]||(A[a]={n:0,p:0});o.n++;if(x.kind==='promo')o.p++;}));const top=Object.entries(A).sort((a,b)=>b[1].n-a[1].n).slice(0,10);
-  let L=PRM.ns?PRM.clip.map(c=>({id:c.nid,t:c.d+'T00:00Z',ttl:c.ttl,link:c.link,src:c.src,kind:c.nk,al:c.al||[],lang:c.lang||((prmNewsItems().find(z=>z.id===c.nid)||{}).lang)||'',clip:c})).filter(x=>!PRM.nym||(x.clip.d||'').startsWith(PRM.nym)&&(!PRM.nd||x.clip.d===PRM.nd)):I;   /* W540-40 · W541-10 스크랩도 고른 달 · 일자만 */
+  let L=PRM.ns?PRM.clip.map(c=>({id:c.nid,t:c.d+'T00:00Z',ttl:c.ttl,link:c.link,src:c.src,kind:c.nk,al:c.al||[],lang:c.lang||((prmNewsItems().find(z=>z.id===c.nid)||{}).lang)||'',clip:c})).filter(x=>!PRM.nym||(x.clip.d||'').startsWith(PRM.nym)&&(!PRM.nd||x.clip.d===PRM.nd)):I;   /* W540-40 · W541-10 스크랩도 선택한 달 · 일자만 */
   L=L.filter(x=>(!PRM.nk||x.kind===PRM.nk)&&(!PRM.nl||x.lang===PRM.nl)&&(!PRM.na||(x.al||[]).includes(PRM.na))&&(!q||x.ttl.toLowerCase().includes(q)||(x.src||'').toLowerCase().includes(q)));
   const G={};L.slice(0,PRM.nym?3000:400).forEach(x=>{const d=prmKst(x.t).slice(0,10);(G[d]=G[d]||[]).push(x);});const mx=top.length?top[0][1].n:1;
   return `<section class="fmsec">${nav}<p class="msg">검색어별 뉴스에서 제목 · 언론사 · 시각만 모읍니다(본문은 기사 원문에서 확인). 마지막 수집 ${esc(prmKst(PRM.news.u).slice(0,16).replace('T',' '))} · ${PRM.nym?`${PRM.nym.slice(0,4)}년 ${+PRM.nym.slice(5)}월${PRM.nd?' '+(+PRM.nd.slice(8))+'일':''}`:'최근 60일'} ${I.length.toLocaleString()}건</p>
@@ -284,8 +284,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-pm]'
   if(k==='nal'){PRM.na=b.dataset.v;prmDraw();return;}if(k==='nkick'){prmNewsKick();return;}if(k==='nyr'){PRM.ny=b.dataset.v;PRM.nd='';const L=(PRM.nms||[]).filter(x=>x.ym.startsWith(PRM.ny)).sort((a,b)=>a.ym<b.ym?1:-1);PRM.nym=L.length?L[0].ym:'';prmDraw();return;}if(k==='nym'){PRM.nym=b.dataset.v;PRM.nd='';if(!PRM.nym)PRM.ny='';prmDraw();return;}if(k==='nday'){PRM.nd=b.dataset.v;prmDraw();return;}if(k==='nre'){PRM.nerr='';PRM.news=null;prmDraw();return;}
   if(k==='nclip'){const x=prmNewsItems().find(z=>z.id===b.dataset.id)||(PRM.news&&PRM.news.items||[]).find(z=>z.id===b.dataset.id);if(!x)return;b.disabled=true;const r=await gApi('POST','mk/save',{kind:'clip',data:{ttl:x.ttl,link:x.link,src:x.src,d:prmKst(x.t).slice(0,10),nk:x.kind,al:x.al||[],nid:x.id,lang:x.lang||'',t:x.t||'',memo:''}});b.disabled=false;if(!r.ok){noticeMsg(r.err||'스크랩하지 못했습니다.',1);return;}noticeMsg('스크랩했습니다. 팀원 모두 「스크랩」에서 볼 수 있습니다.');await prmLoad();prmDraw();return;}
   if(k==='nunclip'){const r=await gApi('POST','mk/del',{id:b.dataset.id});if(!r.ok){noticeMsg(r.err||'빼지 못했습니다.',1);return;}await prmLoad();prmDraw();return;}
-  if(k==='pxkey'&&!await ask('새 수집 키를 만드시겠습니까?\n\n지난 방문 통계는 그대로 이어집니다. 다만 홈페이지에 넣은 수집 코드를 새 코드로 바꿀 때까지 새 방문은 집계되지 않습니다.'))return;   /* W540-31 */
-  if(k==='pxsave'||k==='pxkey'){const org=(($('pmPo')||{}).value||'').split(',').map(x=>x.trim()).filter(Boolean),r=await gApi('POST','mk/pxcfg',{org,newKey:k==='pxkey'});if(!r.ok){const m=$('prmPm');if(m)m.textContent=r.err||'저장하지 못했습니다.';return;}noticeMsg(k==='pxkey'?'새 사이트 키를 만들었습니다. 홈페이지의 코드도 바꿔 주세요.':'수집 설정을 저장했습니다.');PRM.px=null;prmDraw();return;}
+  if(k==='pxkey'&&!await ask('새 수집 키를 만드시겠습니까?\n\n지난 방문 통계는 그대로 이어집니다. 다만 홈페이지에 넣은 수집 코드를 새 코드로 변경할 때까지 새 방문은 집계되지 않습니다.'))return;   /* W540-31 */
+  if(k==='pxsave'||k==='pxkey'){const org=(($('pmPo')||{}).value||'').split(',').map(x=>x.trim()).filter(Boolean),r=await gApi('POST','mk/pxcfg',{org,newKey:k==='pxkey'});if(!r.ok){const m=$('prmPm');if(m)m.textContent=r.err||'저장하지 못했습니다.';return;}noticeMsg(k==='pxkey'?'새 사이트 키를 만들었습니다. 홈페이지의 코드도 변경해 주세요.':'수집 설정을 저장했습니다.');PRM.px=null;prmDraw();return;}
 });
 
 /* 3.97.1 캠페인 상세 — 홈페이지 방문 성과(캠페인 코드 = utm_campaign) */

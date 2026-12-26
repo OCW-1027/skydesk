@@ -57,7 +57,7 @@ async def main():
             st,j,_=call('GET','sync?ev=0',None,ckb);adm=[u for u in j['users'] if u['lid' if 'lid' in u else 'nm']=='오창우' or u['nm']=='오창우'][0]
             chk(adm['mob']=='' and 'lid' not in adm,'B: 관리자 휴대폰(비공개) · 로그인 ID 안 보임',adm)
             chk('h:공항서비스본부' in [c['id'] for c in j['chans']],'B: 부서(인천공항지점)의 본부 채널 자동',[c['id'] for c in j['chans']])
-            # 공개로 바꾸면 보임
+            # 공개로 변경하면 보임
             call('POST','me/profile',{'mob':'090-1111-2222','mob_open':True},ck)
             st,j,_=call('GET','sync?ev=0',None,ckb);adm=[u for u in j['users'] if u['nm']=='오창우'][0];chk(adm['mob']=='090-1111-2222','공개를 켜면 B에게 휴대폰 보임',adm)
             st,j,_=call('POST','admin/org',{'rows':[],'dry':1},ckb);chk(st==404,'B: 조직도 올리기 불가',st)

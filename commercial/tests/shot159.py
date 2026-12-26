@@ -46,9 +46,9 @@ async def main():
             await A.click('[data-py="req"]');await A.click('#cfmOk');await A.wait_for_timeout(1500);t=await A.inner_text('.pysteps li.cur');chk(t=='확정 요청','확정 요청',t)
             await A.click('[data-py="ok"]');await A.click('#cfmOk');await A.wait_for_timeout(1500);await A.click('[data-py="open"]');await A.click('#cfmOk');await A.wait_for_timeout(1500);t=await A.inner_text('.pysteps li.cur');chk(t=='공개','확정(제작사 계정) → 공개',t)
             await A.screenshot(path=os.path.join(HERE,'shot159_pc.png'),full_page=True)
-            # W463-13 · 02: 새 작업 구분을 바꿔도 달 · 비고 유지 → 정정 작업 → 대상자 추가 → 정정 저장
+            # W463-13 · 02: 새 작업 구분을 변경해도 달 · 비고 유지 → 정정 작업 → 대상자 추가 → 정정 저장
             await A.click('#pySide [data-v="new"]');await A.wait_for_selector('#pyNm');await A.fill('#pyNm',ym2);await A.fill('#pyNn','(시험) 정정');await A.click('[data-py="nk"][data-v="fix"]');await A.wait_for_timeout(200)
-            r=await A.evaluate("[document.querySelector('#pyNm').value,document.querySelector('#pyNn').value]");chk(r==[ym2,'(시험) 정정'],'W463-13 구분을 바꿔도 대상 달 · 비고 유지',r)
+            r=await A.evaluate("[document.querySelector('#pyNm').value,document.querySelector('#pyNn').value]");chk(r==[ym2,'(시험) 정정'],'W463-13 구분을 변경해도 대상 달 · 비고 유지',r)
             await A.click('[data-py="mk"]');await A.wait_for_selector('[data-py="fadd"]',timeout=15000);await A.click('[data-py="fadd"]');await A.wait_for_selector('[data-py="fpick"]',timeout=15000);await A.click('[data-py="fpick"]')
             await A.wait_for_selector('.myslip [data-pyx="add"]');await A.click('.pyadj[data-k="extra"] [data-pyx="add"]');await A.fill('.pyadj[data-k="extra"] .pyl [data-n]','누락 수당');await A.fill('.pyadj[data-k="extra"] .pyl [data-a]','50,000');await A.fill('#pySn','(시험) 수당 누락 정정')
             await A.click('[data-pyx="save"]');await A.wait_for_timeout(2500);n=await A.evaluate("document.querySelectorAll('.pytbl [data-py=\"slip\"]').length");t=await A.inner_text('.pytbl');chk(n==1 and '50,000' in t,'W463-02 정정 작업: 대상자 추가 → 정정 줄 · 사유 저장 → 명세 1건',[n,t[:200]])

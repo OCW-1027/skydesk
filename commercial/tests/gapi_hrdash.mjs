@@ -45,5 +45,5 @@ const b = await req(db, 'hr/dash', { cookie: C }); ck(b.r.status === 404, '인�
 db.exec(`INSERT INTO acl(id,sys,lvl,wk,who,scope,depts) VALUES('a1','hr',2,'u','${uid}','list','["영업팀"]')`);
 const c = await req(db, 'hr/dash', { cookie: C });
 ck(c.r.status === 200 && c.j.on === 10 && c.j.rows.every(x => x.dept === '영업팀') && c.j.lv === null && c.j.pushN === 0, '영업팀 범위만 · 근태 권한 없으면 연차 숫자 없음', c.j);
-const d = await req(db, 'hr/dash?dept=' + encodeURIComponent('운항팀'), { cookie: C }); ck(d.r.status === 200 && d.j.on === 0, '범위 밖 부서를 골라도 0명', d.j.on);
+const d = await req(db, 'hr/dash?dept=' + encodeURIComponent('운항팀'), { cookie: C }); ck(d.r.status === 200 && d.j.on === 0, '범위 밖 부서를 선택해도 0명', d.j.on);
 console.log(`\n== gapi_hrdash: ${BAD.length ? 'FAIL ' + BAD.length : '모두 통과 ' + OK}`, BAD); if (BAD.length) process.exit(1);

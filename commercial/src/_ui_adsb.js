@@ -141,7 +141,7 @@ function adsMap(S){ADS.S=S;if(typeof GEO==='undefined'||!GEO.land)return '';if(!
     <svg viewBox="0 0 ${W} ${f1(H)}" role="img" aria-label="자사기 위치 그림"><title>마우스 휠 · 두 손가락으로 확대, 끌어서 이동</title><rect width="${W}" height="${f1(H)}" fill="#e8eff7"/><path d="${grat}" stroke="#d6e0ec" stroke-width=".7" fill="none"/><path d="${_adsPath[key]}" fill="#fff" stroke="#a9b7c8" stroke-width=".7" stroke-linejoin="round"/>${seg}${ap}${pl}</svg>`;}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-adsv]');if(b){ADS.v=b.dataset.adsv;ADS.vb=null;adsDraw();return;}
   const z=e.target.closest('[data-adsz]');if(z)adsZoom(z.dataset.adsz==='in'?1/1.6:1.6,.5,.5);});
-/* 3.144.2 확대 · 이동: 휠(마우스 위치 기준) · 끌기 · 두 손가락 · +/− 단추. 범위를 바꿀 때마다 육지 윤곽을 그 범위로 다시 그림(선명) */
+/* 3.144.2 확대 · 이동: 휠(마우스 위치 기준) · 끌기 · 두 손가락 · +/− 단추. 범위를 변경할 때마다 육지 윤곽을 그 범위로 다시 그림(선명) */
 function adsRe(){if(ADS.raf)return;ADS.raf=requestAnimationFrame(()=>{ADS.raf=0;const mp=$('lvPosMap');if(mp&&ADS.S)mp.innerHTML=adsMap(ADS.S);});}
 function adsVb(){if(ADS.vb)return Object.assign({},ADS.vb);const c=ADS.cur;return c?{cx:(c.L0+c.L1)/2,cy:c.cy,span:c.L1-c.L0}:null;}
 function adsSet(v){if(v.span>=359){ADS.vb=null;ADS.v='w';}else ADS.vb={cx:((v.cx+180)%360+360)%360-180,cy:Math.max(-78,Math.min(78,v.cy)),span:Math.max(1.5,v.span)};adsRe();}

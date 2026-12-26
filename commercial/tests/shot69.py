@@ -41,7 +41,7 @@ async def main():
         await pg.click('#orgSmp');await pg.wait_for_timeout(300)
         o=await pg.evaluate("(()=>{const F=__tw.f(),T=F.orgTree(),id=n=>T.L.find(x=>x.nm===n).id;return {n:T.L.length,smp:F.orgSmp(),tk:id('도쿄지점'),os:id('오사카지점'),jp:id('일본지역실'),sal:id('영업본부')};})()");print('org',o)
         if o['n']!=17 or o['smp']:bad.append('org from sample')
-        # 상위 조직 고르기: 자기 하위는 고를 수 없음(고리 방지)
+        # 상위 조직 고르기: 자기 하위는 선택할 수 없음(고리 방지)
         cyc=await pg.evaluate(f"[...document.querySelectorAll('#cfgOrg tr[data-org=\"{o['sal']}\"] select option')].some(x=>x.value==='{o['tk']}')")
         if cyc:bad.append('org cycle option')
         # 금액: 도쿄지점 11월(회계연도 1월 시작 → 10번째 칸) 예산 · 실적, 12월은 예산만

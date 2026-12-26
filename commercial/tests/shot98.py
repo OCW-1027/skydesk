@@ -59,7 +59,7 @@ async def main():
           await F.acPwChange();const P=Object.values(D.aud).filter(r=>r.t==='pw');const M=D.adm.users.MAKER;
           return {msg:document.getElementById('acMsg').textContent,pw:P.map(r=>[r.who,r.by,r.uid,JSON.stringify(r).indexOf('newpass77')]),auto:M.auto,u1:M.u>1};})()""")
         chk(r['pw'] and r['pw'][0][2]=='MAKER' and r['pw'][0][3]<0,'S27-06 본인 비밀번호 변경 기록(비밀번호 미포함)',r)
-        chk(r['auto'] is None and r['u1'],'S27-06 바꾼 메이커는 auto 해제 · 시각 갱신',r)
+        chk(r['auto'] is None and r['u1'],'S27-06 변경한 메이커는 auto 해제 · 시각 갱신',r)
         await pg.evaluate("document.getElementById('team').hidden=true;document.body.classList.remove('modal')")
         # S27-02 「모든 권한 해제」 + 조회 계정
         r=await pg.evaluate("""(async()=>{const F=__tw.f(),D=__tw.DB();const o={};D.ui.openAll=1;go('adm');await new Promise(r=>setTimeout(r,100));o.admA=F.canPage('adm');

@@ -18,7 +18,7 @@ try:
             chk('k-'+k in r['c'] and ' on' in r['c'] and r['l']>=8 and r['r']<=r['iw']-8 and r['ab']<=r['t']<=r['ab']+24 and r['h']<=(110 if wn else 66) and (r['x']!='none')==bool(wn),f'{w}: {k} — {t[:18]}',r)
             if i in (0,3,5,7):p.screenshot(path=f'/tmp/h1/n{w}_{i}.png',clip={'x':0,'y':0,'width':w,'height':330})
         p.click('#toastBox .nx');p.wait_for_timeout(300);chk(not p.evaluate("document.getElementById('toastBox').classList.contains('on')"),f'{w}: 닫기 단추')
-        p.evaluate("window.__notice('저장되었습니다.')");p.wait_for_timeout(4200);chk(not p.evaluate("document.getElementById('toastBox').classList.contains('on')"),f'{w}: 완료 알림은 저절로 닫힘');c.close()
+        p.evaluate("window.__notice('저장되었습니다.')");p.wait_for_timeout(4200);chk(not p.evaluate("document.getElementById('toastBox').classList.contains('on')"),f'{w}: 완료 알림은 자동으로 닫힘');c.close()
     chk(not E,'화면 오류 없음',E[:3]);b.close()
 finally:srv.terminate()
 print('\n== shot253:','모두 통과' if not F else 'FAIL',F);sys.exit(int(bool(F)))

@@ -73,7 +73,7 @@ ck(n1(`SELECT COUNT(*) n FROM apv_docs WHERE by_uid=?`, MK.id) === 0 && n1(`SELE
   let [s3, j3] = await call(MK, 'GET', 'org/pool?dept=' + encodeURIComponent('운항승무2팀'));
   ck(s2 === 200 && c2 === 2 && s3 === 200 && j3.rows.length === 3 && j3.rows.every(x => x.ttl === '기장' && x.eno.startsWith('VC')), 'org/pool: 팀 · 파트별 인원 · 팀 사람(사번)', [c2, j3.rows]);
   let [s4, j4] = await call(MK, 'GET', 'hr/list'); let [s5, j5] = await call(MK, 'GET', 'hr/list?pool=' + encodeURIComponent('객실승무3팀'));
-  ck(!j4.rows.some(x => x.eno.startsWith('VC')) && j5.rows.filter(x => x.eno.startsWith('VC')).length === 2, '인사 목록: 가상 승무원은 부서를 고를 때만', [j4.rows.length, j5.rows.length]);
+  ck(!j4.rows.some(x => x.eno.startsWith('VC')) && j5.rows.filter(x => x.eno.startsWith('VC')).length === 2, '인사 목록: 가상 승무원은 부서를 선택할 때만', [j4.rows.length, j5.rows.length]);
   const vc = j5.rows.find(x => x.eno.startsWith('VC')); let [s6] = await call(MK, 'GET', 'hr/emp?uid=' + vc.uid); ck(s6 === 200, '가상 승무원 인사 카드 열기', s6);
   sq.prepare(`UPDATE users SET dept='객실승무팀', hq='운항본부', part='' WHERE demo=2`).run(); sq.prepare(`UPDATE meta SET v='25' WHERE k='ver'`).run();
   const oldDp = sq.prepare(`SELECT COUNT(*) n FROM users WHERE demo=2 AND dept='객실승무팀'`).get().n; T.G.ok = 0; await call(MK, 'GET', 'cfg');   // 판 25 → 26 올리기: 예전 이름의 가상 승무원을 새 팀으로

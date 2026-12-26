@@ -33,7 +33,7 @@ async def main():
             # PC: 처음 로그인 → 안내 → 알림 켜기
             cx=await b.new_context(viewport={'width':1440,'height':900});await cx.add_init_script(MOCK);A=await cx.new_page();A.on('pageerror',lambda e:E.append(str(e)))
             await login(A);await A.wait_for_selector('#psNudge [data-psn="on"]',timeout=20000);t=await A.inner_text('#psNudge')
-            chk('알림을 받으시겠어요' in t and '나중에' in t,'PC: 로그인하면 「이 기기에서 알림을 받으시겠어요?」 안내',t)
+            chk('알림을 받으시겠습니까' in t and '나중에' in t,'PC: 로그인하면 「이 기기에서 알림을 받으시겠습니까?」 안내',t)
             await A.screenshot(path=os.path.join(HERE,'shot198_pc.png'))
             await A.click('#psNudge [data-psn="on"]');await A.wait_for_function("!document.getElementById('psNudge')",timeout=20000)
             chk(subs()==1,'PC: 「알림 켜기」 한 번 → 허용 · 서버 등록 · 안내 닫힘',subs())

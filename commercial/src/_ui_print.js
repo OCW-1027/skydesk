@@ -59,7 +59,7 @@ function prChart(){
     html:out.map((p,i)=>`<div class="pp" style="width:${P[0]}mm;height:${P[1]}mm;padding:${PMG}mm"><div class="pph two"><div><b>기재운용 바차트</b><span class="d">${p.rng}${p.sub}</span><span>${p.cnt}</span>${p.smp?'<span class="w">※ 예약 수치에 예시값이 섞여 있습니다</span>':''}<span class="r">인쇄 ${nt} · ${i+1} / ${out.length}페이지</span></div><div class="m">${p.meta}</div></div>${p.body}<div class="ppf plg">${lg}<span class="dz">${DISC}</span></div></div>`).join('')};
 }
 
-/* 2) 지점 일일 운항표: 표가 길면 쪽이 저절로 넘어가고 제목 행이 되풀이됨 */
+/* 2) 지점 일일 운항표: 표가 길면 쪽이 자동으로 넘어가고 제목 행이 되풀이됨 */
 function prBkOf(l){const e=enteredRec(l);if(e&&e.b!=null)return e.b;if(l.kind==='C'){const r=salesRec(l);return r&&!r.smp&&r.b!=null?r.b:null;}return null;}
 function prStn(){
   const O=prO(),st=$('prStn').value,P=PAPER[O.sPaper==='A4P'?'A4P':'A4L'];if(!DB.stn[st])return {paper:P,html:'',err:'지점을 선택해 주세요.'};

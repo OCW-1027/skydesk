@@ -39,7 +39,7 @@ async def main():
             t=await A.inner_text('#cwSide');chk('승무원 명부' in t,'메뉴: 승무원 명부',t[:200])
             # 편성 필요: 인사 변동 → 자동 교체
             await A.click('#cwSide [data-v="al"]');await A.wait_for_selector('.cwhcH',timeout=30000);t=await A.inner_text('#cwMain')
-            chk('인사 · 휴가 변동으로 바꿔야 할 근무 2건' in t and X['nm'] in t and '휴직' in t and '휴가(연차)' in t,'편성 필요: 인사 · 휴가 변동 카드(휴직 + 시연 자료의 승인된 연차와 겹친 근무 = 2건)',t[:300])
+            chk('인사 · 휴가 변동으로 변경해야 할 근무 2건' in t and X['nm'] in t and '휴직' in t and '휴가(연차)' in t,'편성 필요: 인사 · 휴가 변동 카드(휴직 + 시연 자료의 승인된 연차와 겹친 근무 = 2건)',t[:300])
             await layout(A,'편성 필요(인사 변동) PC','#pCrw');await A.screenshot(path=os.path.join(HERE,'shot165_hc.png'),full_page=True)
             await A.evaluate("(n=>[...document.querySelectorAll('.cwhc, .cwal, article')].find(c=>c.innerText.includes(n)&&c.querySelector('[data-cw=hcfix]')).querySelector('[data-cw=hcfix]').click())("+json.dumps(X['nm'])+")");q=await cfm(A);await A.wait_for_timeout(2500);st,hc2,_=call('GET','crew/hrconf',None,cka);st,ps,_=call('GET','crew/pairs?from=%d&to=%d'%(d0-D,d0+D),None,cka);P=[x for x in ps['rows'] if x['id']==pr['ids'][0]][0]
             cr=[c for c in P['crew'] if c['st']!='cancel']

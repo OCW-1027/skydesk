@@ -34,7 +34,7 @@ const CREWR = (() => {
       duty: null                       // 회사 규정으로 근무시간 한도를 두면 { d7, d28 }
     },
     yearTz: 9,                  // 달력 연 · 월을 가르는 기준(UTC+9)
-    quals: { fc: [], cc: [] }   // 배정에 필요한 자격 · 교육 키(예: ['lic', 'med', 'type', 'crm']). 'type'은 그 근무의 기종(acType) 한정 자격 'type:기종'으로 바꿔 점검
+    quals: { fc: [], cc: [] }   // 배정에 필요한 자격 · 교육 키(예: ['lic', 'med', 'type', 'crm']). 'type'은 그 근무의 기종(acType) 한정 자격 'type:기종'으로 변경해 점검
   };
 
   const r2 = x => Math.round(x * 100) / 100, hrs = ms => ms / H;

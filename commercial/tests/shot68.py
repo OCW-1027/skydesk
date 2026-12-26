@@ -10,7 +10,7 @@ const l=D[0].l,id=l.id;
 // S4-01: 직접 입력 5분 vs 실시간 −540분
 F.opxPut(id,{atd:l.dep0+5,md:1});LV.recs[id]={id,atd:l.dep0-540,st:'DEP',stD:'DEP',acD:0};
 R.s1=[row(id)[1],F.stTimes(l,'D').df];delete LV.recs[id];R.s1.push(row(id)[1]);
-LV.recs[id]={id,atd:l.dep0-540,st:'DEP',stD:'DEP',acD:0};F.opxPut(id,{atd:null,md:null});R.s1.push(row(id)[1]);   // 수동값 지우면 실시간으로
+LV.recs[id]={id,atd:l.dep0-540,st:'DEP',stD:'DEP',acD:0};F.opxPut(id,{atd:null,md:null});R.s1.push(row(id)[1]);   // 수동값 삭제하면 실시간으로
 // S4-02: 날짜 확인 시각 → 정시율 분모 제외, 쌓은 값이 있으면 그 값, 직접 입력이 있으면 그 값
 LV.recs[id]={id,atd:l.dep0-540,st:'DEP',stD:'DEP',acD:0,tqD:1};
 const T=F.stTimes(l,'D');R.s2=[row(id),T.q];

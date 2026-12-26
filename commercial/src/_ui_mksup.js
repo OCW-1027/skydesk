@@ -6,13 +6,13 @@ const MSUP_TS={'738':189,'7M8':189,'73H':189,'7M9':189,'737':149,'739':215,'73J'
   '332':260,'333':300,'339':290,'330':280,'359':300,'351':350,'350':310,'388':407,'380':407,'744':400,'74H':368,'748':368,'772':300,'77W':350,'773':350,'777':320,'778':350,'779':400,
   '788':242,'781':330,'78J':330,'789':280,'78X':320,'787':270,'763':240,'764':250,'E90':100,'E95':120,'E75':76,'223':130,'221':110,'AT7':70,'DH4':74,'CR9':76};
 const msupBase=()=>{let d='';try{d=lvCfg().drv||'';}catch(e){}if(!/live\.json(\?.*)?$/.test(d))d=LVRAW;return d.replace(/live\.json(\?.*)?$/,'sup/');};
-/* 3.30.7(S9-02): 자료 요청은 제한 시간 안에 끝냄 — 응답이 오지 않으면 취소하고 실패로 처리해 진행 상태(요청 공유 · 화면 로딩)를 풂. 기본: 목록 15초 · 하루 파일 20초 · 월 파일 45초(MSUP.tmo로 바꿀 수 있음)
+/* 3.30.7(S9-02): 자료 요청은 제한 시간 안에 끝냄 — 응답이 오지 않으면 취소하고 실패로 처리해 진행 상태(요청 공유 · 화면 로딩)를 풂. 기본: 목록 15초 · 하루 파일 20초 · 월 파일 45초(MSUP.tmo로 변경할 수 있음)
    반환 {ok, status, text}. 통신 실패 · 시간 초과는 예외 */
 function msupFetchTx(url,kind,opt){return netTx(url,(MSUP.tmo&&MSUP.tmo[kind])||{i:15e3,d:20e3,m:45e3}[kind]||20e3,opt);}   // 3.31.0: 공통 netTx(core.js) 사용
 async function msupLoad(force){if(MSUP.busy)return;const now=Date.now();if(!force&&MSUP.idx&&now-MSUP.at<15*60e3)return;MSUP.busy=true;MSUP.err='';
   try{const b=msupBase(),r=await msupFetchTx(b+'index.json?t='+Math.floor(now/600000),'i',{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);{const o=JSON.parse(r.text.replace(/^﻿/,'')),j0=((MSUP.idx&&MSUP.idx.days)||[]).join(',');MSUP.idx=o;if(((o&&o.days)||[]).join(',')!==j0){MSUP.ver++;MSUP.rec=null;MSUP.lfR=null;MSUP.ls=null;}}   // 3.30.9(S11-01): 목록 날짜가 바뀌면 집계 · 카드 · 실측 좌석 캐시를 다시
     
-    const want=(MSUP.idx.days||[]).slice(-8),t1=dstr(dnum(today())-1);   // 처음엔 최근 8일만(가볍게) — 더 긴 기간은 화면에서 고를 때 받음
+    const want=(MSUP.idx.days||[]).slice(-8),t1=dstr(dnum(today())-1);   // 처음엔 최근 8일만(가볍게) — 더 긴 기간은 화면에서 선택할 때 받음
     /* 3.30.7(S9-01): 최근 8일 새로 받기도 하루 받기(msupLiveDay)의 요청 순번을 같이 씀 — 먼저 시작한 요청의 답이 늦게 와도 나중에 시작한 요청이 받은 자료를 덮지 않음. 받지 못한 날은 1분 대기 · 404 유지 규칙을 그대로 따름 */
     await Promise.all(want.map(d=>{const c=MSUP.c[d];if(c&&(c.o?(d<t1||now-c.at<15*60e3):msupLiveHold(d)))return null;return msupLiveDay(d,true);}));
     MSUP.at=now;MSUP.recAt=-1;}catch(e){MSUP.at=MSUP.at||0;MSUP.err='공급 동향 자료를 받지 못했습니다('+(e.message||e)+'). 인터넷 연결과 「실시간 운항 → 받는 방법(웹 주소)」을 확인하세요.';}
@@ -40,7 +40,7 @@ const MSUP_CS0='2026-11-30',msupFixLive=(d,o)=>{if(o&&o.src&&d<MSUP_CS0){for(con
 const msupLive0=()=>((MSUP.idx&&MSUP.idx.days)||[])[0]||'9999';   // 실시간 수집 첫날(하루가 다 차지 않음)
 // 항공포털 실적(전날까지)이 있는 날은 항공포털을 씀(공동운항 중복 없음 · 여객 수 있음), 그 뒤(오늘 등)는 실시간 수집
 function msupUseA(d,sm){if((sm||MSUP.sm)==='live')return false;const I=MSUP.A.idx;return !!(I&&d>=I.from&&d<=I.to);}
-function msupGet(d){if(msupUseA(d)){const a=MSUP.A.d[d];if(a||MSUP.sm==='ap'||!msupGap(d))return a||null;}if(MSUP.sm==='ap')return null;const c=MSUP.c[d];return c?c.o:null;}   // 3.30.5(S7-03): 항공포털 자료를 쓸 수 없는 날(msupGap)은 실시간 수집으로
+function msupGet(d){if(msupUseA(d)){const a=MSUP.A.d[d];if(a||MSUP.sm==='ap'||!msupGap(d))return a||null;}if(MSUP.sm==='ap')return null;const c=MSUP.c[d];return c?c.o:null;}   // 3.30.5(S7-03): 항공포털 자료를 사용할 수 없는 날(msupGap)은 실시간 수집으로
 let MSUP_ALL={k:'',v:[]};
 /* 3.30.9(S11-01): 날짜 목록 캐시 키 = 보기 + 항공포털 범위 + 실시간 수집 날짜 전체(길이 · 마지막 날짜가 같아도 중간 날짜가 바뀌면 다시 계산) + 오늘 */
 function msupAll(){const I=MSUP.A.idx,L=(MSUP.idx&&MSUP.idx.days)||[],t0=today(),k=MSUP.sm+'|'+(I?I.from+'~'+I.to:'')+'|'+L.join(',')+'|'+t0;if(MSUP_ALL.k===k)return MSUP_ALL.v;
@@ -56,7 +56,7 @@ function msupLiveDay(d,force){const c=MSUP.c[d];if(!force&&msupLiveHold(d))retur
     try{const b=msupBase(),x=await msupFetchTx(b+d+'.json?t='+Math.floor(Date.now()/600000),'d',{cache:'no-store'});if(!x.ok){if(x.status===404)st='none';throw 0;}const o=msupFixLive(d,JSON.parse(x.text.replace(/^\ufeff/,'')));const h=MSUP.c[d];if(h&&h.o&&h.q>q)return 'ok';MSUP.c[d]={at:Date.now(),o,q};MSUP.recAt=-1;MSUP.ver++;return 'ok';}
     catch(e){const h=MSUP.c[d];if(h&&h.o)return 'ok';if(h&&h.q>q)return h.st||'fail';MSUP.c[d]={at:Date.now(),o:null,st,q};return st;}})();
   B[d]=p;p.finally(()=>{if(B[d]===p)delete B[d];});return p;}
-/* 3.30.4(S6-12) · 3.30.5(S7-03): 항공포털 일자별 자료를 지금 쓸 수 없는 날(msupGap) = ① 받은 달 안에서 날짜가 빠짐 ② 수집 목록(index.months)에 그 달이 없음(msupANone) ③ 그 달을 받지 못함(msupAFail, 1분 뒤 재시도).
+/* 3.30.4(S6-12) · 3.30.5(S7-03): 항공포털 일자별 자료를 지금 사용할 수 없는 날(msupGap) = ① 받은 달 안에서 날짜가 빠짐 ② 수집 목록(index.months)에 그 달이 없음(msupANone) ③ 그 달을 받지 못함(msupAFail, 1분 뒤 재시도).
    이런 날은 「더 받을 것」으로 분류하지 않고, 실시간 수집에 그날이 있으면 그것으로 채우며, 없으면 자료 없는 날로 표시 */
 const msupANone=ym=>{const I=MSUP.A.idx;if(!I)return false;const S=I._ms||(I._ms=new Set(I.months||[]));return !S.has(ym);},msupAFailM=ym=>{const t=(MSUP.A.fail||{})[ym];return !!t&&Date.now()-t<60e3;},msupAFail=d=>msupAFailM(d.slice(0,7));
 const msupGap=(d,sm)=>msupUseA(d,sm)&&!MSUP.A.d[d]&&(!!MSUP.A.m[d.slice(0,7)]||msupANone(d.slice(0,7))||msupAFail(d));
@@ -218,16 +218,16 @@ function supRender(){const el=$('spBody');if(!el||$('pSup').hidden)return;MSUP.s
   const bk=(W.cur[0]||'')+'|'+(W.cur[W.cur.length-1]||'')+'|'+MSUP.cmp+'|'+MSUP.sm,lk=bk+'|'+need.length+'|'+(need[0]||'');MSUP.qk=lk;   // 3.30.8(S10-04): 지금 화면의 조회 키 — 앞 조회의 뒤 단계는 이 키가 같을 때만 진행
 
   if(msupNeedLoad(need)){
-    /* 3.30.6: 직접 선택에서 시작일만 먼저 바꾼 중간 상태처럼 새로 받을 월 자료가 36개를 넘으면 바로 받지 않고 확인을 받음(1년 + 전년 비교 = 24개는 그대로 조회) */
+    /* 3.30.6: 직접 선택에서 시작일만 먼저 변경한 중간 상태처럼 새로 받을 월 자료가 36개를 넘으면 바로 받지 않고 확인을 받음(1년 + 전년 비교 = 24개는 그대로 조회) */
     const nm=new Set(need.filter(d=>msupUseA(d)&&!MSUP.A.d[d]&&!msupGap(d)).map(d=>d.slice(0,7))).size;
     if(nm>36&&MSUP.bigOk!==bk){el.innerHTML=`<div class="card" id="spBig"><p class="msg"><b>조회 기간 확인</b> · ${esc(W.cur[0]||'')} ~ ${esc(W.cur[W.cur.length-1]||'')}(${W.cur.length}일)${W.pre.length?' · 비교 기간 포함':''} — 월 자료 ${nm}개를 새로 받습니다. 시작일과 끝 날을 모두 입력한 뒤 조회하세요.</p><p><button class="btn" id="spBigGo">이 기간 조회</button></p></div>`;$('spBigGo').onclick=()=>{MSUP.bigOk=bk;supRender();};return;}
-    /* 3.30.7(S9-02): 받는 중 표시는 조회 조건별(lk) — 기간 · 비교 · 보기를 바꾸면 앞 조건의 요청이 끝나기를 기다리지 않고 새 조건을 바로 받기 시작(같은 달 · 날 요청은 같이 씀). 앞 요청이 늦게 끝나도 새 조건의 표시를 풀지 않음 */
+    /* 3.30.7(S9-02): 받는 중 표시는 조회 조건별(lk) — 기간 · 비교 · 보기를 변경하면 앞 조건의 요청이 끝나기를 기다리지 않고 새 조건을 바로 받기 시작(같은 달 · 날 요청은 같이 씀). 앞 요청이 늦게 끝나도 새 조건의 표시를 풀지 않음 */
     if(MSUP.loadingW!==lk){MSUP.loadingW=lk;const fin=()=>{if(MSUP.loadingW===lk)MSUP.loadingW=0;if(!$('pSup').hidden&&MSUP.qk===lk)supRender();};msupEnsure(need,lk).then(fin,fin);}el.innerHTML=`<div class="card"><p class="msg">항공포털 실적 ${esc(W.cur[0]||'')} ~ ${esc(W.cur[W.cur.length-1]||'')}${W.pre.length?' · 비교 기간':''} 자료를 받는 중…(1년이면 몇 초 걸립니다)</p></div>`;return;}
   /* 3.30.4(S6-12) · 3.30.6(S8-03): 자료가 없는 날은 기간에서 빼고, 항공포털 대신 실시간 수집으로 채운 날과 함께 사유(목록 누락 · 수신 실패 · 날짜 누락)를 알림 — 주간 값의 일수는 자료가 있는 날만 */
   const nSel=W.cur.length+(W.xc||[]).length,uC=msupSrcCnt(W.cur,W.xc),uP=msupSrcCnt(W.pre),gapM=Object.keys(Object.assign({},uC.gm,uP.gm)).sort(),noneM=gapM.filter(m=>msupANone(m)),failM=gapM.filter(m=>!msupANone(m)),wTx=o=>Object.keys(o).map(k=>i18nMsgL(MSUP_WHY[k])+' '+o[k]+tL('일',' days')).join(' · ');
   W.cur=uC.ok;W.pre=uP.ok;W.curAll=W.cur;W.preAll=W.pre;
   /* 3.32.0: 자료가 빠진 날이 있거나 두 기간의 날 수가 다르면 요일 구성을 맞춤(「요일 맞춤」 끄면 전과 같음) — 주간 값 · 증감 · 표는 맞춘 날 기준, 일별 추이는 자료가 있는 날 모두 */
-  /* 3.32.1(S19-03): 기간 안에 빠진 날(자료 있는 날의 첫날 ~ 끝날 달력 일수 > 날 수)도 맞춤 조건 — 최근 N일은 자료 있는 N개 날짜를 골라 양쪽 날 수가 같아도 요일 구성이 다를 수 있음
+  /* 3.32.1(S19-03): 기간 안에 빠진 날(자료 있는 날의 첫날 ~ 끝날 달력 일수 > 날 수)도 맞춤 조건 — 최근 N일은 자료 있는 N개 날짜를 선택해 양쪽 날 수가 같아도 요일 구성이 다를 수 있음
      3.32.1(S19-01): 맞추면 한쪽이 0일이 되는 경우(공통 요일 없음)는 맞추지 않고 안내 — 일별 추이 · 선택 기간 값은 그대로 */
   const wdGap=a=>{if(a.length<2)return false;let lo=1e9,hi=-1e9;for(const d of a){const n=dnum(d);if(n<lo)lo=n;if(n>hi)hi=n;}return hi-lo+1>a.length;};
   let wdM=null,wdNo=false;if(MSUP.wd!==false&&W.cur.length&&W.pre.length&&(uC.X||uP.X||W.cur.length!==W.pre.length||wdGap(W.cur)||wdGap(W.pre))){const k=MSUP.cmp==='yoy'?364:Math.max(7,Math.round((dnum(W.cur[0])-dnum(W.pre[0]))/7)*7),M2=msupWdMatch(W.cur,W.pre,k);if(M2.dc.length||M2.dp.length){if(M2.cur.length&&M2.pre.length){wdM=M2;W.cur=M2.cur;W.pre=M2.pre;}else wdNo=true;}}
@@ -405,7 +405,7 @@ function dpxRange(){const t=dnum(today()),e=t-8,dw=isoDow(e),end=e-(dw%7===0?0:d
 function dpxGrabCode(){return `(async()=>{if(!/airportal\\.go\\.kr$/.test(location.hostname)){alert('항공포털(airportal.go.kr) 화면을 연 상태에서 눌러 주세요.');return;}
 const z=n=>String(n).padStart(2,'0'),f=d=>d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate());const t=new Date();t.setDate(t.getDate()-8);while(t.getDay()!==0)t.setDate(t.getDate()-1);const s=new Date(t);s.setDate(s.getDate()-6);
 const a=prompt('받을 기간(최근 7일은 조회 불가)\\n예: 2026-11-16~2026-11-22',f(s)+'~'+f(t));if(!a)return;const m=a.match(/(\\d{4}-\\d{2}-\\d{2})\\s*~\\s*(\\d{4}-\\d{2}-\\d{2})/);if(!m){alert('기간 형식: 2026-11-16~2026-11-22');return;}
-const ds=[];for(let d=new Date(m[1]+'T00:00');d<=new Date(m[2]+'T00:00');d.setDate(d.getDate()+1))ds.push(f(d));if(ds.length>31){alert('한 번에 31일까지 받을 수 있습니다.');return;}
+const ds=[];for(let d=new Date(m[1]+'T00:00');d<=new Date(m[2]+'T00:00');d.setDate(d.getDate()+1))ds.push(f(d));if(ds.length>31){alert('1회 31일까지 받을 수 있습니다.');return;}
 const ap=${JSON.stringify(DPX_AP)},out=[['날짜','한국공항','상대공항','항공사','운항출발','운항도착','여객출발','여객도착']],T0=document.title;let n=0,bad=0;
 for(const d of ds)for(const k of ap)for(const ty of ['I','D']){n++;document.title='받는 중 '+n+'/'+(ds.length*ap.length*2);try{const r=await fetch('/stats/transport/selectDailyStatisticsByRoute.do',{method:'POST',headers:{'Content-Type':'application/json; charset=UTF-8'},body:JSON.stringify({startDt:d.replace(/-/g,''),endDt:d.replace(/-/g,''),koreaAirport:k,airlineType:ty})});const j=await r.json();(j.content||[]).forEach(x=>out.push([d,k,x.ap_ROUTE,x.al_ICAO,x.dep_FP,x.arr_FP,x.dep_PERSON,x.arr_PERSON]));}catch(e){bad++;}await new Promise(r=>setTimeout(r,150));}
 document.title=T0;const b=new Blob(['\\ufeff'+out.map(r=>r.join(',')).join('\\r\\n')],{type:'text/csv'}),l=document.createElement('a');l.href=URL.createObjectURL(b);l.download='airportal_daily_'+ds[0]+'_'+ds[ds.length-1]+'.csv';document.body.appendChild(l);l.click();
@@ -457,7 +457,7 @@ function dpxCalc(imp){const own=msupIc(msupOwn()),R=msupRecs(),idx={};for(const 
 const dpxAlN=ic=>{const a=MKAL[ic];if(a)return a[0];const c=dpxAl2(ic);return c?msupAlN(c)||ic:ic;};
 function dpxCard(){const L=DPX.list||[],[r0,r1]=dpxRange();
   const how=`항공포털(airportal.go.kr) 화면에서 「항공포털 일괄 다운로드」 단추(즐겨찾기)를 누르면 15개 공항 × 국제 · 국내 × 날짜별 <b>노선 · 항공사별 여객</b>을 CSV 하나로 받습니다(지난주면 1분 안팎) → 「가져오기」. 최근 7일은 항공포털에서 조회되지 않으므로 매주 월요일에 지난주(${r0.slice(5)}~${r1.slice(5)}처럼)를 받습니다.`;
-  if(!L.length)return `<div class="card mkwide spdpx"><h3>노선 · 항공사별 탑승률 — 항공포털 실적 ÷ 실측 공급석</h3><p class="msg">${how}</p><p class="msg">항공포털 「항공통계 → 일자별 통계 → 노선」은 한국 공항 × 상대 공항 × <b>항공사</b>별 운항 · 여객(유임+환승, 잠정치)을 날짜별로 줍니다. 이 여객을 같은 날짜의 실측 공급석(실제 운항 편 · 기종 · 기번)으로 나누면 <b>자사 · 경쟁사 각각의 탑승률</b>이 매주 저절로 계산됩니다.</p><div class="fields"><button class="btn pri sm" id="dpxOpen">항공포털 실적 가져오기 · 받기 단추</button></div></div>`;
+  if(!L.length)return `<div class="card mkwide spdpx"><h3>노선 · 항공사별 탑승률 — 항공포털 실적 ÷ 실측 공급석</h3><p class="msg">${how}</p><p class="msg">항공포털 「항공통계 → 일자별 통계 → 노선」은 한국 공항 × 상대 공항 × <b>항공사</b>별 운항 · 여객(유임+환승, 잠정치)을 날짜별로 줍니다. 이 여객을 같은 날짜의 실측 공급석(실제 운항 편 · 기종 · 기번)으로 나누면 <b>자사 · 경쟁사 각각의 탑승률</b>이 매주 자동으로 계산됩니다.</p><div class="fields"><button class="btn pri sm" id="dpxOpen">항공포털 실적 가져오기 · 받기 단추</button></div></div>`;
   const imp=L[Math.min(DPX.sel,L.length-1)],R=dpxCalc(imp),T=R.reduce((t,r)=>{t.p+=r.pm;t.s+=r.sl;return t;},{p:0,s:0}),mine=R.filter(r=>r.own),cov=R.length?Math.round(R.reduce((t,r)=>t+r.cov,0)/Math.max(1,R.reduce((t,r)=>t+r.tot,0))*100):0;DPX.rows=R;
   const f=v=>isFinite(v)?v.toFixed(1)+'%':'–',q=(DPX.q||'').toUpperCase(),V=R.filter(r=>(!DPX.mine||r.own)&&(!q||(r.key+' '+r.als.map(a=>a.al).join(' ')).toUpperCase().includes(q)));
   return `<div class="card mkwide spdpx"><h3>노선 · 항공사별 탑승률 — 항공포털 실적 ÷ 실측 공급석 <small>${esc(imp.from)} ~ ${esc(imp.to)} · 노선 ${R.length}개 · 실측 공급석이 있는 날 ${cov}%</small><span class="mkfill"></span><select id="dpxSel">${L.map((x,i)=>`<option value="${i}"${i===Math.min(DPX.sel,L.length-1)?' selected':''}>${esc(x.from)} ~ ${esc(x.to)}</option>`).join('')}</select><button class="btn sm" id="dpxOpen">가져오기 · 목록</button><button class="btn sm" id="dpxCsv">CSV 다운로드</button></h3>
@@ -481,13 +481,13 @@ function dpxDraw(){const box=document.querySelector('#dpxDlg .gbox');if(!box)ret
   <div class="fields"><label class="fld"><span>기간 시작(엑셀용)</span><input type="date" id="dpxF" value="${r0}"></label><label class="fld"><span>끝 날</span><input type="date" id="dpxT" value="${r1}"></label><label class="fld"><span>파일(csv · xlsx)</span><input type="file" id="dpxFile" accept=".csv,.xlsx,.txt"></label><button class="btn sm" id="dpxRead">읽기</button></div>
   <div class="fields"><label class="fld fgrow"><span>또는 표를 복사해 붙여 넣기</span><textarea id="dpxTxt" rows="2"></textarea></label></div>
   <p class="msg" id="dpxMsg">${P?`읽은 줄 ${P.n.toLocaleString()} · 노선 × 항공사 × 날짜 ${P.rows.length.toLocaleString()}개 · 기간 ${P.from} ~ ${P.to}${P.al?' · 항공사별':' · 항공사 구분 없음'}${P.skip?` · 건너뛴 줄 ${P.skip}`:''}${Object.keys(P.unAp).length?` · 알아보지 못한 공항: ${esc(Object.keys(P.unAp).slice(0,8).join(', '))}`:''}`:''}</p>
-  ${P?`<div class="fields"><button class="btn pri sm" id="dpxSave">이 자료 저장</button><span class="msg">같은 기간은 바꿔 씁니다. 이 브라우저(PC)에 저장됩니다.</span></div>`:''}
+  ${P?`<div class="fields"><button class="btn pri sm" id="dpxSave">이 자료 저장</button><span class="msg">같은 기간의 자료는 새 자료로 대체합니다. 이 브라우저(PC)에 저장됩니다.</span></div>`:''}
   <h4 class="mkh4">저장된 자료</h4>${L.length?`<div class="tscroll"><table class="spt"><tr><th>기간</th><th>줄</th><th>탑승객</th><th>항공사별</th><th>가져온 날</th><th></th></tr>${L.map((x,i)=>`<tr><td class="c mono">${esc(x.from)} ~ ${esc(x.to)}</td><td>${x.rows.length.toLocaleString()}</td><td>${mkFmt(x.rows.reduce((s,r)=>s+(r.length>5?r[4]:r[3]),0))}</td><td class="c">${x.rows.some(r=>r.length>5&&r[3])?tL('예','Yes'):tL('아니요','No')}</td><td class="c mono">${hTime(x.at).slice(0,10)}</td><td class="c"><button class="btn sm danger" data-dpxdel="${i}">삭제</button></td></tr>`).join('')}</table></div>`:'<p class="msg">아직 없습니다.</p>'}`;
   const bm=$('dpxBm');bm.setAttribute('href','javascript:'+encodeURIComponent(code));bm.onclick=e=>{e.preventDefault();noticeMsg('이 단추는 즐겨찾기 줄로 끌어다 놓은 뒤, 항공포털 화면에서 누릅니다.');};
   $('dpxCopy').onclick=()=>navigator.clipboard.writeText(code).then(()=>noticeMsg('받기 코드를 복사했습니다. 항공포털 화면에서 F12 → Console에 붙여 넣고 Enter.'),()=>noticeMsg('복사하지 못했습니다.',1));
   $('dpxX').onclick=()=>{$('dpxDlg').hidden=true;};
   $('dpxFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const buf=await f.arrayBuffer();DPX.raw=/\.xlsx$/i.test(f.name)?await mkpXlsx(buf):mkpCsv(mkpDecode(buf));$('dpxMsg').textContent=`${f.name} · ${DPX.raw.length.toLocaleString()}줄 — 「읽기」를 누르세요.`;}catch(err){$('dpxMsg').textContent=String(err.message||err);}};
-  $('dpxRead').onclick=()=>{try{if($('dpxTxt').value.trim())DPX.raw=mkpCsv($('dpxTxt').value);if(!DPX.raw)throw new Error('파일을 고르거나 표를 붙여 입력해 주세요.');DPX.prev=dpxParse(DPX.raw,$('dpxF').value,$('dpxT').value);dpxDraw();}catch(err){$('dpxMsg').textContent=String(err.message||err);}};
+  $('dpxRead').onclick=()=>{try{if($('dpxTxt').value.trim())DPX.raw=mkpCsv($('dpxTxt').value);if(!DPX.raw)throw new Error('파일을 선택하거나 표를 붙여 입력해 주세요.');DPX.prev=dpxParse(DPX.raw,$('dpxF').value,$('dpxT').value);dpxDraw();}catch(err){$('dpxMsg').textContent=String(err.message||err);}};
   const sv=$('dpxSave');if(sv)sv.onclick=async()=>{const P=DPX.prev;DPX.list=(DPX.list||[]).filter(x=>!(x.from===P.from&&x.to===P.to));DPX.list.push({from:P.from,to:P.to,rows:P.rows,at:Date.now(),al:P.al});DPX.list.sort((a,b)=>a.to<b.to?1:-1);DPX.sel=0;await dpxSave();DPX.prev=null;DPX.raw=null;dpxDraw();supRender();noticeMsg(`${P.from} ~ ${P.to} 자료를 저장했습니다.`);};
   box.querySelectorAll('[data-dpxdel]').forEach(b=>b.onclick=async()=>{DPX.list.splice(+b.dataset.dpxdel,1);await dpxSave();dpxDraw();supRender();});}
 

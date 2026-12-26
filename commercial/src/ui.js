@@ -40,7 +40,7 @@ const Store={db:null,
   range(prefix){return new Promise((res,rej)=>{const out={},q=Store.db.transaction('kv').objectStore('kv').openCursor(IDBKeyRange.bound(prefix,prefix+'\uffff'));q.onsuccess=()=>{const c=q.result;if(c){out[c.key]=c.value;c.continue();}else res(out);};q.onerror=()=>rej(q.error);});}};
 const SMK=new Set();   // 이 컴퓨터에 저장돼 있는 출발 월 묶음
 const STALE=new Error('stale');let TABGEN=0;   // 3.44.8(S46-01): 이 탭이 읽은(또는 마지막으로 쓴) 저장 세대
-let LOADGEN=0,LOADLAST=null;   // 3.44.13: loadDB(true) = 세대를 바꾸지 않고 읽기만(다른 창 저장 반영용 — 합친 뒤 popReload가 한 번에 맞춤)
+let LOADGEN=0,LOADLAST=null;   // 3.44.13: loadDB(true) = 세대를 변경하지 않고 읽기만(다른 창 저장 반영용 — 합친 뒤 popReload가 한 번에 맞춤)
 async function loadDB(peek){
   if(window.SD_DEMO){storeMode='none';return null;}   // 3.138.0 G6 시연: 이 기기 저장을 읽지 않음(처음 자료에서 시작)
   try{await Store.open();const S=await Store.snap(),d=S.db;storeMode='idb';LOADGEN=S.svg;if(!peek)TABGEN=S.svg;if(d&&d.ver===2){const parts=S.sm;const ks=Object.keys(parts);
@@ -56,7 +56,7 @@ let noticeT=0;
 /* 3.158.1(사장님 12/24): 완료 · 안내는 화면 위쪽의 작고 밝은 알림, 확인이 필요한 것만 노란 테두리. 화면 내용을 덮지 않음
    모양: ok 처리 완료(초록 체크) · info 안내 · msg 새 메시지 · 결재(보낸 그림 글자 그대로) · warn 확인 필요(7초, 닫기 단추) */
 const NOTI_IC={ok:'<path d="M5 10.5l3.4 3.4L15.2 7"/>',info:'<path d="M10 9.2v5M10 6.2v.1"/>',warn:'<path d="M10 5.6v5.6M10 14.2v.1"/>'};
-const notiKind=(t,w)=>w?'warn':/^(🗂|💬|📣|🔔)/u.test(t)?'msg':/(되었습니다|했습니다|알렸습니다|보냈습니다|바꿨습니다|옮겼습니다|만들었습니다|넣었습니다|지웠습니다|됐습니다|켰습니다|껐습니다|풀었습니다|올렸습니다|Saved|Registered|Recorded|Sent|sent to|Deleted|Removed|Updated|Copied|Done|Completed|Applied|Added|Cancelled|Submitted|Approved)/.test(t)&&!/(없습니다|못했|않았|실패|오류|not |No )/.test(t)?'ok':'info';
+const notiKind=(t,w)=>w?'warn':/^(🗂|💬|📣|🔔)/u.test(t)?'msg':/(되었습니다|했습니다|알렸습니다|보냈습니다|변경했습니다|옮겼습니다|만들었습니다|넣었습니다|삭제했습니다|됐습니다|켰습니다|껐습니다|풀었습니다|올렸습니다|Saved|Registered|Recorded|Sent|sent to|Deleted|Removed|Updated|Copied|Done|Completed|Applied|Added|Cancelled|Submitted|Approved)/.test(t)&&!/(없습니다|못했|않았|실패|오류|not |No )/.test(t)?'ok':'info';
 function noticeMsg(t,warn){let n=$('toastBox');const shut=()=>{n.classList.remove('on');clearTimeout(noticeT);};if(!n){n=document.createElement('div');n.id='toastBox';n.className='toastbox';n.setAttribute('role','status');n.setAttribute('aria-live','polite');n.innerHTML='<i class="ni" aria-hidden="true"></i><span class="nt"></span><button class="nx" aria-label="알림 닫기">✕</button>';document.body.appendChild(n);n.querySelector('.nx').addEventListener('click',shut);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&n.classList.contains('on'))shut();});
     n.addEventListener('mouseenter',()=>clearTimeout(noticeT));n.addEventListener('mouseleave',()=>{if(n.classList.contains('on')){clearTimeout(noticeT);noticeT=setTimeout(shut,1500);}});}
   let x=String(i18nMsgL(t));const k=notiKind(x,warn),e=k==='msg'?/^(\p{Extended_Pictographic}\uFE0F?)\s*/u.exec(x):null;if(e)x=x.slice(e[0].length);n.querySelector('.ni').innerHTML=e?e[1]:`<svg viewBox="0 0 20 20">${NOTI_IC[k]||NOTI_IC.info}</svg>`;
@@ -119,7 +119,7 @@ async function lsSave(){
 async function tabResync(){const d=await loadDB();if(!d)return;const cf=syncMerge(d);salesFlag().SALL=true;syncNote(cf);}
 /* 3.44.13: 화면 분리 2단계 — 여러 창(원래 창 · 분리 창 · 다른 탭)이 모두 입력 · 저장. 기록 단위로 시각이 있는 자료(예약 · 메모 · 단체 · 목표 · 계약 · 계획 · 계정 · 시장 분석 설정)는
    기존처럼 기록마다 새 것이 이김. 그 밖의 자료(스케줄 · 기재 · 배정 · 블록 · 설정 등)는 「마지막으로 맞춘 내용(BASE)」을 기준으로 3방향 합치기:
-   이 창이 안 바꾼 부분은 저장된 것, 저장된 쪽이 안 바뀐 부분은 이 창 것, 둘 다 바꿨으면 한 단계씩 내려가(항목 · id) 합치고, 같은 칸을 둘 다 바꿨을 때만 이 창 것 + 안내 */
+   이 창이 안 변경한 부분은 저장된 것, 저장된 쪽이 안 바뀐 부분은 이 창 것, 둘 다 변경했으면 한 단계씩 내려가(항목 · id) 합치고, 같은 칸을 둘 다 변경했을 때만 이 창 것 + 안내 */
 let BASE=null,SAVING=0,POPUI=null;   // POPUI: 분리 창이 저장할 때 쓰는 화면 설정(ui) — 저장된 것 그대로(분리 창의 확대 · 기간이 원래 창 설정을 덮지 않게)
 const uiOut=()=>POP&&POPUI?POPUI:DB.ui;
 const RECK=new Set(['_g','seq','ui','sales','memo','grp','tgt','chx','adm','mkCfg'].concat(PLN));
@@ -155,7 +155,7 @@ function m3Remap(){try{if(sel&&sel.kind==='blk'&&M3MAP.has(String(sel.id)))sel=O
     if(editPid&&M3MAP.has(String(editPid)))editPid=M3MAP.get(String(editPid));if(drag)drag=null;if(swap&&swap.blk&&M3MAP.has(String(swap.blk)))swap=null;
     if(sel)renderDetail();}catch(e){}}
 /* 3.44.15(S53-04): 보기 전용 분리 창에서 바뀐 화면 자료는 저장본으로 되돌리고 안내(남은 바차트 끌기 · 상세 단추 등 어느 경로든 dirty를 거침) */
-let popUndoT=0;function popUndo(){noticeMsg('이 창은 보기 전용입니다(이 브라우저는 대체 저장) — 입력 · 수정은 원래 창에서 해 주세요. 바꾼 내용은 되돌립니다.',1);
+let popUndoT=0;function popUndo(){noticeMsg('이 창은 보기 전용입니다(이 브라우저는 대체 저장) — 입력 · 수정은 원래 창에서 해 주세요. 변경한 내용은 되돌립니다.',1);
   clearTimeout(popUndoT);popUndoT=setTimeout(async()=>{try{const d=await loadDB(true);if(!d)return;const ui=DB.ui;DB=fillDefaults(d);if(ui)DB.ui=ui;BASE=baseSnap(DB);TABGEN=d.__g||0;LSLAST=d.__s;sel=null;drag=null;swap=null;dbBump();
     const t=popCur();if(t==='chart')refresh();else if(t==='dash'){try{renderDash();}catch(e){}}else if(t!=='msg'&&t!=='live')go(t);try{renderDetail();}catch(e){}}catch(e){}},50);}
 function syncNote(cf){if(POP&&!cf)return;noticeMsg(cf?`다른 창에서 저장된 자료를 합쳤습니다 — 두 창에서 같은 칸(${cf}곳)을 고쳐 이 창의 내용을 남겼습니다.`:'다른 창에서 저장된 자료를 합쳐 저장했습니다.',cf?1:0);}
@@ -388,7 +388,7 @@ async function act(a){
     if(a==='hist'){openHist(l);return;}
     if(a==='swap'){if(!l.tail||l.tail==='TRAY')return;swap={leg:l.id,tail:l.tail};render();return;}
     if(a==='lsave'){if(!canEdit(l.from,l.to)){saveMsg('이 편은 입력 권한이 없습니다',1);return;}const b=$('qB').value,t=$('qT').value;const en0=enteredRec(l)||{},nb=b===''?null:Math.max(0,Math.round(+b)),nt=t===''?null:+t;if(nb!==(en0.b==null?null:en0.b)||nt!==(en0.tg==null?null:en0.tg))setBooked(l,{b:nb,tg:nt},today());const mm=$('qM').value.trim();if(mm!==(l.memo||''))DB.memo[l.id]={m:mm,u:Date.now(),by:u().me||''};dirty();refresh();return;}
-    if(lvView()&&/^(d-?\d+|cnl|tray|swap|orig)$/.test(a)){saveMsg('「실시간으로 보기」에서는 계획을 바꿀 수 없습니다. 바차트 위 「실시간」을 「표시」로 바꾼 뒤 수정하세요.',true);return;}
+    if(lvView()&&/^(d-?\d+|cnl|tray|swap|orig)$/.test(a)){saveMsg('「실시간으로 보기」에서는 계획을 변경할 수 없습니다. 바차트 위 「실시간」을 「표시」로 변경한 뒤 수정하세요.',true);return;}
     begin();
     if(/^d-?\d+$/.test(a))moveLegs(legs,[l.id],Number(a.slice(1)),null);
     else if(a==='cnl')setI(l.id,{c:l.cnl?0:1});
@@ -421,7 +421,7 @@ function legendHTML(P){
   const sw=(c,b)=>`<span class="sw" style="background:${c};border-color:${b}"></span>`,U=u();
   if(U.view==='sales'){const M=METRICS[U.metric],th=M[2],un=M[1];
     return `<span><b>${M[0]}</b></span><span>${sw('#fbe3df','#de8c82')}${th[0]}${un} 미만</span><span>${sw('#fff0cf','#dcb14e')}${th[0]}~${th[1]}${un}</span><span>${sw('#e6f3d9','#93bd6a')}${th[1]}~${th[2]}${un}</span><span>${sw('#d6efdf','#55ab7e')}${th[2]}${un} 이상</span>${U.metric==='lf'?`<span>${sw('#e9e2fb','#8b6fd6')}좌석 초과</span>`:''}<span>${sw('#f1f3f6','#b8c0cc')}자료 없음</span><span>바 안의 진한 띠 = 예약률</span><span style="color:#c8281c">N숫자 = 노네임 좌석</span><span style="color:#177a55">G = 명단 OK 단체</span>${lvLegend()}${P?'':'<button class="btn sm lgh" data-hgo="bar">바 읽는 법 ?</button>'}`;}
-  return `<span>${sw('var(--dom)','var(--dom-b)')}국내</span><span>${sw('var(--reg)','var(--reg-b)')}단거리(4시간 미만)</span><span>${sw('var(--mid)','var(--mid-b)')}중거리</span><span>${sw('var(--lh)','var(--lh-b)')}장거리(7시간 이상)</span><span>왼쪽 굵은 띠 = 계획에서 기재를 바꾼 편</span><span>주황 숫자 = 변경 시간(분)</span><span>점선 빈 칸 = 원래 자리</span><span>검은 모서리 = 메모</span><span style="color:#c8281c">N숫자 = 노네임 좌석</span><span style="color:#177a55">G = 명단 OK 단체</span><span>바 사이 숫자 = 지상시간</span><span><b class="kdtag kC">전세</b> <b class="kdtag kX">부정기</b> <b class="kdtag kF">페리</b> = 부정기 · 전세 편(굵은 테두리, 빗금은 협의 중)</span><span>점선 세로줄 = 현지 자정</span>${P?'':'<span style="color:#e0457b">분홍 선 = 지금</span>'}${lvLegend()}${P?'':'<button class="btn sm lgh" data-hgo="bar">바 읽는 법 ?</button>'}${window.__crFill&&Object.keys(window.__crFill).length?'<span><i class="crdot f"></i>승무원 편성 완료</span><span><i class="crdot o"></i>승무원 빈 자리</span>':''}`;
+  return `<span>${sw('var(--dom)','var(--dom-b)')}국내</span><span>${sw('var(--reg)','var(--reg-b)')}단거리(4시간 미만)</span><span>${sw('var(--mid)','var(--mid-b)')}중거리</span><span>${sw('var(--lh)','var(--lh-b)')}장거리(7시간 이상)</span><span>왼쪽 굵은 띠 = 계획에서 기재를 변경한 편</span><span>주황 숫자 = 변경 시간(분)</span><span>점선 빈 칸 = 원래 자리</span><span>검은 모서리 = 메모</span><span style="color:#c8281c">N숫자 = 노네임 좌석</span><span style="color:#177a55">G = 명단 OK 단체</span><span>바 사이 숫자 = 지상시간</span><span><b class="kdtag kC">전세</b> <b class="kdtag kX">부정기</b> <b class="kdtag kF">페리</b> = 부정기 · 전세 편(굵은 테두리, 빗금은 협의 중)</span><span>점선 세로줄 = 현지 자정</span>${P?'':'<span style="color:#e0457b">분홍 선 = 지금</span>'}${lvLegend()}${P?'':'<button class="btn sm lgh" data-hgo="bar">바 읽는 법 ?</button>'}${window.__crFill&&Object.keys(window.__crFill).length?'<span><i class="crdot f"></i>승무원 편성 완료</span><span><i class="crdot o"></i>승무원 빈 자리</span>':''}`;
 }
 function renderSales(){
   if($('entry').hidden||$('enXl').hidden)return;
@@ -1035,14 +1035,14 @@ function popOpen(t){t=t||popCur();if(popNo(t)||!(PG[t]||t==='dash'||t==='entry')
   let w=POPW[t];if(w&&!w.closed){try{if(st)w.postMessage({sdpop:'nav',s:st},POPORG());w.focus();}catch(e){}return;}   // 이미 열린 창: 지금 보고 있는 것으로 옮기고 앞으로   // 3.44.4(S44-04): 이미 열린 창은 다시 띄우지 않고 앞으로만(날짜 · 위치 유지)
   w=window.open('','sdpop_'+t,feat);if(w){let blank=true;try{blank=!w.location.href||w.location.href==='about:blank';}catch(e){blank=false;}if(blank)w.location.href=url;else if(st){try{w.postMessage({sdpop:'nav',s:st},POPORG());}catch(e){}}POPW[t]=w;}   // 원래 창을 새로 고친 뒤에도 같은 이름의 열린 창은 그대로
   if(!w){noticeMsg('브라우저가 새 창을 막았습니다 — 주소창 오른쪽의 팝업 차단 표시를 눌러 이 사이트를 허용한 뒤 다시 눌러 주세요.',1);return;}try{w.focus();}catch(e){}}
-function popBtnSync(){const b=$('popBtn');if(!b)return;const t=popCur(),no=popNo(t);b.disabled=no;b.title=no?tL('설정 · 관리자 화면은 새 창으로 나누지 않습니다','Settings and admin screens cannot open in a new window'):tL(`「${pgNm(t)}」 화면을 새 창으로 — 다른 모니터로 옮겨 함께 쓸 수 있습니다(새 창에서도 입력 · 저장)`,`Open ${(typeof i18nT==='function'&&i18nT(pgNm(t)))||pgNm(t)} in a new window to use it on another monitor (entries are saved there too)`);}
+function popBtnSync(){const b=$('popBtn');if(!b)return;const t=popCur(),no=popNo(t);b.disabled=no;b.title=no?tL('설정 · 관리자 화면은 새 창으로 나누지 않습니다','Settings and admin screens cannot open in a new window'):tL(`「${pgNm(t)}」 화면을 새 창으로 — 다른 모니터로 옮겨 함께 사용할 수 있습니다(새 창에서도 입력 · 저장)`,`Open ${(typeof i18nT==='function'&&i18nT(pgNm(t)))||pgNm(t)} in a new window to use it on another monitor (entries are saved there too)`);}
 let popRT=0,popRAt=0,popBusy=false,POPDONE=false;const POPW={};
 /* 3.44.5: 같은 브라우저에서 Liberaura 본 창(탭)을 둘 이상 열면 마지막에 연 탭만 저장 — 앞서 연 탭은 잠금.
    저장은 자료 전체(db)를 한 번에 쓰므로, 오래된 탭이 저장하면 다른 탭에서 만든 계정 · 입력이 지워졌음(사용자 12/11 SD0001 사라짐) */
 const TABID=Math.random().toString(36).slice(2,10),TABT=Date.now();
 function tabOff(){if(TABOFF)return;TABOFF=true;clearTimeout(saveT);try{clearTimeout(hubT);}catch(e){}
   const o=document.createElement('div');o.id='tabLock';o.setAttribute('role','alertdialog');o.setAttribute('aria-modal','true');
-  o.innerHTML='<div class="tabLockBox"><b>Liberaura가 다른 탭(창)에서 열렸습니다</b><p>같은 자료를 두 탭에서 고치면 한쪽에서 만든 계정 · 입력이 지워질 수 있어 이 탭은 잠갔습니다. 이 탭에서 바꾼 내용은 저장되지 않습니다.</p><button class="btn pri" id="tabLockGo">이 탭에서 계속 사용</button><p class="msg">누르면 이 탭이 최신 자료로 다시 열리고, 다른 탭이 잠깁니다.</p></div>';
+  o.innerHTML='<div class="tabLockBox"><b>Liberaura가 다른 탭(창)에서 열렸습니다</b><p>같은 자료를 두 탭에서 고치면 한쪽에서 만든 계정 · 입력이 지워질 수 있어 이 탭은 잠갔습니다. 이 탭에서 변경한 내용은 저장되지 않습니다.</p><button class="btn pri" id="tabLockGo">이 탭에서 계속 사용</button><p class="msg">누르면 이 탭이 최신 자료로 다시 열리고, 다른 탭이 잠깁니다.</p></div>';
   try{const a=document.activeElement;if(a&&a.blur)a.blur();}catch(e){}
   for(const el of [...document.body.children])if(el!==o)try{el.inert=true;el.setAttribute('aria-hidden','true');}catch(e){}   // 3.44.8(S46-02): 아래 화면은 키보드 · 마우스 · 화면 읽기에서 빠짐
   document.body.appendChild(o);$('tabLockGo').onclick=()=>location.reload();try{$('tabLockGo').focus();}catch(e){}
@@ -1086,7 +1086,7 @@ function popInit(){
   const t=popNo(POP)||!(PG[POP]||POP==='dash')?(PAGES.find(canPage)||'chart'):POP;
   document.body.classList.add('popwin');document.title=i18nMsgL(pgNm(POP==='entry'?'entry':t)+' — Liberaura Works (새 창)');
   const bar=document.createElement('div');bar.className='popbar';bar.setAttribute('role','note');
-  bar.innerHTML=`<b>${esc(pgNm(POP==='entry'?'entry':t))}</b><span>${POPRO()?'보기 전용 창 — 이 브라우저는 대체 저장(IndexedDB를 쓸 수 없음)이라 새 창에서는 저장하지 않습니다. 자료 수정은 원래 창에서 하면 여기에 바로 반영됩니다':'새 창 — 여기서 수정한 내용도 저장되고, 다른 창에서 저장한 내용은 여기에 바로 반영됩니다'}</span><span class="popat" id="popAt"></span><button class="btn sm" id="popMain">원래 창으로</button>`;
+  bar.innerHTML=`<b>${esc(pgNm(POP==='entry'?'entry':t))}</b><span>${POPRO()?'보기 전용 창 — 이 브라우저는 대체 저장(IndexedDB를 사용할 수 없음)이라 새 창에서는 저장하지 않습니다. 자료 수정은 원래 창에서 하면 여기에 바로 반영됩니다':'새 창 — 여기서 수정한 내용도 저장되고, 다른 창에서 저장한 내용은 여기에 바로 반영됩니다'}</span><span class="popat" id="popAt"></span><button class="btn sm" id="popMain">원래 창으로</button>`;
   $('appbar').appendChild(bar);
   $('popMain').addEventListener('click',()=>{try{if(window.opener&&!window.opener.closed){window.opener.focus();return;}}catch(e){}window.open(location.pathname,'_blank');});
   /* 3.46.0: 그룹웨어 화면은 서버 연결(로그인 · 설정 읽기)이 끝난 뒤에야 열 수 있음 — 그 전에 열면 첫 화면으로 바뀌던 문제. 준비될 때까지(최대 20초) 기다렸다가 그 화면 + 보던 것을 엶 */

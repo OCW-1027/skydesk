@@ -15,7 +15,7 @@ async def main():
             h0=await pg.evaluate("document.getElementById('cxFerW').hidden")
             await pg.select_option('#cxKind','F');await pg.wait_for_timeout(100)
             h1=await pg.evaluate("document.getElementById('cxFerW').hidden");chips=await pg.evaluate("[...document.querySelectorAll('#cxFp [data-cxfp]')].map(x=>x.textContent)")
-            chk(h0 and not h1 and chips==['일반 페리','기재 이동(운용)','대체편 투입','정비 입고','정비 출고','시험 비행'],f'{W}: 구분 「페리」를 고르면 페리 목적 칩 6개',[h0,h1,chips])
+            chk(h0 and not h1 and chips==['일반 페리','기재 이동(운용)','대체편 투입','정비 입고','정비 출고','시험 비행'],f'{W}: 구분 「페리」를 선택하면 페리 목적 칩 6개',[h0,h1,chips])
             await pg.click('#cxFp [data-cxfp=mxi]');fn='TW98'+('1' if W>1000 else '2')
             d=await pg.evaluate("(()=>{const d=new Date(Date.now()+20*864e5);return d.toISOString().slice(0,10);})()")
             await pg.fill('#cxFn',fn);await pg.evaluate("document.getElementById('cxFr').value='ICN';document.getElementById('cxTo').value='NRT'")

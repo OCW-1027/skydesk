@@ -54,8 +54,8 @@ ck(r[0] === 200 && m2.q && m2.q.id === m1.id && m2.q.by === A.id && m2.q.x === m
 { const h = (await call(A, 'GET', 'chans/' + dm + '/msgs'))[1].msgs, x = h.find(z => z.id === m2.id), y = h.find(z => z.id === m1.id); ck(x.q.x === m1.x && !('q' in y), '지난 글 읽기에 인용이 붙고, 인용 아닌 글에는 없음', [x, y]); }
 { const e0 = (await sync(A)).ev; const z = (await say(B, dm, '하나 더', { q: m1.id }))[1].msg; const s = (await call(A, 'GET', 'sync?ev=' + e0 + '&cv='))[1]; ck(s.msgs.find(q => q.id === z.id).q.id === m1.id, '동기화에도 인용이 붙음'); }
 await call(A, 'PATCH', 'msgs/' + m1.id, { x: '결과표를 오후 3시까지 보내 드리겠습니다.' }); { const x = (await call(B, 'GET', 'chans/' + dm + '/msgs'))[1].msgs.find(z => z.id === m2.id); ck(/3시/.test(x.q.x), '인용한 글이 고쳐지면 고친 내용으로'); }
-await call(A, 'DELETE', 'msgs/' + m1.id); { const x = (await call(B, 'GET', 'chans/' + dm + '/msgs'))[1].msgs.find(z => z.id === m2.id); ck(x.q.del === 1 && x.q.x === '' && x.q.by === '', '인용한 글이 지워지면 내용 없이 「지운 글」', x.q); }
-ck((await say(B, dm, '지운 글 인용', { q: m1.id }))[0] === 400, '지운 글은 인용할 수 없음');
+await call(A, 'DELETE', 'msgs/' + m1.id); { const x = (await call(B, 'GET', 'chans/' + dm + '/msgs'))[1].msgs.find(z => z.id === m2.id); ck(x.q.del === 1 && x.q.x === '' && x.q.by === '', '인용한 글이 지워지면 내용 없이 「삭제된 글」', x.q); }
+ck((await say(B, dm, '삭제된 글 인용', { q: m1.id }))[0] === 400, '삭제된 글은 인용할 수 없음');
 const s1 = (await say(A, dm2, '비밀 이야기입니다'))[1].msg;
 ck((await say(B, dm, '훔쳐보기', { q: s1.id }))[0] === 400 && (await say(A, cid, '다른 방 인용', { q: s1.id }))[0] === 400, '다른 대화방의 글은 인용할 수 없음(내용이 새지 않음)');
 sq.prepare(`INSERT INTO msg_q(msg, ref) VALUES(?,?) ON CONFLICT(msg) DO UPDATE SET ref=excluded.ref`).run(m2.id, s1.id); { const x = (await call(B, 'GET', 'chans/' + dm + '/msgs'))[1].msgs.find(z => z.id === m2.id); ck(x.q.del === 1 && !x.q.x, '저장값이 다른 방 글을 가리켜도 내용을 내보내지 않음'); }
@@ -78,7 +78,7 @@ const ic = (U, ch, v) => call(U, 'POST', 'chans/' + encodeURIComponent(ch) + '/i
 for (const e of ['🗾', '✈️', '🇯🇵', '🧑‍✈️', '👩🏻‍💻', '🏴󠁧󠁢󠁥󠁮󠁧󠁿', '❤️‍🔥']) ck((await ic(A, cid, e))[0] === 200, '채널 이모지 ' + e); ck((await sync(B)).chans.find(c => c.id === cid).ic === '❤️‍🔥', '다른 멤버에게도 보임');
 for (const e of ['a', '1', '#', '<b>', '✈️a', '\u200d', '\u{1f3fb}\u200d'.replace(/./, ''), '✈️'.repeat(20), 'c:e000000000000000000', ' ']) { const z = await ic(A, cid, e); ck(z[0] === 400 || !e.trim(), '이모지 아님 거절 ' + JSON.stringify(e).slice(0, 20), z); }
 ck((await ic(V, cid, '🎉'))[0] === 404 && (await ic(A, dm, '🎉'))[0] === 400 && (await ic(A, 'all', '🎉'))[0] === 403 && (await ic(MK, 'all', '📣'))[0] === 200 && (await ic(MK, 'a:' + MK.id, '🎉'))[0] === 400, '권한: 비공개 밖 404 · DM 400 · 공통 채널은 관리자만 · 결재 알림 400');
-{ const e = (await call(A, 'POST', 'emoji', { nm: '정시출발', img: PNG }))[1].id; ck((await ic(A, cid, 'c:' + e))[0] === 200, '회사 이모지를 채널 이모지로'); ck((await ic(A, cid, ''))[0] === 200 && (await sync(A)).chans.find(c => c.id === cid).ic === '', '지우면 기본으로'); }
+{ const e = (await call(A, 'POST', 'emoji', { nm: '정시출발', img: PNG }))[1].id; ck((await ic(A, cid, 'c:' + e))[0] === 200, '회사 이모지를 채널 이모지로'); ck((await ic(A, cid, ''))[0] === 200 && (await sync(A)).chans.find(c => c.id === cid).ic === '', '삭제하면 기본으로'); }
 ck((await ic(A, cid, '✈️🎉'))[0] === 400, '채널 그림 두 개는 거절');
 ck((await call(A, 'POST', 'msgs/' + m2.id + '/react', { k: '👍👍' }))[0] === 400, '반응 두 개는 거절');
 for (const e of ['a:depart', 'a:deice']) ck((await ic(A, cid, e))[0] === 200 && (await sync(B)).chans.find(c => c.id === cid).ic === e, '항공 아이콘 ' + e); for (const e of ['a:', 'a:x', 'a:DEPART', 'a:dep art', 'a:<b>', 'a:depart"x', 'a:' + 'z'.repeat(11), 'aa:depart', 'a:depart\n']) { const z = await ic(A, cid, e); ck(z[0] === 400 || e.trim() === 'a:depart', '아이콘 키가 아님 거절 ' + JSON.stringify(e), z); } await ic(A, cid, '');

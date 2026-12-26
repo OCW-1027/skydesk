@@ -36,7 +36,7 @@ async def main():
                     if not s['top']:break
                     await esc()
                 await pg.evaluate("go('chart')");await pg.wait_for_timeout(500)
-            async def hist():    # 예약 입력에서 칸을 고르고 「이 칸의 변경 이력」
+            async def hist():    # 예약 입력에서 칸을 선택하고 「이 칸의 변경 이력」
                 if not await pg.evaluate("document.getElementById('enHist').getBoundingClientRect().width>0"):await pg.click('#enCond');await pg.wait_for_timeout(300)
                 await pg.evaluate("(()=>{const i=document.querySelector('#enTbl input[data-k]');i.scrollIntoView({block:'center'});i.focus();})()");await pg.wait_for_timeout(200)
                 await pg.evaluate("document.getElementById('enHist').scrollIntoView({block:'center'})");await pg.click('#enHist');await pg.wait_for_timeout(400)

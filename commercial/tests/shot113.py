@@ -1,4 +1,4 @@
-# 3.42.3: GPT 38차 — S38-01 고른 대상은 @ 자리에 묶임(둘 중 하나를 지우면 남은 쪽만 · 작성 · 고치기 모두) · S38-02 띄어쓰기 있는 이름 전체 강조 · 서버 표 판 5(mord)
+# 3.42.3: GPT 38차 — S38-01 선택한 대상은 @ 자리에 묶임(둘 중 하나를 삭제하면 남은 쪽만 · 작성 · 고치기 모두) · S38-02 띄어쓰기 있는 이름 전체 강조 · 서버 표 판 5(mord)
 import asyncio,json,os,re,subprocess,time,urllib.request,urllib.parse
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8792;URL=f'http://localhost:{PORT}/'
@@ -46,25 +46,25 @@ async def main():
             async def del_first():   # 첫 @운영파트 를 지움
                 await A.evaluate("(()=>{const i=document.getElementById('mgIn'),k=i.value.indexOf('@');i.focus();i.setSelectionRange(k,k+'@운영파트 '.length);})()");await A.keyboard.press('Backspace')
             await two('작성1','운항지원부','공항서비스부');await del_second();await A.press('#mgIn','Enter');await A.wait_for_timeout(1500)
-            m=last('작성1');chk(m['ment']==kx and m['mo']==kx,'S38-01 작성: 둘째를 지우면 첫째(운항지원부)만',[m['ment'],m['mo'],m['x']])
+            m=last('작성1');chk(m['ment']==kx and m['mo']==kx,'S38-01 작성: 둘째를 삭제하면 첫째(운항지원부)만',[m['ment'],m['mo'],m['x']])
             await two('작성2','운항지원부','공항서비스부');await del_first();await A.press('#mgIn','Enter');await A.wait_for_timeout(1500)
-            m=last('작성2');chk(m['ment']==ky,'S38-01 작성: 첫째를 지우면 둘째(공항서비스부)만',[m['ment'],m['x']])
+            m=last('작성2');chk(m['ment']==ky,'S38-01 작성: 첫째를 삭제하면 둘째(공항서비스부)만',[m['ment'],m['x']])
             await two('작성3','공항서비스부','운항지원부');await A.press('#mgIn','Enter');await A.wait_for_timeout(1500)
             m=last('작성3');chk(set(m['ment'].split(','))=={kx,ky} and m['mo']==ky+','+kx,'두 개 남기면 둘 다 · 자리 순서대로',[m['ment'],m['mo']])
             await A.fill('#mgIn','@운영파트 다음 글');await A.press('#mgIn','Enter');await A.wait_for_timeout(1500)
-            m=last('다음 글');chk(m['ment']=='','다음 글에는 앞 글의 고른 것 없음',m['ment'])
+            m=last('다음 글');chk(m['ment']=='','다음 글에는 앞 글의 선택한 것 없음',m['ment'])
             # 고치기: 작성3(공항, 운항) — 다른 문구만 고침 → 둘 다 유지
             mid=last('작성3')['id']
             async def edit(fn):
                 await A.hover(f'#mgFeed .mgp[data-id="{mid}"]');await A.click(f'#mgFeed .mgp[data-id="{mid}"] .mgacts [data-act="edit"]');await A.wait_for_timeout(200);await A.evaluate(fn);await A.keyboard.press('Backspace');await A.press('#mgEd','Enter');await A.wait_for_timeout(1500)
             await edit("(()=>{const e=document.getElementById('mgEd'),k=e.value.indexOf('끝');e.focus();e.setSelectionRange(k,k+1);})()")
-            m=last('작성3');chk(set(m['ment'].split(','))=={kx,ky},'고치기: 다른 문구만 지우면 둘 다 유지',[m['ment'],m['x']])
+            m=last('작성3');chk(set(m['ment'].split(','))=={kx,ky},'고치기: 다른 문구만 삭제하면 둘 다 유지',[m['ment'],m['x']])
             await edit("(()=>{const e=document.getElementById('mgEd'),k=e.value.lastIndexOf('@');e.focus();e.setSelectionRange(k,e.value.length);})()")
-            m=last('작성3');chk(m['ment']==ky and m['mo']==ky,'S38-01 고치기: 둘째(운항지원부)를 지우면 첫째(공항서비스부)만',[m['ment'],m['mo'],m['x']])
+            m=last('작성3');chk(m['ment']==ky and m['mo']==ky,'S38-01 고치기: 둘째(운항지원부)를 삭제하면 첫째(공항서비스부)만',[m['ment'],m['mo'],m['x']])
             # 고치기: 첫째 지움
             await two('작성4','공항서비스부','운항지원부');await A.press('#mgIn','Enter');await A.wait_for_timeout(1500);mid=last('작성4')['id']
             await edit("(()=>{const e=document.getElementById('mgEd'),k=e.value.indexOf('@');e.focus();e.setSelectionRange(k,k+'@운영파트 '.length);})()")
-            m=last('작성4');chk(m['ment']==kx,'S38-01 고치기: 첫째(공항서비스부)를 지우면 둘째(운항지원부)만',[m['ment'],m['x']])
+            m=last('작성4');chk(m['ment']==kx,'S38-01 고치기: 첫째(공항서비스부)를 삭제하면 둘째(운항지원부)만',[m['ment'],m['x']])
             # 할 일 체크는 자리별 대상 유지
             await A.fill('#mgIn','');await A.type('#mgIn','[ ] ');await A.type('#mgIn','@운영');await pick('공항서비스부');await A.type('#mgIn','점검 ');await A.type('#mgIn','@운영');await pick('운항지원부');await A.type('#mgIn','보고');await A.press('#mgIn','Enter');await A.wait_for_timeout(1500)
             mid=last('점검')['id'];await A.click(f'#mgFeed .mgp[data-id="{mid}"] button.gckb');await A.wait_for_timeout(1500)

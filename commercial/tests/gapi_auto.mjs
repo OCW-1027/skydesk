@@ -54,7 +54,7 @@ const SZ = CREWA.sizing(ROTS, {}, { from, to: wTo, months: FULL ? 1 : 0.23 }), T
   const [t2, j2] = await call(MK, 'POST', 'crew/pool/trim', { rows: [{ job: 'cc', rank: g.pos, bases, n: 400 }] }), c2 = cnt(), kept = n1(`SELECT COUNT(*) n FROM users WHERE id='${keep}'`);
   ck(t0 === 404 && t1 === 200 && j1.n === 2 && j1.got[0] === 2 && c1 === c0 - 2 && t2 === 200 && c2 === 1 && kept === 1, '명부 맞추기: 남는 가상 승무원 정리(관리 권한만 · 묶음별 n명 · 앞으로 근무가 있는 사람은 남김)', [t0, t1, j1, c0, c1, t2, j2.n, c2, kept]);
   sq.prepare(`DELETE FROM wk_duties WHERE id='trimkeep'`).run();
-  /* W542-09: 고른 뒤 지우기 전에(배치 직전) 앞으로의 근무가 생기면 묶음 전체를 되돌림 */
+  /* W542-09: 선택한 뒤 지우기 전에(배치 직전) 앞으로의 근무가 생기면 묶음 전체를 되돌림 */
   { const ids = sq.prepare(`SELECT u.id FROM users u JOIN hr_emp e ON e.uid=u.id JOIN cr_crew c ON c.uid=u.id WHERE u.demo=2 AND e.job='cc' AND c.rnk=? AND e.base IN (${bases.map(() => '?').join(',')})`).all(g.pos, ...bases).map(r => r.id), b0 = cnt();
     GATE = { then(res) { GATE = null; ids.forEach((id, i) => sq.prepare(`INSERT INTO wk_duties(id, uid, kind, s, e, as_t, ae_t, legs, src, ref, st, ym, by_uid, t, u) VALUES(?, ?, 'flt', ?, ?, 0, 0, '[]', 'crew', 'x', 'plan', '2099-01', 'x', 1, 1)`).run('race' + i, id, Date.now() + 5 * 864e5, Date.now() + 5 * 864e5 + 3600e3)); res(); } };
     const [tr, jr] = await call(MK, 'POST', 'crew/pool/trim', { rows: [{ job: 'cc', rank: g.pos, bases, n: 1 }] }), b1 = cnt(), kd = n1(`SELECT COUNT(*) n FROM wk_duties WHERE id LIKE 'race%'`);
@@ -125,7 +125,7 @@ const srvLegs = async () => { const got = []; let after = ''; do { const [, r] =
   ck(o2.stats.fill === 1 && sbyN >= 2 && s10 === 200 && j10.n === o2.asg.length && !j10.bad.length && n1(`SELECT COUNT(*) n FROM wk_duties WHERE kind='hsb' AND st='cancel'`) === sbyN, `추가편 자동 배정: 그날 대기(스탠바이) 승무원 ${sbyN}명을 먼저 호출 · 대기 근무는 취소로 바뀜`, [o2.stats, sbyN, j10]);
   const [s11] = await call(CS, 'POST', `crew/alerts/${encodeURIComponent(items.find(x => x.kind === 'add').id)}`, { how: '자동 배정' }), [, al2] = await call(CS, 'GET', 'crew/alerts');
   const back = items.filter(x => x.kind !== 'time'), [, j12] = await call(CS, 'POST', 'crew/alerts', { from, to: wTo, items: back }), [, al3] = await call(CS, 'GET', 'crew/alerts'), [, lg] = await call(CS, 'GET', `crew/log?act=bc`);
-  ck(s11 === 200 && al2.rows.length === 3 && j12.closed === 1 && al3.rows.length === 2 && lg.rows.some(x => x.act === 'cr_alert') && lg.rows.some(x => x.act === 'cr_alert_done'), '알림 처리: 처리하면 닫힘 · 바차트에서 되돌린 변경은 저절로 닫힘 · 수정 이력에 남음', [al2.rows.length, j12, al3.rows.length]); }
+  ck(s11 === 200 && al2.rows.length === 3 && j12.closed === 1 && al3.rows.length === 2 && lg.rows.some(x => x.act === 'cr_alert') && lg.rows.some(x => x.act === 'cr_alert_done'), '알림 처리: 처리하면 닫힘 · 바차트에서 되돌린 변경은 자동으로 닫힘 · 수정 이력에 남음', [al2.rows.length, j12, al3.rows.length]); }
 /* ── W480 동시성 · 한도 · 알림 재발 ── */
 { const today = () => new Date(Date.now() + 9 * H).toISOString().slice(0, 10), setUsed = n => sq.prepare(`INSERT INTO settings(k, v, u) VALUES('crew_wq', ?, 0) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).run(today() + ':' + n), used = () => Number(String(sq.prepare(`SELECT v FROM settings WHERE k='crew_wq'`).get().v).split(':')[1]);
   const [, cap0] = await call(MK, 'GET', `crew/month?ym=${YM}`); await call(MK, 'POST', 'crew/month', { ym: YM, wcap: 1000000 }); setUsed(0);
@@ -162,9 +162,9 @@ const srvLegs = async () => { const got = []; let after = ''; do { const [, r] =
   await call(CS, 'POST', `crew/alerts/${encodeURIComponent(L10[1].id)}`, { how: '시각 반영' }); await call(CS, 'POST', 'crew/alerts', { from: f8, to: t8, items: L10b.filter((x, i) => i !== 1) }); const [, a6] = await call(CS, 'POST', 'crew/alerts', { from: f8, to: t8, items: L10b });
   const op = () => n1(`SELECT COUNT(*) n FROM cr_alerts WHERE id LIKE 'time:QA%' AND st='open'`);
   ck(a1.added === 10 && a2.closed === 10 && a3.added === 10 && a4.added === 1 && inf0.arr === f8 + 3 * H && a6.added === 1 && op() === 10, 'W480-08 같은 변경 재발 → 다시 열림(10건) · 도착만 바뀌어도 내용 갱신 · 처리 뒤 사라졌다 다시 생기면 다시 엶', [a1, a2, a3, a4, a6, op()]);
-  /* W480-16: 사번은 가장 큰 번호 다음부터 — 지운 뒤 다시 만들어도 겹치지 않음 */
+  /* W480-16: 사번은 가장 큰 번호 다음부터 — 삭제한 뒤 다시 만들어도 겹치지 않음 */
   const mx = () => sq.prepare(`SELECT MAX(eno) AS m, COUNT(*) AS n, COUNT(DISTINCT eno) AS d FROM hr_emp WHERE eno LIKE 'VC%'`).get(); const b16 = mx(); { const lo1 = sq.prepare(`SELECT uid FROM hr_emp WHERE eno LIKE 'VC%' AND uid NOT IN (SELECT uid FROM wk_duties) ORDER BY eno LIMIT 1`).get().uid; for (const tb of ['cr_crew', 'hr_emp']) sq.prepare(`DELETE FROM ${tb} WHERE uid=?`).run(lo1); sq.prepare(`DELETE FROM users WHERE id=?`).run(lo1); }
-  const [s16] = await call(MK, 'POST', 'crew/pool', { rows: [{ job: 'cc', rank: 'CC', base: 'TAE', types: [], n: 2 }] }), a16 = mx(); ck(s16 === 200 && a16.n === a16.d && a16.m > b16.m, 'W480-16 사번 겹침 없음(한 명 지운 뒤 2명 추가)', [s16, b16, a16]);
+  const [s16] = await call(MK, 'POST', 'crew/pool', { rows: [{ job: 'cc', rank: 'CC', base: 'TAE', types: [], n: 2 }] }), a16 = mx(); ck(s16 === 200 && a16.n === a16.d && a16.m > b16.m, 'W480-16 사번 겹침 없음(한 명 삭제한 뒤 2명 추가)', [s16, b16, a16]);
   /* W480-12: 기종 자격 묶음 — B38M 자격 부기장은 B738 편 가능(엔진과 같음) · A332 자격은 불가 */
   { await call(MK, 'POST', 'crew/pool', { rows: [{ job: 'fc', rank: 'FO', base: 'TAE', types: ['B38M'], n: 1 }, { job: 'fc', rank: 'FO', base: 'TAE', types: ['A332'], n: 1 }] });
     const F2 = sq.prepare(`SELECT u.id, c.types FROM users u JOIN cr_crew c ON c.uid=u.id JOIN hr_emp e ON e.uid=u.id WHERE u.demo=2 ORDER BY e.eno DESC LIMIT 2`).all(), m38 = F2.find(x => /B38M/.test(x.types)).id, a32 = F2.find(x => /A332/.test(x.types)).id, s12 = d0 + 50 * D;

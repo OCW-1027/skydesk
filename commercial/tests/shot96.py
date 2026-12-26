@@ -24,12 +24,12 @@ async def main():
             await pg.fill('#lgId','1');await pg.fill('#lgPw','1');await pg.click('#lgGo');await pg.wait_for_function("document.getElementById('login').hidden",timeout=20000)
             r=await pg.evaluate("(()=>({ok:__tw.f?true:false,me:__tw.DB().ui.me,uid:__tw.DB().ui.uid}))()")
             chk(r['me']=='메이커' and r['uid']=='MAKER','ID 1 · 비밀번호 1로 로그인(메이커)',r)
-            # 비밀번호를 바꾼 뒤 다시 열어도 덮어쓰지 않음
+            # 비밀번호를 변경한 뒤 다시 열어도 덮어쓰지 않음
             await pg.evaluate("""(async()=>{const D=__tw.DB();D.adm.users.MAKER.pin='custom-hash';D.adm.users.MAKER.u=Date.now();})()""")
             again=await pg.evaluate("""(async()=>{const before=__tw.DB().adm.users.MAKER.pin;return before;})()""")
-            chk(again=='custom-hash','(사전 확인) 바꾼 비밀번호 값 보관',again)
+            chk(again=='custom-hash','(사전 확인) 변경한 비밀번호 값 보관',again)
             await ctx.close()
-        # 이미 메이커가 있고 비밀번호를 바꾼 저장 자료: 다시 열어도 그대로 · 1로는 로그인 안 됨
+        # 이미 메이커가 있고 비밀번호를 변경한 저장 자료: 다시 열어도 그대로 · 1로는 로그인 안 됨
         ctx=await b.new_context(viewport={'width':1400,'height':900});pg=await ctx.new_page();pg.on('pageerror',lambda e:E.append(str(e)))
         await pg.goto(URL,wait_until='domcontentloaded');await pg.wait_for_function("document.getElementById('login')&&!document.getElementById('lg_login').hidden",timeout=180000)
         await pg.fill('#lgId','1');await pg.fill('#lgPw','1');await pg.click('#lgGo');await pg.wait_for_function("document.getElementById('login').hidden",timeout=20000)
@@ -38,7 +38,7 @@ async def main():
         await pg.reload(wait_until='domcontentloaded');await pg.wait_for_function("document.getElementById('login')&&!document.getElementById('lg_login').hidden",timeout=180000)
         await pg.fill('#lgId','1');await pg.fill('#lgPw','1');await pg.click('#lgGo');await pg.wait_for_timeout(500);h1=await pg.evaluate("document.getElementById('login').hidden")
         await pg.fill('#lgId','1');await pg.fill('#lgPw','777777');await pg.click('#lgGo');await pg.wait_for_timeout(800);h2=await pg.evaluate("document.getElementById('login').hidden")
-        chk((not h1) and h2,'비밀번호를 바꾸면 다시 열어도 유지(1은 거부, 새 비밀번호로 로그인)',[h1,h2])
+        chk((not h1) and h2,'비밀번호를 변경하면 다시 열어도 유지(1은 거부, 새 비밀번호로 로그인)',[h1,h2])
         await ctx.close()
         chk(not E,'페이지 오류 없음',E[:3])
         print('PASS shot96' if not bad else 'FAIL',bad);await b.close()

@@ -63,7 +63,7 @@ async def main():
         chk(any(c.startswith('s:') for c in r['ch']),'결항 카드가 관련 공항 채널에도',r)
         await pg.click('button[data-act="cnl"]');await pg.wait_for_timeout(300)   # 결항 취소 → 3분 안 같은 편 = 카드 고침
         r2=await pg.evaluate(f"""Object.values(DB.msg.ps).filter(p=>p.cd&&p.cd.key==='leg:'+{json.dumps(L['id'])}&&p.c==='ops').map(p=>p.cd.k)""")
-        chk(r2==['ok'],'3분 안에 같은 편을 다시 바꾸면 카드를 고침(새 카드 없음)',r2)
+        chk(r2==['ok'],'3분 안에 같은 편을 다시 변경하면 카드를 고침(새 카드 없음)',r2)
         await pg.wait_for_timeout(4200)
         r=await pg.evaluate(f"""(()=>{{const p=Object.values(DB.msg.ps).find(p=>p.cd&&p.cd.key==='leg:'+{json.dumps(L['id'])}&&p.c==='ops');return Object.values(DB.msg.ps).filter(q=>q.p===p.id).map(q=>q.nm);}})()""")
         chk(len(r)>=1,'시연: 가상 직원이 카드에 답글',r)

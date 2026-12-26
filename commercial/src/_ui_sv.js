@@ -1,18 +1,18 @@
 /* ══════════ 그룹웨어 · 설문(3.46.1) — 서버 sv/*(표 판 18) ══════════
-   참여할 설문 · 전체 설문 · 내가 만든 설문. 응답 화면(단일 선택 · 여러 개 · 글 · 점수, 기타 입력) · 결과(막대 · 평균 · 글 · 미응답자).
-   작성: 대상(전 직원 / 부서 / 개인) · 마감일 · 익명 · 결과 공개 범위 · 질문 편집. 시작 후에는 질문을 바꿀 수 없음(마감일만 변경) */
+   참여할 설문 · 전체 설문 · 내 설문. 응답 화면(단일 선택 · 여러 개 · 글 · 점수, 기타 입력) · 결과(막대 · 평균 · 글 · 미응답자).
+   작성: 대상(전 직원 / 부서 / 개인) · 마감일 · 익명 · 결과 공개 범위 · 질문 편집. 시작 후에는 질문을 변경할 수 없음(마감일만 변경) */
 const SY={box:'todo',rows:null,view:'list',cur:null,res:null,ed:null,seq:0,todoN:0};
 const SYT={one:'단일 선택',multi:'복수 선택',text:'글',score:'점수'},SYST={draft:'작성 중',open:'진행 중',closed:'마감'};
 const syPill=st=>`<span class="gwpill p-${st==='open'?'run':st==='closed'?'done':'tmp'}">${SYST[st]||st}</span>`;
 const syAudTxt=a=>a&&!a.all?[...(a.depts||[]),...(a.uids||[]).map(id=>(apvU(id)||{}).nm||'')].filter(Boolean).slice(0,4).join(', ')+((a.depts||[]).length+(a.uids||[]).length>4?' 외':''):'전 직원';
 async function syOpen(){const side=$('sySide');if(!side)return;if(!GS.on){side.hidden=true;$('syMain').innerHTML=`<div class="gwempty"><p>${tx('gw.login')}</p><button class="btn pri" data-sy="login">${tx('gw.loginBtn')}</button></div>`;return;}
   side.hidden=false;if(SY.view==='list')syLoad();else{sySide();syDraw();}}
-function sySide(){const s=$('sySide');if(!s)return;const B=[['todo','inbox','참여할 설문'],['all','book','전체 설문'],['mine','pen','내가 만든 설문']];
+function sySide(){const s=$('sySide');if(!s)return;const B=[['todo','inbox','참여할 설문'],['all','book','전체 설문'],['mine','pen','내 설문']];
   s.innerHTML=`${(GS.me||{}).role!=='V'?`<button class="btn pri gwnew" data-sy="new">${gwIc('plus')}<span>새 설문</span></button>`:''}<nav class="gwnav">${B.map(([k,ic,nm])=>`<button data-sy="box" data-v="${k}" aria-current="${SY.view==='list'&&SY.box===k}">${gwIc(ic)}<span>${nm}</span>${k==='todo'&&SY.todoN?`<b class="gwcnt">${SY.todoN}</b>`:''}</button>`).join('')}</nav>`;}
 async function syLoad(){const k=++SY.seq;SY.view='list';SY.rows=null;sySide();syDraw();const [r,t]=await Promise.all([gApi('GET','sv/list?box='+SY.box),SY.box==='todo'?null:gApi('GET','sv/list?box=todo')]);if(k!==SY.seq)return;
   SY.rows=r.ok?r.rows||[]:[];SY.err=r.ok?'':r.err||'';SY.todoN=SY.box==='todo'?SY.rows.length:t&&t.ok?t.rows.length:SY.todoN;sySide();syDraw();}
 function syDraw(){const el=$('syMain');if(!el)return;if(SY.view==='doc')return syDocDraw();if(SY.view==='res')return syResDraw();if(SY.view==='edit')return syEdDraw();
-  $('syTtl').textContent={todo:'참여할 설문',all:'전체 설문',mine:'내가 만든 설문'}[SY.box];$('syBar').innerHTML='';
+  $('syTtl').textContent={todo:'참여할 설문',all:'전체 설문',mine:'내 설문'}[SY.box];$('syBar').innerHTML='';
   if(!SY.rows){el.innerHTML=`<div class="gwempty">${tx('gw.load')}</div>`;return;}if(SY.err){el.innerHTML=`<div class="gwempty"><p>${esc(SY.err)}</p></div>`;return;}
   el.innerHTML=SY.rows.length?`<div class="gwrows">${SY.rows.map(r=>`<div class="gwrow"><button class="gwrb" data-sy="open" data-id="${esc(r.id)}"><span class="gwrl">${syPill(r.st)}</span>
     <span class="gwrm"><b>${esc(r.ttl)}</b><small>${esc((apvU(r.by)||{}).nm||'')} · 대상 ${esc(syAudTxt(r.aud))} · 질문 ${r.nq}개${r.anon?tL(' · 익명',' · Anonymous'):''}</small></span>

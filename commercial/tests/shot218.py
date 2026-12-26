@@ -43,7 +43,7 @@ async def main():
         sc=await A.evaluate("""()=>{const {PRM,prmNewsHtml}=window.__prm,o={news:PRM.news,nms:PRM.nms,nmc:PRM.nmc,nym:PRM.nym,nd:PRM.nd,ns:PRM.ns,clip:PRM.clip,ny:PRM.ny};const mk=(id,d,ttl)=>({id,nid:'n'+id,d,ttl,link:'https://example.com/'+id,src:'Ex',nk:'ind',al:[],lang:'ko'});
           Object.assign(PRM,{news:{u:'2026-12-18T00:00Z',items:[]},nms:[{ym:'2026-11',n:1}],nmc:{'2026-11':{items:[]}},ny:'2026',nym:'2026-11',nd:'2026-11-30',ns:1,clip:[mk('c1','2026-12-18','DEC18'),mk('c2','2026-11-30','NOV30'),mk('c3','2026-11-29','NOV29')]});const h1=prmNewsHtml();PRM.nd='';const h2=prmNewsHtml();Object.assign(PRM,o);
           return {d:[h1.includes('NOV30'),h1.includes('NOV29'),h1.includes('DEC18')],m:[h2.includes('NOV30'),h2.includes('NOV29'),h2.includes('DEC18')]};}""")
-        chk(sc['d']==[True,False,False] and sc['m']==[True,True,False],'W541-10 스크랩 보기도 고른 일자(11/30) · 달(11월) 기사만',sc)
+        chk(sc['d']==[True,False,False] and sc['m']==[True,True,False],'W541-10 스크랩 보기도 선택한 일자(11/30) · 달(11월) 기사만',sc)
         gp=await A.evaluate("""()=>{const {ncGroup}=window.__pay2,mk=(nm,g)=>({uid:nm,nm,res:{nen:{gross:g}}}),ad=a=>({addr:a});
           const S=[mk('가',100000),mk('나',100000),mk('다',100000),mk('라',100000),mk('마',100000),mk('바',100000),mk('사',100000),mk('아',100000)],P=['東京都府中市宮西町','府中市寿町','広島県府中市府川町','群馬県佐波郡玉村町','群馬県玉村町','群馬県架空郡玉村町','東京都三宅島三宅村','東京都八丈島八丈町'].map(ad);
           const {G,GN,GK}=ncGroup(S,P);return GK.map(k=>[GN[k].nm,G[k].length,G[k].reduce((a,s)=>a+s.res.nen.gross,0)]);}""")

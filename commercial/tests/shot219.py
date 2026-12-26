@@ -41,7 +41,7 @@ async def main():
                     await A.evaluate("go('my')");await A.wait_for_selector('#ssMy [data-ss=ex]',timeout=30000);await A.click('#ssMy [data-ss=ex]');await A.wait_for_timeout(600)
                     pr=await A.evaluate("(document.querySelector('#rcBox_my [data-rc=tab][aria-pressed=true]')||{}).textContent||''");chk('자격' in pr,'자격 칸 → 인사 기록 「자격 · 면허」 탭',pr)
                     await A.evaluate("go('my')");await A.wait_for_selector('#ssMy [data-ss=apv]',timeout=30000);await A.click('#ssMy [data-ss=apv]');await A.wait_for_timeout(800)
-                    tt=await A.evaluate("[!document.getElementById('pWk').hidden,(document.getElementById('gwTtl')||{}).textContent]");chk(tt[0] and '기안 문서' in (tt[1] or ''),'결재 칸 → 기안 문서(내가 올린 문서)',tt)
+                    tt=await A.evaluate("[!document.getElementById('pWk').hidden,(document.getElementById('gwTtl')||{}).textContent]");chk(tt[0] and '기안 문서' in (tt[1] or ''),'결재 칸 → 기안 문서(내 기안 문서)',tt)
                     await A.evaluate("go('hrm')");await A.wait_for_selector('[data-ss=chg]',timeout=30000);await A.click('[data-ss=chg]');await A.wait_for_selector('#ssCt',timeout=30000)
                     t=await A.inner_text('#ssChg');chk('오창우' in t and '자격 · 면허' in t and '90일 내 만료 1건' in t,'수정 이력: 본인 자격 저장이 보임',t[:400])
                     await A.click('[data-ssd="30"]');await A.wait_for_function("(()=>{const x=document.querySelector('[data-ssd=\"30\"]');return !!x&&x.getAttribute('aria-pressed')==='true'})()",timeout=15000);chk('오창우' in await A.inner_text('#ssCt'),'기간 칩 30일 → 다시 읽음')

@@ -43,7 +43,7 @@ async def main():
                 A=await cx.new_page();A.on('pageerror',lambda e:E.append(str(e)));await A.route(re.compile(r'https://.*'),lambda r:r.abort());await A.goto(U)
                 await A.wait_for_function("window.__g&&window.__g.GS.on&&window.__aclK",timeout=180000);await A.wait_for_timeout(1500)
                 job=await A.evaluate("window.__job");chk(job=='cc',f'{dv}: 직군 cc',job)
-                chk(await A.evaluate("canPage('crw')"),f'{dv}: 승무원 스케줄 화면을 쓸 수 있음(부서별 메뉴에서 빠져도)')
+                chk(await A.evaluate("canPage('crw')"),f'{dv}: 승무원 스케줄 화면을 사용할 수 있음(부서별 메뉴에서 빠져도)')
                 await A.evaluate("go('todo')");await A.wait_for_timeout(3000)
                 kp=await A.inner_text('#hmKpi');sd=await A.inner_text('#hmSide');gr=await A.inner_text('#tdGrid')
                 chk(not re.search(r'오늘 운항|출발 정시율|지연 · 결항|14일 예약률|기상 위험',kp),f'{dv}: 홈 현황 칸에 운항 · 영업 지표 없음',kp[:200])

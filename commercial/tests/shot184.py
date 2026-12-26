@@ -1,8 +1,8 @@
 # 3.71.0 화면: 급여 기준 일괄 등록 GPT W533-11 ~ 14 · 17 · 18 · 19 (PC)
 #  11 양식 예시 칸 수 = 제목 칸 수, 받은 양식 그대로 올리면 일본 예시가 칸이 밀리지 않음
-#  12 파일을 바꾸면 마지막 파일만(앞 파일 응답이 늦어도 덮어쓰지 않음) · 읽는 동안 등록 단추 없음
+#  12 파일을 변경하면 마지막 파일만(앞 파일 응답이 늦어도 덮어쓰지 않음) · 읽는 동안 등록 단추 없음
 #  13 금액 3,2,1 · 1원2 · 2027-02-31 거절   14 사번이 다르면 오류 · 같은 직원 같은 달 둘 다 보류
-#  17 등록 중 닫기 막음 · 오류 없음   18 301번째 이후 틀린 줄 목록   19 급여 화면에 다시 들어오면 담당 범위를 새로 읽음
+#  17 등록 중 닫기 막음 · 오류 없음   18 301번째 이후 오류 줄 목록   19 급여 화면에 다시 들어오면 담당 범위를 새로 읽음
 import asyncio,json,os,re,subprocess,time,urllib.request,csv,io
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8886;U=f'http://localhost:{PORT}/'
@@ -61,7 +61,7 @@ async def main():
             chk(len(t)==7 and '비행 보장' in t[6] and '기본급' in t[0] and '기본급' in t[1] and '적용 시작 달' in t[2] and '사번' in t[3] and '두 번' in t[4] and '두 번' in t[5],'W533-13 · 14 3,2,1 · 1원2 · 2027-02-31 거절, 사번 다르면 오류, 같은 직원 같은 달 둘 다 보류, 비행 보장 시간 1,5 거절(W534-07)',t)
             # 18
             await A.set_input_files('#pbkF',fD);await A.wait_for_selector('.pbkerr',timeout=15000)
-            t=await A.inner_text('.pbkerr');chk('303줄' in t and '적용 시작 달' in t,'W533-18 301번째 이후 틀린 줄을 목록으로(줄 · 이유)',t[:200])
+            t=await A.inner_text('.pbkerr');chk('303줄' in t and '적용 시작 달' in t,'W533-18 301번째 이후 오류 줄을 목록으로(줄 · 이유)',t[:200])
             # 17 등록 중 닫기
             await A.set_input_files('#pbkF',fB);await A.wait_for_selector('[data-pbk=go]:not([disabled])',timeout=10000)
             async def slowEmp(rt):
