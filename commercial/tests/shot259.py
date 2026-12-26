@@ -1,5 +1,6 @@
-"""3.173.0 영어 도움말 44개: 한국어 없음 · 그림 · 영상 · 가로 넘침 · 처음 안내 영어 · 바 읽는 법 단추 · 예전 도움말 없음"""
+"""3.173.0 영어 도움말 47개: 한국어 없음 · 그림 · 영상 · 가로 넘침 · 처음 안내 영어 · 바 읽는 법 단추 · 예전 도움말 없음"""
 import asyncio,os,re,sys
+NOV=set(open(__import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.abspath(__file__)))+'/tools/guide/novideo.txt').read().split())
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','tools','guide'))
 from playwright.async_api import async_playwright
 from rec import Srv
@@ -19,7 +20,7 @@ async def main():
                     g=await cx.new_page();E=[];g.on('pageerror',lambda e:E.append(str(e)));miss=[];g.on('response',lambda r:miss.append(r.url) if '/assets/guide/' in r.url and r.status>=400 else None)
                     await g.add_init_script(f"try{{localStorage.setItem('sdLang','{lg}')}}catch(e){{}}");await g.goto(sv.url+'#notour');await g.wait_for_timeout(3500);t=f'{lg} {vw}'
                     await g.evaluate("window.__gd.guideOpen('')");await g.wait_for_selector('#hgMain .hgcard')
-                    ids=await g.evaluate("Object.keys(window.__gd.GDE.ix)");ck(len(ids)==44 and await g.evaluate("window.__gd.GDE.lang")==lg,t+' 도움말 44개',(len(ids),))
+                    ids=await g.evaluate("Object.keys(window.__gd.GDE.ix)");ck(len(ids)==47 and await g.evaluate("window.__gd.GDE.lang")==lg,t+' 도움말 47개',(len(ids),))
                     ck('예전' not in await g.inner_text('#help') and await g.locator('#helpBody,#vid,[data-hg="old"]').count()==0,t+' 예전 도움말 없음')
                     if lg=='en':ck(not K.search(await g.inner_text('#help')),t+' 첫 화면에 한국어 없음',K.findall(await g.inner_text('#help'))[:20])
                     ko=[];wide=[];nofig=[]
@@ -31,6 +32,7 @@ async def main():
                             if lg=='en' and K.search(s):ko.append((i,part,[x for x in s.split('\n') if K.search(x)][:3]))
                             if await g.evaluate("[...document.querySelectorAll('#hgMain *')].some(e=>getComputedStyle(e).display!=='inline'&&e.getBoundingClientRect().right>innerWidth+1)"):wide.append(i+part)
                         F=await g.evaluate("async()=>{const o=[];for(const i of document.querySelectorAll('#hgMain .hgfig img,#hgMain .hgfig source')){const u=i.src||i.srcset;const r=await fetch(u,{method:'HEAD'});if(!r.ok)o.push(u);}const v=document.querySelector('#hgMain video');if(v){const r=await fetch(v.src,{headers:{Range:'bytes=0-99'}});if(r.status!==206)o.push(v.src+' '+r.status);const q=await fetch(v.poster,{method:'HEAD'});if(!q.ok)o.push(v.poster);}else o.push('영상 없음');return o;}")
+                        if i in NOV and F==['영상 없음']:F=[]   # 새 영상을 아직 올리지 못한 화면
                         if F:nofig.append((i,F[:2]))
                     ck(not ko,t+' 글에 한국어 없음',ko[:6]);ck(not wide,t+' 가로 넘침 없음',wide);ck(not nofig and not miss,t+' 그림 · 영상 주소',(nofig[:3],miss[:3]))
                     await g.evaluate("i=>window.__gd.guideGo(i,'all')",'crw');await g.wait_for_timeout(700);await g.screenshot(path=f'{OUT}/s259_{lg}_{vw}.png');await g.click('#helpClose')

@@ -110,7 +110,7 @@ async def main():
             await A.click('[data-usvx]');await A.fill('#usQ','');await A.wait_for_timeout(300)
             # ⑦ 비밀번호 초기화 → 그 사람의 로그인이 끊기고 로그인 화면으로
             await A.click('#usTbl tr:has-text("김입력") [data-sp]');q=await cfm(A);await A.wait_for_selector('#usIss:not([hidden])',timeout=15000);tmp2=re.search(r'임시 비밀번호\s*(\S+)',await A.inner_text('#usIss')).group(1)
-            await C.evaluate("window.__g.sync()");await C.wait_for_timeout(1500);v=await vis(C);chk('끊깁니다' in q and not v['hidden'] and v['view']=='login' and '다시 로그인' in v['msg'],'비밀번호 초기화 → 다른 기기 로그인 끊김 · 로그인 화면',[q[:80],v])
+            await C.evaluate("window.__g.sync()");await C.wait_for_timeout(1500);v=await vis(C);chk('로그아웃됩니다' in q and not v['hidden'] and v['view']=='login' and '다시 로그인' in v['msg'],'비밀번호 초기화 → 다른 기기 로그인 끊김 · 로그인 화면',[q[:80],v])
             v=await login(C,'SD0002',PW_B);chk(not v['hidden'] and '일치하지 않습니다' in v['msg'],'초기화 전 비밀번호는 못 씀',v)
             # ⑦-2 3.51.0: ID 「1」(메이커) + 서버 비밀번호 → 서버의 메이커 계정(최상위 관리자)으로
             cK,K=await dev();v=await login(K,'1',PW_A,goal='ready');r=await K.evaluate("({gon:window.__g.GS.on,mk:!!(window.__g.GS.me&&window.__g.GS.me.mk),id:meUser().id,adm:canPage('adm'),acl:canPage('acl'),hrm:canPage('hrm'),pay:canPage('pay')})")

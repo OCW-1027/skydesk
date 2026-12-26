@@ -54,7 +54,7 @@ Select 「Request a change」 on the clock card.
 @tbl
 Work pattern|Meaning
 Staggered hours|Choose a start time from 07:00 to 11:00 in 30-minute steps. Your daily hours stay the same
-Fully flexible|No fixed hours; you work to a monthly total. Available only after your company has a labor agreement
+Flexible hours|No fixed hours; you work to a monthly total. Available only after your company has a labor agreement
 Back to regular hours|Return to the company's regular start time
 @fig flex
 1) Choose a work pattern.
@@ -194,7 +194,7 @@ Set your company's rules in 「Clock settings」. Only company-wide attendance m
 @fig ckset
 1) Choose whether to use clock-in and location check.
 2) Enter the regular start time, daily hours, break and late arrival allowance.
-3) Choose whether to use staggered hours and fully flexible hours. Fully flexible needs a labor agreement date.
+3) Choose whether to use staggered hours and flexible hours. Flexible hours need a labor agreement date.
 4) The overtime limits. Values above the legal maximum are not accepted.
 1. Check the settings and select 「Save」.
 2. Register each workplace with a name, location and radius under 「Add workplace」. If you are there now, use 「Use my current location」. Without a workplace, location is never checked.

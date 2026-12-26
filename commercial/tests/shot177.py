@@ -25,7 +25,7 @@ async def main():
                 A=await cx.new_page();A.on('pageerror',lambda e:E.append(str(e)));await A.route(re.compile(r'https://.*'),lambda r:r.abort());await A.goto(U)
                 await A.wait_for_function("window.__g&&window.__g.GS.on&&window.__aclK",timeout=180000)
                 await A.evaluate("go('att')");await A.wait_for_selector('.attabs',timeout=30000)
-                t=await A.evaluate("[...document.querySelectorAll('.attabs .wkpick')].map(x=>x.textContent)");chk(t==['내 근태','부서 근태','근태 마감'],f'{dv}: 근태 탭 3개',t)
+                t=await A.evaluate("[...document.querySelectorAll('.attabs .wkpick')].map(x=>x.textContent)");chk(t==['내 근태','출퇴근 기록','부서 출퇴근','잔업','부서 근태','근태 마감','공휴일','출퇴근 설정'],f'{dv}: 근태 탭 8개(관리자)',t)
                 await A.click('.attabs [data-v=dept]');await A.wait_for_selector('.adtbl tbody tr',timeout=15000)
                 n=await A.evaluate("document.querySelectorAll('.adtbl tbody tr').length");hd=await A.evaluate("[...document.querySelectorAll('.adtbl th')].map(x=>x.textContent)")
                 chk(n>5 and '오늘' in hd and '부서 확인' in hd,f'{dv}: 부서별 근태 현황 표',[n,hd])

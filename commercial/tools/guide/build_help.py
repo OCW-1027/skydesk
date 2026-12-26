@@ -4,6 +4,7 @@
 import glob, html, json, os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MED = ROOT + '/guide_media'
+NOV = set(open(ROOT + '/tools/guide/novideo.txt').read().split()) if os.path.exists(ROOT + '/tools/guide/novideo.txt') else set()
 def inl(t):
     t = html.escape(t, quote=False); t = re.sub(r'「([^」]+)」', r'<b class="hgk">\1</b>', t); return re.sub(r'\*\*([^*]+)\*\*', r'<strong>\1</strong>', t)
 def body(L, gid, lang, figs, err):
@@ -48,7 +49,7 @@ def main(dst):
             for l in H[1:]:
                 k = re.match(r'(\w+): (.*)', l)
                 if k: m[k[1]] = k[2]
-            md = f'{MED}/{lang}/{gid}'; figs = json.load(open(md + '/figs.json')) if os.path.exists(md + '/figs.json') else {}; tm = json.load(open(md + '/times.json')) if os.path.exists(md + '/times.json') else {}
+            md = f'{MED}/{lang}/{gid}'; figs = json.load(open(md + '/figs.json')) if os.path.exists(md + '/figs.json') else {}; tm = json.load(open(md + '/times.json')) if os.path.exists(md + '/times.json') and gid not in NOV else {}   # NOV = 새 영상을 아직 저장소(R2)에 올리지 못한 화면. 올린 뒤 novideo.txt에서 뺌
             LS = []; qa = ''; used = set()
             for s in T[1:]:
                 a, *b = s.split('\n'); p = [x.strip() for x in a.split('|')]; h = body(b, gid, lang, figs, err).replace('{alt}', html.escape(p[1])); used |= set(re.findall(r'/([\w-]+)\.webp', h))
