@@ -1,4 +1,4 @@
-"""3.173.0 영어 도움말 49개: 한국어 없음 · 그림 · 영상 · 가로 넘침 · 처음 안내 영어 · 바 읽는 법 단추 · 예전 도움말 없음"""
+"""3.173.0 영어 도움말 50개: 한국어 없음 · 그림 · 영상 · 가로 넘침 · 처음 안내 영어 · 바 읽는 법 단추 · 예전 도움말 없음"""
 import asyncio,os,re,sys
 NOV=set(open(__import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.abspath(__file__)))+'/tools/guide/novideo.txt').read().split())
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','tools','guide'))
@@ -20,7 +20,7 @@ async def main():
                     g=await cx.new_page();E=[];g.on('pageerror',lambda e:E.append(str(e)));miss=[];g.on('response',lambda r:miss.append(r.url) if '/assets/guide/' in r.url and r.status>=400 else None)
                     await g.add_init_script(f"try{{localStorage.setItem('sdLang','{lg}')}}catch(e){{}}");await g.goto(sv.url+'#notour');await g.wait_for_timeout(3500);t=f'{lg} {vw}'
                     await g.evaluate("window.__gd.guideOpen('')");await g.wait_for_selector('#hgMain .hgcard')
-                    ids=await g.evaluate("Object.keys(window.__gd.GDE.ix)");ck(len(ids)==49 and await g.evaluate("window.__gd.GDE.lang")==lg,t+' 도움말 49개',(len(ids),))
+                    ids=await g.evaluate("Object.keys(window.__gd.GDE.ix)");ck(len(ids)==50 and await g.evaluate("window.__gd.GDE.lang")==lg,t+' 도움말 50개',(len(ids),))
                     ck('예전' not in await g.inner_text('#help') and await g.locator('#helpBody,#vid,[data-hg="old"]').count()==0,t+' 예전 도움말 없음')
                     if lg=='en':ck(not K.search(await g.inner_text('#help')),t+' 첫 화면에 한국어 없음',K.findall(await g.inner_text('#help'))[:20])
                     ko=[];wide=[];nofig=[]

@@ -20,7 +20,7 @@ await call('POST', 'admin/seed'); [st, j] = await call('POST', 'msgs', { ch: 'op
 [st, j] = await call('GET', 'cfg'); ck(j.ver === 5, '옛 서버 표 판 5', j);
 [st, j] = await call('GET', 'sync?ev=0&cv='); const U0 = j.users.length, C0 = j.chans.map(c => c.id).sort().join(), M0 = sq.prepare(`SELECT COUNT(*) AS n FROM msgs`).get().n;
 fn = await load(NEW, 'new');
-[st, j] = await call('GET', 'cfg'); ck(j.ver === 41, '새 서버: 표 판 23', j);
+[st, j] = await call('GET', 'cfg'); ck(j.ver === 42, '새 서버: 표 판 23', j);
 { const mk = sq.prepare(`SELECT lid FROM users WHERE mk=1`).all(), [, ja] = await call('GET', 'acl/me'); ck(mk.length === 1 && ja.ok && ja.mk === 1 && ja.acl.pay.lvl === 4, '판 8: 가장 먼저 만든 관리자가 메이커 · 권한 표 생김', [mk, ja.mk]); }
 [st, j] = await call('GET', 'sync?ev=0&cv='); const C1 = j.chans.map(c => c.id).filter(x => x.slice(0, 2) !== 'a:').sort().join();
 ck(st === 200 && j.users.length === U0 && C1 === C0 && j.chans.some(c => c.k === 'apv') && j.apv && j.apv.todo === 0, '로그인 유지 · 사용자 · 채널 그대로 + 결재 알림 채널 추가', [st, j.users && j.users.length, U0]);

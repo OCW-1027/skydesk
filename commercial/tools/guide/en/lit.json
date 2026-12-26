@@ -514,5 +514,16 @@
 "항공기 접근 전에 장비를 멈추고 확인합니까": "Is equipment stopped and checked before approaching the aircraft?",
 "주기장 이물질을 출발 전후로 확인합니까": "Is the stand checked for foreign objects before and after departure?",
 "장비 일일 점검표를 빠짐없이 작성합니까": "Are daily equipment checks complete?",
-"업무별 필수 교육이 유효합니까": "Is mandatory training valid?"
+"업무별 필수 교육이 유효합니까": "Is mandatory training valid?",
+"노선별 예약 점검": "Bookings by route",
+"예약이 늦은 노선 3개를 확인했습니다.": "Checked three routes with slow bookings.",
+"예약 시스템 점검 안내": "Booking system maintenance",
+"오늘 22시부터 1시간 동안 예약 조회가 중단됩니다.": "Booking lookups stop for one hour from 22:00 today.",
+"점검 뒤 정상 조회 확인": "Check that lookups work afterwards",
+"부서의 업무 일지와 브리핑을 한곳에 남깁니다.": "Keep the department log and briefings in one place.",
+"주간 → 야간 인수인계": "Day to night handover",
+"단체 2건 좌석 확정 대기 중입니다.": "Two groups are waiting for seat confirmation.",
+"여행사 회신 확인": "Check the agency reply",
+"설 연휴 임시편 판매 시작": "Holiday extra flights on sale",
+"운임 마감 17시": "Fare filing closes at 17:00"
 }

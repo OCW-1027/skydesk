@@ -40,7 +40,7 @@ const chunk = (t, d) => { const b = Buffer.concat([Buffer.from(t), d]), o = Buff
 const IMG = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', IH), chunk('IDAT', zlib.deflateSync(Buffer.alloc(20 * 161, 7))), chunk('IEND', Buffer.alloc(0))]).toString('base64');
 const SITE = { nm: '본사', lat: 37.5587, lng: 126.7945, r: 300 }, NEAR = { lat: 37.5589, lng: 126.7946, acc: 20 }, FAR = { lat: 37.4602, lng: 126.4407, acc: 20 };
 /* ── 1. 근무시간 변경 신청 → 결재 → 자동 반영 ── */
-go('2027-01-12', '08:00'); ck(+sq.prepare(`SELECT v FROM meta WHERE k='ver'`).get().v === 41 && sq.prepare(`SELECT COUNT(*) n FROM apv_forms WHERE id='f_flex'`).get().n === 1, '판 37 · 「근무시간 변경 신청」 양식');
+go('2027-01-12', '08:00'); ck(+sq.prepare(`SELECT v FROM meta WHERE k='ver'`).get().v === 42 && sq.prepare(`SELECT COUNT(*) n FROM apv_forms WHERE id='f_flex'`).get().n === 1, '판 37 · 「근무시간 변경 신청」 양식');
 const flex = (U, body) => call(U, 'POST', 'apv/docs', { form: 'f_flex', ttl: '근무시간 변경', body: Object.assign({ why: '자녀 등교' }, body) }), act = (U, id, a) => call(U, 'POST', `apv/docs/${id}/act`, { act: a, memo: a === 'rej' ? '사유' : '' });
 for (const [b, w] of [[{ kind: '시차출근', at: '10:15', from: '2027-01-13' }, '10:15'], [{ kind: '시차출근', from: '2027-01-13' }, '시각 없음'], [{ kind: '시차출근', at: '10:00', from: '2027-01-11' }, '지난 날짜'], [{ kind: '시차출근', at: '10:00', from: '2027-01-13', to: '2027-01-12' }, '종료일이 앞'], [{ kind: '시차출근', at: '10:00', from: '2027-01-13', dow: 'abc' }, '요일'], [{ kind: '자율 출퇴근', from: '2027-01-13' }, '합의 전 자율 출퇴근']]) { [st, j] = await flex(E1, b); ck(st === 400, '신청 거절: ' + w, [st, j]); }
 [st, j] = await flex(C1, { kind: '시차출근', at: '10:00', from: '2027-01-13' }); ck(st === 400 && /승무원/.test(j.err), '승무원은 신청 대상이 아님', j);

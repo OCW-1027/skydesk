@@ -6,7 +6,7 @@ bad=[]
 def chk(c,m,x=None):
     print(('ok   ' if c else 'FAIL ')+m+('' if c or x is None else ' '+str(x)[:300]))
     if not c:bad.append(m)
-CFG='{"ok":true,"on":true,"setup":false,"ver":41,"rec":1,"push":0,"demo":1,"sso":0,"ssoOnly":0}'
+CFG='{"ok":true,"on":true,"setup":false,"ver":42,"rec":1,"push":0,"demo":1,"sso":0,"ssoOnly":0}'
 with sync_playwright() as p:
     b=p.chromium.launch()
     for host,opened in (('https://liberaura-works.pages.dev',0),('http://localhost:8999',1)):
