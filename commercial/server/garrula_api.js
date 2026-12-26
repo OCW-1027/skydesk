@@ -5184,7 +5184,8 @@ async function crPublish(R, from, to, tz, t, mon, again, scope) {
 /* 판 23 Cloudflare D1 아끼기: 자동 편성 묶음 작업(명부 · 페어링 · 배정 · 지우기 · 알림)이 하루에 쓰는 행 수(색인 포함 추정)를 세고 한도를 넘으면 막음.
    D1 무료 한도는 하루 10만 행 쓰기 — 기본 한도 5만 행으로 평소 업무 몫을 남김. 관리자(crew 4 전사)가 변경할 수 있음 */
 const CR_WC = { duty: 9, pub: 3, pair: 4, person: 8, alert: 3 }, CR_WCAP = 50000;
-async function crBudget(db, tz) { const day = new Date(now() + tz * 3600e3).toISOString().slice(0, 10), r = await db.prepare(`SELECT k, v FROM settings WHERE k IN ('crew_wq','crew_wcap')`).all(), M = {}; (r.results || []).forEach(x => M[x.k] = x.v);
+/* WC1-02: 하루는 Cloudflare 한도와 같은 UTC 자정(한국 · 일본 오전 9시)부터 — 회사 날짜로 세면 자정에 일찍 비워져 한도가 풀리기 전에 다시 쓰게 됨 */
+async function crBudget(db, tz) { const day = new Date(now()).toISOString().slice(0, 10), r = await db.prepare(`SELECT k, v FROM settings WHERE k IN ('crew_wq','crew_wcap')`).all(), M = {}; (r.results || []).forEach(x => M[x.k] = x.v);
   const q = String(M.crew_wq || '').split(':'), cap = Math.max(1000, Number(M.crew_wcap) || CR_WCAP); return { day, used: q[0] === day ? Number(q[1]) || 0 : 0, cap }; }
 async function crSpend(db, tz, rows) { const B = await crBudget(db, tz); if (B.used + rows > B.cap) return { err: `오늘 자동 편성에 사용할 수 있는 저장 한도를 넘습니다(오늘 ${B.used.toLocaleString()} + 이번 ${rows.toLocaleString()} > 한도 ${B.cap.toLocaleString()}행). 범위를 줄이거나 내일 이어서 해 주세요.`, B };
   /* W480-05: 동시에 저장해도 한도를 넘지 않게 — 같은 묶음(트랜잭션) 안에서 다시 확인(guard)하고 「더하기」로 올림(읽은 값을 덮어쓰지 않음) */

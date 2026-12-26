@@ -127,7 +127,7 @@ const srvLegs = async () => { const got = []; let after = ''; do { const [, r] =
   const back = items.filter(x => x.kind !== 'time'), [, j12] = await call(CS, 'POST', 'crew/alerts', { from, to: wTo, items: back }), [, al3] = await call(CS, 'GET', 'crew/alerts'), [, lg] = await call(CS, 'GET', `crew/log?act=bc`);
   ck(s11 === 200 && al2.rows.length === 3 && j12.closed === 1 && al3.rows.length === 2 && lg.rows.some(x => x.act === 'cr_alert') && lg.rows.some(x => x.act === 'cr_alert_done'), '알림 처리: 처리하면 닫힘 · 바차트에서 되돌린 변경은 자동으로 닫힘 · 수정 이력에 남음', [al2.rows.length, j12, al3.rows.length]); }
 /* ── W480 동시성 · 한도 · 알림 재발 ── */
-{ const today = () => new Date(Date.now() + 9 * H).toISOString().slice(0, 10), setUsed = n => sq.prepare(`INSERT INTO settings(k, v, u) VALUES('crew_wq', ?, 0) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).run(today() + ':' + n), used = () => Number(String(sq.prepare(`SELECT v FROM settings WHERE k='crew_wq'`).get().v).split(':')[1]);
+{ const today = () => new Date(Date.now()).toISOString().slice(0, 10), setUsed = n => sq.prepare(`INSERT INTO settings(k, v, u) VALUES('crew_wq', ?, 0) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).run(today() + ':' + n), used = () => Number(String(sq.prepare(`SELECT v FROM settings WHERE k='crew_wq'`).get().v).split(':')[1]);
   const [, cap0] = await call(MK, 'GET', `crew/month?ym=${YM}`); await call(MK, 'POST', 'crew/month', { ym: YM, wcap: 1000000 }); setUsed(0);
   const [sP] = await call(MK, 'POST', 'crew/pool', { rows: [{ job: 'cc', rank: 'CC', base: 'TAE', types: [], n: 4 }] }), V = sq.prepare(`SELECT u.id FROM users u JOIN hr_emp e ON e.uid=u.id WHERE u.demo=2 AND e.job='cc' ORDER BY e.eno DESC LIMIT 4`).all().map(x => x.id);
   const d0 = to + 12 * D, mk = (c, kind, s, e, src) => ({ code: c, kind, s, e, acType: 'B738', base: 'TAE', need: { CC: 1 }, src: src || '', legs: kind === 'flt' ? [{ fl: 'TW7', dep: s + H, arr: e - H / 2, from: 'TAE', to: 'TAE' }] : [] });
@@ -181,7 +181,7 @@ const srvLegs = async () => { const got = []; let after = ''; do { const [, r] =
     ck(rk === AP.join('-'), 'W480-15 12구간 노선 키 전체 보존(53자)', [s15s, j15.err, rk]); }
   await call(MK, 'POST', 'crew/month', { ym: YM, wcap: cap0.budget.cap }); }
 /* ── W482 재확인 지적 ── */
-{ const today = () => new Date(Date.now() + 9 * H).toISOString().slice(0, 10), setUsed = n => sq.prepare(`INSERT INTO settings(k, v, u) VALUES('crew_wq', ?, 0) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).run(today() + ':' + n), used = () => Number(String(sq.prepare(`SELECT v FROM settings WHERE k='crew_wq'`).get().v).split(':')[1]);
+{ const today = () => new Date(Date.now()).toISOString().slice(0, 10), setUsed = n => sq.prepare(`INSERT INTO settings(k, v, u) VALUES('crew_wq', ?, 0) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).run(today() + ':' + n), used = () => Number(String(sq.prepare(`SELECT v FROM settings WHERE k='crew_wq'`).get().v).split(':')[1]);
   await call(MK, 'POST', 'crew/pool', { rows: [{ job: 'cc', rank: 'CC', base: 'TAE', types: [], n: 1 }] }); const cc = sq.prepare(`SELECT u.id AS uid FROM users u JOIN hr_emp e ON e.uid=u.id WHERE u.demo=2 AND e.job='cc' AND NOT EXISTS (SELECT 1 FROM wk_duties w WHERE w.uid=u.id) ORDER BY e.eno DESC LIMIT 1`).get();
   const mk = (c, rot, s, a, b) => ({ code: c, rot, kind: 'flt', s, e: s + 6 * H, acType: 'B738', base: 'TAE', need: { CC: 1 }, legs: [{ fl: 'TW8', dep: s + 2 * H, arr: s + 5 * H, from: a, to: b }] });
   /* W482-01: GAP(12/30 · 2/3, 1월 근무 없음)은 1월 확정에서 빠지고 FAR(12/9 · 1/2)은 통째로 · 1/1 02시 출발(출근 12/31)은 1월 */
