@@ -71,6 +71,15 @@ def run(browser):
     else: a.click('#rsOps')
     a.wait_for_function("window.__bcl.bclStat().mass>0", timeout=15000); a.wait_for_timeout(1000); check(sql("SELECT COUNT(*) FROM bc_inst WHERE del=0")[0][0] == c0, '「시각 · 기재 변경만 삭제」는 서버에서 삭제하기 전에 한 번 더 확인', st(a)); a.evaluate("window.__bcl.bclMass(false)"); settle(a)
 
+    # GPT 3.193.0 P1: 백업 가져오기 — 이미 저장한 값을 옛 값으로 덮지 않음
+    edit(w, K(6), {'dt': 10}); settle(w); bk = w.evaluate("(()=>{const d=JSON.parse(JSON.stringify(DB));return JSON.stringify(d)})()"); edit(w, K(6), {'dt': 20}); settle(w); w.evaluate("go('cfg')")
+    w.set_input_files('#imFile', files=[{'name': 'b.json', 'mimeType': 'application/json', 'buffer': bk.encode()}]); w.click('#imBtn'); w.wait_for_function("window.__bcl.bclKv('bak').then(x=>!!x&&x.some(b=>b.why==='dev'))", timeout=20000); w.wait_for_function("DB.inst['%s']&&DB.inst['%s'].dt===20&&window.__bcl.bclStat().ready" % (K(6), K(6)), timeout=20000); settle(w)
+    b = w.evaluate("window.__bcl.bclKv('bak')"); check(srv(K(6))['d']['body']['dt'] == 20 and b[-1]['why'] == 'dev' and b[-1]['inst'][K(6)]['dt'] == 10, '백업 가져오기: 서버 값 20 유지 · 가져온 10은 보관 목록에', [srv(K(6)), b[-1]['why']])
+    # GPT 3.193.0 P1: 불러온 직후 화면을 닫아도 보관본 또는 화면 자료에 남음
+    w.evaluate("go('chart')"); w.click('#bclChip'); w.locator('[data-bclb="put"]').first.wait_for(); w.click('[data-bclb="put"] >> nth=0'); w.wait_for_function("window.__bcl.bclStat().conf>=1", timeout=10000); w.close(); w = page(W, 'w2'); ready(w)
+    n = w.evaluate("window.__bcl.bclKv('bak').then(x=>x.filter(b=>b.why==='dev').length)"); v = w.evaluate("[DB.inst['%s'].dt,window.__bcl.bclStat().conf]" % K(6)); check((v[0] == 10 and v[1] >= 1) or n == 1, '불러온 직후 닫아도 변경이 없어지지 않음', [v, n]); check(srv(K(6))['d']['body']['dt'] == 20, '선택하기 전에는 서버 값 그대로')
+    if v[1]: w.evaluate("window.__bcl.bclResolve('inst|%s','theirs')" % K(6)); settle(w)
+
     # 5) 영어 · 휴대폰
     E = ctx(390, 844); assert post(E, 'login', mk).ok; e = page(E, 'e', 'en'); ready(e); settle(e); e.wait_for_timeout(500); vis = e.locator('#bclChip').is_visible(); e.evaluate("window.__bcl.bclDlg()"); e.wait_for_timeout(600)
     k = e.evaluate(KO, '#mgDlg'); ov = e.evaluate("document.documentElement.scrollWidth-innerWidth"); check(not k and ov <= 1, f'영어 휴대폰 상태 창: 한국어 없음 · 가로 넘침 없음(상태 표시 {vis})', [k, ov]); e.screenshot(path='/tmp/s282_en.png')

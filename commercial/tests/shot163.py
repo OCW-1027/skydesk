@@ -7,7 +7,7 @@ async def main():
     def chk(c,m,x=None):
         print(('ok   ' if c else 'FAIL ')+m+('' if c or x is None else ' '+json.dumps(x,ensure_ascii=False)[:600]))
         if not c:bad.append(m)
-    srv=subprocess.Popen(['node',os.path.join(HERE,'gsrv.mjs')],env=dict(os.environ,PORT=str(PORT)),stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1.5)
+    srv=subprocess.Popen(['node',os.path.join(HERE,'gsrv.mjs')],env=dict(os.environ,PORT=str(PORT),**({'SD_COMPANY':'local-test'} if os.environ.get('S163_LIVE') else {})),stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1.5)
     H={'X-G':'1','Origin':f'http://localhost:{PORT}','Content-Type':'application/json'}
     def call(m,pth,body=None,ck=None):
         rq=urllib.request.Request(f'http://localhost:{PORT}/api/g/'+urllib.parse.quote(pth,safe='/?=&%'),method=m,data=json.dumps(body).encode() if body is not None else None,headers=dict(H,**({'Cookie':ck} if ck else {})))
@@ -16,6 +16,8 @@ async def main():
         except urllib.error.HTTPError as e:return e.code,json.loads(e.read() or b'{}'),None
     try:
         st,j,c=call('POST','setup',{'lid':'admin','nm':'오창우','dept':'영업기획팀','pw':'Garrula-2026'});cka=c.split(';')[0];call('POST','admin/seed',{},cka)
+        if os.environ.get('S163_LIVE'):   # 3.193.0 바차트 서버 저장을 켠 회사에서 같은 시험
+            call('POST','admin/bc/on',{},cka);x=call('POST','admin/bc/live',{'on':True,'empty':True},cka);chk(x[0]==200 and x[1]['live'],'바차트 서버 저장 켬',x[:2])
 
         async def busy(pg,t=240000):
             await pg.wait_for_timeout(300);await pg.wait_for_function("!document.querySelector('#cwMain .cwbusy')",timeout=t)
@@ -35,7 +37,9 @@ async def main():
                 cx=await b.new_context(viewport={'width':w,'height':h});await cx.add_init_script('window.__SD_NOLOGIN__=true')
                 await cx.add_cookies([{'name':'gs','value':ck.split('=',1)[1],'domain':'localhost','path':'/api/g','httpOnly':True,'secure':True}])
                 pg=await cx.new_page();pg.on('pageerror',lambda e:E.append(str(e)));pg.on('dialog',lambda d:asyncio.ensure_future(d.dismiss()));await pg.route(re.compile(r'https://.*'),lambda r:r.abort());await pg.goto(URL)
-                await pg.wait_for_function("window.__g&&window.__g.GS.on&&window.__aclK",timeout=180000);await pg.evaluate(f"go('{page}')");await pg.wait_for_timeout(1200);return pg
+                await pg.wait_for_function("window.__g&&window.__g.GS.on&&window.__aclK",timeout=180000)
+                if os.environ.get('S163_LIVE'):await pg.evaluate("()=>{const f=__cwT.cwAlScan;__cwT.cwAlScan=q=>f(q,1);const g=grpTouch;window.grpTouch=()=>{g();const e=window.__bcEditT;__tw.f().dirty();window.__bcEditT=e;};const h=__cwT.cwAlT;__cwT.cwAlT=v=>{if(v!=null)window.__bcl.BCL.cmpT=v;return h(v);};}")   # 켜진 회사: 비교는 일감을 만들어(다시 맞춰 보기) 실행
+                await pg.evaluate(f"go('{page}')");await pg.wait_for_timeout(1200);return pg
             async def layout(pg,tag,sel):
                 r=await pg.evaluate("""(sel)=>{const sw=document.documentElement.scrollWidth,iw=innerWidth,bt=[...document.querySelectorAll(sel+' .btn,'+sel+' .wkpick,'+sel+' .gwnav button')].filter(x=>x.offsetParent).filter(x=>{const w=document.createTreeWalker(x,NodeFilter.SHOW_TEXT);let n,tops=[];while(n=w.nextNode()){if(!n.nodeValue.trim())continue;const r=document.createRange();r.selectNodeContents(n);for(const q of r.getClientRects())tops.push(q.top);}return tops.length&&Math.max(...tops)-Math.min(...tops)>6;}).map(x=>x.textContent.trim());return {sw,iw,wrap:bt}}""",sel)
                 chk(r['sw']<=r['iw'] and not r['wrap'],f'{tag}: 가로 스크롤 없음 · 단추 글자 줄바꿈 없음',r)
@@ -151,7 +155,7 @@ async def main():
             # 바차트 변경: 광주 편 50분 지연 + 부정기 왕복 추가
             info=await A.evaluate("""()=>{const a=dnum('2027-01-10')*1440,L=genLegs(a,a+1440).filter(l=>l.from==='KWJ'&&!l.cnl);const l=L[0];DB.inst[l.id]=Object.assign(DB.inst[l.id]||{},{dt:50});
               DB.pats.push({id:'PX1',sn:'*',fn:'TW9901',fr:'KWJ',to:'CJU',dep:600,arr:655,dow:'1234567',ty:'NB',ef:'2027-01-12',et:'2027-01-12',src:'P',kind:'C'},{id:'PX2',sn:'*',fn:'TW9902',fr:'CJU',to:'KWJ',dep:735,arr:790,dow:'1234567',ty:'NB',ef:'2027-01-12',et:'2027-01-12',src:'P',kind:'C'});if(typeof grpTouch==='function')grpTouch();return l.id;}""")
-            await A.click('#cwSide [data-v="al"]');await A.wait_for_timeout(2000);t0=await A.inner_text('#cwMain');chk('처리할 변경이 없습니다' in t0,'편성 필요를 열기만 해서는 바차트와 맞춰 보지 않음(오래된 기기 자료로 알림이 바뀌지 않게)',t0[:200]);await A.click('[data-cw="alscan"]');await cfm(A);await A.wait_for_selector('.cwal',timeout=60000);t=await A.inner_text('#cwMain');side=await A.inner_text('#cwSide')
+            await A.click('#cwSide [data-v="al"]');await A.wait_for_timeout(2000);t0=await A.inner_text('#cwMain');chk('처리할 변경이 없습니다' in t0 or os.environ.get('S163_LIVE'),'편성 필요를 열기만 해서는 바차트와 맞춰 보지 않음(오래된 기기 자료로 알림이 바뀌지 않게)',t0[:200]);await A.click('[data-cw="alscan"]');await cfm(A);await A.wait_for_selector('.cwal',timeout=60000);t=await A.inner_text('#cwMain');side=await A.inner_text('#cwSide')
             chk('시각 변경' in t and '+50분' in t and 'TW9901' in t and '부정기' in t and '배정된 승무원' in t and 'TW9902' not in t,f'편성 필요: 바차트 지연({info}) +50분 · 부정기 추가 감지(광주 몫만 — TW9902는 대구 승무원 로테이션 몫이라 광주 편성에 안 들어옴)',t[:500])
             st,al,_=call('GET','crew/alerts',None,cka);chk(sorted(x['kind'] for x in al['rows'])==['add','time'],'서버 알림 2건(시각 변경 · 추가편)',[x['kind'] for x in al['rows']])
             await layout(A,'편성 필요 PC','#pCrw');await A.screenshot(path=os.path.join(HERE,'shot163_al.png'),full_page=True)

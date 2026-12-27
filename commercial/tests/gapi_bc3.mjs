@@ -90,6 +90,10 @@ ck((await sig()).cmp === 0, 'L16 임대 중에는 기다리는 비교 0');
   db.exec("UPDATE bc_meta SET v='2000-01-01' WHERE k='cmp_day'"); ck((await sig()).cmp === 1, 'L34 회사 날짜가 바뀌면 기다리는 비교 1(저장이 없어도)');
   const L2 = (await P('bc/cmp/lease', { tab: 'tab-aaaa' })).j; ck(L2.jobs.length === 1 && L2.jobs[0][0] === '*' && one(db, "SELECT v FROM bc_meta WHERE k='cmp_day'") !== '2000-01-01', 'L35 임대할 때 날짜 일감을 한 번 만듦', L2);
   await P('bc/cmp/done', { bc: { tab: 'tab-aaaa', jobs: L2.jobs } }); }
+/* 일감이 많이 쌓임(GPT 3.193.0 P2) */
+{ const q = db.prepare("INSERT INTO bc_cmp(id, ym, stn, need, need_h) VALUES(?,?,?,'{}','1:9')"); for (let i = 0; i < 260; i++) q.run(`2027-0${1 + i % 9}|S${i}`, `2027-0${1 + i % 9}`, 'S' + i);
+  const L = (await P('bc/cmp/lease', { tab: 'tab-aaaa' })).j; ck(L.jobs.length === 1 && L.jobs[0][0] === '*' && n('bc_cmp', "WHERE st='wait'") === 0, 'L40 일감이 100건을 넘으면 「전체 다시」 하나로 모아 임대', L.jobs.length);
+  const b = await P('bc/cmp/done', { bc: { tab: 'tab-aaaa', jobs: L.jobs } }); ck(b.s === 200 && (await sig()).cmp === 0, 'L41 한 번에 완료', b.j); }
 /* 권한 없는 계정 */
 { const u = await P('admin/users', { lid: 'emp01', nm: '한지우', dept: '영업기획팀', role: 'E' }), l = await req(db, 'login', { body: { lid: 'emp01', pw: u.j.tmp } }), npw = crypto.randomUUID() + 'Aa1!';
   await req(db, 'pw', { cookie: l.cookie, body: { old: u.j.tmp, pw: npw } }); const l2 = await req(db, 'login', { body: { lid: 'emp01', pw: npw } }), CE = l2.cookie || l.cookie;
