@@ -249,6 +249,11 @@ def run(browser):
     check(r2 == 1 and cmpn(a) == 0 and 'bc/cmp/lease' in posts and 'bc/cmp/done' in posts, '최신 자료를 받은 뒤 임대 → 비교 → 일감 완료(기다리는 비교 0)', [r2, cmpn(a), posts])
     r3 = a.evaluate("(async()=>{const r=await __cwT.cwAlScan(0);return r?1:0})()")
     check(r3 == 0, '기다리는 일감이 없으면 자동 비교는 하지 않음', r3)
+    # 14) 패턴을 변경한 뒤 비교 요청이 실패하면 다시 요청(GPT 5차 P2)
+    q = []; a.on('request', lambda r: q.append(r.url) if r.url.endswith('/bc/cmp/need') else None); a.route('**/api/g/bc/cmp/need', lambda r: r.abort())
+    v = a.evaluate("(async()=>{const B=window.__bcl.BCL;B.rest='x';B.restT=0;await window.__bcl.bclCmpTick(true);const x=[B.restQ,B.rest];await window.__bcl.bclCmpTick(false);return x.concat(B.restQ);})()"); n0 = len(q); a.unroute('**/api/g/bc/cmp/need')
+    w = a.evaluate("(async()=>{const B=window.__bcl.BCL;B.restT=0;await window.__bcl.bclCmpTick(false);return [B.restQ,B.rest!=='x'];})()")
+    check(v == [1, 'x', 1] and n0 == 1 and w == [0, True] and len(q) == 2, '비교 요청이 실패하면 30초 뒤 다시 요청 · 성공하면 멈춤', [v, n0, w, len(q)])
     check(not errs, '화면 오류 없음', errs[:3])
     A.close(); B.close()
 
