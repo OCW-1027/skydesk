@@ -1,4 +1,4 @@
-# D8 4단계(3.128.0): 직접 분석 여행사 줄/칸 · 수익성(노선 · 지점 · 비용 가정) · 계획 입력(양식 내려받기 · CSV 올리기 → 비교 「계획」 반영)
+# D8 4단계(3.128.0): 직접 분석 여행사 줄/칸 · 수익성(노선 · 지점 · 비용 가정) · 계획 입력(양식 다운로드 · CSV 업로드 → 비교 「계획」 반영)
 import asyncio,json,os,re,subprocess,time,urllib.request,csv,io
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8896;U=f'http://localhost:{PORT}/'
@@ -75,7 +75,7 @@ async def main():
                     ttl=await A.input_value('#rqT');body=await A.inner_text('#rqMain')
                     await A.wait_for_function("document.getElementById('rqMain').innerText.includes('.csv')",timeout=30000);body=await A.inner_text('#rqMain')
                     nt=await A.evaluate("document.querySelectorAll('#rqMain table').length")
-                    chk('[보고] 월간 영업 실적 보고' in ttl and con[:15] in body and all(x in body for x in ('1. 보고 개요','2. 결론','핵심 지표','지역별 실적','검토 · 결정 요청 사항','보고드립니다')) and nt>=4,f'보고서 「결재 올리기」 → 개요 · 결론 · 표 {nt}개 · 해설 · 결정 요청 사항',[ttl,body[:400]])
+                    chk('[보고] 월간 영업 실적 보고' in ttl and con[:15] in body and all(x in body for x in ('1. 보고 개요','2. 결론','핵심 지표','지역별 실적','검토 · 결정 요청 사항','보고드립니다')) and nt>=4,f'보고서 「결재 상신」 → 개요 · 결론 · 표 {nt}개 · 해설 · 결정 요청 사항',[ttl,body[:400]])
                     chk('.csv' in body,'보고서 표 CSV가 첨부됨',body[-300:])
                     await A.click('[data-rq="save"]');await A.wait_for_function("(document.getElementById('rqM')||{}).textContent!==undefined",timeout=5000);await A.wait_for_timeout(1500)
                     st,tm=call2('GET','gw/tmp');ok=st==200 and any('월간 영업 실적 보고' in (x.get('ttl') or '') for x in tm.get('rows',[]))
@@ -86,19 +86,19 @@ async def main():
                 if dv=='PC':
                     async with A.expect_download() as dl:await A.click('[data-spla="tpl"]')
                     d=await dl.value;t=open(await d.path(),encoding='utf-8-sig').read();R=list(csv.reader(io.StringIO(t)))
-                    chk(R[0]==['노선','월','탑승객','여객매출(백만원)'] and len(R)>100,f'계획 양식 내려받기({len(R)-1}줄)',R[:2])
+                    chk(R[0]==['노선','월','탑승객','여객매출(백만원)'] and len(R)>100,f'계획 양식 다운로드({len(R)-1}줄)',R[:2])
                     rk=R[1][0];yms=[r[1] for r in R[1:] if r[0]==rk];out=[R[0]]+[[r[0],r[1],str(int(float(r[2])*2)),str(round(float(r[3])*2,1))] for r in R[1:] if r[0]==rk]+[['ZZZ-QQQ',yms[0],'1','1']]
                     pth='/tmp/plan211.csv';open(pth,'w',encoding='utf-8-sig',newline='').write('\r\n'.join(','.join(x) for x in out))
                     await A.set_input_files('#splFile',pth);await A.wait_for_selector('#cfmOk');await A.click('#cfmOk');await A.wait_for_function("document.getElementById('splMsg').textContent.includes('반영했습니다')",timeout=20000)
                     msg=await A.inner_text('#splMsg');c1=await A.evaluate("document.querySelectorAll('#splTbl td.spl1').length")
-                    chk(c1==len(yms) and '1줄은' in msg,f'CSV 올리기 → {c1}칸 반영 · 오류 줄 1개는 뺌',[c1,len(yms),msg])
+                    chk(c1==len(yms) and '1줄은' in msg,f'CSV 업로드 → {c1}칸 반영 · 오류 줄 1개는 뺌',[c1,len(yms),msg])
                     # 요약의 계획 비교가 바뀌는지(그 노선만 고름, 최근 12개월이 올린 연도와 겹침)
                     await A.click('[data-sv="sum"]');await A.click('[data-scmp="plan"]');await A.fill('#sisQ',rk.split('-')[1]);await A.press('#sisQ','Enter');await A.wait_for_selector('#sisV .siskp')
                     k1=await A.inner_text('#sisV .siskp .sk:first-child small')
                     await A.click('[data-sv="pl"]');await A.click('[data-spla="clr"]');await A.wait_for_selector('#cfmOk');await A.click('#cfmOk');await A.wait_for_function("document.querySelectorAll('#splTbl td.spl1').length===0")
                     await A.click('[data-sv="sum"]');await A.wait_for_selector('#sisV .siskp');k2=await A.inner_text('#sisV .siskp .sk:first-child small')
                     chk(k1!=k2,'올린 계획이 요약의 「계획 대비」에 반영 · 삭제하면 추정으로 돌아감',[k1,k2])
-                    bad_t='/tmp/plan211b.csv';open(bad_t,'w',encoding='utf-8').write('a,b\n1,2');await A.click('[data-sv="pl"]');await A.set_input_files('#splFile',bad_t);await A.wait_for_function("document.getElementById('splMsg').textContent.includes('올릴 수 있는 줄이 없습니다')",timeout=10000)
+                    bad_t='/tmp/plan211b.csv';open(bad_t,'w',encoding='utf-8').write('a,b\n1,2');await A.click('[data-sv="pl"]');await A.set_input_files('#splFile',bad_t);await A.wait_for_function("document.getElementById('splMsg').textContent.includes('업로드할 수 있는 줄이 없습니다')",timeout=10000)
                     chk(True,'제목이 틀린 CSV → 안내')
                 else:
                     m=await A.evaluate("document.documentElement.scrollWidth");chk(m<=w+1,'폰: 계획 입력 가로 넘침 없음',m)

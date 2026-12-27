@@ -1,4 +1,4 @@
-# 3.153.0 직원 일괄 등록 전자우편 — 화면: 입사 등록(전자우편 · 회사 계정 로그인 허용) · 부서별 할 일 창 · 홈 「처리할 일」 · 가룰라 알림 카드 · 체크리스트(맡는 부서 · 자동 완료) · 항목 편집 · 퇴직일 안내 · 영어 · 휴대폰
+# 3.153.0 직원 일괄 등록 전자우편 — 화면: 입사 등록(전자우편 · 회사 계정 로그인 허용) · 부서별 할 일 창 · 홈 「처리할 일」 · 가룰라 알림 카드 · 체크리스트(담당 부서 · 자동 완료) · 항목 편집 · 퇴직일 안내 · 영어 · 휴대폰
 import datetime,json,os,re,subprocess,sys,time
 from playwright.sync_api import sync_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8847;URL=f'http://localhost:{PORT}/';F=[];E=[];KO=re.compile('[가-힣]')

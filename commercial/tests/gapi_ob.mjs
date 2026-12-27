@@ -63,7 +63,7 @@ let N1;
 
 /* ── 2. 부서별 할 일 · 알림 ── */
 { const a = cards(IT.id), b = cards(GA.id), t = await tasks(IT), g = await tasks(GA), v = await tasks(SA), x = rowOf(t, N1.id), all = JSON.stringify([a, b]);
-  ck(a.some(c => c.ttl.includes('신입 하나') && c.op.pg === 'ob' && c.op.id === N1.id && c.ln.includes('업무 장비 지급')) && b.some(c => c.ln.includes('사원증 발급') && !c.ln.includes('업무 장비 지급')) && !cards(IT2.id).length && !cards(SA.id).length, 'O08 등록하면 맡은 부서의 부서장(없으면 부서원)에게만 카드', [a[0], b[0], cards(IT2.id).length]);
+  ck(a.some(c => c.ttl.includes('신입 하나') && c.op.pg === 'ob' && c.op.id === N1.id && c.ln.includes('업무 장비 지급')) && b.some(c => c.ln.includes('사원증 발급') && !c.ln.includes('업무 장비 지급')) && !cards(IT2.id).length && !cards(SA.id).length, 'O08 등록하면 담당 부서의 부서장(없으면 부서원)에게만 카드', [a[0], b[0], cards(IT2.id).length]);
   ck(x && x.items.length === 2 && x.left === 2 && x.kind === 'join' && rowOf(g, N1.id).items.length === 1 && !v.rows.length && !/근로계약|급여 계좌|4대 보험/.test(JSON.stringify([t, g])), 'O09 할 일 목록: 내 부서가 맡은 항목만(인사가 맡은 항목은 안 보임) · 맡은 것이 없는 부서는 0건', [x, v]);
   const keys = Object.keys(x).sort().join(); ck(keys === 'd,dept,items,kind,left,nm,ttl,uid', 'O10 할 일에 나가는 값은 이름 · 부서 · 직급 · 날짜 · 항목뿐', keys);
   const P = (S, o) => call(S, 'POST', 'hr/tasks', Object.assign({ uid: N1.id, kind: 'join', item: '업무 장비 지급', on: 1 }, o)); const w0 = n1(`SELECT COUNT(*) n FROM hr_chk`);
@@ -79,7 +79,7 @@ let N1;
 
 /* ── 4. 퇴직 발령: 할 일 · 알림 · 사유 비공개 ── */
 { const n0 = cards(IT.id).length, q0 = NQ, [s, j] = await out(HR, N1.id, ymd(10)), dq = NQ - q0, c = cards(IT.id).slice(n0), t = rowOf(await tasks(IT), N1.id), txt = JSON.stringify([c, await tasks(IT), await tasks(GA), cards(GA.id)]);
-  ck(s === 200 && j.applied === 0 && c.length === 1 && c[0].ttl.startsWith('[퇴직 할 일]') && t.kind === 'out' && t.d === ymd(10) && t.items.map(i => i.item).join() === '사내 계정 정지' && dq <= 45, 'O16 퇴직 발령을 등록하면 맡은 부서에 카드 · 할 일(입사 항목 대신 퇴직 항목)', [s, j, c, t, dq]);
+  ck(s === 200 && j.applied === 0 && c.length === 1 && c[0].ttl.startsWith('[퇴직 할 일]') && t.kind === 'out' && t.d === ymd(10) && t.items.map(i => i.item).join() === '사내 계정 정지' && dq <= 45, 'O16 퇴직 발령을 등록하면 담당 부서에 카드 · 할 일(입사 항목 대신 퇴직 항목)', [s, j, c, t, dq]);
   ck(!/비밀 사유|의원퇴직|vol|otype/.test(txt), 'O17 카드 · 할 일에 퇴직 사유 · 비고가 나가지 않음');
   const [d1] = await call(HR, 'POST', `hr/moves/${j.id}/del`, {}), t2 = rowOf(await tasks(IT), N1.id); ck(d1 === 200 && t2.kind === 'join', 'O18 발령을 취소하면 퇴직 할 일이 사라짐', t2);
   const n1c = allCards(), [s3, j3] = await out(HR, N1.id, ymd(10), { apv: 1 }); ck(s3 === 200 && j3.applied === -1 && allCards() === n1c && rowOf(await tasks(IT), N1.id).kind === 'join', 'O19 결재 대기 발령은 아직 알리지 않음'); await call(HR, 'POST', `hr/moves/${j3.id}/del`, {}); }
@@ -137,12 +137,12 @@ let N1;
   }
   sq.prepare(`UPDATE meta SET v=? WHERE k='obday'`).run(ymd(-1)); for (const x of (await tasks(IT)).rows) for (const i of x.items) if (!i.done) await call(IT, 'POST', 'hr/tasks', { uid: x.uid, kind: x.kind, item: i.item, on: 1 }); const d0 = sum(IT.id).length; await tick(); ck(sum(IT.id).length === d0 && (await tasks(IT)).left === 0, 'O30 남은 일이 없으면 보내지 않음'); }
 
-/* ── 7. 항목 편집: 맡는 부서 · 자동 완료 ── */
-{ const g = (await call(HR, 'GET', 'hr/chktpl'))[1].tpl, [s0, j0] = await call(HR, 'POST', 'hr/chktpl', { join: g.join.concat(['주차 등록']), out: g.out }); ck(s0 === 200 && j0.tpl.own.join['업무 장비 지급'] === '정보시스템팀' && !j0.tpl.own.join['주차 등록'] && j0.tpl.auto.out['경력증명서 발급'] === 'cert', 'O31 맡는 부서를 보내지 않은 저장(예전 화면)은 지금 값 유지', j0.tpl && j0.tpl.own);
+/* ── 7. 항목 편집: 담당 부서 · 자동 완료 ── */
+{ const g = (await call(HR, 'GET', 'hr/chktpl'))[1].tpl, [s0, j0] = await call(HR, 'POST', 'hr/chktpl', { join: g.join.concat(['주차 등록']), out: g.out }); ck(s0 === 200 && j0.tpl.own.join['업무 장비 지급'] === '정보시스템팀' && !j0.tpl.own.join['주차 등록'] && j0.tpl.auto.out['경력증명서 발급'] === 'cert', 'O31 담당 부서를 보내지 않은 저장(예전 화면)은 지금 값 유지', j0.tpl && j0.tpl.own);
   const own = { join: { '주차 등록': '총무팀', '업무 장비 지급': '총무팀' }, out: {} }, [s1, j1] = await call(HR, 'POST', 'hr/chktpl', { join: ['주차 등록', '업무 장비 지급'], out: g.out, own, auto: { join: { '주차 등록': 'cert' }, out: { '사내 계정 정지': 'off' } } });
-  ck(s1 === 200 && j1.tpl.own.join['주차 등록'] === '총무팀' && !Object.keys(j1.tpl.auto.join).length && j1.tpl.auto.out['사내 계정 정지'] === 'off' && (await tasks(IT)).rows.every(x => x.kind === 'out' ? 0 : 1) && (await tasks(GA)).rows.some(x => x.items.some(i => i.item === '주차 등록')), 'O32 맡는 부서를 변경하면 할 일도 그 부서로 · 맞지 않는 자동 완료 값은 버림', j1.tpl);
+  ck(s1 === 200 && j1.tpl.own.join['주차 등록'] === '총무팀' && !Object.keys(j1.tpl.auto.join).length && j1.tpl.auto.out['사내 계정 정지'] === 'off' && (await tasks(IT)).rows.every(x => x.kind === 'out' ? 0 : 1) && (await tasks(GA)).rows.some(x => x.items.some(i => i.item === '주차 등록')), 'O32 담당 부서를 변경하면 할 일도 그 부서로 · 맞지 않는 자동 완료 값은 버림', j1.tpl);
   const [s2, j2] = await call(HR, 'POST', 'hr/chktpl', { join: ['가'], out: [], own: { join: { 가: '없는 부서' }, out: {} } }), [s3] = await call(SA, 'POST', 'hr/chktpl', { join: ['가'], out: [] }), [s4, j4] = await call(HR, 'POST', 'hr/chktpl', { join: ['constructor', '__proto__', 'toString'], out: ['constructor'] }), t4 = await tasks(GA);
-  ck(s2 === 400 && /없는 부서/.test(j2.err) && s3 === 404 && s4 === 200 && !Object.keys(j4.tpl.own.join).length && t4.rows.length === 0, 'O33 없는 부서 400 · 권한 밖 404 · 특이한 항목 이름에도 맡는 부서가 생기지 않음', [s2, s3, s4, j4.tpl]);
+  ck(s2 === 400 && /없는 부서/.test(j2.err) && s3 === 404 && s4 === 200 && !Object.keys(j4.tpl.own.join).length && t4.rows.length === 0, 'O33 없는 부서 400 · 권한 밖 404 · 특이한 항목 이름에도 담당 부서가 생기지 않음', [s2, s3, s4, j4.tpl]);
   await call(HR, 'POST', 'hr/chktpl', { join: g.join, out: g.out, own: g.own, auto: g.auto }); }
 
 // 19개 부서가 한 항목씩 담당

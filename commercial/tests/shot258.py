@@ -1,4 +1,4 @@
-# 3.163.0: 새 도움말(강좌) — 처음 화면 · 강 · 검색 · 즐겨찾기 · 순서 바꾸기 · 예전 도움말 · 휴대폰 · 계정 저장
+# 3.163.0: 새 도움말(강좌) — 처음 화면 · 강 · 검색 · 즐겨찾기 · 순서 변경 · 예전 도움말 · 휴대폰 · 계정 저장
 import asyncio,os,sys
 sys.path.insert(0,'/home/claude/barchart2/tools/guide')
 from rec import Srv
@@ -39,7 +39,7 @@ async def main():
                 if vw<500: await g.click('.hgnvb')
                 await g.click('[data-hg="home"]');await g.click('[data-hg="ed"]');await g.wait_for_timeout(300)
                 L=lambda:g.evaluate("[...document.querySelectorAll('[data-ol=\"fav\"] li')].map(x=>x.dataset.k)");a=await L();h=await g.locator('[data-ol="fav"] .hghd >> nth=0').bounding_box();z=await g.locator('[data-ol="fav"] li >> nth=1').bounding_box()
-                await g.mouse.move(h['x']+10,h['y']+10);await g.mouse.down();await g.mouse.move(h['x']+10,h['y']+30,steps=4);await g.mouse.move(h['x']+10,z['y']+z['height']-3,steps=6);await g.screenshot(path=f'{OUT}/s258_{t}_ord.png');await g.mouse.up();ck(await L()==a[::-1] and len(a)==2,t+' 끌어서 순서 바꾸기',(a,await L()))
+                await g.mouse.move(h['x']+10,h['y']+10);await g.mouse.down();await g.mouse.move(h['x']+10,h['y']+30,steps=4);await g.mouse.move(h['x']+10,z['y']+z['height']-3,steps=6);await g.screenshot(path=f'{OUT}/s258_{t}_ord.png');await g.mouse.up();ck(await L()==a[::-1] and len(a)==2,t+' 끌어서 순서 변경',(a,await L()))
                 await g.keyboard.press('ArrowUp');ck(await L()==a,t+' 화살표로 되돌리기');await g.wait_for_timeout(1000);ck(sv.call('GET','guide',None,cv)[1]['v']['fav']==a,t+' 계정에 저장됨')
                 await g.click('[data-hg="ed"]')
 

@@ -33,7 +33,7 @@ const row = U => sq.prepare(`SELECT * FROM users WHERE id=?`).get(U.id), G = (U,
 const me = async U => (await call(U, 'GET', 'acl/me'))[1], aud = a => sq.prepare(`SELECT COUNT(*) n FROM audit WHERE act=?`).get(a).n;
 
 const HR1 = await mkUser('hr1', '인사 담당', '경영지원팀');
-const ALLU = () => [AD, AD2, H, Tm, E1, E2, C1, P1, P2, HR1], relog = async () => { await call(MK, 'POST', 'login', { lid: 'maker', pw: 'Maker-pass-01' }); for (const U of ALLU()) if (!row(U).del) await call(U, 'POST', 'login', { lid: U.lid, pw: 'New-pass-' + U.lid + '-9' }); };   // 시계를 하루씩 넘기면 로그인이 끝나므로 다시 로그인 sq.prepare(`UPDATE users SET hq='경영본부' WHERE id=?`).run(HR1.id);
+const ALLU = () => [AD, AD2, H, Tm, E1, E2, C1, P1, P2, HR1], relog = async () => { await call(MK, 'POST', 'login', { lid: 'maker', pw: 'Maker-pass-01' }); for (const U of ALLU()) if (!row(U).del) await call(U, 'POST', 'login', { lid: U.lid, pw: 'New-pass-' + U.lid + '-9' }); };   // 시계를 1일씩 넘기면 로그인이 끝나므로 다시 로그인 sq.prepare(`UPDATE users SET hq='경영본부' WHERE id=?`).run(HR1.id);
 [st] = await call(AD, 'POST', 'acl', { sys: 'hr', lvl: 3, wk: 'u', who: HR1.id, scope: 'all' }); ck(st === 200, '인사 담당에게 hr 3 · 전사');
 const emp = async (U, X) => call(U, 'GET', 'hr/emp' + (X ? '?uid=' + X.id : '')), mv = (U, X, d, kind, chg, extra) => call(U, 'POST', 'hr/moves', Object.assign({ uid: X.id, d, kind, chg }, extra || {})), day = n => new Date(Date.now() + 9 * 3600e3 + n * 864e5).toISOString().slice(0, 10), mrow = id => sq.prepare(`SELECT * FROM hr_moves WHERE id=?`).get(id), erow = U => sq.prepare(`SELECT * FROM hr_emp WHERE uid=?`).get(U.id);
 /* 1. 보기 권한 */

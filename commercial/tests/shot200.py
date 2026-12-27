@@ -52,7 +52,7 @@ async def main():
                     rp=await A.evaluate("({h:[...document.querySelectorAll('#sisRepOut thead th')].map(x=>x.innerText),n:document.querySelectorAll('#sisRepOut tbody tr').length,svg:!!document.querySelector('#sisRepOut svg')})")
                     chk('2019' in rp['h'] and '2026' in rp['h'] and '합계' in rp['h'] and rp['n']>=6 and rp['svg'],'보고서 만들기: 줄 지역 × 칸 연도(2019 ~ 2026) 표 · 그래프',rp)
                     async with A.expect_download() as dl:await A.click('#pSis [data-sra="csv"]')
-                    d=await dl.value;txt=open(await d.path(),encoding='utf-8-sig').read();chk(txt.startswith('지역 / 탑승객') and '국내' in txt,'보고서 CSV 내려받기',txt[:120])
+                    d=await dl.value;txt=open(await d.path(),encoding='utf-8-sig').read();chk(txt.startswith('지역 / 탑승객') and '국내' in txt,'보고서 CSV 다운로드',txt[:120])
                     await A.fill('#sisRT','지역별 연도 탑승객');await A.click('#pSis [data-sra="save"]');await A.wait_for_timeout(300);sv=await A.evaluate("[...document.querySelectorAll('#pSis [data-srl]')].map(x=>x.innerText)")
                     chk('지역별 연도 탑승객' in sv,'보고서 저장 → 「저장한 보고서」',sv)
                     await A.click('#pSis [data-srr="ch"]');await A.click('#pSis [data-srk="lf"]');await A.wait_for_timeout(200);er=await A.inner_text('#sisRepOut');chk('계산하지 않습니다' in er,'판매채널로 나누고 탑승률을 선택하면 안내(공급이 없는 줄)',er[:80])

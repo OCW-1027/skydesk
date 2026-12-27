@@ -102,7 +102,7 @@ async function mkLoad(){
     if(alMrgOn())mkMrgApply(D0);   // 3.30.3: 아시아나(AAR) 줄을 대한항공(KAL)으로 — 좌석 추정은 항공사별로 끝난 뒤 합침
   }catch(e){MK.err=String(e.message||e);}
   MK.busy=false;if(!MK.err&&(MK.stale||!MK.d||MK.d.mode!==MK.srcMode)){MK.stale=false;MK.d=null;MK.lfR=null;MK.f=null;return mkLoad();}mkInitF();mkRender();}
-// 기본 자료 + 붙여 넣은 자료(같은 달은 붙여 넣은 자료로 통째로 바꿈)를 열 배열로
+// 기본 자료 + 붙여넣은 자료(같은 달은 붙여넣은 자료로 통째로 바꿈)를 열 배열로
 function mkBuild(J,add,cut){
   const O=J.O.slice(),D=J.D.slice(),A=J.A.slice(),oi={},di={},ai={};O.forEach((x,i)=>oi[x]=i);D.forEach((x,i)=>di[x]=i);A.forEach((x,i)=>ai[x]=i);
   const idx=(arr,map,x)=>{if(map[x]==null){map[x]=arr.length;arr.push(x);}return map[x];};
@@ -316,7 +316,7 @@ function mkCtl(){const D=MK.d,F=MK.f;const opt=(v,t,s)=>`<option value="${esc(v)
   document.querySelectorAll('#mkSc button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===F.sc)));
   $('mkCmp').value=MKCMPN[F.cmp]?F.cmp:'yoy';{const ys=[],y0=Math.floor(D.mn/12),y1=Math.floor(D.mx/12),cur=F.from%12===0&&(F.to===F.from+11||F.to===D.mx&&Math.floor(F.to/12)===Math.floor(F.from/12))?Math.floor(F.from/12):-1;for(let y=y1;y>=y0;y--){const last=Math.min(D.mx,y*12+11)%12+1;ys.push(`<option value="${y}"${y===cur?' selected':''}>${2013+y}년${last<12?` (1~${last}월)`:''}</option>`);}$('mkYear').innerHTML=`<option value=""${cur<0?' selected':''}>연도 선택</option>`+ys.join('');}
   {const sb=$('mkSrcMode');if(sb)sb.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===MK.srcMode)));}
-  $('mkSrc').textContent=`${MK.srcMode==='pub'?'항공포털 기준 · ':''}자료: ${MKT_META.from} ~ ${mkYm(D.baseMx)}${D.add?` (붙여 넣은 달 ${D.add.months.join(', ')})`:''}${D.estFrom!=null?` · 항공포털 실적 ${mkYm(D.estFrom)} ~ ${mkYm(D.supFrom!=null&&D.supFrom>D.estFrom?D.supFrom-1:D.mx)}(공급석은 추정)`:''}${D.supFrom!=null?` · 실측 운항 ${mkYm(D.supFrom)} ~ ${mkYm(D.mx)}`:''} · ${D.n.toLocaleString()}행`;}
+  $('mkSrc').textContent=`${MK.srcMode==='pub'?'항공포털 기준 · ':''}자료: ${MKT_META.from} ~ ${mkYm(D.baseMx)}${D.add?` (붙여넣은 달 ${D.add.months.join(', ')})`:''}${D.estFrom!=null?` · 항공포털 실적 ${mkYm(D.estFrom)} ~ ${mkYm(D.supFrom!=null&&D.supFrom>D.estFrom?D.supFrom-1:D.mx)}(공급석은 추정)`:''}${D.supFrom!=null?` · 실측 운항 ${mkYm(D.supFrom)} ~ ${mkYm(D.mx)}`:''} · ${D.n.toLocaleString()}행`;}
 function mkWire(){const F=MK.f,el=$('mkBody');
   el.querySelectorAll('[data-mkreg]').forEach(b=>b.onclick=()=>{F.reg=F.reg===b.dataset.mkreg?'':b.dataset.mkreg;F.cty='';F.ap='';MK.route=null;mkRender();});
   el.querySelectorAll('[data-mkcty]').forEach(b=>b.onclick=()=>{F.cty=F.cty===b.dataset.mkcty?'':b.dataset.mkcty;F.ap='';MK.route=null;mkRender();});
@@ -334,7 +334,7 @@ function mkWire(){const F=MK.f,el=$('mkBody');
   $('mkQ').addEventListener('input',e=>{MK.q=e.target.value;MK.lim=30;mkRtTable();});
   $('mkMore').onclick=()=>{MK.lim+=50;mkRtTable();};
   $('mkCsv').onclick=()=>{const R=MK.view||[];const t='노선\t도착 도시\t국가\t지역\t운항\t공급석\t탑승객\t탑승률\t탑승객 증감(%)\t항공사 수\t집중도(HHI)\t2019 대비(%)\t1위 항공사\n'+R.map(r=>[r.k,r.nm,r.cty,r.reg,r.f,r.s,r.p,isFinite(r.lf)?(r.lf*100).toFixed(1):'',r.dp===''?'':r.dp.toFixed(1),r.nal,isFinite(r.hhi)?Math.round(r.hhi):'',isFinite(r.rc)?r.rc.toFixed(1):'',r.top].join('\t')).join('\n');
-    navigator.clipboard.writeText(t).then(()=>{$('mkRtN').textContent=`${R.length}개 노선을 복사했습니다. 엑셀에 붙여 넣으세요.`;},()=>{$('mkRtN').textContent='복사하지 못했습니다.';});};}
+    navigator.clipboard.writeText(t).then(()=>{$('mkRtN').textContent=`${R.length}개 노선을 복사했습니다. 엑셀에 붙여넣으세요.`;},()=>{$('mkRtN').textContent='복사하지 못했습니다.';});};}
 function mkInit(){
   const set=(id,fn)=>$(id).addEventListener('change',e=>{if(!MK.f)return;fn(e.target.value);MK.lim=30;mkRender();});
   set('mkFrom',v=>{MK.f.from=+v;if(MK.f.to<MK.f.from)MK.f.to=MK.f.from;});set('mkTo',v=>{MK.f.to=+v;if(MK.f.from>MK.f.to)MK.f.from=MK.f.to;});
@@ -347,10 +347,10 @@ function mkInit(){
     if(v==='12')Object.assign(MK.f,{from:mx-11,to:mx});else if(v==='ytd')Object.assign(MK.f,{from:mx-mx%12,to:mx});else if(v==='all')Object.assign(MK.f,{from:MK.d.mn,to:mx});mkRender();});
   {const c=$('mkMrg');if(c){c.checked=alMrgOn();c.onchange=async()=>{alMrgSet(c.checked);const m=$('spMrg');if(m)m.checked=c.checked;MK.d=null;MK.f=null;MK.lfR=null;MK.route=null;MSUP.rec=null;MSUP.lfR=null;MSUP.ver++;await mkLoad();};}}
   $('mkReset').onclick=()=>{if(!MK.d)return;MK.f=null;MK.route=null;MK.q='';mkInitF();mkRender();};
-  $('mkAddBtn').onclick=mkPaste;$('mkPubBtn').onclick=async()=>{if(!MK.d)await mkLoad();mkpOpen();};$('mkCfgBtn').onclick=async()=>{if(!MK.d)await mkLoad();mkcOpen();};$('mkCmpBtn').onclick=async()=>{for(let k=0;k<3;k++){if(MK.d&&mkCfgSig().pa!==MK.cfgPa){MK.d=null;MK.lfR=null;MK.f=null;}if(!MK.d)await mkLoad();for(let i=0;i<1200&&(MK.busy||!MK.d)&&!MK.err;i++)await new Promise(r=>setTimeout(r,100));if(MK.err||!MK.d||mkCfgSig().pa===MK.cfgPa)break;}mkCmpOpen();};   /* 3.44.4(S44-05): 받는 중에 환산 달이 바뀌었으면 여는 직전에 다시 확인해 최신 설정으로 준비 */   /* 3.43.2: 비교 창 · 3.43.3(S42-02): 환산 달(팀 공유 포함)이 바뀌었으면 항공포털 월 목록부터 다시 받고, 준비된 뒤 엶 */$('mkSrcMode').querySelectorAll('button').forEach(b=>b.onclick=async()=>{const v=b.dataset.v==='pub'?'pub':'file';if(v===MK.srcMode)return;MK.srcMode=v;try{localStorage.setItem('skd.mkSrc',v);}catch(e){}MK.d=null;MK.lfR=null;MK.f=null;await mkLoad();});$('mkAddClr').onclick=async()=>{try{await Store.set('mktAdd',null);}catch(e){}MK.d=null;MK.f=null;$('mkAddMsg').textContent='붙여 넣은 자료를 삭제했습니다. 기본 자료로 다시 엽니다.';mkLoad();};
+  $('mkAddBtn').onclick=mkPaste;$('mkPubBtn').onclick=async()=>{if(!MK.d)await mkLoad();mkpOpen();};$('mkCfgBtn').onclick=async()=>{if(!MK.d)await mkLoad();mkcOpen();};$('mkCmpBtn').onclick=async()=>{for(let k=0;k<3;k++){if(MK.d&&mkCfgSig().pa!==MK.cfgPa){MK.d=null;MK.lfR=null;MK.f=null;}if(!MK.d)await mkLoad();for(let i=0;i<1200&&(MK.busy||!MK.d)&&!MK.err;i++)await new Promise(r=>setTimeout(r,100));if(MK.err||!MK.d||mkCfgSig().pa===MK.cfgPa)break;}mkCmpOpen();};   /* 3.44.4(S44-05): 받는 중에 환산 달이 바뀌었으면 여는 직전에 다시 확인해 최신 설정으로 준비 */   /* 3.43.2: 비교 창 · 3.43.3(S42-02): 환산 달(팀 공유 포함)이 바뀌었으면 항공포털 월 목록부터 다시 받고, 준비된 뒤 엶 */$('mkSrcMode').querySelectorAll('button').forEach(b=>b.onclick=async()=>{const v=b.dataset.v==='pub'?'pub':'file';if(v===MK.srcMode)return;MK.srcMode=v;try{localStorage.setItem('skd.mkSrc',v);}catch(e){}MK.d=null;MK.lfR=null;MK.f=null;await mkLoad();});$('mkAddClr').onclick=async()=>{try{await Store.set('mktAdd',null);}catch(e){}MK.d=null;MK.f=null;$('mkAddMsg').textContent='붙여넣은 자료를 삭제했습니다. 기본 자료로 다시 엽니다.';mkLoad();};
   let rt=0;window.addEventListener('resize',()=>{if($('pMkt').hidden||!MK.d)return;clearTimeout(rt);rt=setTimeout(mkRender,200);});}
-// 엑셀에서 BD 시트 형식(연도 · 월 · 공항 · 코드 · 항공사 · 운항 · CFG · OBD) 줄을 복사해 붙여 넣으면 그 달을 새 자료로 바꿈
-async function mkPaste(){const txt=$('mkAddTxt').value.trim(),msg=$('mkAddMsg');if(!txt){msg.textContent='붙여 넣은 내용이 없습니다.';return;}
+// 엑셀에서 BD 시트 형식(연도 · 월 · 공항 · 코드 · 항공사 · 운항 · CFG · OBD) 줄을 복사해 붙여넣으면 그 달을 새 자료로 바꿈
+async function mkPaste(){const txt=$('mkAddTxt').value.trim(),msg=$('mkAddMsg');if(!txt){msg.textContent='붙여넣은 내용이 없습니다.';return;}
   const rows=[],bad=[];txt.split(/\r?\n/).forEach((ln,i)=>{const c=ln.split(/\t|,/).map(x=>x.trim().replace(/^'|'$/g,''));if(c.length<8)return;let y=parseInt(c[0],10);const m=parseInt(c[1],10);if(!(y>=0)||!(m>=1&&m<=12)){if(i>0)bad.push(i+1);return;}if(y<100)y+=2000;const al=c[4].toUpperCase();if(!al||al==='소계')return;
     const n=v=>{const x=parseFloat(String(v).replace(/,/g,''));return isFinite(x)?Math.round(x):-1;};rows.push([c[2].toUpperCase(),c[3].toUpperCase(),al,(y-2013)*12+m-1,Math.max(0,n(c[5])),n(c[6]),n(c[7])]);});
   if(!rows.length){msg.textContent='읽을 수 있는 줄이 없습니다. 열 순서(연도 · 월 · 공항 · 코드 · 항공사 · 운항 · CFG · OBD)를 확인해 주세요.';return;}

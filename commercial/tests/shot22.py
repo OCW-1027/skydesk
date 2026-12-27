@@ -30,7 +30,7 @@ async def main():
         btn=await pg.query_selector('[data-lvap]')
         if btn:
             await btn.click();await pg.wait_for_timeout(200);print('ask:',await pg.inner_text('#cfmMsg'));await pg.click('#cfmOk');await pg.wait_for_timeout(500);print('after apply msg ok')
-        # 붙여 넣기
+        # 붙여넣기
         await pg.select_option('#lvSrc','paste');await pg.wait_for_timeout(300)
         tsv='편명\t목적지\t예정\t변경\t현황\nTW 287\tKMJ\t07:50\t08:40\t지연\nTW301\tKIX\t07:55\t\t출발'
         await pg.fill('#lvTxt',tsv);await pg.click('#lvPGo');await pg.wait_for_timeout(800);print('paste:',await pg.inner_text('#lvPMsg'),'|',await pg.inner_text('#lvMsg'))

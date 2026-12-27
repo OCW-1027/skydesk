@@ -1,4 +1,4 @@
-# 경영(3.29.0): 경영 지표 · 예산 대비 실적 · 회계연도 · 차이 원인 분해 · 붙여 넣기 · 홈 알림
+# 경영(3.29.0): 경영 지표 · 예산 대비 실적 · 회계연도 · 차이 원인 분해 · 붙여넣기 · 홈 알림
 import asyncio,json
 from playwright.async_api import async_playwright
 import os
@@ -58,12 +58,12 @@ async def main():
         await pg.click(f'#bdDoc tr[data-bdu="{o["sal"]}"]');await pg.wait_for_timeout(300)
         if '영업본부' not in await pg.inner_text('#bdDoc .srh') or '하위 조직' not in await pg.inner_text('#bdDoc'):bad.append('drill down')
         if await pg.is_visible('#bdIn'):bad.append('input card visible in var view')
-        # 예산 입력: 오사카지점, 첫 칸에 붙여 넣기(천 원 단위)
+        # 예산 입력: 오사카지점, 첫 칸에 붙여넣기(천 원 단위)
         await pg.click('#bdV button[data-v="in"]');await pg.wait_for_timeout(300);await pg.select_option('#bdOrg',o['os']);await pg.wait_for_timeout(300)
         pst=await pg.evaluate(f"""(()=>{{const inp=document.querySelector('#bdTbl input[data-r="0"][data-c="0"]');const dt=new DataTransfer();dt.setData('text/plain','100\\t200\\n300\\t400\\n');inp.dispatchEvent(new ClipboardEvent('paste',{{clipboardData:dt,bubbles:true,cancelable:true}}));
           const v=__tw.f().bdgGet('{o['os']}',2026,'b');return [v.pr[0],v.pr[1],v.ar[0],v.ar[1],document.getElementById('bdMsg').textContent];}})()""");print('paste',pst)
         if pst[:4]!=[100000,200000,300000,400000]:bad.append('paste')
-        # 실적 입력: 표로 붙여 넣기(이름 맞춤 · 없는 조직 알림)
+        # 실적 입력: 표로 붙여넣기(이름 맞춤 · 없는 조직 알림)
         await pg.click('#bdV button[data-v="act"]');await pg.wait_for_timeout(300);await pg.evaluate("document.querySelector('.bdbulk').open=true")
         await pg.fill('#bdBulk','조직\t계정\t1월\t2월\n오사카지점\t인건비\t1\t2\n없는조직\t인건비\t5\n');await pg.click('#bdBulkGo');await pg.wait_for_timeout(300)
         bk=await pg.evaluate(f"(()=>{{const v=__tw.f().bdgGet('{o['os']}',2026,'a');return [v.lab&&v.lab[0],v.lab&&v.lab[1],document.getElementById('bdMsg').textContent];}})()");print('bulk',bk)

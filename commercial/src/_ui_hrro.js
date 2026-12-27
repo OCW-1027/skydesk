@@ -24,7 +24,7 @@ function hroDraw(){const box=$('hmCard');if(!box||!HRO)return;const B=hroBefore(
    <div class="ctacts"><button class="btn" data-hro="reset">지금 조직으로 다시</button><button class="btn" data-hro="save">이 안 저장</button>${saved.map(x=>`<span class="ssv"><button class="sch" data-hro="load" data-v="${esc(x.id)}">${esc(x.ttl||'개편안')}</button><button class="sch sx" data-hro="del" data-v="${esc(x.id)}" aria-label="${esc(x.ttl||'개편안')} 지우기">✕</button></span>`).join('')}</div>
    <div class="hrolay"><div class="hrotree">${tree}<div class="hronew"><input id="hroNew" placeholder="새 부서 이름" maxlength="40"><button class="btn sm" data-hro="add">새 부서</button></div></div>
    <div class="hroact">${S?`<h5>${esc(S.nm)} <small class="msg">${esc(S.hq||'본부 없음')} · ${A[S.nm]||0}명${S.o&&S.o!==S.nm?` · 원래 「${esc(S.o)}」`:''}${!S.o?' · 새 부서':''}</small></h5>
-     <div class="sfr"><span class="lb">이름</span><input id="hroRen" value="${esc(S.nm)}" maxlength="40"><button class="btn sm" data-hro="ren">바꾸기</button></div>
+     <div class="sfr"><span class="lb">이름</span><input id="hroRen" value="${esc(S.nm)}" maxlength="40"><button class="btn sm" data-hro="ren">변경</button></div>
      <div class="sfr"><span class="lb">본부</span>${HQ.map(h=>`<button class="sch${S.hq===h?' on':''}" data-hro="hq" data-v="${esc(h)}">${esc(h)}</button>`).join('')}<input id="hroHq" placeholder="새 본부" maxlength="40"><button class="btn sm" data-hro="hqn">옮기기</button></div>
      <div class="sfr"><span class="lb">합치기</span>${HRO.d.filter(d=>d.nm!==S.nm).map(d=>`<button class="sch" data-hro="merge" data-v="${esc(d.nm)}">→ ${esc(d.nm)}</button>`).join('')}</div>
      ${!(A[S.nm]||0)?`<div class="sfr"><button class="btn sm" data-hro="rm">이 부서 없애기</button></div>`:''}
@@ -38,7 +38,7 @@ function hroDraw(){const box=$('hmCard');if(!box||!HRO)return;const B=hroBefore(
    <h5>변경 명단 <small class="msg">사람 ${mv.length}명 이동${HRO.log.length?` · 작업 ${HRO.log.length}건`:''}</small></h5>
    ${mv.length?`<div class="hstw"><table class="mytbl hstbl" id="hroMv"><thead><tr><th>이름</th><th>직급</th><th>지금 부서</th><th>새 부서</th><th>구분</th></tr></thead><tbody>${mv.slice(0,300).map(x=>`<tr><td>${esc(x.nm)}</td><td>${esc(x.ttl)}</td><td>${esc(x.from)}</td><td>${esc(x.to)}</td><td>${x.why}</td></tr>`).join('')}</tbody></table></div>${mv.length>300?`<p class="msg">${mv.length}명 중 300명 표시 — CSV에는 전체</p>`:''}`:'<p class="msg">아직 옮긴 사람이 없습니다.</p>'}
    <div class="sfr"><span class="lb">시행일</span><input type="date" id="hroDay" value="${esc(HRO.day)}"><span class="lb">안 이름</span><input id="hroTtl" value="${esc(HRO.ttl)}" placeholder="예: 2027년 영업본부 개편안" maxlength="60"></div>
-   <div class="ctacts"><button class="btn" data-hro="csv"${mv.length||HRO.log.length?'':' disabled'}>변경 명단 CSV</button><button class="btn pri" data-hro="apv"${mv.length||HRO.log.length?'':' disabled'}>기안문으로 결재 올리기</button></div>
+   <div class="ctacts"><button class="btn" data-hro="csv"${mv.length||HRO.log.length?'':' disabled'}>변경 명단 CSV</button><button class="btn pri" data-hro="apv"${mv.length||HRO.log.length?'':' disabled'}>기안문으로 결재 상신</button></div>
    <p class="msg">결재가 끝나면 인사 담당이 시행일에 맞춰 사람별 발령(전보)과 조직도 변경을 실제로 반영합니다. 이 화면은 안을 만들고 비교 · 보고하는 데까지만 합니다.</p></section>`;}
 function hroKeep(){if(!HRO)return;const d=$('hroDay'),t=$('hroTtl');if(d)HRO.day=d.value;if(t)HRO.ttl=t.value.trim();}
 function hroName(v){v=String(v||'').trim();if(!v)return noticeMsg('부서 이름을 입력해 주세요.',1),'';if(v.length>40)return noticeMsg('부서 이름은 40자까지입니다.',1),'';if(hroD(v))return noticeMsg(`「${v}」 부서가 이미 있습니다.`,1),'';return v;}

@@ -67,7 +67,7 @@ function msgAog(R,k,n){if(!R||!n)return;const p=R.P.find(x=>x.k===k);if(!p)retur
 /* 시연 자료가 있을 때: 카드에 가상 직원이 답글 · 확인 — 흐름을 보여 주기 위함 */
 function msgBotFollow(p,cd){const M=msgD();if(!M.demo||!p||!cd)return;const P=msgPeople().filter(x=>x.demo),pick=d=>P.find(x=>x.dept===d);
   const occ=pick('운항통제실'),stn=P.find(x=>msgStn(x.stn).some(s=>(cd.ln[0]||'').includes(s))&&/지점/.test(x.dept));
-  const say={aog:'확인했습니다. 대체 운항 기준으로 승무원 · 지상 조업 재배정 진행하겠습니다.',cnl:'결항 확인했습니다. 승객 재예약 · 안내 문자 발송 시작합니다.',dly:'시각 변경 확인했습니다. 카운터 · 게이트 안내 바꾸겠습니다.',ok:'다시 운항 확인했습니다.'}[cd.k]||'확인했습니다.';
+  const say={aog:'확인했습니다. 대체 운항 기준으로 승무원 · 지상 조업 재배정 진행하겠습니다.',cnl:'결항 확인했습니다. 승객 재예약 · 안내 문자 발송 시작합니다.',dly:'시각 변경 확인했습니다. 카운터 · 게이트 안내 변경하겠습니다.',ok:'다시 운항 확인했습니다.'}[cd.k]||'확인했습니다.';
   const who=cd.k==='aog'?occ:(stn||occ);if(!who)return;
   MSG.bot.push(setTimeout(()=>{msgPut({c:p.c,by:who.id,nm:who.nm,x:say,p:p.id,demo:1});(stn||occ)&&(M.rx[p.id+'|'+(stn||occ).id]={u:msgNow(),w:'',demo:1});dirty();msgBadge();if(!$('pgMsg').hidden)msgRender();},3500));}
 /* ── 시연 자료 ── */
@@ -97,7 +97,7 @@ function msgSeed(){if(GS.on){if(msgAdm())gApi('POST','admin/seed').then(()=>{GS.
   post('c1','P16',at(0,10,12),'오사카 1월 단체 45명 건, 날짜 확정되면 지점에서 카운터 인원 맞추겠습니다.');
   post('c2','P05',at(1,11,0),'동계 스케줄 변경안 1차 — 1월 2주차부터 김포 – 제주 오전 편 15분 앞당김 검토 중입니다.');
   post('c3','P01',at(1,18,0),'연말 프로모션 문구 초안 공유합니다. 금요일까지 의견 주세요.');
-  post('s:NRT','P14',at(0,6,50),'NRT 카운터 오픈 시각이 내일부터 출발 3시간 전으로 바뀝니다. 공항 안내 문구 바꿔 두었습니다.');
+  post('s:NRT','P14',at(0,6,50),'NRT 카운터 오픈 시각이 내일부터 출발 3시간 전으로 변경됩니다. 공항 안내 문구는 변경해 두었습니다.');
   post('s:ICN','P09',at(0,6,20),'인천 오전 출발 편 탑승구 변경 2건 있습니다. 상세 내용은 지점 현황에 올렸습니다.');
   post('dm:ME:P04','P04',at(0,9,40),'오늘 오후 AOG 대응안 시뮬레이션 결과 공유 가능하시겠습니까? 동계 스케줄 회의 때 같이 보면 좋겠습니다.');
   N.rx[r1+'|P04']={u:1,w:'',demo:1};N.rx[t1+'|P01']={u:1,w:'',demo:1};
@@ -182,7 +182,7 @@ function msgRender(){const box=$('mgBox');if(!box)return;if(gGate())return;if(GS
     if(GS.on&&!GS.loaded[c.id]){gHist(c.id);if(!top.length)feed='<p class="mgempty">불러오는 중…</p>';}
     if(!(MSG.mob==='list'&&matchMedia('(max-width:760px)').matches))if(GS.on){if(GS.loaded[c.id]===2&&document.visibilityState==='visible')gRead(c.id);}else{const L=msgPosts(c.id);msgRd()[c.id]=Math.max(msgRd()[c.id]||0,L.length?L[L.length-1].t:0);}}
   const F=$('mgFeed'),apvw=MSG.view==='apv'&&GS.on&&!q,fk=apvw?'apv:'+AP.box:q||MSG.view?'?':c.id,chg=F.dataset.c!==fk,stick=F.scrollHeight-F.scrollTop-F.clientHeight<80||chg,keep=F.scrollTop;$('mgHead').innerHTML=head;F.innerHTML=feed;F.dataset.c=fk;F.classList.toggle('dm',!q&&!(MSG.view&&GS.on)&&c.k==='dm'&&!msgIsSelf(c,me));gxQtRender();{const sd=$('mgSide').querySelector('.gdms');if(sd&&GS.dmX)sd.scrollLeft=GS.dmX;if(sd)sd.addEventListener('scroll',()=>{GS.dmX=sd.scrollLeft;},{passive:true});}
-  const ro=!q&&c.ro,comp=$('mgComp');comp.hidden=!!q||!!(MSG.view&&GS.on)||c.k==='apv';   /* 3차: 결재함 · 결재 알림에는 글쓰기 칸 없음 */$('mgIn').disabled=!!ro;$('mgSend').disabled=!!ro;$('mgIn').placeholder=(x=>(typeof i18nT==='function'&&SDL.lang==='en'&&i18nT(x))||x)(ro?(c.k==='apv'?'결재 알림은 읽기 전용입니다 — 카드의 단추로 처리합니다':'전사 공지는 관리자만 글을 올릴 수 있습니다'):c&&msgIsSelf(c,me)?'나에게 메모 · 할 일은 줄 앞에 [ ]':c.k==='dm'?tL('메시지 보내기','Write a message'):innerWidth<=760?tL('메시지 보내기','Write a message'):tL(`${msgCname(c,me)}에 메시지 보내기`,`Message ${msgCname(c,me)}`));
+  const ro=!q&&c.ro,comp=$('mgComp');comp.hidden=!!q||!!(MSG.view&&GS.on)||c.k==='apv';   /* 3차: 결재함 · 결재 알림에는 글쓰기 칸 없음 */$('mgIn').disabled=!!ro;$('mgSend').disabled=!!ro;$('mgIn').placeholder=(x=>(typeof i18nT==='function'&&SDL.lang==='en'&&i18nT(x))||x)(ro?(c.k==='apv'?'결재 알림은 읽기 전용입니다 — 카드의 단추로 처리합니다':'전사 공지는 관리자만 글을 등록할 수 있습니다'):c&&msgIsSelf(c,me)?'나에게 메모 · 할 일은 줄 앞에 [ ]':c.k==='dm'?tL('메시지 보내기','Write a message'):innerWidth<=760?tL('메시지 보내기','Write a message'):tL(`${msgCname(c,me)}에 메시지 보내기`,`Message ${msgCname(c,me)}`));
   if(MSG.hl){const el=F.querySelector('.mgp.hl');if(el)el.scrollIntoView({block:'center'});}else F.scrollTop=apvw?(chg?0:keep):stick?F.scrollHeight:keep;   /* 3차: 결재함은 위에서부터 */const ed=$('mgEd');if(ed&&!ed._pk){ed._pk=1;ed._prev=ed.value;ed._pick=GS.on?gPicksFromMsg(GS.msgs[MSG.edit]):[];gTrackWire(ed);ed.addEventListener('input',()=>gTrack(ed));}if(ed&&document.activeElement!==ed){ed.focus();ed.setSelectionRange(ed.value.length,ed.value.length);}
   msgThRender(P,me);msgBadge();}
 function msgThRender(P,me){const T=$('mgTh'),M=msgD(),p=MSG.th&&(GS.on?GS.msgs[MSG.th]:M.ps[MSG.th]);T.hidden=!p;$('mgBox').classList.toggle('th',!!p);if(!p)return;
@@ -234,7 +234,7 @@ function msgBrowseDlg(){const P=msgPeople(),me=msgMe(P),C=msgChans().filter(c=>c
 function msgMemDlg(){const P=msgPeople(),me=msgMe(P),c=msgCh(MSG.c);if(!c)return;const cus=!c.auto&&c.k!=='dm',M=msgD();
   if(GS.on)setTimeout(()=>{const dc=$('mgDc');if(!dc||dc.querySelector('#gMu'))return;const d=document.createElement('label');d.className='chk';d.innerHTML=`<input type="checkbox" id="gMu"${gMuted(c.id)?' checked':''}> 이 채널 알림 끄기(나를 멘션한 글만 알림 · 안 읽은 메시지 합계에서 제외)`;dc.insertBefore(d,dc.firstChild.nextSibling);d.querySelector('input').addEventListener('change',e=>{gMute(c.id,e.target.checked);});},0);
   const row=id=>{const p=P.find(x=>x.id===id)||(id===me.id?me:null);return p?`<div class="mgpp">${msgAv(p,p.id)}<span><b>${esc(p.nm)}</b> <small>${esc([p.ttl,p.dept,p.stn].filter(Boolean).join(' · '))}</small></span></div>`:'';};
-  msgDlg(`${msgPre(c)}${msgCname(c,me)} — ${c.mem.length}명`,`<p class="msg">${c.auto?'조직도의 부서 · 담당 공항으로 자동 구성됩니다. 조직도를 올리면 인원이 자동으로 옮겨집니다.':c.k==='dm'?'DM':c.k==='priv'?'초대한 사람만 볼 수 있습니다.':'누구나 참여할 수 있는 공개 채널입니다.'}</p><div class="mgpick">${c.mem.map(row).join('')}</div>
+  msgDlg(`${msgPre(c)}${msgCname(c,me)} — ${c.mem.length}명`,`<p class="msg">${c.auto?'조직도의 부서 · 담당 공항으로 자동 구성됩니다. 조직도를 업로드하면 인원이 자동으로 옮겨집니다.':c.k==='dm'?'DM':c.k==='priv'?'초대한 사람만 볼 수 있습니다.':'누구나 참여할 수 있는 공개 채널입니다.'}</p><div class="mgpick">${c.mem.map(row).join('')}</div>
     ${cus&&c.in?`<div class="mgdf"><button class="btn" id="mgLeave">채널 나가기</button><button class="btn pri" id="mgInv">초대</button></div>`:cus&&c.k==='pub'?`<div class="mgdf"><button class="btn pri" id="mgJn">참여</button></div>`:''}`,el=>{
     const L=el.querySelector('#mgLeave');if(L)L.addEventListener('click',()=>{if(GS.on){msgDlgX();MSG.c='ops';MSG.mob='list';gChAct(c.id,'leave');return;}const x=M.ch[c.id];x.mem=x.mem.filter(i=>i!==me.id);x.u=msgNow();x.w=msgW();msgSys(c.id,`${me.nm}님이 채널을 나갔습니다.`);MSG.c='ops';MSG.mob='list';msgDlgX();dirty();msgRender();});
     const J=el.querySelector('#mgJn');if(J)J.addEventListener('click',()=>{msgJoin(c.id,me);dirty();msgDlgX();msgRender();});
@@ -258,7 +258,7 @@ function msgOrgApply(D){const M=msgD(),t=msgNow(),w=msgW(),demo=!!M.demo;
   M.org={u:t,w,n:D.move.length+D.add.length+D.out.length};dirty();}
 function msgOrgDlg(){if(GS.on)return gxOrg();const M=msgD(),P=msgPeople(),adm=msgAdm(),D={};P.forEach(p=>(D[p.dept]=D[p.dept]||[]).push(p));
   const tbl=`<table class="mgorg"><tr><th>부서</th><th>공항</th><th>인원</th><th class="l">사람</th></tr>${Object.keys(D).sort((a,b)=>a.localeCompare(b,'ko')).map(d=>`<tr><td class="c">${esc(d)}</td><td class="c mono">${esc([...new Set(D[d].flatMap(p=>msgStn(p.stn)))].join(' ')||'–')}</td><td class="c">${D[d].length}</td><td class="l">${D[d].map(p=>esc(p.nm)+(p.ttl?`<small> ${esc(p.ttl)}</small>`:'')).join(', ')}</td></tr>`).join('')}</table>`;
-  msgDlg('조직도',`<p class="msg">부서 · 담당 공항이 바뀌면 부서 · 공항 채널 인원이 자동으로 옮겨집니다. 직접 만든 채널(공개 · 초대)은 그대로입니다.${M.org?` 마지막 변경: ${msgDay(M.org.u)} ${msgTm(M.org.u)} · ${esc(M.org.w||'')}`:''}</p>${tbl}
+  msgDlg('조직도',`<p class="msg">부서 · 담당 공항이 변경되면 부서 · 공항 채널 인원이 자동으로 옮겨집니다. 직접 만든 채널(공개 · 초대)은 그대로입니다.${M.org?` 마지막 변경: ${msgDay(M.org.u)} ${msgTm(M.org.u)} · ${esc(M.org.w||'')}`:''}</p>${tbl}
     ${adm?`<div class="mgdf mgorgb"><button class="btn" id="mgOx">양식 다운로드(CSV)</button><label class="btn pri">조직도 업로드(CSV)<input type="file" id="mgOf" accept=".csv,text/csv" hidden></label>${M.demo?'<button class="btn" id="mgOd">시연: 조직 개편 해 보기</button>':''}</div><div id="mgOp"></div>`:'<p class="msg">조직도 업로드는 관리자만 할 수 있습니다.</p>'}`,el=>{if(!adm)return;
     el.querySelector('#mgOx').addEventListener('click',()=>{const b=new Blob([msgOrgCsvText(msgOrgRows())],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=dlNm('조직도_양식.csv');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);});
     const show=rows=>{const pv=el.querySelector('#mgOp');if(!rows||!rows.length){pv.innerHTML='<p class="msg">읽을 수 있는 줄이 없습니다.</p>';return;}const d=MSG.org=msgOrgDiff(rows);

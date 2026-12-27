@@ -1,4 +1,4 @@
-// 판 14: 문서 공간(묶음 권한 · 쪽 · 판 기록 · 공개 · 동시 편집 충돌 · 확인 · 조회/내려받기 기록 · 찾기) — 서버 시험(Node 22+). 실행: node tests/gapi_doc.mjs
+// 판 14: 문서 공간(묶음 권한 · 쪽 · 판 기록 · 공개 · 동시 편집 충돌 · 확인 · 조회/다운로드 기록 · 찾기) — 서버 시험(Node 22+). 실행: node tests/gapi_doc.mjs
 import { fileURLToPath } from 'node:url'; import fs from 'node:fs'; import path from 'node:path'; import { DatabaseSync } from 'node:sqlite';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FN = process.env.G_FN || path.join(ROOT, 'server', 'garrula_api.js'), tmp = '/tmp/garrula_doc_' + process.pid + '.mjs'; fs.writeFileSync(tmp, fs.readFileSync(FN, 'utf8'));
@@ -60,13 +60,13 @@ ck(s26 === 400 && s27 === 200 && j28.rows.length === 2 && j28.rows[0].note === '
 await post(O1, 'doc/pages/' + P1, { rev: 5, ttl: '제1장 총칙', body: RB('6판') }); await post(O1, `doc/pages/${P1}/pub`, { rev: 6, note: '절차 변경' }); const [, j38] = await get(C1, 'gw/todo'), [s39, j39] = await get(O1, `doc/pages/${P1}/reads`), [s40] = await get(C1, `doc/pages/${P1}/reads`);
 ck(j.doc === 1 && j33.doc === 0 && j34.can.ack === 1 && s35 === 200 && j36.doc === 0 && j37.can.ack === 0 && j37.page.myAck === 5 && j38.doc === 1 && s39 === 200 && j39.reads.find(r => r.uid === C1.id).ackRev === 5 && j39.acked === 0 && j39.pubRev === 6 && s40 === 404, '「확인 필요」 쪽: 읽을 수 있는 사람의 할 일에 뜸 → 확인하면 빠짐 → 개정되면 다시 뜸 · 수정하는 사람은 누가 어느 판을 보고 확인했는지 봄(읽는 사람은 404)', [j.doc, j33.doc, s35, j36.doc, j38.doc, s39, s40]);
 
-/* 6. 첨부 · 내려받기 금지 · 내려받기 기록 */
+/* 6. 첨부 · 다운로드 금지 · 다운로드 기록 */
 const up = async (U, nm) => (await post(U, 'gw/files', { nm, b64: b64('내용 ' + nm) }))[1].id, f1 = await up(O1, '교범.pdf'), f2 = await up(C1, '남의것.pdf');
 [st, j] = await post(O1, `doc/pages/${P1}/files`, { files: [f1] }); const [s41] = await post(O1, `doc/pages/${P1}/files`, { files: [f2] }), [s42] = await post(C1, `doc/pages/${P1}/files`, { files: [f2] });
 const d1 = await raw(C1, 'GET', 'gw/files/' + f1), d2 = await raw(S1, 'GET', 'gw/files/' + f1), [s43, j43] = await post(C1, `doc/pages/${P1}/dl/${f1}`), [s44] = await post(S1, `doc/pages/${P1}/dl/${f1}`);
 await post(O1, 'doc/pages/' + P1, { rev: 6, ttl: '제1장 총칙', body: RB('6판'), dl: 0 }); const d3 = await raw(C1, 'GET', 'gw/files/' + f1), [s45] = await post(C1, `doc/pages/${P1}/dl/${f1}`), d4 = await raw(O2, 'GET', 'gw/files/' + f1), [, j46] = await get(O1, `doc/pages/${P1}/reads`), [s47] = await post(C1, `gw/files/${f1}/del`), [s48] = await post(O1, `doc/pages/${P1}/files/${f1}/del`), d5 = await raw(O1, 'GET', 'gw/files/' + f1);
 ck(st === 200 && j.files.length === 1 && s41 === 409 && s42 === 404 && d1.status === 200 && Buffer.from(await d1.arrayBuffer()).toString() === '내용 교범.pdf' && d2.status === 404 && s43 === 200 && j43.url === 'gw/files/' + f1 && s44 === 404 && d3.status === 404 && s45 === 403 && d4.status === 200 && j46.dls.length === 1 && j46.dls[0].nm === '객실 하나' && s47 === 404 && s48 === 200 && d5.status === 404 && aud('doc_file_get') === 2,
-  '첨부: 수정하는 사람이 자기가 올린 파일을 붙임 · 읽는 사람은 내려받기가 허용된 쪽만 · 「내려받기 금지」를 켜면 읽는 사람은 404(수정하는 사람은 가능) · 누가 받았는지 기록 · 뗀 파일은 더 내주지 않음', [st, s41, s42, d1.status, d2.status, s43, s44, d3.status, s45, d4.status, s47, s48, d5.status]);
+  '첨부: 수정하는 사람이 자기가 업로드한 파일을 붙임 · 읽는 사람은 다운로드가 허용된 쪽만 · 「다운로드 금지」를 켜면 읽는 사람은 404(수정하는 사람은 가능) · 누가 받았는지 기록 · 뗀 파일은 더 내주지 않음', [st, s41, s42, d1.status, d2.status, s43, s44, d3.status, s45, d4.status, s47, s48, d5.status]);
 
 /* 7. 찾기 · 되돌리기 · 폐지 · 지우기 · 아랫쪽 */
 [, j] = await post(O1, 'doc/pages', { space: SP, parent: P1, ttl: '1.1 목적', body: RB('연료 정책 본문') }); const P2 = j.id; await post(O1, `doc/pages/${P2}/pub`, { rev: 1 }); const [, j49] = await post(DE, 'doc/pages', { space: 'ds_rule', ttl: '취업 규칙', body: RB('연료와 무관') }), P3 = j49.id;

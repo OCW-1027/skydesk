@@ -76,7 +76,7 @@ ck(log(ID, 'x_link') === 1 && aud('ctr_ext_link') === 1, 'X21 발급 기록 · �
 ck(st === 200 && j.vk && j.doc.ttl === '지상 조업 위탁 계약' && j.doc.hash === HASH && j.doc.no && j.co === '(시험) 트라이얼에어' && j.me.nm === '다나카 유키' && j.me.no === 3 && j.files.length === 1 && j.files[0].nm === '계약서.pdf' && log(ID, 'x_fail') === 1 && log(ID, 'x_open') === 1, 'X27 맞는 코드: 계약 내용 · 첨부 목록 · 열람 세션 · 실패 기록은 늘지 않음', [st, j.co, j.me, j.files, j.doc.no, log(ID, 'x_fail'), log(ID, 'x_open')]);
 { const txt = JSON.stringify(OV); ck(OV.steps.length === 2 && OV.steps.every(s => s.kind !== 'rev') && OV.steps[0].nm === '대표' && OV.steps[0].st === 'ok' && !txt.includes(LG.id) && !txt.includes(CEO.id) && !txt.includes(Z.id) && !txt.includes('법무 담당') && !/"th"|"ch"|"vh"|"email"|"cc"|"log"/.test(txt), 'X28 공개 응답: 서명자만(검토자 · 참조 · 직원 id · 기록 · 전자우편 없음)', OV.steps); }
 /* 첨부 */
-[st, j] = await X('file', { k: K, vk: OV.vk, id: fid, no: 0 }); ck(st === 200 && Buffer.from(j.b64, 'base64').toString().startsWith('%PDF-1.4 external') && log(ID, 'x_file') === 1, 'X29 첨부 내려받기 + 기록', [st, j.nm]);
+[st, j] = await X('file', { k: K, vk: OV.vk, id: fid, no: 0 }); ck(st === 200 && Buffer.from(j.b64, 'base64').toString().startsWith('%PDF-1.4 external') && log(ID, 'x_file') === 1, 'X29 첨부 다운로드 + 기록', [st, j.nm]);
 [st, j] = await X('file', { k: K, vk: 'A'.repeat(43), id: fid, no: 0 }); ck(st === 401 && j.c === 'view', 'X30 열람 세션이 다르면 401', [st, j]);
 { const other = await up(A, '다른파일.txt', 'secret other'); [st, j] = await X('file', { k: K, vk: OV.vk, id: other, no: 0 }); ck(st === 404, 'X31 이 계약의 첨부가 아닌 파일 404', st); [st, j] = await X('file', { k: K, vk: OV.vk, id: fid, no: 99 }); ck(st === 404, 'X32 없는 조각 404', st); }
 /* 서명 검사 */
@@ -170,9 +170,9 @@ sq.prepare(`UPDATE ctr_steps SET sig=json_set(sig, '$.nm', '다른 사람') WHER
 /* 발급 횟수 한도 */
 [st, j] = await call(A, 'POST', 'ctr/docs', base({ ttl: '한도 시험', steps: [EXT] })); const ID4 = j.id; await call(A, 'POST', `ctr/docs/${ID4}/send`, { rev: 1 });
 { let last = 0; for (let i = 0; i < 21; i++) last = (await call(A, 'POST', `ctr/docs/${ID4}/ext`, { act: 'link' }))[0]; ck(last === 429 && log(ID4, 'x_link') === 20, 'X73 하루 발급 20번 한도', [last, log(ID4, 'x_link')]); }
-/* 열기 횟수 한도(링크 하나당 40번) · 내려받기 기록 한도(100줄) */
+/* 열기 횟수 한도(링크 하나당 40번) · 다운로드 기록 한도(100줄) */
 [st, j] = await call(A, 'POST', 'ctr/docs', base({ ttl: '열기 한도 시험', steps: [EXT] })); const ID5 = j.id; const f5 = await up(A, 'a.txt', 'aaa'); await call(A, 'POST', `ctr/docs/${ID5}/files`, { files: [f5] }); await call(A, 'POST', `ctr/docs/${ID5}/send`, { rev: 1 }); [st, j] = await call(A, 'POST', `ctr/docs/${ID5}/ext`, { act: 'link' }); const Q1 = j, KQ = keyOf(j.path);
 { let last = 0, vk = ''; for (let i = 0; i < 41; i++) { [last, j] = await X('open', { k: KQ, code: Q1.code }); if (j.vk) vk = j.vk; } ck(last === 429 && j.c === 'lock' && log(ID5, 'x_open') === 40 && log(ID5, 'x_fail') === 0, 'X74 같은 링크 열기 40번 한도 · 실패 기록으로 세지 않음', [last, log(ID5, 'x_open')]);
-  let ok = 0; for (let i = 0; i < 103; i++) ok += (await X('file', { k: KQ, vk, id: f5, no: 0 }))[0] === 200 ? 1 : 0; ck(ok === 103 && log(ID5, 'x_file') === 100, 'X75 내려받기 기록은 100줄까지(내려받기 자체는 계속됨)', [ok, log(ID5, 'x_file')]);
+  let ok = 0; for (let i = 0; i < 103; i++) ok += (await X('file', { k: KQ, vk, id: f5, no: 0 }))[0] === 200 ? 1 : 0; ck(ok === 103 && log(ID5, 'x_file') === 100, 'X75 다운로드 기록은 100줄까지(다운로드 자체는 계속됨)', [ok, log(ID5, 'x_file')]);
   [st, j] = await call(A, 'POST', `ctr/docs/${ID5}/ext`, { act: 'link' }); [st, j] = await X('open', { k: keyOf(j.path), code: j.code }); ck(st === 200 && j.vk, 'X76 재발급하면 한도가 새로 시작', st); }
 console.log(`\n== gapi_ctrx: ${OKN} ok / ${BAD.length} FAIL`, BAD); process.exit(BAD.length ? 1 : 0);

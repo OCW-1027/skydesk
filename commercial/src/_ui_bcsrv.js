@@ -223,7 +223,7 @@ function bcsProof(key,s,h){return JSON.stringify([key,s.rv,s.del,h]);}
 const bcsRid=()=>crypto.randomUUID();
 async function bcsUp(strict){
   bcsShow();if(!BCS.owner||BCS.busy)return;if(typeof bclLive==='function'&&BCL.on){bcsMsg(tL('전 직원 적용 중에는 변경이 자동으로 서버에 저장되므로 따로 올리지 않습니다.','While server storage is in use, changes are saved automatically. There is no need to upload.'));return;}
-  // 선택한 행은 비교 때 목록에 있던 행에만 적용. 「선택한 행 올리기」는 비교 뒤 기기 자료가 바뀌었으면 멈춤
+  // 선택한 행은 비교 때 목록에 있던 행에만 적용. 「선택한 행 업로드」는 비교 뒤 기기 자료가 바뀌었으면 멈춤
   const compared=BCS.last,listed=compared?.all;
   if(strict&&(!BCS.pick||!listed||dbVer()!==BCS.last.ver)){BCS.pick=null;BCS.proof=null;BCS.last=null;$('bcsOut').innerHTML='';bcsMsg(tL('비교한 뒤 이 기기 자료가 바뀌었습니다. 다시 비교해 주세요.','Local data changed after the comparison. Compare again.'));return;}
   BCS.busy=1;$('bcsBox').setAttribute('aria-busy','true');
@@ -282,7 +282,7 @@ async function bcsUp(strict){
     }
     await flush();bcsCheck(tok);
     if(n){await bcsCache(cacheKey,done);bcsCheck(tok);}
-    bcsMsg(tL(`올리기 끝 — 이 기기 ${L.size.toLocaleString()}행 중 바뀐 ${send.length.toLocaleString()}행, 저장 ${n.toLocaleString()} · 실패 ${bad.length}${skipped?` · 선택하지 않아 그대로 둔 ${skipped.toLocaleString()}행`:''}`,`Upload done — ${send.length.toLocaleString()} of ${L.size.toLocaleString()} rows changed, saved ${n.toLocaleString()} · failed ${bad.length}${skipped?` · ${skipped.toLocaleString()} left unselected`:''}`));
+    bcsMsg(tL(`업로드 완료 — 이 기기 ${L.size.toLocaleString()}행 중 바뀐 ${send.length.toLocaleString()}행, 저장 ${n.toLocaleString()} · 실패 ${bad.length}${skipped?` · 선택하지 않아 그대로 둔 ${skipped.toLocaleString()}행`:''}`,`Upload done — ${send.length.toLocaleString()} of ${L.size.toLocaleString()} rows changed, saved ${n.toLocaleString()} · failed ${bad.length}${skipped?` · ${skipped.toLocaleString()} left unselected`:''}`));
     if(bad.length)out.innerHTML=`<table class="slt"><tr><th>${tL('키','Key')}</th><th>${tL('이유','Reason')}</th></tr>${bad.slice(0,30).map(([k,e])=>`<tr><td class="mono">${esc(k)}</td><td class="l">${esc(e)}</td></tr>`).join('')}</table>`;}
   catch(e){if(e.message!=='stale')bcsMsg(e.message||tL('올리지 못했습니다.','Upload failed.'));}finally{if(tok===BCS.tok){BCS.busy=0;$('bcsBox').removeAttribute('aria-busy');}}}
 async function bcsCmp(){bcsShow();if(!BCS.owner||BCS.busy)return;BCS.proof=null;BCS.pick=null;BCS.busy=1;$('bcsBox').setAttribute('aria-busy','true');const tok=++BCS.tok,out=$('bcsOut');out.innerHTML='';
@@ -316,7 +316,7 @@ const bcsFlat=r=>r.tb==='block'?Object.assign({kind:r.kind,tail:r.tail,s:r.s,e:r
 function bcsDiffHtml(key){const o=BCS.last.open.get(key);if(!o)return '';
   if(o.wait)return `<p class="msg">${tL('서버 값을 받는 중…','Loading the server value…')}</p>`;
   if(o.err)return `<p class="msg">${esc(o.err)}</p>`;
-  if(o.del)return `<p class="msg">${tL('서버에서는 삭제된 행입니다. 올리면 이 기기 값으로 복원됩니다.','This row is deleted on the server. Uploading restores it with this device’s values.')}</p>`;
+  if(o.del)return `<p class="msg">${tL('서버에서는 삭제된 행입니다. 업로드하면 이 기기 값으로 복원됩니다.','This row is deleted on the server. Uploading restores it with this device’s values.')}</p>`;
   const L=bcsFlat(o.loc),S=bcsFlat(o.srv),ks=[...new Set([...Object.keys(L),...Object.keys(S)])].filter(k=>mkcStable(L[k]===undefined?null:L[k])!==mkcStable(S[k]===undefined?null:S[k]));
   if(!ks.length)return `<p class="msg">${tL('지금은 서버 값과 같습니다. 다시 비교해 주세요.','The server value now matches. Compare again.')}</p>`;
   return `<table class="slt bcsdf"><tr><th>${tL('항목','Field')}</th><th>${tL('이 기기','This device')}</th><th>${tL('서버','Server')}</th></tr>${ks.map(k=>`<tr><td>${esc((BCS_F[k]||[k,k])[SDL.lang==='en'?1:0])}</td><td class="mono" data-noi18n>${esc(bcsVal(k,L[k]))}</td><td class="mono" data-noi18n>${esc(bcsVal(k,S[k]))}</td></tr>`).join('')}</table>`;}
@@ -333,7 +333,7 @@ function bcsDraw(){const out=$('bcsOut'),B=BCS.last,P=BCS.pick;if(!out||!B||!P){
   out.innerHTML=grp('D',tL('다름','Different'),tL('선택한 행은 서버 값을 이 기기 값으로 변경합니다. 선택하지 않은 행은 서버 값을 그대로 둡니다.','Selected rows replace the server value with this device’s value. Unselected rows keep the server value.'),B.D)
     +grp('lo',tL('이 기기에만','This device only'),tL('선택한 행은 서버에 새로 추가합니다.','Selected rows are added to the server.'),B.lo)
     +(B.so.length?`<section class="bcsg"><h4>${tL('서버에만','Server only')} <small>${B.so.length.toLocaleString()}${tL('행','')}</small></h4><p class="msg">${tL('이 시험에서는 이 기기로 가져오지 않습니다.','Not imported to this device in this trial.')}</p><p class="mono msg" data-noi18n>${B.so.slice(0,20).map(k=>esc(k.split('|').slice(1).join(' · '))).join(' / ')}${B.so.length>20?' …':''}</p></section>`:'')
-    +(B.D.length+B.lo.length?`<div class="fields bcsgo"><span class="msg" id="bcsSel">${tL(`선택: 변경 ${nD.toLocaleString()}행 · 추가 ${nL.toLocaleString()}행`,`Selected: ${nD.toLocaleString()} to replace · ${nL.toLocaleString()} to add`)}</span><button type="button" class="btn pri" id="bcsUpSel"${nD+nL?'':' disabled'}>${tL('선택한 행 올리기','Upload selected rows')}</button></div>`:'');
+    +(B.D.length+B.lo.length?`<div class="fields bcsgo"><span class="msg" id="bcsSel">${tL(`선택: 변경 ${nD.toLocaleString()}행 · 추가 ${nL.toLocaleString()}행`,`Selected: ${nD.toLocaleString()} to replace · ${nL.toLocaleString()} to add`)}</span><button type="button" class="btn pri" id="bcsUpSel"${nD+nL?'':' disabled'}>${tL('선택한 행 업로드','Upload selected rows')}</button></div>`:'');
   if(attr){
     const value=focused.getAttribute(attr);
     const next=Array.from(out.querySelectorAll('['+attr+']')).find(x=>x.getAttribute(attr)===value);
@@ -365,7 +365,7 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 function bcsBtns(){const r=BCS.st||{},L=!!r.live,h=(i,v)=>{const b=$(i);if(b)b.hidden=v;};h('bcsLive',!r.on||L);h('bcsLvOff',!L);h('bcsOn',!!r.on);h('bcsOff',!r.on);h('bcsUp',!r.on||L);h('bcsCmp',!r.on||L);}
 async function bcsLive(on){bcsShow();if(!BCS.owner||BCS.busy)return;
   if(!await ask(on?tL('바차트 서버 저장을 전 직원에게 적용하시겠습니까? 각 기기의 바차트가 서버 자료로 바뀌고, 서로 다른 변경은 그 기기에 보관됩니다.','Use server storage for everyone? Each device switches to the server data, and changes that differ are kept aside on that device.'):tL('적용을 해제하시겠습니까? 각 기기는 지금 화면의 바차트로 이 기기 저장을 이어서 사용합니다.','Stop using server storage for everyone? Each device keeps its current bar chart and saves on the device again.')))return;
-  const r=await gApi('POST','admin/bc/live',{on});if(!r.ok){bcsMsg((SDL.lang!=='en'&&r.err)||(r.empty?tL('서버에 올린 자료가 없습니다. 이 기기의 바차트를 먼저 올려 주세요.','There is no data on the server. Upload this device’s bar chart first.'):tL('변경하지 못했습니다.','Could not change.')));return;}
+  const r=await gApi('POST','admin/bc/live',{on});if(!r.ok){bcsMsg((SDL.lang!=='en'&&r.err)||(r.empty?tL('서버에 올린 자료가 없습니다. 이 기기의 바차트를 먼저 업로드해 주세요.','There is no data on the server. Upload this device’s bar chart first.'):tL('변경하지 못했습니다.','Could not change.')));return;}
   await bcsState();try{await gSync();}catch(e){}}
 document.addEventListener('click',e=>{const b=e.target.closest('#bcsSt,#bcsOn,#bcsOff,#bcsUp,#bcsCmp,#bcsLive,#bcsLvOff');if(!b)return;
   if(b.id==='bcsLive'||b.id==='bcsLvOff'){bcsLive(b.id==='bcsLive');return;}

@@ -34,7 +34,7 @@ const FLW=()=>{const crew=()=>['fc','cc'].includes(window.__job||''),D=id=>`#cwS
   ['#cwMain [data-cw="gth"]','c',tL('맞바꿀 근무 선택','Choose their duty'),tL('상대의 근무를 누르면 맞교환, 선택하지 않으면 내 근무만 넘기는 양도가 됩니다.','Select their duty for a swap, or skip to only give yours away.'),'o',{r:'.cwths'}],
   ['#cwGw','i',tL('사유 적기','Enter the reason'),tL('상대와 스케줄 담당자가 함께 봅니다.','Your colleague and the scheduler will see this.'),''],
   ['#cwMain [data-cw="gsend"]','c',tL('요청 보내기','Send the request'),tL('상대가 수락하고 스케줄 담당자가 승인해야 바뀝니다. 그 전까지는 내 근무 그대로입니다.','The swap needs your colleague to accept and the scheduler to approve. Until then nothing changes.'),'f',{ok:()=>!document.querySelector('[data-cw="gsend"]')}]]},
- {id:'bar',pg:'chart',g:'chart',acc:'control',t:tL('바차트에서 편 시각 바꾸기','Change a flight time on the bar chart'),s:[
+ {id:'bar',pg:'chart',g:'chart',acc:'control',t:tL('바차트에서 편 시각 변경','Change a flight time on the bar chart'),s:[
   ['#chart .bar.leg:not(.clipL):not(.clipR)','c',tL('편 선택','Choose a flight'),tL('바를 하나 누르면 「선택 상세」에 시각 · 좌석 · 예약이 표시됩니다.','Select a bar to see its times, seats and bookings.'),''],
   ['#dw-det .dl','v',tL('상세 확인','Check the details'),tL('출발 · 도착 시각과 점검 결과를 확인합니다.','Check the departure and arrival times and any warnings.'),''],
   ['[data-act="d15"]','c',tL('15분 늦추기','Delay by 15 minutes'),tL('누르면 바가 오른쪽으로 움직입니다. 바를 직접 끌어도 됩니다.','The bar moves to the right. You can also drag the bar.'),''],

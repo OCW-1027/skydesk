@@ -32,7 +32,7 @@ async def main():
                     await A.fill('.lgxIn[data-k="그룹웨어"]','グループウェア');await A.press('.lgxIn[data-k="그룹웨어"]','Tab')
                     await A.fill('#lgxNewK','안전관리시스템(SMS) 교육');await A.fill('#lgxNewV','安全管理システム(SMS)教育');await A.click('[data-lgx="addk"]');await A.wait_for_timeout(300)
                     async with A.expect_download() as d:await A.click('[data-lgx="csv"]')
-                    dl=await d.value;csv=open(await dl.path(),encoding='utf-8-sig').read();chk(csv.startswith('ko,en,ja') and 'グループウェア' in csv and '安全管理システム' in csv,f'{dv}: CSV 내려받기(ko,en,ja)',csv[:120])
+                    dl=await d.value;csv=open(await dl.path(),encoding='utf-8-sig').read();chk(csv.startswith('ko,en,ja') and 'グループウェア' in csv and '安全管理システム' in csv,f'{dv}: CSV 다운로드(ko,en,ja)',csv[:120])
                     await A.click('[data-lgx="save"]');await A.wait_for_timeout(1200);t=await A.inner_text('#admBody');chk('저장했습니다(2개)' in t,f'{dv}: 저장',t[:300])
                     st,lj,_=call('GET','lang/ja',None,ck);chk(lj.get('dict',{}).get('그룹웨어')=='グループウェア',f'{dv}: 서버에 저장됨',lj)
                 await A.click('#langBtn');await A.wait_for_selector('#langMenu',timeout=10000);m=await A.inner_text('#langMenu');chk('한국어' in m and 'English' in m and '日本語' in m,f'{dv}: 언어 단추 → 언어 선택(한국어 · English · 日本語)',m)

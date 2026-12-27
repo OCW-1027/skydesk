@@ -1,7 +1,7 @@
 /* ══════════ 3.141.0 G4 사용자 추가 언어(관리자 → 언어) ══════════
    관리자가 언어(코드 · 이름)를 추가하면 기본 문구(한국어 화면 문구 전체 + 직접 추가한 문구)를 표로 보여 주고 언어별로 번역을 입력.
    비운 문구는 한국어 그대로. 과정명 · 부서 이름처럼 자료로 들어간 글도 「문구 추가」로 넣으면 그 언어 화면에서 바뀜(교육대장 화면 · 인쇄 미리보기 포함).
-   서버 settings 'lang:<코드>'(admin/lang/<코드> 저장 · /del 삭제, lang · lang/<코드> 읽기). CSV(ko,en,번역)로 내려받아 번역 담당자에게 맡기고 다시 올릴 수 있음 */
+   서버 settings 'lang:<코드>'(admin/lang/<코드> 저장 · /del 삭제, lang · lang/<코드> 읽기). CSV(ko,en,번역)로 다운로드해 번역 담당자에게 맡기고 다시 올릴 수 있음 */
 const LGX={list:null,code:'',nm:'',dict:null,q:'',f:'all',pg:0,dirty:0,err:'',busy:0};
 const LGX_PG=100;
 function lgxSrv(){return typeof lgSrv==='function'&&lgSrv();}
@@ -28,7 +28,7 @@ function lgxEdit(box){const D=LGX.dict||{},q=LGX.q.trim().toLowerCase(),B=lgxBas
     L=B.filter(k=>(LGX.f==='all'||(LGX.f==='empty'?!D[k]:!!D[k]))&&(!q||k.toLowerCase().includes(q)||String(I18N_EN[k]||'').toLowerCase().includes(q)||String(D[k]||'').toLowerCase().includes(q))),
     pages=Math.max(1,Math.ceil(L.length/LGX_PG));if(LGX.pg>=pages)LGX.pg=pages-1;const P=L.slice(LGX.pg*LGX_PG,(LGX.pg+1)*LGX_PG),done=B.filter(k=>D[k]).length;
   const chip=(v,l)=>`<button class="wkpick sm" data-lgx="f" data-v="${v}" aria-pressed="${LGX.f===v}">${l}</button>`;
-  box.innerHTML=`<div class="admbar"><button class="btn" data-lgx="back">목록으로</button><b>${esc(LGX.nm)} <span class="mono">(${esc(LGX.code)})</span></b><span class="msg">${done.toLocaleString()} / ${B.length.toLocaleString()} 입력${LGX.dirty?' · 저장하지 않은 변경 있음':''}</span><button class="btn pri" data-lgx="save"${LGX.busy?' disabled':''}>저장</button><button class="btn" data-lgx="csv">CSV 내려받기</button><label class="btn">CSV 올리기<input type="file" id="lgxFile" accept=".csv,text/csv" hidden></label></div>
+  box.innerHTML=`<div class="admbar"><button class="btn" data-lgx="back">목록으로</button><b>${esc(LGX.nm)} <span class="mono">(${esc(LGX.code)})</span></b><span class="msg">${done.toLocaleString()} / ${B.length.toLocaleString()} 입력${LGX.dirty?' · 저장하지 않은 변경 있음':''}</span><button class="btn pri" data-lgx="save"${LGX.busy?' disabled':''}>저장</button><button class="btn" data-lgx="csv">CSV 다운로드</button><label class="btn">CSV 업로드<input type="file" id="lgxFile" accept=".csv,text/csv" hidden></label></div>
     <div class="admbar"><label class="fld"><span>언어 이름</span><input type="text" id="lgxNm2" maxlength="30" value="${esc(LGX.nm)}" style="width:150px"></label><input type="search" id="lgxQ" placeholder="한국어 · 영어 · 번역 검색" value="${esc(LGX.q)}" style="width:220px"><div class="wkchips">${chip('all','전체')}${chip('empty','비어 있는 문구')}${chip('done','입력한 문구')}</div></div>
     <div class="admbar"><input type="text" id="lgxNewK" maxlength="400" placeholder="문구 추가: 화면의 한국어 글 그대로(예: 과정명, 부서 이름)" style="flex:1;min-width:220px"><input type="text" id="lgxNewV" maxlength="600" placeholder="번역" style="flex:1;min-width:160px"><button class="btn" data-lgx="addk">문구 추가</button><span class="msg" id="lgxMsg">${esc(LGX.err)}</span></div>
     <table class="admT lgxT"><thead><tr><th scope="col">기본 문구(한국어)</th><th scope="col">영어(참고)</th><th scope="col">${esc(LGX.nm)}</th></tr></thead><tbody>${P.map(k=>`<tr><td data-noi18n>${esc(k)}</td><td data-noi18n class="msg">${esc(I18N_EN[k]||'')}</td><td><textarea rows="2" class="lgxIn" style="width:100%;min-width:130px" data-k="${esc(k)}" maxlength="600">${esc(D[k]||'')}</textarea></td></tr>`).join('')||'<tr><td colspan="3" class="c">해당하는 문구가 없습니다.</td></tr>'}</tbody></table>

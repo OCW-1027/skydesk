@@ -82,7 +82,7 @@ async function lgChange(){const x=LG.cur;if(!x)return lgShow('login');const p1=$
 async function lgForgot(){if(lgSrv())return lgForgotSrv();const x=lgFind($('lgFgId').value),rc=$('lgFgRc').value,p1=$('lgFgP1').value,p2=$('lgFgP2').value;
   if(!x||x.role!=='A'||!x.rc||await lgRcHash(x,rc)!==x.rc)return lgMsg('ID 또는 복구 코드가 일치하지 않습니다. 일반 사용자는 관리자에게 비밀번호 초기화를 요청하세요.');
   if(p1.length<8)return lgMsg('비밀번호는 8자 이상으로 지정해 주세요.');if(p1!==p2)return lgMsg('비밀번호 확인이 일치하지 않습니다.');
-  if(typeof audLog==='function')audLog('recover',x,'복구 코드로 비밀번호 재설정');x.pin=await pinHash(x.id,p1);delete x.tmp;x.u=Date.now();dirty();saveNow();['lgFgRc','lgFgP1','lgFgP2'].forEach(k=>$(k).value='');$('lgId').value=x.lid||x.nm;lgShow('login');lgMsg('비밀번호를 다시 정했습니다. 새 비밀번호로 로그인하세요.',1);}
+  if(typeof audLog==='function')audLog('recover',x,'복구 코드로 비밀번호 재설정');x.pin=await pinHash(x.id,p1);delete x.tmp;x.u=Date.now();dirty();saveNow();['lgFgRc','lgFgP1','lgFgP2'].forEach(k=>$(k).value='');$('lgId').value=x.lid||x.nm;lgShow('login');lgMsg('비밀번호를 재설정했습니다. 새 비밀번호로 로그인하세요.',1);}
 /* 계정 받기: 팀 공유 폴더(읽기만) · 계정 파일 */
 async function lgFromHub(fromTeam){try{const h=await window.showDirectoryPicker({mode:'readwrite',id:'twhub'});let n=0;
     for await(const f of h.values()){if(f.kind==='file'&&/^_관리.*\.json$/.test(f.name)){try{const j=JSON.parse(await (await f.getFile()).text());n+=mergeAdm(j.adm||j);}catch(e){}}}
@@ -121,7 +121,7 @@ async function acPwChange(){const x=meUser(),m=$('acMsg');if(!x)return;const p0=
   if(x.srv){if(p1.length<8){m.textContent='새 비밀번호는 8자 이상으로 지정해 주세요.';return;}if(p1!==p2){m.textContent='새 비밀번호 확인이 일치하지 않습니다.';return;}const r=await gApi('POST','pw',{old:p0,pw:p1});if(!r.ok){m.textContent=r.err||'변경하지 못했습니다.';return;}['acP0','acP1','acP2'].forEach(k=>$(k).value='');if(typeof audLog==='function')audLog('pw',x,'비밀번호 변경(본인 · 서버)');m.textContent='비밀번호를 변경했습니다. 다른 기기는 모두 로그아웃되었습니다.';return;}
   if(x.pin&&await pinHash(x.id,p0)!==x.pin){m.textContent='현재 비밀번호가 일치하지 않습니다.';return;}if(p1.length<8){m.textContent='새 비밀번호는 8자 이상으로 지정해 주세요.';return;}if(p1!==p2){m.textContent='새 비밀번호 확인이 일치하지 않습니다.';return;}
   x.pin=await pinHash(x.id,p1);delete x.tmp;delete x.auto;x.ed=1;x.u=Date.now();u().pin=x.pin;lgSessSet(x,lgKept());if(typeof audLog==='function')audLog('pw',x,'비밀번호 변경(본인)');['acP0','acP1','acP2'].forEach(k=>$(k).value='');dirty();saveNow();m.textContent='비밀번호를 변경했습니다. 다음 로그인부터 새 비밀번호를 사용합니다.';}
-async function acRcNew(){const x=meUser();if(!x||x.role!=='A')return;const rc=lgGenRc();x.rc=await lgRcHash(x,rc);x.u=Date.now();dirty();saveNow();$('acRcMsg').innerHTML=`새 복구 코드: <b class="mono">${rc}</b> — 이 화면을 닫으면 다시 볼 수 없습니다. 따로 적어 두세요. <button class="btn sm" id="acRcCp">복사</button>`;
+async function acRcNew(){const x=meUser();if(!x||x.role!=='A')return;const rc=lgGenRc();x.rc=await lgRcHash(x,rc);x.u=Date.now();dirty();saveNow();$('acRcMsg').innerHTML=`새 복구 코드: <b class="mono">${rc}</b> — 이 화면을 닫으면 다시 볼 수 없습니다. 별도로 기록해 두세요. <button class="btn sm" id="acRcCp">복사</button>`;
   $('acRcCp').onclick=()=>clip(`Liberaura 관리자 복구 코드\nID: ${x.lid}\n복구 코드: ${rc}`).then(()=>{$('acRcCp').textContent='복사됨';}).catch(()=>{});}
 function lgWire(){if(LG.wired)return;LG.wired=1;$('lgWaitGo').addEventListener('click',()=>{LG.wopen=1;});
   const ent=(ids,fn)=>ids.forEach(k=>$(k).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fn();}}));
@@ -176,7 +176,7 @@ function lgSrvUi(v){const sv=lgSrv(),S=(id,fn)=>{const e=$(id);if(e)fn(e);},cfg=
   document.querySelectorAll('#login .lgmore,#login .lgsep,#lg_setup .lgrow').forEach(e=>e.hidden=sv);
   S('lgSuIdW',e=>e.hidden=!sv);S('lgSuSeedW',e=>e.hidden=!sv);S('lgSuBack',e=>e.hidden=!sv);S('lgSuFirst',e=>e.hidden=!(sv&&cfg.setup));S('lgSso',e=>{e.hidden=!(sv&&cfg.on&&cfg.sso&&!window.SD_DEMO);e.disabled=false;});
   S('lgSuP',e=>e.textContent=sv?'이 서버에 아직 계정이 없습니다. 첫 관리자를 만들면 이 화면은 다시 표시되지 않습니다. 만든 ID와 비밀번호는 어느 기기에서나 같습니다.':'이 기기에 등록된 계정이 없습니다. 처음 사용한다면 관리자 계정을 만드세요. ID는 자동으로 발급됩니다.');
-  S('lgFgP',e=>e.textContent=sv?'일반 사용자는 관리자에게 「비밀번호 초기화」를 요청해 주세요(임시 비밀번호를 받습니다). 관리자는 서버 복구 키(Cloudflare에 넣어 둔 G_RECOVERY)로 새 비밀번호를 지정할 수 있습니다.':'관리자는 계정을 만들 때 받은 복구 코드로 비밀번호를 다시 정할 수 있습니다. 일반 사용자는 관리자에게 비밀번호 초기화를 요청하세요.');
+  S('lgFgP',e=>e.textContent=sv?'일반 사용자는 관리자에게 「비밀번호 초기화」를 요청해 주세요(임시 비밀번호를 받습니다). 관리자는 서버 복구 키(Cloudflare에 넣어 둔 G_RECOVERY)로 새 비밀번호를 지정할 수 있습니다.':'관리자는 계정을 만들 때 받은 복구 코드로 비밀번호를 재설정할 수 있습니다. 일반 사용자는 관리자에게 비밀번호 초기화를 요청하세요.');
   S('lgFgRcL',e=>e.textContent=sv?'서버 복구 키':'복구 코드');S('lgFgRc',e=>{e.type=sv?'password':'text';e.placeholder=sv?'':'XXXX-XXXX-XXXX';if(sv){e.setAttribute('autocomplete','off');e.setAttribute('autocapitalize','off');}});S('lgIsP',e=>e.hidden=sv);S('lgIsPS',e=>e.hidden=!sv);
   if(v==='change'&&LG.cur&&LG.cur.srv)S('lgChWhy',e=>e.textContent='관리자가 발급한 임시 비밀번호입니다. 사용할 새 비밀번호(8자 이상)를 지정해 주세요.');}
 async function lgLoginSrv(id,pw){const mk=DB.adm&&DB.adm.users&&DB.adm.users[LG_MAKER],cfg=typeof GS!=='undefined'&&GS.cfg;
@@ -218,7 +218,7 @@ async function lgForgotSrv(){const lid=$('lgFgId').value.trim(),key=$('lgFgRc').
   if(!lid||!key)return lgMsg('관리자 ID와 서버 복구 키를 입력해 주세요. 일반 사용자는 관리자에게 비밀번호 초기화를 요청해 주세요.');if(p1.length<8)return lgMsg('비밀번호는 8자 이상으로 지정해 주세요.');if(p1!==p2)return lgMsg('비밀번호 확인이 일치하지 않습니다.');
   if(!GS.cfg||!GS.cfg.on)return lgMsg('서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.');
   const r=await gApi('POST','recover',{key,lid,pw:p1});['lgFgRc','lgFgP1','lgFgP2'].forEach(k=>$(k).value='');if(!r.ok)return lgMsg(r.err||'다시 정하지 못했습니다.');
-  if(GS.cfg)GS.cfg.setup=false;$('lgId').value=r.lid||lid;lgShow('login');lgMsg('비밀번호를 다시 정했습니다. 새 비밀번호로 로그인하세요.',1);}
+  if(GS.cfg)GS.cfg.setup=false;$('lgId').value=r.lid||lid;lgShow('login');lgMsg('비밀번호를 재설정했습니다. 새 비밀번호로 로그인하세요.',1);}
 async function lgSetupSrv(nm,dept,p1){const lid=(($('lgSuId')||{}).value||'').trim()||'SD0001';if(!/^[A-Za-z0-9._-]{1,30}$/.test(lid))return lgMsg('ID는 영문 · 숫자 · . _ - 로 30자 이내로 지정해 주세요.');
   if(!GS.cfg||!GS.cfg.on)return lgMsg('서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.');
   const b=$('lgSuGo');b.disabled=true;try{const r=await gApi('POST','setup',{lid,nm,dept,pw:p1});if(!r.ok)return lgMsg(r.status===409?'이미 관리자가 있습니다. 「로그인 화면으로」를 눌러 로그인해 주세요.':(r.err||'만들지 못했습니다.'));
@@ -273,10 +273,10 @@ const TF={d:null,sec:'',uri:'',rc:null,msg:'',step:''};
 async function tfDraw(){const f=$('acTfa'),box=$('tfBox');if(!f||!box)return;const on=typeof gSrv==='function'&&gSrv()&&typeof GS!=='undefined'&&GS.on;f.hidden=!on;if(!on)return;
   if(!TF.d){const r=await gApi('GET','tfa');TF.d=r.ok?r:{on:0,rc:0,need:0};}const D=TF.d,grp=s=>s.replace(/(.{4})/g,'$1 ').trim();
   let h='';
-  if(TF.rc)h=`<div class="tfrc"><b>복구 코드 — 지금 한 번만 보입니다</b><p class="msg">휴대폰을 잃었을 때 인증 코드 대신 한 번씩 사용할 수 있습니다. 종이에 적거나 암호 관리자에 넣어 두세요. 이 화면을 닫으면 다시 볼 수 없습니다.</p><div class="tfcodes mono">${TF.rc.map(c=>`<span>${esc(c)}</span>`).join('')}</div><button class="btn sm" data-tf="rccopy">복사</button> <button class="btn sm pri" data-tf="rcok">적어 두었습니다</button></div>`;
+  if(TF.rc)h=`<div class="tfrc"><b>복구 코드 — 지금 한 번만 보입니다</b><p class="msg">휴대폰을 잃었을 때 인증 코드 대신 한 번씩 사용할 수 있습니다. 종이에 기록하거나 암호 관리자에 보관하세요. 이 화면을 닫으면 다시 볼 수 없습니다.</p><div class="tfcodes mono">${TF.rc.map(c=>`<span>${esc(c)}</span>`).join('')}</div><button class="btn sm" data-tf="rccopy">복사</button> <button class="btn sm pri" data-tf="rcok">기록했습니다</button></div>`;
   else if(D.on)h=`<p><span class="okc">켜져 있음</span> · 남은 복구 코드 ${D.rc}개${D.rc<=2?' <span class="ngc">— 새로 만들어 두세요</span>':''}</p><p class="msg">로그인할 때 비밀번호에 이어 인증 앱의 6자리 코드를 입력합니다.</p>
     <div class="tfrow"><input type="password" id="tfPw" placeholder="비밀번호" autocomplete="current-password"><input id="tfCode" inputmode="numeric" placeholder="인증 코드" maxlength="12" autocomplete="one-time-code"><button class="btn" data-tf="rcnew">복구 코드 새로 만들기</button><button class="btn" data-tf="off">끄기</button></div>`;
-  else if(TF.sec)h=`<ol class="tfsteps"><li>휴대폰 인증 앱(Google Authenticator · Microsoft Authenticator 등)에서 「설정 키 입력」을 선택하고 아래 키를 입력합니다(계정 이름은 Liberaura Works, 시간 기준).<div class="tfkey mono">${esc(grp(TF.sec))}</div><button class="btn sm" data-tf="copy">키 복사</button> <a class="btn sm" href="${esc(TF.uri)}">휴대폰에서 인증 앱으로 열기</a></li><li>앱에 나온 6자리 코드를 넣고 「켜기」를 누릅니다.<div class="tfrow"><input id="tfCode" inputmode="numeric" placeholder="6자리 코드" maxlength="6" autocomplete="one-time-code"><button class="btn pri" data-tf="on">켜기</button><button class="btn" data-tf="cancel">취소</button></div></li></ol>`;
+  else if(TF.sec)h=`<ol class="tfsteps"><li>휴대폰 인증 앱(Google Authenticator · Microsoft Authenticator 등)에서 「설정 키 입력」을 선택하고 아래 키를 입력합니다(계정 이름은 Liberaura Works, 시간 기준).<div class="tfkey mono">${esc(grp(TF.sec))}</div><button class="btn sm" data-tf="copy">키 복사</button> <a class="btn sm" href="${esc(TF.uri)}">휴대폰에서 인증 앱으로 열기</a></li><li>앱에 나온 6자리 코드를 입력하고 「켜기」를 선택합니다.<div class="tfrow"><input id="tfCode" inputmode="numeric" placeholder="6자리 코드" maxlength="6" autocomplete="one-time-code"><button class="btn pri" data-tf="on">켜기</button><button class="btn" data-tf="cancel">취소</button></div></li></ol>`;
   else h=`<p><span class="msg">꺼져 있음</span>${D.need?' — <b class="ngc">관리자 · 급여 책임자 계정은 켜 두기를 권합니다.</b>':''}</p><p class="msg">비밀번호가 유출되어도 다른 사람이 로그인하지 못하게, 로그인할 때 휴대폰 인증 앱의 6자리 코드를 한 번 더 확인합니다.</p><div class="tfrow"><input type="password" id="tfPw" placeholder="비밀번호 확인" autocomplete="current-password"><button class="btn pri" data-tf="setup">설정 시작</button></div>`;
   box.innerHTML=h+(TF.msg?`<p class="msg" id="tfMsg">${esc(TF.msg)}</p>`:'');}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-tf]');if(!b||!b.closest('#acTfa'))return;const k=b.dataset.tf,v=id=>($(id)&&$(id).value||'').trim();TF.msg='';

@@ -354,7 +354,7 @@ function supWire(){const el=$('spBody'),pick=k=>{MSUP.route=MSUP.route===k?null:
   const rd=$('spRegD');if(rd){if(rd.open)msupRegTbl();rd.addEventListener('toggle',()=>{MSUP.regOpen=rd.open?1:0;if(rd.open)msupRegTbl();});}
   const an=$('spAlN'),apn=$('spAlP');if(an)an.onchange=()=>{msupAlCfg().n=Math.max(1,+an.value||3);dirty();supRender();};if(apn)apn.onchange=()=>{msupAlCfg().p=Math.max(5,+apn.value||30);dirty();supRender();};
   $('spCsv').onclick=()=>{const R=MSUP.view||[];const t='노선\t도착 도시\t지역\t운항/주\t공급석/주\t점유(%)\t공급 증감(%)\t항공사 수\t1위 항공사\t주요 기종\t결항\n'+R.map(r=>[r.k,r.nm,r.reg,r.f.toFixed(1),Math.round(r.s),isFinite(r.sh)?r.sh.toFixed(1):'',isFinite(r.ds)?r.ds.toFixed(1):'',r.nal,r.top,r.ty,r.c].join('\t')).join('\n');
-    navigator.clipboard.writeText(t).then(()=>{$('spRtN').textContent=`${R.length}개 노선을 복사했습니다. 엑셀에 붙여 넣으세요.`;},()=>{$('spRtN').textContent='복사하지 못했습니다.';});};}
+    navigator.clipboard.writeText(t).then(()=>{$('spRtN').textContent=`${R.length}개 노선을 복사했습니다. 엑셀에 붙여넣으세요.`;},()=>{$('spRtN').textContent='복사하지 못했습니다.';});};}
 function supInit(){const set=(id,fn)=>$(id).addEventListener('change',e=>{fn(e.target.value);MSUP.lim=40;supRender();});
   set('spOrg',v=>{MSUP.org=v;MSUP.route=null;});set('spReg',v=>{MSUP.reg=v;MSUP.route=null;});set('spGrp',v=>{MSUP.grp=v;});
   set('spFrom',v=>{MSUP.from=v;if(MSUP.to<v)MSUP.to=v;});set('spTo',v=>{MSUP.to=v;if(MSUP.from>v)MSUP.from=v;});set('spCmp',v=>{MSUP.cmp=v;});{const w=$('spWd');if(w)w.onchange=()=>{MSUP.wd=w.checked;MSUP.lim=40;supRender();};}set('spSm',v=>{MSUP.sm=v;MSUP.ver++;MSUP.route=null;});document.querySelectorAll('#spSmB button').forEach(b=>b.onclick=()=>{const e=$('spSm');if(e.value===b.dataset.v)return;e.value=b.dataset.v;e.dispatchEvent(new Event('change',{bubbles:true}));});
@@ -411,8 +411,8 @@ function msupDl(name,rows){const q=v=>{v=v==null?'':String(v);return /[",\n]/.te
 function msupRawCsv(){const W=msupWin(),cur=new Set(W.cur),R=msupRecs().filter(r=>cur.has(r.d)&&msupPass(r));
   msupDl(`공급동향_원자료_${W.cur[0]}_${W.cur[W.cur.length-1]}.csv`,[['날짜','항공사','항공사 이름','구분','한국 공항','상대 공항','노선','자료 쪽','지역','운항','결항','공급석(추정)','좌석 근거','기종(편수)']].concat(R.map(r=>[r.d,r.al,msupAlN(r.al),MKGN[r.g]||'',r.ap,r.oth,r.key,r.io==='D'?'출발':'도착',r.reg,r.f,r.c,Math.round(r.s),r.e,Object.keys(r.t).map(t=>t+' '+r.t[t]).join(' / ')])));}
 /* ── 항공포털 「일자별 통계 → 노선」 → 노선 · 항공사별 탑승률 = 탑승객 ÷ 실측 공급석 ──
-   항공포털은 최근 7일을 뺀 날짜의 한국 공항 × 상대 공항 × 항공사별 운항 · 여객(유임+환승, 잠정치)을 줌(날짜 하루씩도 조회 가능).
-   「항공포털 일괄 다운로드」(즐겨찾기 단추)를 항공포털 화면에서 누르면 15개 공항 × 국제 · 국내 × 날짜별로 받아 CSV 하나로 내려받음 → 여기서 가져오기.
+   항공포털은 최근 7일을 뺀 날짜의 한국 공항 × 상대 공항 × 항공사별 운항 · 여객(유임+환승, 잠정치)을 줌(날짜 1일씩도 조회 가능).
+   「항공포털 일괄 다운로드」(즐겨찾기 단추)를 항공포털 화면에서 누르면 15개 공항 × 국제 · 국내 × 날짜별로 받아 CSV 하나로 다운로드 → 여기서 가져오기.
    저장 줄: [시작일, 끝 날, 노선 키, 항공사(ICAO, 없으면 ''), 탑승객, 운항] */
 const DPX={list:null,sel:0,raw:null,prev:null,open:null};
 const DPX_AP=['RKSI','RKSS','RKTU','RKNY','RKJK','RKNW','RKPK','RKPC','RKTN','RKJJ','RKJY','RKPU','RKTH','RKPS','RKJB'];
@@ -423,7 +423,7 @@ const dpxDate=v=>{if(v==null||v==='')return '';if(typeof v==='number'||/^\d{5}(\
 let DPX_I2A=null;function dpxIcao(c){if(!DPX_I2A){DPX_I2A={};(GEO.apt||'').split('\n').forEach(l=>{const f=l.split('\t');if(f[1]&&f[0]&&!DPX_I2A[f[1]])DPX_I2A[f[1]]=f[0];});}return DPX_I2A[c]||'';}
 let DPX_AL=null;const dpxAl2=icao=>{if(!DPX_AL){DPX_AL={};for(const k in MKIATA)DPX_AL[MKIATA[k]]=k;}return DPX_AL[icao]||'';};
 function dpxRange(){const t=dnum(today()),e=t-8,dw=isoDow(e),end=e-(dw%7===0?0:dw),st=end-6;return [dstr(st),dstr(end)];}   // 조회 가능한 마지막 월~일
-/* 항공포털 화면에서 실행하는 받기 코드(즐겨찾기 단추 · 콘솔 붙여 넣기 공용) */
+/* 항공포털 화면에서 실행하는 받기 코드(즐겨찾기 단추 · 콘솔 붙여넣기 공용) */
 function dpxGrabCode(){return `(async()=>{if(!/airportal\\.go\\.kr$/.test(location.hostname)){alert('항공포털(airportal.go.kr) 화면을 연 상태에서 눌러 주세요.');return;}
 const z=n=>String(n).padStart(2,'0'),f=d=>d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate());const t=new Date();t.setDate(t.getDate()-8);while(t.getDay()!==0)t.setDate(t.getDate()-1);const s=new Date(t);s.setDate(s.getDate()-6);
 const a=prompt('받을 기간(최근 7일은 조회 불가)\\n예: 2026-11-16~2026-11-22',f(s)+'~'+f(t));if(!a)return;const m=a.match(/(\\d{4}-\\d{2}-\\d{2})\\s*~\\s*(\\d{4}-\\d{2}-\\d{2})/);if(!m){alert('기간 형식: 2026-11-16~2026-11-22');return;}
@@ -431,7 +431,7 @@ const ds=[];for(let d=new Date(m[1]+'T00:00');d<=new Date(m[2]+'T00:00');d.setDa
 const ap=${JSON.stringify(DPX_AP)},out=[['날짜','한국공항','상대공항','항공사','운항출발','운항도착','여객출발','여객도착']],T0=document.title;let n=0,bad=0;
 for(const d of ds)for(const k of ap)for(const ty of ['I','D']){n++;document.title='받는 중 '+n+'/'+(ds.length*ap.length*2);try{const r=await fetch('/stats/transport/selectDailyStatisticsByRoute.do',{method:'POST',headers:{'Content-Type':'application/json; charset=UTF-8'},body:JSON.stringify({startDt:d.replace(/-/g,''),endDt:d.replace(/-/g,''),koreaAirport:k,airlineType:ty})});const j=await r.json();(j.content||[]).forEach(x=>out.push([d,k,x.ap_ROUTE,x.al_ICAO,x.dep_FP,x.arr_FP,x.dep_PERSON,x.arr_PERSON]));}catch(e){bad++;}await new Promise(r=>setTimeout(r,150));}
 document.title=T0;const b=new Blob(['\\ufeff'+out.map(r=>r.join(',')).join('\\r\\n')],{type:'text/csv'}),l=document.createElement('a');l.href=URL.createObjectURL(b);l.download='airportal_daily_'+ds[0]+'_'+ds[ds.length-1]+'.csv';document.body.appendChild(l);l.click();
-alert('완료: '+(out.length-1)+'줄'+(bad?' (실패 '+bad+'건)':'')+'\\n내려받은 파일을 Liberaura 「공급 동향 → 항공포털 실적 가져오기」에 넣으세요.');})();`;}
+alert('완료: '+(out.length-1)+'줄'+(bad?' (실패 '+bad+'건)':'')+'\\n다운로드한 파일을 Liberaura 「공급 동향 → 항공포털 실적 가져오기」에 업로드하세요.');})();`;}
 /* 받기 코드로 만든 CSV(날짜 · 한국공항 · 상대공항 · 항공사 · 운항출발/도착 · 여객출발/도착) */
 function dpxParseGrab(rows){const H=rows[0].map(x=>String(x||'').trim()),ix=n=>H.indexOf(n),cD=ix('날짜'),cK=ix('한국공항'),cO=ix('상대공항'),cA=ix('항공사'),fd=ix('운항출발'),fa=ix('운항도착'),pd=ix('여객출발'),pa=ix('여객도착');
   const nv=v=>{const x=parseFloat(String(v==null?'':v).replace(/,/g,''));return isFinite(x)?x:0;},agg={},unAp={};let n=0,skip=0;
@@ -496,20 +496,20 @@ function dpxDlg(){let g=$('dpxDlg');if(!g){g=document.createElement('div');g.cla
 function dpxDraw(){const box=document.querySelector('#dpxDlg .gbox');if(!box)return;const L=DPX.list||[],[r0,r1]=dpxRange(),P=DPX.prev,code=dpxGrabCode();
   box.innerHTML=`<div class="ghead"><b>항공포털 실적 가져오기</b><button class="btn sm" id="dpxX">닫기</button></div>
   <h4 class="mkh4">① 처음 한 번 — 「항공포털 일괄 다운로드」 단추 만들기</h4>
-  <p class="msg">아래 단추를 브라우저 <b>즐겨찾기(북마크) 줄로 끌어다 놓습니다</b>. 끌어 놓기가 안 되면 「코드 복사」 후 항공포털 화면에서 F12 → Console에 붙여 넣고 Enter.</p>
+  <p class="msg">아래 단추를 브라우저 <b>즐겨찾기(북마크) 줄로 끌어다 놓습니다</b>. 끌어 놓기가 안 되면 「코드 복사」 후 항공포털 화면에서 F12 → Console에 붙여넣고 Enter.</p>
   <div class="fields"><a class="btn pri sm dpxbm" id="dpxBm" href="#">✈ 항공포털 일괄 다운로드</a><button class="btn sm" id="dpxCopy">코드 복사</button><a class="btn sm" href="https://www.airportal.go.kr/stats/transport/dailyRoute.do" target="_blank" rel="noopener">항공포털 일자별 통계(노선) 열기 ↗</a></div>
   <h4 class="mkh4">② 매주 — 항공포털 화면에서 단추를 누르고 파일 불러오기</h4>
-  <p class="msg">항공포털(어느 화면이든)에서 단추를 누르면 기간을 묻습니다(기본 = 조회 가능한 지난주 ${r0} ~ ${r1}). 15개 공항 × 국제 · 국내 × 날짜별로 받아 <b>airportal_daily_…csv</b> 한 파일로 내려받습니다. 그 파일을 아래에 올립니다. 항공포털에서 직접 내려받은 「일자별 통계」 엑셀도 올릴 수 있습니다(날짜 열이 없으면 기간 입력).</p>
+  <p class="msg">항공포털(어느 화면이든)에서 단추를 누르면 기간을 묻습니다(기본 = 조회 가능한 지난주 ${r0} ~ ${r1}). 15개 공항 × 국제 · 국내 × 날짜별로 받아 <b>airportal_daily_…csv</b> 한 파일로 다운로드합니다. 그 파일을 아래에 업로드합니다. 항공포털에서 직접 다운로드한 「일자별 통계」 엑셀도 업로드할 수 있습니다(날짜 열이 없으면 기간 입력).</p>
   <div class="fields"><label class="fld"><span>기간 시작(엑셀용)</span><input type="date" id="dpxF" value="${r0}"></label><label class="fld"><span>끝 날</span><input type="date" id="dpxT" value="${r1}"></label><label class="fld"><span>파일(csv · xlsx)</span><input type="file" id="dpxFile" accept=".csv,.xlsx,.txt"></label><button class="btn sm" id="dpxRead">읽기</button></div>
-  <div class="fields"><label class="fld fgrow"><span>또는 표를 복사해 붙여 넣기</span><textarea id="dpxTxt" rows="2"></textarea></label></div>
-  <p class="msg" id="dpxMsg">${P?`읽은 줄 ${P.n.toLocaleString()} · 노선 × 항공사 × 날짜 ${P.rows.length.toLocaleString()}개 · 기간 ${P.from} ~ ${P.to}${P.al?' · 항공사별':' · 항공사 구분 없음'}${P.skip?` · 건너뛴 줄 ${P.skip}`:''}${Object.keys(P.unAp).length?` · 알아보지 못한 공항: ${esc(Object.keys(P.unAp).slice(0,8).join(', '))}`:''}`:''}</p>
+  <div class="fields"><label class="fld fgrow"><span>또는 표를 복사해 붙여넣기</span><textarea id="dpxTxt" rows="2"></textarea></label></div>
+  <p class="msg" id="dpxMsg">${P?`읽은 줄 ${P.n.toLocaleString()} · 노선 × 항공사 × 날짜 ${P.rows.length.toLocaleString()}개 · 기간 ${P.from} ~ ${P.to}${P.al?' · 항공사별':' · 항공사 구분 없음'}${P.skip?` · 제외한 줄 ${P.skip}`:''}${Object.keys(P.unAp).length?` · 알아보지 못한 공항: ${esc(Object.keys(P.unAp).slice(0,8).join(', '))}`:''}`:''}</p>
   ${P?`<div class="fields"><button class="btn pri sm" id="dpxSave">이 자료 저장</button><span class="msg">같은 기간의 자료는 새 자료로 대체합니다. 이 브라우저(PC)에 저장됩니다.</span></div>`:''}
   <h4 class="mkh4">저장된 자료</h4>${L.length?`<div class="tscroll"><table class="spt"><tr><th>기간</th><th>줄</th><th>탑승객</th><th>항공사별</th><th>가져온 날</th><th></th></tr>${L.map((x,i)=>`<tr><td class="c mono">${esc(x.from)} ~ ${esc(x.to)}</td><td>${x.rows.length.toLocaleString()}</td><td>${mkFmt(x.rows.reduce((s,r)=>s+(r.length>5?r[4]:r[3]),0))}</td><td class="c">${x.rows.some(r=>r.length>5&&r[3])?tL('예','Yes'):tL('아니요','No')}</td><td class="c mono">${hTime(x.at).slice(0,10)}</td><td class="c"><button class="btn sm danger" data-dpxdel="${i}">삭제</button></td></tr>`).join('')}</table></div>`:'<p class="msg">아직 없습니다.</p>'}`;
   const bm=$('dpxBm');bm.setAttribute('href','javascript:'+encodeURIComponent(code));bm.onclick=e=>{e.preventDefault();noticeMsg('이 단추는 즐겨찾기 줄로 끌어다 놓은 뒤, 항공포털 화면에서 누릅니다.');};
-  $('dpxCopy').onclick=()=>navigator.clipboard.writeText(code).then(()=>noticeMsg('받기 코드를 복사했습니다. 항공포털 화면에서 F12 → Console에 붙여 넣고 Enter.'),()=>noticeMsg('복사하지 못했습니다.',1));
+  $('dpxCopy').onclick=()=>navigator.clipboard.writeText(code).then(()=>noticeMsg('받기 코드를 복사했습니다. 항공포털 화면에서 F12 → Console에 붙여넣고 Enter.'),()=>noticeMsg('복사하지 못했습니다.',1));
   $('dpxX').onclick=()=>{$('dpxDlg').hidden=true;};
   $('dpxFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const buf=await f.arrayBuffer();DPX.raw=/\.xlsx$/i.test(f.name)?await mkpXlsx(buf):mkpCsv(mkpDecode(buf));$('dpxMsg').textContent=`${f.name} · ${DPX.raw.length.toLocaleString()}줄 — 「읽기」를 누르세요.`;}catch(err){$('dpxMsg').textContent=String(err.message||err);}};
-  $('dpxRead').onclick=()=>{try{if($('dpxTxt').value.trim())DPX.raw=mkpCsv($('dpxTxt').value);if(!DPX.raw)throw new Error('파일을 선택하거나 표를 붙여 넣어 주세요.');DPX.prev=dpxParse(DPX.raw,$('dpxF').value,$('dpxT').value);dpxDraw();}catch(err){$('dpxMsg').textContent=String(err.message||err);}};
+  $('dpxRead').onclick=()=>{try{if($('dpxTxt').value.trim())DPX.raw=mkpCsv($('dpxTxt').value);if(!DPX.raw)throw new Error('파일을 선택하거나 표를 붙여넣어 주세요.');DPX.prev=dpxParse(DPX.raw,$('dpxF').value,$('dpxT').value);dpxDraw();}catch(err){$('dpxMsg').textContent=String(err.message||err);}};
   const sv=$('dpxSave');if(sv)sv.onclick=async()=>{const P=DPX.prev;DPX.list=(DPX.list||[]).filter(x=>!(x.from===P.from&&x.to===P.to));DPX.list.push({from:P.from,to:P.to,rows:P.rows,at:Date.now(),al:P.al});DPX.list.sort((a,b)=>a.to<b.to?1:-1);DPX.sel=0;await dpxSave();DPX.prev=null;DPX.raw=null;dpxDraw();supRender();noticeMsg(`${P.from} ~ ${P.to} 자료를 저장했습니다.`);};
   box.querySelectorAll('[data-dpxdel]').forEach(b=>b.onclick=async()=>{DPX.list.splice(+b.dataset.dpxdel,1);await dpxSave();dpxDraw();supRender();});}
 

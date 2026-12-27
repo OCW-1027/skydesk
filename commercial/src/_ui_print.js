@@ -157,7 +157,7 @@ function prBuild(){const m=$('prMsg');let R;
 const prSoon=()=>{clearTimeout(pr.t);pr.t=setTimeout(prBuild,120);};
 function prKind(v){pr.kind=v;$('prKind').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));['chart','stn','dash'].forEach(k=>$('prO-'+k).hidden=k!==v);
   if(v==='dash'){const D=u().ds;$('prRevW').hidden=!canRev();$('prDsCond').textContent='영업 대시보드에서 선택한 조건(기간 · 공항 · 노선 구분 · 집계 기준)을 그대로 적용합니다.';}
-  $('prHint').textContent={chart:'현재 화면의 보기(스케줄 · 영업), 마이 바차트, 현지 시각 설정을 그대로 인쇄합니다. 바 안의 글자는 폭에 맞춰 줄어들므로, 편명과 시각까지 표시하려면 「하루씩」을 권장합니다.',stn:'조업사 · 공항 통보나 지점 브리핑용입니다. 매출은 포함하지 않습니다. 결항 · 시각 변경 · 기재 변경은 비고에 표시됩니다.',dash:'회의 자료용 한 장입니다. 표의 나머지 줄까지 필요하면 「표 전체를 뒷장에 추가」를 켜세요.'}[v];
+  $('prHint').textContent={chart:'현재 화면의 보기(스케줄 · 영업), 마이 바차트, 현지 시각 설정을 그대로 인쇄합니다. 바 안의 글자는 폭에 맞춰 줄어들므로, 편명과 시각까지 표시하려면 「1일씩」을 권장합니다.',stn:'조업사 · 공항 통보나 지점 브리핑용입니다. 매출은 포함하지 않습니다. 결항 · 시각 변경 · 기재 변경은 비고에 표시됩니다.',dash:'회의 자료용 한 장입니다. 표의 나머지 줄까지 필요하면 「표 전체를 뒷장에 추가」를 켜세요.'}[v];
   prBuild();}
 function openPrn(kind,init){const U=u(),O=prO();init=init||{};
   if($('prn').hidden){

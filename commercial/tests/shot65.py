@@ -40,7 +40,7 @@ async def main():
         r1=await ev("sfaDbg.run(%s,9)"%o());r2=await ev("sfaDbg.run(%s,9)"%o(pri='req'))
         print('5 need-first:',fmt(r1));print('5 req-first :',fmt(r2))
         um=await ev("sfaDbg.unmet(SF.ym,SF.stn,'').slice(0,4).map(u=>u.d+'일 '+u.nm+' '+u.lab+' → '+u.cur+' : '+u.why)");print('5 unmet sample:',um)
-        # 6 필요 인원 없음 · 맡을 근무조 없는 직원 · 자동 배치 근무조 지정
+        # 6 필요 인원 없음 · 배정 가능 근무조 없는 직원 · 자동 배치 근무조 지정
         r=await ev("(()=>{const k='need|'+SF.stn,n=sfRec(k);sfPut(k,Object.assign({},n,{del:1}));const es=sfEmps(SF.stn,'사무'),e=JSON.parse(JSON.stringify(es[0]));e.pc='T1';sfPut('emp|'+e.id,e);const r=sfaDbg.run(%s,11);const A=sfRos(SF.ym,SF.stn).a;const cnt={};for(const x of sfEmps(SF.stn,''))for(let d=1;d<=31;d++){const c=(A[x.id]||{})[d]||'';cnt[c]=(cnt[c]||0)+1;}r.cnt=cnt;sfPut(k,n);e.pc='D1';sfPut('emp|'+e.id,e);return r;})()"%o())
         print('6 no need / noPat:',fmt(r),'noPat',r['noPat'],'codes',json.dumps(r['cnt'],ensure_ascii=False))
         # 7 다음 달: 앞 달 끝과 이어지는 조건(연속 근무 · 간격)

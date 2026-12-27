@@ -49,7 +49,7 @@ const post = (U, board, ttl, x) => call(U, 'POST', 'brd/posts', Object.assign({ 
 /* 열람 현황: 작성자 · 담당자 */
 { const [sb] = await call(B, 'GET', `brd/posts/${N1}/reads`), [sa, ra] = await call(A, 'GET', `brd/posts/${N1}/reads`), [sd, rd] = await call(AD, 'GET', `brd/posts/${N1}/reads`);
   ck(sb === 403 && sa === 200 && rd.read.some(x => x.uid === B.id) && rd.read.some(x => x.uid === AD.id) && rd.unread.includes(A2.id) && !rd.unread.includes(B.id), '열람 현황: 작성자 · 담당자만 · 읽은 사람/안 읽은 사람', [sb, sa, rd]); }
-/* 필독 기한 지남 → 고정 해제 */
+/* 필독 기한 경과 → 고정 해제 */
 { sq.prepare(`UPDATE brd_posts SET pin_until=? WHERE id=?`).run(ymd(-1), N1); const [, l] = await call(A2, 'GET', 'brd/posts?board=b_notice'), [, h] = await call(A2, 'GET', 'brd/home');
   ck(l.pins.length === 0 && !h.must.some(x => x.id === N1), '필독 기한이 지나면 고정 · 홈 알림에서 빠짐', [l.pins, h.must]); }
 /* 댓글 */
@@ -60,7 +60,7 @@ const post = (U, board, ttl, x) => call(U, 'POST', 'brd/posts', Object.assign({ 
 { const f1 = await up(A, 'agenda.txt', '회의 안건'), [s1, r1] = await post(A, 'b_dept', '첨부 회의록', { files: [f1] }), D2 = r1.id;
   const [a2] = await raw(A2, 'GET', `gw/files/${f1}`).then(r => [r.status]), [b2] = await raw(B, 'GET', `gw/files/${f1}`).then(r => [r.status]), [, g] = await call(A2, 'GET', 'brd/posts/' + D2);
   const f2 = await up(B, 'x.txt', 'x'), [s3] = await call(A, 'POST', `brd/posts/${D2}/files`, { files: [f2] }), f3 = await up(A, 'y.txt', 'y'), [s4, r4] = await call(A, 'POST', `brd/posts/${D2}/files`, { files: [f3] }), [s5, r5] = await call(A, 'POST', `brd/posts/${D2}/files/${f1}/del`);
-  ck(s1 === 200 && a2 === 200 && b2 === 404 && g.files.length === 1 && g.post.nf === 1 && s3 === 400 && s4 === 200 && r4.files.length === 2 && s5 === 200 && r5.files.length === 1, '첨부: 같은 부서만 내려받음 · 남의 파일은 못 붙임 · 추가 · 삭제', [s1, a2, b2, s3, s4, s5]); }
+  ck(s1 === 200 && a2 === 200 && b2 === 404 && g.files.length === 1 && g.post.nf === 1 && s3 === 400 && s4 === 200 && r4.files.length === 2 && s5 === 200 && r5.files.length === 1, '첨부: 같은 부서만 다운로드 · 남의 파일은 못 붙임 · 추가 · 삭제', [s1, a2, b2, s3, s4, s5]); }
 /* 수정 충돌 · 권한 · 삭제 */
 { const [, g] = await call(A, 'GET', 'brd/posts/' + F), u0 = g.post.u; const [e1] = await call(B, 'POST', 'brd/posts/' + F, { ttl: '남의 글', body: doc('x'), u: u0 }), [e2] = await call(A, 'POST', 'brd/posts/' + F, { ttl: '점심 메뉴 추천(수정)', body: doc('y'), u: u0 }), [e3] = await call(A, 'POST', 'brd/posts/' + F, { ttl: '늦은 수정', body: doc('z'), u: u0 }), [e4] = await call(A, 'POST', 'brd/posts/' + F, { ttl: '필독으로', body: doc('z'), pin: 1, u: (await call(A, 'GET', 'brd/posts/' + F))[1].post.u });
   const [e5] = await call(AD, 'POST', 'brd/posts/' + F + '/del'), [e6] = await call(A, 'GET', 'brd/posts/' + F), [e7] = await call(AD, 'POST', `brd/boards/${CLUB}/del`), [e8] = await call(AD, 'POST', 'brd/boards/b_dept/del');
@@ -83,7 +83,7 @@ const post = (U, board, ttl, x) => call(U, 'POST', 'brd/posts', Object.assign({ 
   const [h1] = await call(AD, 'POST', 'admin/forms/f_gian/hide', { on: 1 }), [h2] = await call(A, 'POST', 'admin/forms/f_gian/hide', { on: 1 }), [, l1] = await call(A, 'GET', 'gw/forms'), [, l2] = await call(AD, 'GET', 'admin/forms');
   ck(F.length >= 45 && h1 === 200 && h2 === 404 && !l1.forms.some(f => f.id === 'f_gian') && l2.forms.find(f => f.id === 'f_gian').hid === 1 && aud('apv_form_hide') === 1, '양식 숨김: 관리자만 · 기안 목록에서 빠짐 · 관리 목록에는 「숨김」', [h1, h2]);
   await call(AD, 'POST', 'admin/forms/f_gian/hide', { on: 0 }); const ids = F.map(f => f.id), rv = [ids[1], ids[0], ...ids.slice(2)], [o1] = await call(AD, 'POST', 'admin/forms/order', { ids: rv }), [, l3] = await call(A, 'GET', 'gw/forms');
-  ck(o1 === 200 && l3.forms[0].id === ids[1] && l3.forms[1].id === ids[0] && l3.forms.some(f => f.id === 'f_gian'), '양식 순서 바꾸기 · 숨김 해제', l3.forms.slice(0, 2).map(f => f.id));
+  ck(o1 === 200 && l3.forms[0].id === ids[1] && l3.forms[1].id === ids[0] && l3.forms.some(f => f.id === 'f_gian'), '양식 순서 변경 · 숨김 해제', l3.forms.slice(0, 2).map(f => f.id));
   const sp = JSON.parse(JSON.stringify(pum.spec)); sp.fields.push({ k: 'memo2', label: '비고', type: 'area' }); sp.jeon.tiers[0].max = '2000000'; const [e1, r1] = await call(AD, 'POST', 'admin/forms', { id: 'f_pum', nm: '품의서', spec: sp, ord: pum.ord }), [, l4] = await call(AD, 'GET', 'admin/forms'), p2 = l4.forms.find(f => f.id === 'f_pum');
   ck(e1 === 200 && p2.spec.fields.some(f => f.k === 'memo2') && p2.spec.jeon.tiers[0].max === '2000000' && p2.spec.tpl === 'pum' && p2.spec.recv === 1 && p2.spec.fields.find(f => f.k === 'items').cols.length === 4, '새 양식 수정: 편집기 · 표 · 전결 단계표 · 문서 틀 유지', [e1, r1.err]); }
 /* W526-05: 회사 첨부 개수 한도(1개)를 게시판에도 적용 · gw/fcfg로 화면에 알림 */

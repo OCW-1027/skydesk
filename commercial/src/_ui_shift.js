@@ -153,7 +153,7 @@ function sfEval(e,ym,S,P,hol){const n0=dnum(ym+'-01'),N=sfDays(ym),out={v:[],day
     else if(r.t==='S'&&r.c&&q.c!==r.c)add(d,'pref',`희망 ${r.c} · 배치 ${q.c||'없음'}`);
     else if(r.t==='L'&&!r.must&&SF_WORK(q.k))add(d,'pref',`연차 요청 · 근무 ${q.c}`);}
   // 금액(통상시급이 있을 때, 법정 최소 기준 추정)
-  {let ne=0;for(const n in hwEst)if(+n>=n0&&+n<n0+N&&D[n]&&SF_WORK(D[n].k))ne++;if(ne){t.hwEst=ne;out.v.push({eid:e.id,d:N,k:'lhdE',lv:'W',msg:S.base==='JP'?`법정휴일 요일이 지정되지 않아 휴일 없이 7일 근무한 주의 마지막 날 ${ne}일을 법정휴일근로로 추정(후생노동성 예시: 법정휴일을 특정하지 않은 경우 그 주에서 뒤에 오는 휴일) — 주 시작 요일 · 소정휴일이 취업규칙과 같을 때만 맞음, 휴일 가산 금액은 확정 아님(규칙 탭 「법정휴일(주휴일) 요일」)`:`주휴일 요일이 지정되지 않아 휴일 없이 7일 근무한 주의 마지막 날 ${ne}일을 휴일근로로 임시 추정 — 한국은 주휴일을 근로계약 · 취업규칙으로 정하므로 이 금액은 참고용이며 확정 급여에 사용하지 마세요(규칙 탭 「법정휴일(주휴일) 요일」에 정한 요일을 넣으세요)`});}}
+  {let ne=0;for(const n in hwEst)if(+n>=n0&&+n<n0+N&&D[n]&&SF_WORK(D[n].k))ne++;if(ne){t.hwEst=ne;out.v.push({eid:e.id,d:N,k:'lhdE',lv:'W',msg:S.base==='JP'?`법정휴일 요일이 지정되지 않아 휴일 없이 7일 근무한 주의 마지막 날 ${ne}일을 법정휴일근로로 추정(후생노동성 예시: 법정휴일을 특정하지 않은 경우 그 주에서 뒤에 오는 휴일) — 주 시작 요일 · 소정휴일이 취업규칙과 같을 때만 맞음, 휴일 가산 금액은 확정 아님(규칙 탭 「법정휴일(주휴일) 요일」)`:`주휴일 요일이 지정되지 않아 휴일 없이 7일 근무한 주의 마지막 날 ${ne}일을 휴일근로로 임시 추정 — 한국은 주휴일을 근로계약 · 취업규칙으로 정하므로 이 금액은 참고용이며 확정 급여에 사용하지 마세요(규칙 탭 「법정휴일(주휴일) 요일」에 정한 요일을 입력하세요)`});}}
   if(e.wage>0){const g=krSmall?0:1,w=e.wage/60,rOT=sfRv(S,'rOT')/100*g,r60=sfRv(S,'rOT60')/100*g,rN=sfRv(S,'rN')/100*g,rH=sfRv(S,'rH')/100*g,rH8=sfRv(S,'rH8')/100*g;
     t.pay=Math.round((t.ot-t.ot60)*w*(1+rOT)+t.ot60*w*(1+r60)+t.night*w*rN+t.hw8*w*(1+rH)+t.hwx*w*(1+rH8));}
   return out;}
@@ -252,11 +252,11 @@ function sfPrint(){const ym=SF.ym,stn=SF.stn,R=sfRos(ym,stn),t=$('sfTbl');if(!t)
 
 /* 요청 탭 */
 function sfRenderReq(){const ym=SF.ym,emps=sfEmps(SF.stn,SF.dept),cfg=sfRec('cfg')||{},dl=(cfg.reqDl||{})[SF.stn+'|'+ym]||'',mx=cfg.mustMax!=null?cfg.mustMax:4,can=sfCan(SF.stn);
-  let h=`<div class="fields"><label class="fld"><span>요청 마감일</span><input type="date" id="sfRqDl" value="${esc(dl)}" ${can?'':'disabled'}></label><label class="fld"><span>1인 필수 휴무 상한(일)</span><input type="number" id="sfRqMx" min="0" max="31" value="${mx}" ${can?'':'disabled'}></label><span class="msg">요청은 「근무표」 탭에서 「요청 입력」으로 전환한 뒤 칸을 선택해 넣거나, 아래에 엑셀에서 복사해 붙여 넣습니다.</span></div>`;
+  let h=`<div class="fields"><label class="fld"><span>요청 마감일</span><input type="date" id="sfRqDl" value="${esc(dl)}" ${can?'':'disabled'}></label><label class="fld"><span>1인 필수 휴무 상한(일)</span><input type="number" id="sfRqMx" min="0" max="31" value="${mx}" ${can?'':'disabled'}></label><span class="msg">요청은 「근무표」 탭에서 「요청 입력」으로 전환한 뒤 칸을 선택해 넣거나, 아래에 엑셀에서 복사해 붙여넣습니다.</span></div>`;
   h+='<div class="sfscr"><table class="slt sfrt"><tr><th>직원</th><th>필수 휴무</th><th>희망 휴무</th><th>연차</th><th>희망 근무조</th><th>내용</th></tr>';
   for(const e of emps){const r=sfReq(ym,e.id),L=Object.entries(r).sort((a,b)=>a[0]-b[0]),c=t=>L.filter(([,x])=>t(x)).length,mo=c(x=>x.t==='O'&&x.must);
     h+=`<tr><td class="l"><b>${esc(e.nm)}</b> <small>${esc(e.dept||'')}</small></td><td class="c${mo>mx?' sfover':''}">${mo}${mo>mx?' (상한 초과)':''}</td><td class="c">${c(x=>x.t==='O'&&!x.must)}</td><td class="c">${c(x=>x.t==='L')}</td><td class="c">${c(x=>x.t==='S')}</td><td class="l">${L.map(([d,x])=>tL(`${d}일 ${x.t==='O'?(x.must?'필수휴무':'희망휴무'):x.t==='L'?'연차':x.c||''}`,`${d} ${x.t==='O'?(x.must?'Must be off':'Prefers off'):x.t==='L'?'Annual leave':x.c||''}`)).join(', ')||'–'}</td></tr>`;}
-  h+='</table></div><details class="sfimp"><summary>엑셀에서 붙여 넣기</summary><p class="msg">한 줄에 「이름 · 날짜(일) · 종류」를 탭(엑셀 칸)으로 나눠 붙여 넣습니다. 종류: 필수휴무 · 희망휴무 · 연차 · 근무조 코드(예: E1). 날짜는 「5」, 「5,6,7」, 「5-7」 모두 됩니다.</p><textarea id="sfRqImp" rows="6" placeholder="'+tL('김하늘\t5-7\t필수휴무&#10;박서준\t12\t연차&#10;이도윤\t20\tL1','SP0101\t5-7\trequired day off&#10;SP0102\t12\tannual leave&#10;SP0103\t20\tL1')+'"></textarea><div class="fields"><button class="btn pri" id="sfRqGo">가져오기</button><span class="msg" id="sfRqMsg"></span></div></details>';
+  h+='</table></div><details class="sfimp"><summary>엑셀에서 붙여넣기</summary><p class="msg">한 줄에 「이름 · 날짜(일) · 종류」를 탭(엑셀 칸)으로 나눠 붙여넣습니다. 종류: 필수휴무 · 희망휴무 · 연차 · 근무조 코드(예: E1). 날짜는 「5」, 「5,6,7」, 「5-7」 모두 됩니다.</p><textarea id="sfRqImp" rows="6" placeholder="'+tL('김하늘\t5-7\t필수휴무&#10;박서준\t12\t연차&#10;이도윤\t20\tL1','SP0101\t5-7\trequired day off&#10;SP0102\t12\tannual leave&#10;SP0103\t20\tL1')+'"></textarea><div class="fields"><button class="btn pri" id="sfRqGo">가져오기</button><span class="msg" id="sfRqMsg"></span></div></details>';
   $('sf-req').innerHTML=h;}
 function sfReqImport(){const ym=SF.ym,N=sfDays(ym),emps=sfEmps(SF.stn,''),P=sfPats(),by={};let ok=0,bad=[];
   for(const ln of $('sfRqImp').value.split(/\r?\n/)){if(!ln.trim())continue;const a=ln.split(/\t|,(?=\D)/).map(s=>s.trim());const e=emps.find(x=>x.nm===a[0]||x.no===a[0]);if(!e||a.length<3){bad.push(ln);continue;}
@@ -307,11 +307,11 @@ function sfRenderPat(){const P=Object.values(sfPats()).sort((a,b)=>'WTSOHLX'.ind
   h+=`</table></div>${can?`<div class="fields"><label class="fld"><span>새 코드</span><input id="sfPatNew" class="mono" maxlength="4" style="width:64px" placeholder="L3"></label><button class="btn pri" id="sfPatAdd">패턴 추가</button>${P.length?'':'<button class="btn" id="sfPat0">예시 패턴(운송) 불러오기</button>'}<span class="msg" id="sfPatMsg"></span></div>`:''}`;
   $('sf-pat').innerHTML=h;}
 function sfPatChange(el){const tr=el.closest('[data-pat]');if(!tr)return;const k='pat|'+tr.dataset.pat,p=JSON.parse(JSON.stringify(sfRec(k)));if(!p)return;const f=el.dataset.f;let v=el.value;
-  if(f==='s'||f==='e'||f==='bs'){v=v.trim();if(v&&sfHM(v)==null){sfFlash('sfPatMsg','시각은 05:30처럼 넣으세요(24:00까지).');return;}if(v){const m=sfHM(v);v=pad(Math.floor(m/60))+':'+pad(m%60);}}
+  if(f==='s'||f==='e'||f==='bs'){v=v.trim();if(v&&sfHM(v)==null){sfFlash('sfPatMsg','시각은 05:30처럼 입력하세요(24:00까지).');return;}if(v){const m=sfHM(v);v=pad(Math.floor(m/60))+':'+pad(m%60);}}
   p[f]=f==='b'?+v||0:v;const x=SF_WORK(p.k)?sfPatCalc(p,sfSetOf(SF.stn)):null;
   if(x&&x.bi&&(f==='bs'||f==='b')){sfFlash('sfPatMsg',`휴게 시작 ${p.bs}부터 ${p.b}분이 근무 시간(${p.s}–${p.e}) 안에 들어가지 않아 저장하지 않았습니다.`);sfRenderPat();return;}   // 오입력은 저장 제한(3.26.4)
   sfPut(k,p);sfRenderPat();sfFlash('sfPatMsg',x&&x.bi?`저장했습니다. 휴게 시작 ${p.bs}이 바뀐 근무 시간 밖이 되었습니다 — 휴게 시작을 수정해 주세요.`:'저장했습니다.');}
-function sfPatAdd(){const c=($('sfPatNew').value||'').trim();if(!c){sfFlash('sfPatMsg','코드를 넣으세요.');return;}if(sfRec('pat|'+c)){sfFlash('sfPatMsg','이미 있는 코드입니다.');return;}sfPut('pat|'+c,{c,n:'새 근무',dept:'',k:'W',s:'09:00',e:'18:00',b:60,bs:'',sk:'',col:'#eef2ff'});sfRenderPat();}
+function sfPatAdd(){const c=($('sfPatNew').value||'').trim();if(!c){sfFlash('sfPatMsg','코드를 입력하세요.');return;}if(sfRec('pat|'+c)){sfFlash('sfPatMsg','이미 있는 코드입니다.');return;}sfPut('pat|'+c,{c,n:'새 근무',dept:'',k:'W',s:'09:00',e:'18:00',b:60,bs:'',sk:'',col:'#eef2ff'});sfRenderPat();}
 function sfPat0(){for(const a of SF_PAT0){if(sfRec('pat|'+a[0]))continue;planSave('sft','pat|'+a[0],{smp:1,c:a[0],n:a[1],dept:a[2],k:a[3],s:a[4],e:a[5],b:a[6],bs:a[7],sk:a[8],col:a[9]});}dirty();}
 
 /* 필요 인원 탭 */
@@ -432,8 +432,8 @@ function sfWire(){
   g.addEventListener('keydown',e=>{if(SF.tab!=='ros'||!SF.sel.length)return;const P=sfPats();
     if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();SF.mode==='w'?sfApply(''):sfSetReq('');return;}
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$('sfUndo').click();return;}
-    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='c'){e.preventDefault();const ids=sfRowIds(),R=sfRos(SF.ym,SF.stn),rows=[...new Set(SF.sel.map(x=>x[0]))].sort((a,b)=>ids.indexOf(a)-ids.indexOf(b)),ds=SF.sel.map(x=>x[1]),d0=Math.min(...ds),d1=Math.max(...ds);SF.clip=rows.map(r=>{const a=(R.a||{})[r]||{},o=[];for(let d=d0;d<=d1;d++)o.push(a[d]||'');return o;});sfFlash('sfMsg',`${rows.length}명 × ${d1-d0+1}일 복사 — 붙여 넣을 첫 칸을 선택하고 Ctrl+V`);return;}
-    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='v'){e.preventDefault();if(!SF.clip)return;const ids=sfRowIds(),[eid,d]=SF.sel[0],i0=ids.indexOf(eid),N=sfDays(SF.ym);let n=0;sfEditRos(R=>{SF.clip.forEach((row,ri)=>{const id=ids[i0+ri];if(!id)return;const a=R.a[id]=R.a[id]||{},lk=R.lk[id]||{};row.forEach((c,ci)=>{const dd=d+ci;if(dd>N||lk[dd])return;if(c)a[dd]=c;else delete a[dd];n++;});});},'');sfFlash('sfMsg',`${n}칸 붙여 넣었습니다.`);return;}
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='c'){e.preventDefault();const ids=sfRowIds(),R=sfRos(SF.ym,SF.stn),rows=[...new Set(SF.sel.map(x=>x[0]))].sort((a,b)=>ids.indexOf(a)-ids.indexOf(b)),ds=SF.sel.map(x=>x[1]),d0=Math.min(...ds),d1=Math.max(...ds);SF.clip=rows.map(r=>{const a=(R.a||{})[r]||{},o=[];for(let d=d0;d<=d1;d++)o.push(a[d]||'');return o;});sfFlash('sfMsg',`${rows.length}명 × ${d1-d0+1}일 복사 — 붙여넣을 첫 칸을 선택하고 Ctrl+V`);return;}
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='v'){e.preventDefault();if(!SF.clip)return;const ids=sfRowIds(),[eid,d]=SF.sel[0],i0=ids.indexOf(eid),N=sfDays(SF.ym);let n=0;sfEditRos(R=>{SF.clip.forEach((row,ri)=>{const id=ids[i0+ri];if(!id)return;const a=R.a[id]=R.a[id]||{},lk=R.lk[id]||{};row.forEach((c,ci)=>{const dd=d+ci;if(dd>N||lk[dd])return;if(c)a[dd]=c;else delete a[dd];n++;});});},'');sfFlash('sfMsg',`${n}칸 붙여넣었습니다.`);return;}
     const mv={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]}[e.key];if(mv){e.preventDefault();const ids=sfRowIds(),[eid,d]=SF.sel[SF.sel.length-1],i=Math.max(0,Math.min(ids.length-1,ids.indexOf(eid)+mv[0])),nd=Math.max(1,Math.min(sfDays(SF.ym),d+mv[1]));const nx=[ids[i],nd];
       SF.sel=e.shiftKey&&SF.anchor?sfSelRect(SF.anchor,nx):[nx];if(!e.shiftKey)SF.anchor=nx;sfSelPaint();const td=document.querySelector(`#sfTbl tr[data-eid="${nx[0]}"] td[data-d="${nx[1]}"]`);if(td)td.scrollIntoView({block:'nearest',inline:'nearest'});return;}
     // 코드 입력: 글자를 치면 모아서 일치하는 패턴 코드가 하나면 바로 넣음, Enter로 확정
@@ -446,7 +446,7 @@ function sfWire(){
   sec.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
     if(b.dataset.sx){SF.sx=SF.sx===b.dataset.sx?'':b.dataset.sx;sfRenderEmp();return;}
     if(b.id==='sfEmpAdd')sfEmpAdd();else if(b.dataset.del)sfEmpDel(b.dataset.del);else if(b.id==='sfSample2'){sfSample();SF.tab='ros';sfRender();}
-    else if(b.id==='sfPatAdd')sfPatAdd();else if(b.id==='sfPat0'){sfPat0();sfRenderPat();}else if(b.dataset.pdel){const c=b.dataset.pdel,p=sfRec('pat|'+c);if(p)ask(`근무 패턴 ${c}을 삭제하시겠습니까? (이미 넣은 칸은 「없는 코드」로 표시됩니다)`).then(ok=>{if(ok){sfPut('pat|'+c,Object.assign({},p,{del:1}));sfRenderPat();}});}
+    else if(b.id==='sfPatAdd')sfPatAdd();else if(b.id==='sfPat0'){sfPat0();sfRenderPat();}else if(b.dataset.pdel){const c=b.dataset.pdel,p=sfRec('pat|'+c);if(p)ask(`근무 패턴 ${c}을 삭제하시겠습니까? (이미 입력한 칸은 「없는 코드」로 표시됩니다)`).then(ok=>{if(ok){sfPut('pat|'+c,Object.assign({},p,{del:1}));sfRenderPat();}});}
     else if(b.id==='sfNeedCopy')sfNeedCopy();else if(b.id==='sfSetCopy')sfSetCopy();else if(b.id==='sfSetReset')sfSetReset();else if(b.id==='sfRqGo')sfReqImport();});}
 
 /* 3.76.0 확정 근무표 → E-HR 근태(서버 wk/shift). 날마다 근무 시각(지점 시간대) · 연장 · 야간 · 휴일 분 — 주 단위 · 월 평균(변형) 연장의 나머지는 그 달 마지막 근무일들에 얹음.

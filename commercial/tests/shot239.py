@@ -126,7 +126,7 @@ async def main():
             chk(r['sw']<=r['iw'] and not r['xss'] and r['img']==0 and r['tbl']==2 and '<img src=x' in r['txt'],'휴대폰: 가로 스크롤 없음 · 본문의 태그는 글자로만(실행되지 않음) · 표',r)
             async with M.expect_download(timeout=15000) as dl:
                 await M.click('.side .btn')
-            d=await dl.value;pth=await d.path();chk(d.suggested_filename=='계약서 초안.txt' and open(pth,encoding='utf-8').read().startswith('첨부 시험'),'첨부 내려받기: 파일 이름 · 내용',d.suggested_filename)
+            d=await dl.value;pth=await d.path();chk(d.suggested_filename=='계약서 초안.txt' and open(pth,encoding='utf-8').read().startswith('첨부 시험'),'첨부 다운로드: 파일 이름 · 내용',d.suggested_filename)
             await M.click('#sgRej');await M.wait_for_selector('#sgMemo');await M.click('#sgRgo');await M.wait_for_timeout(200);chk('reason' in (await M.inner_text('#sgRm')).lower(),'거절: 사유가 없으면 진행되지 않음')
             await M.fill('#sgMemo','Price needs to be renegotiated.');await M.click('#sgRgo');await M.wait_for_selector('.dn .ic.no',timeout=10000);t=await M.inner_text('body');chk('You declined to sign' in t and 'PDF' not in t,'거절 완료 화면',t[:200])
             for lang,when,person in [('en','Declined at','Declined by'),('ko','거절 일시','거절한 사람'),('ja','拒否日時','拒否者')]:

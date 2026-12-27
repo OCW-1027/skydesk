@@ -42,7 +42,7 @@ function sisFc(){const F=SIS.f,v=$('sisV'),{A,C}=sfcData(F),nm=SISCMPN[F.cmp]||'
   v.innerHTML=`<div class="scard"><h4>운임 등급 · 예약 시점 <small>${esc(sisPerTxt(F))}${F.reg?' · '+esc(F.reg):''}${F.rts.length?' · '+esc(F.rts.join(', ')):''} · 판매 줄마다 만든 가상 예약 분포(합계는 실적과 같음)</small></h4>
    <p class="srmsg" id="sfcCon">${esc(con)}</p>
    <div class="siskp sfckp">${kp.map(([t,b,s])=>`<div class="sk"><span>${t}</span><b>${b}</b><small>${s}</small></div>`).join('')}</div>
-   <div class="sfr"><button class="btn" data-sfca="csv">CSV 내려받기(등급 × 예약 시점)</button></div></div>
+   <div class="sfr"><button class="btn" data-sfca="csv">CSV 다운로드(등급 × 예약 시점)</button></div></div>
   <div class="sisg2"><div class="scard"><h4>예약 곡선 <small>출발 며칠 전까지 몇 %가 예약했나(누적)</small></h4>${sfcCurveSvg(sfcCurve(A),C?sfcCurve(C):null,nm)}</div>
    <div class="scard"><h4>예약 시점별</h4><div class="stw"><table class="stbl" id="sfcLt"><thead><tr><th>예약 시점</th><th>탑승객</th><th>비중</th>${C?`<th class="sc">${esc(nm)} 대비</th>`:''}<th>평균 운임(원)</th><th>많은 등급</th></tr></thead><tbody>
    ${SFC_LT.map((x,l)=>{const [p,f]=sfcLt(A,l),sh=p/A.T*100,c=C?sfcLt(C,l)[0]/C.T*100:NaN,tr=SFC_RBD.map((q,r)=>[q[0],A.P[r*SFC_NL+l]]).sort((a,b)=>b[1]-a[1]).slice(0,2).map(q=>q[0]).join(' · ');

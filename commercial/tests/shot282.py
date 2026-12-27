@@ -37,8 +37,8 @@ def run(browser):
     a = page(A, 'a', go='cfg'); a.evaluate("()=>{begin();for(let i=0;i<12;i++)setI('VL'+(1000+i)+'|2027-01-10|ICN',{dt:i+1});end();__tw.f().dirty();}"); a.locator('#bcsOn').wait_for(); a.wait_for_function("/꺼짐/.test(document.getElementById('bcsMsg').textContent)")
     check(not a.locator('#bcsUp').is_visible() and not a.locator('#bcsLive').is_visible(), '준비 전: 올리기 · 적용 단추 없음')
     a.click('#bcsOn'); a.wait_for_function("/준비 켜짐/.test(document.getElementById('bcsMsg').textContent)")
-    a.click('#bcsLive'); cfm(a); a.wait_for_function("/먼저 올려/.test(document.getElementById('bcsMsg').textContent)"); check(True, '올린 자료가 없으면 적용하지 않고 안내')
-    a.click('#bcsUp'); a.wait_for_function("/올리기 끝/.test(document.getElementById('bcsMsg').textContent)", timeout=30000); a.click('#bcsLive'); a.locator('#cfmOk').wait_for(); t = a.inner_text('#cfmMsg'); a.click('#cfmOk'); a.wait_for_function("/전 직원 적용 중/.test(document.getElementById('bcsMsg').textContent)", timeout=15000)
+    a.click('#bcsLive'); cfm(a); a.wait_for_function("/먼저 업로드/.test(document.getElementById('bcsMsg').textContent)"); check(True, '올린 자료가 없으면 적용하지 않고 안내')
+    a.click('#bcsUp'); a.wait_for_function("/업로드 완료/.test(document.getElementById('bcsMsg').textContent)", timeout=30000); a.click('#bcsLive'); a.locator('#cfmOk').wait_for(); t = a.inner_text('#cfmMsg'); a.click('#cfmOk'); a.wait_for_function("/전 직원 적용 중/.test(document.getElementById('bcsMsg').textContent)", timeout=15000)
     check('보관' in t and a.locator('#bcsLvOff').is_visible() and not a.locator('#bcsUp').is_visible(), '적용: 확인 창에 보관 안내 · 적용 중에는 올리기 단추 없음', t); a.locator('#bcsBox').scroll_into_view_if_needed(); a.screenshot(path='/tmp/s282_cfg.png')
     ready(a); settle(a); a.evaluate("go('chart')")
 

@@ -36,7 +36,7 @@ async def main():
         for w in ['매출 달성률','비용 집행률','예산 없는 집행','마감 전(잠정)','매출 — 목표 · 실적 · 달성률','비용 — 예산 · 집행 · 집행률','80.0']:
             if w not in t:bad.append('screen word '+w)
         if '실적 대비' in await pg.inner_text('#bdV'):bad.append('old tab label')
-        # 실적 입력: 마감 달 잠김, 마감 단추, 표로 붙여 넣기 건너뜀
+        # 실적 입력: 마감 달 잠김, 마감 단추, 표로 붙여넣기 건너뜀
         await pg.click('#bdV button[data-v="act"]');await pg.wait_for_timeout(300);await pg.select_option('#bdOrg','OX');await pg.wait_for_timeout(300)
         lk=await pg.evaluate("[...document.querySelectorAll('#bdTbl input[data-r=\"0\"]')].map(x=>x.disabled).slice(0,4)");print('locked',lk)
         if lk!=[True,True,False,False]:bad.append('lock closed '+json.dumps(lk))

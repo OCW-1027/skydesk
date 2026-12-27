@@ -130,7 +130,7 @@ function acAudDraw(){const el=$('acMain');if(!el)return;$('acTtl').textContent='
     ${R.length?`<table class="audtbl"><thead><tr><th>일시</th><th>사용자</th><th>동작</th><th>대상</th><th>접속</th></tr></thead><tbody>${R.map(x=>`<tr><td data-l="일시" class="nw mono">${audT(x.t)}</td><td data-l="사용자">${x.nm?esc(x.nm):'<span class="msg">—</span>'}${x.lid?` <small class="mono">${esc(x.lid)}</small>`:''}</td><td data-l="동작"><b class="audact">${esc(audNm(x.act))}</b></td><td data-l="대상" class="audtg">${esc(audTg(x))||'<span class="msg">—</span>'}</td><td data-l="접속" class="mono" title="${esc(x.ua)}">${esc(x.ip)}</td></tr>`).join('')}</tbody></table>
       <div class="audmore"><span class="msg">${R.length}건 표시${AUD.more?'':' · 마지막'}</span>${AUD.more?`<button class="btn" data-aud="more">더 보기</button>`:''}</div>`:`<div class="gwempty"><p>조건에 맞는 기록이 없습니다.</p></div>`}</div>`;}
 async function audCsv(){const r=await gApi('GET','admin/audit?'+audQs({dl:1}));if(!r.ok){noticeMsg(r.err||'다운로드하지 못했습니다.',1);return;}if(!(r.rows||[]).length){noticeMsg('다운로드할 기록이 없습니다.',1);return;}
-  admCSV(`Liberaura_감사기록_${AUD.k}_${new Date().toISOString().slice(0,10)}.csv`,['기록 번호','일시(한국)','ID','이름','동작','동작 코드','대상','접속(가림)'],r.rows.map(x=>[x.id,audTF(x.t),x.lid,x.nm,audNm(x.act),x.act,audTg(x),x.ip]),1);if(r.more)noticeMsg('최근 5,000건만 다운로드했습니다. 기간을 나눠 받아 주세요.');}
+  admCSV(`Liberaura_감사기록_${AUD.k}_${new Date().toISOString().slice(0,10)}.csv`,['기록 번호','일시(한국)','ID','이름','동작','동작 코드','대상','접속(가림)'],r.rows.map(x=>[x.id,audTF(x.t),x.lid,x.nm,audNm(x.act),x.act,audTg(x),x.ip]),1);if(r.more)noticeMsg('최근 5,000건만 다운로드했습니다. 기간을 나누어 다운로드해 주세요.');}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-aud]');if(!b||!$('pAcl')||$('pAcl').hidden)return;const k=b.dataset.aud;
   const rd=()=>{AUD.from=($('audFrom')||{}).value||'';AUD.to=($('audTo')||{}).value||'';AUD.q=(($('audQ')||{}).value||'').trim();};
   if(k==='k'){rd();AUD.k=b.dataset.v;AUD.rows=null;acAudDraw();return;}
@@ -182,9 +182,9 @@ async function acExpDraw(){const el=$('acMain');if(!el)return;$('acTtl').textCon
   if(!EXP.L&&!EXP.busy){EXP.busy=1;el.innerHTML='<p class="msg">불러오는 중…</p>';await acExpLoad();EXP.busy=0;}
   if(!EXP.L){el.innerHTML=`<p class="msg ngc">${esc(EXP.msg||'목록을 불러오지 못했습니다.')}</p>`;return;}
   const tot=EXP.L.reduce((a,x)=>a+(x.no?0:x.n),0);
-  el.innerHTML=`<p class="msg">이 회사 서버(Garrula · 그룹웨어 · 인사 · 급여 · 계약 등)의 자료를 한 파일(JSON)로 내려받습니다 — 다른 시스템으로 옮기거나 별도로 보관할 때 사용합니다. 내려받은 내역은 업무 감사 기록에 남습니다.</p>
+  el.innerHTML=`<p class="msg">이 회사 서버(Garrula · 그룹웨어 · 인사 · 급여 · 계약 등)의 자료를 한 파일(JSON)로 다운로드합니다 — 다른 시스템으로 옮기거나 별도로 보관할 때 사용합니다. 다운로드한 내역은 업무 감사 기록에 남습니다.</p>
   <p class="msg">제외 항목: 비밀번호 값 · 로그인 · 알림 기기 · 로그인 실패 기록 · 첨부 파일 본문(목록은 포함) · <b>DM과 비공개 채널 글</b>(사생활). ${EXP.pay?'':'급여 · 퍼듐 자료는 급여 전사 조회 권한이 없어 제외됩니다. '}Liberaura 화면 자료(바차트 · 예약 입력 등 이 기기 자료)는 「설정 → 자료」의 백업으로 따로 받습니다.</p>
-  <div class="sfr"><button class="btn pri" data-exp="all"${EXP.busy?' disabled':''}>전체 내려받기(JSON, ${tot.toLocaleString()}줄)</button>${EXP.msg?`<span class="msg">${esc(EXP.msg)}</span>`:''}</div>
+  <div class="sfr"><button class="btn pri" data-exp="all"${EXP.busy?' disabled':''}>전체 다운로드(JSON, ${tot.toLocaleString()}줄)</button>${EXP.msg?`<span class="msg">${esc(EXP.msg)}</span>`:''}</div>
   <div class="stw"><table class="stbl"><thead><tr><th>표</th><th>내용</th><th>줄 수</th><th></th></tr></thead><tbody>${EXP.L.map(x=>`<tr><td class="nm mono" data-l="표">${esc(x.t)}</td><td class="nm" data-l="내용">${esc(EXPNM[x.t]||'')}</td><td data-l="줄 수">${x.no?'<span class="msg">권한 없음</span>':x.n.toLocaleString()}</td><td>${x.no||!x.n?'':`<button class="btn sm" data-exp="csv" data-t="${esc(x.t)}">CSV</button>`}</td></tr>`).join('')}</tbody></table></div>`;}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-exp]');if(!b||!$('pAcl')||$('pAcl').hidden||EXP.busy)return;const k=b.dataset.exp;
   if(k==='csv'){const t=b.dataset.t;EXP.busy=1;b.disabled=true;try{const R=await acExpTbl(t);const H=[...new Set(R.flatMap(r=>Object.keys(r)))];admCSV(`${t}_${today()}.csv`,H,R.map(r=>H.map(h=>r[h]==null?'':r[h])),true);}catch(er){noticeMsg(er.message||String(er),1);}finally{EXP.busy=0;b.disabled=false;}return;}
@@ -192,8 +192,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-exp]
     try{st.textContent='표 목록을 다시 확인하는 중…';await acExpLoad();const L=EXP.L.filter(x=>!x.no);   /* W540-17 받기 시작 때 표 · 건수를 다시 조회하고 빈 표도 실제로 받아 봄 */
       for(let i=0;i<L.length;i++){const x=L[i];st.textContent=i18nMsgL(`받는 중 ${i+1}/${L.length} — ${x.t}`);out[x.t]=await acExpTbl(x.t,n=>{st.textContent=i18nMsgL(`받는 중 ${i+1}/${L.length} — ${x.t} ${n.toLocaleString()}줄`);});}
       const me=(GS.me||{}),doc={meta:{app:'Liberaura Works',build:window.SD_BUILD||'',at:new Date().toISOString(),by:me.lid||me.nm||'',note:'비밀번호 값 · 로그인 · 알림 기기 · 첨부 파일 본문 · DM · 비공개 채널 글 제외'+(EXP.pay?'':' · 급여 · 퍼듐 제외'),tables:Object.fromEntries(Object.entries(out).map(([t,r])=>[t,r.length]))},tables:out};
-      acExpSave(`Liberaura_회사자료_${today()}.json`,JSON.stringify(doc),'application/json');EXP.msg=`내려받았습니다 — 표 ${L.length}개.`;}
-    catch(er){EXP.msg='내려받지 못했습니다: '+(er.message||er);}finally{EXP.busy=0;acExpDraw();}}});
+      acExpSave(`Liberaura_회사자료_${today()}.json`,JSON.stringify(doc),'application/json');EXP.msg=`다운로드했습니다 — 표 ${L.length}개.`;}
+    catch(er){EXP.msg='다운로드하지 못했습니다: '+(er.message||er);}finally{EXP.busy=0;acExpDraw();}}});
 /* ── 3.90.1 E8-⑤ 계획 정지 · 장애 공지 — 관리자가 올리면 모든 사람 화면 맨 위(로그인 화면 포함)에 띠로 보임. 끝 시각이 지나면 자동으로 내려감 ── */
 const SNK={plan:['계획 정지','#b45309','#fffbeb','#fcd34d'],down:['장애','#b91c1c','#fef2f2','#fca5a5'],done:['복구 완료','#047857','#ecfdf5','#6ee7b7'],info:['안내','#1d4ed8','#eff6ff','#93c5fd']};
 const snT=v=>{if(!v)return '';const d=new Date(v);return `${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;};
@@ -211,14 +211,14 @@ async function acNtcDraw(){const el=$('acMain');if(!el)return;$('acTtl').textCon
   const c=NTC.c,F=NTC.f,live=c&&(!c.to||c.to>Date.now());
   el.innerHTML=`<p class="msg">시스템 점검(계획 정지) · 장애 · 복구 소식을 모든 사람 화면 맨 위에 띠로 표시합니다. 로그인 화면에도 보이고, 끝 시각이 지나면 자동으로 내려갑니다. 사람마다 「✕」로 그 창에서만 닫을 수 있습니다. 올리고 내린 기록은 업무 감사 기록에 남습니다.</p>
   ${live?`<div class="scard"><h4>지금 게시 중</h4><p><b class="snk" style="background:${(SNK[c.kind]||SNK.info)[1]}">${(SNK[c.kind]||SNK.info)[0]}</b> <b>${esc(c.ttl)}</b> ${c.from||c.to?`<span class="msg">${snT(c.from)} ~ ${snT(c.to)}</span>`:''}</p>${c.body?`<p class="msg">${esc(c.body)}</p>`:''}<button class="btn" data-ntc="off">내리기</button></div>`:'<p class="msg">지금 게시 중인 공지가 없습니다.</p>'}
-  <div class="scard"><h4>새로 올리기${live?' (현재 공지 대체)':''}</h4>
+  <div class="scard"><h4>새 공지 등록${live?' (현재 공지 대체)':''}</h4>
    <div class="sfr"><span class="lb">종류</span>${Object.entries(SNK).map(([k,v])=>`<button class="sch${F.kind===k?' on':''}" data-ntc="k" data-v="${k}">${v[0]}</button>`).join('')}</div>
    <div class="sfr"><span class="lb">제목</span><input id="ntT" class="sisq" style="flex:1;max-width:520px" maxlength="80" placeholder="예: 12/20(토) 02:00 ~ 04:00 시스템 점검" value="${esc(F.ttl)}"></div>
    <div class="sfr"><span class="lb">내용</span><input id="ntB" class="sisq" style="flex:1;max-width:720px" maxlength="400" placeholder="예: 점검 중에는 Garrula · 결재 · 근태 입력을 사용할 수 없습니다." value="${esc(F.body)}"></div>
    <div class="sfr"><span class="lb">기간</span><input type="datetime-local" id="ntF" value="${esc(F.from)}"> ~ <input type="datetime-local" id="ntE" value="${esc(F.to)}"><span class="msg">끝 시각을 비우면 직접 내릴 때까지 보입니다.</span></div>
-   <div class="sfr"><button class="btn pri" data-ntc="post">올리기</button>${NTC.msg?`<span class="msg">${esc(NTC.msg)}</span>`:''}</div></div>`;}
+   <div class="sfr"><button class="btn pri" data-ntc="post">공지 등록</button>${NTC.msg?`<span class="msg">${esc(NTC.msg)}</span>`:''}</div></div>`;}
 document.addEventListener('input',e=>{const t=e.target;if(!t.id||!/^nt[TBFE]$/.test(t.id))return;const F=NTC.f;({ntT:()=>F.ttl=t.value,ntB:()=>F.body=t.value,ntF:()=>F.from=t.value,ntE:()=>F.to=t.value})[t.id]();});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-ntc]');if(!b||!$('pAcl')||$('pAcl').hidden)return;const k=b.dataset.ntc,F=NTC.f;NTC.msg='';
   if(k==='k'){F.kind=b.dataset.v;return acNtcDraw();}
   if(k==='off'){if(!await ask('지금 공지를 내리시겠습니까?'))return;const r=await gApi('POST','admin/sysntc',{off:1});NTC.c=r.ok?false:NTC.c;NTC.msg=r.ok?'공지를 내렸습니다.':(r.err||'내리지 못했습니다.');sysNtcShow(null);return acNtcDraw();}
-  if(k==='post'){const ms=v=>v?new Date(v).getTime():0,r=await gApi('POST','admin/sysntc',{kind:F.kind,ttl:F.ttl,body:F.body,from:ms(F.from),to:ms(F.to)});if(r.ok){NTC.c=r.ntc;NTC.msg='올렸습니다. 다른 사람 화면에는 5분 안에 보입니다.';try{sessionStorage.removeItem('sdNtcX');}catch(_){}sysNtcShow(r.ntc);}else NTC.msg=r.err||'올리지 못했습니다.';return acNtcDraw();}});
+  if(k==='post'){const ms=v=>v?new Date(v).getTime():0,r=await gApi('POST','admin/sysntc',{kind:F.kind,ttl:F.ttl,body:F.body,from:ms(F.from),to:ms(F.to)});if(r.ok){NTC.c=r.ntc;NTC.msg='등록했습니다. 다른 사람 화면에는 5분 안에 보입니다.';try{sessionStorage.removeItem('sdNtcX');}catch(_){}sysNtcShow(r.ntc);}else NTC.msg=r.err||'올리지 못했습니다.';return acNtcDraw();}});

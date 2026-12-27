@@ -9,7 +9,7 @@ async def main():
         await pg.add_init_script('window.__SD_NOLOGIN__=true');await pg.goto('file:///home/claude/barchart2/dist/index.html');await pg.wait_for_timeout(1500)
         print('0 tag:',await pg.inner_text('#seasonTag'),'| foot:',(await pg.inner_text('#notice'))[-16:])
         await pg.evaluate("go('slot')");await pg.wait_for_timeout(400)
-        # IATA 목록 붙여 넣기(형식 예)
+        # IATA 목록 붙여넣기(형식 예)
         print('1 built-in:',await pg.evaluate("['NRT','FUK','ICN','CJU','GMP','KIX','PUS','HKG'].map(c=>c+' '+slotLv(c,'W26').v+'('+slotLv(c,'W26').src+')').join(' / ')+' | PUY W26 '+slotLv('PUY','W26').v+' S27 '+slotLv('PUY','S27').v+' W27 '+slotLv('PUY','W27').src"))
         import openpyxl
         ws=openpyxl.load_workbook('/tmp/iata/a.xlsx',data_only=True).active
@@ -39,7 +39,7 @@ async def main():
         await pg.select_option('#slAp','');await pg.click('#slTab button[data-v="chk"]');await pg.wait_for_timeout(500);await pg.screenshot(path='/tmp/rw/sl3.png')
         await pg.click('#slTab button[data-v="cal"]');await pg.wait_for_timeout(300);print('7 cal soon:',await pg.evaluate("[...document.querySelectorAll('#sl-cal td.soon')].map(t=>t.querySelector('input').dataset.sc+' '+t.innerText.trim()).join(' ; ')"));await pg.screenshot(path='/tmp/rw/sl4.png')
         await pg.evaluate("go('todo')");await pg.wait_for_timeout(500);print('8 todo card:',await pg.evaluate("[...document.querySelectorAll('.tcard h3')].map(h=>h.innerText.replace(/\\n/g,' ')).filter(t=>t.indexOf('슬롯')>=0).join()"))
-        # 붙여 넣기
+        # 붙여넣기
         await pg.evaluate("go('slot')");await pg.click('#slTab button[data-v="led"]');await pg.click('#slPaste');await pg.fill('#slTxt',"공항\t구분\t편명\t상대공항\t시각\t요일\t시작\t종료\t기종\t상태\t역사적\t메모\nKIX\t도착\tTW301\tICN\t10:40\t매일\t\t\tB737\t배정\tY\tREF 123\nKIX\t출발\tTW302\tICN\t1150\t135\t2026-12-01\t2027-02-28\tA330-300\t신청\t\t\nKIX\t이상\tTW1\tICN\t99\t1\t\t\t\t\t\t")
         await pg.click('#slImp');await pg.wait_for_timeout(300);print('9 paste:',await pg.inner_text('#slImpMsg'))
         m=await b.new_page(viewport={'width':390,'height':800});await m.add_init_script('window.__SD_NOLOGIN__=true');await m.goto('file:///home/claude/barchart2/dist/index.html');await m.wait_for_timeout(1200);await m.evaluate("go('slot')");await m.wait_for_timeout(600);await m.screenshot(path='/tmp/rw/sl5.png')

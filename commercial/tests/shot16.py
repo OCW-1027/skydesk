@@ -29,7 +29,7 @@ async def main():
         await pg.click('#siApply');await pg.wait_for_timeout(300);print('   confirm',(await pg.inner_text('#cfmMsg')).replace('\n',' / ')[:160])
         await pg.click('#cfmOk');await pg.wait_for_timeout(500)
         n1=await pg.evaluate("DB.pats.filter(p=>p.sn==='W26').length")
-        print('   applied',n0,'->',n1,'|',await pg.inner_text('#siMsg'),'| HAN',await pg.evaluate("!!DB.stn.HAN"),'| row label',await pg.evaluate("[...document.querySelectorAll('#patTbl td')].filter(td=>td.textContent==='붙여 넣기').length"))
+        print('   applied',n0,'->',n1,'|',await pg.inner_text('#siMsg'),'| HAN',await pg.evaluate("!!DB.stn.HAN"),'| row label',await pg.evaluate("[...document.querySelectorAll('#patTbl td')].filter(td=>td.textContent==='붙여넣기').length"))
         # 바차트에 새 편 나옴
         print('   legs TW9001 on 12-01',await pg.evaluate("genLegs((dnum('2026-12-01')-1)*1440,(dnum('2026-12-01')+1)*1440).filter(l=>l.fn==='TW9001'&&l.date==='2026-12-01').length"),'| TW102 gone',await pg.evaluate("genLegs((dnum('2026-12-01')-1)*1440,(dnum('2026-12-03'))*1440).filter(l=>l.fn==='"+gone.split('\t')[0]+"').length"))
         # 4) 휴지통에서 복원

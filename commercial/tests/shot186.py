@@ -1,4 +1,4 @@
-# 3.72.0 인원 현황: 입퇴사 추이 그래프(재직 선 · 입사/퇴직 막대 · 표로 보기) · 인사 기록 전체 내려받기(.xlsx — 기본 + 인사기록카드 시트, 퇴직자 포함 칩) (PC · 휴대폰)
+# 3.72.0 인원 현황: 입퇴사 추이 그래프(재직 선 · 입사/퇴직 막대 · 표로 보기) · 인사 기록 전체 다운로드(.xlsx — 기본 + 인사기록카드 시트, 퇴직자 포함 칩) (PC · 휴대폰)
 import asyncio,json,os,re,subprocess,time,urllib.request,zipfile,io
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8886;U=f'http://localhost:{PORT}/'
@@ -40,7 +40,7 @@ async def main():
                     await A.click('[data-hm=xout]');pr=await A.evaluate("document.querySelector('[data-hm=xout]').getAttribute('aria-pressed')")
                     async with A.expect_download(timeout=120000) as dl2:await A.click('[data-hm=xlsx]')
                     await (await dl2.value).save_as('/tmp/shot186b.xlsx');W2=openpyxl.load_workbook('/tmp/shot186b.xlsx');n2=W2.worksheets[0].max_row;sts=set(c.value for c in W2.worksheets[0]['L'][1:])
-                    chk(pr=='true' and n2>=nr and '재직' in sts,'PC: 퇴직자 포함 칩 → 다시 내려받기',[pr,nr,n2,list(sts)[:5]])
+                    chk(pr=='true' and n2>=nr and '재직' in sts,'PC: 퇴직자 포함 칩 → 다시 다운로드',[pr,nr,n2,list(sts)[:5]])
                 await cx.close()
             await b.close()
         chk(not E,'화면 오류 없음',E)

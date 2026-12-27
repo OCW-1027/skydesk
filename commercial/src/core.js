@@ -503,7 +503,7 @@ function sltRecon(sn,ap){plnInit();const act=sltRecs().filter(x=>x.sn===sn&&'RKO
   return {miss,diff,extra};}
 // 30일 이내의 슬롯 조정 일정(오늘 할 일)
 function sltDue(todayStr,days){plnInit();const tn=dnum(todayStr),out=[];for(const sn of new Set([...DB.seasons.map(s=>s.id),...Object.keys(SLT_CAL0)])){const c=sltCal(sn);for(const k in SLT_CALN){if(!c[k])continue;const d=dnum(c[k])-tn;if(d>=0&&d<=days)out.push({d,sn,k,date:c[k]});}}return out.sort((a,b)=>a.d-b.d);}
-/* IATA 레벨 2 · 3 공항 목록(WASG 부속 12.7) — 내장분(IATA0) 또는 붙여 넣은 최신분(DB.slt._iata) 중 갱신일이 늦은 것 */
+/* IATA 레벨 2 · 3 공항 목록(WASG 부속 12.7) — 내장분(IATA0) 또는 붙여넣은 최신분(DB.slt._iata) 중 갱신일이 늦은 것 */
 let _iataC=null,_iataK='';
 function iataList(){plnInit();const o=DB.slt._iata,src=o&&o.rows&&(o.upd||'')>=IATA0.upd?o:IATA0,k=src.upd+'|'+src.rows.length+'|'+(src===IATA0?0:1);if(_iataK===k)return _iataC;const by={},n=src.seasons.length;
   for(const ln of src.rows.split('\n')){const a=ln.split('\t');if(!a[0])continue;const L={};src.seasons.forEach((s,i)=>L[s]=a[1+i]||'');by[a[0]]={L,mail:a[1+n]||'',portal:a[2+n]||'',web:a[3+n]||'',note:a[4+n]||'',city:a[5+n]||'',cty:a[6+n]||''};}
@@ -606,7 +606,7 @@ function enterers(){const now=Date.now(),P={};
   const A=DB.adm;if(A&&A.on)for(const id in A.users){const x=A.users[id];if(x.del||x.role==='V')continue;const p=P[x.nm]=P[x.nm]||{nm:x.nm,last:0,d7:0,d30:0};p.stn=x.role==='E'&&x.stn?x.stn:'전체';p.role=x.role;}
   return Object.values(P).sort((a,b)=>b.last-a.last||(a.nm<b.nm?-1:1));}
 
-/* ═════════ 3회차: 스케줄 내보내기 · 붙여 넣어 가져오기 · 대체편 ═════════ */
+/* ═════════ 3회차: 스케줄 내보내기 · 붙여넣어 가져오기 · 대체편 ═════════ */
 const SCH_COLS=['편명','출발지','도착지','출발(현지)','도착(현지)','요일','기종','적용 시작','적용 종료'];
 const TYN={B737:'NB','B737-8':'NB',B738:'NB',B38M:'NB','737':'NB','7M8':'NB','738':'NB','737-8':'NB','737-800':'NB','B737-800':'NB',NB:'NB',
   'A330-300':'A333',A333:'A333','333':'A333','A330-200':'A332',A332:'A332','332':'A332','B777-300ER':'B77W',B77W:'B77W','77W':'B77W','777':'B77W','B777':'B77W','777-300ER':'B77W',
@@ -636,7 +636,7 @@ function pDate(raw){const s=String(raw==null?'':raw).trim();if(!s)return '';cons
 const SCH_HDR=[['fn',/편명|FLT|FLIGHT|^FN$|^NO\.?$/],['fr',/출발지|출발\s*공항|^FROM$|ORIG|DEP\s*(STN|APT|AIRPORT)|^DEP$/],['to',/도착지|도착\s*공항|^TO$|DEST|ARR\s*(STN|APT|AIRPORT)|^ARR$/],
   ['dep',/출발|STD|ETD|DEP\s*TIME|DEPARTURE/],['arr',/도착|STA|ETA|ARR\s*TIME|ARRIVAL/],['dow',/요일|DOW|DAYS|FREQ|운항일/],['ty',/기종|EQP|EQUIP|TYPE|ACFT|A\/C|AIRCRAFT/],
   ['ef',/시작|EFF|FROM\s*DATE|VALID\s*FROM|BEGIN|START/],['et',/종료|DISC|UNTIL|TO\s*DATE|VALID\s*TO|^END$/]];
-// 붙여 넣은 표 → 줄마다 {fn,fr,to,dep,arr,dow,ty,ef,et,err[],note[]}
+// 붙여넣은 표 → 줄마다 {fn,fr,to,dep,arr,dow,ty,ef,et,err[],note[]}
 function schParse(txt){const G=parseGrid(txt).filter(r=>r.some(c=>c!==''));if(!G.length)return {rows:[],map:null,head:false};
   const h0=G[0].map(c=>String(c).trim().toUpperCase()),map={};let hit=0;
   h0.forEach((c,i)=>{if(!c||pClock(c)!=null)return;for(const [k,re] of SCH_HDR)if(!(k in map)&&re.test(c)){map[k]=i;hit++;break;}});
@@ -669,7 +669,7 @@ function schDiff(sn,P,mode){const ok=P.rows.filter(r=>!r.err.length),cur=DB.pats
   const bs=(a,b)=>schSort(a.p||a.r,b.p||b.r);chg.sort(bs);add.sort(bs);del.sort(bs);
   return {sn,mode,same,chg,add,del,dup,bad:P.rows.filter(r=>r.err.length),newApt:P.newApt.filter(c=>ok.some(r=>r.fr===c||r.to===c)),total:P.rows.length};}
 function schApply(D,label){const sn=D.sn,before=DB.pats.filter(p=>p.sn===sn);
-  toTrash('sched',label||`${sn} 시즌 스케줄 — 붙여 넣기 전 ${before.length}줄`,{sn,pats:before});
+  toTrash('sched',label||`${sn} 시즌 스케줄 — 붙여넣기 전 ${before.length}줄`,{sn,pats:before});
   D.newApt.forEach(c=>{if(!DB.stn[c]&&APT[c])DB.stn[c]={n:APT[c][0],z:APT[c][1],kr:APT[c][2]};});
   const pick=r=>({dep:r.dep,arr:r.arr,dow:r.dow,ty:r.ty,ef:r.ef||'',et:r.et||'',src:'I'});
   D.chg.forEach(x=>Object.assign(x.p,pick(x.r)));

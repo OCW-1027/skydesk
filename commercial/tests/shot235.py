@@ -1,4 +1,4 @@
-# 3.144.0 A6 2단계 — 메이커 시험 화면: 상태 · 켜기 · 이 기기 바차트 올리기 · 서버 자료와 비교(이 기기 자료는 그대로), 담당 밖 거절은 gapi_bc2
+# 3.144.0 A6 2단계 — 메이커 시험 화면: 상태 · 켜기 · 이 기기 바차트 업로드 · 서버 자료와 비교(이 기기 자료는 그대로), 담당 밖 거절은 gapi_bc2
 import asyncio,json,os,re,subprocess,sys,time,urllib.request,urllib.parse
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8855;U=f'http://localhost:{PORT}/'
@@ -29,9 +29,9 @@ async def main():
             await A.click('#bcsSt');await A.wait_for_function("/꺼짐|Off/.test(document.getElementById('bcsMsg').textContent)",timeout=10000)
             await A.click('#bcsOn');await A.wait_for_function("/켜짐|On/.test(document.getElementById('bcsMsg').textContent)",timeout=10000)
             chk('co-test' in await A.inner_text('#bcsMsg'),'켜기 → 회사 ID co-test')
-            await A.click('#bcsUp');await A.wait_for_function("/올리기 끝|Upload done/.test(document.getElementById('bcsMsg').textContent)",timeout=30000)
+            await A.click('#bcsUp');await A.wait_for_function("/업로드 완료|Upload done/.test(document.getElementById('bcsMsg').textContent)",timeout=30000)
             m=await A.inner_text('#bcsMsg');chk(re.search(r'저장 (\d[\d,]*) · 실패 0',m) and int(re.search(r'저장 (\d[\d,]*)',m).group(1).replace(',',''))==n0,f'올리기 → {n0}행 저장 · 실패 0',m)
-            await A.click('#bcsUp');await A.wait_for_function("/올리기 끝|Upload done/.test(document.getElementById('bcsMsg').textContent) && /바뀐 0행/.test(document.getElementById('bcsMsg').textContent)",timeout=30000)
+            await A.click('#bcsUp');await A.wait_for_function("/업로드 완료|Upload done/.test(document.getElementById('bcsMsg').textContent) && /바뀐 0행/.test(document.getElementById('bcsMsg').textContent)",timeout=30000)
             chk(True,'다시 올리기 → 바뀐 행 0(같은 내용은 보내지 않음)')
             await A.click('#bcsCmp');await A.wait_for_function("/비교 끝|Compared/.test(document.getElementById('bcsMsg').textContent)",timeout=30000)
             m=await A.inner_text('#bcsMsg');chk(f'같음 {n0:,}' in m and '다름 0' in m and '서버에만 0' in m and '이 기기에만 0' in m,'비교 → 모두 같음',m)

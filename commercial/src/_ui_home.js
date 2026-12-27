@@ -47,7 +47,7 @@ async function wxDcFill(l){const box=$('stDcWx');if(!box||!l)return;const ic=wxI
   $('stDcWxB').onclick=()=>{const r=$('stDr');if(r){r.value=(r.value?r.value+' · ':'')+'METAR '+txt;r.focus();}};}
 
 /* ── 홈 ── */
-const HMCAT={nn:['노네임 마감 임박',2,'sal'],lv:['실시간 결항 · 지연',2,'ops'],wx:['기상 위험',1,'ops'],dc:['지연 코드 미입력',1,'ops'],gap:['목표 미달',1,'sal'],fc:['최종 예약률 목표 미달 예상',1,'sal'],gdl:['단체 · 인센티브 기한',1,'sal'],drop:['예약률 급락',1,'sal'],sl:['슬롯 조정 일정',1,'pln'],rt:['정기 업무 기한',1,'ops'],ql:['자격 · 출입증 만료',1,'ops'],old:['갱신 필요',0,'sal'],spa:['경쟁사 증편',0,'pln'],spd:['공급 자료 확인',0,'pln'],act:['조치 기한 지남',1,'all'],fs:['운임 조사 미입력',0,'sal'],cx:['부정기 · 전세 협의',0,'sal'],ovw:['내 입력 수정됨',0,'all'],bud:['사업계획 미달 · 초과',1,'pln'],nr:['스케줄에 없는 자사 편',1,'all']};
+const HMCAT={nn:['노네임 마감 임박',2,'sal'],lv:['실시간 결항 · 지연',2,'ops'],wx:['기상 위험',1,'ops'],dc:['지연 코드 미입력',1,'ops'],gap:['목표 미달',1,'sal'],fc:['최종 예약률 목표 미달 예상',1,'sal'],gdl:['단체 · 인센티브 기한',1,'sal'],drop:['예약률 급락',1,'sal'],sl:['슬롯 조정 일정',1,'pln'],rt:['정기 업무 기한',1,'ops'],ql:['자격 · 출입증 만료',1,'ops'],old:['갱신 필요',0,'sal'],spa:['경쟁사 증편',0,'pln'],spd:['공급 자료 확인',0,'pln'],act:['조치 기한 경과',1,'all'],fs:['운임 조사 미입력',0,'sal'],cx:['부정기 · 전세 협의',0,'sal'],ovw:['내 입력 수정됨',0,'all'],bud:['사업계획 미달 · 초과',1,'pln'],nr:['스케줄에 없는 자사 편',1,'all']};
 const HMSV=['참고','주의','긴급'],HMROLE={me:'내 업무',all:'전체',sal:'영업',ops:'운송',pln:'기획'};
 const hmRoleRaw=()=>HMROLE[u().hmRole]?u().hmRole:'all';
 /* 3.46.0 「내 업무」: 소속 부서로 영업 · 운송 · 기획을 고름(해당 없으면 전체) */
@@ -146,7 +146,7 @@ function hmWire(){wxCfgWire();$('hmRole').addEventListener('click',e=>{const b=e
     if(k==='dem'){MK.demOpen=1;go('mkt');setTimeout(()=>{const c=$('mkDem');if(c)c.scrollIntoView({block:'start'});},600);return;}
     if(k==='crw'){if(canPage('crw')){if(typeof CW!=='undefined')CW.view='my';go('crw');}return;}
     if(k==='dash'){go('dash');return;}if(k==='gw'){GW.box='apv';go('wk');return;}if(k==='stn'){const st=$('tdStn').value;go('stn');if(st&&DB.stn[st]){$('stSel').value=st;renderStn();}return;}if(k==='live'){go('live');return;}});
-  $('hmBrief').addEventListener('click',()=>brfOpen());$('brfClose').onclick=brfClose;$('brfCopy').onclick=async()=>{const ok=await clip(BRF.txt);$('brfMsg').textContent=ok===false?'이 화면에서는 복사할 수 없습니다.':'복사했습니다. 메일 · 메신저에 붙여 넣으세요.';};
+  $('hmBrief').addEventListener('click',()=>brfOpen());$('brfClose').onclick=brfClose;$('brfCopy').onclick=async()=>{const ok=await clip(BRF.txt);$('brfMsg').textContent=ok===false?'이 화면에서는 복사할 수 없습니다.':'복사했습니다. 메일 · 메신저에 붙여넣으세요.';};
   $('brfPrint').onclick=()=>{const w=window.open('','_blank');if(!w){$('brfMsg').textContent='팝업이 막혀 인쇄 창을 열지 못했습니다.';return;}w.document.write(`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>${tL('아침 브리핑','Morning briefing')}</title><style>body{font-family:'IBM Plex Sans KR',sans-serif;margin:16mm;font-size:12pt;line-height:1.7;color:#111}h1{font-size:16pt;margin:0 0 4px}.s{color:#555;font-size:10pt;margin-bottom:10px}h2{font-size:12.5pt;margin:12px 0 2px;border-bottom:1px solid #ccc}ul{margin:2px 0 0 18px;padding:0}footer{margin-top:14px;font-size:9pt;color:#666}</style></head><body>${$('brfBody').innerHTML}<footer>Liberaura · © ac-note.com</footer></body></html>`);w.document.close();w.focus();setTimeout(()=>w.print(),300);};}
 
 /* ── A2 아침 브리핑: 오늘 운항 · 어제 실적 · 기상 · 판매 · 시장 · 일정 · 확인 필요를 개조식 한 장으로 ── */

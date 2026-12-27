@@ -51,7 +51,7 @@ async def main():
                     await A.click('.hro [data-hro=load]');await A.wait_for_selector('.hrod[data-v="DX추진팀"]');chk(True,'저장한 안 불러오기')
                     await A.click('[data-hro=apv]');await A.wait_for_selector('#rqT',timeout=30000);await A.wait_for_function("document.getElementById('rqMain').innerText.includes('.csv')",timeout=30000)
                     ttl=await A.input_value('#rqT');body=await A.inner_text('#rqMain')
-                    chk('[품의] 2027 조직 개편 시험안 — 2027-01-01 시행'==ttl and all(x in body for x in ('개편 요약','부서별 인원','인원 이동 명단','DX추진팀','검토 사항')),'기안문으로 결재 올리기 — 제목 · 요약 · 인원표 · 이동 명단 · CSV 첨부',[ttl,body[:400]])
+                    chk('[품의] 2027 조직 개편 시험안 — 2027-01-01 시행'==ttl and all(x in body for x in ('개편 요약','부서별 인원','인원 이동 명단','DX추진팀','검토 사항')),'기안문으로 결재 상신 — 제목 · 요약 · 인원표 · 이동 명단 · CSV 첨부',[ttl,body[:400]])
                     await A.click('[data-rq="save"]');await A.wait_for_timeout(1500);s2,tm,_=call('GET','gw/tmp',None,ck);chk(s2==200 and any('조직 개편 시험안' in (x.get('ttl') or '') for x in tm.get('rows',[])),'서버가 기안 본문을 받아 임시 보관',[s2,str(tm)[:200]])
                 else:
                     m=await A.evaluate("document.documentElement.scrollWidth");chk(m<=w+1,'폰: 가로 넘침 없음',m)

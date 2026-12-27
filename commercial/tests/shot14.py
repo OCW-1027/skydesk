@@ -14,7 +14,7 @@ async def main():
         print('1) 80 →',b0,'| +5 shows',await cell.input_value(),'b',await pg.evaluate(f"enteredRec({{id:'{k}'}}).b"))
         await cell.fill('-10');await cell.press('Enter');await pg.wait_for_timeout(200);print('   -10 shows',await cell.input_value())
         await cell.fill('abc');await cell.press('Enter');await pg.wait_for_timeout(200);print('2) bad shows',await cell.input_value(),'|',await pg.inner_text('#enMsg'))
-        # 3) 붙여 넣기
+        # 3) 붙여넣기
         await pg.evaluate("""(()=>{const el=document.querySelector('#enTbl input[data-r="1"][data-c="0"]');el.focus();const dt=new DataTransfer();dt.setData('text/plain','70\\t71\\t72\\r\\n60\\t\\t62\\r\\n');el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true}));})()""")
         await pg.wait_for_timeout(200)
         g=await pg.evaluate("""[1,2].map(r=>[0,1,2].map(c=>{const e=document.querySelector(`#enTbl input[data-r="${r}"][data-c="${c}"]`);return e?e.value:'·';}))""")

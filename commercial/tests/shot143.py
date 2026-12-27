@@ -1,4 +1,4 @@
-# 3.46.0 문서 편집기 — 편집기 · HTML · 텍스트 보기 오가기, 서식 단추, 표 다루기, 붙여 넣기 정리, 기본 틀, 화면(PC · 휴대폰). 서버 없이(파일) 편집기만 띄워 봄
+# 3.46.0 문서 편집기 — 편집기 · HTML · 텍스트 보기 오가기, 서식 단추, 표 다루기, 붙여넣기 정리, 기본 틀, 화면(PC · 휴대폰). 서버 없이(파일) 편집기만 띄워 봄
 import asyncio, os, re, json
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__)); E=[]; R=[]
@@ -44,10 +44,10 @@ async def main():
                 await P.click('#T [data-em="txt"]'); await P.fill('#T .sedsrc','바로 저장'); B=await P.evaluate("()=>__sed.sedBlocks(document.querySelector('#T .sedarea')).b")
                 chk(B==[{'t':'p','x':['바로 저장']}],'텍스트 · HTML 보기에 있는 채로 저장해도 수정한 내용이 읽힘',B)
                 await P.click('#T [data-em="ed"]')
-                # 붙여 넣기: 워드 비슷한 HTML
+                # 붙여넣기: 워드 비슷한 HTML
                 await P.evaluate("""()=>{const ed=document.querySelector('#T .sedarea');ed.innerHTML='<p><br></p>';ed.focus();const dt=new DataTransfer();dt.setData('text/html','<html><head><style>p{}</style></head><body><!--StartFragment--><h2>회의 결과</h2><p style="margin-left:40px">들여쓴 <span style="font-weight:700">문단</span></p><ul><li>첫째</li><li>둘째</li></ul><table><tr><td>x</td><td>y</td></tr></table><p><img src="a.png">그림 뒤</p><script>alert(3)</script><!--EndFragment--></body></html>');dt.setData('text/plain','회의 결과');ed.dispatchEvent(new ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true}));}""")
                 B=await P.evaluate("()=>__sed.sedBlocks(document.querySelector('#T .sedarea')).b"); html=await P.inner_html(ed)
-                chk([k['t'] for k in B][:4]==['h2','p','ul','tbl'] and B[1].get('ind')==1 and ['문단','b'] in B[1]['x'] and 'script' not in html and '<img' not in html,'붙여 넣기: 워드 · 웹의 제목 · 들여쓰기 · 굵게 · 목록 · 표를 살리고 그림 · 스크립트는 버림',B)
+                chk([k['t'] for k in B][:4]==['h2','p','ul','tbl'] and B[1].get('ind')==1 and ['문단','b'] in B[1]['x'] and 'script' not in html and '<img' not in html,'붙여넣기: 워드 · 웹의 제목 · 들여쓰기 · 굵게 · 목록 · 표를 살리고 그림 · 스크립트는 버림',B)
                 # 기본 틀 다시 넣기(확인 창) → 아니오
                 cnt=len(B); await P.click('#T [data-ec="tpl"]')
                 await P.wait_for_selector('#cfmNo')

@@ -64,10 +64,10 @@ const SZ = CREWA.sizing(ROTS, {}, { from, to: wTo, months: FULL ? 1 : 0.23 }), T
 { const x = await mkUser('pr6', '연동객실', '객실승무1팀'); sq.prepare(`INSERT INTO hr_emp(uid, job, base, st, join_d, u) VALUES(?, 'cc', 'TAE', 'on', '2020-01-01', 0) ON CONFLICT(uid) DO UPDATE SET job='cc', base='TAE', st='on'`).run(x.id); sq.prepare(`DELETE FROM cr_crew WHERE uid=?`).run(x.id);
   const [, pl] = await call(MK, 'GET', 'crew/pool'), [, pp] = await call(MK, 'GET', 'crew/people'), me = (pp.rows || []).find(r => r.uid === x.id), blank = (pl.rows || []).filter(r => r.job === 'cc' && !r.rank).reduce((s, r) => s + r.n, 0);
   ck(me && me.rank === 'CC' && blank === 0, 'W542-06 인사 연동 직원 등급: crew/people CC = crew/pool CC(빈 등급 0)', [me && me.rank, blank]); }
-/* ── Cloudflare D1 아끼기: 하루 저장 한도 ── */
+/* ── Cloudflare D1 아끼기: 1일 저장 한도 ── */
 { const [, m0] = await call(CS, 'GET', `crew/month?ym=${YM}`), [s1] = await call(CS, 'POST', 'crew/month', { ym: YM, wcap: 2000 }), [s2] = await call(MK, 'POST', 'crew/month', { ym: YM, wcap: m0.budget.used + 100 }), [s3, j3] = await call(MK, 'POST', 'crew/pool', { rows: [{ job: 'cc', rank: 'CC', base: 'TAE', types: [], n: 30 }] }), [, m1] = await call(CS, 'GET', `crew/month?ym=${YM}`);
   const [s4] = await call(MK, 'POST', 'crew/month', { ym: YM, wcap: FULL ? 400000 : 60000 });
-  ck(m0.budget.used > 0 && m0.budget.cap === 50000 && s1 === 404 && s2 === 200 && s3 === 429 && /한도/.test(j3.err) && m1.budget.used === m0.budget.used && s4 === 200, `하루 저장 한도: 명부 등록에 ${m0.budget.used}행 사용 · 기본 한도 50,000 · 한도를 넘으면 429(아무것도 저장 안 함) · 한도 바꾸기는 관리 권한만`, [m0.budget, s1, s2, s3, j3.err, m1.budget]); }
+  ck(m0.budget.used > 0 && m0.budget.cap === 50000 && s1 === 404 && s2 === 200 && s3 === 429 && /한도/.test(j3.err) && m1.budget.used === m0.budget.used && s4 === 200, `1일 저장 한도: 명부 등록에 ${m0.budget.used}행 사용 · 기본 한도 50,000 · 한도를 넘으면 429(아무것도 저장 안 함) · 한도 바꾸기는 관리 권한만`, [m0.budget, s1, s2, s3, j3.err, m1.budget]); }
 /* ── 인사 연동: 인사에서 운항 직군으로 들어온 사람 ── */
 sq.prepare(`INSERT INTO hr_emp(uid, job, base, st, u) VALUES(?, 'fc', 'TAE', 'on', ?)`).run(NEWFO.id, Date.now()); sq.prepare(`UPDATE users SET ttl='부기장' WHERE id=?`).run(NEWFO.id);
 { const [, pp] = await call(CS, 'GET', 'crew/people'), me = pp.rows.find(x => x.uid === NEWFO.id), [, mo] = await call(CS, 'GET', `crew/month?ym=${YM}`);
@@ -147,7 +147,7 @@ const srvLegs = async () => { const got = []; let after = ''; do { const [, r] =
     const [g1, j1] = await call(CS, 'GET', 'crew/leg?k=' + encodeURIComponent(lk)), [a1, ja] = await call(CS, 'POST', 'crew/extra', { k: lk, fn: 'TW1', kind: 'obs', nm: '점검 옵저버', note: '국토부' }), [a2] = await call(CS, 'POST', 'crew/extra', { k: lk, kind: 'zz', nm: 'x' });
     const [, j2] = await call(CS, 'GET', 'crew/leg?k=' + encodeURIComponent(lk)), [d1] = await call(CS, 'POST', `crew/extra/${ja.id}/del`, {}), [, j3] = await call(CS, 'GET', 'crew/leg?k=' + encodeURIComponent(lk));
     ck(g1 === 200 && j1.pairs.some(x => x.id === pr.id) && a1 === 200 && a2 === 400 && j2.extra.length === 1 && j2.extra[0].nm === '점검 옵저버' && d1 === 200 && j3.extra.length === 0, '3.53.0 편 → 페어링 · 승무원 · 추가 탑승자 넣기 · 빼기', [g1, j1.pairs.length, a1, a2, j2.extra.length, d1, j3.extra.length]); }
-  /* W480-05: 하루 한도 동시 저장 — 더하기 + 같은 묶음 안 확인 */
+  /* W480-05: 1일 한도 동시 저장 — 더하기 + 같은 묶음 안 확인 */
   await call(MK, 'POST', 'crew/month', { ym: YM, wcap: 1000 }); setUsed(0); const big = k => [...Array(200)].map((_, i) => mk(`QA${k}-${i}`, 'flt', d0 + 20 * D + i * 6 * H, d0 + 20 * D + i * 6 * H + 4 * H, 'bc'));
   gate(); const R5 = await Promise.all([call(CS, 'POST', 'crew/pairs', { rows: big('A') }), call(CS, 'POST', 'crew/pairs', { rows: big('B') })]);
   ck(R5.filter(x => x[0] === 200).length === 1 && R5.some(x => x[0] === 409 || x[0] === 429) && used() === 800 && n1(`SELECT COUNT(*) n FROM cr_pairs WHERE code LIKE 'QA%'`) === 200, 'W480-05 동시 저장: 한도 1,000행 안에서 한 요청(800행)만 · 사용량 800 그대로 기록', [R5.map(x => x[0]), used()]);

@@ -1,4 +1,4 @@
-/* ── D8 4단계: 영업 실적 분석의 「수익성」(⑥ 노선 · 지점 수익성, 비용 가정 입력)과 「계획 입력」(⑦ 계획 CSV 올리기 · 내려받기) ──
+/* ── D8 4단계: 영업 실적 분석의 「수익성」(⑥ 노선 · 지점 수익성, 비용 가정 입력)과 「계획 입력」(⑦ 계획 CSV 업로드 · 다운로드) ──
    비용 · 계획은 이 회사의 자료(DB.sisCost · DB.sisPlan)에 저장. 모두 가상 실적 위에서 계산하는 시연용 도구 */
 const SPF_CASK0={'단거리':78,'중거리':70,'장거리':63};   // 좌석 km당 운항비(원) — 가상 기본값
 const SPF_PAX0=14000;   // 승객당 변동비(공항 · 지상조업 · 기내식 · 판매 수수료, 원) — 가상 기본값
@@ -22,7 +22,7 @@ function sisPf(){const F=SIS.f,v=$('sisV'),C=spfCost(),R=spfRoutes(F).sort((a,b)
   v.innerHTML=`<div class="scard"><h4>노선 수익성 <small>${esc(sc)} · 단위 백만원 · 비용은 아래 가정으로 계산한 추정</small></h4>
    <p class="srmsg">${R.length?`${esc(sisPerTxt(F))} 추정 영업이익 ${spfW(T.pr)}백만원(이익률 ${T.rev>0?(T.pr/T.rev*100).toFixed(1):'–'}%). 노선 ${R.length}개 중 적자 ${loss.length}개${best?` · 이익이 가장 큰 노선 ${esc(best.rk)}(${spfW(best.pr)})`:''}${worst&&worst.pr<0?` · 적자가 가장 큰 노선 ${esc(worst.rk)}(${spfW(worst.pr)})`:''}.`:'선택한 조건에 운항 실적이 없습니다.'}</p>
    ${spfFlt(F)?'<p class="msg">노선 수익성은 위에서 선택한 판매 · 여행사 조건을 제외하고 전체 판매로 계산합니다. 비용이 편 전체의 비용이기 때문입니다.</p>':''}
-   <div class="sfr"><span class="lb">정렬</span>${[['pr','이익 큰 순'],['mg','이익률 순'],['belf','손익분기 탑승률 낮은 순']].map(([k,t])=>sisChip('spfs',k,t,(SIS.pfS||'pr')===k)).join('')}<button class="btn" data-spfa="csv">CSV 내려받기</button><button class="btn" data-spfa="prn">인쇄 · PDF</button></div>
+   <div class="sfr"><span class="lb">정렬</span>${[['pr','이익 큰 순'],['mg','이익률 순'],['belf','손익분기 탑승률 낮은 순']].map(([k,t])=>sisChip('spfs',k,t,(SIS.pfS||'pr')===k)).join('')}<button class="btn" data-spfa="csv">CSV 다운로드</button><button class="btn" data-spfa="prn">인쇄 · PDF</button></div>
    <div class="stw"><table class="stbl" id="spfRt"><thead><tr><th>노선</th><th>거리</th><th>탑승객</th><th>탑승률</th><th>손익분기 탑승률</th><th>매출</th><th>비용</th><th>영업이익</th><th>이익률</th><th>RASK(원)</th><th>CASK(원)</th></tr></thead><tbody>
    ${R.slice(0,200).map(r=>`<tr class="${r.pr<0?'ngr':''}"><td class="nm" data-l="노선">${esc(r.rk)}</td><td data-l="거리">${esc(r.haul)}</td><td data-l="탑승객">${Math.round(r.pax).toLocaleString()}</td><td data-l="탑승률">${isFinite(r.lf)?r.lf.toFixed(1)+'%':'–'}</td><td data-l="손익분기 탑승률">${isFinite(r.belf)?r.belf.toFixed(1)+'%':'–'}</td><td data-l="매출">${spfW(r.rev)}</td><td data-l="비용">${spfW(r.cost)}</td><td data-l="영업이익"><b>${spfW(r.pr)}</b></td><td data-l="이익률">${isFinite(r.mg)?r.mg.toFixed(1)+'%':'–'}</td><td data-l="RASK">${isFinite(r.rask)?r.rask.toFixed(1):'–'}</td><td data-l="CASK">${isFinite(r.cask)?r.cask.toFixed(1):'–'}</td></tr>`).join('')}</tbody>
    <tfoot><tr><td class="nm">합계</td><td></td><td></td><td></td><td></td><td>${spfW(T.rev)}</td><td>${spfW(T.cost)}</td><td><b>${spfW(T.pr)}</b></td><td>${T.rev>0?(T.pr/T.rev*100).toFixed(1)+'%':'–'}</td><td></td><td></td></tr></tfoot></table></div>
@@ -52,9 +52,9 @@ function sisPl(){const v=$('sisV'),y=splYear(),R=splRows(),n=Object.keys(R).leng
   const mine=Object.keys(R).filter(k=>k.split('|')[1].startsWith(y+'-')),P=splBase(y),rts=[...new Set(Object.keys(P).map(k=>k.split('|')[0]))].sort(),ms=Array.from({length:12},(_,i)=>`${y}-${pad(i+1)}`);
   const cell=(rk,ym)=>{const x=R[rk+'|'+ym],p=P[rk+'|'+ym];return x?`<td class="spl1" title="올린 계획">${Math.round(x[0]).toLocaleString()}</td>`:p?`<td>${Math.round(p.pax).toLocaleString()}</td>`:'<td>–</td>';};
   v.innerHTML=`<div class="scard"><h4>계획 입력 <small>노선 × 월 탑승객 · 여객매출(백만원)</small></h4>
-   <p class="msg">「계획 양식 내려받기」로 받은 CSV를 엑셀에서 수정한 뒤 CSV로 저장해 올리면, 그 노선 · 달의 비교 「계획」이 올린 값으로 바뀝니다(보고서 · 요약 · 노선별 모두). 올리지 않은 노선 · 달은 지금처럼 전년 실적 기반 추정입니다.</p>
+   <p class="msg">「계획 양식 다운로드」로 받은 CSV를 엑셀에서 수정한 뒤 CSV로 저장해 업로드하면, 그 노선 · 달의 비교 「계획」이 올린 값으로 바뀝니다(보고서 · 요약 · 노선별 모두). 올리지 않은 노선 · 달은 지금처럼 전년 실적 기반 추정입니다.</p>
    <div class="sfr"><span class="lb">연도</span>${yrs.map(k=>sisChip('sply',k,k+'년',k===y)).join('')}</div>
-   <div class="sfr"><button class="btn" data-spla="tpl">${y}년 계획 양식 내려받기</button><label class="btn bp spl-up">CSV 올리기<input type="file" id="splFile" accept=".csv,text/csv" hidden></label>${n?`<button class="btn" data-spla="clr">${y}년 올린 계획 지우기(${mine.length}칸)</button>`:''}</div>
+   <div class="sfr"><button class="btn" data-spla="tpl">${y}년 계획 양식 다운로드</button><label class="btn bp spl-up">CSV 업로드<input type="file" id="splFile" accept=".csv,text/csv" hidden></label>${n?`<button class="btn" data-spla="clr">${y}년 올린 계획 지우기(${mine.length}칸)</button>`:''}</div>
    <div id="splMsg" class="srmsg">${n?`올린 계획 ${n.toLocaleString()}칸(노선 · 달)${DB.sisPlan.t?` · 마지막 ${esc(new Date(DB.sisPlan.t).toLocaleString())}`:''}. 진하게 보이는 칸이 올린 값입니다.`:'아직 올린 계획이 없습니다.'}</div>
    <div class="stw"><table class="stbl" id="splTbl"><thead><tr><th>노선(탑승객)</th>${ms.map(m=>`<th>${+m.slice(5)}월</th>`).join('')}</tr></thead><tbody>${rts.slice(0,120).map(rk=>`<tr><td class="nm">${esc(rk)}</td>${ms.map(m=>cell(rk,m)).join('')}</tr>`).join('')}</tbody></table></div>
    ${rts.length>120?`<p class="msg">노선 ${rts.length}개 중 120개 표시 — 양식에는 전체가 들어 있습니다.</p>`:''}</div>`;}
@@ -64,7 +64,7 @@ function splTpl(){const y=splYear(),P=splBase(y),R=splRows();
 function splSplit(l){const o=[];let c='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(q){if(ch==='"'){if(l[i+1]==='"'){c+='"';i++;}else q=false;}else c+=ch;}else if(ch==='"')q=true;else if(ch===','){o.push(c);c='';}else c+=ch;}o.push(c);return o.map(x=>x.trim());}
 function splParse(t){const D=SIS.d,RT=new Set(D.RTS),L=String(t||'').replace(/^\ufeff/,'').split(/\r?\n/).filter(x=>x.trim()),ok={},bad=[];if(!L.length)return {ok,bad:['빈 파일입니다.']};
   const h=splSplit(L[0]).map(x=>x.replace(/\s/g,'')),ix=k=>h.findIndex(x=>x.startsWith(k)),iR=ix('노선'),iM=ix('월'),iP=ix('탑승객'),iV=ix('여객매출');
-  if(iR<0||iM<0||iP<0||iV<0)return {ok,bad:['첫 줄 제목이 「노선, 월, 탑승객, 여객매출(백만원)」이어야 합니다. 「계획 양식 내려받기」로 받은 파일을 수정해 올려 주세요.']};
+  if(iR<0||iM<0||iP<0||iV<0)return {ok,bad:['첫 줄 제목이 「노선, 월, 탑승객, 여객매출(백만원)」이어야 합니다. 「계획 양식 다운로드」로 받은 파일을 수정해 업로드해 주세요.']};
   const lo=sisYm(12),hi=`${sisYr(SIS_N-1)+1}-12`;
   for(let n=1;n<L.length;n++){const c=splSplit(L[n]),rk=(c[iR]||'').toUpperCase(),ym=(c[iM]||'').replace(/[./]/g,'-').replace(/^(\d{4})-(\d)$/,'$1-0$2'),p=+String(c[iP]||'').replace(/,/g,''),r=+String(c[iV]||'').replace(/,/g,'');
     if(!rk&&!ym)continue;if(!RT.has(rk)){bad.push(`${n+1}번째 줄: 노선 「${rk}」을 찾을 수 없습니다.`);continue;}
@@ -75,7 +75,7 @@ function splParse(t){const D=SIS.d,RT=new Set(D.RTS),L=String(t||'').replace(/^\
 document.addEventListener('change',e=>{if(e.target.id!=='splFile')return;const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
   if(f.size>2e6){const m=$('splMsg');if(m)m.textContent='파일이 너무 큽니다(2MB까지).';return;}
   f.text().then(async t=>{const {ok,bad}=splParse(t),n=Object.keys(ok).length,m=$('splMsg');
-    if(!n){if(m)m.innerHTML=`<span class="ngc">올릴 수 있는 줄이 없습니다.</span> ${bad.slice(0,5).map(esc).join(' ')}`;return;}
+    if(!n){if(m)m.innerHTML=`<span class="ngc">업로드할 수 있는 줄이 없습니다.</span> ${bad.slice(0,5).map(esc).join(' ')}`;return;}
     if(bad.length&&!await ask(`${bad.length}줄은 형식이 맞지 않아 제외하고, ${n}칸만 계획에 반영하시겠습니까?\n\n${bad.slice(0,5).join('\n')}`))return;
     const P=DB.sisPlan||(DB.sisPlan={rows:{}});P.rows=Object.assign(P.rows||{},ok);P.t=Date.now();dirty();sisRender();
     const m2=$('splMsg');if(m2)m2.textContent=tL(`계획 ${n.toLocaleString()}칸을 반영했습니다${bad.length?` · ${bad.length}줄은 형식이 맞지 않아 제외했습니다`:''}. 비교 「계획」에 바로 표시됩니다.`,`${n.toLocaleString()} plan cells applied${bad.length?` · ${bad.length} rows skipped because of their format`:''}. They now appear under the “Plan” comparison.`);}).catch(()=>{const m=$('splMsg');if(m)m.textContent='파일을 읽지 못했습니다.';});});

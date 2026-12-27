@@ -1,4 +1,4 @@
-/* ── 스케줄 내보내기 · 붙여 넣어 가져오기 ── */
+/* ── 스케줄 내보내기 · 붙여넣어 가져오기 ── */
 const si={D:null,P:null,t:null};
 const patTxt=p=>`${mmToClock(p.dep)}–${mmToClock(p.arr)} · ${dowTxt(p.dow)} · ${PTY[p.ty]||p.ty}${p.ef||p.et?` · ${p.ef||'처음'} ~ ${p.et||'끝'}`:''}`;
 function siSeason(){const sn=$('snSel').value,s=DB.seasons.find(x=>x.id===sn);return {sn,s};}
@@ -11,21 +11,21 @@ function siRender(){const {sn,s}=siSeason(),out=$('siOut'),m=$('siMsg'),txt=$('s
   const fl=x=>`<td class="c mono"><b>${esc(x.fn)}</b></td><td class="c mono">${x.fr}–${x.to}</td>`;
   out.innerHTML=`<div class="sichips">${box('chg','변경되는 편',D.chg.length)}${box('add','신규 편',D.add.length)}${box('del',D.mode==='all'?'삭제되는 편':'삭제되는 편(이 방식에서는 삭제하지 않음)',D.mode==='all'?D.del.length:0)}${box('same','그대로',D.same.length)}${D.bad.length?box('bad','인식하지 못한 줄',D.bad.length):''}${D.dup.length?box('dup','같은 줄 겹침(하나만 씀)',D.dup.length):''}${D.newApt.length?box('apt','새로 추가할 공항 '+D.newApt.join(' · '),D.newApt.length):''}</div>
     <div class="msg">${P.head?'첫 줄을 제목 행으로 인식했습니다(열 순서: '+Object.entries(P.map).sort((a,b)=>a[1]-b[1]).map(([k])=>({fn:'편명',fr:'출발지',to:'도착지',dep:'출발',arr:'도착',dow:'요일',ty:'기종',ef:'적용 시작',et:'적용 종료'})[k]).join(' · ')+').':'제목 행이 없어 내보내기 양식 순서(편명 · 출발지 · 도착지 · 출발 · 도착 · 요일 · 기종 · 적용 시작 · 적용 종료)로 읽었습니다.'} 시각은 모두 현지 시각이며, 편명 · 구간이 같은 편끼리 비교합니다.</div>
-    ${sec('인식하지 못한 줄 — 수정한 뒤 다시 붙여 넣으세요','bad',D.bad,'<th>줄</th><th>내용</th><th>이유</th>',r=>`<tr><td class="c">${r.ln}</td><td class="l mono">${esc(r.raw.slice(0,90))}</td><td class="l">${r.err.map(esc).join('<br>')}</td></tr>`)}
+    ${sec('인식하지 못한 줄 — 수정한 뒤 다시 붙여넣으세요','bad',D.bad,'<th>줄</th><th>내용</th><th>이유</th>',r=>`<tr><td class="c">${r.ln}</td><td class="l mono">${esc(r.raw.slice(0,90))}</td><td class="l">${r.err.map(esc).join('<br>')}</td></tr>`)}
     ${sec('변경되는 편','chg',D.chg,'<th>편명</th><th>구간</th><th>변경 항목</th><th>현재</th><th>변경 후</th>',x=>`<tr>${fl(x.p)}<td class="l">${x.f.map(f=>`${f.k} <span class="neg">${esc(f.a)}</span> → <b>${esc(f.b)}</b>`).join('<br>')}</td><td class="l mono">${patTxt(x.p)}</td><td class="l mono">${patTxt(x.r)}</td></tr>`)}
     ${sec('신규 편','add',D.add,'<th>편명</th><th>구간</th><th>시각 · 요일 · 기종 · 기간</th><th>참고</th>',x=>`<tr>${fl(x.r)}<td class="l mono">${patTxt(x.r)}</td><td class="l">${x.r.note.map(esc).join('<br>')}</td></tr>`)}
-    ${D.mode==='all'?sec('삭제되는 편 — 붙여 넣은 표에 없어 이 시즌에서 삭제합니다','del',D.del,'<th>편명</th><th>구간</th><th>지금 스케줄</th>',x=>`<tr>${fl(x.p)}<td class="l mono">${patTxt(x.p)}</td></tr>`):''}`;
+    ${D.mode==='all'?sec('삭제되는 편 — 붙여넣은 표에 없어 이 시즌에서 삭제합니다','del',D.del,'<th>편명</th><th>구간</th><th>지금 스케줄</th>',x=>`<tr>${fl(x.p)}<td class="l mono">${patTxt(x.p)}</td></tr>`):''}`;
   const warn=D.mode==='all'&&D.del.length&&D.del.length>=Math.max(10,DB.pats.filter(p=>p.sn===sn).length*.3);
-  m.textContent=!n?(D.bad.length?'반영할 내용이 없습니다. 인식하지 못한 줄을 수정해 주세요.':'현재 스케줄과 동일합니다. 반영할 내용이 없습니다.'):`${sn} 시즌에 변경되는 편 ${D.chg.length} · 신규 편 ${D.add.length}${D.mode==='all'?` · 삭제되는 편 ${D.del.length}`:''}을 반영할 수 있습니다.`+(D.bad.length?` 인식하지 못한 ${D.bad.length}줄은 제외하고 반영합니다.`:'')+(warn?' ※ 삭제되는 편이 많습니다. 일부만 붙여 넣었다면 방식을 「추가 · 수정만」으로 변경하세요.':'');
+  m.textContent=!n?(D.bad.length?'반영할 내용이 없습니다. 인식하지 못한 줄을 수정해 주세요.':'현재 스케줄과 동일합니다. 반영할 내용이 없습니다.'):`${sn} 시즌에 변경되는 편 ${D.chg.length} · 신규 편 ${D.add.length}${D.mode==='all'?` · 삭제되는 편 ${D.del.length}`:''}을 반영할 수 있습니다.`+(D.bad.length?` 인식하지 못한 ${D.bad.length}줄은 제외하고 반영합니다.`:'')+(warn?' ※ 삭제되는 편이 많습니다. 일부만 붙여넣었다면 방식을 「추가 · 수정만」으로 변경하세요.':'');
   $('siApply').disabled=!n||!canAdminSched();$('siApply').title=!canAdminSched()?'스케줄 관리 권한이 필요합니다':!n?'반영할 변경이 없습니다':'';}
 const canAdminSched=()=>{const A=DB.adm;if(!A||!A.on)return true;const x=meUser();return !!(x&&x.role==='A');};
 async function siApply(){const D=si.D,m=$('siMsg');if(!D)return;if(!canAdminSched()){m.textContent='스케줄 변경은 관리자만 할 수 있습니다.';return;}
   const q=`${D.sn} 시즌 스케줄을 변경하시겠습니까?\n변경되는 편 ${D.chg.length} · 신규 편 ${D.add.length}${D.mode==='all'?` · 삭제되는 편 ${D.del.length}`:''}${D.newApt.length?` · 새 공항 ${D.newApt.join(', ')}`:''}\n변경 전 스케줄은 「설정 → 휴지통」에 전체가 보관되어 복원할 수 있습니다.`;
   if(!(await ask(q)))return;const R=schApply(D);dirty();fillSelects();renderPats();fillPickers();refresh();
-  $('siTxt').value='';siRender();m.textContent=`반영했습니다 — 변경된 편 ${R.chg} · 신규 편 ${R.add} · 삭제된 편 ${R.del}${R.apt?` · 새 공항 ${R.apt}`:''}. 되돌리려면 「설정 → 휴지통」에서 「${D.sn} 시즌 스케줄 — 붙여 넣기 전」을 복원하세요.`;}
+  $('siTxt').value='';siRender();m.textContent=`반영했습니다 — 변경된 편 ${R.chg} · 신규 편 ${R.add} · 삭제된 편 ${R.del}${R.apt?` · 새 공항 ${R.apt}`:''}. 되돌리려면 「설정 → 휴지통」에서 「${D.sn} 시즌 스케줄 — 붙여넣기 전」을 복원하세요.`;}
 function siInit(){
   $('pCopy').addEventListener('click',()=>{const {sn}=siSeason(),n=DB.pats.filter(p=>p.sn===sn).length,m=$('pMsg2');if(!n){m.textContent='이 시즌에는 편이 없습니다.';return;}
-    clip(schTSV(sn)).then(()=>{m.textContent=`${sn} 시즌 ${n}줄을 복사했습니다. 엑셀 빈 시트의 A1 칸에 붙여 넣으세요. 수정한 뒤 표 전체를 복사해 아래 「붙여 넣기 가져오기」에 붙여 넣으면 됩니다.`;}).catch(()=>{m.textContent='이 화면에서는 복사 기능을 사용할 수 없습니다. 「CSV 파일로 저장」을 이용하거나 PC에 저장한 프로그램 파일로 열어 주세요.';});});
+    clip(schTSV(sn)).then(()=>{m.textContent=`${sn} 시즌 ${n}줄을 복사했습니다. 엑셀 빈 시트의 A1 칸에 붙여넣으세요. 수정한 뒤 표 전체를 복사해 아래 「붙여넣기 가져오기」에 붙여넣으면 됩니다.`;}).catch(()=>{m.textContent='이 화면에서는 복사 기능을 사용할 수 없습니다. 「CSV 파일로 저장」을 이용하거나 PC에 저장한 프로그램 파일로 열어 주세요.';});});
   $('pCsv').addEventListener('click',()=>{const {sn}=siSeason(),m=$('pMsg2');if(!DB.pats.some(p=>p.sn===sn)){m.textContent='이 시즌에는 편이 없습니다.';return;}
     try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([schCSV(sn)],{type:'text/csv'}));a.download=dlNm(`스케줄_${sn}_${today()}.csv`);document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);m.textContent=`${a.download} 파일로 저장했습니다(엑셀에서 바로 열립니다).`;}catch(e){m.textContent='이 화면에서는 파일 저장 기능을 사용할 수 없습니다. 「표 복사(엑셀용)」를 이용하세요.';}});
   $('pImp').addEventListener('click',()=>{$('siForm').scrollIntoView({block:'start',behavior:'smooth'});setTimeout(()=>$('siTxt').focus(),300);});
@@ -33,7 +33,7 @@ function siInit(){
   $('siMode').addEventListener('change',siRender);$('snSel').addEventListener('change',siRender);
   $('siClr').addEventListener('click',()=>{$('siTxt').value='';siRender();});
   $('siApply').addEventListener('click',siApply);
-  $('siTpl').addEventListener('click',()=>{clip(SCH_COLS.join('\t')+'\nTW201\tICN\tNRT\t09:00\t11:20\t매일\tB737\t\t\nTW202\tNRT\tICN\t12:30\t15:05\t1234567\tB737\t2026-12-01\t2027-01-31').then(()=>{$('pMsg2').textContent='빈 양식(제목 행 + 예시 두 줄)을 복사했습니다. 엑셀에 붙여 넣고 예시 줄을 삭제한 뒤 작성하세요.';}).catch(()=>{$('pMsg2').textContent='이 화면에서는 복사 기능을 사용할 수 없습니다.';});});
+  $('siTpl').addEventListener('click',()=>{clip(SCH_COLS.join('\t')+'\nTW201\tICN\tNRT\t09:00\t11:20\t매일\tB737\t\t\nTW202\tNRT\tICN\t12:30\t15:05\t1234567\tB737\t2026-12-01\t2027-01-31').then(()=>{$('pMsg2').textContent='빈 양식(제목 행 + 예시 두 줄)을 복사했습니다. 엑셀에 붙여넣고 예시 줄을 삭제한 뒤 작성하세요.';}).catch(()=>{$('pMsg2').textContent='이 화면에서는 복사 기능을 사용할 수 없습니다.';});});
 }
 
 /* ── 대체편 찾기 ── */

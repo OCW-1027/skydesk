@@ -29,7 +29,7 @@ async def main():
             import sqlite3,datetime;c=sqlite3.connect(DBF,timeout=20);c.execute("INSERT INTO settings(k,v,u) VALUES('crew_wq',?,0) ON CONFLICT(k) DO UPDATE SET v=excluded.v",(datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d')+':60000',));c.commit();c.close()   # 명부 만드는 도중에 멈추게
             await A.click('[data-cw="cobld"][data-v="now"]');await A.wait_for_timeout(500);await A.click('#cfmOk')
             await A.wait_for_function("!document.querySelector('.cwautor')&&/완료|멈춤/.test((document.querySelector('.cwstep')||{}).innerText||'')",timeout=480000);t=await A.locator('.cwstep').first.inner_text();n=1
-            chk('멈춤' in t and '한도' in t,'하루 한도 앞에서 멈춤',t[-300:])
+            chk('멈춤' in t and '한도' in t,'1일 한도 앞에서 멈춤',t[-300:])
             while '멈춤' in t and n<7:   # 다음 날로 넘긴 셈: 사용량을 비우고 같은 단추로 이어서
                 import sqlite3;c=sqlite3.connect(DBF,timeout=20);u=c.execute("SELECT v FROM settings WHERE k='crew_wq'").fetchone();print('하루 사용량',u);c.execute("UPDATE settings SET v='2026-01-01:'||substr(v,12) WHERE k='crew_wq'");c.commit();c.close()
                 await A.reload();await A.wait_for_function("document.getElementById('login').hidden&&window.__g&&window.__g.GS.on",timeout=60000);await A.wait_for_timeout(2500);await A.evaluate("go('crw')");await A.wait_for_selector('#cwSide [data-v="mo"]',timeout=30000);await A.click('#cwSide [data-v="mo"]');await A.wait_for_selector('[data-cw="cobld"][data-v="now"]',timeout=30000)   # WC1-01: 화면을 새로 열고 이어서

@@ -81,7 +81,7 @@ async def main():
             cB,B=await dev();v=await vis(B);chk(v['view']=='login' and await B.evaluate("document.querySelector('#login .lgmore').hidden"),'다른 기기: 로그인 화면(계정 파일 받기 없음)',v)
             v=await login(B,'sd0001','Wrong-pass-0000');chk(not v['hidden'] and '일치하지 않습니다' in v['msg'],'틀린 비밀번호: 서버가 거절',v)
             v=await login(B,'sd0001',PW_A,goal='ready');chk(v['hidden'] and '오창우' in v['me'] and v['gon'],'다른 기기에서도 같은 ID · 비밀번호(대소문자 무관)',v);await layout(B,'로그인 뒤')
-            # ④ 관리자가 계정 발급(입력 · 화면 3개 · 매출 안 봄) → 임시 비밀번호
+            # ④ 관리자가 계정 발급(입력 · 화면 3개 · 매출 숨김) → 임시 비밀번호
             await A.click('#meBtn');await A.click('#meAcct');await A.wait_for_timeout(400);t=await A.inner_text('#tmAcct');chk(('유지 안 함' in t or '이 기기에서 유지' in t) and '창을 닫으면' not in t,'W500-05 서버 모드 로그인 유지 문구(창을 닫으면 X)',t[:300]);chk('서버 계정입니다' in t and await A.evaluate("document.getElementById('acGF').hidden&&document.getElementById('acRcF').hidden"),'내 계정: 서버 계정 안내 · Garrula 연결/복구 코드 칸 없음',t[:200])
             await A.click('#tmTab [data-v="users"]');await A.wait_for_selector('#usTbl [data-se]',timeout=20000);chk('직군' in await A.inner_text('#usTbl tr:first-child') and '직군 미지정' in await A.inner_text('#usTbl'),'3.140.0 사용자 목록 직군 열 · 미지정 표시');t=await A.inner_text('#tmUsers');chk('서버 한 곳' in t and 'SD0001' in t and '시연 계정(메이커)' in t and '보안 기록' in t and '첫 관리자 등록' in t,'사용자 · 권한: 서버 계정 목록 · 시연 계정 문 · 서버 보안 기록',t[:300])
             r=await A.evaluate("({sup:!!document.querySelector('#usPg [data-pg=sup]'),mkt:(document.querySelector('#usPg [data-pg=mkt]')||{}).parentElement?.innerText||'',n:PAGES_SEL.length})");chk(not r['sup'] and '공급 동향' in r['mkt'],'W500-03 공급 동향은 「시장 분석 · 공급 동향」 한 칸',r)
@@ -94,11 +94,11 @@ async def main():
             cC,C=await dev();v=await login(C,'SD0002',tmp,goal='change');chk(v['view']=='change' and not v['hidden'],'임시 비밀번호 로그인 → 비밀번호 정하기',v)
             await C.fill('#lgChP1',PW_B);await C.fill('#lgChP2',PW_B);v=await step(C,'change','#lgChGo','pw',200,ready)
             r=await C.evaluate("({role:myRole(),rev:canRev(),dash:canPage('dash'),chart:canPage('chart'),adm:canPage('adm'),stn:myStn()})")
-            chk(v['hidden'] and '김입력' in v['me'] and r=={'role':'E','rev':False,'dash':False,'chart':True,'adm':False,'stn':['FUK','KIX']},'새 비밀번호로 시작 · 서버 권한 적용(입력 · FUK/KIX · 화면 3개 · 매출 안 봄)',[v,r])
+            chk(v['hidden'] and '김입력' in v['me'] and r=={'role':'E','rev':False,'dash':False,'chart':True,'adm':False,'stn':['FUK','KIX']},'새 비밀번호로 시작 · 서버 권한 적용(입력 · FUK/KIX · 화면 3개 · 매출 숨김)',[v,r])
             # ⑥ 관리자가 권한 수정(매출 보기 켬 · 전체 화면) → 그 사람 화면에 바로 반영
             await A.click('#usTbl tr:has-text("김입력") [data-se]');await A.check('#usRev');await A.evaluate("document.querySelectorAll('#usPg [data-pg]').forEach(i=>{i.checked=true;})");await A.click('#usSave');await A.wait_for_timeout(1500)
             await C.evaluate("window.__g.sync()");await C.wait_for_timeout(1500);r=await C.evaluate("({rev:canRev(),dash:canPage('dash')})");chk(r=={'rev':True,'dash':True},'권한 수정 → 다음 동기화에 그 사람 화면에 반영(다시 로그인 불필요)',r)
-            # ⑥-2 3.130.0 사용자 검색 · 상세 · 개인 권한 바꾸기
+            # ⑥-2 3.130.0 사용자 검색 · 상세 · 개인 권한 변경
             await A.fill('#usQ','김입력');await A.wait_for_timeout(300);nr=await A.evaluate("document.querySelectorAll('#usTbl tr').length-1");chk(nr==1,'사용자 검색: 「김입력」 한 줄',nr)
             await A.click('#usTbl [data-usview]');await A.wait_for_selector('#usvAcl',timeout=15000);dt=await A.inner_text('#mgDc');chk('시스템 권한' in dt and '사용 화면' in dt and '근태' in dt and '기본값' in dt,'이름을 누르면 상세(계정 · 사용 화면 · 시스템 권한 · 근거)',dt[:300])
             await A.click('#usvAcl [data-usvl="com"][data-v="3"]');await A.click('#usvAcl [data-usvs="com"][data-v="all"]');await A.click('#usvAcl [data-usvgo="com"]');await A.wait_for_function("document.getElementById('usvMsg').textContent.includes('저장')",timeout=15000)
@@ -153,8 +153,8 @@ async def main():
             chk(v['view']=='forgot' and '일치하지 않습니다' in v['msg'],'틀린 복구 키 거절',v)
             await Hh.fill('#lgFgRc',RKEY);await Hh.fill('#lgFgP1',PW_R);await Hh.fill('#lgFgP2',PW_R)
             v=await step(Hh,'recover-200','#lgFgGo','recover',200,
-                         pane('login')+' && '+focused('lgId')+" && !document.querySelector('#lgFgRc').value && document.querySelector('#lg_login .lgmsg').textContent.includes('다시 정했습니다')")
-            chk(v['view']=='login' and '다시 정했습니다' in v['msg'],'복구 키로 새 비밀번호',v)
+                         pane('login')+' && '+focused('lgId')+" && !document.querySelector('#lgFgRc').value && document.querySelector('#lg_login .lgmsg').textContent.includes('재설정했습니다')")
+            chk(v['view']=='login' and '재설정했습니다' in v['msg'],'복구 키로 새 비밀번호',v)
             v=await login(Hh,'SD0001',PW_R,keep=True,goal='ready');chk(v['hidden'] and '오창우' in v['me'],'새 비밀번호로 로그인',v)
             await A.evaluate("window.__g.sync()");v=await step(A,'sync-after-recover',None,None,None,pane('login'));chk(not v['hidden'] and v['view']=='login','복구하면 그 계정의 다른 기기 로그인은 끊김',v)
             # ⑫ Garrula에서 로그아웃 = 사이트도 로그아웃 · 다시 로그인 화면
