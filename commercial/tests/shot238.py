@@ -110,7 +110,7 @@ def scenario(browser, db):
     with db:
         db.executemany("INSERT INTO acl(id,sys,lvl,wk,who,scope,depts) VALUES(?,?,2,'u',?,'all','')",
                        [('r4-'+s, s, user['id']) for s in ('ops', 'com')])
-    assert call(a, 'cfg')['ver'] == 43
+    assert call(a, 'cfg')['ver'] == 44
     call(a, 'bc/full', expected=404)
     call(a, 'admin/bc/on', {})
     p, q = tab(a, True), tab(b, False)

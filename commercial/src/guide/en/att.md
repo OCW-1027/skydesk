@@ -244,7 +244,7 @@ Set your company's rules in 「Clock settings」. Only company-wide attendance m
 4) The overtime limits. Values above the legal maximum are not accepted.
 1. Check the settings and select 「Save」.
 2. Register each workplace with a name, location and radius under 「Add workplace」. If you are there now, use 「Use my current location」. Without a workplace, location is never checked.
-3. For employees who often travel or work off-site, choose the people and the area under 「Add area」. With 「Kanto (Tokyo area)」, for example, clocking in anywhere around Tokyo, Narita or Yokohama is recorded as at the workplace. Each employee can have a different area.
+3. For employees who often travel or work off-site, choose the people and the area under 「Add area」. With 「Kanto (Tokyo area)」, for example, clocking in anywhere around Tokyo, Narita or Yokohama is recorded as at the workplace. You can choose any country in the world, its states or provinces, or 「Worldwide」. Each employee can have a different area.
 @warn Work-hour rules and limits must match your rules of employment and labor agreements. Have them checked by a labor specialist when you first set them. In Korea, also check the consent and filing rules of the Location Information Act before using location check.
 
 ## qa | Questions

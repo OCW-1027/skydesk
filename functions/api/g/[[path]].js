@@ -2,7 +2,7 @@
 // 설계: 인계/Garrula_서버보안_설계서_v1_2026-12-10.md
 // 표준 Request/Response와 DB 어댑터(prepare · bind · first · all · run · batch)만 사용 → 사내 서버(Node.js)로 옮길 수 있음.
 // SQL은 SQLite · PostgreSQL 공통 문법(예외: audit의 AUTOINCREMENT — PostgreSQL은 SERIAL).
-const VER = 43, VER42 = 42, VER41 = 41, VER40 = 40, VER39 = 39, VER38 = 38, VER37 = 37, VER33 = 33, VER34 = 34, VER35 = 35, VER36 = 36, PW_ITER = 100000, IDLE = 12 * 3600e3, KEEP = 14 * 864e5, NOKEEP = 24 * 3600e3, TOUCH = 5 * 60e3;
+const VER = 44, VER43 = 43, VER42 = 42, VER41 = 41, VER40 = 40, VER39 = 39, VER38 = 38, VER37 = 37, VER33 = 33, VER34 = 34, VER35 = 35, VER36 = 36, PW_ITER = 100000, IDLE = 12 * 3600e3, KEEP = 14 * 864e5, NOKEEP = 24 * 3600e3, TOUCH = 5 * 60e3;
 const REACT = ['ok', '👍', '✅', '👀', '🙏', '🎉', '❤️', '😂', '😮', '😢', '🔥', '💯', '👏', '🙇', '🆗', '⏰', '📌', '🚀'], STATUS = ['', 'meet', 'out', 'trip', 'off', 'away', 'focus'], CARDK = ['aog', 'cnl', 'dly', 'ok'];
 const COMMON = ['12345678', '123456789', '1234567890', 'password', 'password1', 'qwerty123', '11111111', '00000000', 'abcd1234', 'qwertyui', '1q2w3e4r', 'iloveyou'];
 const enc = new TextEncoder(), G = { ok: 0 };
@@ -288,7 +288,7 @@ async function schema(db) {
   if (cv === VER34) { if (!(await hr35(db))) { G.wait = Date.now() + 60e3; return; } cv = VER35; }   // 판 35(3.131.0): 목표(OKR) · 1:1 면담 표
   if (cv === VER35) { if (!(await gx36(db))) { G.wait36 = 1; G.wait = Date.now() + 60e3; return; } cv = VER36; }   // 판 36(3.156.0): 인용 답글 · 프로필 사진 · 채널 이모지 표
   if (cv === VER36) { if (!(await ck37(db))) { G.wait = Date.now() + 60e3; return; } cv = VER37; }   // 판 37(3.185.0): 출퇴근 · 근무 형태 · 잔업 표와 「근무시간 변경 신청」 양식
-  if (cv === VER37 || cv === VER38 || cv === VER39 || cv === VER40 || cv === VER41 || cv === VER42) { if (!(await up39(db, cv))) { G.wait = Date.now() + 60e3; return; } cv = VER; }   // 판 38(3.186.0): 이러닝 · 교육 일정 · 자격 표 · 판 39(3.187.0): 출퇴근 정정 신청 · 시스템 오류 처리 표. 판 40(3.188.0): 달력 표 · 판 41(3.189.0): 수검 · 점검 표 · 판 42(3.190.0): 업무 일지 · 브리핑 표. 밀린 판은 한 묶음으로
+  if (cv === VER37 || cv === VER38 || cv === VER39 || cv === VER40 || cv === VER41 || cv === VER42 || cv === VER43) { if (!(await up39(db, cv))) { G.wait = Date.now() + 60e3; return; } cv = VER; }   // 판 38(3.186.0): 이러닝 · 교육 일정 · 자격 표 · 판 39(3.187.0): 출퇴근 정정 신청 · 시스템 오류 처리 표. 판 40(3.188.0): 달력 표 · 판 41(3.189.0): 수검 · 점검 표 · 판 42(3.190.0): 업무 일지 · 브리핑 표. 밀린 판은 한 묶음으로
   G.ok = 1;
 }
 /* 판 34(3.127.0) — 바차트 · 영업 자료 서버 저장(A6) 표. 설계서 v0.6 4-2절. 1단계는 표만 만들고 기능은 꺼짐(bc_meta 'on' 없음 → /api/g/bc 404).
@@ -764,7 +764,8 @@ async function handle(req, env, ctx) {
     const mid = path[0] === 'crew' && ['pairs', 'plan', 'alerts', 'pool'].includes(path[1]) && path.length === 2 || (path[0] === 'hs' && path[1] === 'send' || path[0] === 'wk' && path[1] === 'shift') && path.length === 2 && /(?:^|;\s*)gs=[0-9a-f]{64}/.test(req.headers.get('Cookie') || '');   // 판 23: 자동 편성 묶음 올리기(페어링 300줄 · 배정 600줄)
     const mtBig = m === 'POST' && path[0] === 'mt' && path[1] === 'meet' && path.length === 4 && ['save', 'fin'].includes(path[3]) && /(?:^|;\s*)gs=[0-9a-f]{64}(?=;|$)/.test(req.headers.get('Cookie') || '');   // 3.161.0 회의 저장 · 확정: 안건 30개를 모두 상한까지 적은 길이(약 10만 자)
     const elBig = m === 'POST' && path[0] === 'trn' && path[1] === 'el' && path.length === 2 && /(?:^|;\s*)gs=[0-9a-f]{64}(?=;|$)/.test(req.headers.get('Cookie') || '');   // 3.186.0 이러닝 강좌 저장
-    const t = m === 'DELETE' ? '' : await req.text(); if (t.length > (elBig ? 200000 : big ? 2100000 : path[0]==='admin' && path[1]==='lang' && m==='POST' ? LANG_BYTES : mid ? 700000 : mtBig ? 200000 : path[0] === 'xs' && path[1] === 'up' && path.length === 2 ? GW_CHUNK + 4096 : 65536)) return E('요청이 너무 큽니다.', 413);
+    const arBig = m === 'POST' && path.join('/') === 'wk/ck/area' && /(?:^|;\s*)gs=[0-9a-f]{64}(?=;|$)/.test(req.headers.get('Cookie') || '');   // 3.192.0 허용 지역 저장: 나라 · 행정구역의 경계
+    const t = m === 'DELETE' ? '' : await req.text(); if (t.length > (arBig ? AR_BYTES + 60000 : elBig ? 200000 : big ? 2100000 : path[0]==='admin' && path[1]==='lang' && m==='POST' ? LANG_BYTES : mid ? 700000 : mtBig ? 200000 : path[0] === 'xs' && path[1] === 'up' && path.length === 2 ? GW_CHUNK + 4096 : 65536)) return E('요청이 너무 큽니다.', 413);
     if (path[0] === 'bc') R.blen = enc.encode(t).length;   // 판 34: 바차트 저장은 본문 바이트로 한도(60,000)
     try { R.body = t ? JSON.parse(t) : {}; } catch (e) { return E('요청 형식이 올바르지 않습니다.'); }
     if (!R.body || typeof R.body !== 'object' || Array.isArray(R.body)) R.body = {};
@@ -4911,6 +4912,23 @@ const CLKR = (() => {
 })();
 if (typeof globalThis !== 'undefined') globalThis.CLKR = CLKR;
 /* <<< 넣은 파일 끝 */
+/* >>> 넣은 파일: src/geo_rules.js — 여기서 수정하지 말고 원본을 수정한 뒤 python3 server/embed.py */
+/* 3.192.0 행정구역 판정 — 서버(출퇴근)와 시험이 함께 사용. 고리 = [x0,y0,dx,dy,…](도 × s의 정수 차이값). 여러 고리는 짝홀 규칙(구멍 · 섬) */
+const GEOR=(()=>{
+  const RD=Math.PI/180,KM=111320;
+  /* 경계까지의 거리(m). 안쪽이면 0 */
+  function dist(lat,lng,s,R){let inn=false,best=Infinity;const cx=Math.cos(lat*RD);
+    for(const r of R){let x=0,y=0;const n=r.length;if(n<6)continue;let ax=0,ay=0;for(let i=0;i<n;i+=2){ax+=r[i];ay+=r[i+1];}   // 끝점(처음과 이어짐)
+      let px=ax/s,py=ay/s;x=0;y=0;for(let i=0;i<n;i+=2){x+=r[i];y+=r[i+1];const qx=x/s,qy=y/s;
+        if((qy>lat)!==(py>lat)&&lng<(px-qx)*(lat-qy)/(py-qy)+qx)inn=!inn;
+        let ux=qx-lng;ux-=360*Math.round(ux/360);const vx=px-qx,vy=py-qy,X=ux*cx,Y=qy-lat,VX=vx*cx,L=VX*VX+vy*vy,t=L?Math.max(0,Math.min(1,-(X*VX+Y*vy)/L)):0,dx=X+t*VX,dy=Y+t*vy,d=dx*dx+dy*dy;if(d<best)best=d;px=qx;py=qy;}}
+    return inn?0:Math.round(Math.sqrt(best)*KM);}
+  /* 지역 목록의 모양 확인. 바르면 점 수, 아니면 -1 */
+  function check(G){if(!Array.isArray(G)||!G.length)return -1;let n=0;for(const g of G){if(!g||typeof g!=='object'||typeof g.c!=='string'||!/^[A-Z0-9]{3}(?:[-:+][A-Za-z0-9_?+-]{1,50})?$/.test(g.c)||typeof g.ko!=='string'||!g.ko||g.ko.length>80||typeof g.en!=='string'||!g.en||g.en.length>80||(g.s!==100&&g.s!==1000)||!Array.isArray(g.r)||!g.r.length)return -1;
+      for(const r of g.r){if(!Array.isArray(r)||r.length<6||r.length%2)return -1;let x=0,y=0;for(let i=0;i<r.length;i+=2){if(!Number.isInteger(r[i])||!Number.isInteger(r[i+1]))return -1;x+=r[i];y+=r[i+1];if(Math.abs(x)>181*g.s||Math.abs(y)>91*g.s)return -1;}n+=r.length/2;}}return n;}
+  return {dist,check,EDGE:5000};
+})();
+/* <<< 넣은 파일 끝 */
 /* ══════════ 판 37(3.185.0): 출퇴근 입력 · 시차출근 · 자율 출퇴근 · 잔업 확인서 ══════════ wk/ck/*
    사람이 하는 일은 출근 · 퇴근 · 사인 · 승인뿐. 셈은 src/clock_rules.js(CLKR) 하나를 화면과 함께 씀.
    · wk_clock  = 하루 한 줄(사람 · 근무일). 그날의 계획(ps · pe · pk)을 함께 남김. 시각은 서버 시각. 위치는 근무지까지의 거리와 안 · 밖만 저장하고 좌표는 저장 · 기록하지 않음
@@ -5018,14 +5036,14 @@ async function ckReplan(R, uid, f, t) {
 async function ckLoc(R, c, d, loc) {
   const db = R.db; if (!c.loc) return { w: 'off', m: -1, s: '' };
   if (await db.prepare(`SELECT 1 AS x FROM apv_docs WHERE by_uid=? AND form='f_remote' AND st='done' AND json_valid(body) AND json_extract(body, '$.day')=? LIMIT 1`).bind(R.me.id, d).first()) return { w: 'rm', m: -1, s: '' };
-  const S = (await db.prepare(`SELECT id, nm, lat, lng, r FROM wk_site WHERE del=0`).all()).results || [], A = await myAreas(db, R.me.id); if (!S.length && !A.length) return { w: 'off', m: -1, s: '' };
+  const S = (await db.prepare(`SELECT id, nm, lat, lng, r FROM wk_site WHERE del=0`).all()).results || [], A = await myAreas(db, R.me.id, 1); if (!S.length && !A.length) return { w: 'off', m: -1, s: '' };
   const a = loc && Number(loc.lat), g = loc && Number(loc.lng), ac = Math.max(0, Math.min(100, Number(loc && loc.acc) || 0)); if (!loc || typeof loc.lat !== 'number' || typeof loc.lng !== 'number' || !(Math.abs(a) <= 90) || !(Math.abs(g) <= 180)) return { w: 'no', m: -1, s: '' };
   const ag = await db.prepare(`SELECT loc_t FROM wk_ckme WHERE uid=?`).bind(R.me.id).first(); if (!ag || !ag.loc_t) return { w: 'no', m: -1, s: '' };
-  const L = S.concat(A).map((x, i) => { const m = CLKR.dist({ lat: a, lng: g }, x); return { x, m, o: m - x.r, k: m <= x.r + ac ? (i < S.length ? 0 : 1) : 2 }; }).sort((p, q) => p.k - q.k || p.o - q.o), N = L[0]; return { w: N.k < 2 ? 'in' : 'out', m: Math.min(N.m, 2e7), s: N.x.nm };   // 근무지 → 직원별 허용 지역 → 가장 가까운 곳. 어디서든 출퇴근은 막지 않음
+  const L = S.concat(A).map((x, i) => { const p = i >= S.length && x.k || 'c', m = p === 'w' ? 0 : p === 'g' ? jp(x.geo, []).reduce((n, q) => n ? Math.min(n, GEOR.dist(a, g, q.s, q.r)) : 0, Infinity) : CLKR.dist({ lat: a, lng: g }, x), r = p === 'c' ? x.r : GEOR.EDGE; return { x, m, o: m - r, k: m <= r + ac ? (i < S.length ? 0 : 1) : 2 }; }).sort((p, q) => p.k - q.k || p.o - q.o), N = L[0]; return { w: N.k < 2 ? 'in' : 'out', m: Math.min(N.m, 2e7), s: N.x.nm };   // 근무지 → 직원별 허용 지역 → 가장 가까운 곳. 어디서든 출퇴근은 막지 않음
 }
 /* 3.191.0: 이 직원에게 정한 출근 허용 지역 */
 const ar43Out = (db, uid) => schV(43) ? ['wk_areap', 'cal_ext'].map(x => db.prepare(`DELETE FROM ${x} WHERE uid=?`).bind(uid)) : [];   // 계정을 삭제할 때 함께 삭제
-const myAreas = async (db, uid) => schV(43) ? (await db.prepare(`SELECT a.id, a.nm, a.lat, a.lng, a.r FROM wk_area a JOIN wk_areap p ON p.area=a.id WHERE p.uid=? ORDER BY a.nm`).bind(uid).all()).results || [] : [];
+const AR_BYTES = 1500000, myAreas = async (db, uid, geo) => !schV(43) ? [] : (await db.prepare(schV(44) ? `SELECT a.id, a.nm, a.lat, a.lng, a.r, g.k${geo ? ', g.geo' : ''} FROM wk_area a JOIN wk_areap p ON p.area=a.id LEFT JOIN wk_areag g ON g.area=a.id WHERE p.uid=? ORDER BY a.nm` : `SELECT a.id, a.nm, a.lat, a.lng, a.r FROM wk_area a JOIN wk_areap p ON p.area=a.id WHERE p.uid=? ORDER BY a.nm`).bind(uid).all()).results || [];
 /* 어느 근무일의 출근인지: 자정을 넘는 근무표(어제 시작 · 내일 새벽 시작)를 먼저 봄 */
 function ckDay(X, uid, t, td) {
   const y = CLKR.addD(td, -1), n = CLKR.addD(td, 1), P = d => X.plan(uid, d), in4 = p => p.k === 'shift' && t >= p.s - 4 * 3600e3 && t < p.e; if (in4(P(td))) return td; if (in4(P(y))) return y; if (in4(P(n))) return n; return td;
@@ -5082,7 +5100,7 @@ function ckFlexDays(X, id, f, t, by) {
 }
 async function ckApi(R) {
   const p = R.path, m = R.m, db = R.db, u = R.me, b = R.body, q = R.url.searchParams, a = p[2] || '', t = now(), c = await ckCfg(db);
-  if (a === 'cfg' && m === 'GET') { const GA = await aclOf(db, u, 'att'); if (!aclAll(GA, 3)) return NF(); return J({ ok: true, cfg: c, sites: (await db.prepare(`SELECT id, nm, lat, lng, r FROM wk_site WHERE del=0 ORDER BY nm`).all()).results || [], areas: !schV(43) ? [] : ((await db.prepare(`SELECT a.id, a.nm, a.lat, a.lng, a.r, a.rev, (SELECT json_group_array(p.uid) FROM wk_areap p JOIN users w ON w.id=p.uid AND w.del=0 WHERE p.area=a.id) AS us FROM wk_area a ORDER BY a.nm`).all()).results || []).map(x => ({ id: x.id, nm: x.nm, lat: x.lat, lng: x.lng, r: x.r, rev: x.rev, uids: jp(x.us, []) })) }); }
+  if (a === 'cfg' && m === 'GET') { const GA = await aclOf(db, u, 'att'); if (!aclAll(GA, 3)) return NF(); return J({ ok: true, cfg: c, sites: (await db.prepare(`SELECT id, nm, lat, lng, r FROM wk_site WHERE del=0 ORDER BY nm`).all()).results || [], areas: !schV(43) ? [] : ((await db.prepare(`SELECT a.id, a.nm, a.lat, a.lng, a.r, a.rev${schV(44) ? ', g.k, g.sel' : ''}, (SELECT json_group_array(p.uid) FROM wk_areap p JOIN users w ON w.id=p.uid AND w.del=0 WHERE p.area=a.id) AS us FROM wk_area a${schV(44) ? ' LEFT JOIN wk_areag g ON g.area=a.id' : ''} ORDER BY a.nm`).all()).results || []).map(x => ({ id: x.id, nm: x.nm, lat: x.lat, lng: x.lng, r: x.r, rev: x.rev, k: x.k || 'c', sel: jp(x.sel, []), uids: jp(x.us, []) })) }); }
   if (a === 'cfg' && m === 'POST') { const GA = await aclOf(db, u, 'att'); if (!aclAll(GA, 3)) return NF(); return ckCfgPut(R, c); }
   if (a === 'site' && m === 'POST') { const GA = await aclOf(db, u, 'att'); if (!aclAll(GA, 3)) return NF();
     if (b.del) { const r = await db.prepare(`UPDATE wk_site SET del=1, u=? WHERE id=? AND del=0`).bind(t, str(b.id, 40)).run(); if (!r.meta.changes) return NF(); await audit(R, 'ck_site', '삭제 ' + str(b.id, 40)); return J({ ok: true }); }
@@ -5091,10 +5109,14 @@ async function ckApi(R) {
     if (b.id) { const x = await db.prepare(`UPDATE wk_site SET nm=?, lat=?, lng=?, r=?, u=? WHERE id=? AND del=0`).bind(nm, b.lat, b.lng, r, t, str(b.id, 40)).run(); if (!x.meta.changes) return NF(); } else await db.prepare(`INSERT INTO wk_site(id, nm, lat, lng, r, u) VALUES(?,?,?,?,?,?)`).bind(rid('ws'), nm, b.lat, b.lng, r, t).run(); await audit(R, 'ck_site', nm); return J({ ok: true }); }
   if (a === 'area' && m === 'POST') { const GA = await aclOf(db, u, 'att'); if (!aclAll(GA, 3)) return NF(); if (!schV(43)) return E('자료를 준비하고 있습니다. 1분 뒤에 다시 시도해 주세요.', 503);
     const cur = b.id ? await db.prepare(`SELECT id, nm FROM wk_area WHERE id=?`).bind(str(b.id, 40)).first() : null, rv = Math.floor(+b.rev) || 0; if (b.id && !cur) return NF();
-    if (b.del) { if (!cur) return NF(); const x = await crBatch(db, [db.prepare(`DELETE FROM wk_area WHERE id=? AND rev=?`).bind(cur.id, rv), crGuard(db, 'changes()=1'), db.prepare(`DELETE FROM wk_areap WHERE area=?`).bind(cur.id), auditStmt(R, 'ck_area', '삭제 ' + cur.nm)]); return x.err ? E(CR_RACE, 409) : J({ ok: true }); }
+    if (b.del) { if (!cur) return NF(); const x = await crBatch(db, [db.prepare(`DELETE FROM wk_area WHERE id=? AND rev=?`).bind(cur.id, rv), crGuard(db, 'changes()=1'), db.prepare(`DELETE FROM wk_areap WHERE area=?`).bind(cur.id), ...(schV(44) ? [db.prepare(`DELETE FROM wk_areag WHERE area=?`).bind(cur.id)] : []), auditStmt(R, 'ck_area', '삭제 ' + cur.nm)]); return x.err ? E(CR_RACE, 409) : J({ ok: true }); }
+    const K = b.k === 'w' || b.k === 'g' ? b.k : 'c'; let GQ = [], gn = '';
+    if (K !== 'c') { if (!schV(44)) return E('자료를 준비하고 있습니다. 1분 뒤에 다시 시도해 주세요.', 503); b.lat = b.lng = 0; b.r = 50;   // 원은 쓰지 않음(표의 필수 칸만 채움)
+      if (K === 'w') gn = '전 세계'; else if (b.geo === undefined && cur) { const o = await db.prepare(`SELECT sel FROM wk_areag WHERE area=? AND k='g'`).bind(cur.id).first(); if (!o) return E('지역을 한 곳 이상 선택해 주세요.'); gn = jp(o.sel, []).length + '곳'; GQ = null; }   // 이름 · 직원만 변경
+      else { if (!Array.isArray(b.geo) || !b.geo.length) return E('지역을 한 곳 이상 선택해 주세요.'); if (b.geo.length > 400) return E('한 번에 400곳까지 선택할 수 있습니다. 나라 전체를 선택해 주세요.', 413); if (GEOR.check(b.geo) < 0 || new Set(b.geo.map(x => x.c)).size !== b.geo.length) return E('지역 자료를 읽지 못했습니다. 화면을 새로 연 뒤 다시 선택해 주세요.'); const G = JSON.stringify(b.geo.map(x => ({ s: x.s, r: x.r }))); if (G.length > AR_BYTES) return E('선택한 지역이 너무 많습니다. 나라 전체를 선택하거나 지역을 나누어 등록해 주세요.', 413); GQ = [JSON.stringify(b.geo.map(x => ({ c: x.c, ko: x.ko, en: x.en }))), G]; gn = b.geo.length + '곳'; } }
     const nm = str(b.nm, 40), r = Math.round(Number(b.r)), U = [...new Set((Array.isArray(b.uids) ? b.uids : []).map(v => str(v, 40)).filter(Boolean))]; if (!nm) return E('지역 이름을 입력해 주세요.'); if (typeof b.lat !== 'number' || typeof b.lng !== 'number' || !(Math.abs(b.lat) <= 90) || !(Math.abs(b.lng) <= 180)) return E('위도 · 경도를 확인해 주세요.'); if (!(r >= 50 && r <= 1000000)) return E('반경은 0.05 ~ 1,000킬로미터로 입력해 주세요.'); if (!U.length) return E('직원을 한 명 이상 선택해 주세요.'); if (U.length > 1000) return E('한 지역에 1,000명까지 지정할 수 있습니다.', 413);
     if ((await db.prepare(`SELECT COUNT(*) AS n FROM users WHERE del=0 AND id IN (SELECT value FROM json_each(?))`).bind(JSON.stringify(U)).first()).n !== U.length) return E('선택한 직원 가운데 삭제된 계정이 있습니다. 다시 선택해 주세요.'); if (!cur && (await db.prepare(`SELECT COUNT(*) AS n FROM wk_area`).first()).n >= 200) return E('지역은 200곳까지 등록할 수 있습니다.');
-    const id = cur ? cur.id : rid('wa'), x = await crBatch(db, [cur ? db.prepare(`UPDATE wk_area SET nm=?, lat=?, lng=?, r=?, rev=rev+1, u=? WHERE id=? AND rev=?`).bind(nm, b.lat, b.lng, r, t, id, rv) : db.prepare(`INSERT INTO wk_area(id, nm, lat, lng, r, u) VALUES(?,?,?,?,?,?)`).bind(id, nm, b.lat, b.lng, r, t), crGuard(db, 'changes()=1'), db.prepare(`DELETE FROM wk_areap WHERE area=?`).bind(id), db.prepare(`INSERT INTO wk_areap(area, uid) SELECT ?, value FROM json_each(?)`).bind(id, JSON.stringify(U)), auditStmt(R, 'ck_area', `${nm} · 반경 ${r}m · ${U.length}명`)]); return x.err ? E(CR_RACE, 409) : J({ ok: true, id }); }
+    const id = cur ? cur.id : rid('wa'), x = await crBatch(db, [cur ? db.prepare(`UPDATE wk_area SET nm=?, lat=?, lng=?, r=?, rev=rev+1, u=? WHERE id=? AND rev=?`).bind(nm, b.lat, b.lng, r, t, id, rv) : db.prepare(`INSERT INTO wk_area(id, nm, lat, lng, r, u) VALUES(?,?,?,?,?,?)`).bind(id, nm, b.lat, b.lng, r, t), crGuard(db, 'changes()=1'), ...(!schV(44) || !GQ ? [] : [db.prepare(`DELETE FROM wk_areag WHERE area=?`).bind(id), ...(K === 'c' ? [] : [db.prepare(`INSERT INTO wk_areag(area, k, sel, geo) VALUES(?,?,?,?)`).bind(id, K, GQ[0] || '[]', GQ[1] || '[]')])]), db.prepare(`DELETE FROM wk_areap WHERE area=?`).bind(id), db.prepare(`INSERT INTO wk_areap(area, uid) SELECT ?, value FROM json_each(?)`).bind(id, JSON.stringify(U)), auditStmt(R, 'ck_area', `${nm} · ${gn || `반경 ${r}m`} · ${U.length}명`)]); return x.err ? E(CR_RACE, 409) : J({ ok: true, id }); }
   if (u.role === 'V') return a === 'me' && m === 'GET' ? J({ ok: true, off: 1, set: 0 }) : E('조회 전용 계정에서는 사용할 수 없습니다.', 403);
   if (!c.on && a !== 'me') return E('회사 설정에서 출퇴근 입력을 사용하지 않습니다.', 409); const tz = await coTz(db), td = CLKR.dOf(t, tz);
   if (a === 'agree' && m === 'POST') { await db.batch([db.prepare(`INSERT INTO wk_ckme(uid, loc_t) VALUES(?,?) ON CONFLICT(uid) DO UPDATE SET loc_t=excluded.loc_t`).bind(u.id, b.on ? t : 0), auditStmt(R, 'ck_loc', b.on ? '동의' : '동의 취소')]); return J({ ok: true }); }
@@ -8609,10 +8631,13 @@ const AR43_SQL = [   // 직원별 출근 허용 지역(중심점 · 반경 · �
   `CREATE INDEX IF NOT EXISTS wk_areap_u ON wk_areap(uid)`,
   `CREATE TABLE IF NOT EXISTS cal_ext(id TEXT PRIMARY KEY, uid TEXT NOT NULL, nm TEXT NOT NULL, src TEXT NOT NULL, uh TEXT NOT NULL, enc TEXT NOT NULL, t INTEGER NOT NULL, UNIQUE(uid, uh))`
 ];
+const AG44_SQL = [   // 허용 지역의 종류: w 전 세계 · g 나라 · 행정구역 경계. 줄이 없으면 중심점과 반경(원)
+  `CREATE TABLE IF NOT EXISTS wk_areag(area TEXT PRIMARY KEY, k TEXT NOT NULL, sel TEXT NOT NULL, geo TEXT NOT NULL)`
+];
 const migDef = q => { const m = /^CREATE (?:UNIQUE )?(TABLE|INDEX) IF NOT EXISTS (\w+)(?: ON (\w+))?/.exec(q); return { type: m[1].toLowerCase(), name: m[2], tbl: m[3] || m[2], sql: q, n: bcNorm(q) }; };
 /* 표 만들기 + 구조 확인을 한 묶음으로, 확인된 뒤에만 판 기록. 표 정의가 다르면 지우지 않고 멈춤 · 색인만 다르면 다시 만듦 */
 async function up39(db, cv) {
-  const SQL = [].concat(cv === VER37 ? TN38_SQL : [], cv === VER37 || cv === VER38 ? CF39_SQL : [], cv >= VER40 ? [] : CAL40_SQL, cv >= VER41 ? [] : AUD41_SQL, cv >= VER42 ? [] : WL42_SQL, AR43_SQL), DEF = SQL.map(migDef), look = () => db.prepare(`SELECT type, name, tbl_name, sql FROM sqlite_master WHERE type IN ('table','index') AND lower(name) IN (${DEF.map(() => '?').join(',')})`).bind(...DEF.map(d => d.name));
+  const SQL = [].concat(cv === VER37 ? TN38_SQL : [], cv === VER37 || cv === VER38 ? CF39_SQL : [], cv >= VER40 ? [] : CAL40_SQL, cv >= VER41 ? [] : AUD41_SQL, cv >= VER42 ? [] : WL42_SQL, cv >= VER43 ? [] : AR43_SQL, AG44_SQL), DEF = SQL.map(migDef), look = () => db.prepare(`SELECT type, name, tbl_name, sql FROM sqlite_master WHERE type IN ('table','index') AND lower(name) IN (${DEF.map(() => '?').join(',')})`).bind(...DEF.map(d => d.name));
   const chk = async got => { const by = new Map((got || (await look().all()).results || []).map(r => [String(r.name).toLowerCase(), r])); return DEF.filter(d => { const r = by.get(d.name); return !r || r.type !== d.type || String(r.tbl_name).toLowerCase() !== d.tbl || bcNorm(r.sql) !== d.n; }); };
   let bad; try { const r = await db.batch(SQL.map(q => db.prepare(q)).concat(look())), z = r && r[r.length - 1]; bad = await chk(z && z.results && z.results.length ? z.results : null); } catch (e) { return false; }
   if (bad.some(d => d.type === 'table')) return false;

@@ -83,6 +83,8 @@ def asset(src,dst,keep=None):
   open('dist/web/assets/'+dst,'w',encoding='utf-8').write(out)
 asset('data_pub.js','data_pub.js')
 asset('data_mkt.js','data_mkt.js',keep='const MKT_B64')
+# 3.192.0 출근 허용 지역: 나라 · 행정구역 경계(필요할 때만 받음)
+shutil.copytree('src/geo','dist/web/assets/geo',dirs_exist_ok=True)
 # 3.163.0 도움말(강좌) 글 — 그림 · 영상은 guide_media(저장소에는 public/assets/guide)에서 따로 옮김
 sys.path.insert(0,'tools/guide');import build_help
 if os.path.isdir('src/guide') and os.path.isdir('guide_media'):build_help.main('dist/web/assets/guide')
