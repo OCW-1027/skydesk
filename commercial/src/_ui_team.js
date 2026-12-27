@@ -130,7 +130,7 @@ function teamUI(msg,warn){try{pgGuard();}catch(e){}
   $('enState').textContent=on?`팀 공유 폴더 연결됨${HS.online.length?' · 함께 '+HS.online.length+'명':''}`:'이 컴퓨터에만 저장 중';
   $('enWho').textContent=me?me+(DB.adm.on?' · '+ROLE[myRole()]:''):DB.adm.on?'로그인 필요':'이름 설정';
   $('tmState').textContent=on?'공유 폴더 연결됨':'이 컴퓨터에만 저장 중';
-  const mv=DB.masterV?new Date(DB.masterV):null,newer=HS.master&&HS.master.v>(DB.masterV||0);$('msAuto').checked=!!u().autoMaster;$('msGet').hidden=!newer;$('msPub').disabled=!on||myRole()!=='A';
+  const mv=DB.masterV?new Date(DB.masterV):null,newer=HS.master&&HS.master.v>(DB.masterV||0);$('msAuto').checked=!!u().autoMaster;$('msGet').hidden=!newer||bsOn();$('msPub').disabled=!on||myRole()!=='A'||bsOn();if(bsOn()){$('msMsg').textContent=tL('스케줄 · 기재 기준은 회사 서버의 자료를 사용합니다. 화면 위의 「서버 저장됨」을 누르면 확인하고 등록할 수 있습니다.','The schedule and aircraft baseline comes from the company server. Select “Saved to server” at the top to review or register it.');return;}
   $('msMsg').textContent=newer?`새 팀 기준(${HS.master.by||'이름 없음'})이 등록되어 있습니다. 「즉시 수신」을 누르면 반영됩니다.`:mv?`팀 기준 ${DB.masterBy||''} · ${pad(mv.getMonth()+1)}-${pad(mv.getDate())} ${pad(mv.getHours())}:${pad(mv.getMinutes())} 버전을 사용 중입니다.`:on?'아직 팀 기준을 올린 사람이 없습니다. 각자 프로그램에 저장된 스케줄을 사용합니다.':'공유 폴더를 연결하면 사용할 수 있습니다.';
 }
 async function hubWrite(name,obj,H=hub,g=hubGen){if(POP||TABOFF)return;const fh=await H.getFileHandle(name,{create:true});if(POP||TABOFF)return;const w=await fh.createWritable();   // 3.44.8(S46-03): 기다린 뒤 다시 확인 — 잠겼으면 쓰던 것을 버림(abort)
@@ -152,7 +152,7 @@ async function hubSync(){
       else if(o.type==='tw-hub-msg'){const k=msgMerge(o);if(k){n+=k;try{msgOnMerge();}catch(e){}}}   /* 3.38.0 업무 연락 */
       else if(o.type==='tw-hub-data'){n+=mergeShare(o);if(o.by===me&&o.dev===dev)HS.wrote[nm]=(o.n||0)+':'+(o.mu||0);}
     }
-    if(HS.master&&HS.master.v>(DB.masterV||0)&&u().autoMaster){masterIn(HS.master);n++;}
+    if(HS.master&&HS.master.v>(DB.masterV||0)&&u().autoMaster&&!bsOn()){masterIn(HS.master);n++;}
     HS.people=people;
     if(await rvAfter())n++;ck();   // 받은 잠금 설정 반영 · 잠긴 매출 풀기 · 내 평문 잠그기
     // 내 파일이 폴더에서 없어졌으면(누가 삭제) 다시 씀

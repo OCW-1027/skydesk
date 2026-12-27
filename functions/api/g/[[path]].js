@@ -684,6 +684,8 @@ async function bcPub(R, M) {
     const v = P.prev_v + 1;
     try { await db.batch([crGuard(db, `CAST(COALESCE((SELECT v FROM bc_meta WHERE k='base_v'), '0') AS INTEGER) = ?`, P.prev_v), crGuard(db, `EXISTS(SELECT 1 FROM bc_pub WHERE id=? AND done=0 AND exp>?)`, P.id, now()),
       db.prepare(`UPDATE bc_pub SET done=1, v=? WHERE id=?`).bind(v, P.id), db.prepare(`INSERT INTO bc_meta(k, v, u) VALUES('base_v', ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, u=excluded.u`).bind(String(v), t),
+      db.prepare(`DELETE FROM bc_base WHERE pub IN (SELECT id FROM bc_pub WHERE done=1 AND v<=?)`).bind(v - 5),   // 조각은 최근 5판만 보관(등록 기록 bc_pub는 유지)
+      db.prepare(`INSERT INTO bc_cmp(id, ym, stn, need, need_h) SELECT '*','*','*',?1,?2 WHERE EXISTS(SELECT 1 FROM bc_meta WHERE k='live' AND v='1') ON CONFLICT(ym, stn) DO UPDATE SET need=?1, need_h=?2, st=CASE WHEN bc_cmp.st='hold' THEN 'hold' ELSE 'wait' END`).bind(JSON.stringify({ gen: +M.gen, seq: +M.seq || 0, t, why: 'base' }), `${+M.gen}:${+M.seq || 0}:${t}:b${v}`),   // 스케줄이 바뀌었으니 편성 비교는 전체 다시
       auditStmt(R, 'bc_base', `팀 기준 판 ${v} · 조각 ${P.n} · ${P.bytes.toLocaleString()}바이트`)]); }
     catch (e) { if (crRace(e) || /UNIQUE/i.test(String(e && e.message))) return J({ ok: false, err: '그사이에 다른 관리자가 팀 기준을 등록했습니다. 최신 기준을 받은 뒤 다시 업로드해 주세요.' }, 409); throw e; }
     return J({ ok: true, base_v: v, raw });
@@ -693,8 +695,8 @@ async function bcPub(R, M) {
 async function bcBase(R, M, P) {
   if (!P.ops.r) return E('팀 기준을 볼 권한이 없습니다.', 403);
   const db = R.db, v = +M.base_v || 0, q = R.url.searchParams; if (!v) return J({ ok: true, base_v: 0 });
-  const B = await db.prepare(`SELECT id, n, bytes, hash, t, by_uid FROM bc_pub WHERE v=? AND done=1`).bind(v).first(); if (!B) return E('팀 기준 자료를 찾을 수 없습니다. 관리자에게 문의해 주세요.', 503);
-  if (!q.has('i')) return J({ ok: true, base_v: v, n: B.n, bytes: B.bytes, hash: B.hash, t: B.t });
+  const B = await db.prepare(`SELECT p.id, p.n, p.bytes, p.hash, p.t, u.nm FROM bc_pub p LEFT JOIN users u ON u.id=p.by_uid WHERE p.v=? AND p.done=1`).bind(v).first(); if (!B) return E('팀 기준 자료를 찾을 수 없습니다. 관리자에게 문의해 주세요.', 503);
+  if (!q.has('i')) return J({ ok: true, base_v: v, n: B.n, bytes: B.bytes, hash: B.hash, t: B.t, by: B.nm || '' });
   const i = Math.trunc(+q.get('i')); if (!(i >= 0 && i < B.n)) return E('조각 번호가 올바르지 않습니다.');
   const x = await db.prepare(`SELECT i, hash, body FROM bc_base WHERE pub=? AND i=?`).bind(B.id, i).first(); return x ? J({ ok: true, base_v: v, i, hash: x.hash, body: x.body }) : E('조각을 찾을 수 없습니다.', 503);
 }
@@ -735,11 +737,11 @@ async function bcLiveOn(db, env) {
   ((await db.prepare(`SELECT k, v FROM bc_meta WHERE k IN ('on','live','company_id')`).all()).results || []).forEach(x => M[x.k] = x.v);
   return M.on === '1' && M.live === '1' && !!co && M.company_id === co;
 }
-const BC_SIG_SQL = `, (SELECT json_group_object(k, v) FROM bc_meta WHERE k IN ('on','live','company_id','gen','seq','cmp_day')) bcm, (SELECT COUNT(*) FROM bc_cmp WHERE st='wait' OR (st='lease' AND lease_exp<?1)) bcc, (SELECT v FROM settings WHERE k='tz') bctz`;
+const BC_SIG_SQL = `, (SELECT json_group_object(k, v) FROM bc_meta WHERE k IN ('on','live','company_id','gen','seq','base_v','cmp_day')) bcm, (SELECT COUNT(*) FROM bc_cmp WHERE st='wait' OR (st='lease' AND lease_exp<?1)) bcc, (SELECT v FROM settings WHERE k='tz') bctz`;
 function bcSignal(R, x) {   // x = 동기화의 cv 조회에 함께 얹은 값(bcm · bcc · bctz)
   if (!x || !x.bcm) return null; const M = jp(x.bcm, {}), co = String((R.env && R.env.SD_COMPANY) || '');
   if (M.on !== '1' || M.live !== '1' || !co || M.company_id !== co) return null;
-  return { live: 1, gen: +M.gen || 0, seq: +M.seq || 0, cmp: (+x.bcc || 0) + ((M.cmp_day || '') !== bcDay(now(), x.bctz) ? 1 : 0) };
+  return { live: 1, gen: +M.gen || 0, seq: +M.seq || 0, base: +M.base_v || 0, cmp: (+x.bcc || 0) + ((M.cmp_day || '') !== bcDay(now(), x.bctz) ? 1 : 0) };
 }
 const bcDay = (t, tz) => { const n = tz == null ? 9 : Number(tz); return new Date(t + (Number.isFinite(n) && n >= -12 && n <= 14 ? n : 9) * 3600e3).toISOString().slice(0, 10); };   // 회사 날짜
 /* 일감 완료 문장(알림 저장과 같은 거래에 넣음) — 형식이 틀리면 오류 문장 */
@@ -788,7 +790,7 @@ async function bcApi(R) {
     return E('사용자 또는 회사가 바뀌었습니다. 상태를 다시 확인해 주세요.',409);
   const P = await bcPerm(db, R.me);
   if (R.path[1] === 'state' && R.m === 'GET') return J({ ok: true, gen: +M.gen || 0, seq: +M.seq || 0, base_v: +M.base_v || 0, acl_v: +M.acl_v || 0, fmt: +M.fmt || 0, min_cur: +M.min_cur || 0,
-    live: M.live === '1' ? 1 : 0, company: M.company_id, uid: R.me.id, acl: bcAclMark(P, M.acl_v || '0'), r: P.ops.r ? 1 : 0, w: P.ops.w ? 1 : 0 });   // 3단계: 화면이 회사 · 계정 · 권한이 그대로인지 확인
+    live: M.live === '1' ? 1 : 0, company: M.company_id, uid: R.me.id, acl: bcAclMark(P, M.acl_v || '0'), r: P.ops.r ? 1 : 0, w: P.ops.w ? 1 : 0, bw: aclCan(await aclOf(db, R.me, 'ops'), R.me, 4, null) ? 1 : 0 });   // 3단계: 화면이 회사 · 계정 · 권한이 그대로인지 확인
   if (R.path[1] === 'cmp') return bcCmp(R, M);
   if (R.path[1] === 'save' && R.m === 'POST') return bcSave(R, M, P);
   if (R.path[1] === 'pull' && R.m === 'GET') return bcPull(R, M, P);

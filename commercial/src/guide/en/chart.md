@@ -91,10 +91,18 @@ Sending|Saving now
 Offline|Changes are kept on this device and sent when the connection returns
 To review|Someone else changed the same flight first, or a change could not be saved
 Read only|Your account can only view the bar chart, so changes are not saved to the server
+Baseline changes not registered|You changed the schedule or aircraft but have not registered it for everyone yet
 1. When 「to review」 is shown, select it.
 2. Compare your change with the server value, then choose 「Use server value」 or 「Save my change」.
 @ok Nobody else's change is overwritten until you choose.
 Changes that could not be sent because the account or permission changed stay under 「Changes kept on this device」 in the same window. Select 「Load and review」 to check them one by one before saving.
+
+### Keep the schedule and aircraft baseline the same for everyone
+Once the season schedule, aircraft, airports and settings are registered, everyone uses the same baseline. Staff with flight operations management permission register it.
+1. Edit the schedule or aircraft under Master Data. Until you register, the change applies only to your device.
+2. Select 「Baseline changes not registered」 above the bar chart.
+3. Check what changed, then select 「Register changes」. Other screens update at the next sync.
+@ok When someone else registers a new baseline, your unregistered changes are not removed. You choose between 「Use the server baseline」 and 「Keep my changes」 only when the same item was changed differently.
 
 ## alt | When a flight is cancelled | 2
 See whether passengers can move to other flights.
