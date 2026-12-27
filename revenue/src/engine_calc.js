@@ -113,7 +113,7 @@ function buildBase(D,S){
       if(it===3){if(st==='F'){const fm=ymOf(day),rk=fm*100+sg;let r=B.rev.get(rk);if(!r){r={f:0,q:0,a:0,pax:0,tr:0,op:0};B.rev.set(rk,r);}r.f+=f;r.q+=q;r.pax++;r.op++;madd(B.taxFl,fm,t);B.taxFlown+=t;if(day>=F0)B.dayRev[day-F0]+=f+q;}continue;}
       B.cnt[st]++;
       if(st==='O'||st==='N'||st==='W'){const cg=k===kcI?cgI:0;B.unBal+=cv+cg;B.cgOpen+=cg;B.taxOpen+=t;madd(B.un,(st==='O'?ymOf(day):-1)+'|'+st,cv+cg);if(st==='W')B.wAmt+=cv;if(st==='N'){B.nsAmt+=cv;if(iss+365-T<=60)B.expSoon+=cv;}}
-      else if(st==='F'){if(sg<100){const fm=ymOf(day),rk=fm*100+sg,ad=k===kcI?adI:0;let r=B.rev.get(rk);if(!r){r={f:0,q:0,a:0,pax:0,tr:0,op:0};B.rev.set(rk,r);}r.f+=f+ad;r.q+=q;r.a+=a;r.pax++;if(it===1)r.tr++;      // 운임 차액은 바뀐 구간의 여객 수입에 더한다(v0.15.0)
+      else if(st==='F'){if(sg<100){const fm=ymOf(day),rk=fm*100+sg,ad=k===kcI?adI:0;let r=B.rev.get(rk);if(!r){r={f:0,q:0,a:0,pax:0,tr:0,op:0};B.rev.set(rk,r);}r.f+=f+ad;r.q+=q;r.a+=a;r.pax++;if(it===1)r.tr++;      // 운임 차액은 변경된 구간의 여객 수입에 더한다(v0.15.0)
           madd(B.taxFl,fm,t);B.taxFlown+=t;if(day>=F0){B.dayRev[day-F0]+=cv+ad;
             if(mem&&f>0){const br=CLS[D.ci[i]].br,mi=Math.round(ROUTES[sg>>1].km*RV.MLG.earn[br]);if(mi){B.mlD[day-F0]+=mi;B.mlN[day-F0]++;const o=B.mlBr[fm]||(B.mlBr[fm]={});o[br]=(o[br]||0)+mi;}}}}}      // 마일리지 적립(회원 · 유상 탑승)
       else if(st==='X')B.taxExp+=t;}
@@ -242,7 +242,7 @@ function dsrDoc(D,S,B,ag,d){
 function dsrCheck(o){const r=[],p=o.rep;if(!p)return r;const need=p.cash>0,b=o.bank;
   r.push({k:'cash',nm:'현금 실사액 = 시스템 현금 순수납액',ok:p.cash===o.cashL,soft:1,d:p.cash-o.cashL});
   r.push({k:'dep',nm:'입금액 = 현금 실사액',ok:p.dep===Math.max(0,p.cash),d:p.dep-Math.max(0,p.cash)});
-  const acOk=!b||!p.deps||!b.lines||b.lines.length<2||(p.deps.length===b.lines.length&&b.lines.every((l,k)=>l.amt===p.deps[k]));      // v0.14.0: 계좌가 둘이면 계좌별 금액도 대조(계좌별 금액이 없는 이전 판 보고는 합계만)
+  const acOk=!b||!p.deps||!b.lines||b.lines.length<2||(p.deps.length===b.lines.length&&b.lines.every((l,k)=>l.amt===p.deps[k]));      // v0.14.0: 계좌가 둘이면 계좌별 금액도 대조(계좌별 금액이 없는 이전 버전 보고는 합계만)
   r.push({k:'bank',nm:'은행 입금 내역 일치',ok:!need||(!!b&&b.amt===p.dep&&b.day===p.depDay&&acOk),txt:!need?'입금 대상 없음':!b?'은행 입금 내역 미수신':b.amt!==p.dep?'입금액 불일치':b.day!==p.depDay?'입금일 불일치':!acOk?'계좌별 입금액 불일치':''});
   const hasB=o.att.some(a=>a.k==='bank');
   r.push({k:'att',nm:'증빙 첨부(통장 사본 · 입금증)',ok:!need||hasB,txt:!need?'입금 대상 없음':hasB?'':'미첨부'});
@@ -305,7 +305,7 @@ function audit(D){
     for(let k=0;k<nc;k++){const sg=D.sg[k][i];fAct+=D.ff[k][i];qAct+=D.qq[k][i];tAct+=D.tt[k][i];tot+=cval(D,i,k)+D.tt[k][i];
       if(sg<100){qExp+=RV.yqOf(sg>>1,im,pt);const org=(sg&1)?ROUTES[sg>>1].b:'ICN';tExp+=it===1&&org==='ICN'?0:RV.taxOf(org,pt);}else tExp+=pt===2?0:OSEG[x].tx;}
     const pub=(cc,pp)=>{let e=0;if(it===0)for(let k=0;k<nc;k++)e+=RV.pubFare(rt,cc,od(k),pp,cur,im);else if(it===1)for(let k=0;k<nc;k+=2)e+=RV.thruFare(rt,x,cc,od(k),pp,cur,im);
-      else for(let k=0;k<nc;k+=2)e+=RV.conFare(rt,x,cc,od(k),pp,cur,im).tf;return e;};      // 타사 연결: 협정 기준 통운임(v0.15.0)
+      else for(let k=0;k<nc;k+=2)e+=RV.conFare(rt,x,cc,od(k),pp,cur,im).tf;return e;};      // 타사 연결: 협정 기준 통과 운임(v0.15.0)
     const aok=A=>{const a=RV.authOk(A,rt,ci,ag,od(0)),b=ow?'':RV.authOk(A,rt,ci,ag,od(h));let w=a&&b?[...new Set((a+' · '+b).split(' · '))].join(' · '):a||b;if(over[i])w=(w?w+' · ':'')+'발권 한도';return w;};
     const A=au?AUTH[au]:null,fd=A&&A.reg>iss?A.reg:iss;        // 등록이 발권보다 늦으면 적발일 = 등록일
     /* 승인 번호 판정(av): 1 적합 · 2 조건 위반 · 3 승인 운임 미달 · 4 미등록 번호(판정 대기) · 5 번호 미기재 할인 · 무상 · 6 예외 인정(결재를 마친 정정) */
@@ -416,7 +416,7 @@ RV.ADM_RV=ADM_RV;
 /* 금액 확정 입력(v0.9.0): 이전 판에서 이관한 기록(금액 확인 필요 · 발행 문서 대조 필요 · 이전 판 기록 복원)을 결재권자가 발행 문서와 대조해 확정한다.
    확정 금액(운임 차액 · 행정 수수료, 0원 가능) · 발행 당시 승인 번호(번호 없음 가능) · 발행 문서 번호 · 사유 · 증빙을 남기고 o='c'.
    확정 전 장부 금액(amt0 · fee0)을 보존하고, 차액은 확정일 전표로 반영(admLedger). 확정한 기록은 이후 이관 점검 · 재확정 대상이 아님 */
-const CFE={who:'금액 확정은 결재권자(수입관리 팀장)만 처리할 수 있습니다.',big:'금액이 너무 큽니다(항목별 999,999,999,999원 이하).',st:'발행 이후 상태의 ADM이 아닙니다.',src:'이전 판에서 이관한 기록만 확정할 수 있습니다(발행 시 고정한 금액은 확정 대상이 아님).',done:'이미 확정한 기록입니다.',amt:'금액은 0 이상의 정수(원)로 입력해 주십시오(쉼표는 세 자리마다).',aid:'발행 당시 승인 번호는 등록을 마친 번호 또는 번호 없음만 선택할 수 있습니다.',doc:'발행 문서 번호를 입력해 주십시오.',why:'사유를 입력해 주십시오.',att:'발행 문서 사본 등 증빙을 1개 이상 첨부해 주십시오.'};
+const CFE={who:'금액 확정은 결재권자(수입관리 팀장)만 처리할 수 있습니다.',big:'금액이 너무 큽니다(항목별 999,999,999,999원 이하).',st:'발행 이후 상태의 ADM이 아닙니다.',src:'이전 버전에서 이관한 기록만 확정할 수 있습니다(발행 시 고정한 금액은 확정 대상이 아님).',done:'이미 확정한 기록입니다.',amt:'금액은 0 이상의 정수(원)로 입력해 주십시오(쉼표는 세 자리마다).',aid:'발행 당시 승인 번호는 등록을 마친 번호 또는 번호 없음만 선택할 수 있습니다.',doc:'발행 문서 번호를 입력해 주십시오.',why:'사유를 입력해 주십시오.',att:'발행 문서 사본 등 증빙을 1개 이상 첨부해 주십시오.'};
 const CF_MAX=999999999999;
 const cfReg=(D,id)=>D.AUTH.some((a,k)=>k>=1&&a&&a.id===id&&!a.pend);        // 등록을 마친 번호(미등록 pend 제외)
 /* 결재권(v0.9.2): 화면(U.FIXV.canA)과 같은 기준 — 본사 사용자 · 사용 중 · 심사(audit) 처리 권한 · 결재 역할 */

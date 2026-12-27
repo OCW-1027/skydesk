@@ -115,14 +115,14 @@ async def main():
                 if seen!={'none','draft','sub','rcv','ok','ret','nil'}:bad.append('판매 보고 7개 상태 미확보 '+','.join(sorted(seen)))
                 await pg.evaluate("async a=>{localStorage.setItem('sdr-state-v5',a);(UI.sdb&&await UI.sdb.put(a));sessionStorage.clear();location.hash='#/dash';}",K0)
                 await pg.reload();await pg.wait_for_function("window.UI&&UI.A.D&&document.querySelector('#pg h1')",timeout=30000);await pg.wait_for_timeout(300)
-                # CSV 내려받기(v0.10.4): 파일 이름 · 머리행 · 글자 칸이 영어, 숫자 칸은 그대로
+                # CSV 다운로드(v0.10.4): 파일 이름 · 머리행 · 글자 칸이 영어, 숫자 칸은 그대로
                 await pg.evaluate("""(()=>{window.__dl=[];const B=window.Blob;window.Blob=function(p,o){try{if(o&&/csv/.test(o.type||''))window.__dl.push(p.join(''));}catch(e){}return new B(p,o);};const c=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(this.download){window.__dl.push('#NAME '+this.download);return;}return c.call(this);};})()""")
                 for h,pre,btn in [('ac-gl',None,'glCsv'),('sale-rf',None,'gridCsv'),('in-stat',None,'sampleCsv'),('st-bsp','bspGenUp','gridCsv')]:
                     await pg.evaluate(f"location.hash='#/{h}'");await pg.wait_for_timeout(500)
                     if pre:await pg.click(f'[data-act={pre}]');await pg.wait_for_timeout(2500)
                     await pg.evaluate("window.__dl=[]");await pg.click(f'#pg [data-act={btn}]');await pg.wait_for_timeout(400)
                     d=await pg.evaluate("window.__dl");nm=[x for x in d if x.startswith('#NAME')];body=[x for x in d if not x.startswith('#NAME')]
-                    if not nm or not body:bad.append(f'CSV {h} 내려받기 없음');continue
+                    if not nm or not body:bad.append(f'CSV {h} 다운로드 없음');continue
                     hl=[l for l in body[0].split('\n') if re.search('[가-힣]',l)]
                     if re.search('[가-힣]',nm[0]) or hl:bad.append(f'CSV {h} 한국어 남음 {nm[0]} {hl[:2]}')
                     if len(body[0].split('\n'))<3:bad.append(f'CSV {h} 행 부족')

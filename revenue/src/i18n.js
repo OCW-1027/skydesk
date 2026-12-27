@@ -74,7 +74,7 @@ const btn=()=>{const hd=document.querySelector('header.top');if(!hd||hd.querySel
 U.ACT.lang=()=>{const to=lang==='en'?'ko':'en';try{localStorage.setItem(LS,to);}catch(e){}const u=new URL(location.href);u.searchParams.set('lang',to);location.replace(u.toString());};
 btn();
 if(lang==='en'){document.documentElement.lang='en';document.documentElement.classList.add('en');U.i18nApply();
-  /* CSV 내려받기: 영어 화면에서는 머리행 · 글자 칸 · 파일 이름도 영어로(v0.10.4). 업로드 양식(authExport 등)은 U.dl을 쓰지 않으므로 그대로 */
+  /* CSV 다운로드: 영어 화면에서는 머리행 · 글자 칸 · 파일 이름도 영어로(v0.10.4). 업로드 양식(authExport 등)은 U.dl을 쓰지 않으므로 그대로 */
   {const dl=U.dl,fn=n=>{const m=n.match(/^(.*?)(\.[a-z]+)?$/i);return m[1].split('_').map(p=>HAN.test(p)?U.tr(p).replace(/[\s·\/]+/g,'-').replace(/[^\w.-]/g,''):p).join('_')+(m[2]||'');};
    U.dl=(name,rows)=>dl(fn(name),rows.map(r=>r.map(c=>typeof c==='string'&&HAN.test(c)?U.tr(c):c)));}
   new MutationObserver(ms=>{for(const m of ms){if(m.type==='childList'){m.addedNodes.forEach(node);if(m.target.nodeType===1&&m.target.childNodes.length===1&&m.target.firstChild.nodeType===3)node(m.target.firstChild);}else if(m.type==='attributes')node(m.target);else if(m.type==='characterData')node(m.target);}})

@@ -39,7 +39,7 @@ function cashCard(){const P0=cashPlan(),{days,late,T0}=P0,max=nice(Math.max(1,la
     <div class="cfc${late.amt>0?' hl':''}" style="--h:170px" role="img" aria-label="${esc('앞으로 14일 입금 예정 합계 '+W(P0.tot))}"><div class="ccy"><span>${tk(max)}</span><span>${tk(max/2)}</span><span>0</span></div>
       <div class="cpp">${lc}${days.map(col).join('')}</div><div class="cpx">${late.amt>0?'<span class="late"><b>경과</b></span>':''}${days.map(xl).join('')}</div></div>
     <p class="lgd cpl">${used.map(j=>`<span><i style="background:${GRP[j][2]}"></i>${GRP[j][1]} <b>${WK(P0.gt[j]+late.by[j])}</b></span>`).join('')}</p>
-    <p class="sm mut" style="margin:6px 0 0">정산 회차의 입금 예정일 기준입니다(화물 포함, 상품권 결제분은 입금이 없어 제외). 회색 칸은 본사(한국) 은행 휴무일이며 정산 회차는 휴무일이면 다음 영업일로 미룹니다(지점 수납은 지점이 있는 나라의 영업일 기준). 「경과」는 입금 예정일이 오늘보다 앞서는데 입금되지 않은 회차입니다(오늘이 예정일인 회차는 오늘 칸). 막대에 커서를 올리면 정산처별 금액이 표시됩니다. <a href="#/st-ent">정산처별 현황</a> · <a href="#/st-age">미수 연령</a></p></section>`;}
+    <p class="sm mut" style="margin:6px 0 0">정산 회차의 입금 예정일 기준입니다(화물 포함, 상품권 결제분은 입금이 없어 제외). 회색 칸은 본사(한국) 은행 휴무일이며 정산 회차는 휴무일이면 다음 영업일로 미룹니다(지점 수납은 지점이 있는 나라의 영업일 기준). 「경과」는 입금 예정일이 지났으나 입금되지 않은 회차입니다(오늘이 예정일인 회차는 오늘 칸). 막대에 커서를 올리면 정산처별 금액이 표시됩니다. <a href="#/st-ent">정산처별 현황</a> · <a href="#/st-age">미수 연령</a></p></section>`;}
 
 /* 판매 보고(DSR) 제출 현황: 판매 부서 × 최근 7일. 색 = 상태(판매 보고 현황 화면과 같은 기준) */
 const SC={ok:['승인','ok'],rcv:['검증 대기','rcv'],sub:['결재 대기','sub'],ret:['반려','ret'],late:['미제출','late'],none:['미작성','wr'],draft:['작성 중','wr'],nil:['실적 없음','nil']};

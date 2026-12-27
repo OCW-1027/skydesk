@@ -21,7 +21,7 @@ function flowFall(m){const {f,cur,st}=fallSteps(m);let run=0;const bars=st.map((
     <div class="wfg" role="img" aria-label="${esc(ymK(m)+' 선수금 월초 잔액 '+W(f.open)+', '+(cur?'현재 잔액 ':'월말 잔액 ')+W(f.close))}"><div class="ccy"><span>${tk(max)}</span><span>${tk(max/2)}</span><span>0</span></div>
       <div class="wfp">${bars.map(col).join('')}</div><div class="wfx">${bars.map((b,i)=>`<span><i class="wfn">${i+1}</i><em class="wfnm">${b.nm}</em></span>`).join('')}</div></div>
     <ol class="wfli">${bars.map((b,i)=>`<li><i class="wfn">${i+1}</i><span>${b.nm}</span><b class="${b.k==='tot'?'':b.v>=0?'up':'dn'}">${b.k==='tot'?W(b.v):(b.v>=0?'+ ':'− ')+W(Math.abs(b.v))}</b></li>`).join('')}</ol>
-    <p class="sm mut" style="margin:6px 0 0">위 표의 같은 달 줄과 같은 값입니다. 초록은 선수금이 증가한 금액, 주황은 감소한 금액(수익 인식 · 타사 운송 · 환불 · 만료)입니다. 만료는 추정 인식과 전월 추정분 환입을 더한 순액이라 음수(환입이 더 큼)이면 증가한 쪽으로 그려집니다.</p></div>`;}
+    <p class="sm mut" style="margin:6px 0 0">위 표의 같은 달 행과 같은 값입니다. 초록은 선수금이 증가한 금액, 주황은 감소한 금액(수익 인식 · 타사 운송 · 환불 · 만료)입니다. 만료는 추정 인식과 전월 추정분 환입을 더한 순액이라 음수(환입이 더 큼)이면 증가 쪽에 표시됩니다.</p></div>`;}
 
 /* ── 5. 매출채권 연령: 정산처별 누적 막대(미도래 · 7일 이내 · 8 ~ 30일 · 31일 이상) — 아래 표와 같은 기준(RV.arOf, 입금 예정일 기준) ── */
 /* 구간은 회차 상태가 아니라 기준일 − 입금 예정일로 정한다(R35-01) — 예정일 전에 부족 · 초과 입금된 회차도 미도래.

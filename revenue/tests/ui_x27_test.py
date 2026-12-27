@@ -12,7 +12,7 @@ URL=f'http://127.0.0.1:{srv.server_address[1]}/index.html?asof={ASOF}';fails=[]
 def ok(c,m):
     print(('ok   ' if c else 'FAIL ')+m,flush=True)
     if not c:fails.append(m)
-# 화면 글자 · 창 제목 · 설명 글(title · placeholder · aria-label) · 화면 표 내려받기의 파일 이름과 내용
+# 화면 글자 · 창 제목 · 설명 글(title · placeholder · aria-label) · 화면 표 다운로드의 파일 이름과 내용
 CHK=r"""(()=>{const o=[],R=/sky\s*_?desk|스카이데스크/i,t=document.body.innerText;if(R.test(t))o.push('글자 '+t.match(/.{0,20}sky\s*_?desk.{0,20}/i));if(R.test(document.title))o.push('제목 '+document.title);
  for(const e of document.querySelectorAll('[title],[placeholder],[aria-label],[alt],[download]'))for(const a of ['title','placeholder','aria-label','alt','download'])if(R.test(e.getAttribute(a)||''))o.push(a+' '+e.getAttribute(a));
  const g=UI.A.gridCsv;if(g&&R.test(JSON.stringify(g)))o.push('CSV '+g[0]);return [o,g?g[0]:''];})()"""
@@ -29,14 +29,14 @@ with sync_playwright() as p:
         for h in ids:
             pg.evaluate("h=>{UI.A.gridCsv=null;location.hash='#/'+h;}",h);pg.wait_for_timeout(200);r=pg.evaluate(CHK);bad+=[h+': '+x for x in r[0]]
             if r[1]:names.add(r[1])
-        ok(len(ids)>=60 and not bad,f'1 {lang} 전 화면 {len(ids)}개에 이전 이름 없음(글자 · 창 제목 · 설명 글 · 표 내려받기) {bad[:4]}')
-        ok(len(names)>=5 and all(x.startswith('Liberaura_Revenue_') or not x.lower().startswith('sky') for x in names),f'2 {lang} 내려받는 파일 이름 {len(names)}종 예: {sorted(names)[:2]}')
+        ok(len(ids)>=60 and not bad,f'1 {lang} 전 화면 {len(ids)}개에 이전 이름 없음(글자 · 창 제목 · 설명 글 · 표 다운로드) {bad[:4]}')
+        ok(len(names)>=5 and all(x.startswith('Liberaura_Revenue_') or not x.lower().startswith('sky') for x in names),f'2 {lang} 다운로드하는 파일 이름 {len(names)}종 예: {sorted(names)[:2]}')
         ok('Liberaura Revenue' in pg.title() and 'Liberaura Revenue v0.' in pg.evaluate("document.body.innerText"),f'3 {lang} 창 제목 · 아래쪽 판 표기 {pg.title()!r}')
         for w in (1440,1280,1024,900,820,390,360):
             pg.set_viewport_size({'width':w,'height':900});pg.goto(URL+f'&lang={lang}#/dash');pg.wait_for_function(RDY,timeout=60000);pg.wait_for_timeout(450);r=pg.evaluate(HD)
             ok(r['t']=='Liberaura Revenue' and r['lines']==1 and r['cut']<=1 and r['right']<=r['vw'] and r['sx']<=0 and not r['ov'],f'4 {lang} {w}px 위쪽 이름 한 줄 · 넘침 · 겹침 없음 {r}')
             if SHOT and w in (1440,1024,390):pg.screenshot(path=f'{SHOT}/{lang}_{w}.png',clip={'x':0,'y':0,'width':w,'height':420})
-    # 5) 이전 이름으로 내려받아 둔 파일도 지금처럼 「가상 자료」로 읽음, 새 파일의 표시는 새 이름
+    # 5) 이전 이름으로 다운로드해 둔 파일도 지금처럼 「가상 자료」로 읽음, 새 파일의 표시는 새 이름
     r=pg.evaluate(r"""(()=>{const A=UI.A,D=A.D,old=s=>s.replaceAll('Liberaura Revenue','SkyDesk Revenue'),non=s=>s.replaceAll('Liberaura Revenue 가상 자료','외부 자료'),o={};
       const au=RV.authExport(D).text,af=t=>{const B=RV.authParse(t,D,A.S);return [B.meta.virtual,B.rows.length];};
       const P=RV.bspPers(D,'BSPKR',1)[0],bs=RV.bspExport(D,'BSPKR',P.key).text,bf=t=>{const B=RV.bspParse(t);return [B.meta.virtual,B.rows.length];};

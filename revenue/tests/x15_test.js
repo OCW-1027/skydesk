@@ -54,7 +54,7 @@ let S=RV.newState(),L=led(S);ver(S,L,'초기');
     else ok(true,'⑭ 변경 후 환불 건 없음(건너뜀)');}
   /* 판매 보고: 변경 줄 = 수수료 + 차액 */
   let dz=0,dn2=0;for(const [key,x] of D._base.dsrSys)for(const l of x.ln)if(l[1]===1){dn2++;if(l[3]!==D.cgf[l[0]]+D.adc[l[0]])dz++;}ok(dn2>0&&!dz,'⑭ 판매 보고의 변경 줄 '+dn2+'건 = 변경 수수료 + 운임 차액');
-  /* 탑승 구간 파일: 바뀐 구간의 운임에 차액 포함 → 장부 대조 일치는 engine_test에서 확인 */
+  /* 탑승 구간 파일: 변경된 구간의 운임에 차액 포함 → 장부 대조 일치는 engine_test에서 확인 */
   const rv=[...L.rev.entries()].filter(([k])=>Math.floor(k/100)===M0-1).reduce((s,[,v])=>s+v.f,0);ok(Math.abs(rv-(-(L.ma.get(M0-1)[AI[4100]])))<1,'⑭ 전월 노선별 여객 수입 합계 = 여객 수입 계정('+Math.round(rv/1e8)+'억)');}
 
 /* ⑫ 운임 배분 */
@@ -62,13 +62,13 @@ let S=RV.newState(),L=led(S);ver(S,L,'초기');
   const pick=f=>{for(let i=0;i<D.n;i++)if(!D.old[i]&&f(i))return i;return -1;};
   const m2=pick(i=>D.it[i]===2&&RV.PRT[RV.OSEG[D.x[i]].p].pro==='MPA'&&!(D.vio[i]&V.fare)),s2=pick(i=>D.it[i]===2&&RV.PRT[RV.OSEG[D.x[i]].p].pro==='SPA'&&!(D.vio[i]&V.fare)),m3=pick(i=>D.it[i]===3&&RV.PRT[D.oal[i]].pro==='MPA'),s3=pick(i=>D.it[i]===3&&RV.PRT[D.oal[i]].pro==='SPA'),i1=pick(i=>D.it[i]===1&&!(D.vio[i]&V.fare));
   ok(m2>=0&&s2>=0&&m3>=0&&s3>=0&&i1>=0,'⑫ 유형별 표본: MPA 연결 · SPA 연결 · MPA 타사 발권 · SPA 타사 발권 · 자사 이원');
-  {const s=RV.proOf(D,m2),c=s.comps[0],own=c.rows.find(r=>r.own),oal=c.rows.find(r=>!r.own);ok(s.basis==='MPA'&&s.ok&&own.amt+oal.amt===c.tf&&oal.amt===Math.round(c.tf*oal.pf/(own.pf+oal.pf))&&own.pf===RV.pfOf(own.km)&&oal.pf/oal.km>own.pf/own.km,'⑫ MPA: 통운임 '+c.tf+' = 자사 '+own.amt+' + 타사 '+oal.amt+'(PF '+own.pf+' : '+oal.pf+' — 짧은 구간의 km당 계수가 큼)');}
+  {const s=RV.proOf(D,m2),c=s.comps[0],own=c.rows.find(r=>r.own),oal=c.rows.find(r=>!r.own);ok(s.basis==='MPA'&&s.ok&&own.amt+oal.amt===c.tf&&oal.amt===Math.round(c.tf*oal.pf/(own.pf+oal.pf))&&own.pf===RV.pfOf(own.km)&&oal.pf/oal.km>own.pf/own.km,'⑫ MPA: 통과 운임 '+c.tf+' = 자사 '+own.amt+' + 타사 '+oal.amt+'(PF '+own.pf+' : '+oal.pf+' — 짧은 구간의 km당 계수가 큼)');}
   {const s=RV.proOf(D,s2),c=s.comps[0],own=c.rows.find(r=>r.own),oal=c.rows.find(r=>!r.own),i=s2;ok(s.basis==='SPA'&&s.ok&&oal.fix&&oal.amt===RV.oalFare(D.x[i],D.ci[i],D.pt[i],D.cur[i],RV.ymOf(D.iss[i]))&&own.amt+oal.amt===c.tf,'⑫ SPA: 타사 구간 정액 '+oal.amt+' + 자사 공시 운임 '+own.amt);}
-  {const s=RV.proOf(D,m3),c=s.comps[0],own=c.rows.find(r=>r.own),v=c.rows.find(r=>r.virt);ok(s.basis==='MPA'&&s.ok&&v&&own.amt+v.amt===c.tf&&own.booked===own.amt,'⑫ 타사 발권(MPA): 발권사 통운임 '+c.tf+' 가운데 자사 몫 '+own.amt);}
+  {const s=RV.proOf(D,m3),c=s.comps[0],own=c.rows.find(r=>r.own),v=c.rows.find(r=>r.virt);ok(s.basis==='MPA'&&s.ok&&v&&own.amt+v.amt===c.tf&&own.booked===own.amt,'⑫ 타사 발권(MPA): 발권사 통과 운임 '+c.tf+' 가운데 자사 몫 '+own.amt);}
   {const s=RV.proOf(D,s3),c=s.comps[0],i=s3;ok(s.basis==='SPA'&&s.ok&&c.rows.length===1&&c.rows[0].amt===RV.spaFare(D.rt[i],D.dd[0][i],D.pt[i])&&c.rows[0].pct===RV.SPAK,'⑫ 타사 발권(SPA): 자사 구간 정률 78%');}
   {const s=RV.proOf(D,i1),c=s.comps[0];ok(s.basis==='INT'&&s.ok&&c.rows[0].amt+c.rows[1].amt===c.tf&&c.rows[0].amt===Math.round(c.tf*c.rows[0].km/(c.rows[0].km+c.rows[1].km)),'⑫ 자사 이원: 거리 비례');}
   const vi=pick(i=>D.it[i]===2&&(D.vio[i]&V.fare));if(vi>=0){const s=RV.proOf(D,vi);ok(!s.ok&&s.vio===1,'⑫ 운임 미달 발권분은 명세와 다르고 심사 건으로 구분');}
-  /* 심사: 협정 통운임을 기준으로 — 정상 발권한 MPA 연결 항공권은 운임 미달로 잡히지 않는다 */
+  /* 심사: 협정 통과 운임을 기준으로 — 정상 발권한 MPA 연결 항공권은 운임 미달로 잡히지 않는다 */
   const fa=new Set(RV.audit(D).filter(f=>f.rule==='fare').map(f=>f.i));let wrong=0,chk=0;for(let i=0;i<D.n;i++)if(D.it[i]===2&&!D.old[i]){chk++;if(!!(D.vio[i]&V.fare)!==fa.has(i))wrong++;}ok(chk>0&&!wrong,'⑫ 타사 연결 '+chk+'건: 운임 심사 적발 = 심어 둔 운임 미달 건');
   let by=0;for(const g of p.by.values())by+=g.n;ok(by===p.n&&[...p.by.values()].some(g=>g.basis==='MPA')&&[...p.by.values()].some(g=>g.basis==='SPA')&&[...p.by.values()].some(g=>g.basis==='INT'),'⑫ 월 · 기준 · 제휴사별 집계 합계 = 대상 건수');}
 
