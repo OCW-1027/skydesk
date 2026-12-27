@@ -419,6 +419,10 @@ async function bcSave(R, M, P) {
   { const ks = new Set(rows.map(r => JSON.stringify(r.key))); if (ks.size !== rows.length) return E('같은 행이 한 요청에 두 번 있습니다.'); }
   if (!rows.every(r => bcCanW(P, r))) return E('이 자료를 저장할 권한이 없습니다.', 403);   // 영수증 재응답 전에도 지금 권한으로 다시 확인
   const mismatch=()=>J({ok:false,resync:true,err:'수입 기준이 바뀌었습니다. 다시 비교해 주세요.'},409);
+  /* 3단계(3.193.0): 「서버에만 저장」 화면의 저장 — 회사 설정이 꺼졌으면 쓰지 않고(off), 복구 세대 · 권한 표시가 화면이 아는 것과 다르면 처음부터 다시 받게 함(resync) */
+  const lv = b.live != null;
+  if (lv) { if (M.live !== '1') return J({ ok: false, off: true, err: '바차트 서버 저장이 꺼져 있습니다.' }, 409);
+    if (b.gen !== +M.gen || b.acl !== bcAclMark(P, M.acl_v || '0')) return J({ ok: false, resync: true, gen: +M.gen, acl: bcAclMark(P, M.acl_v || '0'), err: '저장 기준이 바뀌었습니다. 자료를 다시 받습니다.' }, 409); }
   if(b.ctx!=null&&b.acl!=null && b.acl!==bcAclMark(P,M.acl_v||'0'))return mismatch();
   const h = await sha(JSON.stringify(rows.map(r => [r.key, r.scope, r.rv, r.del, r.f]))), gen = +M.gen;
   const receipt = async () => { const x = await db.prepare(`SELECT h, seq, res, exp FROM bc_req WHERE gen=? AND uid=? AND rid=?`).bind(gen, u.id, rid).first(); if (!x || x.exp <= now()) return null;
@@ -445,6 +449,7 @@ async function bcSave(R, M, P) {
     const checks = [], changed = () => crGuard(db,'changes()=1');
     st.push(crGuard(db,"EXISTS(SELECT 1 FROM bc_meta WHERE k='on' AND v='1') AND EXISTS(SELECT 1 FROM bc_meta WHERE k='company_id' AND v=?)",M.company_id));
     if(b.ctx!=null&&b.acl!=null)st.push(crGuard(db,"COALESCE((SELECT v FROM bc_meta WHERE k='acl_v'),'0')=? AND EXISTS(SELECT 1 FROM users WHERE id=? AND mk=1 AND del=0)",M.acl_v||'0',u.id));
+    if (lv) st.push(crGuard(db, "EXISTS(SELECT 1 FROM bc_meta WHERE k='live' AND v='1') AND COALESCE((SELECT v FROM bc_meta WHERE k='acl_v'),'0')=?", M.acl_v || '0'));
     st.push(crGuard(db, `EXISTS(SELECT 1 FROM bc_meta WHERE k='gen' AND CAST(v AS INTEGER)=?) AND EXISTS(SELECT 1 FROM bc_meta WHERE k='seq' AND CAST(v AS INTEGER)=?)`, gen, S), db.prepare(`UPDATE bc_meta SET v=?, u=? WHERE k='seq'`).bind(String(seq), t), changed());
     rows.forEach((r, ord) => { const c = C.get(JSON.stringify(r.key)), f = r.f;
       if (r.tb === 'inst') { st.push(crGuard(db, `COALESCE((SELECT rv FROM bc_inst WHERE fid=?), 0) = ?`, r.key[1], r.rv),
@@ -478,6 +483,9 @@ async function bcSave(R, M, P) {
         const ok=await db.prepare("SELECT 1 FROM users WHERE id=? AND mk=1 AND del=0 AND COALESCE((SELECT v FROM bc_meta WHERE k='acl_v'),'0')=?").bind(u.id,M.acl_v||'0').first();
         if(!ok)return mismatch();
       }
+      if (lv) { const x = {}; ((await db.prepare(`SELECT k, v FROM bc_meta WHERE k IN ('live','gen','acl_v')`).all()).results || []).forEach(r => x[r.k] = r.v);
+        if (x.live !== '1') return J({ ok: false, off: true, err: '바차트 서버 저장이 꺼져 있습니다.' }, 409);
+        if (+x.gen !== gen || (x.acl_v || '0') !== (M.acl_v || '0')) return J({ ok: false, resync: true, err: '저장 기준이 바뀌었습니다. 자료를 다시 받습니다.' }, 409); }
       const C2 = await bcCur(db, rows); if (rows.some(r => (C2.get(JSON.stringify(r.key)) || { rv: 0 }).rv !== r.rv)) return bcConf(C2);
       const blocks = rows.filter(r => r.tb === 'block');
       if (blocks.length) {
@@ -694,7 +702,7 @@ async function bcBase(R, M, P) {
 async function bcAdm(R) {
   const db = R.db, u = R.me; if (!u.mk) return E('메이커만 사용할 수 있습니다.', 403);
   const co = String((R.env && R.env.SD_COMPANY) || ''), M = {}; ((await db.prepare(`SELECT k, v FROM bc_meta`).all()).results || []).forEach(x => M[x.k] = x.v);
-  const st = () => ({ ok: true, uid:u.id, on: M.on === '1', env: !!co, company: M.company_id || '', match: !!co && M.company_id === co, gen: +M.gen || 0, seq: +M.seq || 0, base_v: +M.base_v || 0 });
+  const st = () => ({ ok: true, uid:u.id, on: M.on === '1', live: M.on === '1' && M.live === '1', env: !!co, company: M.company_id || '', match: !!co && M.company_id === co, gen: +M.gen || 0, seq: +M.seq || 0, base_v: +M.base_v || 0 });
   if (R.m === 'GET') return J({ ...st(), acl:bcAclMark(await bcPerm(db,u),M.acl_v||'0') });
   const t = now();
   if (R.path[2] === 'on') {
@@ -706,11 +714,70 @@ async function bcAdm(R) {
       db.prepare(`INSERT INTO bc_meta(k, v, u) VALUES('on', '1', ?) ON CONFLICT(k) DO UPDATE SET v='1', u=excluded.u`).bind(t), auditStmt(R, 'bc_on', co)]); }
     catch(e){if(crRace(e))return E('회사 설정이 바뀌었습니다. 상태를 확인해 주세요.',409);throw e;}
     Object.assign(M, { on: '1', company_id: M.company_id || co, gen: M.gen || '1', seq: M.seq || '0' }); return J(st()); }
-  if (R.path[2] === 'off') { await db.batch([db.prepare(`UPDATE bc_meta SET v='0', u=? WHERE k='on'`).bind(t), auditStmt(R, 'bc_off', M.company_id || '')]); M.on = '0'; return J(st()); }
+  if (R.path[2] === 'off') { await db.batch([db.prepare(`UPDATE bc_meta SET v='0', u=? WHERE k IN ('on','live')`).bind(t), auditStmt(R, 'bc_off', M.company_id || '')]); M.on = '0'; M.live = '0'; return J(st()); }
+  /* 3단계(3.193.0): 회사 단위 「서버에만 저장」. 기본 꺼짐. 서버에 올린 자료가 하나도 없을 때(순번 0) 켜면 각 기기의 바차트가 빈 서버 자료로 맞춰지므로 empty:true를 함께 보내야 켜짐 */
+  if (R.path[2] === 'live') { const want = !!(R.body && R.body.on);
+    if (M.on !== '1' || !co || M.company_id !== co) return E('바차트 서버 저장을 먼저 켜 주세요.', 409);
+    if (want && !(+M.seq > 0) && !(R.body && R.body.empty === true)) return J({ ok: false, empty: true, err: '서버에 올린 바차트 자료가 없습니다. 이 기기의 바차트를 먼저 올려 주세요.' }, 409);
+    try { await db.batch([crGuard(db, "EXISTS(SELECT 1 FROM bc_meta WHERE k='on' AND v='1') AND EXISTS(SELECT 1 FROM bc_meta WHERE k='company_id' AND v=?)", co),
+      db.prepare(`INSERT INTO bc_meta(k, v, u) VALUES('live', ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, u=excluded.u`).bind(want ? '1' : '0', t), auditStmt(R, want ? 'bc_live_on' : 'bc_live_off', co)]); }
+    catch (e) { if (crRace(e)) return E('회사 설정이 바뀌었습니다. 상태를 확인해 주세요.', 409); throw e; }
+    M.live = want ? '1' : '0'; return J(st()); }
+  return NF();
+}
+/* ── 3단계(3.193.0): 동기화 신호 · 편성 비교 일감 ──
+   신호: Garrula 동기화 응답에 { live, gen, seq, cmp }를 얹음(조회 1회). 화면은 순번이 달라졌을 때만 이어 받고, cmp > 0이면 편성 권한이 있는 화면이 일감을 맡음.
+   일감: 편 저장(bcSave)이 달 · 기지별로 남긴 bc_cmp(wait)와 「전체 다시」('*' — 패턴 · 부정기편처럼 서버에 없는 자료를 변경한 때, 회사 날짜가 바뀐 때).
+   임대(lease) → 화면이 서버 순번까지 받은 자료로 계산 → 알림 저장(crew/alerts)과 일감 완료를 한 거래로. 임대한 일감이 그대로이고(판 · 임대 세대 · 만료), 그 밖에 기다리는 일감이 없을 때만 저장됨 — 두 화면이 동시에 알림을 쓰지 않음 */
+const BC_LEASE_MS = 120e3, BC_CALC_V = 'c1', BC_TAB = /^[A-Za-z0-9_-]{4,40}$/;
+async function bcLiveOn(db, env) {
+  if (!schV(34)) return false; const co = String((env && env.SD_COMPANY) || ''), M = {};
+  ((await db.prepare(`SELECT k, v FROM bc_meta WHERE k IN ('on','live','company_id')`).all()).results || []).forEach(x => M[x.k] = x.v);
+  return M.on === '1' && M.live === '1' && !!co && M.company_id === co;
+}
+const BC_SIG_SQL = `, (SELECT json_group_object(k, v) FROM bc_meta WHERE k IN ('on','live','company_id','gen','seq','cmp_day')) bcm, (SELECT COUNT(*) FROM bc_cmp WHERE st='wait' OR (st='lease' AND lease_exp<?1)) bcc, (SELECT v FROM settings WHERE k='tz') bctz`;
+function bcSignal(R, x) {   // x = 동기화의 cv 조회에 함께 얹은 값(bcm · bcc · bctz)
+  if (!x || !x.bcm) return null; const M = jp(x.bcm, {}), co = String((R.env && R.env.SD_COMPANY) || '');
+  if (M.on !== '1' || M.live !== '1' || !co || M.company_id !== co) return null;
+  return { live: 1, gen: +M.gen || 0, seq: +M.seq || 0, cmp: (+x.bcc || 0) + ((M.cmp_day || '') !== bcDay(now(), x.bctz) ? 1 : 0) };
+}
+const bcDay = (t, tz) => { const n = tz == null ? 9 : Number(tz); return new Date(t + (Number.isFinite(n) && n >= -12 && n <= 14 ? n : 9) * 3600e3).toISOString().slice(0, 10); };   // 회사 날짜
+/* 일감 완료 문장(알림 저장과 같은 거래에 넣음) — 형식이 틀리면 오류 문장 */
+function bcCmpDoneSt(db, R, bc, t) {
+  const tab = bc && typeof bc.tab === 'string' ? bc.tab : '', jobs = bc && Array.isArray(bc.jobs) ? bc.jobs : [];
+  if (!BC_TAB.test(tab) || !jobs.length || jobs.length > 200 || !jobs.every(j => Array.isArray(j) && j.length === 3 && typeof j[0] === 'string' && j[0].length > 0 && j[0].length <= 40 && typeof j[1] === 'string' && j[1].length <= 60 && Number.isInteger(j[2])) || new Set(jobs.map(j => j[0])).size !== jobs.length) return '비교 일감 정보가 올바르지 않습니다.';
+  const js = JSON.stringify(jobs), u = R.me, res = str(bc.res_h, 80), X = i => `json_extract(j.value,'$[${i}]')`, ob = bc.obs && typeof bc.obs === 'object' ? [bc.obs.n, bc.obs.unsent, bc.obs.behind].map(v => Number.isInteger(v) && v > 0 ? Math.min(v, 99999) : 0) : [0, 0, 0];
+  return [
+    crGuard(db, `EXISTS(SELECT 1 FROM bc_meta WHERE k='live' AND v='1') AND NOT EXISTS(SELECT 1 FROM bc_cmp WHERE st='wait' OR (st='lease' AND NOT (lease_uid=?2 AND lease_tab=?3))) AND (SELECT COUNT(*) FROM bc_cmp WHERE st='lease' AND lease_uid=?2 AND lease_tab=?3)=?5 AND (SELECT COUNT(*) FROM bc_cmp c JOIN json_each(?1) j ON c.id=${X(0)} AND c.need_h=${X(1)} AND c.lease_gen=${X(2)} WHERE c.st='lease' AND c.lease_uid=?2 AND c.lease_tab=?3 AND c.lease_exp>?4)=?5`, js, u.id, tab, t, jobs.length),
+    db.prepare(`INSERT OR REPLACE INTO bc_cmp_done(gen, id, need_h, calc_v, res_h, lease_gen, by_uid, t) SELECT CAST((SELECT v FROM bc_meta WHERE k='gen') AS INTEGER), ${X(0)}, ${X(1)}, ?2, ?3, ${X(2)}, ?4, ?5 FROM json_each(?1) j WHERE true`).bind(js, BC_CALC_V, res, u.id, t),
+    db.prepare(`UPDATE bc_cmp SET st='done', applied_h=need_h, calc_v=?2, res_h=?3, done_t=?4, lease_exp=0 WHERE id IN (SELECT ${X(0)} FROM json_each(?1) j)`).bind(js, BC_CALC_V, res, t),
+    auditStmt(R, 'bc_cmp', `일감 ${jobs.length}건` + (ob[0] ? ` · 기기 자동 비교였다면 미확정 자료로 저장 ${ob[0]}회(보내지 않은 변경 ${ob[1]} · 받지 않은 변경 ${ob[2]})` : ''))];
+}
+const BC_STALE = () => J({ ok: false, stale: true, err: '그사이에 바차트가 바뀌었습니다. 최신 자료로 다시 비교합니다.' }, 409);
+async function bcCmp(R, M) {
+  const db = R.db, u = R.me, b = R.body || {}, op = R.path[2], t = now(), gen = +M.gen;
+  if (M.live !== '1') return J({ ok: false, off: true, err: '바차트 서버 저장이 꺼져 있습니다.' }, 409);
+  const GC = await aclOf(db, u, 'crew'), pv = aclAll(GC, 2) || aclTop(GC).lvl >= 3;
+  const seqNow = async () => +((await db.prepare(`SELECT v FROM bc_meta WHERE k='seq'`).first()) || {}).v || 0;
+  const all = (why, s, cond, ...a) => db.prepare(`INSERT INTO bc_cmp(id, ym, stn, need, need_h) SELECT '*','*','*',?1,?2 WHERE ${cond} ON CONFLICT(ym, stn) DO UPDATE SET need=?1, need_h=?2, st=CASE WHEN bc_cmp.st='hold' THEN 'hold' ELSE 'wait' END`).bind(JSON.stringify({ gen, seq: s, t, why }), `${gen}:${s}:${t}`, ...a);
+  if (op === 'need' && R.m === 'POST') {   // 서버에 없는 자료(패턴 · 부정기편)를 이 기기에서 변경함 → 전체 다시 비교 일감
+    if (!pv && !(await bcPerm(db, u)).ops.w) return E('편성 비교를 요청할 권한이 없습니다.', 403);
+    await db.batch([all('edit', await seqNow(), 'true')]); return J({ ok: true }); }
+  if (op === 'lease' && R.m === 'POST') {
+    if (!pv) return E('편성 권한이 필요합니다.', 403); const tab = typeof b.tab === 'string' ? b.tab : ''; if (!BC_TAB.test(tab)) return E('화면 번호가 올바르지 않습니다.');
+    const day = bcDay(t, await coTz(db)), exp = t + BC_LEASE_MS, s0 = await seqNow();
+    await db.batch([all('day', s0, `COALESCE((SELECT v FROM bc_meta WHERE k='cmp_day'),'')<>?3`, day),   // 회사 날짜가 바뀜(자정에는 저장이 없을 수 있음) → 한 번 전체 다시
+      db.prepare(`INSERT INTO bc_meta(k, v, u) VALUES('cmp_day', ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, u=excluded.u`).bind(day, t),
+      db.prepare(`UPDATE bc_cmp SET st='lease', lease_gen=lease_gen+1, lease_uid=?1, lease_tab=?2, lease_exp=?3 WHERE st='wait' OR (st='lease' AND (lease_exp<?4 OR (lease_uid=?1 AND lease_tab=?2)))`).bind(u.id, tab, exp, t)]);
+    const jobs = (await db.prepare(`SELECT id, need_h, lease_gen FROM bc_cmp WHERE st='lease' AND lease_uid=? AND lease_tab=? AND lease_exp=?`).bind(u.id, tab, exp).all()).results || [];
+    return J({ ok: true, gen, seq: await seqNow(), exp, jobs: jobs.map(x => [x.id, x.need_h, x.lease_gen]) }); }
+  if (op === 'done' && R.m === 'POST') {   // 알림에 변경이 없는 비교(비교할 달 · 기지 없음 등)의 일감 완료
+    if (!pv) return E('편성 권한이 필요합니다.', 403); const S = bcCmpDoneSt(db, R, b.bc, t); if (typeof S === 'string') return E(S);
+    try { await db.batch(S); } catch (e) { if (crRace(e)) return BC_STALE(); throw e; } return J({ ok: true }); }
   return NF();
 }
 async function bcApi(R) {
-  const db = R.db, M = {}; ((await db.prepare(`SELECT k, v FROM bc_meta WHERE k IN ('on','company_id','gen','seq','base_v','acl_v','fmt','min_cur')`).all()).results || []).forEach(x => M[x.k] = x.v);
+  const db = R.db, M = {}; ((await db.prepare(`SELECT k, v FROM bc_meta WHERE k IN ('on','live','company_id','gen','seq','base_v','acl_v','fmt','min_cur')`).all()).results || []).forEach(x => M[x.k] = x.v);
   if (M.on !== '1') return NF();
   const co = String((R.env && R.env.SD_COMPANY) || ''); if (!co || !M.company_id || M.company_id !== co) return E('회사 설정이 맞지 않아 열 수 없습니다. 관리자에게 문의해 주세요.', 503);
   if (!/^\d+$/.test(M.gen || '') || !/^\d+$/.test(M.seq || '')) return E('바차트 저장 설정이 끝나지 않았습니다. 관리자에게 문의해 주세요.', 503);
@@ -718,8 +785,10 @@ async function bcApi(R) {
   const ctx=R.m==='GET'?R.url.searchParams.get('ctx'):R.body?.ctx;
   if(ctx!=null && (ctx!==JSON.stringify([co,R.me.id,+M.gen]) || !R.me.mk))
     return E('사용자 또는 회사가 바뀌었습니다. 상태를 다시 확인해 주세요.',409);
-  if (R.path[1] === 'state' && R.m === 'GET') return J({ ok: true, gen: +M.gen || 0, seq: +M.seq || 0, base_v: +M.base_v || 0, acl_v: +M.acl_v || 0, fmt: +M.fmt || 0, min_cur: +M.min_cur || 0 });
   const P = await bcPerm(db, R.me);
+  if (R.path[1] === 'state' && R.m === 'GET') return J({ ok: true, gen: +M.gen || 0, seq: +M.seq || 0, base_v: +M.base_v || 0, acl_v: +M.acl_v || 0, fmt: +M.fmt || 0, min_cur: +M.min_cur || 0,
+    live: M.live === '1' ? 1 : 0, company: M.company_id, uid: R.me.id, acl: bcAclMark(P, M.acl_v || '0'), r: P.ops.r ? 1 : 0, w: P.ops.w ? 1 : 0 });   // 3단계: 화면이 회사 · 계정 · 권한이 그대로인지 확인
+  if (R.path[1] === 'cmp') return bcCmp(R, M);
   if (R.path[1] === 'save' && R.m === 'POST') return bcSave(R, M, P);
   if (R.path[1] === 'pull' && R.m === 'GET') return bcPull(R, M, P);
   if (R.path[1] === 'full' && R.m === 'GET') return bcFull(R, M, P);
@@ -2077,8 +2146,10 @@ async function sync(R) {
     out.msgs = await outMsgs(R, rows, re);
     if (rows.length === 300) { out.more = 1; out.ev = rows[rows.length - 1].ev; }
   } else out.msgs = [];
-  const cvr = await R.db.prepare(`SELECT v, EXISTS(SELECT 1 FROM meta WHERE k GLOB 'botact:*' AND CAST(v AS INTEGER)<=?) botDue, EXISTS(SELECT 1 FROM meta WHERE k GLOB 'fan:*' AND json_extract(v,'$[3]')<=?) fan FROM meta WHERE k='cv'`).bind(now(),now()).first(); out.cv = cvr ? cvr.v : '';
+  /* 3.193.0: 바차트 서버 저장 신호(순번 · 기다리는 편성 비교)를 같은 조회에 얹음 — 동기화의 D1 호출 수를 늘리지 않음. cv 줄이 없어도 한 줄이 나오게(LEFT JOIN) 해 신호가 빠지지 않게 함 */
+  const cvr = await R.db.prepare(`SELECT m.v, CASE WHEN m.k IS NULL THEN 0 ELSE EXISTS(SELECT 1 FROM meta WHERE k GLOB 'botact:*' AND CAST(v AS INTEGER)<=?1) END botDue, CASE WHEN m.k IS NULL THEN 0 ELSE EXISTS(SELECT 1 FROM meta WHERE k GLOB 'fan:*' AND json_extract(v,'$[3]')<=?1) END fan${schV(34) ? BC_SIG_SQL : ''} FROM (SELECT 1) x LEFT JOIN meta m ON m.k='cv'`).bind(now()).first(); out.cv = cvr && cvr.v != null ? cvr.v : '';
   if(cvr?.botDue)out.botDue=1;
+  { const s = bcSignal(R, cvr); if (s) out.bc = s; }
   if (cvr && cvr.fan && pushKey(R.env)) out.fan = 1;
   if (cv !== out.cv || (!ev && out.ev)) Object.assign(out, await chanList(R));
   else if (out.msgs.length) {
@@ -6134,6 +6205,8 @@ async function crewApi(R) {
     if (m !== 'POST') return NF();
     if (p[2]) { if (top < 3) return NF(); const r = await db.batch([db.prepare(`UPDATE cr_alerts SET st='done', done_t=?, done_by=?, how=? WHERE id=? AND st='open'`).bind(t, u.id, str(b.how, 40), p[2]), bump(db)]); if (!r[0].meta.changes) return E('이미 처리된 알림입니다.', 409); await audit(R, 'cr_alert_done', `${p[2].slice(0, 60)} ${str(b.how, 40)}`); return J({ ok: true }); }
     const from = Math.floor(Number(b.from)), to = Math.floor(Number(b.to)), items = Array.isArray(b.items) ? b.items : []; if (!(from > 0 && to > from && to - from <= 62 * 864e5) || items.length > 500) return E('기간(62일 안) · 알림 수(500건까지)를 확인해 주세요.');
+    /* 3단계(3.193.0): 바차트 서버 저장 중에는 편성 비교 일감을 맡은 화면만 알림을 저장(일감 완료와 한 거래) — 기기별 자동 비교의 쓰기는 받지 않음 */
+    let BCD = null; if (await bcLiveOn(db, R.env)) { if (!b.bc) return J({ ok: false, live: 1, err: '바차트 서버 저장을 사용하는 중에는 편성 비교를 맡은 화면만 알림을 저장합니다. 화면을 새로 고쳐 주세요.' }, 409); BCD = bcCmpDoneSt(db, R, b.bc, t); if (typeof BCD === 'string') return E(BCD); }
     const KD = ['add', 'cnl', 'time', 'type', 'cab'], ok = []; for (const x of items) { const id = str(x && x.id, 90), k = str(x && x.k, 30), d = Math.floor(Number(x && x.d)); if (!/^[A-Za-z0-9|:\-_.]{6,90}$/.test(id) || !KD.includes(x.kind) || !(d >= from && d < to)) return E('알림 줄이 올바르지 않습니다.'); const info = JSON.stringify(x.info || {}); if (info.length > 600) return E('알림 내용이 너무 깁니다.'); ok.push({ id, kind: x.kind, k, d, info }); }
     const js = JSON.stringify(ok), X = k => `json_extract(value, '$.${k}')`, CK = JSON.stringify((Array.isArray(b.chk) ? b.chk : []).slice(0, 4000).map(x => str(x, 90)).filter(x => /^cab:[A-Za-z0-9|:\-_.]{2,86}$/.test(x))), CP = JSON.stringify((Array.isArray(b.chkp) ? b.chkp : []).slice(0, 4000).map(x => str(x, 60)).filter(x => /^[A-Za-z0-9|:\-_.]{1,60}$/.test(x)));   /* W550-06: 비교한 로테이션의 페어링 번호 — 3.116.0 옛 객실 알림(info.pair)을 첫 편이 바뀌어도 찾음 */   /* W549-03 · 05: 화면이 이번에 비교한 로테이션의 객실 동반 알림 번호(옛 페어링 번호 포함) — 목록에 없으면 시각과 상관없이 닫음 */
     /* W480-08: 바차트에서 되돌려 닫힌 알림 · 처리한 뒤 바차트에서 사라진 알림은 같은 변경이 다시 생기면 다시 엶(처리했는데 아직 남아 있는 변경은 다시 열지 않음) */
@@ -6146,12 +6219,13 @@ async function crewApi(R) {
     const nDone = (await db.prepare(`SELECT COUNT(*) AS n FROM cr_alerts WHERE st='done' AND d>=?2 AND d<?3 AND id NOT IN ${IDS} AND NOT (${RO}) AND COALESCE(how, '')<>'로테이션 알림으로 바뀜' AND ${NDF(4, 5)}`).bind(js, from, to, DF, DP).first()).n;
     const CKW = `st='open' AND kind='cab' AND (id IN (SELECT value FROM json_each(?2)) OR (id NOT LIKE 'cab:r:%' AND id NOT LIKE 'cab:p:%' AND json_extract(info, '$.pair') IN (SELECT value FROM json_each(?5)))) AND id NOT IN ${IDS}`;   /* W550-03: 기간 안 알림은 nGone에서 이미 셈 — 여기서는 기간 밖만 */
     const nCk = (await db.prepare(`SELECT COUNT(*) AS n FROM cr_alerts WHERE ${CKW} AND NOT (d>=?3 AND d<?4)`).bind(js, CK, from, to, CP).first()).n;
-    if (!nNew && !nRe && !nGone && !nDone && !nCk) return J({ ok: true, added: 0, closed: 0 });   /* 바뀐 것이 없으면 쓰지 않음(D1 쓰기 아끼기) */
+    if (!nNew && !nRe && !nGone && !nDone && !nCk) { if (BCD) { try { await db.batch(BCD); } catch (e) { if (crRace(e)) return BC_STALE(); throw e; } } return J({ ok: true, added: 0, closed: 0 }); }   /* 바뀐 것이 없으면 쓰지 않음(D1 쓰기 아끼기) */
     const WA = { err: 0, st: [null, await crAdd(db, tz, (nNew + nRe + nGone + nDone + nCk) * CR_WC.alert)] };   /* W482-06: 한도를 넘어도 알림은 남기고 사용량에는 더함 */   /* W480-09: 알림은 새로 · 다시 · 닫은 건만 셈. 한도를 넘어도 알림은 남김(놓치면 안 되므로) — 사용량만 더함 */
-    const rs = await db.batch((WA.err ? [] : [WA.st[1]]).concat([db.prepare(`INSERT INTO cr_alerts(id, kind, k, d, info, st, t, by_uid) SELECT ${X('id')}, ${X('kind')}, ${X('k')}, ${X('d')}, ${X('info')}, 'open', ?2, ?3 FROM json_each(?1) WHERE true ON CONFLICT(id) DO UPDATE SET st='open', info=excluded.info, d=excluded.d, k=excluded.k, t=CASE WHEN cr_alerts.st='open' THEN cr_alerts.t ELSE excluded.t END, by_uid=excluded.by_uid, done_t=0, done_by='', how='' WHERE (cr_alerts.st='done' AND (cr_alerts.how='바차트에서 되돌림' OR cr_alerts.how LIKE '% · 바차트에서 사라짐')) OR (cr_alerts.st='open' AND (cr_alerts.info<>excluded.info OR cr_alerts.d<>excluded.d OR cr_alerts.k<>excluded.k))`).bind(js, t, u.id),
+    let rs; try { rs = await db.batch((BCD ? BCD.slice(0, 1) : []).concat(WA.err ? [] : [WA.st[1]]).concat([db.prepare(`INSERT INTO cr_alerts(id, kind, k, d, info, st, t, by_uid) SELECT ${X('id')}, ${X('kind')}, ${X('k')}, ${X('d')}, ${X('info')}, 'open', ?2, ?3 FROM json_each(?1) WHERE true ON CONFLICT(id) DO UPDATE SET st='open', info=excluded.info, d=excluded.d, k=excluded.k, t=CASE WHEN cr_alerts.st='open' THEN cr_alerts.t ELSE excluded.t END, by_uid=excluded.by_uid, done_t=0, done_by='', how='' WHERE (cr_alerts.st='done' AND (cr_alerts.how='바차트에서 되돌림' OR cr_alerts.how LIKE '% · 바차트에서 사라짐')) OR (cr_alerts.st='open' AND (cr_alerts.info<>excluded.info OR cr_alerts.d<>excluded.d OR cr_alerts.k<>excluded.k))`).bind(js, t, u.id),
       db.prepare(`UPDATE cr_alerts SET st='done', done_t=?3, how=CASE WHEN id LIKE 'cab:r:%' OR id LIKE 'cab:p:%' THEN '바차트에서 되돌림' ELSE '로테이션 알림으로 바뀜' END WHERE ${CKW}`).bind(js, CK, t, 0, CP),   /* W550-05: 옛 번호 전환을 일반 원복보다 먼저(기간 안 옛 알림도 「로테이션 알림으로 바뀜」) */
       db.prepare(`UPDATE cr_alerts SET st='done', done_t=?2, how='바차트에서 되돌림' WHERE st='open' AND d>=?3 AND d<?4 AND id NOT IN ${IDS} AND ${NDF(5, 6)}`).bind(js, t, from, to, DF, DP),
-      db.prepare(`UPDATE cr_alerts SET how=COALESCE(how, '') || ' · 바차트에서 사라짐' WHERE st='done' AND d>=?2 AND d<?3 AND id NOT IN ${IDS} AND NOT (${RO}) AND COALESCE(how, '')<>'로테이션 알림으로 바뀜' AND ${NDF(4, 5)}`).bind(js, from, to, DF, DP), bump(db)])), o0 = WA.err ? 0 : 1;
+      db.prepare(`UPDATE cr_alerts SET how=COALESCE(how, '') || ' · 바차트에서 사라짐' WHERE st='done' AND d>=?2 AND d<?3 AND id NOT IN ${IDS} AND NOT (${RO}) AND COALESCE(how, '')<>'로테이션 알림으로 바뀜' AND ${NDF(4, 5)}`).bind(js, from, to, DF, DP), bump(db)]).concat(BCD ? BCD.slice(1) : [])); } catch (e) { if (BCD && crRace(e)) return BC_STALE(); throw e; }
+    const o0 = (WA.err ? 0 : 1) + (BCD ? 1 : 0);
     const nAdd = Math.max(0, rs[o0].meta.changes - nMv); if (nAdd) await audit(R, 'cr_alert', `바차트 변경 ${nAdd}건(편성 필요)`); return J({ ok: true, added: nAdd, closed: rs[o0 + 1].meta.changes + rs[o0 + 2].meta.changes });
   }
   if (p[1] === 'swaps') {

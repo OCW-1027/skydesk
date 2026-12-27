@@ -32,7 +32,7 @@ async function gInit(once){if(!/^https?:$/.test(location.protocol)){GS.boot=1;re
 async function gStart(me){if(window.__gLast&&me&&window.__gLast!==me.id)setTimeout(()=>location.reload(),60);if(me)window.__gLast=me.id;GS.loginEpoch=(GS.loginEpoch||0)+1;gApi('GET','saved').then(r=>{if(r.ok)GS.saved=new Set((r.msgs||[]).map(x=>x.id));});if(typeof caReset==='function')caReset();GS.me=me;GS.on=true;GS.msg='';GS.ev=0;GS.cv='';GS.photoK='';gLookApply();gCfgInfo();GS.msgs={};GS.loaded={};GS.un={};GS.rd={};MSG.c='';MSG.th='';GS.first=0;await gSync();GS.first=1;gReGo();gLoop();if(typeof psAfterLogin==='function')setTimeout(psAfterLogin,1500);}
 /* 3.157.1: 로그인 확인이나 첫 자료가 늦어 「로그인」 안내에 남은 그룹웨어 · 인사 화면을 한 번 다시 엶. 입력 중이면 그대로 둠 */
 function gReGo(){const t=GS.reGo;GS.reGo='';if(!t||!GS.on||curPage()!==t||!/^(wk|rq|bd|sv|gd|ct|mt|rs|og|my|att|trn|cert|hrm|pay|crw|acl|fm)$/.test(t))return;const el=$(PG[t]),a=document.activeElement;if(el&&a&&el.contains(a)&&(a.isContentEditable||/^(INPUT|TEXTAREA)$/.test(a.tagName)))return;go(t);}
-function gLost(msg){GS.on=false;GS.me=null;if(typeof caReset==='function')caReset();if(typeof bcsShow==='function')bcsShow();clearTimeout(GS.tm);GS.msg=msg||'';GS.photoK='';gLookApply();gCfgInfo();if(!$('pgMsg').hidden)msgRender();msgBadge();try{lgSrvLost(msg);}catch(e){}}   /* 3.50.0: 서버 계정으로 들어와 있었으면 사이트도 로그인 화면으로 */
+function gLost(msg){GS.on=false;GS.me=null;if(typeof caReset==='function')caReset();if(typeof bcsShow==='function')bcsShow();if(typeof bclStop==='function')bclStop('lost');clearTimeout(GS.tm);GS.msg=msg||'';GS.photoK='';gLookApply();gCfgInfo();if(!$('pgMsg').hidden)msgRender();msgBadge();try{lgSrvLost(msg);}catch(e){}}   /* 3.50.0: 서버 계정으로 들어와 있었으면 사이트도 로그인 화면으로 */
 async function gLogout(){if(!gSrv())return;
   const epoch=GS.loginEpoch;
   clearTimeout(GS.tm);if(GS.on||GS.me)await gApi('POST','logout');
@@ -62,6 +62,7 @@ function gBotLater(delay=3100){
 }
 async function gSync(){if(!GS.on||GS.busy)return;GS.busy=1;let ch=false;
   try{const open=!$('pgMsg').hidden?MSG.c:'',r=await gApi('GET',`sync?ev=${GS.ev}&cv=${gE(GS.cv)}${open?'&open='+gE(open):''}&idle=${gIdle()?1:0}`);if(!r.ok||!GS.on)return;
+    if(typeof bclSignal==='function')try{bclSignal(r.bc||null);}catch(e){}   /* 3.193.0 바차트 서버 저장 신호(없으면 꺼짐) */
     if(r.botDue)gBotLater(0);
     if(r.fan&&!GS.draining){
       GS.draining=1;

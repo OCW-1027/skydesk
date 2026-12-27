@@ -76,7 +76,7 @@ if(POP){try{const LS=window.localStorage,P=Storage.prototype,sI=P.setItem,gI=P.g
   P.clear=function(){if(this===LS)return;return cl.call(this);};}catch(e){}}
 const POPRO=()=>POP&&storeMode==='ls';   // 3.44.14(S52-03): 대체 저장(localStorage)은 따로 연 창 사이에 최신 본문이 늦게 보일 수 있어 분리 창은 보기 전용(원래 창만 저장)
 function dirty(){dbBump();window.__bcEditT=Date.now();if(window.SD_APP||window.SD_DEMO)return;   // 3.87.0: Garrula 단독 앱은 이 기기의 Liberaura 자료를 저장하지 않음(같은 기기의 Liberaura 창 자료를 덮어쓰지 않게)
-  if(POPRO()){popUndo();return;}if(TABOFF)return;saveMsg('저장 중…');clearTimeout(saveT);saveT=setTimeout(saveNow,600);if(!POP)shareLater();}
+  if(POPRO()){popUndo();return;}if(TABOFF)return;saveMsg('저장 중…');clearTimeout(saveT);saveT=setTimeout(saveNow,600);if(!POP)shareLater();if(typeof bclKick==='function')bclKick();}
 /* 3.44.14(S52-02): 한 창 안의 저장은 차례대로(앞 저장이 끝난 뒤 다음). 다른 창이 먼저 저장해 세대가 다르면 다시 읽어 합치고 다시 저장 — 최대 5번,
    그래도 겹치면 입력을 화면 자료에 둔 채 2초 뒤 다시 저장 */
 let SAVEQ=Promise.resolve(),SAVESEQ=0;
@@ -85,7 +85,7 @@ async function saveRun(){if(TABOFF||POPRO()||window.SD_APP||window.SD_DEMO)retur
   try{for(let i=0;;i++){try{await rvKeyCheck();let ok=false;if(storeMode==='idb')ok=await saveSplit();else if(storeMode==='ls'){try{await rvPass();}catch(e){}
           ok=await lsSave();}else throw 0;   // 3.44.9(S47-02) 기다린 뒤 잠겼으면 쓰지 않음 · 3.44.10(S48-01) 탭 사이 직렬화 + 세대 검사
         if(!ok)return;   // 잠겨서 건너뜀 — 완료 안내 · 분리 창 방송 없음
-        const d=new Date();saveMsg(`자동 저장됨 ${pad(d.getHours())}:${pad(d.getMinutes())}`);try{POPBC&&POPBC.postMessage({t:'saved',at:Date.now(),w:TABID});}catch(e){}return;}
+        const d=new Date();saveMsg(`자동 저장됨 ${pad(d.getHours())}:${pad(d.getMinutes())}`);try{POPBC&&POPBC.postMessage({t:'saved',at:Date.now(),w:TABID});}catch(e){}if(typeof bclKick==='function')bclKick(150);return;}
       catch(e){if(e===STALE&&!TABOFF&&i<4){await tabResync();continue;}
         if(e===STALE){if(storeMode==='ls'){saveMsg('다른 탭이 먼저 저장해 이번 저장을 멈췄습니다 — 화면을 새로 고침해 주세요',1);return;}
           saveMsg('다른 창의 저장과 계속 겹쳐 잠시 뒤 다시 저장합니다(입력한 내용은 이 창에 남아 있음)',1);clearTimeout(saveT);saveT=setTimeout(saveNow,2000);return;}
