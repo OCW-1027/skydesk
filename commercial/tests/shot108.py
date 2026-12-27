@@ -39,7 +39,7 @@ async def main():
                 await pg.goto(URL);await pg.wait_for_function("typeof DB!=='undefined'&&!!DB&&Array.isArray(DB.tails)",timeout=180000);await pg.wait_for_function("window.__g&&window.__g.GS.cfg",timeout=20000);await pg.wait_for_timeout(600);return pg
             A=await page(1440,900,cookie=ck)
             await A.wait_for_function("window.__g.GS.on",timeout=15000)
-            await A.evaluate("go('msg')");await A.click('[data-act="org"]');await A.click('#gOrgW [data-x="acct"]');await A.evaluate("(async()=>{await __g.gApi('POST','admin/seed',{});await __g.sync();})()");await A.wait_for_function("window.__g.GS.demo",timeout=15000);await A.wait_for_timeout(800)
+            await A.evaluate("go('msg')");await A.click('[data-act="org"]');await A.click('#gOrgW [data-x="acct"]');await A.evaluate("(async()=>{await __g.gApi('POST','admin/seed',{});await __g.sync();document.getElementById('mgDlg').hidden=true;})()");await A.wait_for_function("window.__g.GS.demo",timeout=15000);await A.wait_for_timeout(800)
             r=await A.evaluate("[...document.querySelectorAll('#mgSide .mgci')].map(x=>x.dataset.c)")
             chk('h:영업본부' in r,'시연 자료: 본부 채널(영업본부) 자동',r)
             await A.click('[data-act="org"]');await A.click('#gOrgW [data-x="acct"]');await A.wait_for_selector('#gTree')

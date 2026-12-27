@@ -13001,7 +13001,7 @@ async function gSync(){if(!GS.on||GS.busy)return;GS.busy=1;let ch=false;
       }}finally{GS.draining=0;}})();
     }
     if(r.on){const k=JSON.stringify(r.on);if(k!==GS.presK){GS.pres=r.on;GS.presK=k;ch=true;}}
-    if(r.chans){GS.me=r.me;try{lgSrvSync(r.me);}catch(e){}{const ad=!!(r.me&&(r.me.role==='A'||r.me.mk));if(ad!==!!window.__gadm){window.__gadm=ad;try{navSync();}catch(e){}}if(typeof hxPing==='function')hxPing();if(typeof gwFcfg==='function')gwFcfg().catch(()=>{});if(!GS.aclT||Date.now()-GS.aclT>120e3){GS.aclT=Date.now();gApi('GET','acl/me').then(x=>{const L=s=>x.ok&&x.acl&&x.acl[s]?x.acl[s].lvl:0,k=[L('hr'),L('pay'),L('att'),L('crew'),L('mkt'),x.job||'',x.fm?1:0,x.sl||0,((x.acl||{}).att||{}).scope||'',JSON.stringify(x.mods||null)].join();if(k!==window.__aclK){window.__aclK=k;window.__mods=Array.isArray(x.mods)?x.mods:null;window.__gfm=!!x.fm;{const h=L('hr'),sl=x.sl||0;if(h!==window.__hrLv||sl!==window.__slLv){window.__hrLv=h;window.__slLv=sl;setTimeout(()=>{if($('pCt')&&!$('pCt').hidden&&typeof ctSide==='function')ctSide();},0);}}window.__mktLv=L('mkt');window.__payLv=L('pay');window.__attLv=L('att');window.__attSc=((x.acl||{}).att||{}).scope||'';window.__crewLv=L('crew');window.__job=x.job||'';try{navSync();}catch(e){}}});}}GS.users=r.users||[];GS.chans=r.chans;if(!GS.guiT||Date.now()-GS.guiT>4000)GS.gui=r.gui||null;GS.depts=r.depts||[];GS.links=r.links||'';if(r.emv!==GS.emv){GS.emv=r.emv;gApi('GET','emoji').then(e=>{if(e.ok){GS.emoji=e.emoji||[];if(!$('pgMsg').hidden)msgRender();}});}GS.un={};r.chans.forEach(c=>GS.un[c.id]=c.un||0);GS.demo=r.demo;GS.apv=r.apv||{todo:0};GS.cv=r.cv;ch=true;if(MSG.view==='apv')apvLoad();   /* 3차: 결재가 바뀌면 서버가 cv를 올림 → 결재함 목록도 다시 */
+    if(r.chans){if(typeof bclAcl==='function')bclAcl();GS.me=r.me;try{lgSrvSync(r.me);}catch(e){}{const ad=!!(r.me&&(r.me.role==='A'||r.me.mk));if(ad!==!!window.__gadm){window.__gadm=ad;try{navSync();}catch(e){}}if(typeof hxPing==='function')hxPing();if(typeof gwFcfg==='function')gwFcfg().catch(()=>{});if(!GS.aclT||Date.now()-GS.aclT>120e3){GS.aclT=Date.now();gApi('GET','acl/me').then(x=>{const L=s=>x.ok&&x.acl&&x.acl[s]?x.acl[s].lvl:0,k=[L('hr'),L('pay'),L('att'),L('crew'),L('mkt'),x.job||'',x.fm?1:0,x.sl||0,((x.acl||{}).att||{}).scope||'',JSON.stringify(x.mods||null)].join();if(k!==window.__aclK){window.__aclK=k;window.__mods=Array.isArray(x.mods)?x.mods:null;window.__gfm=!!x.fm;{const h=L('hr'),sl=x.sl||0;if(h!==window.__hrLv||sl!==window.__slLv){window.__hrLv=h;window.__slLv=sl;setTimeout(()=>{if($('pCt')&&!$('pCt').hidden&&typeof ctSide==='function')ctSide();},0);}}window.__mktLv=L('mkt');window.__payLv=L('pay');window.__attLv=L('att');window.__attSc=((x.acl||{}).att||{}).scope||'';window.__crewLv=L('crew');window.__job=x.job||'';try{navSync();}catch(e){}}});}}GS.users=r.users||[];GS.chans=r.chans;if(!GS.guiT||Date.now()-GS.guiT>4000)GS.gui=r.gui||null;GS.depts=r.depts||[];GS.links=r.links||'';if(r.emv!==GS.emv){GS.emv=r.emv;gApi('GET','emoji').then(e=>{if(e.ok){GS.emoji=e.emoji||[];if(!$('pgMsg').hidden)msgRender();}});}GS.un={};r.chans.forEach(c=>GS.un[c.id]=c.un||0);GS.demo=r.demo;GS.apv=r.apv||{todo:0};GS.cv=r.cv;ch=true;if(MSG.view==='apv')apvLoad();   /* 3차: 결재가 바뀌면 서버가 cv를 올림 → 결재함 목록도 다시 */
       for(const id in GS.msgs){const p=GS.msgs[id],u=GS.users.find(x=>x.id===p.by);if(u)p.nm=u.nm;}}
     // 증분 응답은 바뀐 채널의 집계만 교체한다. 메시지 개수로 중복 가산하지 않는다.
     if(r.changes){
@@ -30881,18 +30881,18 @@ setInterval(bcsShow,3000);
    ⑤ 연결 끊김: 차이는 화면 자료에 남고 다시 연결되면 순서대로. 계정 · 회사 · 복구 세대 · 권한 표시가 바뀌면 보내지 않고 보관(bak)한 뒤 서버 자료로 맞춤(안내).
    ⑥ 편성 비교: 기기별 자동 비교는 알림을 쓰지 않음(관찰만). 서버 일감(bc_cmp)을 임대한 화면만, 서버 순번까지 받은 자료로 계산해 알림 저장 + 일감 완료를 한 거래로.
    이 창(원래 창)만 엔진을 돌림 — 분리 창 · 잠긴 탭의 편집은 이 기기 저장을 거쳐 원래 창이 보냄. 영업 기록(rec) · 기준 판(패턴)은 이 단계에 없음 */
-const BCL={putN:0,putS:0,solo:new Set(),permT:0,permN:0,on:0,ready:0,busy:0,again:0,tok:0,ctx:null,srv:new Map(),cur:{seq:0,ord:-1},out:null,n:0,conf:new Map(),held:new Map(),mass:null,massOk:0,off:0,offN:0,offT:0,sig:null,needPull:0,obs:{n:0,unsent:0,behind:0},last:0,unsent:0,ro:0,rest:null,cmpT:0,cfgT:0,note:'',why:''};
+const BCL={putN:0,putS:0,wait:0,holdT:0,aclQ:0,aclT:0,solo:new Set(),permT:0,permN:0,on:0,ready:0,busy:0,again:0,tok:0,ctx:null,srv:new Map(),cur:{seq:0,ord:-1},out:null,n:0,conf:new Map(),held:new Map(),mass:null,massOk:0,off:0,offN:0,offT:0,sig:null,needPull:0,obs:{n:0,unsent:0,behind:0},last:0,unsent:0,ro:0,rest:null,cmpT:0,cfgT:0,note:'',why:''};
 const BCL_STALE={stale:1},BCL_ROWS=10,BCL_BYTES=50000;
 const bclOwner=()=>{try{return !TABOFF&&!POP&&!window.SD_DEMO&&!window.SD_APP&&!window.__bclHold&&typeof GS!=='undefined'&&GS.on&&GS.me&&lgSrv()&&storeMode!=='none'?GS.me.id:'';}catch(e){return '';}};
 const bclLive=()=>!!(BCL.on&&BCL.ready&&bclOwner());
 const bclErr=r=>({net:!!(r.net||!r.status||r.status>=500||r.status===429),status:r.status||0,message:r.err||''});
 const bclRid=()=>{const a=crypto.getRandomValues(new Uint8Array(15));return 'L'+Array.from(a,v=>v.toString(36).padStart(2,'0')).join('').slice(0,24);};
-/* 이 기기 보관(IndexedDB sd-bcl): state = 위치 · 확정본 · 보내던 묶음, bak = 보내지 않고 보관한 자료(최근 5건). 값 undefined = 읽기 · null = 삭제 */
-function bclKv(key,value){return new Promise(res=>{let q;try{q=indexedDB.open('sd-bcl',1);}catch(e){return res(null);}
-  q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onerror=q.onblocked=()=>res(null);
+/* 이 기기 보관(IndexedDB sd-bcl): state = 위치 · 확정본 · 보내던 묶음, bak = 보내지 않고 보관한 자료(최근 5건). 값 undefined = 읽기 · null = 삭제. 결과: 쓰기 true · 읽기 값(없으면 null) · 실패하면 쓰기 null, 읽기 undefined */
+function bclKv(key,value){const NG=value===undefined?undefined:null;return new Promise(res=>{let q;try{q=indexedDB.open('sd-bcl',1);}catch(e){return res(NG);}
+  q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onerror=q.onblocked=()=>res(NG);
   q.onsuccess=()=>{const db=q.result;try{const tx=db.transaction('kv',value===undefined?'readonly':'readwrite'),s=tx.objectStore('kv');let r=null;
       if(value===undefined)r=s.get(key);else if(value===null)s.delete(key);else s.put(value,key);
-      tx.oncomplete=()=>res(value===undefined?(r.result===undefined?null:r.result):true);tx.onabort=tx.onerror=()=>res(null);}catch(e){res(null);}finally{db.close();}};}).catch(()=>null);}
+      tx.oncomplete=()=>res(value===undefined?(r.result===undefined?null:r.result):true);tx.onabort=tx.onerror=()=>res(NG);}catch(e){res(NG);}finally{db.close();}};}).catch(()=>NG);}
 /* 비교용 본문: 편은 [출발일, 기지, 원래 기재, 본문(파생 칸 fr · to 제외)], 블록은 [종류, 기재, 시작, 끝, 본문]. 패턴에서 구하는 도착지(to)는 기기마다 다를 수 있어 비교에서 뺌(서로 다시 올리는 일을 막음) */
 function bclCore(r){if(r.tb==='block')return mkcStable([String(r.kind||'blk'),String(r.tail),r.s,r.e,r.body||{}]);
   const b=Object.assign({},r.body||{});delete b.fr;delete b.to;return mkcStable([r.d1||'',r.stn||'',String(r.t0||''),b]);}
@@ -30925,7 +30925,8 @@ async function bclDevSave(){const g0=TABGEN,n=BCL.putN;clearTimeout(saveT);try{a
    이 기기에 저장하지 못하면 false(기록하지 않음). raw = 확인 표시를 먼저 남겨야 하는 곳(보관한 변경 다시 넣기) */
 async function bclPersist(raw){if(!BCL.ctx)return null;const tok=BCL.tok;if(!raw)for(let i=0;BCL.putS<BCL.putN;i++){if(i>4||!await bclDevSave())return false;if(tok!==BCL.tok)return false;}
   return bclKv('state',{ctxKey:BCL.ctx.key,acl:BCL.ctx.acl,cur:Object.assign({},BCL.cur),srv:new Map(BCL.srv),out:BCL.out,n:BCL.n,conf:[...BCL.conf.keys()],held:[...BCL.held],t:Date.now()});}
-async function bclBak(o){const a=(await bclKv('bak'))||[];a.push(Object.assign({t:Date.now(),uid:GS.me&&GS.me.id},o));while(a.length>5)a.shift();await bclKv('bak',a);}
+/* 보관 → 저장됐으면 true. 앞서 보관한 것을 읽지 못하면 덮어쓰지 않고 false */
+async function bclBak(o){const a0=await bclKv('bak');if(a0===undefined)return false;const a=a0||[];a.push(Object.assign({t:Date.now(),uid:GS.me&&GS.me.id},o));while(a.length>5)a.shift();return await bclKv('bak',a)===true;}
 /* ── 받기 ── */
 async function bclFull(){const tok=BCL.tok,c=BCL.ctx,E=encodeURIComponent;let srv=new Map(),after='',end=null,again=0;
   for(let i=0;i<600;i++){const r=await gApi('GET','bc/full?lim=500'+(end==null?'':`&gen=${c.gen}&end=${end}&acl=${E(c.acl)}`+(after?`&after=${E(after)}`:'')));if(tok!==BCL.tok)throw BCL_STALE;
@@ -31012,7 +31013,8 @@ async function bclRebase(old,why){const tok=BCL.tok,F=await bclFull();if(tok!==B
   const L=bclLocal(),diff=[];
   if(why==='ctx'&&old&&old.srv instanceof Map){for(const [key,x] of L){const s=old.srv.get(key);if(!s||s.del||s.c!==x.c)diff.push([key,x.r]);}for(const [key,s] of old.srv)if(!s.del&&!L.has(key))diff.push([key,null]);}
   else{for(const [key,x] of L){const s=F.srv.get(key);if(!s||s.del||s.c!==x.c)diff.push([key,x.r]);}}
-  if(diff.length)await bclBak(why==='ctx'?{why,rows:diff}:{why,inst:JSON.parse(JSON.stringify(DB.inst||{})),blocks:JSON.parse(JSON.stringify(DB.blocks||[]))});
+  if(diff.length&&!await bclBak(why==='ctx'?{why,rows:diff}:{why,inst:JSON.parse(JSON.stringify(DB.inst||{})),blocks:JSON.parse(JSON.stringify(DB.blocks||[]))}))throw {dev:1,wait:600e3};   // 보관하지 못하면 이 기기 자료를 바꾸지 않고 멈춤(10분 뒤 다시 — 전체 받기를 자주 되풀이하지 않게)
+  if(tok!==BCL.tok)throw BCL_STALE;
   BCL.putN++;DB.inst={};DB.blocks=[];for(const [key,s] of F.srv)if(!s.del)bclPut(key,s);
   UNDO.length=0;REDO.length=0;bclSelFix();dbBump();
   BCL.srv=F.srv;BCL.cur=F.cur;BCL.out=null;BCL.conf.clear();BCL.held.clear();BCL.n=Math.max(BCL.n||0,old&&old.n||0,DB.bcl&&DB.bcl.n||0)+1;DB.bcl={n:BCL.n};
@@ -31028,6 +31030,7 @@ function bclStop(why){const was=BCL.on&&BCL.ready;BCL.on=0;BCL.ready=0;BCL.tok++
 async function bclRun(){if(BCL.busy){BCL.again=1;return;}if(!BCL.on||!bclOwner())return;BCL.busy=1;BCL.again=0;const tok=BCL.tok;let pulled=0,sv=0;
   try{
     if(!BCL.ready)await bclBoot();
+    if(BCL.aclQ&&Date.now()-BCL.aclT>=60e3){BCL.aclQ=0;BCL.aclT=Date.now();const r=await gApi('GET','bc/state');if(tok!==BCL.tok)throw BCL_STALE;if(r.ok&&r.acl!==BCL.ctx.acl){BCL.ready=0;await bclBoot();}}
     if(!bclSame()){BCL.ready=0;await bclBoot();}   // 이 기기 자료가 통째로 바뀜(백업 가져오기 · 전체 초기화) → 서버 자료로 다시
     if(BCL.out&&await bclSend(BCL.out)==='net')throw {net:1};
     if(BCL.needPull){const p=await bclPull();BCL.needPull=0;pulled=1;await bclApply(p.rows,p.cur);}
@@ -31047,21 +31050,25 @@ async function bclRun(){if(BCL.busy){BCL.again=1;return;}if(!BCL.on||!bclOwner()
     if(e&&e.off){bclStop(e.perm?'perm':'off');return;}
     if(e&&e.swap){BCL.ready=0;BCL.again=1;}
     else if(e&&e.resync){BCL.ready=0;BCL.again=1;if((BCL.rsN=(BCL.rsN||0)+1)>3){BCL.again=0;BCL.off=1;}}
-    else if(e&&e.dev){BCL.off=1;BCL.note='dev';BCL.needPull=1;}   // 이 기기에 저장하지 못함 → 보내지 않고 잠시 뒤 다시
+    else if(e&&e.dev){BCL.off=1;BCL.note='dev';BCL.needPull=1;BCL.wait=e.wait||0;}   // 이 기기에 저장하지 못함 → 보내지 않고 잠시 뒤 다시
     else if(e&&e.net){BCL.off=1;BCL.note='';if(!pulled)BCL.needPull=1;}
     else{BCL.off=1;BCL.note=String(e&&e.message||e);try{console.error('bcl',e);}catch(x){}}
   }finally{BCL.busy=0;if(tok===BCL.tok){if(!BCL.off)BCL.rsN=0;bclChip();
-      if(BCL.again)setTimeout(bclRun,60);else if(!BCL.off&&BCL.ready&&BCL.needPull)bclKick(1200);   /* 내 저장 뒤의 순번까지 바로 받아 둠(편성 비교가 다음 동기화까지 기다리지 않게) */else if(BCL.off){clearTimeout(BCL.offT);BCL.offN++;BCL.offT=setTimeout(bclRun,Math.min(60e3,3e3*Math.pow(2,Math.min(BCL.offN,5))));}}}}
+      if(BCL.again)setTimeout(bclRun,60);else if(!BCL.off&&BCL.ready&&BCL.needPull)bclKick(1200);   /* 내 저장 뒤의 순번까지 바로 받아 둠(편성 비교가 다음 동기화까지 기다리지 않게) */else if(BCL.off){clearTimeout(BCL.offT);BCL.offN++;BCL.holdT=BCL.wait?Date.now()+BCL.wait:0;BCL.offT=setTimeout(bclRun,BCL.wait||Math.min(60e3,3e3*Math.pow(2,Math.min(BCL.offN,5))));}}}}
 /* 동기화 응답의 신호(없으면 꺼짐) · 편집 뒤 · 이 기기 저장 뒤에 부름 */
 function bclSignal(s){if(!bclOwner()){if(BCL.on)bclStop('lost');return;}
   if(!s||!s.live){if(BCL.on)bclStop('off');return;}
+  if(BCL.off&&BCL.note==='dev'&&Date.now()<BCL.holdT)return;
   if(!BCL.on&&BCL.why==='perm'&&Date.now()-BCL.permT<600e3)return;
   BCL.sig=s;if(!BCL.on){BCL.on=1;BCL.ready=0;BCL.why='';}
   if(BCL.ctx&&BCL.ready&&s.gen!==BCL.ctx.gen)BCL.ready=0;
   if(BCL.ready&&s.seq!==BCL.cur.seq)BCL.needPull=1;
   if(BCL.ready&&!BCL.needPull&&!BCL.out&&!BCL.off&&BCL.cleanV===dbVer())return;   // 받을 것 · 보낼 것 없음
   bclRun();}
-let bclKT=0;function bclKick(ms){if(!BCL.on)return;clearTimeout(bclKT);bclKT=setTimeout(bclRun,ms==null?900:ms);}
+/* 회사 설정이 바뀌었다는 동기화 응답 뒤: 저장 권한이 없거나 볼 권한이 없어 멈춘 화면만 권한을 다시 확인(1분에 한 번까지) */
+let bclAT=0;function bclAcl(){if(!BCL.on&&BCL.why==='perm'){if(Date.now()-BCL.permT>60e3)BCL.permT=0;return;}if(!BCL.on||!BCL.ready||!BCL.ro)return;
+  BCL.aclQ=1;clearTimeout(bclAT);bclAT=setTimeout(bclRun,Math.max(100,60e3-(Date.now()-BCL.aclT)+50));}
+let bclKT=0;function bclKick(ms){if(!BCL.on||BCL.off&&BCL.note==='dev'&&Date.now()<BCL.holdT)return;clearTimeout(bclKT);bclKT=setTimeout(bclRun,ms==null?900:ms);}
 try{window.addEventListener('online',()=>{if(BCL.on){BCL.offN=0;bclRun();}});}catch(e){}
 /* ── 선택(충돌 · 보류 · 대량 삭제) ── */
 function bclResolve(key,how){const s=BCL.srv.get(key)||{rv:0,del:1,c:''};BCL.conf.delete(key);BCL.held.delete(key);BCL.cleanV=-1;
@@ -31090,7 +31097,7 @@ async function bclBakPut(t){if(!bclLive()||BCL.busy)return;const b=(await bclMyB
   for(const [k,r] of R){const i=k.indexOf('|'),id=k.slice(i+1);bclPut(k,r?{rv:0,del:0,c:bclCore(r)}:{rv:0,del:1,c:''});if(!BCL.srv.has(k))BCL.srv.set(k,{rv:0,del:1,c:''});BCL.conf.set(k,1);BCL.held.delete(k);}
   bclSelFix();dbBump();BCL.cleanV=-1;await bclPersist(1);const ok=await bclDevSave();if(ok)await bclBakDel(t);bclPaint();bclChip();bclDlgDraw();   // 확인 항목 표시 → 이 기기 저장 → 저장된 것을 확인한 뒤에만 보관본 삭제(중간에 꺼져도 보관본이 남음)
   if(!ok)noticeMsg(tL('이 기기에 저장하지 못해 보관한 변경을 그대로 두었습니다.','Could not save on this device, so the kept changes were left in place.'),1);}
-async function bclBakDel(t){const a=((await bclKv('bak'))||[]).filter(b=>!(b.t===t&&b.uid===(GS.me&&GS.me.id)));await bclKv('bak',a);}
+async function bclBakDel(t){const a0=await bclKv('bak');if(a0===undefined)return;const a=(a0||[]).filter(b=>!(b.t===t&&b.uid===(GS.me&&GS.me.id)));await bclKv('bak',a);}
 async function bclBakDraw(){const el=$('bclDlgB');if(!el)return;const A=(await bclMyBak()).map(b=>({b,n:bclBakRows(b).length}));if(!$('bclDlgB'))return;
   el.innerHTML=A.length?`<h4>${tL('이 기기에 보관한 변경','Changes kept on this device')}</h4><ul class="bcldl">${A.reverse().map(({b,n})=>{const d=new Date(b.t);return `<li><p>${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())} · ${b.why==='ctx'?tL('계정 또는 권한이 바뀔 때 보내지 않은 변경','Not sent when the account or permission changed'):b.why==='dev'?tL('이 기기의 자료를 교체하기 전 내용','Before this device’s data was replaced'):tL('서버 저장을 시작하기 전 이 기기의 내용','This device before server storage started')} · ${n?tL(`서버와 다른 행 ${n}건`,`${n} rows differ from the server`):tL('서버와 다른 내용 없음','No differences')}</p><div class="bclbt">${n?`<button type="button" class="btn sm" data-bclb="put" data-t="${b.t}">${tL('불러와서 확인','Load and review')}</button>`:''}<button type="button" class="btn sm" data-bclb="del" data-t="${b.t}">${tL('삭제','Delete')}</button></div></li>`;}).join('')}</ul>`:'';}
 function bclDlgDraw(){const el=$('bclDlgL');if(!el)return;const rows=[],N=BCL.conf.size+BCL.held.size;

@@ -199,6 +199,20 @@ def run(browser):
     bak = a.evaluate("window.__bcl.bclKv('bak')")
     check(seq() == s0 and dt(a, K(9)) == 9 and bak[-1]['why'] == 'ctx' and any(x[0] == 'inst|' + K(9) for x in bak[-1]['rows']), '권한 표시가 바뀜: 보내지 않은 변경은 보내지 않고 보관 · 화면은 서버 값(9)', [seq(), s0, dt(a, K(9)), str(bak[-1])[:200]])
 
+    # 10-1) 보관(bak)을 저장하지 못하면 이 기기 자료를 서버 자료로 바꾸지 않고 멈춤(GPT 4차 P1)
+    a.route('**/api/g/bc/save', lambda r: r.abort()); edit(a, K(10), {'dt': 124}); a.wait_for_function("window.__bcl.BCL.off===1", timeout=15000); a.wait_for_timeout(900)
+    a.evaluate("(async()=>{const s=await window.__bcl.bclKv('state');s.acl='0:r.r.r';s.out=null;await window.__bcl.bclKv('state',s);})()"); a.unroute('**/api/g/bc/save')
+    s0 = seq(); a.evaluate("()=>{const p=IDBObjectStore.prototype,o=p.put;window.__pt=()=>{p.put=o;};p.put=function(v,k){if(this.name==='kv'&&k==='bak')throw new Error('quota');return o.apply(this,arguments);};window.__bcl.BCL.ready=0;window.__bcl.BCL.offN=0;window.__bcl.bclRun();}")
+    a.wait_for_function("window.__bcl.BCL.note==='dev'", timeout=20000); a.wait_for_timeout(1500); v = [dt(a, K(10)), seq() - s0, chip(a), stat(a)['ready']]
+    check(v[0] == 124 and v[1] == 0 and '이 기기에 저장하지 못함' in v[2] and not v[3], '보관하지 못하면 이 기기의 변경(124)을 그대로 두고 멈춤', v)
+    a.evaluate("()=>{window.__pt();window.__bcl.BCL.holdT=0;window.__bcl.bclRun();}"); a.wait_for_function("window.__bcl.bclStat().ready&&!window.__bcl.BCL.off", timeout=20000); settle(a); bak = a.evaluate("window.__bcl.bclKv('bak')")
+    check(seq() == s0 and dt(a, K(10)) == 10 and any(x[0] == 'inst|' + K(10) for x in bak[-1]['rows']), '보관할 수 있게 되면 보관한 뒤 서버 자료로 맞춤', [seq(), s0, dt(a, K(10))])
+
+    # 10-2) 저장 권한이 없던 화면: 권한을 받으면 새로 고침 없이 다시 확인(GPT 4차 P2)
+    a.evaluate("()=>{const B=window.__bcl.BCL;B.ro=1;B.ctx=Object.assign({},B.ctx,{acl:'0:r.r.r'});}"); assert api(A, 'POST', 'me/status', dict(st='', txt='x')).ok
+    sync(a); a.wait_for_function("window.__bcl.BCL.ro===0&&window.__bcl.bclStat().ready", timeout=20000); settle(a); edit(a, K(11), {'dt': 111}); settle(a)
+    check(srow(K(11))['d']['body']['dt'] == 111, '회사 설정이 바뀐 뒤 권한을 다시 확인하고 저장', srow(K(11)))
+
     # 11) 신호가 같으면 요청을 만들지 않음
     reqs = []; a.on('request', lambda q: reqs.append(q.url) if '/api/g/bc/' in q.url else None)
     sync(a); a.wait_for_timeout(800); sync(a); a.wait_for_timeout(800)
