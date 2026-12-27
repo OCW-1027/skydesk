@@ -99,6 +99,18 @@ ck((await sig()).cmp === 0, 'L16 임대 중에는 기다리는 비교 0');
   await req(db, 'pw', { cookie: l.cookie, body: { old: u.j.tmp, pw: npw } }); const l2 = await req(db, 'login', { body: { lid: 'emp01', pw: npw } }), CE = l2.cookie || l.cookie;
   const a = await req(db, 'bc/cmp/lease', { cookie: CE, body: { tab: 'tab-cccc' } }), b = await req(db, 'admin/bc/live', { cookie: CE, body: { on: false } }), c = await req(db, 'bc/state', { cookie: CE });
   ck(a.s === 403 && b.s === 403 && one(db, "SELECT v FROM bc_meta WHERE k='live'") === '1', 'L36 편성 권한이 없는 계정은 임대 불가 · 일반 계정은 켜기 · 끄기 불가', [a.s, b.s, c.j]); }
+/* 3.196.0 스케줄 · 기재 기준: 새 판 등록 → 전체 다시 일감 · 임대 응답에 판 · 옛 판으로 계산한 완료는 거절(GPT P1) */
+{ const { gzipSync } = await import('node:zlib'), { createHash } = await import('node:crypto'), H = u => createHash('sha256').update(u).digest('hex');
+  const put = async (prev, o) => { const z = gzipSync(Buffer.from(JSON.stringify(o))), a = await P('bc/pub/start', { prev_v: prev, n: 1, bytes: z.length, hash: H(z) }); await P('bc/pub/part', { id: a.j.id, i: 0, hash: H(z), body: z.toString('base64') }); return P('bc/pub/done', { id: a.j.id }); };
+  let L = (await P('bc/cmp/lease', { tab: 'tab-aaaa' })).j; if (L.jobs.length) await P('bc/cmp/done', { bc: { tab: 'tab-aaaa', jobs: L.jobs, base: L.base } });
+  const p1 = await put(0, { x: 1 }), s1 = await sig(); ck(p1.s === 200 && p1.st.calls <= 50 && s1.base === 1 && s1.cmp === 1, 'L50 기준 등록 → 신호의 판 1 · 전체 다시 일감 1', [p1.j, s1]);
+  L = (await P('bc/cmp/lease', { tab: 'tab-aaaa' })).j; const b0 = await P('bc/cmp/done', { bc: { tab: 'tab-aaaa', jobs: L.jobs, base: 0 } }), b1 = await P('bc/cmp/done', { bc: { tab: 'tab-aaaa', jobs: L.jobs } });
+  ck(L.base === 1 && b0.s === 409 && b0.j.stale && b1.s === 409 && (await sig()).cmp === 0, 'L51 옛 기준(0판)으로 계산한 완료는 거절 · 임대 응답에 기준 판', [L, b0.j, b1.s]);
+  const c0 = await P('crew/alerts', { from, to, items: [], bc: { tab: 'tab-aaaa', jobs: L.jobs, base: 0 } }); ck(c0.s === 409 && c0.j.stale, 'L52 옛 기준으로 계산한 알림 저장도 거절', [c0.s, c0.j]);
+  const p2 = await put(1, { x: 2 }), d1 = await P('bc/cmp/done', { bc: { tab: 'tab-aaaa', jobs: L.jobs, base: 1 } }); ck(p2.s === 200 && d1.s === 409, 'L53 임대한 사이 새 기준이 등록되면 그 완료는 거절', [p2.j, d1.j]);
+  L = (await P('bc/cmp/lease', { tab: 'tab-aaaa' })).j; const d2 = await P('bc/cmp/done', { bc: { tab: 'tab-aaaa', jobs: L.jobs, base: L.base } }); ck(L.base === 2 && d2.s === 200 && (await sig()).cmp === 0, 'L54 최신 기준으로 다시 계산하면 완료', [L.base, d2.j]);
+  for (let v = 2; v < 7; v++) await put(v, { x: v + 1 }); ck((await sig()).base === 7 && n('bc_base') === 5 && n('bc_pub', 'WHERE done=1') === 7, 'L55 조각은 최근 5판만 보관 · 등록 기록은 모두 유지', [n('bc_base'), n('bc_pub')]);
+  const g = await G('bc/base'); ck(g.j.base_v === 7 && g.j.by === '가상메이커', 'L56 지금 판의 등록자 이름', g.j); }
 /* 끄기 */
 { const a = await P('admin/bc/live', { on: false }); ck(a.s === 200 && a.j.live === false && (await sig()) === undefined, 'L37 끄면 신호 없음', a.j);
   const b = await P('crew/alerts', { from, to, items: [item(0), item(1), item(2), item(3)] }); ck(b.s === 200 && b.j.added === 1, 'L38 끈 뒤에는 기기 비교의 알림 저장을 다시 받음', [b.s, b.j]);

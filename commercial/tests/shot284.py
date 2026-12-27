@@ -22,7 +22,11 @@ def run(browser):
     for context, action, data in [(A, 'setup', dict(login, nm='가상메이커', dept='가상지점')), (B, 'login', login)]:
         context.route('**/*', lambda r: r.continue_() if r.request.url.startswith(U) else r.abort())
         assert context.request.post(U + 'api/g/' + action, headers=H, data=data).ok
-    api = lambda c, m, p, d=None: (c.request.post(U + 'api/g/' + p, headers=H, data=d or {}) if m == 'POST' else c.request.get(U + 'api/g/' + p))
+    def api(c, m, p, d=None):
+        for i in range(3):   # 쉬던 연결이 끊긴 경우만 다시(시험용 서버)
+            try: return c.request.post(U + 'api/g/' + p, headers=H, data=d or {}) if m == 'POST' else c.request.get(U + 'api/g/' + p)
+            except Exception as e:
+                if 'hang up' not in str(e) and 'ECONNRESET' not in str(e) or i == 2: raise
     assert api(A, 'POST', 'admin/bc/on').ok
     rows = [dict(tb='inst', k=K(i), rv=0, d1='2027-01-10', stn='ICN', t0='', body=dict(dt=i, fr='ICN', to='')) for i in range(3)]
     assert api(A, 'POST', 'bc/save', dict(rid='seed', rows=rows)).ok and api(A, 'POST', 'admin/bc/live', {'on': True}).ok
@@ -65,13 +69,13 @@ def run(browser):
     check(dep(b, P[1]) != 601 and st(a)['n'] == 1 and not st(a)['clean'], '등록 전: 다른 기기에는 없음 · 상태 표시 「기준 변경 미등록」', [dep(b, P[1]), st(a)])
     v = a.evaluate("window.__bcl.BCL.sig&&window.__bcl.bclSettle()"); check(v is False, '등록하지 않은 기준 변경이 있으면 편성 비교를 맡지 않음', v)
     dlg(a); t = a.inner_text('#bclDlgM'); check('스케줄 변경 1' in t, '무엇이 바뀌었는지 표시', t[:300]); m = press(a, 'pub'); a.wait_for_function("window.__bs.BS.sv===2&&!window.__bs.BS.busy", timeout=30000); close(a)
-    sync(b); b.wait_for_function("DB.bsv.v===2", timeout=20000); check(dep(b, P[1]) == 601 and st(b)['clean'] and '변경 1' in m, '등록하면 다른 기기에 자동 반영', [dep(b, P[1]), st(b), m])
+    sync(b); b.wait_for_function("DB.bsv.v===2&&!window.__bs.BS.need&&!window.__bcl.BCL.busy", timeout=20000); check(dep(b, P[1]) == 601 and st(b)['clean'] and '변경 1' in m, '등록하면 다른 기기에 자동 반영', [dep(b, P[1]), st(b), m])
     n = [x for x in api(A, 'GET', 'sync?ev=0&cv=').json()['bc'].items()]; check(dict(n)['base'] == 2 and dict(n)['cmp'] >= 1, '동기화 신호에 기준 판 · 편성 비교 일감', n)
 
     # 4) 겹치지 않는 변경은 합침
     ch(b, P[2], 702); b.wait_for_timeout(700); a.evaluate("()=>{DB.tails[0].seats=199;__tw.f().dirty();}"); ch(a, P[3], 703); a.wait_for_timeout(700)
     a.evaluate("()=>{window.__bs.bsPublish();}"); a.wait_for_selector('#cfm:not([hidden])'); a.click('#cfmOk'); a.wait_for_function("window.__bs.BS.sv===3&&!window.__bs.BS.busy", timeout=30000)
-    sync(b); b.wait_for_function("DB.bsv.v===3", timeout=20000); b.wait_for_timeout(600)
+    sync(b); b.wait_for_function("DB.bsv.v===3&&!window.__bs.BS.need&&!window.__bcl.BCL.busy", timeout=20000); b.wait_for_timeout(600)
     check(dep(b, P[3]) == 703 and dep(b, P[2]) == 702 and b.evaluate("DB.tails[0].seats") == 199 and st(b)['n'] == 1, '서로 다른 곳을 변경: 새 기준을 반영하고 내 변경도 유지', [dep(b, P[3]), dep(b, P[2]), st(b)])
 
     # 5) 같은 칸을 다르게 변경 → 선택 대기(반영하지 않음) · 편별 변경은 계속 저장
@@ -88,12 +92,12 @@ def run(browser):
     # 6) 두 기기가 같은 번호로 새 스케줄을 추가 → 둘 다 남음
     add = "([fn,d])=>{const s=DB.pats[0];DB.pats.push(Object.assign({},s,{id:'P999001',fn,dep:d}));__tw.f().dirty();}"
     b.evaluate(add, ['ZZ902', 640]); b.wait_for_timeout(600); a.evaluate(add, ['ZZ901', 630]); a.wait_for_timeout(600); a.evaluate("()=>{window.__bs.bsPublish();}"); a.wait_for_selector('#cfm:not([hidden])'); a.click('#cfmOk'); a.wait_for_function("window.__bs.BS.sv===5&&!window.__bs.BS.busy", timeout=30000)
-    sync(b); b.wait_for_function("DB.bsv.v===5", timeout=20000); v = b.evaluate("DB.pats.filter(p=>/^ZZ90/.test(p.fn)).map(p=>[p.fn,p.id])")
+    sync(b); b.wait_for_function("DB.bsv.v===5&&!window.__bs.BS.need&&!window.__bcl.BCL.busy", timeout=20000); v = b.evaluate("DB.pats.filter(p=>/^ZZ90/.test(p.fn)).map(p=>[p.fn,p.id])")
     check(sorted(x[0] for x in v) == ['ZZ901', 'ZZ902'] and v[0][1] != v[1][1] and st(b)['n'] == 1, '새 스케줄 번호가 겹쳐도 둘 다 남고 번호를 나눔', v)
 
     # 7) 등록 응답이 끊김 → 다시 확인하면 등록된 판을 그대로 사용
     b.route('**/api/g/bc/pub/done', lambda r: (r.fetch(), r.abort())); b.evaluate("()=>{window.__bs.bsPublish();}"); b.wait_for_selector('#cfm:not([hidden])'); b.click('#cfmOk'); b.wait_for_function("!window.__bs.BS.busy&&window.__bs.BS.sv===6&&window.__bs.bsClean()", timeout=40000); b.unroute('**/api/g/bc/pub/done')
-    check(ver() == 6 and st(b)['n'] == 0, '등록 완료 응답이 끊겨도 한 번만 등록', [ver(), st(b)]); sync(a); a.wait_for_function("DB.bsv.v===6", timeout=20000)
+    check(ver() == 6 and st(b)['n'] == 0, '등록 완료 응답이 끊겨도 한 번만 등록', [ver(), st(b)]); sync(a); a.wait_for_function("DB.bsv.v===6&&!window.__bs.BS.need&&!window.__bcl.BCL.busy", timeout=20000)
 
     # 8) 최신 판을 모르고 등록 → 거절 · 받은 뒤 다시 확인
     a.evaluate("window.__bclHold=1"); ch(a, P[4], 804); ch(b, P[5], 805); b.wait_for_timeout(600); b.evaluate("()=>{window.__bs.bsPublish();}"); b.wait_for_selector('#cfm:not([hidden])'); b.click('#cfmOk'); b.wait_for_function("window.__bs.BS.sv===7&&!window.__bs.BS.busy", timeout=30000)
@@ -116,6 +120,22 @@ def run(browser):
     # 11) 등록 권한이 없는 직원: 등록 단추 없음 · 상태 표시 그대로
     b.evaluate("()=>{window.__bs.BS.bw=0;}"); sync(b); b.wait_for_timeout(500); b.evaluate("window.__bcl.bclRun()"); b.wait_for_timeout(500); dlg(b); t = b.inner_text('#bclDlgM')
     check('서버 저장됨' in chip(b) and b.locator('[data-bsb="pub"]').count() == 0 and '운항 관리 권한' in t, '권한이 없으면 등록 단추 없이 안내', [chip(b), t[:200]]); close(b)
+    # 11-1) 받는 사이(기기 저장을 기다리는 동안)에 편집해도 사라지지 않음(GPT P1)
+    b.evaluate("window.__bs.bsPick('srv')"); b.wait_for_function("window.__bs.bsClean()", timeout=20000); s0 = b.evaluate("DB.tails[3].seats")
+    b.evaluate("()=>{const p=IDBObjectStore.prototype,o=p.put;window.__hit=0;p.put=function(v,k){if(this.name==='kv'&&k==='base'&&!window.__hit){window.__hit=1;DB.tails[3].seats=77;__tw.f().dirty();}return o.apply(this,arguments);};window.__pt=()=>{p.put=o;};}")
+    ch(a, P[1], 602); a.wait_for_timeout(600); a.evaluate("()=>{window.__bs.bsPublish();}"); a.wait_for_selector('#cfm:not([hidden])'); a.click('#cfmOk'); a.wait_for_function("window.__bs.BS.sv===9&&!window.__bs.BS.busy", timeout=30000)
+    sync(b); b.wait_for_function("DB.bsv.v===9&&!window.__bs.BS.need", timeout=20000); b.evaluate("window.__pt()"); v = b.evaluate("[window.__hit,DB.tails[3].seats]")
+    check(v == [1, 77] and s0 != 77 and dep(b, P[1]) == 602 and st(b)['n'] == 1, '새 기준을 반영하는 사이에 편집한 값도 남음', [v, s0, dep(b, P[1]), st(b)])
+    # 11-2) 같은 기기에서 다른 계정으로 로그인: 앞 계정의 등록하지 않은 변경은 그 계정에 보관(GPT P1)
+    pw2 = secrets.token_hex(12) + 'Bb2!'; t = api(A, 'POST', 'admin/users', dict(lid='tester2', nm='가상관리자', dept='가상지점', role='A')).json(); uid2 = t['user']['id'] if 'user' in t else t['id']; t = t['tmp']; r = api(A, 'POST', 'acl', dict(wk='u', who=uid2, sys='ops', lvl=4, scope='all', depts=[])); check(r.ok, '두 번째 계정에 운항 관리 권한', r.text()[:200]); b.wait_for_timeout(900); b.close()
+    assert B.request.post(U + 'api/g/login', headers=H, data=dict(lid='tester2', pw=t)).ok and api(B, 'POST', 'pw', dict(old=t, pw=pw2)).ok
+    def new2(tag):
+        p = B.new_page(); p.on('dialog', lambda d: d.accept()); p.on('pageerror', lambda e: errs.append(tag + ' ' + str(e))); p.gets = []; p.add_init_script("window.__bclHold=1"); p.goto(U)
+        p.wait_for_function("window.__g?.GS?.me && typeof go==='function' && window.__bs"); p.evaluate("()=>{DB.ui.autoAsg=0;go('chart');}"); p.wait_for_timeout(900); return p
+    b = new2('b4'); ready(b); b.wait_for_timeout(600); v = b.evaluate("(async()=>{const a=await window.__bcl.bclKv('bbak');return [DB.tails[3].seats,a[a.length-1].data.tails[3].seats,a[a.length-1].uid!==window.__g.GS.me.id]})()")
+    check(v == [s0, 77, True] and st(b)['clean'], '다른 계정으로 로그인: 서버 기준으로 맞추고 앞 계정의 변경은 그 계정에 보관', [v, st(b)]); dlg(b); check(b.locator('#bclDlgM [data-bsb="put"]').count() == 0, '앞 계정의 보관본은 다른 계정에 보이지 않음'); close(b); b.close()
+    assert B.request.post(U + 'api/g/login', headers=H, data=login).ok; b = new(B, 'b5'); ready(b); dlg(b); n = b.locator('#bclDlgM [data-bsb="put"]').count(); press(b, 'put') if n == 1 else (b.locator('#bclDlgM [data-bsb="put"]').first.click(), b.wait_for_selector('#cfm:not([hidden])'), b.click('#cfmOk')); b.wait_for_function("window.__bs.bsEdits().n===1", timeout=20000)
+    check(b.evaluate("DB.tails[3].seats") == 77, '본인 계정으로 돌아오면 보관한 변경을 불러올 수 있음', [n, b.evaluate("DB.tails[3].seats")]); close(b); b.evaluate("window.__bs.bsPick('srv')"); b.wait_for_function("window.__bs.bsClean()", timeout=20000)
     # 12) 공유 폴더 기준은 사용하지 않음
     check(b.evaluate("document.getElementById('msPub').disabled&&/회사 서버/.test(document.getElementById('msMsg').textContent)"), '공유 폴더 기준 등록은 막고 안내', b.evaluate("document.getElementById('msMsg').textContent"))
     b.close()

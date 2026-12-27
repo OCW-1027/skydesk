@@ -31156,9 +31156,10 @@ async function bclCmpBegin(manual){if(!await bclSettle())return manual?{err:tL('
   if(manual){const n=await gApi('POST','bc/cmp/need',{});if(!n.ok)return {err:tL('편성 비교를 요청하지 못해','the comparison could not be requested, so')};}
   const r=await gApi('POST','bc/cmp/lease',{tab:TABID});if(!r.ok){if(r.status===403)BCL.cmpT=Date.now()+600e3;   /* 서버가 편성 권한이 없다고 답함 → 10분 동안 다시 맡으려 하지 않음 */return manual?{err:tL('편성 비교를 맡지 못해','the comparison could not be started, so')}:null;}
   if(!r.jobs||!r.jobs.length)return null;
+  if(Number.isInteger(r.base)&&r.base!==BS.sv){BS.sv=r.base;BS.need=1;BS.holdT=0;}   // 일감이 생긴 기준 판까지 받은 뒤에만 계산(완료할 때 서버가 판을 다시 확인)
   if(!await bclSettle(r.seq))return manual?{err:tL('최신 바차트를 받지 못해','the latest bar chart could not be loaded, so')}:null;
-  BCL.lease=1;return {tab:TABID,jobs:r.jobs,seq:r.seq,obs:Object.assign({},BCL.obs)};}
-const bclCmpBody=(LV,res)=>({tab:LV.tab,jobs:LV.jobs,res_h:String(res||'').slice(0,80),obs:LV.obs});
+  BCL.lease=1;return {tab:TABID,jobs:r.jobs,seq:r.seq,base:BS.sv,obs:Object.assign({},BCL.obs)};}
+const bclCmpBody=(LV,res)=>({tab:LV.tab,jobs:LV.jobs,base:LV.base||0,res_h:String(res||'').slice(0,80),obs:LV.obs});
 /* 알림에 변경이 없는 비교의 일감 완료. 반환 = 성공 여부 */
 async function bclCmpDone(LV,res){const r=await gApi('POST','bc/cmp/done',{bc:bclCmpBody(LV,res)});if(r.ok)bclCmpOk();return !!r.ok;}
 function bclCmpOk(){BCL.lease=0;BCL.obs={n:0,unsent:0,behind:0};if(BCL.sig)BCL.sig.cmp=0;}
@@ -31201,7 +31202,8 @@ const bsClean=()=>BS.sv===0||(!BS.need&&!BS.conf&&!BS.busy&&!!BS.anc&&BS.av===BS
 const bsVer=()=>DB.bsv&&BCL.ctx&&DB.bsv.co===BCL.ctx.co&&Number.isInteger(DB.bsv.v)?DB.bsv.v:0;
 async function bsAnc(v){const a=await bclKv('base');const x=(Array.isArray(a)?a:[]).find(x=>x.co===BCL.ctx.co&&x.v===v);return x?bsNorm(x.data):null;}
 async function bsKeep(v,data){const a=(await bclKv('base'))||[],o=a.filter(x=>x.co===BCL.ctx.co&&x.v!==v).slice(-2);o.push({co:BCL.ctx.co,v,t:Date.now(),data});return await bclKv('base',o)===true;}
-async function bsBak(){const a0=await bclKv('bbak');if(a0===undefined)return false;const a=a0||[];a.push({t:Date.now(),uid:GS.me&&GS.me.id,co:BCL.ctx.co,data:bsLocal()});while(a.length>3)a.shift();return await bclKv('bbak',a)===true;}
+/* 보관(계정마다 최근 3건). uid = 그 변경을 한 계정, data를 주지 않으면 지금 화면 */
+async function bsBak(data,uid){const id=uid||GS.me&&GS.me.id,a0=await bclKv('bbak');if(a0===undefined)return false;const a=a0||[];a.push({t:Date.now(),uid:id,co:BCL.ctx.co,data:data||bsLocal()});while(a.filter(x=>x.uid===id).length>3)a.splice(a.findIndex(x=>x.uid===id),1);while(a.length>12)a.shift();return await bclKv('bbak',a)===true;}
 const bsU8=t=>{const b=atob(t),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;};
 const bsHash=async u=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',u)),v=>v.toString(16).padStart(2,'0')).join('');
 const bsZip=async(u,S)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(S)).arrayBuffer());
@@ -31212,34 +31214,40 @@ async function bsGet(){const tok=BCL.tok;for(let again=0;again<3;again++){const 
     if(moved)continue;if(n!==m.bytes)throw {bad:1};const z=new Uint8Array(n);let o=0;for(const u of P){z.set(u,o);o+=u.length;}if(await bsHash(z)!==m.hash)throw {bad:1};
     let d=null;try{d=JSON.parse(new TextDecoder().decode(await bsZip(z,new DecompressionStream('gzip'))));}catch(e){throw {bad:1};}
     if(!bsValid(d))throw {bad:1};return {v:m.base_v,data:d,t:m.t,by:m.by||''};}throw {net:1};}
-/* 화면 자료를 새 기준으로 교체. srv = 서버 판의 내용(다음 비교의 기준점) */
-async function bsPut(data,G,mg){const tok=BCL.tok,srv=bsNorm(G.data);await bclIdle();if(tok!==BCL.tok)throw BCL_STALE;await bsKeep(G.v,srv);if(tok!==BCL.tok)throw BCL_STALE;
+/* 화면 자료를 새 기준으로 교체. srv = 서버 판의 내용(다음 비교의 기준점). L = data를 구할 때의 화면 자료 — 기다리는 사이에 편집했으면 교체하지 않고 false(부른 쪽이 지금 자료로 다시 구함) */
+async function bsPut(data,G,mg,L){const tok=BCL.tok,srv=bsNorm(G.data);await bclIdle();if(tok!==BCL.tok)throw BCL_STALE;await bsKeep(G.v,srv);if(tok!==BCL.tok)throw BCL_STALE;
+  if(data&&bsDiff(L,bsLocal()).n)return false;
   if(data){for(const k of BSK)DB[k]=bsCopy(data[k]);DB.schV=Math.max(DB.schV||0,data.schV||0);DB.seq=Math.max(DB.seq||0,data.seq||0);}
-  DB.bsv={co:BCL.ctx.co,v:G.v};BS.anc=srv;BS.av=G.v;BS.meta={t:G.t,by:G.by};BS.conf=null;BS.ed=null;dbBump();if(typeof bclRestSig==='function')BCL.rest=bclRestSig();
+  DB.bsv={co:BCL.ctx.co,v:G.v,uid:GS.me&&GS.me.id};BS.anc=srv;BS.av=G.v;BS.meta={t:G.t,by:G.by};BS.conf=null;BS.ed=null;dbBump();if(typeof bclRestSig==='function')BCL.rest=bclRestSig();
   if(data){swap=null;bclSelFix();if(mg&&M3MAP.size)m3Remap();try{fillSelects();fillPickers();renderCfg();renderPats();}catch(e){}}
-  await bclDevSave();if(data)bclPaint();}
+  await bclDevSave();if(data)bclPaint();return true;}
 function bsMerge(a,l,s){M3SEQ=Math.max(DB.seq||0,s.seq||0,seqSeen());M3REN=0;M3MAP.clear();const o={schV:Math.max(l.schV||0,s.schV||0)};let c=0;for(const k of BSK){M3KEY=k;const r=m3(a[k],l[k],s[k],0);c+=r.c;o[k]=r.v;}M3KEY='';o.seq=M3SEQ;return {data:o,c};}
 /* 한 바퀴(bclRun)에서 부름. 기준을 받지 못해도 편별 변경의 저장 · 받기는 계속함 */
 async function bsSync(){if(!bsDue())return;const tok=BCL.tok;
   try{
     if(BS.sv===0){BS.need=0;BS.anc=null;BS.av=0;BS.conf=null;return;}
     const v0=bsVer();if(!BS.anc||BS.av!==v0){BS.anc=v0?await bsAnc(v0):null;BS.av=BS.anc?v0:-1;BS.ed=null;if(tok!==BCL.tok)throw BCL_STALE;}
-    if(v0===BS.sv&&BS.anc){BS.need=0;BS.err='';return;}
-    if(BS.conf&&BS.conf.G.v===BS.sv){BS.need=0;return;}
-    const G=await bsGet();if(tok!==BCL.tok)throw BCL_STALE;BS.sv=G.v;if(!G.v){BS.need=0;return;}
-    const S=bsNorm(G.data),L=bsLocal(),A=BS.anc;
-    if(!bsDiff(S,L).n)await bsPut(null,G);
-    else if(v0===G.v)await bsPut(null,G);   // 비교 기준점만 없어졌던 것 → 다시 채움(이 기기의 변경은 그대로)
-    else if(!v0){if(!await bsBak())throw {dev:1};await bsPut(S,G);noticeMsg(tL('스케줄 · 기재 기준을 회사 서버 자료로 맞췄습니다. 이 기기의 이전 기준은 보관했습니다.','The schedule and aircraft baseline now matches the company server. The previous baseline on this device was kept aside.'),1);}
-    else if(A&&!bsDiff(A,L).n){await bsPut(S,G);noticeMsg(tL('새로 등록된 스케줄 · 기재 기준을 반영했습니다.','The newly registered schedule and aircraft baseline is now applied.'));}
-    else{const M=A?bsMerge(A,L,S):null;if(M&&!M.c){await bsPut(M.data,G,1);noticeMsg(tL('새로 등록된 스케줄 · 기재 기준을 반영했습니다. 이 기기에서 등록하지 않은 변경은 그대로 유지됩니다.','The newly registered schedule and aircraft baseline is now applied. Your unregistered changes were kept.'));}
-      else BS.conf={G,n:M?M.c:0};}   // 합친 결과는 선택할 때 다시 구함(기다리는 사이에도 편집할 수 있음)
+    const ow=v0&&DB.bsv.uid&&DB.bsv.uid!==GS.me.id?DB.bsv.uid:'';   // 다른 계정이 쓰던 기준 자료
+    if(!ow&&v0===BS.sv&&BS.anc){BS.need=0;BS.err='';return;}
+    if(!ow&&BS.conf&&BS.conf.G.v===BS.sv){BS.need=0;return;}
+    const G=v0===BS.sv&&BS.anc?{v:v0,data:BS.anc}:await bsGet();if(tok!==BCL.tok)throw BCL_STALE;BS.sv=G.v;if(!G.v){BS.need=0;return;}
+    const S=bsNorm(G.data),A=BS.anc;let done=0;
+    for(let i=0;i<8&&!done;i++){const L=bsLocal();   // 편집과 겹치면 지금 자료로 다시 구함
+      if(ow&&A&&!bsDiff(A,L).n||!v0&&!bsDiff(S,L).n||!ow&&!bsDiff(S,L).n)done=await bsPut(bsDiff(S,L).n?S:null,G,0,L);
+      else if(ow){if(!await bsBak(L,ow))throw {dev:1};   // 앞 계정의 등록하지 않은 변경은 그 계정의 보관본으로 옮기고 서버 기준으로
+        done=await bsPut(S,G,0,L);if(done)noticeMsg(tL('다른 계정에서 등록하지 않은 스케줄 · 기재 변경은 그 계정에 보관하고 서버 기준으로 맞췄습니다.','Unregistered schedule and aircraft changes from another account were kept aside for that account, and the screen now matches the server baseline.'),1);}
+      else if(v0===G.v)done=await bsPut(null,G);   // 비교 기준점만 없어졌던 것 → 다시 채움(이 기기의 변경은 그대로)
+      else if(!v0){if(!await bsBak(L))throw {dev:1};done=await bsPut(S,G,0,L);if(done)noticeMsg(tL('스케줄 · 기재 기준을 회사 서버 자료로 맞췄습니다. 이 기기의 이전 기준은 보관했습니다.','The schedule and aircraft baseline now matches the company server. The previous baseline on this device was kept aside.'),1);}
+      else if(A&&!bsDiff(A,L).n){done=await bsPut(S,G,0,L);if(done)noticeMsg(tL('새로 등록된 스케줄 · 기재 기준을 반영했습니다.','The newly registered schedule and aircraft baseline is now applied.'));}
+      else{const M=A?bsMerge(A,L,S):null;if(M&&!M.c){done=await bsPut(M.data,G,1,L);if(done)noticeMsg(tL('새로 등록된 스케줄 · 기재 기준을 반영했습니다. 이 기기에서 등록하지 않은 변경은 그대로 유지됩니다.','The newly registered schedule and aircraft baseline is now applied. Your unregistered changes were kept.'));}
+        else{BS.conf={G,n:M?M.c:0};done=1;}}}   // 합친 결과는 선택할 때 다시 구함(기다리는 사이에도 편집할 수 있음)
+    if(!done){BS.holdT=Date.now()+5e3;return;}   // 계속 편집 중 → 잠시 뒤 다시
     BS.need=0;BS.err='';
   }catch(e){if(e===BCL_STALE||tok!==BCL.tok)throw BCL_STALE;BS.err=e&&e.bad?'bad':e&&e.dev?'dev':'net';BS.holdT=Date.now()+(BS.err==='net'?60e3:600e3);if(!e||!(e.net||e.bad||e.dev||e.status))try{console.error('bs',e);}catch(x){}}}
 /* 선택: srv = 서버 기준 사용(이 기기의 기준은 보관) · mine = 내 변경 유지 */
 async function bsPick(how){if(BS.busy||!bsOn())return;BS.busy=1;try{const C=BS.conf,G=C?C.G:{v:BS.av,data:BS.anc,t:BS.meta&&BS.meta.t,by:BS.meta&&BS.meta.by};if(!G.data)return;
-    if(how==='srv'){if(!await bsBak()){noticeMsg(tL('이 기기에 저장하지 못해 기준을 변경하지 않았습니다.','Could not save on this device, so the baseline was not changed.'),1);return;}await bsPut(bsNorm(G.data),G);}
-    else if(C){const A=BS.anc,M=A?bsMerge(A,bsLocal(),bsNorm(G.data)):null;await bsPut(M?M.data:null,G,1);}
+    for(let i=0;i<8;i++){const L=bsLocal();if(how==='srv'){if(!await bsBak(L)){noticeMsg(tL('이 기기에 저장하지 못해 기준을 변경하지 않았습니다.','Could not save on this device, so the baseline was not changed.'),1);return;}if(await bsPut(bsNorm(G.data),G,0,L))break;}
+      else{if(!C)break;const A=BS.anc,M=A?bsMerge(A,L,bsNorm(G.data)):null;if(await bsPut(M?M.data:null,G,1,L))break;}}
   }catch(e){if(e!==BCL_STALE)try{console.error('bs',e);}catch(x){}}finally{BS.busy=0;bclKick(50);bclChip();}}
 const BS_N={seasons:['시즌','Seasons'],stn:['공항','Airports'],tails:['기재','Aircraft'],pats:['스케줄','Schedule rows'],cfg:['운항 설정','Settings']};
 function bsSay(D){const o=[];for(const k of BSK){const [a,c,d]=D[k];if(!(a+c+d))continue;if(k==='cfg'){o.push(tL('운항 설정 변경','settings changed'));continue;}
@@ -31277,7 +31285,8 @@ async function bsBtn(t){const k=t.dataset.bsb,x=+t.dataset.t;if(k==='pub')return
   else if(k==='del'){if(!await ask(tL('보관한 기준을 삭제하시겠습니까? 복원할 수 없습니다.','Delete the kept baseline? This cannot be undone.')))return;const a=await bclKv('bbak');if(a)await bclKv('bbak',a.filter(b=>b.t!==x));}
   else if(k==='put'){if(BS.conf||BS.need||BS.busy)return bsDraw(tL('서버의 최신 기준을 먼저 확인해 주세요.','Review the latest baseline on the server first.'));
     if(!await ask(tL('보관한 기준을 이 기기에 불러오시겠습니까? 등록하기 전까지 다른 직원에게는 반영되지 않습니다.','Load the kept baseline on this device? Others are not affected until it is registered.')))return;
-    const b=((await bclKv('bbak'))||[]).find(b=>b.t===x&&b.uid===(GS.me&&GS.me.id));if(b&&BS.anc&&!BS.busy){BS.busy=1;try{await bsPut(bsNorm(b.data),{v:BS.av,data:BS.anc,t:BS.meta&&BS.meta.t,by:BS.meta&&BS.meta.by});}catch(e){}finally{BS.busy=0;}}}
+    const b=((await bclKv('bbak'))||[]).find(b=>b.t===x&&b.uid===(GS.me&&GS.me.id));if(b&&BS.anc&&!BS.busy){BS.busy=1;try{for(let i=0;i<8;i++){const L=bsLocal();if(bsDiff(BS.anc,L).n&&!await bsBak(L))break;   // 지금의 등록하지 않은 변경도 보관한 뒤 교체
+          if(await bsPut(bsNorm(b.data),{v:BS.av,data:BS.anc,t:BS.meta&&BS.meta.t,by:BS.meta&&BS.meta.by},0,L))break;}}catch(e){}finally{BS.busy=0;}}}
   bclChip();bsDraw();}
 window.__bs={BS,bsOn,bsClean,bsEdits,bsSync,bsPublish,bsPick,bsDraw,bsLocal,bsDiff};
 

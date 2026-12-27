@@ -262,9 +262,10 @@ async function bclCmpBegin(manual){if(!await bclSettle())return manual?{err:tL('
   if(manual){const n=await gApi('POST','bc/cmp/need',{});if(!n.ok)return {err:tL('편성 비교를 요청하지 못해','the comparison could not be requested, so')};}
   const r=await gApi('POST','bc/cmp/lease',{tab:TABID});if(!r.ok){if(r.status===403)BCL.cmpT=Date.now()+600e3;   /* 서버가 편성 권한이 없다고 답함 → 10분 동안 다시 맡으려 하지 않음 */return manual?{err:tL('편성 비교를 맡지 못해','the comparison could not be started, so')}:null;}
   if(!r.jobs||!r.jobs.length)return null;
+  if(Number.isInteger(r.base)&&r.base!==BS.sv){BS.sv=r.base;BS.need=1;BS.holdT=0;}   // 일감이 생긴 기준 판까지 받은 뒤에만 계산(완료할 때 서버가 판을 다시 확인)
   if(!await bclSettle(r.seq))return manual?{err:tL('최신 바차트를 받지 못해','the latest bar chart could not be loaded, so')}:null;
-  BCL.lease=1;return {tab:TABID,jobs:r.jobs,seq:r.seq,obs:Object.assign({},BCL.obs)};}
-const bclCmpBody=(LV,res)=>({tab:LV.tab,jobs:LV.jobs,res_h:String(res||'').slice(0,80),obs:LV.obs});
+  BCL.lease=1;return {tab:TABID,jobs:r.jobs,seq:r.seq,base:BS.sv,obs:Object.assign({},BCL.obs)};}
+const bclCmpBody=(LV,res)=>({tab:LV.tab,jobs:LV.jobs,base:LV.base||0,res_h:String(res||'').slice(0,80),obs:LV.obs});
 /* 알림에 변경이 없는 비교의 일감 완료. 반환 = 성공 여부 */
 async function bclCmpDone(LV,res){const r=await gApi('POST','bc/cmp/done',{bc:bclCmpBody(LV,res)});if(r.ok)bclCmpOk();return !!r.ok;}
 function bclCmpOk(){BCL.lease=0;BCL.obs={n:0,unsent:0,behind:0};if(BCL.sig)BCL.sig.cmp=0;}

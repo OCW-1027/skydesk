@@ -750,6 +750,7 @@ function bcCmpDoneSt(db, R, bc, t) {
   if (!BC_TAB.test(tab) || !jobs.length || jobs.length > 200 || !jobs.every(j => Array.isArray(j) && j.length === 3 && typeof j[0] === 'string' && j[0].length > 0 && j[0].length <= 40 && typeof j[1] === 'string' && j[1].length <= 60 && Number.isInteger(j[2])) || new Set(jobs.map(j => j[0])).size !== jobs.length) return '비교 일감 정보가 올바르지 않습니다.';
   const js = JSON.stringify(jobs), u = R.me, res = str(bc.res_h, 80), X = i => `json_extract(j.value,'$[${i}]')`, ob = bc.obs && typeof bc.obs === 'object' ? [bc.obs.n, bc.obs.unsent, bc.obs.behind].map(v => Number.isInteger(v) && v > 0 ? Math.min(v, 99999) : 0) : [0, 0, 0];
   return [
+    crGuard(db, `CAST(COALESCE((SELECT v FROM bc_meta WHERE k='base_v'),'0') AS INTEGER)=?`, Number.isInteger(bc.base) ? bc.base : 0),   // 3.196.0: 계산에 쓴 스케줄 · 기재 기준이 지금 판이어야 함
     crGuard(db, `EXISTS(SELECT 1 FROM bc_meta WHERE k='live' AND v='1') AND NOT EXISTS(SELECT 1 FROM bc_cmp WHERE st='wait' OR (st='lease' AND NOT (lease_uid=?2 AND lease_tab=?3))) AND (SELECT COUNT(*) FROM bc_cmp WHERE st='lease' AND lease_uid=?2 AND lease_tab=?3)=?5 AND (SELECT COUNT(*) FROM bc_cmp c JOIN json_each(?1) j ON c.id=${X(0)} AND c.need_h=${X(1)} AND c.lease_gen=${X(2)} WHERE c.st='lease' AND c.lease_uid=?2 AND c.lease_tab=?3 AND c.lease_exp>?4)=?5`, js, u.id, tab, t, jobs.length),
     db.prepare(`INSERT OR REPLACE INTO bc_cmp_done(gen, id, need_h, calc_v, res_h, lease_gen, by_uid, t) SELECT CAST((SELECT v FROM bc_meta WHERE k='gen') AS INTEGER), ${X(0)}, ${X(1)}, ?2, ?3, ${X(2)}, ?4, ?5 FROM json_each(?1) j WHERE true`).bind(js, BC_CALC_V, res, u.id, t),
     db.prepare(`UPDATE bc_cmp SET st='done', applied_h=need_h, calc_v=?2, res_h=?3, done_t=?4, lease_exp=0 WHERE id IN (SELECT ${X(0)} FROM json_each(?1) j)`).bind(js, BC_CALC_V, res, t),
@@ -773,7 +774,7 @@ async function bcCmp(R, M) {
       db.prepare(`INSERT INTO bc_meta(k, v, u) VALUES('cmp_day', ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, u=excluded.u`).bind(day, t),
       db.prepare(`UPDATE bc_cmp SET st='lease', lease_gen=lease_gen+1, lease_uid=?1, lease_tab=?2, lease_exp=?3 WHERE st='wait' OR (st='lease' AND (lease_exp<?4 OR (lease_uid=?1 AND lease_tab=?2)))`).bind(u.id, tab, exp, t)]);
     const jobs = (await db.prepare(`SELECT id, need_h, lease_gen FROM bc_cmp WHERE st='lease' AND lease_uid=? AND lease_tab=? AND lease_exp=?`).bind(u.id, tab, exp).all()).results || [];
-    return J({ ok: true, gen, seq: await seqNow(), exp, jobs: jobs.map(x => [x.id, x.need_h, x.lease_gen]) }); }
+    return J({ ok: true, gen, seq: await seqNow(), base: +((await db.prepare(`SELECT v FROM bc_meta WHERE k='base_v'`).first()) || {}).v || 0, exp, jobs: jobs.map(x => [x.id, x.need_h, x.lease_gen]) }); }
   if (op === 'done' && R.m === 'POST') {   // 알림에 변경이 없는 비교(비교할 달 · 기지 없음 등)의 일감 완료
     if (!pv) return E('편성 권한이 필요합니다.', 403); const S = bcCmpDoneSt(db, R, b.bc, t); if (typeof S === 'string') return E(S);
     try { await db.batch(S); } catch (e) { if (crRace(e)) return BC_STALE(); throw e; } return J({ ok: true }); }
