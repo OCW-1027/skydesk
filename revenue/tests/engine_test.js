@@ -1,6 +1,6 @@
 // SkyDesk Revenue 엔진 검증(v0.7): 장부 검증 · 심사 결과 = 심어 둔 위반 · 처리 단계별 균형 · 타사 정산 · 판매 보고(DSR) 결재 흐름
 require('../src/engine_gen.js');require('../src/engine_calc.js');require('../src/engine_feed.js');require('../src/engine_bsp.js');require('../src/engine_cc.js');require('../src/engine_auth.js');require('../src/engine_master.js');require('../src/engine_mst.js');require('../src/engine_ops.js');require('../src/engine_x15.js');
-const RV=globalThis.RV;const STAMP=RV.stamp;RV.stamp=()=>({});        // v0.9.0: 이전 판 기록을 흉내 내는 시험은 순서 키 없이(이전 판과 같게) 진행. v0.9.0 블록에서 다시 켬
+const RV=globalThis.RV;const STAMP=RV.stamp;RV.stamp=()=>({});        // v0.9.0: 이전 버전 기록을 흉내 내는 시험은 순서 키 없이(이전 버전과 같게) 진행. v0.9.0 블록에서 다시 켬
 let fail=0;const ok=(c,m)=>{if(!c){fail++;console.log('FAIL',m);}else if(!process.env.Q)console.log('ok  ',m);};
 const asof=process.argv[2]||'2026-12-04';
 let t=Date.now();const D=RV.gen(asof);console.log('docs',D.n,'gen ms',Date.now()-t);
@@ -274,23 +274,23 @@ console.log('search',RV.search(D,S0,RV.pnrCode(D.pnr[500])).n,RV.search(D,S0,'�
   {const S=RV.newState(),L=led(S),m=D.M0-2,g=RV.ccGl(D,S,L,m);S.glx[m]={day:D.T,sig:g.sig,n:g.n,dr:g.dr,cr:g.cr,u:'u1'};const c=g.lines.find(l=>l.cc&&RV.CC[RV.CCI[l.cc]].t==='P'&&!RV.ccUnit(l.cc)).cc,n0=RV.ccNm(c);
     S.cfg.cc.nm[c]=n0+' 변경';RV.ccSync(S,D.M0);const g2=RV.ccGl(D,S,L,m);
     ok(g.st==='ready'&&g2.st==='sent'&&g2.sig===g.sig&&g2.lines.find(l=>l.cc===c).ccn===n0+' 변경','부서 이름만 변경하면 전송 서명 불변(전송 완료 유지) — 전송 항목은 코드 · 금액');RV.ccSync(null);}
-  /* 이전 판(v0.8.2)에서 저장한 처리 기록(고정 금액 없음)도 보충 후에는 재판정과 무관하게 유지 */
+  /* 이전 버전(v0.8.2)에서 저장한 처리 기록(고정 금액 없음)도 보충 후에는 재판정과 무관하게 유지 */
   {const S=RV.newState();let L=led(S);const f=RV.admAll(D,S).find(f=>f.liable==='ADM'&&(f.rule==='auth'||f.rule==='fare')&&RV.admState(D,S,f).st==='new'&&D._av[f.i]>=2&&D._av[f.i]<=3&&!RV.held(D,S,f.i));
     S.adm[f.id]={st:'issued',day:D.T};RV.admNorm(D,S);L=led(S);const a0=L.bal[AI[1230]],x=RV.fixSubmit(D,S,{i:f.i,kind:'ex',why:'사후 승인',att:fa},'u2');RV.fixDecide(D,S,x.fid,'u1',1);L=led(S);
-    ok(S.adm[f.id].f&&S.adm[f.id].f.amt===f.amt&&L.bal[AI[1230]]===a0&&RV.admRj(D,S).length===1,'이전 판 처리 기록: 고정 금액 보충 후 재판정에도 장부 유지');}
+    ok(S.adm[f.id].f&&S.adm[f.id].f.amt===f.amt&&L.bal[AI[1230]]===a0&&RV.admRj(D,S).length===1,'이전 버전 처리 기록: 고정 금액 보충 후 재판정에도 장부 유지');}
   {const S=RV.newState();RV.authSync(D,S);RV.audit(D);}}
-/* v0.8.4 — GPT 2차 검수 반영: 이전 판 발행 기록의 금액 복원 · 이전 판 BSP 객체의 통화 재검사 · 배분 나머지 귀속 · 해소된 ADM의 등록 취소 제한 */
+/* v0.8.4 — GPT 2차 검수 반영: 이전 버전 발행 기록의 금액 복원 · 이전 버전 BSP 객체의 통화 재검사 · 배분 나머지 귀속 · 해소된 ADM의 등록 취소 제한 */
 {const AI=RV.AI,fa=[{id:'t1',nm:'영업 확인서.jpg',type:'image/jpeg',size:1200}],W=v=>Math.round(v).toLocaleString();
   const led=S=>{RV.ccSync(S,D.M0);RV.authSync(D,S);RV.admNorm(D,S);const L=RV.build(D,S);RV.admLedger(D,S,L);return L;},cl=S=>JSON.parse(JSON.stringify(S));
   /* 준비: 양식의 미등록 번호를 등록해 새로 생긴 적발(최초 판정에 없음) 1건 */
   const S0=RV.newState();RV.authSync(D,S0);{const X=RV.authExport(D),P=RV.authParse(X.text,D,S0);RV.authRegFile(D,S0,P.rows,'u9');}RV.authSync(D,S0);
   const f=RV.audit(D).find(q=>q.liable==='ADM'&&(q.rule==='auth'||q.rule==='fare'||q.rule==='foc')&&!D._fb.has(q.id)&&!RV.held(D,S0,q.i)&&RV.admState(D,S0,q).st==='new'),aid=D.AUTH[RV.auOf(D,f.i)].id,v=f.amt+f.fee;
   ok(!!f,'등록으로 새로 생긴 적발 '+f.id+' · '+aid+' · '+W(v)+'원');
-  /* R2-01: 정정 결재까지 끝난 상태에서 고정 금액 없는 이전 판 발행 기록을 불러옴 → 정정 이력을 제외한 재판정으로 금액 복원 */
+  /* R2-01: 정정 결재까지 끝난 상태에서 고정 금액 없는 이전 버전 발행 기록을 불러옴 → 정정 이력을 제외한 재판정으로 금액 복원 */
   const Sa=cl(S0);RV.admSet(D,Sa,f,'issued');ok(Sa.adm[f.id].f.aid===aid,'발행 시 승인 번호를 기록에 고정 ('+aid+')');
   {const x=RV.fixSubmit(D,Sa,{i:f.i,kind:'ex',why:'사후 승인',att:fa},'u2');RV.fixDecide(D,Sa,x.fid,'u1',1);}const La=led(Sa);
   const Sb=cl(Sa);Sb.adm[f.id]={st:'issued',day:Sa.adm[f.id].day};const Lb=led(Sb),gb=RV.admAll(D,Sb).find(q=>q.id===f.id);
-  ok(gb&&gb.rb&&gb.rj&&gb.rj.gone&&gb.amt===f.amt&&gb.fee===f.fee&&Lb.bal[AI[1230]]===La.bal[AI[1230]]&&Lb.bal[AI[4400]]===La.bal[AI[4400]]&&RV.admRj(D,Sb).some(q=>q.id===f.id),'R2-01 이전 판 발행 기록 → 발행액 복원(이전 판 기록 복원 표시) · 1230 · 4400 차이 0');
+  ok(gb&&gb.rb&&gb.rj&&gb.rj.gone&&gb.amt===f.amt&&gb.fee===f.fee&&Lb.bal[AI[1230]]===La.bal[AI[1230]]&&Lb.bal[AI[4400]]===La.bal[AI[4400]]&&RV.admRj(D,Sb).some(q=>q.id===f.id),'R2-01 이전 버전 발행 기록 → 발행액 복원(이전 버전 기록 복원 표시) · 1230 · 4400 차이 0');
   ok(RV.audit(D).length===RV.audit(D).length&&!RV.audit(D).some(q=>q.id===f.id),'복원 뒤 현재 판정은 정정 반영 상태로 복귀');
   {const Sc=cl(Sb);RV.admNorm(D,Sc);ok(JSON.stringify(Sc.adm[f.id])===JSON.stringify(Sb.adm[f.id]),'복원은 한 번만(재계산 시 기록 그대로)');}
   /* R2-01: 어떤 판정으로도 찾을 수 없는 발행 기록 → 금액 확인 필요(0원) · 목록 · 후속 조치에 유지 */
@@ -303,10 +303,10 @@ console.log('search',RV.search(D,S0,RV.pnrCode(D.pnr[500])).n,RV.search(D,S0,'�
   RV.authSync(D,RV.newState());
   /* R2-03: 배분 나머지는 부호를 포함한 청구액 최대 판매처 */
   {const r=RV.plSplit(-33,{0:4705,1:4700,2:-11000}),q=RV.plSplit(1000,{0:333,1:333,2:334});ok(r[0]===98&&r[1]===97&&r[2]===-228&&q[0]+q[1]+q[2]===1000&&q[2]===334,'R2-03 배분 [4705 · 4700 · −11000] → [98 · 97 · −228] · 합계 보존');}
-  /* R2-02: 이전 판에서 저장한 BSP 객체(통화 검사 없음) → 저장된 행의 통화로 재검사 */
+  /* R2-02: 이전 버전에서 저장한 BSP 객체(통화 검사 없음) → 저장된 행의 통화로 재검사 */
   {const S=RV.newState(),L=led(S),p=RV.bspPers(D,'BSPKR',5)[0],Bn=RV.bspParse(RV.bspExport(D,'BSPKR',p.key).text),k=Bn.rows.findIndex(r=>r.ty===Bn.rows.find(z=>z.ty!==Bn.rows[0].ty)?.ty)||0;
     const old=()=>{const b=cl(Bn);delete b.v;delete b.meta.cc;return b;},Bo=old();Bo.rows[k].cur='USD';const tk=Bo.rows[k].tk,R0=RV.bspRecon(D,S,L,Bn),R1=RV.bspRecon(D,S,L,Bo),row=R1.rows.find(z=>z.tk===tk&&z.ty===Bo.rows[k].ty);
-    ok(Bn.v===2&&R0.skip===0&&R1.skip===1&&row&&row.k==='oo'&&RV.bspUp(Bo).meta.old&&RV.bspUp(Bo).iss.cur.n===1,'R2-02 이전 판 BSP 객체: 통화 불일치 1행 제외 · 해당 항공권 BSP 기록 없음');
+    ok(Bn.v===2&&R0.skip===0&&R1.skip===1&&row&&row.k==='oo'&&RV.bspUp(Bo).meta.old&&RV.bspUp(Bo).iss.cur.n===1,'R2-02 이전 버전 BSP 객체: 통화 불일치 1행 제외 · 해당 항공권 BSP 기록 없음');
     const Bz=old();Bz.rows.forEach(r=>r.cur='');const Uz=RV.bspUp(Bz);ok(Uz.meta.curUnk&&Uz.meta.skip===0&&RV.bspUp(Bn)===Bn,'R2-02 통화 값이 모두 비어 있으면 재업로드 안내 · 신규 객체는 그대로');}}
 /* v0.8.5 — GPT 3차 검수 반영: 발행일 당시 조건으로 복원 · 같은 금액 번호 정정 뒤 원래 번호 보호 · 금액 확인 필요 건의 종료 처리 · 외화 허용액 */
 {const AI=RV.AI,fa=[{id:'t1',nm:'영업 확인서.jpg',type:'image/jpeg',size:1200}],W=v=>Math.round(v).toLocaleString(),cl=S=>JSON.parse(JSON.stringify(S));
@@ -314,7 +314,7 @@ console.log('search',RV.search(D,S0,RV.pnrCode(D.pnr[500])).n,RV.search(D,S0,'�
   const regAll=(S,back)=>{const X=RV.authExport(D),P=RV.authParse(X.text,D,S);RV.authRegFile(D,S,P.rows,'u9');if(back)for(const k in S.auth.rec)if(S.auth.rec[k].src==='file')S.auth.rec[k].reg=D.T-back;RV.authSync(D,S);};
   const rev=(S,id,pct,aday)=>{const row=RV.authRowOf(S.auth.rec[id]),X={};RV.AUTHF.AKEY.forEach((k,j)=>X[k]=String(row[j]));X.pct=String(pct);X.rev=id;X.att=fa;const c=RV.authSubmit(D,S,X,'u9','조건 변경');RV.authDecide(D,S,c.rid,'u3',1);if(aday!=null)S.auth.req[c.rid].aday=aday;RV.authSync(D,S);return c;};
   const exFix=(S,i)=>{const x=RV.fixSubmit(D,S,{i,kind:'ex',why:'사후 승인',att:fa},'u2');RV.fixDecide(D,S,x.fid,'u1',1);};
-  /* R3-01: 조건 변경(운임율 98%)으로 생긴 승인 운임 미달 ADM 발행 → 조건 재변경(100%) → 정정 → 고정 금액 없는 이전 판 기록 */
+  /* R3-01: 조건 변경(운임율 98%)으로 생긴 승인 운임 미달 ADM 발행 → 조건 재변경(100%) → 정정 → 고정 금액 없는 이전 버전 기록 */
   {const S0=RV.newState();RV.authSync(D,S0);regAll(S0,3);let id=null,f=null;const ids=Object.keys(S0.auth.rec).filter(k=>S0.auth.rec[k].src==='file'&&S0.auth.rec[k].pct!=null).sort((a,b)=>(a==='GV-2611-101'?-1:b==='GV-2611-101'?1:0));
     for(const k of ids.slice(0,6)){const T=cl(S0);RV.authSync(D,T);rev(T,k,98);const g=RV.audit(D).find(q=>q.liable==='ADM'&&q.rule==='fare'&&!D._fb.has(q.id)&&D.AUTH[RV.auOf(D,q.i)].id===k&&!RV.held(D,T,q.i));if(g){id=k;f=g;break;}}
     if(!f)ok(true,'R3-01 해당 번호 없음(기준일 자료)');else{const mk=(d1,d2,d3)=>{const S=cl(S0);RV.authSync(D,S);rev(S,id,98,d1);const g=RV.audit(D).find(q=>q.id===f.id);RV.admSet(D,S,g,'issued');S.adm[f.id].day=d2;rev(S,id,100,d3);const h=RV.audit(D).find(q=>q.id===f.id);exFix(S,f.i);return {S,v:g.amt+g.fee,v2:h?h.amt+h.fee:0};};
@@ -361,7 +361,7 @@ console.log('search',RV.search(D,S0,RV.pnrCode(D.pnr[500])).n,RV.search(D,S0,'�
       const Sc=cl(S0);RV.authSync(D,Sc);rev(Sc,nb,98,D.T-4);const k=RV.auOf(D,f.i),f1=RV.audit(D).find(q=>q.id===f.id),f2=RV.audit(D).find(q=>q.liable==='ADM'&&q.rule==='fare'&&RV.auOf(D,q.i)===k&&q.id!==f.id&&!D._fb.has(q.id));
       if(!f2)ok(true,'R4-01 두 번째 적발 없음');else{RV.admSet(D,Sc,f1,'issued');Sc.adm[f1.id].day=D.T-3;rev(Sc,nb,99,D.T-2);const g2=RV.audit(D).find(q=>q.id===f2.id),v1=f1.amt+f1.fee,w2=g2.amt+g2.fee;RV.admSet(D,Sc,g2,'issued');Sc.adm[f2.id].day=D.T-1;rev(Sc,nb,100,D.T);
         const Tc=old(Sc,[f1.id,f2.id]);led(Tc);ok(amt(Tc,f1.id)===v1&&amt(Tc,f2.id)===w2&&RV.authSync(D,Tc)===false&&RV.audit(D).some(q=>q.id===f2.id),'R4-01 발행일이 다른 두 기록을 한 번에 이관 → '+W(v1)+'원 · '+W(w2)+'원(각 발행일 조건)');}}}
-  /* R4-02: 발권 한도 초과 ADM 발행(T−1) → 선순위 항공권 번호 정정(T) → 이전 판 기록 → 발행일 판정(정정 제외)으로 복원, 현재 판정은 적합 */
+  /* R4-02: 발권 한도 초과 ADM 발행(T−1) → 선순위 항공권 번호 정정(T) → 이전 버전 기록 → 발행일 판정(정정 제외)으로 복원, 현재 판정은 적합 */
   {const S=cl(S0);RV.authSync(D,S);const ov=RV.audit(D).filter(q=>q.liable==='ADM'&&q.rule==='auth'&&q.note.indexOf('발권 한도')>=0&&!D._fb.has(q.id)&&!RV.held(D,S,q.i)&&D.AUTH[RV.auOf(D,q.i)].src==='file');
     const f=ov.length?ov.reduce((a,b)=>RV.auOf(D,a.i)===RV.auOf(D,b.i)&&b.i<a.i?b:a):null;let done=false;
     if(f){const k=RV.auOf(D,f.i),v=f.amt+f.fee,to=D.AUTH.find(A=>A&&A.src!=='file'&&A.id!==D.AUTH[k].id).id;RV.audit(D);const peers=[];for(let j=0;j<D.n&&peers.length<4;j++)if(j!==f.i&&RV.auOf(D,j)===k&&D._av[j]===1)peers.push(j);
@@ -382,7 +382,7 @@ console.log('search',RV.search(D,S0,RV.pnrCode(D.pnr[500])).n,RV.search(D,S0,'�
   const prep=()=>{const S=cl(S0);RV.authSync(D,S);rev(S,nb,98,D.T-8);const r=S.auth.rec[nb],mk=(id,pct)=>{const c=Object.assign({},r,{id,pct});delete c.crid;delete c.ver;return c;};RV.authRegFile(D,S,[mk(C1,100),mk(C2,98)],'u9');S.auth.rec[C1].reg=S.auth.rec[C2].reg=D.T-8;RV.authSync(D,S);return S;};
   const Sp=nb?prep():null,kb=nb?D.AUTH.findIndex(A=>A&&A.id===nb):-1,f0=nb?RV.audit(D).find(q=>q.liable==='ADM'&&q.rule==='fare'&&RV.auOf(D,q.i)===kb&&!D._fb.has(q.id)&&!RV.held(D,Sp,q.i)):null;
   if(!f0)ok(true,'R5-01 · R5-02 해당 적발 없음(기준일 자료)');else{const id=f0.id,i=f0.i,v0=f0.amt+f0.fee;
-    /* R5-01: 발행일 당일 자기 번호를 100% 번호로 정정 → 발행 → 이전 판 기록. 정정 전(98%) · 후(100%) 금액이 갈리고 순서를 알 수 없음 → 금액 확인 필요 */
+    /* R5-01: 발행일 당일 자기 번호를 100% 번호로 정정 → 발행 → 이전 버전 기록. 정정 전(98%) · 후(100%) 금액이 갈리고 순서를 알 수 없음 → 금액 확인 필요 */
     {const S=prep();fix(S,{i,kind:'au',to:C1});const f1=RV.audit(D).find(q=>q.id===id),v1=f1.amt+f1.fee;RV.admSet(D,S,f1,'issued');const Lc=led(cl(S)),T=old(S,[id]),L=led(T),g=RV.admAll(D,T).find(q=>q.id===id);
       ok(v1!==v0&&S.adm[id].f.aid===C1&&g.unk&&T.adm[id].f.amt===0&&L.bal[AI[1230]]===Lc.bal[AI[1230]]-v1&&numOf(T,i)===C1,'R5-01 같은 날 자기 번호 정정(정정 전 '+W(v0)+'원 · 후 '+W(v1)+'원) → 금액 확인 필요, '+W(v0)+'원 자동 전기 안 함 · 현재 번호 복귀');}
     /* 같은 날 자기 번호 정정이어도 금액이 같으면 복원하고, 발행 당시 번호 후보를 모두 등록 취소에서 보호 */
@@ -420,13 +420,13 @@ console.log('search',RV.search(D,S0,RV.pnrCode(D.pnr[500])).n,RV.search(D,S0,'�
       ok(u.aid===nb&&u.note===g.note&&u.amt===g.amt&&u.fee===g.fee&&!u.rb&&same(L,Lc),'보강 최초 판정에 있던 '+b.id+': 발행 전 번호 정정 뒤 발행 → 현재 판정으로 보충 · 발행 당시 번호 '+nb+'(최초 판정의 번호 아님)');done=true;}
     if(!done)ok(true,'보강 해당 사례 없음(기준일 자료)');}
   RV.authSync(D,RV.newState());}
-/* v0.8.8 — GPT 6차 검수 반영: 이전 판이 이관한 기록의 재확정(출처 · 규칙 판) · 발행일에 적용될 수 있었던 번호만 조건 변경 판단 · 금액과 번호의 분리 */
+/* v0.8.8 — GPT 6차 검수 반영: 이전 버전이 이관한 기록의 재확정(출처 · 규칙 버전) · 발행일에 적용될 수 있었던 번호만 조건 변경 판단 · 금액과 번호의 분리 */
 {const AI=RV.AI,fa=[{id:'t1',nm:'영업 확인서.jpg',type:'image/jpeg',size:1200}],W=v=>Math.round(v).toLocaleString(),cl=S=>JSON.parse(JSON.stringify(S));
   const led=S=>{RV.ccSync(S,D.M0);RV.authSync(D,S);RV.admNorm(D,S);const L=RV.build(D,S);RV.admLedger(D,S,L);return L;};
   const rev=(S,id,pct,aday)=>{const row=RV.authRowOf(S.auth.rec[id]),X={};RV.AUTHF.AKEY.forEach((k,j)=>X[k]=String(row[j]));X.pct=String(pct);X.rev=id;X.att=fa;const c=RV.authSubmit(D,S,X,'u9','조건 변경');RV.authDecide(D,S,c.rid,'u3',1);if(aday!=null)S.auth.req[c.rid].aday=aday;RV.authSync(D,S);};
   const fix=(S,o,aday)=>{const x=RV.fixSubmit(D,S,Object.assign({why:'정정',att:fa},o),'u2');if(x.err)return null;RV.fixDecide(D,S,x.fid,'u1',1);if(aday!=null)S.fix.req[x.fid].aday=aday;RV.authSync(D,S);return x.fid;};
   const numOf=(S,i)=>{RV.authSync(D,S);return (D.AUTH[RV.auOf(D,i)]||{}).id;},same=(a,b)=>a.bal[AI[1230]]===b.bal[AI[1230]]&&a.bal[AI[4400]]===b.bal[AI[4400]],sum=f=>f.amt+f.fee;
-  /* 이전 판이 남긴 모양의 고정 기록: 출처 · 규칙 판 표시 없음 */
+  /* 이전 버전이 남긴 모양의 고정 기록: 출처 · 규칙 버전 표시 없음 */
   const bare=(f,aid,x)=>Object.assign({i:f.i,rule:f.rule,exp:f.exp,act:f.act,amt:f.amt,fee:f.fee,day:f.day,note:f.note,aid},x);
   const S0=RV.newState();RV.authSync(D,S0);{const X=RV.authExport(D),P=RV.authParse(X.text,D,S0);RV.authRegFile(D,S0,P.rows,'u9');for(const k in S0.auth.rec)if(S0.auth.rec[k].src==='file')S0.auth.rec[k].reg=D.T-9;}RV.authSync(D,S0);
   const nb=Object.keys(S0.auth.rec).find(k=>/^GV-\d{4}-101$/.test(k)),C1='GV-TEST-COPY';
@@ -436,13 +436,13 @@ console.log('search',RV.search(D,S0,RV.pnrCode(D.pnr[500])).n,RV.search(D,S0,'�
     /* 발행 시 고정한 기록에는 출처 표시(o='i')가 붙고, 이후 어떤 변경이 있어도 이관 점검이 건드리지 않음 */
     {const S=prep();RV.admSet(D,S,RV.audit(D).find(q=>q.id===id),'issued');S.adm[id].day=D.T-1;const z=cl(S.adm[id].f);rev(S,nb,100,D.T);fix(S,{i,kind:'ex'});RV.authSync(D,S);const n=RV.admNorm(D,S);
       ok(z.o==='i'&&z.rv===RV.ADM_RV&&n===0&&JSON.stringify(S.adm[id].f)===JSON.stringify(z),'R6-01 발행 시 고정한 기록: 출처 표시(o=i) · 이관 점검 대상 아님');}
-    /* R6-01 (가): 정정 T−2 → 발행 T−1(100% 번호) → 취소 T. 이전 판이 현재 판정(98% 원래 번호)으로 채워 둔 기록 — 기록된 번호는 발행일에 적용될 수 없었으므로 발행 시 고정한 기록이 아님 → 다시 확정 */
+    /* R6-01 (가): 정정 T−2 → 발행 T−1(100% 번호) → 취소 T. 이전 버전이 현재 판정(98% 원래 번호)으로 채워 둔 기록 — 기록된 번호는 발행일에 적용될 수 없었으므로 발행 시 고정한 기록이 아님 → 다시 확정 */
     {const S=prep(),fid=fix(S,{i,kind:'au',to:C1},D.T-2),f1=RV.audit(D).find(q=>q.id===id),v1=sum(f1);RV.admSet(D,S,f1,'issued');S.adm[id].day=D.T-1;RV.fixRevoke(D,S,fid,'u1','시험');RV.authSync(D,S);
       const Lc=led(cl(S)),T=cl(S);T.adm[id].f=bare(RV.audit(D).find(q=>q.id===id),nb);const w0=sum(T.adm[id].f),L=led(T),u=T.adm[id].f;
-      ok(w0===v0&&v1!==v0&&sum(u)===v1&&u.aid===C1&&u.rb&&u.o==='m'&&u.rv===RV.ADM_RV&&same(L,Lc)&&RV.admNorm(D,T)===0,'R6-01 이전 판이 '+W(w0)+'원 · '+nb+'로 채운 기록 → 발행일 판정 '+W(v1)+'원 · '+C1+'로 다시 확정 · 1230 · 4400 차이 0 · 재실행 시 변경 없음');}
-    /* R6-01 (나): 같은 날 번호 정정 → 발행. 이전 판 규칙이 복원(rb)한 기록 → 현 규칙으로 다시 확정 → 금액 확인 필요, 번호 후보는 유지 */
+      ok(w0===v0&&v1!==v0&&sum(u)===v1&&u.aid===C1&&u.rb&&u.o==='m'&&u.rv===RV.ADM_RV&&same(L,Lc)&&RV.admNorm(D,T)===0,'R6-01 이전 버전이 '+W(w0)+'원 · '+nb+'로 채운 기록 → 발행일 판정 '+W(v1)+'원 · '+C1+'로 다시 확정 · 1230 · 4400 차이 0 · 재실행 시 변경 없음');}
+    /* R6-01 (나): 같은 날 번호 정정 → 발행. 이전 버전 규칙이 복원(rb)한 기록 → 현재 규칙으로 다시 확정 → 금액 확인 필요, 번호 후보는 유지 */
     {const S=prep();fix(S,{i,kind:'au',to:C1});const f1=RV.audit(D).find(q=>q.id===id),v1=sum(f1);RV.admSet(D,S,f1,'issued');const Lc=led(cl(S)),T=cl(S);T.adm[id].f=bare(f0,nb,{rb:1});const L=led(T),u=T.adm[id].f;
-      ok(u.unk&&u.amt===0&&u.aids&&u.aids.includes(nb)&&u.aids.includes(C1)&&L.bal[AI[1230]]===Lc.bal[AI[1230]]-v1&&RV.authBusy(D,T,nb)&&RV.authBusy(D,T,C1),'R6-01 이전 판 규칙이 복원한 '+W(v0)+'원(rb) → 현 규칙으로 다시 확정: 금액 확인 필요 · 번호 후보 둘 다 등록 취소 불가');}
+      ok(u.unk&&u.amt===0&&u.aids&&u.aids.includes(nb)&&u.aids.includes(C1)&&L.bal[AI[1230]]===Lc.bal[AI[1230]]-v1&&RV.authBusy(D,T,nb)&&RV.authBusy(D,T,C1),'R6-01 이전 버전 규칙이 복원한 '+W(v0)+'원(rb) → 현재 규칙으로 다시 확정: 금액 확인 필요 · 번호 후보 둘 다 등록 취소 불가');}
     /* R6-01 (다): 출처를 알 수 없고 번호도 모순되지 않는 기록의 금액이 발행일 판정과 다름 → 덮어쓰지 않고 「발행 문서 대조 필요」 */
     {const S=prep();RV.admSet(D,S,RV.audit(D).find(q=>q.id===id),'issued');S.adm[id].day=D.T-1;rev(S,nb,100,D.T);const g=RV.audit(D).find(q=>q.id===id),v2=sum(g),T=cl(S);T.adm[id].f=bare(g,nb);const L1=led(cl(T)),L=led(T),u=T.adm[id].f,a=RV.admAll(D,T).find(q=>q.id===id);
       ok(v2!==v0&&sum(u)===v2&&u.o==='?'&&u.chk&&u.chk.amt+u.chk.fee===v0&&a.chk&&RV.admRj(D,T).some(q=>q.id===id)&&same(L,L1),'R6-01 출처 불명 기록 '+W(v2)+'원 ≠ 발행일 판정 '+W(v0)+'원 → 저장 금액 유지 · 「발행 문서 대조 필요」로 후속 조치에 표시');
@@ -505,7 +505,7 @@ console.log('search',RV.search(D,S0,RV.pnrCode(D.pnr[500])).n,RV.search(D,S0,'�
     /* R8-05: 요청 순번 998에서 시작 — T−2에 FX-…-999(100% 번호) → 같은 날 FX-…-1000(98% 번호)로 재정정 → 마지막 결재(98% 번호)가 적용돼야 함 */
     {const S=prep();S.fix.seq=998;const a=fix(S,{i,kind:'au',to:C1},D.T-2),b=fix(S,{i,kind:'au',to:C3},D.T-2),cur=numOf(S,i),g=RV.audit(D).find(q=>q.id===id);RV.admSet(D,S,g,'issued');S.adm[id].day=D.T-1;
       const T=cl(S);delete T.adm[id].f;led(T);const u=T.adm[id].f;
-      ok(/-999$/.test(a)&&/-1000$/.test(b)&&cur===C3&&sum(g)===v0&&u.unk&&u.amt===0&&(u.aids||[]).includes(C1)&&(u.aids||[]).includes(C3)&&RV.reqSeq(b)>RV.reqSeq(a),'R8-05 요청 번호 999 → 1000: 현재 판정은 숫자 순서(마지막 결재 '+C3+' · '+W(v0)+'원). 이전 판 발행 기록은 문자열 순서('+C1+')도 가능 → 금액 확인 필요 · 후보 둘 다(v0.9.1, GPT 11차 R11-01)');}
+      ok(/-999$/.test(a)&&/-1000$/.test(b)&&cur===C3&&sum(g)===v0&&u.unk&&u.amt===0&&(u.aids||[]).includes(C1)&&(u.aids||[]).includes(C3)&&RV.reqSeq(b)>RV.reqSeq(a),'R8-05 요청 번호 999 → 1000: 현재 판정은 숫자 순서(마지막 결재 '+C3+' · '+W(v0)+'원). 이전 버전 발행 기록은 문자열 순서('+C1+')도 가능 → 금액 확인 필요 · 후보 둘 다(v0.9.1, GPT 11차 R11-01)');}
     /* R8-02: 같은 날 두 번호를 오가는 정정 32건 → 경우의 수 한도 초과 → 금액 확인 필요 · 번호 후보 둘 다(1<<32 순환으로 정정을 모두 뺀 경우만 보던 문제) */
     for(const nf of [4,31,32,33]){const S=prep();let first=null;for(let k=0;k<nf;k++){const f1=fix(S,{i,kind:'au',to:k%2?C3:C1});if(k===0){first=RV.audit(D).find(q=>q.id===id);RV.admSet(D,S,first,'issued');}}
       const T=cl(S);delete T.adm[id].f;led(T);const u=T.adm[id].f,a=u.aids||[u.aid];ok(u.unk&&u.amt===0&&a.includes(C1)&&a.includes(C3)&&a.includes(nb),'R8-02 같은 날 정정 '+nf+'건 → 경우의 수 한도 초과 → 금액 확인 필요 · 번호 후보 '+a.length+'개(발행 번호 '+C1+' 포함)');}}
@@ -596,8 +596,8 @@ console.log('search',RV.search(D,S0,RV.pnrCode(D.pnr[500])).n,RV.search(D,S0,'�
       {const S=prep();RV.audit(D);rev(S,nb,{max:rankOn(kb,j)},T-7);const x=fix(S,{i,kind:'au',to:C1,grp:1},T-1);const k1=D.AUTH.findIndex(A=>A&&A.id===C1);RV.audit(D);rev(S,C1,{max:rankOn(k1,j)},T-7);
         const z=fix(S,{i,kind:'au',to:nb},T-1);if(z)can(S,z,T-1);can(S,x,T);const y=fix(S,{i,kind:'au',to:C3});const g=RV.audit(D).find(q=>q.id===j+'-fare');
         if(!x||!z||!y||!g||S.fix.req[y].from!==nb)ok(true,'R10-01 (가) 재현 준비 불가');else{const v=sum(g),r=judge(S,g);ok(r.u.rb&&!r.u.unk&&sum(r.u)===v&&r.u.aid===nb&&r.same,'R10-01 (가) 전날 결재 · 취소한 중간 정정은 신청 시점 번호를 설명 못 함 → '+W(v)+'원 · '+nb+' 복원 · 1230 · 4400 차이 0');
-          /* 규칙 판 11(v0.8.11)이 금액 확인 필요로 이관한 같은 기록 → 한 번 다시 판정해 복원 */
-          {const T2=cl(S);T2.adm[g.id].f={i:g.i,rule:'fare',exp:0,act:0,amt:0,fee:0,day:T2.adm[g.id].day||T,note:'',aid:'',unk:1,o:'m',rv:11,aids:[nb,C1]};const L=led(T2),u=T2.adm[g.id].f;ok(u.rb&&!u.unk&&sum(u)===v&&u.aid===nb&&u.rv===RV.ADM_RV,'R10-01 (가) 규칙 판 11이 금액 확인 필요로 이관한 기록 → 다시 판정 → '+W(v)+'원 · '+nb+' 복원');}
+          /* 규칙 버전 11(v0.8.11)이 금액 확인 필요로 이관한 같은 기록 → 한 번 다시 판정해 복원 */
+          {const T2=cl(S);T2.adm[g.id].f={i:g.i,rule:'fare',exp:0,act:0,amt:0,fee:0,day:T2.adm[g.id].day||T,note:'',aid:'',unk:1,o:'m',rv:11,aids:[nb,C1]};const L=led(T2),u=T2.adm[g.id].f;ok(u.rb&&!u.unk&&sum(u)===v&&u.aid===nb&&u.rv===RV.ADM_RV,'R10-01 (가) 규칙 버전 11이 금액 확인 필요로 이관한 기록 → 다시 판정 → '+W(v)+'원 · '+nb+' 복원');}
           /* 신청 시점 번호가 없는 옛 요청 → 근거 없음 → 금액 확인 필요 */
           {const T3=cl(S);delete T3.fix.req[y].from;delete T3.adm[g.id].f;led(T3);const u=T3.adm[g.id].f;ok(u.unk&&u.amt===0&&(u.aids||[]).includes(C1),'R10-01 (가) 신청 시점 번호가 없는 옛 요청 → 두 상태 모두 후보 → 금액 확인 필요');}}}
       /* R10-01 (나): 모두 같은 날 — 묶음(B) · 앞 장 C로 중간 정정 · 취소 · 묶음 취소 · 앞 장 C 정정(신청 시점 번호 A). 중간 정정은 신청 시점 번호를 설명하지 못해 「묶음 · 뒤 정정 동시」는 제외되지만,
@@ -618,7 +618,7 @@ console.log('search',RV.search(D,S0,RV.pnrCode(D.pnr[500])).n,RV.search(D,S0,'�
         if(!w||!x||!y||!g||!/-999$/.test(w)||!/-1000$/.test(x)||!(S.fix.req[x].more||[]).includes(j))ok(true,'R10-02 재현 준비 불가 '+[!!w,!!x,!!y,!!g]);else{const v=sum(g);RV.admSet(D,S,g,'issued');can(S,x);const To=cl(S);delete To.adm[g.id].f;led(To);const u=To.adm[g.id].f;
           ok(!(u.rb&&sum(u)!==v)&&(u.unk||sum(u)===v)&&(u.aids||[u.aid]).includes(C1),'R10-02 옛 판 순서(999 → 1000 → 1001)의 신청 시점 번호는 근거로 쓰지 않음 → '+W(v)+'원 발행 건을 다른 금액으로 확정하지 않음('+(u.unk?'금액 확인 필요':W(sum(u))+'원')+') · 후보에 '+C1);}}
       /* v0.9.0 순서 키: 같은 처리를 순서 키와 함께 기록하면 같은 날이어도 발행 시점의 상태를 바로 가림 */
-      put(D.au,i,D.au[j]);D._aud=null;D._av=null;D._asig=null;        // R10-02가 바꾼 앞 장 원래 번호를 되돌림
+      put(D.au,i,D.au[j]);D._aud=null;D._av=null;D._asig=null;        // R10-02가 바꾼 앞 장 원래 번호를 반환
       RV.stamp=STAMP;try{
         /* O1: (나)와 같은 처리 — 발행이 모든 처리 뒤 → 102,600원 · A 확정(금액 확인 필요 아님) */
         {const S=prep();RV.audit(D);rev(S,nb,{max:rankOn(kb,j)},T-7);const x=fix(S,{i,kind:'au',to:C1,grp:1});const k1=D.AUTH.findIndex(A=>A&&A.id===C1);RV.audit(D);rev(S,C1,{max:rankOn(k1,j)},T-7);
@@ -630,14 +630,14 @@ console.log('search',RV.search(D,S0,RV.pnrCode(D.pnr[500])).n,RV.search(D,S0,'�
           const z=fix(S,{i,kind:'au',to:C3});const g=RV.audit(D).find(q=>q.id===j+'-fare');let ok2=false,msg='v0.9.0 O2 재현 준비 불가';
           if(x&&z&&g&&RV.auOf(D,j)===k1){const v=sum(g);RV.admSet(D,S,g,'issued');can(S,z);can(S,x);const y=fix(S,{i,kind:'au',to:C3});const To=cl(S);delete To.adm[g.id].f;led(To);const u=To.adm[g.id].f;
             ok2=!!y&&u.rb&&!u.unk&&sum(u)===v&&u.aid===C1;msg='v0.9.0 발행이 묶음 · 중간 정정 유효 순간(순서 키) → '+W(v)+'원 · '+C1+' 확정(실제 '+(u.unk?'금액 확인 필요':W(sum(u))+'원 · '+u.aid)+')';ok(ok2,msg);}else ok(true,msg);}
-        /* O3: 이전 판에서 발행한 기록(순서 키 없음) 뒤에 v0.9.0에서 같은 날 정정 결재 → 그 정정은 발행 뒤로 확정(이전에는 같은 날이라 금액 확인 필요) */
+        /* O3: 이전 버전에서 발행한 기록(순서 키 없음) 뒤에 v0.9.0에서 같은 날 정정 결재 → 그 정정은 발행 뒤로 확정(이전에는 같은 날이라 금액 확인 필요) */
         {const run=on=>{RV.stamp=()=>({});const S=prep();RV.audit(D);rev(S,nb,{max:rankOn(kb,j)},T-7);const x=fix(S,{i,kind:'au',to:C1,grp:1},T-1);const k1=D.AUTH.findIndex(A=>A&&A.id===C1);RV.audit(D);rev(S,C1,{max:rankOn(k1,j)},T-7);
             const z=fix(S,{i,kind:'au',to:nb},T-1);if(z)can(S,z,T-1);can(S,x,T);const y=fix(S,{i,kind:'au',to:C3});const g=RV.audit(D).find(q=>q.id===j+'-fare');if(!x||!z||!y||!g)return null;
             const v=sum(g);RV.admSet(D,S,g,'issued');if(on)RV.stamp=STAMP;const w=fix(S,{i:j,kind:'au',to:C1});RV.stamp=STAMP;if(!w)return null;const To=cl(S);delete To.adm[g.id].f;led(To);return {v,u:To.adm[g.id].f,w:S.fix.req[w]};};
-          const a=run(true),b=run(false);if(!a||!b)ok(true,'v0.9.0 O3 재현 준비 불가');else{ok(a.w.aord&&a.u.rb&&!a.u.unk&&sum(a.u)===a.v&&a.u.aid===nb,'v0.9.0 이전 판 발행 기록 · 그 뒤 같은 날 v0.9.0 정정(순서 키 '+a.w.aord+') → 발행 뒤로 판단 → '+W(a.v)+'원 · '+nb+' 유지');
-            ok(b.u.unk,'v0.9.0 같은 정정에 순서 키가 없으면(이전 판 방식) 같은 날이라 금액 확인 필요 — 순서 키의 효과 확인');}}
+          const a=run(true),b=run(false);if(!a||!b)ok(true,'v0.9.0 O3 재현 준비 불가');else{ok(a.w.aord&&a.u.rb&&!a.u.unk&&sum(a.u)===a.v&&a.u.aid===nb,'v0.9.0 이전 버전 발행 기록 · 그 뒤 같은 날 v0.9.0 정정(순서 키 '+a.w.aord+') → 발행 뒤로 판단 → '+W(a.v)+'원 · '+nb+' 유지');
+            ok(b.u.unk,'v0.9.0 같은 정정에 순서 키가 없으면(이전 버전 방식) 같은 날이라 금액 확인 필요 — 순서 키의 효과 확인');}}
       }finally{RV.stamp=()=>({});}
-      /* v0.9.1 — GPT 11차 R11-01: 이전 판(문자열 순서) 999(앞 장 → A) · 1000(두 장 묶음 → B)만으로 발행한 기록. 문자열 순서에서는 1000 → 999로 적용되어 앞 장 A · 뒤 장 B(한도 안) → 107,800원 발행 가능 */
+      /* v0.9.1 — GPT 11차 R11-01: 이전 버전(문자열 순서) 999(앞 장 → A) · 1000(두 장 묶음 → B)만으로 발행한 기록. 문자열 순서에서는 1000 → 999로 적용되어 앞 장 A · 뒤 장 B(한도 안) → 107,800원 발행 가능 */
       {const as=D.AUTH.findIndex(A=>A&&A.id!==nb&&!A.pend&&A.id!==C1&&A.id!==C3&&D.AUTH.indexOf(A)>=1);
         const mk=day=>{const S=prep();put(D.au,i,as);D._aud=null;D._av=null;D._asig=null;RV.authSync(D,S);S.fix.seq=998;const w=fix(S,{i,kind:'au',to:nb},day);RV.audit(D);rev(S,nb,{max:rankOn(kb,j)},T-7);
           const x=fix(S,{i,kind:'au',to:C1,grp:1},day);const k1=D.AUTH.findIndex(A=>A&&A.id===C1);RV.audit(D);rev(S,C1,{max:rankOn(k1,j)},T-7);
@@ -646,9 +646,9 @@ console.log('search',RV.search(D,S0,RV.pnrCode(D.pnr[500])).n,RV.search(D,S0,'�
           if(!g)return null;S.adm[g.id]={st:'issued',day:T};return {S,g,v};};        // v0.8.2 형식: 고정 금액 없음
         const P=mk(T-1),Q=mk(null);
         if(!P||!Q)ok(true,'R11-01 재현 준비 불가');else{
-          {const To=cl(P.S);led(To);const u=To.adm[P.g.id].f;ok(u.rb&&!u.unk&&sum(u)===P.v&&u.aid===C1,'R11-01 전날 999 · 1000 결재 → 발행: 문자열 순서(이전 판)의 '+W(P.v)+'원 · '+C1+' 복원(숫자 순서에서는 뒤 장 한도 초과로 운임 적발 없음)');}
+          {const To=cl(P.S);led(To);const u=To.adm[P.g.id].f;ok(u.rb&&!u.unk&&sum(u)===P.v&&u.aid===C1,'R11-01 전날 999 · 1000 결재 → 발행: 문자열 순서(이전 버전)의 '+W(P.v)+'원 · '+C1+' 복원(숫자 순서에서는 뒤 장 한도 초과로 운임 적발 없음)');}
           {const To=cl(Q.S);led(To);const u=To.adm[Q.g.id].f;ok(!(u.rb&&sum(u)!==Q.v)&&(u.unk||sum(u)===Q.v)&&(u.aids||[u.aid]).includes(C1),'R11-01 같은 날 999 · 1000 결재 → 발행: 다른 금액으로 확정하지 않음('+(u.unk?'금액 확인 필요':W(sum(u))+'원')+') · 후보에 '+C1);}
-          {const To=cl(P.S);To.adm[P.g.id].f={i:P.g.i,rule:'fare',exp:0,act:0,amt:0,fee:0,day:P.g.day,note:'',aid:'',unk:1,o:'m',rv:12};led(To);const u=To.adm[P.g.id].f;ok(u.rb&&!u.unk&&sum(u)===P.v&&u.rv===RV.ADM_RV,'R11-01 규칙 판 12가 이관한 기록도 다시 판정 → '+W(P.v)+'원 복원');}}}
+          {const To=cl(P.S);To.adm[P.g.id].f={i:P.g.i,rule:'fare',exp:0,act:0,amt:0,fee:0,day:P.g.day,note:'',aid:'',unk:1,o:'m',rv:12};led(To);const u=To.adm[P.g.id].f;ok(u.rb&&!u.unk&&sum(u)===P.v&&u.rv===RV.ADM_RV,'R11-01 규칙 버전 12가 이관한 기록도 다시 판정 → '+W(P.v)+'원 복원');}}}
       /* v0.9.1 — GPT 11차 R11-02: 신청일 미상(0) — R10-01 (가)에서 개별 정정의 신청일만 0. 중간 정정(A)이 신청 시점에 유효했을 수 있어 「묶음 + 개별 정정」도 가능 → 금액 확인 필요 */
       {put(D.au,i,D.au[j]);D._aud=null;D._av=null;D._asig=null;const S=prep();RV.audit(D);rev(S,nb,{max:rankOn(kb,j)},T-7);const x=fix(S,{i,kind:'au',to:C1,grp:1},T-1);const k1=D.AUTH.findIndex(A=>A&&A.id===C1);RV.audit(D);rev(S,C1,{max:rankOn(k1,j)},T-7);
         const z=fix(S,{i,kind:'au',to:nb},T-1);if(z)can(S,z,T-1);can(S,x,T);const y=fix(S,{i,kind:'au',to:C3});const g=RV.audit(D).find(q=>q.id===j+'-fare');
@@ -682,8 +682,8 @@ console.log('search',RV.search(D,S0,RV.pnrCode(D.pnr[500])).n,RV.search(D,S0,'�
   ok(r1.ok&&dm(L1,d0,1230)===0&&dm(L1,d0,4400)===0&&dm(L1,T,1230)===v1+f1,'v0.9.0 확정 차액 '+W(v1+f1)+'원은 확정일 월 전표 — 발행 월('+RV.dstr(d0).slice(0,7)+') 금액은 그대로');
   ok(r2.ok&&dm(L1,d0,1230)===0&&dm(L1,d1,1100)===0&&dm(L1,T,1100)===5000&&dm(L1,T,4400)===-(v1+f1)-5000&&Math.abs(L1.bal[AI[1230]]-bal0-(v1+f1))<1,'v0.9.0 수금 완료 건(발행 문서 대조 필요)의 확정 차액 5,000원 — 확정일에 수입 · 현금 차액 전표, 미수금 잔액 변동 없음');
   const vr=RV.verify(D,S,L1);ok(vr.every(x=>x.ok),'v0.9.0 확정 후 장부 검증 통과');
-  /* 확정 기록은 이관 점검이 건드리지 않음(규칙 판이 올라가도) */
-  {const T2=JSON.parse(JSON.stringify(S));T2.adm[g1.id].f.rv=1;led(T2);const z=T2.adm[g1.id].f;ok(z.o==='c'&&z.amt===v1&&z.aid===regs[1]&&z.rv===1,'v0.9.0 확정 기록은 이관 점검 대상 아님(규칙 판과 무관)');}
+  /* 확정 기록은 이관 점검이 건드리지 않음(규칙 버전이 올라가도) */
+  {const T2=JSON.parse(JSON.stringify(S));T2.adm[g1.id].f.rv=1;led(T2);const z=T2.adm[g1.id].f;ok(z.o==='c'&&z.amt===v1&&z.aid===regs[1]&&z.rv===1,'v0.9.0 확정 기록은 이관 점검 대상 아님(규칙 버전과 무관)');}
   ok(RV.authBusy(D,S,regs[1]),'v0.9.0 확정한 발행 번호('+regs[1]+')는 등록 취소 불가');
   /* 확정 후에는 금액 확인 필요 제한이 풀려 수금 처리 가능 */
   {const f=RV.admAll(D,S).find(x=>x.id===g1.id);const e=RV.admSet(D,S,f,'done');ok(!e&&S.adm[g1.id].st==='done'&&S.adm[g1.id].f.amt===v1,'v0.9.0 확정 후 수금 처리 가능(확정 금액 유지)');}

@@ -77,7 +77,7 @@ function spaFare(rt,day,pt){return r100(ROUTES[rt].base*SPAK*SEAK[seasOf(day)]*P
    PF는 실제 공시 값이 아닌 가상 계수(거리의 0.75제곱 비례, 10 단위) — 짧은 구간일수록 거리보다 큰 몫을 받는 성질만 흉내 낸다.
    MPA 통운임 = (자사 구간 기준 운임 + 타사 구간 기준 운임) × 90% × 등급 × 시즌 × 승객 유형. 타사 몫 = 통운임 × PF 비례(원 단위 반올림), 자사 몫 = 나머지. */
 const THRU2=.90,pfOf=km=>Math.round(4.45*Math.pow(km,.75)/10)*10;
-function conFare(rt,os,ci,day,pt,cur,im){const o=OSEG[os];      // 자사 발권 · 타사 연결(한 방향): {tf 통운임, own 자사 몫, oal 타사 몫, basis}
+function conFare(rt,os,ci,day,pt,cur,im){const o=OSEG[os];      // 자사 발권 · 타사 연결(한 방향): {tf 통과 운임, own 자사 몫, oal 타사 몫, basis}
   if(PRT[o.p].pro==='MPA'){const tf=fareAmt(r100((ROUTES[rt].base+o.base)*THRU2*CLS[ci].k*SEAK[seasOf(day)]*PTF[pt]),cur,im),a=pfOf(ROUTES[rt].km),b=pfOf(o.km),oal=Math.round(tf*b/(a+b));return {tf,own:tf-oal,oal,basis:'MPA',pf:[a,b]};}
   const own=pubFare(rt,ci,day,pt,cur,im),oal=oalFare(os,ci,pt,cur,im);return {tf:own+oal,own,oal,basis:'SPA'};}
 const feedOf=(pnr,rt,p)=>{const l=[];OSEG.forEach((o,k)=>{if(o.p===p&&o.a===ROUTES[rt].b)l.push(k);});return l.length?l[hash(pnr*13+rt)%l.length]:-1;};      // 타사 발권 승객이 타고 온 타사 구간(가상 — 수신 자료의 운임 계산란에 해당)
@@ -243,7 +243,7 @@ function gen(todayStr,seed){
       const F=[0,0,0,0],Q=[0,0,0,0],TX=[0,0,0,0],AN=[0,0,0,0];
       if(kind===0)for(let k=0;k<nc;k++)F[k]=A?authFare(A,rt,ci,segs[k][1],pt,cur,im):pubFare(rt,ci,segs[k][1],pt,cur,im);
       else if(kind===1)for(let k=0;k<nc;k+=2){const tf=thruFare(rt,x,ci,segs[k][1],pt,cur,im),f0=Math.round(tf*((segs[k][0]>>1)===rt?ka:kb)/(ka+kb));F[k]=f0;F[k+1]=tf-f0;}   // 거리 비례 배분
-      else if(kind===2)for(let k=0;k<nc;k+=2){const c=conFare(rt,x,ci,segs[k][1],pt,cur,im),o=segs[k][0]<100?k:k+1;F[o]=c.own;F[o^1]=c.oal;}      // v0.15.0 — 협정 기준 배분(SPA 정액 / MPA 통운임 × PF)
+      else if(kind===2)for(let k=0;k<nc;k+=2){const c=conFare(rt,x,ci,segs[k][1],pt,cur,im),o=segs[k][0]<100?k:k+1;F[o]=c.own;F[o^1]=c.oal;}      // v0.15.0 — 협정 기준 배분(SPA 정액 / MPA 통과 운임 × PF)
       else for(let k=0;k<nc;k++)F[k]=inFare(rt,x,pnr,segs[k][1],pt).own;
       for(let k=0;k<nc;k++){const sg=segs[k][0];if(sg<100){Q[k]=yqOf(sg>>1,im,pt);const org=(sg&1)?ROUTES[sg>>1].b:'ICN';TX[k]=kind===1&&org==='ICN'?0:taxOf(org,pt);}else TX[k]=pt===2?0:OSEG[x].tx;}
       if(ci===9){let pk=0;for(let k=0;k<nc;k++)if(seasOf(segs[k][1])==='P')pk=1;if(!au||pk)vio|=V.foc;}      // 승인 없는 무상 발권 · 성수기 사용 제한

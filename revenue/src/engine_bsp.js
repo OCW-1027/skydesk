@@ -107,7 +107,7 @@ function bspRecon(D,S,L,B){B=bspUp(B);const ent=B.meta.ent,e=EI[ent];if(e==null|
       x.hit=1;const nt=r.tk!==x.tk&&r.tk!==x.rel?'tk':r.rel&&r.rel!==x.rel?'rel':'',/* 번호 불일치: tk = 번호 칸이 자사 새 번호 · 원 번호 어느 쪽도 아님, rel = 새 번호와 원 번호가 서로 다른 거래를 가리킴(R31-01) */lv=lvOf(c,ymOf(x.day)),ex=Math.round((lv(x.gross)+lv(x.exp-x.rep))*100)/100,d=Math.round((ex-r.net)*100)/100,hd=RV.held(D,S,x.i);if(hd){sum.heldN++;sum.heldK+=kK;}      // 기준 금액 = 받아야 할 운임 차액(v0.15.0)
       if(Math.abs(d)<eps&&!nt){sum.ok++;out.push({k:'ok',ty:'EXCH',tk:r.tk,rel:r.rel||x.rel,i:x.i,agn:AG[x.ag].nm,day:x.day,b:r.net,x:ex,d:0,f:[],hd});}
       else{sum.amt++;if(d>0)sum.adm+=d;else if(d<0)sum.acm-=d;out.push({k:'amt',ty:'EXCH',tk:r.tk,rel:r.rel||x.rel,xrel:x.rel,i:x.i,agn:AG[x.ag].nm,day:x.day,b:r.net,x:ex,d,f:x.f,nt,hd,fd:Math.round(lv(x.exp-x.rep)*100)/100});}continue;}
-    if(!x&&r.ty==='SALE'){const v=T.get(r.tk+'VOID');        // 자사에서는 무효인 항공권을 BSP가 발권으로 보고 — 대리점이 더 정산한 금액(ACM 대상)
+    if(!x&&r.ty==='SALE'){const v=T.get(r.tk+'VOID');        // 자사에서는 무효인 항공권을 BSP가 발권으로 보고 — 대리점이 초과 정산한 금액(ACM 대상)
       if(v&&!v.hit){v.hit=1;sum.vs++;sum.vsK+=kK;sum.acm+=r.net;out.push({k:'vs',ty:'SALE',tk:r.tk,i:v.i,agn:AG[v.ag].nm,day:v.day,b:r.net,x:0,d:Math.round(-r.net*100)/100,f:[],kK});continue;}}
     if(!x){sum.bo++;sum.boK+=kK;out.push({k:'bo',ty:r.ty,tk:r.tk,agn:r.agn||r.ag,day:r.day,b:r.net,x:null,d:0,f:[]});continue;}
     x.hit=1;const lv=lvOf(c,ymOf(x.day)),ex=Math.round((lv(x.gross)-lv(x.cm)+lv(x.exp-x.rep))*100)/100,d=Math.round((ex-r.net)*100)/100,hd=RV.held(D,S,x.i);if(hd){sum.heldN++;sum.heldK+=kK;}

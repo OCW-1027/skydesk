@@ -56,7 +56,7 @@ async def main():
             if await pg.evaluate("(document.querySelector('#tour .tour-n')||{}).textContent")!='시연 3 / 8' or await me()!='u1':bad.append(name+' 시연: ?tour=dsr 새로 고침')
             await pg.click('#tour .tour-b [data-act=tourEnd] >> nth=-1');await pg.wait_for_timeout(400)
             if await me()!='u1':bad.append(name+' 시연: ?tour=dsr 마친 뒤 사용자')
-            # v0.11.1(GPT 15차) 시연 보강 — 컴퓨터 화면에서만(저장 내용은 끝에 되돌림)
+            # v0.11.1(GPT 15차) 시연 보강 — 컴퓨터 화면에서만(저장 내용은 끝에 반환)
             if name=='pc':
                 K0=await pg.evaluate("[localStorage.getItem('sdr-state-v5'),localStorage.getItem('sdr-intro')]")
                 RDY="window.UI&&UI.A.D&&document.querySelector('#pg h1')"
@@ -433,16 +433,16 @@ async def main():
                     r=await pg.evaluate("[document.getElementById('sheet').hidden,(document.getElementById('sheet').innerText||'').includes('r27.pdf')]")
                     if r!=[False,True]:bad.append(name+' R27-02 전환 없으면 보기 창 열림 '+json.dumps(r+[await pg.evaluate(f"[window.__mg,UI.meGen,UI.A.S.me,location.hash,JSON.stringify(UI.A.dsrKeep[UI.kk('{K}','{TW}')]||null).slice(0,160)]")],ensure_ascii=False))
                     await pg.evaluate(f"UI.att.get=window.__g0;UI.sheetX();delete UI.A.dsrKeep[UI.kk('{K}','{TW}')]")
-                    # v0.12.0: 공통 기준 자료(VELA AIR) — 연계 현황에 운항 스케줄 연계 · 내려받기
+                    # v0.12.0: 공통 기준 자료(VELA AIR) — 연계 현황에 운항 스케줄 연계 · 다운로드
                     r=await pg.evaluate("(()=>{const m=JSON.parse(RV.MASTER_JSON);return [m.airline.iata,m.routes.length,m.routes[0].flights[0],m.sales_units.length===RV.AG.length,m.departments.length===RV.CC.length];})()")
                     if r!=['VL',12,'VL201',True,True]:bad.append(name+' 공통 기준 자료 '+json.dumps(r))
                     await pg.evaluate("UI.ACT.setMe({id:'u1'});location.hash='#/sy-if'");await pg.wait_for_timeout(600)
                     r=await pg.evaluate("[document.querySelectorAll('#pg table tbody tr').length,!!document.querySelector('[data-act=masterDl]'),[...document.querySelectorAll('#pg table tbody tr')].some(t=>t.textContent.includes('편명 · 운항일'))]")
-                    if r[1] is not True or r[2] is not True:bad.append(name+' 연계 현황 운항 스케줄 행 · 내려받기 '+json.dumps(r))
+                    if r[1] is not True or r[2] is not True:bad.append(name+' 연계 현황 운항 스케줄 행 · 다운로드 '+json.dumps(r))
                     async with pg.expect_download() as dl:
                         await pg.click('[data-act=masterDl]')
                     if (await dl.value).suggested_filename!='VELA_AIR_master.json':bad.append(name+' 공통 기준 자료 파일 이름')
-                    # v0.13.1(27차) R27-01: 내려받는 자료 = 이 브라우저의 현재 값(관리 부서 변경 · 부서 이름 변경 반영), 저장소 파일은 빌드 기본값
+                    # v0.13.1(27차) R27-01: 다운로드하는 자료 = 이 브라우저의 현재 값(관리 부서 변경 · 부서 이름 변경 반영), 저장소 파일은 빌드 기본값
                     await pg.evaluate("UI.act('R27 관리 부서',S=>{RV.ccAgSet(S,'99101001',RV.ymFirst(UI.A.D.M0),'2010');S.cfg.cc.nm=S.cfg.cc.nm||{};S.cfg.cc.nm['4040']='R27 부서 이름';})");await pg.wait_for_timeout(300)
                     await pg.evaluate("location.hash='#/sy-if'");await pg.wait_for_timeout(500)
                     async with pg.expect_download() as dl:
@@ -450,8 +450,8 @@ async def main():
                     pth=await (await dl.value).path();mj=json.load(open(pth,encoding='utf-8'));bj=json.loads(await pg.evaluate("RV.MASTER_JSON"))
                     su={x['code']:x for x in mj['sales_units']};dp={x['code']:x for x in mj['departments']};sb={x['code']:x for x in bj['sales_units']}
                     r=[mj['source'],su['99101001']['dept'],dp['4040']['name_ko'],bj['source'],sb['99101001']['dept'],await pg.evaluate("RV.ccOfAgM(RV.AG.findIndex(a=>a.id==='99101001'),UI.A.D.M0)")]
-                    if r!=['browser','2010','R27 부서 이름','build','1020','2010']:bad.append(name+' R27-01 내려받은 자료와 화면 값 '+json.dumps(r,ensure_ascii=False))
-                    await pg.evaluate("UI.act('R27 되돌림',S=>{delete S.cfg.cc.ag['99101001'];delete S.cfg.cc.nm['4040'];})");await pg.wait_for_timeout(300)
+                    if r!=['browser','2010','R27 부서 이름','build','1020','2010']:bad.append(name+' R27-01 다운로드한 자료와 화면 값 '+json.dumps(r,ensure_ascii=False))
+                    await pg.evaluate("UI.act('R27 반환',S=>{delete S.cfg.cc.ag['99101001'];delete S.cfg.cc.nm['4040'];})");await pg.wait_for_timeout(300)
                     # v0.13.0: 업무 일정 · 인수인계 / 기안 단계 한도 경고
                     await pg.evaluate("location.hash='#/cal'");await pg.wait_for_timeout(600)
                     r=await pg.evaluate("(()=>{const t=document.getElementById('pg').innerText,g=UI.A.gridCsv||['',[]];return [document.querySelectorAll('#pg table').length,t.includes('앞으로 14일'),t.includes('업무별 주기'),/NaN|undefined/.test(t),g[0],g[1].length];})()")
@@ -473,7 +473,7 @@ async def main():
                     await p3.evaluate("UI.act('R28 한도',S=>{S.cfg.cc.bud=S.cfg.cc.bud||{};S.cfg.cc.bud['1020']={d:1};})");await pg.wait_for_function("RV.ccBudOf(UI.A.S,'1020').d===1",timeout=15000,polling=100);await pg.wait_for_timeout(300)
                     r=await pg.evaluate("(()=>{const B=RV.ccBudRep(UI.A.D,UI.A.S,UI.A.L,UI.A.D.M0),x=B.rows.find(q=>q.c==='1020')||{disc:0};return [document.getElementById('anBud').innerText.includes('한도 1원'),(document.querySelector('#anBud .pill')||{}).className||'',Math.round(x.disc)>=1,document.querySelector('#anF [name=why]').value];})()")
                     if not r[0] or ('red' in r[1])!=r[2] or r[3]!='R28 사유':bad.append(name+' R28-04 다른 탭 한도 변경 뒤 기안 안내 '+json.dumps(r,ensure_ascii=False))
-                    await pg.evaluate("UI.sheetX()");await p3.evaluate("UI.act('R28 되돌림',S=>{delete S.cfg.cc.bud['1020'];})");await pg.wait_for_function("RV.ccBudOf(UI.A.S,'1020').d!==1",timeout=15000,polling=100)
+                    await pg.evaluate("UI.sheetX()");await p3.evaluate("UI.act('R28 반환',S=>{delete S.cfg.cc.bud['1020'];})");await pg.wait_for_function("RV.ccBudOf(UI.A.S,'1020').d!==1",timeout=15000,polling=100)
                     # R28-02: 판매 보고 행에 판매 부서 역할(판매 담당 · 부서장)과 본사 검증 역할
                     await pg.evaluate("location.hash='#/cal'");await pg.wait_for_timeout(500)
                     r=await pg.evaluate("[...document.querySelectorAll('#pg tr')].map(t=>t.innerText).filter(t=>t.includes('판매 담당(작성 · 상신)')).join('|')")
@@ -1081,7 +1081,7 @@ async def main():
                     await pg.screenshot(path='/tmp/ras_pc_close_done.png',full_page=True)
                     for h in ['dash','sy-log','dsr-stat','dsr-bank','dsr-diff']:
                         await go(h);await pg.screenshot(path=f'/tmp/ras_pc_{h}_done.png',full_page=True)
-                # 금액 확정 입력(v0.9.0): 이전 판 기록(금액 확인 필요) → 결재권자가 발행 문서와 대조해 확정
+                # 금액 확정 입력(v0.9.0): 이전 버전 기록(금액 확인 필요) → 결재권자가 발행 문서와 대조해 확정
                 cf=await ev("""(()=>{const D=UI.A.D,S=UI.A.S,c=RV.audit(D).filter(x=>x.liable==='ADM'&&!RV.held(D,S,x.i)&&!(S.adm[x.id]&&S.adm[x.id].f&&S.adm[x.id].f.cf)),f=c.find(x=>RV.admState(D,S,x).st==='new')||c[0];if(!f)return null;
                   UI.act('시험 기록',S=>{S.adm[f.id]={st:'issued',day:D.T-3,f:{i:f.i,rule:f.rule,exp:0,act:0,amt:0,fee:0,day:f.day,note:'',aid:'',unk:1,o:'m',rv:RV.ADM_RV}};});
                   const ap=Object.keys(UI.USERS).find(k=>{const u=UI.USERS[k];return UI.APVF[u.role]&&u.unit==null&&UI.permOf(u.role).audit===2&&u.st==='on';});return {id:f.id,i:f.i,ap};})()""")
@@ -1109,7 +1109,7 @@ async def main():
                 if r13:
                     await ev("UI.ACT.setMe({id:'u1',stay:1})");await go('doc/'+str(r13['i']),500)
                     t=await ev("document.getElementById('pg').innerText")
-                    if '처리 '+await ev("RV.dstr(UI.A.D.T).slice(5)")+' 14:07' not in t:bad.append('R13-01 이전 판 수금 기록의 처리 일시 표시')
+                    if '처리 '+await ev("RV.dstr(UI.A.D.T).slice(5)")+' 14:07' not in t:bad.append('R13-01 이전 버전 수금 기록의 처리 일시 표시')
                 # 검색
                 await pg.fill('#findQ','가온누리');await pg.press('#findQ','Enter');await pg.wait_for_timeout(400)
                 if '가온누리투어' not in await pg.evaluate("document.getElementById('pg').innerText"):bad.append('검색')

@@ -14,11 +14,11 @@ U.dsrAlerts=()=>{const {D,S,L}=A,me=U.me(),T0=D.T,out=[];
   if(me.unit!=null){const l=RV.dsrList(D,L,T0-21,T0-1,[me.unit]);
     if(me.role==='부서장'){const sub=l.filter(o=>o.st==='sub');if(sub.length){const old=Math.max(...sub.map(o=>T0-o.due));out.push({lv:old>0?'red':'amb',h:`결재 대기 ${sub.length}건`,p:old>0?`입금 기한이 지난 보고가 있습니다(최장 ${old}일 경과).`:'입금 기한 전입니다.',go:'dsr-apv'});}
       const dl=RV.AGS.BRL.filter(a=>a!==me.unit&&RV.dsrDlOf(D,S,a)===me.id);let dn=0;for(const a of dl)dn+=RV.dsrList(D,L,T0-21,T0-1,[a]).filter(o=>o.st==='sub').length;
-      if(dl.length)out.push({lv:dn?'amb':'inf',h:`대결 지정 ${dl.length}개 부서 · 결재 대기 ${dn}건`,p:dl.map(a=>AG[a].nm).join(' · ')+' 부서장 부재 중 결재를 맡았습니다.',go:'dsr-apv'});
+      if(dl.length)out.push({lv:dn?'amb':'inf',h:`대결 지정 ${dl.length}개 부서 · 결재 대기 ${dn}건`,p:dl.map(a=>AG[a].nm).join(' · ')+' 부서장의 부재 기간에 결재를 대신합니다.',go:'dsr-apv'});
       const x=S.dl&&S.dl[me.unit];if(x&&!x.off&&x.until>=T0)out.push({lv:'inf',h:`부재 · 대결 등록 — ${md(x.from)} ~ ${md(x.until)}`,p:`대결자 ${esc(uFull(x.to))}`,go:'dsr-apv'});}
     else{const rt=l.filter(o=>o.st==='ret').length,od=l.filter(o=>(o.st==='none'||o.st==='draft')&&o.due<T0).length;
       if(rt)out.push({lv:'red',h:`반려된 보고 ${rt}건`,p:'반려 사유를 확인해 보완한 뒤 다시 상신합니다.',go:'dsr-my'});
-      if(od)out.push({lv:'red',h:`입금 기한이 지난 미상신 보고 ${od}건`,p:'작성 · 상신을 서둘러 주십시오.',go:'dsr-my'});}}
+      if(od)out.push({lv:'red',h:`입금 기한이 지난 미상신 보고 ${od}건`,p:'조속히 작성해 상신해 주십시오.',go:'dsr-my'});}}
   else if(U.lv('dsr')>=1){const op=U.dsrOpen(),wait=op.filter(o=>o.st==='sub'&&o.due<T0),old=op.filter(o=>o.st==='rcv'&&T0-o.due>=2);
     if(wait.length)out.push({lv:'amb',h:`부서장 결재 지연 ${wait.length}건`,p:wait.slice(0,4).map(o=>AG[o.ag].nm+' '+md(o.day)+(RV.dsrDlOf(D,S,o.ag)?' (대결 지정)':'')).join(' · ')+(wait.length>4?` 외 ${wait.length-4}건`:'')+'<br>입금 기한이 지났으나 부서장 결재 전입니다.',go:'dsr-stat'});
     if(old.length)out.push({lv:'red',h:`검증 대기 2일 이상 ${old.length}건`,p:'접수한 보고를 검증 · 승인합니다.',go:'dsr-chk'});}
@@ -35,7 +35,7 @@ U.DSR.vApv=()=>{const {D,S,L}=A,me=U.me(),T0=D.T,ag=me.unit;
     `<form id="dlF" class="fgrid"><label class="fld2"><span>대결자</span><div><select name="to">${mgrs.map(u=>`<option value="${u.id}">${esc(u.dept)} ${esc(u.title)} ${esc(u.nm)}</option>`).join('')}</select></div><small>작성자와 결재자를 분리하기 위해 다른 판매 부서의 부서장만 지정합니다.</small></label>
       <label class="fld2"><span>시작일</span><div><input type="date" name="from" value="${dstr(T0)}" min="${dstr(T0)}"></div></label><label class="fld2"><span>종료일</span><div><input type="date" name="until" value="${dstr(T0+2)}" min="${dstr(T0)}"></div><small>최대 30일</small></label>
       <p class="ferr" hidden></p><div class="bar act"><button type="submit" class="btn">대결 등록</button></div></form>`}
-    <p class="sm mut">대결자는 부재 기간에 이 부서의 결재 대기 보고만 열람 · 결재할 수 있으며, 처리 이력에 「대결 · 원 결재자」로 남습니다. 부서장도 그 기간에 직접 결재할 수 있습니다.</p></section>`;
+    <p class="sm mut">대결자는 부재 기간에 이 부서의 결재 대기 보고만 열람 · 결재할 수 있으며, 처리 이력에 「대결 · 원 결재자」로 기록됩니다. 부서장도 그 기간에 직접 결재할 수 있습니다.</p></section>`;
   return alertBox()+dlH+vApv0()+ab;};
 const vMy0=U.DSR.vMy;U.DSR.vMy=()=>alertBox()+vMy0();
 const vStat0=U.DSR.vStat;U.DSR.vStat=()=>{const me=U.me();return (me.unit==null?alertBox():'')+vStat0();};
@@ -49,7 +49,7 @@ ACT.dlEnd=()=>{const me=U.me();if(me.unit==null||me.role!=='부서장')return;U.
 const canDg=()=>{const me=U.me();return me.unit==null&&U.lv('dsr')>=2&&!!RV.APVF[me.role];};
 const vChk0=U.DSR.vChk;
 U.DSR.vChk=()=>{const g=A.S.cfg.dsrDg||{on:0,lim:3000000};
-  const sec=`<section><h2>전결 기준 <span class="pill ${g.on?'ok':''}">${g.on?'사용':'사용 안 함'}</span></h2><p class="sm">사용하면 현금 순수납액(원화 환산)이 기준 이하이고 자동 대조(실사액 · 입금액 · 은행 입금 내역 · 증빙)가 모두 일치하는 보고는 상신과 동시에 부서장 결재를 생략하고 본사로 접수됩니다. 본사 검증 · 승인은 그대로 거칩니다. 기준을 바꾸면 그 뒤 상신분부터 적용합니다.</p>
+  const sec=`<section><h2>전결 기준 <span class="pill ${g.on?'ok':''}">${g.on?'사용':'사용 안 함'}</span></h2><p class="sm">사용하면 현금 순수납액(원화 환산)이 기준 이하이고 자동 대조(실사액 · 입금액 · 은행 입금 내역 · 증빙)가 모두 일치하는 보고는 상신과 동시에 부서장 결재를 생략하고 본사로 접수됩니다. 본사 검증 · 승인 절차는 그대로 적용합니다. 기준을 변경하면 이후 상신분부터 적용합니다.</p>
     ${canDg()?`<form id="dgF" class="fgrid"><label class="fld2"><span>사용</span><div><select name="on"><option value="0"${g.on?'':' selected'}>사용 안 함</option><option value="1"${g.on?' selected':''}>사용</option></select></div></label>
       <label class="fld2"><span>기준 금액</span><div><input type="number" name="lim" step="100000" min="100000" max="50000000" value="${g.lim}"><em>원</em></div><small>10만 ~ 5,000만 원, 10만 원 단위</small></label><p class="ferr" hidden></p><div class="bar act"><button type="submit" class="btn">저장</button></div></form>`:`<p class="sm mut">기준 금액 ${W(g.lim)} · 변경은 수입관리 팀장이 합니다.</p>`}</section>`;
   return alertBox()+vChk0()+sec;};
@@ -76,7 +76,7 @@ U.X14={vMst:()=>{const {D,S}=A,T0=D.T,k=P.mst.k,keys=k==='fare'?fareKeys():commK
       if(r.st==='sub'&&r.by===me.id)acts.push(`<button type="button" class="btn g sm" data-act="mstWd" data-id="${r.id}">회수</button>`);if(r.st==='ok'&&r.from>T0&&canDec(r.k))acts.push(`<button type="button" class="btn g sm" data-act="mstCan" data-id="${r.id}">적용 전 취소</button>`);
       return [{raw:`<td class="hd nw" data-l="문서 번호"><b>${r.id}</b></td>`},esc(keyNm(r.k,r.key)),valTx(r.k,r.old)+' → <b>'+valTx(r.k,r.val)+'</b>',mdw(r.from),esc(r.why),`${esc(uT(r.by))} · ${md(r.day)}`,`<span class="pill ${r.st==='ok'?'ok':r.st==='sub'?'amb':r.st==='ret'?'red':''}">${RV.MST_ST[r.st]}</span>${r.aby?`<br><span class="sm mut">${esc(uT(r.aby))} ${md(r.aday)}${r.awhy?' · '+esc(r.awhy):''}</span>`:''}${r.cby&&r.st==='can'?`<br><span class="sm mut">${esc(uT(r.cby))} ${md(r.cday)} 취소 · ${esc(r.cwhy||'')}</span>`:''}`,acts.join('')||'—'];});
   return `<div class="bar">${U.segSel('mst.k',[['fare','노선 기준 운임'],['comm','판매처 계약 수수료율']],k)}</div>
-    <section><h2>현재 값 · 적용 예정</h2>${cur}<p class="sm mut">기준일 ${mdw(T0)} 현재 값입니다. 결재가 끝난 변경은 적용일부터 새로 발권하는 항공권에 쓰입니다(이미 발권한 항공권 · 장부 · 심사 기준은 그대로).</p></section>
+    <section><h2>현재 값 · 적용 예정</h2>${cur}<p class="sm mut">기준일 ${mdw(T0)} 현재 값입니다. 결재가 완료된 변경은 적용일부터 새로 발권하는 항공권에 적용됩니다(이미 발권한 항공권 · 장부 · 심사 기준은 변경하지 않음).</p></section>
     <section><h2>변경 기안</h2>${form}</section>
     <section><h2>변경 문서</h2><div class="bar">${U.segSel('mst.st',[['sub','결재 대기'],['ok','결재 완료'],['all','전체']],st)}</div>${tbl([{h:'문서 번호'},{h:'대상'},{h:'변경'},{h:'적용일',a:'c'},{h:'사유'},{h:'기안',cls:'nw'},{h:'상태'},{h:'처리',a:'c'}],rows,{empty:'해당하는 문서가 없습니다.'})}</section>`;}};
 document.addEventListener('submit',e=>{const f=e.target;if(f.id!=='mstF')return;e.preventDefault();const k=f.dataset.k,me=U.me();if(!canReq(k)){U.toast('처리 권한이 없습니다.');return;}

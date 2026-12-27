@@ -136,13 +136,13 @@ ok(M({clk:0},{clk:1},{clk:4}).clk===4&&M({},{clk:1},{clk:4}).clk===4,'R39-04 처
  ok(d0.size===1&&nw.join()==='기준 정보 fare 0'&&[...d1.get('기준 정보 fare 0')].length===3,'R48-05 중복이 이미 있던 대상에 새 문서가 늘면 새 중복으로 잡힘(문서 번호 묶음으로 비교)');
  const mg2=J(th);mg2.mst.req['BM-2612-003']={st:'sub',k:'fare',key:1,n:3};const d2=DU(mg2);ok([...d2.keys()].filter(k=>[...d2.get(k)].some(id=>!d0.get(k)||!d0.get(k).has(id))).length===0,'R48-05 기존 중복과 무관한 새 문서는 중복 아님');
  const S9=J(b);S9.auth.rec.X1={id:'X1'};S9.auth.req.a={st:'sub',rec:{id:'X1'}};ok(Q([...DU(S9).get('승인 번호 X1')].sort())===Q(['(등록)','a']),'dups: 등록된 번호의 기안 — 등록과 기안의 묶음');}
-// v0.20.10: 이전 판 사본에서 받은 새 기록이 다른 탭 상태에도 같은 내용으로 있으면 같은 문서(다시 매기지 않음) — 이 탭이 직접 만든 기록은 내용이 같아도 별개
+// v0.20.10: 이전 버전 사본에서 받은 새 기록이 다른 탭 상태에도 같은 내용으로 있으면 같은 문서(다시 매기지 않음) — 이 탭이 직접 만든 기록은 내용이 같아도 별개
 {const RS=w.RVPOP.reseq,MC=w.RVPOP.mergeC;
  const b={ops:{seq:{GVS:0},gv:{}},log:[],clk:0},F=J(b);F.ops.seq.GVS=1;F.ops.gv['GV-2612-901']={amt:220000,buyer:'구판'};
  const o=J(F);o.ops.seq.GVS=2;o.ops.gv['GV-2612-902']={amt:330000,buyer:'이 탭'};
  const t=J(F);t.ops.seq.GVS=2;t.ops.gv['GV-2612-902']={amt:440000,buyer:'다른 탭'};
  let r=RS(b,J(o),t,null,F),m=MC(b,r.o,t);
- ok(m.cf.length===0&&Object.keys(m.m.ops.gv).sort().join()==='GV-2612-901,GV-2612-902,GV-2612-903'&&m.m.ops.gv['GV-2612-901'].buyer==='구판'&&m.m.ops.gv['GV-2612-902'].buyer==='다른 탭'&&m.m.ops.gv['GV-2612-903'].buyer==='이 탭'&&m.m.ops.seq.GVS===3,'reseq(F0): 이전 판 사본에서 받은 판매는 한 건으로 · 이 탭의 판매만 다음 번호 · 카운터 3');
+ ok(m.cf.length===0&&Object.keys(m.m.ops.gv).sort().join()==='GV-2612-901,GV-2612-902,GV-2612-903'&&m.m.ops.gv['GV-2612-901'].buyer==='구판'&&m.m.ops.gv['GV-2612-902'].buyer==='다른 탭'&&m.m.ops.gv['GV-2612-903'].buyer==='이 탭'&&m.m.ops.seq.GVS===3,'reseq(F0): 이전 버전 사본에서 받은 판매는 한 건으로 · 이 탭의 판매만 다음 번호 · 카운터 3');
  const o2=J(b),t2=J(b);o2.ops.seq.GVS=1;o2.ops.gv['GV-2612-901']={amt:1,buyer:'같음'};t2.ops.seq.GVS=1;t2.ops.gv['GV-2612-901']={amt:1,buyer:'같음'};r=RS(b,J(o2),t2);m=MC(b,r.o,t2);
  ok(Object.keys(m.m.ops.gv).length===2&&m.m.ops.seq.GVS===2,'reseq: 두 탭이 각자 만든 기록은 내용이 같아도 별개 문서(둘 다 남음)');}
 // v0.20.11(R49-02): 새 번호가 아직 옮기지 않은 다른 새 기록의 원래 번호와 겹침(906→905 · 905→904 · 904→903) — 세 판매 모두 남고 처리 기록 번호는 한 번만 바뀜

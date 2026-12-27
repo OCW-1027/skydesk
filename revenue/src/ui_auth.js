@@ -28,7 +28,7 @@ const errT=B=>Object.keys(B.iss).map(k=>AF.AERR[k]+' '+N(B.iss[k].n)+'건(행 '+
 function take(text,name){if(!canE())return;A.anErr='';let B;
   try{B=RV.authParse(text,A.D,A.S);}catch(e){A.anUp=null;A.anErr=e.message==='NOCOL'?'승인 번호 · 예약 등급 · 탑승 기간 · 운임 기준에 해당하는 열을 찾지 못했습니다.':'열 이름 행을 찾지 못했습니다. 아래 표준 양식의 열 이름을 확인해 주십시오.';U.render();return;}
   A.anUp={B,name};U.render();U.toast(`양식을 읽었습니다 — ${N(B.meta.lines)}행 중 ${N(B.rows.length)}건을 등록할 수 있습니다.`);}
-ACT.anGen=()=>{const x=RV.authExport(A.D),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿',x.text],{type:'text/csv'}));a.download=fname();document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},800);U.toast(`가상 양식을 내려받았습니다(${N(x.rows)}행).`);};
+ACT.anGen=()=>{const x=RV.authExport(A.D),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿',x.text],{type:'text/csv'}));a.download=fname();document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},800);U.toast(`가상 양식을 다운로드했습니다(${N(x.rows)}행).`);};
 ACT.anGenUp=()=>take(RV.authExport(A.D).text,fname());
 ACT.anDrop=()=>{A.anUp=null;A.anErr='';U.render();};
 ACT.anReg=()=>{const X=A.anUp;if(!X||!X.B.rows.length)return;let n=0;const b0=stat().tot,st0=b0.pend,v0=b0.vio+b0.low;U.act(`승인 번호 ${N(X.B.rows.length)}건을 등록했습니다.`,S=>{n=RV.authRegFile(A.D,S,X.B.rows,S.me);});A.anUp=null;
@@ -66,12 +66,12 @@ const budNote=f=>{const o=f&&f.querySelector('#anBud');if(!o)return;const v=k=>f
   const b=RV.ccBudOf(A.S,c,A.D.M0),r=A.anBud.by[c]||{disc:0},u=Math.round(r.disc||0),nm=esc(RV.ccTag(c))+how;
   if(!b.d){o.innerHTML=`<span class="pill">한도 미설정</span> ${nm} — 이번 달 할인 · 무상 사용액 ${W(u)}`;return;}
   const rt=u/b.d,pl=rt>=1?'<span class="pill red">한도 초과</span>':rt>=.8?'<span class="pill amb">주의</span>':'<span class="pill ok">정상</span>';
-  o.innerHTML=`${pl} ${nm} — 이번 달 할인 · 무상 한도 ${W(b.d)} 중 ${W(u)} 사용(${(rt*100).toFixed(1)}%)${rt>=1?'. 결재자에게 한도 초과 사유를 함께 설명해 주십시오.':rt>=.8?'. 한도에 가까워졌습니다.':''} <a href="#/rp-cc">부서별 집계</a>`;};
+  o.innerHTML=`${pl} ${nm} — 이번 달 할인 · 무상 한도 ${W(b.d)} 중 ${W(u)} 사용(${(rt*100).toFixed(1)}%)${rt>=1?'. 결재자에게 한도 초과 사유를 함께 설명해 주십시오.':rt>=.8?'. 한도에 근접했습니다.':''} <a href="#/rp-cc">부서별 집계</a>`;};
 document.addEventListener('change',e=>{const t=e.target,f=t&&t.form;if(f&&f.id==='anF'&&(t.name==='cc'||t.name==='ag'))budNote(f);});
 U.syncHooks.push(()=>{A.anBud=null;const f=$('#anF');if(f)budNote(f);});
 ACT.anNew=()=>{form('');budNote($('#anF'));};ACT.anEdit=d=>{if(A.S.auth.rec[d.id]){form(d.id);budNote($('#anF'));}};
 document.addEventListener('submit',e=>{const f=e.target,fid=f.getAttribute('id');if(fid!=='anF'&&fid!=='anRF')return;e.preventDefault();const err=m=>{const p=f.querySelector('.ferr');p.textContent=m;p.hidden=false;},v=k=>(f.elements[k]?f.elements[k].value:'').trim();
-  if(fid==='anRF'){const q0=RV.authReqs(A.D,A.S).find(x=>x.rid===f.dataset.rid);if(!q0||!canStep(q0)){U.toast('결재 권한이 없습니다.');return;}const why=v('why');if(!why)return err('반려 사유를 입력해 주십시오.');const rid=f.dataset.rid;U.sheetX();U.act(`승인 번호 기안 ${rid}를 반려했습니다.`,S=>{RV.authDecide(A.D,S,rid,S.me,0,why);});return;}
+  if(fid==='anRF'){const q0=RV.authReqs(A.D,A.S).find(x=>x.rid===f.dataset.rid);if(!q0||!canStep(q0)){U.toast('결재 권한이 없습니다.');return;}const why=v('why');if(!why)return err('반려 사유를 입력해 주십시오.');const rid=f.dataset.rid;U.sheetX();U.act(`승인 번호 기안(${rid})을 반려했습니다.`,S=>{RV.authDecide(A.D,S,rid,S.me,0,why);});return;}
   if(!canE()){U.toast('처리 권한이 없습니다.');return;}
   const x={};for(const k of ['ty','nm','cls','conts','rt','agt','ag','from','to','fb','pct','max','emb','cc'])x[k]=v(k);x.id=v('code');const me=U.me(),rev=f.dataset.rev||'';x.dept=me.dept;x.by=me.nm;x.day=dstr(A.D.T);x.att=(A.attTmp.an||[]).slice();if(rev){x.rev=rev;x.ty=A.S.auth.rec[rev]?A.S.auth.rec[rev].ty:'';}
   if(!v('why'))return err(rev?'변경 사유를 입력해 주십시오.':'기안 사유를 입력해 주십시오.');
@@ -80,8 +80,8 @@ document.addEventListener('submit',e=>{const f=e.target,fid=f.getAttribute('id')
   U.sheetX();P.an.rq='sub';U.act(`승인 번호 ${r.id} ${rev?'조건 변경':'기안'}을 상신했습니다.${r.line===2?' 결재선: 영업 팀장 → 본부장':''}`,S=>{RV.authSubmit(A.D,S,x,S.me,v('why'),{over:ov});});A.attTmp.an=[];if(rev)U.go('ru-areq');});
 ACT.anApv=d=>{const q=RV.authReqs(A.D,A.S).find(x=>x.rid===d.rid);if(!q||!canStep(q))return;
   if(!q.rev&&RV.authRegd(A.D,A.S,q.rec.id)){U.toast(`승인 번호 「${q.rec.id}」는 이미 등록되어 있어 결재할 수 없습니다. 반려 후 번호를 변경해 다시 기안하도록 안내해 주십시오.`);return;}   /* v0.20.9(R47-04) · v0.20.10(R48-04): 1단계 결재 전에도 */
-  if(stepOf(q)===0){if(q.by===A.S.me){U.toast('기안자 본인은 결재할 수 없습니다.');return;}U.act(`승인 번호 ${q.rec.id}를 1단계 결재했습니다. 본부장 결재 대기로 전환합니다.`,S=>{RV.authDecide(A.D,S,d.rid,S.me,1,'');});return;}if(q.by===A.S.me){U.toast('기안자 본인은 결재할 수 없습니다.');return;}{const c=q.rec.cc;if(c&&c!=='AG'&&RV.ccParse(c)!==c){U.toast(`비용 부담 부서 ${c}${RV.ccNm(c)?' '+RV.ccNm(c):''}의 사용이 중지되어 결재할 수 없습니다. 반려 후 부서를 변경하여 다시 상신하도록 안내해 주십시오.`);return;}}const p0=stat().tot.pend;
-  U.act(`승인 번호 ${q.rec.id}를 결재했습니다.`,S=>{RV.authDecide(A.D,S,d.rid,S.me,1,'');});const n=p0-stat().tot.pend;P.an.rq='apv';U.render();U.toast(`결재 완료 — ${q.rec.id} 등록${n?`, 항공권 ${N(n)}건 대조`:''} · 그룹웨어 전송`,true);};
+  if(stepOf(q)===0){if(q.by===A.S.me){U.toast('기안자 본인은 결재할 수 없습니다.');return;}U.act(`승인 번호(${q.rec.id})를 1단계 결재했습니다. 본부장 결재 대기로 전환합니다.`,S=>{RV.authDecide(A.D,S,d.rid,S.me,1,'');});return;}if(q.by===A.S.me){U.toast('기안자 본인은 결재할 수 없습니다.');return;}{const c=q.rec.cc;if(c&&c!=='AG'&&RV.ccParse(c)!==c){U.toast(`비용 부담 부서 ${c}${RV.ccNm(c)?' '+RV.ccNm(c):''}의 사용이 중지되어 결재할 수 없습니다. 반려 후 부서를 변경하여 다시 상신하도록 안내해 주십시오.`);return;}}const p0=stat().tot.pend;
+  U.act(`승인 번호(${q.rec.id})를 결재했습니다.`,S=>{RV.authDecide(A.D,S,d.rid,S.me,1,'');});const n=p0-stat().tot.pend;P.an.rq='apv';U.render();U.toast(`결재 완료 — ${q.rec.id} 등록${n?`, 항공권 ${N(n)}건 대조`:''} · 그룹웨어 전송`,true);};
 ACT.anRet=d=>U.sheet(`<h2 id="sheetT">기안 반려</h2><form id="anRF" data-rid="${esc(d.rid)}" novalidate><div class="dsf"><label class="fld2 w"><span>반려 사유</span><div><input name="why" maxlength="80" autocomplete="off"></div></label></div><p class="ferr" role="alert" hidden></p><div class="bar act"><button type="submit" class="btn">반려</button></div></form>`);
 ACT.anPick=d=>{P.an.code=P.an.code===d.id?'':d.id;P.an.only=0;P.gn=60;U.render();const e=$('#anD');if(e&&P.an.code)e.scrollIntoView({block:'start'});};
 Object.assign(U.WR,{anGenUp:'fare',anReg:'fare',anUnreg:'fare',anNew:'fare',anEdit:'fare',anApv:()=>canA()?'':'none',anRet:()=>canA()?'':'none'});
@@ -96,7 +96,7 @@ function vReg(){const D=A.D,S=A.S,E=canE(),st=stat(),X=A.anUp,rq=RV.authReqs(D,S
       return [{raw:`<td class="hd nw" data-l="승인 번호"><b>${a.id}</b></td>`},N(st.st[k].n)+'장',W(st.st[k].f),ag>=0?esc(AG[ag].nm):'—',subId.has(a.id)?'<a href="#/ru-areq"><span class="pill blu">결재 대기</span></a>':'<span class="pill amb">미등록</span>'];}))}</section>`:'';
   const up=`<section><h2>양식 업로드 <span class="sm mut">발행한 번호의 일괄 등록</span></h2>
     <p>영업이 발행한 승인 번호를 표준 양식(1행 1건)으로 업로드하면 조건을 읽어 등록합니다. 파일은 이 브라우저 안에서만 읽으며 서버로 전송하지 않습니다.</p>
-    <div class="bar"><button type="button" class="btn g" data-act="anGen">가상 양식 내려받기</button>${E?`<button type="button" class="btn" data-act="anGenUp">가상 양식 업로드</button><label class="btn g" for="anFile">파일 선택</label><input type="file" id="anFile" accept=".csv,.CSV,text/csv" class="vh">`:''}</div>
+    <div class="bar"><button type="button" class="btn g" data-act="anGen">가상 양식 다운로드</button>${E?`<button type="button" class="btn" data-act="anGenUp">가상 양식 업로드</button><label class="btn g" for="anFile">파일 선택</label><input type="file" id="anFile" accept=".csv,.CSV,text/csv" class="vh">`:''}</div>
     ${A.anErr?`<p class="ferr" role="alert">${A.anErr}</p>`:''}
     ${X?`<div class="card2"><h3><span data-noi18n>${esc(X.name)}</span> <span class="sm mut">읽은 행 ${N(X.B.meta.lines)} · 등록 가능 ${N(X.B.rows.length)} · 오류 ${N(X.B.meta.skip)}</span></h3>
       ${X.B.meta.skip?`<p class="note warn"><b>등록 제외 행 ${N(X.B.meta.skip)}건</b> ${errT(X.B)}</p>`:''}
@@ -107,10 +107,10 @@ function vReg(){const D=A.D,S=A.S,E=canE(),st=stat(),X=A.anUp,rq=RV.authReqs(D,S
       `<span class="pill ${a.src?'blu':''}">${SRC[a.src||'']}</span>${a.reg?' <span class="sm mut">'+md(a.reg)+'</span>':''}${a.rec&&a.rec.ver>1?` <span class="pill">조건 변경 ${a.rec.ver-1}회</span>`:''}${a.src&&E?` <button type="button" class="btn sm q" data-act="anEdit" data-id="${a.id}">조건 변경</button> <button type="button" class="btn sm q" data-act="anUnreg" data-id="${a.id}">등록 취소</button>`:''}`]))}
     <p class="sm mut">번호를 선택하면 그 번호로 발권된 항공권의 판정을 조회합니다. 「기준 운임」은 노선별 일반석 기준 금액이며 <a href="#/ru-route">기준 정보 › 노선 · 운임</a>에서 확인합니다.</p></section>`;
   const form=`<section><h2>표준 양식 <span class="sm mut">열 이름 1행 · 19개 열 — 화면 기안과 같은 항목</span></h2>
-    ${tbl([{h:'열 이름',w:'28%'},{h:'내용'},{h:'필수',a:'c',w:'12%'}],[['승인 번호','종류 머리글자(GV 단체 · PR 프로모션 · CP 상용 계약 · ST 우대 · 무상)-식별 번호. 항공권에 적는 번호와 같아야 합니다',1],['종류','단체 · 프로모션 · 상용 계약 · 우대 · 무상',1],['명칭','번호 식별용 명칭',0],['예약 등급','허용 등급(여러 개는 띄어 씀). 무상은 X 등급만',1],['지역 · 노선','허용 지역(아시아 · 대양주 · 미주 · 유럽) 또는 노선(ICN-KIX). 미입력 시 전체',0],
+    ${tbl([{h:'열 이름',w:'28%'},{h:'내용'},{h:'필수',a:'c',w:'12%'}],[['승인 번호','종류 머리글자(GV 단체 · PR 프로모션 · CP 상용 계약 · ST 우대 · 무상)-식별 번호. 항공권에 기재하는 번호와 같아야 합니다',1],['종류','단체 · 프로모션 · 상용 계약 · 우대 · 무상',1],['명칭','번호 식별용 명칭',0],['예약 등급','허용 등급(여러 개는 띄어 씀). 무상은 X 등급만',1],['지역 · 노선','허용 지역(아시아 · 대양주 · 미주 · 유럽) 또는 노선(ICN-KIX). 미입력 시 전체',0],
       ['판매처 유형 · 판매처 코드','직판 · BSP 여행사 · 총판 · 제휴 판매사, 또는 특정 판매처 코드. 미입력 시 전체',0],['탑승 시작일 · 종료일','이 기간에 탑승하는 항공권에만 허용',1],['운임 기준 · 운임율(%)','공시 운임 또는 기준 운임의 적용 가능한 최저 비율. 무상은 운임율 없음',1],['발권 한도','이 번호로 발권할 수 있는 최대 매수. 미입력 시 제한 없음',0],['성수기 제외','Y이면 성수기 탑승에 사용할 수 없음',0],['비용 부담 부서','할인 · 무상 제공 금액을 부담하는 부서(부서 코드 또는 이름). 미입력 시 그 항공권 판매처의 관리 부서',0],['발행 부서 · 발행자 · 발행일 · 비고','기록용',0]]
       .map(r=>[`<b>${r[0]}</b>`,r[1],r[2]?'<span class="pill amb">필수</span>':'<span class="pill">선택</span>']),{cls:'plain'})}
-    <p class="sm mut">번호의 건수와 관계없이 심사는 이 항목만을 기준으로 항공권과 대조합니다. 항목에 없는 조건(예: 최소 인원, 사전 발권 기한)은 현재 판에서 대조하지 않습니다.</p></section>`;
+    <p class="sm mut">번호의 건수와 관계없이 심사는 이 항목만을 기준으로 항공권과 대조합니다. 항목에 없는 조건(예: 최소 인원, 사전 발권 기한)은 현재 버전에서 대조하지 않습니다.</p></section>`;
   return top+pd+up+list+form;}
 
 /* 화면 2: 승인 번호 기안 · 결재 */

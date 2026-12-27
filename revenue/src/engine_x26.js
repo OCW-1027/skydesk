@@ -56,7 +56,7 @@ function glHist(S,m){const q=S.glx&&S.glx[m];if(!q)return [];const g=get(S,'glr'
 function glStat(D,S,L,m){const G=RV.ccGl(D,S,L,m),a=G.sent&&get(S,'glr')[G.sent.no]||null,old=m<=D.M0-2&&!G.sent;return {G,a,old,st:G.st!=='sent'?(old?'na':G.st):!a?'wait':a.st==='ok'?'ok':'part'};}
 
 /* ── ③ 업무 인수인계 ── */
-const HN_WHY={leave:'휴가 · 부재',move:'담당 변경',shift:'근무 교대'},HN_ST={sent:'수령 대기',ack:'수령 완료',ret:'되돌림',wd:'회수'};
+const HN_WHY={leave:'휴가 · 부재',move:'담당 변경',shift:'근무 교대'},HN_ST={sent:'수령 대기',ack:'수령 완료',ret:'반환',wd:'회수'};
 function hnReq(D,S,v,u){if(!hq(S,u))return {err:'PERM'};const to=hq(S,v.to);if(!to||v.to===u)return {err:'TO'};if(!HN_WHY[v.why])return {err:'WHY'};const memo=txt(v.memo,500),its=(v.items||[]).slice(0,40),bs=(v.bs||[]).filter(k=>{const x=get(S,'bdc')[k];return x&&x.ow===u;});
   if(!its.length&&!bs.length&&!memo)return {err:'NONE'};if(bs.length&&!can(S,v.to,'settle'))return {err:'TOP'};if(Object.values(get(S,'hnd')).some(h=>h.st==='sent'&&h.by===u&&h.to===v.to))return {err:'DUP'};
   const g=grp(S,'hnd'),o=ops(S),n=o.seq.HO=(o.seq.HO||0)+1,s=dstr(D.T),id='HO-'+s.slice(2,4)+s.slice(5,7)+'-'+String(n).padStart(3,'0');
