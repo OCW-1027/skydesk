@@ -68,7 +68,7 @@ Overbooked|More bookings than seats. Look at the no-show rate or find a larger a
 Type change|Not the planned type. Check that there are enough seats
 
 ## move | Trying a change | 4
-The real schedule does not change. You move bars only on your own screen to see the effect.
+The master schedule does not change. You move bars on the bar chart to see the effect. If your company uses bar chart server storage, your changes also appear on other people's screens.
 1. Drag a bar sideways to change its time, or to another row to change its aircraft.
 @fig moved
 1) The flight you moved. The orange number is the change in minutes.
@@ -81,6 +81,20 @@ The real schedule does not change. You move bars only on your own screen to see 
 2. After moving it, check **Check results** for any new problems.
 @tip In the view settings, choose how much moves at once. 「Flight」 moves one flight, 「Round trip」 the outbound and return, and 「All after」 every later flight of that aircraft. Turn on **automatic delay of following flights** to push back the next flights when time is short.
 @warn On a phone, bars are locked so that you do not move them by accident. They move only while **moving bars by touch** is turned on in the view settings.
+
+### If your company uses server storage
+When 「Saved to server」 is shown at the top, changes to times, aircraft and cancellations, and maintenance or spare blocks, are saved to the company server and appear on other people's screens. Bookings and notes stay on your device as before.
+@tbl
+Label|Meaning
+Saved to server|All your changes are on the server
+Sending|Saving now
+Offline|Changes are kept on this device and sent when the connection returns
+To review|Someone else changed the same flight first, or a change could not be saved
+Read only|Your account can only view the bar chart, so changes are not saved to the server
+1. When 「to review」 is shown, select it.
+2. Compare your change with the server value, then choose 「Use server value」 or 「Save my change」.
+@ok Nobody else's change is overwritten until you choose.
+Changes that could not be sent because the account or permission changed stay under 「Changes kept on this device」 in the same window. Select 「Load and review」 to check them one by one before saving.
 
 ## alt | When a flight is cancelled | 2
 See whether passengers can move to other flights.
@@ -125,7 +139,7 @@ The number of days, local time and view are saved too. The summary and check res
 
 ## qa | Questions
 ?? Can other people see what I moved?
-No. It stays on your device. To change the real schedule, edit it in 「Schedule」 under Master Data.
+If 「Saved to server」 is shown at the top, yes. If it is not shown, your changes stay on your device. To change the master schedule, edit it in 「Schedule」 under Master Data.
 ?? Two flights overlap on one aircraft.
 The first assignment is made automatically from the schedule, so it may differ from reality. In 「Live Operations」, use the option that matches the actual aircraft.
 ?? The printout has no color.

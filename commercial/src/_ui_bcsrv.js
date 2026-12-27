@@ -34,8 +34,9 @@ function bcsShow(){
   BCS.account=account;BCS.session=GS.me?.id;
   if(BCS.owner!==id){
     BCS.owner=id;BCS.tok++;BCS.busy=0;$('bcsBox').removeAttribute('aria-busy');BCS.last=null;BCS.ctx='';BCS.proof=null;BCS.pick=null;
-    $('bcsOut').textContent='';bcsMsg('');
+    $('bcsOut').textContent='';bcsMsg('');BCS.st=null;BCS.need=1;
   }
+  if(id&&BCS.need&&b.offsetParent){BCS.need=0;bcsState();}   // 설정 화면을 열면 지금 상태를 한 번 받음
 }
 function bcsCheck(tok){
   bcsShow();
@@ -221,7 +222,7 @@ function bcsProof(key,s,h){return JSON.stringify([key,s.rv,s.del,h]);}
 
 const bcsRid=()=>crypto.randomUUID();
 async function bcsUp(strict){
-  bcsShow();if(!BCS.owner||BCS.busy)return;
+  bcsShow();if(!BCS.owner||BCS.busy)return;if(typeof bclLive==='function'&&BCL.on){bcsMsg(tL('전 직원 적용 중에는 변경이 자동으로 서버에 저장되므로 따로 올리지 않습니다.','While server storage is in use, changes are saved automatically. There is no need to upload.'));return;}
   // 선택한 행은 비교 때 목록에 있던 행에만 적용. 「선택한 행 올리기」는 비교 뒤 기기 자료가 바뀌었으면 멈춤
   const compared=BCS.last,listed=compared?.all;
   if(strict&&(!BCS.pick||!listed||dbVer()!==BCS.last.ver)){BCS.pick=null;BCS.proof=null;BCS.last=null;$('bcsOut').innerHTML='';bcsMsg(tL('비교한 뒤 이 기기 자료가 바뀌었습니다. 다시 비교해 주세요.','Local data changed after the comparison. Compare again.'));return;}
@@ -301,8 +302,9 @@ async function bcsState(p){
   if(tok!==BCS.tok||BCS.owner!==bcsOwner()||r.uid&&r.uid!==BCS.owner)return;
   BCS.ctx=r.ok&&r.on&&r.match?JSON.stringify([r.company,r.uid,r.gen]):'';
   if(!r.ok){bcsMsg((SDL.lang!=='en'&&r.err)||tL('상태를 받지 못했습니다.','Could not load status.'));return;}
-  bcsMsg(tL(`${r.on?'켜짐':'꺼짐'} · 회사 ID ${r.company||'없음'}${r.env?'':' · 환경 값 SD_COMPANY 없음'}${r.company&&!r.match?' · 환경 값과 다름':''} · 세대 ${r.gen} · 순번 ${r.seq}`,
-    `${r.on?'On':'Off'} · company ID ${r.company||'none'}${r.env?'':' · SD_COMPANY not set'}${r.company&&!r.match?' · differs from environment':''} · generation ${r.gen} · sequence ${r.seq}`));}
+  BCS.st=r;bcsBtns();
+  bcsMsg(tL(`${r.live?'전 직원 적용 중':r.on?'준비 켜짐(적용 전)':'꺼짐'} · 회사 ID ${r.company||'없음'}${r.env?'':' · 환경 값 SD_COMPANY 없음'}${r.company&&!r.match?' · 환경 값과 다름':''} · 세대 ${r.gen} · 순번 ${r.seq}`,
+    `${r.live?'In use by everyone':r.on?'Prepared (not in use yet)':'Off'} · company ID ${r.company||'none'}${r.env?'':' · SD_COMPANY not set'}${r.company&&!r.match?' · differs from environment':''} · generation ${r.gen} · sequence ${r.seq}`));}
 /* ── 행별 선택 화면(3.145.0) ── */
 const BCS_F={d1:['출발일','Date'],stn:['기지','Station'],t0:['원래 기재','Original aircraft'],t:['기재','Aircraft'],c:['결항','Cancelled'],dt:['시각 이동(분)','Time shift (min)'],tail0:['처음 기재','First aircraft'],
   fr:['출발','From'],to:['도착','To'],kind:['종류','Type'],tail:['기재','Aircraft'],s:['시작','Start'],e:['끝','End'],label:['이름','Label']};
@@ -359,6 +361,13 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
   else if(d.bcsmore){B.show[d.bcsmore]+=200;bcsDraw();}
   else if(d.bcsdf)bcsDiff(d.bcsdf);
   else if(t.id==='bcsUpSel')bcsUp(true);});
-document.addEventListener('click',e=>{const b=e.target.closest('#bcsSt,#bcsOn,#bcsOff,#bcsUp,#bcsCmp');if(!b)return;
+/* 3단계(3.193.0): 적용 중에는 올리기 · 비교를 막음(엔진이 저장 · 받기를 맡음) */
+function bcsBtns(){const r=BCS.st||{},L=!!r.live,h=(i,v)=>{const b=$(i);if(b)b.hidden=v;};h('bcsLive',!r.on||L);h('bcsLvOff',!L);h('bcsOn',!!r.on);h('bcsOff',!r.on);h('bcsUp',!r.on||L);h('bcsCmp',!r.on||L);}
+async function bcsLive(on){bcsShow();if(!BCS.owner||BCS.busy)return;
+  if(!await ask(on?tL('바차트 서버 저장을 전 직원에게 적용하시겠습니까? 각 기기의 바차트가 서버 자료로 바뀌고, 서로 다른 변경은 그 기기에 보관됩니다.','Use server storage for everyone? Each device switches to the server data, and changes that differ are kept aside on that device.'):tL('적용을 해제하시겠습니까? 각 기기는 지금 화면의 바차트로 이 기기 저장을 이어서 사용합니다.','Stop using server storage for everyone? Each device keeps its current bar chart and saves on the device again.')))return;
+  const r=await gApi('POST','admin/bc/live',{on});if(!r.ok){bcsMsg((SDL.lang!=='en'&&r.err)||(r.empty?tL('서버에 올린 자료가 없습니다. 이 기기의 바차트를 먼저 올려 주세요.','There is no data on the server. Upload this device’s bar chart first.'):tL('변경하지 못했습니다.','Could not change.')));return;}
+  await bcsState();try{await gSync();}catch(e){}}
+document.addEventListener('click',e=>{const b=e.target.closest('#bcsSt,#bcsOn,#bcsOff,#bcsUp,#bcsCmp,#bcsLive,#bcsLvOff');if(!b)return;
+  if(b.id==='bcsLive'||b.id==='bcsLvOff'){bcsLive(b.id==='bcsLive');return;}
   if(b.id==='bcsSt')bcsState();else if(b.id==='bcsOn')bcsState('on');else if(b.id==='bcsOff')bcsState('off');else if(b.id==='bcsUp')bcsUp();else bcsCmp();});
 setInterval(bcsShow,3000);

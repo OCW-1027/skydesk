@@ -39,7 +39,7 @@ Open **Attendance** and today's clock card is at the top. You can also clock in 
 3. For a day you missed, open 「Clock records」 and select 「Request correction」.
 @ok The time appears right away. See past days under 「Clock records」.
 ### Location check
-If your company has registered a workplace, you will see 「Agree and turn on」. Once you agree, your location is checked only at the moment you clock in or out, and only the distance to the workplace is saved. Map coordinates are never saved. You can still clock in if you do not agree or your location cannot be found. You can also clock in away from the workplace; the department table then shows 「Outside workplace」.
+If your company has registered a workplace, you will see 「Agree and turn on」. Once you agree, your location is checked only at the moment you clock in or out, and only the distance to the workplace is saved. Map coordinates are never saved. You can still clock in if you do not agree or your location cannot be found. You can also clock in away from the workplace; the department table then shows 「Outside workplace」. If your company has given you an allowed area, clocking in there shows 「Allowed area」. Where the location is not accurate, such as indoors, it may be recorded as 「Location not checked」.
 ### If you forgot
 At the top, open 「Clock records」 and select 「Request correction」 for that day.
 @fig ckrec
@@ -157,6 +157,21 @@ At the top, open 「Daily view」 and choose a date to see who has clocked in an
 4) Points to check are marked in color.
 5) HR sees 「Correct」 and department heads see 「Request correction」. A head can send a request for an employee who cannot do it.
 
+### Clocking in on a shared device
+Employees without a phone can share one tablet or PC in the office. Sign in on that device with a department head's or attendance manager's account.
+3. In 「Daily view」, with today's date selected, choose 「Clock in on a shared device」.
+4. Each employee finds their own name and selects 「Clock in」 or 「Clock out」.
+@fig ckki
+1) The current time.
+2) Search by name or employee number.
+3) Select a person to see the clock-in and clock-out buttons. Times already recorded are shown under the name.
+4) **Close**. You are signed out on this device.
+@ok The time is recorded as 「Shared device」. Location is not checked.
+@warn Closing the shared screen signs you out on that device. Refreshing the page does not open any other menu.
+A time recorded by mistake cannot be changed on this screen. Send a correction request instead.
+### Printing the monthly report
+Select 「Print or save as PDF」 in 「Department clock」 to create one document with the monthly attendance table, the differences between clock records and overtime, and the overtime limits. If you have opened one person's daily table, only that person's report is created.
+
 ## fix | Correcting clock records (HR) | 3
 Only HR staff with company-wide attendance rights can change clock records. The previous time, the reason and the person who changed it all stay in 「History」.
 ### Handling requests
@@ -244,7 +259,14 @@ Set your company's rules in 「Clock settings」. Only company-wide attendance m
 4) The overtime limits. Values above the legal maximum are not accepted.
 1. Check the settings and select 「Save」.
 2. Register each workplace with a name, location and radius under 「Add workplace」. If you are there now, use 「Use my current location」. Without a workplace, location is never checked.
-3. For employees who often travel or work off-site, choose the people and the area under 「Add area」. With 「Kanto (Tokyo area)」, for example, clocking in anywhere around Tokyo, Narita or Yokohama is recorded as at the workplace. You can choose any country in the world, its states or provinces, or 「Worldwide」. Each employee can have a different area.
+3. For employees who often travel or work off-site, choose the people and the area under 「Add area」. With 「Kanto (Tokyo area)」, for example, clocking in anywhere around Tokyo, Narita or Yokohama is recorded as 「Allowed area」. You can choose any country in the world, its states or provinces, or 「Worldwide」. Each employee can have a different area.
+@fig ckarea
+1) The employees this area applies to.
+2) Choose countries and regions, worldwide, or a center point and radius.
+3) The places you have chosen. Select one again to remove it.
+4) Search by country, state or province.
+5) Common areas. You can choose several.
+To change an area later, use 「Edit area or people」. Up to 5 km outside the border still counts as inside.
 @warn Work-hour rules and limits must match your rules of employment and labor agreements. Have them checked by a labor specialist when you first set them. In Korea, also check the consent and filing rules of the Location Information Act before using location check.
 
 ## qa | Questions

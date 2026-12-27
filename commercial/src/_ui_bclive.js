@@ -9,7 +9,7 @@
    ⑤ 연결 끊김: 차이는 화면 자료에 남고 다시 연결되면 순서대로. 계정 · 회사 · 복구 세대 · 권한 표시가 바뀌면 보내지 않고 보관(bak)한 뒤 서버 자료로 맞춤(안내).
    ⑥ 편성 비교: 기기별 자동 비교는 알림을 쓰지 않음(관찰만). 서버 일감(bc_cmp)을 임대한 화면만, 서버 순번까지 받은 자료로 계산해 알림 저장 + 일감 완료를 한 거래로.
    이 창(원래 창)만 엔진을 돌림 — 분리 창 · 잠긴 탭의 편집은 이 기기 저장을 거쳐 원래 창이 보냄. 영업 기록(rec) · 기준 판(패턴)은 이 단계에 없음 */
-const BCL={permT:0,permN:0,on:0,ready:0,busy:0,again:0,tok:0,ctx:null,srv:new Map(),cur:{seq:0,ord:-1},out:null,n:0,conf:new Map(),held:new Map(),mass:null,massOk:0,off:0,offN:0,offT:0,sig:null,needPull:0,obs:{n:0,unsent:0,behind:0},last:0,unsent:0,ro:0,rest:null,cmpT:0,cfgT:0,note:'',why:''};
+const BCL={solo:new Set(),permT:0,permN:0,on:0,ready:0,busy:0,again:0,tok:0,ctx:null,srv:new Map(),cur:{seq:0,ord:-1},out:null,n:0,conf:new Map(),held:new Map(),mass:null,massOk:0,off:0,offN:0,offT:0,sig:null,needPull:0,obs:{n:0,unsent:0,behind:0},last:0,unsent:0,ro:0,rest:null,cmpT:0,cfgT:0,note:'',why:''};
 const BCL_STALE={stale:1},BCL_ROWS=10,BCL_BYTES=50000;
 const bclOwner=()=>{try{return !TABOFF&&!POP&&!window.SD_DEMO&&!window.SD_APP&&!window.__bclHold&&typeof GS!=='undefined'&&GS.on&&GS.me&&lgSrv()&&storeMode!=='none'?GS.me.id:'';}catch(e){return '';}};
 const bclLive=()=>!!(BCL.on&&BCL.ready&&bclOwner());
@@ -90,7 +90,7 @@ function bclDiff(L){const out=[],skip=k=>BCL.conf.has(k)||BCL.held.has(k);
 /* 한 묶음: 블록 먼저(같은 기재끼리 — 자리 맞바꿈이 한 거래에 들어가게), 편은 출발일 · 키 순 */
 function bclTake(D){const dk=r=>{const a=r.k.split('|');return (a[a.length-2]||'')+'|'+r.k;};
   const A=D.filter(r=>r.tb==='block').sort((a,b)=>a.tail<b.tail?-1:a.tail>b.tail?1:a.k<b.k?-1:1).concat(D.filter(r=>r.tb==='inst').sort((a,b)=>dk(a)<dk(b)?-1:1)),out=[];let n=40;
-  for(const r of A){const sz=new TextEncoder().encode(JSON.stringify(r)).length+2;if(out.length&&(out.length>=BCL_ROWS||n+sz>BCL_BYTES))break;out.push(r);n+=sz;}return out;}
+  for(const r of A){const so=BCL.solo.has(r.tb+'|'+r.k);if(out.length&&so)break;if(so)return [r];const sz=new TextEncoder().encode(JSON.stringify(r)).length+2;if(out.length&&(out.length>=BCL_ROWS||n+sz>BCL_BYTES))break;out.push(r);n+=sz;}return out;}
 /* 이 기기에서 새로 만든 블록 번호(B + 기기 순번)는 다른 기기와 겹칠 수 있어 처음 올리기 전에 회사 안에서 겹치지 않는 번호로 변경 */
 function bclBlkIds(){let n=0;for(const b of DB.blocks||[])if(b&&/^B\d+$/.test(String(b.id))&&!BCL.srv.has('block|'+b.id)){bclBlkRe(b);n++;}if(n){dbBump();bclPaint();}return n;}
 function bclBlkRe(b){const old=String(b.id),id=old+'x'+Math.random().toString(36).slice(2,7);b.id=id;
@@ -99,7 +99,7 @@ function bclBlkRe(b){const old=String(b.id),id=old+'x'+Math.random().toString(36
 /* 묶음 보내기 → 'ok' | 'conf' | 'hold' | 'net'. 계정 · 세대 · 권한이 바뀌었으면 {resync}, 꺼졌으면 {off}를 던짐 */
 async function bclSend(out){const tok=BCL.tok,r=await gApi('POST','bc/save',{rid:out.rid,rows:out.rows,live:1,gen:BCL.ctx.gen,acl:BCL.ctx.acl});if(tok!==BCL.tok)throw BCL_STALE;
   const keys=out.rows.map(x=>x.tb+'|'+x.k);
-  if(r.ok){for(const x of out.rows)BCL.srv.set(x.tb+'|'+x.k,x.del?{rv:r.seq,del:1,c:''}:{rv:r.seq,del:0,c:bclCore(x)});BCL.out=null;await bclPersist();BCL.needPull=1;return 'ok';}
+  if(r.ok){for(const x of out.rows)BCL.srv.set(x.tb+'|'+x.k,x.del?{rv:r.seq,del:1,c:''}:{rv:r.seq,del:0,c:bclCore(x)});BCL.out=null;keys.forEach(k=>BCL.solo.delete(k));await bclPersist();BCL.needPull=1;return 'ok';}
   if(r.status===409&&r.off)throw {off:1};if(r.status===409&&r.resync)throw {resync:1};
   if(r.net||!r.status||r.status>=500||r.status===429||r.status===401)return 'net';   // 묶음은 그대로 두고 같은 rid로 다시
   BCL.out=null;
@@ -116,7 +116,8 @@ async function bclSend(out){const tok=BCL.tok,r=await gApi('POST','bc/save',{rid
     if(take.length){for(const [key,sv] of take)bclPut(key,sv);bclUndoFix(take);dbBump();clearTimeout(saveT);saveT=setTimeout(saveNow,300);bclPaint();}
     await bclPersist();return nc?'conf':'ok';}
   const msg=(SDL.lang!=='en'&&r.err)||tL('서버가 이 변경을 받지 않았습니다.','The server did not accept this change.');   // 권한 · 형식 · 블록 겹침 등 → 보류(선택 대기)
-  for(const k of keys)BCL.held.set(k,msg);await bclPersist();return 'hold';}
+  if(keys.length>1){keys.forEach(k=>BCL.solo.add(k));await bclPersist();return 'ok';}   // 묶음에서 한 줄이 거절됐을 수 있음 → 한 줄씩 다시 보내 문제가 있는 줄만 보류
+  for(const k of keys){BCL.solo.delete(k);BCL.held.set(k,msg);}await bclPersist();return 'hold';}
 /* ── 시작 · 맞춤 ── */
 async function bclBoot(){const tok=BCL.tok,uid=bclOwner();if(!uid)throw BCL_STALE;
   const r=await gApi('GET','bc/state');if(tok!==BCL.tok)throw BCL_STALE;
@@ -154,9 +155,9 @@ async function bclRun(){if(BCL.busy){BCL.again=1;return;}if(!BCL.on||!bclOwner()
     if(BCL.needPull){const p=await bclPull();BCL.needPull=0;pulled=1;await bclApply(p.rows,p.cur);}
     if(bclBlkIds()){clearTimeout(saveT);saveT=setTimeout(saveNow,300);}
     if(saveT||SAVING){BCL.unsent=bclDiff(bclLocal()).length;if(BCL.unsent)bclKick(350);}   // 이 기기 저장이 끝난 뒤에 보냄(보낸 뒤 기기가 꺼져도 화면 자료와 확정본이 어긋나지 않게)
-    else for(let i=0;i<60&&!BCL.ro;i++){const D=bclDiff(bclLocal());BCL.unsent=D.length;if(!D.length){BCL.mass=null;BCL.massOk=0;break;}
+    else for(let i=0;i<60&&!BCL.ro;i++){const D=bclDiff(bclLocal());BCL.unsent=D.length;if(!D.length){BCL.mass=null;BCL.massOk=0;BCL.ask=0;break;}
       { const dels=D.filter(r=>r.del).length;let live=0;for(const s of BCL.srv.values())if(!s.del)live++;   // 대량 삭제(50건 넘고 서버 행의 절반 넘게)는 확인을 받은 뒤에만
-        if(dels>50&&dels*2>live&&!BCL.massOk){BCL.mass={n:dels};break;}BCL.mass=null; }
+        if((dels>50&&dels*2>live||BCL.ask&&dels)&&!BCL.massOk){BCL.mass={n:dels};break;}BCL.mass=null; }
       BCL.out={rid:bclRid(),rows:bclTake(D)};await bclPersist();const x=await bclSend(BCL.out);if(x==='net')throw {net:1};bclChip();if(i===59)BCL.again=1;}
     if(!BCL.unsent)BCL.cleanV=dbVer();
     if(BCL.ro)BCL.unsent=bclDiff(bclLocal()).length;
@@ -183,26 +184,44 @@ try{window.addEventListener('online',()=>{if(BCL.on){BCL.offN=0;bclRun();}});}ca
 function bclResolve(key,how){const s=BCL.srv.get(key)||{rv:0,del:1,c:''};BCL.conf.delete(key);BCL.held.delete(key);BCL.cleanV=-1;
   if(how==='theirs'){bclPut(key,s);bclUndoFix([[key,s]]);bclSelFix();dbBump();clearTimeout(saveT);saveT=setTimeout(saveNow,300);bclPaint();}
   bclPersist();bclKick(50);bclChip();}
+function bclResolveAll(how){const ks=[...BCL.conf.keys(),...BCL.held.keys()];if(how==='theirs'){const ch=ks.map(k=>[k,BCL.srv.get(k)||{rv:0,del:1,c:''}]);for(const [k,s] of ch)bclPut(k,s);bclUndoFix(ch);bclSelFix();dbBump();clearTimeout(saveT);saveT=setTimeout(saveNow,300);bclPaint();}
+  BCL.conf.clear();BCL.held.clear();BCL.cleanV=-1;bclPersist();bclKick(50);bclChip();}
 function bclMass(go){if(!BCL.mass)return;BCL.cleanV=-1;if(go){BCL.massOk=1;BCL.mass=null;}else{const L=bclLocal(),ch=[];for(const [key,s] of BCL.srv)if(!s.del&&!L.has(key))ch.push([key,s]);for(const [key,s] of ch)bclPut(key,s);bclUndoFix(ch);dbBump();clearTimeout(saveT);saveT=setTimeout(saveNow,300);BCL.mass=null;bclPaint();}
   bclKick(50);bclChip();}
 const bclStat=()=>({on:!!BCL.on,ready:!!BCL.ready,off:!!BCL.off,ro:!!BCL.ro,unsent:BCL.unsent,conf:BCL.conf.size,held:BCL.held.size,mass:BCL.mass?BCL.mass.n:0,seq:BCL.cur.seq,last:BCL.last,why:BCL.why,note:BCL.note});
 function bclChip(){const el=$('bclChip');if(!el)return;const S=bclStat(),n=S.conf+S.held+(S.mass?1:0);el.hidden=!S.on;if(!S.on)return;
   const d=S.last?new Date(S.last):null,hmm=d?`${pad(d.getHours())}:${pad(d.getMinutes())}`:'';
   el.textContent=n?tL(`확인 필요 ${n}건`,`${n} to review`):S.off?tL(`서버 연결 끊김${S.unsent?` · 대기 ${S.unsent}건`:''}`,`Offline${S.unsent?` · ${S.unsent} waiting`:''}`):!S.ready?tL('서버 자료 받는 중','Loading server data'):S.ro&&S.unsent?tL(`저장 권한 없음 · ${S.unsent}건`,`Read only · ${S.unsent}`):S.unsent?tL(`서버로 보내는 중 ${S.unsent}건`,`Sending ${S.unsent}`):tL(`서버 저장됨${hmm?' '+hmm:''}`,`Saved to server${hmm?' '+hmm:''}`);
-  el.classList.toggle('warn',!!(n||S.off||(S.ro&&S.unsent)));el.disabled=!n;if($('bclDlgL')&&!$('mgDlg').hidden)bclDlgDraw();}
+  el.classList.toggle('warn',!!(n||S.off||(S.ro&&S.unsent)));el.disabled=false;el.title=tL('바차트 서버 저장 상태','Bar chart server storage status');if($('bclDlgL')&&!$('mgDlg').hidden)bclDlgDraw();}
 function bclSide(key,mine){const L=bclLocal(),x=L.get(key),s=BCL.srv.get(key),i=key.indexOf('|'),tb=key.slice(0,i),k=key.slice(i+1);
   const row=mine?(x?x.r:null):(s&&!s.del?(tb==='block'?Object.assign({tb},(([kind,tail,st,e,body])=>({kind,tail,s:st,e,body}))(JSON.parse(s.c))):Object.assign({tb},(([d1,stn,t0,body])=>({d1,stn,t0,body}))(JSON.parse(s.c)))):null);
   if(!row)return null;const f=bcsFlat(row);delete f.fr;delete f.to;if(tb==='inst'){delete f.d1;delete f.stn;}return f;}
-function bclDlgDraw(){const el=$('bclDlgL');if(!el)return;const rows=[];
+/* 보내지 않고 보관한 자료(이 기기 · 이 계정) → 행 목록 [키, 행 또는 null(삭제)] · 자동 배정뿐인 편과 지금 서버 값과 같은 행은 뺌 */
+function bclBakRows(b){const M=[];if(b.rows)for(const [k,r] of b.rows)M.push([k,r]);else{const I=DB.inst,K=DB.blocks;try{DB.inst=b.inst||{};DB.blocks=b.blocks||[];for(const [k,x] of bclLocal())M.push([k,x.r]);}finally{DB.inst=I;DB.blocks=K;}}
+  return M.filter(([k,r])=>{const s=BCL.srv.get(k),c=r?bclCore(r):null,sc=s&&!s.del?s.c:null;return c!==sc&&!(r&&k.startsWith('inst|')&&bclAuto(c));});}
+const bclMyBak=async()=>((await bclKv('bak'))||[]).filter(b=>b.uid===(GS.me&&GS.me.id));
+/* 보관한 변경을 화면에 다시 넣고 「확인 필요」로 표시 — 서버에는 한 건씩 「내 변경 저장」을 선택한 것만 저장 */
+async function bclBakPut(t){if(!bclLive()||BCL.busy)return;const b=(await bclMyBak()).find(x=>x.t===t);if(!b)return;const R=bclBakRows(b);
+  for(const [k,r] of R){const i=k.indexOf('|'),id=k.slice(i+1);bclPut(k,r?{rv:0,del:0,c:bclCore(r)}:{rv:0,del:1,c:''});if(!BCL.srv.has(k))BCL.srv.set(k,{rv:0,del:1,c:''});BCL.conf.set(k,1);BCL.held.delete(k);}
+  bclSelFix();dbBump();BCL.cleanV=-1;clearTimeout(saveT);saveT=setTimeout(saveNow,300);await bclBakDel(t);await bclPersist();bclPaint();bclChip();bclDlgDraw();}
+async function bclBakDel(t){const a=((await bclKv('bak'))||[]).filter(b=>!(b.t===t&&b.uid===(GS.me&&GS.me.id)));await bclKv('bak',a);}
+async function bclBakDraw(){const el=$('bclDlgB');if(!el)return;const A=(await bclMyBak()).map(b=>({b,n:bclBakRows(b).length}));if(!$('bclDlgB'))return;
+  el.innerHTML=A.length?`<h4>${tL('이 기기에 보관한 변경','Changes kept on this device')}</h4><ul class="bcldl">${A.reverse().map(({b,n})=>{const d=new Date(b.t);return `<li><p>${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())} · ${b.why==='ctx'?tL('계정 또는 권한이 바뀔 때 보내지 않은 변경','Not sent when the account or permission changed'):b.why==='dev'?tL('이 기기의 자료를 교체하기 전 내용','Before this device’s data was replaced'):tL('서버 저장을 시작하기 전 이 기기의 내용','This device before server storage started')} · ${n?tL(`서버와 다른 행 ${n}건`,`${n} rows differ from the server`):tL('서버와 다른 내용 없음','No differences')}</p><div class="bclbt">${n?`<button type="button" class="btn sm" data-bclb="put" data-t="${b.t}">${tL('불러와서 확인','Load and review')}</button>`:''}<button type="button" class="btn sm" data-bclb="del" data-t="${b.t}">${tL('삭제','Delete')}</button></div></li>`;}).join('')}</ul>`:'';}
+function bclDlgDraw(){const el=$('bclDlgL');if(!el)return;const rows=[],N=BCL.conf.size+BCL.held.size;
+  {const S=bclStat(),h=$('bclDlgS');if(h)h.innerHTML=`<p class="msg">${S.off?tL(`서버에 연결하지 못했습니다. 변경한 내용은 이 기기에 저장되며, 연결되면 자동으로 보냅니다${S.unsent?`(대기 ${S.unsent}건)`:''}.`,`Not connected to the server. Changes are saved on this device and sent when the connection returns${S.unsent?` (${S.unsent} waiting)`:''}.`):S.ro?tL('바차트를 변경할 권한이 없어 변경한 내용은 서버에 저장되지 않습니다.','You do not have permission to change the bar chart, so your changes are not saved to the server.'):tL('편별 변경(시각 · 결항 · 기재)과 정비 · 예비 블록은 회사 서버에 저장되며 다른 직원의 화면에도 표시됩니다. 예약 · 메모는 이 기기에 저장됩니다.','Flight changes (time, cancellation, aircraft) and maintenance or spare blocks are saved to the company server and shown to other staff. Bookings and notes are saved on this device.')}</p>`;}
+  if(N>3)rows.push(`<li><p>${tL(`확인할 항목 ${N}건을 한 번에 처리할 수 있습니다.`,`You can handle all ${N} items at once.`)}</p><div class="bclbt"><button type="button" class="btn sm" data-bcla="theirs">${tL('모두 서버 값 사용','Use all server values')}</button><button type="button" class="btn sm" data-bcla="mine">${tL('모두 내 변경 저장','Save all my changes')}</button></div></li>`);
   const cmp=key=>{const A=bclSide(key,1),B=bclSide(key,0),ks=[...new Set([...Object.keys(A||{}),...Object.keys(B||{})])].filter(k=>mkcStable(A&&A[k]!==undefined?A[k]:null)!==mkcStable(B&&B[k]!==undefined?B[k]:null));
     const col=(o,del)=>o?ks.map(k=>`${esc((BCS_F[k]||[k,k])[SDL.lang==='en'?1:0])} <b data-noi18n>${esc(bcsVal(k,o[k]))}</b>`).join(' · ')||tL('같음','Same'):del;
     return `<div class="bclcmp"><div><span>${tL('내 변경','My change')}</span>${col(A,tL('삭제','Deleted'))}</div><div><span>${tL('서버 값','Server value')}</span>${col(B,tL('삭제됨','Deleted'))}</div></div>`;};
   if(BCL.mass)rows.push(`<li><p>${tL(`바차트 행 ${BCL.mass.n}건을 삭제하는 변경입니다. 서버에서도 삭제하시겠습니까?`,`This change deletes ${BCL.mass.n} bar chart rows. Delete them on the server as well?`)}</p><div class="bclbt"><button type="button" class="btn sm" data-bclm="0">${tL('서버 값으로 복원','Restore server values')}</button><button type="button" class="btn sm" data-bclm="1">${tL('삭제 진행','Delete')}</button></div></li>`);
-  for(const key of BCL.conf.keys())rows.push(`<li><p>${bcsLabel(key)} — ${tL('다른 사용자가 먼저 변경했습니다.','Another user changed this first.')}</p>${cmp(key)}<div class="bclbt"><button type="button" class="btn sm" data-bclr="theirs" data-k="${esc(key)}">${tL('서버 값 사용','Use server value')}</button><button type="button" class="btn sm" data-bclr="mine" data-k="${esc(key)}">${tL('내 변경 저장','Save my change')}</button></div></li>`);
-  for(const [key,msg] of BCL.held)rows.push(`<li><p>${bcsLabel(key)} — ${esc(msg)}</p>${cmp(key)}<div class="bclbt"><button type="button" class="btn sm" data-bclr="theirs" data-k="${esc(key)}">${tL('서버 값 사용','Use server value')}</button><button type="button" class="btn sm" data-bclr="mine" data-k="${esc(key)}">${tL('다시 보내기','Send again')}</button></div></li>`);
+  for(const key of [...BCL.conf.keys()].slice(0,50))rows.push(`<li><p>${bcsLabel(key)} — ${tL('내 변경과 서버 값이 다릅니다.','Your change differs from the server value.')}</p>${cmp(key)}<div class="bclbt"><button type="button" class="btn sm" data-bclr="theirs" data-k="${esc(key)}">${tL('서버 값 사용','Use server value')}</button><button type="button" class="btn sm" data-bclr="mine" data-k="${esc(key)}">${tL('내 변경 저장','Save my change')}</button></div></li>`);
+  for(const [key,msg] of [...BCL.held].slice(0,50))rows.push(`<li><p>${bcsLabel(key)} — ${esc(msg)}</p>${cmp(key)}<div class="bclbt"><button type="button" class="btn sm" data-bclr="theirs" data-k="${esc(key)}">${tL('서버 값 사용','Use server value')}</button><button type="button" class="btn sm" data-bclr="mine" data-k="${esc(key)}">${tL('다시 보내기','Send again')}</button></div></li>`);
   el.innerHTML=rows.length?rows.join(''):`<li><p>${tL('확인할 항목이 없습니다.','Nothing to review.')}</p></li>`;}
-function bclDlg(){msgDlg(tL('바차트 서버 저장 — 확인 필요','Bar chart server storage — review'),`<ul class="bcldl" id="bclDlgL"></ul>`,el=>{bclDlgDraw();
-  el.addEventListener('click',e=>{const t=e.target.closest('[data-bclr],[data-bclm]');if(!t)return;if(t.dataset.bclm!=null)bclMass(t.dataset.bclm==='1');else bclResolve(t.dataset.k,t.dataset.bclr);bclDlgDraw();});});}
+function bclDlg(){msgDlg(tL('바차트 서버 저장','Bar chart server storage'),`<div class="bclwrap"><div id="bclDlgS"></div><ul class="bcldl" id="bclDlgL"></ul><div id="bclDlgB"></div></div>`,el=>{bclDlgDraw();bclBakDraw();
+  el.firstElementChild.addEventListener('click',async e=>{const t=e.target.closest('[data-bclr],[data-bclm],[data-bcla],[data-bclb]');if(!t)return;
+    if(t.dataset.bclb){const x=+t.dataset.t;if(t.dataset.bclb==='put')await bclBakPut(x);else if(await ask(tL('보관한 변경을 삭제하시겠습니까? 복원할 수 없습니다.','Delete these kept changes? This cannot be undone.')))await bclBakDel(x);bclBakDraw();return;}
+    if(t.dataset.bcla){const mine=t.dataset.bcla==='mine';if(mine&&!await ask(tL('모든 항목을 내 변경으로 저장하시겠습니까? 다른 사용자의 변경을 덮어씁니다.','Save all items with your changes? This overwrites other users’ changes.')))return;bclResolveAll(t.dataset.bcla);bclDlgDraw();return;}
+    if(t.dataset.bclm!=null)bclMass(t.dataset.bclm==='1');else bclResolve(t.dataset.k,t.dataset.bclr);bclDlgDraw();});});}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#bclChip');if(t&&!t.disabled)bclDlg();});
 /* ── 편성 비교(서버 일감) ── */
 const bclRestSig=()=>{try{const t=JSON.stringify([DB.pats,(typeof chxList==='function'?chxList():[]).map(x=>[x.id,x.kind,x.fn,x.fr,x.to,x.dep,x.arr,x.ef,x.et,x.dow,x.ty,x.fp||'',x.fcc?1:0])]);let h=0x811c9dc5;for(let i=0;i<t.length;i++)h=Math.imul(h^t.charCodeAt(i),16777619);return t.length+':'+(h>>>0).toString(36);}catch(e){return '';}};

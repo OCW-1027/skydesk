@@ -845,8 +845,8 @@ table.rpt{border-collapse:collapse;width:100%;font-size:11.5px}.rpt th{backgroun
 .lvraws{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.lvraw{font-size:12px;padding:2px 8px;border:1px solid var(--line2);border-radius:10px}.lvraw.err{border-color:#e7a3a0;color:#b4232c}
 .lvdiag{white-space:pre-wrap;font:11.5px/1.5 var(--f-mono);background:#f7f9fb;border:1px solid var(--line);border-radius:6px;padding:8px;max-height:200px;overflow:auto}
 /* 3.193.0 바차트 서버 저장 상태 표시 · 확인 필요 창 */
-button.bclchip{background:none;font:inherit;font-size:12px;cursor:default}button.bclchip:not(:disabled){cursor:pointer}button.bclchip[hidden]{display:none}
-.bcldl{list-style:none;margin:0;padding:0;display:grid;gap:12px;max-width:640px}.bcldl li{border:1px solid var(--line,#d8dee6);border-radius:10px;padding:12px;background:#fff}.bcldl p{margin:0 0 8px;word-break:keep-all}
+button.bclchip{background:none;font:inherit;font-size:12px;cursor:pointer;color:#13784a;border-color:#b9dcc9}button.bclchip.warn{color:#8a5a00;border-color:#e3c27a;background:#fff8e6}.bclwrap{display:grid;gap:12px}.bclwrap h4{margin:4px 0 8px}button.bclchip[hidden]{display:none}
+#mgDc ul.bcldl{margin:0;padding:0}.bcldl{list-style:none;display:grid;gap:12px;max-width:640px}.bcldl li{border:1px solid var(--line,#d8dee6);border-radius:10px;padding:12px;background:#fff}.bcldl p{margin:0 0 8px;word-break:keep-all}
 .bclcmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.bclcmp>div{background:#f5f7fa;border-radius:8px;padding:8px;word-break:keep-all}.bclcmp span{display:block;font-size:12px;color:#5b6675;margin-bottom:4px}
 .bclbt{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.bclbt .btn{white-space:nowrap}
 @media (max-width:560px){.bclcmp{grid-template-columns:1fr}}
@@ -2763,7 +2763,7 @@ button.ogc{font:inherit;color:inherit;text-align:left;cursor:pointer}button.ogc:
 .appbar .tabst .savest{color:#15803d;background:transparent;border:0;padding:0;font-size:12px;font-weight:500;display:inline}
 .tabst .abtn{background:#fff;color:#334155;border:1px solid var(--line);border-radius:6px;padding:3px 10px;font-size:12px;cursor:pointer;white-space:nowrap}.tabst .abtn:hover{background:#f3f6fa}.tabst .tst{font-size:11px;color:#64748b;margin-left:4px}
 .g-home #tabRow,.g-msg #tabRow{display:none}.popwin #tabRow .tabst{display:none!important}
-@media (max-width:760px){.tabrow{order:3;flex-basis:100%}.tabst{padding:0 6px}.tabst .savest,.tabst .lvchip{display:none!important}}
+@media (max-width:760px){.tabrow{order:3;flex-basis:100%}.tabst{padding:0 6px}.tabst .savest,.tabst .lvchip:not(#bclChip){display:none!important}.tabst #bclChip:not(.warn){display:none!important}}
 .appbar .tabst .tst{background:#eef1f5;color:#64748b}
 /* ── 3.47.0 개인 교육대장 ── */
 .tnfind{margin:0 0 10px}.tnfind input{width:100%;max-width:360px;box-sizing:border-box}.tnfind .wkchips{margin-top:6px}
@@ -3720,3 +3720,13 @@ body{text-wrap-style:pretty}
 #wlMain{padding:8px 14px 24px}#wlMain .hsw{max-width:980px}.wjbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 10px}.wjrg{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}.wjrg b{font-size:14px;white-space:nowrap}.wjq{flex:1;min-width:150px;max-width:280px;margin-left:auto}.wjok{color:#15803d!important}.wjbd{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.75;font-size:15px;margin:10px 0 22px;padding:14px 16px;border:1px solid #e2e8f0;border-radius:12px;background:#fff}
 .wjak{display:flex;flex-wrap:wrap;gap:6px 8px}.wjak>span{border:1px solid #e2e8f0;border-radius:999px;padding:4px 12px;font-size:13px;background:#fff;color:#64748b}.wjak>.ok{border-color:#bbe5c8;background:#f0f9f2;color:#14532d}.wjak small{color:inherit;opacity:.8}.wjcf{display:flex;align-items:center;justify-content:space-between;gap:12px;border-left:4px solid #1d4ed8;background:#f3f7fe;padding:12px 14px;margin:0 0 18px}.wjt{flex:1 1 320px}.wjck{margin:0;padding:8px 0;border-bottom:1px solid #eef2f6}.wjro{padding:8px 0;border-bottom:1px solid #eef2f6}.wjro small{color:#64748b}.wjro p{margin:2px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}.wjn{max-width:160px}.wjat{margin:22px 0}#wlMain .hsw>.rqfld{margin-top:10px}
 @media (max-width:760px){#wlMain{padding:8px 2px 20px}.wjq{max-width:none;margin:0;flex:1 1 100%}.wjcf{align-items:stretch;flex-direction:column}}
+
+/* 3.193.0 근태 보고서 인쇄 · 공용 기기 출퇴근 화면 */
+.ckpt{width:100%;border-collapse:collapse;font-size:11px;margin:4px 0 14px}.ckpt th,.ckpt td{border:1px solid #cfd6de;padding:4px 6px;text-align:center;word-break:keep-all}.ckpt th{background:#f3f6f9}.ckpt tr{break-inside:avoid}.wkpaper .ckpm{margin:2px 0 12px;font-size:12px;color:#4a5563}
+body.ckki-on{overflow:hidden}body.ckki-on>*:not(#ckKi):not(#cfm){visibility:hidden!important}body.ckki-on #cfm{z-index:10001}
+#ckKi{position:fixed;inset:0;z-index:10000;background:#fff;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:14px}
+.kihd{display:flex;align-items:center;gap:14px}.kihd b{font-size:20px}.kihd span{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}.kihd .btn{margin-left:auto;white-space:nowrap}
+.kisr input{width:100%;max-width:520px;font-size:17px;padding:12px 14px;border:1px solid #c5ced8;border-radius:10px}
+.kils{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}.kip{display:grid;gap:4px;text-align:left;padding:14px;border:1px solid #d5dce4;border-radius:12px;background:#fff;font:inherit;cursor:pointer}.kip b{font-size:17px}.kip small{color:#5b6675}.kip span{font-variant-numeric:tabular-nums;color:#3a4654}.kip span.g{color:#13784a;font-weight:600}.kip:hover{border-color:#1d4f91}
+.kione{display:grid;gap:14px;justify-items:center;text-align:center;margin:auto;max-width:560px;width:100%}.kione h2{font-size:30px;margin:0}.kione p{margin:0;word-break:keep-all}.kibt{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%}.kibt .ckbig{min-height:96px;font-size:22px;white-space:nowrap}.kimsg{margin:0;padding:14px;border-radius:10px;background:#e8f6ee;color:#13784a;font-size:18px;font-weight:600;text-align:center;word-break:keep-all}.kimsg.bad{background:#fdecea;color:#a3261b}
+@media (max-width:560px){.kils{grid-template-columns:1fr 1fr}.kibt{grid-template-columns:1fr}.kibt .ckbig{min-height:72px}}
