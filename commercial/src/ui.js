@@ -79,14 +79,14 @@ function dirty(){dbBump();window.__bcEditT=Date.now();if(window.SD_APP||window.S
   if(POPRO()){popUndo();return;}if(TABOFF)return;saveMsg('저장 중…');clearTimeout(saveT);saveT=setTimeout(saveNow,600);if(!POP)shareLater();if(typeof bclKick==='function')bclKick();}
 /* 3.44.14(S52-02): 한 창 안의 저장은 차례대로(앞 저장이 끝난 뒤 다음). 다른 창이 먼저 저장해 세대가 다르면 다시 읽어 합치고 다시 저장 — 최대 5번,
    그래도 겹치면 입력을 화면 자료에 둔 채 2초 뒤 다시 저장 */
-let SAVEQ=Promise.resolve(),SAVESEQ=0;
+let SAVEQ=Promise.resolve(),SAVESEQ=0,SAVEBAD=0;   // SAVEBAD: 마지막 저장이 끝나지 못함(용량 초과 등) — 다음 저장이 끝나면 0
 function saveNow(){const p=SAVEQ.then(saveRun,saveRun);SAVEQ=p.catch(()=>{});return p;}
 async function saveRun(){if(TABOFF||POPRO()||window.SD_APP||window.SD_DEMO)return;clearTimeout(saveT);saveT=0;SAVING++;SAVESEQ++;
   try{for(let i=0;;i++){try{await rvKeyCheck();let ok=false;if(storeMode==='idb')ok=await saveSplit();else if(storeMode==='ls'){try{await rvPass();}catch(e){}
           ok=await lsSave();}else throw 0;   // 3.44.9(S47-02) 기다린 뒤 잠겼으면 쓰지 않음 · 3.44.10(S48-01) 탭 사이 직렬화 + 세대 검사
-        if(!ok)return;   // 잠겨서 건너뜀 — 완료 안내 · 분리 창 방송 없음
+        SAVEBAD=ok?0:1;if(!ok)return;   // 잠겨서 건너뜀 — 완료 안내 · 분리 창 방송 없음
         const d=new Date();saveMsg(`자동 저장됨 ${pad(d.getHours())}:${pad(d.getMinutes())}`);try{POPBC&&POPBC.postMessage({t:'saved',at:Date.now(),w:TABID});}catch(e){}if(typeof bclKick==='function')bclKick(150);return;}
-      catch(e){if(e===STALE&&!TABOFF&&i<4){await tabResync();continue;}
+      catch(e){if(e===STALE&&!TABOFF&&i<4){await tabResync();continue;}SAVEBAD=1;
         if(e===STALE){if(storeMode==='ls'){saveMsg('다른 탭이 먼저 저장해 이번 저장을 멈췄습니다 — 화면을 새로 고침해 주세요',1);return;}
           saveMsg('다른 창의 저장과 계속 겹쳐 잠시 뒤 다시 저장합니다(입력한 내용은 이 창에 남아 있음)',1);clearTimeout(saveT);saveT=setTimeout(saveNow,2000);return;}
         saveMsg('이 화면에서는 자동 저장 불가 — PC 파일로 열어 주세요',1);return;}}}

@@ -138,6 +138,25 @@ def run(browser):
     edit(a, K(5), {'dt': 61}); a.wait_for_function("window.__sv.length>=2", timeout=15000); settle(a); v = a.evaluate("window.__sv")
     check(v[0] == [[61], 61] and v[1] == [[62], 62] and srow(K(5))['d']['body']['dt'] == 62, '보내는 중의 편집은 이 기기에 저장된 뒤에 보냄', v)
 
+    # 5-2) 「서버 값 사용」을 선택하고 이 기기 저장이 끝나기 전에 닫음 → 다시 열어도 버린 값이 서버를 덮지 않음(GPT 3차 P1)
+    HOLD = "()=>{window.__sm=__tw.Store.setMany;__tw.Store.setMany=()=>new Promise(()=>{});}"
+    a.route('**/api/g/bc/save', lambda r: r.abort()); edit(a, K(7), {'dt': 71}); a.wait_for_function("window.__bcl.BCL.off===1", timeout=15000)
+    edit(b, K(7), {'dt': 72}); settle(b); a.unroute('**/api/g/bc/save'); sync(a); a.wait_for_function("window.__bcl.bclStat().conf===1", timeout=15000); a.wait_for_timeout(900)
+    a.evaluate(HOLD); a.evaluate("()=>{window.__bcl.bclResolve('inst|%s','theirs');}" % K(7)); a.wait_for_timeout(1500)
+    check(dt(a, K(7)) == 72, '「서버 값 사용」: 화면은 바로 72', dt(a, K(7)))
+    a.close(); a = new(A, 'a1'); ready(a); a.wait_for_timeout(2500); v = [stat(a)['conf'], dt(a, K(7)), srow(K(7))['d']['body']['dt']]
+    check(v == [1, 71, 72], '저장 전에 닫고 다시 열면 확인 항목이 그대로 남음 · 서버 값 72 유지', v)
+    a.evaluate("()=>window.__bcl.bclResolve('inst|%s','theirs')" % K(7)); settle(a); a.close(); a = new(A, 'a1b'); ready(a); settle(a); v = [stat(a)['conf'], dt(a, K(7)), srow(K(7))['d']['body']['dt']]
+    check(v == [0, 72, 72], '저장이 끝나면 확인 항목 해제 · 화면과 서버 모두 72', v)
+
+    # 5-3) 이 기기 저장이 실패(용량 초과 등)하면 보내지 않고 기다림 → 저장되면 이어서 보냄(GPT 3차 P2)
+    a.evaluate("()=>{window.__sm=__tw.Store.setMany;__tw.Store.setMany=()=>Promise.reject(new Error('quota'));}"); n0 = len(a.saves)
+    edit(a, K(8), {'dt': 81}); a.wait_for_function("window.__bcl.BCL.note==='dev'", timeout=15000); a.wait_for_timeout(1500)
+    check(len(a.saves) == n0 and '이 기기에 저장하지 못함' in chip(a) and '대기 1' in chip(a), '이 기기 저장 실패: 서버로 보내지 않음 · 상태 표시', [len(a.saves) - n0, chip(a)])
+    edit(b, K(20), {'dt': 91}); settle(b)
+    a.evaluate("()=>{__tw.Store.setMany=window.__sm;window.__bcl.bclRun();}"); a.wait_for_function("window.__bcl.BCL.note===''&&!window.__bcl.BCL.off", timeout=30000); settle(a); sync(a); a.wait_for_function("DB.inst['%s'].dt===91" % K(20), timeout=15000); settle(a)
+    check(srow(K(8))['d']['body']['dt'] == 81 and dt(a, K(20)) == 91, '저장이 되면 이어서 보내고 다른 사람의 변경도 받음', [srow(K(8)), dt(a, K(20))])
+
     # 6) 기기 종료 뒤 재개: 보내지 못한 채 화면을 닫았다 열어도 이어서 보냄(처음 맞춤 아님)
     a.route('**/api/g/bc/save', lambda r: r.abort()); edit(a, K(6), {'dt': 66}); a.wait_for_function("window.__bcl.BCL.off===1&&!!window.__bcl.BCL.out", timeout=15000)
     a.wait_for_timeout(900); nb = len(a.evaluate("window.__bcl.bclKv('bak')")); a.close()

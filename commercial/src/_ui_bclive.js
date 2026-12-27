@@ -9,7 +9,7 @@
    ⑤ 연결 끊김: 차이는 화면 자료에 남고 다시 연결되면 순서대로. 계정 · 회사 · 복구 세대 · 권한 표시가 바뀌면 보내지 않고 보관(bak)한 뒤 서버 자료로 맞춤(안내).
    ⑥ 편성 비교: 기기별 자동 비교는 알림을 쓰지 않음(관찰만). 서버 일감(bc_cmp)을 임대한 화면만, 서버 순번까지 받은 자료로 계산해 알림 저장 + 일감 완료를 한 거래로.
    이 창(원래 창)만 엔진을 돌림 — 분리 창 · 잠긴 탭의 편집은 이 기기 저장을 거쳐 원래 창이 보냄. 영업 기록(rec) · 기준 판(패턴)은 이 단계에 없음 */
-const BCL={solo:new Set(),permT:0,permN:0,on:0,ready:0,busy:0,again:0,tok:0,ctx:null,srv:new Map(),cur:{seq:0,ord:-1},out:null,n:0,conf:new Map(),held:new Map(),mass:null,massOk:0,off:0,offN:0,offT:0,sig:null,needPull:0,obs:{n:0,unsent:0,behind:0},last:0,unsent:0,ro:0,rest:null,cmpT:0,cfgT:0,note:'',why:''};
+const BCL={putN:0,putS:0,solo:new Set(),permT:0,permN:0,on:0,ready:0,busy:0,again:0,tok:0,ctx:null,srv:new Map(),cur:{seq:0,ord:-1},out:null,n:0,conf:new Map(),held:new Map(),mass:null,massOk:0,off:0,offN:0,offT:0,sig:null,needPull:0,obs:{n:0,unsent:0,behind:0},last:0,unsent:0,ro:0,rest:null,cmpT:0,cfgT:0,note:'',why:''};
 const BCL_STALE={stale:1},BCL_ROWS=10,BCL_BYTES=50000;
 const bclOwner=()=>{try{return !TABOFF&&!POP&&!window.SD_DEMO&&!window.SD_APP&&!window.__bclHold&&typeof GS!=='undefined'&&GS.on&&GS.me&&lgSrv()&&storeMode!=='none'?GS.me.id:'';}catch(e){return '';}};
 const bclLive=()=>!!(BCL.on&&BCL.ready&&bclOwner());
@@ -33,7 +33,7 @@ function bclNorm(x){const d=x.d||x,tb=x.tb,k=x.key?x.key[1]:x.k,del=x.del?1:0;if
 function bclLocal(){const M=new Map();for(const [key,row] of bcsLocal()){const r=JSON.parse(JSON.stringify(row));M.set(key,{r,c:bclCore(r)});}return M;}
 const bclBlk=(id,c)=>{const [kind,tail,s,e,body]=JSON.parse(c);return Object.assign({},body,{id,tail,s,e,kind});};
 /* 서버 값을 화면 자료에 넣음 */
-function bclPut(key,s){const i=key.indexOf('|'),tb=key.slice(0,i),k=key.slice(i+1);
+function bclPut(key,s){BCL.putN++;const i=key.indexOf('|'),tb=key.slice(0,i),k=key.slice(i+1);
   if(tb==='inst'){if(s.del){if(!(k in DB.inst))return 0;delete DB.inst[k];return 1;}DB.inst[k]=JSON.parse(s.c)[3];return 1;}
   const at=DB.blocks.findIndex(b=>b.id===k);if(s.del){if(at<0)return 0;DB.blocks.splice(at,1);return 1;}
   const nb=bclBlk(k,s.c);if(at<0)DB.blocks.push(nb);else DB.blocks[at]=nb;return 1;}
@@ -48,8 +48,11 @@ function bclPaint(){try{const t=popCur(),sl=chart.scrollLeft;if(t==='chart'){ref
 /* 바를 끌고 있거나 입력 칸에 쓰는 중이면 잠시 기다림(끌기는 최대 30초 · 입력은 10초). 변경 묶음(begin ~ end)은 한 동작 안에서 끝나므로 여기서 열려 있지 않음 */
 async function bclIdle(now){for(let i=0;i<60;i++){const a=document.activeElement,typing=!now&&i<20&&a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&!a.closest('#mgDlg');if(!drag&&!typing)return;await new Promise(r=>setTimeout(r,500));}}
 /* 이 기기 저장이 끝난 뒤에만 위치를 적음 */
-async function bclDevSave(){const g0=TABGEN;clearTimeout(saveT);saveT=0;try{await saveNow();}catch(e){}return TABGEN!==g0;}
-function bclPersist(){if(!BCL.ctx)return Promise.resolve(null);return bclKv('state',{ctxKey:BCL.ctx.key,acl:BCL.ctx.acl,cur:BCL.cur,srv:BCL.srv,out:BCL.out,n:BCL.n,conf:[...BCL.conf.keys()],held:[...BCL.held],t:Date.now()});}
+async function bclDevSave(){const g0=TABGEN,n=BCL.putN;clearTimeout(saveT);try{await saveNow();}catch(e){}const ok=!SAVEBAD&&TABGEN!==g0;if(ok&&n>BCL.putS)BCL.putS=n;return ok;}
+/* 확정본 · 위치 · 확인 항목 기록. 화면에 넣은 서버 값이 있으면 이 기기 저장부터 끝냄 — 확정본이 앞서면 다시 열었을 때 기기의 옛 값을 「내 변경」으로 보내게 됨.
+   이 기기에 저장하지 못하면 false(기록하지 않음). raw = 확인 표시를 먼저 남겨야 하는 곳(보관한 변경 다시 넣기) */
+async function bclPersist(raw){if(!BCL.ctx)return null;const tok=BCL.tok;if(!raw)for(let i=0;BCL.putS<BCL.putN;i++){if(i>4||!await bclDevSave())return false;if(tok!==BCL.tok)return false;}
+  return bclKv('state',{ctxKey:BCL.ctx.key,acl:BCL.ctx.acl,cur:Object.assign({},BCL.cur),srv:new Map(BCL.srv),out:BCL.out,n:BCL.n,conf:[...BCL.conf.keys()],held:[...BCL.held],t:Date.now()});}
 async function bclBak(o){const a=(await bclKv('bak'))||[];a.push(Object.assign({t:Date.now(),uid:GS.me&&GS.me.id},o));while(a.length>5)a.shift();await bclKv('bak',a);}
 /* ── 받기 ── */
 async function bclFull(){const tok=BCL.tok,c=BCL.ctx,E=encodeURIComponent;let srv=new Map(),after='',end=null,again=0;
@@ -138,7 +141,7 @@ async function bclRebase(old,why){const tok=BCL.tok,F=await bclFull();if(tok!==B
   if(why==='ctx'&&old&&old.srv instanceof Map){for(const [key,x] of L){const s=old.srv.get(key);if(!s||s.del||s.c!==x.c)diff.push([key,x.r]);}for(const [key,s] of old.srv)if(!s.del&&!L.has(key))diff.push([key,null]);}
   else{for(const [key,x] of L){const s=F.srv.get(key);if(!s||s.del||s.c!==x.c)diff.push([key,x.r]);}}
   if(diff.length)await bclBak(why==='ctx'?{why,rows:diff}:{why,inst:JSON.parse(JSON.stringify(DB.inst||{})),blocks:JSON.parse(JSON.stringify(DB.blocks||[]))});
-  DB.inst={};DB.blocks=[];for(const [key,s] of F.srv)if(!s.del)bclPut(key,s);
+  BCL.putN++;DB.inst={};DB.blocks=[];for(const [key,s] of F.srv)if(!s.del)bclPut(key,s);
   UNDO.length=0;REDO.length=0;bclSelFix();dbBump();
   BCL.srv=F.srv;BCL.cur=F.cur;BCL.out=null;BCL.conf.clear();BCL.held.clear();BCL.n=Math.max(BCL.n||0,old&&old.n||0,DB.bcl&&DB.bcl.n||0)+1;DB.bcl={n:BCL.n};
   await bclDevSave();await bclPersist();bclPaint();
@@ -150,20 +153,21 @@ function bclStop(why){const was=BCL.on&&BCL.ready;BCL.on=0;BCL.ready=0;BCL.tok++
   else if(why==='perm'){BCL.permT=Date.now();if(!BCL.permN++)noticeMsg(tL('바차트를 볼 권한이 없어 서버 자료를 받지 않습니다.','You do not have permission to view the bar chart, so server data is not loaded.'),1);}   // 안내는 한 번, 다시 확인은 10분 뒤
   bclChip();}
 /* ── 한 바퀴: 보내던 묶음 → 받기 → 보내기 ── */
-async function bclRun(){if(BCL.busy){BCL.again=1;return;}if(!BCL.on||!bclOwner())return;BCL.busy=1;BCL.again=0;const tok=BCL.tok;let pulled=0;
+async function bclRun(){if(BCL.busy){BCL.again=1;return;}if(!BCL.on||!bclOwner())return;BCL.busy=1;BCL.again=0;const tok=BCL.tok;let pulled=0,sv=0;
   try{
     if(!BCL.ready)await bclBoot();
     if(!bclSame()){BCL.ready=0;await bclBoot();}   // 이 기기 자료가 통째로 바뀜(백업 가져오기 · 전체 초기화) → 서버 자료로 다시
     if(BCL.out&&await bclSend(BCL.out)==='net')throw {net:1};
     if(BCL.needPull){const p=await bclPull();BCL.needPull=0;pulled=1;await bclApply(p.rows,p.cur);}
     if(bclBlkIds()){clearTimeout(saveT);saveT=setTimeout(saveNow,300);}
-    if(saveT||SAVING){BCL.unsent=bclDiff(bclLocal()).length;if(BCL.unsent)bclKick(350);}   // 이 기기 저장이 끝난 뒤에 보냄(보낸 뒤 기기가 꺼져도 화면 자료와 확정본이 어긋나지 않게)
-    else for(let i=0;i<60&&!BCL.ro;i++){if(!bclSame())throw {swap:1};
-      if(saveT||SAVING){BCL.unsent=bclDiff(bclLocal()).length;if(BCL.unsent)bclKick(350);break;}   // 응답을 기다리는 사이 편집했으면 그 내용이 이 기기에 저장된 뒤에 보냄(먼저 보내고 기기가 꺼지면 옛 값이 되돌아감)
+    for(let i=0;i<60&&!BCL.ro;i++){if(!bclSame())throw {swap:1};
+      /* 화면 자료가 이 기기에 저장된 뒤에만 보냄(묶음마다 확인 — 응답을 기다리는 사이 편집할 수 있음). 먼저 보내고 기기가 꺼지면 다시 열었을 때 옛 값이 되돌아감 */
+      if(saveT||SAVING){BCL.unsent=bclDiff(bclLocal()).length;if(BCL.unsent)bclKick(350);break;}
+      if(SAVEBAD||BCL.putS<BCL.putN){const ok=await bclDevSave();if(tok!==BCL.tok)throw BCL_STALE;BCL.unsent=bclDiff(bclLocal()).length;if(!ok&&(BCL.unsent||BCL.putS<BCL.putN))throw {dev:1};if(!ok)break;i--;if(++sv>5){bclKick(350);break;}continue;}
       const D=bclDiff(bclLocal());BCL.unsent=D.length;if(!D.length){BCL.mass=null;BCL.massOk=0;BCL.ask=0;break;}
       { const dels=D.filter(r=>r.del).length;let live=0;for(const s of BCL.srv.values())if(!s.del)live++;   // 대량 삭제(50건 넘고 서버 행의 절반 넘게)는 확인을 받은 뒤에만
         if((dels>50&&dels*2>live||BCL.ask&&dels)&&!BCL.massOk){BCL.mass={n:dels};break;}BCL.mass=null; }
-      BCL.out={rid:bclRid(),rows:bclTake(D)};await bclPersist();const x=await bclSend(BCL.out);if(x==='net')throw {net:1};bclChip();if(i===59)BCL.again=1;}
+      BCL.out={rid:bclRid(),rows:bclTake(D)};if(await bclPersist()===false){BCL.out=null;throw {dev:1};}const x=await bclSend(BCL.out);if(x==='net')throw {net:1};bclChip();if(i===59)BCL.again=1;}
     if(!BCL.unsent)BCL.cleanV=dbVer();
     if(BCL.ro)BCL.unsent=bclDiff(bclLocal()).length;
     BCL.off=0;BCL.offN=0;BCL.last=Date.now();BCL.note='';
@@ -171,7 +175,8 @@ async function bclRun(){if(BCL.busy){BCL.again=1;return;}if(!BCL.on||!bclOwner()
     if(e&&e.off){bclStop(e.perm?'perm':'off');return;}
     if(e&&e.swap){BCL.ready=0;BCL.again=1;}
     else if(e&&e.resync){BCL.ready=0;BCL.again=1;if((BCL.rsN=(BCL.rsN||0)+1)>3){BCL.again=0;BCL.off=1;}}
-    else if(e&&e.net){BCL.off=1;if(!pulled)BCL.needPull=1;}
+    else if(e&&e.dev){BCL.off=1;BCL.note='dev';BCL.needPull=1;}   // 이 기기에 저장하지 못함 → 보내지 않고 잠시 뒤 다시
+    else if(e&&e.net){BCL.off=1;BCL.note='';if(!pulled)BCL.needPull=1;}
     else{BCL.off=1;BCL.note=String(e&&e.message||e);try{console.error('bcl',e);}catch(x){}}
   }finally{BCL.busy=0;if(tok===BCL.tok){if(!BCL.off)BCL.rsN=0;bclChip();
       if(BCL.again)setTimeout(bclRun,60);else if(!BCL.off&&BCL.ready&&BCL.needPull)bclKick(1200);   /* 내 저장 뒤의 순번까지 바로 받아 둠(편성 비교가 다음 동기화까지 기다리지 않게) */else if(BCL.off){clearTimeout(BCL.offT);BCL.offN++;BCL.offT=setTimeout(bclRun,Math.min(60e3,3e3*Math.pow(2,Math.min(BCL.offN,5))));}}}}
@@ -188,16 +193,18 @@ let bclKT=0;function bclKick(ms){if(!BCL.on)return;clearTimeout(bclKT);bclKT=set
 try{window.addEventListener('online',()=>{if(BCL.on){BCL.offN=0;bclRun();}});}catch(e){}
 /* ── 선택(충돌 · 보류 · 대량 삭제) ── */
 function bclResolve(key,how){const s=BCL.srv.get(key)||{rv:0,del:1,c:''};BCL.conf.delete(key);BCL.held.delete(key);BCL.cleanV=-1;
-  if(how==='theirs'){bclPut(key,s);bclUndoFix([[key,s]]);bclSelFix();dbBump();clearTimeout(saveT);saveT=setTimeout(saveNow,300);bclPaint();}
-  bclPersist();bclKick(50);bclChip();}
-function bclResolveAll(how){const ks=[...BCL.conf.keys(),...BCL.held.keys()];if(how==='theirs'){const ch=ks.map(k=>[k,BCL.srv.get(k)||{rv:0,del:1,c:''}]);for(const [k,s] of ch)bclPut(k,s);bclUndoFix(ch);bclSelFix();dbBump();clearTimeout(saveT);saveT=setTimeout(saveNow,300);bclPaint();}
-  BCL.conf.clear();BCL.held.clear();BCL.cleanV=-1;bclPersist();bclKick(50);bclChip();}
+  if(how==='theirs'){bclPut(key,s);bclUndoFix([[key,s]]);bclSelFix();dbBump();bclPaint();}
+  bclChip();return bclResEnd(how);}
+/* 선택한 결과: 이 기기 저장 → 확인 항목 해제 기록 순서(중간에 꺼지면 확인 항목이 그대로 남아 다시 선택) */
+async function bclResEnd(how){if(how!=='theirs')await bclDevSave();await bclPersist();bclKick(50);bclChip();}
+function bclResolveAll(how){const ks=[...BCL.conf.keys(),...BCL.held.keys()];if(how==='theirs'){const ch=ks.map(k=>[k,BCL.srv.get(k)||{rv:0,del:1,c:''}]);for(const [k,s] of ch)bclPut(k,s);bclUndoFix(ch);bclSelFix();dbBump();bclPaint();}
+  BCL.conf.clear();BCL.held.clear();BCL.cleanV=-1;bclChip();return bclResEnd(how);}
 function bclMass(go){if(!BCL.mass)return;BCL.cleanV=-1;if(go){BCL.massOk=1;BCL.mass=null;}else{const L=bclLocal(),ch=[];for(const [key,s] of BCL.srv)if(!s.del&&!L.has(key))ch.push([key,s]);for(const [key,s] of ch)bclPut(key,s);bclUndoFix(ch);dbBump();clearTimeout(saveT);saveT=setTimeout(saveNow,300);BCL.mass=null;bclPaint();}
   bclKick(50);bclChip();}
 const bclStat=()=>({on:!!BCL.on,ready:!!BCL.ready,off:!!BCL.off,ro:!!BCL.ro,unsent:BCL.unsent,conf:BCL.conf.size,held:BCL.held.size,mass:BCL.mass?BCL.mass.n:0,seq:BCL.cur.seq,last:BCL.last,why:BCL.why,note:BCL.note});
 function bclChip(){const el=$('bclChip');if(!el)return;const S=bclStat(),n=S.conf+S.held+(S.mass?1:0);el.hidden=!S.on;if(!S.on)return;
   const d=S.last?new Date(S.last):null,hmm=d?`${pad(d.getHours())}:${pad(d.getMinutes())}`:'';
-  el.textContent=n?tL(`확인 필요 ${n}건`,`${n} to review`):S.off?tL(`서버 연결 끊김${S.unsent?` · 대기 ${S.unsent}건`:''}`,`Offline${S.unsent?` · ${S.unsent} waiting`:''}`):!S.ready?tL('서버 자료 받는 중','Loading server data'):S.ro&&S.unsent?tL(`저장 권한 없음 · ${S.unsent}건`,`Read only · ${S.unsent}`):S.unsent?tL(`서버로 보내는 중 ${S.unsent}건`,`Sending ${S.unsent}`):tL(`서버 저장됨${hmm?' '+hmm:''}`,`Saved to server${hmm?' '+hmm:''}`);
+  el.textContent=n?tL(`확인 필요 ${n}건`,`${n} to review`):S.off&&S.note==='dev'?tL(`이 기기에 저장하지 못함${S.unsent?` · 대기 ${S.unsent}건`:''}`,`Not saved on this device${S.unsent?` · ${S.unsent} waiting`:''}`):S.off?tL(`서버 연결 끊김${S.unsent?` · 대기 ${S.unsent}건`:''}`,`Offline${S.unsent?` · ${S.unsent} waiting`:''}`):!S.ready?tL('서버 자료 받는 중','Loading server data'):S.ro&&S.unsent?tL(`저장 권한 없음 · ${S.unsent}건`,`Read only · ${S.unsent}`):S.unsent?tL(`서버로 보내는 중 ${S.unsent}건`,`Sending ${S.unsent}`):tL(`서버 저장됨${hmm?' '+hmm:''}`,`Saved to server${hmm?' '+hmm:''}`);
   el.classList.toggle('warn',!!(n||S.off||(S.ro&&S.unsent)));el.disabled=false;el.title=tL('바차트 서버 저장 상태','Bar chart server storage status');if($('bclDlgL')&&!$('mgDlg').hidden)bclDlgDraw();}
 function bclSide(key,mine){const L=bclLocal(),x=L.get(key),s=BCL.srv.get(key),i=key.indexOf('|'),tb=key.slice(0,i),k=key.slice(i+1);
   const row=mine?(x?x.r:null):(s&&!s.del?(tb==='block'?Object.assign({tb},(([kind,tail,st,e,body])=>({kind,tail,s:st,e,body}))(JSON.parse(s.c))):Object.assign({tb},(([d1,stn,t0,body])=>({d1,stn,t0,body}))(JSON.parse(s.c)))):null);
@@ -207,9 +214,9 @@ function bclBakRows(b){const M=[];if(b.rows)for(const [k,r] of b.rows)M.push([k,
   return M.filter(([k,r])=>{const s=BCL.srv.get(k),c=r?bclCore(r):null,sc=s&&!s.del?s.c:null;return c!==sc&&!(r&&k.startsWith('inst|')&&bclAuto(c));});}
 const bclMyBak=async()=>((await bclKv('bak'))||[]).filter(b=>b.uid===(GS.me&&GS.me.id));
 /* 보관한 변경을 화면에 다시 넣고 「확인 필요」로 표시 — 서버에는 한 건씩 「내 변경 저장」을 선택한 것만 저장 */
-async function bclBakPut(t){if(!bclLive()||BCL.busy)return;const b=(await bclMyBak()).find(x=>x.t===t);if(!b)return;const R=bclBakRows(b);
+async function bclBakPut(t){if(!bclLive()||BCL.busy)return;const b=(await bclMyBak()).find(x=>x.t===t);if(!b)return;const R=bclBakRows(b);if(await bclPersist()===false){noticeMsg(tL('이 기기에 저장하지 못해 보관한 변경을 그대로 두었습니다.','Could not save on this device, so the kept changes were left in place.'),1);return;}
   for(const [k,r] of R){const i=k.indexOf('|'),id=k.slice(i+1);bclPut(k,r?{rv:0,del:0,c:bclCore(r)}:{rv:0,del:1,c:''});if(!BCL.srv.has(k))BCL.srv.set(k,{rv:0,del:1,c:''});BCL.conf.set(k,1);BCL.held.delete(k);}
-  bclSelFix();dbBump();BCL.cleanV=-1;await bclPersist();const ok=await bclDevSave();if(ok)await bclBakDel(t);bclPaint();bclChip();bclDlgDraw();   // 확인 항목 표시 → 이 기기 저장 → 저장된 것을 확인한 뒤에만 보관본 삭제(중간에 꺼져도 보관본이 남음)
+  bclSelFix();dbBump();BCL.cleanV=-1;await bclPersist(1);const ok=await bclDevSave();if(ok)await bclBakDel(t);bclPaint();bclChip();bclDlgDraw();   // 확인 항목 표시 → 이 기기 저장 → 저장된 것을 확인한 뒤에만 보관본 삭제(중간에 꺼져도 보관본이 남음)
   if(!ok)noticeMsg(tL('이 기기에 저장하지 못해 보관한 변경을 그대로 두었습니다.','Could not save on this device, so the kept changes were left in place.'),1);}
 async function bclBakDel(t){const a=((await bclKv('bak'))||[]).filter(b=>!(b.t===t&&b.uid===(GS.me&&GS.me.id)));await bclKv('bak',a);}
 async function bclBakDraw(){const el=$('bclDlgB');if(!el)return;const A=(await bclMyBak()).map(b=>({b,n:bclBakRows(b).length}));if(!$('bclDlgB'))return;
