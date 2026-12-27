@@ -17,7 +17,7 @@ function docGl(v){const {D}=A,ps=v.posts.filter(p=>p.day<=D.T).map((p,k)=>({...p
   const nr=[...net].sort((a,b)=>a[0]-b[0]).map(([a,x])=>[`<span class="sm mut">${ACC[a][0]}</span> <span>${ACC[a][1]}</span>`,ACC[a][2],Math.abs(x)<.5?'0':(x>0?W(x):''),Math.abs(x)<.5?'':(x<0?W(-x):'')]);
   return `<section id="docGl"><h2>회계 처리 <span class="sm mut">전표 ${N(ps.length)}행</span></h2>${tbl([{h:'일자',a:'c'},{h:'구분',a:'c'},{h:'계정'},{h:'차변',a:'r'},{h:'대변',a:'r'}],rows,{foot:['<b>합계</b>','','',`<b>${W(dr)}</b>`,`<b>${W(cr)}</b>`]})}
     <h3>이 항공권 전표 기준 계정별 잔액</h3>${tbl([{h:'계정'},{h:'구분',a:'c'},{h:'차변 잔액',a:'r'},{h:'대변 잔액',a:'r'}],nr)}
-    <p class="sm mut">이 항공권 한 장에서 생긴 전표입니다. 정산 입금, 타사 정산, 세금 납부는 회차나 월 단위로 처리하므로 이 표에 없습니다.</p></section>`;}
+    <p class="sm mut">이 항공권 한 장에서 발생한 전표입니다. 정산 입금, 타사 정산, 세금 납부는 회차나 월 단위로 처리하므로 이 표에 없습니다.</p></section>`;}
 /* 교환 이력: 무효 → 원 항공권 → 교환 발권(또는 번호 유지 변경). 잔여 가치 = 변경일까지 쓰지 않은 쿠폰의 운임 + 유류할증료 + 부가서비스 */
 function exPlan(i,v){const {D}=A,vd=D.it[i]===3?null:RV.voidList(D,D.iss[i],D.iss[i]).find(x=>x.i===i)||null,cg=D.it[i]===3?0:D.cg[i];if(!vd&&!cg)return null;
   const val=c=>c.f+c.q+c.a,all=v.cp.reduce((s,c)=>s+val(c),0),o={i,vd,cg,all};if(!cg)return o;
@@ -31,7 +31,7 @@ function docEx(i,v){const {D}=A,x=exPlan(i,v);if(!x)return '';const card=(c,h,no
   return `<section id="docEx"><h2>교환 이력</h2><ol class="exl">${L.join('')}</ol>
     ${x.cg?`<div class="g2"><div><h3>교환 시점의 가치</h3>${tbl([{h:'항목'},{h:'금액',a:'r'}],[['발권 금액',W(x.all)],['변경 전 사용분',x.used?'−'+W(x.used):W(0)],['잔여 가치',`<b>${W(x.left)}</b>`],['운임 차액 추가 수납',x.adc?'+'+W(x.adc):W(0)],['교환 후 가치',`<b>${W(x.val)}</b>`]],{cls:'plain'})}</div>
       <div><h3>교환 후 가치의 현재 상태</h3>${tbl([{h:'상태'},{h:'금액',a:'r'}],[['탑승 · 이용',W(n.F)],['환불 대상',W(n.R)],['만료',W(n.X)],['미사용',W(n.O)]],{cls:'plain',foot:['<b>합계</b>',`<b>${W(n.F+n.R+n.X+n.O)}</b>`]})}</div></div>
-    <p class="sm mut">금액은 운임, 유류할증료, 부가서비스의 합계이며 세금 · 공항료는 넣지 않습니다. 변경 수수료 ${W(x.fee)}은 항공권 가치와 별도로 받습니다. ${x.nu?'항공권 조회와 장부는 원 항공권 번호를 기준으로 합니다.':'직판 항공권은 번호를 바꾸지 않고 탑승일만 변경합니다.'}</p>`:'<p class="sm mut">같은 날 무효 처리한 뒤 다시 발권한 항공권입니다. 무효 항공권은 판매로 수신하지 않으므로 장부에 없습니다.</p>'}</section>`;}
+    <p class="sm mut">금액은 운임, 유류할증료, 부가서비스의 합계이며 세금 · 공항료는 포함하지 않습니다. 변경 수수료 ${W(x.fee)}은 항공권 가치와 별도로 징수합니다. ${x.nu?'항공권 조회와 장부는 원 항공권 번호를 기준으로 합니다.':'직판 항공권은 번호를 변경하지 않고 탑승일만 변경합니다.'}</p>`:'<p class="sm mut">같은 날 무효 처리한 뒤 다시 발권한 항공권입니다. 무효 항공권은 판매로 수신하지 않으므로 장부에 반영하지 않습니다.</p>'}</section>`;}
 
 /* ── ② 마감 일정표: 단계별 기한 · 담당 역할 · 상태. 기한은 월 마감 화면의 날짜(탑승분 +4 · 판매분 +10 · 마감 +11)와 같음 ── */
 const CLO={lift:['in',4,'in-err'],sale:['in',10,'in-err'],dsr:['dsr',10,'dsr-chk'],rec:['settle',10,'st-rec'],aud:['audit',10,'au-new'],ver:['acct',11,'ac-ver']};
@@ -47,7 +47,7 @@ function closePlan(m){const {D,S,L}=A,T0=D.T,last=ymLast(m),cl=RV.isClosed(D,S,m
 const CST={ok:['ok','완료'],chk:['amb','확인 필요 · 마감 가능'],ng:['amb','진행 중'],pre:['','예정'],na:['','기록 없음']};
 function closeTable(m){const Q=closePlan(m),w=r=>r.late?pill('red',`${N(r.late)}일 지연`):pill(...CST[r.st]);
   return `<div id="clPlan"><h2>마감 일정표 <span class="sm mut">${Q.R.length}단계 중 ${Q.done}단계 완료</span></h2>${tbl([{h:'단계'},{h:'기한',a:'c'},{h:'담당 역할'},{h:'상태',a:'c'},{h:'내용'}],Q.R.map(r=>[{raw:`<td class="hd" data-l="단계"><a href="#/${r.go}${r.go==='rp-cc'?`?ccm=${m}&ccv=pl`:r.go==='close'?`?cl=${m}`:''}"><b>${r.nm}</b></a></td>`},{raw:`<td class="c nw" data-l="기한">${mdw(r.due)}</td>`},roleOf(r.mod).map(esc).join(' · ')||'—',w(r)+(r.od?` <span class="sm mut nw">처리 기한 ${N(r.od)}일 경과</span>`:'')+(!r.late&&r.st!=='ok'&&r.st!=='na'&&r.left>=0?` <span class="sm mut">${r.left?`${N(r.left)}일 남음`:'오늘'}</span>`:''),{raw:`<td class="sm" data-l="내용">${esc(r.txt)}</td>`}]))}
-    <p class="sm mut">기한은 월말부터 센 날짜입니다. 탑승 자료 4일, 판매 · 정산 · 심사 10일, 장부 검증과 마감 11일, 회계 시스템 전송 12일이며 세금 납부와 타사 정산은 다음 달 20일과 25일입니다. 담당 역할은 「역할 · 권한」에서 처리 권한이 있는 본사 역할입니다. 「확인 필요 · 마감 가능」은 남은 건을 익월 조정으로 이월하고 마감할 수 있는 항목이므로 지연으로 세지 않습니다.</p></div>`;}
+    <p class="sm mut">기한은 월말을 기준으로 계산한 날짜입니다. 탑승 자료 4일, 판매 · 정산 · 심사 10일, 장부 검증과 마감 11일, 회계 시스템 전송 12일이며 세금 납부와 타사 정산은 다음 달 20일과 25일입니다. 담당 역할은 「역할 · 권한」에서 처리 권한이 있는 본사 역할입니다. 「확인 필요 · 마감 가능」은 남은 건을 익월 조정으로 이월하고 마감할 수 있는 항목이므로 지연으로 집계하지 않습니다.</p></div>`;}
 
 /* ── ③ 예외 현황: 기한을 넘긴 것만 모음(경영 보고용) ── */
 const ADM_L=90;

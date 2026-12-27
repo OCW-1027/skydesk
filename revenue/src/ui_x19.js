@@ -30,11 +30,11 @@ U.popRouteOk=routeOk;
 if(!POP){
   /* ── 원래 창 ── */
   const POPW={};
-  ACT.popOpen=()=>{const r=raw(),b=base(r);if(POPNO.has(b)){U.toast('이 화면은 입력 · 설정 화면이라 새 창으로 나누지 않습니다. 이 창에서 사용하십시오.');return;}
+  ACT.popOpen=()=>{const r=raw(),b=base(r);if(POPNO.has(b)){U.toast('이 화면은 입력 · 설정 화면이라 새 창으로 열 수 없습니다. 이 창에서 사용하십시오.');return;}
     const q=new URLSearchParams(location.search);q.set('pop',b);const url=location.pathname+'?'+q.toString()+'#/'+r,nm='sdrpop_'+r.replace(/[^a-z0-9]/gi,'_');
     let w=POPW[nm];if(w&&!w.closed){try{w.focus();}catch(e){}return;}   /* 이미 열린 창은 다시 띄우지 않고 앞으로만 */
     const feat='popup=yes,width='+Math.min(1400,screen.availWidth||1400)+',height='+Math.min(900,screen.availHeight||900);
-    w=window.open('',nm,feat);if(!w){U.toast('브라우저가 새 창을 막았습니다. 주소창의 팝업 차단 표시를 선택해 이 사이트를 허용한 뒤 다시 누르십시오.');return;}
+    w=window.open('',nm,feat);if(!w){U.toast('브라우저가 새 창을 차단했습니다. 주소창의 팝업 차단 표시를 선택해 이 사이트를 허용한 뒤 다시 선택하십시오.');return;}
     let blank=true;try{blank=!w.location.href||w.location.href==='about:blank';}catch(e){blank=false;}
     if(blank)w.location.href=url;POPW[nm]=w;try{w.focus();}catch(e){}};
   U.popSaved=()=>{try{if(BC)BC.postMessage({t:'saved'});}catch(e){}};
@@ -54,7 +54,7 @@ if(!POP){
     if(ok){if(!$('#sheet').hidden)U.sheetX();if(location.hash!=='#/'+d.p)location.hash='#/'+d.p;U.render();ok=raw()===d.p;if(ok)try{window.focus();}catch(x){}}
     try{src&&src.postMessage({sdrpop:'ack',id:d.id,ok},ORG());}catch(x){}});
   const btnSync=()=>{const b=$('#popBtn');if(!b)return;const r=raw(),no=POPNO.has(base(r));b.disabled=no;
-    b.title=no?'입력 · 설정 화면은 새 창으로 나누지 않습니다':'지금 화면을 새 창으로 — 다른 모니터로 옮겨 함께 볼 수 있습니다(보기 전용)';};
+    b.title=no?'입력 · 설정 화면은 새 창으로 열 수 없습니다':'현재 화면을 새 창으로 열기 — 다른 모니터에 함께 표시할 수 있습니다(보기 전용)';};
   const r0=U.render;U.render=(...a)=>{r0(...a);btnSync();};
 }else{
   /* ── 보기 전용 창 ── */
@@ -62,7 +62,7 @@ if(!POP){
   const bar=document.createElement('div');bar.className='popbar';bar.id='popbar';
   bar.innerHTML='<b id="popNm"></b><span class="poptag">보기 전용 창</span><button type="button" class="btn sm" data-act="popMain">원래 창에서 열기</button><button type="button" class="btn sm q" data-act="popBack">원래 창으로</button><span class="popat"><span>기준일</span> <span id="popDay"></span> · <span id="popAt"></span></span>';
   document.body.insertBefore(bar,document.body.firstChild);{const e=bar.querySelector('#popDay');setTimeout(()=>{e.textContent=$('#asof').textContent;},0);}
-  const NO='보기 전용 창입니다. 처리 · 입력은 원래 창에서 합니다 — 「원래 창에서 열기」를 누르십시오.';
+  const NO='보기 전용 창입니다. 처리 · 입력은 원래 창에서 합니다 — 「원래 창에서 열기」를 선택하십시오.';
   let at=0;const note=()=>{const e=$('#popAt');if(e&&at){const d=new Date(at);e.textContent='반영 '+[d.getHours(),d.getMinutes(),d.getSeconds()].map(x=>String(x).padStart(2,'0')).join(':');}};
   /* 처리 · 입력 창 · 사용자 전환 · 시연 · 초기화 · 실행 취소는 하지 않음 */
   const a0=U.act;U.act=()=>{U.toast(NO);};U.popA0=a0;

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """SkyDesk Revenue — 한 파일 HTML로 묶기: python3 build.py"""
 import pathlib,re,sys
-B='0.24.4'
+B='0.24.5'
 R=pathlib.Path(__file__).parent;S=R/'src'
 rd=lambda n:(S/n).read_text(encoding='utf-8')
 import json
@@ -33,6 +33,16 @@ html=f'''<!DOCTYPE html>
 </html>
 '''.replace('__BUILD__',B)
 assert '</script>' not in js
+# v0.24.5: 한국어 번역투 · 구어 검사 — 화면에 나오는 글(주석 제외)에 tools/ko_words.txt의 표현이 있으면 멈춤
+def ko_check():
+    W=[l.split(' => ') for l in (R/'tools'/'ko_words.txt').read_text(encoding='utf-8').splitlines() if l.strip() and not l.startswith('#')];bad=[]
+    for f in sorted(S.glob('*.js'))+[S/'body.html',S/'i18n_en.json']:
+        t=re.sub(r'/\*.*?\*/|<!--.*?-->',lambda m:re.sub(r'[^\n]',' ',m.group(0)),f.read_text(encoding='utf-8'),flags=re.S);t=re.sub(r'(?<![:\'"])//[^\n]*','',t) if f.suffix=='.js' else t
+        for w,h in W:
+            for m in re.finditer(w,t):bad.append(f"{f.name}:{t.count(chr(10),0,m.start())+1} 「{t[max(0,m.start()-14):m.end()+14]}」 → {h}".replace(chr(10),' '))
+    return bad
+_b=ko_check()
+if _b:sys.exit('한국어 문장 기준에 맞지 않는 표현 '+str(len(_b))+'곳\n'+'\n'.join(_b[:60]))
 (R/'dist').mkdir(exist_ok=True);(R/'dist'/'index.html').write_text(html,encoding='utf-8')
 for n in ('app.webmanifest','icon-192.png','icon-512.png','login_bg.webp'):(R/'dist'/n).write_bytes((R/'pwa'/n).read_bytes())   # v0.23.3 휴대폰 설치 정보 · 아이콘
 print('build',B,len(html.encode('utf-8'))//1024,'KB')

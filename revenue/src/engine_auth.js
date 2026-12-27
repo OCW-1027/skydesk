@@ -140,7 +140,7 @@ const nOf=(D,k)=>(D.AUTH[k]||{}).id||'',tkOf=x=>[x[0]].concat(x[3]),
 /* 고정 금액 없는 발행 기록을 현재 판정으로 보충해도 되는지(v0.8.6 · v0.8.7): 발행일(같은 날 포함) 이후에 관련 번호의 조건 변경 · 등록,
    그 항공권 또는 같은 번호를 사용하는 다른 항공권의 정정 결재 · 정정 취소가 하나라도 있으면 현재 판정 ≠ 발행일 판정일 수 있으므로 재판정 대상 */
 function admDirty(D,S,i,day){const hist=fixHist(S),H=numHist(D,hist),Hi=H(i),rec=(S.auth&&S.auth.rec)||{};
-  {const R=hist.filter(x=>fixRel(H,x,i,Hi)).map(x=>x[6]),a=R.slice().sort(),b=R.slice().sort(bySeq);if(a.some((k,q)=>k!==b[q]))return true;}        // 관련 정정의 문자열 · 숫자 순서가 다르면 현재 판정 ≠ 이전 판 발행일 판정일 수 있음(v0.9.1)
+  {const R=hist.filter(x=>fixRel(H,x,i,Hi)).map(x=>x[6]),a=R.slice().sort(),b=R.slice().sort(bySeq);if(a.some((k,q)=>k!==b[q]))return true;}        // 관련 정정의 문자열 · 숫자 순서가 다르면 현재 판정 ≠ 이전 버전 발행일 판정일 수 있음(v0.9.1)
   for(const x of revsOf(S))if(x.q.aday>=day&&Hi.has(x.q.rec.id))return true;
   for(const n of Hi)if(rec[n]&&(rec[n].reg||0)>day)return true;
   for(const x of hist)if((x[4]>=day||(x[5]!==Infinity&&x[5]>=day))&&fixRel(H,x,i,Hi))return true;

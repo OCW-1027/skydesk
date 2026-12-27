@@ -41,13 +41,13 @@ ACT.fxNew=d=>{const D=A.D,i=+d.i;RV.audit(D);const v=D._av[i],k=RV.auOf(D,i),k0=
     <p class="ferr" role="alert" hidden></p><div class="bar act"><button type="submit" class="btn">상신</button></div></form>`);};
 document.addEventListener('submit',e=>{const f=e.target,fid=f.getAttribute('id');if(fid!=='fxF'&&fid!=='fxDF')return;e.preventDefault();const err=m=>{const p=f.querySelector('.ferr');p.textContent=m;p.hidden=false;},v=k=>(f.elements[k]?f.elements[k].value:'').trim();
   if(fid==='fxDF'){if(!canA()){U.toast('결재 권한이 없습니다.');return;}const why=v('why');if(!why)return err('사유를 입력해 주십시오.');const id=f.dataset.fid,rv=f.dataset.mode==='rev';U.sheetX();
-    U.act(rv?`정정 ${id}을 취소했습니다.`:`정정 요청 ${id}을 반려했습니다.`,S=>{if(rv)RV.fixRevoke(A.D,S,id,S.me,why);else RV.fixDecide(A.D,S,id,S.me,0,why);});return;}
+    U.act(rv?`정정(${id})을 취소했습니다.`:`정정 요청(${id})을 반려했습니다.`,S=>{if(rv)RV.fixRevoke(A.D,S,id,S.me,why);else RV.fixDecide(A.D,S,id,S.me,0,why);});return;}
   if(!canR()){U.toast('정정 요청 권한이 없습니다.');return;}
   const x={i:+f.dataset.i,kind:v('kind'),to:v('to'),why:v('why'),att:(A.attTmp.fx||[]).slice(),grp:f.elements.grp&&f.elements.grp.checked?1:0},r=RV.fixSubmit(A.D,JSON.parse(JSON.stringify(A.S)),x,A.S.me);
   if(r.err)return err(r.err.map(k=>AF.FERR[k]).join(' '));
-  U.sheetX();P.fx.tab='sub';let id='',n=1;U.act('정정 요청을 상신했습니다.',S=>{const z=RV.fixSubmit(A.D,S,x,S.me);id=z.fid;n=z.n;});A.attTmp.fx=[];U.toast(`정정 요청 ${id}을 상신했습니다${n>1?`(항공권 ${N(n)}장)`:''}. 결재가 완료되면 판정에 반영합니다.`,true);});
+  U.sheetX();P.fx.tab='sub';let id='',n=1;U.act('정정 요청을 상신했습니다.',S=>{const z=RV.fixSubmit(A.D,S,x,S.me);id=z.fid;n=z.n;});A.attTmp.fx=[];U.toast(`정정 요청(${id})을 상신했습니다${n>1?`(항공권 ${N(n)}장)`:''}. 결재가 완료되면 판정에 반영합니다.`,true);});
 ACT.fxApv=d=>{if(!canA())return;const q=A.S.fix.req[d.fid];if(!q)return;if(q.by===A.S.me){U.toast('요청자 본인은 결재할 수 없습니다.');return;}
-  U.act(`정정 ${d.fid}을 결재했습니다.`,S=>{RV.fixDecide(A.D,S,d.fid,S.me,1,'');});P.fx.tab='apv';U.render();const v=A.D._av[q.i];U.toast(`결재 완료 — 항공권 ${RV.docNo(A.D,q.i)}${q.more?` 외 ${N(q.more.length)}장`:''} 판정: ${AF.AVN[q.v0]} → ${AF.AVN[v]}`,true);};
+  U.act(`정정(${d.fid})을 결재했습니다.`,S=>{RV.fixDecide(A.D,S,d.fid,S.me,1,'');});P.fx.tab='apv';U.render();const v=A.D._av[q.i];U.toast(`결재 완료 — 항공권 ${RV.docNo(A.D,q.i)}${q.more?` 외 ${N(q.more.length)}장`:''} 판정: ${AF.AVN[q.v0]} → ${AF.AVN[v]}`,true);};
 const ask=(fid,mode)=>U.sheet(`<h2 id="sheetT">${mode==='rev'?'정정 취소':'정정 요청 반려'}</h2>${mode==='rev'?'<p class="sm mut">결재를 마친 정정의 적용을 해제합니다. 기록은 유지되며, 판정은 정정 전 상태로 복원됩니다.</p>':''}<form id="fxDF" data-fid="${esc(fid)}" data-mode="${mode}" novalidate><div class="dsf"><label class="fld2 w"><span>사유</span><div><input name="why" maxlength="80" autocomplete="off"></div></label></div><p class="ferr" role="alert" hidden></p><div class="bar act"><button type="submit" class="btn">${mode==='rev'?'정정 취소':'반려'}</button></div></form>`);
 ACT.fxRet=d=>ask(d.fid,'ret');ACT.fxRev=d=>ask(d.fid,'rev');
 const none=()=>'none';
@@ -78,7 +78,7 @@ function vFix(){const D=A.D,S=A.S,Ap=canA(),me=U.me(),ls=RV.fixList(D,S),cnt={su
     <div class="bar">${segSel('fx.tab',[['sub','결재 대기',cnt.sub],['apv','결재 완료',cnt.apv],['end','반려 · 취소',cnt.end]],P.fx.tab)}</div>${hint}
     ${list.length?list.map(card).join(''):`<p class="empty">${P.fx.tab==='sub'?'결재 대기 중인 정정 요청이 없습니다. 정정 요청은 「승인 번호 대조」의 항공권별 판정이나 거래 상세에서 상신합니다.':P.fx.tab==='apv'?'결재를 마친 정정이 없습니다.':'반려하거나 취소한 정정이 없습니다.'}</p>`}
     <section><h2>정정 원칙</h2><ol class="ol2"><li><b>수신 자료는 수정하지 않습니다.</b> 예약 · 발권 시스템과 BSP에서 수신한 값은 그대로 보존하고, 정정은 별도 기록으로 보존합니다.</li><li><b>사유와 증빙이 있어야 합니다.</b> 영업 확인서 · 승인 문서 등 근거 파일을 1개 이상 첨부합니다.</li><li><b>결재를 받아야 반영합니다.</b> 담당자가 요청하고 수입관리 팀장이 결재합니다. 요청자 본인은 결재할 수 없습니다.</li><li><b>원래 값과 정정 값을 함께 표시합니다.</b> 변경자 · 일시 · 사유가 기록되며, 정정을 취소하면 판정은 정정 전 상태로 복원됩니다.</li></ol>
-      <p class="sm mut">정정 대상(현재 판): 항공권의 승인 번호(다른 번호로 판정 · 예외 인정). 등록된 승인 번호의 조건을 변경할 때는 <a href="#/ru-auth">승인 번호</a>에서 「조건 변경」을 기안합니다. 금액 · 여정 등 다른 항목의 정정은 다음 단계에서 동일한 방식으로 확대합니다.</p></section>`;}
+      <p class="sm mut">정정 대상(현재 버전): 항공권의 승인 번호(다른 번호로 판정 · 예외 인정). 등록된 승인 번호의 조건을 변경할 때는 <a href="#/ru-auth">승인 번호</a>에서 「조건 변경」을 기안합니다. 금액 · 여정 등 다른 항목의 정정은 다음 단계에서 동일한 방식으로 확대합니다.</p></section>`;}
 U.fxHint=()=>lv2()&&!canR()?sw(reqU(),'정정 요청'):'';
 U.FIXV={vFix,canA,canR};
 })();

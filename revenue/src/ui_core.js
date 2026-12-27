@@ -30,22 +30,22 @@ const GL=U.GL={
   '정산처':'판매 대금을 취합해 항공사 계좌로 입금하는 기관입니다. BSP, 카드사, 간편결제, 해외 카드(PG), 제휴 판매사, 총판이 해당합니다.',
   'BSP':'항공사와 여행사 간 항공권 대금을 일괄 정산하는 IATA의 정산 제도입니다. 여행사 판매분은 BSP가 주기별로 취합해 입금합니다. 미국은 ARC가 같은 역할을 합니다.',
   'ADM':'여행사가 운임 · 수수료 · 규정을 잘못 적용한 경우 항공사가 차액을 청구하는 문서(Agency Debit Memo)입니다. 반대로 환급할 때는 ACM을 발행합니다.',
-  'ACM':'항공사가 여행사에 환급할 금액을 확정하는 문서(Agency Credit Memo)입니다. 여행사가 더 정산한 금액이나 수금한 ADM의 철회분을 환급할 때 발행하며, BSP의 다음 정산에서 차감됩니다.',
-  '지불 거절':'카드 회원이 거래를 부인해 카드사가 가맹점(항공사)에 지급한 대금을 되가져가는 것(차지백)입니다. 기한 안에 소명 자료를 제출하면 다시 입금받을 수 있고, 수용되지 않으면 손실로 확정합니다.',
-  '무효':'발권 당일에 항공권을 없던 것으로 처리하는 것(VOID)입니다. 판매로 보지 않으므로 대금도 수익도 생기지 않고, 무효 기록만 남습니다.',
-  '교환 발권':'이미 발행한 항공권을 탑승일 변경 등으로 새 항공권 번호로 다시 발행하는 것입니다. 원 항공권의 운임을 이어받으며, 원 항공권 번호가 함께 기록됩니다.',
-  '운임 차액':'탑승일을 운임이 더 높은 시기로 바꿀 때 새 운임과 원래 운임의 차이만큼 추가로 받는 금액입니다. 변경 수수료와는 별개이며, 바뀐 구간의 탑승일에 여객 수입으로 인식합니다.',
-  '운임 배분':'여러 항공사가 이어 운송하는 항공권의 운임을 구간별로 배분하는 업무입니다. 항공사끼리 맺은 특별 배분 협정(SPA)이 있으면 그 요율을, 없으면 다자간 배분 협정(MPA)의 구간 배분 계수로 통운임을 나눕니다.',
-  'MPA · SPA':'MPA는 여러 항공사가 함께 따르는 다자간 배분 협정으로, 통운임을 구간 배분 계수(PF) 비례로 나눕니다. SPA는 두 항공사가 따로 맺은 특별 배분 협정으로, 구간별 정액이나 정률을 정하며 MPA보다 먼저 적용합니다.',
-  'AWB':'화물 운송장(Air Waybill)입니다. 화물 한 건의 구간 · 중량 · 요율 · 운임을 적은 문서로, 여객의 항공권에 해당합니다.',
-  'CASS':'항공사와 화물 대리점 사이의 화물 운임을 모아서 정산하는 제도(Cargo Accounts Settlement System)입니다. 여객의 BSP에 해당합니다.',
+  'ACM':'항공사가 여행사에 환급할 금액을 확정하는 문서(Agency Credit Memo)입니다. 여행사가 초과 정산한 금액이나 수금한 ADM의 철회분을 환급할 때 발행하며, BSP의 다음 정산에서 차감됩니다.',
+  '지불 거절':'카드 회원이 거래를 부인해 카드사가 가맹점(항공사)에 지급한 대금을 회수하는 것(차지백)입니다. 기한 안에 소명 자료를 제출하면 다시 입금받을 수 있고, 수용되지 않으면 손실로 확정합니다.',
+  '무효':'발권 당일에 발권을 취소해 항공권을 무효로 처리하는 것(VOID)입니다. 판매로 보지 않으므로 대금과 수익이 발생하지 않으며, 무효 기록만 보관합니다.',
+  '교환 발권':'이미 발행한 항공권을 탑승일 변경 등으로 새 항공권 번호로 다시 발행하는 것입니다. 원 항공권의 운임을 승계하며, 원 항공권 번호가 함께 기록됩니다.',
+  '운임 차액':'탑승일을 운임이 더 높은 시기로 변경할 때 새 운임과 원래 운임의 차이만큼 추가로 징수하는 금액입니다. 변경 수수료와는 별개이며, 변경된 구간의 탑승일에 여객 수입으로 인식합니다.',
+  '운임 배분':'여러 항공사가 연결 운송하는 항공권의 운임을 구간별로 배분하는 업무입니다. 항공사끼리 맺은 특별 배분 협정(SPA)이 있으면 그 요율을, 없으면 다자간 배분 협정(MPA)의 구간 배분 계수로 통과 운임을 나눕니다.',
+  'MPA · SPA':'MPA는 여러 항공사가 함께 따르는 다자간 배분 협정으로, 통과 운임을 구간 배분 계수(PF) 비례로 나눕니다. SPA는 두 항공사가 따로 맺은 특별 배분 협정으로, 구간별 정액이나 정률을 정하며 MPA보다 먼저 적용합니다.',
+  'AWB':'화물 운송장(Air Waybill)입니다. 화물 한 건의 구간 · 중량 · 요율 · 운임을 기재한 문서로, 여객의 항공권에 해당합니다.',
+  'CASS':'항공사와 화물 대리점 사이의 화물 운임을 일괄 정산하는 제도(Cargo Accounts Settlement System)입니다. 여객의 BSP에 해당합니다.',
   'CCA':'화물 운임 정정 통지(Cargo Charges Correction Advice)입니다. 재계량 등으로 운송장의 운임이 달라지면 차액을 대리점에 정정 청구하는 문서입니다.',
-  '마일리지 이연수익':'회원이 적립한 마일리지만큼 향후 보너스 항공권을 제공할 의무를 부채로 둔 금액입니다. 탑승일에 여객 수입에서 차감해 두었다가 보너스 항공권 탑승 때 수익으로 돌립니다.',
-  '상품권 선수금':'판매한 상품권 가운데 아직 쓰이지 않은 잔액입니다. 고객이 항공권을 살 때까지 부채로 둡니다.',
+  '마일리지 이연수익':'회원이 적립한 마일리지만큼 향후 보너스 항공권을 제공할 의무를 부채로 계상한 금액입니다. 탑승일에 여객 수입에서 차감하고, 보너스 항공권 탑승 시 수익으로 전환합니다.',
+  '상품권 선수금':'판매한 상품권 가운데 아직 사용되지 않은 잔액입니다. 고객이 항공권을 구매할 때까지 부채로 유지합니다.',
   '만료 수입 추정':'노쇼 뒤 환불되지 않고 유효기간이 끝날 것으로 예상되는 항공권 금액을 만료일 전에 미리 수익으로 인식하는 회계 추정입니다. 과거 만료율을 근거로 하며, 추정이므로 매월 다시 계산합니다.',
   '입금 대조':'청구한 금액과 실제 입금된 금액을 건별로 대조하는 업무입니다(실무에서는 「정산 대사」라고도 합니다).',
   '노쇼':'예약 후 탑승하지 않은 경우입니다. 해당 금액은 환불하거나 유효기간이 만료될 때까지 선수금으로 유지합니다.',
-  '승인 번호':'단체 · 프로모션 · 상용 계약 · 임직원 우대 등 공시 운임보다 낮은 운임이나 무상으로 발권할 수 있도록 영업이 발행하는 번호입니다(AUTH 코드). 발권할 때 항공권에 적으며, 등급 · 지역 · 노선 · 판매처 · 탑승 기간 · 승인 운임 · 발권 한도 조건이 적용됩니다.',
+  '승인 번호':'단체 · 프로모션 · 상용 계약 · 임직원 우대 등 공시 운임보다 낮은 운임이나 무상으로 발권할 수 있도록 영업이 발행하는 번호입니다(AUTH 코드). 발권할 때 항공권에 기재하며, 등급 · 지역 · 노선 · 판매처 · 탑승 기간 · 승인 운임 · 발권 한도 조건이 적용됩니다.',
   '만료 항공권 수입':'유효기간(발권일부터 1년)이 지나도록 사용 · 환불되지 않은 항공권의 금액입니다. 만료일에 수익으로 인식합니다.',
   '심사':'발권 · 변경 · 환불 건을 운임표와 규정에 따라 재계산하여 과소 징수 건을 적발하는 업무입니다.',
   '유류할증료':'유가에 따라 운임과 별도로 징수하는 금액입니다. 발권 월의 금액표를 적용합니다.',
@@ -97,7 +97,7 @@ let REV=null,RG,NGEN=0,RTM=0,LEG=[];   /* REV 저장본 표지 · RG 이 탭이 
 const parseS=o=>{const S=Object.assign(RV.newState(),o.S),c0=RV.newCfg();S.cfg=Object.assign(c0,S.cfg||{});S.cfg.menu=Object.assign(RV.newCfg().menu,S.cfg.menu||{});return S;};
 /* 처음 읽기(부팅) · 보기 전용 창의 다시 읽기 — 부팅 때 읽어 둔 확정 기록(BOOTREC)이 있으면 그것을 기준으로(pick) */
 let BOOTREC,BOOTF=0,FREV=null,FAD=null,FO=null,OLDB=null,OLDP=null,BOOTERR=0;const OLDN=new Set(),MIGREV=new Set();   /* v0.20.18: OLDN 실제로 안내한 이전 판 사본(rev) · v0.20.19: OLDB 부팅 뒤 안내할 사본(rev) · OLDP 안내를 기다리는 사본(rev — 저장 결과 안내와 함께 · 따로 표시한 뒤 OLDN) · BOOTERR 확정 기록을 읽지 못한 채 시작(처리 막음) · MIGREV 확정 기록이 없음을 확인한 사본(이관) */
-const OLDMSG='이전 판 Liberaura Revenue 탭에서 저장한 내용은 이 판과 함께 사용할 수 없어 반영하지 않았습니다. 이전 판 탭은 새로 고쳐 이 판으로 열고, 그 탭에서 입력한 내용은 다시 입력해 주십시오.';
+const OLDMSG='이전 버전 Liberaura Revenue 탭에서 저장한 내용은 이 버전과 함께 사용할 수 없어 반영하지 않았습니다. 이전 버전 탭은 새로 고쳐 이 버전으로 열고, 그 탭에서 입력한 내용은 다시 입력해 주십시오.';
 /* v0.20.19(R57-05): 안내는 저장 결과 안내(단일 대기 TQ)와 따로 둠 — 저장 중이면 저장이 끝난 뒤 그 결과 안내와 함께(실행 취소 단추 유지), 실제로 표시한 뒤에만 「안내함」으로 기록 */
 function oldTab(o){if(!o||!o.rev||OLDN.has(o.rev))return;OLDP=o.rev;if(PEND===0)setTimeout(noteShow,0);}
 /* v0.20.21(R59-03 · 04): 닫힌 탭의 이전 사용자 처리를 버렸다는 안내(RJP)도 이전 판 안내처럼 따로 기다렸다가 저장 결과 안내 아래에 함께 — 완료 안내 · 실행 취소 단추를 바꿔 끼우지 않음. 결과 안내가 없으면(부팅 복구 등) 따로 한 번 */
@@ -334,7 +334,7 @@ function done(c){const opt=c.opt;if(keepIni(opt)||opt.reset){U.syncUsers();recal
   else if(q)toastNow(q[0],q[1]);
   return true;}
 /* 실패 · 거절: 이 탭의 처리를 버리고 방금 읽은 최신 확정본(o)으로 되돌린 뒤 알림. 확정된 것은 아무것도 없음 */
-const RJT={user:'다른 탭에서 사용자를 변경해 이전 사용자로 한 방금 처리는 저장하지 않았습니다. 바뀐 사용자로 화면을 다시 표시했습니다(이전 사용자의 입력 창은 닫음).',conflict:'다른 탭에서 같은 건을 먼저 처리해 방금 처리는 반영하지 않았습니다. 최신 화면에서 다시 확인해 주십시오.',dup:'다른 탭에서 같은 대상의 문서를 먼저 상신해 방금 처리는 반영하지 않았습니다. 최신 화면에서 다시 확인해 주십시오.',reset:'다른 탭에서 데모를 초기화해 방금 처리는 반영하지 않았습니다.',read:'저장소를 읽지 못해 저장하지 않았습니다. 잠시 뒤 다시 처리하십시오.'};
+const RJT={user:'다른 탭에서 사용자를 변경해 이전 사용자로 실행한 처리는 저장하지 않았습니다. 바뀐 사용자로 화면을 다시 표시했습니다(이전 사용자의 입력 창은 닫음).',conflict:'다른 탭에서 같은 건을 먼저 처리해 방금 실행한 처리는 반영하지 않았습니다. 최신 화면에서 다시 확인해 주십시오.',dup:'다른 탭에서 같은 대상의 문서를 먼저 상신해 방금 실행한 처리는 반영하지 않았습니다. 최신 화면에서 다시 확인해 주십시오.',reset:'다른 탭에서 데모를 초기화해 방금 실행한 처리는 반영하지 않았습니다.',read:'저장소를 읽지 못해 저장하지 않았습니다. 잠시 후 다시 처리하십시오.'};
 let FAILT=0,FAILN=0;   /* v0.20.10(R48-02): 저장이 거절 · 실패한 바로 그 처리 흐름에서는 뒤따르는 완료 안내를 띄우지 않음(잠금 없는 경로는 저장 결과가 곧바로 나와, 처리 뒤에 따로 내던 「등록 완료」 안내가 거절 안내를 덮었음) */
 function fail(opt,o,me0,why){TQ=null;MINE=null;let ch=0;FAILT++;FAILN++;Promise.resolve().then(()=>{FAILT=Math.max(0,FAILT-1);});
   /* v0.20.12(R50-03): 화면을 확정본(또는 BASE)으로 되돌리므로 「화면이 받아들인 이전 판 사본」 표시도 버림 — 남기면 다음 저장이 그 사본을 반영한 것으로 넘어선 목록에 적고 내용은 빠짐 */
@@ -349,8 +349,8 @@ function fail(opt,o,me0,why){TQ=null;MINE=null;let ch=0;FAILT++;FAILN++;Promise.
   /* 사용자 처리가 아닌 자동 저장(이전 판 사본 반영 등)의 실패 — 읽기 실패 · 거절 포함, 사용자 처리 실패 안내와 구분(R50-03) */
   if(opt.quiet&&!opt.reset){toastNow('다른 탭에서 저장한 내용을 이 탭에서 확정하지 못했습니다. 입력하던 내용은 그대로입니다.');return false;}
   if(why&&RJT[why]&&!opt.reset){toastNow(RJT[why]);return false;}
-  if(ch===1&&!opt.reset){toastNow('저장하지 못했습니다. 방금 처리는 반영되지 않았고, 다른 탭에서 바꾼 사용자로 화면을 다시 표시했습니다(이전 사용자의 입력 창은 닫음).');return false;}
-  toastNow(opt.reset?'초기화하지 못했습니다. 브라우저 저장 공간을 확인하십시오. 기존 자료와 첨부는 그대로입니다.':'저장하지 못했습니다. 브라우저 저장 공간을 확인하십시오. 방금 처리는 반영되지 않았습니다.');return false;}
+  if(ch===1&&!opt.reset){toastNow('저장하지 못했습니다. 방금 실행한 처리는 반영되지 않았고, 다른 탭에서 바꾼 사용자로 화면을 다시 표시했습니다(이전 사용자의 입력 창은 닫음).');return false;}
+  toastNow(opt.reset?'초기화하지 못했습니다. 브라우저 저장 공간을 확인하십시오. 기존 자료와 첨부는 그대로입니다.':'저장하지 못했습니다. 브라우저 저장 공간을 확인하십시오. 방금 실행한 처리는 반영되지 않았습니다.');return false;}
 /* 잠금이 없는 브라우저: localStorage가 확정 장소, 동기 */
 function saveRun(opt){opt=opt||{};const me0=A.S&&A.S.me;const lo=lsAny(),r={o:use(lo),idb:false,n0:(lo&&lo.n)||0,leg:[]};
   /* v0.20.9(R47-01): 이 프로필이 IndexedDB를 확정 장소로 쓴 적이 있으면, 잠금(Web Locks)을 쓸 수 없는 탭도 사본에 확정하지 않고 거절 — 확정 기록을 읽을 수 없기는 IndexedDB를 못 여는 탭과 같음 */
@@ -410,7 +410,7 @@ const IDBOK=()=>{try{return !!(window.indexedDB&&navigator.locks&&navigator.lock
 function bootBar(){let b=document.getElementById('bootbar');if(!BOOTERR){if(b)b.remove();return;}
   if(!b){b=document.createElement('div');b.id='bootbar';b.className='bootbar';b.setAttribute('role','status');const m=document.querySelector('main');m.parentNode.insertBefore(b,m);}
   b.innerHTML=`<b>저장된 자료 확인 중</b> <span>${BOOTERR===2?'지금 표시한 사용자 · 금액은 최신이 아닐 수 있습니다. 저장소를 다시 읽고 있으며, 확인이 끝나면 최신 화면으로 바뀌고 처리할 수 있습니다.':'저장한 처리 내용이 아직 반영되지 않은 화면입니다. 저장소를 다시 읽고 있으며, 확인이 끝나면 최신 화면으로 바뀌고 처리할 수 있습니다.'}</span>`;}
-const BOOTMSG='저장소를 읽지 못해 저장된 자료를 아직 표시하지 못했습니다. 다시 읽는 중입니다. 잠시 뒤 다시 처리하십시오.';
+const BOOTMSG='저장소를 읽지 못해 저장된 자료를 아직 표시하지 못했습니다. 다시 읽는 중입니다. 잠시 후 다시 처리하십시오.';
 let BOOTRT=0;
 function bootRetry(){if(!BOOTERR||BOOTRT)return;BOOTRT=1;SDB.get().then(g=>{BOOTRT=0;if(!BOOTERR)return;if(unread(g,lsAny())){setTimeout(bootRetry,1500);return;}
   if(BOOTERR===2&&g&&(g.rev||null)===REV)BOOTERR=0;   /* 표시하던 사본이 최신 확정본이었음 — 화면은 그대로 */
@@ -424,7 +424,7 @@ function bootRetry(){if(!BOOTERR||BOOTRT)return;BOOTRT=1;SDB.get().then(g=>{BOOT
   if(TOURP){const t=()=>{if(TOURP&&!BOOTERR){TOURP=0;if(U.tourBoot)U.tourBoot();}};if(PEND>0)U.saveWait().then(t,t);else t();}},   /* v0.20.20(R58-02): 확정 기록 사용자 · 권한을 갖춘 뒤 시연 시작 */()=>{BOOTRT=0;setTimeout(bootRetry,1500);});}
 const bootBlock=e=>{e.preventDefault();e.stopImmediatePropagation();toastNow(BOOTMSG);bootRetry();};
 /* v0.20.20(R58-01): 확정 기록을 확인하는 동안(recChk)에는 처리를 막음 — 확인이 끝나 화면이 최신 확정 상태가 된 뒤 처리 */
-const RCMSG='다른 탭에서 저장한 내용을 확인하는 중입니다. 잠시 뒤 다시 처리하십시오.';
+const RCMSG='다른 탭에서 저장한 내용을 확인하는 중입니다. 잠시 후 다시 처리하십시오.';
 const chkBlock=e=>{e.preventDefault();e.stopImmediatePropagation();toastNow(RCMSG);};
 U.sync=src=>{if(!A.D||!A.S||PEND>0||BOOTERR)return false;try{const o=src||lsAny();if(!o||o.asof!==ASOF||!o.S||(o.rev||null)===REV)return false;
   if(o.n==null&&NGEN>0){if(LEG.indexOf(o.rev)<0)oldTab(o);return false;}
@@ -478,7 +478,7 @@ U.lv=mod=>{const me=U.me();if(me.unit!=null)return mod==='dsr'?2:0;return U.perm
 U.SOD=[{id:'adm',nm:'계정 · 권한 관리 ↔ 업무 처리',a:['adm'],b:['in','dsr','audit','settle','acct'],why:'권한을 부여하는 사람이 그 권한으로 업무까지 처리하면 다른 통제가 모두 무력해집니다.'},
   {id:'au-st',nm:'심사(ADM 발행) ↔ 정산(차액 처리)',a:['audit'],b:['settle'],why:'청구를 발행한 사람이 입금 차액을 손익으로 정리할 수 있으면 미수금을 임의로 없앨 수 있습니다.'},
   {id:'st-ac',nm:'정산 처리 ↔ 월 마감',a:['settle'],b:['acct'],why:'거래를 처리한 사람이 그 결과를 스스로 확정하면 검토 단계가 없어집니다.'},
-  {id:'ru-au',nm:'운임 승인(승인 번호 발행) ↔ 심사',a:['fare'],b:['audit'],why:'할인 · 무상의 근거를 만드는 사람이 그 근거로 발권된 항공권까지 심사하면 조건 위반을 스스로 덮을 수 있습니다.'}];
+  {id:'ru-au',nm:'운임 승인(승인 번호 발행) ↔ 심사',a:['fare'],b:['audit'],why:'할인 · 무상의 근거를 만드는 사람이 그 근거로 발권된 항공권까지 심사하면 조건 위반을 스스로 은폐할 수 있습니다.'}];
 U.sodOf=role=>{const p=U.permOf(role);return U.SOD.filter(r=>r.a.some(m=>p[m]===2)&&r.b.some(m=>p[m]===2));};
 U.me=()=>U.USERS[A.S&&A.S.me]||U.USERS.u1;
 U.uOf=id=>U.USERS[id]||{nm:'—',dept:'',title:''};
@@ -581,7 +581,7 @@ const stale=el=>{const s=el&&el.closest&&el.closest('#sheet');return s?A.sheetG!
 const blockStale=(e,el)=>{e.preventDefault();e.stopImmediatePropagation();const s=el&&el.closest&&el.closest('#sheet');if(s&&!$('#sheet').hidden)U.sheetX();U.render();U.toast(GENWHY==='reset'?'데모가 초기화되어 이전 화면의 처리를 실행하지 않았습니다. 최신 화면에서 다시 처리하십시오.':'사용자가 바뀌어 이전 화면의 처리를 실행하지 않았습니다. 바뀐 사용자로 다시 처리하십시오.');};
 /* v0.20.2(R40-02): 이 탭 저장이 끝나기 전(다른 탭 저장분을 아직 합치지 않은 화면)에는 처리 단추 · 제출을 실행하지 않음 — 저장이 끝나면 최신 상태로 다시 그림 */
 U.VIEWACT=new Set(['set','go','sheetX','term','why','introX','popMain','popBack','popOpen','lang','print','calPrint','calGo','gridCsv','repCsv','glCsv','sampleCsv','masterDl','attView','dsrView','hvPlay','txClear','ccPick','bdOpen','hnOpen','cpCsv','tip']);
-U.pendNote=()=>{toastNow('저장 중입니다. 잠시 뒤 최신 화면에서 다시 처리하십시오.');SAVEP.then(()=>{if(A.D&&!PEND){U.sync();U.render();}});};   /* 비동기 처리(첨부 확인 뒤 등)도 씀(R41-02) */
+U.pendNote=()=>{toastNow('저장 중입니다. 잠시 후 최신 화면에서 다시 처리하십시오.');SAVEP.then(()=>{if(A.D&&!PEND){U.sync();U.render();}});};   /* 비동기 처리(첨부 확인 뒤 등)도 씀(R41-02) */
 /* v0.20.12(R50-04): 불러오기가 시작한 저장이 그 자리에서 실패한 경우(잠금 없는 탭 — 대기 수는 이미 0) — 실패 안내는 이미 떴으므로 처리만 막음(입력 유지) */
 const failBlock=e=>{e.preventDefault();e.stopImmediatePropagation();};
 const pendBlock=e=>{e.preventDefault();e.stopImmediatePropagation();U.pendNote();};

@@ -65,7 +65,7 @@ with sync_playwright() as p:
     # 3) 운임 배분 명세
     go('st-pro');t=txt();ok('MPA' in t and 'SPA' in t and '내부 배분' in t and '그 밖의 차이' in t and '0건' in t,'⑫ 배분 대조: 협정별 집계 · 차이 0')
     setp('pro.b','MPA');ok(pg.locator('#pg table').nth(1).locator('tbody tr').count()>0 and '오로라 에어' in txt(),'⑫ MPA 항공권 목록')
-    pg.locator('#pg table').nth(1).locator('tbody tr').first.click();pg.wait_for_timeout(400);t=txt();ok('운임 배분 명세' in t and 'PF' in t and '통운임' in t and '장부와 일치' in t,'⑫ 항공권 상세의 배분 명세(MPA · PF)')
+    pg.locator('#pg table').nth(1).locator('tbody tr').first.click();pg.wait_for_timeout(400);t=txt();ok('운임 배분 명세' in t and 'PF' in t and '통과 운임' in t and '장부와 일치' in t,'⑫ 항공권 상세의 배분 명세(MPA · PF)')
     go('st-pro');setp('pro.t','rate');t=txt();ok('구간 배분 계수' in t and '정률 78%' not in t and '78%' in t and '오로라 에어' in t and '카스텔 항공' in t,'⑫ 협정 · 계수 표')
     setp('pro.t','sum');setp('pro.b','')
     s3=ev("(()=>{const D=UI.A.D;for(let i=0;i<D.n;i++)if(D.it[i]===3&&RV.PRT[D.oal[i]].pro==='SPA')return i;return -1;})()")
@@ -95,7 +95,7 @@ with sync_playwright() as p:
     # 8) 지점 사용자는 새 본사 화면 처리 버튼 없음
     # 9) v0.18.1(37차 R37-01): 공휴일 달력 · 도움말 안내가 정산 회차 영업일 보정(3.25)과 맞음
     me('u1');go('ru-hol');setp('hol.c','KR');t=txt()
-    ok('무관합니다' not in t and '본사(한국) 달력' in t and '다음 영업일로 옮겨지거나' in t and '화물 회차는 한국 기본 달력' in t and '고정일' in t,'R37-01 한국 달력 안내: 정산 회차는 본사 달력 · 화물 기본 달력 · ICH · 세금 고정일')
+    ok('무관합니다' not in t and '본사(한국) 달력' in t and '다음 영업일로 조정되거나' in t and '화물 회차는 한국 기본 달력' in t and '고정일' in t,'R37-01 한국 달력 안내: 정산 회차는 본사 달력 · 화물 기본 달력 · ICH · 세금 고정일')
     go('help');t=txt()
     ok('정산 기관 입금일의 공휴일 반영' not in t and '정산 회차 입금 예정일' in t and '한국 달력은 정산 회차의 입금 예정일에도' in t,'R37-01 도움말: 범위 외 문구 삭제 · 정산 회차 입금 예정일 규칙')
     pg.goto(URL+'&lang=en#/ru-hol');pg.wait_for_selector('#pg h1');setp('hol.c','KR');t=txt()

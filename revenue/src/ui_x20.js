@@ -19,7 +19,7 @@ const K=[['done','수금 완료','#2f7d5b'],['open','미회수(발행 · 소명 
 const pctS=(a,b)=>b>0?(a/b*100).toFixed(1)+'%':'—';
 function admFlow(){const P=admPlan(),t=P.tot;
   const steps=[['적발(여행사 귀책)',t.all,null],['ADM 발행',t.iss,t.all],['청구 유지(철회 제외)',t.keep,t.iss],['수금 완료',t.done,t.keep]],max=Math.max(1,t.all.a);
-  const fun=steps.map(([nm,x,prev])=>`<div class="agr"><span class="agn">${nm}</span><span class="agb"><i style="width:${(x.a/max*100).toFixed(2)}%;background:#4a6fa5" data-tip="${esc(nm+' '+N(x.n)+'건 · '+W(x.a))}"></i></span><span class="agv">${N(x.n)}건 · ${WK(x.a)}${prev?` <span class="sm mut">앞 단계의 ${pctS(x.a,prev.a)}</span>`:''}</span></div>`).join('');
+  const fun=steps.map(([nm,x,prev])=>`<div class="agr"><span class="agn">${nm}</span><span class="agb"><i style="width:${(x.a/max*100).toFixed(2)}%;background:#4a6fa5" data-tip="${esc(nm+' '+N(x.n)+'건 · '+W(x.a))}"></i></span><span class="agv">${N(x.n)}건 · ${WK(x.a)}${prev?` <span class="sm mut">이전 단계 대비 ${pctS(x.a,prev.a)}</span>`:''}</span></div>`).join('');
   const mmax=Math.max(1,...P.ms.map(m=>{const r=P.mon.get(m);return K.reduce((s,k)=>s+r[k[0]],0);}));
   const mon=P.ms.map(m=>{const r=P.mon.get(m),keep=r.done+r.open;return `<div class="agr"><span class="agn">${ymK(m)} 적발</span><span class="agb">${K.map(k=>r[k[0]]>0?`<i style="width:${(r[k[0]]/mmax*100).toFixed(2)}%;background:${k[2]}" data-tip="${esc(ymK(m)+' 적발 — '+k[1]+' '+W(r[k[0]]))}"></i>`:'').join('')}</span><span class="agv">회수율 ${pctS(r.done,keep)}</span></div>`;}).join('');
   const ar=A.L&&A.L.adm?A.L.adm.ar:t.open.a;
@@ -29,6 +29,6 @@ function admFlow(){const P=admPlan(),t=P.tot;
     <h3 class="sm" style="margin:12px 0 4px">적발 월별 처리 결과</h3>
     <div class="agg">${mon}</div>
     <p class="lgd agl">${K.map(k=>`<span><i style="background:${k[2]}"></i>${k[1]} <b>${WK(t[k[0]].a)}</b></span>`).join('')}</p>
-    <p class="sm mut" style="margin:4px 0 10px">여행사 귀책(ADM 대상) 적발 건만 셉니다(직판 건의 내부 시정은 제외). 금액은 과소 징수액 + ADM 수수료이며, 위 단계 표시 · 아래 목록과 같은 기준입니다. 회수율은 철회를 제외한 청구 금액 중 수금이 끝난 비율이고, 미회수 ADM은 장부의 ADM 미수금과 같습니다. 월별 막대는 적발일이 속한 달 기준이며 최근 네 달만 표시됩니다.</p></section>`;}
+    <p class="sm mut" style="margin:4px 0 10px">여행사 귀책(ADM 대상) 적발 건만 집계합니다(직판 건의 내부 시정은 제외). 금액은 과소 징수액 + ADM 수수료이며, 위 단계 표시 · 아래 목록과 같은 기준입니다. 회수율은 철회를 제외한 청구 금액 중 수금이 완료된 비율이고, 미회수 ADM은 장부의 ADM 미수금과 같습니다. 월별 막대는 적발일이 속한 달 기준이며 최근 네 달만 표시됩니다.</p></section>`;}
 U.X20={admPlan,admFlow};
 })();

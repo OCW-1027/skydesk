@@ -33,7 +33,7 @@ function liabChart(){const Q=liabPlan(),{ms,tot}=Q,M0=A.D.M0,z=ms.length-1,un=Q.
   return `<section id="liabChart"><h2>부채 잔액 추이 <span class="sm mut">월말 잔액 · 최근 네 달</span></h2>
     <div class="agk"><div><span>부채 합계</span><b>${WK(tot[z])}</b><small>현재 장부 잔액</small></div><div><span>${ymK(ref)} 말 대비</span><b>${sg(d)}</b><small>${Math.abs(top.d)>=1?`<span>가장 큰 변동</span> · <span>${top.nm}</span>`:'변동 없음'}</small></div><div><span>선수금 비중</span><b>${tot[z]>0?pct(un/tot[z]):'—'}</b><small>탑승 전 항공권 대금</small></div></div>
     <div class="lbg">${card('부채 합계',tot)}${Q.on.map(r=>card(r.nm,r.v)).join('')}</div>
-    <p class="sm mut" style="margin:10px 0 0">막대는 각 월말의 장부 잔액이며 연한 막대는 진행 중인 달의 현재 잔액입니다. 금액 옆의 증감은 전월 말과 비교한 값입니다. 계정마다 금액 차이가 커서 막대 높이는 칸마다 따로 맞췄으므로, 계정끼리의 크기는 금액으로 비교합니다.${Q.off.length?` <span>잔액이 없는 계정: ${Q.off.map(r=>r.nm).join(' · ')}</span>`:''}</p></section>`;}
+    <p class="sm mut" style="margin:10px 0 0">막대는 각 월말의 장부 잔액이며 연한 막대는 진행 중인 달의 현재 잔액입니다. 금액 옆의 증감은 전월 말과 비교한 값입니다. 계정마다 금액 차이가 커서 막대 높이는 칸마다 따로 조정했으므로, 계정끼리의 크기는 금액으로 비교합니다.${Q.off.length?` <span>잔액이 없는 계정: ${Q.off.map(r=>r.nm).join(' · ')}</span>`:''}</p></section>`;}
 
 /* ── 9. 예산 대비 실적: 부서별 판매 목표 달성률(세로선 = 기간 진도율) · 할인 · 무상 한도 사용률(세로선 = 한도 100%) ── */
 const LOW=B=>r=>r.sr!=null&&r.sr<B.prog*.9;      /* 표(ui_cc.js)와 같은 기준 */
@@ -45,7 +45,7 @@ function budChart(B){const Q=budPlan(B),cur=B.prog<1,ln=(v,max)=>`<u style="left
   const L2=Q.d.map(r=>{const nm=RV.ccNm(r.c),c=r.st===2?'ov':r.st===1?'wa':'';return row(r,r.dr,Q.dMax,1,c,r.st===2?'<span class="pill red">한도 초과</span>':r.st===1?'<span class="pill amb">주의</span>':'',nm+' — 사용액 '+W(r.disc)+' ÷ 한도 '+W(r.d),WK(r.disc)+' / '+WK(r.d));}).join('');
   if(!L1&&!L2)return '';
   return `<div id="budChart" class="g2"><div><h3>판매 목표 달성률</h3>${L1?`<div class="bug">${L1}</div>`:'<p class="empty">판매 목표가 있는 부서가 없습니다.</p>'}
-      <p class="sm mut">${cur?`세로선은 기간 진도율 ${pct(B.prog)}입니다. 막대가 세로선에 닿으면 계획한 속도이며, 진도율의 90%에 미달하면 「목표 미달」입니다.`:'세로선은 목표 100%이며, 달성률이 90%에 미달하면 「목표 미달」입니다.'}${Q.more>0?` <span>목표가 큰 10개 부서와 목표 미달 부서를 표시하며, 나머지 ${N(Q.more)}개 부서는 아래 표에 있습니다.</span>`:''}</p></div>
+      <p class="sm mut">${cur?`세로선은 기간 진도율 ${pct(B.prog)}입니다. 막대가 세로선에 도달하면 계획대로 진행 중인 것이며, 진도율의 90%에 미달하면 「목표 미달」입니다.`:'세로선은 목표 100%이며, 달성률이 90%에 미달하면 「목표 미달」입니다.'}${Q.more>0?` <span>목표가 큰 10개 부서와 목표 미달 부서를 표시하며, 나머지 ${N(Q.more)}개 부서는 아래 표에 있습니다.</span>`:''}</p></div>
     <div><h3>할인 · 무상 한도 사용률</h3>${L2?`<div class="bug">${L2}</div>`:'<p class="empty">할인 · 무상 한도가 있는 부서가 없습니다.</p>'}
       <p class="sm mut">세로선은 한도 100%입니다. 사용률이 높은 부서부터 표시하며, 80% 이상은 「주의」, 100% 이상은 「한도 초과」입니다.</p></div></div>`;}
 U.X24={ichPlan,ichChart,liabPlan,liabChart,budPlan,budChart};

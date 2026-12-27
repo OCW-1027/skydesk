@@ -55,7 +55,7 @@ with sync_playwright() as p:
     def nosync(q):   # 이 탭은 다른 탭의 저장 알림을 아직 받지 못함(불러오기 멈춤 — 저장 단계의 확정 기록 읽기는 그대로)
         q.evaluate("()=>{UI.__sync=UI.sync;UI.sync=()=>false;}")
     def resync(q):q.evaluate("()=>{if(UI.__sync){UI.sync=UI.__sync;UI.__sync=null;}}")
-    # ── R59-13: 확정 기록(n=2 · u4)보다 뒤처진 이 판 사본(n=1 · u1)이 있을 때 시연 ──
+    # ── R59-13: 확정 기록(n=2 · u4)보다 뒤처진 이 버전 사본(n=1 · u1)이 있을 때 시연 ──
     def stale(cx,lang=''):
         a=pg(cx,q=lang);sale(a,'정상 110',110000);a.evaluate(LSF);user(a,'u4');r=[a.evaluate(REC),a.evaluate(CPY)];a.close();return r
     for nm,init in (('저장소 첫 열기 1회 실패',[OPF%1]),('저장소 열기 계속 실패 뒤 복구',[OPF%100000]),('확정 기록 첫 읽기 5회 실패',[RDF%5]),('정상 읽기(대조)',[]),('사본 없음 · 첫 열기 실패(대조)',[OPF%1])):
@@ -84,7 +84,7 @@ with sync_playwright() as p:
     cx=ctx("(()=>{try{Object.defineProperty(window,'indexedDB',{value:undefined,configurable:true});}catch(e){}})()");e=pg(cx,'dash');user(e,'u4');e.goto(URL+'&tour=dsr#/dash');e.wait_for_function(RDY,timeout=60000);k=W(e,"!!document.querySelector('#tour')",8000);fr=e.evaluate("(JSON.parse(sessionStorage.getItem('sdr-tour')||'{}')).from||null");e.evaluate("UI.ACT.tourEnd()");e.evaluate("UI.saveWait()");me=e.evaluate(CPY);bar=e.evaluate("!!document.querySelector('#bootbar')");cx.close()
     ok(k and fr=='u4' and me['me']=='u4' and not bar,'R59-13 localStorage 전용 프로필 — 시연 정상 · 복귀 u4 · 띠 없음',fr,me)
     # ── R59-01: 보기 전용 새 창 ──
-    for nm,cp,n in (('뒤처진 이 판 사본 · 첫 열기 1회 실패','n',1),('뒤처진 이 판 사본 · 계속 실패 뒤 복구','n',100000),('이전 판 형식 사본(n 없음) · 첫 열기 1회 실패','o',1),('사본 없음 · 첫 열기 1회 실패','x',1)):
+    for nm,cp,n in (('뒤처진 이 버전 사본 · 첫 열기 1회 실패','n',1),('뒤처진 이 버전 사본 · 계속 실패 뒤 복구','n',100000),('이전 버전 형식 사본(n 없음) · 첫 열기 1회 실패','o',1),('사본 없음 · 첫 열기 1회 실패','x',1)):
         cx=ctx();a=pg(cx);sale(a,'정상 110',110000);a.evaluate(LSF);sale(a,'추가 330',330000)
         a.evaluate("location.hash='#/dash'");a.wait_for_timeout(300);a.evaluate("window.__lsf=0")
         if cp=='o':a.evaluate(f"(()=>{{const o=JSON.parse(localStorage.getItem('{KEY}'));delete o.n;delete o.cp;delete o.f;o.rev='oldx';o.S.me='u4';localStorage.setItem('{KEY}',JSON.stringify(o));}})()")

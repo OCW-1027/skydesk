@@ -89,7 +89,7 @@ let S=RV.newState(),L=led(S);ver(S,L,'초기');
     ok(Math.abs(g(R1,'1020').sale-s1)<1&&Math.abs(g(R1,'2010').sale-s2)<1&&s1>0&&s2>0&&Math.abs(g(R0,'1020').sale-s1-s2)<1&&R1.tie.every(t=>t.ok),'⑨ 15일부터 관리 부서 변경 — 14일까지 '+Math.round(s1/1e4)+'만 원은 한국영업팀, 15일부터 '+Math.round(s2/1e4)+'만 원은 일본지역본부, 합계 = 장부');
     const a51=AI[5100],k10=RV.CCI['1020'],k20=RV.CCI['2010'];ok(X1.accs.every(q=>Math.abs(X1.sum[q.a]+X1.com[q.a]-X1.led[q.a])<1&&Math.abs(X1.com[q.a])<1)&&Math.abs((X0.rows[k10][a51]-X1.rows[k10][a51])-(X1.rows[k20][a51]-X0.rows[k20][a51]))<1&&Math.abs(X1.rows[k20][a51]-X0.rows[k20][a51])>0,'⑨ 부서 손익도 날짜로 나눔 — 계정마다 부서 합 = 장부(공통 0), 판매 수수료 이동액 일치');
     ok(RV.ccOfAg(tk)==='2010'&&RV.ccOfAgD(tk,d15-1)==='1020'&&RV.ccOfAgD(tk,d15)==='2010'&&RV.ccAgHist()[0].d===d15,'⑨ 변경 내역 — 적용 시작일 기록');
-    Sc.cfg.cc.ag[tv.id]=[{m:M0,c:'2010'}];RV.ccSync(Sc,M0,T);ok(RV.ccOfAgD(tk,RV.ymFirst(M0)-1)==='1020'&&RV.ccOfAgD(tk,RV.ymFirst(M0))==='2010','⑨ 이전 판의 월 단위 내역은 그 달 1일부터로 읽음');}
+    Sc.cfg.cc.ag[tv.id]=[{m:M0,c:'2010'}];RV.ccSync(Sc,M0,T);ok(RV.ccOfAgD(tk,RV.ymFirst(M0)-1)==='1020'&&RV.ccOfAgD(tk,RV.ymFirst(M0))==='2010','⑨ 이전 버전의 월 단위 내역은 그 달 1일부터로 읽음');}
   else ok(true,'⑨ 전월 마감 상태 — 일 단위 시험 건너뜀');
   RV.ccSync(S,M0,T);}
 /* ⑩ 만료 수입 추정 인식 */

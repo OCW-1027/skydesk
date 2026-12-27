@@ -1,6 +1,6 @@
 /* SkyDesk Revenue — 화면 ⑥(v0.6): 자료 업로드 · 업로드 자료 분석
    탑승 구간 추출 양식의 파일을 이 브라우저 안에서 읽어(서버 전송 없음) 형식을 검사하고 집계한다. 개인정보 열은 읽지 않는다.
-   가상 파일(벨라에어)은 같은 양식으로 내려받거나 바로 올릴 수 있고, 올리면 장부의 월별 탑승 수익과 대조한다. */
+   가상 파일(벨라에어)은 같은 양식으로 다운로드하거나 바로 올릴 수 있고, 올리면 장부의 월별 탑승 수익과 대조한다. */
 (function(){
 'use strict';
 const RV=window.RV,U=window.UI,{dstr,ymOf,ymFirst,ymLast,ymStr}=RV,FD=RV.FEED;
@@ -32,7 +32,7 @@ async function ingest(src){if(A.fdBusy||!canE())return;A.fdBusy=1;A.fdErr='';U.r
   F.meta.name=name;F.meta.size=size;F.meta.enc=enc;F.meta.t=Date.now();A.feed=F;A.fdSrc=src;A.fdBusy=0;P.fd.m=0;await U.att.put('feed',F);
   logIt(`자료 파일 「${name}」을 읽었습니다(자료 ${N(F.meta.lines)}행 · 분석 반영 ${N(F.n)}행).`);U.render();U.toast(`파일을 읽었습니다 — 자료 ${N(F.meta.lines)}행 중 ${N(F.n)}행을 분석에 반영했습니다.`);}
 ACT.fdGen=()=>{const p=perOf(P.fd.per),parts=['﻿'],st=RV.feedExport(A.D,{from:p[0],to:p[1],bad:P.fd.bad},s=>parts.push(s)),a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob(parts,{type:'text/csv'}));a.download=fname(P.fd.per,P.fd.bad);document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},800);U.toast(`가상 파일을 내려받았습니다(${N(st.rows)}행).`);};
+  a.href=URL.createObjectURL(new Blob(parts,{type:'text/csv'}));a.download=fname(P.fd.per,P.fd.bad);document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},800);U.toast(`가상 파일을 다운로드했습니다(${N(st.rows)}행).`);};
 ACT.fdGenUp=()=>{A.fdMap=null;ingest({gen:{per:P.fd.per,bad:P.fd.bad}});};
 ACT.fdBad=()=>{P.fd.bad=P.fd.bad?0:1;U.render();};
 ACT.fdDel=()=>{const nm=A.feed&&A.feed.meta.name;A.feed=null;A.fdSrc=null;A.fdMap=null;A.fdErr='';U.att.put('feed',null);logIt(`업로드 자료 「${nm}」을 삭제했습니다.`);U.render();U.toast('업로드 자료를 삭제했습니다.');};
@@ -51,7 +51,7 @@ function vUp(){load();const E=canE(),F=A.feed,D=A.D,n=cntOf(P.fd.per),est=n*257;
     <p>예약 · 발권 시스템의 탑승 구간 추출 보고서와 같은 열 구조(머리말 5행 · 열 이름 1행 · 45개 열)로 만든 가상 파일입니다. 승객 · 예약번호 · 판매처 · 금액은 모두 이 데모에서 생성한 가상 값입니다.</p>
     <div class="bar">${segSel('fd.per',Object.keys(PERN).map(k=>[k,PERN[k]]),P.fd.per)}<button type="button" class="tg${P.fd.bad?' on':''}" data-act="fdBad" aria-pressed="${!!P.fd.bad}">오류 포함${P.fd.bad?' ✓':''}</button></div>
     <p class="sm mut">${PERN[P.fd.per]} — 약 ${N(n)}행 · ${mb(est)}. 「오류 포함」을 선택하면 검사 기능 시연용으로 필수 값 누락 · 날짜 오류 · 중복 행 등을 일정 간격으로 포함합니다.${est>60e6?' 큰 파일이므로 PC 사용을 권장합니다.':''}</p>
-    <div class="bar"><button type="button" class="btn g" data-act="fdGen">가상 파일 내려받기</button>${E?'<button type="button" class="btn" data-act="fdGenUp">가상 파일 업로드</button>':''}</div></section>`;
+    <div class="bar"><button type="button" class="btn g" data-act="fdGen">가상 파일 다운로드</button>${E?'<button type="button" class="btn" data-act="fdGenUp">가상 파일 업로드</button>':''}</div></section>`;
   const up=`<section><h2>파일 업로드</h2><p>추출 파일(CSV)을 선택하면 형식을 검사하고 집계합니다. 파일은 <b>이 브라우저 안에서만</b> 읽으며 서버로 전송하지 않습니다. 이름 · 생년월일 · 성별 · 국적 · 좌석 열은 읽지 않고, 예약번호 · 승객 번호 · 항공권 번호는 중복과 형식 검사에만 사용하고 보관하지 않습니다.</p>
     ${A.fdBusy?'<p class="note" id="fdProg" role="status">파일을 읽는 중입니다. 잠시 기다려 주십시오.</p>':E?`<div class="bar"><label class="btn" for="fdFile">파일 선택</label><input type="file" id="fdFile" accept=".csv,.CSV,text/csv" class="vh">${F?'<button type="button" class="btn q" data-act="fdDel">업로드 자료 삭제</button>':''}</div>`:''}
     ${A.fdErr?`<p class="ferr" role="alert">${A.fdErr}</p>`:''}</section>`;
