@@ -166,8 +166,8 @@ function sfCover(emps,ym,S,P,hol,stn){const n0=dnum(ym+'-01'),N=sfDays(ym),need=
     if(R('sup').m!=='O'){let bad=[];for(let i=0;i<48;i++)if(c[i]>0&&sp[i]===0)bad.push(i);if(bad.length)res.v.push({eid:'',d,k:'sup',lv:R('sup').m,msg:`감독자 없는 시간 ${sfRng(bad)}`});}
     const dw=hol.has(dstr(n))?8:isoDow(n),H=need[dw];if(H&&R('need').m!=='O'){const bad=[];let gap=0;for(let i=0;i<48;i++){const nd=+H[Math.floor(i/2)]||0;if(c[i]<nd){bad.push(i);gap=Math.max(gap,nd-c[i]);}}
       res.short[d]=gap;if(bad.length)res.v.push({eid:'',d,k:'need',lv:R('need').m,msg:`필요 인원 미달 ${sfRng(bad)}(최대 ${gap}명 부족)`});}}
-  res.bu=Object.keys(BU).sort();if(res.bu.length&&(R('need').m!=='O'||R('sup').m!=='O'))res.v.push({eid:'',d:N,k:'bu',lv:'W',msg:`휴게 시작이 비어 있는 근무(${res.bu.slice(0,6).join(' · ')}${res.bu.length>6?' 외':''})는 휴게 중에도 인원으로 셈 — 이 날의 인원 · 감독자 수는 휴게 위치 미확정 상태의 최대 인원이며 충족 확정이 아님. 「근무 패턴」에 휴게 시작을 입력하면 휴게 시간을 빼고 점검`});
-  const bi=Object.keys(BI).sort();if(bi.length)res.v.push({eid:'',d:N,k:'bi',lv:'W',msg:`휴게 시작이 근무 시간 밖인 근무(${bi.slice(0,6).join(' · ')}${bi.length>6?' 외':''}) — 입력 오류로 보고 휴게를 빼지 못함. 「근무 패턴」에서 휴게 시작을 수정해 주세요`});
+  res.bu=Object.keys(BU).sort();if(res.bu.length&&(R('need').m!=='O'||R('sup').m!=='O'))res.v.push({eid:'',d:N,k:'bu',lv:'W',msg:`휴게 시작이 비어 있는 근무(${res.bu.slice(0,6).join(' · ')}${res.bu.length>6?' 외':''})는 휴게 중에도 인원으로 계산 — 이 날의 인원 · 감독자 수는 휴게 위치 미확정 상태의 최대 인원이며 충족 확정이 아님. 「근무 패턴」에 휴게 시작을 입력하면 휴게 시간을 빼고 점검`});
+  const bi=Object.keys(BI).sort();if(bi.length)res.v.push({eid:'',d:N,k:'bi',lv:'W',msg:`휴게 시작이 근무 시간 밖인 근무(${bi.slice(0,6).join(' · ')}${bi.length>6?' 외':''}) — 입력 오류로 보고 휴게를 제외하지 못함. 「근무 패턴」에서 휴게 시작을 수정해 주세요`});
   return res;}
 function sfRng(ix){const o=[];let a=ix[0],b=ix[0];for(let i=1;i<=ix.length;i++){if(ix[i]===b+1){b=ix[i];continue;}o.push(sfT(a*30)+'–'+sfT(b*30+30));a=b=ix[i];}return o.slice(0,3).join(', ')+(o.length>3?tL(` 외 ${o.length-3}곳`,` +${o.length-3} more`):'');}
 
@@ -263,7 +263,7 @@ function sfReqImport(){const ym=SF.ym,N=sfDays(ym),emps=sfEmps(SF.stn,''),P=sfPa
     const ds=[];for(const part of a[1].split(/[,\s]+/)){const m=/^(\d+)(?:-(\d+))?$/.exec(part);if(!m)continue;for(let d=+m[1];d<=(+m[2]||+m[1]);d++)if(d>=1&&d<=N)ds.push(d);}
     const ty=a[2],v=/^(꼭|필수|required)/i.test(ty)?{t:'O',must:1}:/^(휴|희망|preferred|day off)/i.test(ty)?{t:'O',must:0}:/^(연|annual)/i.test(ty)?{t:'L',must:1}:P[ty]?{t:'S',c:ty}:null;if(!v||!ds.length){bad.push(ln);continue;}
     const r=by[e.id]=by[e.id]||JSON.parse(JSON.stringify(sfRec('req|'+ym+'|'+e.id)||{d:{}}));r.d=r.d||{};for(const d of ds){r.d[d]=Object.assign({},v);ok++;}}
-  for(const id in by)sfPut('req|'+ym+'|'+id,by[id]);sfRenderReq();sfFlash('sfRqMsg',`${ok}칸 가져왔습니다.${bad.length?` 알아볼 수 없는 줄 ${bad.length}개: ${bad.slice(0,2).join(' / ')}`:''}`);}
+  for(const id in by)sfPut('req|'+ym+'|'+id,by[id]);sfRenderReq();sfFlash('sfRqMsg',`${ok}칸 가져왔습니다.${bad.length?` 인식할 수 없는 줄 ${bad.length}개: ${bad.slice(0,2).join(' / ')}`:''}`);}
 
 /* 직원 탭 */
 function sfRenderEmp(){const emps=sfEmps(SF.stn,SF.dept),can=sfCan(SF.stn);const _S=sfSetOf(SF.stn),_PT=sfaPT(sfPats(),_S);

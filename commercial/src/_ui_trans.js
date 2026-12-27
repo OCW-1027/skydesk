@@ -140,7 +140,7 @@ function srpLead(R){const S=R.S,S0=R.S0,P=R.P,C=R.C,cu=S.dsr.cur,a=[];if(!S.dep&
     else if(S.dsr.tot)a.push(`Airport sales were <b>${trMon(S.dsr.tot,cu)}</b>.`);
     if(R.chk.length)a.push('Check: '+R.chk.slice(0,3).map(x=>srpRaw(srpAttention(x))).join(' · ')+(R.chk.length>3?' …':''));return a.join(' ');}
   let s=`<b>${S.dep+S.arr}편</b> 운항(결항 ${S.cnl})`;if(S.lf!=null){s+=`, ${R.lfLab} <b>${trPct(S.lf)}%</b>`;if(S0.lf!=null){const df=S.lf-S0.lf;s+=Math.abs(df)<.05?`로 ${P.pv}와 같습니다`:`로 ${P.pv}보다 <b>${Math.abs(df).toFixed(1)}p</b> ${df>0?'올랐습니다':'내렸습니다'}`;}else s+='입니다';}else s+='입니다';a.push(s+'.');
-  if(S.otpG!=null){let t=`지상 원인 정시율은 <b>${trPct(S.otpG)}%</b>로 목표(${C.tg}%)${S.otpG>=C.tg?'를 지켰':'에 못 미쳤'}`;
+  if(S.otpG!=null){let t=`지상 원인 정시율은 <b>${trPct(S.otpG)}%</b>로 목표(${C.tg}%)${S.otpG>=C.tg?'를 달성했':'에 미달했'}`;
     if(S.dsr.tot){const g=S0.dsr.tot?(S.dsr.tot/S0.dsr.tot-1)*100:null;t+=`고, 공항 판매는 <b>${trMon(S.dsr.tot,cu)}${g!=null?'('+trSgn(g,0)+'%)':''}</b>입니다`;}else t+='습니다';a.push(t+'.');}
   else if(S.dsr.tot)a.push(`공항 판매는 <b>${trMon(S.dsr.tot,cu)}</b>입니다.`);
   if(R.chk.length)a.push(R.chk.slice(0,3).join(' · ')+(R.chk.length>3?' 등':'')+'은 확인이 필요합니다.');return a.join(' ');}

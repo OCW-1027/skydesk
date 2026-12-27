@@ -305,7 +305,7 @@ async function cwRsSave(){const p=(CW.rsP||[]).find(x=>x.uid===CW.rsEd),X=CW.rsX
 async function cwHcFix(id){const c=(CW.hc||[]).find(x=>x.id===id);if(!c)return;const cd=await gApi('GET',`crew/cand?pair=${encodeURIComponent(c.pair)}&pos=${c.pos}`);if(!cd.ok){noticeMsg(cd.err||'배정 후보를 불러오지 못했습니다.',1);return;}
   const b=(cd.rows||[]).find(x=>x.ok);if(!b){noticeMsg('규정에 맞는 교체 후보가 없습니다. 「페어링 열기」에서 직접 지정해 주세요.',1);return;}
   if(!await ask(`${c.code} ${CW_POS[c.pos]||c.pos}: ${c.nm} → ${b.nm}(최근 28일 비행 ${cwHrs(b.ft28)})로 변경하시겠습니까?${c.st==='pub'?`\n확정된 근무라 ${c.nm}님에게 취소 알림이 가고, ${b.nm}님의 새 배정은 작성 중으로 표시됩니다(스케줄 확정 때 알림).`:''}`))return;
-  /* W490-04: 새 배정과 기존 배정 해제을 서버에서 한 번에(replace) — 새 배정이 안 되면 기존 배정과 이 카드는 그대로 */
+  /* W490-04: 새 배정과 기존 배정 해제를 서버에서 한 번에(replace) — 새 배정이 안 되면 기존 배정과 이 카드는 그대로 */
   const a=await gApi('POST','crew/assign',{pair:c.pair,pos:c.pos,uid:b.uid,replace:c.id});
   noticeMsg(a.ok?`${c.code}: ${c.nm} → ${b.nm}로 변경했습니다.`:`${b.nm}님으로 변경하지 못했습니다(${a.err||'오류'}). ${c.nm}님 배정은 그대로 두었습니다 — 「페어링 열기」에서 직접 지정해 주세요.`,!a.ok);cwLoad();}
 window.__CW=CW;window.__cwLoad=()=>cwLoad();window.__cwDraw=()=>cwDraw();window.__cwT={cwAlT:v=>{if(v!=null)CW_AL_T=v;return [CW_AL_T,CW_AL_N];},cwAlCnt,cwAlFail,cwCabChk,cwAlScan,cwRowsOf,cwBcSig,cwMoRun,cwMoMatch,cwMoFill,cwPct,cwMvNeed};   // 시험용
@@ -329,7 +329,7 @@ async function cwDmRun(){const k=CW.dmSeq=(CW.dmSeq||0)+1;await cwCfgSync();cons
     const ppl=S.list.map(p=>({uid:p.uid,nm:NM[p.uid]||p.uid,demo:/^demo/.test(p.uid),job:p.job,rank:p.rank,base:p.base,ft:p.ft,days:p.inM,L:(P[p.uid]||[]).sort((a,b)=>a.s-b.s)})).sort((a,b)=>(a.base<b.base?-1:a.base>b.base?1:0)||(a.job<b.job?-1:a.job>b.job?1:0)||(a.nm<b.nm?-1:1));
     const ML=new Set(L.filter(l=>!l.dh&&l.dep>=lo&&l.dep<hi).map(l=>l.k)),CN=new Map();sel.forEach(r=>r.duties.forEach(d=>d.legs.filter(inM).forEach(l=>CN.set(l.k,(CN.get(l.k)||0)+1))));
     CW.dm={ym:cwYm(lo),legN:ML.size,legMiss:[...ML].filter(x=>!CN.has(x)).length,legDup:[...CN.values()].filter(n=>n>1).length,nRot:sel.length,nSb:SB.length,real:real.length,add:add.length,stats:CREWA.rosterStats(S,Q),asg:S.out.asg.length,ppl,ms:Date.now()-t0};CW.dmPg=0;
-  }catch(e){console.error(e);noticeMsg('시연을 돌리지 못했습니다: '+(e.message||e),1);}
+  }catch(e){console.error(e);noticeMsg('시연을 실행하지 못했습니다: '+(e.message||e),1);}
   if(k===CW.dmSeq){CW.dmBusy='';if(CW.view==='dm')cwDraw();}}
 function cwDm(el){$('cwTtl').textContent='시연 모드';$('cwBar').innerHTML='';const [lo]=cwDmRange(),D=CW.dm&&CW.dm.ym===cwYm(lo)?CW.dm:null,busy=CW.dmBusy;
   const nav=`<div class="cwrange"><button class="btn sm" data-cw="dmmv" data-v="-1" aria-label="이전 달"${busy?' disabled':''}>◀</button><b>${cwYm(lo)}</b><button class="btn sm" data-cw="dmmv" data-v="1" aria-label="다음 달"${busy?' disabled':''}>▶</button></div>`;

@@ -210,7 +210,7 @@ const gMuted=cid=>{const c=GS.chans.find(x=>x.id===cid);return !!(c&&c.mute);};
 const gStOf=uid=>{let st='',tx='';if(GS.on){const x=GS.users.find(y=>y.id===uid);if(x){st=x.st;tx=x.stt||'';}}else if(uid&&uid===GS.lme){const o=u().gSt||{};st=o.st;tx=o.txt||'';}else if(GSTDEMO[uid]){st=GSTDEMO[uid][0];tx=GSTDEMO[uid][1];}return st&&GST[st]?{ic:GST[st][0],nm:GST[st][1],txt:tx}:null;};   // 3.42: 시연판도 — 내 상태는 이 기기에
 const gStHtml=uid=>{const s=gStOf(uid);return s?`<span class="gst" title="${esc(s.nm+(s.txt?' — '+s.txt:''))}">${s.ic}</span>`:'';};
 function gStatusDlg(){const me=GS.on?GS.users.find(x=>x.id===GS.me.id)||{}:{st:(u().gSt||{}).st||'',stt:(u().gSt||{}).txt||''};
-  msgDlg('내 상태',`<p class="msg">${GS.on?tL('이름 옆에 보여 동료가 바로 알 수 있습니다.','Shown next to your name so colleagues can see it.'):tL('시연판입니다 — 이 기기에서만 보입니다.','Demo — visible on this device only.')} 「상태 삭제」로 되돌립니다. 접속 · 자리 비움(10분 넘게 움직임 없음)은 자동으로 표시됩니다.</p><div class="gstl">${Object.keys(GST).map(k=>`<button class="btn${me.st===k?' pri':''}" data-st="${k}">${GST[k][0]} ${GST[k][1]}</button>`).join('')}</div><label class="fld"><span>한 줄 설명(선택)</span><input id="gStT" maxlength="40" value="${esc(me.stt||'')}" placeholder="예: 15시까지 · 12/24 복귀"></label><div class="mgdf"><button class="btn" data-st="">상태 삭제</button></div>`,el=>{
+  msgDlg('내 상태',`<p class="msg">${GS.on?tL('이름 옆에 보여 동료가 바로 알 수 있습니다.','Shown next to your name so colleagues can see it.'):tL('시연판입니다 — 이 기기에서만 보입니다.','Demo — visible on this device only.')} 「상태 삭제」로 되돌립니다. 접속 · 자리 비움(10분 넘게 사용하지 않음)은 자동으로 표시됩니다.</p><div class="gstl">${Object.keys(GST).map(k=>`<button class="btn${me.st===k?' pri':''}" data-st="${k}">${GST[k][0]} ${GST[k][1]}</button>`).join('')}</div><label class="fld"><span>한 줄 설명(선택)</span><input id="gStT" maxlength="40" value="${esc(me.stt||'')}" placeholder="예: 15시까지 · 12/24 복귀"></label><div class="mgdf"><button class="btn" data-st="">상태 삭제</button></div>`,el=>{
     el.querySelectorAll('[data-st]').forEach(b=>b.addEventListener('click',async()=>{if(!GS.on){u().gSt={st:b.dataset.st,txt:b.dataset.st?el.querySelector('#gStT').value.trim().slice(0,40):''};dirty();msgDlgX();msgRender();return;}const r=await gApi('POST','me/status',{st:b.dataset.st,txt:b.dataset.st?el.querySelector('#gStT').value.trim():''});if(!r.ok){noticeMsg(r.err||'변경하지 못했습니다.',1);return;}msgDlgX();GS.cv='';await gSync();}));});}
 async function gPin(pid){const r=await gApi('POST','msgs/'+gE(pid)+'/pin');if(!r.ok){noticeMsg(r.err||'처리하지 못했습니다.',1);return;}noticeMsg(r.on?'채널 위에 고정했습니다.':'고정을 해제했습니다.');GS.cv='';await gSync();}
 async function gSave(pid){const r=await gApi('POST','msgs/'+gE(pid)+'/save');if(!r.ok){noticeMsg(r.err||'처리하지 못했습니다.',1);return;}if(r.on)GS.saved.add(pid);else GS.saved.delete(pid);noticeMsg(r.on?'나중에 보기에 저장했습니다.':'저장을 취소했습니다.');msgRender();}
@@ -221,12 +221,12 @@ function gPinsOf(cid){const c=GS.chans.find(x=>x.id===cid);return c&&c.pins||[];
 function gImgSmall(file){return new Promise((ok,no)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,64/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);
   let d=c.toDataURL('image/png');if(d.length>22000)d=c.toDataURL('image/webp',0.85);if(d.length>22000||!/^data:image\/webp/.test(d)&&d.length>22000)d=c.toDataURL('image/jpeg',0.8);ok(d);};img.onerror=()=>{URL.revokeObjectURL(u);no();};img.src=u;});}
 /* ═════════ 3.42: 접속 표시 · 시연판 상태 · @본부/부서/파트 · 나에게 보내기 · 할 일 체크 · 꾸미기(이 기기에만 저장) ═════════ */
-/* 접속 표시: 1 = 접속 중(초록), 2 = 자리 비움(10분 넘게 움직임 없음 · 창을 내려 둠, 노랑), 0 = 접속 안 함 */
+/* 접속 표시: 1 = 접속 중(초록), 2 = 자리 비움(10분 넘게 사용하지 않음 · 창을 내려 둠, 노랑), 0 = 접속 안 함 */
 const gIdle=()=>document.visibilityState!=='visible'||Date.now()-GS.act>600e3;
 const gDemoN=id=>[...String(id)].reduce((a,c)=>a+c.charCodeAt(0),0)%5;
 function gPres(uid){if(!uid||uid==='sys')return 0;if(GS.on)return (GS.pres||{})[uid]||0;if(uid===GS.lme)return gIdle()?2:1;if(/^P\d\d$/.test(uid)){const n=gDemoN(uid);return n?(n===1?2:1):0;}return 0;}
 const gPresDot=uid=>{const n=gPres(uid);return n?`<i class="gpd p${n}" title="${n===1?'접속 중':'자리 비움'}"></i>`:'';};
-const gPresTxt=uid=>['접속 안 함','🟢 접속 중','🟡 자리 비움(10분 넘게 움직임 없음)'][gPres(uid)];
+const gPresTxt=uid=>['접속 안 함','🟢 접속 중','🟡 자리 비움(10분 넘게 사용하지 않음)'][gPres(uid)];
 /* 시연판 상태: 내 상태는 이 기기(사용자 설정)에, 가상 직원은 정해진 상태 */
 const GSTDEMO={P04:['meet','15시까지 동계 스케줄 회의'],P14:['trip','ICN 출장 · 금요일 복귀'],P18:['off','12/24까지 휴가'],P07:['focus','']};
 /* @본부 · @부서(팀) · @파트 — 조직도에 있는 이름으로 그 조직 전원을 부름 */

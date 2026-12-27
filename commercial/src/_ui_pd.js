@@ -94,7 +94,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-pd]'
   if(k==='rev'){pdRatesRead();const i=+b.closest('.pdrate').dataset.i,x=PD.ed[i];PD.ed.splice(i+1,0,Object.assign({},x,{k:'',d0:''}));pdDraw();const el=document.querySelector(`.pdrate[data-i="${i+1}"] [data-f=d0]`);if(el)el.focus();return;}
   if(k==='rdel'){pdRatesRead();PD.ed.splice(+b.closest('.pdrate').dataset.i,1);pdDraw();return;}
   if(k==='rsave'){const R=pdRatesRead().map(x=>Object.assign({},x)),m=$('pdRm');for(const x of R){const er=PDR.rateErr(x);if(er){m.textContent=er;return;}}b.disabled=true;const r=await gApi('POST','pd/rates',{rows:R});b.disabled=false;if(!r.ok){m.textContent=r.err||'저장하지 못했습니다.';return;}noticeMsg(`기준표 ${r.n}줄을 저장했습니다.`);PD.ed=null;pdOpen();return;}
-  if(k==='csave'){const C=pdCfgRead(),D=PDR.DEFAULT,o={},m=$('pdCm');for(const k2 of Object.keys(D))if(JSON.stringify(C[k2])!==JSON.stringify(D[k2]))o[k2]=C[k2];if((C.meal||[]).some(v=>!Number.isFinite(v))||(C.meal||[]).reduce((a,v)=>a+v,0)!==100){m.textContent='끼니 비율 합계를 100으로 맞춰 주세요.';return;}
+  if(k==='csave'){const C=pdCfgRead(),D=PDR.DEFAULT,o={},m=$('pdCm');for(const k2 of Object.keys(D))if(JSON.stringify(C[k2])!==JSON.stringify(D[k2]))o[k2]=C[k2];if((C.meal||[]).some(v=>!Number.isFinite(v))||(C.meal||[]).reduce((a,v)=>a+v,0)!==100){m.textContent='식사별 비율 합계를 100으로 맞춰 주세요.';return;}
     b.disabled=true;const r=await gApi('POST','pd/cfg',{cfg:o});b.disabled=false;if(!r.ok){m.textContent=r.err||'저장하지 못했습니다.';return;}noticeMsg('계산 규칙을 저장했습니다. 다음 「계산」부터 적용됩니다.');pdOpen();return;}
 });
 /* 3.94.0 기타 승무 수당 건수 한 줄 */

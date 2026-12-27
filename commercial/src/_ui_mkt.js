@@ -71,7 +71,7 @@ function mkMrgApply(D){if(!D)return;if(!D.a0)D.a0=D.a.slice();for(const m of AL_
 async function mkLoad(){
   if(MK.d||MK.busy)return;MK.busy=true;MK.stale=false;const mode=MK.srcMode;   /* 3.43.2(S41-01): 받는 중에 자료 기준을 변경하면 끝난 뒤 마지막 기준으로 다시 계산 */MK.err='';{const g=mkCfgSig();MK.cfgPa=g.pa;MK.cfgSeat=g.seat;}mkRender();
   try{
-    if(typeof DecompressionStream==='undefined')throw new Error('이 브라우저는 압축 해제을 지원하지 않습니다. 최신 Chrome · Edge · Safari에서 열어 주세요.');
+    if(typeof DecompressionStream==='undefined')throw new Error('이 브라우저는 압축 해제를 지원하지 않습니다. 최신 Chrome · Edge · Safari에서 열어 주세요.');
     await needJs('data_mkt',()=>typeof MKT_B64!=='undefined');
     const bin=Uint8Array.from(atob(MKT_B64),c=>c.charCodeAt(0));
     const txt=await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text();

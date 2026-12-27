@@ -502,7 +502,7 @@ function dpxDraw(){const box=document.querySelector('#dpxDlg .gbox');if(!box)ret
   <p class="msg">항공포털(어느 화면이든)에서 단추를 누르면 기간을 묻습니다(기본 = 조회 가능한 지난주 ${r0} ~ ${r1}). 15개 공항 × 국제 · 국내 × 날짜별로 받아 <b>airportal_daily_…csv</b> 한 파일로 다운로드합니다. 그 파일을 아래에 업로드합니다. 항공포털에서 직접 다운로드한 「일자별 통계」 엑셀도 업로드할 수 있습니다(날짜 열이 없으면 기간 입력).</p>
   <div class="fields"><label class="fld"><span>기간 시작(엑셀용)</span><input type="date" id="dpxF" value="${r0}"></label><label class="fld"><span>끝 날</span><input type="date" id="dpxT" value="${r1}"></label><label class="fld"><span>파일(csv · xlsx)</span><input type="file" id="dpxFile" accept=".csv,.xlsx,.txt"></label><button class="btn sm" id="dpxRead">읽기</button></div>
   <div class="fields"><label class="fld fgrow"><span>또는 표를 복사해 붙여넣기</span><textarea id="dpxTxt" rows="2"></textarea></label></div>
-  <p class="msg" id="dpxMsg">${P?`읽은 줄 ${P.n.toLocaleString()} · 노선 × 항공사 × 날짜 ${P.rows.length.toLocaleString()}개 · 기간 ${P.from} ~ ${P.to}${P.al?' · 항공사별':' · 항공사 구분 없음'}${P.skip?` · 제외한 줄 ${P.skip}`:''}${Object.keys(P.unAp).length?` · 알아보지 못한 공항: ${esc(Object.keys(P.unAp).slice(0,8).join(', '))}`:''}`:''}</p>
+  <p class="msg" id="dpxMsg">${P?`읽은 줄 ${P.n.toLocaleString()} · 노선 × 항공사 × 날짜 ${P.rows.length.toLocaleString()}개 · 기간 ${P.from} ~ ${P.to}${P.al?' · 항공사별':' · 항공사 구분 없음'}${P.skip?` · 제외한 줄 ${P.skip}`:''}${Object.keys(P.unAp).length?` · 인식하지 못한 공항: ${esc(Object.keys(P.unAp).slice(0,8).join(', '))}`:''}`:''}</p>
   ${P?`<div class="fields"><button class="btn pri sm" id="dpxSave">이 자료 저장</button><span class="msg">같은 기간의 자료는 새 자료로 대체합니다. 이 브라우저(PC)에 저장됩니다.</span></div>`:''}
   <h4 class="mkh4">저장된 자료</h4>${L.length?`<div class="tscroll"><table class="spt"><tr><th>기간</th><th>줄</th><th>탑승객</th><th>항공사별</th><th>가져온 날</th><th></th></tr>${L.map((x,i)=>`<tr><td class="c mono">${esc(x.from)} ~ ${esc(x.to)}</td><td>${x.rows.length.toLocaleString()}</td><td>${mkFmt(x.rows.reduce((s,r)=>s+(r.length>5?r[4]:r[3]),0))}</td><td class="c">${x.rows.some(r=>r.length>5&&r[3])?tL('예','Yes'):tL('아니요','No')}</td><td class="c mono">${hTime(x.at).slice(0,10)}</td><td class="c"><button class="btn sm danger" data-dpxdel="${i}">삭제</button></td></tr>`).join('')}</table></div>`:'<p class="msg">아직 없습니다.</p>'}`;
   const bm=$('dpxBm');bm.setAttribute('href','javascript:'+encodeURIComponent(code));bm.onclick=e=>{e.preventDefault();noticeMsg('이 단추는 즐겨찾기 줄로 끌어다 놓은 뒤, 항공포털 화면에서 누릅니다.');};
@@ -516,7 +516,7 @@ function dpxDraw(){const box=document.querySelector('#dpxDlg .gbox');if(!box)ret
 /* ── 자료 대조(항공포털 ↔ 실시간 수집) · 자료 확인 알림 ── */
 const msupYm=()=>today().slice(0,7);
 function msupDataAlerts(){const I=MSUP.A.idx,out=[];if(!I||!I.to)return out;const lag=dnum(today())-dnum(I.to);
-  if(lag>4)out.push({sv:1,k:'stale',t:`항공포털 실적이 ${esc(I.to)}에서 멈춤(${lag-1}일 늦음) — 자동 갱신(GitHub 「항공포털 실적 이어 붙이기」)이 돌지 않았습니다. GitHub Actions에서 「Run workflow」로 직접 실행하거나 관리자에게 알려 주세요. 그동안은 실시간 수집 자료로 채웁니다.`});
+  if(lag>4)out.push({sv:1,k:'stale',t:`항공포털 실적이 ${esc(I.to)}에서 멈춤(${lag-1}일 늦음) — 자동 갱신(GitHub 「항공포털 실적 이어 붙이기」)이 실행되지 않았습니다. GitHub Actions에서 「Run workflow」로 직접 실행하거나 관리자에게 알려 주세요. 그동안은 실시간 수집 자료로 채웁니다.`});
   if((DB.ui||{}).spChk!==msupYm())out.push({sv:0,k:'month',t:`이번 달(${msupYm()}) 공급 자료 대조 확인 — 항공포털 실적과 실시간 수집의 공항별 운항 편수를 비교해 큰 차이가 없는지 봅니다(한 달에 한 번).`});
   return out;}
 function msupCmpCard(){const I=MSUP.A.idx,L=(MSUP.idx&&MSUP.idx.days)||[];if(!I)return '';

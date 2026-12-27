@@ -60,6 +60,12 @@ async def main():
                     await A.unroute('**/api/g/adsb?*');await A.click('#lvPosGo');await A.wait_for_function("/편 수신/.test(document.getElementById('lvPosMsg').textContent)",timeout=15000)
                     chk(await A.evaluate("!(__ADS.hold>Date.now())"),'PC: 정상 응답이 오면 자동 갱신 쉼 해제')
                 sw=await A.evaluate("document.documentElement.scrollWidth");chk(sw<=w+1,f'{dv}: 가로 넘침 없음',sw)
+                chk('속도 · 방향으로 계산' in await A.inner_text('#lvPosMap'),f'{dv}: 받는 사이 계산 위치 안내')
+                if dv=='PC':   # 3.195.0 adsb.lol 키: 서버가 알려 준 간격 동안 자동 갱신 쉼, 직접 누르면 조회
+                    h2=[]
+                    async def rttl(r):h2.append(1);await r.fulfill(json={'ok':True,'src':'adsb.lol (ODbL)','ttl':300,'t':0,'ac':[]})
+                    await A.route('**/api/g/adsb?*',rttl);await A.click('#lvPosGo');await A.wait_for_timeout(600);await A.evaluate('__adsAuto()');await A.wait_for_timeout(600)
+                    chk(len(h2)==1,'PC: 간격 동안 자동 갱신 쉼',h2);await A.click('#lvPosGo');await A.wait_for_timeout(600);chk(len(h2)==2,'PC: 직접 불러오기는 조회',h2);await A.unroute('**/api/g/adsb?*')
                 if dv=='PC':await A.evaluate("document.getElementById('lvPos').scrollIntoView()");await A.screenshot(path='/tmp/shot234.png')
                 await cx.close()
             await b.close()

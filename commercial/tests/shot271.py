@@ -22,7 +22,7 @@ async def main():
             A=await lg('ocw','Garrula-2026')
             r=await A.ev("""(()=>{const t=dnum(today()),now=Date.now()/60000,L=genLegs((t-1)*1440,(t+2)*1440).filter(l=>!l.cnl),R=LV.recs;let o={n:L.length,rec:0,fut:0,bad:0,dep:0,arr:0,neg:0};
               for(const l of L){const x=R[l.id];if(!x)continue;o.rec++;if(x.atd!=null){o.dep++;if(x.atd>now)o.bad++;}if(x.ata!=null){o.arr++;if(x.ata>now||x.ata<=x.atd)o.bad++;}if(l.dep>now+180)o.fut++;}
-              const S=[];for(let d=t-31;d<t;d++)for(const l of genLegs(d*1440,(d+1)*1440))if(!l.cnl&&l.dep>=d*1440&&l.dep<(d+1)*1440)S.push([l,opxAuto(l)]);
+              const S=[];for(let d=t-31;d<t;d++)for(const l of genLegs(d*1440,(d+1)*1440))if(!l.cnl&&l.dep>=d*1440&&l.dep<(d+1)*1440&&l.arr<now-300)S.push([l,opxAuto(l)]);
               const z=S.filter(x=>x[1]);o.m=S.length;o.mz=z.length;o.otp=Math.round(z.filter(([l,a])=>a.atd-l.dep<15).length/z.length*1000)/10;
               const by={};let br=0,re=0;S.sort((a,b)=>a[0].dep-b[0].dep).forEach(([l,a])=>{const x=floOf(l),p=by[x.l.tail];if(p&&p.l.to===l.from){if(a.atd<p.a.ata)br++;if(x.c.some(c=>c[0]==='93'))re++;}by[x.l.tail]={l,a};});o.br=br;o.re=re;const U=u();U.start=dstr(t-13);U.days=14;refresh();const V=genLegs((t-13)*1440,t*1440).filter(l=>!l.cnl&&l.dep<now),bt={};o.vn=V.length;o.vt=V.filter(l=>l.tail).length;o.vb=0;V.forEach(l=>{const a=opxAuto(l),p=bt[l.tail];if(p&&p.l.to===l.from&&a&&a.atd<p.a.ata){o.vb++;(o.vx=o.vx||[]).push([p.l.id,p.l.tail,p.a.atd-p.l.dep,p.a.ata-p.l.arr,l.id,l.dep-p.l.arr,a.atd-l.dep,floBlk(Math.floor(dnum(l.date)/7))[p.l.id]?1:0]);}if(a)bt[l.tail]={l,a};});U.start=dstr(t);U.days=3;refresh();
               o.opd=Object.keys(DB.opd).length;o.src=lvCfg().src;return o;})()""")

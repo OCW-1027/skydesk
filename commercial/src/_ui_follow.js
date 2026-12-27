@@ -38,7 +38,7 @@ const FLW=()=>{const crew=()=>['fc','cc'].includes(window.__job||''),D=id=>`#cwS
   ['#chart .bar.leg:not(.clipL):not(.clipR)','c',tL('편 선택','Choose a flight'),tL('바를 하나 누르면 「선택 상세」에 시각 · 좌석 · 예약이 표시됩니다.','Select a bar to see its times, seats and bookings.'),''],
   ['#dw-det .dl','v',tL('상세 확인','Check the details'),tL('출발 · 도착 시각과 점검 결과를 확인합니다.','Check the departure and arrival times and any warnings.'),''],
   ['[data-act="d15"]','c',tL('15분 늦추기','Delay by 15 minutes'),tL('누르면 바가 오른쪽으로 움직입니다. 바를 직접 끌어도 됩니다.','The bar moves to the right. You can also drag the bar.'),''],
-  ['#dwTab [data-v="iss"]','c',tL('점검 결과 보기','Open the check results'),tL('시각을 변경해서 연결 시간이나 운항 제한에 걸린 편이 있으면 여기에 표시됩니다.','Any connection or curfew problem caused by the change is listed here.'),''],
+  ['#dwTab [data-v="iss"]','c',tL('점검 결과 보기','Open the check results'),tL('시각을 변경해서 연결 시간이나 운항 제한에 해당하는 편이 있으면 여기에 표시됩니다.','Any connection or curfew problem caused by the change is listed here.'),''],
   ['#undo','c',tL('되돌리기','Undo'),tL('연습이므로 방금 변경한 시각을 되돌립니다. 여러 번 누르면 차례로 되돌아갑니다.','Undo the change you just made. Select it again to go further back.'),'']]},
  {id:'book',pg:'entry',g:'entry',acc:'sales',t:tL('예약 입력하기','Enter bookings'),s:[
   ['#enStn','v',tL('공항 선택','Choose an airport'),tL('담당 공항만 보려면 여기에서 선택합니다.','Choose an airport to see only its flights.'),''],
@@ -49,7 +49,7 @@ const FLW=()=>{const crew=()=>['fc','cc'].includes(window.__job||''),D=id=>`#cwS
  {id:'month',pg:'crw',g:'crw',acc:'schedule',ok:()=>CW.cfg?cwCan('plan'):!crew(),t:tL('승무원 월간 스케줄 만들기','Build the monthly crew roster'),s:[
   [D('mo'),'c',tL('월간 편성 열기','Open Monthly planning'),tL('「월간 편성」을 누릅니다. 메뉴가 없으면 편성 권한이 없는 계정입니다.','Select Monthly planning. If it is missing, your account cannot plan rosters.'),''],
   ['#cwMain [data-cw="mosc"]','c',tL('기지 선택','Choose a base'),tL('편성할 기지를 누릅니다.','Select the base to plan.'),'',{r:'.wkchips'}],
-  ['#cwMain [data-cw="mogen"]','c',tL('페어링 미리 보기','Preview pairings'),tL('바차트의 편을 하루 근무 · 숙박 근무로 묶은 결과를 표시합니다. 아직 저장되지 않습니다.','Flights are grouped into day and layover duties. Nothing is saved yet.'),''],
+  ['#cwMain [data-cw="mogen"]','c',tL('페어링 미리 보기','Preview pairings'),tL('바차트의 편을 당일 근무 · 숙박 근무로 묶은 결과를 표시합니다. 아직 저장되지 않습니다.','Flights are grouped into day and layover duties. Nothing is saved yet.'),''],
   ['#cwMain [data-cw="moput"]','v',tL('서버에 등록','Save the pairings'),tL('미리 본 페어링을 저장하는 단추입니다. 연습할 때는 누르지 않아도 됩니다.','This saves the pairings you previewed. You can leave it while practising.'),'o'],
   ['#cwMain [data-cw="morun"]','v',tL('자동 배정','Automatic assignment'),tL('규정과 자격, 휴가를 확인해 승무원을 채웁니다. 결과를 본 뒤에 저장합니다.','Crew are assigned with rules, qualifications and leave checked. Review the result before saving.'),''],
   ['#cwMain [data-cw="mopub"]','v',tL('스케줄 확정(발행)','Publish the roster'),tL('승무원에게 알림이 가는 단추입니다. 빈자리와 점검 결과를 확인한 뒤에 누릅니다.','Crew are notified when you publish. Check open positions and warnings first.'),'']]},

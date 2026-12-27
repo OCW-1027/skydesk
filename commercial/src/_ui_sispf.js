@@ -55,7 +55,7 @@ function sisPl(){const v=$('sisV'),y=splYear(),R=splRows(),n=Object.keys(R).leng
    <p class="msg">「계획 양식 다운로드」로 받은 CSV를 엑셀에서 수정한 뒤 CSV로 저장해 업로드하면, 그 노선 · 달의 비교 「계획」이 올린 값으로 바뀝니다(보고서 · 요약 · 노선별 모두). 올리지 않은 노선 · 달은 지금처럼 전년 실적 기반 추정입니다.</p>
    <div class="sfr"><span class="lb">연도</span>${yrs.map(k=>sisChip('sply',k,k+'년',k===y)).join('')}</div>
    <div class="sfr"><button class="btn" data-spla="tpl">${y}년 계획 양식 다운로드</button><label class="btn bp spl-up">CSV 업로드<input type="file" id="splFile" accept=".csv,text/csv" hidden></label>${n?`<button class="btn" data-spla="clr">${y}년 올린 계획 지우기(${mine.length}칸)</button>`:''}</div>
-   <div id="splMsg" class="srmsg">${n?`올린 계획 ${n.toLocaleString()}칸(노선 · 달)${DB.sisPlan.t?` · 마지막 ${esc(new Date(DB.sisPlan.t).toLocaleString())}`:''}. 진하게 보이는 칸이 올린 값입니다.`:'아직 올린 계획이 없습니다.'}</div>
+   <div id="splMsg" class="srmsg">${n?`올린 계획 ${n.toLocaleString()}칸(노선 · 달)${DB.sisPlan.t?` · 마지막 ${esc(new Date(DB.sisPlan.t).toLocaleString())}`:''}. 진하게 보이는 칸이 업로드한 값입니다.`:'아직 올린 계획이 없습니다.'}</div>
    <div class="stw"><table class="stbl" id="splTbl"><thead><tr><th>노선(탑승객)</th>${ms.map(m=>`<th>${+m.slice(5)}월</th>`).join('')}</tr></thead><tbody>${rts.slice(0,120).map(rk=>`<tr><td class="nm">${esc(rk)}</td>${ms.map(m=>cell(rk,m)).join('')}</tr>`).join('')}</tbody></table></div>
    ${rts.length>120?`<p class="msg">노선 ${rts.length}개 중 120개 표시 — 양식에는 전체가 들어 있습니다.</p>`:''}</div>`;}
 function splTpl(){const y=splYear(),P=splBase(y),R=splRows();

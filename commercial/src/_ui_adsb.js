@@ -27,13 +27,22 @@ function adsIssue(r){
   if(a.includes('alAccess'))out.push(tL('airplanes.live 키와 접근 권한을 확인하세요.','Check the airplanes.live key and access permissions.'));
   if(a.includes('alLimit'))out.push(tL('airplanes.live의 사용 한도에 도달했습니다.','The airplanes.live request limit was reached.'));
   if(a.includes('alWait'))out.push(tL('airplanes.live 조회를 잠시 중지했습니다.','Requests to airplanes.live are temporarily paused.'));
+  if(a.includes('lolAccess'))out.push(tL('adsb.lol 키를 확인하세요.','Check the adsb.lol key.'));
+  if(a.includes('lolLimit'))out.push(tL('adsb.lol의 사용 한도에 도달했습니다.','The adsb.lol request limit was reached.'));
+  if(a.includes('lolWait'))out.push(tL('adsb.lol 조회를 잠시 중지했습니다.','Requests to adsb.lol are temporarily paused.'));
   return out.join(' ');
+}
+/* 3.195.0 F25 받는 사이의 위치: 마지막으로 받은 속도 · 방향으로 최대 5분까지 옮겨 그림(계산 위치). 지상 · 속도나 방향을 모르는 편은 받은 자리 그대로 */
+function adsMv(a){
+  if(!a||a.none||a.gnd||a.seen==null||a.trk==null||!(a.gs>40)||Math.abs(a.lat)>85)return a;
+  const s=Math.max(0,Math.min(300,a.seen+(Date.now()-ADS.at)/1000)),d=a.gs*s/3600/60,la=a.lat+d*Math.cos(a.trk*D2Ra);
+  return Object.assign({},a,{lat:la,lon:((a.lon+d*Math.sin(a.trk*D2Ra)/Math.cos(a.lat*D2Ra)+540)%360)-180});
 }
 async function adsLoad(){if(ADS.busy)return;const m=$('lvPosMsg');adsManSet();ADS.manRows=[];ADS.src='';ADS.note='';
   if(window.SD_DEMO){ADS.err=tL('시연에서는 실제 위치를 받지 않습니다(지도에는 스케줄로 계산한 예상 위치).','Live positions are not loaded in the demo (the map shows positions estimated from the schedule).');adsDraw();return;}
   if(!(typeof lgSrv==='function'&&lgSrv())){ADS.err=tL('서버에 연결된 사이트에서 사용합니다.','Available on a server-connected site.');adsDraw();return;}
   const L=adsAir(),cs=[...new Set(L.map(l=>adsCs(l.fn)).concat(ADS.man.map(x=>x.cs)).filter(Boolean))];
-  if(!cs.length){ADS.rows=[];ADS.err=ADS.man.length?tL('편명을 알아볼 수 없습니다. 예: KE001, OZ102, JL91 또는 KAL1','Flight numbers not recognised. e.g. KE001, OZ102, JL91 or KAL1'):'';ADS.at=Date.now();adsDraw();return;}
+  if(!cs.length){ADS.rows=[];ADS.err=ADS.man.length?tL('편명을 인식할 수 없습니다. 예: KE001, OZ102, JL91 또는 KAL1','Flight numbers not recognised. e.g. KE001, OZ102, JL91 or KAL1'):'';ADS.at=Date.now();adsDraw();return;}
   ADS.busy=1;if(m)m.textContent=tL('불러오는 중…','Loading…');
   try{const r=await gApi('GET','adsb?c='+encodeURIComponent(cs.join(',')));
     if((r.issues||[]).includes('fr402'))ADS.hold=Date.now()+600000;
@@ -47,7 +56,7 @@ async function adsLoad(){if(ADS.busy)return;const m=$('lvPosMsg');adsManSet();AD
       }
     }
     else{const M={};(r.ac||[]).forEach(a=>{M[a.q]=a;});ADS.rows=L.map(l=>{const q=adsCs(l.fn);return {l,k:'c',q,a:q?M[q]||{none:1}:{none:1,nokey:1}};});
-      ADS.manRows=ADS.man.map(x=>({l:{id:'M:'+x.fn,fn:x.fn,from:'',to:'',man:1},k:'c',q:x.cs,a:x.cs?M[x.cs]||{none:1}:{none:1,nokey:1}}));ADS.src=r.src||'';ADS.err='';ADS.at=Date.now();
+      ADS.manRows=ADS.man.map(x=>({l:{id:'M:'+x.fn,fn:x.fn,from:'',to:'',man:1},k:'c',q:x.cs,a:x.cs?M[x.cs]||{none:1}:{none:1,nokey:1}}));ADS.src=r.src||'';ADS.err='';ADS.at=Date.now();ADS.next=r.ttl>0?ADS.at+Math.min(600,r.ttl)*1000:0;
       if(r.partial)ADS.note=[tL('일부 편 조회 실패','Some lookups failed'),adsIssue(r)].filter(Boolean).join(' · ');}
     if(ADS.hold){
       if(r.ok&&!r.partial)ADS.note=adsIssue(r);
@@ -130,14 +139,14 @@ function adsMap(S){ADS.S=S;if(typeof GEO==='undefined'||!GEO.land)return '';if(!
     return `<path d="${s}" fill="none" stroke="#9db7e6" stroke-width="1.3" stroke-dasharray="5 4"/>`;}).join('');
   const box=[],put=(x,y,t,cl,ofs)=>{const w=t.length*(cl==='adsap'?7.5:8)+5,h=19;for(const [dx,dy,an] of ofs){const x0=an==='end'?x+dx-w:an==='middle'?x+dx-w/2:x+dx,y0=y+dy-h+5;
       if(x0<0||x0+w>W||y0<0||y0+h>H)continue;if(box.some(b=>x0<b[2]&&x0+w>b[0]&&y0<b[3]&&y0+h>b[1]))continue;box.push([x0,y0,x0+w,y0+h]);return `<text x="${f1(x+dx)}" y="${f1(y+dy)}"${an?` text-anchor="${an}"`:''} class="${cl}">${esc(t)}</text>`;}return '';};
-  const P=S.filter(s=>s.p).map(s=>Object.assign({x:X(wrap(s.p.lon)),y:Y(s.p.lat)},s));for(const q of P)box.push([q.x-12,q.y-12,q.x+12,q.y+12]);
+  const P=S.filter(s=>s.p).map(s=>{const p=adsMv(s.p);return Object.assign({x:X(wrap(p.lon)),y:Y(p.lat)},s);});for(const q of P)box.push([q.x-12,q.y-12,q.x+12,q.y+12]);
   const sz=(L1-L0)>150?.8:1.15,pl=P.map(({l,a,p,x,y})=>{const est=a.none;
     return `<g transform="translate(${f1(x)} ${f1(y)}) rotate(${p.trk||0}) scale(${sz})"><title>${esc(l.fn)}${l.man?'':' '+esc(l.from)+'–'+esc(l.to)}</title><path d="M0 -9 L2 -2 L9 2 L9 4 L2 2 L1.5 7 L4 9 L4 10 L0 9 L-4 10 L-4 9 L-1.5 7 L-2 2 L-9 4 L-9 2 L-2 -2 Z" fill="${est?'#fff':'#1d5fd6'}" stroke="#1d5fd6" stroke-width="${est?1.6:.6}"/></g>`;}).join('')
     +P.map(({l,x,y})=>put(x,y,l.fn,'adsfn',[[15,-6],[15,14],[-15,-6,'end'],[-15,14,'end']])).join('');
   const ap=[...aps].map(c=>{const p=aptLL(c);if(!p)return '';const x=X(wrap(p[1])),y=Y(p[0]);return `<circle cx="${f1(x)}" cy="${f1(y)}" r="3" fill="#fff" stroke="#5b6678" stroke-width="1.4"><title>${c}</title></circle>`+put(x,y,c,'adsap',[[0,15,'middle'],[0,-7,'middle'],[7,4],[-7,4,'end']]);}).join('');
   const btn=(c,t)=>`<button type="button" class="btn sm${v===c?' pri':''}" data-adsv="${c}">${t}</button>`;
   const zb=(c,t,l)=>`<button type="button" class="btn sm adszb" data-adsz="${c}" aria-label="${l}" title="${l}">${t}</button>`;
-  return `<div class="adsbar">${btn('w','세계 지도')}${S.length?btn('r','운항 지역 확대'):''}<span class="adszg">${zb('in','+','확대')}${zb('out','−','축소')}</span><span class="adslg"><i class="adsk on"></i>수신한 실제 위치 <i class="adsk"></i>스케줄로 계산한 예상 위치 <i class="adsk ln"></i>출발 → 도착 노선</span></div>
+  return `<div class="adsbar">${btn('w','세계 지도')}${S.length?btn('r','운항 지역 확대'):''}<span class="adszg">${zb('in','+','확대')}${zb('out','−','축소')}</span><span class="adslg"><i class="adsk on"></i>수신한 실제 위치 <i class="adsk"></i>스케줄로 계산한 예상 위치 <i class="adsk ln"></i>출발 → 도착 노선</span></div>${S.some(x=>x.p&&!x.a.none&&adsMv(x.p)!==x.p)?`<p class="msg adsmv">${tL('지도의 실제 위치는 마지막으로 받은 자리에서 속도 · 방향으로 계산해 옮긴 위치입니다.','Received positions are advanced on the map from the last report using speed and track.')}</p>`:''}
     <svg viewBox="0 0 ${W} ${f1(H)}" role="img" aria-label="자사기 위치 그림"><title>마우스 휠 · 두 손가락으로 확대, 끌어서 이동</title><rect width="${W}" height="${f1(H)}" fill="#e8eff7"/><path d="${grat}" stroke="#d6e0ec" stroke-width=".7" fill="none"/><path d="${_adsPath[key]}" fill="#fff" stroke="#a9b7c8" stroke-width=".7" stroke-linejoin="round"/>${seg}${ap}${pl}</svg>`;}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-adsv]');if(b){ADS.v=b.dataset.adsv;ADS.vb=null;adsDraw();return;}
   const z=e.target.closest('[data-adsz]');if(z)adsZoom(z.dataset.adsz==='in'?1/1.6:1.6,.5,.5);});
@@ -173,7 +182,9 @@ document.addEventListener('wheel',e=>{const sv=e.target.closest&&e.target.closes
 {const _lvR0=lvRender;lvRender=function(){const r=_lvR0.apply(this,arguments);try{adsDraw();}catch(e){}return r;};}
 document.addEventListener('click',e=>{if(e.target.closest('#lvPosGo'))adsLoad();});
 document.addEventListener('change',e=>{if(e.target.id!=='lvPosAuto')return;clearInterval(ADS.T);if(e.target.checked){adsAuto();ADS.T=setInterval(adsAuto,60000);}});
-function adsAuto(){const pg=$('pLive');if(document.visibilityState==='visible'&&pg&&!pg.hidden&&!(ADS.hold>Date.now()))adsLoad();}
+function adsAuto(){const pg=$('pLive');if(document.visibilityState==='visible'&&pg&&!pg.hidden&&!(ADS.hold>Date.now())&&!(ADS.next>Date.now()))adsLoad();}
+/* 받은 위치가 있으면 10초마다 지도만 다시 그림(조회 없음) */
+setInterval(()=>{const pg=$('pLive');if(document.visibilityState==='visible'&&pg&&!pg.hidden&&!ADS.err&&$('lvPosMap')&&(ADS.S||[]).some(x=>x.p&&adsMv(x.p)!==x.p&&!x.a.none))adsRe();},10000);
 
 document.addEventListener('keydown',e=>{if(e.target.id==='lvPosQ'&&e.key==='Enter'){e.preventDefault();adsLoad();}});
 {const q=$('lvPosQ');try{if(q&&localStorage.sdAdsQ)q.value=localStorage.sdAdsQ;}catch(e){}}

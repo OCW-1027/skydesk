@@ -307,7 +307,7 @@ function cfgOrgClick(e){if(!cfgAdm())return;const t=e.target;
   const rs=t.closest('[data-orest]');if(rs){const id=rs.dataset.orest,r=DB.org[id]||{},T=orgTree();stPut('org',id,{nm:r.nm||'복원한 조직 '+id,kd:r.kd||'',par:r.par&&T.by[r.par]?r.par:'',ord:+r.ord||0});cfgOrgRender();$('orgMsg').textContent='조직을 복원했습니다. 없어진 조직이면 「개편」으로 통합 · 폐지하세요.';return;}
   const d=t.closest('[data-odel]');if(d){const id=d.dataset.odel,T=orgTree(),o=T.by[id];
     if(bdgHas(id)){$('orgMsg').textContent=`「${o.nm}」에는 목표 · 예산 · 실적 기록이 있어 삭제할 수 없습니다. 없어진 조직이면 「개편」에서 통합 · 분할 · 폐지로 끝내 주세요(기록이 이어집니다).`;return;}
-    if(T.L.some(x=>(x.nx||[]).some(n=>n.id===id))){$('orgMsg').textContent=`「${o.nm}」은 다른 조직이 개편으로 승계 조직이라 삭제할 수 없습니다.`;return;}
+    if(T.L.some(x=>(x.nx||[]).some(n=>n.id===id))){$('orgMsg').textContent=`「${o.nm}」은 다른 조직이 개편될 때 승계한 조직이라 삭제할 수 없습니다.`;return;}
     const k=(T.ch[id]||[]).length;ask(`「${o.nm}」 조직을 삭제합니다(금액 기록 없음).${k?` 하위 조직 ${k}개는 한 단계 위로 옮겨집니다.`:''}`).then(ok=>{if(!ok)return;(T.ch[id]||[]).forEach(c=>stPut('org',c.id,{par:o.par&&T.by[o.par]?o.par:''}));
       DB.org[id]=Object.assign({},DB.org[id],{del:1,u:Date.now(),by:DB.ui.me||undefined});dirty();cfgOrgRender();});}}
 function cfgOrgChange(e){if(!cfgAdm())return;const t=e.target;if(t.id==='orgReK'||t.id==='orgReU'||t.id==='orgReM'){orgReForm();return;}const tr=t.closest('[data-org]');if(!tr||!t.dataset.of)return;const f=t.dataset.of;let v=t.value;if(f==='nm'){v=v.trim();if(!v){$('orgMsg').textContent='이름을 비울 수 없습니다.';cfgOrgRender();return;}}if(f==='ord')v=+v||0;

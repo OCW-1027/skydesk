@@ -12,7 +12,8 @@ const stub=async (url,opt)=>{
   if(a==='network'||!a)throw Error('offline');
   if(a==='timeout')return new Promise((_,reject)=>opt.signal.addEventListener('abort',()=>reject(Error('timeout'))));
   if(typeof a==='number')return new Response('',{status:a});
-  return new Response(a==='bad'?'!':JSON.stringify(a.body||a),{headers:{'Cache-Control':a.cc||'public, max-age=120'}});
+  if(a.st)return new Response('',{status:a.st,headers:a.h});
+  return new Response(a==='bad'?'!':JSON.stringify(a.body||a),{headers:{'Cache-Control':a.cc||'public, max-age=120',...a.h}});
 };
 const api=runInNewContext(code+'\nadsbGet',{URL,Response,AbortController,caches:{default:db},fetch:stub,Date:class extends Date { static now(){return clock;} },now:()=>clock,
   setTimeout:(f,d)=>setTimeout(f,d===6000?3:d),clearTimeout,
@@ -60,4 +61,17 @@ r=await run([ok],false,1,true,'a.invalid',{AIRPLANES_LIVE_KEY:'k1'});check('airp
 r=await run([403,429]);check('no key: lim without paid',r.status===503&&r.paid===0&&requests.length===2);
 r=await run([ok],false,1,false);check('403/429 sources skipped 5 min',r.status===503&&requests.length===0&&/건너뜀/.test(r.err));
 clock+=301000;r=await run([ok],false,1,false);check('skip expires',r.ac?.[0].lat===pos.lat&&requests.length===1);
+// 3.195.0 adsb.lol 무료 키: 먼저 조회 · 남은 횟수로 재사용 시간 · Retry-After · 키 값은 응답에 없음
+const L={ADSB_LOL_KEY:'k2'},lolR=n=>({body:ok,cc:'no-store',h:{'x-ratelimit-remaining':String(n)}});
+clock=Date.UTC(2026,0,2);r=await run([lolR(1000)],false,1,true,'a.invalid',L);check('lol key first',requests.length===1&&requests[0][0]==='api.adsb.lol'&&requests[0][4]==='k2'&&r.ac?.[0].lat===pos.lat&&r.ttl===173&&!/k2/.test(JSON.stringify(r)));
+clock+=172000;r=await run([],false,1,false,'a.invalid',L);check('lol reused until ttl',!requests.length&&r.ttl===1&&r.ac?.[0].seen===175);
+clock+=2000;r=await run([lolR(5)],false,1,false,'a.invalid',L);check('lol few left: 10 min',requests.length===1&&r.ttl===600);
+r=await run([lolR(999999)],false,1,true,'a.invalid',L);check('lol many left: 1 min floor',r.ttl===60);
+r=await run([{body:ok}],false,1,true,'a.invalid',L);check('lol unknown left',r.ttl===120);
+r=await run([lolR(1000)],false,16,true,'a.invalid',L);check('lol one bundle',requests.length===1&&requests[0][1]===16);
+r=await run([{st:429,h:{'retry-after':'1800'}},ok],false,1,true,'a.invalid',L);check('lol 429 falls back',r.ac?.[0].lat===pos.lat&&requests.map(x=>x[0]).join()==='api.adsb.lol,opendata.adsb.fi'&&!r.ttl);
+clock+=1700000;r=await run([ok],false,1,false,'a.invalid',L);check('lol waits retry-after',requests[0]?.[0]==='opendata.adsb.fi');
+clock+=110000;r=await run([lolR(900)],false,1,false,'a.invalid',L);check('lol resumes',requests[0]?.[0]==='api.adsb.lol');
+r=await run([401,403],false,1,true,'a.invalid',L);check('lol key rejected',r.status===503&&r.paid===1&&r.issues.includes('lolAccess')&&!/k2/.test(JSON.stringify(r)));
+r=await run([{data:[fr]}],true,1,true,'a.invalid',L);check('FR24 still first',requests[0][0]==='fr24api.flightradar24.com'&&requests.length===1);
 console.log({tests,failed});process.exitCode=failed?1:0;

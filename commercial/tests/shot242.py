@@ -7,13 +7,13 @@ B_MAX=int(os.environ.get('B_MAX','10'))   # 화면 틀 속 글 남은 수 기준
 # 3.159.1: 294 = 290 + 회의록 인쇄 3개 언어 표의 한국어 칸(따로 영어 · 일본어가 있음)과 저장 값 비교용 글
 # 3.161.0: 331 = 305 + 회의록 새 틀의 3개 언어 표 · 요약 문장(MT_PR · MT_KT · mtSay)의 한국어 칸 26(영어 · 일본어가 따로 있음)
 # 3.162.0: 340 = 331 + 기안 기본 문안(TX.ko 'tpl.f_report' · 'tpl.f_minutes')의 한국어 칸 9(TX.en에 영어 문안이 따로 있음)
-C_MAX=int(os.environ.get('C_MAX','340'))   # 3.149.0 이어 붙이는 글(목록 값 · 조건 글)
+C_MAX=int(os.environ.get('C_MAX','360'))   # 3.195.0 한 · 영 쌍으로 적힌 지역 이름 · 회의 서명 문구가 늘어 340 → 360(영어 화면에는 영어로 나옴). 3.149.0 이어 붙이는 글(목록 값 · 조건 글)
 bad=[];KO=re.compile('[가-힣]')
 def chk(c,n,x=None):
     print(('ok   ' if c else 'FAIL ')+n,'' if c else json.dumps(x,ensure_ascii=False)[:900],flush=True)
     if not c:bad.append(n)
 r=subprocess.run(['node',ROOT+'/tests/i18nmsg.mjs',J],capture_output=True,text=True);print(r.stdout.strip(),r.stderr.strip()[:300])
-if r.returncode==3:print('== shot242: SKIP');sys.exit(0)
+if r.returncode==3:print('== shot242: FAIL acorn 없음(건너뛰면 번역 누락을 놓침) — npm i --no-save acorn acorn-walk');sys.exit(1)
 if r.returncode:print('== shot242: FAIL 문구 뽑기');sys.exit(1)
 D=json.load(open(J,encoding='utf-8'))
 srv=subprocess.Popen(['node',ROOT+'/tests/gsrv.mjs'],env=dict(os.environ,PORT=str(PORT)),stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1.5)
@@ -26,7 +26,7 @@ try:
             if lang:c.add_init_script("try{if(!localStorage.getItem('sdLang'))localStorage.setItem('sdLang','%s')}catch(e){}"%lang)
             p.goto(URL+'/?demo=vela');p.wait_for_function("window.__g&&window.__g.GS.on",timeout=120000);p.wait_for_timeout(1200);return c,p,err
         c,p,err=ctx('en')
-        r=p.evaluate(RUN,D['A']);L=[m for m,x in zip(D['A'],r) if not x];chk(not L,f"알림 · 확인 · 상태 · 서버 오류 문구 {len(D['A'])}개: 영어 번역 없음 0",[(m['f'],m['l'],m['t'][:80]) for m in L[:12]])
+        r=p.evaluate(RUN,D['A']);L=[m for m,x in zip(D['A'],r) if not x];json.dump(L,open('/tmp/i18n_a.json','w'),ensure_ascii=False);chk(not L,f"알림 · 확인 · 상태 · 서버 오류 문구 {len(D['A'])}개: 영어 번역 없음 0",[(m['f'],m['l'],m['t'][:80]) for m in L[:12]])
         r=p.evaluate(RUN,D['B']);n=r.count(0);chk(n<=B_MAX,f"화면 틀 속 글 {len(D['B'])}개 중 번역 없음 {n}(기준 {B_MAX} 이하 — 다음 판에서 줄임)",n)
         C=D.get('C',[]);r=p.evaluate(RUN.replace('window.__i18n.i18nT(','(x=>{const v=window.__i18n.i18nT(x);return v!=null&&!/[가-힣]/.test(v)?v:window.__i18n.i18nMsgL(x)})('),C);n=r.count(0);json.dump([m for m,x in zip(C,r) if not x],open('/tmp/i18n_c.json','w'),ensure_ascii=False);chk(n<=C_MAX,f"코드에서 이어 붙이는 글 {len(C)}개 중 번역 없음 {n}(기준 {C_MAX} 이하 — 시연 자료 포함)")
         T=lambda a:p.evaluate("A=>A.map(x=>window.__i18n.i18nT(x))",a);M=lambda a:p.evaluate("A=>A.map(x=>window.__i18n.i18nMsgL(x))",a)
