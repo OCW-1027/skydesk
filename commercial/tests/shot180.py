@@ -61,7 +61,7 @@ async def main():
                 r=await A.evaluate("({n:document.getElementById('hmN').textContent,b:document.getElementById('hmOutv').textContent,rows:document.querySelectorAll('#hmRows .hmrow').length})")
                 chk(r['n'].startswith('퇴직자') and r['b']=='재직자 보기' and r['rows']==1,f'{dv}: 「퇴직자 보기」 — 퇴직자 목록 · 검색',r)
                 await A.click(f'#hmRows .hmrow[data-id="{R["id"]}"]');await A.wait_for_selector('#hmCeSec',timeout=15000)
-                await A.fill('#hmCeP','이직');await A.click('.hmcki >> nth=0');await A.wait_for_timeout(1200)
+                await A.fill('#hmCeP','이직');await A.click('.hmcki:not([disabled]) >> nth=0');await A.wait_for_timeout(1200)
                 r=await A.evaluate("({n:document.querySelectorAll('#hmCeSec').length,v:document.getElementById('hmCeP').value})")
                 chk(r=={'n':1,'v':'이직'},f'{dv}: 퇴직 증명 칸 — 체크리스트를 눌러도 하나 · 입력 유지',r)
                 await A.click('[data-hm=cecr]');await A.wait_for_function("window.CE&&CE.cur||document.querySelector('#ceMain [data-ce]')",timeout=20000);await A.wait_for_timeout(1500)
