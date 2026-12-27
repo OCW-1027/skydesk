@@ -16,6 +16,6 @@ async def run(lang='ko'):
         await R.step('new', 1); await R.click('.cabt [data-ca="new"]', until='#caTt', wait=400); await R.click('#caSc [data-v="dept"]', wait=300); await R.type('#caTt', '거래처 방문', step=2); await R.fig('new', '#mgDlg .mgdb', ['#caSc', '#caTt', '.ckte', '.ckck', '[data-ctd="go"]'], pad=0, maxh=860); await R.click('[data-ctd="go"]', wait=900)
         await R.step('link', 1); await R.click('[data-ca="link"]', until='[data-ca="on"]', wait=500); await R.step('link', 2); await R.click('[data-ca="on"]', until='#caUrl', wait=700); await p.evaluate("document.querySelector('#caUrl').value='https://works.example.com/api/g/ical/••••••••••••••••••••••.ics'"); await R.still(); await R.fig('link', '#caMain .casec', ['.calk .wkchips', '[data-ca="copy"]', '[data-ca="on"]', '.casec details summary'], pad=6, maxh=760)
         await R.step('link', 3); await R.click('.casec details summary', wait=500); await R.scene(to='imp'); await R.hl('[data-ca="file"]'); await R.hl('[data-ca="impx"]')
-        await R.rest('imp'); await R.close(); print('scenes', len(R.sc), 'stills', R.n, 'figs', list(R.figs))
+        await R.rest('imp'); await R.step('ext', 4); await R.click('[data-ca="xadd"]', until='#caXu', wait=400); await R.fig('ext', '#mgDlg .mgdb', ['#caXu', '#caXn', '.calt', '[data-ctd="go"]'], pad=0, maxh=860); await R.step('ext', 5); await R.close(); print('scenes', len(R.sc), 'stills', R.n, 'figs', list(R.figs))
     finally: sv.stop()
 asyncio.run(run(sys.argv[1] if len(sys.argv) > 1 else 'ko'))

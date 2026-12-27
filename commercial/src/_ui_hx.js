@@ -49,7 +49,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-hx]');if(!
   if(a==='recv'){GW.box='recv';GW.sel='';go('wk');return;}
   if(a==='crsw'||a==='crmy'){if(typeof CW!=='undefined'){CW.view=a==='crsw'?'sw':'my';}go('crw');return;}if(a==='ctr'){go('ct');setTimeout(()=>ctDoc(id),200);return;}if(a==='ctnew'){go('ct');setTimeout(()=>ctEdit(null),200);return;}
   if(a==='gdc'){if(typeof wkDocDlg==='function')wkDocDlg(id);return;}
-  if(a==='rsv'){RS.mode='todo';go('rs');return;}if(a==='res'){RS.mode='grid';go('rs');return;}
+  if(a==='rsv'){RS.mode='todo';go('rs');return;}if(a==='res'){RS.mode='grid';go('rs');return;}if(a==='cal'){CAL.v='m';go('cal');return;}
   if(a==='new'){RQ.go={pick:1};go('rq');return;}if(a==='form'){RQ.go={form:id};go('rq');return;}if(a==='msg'){go('msg');return;}
   if(a==='bd'){go('bd');setTimeout(()=>bdPost(id),200);return;}if(a==='aud'||a==='wl'){msgOpenTo(a,id);return;}if(a==='svy'){go('sv');setTimeout(()=>syDoc(id),200);return;}if(a==='bdall'){BD.sel='b_notice';BD.view='list';go('bd');return;}});
 setInterval(()=>{if(hxOn()&&$('pTodo')&&!$('pTodo').hidden&&!document.hidden)hxLoad();},60e3);

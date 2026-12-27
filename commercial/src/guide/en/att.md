@@ -39,7 +39,7 @@ Open **Attendance** and today's clock card is at the top. You can also clock in 
 3. For a day you missed, open 「Clock records」 and select 「Request correction」.
 @ok The time appears right away. See past days under 「Clock records」.
 ### Location check
-If your company has registered a workplace, you will see 「Agree and turn on」. Once you agree, your location is checked only at the moment you clock in or out, and only the distance to the workplace is saved. Map coordinates are never saved. You can still clock in if you do not agree or your location cannot be found.
+If your company has registered a workplace, you will see 「Agree and turn on」. Once you agree, your location is checked only at the moment you clock in or out, and only the distance to the workplace is saved. Map coordinates are never saved. You can still clock in if you do not agree or your location cannot be found. You can also clock in away from the workplace; the department table then shows 「Outside workplace」.
 ### If you forgot
 At the top, open 「Clock records」 and select 「Request correction」 for that day.
 @fig ckrec
@@ -244,6 +244,7 @@ Set your company's rules in 「Clock settings」. Only company-wide attendance m
 4) The overtime limits. Values above the legal maximum are not accepted.
 1. Check the settings and select 「Save」.
 2. Register each workplace with a name, location and radius under 「Add workplace」. If you are there now, use 「Use my current location」. Without a workplace, location is never checked.
+3. For employees who often travel or work off-site, choose the people and the area under 「Add area」. With 「Kanto (Tokyo area)」, for example, clocking in anywhere around Tokyo, Narita or Yokohama is recorded as at the workplace. Each employee can have a different area.
 @warn Work-hour rules and limits must match your rules of employment and labor agreements. Have them checked by a labor specialist when you first set them. In Korea, also check the consent and filing rules of the Location Information Act before using location check.
 
 ## qa | Questions

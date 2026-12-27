@@ -2,7 +2,7 @@
 page: cal
 lead: See meetings, action items, training, bookings, work and leave in one calendar, and add personal and department events.
 who: All employees. Only administrators can add company events.
-goal: See a month of events on one screen. | Add and change personal and department events. | View your Works events in Google, Outlook or iPhone Calendar.
+goal: See a month of events on one screen. | Add and change personal and department events. | Show your Google, Outlook or iCloud events in the Works calendar. | View your Works events in Google, Outlook or iPhone Calendar.
 
 ## home | Viewing this month | 1
 Open **Groupware → Calendar**.
@@ -49,9 +49,27 @@ Company|Administrators|Administrators
 Choose an .ics file exported from Google or Outlook with 「Choose a file」. Events from the past 3 months to the next year are added as personal events. Importing the same file again does not create duplicates.
 @tip If you imported the wrong file, select 「Delete all imported events」. Events you added yourself are kept.
 
+## ext | Showing another calendar in Works | 2
+Show events from Google, Outlook or iCloud in this calendar. Only you can see them, and you edit them in the original calendar.
+1. Open Google Calendar in a browser on a computer. The phone app does not have this menu.
+2. Select the three dots next to the calendar name, then 「Settings and sharing」.
+3. Under 「Integrate calendar」, copy 「Secret address in iCal format」.
+4. In Works, open 「Calendar → Connect calendars」 and select 「Connect a calendar」.
+@fig ext
+1) Paste the iCal address you copied.
+2) The name shown in the calendar. Leave it blank to use the name from Google.
+3) Where to find the address in Google, Outlook and iPhone.
+4) Checks the address and reads the events.
+5. Paste the address and select 「Connect」.
+@ok 「Other calendars」 appears among the filters and the events are shown with the rest. On your phone, sign in with the same account to see them.
+@tip Works does not store the events. It reads them again each time you open the calendar, so changes made in Google follow.
+@warn Anyone who has the secret iCal address can see your events. Paste it only in the connect window; never send it by chat or email.
+
 ## qa | Questions
-?? If I change an event in the other calendar, does Works change?
-No. A subscription is read-only. Changes made in Works appear when the other calendar reads the link again.
+?? If I change an event in Google, does Works change?
+Calendars added with 「Connect a calendar」 are read again when you open the calendar. Events added in Works are edited only in Works.
+?? My company Google account does not show the secret address.
+It is hidden when your Google administrator restricts external sharing. Ask the administrator, or import an .ics file instead.
 ?? If I turn off the link, do events disappear from the other calendar?
 Works stops sending events, but events already saved there may remain. Remove the subscription in that calendar.
 ?? Are crew schedules shown?
