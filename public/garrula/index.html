@@ -31027,7 +31027,9 @@ async function bclRun(){if(BCL.busy){BCL.again=1;return;}if(!BCL.on||!bclOwner()
     if(BCL.needPull){const p=await bclPull();BCL.needPull=0;pulled=1;await bclApply(p.rows,p.cur);}
     if(bclBlkIds()){clearTimeout(saveT);saveT=setTimeout(saveNow,300);}
     if(saveT||SAVING){BCL.unsent=bclDiff(bclLocal()).length;if(BCL.unsent)bclKick(350);}   // 이 기기 저장이 끝난 뒤에 보냄(보낸 뒤 기기가 꺼져도 화면 자료와 확정본이 어긋나지 않게)
-    else for(let i=0;i<60&&!BCL.ro;i++){if(!bclSame())throw {swap:1};const D=bclDiff(bclLocal());BCL.unsent=D.length;if(!D.length){BCL.mass=null;BCL.massOk=0;BCL.ask=0;break;}
+    else for(let i=0;i<60&&!BCL.ro;i++){if(!bclSame())throw {swap:1};
+      if(saveT||SAVING){BCL.unsent=bclDiff(bclLocal()).length;if(BCL.unsent)bclKick(350);break;}   // 응답을 기다리는 사이 편집했으면 그 내용이 이 기기에 저장된 뒤에 보냄(먼저 보내고 기기가 꺼지면 옛 값이 되돌아감)
+      const D=bclDiff(bclLocal());BCL.unsent=D.length;if(!D.length){BCL.mass=null;BCL.massOk=0;BCL.ask=0;break;}
       { const dels=D.filter(r=>r.del).length;let live=0;for(const s of BCL.srv.values())if(!s.del)live++;   // 대량 삭제(50건 넘고 서버 행의 절반 넘게)는 확인을 받은 뒤에만
         if((dels>50&&dels*2>live||BCL.ask&&dels)&&!BCL.massOk){BCL.mass={n:dels};break;}BCL.mass=null; }
       BCL.out={rid:bclRid(),rows:bclTake(D)};await bclPersist();const x=await bclSend(BCL.out);if(x==='net')throw {net:1};bclChip();if(i===59)BCL.again=1;}

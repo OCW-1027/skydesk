@@ -133,6 +133,11 @@ def run(browser):
     rids = [json.loads(x)['rid'] for x in a.saves[n0:]]
     check(len(rids) == 2 and rids[0] == rids[1] and seq() == s0 + 1 and srow(K(5))['d']['body']['dt'] == 55, '같은 요청 번호로 다시 보냄 → 한 번만 반영(순번 그대로)', [rids, seq(), s0])
 
+    # 5-1) 보내는 중에 편집: 새 값은 이 기기 저장이 끝난 뒤에만 보냄(GPT 3.193.0 재확인 P1)
+    a.evaluate("()=>{window.__sv=[];const f=window.fetch;window.fetch=async(u,o)=>{if(!/bc\\/save/.test(u))return f(u,o);const sn=await __tw.Store.snap(),b=JSON.parse(o.body);window.__sv.push([b.rows.map(r=>r.body&&r.body.dt),sn.db.inst['%s']&&sn.db.inst['%s'].dt]);const r=await f(u,o);if(window.__sv.length===1){begin();setI('%s',{dt:62});end();__tw.f().dirty();}return r;};}" % (K(5), K(5), K(5)))
+    edit(a, K(5), {'dt': 61}); a.wait_for_function("window.__sv.length>=2", timeout=15000); settle(a); v = a.evaluate("window.__sv")
+    check(v[0] == [[61], 61] and v[1] == [[62], 62] and srow(K(5))['d']['body']['dt'] == 62, '보내는 중의 편집은 이 기기에 저장된 뒤에 보냄', v)
+
     # 6) 기기 종료 뒤 재개: 보내지 못한 채 화면을 닫았다 열어도 이어서 보냄(처음 맞춤 아님)
     a.route('**/api/g/bc/save', lambda r: r.abort()); edit(a, K(6), {'dt': 66}); a.wait_for_function("window.__bcl.BCL.off===1&&!!window.__bcl.BCL.out", timeout=15000)
     a.wait_for_timeout(900); nb = len(a.evaluate("window.__bcl.bclKv('bak')")); a.close()
