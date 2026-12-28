@@ -18814,7 +18814,7 @@ async function cwAlScan0(quiet,man){if(!cwCan('view')||typeof genLegs!=='functio
   for(const p of S.rows){if(p.src==='bc'){const k=cwBaseOf(p.base)+'|'+ymK(cwRefT(p));cnt[k]=(cnt[k]||0)+1;}}if(!hasScope.size)for(const k in cnt)if(cnt[k]>=20)act.add(k);   /* 기록이 하나도 없는 옛 자료(3.48 이전 등록)만: 그 달 · 기지에 페어링이 20개 이상일 때(달 경계 로테이션 몇 개로 한 달 전체를 켜지 않게) */
   for(const p of S.rows){   /* 바차트로 편성한 달 · 기지만 비교. W480-02: 달은 로테이션 첫 운항편의 출발로 정함(1월 1일 새벽 편의 쇼업이 12월 31일이어도 12월을 편성한 것으로 보지 않음) */
   const n=Object.values(p.fill||{}).reduce((s,v)=>s+v[0]+v[1],0),pk=cwBaseOf(p.base)+'|'+ymK(cwRefT(p)),pcab=pub.has(pk)?(((p.need||{}).PUR||0)+((p.need||{}).CC||0)>0?1:0):undefined;for(const l of p.legs||[])if(l.k&&!l.dh)srv.push({k:l.k,fl:l.fl,from:l.from,to:l.to,dep:l.dep,arr:l.arr,pair:p.id,code:p.code,rot:p.rot,base:p.base,acType:p.acType,n,fer:l.fer?1:0,fcc:l.fcc?1:0,pcab});}   /* W547-02: 객실 동반 비교(pcab)는 확정한 달 · 등록한 기지의 페어링만 */
-  if(!act.size){if(LV&&!await bclCmpDone(LV,''))return null;cwAlOk(bcS);return {items:[],lo,hi};}   /* W555-03: 비교할 달 · 기지가 없음도 정상 끝 — 실패 안내 · 재시도를 멈춤(빈 목록 저장은 하지 않음) */
+  if(!act.size){if(LV&&(!bclBaseOk(LV)||!await bclCmpDone(LV,'')))return null;cwAlOk(bcS);return {items:[],lo,hi};}   /* W555-03: 비교할 달 · 기지가 없음도 정상 끝 — 실패 안내 · 재시도를 멈춤(빈 목록 저장은 하지 않음) */
   /* 그 편을 어느 기지 승무원이 타는지는 지금 바차트로 그 달 로테이션을 만들어 봐야 앎 — 편성한 기지 몫인 편만 비교(다른 기지 몫은 그 기지를 편성할 때) */
   const own=new Map(),tz=cwBcTz(lo);for(const ym of new Set([...act].map(x=>x.split('|')[1]))){const m0=Date.UTC(+ym.slice(0,4),+ym.slice(5,7)-1,1)-cwTz(),m1=cwMonth(m0,1);for(const r of CREWA.pairGen(cwBcLegs(m0-9*cwDy,m1+8*cwDy),cwAuto(),{from:m0,to:m1,tz}))for(const d of r.duties)for(const l of d.legs)if(!l.dh&&!own.has(l.k))own.set(l.k,r.base);}
   const sk=new Set(srv.map(x=>x.k)),cur=cwBcLegs(lo-cwDy,hi+cwDy).filter(l=>sk.has(l.k)||act.has((own.get(l.k)||'')+'|'+ymK(l.dep))),D=CREWA.diffLegs(cur,srv,cwAuto(),{from:lo,to:hi,cf:lo-cwDy,ct:hi+cwDy});
@@ -18825,7 +18825,7 @@ async function cwAlScan0(quiet,man){if(!cwCan('view')||typeof genLegs!=='functio
     all.sort((x,y)=>x.d-y.d);}
   /* W480-10: 500건이 넘으면 501번째 변경 앞까지만 보내고 그 시각까지만 비교(뒤쪽 열린 알림이 「되돌림」으로 잘못 닫히지 않게) */
   let to2=hi;if(all.length>500){to2=all[500].d;all=all.filter(x=>x.d<to2);}let posted=0;const items=all,ck=cwCabChk(D.cabChk,to2),sig=to2+'|'+cwHash(JSON.stringify([items,ck]));   /* W549-04: 번호뿐 아니라 시각 · 내용 · 비교한 로테이션이 같을 때만 저장 생략 */
-  if(cwBcSig()!==bcS)return null;   /* W556-01: 조회 · 계산 중 바차트가 바뀌었으면 이 결과는 버림(입력과 기준값이 어긋남) — 마지막 편집 30초 뒤 최신 자료로 다시 비교 */
+  if(cwBcSig()!==bcS||LV&&!bclBaseOk(LV))return null;   /* W556-01: 조회 · 계산 중 바차트가 바뀌었으면 이 결과는 버림(입력과 기준값이 어긋남) — 마지막 편집 30초 뒤 최신 자료로 다시 비교 */
   if(sig!==CW_AL_SIG||LV){const r=await gApi('POST','crew/alerts',Object.assign({from:lo,to:to2,items,chk:ck.ids,chkp:ck.pairs,dfr:ck.dfr,dfrp:ck.dfrp},LV?{bc:bclCmpBody(LV,sig)}:{}));if(LV&&!r.ok&&r.status===409&&r.stale)return null;   /* 3.193.0: 계산하는 사이 바차트가 바뀜 — 일감이 다시 대기로 돌아가 다음 주기에 최신 자료로 */if(LV&&r.ok)bclCmpOk();if(!r.ok)return cwAlFail(quiet,`편성 필요 알림을 저장하지 못해(${r.err||'서버 오류'})`);   /* W548-01: 저장 실패 — 안내하고 비교 기준값은 그대로(다시 비교되게) */if(r.ok){CW_AL_SIG=sig;posted=1;CW_ALG++;   /* W553-03: 저장 앞서 보낸 건수 조회 응답은 버림(저장 뒤 다시 셈) */if(!quiet&&r.added)noticeMsg(`바차트 변경 ${r.added}건 — 승무원 편성이 필요합니다.`);if(!quiet&&to2<hi)noticeMsg(`바뀐 편이 500건이 넘어 ${cwDay(to2)} 앞까지만 등록했습니다. 처리한 뒤 다시 맞춰 보세요.`,1);}}   /* 바뀐 것이 없으면 서버에 쓰지 않음 */
   cwAlOk(bcS);return {items,lo,hi,posted};}
 /* W553-04: 비교가 끝까지 갔으면(저장 · 바뀐 것 없음 · 비교할 범위 없음) 실패 안내 묶음을 풀고 열린 목록의 상태 줄도 바로 지움 · 방금 비교한 편 자료(시작 때)를 기준값으로 — 같은 자료로 다시 자동 비교하지 않게 */
@@ -31156,6 +31156,8 @@ async function bclCmpBegin(manual){if(!await bclSettle())return manual?{err:tL('
   if(Number.isInteger(r.base)&&r.base!==BS.sv){BS.sv=r.base;BS.need=1;BS.holdT=0;}   // 일감이 생긴 기준 판까지 받은 뒤에만 계산(완료할 때 서버가 판을 다시 확인)
   if(!await bclSettle(r.seq))return manual?{err:tL('최신 바차트를 받지 못해','the latest bar chart could not be loaded, so')}:null;
   BCL.lease=1;return {tab:TABID,jobs:r.jobs,seq:r.seq,base:BS.sv,obs:Object.assign({},BCL.obs)};}
+/* 계산하는 사이 시즌 · 공항 · 기재 등 기준을 변경했거나 새 판이 등록됐으면 그 결과는 저장하지 않음 */
+const bclBaseOk=LV=>LV.base===BS.sv&&bsClean();
 const bclCmpBody=(LV,res)=>({tab:LV.tab,jobs:LV.jobs,base:LV.base||0,res_h:String(res||'').slice(0,80),obs:LV.obs});
 /* 알림에 변경이 없는 비교의 일감 완료. 반환 = 성공 여부 */
 async function bclCmpDone(LV,res){const r=await gApi('POST','bc/cmp/done',{bc:bclCmpBody(LV,res)});if(r.ok)bclCmpOk();return !!r.ok;}
@@ -31172,7 +31174,7 @@ async function bclCmpTick(edited){const now=Date.now();
   if(!BCL.sig||!(BCL.sig.cmp>0||BCL.lease)||now-BCL.cmpT<(CW.alFail?30e3:10e3))return false;   // 맡은 일감을 끝내지 못했으면(조회 · 저장 실패) 같은 화면이 다시
   if(!CW.cfg){if(now-BCL.cfgT<300e3)return false;BCL.cfgT=now;const c=await gApi('GET','crew/cfg');if(!c.ok)return false;CW.cfg=c;}
   if(!cwCan('plan')||!bclSettled())return false;BCL.cmpT=now;return true;}
-window.__bcl={bclCmpTick,BCL,bclStat,bclRun,bclKv,bclResolve,bclMass,bclSignal,bclSettle,bclDlg,bclLive};
+window.__bcl={bclCmpTick,bclBaseOk,BCL,bclStat,bclRun,bclKv,bclResolve,bclMass,bclSignal,bclSettle,bclDlg,bclLive};
 
 /* ══════════ 3.196.0 A6 — 스케줄 · 기재 기준(시즌 · 공항 · 기재 · 편 패턴 · 운항 설정)을 서버에서 함께 사용 ══════════
    바차트 서버 저장이 켜진 회사에서만 동작. 서버에 등록된 기준이 없으면(판 0) 전처럼 기기마다 자기 기준을 사용.
@@ -31246,9 +31248,9 @@ async function bsPick(how){if(BS.busy||!bsOn())return;BS.busy=1;try{const C=BS.c
     for(let i=0;i<8;i++){const L=bsLocal();if(how==='srv'){if(!await bsBak(L)){noticeMsg(tL('이 기기에 저장하지 못해 기준을 변경하지 않았습니다.','Could not save on this device, so the baseline was not changed.'),1);return;}if(await bsPut(bsNorm(G.data),G,0,L))break;}
       else{if(!C)break;const A=BS.anc,M=A?bsMerge(A,L,bsNorm(G.data)):null;if(await bsPut(M?M.data:null,G,1,L))break;}}
   }catch(e){if(e!==BCL_STALE)try{console.error('bs',e);}catch(x){}}finally{BS.busy=0;bclKick(50);bclChip();}}
-const BS_N={seasons:['시즌','Seasons'],stn:['공항','Airports'],tails:['기재','Aircraft'],pats:['스케줄','Schedule rows'],cfg:['운항 설정','Settings']};
+const bsNm=k=>k==='seasons'?tL('시즌','Seasons'):k==='stn'?tL('공항','Airports'):k==='tails'?tL('기재','Aircraft'):tL('스케줄','Schedule rows');
 function bsSay(D){const o=[];for(const k of BSK){const [a,c,d]=D[k];if(!(a+c+d))continue;if(k==='cfg'){o.push(tL('운항 설정 변경','settings changed'));continue;}
-    const p=[a?tL(`추가 ${a}`,`${a} added`):'',c?tL(`변경 ${c}`,`${c} changed`):'',d?tL(`삭제 ${d}`,`${d} removed`):''].filter(Boolean).join(' · ');o.push(tL(BS_N[k][0],BS_N[k][1])+' '+p);}return o.join(' / ');}
+    const p=[a?tL(`추가 ${a}`,`${a} added`):'',c?tL(`변경 ${c}`,`${c} changed`):'',d?tL(`삭제 ${d}`,`${d} removed`):''].filter(Boolean).join(' · ');o.push(bsNm(k)+' '+p);}return o.join(' / ');}
 /* 등록하면 연결이 없어지는 자료: 기준에 없는 편의 앞으로의 변경 · 기준에 없는 기재의 블록 */
 function bsOrphan(){const t0=today(),ok=new Set(DB.tails.map(t=>t.id)),F=new Map();for(const p of allPats())F.set(p.fn+'|'+p.fr,1);let f=0;for(const k in DB.inst){const a=k.split('|'),fr=a.pop(),d=a.pop();if(d>=t0&&!F.has(a.join('|')+'|'+fr))f++;}return {f,b:(DB.blocks||[]).filter(b=>!ok.has(b.tail)).length};}
 async function bsPublish(){if(BS.busy||!bclLive()||!BS.bw)return;if(BS.need||BS.conf||BS.sv&&BS.av!==BS.sv){noticeMsg(tL('서버의 최신 기준을 먼저 확인해 주세요.','Review the latest baseline on the server first.'),1);return;}
@@ -31268,13 +31270,13 @@ async function bsPublish(){if(BS.busy||!bclLive()||!BS.bw)return;if(BS.need||BS.
 const bsWarn=()=>BS.conf?1:0;
 const bsChipT=()=>{if(!bsOn()||!BS.bw||BS.conf)return '';const D=bsEdits();return D&&D.n?tL('기준 변경 미등록','Baseline changes not registered'):'';};
 async function bsDraw(note){const el=$('bclDlgM');if(!el||!bclLive())return;const A=((await bclKv('bbak'))||[]).filter(b=>b.uid===(GS.me&&GS.me.id)&&b.co===BCL.ctx.co),B=$('bclDlgM');if(!B||!BCL.ctx)return;
-  const T=t=>{const d=new Date(t);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;},b=(k,ko,en,x)=>`<button type="button" class="btn sm" data-bsb="${k}"${x||''}${BS.busy?' disabled':''}>${tL(ko,en)}</button>`,rows=[];
-  if(!BS.sv)rows.push(`<li><p>${tL('서버에 등록된 기준이 없어 기기마다 각자의 스케줄 · 기재를 사용합니다.','No baseline is registered on the server, so each device uses its own schedule and aircraft.')}</p>${BS.bw?`<div class="bclbt">${b('pub','이 기기의 기준 등록','Register this device’s baseline')}</div>`:''}</li>`);
+  const T=t=>{const d=new Date(t);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;},b=(k,t,x)=>`<button type="button" class="btn sm" data-bsb="${k}"${x||''}${BS.busy?' disabled':''}>${t}</button>`,rows=[];
+  if(!BS.sv)rows.push(`<li><p>${tL('서버에 등록된 기준이 없어 기기마다 각자의 스케줄 · 기재를 사용합니다.','No baseline is registered on the server, so each device uses its own schedule and aircraft.')}</p>${BS.bw?`<div class="bclbt">${b('pub',tL('이 기기의 기준 등록','Register this device’s baseline'))}</div>`:''}</li>`);
   else if(BS.err&&BS.need)rows.push(`<li><p>${BS.err==='bad'?tL('서버의 기준 자료를 읽지 못했습니다. 운항 관리 담당자가 기준을 다시 등록해야 합니다.','The baseline on the server could not be read. The flight operations manager needs to register it again.'):BS.err==='dev'?tL('이 기기에 저장하지 못해 새 기준을 반영하지 않았습니다. 브라우저 저장 공간을 확인해 주세요.','This device could not save the data, so the new baseline was not applied. Check the browser storage space.'):tL('새 기준을 받지 못했습니다. 잠시 후 자동으로 다시 받습니다.','The new baseline could not be loaded. It will be retried automatically.')}</p></li>`);
-  else if(BS.conf)rows.push(`<li><p>${tL(`새 기준(${BS.conf.G.v}판${BS.conf.G.by?' · '+esc(BS.conf.G.by):''})이 등록되었습니다. 이 기기에서 등록하지 않은 변경과 겹치는 부분이 있어 선택이 필요합니다.`,`A new baseline (version ${BS.conf.G.v}${BS.conf.G.by?' · '+esc(BS.conf.G.by):''}) was registered. It overlaps with unregistered changes on this device.`)}</p><div class="bclbt">${b('srv','서버 기준 사용','Use the server baseline')}${b('mine','내 변경 유지','Keep my changes')}</div></li>`);
+  else if(BS.conf)rows.push(`<li><p>${tL(`새 기준(${BS.conf.G.v}판${BS.conf.G.by?' · '+esc(BS.conf.G.by):''})이 등록되었습니다. 이 기기에서 등록하지 않은 변경과 겹치는 부분이 있어 선택이 필요합니다.`,`A new baseline (version ${BS.conf.G.v}${BS.conf.G.by?' · '+esc(BS.conf.G.by):''}) was registered. It overlaps with unregistered changes on this device.`)}</p><div class="bclbt">${b('srv',tL('서버 기준 사용','Use the server baseline'))}${b('mine',tL('내 변경 유지','Keep my changes'))}</div></li>`);
   else{const D=bsEdits(),m=BS.meta;rows.push(`<li><p>${tL(`회사 서버의 기준 ${BS.sv}판을 사용 중입니다.`,`Using baseline version ${BS.sv} from the company server.`)}${m&&m.t?` <span class="note">${T(m.t)}${m.by?' · '+esc(m.by):''}</span>`:''}</p></li>`);
-    if(D&&D.n)rows.push(`<li><p>${tL(`이 기기에만 있는 변경: ${bsSay(D)}`,`Only on this device: ${bsSay(D)}`)}${BS.bw?'':' — '+tL('기준은 운항 관리 권한이 있는 직원만 등록할 수 있습니다.','Only staff with flight operations management permission can register the baseline.')}</p><div class="bclbt">${b('srv','서버 기준 사용','Use the server baseline')}${BS.bw?b('pub','변경 내용 등록','Register changes'):''}</div></li>`);}
-  for(const x of A.slice().reverse())rows.push(`<li><p>${T(x.t)} · ${tL('교체하기 전 이 기기의 기준','This device’s baseline before it was replaced')} · ${tL(`스케줄 ${x.data.pats.length}건 · 기재 ${x.data.tails.length}대`,`${x.data.pats.length} schedule rows · ${x.data.tails.length} aircraft`)}</p><div class="bclbt">${b('put','불러오기','Load',` data-t="${x.t}"`)}${b('del','삭제','Delete',` data-t="${x.t}"`)}</div></li>`);
+    if(D&&D.n)rows.push(`<li><p>${tL(`이 기기에만 있는 변경: ${bsSay(D)}`,`Only on this device: ${bsSay(D)}`)}${BS.bw?'':' — '+tL('기준은 운항 관리 권한이 있는 직원만 등록할 수 있습니다.','Only staff with flight operations management permission can register the baseline.')}</p><div class="bclbt">${b('srv',tL('서버 기준 사용','Use the server baseline'))}${BS.bw?b('pub',tL('변경 내용 등록','Register changes')):''}</div></li>`);}
+  for(const x of A.slice().reverse())rows.push(`<li><p>${T(x.t)} · ${tL('교체하기 전 이 기기의 기준','This device’s baseline before it was replaced')} · ${tL(`스케줄 ${x.data.pats.length}건 · 기재 ${x.data.tails.length}대`,`${x.data.pats.length} schedule rows · ${x.data.tails.length} aircraft`)}</p><div class="bclbt">${b('put',tL('불러오기','Load'),` data-t="${x.t}"`)}${b('del',tL('삭제','Delete'),` data-t="${x.t}"`)}</div></li>`);
   B.innerHTML=`<h4>${tL('스케줄 · 기재 기준','Schedule and aircraft baseline')}</h4>${note?`<p class="msg">${esc(note)}</p>`:''}<ul class="bcldl">${rows.join('')}</ul>`;}
 async function bsBtn(t){const k=t.dataset.bsb,x=+t.dataset.t;if(k==='pub')return bsPublish();
   if(k==='srv'){if(await ask(tL('서버의 기준을 사용하시겠습니까? 이 기기의 기준은 보관됩니다.','Use the server baseline? This device’s baseline is kept aside.')))await bsPick('srv');}

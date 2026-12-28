@@ -185,7 +185,7 @@ async function cwAlScan0(quiet,man){if(!cwCan('view')||typeof genLegs!=='functio
   for(const p of S.rows){if(p.src==='bc'){const k=cwBaseOf(p.base)+'|'+ymK(cwRefT(p));cnt[k]=(cnt[k]||0)+1;}}if(!hasScope.size)for(const k in cnt)if(cnt[k]>=20)act.add(k);   /* 기록이 하나도 없는 옛 자료(3.48 이전 등록)만: 그 달 · 기지에 페어링이 20개 이상일 때(달 경계 로테이션 몇 개로 한 달 전체를 켜지 않게) */
   for(const p of S.rows){   /* 바차트로 편성한 달 · 기지만 비교. W480-02: 달은 로테이션 첫 운항편의 출발로 정함(1월 1일 새벽 편의 쇼업이 12월 31일이어도 12월을 편성한 것으로 보지 않음) */
   const n=Object.values(p.fill||{}).reduce((s,v)=>s+v[0]+v[1],0),pk=cwBaseOf(p.base)+'|'+ymK(cwRefT(p)),pcab=pub.has(pk)?(((p.need||{}).PUR||0)+((p.need||{}).CC||0)>0?1:0):undefined;for(const l of p.legs||[])if(l.k&&!l.dh)srv.push({k:l.k,fl:l.fl,from:l.from,to:l.to,dep:l.dep,arr:l.arr,pair:p.id,code:p.code,rot:p.rot,base:p.base,acType:p.acType,n,fer:l.fer?1:0,fcc:l.fcc?1:0,pcab});}   /* W547-02: 객실 동반 비교(pcab)는 확정한 달 · 등록한 기지의 페어링만 */
-  if(!act.size){if(LV&&!await bclCmpDone(LV,''))return null;cwAlOk(bcS);return {items:[],lo,hi};}   /* W555-03: 비교할 달 · 기지가 없음도 정상 끝 — 실패 안내 · 재시도를 멈춤(빈 목록 저장은 하지 않음) */
+  if(!act.size){if(LV&&(!bclBaseOk(LV)||!await bclCmpDone(LV,'')))return null;cwAlOk(bcS);return {items:[],lo,hi};}   /* W555-03: 비교할 달 · 기지가 없음도 정상 끝 — 실패 안내 · 재시도를 멈춤(빈 목록 저장은 하지 않음) */
   /* 그 편을 어느 기지 승무원이 타는지는 지금 바차트로 그 달 로테이션을 만들어 봐야 앎 — 편성한 기지 몫인 편만 비교(다른 기지 몫은 그 기지를 편성할 때) */
   const own=new Map(),tz=cwBcTz(lo);for(const ym of new Set([...act].map(x=>x.split('|')[1]))){const m0=Date.UTC(+ym.slice(0,4),+ym.slice(5,7)-1,1)-cwTz(),m1=cwMonth(m0,1);for(const r of CREWA.pairGen(cwBcLegs(m0-9*cwDy,m1+8*cwDy),cwAuto(),{from:m0,to:m1,tz}))for(const d of r.duties)for(const l of d.legs)if(!l.dh&&!own.has(l.k))own.set(l.k,r.base);}
   const sk=new Set(srv.map(x=>x.k)),cur=cwBcLegs(lo-cwDy,hi+cwDy).filter(l=>sk.has(l.k)||act.has((own.get(l.k)||'')+'|'+ymK(l.dep))),D=CREWA.diffLegs(cur,srv,cwAuto(),{from:lo,to:hi,cf:lo-cwDy,ct:hi+cwDy});
@@ -196,7 +196,7 @@ async function cwAlScan0(quiet,man){if(!cwCan('view')||typeof genLegs!=='functio
     all.sort((x,y)=>x.d-y.d);}
   /* W480-10: 500건이 넘으면 501번째 변경 앞까지만 보내고 그 시각까지만 비교(뒤쪽 열린 알림이 「되돌림」으로 잘못 닫히지 않게) */
   let to2=hi;if(all.length>500){to2=all[500].d;all=all.filter(x=>x.d<to2);}let posted=0;const items=all,ck=cwCabChk(D.cabChk,to2),sig=to2+'|'+cwHash(JSON.stringify([items,ck]));   /* W549-04: 번호뿐 아니라 시각 · 내용 · 비교한 로테이션이 같을 때만 저장 생략 */
-  if(cwBcSig()!==bcS)return null;   /* W556-01: 조회 · 계산 중 바차트가 바뀌었으면 이 결과는 버림(입력과 기준값이 어긋남) — 마지막 편집 30초 뒤 최신 자료로 다시 비교 */
+  if(cwBcSig()!==bcS||LV&&!bclBaseOk(LV))return null;   /* W556-01: 조회 · 계산 중 바차트가 바뀌었으면 이 결과는 버림(입력과 기준값이 어긋남) — 마지막 편집 30초 뒤 최신 자료로 다시 비교 */
   if(sig!==CW_AL_SIG||LV){const r=await gApi('POST','crew/alerts',Object.assign({from:lo,to:to2,items,chk:ck.ids,chkp:ck.pairs,dfr:ck.dfr,dfrp:ck.dfrp},LV?{bc:bclCmpBody(LV,sig)}:{}));if(LV&&!r.ok&&r.status===409&&r.stale)return null;   /* 3.193.0: 계산하는 사이 바차트가 바뀜 — 일감이 다시 대기로 돌아가 다음 주기에 최신 자료로 */if(LV&&r.ok)bclCmpOk();if(!r.ok)return cwAlFail(quiet,`편성 필요 알림을 저장하지 못해(${r.err||'서버 오류'})`);   /* W548-01: 저장 실패 — 안내하고 비교 기준값은 그대로(다시 비교되게) */if(r.ok){CW_AL_SIG=sig;posted=1;CW_ALG++;   /* W553-03: 저장 앞서 보낸 건수 조회 응답은 버림(저장 뒤 다시 셈) */if(!quiet&&r.added)noticeMsg(`바차트 변경 ${r.added}건 — 승무원 편성이 필요합니다.`);if(!quiet&&to2<hi)noticeMsg(`바뀐 편이 500건이 넘어 ${cwDay(to2)} 앞까지만 등록했습니다. 처리한 뒤 다시 맞춰 보세요.`,1);}}   /* 바뀐 것이 없으면 서버에 쓰지 않음 */
   cwAlOk(bcS);return {items,lo,hi,posted};}
 /* W553-04: 비교가 끝까지 갔으면(저장 · 바뀐 것 없음 · 비교할 범위 없음) 실패 안내 묶음을 풀고 열린 목록의 상태 줄도 바로 지움 · 방금 비교한 편 자료(시작 때)를 기준값으로 — 같은 자료로 다시 자동 비교하지 않게 */

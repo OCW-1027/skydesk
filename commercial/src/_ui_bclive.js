@@ -265,6 +265,8 @@ async function bclCmpBegin(manual){if(!await bclSettle())return manual?{err:tL('
   if(Number.isInteger(r.base)&&r.base!==BS.sv){BS.sv=r.base;BS.need=1;BS.holdT=0;}   // 일감이 생긴 기준 판까지 받은 뒤에만 계산(완료할 때 서버가 판을 다시 확인)
   if(!await bclSettle(r.seq))return manual?{err:tL('최신 바차트를 받지 못해','the latest bar chart could not be loaded, so')}:null;
   BCL.lease=1;return {tab:TABID,jobs:r.jobs,seq:r.seq,base:BS.sv,obs:Object.assign({},BCL.obs)};}
+/* 계산하는 사이 시즌 · 공항 · 기재 등 기준을 변경했거나 새 판이 등록됐으면 그 결과는 저장하지 않음 */
+const bclBaseOk=LV=>LV.base===BS.sv&&bsClean();
 const bclCmpBody=(LV,res)=>({tab:LV.tab,jobs:LV.jobs,base:LV.base||0,res_h:String(res||'').slice(0,80),obs:LV.obs});
 /* 알림에 변경이 없는 비교의 일감 완료. 반환 = 성공 여부 */
 async function bclCmpDone(LV,res){const r=await gApi('POST','bc/cmp/done',{bc:bclCmpBody(LV,res)});if(r.ok)bclCmpOk();return !!r.ok;}
@@ -281,4 +283,4 @@ async function bclCmpTick(edited){const now=Date.now();
   if(!BCL.sig||!(BCL.sig.cmp>0||BCL.lease)||now-BCL.cmpT<(CW.alFail?30e3:10e3))return false;   // 맡은 일감을 끝내지 못했으면(조회 · 저장 실패) 같은 화면이 다시
   if(!CW.cfg){if(now-BCL.cfgT<300e3)return false;BCL.cfgT=now;const c=await gApi('GET','crew/cfg');if(!c.ok)return false;CW.cfg=c;}
   if(!cwCan('plan')||!bclSettled())return false;BCL.cmpT=now;return true;}
-window.__bcl={bclCmpTick,BCL,bclStat,bclRun,bclKv,bclResolve,bclMass,bclSignal,bclSettle,bclDlg,bclLive};
+window.__bcl={bclCmpTick,bclBaseOk,BCL,bclStat,bclRun,bclKv,bclResolve,bclMass,bclSignal,bclSettle,bclDlg,bclLive};
