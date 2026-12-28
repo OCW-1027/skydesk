@@ -83,7 +83,7 @@ The master schedule does not change. You move bars on the bar chart to see the e
 @warn On a phone, bars are locked so that you do not move them by accident. They move only while **moving bars by touch** is turned on in the view settings.
 
 ### If your company uses server storage
-When 「Saved to server」 is shown at the top, changes to times, aircraft and cancellations, and maintenance or spare blocks, are saved to the company server and appear on other people's screens. Bookings stay on your device.
+When 「Saved to server」 is shown at the top, changes to times, aircraft and cancellations, and maintenance or spare blocks, are saved to the company server and appear on other people's screens. Notes and bookings are saved to the server once your company starts sharing them.
 @tbl
 Label|Meaning
 Saved to server|All your changes are on the server
@@ -104,7 +104,7 @@ Once the season schedule, aircraft, airports and settings are registered, everyo
 3. Check what changed, then select 「Register changes」. Other screens update at the next sync.
 @ok When someone else registers a new baseline, your unregistered changes are not removed. You choose between 「Use the server baseline」 and 「Keep my changes」 only when the same item was changed differently.
 
-### Share notes, non-scheduled flights, groups and monthly targets
+### Share notes, non-scheduled flights, groups, monthly targets and bookings
 Once your company starts sharing a type, anything one person saves appears on other people's screens. Select 「Saved to server」 to see which types are shared.
 @tbl
 Situation|What happens
@@ -112,6 +112,7 @@ You and someone else changed different fields|Both changes are combined
 You changed the same field differently|Choose which value to save under 「to review」
 Someone else saved while your edit window was open|Your change is not saved and you are told. Reopen the record to see the latest content
 @tip Group fares, incentives, charter contract amounts and target revenue are shown only to staff with revenue permission. If someone without that permission edits the seats or the note, the amounts stay as they are.
+Bookings are loaded by departure month. The first time you open a distant month, it may take a moment for the data to appear.
 Records that were only on your device before sharing started stay under 「Changes kept on this device」.
 
 ## alt | When a flight is cancelled | 2

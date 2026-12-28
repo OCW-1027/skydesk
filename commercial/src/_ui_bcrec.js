@@ -5,22 +5,22 @@
    ③ 지운 기록은 화면 자료에 표시(메모 m:'' · 목표 빈 기록 · 단체와 부정기편 del:1)로 남김 → 자료에서 그냥 없어진 것은 삭제로 보지 않고 서버 값으로 다시 채움.
    ④ 다른 사람과 같은 기록을 변경: 서로 다른 칸이면 합치고, 같은 칸(또는 편 · 날짜처럼 묶인 칸)이면 선택 대기.
    ⑤ 처음 켜기는 메이커가 종류마다. 이 기기의 기록을 먼저 올린 뒤 켜고, 다른 기기에만 있던 기록은 그 기기에 보관 */
-const RKS=['memo','chx','grp','tgt'],RKM={memo:[],chx:['camt'],grp:['fare','irb'],tgt:['rev']},RKX=['u','by','e','x','xv','xp'],RKSC={memo:'ops',chx:'ops',grp:'com',tgt:'com'};
+const RKS=['memo','chx','grp','tgt'],RKA=[...RKS,'bkg'],RKM={bkg:['fr','rev','anc'],memo:[],chx:['camt'],grp:['fare','irb'],tgt:['rev']},RKX=['u','by','e','x','xv','xp'],RKSC={memo:'ops',chx:'ops',grp:'com',tgt:'com',bkg:'com'};   // bkg(예약 기록)는 건수가 많아 _ui_bcbk.js에서 따로 맞춤
 const RKU={memo:[],tgt:[],chx:[['fn','fr','to','dep','arr','ef','et','dow','ty','kind','fp','fcc','stn']],grp:[['fn','fr','to','f','t','dow','r','rfn','rfr','rto','rt','pid','leg','tl','dn'],['st','ok']]};   // 함께 바뀌어야 뜻이 맞는 칸
-const recNm=k=>k==='memo'?tL('편 메모','Flight notes'):k==='chx'?tL('부정기 · 전세 · 페리','Non-scheduled, charter and ferry'):k==='grp'?tL('단체 · 좌석 블록','Groups and seat blocks'):tL('월 목표','Monthly targets');
+const recNm=k=>k==='memo'?tL('편 메모','Flight notes'):k==='chx'?tL('부정기 · 전세 · 페리','Non-scheduled, charter and ferry'):k==='grp'?tL('단체 · 좌석 블록','Groups and seat blocks'):k==='bkg'?tL('예약 기록','Bookings'):tL('월 목표','Monthly targets');
 const recList=v=>String(v||'').split(',').filter(k=>RKS.includes(k));
 const recRd=k=>RKSC[k]==='ops'||!!(BCL.pm&&BCL.pm.cr);
 const recAct=k=>BCL.rk.has(k)||BCL.up.has(k);
 const recKey=key=>{const a=key.slice(4),i=a.indexOf('|');return [a.slice(0,i),a.slice(i+1)];};
-const bclKey=x=>x.tb==='rec'?'rec|'+x.kind+'|'+x.k:x.tb+'|'+x.k;
+const bclKey=x=>x.tb==='rec'?'rec|'+x.kind+'|'+x.k+(x.kind==='bkg'?'|'+x.sk:''):x.tb+'|'+x.k;
 /* 엔진이 이 키를 화면 자료와 맞추는지 */
 const bclAct=key=>!key.startsWith('rec|')||recAct(recKey(key)[0]);
 /* 화면에서: 서버에서 함께 사용하는 종류인지 · 저장할 수 있는지 · 금액을 보거나 입력할 수 있는지 */
 function recOn(k){return !!(typeof bclLive==='function'&&bclLive()&&BCL.rk.has(k));}
 function recSt(){return !!(BCL.on&&BCL.pm&&bclOwner());}   // 자료를 다시 맞추는 중에도(ready 0) 지금 아는 권한으로 판단
-function recShare(k){return typeof BCL!=='undefined'&&!!BCL.on&&(BCL.rk.has(k)||BCL.hid.has(k));}   // 공유 폴더 · 공유 파일로 보내거나 받지 않는 종류
+function recShare(k){return typeof BCL!=='undefined'&&!!BCL.on&&(BCL.rk.has(k)||BCL.hid.has(k)||k==='bkg'&&!!BKG.hid);}   // 공유 폴더 · 공유 파일로 보내거나 받지 않는 종류
 function recWr(k){return RKSC[k]==='ops'?!BCL.ro:!!BCL.pm.cw;}
-function recCan(k){return !recSt()||(BCL.hid.has(k)?false:!BCL.rk.has(k)||recWr(k));}
+function recCan(k){return !recSt()||(BCL.hid.has(k)||k==='bkg'&&BKG.hid?false:!BCL.rk.has(k)||recWr(k));}
 function recRev(k){return canRev()&&(!recSt()||!BCL.rk.has(k)||!!BCL.pm.rr);}function recRevW(k){return canRev()&&(!recSt()||!BCL.rk.has(k)||!!BCL.pm.rw);}
 function recNo(){return tL('이 기록을 저장할 권한이 없습니다. 권한은 관리자에게 요청해 주세요.','You do not have permission to save this record. Ask an administrator for access.');}
 const recMm=()=>!!(BCL.pm&&BCL.pm.rr)&&!rvOn(),recMw=()=>recMm()&&!!BCL.pm.rw;
@@ -30,7 +30,9 @@ const recC=(kind,ym,body,a)=>{const b=Object.assign({},body);delete b._u;delete 
 const recSrvA=(key,srv)=>{const s=(srv||BCL.srv).get(key);if(!recMm())return 0;if(!s||s.del)return {};return JSON.parse(s.c)[2]||{};};
 const recAmt=t=>{try{return t?JSON.parse(t):{};}catch(e){return {};}};
 function recCore(r){const key=bclKey(r);return recC(r.kind,r.ym,r.body||{},!recMm()?0:r.amt!=null?recAmt(r.amt):recSrvA(key));}
-function recNorm(x){const d=x.d||x,kind=x.key?x.key[1]:x.kind,k=x.key?x.key[2]:x.k,del=x.del?1:0;if(!RKS.includes(kind)||typeof k!=='string'||!k||!Number.isInteger(x.rv))return null;const b=d.body||{};
+function recNorm(x){const d=x.d||x,kind=x.key?x.key[1]:x.kind,k=x.key?x.key[2]:x.k,del=x.del?1:0;
+  if(kind==='bkg'){const sk=x.key?x.key[3]:x.sk;if(typeof k!=='string'||typeof sk!=='string'||!Number.isInteger(x.rv)||!del&&!(d.body&&d.body.d))return null;return {key:'rec|bkg|'+k+'|'+sk,s:{bk:1,rv:x.rv,del,k,sk,body:d.body,amt:d.amt}};}
+  if(!RKS.includes(kind)||typeof k!=='string'||!k||!Number.isInteger(x.rv))return null;const b=d.body||{};
   return {key:'rec|'+kind+'|'+k,s:{rv:x.rv,del,c:del?'':recC(kind,d.ym,b,!recMm()||d.amt===undefined?0:recAmt(d.amt)),m:[+b._u||0,String(b._by||'')]}};}
 /* 화면의 기록 한 건 → 올릴 행(없거나 지운 표시면 null) */
 function recRow(kind,k,srv){const v=DB[kind]&&DB[kind][k];if(!v||typeof v!=='object')return null;let body={},ym='';const F=RKM[kind],key='rec|'+kind+'|'+k;
@@ -67,14 +69,14 @@ function recMerge(kind,o,l,s){if(!o||!l||!s)return null;const A=JSON.parse(o),B=
 function recTry(key,old,lc,s,L){if(!key.startsWith('rec|')||BCL.conf.has(key)||!old||old.del||s.del||!lc)return null;const c=recMerge(recKey(key)[0],old.c,lc,s.c);if(!c)return null;const b=L.get(key).r.body;return {rv:s.rv,del:0,c,m:[Date.now(),b._by||'']};}
 /* 왕복 단체의 짝(가는 편 rt ↔ 오는 편 pid). 두 기록은 함께 보내고, 한쪽이 겹치면 두 기록을 함께 보류하고 함께 선택 */
 function recPair(key){if(!key.startsWith('rec|grp|'))return '';const g=DB.grp[key.slice(8)],s=BCL.srv.get(key);let m=g&&(g.pid||g.rt);if(!m&&s&&!s.del){const b=JSON.parse(s.c)[1];m=b.pid||b.rt;}if(!m)return '';m='rec|grp|'+m;return m!==key&&(DB.grp[m.slice(8)]||BCL.srv.has(m))?m:'';}
-const recOrd=r=>r.kind+'|'+(r.kind==='grp'&&r.body&&r.body.pid?r.body.pid+'|1':r.k);
-function recPaint(){const C=BCL.recCh;if(!C.size)return;BCL.recCh=new Set();grpTouch();try{if(C.has('chx')){fillPickers();if(!$('pSched').hidden)renderChx();}if(C.has('grp')){gpMoney();renderGpl();if(!$('entry').hidden&&!$('enLed').hidden)renderLed();if(!$('gdlg').hidden&&gd)renderG();}}catch(e){}}
+const recOrd=r=>r.kind==='bkg'?'~|'+r.k+'|'+r.sk:r.kind+'|'+(r.kind==='grp'&&r.body&&r.body.pid?r.body.pid+'|1':r.k);
+function recPaint(){const C=BCL.recCh;if(!C.size)return;BCL.recCh=new Set();grpTouch();try{if(C.has('chx')){fillPickers();if(!$('pSched').hidden)renderChx();}if(C.has('bkg')){fillRev();if(!$('entry').hidden&&!$('enIn').hidden)enKeep();if(!$('pStn').hidden)renderStn();}if(C.has('grp')){gpMoney();renderGpl();if(!$('entry').hidden&&!$('enLed').hidden)renderLed();if(!$('gdlg').hidden&&gd)renderG();}}catch(e){}}
 /* 입력 창을 연 뒤에 다른 사람이 그 기록을 변경했는지: 열 때 recTok을 적어 두고 저장할 때 비교 */
 function recTok(kind,id){const v=id&&DB[kind]&&DB[kind][id];if(!v)return '';const o={};for(const f in v)if(!RKX.includes(f)&&v[f]!=null)o[f]=v[f];return mkcStable(o);}
 function recStale(kind,id,tok){return !!(id&&recOn(kind)&&tok!==recTok(kind,id));}
 const recStaleT=()=>tL('수정하는 동안 다른 사용자가 이 기록을 변경했습니다. 다시 열어 최신 내용을 확인한 뒤 저장해 주세요.','Another user changed this record while you were editing. Reopen it, check the latest content and save again.');
 /* ── 켜진 종류 맞추기 ── 회사 설정이 바뀌었으면: 새로 켜진 종류는 이 기기에만 있던 기록을 보관하고 서버 자료로, 꺼진 종류는 그대로 이 기기 저장으로 */
-async function recKinds(){const want=recList(BCL.rkS),add=want.filter(k=>recRd(k)&&!BCL.rk.has(k)),drop=[...BCL.rk].filter(k=>!want.includes(k)||!recRd(k)),hid=want.filter(k=>!recRd(k));BCL.rkQ=0;
+async function recKinds(){const want=recList(BCL.rkS),add=want.filter(k=>recRd(k)&&!BCL.rk.has(k)),drop=[...BCL.rk].filter(k=>k!=='bkg'&&(!want.includes(k)||!recRd(k))),hid=want.filter(k=>!recRd(k));BCL.rkQ=0;
   if(!add.length&&!drop.length&&hid.length===BCL.hid.size&&hid.every(k=>BCL.hid.has(k)&&!Object.keys(DB[k]||{}).length))return;
   const tok=BCL.tok;await bclIdle();if(tok!==BCL.tok)throw BCL_STALE;if(!bclSame())throw {swap:1};
   const mine=add.filter(k=>BCL.up.has(k)),take=add.filter(k=>!BCL.up.has(k)),old=new Set(BCL.rk),rows=[];
@@ -94,8 +96,8 @@ function recFill(kind){const S=DB[kind]||(DB[kind]={});for(const k in S){const s
   for(const [key,s] of BCL.srv){if(s.del||!key.startsWith('rec|'+kind+'|'))continue;const k=recKey(key)[1],r=S[k]&&recRow(kind,k);if(r&&recCore(r)===s.c&&(rvOn()||mkcStable(recPick(S[k],RKM[kind]))===mkcStable(JSON.parse(s.c)[2]||{})))continue;recPut(key,s);}}   // 금액을 볼 수 없는 계정이면 화면에 남은 금액도 없앰
 /* ── 메이커: 종류마다 시작 · 해제 ── how = mine(이 기기 자료로) · srv(서버에 있는 자료로) */
 const RKB={busy:0,msg:''};
-const recCnt=k=>{let l=0,s=0;for(const id in DB[k]||{}){const r=recRow(k,id);if(r&&!r.body.del)l++;}for(const [key,x] of BCL.srv)if(!x.del&&key.startsWith('rec|'+k+'|')&&!JSON.parse(x.c)[1].del)s++;return {l,s};};
-async function recSend(kind){   // 이 기기의 기록을 켜기 전에 올림 → 남은 것이 없으면 true
+const recCnt=k=>{if(k==='bkg')return {l:salesCount().n,s:BKG.list?BKG.cnt||0:0};let l=0,s=0;for(const id in DB[k]||{}){const r=recRow(k,id);if(r&&!r.body.del)l++;}for(const [key,x] of BCL.srv)if(!x.del&&key.startsWith('rec|'+k+'|')&&!JSON.parse(x.c)[1].del)s++;return {l,s};};
+async function recSend(kind){if(kind==='bkg')return bkUp();   // 이 기기의 기록을 켜기 전에 올림 → 남은 것이 없으면 true
   const P='rec|'+kind+'|';for(const [key,s] of BCL.srv){if(s.del||!key.startsWith(P))continue;const k=recKey(key)[1];if(k in DB[kind])continue;   // 서버에만 있던 기록: 단체 · 부정기편은 휴지통으로, 메모 · 목표는 삭제
     if(kind==='grp'||kind==='chx'){if(JSON.parse(s.c)[1].del)continue;recPut(key,s);DB[kind][k].del=1;}else DB[kind][k]=kind==='memo'?{m:'',u:Date.now()}:{u:Date.now()};}
   BCL.up.add(kind);BCL.massOk=1;dbBump();clearTimeout(saveT);saveT=setTimeout(saveNow,50);const t0=Date.now();
@@ -103,7 +105,7 @@ async function recSend(kind){   // 이 기기의 기록을 켜기 전에 올림 
     if(!BCL.busy&&!BCL.out&&!saveT&&!SAVING){if(!bclDiff(bclLocal()).some(r=>r.tb==='rec'&&r.kind===kind))return true;if(BCL.off)return false;bclRun();}
     recDraw(tL(`${recNm(kind)} 자료를 등록하는 중입니다.`,`Registering: ${recNm(kind)}.`));}return false;}
 async function recStart(kinds,how){if(RKB.busy||!bclLive())return;if(kinds.some(k=>RKM[k].length)&&(rvOn()||!BCL.pm.rw)){recDraw(rvOn()?tL('매출 암호 잠금을 사용하는 동안에는 금액이 있는 기록을 서버에서 함께 사용할 수 없습니다. 「팀 공유」에서 잠금을 해제한 뒤 다시 시작해 주세요.','Records with amounts cannot be shared from the server while the revenue password lock is on. Turn the lock off in “Team sharing” and start again.'):tL('매출 저장 권한이 필요합니다.','Permission to save revenue is required.'));return;}
-  const C=kinds.map(k=>`${recNm(k)} ${recCnt(k)[how==='srv'?'s':'l']}${tL('건','')}`).join(' · ');
+  const C=kinds.map(k=>`${recNm(k)}${how==='srv'&&k==='bkg'?'':' '+recCnt(k)[how==='srv'?'s':'l'].toLocaleString()+tL('건','')}`).join(' · ');
   if(!await ask((how==='srv'?tL(`서버에 있는 자료(${C})로 시작하시겠습니까?`,`Start with the data on the server (${C})?`):tL(`이 기기의 자료(${C})를 서버에 등록하고 전 직원이 함께 사용하도록 하시겠습니까?`,`Register this device’s data (${C}) on the server and share it with everyone?`))+'\n'+tL('다른 기기에만 있는 기록은 그 기기에 보관됩니다.','Records found only on other devices are kept aside on those devices.')))return;
   RKB.busy=1;let msg='';recDraw();
   try{for(const k of kinds){if(how!=='srv'&&!await recSend(k)){const h=[...BCL.held].find(([x])=>x.startsWith('rec|'+k+'|'));msg=tL(`${recNm(k)} 자료를 모두 등록하지 못해 시작하지 않았습니다.`,`${recNm(k)}: not everything could be registered, so sharing was not started.`)+(h?' '+h[1]:'');BCL.up.delete(k);for(const M of [BCL.conf,BCL.held])for(const x of [...M.keys()])if(x.startsWith('rec|'+k+'|'))M.delete(x);await bclPersist();break;}
@@ -114,12 +116,12 @@ async function recStart(kinds,how){if(RKB.busy||!bclLive())return;if(kinds.some(
   finally{RKB.busy=0;bclKick(50);bclChip();recDraw(msg);}}
 async function recStop(k){if(RKB.busy||!await ask(tL(`${recNm(k)} 자료의 서버 사용을 해제하시겠습니까? 이후 변경은 각 기기에만 저장됩니다. 서버에 있는 자료는 삭제하지 않습니다.`,`Stop sharing ${recNm(k)} from the server? Later changes are saved on each device only. The data on the server is not deleted.`)))return;
   RKB.busy=1;recDraw();const r=await gApi('POST','admin/bc/kind',{k,on:false});RKB.busy=0;if(r.ok){BCL.rkS=r.rk;BCL.rkQ=1;bclKick(20);for(let i=0;i<50&&BCL.rk.has(k);i++)await new Promise(x=>setTimeout(x,200));}recDraw(r.ok?'':(SDL.lang!=='en'&&r.err)||tL('해제하지 못했습니다.','Could not stop sharing.'));}
-function recDraw(note){const el=$('bclDlgR');if(!el||!BCL.pm)return;if(note!==undefined)RKB.msg=note;if(!bclLive()&&!RKB.busy){el.innerHTML='';return;}const mk=!!BCL.pm.mk,dis=RKB.busy?' disabled':'',b=(k,t,x)=>`<button type="button" class="btn sm" data-rkb="${k}" data-k="${x}"${dis}>${t}</button>`;
+function recDraw(note){const el=$('bclDlgR');if(!el||!BCL.pm)return;if(BCL.pm.mk&&BCL.pm.cr&&!BKG.list&&!BKG.lq&&bclLive()){BKG.lq=1;bkList().then(()=>recDraw(),()=>{}).finally(()=>{BKG.lq=0;});}if(note!==undefined)RKB.msg=note;if(!bclLive()&&!RKB.busy){el.innerHTML='';return;}const mk=!!BCL.pm.mk,dis=RKB.busy?' disabled':'',b=(k,t,x)=>`<button type="button" class="btn sm" data-rkb="${k}" data-k="${x}"${dis}>${t}</button>`;
   if(!mk&&!BCL.rk.size){el.innerHTML='';return;}
-  const off=RKS.filter(k=>!BCL.rk.has(k)&&recRd(k)),N=Object.fromEntries(RKS.map(k=>[k,recCnt(k)])),one=off.filter(k=>!N[k].s);
-  el.innerHTML=`<h4>${tL('함께 사용하는 영업 기록','Shared sales records')}</h4>${RKB.msg?`<p class="msg" role="status">${esc(RKB.msg)}</p>`:''}<ul class="bcldl">${mk&&one.length>1?`<li><p>${tL(`시작하지 않은 ${one.length}종류를 이 기기의 자료로 한 번에 시작할 수 있습니다.`,`You can start the remaining ${one.length} types at once with this device’s data.`)}</p><div class="bclbt">${b('mine',tL('모두 시작','Start all'),one.join(','))}</div></li>`:''}${RKS.filter(k=>mk||BCL.rk.has(k)).map(k=>{const on=BCL.rk.has(k),n=N[k];
-    return `<li><p><b>${recNm(k)}</b> · ${on?tL(`서버에서 함께 사용 중 · ${n.l}건`,`Shared from the server · ${n.l}`):tL(`기기마다 저장 · 이 기기 ${n.l}건${n.s?` · 서버 ${n.s}건`:''}`,`Saved on each device · ${n.l} here${n.s?` · ${n.s} on the server`:''}`)}</p>${!mk?'':`<div class="bclbt">${on?b('off',tL('서버 사용 해제','Stop sharing'),k):n.s?b('srv',tL('서버 자료로 시작','Start with server data'),k)+b('mine',tL('이 기기 자료로 시작','Start with this device’s data'),k):b('mine',tL('서버에서 사용 시작','Start sharing'),k)}</div>`}</li>`;}).join('')}</ul>`;}
-async function recBtn(t){const ks=recList(t.dataset.k);if(t.dataset.rkb==='off')await recStop(ks[0]);else await recStart(ks,t.dataset.rkb);}
+  const off=RKA.filter(k=>!BCL.rk.has(k)&&recRd(k)),N=Object.fromEntries(RKA.map(k=>[k,recCnt(k)])),one=off.filter(k=>!N[k].s);
+  el.innerHTML=`<h4>${tL('함께 사용하는 영업 기록','Shared sales records')}</h4>${RKB.msg?`<p class="msg" role="status">${esc(RKB.msg)}</p>`:''}<ul class="bcldl">${mk&&one.length>1?`<li><p>${tL(`시작하지 않은 ${one.length}종류를 이 기기의 자료로 한 번에 시작할 수 있습니다.`,`You can start the remaining ${one.length} types at once with this device’s data.`)}</p><div class="bclbt">${b('mine',tL('모두 시작','Start all'),one.join(','))}</div></li>`:''}${RKA.filter(k=>mk||BCL.rk.has(k)).map(k=>{const on=BCL.rk.has(k),n=N[k];
+    return `<li><p><b>${recNm(k)}</b> · ${on?tL(`서버에서 함께 사용 중 · ${n.l.toLocaleString()}건`,`Shared from the server · ${n.l.toLocaleString()}`):tL(`기기마다 저장 · 이 기기 ${n.l.toLocaleString()}건${n.s?k==='bkg'?' · 서버에 자료 있음':` · 서버 ${n.s}건`:''}`,`Saved on each device · ${n.l.toLocaleString()} here${n.s?k==='bkg'?' · data on the server':` · ${n.s} on the server`:''}`)}</p>${!mk?'':`<div class="bclbt">${on?b('off',tL('서버 사용 해제','Stop sharing'),k):n.s?b('srv',tL('서버 자료로 시작','Start with server data'),k)+b('mine',tL('이 기기 자료로 시작','Start with this device’s data'),k):b('mine',tL('서버에서 사용 시작','Start sharing'),k)}</div>`}</li>`;}).join('')}</ul>`;}
+async function recBtn(t){const ks=t.dataset.k.split(',').filter(k=>RKA.includes(k));if(t.dataset.rkb==='off')await recStop(ks[0]);else await recStart(ks,t.dataset.rkb);}
 /* ── 확인 필요 항목의 표시 ── */
 const REC_F=()=>({m:tL('메모','Note'),nm:tL('이름','Name'),ty:tL('종류','Type'),fn:tL('편명','Flight'),fr:tL('출발','From'),to:tL('도착','To'),f:tL('시작일','Start date'),t:tL('종료일','End date'),ef:tL('시작일','Start date'),et:tL('종료일','End date'),dow:tL('요일','Days'),s:tL('좌석','Seats'),ok:tL('명단','Name list'),st:tL('단계','Stage'),ag:tL('거래처','Agency'),pic:tL('담당','Owner'),
   tl:tL('명단 마감(출발 전 일수)','Name list due (days before)'),dq:tL('견적 회신 기한','Quote due'),dp:tL('계약금 입금 기한','Deposit due'),dn:tL('명단 마감일','Name list due'),dt:tL('발권 기한','Ticketing due'),r:tL('오는 편 날짜','Return date'),rfn:tL('오는 편','Return flight'),rfr:tL('오는 편 출발','Return from'),rto:tL('오는 편 도착','Return to'),itg:tL('목표 인원','Target pax'),ifc:tL('무료 좌석 기준','Free seat rule'),tk:tL('발권 인원','Ticketed pax'),memo:tL('메모','Note'),ov:tL('날짜별 변경','Changes by date'),
@@ -132,7 +134,7 @@ function recVal(kind,k,v){if(v===undefined||v===null||v==='')return '–';const 
   if(k==='ov')return tL(`${Object.keys(v).length}일`,`${Object.keys(v).length} days`);if(typeof v==='number')return num(v);return typeof v==='object'?mkcStable(v):String(v);}
 /* 칸별 값(비교 표) — 화면에 뜻이 없는 연결 번호는 뺌 */
 function recFlat(c){const [,b,a]=JSON.parse(c),o=Object.assign({},b,a||{});for(const f of ['id','sn','src','stn','rt','pid','leg'])delete o[f];return o;}
-function recLabel(key){const [kind,k]=recKey(key),s=BCL.srv.get(key),v=(DB[kind]&&DB[kind][k])||(s&&!s.del?JSON.parse(s.c)[1]:{}),nm=`<b>${recNm(kind)}</b>`;
+function recLabel(key){if(key.startsWith('rec|bkg|'))return bkLabel(key);const [kind,k]=recKey(key),s=BCL.srv.get(key),v=(DB[kind]&&DB[kind][k])||(s&&!s.del?JSON.parse(s.c)[1]:{}),nm=`<b>${recNm(kind)}</b>`;
   if(kind==='memo')return `${nm} · ${k.split('|').map(esc).join(' · ')}`;if(kind==='tgt'){const a=k.split('|');return `${nm} · ${esc(a[0])} · ${esc(a[1]||'')}`;}
   return `${nm} · ${kind==='grp'?esc(v.nm||'')+' · ':''}${esc(v.fn||'')} · ${esc((kind==='chx'?v.ef:v.f)||'')}`;}
 SRVRECF=recShare;

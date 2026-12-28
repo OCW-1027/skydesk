@@ -82,7 +82,7 @@ function stPaxCell(x,k){const o=stPax(x.l);if(!o||(o.b==null&&o.f==null))return 
   if(k==='A'){const fl=o.f!=null;return `<b>${num(fl?o.f:o.b)}</b><small class="msg"> ${fl?'탑승':'예약'}</small>${(fl?o.fi:o.bi)?` <small>+유아 ${num(fl?o.fi:o.bi)}</small>`:''}<br><small class="msg">${fl?stAci(o.fa,o.fc,o.fi):stAci(o.ba,o.bc,o.bi)}</small>`;}
   return `<b>${o.b==null?'–':num(o.b)}</b>${o.bi?` <small>+유아 ${num(o.bi)}</small>`:''}${o.f!=null?` → <b>${num(o.f)}</b>${o.ns!=null?` <span class="${o.ns?'stw':'okc'}">노쇼 ${num(o.ns)}</span>`:''}${o.gs?` <small>고쇼 ${num(o.gs)}${o.gx?'(추정)':''}</small>`:''}`:''}<br><small class="msg">${stAci(o.ba,o.bc,o.bi)}</small>`;}
 function stPxBtn(l){return ` <button class="btn sm" data-stpx="${esc(l.id)}" title="성인 · 소아 · 유아 예약과 탑승, 고쇼 입력">인원</button>`;}
-function stPxEditor(l,N){const o=stPax(l)||{},ed=canEdit(l.from,l.to),e0=enteredRec(l)||{},real=k=>e0[k]!=null;
+function stPxEditor(l,N){const o=stPax(l)||{},ed=canEdit(l.from,l.to)&&recCan('bkg'),e0=enteredRec(l)||{},real=k=>e0[k]!=null;
   const v=(k,val)=>val==null?'':val,inp=(id,lab,val,ph)=>`<label class="fld fnum"><span>${lab}</span><input type="number" min="0" id="${id}" value="${v(id,val)}" placeholder="${ph==null?'':ph}" ${ed?'':'disabled'}></label>`;
   const sm=o.smp&&!real('b');
   return `<tr class="stdcrow"><td colspan="${N}"><div class="stdcbox"><div class="fields"><b class="stpxh">예약</b>${inp('stPba','성인',sm?null:o.ba,sm?o.ba:'')}${inp('stPbc','소아',sm?null:o.bc,sm?o.bc:'')}${inp('stPbi','유아',sm?null:o.bi,sm?o.bi:'')}

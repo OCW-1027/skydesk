@@ -372,12 +372,24 @@ const bcAclMark = (P, acl_v) => `${acl_v}:` + BC_SCOPE.map(s => (P[s].r ? 'r' : 
    금액(amt 칸의 JSON)은 본문에 넣으면 거절 → 매출 권한이 없는 계정에 본문으로 새지 않음. 회사가 켠 종류(bc_meta rec_on)만 저장하고, 켜기 전에 올리는 것은 메이커만.
    화면에 그대로 쓰이는 칸은 글자 종류를 확인(이름 · 메모처럼 자유롭게 쓰는 칸은 화면이 바꿔 표시) */
 const BC_KIND = { memo: { scope: 'ops', amt: [], txt: ['m'], num: [] }, chx: { scope: 'ops', amt: ['camt'], txt: ['cn', 'memo'], num: ['dep', 'arr', 'cs', 'fcc', 'del'] },
-  grp: { scope: 'com', amt: ['fare', 'irb'], txt: ['nm', 'ag', 'pic', 'memo'], num: ['s', 'ok', 'tl', 'itg', 'ifc', 'tk', 'del'] }, tgt: { scope: 'com', amt: ['rev'], txt: [], num: ['lf', 'pax'] } };
+  grp: { scope: 'com', amt: ['fare', 'irb'], txt: ['nm', 'ag', 'pic', 'memo'], num: ['s', 'ok', 'tl', 'itg', 'ifc', 'tk', 'del'] }, tgt: { scope: 'com', amt: ['rev'], txt: [], num: ['lf', 'pax'] },
+  /* 3.198.0 예약 기록: 한 행 = 출발월|편명|출발지 × 기준일(sk). 본문 { d: { 출발일: 값 }, to }, 금액 칸 { 출발일: { fr, rev, anc, _hx } } */
+  bkg: { scope: 'com', amt: ['fr', 'rev', 'anc'], num: ['b', 'j', 'w', 'y', 'g', 'wl', 'tk', 'dir', 'agt', 'con', 'tg', 'ly', 'au', 'fl', 'pc', 'pi', 'fc', 'fi', 'gsh'] } };
 const bcKinds = v => String(v || '').split(',').filter(k => Object.hasOwn(BC_KIND, k)), bcKnown = k => Object.hasOwn(BC_KIND, k);
 const BC_D = /^\d{4}-\d{2}-\d{2}$/, BC_AP = /^[A-Z]{3}$/, bcPO = v => !!v && typeof v === 'object' && !Array.isArray(v), bcSafe = v => typeof v === 'string' && v.length <= 200 && !/[<>"'`&\u0000-\u001f]/.test(v), bcNum = v => v === null || (typeof v === 'number' && Number.isFinite(v));
 /* 담당 공항 판정에 쓰는 공항들: 메모 = 편의 출발지 · 도착지, 월 목표 = 노선의 양 끝 */
-const bcRecAp = (kind, k, b) => kind === 'tgt' ? k.split('|')[0].split('–') : [kind === 'memo' ? k.split('|').pop() : b && b.fr, b && b.to];
+const bcRecAp = (kind, k, b) => kind === 'bkg' ? [k.split('|')[2], b && b.to] : kind === 'tgt' ? k.split('|')[0].split('–') : [kind === 'memo' ? k.split('|').pop() : b && b.fr, b && b.to];
+/* 변경 이력 한 묶음 [[시각, 사람, { 칸: 이전 값 }], …] */
+const bcHistOk = (h, F) => Array.isArray(h) && h.length <= 10 && h.every(e => Array.isArray(e) && e.length === 3 && bcNum(e[0]) && typeof e[1] === 'string' && e[1].length <= 200 && bcPO(e[2]) && Object.entries(e[2]).every(([f, v]) => F.includes(f) && bcNum(v)));
+const bcDay1 = (d, ym) => BC_D.test(d) && d.startsWith(ym + '-') && !Number.isNaN(Date.parse(d)) && new Date(d).toISOString().slice(0, 10) === d;
+function bcBkgBad(k, b, del) { const K = BC_KIND.bkg, bad = '예약 기록의 형식이 올바르지 않습니다.', m = /^(\d{4}-(?:0[1-9]|1[0-2]))\|[^|<>"'`&]{1,12}\|[A-Z]{3}$/.exec(k); if (!m) return bad; if (del) return '';
+  if (!bcPO(b) || !bcPO(b.d) || !Object.keys(b.d).length || Object.keys(b).some(n => n !== 'd' && n !== 'to') || (b.to && !BC_AP.test(b.to))) return bad;
+  for (const [d, r] of Object.entries(b.d)) { if (!bcDay1(d, m[1]) || !bcPO(r)) return bad;
+    for (const [f, v] of Object.entries(r)) { if (K.amt.includes(f) || f === '_hx') return '금액은 금액 칸에 따로 보내야 합니다.';
+      if (f === '_by' ? typeof v !== 'string' || v.length > 200 : f === '_h' ? !bcHistOk(v, K.num) : f === '_u' || K.num.includes(f) ? !(typeof v === 'number' && Number.isFinite(v)) : true) return bad; } }
+  return ''; }
 function bcRecBad(kind, k, b, del) {
+  if (kind === 'bkg') return bcBkgBad(k, b, del);
   const K = BC_KIND[kind], bad = '기록의 형식이 올바르지 않습니다.';
   if (kind === 'memo' ? !/^[^|<>"'`&]{1,12}\|\d{4}-\d{2}-\d{2}\|[A-Z]{3}$/.test(k) : kind === 'tgt' ? !/^[A-Z]{3}–[A-Z]{3}\|\d{4}-\d{2}$/.test(k) : !/^[A-Za-z0-9_-]{1,64}$/.test(k)) return bad;
   if (del) return ''; if (!bcPO(b)) return bad;
@@ -395,7 +407,9 @@ function bcRecBad(kind, k, b, del) {
     if (kind === 'grp' && (!['B', 'I', 'G'].includes(b.ty) || !Number.isFinite(b.s))) return bad; }
   return '';
 }
-function bcAmtBad(kind, amt) { if (amt === '') return false; const a = jp(amt, null); return !bcPO(a) || !Object.keys(a).length || !Object.entries(a).every(([n, v]) => BC_KIND[kind].amt.includes(n) && typeof v === 'number' && Number.isFinite(v)); }
+function bcAmtBad(kind, amt) { if (amt === '') return false; const a = jp(amt, null);
+  if (kind === 'bkg') return !bcPO(a) || !Object.keys(a).length || !Object.entries(a).every(([d, r]) => BC_D.test(d) && bcPO(r) && Object.keys(r).length && Object.entries(r).every(([f, v]) => f === '_hx' ? bcHistOk(v, BC_KIND.bkg.amt) : BC_KIND.bkg.amt.includes(f) && typeof v === 'number' && Number.isFinite(v)));
+  return !bcPO(a) || !Object.keys(a).length || !Object.entries(a).every(([n, v]) => BC_KIND[kind].amt.includes(n) && typeof v === 'number' && Number.isFinite(v)); }
 /* 요청 한 줄 검사 · 정규화 → { tb, key(배열), scope, f(쓸 값) } 또는 오류 문장 */
 function bcRow(x, i) {
   const at = `${i + 1}번째 줄: `; if (!x || typeof x !== 'object') return at + '형식이 올바르지 않습니다.';
@@ -413,7 +427,7 @@ function bcRow(x, i) {
     if (ym !== '' && !/^\d{4}-\d{2}$/.test(ym)) return at + '월 형식이 올바르지 않습니다.'; if (!BC_SCOPE.includes(x.scope)) return at + '읽기 범위(scope)를 정해 주세요.';
     const has = 'amt' in x; if (has && (typeof x.amt !== 'string' || x.amt.length > 20000)) return at + '금액 칸이 올바르지 않습니다.';
     for (const n of ['amt_v', 'key_v']) if (n in x && (!Number.isInteger(x[n]) || x[n] < 0)) return at + n + '가 올바르지 않습니다.';
-    if (bcKnown(kind)) { if (sk !== '' || x.scope !== BC_KIND[kind].scope) return at + '읽기 범위가 올바르지 않습니다.'; const e = bcRecBad(kind, k, del ? null : jp(body, null), del); if (e) return at + e; if (has && bcAmtBad(kind, x.amt)) return at + '금액 칸이 올바르지 않습니다.'; }
+    if (bcKnown(kind)) { if (kind === 'bkg' ? !BC_D.test(sk) || ym !== k.slice(0, 7) : sk !== '') return at + '기록 종류 · 키를 확인해 주세요.'; if (x.scope !== BC_KIND[kind].scope) return at + '읽기 범위가 올바르지 않습니다.'; const e = bcRecBad(kind, k, del ? null : jp(body, null), del); if (e) return at + e; if (has && bcAmtBad(kind, x.amt)) return at + '금액 칸이 올바르지 않습니다.'; }
     return { tb, key: ['rec', kind, k, sk], scope: x.scope, rv, del, f: { ym, body, amt: has ? x.amt : null, amt_v: 'amt_v' in x ? x.amt_v : null, key_v: 'key_v' in x ? x.key_v : null, edit_id: str(x.edit_id, 64) } }; }
   return at + '알 수 없는 자료 종류입니다.';
 }
@@ -611,8 +625,8 @@ const BC_FULL = [
     body: `SELECT * FROM bc_inst WHERE seq<=? AND fid>? AND fid<=? ORDER BY fid`, key: x => ['inst', x.fid], n: 1 },
   { tb: 'block', scope: 'ops', meta: `SELECT id AS a, del, length(CAST(body AS BLOB)) AS sz FROM bc_block WHERE seq<=? AND id>? ORDER BY id LIMIT ?`,
     body: `SELECT * FROM bc_block WHERE seq<=? AND id>? AND id<=? ORDER BY id`, key: x => ['block', x.id], n: 1 },
-  { tb: 'rec', meta: `SELECT kind AS a, k AS b, sk AS c, scope, del, length(CAST(body AS BLOB)) + length(CAST(amt AS BLOB)) AS sz FROM bc_rec WHERE seq<=? AND (kind,k,sk)>(?,?,?) AND scope IN (SELECT value FROM json_each(?)) ORDER BY kind,k,sk LIMIT ?`,
-    body: `SELECT * FROM bc_rec WHERE seq<=? AND (kind,k,sk)>(?,?,?) AND (kind,k,sk)<=(?,?,?) AND scope IN (SELECT value FROM json_each(?)) ORDER BY kind,k,sk`, key: x => ['rec', x.kind, x.k, x.sk], n: 3 }];
+  { tb: 'rec', meta: `SELECT kind AS a, k AS b, sk AS c, scope, del, length(CAST(body AS BLOB)) + length(CAST(amt AS BLOB)) AS sz FROM bc_rec WHERE seq<=? AND (kind,k,sk)>(?,?,?) AND kind<>'bkg' AND scope IN (SELECT value FROM json_each(?)) ORDER BY kind,k,sk LIMIT ?`,
+    body: `SELECT * FROM bc_rec WHERE seq<=? AND (kind,k,sk)>(?,?,?) AND (kind,k,sk)<=(?,?,?) AND kind<>'bkg' AND scope IN (SELECT value FROM json_each(?)) ORDER BY kind,k,sk`, key: x => ['rec', x.kind, x.k, x.sk], n: 3, zero: ['bkg', '\uffff', ''] }];
 async function bcFull(R, M, P) {
   const db = R.db, q = R.url.searchParams, gen = +M.gen, cur = +M.seq || 0, minc = +M.min_cur || 0, mark = bcAclMark(P, M.acl_v || '0');
   if (!BC_SCOPE.some(s => P[s].r)) return E('바차트 자료를 볼 권한이 없습니다.', 403);
@@ -627,7 +641,7 @@ async function bcFull(R, M, P) {
   const end = resume ? +q.get('end') : cur; if (end > cur || end < minc) return resync();
   const lim = Math.min(500, Math.max(1, Math.trunc(+q.get('lim') || 200))), rows = []; let bytes = 0, seen = 0, cut = false;
   while (ti < BC_FULL.length && !cut) {
-    const T = BC_FULL[ti], zero = Array(T.n).fill('');
+    const T = BC_FULL[ti], zero = T.zero || Array(T.n).fill('');
     if (T.scope && !P[T.scope].r) { ti++; at = ['']; continue; }   // 볼 수 없는 표는 통째로 건너뜀
     if (T.n !== at.length) at = zero;
     // 숨은 행 키가 after에 포함되지 않도록 메타 조회부터 권한 범위로 제한한다.
@@ -653,6 +667,26 @@ async function bcFull(R, M, P) {
     out.ord=end?(o?.o??BC_MAXR):-1;
   }else out.after=JSON.stringify([ti,...at]);
   return bcPage(out,true);
+}
+/* ── 예약 기록 받기(GET bc/bk, 3.198.0): 건수가 많아 전체 받기(bc/full)에서 빼고 출발 월마다 받음.
+   ym 없음 = 자료가 있는 달 목록 · ym = 그 달의 지금 행(키 순, 쪽마다 900KB까지). 받는 사이에 바뀐 행은 이어 받기에 들어 있고, 화면은 판(rv)이 더 새로운 것만 반영하므로 끝 순번을 고정하지 않음 ── */
+async function bcBk(R, M, P) {
+  const db = R.db, q = R.url.searchParams, mark = bcAclMark(P, M.acl_v || '0'); if (!P.com.r) return E('예약 기록을 볼 권한이 없습니다.', 403);
+  if (q.has('gen') && (+q.get('gen') !== +M.gen || q.get('acl') !== mark)) return J({ ok: false, resync: true, gen: +M.gen, acl: mark, err: '자료를 처음부터 다시 받아야 합니다.' }, 409);
+  const ym = q.get('ym'); if (ym == null) return J({ ok: true, gen: +M.gen, acl: mark, list: ((await db.prepare(`WITH RECURSIVE m(ym) AS (SELECT (SELECT substr(k,1,7) FROM bc_rec WHERE kind='bkg' ORDER BY k LIMIT 1) UNION ALL SELECT (SELECT substr(k,1,7) FROM bc_rec WHERE kind='bkg' AND k>m.ym||'|'||char(65535) ORDER BY k LIMIT 1) FROM m WHERE m.ym IS NOT NULL LIMIT 600) SELECT ym FROM m WHERE ym IS NOT NULL`).all()).results || []).map(x => x.ym) });   // 달마다 한 행만 읽음(건수를 세면 행을 모두 읽게 됨)
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(ym)) return E('월 형식이 올바르지 않습니다.');
+  let at = [ym + '|', '']; if (q.has('after')) { const a = jp(q.get('after'), null); if (!Array.isArray(a) || a.length !== 2 || a.some(v => typeof v !== 'string' || v.length > 120) || !a[0].startsWith(ym + '|')) return E('이어 받을 위치가 올바르지 않습니다.'); at = a; }
+  const lim = Math.min(500, Math.max(1, Math.trunc(+q.get('lim') || 500))), end = ym + '|\uffff';
+  const meta = (await db.prepare(`SELECT k, sk, length(CAST(body AS BLOB)) + length(CAST(amt AS BLOB)) AS sz FROM bc_rec WHERE kind='bkg' AND (k,sk)>(?,?) AND k<? AND del=0 ORDER BY k, sk LIMIT ?`).bind(at[0], at[1], end, lim).all()).results || [];
+  let bytes = 0, n = 0; for (const m of meta) { const c = 160 + (m.sz || 0) * 1.1; if (n && bytes + c > BC_PULLB) break; bytes += c; n++; }
+  const last = n ? meta[n - 1] : null, rows = last ? ((await db.prepare(`SELECT * FROM bc_rec WHERE kind='bkg' AND (k,sk)>(?,?) AND (k,sk)<=(?,?) AND del=0 ORDER BY k, sk`).bind(at[0], at[1], last.k, last.sk).all()).results || []).filter(x => P[x.scope]?.r) : [];
+  const done = n === meta.length && meta.length < lim; return J({ ok: true, gen: +M.gen, acl: mark, ym, done, after: done ? undefined : JSON.stringify([last.k, last.sk]), rows: rows.map(x => ({ tb: 'rec', key: ['rec', 'bkg', x.k, x.sk], rv: x.rv, del: 0, d: bcOut('rec', x, P) })) });
+}
+/* 오래된 기준일 정리를 맡을 화면을 하루에 하나만 정함(기기마다 따로 정리하면 같은 삭제를 여러 번 보냄) */
+async function bcThin(R, M, P) {
+  const db = R.db, t = now(); if (M.live !== '1' || !bcKinds(M.rec_on).includes('bkg') || !P.com.w || !P.rev.w || (R.me.role !== 'A' && !R.me.mk && String(R.me.stn || '').trim())) return J({ ok: true, go: 0 });
+  const day = bcDay(t, await coTz(db)), r = await db.prepare(`INSERT INTO bc_meta(k, v, u) VALUES('thin_day', ?1, ?2) ON CONFLICT(k) DO UPDATE SET v=excluded.v, u=excluded.u WHERE bc_meta.v<excluded.v`).bind(day, t).run();
+  return J({ ok: true, go: r.meta && r.meta.changes ? 1 : 0, day });
 }
 /* 행 조회(POST bc/rows, 3.145.0): 키로 지금 행을 받음(1회 50개) — 행별 선택 화면의 「차이 보기」. 읽기 권한 · 금액 규칙은 이어 받기와 같고, 없는 행 · 볼 수 없는 행은 빼고 줌 */
 async function bcRows(R, M, P) {
@@ -842,6 +876,8 @@ async function bcApi(R) {
   if (R.path[1] === 'pull' && R.m === 'GET') return bcPull(R, M, P);
   if (R.path[1] === 'full' && R.m === 'GET') return bcFull(R, M, P);
   if (R.path[1] === 'rows' && R.m === 'POST') return bcRows(R, M, P);
+  if (R.path[1] === 'bk' && R.m === 'GET') return bcBk(R, M, P);
+  if (R.path[1] === 'thin' && R.m === 'POST') return bcThin(R, M, P);
   if (R.path[1] === 'pub' && R.m === 'POST') return bcPub(R, M);
   if (R.path[1] === 'base' && R.m === 'GET') return bcBase(R, M, P);
   return NF();

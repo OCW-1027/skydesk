@@ -121,7 +121,7 @@ const canDir=()=>typeof window.showDirectoryPicker==='function';
 async function pinHash(id,pin){const s='tw|'+id+'|'+pin;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}catch(e){return 'f'+Math.round(hash(s)*4294967295).toString(16);}}
 function whoTxt(){const me=u().me,A=DB.adm;if(!me)return '이름을 입력해 주세요. 입력 기록에 이름이 남습니다.';if(!A.on)return `${me} · 권한 관리 미사용 — 누구나 모든 편을 입력할 수 있습니다.`;const x=meUser();if(!x)return `${me} · 등록되지 않은 이름입니다. 현재는 조회만 가능합니다. 관리자에게 등록을 요청하세요.`;if(!loggedIn())return `${me} · 비밀번호를 입력하고 「확인」을 누르세요. 현재는 조회만 가능합니다.`;
   return `${me} · ${ROLE[x.role]}${x.role==='E'?' · 담당 '+(x.stn||'전체'):''} · 매출 ${canRev()?'보기 · 입력 가능':'보이지 않음'}`;}
-function fillRev(){const rv=canRev();document.querySelectorAll('#enItem option[data-rev],#tgItem option[data-rev]').forEach(o=>{o.hidden=o.disabled=!rv;});if(!rv&&/^(fr|rev|anc)$/.test($('enItem').value))$('enItem').value='b';if(!rv&&$('tgItem').value==='rev')$('tgItem').value='lf';}
+function fillRev(){const rv=recRev('bkg');document.querySelectorAll('#enItem option[data-rev],#tgItem option[data-rev]').forEach(o=>{o.hidden=o.disabled=!rv;});if(!rv&&/^(fr|rev|anc)$/.test($('enItem').value))$('enItem').value='b';{const o=document.querySelector('#tgItem option[data-rev]');if(o)o.hidden=o.disabled=!recRev('tgt');}if(!recRev('tgt')&&$('tgItem').value==='rev')$('tgItem').value='lf';}
 function teamUI(msg,warn){try{pgGuard();}catch(e){}
   const on=!!hub,me=u().me,x=meUser(),st=$('teamSt');$('hbPick').hidden=on;$('hbNow').hidden=!on;$('hbOff').hidden=!on;if(on)$('hbRe').hidden=true;
   if(msg!==undefined){$('hbMsg').textContent=msg;$('hbMsg').style.color=warn?'var(--warn)':'';}
