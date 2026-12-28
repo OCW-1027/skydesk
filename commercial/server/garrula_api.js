@@ -368,6 +368,34 @@ const BC_TB = { inst: 'ops', block: 'ops' }, BC_SCOPE = ['ops', 'com', 'rev'], B
 const bcBytes = s => enc.encode(s).length, bcJ = v => JSON.stringify(v === undefined ? {} : v);
 async function bcPerm(db, u) { const P = {}; for (const s of BC_SCOPE) { const G = await aclOf(db, u, s); P[s] = { r: aclCan(G, u, 2, null), w: aclCan(G, u, 3, null) }; } return P; }
 const bcAclMark = (P, acl_v) => `${acl_v}:` + BC_SCOPE.map(s => (P[s].r ? 'r' : '') + (P[s].w ? 'w' : '')).join('.');
+/* 3.197.0: 함께 사용하는 영업 기록 — 메모 · 부정기편 · 단체(블록 · 인센티브) · 월 목표. 종류마다 읽기 범위 · 금액 칸을 서버가 정함.
+   금액(amt 칸의 JSON)은 본문에 넣으면 거절 → 매출 권한이 없는 계정에 본문으로 새지 않음. 회사가 켠 종류(bc_meta rec_on)만 저장하고, 켜기 전에 올리는 것은 메이커만.
+   화면에 그대로 쓰이는 칸은 글자 종류를 확인(이름 · 메모처럼 자유롭게 쓰는 칸은 화면이 바꿔 표시) */
+const BC_KIND = { memo: { scope: 'ops', amt: [], txt: ['m'], num: [] }, chx: { scope: 'ops', amt: ['camt'], txt: ['cn', 'memo'], num: ['dep', 'arr', 'cs', 'fcc', 'del'] },
+  grp: { scope: 'com', amt: ['fare', 'irb'], txt: ['nm', 'ag', 'pic', 'memo'], num: ['s', 'ok', 'tl', 'itg', 'ifc', 'tk', 'del'] }, tgt: { scope: 'com', amt: ['rev'], txt: [], num: ['lf', 'pax'] } };
+const bcKinds = v => String(v || '').split(',').filter(k => Object.hasOwn(BC_KIND, k)), bcKnown = k => Object.hasOwn(BC_KIND, k);
+const BC_D = /^\d{4}-\d{2}-\d{2}$/, BC_AP = /^[A-Z]{3}$/, bcPO = v => !!v && typeof v === 'object' && !Array.isArray(v), bcSafe = v => typeof v === 'string' && v.length <= 200 && !/[<>"'`&\u0000-\u001f]/.test(v), bcNum = v => v === null || (typeof v === 'number' && Number.isFinite(v));
+/* 담당 공항 판정에 쓰는 공항들: 메모 = 편의 출발지 · 도착지, 월 목표 = 노선의 양 끝 */
+const bcRecAp = (kind, k, b) => kind === 'tgt' ? k.split('|')[0].split('–') : [kind === 'memo' ? k.split('|').pop() : b && b.fr, b && b.to];
+function bcRecBad(kind, k, b, del) {
+  const K = BC_KIND[kind], bad = '기록의 형식이 올바르지 않습니다.';
+  if (kind === 'memo' ? !/^[^|<>"'`&]{1,12}\|\d{4}-\d{2}-\d{2}\|[A-Z]{3}$/.test(k) : kind === 'tgt' ? !/^[A-Z]{3}–[A-Z]{3}\|\d{4}-\d{2}$/.test(k) : !/^[A-Za-z0-9_-]{1,64}$/.test(k)) return bad;
+  if (del) return ''; if (!bcPO(b)) return bad;
+  if (K.amt.some(n => n in b) || ['x', 'xv', 'xp'].some(n => n in b)) return '금액은 금액 칸에 따로 보내야 합니다.';
+  for (const n of Object.keys(b)) { const v = b[n];
+    if (n === '_by' || K.txt.includes(n)) { if (v !== null && (typeof v !== 'string' || v.length > 4000)) return bad; }
+    else if (n === '_u' || K.num.includes(n)) { if (!bcNum(v)) return bad; }
+    else if (n === 'ov' && kind === 'grp') { if (!bcPO(v) || !Object.entries(v).every(([d, o]) => BC_D.test(d) && bcPO(o) && Object.entries(o).every(([q, w]) => ['s', 'ok', 'x'].includes(q) && bcNum(w)))) return bad; }
+    else if (n === 'stn' && kind === 'chx') { if (!bcPO(v) || !Object.entries(v).every(([c, o]) => BC_AP.test(c) && bcPO(o) && Object.values(o).every(w => bcNum(w) || typeof w === 'boolean' || bcSafe(w)))) return bad; }
+    else if (!(v === null || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v)) || bcSafe(v)) || !/^\w{1,20}$/.test(n)) return bad; }
+  if (kind === 'memo') return typeof b.m === 'string' ? '' : bad;
+  if (kind === 'chx' || kind === 'grp') { const [f, t] = kind === 'chx' ? [b.ef, b.et] : [b.f, b.t];
+    if (typeof b.fn !== 'string' || !b.fn || !BC_AP.test(b.fr || '') || (b.to ? !BC_AP.test(b.to) : kind === 'chx') || !BC_D.test(f || '') || !BC_D.test(t || '') || typeof b.dow !== 'string' || !/^[1-7]{1,7}$/.test(b.dow)) return bad;
+    if (kind === 'chx' && (!Number.isFinite(b.dep) || !Number.isFinite(b.arr) || !['X', 'C', 'F'].includes(b.kind))) return bad;
+    if (kind === 'grp' && (!['B', 'I', 'G'].includes(b.ty) || !Number.isFinite(b.s))) return bad; }
+  return '';
+}
+function bcAmtBad(kind, amt) { if (amt === '') return false; const a = jp(amt, null); return !bcPO(a) || !Object.keys(a).length || !Object.entries(a).every(([n, v]) => BC_KIND[kind].amt.includes(n) && typeof v === 'number' && Number.isFinite(v)); }
 /* 요청 한 줄 검사 · 정규화 → { tb, key(배열), scope, f(쓸 값) } 또는 오류 문장 */
 function bcRow(x, i) {
   const at = `${i + 1}번째 줄: `; if (!x || typeof x !== 'object') return at + '형식이 올바르지 않습니다.';
@@ -385,6 +413,7 @@ function bcRow(x, i) {
     if (ym !== '' && !/^\d{4}-\d{2}$/.test(ym)) return at + '월 형식이 올바르지 않습니다.'; if (!BC_SCOPE.includes(x.scope)) return at + '읽기 범위(scope)를 정해 주세요.';
     const has = 'amt' in x; if (has && (typeof x.amt !== 'string' || x.amt.length > 20000)) return at + '금액 칸이 올바르지 않습니다.';
     for (const n of ['amt_v', 'key_v']) if (n in x && (!Number.isInteger(x[n]) || x[n] < 0)) return at + n + '가 올바르지 않습니다.';
+    if (bcKnown(kind)) { if (sk !== '' || x.scope !== BC_KIND[kind].scope) return at + '읽기 범위가 올바르지 않습니다.'; const e = bcRecBad(kind, k, del ? null : jp(body, null), del); if (e) return at + e; if (has && bcAmtBad(kind, x.amt)) return at + '금액 칸이 올바르지 않습니다.'; }
     return { tb, key: ['rec', kind, k, sk], scope: x.scope, rv, del, f: { ym, body, amt: has ? x.amt : null, amt_v: 'amt_v' in x ? x.amt_v : null, key_v: 'key_v' in x ? x.key_v : null, edit_id: str(x.edit_id, 64) } }; }
   return at + '알 수 없는 자료 종류입니다.';
 }
@@ -410,6 +439,7 @@ function bcOut(tb, x, P) {
   const o = { tb, kind: x.kind, k: x.k, sk: x.sk, rv: x.rv, del: x.del, ym: x.ym, scope: x.scope, body: jp(x.body, {}), amt_v: x.amt_v, key_v: x.key_v, edit_id: x.edit_id };
   if (P.rev.r) o.amt = x.amt; return o;
 }
+const bcCmpAll = (db, why, gen, seq, t) => db.prepare(`INSERT INTO bc_cmp(id, ym, stn, need, need_h) VALUES('*','*','*',?1,?2) ON CONFLICT(ym, stn) DO UPDATE SET need=?1, need_h=?2, st=CASE WHEN bc_cmp.st='hold' THEN 'hold' ELSE 'wait' END`).bind(JSON.stringify({ gen, seq, t, why }), `${gen}:${seq}:${t}`);
 async function bcSave(R, M, P) {
   const db = R.db, b = R.body, u = R.me;
   if ((R.blen || 0) > BC_MAXB) return E(`한 번에 보낼 수 있는 양(${BC_MAXB.toLocaleString()}바이트)을 넘었습니다. 나눠서 저장해 주세요.`, 413);
@@ -424,6 +454,9 @@ async function bcSave(R, M, P) {
   if (lv) { if (M.live !== '1') return J({ ok: false, off: true, err: '바차트 서버 저장이 꺼져 있습니다.' }, 409);
     if (b.gen !== +M.gen || b.acl !== bcAclMark(P, M.acl_v || '0')) return J({ ok: false, resync: true, gen: +M.gen, acl: bcAclMark(P, M.acl_v || '0'), err: '저장 기준이 바뀌었습니다. 자료를 다시 받습니다.' }, 409); }
   if(b.ctx!=null&&b.acl!=null && b.acl!==bcAclMark(P,M.acl_v||'0'))return mismatch();
+  const kinds = [...new Set(rows.filter(r => r.tb === 'rec').map(r => r.key[1]))], kindOff = v => J({ ok: false, kinds: 1, rk: v || '', err: '이 종류의 기록은 서버에 저장하지 않도록 설정되어 있습니다.' }, 409);
+  if (lv && kinds.some(k => !bcKnown(k))) return E('알 수 없는 기록 종류입니다.');
+  const needK = u.mk ? [] : kinds.filter(bcKnown); if (needK.length) { const on = bcKinds(M.rec_on); if (needK.some(k => !on.includes(k))) return kindOff(M.rec_on); }
   const h = await sha(JSON.stringify(rows.map(r => [r.key, r.scope, r.rv, r.del, r.f]))), gen = +M.gen;
   const receipt = async () => { const x = await db.prepare(`SELECT h, seq, res, exp FROM bc_req WHERE gen=? AND uid=? AND rid=?`).bind(gen, u.id, rid).first(); if (!x || x.exp <= now()) return null;
     return x.h === h ? J(Object.assign({ ok: true, again: true }, jp(x.res, {}))) : E('같은 요청 번호로 다른 내용을 보냈습니다. 새 요청 번호로 다시 저장해 주세요.', 409); };
@@ -441,8 +474,9 @@ async function bcSave(R, M, P) {
       if (limited && !ss.length) return E('담당 공항 설정을 확인해 주세요.',403);   /* 2단계: 담당 공항(설계서 10절 2 — 출발 또는 도착, 비면 전체). 변경하기 전 · 후 모두 */
       if (ss.length) for (const r of rows) {
         if (r.tb === 'block') return E('기재 블록은 담당 공항이 정해진 계정에서 저장할 수 없습니다.', 403);
-        // rec는 공항 필드 계약이 정해질 때까지 담당 공항 계정의 시험 수입에서 제외한다.
-        if (r.tb === 'rec') return E('담당 공항 계정의 영업 기록 수입은 아직 지원하지 않습니다.',403);
+        if (r.tb === 'rec') { const [, kind, k] = r.key, c = C.get(JSON.stringify(r.key)), has = b => bcRecAp(kind, k, b).some(x => typeof x === 'string' && ss.includes(x.toUpperCase()));   // 3.197.0: 편별 변경과 같은 기준(출발 또는 도착이 담당 공항, 변경하기 전 · 후 모두)
+          if (!bcKnown(kind)) return E('담당 공항 계정의 영업 기록 수입은 아직 지원하지 않습니다.', 403);
+          if ((!r.del && !has(jp(r.f.body, {}))) || (c && !c.del && !has(jp(c.body, {}))) || (r.del && !c)) return E('담당 공항이 아닌 기록은 저장할 수 없습니다.', 403); continue; }
         const c=C.get(JSON.stringify(r.key)),ok=b=>!!b&&[b.fr,b.to].some(x=>typeof x==='string'&&ss.includes(x.trim().toUpperCase()));
         const nb = r.del ? null : jp(r.f.body, {}), cb = c ? jp(c.body, {}) : null;
         if ((!r.del && !ok(nb)) || (c && !ok(cb)) || (!nb && !cb)) return E('담당 공항이 아닌 편은 저장할 수 없습니다.', 403); } }
@@ -450,6 +484,7 @@ async function bcSave(R, M, P) {
     st.push(crGuard(db,"EXISTS(SELECT 1 FROM bc_meta WHERE k='on' AND v='1') AND EXISTS(SELECT 1 FROM bc_meta WHERE k='company_id' AND v=?)",M.company_id));
     if(b.ctx!=null&&b.acl!=null)st.push(crGuard(db,"COALESCE((SELECT v FROM bc_meta WHERE k='acl_v'),'0')=? AND EXISTS(SELECT 1 FROM users WHERE id=? AND mk=1 AND del=0)",M.acl_v||'0',u.id));
     if (lv) st.push(crGuard(db, "EXISTS(SELECT 1 FROM bc_meta WHERE k='live' AND v='1') AND COALESCE((SELECT v FROM bc_meta WHERE k='acl_v'),'0')=?", M.acl_v || '0'));
+    for (const k of needK) st.push(crGuard(db, "instr(','||COALESCE((SELECT v FROM bc_meta WHERE k='rec_on'),'')||',', ?)>0", `,${k},`));
     st.push(crGuard(db, `EXISTS(SELECT 1 FROM bc_meta WHERE k='gen' AND CAST(v AS INTEGER)=?) AND EXISTS(SELECT 1 FROM bc_meta WHERE k='seq' AND CAST(v AS INTEGER)=?)`, gen, S), db.prepare(`UPDATE bc_meta SET v=?, u=? WHERE k='seq'`).bind(String(seq), t), changed());
     rows.forEach((r, ord) => { const c = C.get(JSON.stringify(r.key)), f = r.f;
       if (r.tb === 'inst') { st.push(crGuard(db, `COALESCE((SELECT rv FROM bc_inst WHERE fid=?), 0) = ?`, r.key[1], r.rv),
@@ -472,6 +507,7 @@ async function bcSave(R, M, P) {
     for (const [i, L] of logs.entries()) { const body = JSON.stringify(L.fin); if (bcBytes(body) > BC_MAXL) return E(`${i + 1}번째 줄의 변경 기록이 너무 큽니다(${BC_MAXL.toLocaleString()}바이트까지).`, 413);
       st.push(db.prepare(`INSERT INTO bc_log(gen, seq, ord, tb, k, rv, del, body, scope, scope0) VALUES(?,?,?,?,?,?,?,?,?,?)`).bind(gen, seq, i, L.r.tb, JSON.stringify(L.r.key), seq, L.r.del, body, L.r.scope, L.scope0), changed()); }
     for (const [id, [ym, s]] of cmp) st.push(db.prepare(`INSERT INTO bc_cmp(id, ym, stn, need, need_h) VALUES(?1,?2,?3,?4,?5) ON CONFLICT(ym, stn) DO UPDATE SET need=?4, need_h=?5, st=CASE WHEN bc_cmp.st='hold' THEN 'hold' ELSE 'wait' END`).bind(id, ym, s, JSON.stringify({ gen, seq }), `${gen}:${seq}`), changed());   // 편 기지 · 날짜가 걸친 달 · 기지(옮기기 전 · 뒤 모두)만 다시 비교
+    if (M.live === '1' && kinds.includes('chx')) st.push(bcCmpAll(db, 'chx', gen, seq, t));   // 3.197.0: 부정기 · 전세 · 페리 편이 바뀌면 편성을 전체 다시 비교
     const res = { seq, rows: out };
     st.push(db.prepare(`INSERT INTO bc_req(gen, uid, rid, h, seq, res, exp) VALUES(?,?,?,?,?,?,?) ON CONFLICT(gen, uid, rid) DO UPDATE SET h=excluded.h, seq=excluded.seq, res=excluded.res, exp=excluded.exp WHERE bc_req.exp <= ?`).bind(gen, u.id, rid, h, seq, JSON.stringify(res), t + BC_REQ_MS, t),
       changed(), crGuard(db, `EXISTS(SELECT 1 FROM bc_req WHERE gen=? AND uid=? AND rid=? AND h=? AND seq=?)`, gen, u.id, rid, h, seq),
@@ -483,6 +519,7 @@ async function bcSave(R, M, P) {
         const ok=await db.prepare("SELECT 1 FROM users WHERE id=? AND mk=1 AND del=0 AND COALESCE((SELECT v FROM bc_meta WHERE k='acl_v'),'0')=?").bind(u.id,M.acl_v||'0').first();
         if(!ok)return mismatch();
       }
+      if (needK.length) { const v = String((await db.prepare(`SELECT v FROM bc_meta WHERE k='rec_on'`).first() || {}).v || ''), on = bcKinds(v); if (needK.some(k => !on.includes(k))) return kindOff(v); }
       if (lv) { const x = {}; ((await db.prepare(`SELECT k, v FROM bc_meta WHERE k IN ('live','gen','acl_v')`).all()).results || []).forEach(r => x[r.k] = r.v);
         if (x.live !== '1') return J({ ok: false, off: true, err: '바차트 서버 저장이 꺼져 있습니다.' }, 409);
         if (+x.gen !== gen || (x.acl_v || '0') !== (M.acl_v || '0')) return J({ ok: false, resync: true, err: '저장 기준이 바뀌었습니다. 자료를 다시 받습니다.' }, 409); }
@@ -704,7 +741,7 @@ async function bcBase(R, M, P) {
 async function bcAdm(R) {
   const db = R.db, u = R.me; if (!u.mk) return E('메이커만 사용할 수 있습니다.', 403);
   const co = String((R.env && R.env.SD_COMPANY) || ''), M = {}; ((await db.prepare(`SELECT k, v FROM bc_meta`).all()).results || []).forEach(x => M[x.k] = x.v);
-  const st = () => ({ ok: true, uid:u.id, on: M.on === '1', live: M.on === '1' && M.live === '1', env: !!co, company: M.company_id || '', match: !!co && M.company_id === co, gen: +M.gen || 0, seq: +M.seq || 0, base_v: +M.base_v || 0 });
+  const st = () => ({ ok: true, uid:u.id, on: M.on === '1', live: M.on === '1' && M.live === '1', env: !!co, company: M.company_id || '', match: !!co && M.company_id === co, gen: +M.gen || 0, seq: +M.seq || 0, base_v: +M.base_v || 0, rk: bcKinds(M.rec_on).join(',') });
   if (R.m === 'GET') return J({ ...st(), acl:bcAclMark(await bcPerm(db,u),M.acl_v||'0') });
   const t = now();
   if (R.path[2] === 'on') {
@@ -725,6 +762,14 @@ async function bcAdm(R) {
       db.prepare(`INSERT INTO bc_meta(k, v, u) VALUES('live', ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, u=excluded.u`).bind(want ? '1' : '0', t), auditStmt(R, want ? 'bc_live_on' : 'bc_live_off', co)]); }
     catch (e) { if (crRace(e)) return E('회사 설정이 바뀌었습니다. 상태를 확인해 주세요.', 409); throw e; }
     M.live = want ? '1' : '0'; return J(st()); }
+  /* 3.197.0: 영업 기록 종류마다 「서버에서 함께 사용」을 켜고 끔. 자료는 켜기 전에 메이커 화면이 올려 둠. 끄면 서버 자료는 남고 각 기기 저장으로 돌아감 */
+  if (R.path[2] === 'kind') { const k = R.body && R.body.k, want = !!(R.body && R.body.on);
+    if (!bcKnown(k)) return E('알 수 없는 기록 종류입니다.'); if (M.on !== '1' || M.live !== '1' || !co || M.company_id !== co) return E('바차트 서버 저장을 먼저 전 직원에게 적용해 주세요.', 409);
+    const L = bcKinds(M.rec_on).filter(x => x !== k); if (want) L.push(k); const v = L.sort().join(',');
+    if (v !== bcKinds(M.rec_on).join(',')) try { await db.batch([crGuard(db, "EXISTS(SELECT 1 FROM bc_meta WHERE k='live' AND v='1') AND COALESCE((SELECT v FROM bc_meta WHERE k='rec_on'),'')=?", M.rec_on || ''),
+      db.prepare(`INSERT INTO bc_meta(k, v, u) VALUES('rec_on', ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, u=excluded.u`).bind(v, t), ...(k === 'chx' ? [bcCmpAll(db, 'kind', +M.gen, +M.seq || 0, t)] : []), auditStmt(R, want ? 'bc_kind_on' : 'bc_kind_off', k)]); }
+    catch (e) { if (crRace(e)) return E('회사 설정이 바뀌었습니다. 상태를 확인해 주세요.', 409); throw e; }
+    M.rec_on = v; return J(st()); }
   return NF();
 }
 /* ── 3단계(3.193.0): 동기화 신호 · 편성 비교 일감 ──
@@ -737,11 +782,11 @@ async function bcLiveOn(db, env) {
   ((await db.prepare(`SELECT k, v FROM bc_meta WHERE k IN ('on','live','company_id')`).all()).results || []).forEach(x => M[x.k] = x.v);
   return M.on === '1' && M.live === '1' && !!co && M.company_id === co;
 }
-const BC_SIG_SQL = `, (SELECT json_group_object(k, v) FROM bc_meta WHERE k IN ('on','live','company_id','gen','seq','base_v','cmp_day')) bcm, (SELECT COUNT(*) FROM bc_cmp WHERE st='wait' OR (st='lease' AND lease_exp<?1)) bcc, (SELECT v FROM settings WHERE k='tz') bctz`;
+const BC_SIG_SQL = `, (SELECT json_group_object(k, v) FROM bc_meta WHERE k IN ('on','live','company_id','gen','seq','base_v','cmp_day','rec_on')) bcm, (SELECT COUNT(*) FROM bc_cmp WHERE st='wait' OR (st='lease' AND lease_exp<?1)) bcc, (SELECT v FROM settings WHERE k='tz') bctz`;
 function bcSignal(R, x) {   // x = 동기화의 cv 조회에 함께 얹은 값(bcm · bcc · bctz)
   if (!x || !x.bcm) return null; const M = jp(x.bcm, {}), co = String((R.env && R.env.SD_COMPANY) || '');
   if (M.on !== '1' || M.live !== '1' || !co || M.company_id !== co) return null;
-  return { live: 1, gen: +M.gen || 0, seq: +M.seq || 0, base: +M.base_v || 0, cmp: (+x.bcc || 0) + ((M.cmp_day || '') !== bcDay(now(), x.bctz) ? 1 : 0) };
+  return { live: 1, gen: +M.gen || 0, seq: +M.seq || 0, base: +M.base_v || 0, rk: bcKinds(M.rec_on).join(','), cmp: (+x.bcc || 0) + ((M.cmp_day || '') !== bcDay(now(), x.bctz) ? 1 : 0) };
 }
 const bcDay = (t, tz) => { const n = tz == null ? 9 : Number(tz); return new Date(t + (Number.isFinite(n) && n >= -12 && n <= 14 ? n : 9) * 3600e3).toISOString().slice(0, 10); };   // 회사 날짜
 /* 일감 완료 문장(알림 저장과 같은 거래에 넣음) — 형식이 틀리면 오류 문장 */
@@ -781,7 +826,7 @@ async function bcCmp(R, M) {
   return NF();
 }
 async function bcApi(R) {
-  const db = R.db, M = {}; ((await db.prepare(`SELECT k, v FROM bc_meta WHERE k IN ('on','live','company_id','gen','seq','base_v','acl_v','fmt','min_cur')`).all()).results || []).forEach(x => M[x.k] = x.v);
+  const db = R.db, M = {}; ((await db.prepare(`SELECT k, v FROM bc_meta WHERE k IN ('on','live','company_id','gen','seq','base_v','acl_v','fmt','min_cur','rec_on')`).all()).results || []).forEach(x => M[x.k] = x.v);
   if (M.on !== '1') return NF();
   const co = String((R.env && R.env.SD_COMPANY) || ''); if (!co || !M.company_id || M.company_id !== co) return E('회사 설정이 맞지 않아 열 수 없습니다. 관리자에게 문의해 주세요.', 503);
   if (!/^\d+$/.test(M.gen || '') || !/^\d+$/.test(M.seq || '')) return E('바차트 저장 설정이 끝나지 않았습니다. 관리자에게 문의해 주세요.', 503);
@@ -791,7 +836,7 @@ async function bcApi(R) {
     return E('사용자 또는 회사가 바뀌었습니다. 상태를 다시 확인해 주세요.',409);
   const P = await bcPerm(db, R.me);
   if (R.path[1] === 'state' && R.m === 'GET') return J({ ok: true, gen: +M.gen || 0, seq: +M.seq || 0, base_v: +M.base_v || 0, acl_v: +M.acl_v || 0, fmt: +M.fmt || 0, min_cur: +M.min_cur || 0,
-    live: M.live === '1' ? 1 : 0, company: M.company_id, uid: R.me.id, acl: bcAclMark(P, M.acl_v || '0'), r: P.ops.r ? 1 : 0, w: P.ops.w ? 1 : 0, bw: aclCan(await aclOf(db, R.me, 'ops'), R.me, 4, null) ? 1 : 0 });   // 3단계: 화면이 회사 · 계정 · 권한이 그대로인지 확인
+    live: M.live === '1' ? 1 : 0, company: M.company_id, uid: R.me.id, acl: bcAclMark(P, M.acl_v || '0'), r: P.ops.r ? 1 : 0, w: P.ops.w ? 1 : 0, cr: P.com.r ? 1 : 0, cw: P.com.w ? 1 : 0, rr: P.rev.r ? 1 : 0, rw: P.rev.w ? 1 : 0, rk: bcKinds(M.rec_on).join(','), mk: R.me.mk ? 1 : 0, bw: aclCan(await aclOf(db, R.me, 'ops'), R.me, 4, null) ? 1 : 0 });   // 3단계: 화면이 회사 · 계정 · 권한이 그대로인지 확인
   if (R.path[1] === 'cmp') return bcCmp(R, M);
   if (R.path[1] === 'save' && R.m === 'POST') return bcSave(R, M, P);
   if (R.path[1] === 'pull' && R.m === 'GET') return bcPull(R, M, P);

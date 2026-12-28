@@ -18,7 +18,7 @@ async function rvRun(msg,fn){if(rv.busy)return;rv.busy=true;const m=$('rvMsg');m
 async function rvDone(){const R=await rvPass();rv.pend=R.pend;rv.sigU=(rvCfg()||{}).u||0;rvForce();fillRev();dirty();refresh();if(!$('entry').hidden)renderEntry();renderChx();return R;}
 function rvInit(){
   $('rvGo').addEventListener('click',async()=>{const p=$('rvP1').value,on=rvOn();
-    if(!on){if(myRole()!=='A')return;if(p.length<8){$('rvMsg').textContent='암호는 8자 이상으로 입력해 주세요.';return;}if(p!==$('rvP2').value){$('rvMsg').textContent='입력한 두 암호가 일치하지 않습니다.';return;}
+    if(!on){if(myRole()!=='A')return;if(['chx','grp','tgt'].some(recOn)){$('rvMsg').textContent=tL('금액이 있는 기록을 서버에서 함께 사용하는 동안에는 암호 잠금을 사용할 수 없습니다. 서버의 금액은 매출 권한이 있는 직원에게만 전달됩니다.','The password lock is not available while records with amounts are shared from the server. Amounts on the server are sent only to staff with revenue permission.');return;}if(p.length<8){$('rvMsg').textContent='암호는 8자 이상으로 입력해 주세요.';return;}if(p!==$('rvP2').value){$('rvMsg').textContent='입력한 두 암호가 일치하지 않습니다.';return;}
       if(!(await ask('매출 암호 잠금을 켜시겠습니까?\n매출 · 평균운임 · 부가매출 · 전세 계약 금액 · 목표 매출이 암호화되어 저장되며, 암호를 입력한 사람의 화면에만 표시됩니다.\n암호를 분실하면 잠긴 값은 복구할 수 없습니다. 암호는 별도로 보관해 두세요.')))return;
       await rvRun('잠그는 중…',async m=>{const raw=await rvSetup(p);try{await Store.set('rvk',raw);}catch(e){}const R=await rvDone();m.textContent=`잠금을 켰습니다 — ${R.sealed}건을 암호화했습니다. 이 PC는 잠금 해제 상태로 유지됩니다(「이 PC 재잠금」으로 다시 잠글 수 있음). 매출을 조회하거나 입력할 사람에게 암호를 알려 주세요.`;});}
     else{if(!p){$('rvMsg').textContent='암호를 입력해 주세요.';return;}const keep=$('rvKeep').checked;

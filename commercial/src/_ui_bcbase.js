@@ -10,7 +10,7 @@ const bsOn=()=>typeof bclLive==='function'&&bclLive()&&BS.sv>0;
 const bsDue=()=>!!BS.need&&!BS.busy&&Date.now()>=BS.holdT;
 const bsCopy=x=>JSON.parse(JSON.stringify(x));
 /* 비교 · 보관용 모양: 기준 5가지만, 빠진 설정은 기본값으로 채움(프로그램 판이 달라 생긴 새 설정 칸을 변경으로 보지 않게) */
-function bsNorm(d){const o={};for(const k of BSK)o[k]=bsCopy(d[k]||(k==='stn'||k==='cfg'?{}:[]));const c=defaultDB().cfg;for(const k in c)if(PO(c[k]))o.cfg[k]=Object.assign({},bsCopy(c[k]),o.cfg[k]);o.schV=d.schV||0;o.seq=d.seq||0;return o;}
+function bsNorm(d){const o={};for(const k of BSK)o[k]=bsCopy(d[k]||(k==='stn'||k==='cfg'?{}:[]));for(const c in o.stn)if(o.stn[c]&&o.stn[c].tmp)delete o.stn[c];   /* 부정기편 기록에서 가져온 표시용 공항(3.197.0) */const c=defaultDB().cfg;for(const k in c)if(PO(c[k]))o.cfg[k]=Object.assign({},bsCopy(c[k]),o.cfg[k]);o.schV=d.schV||0;o.seq=d.seq||0;return o;}
 const bsLocal=()=>bsNorm(DB);
 function bsValid(d){const L=a=>Array.isArray(a)&&a.length>0&&a.every(x=>PO(x)&&typeof x.id==='string'&&x.id)&&new Set(a.map(x=>x.id)).size===a.length;
   return PO(d)&&L(d.seasons)&&L(d.tails)&&L(d.pats)&&PO(d.stn)&&Object.keys(d.stn).length>0&&Object.values(d.stn).every(PO)&&PO(d.cfg)&&d.pats.every(p=>typeof p.fn==='string'&&typeof p.fr==='string'&&typeof p.to==='string'&&typeof p.dow==='string'&&Number.isFinite(p.dep)&&Number.isFinite(p.arr));}
@@ -38,7 +38,7 @@ async function bsGet(){const tok=BCL.tok;for(let again=0;again<3;again++){const 
 /* 화면 자료를 새 기준으로 교체. srv = 서버 판의 내용(다음 비교의 기준점). L = data를 구할 때의 화면 자료 — 기다리는 사이에 편집했으면 교체하지 않고 false(부른 쪽이 지금 자료로 다시 구함) */
 async function bsPut(data,G,mg,L){const tok=BCL.tok,srv=bsNorm(G.data);await bclIdle();if(tok!==BCL.tok)throw BCL_STALE;await bsKeep(G.v,srv);if(tok!==BCL.tok)throw BCL_STALE;
   if(data&&bsDiff(L,bsLocal()).n)return false;
-  if(data){for(const k of BSK)DB[k]=bsCopy(data[k]);DB.schV=Math.max(DB.schV||0,data.schV||0);DB.seq=Math.max(DB.seq||0,data.seq||0);}
+  if(data){for(const k of BSK)DB[k]=bsCopy(data[k]);DB.schV=Math.max(DB.schV||0,data.schV||0);DB.seq=Math.max(DB.seq||0,data.seq||0);recStn();}
   DB.bsv={co:BCL.ctx.co,v:G.v,uid:GS.me&&GS.me.id};BS.anc=srv;BS.av=G.v;BS.meta={t:G.t,by:G.by};BS.conf=null;BS.ed=null;dbBump();if(typeof bclRestSig==='function')BCL.rest=bclRestSig();
   if(data){swap=null;bclSelFix();if(mg&&M3MAP.size)m3Remap();try{fillSelects();fillPickers();renderCfg();renderPats();}catch(e){}}
   await bclDevSave();if(data)bclPaint();return true;}
