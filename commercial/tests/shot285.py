@@ -128,7 +128,7 @@ def run(browser):
     b.evaluate("window.__bclHold=1"); edit(b, 'grp', 'G1', dict(memo='끊긴 사이')); b.wait_for_timeout(900)
     b.evaluate("(async()=>{const K=window.__bcl.bclKv,s=await K('state');s.fmt=undefined;s.rk=undefined;for(const k of [...s.srv.keys()])if(k.startsWith('rec|'))s.srv.delete(k);await K('state',s);})()"); b.close(); b = new(B, 'b4'); ready(b)
     v = b.evaluate("(async()=>{const s=await window.__bcl.bclKv('state');return [s.fmt,s.rk.length,DB.grp.G1.memo,[...s.srv.keys()].filter(k=>k.startsWith('rec|')).length>=4]})()"); check(v == [2, 5, '', True], '이전 판의 기록에서 열면 전체를 한 번 받아 맞춤(이 기기의 다른 값은 보관)', v)
-    b.evaluate("window.__bclHold=1"); edit(b, 'grp', 'G1', dict(memo='이어 보내기')); b.wait_for_timeout(900); b.close(); b = new(B, 'b5'); ready(b); check(srv('grp', 'G1')['d']['body']['memo'] == '이어 보내기', '창을 닫았다 열어도 이어서 보냄')
+    b.evaluate("window.__bclHold=1"); edit(b, 'grp', 'G1', dict(memo='이어 보내기')); b.wait_for_timeout(1800); s9 = b.evaluate("[DB.grp.G1.memo,window.__tw.SAVING]"); b.close(); b = new(B, 'b5'); m9 = get(b, 'grp', 'G1')['memo']; ready(b); push(b); check(srv('grp', 'G1')['d']['body']['memo'] == '이어 보내기', '창을 닫았다 열어도 이어서 보냄', [s9, m9, get(b, 'grp', 'G1'), srv('grp', 'G1')])
 
     # 10) 부정기편의 공항이 없는 기기 · 편성 비교 기준
     pull(a); a.evaluate("()=>{DB.stn.ZZV={n:'가상공항',z:'Asia/Seoul',kr:1};}"); put(a, dict(chx={'X7': X0(7, to='ZZV', stn={'ZZV': {'n': '가상공항', 'z': 'Asia/Seoul', 'kr': 1}})})); push(a); pull(b); v = b.evaluate("[DB.stn.ZZV&&DB.stn.ZZV.tmp,!!window.__bs.bsLocal().stn.ZZV,DB.chx.X7.to]"); check(v == [1, False, 'ZZV'], '없는 공항은 표시용으로만 넣고 기준 변경으로 보지 않음', v)

@@ -75,6 +75,10 @@ function recPaint(){const C=BCL.recCh;if(!C.size)return;BCL.recCh=new Set();grpT
 function recTok(kind,id){const v=id&&DB[kind]&&DB[kind][id];if(!v)return '';const o={};for(const f in v)if(!RKX.includes(f)&&v[f]!=null)o[f]=v[f];return mkcStable(o);}
 function recStale(kind,id,tok){return !!(id&&recOn(kind)&&tok!==recTok(kind,id));}
 const recStaleT=()=>tL('수정하는 동안 다른 사용자가 이 기록을 변경했습니다. 다시 열어 최신 내용을 확인한 뒤 저장해 주세요.','Another user changed this record while you were editing. Reopen it, check the latest content and save again.');
+/* 매출 권한이 없어진 계정: 이 기기에 보관한 본인 변경에서도 금액과 금액 이력을 지움 */
+const recNoAmt=rows=>rows.map(([k,r])=>{if(!r||r.amt===undefined)return [k,r];const o=Object.assign({},r);delete o.amt;return [k,o];});
+async function recBakStrip(){const a=await bclKv('bak'),id=GS.me&&GS.me.id;if(!Array.isArray(a))return;let n=0;const has=R=>Array.isArray(R)&&R.some(([,r])=>r&&r.amt!==undefined);
+  for(const b of a)if(b.uid===id)for(const f of ['rows','rows2'])if(has(b[f])){b[f]=recNoAmt(b[f]);n++;}if(n)await bclKv('bak',a);}
 /* ── 켜진 종류 맞추기 ── 회사 설정이 바뀌었으면: 새로 켜진 종류는 이 기기에만 있던 기록을 보관하고 서버 자료로, 꺼진 종류는 그대로 이 기기 저장으로 */
 async function recKinds(){const want=recList(BCL.rkS),add=want.filter(k=>recRd(k)&&!BCL.rk.has(k)),drop=[...BCL.rk].filter(k=>k!=='bkg'&&(!want.includes(k)||!recRd(k))),hid=want.filter(k=>!recRd(k));BCL.rkQ=0;
   if(!add.length&&!drop.length&&hid.length===BCL.hid.size&&hid.every(k=>BCL.hid.has(k)&&!Object.keys(DB[k]||{}).length))return;
@@ -82,11 +86,11 @@ async function recKinds(){const want=recList(BCL.rkS),add=want.filter(k=>recRd(k
   const mine=add.filter(k=>BCL.up.has(k)),take=add.filter(k=>!BCL.up.has(k)),old=new Set(BCL.rk),rows=[];
   for(const k of drop){BCL.rk.delete(k);for(const M of [BCL.conf,BCL.held])for(const x of [...M.keys()])if(x.startsWith('rec|'+k+'|'))M.delete(x);}
   for(const k of mine){BCL.rk.add(k);BCL.up.delete(k);}
-  for(const k of take)BCL.rk.add(k);
+  for(const k of take)BCL.rk.add(k);const ver=dbVer();
   const L=take.length?bclLocal():new Map();for(const [key,x] of L){if(!key.startsWith('rec|')||!take.includes(recKey(key)[0]))continue;const s=BCL.srv.get(key);if(!s||s.del||s.c!==x.c)rows.push([key,x.r]);}
   for(const k of hid)for(const id in DB[k]||{}){const r=recRow(k,id);if(r)rows.push([bclKey(r),JSON.parse(JSON.stringify(r))]);}
   if(rows.length&&!await bclBak({why:'kind',rows})){BCL.rk=old;BCL.rkQ=1;throw {dev:1,wait:600e3};}
-  if(tok!==BCL.tok)throw BCL_STALE;
+  if(tok!==BCL.tok)throw BCL_STALE;if(rows.length&&!mine.length&&dbVer()!==ver){BCL.rk=old;BCL.rkQ=1;throw {swap:1};}   // 보관하는 사이에 입력함 → 바꾸지 않고 다시
   for(const k of take)recFill(k);for(const k of hid){DB[k]={};BCL.recCh.add(k);BCL.putN++;}BCL.hid=new Set(hid);
   dbBump();BCL.n++;DB.bcl={n:BCL.n};BCL.rest=bclRestSig();await bclDevSave();await bclPersist();bclPaint();try{teamUI();}catch(e){}
   if(take.length)noticeMsg(tL(`${take.map(recNm).join(', ')} 자료를 서버에서 함께 사용합니다.${rows.length?` 이 기기에만 있던 ${rows.length}건은 보관했습니다.`:''}`,`${take.map(recNm).join(', ')}: now shared from the server.${rows.length?` ${rows.length} device-only records were kept aside.`:''}`),rows.length?1:0);

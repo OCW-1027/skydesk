@@ -144,6 +144,7 @@ async function bclBoot(){const tok=BCL.tok,uid=bclOwner();if(!uid)throw BCL_STAL
   if(st&&st.ctxKey===ctx.key&&st.acl===ctx.acl&&(st.rvf||0)===ctx.rvf&&st.srv instanceof Map&&st.cur&&dn>=st.n){BCL.srv=st.srv;BCL.rk=new Set(st.rk||[]);BCL.hid=new Set(st.hid||[]);BCL.needFull=st.fmt===2?0:1;await bkBoot(st.bk);if(tok!==BCL.tok)throw BCL_STALE;BCL.cur=st.cur;BCL.out=st.out||null;BCL.n=dn;BCL.conf=new Map((st.conf||[]).map(k=>[k,1]));BCL.held=new Map(st.held||[]);
     if(BCL.conf.size){const L=bclLocal();for(const k of [...BCL.conf.keys()]){if(k.startsWith('rec|bkg|'))continue;const s=BCL.srv.get(k),x=L.get(k);if((x?x.c:null)===(s&&!s.del?s.c:null))BCL.conf.delete(k);}}}
   else await bclRebase(st,!st?'first':dn<(st.n||0)&&st.ctxKey===ctx.key&&st.acl===ctx.acl&&(st.rvf||0)===ctx.rvf?'dev':'ctx');
+  if(!BCL.pm.rr)await recBakStrip();if(tok!==BCL.tok)throw BCL_STALE;
   BCL.ready=1;BCL.needPull=1;BCL.mass=null;BCL.massOk=0;}
 /* 서버 자료로 맞춤. 보내지 않은 변경은 보내지 않고 이 기기에 보관(why: first 처음 켬 · ctx 계정/회사/세대/권한이 바뀜 · dev 이 기기 자료가 통째로 바뀜(가져오기 · 초기화)) */
 async function bclRebase(old,why){const tok=BCL.tok,F=await bclFull();if(tok!==BCL.tok)throw BCL_STALE;await bclIdle(1);
@@ -155,7 +156,7 @@ async function bclRebase(old,why){const tok=BCL.tok,F=await bclFull();if(tok!==B
   {const b=await bkRebase(old,why);if(tok!==BCL.tok)throw BCL_STALE;for(const x of b)diff.push(x);BKG.ow=ow;}
   BCL.pm=pm;BCL.rk=rk;
   if(why==='ctx'){const was=new Set([...(old&&old.rk||[]),...(old&&old.hid||[])]);for(const k of [...rk,...hid])if(!was.has(k))for(const id in DB[k]||{}){const r=recRow(k,id,F.srv);if(!r)continue;const q=JSON.parse(JSON.stringify(r)),key=bclKey(q),s=F.srv.get(key);if(!s||s.del||s.c!==recC(k,q.ym,q.body,!recMm()?0:q.amt!=null?recAmt(q.amt):recSrvA(key,F.srv)))diff.push([key,q]);}}   // 이번에 새로 함께 사용하게 된 종류: 이 기기에만 있던 기록도 보관
-  if(diff.length&&!await bclBak(why==='ctx'?{why,rows:diff}:{why,inst:JSON.parse(JSON.stringify(DB.inst||{})),blocks:JSON.parse(JSON.stringify(DB.blocks||[])),rows2:diff.filter(([k])=>k.startsWith('rec|'))},ow))throw {dev:1,wait:600e3};   // 보관하지 못하면 이 기기 자료를 바꾸지 않고 멈춤(10분 뒤 다시 — 전체 받기를 자주 되풀이하지 않게)
+  if(diff.length&&!await bclBak(why==='ctx'?{why,rows:!pm.rr&&(!ow||ow===(GS.me&&GS.me.id))?recNoAmt(diff):diff}:{why,inst:JSON.parse(JSON.stringify(DB.inst||{})),blocks:JSON.parse(JSON.stringify(DB.blocks||[])),rows2:diff.filter(([k])=>k.startsWith('rec|'))},ow))throw {dev:1,wait:600e3};bkWipe(old,why);   // 보관하지 못하면 이 기기 자료를 바꾸지 않고 멈춤(10분 뒤 다시 — 전체 받기를 자주 되풀이하지 않게)
   if(tok!==BCL.tok)throw BCL_STALE;
   BCL.putN++;DB.inst={};DB.blocks=[];for(const [key,s] of F.srv)if(!s.del&&!key.startsWith('rec|'))bclPut(key,s);
   UNDO.length=0;REDO.length=0;bclSelFix();dbBump();

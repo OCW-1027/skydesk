@@ -71,11 +71,14 @@ function bkSet(ym,rows){for(const rk of bkKeys(ym))if(!BKG.dr.has(rk)){const p=b
 async function bkSave(){dbBump();BCL.putN++;BCL.n++;DB.bcl={n:BCL.n};const ok=await bclDevSave();if(ok)await bclPersist();bclPaint();return ok;}
 const bkWin=()=>{const a=[],y=+today().slice(0,4),m=+today().slice(5,7)-1;for(let i=-1;i<=6;i++)a.push(new Date(Date.UTC(y,m+i,1)).toISOString().slice(0,7));return a;};
 /* 처음 함께 사용할 때: 이 기기에만 있던 기록은 보관하고, 화면 자료를 모두 서버 자료로 */
-async function bkTake(){const tok=BCL.tok;await bkList();const loc=new Set();for(const fk in DB.sales)loc.add(smon(fk));const ms=[...new Set([...bkWin(),...loc])].sort(),G=new Map();for(const ym of ms)G.set(ym,await bkFetch(ym));
-  await bclIdle();if(tok!==BCL.tok)throw BCL_STALE;if(!bclSame())throw {swap:1};bkReset();BCL.rk.add('bkg');const rows=[];
+async function bkTake(){const tok=BCL.tok;await bkList();const loc=new Set();for(const fk in DB.sales)loc.add(smon(fk));const G=new Map();for(const ym of bkWin())loc.add(ym);
+  for(let i=0;;i++){for(const ym of [...loc].sort())if(!G.has(ym))G.set(ym,await bkFetch(ym));await bclIdle(Object.keys(DB.sales).length&&i<3?0:1);if(tok!==BCL.tok)throw BCL_STALE;if(!bclSame())throw {swap:1};
+    for(const fk in DB.sales)loc.add(smon(fk));if([...loc].every(ym=>G.has(ym)))break;}   // 받는 사이에 다른 달을 입력했으면 그 달도 받아 비교
+  bkReset();BCL.rk.add('bkg');let ver=dbVer(),rows=[];
   for(const [ym,R] of G){const H=new Map(R.map(s=>[s.k+'|'+s.sk,s]));for(const rk of bkKeys(ym)){const s=H.get(rk),p=bkP(rk),A=s?recAmt(s.amt):{};let df=!s;if(s)for(let i=1;i<=31&&!df;i++){const dd=pad(i),k=ym+'-'+dd,r=bkGet(bkFk(p,dd),p[3]),v=s.body.d[k];if(r&&(!v||bkEnt(r)!==bkEnt(Object.assign({},v,A[k]||{}))))df=true;}
       if(df){const r=bkBuild(rk,1);if(r)rows.push(['rec|bkg|'+rk,r]);}}}
   if(rows.length&&!await bclBak({why:'kind',rows},BKG.ow)){BCL.rk.delete('bkg');throw {dev:1,wait:600e3};}if(tok!==BCL.tok)throw BCL_STALE;
+  if(dbVer()!==ver&&BKG.dr.size){BCL.rk.delete('bkg');throw {swap:1};}   // 보관하는 사이에 입력함 → 아무것도 바꾸지 않고 처음부터 다시
   BKG.ow='';for(const [ym,R] of G)bkSet(ym,R);DB.bkS=1;salesFlag(true);await bkSave();try{teamUI();}catch(e){}
   if(rows.length||BKG.cnt)noticeMsg(tL(`예약 기록을 서버에서 함께 사용합니다.${rows.length?` 이 기기에만 있던 ${rows.length}건은 보관했습니다.`:''}`,`Bookings: now shared from the server.${rows.length?` ${rows.length} device-only records were kept aside.`:''}`),rows.length?1:0);}
 function bkReset(){for(const ym of BKG.M.keys())bclKv('bk:'+ym,null);BKG.M=new Map();BKG.dr=new Map();BKG.base=new Map();BKG.cc=new Map();BKG.want=new Set();BKG.tm=new Set();BKG.t0=Date.now();for(const M of [BCL.conf,BCL.held])for(const k of [...M.keys()])if(k.startsWith('rec|bkg|'))M.delete(k);}
@@ -87,21 +90,23 @@ async function bkKind(){const want=bkSrv(),rd=!!BCL.pm.cr,has=BCL.rk.has('bkg');
     if(!has&&BKG.hid&&!Object.keys(DB.sales).length)return;if(rows.length&&!await bclBak({why:'kind',rows},BKG.ow))throw {dev:1,wait:600e3};BKG.ow='';BCL.rk.delete('bkg');bkReset();BKG.hid=1;DB.sales={};DB.bkS=1;salesFlag(true);BCL.recCh.add('bkg');await bkSave();return;}
   BKG.hid=0;if(!has)return;BCL.rk.delete('bkg');bkReset();DB.bkS=0;await bkSave();noticeMsg(tL('예약 기록은 다시 이 기기에 저장됩니다.','Bookings are saved on this device again.'),1);}
 /* 한 바퀴마다: 필요한 달 받기 · 하루 한 번 정리 */
-async function bkSync(){if(!BCL.rk.has('bkg'))return;if(!BKG.list)await bkList();for(const ym of bkWin())if(!BKG.M.has(ym))BKG.want.add(ym);let n=0;
-  for(const ym of [...BKG.want].sort()){if(BKG.M.has(ym)){BKG.want.delete(ym);continue;}const tok=BCL.tok,R=await bkFetch(ym);await bclIdle();if(tok!==BCL.tok)throw BCL_STALE;if(!bclSame())throw {swap:1};bkSet(ym,R);n++;if(R.length)await bkSave();}
-  if(n){dbBump();if(!await bclDevSave())throw {dev:1};await bclPersist();}
+async function bkSync(){if(!BCL.rk.has('bkg'))return;if(!BKG.list)await bkList();for(const ym of bkWin())if(!BKG.M.has(ym))BKG.want.add(ym);const tok=BCL.tok,G=[];
+  for(const ym of [...BKG.want].sort())if(BKG.M.has(ym))BKG.want.delete(ym);else G.push([ym,await bkFetch(ym)]);
+  if(G.length){if(G.some(x=>x[1].length))await bclIdle();if(tok!==BCL.tok)throw BCL_STALE;if(!bclSame())throw {swap:1};for(const [ym,R] of G)bkSet(ym,R);if(!await bkSave())throw {dev:1};}   // 모두 받은 뒤 한 번에 반영(입력 중이면 한 번만 기다림)
   if(BKG.thinD!==today()&&recWr('bkg')&&recMw()&&!BKG.dr.size){BKG.thinD=today();const r=await gApi('POST','bc/thin',{});if(r.ok&&r.go){BKG.add=1;let x;try{x=thinSales(today());}finally{BKG.add=0;}u().thinAt=today();if(x.removed){BKG.t0=Date.now();dbBump();clearTimeout(saveT);saveT=setTimeout(saveNow,50);bclKick(400);}}}}
 /* ── 이 기기 보관 · 다시 열기 ── */
 async function bkPersist(){for(const ym of [...BKG.tm]){BKG.tm.delete(ym);const m=BKG.M.get(ym);if(m&&await bclKv('bk:'+ym,{ctx:BCL.ctx.key,m:new Map(m)})!==true){BKG.tm.add(ym);return false;}}return true;}
-const bkState=()=>({ms:[...BKG.M.keys()],dr:[...BKG.dr.keys()],base:[...BKG.base],cc:[...BKG.cc],hid:BKG.hid,thinD:BKG.thinD});
+const bkState=()=>({ms:[...BKG.M.keys()],dr:[...BKG.dr],base:[...BKG.base],cc:[...BKG.cc],hid:BKG.hid,thinD:BKG.thinD});
 /* 화면 자료와 지문을 모두 대조: 다르면 보내지 않은 변경 · 없어졌으면 그 달을 다시 받음 */
 async function bkBoot(b){bkMem(b);if(!BCL.rk.has('bkg')||!b)return;const lost=new Set();for(const ym of b.ms||[]){const x=await bclKv('bk:'+ym);if(x&&x.ctx===BCL.ctx.key&&x.m instanceof Map)BKG.M.set(ym,x.m);else lost.add(ym);}
-  const S=new Set();for(const fk in DB.sales){const ym=smon(fk),m=BKG.M.get(ym),dd=fk.split('|')[1].slice(8);for(const sn in DB.sales[fk]){const rk=bkRk(fk,sn);if(!m){lost.add(ym);continue;}const c=m.get(rk),e=c&&c.d[dd];if(e===undefined||!bkMine(DB.sales[fk][sn],e))BKG.dr.set(rk,1);S.add(rk+'|'+dd);}}
-  for(const [ym,m] of BKG.M)for(const [rk,c] of m)if(!c.del&&!lost.has(ym))for(const dd in c.d)if(!S.has(rk+'|'+dd)){lost.add(ym);break;}
+  const S=new Set();for(const fk in DB.sales){const ym=smon(fk),m=BKG.M.get(ym),dd=fk.split('|')[1].slice(8);for(const sn in DB.sales[fk]){const rk=bkRk(fk,sn);if(!m){lost.add(ym);continue;}const c=m.get(rk),e=c&&c.d[dd];if(e===undefined||!bkMine(DB.sales[fk][sn],e))BKG.dr.set(rk,BKG.dr.get(rk)||1);S.add(rk+'|'+dd);}}
+  for(const [ym,m] of BKG.M)for(const [rk,c] of m)if(!c.del&&!lost.has(ym)&&BKG.dr.get(rk)!==2)for(const dd in c.d)if(!S.has(rk+'|'+dd)){lost.add(ym);break;}
   for(const ym of lost){BKG.M.delete(ym);BKG.want.add(ym);}}
-function bkMem(b){BKG.M=new Map();BKG.want=new Set();BKG.tm=new Set();BKG.list=null;BKG.t0=Date.now();BKG.dr=new Map((b&&b.dr||[]).map(k=>[k,1]));BKG.base=new Map(b&&b.base||[]);BKG.cc=new Map(b&&b.cc||[]);BKG.hid=b&&b.hid||0;BKG.thinD=b&&b.thinD||'';}
-/* 계정 · 권한 · 자료가 바뀌어 처음부터 다시 맞출 때(bclRebase): 보내지 않은 변경을 돌려주고, 앞 계정이 받아 둔 자료는 지움 */
-async function bkRebase(old,why){let rows=[];if(why==='ctx'&&old&&(old.rk||[]).includes('bkg')){bkMem(old.bk);rows=bkDirtyRows();DB.sales={};salesFlag(true);BCL.recCh.add('bkg');}for(const ym of old&&old.bk&&old.bk.ms||[])await bclKv('bk:'+ym,null);bkMem(null);return rows;}
+function bkMem(b){BKG.M=new Map();BKG.want=new Set();BKG.tm=new Set();BKG.list=null;BKG.t0=Date.now();BKG.dr=new Map(b&&b.dr||[]);BKG.base=new Map(b&&b.base||[]);BKG.cc=new Map(b&&b.cc||[]);BKG.hid=b&&b.hid||0;BKG.thinD=b&&b.thinD||'';}
+/* 계정 · 권한 · 자료가 바뀌어 처음부터 다시 맞출 때(bclRebase): 보내지 않은 변경을 돌려줌(아직 아무것도 지우지 않음) */
+async function bkRebase(old,why){let rows=[];if(why==='ctx'&&old&&(old.rk||[]).includes('bkg')){bkMem(old.bk);rows=bkDirtyRows();}return rows;}
+/* 보관이 끝난 뒤에만: 앞 계정(권한)이 받아 둔 예약 자료와 지문을 지움 */
+function bkWipe(old,why){if(why==='ctx'&&old&&(old.rk||[]).includes('bkg')){DB.sales={};salesFlag(true);BCL.recCh.add('bkg');}for(const ym of old&&old.bk&&old.bk.ms||[])bclKv('bk:'+ym,null);bkMem(null);}
 /* ── 선택 ── */
 async function bkPick(key,how){const rk=key.slice(8),p=bkP(rk),C=BKG.cc.get(rk);BCL.conf.delete(key);const held=BCL.held.delete(key);BKG.cc.delete(rk);if(how!=='theirs')return;
   if(C){for(const c of C){const fk=p[1]+'|'+c.d+'|'+p[2],r=bkGet(fk,p[3]);if(!r)continue;const o=Object.assign({},r);if(c.v==null)delete o[c.f];else o[c.f]=c.v;o.u=editU(r);o.e=editId();DB.sales[fk][p[3]]=o;SDM.add(p[0]);}BKG.dr.set(rk,1);BCL.recCh.add('bkg');return;}
@@ -128,7 +133,7 @@ async function bkUp(){await bkList();const ms=new Set(BKG.list);for(const fk in 
     if(!BCL.busy&&!BCL.out&&!saveT&&!SAVING){if(!bkDiff(1).length&&!BKG.dr.size)return true;bclRun();}
     recDraw(tL(`예약 기록을 등록하는 중입니다(${(all-n).toLocaleString()} / ${all.toLocaleString()}).`,`Registering bookings (${(all-n).toLocaleString()} / ${all.toLocaleString()}).`));}}
 /* 자료 쪽 연결점 */
-SALEF={ed(fk,sn,prev){if(!bkOn())return;const id=fk+'#'+sn;if(!BKG.add&&!BKG.base.has(id))BKG.base.set(id,prev?bkAll(prev):{});BKG.dr.set(bkRk(fk,sn),1);BKG.bp=1;},
+SALEF={ed(fk,sn,prev){if(!bkOn())return;const id=fk+'#'+sn;if(!BKG.add&&!BKG.base.has(id))BKG.base.set(id,prev?bkAll(prev):{});const rk=bkRk(fk,sn);BKG.dr.set(rk,BKG.add?2:BKG.dr.get(rk)||1);BKG.bp=1;},
   need(ym){if(!BCL.rk.has('bkg')||BKG.M.has(ym)||BKG.want.has(ym)||!BKG.list)return;if(!BKG.list.has(ym)){BKG.M.set(ym,new Map());BKG.tm.add(ym);return;}BKG.want.add(ym);clearTimeout(BKG.kt);BKG.kt=setTimeout(()=>bclRun(),200);},
   can:()=>recCan('bkg'),money:()=>recRevW('bkg'),fresh:(fk,r)=>!bkOn()||(+r.u||0)>BKG.t0};
 window.__bk={BKG,bkDiff,bkBuild,bkApply,bkList,bkPick,bkEnt,bkRow};
