@@ -54,8 +54,9 @@ function bkRow(rk,s,cur){const p=bkP(rk),sn=p[3],D=s.del?{}:s.body&&s.body.d||{}
     if(recMm()&&!recMw())for(const f of RVSF){if(sv[f]==null)delete o[f];else o[f]=sv[f];c=1;}
     BKG.base.set(id,sv);if(c){o.u=editU(r,{u:+v._u||0});o.e=editId();DB.sales[fk][sn]=o;SDM.add(p[0]);n++;}}
   const m=BKG.M.get(p[0]);m.set(rk,s.del?{rv:s.rv,d:{},del:1}:{rv:s.rv,d:nd});BKG.tm.add(p[0]);const key='rec|bkg|'+rk;
-  if(cells.length){const has=x=>cells.some(y=>y.d===x.d&&y.f===x.f);BKG.cc.set(rk,(BKG.cc.get(rk)||[]).filter(x=>!has(x)).concat(cells));BCL.conf.set(key,1);BCL.held.delete(key);}
-  else if(BKG.cc.has(rk)){const L=BKG.cc.get(rk).filter(x=>{const r=bkGet(p[1]+'|'+x.d+'|'+p[2],sn);return r&&(r[x.f]==null?null:r[x.f])!==x.v;});if(L.length)BKG.cc.set(rk,L);else{BKG.cc.delete(rk);BCL.conf.delete(key);}}
+  {const has=x=>cells.some(y=>y.d===x.d&&y.f===x.f),nz=x=>x==null?null:x,L=(BKG.cc.get(rk)||[]).filter(x=>!has(x)).map(x=>D[x.d]?{d:x.d,f:x.f,v:nz(RVSF.includes(x.f)?(A[x.d]||{})[x.f]:D[x.d][x.f])}:x)   // 선택을 기다리는 칸도 방금 받은 서버 값으로
+      .filter(x=>{const r=bkGet(p[1]+'|'+x.d+'|'+p[2],sn);return r&&nz(r[x.f])!==x.v;}).concat(cells);
+    if(L.length){BKG.cc.set(rk,L);BCL.conf.set(key,1);BCL.held.delete(key);}else if(BKG.cc.has(rk)){BKG.cc.delete(rk);BCL.conf.delete(key);}}
   if(n)BCL.recCh.add('bkg');return n;}
 /* ── 달 받기 ── */
 const bkQ=()=>`gen=${BCL.ctx.gen}&acl=${encodeURIComponent(BCL.ctx.acl)}`;

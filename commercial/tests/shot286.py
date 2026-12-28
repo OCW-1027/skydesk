@@ -81,6 +81,9 @@ def run(browser):
     check('140' in s and '150' in s and '예약' in s and '70' not in s and '대기' not in s and srv(K(), t)['d']['body']['d'][f'{ym}-03']['b'] == 150, '같은 칸을 다르게 입력: 그 칸만 표시하고 선택 대기', s); a.screenshot(path=f'{sh}/286_conf.png')
     a.click('[data-bclr="theirs"]'); close(a); push(a); pull(b); v = [[get(p, F(3), t), get(p, F(5), t)] for p in (a, b)]; check(v[0] == v[1] and v[0][0]['b'] == 150 and v[0][0]['wl'] == 4 and v[0][1]['tg'] == 70, '서버 값을 선택해도 겹치지 않은 내 변경은 저장됨', v)
     off(a); put(a, F(3), t, dict(b=160)); put(b, F(3), t, dict(b=170)); push(b); on(a); a.wait_for_function("window.__bcl.BCL.conf.size===1", timeout=20000); a.wait_for_timeout(300); a.evaluate("k=>window.__bcl.bclResolve(k,'mine')", f'rec|bkg|{K()}|{t}'); push(a); pull(b); check(get(b, F(3), t)['b'] == 160, '내 변경을 선택하면 저장')
+    # 4-1) 선택을 기다리는 사이 서버 값이 또 바뀌면 최신 값으로 비교하고, 같아지면 선택할 것이 없어짐(GPT P2)
+    put(a, F(3), t, dict(b=160)); push(a); pull(b); off(a); put(a, F(3), t, dict(b=240)); put(b, F(3), t, dict(b=250)); push(b); on(a); a.wait_for_function("window.__bcl.BCL.conf.size===1", timeout=20000); a.wait_for_timeout(400)
+    put(b, F(3), t, dict(b=260)); push(b); pull(a); v1 = a.evaluate("[...window.__bk.BKG.cc.values()][0].map(x=>x.v)"); put(b, F(3), t, dict(b=240)); push(b); pull(a); v2 = a.evaluate("[window.__bcl.BCL.conf.size,window.__bk.BKG.cc.size]"); check(v1 == [260] and v2 == [0, 0] and get(a, F(3), t)['b'] == 240, '선택을 기다리는 사이 바뀐 서버 값을 반영', [v1, v2]); put(a, F(3), t, dict(b=160)); push(a); pull(b)
     # 어제 값에서 이어진 새 기준일 기록: 서로 다른 칸이면 겹치지 않음
     put(a, F(12), y, dict(b=50, tk=20, tg=80)); push(a); pull(b); off(a); put(a, F(12), t, dict(b=60)); put(b, F(12), t, dict(tk=25)); push(b); on(a); push(a); pull(b); v = [get(p, F(12), t) for p in (a, b)]; check(v[0] == v[1] == dict(b=60, tk=25, tg=80), '두 사람이 같은 날 새 기준일을 각자 만들어도 합침', v)
 
