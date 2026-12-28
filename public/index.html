@@ -23759,6 +23759,10 @@ const I18N_MSG=Object.assign(Object.create(null),{
 "조회할 편명(호출부호)이 없습니다.":"There are no flight numbers (callsigns) to look up.",
 "한 번에 {0}편까지 조회합니다.":"Up to {0} flights can be looked up at a time.",
 "바차트 서버 저장이 꺼져 있습니다.":"Bar-chart server storage is off.",
+"이 종류의 기록은 서버에 저장하지 않도록 설정되어 있습니다.":"This type of record is set not to be saved on the server.",
+"알 수 없는 기록 종류입니다.":"Unknown record type.",
+"담당 공항이 아닌 기록은 저장할 수 없습니다.":"You can only save records for your assigned airports.",
+"바차트 서버 저장을 먼저 전 직원에게 적용해 주세요.":"Turn on bar chart server storage for everyone first.",
 "저장 기준이 바뀌었습니다. 자료를 다시 받습니다.":"The storage baseline has changed. Reloading the data.",
 "바차트 서버 저장을 먼저 켜 주세요.":"Turn on bar-chart server storage first.",
 "서버에 올린 바차트 자료가 없습니다. 이 기기의 바차트를 먼저 업로드해 주세요.":"There is no bar-chart data on the server. Upload the bar chart from this device first.",
@@ -31432,10 +31436,10 @@ function recDraw(note){const el=$('bclDlgR');if(!el||!BCL.pm)return;if(note!==un
     return `<li><p><b>${recNm(k)}</b> · ${on?tL(`서버에서 함께 사용 중 · ${n.l}건`,`Shared from the server · ${n.l}`):tL(`기기마다 저장 · 이 기기 ${n.l}건${n.s?` · 서버 ${n.s}건`:''}`,`Saved on each device · ${n.l} here${n.s?` · ${n.s} on the server`:''}`)}</p>${!mk?'':`<div class="bclbt">${on?b('off',tL('서버 사용 해제','Stop sharing'),k):n.s?b('srv',tL('서버 자료로 시작','Start with server data'),k)+b('mine',tL('이 기기 자료로 시작','Start with this device’s data'),k):b('mine',tL('서버에서 사용 시작','Start sharing'),k)}</div>`}</li>`;}).join('')}</ul>`;}
 async function recBtn(t){const ks=recList(t.dataset.k);if(t.dataset.rkb==='off')await recStop(ks[0]);else await recStart(ks,t.dataset.rkb);}
 /* ── 확인 필요 항목의 표시 ── */
-const REC_F={m:['메모','Note'],nm:['이름','Name'],ty:['종류','Type'],fn:['편명','Flight'],fr:['출발','From'],to:['도착','To'],f:['시작일','Start date'],t:['종료일','End date'],ef:['시작일','Start date'],et:['종료일','End date'],dow:['요일','Days'],s:['좌석','Seats'],ok:['명단','Name list'],st:['단계','Stage'],ag:['거래처','Agency'],pic:['담당','Owner'],
-  tl:['명단 마감(출발 전 일수)','Name list due (days before)'],dq:['견적 회신 기한','Quote due'],dp:['계약금 입금 기한','Deposit due'],dn:['명단 마감일','Name list due'],dt:['발권 기한','Ticketing due'],r:['오는 편 날짜','Return date'],rfn:['오는 편','Return flight'],rfr:['오는 편 출발','Return from'],rto:['오는 편 도착','Return to'],itg:['목표 인원','Target pax'],ifc:['무료 좌석 기준','Free seat rule'],tk:['발권 인원','Ticketed pax'],memo:['메모','Note'],ov:['날짜별 변경','Changes by date'],
-  fare:['단체 운임(원)','Group fare (KRW)'],irb:['1인 지원금(원)','Incentive per pax (KRW)'],camt:['편당 계약 금액(원)','Contract amount per flight (KRW)'],dep:['출발 시각','Departure'],arr:['도착 시각','Arrival'],cn:['계약처','Client'],cs:['계약 좌석','Contract seats'],cst:['상태','Status'],kind:['구분','Category'],fp:['페리 목적','Ferry purpose'],fcc:['객실 편성','Cabin crew'],lf:['목표 탑승률(%)','Target load factor (%)'],pax:['목표 여객','Target pax'],rev:['목표 매출(원)','Target revenue (KRW)'],del:['삭제','Deleted']};
-const recFn=k=>(REC_F[k]||[k,k])[SDL.lang==='en'?1:0];
+const REC_F=()=>({m:tL('메모','Note'),nm:tL('이름','Name'),ty:tL('종류','Type'),fn:tL('편명','Flight'),fr:tL('출발','From'),to:tL('도착','To'),f:tL('시작일','Start date'),t:tL('종료일','End date'),ef:tL('시작일','Start date'),et:tL('종료일','End date'),dow:tL('요일','Days'),s:tL('좌석','Seats'),ok:tL('명단','Name list'),st:tL('단계','Stage'),ag:tL('거래처','Agency'),pic:tL('담당','Owner'),
+  tl:tL('명단 마감(출발 전 일수)','Name list due (days before)'),dq:tL('견적 회신 기한','Quote due'),dp:tL('계약금 입금 기한','Deposit due'),dn:tL('명단 마감일','Name list due'),dt:tL('발권 기한','Ticketing due'),r:tL('오는 편 날짜','Return date'),rfn:tL('오는 편','Return flight'),rfr:tL('오는 편 출발','Return from'),rto:tL('오는 편 도착','Return to'),itg:tL('목표 인원','Target pax'),ifc:tL('무료 좌석 기준','Free seat rule'),tk:tL('발권 인원','Ticketed pax'),memo:tL('메모','Note'),ov:tL('날짜별 변경','Changes by date'),
+  fare:tL('단체 운임(원)','Group fare (KRW)'),irb:tL('1인 지원금(원)','Incentive per pax (KRW)'),camt:tL('편당 계약 금액(원)','Contract amount per flight (KRW)'),dep:tL('출발 시각','Departure'),arr:tL('도착 시각','Arrival'),cn:tL('계약처','Client'),cs:tL('계약 좌석','Contract seats'),cst:tL('상태','Status'),kind:tL('구분','Category'),fp:tL('페리 목적','Ferry purpose'),fcc:tL('객실 편성','Cabin crew'),lf:tL('목표 탑승률(%)','Target load factor (%)'),pax:tL('목표 여객','Target pax'),rev:tL('목표 매출(원)','Target revenue (KRW)'),del:tL('삭제','Deleted')});
+const recFn=k=>REC_F()[k]||k;
 const REC_EN={B:'Block',I:'Incentive',G:'Group',X:'Non-scheduled',C:'Charter',F:'Ferry',inq:'Inquiry',quo:'Quote',cnf:'Confirmed',nam:'Name list',tkt:'Ticketed',cxl:'Cancelled'};
 function recVal(kind,k,v){if(v===undefined||v===null||v==='')return '–';const en=SDL.lang==='en';
   if(k==='dep'||k==='arr')return mmToClock(v);if(k==='ok')return v?'OK':tL('명단 없음','No name list');if(k==='del'||k==='fcc')return v?tL('예','Yes'):tL('아니요','No');if(k==='cst')return v==='Q'?tL('협의 중','Under discussion'):tL('확정','Confirmed');
