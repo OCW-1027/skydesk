@@ -89,15 +89,16 @@ async function bclApply(rows,cur){const last=new Map();for(const x of rows){cons
     bclPaint();}
   BCL.cur=cur;if(BCL.sig&&cur.seq>BCL.sig.seq)BCL.sig.seq=cur.seq;await bclPersist();return ch.length;}
 /* ── 보내기 ── */
-function bclDiff(L){const out=[],skip=k=>BCL.conf.has(k)||BCL.held.has(k);recDiff(L,out,skip);
+function bclDiff(L){const out=[],wait=k=>BCL.conf.has(k)||BCL.held.has(k),skip=k=>wait(k)||k.startsWith('rec|grp|')&&wait(recPair(k));   /* 왕복 단체는 한쪽이 선택 대기면 다른 쪽도 보내지 않음 */recDiff(L,out,skip);
   for(const [key,x] of L){if(skip(key))continue;const s=BCL.srv.get(key);if(!s||s.del)out.push(Object.assign({},x.r,{rv:s?s.rv:0}));else if(s.c!==x.c)out.push(Object.assign({},x.r,{rv:s.rv}));}
   for(const [key,s] of BCL.srv){if(s.del||L.has(key)||skip(key)||key.startsWith('rec|'))continue;const i=key.indexOf('|'),tb=key.slice(0,i),k=key.slice(i+1);
     if(tb==='block'){const a=JSON.parse(s.c);out.push({tb,k,rv:s.rv,del:1,kind:a[0],tail:a[1],s:a[2],e:a[3]});}else out.push({tb,k,rv:s.rv,del:1});}
   return out;}
 /* 한 묶음: 블록 먼저(같은 기재끼리 — 자리 맞바꿈이 한 거래에 들어가게), 편은 출발일 · 키 순 */
 function bclTake(D){const dk=r=>{const a=r.k.split('|');return (a[a.length-2]||'')+'|'+r.k;};
-  const A=D.filter(r=>r.tb==='block').sort((a,b)=>a.tail<b.tail?-1:a.tail>b.tail?1:a.k<b.k?-1:1).concat(D.filter(r=>r.tb==='inst').sort((a,b)=>dk(a)<dk(b)?-1:1)).concat(D.filter(r=>r.tb==='rec').sort((a,b)=>bclKey(a)<bclKey(b)?-1:1)),out=[];let n=40;
-  for(const r of A){const so=BCL.solo.has(bclKey(r));if(out.length&&so)break;if(so)return [r];const sz=new TextEncoder().encode(JSON.stringify(r)).length+2;if(out.length&&(out.length>=BCL_ROWS||n+sz>BCL_BYTES))break;out.push(r);n+=sz;}return out;}
+  const A=D.filter(r=>r.tb==='block').sort((a,b)=>a.tail<b.tail?-1:a.tail>b.tail?1:a.k<b.k?-1:1).concat(D.filter(r=>r.tb==='inst').sort((a,b)=>dk(a)<dk(b)?-1:1)).concat(D.filter(r=>r.tb==='rec').sort((a,b)=>recOrd(a)<recOrd(b)?-1:1)),out=[];let n=40;
+  for(let i=0;i<A.length;i++){const r=A[i];const so=BCL.solo.has(bclKey(r));if(out.length&&so)break;if(so)return [r];const len=x=>new TextEncoder().encode(JSON.stringify(x)).length+2,sz=len(r),q=A[i+1],two=r.kind==='grp'&&q&&q.kind==='grp'&&recPair(bclKey(r))===bclKey(q)&&(!out.length||recPair(bclKey(r))!==bclKey(out[out.length-1]));   // 왕복 단체의 두 기록은 한 묶음으로
+    if(out.length&&(out.length+(two?2:1)>BCL_ROWS||n+sz+(two?len(q):0)>BCL_BYTES))break;out.push(r);n+=sz;}return out;}
 /* 이 기기에서 새로 만든 블록 번호(B + 기기 순번)는 다른 기기와 겹칠 수 있어 처음 올리기 전에 회사 안에서 겹치지 않는 번호로 변경 */
 function bclBlkIds(){let n=0;for(const b of DB.blocks||[])if(b&&/^B\d+$/.test(String(b.id))&&!BCL.srv.has('block|'+b.id)){bclBlkRe(b);n++;}if(n){dbBump();bclPaint();}return n;}
 function bclBlkRe(b){const old=String(b.id),id=old+'x'+Math.random().toString(36).slice(2,7);b.id=id;
@@ -207,18 +208,18 @@ function bclSignal(s){if(!bclOwner()){if(BCL.on)bclStop('lost');return;}
   if(BCL.ready&&typeof s.rk==='string'&&s.rk!==BCL.rkS){BCL.rkS=s.rk;BCL.rkQ=1;}   // 함께 사용하는 영업 기록 종류가 바뀜
   if(BCL.ready&&!BCL.rkQ&&!BCL.needPull&&!BCL.out&&!BCL.off&&!bsDue()&&BCL.cleanV===dbVer())return;   // 받을 것 · 보낼 것 없음
   bclRun();}
-/* 회사 설정이 바뀌었다는 동기화 응답 뒤: 저장 권한이 없거나 볼 권한이 없어 멈춘 화면만 권한을 다시 확인(1분에 한 번까지) */
-let bclAT=0;function bclAcl(){if(!BCL.on&&BCL.why==='perm'){if(Date.now()-BCL.permT>60e3)BCL.permT=0;return;}if(!BCL.on||!BCL.ready||!BCL.ro&&BCL.pm&&BCL.pm.cw&&BCL.pm.rw)return;
+/* 회사 설정(권한 포함)이 바뀌었다는 동기화 응답 뒤 권한을 다시 확인(1분에 한 번까지). 권한이 줄어든 화면도 — 매출 권한이 없어지면 화면에 받아 둔 금액을 지워야 함 */
+let bclAT=0;function bclAcl(){if(!BCL.on&&BCL.why==='perm'){if(Date.now()-BCL.permT>60e3)BCL.permT=0;return;}if(!BCL.on||!BCL.ready)return;
   BCL.aclQ=1;clearTimeout(bclAT);bclAT=setTimeout(bclRun,Math.max(100,60e3-(Date.now()-BCL.aclT)+50));}
 let bclKT=0;function bclKick(ms){if(!BCL.on||BCL.off&&BCL.note==='dev'&&Date.now()<BCL.holdT)return;clearTimeout(bclKT);bclKT=setTimeout(bclRun,ms==null?900:ms);}
 try{window.addEventListener('online',()=>{if(BCL.on){BCL.offN=0;bclRun();}});}catch(e){}
 /* ── 선택(충돌 · 보류 · 대량 삭제) ── */
-function bclResolve(key,how){{const m=recMate(key);if(m){BCL.conf.delete(m);BCL.held.delete(m);if(how==='theirs')bclPut(m,BCL.srv.get(m)||{rv:0,del:1,c:''});}}const s=BCL.srv.get(key)||{rv:0,del:1,c:''};BCL.conf.delete(key);BCL.held.delete(key);BCL.cleanV=-1;
+function bclResolve(key,how){{const m=recPair(key);if(m){BCL.conf.delete(m);BCL.held.delete(m);if(how==='theirs')bclPut(m,BCL.srv.get(m)||{rv:0,del:1,c:''});}}const s=BCL.srv.get(key)||{rv:0,del:1,c:''};BCL.conf.delete(key);BCL.held.delete(key);BCL.cleanV=-1;
   if(how==='theirs'){bclPut(key,s);bclUndoFix([[key,s]]);bclSelFix();dbBump();bclPaint();}
   bclChip();return bclResEnd(how);}
 /* 선택한 결과: 이 기기 저장 → 확인 항목 해제 기록 순서(중간에 꺼지면 확인 항목이 그대로 남아 다시 선택) */
 async function bclResEnd(how){if(how!=='theirs')await bclDevSave();await bclPersist();bclKick(50);bclChip();}
-function bclResolveAll(how){const ks=[...BCL.conf.keys(),...BCL.held.keys()];if(how==='theirs'){const ch=ks.map(k=>[k,BCL.srv.get(k)||{rv:0,del:1,c:''}]);for(const [k,s] of ch)bclPut(k,s);bclUndoFix(ch);bclSelFix();dbBump();bclPaint();}
+function bclResolveAll(how){const ks=[...new Set([...BCL.conf.keys(),...BCL.held.keys()].flatMap(k=>[k,recPair(k)]).filter(Boolean))];if(how==='theirs'){const ch=ks.map(k=>[k,BCL.srv.get(k)||{rv:0,del:1,c:''}]);for(const [k,s] of ch)bclPut(k,s);bclUndoFix(ch);bclSelFix();dbBump();bclPaint();}
   BCL.conf.clear();BCL.held.clear();BCL.cleanV=-1;bclChip();return bclResEnd(how);}
 function bclMass(go){if(!BCL.mass)return;BCL.cleanV=-1;if(go){BCL.massOk=1;BCL.mass=null;}else{const L=bclLocal(),ch=[];for(const [key,s] of BCL.srv)if(!s.del&&!L.has(key)&&bclAct(key))ch.push([key,s]);for(const [key,s] of ch)bclPut(key,s);bclUndoFix(ch);dbBump();clearTimeout(saveT);saveT=setTimeout(saveNow,300);BCL.mass=null;bclPaint();}
   bclKick(50);bclChip();}

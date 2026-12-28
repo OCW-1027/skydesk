@@ -17,10 +17,11 @@ const bclKey=x=>x.tb==='rec'?'rec|'+x.kind+'|'+x.k:x.tb+'|'+x.k;
 const bclAct=key=>!key.startsWith('rec|')||recAct(recKey(key)[0]);
 /* 화면에서: 서버에서 함께 사용하는 종류인지 · 저장할 수 있는지 · 금액을 보거나 입력할 수 있는지 */
 function recOn(k){return !!(typeof bclLive==='function'&&bclLive()&&BCL.rk.has(k));}
+function recSt(){return !!(BCL.on&&BCL.pm&&bclOwner());}   // 자료를 다시 맞추는 중에도(ready 0) 지금 아는 권한으로 판단
 function recShare(k){return typeof BCL!=='undefined'&&!!BCL.on&&(BCL.rk.has(k)||BCL.hid.has(k));}   // 공유 폴더 · 공유 파일로 보내거나 받지 않는 종류
 function recWr(k){return RKSC[k]==='ops'?!BCL.ro:!!BCL.pm.cw;}
-function recCan(k){return !bclLive()||(BCL.hid.has(k)?false:!BCL.rk.has(k)||recWr(k));}
-function recRev(k){return canRev()&&(!recOn(k)||!!BCL.pm.rr);}function recRevW(k){return canRev()&&(!recOn(k)||!!BCL.pm.rw);}
+function recCan(k){return !recSt()||(BCL.hid.has(k)?false:!BCL.rk.has(k)||recWr(k));}
+function recRev(k){return canRev()&&(!recSt()||!BCL.rk.has(k)||!!BCL.pm.rr);}function recRevW(k){return canRev()&&(!recSt()||!BCL.rk.has(k)||!!BCL.pm.rw);}
 function recNo(){return tL('이 기록을 저장할 권한이 없습니다. 권한은 관리자에게 요청해 주세요.','You do not have permission to save this record. Ask an administrator for access.');}
 const recMm=()=>!!(BCL.pm&&BCL.pm.rr)&&!rvOn(),recMw=()=>recMm()&&!!BCL.pm.rw;
 const recPick=(v,F)=>{const o={};for(const f of F)if(v&&v[f]!=null)o[f]=v[f];return o;};
@@ -64,9 +65,10 @@ function recMerge(kind,o,l,s){if(!o||!l||!s)return null;const A=JSON.parse(o),B=
   const ym=kind==='chx'?String(body.ef||'').slice(0,7):kind==='grp'?String(body.f||'').slice(0,7):C[0];return mkcStable([ym,body,a]);}
 /* 받은 서버 값 s(확정본에는 이미 넣음)와 보내지 않은 내 변경을 합친 화면용 값. 합칠 수 없으면 null */
 function recTry(key,old,lc,s,L){if(!key.startsWith('rec|')||BCL.conf.has(key)||!old||old.del||s.del||!lc)return null;const c=recMerge(recKey(key)[0],old.c,lc,s.c);if(!c)return null;const b=L.get(key).r.body;return {rv:s.rv,del:0,c,m:[Date.now(),b._by||'']};}
-/* 왕복 단체의 짝: 한쪽을 선택하면 다른 쪽도 같은 쪽으로 */
-function recMate(key){if(!key.startsWith('rec|grp|'))return '';const k=key.slice(8),g=DB.grp[k],s=BCL.srv.get(key);let m=g&&(g.pid||g.rt);if(!m&&s&&!s.del){const b=JSON.parse(s.c)[1];m=b.pid||b.rt;}m=m?'rec|grp|'+m:'';return m&&(BCL.conf.has(m)||BCL.held.has(m))?m:'';}
-function recPaint(){const C=BCL.recCh;if(!C.size)return;BCL.recCh=new Set();grpTouch();try{if(C.has('chx')){fillPickers();if(!$('pSched').hidden)renderChx();}if(C.has('grp')){renderGpl();if(!$('entry').hidden&&!$('enLed').hidden)renderLed();if(!$('gdlg').hidden&&gd)renderG();}}catch(e){}}
+/* 왕복 단체의 짝(가는 편 rt ↔ 오는 편 pid). 두 기록은 함께 보내고, 한쪽이 겹치면 두 기록을 함께 보류하고 함께 선택 */
+function recPair(key){if(!key.startsWith('rec|grp|'))return '';const g=DB.grp[key.slice(8)],s=BCL.srv.get(key);let m=g&&(g.pid||g.rt);if(!m&&s&&!s.del){const b=JSON.parse(s.c)[1];m=b.pid||b.rt;}if(!m)return '';m='rec|grp|'+m;return m!==key&&(DB.grp[m.slice(8)]||BCL.srv.has(m))?m:'';}
+const recOrd=r=>r.kind+'|'+(r.kind==='grp'&&r.body&&r.body.pid?r.body.pid+'|1':r.k);
+function recPaint(){const C=BCL.recCh;if(!C.size)return;BCL.recCh=new Set();grpTouch();try{if(C.has('chx')){fillPickers();if(!$('pSched').hidden)renderChx();}if(C.has('grp')){gpMoney();renderGpl();if(!$('entry').hidden&&!$('enLed').hidden)renderLed();if(!$('gdlg').hidden&&gd)renderG();}}catch(e){}}
 /* 입력 창을 연 뒤에 다른 사람이 그 기록을 변경했는지: 열 때 recTok을 적어 두고 저장할 때 비교 */
 function recTok(kind,id){const v=id&&DB[kind]&&DB[kind][id];if(!v)return '';const o={};for(const f in v)if(!RKX.includes(f)&&v[f]!=null)o[f]=v[f];return mkcStable(o);}
 function recStale(kind,id,tok){return !!(id&&recOn(kind)&&tok!==recTok(kind,id));}

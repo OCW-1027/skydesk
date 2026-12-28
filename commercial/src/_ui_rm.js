@@ -216,10 +216,12 @@ function renderGpl(){if($('pGpl').hidden)return;const t0=today(),A=gpAll(),smp=g
 function gpForm(g){GP.edit=g&&!g.smp?g.id:null;const ok=g?g.fn+'|'+g.fr:'';$('gpFn').innerHTML=gpFlOpts(ok);const v=(id,x)=>{$(id).value=x==null?'':x;};
   const k=g&&gpKid(g),rk=k?k.fn+'|'+k.fr:(g&&g.rfn?g.rfn+'|'+g.rfr:'');$('gpRFn').innerHTML=gpRetOpts($('gpFn').value,rk);$('gpRFn').value=rk;
   v('gpFTy',g?g.ty:'I');v('gpNm',g&&g.nm);v('gpAg',g&&g.ag);v('gpPic',g&&g.pic);v('gpFSt',g?gpStage(g):'inq');v('gpF',g?g.f:'');v('gpT',g?g.t:'');v('gpR',k?k.f:(g&&g.r));v('gpS',g&&g.s);v('gpFare',g&&g.fare!=null?num(g.fare):'');
-  {const w=recRevW('grp');$('gpFareW').hidden=!w;$('gpFareN').hidden=!w;$('gpIrbW').hidden=!w;}GP.tok=GP.edit?recTok('grp',GP.edit):'';
+  gpMoney();GP.tok=GP.edit?recTok('grp',GP.edit):'';
   $('gpSer').checked=!!(g&&g.f&&g.t&&g.f!==g.t);
   ['dq','dp','dt'].forEach(x=>v('gp_'+x,g&&g[x]));v('gp_dn',g&&(g.dn||(g.tl!=null&&g.tl!==''&&g.f?dstr(dnum(g.f)-(+g.tl)):'')));v('gpItg',g&&g.itg);v('gpIrb',g&&g.irb!=null?num(g.irb):'');v('gpIfc',g&&g.ifc);v('gpTk',g&&g.tk);v('gpMemo',g&&g.memo);
   $('gpDow').querySelectorAll('input').forEach(c=>c.checked=!g||String(g.dow||'1234567').includes(c.value));$('gpEditing').textContent=i18nMsgL(g?(g.smp?`— 예시 「${g.nm}」(저장하면 실제 건으로 등록)`:`— 「${g.nm}」 수정`):'— 신규 등록');$('gpFMsg').textContent='';gpIncVis();gpSerVis();}
+/* 매출 권한이 없으면 금액 칸을 숨기고 값도 비움(창을 연 뒤 권한이 바뀐 때 포함) */
+function gpMoney(){const w=recRevW('grp');$('gpFareW').hidden=!w;$('gpFareN').hidden=!w;$('gpIrbW').hidden=!w;if(!w){$('gpFare').value='';$('gpIrb').value='';}}
 function gpOpen(g){gpForm(g);$('gpDlg').hidden=false;histPush('gp');setTimeout(()=>{try{$('gpNm').focus();}catch(e){}},30);}
 function gpClose(){if($('gpDlg').hidden)return;$('gpDlg').hidden=true;histOvOff('gp');}
 const gpIncVis=()=>{$('gpIncF').hidden=$('gpFTy').value!=='I';};

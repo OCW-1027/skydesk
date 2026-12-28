@@ -82,6 +82,13 @@ def run(browser):
     dlg(a); t = a.inner_text('#bclDlgL'); check('가상단체1' in t and '좌석' in t and '도착 시각' in t and '{' not in t, '선택 창: 무엇이 다른지 표시', t); a.screenshot(path=f'{sh}/285_conf.png')
     a.click('[data-bclr="mine"][data-k="rec|grp|G1"]'); a.click('[data-bclr="theirs"][data-k="rec|chx|X1"]'); close(a); push(a); pull(b); check(get(b, 'grp', 'G1')['s'] == 40 and get(a, 'chx', 'X1')['arr'] == 750 and get(a, 'chx', 'X1')['dep'] == 600, '선택한 값으로 저장', [get(b, 'grp', 'G1'), get(a, 'chx', 'X1')])
 
+    # 4-1) 왕복 단체: 한쪽만 겹쳐도 두 기록을 함께 보류하고 함께 선택(GPT P2)
+    put(a, dict(grp={'R1': G0(21, id='R1', nm='왕복', rt='R1R', rfn='VL202', rfr='NRT', rto='ICN', r='2027-01-13', fare=500000), 'R1R': G0(22, id='R1R', nm='왕복', pid='R1', leg='R', fn='VL202', fr='NRT', to='ICN', f='2027-01-13', t='2027-01-13')})); push(a); pull(b)
+    for how in ('theirs', 'mine'):
+        n = {'theirs': 1, 'mine': 2}[how]; a.evaluate("window.__bclHold=1"); edit(a, 'grp', 'R1', dict(nm=f'이름{n}', fare=500000 + n)); edit(a, 'grp', 'R1R', dict(nm=f'이름{n}')); edit(b, 'grp', 'R1', dict(fare=600000 + n)); push(b); a.evaluate("window.__bclHold=0"); sync(a); a.wait_for_function("window.__bcl.BCL.conf.has('rec|grp|R1')", timeout=20000); a.wait_for_timeout(2500)
+        held = srv('grp', 'R1R')['d']['body']['nm']; dlg(a); a.click(f'[data-bclr="{how}"][data-k="rec|grp|R1"]'); close(a); push(a); pull(b); v = [srv('grp', k)['d']['body']['nm'] for k in ('R1', 'R1R')] + [get(p, 'grp', k)['nm'] for p in (a, b) for k in ('R1', 'R1R')]
+        check(held == '왕복' and set(v) == {'왕복' if how == 'theirs' else '이름2'}, f'왕복 단체: 가는 편이 겹치면 오는 편도 보류하고 함께 선택({how})', [held, v])
+
     # 5) 자료가 그냥 없어진 것은 삭제로 보지 않음 · 다른 창의 옛 값으로 되돌아가지 않음
     a.evaluate("()=>{delete DB.grp.G1;__tw.f().dirty();}"); a.wait_for_timeout(2500); push(a); check((get(a, 'grp', 'G1') or {}).get('s') == 40 and not srv('grp', 'G1')['del'], '화면 자료에서 없어진 기록은 서버 값으로 다시 채움', get(a, 'grp', 'G1'))
     v = a.evaluate("()=>{const o=JSON.parse(JSON.stringify(DB.grp.G1));o.s=1;o.u-=5;__tw.f().mergeShare({grp:{G1:o}},1);const own=DB.grp.G1.s;o.u+=1e9;__tw.f().mergeShare({grp:{G1:o}});return [own,DB.grp.G1.s,Object.keys(__tw.f().shareData().grp).length]}"); check(v == [40, 40, 0], '공유 폴더 · 공유 파일로는 보내지도 받지도 않음 · 다른 창의 옛 값은 지지 않음', v)
@@ -95,6 +102,14 @@ def run(browser):
     # 수정 창을 연 뒤 다른 직원이 변경 → 저장하지 않고 안내
     edit(a, 'grp', 'G1', dict(s=52)); push(a); pull(c); c.fill('#gpMemo', '늦은 저장'); c.click('#gpFSave'); c.wait_for_timeout(300); check('다른 사용자가' in c.inner_text('#gpFMsg') and get(c, 'grp', 'G1')['s'] == 52, '수정하는 동안 바뀐 기록은 덮어쓰지 않고 안내', [c.inner_text('#gpFMsg'), get(c, 'grp', 'G1')])
     c.keyboard.press('Escape'); c.wait_for_timeout(200)
+
+    # 6-1) 매출 권한을 준 뒤 빼면(기록은 바뀌지 않음) 받아 둔 금액과 열린 수정 창의 금액도 없어짐(GPT P1 · P2)
+    assert api(A, 'POST', 'acl', dict(wk='u', who=w1['uid'], sys='rev', lvl=3, scope='all', depts=[])).ok; c.evaluate("window.__bcl.BCL.aclT=0"); sync(c); c.wait_for_function("DB.grp.G1.fare===310000", timeout=20000); c.wait_for_function(IDLE, timeout=20000)
+    c.evaluate("()=>{go('gpl');document.querySelector('[data-gpe=\"G1\"]').click();}"); c.wait_for_timeout(300); v0 = c.input_value('#gpFare')
+    for g in api(A, 'GET', 'acl').json()['rows']:
+        if g.get('who') == w1['uid'] and g.get('sys') == 'rev': assert api(A, 'POST', f"acl/{g['id']}/del").ok
+    c.evaluate("window.__bcl.BCL.aclT=0"); sync(c); c.wait_for_function("DB.grp.G1.fare==null&&window.__bcl.BCL.ready&&!window.__bcl.BCL.busy", timeout=20000)
+    v = c.evaluate("[document.getElementById('gpFare').value,document.getElementById('gpFareW').hidden,DB.chx.X1.camt??null,DB.tgt['%s'].rev??null,JSON.stringify([...window.__bcl.BCL.srv.values()]).includes('310000')]" % T1); check(v0 == '310,000' and v == ['', True, None, None, False], '매출 권한을 빼면 기록이 바뀌지 않아도 화면과 수정 창의 금액이 없어짐', [v0, v]); c.keyboard.press('Escape')
 
     # 7) 영업 권한이 없어지면 단체 · 목표가 화면에서 없어지고 저장도 막힘
     for g in api(A, 'GET', 'acl').json()['rows']:
