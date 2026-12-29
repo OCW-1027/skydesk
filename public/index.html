@@ -31071,7 +31071,8 @@ async function bclRebase(old,why){const tok=BCL.tok,F=await bclFull();if(tok!==B
   {const b=await bkRebase(old,why);if(tok!==BCL.tok)throw BCL_STALE;for(const x of b)diff.push(x);BKG.ow=ow;}
   BCL.pm=pm;BCL.rk=rk;
   if(why==='ctx'){const was=new Set([...(old&&old.rk||[]),...(old&&old.hid||[])]);for(const k of [...rk,...hid])if(!was.has(k))for(const id in recS(k)){const r=recRow(k,id,F.srv);if(!r)continue;const q=JSON.parse(JSON.stringify(r)),key=bclKey(q),s=F.srv.get(key);if(!s||s.del||s.c!==recC(k,q.ym,q.body,!recMm()?0:q.amt!=null?recAmt(q.amt):recSrvA(key,F.srv)))diff.push([key,q]);}}   // 이번에 새로 함께 사용하게 된 종류: 이 기기에만 있던 기록도 보관
-  if(diff.length&&!await bclBak(why==='ctx'?{why,rows:!pm.rr&&(!ow||ow===(GS.me&&GS.me.id))?recNoAmt(diff):diff}:{why,inst:JSON.parse(JSON.stringify(DB.inst||{})),blocks:JSON.parse(JSON.stringify(DB.blocks||[])),rows2:diff.filter(([k])=>k.startsWith('rec|'))},ow))throw {dev:1,wait:600e3};bkWipe(old,why);   // 보관하지 못하면 이 기기 자료를 바꾸지 않고 멈춤(10분 뒤 다시 — 전체 받기를 자주 되풀이하지 않게)
+  if(!pm.rr&&(!ow||ow===(GS.me&&GS.me.id))){const was=why==='ctx'&&old?new Set([...(old.rk||[]),...(old.hid||[])]):new Set(),lo=recLoc([...rk,...hid].filter(k=>!was.has(k)));if(lo.length&&!await bclBak({why:'kind',rows:lo,loc:1}))throw {dev:1,wait:600e3};}
+  if(diff.length&&!await bclBak(why==='ctx'?{why,rows:!pm.rr&&(!ow||ow===(GS.me&&GS.me.id))?recNoAmt(diff):diff}:{why,inst:JSON.parse(JSON.stringify(DB.inst||{})),blocks:JSON.parse(JSON.stringify(DB.blocks||[])),rows2:(pm.rr?diff:recNoAmt(diff)).filter(([k])=>k.startsWith('rec|'))},ow))throw {dev:1,wait:600e3};bkWipe(old,why);   // 보관하지 못하면 이 기기 자료를 바꾸지 않고 멈춤(10분 뒤 다시 — 전체 받기를 자주 되풀이하지 않게)
   if(tok!==BCL.tok)throw BCL_STALE;
   BCL.putN++;DB.inst={};DB.blocks=[];for(const [key,s] of F.srv)if(!s.del&&!key.startsWith('rec|'))bclPut(key,s);
   UNDO.length=0;REDO.length=0;bclSelFix();dbBump();
@@ -31164,7 +31165,7 @@ async function bclBakPut(t){if(!bclLive()||BCL.busy)return;const b=(await bclMyB
   bclSelFix();dbBump();BCL.cleanV=-1;await bclPersist(1);const ok=await bclDevSave();if(ok)await bclBakDel(t);bclPaint();bclChip();bclDlgDraw();   // 확인 항목 표시 → 이 기기 저장 → 저장된 것을 확인한 뒤에만 보관본 삭제(중간에 꺼져도 보관본이 남음)
   if(!ok)noticeMsg(tL('이 기기에 저장하지 못해 보관한 변경을 그대로 두었습니다.','Could not save on this device, so the kept changes were left in place.'),1);}
 async function bclBakDel(t){const a0=await bclKv('bak');if(a0===undefined)return;const a=(a0||[]).filter(b=>!(b.t===t&&b.uid===(GS.me&&GS.me.id)));await bclKv('bak',a);}
-async function bclBakDraw(){const el=$('bclDlgB');if(!el)return;const A=(await bclMyBak()).map(b=>({b,n:bclBakRows(b).length}));if(!$('bclDlgB'))return;
+async function bclBakDraw(){const el=$('bclDlgB');if(!el)return;const A=(await bclMyBak()).map(b=>({b,n:bclBakRows(b).length})).filter(x=>!x.b.loc||x.n);if(!$('bclDlgB'))return;
   el.innerHTML=A.length?`<h4>${tL('이 기기에 보관한 변경','Changes kept on this device')}</h4><ul class="bcldl">${A.reverse().map(({b,n})=>{const d=new Date(b.t);return `<li><p>${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())} · ${b.why==='ctx'?tL('계정 또는 권한이 바뀔 때 보내지 않은 변경','Not sent when the account or permission changed'):b.why==='kind'?tL('함께 사용하기 전 이 기기의 영업 기록','Sales records on this device before sharing started'):b.why==='dev'?tL('이 기기의 자료를 교체하기 전 내용','Before this device’s data was replaced'):tL('서버 저장을 시작하기 전 이 기기의 내용','This device before server storage started')} · ${n?tL(`서버와 다른 행 ${n}건`,`${n} rows differ from the server`):tL('서버와 다른 내용 없음','No differences')}</p><div class="bclbt">${n?`<button type="button" class="btn sm" data-bclb="put" data-t="${b.t}">${tL('불러와서 확인','Load and review')}</button>`:''}<button type="button" class="btn sm" data-bclb="del" data-t="${b.t}">${tL('삭제','Delete')}</button></div></li>`;}).join('')}</ul>`:'';}
 function bclDlgDraw(){const el=$('bclDlgL');if(!el)return;const rows=[],N=BCL.conf.size+BCL.held.size;
   {const S=bclStat(),h=$('bclDlgS');if(h)h.innerHTML=`<p class="msg">${S.off&&S.note==='dev'?tL('이 기기에 저장하지 못해 서버로 보내지 않고 기다립니다. 브라우저 저장 공간을 확인해 주세요. 저장되면 자동으로 이어서 보냅니다.','This device could not save the data, so nothing is sent to the server for now. Check the browser storage space. Sending resumes automatically once the data is saved.'):S.off?tL(`서버에 연결하지 못했습니다. 변경한 내용은 이 기기에 저장되며, 연결되면 자동으로 보냅니다${S.unsent?`(대기 ${S.unsent}건)`:''}.`,`Not connected to the server. Changes are saved on this device and sent when the connection returns${S.unsent?` (${S.unsent} waiting)`:''}.`):S.roN?tL('일부 자료를 변경할 권한이 없어 변경한 내용은 서버에 저장되지 않습니다.','You do not have permission to change some of this data, so those changes are not saved to the server.'):tL('편별 변경(시각 · 결항 · 기재)과 정비 · 예비 블록은 회사 서버에 저장되며 다른 직원의 화면에도 표시됩니다.','Flight changes (time, cancellation, aircraft) and maintenance or spare blocks are saved to the company server and shown to other staff.')+(BCL.rk.has('bkg')?'':' '+tL('예약 기록은 이 기기에 저장됩니다.','Bookings are saved on this device.'))}</p>`;}
@@ -31386,7 +31387,7 @@ function recNorm(x){const d=x.d||x,kind=x.key?x.key[1]:x.kind,k=x.key?x.key[2]:x
   return {key:'rec|'+kind+'|'+k,s:{rv:x.rv,del,c:del?'':recC(kind,d.ym,b,!recMm()||d.amt===undefined?0:recAmt(d.amt)),m:[+b._u||0,String(b._by||'')]}};}
 /* 화면의 기록 한 건 → 올릴 행(없거나 지운 표시면 null) */
 function recRow(kind,k,srv){const v=recS(kind)[k];if(!v||typeof v!=='object')return null;let body={},ym='';const F=RKM[kind],key='rec|'+kind+'|'+k;
-  if(recG(kind)){if(v.del||recSkip(kind,k)||!recScR(recSc(kind,k)))return null;for(const f in v)if(f!=='u'&&f!=='by'&&f!=='del'&&!F.includes(f)&&v[f]!==undefined)body[f]=v[f];
+  if(recG(kind)){if(v.del||recSkip(kind,k))return null;for(const f in v)if(f!=='u'&&f!=='by'&&f!=='del'&&!F.includes(f)&&v[f]!==undefined)body[f]=v[f];
     if(kind==='sop'||kind==='opx'){const a=k.split('|');body.to=a.length===3&&bcsTo(a[0],a[2],a[1])||'';}
     const r={tb:'rec',kind,k,sk:'',ym:'',scope:recSc(kind,k),body:Object.assign(body,{_u:+v.u||0,_by:String(v.by||'')})};if(F.length&&recMw()){const a=recPick(v,F);r.amt=Object.keys(a).length?JSON.stringify(a):'';}return r;}
   if(kind==='memo'){if(!v.m)return null;const a=k.split('|'),fr=a.pop(),d=a.pop();if(!/^\d{4}-\d{2}-\d{2}$/.test(d||''))return null;body={m:String(v.m),to:bcsTo(a.join('|'),fr,d)||''};ym=d.slice(0,7);}
@@ -31396,9 +31397,9 @@ function recRow(kind,k,srv){const v=recS(kind)[k];if(!v||typeof v!=='object')ret
   if(F.length&&recMw()){const a=recPick(v,F);r.amt=Object.keys(a).length?JSON.stringify(a):'';}return r;}
 /* 묶음이 많아 건수도 많음 → 저장 시각과 기록 자체가 그대로면 앞서 만든 행을 다시 씀(금액 칸이 있는 종류 제외) */
 const RECC=new WeakMap();
-function recLocal(M,srv){for(const kind of RKS){if(!recAct(kind))continue;const S=recS(kind),G=recG(kind)&&!RKM[kind].length&&kind!=='stc'&&kind!=='sop'&&kind!=='opx';for(const k in S){const v=S[k];if(G){const h=v&&typeof v==='object'&&RECC.get(v);if(h&&h.u===v.u&&h.k===k&&!v.del){M.set(h.key,h.x);continue;}
+function recLocal(M,srv){for(const kind of RKS){if(!recAct(kind))continue;const S=recS(kind),G=recG(kind)&&!RKM[kind].length&&kind!=='stc'&&kind!=='sop'&&kind!=='opx';for(const k in S){const v=S[k];if(G){const h=v&&typeof v==='object'&&RECC.get(v);if(!recScR(recSc(kind,k)))continue;if(h&&h.u===v.u&&h.k===k&&!v.del){M.set(h.key,h.x);continue;}
         const y=recRow(kind,k,srv);if(!y)continue;const r=JSON.parse(JSON.stringify(y)),key=bclKey(r),x={r,c:recC(kind,'',r.body,{})};if(v.u)RECC.set(v,{u:v.u,k,key,x});M.set(key,x);continue;}
-      const x=recRow(kind,k,srv);if(!x)continue;const r=JSON.parse(JSON.stringify(x)),key=bclKey(r);
+      if(recG(kind)&&!recScR(recSc(kind,k)))continue;const x=recRow(kind,k,srv);if(!x)continue;const r=JSON.parse(JSON.stringify(x)),key=bclKey(r);
       M.set(key,{r,c:recC(kind,r.ym,r.body,!recMm()?0:r.amt!=null?recAmt(r.amt):recSrvA(key,srv))});}}return M;}
 /* 부정기편이 쓰는 공항이 이 기기에 없으면 기록에 든 공항 정보로 표시용(tmp)만 넣음 — 스케줄 · 기재 기준의 변경으로 보지 않음 */
 function recStn(){for(const k in DB.chx||{}){const x=DB.chx[k];if(x&&!x.del)for(const c in x.stn||{})if(!DB.stn[c]&&x.stn[c])DB.stn[c]=Object.assign({},x.stn[c],{tmp:1});}}
@@ -31443,9 +31444,12 @@ function recTok(kind,id){const v=id&&recS(kind)[id];if(!v)return '';const o={};f
 function recStale(kind,id,tok){return !!(id&&recOn(kind)&&tok!==recTok(kind,id));}
 const recStaleT=()=>tL('수정하는 동안 다른 사용자가 이 기록을 변경했습니다. 다시 열어 최신 내용을 확인한 뒤 저장해 주세요.','Another user changed this record while you were editing. Reopen it, check the latest content and save again.');
 /* 매출 권한이 없어진 계정: 이 기기에 보관한 본인 변경에서도 금액과 금액 이력을 지움 */
-const recNoAmt=rows=>rows.map(([k,r])=>{if(!r||r.amt===undefined)return [k,r];const o=Object.assign({},r);delete o.amt;return [k,o];});
-async function recBakStrip(){const a=await bclKv('bak'),id=GS.me&&GS.me.id;if(!Array.isArray(a))return;let n=0;const has=R=>Array.isArray(R)&&R.some(([,r])=>r&&r.amt!==undefined);
-  for(const b of a)if(b.uid===id)for(const f of ['rows','rows2'])if(has(b[f])){b[f]=recNoAmt(b[f]);n++;}if(n)await bclKv('bak',a);}
+const recRvK=k=>{const a=k.startsWith('rec|')?recKey(k):0;return !!a&&recSc(a[0],a[1])==='rev';};   // 비용 · 예산 · 월 마감은 기록 전체가 수입관리 자료
+const recNoAmt=rows=>rows.filter(([k])=>!recRvK(k)).map(([k,r])=>{if(!r||r.amt===undefined)return [k,r];const o=Object.assign({},r);delete o.amt;return [k,o];});
+/* 수입관리 권한이 없는 직원의 기기에만 있던 비용 · 예산 · 월 마감(함께 사용하기 전 자료): 화면에서는 없어지므로 따로 보관(loc). 목록에는 보이지 않고, 권한이 생기면 나타남 */
+function recLoc(kinds){const o=[];if(BCL.pm.rr)return o;for(const k of kinds)if(recG(k))for(const id in recS(k)){if(recSc(k,id)!=='rev')continue;const r=recRow(k,id);if(r)o.push([bclKey(r),JSON.parse(JSON.stringify(r))]);}return o;}
+async function recBakStrip(){const a=await bclKv('bak'),id=GS.me&&GS.me.id;if(!Array.isArray(a))return;let n=0;const has=R=>Array.isArray(R)&&R.some(([k,r])=>recRvK(k)||r&&r.amt!==undefined);
+  for(const b of a)if(b.uid===id&&!b.loc)for(const f of ['rows','rows2'])if(has(b[f])){b[f]=recNoAmt(b[f]);n++;}if(n)await bclKv('bak',a);}
 /* ── 켜진 종류 맞추기 ── 회사 설정이 바뀌었으면: 새로 켜진 종류는 이 기기에만 있던 기록을 보관하고 서버 자료로, 꺼진 종류는 그대로 이 기기 저장으로 */
 async function recKinds(){const want=recList(BCL.rkS),add=want.filter(k=>recRd(k)&&!BCL.rk.has(k)),drop=[...BCL.rk].filter(k=>k!=='bkg'&&(!want.includes(k)||!recRd(k))),hid=want.filter(k=>!recRd(k));BCL.rkQ=0;
   if(!add.length&&!drop.length&&hid.length===BCL.hid.size&&hid.every(k=>BCL.hid.has(k)&&!Object.keys(recS(k)).some(id=>!recSkip(k,id))))return;
@@ -31456,6 +31460,7 @@ async function recKinds(){const want=recList(BCL.rkS),add=want.filter(k=>recRd(k
   for(const k of take)BCL.rk.add(k);const ver=dbVer();
   const L=take.length?bclLocal():new Map();for(const [key,x] of L){if(!key.startsWith('rec|')||!take.includes(recKey(key)[0]))continue;const s=BCL.srv.get(key);if(!s||s.del||s.c!==x.c)rows.push([key,x.r]);}
   for(const k of hid)for(const id in recS(k)){const r=recRow(k,id);if(r)rows.push([bclKey(r),JSON.parse(JSON.stringify(r))]);}
+  {const lo=recLoc([...take,...hid]);if(!BCL.pm.rr)rows.splice(0,rows.length,...recNoAmt(rows));if(lo.length&&!await bclBak({why:'kind',rows:lo,loc:1})){BCL.rk=old;BCL.rkQ=1;throw {dev:1,wait:600e3};}}
   if(rows.length&&!await bclBak({why:'kind',rows})){BCL.rk=old;BCL.rkQ=1;throw {dev:1,wait:600e3};}
   if(tok!==BCL.tok)throw BCL_STALE;if(rows.length&&!mine.length&&dbVer()!==ver){BCL.rk=old;BCL.rkQ=1;throw {swap:1};}   // 보관하는 사이에 입력함 → 바꾸지 않고 다시
   for(const k of take)recFill(k);for(const k of hid){recClr(k);BCL.recCh.add(k);BCL.putN++;}BCL.hid=new Set(hid);

@@ -52,7 +52,7 @@ function recNorm(x){const d=x.d||x,kind=x.key?x.key[1]:x.kind,k=x.key?x.key[2]:x
   return {key:'rec|'+kind+'|'+k,s:{rv:x.rv,del,c:del?'':recC(kind,d.ym,b,!recMm()||d.amt===undefined?0:recAmt(d.amt)),m:[+b._u||0,String(b._by||'')]}};}
 /* 화면의 기록 한 건 → 올릴 행(없거나 지운 표시면 null) */
 function recRow(kind,k,srv){const v=recS(kind)[k];if(!v||typeof v!=='object')return null;let body={},ym='';const F=RKM[kind],key='rec|'+kind+'|'+k;
-  if(recG(kind)){if(v.del||recSkip(kind,k)||!recScR(recSc(kind,k)))return null;for(const f in v)if(f!=='u'&&f!=='by'&&f!=='del'&&!F.includes(f)&&v[f]!==undefined)body[f]=v[f];
+  if(recG(kind)){if(v.del||recSkip(kind,k))return null;for(const f in v)if(f!=='u'&&f!=='by'&&f!=='del'&&!F.includes(f)&&v[f]!==undefined)body[f]=v[f];
     if(kind==='sop'||kind==='opx'){const a=k.split('|');body.to=a.length===3&&bcsTo(a[0],a[2],a[1])||'';}
     const r={tb:'rec',kind,k,sk:'',ym:'',scope:recSc(kind,k),body:Object.assign(body,{_u:+v.u||0,_by:String(v.by||'')})};if(F.length&&recMw()){const a=recPick(v,F);r.amt=Object.keys(a).length?JSON.stringify(a):'';}return r;}
   if(kind==='memo'){if(!v.m)return null;const a=k.split('|'),fr=a.pop(),d=a.pop();if(!/^\d{4}-\d{2}-\d{2}$/.test(d||''))return null;body={m:String(v.m),to:bcsTo(a.join('|'),fr,d)||''};ym=d.slice(0,7);}
@@ -62,9 +62,9 @@ function recRow(kind,k,srv){const v=recS(kind)[k];if(!v||typeof v!=='object')ret
   if(F.length&&recMw()){const a=recPick(v,F);r.amt=Object.keys(a).length?JSON.stringify(a):'';}return r;}
 /* 묶음이 많아 건수도 많음 → 저장 시각과 기록 자체가 그대로면 앞서 만든 행을 다시 씀(금액 칸이 있는 종류 제외) */
 const RECC=new WeakMap();
-function recLocal(M,srv){for(const kind of RKS){if(!recAct(kind))continue;const S=recS(kind),G=recG(kind)&&!RKM[kind].length&&kind!=='stc'&&kind!=='sop'&&kind!=='opx';for(const k in S){const v=S[k];if(G){const h=v&&typeof v==='object'&&RECC.get(v);if(h&&h.u===v.u&&h.k===k&&!v.del){M.set(h.key,h.x);continue;}
+function recLocal(M,srv){for(const kind of RKS){if(!recAct(kind))continue;const S=recS(kind),G=recG(kind)&&!RKM[kind].length&&kind!=='stc'&&kind!=='sop'&&kind!=='opx';for(const k in S){const v=S[k];if(G){const h=v&&typeof v==='object'&&RECC.get(v);if(!recScR(recSc(kind,k)))continue;if(h&&h.u===v.u&&h.k===k&&!v.del){M.set(h.key,h.x);continue;}
         const y=recRow(kind,k,srv);if(!y)continue;const r=JSON.parse(JSON.stringify(y)),key=bclKey(r),x={r,c:recC(kind,'',r.body,{})};if(v.u)RECC.set(v,{u:v.u,k,key,x});M.set(key,x);continue;}
-      const x=recRow(kind,k,srv);if(!x)continue;const r=JSON.parse(JSON.stringify(x)),key=bclKey(r);
+      if(recG(kind)&&!recScR(recSc(kind,k)))continue;const x=recRow(kind,k,srv);if(!x)continue;const r=JSON.parse(JSON.stringify(x)),key=bclKey(r);
       M.set(key,{r,c:recC(kind,r.ym,r.body,!recMm()?0:r.amt!=null?recAmt(r.amt):recSrvA(key,srv))});}}return M;}
 /* 부정기편이 쓰는 공항이 이 기기에 없으면 기록에 든 공항 정보로 표시용(tmp)만 넣음 — 스케줄 · 기재 기준의 변경으로 보지 않음 */
 function recStn(){for(const k in DB.chx||{}){const x=DB.chx[k];if(x&&!x.del)for(const c in x.stn||{})if(!DB.stn[c]&&x.stn[c])DB.stn[c]=Object.assign({},x.stn[c],{tmp:1});}}
@@ -109,9 +109,12 @@ function recTok(kind,id){const v=id&&recS(kind)[id];if(!v)return '';const o={};f
 function recStale(kind,id,tok){return !!(id&&recOn(kind)&&tok!==recTok(kind,id));}
 const recStaleT=()=>tL('수정하는 동안 다른 사용자가 이 기록을 변경했습니다. 다시 열어 최신 내용을 확인한 뒤 저장해 주세요.','Another user changed this record while you were editing. Reopen it, check the latest content and save again.');
 /* 매출 권한이 없어진 계정: 이 기기에 보관한 본인 변경에서도 금액과 금액 이력을 지움 */
-const recNoAmt=rows=>rows.map(([k,r])=>{if(!r||r.amt===undefined)return [k,r];const o=Object.assign({},r);delete o.amt;return [k,o];});
-async function recBakStrip(){const a=await bclKv('bak'),id=GS.me&&GS.me.id;if(!Array.isArray(a))return;let n=0;const has=R=>Array.isArray(R)&&R.some(([,r])=>r&&r.amt!==undefined);
-  for(const b of a)if(b.uid===id)for(const f of ['rows','rows2'])if(has(b[f])){b[f]=recNoAmt(b[f]);n++;}if(n)await bclKv('bak',a);}
+const recRvK=k=>{const a=k.startsWith('rec|')?recKey(k):0;return !!a&&recSc(a[0],a[1])==='rev';};   // 비용 · 예산 · 월 마감은 기록 전체가 수입관리 자료
+const recNoAmt=rows=>rows.filter(([k])=>!recRvK(k)).map(([k,r])=>{if(!r||r.amt===undefined)return [k,r];const o=Object.assign({},r);delete o.amt;return [k,o];});
+/* 수입관리 권한이 없는 직원의 기기에만 있던 비용 · 예산 · 월 마감(함께 사용하기 전 자료): 화면에서는 없어지므로 따로 보관(loc). 목록에는 보이지 않고, 권한이 생기면 나타남 */
+function recLoc(kinds){const o=[];if(BCL.pm.rr)return o;for(const k of kinds)if(recG(k))for(const id in recS(k)){if(recSc(k,id)!=='rev')continue;const r=recRow(k,id);if(r)o.push([bclKey(r),JSON.parse(JSON.stringify(r))]);}return o;}
+async function recBakStrip(){const a=await bclKv('bak'),id=GS.me&&GS.me.id;if(!Array.isArray(a))return;let n=0;const has=R=>Array.isArray(R)&&R.some(([k,r])=>recRvK(k)||r&&r.amt!==undefined);
+  for(const b of a)if(b.uid===id&&!b.loc)for(const f of ['rows','rows2'])if(has(b[f])){b[f]=recNoAmt(b[f]);n++;}if(n)await bclKv('bak',a);}
 /* ── 켜진 종류 맞추기 ── 회사 설정이 바뀌었으면: 새로 켜진 종류는 이 기기에만 있던 기록을 보관하고 서버 자료로, 꺼진 종류는 그대로 이 기기 저장으로 */
 async function recKinds(){const want=recList(BCL.rkS),add=want.filter(k=>recRd(k)&&!BCL.rk.has(k)),drop=[...BCL.rk].filter(k=>k!=='bkg'&&(!want.includes(k)||!recRd(k))),hid=want.filter(k=>!recRd(k));BCL.rkQ=0;
   if(!add.length&&!drop.length&&hid.length===BCL.hid.size&&hid.every(k=>BCL.hid.has(k)&&!Object.keys(recS(k)).some(id=>!recSkip(k,id))))return;
@@ -122,6 +125,7 @@ async function recKinds(){const want=recList(BCL.rkS),add=want.filter(k=>recRd(k
   for(const k of take)BCL.rk.add(k);const ver=dbVer();
   const L=take.length?bclLocal():new Map();for(const [key,x] of L){if(!key.startsWith('rec|')||!take.includes(recKey(key)[0]))continue;const s=BCL.srv.get(key);if(!s||s.del||s.c!==x.c)rows.push([key,x.r]);}
   for(const k of hid)for(const id in recS(k)){const r=recRow(k,id);if(r)rows.push([bclKey(r),JSON.parse(JSON.stringify(r))]);}
+  {const lo=recLoc([...take,...hid]);if(!BCL.pm.rr)rows.splice(0,rows.length,...recNoAmt(rows));if(lo.length&&!await bclBak({why:'kind',rows:lo,loc:1})){BCL.rk=old;BCL.rkQ=1;throw {dev:1,wait:600e3};}}
   if(rows.length&&!await bclBak({why:'kind',rows})){BCL.rk=old;BCL.rkQ=1;throw {dev:1,wait:600e3};}
   if(tok!==BCL.tok)throw BCL_STALE;if(rows.length&&!mine.length&&dbVer()!==ver){BCL.rk=old;BCL.rkQ=1;throw {swap:1};}   // 보관하는 사이에 입력함 → 바꾸지 않고 다시
   for(const k of take)recFill(k);for(const k of hid){recClr(k);BCL.recCh.add(k);BCL.putN++;}BCL.hid=new Set(hid);

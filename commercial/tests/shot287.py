@@ -100,7 +100,8 @@ def run(browser):
     check(not errs, '화면 13곳을 다시 그려도 오류 없음', errs[:4]); b.evaluate("go('chart')")
 
     # 5) 지점 직원: 운항 읽기만 + 담당 공항 → 그 지점의 운송 기록만 저장. 경영 자료는 없음
-    user(C, 'station1', [('ops', 2)], 'NRT'); c = new(C, 'c'); c.evaluate("()=>{DB.stn.NRT=DB.stn.NRT||{n:'나리타',z:'Asia/Tokyo'};DB.bdg['L|2027|b']={v:{pr:Array(12).fill(1)},u:5};}"); ready(c)
+    user(C, 'station1', [('ops', 2)], 'NRT'); c = new(C, 'c'); c.evaluate("()=>{DB.stn.NRT=DB.stn.NRT||{n:'나리타',z:'Asia/Tokyo'};DB.bdg['L|2027|b']={v:{pr:Array(12).fill(1)},u:5};DB.stc['mcl|2026-01']={c:1,u:5};DB.far.L1={id:'L1',fr:'ICN',to:'NRT',d:'2027-02-01',cr:'XA',p:5,u:5};}"); ready(c)
+    v = c.evaluate("(async()=>{const a=await window.__bcl.bclKv('bak');return a.map(b=>[!!b.loc,(b.rows||b.rows2).map(r=>r[0]).filter(k=>k.startsWith('rec|')).sort()]).filter(x=>x[1].length)})()"); check([True, ['rec|bdg|L|2027|b', 'rec|stc|mcl|2026-01']] in v and any(not x[0] and x[1] == ['rec|far|L1'] for x in v), '읽을 수 없는 종류의 이 기기 기록도 보관한 뒤 비움', v)
     v = c.evaluate("[window.__bcl.BCL.pm.sw,window.__bcl.BCL.ro,Object.keys(DB.bdg).length,Object.keys(DB.org).length,Object.keys(DB.cst).length,Object.keys(DB.far).length,Object.keys(DB.stc).sort(),!!DB.dsr['NRT|2027-01-10'],!!DB.slt.S1]"); check(v == [1, 1, 0, 0, 0, 0, ['skp'], True, True], '지점 직원: 운송 · 기획 자료는 보이고 예산 · 비용 · 운임 조사 · 월 마감은 없음', v)
     ps(c, 'dsr', 'NRT|2027-01-11', dict(v=dict(i1=[1, 100]), cur='JPY', rm='')); ps(c, 'rtd', 'T1|2027-01-11', dict(id='T1', d='2027-01-11', at=5)); push(c); pull(a); check(bool(get(a, 'dsr', 'NRT|2027-01-11')) and bool(get(a, 'rtd', 'T1|2027-01-11')), '담당 공항의 판매 보고 · 정기 업무 완료가 저장되어 전달됨', c.inner_text('#bclChip'))
     v = c.evaluate("()=>{const o=[];for(const [k,i] of [['slt','S1'],['stc','skp'],['bdg','X|2027|b']])try{__tw.f().planSave(k,i,{id:i});o.push('saved');}catch(e){o.push(e.message);}return [o,DB.slt.S1.fn,document.getElementById('toastBox').innerText]}"); check(v[0] == ['sd-denied'] * 3 and v[1] == 'VL203' and '권한이 없습니다' in v[2], '저장 권한이 없는 기록은 화면에서 막고 안내', v)
@@ -109,6 +110,13 @@ def run(browser):
     # 6) 해제 · 이전 판에서 열기
     dlg(a); a.click('[data-rkb="off"][data-k^="far,"]'); ok(a); a.wait_for_function("!window.__bcl.BCL.rk.has('far')&&!window.__bcl.BCL.rk.has('fsv')", timeout=20000); a.wait_for_timeout(500); t = a.inner_text('#bclDlgR'); check(t.count('기기마다 저장') == 1, '묶음 해제', t); close(a); pull(b); check(not b.evaluate("window.__bcl.BCL.rk.has('far')"), '다른 기기도 해제')
     b.evaluate("(async()=>{const K=window.__bcl.bclKv,s=await K('state');s.fmt=2;for(const k of [...s.srv.keys()])if(k.startsWith('rec|org|')||k.startsWith('rec|agy|'))s.srv.delete(k);await K('state',s);})()"); b.close(); b = new(B, 'b2'); ready(b); v = b.evaluate("[DB.org.O1&&DB.org.O1.nm,DB.agy.A1&&DB.agy.A1.rev,window.__bcl.BCL.conf.size]"); check(v == ['가상본부', 9200000, 0], '이전 판(3.198.0)의 기록에서 열면 전체를 한 번 받아 맞춤', v)
+
+    # 6-1) 수입관리 권한이 있던 직원의 보내지 않은 예산 변경 → 권한을 빼면 화면과 보관본 모두에서 없어지고 다른 변경은 보관
+    E = browser.new_context(service_workers='block', viewport={'width': 1366, 'height': 900}); E.route('**/*', lambda r: r.continue_() if r.request.url.startswith(U) else r.abort()); w = user(E, 'worker5', [('ops', 3), ('com', 3), ('rev', 3)]); e = new(E, 'e'); ready(e); v0 = e.evaluate("DB.bdg['O1|2027|b'].v.pr[0]")
+    e.evaluate("window.__bclHold=1"); ps(e, 'bdg', 'O1|2027|b', dict(v=dict(pr=[987654] * 12))); ps(e, 'stc', 'mcl|2027-03', dict(c=1, at=987654)); ps(e, 'cst', 'ICN–NRT|2027-01', dict(id='x', v=987654)); ps(e, 'slt', 'S1', dict(get(e, 'slt', 'S1'), memo='보관할 메모')); e.wait_for_timeout(900)
+    for g in api(A, 'GET', 'acl').json()['rows']:
+        if g.get('who') == w['uid'] and g.get('sys') == 'rev': assert api(A, 'POST', f"acl/{g['id']}/del").ok
+    e.close(); e = new(E, 'e2'); ready(e); v = e.evaluate("(async()=>{const a=await window.__bcl.bclKv('bak'),s=JSON.stringify([a,DB.bdg,DB.stc,DB.cst,[...window.__bcl.BCL.srv.values()]]);return [s.includes('987654'),s.includes('보관할 메모'),Object.keys(DB.bdg).length,Object.keys(DB.cst).length,Object.keys(DB.stc)]})()"); check(v0 == 111 and v == [False, True, 0, 0, ['skp']], '권한을 빼면 예산 · 비용 · 월 마감은 보관본에도 남지 않고, 다른 변경은 보관', [v0, v]); E.close()
 
     # 7) 많은 기록에서도 가볍게
     ms = a.evaluate("()=>{const F=__tw.f();for(let i=0;i<8000;i++)DB.rtd['Z'+i+'|2027-01-01']={id:'Z'+i,at:5,u:5};const t=performance.now();window.__rec.recLocal(new Map());const x=performance.now();window.__rec.recLocal(new Map());const y=performance.now();for(let i=0;i<8000;i++)delete DB.rtd['Z'+i+'|2027-01-01'];return [Math.round(x-t),Math.round(y-x)]}"); print('     8,000건 비교', ms); check(ms[1] < 120, '바뀌지 않은 기록은 다시 만들지 않음', ms)
