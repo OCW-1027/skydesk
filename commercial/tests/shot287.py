@@ -95,6 +95,16 @@ def run(browser):
     # 4) 화면이 다시 그려짐 · 수정하는 동안 바뀐 기록
     b.evaluate("()=>{go('slot');}"); b.wait_for_timeout(400); b.evaluate("()=>{const s=document.getElementById('slSn');s.value='W26';s.dispatchEvent(new Event('change'));}"); b.wait_for_timeout(300); b.click('[data-se="S1"]'); b.fill('#slfMemo', '늦은 저장'); b.evaluate("document.activeElement.blur()"); ps(a, 'slt', 'S1', dict(get(a, 'slt', 'S1'), fn='VL203')); push(a); pull(b); t = b.inner_text('#slTbl'); b.click('#slfSave'); b.wait_for_timeout(300)
     check('VL203' in t and '다른 사용자가' in b.inner_text('#slfMsg') and get(b, 'slt', 'S1')['fn'] == 'VL203' and b.input_value('#slfMemo') == '늦은 저장', '슬롯 화면이 다시 그려지고, 수정하는 동안 바뀐 기록은 덮어쓰지 않음', [t[:200], b.inner_text('#slfMsg')])
+    # 입력 중인 칸은 다른 직원의 변경을 받아도 지워지지 않음(GPT P2) — 칸을 벗어나면 저장되고 화면이 새로 그려짐
+    d1 = b.evaluate("__tw.day(0)"); ps(b, 'fsv', '_cfg', dict(id='_cfg', dow=1, pts=[7, 30], cur='KRW', rts=[dict(fr='ICN', to='NRT', cr=['XA', 'XB'])], seat=1)); push(b); pull(a); b.evaluate("()=>{go('fare');}"); b.wait_for_timeout(400)
+    b.evaluate("()=>{const x=document.querySelector('.svin');for(let e=x;e;e=e.parentElement){e.hidden=false;}x.scrollIntoView();x.focus();}"); b.keyboard.type('123'); ps(a, 'fst', 'x|ICN|NRT|2027-01-01|XA', dict(id='x', ls=3)); push(a); pull(b); b.wait_for_timeout(300); v1 = b.evaluate("[document.activeElement.className.includes('svin'),document.activeElement.value,!!DB.fst['x|ICN|NRT|2027-01-01|XA']]"); b.keyboard.type('4'); b.evaluate("document.activeElement.blur()"); b.wait_for_timeout(500); v2 = b.evaluate("[Object.values(DB.far).filter(x=>!x.del&&x.p===1234).length,document.querySelector('.svin').value,!!window.__bcl.BCL.pgW]")
+    check(v1 == [True, '123', True] and v2 == [1, '1,234', False], '운임 조사 칸에 입력하는 중에 변경을 받아도 입력한 숫자가 남음', [v1, v2])
+    # 지연 코드 창을 연 사이 실제 출발 시각만 바뀐 때도 덮어쓰지 않음(GPT P2)
+    b.evaluate("()=>{go('stn');}"); b.wait_for_timeout(600); n = b.locator('[data-stdc]').count()
+    if n: 
+        b.locator('[data-stdc]').first.click(); b.wait_for_selector('#stDcS'); i = b.locator('[data-stdc]').first.get_attribute('data-stdc'); ps(a, 'opx', i, dict(atd=29000000, md=1)); push(a); pull(b); b.fill('#stDr', '비고만 입력'); b.click('#stDcS'); b.wait_for_timeout(300); v = [b.inner_text('#toastBox'), get(b, 'opx', i)['atd'], get(b, 'sop', i)]
+        check('다른 사용자가' in v[0] and v[1] == 29000000 and v[2] is None, '지연 코드 창: 그사이 바뀐 실제 출발 시각을 덮어쓰지 않음', v); b.evaluate("()=>{const x=document.getElementById('stDcC');x&&x.click();}"); ps(a, 'opx', i, {'del': 1}); push(a); pull(b)
+    else: check(False, '지점 현황에 편이 없음')
     for pg in ('net', 'fare', 'stn', 'srp', 'skp', 'rtk', 'kpi', 'bud', 'todo', 'sup', 'mkt', 'cfg', 'dash'):
         b.evaluate("p=>go(p)", pg); b.wait_for_timeout(500); b.evaluate("()=>{const C=window.__bcl.BCL.recCh;for(const k of ['apx','rts','rng','slt','far','fst','fsv','agy','rpm','cst','rsc','mka','mkr','mkp','sop','opx','dsr','irr','srp','rtk','rtd','org','bdg','stc'])C.add(k);window.__bcl.bclPaint&&window.__bcl.bclPaint();}"); b.wait_for_timeout(300)
     check(not errs, '화면 13곳을 다시 그려도 오류 없음', errs[:4]); b.evaluate("go('chart')")
@@ -113,7 +123,7 @@ def run(browser):
 
     # 6-1) 수입관리 권한이 있던 직원의 보내지 않은 예산 변경 → 권한을 빼면 화면과 보관본 모두에서 없어지고 다른 변경은 보관
     E = browser.new_context(service_workers='block', viewport={'width': 1366, 'height': 900}); E.route('**/*', lambda r: r.continue_() if r.request.url.startswith(U) else r.abort()); w = user(E, 'worker5', [('ops', 3), ('com', 3), ('rev', 3)]); e = new(E, 'e'); ready(e); v0 = e.evaluate("DB.bdg['O1|2027|b'].v.pr[0]")
-    e.evaluate("window.__bclHold=1"); ps(e, 'bdg', 'O1|2027|b', dict(v=dict(pr=[987654] * 12))); ps(e, 'stc', 'mcl|2027-03', dict(c=1, at=987654)); ps(e, 'cst', 'ICN–NRT|2027-01', dict(id='x', v=987654)); ps(e, 'slt', 'S1', dict(get(e, 'slt', 'S1'), memo='보관할 메모')); e.wait_for_timeout(900)
+    e.evaluate("window.__bclHold=1"); ps(e, 'bdg', 'O1|2027|b', dict(v=dict(pr=[987654] * 12))); ps(e, 'stc', 'mcl|2027-03', dict(c=1, at=987654)); ps(e, 'cst', 'ICN–NRT|2027-01', dict(id='x', v=987654)); ps(e, 'slt', 'S1', dict(get(e, 'slt', 'S1'), memo='보관할 메모')); e.wait_for_timeout(1500); e.evaluate('__tw.saveNow()'); e.wait_for_function('!window.__tw.SAVING', timeout=10000)
     for g in api(A, 'GET', 'acl').json()['rows']:
         if g.get('who') == w['uid'] and g.get('sys') == 'rev': assert api(A, 'POST', f"acl/{g['id']}/del").ok
     e.close(); e = new(E, 'e2'); ready(e); v = e.evaluate("(async()=>{const a=await window.__bcl.bclKv('bak'),s=JSON.stringify([a,DB.bdg,DB.stc,DB.cst,[...window.__bcl.BCL.srv.values()]]);return [s.includes('987654'),s.includes('보관할 메모'),Object.keys(DB.bdg).length,Object.keys(DB.cst).length,Object.keys(DB.stc)]})()"); check(v0 == 111 and v == [False, True, 0, 0, ['skp']], '권한을 빼면 예산 · 비용 · 월 마감은 보관본에도 남지 않고, 다른 변경은 보관', [v0, v]); E.close()

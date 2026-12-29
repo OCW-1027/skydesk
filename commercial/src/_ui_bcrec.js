@@ -101,7 +101,10 @@ function recPair(key){if(!key.startsWith('rec|grp|'))return '';const g=DB.grp[ke
 const recOrd=r=>r.kind==='bkg'?'~|'+r.k+'|'+r.sk:r.kind+'|'+(r.kind==='grp'&&r.body&&r.body.pid?r.body.pid+'|1':r.k);
 function recPaint(){const C=BCL.recCh;if(!C.size)return;BCL.recCh=new Set();grpTouch();try{recPage(C);}catch(e){try{console.error('recPage',e);}catch(x){}}try{if(C.has('chx')){fillPickers();if(!$('pSched').hidden)renderChx();}if(C.has('bkg')){fillRev();if(!$('entry').hidden&&!$('enIn').hidden)enKeep();if(!$('pStn').hidden)renderStn();}if(C.has('grp')){gpMoney();renderGpl();if(!$('entry').hidden&&!$('enLed').hidden)renderLed();if(!$('gdlg').hidden&&gd)renderG();}}catch(e){}}
 /* 받은 기획 · 운송 · 경영 기록이 지금 화면에 쓰이면 다시 그림(입력 중인 공항 정보 창은 그대로 둠) */
-function recPage(C){const h=(...k)=>k.some(x=>C.has(x)),t=popCur();if(h('rsc','mka','mkr','mkp')){supOnMerge();mkCfgCheck();}if(![...C].some(recG))return;try{todoBadge();rtkBadge();}catch(e){}
+function recPage(C){const h=(...k)=>k.some(x=>C.has(x)),t=popCur();if(h('rsc','mka','mkr','mkp')){supOnMerge();mkCfgCheck();}if(![...C].some(recG))return;
+  /* 이 화면의 칸에 입력하는 중이면 다시 그리지 않음 — 아직 저장되지 않은 글자가 지워지므로, 그 칸을 벗어난 뒤에 그림 */
+  {const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&!/^(checkbox|radio|button)$/.test(a.type)&&!a.closest('.gdlg,#mgDlg')){BCL.pgW=new Set([...(BCL.pgW||[]),...C]);if(!BCL.pgL){BCL.pgL=1;document.addEventListener('focusout',()=>{BCL.pgL=0;setTimeout(()=>{const w=BCL.pgW;BCL.pgW=null;if(w)try{recPage(w);}catch(e){try{console.error('recPage',e);}catch(x){}}},0);},{once:true});}return;}}
+  try{todoBadge();rtkBadge();}catch(e){}
   if(t==='net'){if(!(NT.tab==='apt'&&NT.edit))ntPanel();ntRedraw();}else if(t==='slot')slRender();else if(t==='fare'){if(h('far'))frRender();if(h('far','fst','fsv'))svRender();}else if(t==='stn')renderStn();else if(t==='srp')srpRender();else if(t==='skp')skpRender();else if(t==='rtk')rtkRender();else if(t==='kpi')kpiRender();else if(t==='bud')budRender();
   else if(t==='todo')renderTodo();else if(t==='sup')supRender();else if(t==='mkt'){if(!MK.d)mkLoad();else mkRender();}else if(t==='cfg'&&h('stc','org','rtk'))cfgDeptShow();}
 /* 입력 창을 연 뒤에 다른 사람이 그 기록을 변경했는지: 열 때 recTok을 적어 두고 저장할 때 비교 */
