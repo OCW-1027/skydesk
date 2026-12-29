@@ -91,5 +91,5 @@ function renderAdm(){const box=$('admBody');if(!box)return;if(!canPage('adm')){b
       <h4 class="mkh4">오류 기록 <small class="msg">이 기기 · 최근 50건 · 팀 공유로 보내지 않음</small></h4>${admT(['시각','내용','위치','빌드'],E.map(r=>[`<span class="mono">${tsTxt(r.at)}</span>`,esc(r.msg),esc(r.src),esc(r.bld||'')]))}`;
     $('admBk').addEventListener('click',()=>go('cfg'));$('admErrClr').addEventListener('click',()=>{try{localStorage.removeItem('sdErr');}catch(e){}renderAdm();});return;}}
 function admInit(){const t=$('admTab');if(t)t.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{ADM.tab=b.dataset.v;renderAdm();}));
-  window.addEventListener('error',e=>{errLog(e.message,(e.filename||'').split('/').pop()+':'+(e.lineno||''));});window.addEventListener('unhandledrejection',e=>{errLog('Promise: '+((e.reason&&(e.reason.message||e.reason))||''),'');});
+  window.addEventListener('error',e=>{if(/sd-denied/.test(e.message||''))return e.preventDefault();errLog(e.message,(e.filename||'').split('/').pop()+':'+(e.lineno||''));});window.addEventListener('unhandledrejection',e=>{if(e.reason&&e.reason.message==='sd-denied')return e.preventDefault();errLog('Promise: '+((e.reason&&(e.reason.message||e.reason))||''),'');});
   setInterval(()=>{if(document.visibilityState==='visible')sesTouch(false);},600000);}

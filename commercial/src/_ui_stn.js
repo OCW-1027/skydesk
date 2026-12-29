@@ -5,8 +5,8 @@ const STIRR=['지연','결항','회항','기재 변경','수하물 사고','승�
 const DSR0=[{id:'tk',nm:'항공권'},{id:'bg',nm:'수하물(초과 · 추가)'},{id:'an',nm:'기타 부가수익'}];
 const DLYM={};DLY.forEach(x=>DLYM[x[0]]=x);
 const stRec=(c,k)=>{plnInit();const r=DB[c][k];return r&&!r.del?r:null;};
-function stPut(c,k,o){plnInit();const r=Object.assign({},DB[c][k]||{},o,{u:Date.now()});if(DB.ui.me)r.by=DB.ui.me;delete r.del;DB[c][k]=r;dirty();return r;}
-function stDel(c,k){plnInit();if(!DB[c][k])return;DB[c][k]={del:1,u:Date.now(),by:DB.ui.me||undefined};dirty();}
+function stPut(c,k,o){plnInit();srvNeed(c,k);const r=Object.assign({},DB[c][k]||{},o,{u:Date.now()});if(DB.ui.me)r.by=DB.ui.me;delete r.del;DB[c][k]=r;dirty();return r;}
+function stDel(c,k){plnInit();srvNeed(c,k);if(!DB[c][k])return;DB[c][k]={del:1,u:Date.now(),by:DB.ui.me||undefined};dirty();}
 function dsrItems(){const r=stRec('stc','dsr');return r&&Array.isArray(r.v)&&r.v.length?r.v:DSR0;}
 function stCur(st){const r=stRec('stc','cur|'+st);if(r&&r.v)return r.v;if(isKR(st))return 'KRW';let c='';try{c=mkGeo(st).cty;}catch(e){}return {JP:'JPY',CN:'CNY',TW:'TWD',HK:'HKD',MO:'MOP',TH:'THB',VN:'VND',PH:'PHP',SG:'SGD',MY:'MYR',ID:'IDR',US:'USD',GU:'USD',MP:'USD',AU:'AUD',MN:'MNT',KZ:'KZT',UZ:'UZS',CZ:'CZK',DE:'EUR',FR:'EUR',IT:'EUR',ES:'EUR',GB:'GBP'}[c]||'USD';}
 const dcTxt=c=>{const x=DLYM[c];return x?`${x[0]} ${x[1]} ${x[4]}`:c;};
@@ -105,10 +105,10 @@ function stDcEditor(l,T,sop){const dc=(sop&&sop.dc)||[],dl=T.df!=null&&T.df>0?T.
     <div class="fields"><button class="btn pri sm" id="stDcS" ${ed?'':'disabled'}>저장</button><button class="btn sm" id="stDcX" ${ed&&dc.length?'':'disabled'}>삭제</button><button class="btn sm" id="stDcC">닫기</button><span id="stDcWx"></span><span class="msg" id="stDcM">${dl?`지연 ${dl}분 — 코드의 분 합계가 지연 분과 같도록 나눠 적습니다. `:''}주 원인 = 가장 많은 분을 차지한 원인. 실제 출발 시각은 실시간 자료가 오면 자동으로 입력되고, 없거나 틀리면 여기에 직접 입력합니다. 직접 입력한 값이 실시간 값보다 먼저 쓰이며(지점 현황 · 지점 보고 · 지점 성과 모두), 지우고 저장하면 자동 값으로 돌아갑니다. 코드 뜻은 항공 커리어 노트 「IATA 지연 코드 일람(AHM730)」 기준이며, 회사 규정이 있으면 그것을 따릅니다.${sop&&sop.by?` · 마지막 입력 ${esc(sop.by)}`:''}</span></div></div></td></tr>`;}
 function stDcWire(){const t=$('stTbl');t.addEventListener('click',e=>{const p=e.target.closest('[data-stpx]');if(p){ST.px=ST.px===p.dataset.stpx?null:p.dataset.stpx;ST.dc=null;renderStn();return;}
   if(e.target.id==='stPxC'){ST.px=null;renderStn();return;}if(e.target.id==='stPxS'){stPxSave(ST.px);return;}if(e.target.id==='stPxX'){stPxClear(ST.px);return;}
-  const b=e.target.closest('[data-stdc]');if(b){ST.dc=ST.dc===b.dataset.stdc?null:b.dataset.stdc;ST.px=null;renderStn();return;}
+  const b=e.target.closest('[data-stdc]');if(b){ST.dc=ST.dc===b.dataset.stdc?null:b.dataset.stdc;ST.dtok=ST.dc?recTok('sop',ST.dc):'';ST.px=null;renderStn();return;}
   if(e.target.id==='stDcC'){ST.dc=null;renderStn();return;}
   if(e.target.id==='stDcX'){stDel('sop',ST.dc);ST.dc=null;renderStn();return;}
-  if(e.target.id==='stDcS'){const ai=$('stAtd');if(ai&&!ai.disabled){const r0=ST.rows.find(x=>x.l.id===ST.dc),xr=opxRec(ST.dc);
+  if(e.target.id==='stDcS'){if(recStale('sop',ST.dc,ST.dtok)){noticeMsg(recStaleT(),1);return;}const ai=$('stAtd');if(ai&&!ai.disabled){const r0=ST.rows.find(x=>x.l.id===ST.dc),xr=opxRec(ST.dc);
       if(ai.value===(ai.dataset.v0||'')){}else if(ai.value&&r0){const l=r0.l,off=sOff(l.from,l.dep),hh=+ai.value.slice(0,2),mm=+ai.value.slice(3,5);let t=Math.floor((l.dep+off)/1440)*1440+hh*60+mm-off;while(t-l.dep>720)t-=1440;while(l.dep-t>720)t+=1440;if(!xr||xr.atd!==t){opxPut(ST.dc,{atd:t,md:1});dirty();}}
       else if(!ai.value&&xr&&xr.atd!=null){opxPut(ST.dc,{atd:null,md:null});dirty();}}
     const dc=[0,1,2].map(i=>[$('stDc'+i).value,Math.max(0,Math.round(+$('stDm'+i).value||0))]).filter(x=>x[0]);const rm=$('stDr').value.trim();
@@ -162,10 +162,10 @@ function stIrrWire(){const el=$('stIrr'),cur=()=>[$('stSel').value,$('stDay').va
   el.addEventListener('click',e=>{const [st,day]=cur(),b=e.target.closest('button');if(!b)return;
     if(b.id==='siNew'){ST.irr='new';stIrrRender(st,day);return;}
     if(b.id==='siCancel'){ST.irr=null;stIrrRender(st,day);return;}
-    if(b.id==='siSave'){const o={st,d:day,fn:$('siFn').value,ty:$('siTy').value,tm:$('siTm').value,stt:$('siSt').value,ct:$('siCt').value.trim(),act:$('siAc').value.trim()};if(!o.ct){noticeMsg('내용을 입력해 주세요.',1);return;}
+    if(b.id==='siSave'){const o={st,d:day,fn:$('siFn').value,ty:$('siTy').value,tm:$('siTm').value,stt:$('siSt').value,ct:$('siCt').value.trim(),act:$('siAc').value.trim()};if(!o.ct){noticeMsg('내용을 입력해 주세요.',1);return;}if(ST.irr!=='new'&&recStale('irr',ST.irr,ST.itok)){noticeMsg(recStaleT(),1);return;}
       const id=ST.irr==='new'?'R'+Date.now().toString(36)+Math.random().toString(36).slice(2,5):ST.irr;stPut('irr',id,o);ST.irr=null;renderStn();noticeMsg('비정상 보고를 저장했습니다.');return;}
     if(b.id==='siCopyAll'){stCopy(stDayTxt(st,day),'지점 일일 보고를 복사했습니다. 메일 · 메신저에 붙여넣으세요.');return;}
-    if(b.dataset.sie){ST.irr=b.dataset.sie;stIrrRender(st,day);return;}
+    if(b.dataset.sie){ST.irr=b.dataset.sie;ST.itok=recTok('irr',ST.irr);stIrrRender(st,day);return;}
     if(b.dataset.sic){const r=stRec('irr',b.dataset.sic);if(r)stCopy(stIrrTxt(r,st,day),'보고문을 복사했습니다.');return;}
     if(b.dataset.sid){ask('이 비정상 보고를 삭제하시겠습니까?').then(ok=>{if(!ok)return;stDel('irr',b.dataset.sid);renderStn();});}});}
 function stnInit(){$('stView').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;u().stv=b.dataset.v;dirty();ST.dc=null;renderStn();});let rz=0;window.addEventListener('resize',()=>{if($('pStn').hidden)return;clearTimeout(rz);rz=setTimeout(renderStn,250);});stDcWire();stDsrWire();stIrrWire();$('stDayCopy').addEventListener('click',()=>stCopy(stDayTxt($('stSel').value,$('stDay').value),'지점 일일 보고를 복사했습니다. 메일 · 메신저에 붙여넣으세요.'));$('stDayRpt').addEventListener('click',()=>{SRP.st=$('stSel').value;SRP.k='D';SRP.d=$('stDay').value||today();go('srp');});}

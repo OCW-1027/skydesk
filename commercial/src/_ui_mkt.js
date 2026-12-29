@@ -52,7 +52,7 @@ async function mkSupaRows(after){const C=MK.pubSC||(MK.pubSC={}),I=await msupAId
     if(A.size){const R=[...A.values()];if(have<need){const f=need/have;for(const z of R){z[4]=Math.round(z[4]*f);z[5]=Math.round(z[5]*f);z[6]=Math.round(z[6]*f);}est.push({m,have,need});}else C[m]=mkScCp(R);out.push(...R);if(!from)from=m;to=m;}else if(!useC(m)){hold.push({m,have,need,zero:1});break;}}   // 3.31.5(S17-01): 여객 값 없는 달도 보관 자료가 없으면 보류 · 뒤 달을 붙이지 않음
   return {rows:out,from,to,upd:I.upd||'',hold,stale,est};}
 /* 3.32.0: 보류한 달 직접 추가 · 취소 — 저장(DB.mkCfg.pubAdd) 후 시장 분석 자료를 다시 만듦 */
-async function mkPubAddSet(m,v){const C=mkCfgDB(),P=C.pubAdd||(C.pubAdd={}),st={u:mkcU(P[m]),by:DB.ui.me||undefined};if(v)P[m]=Object.assign({},v,st);else if(P[m]&&!P[m].del)P[m]=Object.assign({del:1},st);dirty();MK.d=null;MK.lfR=null;await mkLoad();}   // 3.33.0: u · by · 지움 표시(팀 공유)
+async function mkPubAddSet(m,v){srvNeed('mkc','pubAdd');const C=mkCfgDB(),P=C.pubAdd||(C.pubAdd={}),st={u:mkcU(P[m]),by:DB.ui.me||undefined};if(v)P[m]=Object.assign({},v,st);else if(P[m]&&!P[m].del)P[m]=Object.assign({del:1},st);dirty();MK.d=null;MK.lfR=null;await mkLoad();}   // 3.33.0: u · by · 지움 표시(팀 공유)
 /* 3.33.0: 시장 분석 설정 지문 — 팀 공유로 바뀌면 화면을 열 때 다시 계산(보류 월 추가가 바뀌면 자료부터, 좌석만 바뀌면 공급석 추정만) */
 /* 3.33.2(S22-02): 보류 월 · 좌석 지문을 따로 된 값으로 — 기종 메모의 문자(#)와 섞이지 않게 */
 function mkCfgSig(){const C=(DB&&DB.mkCfg)||{},pa={};for(const m in C.pubAdd||{}){const r=C.pubAdd[m];if(r&&!r.del)pa[m]=1;}let a='';try{a=JSON.stringify([C.al||{},C.rt||{}]);}catch(e){}return {pa:JSON.stringify(Object.keys(pa).sort()),seat:a};}

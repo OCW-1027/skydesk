@@ -60,8 +60,8 @@ def run(browser):
     a = new(A, 'a'); put(a, dict(grp={'G1': G0(1, fare=300000), 'G2': G0(2, irb=5000, ty='I')}, chx={'X1': X0(1)}, memo={M1: dict(m='메모1', u=1000, by='가상메이커')}, tgt={T1: dict(lf=80, rev=9000000, u=1000)})); ready(a)
     b = new(B, 'b'); put(b, dict(grp={'G9': G0(9)}, memo={M1: dict(m='B의 메모', u=99999999999999, by='가상메이커')})); ready(b)
     check(get(b, 'grp', 'G1') is None and srv('grp', 'G1') is None, '켜기 전에는 기기마다 저장(서버로 보내지 않음)')
-    dlg(a); t = a.inner_text('#bclDlgR'); check('기기마다 저장 · 이 기기 2건' in t and a.locator('[data-rkb="mine"]').count() == 6, '상태 창: 종류마다 건수와 시작 단추 · 모두 시작', t); a.screenshot(path=f'{sh}/285_start.png')
-    a.locator('[data-rkb="mine"]').first.click(); m = ok(a); a.wait_for_function("window.__bcl.BCL.rk.size===5&&document.querySelector('#bclDlgR').innerText.includes('사용하기 시작')", timeout=60000); t = a.inner_text('#bclDlgR')
+    dlg(a); t = a.inner_text('#bclDlgR'); check('기기마다 저장 · 이 기기 2건' in t and a.locator('[data-rkb="mine"]').count() == 13, '상태 창: 종류마다 건수와 시작 단추 · 모두 시작', t); a.screenshot(path=f'{sh}/285_start.png')
+    a.evaluate("()=>{window.__rec.recStart(['memo','chx','grp','tgt','bkg'],'mine')}"); m = ok(a); a.wait_for_function("window.__bcl.BCL.rk.size===5&&document.querySelector('#bclDlgR').innerText.includes('사용하기 시작')", timeout=60000); t = a.inner_text('#bclDlgR')
     x = srv('grp', 'G1')['d']; check('단체 · 좌석 블록 2건' in m and t.count('서버에서 함께 사용 중') == 5 and x['amt'] == '{"fare":300000}' and 'fare' not in x['body'] and x['scope'] == 'com', '모두 시작: 이 기기 자료를 등록하고 켜짐 · 금액은 금액 칸에', [m, t, x]); close(a)
 
     # 2) 다른 기기: 이 기기에만 있던 기록은 보관하고 서버 자료로
@@ -127,7 +127,7 @@ def run(browser):
     # 9) 3.196.0의 기록(영업 기록이 없는 확정본)에서 이어서 열기 · 기기 종료 뒤 이어 보내기
     b.evaluate("window.__bclHold=1"); edit(b, 'grp', 'G1', dict(memo='끊긴 사이')); b.wait_for_timeout(900)
     b.evaluate("(async()=>{const K=window.__bcl.bclKv,s=await K('state');s.fmt=undefined;s.rk=undefined;for(const k of [...s.srv.keys()])if(k.startsWith('rec|'))s.srv.delete(k);await K('state',s);})()"); b.close(); b = new(B, 'b4'); ready(b)
-    v = b.evaluate("(async()=>{const s=await window.__bcl.bclKv('state');return [s.fmt,s.rk.length,DB.grp.G1.memo,[...s.srv.keys()].filter(k=>k.startsWith('rec|')).length>=4]})()"); check(v == [2, 5, '', True], '이전 판의 기록에서 열면 전체를 한 번 받아 맞춤(이 기기의 다른 값은 보관)', v)
+    v = b.evaluate("(async()=>{const s=await window.__bcl.bclKv('state');return [s.fmt,s.rk.length,DB.grp.G1.memo,[...s.srv.keys()].filter(k=>k.startsWith('rec|')).length>=4]})()"); check(v == [3, 5, '', True], '이전 판의 기록에서 열면 전체를 한 번 받아 맞춤(이 기기의 다른 값은 보관)', v)
     b.evaluate("window.__bclHold=1"); edit(b, 'grp', 'G1', dict(memo='이어 보내기')); b.wait_for_timeout(1800); s9 = b.evaluate("[DB.grp.G1.memo,window.__tw.SAVING]"); b.close(); b = new(B, 'b5'); m9 = get(b, 'grp', 'G1')['memo']; ready(b); push(b); check(srv('grp', 'G1')['d']['body']['memo'] == '이어 보내기', '창을 닫았다 열어도 이어서 보냄', [s9, m9, get(b, 'grp', 'G1'), srv('grp', 'G1')])
 
     # 10) 부정기편의 공항이 없는 기기 · 편성 비교 기준
@@ -141,7 +141,7 @@ def run(browser):
     # 12) 영어 · 휴대폰
     b.close(); D = browser.new_context(service_workers='block', viewport={'width': 390, 'height': 844}); D.route('**/*', lambda r: r.continue_() if r.request.url.startswith(U) else r.abort()); assert api(D, 'POST', 'login', login).ok
     d = new(D, 'd', "localStorage.setItem('sdLang','en');"); ready(d); d.evaluate("window.__bclHold=1"); edit(d, 'chx', 'X1', dict(dep=640, cst='Q')); edit(a, 'chx', 'X1', dict(dep=650)); push(a); d.evaluate("window.__bclHold=0"); sync(d); d.wait_for_function("window.__bcl.BCL.conf.size===1", timeout=20000); dlg(d); t = d.inner_text('.bclwrap')
-    check(not re.search('[가-힣]', t.replace('가상메이커', '')) and 'Shared sales records' in t and 'Departure' in t, '영어 화면에 한국어 없음', t); w = d.evaluate("[document.documentElement.scrollWidth,innerWidth]"); check(w[0] <= w[1], '휴대폰: 가로 넘침 없음', w); d.screenshot(path=f'{sh}/285_en.png')
+    check(not re.search('[가-힣]', t.replace('가상메이커', '')) and 'Shared records' in t and 'Departure' in t, '영어 화면에 한국어 없음', t); w = d.evaluate("[document.documentElement.scrollWidth,innerWidth]"); check(w[0] <= w[1], '휴대폰: 가로 넘침 없음', w); d.screenshot(path=f'{sh}/285_en.png')
     check(not errs, '화면 오류 없음', errs[:4])
     for x in (A, B, C, D): x.close()
 

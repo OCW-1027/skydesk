@@ -231,8 +231,12 @@ function mkcU(prev){return Math.max(Date.now(),((prev&&+prev.u)||0)+1);}
 function mkcMerge(KC){let n=0;if(!KC||typeof KC!=='object')return 0;for(const key in KC){const i=key.indexOf('|'),s=key.slice(0,i),k=key.slice(i+1),b=KC[key];if(i<1||MKCS.indexOf(s)<0||!k||!b||typeof b!=='object'||Array.isArray(b))continue;
     const C=DB.mkCfg||(DB.mkCfg={al:{},rt:{}}),S=C[s]||(C[s]={}),a=S[k];if(!a||mkcCmp(b,a)>0){S[k]=b;n++;}}return n;}
 /* 3.197.0: 서버에서 함께 사용하는 영업 기록 종류는 공유 폴더 · 공유 파일로 보내지도 받지도 않음 */
-let SRVRECF=null;const srvRec=k=>!!SRVRECF&&SRVRECF(k);
-function shareData(){plnInit();const o={type:'tw-barchart-share',ver:1,at:Date.now(),by:DB.ui.me||'',sales:srvRec('bkg')?{}:DB.sales,memo:srvRec('memo')?{}:DB.memo,grp:srvRec('grp')?{}:DB.grp,tgt:srvRec('tgt')?{}:DB.tgt,chx:srvRec('chx')?{}:DB.chx,mkc:mkcRecs()};for(const c of PLN)o[c]=DB[c]||{};return o;}
+let SRVRECF=null,SRVDENY=null;const srvRec=k=>!!SRVRECF&&SRVRECF(k);
+/* 서버에서 함께 쓰는 기록인데 저장 권한이 없으면 알리고 그 동작을 멈춤 — 화면이 「저장했습니다」를 보이거나 입력한 내용을 지우지 않게 */
+function srvNeed(k,id){if(SRVDENY&&SRVDENY(k,id))throw new Error('sd-denied');}
+const MKCK={al:'mka',rt:'mkr',pubAdd:'mkp'};
+function shareData(){plnInit();const o={type:'tw-barchart-share',ver:1,at:Date.now(),by:DB.ui.me||'',sales:srvRec('bkg')?{}:DB.sales,memo:srvRec('memo')?{}:DB.memo,grp:srvRec('grp')?{}:DB.grp,tgt:srvRec('tgt')?{}:DB.tgt,chx:srvRec('chx')?{}:DB.chx,mkc:mkcOut(mkcRecs())};for(const c of PLN)o[c]=srvRec(c)?{}:DB[c]||{};return o;}
+function mkcOut(R){const o={};for(const k in R)if(!srvRec(MKCK[k.slice(0,k.indexOf('|'))]))o[k]=R[k];return o;}
 const grpTie=(b,a)=>{const x=JSON.stringify(b),y=JSON.stringify(a);return x!==y&&x>y;};
 /* 3.44.16(S54-02) → 3.44.17(S55-01): 키를 기다린 기록을 다시 잠근 것은 입력 시각(u)이 아니라 다시 잠금 순번(xv)으로 표시.
    기록 선택: 입력 시각이 늦은 쪽 → 같으면 다시 잠금 순번이 큰 쪽(같은 입력의 최종 암호문). 오래된 대기본을 늦게 다시 잠가도 더 새 입력을 이기지 않음 */
@@ -244,7 +248,7 @@ const editU=(...o)=>Math.max(Date.now(),...o.map(x=>x&&x.u?x.u+1:0));
 /* 3.44.20(S58-01): 채웠으면 변경 수(n)에 넣어, 키 없는 창의 팀 공유 동기화에서도 저장(afterMerge → saveNow)되게 함 */
 const xFill=(b,a,F)=>!!b.x&&!a.x&&!b.xp&&(b.u||0)===(a.u||0)&&(b.e||'')===(a.e||'')&&(b.xv||0)>=(a.xv||0)&&!rvPlain(a,F);
 const recNewer=(b,a)=>{const bu=b.u||0,au=a.u||0;if(bu!==au)return bu>au;if((b.e||'')===(a.e||''))return (b.xv||0)>(a.xv||0);return String(b.e||'')>String(a.e||'');};
-function mergeShare(inc,own){let n=0;if(!own){inc=Object.assign({},inc);for(const k of ['memo','grp','tgt','chx'])if(srvRec(k))delete inc[k];if(srvRec('bkg'))delete inc.sales;}   /* own = 이 기기의 다른 창이 저장한 자료 */const S=inc.sales||{},M=inc.memo||{};
+function mergeShare(inc,own){let n=0;if(!own){inc=Object.assign({},inc);for(const k of ['memo','grp','tgt','chx',...PLN])if(srvRec(k))delete inc[k];if(inc.mkc)inc.mkc=mkcOut(inc.mkc);if(srvRec('bkg'))delete inc.sales;}   /* own = 이 기기의 다른 창이 저장한 자료 */const S=inc.sales||{},M=inc.memo||{};
   for(const k in S){const h=DB.sales[k]=DB.sales[k]||{};for(const sn in S[k]){const a=h[sn],b=S[k][sn];if(!a&&SALEF&&!SALEF.fresh(k,b))continue;if(!a||recNewer(b,a)){if(a&&(b.u||0)>(a.u||0))ovwNote(k,sn,a,b);h[sn]=b;n++;stouch(k,sn,!!DB.ui.me&&b.by===DB.ui.me,a);}else if(xFill(b,a,RVF.sales)){a.x=b.x;stouch(k,sn,false);n++;}}}
   for(const k in M){const a=DB.memo[k],b=M[k];if(!a||(b.u||0)>(a.u||0)){DB.memo[k]=b;n++;}}
   const G=inc.grp||{};for(const k in G){const a=DB.grp[k],b=G[k];if(b&&b.u>GRPCLK)GRPCLK=b.u;if(!a||(b.u||0)>(a.u||0)||((b.u||0)===(a.u||0)&&grpTie(b,a))){DB.grp[k]=b;n++;}}   // 저장 시각이 같으면 내용으로 정해 양쪽이 같은 기록을 고름(3.26.4)
@@ -516,7 +520,7 @@ function iataList(){plnInit();const o=DB.slt._iata,src=o&&o.rows&&(o.upd||'')>=I
 function iataSn(sn){const I=iataList(),m=/^([SW])(\d\d)$/.exec(sn||'');if(!m)return null;if(I.seasons.includes('N'+sn))return {col:'N'+sn,exact:1};const same=I.seasons.filter(s=>s[1]===m[1]).sort();return same.length?{col:same[same.length-1],exact:0}:null;}
 // 공항 슬롯 등급: 직접 입력 > IATA 목록(시즌별). 목록에 있으나 그 시즌 레벨이 비어 있으면 레벨 1(계절 한정 지정 공항)
 function slotLv(c,sn){const x=DB.apx&&DB.apx[c],v=x&&x.f&&x.f.slot&&x.f.slot.v;if(v)return {v,src:'직접 입력'};const r=iataList().by[c];if(!r)return {v:'',src:''};const s=iataSn(sn);if(!s)return {v:'',src:''};const q=r.L[s.col];return {v:q==='2'||q==='3'?q:'1',src:'IATA '+s.col+(s.exact?'':' 기준'),iata:1};}
-function planSave(c,k,r){plnInit();r.u=Date.now();if(DB.ui.me)r.by=DB.ui.me;else delete r.by;DB[c][k]=r;}
+function planSave(c,k,r){plnInit();srvNeed(c,k);r.u=Date.now();if(DB.ui.me)r.by=DB.ui.me;else delete r.by;DB[c][k]=r;}
 function meUser(){const A=DB.adm;if(!A||!A.on)return null;const q=DB.ui.uid&&A.users[DB.ui.uid];if(q&&!q.del)return q;if(!DB.ui.me)return null;for(const id in A.users){const x=A.users[id];if(!x.del&&x.nm===DB.ui.me)return x;}return null;}
 function loggedIn(){const x=meUser();if(!x)return false;if(AUTH.test)return !x.pin||DB.ui.pin===x.pin;return AUTH.ok;}
 function myRole(){if(openAll())return 'A';const A=DB.adm;if(!A||!A.on)return 'A';return loggedIn()?meUser().role:'V';}
@@ -562,13 +566,13 @@ function hubFiles(me,dev,only){const out={},base=safeNm(me)+'_'+dev,mk=n=>out[n]
   const dms=only?new Set([...only].map(p=>p.split('|')[0])):null;
   if(!srvRec('bkg'))for(const k in DB.sales){const dm=smon(k);if(dms&&!dms.has(dm))continue;const h=DB.sales[k];for(const sn in h){const r=h[sn];if(r.by!==me)continue;const sm=sn.slice(0,7);if(only&&!only.has(dm+'|'+sm))continue;const o=mk(fname(dm,sm));(o.sales[k]=o.sales[k]||{})[sn]=r;add(o,r);}}
   plnInit();const L=mk('대장_'+base+'.json');for(const c of ['memo','grp','tgt','chx',...PLN])for(const k in srvRec(c)?{}:DB[c]){const r=DB[c][k];if(r.by===me){(L[c]=L[c]||{})[k]=r;add(L,r);}}
-  {const R=mkcRecs(me),ks=Object.keys(R).sort();for(const k of ks){(L.mkc=L.mkc||{})[k]=R[k];add(L,R[k]);L.h=(L.h+mkcHash(k,R[k]))%2147483647;}if(ks.length)Object.defineProperty(L,'mkSig',{value:ks.map(k=>k+'\u0001'+mkcStable(R[k])).join('\u0002'),enumerable:false});}   // 3.35.3(S23-01): 서명에 정렬한 내용 문자열(mkSig, 파일에는 안 씀)   // 3.33.0: 시장 분석 설정도 자기 대장 파일에 · 3.33.2(S22-01): 키 · 내용 해시도 서명에(같은 시각 · 같은 사람인데 내용만 바뀌어도 다시 씀)
+  {const R=mkcOut(mkcRecs(me)),ks=Object.keys(R).sort();for(const k of ks){(L.mkc=L.mkc||{})[k]=R[k];add(L,R[k]);L.h=(L.h+mkcHash(k,R[k]))%2147483647;}if(ks.length)Object.defineProperty(L,'mkSig',{value:ks.map(k=>k+'\u0001'+mkcStable(R[k])).join('\u0002'),enumerable:false});}   // 3.35.3(S23-01): 서명에 정렬한 내용 문자열(mkSig, 파일에는 안 씀)   // 3.33.0: 시장 분석 설정도 자기 대장 파일에 · 3.33.2(S22-01): 키 · 내용 해시도 서명에(같은 시각 · 같은 사람인데 내용만 바뀌어도 다시 씀)
   return out;}
 /* 빠진 사람 기록 복구 파일: 폴더에 그 사람 파일이 없을 때 이 컴퓨터에 남은 기록으로 만듦 */
 function recoverFiles(present){const out={},day=dstr(Math.floor(Date.now()/864e5)),mk=p=>out[p]=out[p]||{type:'tw-hub-data',ver:1,by:p,dev:'rcv',rcv:1,sales:{},memo:{},grp:{},tgt:{},chx:{},n:0,mu:0},add=(o,x)=>{o.n++;if((x.u||0)>o.mu)o.mu=x.u||0;},miss=p=>p&&!present.has(safeNm(p));
   if(!srvRec('bkg'))for(const k in DB.sales){const h=DB.sales[k];for(const sn in h){const r=h[sn];if(!miss(r.by))continue;const o=mk(r.by);(o.sales[k]=o.sales[k]||{})[sn]=r;add(o,r);}}
   plnInit();for(const c of ['memo','grp','tgt','chx',...PLN])for(const k in srvRec(c)?{}:DB[c]){const r=DB[c][k];if(!miss(r.by))continue;const o=mk(r.by);(o[c]=o[c]||{})[k]=r;add(o,r);}
-  {const R=mkcRecs();for(const k in R){const r=R[k];if(!miss(r.by))continue;const o=mk(r.by);(o.mkc=o.mkc||{})[k]=r;add(o,r);}}
+  {const R=mkcOut(mkcRecs());for(const k in R){const r=R[k];if(!miss(r.by))continue;const o=mk(r.by);(o.mkc=o.mkc||{})[k]=r;add(o,r);}}
   const files={};for(const p in out)files['복구_'+safeNm(p)+'_'+day+'.json']=out[p];return files;}
 function masterData(){return {type:'tw-hub-master',ver:1,v:Date.now(),by:DB.ui.me||'',seq:DB.seq,seasons:DB.seasons,stn:DB.stn,tails:DB.tails,pats:DB.pats,cfg:DB.cfg,schV:DB.schV||0};}
 function applyMaster(m){DB.seasons=m.seasons;DB.stn=m.stn;DB.tails=m.tails;DB.pats=m.pats;if(!m.schV&&typeof schMig==='function')schMig(DB);   // 3.29.3 이전 판이 올린 기준 스케줄이면 12월 신규 노선을 더함

@@ -187,7 +187,7 @@ function mkcDraw(){const box=document.querySelector('#mkcDlg .gbox'),D=MK.d;if(!
   $('mkcX').onclick=mkcClose;const cc=$('mkcCal');if(cc)cc.onclick=()=>{MKP.cal='';mkcDraw();};
   box.querySelectorAll('[data-mkcal]').forEach(b=>b.onclick=()=>{MKP.cal=b.dataset.mkcal;mkcDraw();setTimeout(()=>{const t=box.querySelector('h4:last-of-type');if(t)t.scrollIntoView({block:'start'});},30);});
   /* 3.33.0: 저장할 때마다 u · by를 새로 — 팀 공유에서 새 값이 이김. 모두 비우면 지움 표시({del,u,by})로 남겨 다른 사람 화면에서도 지워짐 */
-  const save=(obj,key,k,v)=>{const p=obj[key],o=Object.assign({},p&&!p.del?p:{});delete o.u;delete o.by;delete o.del;if(k==='s'){const n=Math.round(+v);if(n>0)o.s=n;else delete o.s;}else if(k==='all'){if(v)o.all=1;else delete o.all;}else{if(String(v).trim())o.t=String(v).trim();else delete o.t;}
+  const save=(obj,key,k,v)=>{srvNeed('mkc',obj===C.rt?'rt':'al');const p=obj[key],o=Object.assign({},p&&!p.del?p:{});delete o.u;delete o.by;delete o.del;if(k==='s'){const n=Math.round(+v);if(n>0)o.s=n;else delete o.s;}else if(k==='all'){if(v)o.all=1;else delete o.all;}else{if(String(v).trim())o.t=String(v).trim();else delete o.t;}
     const st={u:mkcU(p),by:DB.ui.me||undefined};if(Object.keys(o).length)obj[key]=Object.assign(o,st);else if(p&&!p.del)obj[key]=Object.assign({del:1},st);MKP.cdirty=1;MK.cfgSeat=mkCfgSig().seat;dirty();};   // 3.33.1(S21-03): 좌석 적용 상태만 기록 — 아직 적용 안 한 보류 월 설정은 그대로 남김
   box.querySelectorAll('.mkci').forEach(inp=>inp.addEventListener('change',()=>{save(C.al,inp.dataset.al,inp.dataset.k,inp.type==='checkbox'?inp.checked:inp.value);mkSeatEst(D);mkcDraw();}));
   box.querySelectorAll('.mkcr').forEach(inp=>inp.addEventListener('change',()=>{save(C.rt,inp.dataset.rk,inp.dataset.k,inp.value);mkSeatEst(D);mkcDraw();}));}

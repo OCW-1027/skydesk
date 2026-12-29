@@ -104,16 +104,25 @@ Once the season schedule, aircraft, airports and settings are registered, everyo
 3. Check what changed, then select 「Register changes」. Other screens update at the next sync.
 @ok When someone else registers a new baseline, your unregistered changes are not removed. You choose between 「Use the server baseline」 and 「Keep my changes」 only when the same item was changed differently.
 
-### Share notes, non-scheduled flights, groups, monthly targets and bookings
+### Share records
 Once your company starts sharing a type, anything one person saves appears on other people's screens. Select 「Saved to server」 to see which types are shared.
 @tbl
 Situation|What happens
 You and someone else changed different fields|Both changes are combined
 You changed the same field differently|Choose which value to save under 「to review」
 Someone else saved while your edit window was open|Your change is not saved and you are told. Reopen the record to see the latest content
-@tip Group fares, incentives, charter contract amounts and target revenue are shown only to staff with revenue permission. If someone without that permission edits the seats or the note, the amounts stay as they are.
+You changed a record you cannot save|Your change is not saved and you are told. Ask an administrator for the permission you need
+These records can be shared. Each needs the permission shown.
+@tbl
+Records|Who can see them
+Notes, non-scheduled flights, planning (airports, routes under review, range, slots)|Flight operations permission
+Groups, monthly targets, bookings, fare survey, sales analysis, market analysis settings|Sales permission
+Station records (delay codes, sales reports, irregularity reports, recurring tasks)|Flight operations permission
+Route costs, organization, targets, budgets, monthly close|Revenue permission
+@ok Staff with an assigned airport can save station records for that airport even if their flight operations permission is view only.
+@tip Group fares, incentives, charter contract amounts, target revenue and agency revenue are shown only to staff with revenue permission. If someone without that permission edits the seats or the note, the amounts stay as they are.
 Bookings are loaded by departure month. The first time you open a distant month, it may take a moment for the data to appear.
-Records that were only on your device before sharing started stay under 「Changes kept on this device」.
+Records that were only on your device before sharing started stay under 「Changes kept on this device」. The roster page and the home follow-up notes are not shared and stay on each device.
 
 ## alt | When a flight is cancelled | 2
 See whether passengers can move to other flights.
