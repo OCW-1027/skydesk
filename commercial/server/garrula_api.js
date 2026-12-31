@@ -2950,7 +2950,7 @@ async function langSave(R) {
   await db.batch([db.prepare(`INSERT INTO settings(k, v, u) VALUES(?, ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, u=excluded.u`).bind('lang:' + c, v, now()), bump(db)]); await audit(R, 'lang_save', `${c} ${n}`); return J({ ok: true, code: c, n });
 }
 /* 자사기 위치 — FR24(15편씩), 키가 있는 airplanes.live, 공개 자료원 순. 가상 응답에서는 외부 조회 없음. */
-const ADSB_RE = /^[A-Z]{3}[0-9]{1,4}[A-Z]?$/, ADSB_MAX = 40;
+const ADSB_RE = /^[A-Z]{3}[0-9]{1,4}[A-Z]?$/, ADSB_MAX = 80;   // 묶음 조회는 편수와 관계없이 요청 1번(12/31 88편으로 확인)
 // 3.144.4 실제 사이트(Cloudflare 서버)에서는 adsb.fi 403 · adsb.lol 429(Ground 12/22 확인), airplanes.live는 키 필요 — 키 없는 무료 자료는 사실상 안 됨.
 //   AIRPLANES_LIVE_KEY(X-API-Key)가 있으면 airplanes.live를 먼저. 403 · 429를 받은 자료원은 5분 건너뜀(Cache API 표시)
 // 3.195.0 F25 ADSB_LOL_KEY(무료 키, x-api-key)가 있으면 adsb.lol을 먼저 조회하고, 남은 횟수(x-ratelimit-remaining)에 맞춰 같은 묶음의 재사용 시간을 정함. 키가 없으면 전과 같음
@@ -2964,6 +2964,9 @@ function adsbTtl(h, t = now()) {
 }
 /* 한도 초과 · 거부 뒤 쉬는 초: Retry-After(초 또는 날짜)를 따르되 5분 ~ 1시간 */
 function adsbRest(h) { const v = h.get('retry-after'), d = v ? Date.parse(v) : NaN, s = v && /^\s*\d+\s*$/.test(v) ? +v : Number.isFinite(d) ? (d - now()) / 1000 : 0; return Math.max(300, Math.min(3600, Math.ceil(s) || 0)); }
+/* 3.199.2 호출부호의 편 번호는 항공사 · 편마다 0을 붙이기도(TWB041) 빼기도(JAL25) 함 → 100 미만은 두 가지로 조회하고, 비교는 0을 뺀 값으로 */
+const adsbKey = cs => { const m = /^([A-Z]{3})0*(\d+)([A-Z]?)$/.exec(cs); return m ? m[1] + m[2] + m[3] : cs; };
+const adsbForms = cs => { const m = /^([A-Z]{3})(\d+)([A-Z]?)$/.exec(cs); return !m || m[2].length > 2 ? [cs] : [cs, m[1] + m[2].padStart(3, '0') + m[3]]; };
 async function adsbSkip(R, nm, set) {
   const cache = typeof caches !== 'undefined' && caches.default; if (!cache) return false;
   const id = R.url.origin + '/.sd-cache/positions/skip?source=' + encodeURIComponent(nm);
@@ -3001,7 +3004,7 @@ async function adsbFetch(R,url,list,headers,fr24=!!headers,lol=false){
     if(res.status!==200)return {st:res.status,rest:adsbRest(res.headers)};
     const j=await res.json(),raw=fr24?j?.data:Array.isArray(j?.ac)?j.ac:j?.aircraft;
     if(!Array.isArray(raw)||j.error||j.success===false)return {st:0};
-    const at=now(),rows=raw.map(a=>adsbRow(a,at)).filter(a=>a&&list.includes(a.cs));
+    const at=now(),rows=raw.map(a=>adsbRow(a,at)).filter(a=>a&&list.includes(adsbKey(a.cs)));
     if(raw.length&&!rows.length)return {st:0};
     // 인증 응답은 공개 캐시가 명시된 경우만. 원문·인증 헤더 대신 요청한 편의 표시 필드만 저장.
     const cc=res.headers.get('Cache-Control')||'';
@@ -3019,14 +3022,14 @@ async function adsbFetch(R,url,list,headers,fr24=!!headers,lol=false){
   }catch{return {st:0};}finally{clearTimeout(timer);}
 }
 async function adsbGet(R) {
-  const q = R.url.searchParams, list = [...new Set(String(q.get('c') || '').toUpperCase().split(',').map(x => x.trim()).filter(x => ADSB_RE.test(x)))];
+  const q = R.url.searchParams, list = [...new Set(String(q.get('c') || '').toUpperCase().split(',').map(x => x.trim()).filter(x => ADSB_RE.test(x)).map(adsbKey))];
   if (!list.length) return E('조회할 편명(호출부호)이 없습니다.'); if (list.length > ADSB_MAX) return E(`한 번에 ${ADSB_MAX}편까지 조회합니다.`);
   const env=R.env||{},issues=[],pick=(rows,src,missing=[],ttl=0)=>{
     const M=new Map(),t=now();
     for(const x of rows){
       if(!x)continue;
-      const old=M.get(x.cs);
-      if(!old||(x.stamp??-1)>(old.stamp??-1))M.set(x.cs,x);
+      const k=adsbKey(x.cs),old=M.get(k);
+      if(!old||(x.stamp??-1)>(old.stamp??-1))M.set(k,x);
     }
     return J({ok:true,src,t,...(ttl>0?{ttl}:{}),...(missing.length?{partial:1,issues}:issues.includes('fr402')?{issues:['fr402']}:{}),ac:list.map(q=>{
       if(!M.has(q))return {q,k:'c',none:1,...(missing.includes(q)?{unavailable:1}:{})};
@@ -3042,8 +3045,8 @@ async function adsbGet(R) {
   let rest=list;
   if(env.FR24_API_KEY){
     while(rest.length){
-      const part=rest.slice(0,15);
-      const x=await adsbFetch(R,'https://fr24api.flightradar24.com/api/live/flight-positions/full?callsigns='+encodeURIComponent(part.join(',')),part,
+      const part=[];let pn=0;for(const c of rest){const w=adsbForms(c).length;if(pn+w>15)break;part.push(c);pn+=w;}
+      const x=await adsbFetch(R,'https://fr24api.flightradar24.com/api/live/flight-positions/full?callsigns='+encodeURIComponent(part.flatMap(adsbForms).join(',')),part,
         {Authorization:'Bearer '+env.FR24_API_KEY,'Accept-Version':'v1'});
       if(!x.rows){
         if(x.st===402)issues.push('fr402');
@@ -3059,7 +3062,7 @@ async function adsbGet(R) {
     const lol=kn==='ADSB_LOL_KEY',is=lol?'lol':'al';
     if(kn&&!env[kn])continue;   // 키가 필요한 자료원은 키가 있을 때만
     if(await adsbSkip(R,nm)){if(kn)issues.push(is+'Wait');tried.push(nm+' 잠시 건너뜀');continue;}
-    const r=await adsbFetch(R,base+rest.map(encodeURIComponent).join(','),rest,kn?{'X-API-Key':env[kn]}:undefined,false,lol);
+    const r=await adsbFetch(R,base+rest.flatMap(adsbForms).map(encodeURIComponent).join(','),rest,kn?{'X-API-Key':env[kn]}:undefined,false,lol);
     if(kn&&(r.st===401||r.st===403))issues.push(is+'Access');
     if(kn&&r.st===429)issues.push(is+'Limit');
     if(r.st===429||r.st===403)await adsbSkip(R,nm,r.rest||300);

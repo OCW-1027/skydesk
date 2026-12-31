@@ -28,11 +28,11 @@ const api=runInNewContext(code+'\nadsbGet',{URL,Response,AbortController,now:()=
    const r=queue.shift();if(!r)throw Error();
    return typeof r==='number'?new Response(null,{status:r}):new Response(JSON.stringify(r.j),{headers:r.h});
  }});
-const row={flight:'VLA1 ',lat:35,lon:128,seen:1};
+const row={flight:'VLA101 ',lat:35,lon:128,seen:1};
 const ok=(h={})=>({j:{ac:[row]},h});
 async function run(flags,replies,host='a.invalid',count=1){
   calls=[];ccalls=[];bg=[];queue=[...replies];
-  const q=Array.from({length:count},(_,i)=>'VLA'+(i+1)).join(',');
+  const q=Array.from({length:count},(_,i)=>'VLA'+(i+101)).join(',');
   const env=new Proxy({}, {get:(_,k)=>flags.includes(k)});
   const r=await api({url:new URL('https://'+host+'/api/g/adsb?c='+q),env});
   await Promise.all(bg);
@@ -75,7 +75,7 @@ cache.clear();r=await run([...fr,...ap],[402,ok()]);
 check('keyed fallback',r.ok&&calls.join()==='flightradar24,airplanes'&&r.ac[0].lat===35);
 check('keep FR24 hold after successful fallback',r.issues?.includes('fr402')&&!r.partial);
 cache.clear();r=await run(ap,[{j:{ac:[]}}]);check('empty ac',r.ok&&r.ac[0].none===1&&calls.length===1);
-cache.clear();r=await run([...fr,...ap],[{j:{data:Array.from({length:15},(_,i)=>({...row,flight:'VLA'+(i+1)}))}},402,403,403,429],'a.invalid',16);
+cache.clear();r=await run([...fr,...ap],[{j:{data:Array.from({length:15},(_,i)=>({...row,flight:'VLA'+(i+101)}))}},402,403,403,429],'a.invalid',16);
 check('first page still visible after all remaining sources fail',r.ok&&r.partial===1&&r.ac.length===16&&r.ac.filter(a=>!a.none).length===15&&r.ac[15].none===1&&r.ac[15].unavailable===1&&r.issues?.includes('fr402'));
 check('header placement and redaction',safe);
 console.log({tests:n,failed:bad});process.exitCode=bad?1:0;

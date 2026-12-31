@@ -18,7 +18,7 @@ async def main():
         st,j,c=call('POST','setup',{'lid':'admin','nm':'오창우','dept':'영업기획팀','pw':'Garrula-2026'});ck=c.split(';')[0];call('POST','admin/seed',{},ck)
         st,j,_=call('GET','adsb?c=KAL1',None,None);chk(st in (401,403),'로그인 안 하면 거절',[st,j])
         st,j,_=call('GET','adsb?q=HL8001',None,ck);chk(st==400,'등록부호만으로는 조회하지 않음(편명만)',[st,j])
-        st,j,_=call('GET','adsb?c='+','.join(f'KAL{i}' for i in range(1,42)),None,ck);chk(st==400,'41편은 거절',[st,j])
+        st,j,_=call('GET','adsb?c='+','.join(f'KAL{i}' for i in range(1,82)),None,ck);chk(st==400,'81편은 거절',[st,j])
         st,j,_=call('GET','adsb?c=KAL1,bad!!,HL8002,AAR102,kal1',None,ck);chk(st==200 and [a['q'] for a in j.get('ac',[])]==['KAL1','AAR102'] and j.get('src','').startswith('fake'),'편명 2건(틀린 값 · 등록부호 · 겹침은 버림) · 출처 표시',j)
         chk(all(('none' in a) or (a.get('cs')==a['q'] and a.get('r')) for a in j['ac']),'받은 위치는 편명이 맞고 실제 등록부호 포함',j)
         async with async_playwright() as p:
@@ -78,7 +78,7 @@ async def main():
                     async def rovr(r):
                         q=re.search(r'c=([^&]+)',r.request.url).group(1).replace('%2C',',').split(',');o.append(q);await r.fulfill(json={'ok':True,'src':'adsb.lol (ODbL)','t':0,'ac':[{'q':x,'k':'c','none':1} if i%2 else {'q':x,'k':'c','cs':x,'r':'HL8000','lat':35,'lon':129,'alt':30000,'gnd':0,'gs':440,'trk':90,'seen':3} for i,x in enumerate(q)]})
                     await A.route('**/api/g/adsb?*',rovr);await A.click('#lvPosGo');await A.wait_for_timeout(700);m3=await A.inner_text('#lvPosMsg');t3=await A.inner_text('#lvPosTbl');n=await A.evaluate("__adsT.adsAir().length");await A.unroute('**/api/g/adsb?*')
-                    chk(len(o)==1 and len(o[0])<=40 and '예상 위치로 표시' in m3 and '바다 위' in m3,'PC: 한 번에 조회 · 수신되지 않은 이유 안내',[len(o),n,m3])
+                    chk(len(o)==1 and len(o[0])<=80 and '예상 위치로 표시' in m3 and '바다 위' in m3,'PC: 한 번에 조회 · 수신되지 않은 이유 안내',[len(o),n,m3])
                 if dv=='PC':await A.evaluate("document.getElementById('lvPos').scrollIntoView()");await A.screenshot(path='/tmp/shot234.png')
                 await cx.close()
             await b.close()

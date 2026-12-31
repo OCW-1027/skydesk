@@ -9,13 +9,13 @@ const ADS_ICAO={TW:'TWB','7C':'JJA',LJ:'JNA',BX:'ABL',RS:'ASV',ZE:'ESR',KE:'KAL'
 function adsCs(fn){const s=String(fn||'').toUpperCase().replace(/\s+/g,'');let m=/^([A-Z]{3})(\d{1,4})([A-Z]?)$/.exec(s);if(m)return m[1]+String(+m[2])+m[3];
   m=/^([A-Z0-9]{2})(\d{1,4})([A-Z]?)$/.exec(s);if(!m)return '';const p=ADS_ICAO[m[1]];return p?p+String(+m[2])+m[3]:'';}
 /* 3.199.1 지금 떠 있을 편: 실시간 운항 자료가 있으면 실제 · 예상 시각으로 판정(아직 출발하지 않은 편 · 이미 도착한 편은 빼고, 늦어져 아직 비행 중인 편은 넣음).
-   도착 시각을 넘긴 편은 60분까지 함께 조회하고, 비행 중인 위치를 받았을 때만 표시(ovr). 한 번에 조회할 수 있는 40편을 넘으면 최근에 출발한 편부터 */
+   도착 시각을 넘긴 편은 180분까지 함께 조회하고, 비행 중인 위치를 받았을 때만 표시(ovr). 한 번에 조회할 수 있는 80편을 넘으면 최근에 출발한 편부터 */
 function adsAir(){const now=Math.floor(Date.now()/60000),A=[],B=[];
   for(const l of genLegs(now-1620,now+60)){if(l.cnl||l.kind==='F')continue;const o=lvMode()?LV.recs[l.id]:null;
     if(o&&(o.st==='CNL'||o.ata!=null||o.atd==null&&o.etd!=null&&o.etd>now))continue;
-    const p0=l.dep0??l.dep,p1=l.arr0??l.arr,T=lvTimes(l,o)||{dep:p0,arr:p1};if(T.dep>now||T.arr<now-60)continue;
+    const p0=l.dep0??l.dep,p1=l.arr0??l.arr,T=lvTimes(l,o)||{dep:p0,arr:p1};if(T.dep>now||T.arr<now-180)continue;
     const x=Object.assign({},l,{dep:T.dep,arr:T.arr,pD:p0,pA:p1});if(T.arr>=now)A.push(x);else{x.ovr=1;B.push(x);}}
-  const f=(a,b)=>b.dep-a.dep;return A.sort(f).concat(B.sort(f)).slice(0,40-ADS.man.length).sort((a,b)=>a.dep-b.dep);}
+  const f=(a,b)=>b.dep-a.dep;return A.sort(f).concat(B.sort(f)).slice(0,80-ADS.man.length).sort((a,b)=>a.dep-b.dep);}
 function adsManSet(){
   const v=($('lvPosQ')||{}).value||'',unique=new Map();
   const tokens=v.trim().toUpperCase().replace(/(^|[,\s])([A-Z]{3}|[A-Z0-9]{2})\s+(\d{1,4}[A-Z]?)(?=$|[,\s])/g,'$1$2$3');
