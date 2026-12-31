@@ -19295,13 +19295,14 @@ function cwOcAlt(R,r){const q=r.q,p=q.p,T=R.T,G=q.G,f=G[q.i0],FILL=Object.assign
   if(q.i0===0&&T<p.s-OC_NOTICE*6e4&&d0>=OC_MIN){const s1=p.s+d0*6e4;o.rep={s0:p.s,s1,ok:q.crew.every(c=>clean(c.uid,x=>x===q?ocDuty(x,{proj:1,s:s1}):R.pj(x)))};}
   /* 2) 대기 승무원 호출 — 첫 편이 아직 떠나지 않았을 때(승무원이 기지에 있음). 새 승무원은 늦춰진 출발에 맞춰 출근 */
   const here=r.F.filter(v=>v.f.some(f=>f.duty===p.id));
-  if(q.i0===0&&here.length){const used=new Set(),nd=ocDuty(q,{proj:1,s:r1});
+  const rs=r1>p.s+6e4?Math.floor(r1/6e4)*6e4:0,rsOk=!rs||(rs<=p.e-30*6e4&&rs-p.s<=cwDy);o.rs=rsOk?rs:0;o.late=!rsOk;
+  if(q.i0===0&&here.length&&rsOk){const used=new Set(),nd=ocDuty(q,{proj:1,s:rs||p.s}),r1=rs||p.s;
     for(const v of here){const role=ocRole(v.u),cs=[];
       for(const z of R.PR){if(z.p.kind!=='hsb'&&z.p.kind!=='asb')continue;if(!(z.p.s<=r1&&r1<z.p.e))continue;
         for(const y of z.crew){const u=R.P[y.uid];if(y.st==='done'||!u||!u.on||used.has(y.uid)||ocRole(u)!==role||!(FILL[v.c.pos]||[v.c.pos]).includes(u.rank))continue;if(cwBaseOf(u.base||'')!==cwBaseOf(p.base||v.u.base||''))continue;
           if(p.acType&&(role==='fc'||(u.types||[]).length)&&!CREWR.typeOk(u.types||[],p.acType))continue;if(q.crew.some(c=>c.uid===y.uid))continue;
           if(!clean(y.uid,x=>x===z?null:R.pj(x),[nd]))continue;cs.push({y,u,z});}}
-      cs.sort((a,b)=>(b.z.p.kind==='asb')-(a.z.p.kind==='asb')||(a.u.nm<b.u.nm?-1:1));const top=cs.slice(0,1);if(top[0])used.add(top[0].y.uid);o.sby.push({c:v.c,u:v.u,cands:top});}o.rs=r1>p.s+6e4&&r1<=p.e-30*6e4&&r1-p.s<=cwDy?Math.floor(r1/6e4)*6e4:0;}
+      cs.sort((a,b)=>(b.z.p.kind==='asb')-(a.z.p.kind==='asb')||(a.u.nm<b.u.nm?-1:1));const top=cs.slice(0,1);if(top[0])used.add(top[0].y.uid);o.sby.push({c:v.c,u:v.u,cands:top});}}
   /* 2-1) 다음 근무 전 휴식이 부족하면 다음 근무의 출근을 늦춤 */
   {let need=0,nid='';r.F.forEach(v=>v.f.forEach(f=>{if(f.duty!==p.id&&f.lim-f.val>need){need=f.lim-f.val;nid=f.duty;}}));const nx=nid&&R.PR.find(z=>z.p.id===nid);if(nx)o.nxt={z:nx,s0:nx.p.s,s1:nx.p.s+Math.ceil(need*12-1e-6)*5*6e4};}
   /* 3) 같은 공항에서 출발하는 다른 근무와 교환 후보(같은 자리 수 · 같은 도착 공항 · 두 승무원 모두 규정 안) */
@@ -19331,6 +19332,7 @@ function ocAltHtml(R,r){const q=r.q,p=q.p,a=OC.alt[p.id]||(OC.alt[p.id]=cwOcAlt(
   if(a.sby.length)H.push(row(tL('대기 승무원 호출','Call standby crew'),tL('늦춰진 출발에 맞춰 출근하면 규정 안에 드는 대기 승무원입니다. 호출하면 배정을 변경하고 두 사람에게 알림을 보냅니다.','Standby crew who stay within limits when reporting for the delayed departure. Calling changes the assignment and notifies both people.'),
     `<div class="occands">${a.sby.map(s=>{const c=s.cands[0];return `<span><b>${ocPos(s.c.pos)} ${esc(s.u.nm)}</b><i>${c?`→ ${esc(c.u.nm)} · ${c.z.p.kind==='asb'?tL('공항 대기','Airport standby'):tL('자택 대기','Home standby')} ${cwHm(c.z.p.s)}–${cwHm(c.z.p.e)}`:tL('호출할 수 있는 대기 승무원 없음','No standby crew available')}</i>${c&&can?`<button class="btn sm pri" data-cw="occall" data-id="${esc(p.id)}" data-v="${esc(s.c.id)}" data-u="${esc(c.y.uid)}">${tL('호출','Call')}</button>`:''}</span>`;}).join('')}</div>`));
   if(a.nxt)H.push(row(tL('다음 근무 출근 조정','Later report for the next duty'),tL(`다음 근무 ${esc(a.nxt.z.p.code)}의 출근 시각 ${ocAt(a.nxt.s0,T)} → ${ocAt(a.nxt.s1,T)} 변경 시 최소 휴식을 채웁니다. 그 근무의 첫 편도 같은 시간만큼 늦어집니다.`,`Moving the report time of the next duty ${esc(a.nxt.z.p.code)} from ${ocAt(a.nxt.s0,T)} to ${ocAt(a.nxt.s1,T)} meets the minimum rest. Its first flight is delayed by the same amount.`),`<button class="btn sm" data-cw="ocpair" data-id="${esc(a.nxt.z.p.id)}">${tL('페어링 열기','Open pairing')}</button>`));
+  if(!a.sby.length&&q.i0===0&&a.late&&r.F.some(v=>v.f.some(f=>f.duty===p.id)))H.push(row(tL('대기 승무원 호출','Call standby crew'),tL('지연이 커서 늦춘 출근 시각이 이 페어링의 근무 시간 밖입니다. 페어링 수정에서 시각을 먼저 변경한 뒤 호출해 주세요.','The delay is so long that the later report time falls outside this pairing. Change the pairing times first, then call standby crew.'),`<button class="btn sm" data-cw="ocpair" data-id="${esc(p.id)}">${tL('페어링 열기','Open pairing')}</button>`));
   if(!a.sby.length&&q.i0>0&&r.F.some(v=>v.f.some(f=>f.duty===p.id)))H.push(row(tL('대기 승무원 호출','Call standby crew'),tL('이미 출발한 근무라 기지의 대기 승무원으로 변경할 수 없습니다.','This duty has already departed, so base standby crew cannot take over.')));
   for(const s of a.swap){const z=s.z;H.push(row(tL(`근무 교환 후보 · ${esc(z.p.code)}`,`Duty swap candidate · ${esc(z.p.code)}`),tL(`${esc(z.G.filter(g=>!g.g.dh).map(g=>g.g.fl).join(' · '))} 승무원(${ocAt(z.p.s,T)} 출근)이 이 편을 맡고, 지금 승무원이 그 근무를 맡으면 두 근무 모두 규정 안에 듭니다. 적용은 두 페어링에서 배정을 변경합니다.`,`If the crew of ${esc(z.G.filter(g=>!g.g.dh).map(g=>g.g.fl).join(' · '))} (report ${ocAt(z.p.s,T)}) take this flight and the current crew take theirs, both duties stay within limits. Apply by changing assignments in both pairings.`),`<button class="btn sm" data-cw="ocpair" data-id="${esc(z.p.id)}">${tL('페어링 열기','Open pairing')}</button>`));}
   if(a.rest)H.push(row(tL('휴식 뒤 운항','Operate after rest'),tL(`${esc(a.rest.at)}에서 최소 휴식 ${CREWR.fmt(a.rest.need)} 뒤 ${ocAt(a.rest.rep,T)}부터 다시 출근할 수 있습니다.`,`After a minimum rest of ${CREWR.fmt(a.rest.need)} at ${esc(a.rest.at)}, the crew can report again from ${ocAt(a.rest.rep,T)}.`)));
@@ -19367,7 +19369,7 @@ async function cwOcAct(k,v,id,b){const R=CW.ocR;
     if(!await ask(tL(`${p.code} ${pos}: ${s.u.nm} → ${c.u.nm}(대기)로 변경하고 바로 공지하시겠습니까?${a.rs?` 출근 시각은 ${ocAt(a.rs,R.T)}입니다.`:''}\n${s.u.nm}님에게 근무 취소 알림이, ${c.u.nm}님에게 새 근무 알림이 발송됩니다.`,`${p.code} ${pos}: change ${s.u.nm} to ${c.u.nm} (standby) and publish now?${a.rs?` Report time ${ocAt(a.rs,R.T)}.`:''}\n${s.u.nm} receives a cancellation notice and ${c.u.nm} receives the new duty.`)))return;
     OC.busy=1;try{const g=await gApi('POST','crew/assign',Object.assign({pair:p.id,pos:s.c.pos,uid:c.y.uid,replace:s.c.id,sby:c.y.id},a.rs?{rs:a.rs}:{}));
       if(!g.ok){noticeMsg(tL(`${c.u.nm}님으로 변경하지 못했습니다(${g.err||'오류'}). ${s.u.nm}님 배정은 그대로입니다.`,`Could not change to ${c.u.nm} (${g.err||'error'}). ${s.u.nm} stays assigned.`),1);return;}
-      const pb=await gApi('POST','crew/publish',{from:a.rs||p.s,to:(a.rs||p.s)+1});
+      const pb=await gApi('POST','crew/publish',{from:a.rs||p.s,to:(a.rs||p.s)+1,uids:[c.y.uid]});
       noticeMsg(pb.ok?tL(`${p.code}: ${s.u.nm} → ${c.u.nm}로 변경하고 공지했습니다.`,`${p.code}: changed ${s.u.nm} to ${c.u.nm} and published.`):tL(`${p.code}: ${c.u.nm}님으로 변경했지만 공지하지 못했습니다(${pb.err||'오류'}). 「스케줄 계획」에서 확정해 주세요.`,`${p.code}: changed to ${c.u.nm}, but publishing failed (${pb.err||'error'}). Publish it in Roster planning.`),!pb.ok);CW.apP=null;cwLoad();}finally{OC.busy=0;}return;}}
 
 // 급여 계산 규칙(한국 기준) — 순수 계산(저장 · 화면 없음). 화면과 서버가 같은 파일을 씀.  © ac-note.com
