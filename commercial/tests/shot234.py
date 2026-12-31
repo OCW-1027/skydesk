@@ -66,6 +66,19 @@ async def main():
                     async def rttl(r):h2.append(1);await r.fulfill(json={'ok':True,'src':'adsb.lol (ODbL)','ttl':300,'t':0,'ac':[]})
                     await A.route('**/api/g/adsb?*',rttl);await A.click('#lvPosGo');await A.wait_for_timeout(600);await A.evaluate('__adsAuto()');await A.wait_for_timeout(600)
                     chk(len(h2)==1,'PC: 간격 동안 자동 갱신 쉼',h2);await A.click('#lvPosGo');await A.wait_for_timeout(600);chk(len(h2)==2,'PC: 직접 불러오기는 조회',h2);await A.unroute('**/api/g/adsb?*')
+                if dv=='PC':   # 3.199.1 실제 시각으로 고름: 지연되어 비행 중 · 아직 출발 전 · 이미 도착
+                    v=await A.evaluate('''async()=>{const now=Math.floor(Date.now()/60000),LV=window.__tw.LV,{adsAir:__adsAir,genLegs:genLegsT,lvCfg}=window.__adsT,c0=lvCfg(),s0=[c0.src,c0.mode],lvModeT=x=>{if(x===1){c0.src=c0.src==='off'?'demo':c0.src;c0.mode=1;}else{[c0.src,c0.mode]=s0;}return 0;},L0=__adsAir(),L=L0.filter(l=>!l.ovr).slice(0,3),old=LV.recs,m0=lvModeT(1);
+                      LV.recs={};const all=genLegsT(now-1440,now+60).filter(l=>!l.cnl&&l.kind!=='F'),late=all.filter(l=>l.arr0<now-200&&l.arr0>now-400)[0];
+                      LV.recs[L[0].id]={id:L[0].id,std:L[0].pD,sta:L[0].pA,atd:null,etd:now+30,st:'DLY'};LV.recs[L[1].id]={id:L[1].id,std:L[1].pD,sta:L[1].pA,atd:L[1].pD,ata:now-2,st:'ARR'};
+                      if(late)LV.recs[late.id]={id:late.id,std:late.dep0,sta:late.arr0,atd:late.dep0+300,eta:now+20,st:'DEP'};
+                      const I=__adsAir().map(l=>l.id),r=[I.includes(L[0].id),I.includes(L[1].id),I.includes(L[2].id),!!late,late&&I.includes(late.id)];LV.recs=old;lvModeT(m0);
+                      let mx=0;for(let t=0;t<1440;t+=10){const x=now+t;mx=Math.max(mx,genLegsT(x-1440,x+60).filter(l=>!l.cnl&&l.kind!=='F'&&l.dep<=x&&l.arr>=x).length);}return [r,mx,L0.length];}''')
+                    chk(v[0]==[False,False,True,True,True],'PC: 출발 전 · 도착한 편은 빼고, 늦어져 비행 중인 편은 넣음',v);print('     하루 가운데 동시에 비행 중인 최대 편수',v[1])
+                    o=[]
+                    async def rovr(r):
+                        q=re.search(r'c=([^&]+)',r.request.url).group(1).replace('%2C',',').split(',');o.append(q);await r.fulfill(json={'ok':True,'src':'adsb.lol (ODbL)','t':0,'ac':[{'q':x,'k':'c','none':1} if i%2 else {'q':x,'k':'c','cs':x,'r':'HL8000','lat':35,'lon':129,'alt':30000,'gnd':0,'gs':440,'trk':90,'seen':3} for i,x in enumerate(q)]})
+                    await A.route('**/api/g/adsb?*',rovr);await A.click('#lvPosGo');await A.wait_for_timeout(700);m3=await A.inner_text('#lvPosMsg');t3=await A.inner_text('#lvPosTbl');n=await A.evaluate("__adsT.adsAir().length");await A.unroute('**/api/g/adsb?*')
+                    chk(len(o)==1 and len(o[0])<=40 and '예상 위치로 표시' in m3 and '바다 위' in m3,'PC: 한 번에 조회 · 수신되지 않은 이유 안내',[len(o),n,m3])
                 if dv=='PC':await A.evaluate("document.getElementById('lvPos').scrollIntoView()");await A.screenshot(path='/tmp/shot234.png')
                 await cx.close()
             await b.close()

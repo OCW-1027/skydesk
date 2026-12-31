@@ -8,7 +8,14 @@ const ADS_ICAO={TW:'TWB','7C':'JJA',LJ:'JNA',BX:'ABL',RS:'ASV',ZE:'ESR',KE:'KAL'
   QF:'QFA',NZ:'ANZ',UA:'UAL',DL:'DAL',AA:'AAL',AC:'ACA',AF:'AFR',KL:'KLM',LH:'DLH',BA:'BAW',EK:'UAE',QR:'QTR',EY:'ETD',TK:'THY',SU:'AFL',AY:'FIN'};
 function adsCs(fn){const s=String(fn||'').toUpperCase().replace(/\s+/g,'');let m=/^([A-Z]{3})(\d{1,4})([A-Z]?)$/.exec(s);if(m)return m[1]+String(+m[2])+m[3];
   m=/^([A-Z0-9]{2})(\d{1,4})([A-Z]?)$/.exec(s);if(!m)return '';const p=ADS_ICAO[m[1]];return p?p+String(+m[2])+m[3]:'';}
-function adsAir(){const now=Math.floor(Date.now()/60000);return genLegs(now-1440,now+60).filter(l=>!l.cnl&&l.kind!=='F'&&l.dep<=now&&l.arr>=now&&!(lvMode()&&LV.recs[l.id]&&LV.recs[l.id].st==='CNL')).sort((a,b)=>a.dep-b.dep).slice(0,30);}
+/* 3.199.1 지금 떠 있을 편: 실시간 운항 자료가 있으면 실제 · 예상 시각으로 판정(아직 출발하지 않은 편 · 이미 도착한 편은 빼고, 늦어져 아직 비행 중인 편은 넣음).
+   도착 시각을 넘긴 편은 60분까지 함께 조회하고, 비행 중인 위치를 받았을 때만 표시(ovr). 한 번에 조회할 수 있는 40편을 넘으면 최근에 출발한 편부터 */
+function adsAir(){const now=Math.floor(Date.now()/60000),A=[],B=[];
+  for(const l of genLegs(now-1620,now+60)){if(l.cnl||l.kind==='F')continue;const o=lvMode()?LV.recs[l.id]:null;
+    if(o&&(o.st==='CNL'||o.ata!=null||o.atd==null&&o.etd!=null&&o.etd>now))continue;
+    const p0=l.dep0??l.dep,p1=l.arr0??l.arr,T=lvTimes(l,o)||{dep:p0,arr:p1};if(T.dep>now||T.arr<now-60)continue;
+    const x=Object.assign({},l,{dep:T.dep,arr:T.arr,pD:p0,pA:p1});if(T.arr>=now)A.push(x);else{x.ovr=1;B.push(x);}}
+  const f=(a,b)=>b.dep-a.dep;return A.sort(f).concat(B.sort(f)).slice(0,40-ADS.man.length).sort((a,b)=>a.dep-b.dep);}
 function adsManSet(){
   const v=($('lvPosQ')||{}).value||'',unique=new Map();
   const tokens=v.trim().toUpperCase().replace(/(^|[,\s])([A-Z]{3}|[A-Z0-9]{2})\s+(\d{1,4}[A-Z]?)(?=$|[,\s])/g,'$1$2$3');
@@ -77,16 +84,17 @@ function adsList(){
   return flights.map(l=>{
     const r=prev.get(l.id),a=r&&r.l.tail===l.tail&&r.l.fn===l.fn?r.a:!adsCs(l.fn)?{none:1,nokey:1}:{none:1,sch:1};
     return {l,a,p:a.none?adsEst(l):a};
-  }).concat(ADS.err?[]:(ADS.manRows||[]).filter(r=>!scheduled.has(r.q)).map(r=>Object.assign({},r,{p:r.a.none?null:r.a})));
+  }).filter(x=>!x.l.ovr||!x.a.none&&!x.a.gnd).concat(ADS.err?[]:(ADS.manRows||[]).filter(r=>!scheduled.has(r.q)).map(r=>Object.assign({},r,{p:r.a.none?null:r.a})));
 }
 function adsDraw(){const tb=$('lvPosTbl'),mp=$('lvPosMap'),m=$('lvPosMsg');if(!tb||!mp)return;
   const S=adsList();
   if(m)m.textContent=ADS.err||(ADS.rows?tL(`${S.filter(x=>!x.a.none).length} / ${S.length}편 수신 · ${new Date(ADS.at).toTimeString().slice(0,5)} 기준${ADS.src?' · 자료 '+ADS.src:''}`,`${S.filter(x=>!x.a.none).length} / ${S.length} flights received · as of ${new Date(ADS.at).toTimeString().slice(0,5)}${ADS.src?' · source '+(ADS.src==='fake (시험)'?'test feed':ADS.src):''}`):'');
+  {const n=ADS.err||!ADS.rows?0:S.filter(x=>x.a.none&&!x.l.man&&!x.a.sch).length;if(m&&n)m.textContent+=' · '+tL(`수신되지 않은 ${n}편은 예상 위치로 표시(바다 위 · 수신기가 적은 지역에서는 받을 수 없음)`,`${n} not received, shown at estimated positions (no coverage over the sea or where receivers are few)`);}
   if(m&&!ADS.err&&ADS.note)m.textContent+=' · '+ADS.note;
   if(!S.length){tb.innerHTML='<tr><td class="c">지금 스케줄상 비행 중인 편이 없습니다.</td></tr>';mp.innerHTML=adsMap([]);return;}
   const hm2=(mi,ap)=>hm(mi,sOff(ap,mi)).replace(/^(\d\d)(\d\d)$/,'$1:$2');
   tb.innerHTML='<tr><th>편명</th><th>등록부호</th><th>구간</th><th>계획(현지)</th><th>상태</th><th>고도(ft)</th><th>속도(kt)</th><th>방향</th><th>위치</th><th>마지막 수신</th></tr>'+S.map(({l,a,p})=>{const ok=!a.none;
-    return `<tr><td class="c mono"><b>${esc(l.fn)}</b></td><td class="c mono">${esc(l.tail||(!a.none&&a.r)||'–')}${ok&&a.r&&l.tail&&a.r!==l.tail?` <small class="ngc" title="${tL('수신한 등록부호','Received registration')}">${esc(a.r)}</small>`:''}</td><td class="c mono">${l.man?tL('직접 찾기','Lookup'):esc(l.from)+'–'+esc(l.to)}</td><td class="c mono nw">${l.man?'–':hm2(l.dep,l.from)+' → '+hm2(l.arr,l.to)}</td>
+    return `<tr><td class="c mono"><b>${esc(l.fn)}</b></td><td class="c mono">${esc(l.tail||(!a.none&&a.r)||'–')}${ok&&a.r&&l.tail&&a.r!==l.tail?` <small class="ngc" title="${tL('수신한 등록부호','Received registration')}">${esc(a.r)}</small>`:''}</td><td class="c mono">${l.man?tL('직접 찾기','Lookup'):esc(l.from)+'–'+esc(l.to)}</td><td class="c mono nw">${l.man?'–':hm2(l.pD??l.dep,l.from)+' → '+hm2(l.pA??l.arr,l.to)}</td>
       <td class="c">${ok?(a.gnd?'<span class="msg">지상</span>':'<span class="okc">수신 중</span>'):a.unavailable?`<span class="msg">${l.man||!p?tL('조회 실패','Lookup failed'):tL('조회 실패 · 예상 위치','Lookup failed · Estimated position')}</span>`:l.man?`<span class="msg">${a.nokey?tL('찾을 값 없음','Unknown identifier'):tL('수신 없음','No signal')}</span>`:a.sch?'<span class="msg">예상 위치</span>':a.nokey?'<span class="msg">찾을 값 없음 · 예상 위치</span>':'<span class="msg">수신 없음 · 예상 위치</span>'}</td><td class="c mono">${ok&&!a.gnd&&a.alt!=null?a.alt.toLocaleString():'–'}</td><td class="c mono">${ok&&a.gs!=null?a.gs:'–'}</td><td class="c mono">${ok&&a.trk!=null?a.trk+'°':'–'}</td><td class="c mono nw">${p?p.lat.toFixed(2)+', '+p.lon.toFixed(2):'–'}</td><td class="c mono">${ok&&a.seen!=null?tL(a.seen+'초 전',a.seen+' s ago'):'–'}</td></tr>`;}).join('');
   mp.innerHTML=adsMap(S);}
 /* 평면 지도 — v: w(세계, 경도 −25 ~ 335) · r(운항 지역: 지금 비행 중인 편과 그 공항을 감싸는 범위) */
@@ -188,4 +196,4 @@ setInterval(()=>{const pg=$('pLive');if(document.visibilityState==='visible'&&pg
 
 document.addEventListener('keydown',e=>{if(e.target.id==='lvPosQ'&&e.key==='Enter'){e.preventDefault();adsLoad();}});
 {const q=$('lvPosQ');try{if(q&&localStorage.sdAdsQ)q.value=localStorage.sdAdsQ;}catch(e){}}
-window.__ADS=ADS;window.__adsAuto=()=>adsAuto();
+window.__ADS=ADS;window.__adsAuto=()=>adsAuto();window.__adsT={adsAir,genLegs,lvCfg};
