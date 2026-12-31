@@ -156,6 +156,21 @@ If the bar chart already has the actual departure and arrival times, select **Fi
 3) **In flight**. Each flight shows its actual departure, estimated arrival and any delay.
 4) **Name**. Select it to open that person's duty.
 @tip When a flight is late or cancelled, this is a quick way to find crew who are already at the airport.
+### Seeing how delays and cancellations affect crew
+「Day-of control」 shows flights that are running late and the duties of the crew on them. Duties that will exceed the flight duty period or rest limits because of the delay appear at the top as 「Limit exceeded」.
+1) **Flight · Delay (min)**. Try a what-if delay or cancellation on a flight that has not departed. What-ifs are calculated on this screen only and are not saved.
+2) **Duties affected**. The delay carries over to the next flight of the same aircraft and to the next flight of the same crew. 「Low margin」 marks duties that reach the limit within 30 minutes.
+3) **Show alternatives**. Lists the options available for that duty.
+@tbl
+Alternative|When it appears|What it does
+Later report time|The crew have not reported yet|Tells you whether a later report keeps the duty within limits. Save the change in the pairing.
+Call standby crew|The first flight has not departed|Lists standby crew who meet the rules. **Call** changes the assignment and notifies both people.
+Later report for the next duty|Rest before the next duty is too short|Tells you the report time that meets the minimum rest.
+Duty swap candidate|Another duty departs from the same airport|Shows a duty where both crews stay within limits if they swap.
+Operate after rest|The crew have already flown a sector|The earliest time the crew can report again after minimum rest.
+Aircraft options|The flight is late because of the aircraft|Opens the bar chart window that compares another aircraft, delayed operation and cancellation.
+@tip When you call standby crew, their report time follows the delayed departure. The called crew member sees that report time in 「My schedule」.
+@warn 28-day and annual totals are not calculated here. Check them in 「Compliance」.
 
 ## rule | Rules and qualifications | 3
 ### Rule check

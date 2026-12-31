@@ -1711,6 +1711,8 @@ const I18N_MSG=Object.assign(Object.create(null),{
 "그 자리는 이미 찼습니다.":"This position is already filled.",
 "{0}님은 {1} 기간이라 배정할 수 없습니다.":"{0} cannot be assigned: {1}.",
 "규정에 맞지 않아 배정할 수 없습니다.":"This cannot be assigned because it breaks a rule.",
+"출근 시각은 대기 호출로 비행 근무에 배정할 때만 지정할 수 있습니다.":"A report time can only be set when assigning a flight duty by standby call.",
+"출근 시각이 올바르지 않습니다.":"The report time is not valid.",
 "규정을 넘겨 배정하려면 관리 권한과 사유가 필요합니다.":"Assigning beyond the rules requires management permission and a reason.",
 "한도를 넘겨 배정하려면 관리 권한과 사유가 필요합니다.":"Assigning beyond the limit requires management permission and a reason.",
 "운항이 끝난 근무는 배정 해제할 수 없습니다.":"A duty that has been operated cannot be unassigned.",

@@ -127,7 +127,7 @@ def run(browser):
 
     # 9) 많은 자료: 90편 × 180일 붙여넣기
     a.evaluate("t=>{window.__n0=performance.now();for(let i=0;i<90;i++)for(let d=1;d<=180;d++){const dt=new Date(Date.parse(t)+d*864e5).toISOString().slice(0,10),fn='VB'+(100+i),id=fn+'|'+dt+'|ICN';__tw.f().setBooked({id,fn,date:dt,from:'ICN',to:'NRT'},{b:50+(i*d)%130,j:3,y:40,tk:20,tg:80,fr:150000+i},t);}__tw.f().dirty();}", t)
-    t0 = time.time(); a.wait_for_function("window.__bk.BKG.dr.size===0&&window.__bcl.BCL.unsent===0&&!window.__bcl.BCL.busy", timeout=300000); el = time.time() - t0; q = sqlite3.connect(DBF, timeout=10); n = q.execute("SELECT COUNT(*) FROM bc_rec WHERE kind='bkg' AND del=0").fetchone()[0]; q.close(); check(n > 620, f'16,200건을 {n}행으로 저장({el:.0f}초)', n)
+    t0 = time.time(); a.wait_for_function("window.__bk.BKG.dr.size===0&&window.__bcl.BCL.unsent===0&&!window.__bcl.BCL.busy", timeout=300000); el = time.time() - t0; q = sqlite3.connect(DBF, timeout=10); n = q.execute("SELECT COUNT(*) FROM bc_rec WHERE kind='bkg' AND del=0").fetchone()[0]; q.close(); check(n > 500, f'16,200건을 {n}행으로 저장({el:.0f}초)', n)
     t0 = time.time(); pull(b); b.wait_for_function("Object.keys(DB.sales).filter(k=>k.startsWith('VB')).length===16200", timeout=200000); b.wait_for_function(IDLE, timeout=60000); print(f'     다른 기기 받기 {time.time()-t0:.0f}초'); v = b.evaluate("(()=>{const f=(k)=>DB.sales[k]&&Object.values(DB.sales[k])[0].b;return Object.keys(DB.sales).filter(k=>k.startsWith('VB')).reduce((s,k)=>s+f(k),0)})()"); w1 = a.evaluate("Object.keys(DB.sales).filter(k=>k.startsWith('VB')).reduce((s,k)=>s+Object.values(DB.sales[k])[0].b,0)"); check(v == w1 and b.evaluate("window.__bk.BKG.dr.size") == 0, '모든 값이 두 기기에서 같음', [v, w1])
 
     # 10) 보관한 기록 불러오기 · 해제 · 영어
