@@ -17,7 +17,9 @@ const cwAuto=()=>(CW.cfg&&CW.cfg.set&&CW.cfg.set.auto)||{};   /* 3.52.1 회사 �
 const cwBaseOf=b=>{for(const k of CW_BASES)if(CREWA.DEF.bases[k].includes(b)||k===b)return k;return b;};
 const cwMoRange=()=>{const lo=CW.moYm,hi=cwMonth(lo,1);return [lo,hi];};
 const cwDmRange=()=>{const lo=CW.dmYm||(CW.dmYm=CW.moYm||cwMonth(cwNow(),1));return [lo,cwMonth(lo,1)];};   /* W522-01: 시연 달은 월간 편성 달과 따로 */
-const cwCfgSig=()=>JSON.stringify(cwAuto());
+/* 3.201.0(필수 6): 자동 편성 엔진에 회사의 규정 값 · 등급 대체 설정을 넘김 — 서버 저장과 같은 기준으로 후보를 고름. 비교 서명에도 넣어, 바뀌면 미리 보기를 버림 */
+const cwRuleSet=()=>((CW.cfg||{}).set||{}).rules||{},cwFillSet=()=>(CW.cfg||{}).fill||null;CREWA.setEnv(()=>({rules:cwRuleSet(),fill:cwFillSet()}));
+const cwCfgSig=()=>JSON.stringify([cwAuto(),cwRuleSet(),cwFillSet()]);
 /* W522-03: 계산 · 등록 전에 서버의 최신 규정 값을 다시 읽음 — 다른 탭 · 다른 사람이 변경했으면 미리 보기를 버림 */
 async function cwCfgSync(){const c=await gApi('GET','crew/cfg');if(!c.ok)return false;const a=cwCfgSig();CW.cfg=c;if(a!==cwCfgSig()){CW.moGen=null;CW.moOut=null;CW.dm=null;CW.cfE=null;return true;}return false;}
 const cwWc=()=>(CW.moI&&CW.moI.wc)||{duty:9,pub:3,pair:4,person:8,alert:3};
@@ -247,7 +249,7 @@ function cwAl(el){$('cwTtl').textContent='편성 필요';$('cwBar').innerHTML=`<
   el.innerHTML=`<div class="wkchips">${ch('','처리할 것')}${ch('done','처리한 것')}</div>${st}<p class="msg">바차트(통제 · 영업이 함께 사용하는 PDC)에서 확정된 달의 편이 추가 · 결항 · 시각 변경 · 기재 변경되면 이곳에 표시됩니다. 바차트에서 되돌리면 자동으로 닫힙니다.</p>${CW.alSt!=='done'&&(CW.hc||[]).length?`<h4 class="cwhcH">인사 · 휴가 변동으로 변경해야 할 근무 ${cwN(CW.hc.length)}건 <small class="msg">입사 전 · 휴직 · 퇴직 · 정직 기간에 남아 있는 배정</small></h4>${CW.hc.map(c=>`<div class="cwal${c.s-cwNow()<48*cwH?' soon':''}"><div>${cwPill('cancel','인사 · 휴가 변동')} <b>${esc(c.nm)}</b> ${esc(c.code)} · ${CW_POS[c.pos]||esc(c.pos)} <span class="tnd">${cwDay(c.s)} ${cwHm(c.s)}</span><p class="msg">${esc(c.why)} · ${c.st==='pub'?'확정된 근무':'작성 중'}</p></div><div class="cwda">${cwCan('plan')?`<button class="btn sm pri" data-cw="hcfix" data-id="${esc(c.id)}">자동 교체</button><button class="btn sm" data-cw="hcopen" data-id="${esc(c.id)}">페어링 열기</button>`:''}</div></div>`).join('')}<h4 class="cwhcH">바차트 변경</h4>`:''}${A.map(row).join('')||'<p class="msg">처리할 변경이 없습니다.</p>'}`;}
 /* 시각 변경 · 기재 변경 · 결항 → 그 페어링에 반영(배정된 승무원은 서버가 사람마다 규정 · 겹침 · 기종을 다시 점검 — 안 맞으면 변경하지 않음) */
 async function cwAlFix(id){const a=(CW.al||[]).find(x=>x.id===id);if(!a)return;const I=a.info;
-  const g=await gApi('GET',`crew/pairs?from=${I.dep-2*cwDy}&to=${I.dep+cwDy}`);if(!g.ok){noticeMsg(g.err||'페어링을 불러오지 못했습니다.',1);return;}
+  const g=await cwPairs(I.dep-2*cwDy,I.dep+cwDy);if(!g.ok){noticeMsg(g.err||'페어링을 불러오지 못했습니다.',1);return;}
   const P=(g.rows||[]).find(x=>x.id===I.pair&&x.st==='open');if(!P){noticeMsg('페어링을 찾지 못했습니다. 이미 취소되었으면 「처리 완료」를 눌러 주세요.',1);return;}
   const L=(P.legs||[]).map(l=>Object.assign({},l)),n=(P.crew||[]).filter(c=>c.st!=='cancel').length,pubN=(P.crew||[]).filter(c=>c.st==='pub').length,done=(how,x)=>gApi('POST',`crew/alerts/${encodeURIComponent(x||id)}`,{how});
   if(a.kind==='cnl'){const C=new Map((cwBcLegs(P.s-cwDy,P.e+cwDy)||[]).map(l=>[l.k,l])),op=L.filter(l=>!l.dh),left=op.filter(l=>l.k&&C.has(l.k)&&!C.get(l.k).cnl);

@@ -57,7 +57,7 @@ const hmArea=()=>{const c=k=>canPage(k);return {sal:c('dash')||c('entry')||c('si
 const hmOk=c=>{if(hmCfg().off[c])return false;const A=hmArea(),r=hmRole(),g=HMCAT[c][2];if(['sal','ops','pln'].includes(g)&&!A[g])return false;if(g==='all'&&!(A.sal||A.ops||A.pln))return false;return r==='all'||g===r||g==='all'||g==='gw';};
 /* 승무원: 홈의 「다음 근무」 · 「내 근무 일정(14일)」 — 확정 · 운항 완료 근무만(내 스케줄과 같은 기준) */
 const HMCR={rows:null,at:0,busy:0};
-async function hmCrewLoad(){if(HMCR.busy||(HMCR.rows&&Date.now()-HMCR.at<120e3))return false;HMCR.busy=1;try{const n=Date.now(),r=await gApi('GET',`crew/pairs?from=${n-864e5}&to=${n+15*864e5}`),me=GS.me&&GS.me.id;
+async function hmCrewLoad(){if(HMCR.busy||(HMCR.rows&&Date.now()-HMCR.at<120e3))return false;HMCR.busy=1;try{const n=Date.now(),r=await gApi('GET',`crew/pairs?mine=1&from=${n-864e5}&to=${n+15*864e5}`),me=GS.me&&GS.me.id;
     HMCR.rows=r.ok?(r.rows||[]).map(x=>Object.assign({},x,{me:(x.crew||[]).find(c=>c.uid===me&&['pub','done'].includes(c.st))})).filter(x=>x.me&&x.e>n).sort((a,b)=>a.s-b.s):[];HMCR.at=Date.now();return true;}catch(e){HMCR.rows=[];return false;}finally{HMCR.busy=0;}}
 const hmCrewNext=()=>(HMCR.rows||[])[0]||null;
 function hmCrewBox(){const L=(HMCR.rows||[]).slice(0,8);return `<div class="hmbox"><h4>내 근무 일정 <span class="msg">확정 근무 · 14일</span> <button class="btn sm" data-hk="crw">내 스케줄</button></h4>${HMCR.rows==null?'<p class="msg">불러오는 중…</p>':L.length?L.map(x=>`<div class="hmr"><span class="mono">${esc(cwDay(x.s))} ${esc(cwHm(x.s))}</span> <b class="mono">${esc(x.code||'')}</b> <span class="msg">${esc(x.note||'')}</span></div>`).join(''):'<p class="msg">앞으로 14일 안의 확정 근무가 없습니다.</p>'}</div>`;}

@@ -2,6 +2,8 @@
 // 용어: 로테이션 = 기지를 떠나 기지로 돌아오는 한 묶음(하루 또는 여러 날). 근무(duty) = 쇼업 ~ 근무 종료 한 번. 서버에는 근무 하나가 페어링 한 줄(같은 로테이션은 rot가 같음).
 // 시각은 UTC 밀리초. 설정의 분 · 시간 값은 회사마다 변경할 수 있게 모두 cfg로 받음(DEF는 기본값).
 const CREWA = (() => {
+  /* 3.201.0(필수 6): 화면이 넘겨 두는 회사 설정(규정 값 rules · 등급 대체 fill). 부르는 쪽이 opt 로 주면 그것이 먼저 — 주지 않았을 때만 씀. 시험 · 서버에서는 설정하지 않으면 기본값 */
+  let ENVF = null; const ENV = () => (ENVF && ENVF()) || {};
   const H = 3600e3, MIN = 60e3, D = 24 * H;
   const DEF = {
     showUp: { dom: 120, intl: 120 },     // 쇼업: 첫 출발 몇 분 전(공항 브리핑실 기준)
@@ -36,7 +38,7 @@ const CREWA = (() => {
        ② 남은 기지 출발편: 나가서 체류한 뒤 돌아오는 로테이션  ③ 그래도 남은 편: 편승(우리 편에 승객으로) · 지상 이동으로 보내거나 데려옴
      만든 로테이션은 모두 CREWR로 점검(운항 · 객실 위반 0건). 편 하나는 로테이션 하나에만 들어감 */
   function pairGen(legsIn, cfgIn, opt) {
-    opt = opt || {}; const cfg = config(cfgIn), rules = CREWR.config(opt.rules || {}), tzMap = opt.tz || {}, baseOf = invert(cfg.bases), fleetOf = invert(cfg.fleets);
+    opt = opt || {}; const cfg = config(cfgIn), rules = CREWR.config(opt.rules || ENV().rules || {}), tzMap = opt.tz || {}, baseOf = invert(cfg.bases), fleetOf = invert(cfg.fleets);
     const from = opt.from == null ? -Infinity : opt.from, to = opt.to == null ? Infinity : opt.to, covered = opt.covered || null, CAP = opt.cap || 60;
     const legs = legsIn.filter(l => !l.cnl && l.arr > l.dep && !(covered && covered.has(l.k))).map(l => ({ k: l.k, fl: l.fn, from: l.from, to: l.to, dep: l.dep, arr: l.arr, ty: cfg.typeOf[l.ty] || l.ty, fleet: fleetOf[l.ty] || fleetOf[cfg.typeOf[l.ty]] || 'NB', seats: l.seats || 189, dom: l.dom ? 1 : 0, fer: l.kind === 'F' ? 1 : 0, fp: l.kind === 'F' ? l.fp || 'gen' : '', fcc: l.fcc ? 1 : 0 })).sort((a, b) => a.dep - b.dep || (a.k < b.k ? -1 : 1));
     const DEP = {}, ARR = {}; for (const l of legs) { (DEP[l.from] = DEP[l.from] || []).push(l); (ARR[l.to] = ARR[l.to] || []).push(l); } for (const k of Object.keys(ARR)) ARR[k].sort((a, b) => a.arr - b.arr);
@@ -178,7 +180,7 @@ const CREWA = (() => {
      반드시 지킴: 자격(직군 · 등급 · 기종) · 기지 · 겹침 · 승인된 휴가/사전 배정(busy) · CREWR 규정 · 달 최소 휴무 · 연속 근무 상한 · 달 승무시간 상한
      균형(점수가 낮은 사람부터): 달 승무시간(목표 대비) · 지난 달들의 편차 · 같은 노선 투입 횟수(기대 횟수 대비) · 근무일 · 이른 출근 · 야간 · 주말 · 대기 횟수 */
   function rosterInit(inp, cfgIn, opt) {
-    opt = opt || {}; const cfg = config(cfgIn), rules = CREWR.config(opt.rules || {}), tz = cfg.tz, baseOf = invert(cfg.bases), fleetOf = invert(cfg.fleets), FILL = opt.fill || { CAP: ['CAP'], FO: ['FO'], PUR: ['PUR'], CC: ['CC', 'PUR'] };
+    opt = opt || {}; const cfg = config(cfgIn), rules = CREWR.config(opt.rules || ENV().rules || {}), tz = cfg.tz, baseOf = invert(cfg.bases), fleetOf = invert(cfg.fleets), FILL = opt.fill || ENV().fill || { CAP: ['CAP'], FO: ['FO'], PUR: ['PUR'], CC: ['CC', 'PUR'] };
     const mLo = inp.from == null ? -Infinity : dayNo(inp.from, tz), mHi = inp.to == null ? Infinity : dayNo(inp.to, tz);
     const grp = b => baseOf[b] || b, known = opt.known == null ? (inp.from || 0) - 40 * D : opt.known;
     const ymOf = d => d.ym || ymd(d.s, tz).slice(0, 7);
@@ -344,6 +346,6 @@ const CREWA = (() => {
     for (const s of srv) { if (s.dh || s.dep < from || s.dep >= to) continue; const l = C.get(s.k); if (!l || l.cnl) out.push({ kind: 'cnl', k: s.k, fn: s.fl || (s.k || '').split('|')[0], from: s.from, to: s.to, dep: s.dep, arr: s.arr, pair: s.pair, code: s.code, n: s.n || 0, gone: l ? 0 : 1 }); }
     return out.sort((a, b) => (a.at != null ? a.at : a.dep) - (b.at != null ? b.at : b.dep) || (a.k < b.k ? -1 : 1));
   }
-  return { DEF, config, pairGen, standbyGen, sizing, roster, rosterInit, rosterPlan, rosterOne, rosterRelax, rosterStats, diffLegs };
+  return { DEF, config, pairGen, standbyGen, sizing, roster, rosterInit, rosterPlan, rosterOne, rosterRelax, rosterStats, diffLegs, setEnv: f => { ENVF = typeof f === 'function' ? f : null; } };
 })();
 if (typeof globalThis !== 'undefined') globalThis.CREWA = CREWA;

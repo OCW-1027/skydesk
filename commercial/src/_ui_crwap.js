@@ -7,7 +7,7 @@ function cwFx(g,a,b){const L=cwFxMap(a,b)[(g.fl||'')+'|'+g.from]||[];let l=null,
   const o=opxPick(l,lvMode()?LV.recs[l.id]:null)||{};if(l.cnl||o.st==='CNL')return {dep:l.dep*6e4,arr:l.arr*6e4,cnl:1};
   const dep=o.atd!=null?o.atd:o.etd!=null?o.etd:l.dep,arr=o.ata!=null?o.ata:o.eta!=null?o.eta:dep+(l.arr-l.dep);return {dep:dep*6e4,arr:arr*6e4,da:o.atd!=null?1:0,aa:o.ata!=null?1:0,dl:Math.round(dep-l.dep0),bc:1};}
 async function cwApLoad(k){const T=CW.apT||cwNow(),D=5*cwDy;if(CW.apP&&T>=CW.apP.lo+4*cwDy&&T<=CW.apP.hi-4*cwDy&&CW.apP.at>cwNow()-6e4)return;
-  const lo=cwStart(T)-D,hi=cwStart(T)+D+cwDy,[p,pp]=await Promise.all([gApi('GET',`crew/pairs?from=${lo}&to=${hi}`),CW.people?Promise.resolve({ok:true,rows:CW.people}):gApi('GET','crew/people')]);if(k!==CW.seq)return;
+  const lo=cwStart(T)-D,hi=cwStart(T)+D+cwDy,[p,pp]=await Promise.all([cwPairs(lo,hi),CW.people?Promise.resolve({ok:true,rows:CW.people}):gApi('GET','crew/people')]);if(k!==CW.seq)return;
   CW.err=p.ok?null:p.err;CW.apP=p.ok?{lo,hi,rows:p.rows,at:cwNow()}:null;if(pp.ok)CW.people=pp.rows;}
 const cwApN=c=>{const s=DB.stn[c];return s?s.n:c;},cwAt=ms=>cwYmd(ms)===cwYmd(CW.apT||cwNow())?cwHm(ms):cwDay(ms)+' '+cwHm(ms);
 /* 한 시각의 위치 셈: fly(편마다) · ap(공항마다) · base(기지마다) */

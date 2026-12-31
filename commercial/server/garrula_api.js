@@ -5869,7 +5869,10 @@ function crPairParse(x, tz) {
   const need = {}; let sum = 0; for (const k of Object.keys(CR_POS)) { const n = x.need && x.need[k] != null ? Number(x.need[k]) : 0; if (!Number.isInteger(n) || n < 0 || n > 20) return '자리 수는 0 ~ 20으로 입력해 주세요.'; if (n) need[k] = n; sum += n; }
   if (!sum) return '자리(필요 인원)를 한 자리 이상 입력해 주세요.';
   const base = str(x.base, 4).toUpperCase(); if (base && !/^[A-Z]{3,4}$/.test(base)) return '기지는 공항 부호로 입력해 주세요.';
-  const comp = v.comp || (kind === 'flt' && need.CAP ? 'C' + need.CAP + (need.FO ? 'F' + need.FO : '') : '');
+  /* 3.201.0(필수 4): 운항 편성(comp)은 자리 수(기장 · 부기장)에서 정함. 보낸 값이 자리 수와 다르면 거절 — 1 · 1 자리에 증원 편성 한도가 적용되지 않게 */
+  const comp0 = kind === 'flt' && need.CAP ? 'C' + need.CAP + (need.FO ? 'F' + need.FO : '') : '';
+  if (comp0 && v.comp && v.comp !== comp0) return `운항 편성(${v.comp})이 자리 수(기장 ${need.CAP}명 · 부기장 ${need.FO || 0}명)와 맞지 않습니다. 자리 수를 편성에 맞게 변경해 주세요.`;
+  const comp = comp0 || v.comp || '';
   return { code, rot: str(x.rot, 16).toUpperCase(), kind, s: v.s, e: v.e, ft: v.ft, legs: v.legs, comp, rest_cls: v.rest_cls, cc_extra: v.cc_extra, ac_type: v.ac_type, base, need, ym: v.ym, note: v.note, rk: /^[A-Z0-9\-]{1,120}$/.test(x.rk || '') ? x.rk : crRk(v.legs, kind), cat: ['dom', 'reg', 'mid', 'lh', 'sby'].includes(x.cat) ? x.cat : '', src: x.src === 'bc' ? 'bc' : '', posn: str(x.posn, 60) };
 }
 /* W473-04: 노선 키가 없으면(직접 등록) 첫 출발지 + 모든 도착지 전체 경로 — 지난달 노선별 횟수 · 균형 계산 */
@@ -5889,7 +5892,7 @@ function crRulesOk(o) {
 const CR_REF = `COALESCE(CASE WHEN legs<>'' AND json_valid(legs) THEN json_extract(legs, '$[0].dep') END, s)`;   /* 근무가 어느 달 것인지: 첫 구간 출발(구간 없으면 출근) — 1월 1일 새벽 편의 출근이 12월 31일이어도 1월 */
 const crMon = (lo, hi) => ({ sql: `ref IN (SELECT id FROM cr_pairs WHERE st='open' AND s>=? AND s<? AND ((rot='' AND ${CR_REF}>=? AND ${CR_REF}<?) OR rot IN (SELECT rot FROM cr_pairs WHERE rot<>'' AND st='open' AND s>=? AND s<? AND ${CR_REF}>=? AND ${CR_REF}<?)))`, b: [lo - 60 * 864e5, hi + 60 * 864e5, lo, hi, lo - 2 * 864e5, hi + 2 * 864e5, lo, hi] });   /* W482-01: 그 달에 시작하는 근무가 하나라도 있는 로테이션 전체(앞뒤 달 근무 포함). 로테이션 번호 = 편명 + 월일 → 앞뒤 60일 안에서는 겹치지 않음 */
 /* W480-13: 근무 하나만으로도 규정(비행근무시간 · 승무시간 · 편성 인원)을 넘는 페어링 — 등록 · 수정 때 막음 */
-function crLegal(v, C, i) { if (v.kind !== 'flt') return ''; const d = crD({ id: 'x' + (i || 0), kind: v.kind, s: v.s, e: v.e, legs: v.legs, comp: v.comp, rest_cls: v.rest_cls, cc_extra: v.cc_extra, ac_type: v.ac_type });
+function crLegal(v, C, i) { if (v.kind !== 'flt') return ''; if (Object.keys(v.need || {}).some(k => CR_POS[k] === 'fc' && v.need[k] > 0) && !(C.cfg.fc.day || {})[v.comp]) return `규정표에 없는 운항 편성(${v.comp || '없음'})이라 등록할 수 없습니다. 기장 · 부기장 자리 수를 확인해 주세요.`;   /* 필수 4: 표에 없는 조합은 한도 점검을 건너뛰게 되므로 등록하지 않음 */ const d = crD({ id: 'x' + (i || 0), kind: v.kind, s: v.s, e: v.e, legs: v.legs, comp: v.comp, rest_cls: v.rest_cls, cc_extra: v.cc_extra, ac_type: v.ac_type });
   for (const role of ['fc', 'cc']) { if (!Object.keys(v.need).some(k => CR_POS[k] === role)) continue; const f = CREWR.checkPerson({ id: 'x', role, base: v.base, quals: [] }, [d], C.cfg, { tz: C.tz }).findings.find(x => x.sev === 'v'); if (f) return `규정을 넘는 근무라 등록할 수 없습니다(${role === 'fc' ? '운항' : '객실'}): ${f.msg}`; } return ''; }
 async function crPublish(R, from, to, tz, t, mon, again, scope) {
   const db = R.db, day = ms => { const d = new Date(ms + tz * 3600e3).toISOString(); return d.slice(5, 7) + '/' + d.slice(8, 10); };
@@ -5899,6 +5902,10 @@ async function crPublish(R, from, to, tz, t, mon, again, scope) {
   const sql=`SELECT uid,COUNT(*) n,(SELECT demo FROM users WHERE id=wk_duties.uid) demo
     FROM wk_duties WHERE ${W} GROUP BY uid ORDER BY uid`;
   const who=(await db.prepare(sql).bind(...BR).all()).results;
+  /* 3.201.0(필수 3): 확정 직전에 다시 검사 — 배정한 뒤에 생긴 교육 미이수 · 만료, 휴직 · 퇴직 · 휴가처럼 근무할 수 없는 기간과 겹치는 작성 중 근무가 있으면 확정하지 않고 목록을 돌려줌(「편성 필요」의 인사 변동에서 교체) */
+  if (who.length) { const AW = await crAway(db, who.length > 150 ? null : who.map(x => x.uid), tz), hit = [];
+    for (const r of (await db.prepare(`SELECT id, uid, s, e, note, pos FROM wk_duties WHERE ${W} ORDER BY s LIMIT 40000`).bind(...BR).all()).results || []) { const a = crAwayHit(AW.get(r.uid), r.s, r.e); if (a) hit.push({ id: r.id, uid: r.uid, code: r.note, pos: r.pos, s: r.s, why: a.why }); }
+    if (hit.length) { const UM = {}; ((await db.prepare(`SELECT id, nm FROM users WHERE id IN (SELECT value FROM json_each(?))`).bind(JSON.stringify([...new Set(hit.slice(0, 60).map(h => h.uid))])).all()).results || []).forEach(x => UM[x.id] = x); return { err: J({ ok: false, err: `근무할 수 없는 기간과 겹치는 배정 ${hit.length}건이 있어 확정하지 않았습니다. 「편성 필요」에서 교체하거나 배정을 해제한 뒤 다시 확정해 주세요.`, blocked: hit.slice(0, 60).map(h => Object.assign(h, { nm: (UM[h.uid] || {}).nm || '' })), n: hit.length }, 409) }; } }
   const st=[crGuard(db,`(SELECT json_group_array(json_array(uid,n,demo)) FROM (${sql}))=?`,
     ...BR, JSON.stringify(who.map(x=>[x.uid,x.n,x.demo]))),
     db.prepare(`UPDATE wk_duties SET st='pub', pub0=CASE WHEN pub0>0 THEN pub0 ELSE ? END, ack_t=CASE WHEN uid IN (SELECT id FROM users WHERE demo=2) THEN ? ELSE 0 END WHERE ${W}`).bind(t, t, ...BR), bump(db)];
@@ -6030,11 +6037,17 @@ async function crewApi(R) {
       const F = {}; ((await db.prepare(`SELECT ref, pos, SUM(CASE WHEN st='plan' THEN 1 ELSE 0 END) AS a, SUM(CASE WHEN st<>'plan' THEN 1 ELSE 0 END) AS b FROM wk_duties WHERE src='crew' AND ref<>'' AND st<>'cancel' AND ref IN (SELECT value FROM json_each(?)) GROUP BY ref, pos`).bind(JSON.stringify(rows.map(x => x.id))).all()).results || []).forEach(r => (F[r.ref] = F[r.ref] || {})[r.pos] = [r.a, r.b]);
       return J({ ok: true, rows: rows.map(x => Object.assign(crPairOut(x), { fill: F[x.id] || {} })), next: rows.length === PG ? rows[PG - 1].s + ':' + rows[PG - 1].id : '' });
     }
-    const pairs = (await db.prepare(`SELECT * FROM cr_pairs WHERE s>=? AND s<? ORDER BY s, code LIMIT 3000`).bind(from, to).all()).results || [], A = {};
-    ((await db.prepare(`SELECT w.id, w.uid, w.ref, w.pos, w.st, w.ack_t, w.ovr, w.s, w.e, w.o_s, w.o_e, x.nm FROM wk_duties w JOIN users x ON x.id=w.uid WHERE w.src='crew' AND w.ref<>'' AND w.s>=? AND w.s<? ORDER BY w.t LIMIT 30000`).bind(from, to).all()).results || []).forEach(r => (A[r.ref] = A[r.ref] || []).push(r));
+    /* 3.201.0(GPT 전체 검수 필수 1): ① 본인용(mine=1 또는 조회 권한 없음)은 본인의 근무 줄부터 찾고 그 페어링만 읽음 — 기간 안 페어링이 3,000건을 넘어도 내 근무가 빠지지 않음
+       ② 전체 조회는 (시작, 번호) 순으로 3,000건씩, next 로 이어 받음. 근무 줄은 시각으로 자르지 않고 그 페어링들의 줄을 모두 읽음 */
+    let pairs, next = ''; const A = {};
+    if (!pv || q.get('mine') === '1') { const ids = [...new Set(((await db.prepare(`SELECT ref FROM wk_duties WHERE src='crew' AND ref<>'' AND uid=? AND s>=? AND s<? AND (st IN ('pub','done') OR (st='cancel' AND ack_t=0)) ORDER BY s LIMIT 2000`).bind(u.id, from, to).all()).results || []).map(r => r.ref))];
+      pairs = ids.length ? (await db.prepare(`SELECT * FROM cr_pairs WHERE id IN (SELECT value FROM json_each(?)) ORDER BY s, code`).bind(JSON.stringify(ids)).all()).results || [] : []; }
+    else { const af = String(q.get('after') || '').split(':'), as = Number(af[0]) || 0, ai = af[1] || '', PG = 3000;
+      pairs = (await db.prepare(`SELECT * FROM cr_pairs WHERE s>=? AND s<? AND (s>? OR (s=? AND id>?)) ORDER BY s, id LIMIT ${PG}`).bind(from, to, as, as, ai).all()).results || []; if (pairs.length === PG) next = pairs[PG - 1].s + ':' + pairs[PG - 1].id; }
+    for (let i = 0; i < pairs.length; i += 400) ((await db.prepare(`SELECT w.id, w.uid, w.ref, w.pos, w.st, w.ack_t, w.ovr, w.s, w.e, w.o_s, w.o_e, x.nm FROM wk_duties w JOIN users x ON x.id=w.uid WHERE w.src='crew' AND w.ref IN (SELECT value FROM json_each(?)) ORDER BY w.t`).bind(JSON.stringify(pairs.slice(i, i + 400).map(x => x.id))).all()).results || []).forEach(r => (A[r.ref] = A[r.ref] || []).push(r));
     const out = []; for (const x of pairs) { const rows = A[x.id] || [], mine = rows.find(r => r.uid === u.id && (r.st === 'pub' || r.st === 'done')) || rows.find(r => r.uid === u.id && r.st === 'cancel' && !r.ack_t); if (!pv && !mine) continue;
       out.push(Object.assign(crPairOut(x), { crew: rows.filter(r => pv ? r.st !== 'cancel' || r.ack_t === 0 : r === mine || (mine.st !== 'cancel' && (r.st === 'pub' || r.st === 'done'))).map(r => ({ id: r.id, uid: r.uid, nm: r.nm, pos: r.pos, st: r.st, rs: r.s > x.s && r.st !== 'cancel' && r.st !== 'done' && (pv || r.uid === u.id) ? r.s : 0, os: r.o_s > 0 && (r.o_s !== r.s || r.o_e !== r.e) ? r.o_s : 0, ack: r.ack_t ? 1 : 0, ovr: pv ? r.ovr || '' : '' })) })); }
-    return J({ ok: true, rows: out });
+    return J({ ok: true, rows: out, next });
   }
   if (p[1] === 'pairs' && !p[2] && m === 'POST') {   // 새 묶음 여러 건
     if (top < 3) return NF(); if (b.cfgSig != null && b.cfgSig !== JSON.stringify((await crCfg(db)).raw.auto)) return E(CR_CFGCHG, 409);   // W524-03
@@ -6401,7 +6414,11 @@ async function crewApi(R) {
       if (await db.prepare(`SELECT 1 AS x FROM wk_duties WHERE src='crew' AND ref=? AND uid=? AND st<>'cancel'`).bind(X.ref, B.id).first() || (Y && await db.prepare(`SELECT 1 AS x FROM wk_duties WHERE src='crew' AND ref=? AND uid=? AND st<>'cancel'`).bind(Y.ref, A.id).first())) return { err: '상대가 이미 그 근무에 배정되어 있습니다.' };
       const span = [Math.min(X.s, Y ? Y.s : X.s), Math.max(X.e, Y ? Y.e : X.e)], away = await crAway(db,Y?[A.id,B.id]:[B.id],C.tzCo), XB = await crPlace(db, B, crD(X), C, Y ? [Y.id] : [], span,null,away), YA = Y ? await crPlace(db, A, crD(Y), C, [X.id], span,null,away) : null;
       if (XB.overlap.length || (YA && YA.overlap.length)) return { err: `${XB.overlap.length ? B.nm : A.nm}님은 그 시간에 다른 근무 · 휴가가 있습니다.` };
-      return { XB, YA, viol: XB.bad || (YA && YA.bad) ? { [B.id]: XB.chk.findings, [A.id]: YA ? YA.chk.findings : [] } : null };
+      /* 3.201.0(필수 2): 보직자 월 편성 한도 — 받는 근무를 더하고 내놓는 근무를 뺀 그 달 합계가 한도를 넘으면 거절(직접 배정과 같은 기준). capK = 저장 묶음 끝에서 다시 볼 「사람|달」 */
+      const capK = [], capOf = async (P, get, give) => { if (!(P.cap > 0) || get.kind !== 'flt') return ''; const back = give && give.kind === 'flt' && give.ym === get.ym ? give.ft || 0 : 0; if ((get.ft || 0) <= back) return ''; capK.push(P.id + '|' + get.ym);
+        const cur = (await crMonFt(db, [P.id], [get.ym]))[P.id + '|' + get.ym] || 0; return (cur + (get.ft || 0) - back) / 3600e3 > P.cap + 1e-9 ? `${P.nm}님은 보직자 월 편성 한도 ${P.cap}시간을 넘어 이 근무를 받을 수 없습니다(${get.ym}).` : ''; };
+      { const c1 = await capOf(B, X, Y), c2 = Y ? await capOf(A, Y, X) : ''; if (c1 || c2) return { err: c1 || c2 }; }
+      return { XB, YA, capK, viol: XB.bad || (YA && YA.bad) ? { [B.id]: XB.chk.findings, [A.id]: YA ? YA.chk.findings : [] } : null };
     };
     if (!p[2] && m === 'POST') {
       const A = (await crPeople(db, [u.id]))[0], B = (await crPeople(db, [str(b.to, 40)]))[0]; if (!A || !B || B.id === A.id) return E('교환할 상대를 선택해 주세요.'); const X = await dutyOf(str(b.mine, 40), A.id), Y = b.theirs ? await dutyOf(str(b.theirs, 40), B.id) : null; if (!X || (b.theirs && !Y)) return E('확정(발행)된 근무만 교환을 요청할 수 있습니다.', 409);
@@ -6435,6 +6452,7 @@ async function crewApi(R) {
       st.push(auditStmt(R, 'cr_swap_ok', `${X.pym ? '[확정 후] ' : await ap(X.ym)}${X.note}${Y ? ' ↔ ' + Y.note : ''} ${A.nm} ↔ ${B.nm}${ovr ? ' 규정 예외(' + ovr + ')' : ''}`));
       fanPlan(R,st,[sw.a_uid,sw.b_uid].map(uid=>({uid,ttl:'[근무 교환 승인]',
         ln:[`${X.note} ${day(X.s)} → ${B.nm}님`,Y?`${Y.note} ${day(Y.s)} → ${A.nm}님`:'','내 스케줄에서 내용을 보고 「스케줄 확인」을 눌러 주세요.']})));
+      if (T.capK.length) st.push(crCapG(db, T.capK));   /* 필수 2: 같은 묶음 끝에서 월 한도를 다시 확인 */
       return await run(st)||J({ok:true});
     }
     return NF();
