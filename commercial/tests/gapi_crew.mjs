@@ -353,6 +353,11 @@ ck(n1(`SELECT COUNT(*) n FROM wk_duties WHERE src='crew' AND ref<>'' AND ym IS N
   /* 필수 4: 편성과 자리 수 */
   const [c1, e1] = await call(CS, 'POST', 'crew/pairs', { rows: [Object.assign(one('941', d, 8, 4), { comp: 'C2F2' })] }), [c2, e2] = await call(CS, 'POST', 'crew/pairs', { rows: [Object.assign(one('942', d, 8, 4), { need: { CAP: 2, FO: 3 } })] }), [c3, e3] = await call(CS, 'POST', 'crew/pairs', { rows: [Object.assign(one('943', d, 8, 4), { need: { CAP: 1, FO: 1 }, comp: 'C1F1' })] });
   ck(c1 === 400 && /자리 수/.test(JSON.stringify(e1)) && c2 === 400 && /규정표에 없는/.test(JSON.stringify(e2)) && c3 === 200 && pair(e3.ids[0]).comp === 'C1F1', '필수 4: 자리 수와 다른 운항 편성 · 규정표에 없는 조합(C2F3)은 등록 거절, 맞으면 등록', [c1, e1, c2, e2, c3]);
+  { const [c4, e4] = await call(CS, 'POST', 'crew/pairs', { rows: [Object.assign(one('944', d, 8, 4), { need: { CAP: 2, FO: 2 }, comp: 'C1F1' })] }), [c5] = await call(CS, 'POST', 'crew/pairs', { rows: [Object.assign(one('945', d, 8, 4), { need: { CAP: 1, FO: 1 }, comp: 'C1F1E1' })] });
+    ck(c4 === 200 && pair(e4.ids[0]).comp === 'C1F1' && c5 === 400, 'PR16: 자리 수보다 적은 편성(증원 로테이션의 짧은 근무)은 등록됨 · 자리에 없는 기관사 편성은 거절', [c4, e4, c5]);
+    const [, g0] = await call(CS, 'GET', 'crew/cfg'), sigN = JSON.stringify([g0.set.auto, g0.set.rules, g0.fill]), sigO = JSON.stringify(g0.set.auto), P = sig => call(CS, 'POST', 'crew/pairs', { cfgSig: sig, rows: [one('94' + Math.floor(Math.random() * 1e6), d + 20, 8, 4)] });
+    const [z1] = await P(sigN), [z2] = await P(sigO), [z3] = await P(JSON.stringify([g0.set.auto, { fc: { x: 1 } }, g0.fill]));
+    ck(z1 === 200 && z2 === 200 && z3 === 409, 'PR16: 설정 서명 — 새 형식 · 옛 형식 모두 통과, 규정 값이 다르면 409', [z1, z2, z3]); }
   { const pid = e3.ids[0], cur = pair(pid), [m1, m2] = await call(CS, 'POST', 'crew/pairs/' + pid, { code: cur.code, kind: 'flt', s: cur.s, e: cur.e, comp: 'C2F2', acType: 'A333', base: 'ICN', need: { CAP: 1, FO: 1 }, legs: JSON.parse(cur.legs), rev: cur.rev });
     ck(m1 === 400 && pair(pid).comp === 'C1F1', '필수 4: 페어링 수정에서도 자리 수와 다른 편성은 거절', [m1, m2]); }
   /* 필수 2: 근무 교환으로 보직자 월 한도를 넘기지 못함 */

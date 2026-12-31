@@ -5711,6 +5711,8 @@ const crLay = (rows, base, s) => { const g = x => x === 'GMP' || x === 'ICN' ? '
 const crD = r => ({ id: r.id, kind: r.kind, s: r.as_t || r.s, e: r.ae_t || r.e, legs: jp(r.legs, []).map(l => ({ dep: l.adep && l.aarr ? l.adep : l.dep, arr: l.adep && l.aarr ? l.aarr : l.arr, from: l.from, to: l.to, dh: l.dh ? 1 : 0 })), comp: r.comp || '', restCls: r.rest_cls || 0, ccExtra: r.cc_extra || 0, acType: r.ac_type || '' });
 /* 3.200.0 대기 호출로 늦춘 개별 출근 시각: 근무 줄의 s 가 페어링 출근(ps)보다 뒤면 그 사람만 늦게 출근. 페어링을 수정해도 새 범위(새 출근 뒤 ~ 종료 30분 전 · 24시간 이내) 안이면 둠 */
 const crRs = (rowS, ps, v) => v.kind === 'flt' && rowS > ps && rowS > v.s && rowS <= v.e - 30 * 6e4 && rowS - v.s <= 864e5 ? rowS : v.s;
+/* 3.201.0(필수 6): 화면이 미리 보기를 만들 때의 설정 서명 = [편성 규정, 규정 값, 등급 대체]. 새로 고치지 않은 옛 화면은 편성 규정만 보냄 — 그것도 받음(전과 같은 보호) */
+const crSigOk = (sig, C) => sig === JSON.stringify([C.raw.auto, C.raw.rules, C.fill]) || sig === JSON.stringify(C.raw.auto);
 const crPerson = P => ({ id: P.id, role: P.job === 'cc' ? 'cc' : 'fc', base: P.base || '', quals: [] });
 /* 3.51.0 승무원 팀: 운항 = 기종별 팀(A330 계열 → 운항승무2팀, 그 밖 → 1팀) · 기장/부기장 파트, 객실 = 객실본부 객실승무 1 ~ 4팀 · 1/2파트(번호 순으로 고르게) */
 const crTeam = (job, rank, types, idx) => { const ty = typeof types === 'string' ? jp(types, []) : types || []; if (job === 'fc') return { dept: ty.some(t => /^A33/.test(t)) ? '운항승무2팀' : '운항승무1팀', hq: '운항본부', part: rank === 'CAP' ? '기장파트' : '부기장파트' }; return { dept: '객실승무' + (1 + idx % 4) + '팀', hq: '객실본부', part: (1 + ((idx / 4) | 0) % 2) + '파트' }; };
@@ -5870,9 +5872,10 @@ function crPairParse(x, tz) {
   if (!sum) return '자리(필요 인원)를 한 자리 이상 입력해 주세요.';
   const base = str(x.base, 4).toUpperCase(); if (base && !/^[A-Z]{3,4}$/.test(base)) return '기지는 공항 부호로 입력해 주세요.';
   /* 3.201.0(필수 4): 운항 편성(comp)은 자리 수(기장 · 부기장)에서 정함. 보낸 값이 자리 수와 다르면 거절 — 1 · 1 자리에 증원 편성 한도가 적용되지 않게 */
-  const comp0 = kind === 'flt' && need.CAP ? 'C' + need.CAP + (need.FO ? 'F' + need.FO : '') : '';
-  if (comp0 && v.comp && v.comp !== comp0) return `운항 편성(${v.comp})이 자리 수(기장 ${need.CAP}명 · 부기장 ${need.FO || 0}명)와 맞지 않습니다. 자리 수를 편성에 맞게 변경해 주세요.`;
-  const comp = comp0 || v.comp || '';
+  const comp0 = kind !== 'flt' ? '' : need.CAP ? 'C' + need.CAP + (need.FO ? 'F' + need.FO : '') : need.FO ? 'C1F1' : '';   /* 기장 자리 없이 부기장 자리만 있는 근무는 가장 낮은 한도(2인 편성)로 점검 */
+  /* 편성이 자리 수보다 많은 인원을 뜻하면 거절(C2F2 인데 자리는 1 · 1). 자리 수보다 적은 편성은 받음 — 증원 인원이 타는 로테이션의 짧은 근무처럼 더 낮은 한도를 쓰는 경우 */
+  { const cm = /^C(\d)(?:F(\d))?(E\d)?$/.exec(v.comp || ''); if (comp0 && v.comp && v.comp !== comp0 && !(cm && !cm[3] && need.CAP && +cm[1] <= need.CAP && +(cm[2] || 0) <= (need.FO || 0))) return `운항 편성(${v.comp})이 자리 수(기장 ${need.CAP || 0}명 · 부기장 ${need.FO || 0}명)와 맞지 않습니다. 자리 수를 편성에 맞게 변경해 주세요.`; }
+  const comp = comp0 ? v.comp || comp0 : v.comp || '';
   return { code, rot: str(x.rot, 16).toUpperCase(), kind, s: v.s, e: v.e, ft: v.ft, legs: v.legs, comp, rest_cls: v.rest_cls, cc_extra: v.cc_extra, ac_type: v.ac_type, base, need, ym: v.ym, note: v.note, rk: /^[A-Z0-9\-]{1,120}$/.test(x.rk || '') ? x.rk : crRk(v.legs, kind), cat: ['dom', 'reg', 'mid', 'lh', 'sby'].includes(x.cat) ? x.cat : '', src: x.src === 'bc' ? 'bc' : '', posn: str(x.posn, 60) };
 }
 /* W473-04: 노선 키가 없으면(직접 등록) 첫 출발지 + 모든 도착지 전체 경로 — 지난달 노선별 횟수 · 균형 계산 */
@@ -6050,7 +6053,7 @@ async function crewApi(R) {
     return J({ ok: true, rows: out, next });
   }
   if (p[1] === 'pairs' && !p[2] && m === 'POST') {   // 새 묶음 여러 건
-    if (top < 3) return NF(); if (b.cfgSig != null && b.cfgSig !== JSON.stringify((await crCfg(db)).raw.auto)) return E(CR_CFGCHG, 409);   // W524-03
+    if (top < 3) return NF(); if (b.cfgSig != null && !crSigOk(b.cfgSig, await crCfg(db))) return E(CR_CFGCHG, 409);   // W524-03 · 3.201.0: 서명에 규정 값 · 등급 대체 포함
     if (Array.isArray(b.rows) && b.rows.length > 300) return E('1회 300개까지 넣을 수 있습니다.'); const rows = Array.isArray(b.rows) ? b.rows : []; if (!rows.length) return E('넣을 줄이 없습니다.'); const st = [], ids = [], bad = [], CC0 = await crCfg(db);
     /* W480-13: 근무 하나만으로도 규정(비행근무시간 · 승무시간 · 편성 인원)을 넘는 페어링은 저장하지 않음 — 그 자리에 들어갈 사람이 없으므로 */
     const legal = (v, i) => crLegal(v, CC0, i);
@@ -6294,7 +6297,7 @@ async function crewApi(R) {
   /* 자동 배정 결과 올리기: [{ pair, pos, uid, sby }] — 서버가 자격 · 자리 수 · 겹침 · 마감 · 규정을 다시 점검하고, 통과한 줄만 「작성 중」으로 저장(걸린 줄은 까닭과 함께 돌려줌).
      화면은 사람 단위로 모아 보냄(1회 600줄 · 60명까지 — 사람마다 규정 점검을 한 번씩 함) */
   if (p[1] === 'plan' && m === 'POST') {
-    if (top < 3) return NF(); if (b.cfgSig != null && b.cfgSig !== JSON.stringify((await crCfg(db)).raw.auto)) return E(CR_CFGCHG, 409);   // W524-03
+    if (top < 3) return NF(); if (b.cfgSig != null && !crSigOk(b.cfgSig, await crCfg(db))) return E(CR_CFGCHG, 409);   // W524-03 · 3.201.0: 서명에 규정 값 · 등급 대체 포함
     const rows = Array.isArray(b.rows) ? b.rows : []; if (!rows.length || rows.length > 600) return E('1회 1 ~ 600줄씩 보낼 수 있습니다.');
     const pids = [...new Set(rows.map(x => str(x && x.pair, 40)).filter(Boolean))], uids = [...new Set(rows.map(x => str(x && x.uid, 40)).filter(Boolean))]; if (uids.length > 60) return E('1회 60명까지 보낼 수 있습니다.');
     const PR = {}; for (let i = 0; i < pids.length; i += 80) { const part = pids.slice(i, i + 80); ((await db.prepare(`SELECT * FROM cr_pairs WHERE id IN (${part.map(() => '?').join(',')})`).bind(...part).all()).results || []).forEach(x => PR[x.id] = x); }
