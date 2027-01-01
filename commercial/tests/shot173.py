@@ -23,7 +23,7 @@ async def main():
                 await cx.add_cookies([{'name':'gs','value':ck.split('=',1)[1],'domain':'localhost','path':'/api/g','httpOnly':True,'secure':True}])
                 A=await cx.new_page();A.on('pageerror',lambda e:E.append(str(e)));A.on('dialog',lambda d:asyncio.ensure_future(d.accept()));await A.route(re.compile(r'https://.*'),lambda r:r.abort());await A.goto(U)
                 await A.wait_for_function("window.__g&&window.__g.GS.on&&window.__aclK",timeout=180000)
-                await A.evaluate("go('crw')");await A.wait_for_timeout(1500);await A.click("#pCrw [data-cw=v][data-v=pl]");await A.wait_for_timeout(1500)
+                await A.evaluate("go('crw')");await A.wait_for_timeout(1500);await A.evaluate("()=>{const t=document.querySelector('#pCrw [data-cw=navtg]');if(t&&t.offsetParent&&!document.querySelector('#pCrw [data-cw=v][data-v=pl]').offsetParent)t.click();}");await A.wait_for_timeout(300);await A.click("#pCrw [data-cw=v][data-v=pl]");await A.wait_for_timeout(1500)
                 await A.click("#cwMain .cwpr >> nth=-1");await A.wait_for_selector('[data-cw=pedit]',timeout=10000);await A.click('[data-cw=pedit]');await A.wait_for_selector('[data-pe=code]')
                 code0=await A.evaluate("document.querySelector('[data-pe=code]').value")
                 cl=await A.evaluate("document.documentElement.scrollWidth<=document.documentElement.clientWidth");chk(cl,f'{dv}: 페어링 수정 화면 가로 스크롤 없음')
@@ -36,7 +36,7 @@ async def main():
                     # 12/18 페리(정비 입고, 편도 ICN→XMN): 기장 · 부기장만 · 이동 확인 필요 → 뒤에 타사 편승 구간 추가 → 표시 사라짐
                     s0=(int(time.time()*1000)//3600000+50)*3600000
                     st2,j2,_=call('POST','crew/pairs',{'rows':[{'code':'FER01','kind':'flt','s':s0,'e':s0+5*3600000,'acType':'B738','base':'ICN','need':{'CAP':1,'FO':1},'posn':'out:gnd<XMN','legs':[{'fl':'TW901','dep':s0+3600000,'arr':s0+16200000,'from':'ICN','to':'XMN','fer':1,'fp':'mxi'}]}]},ck)
-                    fid=(j2.get('ids') or [''])[0];await A.evaluate(f"__CW.d0={s0-86400000};__CW.view='pl'");await A.click("#pCrw [data-cw=v][data-v=pl]");await A.wait_for_timeout(1500)
+                    fid=(j2.get('ids') or [''])[0];await A.evaluate(f"__CW.d0={s0-86400000};__CW.view='pl'");await A.evaluate("()=>{const t=document.querySelector('#pCrw [data-cw=navtg]');if(t&&t.offsetParent&&!document.querySelector('#pCrw [data-cw=v][data-v=pl]').offsetParent)t.click();}");await A.wait_for_timeout(300);await A.click("#pCrw [data-cw=v][data-v=pl]");await A.wait_for_timeout(1500)
                     await A.click(f'#cwMain .cwpr[data-id="{fid}"]');await A.wait_for_selector('[data-cw=pedit]',timeout=10000);t1=await A.inner_text('#cwMain')
                     chk(st2==200 and '이동 확인 필요' in t1 and '페리 · 정비 입고' in t1 and '기장 · 부기장만' in t1,'페리(정비 입고) 페어링: 「페리 · 정비 입고」 「기장 · 부기장만」 · 이동 확인 필요 안내',[st2,t1[:300]])
                     await A.click('[data-cw=pedit]');await A.wait_for_selector('[data-pe=code]');await A.click('[data-cw=pedmv][data-v=end]');await A.wait_for_selector('[data-pe=fr1]')

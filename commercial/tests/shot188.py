@@ -16,7 +16,7 @@ async def main():
     srv=subprocess.Popen(['node',os.path.join(HERE,'gsrv.mjs')],env=dict(os.environ,PORT=str(PORT)),stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1.5)
     try:
         st,j,c=call('POST','setup',{'lid':'admin','nm':'오창우','dept':'영업기획팀','pw':'Garrula-2026'});ck=c.split(';')[0];call('POST','admin/seed',{},ck)
-        t=time.gmtime(time.time()+9*3600);ym=time.strftime('%Y-%m',t)
+        t=time.gmtime(time.time()+9*3600);ym=time.strftime('%Y-%m',t) if t.tm_mon==12 else f'{t.tm_year-1}-12'   # 年末調整은 12월 작업만 만들 수 있음 — 12월이 아니면 지난해 12월로
         async with async_playwright() as p:
             b=await p.chromium.launch()
             for w,h,dv in ((1440,900,'PC'),(390,844,'폰')):

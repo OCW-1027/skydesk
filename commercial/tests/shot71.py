@@ -62,11 +62,11 @@ async def main():
         print('org',o)
         await pg.evaluate("go('bud')");await pg.wait_for_timeout(300);await pg.click('#bdV button[data-v="in"]');await pg.wait_for_timeout(300);await pg.evaluate("document.querySelector('.bdbulk').open=true")
         await pg.fill('#bdBulk','지점\t여객매출\t1,234\n');await pg.click('#bdBulkGo');await pg.wait_for_timeout(300)
-        b1=await pg.evaluate(f"(()=>{{const F=__tw.f(),D=__tw.DB(),y=F.mgPeriod('Y',__tw.day(0)).ms[0].slice(0,4),g=u=>{{const r=D.bdg[u+'|'+y+'|b'];return r&&r.v&&r.v.pr?r.v.pr[0]:null;}};return [g('{o['a']}'),g('{o['b']}'),document.getElementById('bdMsg').textContent];}})()")
+        b1=await pg.evaluate(f"(()=>{{const F=__tw.f(),D=__tw.DB(),y=F.mgPeriod('Y',__tw.day(0)).ms[0].slice(0,4),g=u=>{{const r=D.bdg[u+'|'+y+'|b']||D.bdg[u+'|'+(y-1)+'|b'];/* 화면 기준일은 어제 — 1월 1일에는 전년도 계획 */return r&&r.v&&r.v.pr?r.v.pr[0]:null;}};return [g('{o['a']}'),g('{o['b']}'),document.getElementById('bdMsg').textContent];}})()")
         print('S5-03 a',b1)
         if b1[0] is not None or b1[1] is not None or '이름이 같은 곳' not in b1[2]:bad.append('S5-03 ambiguous')
         await pg.fill('#bdBulk',f"{o['pb']}>지점\t여객매출\t1,234\n");await pg.click('#bdBulkGo');await pg.wait_for_timeout(300)
-        b2=await pg.evaluate(f"(()=>{{const F=__tw.f(),D=__tw.DB(),y=F.mgPeriod('Y',__tw.day(0)).ms[0].slice(0,4),g=u=>{{const r=D.bdg[u+'|'+y+'|b'];return r&&r.v&&r.v.pr?r.v.pr[0]:null;}};return [g('{o['a']}'),g('{o['b']}'),document.getElementById('bdMsg').textContent];}})()")
+        b2=await pg.evaluate(f"(()=>{{const F=__tw.f(),D=__tw.DB(),y=F.mgPeriod('Y',__tw.day(0)).ms[0].slice(0,4),g=u=>{{const r=D.bdg[u+'|'+y+'|b']||D.bdg[u+'|'+(y-1)+'|b'];/* 화면 기준일은 어제 — 1월 1일에는 전년도 계획 */return r&&r.v&&r.v.pr?r.v.pr[0]:null;}};return [g('{o['a']}'),g('{o['b']}'),document.getElementById('bdMsg').textContent];}})()")
         print('S5-03 b',b2)
         if b2[0] is not None or b2[1]!=1234000:bad.append('S5-03 path')
         # S5-07 전년만 예시 → 전년 비교 기준 예시 표시

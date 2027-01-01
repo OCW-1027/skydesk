@@ -1057,6 +1057,7 @@ const I18N_MSG=Object.assign(Object.create(null),{
 "근무 패턴 {0}을 삭제하시겠습니까? (이미 입력한 칸은 「없는 코드」로 표시됩니다)":"Delete duty pattern {0}? (Cells already using it are shown as an unknown code)",
 "{0} {1} 확정 근무표를 E-HR 근태로 보냅니다({2}명 · 연장 {3}시간 · 야간 {4}시간 · 휴일 {5}시간). 그 사람의 이 지점 근무는 이번 내용으로 바뀌고, 근태 마감 뒤 급여의 연장 · 야간 · 휴일 시간으로 반영됩니다.":"Send the confirmed roster of {0} {1} to E-HR attendance ({2} people · overtime {3} h · night {4} h · holiday {5} h)? Their duties at this station are replaced, and overtime, night and holiday hours go to payroll after attendance is closed.",
 "{0}명 근무를 근태로 보냈습니다.":"Duties of {0} people were sent to attendance.",
+"근무가 없는 {0}명은 이전에 보낸 근무를 삭제했습니다.":"For {0} people with no duties, the duties sent earlier were deleted.",
 "E-HR에서 찾지 못한 {0}명({1} 등) — 직원 탭의 사번을 인사 카드 사번과 맞춰 주세요.":"{0} people were not found in E-HR ({1} and others) — match the employee numbers in the staff tab with the HR cards.",
 "E-HR에서 찾지 못한 {0}명({1}) — 직원 탭의 사번을 인사 카드 사번과 맞춰 주세요.":"{0} people were not found in E-HR ({1}) — match the employee numbers in the staff tab with the HR cards.",
 "근태 권한이 없는 {0}명은 건너뜀.":"{0} people outside your attendance permission were skipped.",
