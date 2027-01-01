@@ -1718,6 +1718,8 @@ const I18N_MSG=Object.assign(Object.create(null),{
 "페어링 {0} 객실 필요 인원 반영":"Pairing {0}: cabin crew need applied",
 "페어링 {0} 시각 반영":"Pairing {0}: time applied",
 "페어링 {0} 기재 반영":"Pairing {0}: aircraft applied",
+"{0}에 반영했습니다. 같은 로테이션 중 변경하지 못한 근무가 있습니다({1}). 「페어링 열기」에서 객실 필요 인원을 확인해 주세요.":"Applied to {0}. Some duties in the same rotation could not be changed ({1}). Check their cabin crew need in Open pairing.",
+"같은 로테이션의 근무를 불러오지 못했습니다.":"Could not load the duties in the same rotation.",
 "증원 편성 인원 부족(필요 기장 {0}명 · 부기장 {1}명, 현재 기장 {2}명 · 부기장 {3}명)":"Augmented crew incomplete (needs {0} captains and {1} first officers, has {2} and {3})",
 "{0}편의 도착지 변경({1} → {2})을 자동으로 반영할 수 없습니다. 다음 구간 {3}의 출발지가 {4}입니다. 바차트에서 다음 편을 확인하거나 「페어링 열기」에서 구간을 수정해 주세요.":"The new destination of {0} ({1} → {2}) cannot be applied automatically because the next sector {3} departs from {4}. Check the next flight on the bar chart, or edit the sectors in Open pairing.",
 "바뀐 편의 시각이 앞뒤 구간과 겹칩니다. 바차트에서 시각을 확인하거나 「페어링 열기」에서 수정해 주세요.":"The changed times overlap the sectors before or after. Check the times on the bar chart, or edit them in Open pairing.",

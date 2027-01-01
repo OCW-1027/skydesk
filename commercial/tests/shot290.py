@@ -76,6 +76,9 @@ async def main():
             await A.click('.cwnavtg');await A.wait_for_timeout(200);v=await A.ev("[getComputedStyle(document.querySelector('#cwSide .cwnav')).display,[...document.querySelectorAll('#cwSide .cwnav h4')].filter(x=>x.offsetParent).length]");o=await A.ev(OV)
             ck('휴대폰: 메뉴를 열면 그룹 이름과 함께 · 넘침 없음',v==['flex',5] and o[0]<=1 and o[1]==0,[v,o]);await A.screenshot(path=f'{SH}/290_m2.png',full_page=True)
             await A.click('#cwSide [data-v="rs"]');await A.wait_for_timeout(1500);v=await A.ev("[getComputedStyle(document.querySelector('#cwSide .cwnav')).display,document.querySelector('.cwnavtg b').textContent]");ck('휴대폰: 메뉴를 고르면 닫히고 이름이 바뀜',v==['none','승무원 명부'],v)
+            # GPT PR 18: 휴대폰에서도 그 달 전체 점검 · 다른 화면으로 가면 원래 기간
+            await A.ev("(()=>{CW.chk=null;CW.chkAt=null;CW.days=3;CW.view='hm';cwLoad()})()");await A.wait_for_selector('#cwMain .cwhlist',timeout=60000);await A.click('.cwhrow [data-cw="hmck"]');await A.wait_for_function("__ev(\"CW.view==='ck'&&!!CW.chk&&CW.drawn===CW.seq\")",timeout=240000)
+            d=await A.ev("[CW.days,hmDim(CW.hmYm)]");await A.ev("(()=>{CW.view='hm';cwLoad()})()");await A.wait_for_selector('#cwMain .cwhlist',timeout=60000);k=await A.ev("[cwHmChk(CW.hmYm)!==null,CW.days]");ck('휴대폰: 규정 점검은 그 달 전체 · 돌아오면 건수 표시 · 기간은 원래대로',d[0]==d[1] and k==[True,3],[d,k])
             await A.set_viewport_size({'width':1400,'height':950})
             # 영어
             G=await lg('ocw','Garrula-2026',lang='en');await home(G);await G.click('[data-cw="hmmv"][data-v="-1"]');await G.wait_for_selector('#cwMain .cwhlist',timeout=60000);await G.wait_for_function("!/Loading/.test(document.getElementById('cwhToday').textContent)",timeout=60000);await G.wait_for_timeout(600)

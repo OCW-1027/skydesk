@@ -337,12 +337,12 @@ const CREWA = (() => {
       else if (Math.abs(l.dep - s.dep) > tol || Math.abs(l.arr - s.arr) > tol) out.push({ kind: 'time', k: l.k, fn: l.fn, from: l.from, to: l.to, dep: l.dep, arr: l.arr, dep0: s.dep, arr0: s.arr, pair: s.pair, code: s.code, n: s.n || 0 });
       /* 3.202.0(필수 8): 구간마다 저장한 기종(s.own)과 비교. 옛 페어링은 위 MIX 규칙 */
       if (s.acType && ty && ty !== s.acType && (s.own || (fleetOf[ty] || ty) !== (fleetOf[s.acType] || s.acType) || !s.pair || MIX.get(s.pair) !== '*')) out.push({ kind: 'type', fleet: (fleetOf[ty] || ty) !== (fleetOf[s.acType] || s.acType) ? 1 : 0, k: l.k, fn: l.fn, from: l.from, to: l.to, dep: l.dep, ty, ty0: s.acType, pair: s.pair, code: s.code, n: s.n || 0 }); }
-    /* 3.203.0(필수 5): 좌석 변경 — 근무마다 객실이 타는 구간의 가장 많은 좌석으로 객실 최소 인원(좌석 ccPer석당 1명)을 계산해, 저장한 좌석 기준과 달라지면 알림.
-       모든 구간에 좌석이 저장된 근무만(옛 페어링은 기준값이 없음). 같은 근무에 기종 알림이 있으면 그 반영 때 함께 계산하므로 만들지 않음 */
-    { const PS = new Map(), TY = new Set(out.filter(x => x.kind === 'type').map(x => x.pair)); for (const s of srv) if (s.pair && !s.dh && (!s.fer || s.fcc)) (PS.get(s.pair) || PS.set(s.pair, []).get(s.pair)).push(s);
+    /* 3.203.0(필수 5): 좌석 변경 — 로테이션마다(자동 편성의 객실 정원은 로테이션 공통 — GPT PR 18) 객실이 타는 구간의 가장 많은 좌석으로 객실 최소 인원(좌석 ccPer석당 1명)을 계산해, 저장한 좌석 기준과 달라지면 알림.
+       모든 구간에 좌석이 저장된 로테이션만(옛 페어링은 기준값이 없음). 같은 로테이션에 기종 알림이 있으면 그 반영 때 함께 계산하므로 만들지 않음 */
+    { const PS = new Map(), RK = s => s.rot ? 'r:' + (s.base || '') + '|' + s.rot : 'p:' + s.pair, TP = new Set(out.filter(x => x.kind === 'type').map(x => x.pair)), TY = new Set(srv.filter(s => TP.has(s.pair)).map(RK)); for (const s of srv) if (s.pair && !s.dh && (!s.fer || s.fcc)) { const k = RK(s); (PS.get(k) || PS.set(k, []).get(k)).push(s); }
       for (const [pid, L] of PS) { if (TY.has(pid) || L.some(s => !s.seat) || !L.some(s => s.pcn > 0)) continue; const now = L.map(s => { const l = C.get(s.k); return { s, l: l && !l.cnl ? l : null, v: l && !l.cnl && l.seats ? l.seats : s.seat }; }), s0 = Math.max(...L.map(s => s.seat)), s1 = Math.max(...now.map(x => x.v)), m0 = Math.max(1, Math.ceil(s0 / cfg.ccPer)), m1 = Math.max(1, Math.ceil(s1 / cfg.ccPer)); if (m0 === m1) continue;
         const a = now.filter(x => x.l && x.v !== x.s.seat && x.l.dep >= from && x.l.dep < to).sort((x, y) => x.l.dep - y.l.dep)[0]; if (!a) continue;
-        out.push({ kind: 'seat', k: a.s.k, fn: a.l.fn, from: a.l.from, to: a.l.to, dep: a.l.dep, arr: a.l.arr, ty: cfg.typeOf[a.l.ty] || a.l.ty || '', sty: a.s.acType || '', st: s1, st0: s0, m: m1, m0, pair: pid, code: a.s.code, n: a.s.n || 0 }); } }
+        out.push({ kind: 'seat', k: a.s.k, fn: a.l.fn, from: a.l.from, to: a.l.to, dep: a.l.dep, arr: a.l.arr, ty: cfg.typeOf[a.l.ty] || a.l.ty || '', sty: a.s.acType || '', st: s1, st0: s0, m: m1, m0, pair: a.s.pair, code: a.s.code, n: a.s.n || 0 }); } }
     /* W546-07 · W547-03 · W548-02: 객실 동반은 로테이션 단위 — 지금 바차트에서 그 로테이션의 구간 중 객실이 타야 하는 구간(일반 편 · 「객실승무원도 편성」 페리)이 있는지 ↔ 저장된 페어링 정원에 사무장 · 객실이 있는지(pcab).
        자동 편성은 로테이션 공통 정원(페리 뒤 일반 편으로 돌아오면 객실도 함께 이동)이므로 근무 하나만 따로 보지 않음. 페리 구간이 낀 로테이션만. 담당자가 정원을 수정해 처리하면 그 정원이 다음 비교 기준
        W548-01 · 03: 알림 시각(at)은 비교 기간 안에 남아 있는 첫 구간 — 기간 안 구간이 없으면 비교하지 않음(기간 밖 시각으로 알림을 만들지 않음). 알림 번호는 로테이션(gk — 날이 지나 앞 구간이 비교 창에서 빠져도 같은 번호), 표시는 지금 남은 첫 구간 */

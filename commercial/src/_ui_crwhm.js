@@ -4,8 +4,9 @@
 const HMV={all:0,qual:0,today:null,todayAt:0};
 const hmBn=k=>i18nMsgL(String(CW_BNM[k]||k).split('(')[0]),hmDim=lo=>Math.round((cwMonth(lo,1)-lo)/cwDy);
 async function cwHmLoad(k){if(!CW.hmYm)CW.hmYm=cwMonth(cwNow(),1);const lo=CW.hmYm,hi=cwMonth(lo,1);
-  const [m,p,pp,c,hc]=await Promise.all([gApi('GET',`crew/month?ym=${cwIso(lo).slice(0,7)}`),cwPairs(lo,hi),CW.people?Promise.resolve({ok:true,rows:CW.people}):gApi('GET','crew/people'),gApi('GET','crew/cfg'),gApi('GET','crew/hrconf')]);if(k!==CW.seq)return;
-  if(pp.ok)CW.people=pp.rows;if(c.ok)CW.cfg=c;CW.hm={lo,I:m.ok?m:null,pairs:p.ok?p.rows:null,hc:hc.ok?(hc.rows||[]).filter(x=>!x.q&&x.s>=lo&&x.s<hi):null,err:p.ok?'':(p.err||'')};}
+  const [m,p,pp,c,hc]=await Promise.all([gApi('GET',`crew/month?ym=${cwIso(lo).slice(0,7)}`),cwPairs(lo-2*cwDy,hi+2*cwDy),CW.people?Promise.resolve({ok:true,rows:CW.people}):gApi('GET','crew/people'),gApi('GET','crew/cfg'),gApi('GET','crew/hrconf')]);if(k!==CW.seq)return;
+  if(pp.ok)CW.people=pp.rows;if(c.ok)CW.cfg=c;const M=p.ok?p.rows.filter(x=>{const t=cwRefT(x);return t>=lo&&t<hi;}):null,MI=new Set((M||[]).map(x=>x.id));   /* GPT PR 18: 그 달의 근무 = 첫 운항편의 출발이 그 달인 것(월간 확정과 같은 기준) — 자정 직후 편은 출근이 전날일 수 있음 */
+  CW.hm={lo,I:m.ok?m:null,pairs:M,hc:hc.ok&&M?(hc.rows||[]).filter(x=>!x.q&&MI.has(x.pair)):null,err:p.ok?'':(p.err||'')};}
 /* 그 달 페어링에서: 미배정 자리(기지 · 자리별) · 자격 조건 미충족 · 사람별 승무시간 · 근무일 · 주말 근무 */
 function cwHmCalc(){const H=CW.hm||{},P=(H.pairs||[]).filter(p=>p.st==='open'),U=new Map((CW.people||[]).map(x=>[x.uid,x])),RQ=cwReqSet(),gapG={},qual=[],S={};let gap=0,seats=0,asg=0,plan=0,pub=0,first=null;
   for(const p of P){const F=cwFill(p),crew=(p.crew||[]).filter(c=>c.st!=='cancel');
@@ -74,5 +75,5 @@ async function cwHmAct(k,v,id){const lo=CW.hmYm;
   if(k==='hmgo'){if(v==='mo'){CW.moYm=lo;CW.moGen=null;CW.moOut=null;}if(v==='cg')CW.cgM=lo;if(v==='oc')CW.apT=0;CW.view=v;return cwLoad();}
   if(k==='hmgap'){const C=cwHmCalc();CW.d0=cwStart(C.first?C.first.s:lo);if(!cwNarrow())CW.days=7;CW.empty=1;CW.dayI=null;CW.view='pl';return cwLoad();}
   if(k==='hmauto'){CW.d0=lo;const t=document.createElement('button');t.dataset.cw='bdauto';t.hidden=true;$('pCrw').appendChild(t);t.click();t.remove();return;}   /* 스케줄 계획의 「미배정 자동 배정」과 같은 처리(미리 보기 후 저장) */
-  if(k==='hmck'){CW.d0=lo;CW.days=hmDim(lo);CW.view='ck';return cwLoad();}
+  if(k==='hmck'){CW.ckM=CW.ckM||CW.days||7;CW.d0=lo;CW.days=hmDim(lo);CW.view='ck';return cwLoad();}
   if(k==='hmpair'){const p=((CW.hm||{}).pairs||[]).find(x=>x.id===id);if(!p)return;CW.pairs=CW.hm.pairs;CW.d0=cwStart(p.s);CW.back='hm';CW.sel=id;CW.cand=null;CW.pos='';CW.view='pd';cwSide();cwDraw();return;}}

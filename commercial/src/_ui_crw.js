@@ -23,7 +23,7 @@ async function cwOpen(){const side=$('cwSide');if(!side)return;if(!GS.on){side.h
 /* 3.201.0(필수 3): 확정이 거절되면 사유와 함께 해당 근무 몇 건을 보여 줌 */
 function cwPubErr(r){const B=(r&&r.blocked)||[],m=i18nMsgL((r&&r.err)||'확정하지 못했습니다.');return B.length?`${m} ${B.slice(0,3).map(b=>`${b.nm} ${b.code}(${i18nMsgL(b.why)})`).join(' · ')}${r.n>3?tL(` 외 ${r.n-3}건`,` and ${r.n-3} more`):''}`:m;}
 async function cwPairs(a,b){const r=await cwPaged(`crew/pairs?from=${a}&to=${b}`);if(r.err)return {ok:false,err:r.err};r.rows.sort((x,y)=>x.s-y.s||(x.code<y.code?-1:x.code>y.code?1:0));return {ok:true,rows:r.rows};}
-async function cwLoad(){const k=++CW.seq,v=CW.view,me=cwMe();if(cwNarrow()&&CW.days>3)CW.days=3;cwSide();$('cwMain').innerHTML=`<div class="gwempty">${tx('gw.load')}</div>`;$('cwBar').innerHTML='';
+async function cwLoad(){const k=++CW.seq,v=CW.view,me=cwMe();if(CW.ckM&&v!=='ck'){CW.days=CW.ckM;CW.ckM=0;}   /* 월간 작업 현황에서 연 한 달 전체 점검(ckM = 그 전의 기간) — 다른 화면으로 가면 원래 기간으로 */if(cwNarrow()&&CW.days>3&&!CW.ckM)CW.days=3;cwSide();$('cwMain').innerHTML=`<div class="gwempty">${tx('gw.load')}</div>`;$('cwBar').innerHTML='';
   const now0=cwStart(cwNow());
   if(v==='my'||v==='give'){const tn=cwNow(),[p,c,c0,s]=await Promise.all([gApi('GET',`crew/pairs?mine=1&from=${now0-7*cwDy}&to=${now0+35*cwDy}`),gApi('GET',`crew/check?from=${now0}&to=${now0+28*cwDy}&uids=${encodeURIComponent(me)}`),gApi('GET',`crew/check?from=${tn-28*cwDy}&to=${tn}&uids=${encodeURIComponent(me)}`),gApi('GET','crew/swaps')]);if(k!==CW.seq)return;
     /* W472-07: 내 스케줄은 담당을 겸해도 확정된 근무만(작성 중 제외) · W472-01: 최근 28일은 지금 시각 기준(앞으로 28일 점검과 분리) */
@@ -57,7 +57,7 @@ function cwSide(){const s=$('cwSide');if(!s)return;const sw=CW.sw||{},nIn=(sw.mi
 function cwDraw(){const el=$('cwMain'),v=CW.view;if(v==='hm')return cwHome(el);if(v==='my')return cwMy(el);if(v==='tm')return cwTm(el);if(v==='give')return cwGive(el);if(v==='sw')return cwSw(el);if(v==='bd'||v==='pb')return cwBd(el);if(v==='ap')return cwAp(el);if(v==='oc')return cwOc(el);if(v==='rq')return cwRq(el);if(v==='lm')return cwLm(el);if(v==='mo')return cwMo(el);if(v==='dm')return cwDm(el);if(v==='cf')return cwCf(el);if(v==='al')return cwAl(el);if(v==='rs')return cwRs(el);if(v==='lg')return cwLg(el);if(v==='cg')return cwCg(el);if(v==='pl')return cwPl(el);if(v==='pd')return cwPd(el);if(v==='new')return cwNew(el);if(v==='ck')return cwCk(el);}
 /* ── 기간 선택(보드 · 페어링 · 규정 점검) ── */
 function cwNarrow(){return innerWidth<700;}
-function cwRange(){if(cwNarrow()&&CW.days>3)CW.days=3;   /* W472-09: 휴대폰은 3일씩 — 7 · 14일은 칸이 좁아 날짜 · 근무명이 겹침 */
+function cwRange(){if(cwNarrow()&&CW.days>3&&!CW.ckM)CW.days=3;   /* W472-09: 휴대폰은 3일씩 — 7 · 14일은 칸이 좁아 날짜 · 근무명이 겹침 */
   const chip=(v,l)=>`<button class="wkpick sm" data-cw="days" data-v="${v}" aria-pressed="${CW.days===v}">${l}</button>`;
   return `<div class="cwrange"><button class="btn sm" data-cw="mv" data-v="-1" aria-label="이전 기간">◀</button><b>${cwDay(CW.d0)} ~ ${cwDay(CW.d0+(CW.days-1)*cwDy)}</b><button class="btn sm" data-cw="mv" data-v="1" aria-label="다음 기간">▶</button><button class="btn sm" data-cw="today">오늘</button><input type="date" class="cwgo" data-cwgo aria-label="날짜로 이동" title="날짜로 이동" value="${cwYmd(CW.d0)}">${cwNarrow()?'<small class="msg">휴대폰은 3일씩 · ◀ ▶ 또는 날짜로 이동</small>':`<div class="wkchips">${chip(3,'3일')}${chip(7,'7일')}${chip(14,'14일')}</div>`}</div>`;}
 /* ── 내 스케줄 ── */

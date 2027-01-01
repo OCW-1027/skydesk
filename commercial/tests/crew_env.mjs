@@ -39,6 +39,8 @@ ck(!tight.some(r => !r.bad && !r.chk && r.comp === 'C1F1' && r.duties.length ===
   ck(D(cur, sv()).length === 0, '바꾸지 않은 편: 도착지 · 좌석 알림 0건', D(cur, sv()));
   { const r = D(ch(0, { to: 'HND', arr: s + 3.6 * H }), sv()); ck(K(r) === 'dest' && r[0].to0 === 'NRT' && r[0].to === 'HND' && r[0].pair === 'p', '도착지만 변경: 「도착지 변경」 1건(시각 알림은 따로 만들지 않음)', r); }
   { const r = D(ch(0, { seats: 201 }), sv()); ck(K(r) === 'seat' && r[0].m0 === 4 && r[0].m === 5 && r[0].st0 === 189 && r[0].st === 201, '좌석 189 → 201: 객실 최소 인원 4 → 5명으로 1건', r); }
+  { const rt = o => sv([{ pair: 'p1', rot: 'R', base: 'ICN' }, Object.assign({ pair: 'p2', rot: 'R', base: 'ICN' }, o)]); ck(D([Object.assign({}, cur[0], { seats: 201 }), Object.assign({}, cur[1], { seats: 201 })], rt({ seat: 201 })).length === 0, '로테이션의 다른 근무가 이미 201석이면 189 → 201은 알림 없음(정원은 로테이션 공통)');
+    const r = D(ch(0, { seats: 201 }), rt({})); ck(K(r) === 'seat' && r[0].pair === 'p1' && r[0].m === 5, '여러 근무 로테이션: 좌석 알림은 로테이션에 1건', r); }
   ck(D(ch(0, { seats: 195 }), sv()).length === 0, '좌석이 바뀌어도 최소 인원이 같으면 알림 없음');
   ck(D(ch(0, { seats: 201 }), sv([{ seat: 0 }])).length === 0 && D(ch(0, { seats: 201 }), sv(null, 0)).length === 0, '좌석이 저장되지 않은 옛 페어링 · 객실 자리가 없는 근무는 좌석 알림 없음');
   { const r = D(ch(0, { seats: 300, ty: 'A333' }), sv()); ck(K(r) === 'type' && r[0].fleet === 1, '기종이 바뀐 근무: 기종 알림 1건만(좌석은 그 반영 때 함께 계산)', r); }
