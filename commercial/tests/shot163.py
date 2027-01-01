@@ -38,19 +38,19 @@ async def main():
                 await cx.add_cookies([{'name':'gs','value':ck.split('=',1)[1],'domain':'localhost','path':'/api/g','httpOnly':True,'secure':True}])
                 pg=await cx.new_page();pg.on('pageerror',lambda e:E.append(str(e)));pg.on('dialog',lambda d:asyncio.ensure_future(d.dismiss()));await pg.route(re.compile(r'https://.*'),lambda r:r.abort());await pg.goto(URL)
                 await pg.wait_for_function("window.__g&&window.__g.GS.on&&window.__aclK",timeout=180000)
-                if os.environ.get('S163_LIVE'):await pg.evaluate("()=>{const f=__cwT.cwAlScan;__cwT.cwAlScan=q=>f(q,1);const g=grpTouch;window.grpTouch=()=>{g();const e=window.__bcEditT;__tw.f().dirty();window.__bcEditT=e;};const h=__cwT.cwAlT;__cwT.cwAlT=v=>{if(v!=null)window.__bcl.BCL.cmpT=v;return h(v);};}")   # 켜진 회사: 비교는 일감을 만들어(다시 맞춰 보기) 실행
+                if os.environ.get('S163_LIVE'):await pg.evaluate("()=>{const f=__cwT.cwAlScan;__cwT.cwAlScan=q=>f(q,1);const g=grpTouch;window.grpTouch=()=>{g();const e=window.__bcEditT;__tw.f().dirty();window.__bcEditT=e;};const h=__cwT.cwAlT;__cwT.cwAlT=v=>{if(v!=null)window.__bcl.BCL.cmpT=v;return h(v);};}")   # 켜진 회사: 비교는 일감을 만들어(다시 비교) 실행
                 await pg.evaluate(f"go('{page}')");await pg.wait_for_timeout(1200);return pg
             async def layout(pg,tag,sel):
                 r=await pg.evaluate("""(sel)=>{const sw=document.documentElement.scrollWidth,iw=innerWidth,bt=[...document.querySelectorAll(sel+' .btn,'+sel+' .wkpick,'+sel+' .gwnav button')].filter(x=>x.offsetParent).filter(x=>{const w=document.createTreeWalker(x,NodeFilter.SHOW_TEXT);let n,tops=[];while(n=w.nextNode()){if(!n.nodeValue.trim())continue;const r=document.createRange();r.selectNodeContents(n);for(const q of r.getClientRects())tops.push(q.top);}return tops.length&&Math.max(...tops)-Math.min(...tops)>6;}).map(x=>x.textContent.trim());return {sw,iw,wrap:bt}}""",sel)
                 chk(r['sw']<=r['iw'] and not r['wrap'],f'{tag}: 가로 스크롤 없음 · 단추 글자 줄바꿈 없음',r)
             A=await open_as(cka,1440,900,'crw');await A.wait_for_selector('#cwSide [data-v="mo"]',timeout=30000)
-            r=await A.evaluate("[...document.querySelectorAll('#cwSide .gwnav button span')].map(x=>x.textContent)");chk(r[:6]==['월간 작업 현황','월간 편성','스케줄 계획','페어링','확정 스케줄','편성 필요'] and '시연 모드' not in r,'메뉴: 월간 작업 현황 → 계획 → 확정 · 변경 순서(3.203.0)',r)
+            r=await A.evaluate("[...document.querySelectorAll('#cwSide .gwnav button span')].map(x=>x.textContent)");chk(r[:6]==['월간 작업 현황','월간 편성','스케줄 계획','페어링','확정 스케줄','편성 필요'] and '모의 편성' not in r,'메뉴: 월간 작업 현황 → 계획 → 확정 · 변경 순서(3.203.0)',r)
             await A.click('#cwSide [data-v="mo"]');await A.wait_for_selector('.cwbudget',timeout=20000);await A.evaluate("(()=>{__CW.moYm=Date.UTC(2027,0,1)-9*3600000;__cwLoad()})()") if '2027년 1월' not in await A.inner_text('#cwMain .cwrange b') else None;await A.wait_for_timeout(1500);await A.wait_for_selector('.cwbudget')
-            t=await A.inner_text('#cwMain');chk('2027년 1월' in t and '오늘 저장 사용량' in t and await A.evaluate("document.querySelector('[data-cw=mosc][data-v=KWJ]').getAttribute('aria-pressed')")=='true','월간 편성: 2027년 1월 · 저장 한도 표시 · 범위 기본 = 광주(가장 작은 기지)',t[:300])
+            t=await A.inner_text('#cwMain');chk('2027년 1월' in t and '오늘 저장 사용량' in t and await A.evaluate("document.querySelector('[data-cw=mosc][data-v=KWJ]').getAttribute('aria-pressed')")=='true','월간 편성: 2027년 1월 · 저장 한도 표시 · 범위 기본 = 광주(가장 작은 베이스)',t[:300])
             await layout(A,'월간 편성 PC','#pCrw');await A.click('[data-cw="mogen"]');await A.wait_for_selector('[data-cw="moput"]',timeout=120000)
-            t=await A.inner_text('#cwMain');n=int(re.search(r'서버에 등록\(([\d,]+)줄\)',t).group(1).replace(',',''));chk('새로 등록할 로테이션' in t and n>50 and '예상 저장 약' in t and '오늘 남은 한도' in t,f'① 페어링 미리 보기: 광주 기지 {n}줄 · 예상 저장 행 · 남은 한도',t[t.find('①'):t.find('②')][:400])
+            t=await A.inner_text('#cwMain');n=int(re.search(r'페어링 등록\(([\d,]+)개\)',t).group(1).replace(',',''));chk('새로 등록할 로테이션' in t and n>50 and '예상 저장량 약' in t and '오늘 남은 한도' in t,f'① 페어링 미리 보기: 광주 베이스 {n}줄 · 예상 저장 행 · 남은 한도',t[t.find('①'):t.find('②')][:400])
             await A.screenshot(path=os.path.join(HERE,'shot163_gen.png'),full_page=True)
-            await A.click('[data-cw="moput"]');q=await cfm(A);await busy(A);M=month();chk('예상 저장 약' in q and M['bc']>40 and M['budget']['used']>=n*3,f'등록: 확인 창에 예상 저장 행 · 서버 페어링 {M["bc"]}개 · 오늘 사용 {M["budget"]["used"]}행',[q[:120],M['bc'],M['budget']])
+            await A.click('[data-cw="moput"]');q=await cfm(A);await busy(A);M=month();chk('예상 저장량 약' in q and M['bc']>40 and M['budget']['used']>=n*3,f'등록: 확인 창에 예상 저장 행 · 서버 페어링 {M["bc"]}개 · 오늘 사용 {M["budget"]["used"]}행',[q[:120],M['bc'],M['budget']])
             await A.click('[data-cw="mogen"]');await A.wait_for_selector('.cwmtbl',timeout=120000);t=await A.inner_text('#cwMain');chk('새로 등록할 페어링이 없습니다' in t or '새로 등록할 로테이션 0개' in t,'다시 미리 보기: 이미 등록된 로테이션은 건너뜀',t[t.find('①'):t.find('②')][:300])
             # W480-06: 등록이 끊겨 로테이션 일부만 있으면 빠진 근무만 이어서 등록(광주는 당일 로테이션뿐이라 2일짜리 시험 로테이션을 끼워 넣음)
             zr=await A.evaluate("""()=>{const og=CREWA.pairGen;window.__pg0=og;CREWA.pairGen=function(L,c,o){const R=og.apply(this,arguments);if(!o||o.covered)return R;const r0=R.find(r=>r.base==='KWJ'&&r.duties.length===1);if(!r0)return R;
@@ -58,28 +58,27 @@ async def main():
               const Z=Object.assign({},r0,{code:'ZZ-0120',duties:[sh(r0.duties[0],1),sh(r0.duties[0],2)]});window.__ZZ=Z;return R.concat([Z]);};return 1;}""")
             await A.evaluate("__CW.moGen=null;__cwDraw()");await A.click('[data-cw="mogen"]');await A.wait_for_selector('.cwmtbl',timeout=120000);rows=await A.evaluate("__cwT.cwRowsOf(window.__ZZ)")
             st,zp,_=call('POST','crew/pairs',{'rows':rows[:1]},cka);await A.evaluate("__CW.moGen=null;__cwDraw()");await A.click('[data-cw="mogen"]');await A.wait_for_selector('.cwmtbl',timeout=120000);t=await A.inner_text('#cwMain')
-            chk(st==200 and '등록이 중간에 끊긴 로테이션 1개' in t and '빠진 근무 1개만' in t and '서버에 등록(1줄)' in t,'W480-06 다시 미리 보기: ZZ-0120/1만 있으면 /2만 이어서 등록(1줄)',[st,t[t.find('①'):t.find('②')][:400]])
+            chk(st==200 and '등록이 중단된 로테이션 1개' in t and '누락된 근무 1개만' in t and '페어링 등록(1개)' in t,'W480-06 다시 미리 보기: ZZ-0120/1만 있으면 /2만 이어서 등록(1줄)',[st,t[t.find('①'):t.find('②')][:400]])
             await A.click('[data-cw="moput"]');await cfm(A);await busy(A);st,zz,_=call('GET','crew/pairs?lite=1&from=%d&to=%d'%(1798729200000,1801407600000),None,cka);Z=[x for x in zz['rows'] if x.get('rot')=='ZZ-0120']
             chk(sorted(x['code'] for x in Z)==['ZZ-0120/1','ZZ-0120/2'],'빠진 /2 등록됨 · 같은 로테이션 번호',[x['code'] for x in Z])
             for x in Z: call('POST','crew/pairs/%s/del'%x['id'],{'all':1},cka)
             await A.evaluate("CREWA.pairGen=window.__pg0;__CW.moGen=null;__cwDraw()");await A.click('[data-cw="mogen"]');await A.wait_for_selector('.cwmtbl',timeout=120000)
-            r=await A.evaluate("[...document.querySelectorAll('.cwmtbl tbody tr')].map(x=>x.innerText.replace(/\\s+/g,' '))");chk(len(r)>=4 and all(x.startswith('KWJ') for x in r),'② 필요 인원: 광주 기지 자리별',r)
+            r=await A.evaluate("[...document.querySelectorAll('.cwmtbl tbody tr')].map(x=>x.innerText.replace(/\\s+/g,' '))");chk(len(r)>=4 and all(x.startswith('KWJ') for x in r),'② 필요 인원: 광주 베이스 자리별',r)
             await A.click('[data-cw="mofill"]');await cfm(A);await busy(A);await A.wait_for_selector('.cwbudget');st,pl,_=call('GET','crew/pool',None,cka);npool=sum(x['n'] for x in pl['rows'] if x['pool'])
             chk(npool>20,f'가상 승무원 채우기: {npool}명',pl['rows'][:3])
-            t=await A.inner_text('#cwMain');chk('필요' in t and '명부' in t and '부족 0명' in t and '가상' in t,'명부 맞추기 요약: 채운 뒤 부족 0명 · 묶음별 가상 인원 칸',t[t.find('②'):t.find('③')][:300])
+            t=await A.inner_text('#cwMain');chk('필요' in t and '명부' in t and '부족 0명' in t and '가상' in t,'명부 인원 조정 요약: 채운 뒤 부족 0명 · 묶음별 가상 인원 칸',t[t.find('②'):t.find('③')][:300])
             st,j,_=call('GET','sync?ev=0&cv=x',None,cka);chk(not any(u['id'].startswith('vc') for u in j.get('users',[])),'가상 승무원은 메신저 · 조직도 목록에 없음')
-            await A.click('[data-cw="morun"]');await A.wait_for_selector('[data-cw="mosave"],[data-cw="morunx"]',timeout=240000);t=await A.inner_text('#cwMain');fill=float(re.search(r'충원율 ([\d.]+)%',t).group(1));nrow=int(re.search(r'작성 중으로 저장\(([\d,]+)줄\)',t).group(1).replace(',',''))
+            await A.click('[data-cw="morun"]');await A.wait_for_selector('[data-cw="mosave"],[data-cw="morunx"]',timeout=240000);t=await A.inner_text('#cwMain');fill=float(re.search(r'충원율 ([\d.]+)%',t).group(1));nrow=int(re.search(r'작성 중으로 저장\(([\d,]+)건\)',t).group(1).replace(',',''))
             chk(fill>=95 and nrow>100,f'③ 자동 배정 미리 보기: 충원율 {fill}% · {nrow}줄',t[t.find('③'):t.find('④')][:400]);await layout(A,'자동 배정 결과 PC','#pCrw');await A.evaluate("document.querySelector('.cwmtbl').scrollIntoView()");await A.screenshot(path=os.path.join(HERE,'shot163_run.png'))
             await A.click('[data-cw="mosave"]');await cfm(A);await busy(A);M=month();chk(M['plan']>=nrow*0.98,f'작성 중으로 저장: 서버 재점검 통과 {M["plan"]}줄',M)
-            await A.click('[data-cw="mopub"]');q=await cfm(A);await A.wait_for_timeout(2500);M=month();chk('확정(발행)' in q and M['st']=='pub' and M['plan']==0 and M['pub']>=nrow*0.98,'④ 월간 확정: 작성 중 → 확정 · 달 상태 확정',[q[:80],M['st'],M['plan'],M['pub']])
-            # 3.105.0 스케줄 계획 「미배정 자동 배정」 → 그 달 월간 편성 ③ 미리 보기 바로 실행 · 회사 기준 예외 선택
+            await A.click('[data-cw="mopub"]');q=await cfm(A);await A.wait_for_timeout(2500);M=month();chk('확정' in q and M['st']=='pub' and M['plan']==0 and M['pub']>=nrow*0.98,'④ 월간 확정: 작성 중 → 확정 · 달 상태 확정',[q[:80],M['st'],M['plan'],M['pub']])
+            # 3.204.0 스케줄 계획 「자동 편성」 → 그 달 확인 창(운항편 · 페어링 · 인원) → 취소하면 저장 없이 월간 작업 현황
             await A.evaluate("__CW.view='bd';__CW.d0=Date.UTC(2027,0,10)-9*3600000;__CW.days=7;__cwLoad()");await A.wait_for_selector('[data-cw="bdauto"]',timeout=30000)
-            await A.click('[data-cw="bdauto"]');await A.wait_for_selector('[data-cw="mosave"],[data-cw="morunx"]',timeout=240000);t=await A.inner_text('#cwMain')
-            chk(await A.evaluate("__CW.moYm===Date.UTC(2027,0,1)-9*3600000&&__CW.view==='mo'&&__CW.moScope==='ALL'") and '가능한 승무원으로 채우기' in t and await A.evaluate("document.querySelector('[data-cw=morlx][data-v=\"1\"]').getAttribute('aria-pressed')")=='true','스케줄 계획 「미배정 자동 배정」: 그 달(2027-01) 월간 편성 자동 배정 미리 보기가 바로 열림 · 남는 자리는 가능한 승무원으로(기본)',t[t.find('③'):t.find('④')][:300])
-            await A.click('[data-cw="morunx"]')
+            await A.click('[data-cw="bdauto"]');await A.wait_for_selector('#cfm:not([hidden])',timeout=240000);t=await A.inner_text('#cfm');await A.click('#cfmNo');await A.wait_for_selector('.cwhtop',timeout=60000)
+            chk('2027년 1월' in t and '운항편' in t and '배정할 인원' in t and await A.evaluate("__CW.view==='hm'&&__CW.hmYm===Date.UTC(2027,0,1)-9*3600000"),'스케줄 계획 「자동 편성」: 그 달 확인 창 → 취소하면 월간 작업 현황',t[:300])
             await A.evaluate("__CW.view='bd';__CW.d0=Date.UTC(2027,0,10)-9*3600000;__CW.days=7;__cwLoad()");await A.wait_for_selector('[data-cw="bdmatch"]',timeout=30000)
             await A.click('[data-cw="bdmatch"]');await A.wait_for_selector('[data-cw="momatch"]',timeout=240000);t=await A.inner_text('#cwMain')
-            chk(await A.evaluate("__CW.view==='mo'&&__CW.moScope==='ALL'&&!!__CW.moGen") and '명부 맞추기' in t and '필요' in t,'스케줄 계획 「명부 맞추기」: 월간 편성 ② 필요 인원 대 명부(전체 기지)와 단추가 바로 보임',t[t.find('②'):t.find('③')][:300])
+            chk(await A.evaluate("__CW.view==='mo'&&__CW.moScope==='ALL'&&!!__CW.moGen") and '명부 인원 조정' in t and '필요' in t,'스케줄 계획 「명부 인원 조정」: 월간 편성 ② 필요 인원 대 명부(전체 베이스)와 단추가 바로 보임',t[t.find('②'):t.find('③')][:300])
             await A.evaluate("__CW.moScope='KWJ';__CW.moGen=null;__CW.moOut=null")
             # W542-01 · 04 · 05 · 10: 서버 응답을 가로채 가짜 자료로 확인(서버 자료는 변경하지 않음)
             HH=3600000
@@ -119,31 +118,31 @@ async def main():
                 x=pr(i,'ZX',n,{});x['acType']='A333';x['legs']=[dict(x['legs'][0],**{'from':a,'to':b2})];x['e']=x['s']+4*HH;return x
             await run1([prx('ZX1',31,'KWJ','NRT'),prx('ZX2',33,'NRT','KWJ')])
             tx=await A.inner_text('#cwMain');mt=await A.evaluate("[__CW.moOut.mTot,__CW.moOut.mFill]")
-            chk(mt==[2,0] and '그 달 전체 0.0%(0 / 2줄)' in tx and '-' not in tx[tx.find('그 달 전체'):][:20],'W547-01 달을 넘는 로테이션(1/31 → 2/2) — 그 달 전체는 1월 근무 0/2줄 0.0%(음수 아님)',[mt,tx[tx.find('충원율'):][:200]])
+            chk(mt==[2,0] and '해당 월 전체 0.0%(0 / 2건)' in tx and '-' not in tx[tx.find('그 달 전체'):][:20],'W547-01 달을 넘는 로테이션(1/31 → 2/2) — 그 달 전체는 1월 근무 0/2줄 0.0%(음수 아님)',[mt,tx[tx.find('충원율'):][:200]])
             await run1([pr1('ZM1',14,'KWJ','CJU',{'CAP':[1,0],'FO':[1,0]}),pr1('ZM2',15,'CJU','KWJ',{})])
-            chk(pc==['99.9%','99.9%','100%','50.0%','20.0%','10.0%'] and '그 달 전체' in r45['t'],'W546-03 · 04 빈 자리가 있으면 100.0%로 올리지 않음(17,957/17,959 → 99.9%) · 그 달 전체 충원율 함께',[pc,r45['t'][r45['t'].find('충원율'):][:160]])
-            chk(r45['n']==0 and '이동 확인 필요 2자리' in r45['t'] and '충원율 50.0%' in r45['t'] and '-' not in r45['t'].split('충원율')[1][:8],'W545-01 · 02 제주 출발 근무만 비면 다른 사람에게 주지 않고 「이동 확인 필요 2자리」 · 충원율 50.0%(음수 아님)',[r45['n'],r45['t'][r45['t'].find('③'):][:300]])
+            chk(pc==['99.9%','99.9%','100%','50.0%','20.0%','10.0%'] and '해당 월 전체' in r45['t'],'W546-03 · 04 빈 자리가 있으면 100.0%로 올리지 않음(17,957/17,959 → 99.9%) · 해당 월 전체 충원율 함께',[pc,r45['t'][r45['t'].find('충원율'):][:160]])
+            chk(r45['n']==0 and '이동 확인 필요 2명' in r45['t'] and '충원율 50.0%' in r45['t'] and '-' not in r45['t'].split('충원율')[1][:8],'W545-01 · 02 제주 출발 근무만 비면 다른 사람에게 주지 않고 「이동 확인 필요 2자리」 · 충원율 50.0%(음수 아님)',[r45['n'],r45['t'][r45['t'].find('③'):][:300]])
             SET="__CW.moGen={sz:[{job:'cc',pos:'CC',base:'KWJ',fleet:'*',need:2}],rows:[],fresh:[],legs:[],resume:[],sel:[],skip:[],SB:[],part:0,ms:0,scope:'KWJ',lo:__CW.moYm,sig:''};__CW.moPool=[{job:'cc',rank:'CC',base:'KWJ',types:'[]',pool:1,n:403}];__CW.moOut={rows:[{pair:'x',pos:'CC',uid:'gone'}],asg:[],open:[]};"
             async def match():
                 await A.evaluate("()=>{const t=document.querySelector('#toastBox .nt');if(t)t.textContent='';window.__pm=__cwT.cwMoMatch();}");await cfm(A);await A.evaluate("()=>window.__pm");await A.wait_for_timeout(300)
                 return await A.evaluate("({clr:__CW.moOut===null,t:(document.querySelector('#toastBox .nt')||{}).textContent||''})")
             await A.evaluate(SET);m1=await match();t1=FK['trim'][:]
             FK['trim']=[];FK['fail']=1;await A.evaluate(SET);m2=await match();FK['fail']=0
-            chk(t1==[[400],[1]] and m1['clr'] and '정리했습니다' in m1['t'],'W542-04 · 05 명부 맞추기: 남는 401명을 400 + 1로 나눠 정리 · 앞서 계산한 ③ 자동 배정 결과는 지움',[t1,m1])
-            chk('멈췄습니다' in m2['t'] and '정리했습니다.' not in m2['t'],'W542-05 정리가 실패하면 완료 안내 없이 멈춘 곳을 알림',m2)
+            chk(t1==[[400],[1]] and m1['clr'] and '삭제했습니다' in m1['t'],'W542-04 · 05 명부 인원 조정: 남는 401명을 400 + 1로 나눠 정리 · 앞서 계산한 ③ 자동 배정 결과는 지움',[t1,m1])
+            chk('중지되었습니다' in m2['t'] and '삭제했습니다.' not in m2['t'],'W542-05 정리가 실패하면 완료 안내 없이 멈춘 곳을 알림',m2)
             FK['trim']=[];FK['made']=0
             r10=await A.evaluate("async()=>{__CW.moGen={sz:[{job:'cc',pos:'CC',base:'KWJ',fleet:'*',need:2}],rows:[],fresh:[],legs:[],resume:[],sel:[],skip:[],SB:[],part:0,ms:0,scope:'KWJ',lo:__CW.moYm,sig:''};__CW.moPool=null;__CW.moPoolErr='조회 실패';await __cwT.cwMoFill(1);const t1=(document.querySelector('#toastBox .nt')||{}).textContent||'';await __cwT.cwMoMatch();return t1;}")
-            chk(FK['made']==0 and FK['trim']==[] and '불러오지 못해' in r10,'W542-10 명부 조회 실패는 0명으로 보지 않음 — 가상 승무원 추가 · 정리 막음',[FK['made'],FK['trim'],r10])
+            chk(FK['made']==0 and FK['trim']==[] and '조회하지 못해' in r10,'W542-10 명부 조회 실패는 0명으로 보지 않음 — 가상 승무원 추가 · 정리 막음',[FK['made'],FK['trim'],r10])
             r5=await A.evaluate("()=>{__CW.view='mo';__CW.moGen={sz:[{job:'cc',pos:'CC',base:'KWJ',fleet:'*',need:2}],rows:[],fresh:[],legs:[],resume:[],sel:[],skip:[],SB:[],part:0,ms:0,scope:'KWJ',lo:__CW.moYm,sig:''};__CW.moPool=null;__CW.moPoolErr='조회 실패';__cwDraw();const t=document.getElementById('cwMain').innerText;return {t:t.slice(t.indexOf('②'),t.indexOf('③')),btn:!!document.querySelector('[data-cw=momatch]'),fill:!!document.querySelector('[data-cw=mofill]'),re:!!document.querySelector('[data-cw=mopoolre]')};}")
-            chk('확인 안 됨' in r5['t'] and '부족' not in r5['t'] and '명부 0명' not in r5['t'] and not r5['btn'] and not r5['fill'] and r5['re'],'W543-05 명부 조회 실패: 필요 인원만 · 명부 「확인 안 됨」 · 맞추기 · 채우기 단추 없음 · 다시 불러오기',r5)
+            chk('조회 실패' in r5['t'] and '부족' not in r5['t'] and '명부 0명' not in r5['t'] and not r5['btn'] and not r5['fill'] and r5['re'],'W543-05 명부 조회 실패: 필요 인원만 · 명부 「조회 실패」 · 맞추기 · 채우기 단추 없음 · 다시 불러오기',r5)
             await A.unroute(re.compile(r'.*/api/g/crew/.*'));await A.evaluate("async()=>{__CW.moGen=null;__CW.moOut=null;__CW.moScope='KWJ';}")
-            # 확정 스케줄: 수천 명 대비 — 60명씩 쪽 나눔 · 이름 검색 · 근무 있는 사람만
+            # 확정 스케줄: 수천 명 대비 — 60명씩 쪽 나눔 · 이름 검색 · 근무 있는 승무원만
             await A.evaluate("__CW.view='pb';__CW.d0=Date.UTC(2027,0,10)-9*3600000;__CW.days=7;__CW.bdPg=0;__CW.bdQ='';__CW.bdOnly=false;__cwLoad()");await A.wait_for_selector('.cwboard',timeout=30000)
             r=await A.evaluate("({tot:+document.querySelector('.cwhd .cwnm').textContent.replace(/[^0-9]/g,''),rows:document.querySelectorAll('.cwboard .cwgr:not(.cwhd)').length,pg:!!document.querySelector('.cwpager'),cells:document.querySelectorAll('.cwboard .cwcell').length})")
             chk(r['rows']==min(60,r['tot']) and r['pg']==(r['tot']>60) and r['cells']>0,f'확정 스케줄: {r["tot"]}명 중 한 쪽 {r["rows"]}명 · 쪽 넘김 {"있음" if r["pg"] else "없음(60명 이하)"}',r)
             if r['pg']:
                 await A.click('.cwpager [data-cw="bdpg"][data-v="1"]');t=await A.inner_text('.cwpager');chk('2 /' in t,'다음 쪽으로 넘김',t)
-            await A.click('[data-cw="bdonly"]');r2=await A.evaluate("+document.querySelector('.cwhd .cwnm').textContent.replace(/[^0-9]/g,'')");chk(0<r2<=r['tot'],f'근무 있는 사람만: {r2}명',[r2,r['tot']])
+            await A.click('[data-cw="bdonly"]');r2=await A.evaluate("+document.querySelector('.cwhd .cwnm').textContent.replace(/[^0-9]/g,'')");chk(0<r2<=r['tot'],f'근무 있는 승무원만: {r2}명',[r2,r['tot']])
             nm=await A.evaluate("document.querySelector('.cwboard .cwgr:not(.cwhd) .cwnm b').textContent");await A.fill('#cwBdQ',nm);await A.press('#cwBdQ','Enter');await A.wait_for_timeout(300)
             r3=await A.evaluate("[...document.querySelectorAll('.cwboard .cwgr:not(.cwhd) .cwnm b')].map(x=>x.textContent)");chk(r3 and all(nm in x for x in r3),f'이름 검색: {nm}',r3[:5])
             await layout(A,'확정 스케줄 PC','#pCrw');await A.click('[data-cw="bdqx"]');await A.click('[data-cw="bdonly"]')
@@ -166,7 +165,7 @@ async def main():
             # 시각 변경 반영: 확정된 페어링의 구간 시각을 변경하고 배정 승무원은 서버가 다시 점검
             t=await A.inner_text('#cwMain');chk('시각 반영' in t and '페어링 취소' not in t,'시각 변경 알림에 「시각 반영」 단추',t[:300])
             await A.click('[data-cw="alfix"]');await A.wait_for_timeout(2500);nt0=await A.evaluate("(document.getElementById('toastBox')||{}).innerText||''");chk('다음 구간' in nt0 and '겹칩니다' in nt0,'다음 편이 그대로면 겹친다고 알리고 변경하지 않음',nt0[-200:])
-            # 같은 기재 다음 편도 50분 지연 → 다시 맞춰 보기 → 같은 페어링 시각 변경 2건을 한 번에 반영
+            # 같은 기재 다음 편도 50분 지연 → 다시 비교 → 같은 페어링 시각 변경 2건을 한 번에 반영
             st,psx,_=call('GET','crew/pairs?from=%d&to=%d'%(1799418600000,1799591400000),None,cka);PX=[x for x in psx['rows'] if x['st']=='open' and any(l.get('k')==info for l in x['legs'])][0];ix=[l.get('k') for l in PX['legs']].index(info);NK=[l['k'] for l in PX['legs'][ix+1:] if l.get('k')];nk=','.join(NK)
             await A.evaluate("ks=>{for(const k of ks)DB.inst[k]=Object.assign(DB.inst[k]||{},{dt:50});if(typeof grpTouch==='function')grpTouch();}",NK)
             await A.click('[data-cw="alscan"]');await cfm(A);await idle(A);t=await A.inner_text('#cwMain');chk(t.count('시각 변경')>=2,f'같은 기재 뒤 편({nk}) 지연도 감지',t[:300])
@@ -175,7 +174,7 @@ async def main():
             chk('규정' in q and q.count('→')==4 and not any(x['kind']=='time' for x in al3['rows']) and hit,'시각 반영: 확인 창에 4편 · 재점검 안내 · 같은 페어링 시각 알림 4건 모두 닫힘',[q[:200],[x['kind'] for x in al3['rows']],nt[-200:]])
             st,ps0,_=call('GET','crew/pairs?from=%d&to=%d'%(1799418600000,1799591400000),None,cka);T=[x for x in ps0['rows'] if x['st']=='open' and x['legs'] and x['legs'][0].get('k')==info]
             chk(T and abs(T[0]['legs'][0]['dep']-T[0]['s']-(2*3600000))<=60000,'시각 반영: 첫 구간이면 출근 시각도 같이 밀림(출발 2시간 전 유지)',T[:1] and [T[0]['s'],T[0]['legs'][0]['dep']])
-            # 결항 반영: 광주 당일 왕복 근무(확정) 두 구간을 바차트에서 결항 → 다시 맞춰 보기 → 페어링 취소
+            # 결항 반영: 광주 당일 왕복 근무(확정) 두 구간을 바차트에서 결항 → 다시 비교 → 페어링 취소
             tgt=None
             for x in ps0['rows']:
                 op=[l for l in x['legs'] if not l.get('dh')]
@@ -207,7 +206,7 @@ async def main():
             async def r503(route):await route.fulfill(status=503,content_type='application/json',body='{"ok":false,"err":"일시 장애"}')
             await A.route(RX,r503);await A.evaluate("__CW.view='al';__cwLoad()");await idle(A);await A.click('[data-cw="alscan"]');await cfm(A);await A.wait_for_timeout(4000)
             nt5=await A.evaluate("(document.getElementById('toastBox')||{}).innerText||''");st,ala,_=call('GET','crew/alerts',None,cka);await A.unroute(RX)
-            chk(len(PO)==po0 and len(ala['rows'])==nb and nb>0 and '저장하지 않았습니다' in nt5,'W548-05 1월 확정 기록 조회 실패(503) → 알림 저장 안 함 · 열린 알림 그대로 · 다시 맞춰 보기 안내',[len(PO)-po0,nb,len(ala['rows']),nt5[-160:]])
+            chk(len(PO)==po0 and len(ala['rows'])==nb and nb>0 and '저장하지 않았습니다' in nt5,'W548-05 1월 확정 기록 조회 실패(503) → 알림 저장 안 함 · 열린 알림 그대로 · 다시 비교 안내',[len(PO)-po0,nb,len(ala['rows']),nt5[-160:]])
             await A.click('[data-cw="alscan"]');await cfm(A);await A.wait_for_timeout(4000);st,alc,_=call('GET','crew/alerts',None,cka);chk(len(alc['rows'])==nb,'W548-05 조회가 돌아온 뒤 다시 맞춰 보면 같은 알림',[nb,len(alc['rows'])])
             # W551-01: 다른 메뉴(월간 편성)를 보고 있을 때 저장 뒤 옆 메뉴 「편성 필요」 건수 = 열린 변경 + 인사 · 휴가 변동 · W551-03: 500건 뒤로 미룬 로테이션은 dfr로
             r=await A.evaluate("(async()=>{const v0=__CW.view;__CW.view='mo';__CW.alN=999;await __cwT.cwAlCnt();const t=(document.getElementById('cwSide')||{}).innerText||'';const n=__CW.alN;__CW.view=v0;const c=__cwT.cwCabChk([{gk:'r:CJJ|R1',old:[],at:5,pairs:['p1']},{gk:'r:CJJ|R2',old:[],at:50,pairs:['p2']}],10);return {n,t,c}})()")
@@ -274,8 +273,8 @@ async def main():
             await A.evaluate("__CW.view='al';__CW.alSt='';__cwLoad()");await A.wait_for_function("__CW.drawn===__CW.seq",timeout=30000)
             await A.route(RP,pr503);q11=await A.evaluate("(async()=>{const r=await __cwT.cwAlScan(1);return {r,f:__CW.alFail,t:(document.getElementById('cwMain')||{}).innerText||''}})()");await A.unroute(RP)
             q12=await A.evaluate("(async()=>{const r=await __cwT.cwAlScan(1);return {ok:!!r,p:r&&r.posted,f:__CW.alFail,t:(document.getElementById('cwMain')||{}).innerText||''}})()")
-            chk(q11['r'] is None and '페어링' in q11['f'] and '페어링을 불러오지 못해' in q11['t'] and q12['ok'] and not q12['f'] and '자동으로 다시 시도' not in q12['t'],'W554-02 · W553-04 페어링 조회 실패 → 실패 상태 · 열린 목록에 바로 상태 줄, 복구 뒤(저장 생략이어도) 바로 사라짐',[q11['r'],q11['f'],q12['ok'],q12['p'],q11['t'][:100]])
-            # W554-01: 「다시 맞춰 보기」 저장 중 월간 편성 → 0.45초 뒤 「처리할 것」으로 돌아오면 저장 뒤 새 카드가 바로 보임
+            chk(q11['r'] is None and '페어링' in q11['f'] and '페어링을 조회하지 못해' in q11['t'] and q12['ok'] and not q12['f'] and '자동으로 다시 시도' not in q12['t'],'W554-02 · W553-04 페어링 조회 실패 → 실패 상태 · 열린 목록에 바로 상태 줄, 복구 뒤(저장 생략이어도) 바로 사라짐',[q11['r'],q11['f'],q12['ok'],q12['p'],q11['t'][:100]])
+            # W554-01: 「다시 비교」 저장 중 월간 편성 → 0.45초 뒤 「처리할 것」으로 돌아오면 저장 뒤 새 카드가 바로 보임
             dt27="()=>{const a=dnum('2027-01-12')*1440,l=genLegs(a,a+1440).filter(l=>l.from==='KWJ'&&!l.cnl)[0];if(!('__dtB0' in window))window.__dtB0=JSON.stringify(DB.inst[l.id]||null);DB.inst[l.id]=Object.assign(DB.inst[l.id]||{},{dt:30});grpTouch();}"
             dt26="()=>{const a=dnum('2027-01-12')*1440,l=genLegs(a,a+1440).filter(l=>l.from==='KWJ'&&!l.cnl)[0];const o=JSON.parse(window.__dtB0||'null');if(o)DB.inst[l.id]=o;else delete DB.inst[l.id];grpTouch();}"   # 1/12 광주 첫 편을 30분 늦춤(새 시각 변경 카드) · 원래대로
             n0,_=srvN();await A.evaluate(dt27);await A.route(RA,pslow);await A.click('[data-cw="alscan"]');await cfm(A);await A.wait_for_timeout(400)
@@ -313,7 +312,7 @@ async def main():
             q9=await A.evaluate("(async()=>{const r=await __cwT.cwAlScan(0);return {ok:!!r,f:__CW.alFail,nm:window.__NM}})()");await A.evaluate("__cwLoad()");await A.wait_for_function("__CW.drawn===__CW.seq",timeout=30000);q10=await A.evaluate(mainT)
             await A.evaluate("()=>{window.__NMo.disconnect();const a=dnum('2027-01-11')*1440,l=genLegs(a,a+1440).filter(l=>l.from==='KWJ'&&!l.cnl)[0];DB.inst[l.id].dt=26;grpTouch();}");await A.evaluate("__cwT.cwAlScan(1)")
             chk(q7['r']==[None,None,None] and q7['nm']==1 and q7['f'] and '자동으로 다시 시도' in q8['t'] and q9['ok'] and not q9['f'] and '자동으로 다시 시도' not in q10['t'],'W553-04 저장 503 세 번 → 안내 1회 · 목록 위 재시도 상태 · 저장되면 상태 줄 사라짐',[q7,q9,q8['t'][:120]])
-            # W555-01: 「처리한 것」에서 확인한 「다시 맞춰 보기」는 그 자리에서 비교 · 저장(완료 목록 유지 · 미처리 건수만)
+            # W555-01: 「처리한 것」에서 확인한 「다시 비교」는 그 자리에서 비교 · 저장(완료 목록 유지 · 미처리 건수만)
             n0,_=srvN();await A.evaluate("__CW.view='al';__CW.alSt='done';__cwLoad()");await A.wait_for_function("__CW.drawn===__CW.seq",timeout=30000);await A.evaluate(dt27)
             await A.click('[data-cw="alscan"]');await cfm(A);await idle(A);await A.wait_for_timeout(800);q16=await A.evaluate("({st:__CW.alSt,of:__CW.alOf,n:__CW.alN,sn:__CW.alScanNow})");n16,_=srvN()
             await A.evaluate(dt26);await A.evaluate("__cwT.cwAlScan(1)");n16b,_=srvN()
@@ -325,7 +324,7 @@ async def main():
             await A.click('#cwMain .gwempty [data-cw="alst"]');await A.wait_for_function("__CW.drawn===__CW.seq&&__CW.al",timeout=30000);q18=await A.evaluate("({g:document.querySelectorAll('#cwMain .gwempty').length,st:__CW.alSt,of:__CW.alOf})")
             chk(q17['t']==3 and '일시 장애' in q17['e'] and q18['g']==0 and q18['st']=='done' and q18['of']=='done','W555-04 완료 목록 조회 실패 → 탭 두 개 · 「다시 불러오기」 유지 · 누르면 완료 목록',[q17['t'],q17['e'][:60],q18])
             await A.click('[data-cw="alst"][data-v=""]');await idle(A)
-            # W555-03: 비교할 달 · 기지가 없으면 정상 끝 — 실패 상태를 풂
+            # W555-03: 비교할 달 · 베이스가 없으면 정상 끝 — 실패 상태를 풂
             RM=re.compile(r'.*crew/month\?ym=.*')
             async def mEmpty(route):await route.fulfill(status=200,content_type='application/json',body='{"ok":true,"scope":[]}')
             async def pEmpty(route):await route.fulfill(status=200,content_type='application/json',body='{"ok":true,"rows":[],"next":""}')
@@ -358,7 +357,7 @@ async def main():
             await idle(A);await A.wait_for_timeout(500);q23=await A.evaluate("({st:__CW.alSt,of:__CW.alOf,n:__CW.alN})");await A.unroute(RD);n23,_=srvN()
             await A.evaluate(dt26);await A.evaluate("__cwT.cwAlScan(1)");await A.click('[data-cw="alst"][data-v=""]');await idle(A)
             chk(DN['n']>=1 and q23['st']=='done' and q23['of']=='done' and n23>n0 and q23['n']==n23,'W556-02 「처리한 것」을 연 채 자동 저장 → 완료 목록 다시 읽음 · 미처리 건수 = 서버',[DN,q23,n0,n23])
-            st,mo,_=call('GET','crew/month?ym=2027-01',None,cka);chk('KWJ' in mo.get('scope',[]),'W482-02 등록을 마친 달 · 기지 기록(1월 · 광주)',mo.get('scope'))
+            st,mo,_=call('GET','crew/month?ym=2027-01',None,cka);chk('KWJ' in mo.get('scope',[]),'W482-02 등록을 마친 달 · 베이스 기록(1월 · 광주)',mo.get('scope'))
             # W482-03: 추가편 페어링은 만들었는데 배정이 한도로 실패 → 다시 맞춰 봐도 알림 유지
             await A.evaluate("""()=>{DB.pats.push({id:'PX3',sn:'*',fn:'TW9903',fr:'KWJ',to:'CJU',dep:600,arr:655,dow:'1234567',ty:'NB',ef:'2027-01-14',et:'2027-01-14',src:'P',kind:'C'},{id:'PX4',sn:'*',fn:'TW9904',fr:'CJU',to:'KWJ',dep:735,arr:790,dow:'1234567',ty:'NB',ef:'2027-01-14',et:'2027-01-14',src:'P',kind:'C'});grpTouch();}""")
             await A.evaluate("__CW.view='al';__CW.alSt='';__cwLoad()");await A.wait_for_selector('[data-cw="alscan"]',timeout=30000);await A.click('[data-cw="alscan"]');await cfm(A);await idle(A)

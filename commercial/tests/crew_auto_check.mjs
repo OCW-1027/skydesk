@@ -16,10 +16,10 @@ for (const r of R) { const L = r.duties.map((d, i) => ({ id: 'd' + i, kind: d.ki
 ck(inWin.every(l => seen.has(l.k)) && dup === 0, `페어링 생성 ${tG}ms: 창 안의 ${inWin.length}편이 모두 한 번씩(겹침 0) — 로테이션 ${R.length}개`, [dup]);
 ck(ill === 0 && chain === 0 && R.every(r => !r.bad), '로테이션마다 CREWR 독립 점검: 운항 · 객실 위반 0건 · 구간 연결(공항 · 시각) 어긋남 0건', [ill, chain]);
 { const pos = R.filter(r => r.pos || r.posOut).length, one = R.filter(r => r.days === 1).length, aug = R.filter(r => r.need.CAP === 2).length, lh = R.filter(r => r.cat === 'lh'); ck(pos / R.length < 0.05 && one / R.length > 0.55 && lh.every(r => (r.duties.length >= 2 || r.pos || r.posOut) && (r.need.CAP === 2 || !r.duties.some(d => d.legs.some(l => !l.dh && l.arr - l.dep > 8 * H)))), `편승 · 지상 이동 ${pos}개(5% 미만) · 당일 로테이션 ${one}개 · 증원 편성 ${aug}개 · 장거리 ${lh.length}개는 체류 로테이션이거나 타사편 이동 표시(주 1회 노선) · 8시간 넘는 구간은 2세트`, [pos, one, lh.filter(r => r.duties.length < 2).map(r => r.code).slice(0, 5)]); }
-{ const r = R.find(x => /^TW701-/.test(x.code)); ck(r && r.need.CAP === 1 && r.need.FO === 1 && r.need.PUR === 1 && r.need.CC === 3 && r.base === 'SEL', '국내선 B737(189석): 기장 1 · 부기장 1 · 사무장 1 · 객실 3(50석당 1명 = 4명) · 서울 기지', r && [r.need, r.base]); }
+{ const r = R.find(x => /^TW701-/.test(x.code)); ck(r && r.need.CAP === 1 && r.need.FO === 1 && r.need.PUR === 1 && r.need.CC === 3 && r.base === 'SEL', '국내선 B737(189석): 기장 1 · 부기장 1 · 사무장 1 · 객실 3(50석당 1명 = 4명) · 서울 베이스', r && [r.need, r.base]); }
 const SB = CREWA.standbyGen(R, {}, { from, to }), sz = CREWA.sizing(R, {}, { from, to }), TY = { NB: ['B738', 'B38M'], A330: ['A332', 'A333', 'A339'], B777: ['B77W'] }, crew = []; let n = 0;
 for (const g of sz) for (let i = 0; i < g.need; i++) crew.push({ uid: 'u' + (++n), job: g.job, rank: g.pos, base: g.base, types: g.job === 'fc' ? TY[g.fleet] : [], on: 1 });
-ck(crew.length > 1200 && crew.length < 2600 && SB.length > 200, `필요 인원 ${crew.length}명(기지 · 자격 · 자리별 ${sz.length}묶음) · 대기 근무 ${SB.length}개`, crew.length);
+ck(crew.length > 1200 && crew.length < 2600 && SB.length > 200, `필요 인원 ${crew.length}명(베이스 · 자격 · 자리별 ${sz.length}묶음) · 대기 근무 ${SB.length}개`, crew.length);
 const win = R.filter(r => r.s >= from && r.s < to).concat(SB), RM = Object.fromEntries(win.map(r => [r.code, r])); t0 = Date.now(); const out = CREWA.roster({ rots: win, crew, from, to }, {}, { tz }), tR = Date.now() - t0;
 ck(out.stats.fill === 1 && out.open.length === 0, `자동 배정 ${tR}ms: 자리 ${out.stats.seats}개 100% · 배정 ${out.asg.length}건`, out.open.slice(0, 3));
 const byU = {}; for (const a of out.asg) (byU[a.uid] = byU[a.uid] || []).push(...RM[a.rot].duties.map((d, i) => ({ id: a.rot + '#' + i, kind: d.kind, s: d.s, e: d.e, legs: d.legs, comp: d.comp, restCls: d.restCls, ccExtra: d.ccExtra, acType: d.acType })));
@@ -28,10 +28,10 @@ let pv = 0, ov = 0, off = 0; for (const c of crew) { const L = (byU[c.uid] || []
 const seat = {}; let over = 0; for (const a of out.asg) { const k = a.rot + '|' + a.pos; seat[k] = (seat[k] || 0) + 1; } for (const k of Object.keys(seat)) { const [c, p] = k.split('|'); if (seat[k] > RM[c].need[p]) over++; }
 ck(pv === 0 && ov === 0 && over === 0 && off === 0, '사람마다 CREWR 독립 점검: 규정 위반 0명 · 근무 겹침 0 · 정원 초과 0 · 달 휴무 8일 미만 0명', [pv, ov, over, off]);
 { const g = out.stats.groups.filter(x => x.n >= 15), worst = Math.max(...g.map(x => x.ftSd)); ck(worst < 8, `균형: 인원 15명 이상 묶음의 달 승무시간 표준편차 최대 ${worst.toFixed(1)}시간(8시간 미만)`, g.map(x => [x.rank, x.base, +x.ftSd.toFixed(1)])); }
-/* W480-13 · 14: 규정을 넘는 한 구간은 bad, 기지와 이어지지 않는 편은 chk(기지 · 이동 확인 필요) — 화면이 등록에서 뺌 */
+/* W480-13 · 14: 규정을 넘는 한 구간은 bad, 베이스와 이어지지 않는 편은 chk(베이스 · 이동 확인 필요) — 화면이 등록에서 뺌 */
 { const t = Date.UTC(2027, 0, 10), a = CREWA.pairGen([{ k: 'a', fn: 'TW1', from: 'NRT', to: 'KIX', dep: t, arr: t + 1.5 * H, ty: 'B738', seats: 189 }], {}, { from: t - D, to: t + D, tz: {} }), b = CREWA.pairGen([{ k: 'b', fn: 'TW2', from: 'KWJ', to: 'CJU', dep: t, arr: t + 17 * H, ty: 'B738', seats: 189 }], {}, { from: t - D, to: t + D, tz: {} });
   const dl = CREWA.diffLegs([{ k: 'x', fn: 'X', from: 'TAE', to: 'CJU', dep: 1, arr: 2, ty: 'B38M' }], [{ k: 'x', fl: 'X', from: 'TAE', to: 'CJU', dep: 1, arr: 2, acType: 'B738' }]);
-  ck(a.length === 1 && a[0].chk && !a[0].bad && b.length === 1 && b[0].bad && !R.some(r => r.chk) && dl.length === 1 && dl[0].kind === 'type' && dl[0].fleet === 0 && CREWR.typeOk(['B38M'], 'B738') && !CREWR.typeOk(['A332'], 'B738'), 'W480-12 · 13 · 14: NRT→KIX만 = 기지 · 이동 확인 필요 · 17시간 한 구간 = 편성 불가 · 1월 원본은 확인 필요 0 · 세부 기종 변경 감지 · 자격 묶음 공통 표', [a.map(r => r.chk), b.map(r => r.bad), dl]); }
+  ck(a.length === 1 && a[0].chk && !a[0].bad && b.length === 1 && b[0].bad && !R.some(r => r.chk) && dl.length === 1 && dl[0].kind === 'type' && dl[0].fleet === 0 && CREWR.typeOk(['B38M'], 'B738') && !CREWR.typeOk(['A332'], 'B738'), 'W480-12 · 13 · 14: NRT→KIX만 = 베이스 · 이동 확인 필요 · 17시간 한 구간 = 편성 불가 · 1월 원본은 확인 필요 0 · 세부 기종 변경 감지 · 자격 묶음 공통 표', [a.map(r => r.chk), b.map(r => r.bad), dl]); }
 /* W490-07: 달을 걸친 로테이션의 보직자 월 한도는 달마다 따로(1/30 4시간 + 2/2 4시간 → 한도 4시간이어도 각 달 4시간이라 배정) */
 { const mk = (d0) => { const s = d0 + 8 * H; return { code: 'X', kind: 'flt', s, e: s + 7 * H, ft: 4, legs: [{ k: 'a' + d0, fl: 'TW1', from: 'ICN', to: 'NRT', dep: s + H, arr: s + 3 * H, dh: 0 }, { k: 'b' + d0, fl: 'TW2', from: 'NRT', to: 'ICN', dep: s + 4 * H, arr: s + 6 * H, dh: 0 }], comp: '', restCls: 0, ccExtra: 0, acType: 'A321' }; };
   const d1 = mk(Date.UTC(2027, 0, 30) - 9 * H), d2 = mk(Date.UTC(2027, 1, 2) - 9 * H), rot = { code: 'CAPX', kind: 'flt', base: 'SEL', fleet: 'NB', rk: 'ICN-NRT', cat: 'S', s: d1.s, e: d2.e, ft: 8, days: 4, need: { CC: 1 }, duties: [d1, d2] };
@@ -97,7 +97,7 @@ ck(pv === 0 && ov === 0 && over === 0 && off === 0, '사람마다 CREWR 독립 �
   for (const rx of [0, 1]) { const o = CREWA.roster({ rots: [R], crew: ['ca', 'cb'].map(uid => ({ uid, job: 'cc', rank: 'CC', base: 'ICN', types: [], on: 1, cap: 0, away: [] })), busy: { ca: [Object.assign({ id: 'a1', kind: 'flt' }, d1)], cb: [Object.assign({ id: 'b3', kind: 'flt' }, d3)] }, from: D0(1), to: D0(32) }, {}, { tz, relax: rx });
     const cells = o.asg.flatMap(a => a.didx.map(i => a.uid + i)).sort().join(',');
     ck(cells === 'ca1,ca2,cb0,cb1' && o.open.length === 0, `W544-02 객실 교차 공석 4줄(첫 B · 가운데 A · B · 마지막 A) — ${rx ? '2차 포함' : '1차'}`, [cells, o.open]); } }
-/* W545-01: 기지 밖에서 승무원이 바뀌는 배정은 하지 않음 — 청주 → 나리타(B738) · 나리타 → 청주(A333)는 「이동 확인 필요」, 기지에 돌아온 사이에서는 나눠 배정 */
+/* W545-01: 베이스 밖에서 승무원이 바뀌는 배정은 하지 않음 — 청주 → 나리타(B738) · 나리타 → 청주(A333)는 「이동 확인 필요」, 베이스에 돌아온 사이에서는 나눠 배정 */
 { const D0 = n => Date.UTC(2027, 0, n) - 9 * H, leg = (d0, code, a, b, ty) => { const s = d0 + 8 * H; return { code, kind: 'flt', s, e: s + 4 * H, ft: 2, legs: [{ k: code, fl: 'TW' + code, from: a, to: b, dep: s + H, arr: s + 3 * H, dh: 0 }], comp: '', restCls: 0, ccExtra: 0, acType: ty }; };
   const fc = (uid, rank, t) => ({ uid, job: 'fc', rank, base: 'CJJ', types: [t], on: 1, cap: 0, away: [] }), crew = [fc('b1', 'CAP', 'B738'), fc('b2', 'FO', 'B738'), fc('a1', 'CAP', 'A333'), fc('a2', 'FO', 'A333')];
   const mkR = (code, D) => ({ code, kind: 'flt', base: 'CJJ', fleet: 'NB', rk: 'CJJ-NRT', cat: 'S', s: D[0].s, e: D[D.length - 1].e, ft: 2 * D.length, days: 3, need: { CAP: 1, FO: 1 }, duties: D, left: Object.fromEntries(D.map(d => [d.code, { CAP: 1, FO: 1 }])) });
@@ -105,7 +105,7 @@ ck(pv === 0 && ov === 0 && over === 0 && off === 0, '사람마다 CREWR 독립 �
     ck(o.asg.length === 0 && o.stats.mv === 4 && o.stats.open === 4 && o.stats.fill === 0 && o.open.every(x => x.mv && x.why.move), `W545-01 청주→나리타 B738 · 나리타→청주 A333(한 사람이 둘 다 못 맡음) — 나리타에서 변경하지 않고 이동 확인 필요 4자리 · 충원율 0% — ${rx ? '2차 포함' : '1차'}`, [o.asg, o.stats]); }
   const o = CREWA.roster({ rots: [mkR('OC', [leg(D0(6), 'P1', 'CJJ', 'NRT', 'B738'), leg(D0(7), 'P2', 'NRT', 'CJJ', 'B738'), leg(D0(10), 'P3', 'CJJ', 'KIX', 'A333'), leg(D0(11), 'P4', 'KIX', 'CJJ', 'A333')])], crew, busy: {}, from: D0(1), to: D0(32) }, {}, { tz, relax: 1 });
   ck(o.asg.length === 4 && o.asg.every(a => ['[0,1]', '[2,3]'].includes(JSON.stringify(a.didx)) && (a.uid[0] === 'b') === (a.didx[0] === 0)) && o.stats.fill === 1 && !o.stats.mv, 'W545-01 청주에 돌아온 사이(나리타 왕복 B738 · 간사이 왕복 A333)에서만 나눠 4명 · 8줄', o.asg);
-  /* 기존 배정이 기지 밖에서 끊긴 경우(앞 근무만 찬 상태) — 뒤 근무만 맡기려면 나리타까지 이동해야 하므로 이동 확인 필요 */
+  /* 기존 배정이 베이스 밖에서 끊긴 경우(앞 근무만 찬 상태) — 뒤 근무만 맡기려면 나리타까지 이동해야 하므로 이동 확인 필요 */
   const R2 = mkR('OD', [leg(D0(6), 'Q1', 'CJJ', 'NRT', 'B738'), leg(D0(7), 'Q2', 'NRT', 'CJJ', 'B738')]); R2.left.Q1 = { CAP: 0, FO: 0 };
   const o2 = CREWA.roster({ rots: [R2], crew, busy: {}, from: D0(1), to: D0(32) }, {}, { tz, relax: 1 });
   ck(o2.asg.length === 0 && o2.stats.mv === 2 && Math.abs(o2.stats.fill - 0.5) < 1e-9, 'W545-01 앞 근무만 찬 상태에서 나리타 출발 근무만 다른 사람에게 주지 않음 — 이동 확인 필요 2 · 충원율 50%', [o2.asg, o2.stats]); }
@@ -131,14 +131,14 @@ ck(pv === 0 && ov === 0 && over === 0 && off === 0, '사람마다 CREWR 독립 �
   if (fcA[1] > ccMax + 1) { const L = ccMax + 0.5 - 1.5, f = gen([lg('TW809', 'ICN', 'LAX', 1, 1 + L, 'F', { ty: 'B77W', seats: 300 })]), r = gen([lg('TW810', 'ICN', 'LAX', 1, 1 + L, 'S', { ty: 'B77W', seats: 300 })]);
     ck(f.length === 1 && !f[0].bad && !f[0].need.CC && (r.length === 0 || r[0].bad || r.every(x => x.need.CC)), `객실 최대 근무 ${ccMax}시간을 넘는 장거리 페리도 운항 증원 편성으로 생성(객실 한도 적용 안 함)`, [f.map(x => [x.bad, x.need]), r.map(x => [x.bad, x.need])]); }
   else ck(true, `객실 최대 근무(${ccMax}) ≥ 운항 증원 한도(${fcA[1]}) — 장거리 페리 한도 시험 해당 없음`); }
-/* W546-01: 기지 왕복 근무와 기지 밖에서 끊기는 근무가 같은 빈 자리 묶음이면 — 왕복은 채우고 끊기는 쪽만 이동 확인 필요 */
+/* W546-01: 베이스 왕복 근무와 베이스 밖에서 끊기는 근무가 같은 빈 자리 묶음이면 — 왕복은 채우고 끊기는 쪽만 이동 확인 필요 */
 { const D0 = n => Date.UTC(2027, 0, n) - 9 * H, leg = (d0, code, ap, ty) => { const s = d0 + 8 * H, L = ap.map((x, i) => ({ k: code + i, fl: 'TW' + code + i, from: x[0], to: x[1], dep: s + H + i * 3 * H, arr: s + 3 * H + i * 3 * H, dh: 0 })); return { code, kind: 'flt', s, e: L[L.length - 1].arr + H, ft: 2 * L.length, legs: L, comp: '', restCls: 0, ccExtra: 0, acType: ty }; };
   const fc = (uid, rank) => ({ uid, job: 'fc', rank, base: 'CJJ', types: ['B738'], on: 1, cap: 0, away: [] }), crew = [fc('c1', 'CAP'), fc('c2', 'CAP'), fc('f1', 'FO'), fc('f2', 'FO')];
   for (const rev of [0, 1]) { const D = rev ? [leg(D0(6), 'R1', [['CJJ', 'KIX']], 'B738'), leg(D0(9), 'R2', [['KIX', 'CJJ']], 'B738'), leg(D0(12), 'R3', [['CJJ', 'CJU'], ['CJU', 'CJJ']], 'B738')] : [leg(D0(6), 'R1', [['CJJ', 'CJU'], ['CJU', 'CJJ']], 'B738'), leg(D0(9), 'R2', [['CJJ', 'KIX']], 'B738'), leg(D0(12), 'R3', [['KIX', 'CJJ']], 'B738')];
     const fi = rev ? 0 : 1, R = { code: 'WB' + rev, kind: 'flt', base: 'CJJ', fleet: 'NB', rk: 'CJJ-X', cat: 'S', s: D[0].s, e: D[2].e, ft: 8, days: 7, need: { CAP: 1, FO: 1 }, duties: D, left: Object.fromEntries(D.map((d, i) => [d.code, i === fi ? { CAP: 0, FO: 0 } : { CAP: 1, FO: 1 }])) };
     const o = CREWA.roster({ rots: [R], crew, busy: {}, from: D0(1), to: D0(32) }, {}, { tz, relax: 1 }), wi = rev ? 2 : 0;
-    ck(o.asg.length === 2 && o.asg.every(a => JSON.stringify(a.didx) === `[${wi}]`) && o.stats.mv === 2 && Math.round(o.stats.fill * 1000) === 667, `W546-01 ${rev ? '역순' : ''} 가운데(편도)만 찬 로테이션 — 기지 왕복 근무 2줄 배정 · 기지 밖 출발 쪽만 이동 확인 2 · 66.7%`, [o.asg.map(a => a.didx), o.stats]); } }
-/* W546-05: 페리만 있는 날 · 기지의 자택 대기는 기장 · 부기장만 */
+    ck(o.asg.length === 2 && o.asg.every(a => JSON.stringify(a.didx) === `[${wi}]`) && o.stats.mv === 2 && Math.round(o.stats.fill * 1000) === 667, `W546-01 ${rev ? '역순' : ''} 가운데(편도)만 찬 로테이션 — 베이스 왕복 근무 2줄 배정 · 베이스 밖 출발 쪽만 이동 확인 2 · 66.7%`, [o.asg.map(a => a.didx), o.stats]); } }
+/* W546-05: 페리만 있는 날 · 베이스의 자택 대기는 기장 · 부기장만 */
 { const t = Date.UTC(2027, 0, 20) - 9 * H, lg = (k, fr, to, h0, h1, kind) => ({ k, fn: k, from: fr, to, dep: t + h0 * H, arr: t + h1 * H, ty: 'B738', seats: 189, kind }), R = CREWA.pairGen([lg('TW811', 'ICN', 'CJU', 1, 2, 'F'), lg('TW812', 'CJU', 'ICN', 3, 4, 'F')], {}, { from: t - D, to: t + 2 * D, tz: {} });
   const B = CREWA.standbyGen(R, {}, { tz: {} }), R2 = R.concat(CREWA.pairGen([lg('TW813', 'ICN', 'CJU', 1.5, 2.5, 'S'), lg('TW814', 'CJU', 'ICN', 3.5, 4.5, 'S')], {}, { from: t - D, to: t + 2 * D, tz: {} })), B2 = CREWA.standbyGen(R2, {}, { tz: {} });
   ck(B.length === 1 && B[0].need.CAP >= 1 && !B[0].need.PUR && !B[0].need.CC && B2.length === 1 && B2[0].need.PUR >= 1 && B2[0].need.CC >= 2, 'W546-05 페리만 있는 오전 · 인천 — 대기는 기장 · 부기장만, 일반 편이 함께 있으면 객실 대기도', [B.map(x => x.need), B2.map(x => x.need)]); }
@@ -149,14 +149,14 @@ ck(pv === 0 && ov === 0 && over === 0 && off === 0, '사람마다 CREWR 독립 �
   const N = [{ k: 'K2', fn: 'TW2', from: 'ICN', to: 'NRT', dep: t, arr: t + 2 * H, ty: 'B738', kind: 'S' }], h = CREWA.diffLegs(N, [{ k: 'K2', fl: 'TW2', from: 'ICN', to: 'NRT', dep: t, arr: t + 2 * H, acType: 'B738', pair: 'p2', fer: 0, pcab: 0 }], {});
   ck(a.length === 1 && a[0].kind === 'cab' && a[0].cab === 1 && a[0].pair === 'p1' && b.length === 0 && d.length === 1 && d[0].cab === 1 && e.length === 0 && f.length === 1 && f[0].cab === 0 && g.length === 0 && h.length === 0,
     'W546-07 · W547-03 객실 동반 켜짐 · 일반 편으로 바뀜 → 알림, 정원을 수정한 뒤(사무장 · 객실 있음) 다시 끄면 또 알림, 확정 안 한 달(pcab 없음) · 페리 없는 페어링은 비교 안 함', [a, b, d, e, f, g, h]); }
-/* W546-02: 다른 기지 사람은 「자격」 사유로 세지 않음 — 같은 기지 자격자 둘이 가운데 근무에 겹치면 「근무 · 휴가」 */
+/* W546-02: 다른 베이스 사람은 「자격」 사유로 세지 않음 — 같은 베이스 자격자 둘이 가운데 근무에 겹치면 「근무 · 휴가」 */
 { const D0 = n => Date.UTC(2027, 0, n) - 9 * H, mk = (d0, code) => { const s = d0 + 8 * H; return { code, kind: 'flt', s, e: s + 7 * H, ft: 4, legs: [{ k: code + 'a', fl: 'TW1', from: 'CJJ', to: 'NRT', dep: s + H, arr: s + 3 * H, dh: 0 }, { k: code + 'b', fl: 'TW2', from: 'NRT', to: 'CJJ', dep: s + 4 * H, arr: s + 6 * H, dh: 0 }], comp: '', restCls: 0, ccExtra: 0, acType: 'B738' }; };
   const Dd = [mk(D0(6), 'G1'), mk(D0(9), 'G2'), mk(D0(12), 'G3')], R = { code: 'WG', kind: 'flt', base: 'CJJ', fleet: 'NB', rk: 'CJJ-NRT', cat: 'S', s: Dd[0].s, e: Dd[2].e, ft: 12, days: 7, need: { CAP: 1, FO: 1 }, duties: Dd, left: Object.fromEntries(Dd.map(d => [d.code, { CAP: 1, FO: 1 }])) };
   const fc = (uid, rank, base, t) => ({ uid, job: 'fc', rank, base, types: [t], on: 1, cap: 0, away: [] }), crew = [fc('c1', 'CAP', 'CJJ', 'B738'), fc('f1', 'FO', 'CJJ', 'B738')];
   for (let i = 0; i < 5; i++) crew.push(fc('xc' + i, 'CAP', 'TAE', 'A333'), fc('xf' + i, 'FO', 'TAE', 'A333'));
   const oth = id => [Object.assign({ id, kind: 'flt' }, mk(D0(9), 'Z' + id))], o = CREWA.roster({ rots: [R], crew, busy: { c1: oth('x'), f1: oth('y') }, from: D0(1), to: D0(32) }, {}, { tz, relax: 1 });
   const op = o.open.filter(x => !x.sby);
-  ck(o.asg.length === 4 && op.length === 2 && op.every(x => x.why.busy >= 1 && !x.why.qual), 'W546-02 다른 기지(대구 A333) 10명이 있어도 가운데 근무 미배정 사유는 「근무 · 휴가」(자격 0)', op.map(x => x.why)); }
+  ck(o.asg.length === 4 && op.length === 2 && op.every(x => x.why.busy >= 1 && !x.why.qual), 'W546-02 다른 베이스(대구 A333) 10명이 있어도 가운데 근무 미배정 사유는 「근무 · 휴가」(자격 0)', op.map(x => x.why)); }
 /* W547-04: 공항 대기(asb) 로테이션은 비행 충원율에서 뺌 */
 { const D0 = n => Date.UTC(2027, 0, n) - 9 * H, mk = (d0, code, ty) => { const s = d0 + 8 * H; return { code, kind: 'flt', s, e: s + 7 * H, ft: 4, legs: [{ k: code + 'a', fl: 'TW1', from: 'TAE', to: 'NRT', dep: s + H, arr: s + 3 * H, dh: 0 }, { k: code + 'b', fl: 'TW2', from: 'NRT', to: 'TAE', dep: s + 4 * H, arr: s + 6 * H, dh: 0 }], comp: '', restCls: 0, ccExtra: 0, acType: ty }; };
   const R1 = { code: 'AF', kind: 'flt', base: 'TAE', fleet: 'WB', rk: 'TAE-NRT', cat: 'S', s: D0(6), e: D0(7), ft: 4, days: 1, need: { CAP: 1, FO: 1 }, duties: [mk(D0(6), 'A1', 'A333')] }, R2 = { code: 'AS', kind: 'flt', asb: 1, base: 'TAE', fleet: 'NB', rk: 'ASB', cat: 'S', s: D0(8), e: D0(9), ft: 0, days: 1, need: { CAP: 1, FO: 1 }, duties: [Object.assign(mk(D0(8), 'S1', 'B738'), { legs: [] })] };

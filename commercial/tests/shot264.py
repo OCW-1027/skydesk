@@ -2,7 +2,7 @@
 import asyncio,json,os,re,subprocess,time,urllib.request
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8964;U=f'http://localhost:{PORT}/';H={'X-G':'1','Origin':U[:-1],'Content-Type':'application/json'}
-def layover_sby(f):   # 3.179.2 기지 밖에서 돌아오는 편을 기다리는 사이의 대기 근무 수
+def layover_sby(f):   # 3.179.2 베이스 밖에서 돌아오는 편을 기다리는 사이의 대기 근무 수
     import sqlite3
     g=lambda x:'SEL' if x in('ICN','GMP') else x;d=sqlite3.connect(f);B=dict(d.execute("select uid,base from hr_emp"));R={};n=0;tot=0
     for u,k,l in d.execute("select uid,kind,legs from wk_duties where src='crew' and st<>'cancel' order by uid,s"):R.setdefault(u,[]).append((k,json.loads(l or '[]')))

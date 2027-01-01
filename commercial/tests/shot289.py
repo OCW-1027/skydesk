@@ -1,4 +1,4 @@
-"""3.202.0 편 조건표 화면 — 조건 추가 · 입력 확인 · 페어링 상세의 「필요 자격」 · 수정(사용 안 함) · 삭제 · 권한 · 영어 · 휴대폰. 자료는 shot268이 만든 DB 복사본"""
+"""3.202.0 자격 요건 관리 화면 — 요건 추가 · 입력 확인 · 페어링 상세의 「필요 자격」 · 수정(사용 안 함) · 삭제 · 권한 · 영어 · 휴대폰. 자료는 shot268이 만든 DB 복사본"""
 import asyncio,os,re,shutil,subprocess,time,datetime,sqlite3
 from playwright.async_api import async_playwright
 PORT=8989;U=f'http://localhost:{PORT}/';DB='/tmp/s289.db';SH=os.environ.get('SHOT','/tmp/k');bad=0
@@ -24,12 +24,12 @@ async def main():
             async def rq(A):
                 await A.ev("go('crw')");await A.wait_for_timeout(1500);await A.click('#cwSide [data-v="rq"]');await A.wait_for_selector('#cwMain .rqcs',timeout=30000);await A.wait_for_timeout(300)
             A=await lg('ocw','Garrula-2026');await rq(A)
-            ck('메뉴에서 열림 · 처음에는 조건 없음 · 추가 단추',await A.inner_text('#cwTtl')=='편 조건표' and await A.locator('.rqc').count()==0 and await A.locator('[data-cw="rqnew"]').count()==1)
+            ck('메뉴에서 열림 · 처음에는 조건 없음 · 추가 단추',await A.inner_text('#cwTtl')=='자격 요건 관리' and await A.locator('.rqc').count()==0 and await A.locator('[data-cw="rqnew"]').count()==1)
             # 조건을 걸 페어링: 내일 이후 출근하는 2구간 이상 비행 근무의 첫 도착 공항
             P=await A.ev("(async()=>{const T=cwNow(),r=await gApi('GET',`crew/pairs?from=${T+cwDy}&to=${T+3*cwDy}`),p=r.rows.find(x=>x.kind==='flt'&&x.st==='open'&&x.legs.length>=2&&!x.legs[0].dh&&(x.crew||[]).some(c=>c.pos==='CAP'&&c.st!=='cancel'));return {id:p.id,code:p.code,ap:p.legs[0].to,s:p.s}})()")
             await A.click('[data-cw="rqnew"]');await A.wait_for_selector('.rqform');await A.fill('#rqNm','특수 공항 시험');await A.fill('#rqRt','ICNLAX');await A.click('[data-cw="rqsave"]');await A.wait_for_timeout(300)
             t=await A.inner_text('.rqform');ck('자격을 고르지 않으면 저장하지 않고 안내','자격을 선택하세요' in t and await A.ev("cwReqSet().length")==0,t[-200:])
-            await A.click('.rqform [data-cw="rqtg"][data-v="q"][data-id="qsE"]');await A.click('[data-cw="rqsave"]');await A.wait_for_timeout(300);t=await A.inner_text('.rqform');ck('노선 모양이 다르면 안내 · 입력한 글은 그대로','ICN-LAX처럼' in t and await A.input_value('#rqNm')=='특수 공항 시험' and await A.input_value('#rqRt')=='ICNLAX',t[-200:])
+            await A.click('.rqform [data-cw="rqtg"][data-v="q"][data-id="qsE"]');await A.click('[data-cw="rqsave"]');await A.wait_for_timeout(300);t=await A.inner_text('.rqform');ck('노선 모양이 다르면 안내 · 입력한 글은 그대로','ICN-LAX 형식으로' in t and await A.input_value('#rqNm')=='특수 공항 시험' and await A.input_value('#rqRt')=='ICNLAX',t[-200:])
             await A.fill('#rqRt','icn → lax, LAX-ICN');await A.fill('#rqAp',P['ap'].lower());await A.click('[data-cw="rqsave"]');await A.wait_for_selector('.rqc',timeout=8000);t=await A.inner_text('.rqc')
             ck('저장: 카드에 자격 · 자리 · 적용 대상(노선은 ICN-LAX 모양으로 정리)','특수 공항 시험' in t and 'ETOPS' in t and '기장 · 부기장' in t and '전원' in t and 'ICN-LAX, LAX-ICN' in t and P['ap'] in t and await A.locator('.rqform').count()==0,t)
             r=await A.ev("(async()=>{const c=await gApi('GET','crew/cfg');return c.set.reqs})()");ck('서버 저장값',len(r)==1 and r[0]['q']=='qsE' and r[0]['pos']==['CAP','FO'] and r[0]['mode']=='all' and r[0]['rt']==['ICN-LAX','LAX-ICN'] and r[0]['ap']==[P['ap']] and r[0]['on']==1,r)

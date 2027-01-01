@@ -49,4 +49,4 @@ if (process.env.STAGE !== 'get') { const f = path.join(path.dirname(fileURLToPat
 const S9 = (k, n = 12) => ALL.slice().sort((a, b) => b[k] - a[k]).slice(0, n); console.log(`\n주소 ${ALL.length}개 · 응답 코드`, Object.entries(ALL.reduce((o, r) => (o[r.status] = (o[r.status] || 0) + 1, o), {})).map(x => x.join(':')).join(' '));
 for (const [k, l] of [['calls', '호출 많은 순'], ['ms', '오래 걸린 순(ms, 이 기기)'], ['bytes', '응답 큰 순'], ['rows', '읽은 줄 많은 순'], ['big', '한 묶음 문장 많은 순'], ['bind', '값 많은 순']]) console.log(l + ':', S9(k).map(r => `${r.m === 'POST' ? 'P ' : ''}${decodeURIComponent(r.p).slice(0, 34)} ${Math.round(r[k])}`).join(' · '));
 if (LIST) for (const r of ALL) console.log(r.status, r.calls, r.st, Math.round(r.ms), r.bytes, r.m, r.p.slice(0, 80), r.status >= 400 ? JSON.stringify(r.j).slice(0, 100) : '');
-console.log(BAD.length ? `== gapi_scale: ${BAD.length}건 한도 넘음` : '== gapi_scale: 모두 한도 안'); process.exit(BAD.length ? 1 : 0);
+console.log(BAD.length ? `== gapi_scale: ${BAD.length}건 한도 넘음` : '== gapi_scale: 모두 한도 이내'); process.exit(BAD.length ? 1 : 0);

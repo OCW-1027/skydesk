@@ -3,12 +3,12 @@ page: crw
 lead: Assign crew to the flights on the bar chart and send them their published roster. Flight time and rest rules are checked automatically with every assignment.
 who: Crew members check their own schedule and request swaps. Schedulers build and publish the monthly roster. Department heads see their team's published schedule.
 before: The month's flights on the bar chart | Crew ranks and aircraft qualifications | Your company's scheduling rule values
-goal: Check your schedule and swap a duty. | Build and publish a month in four steps. | Update the roster when flights or leave change after publishing. | Find and fix assignments that break a rule.
+goal: Check your schedule and swap a duty. | Build a month automatically and publish it. | Update the roster when flights or leave change after publishing. | Find and fix assignments that break a rule.
 
 ## home | The screen and its terms | 2
 @fig home
 1) **New pairing**. Create a single flight duty by hand.
-2) **Monthly roster**. Builds a whole month automatically.
+2) **Monthly roster**. Use it to run auto-roster one step at a time.
 3) **Roster actions**. Changes since publishing. The number shows how many need attention.
 4) **Roster planning**. Edit directly on a table of people and dates.
 5) **Rule check**. Lists the people affected by a rule.
@@ -25,9 +25,9 @@ Base|The airport where crew members start and finish duty
 ### Monthly work status
 Schedulers see this screen first. It shows which stage the month is at and what to do next.
 @fig hm
-1) **Stages**. Create pairings → auto-assign → resolve open items → publish → changes and day of operation.
+1) **Stages**. Auto-roster → resolve open items → publish → changes and day of operation.
 2) **Next step**. One button opens what needs to be done now.
-3) **Open items**. Counts of unassigned seats, qualifications not met, HR and leave changes, compliance check and flight schedule changes. Use the button on a line to deal with it.
+3) **Open items**. Counts of flights without pairings, unassigned crew, qualifications not met, HR and leave changes, compliance check and flight schedule changes. Use the button on a line to deal with it.
 4) **Assignment balance**. Compares the minimum and maximum block hours, duty days and weekend duty by base and position. Large spreads are highlighted.
 5) **Today**. Delayed flights and affected crew. Use 「Open day-of control」 to respond.
 
@@ -69,39 +69,53 @@ You can exchange a duty with another crew member, or hand yours over. It changes
 @warn Your original duty stands until the swap is approved. Report for it unless you see that the swap is approved.
 
 ## month | Building a month | 6
-Work through the four steps in 「Monthly roster」 from top to bottom. Choose the month and base first.
+Three actions in 「Monthly work status」 build the month.
+1. Use the arrows to choose the month.
+2. Select 「Auto-roster」. Check the number of flights and positions, then confirm. It creates the pairings, assigns crew and saves, one after another.
+3. Resolve any open items, then select 「Publish schedule」. Crew members are notified.
+@ok The status at the top changes to published. Crew cannot see anything before you publish.
+### Reading the auto-roster result
+If positions stay open, the result shows the reason and what to do.
+@tbl
+Reason|What to do
+Not enough crew|See which base, aircraft type and rank is short in 「View crew needed」. Add crew in HR, then run auto-roster again
+Overlaps duty or leave|Check candidates in 「View pairings」, or add crew
+Not enough rest|Adjust the duty before or after, or assign someone else
+Over company limits|Check the monthly block-hour and days-off limits in the rule values
+Over flight and rest limits|These are legal limits. Add crew or split the pairing
+Positioning needed|Add deadhead or ground transport to the pairing, then assign
+Pairing not possible|Enter it in New pairing
+@tip Running auto-roster again never changes crew who are already assigned. It only fills what is left.
+@warn A full month saves a lot of data and can pass the daily save limit. A message appears if it does. Raise the limit, or select 「Auto-roster」 again the next day to continue.
+### Working step by step
+Use 「Monthly roster」 to plan one base at a time or to check each result. Work through the four steps from top to bottom.
 @fig head
 1) The month to build.
 2) Current status and the publishing deadline. By default it is the 20th of the month before.
-3) **Scope**. Work base by base. Start with the base that has the fewest crew.
-4) How much can be saved today. Ignore it if there is plenty left.
-### Step 1. Build pairings from flights
-1. Select 「Preview pairings」. It reads the flights on the bar chart and groups them into trips that leave and return to base.
+3) **Scope**. You can work base by base.
+4) How much can still be saved today.
+**① Create pairings**
 @fig s1
 1) Flights in the month, and the rotations created.
 2) Same-day trips, trips with a night away, and home standby duties.
-3) Select **Register on the server** to save.
-### Step 2. Match the crew you need
+3) Select **Save pairings** to save.
+**② Crew**
 @fig s2
-1) Required and current crew by base, aircraft type and position. A minus in **Difference** means a shortage.
+1) Crew needed and crew on the list by base, aircraft type and rank. A minus in **Difference** means a shortage.
 2) Total shortage and surplus.
-3) **Match crew list**. Fills gaps with fictional crew who cannot sign in. Use it only for a trial. For a real roster, register crew in HR.
-### Step 3. Assign automatically
-2. Decide what to do with positions that stay open, then select 「Preview auto-assignment」.
+3) **Adjust crew list**. Fills gaps with virtual crew who cannot sign in. Use it only for a trial. For a real roster, register crew in HR.
+**③ Auto-assign**
 @fig s3
-1) **Positions still open**. Fill them by going slightly past company criteria, or leave them open. Legal limits and leave are respected either way.
+1) **Positions still open**. Fill them with company-limit exceptions, or leave them open. Legal limits and leave are respected either way.
 2) How much has been filled.
-3) Whether flight hours are even. The smaller the **spread**, the fairer the split.
+3) How block hours are spread. The smaller the **spread**, the more even the split.
 4) **Save as draft**. Crew members cannot see it yet.
-### Step 4. Publish
-3. Review and edit once more in 「Roster planning」.
-4. Come back and publish.
+**④ Publish**
 @fig s4
-1) **Publish**. Crew members are notified and asked to acknowledge.
+1) **Publish schedule**. Crew members are notified and asked to acknowledge.
 2) **Open schedule planning**. Check the table before you publish.
 3) You can change the deadline.
-@ok The status at the top changes to published.
-@tip Open 「Demo mode」 with the button at the top of the Monthly roster screen. It runs the same calculation without saving. Use it to see whether you have enough crew for next month.
+@tip Open 「Simulation」 with the button at the top of the Monthly roster screen. It runs the same calculation without saving. Use it to see whether you have enough crew for next month.
 
 ## plan | Editing on the table | 4
 ### Reading the table
@@ -237,12 +251,14 @@ Department heads see the published schedule of their own team. Drafts and other 
 ## qa | Questions
 ?? I cannot see my schedule.
 That month has not been published yet. You will get an alert when it is.
-?? Auto-assignment keeps leaving someone out.
+?? Auto-roster keeps leaving someone out.
 Check their rank and aircraft qualification in the 「Crew list」, and whether they have unavailable dates or a monthly limit.
-?? I want to run auto-assignment again.
-Select 「Delete draft assignments」 and start again from step 3. Published duties are not deleted.
-?? It tells me to calculate again.
-A rule value or the crew list changed during the calculation. Start again from the preview.
+?? Positions are still open after auto-roster.
+Check the reason in 「Auto-roster result」. Most often there are too few crew for that base, aircraft type and rank. Add crew and run auto-roster again. It fills only what is left.
+?? Some flights show no pairing on the bar chart.
+See them under 「Flights without pairings」 in 「Monthly work status」. Run 「Auto-roster」 again to create the missing pairings.
+?? I want to start auto-roster over.
+Select 「Delete draft assignments」 in 「Monthly roster」, then run 「Auto-roster」 again. Published duties are kept.
 ?? On my phone I see only three days.
 The screen is narrow, so it shows three days at a time. Choose a date to jump straight to it.
 ?? Can I download it to Excel?

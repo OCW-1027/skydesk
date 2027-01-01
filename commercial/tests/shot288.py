@@ -30,7 +30,7 @@ async def main():
             r=await A.ev("""(()=>{const T=cwNow(),R=cwOcCalc(T,[]),st={};R.rows.forEach(x=>st[x.st]=(st[x.st]||0)+1);const w=R.PR.filter(q=>q.p.kind==='flt'&&q.crew.length&&q.p.s>T-12*cwH&&q.p.s<T+24*cwH),nm=w.filter(q=>q.G.some(z=>!z.g.dh&&!z.x)).length;
               const base=R.rows.filter(x=>x.F.some(v=>v.f.some(f=>!['FC_FDP','FC_FDP24','FC_FT24','FC_REST','FC_RESTFAC','CC_FDP','CC_REST'].includes(f.code)))).length;return {now:cwIso(T),n:R.n,st,w:w.length,nm,base,fut:Object.values(R.X).filter(x=>x.fixD&&x.l.dep0*6e4>T+6e4).length};})()""")
             print('    ',r);ck('오늘 근무의 구간이 모두 바차트 편과 이어짐 · 앞날 편에는 실제 시각 없음',r['w']>=30 and r['nm']==0 and r['fut']==0,r);ck('누적 한도 종류는 표시하지 않음',r['base']==0,r)
-            # 가정에 쓸 근무: 2시간 뒤 ~ 9시간 뒤 출근, 2구간 이상, 승무원 4명 이상, 기지에 대기 승무원이 있는 것
+            # 가정에 쓸 근무: 2시간 뒤 ~ 9시간 뒤 출근, 2구간 이상, 승무원 4명 이상, 베이스에 대기 승무원이 있는 것
             c=await A.ev("""(()=>{const T=cwNow(),R=cwOcCalc(T,[]),L=R.PR.filter(q=>q.p.kind==='flt'&&q.crew.length>=4&&q.G.length>=2&&q.G.every(z=>z.x&&!z.x.fixD&&!z.x.cnl)&&q.p.s>T+2*cwH&&q.p.s<T+9*cwH&&cwBaseOf(q.p.base)==='SEL');
               for(const q of L)for(const m of [240,300,360,420,480]){const S=[{id:q.G[0].x.l.id,fn:q.G[0].g.fl,kind:'dl',min:m}],R2=cwOcCalc(T,S),x=R2.rows.find(y=>y.q.p.id===q.p.id);if(!x||x.st!=='v'||!x.F.some(v=>v.f.some(f=>f.duty===q.p.id)))continue;const a=cwOcAlt(R2,x);if(a.sby.some(s=>s.cands.length)&&a.rep&&a.rep.ok)return {pid:q.p.id,code:q.p.code,fn:q.G[0].g.fl,fn2:q.G[1].g.fl,min:m,n:L.length};}return {n:L.length};})()""")
             print('    ',c);ck('가정에 쓸 근무 찾음',bool(c.get('pid')),c)
@@ -49,7 +49,7 @@ async def main():
             o=await A.ev("[document.documentElement.scrollWidth-innerWidth,[...document.querySelectorAll('#cwMain button')].filter(x=>x.offsetParent&&x.getClientRects().length>1).length]");ck('PC 넘침 없음 · 단추 글자 줄바꿈 없음',o[0]<=1 and o[1]==0,o)
             # 대기 호출
             w=await A.ev(f"(()=>{{const a=OC.alt['{c['pid']}'],s=a.sby.find(x=>x.cands.length);return {{old:s.c.id,ouid:s.c.uid,nuid:s.cands[0].y.uid,sb:s.cands[0].y.id,rs:a.rs,n:CW.ocR.rows.find(x=>x.q.p.id==='{c['pid']}').F.length}}}})()")
-            await A.locator(f'[data-cw="occall"][data-v="{w["old"]}"]').click();await A.wait_for_selector('#cfm:not([hidden])');q=await A.inner_text('#cfm');ck('확인 창에 출근 시각과 알림 안내','바로 공지' in q and '출근 시각은' in q and '알림' in q,q[:200]);await A.click('#cfmOk');await A.wait_for_timeout(4000)
+            await A.locator(f'[data-cw="occall"][data-v="{w["old"]}"]').click();await A.wait_for_selector('#cfm:not([hidden])');q=await A.inner_text('#cfm');ck('확인 창에 출근 시각과 알림 안내','알림을 발송하시겠습니까' in q and '출근 시각은' in q and '알림' in q,q[:200]);await A.click('#cfmOk');await A.wait_for_timeout(4000)
             n=sql("SELECT st,s FROM wk_duties WHERE ref=? AND uid=? AND st<>'cancel'",(c['pid'],w['nuid']));ps=sql("SELECT s FROM cr_pairs WHERE id=?",(c['pid'],))[0][0]
             ck('서버: 새 승무원은 공지됨 · 출근 시각은 늦춘 값, 원래 배정과 대기 근무는 취소',len(n)==1 and n[0][0]=='pub' and n[0][1]==w['rs'] and w['rs']>ps and sql("SELECT st FROM wk_duties WHERE id=?",(w['old'],))[0][0]=='cancel' and sql("SELECT st FROM wk_duties WHERE id=?",(w['sb'],))[0][0]=='cancel',[n,w,ps])
             nt=sql("SELECT COUNT(*) FROM msgs WHERE ch IN (?,?) AND card LIKE '%\"k\":\"crew\"%'",('a:'+w['ouid'],'a:'+w['nuid']))[0][0];dm=[x[0] for x in sql("SELECT COALESCE(demo,0) FROM users WHERE id IN (?,?)",(w['ouid'],w['nuid']))];ck('알림 발송(가상 명부 승무원에게는 보내지 않음)',nt>=sum(1 for x in dm if x!=2),[nt,dm])

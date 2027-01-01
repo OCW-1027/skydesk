@@ -41,7 +41,7 @@ async def main():
                 _,jb,_=call('GET','crew/leg?k='+urllib.parse.quote(ids[1]),None,ck);_,ja,_=call('GET','crew/leg?k='+urllib.parse.quote(ids[0]),None,ck)
                 r=await A.evaluate("({k:(document.getElementById('crLegBox')||{dataset:{}}).dataset.k,t:(document.getElementById('crLegBox')||{}).innerText||''})")
                 codesB=[x['code'] for x in jb.get('pairs',[])];codesA=[x['code'] for x in ja.get('pairs',[])]
-                chk(r['k']==ids[1] and all(c in r['t'] for c in codesB) and not any(c in r['t'] for c in codesA if c not in codesB),'W524-01 늦게 온 앞 편 응답은 버리고 지금 편 명단만',{'k':r['k'],'B':codesB,'A':codesA})
+                chk(r['k']==ids[1] and all(c in r['t'] for c in codesB) and not any(c in r['t'] for c in codesA if c not in codesB),'W524-01 늦게 온 이전 편 응답은 버리고 지금 편 명단만',{'k':r['k'],'B':codesB,'A':codesA})
                 await A.fill('#crlNm','점검 옵저버');await A.fill('#crlNote','국토부');await A.click('[data-crl=kind][data-v=ins]')
                 v=await A.evaluate("[document.getElementById('crlNm').value,document.getElementById('crlNote').value,document.querySelector('[data-crl=kind][data-v=ins]').getAttribute('aria-pressed')]")
                 chk(v==['점검 옵저버','국토부','true'],'W524-08 구분을 변경해도 이름 · 메모 그대로',v)

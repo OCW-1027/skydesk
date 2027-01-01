@@ -80,7 +80,7 @@ const CREWR = (() => {
     const over = (M, d) => { const o = M.get(d); return o && o.sum > o.lim + EPS ? o : null; };
 
     /* 같은 사람의 근무가 겹침 */
-    let far = -Infinity; for (const d of work) { if (d.s < far) add('OVERLAP', 'v', d, null, null, '앞 근무와 시간이 겹칩니다.'); far = Math.max(far, d.e); }
+    let far = -Infinity; for (const d of work) { if (d.s < far) add('OVERLAP', 'v', d, null, null, '이전 근무와 시간이 겹칩니다.'); far = Math.max(far, d.e); }
     /* 근무 사이의 휴식 구간 */
     const gaps = []; { let t = known; for (const d of work) { if (d.s > t) gaps.push({ a: t, b: d.s }); t = Math.max(t, d.e); } gaps.push({ a: t, b: Infinity }); }
     const nextWork = d => { let nx = null; for (const w of work) if (w !== d && w.s >= d.s && w.e > d.e && (!nx || w.s < nx.s)) nx = w; return nx; };
@@ -94,24 +94,24 @@ const CREWR = (() => {
         const f24 = ft24.get(d) || hrs(ftOf(d)), fdpH = hrs(fdpOf(d)); let lim = lim0[1]; const notes = [];
         if (f24 > R.restFac.over + EPS) {
           const c = R.restFac.cut[d.restCls];
-          if (c == null) add('FC_RESTFAC', 'v', d, f24, R.restFac.over, `연속 24시간 승무 ${fmt(f24)} — ${R.restFac.over}시간을 넘으면 기내 휴식시설(1 ~ 3등급)이 있어야 합니다.`);
+          if (c == null) add('FC_RESTFAC', 'v', d, f24, R.restFac.over, `연속 24시간 승무 ${fmt(f24)} — ${R.restFac.over}시간을 초과하면 기내 휴식시설(1 ~ 3등급)이 있어야 합니다.`);
           else if (c) { lim -= c; notes.push(`휴식시설 ${d.restCls}등급 −${c}시간`); }
         }
         const tzc = tzCut(person, d, L, work, R.tz, opt.tz); if (tzc) { lim -= R.tz.cut; notes.push(`시차 ${tzc.diff}시간 지역 ${tzc.why} −${Math.round(R.tz.cut * 60)}분`); }
         const why = d.comp + (notes.length ? ' · ' + notes.join(' · ') : '');
         if (fdpH > lim + EPS) add('FC_FDP', 'v', d, fdpH, lim, `비행근무시간 ${fmt(fdpH)} > 한도 ${fmt(lim)}(${why}).`);
-        else { const v = fdp24.get(d) || 0; if (v > lim + EPS) add('FC_FDP24', 'v', d, v, lim, `연속 24시간 안의 비행근무시간 합 ${fmt(v)} > 한도 ${fmt(lim)}(${why}).`); }
+        else { const v = fdp24.get(d) || 0; if (v > lim + EPS) add('FC_FDP24', 'v', d, v, lim, `연속 24시간 이내 비행근무시간 합계 ${fmt(v)} > 한도 ${fmt(lim)}(${why}).`); }
         if (f24 > lim0[0] + EPS) add('FC_FT24', 'v', d, f24, lim0[0], `연속 24시간 승무시간 ${fmt(f24)} > 한도 ${fmt(lim0[0])}(${d.comp}).`);
         let o = over(ft28, d); if (o) add('FC_FT28', 'v', d, o.sum, o.lim, `연속 28일 승무시간 ${fmt(o.sum)} > 한도 ${fmt(o.lim)}.`);
         o = over(ft365, d); if (o) add('FC_FT365', 'v', d, o.sum, o.lim, `연속 365일 승무시간 ${fmt(o.sum)} > 한도 ${fmt(o.lim)}.`);
-        const nx = nextWork(d), need = restNeed(R.rest, fdpH); if (nx) { const got = hrs(nx.s - d.e); if (got < need - EPS) add('FC_REST', 'v', nx, Math.max(0, got), need, `앞 비행근무(${fmt(fdpH)}) 뒤 휴식 ${fmt(Math.max(0, got))} < 최소 ${fmt(need)}.`); }
+        const nx = nextWork(d), need = restNeed(R.rest, fdpH); if (nx) { const got = hrs(nx.s - d.e); if (got < need - EPS) add('FC_REST', 'v', nx, Math.max(0, got), need, `이전 비행근무(${fmt(fdpH)}) 후 휴식 ${fmt(Math.max(0, got))} < 최소 ${fmt(need)}.`); }
       }
       dutyChecks(R.duty, 'FC'); weeklyCheck(R.weekly, 'FC');
     } else {
       for (const d of flt) {
         const row = ccRow(R, d), fdpH = hrs(fdpOf(d));
         if (fdpH > row.fdp + EPS) add('CC_FDP', 'v', d, fdpH, row.fdp, `비행근무시간 ${fmt(fdpH)} > 한도 ${fmt(row.fdp)}(최소 객실승무원 수${row.extra ? '에 ' + row.extra + '명 추가' : ''}).`);
-        const nx = nextWork(d); if (nx) { const got = hrs(nx.s - d.e); if (got < row.rest - EPS) add('CC_REST', 'v', nx, Math.max(0, got), row.rest, `앞 비행근무 뒤 휴식 ${fmt(Math.max(0, got))} < 최소 ${fmt(row.rest)}.`); }
+        const nx = nextWork(d); if (nx) { const got = hrs(nx.s - d.e); if (got < row.rest - EPS) add('CC_REST', 'v', nx, Math.max(0, got), row.rest, `이전 비행근무 후 휴식 ${fmt(Math.max(0, got))} < 최소 ${fmt(row.rest)}.`); }
       }
       /* 달력 기준 승무시간: 연(법정) · 월 · 3개월(회사 규정이 있으면). 한도를 넘기는 그 근무부터 알림 */
       const ym = t => { const x = new Date(t + cfg.yearTz * H); return [x.getUTCFullYear(), x.getUTCFullYear() * 12 + x.getUTCMonth()]; }, Y = {}, M = {};
@@ -126,7 +126,7 @@ const CREWR = (() => {
     const need = (cfg.quals && cfg.quals[role]) || [], Q = {}; (person.quals || []).forEach(q => { const o = Q[q.k]; if (!o || (q.exp == null ? Infinity : q.exp) > (o.exp == null ? Infinity : o.exp)) Q[q.k] = q; });
     for (const d of flt) for (const k0 of need) { const k = k0 === 'type' ? (d.acType ? 'type:' + d.acType : null) : k0; if (!k) continue; const q = Q[k];
       if (!q) add('QUAL_' + k, 'v', d, null, null, `필요한 자격 · 교육(${k})이 등록돼 있지 않습니다.`);
-      else if (q.exp != null && q.exp < d.e) add('QUAL_' + k, 'v', d, null, null, `자격 · 교육(${k})이 이 근무가 끝나기 전에 만료됩니다(${new Date(q.exp + cfg.yearTz * H).toISOString().slice(0, 10)}).`); }
+      else if (q.exp != null && q.exp < d.e) add('QUAL_' + k, 'v', d, null, null, `자격 · 교육(${k})이 근무 종료 전에 만료됩니다(${new Date(q.exp + cfg.yearTz * H).toISOString().slice(0, 10)}).`); }
 
     /* 요약: 기준 시각 asOf까지의 누적 · 다음 근무 가능 시각(next) */
     const asOf = opt.asOf == null ? (work.length ? work.reduce((m, d) => Math.max(m, d.e), 0) : 0) : opt.asOf, done = work.filter(d => d.e <= asOf), lastW = done.reduce((m, d) => !m || d.e > m.e ? d : m, null);
@@ -141,12 +141,12 @@ const CREWR = (() => {
     function weeklyCheck(W, pre) {   // 비행근무를 시작할 때, 앞선 창(7일) 안에 연속 휴식(30 · 24시간)이 온전히 들어 있는지
       if (!W || !W.rest) return; const win = W.days * D, need = W.rest * H;
       for (const d of flt) { const x = d.s - win, ok = gaps.some(g => Math.min(g.b, d.s) - Math.max(g.a, x) >= need - 1); if (ok) continue;
-        if (x < known) add(pre + '_REST7', 'w', d, null, W.rest, `앞선 ${W.days}일의 근무 자료가 다 있지 않아 ${W.rest}시간 연속 휴식을 확인하지 못했습니다.`);
-        else add(pre + '_REST7', 'v', d, null, W.rest, `이 비행근무 앞 ${W.days}일 안에 ${W.rest}시간 연속 휴식이 없습니다.`); }
+        if (x < known) add(pre + '_REST7', 'w', d, null, W.rest, `직전 ${W.days}일의 근무 기록이 부족하여 ${W.rest}시간 연속 휴식을 확인할 수 없습니다.`);
+        else add(pre + '_REST7', 'v', d, null, W.rest, `이 비행근무 직전 ${W.days}일 안에 ${W.rest}시간 연속 휴식이 없습니다.`); }
     }
   }
 
-  /* 시차 단축: 이 비행근무가 시작되는 곳이 기지와 시차 4시간 초과인 지역이고, 그 지역에 들어온 뒤 36시간 연속 휴식 또는 72시간 체류를 못 채웠으면 → { diff, why } */
+  /* 시차 단축: 이 비행근무가 시작되는 곳이 베이스와 시차 4시간 초과인 지역이고, 그 지역에 들어온 뒤 36시간 연속 휴식 또는 72시간 체류를 못 채웠으면 → { diff, why } */
   function tzCut(person, d, L, work, T, tz) {
     if (!T || !tz || !d.legs || !d.legs.length) return null; const o0 = tz[person.base]; if (o0 == null) return null;
     const dif = ap => { const o = tz[ap]; if (o == null) return null; let x = Math.abs(o - o0); if (x > 12) x = 24 - x; return x; }, far = ap => { const x = dif(ap); return x != null && x > T.diff + EPS; };
@@ -169,7 +169,7 @@ const CREWR = (() => {
   /* W480-12: 기종 자격 묶음(같은 형식 증명 · 공통 자격) — 화면 엔진(CREWA)과 서버가 같은 표를 씀. 묶음 안의 세부 기종은 자격 하나로 탈 수 있음 */
   const FLEETS = { NB: ['NB', 'B738', 'B38M'], A330: ['A332', 'A333', 'A339'], B777: ['B77W'] }, fleetOf = t => { for (const k in FLEETS) if (FLEETS[k].includes(t)) return k; return t; };
   const typeOk = (types, ac) => !ac || (types || []).some(t => t === ac || fleetOf(t) === fleetOf(ac));
-  /* ── 3.202.0 편 조건표(GPT 전체 검수 필수 7): 노선 · 공항 · 기종에 「이 자리는 이 자격이 있어야 함」을 한 번 등록 → 그 조건에 맞는 근무의 배정 · 후보 · 교환 · 확정이 같은 판정을 씀 ──
+  /* ── 3.202.0 자격 요건 관리(GPT 전체 검수 필수 7): 노선 · 공항 · 기종에 「이 자리는 이 자격이 있어야 함」을 한 번 등록 → 그 조건에 맞는 근무의 배정 · 후보 · 교환 · 확정이 같은 판정을 씀 ──
      조건 r = { id, nm, q(자격 번호 — 교육 → 자격), pos[자리], mode 'all'(그 자리 모두) | 'one'(그 자리 중 한 명 이상), ap[공항], rt['ICN-LAX'], ty[기종], on }
      ap · rt 가 모두 비면 모든 공항, ty 가 비면 모든 기종. 편승(dh) 구간은 보지 않음. 기종은 같은 자격 묶음(B738 · B38M)이면 같은 것으로 봄
      사람의 자격 q = [[자격 번호, 만료 시각(ms, 없으면 0)], …] — 「취득」 상태만. 근무가 끝날 때까지 유효해야 함 */

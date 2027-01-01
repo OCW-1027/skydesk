@@ -570,5 +570,20 @@
 "결론 문장과 그래프가 함께 표시됩니다.": "It includes written conclusions and charts.",
 "한 번 낸 응답은 수정할 수 없으니, 내기 전에 확인하세요.": "You cannot change a response later, so check before you submit.",
 "긴급한 것부터 위에 표시됩니다.": "Urgent items come first.",
-"반려할 때는 사유를 반드시 입력해야 합니다.": "To reject, you must give a reason."
+"반려할 때는 사유를 반드시 입력해야 합니다.": "To reject, you must give a reason.",
+"교환할 근무는 다른 승무원에게 요청합니다.": "To swap a duty, send a request to another crew member.",
+"진행 단계와 다음 작업이 표시됩니다.": "It shows the current stage and the next step.",
+"자동 편성을 누르면 한 달 스케줄이 한 번에 편성됩니다.": "Auto-roster builds the whole month in one go.",
+"미배정 인원이 있으면 사유와 해결 방법이 표시됩니다.": "If positions stay open, you see the reason and what to do.",
+"미해결 항목을 처리하고 스케줄을 확정하면 승무원에게 알림이 발송됩니다.": "Resolve the open items and publish. The crew are notified.",
+"단계별로 나누어 편성할 때는 월간 편성을 사용합니다.": "To work step by step, use the Monthly roster.",
+"먼저 월과 베이스를 선택합니다.": "First choose the month and base.",
+"첫째, 바차트의 운항편으로 페어링을 생성합니다.": "Step one: create pairings from the flights on the bar chart.",
+"둘째, 필요 인원과 명부 인원을 비교합니다.": "Step two: compare the crew needed with the crew you have.",
+"셋째, 자동 배정은 규정을 준수하며 미배정 인원을 배정합니다.": "Step three: auto-assignment fills the open positions within the rules.",
+"승무시간이 균등하게 배분되었는지 확인합니다.": "Check that block hours are spread evenly.",
+"확정 후 변경된 항목은 편성 필요에 표시됩니다.": "Changes after publishing appear in Roster actions.",
+"자동 교체를 누르면 규정을 충족하는 승무원으로 교체합니다.": "Auto-replace finds another crew member who meets the rules.",
+"규정 점검에서는 위반이 있는 승무원을 조회합니다.": "Rule check lists the crew with a violation.",
+"부서장은 팀 스케줄에서 팀원의 근무를 조회합니다.": "Department heads see their team in Team schedule."
 }

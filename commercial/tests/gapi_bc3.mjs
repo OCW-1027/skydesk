@@ -74,7 +74,7 @@ ck((await sig()).cmp === 0, 'L16 임대 중에는 기다리는 비교 0');
   const L = (await P('bc/cmp/lease', { tab: 'tab-aaaa' })).j; ck(L.jobs.length === 1 && L.jobs[0][0] === '2027-01|ICN' && L.seq === 3, 'L24 임대(순번 3)', L);
   await P('bc/save', { rid: 'e6', live: 1, gen: 1, acl: ACL, rows: [I('VL1001|2027-01-10|ICN', 3, { body: { dt: 40, fr: 'ICN', to: 'NRT' } })] });
   const a = await P('crew/alerts', { from, to, items: [item(0), item(1), item(2)], bc: { tab: 'tab-aaaa', jobs: L.jobs } });
-  ck(a.s === 409 && a.j.stale && n('cr_alerts') === 2 && n('bc_cmp', "WHERE st='wait'") === 1, 'L25 계산 중 같은 달 · 기지의 편이 바뀜 → 알림 저장 거절(쓰기 0) · 일감은 다시 대기', [a.s, a.j]);
+  ck(a.s === 409 && a.j.stale && n('cr_alerts') === 2 && n('bc_cmp', "WHERE st='wait'") === 1, 'L25 계산 중 같은 달 · 베이스의 편이 바뀜 → 알림 저장 거절(쓰기 0) · 일감은 다시 대기', [a.s, a.j]);
   const L2 = (await P('bc/cmp/lease', { tab: 'tab-aaaa' })).j; ck(L2.jobs.length === 1 && L2.jobs[0][1] !== L.jobs[0][1] && L2.jobs[0][2] > L.jobs[0][2] && L2.seq === 4, 'L26 다시 임대: 새 판 · 임대 세대 +', L2);
   const b = await P('crew/alerts', { from, to, items: [item(0), item(1), item(2)], bc: { tab: 'tab-aaaa', jobs: L2.jobs } }); ck(b.s === 200 && n('cr_alerts') === 3 && n('bc_cmp', "WHERE st<>'done'") === 0, 'L27 최신 자료로 다시 비교해 저장', [b.s, b.j]); }
 /* 임대 만료 · 넘겨받기 */

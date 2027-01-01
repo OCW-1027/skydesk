@@ -9,12 +9,12 @@ async function cwTmLoad(k){const q=`crew/team?page=${CW.tmPage||0}&from=${CW.d0}
   while(after){
     const m=await gApi('GET',q+'&after='+encodeURIComponent(after));if(k!==CW.seq)return;
     if(!m.ok||m.next===after||JSON.stringify(m.people)!==JSON.stringify(r.people)){
-      CW.err=m.err||'명단이 변경되었습니다. 다시 조회해 주세요.';return;}
+      CW.err=m.err||'명단이 변경되었습니다. 다시 조회하세요.';return;}
     r.rows.push(...m.rows);after=m.next;
   }
   CW.tmPage=r.page||0;CW.tm=r;}
 const cwTmCell=r=>{const lg=r.legs||[],st=lg.length?[lg[0][0],...lg.map(l=>l[1])]:[],rt=st.length>4?`${st[0]}→…→${st[st.length-1]}`:st.join('→');return r.kind==='lv'?'휴가':r.kind==='flt'?`${r.code||'비행'}${rt?' '+rt:''}`:r.kind==='dh'?`편승${rt?' '+rt:''}`:(CW_TK[r.kind]||r.kind);};
-function cwTm(el){$('cwTtl').textContent='팀 스케줄';const T=CW.tm;if(!T){el.innerHTML=`<div class="gwempty"><p>${esc(CW.err||'팀 스케줄을 볼 수 있는 권한이 없습니다(부서장 · 스케줄 조회 권한 필요).')}</p></div>`;return;}
+function cwTm(el){$('cwTtl').textContent='팀 스케줄';const T=CW.tm;if(!T){el.innerHTML=`<div class="gwempty"><p>${esc(CW.err||'팀 스케줄 조회 권한이 없습니다(부서장 · 스케줄 조회 권한 필요).')}</p></div>`;return;}
   const days=[];for(let i=0;i<CW.days;i++)days.push(CW.d0+i*cwDy);const by=new Map();T.rows.forEach(r=>{(by.get(r.uid)||by.set(r.uid,[]).get(r.uid)).push(r);});
   const n=k=>T.rows.filter(r=>r.kind===k).length,chip=(v,l,c)=>`<button type="button" class="wkpick sm" data-cwtm="${esc(v)}" aria-pressed="${c}">${esc(l)}</button>`;
   const D=T.depts||[],dsel=D.length>1||T.all?`<div class="wkchips cwtmd">${T.pick?'':chip('*','전체',CW.tmD==null)}${D.map(d=>chip(d.nm,`${d.nm||'미지정'} ${d.n}`,CW.tmD===d.nm)).join('')}</div>`:'';

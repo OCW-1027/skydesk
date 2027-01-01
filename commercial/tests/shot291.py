@@ -31,11 +31,11 @@ async def main():
             # 1) 좌석만 변경(저장된 좌석 기준이 없는 페어링): 계산값이 더 크면 늘림
             p=P[0];w=cc(p);seats=(w+2)*50-5;r=await run(p,'seat',"[{seats:%d},{seats:%d}]"%(seats,seats),"{st0:189,st:%d,m0:%d,m:%d}"%(seats,w,w+2))
             ck('좌석 반영: 객실 필요 인원이 늘고 좌석이 저장됨 · 배정된 승무원은 그대로',r['res'] and r['res'].get('ok') and r['need'].get('PUR',0)+r['need']['CC']==w+2 and all(l.get('seat')==seats for l in r['legs']) and r['crew']==p['n'] and r['closed']==['x1'] and '다시 확인' not in r['ask'][0],r)
-            ck('확인 창에 증감 · 완료 안내에 빈 자리 수',f"객실 필요 인원 {w}명 → {w+2}명" in r['ask'][0] and any('자리가 비어 있습니다' in t for t in r['nt']),[r['ask'],r['nt']])
+            ck('확인 창에 증감 · 완료 안내에 빈 자리 수',f"객실 필요 인원 {w}명 → {w+2}명" in r['ask'][0] and any('미배정 상태입니다' in t for t in r['nt']),[r['ask'],r['nt']])
             # 2) 다시 줄어든 경우: 저장된 좌석과 비교해 증감만, 배정된 인원보다 적게는 줄이지 않음
             await A.ev("(async()=>{const l=__P[0].legs[0],q=(await cwPairs(l.dep-2*cwDy,l.dep+cwDy)).rows.find(x=>x.id===__P[0].id);__P[0]=q})()")
             r=await run(p,'seat',"[{seats:45},{seats:45}]","{st0:%d,st:45,m0:%d,m:1}"%(seats,w+2));asg=await A.ev("__P[0].crew.filter(c=>c.st!=='cancel'&&['PUR','CC'].includes(c.pos)).length")
-            ck('좌석이 줄면 필요 인원을 줄이되 이미 배정된 인원까지만',r['res'] and r['res'].get('ok') and r['need'].get('PUR',0)+r['need']['CC']==max(1,asg,1+p['need'].get('PUR',0)*0) and (asg<=1 or '이미 배정된 인원이 더 많아' in r['ask'][0]),[asg,r['need'],r['ask'],r['res']])
+            ck('좌석이 줄면 필요 인원을 줄이되 이미 배정된 인원까지만',r['res'] and r['res'].get('ok') and r['need'].get('PUR',0)+r['need']['CC']==max(1,asg,1+p['need'].get('PUR',0)*0) and (asg<=1 or '이미 배정된 인원보다 적게' in r['ask'][0]),[asg,r['need'],r['ask'],r['res']])
             # GPT PR 18: 여러 날 로테이션은 다른 근무의 필요 인원도 함께
             q=await A.ev("""(async()=>{const T=cwNow(),r=await cwPairs(T+2*cwDy,T+14*cwDy),G={};for(const p of r.rows||[])if(p.rot&&p.kind==='flt'&&p.st==='open'&&(p.need.CC||0)>0&&p.legs.every(l=>l.dh||l.k))(G[p.rot+'|'+p.base]=G[p.rot+'|'+p.base]||[]).push(p);const L=Object.values(G).find(a=>a.length>=2);if(!L)return null;const p=L[0];if(!__P.some(x=>x.id===p.id))__P.push(p);window.__RL=L;
               const w=p.need.PUR+p.need.CC,seats=(w+1)*50;const g=()=>L.flatMap(x=>x.legs.map(l=>({k:l.k,fn:l.fl,from:l.from,to:l.to,dep:l.dep,arr:l.arr,ty:l.ty||x.acType,seats,kind:'S'})));cwBcLegs=g;const l=p.legs[0];CW.al=[{id:'x1',kind:'seat',k:l.k,d:l.dep,info:{fn:l.fl,from:l.from,to:l.to,dep:l.dep,arr:l.arr,code:p.code,pair:p.id,n:1,st0:189,st:seats,m0:w,m:w+1}}];__ask.length=0;const g0=gApi;gApi=async(m,u,b)=>m==='POST'&&u.indexOf('crew/alerts/')===0?{ok:true}:g0(m,u,b);try{await cwAlFix('x1');}finally{gApi=g0;cwBcLegs=__bl0;}

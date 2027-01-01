@@ -1,5 +1,5 @@
-// 승무원 자동 편성 — 바차트 편 → 페어링 생성 · 필요 인원 계산 · 자동 배정 · 변경 비교. 순수 계산(저장 · 화면 없음). 규정은 CREWR(crew_rules.js)로 점검.  © ac-note.com
-// 용어: 로테이션 = 기지를 떠나 기지로 돌아오는 한 묶음(하루 또는 여러 날). 근무(duty) = 쇼업 ~ 근무 종료 한 번. 서버에는 근무 하나가 페어링 한 줄(같은 로테이션은 rot가 같음).
+// 승무원 자동 편성 — 페어링 생성 생성 · 필요 인원 계산 · 자동 배정 · 변경 비교. 순수 계산(저장 · 화면 없음). 규정은 CREWR(crew_rules.js)로 점검.  © ac-note.com
+// 용어: 로테이션 = 베이스를 떠나 베이스로 돌아오는 한 묶음(하루 또는 여러 날). 근무(duty) = 쇼업 ~ 근무 종료 한 번. 서버에는 근무 하나가 페어링 한 줄(같은 로테이션은 rot가 같음).
 // 시각은 UTC 밀리초. 설정의 분 · 시간 값은 회사마다 변경할 수 있게 모두 cfg로 받음(DEF는 기본값).
 const CREWA = (() => {
   /* 3.201.0(필수 6): 화면이 넘겨 두는 회사 설정(규정 값 rules · 등급 대체 fill). 부르는 쪽이 opt 로 주면 그것이 먼저 — 주지 않았을 때만 씀. 시험 · 서버에서는 설정하지 않으면 기본값 */
@@ -8,12 +8,12 @@ const CREWA = (() => {
   const DEF = {
     showUp: { dom: 120, intl: 120 },     // 쇼업: 첫 출발 몇 분 전(공항 브리핑실 기준)
     debrief: 30,                         // 마지막 도착 뒤 근무 종료까지(분)
-    sitMin: 40, sitMax: 210, sitMaxBase: 150, xBase: 70,   // 한 근무 안에서 다음 편까지 지상 시간(분): 최소 · 최대 · 기지에서의 최대
+    sitMin: 40, sitMax: 210, sitMaxBase: 150, xBase: 70,   // 한 근무 안에서 다음 편까지 지상 시간(분): 최소 · 최대 · 베이스에서의 최대
     maxLegs: 4, maxDays: 6,              // 한 근무의 구간 수 · 한 로테이션의 최대 일수
     aug: 'C2F2', augTurnFt: 12,          // 2인 편성 한도를 넘으면 쓰는 편성 · 증원 편성으로 왕복(당일 복귀)을 묶는 승무시간 상한
     ccPer: 50, ccAdd: { dom: 0, reg: 0, mid: 0, lh: 0 },   // 객실: 좌석 ccPer석당 1명(사무장 포함) + 구분별 회사 추가 인원
     restFac: { A332: 1, A333: 1, A339: 1, B77W: 1 },        // 기내 휴식시설 등급(없는 기종은 12시간 초과 승무 불가)
-    bases: { SEL: ['ICN', 'GMP'], PUS: ['PUS'], TAE: ['TAE'], CJJ: ['CJJ'], KWJ: ['KWJ'] },   // 승무원 기지(같은 묶음은 한 기지로 봄)
+    bases: { SEL: ['ICN', 'GMP'], PUS: ['PUS'], TAE: ['TAE'], CJJ: ['CJJ'], KWJ: ['KWJ'] },   // 승무원 베이스(같은 묶음은 한 베이스로 봄)
     fleets: (typeof CREWR !== 'undefined' && CREWR.FLEETS) || { NB: ['NB', 'B738', 'B38M'], A330: ['A332', 'A333', 'A339'], B777: ['B77W'] },   // 운항승무원 자격 묶음(W480-12: 서버와 같은 표 = CREWR.FLEETS)
     typeOf: { NB: 'B738' },              // 기재가 정해지지 않은 편의 기종
     target: { fc: 70, cc: 75 },          // 한 사람의 달 승무시간 목표(시간) — 필요 인원 계산 · 균형 기준
@@ -33,9 +33,9 @@ const CREWA = (() => {
 
   /* ───────── 1. 페어링 생성 ─────────
      계획 담당이 짜는 순서를 그대로 따름:
-       ⓪ 밤샘 · 장거리 체류: 기지 밖 공항에서 그날 이어 탈 도착편이 없는 출발편(아침 첫 편 · 장거리 복귀편)을 먼저 — 전에 들어온 편의 승무원 조가 체류(휴식) 뒤 그 편으로 기지에 돌아오게 묶음
-       ① 당일 왕복: 기지에서 나가 같은 근무 안에 기지로 돌아오는 가장 알찬 연결(구간 수 많고 지상 대기 짧게)
-       ② 남은 기지 출발편: 나가서 체류한 뒤 돌아오는 로테이션  ③ 그래도 남은 편: 편승(우리 편에 승객으로) · 지상 이동으로 보내거나 데려옴
+       ⓪ 밤샘 · 장거리 체류: 베이스 밖 공항에서 그날 이어 탈 도착편이 없는 출발편(아침 첫 편 · 장거리 복귀편)을 먼저 — 전에 들어온 편의 승무원 조가 체류(휴식) 뒤 그 편으로 베이스에 돌아오게 묶음
+       ① 당일 왕복: 베이스에서 나가 같은 근무 안에 베이스로 돌아오는 가장 알찬 연결(구간 수 많고 지상 대기 짧게)
+       ② 남은 베이스 출발편: 나가서 체류한 뒤 돌아오는 로테이션  ③ 그래도 남은 편: 편승(우리 편에 승객으로) · 지상 이동으로 보내거나 데려옴
      만든 로테이션은 모두 CREWR로 점검(운항 · 객실 위반 0건). 편 하나는 로테이션 하나에만 들어감 */
   function pairGen(legsIn, cfgIn, opt) {
     opt = opt || {}; const cfg = config(cfgIn), rules = CREWR.config(opt.rules || ENV().rules || {}), tzMap = opt.tz || {}, baseOf = invert(cfg.bases), fleetOf = invert(cfg.fleets);
@@ -63,22 +63,22 @@ const CREWA = (() => {
     function legal(duties, home) { const L = duties.map(asR), o = { tz: tzMap, known: duties[0].s - 40 * D }; for (const role of duties.some(d => d.cab) ? ['fc', 'cc'] : ['fc']) if (CREWR.checkPerson({ id: 'x', role, base: home, quals: [] }, L, rules, o).findings.some(f => f.sev === 'v')) return false; return true; }
     const restAfter = d => d.kind === 'flt' ? Math.max(CREWR.restNeed(rules.fc.rest, d.fdp), d.cab === 0 ? 0 : CCROW(rules, d.ccExtra).rest) * H : rules.fc.rest[0][1] * H;
     const used = new Set(), rots = [];
-    /* 연결 점수: 구간 수가 많고 지상 대기가 짧을수록 좋음. 다른 기지를 거치는 구간(그 기지 승무원이 탈 편)은 감점 */
+    /* 연결 점수: 구간 수가 많고 지상 대기가 짧을수록 좋음. 다른 베이스를 거치는 구간(그 베이스 승무원이 탈 편)은 감점 */
     const score = (C, grp) => { let idle = 0, x = 0; for (let i = 1; i < C.length; i++) idle += C[i].dep - C[i - 1].arr; if (grp) for (const l of C) { const a = baseOf[l.from], b = baseOf[l.to]; if ((a && a !== grp) || (b && b !== grp)) x++; } return C.length * 100 - idle / MIN / 10 - x * cfg.xBase; };
-    /* 앞으로: C에서 이어 타며 기지 묶음 grp에 닿는 연결들(같은 근무). home = null이면 닿지 않아도 모두 */
+    /* 앞으로: C에서 이어 타며 베이스 묶음 grp에 닿는 연결들(같은 근무). home = null이면 닿지 않아도 모두 */
     function fwd(start, grp) { const out = [], C = [start]; let n = 0;
       (function go() { const last = C[C.length - 1], home = grp != null && baseOf[last.to] === grp; if (grp == null || home) { const K = C.slice(), d = dutyFor(K, home); if (d) out.push({ C: K, d, sc: score(K, grp) }); }
         if (C.length >= cfg.maxLegs || ++n > 4000) return;
         for (const m of depsIn(last.to, last.arr + SMIN, last.arr + sitMax(last.to))) { if (used.has(m.k) || m.fleet !== start.fleet) continue; C.push(m); if (mkDuty(C, 'turn')) go(); C.pop(); } })();
       return out.sort((a, b) => b.sc - a.sc).slice(0, CAP); }
-    /* 뒤로: a로 끝나고 기지에서 시작하는 연결들(같은 근무) */
+    /* 뒤로: a로 끝나고 베이스에서 시작하는 연결들(같은 근무) */
     function bwd(end) { const out = [], C = [end]; let n = 0;
       (function go() { const f = C[0], b = baseOf[f.from]; if (b) { const K = C.slice(), d = K.length === 1 ? mkDuty(K, 'aug') : mkDuty(K, 'basic'); if (d) out.push({ C: K, d, base: b, sc: score(K, b) }); }
         if (C.length >= cfg.maxLegs || ++n > 4000) return;
         for (const m of arrsIn(f.from, f.dep - sitMax(f.from), f.dep - SMIN)) { if (used.has(m.k) || m.fleet !== end.fleet) continue; C.unshift(m); if (mkDuty(C, 'basic')) go(); C.shift(); } })();
       return out.sort((a, b) => b.sc - a.sc).slice(0, 8); }
     const commit = (duties, base, home, x) => { for (const d of duties) for (const l of d.legs) if (!l.dh) used.add(l.k); rots.push(Object.assign({ duties, base, home }, x || {})); };
-    /* d에서 시작해 기지로 돌아오는 뒷부분(다음 근무들). 한 번에 못 돌아오면 한 번 더 체류(깊이 2까지) */
+    /* d에서 시작해 베이스로 돌아오는 뒷부분(다음 근무들). 한 번에 못 돌아오면 한 번 더 체류(깊이 2까지) */
     function homeFrom(pre, d, grp, depth) {
       for (const c of fwd(d, grp)) { const T = pre.concat([c.d]); if (T[T.length - 1].e - T[0].s <= cfg.maxDays * D && legal(T, pre[0].legs[0].from)) return T; }
       if (depth <= 0) return null;
@@ -94,16 +94,16 @@ const CREWA = (() => {
     overnight(true);
     /* ① 당일 왕복 */
     for (const L0 of legs) { if (used.has(L0.k)) continue; const b = baseOf[L0.from]; if (!b) continue; for (const c of fwd(L0, b)) { if (legal([c.d], L0.from)) { commit([c.d], b, L0.from); break; } } }
-    /* ② 남은 기지 출발편: 체류 로테이션 → 안 되면 기지 밖에서 끝남(복귀 이동) */
+    /* ② 남은 베이스 출발편: 체류 로테이션 → 안 되면 베이스 밖에서 끝남(복귀 이동) */
     for (const L0 of legs) { if (used.has(L0.k)) continue; const b = baseOf[L0.from]; if (!b) continue; let T = null;
       const F = fwd(L0, null).filter(c => baseOf[c.C[c.C.length - 1].to] !== b);
       for (const c of F.slice(0, 8)) { const last = c.C[c.C.length - 1]; c.C.forEach(l => used.add(l.k));
         for (const n of depsIn(last.to, c.d.e + restAfter(c.d), last.arr + maxLay).slice(0, 12)) { if (used.has(n.k) || n.fleet !== L0.fleet || n.dep - show(n) < c.d.e + restAfter(c.d)) continue; T = homeFrom([c.d], n, b, 1); if (T) break; }
         c.C.forEach(l => used.delete(l.k)); if (T) break; }
-      if (T) commit(T, b, L0.from); else if (F.length && legal([F[0].d], L0.from)) commit([F[0].d], b, L0.from); else { const d1 = mkDuty([L0], 'aug'); if (d1) commit([d1], b, L0.from); else commit([{ kind: 'flt', s: L0.dep - show(L0), e: L0.arr + DEB, legs: [L0], ft: (L0.arr - L0.dep) / H, fdp: (L0.arr - L0.dep + show(L0)) / H, comp: cfg.aug, restCls: cfg.restFac[L0.ty] || 0, ccExtra: ccMax.extra, ty: L0.ty, seats: L0.seats }], b, L0.from, { bad: '한 구간이 규정 한도를 넘어 근무로 만들 수 없습니다.' }); } }
+      if (T) commit(T, b, L0.from); else if (F.length && legal([F[0].d], L0.from)) commit([F[0].d], b, L0.from); else { const d1 = mkDuty([L0], 'aug'); if (d1) commit([d1], b, L0.from); else commit([{ kind: 'flt', s: L0.dep - show(L0), e: L0.arr + DEB, legs: [L0], ft: (L0.arr - L0.dep) / H, fdp: (L0.arr - L0.dep + show(L0)) / H, comp: cfg.aug, restCls: cfg.restFac[L0.ty] || 0, ccExtra: ccMax.extra, ty: L0.ty, seats: L0.seats }], b, L0.from, { bad: '한 구간이 규정 한도를 초과하여 근무를 생성할 수 없습니다.' }); } }
     overnight(false);
-    /* 다듬기: 기지 밖에서 끝난 로테이션(A)과 승무원 없이 남은 기지 밖 출발편(d0)을 맞춤.
-       (가) A가 그대로 d0를 이어 탐(같은 근무 · 체류 뒤)  (나) 같은 기지의 다른 로테이션 P가 그 공항에서 갈아타는 지점을 서로 바꿈 — A는 P의 뒷부분을, P는 d0를 탐 */
+    /* 다듬기: 베이스 밖에서 끝난 로테이션(A)과 승무원 없이 남은 베이스 밖 출발편(d0)을 맞춤.
+       (가) A가 그대로 d0를 이어 탐(같은 근무 · 체류 뒤)  (나) 같은 베이스의 다른 로테이션 P가 그 공항에서 갈아타는 지점을 서로 바꿈 — A는 P의 뒷부분을, P는 d0를 탐 */
     const tailOf = P => { const ld = P.duties[P.duties.length - 1]; return { ld, la: ld.legs[ld.legs.length - 1] }; };
     function mend() { let fixed = 0;
       for (const d0 of legs) { if (used.has(d0.k) || baseOf[d0.from]) continue; const X = d0.from; let ok = false;
@@ -126,15 +126,15 @@ const CREWA = (() => {
         if (ok) fixed++; }
       return fixed; }
     for (let k = 0; k < 3 && mend(); k++);
-    /* ③ 남은 기지 밖 출발편: 편승으로 미리 보냄(같은 근무로 이어지면 그것, 아니면 전날 편승 뒤 휴식). 우리 편이 없으면 지상 · 타사편 이동 표시 */
-    for (const L of legs) { if (used.has(L.k)) continue; const X = L.from, d = mkDuty([L], 'aug'); if (!d) { commit([{ kind: 'flt', s: L.dep - show(L), e: L.arr + DEB, legs: [L], ft: (L.arr - L.dep) / H, fdp: (L.arr - L.dep + show(L)) / H, comp: cfg.aug, restCls: cfg.restFac[L.ty] || 0, ccExtra: ccMax.extra, ty: L.ty, seats: L.seats }], '', X, { bad: '한 구간이 규정 한도를 넘어 근무로 만들 수 없습니다.' }); continue; }
+    /* ③ 남은 베이스 밖 출발편: 편승으로 미리 보냄(같은 근무로 이어지면 그것, 아니면 전날 편승 뒤 휴식). 우리 편이 없으면 지상 · 타사편 이동 표시 */
+    for (const L of legs) { if (used.has(L.k)) continue; const X = L.from, d = mkDuty([L], 'aug'); if (!d) { commit([{ kind: 'flt', s: L.dep - show(L), e: L.arr + DEB, legs: [L], ft: (L.arr - L.dep) / H, fdp: (L.arr - L.dep + show(L)) / H, comp: cfg.aug, restCls: cfg.restFac[L.ty] || 0, ccExtra: ccMax.extra, ty: L.ty, seats: L.seats }], '', X, { bad: '한 구간이 규정 한도를 초과하여 근무를 생성할 수 없습니다.' }); continue; }
       const C = arrsIn(X, L.dep - 40 * H, L.dep - SMIN).filter(l => baseOf[l.from]).reverse(); let ok = null;
       for (const c0 of C) { const dh = Object.assign({}, c0, { dh: 1 }), b = baseOf[dh.from], same = L.dep - dh.arr <= sitMax(X) ? mkDuty([dh, L], 'basic') : null;
         if (same) { /* 같은 근무로 이어 기지까지 */ const full = fwd(L, b).map(c => mkDuty([dh].concat(c.C), 'basic')).find(z => z && legal([z], dh.from)); if (full) { ok = { T: [full], base: b, home: dh.from }; break; } if (legal([same], dh.from)) { ok = { T: [same], base: b, home: dh.from }; break; } }
         const d0 = mkDuty([dh], 'basic'); if (d0 && d0.e + restAfter(d0) <= d.s) { const T = homeFrom([d0], L, b, 1); if (T) { ok = { T, base: b, home: dh.from }; break; } if (legal([d0, d], dh.from)) { ok = { T: [d0, d], base: b, home: dh.from }; break; } } }
       if (ok) commit(ok.T, ok.base, ok.home, { pos: { kind: 'dh', to: X } });
       else { const b = opt.defBase || Object.keys(cfg.bases)[0], c = fwd(L, b)[0]; commit([c && legal([c.d], L.from) ? c.d : d], '', L.from, { pos: { kind: 'gnd', to: X } }); } }
-    /* 결과 정리: 창에 걸린 로테이션만. 기지 밖에서 끝나면 우리 편 편승으로 복귀(없으면 복귀 이동 표시) */
+    /* 결과 정리: 창에 걸린 로테이션만. 베이스 밖에서 끝나면 우리 편 편승으로 복귀(없으면 복귀 이동 표시) */
     const out = [], codes = new Set();
     for (const P of rots) {
       let all = P.duties.flatMap(d => d.legs), op = all.filter(l => !l.dh); const f0 = op[0]; if (!op.some(l => l.dep >= from && l.dep < to)) continue;
@@ -148,14 +148,14 @@ const CREWA = (() => {
       const comp = fl.some(d => d.comp !== 'C1F1') ? cfg.aug : 'C1F1', m = /^C(\d)(?:F(\d))?/.exec(comp), ex = Math.max(0, ...fl.filter(d => d.cab !== 0).map(d => d.ccExtra)), seats = Math.max(...fl.filter(d => d.cab !== 0).map(d => d.seats), 0), anyCab = fl.some(d => d.cab !== 0);
       const cab = anyCab ? Math.max(1, Math.ceil(seats / cfg.ccPer)) + ex + (cfg.ccAdd[cat] || 0) : 0, ferL = op.filter(l => l.fer), fer = ferL.length ? { all: ferL.length === op.length ? 1 : 0, fp: [...new Set(ferL.map(l => l.fp))] } : null;
       out.push({ code, base: P.base, home: P.home, fleet: f0.fleet, acType: f0.ty, cat, rk: outs.slice(0, 12).join('-') || P.base, s: P.duties[0].s, e: P.duties[P.duties.length - 1].e, ft: ftH, days: dayNo(P.duties[P.duties.length - 1].e - 1, cfg.tz) - dayNo(P.duties[0].s, cfg.tz) + 1,
-        need: Object.assign({ CAP: +m[1], FO: +(m[2] || 0) }, cab ? { PUR: 1, CC: cab - 1 } : {}), fer, pos: P.pos || null, posOut: P.posOut || null, bad: P.bad || '', chk: !opt.defBase && !op.some(l => baseOf[l.from] || baseOf[l.to]) ? '기지 · 이동 확인 필요 — 승무원 기지 공항과 이어지는 편이 없습니다.' : '',
+        need: Object.assign({ CAP: +m[1], FO: +(m[2] || 0) }, cab ? { PUR: 1, CC: cab - 1 } : {}), fer, pos: P.pos || null, posOut: P.posOut || null, bad: P.bad || '', chk: !opt.defBase && !op.some(l => baseOf[l.from] || baseOf[l.to]) ? '이동 확인 필요 — 베이스 공항과 연결되는 운항편이 없습니다.' : '',
         duties: P.duties.map((d, i) => ({ code: P.duties.length > 1 ? code + '/' + (i + 1) : code, kind: d.kind, s: d.s, e: d.e, ft: d.ft, comp: d.kind === 'flt' ? d.comp : '', restCls: d.restCls, ccExtra: d.ccExtra, acType: d.ty, legs: d.legs.map(l => Object.assign({ fl: l.fl, k: l.k, dep: l.dep, arr: l.arr, from: l.from, to: l.to, dh: l.dh ? 1 : 0 }, !l.dh && l.ty ? { ty: l.ty } : {}, !l.dh && l.seats0 ? { seat: l.seats0 } : {}, l.fer ? { fer: 1, fp: l.fp, fcc: l.fcc ? 1 : 0 } : {})) })) });
     }
     out.sort((a, b) => a.s - b.s || (a.code < b.code ? -1 : 1));
     return out;
   }
 
-  /* ───────── 2. 자택 대기 로테이션 ───────── 그날 그 기지 · 자격 묶음에서 출발하는 로테이션 수에 맞춰 오전 · 오후 대기 조 */
+  /* ───────── 2. 자택 대기 로테이션 ───────── 그날 그 베이스 · 자격 묶음에서 출발하는 로테이션 수에 맞춰 오전 · 오후 대기 조 */
   function standbyGen(rots, cfgIn, opt) {
     opt = opt || {}; const cfg = config(cfgIn), tz = cfg.tz, G = {}, out = [];
     /* W546-05: 운항 대기는 로테이션 수, 객실 대기는 객실이 타는 로테이션 수로 따로 — 페리만(객실 없음)이면 객실 대기 없음 */
@@ -166,7 +166,7 @@ const CREWA = (() => {
     return out;
   }
 
-  /* ───────── 3. 필요 인원 ───────── 기지 · 자격 묶음 · 자리별: 승무시간 기준과 근무일 기준 가운데 큰 쪽 × (1 + 예비율) */
+  /* ───────── 3. 필요 인원 ───────── 베이스 · 자격 묶음 · 자리별: 승무시간 기준과 근무일 기준 가운데 큰 쪽 × (1 + 예비율) */
   function sizing(rots, cfgIn, opt) {
     opt = opt || {}; const cfg = config(cfgIn), from = opt.from == null ? -Infinity : opt.from, to = opt.to == null ? Infinity : opt.to, G = {}; let span = 0;
     for (const r of rots) { if (r.kind === 'hsb' || r.s < from || r.s >= to) continue; span = Math.max(span, r.e);
@@ -177,7 +177,7 @@ const CREWA = (() => {
 
   /* ───────── 4. 자동 배정 ─────────
      in: { rots, crew:[{uid, job, rank, base, types, on}], busy:{uid:[근무]}, hist:{uid:{ft, rk:{}, early, night, wkend, sby}}, fixed:{로테이션 code:{pos:[uid]}}, from, to, callout }
-     반드시 지킴: 자격(직군 · 등급 · 기종) · 기지 · 겹침 · 승인된 휴가/사전 배정(busy) · CREWR 규정 · 달 최소 휴무 · 연속 근무 상한 · 달 승무시간 상한
+     반드시 지킴: 자격(직군 · 등급 · 기종) · 베이스 · 겹침 · 승인된 휴가/사전 배정(busy) · CREWR 규정 · 달 최소 휴무 · 연속 근무 상한 · 달 승무시간 상한
      균형(점수가 낮은 사람부터): 달 승무시간(목표 대비) · 지난 달들의 편차 · 같은 노선 투입 횟수(기대 횟수 대비) · 근무일 · 이른 출근 · 야간 · 주말 · 대기 횟수 */
   function rosterInit(inp, cfgIn, opt) {
     opt = opt || {}; const cfg = config(cfgIn), rules = CREWR.config(opt.rules || ENV().rules || {}), tz = cfg.tz, baseOf = invert(cfg.bases), fleetOf = invert(cfg.fleets), FILL = opt.fill || ENV().fill || { CAP: ['CAP'], FO: ['FO'], PUR: ['PUR'], CC: ['CC', 'PUR'] };
@@ -200,7 +200,7 @@ const CREWA = (() => {
     const by = { fc: list.filter(p => p.job === 'fc'), cc: list.filter(p => p.job === 'cc') };
     return { cfg, rules, tz, P, list, by, FILL, grp, known, addDuty, ymOf, baseKeys, opt, inp, mLo, mHi, fleetOf, baseOf, exp: {}, out: { asg: [], open: [] } };
   }
-  /* 3.179.2 체류 중(기지 밖에서 돌아오는 편을 기다리는 사이)인지 — 근무 목록 L에서 시각 순서로 i번째 앞뒤 구간을 봄. 그 사이에는 자택 대기나 다른 근무를 넣지 않음 */
+  /* 3.179.2 체류 중(베이스 밖에서 돌아오는 편을 기다리는 사이)인지 — 근무 목록 L에서 시각 순서로 i번째 앞뒤 구간을 봄. 그 사이에는 자택 대기나 다른 근무를 넣지 않음 */
   function layAt(L, i, base, g) { let a = i - 1, z = i; while (a >= 0 && !(L[a].legs || []).length) a--; while (z < L.length && !(L[z].legs || []).length) z++; if (a < 0 || z >= L.length) return ''; const at = L[a].legs[L[a].legs.length - 1].to, nx = L[z].legs[0].from; return g(at) !== base && g(at) === g(nx) ? at : ''; }
   const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; };
   /* 로테이션 한 개 배정. 반환: 채운 수 */
@@ -215,11 +215,11 @@ const CREWA = (() => {
     for (const pos of ['CAP', 'FO', 'PUR', 'CC']) { if (!(R.need[pos] > 0)) continue; const lf = R.duties.map(d => (L[d.code] || {})[pos]), mx = Math.max(0, ...lf.map(v => v == null ? R.need[pos] : v));
       for (let k = 0; k < mx; k++) { const idx = []; lf.forEach((v, i) => { if ((v == null ? R.need[pos] : v) > k) idx.push(i); }); const key = idx.join(','), g = G[key] || (G[key] = { idx, need: {} }); g.need[pos] = (g.need[pos] || 0) + 1; } }
     return Object.values(G).map(g => subMk(S, R, g.idx, g.need)); }
-  /* W545-01: 묶음 경계는 로테이션 시작 · 끝이거나 기지(출발 · 도착 공항이 그 기지)여야 함 — 기지 밖에서 사람이 바뀌면 이동(편승 · 지상 이동)이 필요하므로 자동 배정하지 않고 「이동 확인 필요」로 남김 */
+  /* W545-01: 묶음 경계는 로테이션 시작 · 끝이거나 베이스(출발 · 도착 공항이 그 베이스)여야 함 — 베이스 밖에서 사람이 바뀌면 이동(편승 · 지상 이동)이 필요하므로 자동 배정하지 않고 「이동 확인 필요」로 남김 */
   function atBase(S, R, i, end) { const L = R.duties[i].legs || []; if (!L.length) return true; const ap = end ? L[L.length - 1].to : L[0].from, bo = S.baseOf || {}; return (bo[ap] || ap) === R.base; }
   function subOk(S, R0, ix) { const n = R0.duties.length; for (let k = 0; k < ix.length; k++) { const a = ix[k], st = k === 0 || ix[k - 1] !== a - 1, en = k === ix.length - 1 || ix[k + 1] !== a + 1;
       if (st && a > 0 && !atBase(S, R0, a, 0)) return false; if (en && a < n - 1 && !atBase(S, R0, a, 1)) return false; } return true; }
-  /* W544-02 · W545-01: 묶음 전체를 맡을 사람이 없을 때 나누는 곳은 기지에 돌아온 사이만 — 먼저 기종이 바뀌거나 떨어진 곳, 그다음 기지 사이마다. 나눌 곳이 없으면 [] */
+  /* W544-02 · W545-01: 묶음 전체를 맡을 사람이 없을 때 나누는 곳은 베이스에 돌아온 사이만 — 먼저 기종이 바뀌거나 떨어진 곳, 그다음 베이스 사이마다. 나눌 곳이 없으면 [] */
   function subSplit(S, R, G) { const fo = S.fleetOf || {}, fl = i => { const d = R.duties[i]; return d.acType ? fo[d.acType] || d.acType : R.fleet; }, ix = G._didx;
     const cut = pred => { const out = [[ix[0]]]; for (let k = 0; k + 1 < ix.length; k++) { if (atBase(S, R, ix[k], 1) && atBase(S, R, ix[k + 1], 0) && pred(k)) out.push([ix[k + 1]]); else out[out.length - 1].push(ix[k + 1]); } return out; };
     let P = cut(k => fl(ix[k]) !== fl(ix[k + 1]) || ix[k + 1] !== ix[k] + 1); if (P.length > 1) return P;
@@ -231,13 +231,13 @@ const CREWA = (() => {
       for (const a of S.out.asg) if (a.rot === R.code && a.didx) a.didx.forEach(i => { const d = R.duties[i]; if (d && rem[d.code]) rem[d.code][a.pos] = Math.max(0, (rem[d.code][a.pos] || 0) - 1); });
       const Q = subRots(S, R, rem);
       while (Q.length) { const G = Q.shift();
-        /* W546-01: 경계가 기지 밖인 묶음은 먼저 떨어진 구간 · 기지 사이로 나눠 하나씩 검사 — 기지 왕복 근무는 채우고 기지 밖에서 끊기는 구간만 「이동 확인 필요」 */
+        /* W546-01: 경계가 베이스 밖인 묶음은 먼저 떨어진 구간 · 베이스 사이로 나눠 하나씩 검사 — 베이스 왕복 근무는 채우고 베이스 밖에서 끊기는 구간만 「이동 확인 필요」 */
         if (G._didx.length > 1 && !subOk(S, R, G._didx)) { const ix = G._didx, P = [[ix[0]]]; for (let k = 0; k + 1 < ix.length; k++) { if (ix[k + 1] !== ix[k] + 1 || (atBase(S, R, ix[k], 1) && atBase(S, R, ix[k + 1], 0))) P.push([ix[k + 1]]); else P[P.length - 1].push(ix[k + 1]); }
           if (P.length > 1) { Q.unshift(...P.map(idx => subMk(S, R, idx, Object.assign({}, G.need)))); continue; } }
         n += rosterOne(S, G);
         const op = S.out.open.filter(o => o.rot === R.code && o.sub === G._sub); if (!op.length || G._didx.length < 2) continue;
-        /* 이 묶음을 통째로 맡을 사람이 없음 → 남은 자리만 더 작은 묶음으로(기지에 돌아온 사이에서만 — 기종 구간, 그다음 기지 사이마다). 나눌 곳이 없으면 그대로 미배정 */
-        const P = subSplit(S, R, G); if (!P.length) { if (G._fleets.length > 1) op.forEach(o => { o.mv = 1; o.why = { move: 1 }; }); continue; }   /* 기종이 섞였는데 기지 밖에서만 나눌 수 있음 → 이동 확인 필요 */
+        /* 이 묶음을 통째로 맡을 사람이 없음 → 남은 자리만 더 작은 묶음으로(베이스에 돌아온 사이에서만 — 기종 구간, 그다음 베이스 사이마다). 나눌 곳이 없으면 그대로 미배정 */
+        const P = subSplit(S, R, G); if (!P.length) { if (G._fleets.length > 1) op.forEach(o => { o.mv = 1; o.why = { move: 1 }; }); continue; }   /* 기종이 섞였는데 베이스 밖에서만 나눌 수 있음 → 이동 확인 필요 */
         S.out.open = S.out.open.filter(o => !op.includes(o)); const need = {}; op.forEach(o => need[o.pos] = (need[o.pos] || 0) + o.n);
         for (const idx of P) Q.push(subMk(S, R, idx, Object.assign({}, need))); }
       return n; }
@@ -255,9 +255,9 @@ const CREWA = (() => {
       const ek = job + '|' + pos + '|' + R.base + '|' + R.rk, exp = S.exp[ek] || 1, C = [], QF = R._fleets || [R.fleet], q1 = QF.length === 1 ? QF[0] : null;   /* W545-03: 자격 기종 배열은 후보 반복 밖에서 한 번 */
       for (const p of S.by[job]) {
         if (!ranks.includes(p.rank) || taken.has(p.uid)) continue;
-        const cross = p.base !== R.base; if (cross && !(cfg.crossBase || S.opt.crossBase)) continue;   /* W546-02: 기지부터 거름 — 다른 기지 인원이 「자격」 사유로 세어지지 않게 */
+        const cross = p.base !== R.base; if (cross && !(cfg.crossBase || S.opt.crossBase)) continue;   /* W546-02: 베이스부터 거름 — 다른 베이스 인원이 「자격」 사유로 세어지지 않게 */
         if (!isSby || job === 'fc') { if (!(p.anyType || (q1 !== null ? p.fleets.has(q1) : QF.every(f => p.fleets.has(f))))) { why.qual++; continue; } }
-        if (RQ.length && !isSby && R.duties.some(d => d.kind === 'flt' && CREWR.reqMiss(RQ, d, pos, p.q).length)) { why.qual++; continue; }   /* 3.202.0 편 조건표: 그 자리에 꼭 필요한 자격이 없는 사람 */
+        if (RQ.length && !isSby && R.duties.some(d => d.kind === 'flt' && CREWR.reqMiss(RQ, d, pos, p.q).length)) { why.qual++; continue; }   /* 3.202.0 자격 요건 관리: 그 자리에 꼭 필요한 자격이 없는 사람 */
         /* 겹침 · 앞뒤 휴식(빠른 점검) */
         /* W514-02: 로테이션 전체 기간이 아니라 근무 하나하나로 겹침 · 앞뒤 휴식 점검(떨어진 근무 사이의 다른 근무는 허용) */
         const L = p.duties, hit = new Map(), used = new Set(); let bad = '', lf = null;   /* W516-03: 대기 호출은 근무마다(근무 번호 → 그 근무와 겹치는 대기) */
@@ -308,7 +308,7 @@ const CREWA = (() => {
     return rots;
   }
   /* 3.105.0 2차 배정(사장님 12/18 — 「정 조건에 안 맞으면 가능한 사람이 해야 함」): 1차에서 비어 남은 자리만, 회사 기준(달 승무시간 상한 · 최소 휴무 · 연속 근무)을 넘더라도
-     법정 규정 · 휴식 · 겹침 · 자격 · 휴가 · 보직자 한도를 지키는 사람 중 균형 점수가 가장 좋은 사람으로 채움. 넘은 기준은 asg.ex에 남겨 화면에서 「예외 배정」으로 보여 줌 */
+     법정 규정 · 휴식 · 겹침 · 자격 · 휴가 · 보직자 한도를 지키는 사람 중 균형 점수가 가장 좋은 사람으로 채움. 초과 기준은 asg.ex에 남겨 화면에서 「예외 배정」으로 보여 줌 */
   function rosterRelax(S, rots) { const L = new Set(S.out.open.filter(o => !o.sby).map(o => o.rot)); if (!L.size) return 0; S.out.open = S.out.open.filter(o => !L.has(o.rot)); S.relax = 1; let n = 0; for (const R of rots) if (L.has(R.code)) n += rosterOne(S, R); S.relax = 0; return n; }
   function roster(inp, cfgIn, opt) { const S = rosterInit(inp, cfgIn, opt), rots = rosterPlan(inp, S); for (const R of rots) rosterOne(S, R); if (opt && opt.relax) rosterRelax(S, rots); return Object.assign(S.out, { stats: rosterStats(S, rots) }); }
   function rosterStats(S, rots) {

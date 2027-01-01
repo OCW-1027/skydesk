@@ -1,4 +1,4 @@
-# 3.49.0 인사 변동 · 보직자 월 한도 화면: 승무원 명부(등급 · 기종 · 월 한도 · 근무할 수 없는 기간) · 편성 필요의 「인사 변동」 자동 교체 · 인사 관리 징계(정직) 발령 · 휴대폰
+# 3.49.0 인사 변동 · 보직자 월 한도 화면: 승무원 명부(등급 · 기종 · 월 한도 · 배정 제외 기간) · 편성 필요의 「인사 변동」 자동 교체 · 인사 관리 징계(정직) 발령 · 휴대폰
 import asyncio,json,os,re,subprocess,time,urllib.request,urllib.parse
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8835;URL=f'http://localhost:{PORT}/'
@@ -44,9 +44,9 @@ async def main():
             await A.evaluate("(n=>[...document.querySelectorAll('.cwhc, .cwal, article')].find(c=>c.innerText.includes(n)&&c.querySelector('[data-cw=hcfix]')).querySelector('[data-cw=hcfix]').click())("+json.dumps(X['nm'])+")");q=await cfm(A);await A.wait_for_timeout(2500);st,hc2,_=call('GET','crew/hrconf',None,cka);st,ps,_=call('GET','crew/pairs?from=%d&to=%d'%(d0-D,d0+D),None,cka);P=[x for x in ps['rows'] if x['id']==pr['ids'][0]][0]
             cr=[c for c in P['crew'] if c['st']!='cancel']
             chk(X['nm'] in q and '→' in q and not any(r['uid']==X['uid'] for r in hc2['rows']) and len(cr)==1 and cr[0]['uid']!=X['uid'],'자동 교체: 확인 창(A → B) · 휴직자 해제 · 다른 사람 배정 · 인사 변동 0건',[q[:120],cr])
-            # 승무원 명부: 근무할 수 없는 기간 · 월 한도 저장
+            # 승무원 명부: 배정 제외 기간 · 월 한도 저장
             await A.click('#cwSide [data-v="rs"]');await A.wait_for_selector('.cwrs',timeout=30000);await A.click('[data-cw="rsf"][data-v="away"]');await A.wait_for_timeout(300);t=await A.inner_text('#cwMain')
-            chk(X['nm'] in t and '휴직' in t,'명부: 「근무할 수 없는 기간 있음」 칩에 휴직자 · 기간 표시',t[t.find('승무원'):][:300])
+            chk(X['nm'] in t and '휴직' in t,'명부: 「배정 제외 기간 있음」 칩에 휴직자 · 기간 표시',t[t.find('승무원'):][:300])
             await A.click('[data-cw="rsf"][data-v=""]');await A.fill('#cwRsQ',cc[1]['nm']);await A.press('#cwRsQ','Enter');await A.wait_for_timeout(300)
             await A.click(f'[data-cw="rsed"][data-v="{cc[1]["uid"]}"]');await A.wait_for_selector('#cwRsCap');await A.fill('#cwRsCap','40');await A.click('[data-cw="rssave"]');await A.wait_for_timeout(1500)
             st,pp2,_=call('GET','crew/people',None,cka);y=[x for x in pp2['rows'] if x['uid']==cc[1]['uid']][0];t=await A.inner_text('#cwMain')

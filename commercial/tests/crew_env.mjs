@@ -25,7 +25,7 @@ ck(!tight.some(r => !r.bad && !r.chk && r.comp === 'C1F1' && r.duties.length ===
   ck(JSON.stringify(ty(sv(0, 'A333', 'A333'))) === '["a:A333>B738:1","b:A333>B38M:1"]', '옛 페어링도 자격 묶음이 달라지면 알림', ty(sv(0, 'A333', 'A333')));
   const r2 = CREWA.pairGen(legs.map((l, i) => Object.assign({}, l, { ty: i ? 'B38M' : 'B738' })), {}, { from: mo[0], to: mo[1] }).filter(r => !r.bad && !r.chk)[0];
   ck(r2 && r2.duties[0].legs.map(l => l.ty).join() === 'B738,B38M', '페어링 생성이 구간마다 기종을 남김', r2 && r2.duties[0].legs); }
-/* 3.202.0 필수 7: 편 조건표 — 엔진은 그 자리에 꼭 필요한 자격이 없는 사람을 넣지 않음 */
+/* 3.202.0 필수 7: 자격 요건 관리 — 엔진은 그 자리에 꼭 필요한 자격이 없는 사람을 넣지 않음 */
 { const RQ = [{ id: 'r1', nm: 'ETOPS', q: 'qE', pos: ['CAP', 'FO'], mode: 'all', ap: [], rt: ['ICN-NRT'], ty: [], on: 1 }], mk = (uid, rank, q) => ({ uid, job: 'fc', rank, base: 'ICN', types: ['B738'], on: 1, q });
   const crew2 = [mk('k1', 'CAP', []), mk('k2', 'CAP', [['qE', 0]]), mk('f1', 'FO', [['qE', s]]), mk('f2', 'FO', [['qE', s + 30 * 24 * H]])], go = opt => CREWA.roster({ rots, crew: crew2, busy: {}, from: mo[0], to: mo[1] }, {}, opt).asg.map(a => a.pos + ':' + a.uid).sort().join();
   ck(go({ reqs: RQ }) === 'CAP:k2,FO:f2', '조건표가 있으면 자격이 있고 근무가 끝날 때까지 유효한 사람만 배정', go({ reqs: RQ }));

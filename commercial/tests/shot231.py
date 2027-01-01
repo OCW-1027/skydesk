@@ -32,7 +32,7 @@ async def main():
         st,g0,_=call('POST','admin/users',{'auto':1,'nm':'박서연','dept':dept,'ttl':'승무원','role':'E','pg':''},ack);chk(g0.get('ok'),'직군 없이 등록(옛 방식)',g0)
         st,ul,_=call('GET','admin/users',None,ack);x=[u for u in ul['users'] if u['nm']=='박서연'][0];chk(x.get('job') is None,'사용자 목록: 직군 없음(null) → 화면 「직군 미지정」',x.get('job'))
         st,r,_=call('POST','admin/users/'+x['id'],{'nm':'박서연','dept':dept,'role':'E','job':'cc','rank':'CC','base':'ICN'},ack);chk(r.get('ok'),'수정에서 직군 객실 · CC',r)
-        st,ul,_=call('GET','admin/users',None,ack);x=[u for u in ul['users'] if u['nm']=='박서연'][0];chk(x.get('job')=='cc' and x.get('rank')=='CC' and x.get('jbase')=='ICN','사용자 목록에 직군 · 등급 · 기지',x)
+        st,ul,_=call('GET','admin/users',None,ack);x=[u for u in ul['users'] if u['nm']=='박서연'][0];chk(x.get('job')=='cc' and x.get('rank')=='CC' and x.get('jbase')=='ICN','사용자 목록에 직군 · 등급 · 베이스',x)
         st,pp,_=call('GET','crew/people',None,ack);chk(any(y.get('nm')=='박서연' for y in pp.get('rows',[])),'수정한 계정도 승무원 명부에 올라감')
         st,r,_=call('POST','admin/users/'+x['id'],{'nm':'박서연','dept':dept,'role':'E','job':'zz'},ack);chk(not r.get('ok'),'없는 직군은 거부',r)
         async with async_playwright() as p:

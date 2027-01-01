@@ -28,38 +28,38 @@ async def main():
                 await A.ev("go('crw')");await A.wait_for_selector('#cwMain .cwhtop',timeout=60000);await A.wait_for_timeout(300)
             A=await lg('ocw','Garrula-2026');await home(A)
             nm=await A.ev("(()=>{const d=new Date(cwNow()+cwTz());return [cwYm(cwMonth(cwNow(),1)),cwYm(cwMonth(cwNow(),0))]})()")
-            t=await A.inner_text('#cwMain');ck('승무원 스케줄을 열면 첫 화면이 월간 작업 현황 · 다음 달',await A.inner_text('#cwTtl')=='월간 작업 현황' and nm[0] in t and await A.locator('.cwhsteps li').count()==5,t[:200])
+            t=await A.inner_text('#cwMain');ck('승무원 스케줄을 열면 첫 화면이 월간 작업 현황 · 다음 달',await A.inner_text('#cwTtl')=='월간 작업 현황' and nm[0] in t and await A.locator('.cwhsteps li').count()==4,t[:200])
             g=await A.ev("[...document.querySelectorAll('#cwSide .gwnav h4')].map(x=>x.textContent)");m=await A.ev("[...document.querySelectorAll('#cwSide .gwnav button')].map(x=>x.dataset.v)")
-            ck('메뉴: 5개 그룹 · 맨 위 월간 작업 현황 · 시연 모드는 메뉴에 없음',g==['계획','확정 · 변경','당일 운영','기준 정보','기록 · 점검'] and m[0]=='hm' and 'dm' not in m and m==['hm','mo','bd','pl','pb','al','cg','sw','tm','oc','ap','rs','rq','cf','ck','lm','lg'],[g,m])
+            ck('메뉴: 5개 그룹 · 맨 위 월간 작업 현황 · 모의 편성는 메뉴에 없음',g==['계획','확정 · 변경','당일 운영','기준 정보','기록 · 점검'] and m[0]=='hm' and 'dm' not in m and m==['hm','mo','bd','pl','pb','al','cg','sw','tm','oc','ap','rs','rq','cf','ck','lm','lg'],[g,m])
             # 이번 달(자료가 있는 달)
             await A.click('[data-cw="hmmv"][data-v="-1"]');await A.wait_for_selector('#cwMain .cwhlist',timeout=60000);await A.wait_for_timeout(500);t=await A.inner_text('#cwMain')
             C=await A.ev("(()=>{const C=cwHmCalc(),I=CW.hm.I||{};return {gap:C.gap,seats:C.seats,asg:C.asg,pairs:C.pairs,fair:C.fair.length,st:I.st,al:I.alerts||0,pub:C.pub,plan:C.plan,Ipairs:I.pairs,Iseats:I.seats}})()")
             ck('이번 달: 페어링 · 자리 수가 서버 월 정보와 같음 · 배정 수 = 자리 − 미배정',nm[1] in t and C['pairs']>0 and C['pairs']==C['Ipairs'] and C['seats']==C['Iseats'] and C['asg']==C['seats']-C['gap'],C)
             st=await A.ev("[...document.querySelectorAll('.cwhsteps li')].map(x=>x.className+'|'+x.querySelector('small').textContent)")
-            ck('단계 표시: 1 · 2단계 완료 · 확정된 달은 4단계 완료',st[0].startswith('done') and st[1].startswith('done') and (C['st']!='pub' or st[3].startswith('done')) and sum(1 for x in st if x.startswith('on'))==1,st)
+            ck('단계 표시: 1단계 완료 · 확정된 달은 3단계 완료',st[0].startswith('done') and (C['st']!='pub' or st[2].startswith('done')) and sum(1 for x in st if x.startswith('on'))==1,st)
             rows=await A.ev("[...document.querySelectorAll('.cwhrow')].map(x=>x.querySelector('.cwhn').textContent+'|'+x.querySelector(':scope>div>b').textContent)")
-            ck('미해결 항목: 미배정 자리 · 인사 · 휴가 변동 · 규정 점검 · 바차트 변경(조건표가 없으면 자격 줄은 없음)',[r.split('|')[1] for r in rows]==['미배정 자리','인사 · 휴가 변동','규정 점검','바차트 변경'] and rows[0].split('|')[0]==f"{C['gap']:,}" and rows[1].split('|')[0]!='–' and rows[2].split('|')[0]=='–' and rows[3].split('|')[0]==f"{C['al']:,}",rows)
+            ck('미해결 항목: 미배정 인원 · 인사 · 휴가 변동 · 규정 점검 · 바차트 변경(조건표가 없으면 자격 줄은 없음)',[r.split('|')[1] for r in rows]==['미편성 운항편','미배정 인원','인사 · 휴가 변동','규정 점검','바차트 변경'] and rows[1].split('|')[0]==f"{C['gap']:,}" and rows[2].split('|')[0]!='–' and rows[3].split('|')[0]=='–' and rows[4].split('|')[0]==f"{C['al']:,}",rows)
             ck('다음 작업 단추는 하나',await A.locator('.cwhnext .btn').count()==1 and await A.locator('.cwhnext .btn.pri').count()==1)
             f=await A.ev("[...document.querySelectorAll('.cwhfg')].map(x=>x.innerText.replace(/\\n/g,' '))")
-            ck('배정 형평성: 기지 · 자리 그룹 2개 · 승무시간 · 근무일 · 주말 근무',C['fair']>=2 and len(f)==2 and all('승무시간' in x and '근무일' in x and '주말 근무' in x and '평균' in x for x in f),f[:1])
+            ck('배정 형평성: 베이스 · 자리 그룹 2개 · 승무시간 · 근무일 · 주말 근무',C['fair']>=2 and len(f)==2 and all('승무시간' in x and '근무일' in x and '주말 근무' in x and '평균' in x for x in f),f[:1])
             await A.click('[data-cw="hmall"]');await A.wait_for_timeout(200);ck('전체 그룹 조회',await A.locator('.cwhfg').count()==C['fair'])
             await A.wait_for_function("!/불러오는 중/.test(document.getElementById('cwhToday').textContent)",timeout=60000);td=await A.inner_text('#cwhToday')
             oc=await A.ev("(()=>{const R=cwOcCalc(cwNow(),[]);return R.n})()");ck('오늘: 당일 통제와 같은 숫자',f"지연 편 {oc['fl']:,}" in td and f"영향 승무원 {oc['crew']:,}" in td and f"규정 초과 예상 {oc['v']:,}" in td,[td,oc])
             o=await A.ev(OV);ck('PC 넘침 없음 · 단추 글자 줄바꿈 없음',o[0]<=1 and o[1]==0,o);await A.screenshot(path=f'{SH}/290_pc.png',full_page=True)
-            # 미배정 자리 → 페어링(미배정 있음) → 메뉴로 복귀
+            # 미배정 인원 → 페어링(미배정 있음) → 메뉴로 복귀
             if C['gap']:
                 await A.click('[data-cw="hmgap"]');await A.wait_for_selector('#cwMain .cwpr',timeout=30000);ck('후보 조회 → 페어링 목록(미배정 있음)',await A.inner_text('#cwTtl')=='페어링' and await A.ev("CW.empty")==1 and await A.locator('.cwpr .cwseat.gap').count()>0)
                 await A.click('#cwSide [data-v="hm"]');await A.wait_for_selector('#cwMain .cwhlist',timeout=60000)
             ck('월간 작업 현황으로 돌아오면 보던 달 유지',nm[1] in await A.inner_text('#cwMain .cwhhead'))
-            # 시연 모드는 월간 편성 화면의 단추
+            # 모의 편성는 월간 편성 화면의 단추
             await A.click('#cwSide [data-v="mo"]');await A.wait_for_selector('#cwBar [data-v="dm"]',timeout=60000);await A.click('#cwBar [data-v="dm"]');await A.wait_for_timeout(1500)
-            ck('시연 모드: 월간 편성의 단추로 열고, 월간 편성으로 돌아가는 단추',await A.inner_text('#cwTtl')=='시연 모드' and await A.locator('#cwBar [data-v="mo"]').count()==1 and await A.get_attribute('#cwSide [data-v="mo"]','aria-current')=='true')
-            # 자격 조건 미충족: 모든 편의 기장에게 아무도 없는 자격을 조건으로 등록
+            ck('모의 편성: 월간 편성의 단추로 열고, 월간 편성으로 돌아가는 단추',await A.inner_text('#cwTtl')=='모의 편성' and await A.locator('#cwBar [data-v="mo"]').count()==1 and await A.get_attribute('#cwSide [data-v="mo"]','aria-current')=='true')
+            # 자격 요건 미충족: 모든 편의 기장에게 아무도 없는 자격을 조건으로 등록
             r=await A.ev("(async()=>{const r=await gApi('POST','crew/cfg',{reqs:[{id:'t1',nm:'시험 조건',q:'qsE',pos:['CAP'],mode:'all',ap:[],rt:[],ty:[],on:1}]});CW.people=null;return r.ok})()")
             await A.click('#cwSide [data-v="hm"]');await A.wait_for_selector('#cwMain .cwhlist',timeout=60000);await A.wait_for_timeout(400)
             q=await A.ev("(()=>{const C=cwHmCalc();return {n:C.qual.length,caps:((CW.hm.pairs||[]).filter(p=>p.st==='open'&&p.kind==='flt').reduce((s,p)=>s+(p.crew||[]).filter(c=>c.st!=='cancel'&&c.pos==='CAP').length,0))}})()")
             rows=await A.ev("[...document.querySelectorAll('.cwhrow')].map(x=>x.querySelector('.cwhn').textContent+'|'+x.querySelector(':scope>div>b').textContent+'|'+x.querySelector(':scope>div>span').textContent)")
-            ck('자격 조건 미충족: 배정된 기장 수만큼 · 자격 이름과 「편 조건표 기준」',r and q['n']==q['caps']>0 and rows[1].startswith(f"{q['n']:,}|자격 조건 미충족|ETOPS {q['n']}") and '편 조건표 기준' in rows[1],[q,rows[1]])
+            ck('자격 요건 미충족: 배정된 기장 수만큼 · 자격 이름과 「자격 요건 기준」',r and q['n']==q['caps']>0 and rows[2].startswith(f"{q['n']:,}|자격 요건 미충족|ETOPS {q['n']}") and '자격 요건 기준' in rows[2],[q,rows[1]])
             await A.click('[data-cw="hmqual"]');await A.wait_for_selector('.cwhqi');n=await A.locator('.cwhqi').count();t=await A.inner_text('.cwhqi >> nth=0')
             ck('근무 조회: 근무 목록(40건까지) · 승무원 · 자리 · 자격',n==min(40,q['n']) and '기장' in t and 'ETOPS' in t and '자격 없음 · 만료' in t,[n,t])
             await A.click('.cwhqi >> nth=0');await A.wait_for_selector('.cwinfo',timeout=20000);ck('근무를 누르면 페어링 상세 · 목록 단추는 월간 작업 현황으로',await A.inner_text('#cwTtl')!='' and await A.locator('#cwBar [data-cw="v"][data-v="hm"]').count()==1 and await A.get_attribute('#cwSide [data-v="hm"]','aria-current')=='true')
@@ -68,7 +68,7 @@ async def main():
             # 규정 점검: 실행 → 그 달 전체 → 돌아오면 건수
             await A.click('[data-cw="hmck"]');await A.wait_for_function("__ev(\"CW.view==='ck'&&!!CW.chk&&CW.drawn===CW.seq\")",timeout=240000);d=await A.ev("[CW.d0===CW.hmYm,CW.days,hmDim(CW.hmYm)]")
             await A.click('#cwSide [data-v="hm"]');await A.wait_for_selector('#cwMain .cwhlist',timeout=60000);rows=await A.ev("[...document.querySelectorAll('.cwhrow')].map(x=>x.querySelector('.cwhn').textContent+'|'+x.querySelector(':scope>div>b').textContent+'|'+(x.querySelector('.btn')||{}).textContent)")
-            k=await A.ev("cwHmChk(CW.hmYm)");ck('규정 점검: 그 달 전체를 점검 · 돌아오면 위반 인원 수와 「결과 조회」',d[0] and d[1]==d[2] and k is not None and rows[2]==f"{k['v']:,}|규정 점검|결과 조회",[d,k,rows])
+            k=await A.ev("cwHmChk(CW.hmYm)");ck('규정 점검: 그 달 전체를 점검 · 돌아오면 위반 인원 수와 「결과 조회」',d[0] and d[1]==d[2] and k is not None and rows[3]==f"{k['v']:,}|규정 점검|결과 조회",[d,k,rows])
             # 휴대폰: 메뉴 접힘
             await A.set_viewport_size({'width':390,'height':844});await A.ev("cwSide()");await A.wait_for_timeout(300)
             v=await A.ev("[getComputedStyle(document.querySelector('#cwSide .cwnav')).display,document.querySelector('.cwnavtg').offsetParent!==null,document.querySelector('.cwnavtg b').textContent]")

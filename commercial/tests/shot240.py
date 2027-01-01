@@ -1,4 +1,4 @@
-# 3.146.1 모든 화면(한국어 · 영어, PC · 휴대폰) — 글자가 폭 0으로 눌려 세로로 서는 곳 · 가로 넘침이 없는지(시연 모드, 서버 없음)
+# 3.146.1 모든 화면(한국어 · 영어, PC · 휴대폰) — 글자가 폭 0으로 눌려 세로로 서는 곳 · 가로 넘침이 없는지(모의 편성, 서버 없음)
 import json,os,subprocess,time,sys
 from playwright.sync_api import sync_playwright
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));PORT=8860;URL=f'http://localhost:{PORT}'

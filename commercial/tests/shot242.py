@@ -27,7 +27,7 @@ try:
             p.goto(URL+'/?demo=vela');p.wait_for_function("window.__g&&window.__g.GS.on",timeout=120000);p.wait_for_timeout(1200);return c,p,err
         c,p,err=ctx('en')
         r=p.evaluate(RUN,D['A']);L=[m for m,x in zip(D['A'],r) if not x];json.dump(L,open('/tmp/i18n_a.json','w'),ensure_ascii=False);chk(not L,f"알림 · 확인 · 상태 · 서버 오류 문구 {len(D['A'])}개: 영어 번역 없음 0",[(m['f'],m['l'],m['t'][:80]) for m in L[:12]])
-        r=p.evaluate(RUN,D['B']);n=r.count(0);chk(n<=B_MAX,f"화면 틀 속 글 {len(D['B'])}개 중 번역 없음 {n}(기준 {B_MAX} 이하 — 다음 판에서 줄임)",n)
+        r=p.evaluate(RUN,D['B']);n=r.count(0);json.dump([m for m,x in zip(D['B'],r) if not x],open('/tmp/i18n_b.json','w'),ensure_ascii=False);chk(n<=B_MAX,f"화면 틀 속 글 {len(D['B'])}개 중 번역 없음 {n}(기준 {B_MAX} 이하 — 다음 판에서 줄임)",n)
         C=D.get('C',[]);r=p.evaluate(RUN.replace('window.__i18n.i18nT(','(x=>{const v=window.__i18n.i18nT(x);return v!=null&&!/[가-힣]/.test(v)?v:window.__i18n.i18nMsgL(x)})('),C);n=r.count(0);json.dump([m for m,x in zip(C,r) if not x],open('/tmp/i18n_c.json','w'),ensure_ascii=False);chk(n<=C_MAX,f"코드에서 이어 붙이는 글 {len(C)}개 중 번역 없음 {n}(기준 {C_MAX} 이하 — 시연 자료 포함)")
         T=lambda a:p.evaluate("A=>A.map(x=>window.__i18n.i18nT(x))",a);M=lambda a:p.evaluate("A=>A.map(x=>window.__i18n.i18nMsgL(x))",a)
         S=['1월 오사카 단체 45명 특가','탑승객 명단','서울점','급여 규정 수정','안전 교육 추가','인천 정비 일정 확인','김민수 저장됨','여름 휴가 신청','조업사 회의 안내 3건','부산 지점 회식 초대합니다'];r=T(S);chk(all(v is None or v==s for v,s in zip(r,S)),'사람이 쓴 짧은 제목은 화면에서 변경하지 않음',list(zip(S,r)))
