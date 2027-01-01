@@ -23,7 +23,9 @@ async def main():
                 await cx.add_cookies([{'name':'gs','value':ck.split('=',1)[1],'domain':'localhost','path':'/api/g','httpOnly':True,'secure':True}])
                 A=await cx.new_page();A.on('pageerror',lambda e:E.append(str(e)));A.on('dialog',lambda d:asyncio.ensure_future(d.accept()));await A.route(re.compile(r'https://.*'),lambda r:r.abort());await A.goto(U)
                 await A.wait_for_function("window.__g&&window.__g.GS.on&&window.__aclK",timeout=180000)
-                await A.evaluate("go('crw')");await A.wait_for_selector('#cwSide [data-v=tm]',timeout=60000);await A.click('#cwSide [data-v=tm]');await A.wait_for_selector('#cwTmT',timeout=60000)
+                await A.evaluate("go('crw')");await A.wait_for_selector('#cwSide [data-v=tm]',state='attached',timeout=60000)
+                if await A.locator('.cwnavtg').is_visible():await A.click('.cwnavtg')   # 3.203.0 휴대폰은 메뉴를 펼쳐야 보임
+                await A.click('#cwSide [data-v=tm]');await A.wait_for_selector('#cwTmT',timeout=60000)
                 t=await A.inner_text('#cwMain');n=await A.locator('#cwTmT tbody tr [data-cwtp]').count()
                 chk('확정된 근무만 표시됩니다' in t and n>0,f'{dv}: 팀 스케줄 표 · 승무원 {n}명',t[:200])
                 chk(await A.locator('[data-cwtm]').count()>=2,f'{dv}: 부서 선택(전사 담당)')

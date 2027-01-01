@@ -3755,3 +3755,24 @@ body.ckki-on{overflow:hidden}body.ckki-on>*:not(#ckKi):not(#cfm){visibility:hidd
 .rqc dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:0;font-size:13.5px}.rqc dt{color:#5b6b7d;white-space:nowrap}.rqc dd{margin:0;min-width:0;overflow-wrap:anywhere}
 .rqacts{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}.rqacts .btn{white-space:nowrap}.rqform .fld{display:block;margin:0 0 12px;max-width:640px}.rqform .fld>span{display:block;font-size:13px;color:#475569;margin:0 0 5px}.rqform .fld input{width:100%}.rqform .chips{display:flex;flex-wrap:wrap;gap:6px}.rqform .chip{white-space:nowrap}
 .rqline{margin:8px 0 0;font-size:13.5px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.rqtag{border:1px solid #cbd5e1;border-radius:999px;padding:2px 10px;font-size:12.5px;background:#fff;color:#334155}
+
+/* 3.203.0 승무원 스케줄 — 월간 작업 현황(첫 화면) · 휴대폰 메뉴 접기 */
+.cwnavtg{display:none}
+.cwhseg{display:none}
+.cwhhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:12px}.cwhhead h3{margin:0;font-size:20px}.cwhhead .msg{margin:0}
+.cwhsteps{list-style:none;margin:0 0 12px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.cwhsteps li{border:1px solid var(--line);background:#f8f9fb;border-radius:9px;padding:9px 11px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.cwhsteps li small{font-size:11.5px;font-weight:600;color:var(--muted)}.cwhsteps li b{font-size:13.5px}.cwhsteps li span{font-size:12px;color:var(--muted)}
+.cwhsteps li.done{border-color:#b7dfc3;background:#f1faf4}.cwhsteps li.done small{color:#1b6b3a}
+.cwhsteps li.on{border:2px solid #1d4f9c;background:#fff;padding:8px 10px}.cwhsteps li.on small{color:#1d4f9c}
+.cwhnext{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;background:#eef4fd;border-radius:9px;padding:11px 13px}.cwhnext p{margin:0;flex:1 1 300px;font-size:13.5px}.cwhnext .btn{white-space:nowrap}
+.cwhcols{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;margin-top:12px}.cwhc1{flex:3 1 440px;min-width:0}.cwhc2{flex:2 1 300px;min-width:0;display:flex;flex-direction:column;gap:12px}
+.cwhrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 0;border-top:1px solid var(--line)}.cwhrow>div{flex:1 1 200px;min-width:0;display:flex;flex-direction:column;gap:1px}.cwhrow>div b{font-size:13.5px}.cwhrow>div span{font-size:12px;color:var(--muted)}.cwhrow .btn{white-space:nowrap}
+.cwhn{font-size:20px;min-width:44px;font-variant-numeric:tabular-nums}.cwhn.r{color:#b42318}.cwhn.o{color:#8a5a00}.cwhn.z{color:var(--muted)}
+.cwhql{display:flex;flex-direction:column;gap:4px;padding:0 0 10px 56px}.cwhqi{display:flex;flex-wrap:wrap;gap:4px 10px;border:1px solid var(--line);background:#fff;border-radius:7px;padding:7px 10px;text-align:left;font-size:12.5px;cursor:pointer}.cwhqi span{color:var(--muted)}
+.cwhfg{padding:8px 0;border-top:1px solid var(--line)}.cwhfg h5{margin:0 0 6px;font-size:13px}.cwhfg h5 small{font-weight:400;color:var(--muted)}
+.cwhfr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:12.5px;margin-bottom:6px}.cwhfr b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.cwhbar{grid-column:1/-1;display:block;height:7px;background:#e6eaf1;border-radius:4px;position:relative}.cwhbar i{position:absolute;top:0;bottom:0;background:#1d4f9c;border-radius:4px}.cwhbar i.hot{background:#c2410c}
+.cwhfair .btn{white-space:nowrap}.cwhtoday p{margin:0 0 8px;font-size:13.5px}.cwhtoday b.hot{color:#b42318}.cwhtoday h4 small{font-weight:400;color:var(--muted)}
+@media (max-width:860px){.cwnavtg{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%}.cwnavtg span{color:var(--muted);font-size:12.5px;white-space:nowrap}.cwnav{display:none}.cwnav.open{display:flex;margin-top:8px}.cwnav.open h4{display:block;flex:0 0 100%;margin:8px 2px 2px}.cwhql{padding-left:0}}
+@media (max-width:700px){.cwhseg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-bottom:8px}.cwhseg i{height:6px;border-radius:3px;background:#d5dbe6}.cwhseg i.done{background:#2f8f55}.cwhseg i.on{background:#1d4f9c}.cwhsteps li:not(.on){display:none}.cwhsteps{grid-template-columns:minmax(0,1fr)}}

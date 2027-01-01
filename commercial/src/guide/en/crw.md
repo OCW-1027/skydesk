@@ -14,6 +14,7 @@ goal: Check your schedule and swap a duty. | Build and publish a month in four s
 5) **Rule check**. Lists the people affected by a rule.
 6) **Duty swaps**. Approve swaps that crew members have agreed.
 The menu depends on your permission. Crew members see 「My schedule」 and 「Duty swaps」.
+The menu is grouped in working order: 「Plan」, 「Publish · changes」, 「Day of operation」, 「Master Data」 and 「Records · checks」. On a phone, tap 「Menu」 to expand it.
 @tbl
 Term|Meaning
 Pairing|A set of flights from reporting for duty until release
@@ -21,6 +22,14 @@ Rotation|From leaving base until returning to it. With a night away, it covers s
 Report time|When you must report. It is set as a fixed time before the first departure
 Deadhead|Traveling as a passenger without working
 Base|The airport where crew members start and finish duty
+### Monthly work status
+Schedulers see this screen first. It shows which stage the month is at and what to do next.
+@fig hm
+1) **Stages**. Create pairings → auto-assign → resolve open items → publish → changes and day of operation.
+2) **Next step**. One button opens what needs to be done now.
+3) **Open items**. Counts of unassigned seats, qualifications not met, HR and leave changes, compliance check and flight schedule changes. Use the button on a line to deal with it.
+4) **Assignment balance**. Compares the minimum and maximum block hours, duty days and weekend duty by base and position. Large spreads are highlighted.
+5) **Today**. Delayed flights and affected crew. Use 「Open day-of control」 to respond.
 
 ## my | Checking your schedule | 2
 This is the first screen crew members see after signing in. It covers the past week and the next five.
@@ -92,7 +101,7 @@ Work through the four steps in 「Monthly roster」 from top to bottom. Choose t
 2) **Open schedule planning**. Check the table before you publish.
 3) You can change the deadline.
 @ok The status at the top changes to published.
-@tip 「Demo mode」 runs the same calculation without saving. Use it to see whether you have enough crew for next month.
+@tip Open 「Demo mode」 with the button at the top of the Monthly roster screen. It runs the same calculation without saving. Use it to see whether you have enough crew for next month.
 
 ## plan | Editing on the table | 4
 ### Reading the table
@@ -134,9 +143,12 @@ Flight changes on the bar chart, and crew going on leave, are collected here. Op
 Change|Button|What happens
 Flight added|Create pairing, auto-assign|Creates a new pairing and assigns crew
 Time changed|Apply time|Checks the rules again for each person and updates the times
-Aircraft changed|Apply aircraft|Checks aircraft qualifications again
+Aircraft changed|Apply aircraft|Checks aircraft qualifications again and recalculates the cabin crew need from the new seat count
+Destination changed|Apply destination|Updates the return flight as well, and checks block time and qualifications again
+Seats changed|Apply crew need|Adjusts the cabin crew need to the seat count (shown only when the minimum changes)
 Cancelled|Cancel pairing|Cancels the duty and notifies the crew
 Leave|Auto-replace|Replaces the crew member
+Qualification not met|Auto-replace|Replaces crew whose qualification was suspended or expired after publishing
 Items with less than 48 hours to departure have a different color. Deal with those first.
 ### Seeing what changed
 「Roster changes」 compares the current roster with the one first published and lists additions, cancellations, time changes and replacements. You can send another reminder to crew who have not confirmed.
@@ -185,7 +197,7 @@ Duty swap|A duty cannot be handed to someone without the qualification.
 Publishing|If a qualification is suspended or expires after assignment, nothing is published and the duties are listed. “At least one” requirements are also checked at publishing.
 Day-of control|Only qualified standby crew are offered for a call.
 @tip Who holds which qualification and until when is managed in 「Training → Qualifications」. After the expiry date, the person drops out of assignment from the next day.
-@warn Registering a new requirement does not change existing assignments right away. They are checked again at publishing, so replace the affected duties then.
+@warn Registering a new requirement does not change existing assignments right away. Crew without the qualification on duties already published (next 31 days) appear in 「Roster actions」. They are checked again at publishing, so replace the affected duties then.
 
 ## rule | Rules and qualifications | 3
 ### Rule check

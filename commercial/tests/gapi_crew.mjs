@@ -438,6 +438,26 @@ ck(n1(`SELECT COUNT(*) n FROM wk_duties WHERE src='crew' AND ref<>'' AND ym IS N
     const [u1, v1] = await call(CS, 'POST', 'crew/pairs/' + e1, Object.assign(lax('991', d + 20, 'KWJ'), { rev: pair(e1).rev })), lg1 = JSON.parse(pair(e1).legs)[0].to;
     const [, n2] = await asg(CS, e1, QF, 'FO'); await call(CS, 'POST', 'crew/publish', { from: at(d + 20, 0), to: at(d + 21, 0) }); const [u2, v2] = await call(CS, 'POST', 'crew/pairs/' + e1, Object.assign(lax('991', d + 20, 'KWJ'), { rev: pair(e1).rev }));
     ck(row(n1.id).st === 'pub' && u1 === 409 && /1명 이상/.test(v1.err) && lg1 === 'NRT' && row(n2.id).st === 'pub' && u2 === 200 && JSON.parse(pair(e1).legs)[0].to === 'KWJ', '페어링 수정: 확정 승무원 중 자격 보유자가 없으면 「1명 이상」 조건이 적용되는 공항으로 변경할 수 없음 · 보유자가 확정되어 있으면 변경', [u1, v1, lg1, u2, v2]); }
+  /* 3.203.0: 확정된 뒤 자격이 정지된 사람은 「편성 필요」의 교체 목록(hrconf)에 · 다시 취득이면 사라짐(앞으로 31일) */
+  { const e1 = await mkPair(lax('971', 12, 'LAX')), [st0, n1] = await asg(CS, e1, QA, 'CAP'), [p1] = await call(CS, 'POST', 'crew/publish', { from: at(12, 0), to: at(13, 0) }), L = async () => ((await call(CS, 'GET', 'crew/hrconf'))[1].rows || []).filter(x => x.id === n1.id), b0 = await L();
+    sq.prepare(`UPDATE trn_qp SET st='sus' WHERE uid=? AND qid='qsE'`).run(QA.id); const b1 = await L(); sq.prepare(`UPDATE trn_qp SET st='ok' WHERE uid=? AND qid='qsE'`).run(QA.id); const b2 = await L();
+    ck(st0 === 200 && p1 === 200 && b0.length === 0 && b1.length === 1 && b1[0].q === 1 && /자격 없음 · 만료\(ETOPS\)/.test(b1[0].why) && b2.length === 0, '확정된 뒤 자격이 정지되면 교체 목록에 나오고 다시 취득하면 사라짐', [st0, n1, p1, b0, b1, b2]); }
   const [s9] = await call(MK, 'POST', 'crew/cfg', { reqs: [] }), [a9] = await asg(CS, f1, QB, 'CAP', { replace: c4.id });
   ck(s9 === 200 && (a9 === 200 || a9 === 409), '조건표를 비우면 자격 조건 없이 배정 판정(규정 점검만)', [s9, a9]); }
+/* ═══ 3.203.0 좌석(필수 5) · 증원 편성 실제 인원(필수 4) ═══ */
+{ const S1 = await mkUser('s31', '기장 갑', '운항팀'), S2 = await mkUser('s32', '기장 을', '운항팀'), F1 = await mkUser('s33', '부기장 갑', '운항팀'), F2 = await mkUser('s34', '부기장 을', '운항팀'), d = 150, H1 = 3600e3;
+  for (const [U, r] of [[S1, 'CAP'], [S2, 'CAP'], [F1, 'FO'], [F2, 'FO']]) { sq.prepare(`INSERT INTO hr_emp(uid, job, base, st, u) VALUES(?,'fc','ICN','on',?)`).run(U.id, Date.now()); sq.prepare(`INSERT INTO cr_crew(uid, rnk, types, u) VALUES(?,?,'["A333"]',?)`).run(U.id, r, Date.now()); }
+  /* 좌석만 바뀐 수정은 근무 변경이 아님 — 자리 수는 늘고 확정된 승무원의 확인 상태 · 원래 시각은 그대로 */
+  const P0 = (seat, cc) => ({ code: 'S-1', kind: 'flt', s: at(d, 8), e: at(d, 12), acType: 'A333', base: 'ICN', need: Object.assign({ CAP: 1, FO: 1, PUR: 1 }, { CC: cc }), legs: [{ fl: 'VL901', dep: at(d, 9), arr: at(d, 11), from: 'ICN', to: 'NRT', k: 'VL901|x|ICN', ty: 'A333', seat }] });
+  const a1 = await mkPair(P0(189, 3)), [x1, y1] = await asg(CS, a1, S1, 'CAP'), [x2] = await call(CS, 'POST', 'crew/publish', { from: at(d, 0), to: at(d + 1, 0) }); sq.prepare(`UPDATE wk_duties SET ack_t=77 WHERE id=?`).run(y1.id);
+  const nc0 = sq.prepare(`SELECT COUNT(*) n FROM cr_chg WHERE wid=?`).get(y1.id).n, [x3, y3] = await call(CS, 'POST', 'crew/pairs/' + a1, Object.assign(P0(301, 6), { rev: pair(a1).rev })), pr = pair(a1);
+  ck(x1 === 200 && x2 === 200 && x3 === 200 && JSON.parse(pr.legs)[0].seat === 301 && JSON.parse(pr.need).CC === 6 && row(y1.id).ack_t === 77 && row(y1.id).o_s === 0 && sq.prepare(`SELECT COUNT(*) n FROM cr_chg WHERE wid=?`).get(y1.id).n === nc0, '좌석 · 객실 자리만 변경: 저장되고 확정된 승무원의 확인 상태는 그대로', [x1, x2, x3, y3, row(y1.id).ack_t]);
+  { const [z] = await call(CS, 'POST', 'crew/pairs/' + a1, Object.assign(P0(-5, 6), { rev: pr.rev })), l = JSON.parse(pair(a1).legs)[0]; ck(z === 200 && l.seat === undefined, '좌석 값이 올바르지 않으면 저장하지 않음', [z, l]); }
+  /* 증원 편성: 승무 11시간(2인 편성 한도 초과)에 기장 2 · 부기장 2 필요 — 덜 찬 채로는 확정하지 않음, 채우면 확정. 짧은 근무는 덜 차도 확정 */
+  const L0 = (code, dd, h) => ({ code, kind: 'flt', s: at(dd, 8), e: at(dd, 10 + h), acType: 'A333', restCls: 1, base: 'ICN', need: { CAP: 2, FO: 2 }, legs: [{ fl: 'VL' + code.slice(-3), dep: at(dd, 9), arr: at(dd, 9 + h), from: 'ICN', to: h > 5 ? 'LAX' : 'NRT' }] }), pb = (dd, o) => call(CS, 'POST', 'crew/publish', Object.assign({ from: at(dd, 0), to: at(dd + 1, 0) }, o || {}));
+  const g1 = await mkPair(L0('L-911', d + 5, 11)), [q1, w1] = await asg(CS, g1, S1, 'CAP'), [q2] = await asg(CS, g1, F1, 'FO'), [q3, w3] = await pb(d + 5), stA = row(w1.id).st;
+  ck(q1 === 200 && q2 === 200 && q3 === 409 && (w3.blocked || []).some(x => x.code === 'L-911' && /증원 편성 인원 부족\(필요 기장 2명 · 부기장 2명, 현재 기장 1명 · 부기장 1명\)/.test(x.why)) && (w3.blocked || []).length === 1 && stA === 'plan', '증원 편성: 기장 1 · 부기장 1만 배정된 장거리 근무는 확정하지 않음', [q1, w1, q2, q3, w3]);
+  const [q4] = await asg(CS, g1, S2, 'CAP'), [q5] = await asg(CS, g1, F2, 'FO'), [q6, w6] = await pb(d + 5, { uids: [S1.id] }), [q7, w7] = await pb(d + 5);
+  ck(q4 === 200 && q5 === 200 && q6 === 409 && q7 === 200 && row(w1.id).st === 'pub', '증원 편성: 한 사람만 골라 확정하면 지금 확정되는 인원으로 판정 · 네 명을 함께 확정하면 확정', [q4, q5, q6, w6, q7, w7]);
+  const g2 = await mkPair(L0('L-912', d + 9, 2)), [q8] = await asg(CS, g2, S1, 'CAP'), [q9] = await asg(CS, g2, F1, 'FO'), [q10, w10] = await pb(d + 9); ck(q8 === 200 && q9 === 200 && q10 === 200, '증원 자리가 비어도 2인 편성 한도 안의 짧은 근무는 확정', [q8, q9, q10, w10]); }
 console.log(`\n== gapi_crew: ${OKN} ok / ${BAD.length} FAIL`, BAD); process.exit(BAD.length ? 1 : 0);

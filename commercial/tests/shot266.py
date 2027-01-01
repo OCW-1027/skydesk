@@ -19,7 +19,9 @@ async def main():
             async def login(A,i,w):
                 await A.fill('#lgId',i);await A.fill('#lgPw',w);await A.click('#lgGo');await A.wait_for_function("document.getElementById('login').hidden&&window.__g&&window.__g.GS.on",timeout=60000);await A.wait_for_timeout(4000)
             async def mo(A):
-                await A.evaluate("go('crw')");await A.wait_for_timeout(2500);await A.locator('#cwSide [data-v="mo"]').click(timeout=8000);await A.wait_for_timeout(2000)
+                await A.evaluate("go('crw')");await A.wait_for_timeout(2500)
+                if await A.locator('.cwnavtg').is_visible():await A.click('.cwnavtg')
+                await A.locator('#cwSide [data-v="mo"]').click(timeout=8000);await A.wait_for_timeout(2000)
             A=await page(1400,1000);await login(A,'ocw',PW);await mo(A);t=await A.locator('#cwAc').inner_text();chk('먼저 등록해야' in t and await A.locator('#cwAcPw').count()==0,'자료가 없을 때 안내',t)
             await A.evaluate("window.__g.gApi('POST','admin/seed')");await A.wait_for_timeout(1500);await mo(A);await A.locator('#cwSide [data-v="bd"]').click();await A.wait_for_timeout(1500);await A.locator('#cwSide [data-v="mo"]').click();await A.wait_for_timeout(2000)
             chk(await A.locator('.cwac>div').count()==11,'11개 목록');await A.fill('#cwAcPw','abc');await A.click('[data-cw="coacc"]');await A.wait_for_timeout(500);chk(await A.locator('#cfm').is_hidden(),'짧은 비밀번호는 확인 창 전에 안내')

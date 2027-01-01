@@ -40,7 +40,7 @@ const CREWA = (() => {
   function pairGen(legsIn, cfgIn, opt) {
     opt = opt || {}; const cfg = config(cfgIn), rules = CREWR.config(opt.rules || ENV().rules || {}), tzMap = opt.tz || {}, baseOf = invert(cfg.bases), fleetOf = invert(cfg.fleets);
     const from = opt.from == null ? -Infinity : opt.from, to = opt.to == null ? Infinity : opt.to, covered = opt.covered || null, CAP = opt.cap || 60;
-    const legs = legsIn.filter(l => !l.cnl && l.arr > l.dep && !(covered && covered.has(l.k))).map(l => ({ k: l.k, fl: l.fn, from: l.from, to: l.to, dep: l.dep, arr: l.arr, ty: cfg.typeOf[l.ty] || l.ty, fleet: fleetOf[l.ty] || fleetOf[cfg.typeOf[l.ty]] || 'NB', seats: l.seats || 189, dom: l.dom ? 1 : 0, fer: l.kind === 'F' ? 1 : 0, fp: l.kind === 'F' ? l.fp || 'gen' : '', fcc: l.fcc ? 1 : 0 })).sort((a, b) => a.dep - b.dep || (a.k < b.k ? -1 : 1));
+    const legs = legsIn.filter(l => !l.cnl && l.arr > l.dep && !(covered && covered.has(l.k))).map(l => ({ k: l.k, fl: l.fn, from: l.from, to: l.to, dep: l.dep, arr: l.arr, ty: cfg.typeOf[l.ty] || l.ty, fleet: fleetOf[l.ty] || fleetOf[cfg.typeOf[l.ty]] || 'NB', seats: l.seats || 189, seats0: l.seats || 0, dom: l.dom ? 1 : 0, fer: l.kind === 'F' ? 1 : 0, fp: l.kind === 'F' ? l.fp || 'gen' : '', fcc: l.fcc ? 1 : 0 })).sort((a, b) => a.dep - b.dep || (a.k < b.k ? -1 : 1));
     const DEP = {}, ARR = {}; for (const l of legs) { (DEP[l.from] = DEP[l.from] || []).push(l); (ARR[l.to] = ARR[l.to] || []).push(l); } for (const k of Object.keys(ARR)) ARR[k].sort((a, b) => a.arr - b.arr);
     const lb = (L, key, t) => { let lo = 0, hi = L.length; while (lo < hi) { const m = (lo + hi) >> 1; if (L[m][key] < t) lo = m + 1; else hi = m; } return lo; };
     const depsIn = (ap, t0, t1) => { const L = DEP[ap] || [], o = []; for (let i = lb(L, 'dep', t0); i < L.length && L[i].dep <= t1; i++) o.push(L[i]); return o; };
@@ -149,7 +149,7 @@ const CREWA = (() => {
       const cab = anyCab ? Math.max(1, Math.ceil(seats / cfg.ccPer)) + ex + (cfg.ccAdd[cat] || 0) : 0, ferL = op.filter(l => l.fer), fer = ferL.length ? { all: ferL.length === op.length ? 1 : 0, fp: [...new Set(ferL.map(l => l.fp))] } : null;
       out.push({ code, base: P.base, home: P.home, fleet: f0.fleet, acType: f0.ty, cat, rk: outs.slice(0, 12).join('-') || P.base, s: P.duties[0].s, e: P.duties[P.duties.length - 1].e, ft: ftH, days: dayNo(P.duties[P.duties.length - 1].e - 1, cfg.tz) - dayNo(P.duties[0].s, cfg.tz) + 1,
         need: Object.assign({ CAP: +m[1], FO: +(m[2] || 0) }, cab ? { PUR: 1, CC: cab - 1 } : {}), fer, pos: P.pos || null, posOut: P.posOut || null, bad: P.bad || '', chk: !opt.defBase && !op.some(l => baseOf[l.from] || baseOf[l.to]) ? '기지 · 이동 확인 필요 — 승무원 기지 공항과 이어지는 편이 없습니다.' : '',
-        duties: P.duties.map((d, i) => ({ code: P.duties.length > 1 ? code + '/' + (i + 1) : code, kind: d.kind, s: d.s, e: d.e, ft: d.ft, comp: d.kind === 'flt' ? d.comp : '', restCls: d.restCls, ccExtra: d.ccExtra, acType: d.ty, legs: d.legs.map(l => Object.assign({ fl: l.fl, k: l.k, dep: l.dep, arr: l.arr, from: l.from, to: l.to, dh: l.dh ? 1 : 0 }, !l.dh && l.ty ? { ty: l.ty } : {}, l.fer ? { fer: 1, fp: l.fp, fcc: l.fcc ? 1 : 0 } : {})) })) });
+        duties: P.duties.map((d, i) => ({ code: P.duties.length > 1 ? code + '/' + (i + 1) : code, kind: d.kind, s: d.s, e: d.e, ft: d.ft, comp: d.kind === 'flt' ? d.comp : '', restCls: d.restCls, ccExtra: d.ccExtra, acType: d.ty, legs: d.legs.map(l => Object.assign({ fl: l.fl, k: l.k, dep: l.dep, arr: l.arr, from: l.from, to: l.to, dh: l.dh ? 1 : 0 }, !l.dh && l.ty ? { ty: l.ty } : {}, !l.dh && l.seats0 ? { seat: l.seats0 } : {}, l.fer ? { fer: 1, fp: l.fp, fcc: l.fcc ? 1 : 0 } : {})) })) });
     }
     out.sort((a, b) => a.s - b.s || (a.code < b.code ? -1 : 1));
     return out;
@@ -331,9 +331,18 @@ const CREWA = (() => {
     const MIX = new Map(); for (const s of srv) { if (s.dh || s.own || !s.pair) continue; const l = C.get(s.k); if (!l || l.cnl) continue; const t = cfg.typeOf[l.ty] || l.ty || '', m = MIX.get(s.pair); if (m == null) MIX.set(s.pair, t); else if (m !== t) MIX.set(s.pair, '*'); }
     for (const l of cur) { if (l.cnl || l.dep < from || l.dep >= to) continue; const s = S.get(l.k), ty = cfg.typeOf[l.ty] || l.ty;
       if (!s) { out.push({ kind: 'add', k: l.k, fn: l.fn, from: l.from, to: l.to, dep: l.dep, arr: l.arr, ty, irr: l.kind && l.kind !== 'S' ? 1 : 0 }); continue; }
-      if (Math.abs(l.dep - s.dep) > tol || Math.abs(l.arr - s.arr) > tol) out.push({ kind: 'time', k: l.k, fn: l.fn, from: l.from, to: l.to, dep: l.dep, arr: l.arr, dep0: s.dep, arr0: s.arr, pair: s.pair, code: s.code, n: s.n || 0 });
+      /* 3.203.0(필수 5): 도착지 변경 — 편 번호표는 편명 · 날짜 · 출발지라 도착지만 바뀌면 같은 편. 시각도 함께 반영하므로 시각 알림은 따로 만들지 않음 */
+      const dst = !!(l.to && s.to && l.to !== s.to);
+      if (dst) out.push({ kind: 'dest', k: l.k, fn: l.fn, from: l.from, to: l.to, to0: s.to, dep: l.dep, arr: l.arr, dep0: s.dep, arr0: s.arr, pair: s.pair, code: s.code, n: s.n || 0 });
+      else if (Math.abs(l.dep - s.dep) > tol || Math.abs(l.arr - s.arr) > tol) out.push({ kind: 'time', k: l.k, fn: l.fn, from: l.from, to: l.to, dep: l.dep, arr: l.arr, dep0: s.dep, arr0: s.arr, pair: s.pair, code: s.code, n: s.n || 0 });
       /* 3.202.0(필수 8): 구간마다 저장한 기종(s.own)과 비교. 옛 페어링은 위 MIX 규칙 */
       if (s.acType && ty && ty !== s.acType && (s.own || (fleetOf[ty] || ty) !== (fleetOf[s.acType] || s.acType) || !s.pair || MIX.get(s.pair) !== '*')) out.push({ kind: 'type', fleet: (fleetOf[ty] || ty) !== (fleetOf[s.acType] || s.acType) ? 1 : 0, k: l.k, fn: l.fn, from: l.from, to: l.to, dep: l.dep, ty, ty0: s.acType, pair: s.pair, code: s.code, n: s.n || 0 }); }
+    /* 3.203.0(필수 5): 좌석 변경 — 근무마다 객실이 타는 구간의 가장 많은 좌석으로 객실 최소 인원(좌석 ccPer석당 1명)을 계산해, 저장한 좌석 기준과 달라지면 알림.
+       모든 구간에 좌석이 저장된 근무만(옛 페어링은 기준값이 없음). 같은 근무에 기종 알림이 있으면 그 반영 때 함께 계산하므로 만들지 않음 */
+    { const PS = new Map(), TY = new Set(out.filter(x => x.kind === 'type').map(x => x.pair)); for (const s of srv) if (s.pair && !s.dh && (!s.fer || s.fcc)) (PS.get(s.pair) || PS.set(s.pair, []).get(s.pair)).push(s);
+      for (const [pid, L] of PS) { if (TY.has(pid) || L.some(s => !s.seat) || !L.some(s => s.pcn > 0)) continue; const now = L.map(s => { const l = C.get(s.k); return { s, l: l && !l.cnl ? l : null, v: l && !l.cnl && l.seats ? l.seats : s.seat }; }), s0 = Math.max(...L.map(s => s.seat)), s1 = Math.max(...now.map(x => x.v)), m0 = Math.max(1, Math.ceil(s0 / cfg.ccPer)), m1 = Math.max(1, Math.ceil(s1 / cfg.ccPer)); if (m0 === m1) continue;
+        const a = now.filter(x => x.l && x.v !== x.s.seat && x.l.dep >= from && x.l.dep < to).sort((x, y) => x.l.dep - y.l.dep)[0]; if (!a) continue;
+        out.push({ kind: 'seat', k: a.s.k, fn: a.l.fn, from: a.l.from, to: a.l.to, dep: a.l.dep, arr: a.l.arr, ty: cfg.typeOf[a.l.ty] || a.l.ty || '', sty: a.s.acType || '', st: s1, st0: s0, m: m1, m0, pair: pid, code: a.s.code, n: a.s.n || 0 }); } }
     /* W546-07 · W547-03 · W548-02: 객실 동반은 로테이션 단위 — 지금 바차트에서 그 로테이션의 구간 중 객실이 타야 하는 구간(일반 편 · 「객실승무원도 편성」 페리)이 있는지 ↔ 저장된 페어링 정원에 사무장 · 객실이 있는지(pcab).
        자동 편성은 로테이션 공통 정원(페리 뒤 일반 편으로 돌아오면 객실도 함께 이동)이므로 근무 하나만 따로 보지 않음. 페리 구간이 낀 로테이션만. 담당자가 정원을 수정해 처리하면 그 정원이 다음 비교 기준
        W548-01 · 03: 알림 시각(at)은 비교 기간 안에 남아 있는 첫 구간 — 기간 안 구간이 없으면 비교하지 않음(기간 밖 시각으로 알림을 만들지 않음). 알림 번호는 로테이션(gk — 날이 지나 앞 구간이 비교 창에서 빠져도 같은 번호), 표시는 지금 남은 첫 구간 */
