@@ -163,11 +163,11 @@ function sfaUnmet(ym,stn,dept){const M=sfaModel(ym,stn,'',{mode:'fill'}),C=sfaCo
         if(lk)why='잠근 칸';else if(r.must||r.t==='L')why='직접 입력한 근무가 남아 있음(「다시 만들기」로 반영)';
         else{const sh=[],su=[];for(const s of p.st){if(M.need[d]&&C.cov[d][s]-1<M.need[d][s])sh.push(s);if(RU.sup&&e.sup&&C.sp[d][s]===1&&C.cov[d][s]>1)su.push(s);}
           let paid=0;for(let x=1;x<=N;x++){const z=e.A[x+IX];if(z>=0)paid+=PT[z].w;else if(z===SFA_LV)paid+=RU.dstd;}
-          why=sh.length?`쉬면 ${rng(d,sh)} 필요 인원이 부족`:su.length?`쉬면 ${rng(d,su)} 감독자가 없음`:paid-p.w<e.paidT-RU.ctr?`쉬면 계약 근무시간에 부족(${sfH(paid-p.w)} / ${sfH(e.paidT)}시간)`:'다른 날과 맞바꿀 수 있음(공평 · 근무 흐름으로 배치)';}}
+          why=sh.length?`쉬면 ${rng(d,sh)} 필요 인원이 부족`:su.length?`쉬면 ${rng(d,su)} 감독자가 없음`:paid-p.w<e.paidT-RU.ctr?`쉬면 계약 근무시간에 부족(${sfH(paid-p.w)} / ${sfH(e.paidT)}시간)`:'다른 날과 교환 가능(형평성 · 근무 흐름 기준 배치)';}}
       else{if(r.p<0){if(v>=0&&PT[v].c===r.c)continue;why='등록되지 않았거나 근무가 아닌 코드';}else{if(v===r.p)continue;const p=PT[r.p];
           if(lk)why='잠근 칸';else if(!e.as[r.p])why=p.sk&&RU.skill&&!(sfRec('emp|'+e.id).sk||[]).includes(p.sk)?`「${p.sk}」 자격 필요`:p.nt&&RU.staff?'야간 근무 불가 직원':p.early&&RU.staff?'이른 출근 불가 직원':'자동 배치할 수 없는 근무조(교육 · 대기 · 휴게 부족 등)';
           else if(v===SFA_LV)why='그날 연차';else{const old=e.A[d+IX];e.A[d+IX]=SFA_BL;const bad=sfaCheck(M,i,d,r.p);e.A[d+IX]=old;
-            if(bad)why=bad;else if(v===SFA_OFF)why='그날 휴무(주 휴일 · 월 휴무일 배치)';else{const q=PT[v],sh=[];for(const s of q.st)if(p.st.indexOf(s)<0&&M.need[d]&&C.cov[d][s]-1<M.need[d][s])sh.push(s);why=sh.length?`변경하면 ${rng(d,sh)} 필요 인원이 부족`:'변경할 여지 있음(필요 인원 · 공평으로 배치)';}}}}
+            if(bad)why=bad;else if(v===SFA_OFF)why='그날 휴무(주 휴일 · 월 휴무일 배치)';else{const q=PT[v],sh=[];for(const s of q.st)if(p.st.indexOf(s)<0&&M.need[d]&&C.cov[d][s]-1<M.need[d][s])sh.push(s);why=sh.length?`변경하면 ${rng(d,sh)} 필요 인원이 부족`:'변경 가능(필요 인원 · 형평성 기준 배치)';}}}}
       out.push({eid:e.id,nm:e.nm,dept:e.dept,d,lab,cur,why,must:r.must||r.t==='L'?1:0});}});
   return out.sort((a,b)=>(b.must-a.must)||a.d-b.d||a.nm.localeCompare(b.nm));}
 
@@ -213,14 +213,14 @@ function sfaResult(fresh){const ym=SF.ym,stn=SF.stn,dept=SF.dept,st=sfaStat(ym,s
   h+=`<h4>반영되지 않은 요청 <small>${um.length}건 · 지금 근무표 기준</small></h4>`+(um.length?`<div class="sfscr"><table class="slt sfaum"><tr><th>날짜</th><th>직원</th><th>요청</th><th>배치</th><th>이유</th></tr>${um.map(u=>`<tr data-ge="${u.eid}" data-gd="${u.d}" class="${u.must?'must':''}"><td class="c mono">${u.d}일</td><td class="l"><b>${esc(u.nm)}</b></td><td class="l">${esc(u.lab)}</td><td class="c mono">${esc(u.cur)}</td><td class="l">${esc(u.why)}</td></tr>`).join('')}</table></div><p class="msg">줄을 누르면 근무표에서 그 칸으로 갑니다.</p>`:'<p class="msg">모든 요청이 반영되어 있습니다(빈칸의 요청은 집계하지 않습니다).</p>');
   // 공평 지표: 부서 평균과 2 넘게 차이 나면 표시
   const by={};for(const r of F)(by[r.e.dept||'']=by[r.e.dept||'']||[]).push(r);const avg=(a,k)=>a.reduce((s,r)=>s+r[k],0)/(a.length||1),mk=(r,k,m)=>{const dv=r[k]-m;return `<td class="c${Math.abs(dv)>=2?(dv>0?' hi':' lo'):''}">${r[k]}</td>`;};
-  h+=`<h4>공평 지표 <small>부서 평균보다 2 넘게 많으면 주황, 적으면 파랑</small></h4><div class="sfscr"><table class="slt sfafr"><tr><th>직원</th><th>근무일</th><th>휴무</th><th>주말 휴무</th><th>야간</th><th>이른 근무</th><th>주말 · 공휴일 근무</th><th>근무 + 연차(시간)</th><th>계약 기준</th></tr>`;
+  h+=`<h4>형평성 지표 <small>부서 평균보다 2 넘게 많으면 주황, 적으면 파랑</small></h4><div class="sfscr"><table class="slt sfafr"><tr><th>직원</th><th>근무일</th><th>휴무</th><th>주말 휴무</th><th>야간</th><th>이른 근무</th><th>주말 · 공휴일 근무</th><th>근무 + 연차(시간)</th><th>계약 기준</th></tr>`;
   for(const dp of Object.keys(by).sort((a,b)=>SF_DEPT.indexOf(a)-SF_DEPT.indexOf(b))){const a=by[dp],m={};for(const k of ['wd','off','wo','nn','ne','ww'])m[k]=avg(a,k);const mm=k=>{const v=a.map(r=>r[k]);return `${r1(m[k])} <small>(${Math.min(...v)}~${Math.max(...v)})</small>`;};
     h+=`<tr class="sfadp"><td class="l">${esc(dp||'부서 없음')} 평균 <small>(최소~최대)</small></td><td class="c">${mm('wd')}</td><td class="c">${mm('off')}</td><td class="c">${mm('wo')}</td><td class="c">${mm('nn')}</td><td class="c">${mm('ne')}</td><td class="c">${mm('ww')}</td><td></td><td></td></tr>`;
     for(const r of a)h+=`<tr><td class="l"><b>${esc(r.e.nm)}</b>${r.lv?` <small>연차 ${r.lv}</small>`:''}</td>${mk(r,'wd',m.wd)}${mk(r,'off',m.off)}${mk(r,'wo',m.wo)}${mk(r,'nn',m.nn)}${mk(r,'ne',m.ne)}${mk(r,'ww',m.ww)}<td class="c">${sfH(r.w)}</td><td class="c">${sfH(r.tg)}</td></tr>`;}
   h+='</table></div><p class="msg">야간 = 다음 날로 넘어가거나 야간 시간대가 2시간 이상인 근무, 이른 근무 = 규칙의 「이른 근무 기준」보다 일찍 시작하는 근무. 자동 초안은 같은 부서에서 그 근무에 배정 가능한 직원끼리 근무일 수에 비례해 나눕니다.</p>';
   h+=`<div class="fields">${fresh?'<button class="btn" id="sfaUndo">되돌리기</button><button class="btn" id="sfaAgain">다른 안 만들기</button><button class="btn" id="sfaBack">옵션 변경</button>':''}<button class="btn pri" id="sfaOk">근무표 보기</button></div>`;
   $('sfaRes').innerHTML=h;sfaView('res');}
-function sfaInsight(){if(!sfEmps(SF.stn,SF.dept).length){sfFlash('sfMsg','직원이 없습니다.');return;}$('sfaTitle').textContent='공평 · 요청 현황';$('sfaWho').textContent=`${SF.stn} · ${SF.ym}${SF.dept?' · '+SF.dept:''}`;sfaResult(false);$('sfaDlg').hidden=false;$('sfaDlg').scrollTop=0;histPush('sfa');}
+function sfaInsight(){if(!sfEmps(SF.stn,SF.dept).length){sfFlash('sfMsg','직원이 없습니다.');return;}$('sfaTitle').textContent='형평성 · 요청 현황';$('sfaWho').textContent=`${SF.stn} · ${SF.ym}${SF.dept?' · '+SF.dept:''}`;sfaResult(false);$('sfaDlg').hidden=false;$('sfaDlg').scrollTop=0;histPush('sfa');}
 function sfaUndo(){const L=SFA.last;if(L&&SF.undo.length===L.undo&&L.ym===SF.ym&&L.stn===SF.stn){const u=SF.undo.pop();sfPut(u.k,JSON.parse(u.prev));sfRenderRos();SFA.last=null;return true;}return false;}
 function sfaWire(){if(!$('sfaDlg'))return;
   $('sfAuto').addEventListener('click',sfaOpen);$('sfInsight').addEventListener('click',sfaInsight);$('sfaClose').addEventListener('click',sfaClose);

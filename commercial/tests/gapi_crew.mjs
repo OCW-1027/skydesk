@@ -416,7 +416,7 @@ ck(n1(`SELECT COUNT(*) n FROM wk_duties WHERE src='crew' AND ref<>'' AND ym IS N
     ck(e1 === 200 && p1 === 409 && (q1.blocked || []).some(x => x.id === h1.id && /자격 없음/.test(x.why)) && p2 === 200 && row(h1.id).st === 'pub', '확정: 배정 뒤 자격이 정지되면 확정하지 않고 목록, 다시 취득이면 확정', [p1, q1, p2]); }
   /* 「한 명 이상」 조건: 배정은 되지만 그 자격이 있는 사람이 없으면 확정하지 않음 */
   { const kw = (code, dd) => Object.assign(lax(code, dd, 'KWJ')), f6 = await mkPair(kw('986', d + 7)), [e1, h1] = await asg(CS, f6, QA, 'CAP'), [p1, q1] = await call(CS, 'POST', 'crew/publish', { from: at(d + 7, 0), to: at(d + 8, 0) }), [e2] = await asg(CS, f6, QF, 'FO'), [p2, q2] = await call(CS, 'POST', 'crew/publish', { from: at(d + 7, 0), to: at(d + 8, 0) });
-    ck(e1 === 200 && p1 === 409 && (q1.blocked || []).some(x => /한 명 이상/.test(x.why)) && e2 === 200 && p2 === 200 && row(h1.id).st === 'pub', '「한 명 이상」 조건: 자격 있는 사람이 없으면 확정하지 않음 → 자격 있는 부기장을 넣으면 확정', [p1, q1, e2, p2, q2]); }
+    ck(e1 === 200 && p1 === 409 && (q1.blocked || []).some(x => /1명 이상/.test(x.why)) && e2 === 200 && p2 === 200 && row(h1.id).st === 'pub', '「한 명 이상」 조건: 자격 있는 사람이 없으면 확정하지 않음 → 자격 있는 부기장을 넣으면 확정', [p1, q1, e2, p2, q2]); }
   /* 설정 서명: 조건표가 있으면 조건표까지 맞아야 함 */
   { const [, g] = await call(CS, 'GET', 'crew/cfg'), P = sig => call(CS, 'POST', 'crew/pairs', { cfgSig: sig, rows: [lax('99' + Math.floor(Math.random() * 1e5), d + 60, 'NRT')] }), [z1] = await P(JSON.stringify([g.set.auto, g.set.rules, g.fill, g.set.reqs])), [z2] = await P(JSON.stringify([g.set.auto, g.set.rules, g.fill])), [z3] = await P(JSON.stringify([g.set.auto, g.set.rules, g.fill, []]));
     ck(z1 === 200 && z2 === 409 && z3 === 409, '설정 서명: 조건표가 바뀌었으면 옛 미리 보기의 저장은 409', [z1, z2, z3]); }
@@ -428,11 +428,16 @@ ck(n1(`SELECT COUNT(*) n FROM wk_duties WHERE src='crew' AND ref<>'' AND ym IS N
     for (const U of [QG, QH]) { sq.prepare(`INSERT INTO hr_emp(uid, job, base, st, u) VALUES(?,'fc','ICN','on',?)`).run(U.id, Date.now()); sq.prepare(`INSERT INTO cr_crew(uid, rnk, types, u) VALUES(?,'FO','["A333"]',?)`).run(U.id, Date.now()); } qp(QH, 'qsL', 'ok', '');
     const pb = (dd, uids) => call(CS, 'POST', 'crew/publish', Object.assign({ from: at(dd, 0), to: at(dd + 1, 0) }, uids ? { uids } : {}));
     const g1 = await mkPair(lax('988', d + 14, 'KWJ')), [, h1] = await asg(CS, g1, QA, 'CAP'), [, h2] = await asg(CS, g1, QF, 'FO'), [p1, q1] = await pb(d + 14, [QA.id]), st1 = [row(h1.id).st, row(h2.id).st], [p2] = await pb(d + 14, [QF.id]), [p3] = await pb(d + 14, [QA.id]);
-    ck(p1 === 409 && (q1.blocked || []).some(x => /한 명 이상/.test(x.why)) && st1.join() === 'plan,plan' && p2 === 200 && p3 === 200 && row(h1.id).st === 'pub' && row(h2.id).st === 'pub', '「한 명 이상」 조건: 자격 없는 기장만 골라 확정하면 거절(작성 중인 부기장은 세지 않음) → 자격 있는 부기장을 먼저 확정하면 기장도 확정', [p1, q1, st1, p2, p3]);
+    ck(p1 === 409 && (q1.blocked || []).some(x => /1명 이상/.test(x.why)) && st1.join() === 'plan,plan' && p2 === 200 && p3 === 200 && row(h1.id).st === 'pub' && row(h2.id).st === 'pub', '「한 명 이상」 조건: 자격 없는 기장만 골라 확정하면 거절(작성 중인 부기장은 세지 않음) → 자격 있는 부기장을 먼저 확정하면 기장도 확정', [p1, q1, st1, p2, p3]);
     const g2 = await mkPair(lax('989', d + 16, 'KWJ')), [, k1] = await asg(CS, g2, QA, 'CAP'), [, k2] = await asg(CS, g2, QF, 'FO'), [p4] = await pb(d + 16);
     const [w1, j1] = await sw(QF, { mine: k2.id, to: QG.id }), [w2, j2] = await sw(QF, { mine: k2.id, to: QH.id }), [w3] = w2 === 200 ? await swAct(QH, j2.id, 'accept') : [0], [w4, j4] = w3 === 200 ? await swAct(CS, j2.id, 'ok') : [0];
-    ck(p4 === 200 && w1 === 409 && /한 명 이상/.test(j1.err) && w2 === 200 && w3 === 200 && w4 === 200 && row(k2.id).uid === QH.id, '교환: 혼자 자격을 가진 사람이 자격 없는 사람에게 양도하면 거절 · 자격 있는 사람에게는 양도', [p4, w1, j1, w2, j2, w3, w4, j4]);
+    ck(p4 === 200 && w1 === 409 && /1명 이상/.test(j1.err) && w2 === 200 && w3 === 200 && w4 === 200 && row(k2.id).uid === QH.id, '교환: 혼자 자격을 가진 사람이 자격 없는 사람에게 양도하면 거절 · 자격 있는 사람에게는 양도', [p4, w1, j1, w2, j2, w3, w4, j4]);
   }
+  /* GPT PR 17 재확인: 확정된 근무를 「1명 이상」 조건이 적용되는 공항으로 변경 — 확정 승무원 중 보유자가 없으면 저장하지 않음, 보유자가 있으면 저장 */
+  { const e1 = await mkPair(lax('991', d + 20, 'NRT')), [, n1] = await asg(CS, e1, QB, 'CAP'); await call(CS, 'POST', 'crew/publish', { from: at(d + 20, 0), to: at(d + 21, 0) });
+    const [u1, v1] = await call(CS, 'POST', 'crew/pairs/' + e1, Object.assign(lax('991', d + 20, 'KWJ'), { rev: pair(e1).rev })), lg1 = JSON.parse(pair(e1).legs)[0].to;
+    const [, n2] = await asg(CS, e1, QF, 'FO'); await call(CS, 'POST', 'crew/publish', { from: at(d + 20, 0), to: at(d + 21, 0) }); const [u2, v2] = await call(CS, 'POST', 'crew/pairs/' + e1, Object.assign(lax('991', d + 20, 'KWJ'), { rev: pair(e1).rev }));
+    ck(row(n1.id).st === 'pub' && u1 === 409 && /1명 이상/.test(v1.err) && lg1 === 'NRT' && row(n2.id).st === 'pub' && u2 === 200 && JSON.parse(pair(e1).legs)[0].to === 'KWJ', '페어링 수정: 확정 승무원 중 자격 보유자가 없으면 「1명 이상」 조건이 적용되는 공항으로 변경할 수 없음 · 보유자가 확정되어 있으면 변경', [u1, v1, lg1, u2, v2]); }
   const [s9] = await call(MK, 'POST', 'crew/cfg', { reqs: [] }), [a9] = await asg(CS, f1, QB, 'CAP', { replace: c4.id });
   ck(s9 === 200 && (a9 === 200 || a9 === 409), '조건표를 비우면 자격 조건 없이 배정 판정(규정 점검만)', [s9, a9]); }
 console.log(`\n== gapi_crew: ${OKN} ok / ${BAD.length} FAIL`, BAD); process.exit(BAD.length ? 1 : 0);

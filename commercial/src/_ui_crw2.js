@@ -256,21 +256,22 @@ async function cwAlFix(id){const a=(CW.al||[]).find(x=>x.id===id);if(!a)return;c
     if(left.length){noticeMsg(`${P.code}에 운항하는 구간(${left.map(l=>l.fl).join(' · ')})이 남아 있어 자동으로 반영할 수 없습니다. 「페어링 열기」에서 구간을 수정해 주세요.`,1);return;}
     if(!await ask(`${P.code} 페어링(${op.map(l=>l.fl).join(' · ')})을 취소하시겠습니까?${n?`\n배정된 승무원 ${n}명의 근무도 함께 취소됩니다.${pubN?` 확정된 ${pubN}명에게는 취소 알림이 발송됩니다.`:''}`:''}`))return;
     const r=await gApi('POST',`crew/pairs/${P.id}/del`,{all:1});if(!r.ok){noticeMsg(r.err||'취소하지 못했습니다.',1);return;}const how=`페어링 ${P.code} 취소 · 배정 ${r.n||0}명 취소`;for(const x of (CW.al||[]).filter(x=>x.info&&x.info.pair===P.id))await gApi('POST',`crew/alerts/${encodeURIComponent(x.id)}`,{how});   /* 같은 페어링의 다른 알림(왕복 반대편 결항 · 시각)도 함께 닫음 */noticeMsg(`${P.code} 페어링을 취소했습니다.`);cwLoad();return;}
-  const b={rev:P.rev,code:P.code,rot:P.rot,kind:P.kind,s:P.s,e:P.e,legs:L,comp:P.comp,restCls:P.restCls,ccExtra:P.ccExtra,acType:P.acType,base:P.base,need:P.need,note:P.note};let q='';
+  const b={rev:P.rev,code:P.code,rot:P.rot,kind:P.kind,s:P.s,e:P.e,legs:L,comp:P.comp,restCls:P.restCls,ccExtra:P.ccExtra,acType:P.acType,base:P.base,need:P.need,note:P.note};let q='',closeIds=null;
   if(a.kind==='time'){const T=(CW.al||[]).filter(x=>x.kind==='time'&&x.info&&x.info.pair===P.id),s0=P.s,e0=P.e,f0=L[0]&&L[0].dep,l0=L.length&&L[L.length-1].arr;   /* 같은 페어링의 시각 변경(같은 기재의 다음 편 지연 등)은 한 번에 */
     for(const x of T){const i=L.findIndex(l=>l.k===x.k);if(i<0){noticeMsg(`페어링에서 ${x.info.fn}편을 찾지 못했습니다. 「페어링 열기」에서 확인해 주세요.`,1);return;}L[i].dep=x.info.dep;L[i].arr=x.info.arr;}
     b.s=s0+(L[0].dep-f0);b.e=e0+(L[L.length-1].arr-l0);   /* 출근(출발 전) · 퇴근(도착 뒤) 간격은 그대로 */
     if(L.some((l,j)=>!(l.arr>l.dep)||(j&&l.dep<L[j-1].arr))){const nx=L.findIndex((l,j)=>j&&l.dep<L[j-1].arr);noticeMsg(`바뀐 시각이 ${nx>0?`다음 구간 ${L[nx].fl}(${cwHm(L[nx].dep)} 출발)`:'앞뒤 구간'}과 겹칩니다. 바차트에서 그 편 시각도 수정한 뒤 다시 맞춰 보거나, 「페어링 열기」에서 수정해 주세요.`,1);return;}
     q=`${P.code}의 시각을 변경하시겠습니까?\n${T.map(x=>`${x.info.fn} ${cwHm(x.info.dep0)} → ${cwHm(x.info.dep)}(도착 ${cwHm(x.info.arr)})`).join('\n')}`;}
-  else if(!I.fl&&L.some(l=>l.k===a.k&&l.ty)){const i=L.findIndex(l=>l.k===a.k);L[i]=Object.assign({},L[i],{ty:I.ty});const op=L.filter(l=>!l.dh);if(op.every(l=>l.ty===I.ty))b.acType=I.ty;   /* 3.202.0(필수 8): 같은 자격 묶음 안의 변경은 그 구간의 기준 기종만 바꿈 */
-    q=`${P.code} ${I.fn} 구간의 기재를 ${I.ty0} → ${I.ty}로 변경하시겠습니까?`;}
+  else if(!I.fl&&L.some(l=>l.k===a.k&&l.ty)){const T=(CW.al||[]).filter(x=>x.kind==='type'&&x.info&&x.info.pair===P.id&&!x.info.fl&&L.some(l=>l.k===x.k&&l.ty));   /* 3.202.0(필수 8): 같은 자격 묶음 안의 변경은 구간의 기준 기종만 변경 — 같은 페어링의 같은 종류 알림은 한 번에 반영하고, 반영한 알림만 닫음(GPT PR 17) */
+    for(const x of T){const i=L.findIndex(l=>l.k===x.k);L[i]=Object.assign({},L[i],{ty:x.info.ty});}const op=L.filter(l=>!l.dh);if(op.length&&op.every(l=>l.ty===op[0].ty))b.acType=op[0].ty;closeIds=T.map(x=>x.id);
+    q=`${P.code}의 구간 기재를 변경하시겠습니까?\n${T.map(x=>`${x.info.fn} ${x.info.ty0} → ${x.info.ty}`).join('\n')}`;}
   else{const C=new Map((cwBcLegs(P.s-cwDy,P.e+cwDy)||[]).map(l=>[l.k,l])),tyO=l=>(CREWA.DEF.typeOf[l.ty]||l.ty),diff=L.filter(l=>!l.dh&&l.k&&C.has(l.k)&&tyO(C.get(l.k))!==I.ty);   /* W482-05: 페어링에 기종은 하나 — 운항 구간이 모두 같은 기종으로 바뀐 때만 */
     if(diff.length){noticeMsg(`${P.code}의 다른 구간(${diff.map(l=>`${l.fl} ${tyO(C.get(l.k))}`).join(' · ')})은 ${I.ty}가 아니라 자동으로 반영할 수 없습니다. 「페어링 열기」에서 기종이 다른 구간을 별도 페어링으로 나눠 주세요.`,1);return;}
     b.acType=I.ty;b.legs=L.map(l=>l.ty?Object.assign({},l,{ty:I.ty}):l);q=`${P.code}의 기재를 ${I.ty0} → ${I.ty}로 변경하시겠습니까?`;}
   if(!await ask(q+(n?`\n배정된 승무원 ${n}명은 바뀐 내용으로 규정 · 기종 자격을 다시 점검합니다.${pubN?` 확정된 ${pubN}명은 다시 확인을 받아야 합니다.`:''}`:'')))return;
   const r=await gApi('POST',`crew/pairs/${P.id}`,b);
   if(!r.ok){const B=r.bad||[];noticeMsg(B.length?`변경한 내용으로는 배정을 유지할 수 없는 사람이 있어 반영하지 않았습니다: ${B.slice(0,5).map(x=>`${x.nm}(${x.why})`).join(', ')}${B.length>5?` 외 ${B.length-5}명`:''}. 「페어링 열기」에서 사람을 변경한 뒤 다시 반영해 주세요.`:(r.err||'반영하지 못했습니다.'),1);return;}
-  const how=`페어링 ${P.code} ${a.kind==='time'?'시각':'기재'} 반영`;for(const x of (CW.al||[]).filter(x=>x.kind===a.kind&&x.info&&x.info.pair===P.id))await done.call(null,how,x.id);noticeMsg(`${P.code}에 반영했습니다.`);cwLoad();}
+  const how=`페어링 ${P.code} ${a.kind==='time'?'시각':'기재'} 반영`;for(const x of (CW.al||[]).filter(x=>closeIds?closeIds.includes(x.id):x.kind===a.kind&&x.info&&x.info.pair===P.id))await done.call(null,how,x.id);noticeMsg(`${P.code}에 반영했습니다.`);cwLoad();}
 /* 추가편 → 페어링 생성 → 자동 배정(48시간 안이면 그 시간의 자택 대기 승무원을 먼저 호출) → 작성 중 저장 */
 async function cwAlAdd(id){const a=(CW.al||[]).find(x=>x.id===id);if(!a)return;const I=a.info,lo=I.dep-2*cwDy,hi=I.dep+3*cwDy,L=cwBcLegs(lo,hi);if(!L)return;
   const S=await cwPaged(`crew/pairs?lite=1&from=${lo-2*cwDy}&to=${hi+2*cwDy}`);if(S.err){noticeMsg(S.err,1);return;}const cov=new Set(S.rows.flatMap(p=>(p.legs||[]).filter(l=>l.k&&!l.dh).map(l=>l.k)));const ex=S.rows.find(p=>(p.legs||[]).some(l=>l.k===a.k&&!l.dh));if(ex){noticeMsg(`이 편은 이미 페어링 ${ex.code}에 들어 있습니다. 페어링에서 배정을 확인한 뒤 「처리 완료」를 눌러 주세요.`,1);CW.d0=cwStart(a.info.dep);CW.sel=ex.id;CW.back='al';CW.cand=null;CW.pos='';CW.view='pd';cwLoad();return;}

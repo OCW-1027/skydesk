@@ -31,16 +31,16 @@ async def main():
             t=await A.inner_text('.rqform');ck('자격을 고르지 않으면 저장하지 않고 안내','자격을 선택하세요' in t and await A.ev("cwReqSet().length")==0,t[-200:])
             await A.click('.rqform [data-cw="rqtg"][data-v="q"][data-id="qsE"]');await A.click('[data-cw="rqsave"]');await A.wait_for_timeout(300);t=await A.inner_text('.rqform');ck('노선 모양이 다르면 안내 · 입력한 글은 그대로','ICN-LAX처럼' in t and await A.input_value('#rqNm')=='특수 공항 시험' and await A.input_value('#rqRt')=='ICNLAX',t[-200:])
             await A.fill('#rqRt','icn → lax, LAX-ICN');await A.fill('#rqAp',P['ap'].lower());await A.click('[data-cw="rqsave"]');await A.wait_for_selector('.rqc',timeout=8000);t=await A.inner_text('.rqc')
-            ck('저장: 카드에 자격 · 자리 · 적용 대상(노선은 ICN-LAX 모양으로 정리)','특수 공항 시험' in t and 'ETOPS' in t and '기장 · 부기장' in t and '모두' in t and 'ICN-LAX, LAX-ICN' in t and P['ap'] in t and await A.locator('.rqform').count()==0,t)
+            ck('저장: 카드에 자격 · 자리 · 적용 대상(노선은 ICN-LAX 모양으로 정리)','특수 공항 시험' in t and 'ETOPS' in t and '기장 · 부기장' in t and '전원' in t and 'ICN-LAX, LAX-ICN' in t and P['ap'] in t and await A.locator('.rqform').count()==0,t)
             r=await A.ev("(async()=>{const c=await gApi('GET','crew/cfg');return c.set.reqs})()");ck('서버 저장값',len(r)==1 and r[0]['q']=='qsE' and r[0]['pos']==['CAP','FO'] and r[0]['mode']=='all' and r[0]['rt']==['ICN-LAX','LAX-ICN'] and r[0]['ap']==[P['ap']] and r[0]['on']==1,r)
             await A.screenshot(path=f'{SH}/289_pc.png',full_page=True)
             # 페어링 상세에 「필요 자격」 · 후보에는 자격 없는 사람이 없음(아무도 취득하지 않았으므로 후보 0)
             await A.ev(f"(()=>{{CW.d0=cwStart({P['s']});CW.back='rq';CW.sel='{P['id']}';CW.cand=null;CW.pos='';CW.view='pd';cwSide();cwLoad()}})()");await A.wait_for_selector('.cwinfo',timeout=20000);await A.wait_for_timeout(600);t=await A.inner_text('.cwinfo')
-            ck('페어링 상세에 필요 자격 표시','필요 자격' in t and 'ETOPS' in t and '기장 · 부기장 모두' in t,t[:300])
+            ck('페어링 상세에 필요 자격 표시','필요 자격' in t and 'ETOPS' in t and '기장 · 부기장 전원' in t,t[:300])
             n=await A.ev(f"(async()=>{{const r=await gApi('GET','crew/cand?pair={P['id']}&pos=CAP');return (r.rows||[]).length}})()");ck('자격을 가진 사람이 없으면 그 편의 기장 후보는 0명',n==0,n)
             # 수정 → 사용 안 함 → 삭제
             await rq(A);await A.click('.rqc [data-cw="rqed"]');await A.wait_for_selector('.rqform');await A.click('.rqform [data-cw="rqtg"][data-v="on"][data-id="0"]');await A.click('.rqform [data-cw="rqtg"][data-v="mode"][data-id="one"]');await A.click('[data-cw="rqsave"]');await A.wait_for_timeout(1500)
-            t=await A.inner_text('.rqc');ck('수정: 사용 안 함 · 한 명 이상','사용 안 함' in t and '그중 한 명 이상' in t and await A.locator('.rqc.off').count()==1,t)
+            t=await A.inner_text('.rqc');ck('수정: 사용 안 함 · 한 명 이상','사용 안 함' in t and '그중 1명 이상' in t and await A.locator('.rqc.off').count()==1,t)
             n=await A.ev(f"(async()=>{{const r=await gApi('GET','crew/cand?pair={P['id']}&pos=CAP');return (r.rows||[]).length}})()");ck('사용 안 함이면 후보가 다시 나옴',n>0,n)
             o=await A.ev("[document.documentElement.scrollWidth-innerWidth,[...document.querySelectorAll('#cwMain button')].filter(x=>x.offsetParent&&x.getClientRects().length>1).length]");ck('PC 넘침 없음 · 단추 글자 줄바꿈 없음',o[0]<=1 and o[1]==0,o)
             await A.set_viewport_size({'width':390,'height':844});await A.click('.rqc [data-cw="rqed"]');await A.wait_for_selector('.rqform');await A.wait_for_timeout(300)
@@ -52,6 +52,14 @@ async def main():
             # 권한: 스케줄 담당(설정 권한 없음)은 보기만
             C=await lg('schedule');await rq(C);ck('설정 권한이 없으면 목록만(추가 · 수정 · 삭제 단추 없음)',await C.locator('.rqc').count()==1 and await C.locator('[data-cw="rqnew"],[data-cw="rqed"],[data-cw="rqdel"]').count()==0)
             B=await lg('captain');await B.ev("go('crw')");await B.wait_for_timeout(2500);ck('승무원 계정에는 메뉴 없음',await B.locator('#cwSide [data-v="rq"]').count()==0)
+            # 필수 8 · GPT PR 17: 같은 자격 묶음 안의 기종 알림 — 같은 페어링의 알림을 한 번에 반영하고, 반영한 알림만 닫음(자격 묶음이 달라지는 알림은 그대로)
+            q=await A.ev("""(async()=>{const T=cwNow(),r=await cwPairs(T+cwDy,T+8*cwDy),p=(r.rows||[]).find(x=>x.kind==='flt'&&x.st==='open'&&x.legs.filter(l=>!l.dh&&l.ty&&l.k).length>=2);if(!p)return {none:1,n:(r.rows||[]).length,ty:(r.rows||[]).filter(x=>(x.legs||[]).some(l=>l.ty)).length};
+              const op=p.legs.filter(l=>!l.dh&&l.ty&&l.k),mk=(id,l,fl)=>({id,kind:'type',k:l.k,d:l.dep,info:{fn:l.fl,from:l.from,to:l.to,dep:l.dep,arr:l.arr,ty:'ZZ9',ty0:l.ty,code:p.code,pair:p.id,fl,n:0}});
+              CW.al=[mk('t1',op[0],0),mk('t2',op[1],0),Object.assign(mk('t3',op[0],1),{k:'other'})];const g0=gApi,a0=ask,R={closed:[],body:null};
+              gApi=async(m,u,b)=>{if(m==='POST'&&u.indexOf('crew/alerts/')===0){R.closed.push(decodeURIComponent(u.slice(12)));return {ok:true};}if(m==='POST'&&u==='crew/pairs/'+p.id){R.body=b;return {ok:true};}return g0(m,u,b);};ask=async t=>{R.q=t;return true;};
+              try{await cwAlFix('t1');}finally{gApi=g0;ask=a0;}
+              return {closed:R.closed.sort().join(),q:R.q||'',ty:R.body?R.body.legs.filter(l=>!l.dh&&l.k).map(l=>l.ty).join():'',n:op.length,all:p.legs.filter(l=>!l.dh).length,ac:R.body&&R.body.acType,ac0:p.acType};})()""")
+            ck('기종 알림: 같은 페어링의 구간 2개를 한 번에 반영 · 반영한 알림 2건만 닫음 · 확인 창에 두 편',q.get('closed')=='t1,t2' and q.get('ty','').split(',')[:2]==['ZZ9','ZZ9'] and q.get('q','').count('→')==2 and (q.get('ac')=='ZZ9')==(q.get('all')==2),q)
             # 삭제
             await A.click('.rqc [data-cw="rqdel"]');await A.wait_for_selector('#cfm:not([hidden])');await A.click('#cfmOk');await A.wait_for_timeout(1500);ck('삭제',await A.locator('.rqc').count()==0 and await A.ev("cwReqSet().length")==0)
             await b.close()
