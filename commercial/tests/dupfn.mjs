@@ -5,5 +5,6 @@ const SKIP = new Set(['data.js', 'data_iata.js']);
 for (const f of fs.readdirSync(SRC).filter(f => f.endsWith('.js') && !SKIP.has(f))) {
   for (const line of fs.readFileSync(path.join(SRC, f), 'utf8').split('\n')) {
     const m = /^(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(/.exec(line); if (!m) continue; const n = m[1];   /* 같은 이름 const는 문법 오류로 바로 드러나므로 함수 선언(조용히 덮어씀)만 */
-    if (seen.has(n) && seen.get(n) !== f) dup.push(`${n}: ${seen.get(n)} · ${f}`); else seen.set(n, f); } }
-console.log(dup.length ? 'FAIL 겹치는 이름\n' + dup.join('\n') : `ok   맨 바깥 이름 ${seen.size}개 — 파일 사이 겹침 없음`); process.exit(dup.length ? 1 : 0);
+    if (seen.has(n) && !(seen.get(n) === f && f === '_ui_live.js' && ['doGet', 'out'].includes(n))) dup.push(`${n}: ${seen.get(n)} · ${f}`); else seen.set(n, f); } }
+/* 3.205.0: 같은 파일 안의 겹침도 검사(_ui_live.js의 두 개는 안내 글 안의 예시 코드) */
+console.log(dup.length ? 'FAIL 겹치는 이름\n' + dup.join('\n') : `ok   맨 바깥 이름 ${seen.size}개 — 겹침 없음`); process.exit(dup.length ? 1 : 0);

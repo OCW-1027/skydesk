@@ -1,14 +1,9 @@
 {
-  // Cloudflare Worker 설정 — public/ 정적 사이트 + 15분마다 실시간 수집 실행(cron)
+  // Cloudflare Worker 설정 — 15분마다 실시간 수집 실행(cron) · 업계 동향 「지금 수집」. 화면 파일은 여기서 보내지 않음(3.205.0)
   // 비밀값 GH_TOKEN 은 Cloudflare 화면(Settings → Variables and Secrets)에서만 등록합니다.
   "name": "skydesk",
   "main": "worker/index.js",
   "compatibility_date": "2026-11-01",
-  "assets": {
-    "directory": "./public",
-    "binding": "ASSETS",
-    "not_found_handling": "single-page-application"
-  },
   "triggers": { "crons": ["*/15 * * * *"] },
   "observability": { "enabled": true }
 }

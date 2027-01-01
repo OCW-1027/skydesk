@@ -293,7 +293,7 @@ const U1 = await mkUser('u1', '김하나', 'hana@corp.test'), U2 = await mkUser(
   else ck(false, 'L01 시연 서버 사본이 없음(python3 build.py 먼저)');
   const src = fs.readFileSync(FN, 'utf8'), lock = JSON.parse(fs.readFileSync(path.join(ROOT, 'server', 'vendor', 'jose.lock.json'), 'utf8')), mm = /\/\* >>> 넣은 파일: server\/vendor\/(jose-[0-9.]+\.iife\.js)[^\n]*\*\/\n([\s\S]*?)\n\/\* <<< 넣은 파일 끝 \*\//.exec(src), sha = x => crypto.createHash('sha256').update(x).digest('hex');
   ck(mm && mm[1] === lock.bundle && sha(mm[2] + '\n') === lock.bundle_sha256 && sha(fs.readFileSync(path.join(ROOT, 'server', 'vendor', lock.bundle))) === lock.bundle_sha256 && lock.version === '6.3.1' && /The MIT License/.test(mm[2]) && !/\bfetch\(/.test(mm[2]), 'L02 서버 파일 안의 jose 구간 = 고정한 사본(판 6.3.1 · 지문 일치 · MIT 고지 · 네트워크 호출 없음)');
-  ck(!/^\s*import\s|^\s*export\s+(?!async function onRequest)/m.test(src.replace(/\/\*[\s\S]*?\*\//g, '')), 'L03 서버는 한 파일(다른 파일을 불러오지 않음)');
+  ck(!/^\s*import\s|^\s*export\s+(?!async function (?:onRequest|gate)\b)/m.test(src.replace(/\/\*[\s\S]*?\*\//g, '')), 'L03 서버는 한 파일(다른 파일을 불러오지 않음)');
 }
 try { fs.unlinkSync(tmp); } catch (e) { }
 console.log(`\n== gapi_sso: ${OKN} 통과 · ${BAD.length} 실패` + (BAD.length ? '\n' + BAD.join('\n') : ''));

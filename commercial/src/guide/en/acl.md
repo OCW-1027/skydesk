@@ -87,6 +87,12 @@ Payroll records appear only for people who can see payroll for the whole company
 5) Select **Post** to show a band at the top of everyone's screen, including the sign-in screen.
 @fig band
 1) This is what employees see.
+### Issue an access code to a prospect
+This site opens only for signed-in staff and for people who enter an access code. To show the screens to a prospect, issue a code under **Access codes** in Operations.
+- Enter the company, the system and how long the code is valid (1 to 90 days), then select **Issue**. The code and a notice appear.
+- Copy the notice in Korean, Japanese or English. The code is shown only on that screen.
+- **Turn off** closes the site within a minute, including on devices that already entered. The list shows how often and when each code was used.
+@tip Issue a separate code for each company, so you can turn off only the one you no longer need.
 ### Downloading all company data
 Use this to keep a separate copy or to move to another system.
 @fig exp

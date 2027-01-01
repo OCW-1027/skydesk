@@ -4,7 +4,7 @@ if (+process.env.G_SKEW) { const D0 = Date, K = +process.env.G_SKEW; globalThis.
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FN = process.env.G_FN || path.join(ROOT, 'server', 'garrula_api.js');   // 배포 파일(functions/api/g/[[path]].js)과 같은 사본
 const tmp = '/tmp/garrula_fn_' + process.pid + '.mjs'; fs.writeFileSync(tmp, fs.readFileSync(FN, 'utf8'));
-const { onRequest } = await import(tmp);
+const { onRequest, gate } = await import(tmp);
 const sq = new DatabaseSync(process.env.G_DB || ':memory:');
 const norm = a => a.map(v => v === undefined ? null : typeof v === 'boolean' ? (v ? 1 : 0) : v);
 class St { constructor(sql, args) { this.sql = sql; this.args = args || []; }
@@ -19,7 +19,11 @@ const env = process.env.G_OFF ? {} : Object.assign({ GDB }, process.env.G_RECOVE
 /* 3.150.0 통합 로그인 시험(G_SSO_FAKE=1): 가상 IdP(tests/fake_idp.mjs)를 이 프로세스 안에 두고 https://idp.test/… 요청만 가로챔. 화면 시험은 /__idp/authorize 로 code를 받아 콜백으로 돌아옴 */
 let IDP = null; if (process.env.G_SSO_FAKE && env.GDB) { const { makeIdp } = await import('./fake_idp.mjs'); IDP = makeIdp(); globalThis.fetch = IDP.wrap(globalThis.fetch); Object.assign(env, { SSO_ISSUER: IDP.iss, SSO_CLIENT_ID: IDP.cid, SSO_CLIENT_SECRET: IDP.secret, SSO_DOMAINS: 'corp.test', SD_COMPANY: env.SD_COMPANY || 'vela-test' }, process.env.G_SSO_MFA ? { SSO_MFA_TRUST: '1' } : {}); }
 const port = +(process.env.PORT || 8790);
-http.createServer(async (req, res) => {
+/* 3.205.0 G_GATE=1: 실제 사이트처럼 입장 확인(functions/_middleware.js)을 먼저 거침 — 안쪽 응답은 아래 기본 처리에서 받음 */
+const gated = async (req, res) => { const chunks = []; for await (const c of req) chunks.push(c); const body = chunks.length ? Buffer.concat(chunks) : undefined, u = new URL(req.url, `http://localhost:${port}`);
+  const next = () => new Promise(ok => { let st = 200; const H = new Headers(); inner(Object.assign({ [Symbol.asyncIterator]: async function* () { if (body) yield body; } }, { url: req.url, method: req.method, headers: req.headers }), { writeHead(s, h) { st = s; for (const [k, v] of Object.entries(h || {})) for (const x of [].concat(v)) H.append(k, x); }, end(b) { ok(new Response([204, 304].includes(st) || req.method === 'HEAD' ? null : b, { status: st, headers: H })); } }); });
+  const r = await gate({ request: new Request(u, { method: req.method, headers: req.headers, body: req.method === 'GET' || req.method === 'HEAD' ? undefined : body }), env, next }), h = {}; r.headers.forEach((v, k) => { h[k] = v; }); const sc = r.headers.getSetCookie(); if (sc.length) h['set-cookie'] = sc; res.writeHead(r.status, h); res.end(Buffer.from(await r.arrayBuffer())); };
+const inner = async (req, res) => {
   const u = new URL(req.url, `http://localhost:${port}`);
   if (u.pathname.startsWith('/api/g')) {
     const chunks = []; for await (const c of req) chunks.push(c);
@@ -46,4 +50,5 @@ http.createServer(async (req, res) => {
   const f = u.pathname === '/' ? path.join(ROOT, 'dist', 'index.html') : u.pathname === '/garrula/' ? path.join(ROOT, 'dist', 'garrula', 'index.html') : null;
   if (f && fs.existsSync(f)) { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(fs.readFileSync(f)); return; }
   res.writeHead(404); res.end('nf');
-}).listen(port, () => console.log('garrula test server', port));
+};
+http.createServer(process.env.G_GATE ? gated : inner).listen(port, () => console.log('garrula test server', port));

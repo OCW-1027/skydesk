@@ -926,6 +926,148 @@ const NF = () => E('찾을 수 없습니다.', 404);
 
 /* 3.183.0: Cloudflare D1 무료 1일 한도(계정 전체 합계) 초과 — 고장이 아니라 한도임을 알림 */
 const isQuota = e => /free tier[^.]*limit|daily[^.]*(row (read|write)|limit)/i.test(String(e && e.message || e) + ' ' + String(e && e.cause && e.cause.message || ''));
+/* ══ 3.205.0 입장 확인 — 로그인한 직원 또는 입장 코드를 받은 상담 상대에게만 화면 파일을 보냄(functions/_middleware.js가 모든 주소에서 gate()를 먼저 부름)
+   · 통과 표시: sdm=m.<로그인 세션 지문>(직원) · sdg=c.<코드 번호>.<무작위 값>(입장 코드). 둘 다 요청 때 DB에서 확인(같은 서버 안에서는 30초 보관)
+   · 코드는 지문만 저장(meta 'gate:c:<번호>' = { h, co, sys, exp, off, by, t }), 입장 기록은 'gate:e:<번호>:<지문>' = { t }. 표 변경 없음
+   · 확인하지 못하면(DB 오류) 열지 않음. 직원 계정이 하나도 없는 새 사이트는 첫 관리자 등록을 위해 통과
+   · 열어 두는 것(GATE_PUB · GATE_API): 설치한 앱의 아이콘 · 앱 정보 · 알림 파일, 회사 밖 서명 화면, 로그인 · 통합 로그인 · 외부 달력 구독 · 외부 서명 · 방문 집계 API
+   · Cloudflare 변수 SD_GATE=off 이면 확인하지 않음(비상용) ══ */
+const GATE_PUB = new Set(['/sw.js', '/app.webmanifest', '/garrula/app.webmanifest', '/revenue/app.webmanifest', '/assets/icon-192.png', '/assets/icon-512.png', '/assets/badge-96.png', '/garrula/icon-192.png', '/garrula/icon-512.png', '/revenue/icon-192.png', '/revenue/icon-512.png',
+  '/sign', '/sign/', '/sign/index.html', '/sign/sign.css', '/sign/sign.js', '/sign/sigpad.css', '/sign/sigpad.js']);
+const GATE_HTML = new Set(['/', '/index.html', '/garrula', '/garrula/', '/garrula/index.html', '/revenue', '/revenue/', '/revenue/index.html', '/sign', '/sign/', '/sign/index.html']);
+const GATE_API = new Set(['gate', 'login', 'recover', 'sso', 'ical', 'xs', 'px']), GATE_SYS = ['works', 'revenue', 'all'], GATE_MS = 30e3, GATE_MAX = 300, GATE_C = new Map();
+const gateCk = (n, v, age) => `${n}=${v}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${Math.max(0, Math.floor(age))}`;
+const gateNorm = s => String(s || '').toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 40);
+const gateHash = c => sha('sdgate|' + gateNorm(c));
+const gateCode = () => { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', o = []; while (o.length < 12) for (const x of rnd(24)) if (x < 248 && o.length < 12) o.push(A[x % 31]); return [0, 4, 8].map(i => o.slice(i, i + 4).join('')).join('-'); };
+const gateMem = (k, v) => { if (GATE_C.size > 500) GATE_C.clear(); GATE_C.set(k, { v, t: now() }); return v; };
+/** 쿠키 → 들어갈 수 있는 시스템('works' | 'revenue' | 'all') 또는 '' */
+async function gateWho(req, db) {
+  const ck = req.headers.get('Cookie') || '', mm = /(?:^|;\s*)sdm=m\.([0-9a-f]{64})(?:;|$)/.exec(ck), mc = /(?:^|;\s*)sdg=c\.(gc[0-9a-f]{12})\.([0-9a-f]{64})(?:;|$)/.exec(ck), hit = k => { const x = GATE_C.get(k); return x && now() - x.t < GATE_MS ? x : null; }, t = now();
+  if (mm) { const k = 'm' + mm[1], x = hit(k); let v = x ? x.v : null;
+    if (v === null) { const s = await db.prepare(`SELECT 1 AS ok FROM sessions s JOIN users u ON u.id=s.uid WHERE s.th=? AND s.exp>=? AND s.abs_exp>=? AND u.del=0 AND u.bot=0`).bind(mm[1], t, t).first(); v = gateMem(k, s ? 'all' : ''); }
+    if (v) return v; }
+  if (mc) { const th = await sha(mc[2]), k = 'c' + mc[1] + th, x = hit(k); let v = x ? x.v : null;
+    if (v === null) { const r = await db.prepare(`SELECT c.v FROM meta e JOIN meta c ON c.k=? WHERE e.k=?`).bind('gate:c:' + mc[1], `gate:e:${mc[1]}:${th}`).first(), c = r && jp(r.v, null); v = gateMem(k, c && !c.off && GATE_SYS.includes(c.sys) ? { s: c.sys, exp: +c.exp || 0 } : ''); }
+    if (v && v.exp > t) return v.s; }
+  return '';
+}
+const gatePlain = (st, msg) => new Response(msg, { status: st, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Robots-Tag': 'noindex, nofollow' } });
+/** 모든 주소에서 가장 먼저 실행. ctx.next() = 원래 응답 */
+export async function gate(ctx) {
+  const { request: req, env = {} } = ctx, url = new URL(req.url), path = url.pathname, api = path === '/api/g' || path.startsWith('/api/g/');
+  if (String(env.SD_GATE || '').trim().toLowerCase() === 'off') return ctx.next();
+  if (GATE_PUB.has(path) || /^\/assets\/sigfont\/[\w.-]+$/.test(path)) return gateOut(await ctx.next(), path, 1);
+  if (!api && /%|\\|\/\//.test(path)) return gatePlain(404, 'Not found');
+  if (path === '/robots.txt') return new Response('User-agent: *\nDisallow: /\n', { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+  const db = env.GDB, p0 = api ? path.slice(7).split('/').filter(Boolean)[0] || '' : '';
+  /* 로그인해야 답하는 API는 그대로 통과(세션이 없으면 API가 401로 답함). 로그인 없이 답하던 cfg · setup만 여기서 확인 */
+  if (api && !['cfg', 'setup'].includes(p0)) return GATE_API.has(p0) || db ? gateSet(req, await ctx.next()) : J({ ok: false, gate: 1, err: '로그인이 필요합니다.' }, 401);
+  const rev = /^\/revenue(?:\/|$)/i.test(path), sys = rev ? 'revenue' : 'works'; let who = '', down = 0;
+  try {
+    if (!db) throw new Error('GDB');
+    await schema(db); who = await gateWho(req, db);
+    if (!who && !G.gu) { const n = await db.prepare(`SELECT 1 AS n FROM users WHERE bot=0 LIMIT 1`).first(); if (n) G.gu = 1; else who = 'all'; }   // 계정이 아직 없는 새 사이트
+  } catch (e) { who = ''; down = 1; try { console.error('gate', e && e.stack || e); } catch (x) { } }
+  if (who === 'all' || who === sys) { const r = await ctx.next(); return api ? gateSet(req, r) : gateOut(r, path, 0); }
+  if (api) return down ? E('서버에서 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.', 503) : J({ ok: false, gate: 1, err: '로그인이 필요합니다.' }, 401);
+  const dest = req.headers.get('Sec-Fetch-Dest') || '', page = (req.method === 'GET' || req.method === 'HEAD') && (dest ? dest === 'document' || dest === 'iframe' : /text\/html/.test(req.headers.get('Accept') || '') || GATE_HTML.has(path));
+  if (!page) return gatePlain(down ? 503 : 401, down ? 'Unavailable' : 'Sign-in required');
+  return gatePage(req, sys, who, down);
+}
+/** 화면 파일 응답: 공용 보관 금지 · 검색 금지 · 주 화면 보안 머리글(_headers는 함수를 거친 응답에 적용되지 않을 수 있어 여기서 넣음). 없는 주소에 첫 화면이 나오는 것도 막음 */
+function gateOut(r, path, pub) {
+  const html = /text\/html/i.test(r.headers.get('Content-Type') || '');
+  if (html && r.status === 200 && !GATE_HTML.has(path)) { if (r.body) r.body.cancel().catch(() => { }); return gatePlain(404, 'Not found'); }
+  if (pub) return r;
+  const h = new Headers(r.headers), cc = h.get('Cache-Control') || ''; h.set('Cache-Control', html || !cc ? 'private, no-cache' : cc.replace(/\b(public|s-maxage=\d+)\b,?\s*/gi, '').replace(/^(?!.*private)/, 'private, ').replace(/,\s*$/, '')); h.set('X-Robots-Tag', 'noindex, nofollow'); h.append('Vary', 'Cookie');
+  if (GATE_HTML.has(path)) { h.set('Strict-Transport-Security', 'max-age=31536000'); if (!path.startsWith('/revenue')) { h.set('Content-Security-Policy', "frame-ancestors 'self' https://ac-note.com https://www.ac-note.com"); h.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self), payment=(), usb=()'); } }
+  return new Response([101, 204, 205, 304].includes(r.status) ? null : r.body, { status: r.status, statusText: r.statusText, headers: h });
+}
+/** API 응답에 로그인 쿠키가 생기거나 지워지면 입장 쿠키도 같이 맞춤(로그인 · 통합 로그인 · 복구 · 첫 관리자 등록 · 로그아웃 공통) */
+async function gateSet(req, r) {
+  const L = r.headers.getSetCookie ? r.headers.getSetCookie() : [], g = L.find(c => /^gs=/.test(c)); if (!g) return r;
+  const m = /^gs=([0-9a-f]{64})/.exec(g), age = /Max-Age=(\d+)/.exec(g), h = new Headers(r.headers);
+  h.append('Set-Cookie', m ? gateCk('sdm', 'm.' + await sha(m[1]), age ? +age[1] : NOKEEP / 1000) : gateCk('sdm', '', 0));
+  if (!m) GATE_C.clear();
+  return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h });
+}
+/* 입장 화면의 API: GET gate/me(로그인이 살아 있으면 입장 쿠키를 줌) · POST gate/in {code, sys} */
+async function gateApi(R) {
+  const db = R.db, t = now(), a = R.path[1];
+  if (a === 'me' && R.m === 'GET' && R.path.length === 2) { const u = await session(R), o = { ok: true, in: u ? 1 : 0, sso: ssoCfg(R.env) ? 1 : 0, rec: recKey(R.env) ? 1 : 0 }; if (!u) return J(o); const s = await db.prepare(`SELECT abs_exp FROM sessions WHERE th=?`).bind(R.th).first(); GATE_C.delete('m' + R.th); return J(o, 200, { 'Set-Cookie': gateCk('sdm', 'm.' + R.th, ((s ? s.abs_exp : t) - t) / 1000) }); }
+  if (a !== 'in' || R.m !== 'POST' || R.path.length !== 2) return NF();
+  const k = 'g:' + R.ip, lk = await db.prepare(`SELECT until FROM auth_fail WHERE k=?`).bind(k).first(); if (lk && lk.until > t) return J({ ok: false, e: 'lock', wait: Math.ceil((lk.until - t) / 1000) }, 429);
+  const sys = R.body.sys === 'revenue' ? 'revenue' : 'works', code = typeof R.body.code === 'string' ? gateNorm(R.body.code.slice(0, 60)) : ''; if (!code) return J({ ok: false, e: 'bad' }, 400);
+  const h = await gateHash(code), c = code.length !== 12 ? null : await db.prepare(`SELECT k, v FROM meta WHERE k>='gate:c:' AND k<'gate:c;' AND json_extract(v,'$.h')=?`).bind(h).first(), v = c && jp(c.v, null);
+  if (!v) {
+    await db.prepare(`INSERT INTO auth_fail(k, n, until, first) VALUES(?1, 1, 0, ?2) ON CONFLICT(k) DO UPDATE SET
+      n = CASE WHEN ?2 - auth_fail.first < 3600000 THEN auth_fail.n + 1 ELSE 1 END, first = CASE WHEN ?2 - auth_fail.first < 3600000 THEN auth_fail.first ELSE ?2 END,
+      until = CASE WHEN ?2 - auth_fail.first >= 3600000 THEN 0 WHEN auth_fail.n + 1 >= 10 THEN ?2 + 3600000 WHEN auth_fail.n + 1 >= 5 THEN ?2 + 600000 ELSE 0 END`).bind(k, t).run();
+    await audit(R, 'gate_fail', ''); return J({ ok: false, e: 'bad' }, 401);
+  }
+  if (v.off) return J({ ok: false, e: 'off' }, 403); if (!(v.exp > t)) return J({ ok: false, e: 'exp' }, 403); if (v.sys !== 'all' && v.sys !== sys) return J({ ok: false, e: 'sys', sys: v.sys }, 403);
+  const id = c.k.slice(7), tok = hex(rnd(32)), pre = `gate:e:${id}:`, end = `gate:e:${id};`;
+  await db.batch([db.prepare(`INSERT INTO meta(k, v) VALUES(?,?)`).bind(pre + await sha(tok), JSON.stringify({ t, ua: R.ua.slice(0, 120) })), db.prepare(`DELETE FROM meta WHERE k>=?1 AND k<?2 AND k NOT IN (SELECT k FROM meta WHERE k>=?1 AND k<?2 ORDER BY json_extract(v,'$.t') DESC LIMIT ${GATE_MAX})`).bind(pre, end), db.prepare(`DELETE FROM auth_fail WHERE k=?`).bind(k), auditStmt(R, 'gate_in', str(v.co, 60), 'gate')]);
+  return J({ ok: true }, 200, { 'Set-Cookie': gateCk('sdg', `c.${id}.${tok}`, (v.exp - t) / 1000) });
+}
+/* 관리자: GET admin/gate 목록 · POST admin/gate/new {co, sys, days} → 코드는 이때 한 번만 알려 줌 · POST admin/gate/{off|on|del} {id} */
+async function gateAdm(R) {
+  const db = R.db, t = now(), b = R.body || {}, a = R.path[2] || '';
+  if (!a && R.m === 'GET') { const C = (await db.prepare(`SELECT k, v FROM meta WHERE k>='gate:c:' AND k<'gate:c;'`).all()).results || [], L = (await db.prepare(`SELECT substr(k, 8, 14) AS id, COUNT(*) AS n, MAX(json_extract(v,'$.t')) AS l FROM meta WHERE k>='gate:e:' AND k<'gate:e;' GROUP BY 1`).all()).results || [], log = (await db.prepare(`SELECT substr(k, 8, 14) AS id, json_extract(v,'$.t') AS t FROM meta WHERE k>='gate:e:' AND k<'gate:e;' ORDER BY 2 DESC LIMIT 200`).all()).results || [];
+    return J({ ok: true, now: t, codes: C.map(r => { const v = jp(r.v, {}) || {}, id = r.k.slice(7), x = L.find(y => y.id === id); return { id, co: v.co, sys: v.sys, exp: v.exp, off: v.off ? 1 : 0, t: v.t, n: x ? x.n : 0, last: x ? x.l : 0, log: log.filter(y => y.id === id).slice(0, 20).map(y => y.t) }; }).sort((x, y) => y.t - x.t) }); }
+  if (R.m !== 'POST' || R.path.length !== 3) return NF();
+  if (a === 'new') { const co = str(b.co, 60), days = Number(b.days); if (!co) return E('회사 이름을 입력해 주세요.'); if (!GATE_SYS.includes(b.sys)) return E('시스템을 선택해 주세요.'); if (!Number.isInteger(days) || days < 1 || days > 90) return E('유효 기간은 1 ~ 90일로 입력해 주세요.');
+    const n = await db.prepare(`SELECT COUNT(*) AS n FROM meta WHERE k>='gate:c:' AND k<'gate:c;'`).first(); if (n.n >= 200) return E('입장 코드는 200개까지 보관할 수 있습니다. 사용하지 않는 코드를 삭제해 주세요.');
+    const code = gateCode(), id = 'gc' + hex(rnd(6)), exp = t + days * 864e5; await db.batch([db.prepare(`INSERT INTO meta(k, v) VALUES(?,?)`).bind('gate:c:' + id, JSON.stringify({ h: await gateHash(code), co, sys: b.sys, exp, off: 0, by: R.me.id, t })), auditStmt(R, 'gate_new', co)]); return J({ ok: true, id, code, exp }); }
+  const id = str(b.id, 20), r = /^gc[0-9a-f]{12}$/.test(id) ? await db.prepare(`SELECT v FROM meta WHERE k=?`).bind('gate:c:' + id).first() : null, v = r && jp(r.v, null); if (!v) return NF();
+  if (a === 'off' || a === 'on') { await db.batch([db.prepare(`UPDATE meta SET v=json_set(v, '$.off', ?) WHERE k=?`).bind(a === 'off' ? 1 : 0, 'gate:c:' + id), auditStmt(R, 'gate_' + a, v.co)]); GATE_C.clear(); return J({ ok: true }); }
+  if (a === 'del') { await db.batch([db.prepare(`DELETE FROM meta WHERE k=? OR (k>=? AND k<?)`).bind('gate:c:' + id, `gate:e:${id}:`, `gate:e:${id};`), auditStmt(R, 'gate_del', v.co)]); GATE_C.clear(); return J({ ok: true }); }
+  return NF();
+}
+/* 입장 화면 — 프로그램 파일 · 기능 설명 없음. 한 · 일 · 영(기기 언어 순서, 오른쪽 위에서 변경) */
+const GATE_TX = {
+  ko: { t: '입장 코드 입력', p: '상담 때 받은 입장 코드를 입력하면 열립니다.', c: '입장 코드', go: '입장', mem: '직원 로그인', codeb: '입장 코드로 들어가기', id: 'ID', pw: '비밀번호', keep: '로그인 유지', li: '로그인', tf: '인증 앱의 6자리 코드', sso: '회사 계정으로 로그인', rec: '관리자 비밀번호 재설정', rk: '서버 복구 키', rid: '관리자 ID', rp: '새 비밀번호', rb: '재설정', ask: '상담 문의', wait: '확인하는 중입니다…', bad: '입장 코드가 일치하지 않습니다.', off: '사용이 중지된 입장 코드입니다.', exp: '유효 기간이 지난 입장 코드입니다.', sys: '다른 시스템의 입장 코드입니다.', open: '해당 시스템 열기', lock: '입력 오류가 반복되어 {0}분 동안 입력할 수 없습니다.', idpw: 'ID 또는 비밀번호가 일치하지 않습니다.', tfx: '인증 코드가 일치하지 않습니다.', tfn: '인증 앱의 6자리 코드를 입력해 주세요.', net: '서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.', wl: '{0}초 후 다시 시도해 주세요.', recx: '복구 키 또는 입력한 내용을 확인해 주세요. 비밀번호는 8자 이상입니다.', need: '빈칸을 입력해 주세요.', ssox: '회사 계정으로 로그인하지 못했습니다. 관리자에게 문의해 주세요.' },
+  ja: { t: '入場コードの入力', p: 'ご相談の際にお渡しした入場コードを入力すると開きます。', c: '入場コード', go: '入場', mem: '社員ログイン', codeb: '入場コードで入る', id: 'ID', pw: 'パスワード', keep: 'ログイン状態を保持', li: 'ログイン', tf: '認証アプリの6桁のコード', sso: '会社アカウントでログイン', rec: '管理者パスワードの再設定', rk: 'サーバー復旧キー', rid: '管理者ID', rp: '新しいパスワード', rb: '再設定', ask: 'ご相談窓口', wait: '確認しています…', bad: '入場コードが一致しません。', off: '使用停止中の入場コードです。', exp: '有効期限が切れた入場コードです。', sys: '別のシステムの入場コードです。', open: '該当システムを開く', lock: '入力の誤りが続いたため、{0}分間は入力できません。', idpw: 'IDまたはパスワードが一致しません。', tfx: '認証コードが一致しません。', tfn: '認証アプリの6桁のコードを入力してください。', net: 'サーバーに接続できませんでした。しばらくしてからもう一度お試しください。', wl: '{0}秒後にもう一度お試しください。', recx: '復旧キーと入力内容をご確認ください。パスワードは8文字以上です。', need: '未入力の項目があります。', ssox: '会社アカウントでログインできませんでした。管理者にお問い合わせください。' },
+  en: { t: 'Enter your access code', p: 'Enter the access code you received during your consultation.', c: 'Access code', go: 'Enter', mem: 'Staff sign-in', codeb: 'Use an access code', id: 'ID', pw: 'Password', keep: 'Keep me signed in', li: 'Sign in', tf: '6-digit code from your authenticator app', sso: 'Sign in with company account', rec: 'Reset administrator password', rk: 'Server recovery key', rid: 'Administrator ID', rp: 'New password', rb: 'Reset', ask: 'Contact', wait: 'Checking…', bad: 'The access code is incorrect.', off: 'This access code has been turned off.', exp: 'This access code has expired.', sys: 'This access code is for another system.', open: 'Open that system', lock: 'Too many incorrect attempts. Try again in {0} minutes.', idpw: 'The ID or password is incorrect.', tfx: 'The authentication code is incorrect.', tfn: 'Enter the 6-digit code from your authenticator app.', net: 'Could not reach the server. Please try again shortly.', wl: 'Try again in {0} seconds.', recx: 'Check the recovery key and the details you entered. Passwords need at least 8 characters.', need: 'Please fill in every field.', ssox: 'Could not sign in with the company account. Please contact your administrator.' }
+};
+const GATE_JS = `(()=>{const T=JSON.parse(document.getElementById('tx').textContent),S=document.body.dataset.sys,$=i=>document.getElementById(i),Q=new URLSearchParams(location.search),sso=Q.get('sso')||'';let L='en',msg=null,tf2=0,V='code';
+try{const s=localStorage.getItem('sdGateL');L=T[s]?s:((navigator.languages||[navigator.language]).map(x=>String(x).slice(0,2)).find(x=>T[x])||'en');}catch(e){}
+const f=(k,v)=>T[L][k].replace('{0}',v==null?'':v);
+function say(k,v){msg=k?[k,v]:null;$('m').textContent=k?f(k,v):'';$('m').className=k&&k!=='wait'?'bad':'';$('mx').hidden=k!=='sys';}
+function draw(){document.documentElement.lang=L;document.querySelectorAll('[data-t]').forEach(e=>e.textContent=T[L][e.dataset.t]);document.querySelectorAll('[data-l]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===L));
+['code','mem','rec'].forEach(k=>$('v_'+k).hidden=V!==k);$('tfw').hidden=!tf2;$('idw').hidden=tf2===2;$('h').textContent=T[L][V==='code'?'t':V];$('p').hidden=V!=='code';$('sw').textContent=T[L][V==='code'?'mem':'codeb'];if(msg)say(msg[0],msg[1]);}
+async function api(m,p,b){const o={method:m,credentials:'same-origin',headers:{}};if(m==='POST'){o.headers={'X-G':'1','Content-Type':'application/json'};o.body=JSON.stringify(b);}try{const r=await fetch('/api/g/'+p,o);let j={};try{j=await r.json();}catch(e){}return Object.assign({},j,{st:r.status,ok:r.ok&&j.ok===true});}catch(e){return {ok:false,st:0};}}
+function enter(){Q.delete('sso');const q=Q.toString();location.replace(location.pathname+(q?'?'+q:'')+location.hash);}
+async function member(){const r=await api('GET','gate/me');$('sso').hidden=!r.sso;$('recb').hidden=!r.rec;let n=0;try{n=+sessionStorage.getItem('sdGateN')||0;}catch(e){}if(r.in&&n<3){try{sessionStorage.setItem('sdGateN',n+1);}catch(e){}enter();return true;}return false;}
+async function run(b,fn){if(b.disabled)return;b.disabled=true;say('wait');try{await fn();}finally{b.disabled=false;}}
+const done=async()=>{try{sessionStorage.removeItem('sdGateN');}catch(e){}enter();};
+$('v_code').onsubmit=e=>{e.preventDefault();run($('go'),async()=>{const c=$('c').value.trim();if(!c)return say('need');const r=await api('POST','gate/in',{code:c,sys:S});if(r.ok)return done();if(r.e==='lock')return say('lock',Math.ceil(r.wait/60));if(r.e==='sys'){$('mx').href=r.sys==='revenue'?'/revenue/':'/';return say('sys');}say(r.e&&T[L][r.e]?r.e:'net');});};
+$('v_mem').onsubmit=e=>{e.preventDefault();run($('li'),async()=>{const code=$('tf').value.trim();if(tf2===2){if(!code)return say('tfn');const r=await api('POST','sso/tf',{code});if(r.ok)return done();return say(r.st===429?'wl':r.gone?'ssox':r.st===401?'tfx':'net',r.wait);}
+if(!$('id').value.trim()||!$('pw').value)return say('need');const r=await api('POST','login',{lid:$('id').value.trim(),pw:$('pw').value,keep:$('k').checked?1:0,code});if(r.ok)return done();if(r.need2fa){const had=tf2&&code;tf2=1;draw();$('tf').focus();return say(had?'tfx':'tfn');}say(r.st===429?'wl':r.st===401?'idpw':'net',r.wait);});};
+$('v_rec').onsubmit=e=>{e.preventDefault();run($('rb'),async()=>{const k=$('rk').value,l=$('rid').value.trim(),p=$('rp').value;if(!k||!l||!p)return say('need');const r=await api('POST','recover',{key:k,lid:l,pw:p});$('rk').value='';if(r.ok)return done();say(r.st===429?'wl':r.st&&r.st<500?'recx':'net',r.wait);});};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.l){L=b.dataset.l;try{localStorage.setItem('sdGateL',L);}catch(x){}draw();}else if(b.id==='sw'){V=V==='code'?'mem':'code';tf2=0;say('');draw();}else if(b.id==='recb'){V='rec';say('');draw();}else if(b.id==='sso')location.href='/api/g/sso/start?to='+(location.pathname.startsWith('/garrula')?'/garrula/':'/');});
+if(sso==='2fa'){V='mem';tf2=2;}else if(sso){V='mem';msg=['ssox'];}draw();if(document.body.dataset.down)say('net');member();
+addEventListener('pageshow',e=>{if(e.persisted)location.reload();});})();`;
+async function gatePage(req, sys, who, down) {
+  const nc = hex(rnd(16)), nm = sys === 'revenue' ? 'Liberaura Revenue' : /^\/garrula/.test(new URL(req.url).pathname) ? 'Garrula' : 'Liberaura Works', tx = JSON.stringify(GATE_TX).replace(/</g, '\\u003c');
+  const h = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${nm}</title><style nonce="${nc}">
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;min-height:100vh;background:#fff;color:#0f172a;font:16px/1.6 system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Hiragino Sans","Noto Sans JP",sans-serif;word-break:keep-all;overflow-wrap:break-word;display:flex;flex-direction:column}
+nav{display:flex;justify-content:flex-end;gap:4px;padding:16px}nav button{min-height:40px;border:0;background:none;padding:0 12px;border-radius:8px;color:#475569;font:inherit;font-size:14px;white-space:nowrap;cursor:pointer}nav button[aria-pressed=true]{color:#0f1f3d;font-weight:700;background:#eef2f7}
+main{width:100%;max-width:400px;margin:auto;padding:16px 24px 72px}.n{font-size:28px;font-weight:700;color:#0f1f3d;letter-spacing:-.01em;margin:0 0 28px}h1{font-size:18px;margin:0 0 4px}p{margin:0 0 18px;color:#475569;font-size:15px}
+label{display:block;font-size:14px;font-weight:600;margin:0 0 14px}input:not([type=checkbox]){display:block;width:100%;height:48px;margin-top:6px;border:1px solid #94a3b8;border-radius:8px;padding:0 14px;font:inherit;font-size:16px;font-weight:400;background:#fff;color:inherit}#c{font-size:20px;letter-spacing:.08em;text-transform:uppercase}label.k{display:flex;align-items:center;gap:8px;font-weight:400}label.k input{width:18px;height:18px}
+.b{display:block;width:100%;min-height:48px;border:0;border-radius:8px;background:#0f1f3d;color:#fff;font:inherit;font-weight:700;white-space:nowrap;cursor:pointer}.b:disabled{opacity:.55}.b.s{background:#fff;color:#0f1f3d;border:1px solid #0f1f3d;margin-top:10px}.l{border:0;background:none;padding:0;min-height:44px;font:inherit;font-size:15px;color:#1d4ed8;white-space:nowrap;cursor:pointer}
+:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}#m{min-height:26px;margin:14px 0 0;font-size:15px;color:#475569}#m.bad{color:#b91c1c}#mx{font-size:15px;color:#1d4ed8}.r{display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:12px}footer{border-top:1px solid #e2e8f0;margin-top:28px;padding-top:16px;font-size:14px;color:#475569}footer a{color:#1d4ed8}
+</style></head><body data-sys="${sys}"${down ? ' data-down="1"' : ''}><nav><button type="button" data-l="ko" lang="ko">한국어</button><button type="button" data-l="ja" lang="ja">日本語</button><button type="button" data-l="en" lang="en">English</button></nav><main><div class="n">${nm}</div><h1 id="h"></h1><p id="p" data-t="p"></p>
+<form id="v_code"><label><span data-t="c"></span><input id="c" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40"></label><button class="b" id="go" data-t="go"></button></form>
+<form id="v_mem" hidden><div id="idw"><label><span data-t="id"></span><input id="id" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="30"></label><label><span data-t="pw"></span><input id="pw" name="password" type="password" autocomplete="current-password" maxlength="200"></label><label class="k"><input id="k" type="checkbox"><span data-t="keep"></span></label></div><label id="tfw" hidden><span data-t="tf"></span><input id="tf" autocomplete="one-time-code" maxlength="20"></label><button class="b" id="li" data-t="li"></button><button type="button" class="b s" id="sso" data-t="sso" hidden></button></form>
+<form id="v_rec" hidden><label><span data-t="rk"></span><input id="rk" type="password" autocomplete="off" maxlength="200"></label><label><span data-t="rid"></span><input id="rid" autocomplete="username" autocapitalize="none" maxlength="30"></label><label><span data-t="rp"></span><input id="rp" type="password" autocomplete="new-password" maxlength="200"></label><button class="b" id="rb" data-t="rb"></button></form>
+<div id="m" role="status"></div><a id="mx" data-t="open" href="/" hidden></a><div class="r"><button type="button" class="l" id="sw"></button><button type="button" class="l" id="recb" data-t="rec" hidden></button></div><footer><span data-t="ask"></span> <a href="mailto:contact@ac-note.com">contact@ac-note.com</a></footer></main>
+<script type="application/json" id="tx" nonce="${nc}">${tx}</script><script nonce="${nc}">${GATE_JS}</script></body></html>`;
+  return new Response(req.method === 'HEAD' ? null : h, { status: down ? 503 : 401, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'Strict-Transport-Security': 'max-age=31536000', Vary: 'Cookie', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+    'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nc}'; style-src 'nonce-${nc}'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'` } });
+}
+
 export async function onRequest(ctx) {
   try { return await handle(ctx.request, ctx.env || {}, ctx); }
   catch (e) { try { console.error('garrula', e && e.stack || e); } catch (x) { } if (isQuota(e)) return J({ ok: false, quota: 1, err: '서버의 1일 저장 한도를 모두 사용해 지금은 로그인과 저장을 할 수 없습니다. 저장된 자료는 그대로이며, 오전 9시(한국 · 일본 시간)부터 다시 사용할 수 있습니다.' }, 503); return E('서버 오류가 났습니다. 잠시 후 다시 시도해 주세요.', 500); }
@@ -962,6 +1104,7 @@ async function handle(req, env, ctx) {
   }
   const p0 = path[0] || '';
   if (p0 === 'cfg' && m === 'GET') { const c = await db.prepare(`SELECT COUNT(*) AS n FROM users WHERE bot=0 AND del=0`).first(); const dd = await db.prepare(`SELECT v FROM settings WHERE k='demo_door'`).first(); const sn = await sysNtc(db); return J(Object.assign({ ok: true, on: true, setup: !(c && c.n), ver: !G.ok && G.wait36 ? VER35 : VER, rec: recKey(env) ? 1 : 0, push: pushKey(env) ? 1 : 0, demo: dd && dd.v === '0' ? 0 : 1, sso: ssoCfg(env) ? 1 : 0, ssoOnly: 0 }, sn ? { ntc: sn } : {})); }   // 3.90.1 E8-⑤ 계획 정지 · 장애 공지(로그인 전에도 보임)   /* 판 25: demo = 이 기기 시연 계정(메이커)으로 들어가기를 허용하는지(관리자가 끌 수 있음) */
+  if (p0 === 'gate') return gateApi(R);   // 3.205.0 입장 확인
   if (p0 === 'setup' && m === 'POST') return setup(R);
   if (p0 === 'login' && m === 'POST') return login(R);
   if (p0 === 'recover' && m === 'POST') return recover(R);
@@ -3076,6 +3219,7 @@ async function adsbGet(R) {
 async function admin(R) {
   const db = R.db, p = R.path, m = R.m, b = R.body || {};
   if (p[1] === 'export' && m === 'GET') return adminExport(R);
+  if (p[1] === 'gate') return gateAdm(R);   // 3.205.0 입장 코드
   if (p[1] === 'sso') return ssoAdmin(R);   // 3.150.0 통합 로그인 연결 관리
   if (p[1] === 'lang' && p[2] && m === 'POST') return langSave(R);   // 3.141.0 G4
   if (p[1] === 'sysntc') {
@@ -4950,9 +5094,10 @@ async function wkApi(R) {
   if (p[1] === 'shift' && m === 'POST') { const ym = str(b.ym, 7), stn = str(b.stn, 8), L = Array.isArray(b.rows) ? b.rows : null; if (!ymOk(ym) || !/^[A-Z0-9]{3,4}$/.test(stn)) return E('달 · 지점이 올바르지 않습니다.'); if (!L || !L.length) return E('보낼 직원이 없습니다.'); if (L.length > 40) return E('1회 40명까지 보낼 수 있습니다.', 413);
     if (await db.prepare(`SELECT 1 FROM wk_close WHERE ym=? AND st='closed'`).bind(ym).first()) return E(`${ym} 근태가 마감되어 보낼 수 없습니다. 근태 마감을 다시 연 뒤 보내 주세요.`, 409);
     const UA = (await db.prepare(`SELECT u.id, u.nm, u.dept, u.hq, COALESCE(e.eno, '') AS eno FROM users u LEFT JOIN hr_emp e ON e.uid=u.id WHERE u.del=0 AND (u.bot=0 OR u.demo IN (1,2))`).all()).results || [], byNo = new Map(), byNm = new Map(); UA.forEach(x => { if (x.eno) byNo.set(x.eno, byNo.has(x.eno) ? null : x); byNm.set(x.nm, byNm.has(x.nm) ? null : x); });
-    const y = +ym.slice(0, 4), mo = +ym.slice(5), m0 = Date.UTC(y, mo - 1, 1) - 2 * 864e5, m1 = Date.UTC(y, mo, 1) + 2 * 864e5, KIND = { W: 'sh', T: 'trn', S: 'asb' }, st = [], res = { sent: [], miss: [], deny: [], bad: [] }, t = now(), seen = new Set(), had = new Set(((await db.prepare(`SELECT DISTINCT uid FROM wk_duties WHERE src='shift' AND ref=? AND ym=?`).bind('sf:' + stn, ym).all()).results || []).map(x => x.uid));
+    const y = +ym.slice(0, 4), mo = +ym.slice(5), m0 = Date.UTC(y, mo - 1, 1) - 2 * 864e5, m1 = Date.UTC(y, mo, 1) + 2 * 864e5, KIND = { W: 'sh', T: 'trn', S: 'asb' }, st = [], res = { sent: [], miss: [], deny: [], bad: [], diff: [] }, t = now(), nmN = v => str(v, 60).normalize('NFKC').toLowerCase().replace(/[\s.·・‧\-‐‑–—]/g, ''), seen = new Set(), had = new Set(((await db.prepare(`SELECT DISTINCT uid FROM wk_duties WHERE src='shift' AND ref=? AND ym=?`).bind('sf:' + stn, ym).all()).results || []).map(x => x.uid));
     /* 3.203.0(Ground 요청): 사번을 보냈으면 사번으로만 찾음(이름이 같은 다른 직원에게 들어가지 않게). 사번이 없는 직원만 이름으로 찾고, 이때 근무가 없는 목록은 처리하지 않음 */
-    for (const r of L) { const no = str(r && r.no, 20), nm = str(r && r.nm, 40), none = !(r && Array.isArray(r.days) && r.days.length), x = (no ? byNo.get(no) : nm && !none ? byNm.get(nm) : null) || null; if (!x) { res.miss.push(no && nm ? `${nm} (${no})` : nm || no); continue; } if (seen.has(x.id)) { res.bad.push(`${nm}: 같은 직원이 두 번`); continue; } seen.add(x.id); if (!aclCan(GA, u, 3, x)) { res.deny.push(x.nm); continue; }
+    /* 3.205.0(Ground 요청): 사번이 맞아도 보낸 이름(nm · nms 6개까지) 가운데 E-HR 이름과 같은 것이 없으면 넣지도 삭제하지도 않고 diff로 알림. 사번은 숫자도 받고, 형식이 다르거나 20자를 넘으면 자르지 않고 bad */
+    for (const r of L) { const no0 = r ? r.no : null, nm = str(r && r.nm, 40), no = no0 == null ? '' : typeof no0 === 'number' && Number.isFinite(no0) ? String(no0) : typeof no0 === 'string' ? no0.trim() : null; if (no === null || no.length > 20) { res.bad.push(`${nm || '이름 없음'}: 사번 형식이 올바르지 않음`); continue; } const none = !(r && Array.isArray(r.days) && r.days.length), x = (no ? byNo.get(no) : nm && !none ? byNm.get(nm) : null) || null; if (!x) { res.miss.push(no && nm ? `${nm} (${no})` : nm || no); continue; } const NS = [nm].concat(Array.isArray(r.nms) ? r.nms.slice(0, 6) : []).map(nmN).filter(Boolean), same1 = !no || !NS.length || NS.includes(nmN(x.nm)); if (!aclCan(GA, u, 3, x)) { res.deny.push(same1 ? x.nm : nm || no); continue; } if (!same1) { res.diff.push({ no, nm: nm || str(r.nms.find(v => nmN(v)), 40), hr: x.nm }); continue; } if (seen.has(x.id)) { res.bad.push(`${nm}: 같은 직원이 두 번`); continue; } seen.add(x.id);
       const D = Array.isArray(r.days) ? r.days : []; if (D.length > 62) { res.bad.push(`${nm}: 근무가 너무 많음`); continue; } const V = []; let er = '';
       for (const d of D) { const s0 = Number(d && d.s), e0 = Number(d && d.e), k = KIND[d && d.k], mm = v => Number.isInteger(v) && v >= 0 && v <= 1440; if (!k || !Number.isInteger(s0) || !Number.isInteger(e0) || !(e0 > s0) || e0 - s0 > 24 * 3600e3 || s0 < m0 || s0 > m1 || ![d.ot, d.night, d.hol].every(mm)) { er = '근무 시각 · 분이 올바르지 않음'; break; }
         V.push([rid('wd'), x.id, k, s0, e0, d.ot, d.night, d.hol, 'shift', 'sf:' + stn, 'pub', ym, str(d.c, 8), u.id, t, t]); }

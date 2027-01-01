@@ -9,11 +9,14 @@ async function gApi0(m,p,body){const o={method:m,credentials:'same-origin',heade
   let r;try{r=await fetch('/api/g/'+p,o);}catch(e){return {ok:false,err:'서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.',net:1};}
   let j={};try{j=await r.json();}catch(e){}
   GS.quota=j&&j.quota?j.err:r.ok?'':GS.quota||'';
+  if(r.status===401&&j.gate&&gReGate())return {ok:false,net:1,status:401};
   // 헤더 뒤에 전송이 중단된 성공 응답도 아직 확인하지 못한 상태다.
   if(m==='GET'&&r.ok&&((p==='cfg'&&typeof j?.on!=='boolean')||(p==='me'&&!j?.me?.id)))return {ok:false,net:1,status:r.status};
   if(r.status===401&&!/^(login|setup|pw)$/.test(p)&&GS.on)gLost('로그인이 끝났습니다. 다시 로그인해 주세요.');
   if(j.ok&&m==='POST'&&(j.botDue||p==='apv/auto'&&j.more))gBotLater();
   return Object.assign({status:r.status},j,{ok:r.ok&&j.ok!==false});}
+/* 3.205.0: 입장 코드의 기한이 지났거나 사용이 중지되면 화면을 다시 열어 입장 화면으로(1분에 한 번까지, 입력 중이면 다음 확인 때) */
+function gReGate(){try{const t=+sessionStorage.getItem('sdGateR')||0,i=document.activeElement;if(Date.now()-t<60e3||(i&&/^(INPUT|TEXTAREA)$/.test(i.tagName)&&i.value))return false;sessionStorage.setItem('sdGateR',Date.now());location.reload();return true;}catch(e){return false;}}
 const gSrv=()=>!!(GS.cfg&&GS.cfg.on&&!GS.local);   // 서버를 쓰는 화면(로그인 전 포함)
 /* 3.50.0: GS.boot = 서버 확인이 끝났는지(로그인 화면이 기다림) · GS.cfgNet = 서버에 닿지 못함(꺼진 것과 구분) */
 /* 3.155.1: 첫 물음(cfg · me)이 끊기거나 서버가 잠시 답하지 못하면(5xx · 429) 답이 올 때까지 다시 물음 — 로그인이 살아 있는데 로그인 화면이 뜨지 않게.

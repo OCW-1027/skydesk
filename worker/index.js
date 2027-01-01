@@ -1,5 +1,5 @@
 // SkyDesk Commercial — Cloudflare Worker
-// 1) public/ 정적 사이트 제공  2) 15분마다(cron) GitHub의 「실시간 운항 수집」을 실행시킴  3) 한국 시각 07:00 · 12:00 · 18:00에 「업계 동향 수집」을 실행시킴
+// 1) 화면 파일은 보내지 않음(3.205.0부터)  2) 15분마다(cron) GitHub의 「실시간 운항 수집」을 실행시킴  3) 한국 시각 07:00 · 12:00 · 18:00에 「업계 동향 수집」을 실행시킴
 // GitHub 자체 예약 실행이 늦거나 빠지는 문제를 피하기 위한 정확한 시계 역할입니다.
 // 4) /kick-news: 홍보 · 마케팅 책임자의 「지금 수집」 단추(SkyDesk 사이트에서만, 10분에 한 번)
 // 필요한 비밀값: GH_TOKEN (GitHub 세분화 토큰, skydesk 저장소 Actions 읽기·쓰기)  © ac-note.com
@@ -35,7 +35,7 @@ export default {
         { headers: { 'Cache-Control': 'no-store' } });
     }
     if (u.pathname === '/kick-news') return kickNews(req, env);
-    return env.ASSETS.fetch(req);
+    return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' } });   // 3.205.0: 이 주소로는 화면 파일을 보내지 않음(화면은 입장 확인이 있는 사이트에서만)
   }
 };
 

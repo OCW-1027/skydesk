@@ -1,0 +1,24 @@
+{
+ "version": 1,
+ "include": [
+  "/*"
+ ],
+ "exclude": [
+  "/sw.js",
+  "/app.webmanifest",
+  "/garrula/app.webmanifest",
+  "/revenue/app.webmanifest",
+  "/assets/icon-192.png",
+  "/assets/icon-512.png",
+  "/assets/badge-96.png",
+  "/garrula/icon-192.png",
+  "/garrula/icon-512.png",
+  "/revenue/icon-192.png",
+  "/revenue/icon-512.png",
+  "/sign/",
+  "/sign/sign.css",
+  "/sign/sign.js",
+  "/sign/sigpad.css",
+  "/sign/sigpad.js"
+ ]
+}
