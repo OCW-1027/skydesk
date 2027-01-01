@@ -169,6 +169,17 @@ const CREWR = (() => {
   /* W480-12: 기종 자격 묶음(같은 형식 증명 · 공통 자격) — 화면 엔진(CREWA)과 서버가 같은 표를 씀. 묶음 안의 세부 기종은 자격 하나로 탈 수 있음 */
   const FLEETS = { NB: ['NB', 'B738', 'B38M'], A330: ['A332', 'A333', 'A339'], B777: ['B77W'] }, fleetOf = t => { for (const k in FLEETS) if (FLEETS[k].includes(t)) return k; return t; };
   const typeOk = (types, ac) => !ac || (types || []).some(t => t === ac || fleetOf(t) === fleetOf(ac));
-  return { H, D, DEFAULT, config, checkPerson, canAssign, ftOf, fdpOf, restNeed, fmt, FLEETS, fleetOf, typeOk };
+  /* ── 3.202.0 편 조건표(GPT 전체 검수 필수 7): 노선 · 공항 · 기종에 「이 자리는 이 자격이 있어야 함」을 한 번 등록 → 그 조건에 맞는 근무의 배정 · 후보 · 교환 · 확정이 같은 판정을 씀 ──
+     조건 r = { id, nm, q(자격 번호 — 교육 → 자격), pos[자리], mode 'all'(그 자리 모두) | 'one'(그 자리 중 한 명 이상), ap[공항], rt['ICN-LAX'], ty[기종], on }
+     ap · rt 가 모두 비면 모든 공항, ty 가 비면 모든 기종. 편승(dh) 구간은 보지 않음. 기종은 같은 자격 묶음(B738 · B38M)이면 같은 것으로 봄
+     사람의 자격 q = [[자격 번호, 만료 시각(ms, 없으면 0)], …] — 「취득」 상태만. 근무가 끝날 때까지 유효해야 함 */
+  function reqsOf(reqs, d) { const L = ((d && d.legs) || []).filter(l => !l.dh); if (!reqs || !reqs.length || !d || d.kind !== 'flt' || !L.length) return []; const T = [d.acType].concat(L.map(l => l.ty)).filter(Boolean);
+    return reqs.filter(r => r && r.on !== 0 && r.q && (!(r.ty || []).length || T.some(t => r.ty.some(x => x === t || fleetOf(x) === fleetOf(t)))) && ((!(r.ap || []).length && !(r.rt || []).length) || L.some(l => (r.ap || []).includes(l.from) || (r.ap || []).includes(l.to) || (r.rt || []).includes(l.from + '-' + l.to)))); }
+  const qualOk = (q, id, until) => (q || []).some(x => x[0] === id && (!x[1] || x[1] >= until));
+  /* 한 사람이 그 근무의 그 자리에 서려면 꼭 있어야 하는데 없는 조건(mode 'all') */
+  function reqMiss(reqs, d, pos, q) { return reqsOf(reqs, d).filter(r => r.mode !== 'one' && (r.pos || []).includes(pos) && !qualOk(q, r.q, d.e)); }
+  /* 한 근무의 승무원 전체(crew = [{pos, q}])로 보아 채워지지 않은 「한 명 이상」 조건 — 그 자리에 배정된 사람이 있을 때만 */
+  function reqOneMiss(reqs, d, crew) { return reqsOf(reqs, d).filter(r => r.mode === 'one' && crew.some(c => (r.pos || []).includes(c.pos)) && !crew.some(c => (r.pos || []).includes(c.pos) && qualOk(c.q, r.q, d.e))); }
+  return { H, D, DEFAULT, config, checkPerson, canAssign, ftOf, fdpOf, restNeed, fmt, FLEETS, fleetOf, typeOk, reqsOf, reqMiss, reqOneMiss, qualOk };
 })();
 if (typeof globalThis !== 'undefined') globalThis.CREWR = CREWR;

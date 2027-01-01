@@ -18,8 +18,8 @@ const cwBaseOf=b=>{for(const k of CW_BASES)if(CREWA.DEF.bases[k].includes(b)||k=
 const cwMoRange=()=>{const lo=CW.moYm,hi=cwMonth(lo,1);return [lo,hi];};
 const cwDmRange=()=>{const lo=CW.dmYm||(CW.dmYm=CW.moYm||cwMonth(cwNow(),1));return [lo,cwMonth(lo,1)];};   /* W522-01: 시연 달은 월간 편성 달과 따로 */
 /* 3.201.0(필수 6): 자동 편성 엔진에 회사의 규정 값 · 등급 대체 설정을 넘김 — 서버 저장과 같은 기준으로 후보를 고름. 비교 서명에도 넣어, 바뀌면 미리 보기를 버림 */
-const cwRuleSet=()=>((CW.cfg||{}).set||{}).rules||{},cwFillSet=()=>(CW.cfg||{}).fill||null;CREWA.setEnv(()=>({rules:cwRuleSet(),fill:cwFillSet()}));
-const cwCfgSig=()=>JSON.stringify([cwAuto(),cwRuleSet(),cwFillSet()]);
+const cwRuleSet=()=>((CW.cfg||{}).set||{}).rules||{},cwFillSet=()=>(CW.cfg||{}).fill||null;CREWA.setEnv(()=>({rules:cwRuleSet(),fill:cwFillSet(),reqs:cwReqSet()}));
+const cwCfgSig=()=>JSON.stringify([cwAuto(),cwRuleSet(),cwFillSet(),cwReqSet()]);   /* 3.202.0: 편 조건표 포함 */
 /* W522-03: 계산 · 등록 전에 서버의 최신 규정 값을 다시 읽음 — 다른 탭 · 다른 사람이 변경했으면 미리 보기를 버림 */
 async function cwCfgSync(){const c=await gApi('GET','crew/cfg');if(!c.ok)return false;const a=cwCfgSig();CW.cfg=c;if(a!==cwCfgSig()){CW.moGen=null;CW.moOut=null;CW.dm=null;CW.cfE=null;return true;}return false;}
 const cwWc=()=>(CW.moI&&CW.moI.wc)||{duty:9,pub:3,pair:4,person:8,alert:3};
@@ -186,7 +186,7 @@ async function cwAlScan0(quiet,man){if(!cwCan('view')||typeof genLegs!=='functio
   const pub=new Set();MS.forEach((r,i)=>{if(r.ok&&r.scope&&r.scope.length){hasScope.add(yms[i]);r.scope.forEach(b=>{act.add(b+'|'+yms[i]);if(r.pubT>0)pub.add(b+'|'+yms[i]);});}});   /* W482-02: 등록을 마친 달 · 기지(서버 기록)만 비교 */
   for(const p of S.rows){if(p.src==='bc'){const k=cwBaseOf(p.base)+'|'+ymK(cwRefT(p));cnt[k]=(cnt[k]||0)+1;}}if(!hasScope.size)for(const k in cnt)if(cnt[k]>=20)act.add(k);   /* 기록이 하나도 없는 옛 자료(3.48 이전 등록)만: 그 달 · 기지에 페어링이 20개 이상일 때(달 경계 로테이션 몇 개로 한 달 전체를 켜지 않게) */
   for(const p of S.rows){   /* 바차트로 편성한 달 · 기지만 비교. W480-02: 달은 로테이션 첫 운항편의 출발로 정함(1월 1일 새벽 편의 쇼업이 12월 31일이어도 12월을 편성한 것으로 보지 않음) */
-  const n=Object.values(p.fill||{}).reduce((s,v)=>s+v[0]+v[1],0),pk=cwBaseOf(p.base)+'|'+ymK(cwRefT(p)),pcab=pub.has(pk)?(((p.need||{}).PUR||0)+((p.need||{}).CC||0)>0?1:0):undefined;for(const l of p.legs||[])if(l.k&&!l.dh)srv.push({k:l.k,fl:l.fl,from:l.from,to:l.to,dep:l.dep,arr:l.arr,pair:p.id,code:p.code,rot:p.rot,base:p.base,acType:p.acType,n,fer:l.fer?1:0,fcc:l.fcc?1:0,pcab});}   /* W547-02: 객실 동반 비교(pcab)는 확정한 달 · 등록한 기지의 페어링만 */
+  const n=Object.values(p.fill||{}).reduce((s,v)=>s+v[0]+v[1],0),pk=cwBaseOf(p.base)+'|'+ymK(cwRefT(p)),pcab=pub.has(pk)?(((p.need||{}).PUR||0)+((p.need||{}).CC||0)>0?1:0):undefined;for(const l of p.legs||[])if(l.k&&!l.dh)srv.push({k:l.k,fl:l.fl,from:l.from,to:l.to,dep:l.dep,arr:l.arr,pair:p.id,code:p.code,rot:p.rot,base:p.base,acType:l.ty||p.acType,own:l.ty?1:0,n,fer:l.fer?1:0,fcc:l.fcc?1:0,pcab});}   /* W547-02: 객실 동반 비교(pcab)는 확정한 달 · 등록한 기지의 페어링만 */
   if(!act.size){if(LV&&(!bclBaseOk(LV)||!await bclCmpDone(LV,'')))return null;cwAlOk(bcS);return {items:[],lo,hi};}   /* W555-03: 비교할 달 · 기지가 없음도 정상 끝 — 실패 안내 · 재시도를 멈춤(빈 목록 저장은 하지 않음) */
   /* 그 편을 어느 기지 승무원이 타는지는 지금 바차트로 그 달 로테이션을 만들어 봐야 앎 — 편성한 기지 몫인 편만 비교(다른 기지 몫은 그 기지를 편성할 때) */
   const own=new Map(),tz=cwBcTz(lo);for(const ym of new Set([...act].map(x=>x.split('|')[1]))){const m0=Date.UTC(+ym.slice(0,4),+ym.slice(5,7)-1,1)-cwTz(),m1=cwMonth(m0,1);for(const r of CREWA.pairGen(cwBcLegs(m0-9*cwDy,m1+8*cwDy),cwAuto(),{from:m0,to:m1,tz}))for(const d of r.duties)for(const l of d.legs)if(!l.dh&&!own.has(l.k))own.set(l.k,r.base);}
@@ -262,9 +262,11 @@ async function cwAlFix(id){const a=(CW.al||[]).find(x=>x.id===id);if(!a)return;c
     b.s=s0+(L[0].dep-f0);b.e=e0+(L[L.length-1].arr-l0);   /* 출근(출발 전) · 퇴근(도착 뒤) 간격은 그대로 */
     if(L.some((l,j)=>!(l.arr>l.dep)||(j&&l.dep<L[j-1].arr))){const nx=L.findIndex((l,j)=>j&&l.dep<L[j-1].arr);noticeMsg(`바뀐 시각이 ${nx>0?`다음 구간 ${L[nx].fl}(${cwHm(L[nx].dep)} 출발)`:'앞뒤 구간'}과 겹칩니다. 바차트에서 그 편 시각도 수정한 뒤 다시 맞춰 보거나, 「페어링 열기」에서 수정해 주세요.`,1);return;}
     q=`${P.code}의 시각을 변경하시겠습니까?\n${T.map(x=>`${x.info.fn} ${cwHm(x.info.dep0)} → ${cwHm(x.info.dep)}(도착 ${cwHm(x.info.arr)})`).join('\n')}`;}
+  else if(!I.fl&&L.some(l=>l.k===a.k&&l.ty)){const i=L.findIndex(l=>l.k===a.k);L[i]=Object.assign({},L[i],{ty:I.ty});const op=L.filter(l=>!l.dh);if(op.every(l=>l.ty===I.ty))b.acType=I.ty;   /* 3.202.0(필수 8): 같은 자격 묶음 안의 변경은 그 구간의 기준 기종만 바꿈 */
+    q=`${P.code} ${I.fn} 구간의 기재를 ${I.ty0} → ${I.ty}로 변경하시겠습니까?`;}
   else{const C=new Map((cwBcLegs(P.s-cwDy,P.e+cwDy)||[]).map(l=>[l.k,l])),tyO=l=>(CREWA.DEF.typeOf[l.ty]||l.ty),diff=L.filter(l=>!l.dh&&l.k&&C.has(l.k)&&tyO(C.get(l.k))!==I.ty);   /* W482-05: 페어링에 기종은 하나 — 운항 구간이 모두 같은 기종으로 바뀐 때만 */
     if(diff.length){noticeMsg(`${P.code}의 다른 구간(${diff.map(l=>`${l.fl} ${tyO(C.get(l.k))}`).join(' · ')})은 ${I.ty}가 아니라 자동으로 반영할 수 없습니다. 「페어링 열기」에서 기종이 다른 구간을 별도 페어링으로 나눠 주세요.`,1);return;}
-    b.acType=I.ty;q=`${P.code}의 기재를 ${I.ty0} → ${I.ty}로 변경하시겠습니까?`;}
+    b.acType=I.ty;b.legs=L.map(l=>l.ty?Object.assign({},l,{ty:I.ty}):l);q=`${P.code}의 기재를 ${I.ty0} → ${I.ty}로 변경하시겠습니까?`;}
   if(!await ask(q+(n?`\n배정된 승무원 ${n}명은 바뀐 내용으로 규정 · 기종 자격을 다시 점검합니다.${pubN?` 확정된 ${pubN}명은 다시 확인을 받아야 합니다.`:''}`:'')))return;
   const r=await gApi('POST',`crew/pairs/${P.id}`,b);
   if(!r.ok){const B=r.bad||[];noticeMsg(B.length?`변경한 내용으로는 배정을 유지할 수 없는 사람이 있어 반영하지 않았습니다: ${B.slice(0,5).map(x=>`${x.nm}(${x.why})`).join(', ')}${B.length>5?` 외 ${B.length-5}명`:''}. 「페어링 열기」에서 사람을 변경한 뒤 다시 반영해 주세요.`:(r.err||'반영하지 못했습니다.'),1);return;}

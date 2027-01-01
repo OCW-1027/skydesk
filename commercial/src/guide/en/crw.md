@@ -171,6 +171,21 @@ Operate after rest|The crew have already flown a sector|The earliest time the cr
 Aircraft options|The flight is late because of the aircraft|Opens the bar chart window that compares another aircraft, delayed operation and cancellation.
 @tip When you call standby crew, their report time follows the delayed departure. The called crew member sees that report time in 「My schedule」.
 @warn 28-day and annual totals are not calculated here. Check them in 「Compliance」.
+### Registering the qualifications a flight needs
+In 「Flight requirements」, register once the crew qualifications a route, airport or aircraft type needs. For example, “captains and first officers on Incheon – Los Angeles all hold ETOPS”, or “flights to this airport need at least one person qualified for low-visibility operations”.
+1) **Add requirement**. Enter a name and select a qualification. The list comes from the qualification types registered in 「Training → Qualifications」.
+2) **Positions · Who needs it**. Choose the positions, and whether everyone in them needs it or one person is enough.
+3) **Routes · Airports · Aircraft types**. Separate with commas. Leave routes and airports empty to apply to all flights.
+4) **Save**. From then on, matching flights are checked against the same requirement.
+@tbl
+Where it is checked|What happens
+Assignment · candidate list|People without the qualification, or whose qualification expires before the duty ends, do not appear as candidates and cannot be assigned.
+Auto-assignment|Only people holding the required qualification are placed. If there are not enough, the seat stays open.
+Duty swap|A duty cannot be handed to someone without the qualification.
+Publishing|If a qualification is suspended or expires after assignment, nothing is published and the duties are listed. “At least one” requirements are also checked at publishing.
+Day-of control|Only qualified standby crew are offered for a call.
+@tip Who holds which qualification and until when is managed in 「Training → Qualifications」. After the expiry date, the person drops out of assignment from the next day.
+@warn Registering a new requirement does not change existing assignments right away. They are checked again at publishing, so replace the affected duties then.
 
 ## rule | Rules and qualifications | 3
 ### Rule check

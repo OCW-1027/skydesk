@@ -149,7 +149,7 @@ const CREWA = (() => {
       const cab = anyCab ? Math.max(1, Math.ceil(seats / cfg.ccPer)) + ex + (cfg.ccAdd[cat] || 0) : 0, ferL = op.filter(l => l.fer), fer = ferL.length ? { all: ferL.length === op.length ? 1 : 0, fp: [...new Set(ferL.map(l => l.fp))] } : null;
       out.push({ code, base: P.base, home: P.home, fleet: f0.fleet, acType: f0.ty, cat, rk: outs.slice(0, 12).join('-') || P.base, s: P.duties[0].s, e: P.duties[P.duties.length - 1].e, ft: ftH, days: dayNo(P.duties[P.duties.length - 1].e - 1, cfg.tz) - dayNo(P.duties[0].s, cfg.tz) + 1,
         need: Object.assign({ CAP: +m[1], FO: +(m[2] || 0) }, cab ? { PUR: 1, CC: cab - 1 } : {}), fer, pos: P.pos || null, posOut: P.posOut || null, bad: P.bad || '', chk: !opt.defBase && !op.some(l => baseOf[l.from] || baseOf[l.to]) ? '기지 · 이동 확인 필요 — 승무원 기지 공항과 이어지는 편이 없습니다.' : '',
-        duties: P.duties.map((d, i) => ({ code: P.duties.length > 1 ? code + '/' + (i + 1) : code, kind: d.kind, s: d.s, e: d.e, ft: d.ft, comp: d.kind === 'flt' ? d.comp : '', restCls: d.restCls, ccExtra: d.ccExtra, acType: d.ty, legs: d.legs.map(l => Object.assign({ fl: l.fl, k: l.k, dep: l.dep, arr: l.arr, from: l.from, to: l.to, dh: l.dh ? 1 : 0 }, l.fer ? { fer: 1, fp: l.fp, fcc: l.fcc ? 1 : 0 } : {})) })) });
+        duties: P.duties.map((d, i) => ({ code: P.duties.length > 1 ? code + '/' + (i + 1) : code, kind: d.kind, s: d.s, e: d.e, ft: d.ft, comp: d.kind === 'flt' ? d.comp : '', restCls: d.restCls, ccExtra: d.ccExtra, acType: d.ty, legs: d.legs.map(l => Object.assign({ fl: l.fl, k: l.k, dep: l.dep, arr: l.arr, from: l.from, to: l.to, dh: l.dh ? 1 : 0 }, !l.dh && l.ty ? { ty: l.ty } : {}, l.fer ? { fer: 1, fp: l.fp, fcc: l.fcc ? 1 : 0 } : {})) })) });
     }
     out.sort((a, b) => a.s - b.s || (a.code < b.code ? -1 : 1));
     return out;
@@ -186,7 +186,7 @@ const CREWA = (() => {
     const ymOf = d => d.ym || ymd(d.s, tz).slice(0, 7);
     const P = {}, list = [];
     for (const c of inp.crew) { if (c.on === 0) continue; const h = (inp.hist || {})[c.uid] || {}, fl = new Set((c.types || []).map(t => fleetOf[t] || t));
-      const p = { uid: c.uid, job: c.job, rank: c.rank, base: grp(c.base || ''), rawBase: c.base || '', fleets: fl, anyType: c.job === 'cc' && !fl.size, duties: [], ft: 0, mft: {}, cap: c.cap > 0 ? c.cap : 0, aw: (c.away || []).filter(a => a && a[1] > a[0]), days: new Set(), inM: 0, rk: {}, n: 0, early: 0, night: 0, wkend: 0, sby: 0, h, bad: null, per: { id: c.uid, role: c.job === 'cc' ? 'cc' : 'fc', base: c.base || '', quals: [] } };
+      const p = { uid: c.uid, job: c.job, rank: c.rank, base: grp(c.base || ''), rawBase: c.base || '', fleets: fl, anyType: c.job === 'cc' && !fl.size, q: c.q || [], duties: [], ft: 0, mft: {}, cap: c.cap > 0 ? c.cap : 0, aw: (c.away || []).filter(a => a && a[1] > a[0]), days: new Set(), inM: 0, rk: {}, n: 0, early: 0, night: 0, wkend: 0, sby: 0, h, bad: null, per: { id: c.uid, role: c.job === 'cc' ? 'cc' : 'fc', base: c.base || '', quals: [] } };
       for (const d of ((inp.busy || {})[c.uid] || [])) addDuty(p, Object.assign({ fixed: 1 }, d), null);
       P[c.uid] = p; list.push(p); }
     function addDuty(p, d, rot) { let i = p.duties.length; while (i > 0 && p.duties[i - 1].s > d.s) i--; p.duties.splice(i, 0, d);
@@ -249,7 +249,7 @@ const CREWA = (() => {
     const RDs = new Set(RD);   /* W512-01: 로테이션이 실제로 근무하는 날만(떨어진 근무 사이를 연속으로 세지 않음) */
     const restOf = (role, d) => d.kind !== 'flt' ? 0 : (role === 'fc' ? CREWR.restNeed(rules.fc.rest, ((d.fdpE || Math.max(d.s, ...(d.legs || []).map(l => l.arr))) - d.s) / H) : CCROW(rules, d.ccExtra | 0).rest) * H;
     const gapR = []; for (let i = 0; i + 1 < rd.length; i++) if (rd[i].legs.length && S.grp(rd[i].legs[rd[i].legs.length - 1].to) !== R.base) gapR.push([rd[i].e, rd[i + 1].s]);
-    let filled = 0; const taken = new Set(Object.values(fixed).flat()), mine = R._sub ? [] : S.out.asg.filter(a => a.rot === R.code), relax = !!S.relax && !isSby; mine.forEach(a => taken.add(a.uid));   /* 3.105.0 2차(완화) 배정: 1차에서 이 로테이션에 이미 넣은 사람 · 자리는 빼고 */
+    const RQ = (S.opt && S.opt.reqs) || ENV().reqs || []; let filled = 0; const taken = new Set(Object.values(fixed).flat()), mine = R._sub ? [] : S.out.asg.filter(a => a.rot === R.code), relax = !!S.relax && !isSby; mine.forEach(a => taken.add(a.uid));   /* 3.105.0 2차(완화) 배정: 1차에서 이 로테이션에 이미 넣은 사람 · 자리는 빼고 */
     for (const pos of ['CAP', 'FO', 'PUR', 'CC']) {
       let need = (R.need[pos] || 0) - (fixed[pos] || []).length - mine.filter(a => a.pos === pos).length; if (need <= 0) continue; const job = pos === 'CAP' || pos === 'FO' ? 'fc' : 'cc', ranks = FILL[pos] || [pos], why = { qual: 0, busy: 0, rest: 0, cap: 0, rule: 0 };
       const ek = job + '|' + pos + '|' + R.base + '|' + R.rk, exp = S.exp[ek] || 1, C = [], QF = R._fleets || [R.fleet], q1 = QF.length === 1 ? QF[0] : null;   /* W545-03: 자격 기종 배열은 후보 반복 밖에서 한 번 */
@@ -257,6 +257,7 @@ const CREWA = (() => {
         if (!ranks.includes(p.rank) || taken.has(p.uid)) continue;
         const cross = p.base !== R.base; if (cross && !(cfg.crossBase || S.opt.crossBase)) continue;   /* W546-02: 기지부터 거름 — 다른 기지 인원이 「자격」 사유로 세어지지 않게 */
         if (!isSby || job === 'fc') { if (!(p.anyType || (q1 !== null ? p.fleets.has(q1) : QF.every(f => p.fleets.has(f))))) { why.qual++; continue; } }
+        if (RQ.length && !isSby && R.duties.some(d => d.kind === 'flt' && CREWR.reqMiss(RQ, d, pos, p.q).length)) { why.qual++; continue; }   /* 3.202.0 편 조건표: 그 자리에 꼭 필요한 자격이 없는 사람 */
         /* 겹침 · 앞뒤 휴식(빠른 점검) */
         /* W514-02: 로테이션 전체 기간이 아니라 근무 하나하나로 겹침 · 앞뒤 휴식 점검(떨어진 근무 사이의 다른 근무는 허용) */
         const L = p.duties, hit = new Map(), used = new Set(); let bad = '', lf = null;   /* W516-03: 대기 호출은 근무마다(근무 번호 → 그 근무와 겹치는 대기) */
@@ -325,10 +326,14 @@ const CREWA = (() => {
   function diffLegs(cur, srv, cfgIn, opt) {
     opt = opt || {}; const cfg = config(cfgIn), fleetOf = invert(cfg.fleets), from = opt.from == null ? -Infinity : opt.from, to = opt.to == null ? Infinity : opt.to, tol = (opt.tol == null ? 1 : opt.tol) * MIN, C = new Map(), S = new Map(), out = [];
     for (const l of cur) C.set(l.k, l); for (const l of srv) if (!l.dh) S.set(l.k, l);
+    /* 3.202.0(필수 8): 구간 기종이 없는 옛 페어링 — 지금 그 페어링의 모든 구간이 같은 기종이고 그것이 저장된 대표 기종과 다르면 로테이션 전체가 바뀐 것(알림),
+       구간마다 기종이 섞여 있으면 원래 섞인 로테이션인지 알 수 없으므로 자격 묶음이 달라질 때만 알림 */
+    const MIX = new Map(); for (const s of srv) { if (s.dh || s.own || !s.pair) continue; const l = C.get(s.k); if (!l || l.cnl) continue; const t = cfg.typeOf[l.ty] || l.ty || '', m = MIX.get(s.pair); if (m == null) MIX.set(s.pair, t); else if (m !== t) MIX.set(s.pair, '*'); }
     for (const l of cur) { if (l.cnl || l.dep < from || l.dep >= to) continue; const s = S.get(l.k), ty = cfg.typeOf[l.ty] || l.ty;
       if (!s) { out.push({ kind: 'add', k: l.k, fn: l.fn, from: l.from, to: l.to, dep: l.dep, arr: l.arr, ty, irr: l.kind && l.kind !== 'S' ? 1 : 0 }); continue; }
       if (Math.abs(l.dep - s.dep) > tol || Math.abs(l.arr - s.arr) > tol) out.push({ kind: 'time', k: l.k, fn: l.fn, from: l.from, to: l.to, dep: l.dep, arr: l.arr, dep0: s.dep, arr0: s.arr, pair: s.pair, code: s.code, n: s.n || 0 });
-      if (s.acType && ty && ty !== s.acType) out.push({ kind: 'type', fleet: (fleetOf[ty] || ty) !== (fleetOf[s.acType] || s.acType) ? 1 : 0, k: l.k, fn: l.fn, from: l.from, to: l.to, dep: l.dep, ty, ty0: s.acType, pair: s.pair, code: s.code, n: s.n || 0 }); }
+      /* 3.202.0(필수 8): 구간마다 저장한 기종(s.own)과 비교. 옛 페어링은 위 MIX 규칙 */
+      if (s.acType && ty && ty !== s.acType && (s.own || (fleetOf[ty] || ty) !== (fleetOf[s.acType] || s.acType) || !s.pair || MIX.get(s.pair) !== '*')) out.push({ kind: 'type', fleet: (fleetOf[ty] || ty) !== (fleetOf[s.acType] || s.acType) ? 1 : 0, k: l.k, fn: l.fn, from: l.from, to: l.to, dep: l.dep, ty, ty0: s.acType, pair: s.pair, code: s.code, n: s.n || 0 }); }
     /* W546-07 · W547-03 · W548-02: 객실 동반은 로테이션 단위 — 지금 바차트에서 그 로테이션의 구간 중 객실이 타야 하는 구간(일반 편 · 「객실승무원도 편성」 페리)이 있는지 ↔ 저장된 페어링 정원에 사무장 · 객실이 있는지(pcab).
        자동 편성은 로테이션 공통 정원(페리 뒤 일반 편으로 돌아오면 객실도 함께 이동)이므로 근무 하나만 따로 보지 않음. 페리 구간이 낀 로테이션만. 담당자가 정원을 수정해 처리하면 그 정원이 다음 비교 기준
        W548-01 · 03: 알림 시각(at)은 비교 기간 안에 남아 있는 첫 구간 — 기간 안 구간이 없으면 비교하지 않음(기간 밖 시각으로 알림을 만들지 않음). 알림 번호는 로테이션(gk — 날이 지나 앞 구간이 비교 창에서 빠져도 같은 번호), 표시는 지금 남은 첫 구간 */

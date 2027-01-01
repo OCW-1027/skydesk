@@ -58,6 +58,7 @@ function cwOcAlt(R,r){const q=r.q,p=q.p,T=R.T,G=q.G,f=G[q.i0],FILL=Object.assign
       for(const z of R.PR){if(z.p.kind!=='hsb'&&z.p.kind!=='asb')continue;if(!(z.p.s<=r1&&r1<z.p.e))continue;
         for(const y of z.crew){const u=R.P[y.uid];if(y.st==='done'||!u||!u.on||used.has(y.uid)||ocRole(u)!==role||!(FILL[v.c.pos]||[v.c.pos]).includes(u.rank))continue;if(cwBaseOf(u.base||'')!==cwBaseOf(p.base||v.u.base||''))continue;
           if(p.acType&&(role==='fc'||(u.types||[]).length)&&!CREWR.typeOk(u.types||[],p.acType))continue;if(q.crew.some(c=>c.uid===y.uid))continue;
+          if(cwReqMissNm(p,v.c.pos,u.q))continue;   /* 3.202.0 편 조건표: 그 자리에 필요한 자격이 없는 대기 승무원은 후보에서 뺌 */
           if(!clean(y.uid,x=>x===z?null:R.pj(x),[nd]))continue;cs.push({y,u,z});}}
       cs.sort((a,b)=>(b.z.p.kind==='asb')-(a.z.p.kind==='asb')||(a.u.nm<b.u.nm?-1:1));const top=cs.slice(0,1);if(top[0])used.add(top[0].y.uid);o.sby.push({c:v.c,u:v.u,cands:top});}}
   /* 2-1) 다음 근무 전 휴식이 부족하면 다음 근무의 출근을 늦춤 */
@@ -67,6 +68,7 @@ function cwOcAlt(R,r){const q=r.q,p=q.p,T=R.T,G=q.G,f=G[q.i0],FILL=Object.assign
     for(const z of R.PR){if(z===q||z.p.kind!=='flt'||!z.crew.length||!z.G.length||z.p.s<=T||z.i0!==0||Math.abs(z.p.s-r1)>12*cwH)continue;if(z.G[0].g.from!==f.g.from||z.G[z.G.length-1].g.to!==zL||cnt(z)!==me)continue;
       const zs=x0.dep*6e4-Math.max(30*6e4,z.G[0].g.dep-z.p.s);if(zs<T+OC_NOTICE*6e4)continue;const nq=ocDuty(q,{proj:1,from:q.i0,s:zs,id:'ocx'}),cut=q.i0>0?ocDuty(q,{proj:1,upto:q.i0}):null,nz=Object.assign(R.pj(z),{id:'ocy'});
       const fit=(u,ty)=>!ty||(ocRole(u)==='cc'&&!(u.types||[]).length)||CREWR.typeOk(u.types||[],ty);if(!z.crew.every(c=>fit(R.P[c.uid],p.acType))||!q.crew.every(c=>fit(R.P[c.uid],z.p.acType)))continue;
+      if(z.crew.some(c=>cwReqMissNm(p,c.pos,(R.P[c.uid]||{}).q))||q.crew.some(c=>cwReqMissNm(z.p,c.pos,(R.P[c.uid]||{}).q)))continue;   /* 3.202.0 편 조건표: 서로 바꿔 탈 편에 필요한 자격이 없으면 교체 후보가 아님 */
       if(!z.crew.every(c=>clean(c.uid,x=>x===z?null:R.pj(x),[nq])))continue;if(!q.crew.every(c=>clean(c.uid,x=>x===q?cut:R.pj(x),[nz])))continue;o.swap.push({z,zs});}
     o.swap.sort((a,b)=>Math.abs(a.z.p.s-r1)-Math.abs(b.z.p.s-r1));o.swap=o.swap.slice(0,2);}
   /* 4) 지금 승무원이 휴식한 뒤 가장 빠른 출근(이미 한 구간 이상 비행했을 때) */
