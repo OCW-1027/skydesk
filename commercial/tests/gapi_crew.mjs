@@ -423,6 +423,16 @@ ck(n1(`SELECT COUNT(*) n FROM wk_duties WHERE src='crew' AND ref<>'' AND ym IS N
   /* 필수 8: 구간 기종이 저장되고 조회에 나옴 */
   { const [, g] = await call(CS, 'GET', `crew/pairs?from=${at(d, 0)}&to=${at(d + 1, 0)}`), pr = (g.rows || []).find(x => x.id === f1), [m1] = await call(CS, 'POST', 'crew/pairs', { rows: [Object.assign(lax('987', d + 9, 'NRT'), { legs: [{ fl: 'VL987', dep: at(d + 9, 9), arr: at(d + 9, 11), from: 'ICN', to: 'NRT', ty: 'b7<script>' }] })] });
     ck(pr && pr.legs.every(l => l.ty === 'A333') && m1 === 200 && !JSON.parse(sq.prepare(`SELECT legs FROM cr_pairs WHERE code='987'`).get().legs)[0].ty, '필수 8: 구간마다 기종을 저장 · 모양이 다른 값은 저장하지 않음', [pr && pr.legs, m1]); }
+  /* GPT PR 17: 「한 명 이상」 조건 — 확정은 이미 확정된 사람 + 지금 확정하는 사람만 셈 · 교환 뒤에도 조건이 남아야 함 */
+  { const QG = await mkUser('qg', '부기장 저시정 없음', '운항팀'), QH = await mkUser('qh', '부기장 저시정 있음', '운항팀');
+    for (const U of [QG, QH]) { sq.prepare(`INSERT INTO hr_emp(uid, job, base, st, u) VALUES(?,'fc','ICN','on',?)`).run(U.id, Date.now()); sq.prepare(`INSERT INTO cr_crew(uid, rnk, types, u) VALUES(?,'FO','["A333"]',?)`).run(U.id, Date.now()); } qp(QH, 'qsL', 'ok', '');
+    const pb = (dd, uids) => call(CS, 'POST', 'crew/publish', Object.assign({ from: at(dd, 0), to: at(dd + 1, 0) }, uids ? { uids } : {}));
+    const g1 = await mkPair(lax('988', d + 14, 'KWJ')), [, h1] = await asg(CS, g1, QA, 'CAP'), [, h2] = await asg(CS, g1, QF, 'FO'), [p1, q1] = await pb(d + 14, [QA.id]), st1 = [row(h1.id).st, row(h2.id).st], [p2] = await pb(d + 14, [QF.id]), [p3] = await pb(d + 14, [QA.id]);
+    ck(p1 === 409 && (q1.blocked || []).some(x => /한 명 이상/.test(x.why)) && st1.join() === 'plan,plan' && p2 === 200 && p3 === 200 && row(h1.id).st === 'pub' && row(h2.id).st === 'pub', '「한 명 이상」 조건: 자격 없는 기장만 골라 확정하면 거절(작성 중인 부기장은 세지 않음) → 자격 있는 부기장을 먼저 확정하면 기장도 확정', [p1, q1, st1, p2, p3]);
+    const g2 = await mkPair(lax('989', d + 16, 'KWJ')), [, k1] = await asg(CS, g2, QA, 'CAP'), [, k2] = await asg(CS, g2, QF, 'FO'), [p4] = await pb(d + 16);
+    const [w1, j1] = await sw(QF, { mine: k2.id, to: QG.id }), [w2, j2] = await sw(QF, { mine: k2.id, to: QH.id }), [w3] = w2 === 200 ? await swAct(QH, j2.id, 'accept') : [0], [w4, j4] = w3 === 200 ? await swAct(CS, j2.id, 'ok') : [0];
+    ck(p4 === 200 && w1 === 409 && /한 명 이상/.test(j1.err) && w2 === 200 && w3 === 200 && w4 === 200 && row(k2.id).uid === QH.id, '교환: 혼자 자격을 가진 사람이 자격 없는 사람에게 양도하면 거절 · 자격 있는 사람에게는 양도', [p4, w1, j1, w2, j2, w3, w4, j4]);
+  }
   const [s9] = await call(MK, 'POST', 'crew/cfg', { reqs: [] }), [a9] = await asg(CS, f1, QB, 'CAP', { replace: c4.id });
   ck(s9 === 200 && (a9 === 200 || a9 === 409), '조건표를 비우면 자격 조건 없이 배정 판정(규정 점검만)', [s9, a9]); }
 console.log(`\n== gapi_crew: ${OKN} ok / ${BAD.length} FAIL`, BAD); process.exit(BAD.length ? 1 : 0);
