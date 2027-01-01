@@ -969,7 +969,8 @@ export async function gate(ctx) {
     await schema(db); who = await gateWho(req, db);
     if (!who && !G.gu) { const n = await db.prepare(`SELECT 1 AS n FROM users WHERE bot=0 LIMIT 1`).first(); if (n) G.gu = 1; else who = 'all'; }   // 계정이 아직 없는 새 사이트
   } catch (e) { who = ''; down = 1; try { console.error('gate', e && e.stack || e); } catch (x) { } }
-  if (who === 'all' || who === sys) { const r = await ctx.next(); return api ? gateSet(req, r) : gateOut(r, path, 0); }
+  if (who === 'all' || who === sys || (who === 'revenue' && /^\/assets\/help\/(?:ko|en)_rv[a-z]{0,6}\.mp4$/.test(path))) {   // Revenue 도움말 영상은 공용 영상 폴더에 있음
+    const r = await ctx.next(); return api ? gateSet(req, r) : gateOut(r, path, 0); }
   if (api) return down ? E('서버에서 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.', 503) : J({ ok: false, gate: 1, err: '로그인이 필요합니다.' }, 401);
   const dest = req.headers.get('Sec-Fetch-Dest') || '', page = (req.method === 'GET' || req.method === 'HEAD') && (dest ? dest === 'document' || dest === 'iframe' : /text\/html/.test(req.headers.get('Accept') || '') || GATE_HTML.has(path));
   if (!page) return gatePlain(down ? 503 : 401, down ? 'Unavailable' : 'Sign-in required');
