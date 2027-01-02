@@ -19726,15 +19726,16 @@ const PRV={busy:'',res:null,done:null};
 const prMerge=(P,b)=>Object.assign({},P,{s:b.s,e:b.e,legs:b.legs,acType:b.acType,need:b.need,restCls:b.restCls,ft:(b.legs||[]).filter(l=>!l.dh).reduce((s,l)=>s+l.arr-l.dep,0)});
 const prFleet=f=>{for(const x in CREWA.DEF.fleets)if(CREWA.DEF.fleets[x].includes(f))return x;return 'NB';};
 const prPos=k=>i18nMsgL(CW_POS[k]||k);
-async function cwPrRun(){if(PRV.busy||!cwCan('plan'))return;const AL0=(CW.al||[]).slice(),HC0=(CW.hc||[]).slice(),now=cwNow();
+async function cwPrRun(){if(PRV.busy||!cwCan('plan'))return;try{await cwPrRun0();}finally{if(PRV.busy){PRV.busy='';if(CW.view==='al')cwDraw();}}}   /* GPT PR 22: 도중에 다른 화면으로 가거나 오류가 나도 「계산 중」이 남지 않게 */
+async function cwPrRun0(){const AL0=(CW.al||[]).slice(),HC0=(CW.hc||[]).slice(),now=cwNow();
   if(!AL0.length&&!HC0.length){noticeMsg(tL('처리할 변경이 없습니다.','There are no changes to handle.'));return;}
   const k=CW.seq,say=async t=>{PRV.busy=t;cwDraw();await new Promise(r=>setTimeout(r,0));return k===CW.seq;},fail=m=>{PRV.busy='';noticeMsg(m,1);cwDraw();};
-  PRV.res=null;PRV.done=null;await say(tL('변경 내용을 확인하는 중…','Checking the changes…'));await cwCfgSync();
+  PRV.res=null;PRV.done=null;await say(tL('변경 내용을 확인하는 중…','Checking the changes…'));await cwCfgSync();if(k!==CW.seq)return;
   /* 한 번에 45일까지 — 그 뒤의 변경은 다음 실행에서 */
   const t0=Math.min(...AL0.map(a=>a.info.dep),...HC0.map(c=>c.s)),lim=t0+45*cwDy,AL=AL0.filter(a=>a.info.dep<lim),HC=HC0.filter(c=>c.s<lim),later=AL0.length+HC0.length-AL.length-HC.length;
   const T=AL.map(a=>a.info.dep).concat(HC.map(c=>c.s)),lo=Math.min(...T)-3*cwDy,hi=Math.max(...T)+4*cwDy,from=cwMonth(Math.min(...T),0),to=cwMonth(from,1);
   const [PR,pp,du,mi,ld,wq]=await Promise.all([cwPairs(lo-13*cwDy,hi+13*cwDy),gApi('GET','crew/people'),cwDuW(lo-36*cwDy,hi+40*cwDy),gApi('GET',`crew/month?ym=${cwIso(from).slice(0,7)}`),cwLedGet(cwMonth(from,-2),from,0),cwWishGet(cwYmd(lo),cwYmd(hi))]);
-  if(!PR.ok||!pp.ok||du.err||!mi.ok||ld.err||wq.err)return fail(PR.err||pp.err||du.err||mi.err||ld.err||wq.err||tL('불러오지 못했습니다.','Could not load.'));
+  if(k!==CW.seq)return;if(!PR.ok||!pp.ok||du.err||!mi.ok||ld.err||wq.err)return fail(PR.err||pp.err||du.err||mi.err||ld.err||wq.err||tL('불러오지 못했습니다.','Could not load.'));
   const rows=PR.rows||[],byId=new Map(rows.map(p=>[p.id,p])),CL=new Set(mi.cl||[]),NM={};pp.rows.forEach(x=>NM[x.uid]=x.nm||x.uid);
   const rotOf=P=>P.rot?rows.filter(x=>x.st==='open'&&x.rot===P.rot&&x.base===P.base).sort((a,b)=>a.s-b.s):[P];
   /* ① 변경마다 반영할 내용 */
@@ -19745,10 +19746,15 @@ async function cwPrRun(){if(PRV.busy||!cwCan('plan'))return;const AL0=(CW.al||[]
     let P=P0,X=null;const ids=new Set(),hows=[],qs=[];
     for(const a of L.slice().sort((x,y)=>ORD[x.kind]-ORD[y.kind])){if(ids.has(a.id))continue;const Y=await cwAlPrep(a,{rows,al:AL,P});if(Y.err){skip(a,Y.err);continue;}Y.ids.forEach(i=>ids.add(i));hows.push(Y.how);qs.push(Y.q);X=X?Object.assign(Y,{SB:Y.SB.length?Y.SB:X.SB,RT:Y.RT||X.RT,cabX:Y.cabX||X.cabX}):Y;P=prMerge(P0,Y.b);}
     if(X)CHG.push(Object.assign(X,{P:P0,ids:[...ids],how:hows.join(' · '),q:qs.join('\n'),al:L.filter(a=>ids.has(a.id))}));}
+  /* 같은 로테이션의 다른 근무에 함께 반영하는 객실 필요 인원(SB): 그 근무도 이번 제안에서 변경 · 취소하면 그쪽에 합치고, 여러 변경이 같은 근무를 가리키면 한 번만(GPT PR 22 — 한 페어링은 한 번만 저장) */
+  {const inC=new Map(CHG.map(x=>[x.P.id,x])),inX=new Set(CNL.map(x=>x.P.id)),seen=new Set();
+    for(const X of CHG)X.SB=(X.SB||[]).filter(y=>{const id=y.x.id;if(inX.has(id))return false;const Z=inC.get(id);
+      if(Z){Z.b.need=y.c.need;Z.b.legs=(Z.b.legs||[]).map(l=>{const q=!l.dh&&l.k&&X.RT&&X.RT.C.get(l.k);return q&&!q.cnl&&q.seats?Object.assign({},l,{seat:q.seats}):l;});return false;}
+      if(seen.has(id))return false;seen.add(id);return true;});}
   /* ② 저장 없이 확인 → 유지할 수 없는 승무원 */
   if(!await say(tL('배정된 승무원을 다시 점검하는 중…','Checking the assigned crew again…')))return;
   const REL=new Map(),release=(uid,P,pos,why)=>{const key=uid+'|'+(P.rot||P.id);if(REL.has(key))return;const D=[];let nm='',started=0;
-    for(const x of rotOf(P)){const c=(x.crew||[]).find(c=>c.uid===uid&&(c.st==='plan'||c.st==='pub'));if(!c)continue;nm=c.nm;if(x.s<=now&&x.id!==P.id){started=1;continue;}D.push({id:c.id,pair:x.id,code:x.code,s:x.s,st:c.st,pos:c.pos});}
+    for(const x of rotOf(P)){const c=(x.crew||[]).find(c=>c.uid===uid&&(c.st==='plan'||c.st==='pub'));if(!c)continue;nm=c.nm;if(x.s<=now&&x.id!==P.id){started=1;continue;}D.push({id:c.id,pair:x.id,rev:x.rev,code:x.code,s:x.s,st:c.st,pos:c.pos});}
     if(D.length)REL.set(key,{uid,nm:nm||NM[uid]||'',pos,why,rot:P.rot||P.code,D,pub:D.some(d=>d.st==='pub')?1:0,started});};
   for(const X of CHG.slice()){const r=await gApi('POST',`crew/pairs/${X.P.id}`,Object.assign({},X.b,{dry:1}));
     if(r.ok){X.bad=[];continue;}if(r.bad&&r.bad.length){X.bad=r.bad;for(const b of r.bad){const c=(X.P.crew||[]).find(c=>c.uid===b.uid&&c.st!=='cancel'),f=(b.findings||[]).find(f=>f.sev==='v'&&f.msg);release(b.uid,X.P,c?c.pos:'',i18nMsgL(f?f.msg:b.why));}continue;}
@@ -19790,8 +19796,8 @@ async function cwPrRun(){if(PRV.busy||!cwCan('plan'))return;const AL0=(CW.al||[]
   const relL=[...REL.values()].sort((a,b)=>a.D[0].s-b.D[0].s),relPub=new Set(relL.filter(r=>r.pub).map(r=>r.uid)),keepPub=new Set();
   for(const X of CHG){const out=new Set((X.bad||[]).map(b=>b.uid));if(X.kind!=='seat'||X.al.some(a=>a.kind!=='seat'))(X.P.crew||[]).forEach(c=>{if(c.st==='pub'&&!out.has(c.uid))keepPub.add(c.uid);});}
   for(const X of CNL)(X.P.crew||[]).forEach(c=>{if(c.st==='pub')keepPub.add(c.uid);});
-  PRV.busy='';PRV.res={CHG,CNL,NEW,REL:relL,ASG,OPEN,SKIP,later,sig:cwCfgSig(),d0:Math.min(...T),
-    stat:{al:CHG.reduce((s,x)=>s+x.ids.length,0)+CNL.reduce((s,x)=>s+x.ids.length,0)+NEW.reduce((s,n)=>s+n.ids.length,0),rel:relL.length,asg:ASG.length,call:ASG.filter(a=>a.sby).length,ex:ASG.filter(a=>a.ex).length,open:OPEN.reduce((s,o)=>s+o.n,0),note:new Set([...relPub,...keepPub]).size}};
+  PRV.busy='';PRV.res={CHG,CNL,NEW,REL:relL,ASG,OPEN,SKIP,later,sig:cwCfgSig(),d0:Math.min(...T),win:[lo-13*cwDy,hi+13*cwDy],tgt:[...TR.values()].flat().map(x=>[x.id,x.rev]),hc:HC.filter(c=>relDuty.has(c.id)).map(c=>c.id),
+    stat:{al:CHG.reduce((s,x)=>s+x.ids.length,0)+CNL.reduce((s,x)=>s+x.ids.length,0)+NEW.reduce((s,n)=>s+n.ids.length,0)+HC.filter(c=>relDuty.has(c.id)).length,rel:relL.length,asg:ASG.length,call:ASG.filter(a=>a.sby).length,ex:ASG.filter(a=>a.ex).length,open:OPEN.reduce((s,o)=>s+o.n,0),note:new Set([...relPub,...keepPub]).size}};
   cwDraw();const t=document.querySelector('#cwMain .cwprop');if(t)t.scrollIntoView({block:'start'});}
 function cwPrHtml(){if(PRV.busy)return `<p class="cwbusy">${esc(PRV.busy)}</p>`;const D=PRV.done;
   if(D)return `<section class="mysec cwprop"><h4>${tL('부분 재편성 적용 결과','Partial re-roster result')}</h4><p>${tL(`배정 해제 ${cwN(D.rel)}건 · 운항편 변경 반영 ${cwN(D.chg)}건 · 페어링 취소 ${cwN(D.cnl)}건 · 페어링 생성 ${cwN(D.add)}건 · 신규 배정 ${cwN(D.asg)}건(작성 중)`,`Released ${cwN(D.rel)} · flight changes applied ${cwN(D.chg)} · pairings cancelled ${cwN(D.cnl)} · pairings created ${cwN(D.add)} · new assignments ${cwN(D.asg)} (draft)`)}</p>
@@ -19816,13 +19822,23 @@ function cwPrHtml(){if(PRV.busy)return `<p class="cwbusy">${esc(PRV.busy)}</p>`;
     ${sk?`<h5>${tL('제외된 변경','Left out')}</h5><ul class="cwul">${sk}</ul>`:''}${O.later?`<p class="msg">${tL(`45일 이후의 변경 ${cwN(O.later)}건은 다음 실행에서 처리합니다.`,`${cwN(O.later)} changes more than 45 days ahead are handled in the next run.`)}</p>`:''}
     <p class="msg">${tL('확정된 근무에서 해제되거나 시각이 변경되는 승무원에게는 알림이 발송됩니다. 신규 배정은 「작성 중」으로 저장되며, 스케줄을 확정하면 알림이 발송됩니다.','Crew released from a published duty, or whose published duty changes, are notified. New assignments are saved as drafts and notified when you publish.')}</p>
     <div class="cwact"><button class="btn pri" data-cw="prapply"${none?' disabled':''}>${tL('제안 적용','Apply proposal')}</button><button class="btn" data-cw="prx">${tL('닫기','Close')}</button></div></section>`;}
-async function cwPrApply(){const O=PRV.res;if(!O||PRV.busy)return;const s=O.stat;
+/* 적용 직전 확인(GPT PR 22): 제안을 만든 뒤 페어링 · 배정 · 유지할 수 없는 승무원 · 인사 변동이 달라졌으면 아무것도 저장하지 않음 */
+async function prStale(O){const ids=new Map();O.tgt.forEach(([id,rev])=>ids.set(id,rev));O.CHG.concat(O.CNL).forEach(X=>ids.set(X.P.id,X.P.rev));O.REL.forEach(r=>r.D.forEach(d=>ids.set(d.pair,d.rev)));
+  const PR=await cwPairs(O.win[0],O.win[1]);if(!PR.ok)return PR.err||tL('불러오지 못했습니다.','Could not load.');const by=new Map(PR.rows.map(p=>[p.id,p])),ST=tL('제안을 만든 후 스케줄이 변경되었습니다. 부분 재편성을 다시 실행하세요.','The schedule changed after this proposal was made. Run partial re-roster again.');
+  for(const [id,rev] of ids){const p=by.get(id);if(!p||p.st!=='open'||p.rev!==rev)return ST;}
+  for(const r of O.REL)for(const d of r.D){const c=(by.get(d.pair).crew||[]).find(c=>c.id===d.id);if(!c||c.st!==d.st)return ST;}
+  for(const X of O.CHG){const r=await gApi('POST',`crew/pairs/${X.P.id}`,Object.assign({},X.b,{dry:1})),key=L=>(L||[]).map(b=>b.uid).sort().join();if(!(r.ok||(r.bad&&r.bad.length))||key(r.bad)!==key(X.bad))return ST;}
+  if(O.hc.length){const h=await gApi('GET','crew/hrconf');if(!h.ok)return h.err||ST;const S=new Set((h.rows||[]).map(x=>x.id));if(O.hc.some(id=>!S.has(id)))return ST;}
+  return '';}
+async function cwPrApply(){if(PRV.busy)return;try{await cwPrApply0();}finally{if(PRV.busy){PRV.busy='';cwDraw();}}}
+async function cwPrApply0(){const O=PRV.res;if(!O)return;const s=O.stat;
   if(!await ask(tL(`부분 재편성 제안을 적용하시겠습니까?\n변경 반영 ${cwN(s.al)}건 · 배정 해제 ${cwN(s.rel)}명 · 신규 배정 ${cwN(s.asg)}명(작성 중)${s.open?` · 미배정 ${cwN(s.open)}명`:''}${s.note?`\n확정된 근무가 변경되는 승무원 ${cwN(s.note)}명에게 알림이 발송됩니다.`:''}`,`Apply the partial re-roster proposal?\n${cwN(s.al)} changes · ${cwN(s.rel)} released · ${cwN(s.asg)} new assignments (draft)${s.open?` · ${cwN(s.open)} still open`:''}${s.note?`\n${cwN(s.note)} crew with published duties are notified.`:''}`)))return;
   const say=async t=>{PRV.busy=t;cwDraw();await new Promise(r=>setTimeout(r,0));};
   if(await cwCfgSync()||O.sig!==cwCfgSig()){PRV.res=null;PRV.busy='';noticeMsg(tL('규정 값이 변경되었습니다. 부분 재편성을 다시 실행하세요.','The rule settings changed. Run partial re-roster again.'),1);cwDraw();return;}
+  await say(tL('제안을 만든 후 변경된 내용이 있는지 확인하는 중…','Checking that nothing changed since the proposal…'));{const st=await prStale(O);if(st){PRV.res=null;PRV.busy='';noticeMsg(st,1);await cwLoad();return;}}
   const L={rel:0,chg:0,cnl:0,add:0,asg:0,err:[]},badP=new Set(),PIDN={},done=(how,id)=>gApi('POST',`crew/alerts/${encodeURIComponent(id)}`,{how});
   await say(tL('배정을 해제하는 중…','Releasing assignments…'));
-  for(const r of O.REL)for(const d of r.D){const x=await gApi('POST','crew/unassign',{id:d.id});if(x.ok)L.rel++;else{L.err.push(`${r.nm} ${d.code}: ${i18nMsgL(x.err||'배정을 해제하지 못했습니다.')}`);badP.add(d.pair);}}
+  for(const r of O.REL)for(const d of r.D){const x=await gApi('POST','crew/unassign',{id:d.id,rev:d.rev});if(x.ok)L.rel++;else{L.err.push(`${r.nm} ${d.code}: ${i18nMsgL(x.err||'배정을 해제하지 못했습니다.')}`);badP.add(d.pair);}}
   await say(tL('운항편 변경을 반영하는 중…','Applying flight changes…'));
   for(const X of O.CHG){const r=await cwAlDo(X);if(r.ok){L.chg++;if(r.warn)L.err.push(i18nMsgL(r.msg));}else{L.err.push(`${X.P.code}: ${i18nMsgL(r.err)}`);badP.add(X.P.id);}}
   for(const X of O.CNL){const r=await cwAlDo(X);if(r.ok)L.cnl++;else L.err.push(`${X.P.code}: ${i18nMsgL(r.err)}`);}
@@ -19830,7 +19846,7 @@ async function cwPrApply(){const O=PRV.res;if(!O||PRV.busy)return;const s=O.stat
   await say(tL('신규 배정을 저장하는 중…','Saving new assignments…'));
   const rows=O.ASG.flatMap(a=>a.rws.map(x=>({pair:x.pair||PIDN[x.code],pos:x.pos,uid:x.uid,sby:x.sby,_r:a.rot,_n:a.nm,_c:x.code}))).filter(x=>x.pair&&!badP.has(x.pair)).sort((a,b)=>a.uid<b.uid?-1:a.uid>b.uid?1:0),n=rows.length,badR=new Set();let i=0;
   while(i<n){const us=new Set();let e=i;while(e<n&&e-i<600){us.add(rows[e].uid);if(us.size>40)break;e++;}const part=rows.slice(i,e),r=await gApi('POST','crew/plan',{rows:part.map(x=>({pair:x.pair,pos:x.pos,uid:x.uid,sby:x.sby})),more:e<n?1:0,cfgSig:O.sig});
-    if(!r.ok){L.err.push(i18nMsgL(r.err||'배정을 저장하지 못했습니다.'));part.forEach(x=>badR.add(x._r));break;}L.asg+=r.n;(r.bad||[]).forEach(b=>{const x=part[b[0]];if(x){badR.add(x._r);L.err.push(`${x._n} ${x._c}: ${i18nMsgL(b[1])}`);}});i=e;}
+    if(!r.ok){L.err.push(i18nMsgL(r.err||'배정을 저장하지 못했습니다.'));rows.slice(i).forEach(x=>badR.add(x._r));break;}   /* 보내지 못한 뒤 묶음의 로테이션도 실패로(GPT PR 22) */L.asg+=r.n;(r.bad||[]).forEach(b=>{const x=part[b[0]];if(x){badR.add(x._r);L.err.push(`${x._n} ${x._c}: ${i18nMsgL(b[1])}`);}});i=e;}
   /* 추가편 알림은 모든 자리가 채워졌을 때만 종료 */
   for(const N of O.NEW){if(N.fail||badR.has(N.r0.code)||O.OPEN.some(o=>o.rot===N.r0.code))continue;const c=O.ASG.filter(a=>a.rot===N.r0.code).length;for(const id of N.ids)await done(`페어링 ${N.r0.code} 생성 · 자동 배정 ${c}명`,id);}
   PRV.busy='';PRV.res=null;PRV.done=Object.assign(L,{d0:O.d0});noticeMsg(L.err.length?tL(`부분 재편성을 적용했습니다. 처리하지 못한 항목이 ${cwN(L.err.length)}건 있습니다.`,`Partial re-roster applied. ${cwN(L.err.length)} items could not be handled.`):tL('부분 재편성을 적용했습니다.','Partial re-roster applied.'),L.err.length?1:0);CW.people=null;await cwLoad();}
@@ -23953,6 +23969,8 @@ const I18N_MSG=Object.assign(Object.create(null),{
 "페어링 {0}를 생성하고 {1}건을 배정했습니다(작성 중). 미배정 인원 {2}명이 남아 있어 알림은 유지됩니다. 페어링에서 배정한 후 「처리 완료」를 선택하세요.":"Pairing {0} created and {1} assigned (draft). {2} positions are still open, so the alert stays. Assign them in the pairing, then select Done.",
 "모의 편성":"Simulation",
 "배정 형평성":"Assignment balance",
+"배정을 해제하지 못했습니다.":"Could not release the assignment.",
+"배정을 저장하지 못했습니다.":"Could not save the assignments.",
 "희망 휴무 현황":"Day-off requests",
 "자료를 준비하는 중입니다. 잠시 후 다시 시도해 주세요.":"The data is being prepared. Try again shortly.",
 "희망 휴무 날짜를 확인해 주세요.":"Check the requested days.",

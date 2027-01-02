@@ -6383,7 +6383,9 @@ async function crewApi(R) {
   if (p[1] === 'unassign' && m === 'POST') {   // 짜는 중 = 지움, 공지됨 = 취소로 변경하고 본인에게 알림
     const r = await db.prepare(`SELECT * FROM wk_duties WHERE id=? AND src='crew' AND ref<>''`).bind(str(b.id, 40)).first(), P = r ? await userOf(r.uid) : null; if (!r || !P || !aclCan(GC, u, 3, P)) return NF();
     if (r.st === 'done' || r.st === 'cancel') return E(r.st === 'done' ? '운항이 종료된 근무는 배정을 해제할 수 없습니다.' : '이미 취소된 배정입니다.', 409); if (await closed(r.ym)) return E('마감된 달입니다.', 409);
-    const r0 = await run([crGuard(db, `EXISTS (SELECT 1 FROM wk_duties WHERE id=? AND st=?)`, r.id, r.st), crGuard(db, WK_OPEN, r.ym), voidSw(r.id), r.st === 'plan' ? db.prepare(`DELETE FROM wk_duties WHERE id=?`).bind(r.id) : db.prepare(`UPDATE wk_duties SET st='cancel', ack_t=0, u=? WHERE id=?`).bind(t, r.id)]); if (r0) return r0;
+    /* 3.209.0 부분 재편성(GPT PR 22): rev를 보내면 그 페어링이 제안을 만든 때 그대로일 때만 해제 — 그 사이 다른 담당자가 페어링을 수정했으면 해제하지 않음 */
+    const pv0 = b.rev != null ? Math.floor(Number(b.rev)) : null; if (pv0 != null) { const pr = await db.prepare(`SELECT rev, st FROM cr_pairs WHERE id=?`).bind(r.ref).first(); if (!pr || pr.st !== 'open' || pr.rev !== pv0) return E(CR_RACE, 409); }
+    const r0 = await run((pv0 != null ? [crGuard(db, `EXISTS (SELECT 1 FROM cr_pairs WHERE id=? AND st='open' AND rev=?)`, r.ref, pv0)] : []).concat([crGuard(db, `EXISTS (SELECT 1 FROM wk_duties WHERE id=? AND st=?)`, r.id, r.st), crGuard(db, WK_OPEN, r.ym), voidSw(r.id), r.st === 'plan' ? db.prepare(`DELETE FROM wk_duties WHERE id=?`).bind(r.id) : db.prepare(`UPDATE wk_duties SET st='cancel', ack_t=0, u=? WHERE id=?`).bind(t, r.id)])); if (r0) return r0;
     await audit(R, 'cr_unassign', `${r.pym ? '[확정 후] ' : await ap(r.ym)}${r.note} ${r.pos} ${P.nm} ${r.st}`); if (r.st === 'pub') await crNote(R, [{ uid: r.uid, ttl: `[근무 취소] ${r.note}`, ln: [`${day(r.s)} ~ ${day(r.e)}`, '내 스케줄에서 확인해 주세요.'] }]); return J({ ok: true });
   }
   if (p[1] === 'publish' && m === 'POST') {   // 기간 안의 「짜는 중」 배정을 공지 — 사람마다 한 문장, 바뀐 사람에게만 알림. 몇 번 눌러도 같은 결과

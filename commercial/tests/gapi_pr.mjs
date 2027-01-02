@@ -38,4 +38,10 @@ const snap = () => JSON.stringify([one(`SELECT s, e, rev, legs FROM cr_pairs WHE
 [s, r] = await call(CS, 'POST', `crew/pairs/${pid}`, body(t0, t0 + 11 * H, { rev: rev() + 1, dry: 1 })); ck(s === 409 && !r.bad, '확인만: 다른 사람이 먼저 수정했으면 409', [s, r]);
 [s] = await call(N[0], 'POST', `crew/pairs/${pid}`, body(t0, t0 + 8 * H + 10 * 6e4, { rev: rev(), dry: 1 })); ck(s === 404 && snap() === z0, '편성 권한이 없으면 확인도 불가', s);
 [s, r] = await call(CS, 'POST', `crew/pairs/${pid}`, body(t0, t0 + 8 * H + 10 * 6e4, { rev: rev() })); ck(s === 200 && !r.dry && one(`SELECT e FROM cr_pairs WHERE id=?`, pid).e === t0 + 8 * H + 10 * 6e4 && snap() !== z0, '확인 표시가 없으면 전과 같이 저장', [s, r]);
+/* GPT PR 22: 해제에 페어링 판 번호를 보내면 그 사이 수정된 페어링의 배정은 해제하지 않음 */
+{ const d0 = one(`SELECT id FROM wk_duties WHERE ref=? AND uid=? AND st='pub'`, pid, N[0].id).id, z1 = snap();
+  [s, r] = await call(CS, 'POST', 'crew/unassign', { id: d0, rev: rev() - 1 }); ck(s === 409 && snap() === z1, '해제: 제안 때와 페어링 판이 다르면 409 · 그대로', [s, r]);
+  [s, r] = await call(CS, 'POST', 'crew/unassign', { id: d0, rev: 'x' }); ck(s === 409 && snap() === z1, '해제: 판 번호가 숫자가 아니어도 해제하지 않음', [s, r]);
+  [s, r] = await call(CS, 'POST', 'crew/unassign', { id: d0, rev: rev() }); ck(s === 200 && one(`SELECT st FROM wk_duties WHERE id=?`, d0).st === 'cancel', '해제: 판이 같으면 해제(확정 근무는 취소로)', [s, r]);
+  const d1 = one(`SELECT id FROM wk_duties WHERE ref=? AND uid=? AND st='pub'`, pid, N[1].id).id; [s, r] = await call(CS, 'POST', 'crew/unassign', { id: d1 }); ck(s === 200, '해제: 판 번호 없이 보내면 전과 같이 해제', [s, r]); }
 console.log(`\n== gapi_pr: ${OKN} ok / ${BAD.length} FAIL`, BAD); fs.unlinkSync(tmp); process.exit(BAD.length ? 1 : 0);

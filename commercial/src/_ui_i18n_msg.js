@@ -273,6 +273,8 @@ const I18N_MSG=Object.assign(Object.create(null),{
 "페어링 {0}를 생성하고 {1}건을 배정했습니다(작성 중). 미배정 인원 {2}명이 남아 있어 알림은 유지됩니다. 페어링에서 배정한 후 「처리 완료」를 선택하세요.":"Pairing {0} created and {1} assigned (draft). {2} positions are still open, so the alert stays. Assign them in the pairing, then select Done.",
 "모의 편성":"Simulation",
 "배정 형평성":"Assignment balance",
+"배정을 해제하지 못했습니다.":"Could not release the assignment.",
+"배정을 저장하지 못했습니다.":"Could not save the assignments.",
 "희망 휴무 현황":"Day-off requests",
 "자료를 준비하는 중입니다. 잠시 후 다시 시도해 주세요.":"The data is being prepared. Try again shortly.",
 "희망 휴무 날짜를 확인해 주세요.":"Check the requested days.",
