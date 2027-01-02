@@ -21,14 +21,14 @@ function lgMeLabel(x){return x?esc(x.nm)+(x.dept?` <small>· ${esc(SDL.lang==='e
 const LG_SSO=(()=>{try{const q=new URLSearchParams(location.search),v=q.get('sso')||'';if(q.has('sso')){q.delete('sso');const s=q.toString();history.replaceState(null,'',location.pathname+(s?'?'+s:'')+location.hash);}return /^[a-z0-9]{1,8}$/.test(v)?v:'';}catch(e){return '';}})();
 const LG_SSOM={cancel:'로그인이 취소되었습니다.',retry:'로그인 시간이 지났거나 이미 처리되었습니다. 다시 로그인해 주세요.',wait:'회사 계정은 확인했지만, 아직 이 사이트의 직원 계정과 연결되지 않았습니다. 관리자에게 연결을 요청해 주세요.',multi:'같은 전자우편을 사용하는 직원 계정이 여러 개라 연결하지 못했습니다. 관리자에게 문의해 주세요.',limit:'로그인 시도가 많습니다. 잠시 후 다시 시도해 주세요.',full:'회사 계정은 확인했지만, 지금은 연결 요청을 접수할 수 없습니다. 관리자에게 문의해 주세요.',err:'회사 계정으로 로그인하지 못했습니다. 잠시 후 다시 시도해 주세요.'};
 /* 화면 전환 */
-function lgShow(v,msg,ok){LG.view=v;const L=$('login');L.hidden=false;L.classList.remove('lgpre');L.removeAttribute('aria-busy');{const im=L.querySelector('.lgimg');if(im&&im.dataset.src&&!im.getAttribute('src'))im.src=im.dataset.src;}document.body.classList.add('lgon');
+function lgShow(v,msg,ok){LG.view=v;if(v==='login'&&!msg)try{if(sessionStorage.getItem('sdGateOk')){msg=tL('입장 코드가 확인되었습니다. 안내받은 ID로 로그인하세요.','Access code accepted. Sign in with the ID you were given.');ok=1;}}catch(e){}   /* 3.210.2 입장 코드로 들어온 직후 */const L=$('login');L.hidden=false;L.classList.remove('lgpre');L.removeAttribute('aria-busy');{const im=L.querySelector('.lgimg');if(im&&im.dataset.src&&!im.getAttribute('src'))im.src=im.dataset.src;}document.body.classList.add('lgon');
   for(const k of ['wait','setup','login','change','forgot','issued','sso2'])$('lg_'+k).hidden=k!==v;
   const m=$('lg_'+v).querySelector('.lgmsg');if(m){m.textContent=msg||'';m.classList.toggle('ok',!!ok);}
   if(v==='login'){$('lgId').value=$('lgId').value||'';$('lgKeep').checked=lgKept();$('lgN').textContent=i18nMsgL(`등록 계정 ${lgUsers().length}개`);}
   if(v==='change'&&LG.cur){$('lgChWho').innerHTML=`${esc(LG.cur.lid||'')} · ${lgMeLabel(LG.cur)}`;$('lgChWhy').textContent=LG.cur.pin?'관리자가 발급한 임시 비밀번호입니다. 사용할 새 비밀번호를 지정해 주세요.':'아직 비밀번호가 없는 계정입니다. 사용할 비밀번호를 지정해 주세요.';}
   document.querySelectorAll('.lghub').forEach(b=>b.hidden=!canDir());try{lgSrvUi(v);}catch(e){}
   setTimeout(()=>{const f=$('lg_'+v).querySelector('input:not([type=checkbox]):not([type=file])');const a=document.activeElement,typing=a&&a!==f&&a.tagName==='INPUT'&&$('lg_'+v).contains(a);if(f&&!typing&&!('ontouchstart' in window))f.focus();},50);}   /* 3.151.0 · 3.155.1: 이미 다른 칸을 누른 상태면 커서를 옮기지 않음(아직 비어 있어도) */
-function lgHide(){const L=$('login');L.hidden=true;L.classList.remove('lgpre');L.removeAttribute('aria-busy');document.body.classList.remove('lgon');}
+function lgHide(){try{sessionStorage.removeItem('sdGateOk');}catch(e){}const L=$('login');L.hidden=true;L.classList.remove('lgpre');L.removeAttribute('aria-busy');document.body.classList.remove('lgon');}
 function lgMsg(t,ok){const m=$('lg_'+LG.view).querySelector('.lgmsg');if(m){m.textContent=t;m.classList.toggle('ok',!!ok);}}
 /* 로그인 완료 */
 function lgEnter(x,keep,silent){AUTH.ok=true;if(!POP&&!TABOFF)try{POPBC&&POPBC.postMessage({t:'auth',i:x.id});}catch(e){}   // 3.44.4(S44-02): 분리 창에 계정 알림
