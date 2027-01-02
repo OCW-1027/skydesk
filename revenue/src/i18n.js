@@ -2,12 +2,12 @@
    화면 함수는 한국어로 그린다. 영어를 고르면 그려진 화면의 글자(본문 · 단추 · 안내 · 툴팁 · 입력 안내)를 사전(src/i18n_en.js)으로 바꾼다.
    - 계산 · 저장 · 검사는 언어와 무관(같은 엔진). 사전에 없는 문구는 한국어 그대로 둔다(단계별 번역).
    - 사전 열쇠: 숫자를 #으로 바꾼 문구(예: 「전체 #건」 → 「All #」). 번역문의 #에 원문 숫자를 차례로 넣는다.
-   - 언어 선택: 주소의 ?lang=en · ?lang=ko, 또는 상단 단추(이 브라우저에 기억) */
+   - 언어 선택: 주소의 ?lang=en · ?lang=ko, 또는 상단 단추(이 브라우저에 기억). 고른 적이 없으면 첫 로그인 화면에서 고른 언어(sdGateL) */
 (function(){
 'use strict';
 const RV=window.RV,U=window.UI,LS='sdr-lang';
 const qs=new URLSearchParams(location.search).get('lang');
-let lang='ko';try{lang=qs==='en'||qs==='ko'?qs:(localStorage.getItem(LS)==='en'?'en':'ko');if(qs)localStorage.setItem(LS,qs);}catch(e){if(qs==='en')lang='en';}
+let lang='ko';try{lang=qs==='en'||qs==='ko'?qs:((localStorage.getItem(LS)||localStorage.getItem('sdGateL'))==='en'?'en':'ko');if(qs)localStorage.setItem(LS,qs);}catch(e){if(qs==='en')lang='en';}
 RV.LANG=lang;U.lang=()=>lang;
 const EN=window.RV_EN||{},NM=window.RV_EN_NM||{},HAN=/[가-힣]/,NUM=/\d[\d,.]*/g,miss=new Set();U.i18nMiss=miss;
 const SKIP={SCRIPT:1,STYLE:1,TEXTAREA:1,CODE:1,PRE:1};

@@ -4391,8 +4391,8 @@
 "pm:없음": "None",
 "em:장": "tickets",
 "us:#명": "#",
-"항공사 수입관리 재무 업무 — 판매 대금 수납 · 심사 · 정산 · 월 마감": "Airline revenue accounting — sales collections · audit · settlement · month-end close",
-"수입관리 재무 업무 시스템": "Revenue accounting system",
+"수입관리 업무 시스템 — 판매 대금 수납 · 심사 · 정산 · 월 마감": "Revenue accounting system — Receipts · Audit · Settlement · Month-end close",
+"수입관리 업무 시스템": "Revenue accounting system",
 "시연 계정 선택": "Choose a demo account",
 "계정을 선택하면 그 역할로 시작합니다. 역할에 따라 메뉴와 처리 범위가 다릅니다.": "Select an account to enter with that role. Menus and permitted actions differ by role.",
 "가상 자료를 준비하고 있습니다. 잠시 기다려 주십시오.": "Preparing fictional data. Please wait.",
@@ -4406,6 +4406,6 @@
 "계정 · 권한 관리": "Accounts · permissions",
 "바로 시작": "Start now",
 "시연 경로 따라가기": "Follow the guided demo",
-"비밀번호 없이 여는 시연용 화면입니다. 자료는 모두 가상이며, 처리 내용은 이 브라우저에만 저장됩니다.": "This demo opens without a password. All data is fictional, and your work is saved only in this browser.",
+"시연용 화면입니다. 자료는 모두 가상이며, 처리 내용은 이 브라우저에만 저장됩니다.": "This is a demo. All data is fictional, and your work is saved only in this browser.",
 "로그아웃": "Sign out"
 }

@@ -11,10 +11,10 @@ const on=()=>!box.hidden;
 const draw=()=>{const en=RV.LANG==='en',dis=ready?'':' disabled';
   $('#lgC').innerHTML=`<div class="lg-g" data-noi18n><button type="button" data-lg="ko" class="${en?'':'on'}">한국어</button><button type="button" data-lg="en" class="${en?'on':''}">English</button></div>
     <h1 id="lgT">시연 계정 선택</h1><p>${ready?'계정을 선택하면 그 역할로 시작합니다. 역할에 따라 메뉴와 처리 범위가 다릅니다.':'가상 자료를 준비하고 있습니다. 잠시 기다려 주십시오.'}</p>
-    <div class="lg-u">${LIST.map(([id,w])=>{const u=ready?U.USERS[id]:null;return ready&&!u?'':`<button type="button" data-act="login" data-id="${id}"${ready&&u.st==='on'?'':' disabled'}><b>${u?esc(u.nm):'—'}</b><span>${u?`<i style="font-style:normal">${esc(u.dept)}</i> · <i style="font-style:normal">${esc(u.title)}</i>`:'&nbsp;'}</span><small>${w}</small></button>`;}).join('')}</div>
+    <div class="lg-u">${LIST.map(([id,w])=>{const u=ready?U.USERS[id]:null;return ready&&!u?'':`<button type="button" data-act="login" data-id="${id}"${ready&&u.st==='on'?'':' disabled'}><b>${u?esc(u.nm):'—'}</b><span>${u?`<i style="font-style:normal">${esc(u.dept)}</i>&nbsp;· <i style="font-style:normal">${esc(u.title)}</i>`:'&nbsp;'}</span><small>${w}</small></button>`;}).join('')}</div>
     <button type="button" class="lg-b" id="lgGo" data-act="login"${dis}>바로 시작</button>
     <button type="button" class="lg-b g" data-act="loginTour"${dis}>시연 경로 따라가기</button>
-    <p class="lg-f">비밀번호 없이 여는 시연용 화면입니다. 자료는 모두 가상이며, 처리 내용은 이 브라우저에만 저장됩니다. <span data-noi18n>© ac-note.com</span></p>`;};
+    <p class="lg-f">시연용 화면입니다. 자료는 모두 가상이며, 처리 내용은 이 브라우저에만 저장됩니다. <span data-noi18n>© ac-note.com</span></p>`;};
 const lock=v=>{H.classList.toggle('lgon',v);REST.forEach(s=>{const e=$(s);if(e)e.inert=v;});};
 const open=()=>{box.hidden=false;lock(true);draw();const f=$('#lgGo');if(f&&ready)f.focus({preventScroll:true});box.scrollTop=0;};
 const close=()=>{box.hidden=true;lock(false);try{localStorage.setItem(KEY,day());}catch(e){}

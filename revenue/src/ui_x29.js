@@ -9,7 +9,7 @@ const fx=s=>{s=s.replace(/ · /g,NB+'· ').replace(/−(?=[₩$€£¥฿\d])/g,
 const SEL='p,li,dd,dt,small,h1,h2,h3,td,th,.lead,.note,.prob';
 const DT=/^\s*(\d{4}-)?\d\d-\d\d( \([^)]{1,4}\))?(\s*~\s*(\d{4}-)?\d\d-\d\d)?\s*$/;
 const one=t=>{const s=t.data;if(DT.test(s)&&t.parentElement&&t.parentElement.tagName==='TD'){t.parentElement.classList.add('dt1');return;}   /* 날짜 칸은 한 줄 */
-  if(s.length<4||!(s.includes(' · ')||s.includes('−')||!EN&&/[」)(]/.test(s))||EN&&HAN.test(s))return;const e=t.parentElement;if(!e||!e.closest(SEL)||e.closest('script,style,textarea,svg,code'))return;const n=fx(s);if(n!==s)t.data=n;};
+  if(s.length<4||!(s.includes(' · ')||s.includes('−')||!EN&&/[」)(]/.test(s))||EN&&HAN.test(s))return;const e=t.parentElement;if(!e||!e.closest(SEL)||e.closest('script,style,textarea,svg,code,.lg-l,.lg-h'))return;const n=fx(s);if(n!==s)t.data=n;};
 const node=n=>{if(n.nodeType===3)one(n);else if(n.nodeType===1){const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT);let t;while(t=w.nextNode())one(t);}};
 const mo=new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')one(m.target);else m.addedNodes.forEach(node);}});
 for(const id of ['pg','sheet','login']){const el=document.getElementById(id);if(el){node(el);mo.observe(el,{childList:true,characterData:true,subtree:true});}}
