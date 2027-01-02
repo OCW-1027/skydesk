@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """SkyDesk Revenue — 한 파일 HTML로 묶기: python3 build.py"""
 import pathlib,re,sys
-B='0.24.5'
+B='0.24.6'
 R=pathlib.Path(__file__).parent;S=R/'src'
 rd=lambda n:(S/n).read_text(encoding='utf-8')
 import json
@@ -43,6 +43,17 @@ def ko_check():
     return bad
 _b=ko_check()
 if _b:sys.exit('한국어 문장 기준에 맞지 않는 표현 '+str(len(_b))+'곳\n'+'\n'.join(_b[:60]))
+# v0.24.6: 세 시스템의 공통 로그인 화면 원본(Works의 login_common.js)과 계정 선택 화면이 어긋나면 멈춤. 저장소 전체가 있을 때만 확인
+LGC_CSS='66861f467380b5c3';_L=R.parent/'commercial'/'src'/'login_common.js'
+if _L.exists():
+    _c=json.loads(subprocess.run(['node','-e',"const L=new Function(require('fs').readFileSync(process.argv[1],'utf8')+';return LGC')();console.log(JSON.stringify({s:L.SYS.revenue,css:L.CSS,mark:L.page({sys:'revenue',nonce:'n'}).match(/<svg class=.lgmark.[^>]*>([^]*?)<.svg>/)[1]}))",str(_L)],capture_output=True,text=True,encoding='utf-8',check=True).stdout)
+    import hashlib
+    _e=[];_d=json.loads(rd('i18n_en.json'))
+    if hashlib.sha256(_c['css'].encode()).hexdigest()[:16]!=LGC_CSS:_e.append('모양(CSS) — style.css의 .lg- 묶음을 맞춘 뒤 LGC_CSS를 새 값으로')
+    if _c['mark'] not in rd('body.html'):_e.append('로고')
+    for _k in ('sub','desc'):
+        if _c['s'][_k]['ko'] not in rd('body.html') or _d.get(_c['s'][_k]['ko'])!=_c['s'][_k]['en']:_e.append('설명 '+_k)
+    if _e:sys.exit('공통 로그인 화면 원본(commercial/src/login_common.js)이 바뀜: '+', '.join(_e))
 (R/'dist').mkdir(exist_ok=True);(R/'dist'/'index.html').write_text(html,encoding='utf-8')
 for n in ('app.webmanifest','icon-192.png','icon-512.png','login_bg.webp'):(R/'dist'/n).write_bytes((R/'pwa'/n).read_bytes())   # v0.23.3 휴대폰 설치 정보 · 아이콘
 print('build',B,len(html.encode('utf-8'))//1024,'KB')
