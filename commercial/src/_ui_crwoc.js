@@ -22,12 +22,12 @@ function ocDuty(q,o){o=o||{};const p=q.p,d={id:o.id||p.id,kind:p.kind,s:o.s!=nul
   G.forEach((z,i)=>{if(o.from!=null&&i<o.from)return;if(o.upto!=null&&i>=o.upto)return;const x=o.proj?z.x:null;if(x&&x.cnl)return;const mv=x&&!x.fixD&&i>=q.i0?add:0;
     d.legs.push({dep:(x?x.dep*6e4:z.g.dep)+mv,arr:(x?x.arr*6e4:z.g.arr)+(x&&x.fixA?0:mv),from:z.g.from,to:z.g.to,dh:z.g.dh?1:0});});
   if(d.legs.length){if(o.proj||o.from!=null||o.upto!=null)d.e=d.legs[d.legs.length-1].arr+deb;}else if(o.upto!=null)d.e=d.s;if(d.e<=d.s)d.e=d.s+6e4;return d;}
-function cwOcCalc(T,S){const A=CW.apP,cfg=CREWR.config(((CW.cfg||{}).set||{}).rules||{}),AU=ocAuto(),tz=cwBcTz(T),CH=ocChart(T,S),X=CH.X,find=ocFinder(CH.L,X),P={},by={},PR=[],RS={};(CW.people||[]).forEach(p=>P[p.uid]=p);
-  for(const p of A.rows){if(p.st!=='open')continue;const crew=(p.crew||[]).filter(c=>(c.st==='pub'||c.st==='plan'||c.st==='done')&&P[c.uid]),q={p,crew,G:(p.legs||[]).map(g=>({g,x:find(g)})),i0:0};PR.push(q);crew.forEach(c=>{(by[c.uid]=by[c.uid]||[]).push(q);if(c.rs>p.s)RS[c.uid+'|'+p.id]=c.rs;});   /* rs = 대기 호출로 늦춘 그 사람의 출근 시각 */
+function cwOcCalc(T,S){const A=CW.apP,cfg=CREWR.config(((CW.cfg||{}).set||{}).rules||{}),AU=ocAuto(),tz=cwBcTz(T),CH=ocChart(T,S),X=CH.X,find=ocFinder(CH.L,X),P={},by={},PR=[],RS={},RE={};(CW.people||[]).forEach(p=>P[p.uid]=p);
+  for(const p of A.rows){if(p.st!=='open')continue;const crew=(p.crew||[]).filter(c=>(c.st==='pub'||c.st==='plan'||c.st==='done')&&P[c.uid]),q={p,crew,G:(p.legs||[]).map(g=>({g,x:find(g)})),i0:0};PR.push(q);crew.forEach(c=>{(by[c.uid]=by[c.uid]||[]).push(q);if(c.rs>p.s)RS[c.uid+'|'+p.id]=c.rs;if(c.re>p.s)RE[c.uid+'|'+p.id]=c.re;});   /* rs = 대기 호출로 늦춘 그 사람의 출근 시각 */
     if(p.kind==='flt'&&crew.length)for(let i=1;i<q.G.length;i++){const a=q.G[i-1].x,b=q.G[i].x;if(a&&b&&a!==b&&!q.G[i].g.dh)CH.cons.push({a,b,gap:Math.max(0,Math.min(AU.sitMin,b.l.dep0-a.l.arr0)),k:'cr',pair:p.code});}}
   CH.run();for(const q of PR){const i=q.G.findIndex(z=>z.x&&!z.x.fixD&&!z.x.cnl);q.i0=i<0?q.G.length:i;}
   for(const u in by)by[u].sort((x,y)=>x.p.s-y.p.s);
-  const per=u=>({id:u.uid,role:ocRole(u),base:u.base||'',quals:[]}),B0=new Map(),own=(uid,x,d)=>{const v=d&&d.id===x.p.id&&RS[uid+'|'+x.p.id];if(v&&d.s<v&&v<d.e)d.s=v;return d;};
+  const per=u=>({id:u.uid,role:ocRole(u),base:u.base||'',quals:[]}),B0=new Map(),own=(uid,x,d)=>{const v=d&&d.id===x.p.id&&RS[uid+'|'+x.p.id];if(v&&d.s<v&&v<d.e)d.s=v;const w=d&&d.id===x.p.id&&RE[uid+'|'+x.p.id];if(w&&d.s<w&&w<d.e)d.e=w;return d;};
   const chk=(uid,Ls)=>CREWR.checkPerson(per(P[uid]),Ls,cfg,{tz,known:A.lo}).findings.filter(f=>f.sev==='v');
   const base=uid=>{let b=B0.get(uid);if(!b){b=new Set(chk(uid,by[uid].map(x=>own(uid,x,ocDuty(x)))).map(f=>f.code+'|'+f.duty));B0.set(uid,b);}return b;};
   /* 한 사람의 근무 목록을 바꿔 점검: mod(q) → 근무 줄(없으면 그 근무를 뺌), extra = 더 넣을 줄. 계획 시각으로도 걸리던 것은 뺌 */
@@ -59,7 +59,8 @@ function cwOcAlt(R,r){const q=r.q,p=q.p,T=R.T,G=q.G,f=G[q.i0],FILL=Object.assign
         for(const y of z.crew){const u=R.P[y.uid];if(y.st==='done'||!u||!u.on||used.has(y.uid)||ocRole(u)!==role||!(FILL[v.c.pos]||[v.c.pos]).includes(u.rank))continue;if(cwBaseOf(u.base||'')!==cwBaseOf(p.base||v.u.base||''))continue;
           if(p.acType&&(role==='fc'||(u.types||[]).length)&&!CREWR.typeOk(u.types||[],p.acType))continue;if(q.crew.some(c=>c.uid===y.uid))continue;
           if(cwReqMissNm(p,v.c.pos,u.q))continue;   /* 3.202.0 자격 요건 관리: 그 자리에 필요한 자격이 없는 대기 승무원은 후보에서 뺌 */
-          if(!clean(y.uid,x=>x===z?null:R.pj(x),[nd]))continue;cs.push({y,u,z});}}
+          /* 3.210.0 이미 시작한 공항 대기에서 호출하면 대기 시작 시각부터 비행근무시간에 들어감 — 서버와 같은 판정 */
+          if(!clean(y.uid,x=>x!==z?R.pj(x):z.p.kind==='asb'&&T>=z.p.s&&r1>z.p.s?Object.assign(R.pj(x),{e:Math.min(z.p.e,r1)}):null,[nd]))continue;cs.push({y,u,z});}}
       cs.sort((a,b)=>(b.z.p.kind==='asb')-(a.z.p.kind==='asb')||(a.u.nm<b.u.nm?-1:1));const top=cs.slice(0,1);if(top[0])used.add(top[0].y.uid);o.sby.push({c:v.c,u:v.u,cands:top});}}
   /* 2-1) 다음 근무 전 휴식이 부족하면 다음 근무의 출근을 늦춤 */
   {let need=0,nid='';r.F.forEach(v=>v.f.forEach(f=>{if(f.duty!==p.id&&f.lim-f.val>need){need=f.lim-f.val;nid=f.duty;}}));const nx=nid&&R.PR.find(z=>z.p.id===nid);if(nx)o.nxt={z:nx,s0:nx.p.s,s1:nx.p.s+Math.ceil(need*12-1e-6)*5*6e4};}

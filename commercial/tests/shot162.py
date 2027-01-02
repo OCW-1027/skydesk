@@ -34,7 +34,7 @@ async def main():
                 chk(r['sw']<=r['iw'] and not r['wrap'],f'{tag}: 가로 스크롤 없음 · 단추 글자 줄바꿈 없음',r)
             A=await open_as(cka,1440,900,'crw');await A.wait_for_selector('#cwMain .cwhtop',timeout=60000);await A.click('#cwSide [data-v="bd"]');await A.wait_for_selector('#cwMain .cwboard',timeout=30000)   # 3.203.0 첫 화면은 월간 작업 현황
             r=await A.evaluate("({side:[...document.querySelectorAll('#cwSide .gwnav button span')].map(x=>x.textContent),rows:document.querySelectorAll('.cwboard .cwgr:not(.cwhd)').length,cells:document.querySelectorAll('.cwcell').length,gap:document.querySelectorAll('.cwgap').length,tab:!!document.querySelector('#tabCrw:not([hidden])')})")
-            chk([x for x in r['side'] if x not in ('규정 값 설정','팀 스케줄')]==['월간 작업 현황','월간 편성','스케줄 계획','페어링','확정 스케줄','편성 필요','확정 후 변경','근무 교환','당일 통제','공항별 현황','승무원 명부','자격 요건 관리','규정 점검','지난달 스케줄','수정 이력'],'메뉴: 편성 권한 기준(규정 값 설정은 관리 권한일 때만, W522-09)',r['side'])
+            chk([x for x in r['side'] if x not in ('규정 값 설정','팀 스케줄')]==['월간 작업 현황','월간 편성','스케줄 계획','페어링','희망 휴무 현황','배정 형평성','확정 스케줄','편성 필요','확정 후 변경','근무 교환','당일 통제','공항별 현황','승무원 명부','자격 요건 관리','규정 점검','지난달 스케줄','수정 이력'],'메뉴: 편성 권한 기준(규정 값 설정은 관리 권한일 때만, W522-09)',r['side'])
             chk(r['tab'] and r['rows']>=16 and r['cells']>20 and r['gap']>0,'보드: 운항 탭 · 메뉴 · 승무원 행 · 근무 칸 · 빈 자리',r);await layout(A,'스케줄 보드 PC','#pCrw')
             await A.screenshot(path=os.path.join(HERE,'shot162_board.png'),full_page=True)
             await A.click('[data-cw="job"][data-v="fc"]');await A.wait_for_timeout(200);n=await A.evaluate("document.querySelectorAll('.cwboard .cwgr:not(.cwhd)').length");chk(n==7,'직군 칩 「운항」 → 7명(3.51.0 운항승무2팀장 추가)',n);await A.click('[data-cw="job"][data-v=""]')
@@ -69,7 +69,7 @@ async def main():
             st,j,_=call('POST','crew/assign',{'pair':pid,'pos':'CC','uid':uid},cka);chk(st==200,'시험 승무원 배정',j);st,j,_=call('POST','crew/publish',{'from':ps-3600000,'to':ps+3600000},cka);chk(st==200 and j.get('n',0)>=1,'공지',j)
             C=await open_as(ckc,1440,900,'crw');await A.wait_for_timeout(300);await C.wait_for_selector('.cwduty',timeout=30000)
             r=await C.evaluate("({side:[...document.querySelectorAll('#cwSide .gwnav button span')].map(x=>x.textContent),duty:[...document.querySelectorAll('.cwduty')].map(x=>x.innerText.replace(/\\s+/g,' ')),ack:!!document.querySelector('#cwBar [data-cw=ackall]')})")
-            chk(r['side']==['내 스케줄','근무 교환'] and any('T162-TEST' in x and '미확인' in x for x in r['duty']) and r['ack'],'승무원: 내 스케줄 · 공지된 근무 · 수령 확인 대기',r);await layout(C,'내 스케줄 PC','#pCrw')
+            chk(r['side']==['내 스케줄','희망 휴무','근무 교환'] and any('T162-TEST' in x and '미확인' in x for x in r['duty']) and r['ack'],'승무원: 내 스케줄 · 공지된 근무 · 수령 확인 대기',r);await layout(C,'내 스케줄 PC','#pCrw')
             await C.click('#cwBar [data-cw=ackall]');await C.wait_for_timeout(1500);t=await C.inner_text('#cwMain');chk('미확인' not in t,'수령 확인 → 표시 없어짐')
             # 날짜에 따라 시연 근무가 그 시간에 겹칠 수 있음 — 받을 사람(탁예나)의 겹치는 근무를 비워 둠(시험 전제)
             st,pp,_=call('GET','crew/people',None,cka);tk=[x['uid'] for x in pp['rows'] if x['nm']=='탁예나']

@@ -248,6 +248,7 @@ Later report for the next duty|Rest before the next duty is too short|Tells you 
 Duty swap candidate|Another duty departs from the same airport|Shows a duty where both crews stay within limits if they swap.
 Operate after rest|The crew have already flown a sector|The earliest time the crew can report again after minimum rest.
 Aircraft options|The flight is late because of the aircraft|Opens the bar chart window that compares another aircraft, delayed operation and cancellation.
+@tip If you call someone whose airport standby has already started, the flight duty period counts from the start of the standby. Home standby is not counted.
 @tip When you call standby crew, their report time follows the delayed departure. The called crew member sees that report time in 「My schedule」.
 @warn 28-day and annual totals are not calculated here. Check them in 「Compliance」.
 ### Registering the qualifications a flight needs
@@ -285,7 +286,10 @@ Unconfirmed|The crew member has not acknowledged|Send a reminder
 4) **Unavailable periods**. Leave, joining and leaving dates come from HR automatically.
 5) Use **Edit** to change rank, type and monthly limit.
 ### Company rule values
-Under 「Rule settings」, set report time, minimum days off per month, flight hour limits, the standby ratio and more. Leave a value empty to use the default. Changes apply from the next calculation. Legal limits are always checked, whatever you set here.
+Under 「Rule settings」, set report time, minimum days off per month, flight hour limits, the standby ratio and more. Leave a value empty to use the default. Changes apply from the next calculation.
+### Operations manual limits
+Enter the limits from your operations manual at the bottom of 「Rule settings」. They apply when assignments, swaps and schedule publication are checked. Only values equal to or stricter than the legal limit can be saved.
+@tip The law gives no figure for cabin crew flight time per month or per 3 months. The company sets both in its operations manual, and they are checked once you enter them.
 
 ## team | Team schedule and past months | 2
 ### Team schedule

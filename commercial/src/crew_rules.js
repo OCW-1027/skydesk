@@ -1,12 +1,14 @@
 // 승무원 스케줄 규정 점검(운항 · 객실) — 순수 계산(저장 · 화면 없음). 화면과 서버가 같은 파일을 씀.  © ac-note.com
 // 기본 한도의 근거: 「항공안전법 시행규칙」 [별표 18] 운항승무원의 승무시간등 기준(제127조제1항 관련, 2019. 9. 23. 개정),
 //   [별표 19] 객실승무원의 비행근무시간 및 휴식시간기준(제128조제2항 관련, 2019. 9. 23. 개정), 제128조제1항(객실승무원 연간 승무시간 1,200시간).
-// 법령 · 회사 운항규정은 바뀌므로 숫자는 모두 설정값(DEFAULT를 회사 설정으로 덮어씀). 도입 전 현행 법령으로 다시 확인할 것.
+//   「고정익항공기를 위한 운항기술기준」 8.4.9.3(비행근무 직전 최소 8시간 휴식 · 지역 사이 지상 이동과 편승 이동은 휴식으로 보지 않음).
+// 2027-01-02 대조: 시행규칙 제1642호(2026. 11. 20.)까지 별표 18 · 19와 제127조 · 제128조는 2019. 9. 23. 개정 내용 그대로. 도입 전에 회사 운항규정과 다시 대조할 것.
+// 회사 설정은 DEFAULT를 덮어쓰며, 법정 기준보다 완화한 값은 loose()가 찾아 서버가 저장을 거절함.
 // 시각은 UTC 밀리초, 한도는 「시간」 단위 숫자.
 const CREWR = (() => {
   const H = 3600e3, D = 24 * H, EPS = 1e-9;
   const DEFAULT = {
-    basis: '항공안전법 시행규칙 별표 18 · 별표 19(2019. 9. 23. 개정) · 제128조제1항',
+    basis: '항공안전법 시행규칙 별표 18 · 별표 19(2019. 9. 23. 개정) · 제128조제1항 · 운항기술기준 8.4.9.3',
     work: ['flt', 'dh', 'gnd', 'trn', 'asb'],   // 근무로 세는 종류: 비행 · 편승 이동 · 지상 근무 · 교육/훈련 · 공항 대기. (자택 대기 hsb · 휴무 off · 휴가 lv 는 세지 않음)
     fc: {
       // 별표 18 제1호: 연속 24시간 동안 [최대 승무시간, 최대 비행근무시간]. 편성 = C 기장 수 · F 기장 외 조종사 수 · E 항공기관사 수
@@ -23,12 +25,14 @@ const CREWR = (() => {
       // 제4호: [비행근무시간 미만, 최소 휴식시간]. 마지막 줄은 그 위(19시간 이상) 전부
       rest: [[8, 10], [9, 11], [10, 12], [11, 13], [12, 14], [13, 15], [14, 16], [15, 17], [16, 18], [17, 20], [18, 22], [19, 24], [Infinity, 26]],
       // 제4호 비고: 연속되는 7일마다 연속 30시간 이상 휴식 — 비행근무를 시작할 때 앞선 7일(168시간) 안에 있어야 하는 것으로 점검
-      weekly: { days: 7, rest: 30 }
+      weekly: { days: 7, rest: 30 },
+      pre: 8                            // 운항기술기준 8.4.9.3: 비행근무 직전 연속 휴식(교육 · 지상 근무 · 편승 이동 뒤에도 적용)
     },
     cc: {
       // 별표 19: 최소 객실승무원 수에 추가된 인원(extra)별 비행근무시간 한도 · 그 뒤 휴식시간
       fdp: [{ extra: 0, fdp: 14, rest: 10 }, { extra: 1, fdp: 16, rest: 14 }, { extra: 2, fdp: 18, rest: 14 }, { extra: 3, fdp: 20, rest: 14 }],
       weekly: { days: 7, rest: 24 },   // 별표 19 비고: 연속되는 7일마다 연속 24시간 이상 휴식
+      pre: 8,                          // 운항기술기준 8.4.9.3: 비행근무 직전 연속 휴식
       year: 1200,                      // 제128조제1항: 연간 승무시간(달력 연도로 점검)
       month: null, q3: null,           // 월간 · 3개월간 승무시간은 회사 운항규정으로 정함 — 값을 넣으면 점검
       duty: null                       // 회사 규정으로 근무시간 한도를 두면 { d7, d28 }
@@ -48,6 +52,18 @@ const CREWR = (() => {
   const ftOf = d => ftLegs(d).reduce((s, l) => s + (l.arr - l.dep), 0);
   const fdpEnd = d => d.fdpE || Math.max(d.s, ...(d.legs || []).map(l => l.arr));
   const fdpOf = d => d.kind === 'flt' ? Math.max(0, fdpEnd(d) - d.s) : 0;
+  /* 법정 기준(DEFAULT)보다 완화된 항목의 이름 목록. 한도는 크거나 없으면, 휴식은 짧거나 없으면 완화 */
+  function loose(over) {
+    const c = config(over), B = DEFAULT, out = [], num = x => typeof x === 'number' && Number.isFinite(x), up = (k, v, b) => { if (!num(v) || v > b + EPS) out.push(k); }, dn = (k, v, b) => { if (!num(v) || v < b - EPS) out.push(k); };
+    for (const k of Object.keys(c.fc.day)) { const b = B.fc.day[k], v = c.fc.day[k]; if (!b) { out.push('fc.day.' + k); continue; } up('fc.day.' + k, v && v[0], b[0]); up('fc.day.' + k, v && v[1], b[1]); }
+    up('fc.restFac.over', c.fc.restFac.over, B.fc.restFac.over); for (const k of Object.keys(c.fc.restFac.cut)) dn('fc.restFac.cut.' + k, c.fc.restFac.cut[k], k in B.fc.restFac.cut ? B.fc.restFac.cut[k] : Infinity);
+    up('fc.tz.diff', c.fc.tz.diff, B.fc.tz.diff); dn('fc.tz.rest', c.fc.tz.rest, B.fc.tz.rest); dn('fc.tz.stay', c.fc.tz.stay, B.fc.tz.stay); dn('fc.tz.cut', c.fc.tz.cut, B.fc.tz.cut); if (c.fc.tz.mode !== 'either') out.push('fc.tz.mode');
+    up('fc.cum.d28.two', c.fc.cum.d28.two, B.fc.cum.d28.two); up('fc.cum.d28.aug', c.fc.cum.d28.aug, B.fc.cum.d28.aug); up('fc.cum.d365', c.fc.cum.d365, B.fc.cum.d365); up('fc.duty.d7', c.fc.duty.d7, B.fc.duty.d7); up('fc.duty.d28', c.fc.duty.d28, B.fc.duty.d28);
+    for (let h = 0; h <= 24; h += 0.25) if (!(restNeed(c.fc.rest, h) >= restNeed(B.fc.rest, h) - EPS)) { out.push('fc.rest'); break; }
+    for (const r of ['fc', 'cc']) { up(r + '.weekly.days', c[r].weekly && c[r].weekly.days, B[r].weekly.days); dn(r + '.weekly.rest', c[r].weekly && c[r].weekly.rest, B[r].weekly.rest); dn(r + '.pre', c[r].pre, B[r].pre); }
+    for (let x = 0; x <= 3; x++) { const a = ccRow(c.cc, { ccExtra: x }), b = ccRow(B.cc, { ccExtra: x }); up('cc.fdp.' + x, a && a.fdp, b.fdp); dn('cc.fdp.' + x, a && a.rest, b.rest); }
+    up('cc.year', c.cc.year, B.cc.year); return [...new Set(out)];
+  }
   const restNeed = (tbl, fdpH) => { for (const [lt, r] of tbl) if (fdpH < lt) return r; return tbl[tbl.length - 1][1]; };
   const compCat = c => c === 'C1' || c === 'C1F1' ? 0 : 1;
   const ccRow = (R, d) => { const mx = R.fdp[R.fdp.length - 1].extra, ex = Math.max(0, Math.min(d.ccExtra | 0, mx)); return R.fdp.find(x => x.extra === ex) || R.fdp[0]; };
@@ -72,8 +88,11 @@ const CREWR = (() => {
     const L = (duties || []).filter(d => d && d.e > d.s).slice().sort((p, q) => p.s - q.s || p.e - q.e), work = L.filter(d => cfg.work.includes(d.kind)), flt = work.filter(d => d.kind === 'flt');
     const inRange = d => (opt.from == null || d.s >= opt.from) && (opt.to == null || d.s < opt.to);
     const add = (code, sev, d, val, lim, msg) => { const k = code + '|' + (d ? d.id : ''); if (seen.has(k) || (d && !inRange(d))) return; seen.add(k); F.push({ code, sev, duty: d ? d.id : '', val: val == null ? null : r2(val), lim: lim == null ? null : r2(lim), msg }); };
+    /* 공항 대기에서 호출된 비행: 대기가 끝난 뒤 8시간 휴식 없이 이어지면 대기 시작 시각부터 비행근무시간으로 셈(별표 18 제1호 비고 2 — 비행이 포함된 근무의 시작을 보고한 때부터) */
+    const preMs = (R.pre || 0) * H, S0 = new Map(); for (const d of flt) for (const w of work) if (w.kind === 'asb' && w.e <= d.s && d.s - w.e < Math.max(preMs, 1) && !work.some(x => x !== w && x !== d && x.s >= w.e && x.s < d.s)) S0.set(d, w.s);
+    const fS = d => S0.has(d) ? S0.get(d) : d.s, fH = d => hrs(Math.max(0, fdpEnd(d) - fS(d)));
     const ftI = [], fdpI = [], dutyI = work.map(d => ({ a: d.s, b: d.e, d, c: 0 }));
-    for (const d of flt) { for (const l of ftLegs(d)) ftI.push({ a: l.dep, b: l.arr, d, c: compCat(d.comp) }); const e = fdpEnd(d); if (e > d.s) fdpI.push({ a: d.s, b: e, d, c: 0 }); }
+    for (const d of flt) { for (const l of ftLegs(d)) ftI.push({ a: l.dep, b: l.arr, d, c: compCat(d.comp) }); const e = fdpEnd(d), s = fS(d); if (e > s) fdpI.push({ a: s, b: e, d, c: 0 }); }
     const known = opt.known == null ? (L.length ? L[0].s : 0) : opt.known;
     /* 창별 최대를 근무마다 모음: best(I, W, 한도 함수) → Map(근무 → { sum, lim }) — 한도를 가장 많이 넘긴 창 */
     const best = (I, W, limOf) => { const M = new Map(); roll(I, W, (d, s0, s1) => { const sum = hrs(s0 + s1), lim = limOf(d, s0, s1), o = M.get(d); if (lim == null) return; if (!o || sum - lim > o.sum - o.lim) M.set(d, { sum, lim }); }); return M; };
@@ -91,7 +110,7 @@ const CREWR = (() => {
       const ft28 = best(ftI, 28 * D, (d, s0, s1) => s0 >= s1 ? R.cum.d28.two : R.cum.d28.aug), ft365 = best(ftI, 365 * D, () => R.cum.d365);
       for (const d of flt) {
         const lim0 = R.day[d.comp]; if (!lim0) { add('FC_COMP', 'w', d, null, null, `운항승무원 편성(${d.comp || '없음'})을 알 수 없어 일일 한도를 점검하지 못했습니다.`); continue; }
-        const f24 = ft24.get(d) || hrs(ftOf(d)), fdpH = hrs(fdpOf(d)); let lim = lim0[1]; const notes = [];
+        const f24 = ft24.get(d) || hrs(ftOf(d)), fdpH = fH(d); let lim = lim0[1]; const notes = [];
         if (f24 > R.restFac.over + EPS) {
           const c = R.restFac.cut[d.restCls];
           if (c == null) add('FC_RESTFAC', 'v', d, f24, R.restFac.over, `연속 24시간 승무 ${fmt(f24)} — ${R.restFac.over}시간을 초과하면 기내 휴식시설(1 ~ 3등급)이 있어야 합니다.`);
@@ -109,7 +128,7 @@ const CREWR = (() => {
       dutyChecks(R.duty, 'FC'); weeklyCheck(R.weekly, 'FC');
     } else {
       for (const d of flt) {
-        const row = ccRow(R, d), fdpH = hrs(fdpOf(d));
+        const row = ccRow(R, d), fdpH = fH(d);
         if (fdpH > row.fdp + EPS) add('CC_FDP', 'v', d, fdpH, row.fdp, `비행근무시간 ${fmt(fdpH)} > 한도 ${fmt(row.fdp)}(최소 객실승무원 수${row.extra ? '에 ' + row.extra + '명 추가' : ''}).`);
         const nx = nextWork(d); if (nx) { const got = hrs(nx.s - d.e); if (got < row.rest - EPS) add('CC_REST', 'v', nx, Math.max(0, got), row.rest, `이전 비행근무 후 휴식 ${fmt(Math.max(0, got))} < 최소 ${fmt(row.rest)}.`); }
       }
@@ -122,6 +141,10 @@ const CREWR = (() => {
       if (R.duty) dutyChecks(R.duty, 'CC'); weeklyCheck(R.weekly, 'CC');
     }
 
+    /* 비행근무 직전 휴식: 앞 근무가 비행이면 위의 비행 후 휴식으로 점검하므로, 교육 · 지상 근무 · 편승 이동 · 공항 대기 뒤만 봄(호출된 공항 대기는 이 비행근무에 포함) */
+    if (preMs) for (const d of flt) { const s = fS(d); let pv = null; for (const w of work) if (w !== d && w.s < s && (!pv || w.e > pv.e)) pv = w; if (!pv || pv.kind === 'flt') continue; const got = hrs(s - pv.e);
+      if (got < R.pre - EPS) add((role === 'fc' ? 'FC' : 'CC') + '_PRE', 'v', d, Math.max(0, got), R.pre, `비행근무 직전 휴식 ${fmt(Math.max(0, got))} < 최소 ${fmt(R.pre)}.`); }
+
     /* 자격 · 교육: 필요한 키가 없거나 근무가 끝나기 전에 만료 */
     const need = (cfg.quals && cfg.quals[role]) || [], Q = {}; (person.quals || []).forEach(q => { const o = Q[q.k]; if (!o || (q.exp == null ? Infinity : q.exp) > (o.exp == null ? Infinity : o.exp)) Q[q.k] = q; });
     for (const d of flt) for (const k0 of need) { const k = k0 === 'type' ? (d.acType ? 'type:' + d.acType : null) : k0; if (!k) continue; const q = Q[k];
@@ -130,7 +153,7 @@ const CREWR = (() => {
 
     /* 요약: 기준 시각 asOf까지의 누적 · 다음 근무 가능 시각(next) */
     const asOf = opt.asOf == null ? (work.length ? work.reduce((m, d) => Math.max(m, d.e), 0) : 0) : opt.asOf, done = work.filter(d => d.e <= asOf), lastW = done.reduce((m, d) => !m || d.e > m.e ? d : m, null);
-    let next = lastW ? lastW.e : null; for (const d of done) if (d.kind === 'flt') next = Math.max(next, d.e + (role === 'fc' ? restNeed(R.rest, hrs(fdpOf(d))) : ccRow(R, d).rest) * H);
+    let next = lastW ? lastW.e : null; for (const d of done) if (d.kind === 'flt') next = Math.max(next, d.e + (role === 'fc' ? restNeed(R.rest, fH(d)) : ccRow(R, d).rest) * H);
     const stat = { ft28: r2(hrs(sumIn(ftI, asOf - 28 * D, asOf))), ft365: r2(hrs(sumIn(ftI, asOf - 365 * D, asOf))), duty7: r2(hrs(sumIn(dutyI, asOf - 7 * D, asOf))), duty28: r2(hrs(sumIn(dutyI, asOf - 28 * D, asOf))), next };
     return { findings: F, stat };
 
@@ -208,6 +231,6 @@ const CREWR = (() => {
       for (const g of Object.values(G)) g.avg = g.avg.map(x => x / g.n);
       for (const p of P) { const g = G[p.g]; p.dev = p.n && g ? LED.dev(p.v, p.av, g.avg, p.w, g.w) : null; p.idx = p.n && g ? LED.idx(p.v, p.av, g.avg, p.w, g.w) : null; }
       return G; } };
-  return { LED, H, D, DEFAULT, config, checkPerson, canAssign, ftOf, fdpOf, restNeed, fmt, FLEETS, fleetOf, typeOk, reqsOf, reqMiss, reqOneMiss, qualOk };
+  return { LED, H, D, DEFAULT, config, loose, checkPerson, canAssign, ftOf, fdpOf, restNeed, fmt, FLEETS, fleetOf, typeOk, reqsOf, reqMiss, reqOneMiss, qualOk };
 })();
 if (typeof globalThis !== 'undefined') globalThis.CREWR = CREWR;

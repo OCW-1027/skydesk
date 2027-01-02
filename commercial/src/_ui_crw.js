@@ -199,7 +199,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-cw]'
   if(k==='job'||k==='base'){CW[k]=CW[k]===v?'':v;if(k==='job'&&!v)CW.base='';CW.bdPg=0;cwDraw();return;}
   if(k==='bdpg'){CW.bdPg=Math.max(0,(CW.bdPg||0)+(+v));cwDraw();const b=document.querySelector('.cwboard');if(b)b.scrollIntoView({block:'start'});return;}if(k==='bdonly'){CW.bdOnly=!CW.bdOnly;CW.bdPg=0;cwDraw();return;}if(k==='bdqx'){CW.bdQ='';CW.bdPg=0;cwDraw();return;}
   if(k==='empty'){CW.empty=+v;cwDraw();return;}
-  if(k==='cfsave'){cwCfSave();return;}if(k==='cfdef'){CW.cfE={};cwDraw();return;}
+  if(k==='cfsave'){cwCfSave();return;}if(k==='cfdef'){CW.cfE={};CW.cfR={};cwDraw();return;}
   if(k==='dmmv'){CW.dmYm=cwMonth(cwDmRange()[0],+v);CW.dm=null;cwDraw();return;}if(k==='dmrun'){cwDmRun();return;}if(k==='dmb'){CW.dmB=v;CW.dmPg=0;cwDraw();return;}if(k==='dmj'){CW.dmJ=v;CW.dmPg=0;cwDraw();return;}if(k==='dmpg'){CW.dmPg=(CW.dmPg||0)+(+v);cwDraw();return;}if(k==='dmqx'){CW.dmQ='';CW.dmPg=0;cwDraw();return;}
   if(k==='momv'){CW.moYm=cwMonth(CW.moYm,+v);CW.moGen=null;CW.moOut=null;cwLoad();return;}if(k==='mosc'){CW.moScope=v;CW.moGen=null;CW.moOut=null;cwDraw();return;}
   if(k==='mogen'){cwMoGen();return;}if(k==='mogenx'){CW.moGen=null;cwDraw();return;}if(k==='moput'){cwMoPut();return;}if(k==='mofill'){cwMoFill();return;}if(k==='mopoolre'){const pl=await gApi('GET','crew/pool');CW.moPool=pl.ok?pl.rows:null;CW.moPoolErr=pl.ok?'':(pl.err||'명부를 불러오지 못했습니다.');if(!pl.ok)noticeMsg(CW.moPoolErr,1);cwDraw();return;}if(k==='momatch'){cwMoMatch();return;}if(k==='mopooldel'){cwMoPoolDel();return;}
