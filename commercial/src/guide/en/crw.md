@@ -11,8 +11,7 @@ goal: Check your schedule and swap a duty. | Build a month automatically and pub
 2) **Monthly roster**. Use it to run auto-roster one step at a time.
 3) **Roster actions**. Changes since publishing. The number shows how many need attention.
 4) **Roster planning**. Edit directly on a table of people and dates.
-5) **Rule check**. Lists the people affected by a rule.
-6) **Duty swaps**. Approve swaps that crew members have agreed.
+5) **Duty swaps**. Approve swaps that crew members have agreed.
 The menu depends on your permission. Crew members see 「My schedule」, 「Day-off requests」 and 「Duty swaps」.
 The menu is grouped in working order: 「Plan」, 「Publish · changes」, 「Day of operation」, 「Master Data」 and 「Records · checks」. On a phone, tap 「Menu」 to expand it.
 @tbl
@@ -48,6 +47,11 @@ This is the first screen crew members see after signing in. It covers the past w
 
 ## wish | Requesting days off | 2
 Request the days you want off before the next month is rostered. Auto-roster gives them priority but does not guarantee them. Apply for leave if you must have the day off.
+@fig ws
+1) The closing date.
+2) Days selected and the monthly limit.
+3) Select a day you want off. Select it again to clear it.
+4) Your request is sent only after you select **Save**.
 1. In Crew schedule, select Day-off requests.
 2. Use the arrows to choose the month. The closing date is shown at the top.
 3. Select the days you want off. There is a limit for each month.
@@ -57,6 +61,9 @@ After the schedule is published, the same calendar shows Granted or Not granted 
 @tip Days that were not granted count toward your balance index and get priority in later rosters.
 @warn You cannot change your requests after the closing date. Ask the crew scheduler.
 ### Managing requests
+@fig wm
+1) Crew and days requested, the busiest day, and the closing date.
+2) Requests per day. Darker means more.
 Crew schedulers see the number of requests per day and the requests of each crew member in Plan → Day-off requests. Select a day to list only the crew who asked for it.
 Select Edit to enter requests for someone. This works after the closing date too, until the schedule is published.
 **Request rules** sets the number of days per crew member a month and the closing date. It needs crew schedule admin access (level 4).
@@ -134,6 +141,10 @@ Use 「Monthly roster」 to plan one base at a time or to check each result. Wor
 3) You can change the deadline.
 @tip Open 「Simulation」 with the button at the top of the Monthly roster screen. It runs the same calculation without saving. Use it to see whether you have enough crew for next month.
 ### Compare assignment balance
+@fig eq
+1) Crew compared, and how many are away from the average.
+2) The lowest and highest index in the group.
+3) Opens the values for each crew member.
 Plan → Assignment balance compares the last 3 months combined. Auto-roster uses the same measure, then applies swaps that reduce the spread between crew.
 @tbl
 Item|How it is counted

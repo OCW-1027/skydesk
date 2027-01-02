@@ -52,6 +52,12 @@ sq.prepare(`INSERT INTO cr_month(ym, st, pub_t, pub_by, u) VALUES(?,'pub',5,'x',
 [s, r] = await call(N[0], 'GET', `crew/wish/me?ym=${F}`); ck(r.pub === 1 && r.open === 0 && r.miss.join() === dd(F, 12), '확정 후: 해외 체류 중인 희망일은 미반영 · 근무 없는 날은 반영', r);
 [s] = await call(N[0], 'POST', 'crew/wish/me', { ym: F, days: [] }); ck(s === 409, '확정된 달은 본인이 변경할 수 없음', s); [s] = await call(CS, 'POST', 'crew/wish', { ym: F, uid: N[0].id, days: [] }); ck(s === 409 && one(`SELECT COUNT(*) n FROM cr_wish WHERE uid=?`, N[0].id).n === 2, '확정된 달은 담당자도 변경할 수 없음', s);
 const from = m0 - 60 * D, to = m0 + 31 * D; [s, r] = await call(CS, 'GET', `crew/led?from=${from}&to=${to}`); const g = Object.fromEntries(r.rows.map(x => [x[0], x.slice(6)])); ck(g[N[0].id].join() === '2,1' && g[N[5].id].join() === '1,0' && g[N[2].id].join() === '0,0', '장부: 신청 일수와 미반영 일수', g);
+/* GPT PR 21: 기간 경계 — 전날 밤에 시작해 1일로 넘어온 근무, 월말에 걸친 체류 */
+{ sq.prepare(`INSERT INTO cr_wish(uid, d, by_uid, t) VALUES(?,?,'x',1), (?,?,'x',1)`).run(N[2].id, dd(F, 1), N[3].id, dd(F, 28)); const m1 = Date.parse(dd(F, 1) + 'T00:00:00Z') - TZ * H, z = Date.parse(dd(F, 28) + 'T00:00:00Z') - TZ * H;
+  I.run('b1', N[2].id, 'flt', m1 - 3 * H, m1 + 4 * H, 5 * H, 'r3', 'pub', F, lg('ICN', 'ICN')); I.run('b2', N[3].id, 'flt', z - 20 * H, z - 10 * H, 5 * H, 'r4', 'pub', F, lg('ICN', 'BKK')); I.run('b3', N[3].id, 'flt', z + 30 * H, z + 36 * H, 5 * H, 'r5', 'pub', F, lg('BKK', 'ICN'));
+  const [, a] = await call(CS, 'GET', `crew/led?from=${m1}&to=${z + D}`), g2 = Object.fromEntries(a.rows.map(x => [x[0], x])), [, b2] = await call(N[2], 'GET', `crew/wish/me?ym=${F}`), [, b3] = await call(N[3], 'GET', `crew/wish/me?ym=${F}`);
+  ck(g2[N[2].id].slice(6).join() === '1,1' && b2.miss.length === 1 && g2[N[2].id][1] === 0, '기간 첫날로 넘어온 밤 근무: 장부와 본인 화면 모두 미반영 · 승무시간은 시작한 기간에만', [g2[N[2].id], b2.miss]); ck(g2[N[3].id].slice(6).join() === '1,1' && b3.miss.length === 1, '기간 끝에 걸친 체류: 모두 미반영', [g2[N[3].id], b3.miss]);
+  sq.prepare(`DELETE FROM wk_duties WHERE id IN ('b1','b2','b3')`).run(); sq.prepare(`DELETE FROM cr_wish WHERE uid IN (?,?)`).run(N[2].id, N[3].id); }
 /* 지수 */
 { const P = [{ uid: 'a', g: 'x', v: [50, 0, 0, 0], av: 1, w: [2, 2] }, { uid: 'b', g: 'x', v: [50, 0, 0, 0], av: 1, w: [2, 0] }, { uid: 'c', g: 'x', v: [50, 0, 0, 0], av: 1, w: [0, 0] }]; LD.rank(P); ck(P.map(p => p.idx).join() === '125,75,100', '지수: 미반영이 많으면 높고 모두 반영이면 낮음 · 신청이 없으면 영향 없음', P.map(p => p.idx)); }
 /* 자동 배정: 누적이 같으면 희망일을 피하고, 대신할 사람이 없으면 배정 */

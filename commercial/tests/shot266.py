@@ -22,7 +22,7 @@ async def main():
                 await A.evaluate("go('crw')");await A.wait_for_timeout(2500)
                 if await A.locator('.cwnavtg').is_visible():await A.click('.cwnavtg')
                 await A.locator('#cwSide [data-v="mo"]').click(timeout=8000);await A.wait_for_timeout(2000)
-            A=await page(1400,1000);await login(A,'ocw',PW);await mo(A);t=await A.locator('#cwAc').inner_text();chk('먼저 등록해야' in t and await A.locator('#cwAcPw').count()==0,'자료가 없을 때 안내',t)
+            A=await page(1400,1000);await login(A,'ocw',PW);await mo(A);t=await A.locator('#cwAc').inner_text();chk('먼저 등록하' in t and await A.locator('#cwAcPw').count()==0,'자료가 없을 때 안내',t)
             await A.evaluate("window.__g.gApi('POST','admin/seed')");await A.wait_for_timeout(1500);await mo(A);await A.locator('#cwSide [data-v="bd"]').click();await A.wait_for_timeout(1500);await A.locator('#cwSide [data-v="mo"]').click();await A.wait_for_timeout(2000)
             chk(await A.locator('.cwac>div').count()==11,'11개 목록');await A.fill('#cwAcPw','abc');await A.click('[data-cw="coacc"]');await A.wait_for_timeout(500);chk(await A.locator('#cfm').is_hidden(),'짧은 비밀번호는 확인 창 전에 안내')
             await A.fill('#cwAcPw',D);await A.click('[data-cw="coacc"]');await A.click('#cfmOk');await A.wait_for_timeout(2500);t=await A.locator('#cwAc').inner_text();chk(t.count('사용 중')==11 and D not in await A.content() and await A.input_value('#cwAcPw')=='','만든 후 표시 · 비밀번호는 화면에 남지 않음',t);await A.locator('#cwAc').screenshot(path=os.path.join(HERE,'shot266_pc.png'))
