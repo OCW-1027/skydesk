@@ -88,7 +88,7 @@ Payroll records appear only for people who can see payroll for the whole company
 @fig band
 1) This is what employees see.
 ### Issue an access code to a prospect
-This site opens only for signed-in staff and for people who enter an access code. To show the screens to a prospect, issue a code under **Access codes** in Operations.
+This site opens only for signed-in staff and for people who enter an access code. To show the screens to a prospect, issue a code under **Access codes** in Operations. The code goes in the 「Access code」 field at the bottom of the sign-in screen and opens a demo with a fictional airline. Nothing entered in the demo is saved.
 - Enter the company, the system and how long the code is valid (1 to 90 days), then select **Issue**. The code and a notice appear.
 - Copy the notice in Korean, Japanese or English. The code is shown only on that screen.
 - **Turn off** closes the site within a minute, including on devices that already entered. The list shows how often and when each code was used.

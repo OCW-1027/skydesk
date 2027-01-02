@@ -21,14 +21,15 @@ function lgMeLabel(x){return x?esc(x.nm)+(x.dept?` <small>· ${esc(SDL.lang==='e
 const LG_SSO=(()=>{try{const q=new URLSearchParams(location.search),v=q.get('sso')||'';if(q.has('sso')){q.delete('sso');const s=q.toString();history.replaceState(null,'',location.pathname+(s?'?'+s:'')+location.hash);}return /^[a-z0-9]{1,8}$/.test(v)?v:'';}catch(e){return '';}})();
 const LG_SSOM={cancel:'로그인이 취소되었습니다.',retry:'로그인 시간이 지났거나 이미 처리되었습니다. 다시 로그인해 주세요.',wait:'회사 계정은 확인했지만, 아직 이 사이트의 직원 계정과 연결되지 않았습니다. 관리자에게 연결을 요청해 주세요.',multi:'같은 전자우편을 사용하는 직원 계정이 여러 개라 연결하지 못했습니다. 관리자에게 문의해 주세요.',limit:'로그인 시도가 많습니다. 잠시 후 다시 시도해 주세요.',full:'회사 계정은 확인했지만, 지금은 연결 요청을 접수할 수 없습니다. 관리자에게 문의해 주세요.',err:'회사 계정으로 로그인하지 못했습니다. 잠시 후 다시 시도해 주세요.'};
 /* 화면 전환 */
-function lgShow(v,msg,ok){LG.view=v;if(v==='login'&&!msg)try{if(sessionStorage.getItem('sdGateOk')){msg=tL('입장 코드가 확인되었습니다. 안내받은 ID로 로그인하세요.','Access code accepted. Sign in with the ID you were given.');ok=1;}}catch(e){}   /* 3.210.2 입장 코드로 들어온 직후 */const L=$('login');L.hidden=false;L.classList.remove('lgpre');L.removeAttribute('aria-busy');{const im=L.querySelector('.lgimg');if(im&&im.dataset.src&&!im.getAttribute('src'))im.src=im.dataset.src;}document.body.classList.add('lgon');
+function lgShow(v,msg,ok){LG.view=v;const L=$('login');L.hidden=false;L.classList.remove('lgpre');L.removeAttribute('aria-busy');{const im=L.querySelector('.lgimg');if(im&&im.dataset.src&&!im.getAttribute('src'))im.src=im.dataset.src;}document.body.classList.add('lgon');
   for(const k of ['wait','setup','login','change','forgot','issued','sso2'])$('lg_'+k).hidden=k!==v;
   const m=$('lg_'+v).querySelector('.lgmsg');if(m){m.textContent=msg||'';m.classList.toggle('ok',!!ok);}
   if(v==='login'){$('lgId').value=$('lgId').value||'';$('lgKeep').checked=lgKept();$('lgN').textContent=i18nMsgL(`등록 계정 ${lgUsers().length}개`);}
   if(v==='change'&&LG.cur){$('lgChWho').innerHTML=`${esc(LG.cur.lid||'')} · ${lgMeLabel(LG.cur)}`;$('lgChWhy').textContent=LG.cur.pin?'관리자가 발급한 임시 비밀번호입니다. 사용할 새 비밀번호를 지정해 주세요.':'아직 비밀번호가 없는 계정입니다. 사용할 비밀번호를 지정해 주세요.';}
   document.querySelectorAll('.lghub').forEach(b=>b.hidden=!canDir());try{lgSrvUi(v);}catch(e){}
   setTimeout(()=>{const f=$('lg_'+v).querySelector('input:not([type=checkbox]):not([type=file])');const a=document.activeElement,typing=a&&a!==f&&a.tagName==='INPUT'&&$('lg_'+v).contains(a);if(f&&!typing&&!('ontouchstart' in window))f.focus();},50);}   /* 3.151.0 · 3.155.1: 이미 다른 칸을 누른 상태면 커서를 옮기지 않음(아직 비어 있어도) */
-function lgHide(){try{sessionStorage.removeItem('sdGateOk');}catch(e){}const L=$('login');L.hidden=true;L.classList.remove('lgpre');L.removeAttribute('aria-busy');document.body.classList.remove('lgon');}
+function lgHide(){if(!window.SD_DEMO)try{localStorage.removeItem('sdGateV');}catch(e){}   /* 직원으로 로그인한 기기는 시연으로 시작하지 않음 */
+  const L=$('login');L.hidden=true;L.classList.remove('lgpre');L.removeAttribute('aria-busy');document.body.classList.remove('lgon');}
 function lgMsg(t,ok){const m=$('lg_'+LG.view).querySelector('.lgmsg');if(m){m.textContent=t;m.classList.toggle('ok',!!ok);}}
 /* 로그인 완료 */
 function lgEnter(x,keep,silent){AUTH.ok=true;if(!POP&&!TABOFF)try{POPBC&&POPBC.postMessage({t:'auth',i:x.id});}catch(e){}   // 3.44.4(S44-02): 분리 창에 계정 알림
@@ -133,6 +134,7 @@ function lgWire(){if(LG.wired)return;LG.wired=1;$('lgWaitGo').addEventListener('
   {const g=$('lgSso');if(g)g.addEventListener('click',()=>{g.disabled=true;lgMsg('회사 계정 로그인 화면으로 이동합니다…',1);location.href='/api/g/sso/start?to='+encodeURIComponent(window.SD_APP==='g'?'/garrula/':'/');});}   /* 3.150.0 */
   $('lgS2Go').addEventListener('click',lgSso2);ent(['lgS2'],lgSso2);$('lgS2X').addEventListener('click',async()=>{try{await gApi('POST','sso/tf/cancel',{});}catch(e){}lgShow('login','로그인이 취소되었습니다.');});
   $('lgChGo').addEventListener('click',lgChange);ent(['lgChP1','lgChP2'],lgChange);$('lgChBack').addEventListener('click',()=>{LG.cur=null;lgShow('login');});
+  $('lgCodeGo').addEventListener('click',lgCodeIn);ent(['lgCode'],lgCodeIn);
   $('lgFgGo').addEventListener('click',lgForgot);ent(['lgFgId','lgFgRc','lgFgP1','lgFgP2'],lgForgot);$('lgFgBack').addEventListener('click',()=>lgShow('login'));
   $('lgForgotL').addEventListener('click',()=>{$('lgFgId').value=$('lgId').value;lgShow('forgot');});
   $('lgIsGo').addEventListener('click',()=>{if(LG.cur&&LG.cur.srvMe){const me=LG.cur.srvMe;LG.cur=null;gStart(me);lgEnterSrv(me,false);return;}if(LG.cur)lgEnter(LG.cur,false);});
@@ -140,7 +142,7 @@ function lgWire(){if(LG.wired)return;LG.wired=1;$('lgWaitGo').addEventListener('
   $('lgIsCp').addEventListener('click',()=>clip(LG.issued||'').then(()=>{$('lgIsCp').textContent='복사됨';}).catch(()=>{}));
   document.querySelectorAll('.lghub').forEach(b=>b.addEventListener('click',()=>lgFromHub(false)));
   document.querySelectorAll('.lgfile').forEach(i=>i.addEventListener('change',()=>{lgFromFile(i.files[0]);i.value='';}));
-  $('lgPwEye').addEventListener('click',()=>{const p=$('lgPw');p.type=p.type==='password'?'text':'password';$('lgPwEye').textContent=p.type==='password'?'보기':'숨김';});
+  $('lgPwEye').addEventListener('click',()=>{const p=$('lgPw');p.type=p.type==='password'?'text':'password';$('lgPwEye').textContent=p.type==='password'?tL('보기','Show'):tL('숨김','Hide');});
   /* 3.37.3: 이름 단추 → 메뉴(내 계정 · 로그아웃) */
   const mm=$('meMenu'),mb=$('meBtn'),mClose=()=>{mm.hidden=true;mb.setAttribute('aria-expanded','false');};
   mb.addEventListener('click',e=>{e.stopPropagation();if(!mm.hidden){mClose();return;}const x=meUser();$('meHd').innerHTML=x?`<b>${esc(x.nm)}</b><span>ID ${esc(x.lid||'')} · ${ROLE[x.role]||''}${x.dept?' · '+esc(x.dept):''}</span>`:'';mm.hidden=false;{const B=mb.getBoundingClientRect(),W=document.documentElement.clientWidth;mm.style.top=Math.round(B.bottom+6)+'px';mm.style.right=Math.max(8,Math.min(Math.round(W-B.right),W-mm.offsetWidth-8))+'px';}/* 화면 밖으로 나가지 않게 */mb.setAttribute('aria-expanded','true');$('meAcct').focus();});
@@ -174,9 +176,9 @@ function lgSrvLost(msg){if(!lgSrvIn()||TABOFF)return;lgSessClear();AUTH.ok=false
 /* 로그인 화면의 글 · 칸을 서버 방식에 맞춤 */
 function lgSrvUi(v){const sv=lgSrv(),S=(id,fn)=>{const e=$(id);if(e)fn(e);},cfg=typeof GS!=='undefined'&&GS.cfg||{};
   document.querySelectorAll('#login .lgmore,#login .lgsep,#lg_setup .lgrow').forEach(e=>e.hidden=sv);
-  S('lgSuIdW',e=>e.hidden=!sv);S('lgSuSeedW',e=>e.hidden=!sv);S('lgSuBack',e=>e.hidden=!sv);S('lgSuFirst',e=>e.hidden=!(sv&&cfg.setup));S('lgSso',e=>{e.hidden=!(sv&&cfg.on&&cfg.sso&&!window.SD_DEMO);e.disabled=false;});
+  S('lgSuIdW',e=>e.hidden=!sv);S('lgSuSeedW',e=>e.hidden=!sv);S('lgSuBack',e=>e.hidden=!sv);S('lgSuFirst',e=>e.hidden=!(sv&&cfg.setup));S('lgCodeW',e=>e.hidden=!/^https?:$/.test(location.protocol)||!!window.SD_APP);S('lgPwEye',e=>e.textContent=$('lgPw').type==='password'?tL('보기','Show'):tL('숨김','Hide'));S('lgSso',e=>{e.hidden=!(sv&&cfg.on&&cfg.sso&&!window.SD_DEMO);e.disabled=false;});
   S('lgSuP',e=>e.textContent=sv?'이 서버에 등록된 계정이 없습니다. 첫 관리자를 등록하면 이 화면은 다시 표시되지 않습니다. 등록한 ID와 비밀번호는 모든 기기에서 동일합니다.':'이 기기에 등록된 계정이 없습니다. 처음 사용한다면 관리자 계정을 만드세요. ID는 자동으로 발급됩니다.');
-  S('lgFgP',e=>e.textContent=sv?'일반 사용자는 관리자에게 「비밀번호 초기화」를 요청해 주세요(임시 비밀번호를 받습니다). 관리자는 서버 복구 키(Cloudflare에 입력한 G_RECOVERY)로 새 비밀번호를 지정할 수 있습니다.':'관리자는 계정을 만들 때 받은 복구 코드로 비밀번호를 재설정할 수 있습니다. 일반 사용자는 관리자에게 비밀번호 초기화를 요청하세요.');
+  S('lgFgP',e=>e.textContent=sv?LGC.TX[tL('ko','en')].h3p+' '+LGC.TX[tL('ko','en')].h3r:'관리자는 계정을 만들 때 받은 복구 코드로 비밀번호를 재설정할 수 있습니다. 일반 사용자는 관리자에게 비밀번호 초기화를 요청하세요.');
   S('lgFgRcL',e=>e.textContent=sv?'서버 복구 키':'복구 코드');S('lgFgRc',e=>{e.type=sv?'password':'text';e.placeholder=sv?'':'XXXX-XXXX-XXXX';if(sv){e.setAttribute('autocomplete','off');e.setAttribute('autocapitalize','off');}});S('lgIsP',e=>e.hidden=sv);S('lgIsPS',e=>e.hidden=!sv);
   if(v==='change'&&LG.cur&&LG.cur.srv)S('lgChWhy',e=>e.textContent='관리자가 발급한 임시 비밀번호입니다. 사용할 새 비밀번호(8자 이상)를 지정해 주세요.');}
 async function lgLoginSrv(id,pw){const mk=DB.adm&&DB.adm.users&&DB.adm.users[LG_MAKER],cfg=typeof GS!=='undefined'&&GS.cfg;
@@ -207,6 +209,9 @@ async function lgLoginSrvCall(id,pw){const cfg=typeof GS!=='undefined'&&GS.cfg;L
     gStart(r.me);lgEnterSrv(r.me,LG.keep);return 'done';
   }finally{b.disabled=false;}}
 /* 3.150.0 회사 통합 로그인 뒤 2단계 인증: 코드를 확인한 뒤에야 서버가 세션을 만듦 */
+/* 3.211.0 입장 코드(공통 로그인 화면과 같은 칸): 확인되면 시연 화면으로 다시 엶 */
+async function lgCodeIn(){const b=$('lgCodeGo'),m=$('lgCodeM'),T=LGC.TX[tL('ko','en')],say=(k,v)=>m.textContent=T[k].replace('{0}',v==null?'':v),c=$('lgCode').value.trim();if(!c)return say('needc');b.disabled=true;say('wait');const r=await gApi('POST','gate/in',{code:c,sys:'works'});b.disabled=false;
+  if(r.ok){try{sessionStorage.removeItem('sdVelaX');localStorage.setItem('sdGateV',String(r.exp));}catch(e){}location.reload();return;}say(r.e==='lock'?'lock':T[r.e]?r.e:'net',Math.ceil((r.wait||0)/60));}
 async function lgSso2(){const b=$('lgS2Go'),code=$('lgS2').value.trim();if(!code)return lgMsg('인증 앱의 6자리 코드를 입력해 주세요.');b.disabled=true;lgMsg('확인하는 중입니다…',1);
   try{const r=await gApi('POST','sso/tf',{code});$('lgS2').value='';
     if(!r.ok){if(r.gone)return lgShow('login',r.err||'다시 로그인해 주세요.');return lgMsg(r.err||'입력한 인증 코드가 일치하지 않습니다.');}

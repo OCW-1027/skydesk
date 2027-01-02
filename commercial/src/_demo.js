@@ -1,16 +1,18 @@
 /* ═════════ 3.138.0 G6: 로그인 없이 시연(가상 항공사 벨라에어)
-   · 로그인 화면 「로그인 없이 시연으로 보기」 또는 주소 ?demo=vela 로 들어옴 — 이 탭에서만(sessionStorage), 탭을 닫으면 끝
+   · 입장 코드로 들어온 기기(3.211.0 — localStorage sdGateV = 코드의 유효 기간)에서 시작. 개발 PC에서는 주소 ?demo=vela
    · 서버(/api/g) 대신 브라우저 안 SQLite(sql.js)에서 같은 서버 코드(assets/demo/srv.mjs)를 돌림 — 실제 서버 · 실제 계정 · 실제 자료에 닿지 않음
    · 이 기기 저장(브라우저 저장소 · IndexedDB)은 읽지도 쓰지도 않음 — 처음 자료(공개 시간표 + 가상 영업 자료)에서 시작, 아무것도 남기지 않음
    · 화면의 항공사 이름 · 편명 · 등록부호는 가상(벨라에어 · VL · VL-)으로 변경해 보임(_ui_vela.js) ═════════ */
 (function(){
   /* 3.157.1(사장님 12/24): 공개 시연을 닫아 둠 — 다시 열 때 true로 변경하면 단추 · ?demo=vela · 시연 파일(sync_works.sh)이 함께 열림. 개발 PC(localhost)에서는 시험용으로 항상 열림 */
   const SD_DEMO_OPEN=false;
-  const open=SD_DEMO_OPEN||/^(localhost|127\.0\.0\.1)$/.test(location.hostname);window.SD_DEMO_OK=open?1:0;
+  let visit=false;try{visit=Number(localStorage.getItem('sdGateV'))>Date.now()&&sessionStorage.getItem('sdVelaX')!=='1';}catch(e){}
+  const open=SD_DEMO_OPEN||visit||/^(localhost|127\.0\.0\.1)$/.test(location.hostname);window.SD_DEMO_OK=open?1:0;
   let on=false;
   try{const q=new URLSearchParams(location.search);
     if(!open)sessionStorage.removeItem('sdVela');
     if(q.get('demo')==='vela'){if(open)sessionStorage.setItem('sdVela','1');q.delete('demo');const s=q.toString();history.replaceState(null,'',location.pathname+(s?'?'+s:'')+location.hash);}
+    if(visit)sessionStorage.setItem('sdVela','1');
     on=open&&sessionStorage.getItem('sdVela')==='1';}catch(e){}
   if(!on||!/^https?:$/.test(location.protocol)||window.SD_APP)return;
   window.SD_DEMO=1;
@@ -55,5 +57,7 @@
     p=p.replace(/^\/api\/g\/?/,'');const m=((o&&o.method)||'GET').toUpperCase(),b=o&&o.body;
     const job=Q.then(async()=>{const srv=await start();return raw(srv,m,p,b);});Q=job.catch(()=>{});
     return job.catch(()=>new Response(JSON.stringify({ok:false,err:'시연 서버를 준비하지 못했습니다.'}),{status:503,headers:{'Content-Type':'application/json'}}));};
-  window.__demo={start,end(){try{sessionStorage.removeItem('sdVela');['sdLang','sd-fz'].forEach(k=>sessionStorage.removeItem('sdVelaK:'+k));}catch(e){}location.href=location.pathname;}};
+  /* 입장 코드의 사용이 중지되면 열어 둔 시연 화면도 닫음: 1분마다 실제 서버에 입장 상태만 확인 */
+  if(visit)setInterval(()=>{if(document.hidden)return;of('/api/g/cfg',{credentials:'same-origin'}).then(r=>r.status===401?r.json():null).then(j=>{if(j&&j.gate)location.reload();}).catch(()=>{});},60e3);
+  window.__demo={start,end(){try{sessionStorage.removeItem('sdVela');sessionStorage.setItem('sdVelaX','1');['sdLang','sd-fz'].forEach(k=>sessionStorage.removeItem('sdVelaK:'+k));}catch(e){}location.href=location.pathname;}};
 })();

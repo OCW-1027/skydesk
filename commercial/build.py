@@ -38,6 +38,7 @@ def page(web):
 window.SD_BUILD='{BUILD}';
 {r('_demo.js')}
 {r('_cursor.js')}
+{r('login_common.js')}
 {r('data.js')}
 {r('co_vela.js')}
 {r('data_geo.js')}

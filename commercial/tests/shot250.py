@@ -26,15 +26,13 @@ with sync_playwright() as p:
             q.route(re.compile('.*'),rt);q.add_init_script("try{localStorage.setItem('sdLang','%s')}catch(e){}"%lang)
             q.goto(host+'/');q.wait_for_selector('#lgId',state='visible',timeout=60000);q.wait_for_timeout(500)
             t=f'{host.split("//")[1]} · {w} · {lang}'
-            chk(q.locator('#lgDemo').is_visible()==bool(opened),t+': 시연 단추 '+('보임' if opened else '숨김'))
+            chk(q.locator('#lgDemo').count()==0 and q.locator('#lgCode').is_visible(),t+': 시연 단추 없음 · 입장 코드 칸')
             if not opened:
                 q.goto(host+'/?demo=vela&x=1#a');q.wait_for_selector('#lgId',state='visible',timeout=60000);q.wait_for_timeout(800)
                 r=q.evaluate("[!!window.SD_DEMO,sessionStorage.getItem('sdVela'),location.search,location.hash,!!window.__demo]")
                 chk(r==[False,None,'?x=1','#a',False],t+': ?demo=vela로 들어와도 로그인 화면(주소의 다른 값은 그대로)',r)
                 q.evaluate("sessionStorage.setItem('sdVela','1')");q.reload();q.wait_for_selector('#lgId',state='visible',timeout=60000)
                 chk(not q.evaluate("!!window.SD_DEMO||!!sessionStorage.getItem('sdVela')"),t+': 열어 둔 탭에 남은 시연도 다시 읽으면 끝남')
-                q.evaluate("document.getElementById('lgDemo').click()");q.wait_for_timeout(500)
-                chk(not q.evaluate("!!window.SD_DEMO||!!sessionStorage.getItem('sdVela')"),t+': 숨은 단추를 눌러도 시작 안 함')
                 chk(not ask,t+': 시연 파일 요청 없음',ask)
                 chk(q.evaluate("document.documentElement.scrollWidth")<=w+1,t+': 가로 넘침 없음')
                 if w==1440:q.screenshot(path='/tmp/shot250.png')
