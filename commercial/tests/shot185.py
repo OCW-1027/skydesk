@@ -1,4 +1,4 @@
-# 3.72.0 퍼듐 2단계 화면: 선지급 · 차액(사람 창) · 확정 뒤 다시 계산 → 다음 달 차액 · 이의 신청(본인) → 급여 담당 목록 · 답변 (PC · 휴대폰)
+# 3.72.0 퍼듐 2단계 화면: 선지급 · 차액(직원 창) · 확정 후 다시 계산 → 다음 달 차액 · 이의 신청(본인) → 급여 담당 목록 · 답변 (PC · 휴대폰)
 import asyncio,json,os,re,subprocess,time,urllib.request
 from playwright.async_api import async_playwright
 from _shot_steps import run, chk, step, signin, server
@@ -35,7 +35,7 @@ async def main():
                     await A.click('[data-po=send]');m0=await A.evaluate("document.getElementById('pdOm').textContent")
                     await A.fill('#pdOq','11/12 방콕 체재가 빠졌습니다.');await step(A,'ask',"document.querySelector('#mgDlg').hidden && document.querySelector('#myPdSec').textContent.includes('처리 전')",'[data-po=send]','pd/obj')
                     tx1=await A.evaluate("document.getElementById('myPdSec').textContent");await A.evaluate("document.getElementById('myPdSec').remove()")
-                    chk('선지급 −USD 10.00' in tx0 and '입력' in m0 and '처리 전' in tx1 and '방콕' in tx1,'PC: 내 퍼듐 — 선지급 표시 · 빈 이의 거절 · 신청 뒤 「처리 전」',[tx0[:200],m0,tx1[-120:]])
+                    chk('선지급 −USD 10.00' in tx0 and '입력' in m0 and '처리 전' in tx1 and '방콕' in tx1,'PC: 내 퍼듐 — 선지급 표시 · 빈 이의 거절 · 신청 후 「처리 전」',[tx0[:200],m0,tx1[-120:]])
                 await A.evaluate(f"window.__pd.PD.ym='{ym}';go('pay')");await A.wait_for_selector('#pySide [data-v=pd]',timeout=30000);await A.click('#pySide [data-v=pd]');await A.wait_for_selector('.pdsum',timeout=20000)
                 if dv=='PC':
                     r=await A.evaluate("({ob:document.querySelectorAll('.pdobj').length,sum:document.querySelector('.pdsum').textContent,th:[...document.querySelectorAll('.pdtbl th')].map(e=>e.textContent).join(',')})")
@@ -50,7 +50,7 @@ async def main():
                 pk=await A.evaluate("document.getElementById('pdPk').textContent")
                 if dv=='폰':
                     m=await A.evaluate("(()=>{const d=document.querySelector('.pdper');return {sw:document.documentElement.scrollWidth,mx:Math.max(...[...d.querySelectorAll('button,input,p')].map(e=>e.getBoundingClientRect().right))}})()")
-                    chk(m['sw']<=390 and m['mx']<=392,'폰: 확정 달 사람 창 — 넘침 없음',m);await A.screenshot(path=os.path.join(HERE,'shot185_phpeek.png'))
+                    chk(m['sw']<=390 and m['mx']<=392,'폰: 확정 달 직원 창 — 넘침 없음',m);await A.screenshot(path=os.path.join(HERE,'shot185_phpeek.png'))
                 chk(not ed and '확정 금액' in pk,f'{dv}: 확정된 달은 선지급 입력 없음 · 다시 계산해 보기 결과',[ed,pk[:200]])
                 await A.click("[data-pdx=x]");await A.wait_for_selector(".pdper",state="hidden")
                 # 다음 달: 선지급 줄 · 차액 추가(칩) · 삭제

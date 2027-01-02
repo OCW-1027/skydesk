@@ -20,7 +20,7 @@ async def main():
         r=await tryLogin('Wrong-pass-9');chk(not r['hidden'] and '일치하지 않습니다' in r['msg'],'틀린 비밀번호는 거절',r)
         r=await tryLogin('New-pass-2');chk(r['hidden'] and r['uid']=='UB','같은 ID 둘 — 비밀번호가 맞는 뒤쪽 계정으로 로그인',r)
         await pg.click('#meBtn');await pg.click('#meAcct');await pg.wait_for_timeout(500);await pg.click('#tmTab [data-v="users"]');await pg.wait_for_timeout(500)
-        t=await pg.evaluate("(document.getElementById('usTbl')||{}).innerText||''");chk(t.count('ID 중복')==2,'계정 관리: 두 줄 모두 「ID 중복」 표시',t[:300])
+        t=await pg.evaluate("(document.getElementById('usTbl')||{}).innerText||''");chk(t.count('ID 중복')==2,'계정 관리: 두 행 모두 「ID 중복」 표시',t[:300])
         await b.close()
     chk(not E,'화면 오류 없음',E[:3])
     print(f'\n== shot164: {"FAIL "+str(len(bad)) if bad else "모두 통과"}',bad)

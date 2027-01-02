@@ -28,7 +28,7 @@ async def main():
                 await cx.add_cookies([{'name':'gs','value':ck.split('=',1)[1],'domain':'localhost','path':'/api/g','httpOnly':True,'secure':True}])
                 A=await cx.new_page();A.on('pageerror',lambda e:E.append(str(e)));await A.route(re.compile(r'https://.*'),lambda r:r.abort());await A.goto(U)
                 await A.wait_for_function("document.getElementById('login').hidden && window.__g?.GS?.on && typeof go==='function'",timeout=180000)
-                # 로컬 로그인 뒤 위치 화면의 시계만 고정. 브라우저 타이머는 계속 실행.
+                # 로컬 로그인 후 위치 화면의 시계만 고정. 브라우저 타이머는 계속 실행.
                 await A.clock.set_fixed_time(1797908400)  # 2026-12-22 03:00 UTC
                 await A.evaluate("go('live')")
                 with_response = lambda r: r.url.startswith(U+'api/g/adsb?')
@@ -54,7 +54,7 @@ async def main():
                         hits.append(1);await route.fulfill(status=503,content_type='application/json',body='{"ok":false,"lim":1,"paid":1,"issues":["fr402"],"err":"x"}')
                     await A.route('**/api/g/adsb?*',r402)
                     await A.click('#lvPosGo');await A.wait_for_function("/402/.test(document.getElementById('lvPosMsg').textContent)",timeout=10000)
-                    m2=await A.inner_text('#lvPosMsg');chk('Flightradar24 결제 상태' in m2 and '10분 뒤' in m2 and '무료 자료원의 사용 한도' not in m2,'PC: Flightradar24 402 → 결제 확인 안내(무료 한도 문구 아님) · 자동 갱신 10분 쉼 안내',m2)
+                    m2=await A.inner_text('#lvPosMsg');chk('Flightradar24 결제 상태' in m2 and '10분 후' in m2 and '무료 자료원의 사용 한도' not in m2,'PC: Flightradar24 402 → 결제 확인 안내(무료 한도 문구 아님) · 자동 갱신 10분 쉼 안내',m2)
                     n1=len(hits);await A.evaluate("__adsAuto()");await A.wait_for_timeout(400);chk(len(hits)==n1,'PC: 402 뒤 자동 갱신은 요청하지 않음',[n1,len(hits)])
                     await A.click('#lvPosGo');await A.wait_for_timeout(600);chk(len(hits)==n1+1,'PC: 직접 「위치 불러오기」는 그대로 요청',[n1,len(hits)])
                     await A.unroute('**/api/g/adsb?*');await A.click('#lvPosGo');await A.wait_for_function("/편 수신/.test(document.getElementById('lvPosMsg').textContent)",timeout=15000)

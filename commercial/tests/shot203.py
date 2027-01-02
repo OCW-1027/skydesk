@@ -1,4 +1,4 @@
-# 3.90.1 E8-⑤ 계획 정지 · 장애 공지: 관리자만 올림 · cfg(로그인 전)에 보임 · 끝 시각 지나면 안 보임 · 로그인 화면 · 앱 화면 띠 · 닫기 · 내리기 · 휴대폰
+# 3.90.1 E8-⑤ 계획 정지 · 장애 공지: 관리자만 올림 · cfg(로그인 전)에 보임 · 종료 시각 지나면 안 보임 · 로그인 화면 · 앱 화면 띠 · 닫기 · 내리기 · 휴대폰
 import asyncio,json,os,re,subprocess,time,urllib.request
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8895;U=f'http://localhost:{PORT}/'
@@ -19,7 +19,7 @@ async def main():
         st,r,_=call('POST','admin/users',{'lid':'e1','nm':'직원','dept':'영업기획팀','role':'E'},ck);_,_,c1=call('POST','login',{'lid':'e1','pw':r['tmp']});e1=c1.split(';')[0]
         st,_,_=call('POST','admin/sysntc',{'kind':'plan','ttl':'x'},e1);chk(st in (403,404),'직원은 공지 못 올림',st)
         now=int(time.time()*1000)
-        st,j,_=call('POST','admin/sysntc',{'kind':'plan','ttl':'점검','to':now-1000},ck);chk(st==400,'끝 시각이 지난 공지는 거절',j)
+        st,j,_=call('POST','admin/sysntc',{'kind':'plan','ttl':'점검','to':now-1000},ck);chk(st==400,'종료 시각이 지난 공지는 거절',j)
         st,j,_=call('POST','admin/sysntc',{'kind':'plan','ttl':'12/20 02:00 ~ 04:00 시스템 점검','body':'점검 중에는 Garrula · 결재를 사용할 수 없습니다.','from':now+3600e3,'to':now+7200e3},ck);chk(st==200,'관리자 공지 올리기',j)
         _,cf,_=call('GET','cfg');chk(cf.get('ntc',{}).get('ttl','').startswith('12/20') and cf['ntc']['kind']=='plan','로그인 전 cfg에 공지',cf.get('ntc'))
         async with async_playwright() as p:
@@ -32,7 +32,7 @@ async def main():
                 await A.screenshot(path=os.path.join(HERE,f'shot203_{"pc" if dv=="PC" else "ph"}.png'))
                 if dv=='PC':
                     await A.fill('#lgId','admin');await A.fill('#lgPw','Garrula-2026');await A.click('#lgGo');await A.wait_for_function("document.getElementById('login').hidden",timeout=60000)
-                    chk(await A.evaluate("!!document.getElementById('sysNtc')"),'로그인 뒤에도 띠')
+                    chk(await A.evaluate("!!document.getElementById('sysNtc')"),'로그인 후에도 띠')
                     await A.click('#sysNtc .snx');await A.reload();await A.wait_for_function("window.__g&&window.__g.GS",timeout=120000);await A.wait_for_timeout(2500)
                     chk(not await A.evaluate("!!document.getElementById('sysNtc')"),'닫으면 그 창에서는 다시 안 보임')
                     await A.click('#grps [data-g="ref"]');await A.locator('#tabAcl').dispatch_event('click');await A.wait_for_selector('#acSide [data-v="ntc"]',timeout=30000);await A.locator('#acSide [data-v="ntc"]').dispatch_event('click')

@@ -68,13 +68,13 @@ ck((await sig()).cmp === 0, 'L16 임대 중에는 기다리는 비교 0');
   ck(a.s === 200 && a.j.added === 1 && n('cr_alerts') === 2 && n('bc_cmp', "WHERE st='done'") === 2 && n('bc_cmp_done') === 2 && a.st.calls <= 50, 'L20 임대한 화면: 알림 저장 + 일감 완료 한 거래 · D1 호출 50회 안', [a.s, a.j, a.st.calls]);
   ck(one(db, "SELECT res_h FROM bc_cmp WHERE id='*'") === 'h1' && /미확정 자료로 저장 2회/.test(one(db, "SELECT tgt FROM audit WHERE act='bc_cmp' ORDER BY rowid DESC LIMIT 1")), 'L21 결과 지문 · 관찰 기록(기기 자동 비교였다면 2회)', one(db, "SELECT tgt FROM audit WHERE act='bc_cmp' ORDER BY rowid DESC LIMIT 1"));
   const b = await P('crew/alerts', { from, to, items: [item(0)], bc: { tab: 'tab-aaaa', jobs: L1.jobs } }); ck(b.s === 409 && b.j.stale && n('cr_alerts', "WHERE st='open'") === 2, 'L22 끝난 일감으로 다시 저장 거절', [b.s, b.j]); }
-/* 계산하는 사이 편이 바뀜 */
+/* 계산하는 사이 편이 변경됨 */
 { await P('bc/save', { rid: 'e5', live: 1, gen: 1, acl: ACL, rows: [I('VL1001|2027-01-10|ICN', 1, { body: { dt: 30, fr: 'ICN', to: 'NRT' } })] });
   ck((await sig()).cmp === 1, 'L23 편 저장 → 기다리는 비교 1');
   const L = (await P('bc/cmp/lease', { tab: 'tab-aaaa' })).j; ck(L.jobs.length === 1 && L.jobs[0][0] === '2027-01|ICN' && L.seq === 3, 'L24 임대(순번 3)', L);
   await P('bc/save', { rid: 'e6', live: 1, gen: 1, acl: ACL, rows: [I('VL1001|2027-01-10|ICN', 3, { body: { dt: 40, fr: 'ICN', to: 'NRT' } })] });
   const a = await P('crew/alerts', { from, to, items: [item(0), item(1), item(2)], bc: { tab: 'tab-aaaa', jobs: L.jobs } });
-  ck(a.s === 409 && a.j.stale && n('cr_alerts') === 2 && n('bc_cmp', "WHERE st='wait'") === 1, 'L25 계산 중 같은 달 · 베이스의 편이 바뀜 → 알림 저장 거절(쓰기 0) · 일감은 다시 대기', [a.s, a.j]);
+  ck(a.s === 409 && a.j.stale && n('cr_alerts') === 2 && n('bc_cmp', "WHERE st='wait'") === 1, 'L25 계산 중 같은 달 · 베이스의 편이 변경됨 → 알림 저장 거절(쓰기 0) · 일감은 다시 대기', [a.s, a.j]);
   const L2 = (await P('bc/cmp/lease', { tab: 'tab-aaaa' })).j; ck(L2.jobs.length === 1 && L2.jobs[0][1] !== L.jobs[0][1] && L2.jobs[0][2] > L.jobs[0][2] && L2.seq === 4, 'L26 다시 임대: 새 판 · 임대 세대 +', L2);
   const b = await P('crew/alerts', { from, to, items: [item(0), item(1), item(2)], bc: { tab: 'tab-aaaa', jobs: L2.jobs } }); ck(b.s === 200 && n('cr_alerts') === 3 && n('bc_cmp', "WHERE st<>'done'") === 0, 'L27 최신 자료로 다시 비교해 저장', [b.s, b.j]); }
 /* 임대 만료 · 넘겨받기 */
@@ -82,12 +82,12 @@ ck((await sig()).cmp === 0, 'L16 임대 중에는 기다리는 비교 0');
   const A = (await P('bc/cmp/lease', { tab: 'tab-aaaa' })).j; db.exec("UPDATE bc_cmp SET lease_exp=1 WHERE st='lease'");
   ck((await sig()).cmp === 1, 'L28 임대 시간이 지나면 다시 기다리는 비교로 셈');
   const B = (await P('bc/cmp/lease', { tab: 'tab-bbbb' })).j; ck(B.jobs.length === 1 && B.jobs[0][2] === A.jobs[0][2] + 1, 'L29 다른 화면이 넘겨받음(임대 세대 +1)', [A, B]);
-  const a = await P('crew/alerts', { from, to, items: [item(0)], bc: { tab: 'tab-aaaa', jobs: A.jobs } }); ck(a.s === 409 && a.j.stale && n('cr_alerts', "WHERE st='open'") === 3, 'L30 만료 뒤 늦게 온 결과 거절', [a.s, a.j]);
+  const a = await P('crew/alerts', { from, to, items: [item(0)], bc: { tab: 'tab-aaaa', jobs: A.jobs } }); ck(a.s === 409 && a.j.stale && n('cr_alerts', "WHERE st='open'") === 3, 'L30 만료 후 늦게 온 결과 거절', [a.s, a.j]);
   const b = await P('bc/cmp/done', { bc: { tab: 'tab-bbbb', jobs: B.jobs, res_h: 'same' } }); ck(b.s === 200 && n('bc_cmp', "WHERE st<>'done'") === 0, 'L31 알림 변경 없는 비교의 일감 완료(bc/cmp/done)', [b.s, b.j]); }
 /* 서버에 없는 자료 변경 → 전체 다시 */
 { const a = await P('bc/cmp/need'); ck(a.s === 200 && (await sig()).cmp === 1 && one(db, "SELECT st FROM bc_cmp WHERE id='*'") === 'wait', 'L32 패턴 · 부정기편 변경 → 전체 다시 일감', a.j);
   const L = (await P('bc/cmp/lease', { tab: 'tab-aaaa' })).j, b = await P('bc/cmp/done', { bc: { tab: 'tab-aaaa', jobs: L.jobs } }); ck(b.s === 200 && (await sig()).cmp === 0, 'L33 임대 · 완료', b.j);
-  db.exec("UPDATE bc_meta SET v='2000-01-01' WHERE k='cmp_day'"); ck((await sig()).cmp === 1, 'L34 회사 날짜가 바뀌면 기다리는 비교 1(저장이 없어도)');
+  db.exec("UPDATE bc_meta SET v='2000-01-01' WHERE k='cmp_day'"); ck((await sig()).cmp === 1, 'L34 회사 날짜가 변경되면 기다리는 비교 1(저장이 없어도)');
   const L2 = (await P('bc/cmp/lease', { tab: 'tab-aaaa' })).j; ck(L2.jobs.length === 1 && L2.jobs[0][0] === '*' && one(db, "SELECT v FROM bc_meta WHERE k='cmp_day'") !== '2000-01-01', 'L35 임대할 때 날짜 일감을 한 번 만듦', L2);
   await P('bc/cmp/done', { bc: { tab: 'tab-aaaa', jobs: L2.jobs } }); }
 /* 일감이 많이 쌓임(GPT 3.193.0 P2) */

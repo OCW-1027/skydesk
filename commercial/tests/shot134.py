@@ -39,7 +39,7 @@ async def main():
         await A.wait_for_timeout(1500)
         await A.evaluate("""([k,sn])=>{setBooked({id:k},{b:26,fr:300000},sn);__tw.f().dirty();}""",[k,sn]);await A.evaluate(SAVE)
         await C.wait_for_function("window.__hold===1",timeout=20000)
-        await C.evaluate("async(raw)=>{await rvUse(new Uint8Array(raw));return !!RVK;}",raw)   # A 저장 뒤에 C가 키를 얻고(편집 없이) 저장 → 저장 때 대기본을 다시 잠금
+        await C.evaluate("async(raw)=>{await rvUse(new Uint8Array(raw));return !!RVK;}",raw)   # A 저장 후 C가 키를 얻고(편집 없이) 저장 → 저장 때 대기본을 다시 잠금
         await C.evaluate(SAVE);await C.evaluate("window.__rel()");await A.wait_for_timeout(3000)
         a1=await A.evaluate("""async([k,sn])=>{await rvPass();const r=DB.sales[k][sn];return {b:r.b,fr:r.fr};}""",[k,sn])
         A3=await ctx.new_page();await A3.goto(URL,wait_until='domcontentloaded');await ready(A3)

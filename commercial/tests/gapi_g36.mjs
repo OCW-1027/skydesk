@@ -34,7 +34,7 @@ ck(ver() === '44' && n(TB) === 3, '새 DB → 판 36 · 표 3');
 { sq.exec(`DROP TABLE msg_q; DROP TABLE u_photo; DROP TABLE ch_ic; UPDATE meta SET v='35' WHERE k='ver'`); T.G.ok = 0; T.G.wait = 0; let c = 0; const op = GDB.prepare; GDB.prepare = s => { c++; return op(s); }; await call(MK, 'GET', 'cfg'); GDB.prepare = op; ck(ver() === '44' && n(TB) === 3 && c <= 95, `판 35 → 36 이전(문장 ${c}개)`, ver()); }
 { sq.exec(`DROP TABLE msg_q; UPDATE meta SET v='35' WHERE k='ver'`); T.G.ok = 0; T.G.wait = 0; const ob = GDB.batch; GDB.batch = l => l.some(s => /msg_q/.test(s.sql)) ? Promise.reject(new Error('injected')) : ob(l); await call(MK, 'GET', 'cfg'); GDB.batch = ob; ck(ver() === '35', '만들기 실패 → 판 35에 머묾'); T.G.ok = 0; T.G.wait = 0; await call(MK, 'GET', 'cfg'); ck(ver() === '44' && n(TB) === 3, '다시 시도 → 판 36'); }
 { sq.exec(`DROP TABLE ch_ic; CREATE TABLE ch_ic(ch TEXT, zz TEXT); INSERT INTO ch_ic VALUES('x','y'); UPDATE meta SET v='35' WHERE k='ver'`); T.G.ok = 0; T.G.wait = 0; await call(MK, 'GET', 'cfg'); ck(ver() === '35' && n(`SELECT COUNT(*) n FROM ch_ic`) === 1, '정의가 다른 표 → 지우지 않고 판 35에 머묾'); sq.exec(`DROP TABLE ch_ic`); T.G.ok = 0; T.G.wait = 0; await call(MK, 'GET', 'cfg'); ck(ver() === '44', '정리 뒤 판 36'); }
-// 판 35 → 36 기록 실패. 대기 중에는 완료로 알리지 않고 1분 뒤 원래 자료로 재개한다.
+// 판 35 → 36 기록 실패. 대기 중에는 완료로 알리지 않고 1분 후 원래 자료로 재개한다.
 {
   sq.exec("UPDATE meta SET v='35' WHERE k='ver'");
   T.G.ok=0; T.G.wait=0;
@@ -68,7 +68,7 @@ const raw = async (U, p, h) => onRequest({ request: new Request(O + '/api/g/' + 
 for (const [k, v] of [['JPG', JPG], ['PNG', PNG], ['WEBP', WEBP]]) ck((await call(A, 'POST', 'me/photo', { img: v }))[0] === 200, '사진 등록 ' + k);
 { const u = (await sync(B)).users.find(x => x.id === A.id), s = await raw(B, 'photo/' + A.id + '?v=' + u.ph), buf = Buffer.from(await s.arrayBuffer()); ck(u.ph > 0 && s.status === 200 && s.headers.get('content-type') === 'image/webp' && b64(buf) === WEBP.split(',')[1] && /private/.test(s.headers.get('cache-control')) && s.headers.get('x-content-type-options') === 'nosniff', '다른 직원이 사진을 봄(형식 · 캐시 · nosniff)', [u.ph, s.status]); }
 ck((await sync(A)).me.ph > 0 && !(await sync(A)).users.some(x => x.b64), '내 정보에 사진 판 · 목록에 사진 자료는 없음');
-ck((await raw({ n: 77, ck: '' }, 'photo/' + A.id)).status === 401, '로그인하지 않으면 사진을 볼 수 없음'); ck((await raw(B, 'photo/none')).status === 404 && (await raw(B, 'photo/' + B.id)).status === 404, '없는 사람 · 사진 없는 사람 404');
+ck((await raw({ n: 77, ck: '' }, 'photo/' + A.id)).status === 401, '로그인하지 않으면 사진을 볼 수 없음'); ck((await raw(B, 'photo/none')).status === 404 && (await raw(B, 'photo/' + B.id)).status === 404, '없는 직원 · 사진 없는 직원 404');
 for (const [k, v] of [['SVG', 'data:image/svg+xml;base64,' + b64(Buffer.from('<svg/>'))], ['HTML을 PNG라고', 'data:image/png;base64,' + b64(Buffer.from('<html><script>1</script></html>'))], ['JPG 내용을 PNG라고', JPG.replace('jpeg', 'png')], ['GIF', 'data:image/gif;base64,R0lGODlh'], ['너무 큰 것', 'data:image/jpeg;base64,/9j/' + 'A'.repeat(60000)], ['base64 아님', 'data:image/png;base64,iVBOR"onerror=1'], ['주소', 'https://a.b/c.png'], ['없음', undefined], ['숫자', 5]]) ck((await call(A, 'POST', 'me/photo', { img: v }))[0] === 400, '사진 거절: ' + k);
 ck((await call(B, 'POST', 'photo/' + A.id + '/del'))[0] === 403 && (await call(MK, 'POST', 'photo/' + A.id + '/del'))[0] === 200 && !(await sync(B)).users.find(x => x.id === A.id).ph, '남의 사진 삭제는 관리자만');
 await call(B, 'POST', 'me/photo', { img: PNG }); await call(B, 'POST', 'me/photo', { img: '' }); ck(n(`SELECT COUNT(*) n FROM u_photo`) === 0, '내 사진 삭제');

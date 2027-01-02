@@ -1,4 +1,4 @@
-// 3.152.0 입사 · 퇴직 자동화 2단계 — 사직서 결재 완료 → 퇴직 발령 초안 · 확정, 퇴직 인계(결재 차례는 인계 위임, 수신 문서 · 자원 예약은 후임으로, 계약은 올린 사람에게 안내). 가상 직원만 씀. 실행: node tests/gapi_ob2.mjs
+// 3.152.0 입사 · 퇴직 자동화 2단계 — 사직서 결재 완료 → 퇴직 발령 초안 · 확정, 퇴직 인계(결재 차례는 인계 위임, 수신 문서 · 자원 예약은 후임으로, 계약은 등록자에게 안내). 가상 직원만 씀. 실행: node tests/gapi_ob2.mjs
 import { fileURLToPath } from 'node:url'; import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import { DatabaseSync } from 'node:sqlite'; import { makeIdp } from './fake_idp.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FN = process.env.G_FN || path.join(ROOT, 'server', 'garrula_api.js'), tmp = '/tmp/garrula_ob2_' + process.pid + '.mjs'; fs.writeFileSync(tmp, fs.readFileSync(FN, 'utf8'));
@@ -50,7 +50,7 @@ await call(MK, 'POST', 'acl', { sys: 'hr', lvl: 3, wk: 'u', who: U.hr.id, scope:
 const draft = (S, form, ttl, body, line) => call(S, 'POST', 'apv/docs', { form, ttl, body, line }), act = (S, id, a, as) => call(S, 'POST', `apv/docs/${id}/act`, { act: a || 'ok', as }), docSt = id => sq.prepare(`SELECT st, cur FROM apv_docs WHERE id=?`).get(id);
 const mvs = uid => sq.prepare(`SELECT * FROM hr_moves WHERE uid=? AND kind='out' ORDER BY t`).all(uid), sync = S => call(S, 'GET', 'sync?ev=0&cv=&idle=0'), tasks = async S => (await call(S, 'GET', 'hr/tasks'))[1], hand = async (S, uid) => call(S, 'GET', 'hr/hand?uid=' + uid), give = (S, uid, to, o) => call(S, 'POST', 'hr/hand', Object.assign({ uid, to }, o || {}));
 const RB = { b: [{ t: 'p', x: ['일신상의 사유'] }] };
-/* 사직서를 올려 결재를 끝냄 — 결재선은 서버가 정한 대로 따라가며 차례인 사람이 승인 */
+/* 사직서를 올려 결재를 끝냄 — 결재선은 서버가 정한 대로 따라가며 차례인 직원이 승인 */
 async function resign(S, day) { const [s, j] = await draft(S, 'f_resign', '사직서', { day, body: RB }); if (s !== 200) throw new Error('resign ' + JSON.stringify(j)); const id = j.doc ? j.doc.id : j.id;
   for (let k = 0; k < 12 && docSt(id).st === 'run'; k++) { const w = sq.prepare(`SELECT a.uid FROM apv_acts a JOIN apv_docs d ON d.id=a.doc AND a.no=d.cur WHERE d.id=? AND a.st='wait'`).all(id); if (!w.length) break; for (const a of w) { const X = Object.values(U).concat([MK]).find(x => x.id === a.uid); if (!X) throw new Error('결재자를 찾을 수 없음 ' + a.uid); const [q, z] = await act(X, id); if (q !== 200 && q !== 409) throw new Error('act ' + q + JSON.stringify(z)); } }
   return id; }
@@ -82,7 +82,7 @@ sq.prepare(`INSERT INTO ctr_docs(id, dno, ttl, body, st, cur, rev, by_uid, t, u)
   const q0 = NQ, [s, j] = await call(U.hr, 'POST', `hr/moves/${m.id}/ok`, { d: ymd(25), chg: { otype: 'vol' }, note: '확정' }), dq = NQ - q0, m2 = mvs(U.e1.id)[0];
   ck(s === 200 && j.applied === 0 && m2.applied === 0 && m2.d === ymd(25) && m2.by_uid === U.hr.id && m2.doc === D1 && audN2('hr_move_ok') === 1 && dq <= 45, 'P07 인사 담당이 퇴직일을 수정해 확정 → 예정 발령', [s, j, dq]);
   const hc = cards(U.hd.id, '[퇴직 인계]'), cc = cards(U.ow.id, '[계약 처리 순서 확인]'), ob = cards(U.ot.id, '[퇴직 할 일]');
-  ck(hc.length === 1 && hc[0].op.pg === 'hd' && hc[0].op.id === U.e1.id && hc[0].ln.some(x => x.includes('결재 차례 3건') && x.includes('수신 문서 1건') && x.includes('자원 예약 1건')) && cc.length === 1 && cc[0].op.pg === 'ct' && cc[0].op.id === 'ct1' && ob.length === 1 && !cards(U.hq.id, '[퇴직 인계]').length, 'P08 확정하면 부서장에게 인계 안내 · 계약을 올린 사람에게 안내 · 담당 부서 할 일', [hc, cc, ob.length]);
+  ck(hc.length === 1 && hc[0].op.pg === 'hd' && hc[0].op.id === U.e1.id && hc[0].ln.some(x => x.includes('결재 차례 3건') && x.includes('수신 문서 1건') && x.includes('자원 예약 1건')) && cc.length === 1 && cc[0].op.pg === 'ct' && cc[0].op.id === 'ct1' && ob.length === 1 && !cards(U.hq.id, '[퇴직 인계]').length, 'P08 확정하면 부서장에게 인계 안내 · 계약을 등록자에게 안내 · 담당 부서 할 일', [hc, cc, ob.length]);
   ck(!/일신상|의원퇴직|vol/.test(JSON.stringify([hc, cc])), 'P09 인계 · 계약 안내에 퇴직 사유 없음');
   const R = await Promise.all([1, 2, 3].map(() => call(U.hr, 'POST', `hr/moves/${m.id}/ok`, {}))); ck(R.every(r => r[0] === 409) && mvs(U.e1.id).length === 1, 'P10 이미 확정한 초안은 다시 확정되지 않음', R.map(r => r[0]));
   const t = await tasks(U.hr), th = await tasks(U.hd), tq = await tasks(U.hq); ck(!t.drafts.length && th.hand.length === 1 && th.hand[0].uid === U.e1.id && th.hand[0].apv === 3 && !tq.hand.length && !t.hand.length, 'P11 할 일: 초안은 사라지고 부서장에게 「인계 지정」 한 줄(본부장 · 인사에는 없음)', [th.hand, tq.hand]); }
@@ -99,10 +99,10 @@ sq.prepare(`INSERT INTO ctr_docs(id, dno, ttl, body, st, cur, rev, by_uid, t, u)
 
 /* ── 3. 인계: 권한 · 후임 조건 ── */
 { const v = [(await hand(U.e1, U.e1.id))[0], (await hand(U.ot, U.e1.id))[0], (await hand(U.su, U.e1.id))[0], (await hand(U.hq, U.e1.id))[0]], hv = await hand(U.hr, U.e1.id), hh = await hand(U.hd, U.e1.id);
-  ck(v.join() === '404,404,404,404' && hv[0] === 200 && hv[1].can === 0 && hh[1].can === 1 && hh[1].by.id === U.hd.id && hh[1].apv.length === 3 && hh[1].ctr.length === 1 && hh[1].n.recv === 1 && hh[1].n.res === 1 && !/일신상|보고 A|가상 임대차/.test(JSON.stringify(hh[1])) && hh[1].apv.every(a => a.dno && !('ttl' in a) && !('id' in a)), 'H01 인계 화면: 정하는 사람 = 부서장(인사 담당은 보기만) · 본인 · 다른 부서 · 본부장은 열 수 없음 · 문서 제목은 내보내지 않음', [v, hv[1].can, hh[1].n]);
+  ck(v.join() === '404,404,404,404' && hv[0] === 200 && hv[1].can === 0 && hh[1].can === 1 && hh[1].by.id === U.hd.id && hh[1].apv.length === 3 && hh[1].ctr.length === 1 && hh[1].n.recv === 1 && hh[1].n.res === 1 && !/일신상|보고 A|가상 임대차/.test(JSON.stringify(hh[1])) && hh[1].apv.every(a => a.dno && !('ttl' in a) && !('id' in a)), 'H01 인계 화면: 정하는 직원 = 부서장(인사 담당은 보기만) · 본인 · 다른 부서 · 본부장은 열 수 없음 · 문서 제목은 내보내지 않음', [v, hv[1].can, hh[1].n]);
   const w0 = n1(`SELECT COUNT(*) n FROM apv_deleg`), bad = [(await give(U.hr, U.e1.id, U.su.id))[0], (await give(U.su, U.e1.id, U.su.id))[0], (await give(U.hd, U.e1.id, U.ot.id))[0], (await give(U.hd, U.e1.id, U.vw.id))[0], (await give(U.hd, U.e1.id, U.e1.id))[0], (await give(U.hd, U.e1.id, 'nobody'))[0], (await give(U.hd, U.e1.id, U.su.id, { apv: 0 }))[0], (await give(U.hd, U.e1.id, U.s2.id, { apv: 0, res: 1 }))[0]];
   sq.prepare(`INSERT INTO hr_moves(id, uid, d, kind, chg, by_uid, applied, t) VALUES('mvx', ?, ?, 'out', '{}', 'sys', 0, 1)`).run(U.e3.id, ymd(50)); const [b9, j9] = await give(U.hd, U.e1.id, U.e3.id); sq.prepare(`DELETE FROM hr_moves WHERE id='mvx'`).run();
-  ck(bad.join() === '404,404,403,400,400,400,400,200' && b9 === 400 && /퇴직 예정/.test(j9.err) && n1(`SELECT COUNT(*) n FROM apv_deleg`) === w0, 'H02 인사 담당 · 일반 직원은 지정 못 함 · 다른 본부 403 · 조회 전용 · 본인 · 없는 사람 · 퇴직 예정자 400 · 같은 본부 다른 팀은 가능', [bad, b9]);
+  ck(bad.join() === '404,404,403,400,400,400,400,200' && b9 === 400 && /퇴직 예정/.test(j9.err) && n1(`SELECT COUNT(*) n FROM apv_deleg`) === w0, 'H02 인사 담당 · 일반 직원은 지정 못 함 · 다른 본부 403 · 조회 전용 · 본인 · 없는 직원 · 퇴직 예정자 400 · 같은 본부 다른 팀은 가능', [bad, b9]);
   ck(sq.prepare(`SELECT uid FROM res_books WHERE id='rb1'`).get().uid === U.s2.id && sq.prepare(`SELECT uid FROM res_books WHERE id='rb2'`).get().uid === U.e1.id, 'H03 자원 예약만 넘기면 앞으로의 예약만 옮겨짐(종료된 예약은 그대로)'); sq.prepare(`UPDATE res_books SET uid=? WHERE id='rb1'`).run(U.e1.id); }
 
 /* ── 4. 퇴직일부터 넘기기 ── */
@@ -167,13 +167,13 @@ sq.prepare(`INSERT INTO ctr_docs(id, dno, ttl, body, st, cur, rev, by_uid, t, u)
   ck(hs === 200 && hv.can && (await tasks(U.hq)).hand.some(h => h.uid === A.id), 'Q03 부서장 공석이면 본부장에게 인계 지정과 할 일', [hs, hv.can]);
   await give(MK, A.id, B.id);
   const start = seat(A).from_t, [, b] = await out(B, 5), [g] = await give(MK, B.id, C.id);
-  ck(g === 200 && seat(A).to_uid === B.id && seat(A).from_t === start, 'Q04 후임의 미래 퇴직 인계가 앞 사람의 자리를 미리 변경하지 않음', [g]);
+  ck(g === 200 && seat(A).to_uid === B.id && seat(A).from_t === start, 'Q04 후임의 미래 퇴직 인계가 앞 직원의 자리를 미리 변경하지 않음', [g]);
   await cancel(b.id);
   ck(!seat(B) && seat(A).to_uid === B.id && seat(A).from_t === start, 'Q05 후임의 퇴직 취소 때 원래 인계 그대로');
   await give(MK, A.id, B.id);
   const [, b2] = await out(B, 5); await give(MK, B.id, C.id);
   sq.prepare('UPDATE hr_moves SET d=? WHERE id=?').run(ymd(0), b2.id); T.G.hrDay = ''; await sync(MK);
-  ck(seat(A).to_uid === C.id && seat(A).from_t === start, 'Q06 후임 퇴직 반영 때 새 후임으로, 앞 사람의 예정일은 보존');
+  ck(seat(A).to_uid === C.id && seat(A).from_t === start, 'Q06 후임 퇴직 반영 때 새 후임으로, 앞 직원의 예정일은 보존');
   FAIL = /DELETE FROM apv_deleg/;
   const [cs] = await cancel(a.id); FAIL = null;
   ck(cs >= 400 && mvs(A.id).length === 1 && seat(A), 'Q07 인계 해제 실패 때 취소 전체 원복', cs);
@@ -206,7 +206,7 @@ sq.prepare(`INSERT INTO ctr_docs(id, dno, ttl, body, st, cur, rev, by_uid, t, u)
     SELECT 'mv_'||id,id,'2030-01-01','out','{}',-2,CAST(substr(id,7) AS INTEGER) FROM users WHERE id GLOB 'scope_*';`);
   sq.prepare("INSERT INTO acl(id,sys,lvl,wk,who,scope) VALUES('scope_hr','hr',3,'u',?,'dept')").run(U.dr.id);
   const v = await tasks(U.dr);
-  ck(v.drafts.length === 1 && v.drafts[0].uid === 'scope_301', 'Q10 편집 범위부터 적용한 뒤 초안 50건 표시', v.drafts.length);
+  ck(v.drafts.length === 1 && v.drafts[0].uid === 'scope_301', 'Q10 편집 범위부터 적용한 후 초안 50건 표시', v.drafts.length);
   const X = await mkUser('zobctr', '가상 검토자', '', true, '영업1팀');
   for (let i=1; i<=11; i++) {
     sq.prepare("INSERT INTO ctr_docs(id,dno,ttl,body,st,cur,rev,by_uid,t,u) VALUES(?,?,?,'{}','run',1,1,?,?,?)").run('cx'+i, 'TEST-'+i, '모의', U.ow.id, tnow, tnow+i);

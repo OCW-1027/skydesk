@@ -59,7 +59,7 @@ async def main():
             await M.click('#ckBox [data-ck="out"]');await M.wait_for_timeout(1200);t=await M.inner_text('#ckBox');chk('퇴근 완료' in t and '퇴근 다시 입력' in t,'퇴근 완료',t);await M.screenshot(path='/tmp/shot272_m2.png',full_page=True)
             # 4. 어제 잔업(기록을 어제로 만듦): 지시 → 확인서 → 사인 → 승인
             y=(datetime.date.fromisoformat(td)-datetime.timedelta(days=1)).isoformat();z=int(datetime.datetime.fromisoformat(y+'T00:00:00+09:00').timestamp()*1000);hh=3600000
-            if y[:7]!=td[:7]:print('note 달이 바뀐 날')
+            if y[:7]!=td[:7]:print('note 달이 변경된 날')
             sql("INSERT INTO wk_clock(id,uid,d,in_t,out_t,pk,ps,pe,cty,u) VALUES('kt',?,?,?,?,'base',?,?,'KR',1)",(uid,y,z+9*hh,z+int(20.5*hh),z+9*hh,z+18*hh))
             await M.evaluate("go('todo')");await M.wait_for_timeout(1500);t=await M.inner_text('#hxCk');chk('근태' in t,'홈: 오늘 출퇴근 한 줄',t);await layout(M,'홈 휴대폰','#hxCk');await M.screenshot(path='/tmp/shot272_home.png');await M.evaluate("go('att')");await M.wait_for_timeout(1500)
             await M.click(f'[data-ck="stay"][data-v="ot"][data-d="{y}"]');await M.fill('#ckW','월간 보고서');await M.click('[data-ctd="go"]');await M.wait_for_selector('#ckS',timeout=8000);chk(await M.input_value('#ckS')=='18:00' and await M.input_value('#ckE')=='20:30','확인서에 18:00 ~ 20:30이 채워짐');await layout(M,'확인서 휴대폰','#mgDlg');await M.screenshot(path='/tmp/shot272_form.png');await M.fill('#ckE','20:00');await M.click('[data-ctd="go"]');await M.wait_for_timeout(200);chk('사유' in await M.inner_text('#ctDm'),'시각을 수정하면 사유 필요');await M.fill('#ckN','정리 시간 제외');await M.click('[data-ctd="go"]')

@@ -34,10 +34,10 @@ async def main():
             ck('저장: 카드에 자격 · 자리 · 적용 대상(노선은 ICN-LAX 모양으로 정리)','특수 공항 시험' in t and 'ETOPS' in t and '기장 · 부기장' in t and '전원' in t and 'ICN-LAX, LAX-ICN' in t and P['ap'] in t and await A.locator('.rqform').count()==0,t)
             r=await A.ev("(async()=>{const c=await gApi('GET','crew/cfg');return c.set.reqs})()");ck('서버 저장값',len(r)==1 and r[0]['q']=='qsE' and r[0]['pos']==['CAP','FO'] and r[0]['mode']=='all' and r[0]['rt']==['ICN-LAX','LAX-ICN'] and r[0]['ap']==[P['ap']] and r[0]['on']==1,r)
             await A.screenshot(path=f'{SH}/289_pc.png',full_page=True)
-            # 페어링 상세에 「필요 자격」 · 후보에는 자격 없는 사람이 없음(아무도 취득하지 않았으므로 후보 0)
+            # 페어링 상세에 「필요 자격」 · 후보에는 자격 없는 직원이 없음(아무도 취득하지 않았으므로 후보 0)
             await A.ev(f"(()=>{{CW.d0=cwStart({P['s']});CW.back='rq';CW.sel='{P['id']}';CW.cand=null;CW.pos='';CW.view='pd';cwSide();cwLoad()}})()");await A.wait_for_selector('.cwinfo',timeout=20000);await A.wait_for_timeout(600);t=await A.inner_text('.cwinfo')
             ck('페어링 상세에 필요 자격 표시','필요 자격' in t and 'ETOPS' in t and '기장 · 부기장 전원' in t,t[:300])
-            n=await A.ev(f"(async()=>{{const r=await gApi('GET','crew/cand?pair={P['id']}&pos=CAP');return (r.rows||[]).length}})()");ck('자격을 가진 사람이 없으면 그 편의 기장 후보는 0명',n==0,n)
+            n=await A.ev(f"(async()=>{{const r=await gApi('GET','crew/cand?pair={P['id']}&pos=CAP');return (r.rows||[]).length}})()");ck('자격을 가진 직원이 없으면 그 편의 기장 후보는 0명',n==0,n)
             # 수정 → 사용 안 함 → 삭제
             await rq(A);await A.click('.rqc [data-cw="rqed"]');await A.wait_for_selector('.rqform');await A.click('.rqform [data-cw="rqtg"][data-v="on"][data-id="0"]');await A.click('.rqform [data-cw="rqtg"][data-v="mode"][data-id="one"]');await A.click('[data-cw="rqsave"]');await A.wait_for_timeout(1500)
             t=await A.inner_text('.rqc');ck('수정: 사용 안 함 · 한 명 이상','사용 안 함' in t and '그중 1명 이상' in t and await A.locator('.rqc.off').count()==1,t)

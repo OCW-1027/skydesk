@@ -29,7 +29,7 @@ async def main():
         st,j,_=call('POST','msgs',{'ch':'all','x':'@운영파트 하나','ment':[kx],'mord':['d:인사팀']},cka);chk(j['msg']['mo']=='','서버: 언급에 없는 대상은 자리별 목록에서 버림',j['msg'].get('mo'))
         st,j,_=call('POST','msgs',{'ch':'all','x':'[ ] @운영파트 와 @운영파트 옛 기록 체크','ment':[kx,ky]},cka);old=j['msg'];chk(old['mo']=='' and set(old['ment'].split(','))=={kx,ky},'(준비) 옛 형식 글: 자리별 대상 없음 · 두 대상')
         st,j,_=call('PATCH','msgs/'+old['id'],{'x':'[x] @운영파트 와 @운영파트 옛 기록 체크','ment':[]},cka)
-        m=[x for x in call('GET','chans/all/msgs',None,cka)[1]['msgs'] if x['id']==old['id']][0];chk(set(m['ment'].split(','))=={kx,ky} and m['ed']==0,'S39-02 서버: 체크만 바뀌면 언급 그대로(요청이 비워 보내도)',[m['ment'],m['ed']])
+        m=[x for x in call('GET','chans/all/msgs',None,cka)[1]['msgs'] if x['id']==old['id']][0];chk(set(m['ment'].split(','))=={kx,ky} and m['ed']==0,'S39-02 서버: 체크만 변경되면 언급 그대로(요청이 비워 보내도)',[m['ment'],m['ed']])
         async with async_playwright() as p:
             b=await p.chromium.launch()
             async def page(ck,w=1440,h=900):

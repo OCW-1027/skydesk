@@ -2,7 +2,7 @@
 #  11 양식 예시 칸 수 = 제목 칸 수, 받은 양식 그대로 올리면 일본 예시가 칸이 밀리지 않음
 #  12 파일을 변경하면 마지막 파일만(앞 파일 응답이 늦어도 덮어쓰지 않음) · 읽는 동안 등록 단추 없음
 #  13 금액 3,2,1 · 1원2 · 2027-02-31 거절   14 사번이 다르면 오류 · 같은 직원 같은 달 둘 다 보류
-#  17 등록 중 닫기 막음 · 오류 없음   18 301번째 이후 오류 줄 목록   19 급여 화면에 다시 들어오면 담당 범위를 새로 읽음
+#  17 등록 중 닫기 막음 · 오류 없음   18 301번째 이후 오류 행 목록   19 급여 화면에 다시 들어오면 담당 범위를 새로 읽음
 import asyncio,json,os,re,subprocess,time,urllib.request,csv,io
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8886;U=f'http://localhost:{PORT}/'
@@ -40,7 +40,7 @@ async def main():
             # 11 양식
             async with A.expect_download() as dl:await A.click('[data-pbk=tpl]')
             d=await dl.value;tp='/tmp/pbk_tpl.csv';await d.save_as(tp);rows=list(csv.reader(io.StringIO(open(tp,encoding='utf-8-sig').read())))
-            chk(len(rows)==4 and all(len(r)==len(rows[0]) for r in rows),'W533-11 양식: 예시 3줄의 칸 수가 제목 칸 수와 같음',[len(r) for r in rows])
+            chk(len(rows)==4 and all(len(r)==len(rows[0]) for r in rows),'W533-11 양식: 예시 3행의 칸 수가 제목 칸 수와 같음',[len(r) for r in rows])
             await A.set_input_files('#pbkF',tp);await A.wait_for_selector('.pbktbl',timeout=15000)
             t=await A.evaluate("[...document.querySelectorAll('.pbktbl tbody tr td[data-l=확인]')].map(e=>e.textContent)")
             chk(len(t)==3 and not any(re.search('비과세|친족|예 · 아니오|정수',x) for x in t),'W533-11 받은 양식을 그대로 올려도 칸이 밀리지 않음(없는 직원 오류만)',t)
@@ -61,7 +61,7 @@ async def main():
             chk(len(t)==7 and '비행 보장' in t[6] and '기본급' in t[0] and '기본급' in t[1] and '적용 시작 달' in t[2] and '사번' in t[3] and '두 번' in t[4] and '두 번' in t[5],'W533-13 · 14 3,2,1 · 1원2 · 2027-02-31 거절, 사번 다르면 오류, 같은 직원 같은 달 둘 다 보류, 비행 보장 시간 1,5 거절(W534-07)',t)
             # 18
             await A.set_input_files('#pbkF',fD);await A.wait_for_selector('.pbkerr',timeout=15000)
-            t=await A.inner_text('.pbkerr');chk('303줄' in t and '적용 시작 달' in t,'W533-18 301번째 이후 오류 줄을 목록으로(줄 · 이유)',t[:200])
+            t=await A.inner_text('.pbkerr');chk('303행' in t and '적용 시작 달' in t,'W533-18 301번째 이후 오류 행을 목록으로(줄 · 이유)',t[:200])
             # 17 등록 중 닫기
             await A.set_input_files('#pbkF',fB);await A.wait_for_selector('[data-pbk=go]:not([disabled])',timeout=10000)
             async def slowEmp(rt):
@@ -70,7 +70,7 @@ async def main():
             await A.route(re.compile(r'.*/api/g/pay/emp$'),slowEmp);n1=len(E);await A.click('[data-pbk=go]');await A.click('#cfmOk');await A.wait_for_timeout(300);await A.click('[data-pbk=x]');await A.wait_for_timeout(300)
             still=await A.evaluate("!!document.querySelector('#pbCard .pbktbl')");toast=await A.evaluate("(document.getElementById('toastBox')||{}).textContent||''");await A.wait_for_timeout(3000);await A.unroute(re.compile(r'.*/api/g/pay/emp$'))
             res=await A.evaluate("(document.querySelector('#pbCard')||{}).textContent||''")
-            chk(still and '닫을 수 없습니다' in toast and '등록 1줄' in res and len(E)==n1,'W533-17 등록 중 닫기를 막음 · 끝난 뒤 결과 표시 · 화면 오류 없음',[still,toast[:80],res[:120],E[n1:]])
+            chk(still and '닫을 수 없습니다' in toast and '등록 1행' in res and len(E)==n1,'W533-17 등록 중 닫기를 막음 · 끝난 후 결과 표시 · 화면 오류 없음',[still,toast[:80],res[:120],E[n1:]])
             # 19 담당 범위 새로 읽기
             async def aclMe(rt):
                 r0=await rt.fetch();j0=await r0.json();j0.setdefault('acl',{})['pay']={'lvl':3,'scope':'dept'};await rt.fulfill(response=r0,json=j0)

@@ -60,7 +60,7 @@ def run(browser):
     for d in (3, 4, 5): put(a, F(d), t, dict(b=100 + d, tk=10, fr=200000, tg=80))
     put(a, F(9, m=far), t, dict(b=5)); ready(a); b = new(B, 'b'); put(b, F(3), t, dict(b=7, fr=1)); put(b, F(20, 'VL777'), t, dict(b=3)); ready(b)
     check(srv(K(), t) is None, '켜기 전에는 기기마다 저장'); dlg(a); s = a.inner_text('#bclDlgR'); check('예약 기록 · 기기마다 저장 · 이 기기 4건' in s, '상태 창에 예약 기록 건수', s)
-    a.click('[data-rkb="mine"][data-k="bkg"]'); m = ok(a); a.wait_for_function("window.__bcl.BCL.rk.has('bkg')", timeout=60000); a.wait_for_timeout(500); x = srv(K(), t); check('예약 기록 4건' in m and sorted(x['d']['body']['d']) == [f'{ym}-{d:02d}' for d in (3, 4, 5)] and '200000' not in json.dumps(x['d']['body']) and json.loads(x['d']['amt'])[f'{ym}-03']['fr'] == 200000, '한 행에 그 달의 편을 함께 저장 · 금액은 금액 칸', [m, x]); close(a)
+    a.click('[data-rkb="mine"][data-k="bkg"]'); m = ok(a); a.wait_for_function("window.__bcl.BCL.rk.has('bkg')", timeout=60000); a.wait_for_timeout(500); x = srv(K(), t); check('예약 기록 4건' in m and sorted(x['d']['body']['d']) == [f'{ym}-{d:02d}' for d in (3, 4, 5)] and '200000' not in json.dumps(x['d']['body']) and json.loads(x['d']['amt'])[f'{ym}-03']['fr'] == 200000, '한 행에 그 달의 편을 함께 저장 · 금액은 금액 항목', [m, x]); close(a)
 
     # 1-1) 켜진 뒤 처음 받는 사이에 먼 달을 입력해도 보관(GPT P1)
     slow = []; b.route('**/api/g/bc/bk?*', lambda r: (slow.append(1), b.evaluate("([i,sn])=>{const a=i.split('|');__tw.f().setBooked({id:i,fn:a[0],date:a[1],from:a[2],to:'NRT'},{b:9},sn);__tw.f().dirty();}", [F(9, 'VL888', far), t]) if len(slow) == 1 else None, r.continue_()))
@@ -81,15 +81,15 @@ def run(browser):
     check('140' in s and '150' in s and '예약' in s and '70' not in s and '대기' not in s and srv(K(), t)['d']['body']['d'][f'{ym}-03']['b'] == 150, '같은 칸을 다르게 입력: 그 칸만 표시하고 선택 대기', s); a.screenshot(path=f'{sh}/286_conf.png')
     a.click('[data-bclr="theirs"]'); close(a); push(a); pull(b); v = [[get(p, F(3), t), get(p, F(5), t)] for p in (a, b)]; check(v[0] == v[1] and v[0][0]['b'] == 150 and v[0][0]['wl'] == 4 and v[0][1]['tg'] == 70, '서버 값을 선택해도 겹치지 않은 내 변경은 저장됨', v)
     off(a); put(a, F(3), t, dict(b=160)); put(b, F(3), t, dict(b=170)); push(b); on(a); a.wait_for_function("window.__bcl.BCL.conf.size===1", timeout=20000); a.wait_for_timeout(300); a.evaluate("k=>window.__bcl.bclResolve(k,'mine')", f'rec|bkg|{K()}|{t}'); push(a); pull(b); check(get(b, F(3), t)['b'] == 160, '내 변경을 선택하면 저장')
-    # 4-1) 선택을 기다리는 사이 서버 값이 또 바뀌면 최신 값으로 비교하고, 같아지면 선택할 것이 없어짐(GPT P2)
+    # 4-1) 선택을 기다리는 사이 서버 값이 또 변경되면 최신 값으로 비교하고, 같아지면 선택할 것이 없어짐(GPT P2)
     put(a, F(3), t, dict(b=160)); push(a); pull(b); off(a); put(a, F(3), t, dict(b=240)); put(b, F(3), t, dict(b=250)); push(b); on(a); a.wait_for_function("window.__bcl.BCL.conf.size===1", timeout=20000); a.wait_for_timeout(400)
-    put(b, F(3), t, dict(b=260)); push(b); pull(a); v1 = a.evaluate("[...window.__bk.BKG.cc.values()][0].map(x=>x.v)"); put(b, F(3), t, dict(b=240)); push(b); pull(a); v2 = a.evaluate("[window.__bcl.BCL.conf.size,window.__bk.BKG.cc.size]"); check(v1 == [260] and v2 == [0, 0] and get(a, F(3), t)['b'] == 240, '선택을 기다리는 사이 바뀐 서버 값을 반영', [v1, v2]); put(a, F(3), t, dict(b=160)); push(a); pull(b)
+    put(b, F(3), t, dict(b=260)); push(b); pull(a); v1 = a.evaluate("[...window.__bk.BKG.cc.values()][0].map(x=>x.v)"); put(b, F(3), t, dict(b=240)); push(b); pull(a); v2 = a.evaluate("[window.__bcl.BCL.conf.size,window.__bk.BKG.cc.size]"); check(v1 == [260] and v2 == [0, 0] and get(a, F(3), t)['b'] == 240, '선택을 기다리는 사이 변경된 서버 값을 반영', [v1, v2]); put(a, F(3), t, dict(b=160)); push(a); pull(b)
     # 어제 값에서 이어진 새 기준일 기록: 서로 다른 칸이면 겹치지 않음
-    put(a, F(12), y, dict(b=50, tk=20, tg=80)); push(a); pull(b); off(a); put(a, F(12), t, dict(b=60)); put(b, F(12), t, dict(tk=25)); push(b); on(a); push(a); pull(b); v = [get(p, F(12), t) for p in (a, b)]; check(v[0] == v[1] == dict(b=60, tk=25, tg=80), '두 사람이 같은 날 새 기준일을 각자 만들어도 합침', v)
+    put(a, F(12), y, dict(b=50, tk=20, tg=80)); push(a); pull(b); off(a); put(a, F(12), t, dict(b=60)); put(b, F(12), t, dict(tk=25)); push(b); on(a); push(a); pull(b); v = [get(p, F(12), t) for p in (a, b)]; check(v[0] == v[1] == dict(b=60, tk=25, tg=80), '두 직원이 같은 날 새 기준일을 각자 만들어도 합침', v)
 
     # 5) 매출 권한이 없는 직원
     w = user(C, 'worker1', [('ops', 3), ('com', 3)]); c = new(C, 'c'); ready(c); c.evaluate("()=>{go('entry')}"); c.wait_for_timeout(500)
-    v = c.evaluate("[JSON.stringify(DB.sales).includes('200000'),[...document.querySelectorAll('#enItem option')].find(o=>o.value==='fr').disabled]"); check(get(c, F(3), t)['b'] == 160 and 'fr' not in get(c, F(3), t) and v == [False, True], '매출 권한이 없으면 운임을 받지 않고 입력 칸도 없음', [get(c, F(3), t), v])
+    v = c.evaluate("[JSON.stringify(DB.sales).includes('200000'),[...document.querySelectorAll('#enItem option')].find(o=>o.value==='fr').disabled]"); check(get(c, F(3), t)['b'] == 160 and 'fr' not in get(c, F(3), t) and v == [False, True], '매출 권한이 없으면 운임을 받지 않고 입력 항목도 없음', [get(c, F(3), t), v])
     put(c, F(3), t, dict(b=161)); push(c); pull(a); check(get(a, F(3), t)['b'] == 161 and get(a, F(3), t)['fr'] == 200000, '예약 수만 수정하면 서버의 운임은 그대로', get(a, F(3), t))
     r = c.evaluate("t=>__tw.f().applyCSV('편명,출발일,예약,평균운임\\n%s,%s,88,999999',t)" % (c.evaluate("DB.pats[0].fn"), F(8).split('|')[1]), t) if c.evaluate("typeof __tw.f().applyCSV==='function'") else dict(ok=1); push(c); check(r['ok'] == 1 and '999999' not in json.dumps(api(A, 'GET', f'bc/bk?ym={ym}').json()), '붙여넣기의 운임도 저장되지 않음', r)
     # 5-1) 매출 권한을 주었다가 빼면 보관본의 금액 · 금액 이력도 지움(GPT P1)
@@ -116,14 +116,14 @@ def run(browser):
     q = sqlite3.connect(DBF, timeout=10); q.execute("DELETE FROM bc_meta WHERE k='thin_day'"); q.commit(); q.close(); a.evaluate("window.__bk.BKG.thinD=''"); b.evaluate("window.__bk.BKG.thinD=''"); go = []; [p.on('response', lambda r: go.append(r.json().get('go')) if r.url.endswith('/bc/thin') else None) for p in (a, b)]
     a.evaluate("window.__bcl.bclRun()"); a.wait_for_timeout(1500); push(a); b.evaluate("window.__bcl.bclRun()"); b.wait_for_timeout(1500); pull(b); n = [sum(1 for sn in old if get(p, F(15), sn)) for p in (a, b)]; check(sorted(go) == [0, 1] and n[0] == n[1] and n[0] <= 2 and a.evaluate("window.__bcl.BCL.conf.size") == 0, '정리는 하루에 한 화면만 하고 다른 기기에도 같게 반영', [go, n])
 
-    # 8-1) 정리한 뒤 보내지 못한 채 닫아도 지난 기준일이 되살아나지 않음(GPT P2)
+    # 8-1) 정리한 후 보내지 못한 채 닫아도 지난 기준일이 되살아나지 않음(GPT P2)
     for i, sn in enumerate(sorted(old)): put(a, F(16), sn, dict(b=20 + i))
     push(a); pull(b); q = sqlite3.connect(DBF, timeout=10); q.execute("DELETE FROM bc_meta WHERE k='thin_day'"); q.commit(); q.close(); n1 = sum(1 for sn in old if get(b, F(16), sn))
     b.route('**/api/g/bc/save', lambda r: r.abort()); b.evaluate("window.__bk.BKG.thinD='';window.__bcl.bclRun()"); b.wait_for_timeout(3000); n2 = sum(1 for sn in old if get(b, F(16), sn)); b.close(); b = new(B, 'b4'); ready(b); pull(a); n3 = [sum(1 for sn in old if get(p, F(16), sn)) for p in (a, b)]; check(n1 == 3 and n2 < 3 and n3 == [n2, n2], '정리한 것을 보내기 전에 닫아도 다시 열어 이어서 정리', [n1, n2, n3])
     # 8-2) 보관에 실패하면 예약 자료를 지우지 않음(GPT P1)
     off(b); put(b, F(16), t, dict(b=555)); b.wait_for_timeout(1500); b.unroute('**/api/g/**'); b.evaluate("()=>{const p=IDBObjectStore.prototype,o=p.put;window.__pt=()=>{p.put=o;};p.put=function(v,k){if(this.name==='kv'&&k==='bak')throw new Error('full');return o.apply(this,arguments);};window.__bcl.BCL.ctx.acl='x';window.__bcl.BCL.ready=0;}")
     b.evaluate("(async()=>{const K=window.__bcl.bclKv,s=await K('state');s.acl='x';await K('state',s);window.__bcl.BCL.off=0;window.__bcl.BCL.offN=0;window.__bcl.bclRun();})()"); b.wait_for_timeout(4000); v1 = [(get(b, F(16), t) or {}).get('b'), b.evaluate("window.__bcl.bclStat().note")]
-    b.evaluate("window.__pt();window.__bcl.BCL.off=0;window.__bcl.BCL.holdT=0;window.__bcl.BCL.wait=0;window.__bcl.bclRun()"); b.wait_for_function("window.__bcl.BCL.ready&&!window.__bcl.BCL.busy&&window.__bcl.BCL.rk.has('bkg')", timeout=60000); b.wait_for_timeout(500); v2 = b.evaluate("(async()=>{const a=await window.__bcl.bclKv('bak');return JSON.stringify(a[a.length-1].rows).includes('555')})()"); check(v1 == [555, 'dev'] and v2, '보관하지 못하면 자료를 그대로 두고, 다시 되면 보관한 뒤 맞춤', [v1, v2])
+    b.evaluate("window.__pt();window.__bcl.BCL.off=0;window.__bcl.BCL.holdT=0;window.__bcl.BCL.wait=0;window.__bcl.bclRun()"); b.wait_for_function("window.__bcl.BCL.ready&&!window.__bcl.BCL.busy&&window.__bcl.BCL.rk.has('bkg')", timeout=60000); b.wait_for_timeout(500); v2 = b.evaluate("(async()=>{const a=await window.__bcl.bclKv('bak');return JSON.stringify(a[a.length-1].rows).includes('555')})()"); check(v1 == [555, 'dev'] and v2, '보관하지 못하면 자료를 그대로 두고, 다시 되면 보관한 후 맞춤', [v1, v2])
 
     # 9) 많은 자료: 90편 × 180일 붙여넣기
     a.evaluate("t=>{window.__n0=performance.now();for(let i=0;i<90;i++)for(let d=1;d<=180;d++){const dt=new Date(Date.parse(t)+d*864e5).toISOString().slice(0,10),fn='VB'+(100+i),id=fn+'|'+dt+'|ICN';__tw.f().setBooked({id,fn,date:dt,from:'ICN',to:'NRT'},{b:50+(i*d)%130,j:3,y:40,tk:20,tg:80,fr:150000+i},t);}__tw.f().dirty();}", t)

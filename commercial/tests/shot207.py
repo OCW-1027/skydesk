@@ -33,7 +33,7 @@ async def main():
                     await A.click('[data-sby="rt"]');await A.wait_for_selector('#sisV tbody tr');t=await A.inner_text('#sisV table');chk('ICN-FRA' in t and 'ICN-LAX' in t and 'ICN-CDG' in t and 'ICN-YVR' not in t,'2015년 장거리 노선: 프랑크푸르트 · LA · 파리(밴쿠버는 2017년부터)',t[:500])
                     cur=await A.evaluate("(()=>{const tr=document.querySelector('#sisV tr[data-srt] td');tr.dispatchEvent(new MouseEvent('mouseover',{bubbles:true}));return getComputedStyle(tr.closest('tr')).cursor})()")
                     bc=await A.evaluate("getComputedStyle(document.querySelector('[data-sv]')).cursor");ic=await A.evaluate("getComputedStyle(document.getElementById('sisQ')).cursor")
-                    chk(cur=='pointer' and bc=='pointer' and ic!='pointer','손가락 커서: 누를 수 있는 줄 · 단추(입력칸은 그대로)',[cur,bc,ic])
+                    chk(cur=='pointer' and bc=='pointer' and ic!='pointer','손가락 커서: 누를 수 있는 행 · 단추(입력칸은 그대로)',[cur,bc,ic])
                     await A.click('[data-sper="l12"]');await A.click('[data-shaul=""]');await A.click('[data-sv="ag"]');await A.wait_for_selector('#sisV tr[data-sagr]')
                     n=await A.evaluate("document.querySelectorAll('#sisV tr[data-sagr]').length");k=await A.inner_text('#sisV .siskp')
                     chk(n>=25 and '상위 5곳' in k and '온라인 여행사' in k,'여행사: 순위 표 · 집중도 · OTA 비중',[n,k[:200]])

@@ -1,4 +1,4 @@
-# 표의 숫자 칸 정렬 · 소수 자리 점검
+# 표의 숫자 항목 정렬 · 소수 자리 점검
 import asyncio,sys,json
 from playwright.async_api import async_playwright
 JS=r"""()=>{const out=[];const NUM=/^[-+−]?[\d,]+(\.\d+)?\s*(%|%p|원|석|명|편|억|만|천|회|분|km|h|대)?$/;

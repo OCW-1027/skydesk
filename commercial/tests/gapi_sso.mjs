@@ -141,7 +141,7 @@ const U1 = await mkUser('u1', '김하나', 'hana@corp.test'), U2 = await mkUser(
 { // 사전 배정 없음 → 연결 요청
   const S = B(), r = await login(S, { sub: 'sub-duri', email: 'duri@corp.test' }); let [, L] = await call(MK, 'GET', 'admin/sso'); const q = L.reqs.find(x => x.email === 'duri@corp.test');
   ck(r.loc === '/?sso=wait' && lastAud().tgt === 'nolink' && await me(S) === 401 && q && q.iss === IDP.iss && q.cand === U2.id && q.sub6 === 'b-duri' && q.candNm === '이두리' && L.on === 1 && !L.reqs.some(x => 'sub' in x), 'G01 사전 배정이 없으면 로그인 거절 + 연결 요청(발급자 주체 끝 6자 · 전자우편 · 시각)', q);
-  const r1b = await login(B(), { sub: 'sub-duri', email: 'duri@corp.test' }); ck(r1b.loc === '/?sso=wait' && cnt('sso:q:') === 1, 'G02 같은 사람이 다시 와도 요청은 하나');
+  const r1b = await login(B(), { sub: 'sub-duri', email: 'duri@corp.test' }); ck(r1b.loc === '/?sso=wait' && cnt('sso:q:') === 1, 'G02 같은 직원이 다시 와도 요청은 하나');
   // 승인 직전 퇴직
   sq.prepare(`UPDATE users SET del=1 WHERE id=?`).run(U2.id); let w = writes(), [s, j] = await call(MK, 'POST', 'admin/sso/approve', { id: q.id, uid: U2.id }); ck(s === 409 && writes() === w && cnt('sso:l:') === 2, 'G03 승인 직전에 퇴직 처리된 직원: 거절 · 쓰기 0', j); sq.prepare(`UPDATE users SET del=0 WHERE id=?`).run(U2.id);
   // 묶음 중간 실패 → 전체 원복
@@ -150,7 +150,7 @@ const U1 = await mkUser('u1', '김하나', 'hana@corp.test'), U2 = await mkUser(
   [s, j] = await call(MK, 'POST', 'admin/sso/approve', { id: q.id, uid: U2.id }); const la = lastAud(); ck(s === 200 && !j.same && cnt('sso:q:') === 0 && meta('sso:l:u:' + U2.id).h === q.id && meta('sso:l:s:' + q.id).how === 'adm' && la.act === 'sso_link' && la.tgt === 'adm u2' && la.uid === MK.id, 'G05 관리자 승인 → 두 방향 연결 · 요청 삭제 · 감사 기록', [j, la]);
   w = writes(); [s, j] = await call(MK, 'POST', 'admin/sso/approve', { id: q.id, uid: U2.id }); ck(s === 200 && j.same === 1 && writes() === w, 'G06 같은 요청을 두 번 승인: 두 번째는 아무것도 변경하지 않음', j);
   [s, j] = await call(MK, 'POST', 'admin/sso/approve', { id: q.id, uid: U3.id }); ck(s === 409, 'G07 처리된 요청을 다른 직원에게 승인 → 거절', j);
-  const r2 = await login(S, { sub: 'sub-duri', email: 'duri@corp.test' }); ck(r2.loc === '/' && await me(S) === 200, 'G08 승인 뒤에는 로그인');
+  const r2 = await login(S, { sub: 'sub-duri', email: 'duri@corp.test' }); ck(r2.loc === '/' && await me(S) === 200, 'G08 승인 후에는 로그인');
   // 확인되지 않은 전자우편 · 문자열 "true"
   for (const [nm, ev] of [['G09 email_verified 문자열 "true"', 'true'], ['G10 email_verified 없음', undefined], ['G11 email_verified 거짓', false]]) { await allow([U3.id]); const rr = await login(B(), { sub: 'sub-sena', email: 'sena@corp.test', email_verified: ev }), Q = sq.prepare(`SELECT v FROM meta WHERE k >= 'sso:q:' AND k < 'sso:q;'`).get(); ck(rr.loc === '/?sso=wait' && lastAud().tgt === 'unverified' && !meta('sso:l:u:' + U3.id) && Q && JSON.parse(Q.v).unv === 1 && meta('sso:a:' + U3.id), nm + ': 사전 배정이 있어도 자동 연결 안 함', rr.loc); }
   [, L] = await call(MK, 'GET', 'admin/sso'); const q3 = L.reqs[0]; ck(L.reqs.length === 1 && q3.unv === 1 && !q3.cand && L.pre.includes(U3.id), 'G12 관리자 목록: 미확인 요청 1건 · 사전 배정 표시', L.reqs);
@@ -159,15 +159,15 @@ const U1 = await mkUser('u1', '김하나', 'hana@corp.test'), U2 = await mkUser(
   const U4 = await mkUser('u4', '최사랑', 'twin@corp.test'), U5 = await mkUser('u5', '정오성', 'TWIN@corp.test'); await allow([U4.id, U5.id]);
   let rr = await login(B(), { sub: 'sub-twin', email: 'twin@corp.test' }); [, L] = await call(MK, 'GET', 'admin/sso'); ck(rr.loc === '/?sso=multi' && lastAud().tgt === 'multi' && L.reqs.length === 1 && L.reqs[0].n === 2 && !L.reqs[0].cand && cnt('sso:l:') === 4, 'G14 같은 전자우편의 직원이 2명이면 거절하고 관리자 안내', [rr.loc, L.reqs]);
   [s, j] = await call(MK, 'POST', 'admin/sso/approve', { id: L.reqs[0].id, uid: U4.id }); rr = await login(B(), { sub: 'sub-twin', email: 'twin@corp.test' }); ck(s === 200 && rr.loc === '/' && meta('sso:l:u:' + U4.id), 'G15 관리자가 직원을 선택해 승인하면 연결');
-  // 직원이 없는 사람
+  // 직원이 없는 직원
   rr = await login(B(), { sub: 'sub-none', email: 'nobody@corp.test' }); [, L] = await call(MK, 'GET', 'admin/sso'); const qn = L.reqs.find(x => x.email === 'nobody@corp.test'); ck(rr.loc === '/?sso=wait' && lastAud().tgt === 'nouser' && qn && qn.n === 0 && n1(`SELECT COUNT(*) n FROM users WHERE email='nobody@corp.test'`) === 0, 'G16 직원 계정이 없는 사람: 거절(자동 생성 없음) + 요청', qn);
   // 이미 다른 주체와 연결된 직원에게 승인 → 거절(양방향 유일)
   const snap = () => JSON.stringify(sq.prepare(`SELECT k, v FROM meta WHERE k >= 'sso' AND k < 'ssp' ORDER BY k`).all()) + audN('sso_link'), sn0 = snap(); [s, j] = await call(MK, 'POST', 'admin/sso/approve', { id: qn.id, uid: U1.id }); ck(s === 409 && snap() === sn0 && meta('sso:l:u:' + U1.id) && cnt('sso:q:') === 1, 'G17 이미 연결된 직원에게 다른 주체를 승인: 거절 · 연결 · 요청 · 감사 기록 그대로(묶음 원복)', [s, j]);
   await call(MK, 'POST', 'admin/sso/reject', { id: qn.id });
-  // 3.150.3 연결 요청 상한(200건): 새 사람은 「접수할 수 없음」(승인 대기 아님), 이미 요청한 사람은 그대로
+  // 3.150.3 연결 요청 상한(200건): 신규 직원은 「접수할 수 없음」(승인 대기 아님), 이미 요청자는 그대로
   { const q0 = cnt('sso:q:'), rf = await login(B(), { sub: 'sub-full-a', email: 'fulla@corp.test' }), ins = sq.prepare(`INSERT INTO meta(k, v) VALUES(?, ?)`); for (let i = cnt('sso:q:'); i < 200; i++) ins.run('sso:q:' + String(i).padStart(64, 'e'), JSON.stringify({ co: 'x', sub6: 'pad', email: 'pad' + i + '@corp.test', t: 1 }));
     const r2 = await login(B(), { sub: 'sub-full-b', email: 'fullb@corp.test' }), la = lastAud(), r3 = await login(B(), { sub: 'sub-full-a', email: 'fulla@corp.test' }), [, Lf] = await call(MK, 'GET', 'admin/sso');
-    ck(q0 === 0 && rf.loc === '/?sso=wait' && r2.loc === '/?sso=full' && la.tgt === 'reqfull' && r3.loc === '/?sso=wait' && cnt('sso:q:') === 200 && Lf.reqs.length === 200 && Lf.reqMax === 200 && !Lf.reqs.some(x => x.email === 'fullb@corp.test'), 'G17a 연결 요청 200건이 차면 새 사람은 「접수할 수 없음」 · 이미 요청한 사람은 그대로 · 관리자 목록 200건', [q0, rf.loc, r2.loc, la, r3.loc, cnt('sso:q:')]);
+    ck(q0 === 0 && rf.loc === '/?sso=wait' && r2.loc === '/?sso=full' && la.tgt === 'reqfull' && r3.loc === '/?sso=wait' && cnt('sso:q:') === 200 && Lf.reqs.length === 200 && Lf.reqMax === 200 && !Lf.reqs.some(x => x.email === 'fullb@corp.test'), 'G17a 연결 요청 200건이 차면 신규 직원은 「접수할 수 없음」 · 이미 요청자는 그대로 · 관리자 목록 200건', [q0, rf.loc, r2.loc, la, r3.loc, cnt('sso:q:')]);
     sq.prepare(`DELETE FROM meta WHERE k >= 'sso:q:' AND k < 'sso:q;'`).run(); }
   // 사전 배정 경로의 충돌: 직원 쪽 연결만 이미 있음
   sq.prepare(`INSERT INTO meta(k, v) VALUES(?, ?)`).run('sso:l:u:' + U5.id, JSON.stringify({ h: 'f'.repeat(64), t: 1 })); sq.prepare(`UPDATE users SET email='five@corp.test' WHERE id=?`).run(U5.id); sq.prepare(`INSERT INTO meta(k, v) VALUES(?, ?) ON CONFLICT(k) DO NOTHING`).run('sso:a:' + U5.id, '{"t":1}');
@@ -233,7 +233,7 @@ const U1 = await mkUser('u1', '김하나', 'hana@corp.test'), U2 = await mkUser(
   // 만료 51건
   sq.prepare(`DELETE FROM meta WHERE k >= 'ssox:' AND k < 'ssox;'`).run(); for (let i = 0; i < 51; i++) ins.run('ssox:r:' + String(i).padStart(64, 'b'), JSON.stringify({ co: 'vela-test', b: 'x', t: 1, exp: Date.now() - 1000 }));
   await start(B()); const left1 = n1(`SELECT COUNT(*) n FROM meta WHERE k >= 'ssox:r:' AND k < 'ssox:r;' AND json_extract(v,'$.exp') < ?`, Date.now()); await start(B()); const left2 = n1(`SELECT COUNT(*) n FROM meta WHERE k >= 'ssox:r:' AND k < 'ssox:r;' AND json_extract(v,'$.exp') < ?`, Date.now());
-  ck(left1 === 1 && left2 === 0, 'H12 만료 51건: 1회 50줄까지 정리 · 다음 시작에서 나머지', [left1, left2]);
+  ck(left1 === 1 && left2 === 0, 'H12 만료 51건: 1회 50행까지 정리 · 다음 시작에서 나머지', [left1, left2]);
   ck(cnt('sso:l:') > 0 && n1(`SELECT COUNT(*) n FROM meta WHERE k IN ('cv','ipsalt')`) === 2, 'H13 정리는 만료가 있는 기록만(연결 · 다른 meta는 그대로)');
 }
 /* ── 9. 2단계 인증 ── */
@@ -280,7 +280,7 @@ const U1 = await mkUser('u1', '김하나', 'hana@corp.test'), U2 = await mkUser(
   const [so] = await call(S2, 'POST', 'logout', {}); ck(so === 200 && await me(S2) === 401, 'J04 로그아웃은 Works 세션만 종료');
 }
 /* ── 11. 기록에 남지 않는 것 ── */
-{ const all = sq.prepare(`SELECT act, tgt FROM audit WHERE act LIKE 'sso_%'`).all(), txt = JSON.stringify(all); ck(all.length > 50 && !/@|eyJ|corp\.test|sub-/.test(txt) && all.every(x => x.tgt.length <= 40), 'K01 감사 기록에는 결과 구분값만(전자우편 · 토큰 · 주체 없음) — ' + all.length + '줄', [...new Set(all.map(x => x.tgt))].slice(0, 40));
+{ const all = sq.prepare(`SELECT act, tgt FROM audit WHERE act LIKE 'sso_%'`).all(), txt = JSON.stringify(all); ck(all.length > 50 && !/@|eyJ|corp\.test|sub-/.test(txt) && all.every(x => x.tgt.length <= 40), 'K01 감사 기록에는 결과 구분값만(전자우편 · 토큰 · 주체 없음) — ' + all.length + '행', [...new Set(all.map(x => x.tgt))].slice(0, 40));
   const m2 = JSON.stringify(sq.prepare(`SELECT k, v FROM meta WHERE k >= 'sso' AND k < 'ssp'`).all()); ck(!m2.includes(IDP.secret) && !/eyJ[A-Za-z0-9_-]{10,}\./.test(m2), 'K02 저장소에 앱 비밀 값 · 토큰이 남지 않음');
   const [, ex] = await call(MK, 'GET', 'admin/export'); ck(!JSON.stringify(ex).includes('sso:l:'), 'K03 회사 자료 내보내기에 연결 기록이 들어가지 않음(meta 제외)');
   ck(Number(n1(`SELECT v n FROM meta WHERE k='ver'`)) === 44, 'K04 표 판은 그대로(35)');

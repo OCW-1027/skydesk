@@ -54,7 +54,7 @@ async def main():
         ck(r['s3c'] and r['s3c']['f']=='2026-11' and r['s3c']['t']=='2026-12','S42-03 11 · 12월이 다 보관돼 있으면 두 달 차례로',r['s3c'])
         ck(r['mid'],'S42-01 시험 조건: 실측 월 목록 응답 대기 중 전환')
         s1=r['s1'];ck(s1['mode']=='file' and s1['base']==166 and not s1['busy'] and not s1['err'] and not s1['stale'] and s1['txt'] is False and s1['tr']>0,'S42-01 실측 월 목록 503이어도 마지막 기준(실적 파일)으로 표시 · 오류 없음',s1)
-        ck(r['c0']==ym-1 and r['c1']['m1']==ym and r['c1']['p11']>0 and r['c1']['open'],'S42-02 팀 환산 달(11월) 받은 뒤 비교 창을 다시 열면 끝 달 11월 · 11월 포털 여객 반영',{'c0':r['c0'],'c1':r['c1']})
+        ck(r['c0']==ym-1 and r['c1']['m1']==ym and r['c1']['p11']>0 and r['c1']['open'],'S42-02 팀 환산 달(11월) 받은 후 비교 창을 다시 열면 끝 달 11월 · 11월 포털 여객 반영',{'c0':r['c0'],'c1':r['c1']})
         ck(not E,'페이지 오류 없음 '+str(E[:3]))
         await b.close()
     print(f'\n== shot118: {len(OK)} ok / {len(BAD)} FAIL',BAD)

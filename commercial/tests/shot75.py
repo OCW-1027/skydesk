@@ -5,7 +5,7 @@ import asyncio,json,os
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__))
 URL=os.environ.get('SD_URL') or 'file://'+os.path.abspath(os.path.join(HERE,'..','dist','index.html'))
-# 3.30.6: 처음 받는 자료(공급 동향 · 시장 분석)가 모두 끝난 뒤에 요청 수를 셈 — 정해진 초가 아니라 상태로 기다림(GPT 8차 시험 메모)
+# 3.30.6: 처음 받는 자료(공급 동향 · 시장 분석)가 모두 끝난 후 요청 수를 셈 — 정해진 초가 아니라 상태로 기다림(GPT 8차 시험 메모)
 IDLE="(()=>{const F=__tw.f(),S=F.MSUP(),M=F.MK();return !S.busy&&!S.loadingW&&(!!S.idx||!!S.err)&&!M.busy&&!document.getElementById('spBody').innerText.includes('받는 중');})()"
 # 공급 동향을 시험 자료로 바꿔 놓는 공통 준비: 실제로 받은 자료를 비우고 항공포털 일자별(A) · 실시간(c) 자료를 넣음
 PREP="""(()=>{window.__prep=(o)=>{const F=__tw.f(),S=F.MSUP();for(const k in S.c)delete S.c[k];for(const k in S.A.d)delete S.A.d[k];for(const k in S.A.m)delete S.A.m[k];S.A.fail={};S.A.busy={};
@@ -77,7 +77,7 @@ async def main():
           F.supRender();await new Promise(r=>setTimeout(r,2000));const t=document.getElementById('spBody').innerText,m=document.getElementById('spMiss');window.fetch=f0;
           return {calls:n,loading:t.includes('받는 중'),miss:m?m.innerText:'',get5:!!F.msupGet('2026-11-05'),get6:F.msupGet('2026-11-06')};})()""")
         chk(r['calls']<=2 and not r['loading'] and '받지 못한 달' in r['miss'] and '2026-11' in r['miss'] and r['get5'] and r['get6'] is None,'S7-03 받지 못한 달: 달마다 한 번만 요청 · 알림, 받아 둔 실시간 자료(11-05)는 사용',r)
-        # S7-04: 좌석 저장 · 삭제가 노선표와 찾기 카드에 함께 반영(화면 입력 칸으로)
+        # S7-04: 좌석 저장 · 삭제가 노선표와 찾기 카드에 함께 반영(화면 입력 항목으로)
         r=await pg.evaluate("""(async()=>{const F=__tw.f(),S=F.MSUP();const A={},Lv={};for(let d=1;d<=11;d++){const k='2026-11-'+String(d).padStart(2,'0');if(d<=10)A[k]=[1,300];Lv[k]=1;}__prep({idx:{from:'2026-11-01',to:'2026-11-10',months:['2026-11']},from:'2026-11-01',to:'2026-11-11',got:['2026-11'],a:A,live:Lv});   // 11-11은 실시간 수집만 있는 날(기번 · 좌석 배치표에 기번이 나오게) — 여객 자료가 있는 날이 10/11이라 탑승률은 그 10일 기준
           S.regOpen=1;F.supRender();await new Promise(r=>setTimeout(r,500));S.route='ICN-NRT';F.supRender();await new Promise(r=>setTimeout(r,500));
           const lf=()=>[Math.round(S.rows[0].lf*100)/100,Math.round(S.lfR.find(x=>x.k==='ICN-NRT').lf*100)/100,S.rows.length];return {lf0:lf(),inp:!!document.querySelector('.spsi[data-rsk="T:KE|388"]')};})()""")

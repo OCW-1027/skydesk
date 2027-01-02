@@ -46,7 +46,7 @@ async def main():
           o.m1=F.mergeShare({type:'tw-hub-data',mkc:{['rt|'+rk]:{s:280,u:now+1000,by:'B'},'al|KAL':{s:250,u:now,by:'B'}}});o.v1={s:DB.mkCfg.rt[rk].s,by:DB.mkCfg.rt[rk].by,al:DB.mkCfg.al.KAL&&DB.mkCfg.al.KAL.s,sigChanged:F.msupSeatSig()!==sig0};
           o.m2=F.mergeShare({type:'tw-hub-data',mkc:{['rt|'+rk]:{s:999,u:now-5000,by:'C'}}});o.v2=DB.mkCfg.rt[rk].s;
           o.m3=F.mergeShare({type:'tw-hub-data',mkc:{['rt|'+rk]:{del:1,u:now+2000,by:'B'},'zz|x':{s:1,u:now},'rt|':{s:1}}});o.v3={del:DB.mkCfg.rt[rk].del,s:DB.mkCfg.rt[rk].s,bad:!DB.mkCfg.zz};
-          /* 4. 시장 분석 화면 재진입: 좌석만 바뀌면 공급석 추정만 다시 */
+          /* 4. 시장 분석 화면 재진입: 좌석만 변경되면 공급석 추정만 다시 */
           const dv0=M.dv,d0=M.d;F.mergeShare({type:'tw-hub-data',mkc:{'al|KAL':{s:260,u:now+3000,by:'B'}}});F.mkCfgCheck();o.c1={dv:M.dv>dv0,same:M.d===d0};
           /* 5. 다른 사람의 보류 월 추가 → 재진입 때 자료 다시 · 11월 9,000명, 취소 → 보류 */
           F.mergeShare({type:'tw-hub-data',mkc:{'pubAdd|2026-11':{have:29,need:30,at:'t',u:now+4000,by:'B'}}});F.mkOpen();for(let i=0;i<100&&(M.busy||!M.d);i++)await __sleep(100);await __sleep(300);o.c2={est:M.pubSEst&&M.pubSEst.map(e=>e.m),hold:M.pubSHold,p:p11()};
@@ -63,10 +63,10 @@ async def main():
         chk(g('s1')['rk'] and g('s1')['s']==321 and g('s1')['by']=='A' and g('s1')['u'],'공급석 추정표에서 노선 좌석 321 저장 → u · by(A) 기록',g('s1'))
         chk(g('s2')=={'share':True,'hub':True,'hubB':False},'공유 파일(shareData.mkc)과 내 대장 파일(hubFiles)에 들어감 · 다른 사람 이름의 대장 파일에는 없음',g('s2'))
         chk(g('s3')['del']==1 and g('s3')['s'] is None and g('s3')['by']=='A' and g('s3')['inShare'],'칸을 비우면 지움 표시({del,u,by})로 남아 공유에 실림',g('s3'))
-        chk(g('m1')==2 and g('v1')=={'s':280,'by':'B','al':250,'sigChanged':True},'병합: 더 새 값(B 280석 · 항공사 250석) 반영 · 공급 동향 지문 바뀜',[g('m1'),g('v1')])
+        chk(g('m1')==2 and g('v1')=={'s':280,'by':'B','al':250,'sigChanged':True},'병합: 더 새 값(B 280석 · 항공사 250석) 반영 · 공급 동향 지문 변경됨',[g('m1'),g('v1')])
         chk(g('m2')==0 and g('v2')==280,'병합: 더 옛 값(C 999석)은 무시',[g('m2'),g('v2')])
         chk(g('m3')==1 and g('v3')=={'del':1,'s':None,'bad':True},'병합: 지움 표시 전파 · 모르는 묶음 · 빈 키는 무시',[g('m3'),g('v3')])
-        chk(g('c1')=={'dv':True,'same':True},'시장 분석 재진입: 좌석만 바뀌면 자료는 그대로 두고 공급석 추정만 다시',g('c1'))
+        chk(g('c1')=={'dv':True,'same':True},'시장 분석 재진입: 좌석만 변경되면 자료는 그대로 두고 공급석 추정만 다시',g('c1'))
         chk(g('c2')['est']==['2026-11'] and g('c2')['hold'] is None and g('c2')['p']==9000,'다른 사람의 보류 월 추가가 들어오면 재진입 때 11월 9,000명(추정)',g('c2'))
         chk(g('c3')['est'] is None and g('c3')['hold']==['2026-11'] and g('c3')['p']==0,'다른 사람의 추가 취소(지움 표시)가 들어오면 다시 보류',g('c3'))
         chk(g('c4')=={'q1by':'A','q1u':True,'q1have':29,'q2del':1,'q2by':'A','inHub':True},'내 화면 추가 · 취소도 u · by · 지움 표시로 내 대장 파일에',g('c4'))

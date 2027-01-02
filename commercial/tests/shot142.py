@@ -37,7 +37,7 @@ async def main():
             sm=await A.inner_text('#rqMain [data-sum="amt"]');ln=await A.evaluate("[...document.querySelectorAll('#rqL .rqline li')].length");lt=await A.inner_text('#rqL')
             chk(sm=='870,000' and ln==1 and '전결' in lt and '정하늘' in lt,'내역 표 합계 870,000 → 결재선은 팀장 한 단계(전결)',[sm,ln,lt])
             await A.fill('#rqMain table [data-r="1"][data-c="amt"]','49,490,000');await A.wait_for_timeout(1000);ln2=await A.evaluate("[...document.querySelectorAll('#rqL .rqline li')].length");lt2=await A.inner_text('#rqL')
-            chk(await A.inner_text('#rqMain [data-sum="amt"]')=='50,000,000' and ln2==4 and '한도윤' in lt2 and '합의' in lt2,'합계 5,000만 원 → 팀장 · 본부장 · 재무팀 합의 · 대표이사로 결재선이 바로 바뀜',[ln2,lt2])
+            chk(await A.inner_text('#rqMain [data-sum="amt"]')=='50,000,000' and ln2==4 and '한도윤' in lt2 and '합의' in lt2,'합계 5,000만 원 → 팀장 · 본부장 · 재무팀 합의 · 대표이사로 결재선이 바로 변경됨',[ln2,lt2])
             await A.screenshot(path=os.path.join(HERE,'shot142_pc.png'),full_page=True)
             await A.click('#rqMain [data-opt="sec"] [data-v="open"]');await A.evaluate("(()=>{const d=document.querySelector('#rqMain [data-opt=recv]').closest('details');if(d&&!d.open)d.querySelector('summary').click();})()");await A.click('#rqMain [data-opt="recv"] [data-v="인사팀"]');await A.set_input_files('#rqFile','/tmp/견적서.pdf');await A.wait_for_selector('#rqMain .rqrel .appl:has-text("견적서.pdf")',timeout=10000)
             blk=await A.evaluate("JSON.stringify(__w.rqBlocks(document.querySelector('#rqMain .rqed')))");chk('"b"' in blk and '["공항 배너","b"]' in blk and '"t":"ul"' in blk,'서식 본문 → 정해진 덩어리(굵게 · 목록)',blk)

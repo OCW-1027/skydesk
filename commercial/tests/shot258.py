@@ -30,7 +30,7 @@ async def main():
                 await g.screenshot(path=f'{OUT}/s258_{t}_les2.png');ck(await g.evaluate("![...document.querySelectorAll('#hgMain *')].some(e=>getComputedStyle(e).display!=='inline'&&e.getBoundingClientRect().right>innerWidth+1)"),t+' 가로 넘침 없음',await g.evaluate("[...document.querySelectorAll('#hgMain *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,5).map(e=>e.tagName+'.'+e.className+' '+e.textContent.slice(0,40))"))
                 await g.click('[data-hg="at"]');await g.wait_for_timeout(900);ck(await g.evaluate("(v=>v&&v.currentTime>=5&&v.duration>60)(document.getElementById('hgVid'))"),t+' 영상이 그 강부터 재생')
                 await g.click('[data-hg="nx"]');await g.wait_for_timeout(500);ck((await g.inner_text('.hglh h1')).strip().startswith('3'),t+' 다음 강으로')
-                await g.fill('#hgQ','서명 지우기');await g.wait_for_timeout(500);ck(await g.locator('.hgres').count()>0 and '참석 서명' in await g.inner_text('.hgres >> nth=0'),t+' 검색');await g.screenshot(path=f'{OUT}/s258_{t}_find.png')
+                await g.fill('#hgQ','서명 삭제');await g.wait_for_timeout(500);ck(await g.locator('.hgres').count()>0 and '참석 서명' in await g.inner_text('.hgres >> nth=0'),t+' 검색');await g.screenshot(path=f'{OUT}/s258_{t}_find.png')
                 await g.click('.hgres >> nth=0');await g.wait_for_timeout(500)
                 if vw<500: await g.click('.hgnvb');await g.wait_for_timeout(200);await g.screenshot(path=f'{OUT}/s258_{t}_nav.png')
                 await g.click('[data-hg="home"]');await g.wait_for_timeout(500);ck(await g.locator('.hgfv .hgcw').count()==2,t+' 즐겨찾기 2개');await g.screenshot(path=f'{OUT}/s258_{t}_home.png')

@@ -408,7 +408,7 @@ function restoreTrash(src,id){
   else if(T.kind==='tail'){if(DB.tails.some(t=>t.id===d.t.id))return `${d.t.id} 기재가 이미 있습니다.`;DB.tails.push(d.t);(d.blocks||[]).forEach(b=>DB.blocks.push(b));}
   else if(T.kind==='stn'){if(DB.stn[d.code])return `${d.code} 공항이 이미 있습니다.`;DB.stn[d.code]=d.v;}
   else if(T.kind==='view'){let nm=d.name;while(DB.views.some(v=>v.name===nm))nm+=' (복구)';d.name=nm;DB.views.push(d);}
-  else if(T.kind==='sched'){if(!DB.seasons.some(x=>x.id===d.sn))return `${d.sn} 시즌이 없어 복원하지 못했습니다.`;const now=DB.pats.filter(p=>p.sn===d.sn);toTrash('sched',`${d.sn} 시즌 스케줄 — 복원 전 ${now.length}줄`,{sn:d.sn,pats:now});DB.pats=DB.pats.filter(p=>p.sn!==d.sn).concat(d.pats);DB.trash.splice(DB.trash.findIndex(x=>x.id===id),1);return null;}
+  else if(T.kind==='sched'){if(!DB.seasons.some(x=>x.id===d.sn))return `${d.sn} 시즌이 없어 복원하지 못했습니다.`;const now=DB.pats.filter(p=>p.sn===d.sn);toTrash('sched',`${d.sn} 시즌 스케줄 — 복원 전 ${now.length}행`,{sn:d.sn,pats:now});DB.pats=DB.pats.filter(p=>p.sn!==d.sn).concat(d.pats);DB.trash.splice(DB.trash.findIndex(x=>x.id===id),1);return null;}
   else if(T.kind==='blk'){if(!DB.tails.some(t=>t.id===d.tail))return `${d.tail} 기재가 없어 복원하지 못했습니다.`;DB.blocks.push(d);}
   DB.trash.splice(i,1);return null;}
 /* ═════════ 부정기 · 전세 · 페리 ═════════
@@ -677,7 +677,7 @@ function schDiff(sn,P,mode){const ok=P.rows.filter(r=>!r.err.length),cur=DB.pats
   const bs=(a,b)=>schSort(a.p||a.r,b.p||b.r);chg.sort(bs);add.sort(bs);del.sort(bs);
   return {sn,mode,same,chg,add,del,dup,bad:P.rows.filter(r=>r.err.length),newApt:P.newApt.filter(c=>ok.some(r=>r.fr===c||r.to===c)),total:P.rows.length};}
 function schApply(D,label){const sn=D.sn,before=DB.pats.filter(p=>p.sn===sn);
-  toTrash('sched',label||`${sn} 시즌 스케줄 — 붙여넣기 전 ${before.length}줄`,{sn,pats:before});
+  toTrash('sched',label||`${sn} 시즌 스케줄 — 붙여넣기 전 ${before.length}행`,{sn,pats:before});
   D.newApt.forEach(c=>{if(!DB.stn[c]&&APT[c])DB.stn[c]={n:APT[c][0],z:APT[c][1],kr:APT[c][2]};});
   const pick=r=>({dep:r.dep,arr:r.arr,dow:r.dow,ty:r.ty,ef:r.ef||'',et:r.et||'',src:'I'});
   D.chg.forEach(x=>Object.assign(x.p,pick(x.r)));

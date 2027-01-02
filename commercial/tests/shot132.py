@@ -25,7 +25,7 @@ async def main():
         A=await ctx.new_page();A.on('pageerror',lambda e:E.append('A:'+str(e)));await A.goto(URL,wait_until='domcontentloaded');await ready(A);await A.evaluate(SAVE)
         B=await ctx.new_page();B.on('pageerror',lambda e:E.append('B:'+str(e)));await B.goto(URL+'?pop=chart',wait_until='domcontentloaded');await ready(B,True)
         await A.wait_for_timeout(2500)
-        # ── S53-01 같은 번호(B…)로 두 창이 블록을 만듦 → B 창 블록이 새 번호를 받은 뒤 상세의 「1시간 늘리기」는 B 창 블록만
+        # ── S53-01 같은 번호(B…)로 두 창이 블록을 만듦 → B 창 블록이 새 번호를 받은 후 상세의 「1시간 늘리기」는 B 창 블록만
         bid=await A.evaluate("'B'+(Math.max(DB.seq,SEQSEEN)+1)")
         mk="([id,lab])=>{const t=DB.tails[0].id,s=Math.floor(Date.now()/60000)+60*24*20;DB.blocks.push({id,tail:t,s,e:s+480,kind:'MX',label:lab});return id;}"
         await A.evaluate(mk,[bid,'블록A']);await B.evaluate(mk,[bid,'블록B'])
@@ -72,7 +72,7 @@ async def main():
         v3=await A3.evaluate("""async([raw,k,k2,sn])=>{await rvUse(new Uint8Array(raw));await rvPass();const r=(DB.sales[k]||{})[sn]||{},r2=(DB.sales[k2]||{})[sn]||{};return {fr:r.fr,b:r.b,fr2:r2.fr==null?null:r2.fr};}""",[raw,key,key2,sn])
         ck(v3['fr']==3456700 and v3['b']==25 and v3['fr2'] is None,'S53-03 저장본을 새로 열어 풀어도 새 값 · 지운 값 유지',v3)
         await ctx.close()
-        # ── S53-04 대체 저장: 보기 전용 분리 창에서 입력 화면은 원래 창으로, 바뀐 자료는 되돌림
+        # ── S53-04 대체 저장: 보기 전용 분리 창에서 입력 화면은 원래 창으로, 변경된 자료는 되돌림
         ctx=await b.new_context(viewport={'width':1440,'height':900});await ctx.add_init_script('window.__SD_NOLOGIN__=true;'+NOIDB);await ctx.route(re.compile(r'https://.*'),lambda r:r.abort())
         A=await ctx.new_page();A.on('pageerror',lambda e:E.append('lsA:'+str(e)));await A.goto(URL,wait_until='domcontentloaded');await ready(A);await A.evaluate(SAVE)
         await A.evaluate("go('sched')");await A.wait_for_timeout(400)
@@ -89,7 +89,7 @@ async def main():
         await P.wait_for_timeout(600)
         r=await P.evaluate("({n:DB.pats.length,has:DB.pats.some(p=>p.fn==='TZ5304'),t:(document.getElementById('toastBox')||{}).textContent||''})")
         ls=await A.evaluate("JSON.parse(localStorage.getItem('tw-barchart-db')).pats.some(p=>p.fn==='TZ5304')")
-        ck(r['n']==n0 and not r['has'] and '보기 전용' in r['t'] and not ls,'S53-04 보기 전용 창에서 바뀐 자료는 되돌리고 안내 · 저장본에도 없음',{'r':r,'stored':ls})
+        ck(r['n']==n0 and not r['has'] and '보기 전용' in r['t'] and not ls,'S53-04 보기 전용 창에서 변경된 자료는 되돌리고 안내 · 저장본에도 없음',{'r':r,'stored':ls})
         await ctx.close()
         ck(not E,'페이지 오류 없음 '+str(E[:3]))
         await b.close()

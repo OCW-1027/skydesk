@@ -1,4 +1,4 @@
-# 3.37.5: GPT 30차(S30-01 사람이 저장한 메이커 기록은 기본값과 같아도 실제 변경 — 부서 입력 → 삭제 왕복, S30-02 기본 메이커만 든 파일의 명시적 gp 반영)
+# 3.37.5: GPT 30차(S30-01 직원이 저장한 메이커 기록은 기본값과 같아도 실제 변경 — 부서 입력 → 삭제 왕복, S30-02 기본 메이커만 든 파일의 명시적 gp 반영)
 # 실제 로그인(ID 1 · 비밀번호 1)으로 실행 — 시험 우회 없음
 import asyncio,json,os,re
 from playwright.async_api import async_playwright
@@ -40,7 +40,7 @@ async def main():
           D.adm={on:1,u:300,gp:'cfg',users:{MAKER:auto()}};F.mergeAdm({on:1,u:900,users:{MAKER:auto()}});o.nogp=D.adm.gp;   // gp 없는 자동 자료는 직접 저장한 로컬 gp를 안 덮음
           D.adm={on:1,u:1,users:{MAKER:auto()}};D.ui.uid='MAKER';D.ui.me='메이커';D.ui.pin=def;return o;})""" + "(" + json.dumps(a,ensure_ascii=False) + "," + json.dumps(bb,ensure_ascii=False) + ")")
         chk(r['a']=='검수부' and r['b']==['',True],'S30-01 받는 기기: 부서 입력 → 삭제 순서대로 받으면 빈칸',r)
-        chk(r['keep'],'S30-01 시작 이관이 사람이 저장한 기록 시각을 낮추지 않음',r)
+        chk(r['keep'],'S30-01 시작 이관이 직원이 저장한 기록 시각을 낮추지 않음',r)
         chk(r['old'] and r['del']==1,'S30-01 옛 3.37.0 기본 계정은 여전히 비밀번호 변경 · 삭제를 덮지 않음',r)
         chk(r['tmp']==1,'S30-01 3.37.3 형식 auto + 임시 호환',r)
         chk(r['gp']==['chart,sched',200,1],'S30-02 기본 메이커만 든 파일의 명시적 gp · 설정 시각 반영(계정은 자동 유지)',r)

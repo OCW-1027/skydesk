@@ -32,7 +32,7 @@ async def main():
             chk(len(r)==9 and any('정기 항공 보안 교육' in x for x in r),'대장: 과정 9개 요약',r[:3]);await layout(A,'교육 대장 PC','#pTrn')
             await A.click('.tnlink:has-text("정기 항공 보안 교육")');await A.wait_for_selector('#tnMain .tnrow');n0=await A.evaluate("document.querySelectorAll('#tnMain .tnrow').length")
             await A.click('[data-tn="st"][data-v="exp"]');await A.wait_for_timeout(200);n1=await A.evaluate("document.querySelectorAll('#tnMain .tnrow').length");st_=await A.evaluate("[...new Set([...document.querySelectorAll('#tnMain .tnrow .gwpill')].map(x=>x.textContent))]")
-            chk(n0>=110 and 0<n1<n0 and st_==['만료'],'과정 선택 → 사람별 상태 · 「만료」 칩',[n0,n1,st_])
+            chk(n0>=110 and 0<n1<n0 and st_==['만료'],'과정 선택 → 직원별 상태 · 「만료」 칩',[n0,n1,st_])
             await A.check('#tnAll');await A.wait_for_timeout(200);bt=await A.inner_text('[data-tn="bulk"]');await A.click('[data-tn="bulk"]');await A.click('#cfmOk');await A.wait_for_timeout(2500)
             await A.click('[data-tn="st"][data-v="exp"]');await A.wait_for_timeout(300);n2=await A.evaluate("document.querySelectorAll('#tnMain .tnrow').length");chk(f'{n1}명' in bt and n2==0,'만료자 전체 선택 → 이수 등록 → 만료 0명',[bt,n2])
             await A.screenshot(path=os.path.join(HERE,'shot158_pc.png'),full_page=True)

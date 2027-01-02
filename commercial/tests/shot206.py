@@ -1,4 +1,4 @@
-# 3.97.2 홍보 · 마케팅 — 자료가 없을 때 「가상 자료 넣기」 · 「마케팅 브리핑」 이름 (원본 shot205 머리글 재사용) — · 캠페인(목록 · 성과 · 새 캠페인) · 콘텐츠 일정(결재 요청 → 승인) · 휴대폰 넘침 · 권한 없는 직원 메뉴 숨김
+# 3.97.2 홍보 · 마케팅 — 자료가 없을 때 「가상 자료 등록」 · 「마케팅 브리핑」 이름 (원본 shot205 머리글 재사용) — · 캠페인(목록 · 성과 · 새 캠페인) · 콘텐츠 일정(결재 요청 → 승인) · 휴대폰 넘침 · 권한 없는 직원 메뉴 숨김
 import asyncio,json,os,re,subprocess,time,urllib.request
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8899;U=f'http://localhost:{PORT}/'
@@ -31,11 +31,11 @@ async def main():
                 t=await A.evaluate("[...document.querySelectorAll('.prmtabs button')].map(x=>x.textContent)")
                 chk(t[0]=='마케팅 브리핑' and '한눈에' not in t,f'{dv}: 첫 탭 이름 「마케팅 브리핑」',t)
                 if dv=='PC':
-                    sb=await A.evaluate("!!document.querySelector('.prmseed [data-pm=seed]')");chk(sb,'PC: 자료가 없으면 「가상 자료 넣기」 안내')
+                    sb=await A.evaluate("!!document.querySelector('.prmseed [data-pm=seed]')");chk(sb,'PC: 자료가 없으면 「가상 자료 등록」 안내')
                     await A.screenshot(path='/tmp/s206_empty.png')
                     await A.click('.prmseed [data-pm=seed]');await A.wait_for_function("!document.querySelector('.prmseed')&&document.querySelectorAll('.prmlist .prmitem').length>2",timeout=30000)
                     r=await A.evaluate("({run:document.querySelector('.prmsum>div b').textContent,txt:document.getElementById('prmBody').innerText})")
-                    chk(r['run']!='0건' and '가상' in r['txt'],'PC: 넣은 뒤 진행 중 캠페인 · 방문(가상) 표시',r['run'])
+                    chk(r['run']!='0건' and '가상' in r['txt'],'PC: 넣은 후 진행 중 캠페인 · 방문(가상) 표시',r['run'])
                     await A.wait_for_timeout(800);await A.screenshot(path='/tmp/s206_full.png')
                 else:
                     m=await A.evaluate(OVF);chk(m['sw']<=w and m['mx']<=w+2 and not m['wrap'],'폰: 넘침 · 단추 줄바꿈 없음',m)

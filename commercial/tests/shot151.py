@@ -33,7 +33,7 @@ async def main():
             await A.click('#hxNt [data-hx="bd"]');await A.wait_for_selector('.bdpost',timeout=15000);t=await A.inner_text('#bdMain')
             chk('점검 기간' in t and '필독' in t and '열람 현황' in t and not await A.evaluate("document.getElementById('pBd').hidden"),'커버 필독을 누르면 게시판 상세로 이동 · 열람 현황 단추(담당자)',t[:200])
             await A.click('[data-bd="reads"]');await A.wait_for_selector('.bdrd');r=await A.evaluate("({h:[...document.querySelectorAll('.bdrd h4')].map(x=>x.textContent),n:document.querySelectorAll('.bdrd li').length})")
-            chk(len(r['h'])==2 and '읽음' in r['h'][0] and r['n']>=100,'열람 현황: 읽은 사람 · 안 읽은 사람 목록',r)
+            chk(len(r['h'])==2 and '읽음' in r['h'][0] and r['n']>=100,'열람 현황: 읽은 직원 · 안 읽은 직원 목록',r)
             await A.click('[data-bdd="x"]');await A.click('[data-bd="back"]');await A.wait_for_selector('#bdMain .bdrows');await A.wait_for_timeout(400)
             r=await A.evaluate("({side:[...document.querySelectorAll('#bdSide .gwnav button span')].map(x=>x.textContent),rows:[...document.querySelectorAll('#bdMain .bdrow')].map(x=>x.innerText.replace(/\\s+/g,' ')),pin:document.querySelectorAll('#bdMain .bdrow.pin').length})")
             chk(r['side']==['전사 공지','안전 · 보안 공지','부서 게시판','경조사','자유 게시판','게시판 관리'] and len(r['rows'])==3 and r['pin']==1 and '필독' in r['rows'][0],'목록: 게시판 5개 + 관리 · 필독 글 맨 위 고정',r)

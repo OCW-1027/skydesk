@@ -33,7 +33,7 @@ async def main():
         ck(not await pg.evaluate(VIS),'그래프 밖을 누르면 닫힘')
         hits=await pg.query_selector_all('#spDay .hit');await hits[1].tap();await pg.wait_for_timeout(300)
         await hits[-1].tap();await pg.wait_for_timeout(300)
-        ck(await pg.evaluate(VIS),'다른 막대를 누르면 그 막대 풍선으로 바뀜')
+        ck(await pg.evaluate(VIS),'다른 막대를 누르면 그 막대 풍선으로 변경됨')
         sc=await pg.evaluate("document.scrollingElement.scrollTop");await pg.mouse.wheel(0,200);await pg.wait_for_timeout(400)
         ck(not await pg.evaluate(VIS),'휠 · 스와이프 스크롤에도 닫힘')
         try: await pg.screenshot(path=os.path.join(HERE,'shot116_390.png'),timeout=15000)

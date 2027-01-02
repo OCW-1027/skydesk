@@ -1,4 +1,4 @@
-# 3.85.0 알림 기본 켜기: 로그인하면 안내(알림 켜기 · 나중에) · 이미 허용한 기기는 묻지 않고 자동 등록 · 이 기기에서 직접 끈 사람은 다시 켜지 않음 · 아이폰(홈 화면 앱 아님) 안내 · 폰 화면 맞춤
+# 3.85.0 알림 기본 켜기: 로그인하면 안내(알림 켜기 · 나중에) · 이미 허용한 기기는 묻지 않고 자동 등록 · 이 기기에서 직접 끈 직원은 다시 켜지 않음 · 아이폰(홈 화면 앱 아님) 안내 · 폰 화면 맞춤
 import asyncio,json,os,re,subprocess,time,urllib.request
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8889;U=f'http://localhost:{PORT}/'

@@ -32,7 +32,7 @@ async def main():
                     await A.route(re.compile(r'.*/api/g/pay/getsu.*'),lambda r:r.fulfill(status=200,content_type='application/json',body=json.dumps(fake)))
                 await A.click('[data-st=mode][data-v=gm]');await A.wait_for_function("document.getElementById('pyMain').textContent.includes('4개월째')",timeout=15000)
                 tg=await A.evaluate("document.getElementById('pyMain').textContent")
-                chk('2등급 이상' in tg and ('고정급이 바뀐 일본 근무 직원이 없습니다' in tg or '고정급' in tg),f'{dv}: 月額変更 — 2등급 · 4개월째 안내 · 목록 또는 없음 안내',tg[:160])
+                chk('2등급 이상' in tg and ('고정급이 변경된 일본 근무 직원이 없습니다' in tg or '고정급' in tg),f'{dv}: 月額変更 — 2등급 · 4개월째 안내 · 목록 또는 없음 안내',tg[:160])
                 if dv=='폰':
                     g=await A.evaluate("(()=>({sw:document.documentElement.scrollWidth,wrap:[...document.querySelectorAll('#pyMain button')].filter(x=>x.offsetHeight&&x.getClientRects().length>1).length}))()")
                     g2=await A.evaluate("(()=>({n:document.querySelectorAll('[data-st=gsel]').length,t:document.getElementById('pyMain').textContent,mx:Math.max(...[...document.querySelectorAll('#pyMain td,#pyMain button')].map(e=>e.getBoundingClientRect().right))}))()")

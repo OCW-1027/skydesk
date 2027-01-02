@@ -1,5 +1,5 @@
 # 3.44.14: GPT 52차 조치 — S52-01 새 번호 겹침 · S52-02 세 번째 창이 다시 저장 직전에 저장 · S52-03 대체 저장 분리 창 보기 전용
-#          S52-04 매출 잠금 키 바뀜 · S52-05 저장 뒤 늦게 온 읽기
+#          S52-04 매출 잠금 키 변경됨 · S52-05 저장 후 늦게 온 읽기
 import asyncio,json,os,re
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__))
@@ -62,7 +62,7 @@ async def main():
         await asyncio.gather(A.evaluate(SAVE),B.evaluate(SAVE),C.evaluate(SAVE));await A.wait_for_timeout(500)
         mm=await A.evaluate(MEMOS)
         ck(all(k in mm for k in ['ZQA2','ZQB2','ZQC2']),'S52-02 세 창 동시 저장 → 세 메모 모두',mm)
-        # ── S52-05 저장이 끝난 뒤 늦게 온 읽기는 버림
+        # ── S52-05 저장이 끝난 후 늦게 온 읽기는 버림
         await A.wait_for_timeout(2000)
         await C.evaluate("""(()=>{const S=__tw.Store,o=S.snap.bind(S);window.__hold=0;S.snap=async(...a)=>{const r=await o(...a);if(window.__arm){window.__arm=0;window.__hold=1;await new Promise(z=>window.__rel=z);}return r;};window.__arm=1;})()""")
         await A.evaluate("DB.memo['ZQA3']={t:'A3',u:Date.now()};__tw.f().dirty()");await A.evaluate(SAVE)
@@ -75,7 +75,7 @@ async def main():
         ck(g1>g0 and g2>=g1 and has,'S52-05 늦게 온 읽기 → C의 세대 · 화면 자료가 되돌아가지 않음',{'g0':g0,'g1':g1,'g2':g2,'ZQD':has})
         await C.wait_for_timeout(2500);ha3=await C.evaluate("!!DB.memo['ZQA3']")
         ck(ha3,'S52-05 버린 읽기 뒤 다시 읽어 A 저장분도 반영',ha3)
-        # ── S52-04 매출 잠금 키가 원래 창에서 바뀐 뒤 분리 창에서 매출 저장
+        # ── S52-04 매출 잠금 키가 원래 창에서 변경된 후 분리 창에서 매출 저장
         await A.wait_for_timeout(1500)
         r=await A.evaluate("""async()=>{const raw=await rvSetup('pw-one');await __tw.Store.set('rvk',raw);__tw.f().dirty();await __tw.saveNow();return rvOn();}""")
         await B.wait_for_timeout(3000)

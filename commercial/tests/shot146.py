@@ -42,7 +42,7 @@ async def main():
                 await A.click('#rsGo');await A.wait_for_selector('#cfm:not([hidden])',timeout=10000);q=await A.inner_text('#cfmMsg');await A.click('#cfmOk')
             j=await (await ev.value).json()
             nb2,nm2=len(j.get('books',[])),len(j.get('miss',[]))
-            chk('겹치는 날을 빼고' in q and f'{nb2}회' in q and j.get('ok') and nm2>=1 and nb2+nm2==3,'반복 예약 일부 겹침 → 겹친 날 빼고 예약할지 확인 → 나머지만 저장',[q[:80],j.get('ok'),len(j.get('books',[]))])
+            chk('겹치는 날을 제외하고' in q and f'{nb2}회' in q and j.get('ok') and nm2>=1 and nb2+nm2==3,'반복 예약 일부 겹침 → 겹친 날 빼고 예약할지 확인 → 나머지만 저장',[q[:80],j.get('ok'),len(j.get('books',[]))])
             # 상세 → 시간 변경 버튼 · 취소
             await A.click('#rsMain .rsb.me');await A.wait_for_selector('#rsC');t=await A.inner_text('#mgDc');await A.click('#rsC');await A.click('#cfmOk');await A.wait_for_timeout(1200)
             left=await A.evaluate("[...document.querySelectorAll('#rsMain .rsb.me span')].map(x=>x.textContent)");chk('시간 변경' in t and '고객사 미팅' not in left,'예약 상세(시간 변경 · 예약 취소) → 취소하면 시간표에서 빠짐',[t[:120],left])

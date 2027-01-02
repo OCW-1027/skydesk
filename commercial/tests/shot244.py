@@ -76,7 +76,7 @@ try:
         except Exception:   # 멈췄을 때 원인을 남김
             print('STALL',early,Q.evaluate("({h:document.getElementById('login').hidden,on:window.__g.GS.on,me:(window.__g.GS.me||{}).lid,n:window.__gApiN,msg:document.querySelector('#lg_login .lgmsg').textContent,go:document.getElementById('lgGo').disabled,res:performance.getEntriesByType('resource').filter(e=>/api.g/.test(e.name)).slice(-10).map(e=>[e.name.slice(-34),e.responseStatus,Math.round(e.startTime),Math.round(e.duration)]),now:Math.round(performance.now())})"));raise
         Q.wait_for_timeout(1500);srvme=Q.evaluate("fetch('/api/g/me',{headers:{'X-G':'1'}}).then(r=>r.json()).then(j=>j.me.lid)")
-        chk(Q.evaluate("window.__g.GS.me.lid")=='maker' and srvme=='maker' and '관리자 오' in Q.inner_text('#meNm'),'C5 선택한 계정으로 들어감(화면 · 서버 · 이름 같음) — '+('답 오기 전에 누름' if early else '답이 온 뒤에 누름'),[srvme,Q.inner_text('#meNm')]);c.close()
+        chk(Q.evaluate("window.__g.GS.me.lid")=='maker' and srvme=='maker' and '관리자 오' in Q.inner_text('#meNm'),'C5 선택한 계정으로 들어감(화면 · 서버 · 이름 같음) — '+('답 오기 전에 누름' if early else '답이 온 후 누름'),[srvme,Q.inner_text('#meNm')]);c.close()
     # 4. 계속 끊김 · 오류 답: 로그인 화면으로 넘어가지 않고 기다림, 시연 · 옛 계정으로 열리지 않음. 직접 열면 안내
     CNT="(()=>{const f=window.fetch,B=%s;window.__ask=[];window.fetch=(u,o)=>{const m=String(u).match(/\\/api\\/g\\/(cfg|me)$/);if(!m)return f(u,o);const n=window.__ask.filter(x=>x[0]===m[1]).length;window.__ask.push([m[1],Math.round(performance.now())]);const b=B[m[1]]||[];const k=n<b.length?b[n]:b.all||0;if(k===-1)return Promise.reject(new TypeError('net'));if(k)return Promise.resolve(new Response('{}',{status:k,headers:{'content-type':'application/json'}}));return f(u,o);};})()"
     def bad(p,js):p.add_init_script(CNT%js)
@@ -88,7 +88,7 @@ try:
         SLOW[:]=[];c,Q=ctx({'sub':'sub-hana','email':'hana@corp.test'});sso(Q);Q.wait_for_function(READY,timeout=120000)
         bad(Q,js);Q.add_init_script("window.__saw=0;new MutationObserver(()=>{const l=document.getElementById('login'),f=document.getElementById('lg_login');if(l&&f&&!l.hidden&&!f.hidden)window.__saw=1;}).observe(document,{subtree:true,attributes:true,childList:true})")
         Q.reload(wait_until='domcontentloaded');Q.wait_for_function(READY,timeout=60000);chk(Q.evaluate("window.__g.GS.me.lid")=='h1' and not Q.evaluate('window.__saw'),'G1 살아 있는 로그인은 로그인 화면 없이 들어감 — '+nm,Q.evaluate('window.__ask'));c.close()
-    # cfg가 먼저 도착한 뒤 me를 기다리면서 폼을 열고 입력한 경우
+    # cfg가 먼저 도착한 후 me를 기다리면서 폼을 열고 입력한 경우
     SLOW[:]=[];c,Q=ctx({'sub':'sub-hana','email':'hana@corp.test'});sso(Q);Q.wait_for_function(READY,timeout=60000)
     Q.add_init_script('''(()=>{const f=window.fetch;window.fetch=(u,o)=>String(u).endsWith('/api/g/me')?
       new Promise(r=>{window.resumeMe=()=>r(f(u,o))}):f(u,o)})()''')

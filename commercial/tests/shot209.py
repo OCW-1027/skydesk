@@ -27,7 +27,7 @@ async def main():
                 for t,key,must in (('rt','지역 · 노선 리뷰',['노선 4분면','증편']),('ch','판매 채널 · 여행사 리뷰',['직판 비중','여행사 상위 20','HHI']),('pl','계획 대비 실적',['달성률','남은','계획 대비 미달이 가장 큰 노선']),('yr','연간 리뷰',['2019년 같은 기간','노선망 변화','매출 상위 10 노선'])):
                     await A.click(f'[data-srpt="{t}"]');await A.wait_for_function(f"document.querySelector('#sarDoc h3').textContent==='{key}'")
                     tx=await A.inner_text('#sarDoc');ng=await A.evaluate("document.querySelectorAll('#sarDoc svg').length")
-                    chk(all(x in tx for x in must) and ng>=1 and '만들지 못했습니다' not in tx,f'{dv}: {key} — 결론 · 표 · 그래프',[x for x in must if x not in tx]+[ng,tx[:160]])
+                    chk(all(x in tx for x in must) and ng>=1 and '생성하지 못했습니다' not in tx,f'{dv}: {key} — 결론 · 표 · 그래프',[x for x in must if x not in tx]+[ng,tx[:160]])
                     if dv=='폰':
                         m=await A.evaluate("document.documentElement.scrollWidth");chk(m<=w+1,f'폰: {key} 가로 넘침 없음',m)
                     elif t=='yr':

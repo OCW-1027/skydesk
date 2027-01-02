@@ -68,7 +68,7 @@ const P1=F.rmPool(),P1b=F.rmPool();const v0=F.dbVer();F.mergeShare({});const P2b
  const p2={id:'GPY',ty:'G',nm:'충돌',fn:'TW201',fr:'ICN',to:'NRT',f:'2027-04-10',t:'2027-04-10',dow:'1234567',s:32,ok:0,rfn:'TW202',rfr:'NRT',rto:'ICN',r:'2027-04-12',rt:'GPYR',ov:{},u:200};
  const c2={id:'GPYR',ty:'G',nm:'충돌',fn:'TW202',fr:'NRT',to:'ICN',f:'2027-04-12',t:'2027-04-12',dow:'1234567',s:20,ok:0,pid:'GPY',leg:'R',ov:{},u:300};
  let X=run({},{GPY:J(p2),GPYR:J(c2)});ok('s201_field',[X.GPY.s,X.GPYR.s]);const sx=J(X);X=run(X,sx);ok('s201_field_stable',JSON.stringify(X)===JSON.stringify(sx));
- // 삭제 → 교환 → 복원 → 교환 반복: 바뀌는 것이 없어야 함
+ // 삭제 → 교환 → 복원 → 교환 반복: 변경되는 것이 없어야 함
  const ex=n=>{const r=[];for(let i=0;i<n;i++){const sa=J(A),sb=J(B);A=run(A,sb);B=run(B,sa);r.push(JSON.stringify(A)===JSON.stringify(B));}return r;};
  DB.grp=A;F.grpDel(A.GPX);A=DB.grp;ex(2);const delOk=!!A.GPX.del&&!!A.GPXR.del&&!!B.GPX.del&&!!B.GPXR.del;
  DB.grp=B;F.restoreTrash('grp','GPX');B=DB.grp;ex(3);const resOk=!A.GPX.del&&!A.GPXR.del&&!B.GPX.del&&!B.GPXR.del&&A.GPX.rt==='GPXR';

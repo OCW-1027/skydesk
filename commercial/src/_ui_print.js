@@ -149,7 +149,7 @@ function prDash(){
 function prFit(){const v=$('prView'),sh=$('prSheets'),wr=$('prWrap');if($('prn').hidden)return;sh.style.transform='';const w=sh.offsetWidth,h=sh.offsetHeight,s=w?Math.min(1,(v.clientWidth-28)/w):1;
   sh.style.transform=s<1?`scale(${s})`:'';wr.style.width=Math.ceil(w*s)+'px';wr.style.height=Math.ceil(h*s)+'px';}
 function prBuild(){const m=$('prMsg');let R;
-  try{R=pr.kind==='stn'?prStn():pr.kind==='dash'?prDash():prChart();}catch(e){console.error(e);$('prSheets').innerHTML='';m.textContent='미리 보기를 만들지 못했습니다: '+e.message;return;}
+  try{R=pr.kind==='stn'?prStn():pr.kind==='dash'?prDash():prChart();}catch(e){console.error(e);$('prSheets').innerHTML='';m.textContent='미리 보기를 생성하지 못했습니다: '+e.message;return;}
   pr.R=R;$('prSheets').innerHTML=R.html||'';if(R.after)R.after();
   $('prPage').textContent=`@page{size:${R.paper[2]};margin:9mm ${PMG}mm${R.no?` 13mm;@bottom-left{content:"Liberaura Works  ${R.no}";font:8pt sans-serif;color:#586679}@bottom-right{content:counter(page) " / " counter(pages);font:8pt sans-serif;color:#586679}`:''}}@page fx{size:${R.paper[2]};margin:0}`;
   $('prState').textContent=R.err||(PKIND[pr.kind]+' · '+R.paper[3]+(R.fixed?` · ${R.more?'요약 1페이지 + 표 전체':'모두 '+R.n+'페이지'}`:' · 페이지 나눔은 인쇄 창에서 확인'));

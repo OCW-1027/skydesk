@@ -68,7 +68,7 @@ def run(browser):
     ch(a, P[1], 601); a.wait_for_function("document.getElementById('bclChip').textContent==='기준 변경 미등록'", timeout=15000); sync(b); b.wait_for_timeout(800)
     check(dep(b, P[1]) != 601 and st(a)['n'] == 1 and not st(a)['clean'], '등록 전: 다른 기기에는 없음 · 상태 표시 「기준 변경 미등록」', [dep(b, P[1]), st(a)])
     v = a.evaluate("window.__bcl.BCL.sig&&window.__bcl.bclSettle()"); check(v is False, '등록하지 않은 기준 변경이 있으면 편성 비교를 맡지 않음', v)
-    dlg(a); t = a.inner_text('#bclDlgM'); check('스케줄 변경 1' in t, '무엇이 바뀌었는지 표시', t[:300]); m = press(a, 'pub'); a.wait_for_function("window.__bs.BS.sv===2&&!window.__bs.BS.busy", timeout=30000); close(a)
+    dlg(a); t = a.inner_text('#bclDlgM'); check('스케줄 변경 1' in t, '무엇이 변경되었는지 표시', t[:300]); m = press(a, 'pub'); a.wait_for_function("window.__bs.BS.sv===2&&!window.__bs.BS.busy", timeout=30000); close(a)
     sync(b); b.wait_for_function("DB.bsv.v===2&&!window.__bs.BS.need&&!window.__bcl.BCL.busy", timeout=20000); check(dep(b, P[1]) == 601 and st(b)['clean'] and '변경 1' in m, '등록하면 다른 기기에 자동 반영', [dep(b, P[1]), st(b), m])
     n = [x for x in api(A, 'GET', 'sync?ev=0&cv=').json()['bc'].items()]; check(dict(n)['base'] == 2 and dict(n)['cmp'] >= 1, '동기화 신호에 기준 판 · 편성 비교 일감', n)
 
@@ -99,7 +99,7 @@ def run(browser):
     b.route('**/api/g/bc/pub/done', lambda r: (r.fetch(), r.abort())); b.evaluate("()=>{window.__bs.bsPublish();}"); b.wait_for_selector('#cfm:not([hidden])'); b.click('#cfmOk'); b.wait_for_function("!window.__bs.BS.busy&&window.__bs.BS.sv===6&&window.__bs.bsClean()", timeout=40000); b.unroute('**/api/g/bc/pub/done')
     check(ver() == 6 and st(b)['n'] == 0, '등록 완료 응답이 끊겨도 한 번만 등록', [ver(), st(b)]); sync(a); a.wait_for_function("DB.bsv.v===6&&!window.__bs.BS.need&&!window.__bcl.BCL.busy", timeout=20000)
 
-    # 8) 최신 판을 모르고 등록 → 거절 · 받은 뒤 다시 확인
+    # 8) 최신 판을 모르고 등록 → 거절 · 받은 후 다시 확인
     a.evaluate("window.__bclHold=1"); ch(a, P[4], 804); ch(b, P[5], 805); b.wait_for_timeout(600); b.evaluate("()=>{window.__bs.bsPublish();}"); b.wait_for_selector('#cfm:not([hidden])'); b.click('#cfmOk'); b.wait_for_function("window.__bs.BS.sv===7&&!window.__bs.BS.busy", timeout=30000)
     a.evaluate("window.__bclHold=0"); a.evaluate("()=>{window.__bs.bsPublish();}"); a.wait_for_selector('#cfm:not([hidden])'); a.click('#cfmOk'); a.wait_for_function("DB.bsv.v===7&&!window.__bs.BS.busy", timeout=40000); a.wait_for_timeout(500)
     check(ver() == 7 and dep(a, P[4]) == 804 and dep(a, P[5]) == 805 and st(a)['n'] == 1, '옛 판에서 등록하면 거절하고, 새 기준을 받아 합친 뒤 다시 확인', [ver(), dep(a, P[4]), dep(a, P[5]), st(a)])

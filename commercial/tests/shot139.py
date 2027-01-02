@@ -20,7 +20,7 @@ async def main():
             await pg.wait_for_function("document.getElementById('login')&&!document.getElementById('lg_login').hidden",timeout=180000)
             await pg.fill('#lgId','1');await pg.fill('#lgPw','1');await pg.click('#lgGo');await pg.wait_for_function("document.getElementById('login').hidden",timeout=30000);await pg.wait_for_timeout(800)
             top=lambda i:pg.evaluate(TOP,i)
-            if mob:   # 3.100.2: 휴대폰은 연결 안 된 「팀 공유」 단추를 숨김 — 숨김을 확인한 뒤, 창 겹침 시험만 하려고 단추를 다시 보이게 함
+            if mob:   # 3.100.2: 휴대폰은 연결 안 된 「팀 공유」 단추를 숨김 — 숨김을 확인한 후, 창 겹침 시험만 하려고 단추를 다시 보이게 함
                 hid=await pg.evaluate("getComputedStyle(document.getElementById('teamBtn')).display==='none'");print(('ok   ' if hid else 'FAIL ')+f'{nm}: 연결 안 된 팀 공유 단추는 휴대폰에서 숨김')
                 if not hid: raise SystemExit(1)
                 await pg.add_style_tag(content='#teamBtn{display:inline-flex!important}')
@@ -52,10 +52,10 @@ async def main():
             cell=await pg.evaluate("(()=>{const i=document.querySelector('#enTbl input[data-k]');if(!i)return false;i.scrollIntoView({block:'center'});i.focus();return true;})()");await pg.wait_for_timeout(200)
             if cell:
                 await pg.evaluate("document.getElementById('enHist').scrollIntoView({block:'center'})");await pg.click('#enHist');await pg.wait_for_timeout(400)
-                chk(await pg.evaluate("!document.getElementById('histDlg').hidden"),f'{nm}: 칸을 선택한 뒤 「변경 이력」 → 이력 창이 열림')
+                chk(await pg.evaluate("!document.getElementById('histDlg').hidden"),f'{nm}: 칸을 선택한 후 「변경 이력」 → 이력 창이 열림')
                 await pg.keyboard.press('Escape');await pg.wait_for_timeout(300);chk(await pg.evaluate("document.getElementById('histDlg').hidden"),f'{nm}: 이력 창은 Esc로 닫힘')
                 await pg.click('#enHist');await pg.wait_for_timeout(300);await pg.mouse.click(5,h-5);await pg.wait_for_timeout(300);chk(await pg.evaluate("document.getElementById('histDlg').hidden"),f'{nm}: 이력 창은 바깥을 누르면 닫힘')
-            else:chk(False,f'{nm}: 예약 입력 표에 입력 칸이 없음')
+            else:chk(False,f'{nm}: 예약 입력 표에 입력 항목이 없음')
             # 7. hidden 속성인데 보이는 것이 없어야 함(빈 줄 · 빈 칸)
             leak={}
             for t in PAGES+['team']:

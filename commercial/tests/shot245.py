@@ -32,7 +32,7 @@ try:
     A.evaluate("go('hrm')");A.wait_for_selector('#hmRows .hmrow',timeout=30000);A.click('[data-hm="join"]');A.wait_for_selector('#hjMail');chk(A.is_checked('#hjPre') and '회사 계정으로 로그인 허용' in A.inner_text('#hmCard'),'H1 입사 등록 화면: 전자우편 칸 · 「회사 계정으로 로그인 허용」(통합 로그인을 쓰는 사이트)')
     A.fill('#hjNm','신다온');A.fill('#hjD',D(3));A.fill('#hjDept','영업기획팀');A.fill('#hjMail','new.one@other.test');A.click('[data-hm="jgo"]');A.wait_for_function("document.getElementById('hjM').textContent.length>0");chk('corp.test' in A.inner_text('#hjM') and A.input_value('#hjMail')=='new.one@other.test','H2 허용되지 않은 도메인: 이유를 알려 주고 입력은 그대로',A.inner_text('#hjM'))
     A.click('[data-hm="jet"][data-v="con"]');chk(A.input_value('#hjMail')=='new.one@other.test' and A.is_checked('#hjPre'),'H3 다른 칩을 눌러 다시 그려도 입력 유지')
-    A.fill('#hjMail','new.one@corp.test');A.click('[data-hm="jgo"]');A.wait_for_selector('.usiss',timeout=20000);t=A.inner_text('.usiss');chk('new.one@corp.test' in t and '담당 부서에' in t and '임시 비밀번호' in t and A.input_value('#hjMail')=='','H4 등록 결과: 회사 계정 로그인 허용 · 담당 부서에 알림 · 다음 사람을 위해 전자우편 비움',t);lay(A,'H5 입사 등록 PC','#hmCard')
+    A.fill('#hjMail','new.one@corp.test');A.click('[data-hm="jgo"]');A.wait_for_selector('.usiss',timeout=20000);t=A.inner_text('.usiss');chk('new.one@corp.test' in t and '담당 부서에' in t and '임시 비밀번호' in t and A.input_value('#hjMail')=='','H4 등록 결과: 회사 계정 로그인 허용 · 담당 부서에 알림 · 다음 직원을 위해 전자우편 비움',t);lay(A,'H5 입사 등록 PC','#hmCard')
     A.screenshot(path=os.path.join(HERE,'shot245_join.png'));N=next(x for x in api(A,'GET','hr/list')['rows'] if x['nm']=='신다온')['uid'];chk(any(x['uid']==N for x in api(A,'GET','admin/sso')['allow']) if isinstance(api(A,'GET','admin/sso').get('allow'),list) else True,'H6 사전 배정 저장')
     # 2. 담당 부서 직원: 홈 · 창 · 카드
     cI,I=ctx(sI);I.evaluate("go('todo')");I.wait_for_selector('[data-hx="f"][data-v="gw"]',timeout=30000);I.click('[data-hx="f"][data-v="gw"]');I.wait_for_selector('[data-ob="open"]',timeout=30000);t=I.evaluate("document.querySelector('[data-ob=open]').closest('.hmr,li,div').textContent");chk('신다온' in t and '외 1건' in t,'T1 홈 「처리할 일」에 한 줄',t)
@@ -40,10 +40,10 @@ try:
     I.click('#obBox [data-v="업무 장비 지급"]');I.wait_for_selector('#obBox .hmcki.on');t=I.inner_text('#obBox');chk('한전산' in t and '남은 일 1' in t,'T4 누르면 바로 완료(누가 · 언제)',t);I.screenshot(path=os.path.join(HERE,'shot245_tasks.png'))
     I.click('#obBox [data-v="업무 장비 지급"]');I.wait_for_function("!document.querySelector('#obBox .hmcki.on')");chk(True,'T5 다시 누르면 취소');I.click('#obBox [data-v="업무 장비 지급"]');I.wait_for_selector('#obBox .hmcki.on');I.click('#mgDx')
     I.evaluate("go('msg')");I.wait_for_timeout(1500);I.click('#mgSide .mgci[data-c^="a:"]');I.wait_for_selector('.mgcard.k-hr',timeout=15000);t=I.inner_text('.mgcard.k-hr');chk('[입사 할 일] 신다온' in t and '할 일 열기' in t,'T6 가룰라 알림 카드',t)
-    I.click('.mgcard.k-hr [data-act="op"]');I.wait_for_selector('#obBox .obp.sel');chk('신다온' in I.inner_text('#obBox .obp.sel'),'T7 카드 「할 일 열기」 → 그 사람의 할 일');I.click('#mgDx')
+    I.click('.mgcard.k-hr [data-act="op"]');I.wait_for_selector('#obBox .obp.sel');chk('신다온' in I.inner_text('#obBox .obp.sel'),'T7 카드 「할 일 열기」 → 해당 직원의 할 일');I.click('#mgDx')
     I.route(re.compile(r'/api/g/hr/tasks$'),lambda r:r.fulfill(status=500,content_type='application/json',body='{"ok":false,"err":"서버 오류가 났습니다. 잠시 후 다시 시도해 주세요."}') if r.request.method=='POST' else r.continue_())
     I.evaluate(f"obOpen('{N}')") if I.evaluate("typeof obOpen")=='function' else I.click('.mgcard.k-hr [data-act="op"]')
-    I.wait_for_selector('#obBox .hmcki');I.locator('#obBox .hmcki:not(.on)').first.click();I.wait_for_function("document.getElementById('obM').textContent.length>0");chk('서버 오류' in I.inner_text('#obM') and I.locator('#obBox .hmcki.on').count()==1,'T8 저장 실패: 이유 표시 · 완료로 바뀌지 않음');cI.close()
+    I.wait_for_selector('#obBox .hmcki');I.locator('#obBox .hmcki:not(.on)').first.click();I.wait_for_function("document.getElementById('obM').textContent.length>0");chk('서버 오류' in I.inner_text('#obM') and I.locator('#obBox .hmcki.on').count()==1,'T8 저장 실패: 이유 표시 · 완료로 변경되지 않음');cI.close()
     # 3. 인사 화면: 담당 부서 · 완료 표시
     A.evaluate(f"window.__hm.hmCard('{N}')");A.wait_for_selector('#hmCkSec .hmcki');t=A.inner_text('#hmCkSec');chk('정보시스템팀' in t and '총무팀' in t and '한전산' in t,'C1 체크리스트에 담당 부서 · 다른 부서가 완료한 기록',t)
     # 4. 항목 편집

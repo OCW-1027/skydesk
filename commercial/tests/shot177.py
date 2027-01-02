@@ -1,4 +1,4 @@
-# 3.64.0 근태 — 부서 근태 현황(부서별 · 사람별) · 부서 근태 확인 · 근태 마감(마감 전 점검) (PC · 휴대폰)
+# 3.64.0 근태 — 부서 근태 현황(부서별 · 직원별) · 부서 근태 확인 · 근태 마감(마감 전 점검) (PC · 휴대폰)
 import asyncio,json,os,re,subprocess,time,urllib.request
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8883;U=f'http://localhost:{PORT}/'
@@ -34,7 +34,7 @@ async def main():
                 dp=await A.evaluate("(()=>{const r=[...document.querySelectorAll('.adtbl tbody tr')].find(t=>/객실/.test(t.innerText));return r?r.dataset.v:document.querySelector('.adtbl tbody tr').dataset.v})()")
                 await A.click(f'.adlink[data-v="{dp}"]');await A.wait_for_selector('.adok',timeout=15000);await A.wait_for_selector('.adtbl tbody tr',timeout=15000)
                 r=await A.evaluate("({h:document.querySelector('.adtop h4').textContent,n:document.querySelectorAll('.adtbl tbody tr').length,ok:document.querySelector('[data-ad=ok]')?document.querySelector('[data-ad=ok]').textContent:''})")
-                chk(dp in r['h'] and r['n']>0 and r['ok'] in ('확인','확인 취소'),f'{dv}: 사람별 근태({dp})',r)
+                chk(dp in r['h'] and r['n']>0 and r['ok'] in ('확인','확인 취소'),f'{dv}: 직원별 근태({dp})',r)
                 if dv=='PC':
                     await A.screenshot(path=os.path.join(HERE,'shot177_dept.png'))
                     A.on('dialog',lambda d:asyncio.ensure_future(d.accept()))
@@ -48,7 +48,7 @@ async def main():
                     t=await A.evaluate("(()=>{const c=[...document.querySelectorAll('.adcell')].find(x=>x.querySelector('b').textContent===%s);return {on:c?c.classList.contains('on'):null,tiles:[...document.querySelectorAll('.adtiles .hstile small')].map(x=>x.textContent),btn:!!document.querySelector('[data-ad=close]')}})()"%json.dumps(dp))
                     chk(t['on'] and len(t['tiles'])==4 and t['btn'],'PC: 근태 마감 — 부서 확인 현황 · 점검 4가지 · 마감 단추',t);await A.screenshot(path=os.path.join(HERE,'shot177_close.png'))
                 else:
-                    cl=await A.evaluate("document.documentElement.scrollWidth<=document.documentElement.clientWidth");chk(cl,f'{dv}: 사람별 화면 가로 스크롤 없음')
+                    cl=await A.evaluate("document.documentElement.scrollWidth<=document.documentElement.clientWidth");chk(cl,f'{dv}: 직원별 화면 가로 스크롤 없음')
                     wr=await A.evaluate("[...document.querySelectorAll('#adBox .nw, #adBox button')].filter(e=>e.getClientRects().length>1).length");chk(wr==0,f'{dv}: 날짜 · 단추 줄바꿈 없음',wr)
                     await A.screenshot(path=os.path.join(HERE,'shot177_ph.png'))
                     await A.click('.attabs [data-v=close]');await A.wait_for_selector('.adgrid',timeout=15000);cl=await A.evaluate("document.documentElement.scrollWidth<=document.documentElement.clientWidth");chk(cl,f'{dv}: 근태 마감 화면 가로 스크롤 없음')

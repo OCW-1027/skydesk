@@ -22,7 +22,7 @@ async def main():
             await pg.wait_for_function("document.getElementById('login')&&!document.getElementById('lg_login').hidden",timeout=180000)
             await pg.fill('#lgId','1');await pg.fill('#lgPw','1');await pg.click('#lgGo');await pg.wait_for_function("document.getElementById('login').hidden",timeout=30000);await pg.wait_for_timeout(800)
             st=lambda:pg.evaluate(ST)
-            if mob:   # 3.100.2: 휴대폰은 연결 안 된 「팀 공유」 단추를 숨김 — 숨김을 확인한 뒤, 창 겹침 시험만 하려고 단추를 다시 보이게 함
+            if mob:   # 3.100.2: 휴대폰은 연결 안 된 「팀 공유」 단추를 숨김 — 숨김을 확인한 후, 창 겹침 시험만 하려고 단추를 다시 보이게 함
                 hid=await pg.evaluate("getComputedStyle(document.getElementById('teamBtn')).display==='none'");print(('ok   ' if hid else 'FAIL ')+f'{nm}: 연결 안 된 팀 공유 단추는 휴대폰에서 숨김')
                 if not hid: raise SystemExit(1)
                 await pg.add_style_tag(content='#teamBtn{display:inline-flex!important}')
@@ -88,9 +88,9 @@ async def main():
             await reset();await pg.evaluate("go('stn')");await pg.wait_for_timeout(400);await pg.evaluate("go('fleet')");await pg.wait_for_timeout(400);await back();a=await st();await back();b2=await st()
             chk(a['pg']=='pStn' and b2['pg']=='pgChart',f'{nm}: 화면 이동은 뒤로로 한 화면씩',[a,b2])
             await pg.go_forward();await pg.wait_for_timeout(450);a=await st();chk(a['pg']=='pStn',f'{nm}: 앞으로는 다음 화면으로',a)
-            # 9. 도움말을 닫기 단추로 닫은 뒤 뒤로 → 앞 화면으로(닫은 도움말의 기록이 남아 헛돌지 않음)
+            # 9. 도움말을 닫기 단추로 닫은 후 뒤로 → 앞 화면으로(닫은 도움말의 기록이 남아 헛돌지 않음)
             await reset();await pg.evaluate("go('stn')");await pg.wait_for_timeout(400);await pg.click('#helpBtn');await pg.wait_for_timeout(300);await pg.click('#helpClose');await pg.wait_for_timeout(500);await back();a=await st()
-            chk(a['pg']=='pgChart' and not a.get('help'),f'{nm}: 도움말을 닫기 단추로 닫은 뒤 뒤로 → 바로 앞 화면으로',a)
+            chk(a['pg']=='pgChart' and not a.get('help'),f'{nm}: 도움말을 닫기 단추로 닫은 후 뒤로 → 바로 앞 화면으로',a)
             # 10. 확인 창이 떠 있을 때 뒤로 → 확인 창만 닫힘(취소) · 아래 화면 그대로
             await reset();await pg.evaluate("go('fleet')");await pg.wait_for_timeout(500)
             ok=await pg.evaluate("(()=>{const b=[...document.querySelectorAll('#pFleet button')].find(x=>/삭제/.test(x.textContent)&&x.getBoundingClientRect().width>0);if(b){b.scrollIntoView({block:'center'});b.click();return true;}return false;})()");await pg.wait_for_timeout(400)

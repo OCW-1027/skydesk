@@ -39,7 +39,7 @@ JS=r"""(async()=>{const F=__tw.f(),D=__tw.DB(),o={};go('chart');
     const sw1=R.P[0].rows.filter(x=>x.act==='swap');o.g.moved=sw1.every(x=>(D.inst[x.l.id]||{}).t===x.to);const cn1=R.P[0].rows.filter(x=>x.act==='cnl');o.g.cnl=cn1.every(x=>(D.inst[x.l.id]||{}).c===1);
     document.getElementById('undo').click();await __sleep(300);o.g.undo=JSON.stringify(D.inst)===inst0&&D.blocks.length===blk0;}
   if(none){const p=none.R.P[0];o.n={ok:p.ok,rec:!!p.rec};F.openAog({tid:none.tid,s:none.s,e:none.s+8*60});await __sleep(200);o.n.btn=!!document.querySelector('#aogBox [data-aogap="swap"]');o.n.txt=document.querySelector('#aogBox .aogT tbody tr').innerText.includes('투입 가능한 기재 없음');F.closeAog();}
-  /* 비행 중 시작 → 도착부터, 그려 본 뒤 AOG 블록 겹침 오류 없음(3안 모두) */
+  /* 비행 중 시작 → 도착부터, 그려 본 후 AOG 블록 겹침 오류 없음(3안 모두) */
   {const lg=D.tails.map(t=>t.id);let hit=null;for(const tid of lg){for(let h=0;h<48&&!hit;h++){const s=day0*1440+h*60,R=F.aogCalc(tid,s,s+480);if(R.fly&&R.T.xs.length&&R.P.some(p=>p.ok))hit={tid,s,R};}if(hit)break;}
    o.fly=hit?{s0:hit.R.s0,s:hit.R.s,arr:hit.R.fly.arr,ok:hit.R.s===hit.R.fly.arr}:null;
    if(hit){const ks=hit.R.P.filter(p=>p.ok).map(p=>p.k);o.flyIss=[];for(const k of ks){F.openAog({tid:hit.tid,s:hit.s,e:hit.s+480});await __sleep(80);document.querySelector('#aogBox [data-aogap="'+k+'"]').click();await __sleep(150);
@@ -75,7 +75,7 @@ async def main():
         chk(g.get('moved') and g.get('cnl'),'투입 편 기재 변경 · 투입 못 한 편 결항',g)
         chk(g.get('undo'),'되돌리기 한 번으로 모두 원래대로(블록 포함)',g)
         chk(o.get('fly') and o['fly']['ok'],'비행 중에 시작하면 그 편 도착부터 운항 불가',o.get('fly'))
-        chk(o.get('flyIss') and all(x[1]==0 and x[2] for x in o['flyIss']),'그려 본 뒤 AOG 블록 겹침 오류 없음(성립하는 안 모두) · 블록은 도착부터',o.get('flyIss'))
+        chk(o.get('flyIss') and all(x[1]==0 and x[2] for x in o['flyIss']),'그려 본 후 AOG 블록 겹침 오류 없음(성립하는 안 모두) · 블록은 도착부터',o.get('flyIss'))
         n=o.get('n') or {}
         chk(n.get('ok') is False and not n.get('rec') and not n.get('btn') and n.get('txt'),'투입 기재 없음 → 「투입 가능한 기재 없음」 · 추천 · 단추 없음',n)
         # 휴대폰

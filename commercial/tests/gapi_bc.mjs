@@ -40,15 +40,15 @@ async function req(db, path, o = {}) {
   return { r, j, st, cookie: (r.headers.get('set-cookie') || '').split(';')[0] };
 }
 
-/* 01 — 빈 DB · 판 33 · 판 34 문장 0 ~ 전체 중단 뒤 재요청: 요청마다 50회 이내, 자료 보존, 구조 확인 뒤에만 판 34 */
+/* 01 — 빈 DB · 판 33 · 판 34 문장 0 ~ 전체 중단 뒤 재요청: 요청마다 50회 이내, 자료 보존, 구조 확인 후에만 판 34 */
 {
   const db = mem(), a = await req(db, 'cfg');
   ck(a.r.status === 200 && a.j.ver === 44 && ver(db) === '44' && a.st.calls <= 50, '01 빈 DB 첫 요청 → 판 34 · 50회 이내', [a.r.status, a.j.ver, ver(db), a.st.calls]);
   ck(names(db, 'table').join() === [...BC_T].sort().join() && names(db, 'index').join() === [...BC_I].sort().join(), '01 bc_* 표 12개 · 색인 8개', [names(db, 'table'), names(db, 'index')]);
   ck(one(db, 'SELECT COUNT(*) FROM bc_meta') === 0 && one(db, "SELECT COUNT(*) FROM sqlite_master WHERE name GLOB 'bc_*' AND sql LIKE '%WHERE%'") === 0, '01 1단계는 표만(bc_meta 비어 있음 · 부분 색인 없음)');
-  // 판 33 DB(옛 서버 1 → 현재 서버로 판 33까지 만든 뒤 판을 33으로 되돌리고 bc_* 지움)
+  // 판 33 DB(옛 서버 1 → 현재 서버로 판 33까지 만든 후 판을 33으로 되돌리고 bc_* 지움)
   const base = mem(); await req(base, 'cfg'); base.exec(BC_T.map(t => `DROP TABLE ${t};`).join('') + "UPDATE meta SET v='33' WHERE k='ver'; INSERT INTO users(id,nm) VALUES('keep','보존')");
-  const b = await req(base, 'cfg'), steady = (await req(base, 'cfg')).st.calls;   // 판 34가 된 뒤 같은 요청의 호출 수와 비교
+  const b = await req(base, 'cfg'), steady = (await req(base, 'cfg')).st.calls;   // 판 34가 된 후 같은 요청의 호출 수와 비교
   ck(b.j.ver === 44 && ver(base) === '44' && b.st.calls - steady <= 14 && b.st.calls <= 50 && one(base, "SELECT nm FROM users WHERE id='keep'") === '보존', `01 판 33 → 34 전용 경로: 이전 몫 ${b.st.calls - steady}회(14회 이내 — 판 35 ~ 38 몫 포함) · 전체 ${b.st.calls}회 · 기존 자료 보존`, [b.st.calls, steady, ver(base)]);
   // 판 34 문장 k개까지만 만든 상태(중단)에서 재요청 — 0 ~ 전체
   const { BC_N } = { BC_N: 20 }; let peak = 0, allOk = true;
@@ -67,25 +67,25 @@ async function req(db, path, o = {}) {
   ck(c.st.calls <= 50 && c.j.ver === 44 && ver(old) === '44' && names(old, 'table').length === 12, '01 판 1 DB → 판 34(옛 이전 + 전용 경로)', [c.j.ver, ver(old)]);
 }
 
-/* 02 — 생성 · 확인 조회 실패, 잘못된 색인 · 표 정의: 판을 올리지 않고 1분 뒤 재시도, 정상 재시작 때 불필요한 삭제 0 */
+/* 02 — 생성 · 확인 조회 실패, 잘못된 색인 · 표 정의: 판을 올리지 않고 1분 후 재시도, 정상 재시작 때 불필요한 삭제 0 */
 {
   const mk33 = async () => { const d = mem(); await req(d, 'cfg'); d.exec(BC_T.map(t => `DROP TABLE ${t};`).join('') + "UPDATE meta SET v='33' WHERE k='ver'"); return d; };
   { const d = await mk33(); const x = await req(d, 'cfg', { fail: sql => /CREATE TABLE IF NOT EXISTS bc_meta/.test(sql) });
     let tried = 0; const y = await req(d, 'cfg', { keepG: true, fail: sql => { if (/bc_meta/.test(sql)) tried++; return false; } }), wait = onRequest._t.G.wait;
     ck(ver(d) === '33' && names(d, 'table').length === 0 && wait > Date.now() + 50e3 && tried === 0, '02 생성 batch 실패 → 판 33 유지 · bc 표 0 · 1분 동안 다시 시도 안 함', [ver(d), names(d, 'table').length, tried]);
-    const z = await req(d, 'cfg'); ck(ver(d) === '44' && names(d, 'table').length === 12, '02 1분 뒤 다시 → 판 34', ver(d)); }
+    const z = await req(d, 'cfg'); ck(ver(d) === '44' && names(d, 'table').length === 12, '02 1분 후 다시 → 판 34', ver(d)); }
   { const d = await mk33(); await req(d, 'cfg', { fail: sql => /FROM sqlite_master WHERE type IN \('table','index'\) AND \(name GLOB 'bc_\*'/.test(sql) });
     ck(ver(d) === '33' && names(d, 'table').length === 12, '02 구조 확인 조회 실패 → 표는 생겨도 판 33 유지', [ver(d), names(d, 'table').length]);
     const drops = []; await req(d, 'cfg', { fail: sql => { if (/\bDROP\s+(TABLE|INDEX)/i.test(sql)) drops.push(sql); return false; } });
     ck(ver(d) === '44' && drops.length === 0, '02 정상 재시작 → 판 34 · 지우는 문장 0', drops); }
   { const d = await mk33(); d.exec("CREATE TABLE bc_rec(kind TEXT NOT NULL CHECK(kind<>''), k TEXT NOT NULL CHECK(k<>''), sk TEXT NOT NULL DEFAULT '', rv INTEGER NOT NULL, ym TEXT NOT NULL DEFAULT '', scope TEXT NOT NULL CHECK(scope<>''), body TEXT NOT NULL, amt TEXT NOT NULL DEFAULT '', amt_v INTEGER NOT NULL DEFAULT 0, key_v INTEGER NOT NULL DEFAULT 0, edit_id TEXT NOT NULL DEFAULT '', del INTEGER NOT NULL DEFAULT 0 CHECK(del IN (0,1)), by_uid TEXT NOT NULL, orig_by TEXT NOT NULL DEFAULT '', srv_t INTEGER NOT NULL, seq INTEGER NOT NULL, PRIMARY KEY(kind, k, sk)); CREATE INDEX bc_rec_ym ON bc_rec(ym, kind); CREATE INDEX bc_cmp_st ON bc_rec(kind) /* 다른 표 */;");
     await req(d, 'cfg'); const r1 = one(d, "SELECT sql FROM sqlite_master WHERE name='bc_rec_ym'"), r2 = one(d, "SELECT tbl_name FROM sqlite_master WHERE name='bc_cmp_st'");
-    ck(ver(d) === '44' && /bc_rec\s*\(\s*kind\s*,\s*ym\s*\)/i.test(r1) && r2 === 'bc_cmp', '02 같은 이름 다른 색인(열 순서 · 다른 표)은 다시 만든 뒤 판 34', [ver(d), r1, r2]); }
+    ck(ver(d) === '44' && /bc_rec\s*\(\s*kind\s*,\s*ym\s*\)/i.test(r1) && r2 === 'bc_cmp', '02 같은 이름 다른 색인(열 순서 · 다른 표)은 다시 만든 후 판 34', [ver(d), r1, r2]); }
   { const d = await mk33(); d.exec("CREATE TABLE bc_req(gen INTEGER NOT NULL, uid TEXT NOT NULL, rid TEXT NOT NULL, h TEXT NOT NULL, seq INTEGER, res TEXT NOT NULL, exp INTEGER NOT NULL, PRIMARY KEY(gen, uid, rid)); INSERT INTO bc_req VALUES(1,'u','r','h',1,'{}',9)");
     await req(d, 'cfg'); ck(ver(d) === '33' && one(d, 'SELECT COUNT(*) FROM bc_req') === 1, '02 표 정의가 다르면(CHECK 빠짐) 지우지 않고 판 33에서 멈춤(자료 보호)', [ver(d)]); }
   { const d = await mk33(); d.exec(`CREATE TABLE bc_inst(fid TEXT PRIMARY KEY NOT NULL CHECK(fid<>''), rv INTEGER NOT NULL, d0 TEXT NOT NULL DEFAULT '', d1 TEXT NOT NULL DEFAULT '', stn0 TEXT NOT NULL DEFAULT '', stn TEXT NOT NULL DEFAULT '', t0 TEXT NOT NULL DEFAULT '', body TEXT NOT NULL, del INTEGER NOT NULL DEFAULT 0 CHECK(del IN (0,1)), by_uid TEXT NOT NULL, srv_t INTEGER NOT NULL, seq INTEGER NOT NULL); CREATE INDEX bc_inst_d ON bc_inst(d1, stn) /* 주석 */ WHERE del=0;`);
     await req(d, 'cfg'); const r = one(d, "SELECT sql FROM sqlite_master WHERE name='bc_inst_d'");
-    ck(ver(d) === '44' && !/WHERE/i.test(r), '02 주석이 낀 부분 색인 bc_inst_d → 전체 색인으로 다시 만든 뒤 판 34', [ver(d), r]); }
+    ck(ver(d) === '44' && !/WHERE/i.test(r), '02 주석이 낀 부분 색인 bc_inst_d → 전체 색인으로 다시 만든 후 판 34', [ver(d), r]); }
 }
 
 /* 03 · 04 — 로그인한 관리자로: 기능 꺼짐 404 · 회사 불일치 503 · 내보내기 목록 · 직접 지정 */
@@ -114,7 +114,7 @@ async function req(db, path, o = {}) {
 }
 
 
-/* 05 ~ 07 · 10 ~ 14 — 저장 · 영수증 · 원복 · 한도 · 금액 칸 · 범위 이동 · 블록 겹침 · 이어 받기(GPT 3.126.3 결과 4절) */
+/* 05 ~ 07 · 10 ~ 14 — 저장 · 영수증 · 원복 · 한도 · 금액 항목 · 범위 이동 · 블록 겹침 · 이어 받기(GPT 3.126.3 결과 4절) */
 async function bcEnv() {
   const db = mem(); const s = await req(db, 'setup', { body: { lid: 'localtest', nm: '가상담당', dept: '영업기획팀', pw: crypto.randomUUID() + crypto.randomUUID().toUpperCase() } });
   db.exec("INSERT INTO bc_meta(k,v) VALUES('on','1'),('company_id','co-a'),('gen','1'),('seq','0'),('base_v','0'),('acl_v','0'),('fmt','1'),('min_cur','0')");
@@ -140,7 +140,7 @@ const Bk = (k, rv, s, e, o = {}) => Object.assign({ tb: 'block', k, rv, kind: 'm
   T.grant('ops', 2); const d = await T.save([I('F1', 0)], 'r1');
   ck(d.r.status === 403 && T.snap() === s0, '05 권한 회수 뒤 같은 rid → 영수증보다 권한 먼저(403)', d.r.status); T.grant('ops', 3);
   T.db.exec("UPDATE bc_req SET exp=1"); const e = await T.save([I('F1', 0)], 'r1');
-  ck(e.r.status === 409 && e.j.conflict && e.j.conflict[0].rv === 1 && T.n('bc_inst') === 1 && T.n('bc_log') === 1, '05 영수증 만료 뒤 같은 rid → 새로 대조(판 0 ≠ 1 → 409 · 최신값) · 중복 0', [e.r.status, e.j]);
+  ck(e.r.status === 409 && e.j.conflict && e.j.conflict[0].rv === 1 && T.n('bc_inst') === 1 && T.n('bc_log') === 1, '05 영수증 만료 후 같은 rid → 새로 대조(판 0 ≠ 1 → 409 · 최신값) · 중복 0', [e.r.status, e.j]);
   const f = await T.save([I('F1', 1, { stn: 'GMP' })], 'r1');
   ck(f.r.status === 200 && f.j.seq === 2 && T.n('bc_req') === 1 && one(T.db, "SELECT seq FROM bc_req") === 2, '05 만료된 번호를 새 내용으로 다시 쓰면 영수증도 새것으로', [f.r.status, f.j]);
 }
@@ -158,15 +158,15 @@ const Bk = (k, rv, s, e, o = {}) => Object.assign({ tb: 'block', k, rv, kind: 'm
 { /* 07 한도 경계 */
   const T = await bcEnv();
   const ten = Array.from({ length: 10 }, (_, i) => Rc('L' + i, 0)), a = await T.save(ten);
-  ck(a.r.status === 200 && T.n('bc_rec') === 10 && T.n('bc_log') === 10 && a.st.calls <= 50, `07 10줄 → 저장(${a.st.calls}회)`, [a.r.status, a.j]);
+  ck(a.r.status === 200 && T.n('bc_rec') === 10 && T.n('bc_log') === 10 && a.st.calls <= 50, `07 10행 → 저장(${a.st.calls}회)`, [a.r.status, a.j]);
   const s0 = T.snap(), b = await T.save(Array.from({ length: 11 }, (_, i) => Rc('M' + i, 0)));
-  ck(b.r.status === 413 && T.snap() === s0, '07 11줄 → 전부 거절', b.r.status);
+  ck(b.r.status === 413 && T.snap() === s0, '07 11행 → 전부 거절', b.r.status);
   const sized = async (bytes, k) => { const rid = 'size-' + bytes; let pad = 'x'.repeat(100); const mk = () => ({ rid, rows: [Rc(k, 0, { body: pad })] });
     const len = () => new TextEncoder().encode(JSON.stringify(mk())).length; pad = 'x'.repeat(bytes - len() + 100); return { rid, rows: mk().rows, len: len() }; };
   const s60 = await sized(60000, 'B60'), s61 = await sized(60001, 'B61');
   const c = await T.save(s60.rows, s60.rid), d = await T.save(s61.rows, s61.rid);
   ck(s60.len === 60000 && s61.len === 60001 && c.r.status === 200 && d.r.status === 413 && T.n('bc_rec', "WHERE k='B61'") === 0, '07 요청 60,000바이트 저장 · 60,001바이트 거절', [s60.len, s61.len, c.r.status, d.r.status]);
-  // 변경 기록 한 행: 금액 칸(이전 값 유지)+ 새 본문으로 64,000 / 64,001바이트
+  // 변경 기록 한 행: 금액 항목(이전 값 유지)+ 새 본문으로 64,000 / 64,001바이트
   await T.save([Rc('LG', 0, { amt: 'a'.repeat(15000), amt_v: 1, key_v: 1 })]);
   const logLen = (pad, rv) => new TextEncoder().encode(JSON.stringify({ kind: 'sales', k: 'LG', sk: '2027-01-03', rv, del: 0, ym: '2027-01', scope: 'com', body: JSON.stringify(pad), amt: 'a'.repeat(15000), amt_v: 1, key_v: 1, edit_id: '' })).length;
   const seqNow = () => +one(T.db, "SELECT v FROM bc_meta WHERE k='seq'"), lgRv = () => one(T.db, "SELECT rv FROM bc_rec WHERE k='LG'");
@@ -175,13 +175,13 @@ const Bk = (k, rv, s, e, o = {}) => Object.assign({ tb: 'block', k, rv, kind: 'm
   const p0 = at(64000), f = await T.save([Rc('LG', lgRv(), { body: p0 })]);
   ck(e.r.status === 413 && f.r.status === 200 && one(T.db, `SELECT length(body) FROM bc_log WHERE seq=${f.j.seq}`) === 64000, '07 변경 기록 64,001바이트 거절(변화 0) · 64,000바이트 저장', [e.r.status, f.r.status, f.j]);
   const s3 = T.snap(), g = await T.save(Array.from({ length: 10 }, (_, i) => Rc('N' + i, 0)), undefined, { failIn: sql => /INSERT INTO bc_rec/.test(sql) && T.n('bc_rec', "WHERE k LIKE 'N%'") >= 9 });
-  ck(g.r.status === 500 && T.snap() === s3 && T.n('bc_rec', "WHERE k LIKE 'N%'") === 0, '07 10줄 중 마지막 줄 문장 실패 → 앞 9줄까지 모두 원복', [g.r.status]);
+  ck(g.r.status === 500 && T.snap() === s3 && T.n('bc_rec', "WHERE k LIKE 'N%'") === 0, '07 10행 중 마지막 줄 문장 실패 → 앞 9행까지 모두 원복', [g.r.status]);
 }
 { /* 10 공란 · 삭제 · 금액 누락 · 키 대기 · 다른 기준일 */
   const T = await bcEnv(), row = k => T.db.prepare(`SELECT * FROM bc_rec WHERE k='S1' AND sk=?`).get(k);
   await T.save([Rc('S1', 0, { amt: 'ENC1', amt_v: 1, key_v: 1 }), Rc('S1', 0, { sk: '2027-01-04', amt: 'ENC2', amt_v: 1, key_v: 1 })]);
   await T.save([Rc('S1', 1, { body: {} })]);
-  ck(row('2027-01-03').amt === 'ENC1' && row('2027-01-03').body === '{}' && row('2027-01-03').del === 0, '10 공란 본문 저장 · 보내지 않은 금액 칸은 그대로', row('2027-01-03'));
+  ck(row('2027-01-03').amt === 'ENC1' && row('2027-01-03').body === '{}' && row('2027-01-03').del === 0, '10 공란 본문 저장 · 보내지 않은 금액 항목은 그대로', row('2027-01-03'));
   const r2 = row('2027-01-03').rv, d = await T.save([Rc('S1', r2, { del: 1 })]);
   ck(d.r.status === 200 && row('2027-01-03').del === 1 && row('2027-01-03').amt === '' && row('2027-01-03').amt_v === 0, '10 명시 삭제 → 삭제 표식 · 금액 비움', row('2027-01-03'));
   const old = await T.save([Rc('S1', r2, { body: { pax: 99 }, amt: 'OLD', amt_v: 1 })]);
@@ -190,10 +190,10 @@ const Bk = (k, rv, s, e, o = {}) => Object.assign({ tb: 'block', k, rv, kind: 'm
   await T.save([Rc('S2', 0, { amt: '', amt_v: 0, key_v: 0 })]); const w = T.db.prepare(`SELECT * FROM bc_rec WHERE k='S2'`).get();
   ck(w.del === 0 && w.key_v === 0 && w.amt_v === 0, '10 키 대기(key_v 0) · 값 누락(amt_v 0)은 삭제(del)와 구별', w);
   T.grant('rev', 2); const na = await T.save([Rc('S3', 0, { amt: 'X', amt_v: 1 })]);
-  ck(na.r.status === 403 && T.n('bc_rec', "WHERE k='S3'") === 0, '10 매출 쓰기 권한 없이 금액 칸 → 403', na.r.status);
-  const nb = await T.save([Rc('S3', 0)]); ck(nb.r.status === 200, '10 같은 사람이 금액 칸 없이 → 저장', nb.r.status);
+  ck(na.r.status === 403 && T.n('bc_rec', "WHERE k='S3'") === 0, '10 매출 쓰기 권한 없이 금액 항목 → 403', na.r.status);
+  const nb = await T.save([Rc('S3', 0)]); ck(nb.r.status === 200, '10 같은 직원이 금액 항목 없이 → 저장', nb.r.status);
   T.grant('rev', 0); const pl = await T.pull();
-  ck(pl.r.status === 200 && pl.j.rows.every(x => !('amt' in x.d)), '10 매출 읽기 권한이 없으면 이어 받기에서 금액 칸 뺌', pl.j.rows.slice(0, 2));
+  ck(pl.r.status === 200 && pl.j.rows.every(x => !('amt' in x.d)), '10 매출 읽기 권한이 없으면 이어 받기에서 금액 항목 뺌', pl.j.rows.slice(0, 2));
 }
 { /* 11 기지 · 월 이동 · 범위 이동 · 첫 편 삭제 */
   const T = await bcEnv(); await T.save([I('F5', 0, { d1: '2027-01-31', stn: 'ICN' })]); T.db.exec('DELETE FROM bc_cmp');
@@ -208,7 +208,7 @@ const Bk = (k, rv, s, e, o = {}) => Object.assign({ tb: 'block', k, rv, kind: 'm
   T.grant('rev', 3); T.grant('com', 0); const p2 = at((await T.pull()).j.rows);
   ck(p2.length === 1 && p2[0].d && p2[0].d.body.secret === 1, '11 새 범위(rev)는 본문', p2);
   T.grant('com', 3); const p3 = at((await T.pull()).j.rows);
-  ck(p3.length === 1 && !p3[0].gone && p3[0].d.scope === 'rev', '11 둘 다 보는 사람은 최종 행 한 번', p3);
+  ck(p3.length === 1 && !p3[0].gone && p3[0].d.scope === 'rev', '11 둘 다 사용하는 직원은 최종 행 한 번', p3);
 }
 { /* 12 블록 겹침 */
   const T = await bcEnv(), ok = x => x.r.status === 200;
@@ -264,15 +264,15 @@ for (const n of [2,3]) {
   for (let i = 1; i <= 30; i++) ins.run(i, JSON.stringify(['rec', 'sales', 'G' + i, '']), i); T.db.exec("UPDATE bc_meta SET v='30' WHERE k='seq'");
   const p = await T.pull('lim=10'), nq = j => `lim=10&gen=${j.gen}&seq=${j.seq}&ord=${j.ord}&end=${j.end}&acl=${encodeURIComponent(j.acl)}`;
   T.db.exec("UPDATE bc_meta SET v='2' WHERE k='gen'"); const a = await T.pull(nq(p.j)); T.db.exec("UPDATE bc_meta SET v='1' WHERE k='gen'");
-  ck(a.r.status === 409 && a.j.resync && !a.j.rows, '14 페이지 사이 복구 세대 바뀜 → 409 다시 받기 · 본문 0', a.j);
+  ck(a.r.status === 409 && a.j.resync && !a.j.rows, '14 페이지 사이 복구 세대 변경됨 → 409 다시 받기 · 본문 0', a.j);
   T.grant('com', 0); const b = await T.pull(nq(p.j)); T.grant('com', 3);
-  ck(b.r.status === 409 && b.j.resync && !b.j.rows, '14 페이지 사이 권한 바뀜 → 409 다시 받기 · 옛 범위 본문 0', b.j);
+  ck(b.r.status === 409 && b.j.resync && !b.j.rows, '14 페이지 사이 권한 변경됨 → 409 다시 받기 · 옛 범위 본문 0', b.j);
   T.db.exec("UPDATE bc_meta SET v='5' WHERE k='acl_v'"); const c = await T.pull(nq(p.j)); T.db.exec("UPDATE bc_meta SET v='0' WHERE k='acl_v'");
-  ck(c.r.status === 409 && c.j.resync, '14 권한 변경 판(acl_v) 바뀜 → 409', c.j);
+  ck(c.r.status === 409 && c.j.resync, '14 권한 변경 판(acl_v) 변경됨 → 409', c.j);
   T.db.exec("UPDATE bc_meta SET v='20' WHERE k='min_cur'"); const d = await T.pull(nq(p.j)), d2 = await T.pull(`gen=1&seq=5&ord=0`);
   ck(d.r.status === 409 && d2.r.status === 409 && d2.j.resync, '14 커서가 보존 하한(20) 아래 → 409 다시 받기', [d.j, d2.j]);
   T.db.exec("UPDATE bc_meta SET v='0' WHERE k='min_cur'"); const e = await T.pull(nq(p.j));
-  ck(e.r.status === 200 && e.j.rows.length === 10 && e.j.rows[0].key[2] === 'G11', '14 바뀐 것이 없으면 그대로 다음 페이지', e.j.rows.map(x => x.key[2]));
+  ck(e.r.status === 200 && e.j.rows.length === 10 && e.j.rows[0].key[2] === 'G11', '14 변경된 것이 없으면 그대로 다음 페이지', e.j.rows.map(x => x.key[2]));
 }
 
 { /* 08 · 09 기준 판 게시 */

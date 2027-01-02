@@ -44,7 +44,7 @@ try:
     p.click('.mgci[data-c="all"]');p.wait_for_timeout(700);z0=p.evaluate(Z);p.click('[data-act="look"]');p.click('.gltab [data-t="co"]');p.wait_for_timeout(1500);chk(any('text=' in u for u in RQ),'글꼴 이름만 작은 파일로 미리 받음');p.screenshot(path=OUT+'/k_font.png')
     R={}
     for v in ('s','l','xl'):p.click(f'[data-g="fz"] [data-v="{v}"]');p.wait_for_timeout(200);R[v]=p.evaluate(Z);lay(p,'글자 크기 '+v)
-    for k in ('l','h','q','d','t','m'):chk(R['s'][k]<z0[k]<R['l'][k]<R['xl'][k],f'글자 크기: {k}도 함께 바뀜',[R['s'][k],z0[k],R['l'][k],R['xl'][k]])
+    for k in ('l','h','q','d','t','m'):chk(R['s'][k]<z0[k]<R['l'][k]<R['xl'][k],f'글자 크기: {k}도 함께 변경됨',[R['s'][k],z0[k],R['l'][k],R['xl'][k]])
     p.click('[data-g="fz"] [data-v="xl"]');chk('v1.0' in p.inner_text('header') if p.locator('header').count() else True,'맨 위 버전 표시 그대로');chk(R['xl']['nav']==z0['nav'],'맨 위 메뉴는 그대로');chk(R['xl']['w']>z0['w'],'왼쪽 칸도 넓어짐',[z0['w'],R['xl']['w']]);p.screenshot(path=OUT+'/k_xl.png');p.click('[data-g="fz"] [data-v="m"]');p.wait_for_timeout(150);chk(p.evaluate(Z)==z0,'보통으로 돌아옴',[p.evaluate(Z),z0])
     n=p.locator('.glft [data-fn]').count();chk('Orbit' in p.evaluate("getComputedStyle(document.querySelector('[data-fn=orbit]')).fontFamily"),'글꼴 이름이 그 글꼴로 보임');chk(n==31 and p.locator('.glfg section').count()==5,'글꼴 31종 · 분류 다섯',n)
     for k in ('orbit','hahm','zenm','dongle'):p.click(f'[data-fn="{k}"]');p.wait_for_timeout(700);p.screenshot(path=OUT+f'/k_f_{k}.png')

@@ -1,5 +1,5 @@
 # 3.33.2: GPT 22차 검수(S22-01 · S22-02) 재현값 고정
-#  S22-01 같은 시각 · 같은 사람 동률 병합에서 내용만 바뀌어도 대장 서명이 바뀜  S22-02 기종 메모에 # 이 있어도 뒤쪽 좌석 변경을 재진입 때 감지
+#  S22-01 같은 시각 · 같은 직원 동률 병합에서 내용만 바뀌어도 대장 서명이 변경됨  S22-02 기종 메모에 # 이 있어도 뒤쪽 좌석 변경을 재진입 때 감지
 import asyncio,json,os,re
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__))
@@ -28,7 +28,7 @@ async def main():
         await pg.evaluate(PREP);await pg.evaluate("go('mkt')");await pg.wait_for_function("!__tw.f().MK().busy&&!!__tw.f().MK().d",timeout=240000)
         r=await pg.evaluate(r"""(async()=>{const F=__tw.f(),M=F.MK(),o={};const me0=DB.ui.me;DB.ui.me='A';const cfg0=JSON.parse(JSON.stringify(DB.mkCfg||null));
           const L=()=>Object.values(F.hubFiles('A','d1')).find(x=>x.mkc);const sig=x=>x.n+':'+x.mu+':'+(x.h||0);
-          /* S22-01: A의 KAL 321석(u 1000) · 노선 기록(u 1500) → 같은 사람 A의 340석(u 1000)을 받음 */
+          /* S22-01: A의 KAL 321석(u 1000) · 노선 기록(u 1500) → 같은 직원 A의 340석(u 1000)을 받음 */
           DB.mkCfg={al:{KAL:{s:321,u:1000,by:'A'}},rt:{'KAL|ICN-NRT':{s:300,u:1500,by:'A'}}};const a=L(),s0=sig(a),s0b=sig(L());
           const n=F.mergeShare({type:'tw-hub-data',mkc:{'al|KAL':{s:340,u:1000,by:'A'}}});const b2=L();o.a={n,stable:s0===s0b,taken:b2.mkc['al|KAL'].s,changed:sig(b2)!==s0,s0,s1:sig(b2)};
           /* 같은 내용을 다시 받으면 서명 그대로(쓸데없는 다시 쓰기 없음) */
@@ -36,12 +36,12 @@ async def main():
           /* S22-02: JJA 기종 메모 「A320 #1」 · KAL 321석으로 시장 분석 계산 → 팀에서 KAL 340석(u 1100) 받음 → 재진입 */
           DB.mkCfg={al:{JJA:{t:'A320 #1',u:900,by:'A'},KAL:{s:321,u:1000,by:'A'}},rt:{}};M.d=null;M.lfR=null;await F.mkLoad();for(let i=0;i<100&&(M.busy||!M.d);i++)await __sleep(100);
           const dv0=M.dv,d0=M.d;F.mergeShare({type:'tw-hub-data',mkc:{'al|KAL':{s:340,u:1100,by:'B'}}});F.mkOpen();await __sleep(300);o.b={dv:M.dv>dv0,same:M.d===d0,s:DB.mkCfg.al.KAL.s};
-          /* 메모의 # 뒤를 변경해도(좌석 그대로) 다시 계산됨 — 메모만 바뀐 것도 좌석 지문 변화 */
+          /* 메모의 # 뒤를 변경해도(좌석 그대로) 다시 계산됨 — 메모만 변경된 것도 좌석 지문 변화 */
           const dv1=M.dv;F.mergeShare({type:'tw-hub-data',mkc:{'al|JJA':{t:'A320 #2',u:1200,by:'B'}}});F.mkOpen();await __sleep(300);o.b.memo=M.dv>dv1;
           DB.mkCfg=cfg0;DB.ui.me=me0;M.d=null;return o;})()""")
         a,b2=r['a'],r['b']
-        chk(a['n']==1 and a['taken']==340 and a['stable'],'S22-01 준비: 같은 사람 · 같은 시각 340석을 동률 규칙으로 채택 · 서명은 그 전까지 안정',a)
-        chk(a['changed'],'S22-01 내용만 바뀌어도 대장 서명이 바뀌어 다시 씀',a)
+        chk(a['n']==1 and a['taken']==340 and a['stable'],'S22-01 준비: 같은 직원 · 같은 시각 340석을 동률 규칙으로 채택 · 서명은 그 전까지 안정',a)
+        chk(a['changed'],'S22-01 내용만 바뀌어도 대장 서명이 변경되어 다시 씀',a)
         chk(a['same2'],'S22-01 같은 내용을 다시 받으면 서명 그대로',a)
         chk(b2['s']==340 and b2['dv'] and b2['same'],'S22-02 기종 메모 「A320 #1」 뒤의 KAL 321 → 340석 수신 → 재진입 때 공급석 추정 다시(자료는 그대로)',b2)
         chk(b2['memo'],'S22-02 메모의 # 뒤만 바뀌어도 재진입 때 다시 계산',b2)

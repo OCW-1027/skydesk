@@ -150,10 +150,10 @@ async function wkPrintDoc(d){const g=await gApi('GET','gw/docs/'+gE(d.id));const
 window.__w={rqBlocks,rqPick,rqStart,apvDocDlg,apvNewDlg,wkPrint,wkRich,wkLoad};   // 시험용(화면 함수는 감싼 범위 안에 있음)
 
 /* 3.56.0 수신 · 참조: 수신 부서 · 수신인(개인) · 참조 부서 · 참조인(개인). 결재가 끝나면 수신 부서는 수신함(접수), 수신인은 담당 수신함, 참조는 참조함으로 */
-function rqRecvHtml(deps){const S=RQ.st,nm=id=>(apvU(id)||{}).nm||'(알 수 없음)',ppl=k=>`<div class="rqppl">${S[k].map(id=>{const w=apvU(id)||{};return `<span class="appl">${esc(nm(id))}${w.dept?` <small>${esc(w.dept)}</small>`:''}<button data-rq="ux" data-v="${k}|${esc(id)}" aria-label="빼기">✕</button></span>`;}).join('')}<button class="btn sm" data-rq="pickU" data-v="${k}">＋ ${k==='recvU'?'수신인':'참조인'}</button></div>`;
+function rqRecvHtml(deps){const S=RQ.st,nm=id=>(apvU(id)||{}).nm||'(알 수 없음)',ppl=k=>`<div class="rqppl">${S[k].map(id=>{const w=apvU(id)||{};return `<span class="appl">${esc(nm(id))}${w.dept?` <small>${esc(w.dept)}</small>`:''}<button data-rq="ux" data-v="${k}|${esc(id)}" aria-label="제외">✕</button></span>`;}).join('')}<button class="btn sm" data-rq="pickU" data-v="${k}">＋ ${k==='recvU'?'수신인':'참조인'}</button></div>`;
   const chipsD=k=>`<details class="rqdd"${S[k].length?' open':''}><summary>${S[k].length?S[k].map(esc).join(', '):'부서 선택'}</summary><div class="wkchips" data-opt="${k}">${deps.map(n=>`<button class="wkpick" data-v="${esc(n)}" aria-pressed="${S[k].includes(n)}">${esc(n)}</button>`).join('')||'<span class="msg">조직도에 다른 부서가 없습니다.</span>'}</div></details>`;
   return `<div class="rqfld rqw"><span class="rqlb">수신 부서 <small class="msg">결재 완료 후 부서 수신함으로 — 부서장이 접수 · 담당 지정</small></span>${chipsD('recv')}</div>
-    <div class="rqfld rqw"><span class="rqlb">수신인 <small class="msg">결재 완료 후 그 사람의 담당 수신함으로</small></span>${ppl('recvU')}</div>
+    <div class="rqfld rqw"><span class="rqlb">수신인 <small class="msg">결재 완료 후 해당 직원의 담당 수신함으로</small></span>${ppl('recvU')}</div>
     <div class="rqfld rqw"><span class="rqlb">참조 부서 <small class="msg">결재 완료 후 부서원 모두 참조함에서 열람</small></span>${chipsD('ccD')}</div>
     <div class="rqfld rqw"><span class="rqlb">참조인 <small class="msg">결재 완료 후 참조함에서 열람 · 알림</small></span>${ppl('ccU')}</div>`;}
 function rqPickU(k){rqKeep();const S=RQ.st,me=GS.me||{},P=(GS.users||[]).filter(u=>(!u.bot||GS.demo)&&u.id!==me.id),lim=200;

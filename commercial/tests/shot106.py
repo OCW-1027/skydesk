@@ -23,7 +23,7 @@ async def main():
         # 글 보내기
         await pg.click('.mgci[data-c="d:영업기획팀"]');await pg.fill('#mgIn','내일 회의 10시로 옮깁니다');await pg.press('#mgIn','Enter');await pg.wait_for_timeout(300)
         r=await pg.evaluate("(()=>({last:[...document.querySelectorAll('#mgFeed .mgtx')].pop().textContent,inp:document.getElementById('mgIn').value}))()")
-        chk(r['last']=='내일 회의 10시로 옮깁니다' and r['inp']=='','글 보내기(Enter) · 입력 칸 비움',r)
+        chk(r['last']=='내일 회의 10시로 옮깁니다' and r['inp']=='','글 보내기(Enter) · 입력 항목 비움',r)
         # 확인 · 스레드
         await pg.hover('#mgFeed .mgp:last-child');await pg.click('#mgFeed .mgp:last-child .mgacts [data-act="ok"]');await pg.wait_for_timeout(200)
         chk(await pg.evaluate("!!document.querySelector('#mgFeed .mgp:last-child .mgchip.on')"),'확인 표시')
@@ -96,7 +96,7 @@ async def main():
         chk(r['v']=='list' and r['side']!='none' and r['main']=='none' and r['ov']<=1,'휴대폰: 먼저 채널 목록 · 가로 넘침 없음',r)
         await pg.tap('.mgci[data-c="c1"]');await pg.wait_for_timeout(300)
         r=await pg.evaluate("(()=>({side:getComputedStyle(document.querySelector('.mgside')).display,main:getComputedStyle(document.querySelector('.mgmain')).display,cb:document.getElementById('mgComp').getBoundingClientRect().bottom<=innerHeight+1,ov:document.documentElement.scrollWidth-innerWidth}))()")
-        chk(r['side']=='none' and r['main']!='none' and r['cb'] and r['ov']<=1,'휴대폰: 채널 → 대화 · 입력 칸이 화면 안',r)
+        chk(r['side']=='none' and r['main']!='none' and r['cb'] and r['ov']<=1,'휴대폰: 채널 → 대화 · 입력 항목이 화면 안',r)
         await pg.tap('#mgFeed .mgrep');await pg.wait_for_timeout(300)
         r=await pg.evaluate("(()=>({th:getComputedStyle(document.getElementById('mgTh')).display,main:getComputedStyle(document.querySelector('.mgmain')).display}))()")
         chk(r['th']!='none' and r['main']=='none','휴대폰: 답글 → 스레드 화면',r)

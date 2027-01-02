@@ -48,7 +48,7 @@ const post = (U, board, ttl, x) => call(U, 'POST', 'brd/posts', Object.assign({ 
     '필독: 홈에 안 읽은 필독 · 목록 상단 고정 · 열면 읽음 처리 · 조회수는 사람당 1번', [h0, l0.pins, g.post, h1.must]); }
 /* 열람 현황: 작성자 · 담당자 */
 { const [sb] = await call(B, 'GET', `brd/posts/${N1}/reads`), [sa, ra] = await call(A, 'GET', `brd/posts/${N1}/reads`), [sd, rd] = await call(AD, 'GET', `brd/posts/${N1}/reads`);
-  ck(sb === 403 && sa === 200 && rd.read.some(x => x.uid === B.id) && rd.read.some(x => x.uid === AD.id) && rd.unread.includes(A2.id) && !rd.unread.includes(B.id), '열람 현황: 작성자 · 담당자만 · 읽은 사람/안 읽은 사람', [sb, sa, rd]); }
+  ck(sb === 403 && sa === 200 && rd.read.some(x => x.uid === B.id) && rd.read.some(x => x.uid === AD.id) && rd.unread.includes(A2.id) && !rd.unread.includes(B.id), '열람 현황: 작성자 · 담당자만 · 읽은 직원/안 읽은 직원', [sb, sa, rd]); }
 /* 필독 기한 경과 → 고정 해제 */
 { sq.prepare(`UPDATE brd_posts SET pin_until=? WHERE id=?`).run(ymd(-1), N1); const [, l] = await call(A2, 'GET', 'brd/posts?board=b_notice'), [, h] = await call(A2, 'GET', 'brd/home');
   ck(l.pins.length === 0 && !h.must.some(x => x.id === N1), '필독 기한이 지나면 고정 · 홈 알림에서 빠짐', [l.pins, h.must]); }
@@ -56,7 +56,7 @@ const post = (U, board, ttl, x) => call(U, 'POST', 'brd/posts', Object.assign({ 
 { const [, f] = await post(A, 'b_free', '점심 메뉴 추천'), F = f.id; const [c1, r1] = await call(B, 'POST', `brd/posts/${F}/cmt`, { x: '김치찌개' }), [c2] = await call(V, 'POST', `brd/posts/${F}/cmt`, { x: '조회' }), [c3] = await call(B, 'POST', `brd/posts/${F}/cmt`, { x: '' });
   const [c4] = await call(A2, 'POST', `brd/posts/${F}/cmt/${r1.id}/del`), [, g] = await call(A2, 'GET', 'brd/posts/' + F), [c5] = await call(B, 'POST', `brd/posts/${F}/cmt/${r1.id}/del`), [, g2] = await call(A, 'GET', 'brd/posts/' + F);
   globalThis.F = F; ck(c1 === 200 && c2 === 403 && c3 === 400 && c4 === 403 && g.cmts.length === 1 && g.cmts[0].x === '김치찌개' && g.post.cmts === 1 && c5 === 200 && g2.cmts.length === 0 && g2.post.cmts === 0, '댓글: 등록 · 조회 전용 불가 · 본인만 삭제 · 댓글 수', [c1, c2, c3, c4, c5]); }
-/* 첨부: 글을 읽을 수 있는 사람만 */
+/* 첨부: 글을 읽을 수 있는 직원만 */
 { const f1 = await up(A, 'agenda.txt', '회의 안건'), [s1, r1] = await post(A, 'b_dept', '첨부 회의록', { files: [f1] }), D2 = r1.id;
   const [a2] = await raw(A2, 'GET', `gw/files/${f1}`).then(r => [r.status]), [b2] = await raw(B, 'GET', `gw/files/${f1}`).then(r => [r.status]), [, g] = await call(A2, 'GET', 'brd/posts/' + D2);
   const f2 = await up(B, 'x.txt', 'x'), [s3] = await call(A, 'POST', `brd/posts/${D2}/files`, { files: [f2] }), f3 = await up(A, 'y.txt', 'y'), [s4, r4] = await call(A, 'POST', `brd/posts/${D2}/files`, { files: [f3] }), [s5, r5] = await call(A, 'POST', `brd/posts/${D2}/files/${f1}/del`);

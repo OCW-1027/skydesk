@@ -110,7 +110,7 @@ function recPage(C){const h=(...k)=>k.some(x=>C.has(x)),t=popCur();if(h('rsc','m
 /* 입력 창을 연 뒤에 다른 사람이 그 기록을 변경했는지: 열 때 recTok을 적어 두고 저장할 때 비교 */
 function recTok(kind,id){const v=id&&recS(kind)[id];if(!v)return '';const o={};for(const f in v)if(!RKX.includes(f)&&v[f]!=null)o[f]=v[f];return mkcStable(o);}
 function recStale(kind,id,tok){return !!(id&&recOn(kind)&&tok!==recTok(kind,id));}
-const recStaleT=()=>tL('수정하는 동안 다른 사용자가 이 기록을 변경했습니다. 다시 열어 최신 내용을 확인한 뒤 저장해 주세요.','Another user changed this record while you were editing. Reopen it, check the latest content and save again.');
+const recStaleT=()=>tL('수정하는 동안 다른 사용자가 이 기록을 변경했습니다. 다시 열어 최신 내용을 확인한 후 저장해 주세요.','Another user changed this record while you were editing. Reopen it, check the latest content and save again.');
 /* 매출 권한이 없어진 계정: 이 기기에 보관한 본인 변경에서도 금액과 금액 이력을 지움 */
 const recRvK=k=>{const a=k.startsWith('rec|')?recKey(k):0;return !!a&&recSc(a[0],a[1])==='rev';};   // 비용 · 예산 · 월 마감은 기록 전체가 수입관리 자료
 const recNoAmt=rows=>rows.filter(([k])=>!recRvK(k)).map(([k,r])=>{if(!r||r.amt===undefined)return [k,r];const o=Object.assign({},r);delete o.amt;return [k,o];});
@@ -148,7 +148,7 @@ async function recSend(kind){if(kind==='bkg')return bkUp();   // 이 기기의 �
   while(Date.now()-t0<600e3){await new Promise(r=>setTimeout(r,300));if(!bclLive()||!BCL.up.has(kind))return false;if([...BCL.held.keys(),...BCL.conf.keys()].some(k=>k.startsWith(P)))return false;
     if(!BCL.busy&&!BCL.out&&!saveT&&!SAVING){if(!bclDiff(bclLocal()).some(r=>r.tb==='rec'&&r.kind===kind))return true;if(BCL.off)return false;bclRun();}
     recDraw(tL(`${recNm(kind)} 자료를 등록하는 중입니다.`,`Registering: ${recNm(kind)}.`));}return false;}
-async function recStart(kinds,how){if(RKB.busy||!bclLive())return;if(kinds.some(k=>RKM[k].length||recSc(k)==='rev'||k==='stc')&&(rvOn()||!BCL.pm.rw)){recDraw(rvOn()?tL('매출 암호 잠금을 사용하는 동안에는 금액이 있는 기록을 서버에서 함께 사용할 수 없습니다. 「팀 공유」에서 잠금을 해제한 뒤 다시 시작해 주세요.','Records with amounts cannot be shared from the server while the revenue password lock is on. Turn the lock off in “Team sharing” and start again.'):tL('매출 저장 권한이 필요합니다.','Permission to save revenue is required.'));return;}
+async function recStart(kinds,how){if(RKB.busy||!bclLive())return;if(kinds.some(k=>RKM[k].length||recSc(k)==='rev'||k==='stc')&&(rvOn()||!BCL.pm.rw)){recDraw(rvOn()?tL('매출 암호 잠금을 사용하는 동안에는 금액이 있는 기록을 서버에서 함께 사용할 수 없습니다. 「팀 공유」에서 잠금을 해제한 후 다시 시작해 주세요.','Records with amounts cannot be shared from the server while the revenue password lock is on. Turn the lock off in “Team sharing” and start again.'):tL('매출 저장 권한이 필요합니다.','Permission to save revenue is required.'));return;}
   const C=REC_B().map(([id,ks,nm])=>{const h=ks.filter(k=>kinds.includes(k));return h.length?`${nm}${how==='srv'&&id==='bkg'?'':' '+h.reduce((a,k)=>a+recCnt(k)[how==='srv'?'s':'l'],0).toLocaleString()+tL('건','')}`:'';}).filter(Boolean).join(' · ');
   if(!await ask((how==='srv'?tL(`서버에 있는 자료(${C})로 시작하시겠습니까?`,`Start with the data on the server (${C})?`):tL(`이 기기의 자료(${C})를 서버에 등록하고 전 직원이 함께 사용하도록 하시겠습니까?`,`Register this device’s data (${C}) on the server and share it with everyone?`))+'\n'+tL('다른 기기에만 있는 기록은 그 기기에 보관됩니다.','Records found only on other devices are kept aside on those devices.')))return;
   RKB.busy=1;let msg='';recDraw();

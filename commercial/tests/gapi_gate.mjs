@@ -29,7 +29,7 @@ try {
   const S = jar(); S.c.gs = A.c.gs; r = await rq(S, '/', { h: nav }); t('예전 로그인만 있으면 입장 화면', isGate(r)); r = await rq(S, '/api/g/gate/me'); t('로그인이 살아 있으면 입장 쿠키', r.j.in === 1 && !!S.c.sdm, r.x); r = await rq(S, '/', { h: nav }); t('그 뒤 바로 열림', r.st === 200);
   r = await rq(null, '/api/g/gate/me'); t('로그인 없음', r.j.in === 0 && !r.h.getSetCookie().length, r.x);
   const L = jar(); r = await rq(L, '/api/g/login', { b: { lid: 'boss', pw: 'wrong-pass' }, h: IP('10.0.0.9') }); t('틀린 비밀번호', r.st === 401 && !L.c.sdm); r = await rq(L, '/api/g/login', { b: { lid: 'boss', pw: 'Gate-test-9x!' } }); t('입장 화면 로그인', r.st === 200 && !!L.c.sdm && !!L.c.gs, r.x); t('쿠키 속성', L.raw.filter(x => /^sdm=/.test(x)).every(x => /HttpOnly/.test(x) && /Secure/.test(x) && /SameSite=Lax/.test(x)));
-  const old = L.c.sdm; r = await rq(L, '/', { h: nav }); t('로그인 뒤 열림', r.st === 200); r = await rq(L, '/api/g/logout', { b: {} }); t('로그아웃하면 입장 쿠키도 지움', !L.c.sdm); L.c.sdm = old; r = await rq(L, '/', { h: nav }); t('예전 쿠키로 다시 열리지 않음', isGate(r), r.st);
+  const old = L.c.sdm; r = await rq(L, '/', { h: nav }); t('로그인 후 열림', r.st === 200); r = await rq(L, '/api/g/logout', { b: {} }); t('로그아웃하면 입장 쿠키도 지움', !L.c.sdm); L.c.sdm = old; r = await rq(L, '/', { h: nav }); t('예전 쿠키로 다시 열리지 않음', isGate(r), r.st);
   /* 입장 코드 */
   r = await rq(A, '/api/g/admin/gate/new', { b: { co: '가상항공', sys: 'works', days: 14 } }); t('코드 발급', r.j.ok && /^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(r.j.code), r.x); const W = r.j;
   r = await rq(A, '/api/g/admin/gate/new', { b: { co: '가상조업', sys: 'revenue', days: 7 } }); const V = r.j; r = await rq(A, '/api/g/admin/gate/new', { b: { co: '가상홀딩스', sys: 'all', days: 1 } }); const Z = r.j;

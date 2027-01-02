@@ -21,7 +21,7 @@ async def main():
             q=await ctx.new_page();q.on('pageerror',lambda e:E.append(str(e)))
             await q.goto(URL,wait_until='domcontentloaded');await q.wait_for_function("window.__tw&&typeof DB!=='undefined'&&!!DB",timeout=120000);await q.wait_for_timeout(2500);return q
         A=await opn();await A.evaluate("(()=>{DB.memo['m0']={t:'x',u:Date.now()};__tw.saveNow();})()");await A.wait_for_timeout(1500)
-        # S46-01: B가 읽은 뒤, 앞 탭의 늦은 저장이 계정을 넣고 세대를 올린 상황 → B 저장이 계정을 지우지 않아야
+        # S46-01: B가 읽은 후, 앞 탭의 늦은 저장이 계정을 넣고 세대를 올린 상황 → B 저장이 계정을 지우지 않아야
         B=await opn();await A.wait_for_timeout(500)
         await B.evaluate(RAW,'write')
         await B.evaluate("(()=>{DB.memo['mB']={t:'b',u:Date.now()};__tw.saveNow();})()");await B.wait_for_timeout(2500)

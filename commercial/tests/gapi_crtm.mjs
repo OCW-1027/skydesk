@@ -40,7 +40,7 @@ I.run('d4', B1.id, 'asb', t0, t0 + 8 * 36e5, 'crew', '', 'pub', '2099-01', '', '
 I.run('d5', A1.id, 'flt', t0 + 2 * D, t0 + 2 * D + 36e5, 'crew', 'pr1', 'cancel', '2099-01', '', 'CC', LG);   // 취소 — 안 보임
 const q = `crew/team?from=${t0 - D}&to=${t0 + 6 * D}`;
 let [a, ja] = await call(H1, 'GET', q);
-ck(a === 200 && ja.people.map(x => x.uid).sort().join() === [H1.id, A1.id, A2.id].sort().join(), '부서장: 자기 팀(객실1팀) 승무원만 — 다른 팀 · 승무원 아닌 사람 제외', ja.people && ja.people.map(x => x.nm));
+ck(a === 200 && ja.people.map(x => x.uid).sort().join() === [H1.id, A1.id, A2.id].sort().join(), '부서장: 자기 팀(객실1팀) 승무원만 — 다른 팀 · 승무원 아닌 직원 제외', ja.people && ja.people.map(x => x.nm));
 ck(ja.rows.map(r => r.id).sort().join() === 'd1,d3', '확정 근무와 휴가만(작성 중 · 취소 · 다른 팀 제외)', ja.rows && ja.rows.map(r => r.id));
 const lv = ja.rows.find(r => r.id === 'd3'); ck(lv && lv.kind === 'lv' && !('note' in lv) && lv.code === '' && lv.legs.length === 0, '휴가는 종류만(사유 · 구간 없음)', lv);
 const fl = ja.rows.find(r => r.id === 'd1'); ck(fl && fl.code === 'P-101' && fl.legs.length === 2 && fl.legs[0][0] === 'ICN' && fl.legs[0][5] === 'TW101', '비행: 페어링 번호 · 구간 · 편명', fl);

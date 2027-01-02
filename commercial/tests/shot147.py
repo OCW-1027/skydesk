@@ -35,13 +35,13 @@ async def main():
             chk(r['open'] and r['t']=='작성 중 회의' and '닫히지 않습니다' in r['h'],'자원 예약 등록 창: 바깥 영역을 눌러도 닫히지 않고 입력 내용 유지 · 안내 표시',r)
             await A.keyboard.press('Escape');await A.wait_for_timeout(200);r=await A.evaluate(vis);chk(r,'입력한 내용이 있으면 Esc로도 닫히지 않음',r)
             await A.click('#mgDx');await A.wait_for_timeout(200);r=await A.evaluate(vis);chk(not r,'닫기(×) 단추로는 닫힘',r)
-            # 2) 입력 전이라도 입력 칸이 있는 창은 바깥으로 닫히지 않음, Esc는 입력 전이면 닫힘
+            # 2) 입력 전이라도 입력 항목이 있는 창은 바깥으로 닫히지 않음, Esc는 입력 전이면 닫힘
             await A.locator('#rsMain .rsgr').nth(1).locator('.rsslot').nth(20).click();await A.wait_for_selector('#rsT');await A.mouse.click(8,450);await A.wait_for_timeout(200)
-            r=await A.evaluate(vis);chk(r,'입력 전이라도 입력 칸이 있는 창은 바깥을 눌러도 유지',r)
+            r=await A.evaluate(vis);chk(r,'입력 전이라도 입력 항목이 있는 창은 바깥을 눌러도 유지',r)
             await A.keyboard.press('Escape');await A.wait_for_timeout(200);r=await A.evaluate(vis);chk(not r,'입력 전에는 Esc로 닫을 수 있음(다시 열면 입력 상태 초기화)',r)
-            # 3) 입력 칸이 없는 안내 창은 종전대로 바깥을 누르면 닫힘
+            # 3) 입력 항목이 없는 안내 창은 종전대로 바깥을 누르면 닫힘
             await A.evaluate("(()=>{document.getElementById('mgDt').textContent='안내';document.getElementById('mgDc').innerHTML='<p>읽기 전용 안내입니다.</p>';document.getElementById('mgDlg').hidden=false;})()");await A.wait_for_timeout(150);await A.mouse.click(8,450);await A.wait_for_timeout(200)
-            r=await A.evaluate(vis);chk(not r,'입력 칸이 없는 안내 창은 바깥을 누르면 닫힘',r)
+            r=await A.evaluate(vis);chk(not r,'입력 항목이 없는 안내 창은 바깥을 누르면 닫힘',r)
             await A.screenshot(path=os.path.join(HERE,'shot147_pc.png'))
             await b.close()
         chk(not E,'화면 오류 없음',E[:5])

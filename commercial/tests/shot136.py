@@ -43,7 +43,7 @@ async def main():
             v=await A3.evaluate("""async([raw,k,sn,tk])=>{await rvUse(new Uint8Array(raw));await rvPass();const r=DB.sales[k][sn],t=DB.tgt[tk];return {fr:r.fr==null?null:r.fr,b:r.b,e:r.e,trev:t.rev==null?null:t.rev,lf:t.lf,te:t.e};}""",[raw,k,sn,tk])
             ck(v['fr'] is None and v['b']==26 and v['trev'] is None and v['lf']==76 and v['e']=='e-zzz','S57-01 ('+order+') 같은 시각 다른 편집 — 지운 쪽이 이기면 금액은 빈 값 그대로(복원되지 않음)',v)
             await ctx.close()
-        # ── S57-01 ② 같은 편집의 대기본(지움 표시)을 최종본 뒤에 다시 받음
+        # ── S57-01 ② 같은 편집의 대기본(지움 표시)을 최종본 후 다시 받음
         ctx=await newctx()
         A=await ctx.new_page();A.on('pageerror',lambda e:E.append('A2:'+str(e)));await A.goto(URL,wait_until='domcontentloaded');await ready(A)
         await A.evaluate("""async([rk,ym])=>{await rvSetup('pw-57b');await __tw.Store.set('rvk',null);setTgt(rk,ym,{rev:100000,lf:70});await rvPass();await __tw.saveNow();return 1;}""",[rk,ym])

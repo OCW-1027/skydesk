@@ -85,7 +85,7 @@ const dm = async (X, Y) => (await call(X, 'POST', 'dm', { uids: [Y.id] }))[1].id
 const dAB = await dm(A, B);
 { SENT.length = 0; [st, j] = await say(A, dAB, '내일 회의 10시로 변경하시겠습니까?'); await flush(); const r = last();
   let n = null, jwt = null, sigok = false; try { n = note(r, devB); const [h, p, s] = /vapid t=([^,]+), k=(.+)$/.exec(r.headers.Authorization)[1].split('.'); jwt = { h: JSON.parse(Buffer.from(h, 'base64url')), p: JSON.parse(Buffer.from(p, 'base64url')) }; sigok = nc.verify('sha256', Buffer.from(h + '.' + p), { key: nc.createPublicKey({ key: { kty: 'EC', crv: 'P-256', x: b64u(K1.pub.slice(1, 33)), y: b64u(K1.pub.slice(33)) }, format: 'jwk' }), dsaEncoding: 'ieee-p1363' }, Buffer.from(s, 'base64url')); } catch (e) { n = { err: String(e) }; }
-  ck(st === 200 && SENT.length === 1 && r.url === devB.ep && r.method === 'POST' && n.k === 'dm' && n.t === '김가람' && n.b === '내일 회의 10시로 변경하시겠습니까?' && n.ch === dAB && n.m === j.msg.id && n.v === 1, 'A → B DM: B의 기기로 한 번 나감, 기기 키로 풀면 보낸 사람 · 내용 · 채널 · 글 번호', [SENT.length, n]);
+  ck(st === 200 && SENT.length === 1 && r.url === devB.ep && r.method === 'POST' && n.k === 'dm' && n.t === '김가람' && n.b === '내일 회의 10시로 변경하시겠습니까?' && n.ch === dAB && n.m === j.msg.id && n.v === 1, 'A → B DM: B의 기기로 한 번 나감, 기기 키로 풀면 보낸 직원 · 내용 · 채널 · 글 번호', [SENT.length, n]);
   ck(r.headers['Content-Encoding'] === 'aes128gcm' && r.headers.TTL === '86400' && r.headers.Urgency === 'high' && /^[0-9a-f]{24}$/.test(r.headers.Topic) && r.headers.Authorization.endsWith(', k=' + b64u(K1.pub)), '요청 머리글: aes128gcm · TTL · 긴급도 · 묶음 이름(Topic) · 공개 키', r.headers);
   const nowS = Math.floor(Date.now() / 1000); ck(sigok && jwt.h.alg === 'ES256' && jwt.h.typ === 'JWT' && jwt.p.aud === 'https://fcm.googleapis.com' && jwt.p.sub === O && jwt.p.exp > nowS + 11 * 3600 && jwt.p.exp <= nowS + 24 * 3600, 'VAPID 서명: 공개 키로 확인됨 · 받는 곳(aud) = 푸시 서비스 주소 · 연락처(sub) = 사이트 주소 · 만료 24시간 안', [sigok, jwt]);
   ck(!Buffer.from(r.body).includes(Buffer.from('회의')) && !r.url.includes(B.id), '본문에 내용이 그대로 실리지 않음(암호문)');
@@ -104,7 +104,7 @@ const dAB = await dm(A, B);
   [st, j] = await call(B, 'POST', 'push/prefs', { dm: 0, ment: 1, apv: 1 }); const n7 = await send('DM 끔'); await call(B, 'POST', 'push/prefs', { dm: 1, hide: 1 }); const n8 = await send('비밀 이야기'); const hid = note(last(), devB); await call(B, 'POST', 'push/prefs', {});
   ck(st === 200 && j.prefs.dm === 0 && n7 === 0 && n8 === 1 && hid.t === 'Garrula' && hid.b === '새 알림이 있습니다.' && hid.ch === dAB, '내 설정: DM 알림을 끄면 보내지 않음 · 「내용 숨김」이면 제목 · 내용 없이 「새 알림」만', [j.prefs, n7, n8, hid]);
   await call(AD, 'POST', 'admin/push', { hide: 1 }); const n9 = await send('회사 정책 숨김'), h2 = note(last(), devB); await call(AD, 'POST', 'admin/push', { off: 1 }); const n10 = await send('회사 정책 끔'); const [, gp] = await call(B, 'GET', 'push'); await call(AD, 'POST', 'admin/push', {}); const [sx] = await call(B, 'POST', 'admin/push', { off: 1 });
-  ck(n9 === 1 && h2.b === '새 알림이 있습니다.' && n10 === 0 && gp.pol.off === 1 && sx === 404, '관리자 정책: 내용 숨김 강제 · 전체 끄기. 관리자가 아닌 사람은 정책을 변경할 수 없음', [n9, h2, n10, gp.pol, sx]);
+  ck(n9 === 1 && h2.b === '새 알림이 있습니다.' && n10 === 0 && gp.pol.off === 1 && sx === 404, '관리자 정책: 내용 숨김 강제 · 전체 끄기. 관리자가 아닌 직원은 정책을 변경할 수 없음', [n9, h2, n10, gp.pol, sx]);
   const long = '가'.repeat(500) + '\n\n  끝'; await send(long); const ln = note(last(), devB); ck(ln.b.length === 140 && !/\n/.test(ln.b), '긴 글은 앞 140자만(줄바꿈은 빈칸으로)', ln.b.length); }
 
 /* ── 6. 멘션 ── */
@@ -112,15 +112,15 @@ const dAB = await dm(A, B);
   const devC = mkDev('updates.push.services.mozilla.com'); await call(C, 'POST', 'push/sub', subBody(devC));
   const go = async (X, ch, x, ment) => { SENT.length = 0; const r = await say(X, ch, x, ment); await flush(); return SENT.map(s => s.url === devB.ep ? 'B' : s.url === devC.ep ? 'C' : '?').sort().join(''); };
   const m1 = await go(A, pc.id, '@이나래 확인 부탁드립니다', [B.id]); const nb = note(last(), devB);
-  ck(m1 === 'B' && nb.k === 'ment' && nb.t === '김가람 · #공개방' && nb.b === '@이나래 확인 부탁드립니다', '공개 채널에서 @이나래 → B에게만(채널 멤버가 아니어도 읽을 수 있는 채널), 제목에 보낸 사람 · 채널 이름', [m1, nb]);
+  ck(m1 === 'B' && nb.k === 'ment' && nb.t === '김가람 · #공개방' && nb.b === '@이나래 확인 부탁드립니다', '공개 채널에서 @이나래 → B에게만(채널 멤버가 아니어도 읽을 수 있는 채널), 제목에 보낸 직원 · 채널 이름', [m1, nb]);
   const m2 = await go(A, pc.id, '그냥 글입니다'); const m3 = await go(A, pc.id, '@채널 모두 보세요'); ck(m2 === '' && m3 === '', '부르지 않은 글 · @채널은 보내지 않음', [m2, m3]);
-  const m4 = await go(A, vc.id, '@이나래 @박다온 비공개 이야기', [B.id, C.id]); ck(m4 === 'C', '비공개 채널에서 멤버가 아닌 사람을 불러도 그 사람에게는 가지 않음(멤버 C에게만)', m4);
+  const m4 = await go(A, vc.id, '@이나래 @박다온 비공개 이야기', [B.id, C.id]); ck(m4 === 'C', '비공개 채널에서 멤버가 아닌 직원을 불러도 해당 직원에게는 가지 않음(멤버 C에게만)', m4);
   const m5 = await go(A, 'd:영업기획팀', '@이나래 @박다온 부서 채널', [B.id, C.id]); ck(m5 === 'B', '부서 채널: 그 부서 사람(B)에게만, 다른 부서 사람(C)은 불려도 가지 않음', m5);
-  const m6 = await go(A, dAB, '@박다온 DM에서 다른 사람', [C.id]); ck(m6 === 'B', 'DM 안에서 대화 밖의 사람을 불러도 그 사람에게는 가지 않음(상대 B에게만)', m6);
+  const m6 = await go(A, dAB, '@박다온 DM에서 다른 사람', [C.id]); ck(m6 === 'B', 'DM 안에서 대화 밖의 직원을 불러도 해당 직원에게는 가지 않음(상대 B에게만)', m6);
   const m7 = await go(A, pc.id, '@이나래 @김가람 나도 부름', [B.id, A.id]); ck(m7 === 'B', '자기 자신을 불러도 본인에게는 보내지 않음', m7);
   await call(B, 'POST', 'push/prefs', { ment: 0 }); const m8 = await go(A, pc.id, '@이나래 멘션 끔', [B.id]); await call(B, 'POST', 'push/prefs', {}); await call(B, 'POST', `chans/${pc.id}/join`); await call(B, 'POST', `chans/${pc.id}/mute`, { on: true }); const m9 = await go(A, pc.id, '@이나래 채널 알림 끔', [B.id]); await call(B, 'POST', `chans/${pc.id}/mute`, { on: false });
-  ck(m8 === '' && m9 === '', '멘션 알림을 끈 사람 · 그 채널 알림을 끈 사람에게는 보내지 않음', [m8, m9]);
-  const m10 = await go(A, pc.id, '@이나래 이름만 쓰고 대상은 다른 사람', [C.id]); ck(m10 === '', '글에 이름이 없는 사람을 대상으로 넣어도 보내지 않음(서버가 글과 맞춰 봄)', m10); }
+  ck(m8 === '' && m9 === '', '멘션 알림을 끈 직원 · 그 채널 알림을 끈 직원에게는 보내지 않음', [m8, m9]);
+  const m10 = await go(A, pc.id, '@이나래 이름만 쓰고 대상은 다른 사람', [C.id]); ck(m10 === '', '글에 이름이 없는 직원을 대상으로 넣어도 보내지 않음(서버가 글과 맞춰 봄)', m10); }
 
 /* ── 7. 결재 ── */
 { const devH = mkDev(); await call(H, 'POST', 'push/sub', subBody(devH)); const devA = mkDev('web.push.apple.com'); await call(A, 'POST', 'push/sub', subBody(devA)); SKEW += 80e3;
@@ -143,7 +143,7 @@ const dAB = await dm(A, B);
   ck(st === 200 && s2 === 200 && r1.fail === 1 && r2.fail === 2 && r3.fail === 0 && cnt() === 1, '푸시 서비스 오류 · 연결 실패여도 글 올리기는 200, 실패 횟수만 쌓였다가 성공하면 0으로', [st, s2, r1, r2, r3]);
   sq.prepare(`UPDATE push_subs SET fail=20 WHERE uid=?`).run(B.id); SENT.length = 0; await say(A, dAB, '계속 실패한 기기'); await flush(); const n20 = SENT.length; await call(B, 'POST', 'push/sub', subBody(devB)); await say(A, dAB, '다시 등록'); await flush();
   ck(n20 === 0 && SENT.length === 1 && row().fail === 0, '실패가 20번 쌓인 기기에는 더 보내지 않음 → 그 기기에서 앱을 열어 다시 등록하면 풀림', [n20, SENT.length]);
-  SKEW += 120e3; SENT.length = 0; for (let i = 0; i < 23; i++) { await say(A, dAB, '연속 ' + i); await flush(); } const burst = SENT.length; SKEW += 61e3; await say(A, dAB, '1분 뒤'); await flush();
+  SKEW += 120e3; SENT.length = 0; for (let i = 0; i < 23; i++) { await say(A, dAB, '연속 ' + i); await flush(); } const burst = SENT.length; SKEW += 61e3; await say(A, dAB, '1분 후'); await flush();
   ck(burst === 20 && SENT.length === 21, '한 기기에 1분 20건까지만(넘는 것은 보내지 않음), 다음 1분에 다시', [burst, SENT.length]);
   SKEW += 120e3; REPLY = () => 410; await say(A, dAB, '없어진 기기'); await flush(); const gone = cnt(); REPLY = () => 201; SENT.length = 0; await say(A, dAB, '등록이 지워진 뒤'); await flush();
   ck(gone === 0 && SENT.length === 0, '푸시 서비스가 「없어진 기기」(410)라고 답하면 그 등록을 지움', [gone, SENT.length]); }
@@ -163,7 +163,7 @@ const dAB = await dm(A, B);
   sq.prepare(`UPDATE push_subs SET last=? WHERE ep=?`).run(Date.now() - 31 * 864e5, devs[6].ep); SKEW += 80e3; SENT.length = 0; await say(A, dAB, '30일 지난 기기'); await flush();
   ck(SENT.length === 4 && !SENT.some(x => x.url === devs[6].ep), '앱을 30일 넘게 열지 않은 기기에는 보내지 않음(나머지 4대에는 감)', SENT.length);
   /* 키 교체 */
-  const K2 = mkKey(); env.G_PUSH_KEY = K2.str; SKEW += 80e3; SENT.length = 0; await say(A, dAB, '키를 변경한 뒤'); await flush(); const [, g2] = await call(B, 'GET', 'push'); const n0 = SENT.length; await call(B, 'POST', 'push/sub', subBody(devs[5])); await say(A, dAB, '다시 등록한 기기'); await flush();
+  const K2 = mkKey(); env.G_PUSH_KEY = K2.str; SKEW += 80e3; SENT.length = 0; await say(A, dAB, '키를 변경한 후'); await flush(); const [, g2] = await call(B, 'GET', 'push'); const n0 = SENT.length; await call(B, 'POST', 'push/sub', subBody(devs[5])); await say(A, dAB, '다시 등록한 기기'); await flush();
   ck(n0 === 0 && g2.pk === b64u(K2.pub) && g2.subs.every(x => x.old === 1) && SENT.length === 1 && SENT[0].url === devs[5].ep && SENT[0].headers.Authorization.endsWith(b64u(K2.pub)), '서버 키를 변경하면 옛 키로 등록한 기기에는 보내지 않음(목록에 「다시 등록 필요」) → 다시 등록한 기기부터 새 키로', [n0, SENT.length]);
   sq.prepare(`DELETE FROM push_subs WHERE uid=?`).run(B.id); }
 
@@ -174,27 +174,27 @@ const dAB = await dm(A, B);
   await call(B2, 'POST', 'logout'); const left = sq.prepare(`SELECT ep FROM push_subs WHERE uid=?`).all(B.id).map(x => x.ep); ck(left.length === 1 && left[0] === d1.ep, '한 기기에서 로그아웃하면 그 기기의 등록만 지워짐', left.length);
   const B3 = await login2(B), d3 = mkDev(); await call(B3, 'POST', 'push/sub', subBody(d3)); await call(B, 'POST', 'sessions/clear'); const l2 = sq.prepare(`SELECT ep FROM push_subs WHERE uid=?`).all(B.id).map(x => x.ep); ck(l2.length === 1 && l2[0] === d1.ep, '「다른 기기 모두 로그아웃」 → 다른 기기의 등록도 함께 지워짐(이 기기는 남음)', l2.length);
   const B4 = await login2(B), d4 = mkDev(); await call(B4, 'POST', 'push/sub', subBody(d4)); [st] = await call(B, 'POST', 'pw', { old: B.pw, pw: 'Changed-pass-77' }); B.pw = 'Changed-pass-77'; const l3 = sq.prepare(`SELECT ep FROM push_subs WHERE uid=?`).all(B.id).map(x => x.ep); ck(st === 200 && l3.length === 1 && l3[0] === d1.ep, '비밀번호를 변경하면 다른 기기의 등록이 지워짐', [st, l3.length]);
-  const dc = mkDev(); await call(C, 'POST', 'push/sub', subBody(dc)); [st, j] = await call(AD, 'POST', `admin/users/${C.id}/reset`); const c1 = cnt(C); ck(st === 200 && c1 === 0, '관리자가 비밀번호를 초기화하면 그 사람의 기기 등록이 모두 지워짐', [st, c1]);
+  const dc = mkDev(); await call(C, 'POST', 'push/sub', subBody(dc)); [st, j] = await call(AD, 'POST', `admin/users/${C.id}/reset`); const c1 = cnt(C); ck(st === 200 && c1 === 0, '관리자가 비밀번호를 초기화하면 해당 직원의 기기 등록이 모두 지워짐', [st, c1]);
   await call(H, 'POST', 'push/sub', subBody(mkDev())); const h0 = cnt(H); [st] = await call(AD, 'POST', `admin/users/${H.id}/del`); ck(h0 >= 1 && st === 200 && cnt(H) === 0, '계정을 삭제하면 기기 등록이 모두 지워짐', [h0, st, cnt(H)]);
   const [s9] = await call(null, 'GET', 'push'), [s10] = await call(null, 'POST', 'push/sub', subBody(mkDev())); ck(s9 === 401 && s10 === 401, '로그인하지 않으면 푸시 경로 모두 401', [s9, s10]); }
 
 /* ── 11. 시험 보내기 ── */
 { sq.prepare(`DELETE FROM push_subs`).run(); const d = mkDev(); await call(B, 'POST', 'push/sub', subBody(d)); await call(B, 'GET', 'sync?ev=0&cv='); SENT.length = 0;
-  [st, j] = await call(B, 'POST', 'push/test'); const n = SENT.length ? note(last(), d) : {}; ck(st === 200 && j.sent === 1 && j.res[0].st === 201 && n.k === 'test' && n.b.includes('이나래'), '「알림 시험」: 화면을 보고 있어도 이 사람 기기로 바로 보내고 결과를 돌려줌', [st, j, n]);
+  [st, j] = await call(B, 'POST', 'push/test'); const n = SENT.length ? note(last(), d) : {}; ck(st === 200 && j.sent === 1 && j.res[0].st === 201 && n.k === 'test' && n.b.includes('이나래'), '「알림 시험」: 화면을 보고 있어도 이 직원 기기로 바로 보내고 결과를 돌려줌', [st, j, n]);
   await call(B, 'POST', 'push/test'); await call(B, 'POST', 'push/test'); const [s4] = await call(B, 'POST', 'push/test'); ck(s4 === 429, '시험 보내기는 1분에 3번까지', s4);
-  const [s5, j5] = await call(A, 'POST', 'push/test'); ck(s5 === 200 && j5.sent >= 0 && !SENT.slice(-1).some(x => x.url === d.ep && false), '등록한 기기가 없는 사람의 시험은 0건'); }
+  const [s5, j5] = await call(A, 'POST', 'push/test'); ck(s5 === 200 && j5.sent >= 0 && !SENT.slice(-1).some(x => x.url === d.ep && false), '등록한 기기가 없는 직원의 시험은 0건'); }
 
-/* ── 12. 3.86.0 모든 알림: 채널 초대 · 새 채널에 넣기 · @채널 · @부서 · 채널의 모든 새 글(켠 사람만) ── */
+/* ── 12. 3.86.0 모든 알림: 채널 초대 · 새 채널에 넣기 · @채널 · @부서 · 채널의 모든 새 글(켠 직원만) ── */
 { sq.prepare(`DELETE FROM push_subs`).run(); const dB = mkDev(); await call(B, 'POST', 'push/sub', subBody(dB)); SKEW += 600e3;
   const go = async f => { SENT.length = 0; const r = await f(); await flush(); return { r, to: SENT.map(s => s.url === dB.ep ? 'B' : '?').join(''), n: SENT.length ? note(last(), dB) : {} }; };
   const [, ic] = await call(A, 'POST', 'chans', { nm: '초대방', kind: 'priv' });
   let x = await go(() => call(A, 'POST', `chans/${ic.id}/invite`, { uids: [B.id] }));
-  ck(x.to === 'B' && x.n.k === 'inv' && x.n.t === '#초대방 초대' && x.n.b.includes('김가람') && x.n.ch === ic.id, '채널에 초대하면 초대받은 사람에게 「#채널 초대」 푸시(누르면 그 채널)', x);
-  x = await go(() => call(A, 'POST', 'chans', { nm: '새방', kind: 'priv', mem: [B.id] })); ck(x.to === 'B' && x.n.k === 'inv' && x.n.t === '#새방 초대', '채널을 만들며 넣은 사람에게도 초대 푸시', x);
+  ck(x.to === 'B' && x.n.k === 'inv' && x.n.t === '#초대방 초대' && x.n.b.includes('김가람') && x.n.ch === ic.id, '채널에 초대하면 초대받은 직원에게 「#채널 초대」 푸시(누르면 그 채널)', x);
+  x = await go(() => call(A, 'POST', 'chans', { nm: '새방', kind: 'priv', mem: [B.id] })); ck(x.to === 'B' && x.n.k === 'inv' && x.n.t === '#새방 초대', '채널을 만들며 넣은 직원에게도 초대 푸시', x);
   await call(B, 'POST', 'push/prefs', { inv: 0 }); const [, ic2] = await call(A, 'POST', 'chans', { nm: '초대방2', kind: 'priv' }); x = await go(() => call(A, 'POST', `chans/${ic2.id}/invite`, { uids: [B.id] })); await call(B, 'POST', 'push/prefs', {});
-  ck(x.to === '', '「채널 초대」를 끈 사람에게는 보내지 않음', x.to);
-  x = await go(() => say(A, ic.id, '@채널 모두 확인해 주세요')); ck(x.to === 'B' && x.n.k === 'ment', '@채널 → 그 채널 사람에게 「나를 멘션한 글」 푸시', x);
-  x = await go(() => say(A, ic.id, '@영업기획팀 회의 자료 봐 주세요', ['d:영업기획팀'])); ck(x.to === 'B' && x.n.k === 'ment', '@부서(영업기획팀) → 그 부서 사람 가운데 채널 사람에게 푸시', x);
+  ck(x.to === '', '「채널 초대」를 끈 직원에게는 보내지 않음', x.to);
+  x = await go(() => say(A, ic.id, '@채널 모두 확인해 주세요')); ck(x.to === 'B' && x.n.k === 'ment', '@채널 → 그 채널 직원에게 「나를 멘션한 글」 푸시', x);
+  x = await go(() => say(A, ic.id, '@영업기획팀 회의 자료 봐 주세요', ['d:영업기획팀'])); ck(x.to === 'B' && x.n.k === 'ment', '@부서(영업기획팀) → 그 부서 직원 가운데 채널 직원에게 푸시', x);
   x = await go(() => say(A, ic.id, '보통 글')); const [, g0] = await call(B, 'GET', 'push'); ck(x.to === '' && g0.prefs.chp === 0 && g0.prefs.inv === 1, '보통 글은 기본으로 보내지 않음(「모든 새 글」 기본 끔 · 초대 기본 켬)', [x.to, g0.prefs]);
   await call(B, 'POST', 'push/prefs', { chp: 1 }); x = await go(() => say(A, ic.id, '모든 글 켠 뒤 보통 글')); const y = await go(() => say(A, 'd:영업기획팀', '부서 채널 보통 글'));
   await call(B, 'POST', `chans/${ic.id}/mute`, { on: true }); const z = await go(() => say(A, ic.id, '채널 알림 끈 뒤'));

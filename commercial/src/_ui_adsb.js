@@ -68,7 +68,7 @@ async function adsLoad(){if(ADS.busy)return;const m=$('lvPosMsg');adsManSet();AD
     if(ADS.hold){
       if(r.ok&&!r.partial)ADS.note=adsIssue(r);
       const n=Math.ceil((ADS.hold-Date.now())/60000);
-      const w=tL(`자동 갱신은 ${n}분 뒤에 다시 시도합니다.`,`Auto refresh will retry in ${n} minute${n===1?'':'s'}.`);if(ADS.err)ADS.err+=' '+w;else ADS.note=[ADS.note,w].filter(Boolean).join(' · ');}}
+      const w=tL(`자동 갱신은 ${n}분 후 다시 시도합니다.`,`Auto refresh will retry in ${n} minute${n===1?'':'s'}.`);if(ADS.err)ADS.err+=' '+w;else ADS.note=[ADS.note,w].filter(Boolean).join(' · ');}}
   catch(e){ADS.err=tL('위치를 받지 못했습니다.','Could not load positions.');}finally{ADS.busy=0;}adsDraw();}
 /* 3.143.1 세계 지도: 노선망의 육지 자료(GEO.land)로 평면 세계 지도(태평양 가운데)를 그리고, 받은 위치는 꽉 찬 비행기, 받지 못한 편은 스케줄로 계산한 예상 위치(빈 비행기)로 표시 */
 const D2Ra=Math.PI/180;

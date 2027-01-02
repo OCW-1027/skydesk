@@ -74,7 +74,7 @@ async def main():
             chk(r['sw']<=r['iw'] and r['cur']=='v-doc' and '벨라에어' in r['brand'],'내용 확인: 가로 스크롤 없음 · 아래 실행 줄 · 머리에 회사 이름',r)
             await S.click('#sgGo');await S.wait_for_selector('#sgpPad');await S.click('#sgpOk');chk('그려 주세요' in await S.inner_text('.sgp-msg'),'서명 입력 창: 비어 있으면 적용되지 않음')
             r=await S.evaluate("({f:document.activeElement.closest('dialog.sgp')!==null,t:[...document.querySelectorAll('.sgp-tabs button')].map(b=>b.textContent),ov:document.querySelector('.sgp').scrollWidth-document.querySelector('.sgp').clientWidth})");chk(r['f'] and r['t']==['그리기','이름 서명','도장','이미지'] and r['ov']<=0,'서명 입력 창: 그리기 · 이름 서명 · 도장 · 이미지',r)
-            await ink(S,False);await S.keyboard.press('Escape');await S.wait_for_timeout(150);chk(await S.is_visible('#sgpPad'),'그린 뒤에는 Esc로 닫히지 않음');await S.click('#sgpClr');await S.click('#sgpOk');chk('그려 주세요' in await S.inner_text('.sgp-msg'),'지우기')
+            await ink(S,False);await S.keyboard.press('Escape');await S.wait_for_timeout(150);chk(await S.is_visible('#sgpPad'),'그린 뒤에는 Esc로 닫히지 않음');await S.click('#sgpClr');await S.click('#sgpOk');chk('그려 주세요' in await S.inner_text('.sgp-msg'),'삭제')
             for t,f in [('name','.sgp-op canvas'),('seal','.sgp-pv.seal canvas')]:
                 await S.click(f'[data-t="{t}"]');await S.wait_for_selector(f,timeout=15000);n=await S.evaluate("f=>{const c=document.querySelector(f),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>99)n++;return n}",f);chk(n>1500,f'{t}: 글씨가 그려짐',n)
             await S.click('[data-t="file"]')

@@ -1,4 +1,4 @@
-// 직원이 많은 회사에서 요청 하나가 D1 한도(무료: 호출 50회 · 값 100개 · SQL 100KB)를 넘지 않는지 — 시연 자료를 사람 · 자료째 K배로 늘려 화면이 부르는 주소를 모두 재는 시험.
+// 직원이 많은 회사에서 요청 하나가 D1 한도(무료: 호출 50회 · 값 100개 · SQL 100KB)를 넘지 않는지 — 시연 자료를 직원 · 자료째 K배로 늘려 화면이 부르는 주소를 모두 재는 시험.
 // 실행: node tests/gapi_scale.mjs [배수=16] · 요약 뒤 LIST=1이면 모두 표시. 외부 전송 없음
 import { fileURLToPath } from 'node:url'; import fs from 'node:fs'; import path from 'node:path'; import { DatabaseSync } from 'node:sqlite';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), K = +(process.argv[2] || 16), LIST = process.env.LIST === '1', MAXC = +(process.env.MAXC || 45);

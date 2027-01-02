@@ -79,7 +79,7 @@ async def main():
             st,j,_=call('GET','sync?ev=0',None,ckb);chk(j['me']['part']=='여객서비스파트' and any(c['id']=='p:인천공항지점›여객서비스파트' and c['k']=='part' and c['nm']=='여객서비스파트' for c in j['chans']),'B: 파트 · 파트 채널 자동',[c['id'] for c in j['chans']])
             st,j,_=call('GET','chans/'+urllib.parse.quote('p:인천공항지점›여객서비스파트')+'/msgs',None,cka);chk(st==404,'파트 밖(관리자 포함) 파트 채널 못 봄',st)
             # 접속 표시
-            st,j,_=call('GET','sync?ev=0',None,cka);on=j['on'];chk(on.get(bid)==1 and on.get(cid)==1,'접속 표시: 방금 확인한 사람 = 1',on)
+            st,j,_=call('GET','sync?ev=0',None,cka);on=j['on'];chk(on.get(bid)==1 and on.get(cid)==1,'접속 표시: 방금 확인 담당자 = 1',on)
             chk(any(v==2 for k,v in on.items() if k.startswith('b_')) and any(v==1 for k,v in on.items() if k.startswith('b_')),'시연 직원: 접속 · 자리 비움 섞임',on)
             call('GET','sync?ev=0&idle=1',None,ckb);st,j,_=call('GET','sync?ev=0',None,cka);chk(j['on'].get(bid)==2,'B 움직임 없음(idle=1) → 2(자리 비움)',j['on'].get(bid))
             call('POST','logout',{},ckc);st,j,_=call('GET','sync?ev=0',None,cka);chk(cid not in j['on'],'C 로그아웃 → 접속 표시 꺼짐',j['on'].get(cid))

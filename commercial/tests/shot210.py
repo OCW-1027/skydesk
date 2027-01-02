@@ -1,4 +1,4 @@
-# 3.101.0 업계 동향 보관함(연도 · 월 · 일자) — 홍보 · 마케팅 — 자료가 없을 때 「가상 자료 넣기」 · 「마케팅 브리핑」 이름 (원본 shot205 머리글 재사용) — · 캠페인(목록 · 성과 · 새 캠페인) · 콘텐츠 일정(결재 요청 → 승인) · 휴대폰 넘침 · 권한 없는 직원 메뉴 숨김
+# 3.101.0 업계 동향 보관함(연도 · 월 · 일자) — 홍보 · 마케팅 — 자료가 없을 때 「가상 자료 등록」 · 「마케팅 브리핑」 이름 (원본 shot205 머리글 재사용) — · 캠페인(목록 · 성과 · 새 캠페인) · 콘텐츠 일정(결재 요청 → 승인) · 휴대폰 넘침 · 권한 없는 직원 메뉴 숨김
 import asyncio,json,os,re,subprocess,time,urllib.request
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8897;U=f'http://localhost:{PORT}/'

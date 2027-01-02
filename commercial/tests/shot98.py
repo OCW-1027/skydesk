@@ -29,7 +29,7 @@ async def main():
         chk(r['pinAfter'],'S27-01 공유된 비밀번호 변경(하루 전)이 기본값을 이김',r)
         chk(r['delAfter']==1,'S27-01 공유된 삭제 표시가 반영',r)
         chk(r['mig']==[1,1],'S27-01 3.37.0 기본 계정(손대지 않음)도 시각 1로 이전',r)
-        chk(any(x[0]=='메이커' and x[1]=='MAKER' for x in r['login']),'S27-05 로그인 기록에 처리한 사람 · 계정 ID',r)
+        chk(any(x[0]=='메이커' and x[1]=='MAKER' for x in r['login']),'S27-05 로그인 기록에 처리자 · 계정 ID',r)
         # S27-04 / S27-08 / S27-07
         r=await pg.evaluate("""(async()=>{const F=__tw.f(),D=__tw.DB(),now=Date.now();
           D.adm.users.U1={id:'U1',lid:'2',nm:'김',dept:'A&B',role:'V',stn:'',pin:'x',u:now};D.adm.users.U2={id:'U2',lid:'3',nm:'김철수',dept:'',role:'V',stn:'',pin:'x',u:now};
@@ -73,7 +73,7 @@ async def main():
         chk(r['admV'] is False,'S27-02 「모든 권한 해제」 켜도 조회 계정은 안 열림',r)
         chk(r['afterDown'] is True,'S27-02 권한 낮춤 뒤 관리자 화면 닫힘',r)
         chk(r['before'] is False and r['out'][0] is False and r['out'][1] is True,'S27-02 로그아웃 뒤 관리자 화면 닫힘 · 권한 없음',r)
-        chk(r['sesSame'],'S27-03 로그아웃 뒤 접속 기록 안 바뀜',r)
+        chk(r['sesSame'],'S27-03 로그아웃 뒤 접속 기록 안 변경됨',r)
         chk(not E,'페이지 오류 없음',E[:3])
         await b.close()
         print('결과:', '통과' if not bad else '실패 %d건'%len(bad), bad)

@@ -46,7 +46,7 @@ async def main():
         # 새 문서: 휴가(결재선 고정)
         await A.evaluate('__w.apvNewDlg()');await A.wait_for_selector('#anGo');await A.wait_for_function("document.querySelectorAll('#anL .apstp').length>0",timeout=8000)
         r=await A.evaluate("(()=>({forms:[...document.querySelectorAll('#anF option')].map(x=>x.textContent),flds:document.querySelectorAll('#anB [data-k]').length,line:document.querySelector('#anL').innerText.replace(/\\s+/g,' '),ed:!!document.getElementById('anEd')}))()")
-        chk(len(r['forms'])==4 and r['flds']==4 and '정하늘' in r['line'] and not r['ed'],'새 문서(휴가 신청): 양식 4종 · 입력 칸 · 결재선 자동(부서장) · 수정할 수 없는 양식',r)
+        chk(len(r['forms'])==4 and r['flds']==4 and '정하늘' in r['line'] and not r['ed'],'새 문서(휴가 신청): 양식 4종 · 입력 항목 · 결재선 자동(부서장) · 수정할 수 없는 양식',r)
         await A.click('#anGo');await A.wait_for_timeout(200);chk('제목' in await A.inner_text('#anM'),'제목 없이 올리기 → 안내')
         await A.fill('#anT','연차(1/5)');await A.click('#anGo');await A.wait_for_timeout(500);chk('휴가 종류' in await A.inner_text('#anM'),'필수 칸이 비면 서버 안내를 그대로 보여 줌',await A.inner_text('#anM'))
         await A.select_option('[data-k="kind"]','연차');await A.fill('[data-k="from"]','2027-01-05');await A.fill('[data-k="to"]','2027-01-05');await A.click('#anGo')
@@ -60,17 +60,17 @@ async def main():
         await A.fill('[data-k="amt"]','300000');await A.wait_for_function("document.querySelectorAll('#anL .apstp').length==1",timeout=8000)
         chk('전결' in await A.inner_text('#anL'),'지출 품의 30만 원: 전결 → 결재 1단계로 줄고 안내 표시')
         await A.fill('[data-k="amt"]','2000000');await A.dispatch_event('[data-k="amt"]','change');await A.wait_for_function("document.querySelectorAll('#anL .apstp').length==2",timeout=8000)
-        chk(await A.input_value('[data-k="amt"]')=='2,000,000','숫자 칸: 자리 쉼표')
+        chk(await A.input_value('[data-k="amt"]')=='2,000,000','숫자 항목: 자리 쉼표')
         await A.fill('#anT','노트북 구입');await A.fill('[data-k="use"]','업무용');await A.click('#anEd');await A.click('#anAdd');await A.wait_for_selector('[data-sk="2"]');await A.select_option('[data-sk="2"]','ref')
         opt=await A.evaluate("[...document.querySelectorAll('#anDl option')].map(o=>o.value).find(v=>v.startsWith('류나래'))")
         await A.fill('[data-pa="2"]',opt);await A.dispatch_event('[data-pa="2"]','change');await A.wait_for_timeout(200)
         r=await A.evaluate("(()=>({steps:[...document.querySelectorAll('#anL .apstp')].map(x=>x.querySelector('select').value+':'+[...x.querySelectorAll('.appl')].map(y=>y.innerText.replace(/\\s+/g,' ').replace('✕','').trim()).join('|')),dl:[...document.querySelectorAll('#anDl option')].some(o=>o.value.startsWith('류나래')||o.value.startsWith('오창우'))}))()")
-        chk(len(r['steps'])==3 and r['steps'][2].startswith('ref:류나래') and not r['dl'],'결재선 수정: 참조 단계 추가 · 넣은 사람과 나는 목록에서 빠짐',r)
+        chk(len(r['steps'])==3 and r['steps'][2].startswith('ref:류나래') and not r['dl'],'결재선 수정: 참조 단계 추가 · 넣은 직원과 나는 목록에서 빠짐',r)
         await A.click('#anGo');await A.wait_for_function("document.getElementById('mgDlg').hidden",timeout=10000);await A.wait_for_timeout(400)
         await A.click('.aprow');await A.wait_for_selector('.apdoc');chk(await A.evaluate("document.querySelectorAll('.apline .apstp').length==3&&!!document.getElementById('apWd')"),'올린 문서 보기: 3단계 · 처리 전이라 「회수」 가능')
         await A.click('#apWd');await A.click('#cfmOk');await A.wait_for_function("document.querySelector('.apdh .apst').textContent==='회수'",timeout=10000)
         chk(await A.evaluate("!!document.getElementById('apRedo')&&!document.getElementById('apWd')"),'회수 → 「재기안」');await A.click('#apX')
-        # 3.45.2(S61-01): 금액 칸에서 다른 칸으로 옮겨도 소수 넷째 자리가 남고, 전결 경계 바로 위(500,000.0004)에서 마지막 결재가 남음
+        # 3.45.2(S61-01): 금액 항목에서 다른 칸으로 옮겨도 소수 넷째 자리가 남고, 전결 경계 바로 위(500,000.0004)에서 마지막 결재가 남음
         await A.evaluate('__w.apvNewDlg()');await A.wait_for_selector('#anGo');await A.select_option('#anF','f_exp');await A.wait_for_function("document.querySelectorAll('#anL .apstp').length==2",timeout=8000)
         await A.click('[data-k="amt"]');await A.keyboard.type('500000');await A.click('#anT');await A.wait_for_function("document.querySelectorAll('#anL .apstp').length==1",timeout=8000);v0=await A.input_value('[data-k="amt"]')
         await A.click('[data-k="amt"]');await A.keyboard.press('End');await A.keyboard.type('.0004');await A.click('#anT');await A.keyboard.type('경계 금액');await A.fill('[data-k="use"]','시험');await A.wait_for_function("document.querySelectorAll('#anL .apstp').length==2",timeout=8000)
@@ -120,17 +120,17 @@ async def main():
         st,j=await B.evaluate(api,['GET','apv/docs?box=mine']);D2=j['docs'][0]['id'];st,j=await B.evaluate(api,['GET','apv/docs/'+D2]);chk(j['doc']['prev']==D1 and j['doc']['steps'][0]['acts'][0]['uid']==aid,'다시 올린 문서는 앞 문서와 이어짐 · 결재자 = 관리자',j.get('doc',{}).get('prev'))
         # A: 카드의 「승인」 단추(확인 창) → 완료, B에게 완료 카드
         await A.evaluate("(async()=>{await window.__g.sync()})()");await A.wait_for_selector('.mgcard.k-apv.s-todo [data-act="apvokq"]');await A.click('.mgcard.k-apv.s-todo [data-act="apvokq"]');await A.wait_for_selector('#cfm:not([hidden])');await A.click('#cfmOk');await A.wait_for_timeout(900)
-        st,j=await B.evaluate(api,['GET','apv/docs/'+D2]);chk(j['doc']['st']=='done','A: 카드의 「승인」 → 확인 뒤 처리 · 문서 완료',j['doc']['st'])
+        st,j=await B.evaluate(api,['GET','apv/docs/'+D2]);chk(j['doc']['st']=='done','A: 카드의 「승인」 → 확인 후 처리 · 문서 완료',j['doc']['st'])
         await B.evaluate("(async()=>{await window.__g.sync()})()");await B.wait_for_timeout(300);await B.click('[data-act="back"]');await B.wait_for_timeout(200);await B.click('#mgSide .mgci[data-c^="a:"]');await B.wait_for_selector('.mgcard.k-apv.s-done')
         chk(await B.evaluate("document.querySelector('.mgcard.k-apv.s-done').getBoundingClientRect().right<=innerWidth"),'B(휴대폰): 결재 알림 채널에 완료 카드 · 화면 안')
-        # 3.45.1(S60-03): 병렬 「모두 처리」 — 내 카드에서 승인하면 내 카드의 단추만 사라지고 문서는 남은 사람을 기다림
+        # 3.45.1(S60-03): 병렬 「모두 처리」 — 내 카드에서 승인하면 내 카드의 단추만 사라지고 문서는 남은 직원을 기다림
         st,j=await A.evaluate(api,['POST','admin/users',{'lid':'sd0103','nm':'박동료','dept':'영업기획팀','role':'E'}]);cid=j.get('id')
         st,j=await B.evaluate(api,['POST','apv/docs',{'form':'f_exp','ttl':'병렬 결재 시험','body':{'amt':900000,'use':'행사'},'line':[{'kind':'apv','rule':'all','uids':[aid,cid]}]}]);D3=j.get('id');chk(st==200,'B: 관리자 · 박동료 두 명 모두 처리하는 문서 올림',[st,j.get('err')])
         await A.evaluate("(async()=>{await window.__g.sync()})()");sel=f'.mgcard.k-apv.s-todo [data-act="apvokq"][data-doc="{D3}"]';await A.wait_for_selector(sel);await A.click(sel);await A.wait_for_selector('#cfm:not([hidden])');await A.click('#cfmOk');await A.wait_for_timeout(1200)
         r=await A.evaluate("(d)=>{const b=document.querySelector('.mgcard.k-apv [data-act=\"apvopen\"][data-doc=\"'+d+'\"]'),c=b&&b.closest('.mgcard');return c?{cls:c.className,btn:[...c.querySelectorAll('button')].map(x=>x.textContent)}:null;}",D3)
         st,j=await B.evaluate(api,['GET','apv/docs/'+D3])
         chk(r and 's-ok' in r['cls'] and r['btn']==['문서 열기'] and j['doc']['st']=='run' and j['doc']['cur']==1,'S60-03 병렬 전원 결재: 내 카드에서 승인 → 내 카드의 승인 · 반려 단추가 사라지고 문서는 진행 중(남은 한 명 대기)',[r,j['doc']['st']])
-        # 3.45.1(S60-02): 위임 → 해제 → 같은 사람에게 다시 위임하면 요청 카드가 단추와 함께 돌아옴(박동료가 B에게 위임, 기안은 관리자)
+        # 3.45.1(S60-02): 위임 → 해제 → 같은 직원에게 다시 위임하면 요청 카드가 단추와 함께 돌아옴(박동료가 B에게 위임, 기안은 관리자)
         st,j=await A.evaluate(api,['POST','admin/users',{'lid':'sd0104','nm':'최대리','dept':'영업기획팀','role':'E'}]);tmp4=j.get('tmp');did=j.get('id')
         RQ=await p.request.new_context(base_url=URL,extra_http_headers={'X-G':'1','Origin':URL.rstrip('/'),'Content-Type':'application/json'})
         async def rq(path,body):
@@ -144,7 +144,7 @@ async def main():
         s2=await rq('apv/deleg',{'to':''});await B.evaluate(bsync);await B.wait_for_timeout(400);r2=await B.evaluate(card,D4)
         s3=await rq('apv/deleg',{'to':kid,'until':until});await B.evaluate(bsync);await B.wait_for_timeout(400);r3=await B.evaluate(card,D4)
         full=['문서 열기','반려','승인']
-        chk(s1==200 and s2==200 and s3==200 and len(r1)==1 and r1[0]['btn']==full and len(r2)==1 and r2[0]['btn']==['문서 열기'] and len(r3)==1 and r3[0]['btn']==full,'S60-02 위임 → 해제 → 같은 사람에게 다시 위임: B의 카드에 단추가 생김 → 사라짐 → 다시 한 장으로 돌아옴',[r1,r2,r3])
+        chk(s1==200 and s2==200 and s3==200 and len(r1)==1 and r1[0]['btn']==full and len(r2)==1 and r2[0]['btn']==['문서 열기'] and len(r3)==1 and r3[0]['btn']==full,'S60-02 위임 → 해제 → 같은 직원에게 다시 위임: B의 카드에 단추가 생김 → 사라짐 → 다시 한 장으로 돌아옴',[r1,r2,r3])
         await B.click(f'.mgcard.k-apv.s-todo [data-act="apvokq"][data-doc="{D4}"]');await B.wait_for_selector('#cfm:not([hidden])');await B.click('#cfmOk');await B.wait_for_timeout(1000)
         st,j=await A.evaluate(api,['GET','apv/docs/'+D4]);a0=j['doc']['steps'][0]['acts'][0]
         chk(j['doc']['st']=='done' and a0['uid']==did and a0['by']==kid,'B가 돌아온 카드에서 대신 승인 → 완료(최대리 대신 김지점 기록)',[j['doc']['st'],a0]);await rq('apv/deleg',{'to':''});await RQ.dispose()
@@ -154,7 +154,7 @@ async def main():
         chk(st1==404 and st2==404 and st3==404 and st4==404,'B: 결재선에 없는 문서 읽기 · 처리, 남의 결재 알림 채널, 양식 관리 → 모두 404',[st1,st2,st3,st4])
         # 부재 위임
         await A.click('#mgSide [data-act="vapv"]');await A.wait_for_selector('.aptabs');await A.click('#mgHead [data-act="apvdeleg"]');await A.wait_for_selector('#adGo')
-        opt=await A.evaluate("[...document.querySelectorAll('#adDl option')].map(o=>o.value)");chk(any(v.startswith('김지점') for v in opt) and not any(v.startswith('정하늘') for v in opt),'부재 위임: 선택할 수 있는 사람은 실제 직원(가상 직원 · 조회 전용 제외)',opt[:5])
+        opt=await A.evaluate("[...document.querySelectorAll('#adDl option')].map(o=>o.value)");chk(any(v.startswith('김지점') for v in opt) and not any(v.startswith('정하늘') for v in opt),'부재 위임: 선택할 수 있는 직원은 실제 직원(가상 직원 · 조회 전용 제외)',opt[:5])
         await A.fill('#adTo',[v for v in opt if v.startswith('김지점')][0]);await A.fill('#adU','2027-01-05' if False else await A.evaluate("(()=>{const d=new Date(Date.now()+5*864e5),z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate());})()"));await A.click('#adGo');await A.wait_for_selector('#adOff',timeout=8000)
         chk('김지점' in await A.inner_text('.apdg'),'부재 위임 저장 → 「지금 설정」에 표시')
         st,j=await B.evaluate(api,['GET','apv/deleg']);chk(len(j.get('tome',[]))==1 and j['tome'][0]['uid']==aid,'B: 내가 대신 처리하는 결재 목록',j)
@@ -188,7 +188,7 @@ async def main():
         await A.click('#apWd');await A.click('#cfmOk');await A.wait_for_function("document.querySelector('.apdh .apst').textContent==='회수'",timeout=10000);await A.click('#apRedo');await A.wait_for_selector('#anGo');await A.wait_for_function("document.querySelectorAll('#anL .apstp').length==2",timeout=8000)
         v2=await A.input_value(f'[data-k="{K}"]');await A.click('#anGo');await A.wait_for_function("document.getElementById('mgDlg').hidden",timeout=10000);await A.wait_for_timeout(400)
         st,j=await A.evaluate(api,['GET','apv/docs?box=mine']);ds=[x for x in j['docs'] if x['ttl']=='상한 근처 금액' and x['st']=='run'];st,j=await A.evaluate(api,['GET','apv/docs/'+ds[0]['id']]) if ds else (0,{})
-        chk(v2=='9,999,999,999,999.0001' and len(ds)==1 and j['doc']['body'][K]=='9999999999999.0001' and len(j['doc']['steps'])==2 and j['doc']['prev']==d['id'],'S62-01 회수 → 재기안: 금액 칸에 그대로 · 다시 올린 문서도 같은 금액 · 두 단계',[v2,len(ds),j.get('doc',{}).get('body')])
+        chk(v2=='9,999,999,999,999.0001' and len(ds)==1 and j['doc']['body'][K]=='9999999999999.0001' and len(j['doc']['steps'])==2 and j['doc']['prev']==d['id'],'S62-01 회수 → 재기안: 금액 항목에 그대로 · 다시 올린 문서도 같은 금액 · 두 단계',[v2,len(ds),j.get('doc',{}).get('body')])
         if ds:await A.evaluate(api,['POST','apv/docs/'+ds[0]['id']+'/withdraw',{}])
         # 3.45.5(S64-02): 예전(3.45.2)에 숫자로 저장된 전결 기준 1.234567 — 양식 표 · 수정 창에 1.2345로 보이고, 이름만 변경해 저장할 수 있음
         if fj:

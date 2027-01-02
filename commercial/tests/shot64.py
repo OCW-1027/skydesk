@@ -18,7 +18,7 @@ async def main():
         d=await pg.evaluate(f"(()=>{{for(let x=20;x<80;x++){{const d=__tw.day(x);if(__tw.fnOp('{fn}','{fr}',d))return d;}}return ''}})()")
         await pg.fill('#gpNm','왕복 시험 인센티브');await pg.select_option('#gpFTy','I');await pg.fill('#gpF',d);await pg.fill('#gpS','32');await pg.fill('#gpFare','300000');await pg.select_option('#gpFSt','cnf')
         await pg.fill('#gpItg','30');await pg.fill('#gpIrb','10000');await pg.fill('#gpIfc','15')
-        # 도착일: 4일 뒤 근처에서 오는 편이 운항하는 날
+        # 도착일: 4일 후 근처에서 오는 편이 운항하는 날
         await pg.evaluate("document.getElementById('gpR').value=document.getElementById('gpF').value;document.getElementById('gpR').dispatchEvent(new Event('change'))");await pg.wait_for_timeout(100)
         rk=await pg.input_value('#gpRFn');rfn,rfr=rk.split('|');print('auto return flight:',fk,'→',rk)
         r=await pg.evaluate(f"(()=>{{for(let x=24;x<90;x++){{const d=__tw.day(x);if(d>'{d}'&&__tw.fnOp('{rfn}','{rfr}',d))return d;}}return ''}})()")

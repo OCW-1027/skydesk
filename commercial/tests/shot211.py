@@ -33,7 +33,7 @@ async def main():
                 # ② 직접 분석: 여행사 줄 · 여행사 유형 칸
                 await A.click('[data-sv="rep"]');await A.wait_for_selector('#sisRepOut');await A.click('[data-srr="ag"]');await A.wait_for_function("document.querySelector('#sisRepOut table')")
                 rows=await A.evaluate("[...document.querySelectorAll('#sisRepOut tbody td.nm')].map(x=>x.textContent)")
-                chk(len(rows)>=10 and '직판(여행사 없음)' in rows,f'{dv}: 직접 분석 — 여행사 줄(직판 포함 {len(rows)}줄)',rows[:6])
+                chk(len(rows)>=10 and '직판(여행사 없음)' in rows,f'{dv}: 직접 분석 — 여행사 줄(직판 포함 {len(rows)}행)',rows[:6])
                 await A.click('[data-src="agt"]');cols=await A.evaluate("[...document.querySelectorAll('#sisRepOut thead th')].map(x=>x.textContent)")
                 chk(any('패키지' in c for c in cols) and '합계' in cols,f'{dv}: 여행사 유형 칸',cols)
                 tot=await A.evaluate("(()=>{const t=document.querySelector('#sisRepOut tfoot td:last-child');return t?t.textContent:''})()")
@@ -86,19 +86,19 @@ async def main():
                 if dv=='PC':
                     async with A.expect_download() as dl:await A.click('[data-spla="tpl"]')
                     d=await dl.value;t=open(await d.path(),encoding='utf-8-sig').read();R=list(csv.reader(io.StringIO(t)))
-                    chk(R[0]==['노선','월','탑승객','여객매출(백만원)'] and len(R)>100,f'계획 양식 다운로드({len(R)-1}줄)',R[:2])
+                    chk(R[0]==['노선','월','탑승객','여객매출(백만원)'] and len(R)>100,f'계획 양식 다운로드({len(R)-1}행)',R[:2])
                     rk=R[1][0];yms=[r[1] for r in R[1:] if r[0]==rk];out=[R[0]]+[[r[0],r[1],str(int(float(r[2])*2)),str(round(float(r[3])*2,1))] for r in R[1:] if r[0]==rk]+[['ZZZ-QQQ',yms[0],'1','1']]
                     pth='/tmp/plan211.csv';open(pth,'w',encoding='utf-8-sig',newline='').write('\r\n'.join(','.join(x) for x in out))
                     await A.set_input_files('#splFile',pth);await A.wait_for_selector('#cfmOk');await A.click('#cfmOk');await A.wait_for_function("document.getElementById('splMsg').textContent.includes('반영했습니다')",timeout=20000)
                     msg=await A.inner_text('#splMsg');c1=await A.evaluate("document.querySelectorAll('#splTbl td.spl1').length")
-                    chk(c1==len(yms) and '1줄은' in msg,f'CSV 업로드 → {c1}칸 반영 · 오류 줄 1개는 뺌',[c1,len(yms),msg])
-                    # 요약의 계획 비교가 바뀌는지(그 노선만 고름, 최근 12개월이 올린 연도와 겹침)
+                    chk(c1==len(yms) and '1행은' in msg,f'CSV 업로드 → {c1}칸 반영 · 오류 행 1개는 뺌',[c1,len(yms),msg])
+                    # 요약의 계획 비교가 변경되는지(그 노선만 고름, 최근 12개월이 올린 연도와 겹침)
                     await A.click('[data-sv="sum"]');await A.click('[data-scmp="plan"]');await A.fill('#sisQ',rk.split('-')[1]);await A.press('#sisQ','Enter');await A.wait_for_selector('#sisV .siskp')
                     k1=await A.inner_text('#sisV .siskp .sk:first-child small')
                     await A.click('[data-sv="pl"]');await A.click('[data-spla="clr"]');await A.wait_for_selector('#cfmOk');await A.click('#cfmOk');await A.wait_for_function("document.querySelectorAll('#splTbl td.spl1').length===0")
                     await A.click('[data-sv="sum"]');await A.wait_for_selector('#sisV .siskp');k2=await A.inner_text('#sisV .siskp .sk:first-child small')
-                    chk(k1!=k2,'올린 계획이 요약의 「계획 대비」에 반영 · 삭제하면 추정으로 돌아감',[k1,k2])
-                    bad_t='/tmp/plan211b.csv';open(bad_t,'w',encoding='utf-8').write('a,b\n1,2');await A.click('[data-sv="pl"]');await A.set_input_files('#splFile',bad_t);await A.wait_for_function("document.getElementById('splMsg').textContent.includes('업로드할 수 있는 줄이 없습니다')",timeout=10000)
+                    chk(k1!=k2,'업로드한 계획이 요약의 「계획 대비」에 반영 · 삭제하면 추정으로 돌아감',[k1,k2])
+                    bad_t='/tmp/plan211b.csv';open(bad_t,'w',encoding='utf-8').write('a,b\n1,2');await A.click('[data-sv="pl"]');await A.set_input_files('#splFile',bad_t);await A.wait_for_function("document.getElementById('splMsg').textContent.includes('업로드할 수 있는 행이 없습니다')",timeout=10000)
                     chk(True,'제목이 틀린 CSV → 안내')
                 else:
                     m=await A.evaluate("document.documentElement.scrollWidth");chk(m<=w+1,'폰: 계획 입력 가로 넘침 없음',m)

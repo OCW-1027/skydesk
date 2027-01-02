@@ -18,7 +18,7 @@ async def main():
         st,j,c=call('POST','setup',{'lid':'admin','nm':'오창우','dept':'영업기획팀','pw':'Garrula-2026'});ck=c.split(';')[0];call('POST','admin/seed',{},ck)
         me=call('GET','me',None,ck)[1]['me']['id']
         soon=time.strftime('%Y-%m-%d',time.localtime(time.time()+40*86400))
-        st,j,_=call('POST','hr/prof',{'uid':me,'sec':'lic','data':[{'nm':'가상 무선 자격','d2':soon}],'t0':0},ck);chk(j.get('ok'),'본인 자격 저장(만료 40일 뒤)',j)
+        st,j,_=call('POST','hr/prof',{'uid':me,'sec':'lic','data':[{'nm':'가상 무선 자격','d2':soon}],'t0':0},ck);chk(j.get('ok'),'본인 자격 저장(만료 40일 후)',j)
         st,j,_=call('POST','cert',{'kind':'emp','purpose':'가상 제출용'},ck);chk(j.get('ok'),'제증명 신청 1건',j)
         async with async_playwright() as p:
             b=await p.chromium.launch()

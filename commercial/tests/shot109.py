@@ -1,4 +1,4 @@
-# 3.41.0: Garrula — 서버 없이: 내 글 수정(글 아래 「수정됨」) · 삭제 · 이모지 반응 · @ 선택 / 서버: @언급 알림 · 언급 모아 보기 · @채널 · 채널 밖 사람 초대 묻기 · 회사 이모지 · 상태 · 고정 · 저장 · 알림 끄기 · 남의 글 고정 권한
+# 3.41.0: Garrula — 서버 없이: 내 글 수정(글 아래 「수정됨」) · 삭제 · 이모지 반응 · @ 선택 / 서버: @언급 알림 · 언급 모아 보기 · @채널 · 채널 밖 직원 초대 묻기 · 회사 이모지 · 상태 · 고정 · 저장 · 알림 끄기 · 남의 글 고정 권한
 import asyncio,json,os,re,subprocess,time,urllib.request,urllib.parse
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8796;URL=f'http://localhost:{PORT}/'
@@ -16,7 +16,7 @@ async def main():
         await L.route(re.compile(r'https://.*'),lambda r:r.abort());await L.goto(FILE);await L.wait_for_function("typeof DB!=='undefined'&&!!DB&&Array.isArray(DB.tails)",timeout=180000);await L.wait_for_timeout(800)
         await L.evaluate("DB.ui.me=DB.ui.me||'메이커';go('msg')");await L.wait_for_timeout(300);await L.click('.mgci[data-c="d:영업기획팀"]')
         await L.fill('#mgIn','@정');await L.wait_for_timeout(200)
-        r=await L.evaluate("[...document.querySelectorAll('.mgatl:not([hidden]) button b')].map(x=>x.textContent)");chk('정하늘' in r,'서버 없이: @정 → 사람 목록',r)
+        r=await L.evaluate("[...document.querySelectorAll('.mgatl:not([hidden]) button b')].map(x=>x.textContent)");chk('정하늘' in r,'서버 없이: @정 → 직원 목록',r)
         await L.keyboard.press('Enter');chk((await L.input_value('#mgIn'))=='@정하늘 ','Enter → 「@정하늘 」 넣음',await L.input_value('#mgIn'))
         await L.type('#mgIn','회의자료 오탈자 있습니다');await L.press('#mgIn','Enter');await L.wait_for_timeout(300)
         r=await L.evaluate("(()=>{const p=[...document.querySelectorAll('#mgFeed .mgp')].pop();return {at:!!p.querySelector('.mgat'),edit:!!p.querySelector('.mgacts [data-act=\"edit\"]')};})()")
@@ -50,11 +50,11 @@ async def main():
                 pg=await cx.new_page();pg.on('pageerror',lambda e:E.append(str(e)));await pg.route(re.compile(r'https://.*'),lambda r:r.abort());await pg.goto(URL)
                 await pg.wait_for_function("window.__g&&window.__g.GS.on&&window.__g.GS.chans.length",timeout=180000);await pg.evaluate("go('msg')");await pg.wait_for_timeout(500);return pg
             A=await page(cka);B=await page(ckb,390,844,True)
-            # 채널 밖 사람 부르기 → 초대 묻기
+            # 채널 밖 직원 부르기 → 초대 묻기
             await A.click('.mgci[data-c="demo_c1"]');await A.fill('#mgIn','@김지');await A.wait_for_timeout(200)
-            r=await A.evaluate("[...document.querySelectorAll('.mgatl:not([hidden]) button')].map(x=>x.textContent)");chk(any('김지점' in x and '채널 밖' in x for x in r),'@ 목록: 채널 밖 사람 표시',r)
+            r=await A.evaluate("[...document.querySelectorAll('.mgatl:not([hidden]) button')].map(x=>x.textContent)");chk(any('김지점' in x and '채널 밖' in x for x in r),'@ 목록: 채널 밖 직원 표시',r)
             await A.keyboard.press('Enter');await A.type('#mgIn','1월 단체 카운터 인원 확인 부탁드립니다');await A.press('#mgIn','Enter')
-            await A.wait_for_selector('#cfm:not([hidden])',timeout=5000);chk('채널에 초대하시겠습니까' in await A.inner_text('#cfmMsg'),'채널 밖 사람을 부르면 초대할지 묻기')
+            await A.wait_for_selector('#cfm:not([hidden])',timeout=5000);chk('채널에 초대하시겠습니까' in await A.inner_text('#cfmMsg'),'채널 밖 직원을 부르면 초대할지 묻기')
             await A.click('#cfmOk');await A.wait_for_timeout(1200)
             st,j,_=call('GET','sync?ev=0',None,ckb);chk(any(c['id']=='demo_c1' and c['in'] for c in j['chans']),'「예」 → B가 채널에 초대됨')
             st,j,_=call('GET','mentions',None,ckb);chk(any('카운터 인원' in m['x'] for m in j['msgs']),'B: 「＠ 언급」에 모임(서버)',[m['x'] for m in j['msgs']])

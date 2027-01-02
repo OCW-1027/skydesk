@@ -31,7 +31,7 @@ ck(D.earlyN === 1 && Math.abs(D.early - 25) < 0.01, `1년 안 퇴직 1명(25%)`,
 ck(D.turn > 20 && D.turn < 30, `이직률 ${D.turn}%(퇴직 4 ÷ 평균 인원)`, D.turn);
 ck(D.dist.map(x => x.n).join() === '2,2,2,6,2', '근속 분포(1년 미만 · 1 ~ 3 · 3 ~ 5 · 5 ~ 10 · 10년 이상)', D.dist);
 const sales = D.rows.find(x => x.dept === '영업팀'); ck(sales && sales.on === 10 && sales.out === 2, '부서별 표: 영업팀 재직 10 · 퇴직 2', sales);
-ck(D.push.some(x => x.uid === 's6' && x.used === 2 && x.left > 5) && !D.push.some(x => x.uid === 's0'), '연차 촉진 대상: 연차 연도 끝 90일 안 · 5일 이상 남은 사람만(1년 미만 제외)', D.push);
+ck(D.push.some(x => x.uid === 's6' && x.used === 2 && x.left > 5) && !D.push.some(x => x.uid === 's0'), '연차 촉진 대상: 연차 연도 끝 90일 안 · 5일 이상 남은 직원만(1년 미만 제외)', D.push);
 ck(D.lv != null && D.lv > 0 && D.lv < 10, `연차 소진율 ${D.lv}%(병가는 빼고 연차만)`, D.lv);
 // 3.129.2 교육 대장 만료 → 인원 현황 만료 목록(같은 과정은 가장 늦은 만료일만)
 db.exec(`INSERT INTO trn_courses(id,nm,valid_m,u) VALUES('c1','비상탈출 정기훈련',12,1),('c2','위험물 교육',24,1)`);

@@ -33,7 +33,7 @@ async def main():
           __prep({idx:{from:'2026-10-01',to:'2026-11-30',months:['2026-10','2026-11']},sm:'live',from:'2026-12-01',to:'2026-12-04',days:['2026-12-01','2026-12-02','2026-12-04'],cache:FL});
           const rows=()=>{const W=F.msupWin(),cur=new Set(W.cur),R=F.msupRecs().filter(x=>cur.has(x.d));let hl=0;for(const x of R)if(x.key==='ICN-NRT')hl+=x.f;return {cur:W.cur,xc:W.xc,recDays:[...new Set(R.map(x=>x.d))].sort(),hl};};
           __mock(()=>({v:'fail'}));F.supRender();let t=await __settle();o.before=Object.assign({wk:t.wk,src:t.src.slice(0,70),miss:t.miss},rows());__unmock();
-          /* 목록만 1 · 3 · 4일로 바뀜 — 날짜 파일은 그대로 */
+          /* 목록만 1 · 3 · 4일로 변경됨 — 날짜 파일은 그대로 */
           window.__f0=window.__f0||window.fetch;let ni=0;window.fetch=function(u){u=String(u);if(u.includes('/sup/index.json')||(u.includes('index.json')&&!u.includes('/supa/'))){ni++;return Promise.resolve({ok:true,status:200,text:async()=>JSON.stringify({days:['2026-12-01','2026-12-03','2026-12-04'],upd:'t2'})});}
             if(u.includes('/supa/'))return Promise.resolve({ok:true,status:200,text:async()=>JSON.stringify(S.A.idx)});const m=u.match(/(\\d{4}-\\d{2}-\\d{2})\\.json/);if(m)return Promise.resolve({ok:true,status:200,text:async()=>JSON.stringify(__lv(FL[m[1]]||1))});return Promise.reject(new Error('x'));};
           document.getElementById('spReload').click();await __sleep(300);t=await __settle();o.after=Object.assign({wk:t.wk,src:t.src.slice(0,70),miss:t.miss,ni,idx:S.idx.days},rows());window.fetch=window.__f0;

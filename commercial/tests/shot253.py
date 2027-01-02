@@ -6,7 +6,7 @@ def chk(c,m,x=None):
     print(('ok   ' if c else 'FAIL ')+m+('' if c or x is None else ' '+str(x)[:500]),flush=True)
     if not c:F.append(m)
 srv=subprocess.Popen(['node',os.path.join(HERE,'gsrv.mjs')],env=dict(os.environ,PORT=str(PORT)),stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1.5)
-M=[('SL-2026-0001로 기재되었습니다.',0,'ok'),('저장되었습니다.',0,'ok'),('Recorded as SL-2026-0001.',0,'ok'),('해당하는 기록이 없습니다.',0,'info'),('Garrula 로그인 화면으로 돌아왔습니다.',0,'info'),('💬 최민호: 내일 회의 자료를 올렸습니다.',0,'msg'),('🗂 [결재 요청] 인감 · 직인 사용 신청',0,'msg'),('저장하지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요. 입력한 내용은 화면에 그대로 있습니다.',1,'warn')]
+M=[('SL-2026-0001로 기재되었습니다.',0,'ok'),('저장되었습니다.',0,'ok'),('Recorded as SL-2026-0001.',0,'ok'),('해당하는 기록이 없습니다.',0,'info'),('Garrula 로그인 화면으로 돌아왔습니다.',0,'info'),('💬 최민호: 내일 회의 자료를 올렸습니다.',0,'msg'),('🗂 [결재 요청] 인감 · 직인 사용 신청',0,'msg'),('저장하지 못했습니다. 연결을 확인한 후 다시 시도해 주세요. 입력한 내용은 화면에 그대로 있습니다.',1,'warn')]
 try:
   with sync_playwright() as pw:
     b=pw.chromium.launch()

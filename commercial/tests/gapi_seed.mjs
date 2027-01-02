@@ -22,7 +22,7 @@ const ck = (c, m, x) => { console.log((c ? 'ok   ' : 'FAIL ') + m + (c || x === 
 let sn = 1; const S = () => ({ n: sn++, ck: '' });
 const MK = S(); let [st, j] = await call(MK, 'POST', 'setup', { lid: 'maker', nm: '사장님', pw: 'Maker-pass-01', dept: '경영지원팀' }); MK.id = sq.prepare(`SELECT id FROM users WHERE lid='maker'`).get().id;
 async function mkUser(lid, nm, dept, role) { const [s1, r] = await call(MK, 'POST', 'admin/users', { lid, nm, dept, role: role || 'E' }); if (s1 !== 200) throw new Error('user ' + lid + JSON.stringify(r)); const U = S(); await call(U, 'POST', 'login', { lid, pw: r.tmp }); const [s2] = await call(U, 'POST', 'pw', { old: r.tmp, pw: 'New-pass-' + lid + '-9' }); if (s2 !== 200) throw new Error('pw ' + lid); U.id = sq.prepare(`SELECT id FROM users WHERE lid=?`).get(lid).id; U.nm = nm; return U; }
-/* 실제 직원 RL(객실팀)과 그 사람의 실제 자료 — 가상 자료를 넣고 빼도 그대로여야 함 */
+/* 실제 직원 RL(객실팀)과 해당 직원의 실제 자료 — 가상 자료를 넣고 빼도 그대로여야 함 */
 const RL = await mkUser('rl', '실제 직원', '객실팀'); sq.prepare(`UPDATE users SET dept='영업기획팀' WHERE id=?`).run(MK.id);
 sq.prepare(`INSERT INTO depts(nm, hq, head, ord, u) VALUES('객실팀', '운항본부', '', 0, ?) ON CONFLICT(nm) DO NOTHING`).run(Date.now());
 sq.prepare(`INSERT INTO hr_emp(uid, eno, join_d, job, base, st, u) VALUES(?, 'R0001', '2020-01-01', 'cc', 'ICN', 'on', 1)`).run(RL.id); sq.prepare(`INSERT INTO cr_crew(uid, rnk, types, u) VALUES(?, 'CC', '[]', 1)`).run(RL.id);

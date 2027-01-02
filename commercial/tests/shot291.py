@@ -23,7 +23,7 @@ async def main():
                 await A.goto(U+'?co=vela');await A.wait_for_function("!document.getElementById('login').classList.contains('lgpre')",timeout=180000);await A.fill('#lgId',i);await A.fill('#lgPw',pw);await A.click('#lgGo');await A.wait_for_function("document.getElementById('login').hidden&&window.__g&&window.__g.GS.on",timeout=60000);await A.wait_for_timeout(2500);return A
             SET="""(async(f)=>{window.__ask=[];window.__nt=[];if(!window.__a0){window.__a0=ask;ask=async t=>{window.__ask.push(String(t));return true;};const n0=noticeMsg;noticeMsg=(t,e)=>{window.__nt.push(String(t));return n0(t,e);};window.__bl0=cwBcLegs;}})()"""
             A=await lg('ocw','Garrula-2026');await A.ev("go('crw')");await A.wait_for_timeout(2500);await A.ev(SET)
-            # 왕복 2구간 · 객실이 타는 근무(앞으로 3일 뒤 ~) 세 개
+            # 왕복 2구간 · 객실이 타는 근무(앞으로 3일 후 ~) 세 개
             P=await A.ev("""(async()=>{const T=cwNow(),r=await cwPairs(T+3*cwDy,T+12*cwDy),N={};(r.rows||[]).forEach(p=>{if(p.rot)N[p.rot+p.base]=(N[p.rot+p.base]||0)+1;});const L=(r.rows||[]).filter(p=>!(p.rot&&/\\/\\d+$/.test(p.code))&&(!p.rot||N[p.rot+p.base]===1)&&p.kind==='flt'&&p.st==='open'&&(p.need.CC||0)>0&&p.legs.length===2&&p.legs.every(l=>!l.dh&&l.k)&&p.legs[0].to===p.legs[1].from&&p.acType&&!/^A33/.test(p.acType)&&(p.crew||[]).filter(c=>c.st!=='cancel').length);window.__P=L.slice(0,4);return L.slice(0,4).map(p=>({id:p.id,code:p.code,need:p.need,ty:p.acType,legs:p.legs,n:p.crew.filter(c=>c.st!=='cancel').length}))})()""")
             ck('시험에 쓸 왕복 근무 4개',len(P)==4,len(P));cc=lambda p:(p['need'].get('PUR',0)+p['need'].get('CC',0))
             async def run(p,kind,chg,info,kk=None):   # 바차트 편(cwBcLegs)을 그 페어링의 구간에서 만들고 chg를 덮어씀 → 알림 한 건 → 반영
@@ -44,17 +44,17 @@ async def main():
             # 3) 도착지 변경: 돌아오는 편이 새 공항에서 출발하면 함께 반영
             p=P[1];l=p['legs'];nt='KIX' if l[0]['to']!='KIX' else 'FUK';nk='|'.join(l[1]['k'].split('|')[:2]+[nt])
             r=await run(p,'dest',"[{to:'%s'},{k:'%s',from:'%s'}]"%(nt,nk,nt),"{to0:'%s',to:'%s'}"%(l[0]['to'],nt))
-            ck('도착지 반영: 가는 편 도착지와 돌아오는 편 출발지 · 번호표가 함께 바뀜',r['res'] and r['res'].get('ok') and r['legs'][0]['to']==nt and r['legs'][1]['from']==nt and r['legs'][1]['k']==nk and r['need']==p['need'] and r['closed']==['x1'],r)
+            ck('도착지 반영: 가는 편 도착지와 돌아오는 편 출발지 · 번호표가 함께 변경됨',r['res'] and r['res'].get('ok') and r['legs'][0]['to']==nt and r['legs'][1]['from']==nt and r['legs'][1]['k']==nk and r['need']==p['need'] and r['closed']==['x1'],r)
             # 4) 돌아오는 편이 옛 공항 그대로면 반영하지 않고 안내
             p=P[2];l=p['legs'];nt='KIX' if l[0]['to']!='KIX' else 'FUK';r=await run(p,'dest',"[{to:'%s'}]"%nt,"{to0:'%s',to:'%s'}"%(l[0]['to'],nt))
             ck('이어지는 편이 없으면 저장하지 않고 안내',not r['sent'] and r['legs'][0]['to']==l[0]['to'] and any('자동으로 반영할 수 없습니다' in t for t in r['nt']) and r['closed']==[],r)
-            # 5) 기종 묶음이 바뀌면: 배정된 운항승무원 자격이 없으면 저장하지 않음 · 배정이 없으면 기재와 객실 필요 인원이 함께 바뀜
+            # 5) 기종 묶음이 변경되면: 배정된 운항승무원 자격이 없으면 저장하지 않음 · 배정이 없으면 기재와 객실 필요 인원이 함께 변경됨
             p=P[3];w=cc(p);ty="[{ty:'A333',seats:300},{ty:'A333',seats:300}]";r=await run(p,'type',ty,"{ty0:'%s',ty:'A333',fl:1}"%p['ty'])
             ck('기재 변경: 자격이 없는 승무원이 배정되어 있으면 저장하지 않고 이름과 함께 안내',not (r['res'] or {}).get('ok') and r['ty']==p['ty'] and r['need']==p['need'] and any('배정을 유지할 수 없는' in t for t in r['nt']),r)
             await A.ev("(async()=>{const q=__P[3];for(const c of q.crew.filter(c=>c.st!=='cancel')){await gApi('POST','crew/unassign',{id:c.id});}const l=q.legs[0];window.__left=(await cwPairs(l.dep-2*cwDy,l.dep+cwDy)).rows.find(x=>x.id===q.id);if(window.__left)__P[3]=window.__left;})()")
             left=await A.ev("__P[3].crew.filter(c=>c.st!=='cancel').length")
             if left==0:
-                r=await run(p,'type',ty,"{ty0:'%s',ty:'A333',fl:1}"%p['ty']);ck('기재 변경: 기재 · 좌석 · 객실 필요 인원(300석 → 6명)이 함께 바뀜',r['res'] and r['res'].get('ok') and r['ty']=='A333' and r['need'].get('PUR',0)+r['need']['CC']>=6 and all(x.get('seat')==300 for x in r['legs']) and f"객실 필요 인원 {w}명 → " in r['ask'][0],r)
+                r=await run(p,'type',ty,"{ty0:'%s',ty:'A333',fl:1}"%p['ty']);ck('기재 변경: 기재 · 좌석 · 객실 필요 인원(300석 → 6명)이 함께 변경됨',r['res'] and r['res'].get('ok') and r['ty']=='A333' and r['need'].get('PUR',0)+r['need']['CC']>=6 and all(x.get('seat')==300 for x in r['legs']) and f"객실 필요 인원 {w}명 → " in r['ask'][0],r)
             else:ck('배정 해제',False,left)
             # 목록 표시 · 영어
             async def cards(Q,ko):

@@ -35,7 +35,7 @@ await call(U, 'POST', 'pw', { old: TP1, pw: 'New-pass-sd2-9' }); const uid = sq.
 [st, j] = await call(MK, 'POST', 'admin/users/' + uid, { nm: '김입력', dept: '운송팀', role: 'E', stn: 'FUK', pg: 'todo' });[, m1] = await call(U, 'GET', 'me'); ck(st === 200 && m1.me.rev === 1 && m1.me.pg === 'todo', '수정: pg만 보내면 rev 유지', m1.me);
 [st, j] = await call(MK, 'POST', 'admin/users/' + uid, { nm: '김입력', dept: '운송팀', role: 'E', stn: 'FUK', pg: '' });[, m1] = await call(U, 'GET', 'me'); ck(st === 200 && m1.me.pg === null, "수정: pg '' = 모든 화면", m1.me);
 [st, j] = await call(MK, 'POST', 'admin/users/' + uid, { nm: '김입력', dept: '운송팀', role: 'E', stn: 'FUK', pg: 'TODO;DROP' }); ck(st === 400, '수정: 틀린 화면 목록 거절', [st, j]);
-[st, j] = await call(MK, 'POST', 'admin/users/' + uid, { nm: '김입력', dept: '운송팀', role: 'A', stn: '', rev: 0, pg: 'todo' }); { const [sx] = await call(U, 'GET', 'me'); ck(sx === 401, '권한(관리자 ↔ 입력 · 조회)이 바뀌면 그 사람은 다시 로그인', sx); } await call(U, 'POST', 'login', { lid: 'SD0002', pw: 'New-pass-sd2-9' });[, m1] = await call(U, 'GET', 'me'); ck(m1.me.role === 'A' && m1.me.rev === 1 && m1.me.pg === null, '관리자는 항상 매출 · 모든 화면(저장값과 무관)', m1.me);
+[st, j] = await call(MK, 'POST', 'admin/users/' + uid, { nm: '김입력', dept: '운송팀', role: 'A', stn: '', rev: 0, pg: 'todo' }); { const [sx] = await call(U, 'GET', 'me'); ck(sx === 401, '권한(관리자 ↔ 입력 · 조회)이 변경되면 해당 직원은 다시 로그인', sx); } await call(U, 'POST', 'login', { lid: 'SD0002', pw: 'New-pass-sd2-9' });[, m1] = await call(U, 'GET', 'me'); ck(m1.me.role === 'A' && m1.me.rev === 1 && m1.me.pg === null, '관리자는 항상 매출 · 모든 화면(저장값과 무관)', m1.me);
 await call(MK, 'POST', 'admin/users/' + uid, { nm: '김입력', dept: '운송팀', role: 'V', stn: '', rev: 0, pg: 'chart' }); await call(U, 'POST', 'login', { lid: 'SD0002', pw: 'New-pass-sd2-9' });[, m1] = await call(U, 'GET', 'me'); ck(m1.me.role === 'V' && m1.me.rev === 0 && m1.me.pg === 'chart', '조회 권한으로 내리면 저장값 적용', m1.me);
 // 남의 정보에는 rev · pg가 실리지 않음(목록 · 동기화)
 [st, j] = await call(U, 'GET', 'sync?since=0'); const oth = (j.users || []).find(x => x.id === MK.id) || {}; ck(st === 200 && !('rev' in oth) && !('pg' in oth), '다른 사람 정보에는 사이트 권한이 실리지 않음', oth);
@@ -53,15 +53,15 @@ const X = S(); await call(X, 'POST', 'login', { lid: 'SD0002', pw: 'Wrong-pass-0
 ck(st === 200 && j.rows.length <= 100 && [...acts].every(a => ALLOW.includes(a)) && ['setup', 'user_new', 'login', 'fail', 'pw', 'user_edit', 'settings'].every(a => acts.has(a)), '기록 k=auth: 로그인 · 실패 · 계정 변경만', [...acts]);
 ck(!JSON.stringify(j.rows).includes('Wrong-pass') && !JSON.stringify(j.rows).includes(TP1), '기록에 비밀번호가 남지 않음');
 [st, j] = await call(U, 'GET', 'admin/audit?k=auth'); ck(st === 404 && !j.rows, '관리자가 아니면 기록 없음(404)', [st, j]);
-// 초기화 → 그 사람의 세션이 모두 끊김 · 삭제 → 로그인 불가 · 지운 ID 재사용 안 됨
+// 초기화 → 해당 직원의 세션이 모두 끊김 · 삭제 → 로그인 불가 · 지운 ID 재사용 안 됨
 [st, j] = await call(MK, 'POST', `admin/users/${uid}/reset`, {}); const TP2 = j.tmp; let [s9] = await call(U, 'GET', 'me'); ck(st === 200 && TP2 && s9 === 401, '비밀번호 초기화 → 기존 세션 401', [st, s9]);
 [st, j] = await call(MK, 'POST', `admin/users/${uid}/del`, {}); const Y = S(); let [s8, j8] = await call(Y, 'POST', 'login', { lid: 'SD0002', pw: TP2 }); ck(st === 200 && s8 !== 200, '삭제된 계정은 로그인 불가', [st, s8, j8]);
-[st, j] = await call(MK, 'POST', 'admin/users', { lid: 'sd0002', nm: '새 사람', role: 'E' }); ck(st !== 200 && /이미 쓰는 ID/.test(j.err || ''), '지운 ID는 다시 발급되지 않음(화면은 다음 번호로)', [st, j]);
+[st, j] = await call(MK, 'POST', 'admin/users', { lid: 'sd0002', nm: '새 직원', role: 'E' }); ck(st !== 200 && /이미 사용 중인 ID/.test(j.err || ''), '지운 ID는 다시 발급되지 않음(화면은 다음 번호로)', [st, j]);
 // 판 25.1 W500-02: 다음 번호는 서버가(지운 번호 포함) · 30개 넘게 지워도 계속
 { const ids = []; for (let i = 0; i < 32; i++) { const [s1, r1] = await call(MK, 'POST', 'admin/users', { auto: 1, nm: '연속' + i, role: 'E' }); if (s1 !== 200) { ids.push('X' + JSON.stringify(r1)); break; } ids.push(r1.lid); await call(MK, 'POST', `admin/users/${sq.prepare(`SELECT id FROM users WHERE lid=?`).get(r1.lid).id}/del`, {}); }
   const nums = ids.map(x => +(/^SD(\d+)$/.exec(x) || [0, -1])[1]); ck(ids.length === 32 && nums.every((n, i) => i === 0 || n === nums[i - 1] + 1), '자동 발급: 지운 번호 32개를 넘어 계속 다음 번호', ids.slice(-3));
-  const [s2, r2] = await call(MK, 'POST', 'admin/users', { auto: 1, nm: '다음 사람', role: 'E' }); ck(s2 === 200 && +r2.lid.slice(2) === nums[31] + 1 && /^SD\d{4,}$/.test(r2.lid), '지운 번호 다음으로 발급 · 응답에 lid', r2.lid);
-  sq.prepare(`INSERT INTO users(id, lid, nm, role, pw_salt, pw_hash, pw_iter, ct, u) VALUES('u_nolid', NULL, 'ID 없는 사람', 'E', '', '', 1, 1, 1)`).run();
+  const [s2, r2] = await call(MK, 'POST', 'admin/users', { auto: 1, nm: '다음 직원', role: 'E' }); ck(s2 === 200 && +r2.lid.slice(2) === nums[31] + 1 && /^SD\d{4,}$/.test(r2.lid), '지운 번호 다음으로 발급 · 응답에 lid', r2.lid);
+  sq.prepare(`INSERT INTO users(id, lid, nm, role, pw_salt, pw_hash, pw_iter, ct, u) VALUES('u_nolid', NULL, 'ID 없는 직원', 'E', '', '', 1, 1, 1)`).run();
   const [s3, r3] = await call(MK, 'POST', 'admin/users/u_nolid/reset', { auto: 1 }); ck(s3 === 200 && +r3.lid.slice(2) === +r2.lid.slice(2) + 1 && sq.prepare(`SELECT lid FROM users WHERE id='u_nolid'`).get().lid === r3.lid, 'ID 없는 계정 초기화도 같은 규칙으로 번호', r3.lid); }
 // 판 25.1 W500-04: 아는 화면 이름만 · 사이트 화면 목록과 서버 목록이 같음
 { const [s1, j1] = await call(MK, 'POST', 'admin/users', { auto: 1, nm: '없는 화면', role: 'E', pg: 'todo,zzzz' }); ck(s1 === 400 && /없는 화면/.test(j1.err || ''), '모르는 화면 이름(zzzz)은 거절', [s1, j1]);

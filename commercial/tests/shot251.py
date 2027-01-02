@@ -1,4 +1,4 @@
-# 3.157.1 Ground 전달 4가지: 조직도 창을 연 채 조직도 화면으로 이동 · 첫 자료가 늦어도 화면이 다시 열림 · 창 입력 칸 테두리 · 휴대폰 글쓰기 안내 한 줄
+# 3.157.1 Ground 전달 4가지: 조직도 창을 연 채 조직도 화면으로 이동 · 첫 자료가 늦어도 화면이 다시 열림 · 창 입력 항목 테두리 · 휴대폰 글쓰기 안내 한 줄
 import os,re,subprocess,sys,time
 from playwright.sync_api import sync_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8877;URL=f'http://localhost:{PORT}/';F=[];E=[]
@@ -28,10 +28,10 @@ try:
     p.wait_for_timeout(1200);chk(p.is_visible('#gOrgW #pOg'),'조직도가 창 안에 열림')
     p.evaluate("go('og')");p.wait_for_timeout(1200);r=p.evaluate("()=>{const g=document.getElementById('pOg'),w=document.getElementById('gOrgW');return {inW:w.contains(g),hid:w.hidden,vis:g.offsetParent!==null,modal:document.body.classList.contains('modal'),n:g.innerText.length}}")
     chk(not r['inW'] and r['hid'] and r['vis'] and not r['modal'] and r['n']>100,'창을 연 채 조직도 화면으로 옮기면 창이 닫히고 화면이 제자리에',r)
-    # 3. 창 안 입력 칸
+    # 3. 창 안 입력 항목
     p.evaluate("go('msg')");p.wait_for_timeout(800);p.locator('[data-act="new"]').first.click()
     p.wait_for_selector('#mgNm',state='visible',timeout=8000);r=p.evaluate("()=>{const s=getComputedStyle(document.getElementById('mgNm')),i=document.getElementById('mgNm').getBoundingClientRect(),d=document.querySelector('.mgdlg>*').getBoundingClientRect();return [s.borderTopWidth,s.borderTopStyle,s.borderTopLeftRadius,i.right<=d.right]}")
-    chk(r==['1px','solid','9px',True],'채널 만들기 창의 입력 칸 테두리',r);p.screenshot(path='/tmp/s251_dlg.png');c.close()
+    chk(r==['1px','solid','9px',True],'채널 만들기 창의 입력 항목 테두리',r);p.screenshot(path='/tmp/s251_dlg.png');c.close()
     # 2. 첫 자료가 늦을 때
     for pg in ('wk','my'):
         c,p=ctx(st,slow=5);p.evaluate("t=>{window.__goN=0;const f=window.go;go(t)}",pg);p.wait_for_function("window.__g.GS.on",timeout=60000);p.evaluate("t=>go(t)",pg)

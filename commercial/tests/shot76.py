@@ -7,7 +7,7 @@ import asyncio,json,os
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__))
 URL=os.environ.get('SD_URL') or 'file://'+os.path.abspath(os.path.join(HERE,'..','dist','index.html'))
-# 처음 받는 자료(공급 동향 · 시장 분석)가 모두 끝난 뒤에 요청 수를 셈 — 정해진 초가 아니라 상태로 기다림
+# 처음 받는 자료(공급 동향 · 시장 분석)가 모두 끝난 후 요청 수를 셈 — 정해진 초가 아니라 상태로 기다림
 IDLE="(()=>{const F=__tw.f(),S=F.MSUP(),M=F.MK();return !S.busy&&!S.loadingW&&(!!S.idx||!!S.err)&&!M.busy&&!document.getElementById('spBody').innerText.includes('받는 중');})()"
 # 시험 자료로 바꿔 놓는 공통 준비. live = 실시간 수집 목록에 있는 날(값 = 편수), cached:false면 목록에만 있고 아직 받지 않은 상태
 PREP="""(()=>{window.__prep=(o)=>{const F=__tw.f(),S=F.MSUP();for(const k in S.c)delete S.c[k];for(const k in S.A.d)delete S.A.d[k];for(const k in S.A.m)delete S.A.m[k];S.A.fail={};S.A.busy={};S.cb={};S.bigOk='';
@@ -60,7 +60,7 @@ async def main():
           return {st,kept:!!(S.c[d]&&S.c[d].o),f:S.c[d].o.src['ICN|D']['KE|NRT'][0],busy:Object.keys(S.cb||{}).length};})()""")
         chk(r['st']=='ok' and r['kept'] and r['f']==7 and r['busy']==0,'S8-01 뒤늦은 실패 응답은 이미 받은 자료를 덮지 않음(결과 ok · 진행 중 요청 목록 비움)',r)
 
-        # ── S8-01 라: 통신 실패는 1분 뒤 재시도 대상, 그날 파일 없음(404)은 「새로 받기」 전까지 다시 묻지 않음 ──
+        # ── S8-01 라: 통신 실패는 1분 후 재시도 대상, 그날 파일 없음(404)은 「새로 받기」 전까지 다시 묻지 않음 ──
         r=await pg.evaluate("""(async()=>{const F=__tw.f(),S=F.MSUP(),a='2026-11-03',b='2026-11-04';__prep({idx:{from:'2026-10-01',to:'2026-12-04',months:['2026-10','2026-12']},from:a,to:b,live:{[a]:2,[b]:2},cached:false,got:['2026-10']});
           __mock(x=>x===a?'fail':'none',()=>'fail');const st=[await F.msupLiveDay(a),await F.msupLiveDay(b)];const n0=F.msupLiveNeed([a,b]);S.c[a].at=Date.now()-59e3;S.c[b].at=Date.now()-59e3;const n59=F.msupLiveNeed([a,b]);
           S.c[a].at=Date.now()-61e3;S.c[b].at=Date.now()-61e3;const n61=F.msupLiveNeed([a,b]);F.supRender();const t=await __settle();const cnt=Object.assign({},__n.d);__unmock();

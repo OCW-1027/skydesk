@@ -2,21 +2,21 @@
 const si={D:null,P:null,t:null};
 const patTxt=p=>`${mmToClock(p.dep)}–${mmToClock(p.arr)} · ${dowTxt(p.dow)} · ${PTY[p.ty]||p.ty}${p.ef||p.et?` · ${p.ef||'처음'} ~ ${p.et||'끝'}`:''}`;
 function siSeason(){const sn=$('snSel').value,s=DB.seasons.find(x=>x.id===sn);return {sn,s};}
-function siRender(){const {sn,s}=siSeason(),out=$('siOut'),m=$('siMsg'),txt=$('siTxt').value;$('siTarget').textContent=s?`${sn} (${s.from} ~ ${s.to}) · 지금 ${DB.pats.filter(p=>p.sn===sn).length}줄`:'시즌을 먼저 선택하세요';
+function siRender(){const {sn,s}=siSeason(),out=$('siOut'),m=$('siMsg'),txt=$('siTxt').value;$('siTarget').textContent=s?`${sn} (${s.from} ~ ${s.to}) · 지금 ${DB.pats.filter(p=>p.sn===sn).length}행`:'시즌을 먼저 선택하세요';
   si.D=null;$('siApply').disabled=true;if(!txt.trim()){out.innerHTML='';m.textContent='';return;}if(!s){m.textContent='작업할 시즌을 먼저 선택하세요.';return;}
-  const P=si.P=schParse(txt);if(!P.rows.length){out.innerHTML='';m.textContent='인식할 수 있는 줄이 없습니다.';return;}
+  const P=si.P=schParse(txt);if(!P.rows.length){out.innerHTML='';m.textContent='인식할 수 있는 행이 없습니다.';return;}
   const D=si.D=schDiff(sn,P,$('siMode').value),n=D.chg.length+D.add.length+D.del.length;
   const box=(cls,t,v)=>`<span class="sichip ${cls}"><b>${v}</b>${t}</span>`;
   const sec=(ttl,cls,rows,head,row,more)=>rows.length?`<details class="sisec ${cls}" ${rows.length<=40?'open':''}><summary>${ttl} <b>${rows.length}</b>${more||''}</summary><div class="tscroll"><table class="sit"><tr>${head}</tr>${rows.map(row).join('')}</table></div></details>`:'';
   const fl=x=>`<td class="c mono"><b>${esc(x.fn)}</b></td><td class="c mono">${x.fr}–${x.to}</td>`;
-  out.innerHTML=`<div class="sichips">${box('chg','변경되는 편',D.chg.length)}${box('add','신규 편',D.add.length)}${box('del',D.mode==='all'?'삭제되는 편':'삭제되는 편(이 방식에서는 삭제하지 않음)',D.mode==='all'?D.del.length:0)}${box('same','그대로',D.same.length)}${D.bad.length?box('bad','인식하지 못한 줄',D.bad.length):''}${D.dup.length?box('dup','같은 줄 겹침(하나만 씀)',D.dup.length):''}${D.newApt.length?box('apt','새로 추가할 공항 '+D.newApt.join(' · '),D.newApt.length):''}</div>
-    <div class="msg">${P.head?'첫 줄을 제목 행으로 인식했습니다(열 순서: '+Object.entries(P.map).sort((a,b)=>a[1]-b[1]).map(([k])=>({fn:'편명',fr:'출발지',to:'도착지',dep:'출발',arr:'도착',dow:'요일',ty:'기종',ef:'적용 시작',et:'적용 종료'})[k]).join(' · ')+').':'제목 행이 없어 내보내기 양식 순서(편명 · 출발지 · 도착지 · 출발 · 도착 · 요일 · 기종 · 적용 시작 · 적용 종료)로 읽었습니다.'} 시각은 모두 현지 시각이며, 편명 · 구간이 같은 편끼리 비교합니다.</div>
-    ${sec('인식하지 못한 줄 — 수정한 뒤 다시 붙여넣으세요','bad',D.bad,'<th>줄</th><th>내용</th><th>이유</th>',r=>`<tr><td class="c">${r.ln}</td><td class="l mono">${esc(r.raw.slice(0,90))}</td><td class="l">${r.err.map(esc).join('<br>')}</td></tr>`)}
+  out.innerHTML=`<div class="sichips">${box('chg','변경되는 편',D.chg.length)}${box('add','신규 편',D.add.length)}${box('del',D.mode==='all'?'삭제되는 편':'삭제되는 편(이 방식에서는 삭제하지 않음)',D.mode==='all'?D.del.length:0)}${box('same','그대로',D.same.length)}${D.bad.length?box('bad','인식하지 못한 행',D.bad.length):''}${D.dup.length?box('dup','같은 행 겹침(하나만 씀)',D.dup.length):''}${D.newApt.length?box('apt','새로 추가할 공항 '+D.newApt.join(' · '),D.newApt.length):''}</div>
+    <div class="msg">${P.head?'첫 행을 제목 행으로 인식했습니다(열 순서: '+Object.entries(P.map).sort((a,b)=>a[1]-b[1]).map(([k])=>({fn:'편명',fr:'출발지',to:'도착지',dep:'출발',arr:'도착',dow:'요일',ty:'기종',ef:'적용 시작',et:'적용 종료'})[k]).join(' · ')+').':'제목 행이 없어 내보내기 양식 순서(편명 · 출발지 · 도착지 · 출발 · 도착 · 요일 · 기종 · 적용 시작 · 적용 종료)로 읽었습니다.'} 시각은 모두 현지 시각이며, 편명 · 구간이 같은 편끼리 비교합니다.</div>
+    ${sec('인식하지 못한 행 — 수정한 후 다시 붙여넣으세요','bad',D.bad,'<th>행</th><th>내용</th><th>이유</th>',r=>`<tr><td class="c">${r.ln}</td><td class="l mono">${esc(r.raw.slice(0,90))}</td><td class="l">${r.err.map(esc).join('<br>')}</td></tr>`)}
     ${sec('변경되는 편','chg',D.chg,'<th>편명</th><th>구간</th><th>변경 항목</th><th>현재</th><th>변경 후</th>',x=>`<tr>${fl(x.p)}<td class="l">${x.f.map(f=>`${f.k} <span class="neg">${esc(f.a)}</span> → <b>${esc(f.b)}</b>`).join('<br>')}</td><td class="l mono">${patTxt(x.p)}</td><td class="l mono">${patTxt(x.r)}</td></tr>`)}
     ${sec('신규 편','add',D.add,'<th>편명</th><th>구간</th><th>시각 · 요일 · 기종 · 기간</th><th>참고</th>',x=>`<tr>${fl(x.r)}<td class="l mono">${patTxt(x.r)}</td><td class="l">${x.r.note.map(esc).join('<br>')}</td></tr>`)}
     ${D.mode==='all'?sec('삭제되는 편 — 붙여넣은 표에 없어 이 시즌에서 삭제합니다','del',D.del,'<th>편명</th><th>구간</th><th>지금 스케줄</th>',x=>`<tr>${fl(x.p)}<td class="l mono">${patTxt(x.p)}</td></tr>`):''}`;
   const warn=D.mode==='all'&&D.del.length&&D.del.length>=Math.max(10,DB.pats.filter(p=>p.sn===sn).length*.3);
-  m.textContent=!n?(D.bad.length?'반영할 내용이 없습니다. 인식하지 못한 줄을 수정해 주세요.':'현재 스케줄과 동일합니다. 반영할 내용이 없습니다.'):`${sn} 시즌에 변경되는 편 ${D.chg.length} · 신규 편 ${D.add.length}${D.mode==='all'?` · 삭제되는 편 ${D.del.length}`:''}을 반영할 수 있습니다.`+(D.bad.length?` 인식하지 못한 ${D.bad.length}줄은 제외하고 반영합니다.`:'')+(warn?' ※ 삭제되는 편이 많습니다. 일부만 붙여넣었다면 방식을 「추가 · 수정만」으로 변경하세요.':'');
+  m.textContent=!n?(D.bad.length?'반영할 내용이 없습니다. 인식하지 못한 행을 수정해 주세요.':'현재 스케줄과 동일합니다. 반영할 내용이 없습니다.'):`${sn} 시즌에 변경되는 편 ${D.chg.length} · 신규 편 ${D.add.length}${D.mode==='all'?` · 삭제되는 편 ${D.del.length}`:''}을 반영할 수 있습니다.`+(D.bad.length?` 인식하지 못한 ${D.bad.length}행은 제외하고 반영합니다.`:'')+(warn?' ※ 삭제되는 편이 많습니다. 일부만 붙여넣었다면 방식을 「추가 · 수정만」으로 변경하세요.':'');
   $('siApply').disabled=!n||!canAdminSched();$('siApply').title=!canAdminSched()?'스케줄 관리 권한이 필요합니다':!n?'반영할 변경이 없습니다':'';}
 const canAdminSched=()=>{const A=DB.adm;if(!A||!A.on)return true;const x=meUser();return !!(x&&x.role==='A');};
 async function siApply(){const D=si.D,m=$('siMsg');if(!D)return;if(!canAdminSched()){m.textContent='스케줄 변경은 관리자만 할 수 있습니다.';return;}
@@ -25,7 +25,7 @@ async function siApply(){const D=si.D,m=$('siMsg');if(!D)return;if(!canAdminSche
   $('siTxt').value='';siRender();m.textContent=`반영했습니다 — 변경된 편 ${R.chg} · 신규 편 ${R.add} · 삭제된 편 ${R.del}${R.apt?` · 새 공항 ${R.apt}`:''}. 되돌리려면 「설정 → 휴지통」에서 「${D.sn} 시즌 스케줄 — 붙여넣기 전」을 복원하세요.`;}
 function siInit(){
   $('pCopy').addEventListener('click',()=>{const {sn}=siSeason(),n=DB.pats.filter(p=>p.sn===sn).length,m=$('pMsg2');if(!n){m.textContent='이 시즌에는 편이 없습니다.';return;}
-    clip(schTSV(sn)).then(()=>{m.textContent=`${sn} 시즌 ${n}줄을 복사했습니다. 엑셀 빈 시트의 A1 칸에 붙여넣으세요. 수정한 뒤 표 전체를 복사해 아래 「붙여넣기 가져오기」에 붙여넣으면 됩니다.`;}).catch(()=>{m.textContent='이 화면에서는 복사 기능을 사용할 수 없습니다. 「CSV 파일로 저장」을 이용하거나 PC에 저장한 프로그램 파일로 열어 주세요.';});});
+    clip(schTSV(sn)).then(()=>{m.textContent=`${sn} 시즌 ${n}행을 복사했습니다. 엑셀 빈 시트의 A1 칸에 붙여넣으세요. 수정한 후 표 전체를 복사해 아래 「붙여넣기 가져오기」에 붙여넣으면 됩니다.`;}).catch(()=>{m.textContent='이 화면에서는 복사 기능을 사용할 수 없습니다. 「CSV 파일로 저장」을 이용하거나 PC에 저장한 프로그램 파일로 열어 주세요.';});});
   $('pCsv').addEventListener('click',()=>{const {sn}=siSeason(),m=$('pMsg2');if(!DB.pats.some(p=>p.sn===sn)){m.textContent='이 시즌에는 편이 없습니다.';return;}
     try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([schCSV(sn)],{type:'text/csv'}));a.download=dlNm(`스케줄_${sn}_${today()}.csv`);document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);m.textContent=`${a.download} 파일로 저장했습니다(엑셀에서 바로 열립니다).`;}catch(e){m.textContent='이 화면에서는 파일 저장 기능을 사용할 수 없습니다. 「표 복사(엑셀용)」를 이용하세요.';}});
   $('pImp').addEventListener('click',()=>{$('siForm').scrollIntoView({block:'start',behavior:'smooth'});setTimeout(()=>$('siTxt').focus(),300);});
@@ -33,7 +33,7 @@ function siInit(){
   $('siMode').addEventListener('change',siRender);$('snSel').addEventListener('change',siRender);
   $('siClr').addEventListener('click',()=>{$('siTxt').value='';siRender();});
   $('siApply').addEventListener('click',siApply);
-  $('siTpl').addEventListener('click',()=>{clip(SCH_COLS.join('\t')+'\nTW201\tICN\tNRT\t09:00\t11:20\t매일\tB737\t\t\nTW202\tNRT\tICN\t12:30\t15:05\t1234567\tB737\t2026-12-01\t2027-01-31').then(()=>{$('pMsg2').textContent='빈 양식(제목 행 + 예시 두 줄)을 복사했습니다. 엑셀에 붙여넣고 예시 줄을 삭제한 뒤 작성하세요.';}).catch(()=>{$('pMsg2').textContent='이 화면에서는 복사 기능을 사용할 수 없습니다.';});});
+  $('siTpl').addEventListener('click',()=>{clip(SCH_COLS.join('\t')+'\nTW201\tICN\tNRT\t09:00\t11:20\t매일\tB737\t\t\nTW202\tNRT\tICN\t12:30\t15:05\t1234567\tB737\t2026-12-01\t2027-01-31').then(()=>{$('pMsg2').textContent='빈 양식(제목 행 + 예시 두 행)을 복사했습니다. 엑셀에 붙여넣고 예시 행을 삭제한 후 작성하세요.';}).catch(()=>{$('pMsg2').textContent='이 화면에서는 복사 기능을 사용할 수 없습니다.';});});
 }
 
 /* ── 대체편 찾기 ── */
@@ -59,7 +59,7 @@ function renderAlt(){const l0=al.l;if(!l0)return;const d0=dnum(l0.date),L=genLeg
     <div class="fields"><label class="fld"><span>검색 범위</span><select id="altDays"><option value="0">당일만</option><option value="1">전후 1일</option><option value="2">전후 2일</option><option value="3">전후 3일</option></select></label>
       <label class="fld"><span>이동 인원(명)</span><input type="number" id="altNeed" min="0" value="${al.need}" style="width:90px"></label>
       <label class="chk"><input type="checkbox" id="altCity" ${al.city?'checked':''}> 같은 도시 다른 공항 포함(인천 · 김포, 나리타 · 하네다 등)</label>
-      <span class="msg">기본값: 결항 · 3시간 이상 지연이면 예약 전체, 예약이 좌석보다 많으면 초과 인원, 그 밖에는 0(직접 입력)</span></div>
+      <span class="msg">기본값: 결항 · 3시간 이상 지연이면 예약 전체, 예약이 좌석보다 많으면 초과 인원, 그 외는 0(직접 입력)</span></div>
     <div class="altsum">${sum} <span class="msg">당일 잔여석 ${day0.toLocaleString()}석 · 범위 안 잔여석 합계 ${tot.toLocaleString()}석 · ${xs.length}편</span></div>
     ${xs.length?`<div class="tscroll" style="max-height:52vh"><table class="altt"><tr><th>순서</th><th>날짜</th><th>편명</th><th>구간</th><th>출발 → 도착(현지)</th><th>시각 차이</th><th>기재 · 좌석</th><th>예약</th><th>잔여석</th><th>누적 잔여석</th><th>상태</th><th></th></tr>${xs.map((x,i)=>{const tl=x.l.tail&&tailById(x.l.tail);return `<tr class="${x.off?'off':''} ${cov>=0&&i<=cov&&!x.off&&x.left?'cov':''}"><td class="c">${i+1}</td><td class="c mono">${x.l.date.slice(5)} ${DOWK[isoDow(dnum(x.l.date))]}${x.dd?` <small>(${x.dd>0?'+':''}${x.dd}일)</small>`:''}</td><td class="c mono"><b>${esc(x.l.fn)}</b></td><td class="c mono">${x.l.from}–${x.l.to}</td><td class="c mono">${ck(x.l.from,x.l.dep)} → ${ck(x.l.to,x.l.arr)}</td><td class="c">${dtT(x.dt)}</td><td class="c">${tl?esc(tl.id)+' · ':''}${x.seats}석</td><td>${x.b==null?'–':x.b+(x.smp?' <small>예시</small>':'')}</td><td class="${x.left===0?'neg':''}"><b>${x.left==null?'–':x.left}</b></td><td>${x.cum==null?'–':x.cum}</td><td class="c">${st(x)}</td><td class="c"><button class="btn sm" data-alv="${esc(x.l.id)}">바차트</button></td></tr>`;}).join('')}</table></div>`:`<p class="msg">${al.days?'전후 '+al.days+'일':'당일'} 안에 같은 구간 편이 없습니다.${al.city?'':' 「같은 도시 다른 공항 포함」을 켜 보세요.'}</p>`}
     <div class="msg">이 편의 <b>계획 출발 시각</b>에 가까운 순으로 정렬하며(시각 차이도 계획 기준), 결항 · 이미 출발한 편은 맨 뒤에 표시합니다. 실시간 자료가 있으면 대체편의 결항 · 지연 · 출발 여부도 반영합니다. 잔여석 = 좌석 − 예약이며, 결항 · 이미 출발한 편은 누적에서 제외합니다(누적 칸 –). 블록 · 노네임 좌석은 예약에 포함된 것으로 봅니다.${smp?' <b class="neg">※ 예약 미입력 편은 예시값으로 계산했습니다.</b>':''}</div>`;

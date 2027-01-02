@@ -1,4 +1,4 @@
-# 3.44.4: GPT 44차 — S44-05 받는 중 바뀐 환산 달 → 첫 비교 창에 반영 · S44-06 목록 실패 · 붙인 보관 월 0개면 「보관본으로 계산」 안내 없음
+# 3.44.4: GPT 44차 — S44-05 받는 중 변경된 환산 달 → 첫 비교 창에 반영 · S44-06 목록 실패 · 붙인 보관 월 0개면 「보관본으로 계산」 안내 없음
 import asyncio,json,os,re
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__))
@@ -42,7 +42,7 @@ async def main():
         ck(r['s6']['pubS'] is None and r['s6']['stale'] and '목록' in r['s6']['stale'],'S44-06 시험 조건: 파일 기준 · 목록 실패 · 붙인 달 없음',r['s6'])
         ck(not r['s6t']['calc'] and r['s6t']['lf'],'S44-06 붙인 보관 월 0개면 「전에 받은 완결 자료로 계산」 안내 없음 · 목록 실패 안내만',r['s6t'])
         ck(r['mid'],'S44-05 시험 조건: 12월 요청 대기 중 환산 설정 도착')
-        ck(r['s5']['open'] and r['s5']['m1']==ym and r['s5']['p11']==9000,'S44-05 받는 중 바뀐 환산 달(11월) → 첫 비교 창에 11월 · 9,000명',r['s5'])
+        ck(r['s5']['open'] and r['s5']['m1']==ym and r['s5']['p11']==9000,'S44-05 받는 중 변경된 환산 달(11월) → 첫 비교 창에 11월 · 9,000명',r['s5'])
         ck(not E,'페이지 오류 없음 '+str(E[:3]))
         await b.close()
     print(f'\n== shot123: {len(OK)} ok / {len(BAD)} FAIL',BAD)

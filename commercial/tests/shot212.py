@@ -1,4 +1,4 @@
-# 3.129.1 G2 조직 개편 미리 보기 — 부서 신설 · 이름 변경 · 본부 이동 · 통합 · 사람 이동 · 부서장 · 확인할 점 · 저장 · CSV · 기안문(임시 보관까지) · 실제 조직은 그대로 (PC · 휴대폰)
+# 3.129.1 G2 조직 개편 미리 보기 — 부서 신설 · 이름 변경 · 본부 이동 · 통합 · 직원 이동 · 부서장 · 확인할 점 · 저장 · CSV · 기안문(임시 보관까지) · 실제 조직은 그대로 (PC · 휴대폰)
 import asyncio,json,os,re,subprocess,time,urllib.request
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8898;U=f'http://localhost:{PORT}/'
@@ -58,7 +58,7 @@ async def main():
                 await cx.close()
             await b.close()
         _,sy1,_=call('GET','sync',None,ck);D1=json.dumps(sorted([(d['nm'],d.get('hq',''),d.get('head','')) for d in sy1.get('depts',[])]),ensure_ascii=False)
-        chk(D0==D1,'실제 조직도는 그대로(연습판만 바뀜)')
+        chk(D0==D1,'실제 조직도는 그대로(연습판만 변경됨)')
         chk(not E,'화면 오류 없음',E)
     finally:
         srv.terminate()

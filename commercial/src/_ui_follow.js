@@ -5,7 +5,7 @@ const FLW=()=>{const crew=()=>['fc','cc'].includes(window.__job||''),D=id=>`#cwS
   ['.rqcard[data-id="f_leave"]','c',tL('휴가 신청서 열기','Open the leave form'),tL('양식 목록에서 「휴가 신청서」를 누릅니다. 이미 작성 화면이면 건너뜁니다.','Select the leave request form in the list.'),'o'],
   ['#rqT','i',tL('제목 적기','Enter a title'),tL('문서 목록에 보이는 이름입니다. 예: 연차 신청','This name appears in the document list, for example Annual leave.'),''],
   ['#rqMain .wkpick[data-sel]','c',tL('휴가 종류 선택','Choose the leave type'),tL('연차 · 반차 등 사용할 휴가를 누릅니다.','Select annual leave, half day or another type.'),'',{r:'.wkchips'}],
-  ['#rqMain input[type="date"][data-k="from"]','i',tL('시작일 입력','Enter the first day'),tL('쉬기 시작하는 날을 선택한 뒤 「다음」을 누릅니다.','Choose the first day off, then select Next.'),''],
+  ['#rqMain input[type="date"][data-k="from"]','i',tL('시작일 입력','Enter the first day'),tL('쉬기 시작하는 날을 선택한 후 「다음」을 누릅니다.','Choose the first day off, then select Next.'),''],
   ['#rqMain input[type="date"][data-k="to"]','i',tL('종료일 입력','Enter the last day'),tL('마지막 날을 선택하면 쉬는 날을 뺀 사용 일수가 아래에 계산되어 표시됩니다.','Choose the last day. The days used appear below, with days off left out.'),''],
   ['#rqMain textarea[data-k="why"],#rqMain input[data-k="why"]','i',tL('사유 적기','Enter the reason'),tL('결재자가 볼 내용입니다. 짧게 적어도 됩니다.','Your approver will read this. A short note is fine.'),''],
   ['#rqL','v',tL('결재선 확인','Check the approval line'),tL('누구에게 차례로 올라가는지 표시됩니다. 소속에 따라 자동으로 정해집니다.','This shows who will approve, in order. It is set from your department.'),''],
@@ -16,9 +16,9 @@ const FLW=()=>{const crew=()=>['fc','cc'].includes(window.__job||''),D=id=>`#cwS
   ['#gwMemo','v',tL('의견 적기','Add a comment'),tL('승인할 때는 비워 두어도 됩니다. 반려할 때는 사유를 반드시 입력해야 합니다.','Optional when approving. A reason is required when returning a document.'),''],
   ['[data-gw="act"][data-v="ok"]','c',tL('승인','Approve'),tL('누르면 다음 결재자에게 넘어가거나 결재가 끝납니다.','This passes the document to the next approver or completes it.'),'f',{ok:()=>!document.querySelector('[data-gw="act"][data-v="ok"]')}]]},
  {id:'chat',pg:'msg',g:'msg',acc:'cabincrew',t:tL('Garrula로 메시지 보내기','Send a message in Garrula'),s:[
-  ['.mgci','c',tL('대화방 선택','Choose a conversation'),tL('채널이나 사람을 누릅니다. 「내 메모」는 나만 보므로 연습하기 좋습니다.','Select a channel or a person. My notes is private, so it is a good place to practise.'),'',{p:'[data-act="self"]'}],
-  ['#mgIn:not([disabled])','i',tL('내용 쓰기','Write a message'),tL('아래 칸에 적습니다. @를 쓰면 사람을 지정할 수 있습니다.','Type in the box. Use @ to mention someone.'),''],
-  ['#mgSend','c',tL('보내기','Send'),tL('누르면 이 대화방에 있는 사람 모두에게 보입니다.','Everyone in this conversation will see it.'),'f',{ok:()=>!($('mgIn')||{}).value}]]},
+  ['.mgci','c',tL('대화방 선택','Choose a conversation'),tL('채널이나 직원을 누릅니다. 「내 메모」는 나만 보므로 연습하기 좋습니다.','Select a channel or a person. My notes is private, so it is a good place to practise.'),'',{p:'[data-act="self"]'}],
+  ['#mgIn:not([disabled])','i',tL('내용 쓰기','Write a message'),tL('아래 칸에 적습니다. @를 쓰면 직원을 지정할 수 있습니다.','Type in the box. Use @ to mention someone.'),''],
+  ['#mgSend','c',tL('보내기','Send'),tL('누르면 이 대화방에 있는 직원 모두에게 보입니다.','Everyone in this conversation will see it.'),'f',{ok:()=>!($('mgIn')||{}).value}]]},
  {id:'slip',pg:'my',g:'my',acc:'cabincrew',t:tL('급여 명세서 보기','View your payslip'),s:[
   ['[data-my="slip"]','c',tL('명세서 열기','Open a payslip'),tL('볼 달의 「명세서」를 누릅니다. 목록이 없으면 아직 지급된 급여가 없는 것입니다.','Select the month. An empty list means no pay has been issued yet.'),''],
   ['.myslip','v',tL('지급 · 공제 확인','Check pay and deductions'),tL('위에는 지급 항목, 아래에는 공제 항목과 실제로 받는 금액이 표시됩니다. 다 보았으면 ✕를 눌러 닫습니다.','Earnings are at the top, with deductions and net pay below. Close the window when you are done.'),'']]},
@@ -60,7 +60,7 @@ const FLW=()=>{const crew=()=>['fc','cc'].includes(window.__job||''),D=id=>`#cwS
   ['#usDpW [data-usd="h"]','c',tL('본부 선택','Choose the division'),tL('본부를 먼저 누르면 아래에 그 본부의 부서가 표시됩니다.','Select a division to see its departments below.'),'o',{r:'.wkchips'}],
   ['#usDpW [data-usd="d"]','c',tL('부서 선택','Choose the department'),tL('부서에 따라 볼 수 있는 메뉴와 결재선이 정해집니다.','The department sets the menus and approval line.'),'o',{r:'.wkchips'}],
   ['#usRole','v',tL('권한 확인','Check the role'),tL('보통 직원은 「입력」으로 둡니다. 「관리자」는 반드시 필요한 사람만 지정합니다.','Most staff only need to enter data. Choose administrator only when it is needed.'),''],
-  ['#usSave','c',tL('ID 발급','Issue the ID'),tL('누르면 계정이 만들어지고 임시 비밀번호가 표시됩니다. 받은 사람은 첫 로그인 때 자기 비밀번호로 변경합니다.','This creates the account and shows a temporary password. The employee changes it at the first sign-in.'),'f',{ok:()=>{const e=$('usIss');return !!e&&!e.hidden;}}]]}
+  ['#usSave','c',tL('ID 발급','Issue the ID'),tL('누르면 계정이 만들어지고 임시 비밀번호가 표시됩니다. 해당 직원은 첫 로그인 때 본인의 비밀번호로 변경합니다.','This creates the account and shows a temporary password. The employee changes it at the first sign-in.'),'f',{ok:()=>{const e=$('usIss');return !!e&&!e.hidden;}}]]}
 ];};
 let FL=null;
 const flwOk=f=>canPage(f.pg)&&(!f.ok||f.ok()),flwDemo=()=>typeof SD_CO!=='undefined'&&!!SD_CO,
@@ -82,7 +82,7 @@ function flwDraw(){if(!FL)return;const f=FL.f,s=f.s[FL.i],n=f.s.length,c=$('flwC
   const fin=s[4].includes('f'),gone=FL.has===false,off=!flwPg(),a=s[1],
    warn=fin&&!gone&&!off?`<p class="flww">${flwDemo()?tL('실제로 저장되는 단계입니다. 이 사이트는 시연용이라 눌러 보셔도 됩니다.','This step really saves. This is a demo site, so you can try it.'):tL('실제로 저장되거나 전송되는 단계입니다. 연습만 하려면 여기에서 「끝내기」를 누르세요.','This step really saves or sends. To practise only, select End here.')}</p>`:'',
    lost0=off?tL('다른 화면으로 옮겼습니다. 이어서 하려면 돌아가세요.','You moved to another screen. Go back to continue.'):gone?tL('이 단계의 단추가 지금 화면에 없습니다. 자료가 없거나 권한이 없을 때 그렇습니다. 앞 단계를 확인하거나 건너뛰세요.','This step is not on the screen now. There may be no data, or your account may not have access. Check the previous step or skip.'):'';let lost=lost0;
-  if(FL.cov)lost=tL('다른 창이 앞에 열려 있습니다. 그 창을 닫으면 이어서 할 수 있습니다.','Another window is open in front. Close it to continue.');if(FL.bad)lost=tL('아직 처리되지 않았습니다. 화면에 나온 안내 문구를 확인한 뒤 다시 누르세요.','This has not been saved yet. Check the message on the screen, then try again.');
+  if(FL.cov)lost=tL('다른 창이 앞에 열려 있습니다. 그 창을 닫으면 이어서 할 수 있습니다.','Another window is open in front. Close it to continue.');if(FL.bad)lost=tL('아직 처리되지 않았습니다. 화면에 나온 안내 문구를 확인한 후 다시 누르세요.','This has not been saved yet. Check the message on the screen, then try again.');
   c.innerHTML=`<div class="tch"><span class="tcn">${FL.i+1} / ${n}</span><b>${s[2]}</b><button type="button" class="tcx" data-fl="x" aria-label="${tL('따라 하기 닫기','Close')}">✕</button></div><p>${s[3]}</p>${lost?`<p class="flww">${lost}</p>`:warn}
    <div class="tcf"><button type="button" class="btn sm" data-fl="x">${tL('끝내기','End')}</button><span class="flws"></span>${FL.i?`<button type="button" class="btn sm" data-fl="pv">${tL('이전','Back')}</button>`:''}${off?`<button type="button" class="btn sm pri" data-fl="pg">${tL('돌아가기','Go back')}</button>`:`<button type="button" class="btn sm${a==='c'||gone?'':' pri'}" data-fl="nx">${a==='c'||gone?tL('건너뛰기','Skip'):tL('다음','Next')}</button>`}</div>`;}
 /* 0.35초마다 누를 곳을 다시 찾음(화면이 다시 그려져도 테두리가 따라감) */
@@ -114,16 +114,16 @@ window.__fl={list:FLW,el:()=>flwEl(),start:flwStart,end:flwEnd,st:()=>FL&&{id:FL
 
 /* ── 3.184.0 시연 순서(가상 항공사 사이트에서만): 도움말 첫 화면 맨 위. 어느 계정으로 무엇을 보여 줄지 차례로 ── */
 const DGO=()=>[
- {acc:'control',pg:'chart',f:'bar',t:tL('오늘 운항 상황 보기','See today\'s operation'),d:tL('바차트에서 출발 · 도착 · 지연이 지금 시각에 맞춰 바뀌는 것을 보여 줍니다. 앞 편이 늦으면 같은 기재의 다음 편도 늦어집니다.','Show departures, arrivals and delays moving with the clock on the bar chart. A late inbound aircraft delays its next flight.')},
+ {acc:'control',pg:'chart',f:'bar',t:tL('오늘 운항 상황 보기','See today\'s operation'),d:tL('바차트에서 출발 · 도착 · 지연이 지금 시각에 맞춰 변경되는 것을 보여 줍니다. 앞 편이 늦으면 같은 기재의 다음 편도 늦어집니다.','Show departures, arrivals and delays moving with the clock on the bar chart. A late inbound aircraft delays its next flight.')},
  {acc:'control',pg:'stn',t:tL('지점 현황과 지연 원인 입력','Station status and delay codes'),d:tL('공항을 선택해 편별 실제 시각을 봅니다. 「미입력」으로 나온 편에 지연 코드를 넣거나 실제 출발 시각을 수정하면 다음 편까지 다시 계산됩니다.','Choose an airport to see actual times. Add a delay code where one is missing, or change an actual departure time and the next flights are recalculated.')},
  {acc:'schedule',pg:'crw',v:'ap',t:tL('공항별 승무원 현황','Where every crew member is now'),d:tL('공항별 체류 · 근무 인원과 비행 중인 편의 승무원을 봅니다. 「3시간 후」를 누르면 이후 현황도 조회할 수 있습니다.','See crew at each airport and on every flight in the air. Move three hours ahead to see where they will be.')},
- {acc:'control',pg:'crw',v:'al',t:tL('편이 바뀌었을 때 승무원 편성','Crew changes after a flight change'),d:tL('바차트에서 편 시각을 바꾸거나 결항으로 처리한 뒤 「편성 필요」에서 영향을 받은 근무를 확인합니다. 같은 브라우저에서 이어서 하세요.','Move or cancel a flight on the bar chart, then see the affected duties here. Use the same browser for both steps.')},
+ {acc:'control',pg:'crw',v:'al',t:tL('편이 변경되었을 때 승무원 편성','Crew changes after a flight change'),d:tL('바차트에서 편 시각을 바꾸거나 결항으로 처리한 후 「편성 필요」에서 영향을 받은 근무를 확인합니다. 같은 브라우저에서 이어서 하세요.','Move or cancel a flight on the bar chart, then see the affected duties here. Use the same browser for both steps.')},
  {acc:'schedule',pg:'crw',v:'hm',f:'month',t:tL('다음 달 스케줄 편성','Build next month\'s roster'),d:tL('「자동 편성」을 누르면 한 달 스케줄이 한 번에 편성됩니다. 미배정 인원과 사유도 함께 보여 줍니다.','Auto-roster builds the whole month in one go, and shows any open positions with the reason.')},
  {acc:'cabincrew',pg:'crw',v:'my',f:'roster',t:tL('승무원 휴대폰에서 스케줄 확인','Check the roster on a phone'),d:tL('승무원 계정으로 휴대폰에서 로그인하면 가장 잘 보입니다. 근무 교환 요청도 이 화면에서 합니다.','Best shown by signing in on a phone. Duty swaps are requested on the same screen.')},
  {acc:'cabincrew',pg:'rq',f:'leave',t:tL('휴가 신청','Request leave'),d:tL('신청서를 상신하면 결재선이 자동으로 정해지고 결재자에게 알림이 발송됩니다.','The approval line is set automatically and the approver is notified.')},
  {acc:'purser',pg:'wk',f:'approve',t:tL('휴가 결재','Approve the request'),d:tL('사무장 계정으로 결재 대기 문서를 승인합니다. 승인된 휴가는 승무원 배정에서 자동으로 제외됩니다.','Approve it as the purser. Approved leave is kept out of crew assignment automatically.')},
  {acc:'hr',pg:'hrm',t:tL('인사 · 근태','Employees and attendance'),d:tL('직원 정보와 근태를 봅니다. 확정된 비행 시간이 근태와 수당으로 이어집니다.','Show employee records and attendance. Published flight hours flow into attendance and allowances.')},
- {acc:'sales',pg:'entry',f:'book',t:tL('예약 입력과 영업 화면','Bookings and sales'),d:tL('편별 예약을 입력하고 예약률과 매출이 바뀌는 것을 보여 줍니다.','Enter bookings and show how load factor and revenue change.')},
+ {acc:'sales',pg:'entry',f:'book',t:tL('예약 입력과 영업 화면','Bookings and sales'),d:tL('편별 예약을 입력하고 예약률과 매출이 변경되는 것을 보여 줍니다.','Enter bookings and show how load factor and revenue change.')},
  {acc:'sysadmin',pg:'adm',f:'account',t:tL('계정과 권한','Accounts and access'),d:tL('직원 계정을 발급하고 부서와 직책에 따라 보이는 메뉴가 달라지는 것을 설명합니다.','Issue an account and explain how department and role decide which menus appear.')}];
 function dgoHtml(){if(!flwDemo())return '';const me=(typeof GS!=='undefined'&&GS.me)||{},F=Object.fromEntries(FLW().map(f=>[f.id,f]));
   return `<section class="hgcs"><h2>${tL('시연 순서','Demo walkthrough')}</h2><p class="hgno">${tL('고객에게 보여 줄 때 이 차례로 진행하면 편합니다. 지금 로그인한 계정으로 할 수 있는 단계에는 단추가 표시됩니다.','Follow this order when presenting. Steps you can do with your current account show buttons.')}</p><ol class="dgol">${DGO().map(x=>{const mine=canPage(x.pg)&&(x.v==null||x.v==='my'||!['fc','cc'].includes(window.__job||''))&&(me.mk||me.lid===x.acc||x.acc!=='cabincrew'&&x.acc!=='purser'),f=x.f&&F[x.f];

@@ -24,7 +24,7 @@ async def main():
             await pg.fill('#lgId','1');await pg.fill('#lgPw','1');await pg.click('#lgGo');await pg.wait_for_function("document.getElementById('login').hidden",timeout=20000)
             r=await pg.evaluate("(()=>({ok:__tw.f?true:false,me:__tw.DB().ui.me,uid:__tw.DB().ui.uid}))()")
             chk(r['me']=='메이커' and r['uid']=='MAKER','ID 1 · 비밀번호 1로 로그인(메이커)',r)
-            # 비밀번호를 변경한 뒤 다시 열어도 덮어쓰지 않음
+            # 비밀번호를 변경한 후 다시 열어도 덮어쓰지 않음
             await pg.evaluate("""(async()=>{const D=__tw.DB();D.adm.users.MAKER.pin='custom-hash';D.adm.users.MAKER.u=Date.now();})()""")
             again=await pg.evaluate("""(async()=>{const before=__tw.DB().adm.users.MAKER.pin;return before;})()""")
             chk(again=='custom-hash','(사전 확인) 변경한 비밀번호 값 보관',again)

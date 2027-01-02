@@ -1,4 +1,4 @@
-# 3.175.0 급여 — 사람이 많을 때 계산 · 명세 읽기를 나눠 부르는 화면(시험용으로 묶음 크기를 줄임)
+# 3.175.0 급여 — 직원이 많을 때 계산 · 명세 읽기를 나눠 부르는 화면(시험용으로 묶음 크기를 줄임)
 import asyncio,json,os,re,subprocess,time,urllib.request,urllib.parse
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8960;URL=f'http://localhost:{PORT}/'
@@ -53,14 +53,14 @@ async def main():
             await A.wait_for_function("__py.PY.cur&&__py.PY.cur.slips.length>30",timeout=30000);c=[x for x in RQ if x[0]=='POST'];pp=await A.evaluate("window.__pp");n=await A.evaluate("[__py.PY.cur.slips.length,__py.PY.cur.run.n]")
             chk(len(c)>=4 and '"part"' not in (c[0][2] or '') and all('"part"' in x[2] for x in c[1:]) and n[0]==n[1],f'계산을 {len(c)}번에 나눠 {n[1]}명',[len(c),n]);chk(len(pp)>=3 and '명' in pp[0],'계산하는 동안 진행 인원 표시',pp)
             chk(await A.evaluate("!document.getElementById('pyProg')"),'끝나면 진행 표시 없앰');await A.screenshot(path=os.path.join(os.environ.get('SHOT','/tmp'),'260_pay.png'))
-            # 이어 계산하는 동안 근거가 바뀌면 안내하고 앞 명세를 그대로 보임
+            # 이어 계산하는 동안 근거가 변경되면 안내하고 앞 명세를 그대로 보임
             v0=await A.evaluate("JSON.stringify(__py.PY.cur.slips.map(x=>[x.uid,x.net]))");hit=[0]
             async def rt(route):
                 if '"part"' in (route.request.post_data or '') and not hit[0]:
                     hit[0]=1;U=(await A.evaluate("__py.PY.cur.slips[3].uid"));s2,j2,_=call('POST','pay/emp',{'rows':[{'uid':U,'ym':'2099-01','base':3456000}]},cka);hit.append([s2,j2])
                 await route.continue_()
             await A.route('**/calc',rt);await A.click('[data-py="calc"]');await A.wait_for_timeout(300);await A.evaluate("()=>{const b=[...document.querySelectorAll('button')].filter(x=>x.offsetParent&&/^(확인|예|네|진행)$/.test(x.textContent.trim())).pop();b&&b.click();}");await A.wait_for_timeout(2500)
-            tx=await A.evaluate("document.body.innerText");chk('다시 눌러 주세요' in tx and await A.evaluate("JSON.stringify(__py.PY.cur.slips.map(x=>[x.uid,x.net]))")==v0,'나누는 사이 급여 기준이 바뀌면 안내 · 앞 명세 그대로',[hit,tx[-300:]])
+            tx=await A.evaluate("document.body.innerText");chk('다시 눌러 주세요' in tx and await A.evaluate("JSON.stringify(__py.PY.cur.slips.map(x=>[x.uid,x.net]))")==v0,'나누는 사이 급여 기준이 변경되면 안내 · 앞 명세 그대로',[hit,tx[-300:]])
             # 영어 화면의 진행 문구 · 서버 안내
             e=await A.evaluate("()=>{const L=LANG;LANG='en';const a=tL('가','b');LANG=L;return a;}") if await A.evaluate("typeof window.LANG!=='undefined'") else 'b';chk(e=='b','영어 문구',e)
             chk(not E,'화면 오류 없음',E);await b.close()

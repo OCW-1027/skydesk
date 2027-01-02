@@ -1,5 +1,5 @@
 """3.200.0 당일 통제 — 지연 · 결항 가정 → 뒤따르는 편 · 영향받는 승무원 · 한도 초과 예상 → 대안(출근 시각 · 대기 호출 · 교환 후보 · 기재 대응안), 대기 호출 저장, 권한, 영어, 휴대폰.
-자료는 shot268이 만든 DB를 복사해 씀. 화면 시각은 오늘 08:00(회사 시각)으로 고정 — 그 뒤의 편에는 아직 실제 시각이 없어 가정을 넣을 수 있음"""
+자료는 shot268이 만든 DB를 복사해 씀. 화면 시각은 오늘 08:00(회사 시각)으로 고정 — 그 뒤의 편에는 아직 실제 시각이 없어 가정을 추가할 수 있음"""
 import asyncio,os,re,shutil,subprocess,time,datetime,sqlite3,json
 from playwright.async_api import async_playwright
 PORT=8988;U=f'http://localhost:{PORT}/';DB='/tmp/s288.db';SH=os.environ.get('SHOT','/tmp/k');bad=0
@@ -30,7 +30,7 @@ async def main():
             r=await A.ev("""(()=>{const T=cwNow(),R=cwOcCalc(T,[]),st={};R.rows.forEach(x=>st[x.st]=(st[x.st]||0)+1);const w=R.PR.filter(q=>q.p.kind==='flt'&&q.crew.length&&q.p.s>T-12*cwH&&q.p.s<T+24*cwH),nm=w.filter(q=>q.G.some(z=>!z.g.dh&&!z.x)).length;
               const base=R.rows.filter(x=>x.F.some(v=>v.f.some(f=>!['FC_FDP','FC_FDP24','FC_FT24','FC_REST','FC_RESTFAC','CC_FDP','CC_REST'].includes(f.code)))).length;return {now:cwIso(T),n:R.n,st,w:w.length,nm,base,fut:Object.values(R.X).filter(x=>x.fixD&&x.l.dep0*6e4>T+6e4).length};})()""")
             print('    ',r);ck('오늘 근무의 구간이 모두 바차트 편과 이어짐 · 앞날 편에는 실제 시각 없음',r['w']>=30 and r['nm']==0 and r['fut']==0,r);ck('누적 한도 종류는 표시하지 않음',r['base']==0,r)
-            # 가정에 쓸 근무: 2시간 뒤 ~ 9시간 뒤 출근, 2구간 이상, 승무원 4명 이상, 베이스에 대기 승무원이 있는 것
+            # 가정에 쓸 근무: 2시간 후 ~ 9시간 후 출근, 2구간 이상, 승무원 4명 이상, 베이스에 대기 승무원이 있는 것
             c=await A.ev("""(()=>{const T=cwNow(),R=cwOcCalc(T,[]),L=R.PR.filter(q=>q.p.kind==='flt'&&q.crew.length>=4&&q.G.length>=2&&q.G.every(z=>z.x&&!z.x.fixD&&!z.x.cnl)&&q.p.s>T+2*cwH&&q.p.s<T+9*cwH&&cwBaseOf(q.p.base)==='SEL');
               for(const q of L)for(const m of [240,300,360,420,480]){const S=[{id:q.G[0].x.l.id,fn:q.G[0].g.fl,kind:'dl',min:m}],R2=cwOcCalc(T,S),x=R2.rows.find(y=>y.q.p.id===q.p.id);if(!x||x.st!=='v'||!x.F.some(v=>v.f.some(f=>f.duty===q.p.id)))continue;const a=cwOcAlt(R2,x);if(a.sby.some(s=>s.cands.length)&&a.rep&&a.rep.ok)return {pid:q.p.id,code:q.p.code,fn:q.G[0].g.fl,fn2:q.G[1].g.fl,min:m,n:L.length};}return {n:L.length};})()""")
             print('    ',c);ck('가정에 쓸 근무 찾음',bool(c.get('pid')),c)

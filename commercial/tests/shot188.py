@@ -1,4 +1,4 @@
-# 3.75.0 年末調整 작업 화면: 새 작업(年末調整) → 계산 → 사람 창(계산표 · 申告 입력 · 저장 후 다시 계산) (PC · 휴대폰)
+# 3.75.0 年末調整 작업 화면: 새 작업(年末調整) → 계산 → 직원 창(계산표 · 申告 입력 · 저장 후 다시 계산) (PC · 휴대폰)
 import asyncio,json,os,re,subprocess,time,urllib.request,urllib.parse
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8889;U=f'http://localhost:{PORT}/'
@@ -47,7 +47,7 @@ async def main():
                 await A.fill('[data-nc="ins.lifeN"]','80000');await A.fill('[data-nc="dep.ippan"]','1')
                 if dv=='폰':
                     m=await A.evaluate("(()=>{const d=document.querySelector('.pynenbox');return {sw:document.documentElement.scrollWidth,mx:Math.max(...[...d.querySelectorAll('input,button,td')].map(e=>e.getBoundingClientRect().right)),wrap:[...d.querySelectorAll('.wkpick')].some(e=>e.getBoundingClientRect().height>44)}})()")
-                    chk(m['sw']<=390 and m['mx']<=392 and not m['wrap'],'폰: 年末調整 사람 창 — 넘침 · 단추 줄바꿈 없음',m);await A.screenshot(path=os.path.join(HERE,'shot188_ph.png'))
+                    chk(m['sw']<=390 and m['mx']<=392 and not m['wrap'],'폰: 年末調整 직원 창 — 넘침 · 단추 줄바꿈 없음',m);await A.screenshot(path=os.path.join(HERE,'shot188_ph.png'))
                 await A.click('[data-ncx=save]');await A.wait_for_function("document.querySelector('.pynen')&&document.querySelector('.pynen').textContent.includes('配偶者')",timeout=20000)
                 t1=await A.evaluate("document.querySelector('.pynen').textContent");v1=await A.evaluate("document.querySelector('[data-nc=spInc]').value")
                 chk('基礎控除' in t0 and '年調年税額' in t0 and '엔 단위' in m1 and '配偶者(特別)控除' in t1 and '生命保険料控除' in t1 and '扶養控除' in t1 and v1=='500,000',f'{dv}: 계산표 · 「10만」 거절 · 申告 저장 → 配偶者 · 生命保険 · 扶養 공제 반영 · 값 유지',[t0[:120],m1,t1[:300],v1])

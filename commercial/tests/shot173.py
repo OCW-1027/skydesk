@@ -45,7 +45,7 @@ async def main():
                     await A.fill('[data-pe=f1]','OZ999');await A.fill('[data-pe=to1]','NRT');await A.click('[data-cw=pedsave]');await A.wait_for_timeout(2500);t15=await A.inner_text('#cwMain')
                     chk('이동 확인 필요' in t15 and 'NRT에서 베이스' in t15,'W546-08 샤먼 → 나리타 타사 편승만 넣으면 「이동 확인 필요」(나리타에서 베이스로) 유지',[t15[:300]])
                     await A.click('[data-cw=pedit]');await A.wait_for_selector('[data-pe=to1]');await A.fill('[data-pe=to1]','ICN');await A.click('[data-cw=pedsave]');await A.wait_for_timeout(2500);t2=await A.inner_text('#cwMain')
-                    chk(pv==['XMN','ICN',True] and '이동 확인 필요' not in t2 and 'OZ999' in t2 and '타사 편승' in t2,'종료 후 이동 구간 추가(XMN → ICN · 타사 편승 기본) · 저장 뒤 이동 확인 필요 사라짐',[pv,t2[:400]])
+                    chk(pv==['XMN','ICN',True] and '이동 확인 필요' not in t2 and 'OZ999' in t2 and '타사 편승' in t2,'종료 후 이동 구간 추가(XMN → ICN · 타사 편승 기본) · 저장 후 이동 확인 필요 사라짐',[pv,t2[:400]])
                 await cx.close()
             await b.close()
         chk(not E,'화면 오류 없음',E[:3])

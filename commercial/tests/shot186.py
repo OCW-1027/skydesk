@@ -27,7 +27,7 @@ async def main():
                 await A.evaluate("go('hrm')");await A.wait_for_selector('[data-hm=stat]',timeout=30000);await A.click('[data-hm=stat]');await A.wait_for_selector('.hstr',timeout=15000)
                 r=await A.evaluate("(()=>{const s=document.querySelector('.hstr'),sec=s.closest('.mysec');return {bars:s.querySelectorAll('.hsbj,.hsbo').length,hit:s.querySelectorAll('.hshit').length,pts:s.querySelector('.hsln').getAttribute('points').split(' ').length,ttl:sec.querySelector('h4').textContent,lg:sec.querySelector('.hslg').textContent,tip:s.querySelector('.hshit title').textContent,sw:document.documentElement.scrollWidth,sr:s.getBoundingClientRect().right}})()")
                 chk(r['hit']==24 and r['pts']==24 and r['bars']>0 and '입퇴사 추이' in r['ttl'] and '재직 인원' in r['lg'] and '입사' in r['tip'] and r['sw']<=w and r['sr']<=w+1,f'{dv}: 입퇴사 추이 — 24개월 선 · 막대 · 범례 · 칸마다 수치',r)
-                await A.click('.hstd summary');n=await A.evaluate("document.querySelectorAll('.hstd tbody tr').length");chk(n==24,f'{dv}: 표로 보기 24줄',n)
+                await A.click('.hstd summary');n=await A.evaluate("document.querySelectorAll('.hstd tbody tr').length");chk(n==24,f'{dv}: 표로 보기 24행',n)
                 if dv=='폰':
                     m=await A.evaluate("(()=>({sw:document.documentElement.scrollWidth,wrap:[...document.querySelectorAll('.hsxl .btn,.hsxl .wkpick')].some(e=>e.getBoundingClientRect().height>44)}))()")
                     chk(m['sw']<=390 and not m['wrap'],'폰: 넘침 · 단추 줄바꿈 없음',m);await A.locator('.hstr').screenshot(path=os.path.join(HERE,'shot186_ph.png'))
@@ -36,7 +36,7 @@ async def main():
                     d=await dl.value;pth='/tmp/shot186a.xlsx';await d.save_as(pth);z=zipfile.ZipFile(pth);names=z.namelist();wb=z.read('xl/workbook.xml').decode();s1=z.read('xl/worksheets/sheet1.xml').decode()
                     import openpyxl;W=openpyxl.load_workbook(pth);ws=W.worksheets[0];hd=[c.value for c in ws[1]];nr=ws.max_row
                     _,ex,_=call('GET','hr/export',None,ck)
-                    chk(d.suggested_filename.endswith('.xlsx') and len(W.worksheets)==10 and hd[:2]==['사번','이름'] and nr==st_n+1 and W.worksheets[1].title=='가족사항' and ws.freeze_panes=='A2','PC: 엑셀 — 시트 10개(기본 + 인사기록카드 9) · 첫 줄 고정 · 전체 인원',[d.suggested_filename,[x.title for x in W.worksheets],hd[:3],nr,st_n,ws.freeze_panes])
+                    chk(d.suggested_filename.endswith('.xlsx') and len(W.worksheets)==10 and hd[:2]==['사번','이름'] and nr==st_n+1 and W.worksheets[1].title=='가족사항' and ws.freeze_panes=='A2','PC: 엑셀 — 시트 10개(기본 + 인사기록카드 9) · 첫 행 고정 · 전체 인원',[d.suggested_filename,[x.title for x in W.worksheets],hd[:3],nr,st_n,ws.freeze_panes])
                     await A.click('[data-hm=xout]');pr=await A.evaluate("document.querySelector('[data-hm=xout]').getAttribute('aria-pressed')")
                     async with A.expect_download(timeout=120000) as dl2:await A.click('[data-hm=xlsx]')
                     await (await dl2.value).save_as('/tmp/shot186b.xlsx');W2=openpyxl.load_workbook('/tmp/shot186b.xlsx');n2=W2.worksheets[0].max_row;sts=set(c.value for c in W2.worksheets[0]['L'][1:])

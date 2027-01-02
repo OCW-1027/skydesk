@@ -34,7 +34,7 @@ async def main():
         # S36-02
         call('POST','me/profile',{'mob':'090-1111-2222','mob_open':False},ckx)
         us=call('GET','admin/users',None,cka)[1]['users'];ux=[u for u in us if u['id']==xid][0];chk(ux['mob']=='' and ux['lid']=='u01' and ux['mob_open']==0,'S36-02 관리자 사용자 목록: 비공개 휴대폰 없음 · ID는 보임',ux)
-        ua=[u for u in call('GET','sync?ev=0',None,cka)[1]['users'] if u['id']==xid][0];chk(ua['mob']=='','S36-02 관리자 동기화 사람 목록에도 없음',ua.get('mob'))
+        ua=[u for u in call('GET','sync?ev=0',None,cka)[1]['users'] if u['id']==xid][0];chk(ua['mob']=='','S36-02 관리자 동기화 직원 목록에도 없음',ua.get('mob'))
         chk(call('GET','me',None,ckx)[1]['me']['mob']=='090-1111-2222','S36-02 본인은 보임')
         call('POST','me/profile',{'mob':'090-1111-2222','mob_open':True},ckx);ux=[u for u in call('GET','admin/users',None,cka)[1]['users'] if u['id']==xid][0];chk(ux['mob']=='090-1111-2222','S36-02 공개하면 관리자 목록에도 보임',ux.get('mob'))
         # S36-03
@@ -47,7 +47,7 @@ async def main():
         # S36-05
         st,j,_=call('POST','dm',{'uids':[xid]},cka);dm=j['id']
         st,j,_=call('POST','msgs',{'ch':dm,'x':'@운항지원팀 안내 참고 @채널','ment':['d:운항지원팀']},cka);chk(j['msg']['ment']=='','S36-05 DM: 조직 · @채널 언급 저장 안 함',j['msg']['ment'])
-        st,j,_=call('POST','msgs',{'ch':dm,'x':'@강운항 확인해 주세요','ment':[xid]},cka);chk(j['msg']['ment']==xid,'S36-05 DM: 사람 언급은 그대로',j['msg']['ment'])
+        st,j,_=call('POST','msgs',{'ch':dm,'x':'@강운항 확인해 주세요','ment':[xid]},cka);chk(j['msg']['ment']==xid,'S36-05 DM: 직원 언급은 그대로',j['msg']['ment'])
         # ── 화면
         async with async_playwright() as p:
             b=await p.chromium.launch()

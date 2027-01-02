@@ -1,6 +1,6 @@
 # 3.31.3: GPT 15차 검수(S15-01 · S15-02) 재현값 고정
 #  S15-01 자동 월(항공포털 일자별 합계) 재수신이 실패해도 이미 반영한 달의 여객 유지 · 회복 때 한 번만 반영
-#  S15-02 실측 월 목록 요청이 실패해도 전에 받은 실측 월로 집계 · 1분 뒤 재진입에서 다시 받음
+#  S15-02 실측 월 목록 요청이 실패해도 전에 받은 실측 월로 집계 · 1분 후 재진입에서 다시 받음
 import asyncio,json,os,re
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__))

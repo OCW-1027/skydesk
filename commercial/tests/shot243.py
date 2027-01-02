@@ -70,14 +70,14 @@ try:
         r=A2.evaluate("({more:(document.querySelector('.ssodlg #ssoMore')||{}).textContent||'',lim:(document.querySelector('.ssodlg #ssoLim')||{}).textContent||'',rows:document.querySelectorAll('.ssodlg [data-ssoun]').length,btn:document.querySelector('.ssodlg #ssoMoreL').textContent,full:(document.querySelector('.ssodlg #ssoFull')||{}).textContent||''})")
         A2.click('#ssoMoreL');A2.wait_for_timeout(300);r['rows2']=A2.locator('.ssodlg [data-ssoun]').count();A2.click('#ssoMoreL');A2.wait_for_timeout(300);r['rows3']=A2.locator('.ssodlg [data-ssoun]').count();r['btn3']=A2.locator('.ssodlg #ssoMoreL').count();c2.close();return r
     r=fake('')
-    chk('6,000' in r['more'] and '오늘 3회' in r['lim'] and '최근 7일 9회' in r['lim'] and r['rows']==100 and r['rows2']==200 and r['rows3']==230 and r['btn3']==0 and '100 / 230' in r['btn'] and '가득' in r['full'],'C3b 연결 관리 창: 기록 잘림 안내 · 한도 초과 횟수 · 요청 가득 참 안내 · 연결된 직원 100명씩 더 보기',r)
+    chk('6,000' in r['more'] and '오늘 3회' in r['lim'] and '최근 7일 9회' in r['lim'] and r['rows']==100 and r['rows2']==200 and r['rows3']==230 and r['btn3']==0 and '100 / 230' in r['btn'] and '접수 한도' in r['full'],'C3b 연결 관리 창: 기록 잘림 안내 · 한도 초과 횟수 · 요청 가득 참 안내 · 연결된 직원 100명씩 더 보기',r)
     r=fake('en');ko=re.compile('[가-힣]')
     chk(r['more'] and r['lim'] and r['full'] and not ko.search(r['more']+r['lim']+r['full']+r['btn']) and r['rows3']==230,'C3c 영어: 같은 안내 3가지 · 더 보기 단추에 한국어 없음',r)
     A.screenshot(path='/tmp/sso_admin_ko.png')
     ov=A.evaluate("(()=>{const d=document.querySelector('#mgDlg .mgdb').getBoundingClientRect();return [Math.round(d.width),d.right<=innerWidth+1,[...document.querySelectorAll('.ssodlg button')].every(b=>b.getBoundingClientRect().height<40)]})()");chk(ov[1] and ov[2],'C4 창이 화면 안 · 단추 글자 줄바꿈 없음',ov)
     A.click('.ssodlg [data-ssook]');A.wait_for_selector('#cfm:not([hidden])');q=A.inner_text('#cfmMsg');A.click('#cfmOk');A.wait_for_function("document.getElementById('ssoMsg').textContent.includes('연결했습니다')",timeout=10000)
     chk('duri@corp.test' in q and '이두리' in q and '본인이 맞는지' in q and A.locator('.ssodlg [data-ssook]').count()==0 and A.locator('.ssodlg [data-ssoun]').count()==2,'C5 승인(확인 창) → 요청이 사라지고 연결 2명',q)
-    sso(D);D.wait_for_function(READY,timeout=120000);chk(D.evaluate("window.__g.GS.me.lid")=='d2','C6 승인 뒤 다시 누르면 로그인')
+    sso(D);D.wait_for_function(READY,timeout=120000);chk(D.evaluate("window.__g.GS.me.lid")=='d2','C6 승인 후 다시 누르면 로그인')
     # 4. 연결 해제 → 그 직원의 화면은 로그인 화면으로
     A.click('.ssodlg tr:has-text("이두리") [data-ssoun]');A.wait_for_selector('#cfm:not([hidden])');A.click('#cfmOk');A.wait_for_function("document.getElementById('ssoMsg').textContent.includes('해제했습니다')",timeout=10000)
     st=api(D,'GET','me')['status'];chk(st==401 and A.locator('.ssodlg [data-ssoun]').count()==1,'D1 연결 해제 → 그 직원의 세션 종료(401)',st)
@@ -103,7 +103,7 @@ try:
     c4,X=ctx('access_denied');sso(X);v=view(X);chk(v['view']=='login' and v['msg']=='로그인이 취소되었습니다.' and v['q']=='','F1 회사 계정 화면에서 취소 → 안내',v)
     WHO[c4]='server_error';sso(X);v=view(X);chk('로그인하지 못했습니다' in v['msg'],'F2 회사 계정 쪽 오류 → 안내',v)
     WHO[c4]={'sub':'sub-x','email':'x@other.test'};sso(X);v=view(X);chk('로그인하지 못했습니다' in v['msg'] and v['view']=='login','F3 허용 도메인 밖 → 안내(사유는 화면에 드러내지 않음)',v)
-    X.goto(URL+'?sso=full');X.wait_for_selector('#lg_login:not([hidden])',timeout=60000);v=view(X);chk('접수할 수 없습니다' in v['msg'] and '연결을 요청' not in v['msg'] and v['q']=='','F3a 연결 요청이 가득 찼을 때: 「접수할 수 없음」 안내(승인 대기 안내가 아님)',v)
+    X.goto(URL+'?sso=full');X.wait_for_selector('#lg_login:not([hidden])',timeout=60000);v=view(X);chk('접수할 수 없습니다' in v['msg'] and '연결을 요청' not in v['msg'] and v['q']=='','F3a 연결 요청이 접수 한도에 도달을 때: 「접수할 수 없음」 안내(승인 대기 안내가 아님)',v)
     X.goto(URL+'?sso=%3Cimg%20src%3Dx%3E');X.wait_for_selector('#lg_login:not([hidden])',timeout=60000);v=view(X);chk(v['msg']=='' and v['q']=='','F4 주소의 sso 값은 정해진 것만 받음',v)
     # 7. Garrula 단독 앱
     c5,G=ctx({'sub':'sub-hana','email':'hana@corp.test'},path='garrula/');v=view(G);chk(v['sso'],'G1 Garrula 로그인 화면에도 단추');sso(G);G.wait_for_function(READY,timeout=120000);chk(G.evaluate("location.pathname")=='/garrula/' and G.evaluate("window.__g.GS.me.lid")=='h1','G2 Garrula에서 시작하면 Garrula로 돌아와 로그인')

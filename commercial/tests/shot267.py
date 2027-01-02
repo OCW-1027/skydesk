@@ -73,7 +73,7 @@ async def main():
             await M.evaluate('__fl.end()');o=await walk(M,'chat',{1:'연습'},stop=2,shots=(0,1,2));print('m chat',o);await M.evaluate('__fl.end()')
             # 영어
             await A.click('.abr button:text-is("EN")');await A.wait_for_timeout(4000)
-            await A.evaluate("__fl.start('leave')");await A.wait_for_timeout(1500);T=await A.evaluate("__fl.list().map(f=>[f.t,...f.s.flatMap(s=>[s[2],s[3]])]).flat().join('|')+document.getElementById('flwCard').innerText");ck('영어로 바뀜','Request leave' in T,T[:80]);ck('영어: 한국어가 하나도 없음',not re.search('[가-힣]',T),(re.findall('[^|]*[가-힣][^|]*',T) or [''])[:3]);await A.screenshot(path=f'{SH}/267_en.png')
+            await A.evaluate("__fl.start('leave')");await A.wait_for_timeout(1500);T=await A.evaluate("__fl.list().map(f=>[f.t,...f.s.flatMap(s=>[s[2],s[3]])]).flat().join('|')+document.getElementById('flwCard').innerText");ck('영어로 변경됨','Request leave' in T,T[:80]);ck('영어: 한국어가 하나도 없음',not re.search('[가-힣]',T),(re.findall('[^|]*[가-힣][^|]*',T) or [''])[:3]);await A.screenshot(path=f'{SH}/267_en.png')
             ck('화면 오류 없음',not errs,errs[:4]);await b.close()
     finally:srv.terminate()
     print('실패',bad);raise SystemExit(1 if bad else 0)

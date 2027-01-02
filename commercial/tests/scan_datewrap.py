@@ -117,7 +117,7 @@ async def main():
                     if found:
                         await scan(A,dv+' 증명서');pr=await A.query_selector('[data-ce="print"]')
                         if not pr: err('cert: 인쇄 단추 없음')
-                        if pr:   # W473-11: 인쇄 창을 닫지 않게 한 뒤 인쇄 영역 안에서 측정 · 날짜 수 확인
+                        if pr:   # W473-11: 인쇄 창을 닫지 않게 한 후 인쇄 영역 안에서 측정 · 날짜 수 확인
                             await A.evaluate("window.print=()=>{};window.__st=window.setTimeout;window.setTimeout=(f,t)=>t===1500?0:window.__st(f,t)");await pr.evaluate('e=>e.click()');await A.wait_for_timeout(500);await A.emulate_media(media='print')
                             nd=await A.evaluate("(()=>{const w=document.getElementById('wkPrn');return w&&!w.hidden&&w.offsetParent!==null?(w.innerText.match(/\\d{4}년\\s*\\d{1,2}월\\s*\\d{1,2}일/g)||[]).length:-1})()")
                             if nd<2: err('cert: 인쇄 영역의 날짜 '+str(nd)+'개')
@@ -127,7 +127,7 @@ async def main():
                 try:   # 인사 관리 → 직원 인사 카드
                     await A.evaluate("go('hrm')");await A.wait_for_timeout(2000);await jc(A,'section.page:not([hidden]) [data-hm="sel"]');await A.wait_for_timeout(1800);await scan(A,dv+' 인사 카드')
                 except Exception as e: err('hrm card',str(e)[:100])
-                for pgk in ('wk','bd','sv','ct','rs','trn','cert','crw','pay'):   # 3.50.1: 등록 · 신청 · 기안 화면(입력 칸 · 저장 단추 간격) — 화면마다 새 창에서
+                for pgk in ('wk','bd','sv','ct','rs','trn','cert','crw','pay'):   # 3.50.1: 등록 · 신청 · 기안 화면(입력 항목 · 저장 단추 간격) — 화면마다 새 창에서
                     try:
                         N=await open_as(cka,w,h,pgk);await N.wait_for_timeout(2000)
                         if await N.evaluate("(()=>{const b=document.querySelector('section.page:not([hidden]) .gwnew, section.page:not([hidden]) [data-v=\"new\"]');if(!b||!b.offsetParent)return 0;b.click();return 1})()"):

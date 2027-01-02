@@ -1,5 +1,5 @@
 # 3.35.3: GPT 23차 독립 검수(S23-01 · 02)
-# S23-01 같은 시각 · 같은 사람의 기종 메모 Ea → FB(31진 해시가 같은 문자열)도 대장 서명이 바뀜 · 같은 내용이면 그대로 · 파일에는 서명 문자열을 쓰지 않음
+# S23-01 같은 시각 · 같은 직원의 기종 메모 Ea → FB(31진 해시가 같은 문자열)도 대장 서명이 변경됨 · 같은 내용이면 그대로 · 파일에는 서명 문자열을 쓰지 않음
 # S23-02 성공 이력 없이 첫 자동 월 요청이 503이면 연계 현황 시장 · 경쟁 자료는 「대기」 유지, 정상 수신 뒤 「정상」
 import asyncio,json,os,re
 from playwright.async_api import async_playwright
@@ -41,7 +41,7 @@ async def main():
         await pg.evaluate(PREP);await pg.evaluate("go('mkt')");await pg.wait_for_function("!__tw.f().MK().busy&&!!__tw.f().MK().d",timeout=240000)
         o=await pg.evaluate(JS);print(json.dumps(o,ensure_ascii=False)[:1200])
         s=o['s1'];chk(s['coll'],'시험 입력(Ea · FB)이 31진 해시 충돌 사례',s['coll'])
-        chk(s['n']==1 and s['t']=='FB','S23-01 같은 시각 · 같은 사람 동률 병합으로 FB 채택',s)
+        chk(s['n']==1 and s['t']=='FB','S23-01 같은 시각 · 같은 직원 동률 병합으로 FB 채택',s)
         chk(s['diff'],'S23-01 메모 Ea → FB면 대장 서명이 바뀜(파일 다시 씀)',s)
         chk(s['same'],'S23-01 같은 내용을 다시 받으면 서명 그대로',s)
         chk(s['file'],'S23-01 서명 문자열은 파일 내용에 들어가지 않음',s)

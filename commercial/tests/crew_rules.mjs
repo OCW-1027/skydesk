@@ -7,7 +7,7 @@ const B = Date.UTC(2027, 0, 4, 0, 0), at = (day, h, m) => B + day * D + h * H + 
 let seq = 0;
 // 비행 근무: 보고 시각 s, 구간 [[출발, 도착, from, to, dh?]], 근무 끝 = 마지막 도착 + post(분)
 const flt = (s, legs, o) => { o = o || {}; const lg = legs.map(l => ({ dep: l[0], arr: l[1], from: l[2] || 'ICN', to: l[3] || 'NRT', dh: !!l[4] })); return Object.assign({ id: 'D' + (++seq), kind: 'flt', s, e: lg[lg.length - 1].arr + (o.post == null ? 30 : o.post) * M, legs: lg, comp: 'C1F1' }, o); };
-// 보고 후 1시간 뒤 출발하는 한 구간 비행: 승무 ft분, 비행근무 = 60 + ft분
+// 보고 후 1시간 후 출발하는 한 구간 비행: 승무 ft분, 비행근무 = 60 + ft분
 const one = (s, ftMin, o) => flt(s, [[s + H, s + H + ftMin * M, (o && o.from) || 'ICN', (o && o.to) || 'NRT']], o);
 const gnd = (s, min, kind) => ({ id: 'G' + (++seq), kind: kind || 'gnd', s, e: s + min * M });
 const P = { id: 'p1', role: 'fc', base: 'ICN' }, PC = { id: 'c1', role: 'cc', base: 'ICN' };
@@ -65,12 +65,12 @@ for (const [comp, ft, fdp] of [['C1', 8, 13], ['C1F1', 8, 13], ['C1F1E1', 12, 15
   r = run(P, L); t('섞이면 많이 적용된 편성(2명 쪽이 많음 → 100)', has(r, 'FC_FT28') && get(r, 'FC_FT28').lim === 100, r.findings);
   L = mk(126, 480, 2.6); r = run(P, L, null, { known: B - 400 * D });   // 8시간 × 126 = 1008
   t('365일 1,000시간 초과는 126번째에', has(r, 'FC_FT365', L[125].id) && !has(r, 'FC_FT365', L[124].id) && get(r, 'FC_FT365').val === 1008, r.findings.slice(0, 3));
-  t('그 밖의 알림 없음', codes(r) === 'FC_FT365', codes(r));
+  t('기타 알림 없음', codes(r) === 'FC_FT365', codes(r));
 }
 /* ── 제3호: 근무시간 ── */
 { let L = [0, 1, 2, 3, 4].map(i => gnd(at(i, 0), 720)); t('7일 60:00 통과', codes(run(P, L)) === '');
   L[4] = gnd(at(4, 0), 721); let r = run(P, L); t('7일 60:01 초과', has(r, 'FC_DUTY7', L[4].id) && r.findings.length === 1, r.findings);
-  L = [0, 1, 2, 3, 4].map(i => gnd(at(i, 0), 720)).concat([gnd(at(7, 0) + M, 60)]); t('7일 창 밖이면 통과', !has(run(P, L), 'FC_DUTY7'));   // 첫 근무 시작에서 7일 + 1분 뒤 시작 → 같은 창에 59분 걸림
+  L = [0, 1, 2, 3, 4].map(i => gnd(at(i, 0), 720)).concat([gnd(at(7, 0) + M, 60)]); t('7일 창 밖이면 통과', !has(run(P, L), 'FC_DUTY7'));   // 첫 근무 시작에서 7일 + 1분 후 시작 → 같은 창에 59분 걸림
   L = []; for (let w = 0; w < 4; w++) for (let i = 0; i < 4; i++) L.push(gnd(at(w * 7 + i, 0), 713));   // 16 × 11:53 = 190:08
   r = run(P, L); t('28일 190시간 초과', has(r, 'FC_DUTY28') && !has(r, 'FC_DUTY7'), r.findings);
   L = []; for (let w = 0; w < 4; w++) for (let i = 0; i < 4; i++) L.push(gnd(at(w * 7 + i, 0), 712)); t('28일 189:52 통과', codes(run(P, L)) === '');

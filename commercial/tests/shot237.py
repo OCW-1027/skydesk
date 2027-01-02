@@ -81,15 +81,15 @@ def run(browser):
     b.locator('#bcsOut [data-bcsall="D"]').click()
     check(b.locator('#bcsOut [data-bcsk]:checked').count() == 1 and not b.locator('#bcsUpSel').is_disabled(), '「모두 선택」(다름)')
 
-    # 3) 비교 뒤 기기 자료가 바뀌면 「선택한 행 업로드」는 멈춤
+    # 3) 비교 뒤 기기 자료가 변경되면 「선택한 행 업로드」는 멈춤
     b.evaluate("setI('VL1005|2027-01-10|ICN',{dt:99});dbBump()"); s0 = seq(); b.locator('#bcsUpSel').click(); b.wait_for_timeout(300); msg = busy(b)
-    check(seq() == s0 and '다시 비교' in msg and b.locator('#bcsOut [data-bcsk]').count() == 0, '비교 뒤 기기 자료가 바뀌면 올리지 않고 다시 비교 안내', msg)
+    check(seq() == s0 and '다시 비교' in msg and b.locator('#bcsOut [data-bcsk]').count() == 0, '비교 뒤 기기 자료가 변경되면 올리지 않고 다시 비교 안내', msg)
 
-    # 4) 비교 뒤 서버가 바뀐 행의 차이 보기 · 서버에서 삭제된 행
+    # 4) 비교 뒤 서버가 변경된 행의 차이 보기 · 서버에서 삭제된 행
     msg = act(b, '#bcsCmp')
     a.evaluate("setI('VL1001|2027-01-10|ICN',{dt:77})"); act(a, '#bcsCmp'); act(a, '#bcsUp')
     b.locator('#bcsOut [data-bcsdf="inst|VL1001|2027-01-10|ICN"]').click(); b.wait_for_function("/다시 비교/.test(document.querySelector('#bcsOut .bcsdr')?.textContent||'')")
-    check(True, '비교 뒤 서버 값이 바뀐 행 → 「다시 비교」 안내(옛 값으로 비교하지 않음)')
+    check(True, '비교 뒤 서버 값이 변경된 행 → 「다시 비교」 안내(옛 값으로 비교하지 않음)')
     rv = [w for w in A.request.post(U + 'api/g/bc/rows', headers=H, data={'keys': [['inst', 'VL1002|2027-01-10|ICN']]}).json()['rows']][0]['rv']
     assert A.request.post(U + 'api/g/bc/save', headers=H, data={'rid': secrets.token_hex(8), 'rows': [{'tb': 'inst', 'k': 'VL1002|2027-01-10|ICN', 'rv': rv, 'del': 1}]}).ok
     msg = act(b, '#bcsCmp'); row = b.locator('#bcsOut tr', has=b.locator('[data-bcsk="inst|VL1002|2027-01-10|ICN"]'))

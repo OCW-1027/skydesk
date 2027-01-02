@@ -14,7 +14,7 @@ try:
         def lg(P):P.goto(U);P.wait_for_function("!document.getElementById('login').classList.contains('lgpre')",timeout=120000);P.fill('#lgId','ocw');P.fill('#lgPw','Garrula-2026');P.click('#lgGo')
         lg(A);A.wait_for_function("document.getElementById('login').hidden&&window.__g&&window.__g.GS.on",timeout=60000);A.wait_for_timeout(1500)
         import sqlite3;x=sqlite3.connect(DB,timeout=20);x.execute("UPDATE sessions SET u=u-90000000,exp=exp");x.commit();x.close();open(Q,'w').write('1')
-        r=A.evaluate("async()=>{const a=await window.__g.gApi('GET','me'),b=await window.__g.gApi('POST','guide',{v:{fav:[],done:[],sec:[],it:{}}});return [a.ok,a.status,b.status,b.quota,b.err]}");ck('로그인해 둔 사람은 조회됨',r[0] is True,r);ck('저장은 503과 한도 안내',r[2]==503 and r[3]==1 and '오전 9시' in r[4],r)
+        r=A.evaluate("async()=>{const a=await window.__g.gApi('GET','me'),b=await window.__g.gApi('POST','guide',{v:{fav:[],done:[],sec:[],it:{}}});return [a.ok,a.status,b.status,b.quota,b.err]}");ck('로그인해 둔 직원은 조회됨',r[0] is True,r);ck('저장은 503과 한도 안내',r[2]==503 and r[3]==1 and '오전 9시' in r[4],r)
         B=b.new_context().new_page();B.route(re.compile(r'https?://(?!localhost)'),lambda r:r.abort());lg(B);B.wait_for_timeout(1500);t=B.inner_text('#login');ck('새 로그인: 까닭을 알림','1일 저장 한도' in t,t);B.screenshot(path='/tmp/k/270_login.png')
         E=b.new_context();E.add_init_script("try{localStorage.setItem('sdLang','en')}catch(e){}");E=E.new_page();E.route(re.compile(r'https?://(?!localhost)'),lambda r:r.abort());lg(E);E.wait_for_timeout(1500);t=E.inner_text('#login');ck('영어 안내','daily write limit' in t,t)
         os.unlink(Q);lg(B);B.wait_for_function("document.getElementById('login').hidden",timeout=30000);ck('풀리면 바로 로그인됨',True);b.close()

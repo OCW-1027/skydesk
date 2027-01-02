@@ -46,12 +46,12 @@ async def main():
         chk(r['a']=={'s1':'ok','s2':'ok','f':9} and r['b']['t2']=='fail' and r['b']['midSt']=='fail' and r['b']['t1']=='ok' and r['b']['f']==2 and r['c']=={'u1':'none','u2':'none','st':'none'},
             'S9-01 늦게 온 실패는 새 자료를 덮지 않음 · 나중 요청이 실패한 경우 먼저 시작한 성공은 받아들임 · 늦게 온 실패가 나중의 「파일 없음」 기록을 변경하지 않음',r)
 
-        # ── S9-02 가: 답이 오지 않는 하루 요청 — 제한 시간 뒤 실패로 끝나고 진행 목록 · 화면 로딩이 풀림, 1분 뒤 다시 받을 수 있음 ──
+        # ── S9-02 가: 답이 오지 않는 하루 요청 — 제한 시간 뒤 실패로 끝나고 진행 목록 · 화면 로딩이 풀림, 1분 후 다시 받을 수 있음 ──
         r=await pg.evaluate("""(async()=>{const F=__tw.f(),S=F.MSUP(),d='2026-12-05';__prep({idx:%s,days:[d],from:d,to:d,got:['2026-10','2026-11','2026-12'],tmo:{d:300,m:300,i:300}});
           __mock((k,key,n)=>n===1?{v:'hang'}:{v:'ok',f:4});const t0=Date.now();F.supRender();const during={cb:Object.keys(S.cb||{}).length,loading:__scr().loading};const t=await __settle();const ms=Date.now()-t0;
           const o={during,ms,cb:Object.keys(S.cb||{}).length,lw:S.loadingW,st:S.c[d]&&S.c[d].st,need:F.msupNeedLoad([d]),loading:t.loading,miss:t.miss};S.c[d].at=Date.now()-61e3;F.supRender();const t2=await __settle();o.after=__flt(d);o.n=__n.d[d];o.loading2=t2.loading;__unmock();return o;})()"""%IDX)
         chk(r['during']=={'cb':1,'loading':True} and r['ms']<3000 and r['cb']==0 and not r['lw'] and r['st']=='fail' and r['need'] is False and not r['loading'] and '실시간 수집 수신 실패' in r['miss'] and r['after']==4 and r['n']==2 and not r['loading2'],
-            'S9-02 답이 오지 않는 하루 요청: 제한 시간 뒤 수신 실패로 조회 종료 · 진행 목록 비움 · 1분 뒤 재조회에서 받음',r)
+            'S9-02 답이 오지 않는 하루 요청: 제한 시간 뒤 수신 실패로 조회 종료 · 진행 목록 비움 · 1분 후 재조회에서 받음',r)
 
         # ── S9-02 나: 답이 오지 않는 월 요청 — 받지 못한 달로 끝나고 실시간 대체로 조회 종료 ──
         r=await pg.evaluate("""(async()=>{const F=__tw.f(),S=F.MSUP();__prep({idx:%s,days:['2026-11-05'],from:'2026-11-03',to:'2026-11-07',got:['2026-10','2026-12'],tmo:{d:300,m:300,i:300}});

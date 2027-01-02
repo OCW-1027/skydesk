@@ -27,10 +27,10 @@ async def main():
             await M.wait_for_timeout(500)
             w=await M.evaluate("({gate:document.getElementById('mgGate').hidden,local:window.__g.GS.local,has:typeof window.__g.back})")
             chk(w['has']=='function' and not w['gate'] and not w['local'],'메이커가 「Garrula 로그인으로」를 누르면 그 뒤에는 로그인 화면',w)
-            # 같은 창에서 다른 계정으로 바뀌면 자동 시연판이 풀림
+            # 같은 창에서 다른 계정으로 변경되면 자동 시연판이 풀림
             M2=await page('MAKER');await M2.evaluate("DB.ui.uid='U2';go('todo');go('msg')");await M2.wait_for_timeout(500)
             z=await M2.evaluate("({gate:document.getElementById('mgGate').hidden,local:window.__g.GS.local})")
-            chk(not z['gate'] and not z['local'],'메이커에서 다른 계정으로 바뀌면 자동 시연판이 풀리고 로그인 화면',z)
+            chk(not z['gate'] and not z['local'],'메이커에서 다른 계정으로 변경되면 자동 시연판이 풀리고 로그인 화면',z)
             # 3.44.2: 메이커에 Garrula ID 연결 → 시연판으로 돌리지 않고 로그인 화면(ID 채움) · 같은 비밀번호면 자동 로그인
             G=await page('MAKER')
             await G.evaluate("(()=>{go('cfg');})()");await G.wait_for_timeout(300)

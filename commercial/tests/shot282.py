@@ -52,18 +52,18 @@ def run(browser):
     check(srv('ZG100|2027-01-10|NRT') and srv('ZG102|2027-01-10|NRT') and not srv('ZG101|2027-01-10|ICN'), '담당 공항 계정: 담당 편은 저장 · 다른 공항 편 한 줄만 보류', st(s))
     s.click('#bclChip'); s.locator('#bclDlgL li').first.wait_for(); t = s.inner_text('#bclDlgL'); check('ZG101' in t and '담당 공항이 아닌' in t, '보류한 이유 표시', t[:200]); s.click('#bclDlgL [data-bclr="theirs"]'); s.wait_for_function("window.__bcl.bclStat().held===0"); check(s.evaluate("!DB.inst['ZG101|2027-01-10|ICN']"), '「서버 값 사용」 → 화면에서도 뺌')
 
-    # 3) 권한이 바뀜 → 보관 → 불러와서 확인 → 선택한 것만 저장
+    # 3) 권한이 변경됨 → 보관 → 불러와서 확인 → 선택한 것만 저장
     W, wu = acct('writer', '가상편집', 3); w = page(W, 'w'); ready(w); settle(w); w.route('**/api/g/bc/save', lambda q: q.abort())
     for i in range(5): edit(w, K(i), {'dt': 500 + i})
     w.wait_for_function("window.__bcl.BCL.off===1", timeout=15000); w.wait_for_timeout(1000); sql("UPDATE bc_meta SET v=CAST(v AS INTEGER)+1 WHERE k='acl_v'"); assert True
     w.unroute('**/api/g/bc/save'); w.evaluate("window.__bcl.bclRun()"); w.wait_for_function("DB.inst['%s'].dt===1&&window.__bcl.bclStat().ready" % K(0), timeout=20000); settle(w)
     check(srv(K(0))['d']['body']['dt'] == 1, '권한 표시가 바뀜: 보내지 않은 5건을 보내지 않고 화면은 서버 값')
-    w.evaluate("document.getElementById('mgDlg').hidden=true"); w.click('#bclChip'); w.locator('[data-bclb="put"]').wait_for(); t = w.inner_text('#bclDlgB'); check('5건' in t and '권한이 바뀔 때' in t, '상태 창에 보관한 변경 5건', t); w.screenshot(path='/tmp/s282_bak.png')
+    w.evaluate("document.getElementById('mgDlg').hidden=true"); w.click('#bclChip'); w.locator('[data-bclb="put"]').wait_for(); t = w.inner_text('#bclDlgB'); check('5건' in t and '권한이 변경될 때' in t, '상태 창에 보관한 변경 5건', t); w.screenshot(path='/tmp/s282_bak.png')
     w.click('[data-bclb="put"]'); w.wait_for_function("window.__bcl.bclStat().conf===5", timeout=10000); w.wait_for_timeout(1500); check(srv(K(1))['d']['body']['dt'] == 2 and w.evaluate("DB.inst['%s'].dt" % K(1)) == 501, '불러오면 화면에 표시 · 선택 전에는 서버에 저장하지 않음'); w.screenshot(path='/tmp/s282_conf.png')
     w.click('#bclDlgL [data-bclr="theirs"]'); w.wait_for_function("window.__bcl.bclStat().conf===4"); w.click('[data-bcla="mine"]'); cfm(w); w.wait_for_function("window.__bcl.bclStat().conf===0"); settle(w)
     v = [srv(K(i))['d']['body']['dt'] for i in range(5)]; check(sorted(v)[:1] == [1] and sum(1 for x in v if x >= 500) == 4 and not w.evaluate("window.__bcl.bclKv('bak').then(x=>x.length)"), '한 건은 서버 값 · 나머지 「모두 내 변경 저장」 · 보관 목록에서 빠짐', v)
 
-    # 4) 다른 계정의 보관 자료는 보이지 않음 · 초기화는 확인 뒤에만
+    # 4) 다른 계정의 보관 자료는 보이지 않음 · 초기화는 확인 후에만
     w.evaluate("window.__bcl.bclKv('bak',[{t:1,uid:'someone',why:'ctx',rows:[]}])"); w.evaluate("document.getElementById('mgDlg').hidden=true"); w.click('#bclChip'); w.wait_for_timeout(500); check(not w.inner_text('#bclDlgB').strip(), '다른 계정이 보관한 자료는 표시하지 않음'); w.evaluate("document.getElementById('mgDlg').hidden=true")
     w.evaluate("()=>{window.__bcl.BCL.ask=1;begin();for(const k of Object.keys(DB.inst).slice(0,2)){TX.inst[k]=DB.inst[k];delete DB.inst[k];}end();__tw.f().dirty();}") if False else None
     c0 = sql("SELECT COUNT(*) FROM bc_inst WHERE del=0")[0][0]; a.evaluate("go('cfg')"); a.click('#rsOps'); a.wait_for_timeout(300)

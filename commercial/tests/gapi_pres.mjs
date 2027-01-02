@@ -41,11 +41,11 @@ ck(sq.prepare(`SELECT v FROM meta WHERE k='ver'`).get().v === '44', '서버 판 
 /* 판 32 DB(색인 없음)에서 판 33으로 올라가면 색인이 생김 */
 sq.exec(`DROP INDEX users_seen; DROP INDEX users_bot`); sq.prepare(`UPDATE meta SET v='32' WHERE k='ver'`).run(); T.G.ok = 0; T.G.wait = 0;
 await call(A, 'GET', 'sync?ev=0'); const ix = sq.prepare(`SELECT name FROM sqlite_master WHERE type='index' AND name IN ('users_seen','users_bot')`).all().map(r => r.name).sort();
-ck(ix.join() === 'users_bot,users_seen' && sq.prepare(`SELECT v FROM meta WHERE k='ver'`).get().v === '44', '판 32 → 33: 접속 표시 색인 2개를 만든 뒤 판 기록', ix);
+ck(ix.join() === 'users_bot,users_seen' && sq.prepare(`SELECT v FROM meta WHERE k='ver'`).get().v === '44', '판 32 → 33: 접속 표시 색인 2개를 만든 후 판 기록', ix);
 /* W558-02: 가상 승무원이 최근 seen을 가져도 접속 표시에 안 나옴 */
 sq.prepare(`UPDATE users SET seen=? WHERE id='crw1'`).run(Date.now() - 1000);
 { const [, jx] = await call(A, 'GET', 'sync?ev=0'); ck(jx.on && !('crw1' in jx.on) && jx.on[A.id] === 1, 'W558-02 가상 승무원(demo=2)은 최근 seen이 있어도 제외', jx.on); }
-/* W558-01: 색인 확인 조회가 실패하면 판 33을 기록하지 않음(1분 뒤 다시) · 같은 이름 다른 정의는 다시 만듦 */
+/* W558-01: 색인 확인 조회가 실패하면 판 33을 기록하지 않음(1분 후 다시) · 같은 이름 다른 정의는 다시 만듦 */
 { sq.exec(`DROP INDEX users_bot`); sq.prepare(`UPDATE meta SET v='32' WHERE k='ver'`).run(); T.G.ok = 0; T.G.wait = 0;
   const op = GDB.prepare; let fail = 1; GDB.prepare = s => { if (fail && /FROM sqlite_master WHERE type='index' AND lower\(name\)=\?/.test(s)) { fail = 0; return { bind: () => ({ first: async () => { throw new Error('x'); } }) }; } return op(s); };
   await call(A, 'GET', 'sync?ev=0'); const v1 = sq.prepare(`SELECT v FROM meta WHERE k='ver'`).get().v; GDB.prepare = op;
@@ -53,11 +53,11 @@ sq.prepare(`UPDATE users SET seen=? WHERE id='crw1'`).run(Date.now() - 1000);
   ck(v1 === '32' && v2 === '44' && n2 === 2, 'W558-01 색인 확인 조회 실패 → 판 32 유지, 다음 시도에서 색인 2개 · 판 33', [v1, v2, n2]); }
 { sq.exec(`DROP INDEX users_seen; CREATE INDEX users_seen ON users(nm)`); sq.prepare(`UPDATE meta SET v='32' WHERE k='ver'`).run(); T.G.ok = 0; T.G.wait = 0;
   await call(A, 'GET', 'sync?ev=0'); const r = sq.prepare(`SELECT sql FROM sqlite_master WHERE type='index' AND name='users_seen'`).get(), v = sq.prepare(`SELECT v FROM meta WHERE k='ver'`).get().v;
-  ck(/users\s*\(\s*seen\s*\)/i.test(r.sql) && v === '44', 'W558-01 이름은 같고 열이 다른 색인(users(nm))은 지우고 users(seen)으로 다시 만든 뒤 판 33', [r.sql, v]); }
+  ck(/users\s*\(\s*seen\s*\)/i.test(r.sql) && v === '44', 'W558-01 이름은 같고 열이 다른 색인(users(nm))은 지우고 users(seen)으로 다시 만든 후 판 33', [r.sql, v]); }
 /* W559-01: 부분 색인(WHERE demo=1)은 다시 만듦 · [ ] 인용과 ASC는 같은 정의(지우지 않음). W559-02: 이름 대소문자가 달라도 찾아서 수정 */
 { sq.exec(`DROP INDEX users_seen; CREATE INDEX users_seen ON users(seen) WHERE demo=1`); sq.prepare(`UPDATE meta SET v='32' WHERE k='ver'`).run(); T.G.ok = 0; T.G.wait = 0;
   await call(A, 'GET', 'sync?ev=0'); const r = sq.prepare(`SELECT sql FROM sqlite_master WHERE name='users_seen'`).get(), v = sq.prepare(`SELECT v FROM meta WHERE k='ver'`).get().v;
-  ck(!/WHERE/i.test(r.sql) && v === '44', 'W559-01 부분 색인 users(seen) WHERE demo=1 → 전체 색인으로 다시 만든 뒤 판 33', [r.sql, v]); }
+  ck(!/WHERE/i.test(r.sql) && v === '44', 'W559-01 부분 색인 users(seen) WHERE demo=1 → 전체 색인으로 다시 만든 후 판 33', [r.sql, v]); }
 { sq.exec(`DROP INDEX users_bot; CREATE INDEX users_bot ON [users]([bot] ASC, demo)`); sq.prepare(`UPDATE meta SET v='32' WHERE k='ver'`).run(); T.G.ok = 0; T.G.wait = 0;
   await call(A, 'GET', 'sync?ev=0'); const r = sq.prepare(`SELECT sql FROM sqlite_master WHERE name='users_bot'`).get(), v = sq.prepare(`SELECT v FROM meta WHERE k='ver'`).get().v;
   ck(/\[bot\] ASC/.test(r.sql) && v === '44', 'W559-01 [ ] 인용 · ASC가 붙은 같은 정의는 지우지 않고 판 33', [r.sql, v]); }
@@ -68,6 +68,6 @@ sq.prepare(`UPDATE users SET seen=? WHERE id='crw1'`).run(Date.now() - 1000);
 for (const ddl of [`CREATE INDEX users_seen ON users(seen) /*note*/ WHERE demo=1`, `CREATE INDEX users_seen ON users(seen) -- note\n WHERE demo=1`]) {
   sq.exec(`DROP INDEX IF EXISTS users_seen; DROP INDEX IF EXISTS USERS_SEEN`); sq.exec(ddl); sq.prepare(`UPDATE meta SET v='32' WHERE k='ver'`).run(); T.G.ok = 0; T.G.wait = 0;
   await call(A, 'GET', 'sync?ev=0'); const r = sq.prepare(`SELECT sql FROM sqlite_master WHERE name='users_seen'`).get(), v = sq.prepare(`SELECT v FROM meta WHERE k='ver'`).get().v;
-  ck(!/WHERE/i.test(r.sql) && v === '44', 'W560-01 주석이 낀 부분 색인도 전체 색인으로 다시 만든 뒤 판 33 — ' + (ddl.includes('/*') ? '블록 주석' : '한 줄 주석'), [r.sql, v]); }
+  ck(!/WHERE/i.test(r.sql) && v === '44', 'W560-01 주석이 낀 부분 색인도 전체 색인으로 다시 만든 후 판 33 — ' + (ddl.includes('/*') ? '블록 주석' : '한 줄 주석'), [r.sql, v]); }
 fs.unlinkSync(tmp);
 console.log(`== gapi_pres: ${BAD.length ? 'FAIL ' + BAD.length : OKN + ' ok / 0 FAIL'}`, BAD); process.exit(BAD.length ? 1 : 0);

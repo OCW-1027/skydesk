@@ -26,7 +26,7 @@ async def main():
         # 현황 창
         await pg.click('#sfInsight');await pg.wait_for_timeout(300);print('1 insight unmet',await pg.locator('#sfaRes .sfaum tr[data-gd]').count(),(await pg.inner_text('#sfaRes .sfaum tr:nth-child(2)')).replace('\t',' | ') if await pg.locator('#sfaRes .sfaum tr[data-gd]').count() else '')
         await pg.click('#sfaRes .sfaum tr[data-gd] >> nth=0');await pg.wait_for_timeout(300);print('1 jump: dlg hidden',await ev("document.getElementById('sfaDlg').hidden"),'sel',await ev("SF.sel.length"))
-        # 2 빈칸만 채우기 + 잠금 + 직접 넣은 칸 유지
+        # 2 빈칸만 채우기 + 잠금 + 직접 입력한 칸 유지
         r=await ev("(()=>{const ids=sfRowIds();sfEditRos(R=>{for(const id of ids){const a=R.a[id];for(let d=11;d<=31;d++)delete a[d];}R.lk[ids[3]]={15:1};R.a[ids[3]][15]='T1';R.a[ids[5]][20]='D1';},'');const r=sfaDbg.run(%s,3);const R=sfRos(SF.ym,SF.stn);r.keep=[R.a[ids[3]][15],R.a[ids[5]][20],R.a[ids[0]][1]];return r;})()"%o(mode='fill'))
         print('2 fill:',fmt(r),'keep',r['keep'])
         # 3 부서만

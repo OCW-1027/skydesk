@@ -38,11 +38,11 @@ async def main():
             # 묶음 · 정렬 · 찾기
             for lv in ['a','r','ar']:
                 await pg.evaluate(f"document.querySelector('#mkxDlg .seg[data-g=lv] button[data-v={lv}]').click()");await pg.wait_for_timeout(400)
-                n=await pg.evaluate("document.querySelectorAll('#mkxDlg tbody tr').length");ck(n>=20,tag+f' 묶음 {lv} 표시({n}줄)')
+                n=await pg.evaluate("document.querySelectorAll('#mkxDlg tbody tr').length");ck(n>=20,tag+f' 묶음 {lv} 표시({n}행)')
             await pg.evaluate("document.querySelector('#mkxDlg .seg[data-g=sort] button[data-v=s]').click()");await pg.wait_for_timeout(400)
             await pg.fill('#mkxQ','KAL');await pg.wait_for_timeout(900)
             q=await pg.evaluate("[...document.querySelectorAll('#mkxDlg tbody tr td.l')].slice(0,30).map(t=>t.title)")
-            ck(len(q)>0 and all('KAL' in x for x in q),tag+f' 찾기 KAL → {len(q)}줄 모두 KAL')
+            ck(len(q)>0 and all('KAL' in x for x in q),tag+f' 찾기 KAL → {len(q)}행 모두 KAL')
             ov=await pg.evaluate("(()=>{const b=document.querySelector('#mkxDlg .gbox').getBoundingClientRect();return {l:b.left,r:b.right,w:innerWidth,sw:document.documentElement.scrollWidth};})()")
             ck(ov['l']>=0 and ov['r']<=ov['w']+1 and ov['sw']<=ov['w']+1,tag+f' 창이 화면 안({ov})')
             try: await pg.screenshot(path=os.path.join(HERE,f'shot115_{vw[0]}.png'),timeout=15000)

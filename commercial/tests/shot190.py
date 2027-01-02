@@ -1,4 +1,4 @@
-# 3.77.0 年末調整 직원 본인 申告(내 정보) → 급여 담당 화면 「본인 申告」 · 「申告 바뀜」 · 源泉徴収票 출력 (PC · 휴대폰)
+# 3.77.0 年末調整 직원 본인 申告(내 정보) → 급여 담당 화면 「본인 申告」 · 「申告 변경됨」 · 源泉徴収票 출력 (PC · 휴대폰)
 import asyncio,json,os,re,subprocess,time,urllib.request
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8889;U=f'http://localhost:{PORT}/'
@@ -41,7 +41,7 @@ async def main():
                     row=await A.evaluate(f"document.querySelector('.pytbl [data-py=slip][data-uid=\"{me}\"]').closest('tr').textContent")
                     await A.click(f'.pytbl [data-py=slip][data-uid="{me}"]');await A.wait_for_selector('.pynen',timeout=10000)
                     t1=await A.evaluate("document.querySelector('.pynenbox').textContent");v1=await A.evaluate("document.querySelector('[data-nc=\"dep.u16\"]').value")
-                    chk('본인 申告' in row and '본인 제출' in t1 and '配偶者(特別)控除' in t1 and '扶養控除' in t1 and v1=='2',f'PC: 급여 담당 화면 — 「본인 申告」 · 사람 창에 본인 제출 · 申告 반영',[row[-40:],v1])
+                    chk('본인 申告' in row and '본인 제출' in t1 and '配偶者(特別)控除' in t1 and '扶養控除' in t1 and v1=='2',f'PC: 급여 담당 화면 — 「본인 申告」 · 직원 창에 본인 제출 · 申告 반영',[row[-40:],v1])
                     async with cx.expect_page() as pi:await A.click('[data-ncx=gs]')
                     G=await pi.value;await G.wait_for_load_state();g=await G.evaluate("document.body.innerText")
                     chk('給与所得の源泉徴収票' in g and '오창우' in g and '支払金額' in g and '確定前' in g and '個人番号' in g and '有' in g,'PC: 源泉徴収票 출력(지급 · 控除 · 확정 전 표시 · 個人番号 없음 안내)',g[:300])
@@ -54,7 +54,7 @@ async def main():
                     st2,j2,_=call('POST','pay/nc/my',{'year':yr,'decl':{'sp':1,'dep':{'ippan':2}}},ck)
                     await A.evaluate("go('my')");await A.evaluate("go('pay')");await A.wait_for_selector('#pySide [data-v=list]',timeout=15000);await A.click('#pySide [data-v=list]');await A.click('[data-py=run]:has-text("年末調整")');await A.wait_for_selector(f'.pytbl [data-py=slip][data-uid="{me}"]',timeout=20000)
                     row2=await A.evaluate(f"document.querySelector('.pytbl [data-py=slip][data-uid=\"{me}\"]').closest('tr').textContent")
-                    chk(st2==200 and j2.get('draft')==1 and '申告 바뀜' in row2,'PC: 계산 뒤 다시 제출하면 작업 화면에 「申告 바뀜」',[st2,j2,row2[-40:]])
+                    chk(st2==200 and j2.get('draft')==1 and '申告 변경됨' in row2,'PC: 계산 후 다시 제출하면 작업 화면에 「申告 변경됨」',[st2,j2,row2[-40:]])
                 else:
                     m=await A.evaluate("(()=>{const d=document.querySelector('.pynenbox');return {sw:document.documentElement.scrollWidth,mx:Math.max(...[...d.querySelectorAll('input,button')].map(e=>e.getBoundingClientRect().right)),wrap:[...d.querySelectorAll('button')].filter(x=>x.offsetHeight&&x.getClientRects().length>1).length}})()")
                     await A.screenshot(path=os.path.join(HERE,'shot190_ph.png'));await A.click('[data-ncx=x]')

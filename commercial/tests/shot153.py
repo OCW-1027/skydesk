@@ -35,7 +35,7 @@ async def main():
             await layout(A,'양식 수정 PC','#pFm')
             await A.click('[data-fm="fadd"]');n=await A.evaluate("document.querySelectorAll('#fmMain .fmf').length");await A.fill(f'#fmMain .fmf[data-i="{n-1}"] [data-fl]','비고');await A.click(f'#fmMain .fmf[data-i="{n-1}"] [data-fmc="ft"][data-v="area"]')
             await A.fill('#fmMain .fmt[data-i="0"] [data-tm]','2,000,000');await A.click('[data-fm="save"]');await A.wait_for_selector('#fmMain .fmrow',timeout=15000)
-            st,j,_=call('GET','admin/forms',None,cka);P=next(f for f in j['forms'] if f['id']=='f_pum');chk(any(f['label']=='비고' and f['type']=='area' for f in P['spec']['fields']) and P['spec']['jeon']['tiers'][0]['max']=='2000000' and P['spec']['tpl']=='pum','저장: 칸 추가 · 전결 금액 변경, 문서 틀 유지',P['spec'].get('jeon'))
+            st,j,_=call('GET','admin/forms',None,cka);P=next(f for f in j['forms'] if f['id']=='f_pum');chk(any(f['label']=='비고' and f['type']=='area' for f in P['spec']['fields']) and P['spec']['jeon']['tiers'][0]['max']=='2000000' and P['spec']['tpl']=='pum','저장: 항목 추가 · 전결 금액 변경, 문서 틀 유지',P['spec'].get('jeon'))
             # 숨김 → 기안 목록에서 빠짐
             await A.click('#fmMain .fmrow:has-text("기안문") [data-fm="hide"]');await A.wait_for_timeout(1200);h=await A.evaluate("[...document.querySelectorAll('#fmMain .fmrow.hid b')].map(x=>x.textContent)");st,j,_=call('GET','gw/forms',None,cka)
             chk('기안문' in h and not any(f['id']=='f_gian' for f in j['forms']),'숨김: 목록에 「숨김」 · 기안 양식 목록에서 빠짐',h)

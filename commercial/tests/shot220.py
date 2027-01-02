@@ -47,7 +47,7 @@ async def main():
                 await A.evaluate("go('my')");await A.wait_for_selector('#ssMy .sstile',timeout=30000);await A.wait_for_timeout(500)
                 t=await A.inner_text('#ssMy');chk('Self-service' in t and 'Annual leave balance' in t and 'Frequent requests' in t,'영어: 셀프 서비스 칸',t[:200])
                 tb=await A.evaluate("[...document.querySelectorAll('#tabs button')].filter(x=>!x.hidden&&x.offsetParent).map(x=>x.textContent.trim())");chk('My Profile' in tb and 'Attendance' in tb,'영어: 인사 탭',tb)
-                inp=await A.input_value('#myEm');chk(not re.search('[A-Za-z]{20}',inp or ''),'입력 칸 값은 건드리지 않음')
+                inp=await A.input_value('#myEm');chk(not re.search('[A-Za-z]{20}',inp or ''),'입력 항목 값은 건드리지 않음')
                 if w>1000:
                     for pg in ('rq','att','sched','chart','sis'):
                         await A.evaluate(f"go('{pg}')");await A.wait_for_timeout(2500)

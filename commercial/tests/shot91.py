@@ -29,7 +29,7 @@ async def main():
                 chk(far[5]=='정상' and re.match(r'\d{4}-\d{2}-\d{2} \d{2}:\d{2}',far[4]),'갱신 기록이 있는 자료 → 최근 수신 시각 · 「정상」',far)
                 chk(any(x[5]=='데모' and x[4]=='—' for x in r['rows']),'갱신 기록이 없는 자료 → 「데모」',r['rows'])
                 mk=[x for x in r['rows'] if x[0].startswith('시장')][0]
-                chk(mk[5] in ('대기','정상'),'외부 수신 자료(공개 통계) → 받기 전 「대기」 또는 받은 뒤 「정상」',mk)
+                chk(mk[5] in ('대기','정상'),'외부 수신 자료(공개 통계) → 받기 전 「대기」 또는 받은 후 「정상」',mk)
                 chk(r['note']==NOTE,'표 아래 안내 문구',r['note'])
                 chk(r['al'],'표 항목 칸 가운데 정렬')
                 chk(r['bg'] in ('rgb(255, 255, 255)','rgba(0, 0, 0, 0)'),'흰 바탕',r['bg'])

@@ -18,7 +18,7 @@ function lgxList(box){
   const rows=LGX.list.map(x=>[`<b class="mono">${esc(x.code)}</b>`,esc(x.nm),`${x.n.toLocaleString()} / ${Object.keys(I18N_EN).length.toLocaleString()}`,x.u?tsTxt(x.u):'–',`<button class="btn sm" data-lgx="edit" data-v="${esc(x.code)}">문구 입력</button> <button class="btn sm danger" data-lgx="del" data-v="${esc(x.code)}">삭제</button>`]);
   box.innerHTML=`<div class="form admnf"><h3>언어 추가</h3><div class="fields"><label class="fld"><span>언어 코드</span><input type="text" id="lgxCode" maxlength="8" placeholder="예: ja, vi, zh-tw" style="width:130px" autocapitalize="off" spellcheck="false"></label><label class="fld"><span>언어 이름(그 언어로)</span><input type="text" id="lgxNm" maxlength="30" placeholder="예: 日本語" style="width:160px"></label><button class="btn pri" id="lgxAdd">추가</button><span class="msg" id="lgxMsg">${esc(LGX.err)}</span></div></div>
     ${admT(['코드','이름','입력한 문구','수정 일시','관리'],rows)}
-    <p class="msg admnote">한국어 · 영어는 기본으로 있습니다. 추가한 언어는 화면 오른쪽 위 언어 단추에서 선택합니다. 입력하지 않은 문구는 한국어로 보입니다. 과정명 · 부서 이름처럼 직접 입력한 글은 「문구 추가」로 넣으면 그 언어 화면(교육대장 · 인쇄 미리보기 포함)에서 바뀝니다. 영문 재직 · 경력증명서는 영어판을 사용합니다.</p>`;
+    <p class="msg admnote">한국어 · 영어는 기본으로 있습니다. 추가한 언어는 화면 오른쪽 위 언어 단추에서 선택합니다. 입력하지 않은 문구는 한국어로 보입니다. 과정명 · 부서 이름처럼 직접 입력한 글은 「문구 추가」로 넣으면 그 언어 화면(교육대장 · 인쇄 미리보기 포함)에서 변경됩니다. 영문 재직 · 경력증명서는 영어판을 사용합니다.</p>`;
   $('lgxAdd').addEventListener('click',async()=>{const c=$('lgxCode').value.trim().toLowerCase(),n=$('lgxNm').value.trim(),m=$('lgxMsg');
     if(!/^[a-z]{2,3}(-[a-z0-9]{2,4})?$/.test(c)){m.textContent='언어 코드는 영문 소문자 2 ~ 3자(예: ja, vi, zh-tw)로 입력해 주세요.';return;}if(!n){m.textContent='언어 이름을 입력해 주세요.';return;}
     if(LGX.list.some(x=>x.code===c)){m.textContent='이미 있는 언어입니다. 「문구 입력」에서 수정해 주세요.';return;}
@@ -43,7 +43,7 @@ function lgxEdit(box){const D=LGX.dict||{},q=LGX.q.trim().toLowerCase(),B=lgxBas
 function renderLangAdm(box){if(LGX.code&&LGX.dict)return lgxEdit(box);return lgxList(box);}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-lgx]');if(!b||!b.closest('#admBody'))return;const a=b.dataset.lgx,v=b.dataset.v;
   if(a==='edit'){const r=await gApi('GET','lang/'+encodeURIComponent(v));if(!r.ok){LGX.err=r.err||'불러오지 못했습니다.';renderAdm();return;}Object.assign(LGX,{code:r.code,nm:r.nm,dict:Object.assign({},r.dict),q:'',f:'all',pg:0,dirty:0,err:''});renderAdm();return;}
-  if(a==='del'){const x=(LGX.list||[]).find(y=>y.code===v);if(!x||!await ask(`「${x.nm}(${x.code})」 언어와 입력한 문구 ${x.n}개를 삭제하시겠습니까?\n이 언어로 보던 사람은 한국어 화면으로 돌아갑니다.`))return;const r=await gApi('POST',`admin/lang/${encodeURIComponent(v)}/del`,{});LGX.err=r.ok?'삭제했습니다.':(r.err||'삭제하지 못했습니다.');LGX.list=null;renderAdm();return;}
+  if(a==='del'){const x=(LGX.list||[]).find(y=>y.code===v);if(!x||!await ask(`「${x.nm}(${x.code})」 언어와 입력한 문구 ${x.n}개를 삭제하시겠습니까?\n이 언어로 사용하던 직원은 한국어 화면으로 돌아갑니다.`))return;const r=await gApi('POST',`admin/lang/${encodeURIComponent(v)}/del`,{});LGX.err=r.ok?'삭제했습니다.':(r.err||'삭제하지 못했습니다.');LGX.list=null;renderAdm();return;}
   if(a==='back'){if(LGX.dirty&&!await ask('저장하지 않은 변경이 있습니다. 목록으로 돌아가시겠습니까?'))return;Object.assign(LGX,{code:'',dict:null,list:null,err:''});renderAdm();return;}
   if(a==='f'){LGX.f=v;LGX.pg=0;renderAdm();return;}
   if(a==='pg'){LGX.pg+=Number(v);renderAdm();const t=$('admBody');if(t)t.scrollIntoView({block:'start'});return;}
@@ -51,6 +51,6 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-lgx]
   if(a==='csv'){const D=LGX.dict||{},B=lgxBase(),t='\uFEFF'+['ko,en,'+lgxCsvCell(LGX.code)].concat(B.map(k=>[k,I18N_EN[k]||'',D[k]||''].map(lgxCsvCell).join(','))).join('\r\n');
     const u=URL.createObjectURL(new Blob([t],{type:'text/csv'})),l=document.createElement('a');l.href=u;l.download=dlNm(`Liberaura_문구표_${LGX.code}_${today()}.csv`);document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);return;}
   if(a==='save'){if(LGX.busy)return;LGX.busy=1;renderAdm();const r=await gApi('POST','admin/lang/'+encodeURIComponent(LGX.code),{nm:LGX.nm,dict:LGX.dict});LGX.busy=0;
-    if(!r.ok){LGX.err=r.err||'저장하지 못했습니다.';renderAdm();return;}LGX.dirty=0;LGX.err=`저장했습니다(${r.n.toLocaleString()}개). 이 언어로 보는 사람은 다음에 화면을 열 때 반영됩니다.`;
+    if(!r.ok){LGX.err=r.err||'저장하지 못했습니다.';renderAdm();return;}LGX.dirty=0;LGX.err=`저장했습니다(${r.n.toLocaleString()}개). 이 언어로 사용하는 직원은 다음에 화면을 열 때 반영됩니다.`;
     try{localStorage.removeItem('sdLangD:'+LGX.code);}catch(_){}if(typeof I18N_LANGS!=='undefined')I18N_LANGS=null;renderAdm();return;}
 });

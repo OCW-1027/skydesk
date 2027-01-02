@@ -32,7 +32,7 @@ JS=r"""(async()=>{const F=__tw.f(),D=__tw.DB(),U=D.ui,o={};const sl=ms=>new Prom
   {let hit=null;for(const t of D.tails){for(let h=0;h<72&&!hit;h+=2){const s=T0('2026-12-09T00:00:00Z')+h*60,R=F.aogCalc(t.id,s,s+480),rr=R.P[0].rows.filter(x=>x.rot);if(rr.length)hit={tid:t.id,s,rr,R};}if(hit)break;}
    o.s5={found:!!hit};if(hit){const to=hit.rr[0].to,same=hit.rr.every(x=>x.to===to),ret=hit.rr[hit.rr.length-1].l.to===hit.rr[0].l.from,re=/겹침|불연속|지상/;const c0=iss(to,re).length;
      await apply(hit.tid,hit.s,hit.s+480,'swap');o.s5.ex=[hit.tid,to,hit.rr.map(x=>x.l.fn+' '+x.l.from+'-'+x.l.to)];o.s5.same=same;o.s5.ret=ret;o.s5.moved=hit.rr.every(x=>(D.inst[x.l.id]||{}).t===to);o.s5.err=iss(to,re).length-c0;await undo();}}
-  /* S24-06 다운그레이드: 클래스 점검을 켜고 다운그레이드가 생기는 투입을 찾아, 표 값 = 그려 본 뒤 클래스 초과 점검 합 */
+  /* S24-06 다운그레이드: 클래스 점검을 켜고 다운그레이드가 생기는 투입을 찾아, 표 값 = 그려 본 후 클래스 초과 점검 합 */
   {D.cfg.cabin.on=1;const sv=D.tails.filter(x=>x.type==='A332').map(x=>[x,x.cab.slice()]);sv.forEach(([x])=>{x.cab=[4,x.cab[1],x.cab[2]];});F.refresh();await sl(150);   // 모의 입력: A330-200 비즈니스 4석
    let hit=null;for(const t of D.tails){for(const h of [2,8,14,20]){const s=T0('2026-12-09T00:00:00Z')+h*60,R=F.aogCalc(t.id,s,s+480);if(R.P[0].ok&&R.P[0].sum.dg>0){hit={tid:t.id,s,R};break;}}if(hit)break;}
    o.s6={found:!!hit};if(hit){const P=hit.R.P[0];o.s6.dg=P.sum.dg;o.s6.pax=P.sum.pax===P.sum.cb+P.sum.db+P.sum.short+P.sum.dg;await apply(hit.tid,hit.s,hit.s+480,'swap');
@@ -52,14 +52,14 @@ async def main():
         await pg.add_init_script('window.__SD_NOLOGIN__=true');await pg.goto(URL,wait_until='domcontentloaded');await pg.wait_for_function("window.__tw&&typeof DB!=='undefined'&&!!DB&&Array.isArray(DB.tails)",timeout=180000)
         o=await pg.evaluate(JS);print(json.dumps(o,ensure_ascii=False)[:1200])
         s1=o['s1'];chk(s1['cf'] and s1['r206']==['cnl','curfew'] and s1['cc']>=1,'S24-01 지연안: TW206(FUK 23:00 출발)은 「결항(커퓨)」로 셈',s1)
-        chk(s1['cfAfter']<=0,'S24-01 그려 본 뒤 해당 기재 커퓨 오류 없음',s1)
+        chk(s1['cfAfter']<=0,'S24-01 그려 본 후 해당 기재 커퓨 오류 없음',s1)
         chk(s1['cnlSet'] and s1['undo'],'S24-01 커퓨 결항 편은 결항으로 그려지고 되돌리기 한 번에 원래대로',s1)
         a=o['s1all'];chk(a['n']>20 and a['nb']==0,'S24-01 전수: 지연안을 그린 뒤 커퓨 오류가 늘지 않음',a)
         s2=o['s2'];chk(s2.get('leg') and s2.get('fly') and s2.get('bs') and s2.get('ov')==0 and s2.get('undo'),'S24-02 블록에서 연 비행 중 시작: 블록 시작 = 도착 시각, 겹침 오류 0, 되돌리기 복원',s2)
         s3=o['s3'];chk(s3.get('leg') and s3.get('cut') and s3.get('msg'),'S24-03 기간 끝에서 끊기면 안내',s3)
         chk(s3.get('normal') is False,'S24-03 끊기지 않으면 안내 없음',s3)
         s5=o['s5'];chk(s5.get('found') and s5.get('same') and s5.get('ret') and s5.get('moved') and s5.get('err',1)<=0,'S24-05 회전 묶음 투입: 한 기재에 왕복 · 받은 기재 오류 늘지 않음',s5)
-        s6=o['s6'];chk(s6.get('found') and s6.get('pax') and s6.get('dg')==s6.get('ov'),'S24-06 다운그레이드(모의: A330-200 비즈니스 4석): 표 값 = 그려 본 뒤 클래스 초과 합 · 영향 승객에 포함',s6)
+        s6=o['s6'];chk(s6.get('found') and s6.get('pax') and s6.get('dg')==s6.get('ov'),'S24-06 다운그레이드(모의: A330-200 비즈니스 4석): 표 값 = 그려 본 후 클래스 초과 합 · 영향 승객에 포함',s6)
         chk(not E,'페이지 오류 없음',E[:3])
         print('PASS shot93' if not bad else 'FAIL',bad);await b.close()
 # W461-11: 실패(FAIL 줄 · 예외)가 있으면 종료 코드 1

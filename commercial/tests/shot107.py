@@ -19,12 +19,12 @@ async def main():
         api="""async([m,p,body,hdr])=>{const o={method:m,credentials:'same-origin',headers:Object.assign({},hdr===false?{}:{'X-G':'1'})};if(m!=='GET'&&m!=='DELETE'){o.headers['Content-Type']='application/json';o.body=JSON.stringify(body||{});}const r=await fetch('/api/g/'+p,o);let j={};try{j=await r.json();}catch(e){}return [r.status,j];}"""
         A=await page(1440,900)
         await A.click('#grps button[data-g="msg"]');await A.wait_for_timeout(300)
-        chk(await A.evaluate("!document.getElementById('mgGate').hidden&&document.getElementById('mgBox').hidden&&!!document.getElementById('gDept')"),'서버가 켜져 있고 계정 없음 → 첫 관리자 만들기 화면')
+        chk(await A.evaluate("!document.getElementById('mgGate').hidden&&document.getElementById('mgBox').hidden&&!!document.getElementById('gDept')"),'서버가 켜져 있고 계정 없음 → 첫 관리자 등록 화면')
         await A.fill('#gLid','admin');await A.fill('#gNm','오창우');await A.fill('#gPw','Garrula-2026');await A.fill('#gPw2','Garrula-2026');await A.click('#gGo')
         await A.wait_for_function("window.__g.GS.on&&window.__g.GS.demo",timeout=20000);await A.wait_for_timeout(500)
         r=await A.evaluate("(()=>({gate:document.getElementById('mgGate').hidden,side:[...document.querySelectorAll('#mgSide .mgci')].map(x=>x.dataset.c),head:document.querySelector('#mgHead b')&&document.querySelector('#mgHead b').textContent}))()")
         chk(r['gate'] and 'all' in r['side'] and 'ops' in r['side'] and 'd:영업기획팀' in r['side'] and 'demo_c1' in r['side'] and 'demo_dm1' in r['side'],'관리자 생성 + 시연 자료 → 서버 채널 목록',r)
-        st,j=await A.evaluate(api,['POST','setup',{'lid':'x','nm':'x','pw':'Another-pass-1'}]);chk(st==409,'관리자가 생긴 뒤 setup 다시 불가',[st,j])
+        st,j=await A.evaluate(api,['POST','setup',{'lid':'x','nm':'x','pw':'Another-pass-1'}]);chk(st==409,'관리자가 생긴 후 setup 다시 불가',[st,j])
         st,j=await A.evaluate(api,['POST','msgs',{'ch':'ops','x':'위조'},False]);chk(st==403,'X-G 머리글 없는 변경 요청 거부',[st,j])
         # ID 발급(실제 화면)
         await A.click('[data-act="org"]');await A.click('#gOrgW [data-x="acct"]');await A.wait_for_selector('#gaL');await A.fill('#gaL','sd0102');await A.fill('#gaN','김지점');await A.fill('#gaD','인천공항지점');await A.fill('#gaS','ICN');await A.click('#gaGo')
@@ -81,7 +81,7 @@ async def main():
         await A.evaluate(f"__msg.sel({json.dumps(L['id'])})");await A.wait_for_timeout(500);await A.click('button[data-act="cnl"]');await A.wait_for_timeout(800)
         await B.wait_for_function("Object.values(window.__g.GS.msgs).some(p=>p.cd&&p.cd.k==='cnl'&&p.c==='s:ICN')",timeout=15000)
         r=await B.evaluate("Object.values(window.__g.GS.msgs).filter(p=>p.cd&&p.cd.k==='cnl').map(p=>({c:p.c,ln:p.cd.ln}))")
-        chk(any(x['c']=='ops' for x in r) and any(x['c']=='s:ICN' for x in r) and r[0]['ln'][-1]=='처리 오창우','결항 카드 → 운항 상황 + ICN 채널, 처리한 사람은 서버가 넣음',r)
+        chk(any(x['c']=='ops' for x in r) and any(x['c']=='s:ICN' for x in r) and r[0]['ln'][-1]=='처리 오창우','결항 카드 → 운항 상황 + ICN 채널, 처리자는 서버가 넣음',r)
         await A.wait_for_function("Object.values(window.__g.GS.msgs).some(p=>p.c==='ops'&&p.p&&/결항 확인/.test(p.x))",timeout=15000)
         chk(True,'시연: 가상 직원이 카드에 답글')
         # 가상 직원 DM 자동 답장

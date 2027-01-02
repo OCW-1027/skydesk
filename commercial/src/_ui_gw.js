@@ -97,7 +97,7 @@ async function gwBulk(){const ids=[...GW.chk];if(!ids.length||!await ask(tx('gw.
   noticeMsg(tx('gw.bulkDone',ok)+(bad.length?' '+tx('gw.bulkFail',bad.length,bad.slice(0,3).join(', ')):''),bad.length?1:0);if(GW.sel&&!GW.chk.has(GW.sel))GW.sel='';apvAfter();}
 /* 3.46.1 결재 문서 새 창: 문서마다 창 하나(여러 문서를 나란히 비교) — 창에는 같은 문서함 + 그 문서 */
 function gwDocWin(id){const url=location.pathname+'?pop=wk&s='+encodeURIComponent(JSON.stringify({box:GW.box,sel:id})),w=window.open(url,'sddoc_'+id.replace(/[^A-Za-z0-9_]/g,''),'popup=yes,width='+Math.min(1400,screen.availWidth||1400)+',height='+Math.min(900,screen.availHeight||900));
-  if(!w){noticeMsg('브라우저가 새 창을 막았습니다 — 주소창 오른쪽의 팝업 차단 표시를 눌러 이 사이트를 허용한 뒤 다시 눌러 주세요.',1);return;}try{w.focus();}catch(e){}}
+  if(!w){noticeMsg('브라우저가 새 창을 막았습니다 — 주소창 오른쪽의 팝업 차단 표시를 눌러 이 사이트를 허용한 후 다시 눌러 주세요.',1);return;}try{w.focus();}catch(e){}}
 async function gwAct(v){const {d}=GW.doc,can=d.can||{},agr=can.act==='agr',memo=($('gwMemo')||{}).value||'',m=$('gwAm');if(v==='rej'&&!memo.trim()){m.textContent=tx('gw.d.memoReq',tx(agr?'gw.d.oppose':'gw.d.rej'));$('gwMemo').focus();return;}
   document.querySelectorAll(`#${GW.tgt} [data-gw="act"]`).forEach(b=>b.disabled=true);const r=await gApi('POST',`apv/docs/${gE(d.id)}/act`,{act:v,memo:memo.trim(),as:can.as||'',no:d.cur==null?'':d.cur});
   if(!r.ok){m.textContent=r.err||'처리하지 못했습니다.';document.querySelectorAll(`#${GW.tgt} [data-gw="act"]`).forEach(b=>b.disabled=false);if(r.status===409)gwDoc(d.id);return;}noticeMsg(tx('gw.done1'));GW.doc.d=r.doc;gwDocDraw();apvAfter();}

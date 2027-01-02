@@ -1,5 +1,5 @@
 // 3.178.0 권한 전수 시험(자체 보안 강화 1단계) — 서버 기능 전체 × 권한 없는 사람. 실행: node tests/gapi_perm.mjs
-// 남의 급여 · 인사 · 계약 · 대화 등에 표식(ZZ…)을 심고, 다른 사람의 번호를 넣어 읽기 · 쓰기를 모두 시도한다. 표식이 보이거나 남의 줄이 바뀌면 실패.
+// 남의 급여 · 인사 · 계약 · 대화 등에 표식(ZZ…)을 심고, 다른 사람의 번호를 넣어 읽기 · 쓰기를 모두 시도한다. 표식이 보이거나 남의 줄이 변경되면 실패.
 // 기능 목록 tests/perm_routes.json 은 다른 서버 시험이 실제로 보낸 요청에서 만든 것(tools/perm_rec.py로 다시 만듦). ONLY=관리자 또는 ONLY=본인이면 대조(표식이 보여야 함)만 봄. FULL=1이면 쓰기 대상을 모두(7분).
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { DatabaseSync } from 'node:sqlite';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), tmp = '/tmp/garrula_perm_' + process.pid + '.mjs'; fs.writeFileSync(tmp, fs.readFileSync(process.env.G_FN || path.join(ROOT, 'server', 'garrula_api.js'), 'utf8'));
@@ -51,7 +51,7 @@ for (const r of q('SELECT rowid AS i, data FROM pay_emp')) run('UPDATE pay_emp S
 run(`UPDATE sv_ans SET ans='"ZZans"' WHERE typeof(ans)='text'`); run(`UPDATE trn_recs SET note='ZZtrn'`); run(`UPDATE sessions SET ua='ZZsess'`);
 for (const s of q(`SELECT id, dept FROM brd_posts WHERE dept<>''`)) run(`UPDATE brd_posts SET ttl='ZZbrd', body='ZZbrd' WHERE id=?`, s.id);
 run(`UPDATE users SET del=1 WHERE id=?`, RET.id);
-/* 부산지점 사람 것은 담당자가 볼 수 있으므로 표식을 뗌 */
+/* 부산지점 직원 것은 담당자가 볼 수 있으므로 표식을 뗌 */
 for (const [t, o] of Object.entries({ pay_slips: { gross: 1, net: 1, note: '' }, pay_emp: { data: '{}' }, hr_moves: { note: '' }, trn_recs: { note: '' }, cert_reqs: { purpose: '' }, sv_ans: {} })) if (Object.keys(o).length) for (const id of IN) run(`UPDATE ${t} SET ${Object.keys(o).map(k => k + '=?').join(',')} WHERE uid=?`, ...Object.values(o), id);
 /* 대상 번호 */
 const IDS = {}; for (const t of q("SELECT name FROM sqlite_master WHERE type='table'").map(x => x.name)) { const c = cols(t), k = c.includes('id') ? 'id' : null; if (k && !['meta', 'settings'].includes(t)) IDS[t] = q(`SELECT ${k} v FROM "${t}" ORDER BY rowid DESC LIMIT 14`).map(x => String(x.v)); }
@@ -94,4 +94,4 @@ const V = 'chans/:id/join>ch_mem chans/:id/join>msgs chans/:id/mute>ch_mem chans
 const bad = []; for (const [k, v] of LEAK) if (!RD_OK.some(r => r.test(k))) bad.push([k, v[0]]);
 for (const [k, v] of W) { const [w, rt, x] = k.split(' | '), r = rt.split(' ')[1], [act, t] = x.split(' '); if (/^push\//.test(r) && act === '오류') continue; if (act === '수정' && (t === 'meta' || t === 'brd_posts' && /^brd\/posts\/:id\/(cmt|like)$/.test(r))) continue; if (act === '추가' && ADD[w] && (t === 'meta' || ADD[w].has(r + '>' + t))) continue; bad.push([k, v[0]]); }
 for (const p of [['조회', VEW], ['직원', EMP]]) { const a = await call(p[1], 'POST', 'crew/publish', { from: Date.now(), to: Date.now() + 864e5 }), b = await call(p[1], 'POST', 'wk/duties/del', { src: 'crew', ids: ['x'] }); if (a[0] !== 404 || b[0] !== 404) bad.push([p[0] + ' 편성 권한 없이 발행 · 삭제', a[0] + ' ' + b[0]]); }
-for (const [k, v] of bad.sort()) console.log('FAIL', k, ' ', String(v).slice(0, 200)); console.log(bad.length ? 'FAIL ' + bad.length : 'ok   권한 전수 시험 — 남의 자료가 보이거나 바뀐 곳 없음'); fs.unlinkSync(tmp); process.exit(bad.length ? 1 : 0);
+for (const [k, v] of bad.sort()) console.log('FAIL', k, ' ', String(v).slice(0, 200)); console.log(bad.length ? 'FAIL ' + bad.length : 'ok   권한 전수 시험 — 남의 자료가 보이거나 변경된 곳 없음'); fs.unlinkSync(tmp); process.exit(bad.length ? 1 : 0);

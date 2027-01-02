@@ -40,7 +40,7 @@ async def main():
         st,ms=allrows('msgs',ck);bodies=' '.join(str(r.get('body','')) for r in ms)
         chk('ZQ3' in bodies and 'ZQ1' not in bodies and 'ZQ2' not in bodies,'메시지: 공개 채널 글만, DM · 비공개 채널 글 없음',[('ZQ1' in bodies),('ZQ2' in bodies),('ZQ3' in bodies)])
         st,se=allrows('settings',ck);chk(st==200 and not any(r.get('k')=='ipsalt' for r in se),'설정: IP 소금 없음',[r.get('k') for r in se][:20])
-        big=max(L['tables'],key=lambda x:0 if x.get('no') else x['n']);st,rb=allrows(big['t'],ck);chk(st==200 and len(rb)>=min(big['n'],1),f"큰 표({big['t']} {big['n']}줄)를 1,000줄씩 끝까지",[big['n'],len(rb) if st==200 else rb])
+        big=max(L['tables'],key=lambda x:0 if x.get('no') else x['n']);st,rb=allrows(big['t'],ck);chk(st==200 and len(rb)>=min(big['n'],1),f"큰 표({big['t']} {big['n']}행)를 1,000행씩 끝까지",[big['n'],len(rb) if st==200 else rb])
         st,au=allrows('audit',ck);acts=[r.get('act') for r in au];chk('export_list' in acts and 'export_tbl' in acts,'내보내기는 감사 기록에 남음',acts[-6:])
         async with async_playwright() as p:
             b=await p.chromium.launch()
@@ -51,7 +51,7 @@ async def main():
             await A.wait_for_selector('[data-exp="all"]',timeout=20000)
             async with A.expect_download(timeout=120000) as dl:await A.click('[data-exp="all"]')
             d=await dl.value;doc=json.load(open(await d.path(),encoding='utf-8'))
-            chk(doc['meta']['app']=='Liberaura Works' and 'users' in doc['tables'] and not any('pw_hash' in r for r in doc['tables']['users']) and len(doc['tables']['msgs'])==doc['meta']['tables']['msgs'],'화면: 전체 다운로드(JSON) — 표 · 줄 수 · 비밀번호 값 없음',doc['meta'])
+            chk(doc['meta']['app']=='Liberaura Works' and 'users' in doc['tables'] and not any('pw_hash' in r for r in doc['tables']['users']) and len(doc['tables']['msgs'])==doc['meta']['tables']['msgs'],'화면: 전체 다운로드(JSON) — 표 · 행 수 · 비밀번호 값 없음',doc['meta'])
             async with A.expect_download() as dl:await A.locator('[data-exp="csv"][data-t="depts"]').click()
             d=await dl.value;txt=open(await d.path(),encoding='utf-8-sig').read();chk(txt.startswith('nm,') or ',nm,' in txt.split('\n')[0],'화면: 표 하나 CSV',txt[:80])
             await A.screenshot(path=os.path.join(HERE,'shot202_pc.png'))

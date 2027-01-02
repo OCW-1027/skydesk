@@ -20,17 +20,17 @@ ck(!tight.some(r => !r.bad && !r.chk && r.comp === 'C1F1' && r.duties.length ===
   const ty = (srv, c) => CREWA.diffLegs(c || cur, srv, {}, { from: mo[0], to: mo[1] }).filter(x => x.kind === 'type').map(x => x.k + ':' + x.ty0 + '>' + x.ty + ':' + x.fleet);
   ck(ty(sv(1, 'B738', 'B38M')).length === 0, '구간마다 저장한 기종이 지금과 같으면 알림 0건(섞인 기종 로테이션)', ty(sv(1, 'B738', 'B38M')));
   ck(ty(sv(0, 'B738', 'B738')).length === 0, '옛 페어링(근무 대표 기종 하나): 구간마다 기종이 섞인 로테이션은 같은 자격 묶음 안의 차이를 알리지 않음', ty(sv(0, 'B738', 'B738')));
-  { const all = cur.map(l => Object.assign({}, l, { ty: 'B38M' })); ck(ty(sv(0, 'B738', 'B738'), all).length === 2, '옛 페어링: 로테이션 전체가 다른 세부 기종으로 바뀌면 알림', ty(sv(0, 'B738', 'B738'), all)); }
-  ck(JSON.stringify(ty(sv(1, 'B738', 'B738'))) === '["b:B738>B38M:0"]', '구간 기종이 있으면 그 구간이 바뀐 것만 1건', ty(sv(1, 'B738', 'B738')));
+  { const all = cur.map(l => Object.assign({}, l, { ty: 'B38M' })); ck(ty(sv(0, 'B738', 'B738'), all).length === 2, '옛 페어링: 로테이션 전체가 다른 세부 기종으로 변경되면 알림', ty(sv(0, 'B738', 'B738'), all)); }
+  ck(JSON.stringify(ty(sv(1, 'B738', 'B738'))) === '["b:B738>B38M:0"]', '구간 기종이 있으면 그 구간이 변경된 것만 1건', ty(sv(1, 'B738', 'B738')));
   ck(JSON.stringify(ty(sv(0, 'A333', 'A333'))) === '["a:A333>B738:1","b:A333>B38M:1"]', '옛 페어링도 자격 묶음이 달라지면 알림', ty(sv(0, 'A333', 'A333')));
   const r2 = CREWA.pairGen(legs.map((l, i) => Object.assign({}, l, { ty: i ? 'B38M' : 'B738' })), {}, { from: mo[0], to: mo[1] }).filter(r => !r.bad && !r.chk)[0];
   ck(r2 && r2.duties[0].legs.map(l => l.ty).join() === 'B738,B38M', '페어링 생성이 구간마다 기종을 남김', r2 && r2.duties[0].legs); }
-/* 3.202.0 필수 7: 자격 요건 관리 — 엔진은 그 자리에 꼭 필요한 자격이 없는 사람을 넣지 않음 */
+/* 3.202.0 필수 7: 자격 요건 관리 — 엔진은 그 자리에 꼭 필요한 자격이 없는 직원을 넣지 않음 */
 { const RQ = [{ id: 'r1', nm: 'ETOPS', q: 'qE', pos: ['CAP', 'FO'], mode: 'all', ap: [], rt: ['ICN-NRT'], ty: [], on: 1 }], mk = (uid, rank, q) => ({ uid, job: 'fc', rank, base: 'ICN', types: ['B738'], on: 1, q });
   const crew2 = [mk('k1', 'CAP', []), mk('k2', 'CAP', [['qE', 0]]), mk('f1', 'FO', [['qE', s]]), mk('f2', 'FO', [['qE', s + 30 * 24 * H]])], go = opt => CREWA.roster({ rots, crew: crew2, busy: {}, from: mo[0], to: mo[1] }, {}, opt).asg.map(a => a.pos + ':' + a.uid).sort().join();
   ck(go({ reqs: RQ }) === 'CAP:k2,FO:f2', '조건표가 있으면 자격이 있고 근무가 끝날 때까지 유효한 사람만 배정', go({ reqs: RQ }));
   { const two = [crew2[0], crew2[2]], g2 = opt => CREWA.roster({ rots, crew: two, busy: {}, from: mo[0], to: mo[1] }, {}, opt).asg.length;
-    ck(g2({ reqs: RQ }) === 0 && g2({ reqs: [Object.assign({}, RQ[0], { rt: ['ICN-LAX'] })] }) === 2, '자격 없는 사람만 있으면 조건에 맞는 편은 비워 둠 · 조건에 맞지 않는 노선은 그대로 배정', [g2({ reqs: RQ }), g2({ reqs: [Object.assign({}, RQ[0], { rt: ['ICN-LAX'] })] })]); }
+    ck(g2({ reqs: RQ }) === 0 && g2({ reqs: [Object.assign({}, RQ[0], { rt: ['ICN-LAX'] })] }) === 2, '자격 없는 직원만 있으면 조건에 맞는 편은 비워 둠 · 조건에 맞지 않는 노선은 그대로 배정', [g2({ reqs: RQ }), g2({ reqs: [Object.assign({}, RQ[0], { rt: ['ICN-LAX'] })] })]); }
   ck(CREWR.reqsOf(RQ, { kind: 'flt', e: s, acType: 'B738', legs: [{ from: 'ICN', to: 'NRT', dh: 1 }] }).length === 0 && CREWR.reqsOf([Object.assign({}, RQ[0], { rt: [], ty: ['B38M'] })], { kind: 'flt', e: s, acType: 'B738', legs: [{ from: 'GMP', to: 'CJU' }] }).length === 1 && CREWR.reqsOf([Object.assign({}, RQ[0], { on: 0 })], { kind: 'flt', e: s, acType: 'B738', legs: [{ from: 'ICN', to: 'NRT' }] }).length === 0, '조건 판정: 편승 구간은 보지 않음 · 기종은 같은 자격 묶음이면 해당 · 사용 안 함은 제외');
   ck(CREWR.reqOneMiss([Object.assign({}, RQ[0], { mode: 'one' })], { kind: 'flt', e: s, acType: 'B738', legs: [{ from: 'ICN', to: 'NRT' }] }, [{ pos: 'CAP', q: [] }, { pos: 'FO', q: [['qE', 0]] }]).length === 0 && CREWR.reqOneMiss([Object.assign({}, RQ[0], { mode: 'one' })], { kind: 'flt', e: s, acType: 'B738', legs: [{ from: 'ICN', to: 'NRT' }] }, [{ pos: 'CAP', q: [] }, { pos: 'PUR', q: [['qE', 0]] }]).length === 1, '「한 명 이상」 조건: 그 자리 중 한 사람이라도 있으면 충족, 다른 자리의 자격은 세지 않음'); }
 /* 3.203.0 필수 5: 도착지 · 좌석 변경 비교 */
@@ -43,6 +43,6 @@ ck(!tight.some(r => !r.bad && !r.chk && r.comp === 'C1F1' && r.duties.length ===
     const r = D(ch(0, { seats: 201 }), rt({})); ck(K(r) === 'seat' && r[0].pair === 'p1' && r[0].m === 5, '여러 근무 로테이션: 좌석 알림은 로테이션에 1건', r); }
   ck(D(ch(0, { seats: 195 }), sv()).length === 0, '좌석이 바뀌어도 최소 인원이 같으면 알림 없음');
   ck(D(ch(0, { seats: 201 }), sv([{ seat: 0 }])).length === 0 && D(ch(0, { seats: 201 }), sv(null, 0)).length === 0, '좌석이 저장되지 않은 옛 페어링 · 객실 자리가 없는 근무는 좌석 알림 없음');
-  { const r = D(ch(0, { seats: 300, ty: 'A333' }), sv()); ck(K(r) === 'type' && r[0].fleet === 1, '기종이 바뀐 근무: 기종 알림 1건만(좌석은 그 반영 때 함께 계산)', r); }
+  { const r = D(ch(0, { seats: 300, ty: 'A333' }), sv()); ck(K(r) === 'type' && r[0].fleet === 1, '기종이 변경된 근무: 기종 알림 1건만(좌석은 그 반영 때 함께 계산)', r); }
   const g = CREWA.pairGen(cur, {}, { from: mo[0], to: mo[1] }).filter(r => !r.bad && !r.chk)[0]; ck(g && g.duties[0].legs.every(l => l.seat === 189) && g.need.PUR + g.need.CC === 4, '페어링 생성이 구간마다 좌석을 남김', g && g.duties[0].legs); }
 console.log(`\n== crew_env: ${OK} ok / ${BAD.length} FAIL`, BAD); process.exit(BAD.length ? 1 : 0);

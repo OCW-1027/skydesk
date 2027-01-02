@@ -43,7 +43,7 @@ async def main():
                     chk(r2['v']=='' and r2['dp']==0 and '부서를 조직도에서 선택해' in m2,'PC: 새 사용자 → 부서 비움 · 부서 없이 발급 안 됨',[r2,m2])
                     await A.click(f'#usTbl tr:has-text("부서고름") [data-se]')
                     r3=await A.evaluate("({v:document.getElementById('usDept').value,on:[...document.querySelectorAll('#usDpW [aria-pressed=true]')].map(x=>x.dataset.v)})")
-                    chk(r3['v']==pick and pick in r3['on'],'PC: 수정할 사람을 선택하면 그 부서와 본부가 눌린 상태로',r3)
+                    chk(r3['v']==pick and pick in r3['on'],'PC: 수정할 직원을 선택하면 그 부서와 본부가 눌린 상태로',r3)
                     # W539-02: 조직도에서 빠진 옛 부서 — 이름만 수정하면 저장, 부서 비우기도 수정에서는 저장
                     await A.evaluate(f"window.__g.GS.depts=window.__g.GS.depts.filter(d=>d.nm!=={json.dumps(pick,ensure_ascii=False)})");await A.click(f'#usTbl tr:has-text("부서고름") [data-se]');await A.fill('#usNm','부서고름2');await step(A,'edit',"document.querySelector('#usMsg').textContent.includes('저장됨') && document.querySelector('#usTbl').textContent.includes('부서고름2') && !window.__gApiN",'#usSave','admin/users/'+str(x[0]['id']))
                     st,j,_=call('GET','admin/users',None,ck);x=[u for u in j['users'] if u['nm']=='부서고름2'];m3=await A.inner_text('#usMsg')

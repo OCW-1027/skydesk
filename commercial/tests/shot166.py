@@ -1,5 +1,5 @@
-# 3.50.0 로그인 하나로 — 서버가 있는 사이트: 첫 관리자 만들기 · 서버 로그인 · 다른 기기에서도 같은 ID/비밀번호 · 새로 고침 자동 진입 · 계정 발급(임시 비밀번호 → 새 비밀번호) ·
-#   권한(사용 화면 · 매출) 서버 저장 · 바뀌면 바로 반영 · 비밀번호 초기화 → 다른 기기 로그인 끊김 · 시연 계정(메이커) 문 · 옛 계정 정리 · 오프라인 · 복구 키 · 휴대폰
+# 3.50.0 로그인 하나로 — 서버가 있는 사이트: 첫 관리자 등록 · 서버 로그인 · 다른 기기에서도 같은 ID/비밀번호 · 새로 고침 자동 진입 · 계정 발급(임시 비밀번호 → 새 비밀번호) ·
+#   권한(사용 화면 · 매출) 서버 저장 · 변경되면 바로 반영 · 비밀번호 초기화 → 다른 기기 로그인 끊김 · 시연 계정(메이커) 문 · 옛 계정 정리 · 오프라인 · 복구 키 · 휴대폰
 import asyncio,json,os,re,subprocess,time,urllib.request,urllib.parse
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8836;URL=f'http://localhost:{PORT}/'
@@ -64,10 +64,10 @@ async def main():
             async def layout(pg,tag):
                 r=await pg.evaluate("({sw:document.documentElement.scrollWidth,iw:innerWidth,wrap:[...document.querySelectorAll('#login section:not([hidden]) button')].filter(x=>x.offsetParent&&x.getBoundingClientRect().height>60).map(x=>x.innerText)})")
                 chk(r['sw']<=r['iw'] and not r['wrap'],f'{tag}: 가로 스크롤 없음 · 단추 글자 줄바꿈 없음',r)
-            # ① 새 서버: 첫 관리자 만들기 화면(서버) → 발급 → 시작
+            # ① 새 서버: 첫 관리자 등록 화면(서버) → 발급 → 시작
             cA,A=await dev();v=await vis(A)
             r=await A.evaluate("({id:!document.getElementById('lgSuIdW').hidden,hub:[...document.querySelectorAll('#lg_setup .lgrow')].every(x=>x.hidden),p:document.getElementById('lgSuP').textContent})")
-            chk(v['view']=='setup' and r['id'] and r['hub'] and '서버' in r['p'],'새 서버: 첫 관리자 만들기(ID 칸 · 팀 폴더 줄 없음 · 서버 안내)',[v,r]);await layout(A,'첫 관리자 PC')
+            chk(v['view']=='setup' and r['id'] and r['hub'] and '서버' in r['p'],'새 서버: 첫 관리자 등록(ID 칸 · 팀 폴더 줄 없음 · 서버 안내)',[v,r]);await layout(A,'첫 관리자 PC')
             await A.fill('#lgSuNm','오창우');await A.fill('#lgSuDept','영업기획팀');await A.fill('#lgSuP1',PW_A);await A.fill('#lgSuP2',PW_A);await A.uncheck('#lgSuSeed')
             v=await step(A,'setup','#lgSuGo','setup',200,pane('issued'))
             t=await A.inner_text('#lg_issued');chk(v['view']=='issued' and 'SD0001' in t and '복구 코드' not in t and 'G_RECOVERY' in t,'발급 화면: ID SD0001 · 복구는 서버 복구 키 안내',[v,t[:200]])
@@ -80,7 +80,7 @@ async def main():
             # ③ 다른 기기(새 브라우저): 이 기기에 계정이 없어도 같은 ID · 비밀번호로
             cB,B=await dev();v=await vis(B);chk(v['view']=='login' and await B.evaluate("document.querySelector('#login .lgmore').hidden"),'다른 기기: 로그인 화면(계정 파일 받기 없음)',v)
             v=await login(B,'sd0001','Wrong-pass-0000');chk(not v['hidden'] and '일치하지 않습니다' in v['msg'],'틀린 비밀번호: 서버가 거절',v)
-            v=await login(B,'sd0001',PW_A,goal='ready');chk(v['hidden'] and '오창우' in v['me'] and v['gon'],'다른 기기에서도 같은 ID · 비밀번호(대소문자 무관)',v);await layout(B,'로그인 뒤')
+            v=await login(B,'sd0001',PW_A,goal='ready');chk(v['hidden'] and '오창우' in v['me'] and v['gon'],'다른 기기에서도 같은 ID · 비밀번호(대소문자 무관)',v);await layout(B,'로그인 후')
             # ④ 관리자가 계정 발급(입력 · 화면 3개 · 매출 숨김) → 임시 비밀번호
             await A.click('#meBtn');await A.click('#meAcct');await A.wait_for_timeout(400);t=await A.inner_text('#tmAcct');chk(('유지 안 함' in t or '이 기기에서 유지' in t) and '창을 닫으면' not in t,'W500-05 서버 모드 로그인 유지 문구(창을 닫으면 X)',t[:300]);chk('서버 계정입니다' in t and await A.evaluate("document.getElementById('acGF').hidden&&document.getElementById('acRcF').hidden"),'내 계정: 서버 계정 안내 · Garrula 연결/복구 코드 칸 없음',t[:200])
             await A.click('#tmTab [data-v="users"]');await A.wait_for_selector('#usTbl [data-se]',timeout=20000);chk('직군' in await A.inner_text('#usTbl tr:first-child') and '직군 미지정' in await A.inner_text('#usTbl'),'3.140.0 사용자 목록 직군 열 · 미지정 표시');t=await A.inner_text('#tmUsers');chk('서버 한 곳' in t and 'SD0001' in t and '시연 계정(메이커)' in t and '보안 기록' in t and '첫 관리자 등록' in t,'사용자 · 권한: 서버 계정 목록 · 시연 계정 문 · 서버 보안 기록',t[:300])
@@ -95,9 +95,9 @@ async def main():
             await C.fill('#lgChP1',PW_B);await C.fill('#lgChP2',PW_B);v=await step(C,'change','#lgChGo','pw',200,ready)
             r=await C.evaluate("({role:myRole(),rev:canRev(),dash:canPage('dash'),chart:canPage('chart'),adm:canPage('adm'),stn:myStn()})")
             chk(v['hidden'] and '김입력' in v['me'] and r=={'role':'E','rev':False,'dash':False,'chart':True,'adm':False,'stn':['FUK','KIX']},'새 비밀번호로 시작 · 서버 권한 적용(입력 · FUK/KIX · 화면 3개 · 매출 숨김)',[v,r])
-            # ⑥ 관리자가 권한 수정(매출 보기 켬 · 전체 화면) → 그 사람 화면에 바로 반영
+            # ⑥ 관리자가 권한 수정(매출 보기 켬 · 전체 화면) → 그 직원 화면에 바로 반영
             await A.click('#usTbl tr:has-text("김입력") [data-se]');await A.check('#usRev');await A.evaluate("document.querySelectorAll('#usPg [data-pg]').forEach(i=>{i.checked=true;})");await A.click('#usSave');await A.wait_for_timeout(1500)
-            await C.evaluate("window.__g.sync()");await C.wait_for_timeout(1500);r=await C.evaluate("({rev:canRev(),dash:canPage('dash')})");chk(r=={'rev':True,'dash':True},'권한 수정 → 다음 동기화에 그 사람 화면에 반영(다시 로그인 불필요)',r)
+            await C.evaluate("window.__g.sync()");await C.wait_for_timeout(1500);r=await C.evaluate("({rev:canRev(),dash:canPage('dash')})");chk(r=={'rev':True,'dash':True},'권한 수정 → 다음 동기화에 그 직원 화면에 반영(다시 로그인 불필요)',r)
             # ⑥-2 3.130.0 사용자 검색 · 상세 · 개인 권한 변경
             await A.fill('#usQ','김입력');await A.wait_for_timeout(300);nr=await A.evaluate("document.querySelectorAll('#usTbl tr').length-1");chk(nr==1,'사용자 검색: 「김입력」 한 줄',nr)
             await A.click('#usTbl [data-usview]');await A.wait_for_selector('#usvAcl',timeout=15000);dt=await A.inner_text('#mgDc');chk('시스템 권한' in dt and '사용 화면' in dt and '근태' in dt and '기본값' in dt,'이름을 누르면 상세(계정 · 사용 화면 · 시스템 권한 · 근거)',dt[:300])
@@ -108,7 +108,7 @@ async def main():
             await A.click('#usvAcl [data-usvl="com"][data-v="0"]');await A.click('#usvAcl [data-usvgo="com"]');q=await cfm(A);await A.wait_for_function("document.getElementById('usvMsg').textContent.includes('뺐')",timeout=15000)
             ef=await A.inner_text('#usvAcl tr:has-text("영업")');chk('개인 지정' not in ef,'개인 권한 「없음」 → 빠짐',ef)
             await A.click('[data-usvx]');await A.fill('#usQ','');await A.wait_for_timeout(300)
-            # ⑦ 비밀번호 초기화 → 그 사람의 로그인이 끊기고 로그인 화면으로
+            # ⑦ 비밀번호 초기화 → 해당 직원의 로그인이 끊기고 로그인 화면으로
             await A.click('#usTbl tr:has-text("김입력") [data-sp]');q=await cfm(A);await A.wait_for_selector('#usIss:not([hidden])',timeout=15000);tmp2=re.search(r'임시 비밀번호\s*(\S+)',await A.inner_text('#usIss')).group(1)
             await C.evaluate("window.__g.sync()");await C.wait_for_timeout(1500);v=await vis(C);chk('로그아웃됩니다' in q and not v['hidden'] and v['view']=='login' and '다시 로그인' in v['msg'],'비밀번호 초기화 → 다른 기기 로그인 끊김 · 로그인 화면',[q[:80],v])
             v=await login(C,'SD0002',PW_B);chk(not v['hidden'] and '일치하지 않습니다' in v['msg'],'초기화 전 비밀번호는 못 씀',v)
@@ -129,7 +129,7 @@ async def main():
             await F.click('#meBtn');await F.click('#meAcct');await F.click('#tmTab [data-v="users"]');await F.wait_for_selector('#usOldMv',timeout=20000);t=await F.inner_text('#usSrvBox');chk('옛 계정 6개' in t and '박옛날' in t,'이 기기에만 있는 옛 계정 표시',t[:300])
             await F.click('#usOldMv');await cfm(F);await F.wait_for_function("(document.getElementById('usSrvBox').innerText||'').includes('옮긴 계정의 임시 비밀번호')",timeout=20000);t=await F.inner_text('#usSrvBox')
             await F.wait_for_function("document.getElementById('usTbl').innerText.includes('박옛날')",timeout=15000);u7=await F.inner_text('#usTbl tr:has-text("박옛날")');mv=await F.inner_text('#usMvRes');tb=await F.inner_text('#usTbl');ua=await F.inner_text('#usTbl tr:has-text("가옛날")')
-            chk('성공 4' in mv and '건너뜀 2' in mv and '실패 0' in mv and 'TESTA' in tb and 'TESTB' in tb and '마옛날' in tb and '나옛날' not in tb and '라옛날' not in tb and '2 / ' in ua,'W500-01 같은 ID가 두 번(TESTA · testa · 서버의 SD0002)이어도 건너뛰고 계속 · 결과 건수 표시 · 없는 화면 이름은 뺌',[mv,ua])
+            chk('성공 4' in mv and '제외 2' in mv and '실패 0' in mv and 'TESTA' in tb and 'TESTB' in tb and '마옛날' in tb and '나옛날' not in tb and '라옛날' not in tb and '2 / ' in ua,'W500-01 같은 ID가 두 번(TESTA · testa · 서버의 SD0002)이어도 건너뛰고 계속 · 결과 건수 표시 · 없는 화면 이름은 뺌',[mv,ua])
             chk(await F.evaluate("['UOLD2','UOLD3','UOLD4','UOLD5','UOLD6','UOLD7'].every(k=>DB.adm.users[k].del===1)"),'옮긴 · 건너뛴 옛 계정은 이 기기에서 정리')
             chk('SD0007' in t and 'SD0007' in u7 and 'FUK' in u7 and '2 / ' in u7 and await F.evaluate("DB.adm.users.UOLD2.del")==1,'옛 계정 옮기기: 서버에 같은 ID · 권한으로 생성 · 임시 비밀번호 표시 · 이 기기 것은 정리',[t[-200:],u7])
             # ⑩ 오프라인(서버에 닿지 못함): 서버를 쓰던 주소에서는 옛 계정으로 들어가지 못함

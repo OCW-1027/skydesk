@@ -1,4 +1,4 @@
-# 3.42.2: GPT 37차 — S37-01 같은 이름 조직을 선택한 뒤 지우고 다시 선택하면 마지막 것만 · S37-02 등록 안 된 「@운항지원팀장」은 아무도 안 부름(조사는 됨) · S37-03 서버판 「나를 부름」 강조는 저장된 ment로
+# 3.42.2: GPT 37차 — S37-01 같은 이름 조직을 선택한 후 지우고 다시 선택하면 마지막 것만 · S37-02 등록 안 된 「@운항지원팀장」은 아무도 안 부름(조사는 됨) · S37-03 서버판 「나를 부름」 강조는 저장된 ment로
 import asyncio,json,os,re,subprocess,time,urllib.request,urllib.parse
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8793;URL=f'http://localhost:{PORT}/'
@@ -24,7 +24,7 @@ async def main():
         user('u03','윤지원','운항지원');user('u04','서지원팀','운항지원팀');ckk,kid=user('u05','김지점','인사팀');user('u06','김지','인사팀')
         kx='p:운항지원부›운영파트';ky='p:공항서비스부›운영파트'
         # S37-02 서버
-        for x,want,exp,msg in [('@운항지원팀장 직책 검수',['d:운항지원팀','d:운항지원'],'','등록 안 된 「@운항지원팀장」 → 아무도 안 부름'),('@운항지원팀에게 전달',['d:운항지원팀'],'d:운항지원팀','조사 「에게」는 됨'),('@운항지원팀이사 확인',['d:운항지원팀'],'','「이사」처럼 조사 뒤에 글자가 이어지면 안 됨'),('(@운항지원팀) 참고',['d:운항지원팀'],'d:운항지원팀','괄호 · 문장부호 뒤는 됨'),('@김지점님께서 확인',[kid],kid,'사람 + 「님께서」')]:
+        for x,want,exp,msg in [('@운항지원팀장 직책 검수',['d:운항지원팀','d:운항지원'],'','등록 안 된 「@운항지원팀장」 → 아무도 안 부름'),('@운항지원팀에게 전달',['d:운항지원팀'],'d:운항지원팀','조사 「에게」는 됨'),('@운항지원팀이사 확인',['d:운항지원팀'],'','「이사」처럼 조사 뒤에 글자가 이어지면 안 됨'),('(@운항지원팀) 참고',['d:운항지원팀'],'d:운항지원팀','괄호 · 문장부호 뒤는 됨'),('@김지점님께서 확인',[kid],kid,'직원 + 「님께서」')]:
             st,j,_=call('POST','msgs',{'ch':'all','x':x,'ment':want},cka);chk(j['msg']['ment']==exp,'S37-02 '+msg,j['msg']['ment'])
         async with async_playwright() as p:
             b=await p.chromium.launch()
@@ -39,7 +39,7 @@ async def main():
                 await A.evaluate(f"document.querySelectorAll('.mgatl:not([hidden]) button')[{i}].dispatchEvent(new PointerEvent('pointerdown',{{bubbles:true}}))")
             def last(sub):
                 ms=call('GET','chans/all/msgs',None,cka)[1]['msgs'];return [x for x in ms if sub in x['x']][-1]
-            # S37-01: 선택한 뒤 지우고 다른 쪽을 고름 → 마지막 것만
+            # S37-01: 선택한 후 지우고 다른 쪽을 고름 → 마지막 것만
             await A.fill('#mgIn','@운영');await pick('공항서비스부');await A.fill('#mgIn','');await A.type('#mgIn','@운영');await pick('운항지원부');await A.type('#mgIn','교대 점검표 확인');await A.press('#mgIn','Enter');await A.wait_for_timeout(1500)
             m=last('교대 점검표');chk(m['ment']==kx,'S37-01 지우고 다시 선택하면 마지막 것(운항지원부 운영파트)만',m['ment'])
             # 한 글에 두 번 · 각각 다르게 고름 → 둘 다
@@ -47,7 +47,7 @@ async def main():
             m=last('합동 회의');chk(set(m['ment'].split(','))=={kx,ky},'S37-01 한 글에 두 번 각각 선택하면 둘 다',m['ment'])
             # 다른 글로 넘어가면 앞 글의 선택한 것은 남지 않음
             await A.fill('#mgIn','@운영파트 직접 입력');await A.press('#mgIn','Enter');await A.wait_for_timeout(1500)
-            m=last('직접 입력');chk(m['ment']=='','보낸 뒤에는 선택한 것이 비워짐(직접 쓴 같은 이름은 안 감)',m['ment'])
+            m=last('직접 입력');chk(m['ment']=='','보낸 후에는 선택한 것이 비워짐(직접 쓴 같은 이름은 안 감)',m['ment'])
             # 사람도 같은 이름 둘 → 선택한 쪽만
             st,j,_=call('POST','admin/users',{'lid':'u07','nm':'김지점','dept':'운항지원부'},cka);await A.wait_for_timeout(500)
             await A.evaluate("__g.GS.cv='';__g.sync()");await A.wait_for_timeout(1200)

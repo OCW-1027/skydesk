@@ -62,7 +62,7 @@ def run(browser):
     check(get(b, 'grp', 'G1') is None and srv('grp', 'G1') is None, '켜기 전에는 기기마다 저장(서버로 보내지 않음)')
     dlg(a); t = a.inner_text('#bclDlgR'); check('기기마다 저장 · 이 기기 2건' in t and a.locator('[data-rkb="mine"]').count() == 13, '상태 창: 종류마다 건수와 시작 단추 · 모두 시작', t); a.screenshot(path=f'{sh}/285_start.png')
     a.evaluate("()=>{window.__rec.recStart(['memo','chx','grp','tgt','bkg'],'mine')}"); m = ok(a); a.wait_for_function("window.__bcl.BCL.rk.size===5&&document.querySelector('#bclDlgR').innerText.includes('사용하기 시작')", timeout=60000); t = a.inner_text('#bclDlgR')
-    x = srv('grp', 'G1')['d']; check('단체 · 좌석 블록 2건' in m and t.count('서버에서 함께 사용 중') == 5 and x['amt'] == '{"fare":300000}' and 'fare' not in x['body'] and x['scope'] == 'com', '모두 시작: 이 기기 자료를 등록하고 켜짐 · 금액은 금액 칸에', [m, t, x]); close(a)
+    x = srv('grp', 'G1')['d']; check('단체 · 좌석 블록 2건' in m and t.count('서버에서 함께 사용 중') == 5 and x['amt'] == '{"fare":300000}' and 'fare' not in x['body'] and x['scope'] == 'com', '모두 시작: 이 기기 자료를 등록하고 켜짐 · 금액은 금액 항목에', [m, t, x]); close(a)
 
     # 2) 다른 기기: 이 기기에만 있던 기록은 보관하고 서버 자료로
     pull(b); v = b.evaluate("(async()=>{const a=await window.__bcl.bclKv('bak');return [Object.keys(DB.grp).sort(),DB.grp.G1.fare,DB.chx.X1.camt,DB.memo['%s'].m,DB.tgt['%s'].rev,a[a.length-1].why,a[a.length-1].rows.map(r=>r[0]).sort()]})()" % (M1, T1))
@@ -100,16 +100,16 @@ def run(browser):
     check(v[0]['pic'] == '가상담당' and v[0]['fare'] == 310000 and v[1]['rev'] == 9000000 and 'lf' not in v[1] and '서버 저장됨' in v[2], '다른 칸만 수정: 서버의 금액은 그대로', v)
     c.evaluate("()=>{go('gpl');}"); c.wait_for_timeout(400); c.evaluate("()=>{document.querySelector('[data-gpe=\"G1\"]').click();}"); c.wait_for_timeout(300); v = c.evaluate("[document.getElementById('gpFareW').hidden,document.getElementById('gpIrbW').hidden,document.getElementById('gpTbl').innerText.includes('운임')]"); check(v == [True, True, False], '단체 화면: 운임 칸이 없음', v); c.screenshot(path=f'{sh}/285_nofare.png')
     # 수정 창을 연 뒤 다른 직원이 변경 → 저장하지 않고 안내
-    edit(a, 'grp', 'G1', dict(s=52)); push(a); pull(c); c.fill('#gpMemo', '늦은 저장'); c.click('#gpFSave'); c.wait_for_timeout(300); check('다른 사용자가' in c.inner_text('#gpFMsg') and get(c, 'grp', 'G1')['s'] == 52, '수정하는 동안 바뀐 기록은 덮어쓰지 않고 안내', [c.inner_text('#gpFMsg'), get(c, 'grp', 'G1')])
+    edit(a, 'grp', 'G1', dict(s=52)); push(a); pull(c); c.fill('#gpMemo', '늦은 저장'); c.click('#gpFSave'); c.wait_for_timeout(300); check('다른 사용자가' in c.inner_text('#gpFMsg') and get(c, 'grp', 'G1')['s'] == 52, '수정하는 동안 변경된 기록은 덮어쓰지 않고 안내', [c.inner_text('#gpFMsg'), get(c, 'grp', 'G1')])
     c.keyboard.press('Escape'); c.wait_for_timeout(200)
 
-    # 6-1) 매출 권한을 준 뒤 빼면(기록은 바뀌지 않음) 받아 둔 금액과 열린 수정 창의 금액도 없어짐(GPT P1 · P2)
+    # 6-1) 매출 권한을 준 후 빼면(기록은 변경되지 않음) 받아 둔 금액과 열린 수정 창의 금액도 없어짐(GPT P1 · P2)
     assert api(A, 'POST', 'acl', dict(wk='u', who=w1['uid'], sys='rev', lvl=3, scope='all', depts=[])).ok; c.evaluate("window.__bcl.BCL.aclT=0"); sync(c); c.wait_for_function("DB.grp.G1.fare===310000", timeout=20000); c.wait_for_function(IDLE, timeout=20000)
     c.evaluate("()=>{go('gpl');document.querySelector('[data-gpe=\"G1\"]').click();}"); c.wait_for_timeout(300); v0 = c.input_value('#gpFare')
     for g in api(A, 'GET', 'acl').json()['rows']:
         if g.get('who') == w1['uid'] and g.get('sys') == 'rev': assert api(A, 'POST', f"acl/{g['id']}/del").ok
     c.evaluate("window.__bcl.BCL.aclT=0"); sync(c); c.wait_for_function("DB.grp.G1.fare==null&&window.__bcl.BCL.ready&&!window.__bcl.BCL.busy", timeout=20000)
-    v = c.evaluate("[document.getElementById('gpFare').value,document.getElementById('gpFareW').hidden,DB.chx.X1.camt??null,DB.tgt['%s'].rev??null,JSON.stringify([...window.__bcl.BCL.srv.values()]).includes('310000')]" % T1); check(v0 == '310,000' and v == ['', True, None, None, False], '매출 권한을 빼면 기록이 바뀌지 않아도 화면과 수정 창의 금액이 없어짐', [v0, v]); c.keyboard.press('Escape')
+    v = c.evaluate("[document.getElementById('gpFare').value,document.getElementById('gpFareW').hidden,DB.chx.X1.camt??null,DB.tgt['%s'].rev??null,JSON.stringify([...window.__bcl.BCL.srv.values()]).includes('310000')]" % T1); check(v0 == '310,000' and v == ['', True, None, None, False], '매출 권한을 빼면 기록이 변경되지 않아도 화면과 수정 창의 금액이 없어짐', [v0, v]); c.keyboard.press('Escape')
 
     # 7) 영업 권한이 없어지면 단체 · 목표가 화면에서 없어지고 저장도 막힘
     for g in api(A, 'GET', 'acl').json()['rows']:

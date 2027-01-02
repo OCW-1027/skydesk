@@ -19,7 +19,7 @@ async def main():
             if not c:bad.append(m)
         async def page(init=''):
             pg=await b.new_page(viewport={'width':1500,'height':950});pg.on('pageerror',lambda e:E.append(str(e)))
-            await pg.add_init_script('window.__SD_NOLOGIN__=true;try{localStorage.setItem("skd.mkSrc","pub")}catch(e){};'+init);await pg.goto(URL,wait_until='domcontentloaded');await pg.wait_for_function('window.__tw&&document.body',timeout=60000);await pg.wait_for_function("window.__tw&&document.body",timeout=30000);await pg.wait_for_timeout(1200);return pg   # 3.43.0: 2024-09 이후 항공포털 줄(옛 아시아나 100줄 넘게)을 보는 시험이라 「항공포털」 기준
+            await pg.add_init_script('window.__SD_NOLOGIN__=true;try{localStorage.setItem("skd.mkSrc","pub")}catch(e){};'+init);await pg.goto(URL,wait_until='domcontentloaded');await pg.wait_for_function('window.__tw&&document.body',timeout=60000);await pg.wait_for_function("window.__tw&&document.body",timeout=30000);await pg.wait_for_timeout(1200);return pg   # 3.43.0: 2024-09 이후 항공포털 줄(옛 아시아나 100행 넘게)을 보는 시험이라 「항공포털」 기준
         async def ok(pg):
             await pg.wait_for_timeout(150)
             if await pg.is_visible('#cfmOk'):await pg.click('#cfmOk');await pg.wait_for_timeout(200)
@@ -59,7 +59,7 @@ async def main():
           w:[F.mkSpfW([[100,300,135.6],[100,300,135.6],[100,170,73.5],[100,170,73.5]],100,100),F.mkSpfW([[100,300,300],[100,300,300],[100,170,50],[100,170,50]],100,100),F.mkSpfW([[100,300,135.6]],100,100)]};})()""")
         chk(r['seat']==[495,407,495],'S6-03 좌석 배치는 기번 기준(옛 OZ 기체 HL7625 = 495석, 대한항공 기체 HL7611 = 407석 — 운항일과 무관)',r['seat'])
         chk(abs(r['w'][0]-245.32)<0.5 and r['w'][1]==170 and r['w'][2]==0,'S6-09 낱낱의 가중치는 1e-6 미만이어도 합이 1e-6을 넘으면 가중 평균(300 · 170석 → 245.3석), 합이 0에 가까우면 가장 가까운 달(170석), 실적 4달 미만은 0',r['w'])
-        await pg.wait_for_function("(()=>{const S=__tw.f().MSUP();return !S.busy&&(!!S.idx||!!S.err);})()",timeout=60000);await pg.wait_for_timeout(2500)   # 화면이 열릴 때 스스로 도는 학습 · 수집이 끝난 뒤 시험
+        await pg.wait_for_function("(()=>{const S=__tw.f().MSUP();return !S.busy&&(!!S.idx||!!S.err);})()",timeout=60000);await pg.wait_for_timeout(2500)   # 화면이 열릴 때 스스로 도는 학습 · 수집이 끝난 후 시험
         r=await pg.evaluate("""(async()=>{const F=__tw.f(),S=F.MSUP();for(const k in S.c)delete S.c[k];localStorage.removeItem('sd-exreg-ok');localStorage.removeItem('sd-exreg-days');localStorage.removeItem('sd-exreg');let n=0,failDay='2026-12-14',mode='fail';
           const live=d=>({src:{'ICN|D':{'OZ|NRT':[1,0,{'359':1},{['HLX'+d.slice(8)]:1}]}},regs:{['HLX'+d.slice(8)]:['OZ','359']}});
           window.fetch=async u=>{u=String(u);const m=u.match(/(\\d{4}-\\d{2}-\\d{2})\\.json/);if(!m)return {ok:false,status:404,text:async()=>''};n++;
@@ -70,7 +70,7 @@ async def main():
           S.c[failDay].at=Date.now()-61e3;mode='ok';n=0;await F.msupExRegLearn();const c={ok:localStorage.getItem('sd-exreg-ok'),n,has14:!!F.msupExReg()['HLX14'],days:JSON.parse(localStorage.getItem('sd-exreg-days')||'[]').length};
           n=0;await F.msupExRegLearn();return {a,b,c,d:n};})()""")
         chk(r['a']['ok'] is None and len(r['a']['days'])==6 and '2026-12-14' not in r['a']['days'] and '2026-12-10' in r['a']['days'] and r['a']['has15'] and not r['a']['has14'] and r['b']['ok'] is None and r['b']['n']==0
-            and r['c']['ok']=='2026-12-17' and r['c']['n']==1 and r['c']['has14'] and r['c']['days']==7 and r['d']==0,'S6-10 통합 전 7일 중 하루 실패 → 완료 표시 안 함 · 1분 안에는 다시 받지 않고 그 뒤 실패한 날만 다시 받음 · 다 받은 뒤 완료',r)
+            and r['c']['ok']=='2026-12-17' and r['c']['n']==1 and r['c']['has14'] and r['c']['days']==7 and r['d']==0,'S6-10 통합 전 7일 중 하루 실패 → 완료 표시 안 함 · 1분 안에는 다시 받지 않고 그 뒤 실패한 날만 다시 받음 · 다 받은 후 완료',r)
         await pg.close()
 
         # ── S6-05(의도 고정): 화물기 대체 비율은 그날 그 공항 · 구분의 실시간 자료가 없을 때 ──
@@ -98,7 +98,7 @@ async def main():
           let j=-1;for(let i=D.pubAt;i<D.n;i++)if(D.sm&&D.sm[i]){j=i;break;}if(j>=0){D.cp[j]=1;F.mkSeatEst(D);}
           return {mrg:!!D.mrg,a0:!!D.a0,nA,nK,ds,de,dc,ex,sm,smCp,cpJ:j>=0?D.cp[j]:-1,supErr:MK.supErr||'',mnKAL:!!(D.spfMN&&D.spfMN.KAL),mKAL:Object.keys(D.spfM||{}).filter(k=>k.startsWith('KAL|')).length,mN:Object.keys(D.spfM||{}).length,dv:MK.dv};})()""")
         print('mk',json.dumps(r,ensure_ascii=False))
-        chk(r['mrg'] and r['a0'] and r['nA']>100 and r['nA']==r['nK'] and r['ds']==0 and r['de']==0 and r['dc']==0,'S6-04 합쳐 보기에서 좌석을 다시 계산해도 공급석 · 근거 · 상한 표시가 한 줄도 바뀌지 않음(옛 아시아나 줄 '+str(r['nA'])+'개는 원래 항공사 기준)',r)
+        chk(r['mrg'] and r['a0'] and r['nA']>100 and r['nA']==r['nK'] and r['ds']==0 and r['de']==0 and r['dc']==0,'S6-04 합쳐 보기에서 좌석을 다시 계산해도 공급석 · 근거 · 상한 표시가 한 줄도 변경되지 않음(옛 아시아나 줄 '+str(r['nA'])+'개는 원래 항공사 기준)',r)
         if r['supErr']:print('  (실측 월 자료를 받지 못함 — S6-06 · S6-11 실자료 확인은 건너뜀:',r['supErr'],')')
         else:
             chk(r['sm']>0 and r['smCp']==0 and r['cpJ']==0,'S6-06 실측 공급석으로 변경한 줄 '+str(r['sm'])+'개에 97% 상한 표시 없음 · 다시 계산해도 지워짐',r)
@@ -106,7 +106,7 @@ async def main():
         # S6-07: 노선을 선택한 상태에서 조건 · 좌석 설정이 바뀌어도 찾기 카드는 전체 노선
         r=await pg.evaluate("""(()=>{const F=__tw.f(),MK=F.MK(),D=MK.d;MK.route=null;F.mkRender();const n0=MK.lfR.length,top=MK.lfR.slice().sort((a,b)=>(b.p||0)-(a.p||0))[0];MK.route=top.k;F.mkRender();const n1=MK.lfR.length;
           MK.f.from=MK.f.from+1;F.mkRender();const n2=MK.lfR.length,rows=MK.rows.length;
-          // 좌석 설정 변경 → 카드 값이 따라 바뀜
+          // 좌석 설정 변경 → 카드 값이 따라 변경됨
           const lf0=MK.lfR.find(x=>x.k===top.k).lf,C=__tw.DB().mkCfg||(__tw.DB().mkCfg={al:{},rt:{}});let i0=-1;for(let i=D.pubAt;i<D.n;i++){if(F.MK().f&&D.ym[i]>=MK.f.from&&D.ym[i]<=MK.f.to&&!(D.sm&&D.sm[i])&&D.O[D.o[i]]+'-'+D.D[D.d[i]]===top.k&&D.pf[i]>0){i0=i;break;}}
           let lf1=null,rk='';if(i0>=0){rk=F.mkAo(D,i0)+'|'+top.k;C.rt[rk]={s:999};F.mkSeatEst(D);F.mkRender();lf1=MK.lfR.find(x=>x.k===top.k).lf;delete C.rt[rk];F.mkSeatEst(D);F.mkRender();}
           const lf2=MK.lfR.find(x=>x.k===top.k).lf;MK.route=null;return {n0,n1,n2,rows,top:top.k,lf0,lf1,lf2,rk};})()""")
@@ -124,7 +124,7 @@ async def main():
         print('sup lf',r,r2)
         chk(r['n0']>30 and r['n1']==r['n0'] and r['rows1']==1 and r2['mrg'] and r2['route']==r['k'] and r2['rows']==1 and r2['n']>30 and not r2['oz'],'S6-07 공급 동향: 노선 선택 중 합쳐 보기를 변경해도 찾기 카드 '+str(r2['n'])+'개 노선 유지 · 아시아나 줄 없음',[r,r2])
         await pg.click('#spMrg');await pg.wait_for_timeout(1500)
-        # S6-12: 받은 달 안에서 날짜가 빠진 경우 — 로딩을 반복하지 않고 그날을 빼고 표시
+        # S6-12: 받은 달 안에서 날짜가 빠진 경우 — 로딩을 반복하지 않고 그날을 제외하고 표시
         r=await pg.evaluate("""(async()=>{const F=__tw.f(),S=F.MSUP();S.route=null;S.days='c';S.from='2026-11-10';S.to='2026-11-16';S.cmp='prev';F.supRender();
           await new Promise(r=>setTimeout(r,200));for(let t=0;t<200&&S.loadingW;t++)await new Promise(r=>setTimeout(r,100));
           delete S.A.d['2026-11-12'];S.ver++;S.rec=null;let n=0;const f0=window.fetch;window.fetch=function(u){n++;return f0.apply(this,arguments);};

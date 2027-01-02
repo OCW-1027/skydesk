@@ -61,7 +61,7 @@ try:
             except Exception:pass
         p.click('#hmCard [data-ob="mok"]');p.wait_for_selector('#odD');p.wait_for_timeout(400);t=strip(p.inner_text('#mgDlg'));chk(not KO.search(t),f'N0 영어 {g}: 확정 창에 한국어 없음',KO.search(t) and t);lay(p,f'N0 영어 {g}: 확정 창','#mgDlg .mgdb');p.click('[data-od="x"]');t=strip(p.inner_text('#hmCard .hmmvtbl'));chk('Awaiting confirmation' in t and 'Resignation' in t,f'N0 영어 {g}: 발령 이력의 확인 대기',t[:300]);c.close()
     A.click('#hmCard [data-ob="mok"]');A.wait_for_selector('#odD');chk(A.input_value('#odD')==D(20) and D(19) in A.inner_text('#odLw') and A.get_attribute('#odOt [data-v="vol"]','aria-pressed')=='true','D3 확정 창: 퇴직 희망일 · 마지막 근무일 · 사유가 채워져 있음');lay(A,'D4 확정 창 PC','#mgDlg .mgdb');A.screenshot(path=os.path.join(HERE,'shot246_ok.png'))
-    A.fill('#odD','');A.click('[data-od="go"]');chk('퇴직일' in A.inner_text('#odM'),'D5 퇴직일이 없으면 확정되지 않음');A.fill('#odD',D(25));chk(D(24) in A.inner_text('#odLw'),'D6 날짜를 변경하면 마지막 근무일도 바뀜')
+    A.fill('#odD','');A.click('[data-od="go"]');chk('퇴직일' in A.inner_text('#odM'),'D5 퇴직일이 없으면 확정되지 않음');A.fill('#odD',D(25));chk(D(24) in A.inner_text('#odLw'),'D6 날짜를 변경하면 마지막 근무일도 변경됨')
     A.click('[data-od="go"]');A.wait_for_function("document.getElementById('mgDlg').hidden");A.wait_for_selector('#hmHdSec',timeout=20000);t=A.inner_text('#hmCard .hmmvtbl');chk('예정' in t and D(25) in t and '확인 대기' not in t,'D7 확정 → 예정 발령 · 「퇴직 인계」 칸 표시',t)
     # 2. 부서장: 영어 화면(지정 전)
     for w,h,g in [(1440,900,'PC'),(390,844,'휴대폰')]:

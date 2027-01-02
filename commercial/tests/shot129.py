@@ -56,7 +56,7 @@ async def main():
             q=await B.evaluate("""(()=>{const s=localStorage.getItem('tw-barchart-db'),d=JSON.parse(s);return {acc:!!(d.adm&&d.adm.users&&d.adm.users.SD9999),mA:!!d.memo.mA,mB:!!d.memo.mB,g:d._g||0,first:Object.keys(d)[0],
               toast:((document.querySelector('#toastBox .nt')||{}).textContent||'')};})()""")
             pre={'B가 읽을 때':st,'A 저장 직후':mid,'붙잡은 알림':held,'A 잠김':alock,'B 잠김':block}
-            ck(st['b']==0 and st['first']!='_g' and mid['acc'] and mid['mA'] and mid['g']==0 and held>=1 and alock and not block,('잠금 있음' if lock else '잠금 없음')+' · 준비: B가 세대 0(_g 없음)으로 읽은 뒤 A(3.44.9)가 _g 없이 계정 · 메모 저장, 그 뒤 A 잠김',pre)
+            ck(st['b']==0 and st['first']!='_g' and mid['acc'] and mid['mA'] and mid['g']==0 and held>=1 and alock and not block,('잠금 있음' if lock else '잠금 없음')+' · 준비: B가 세대 0(_g 없음)으로 읽은 후 A(3.44.9)가 _g 없이 계정 · 메모 저장, 그 뒤 A 잠김',pre)
             if lock: ck(q['acc'] and q['mA'] and q['mB'] and q['first']=='_g' and '합쳐' in q['toast'],'S50-01 잠금 있음: 3.44.9 탭의 계정 · 메모와 3.44.12 탭 메모 모두 남음(합침)',{**pre,**q})
             else: ck(q['acc'] and q['mA'] and not q['mB'] and '새로 고침해' in q['toast'],'S50-01 잠금 없음: 3.44.9 탭 저장을 덮어쓰지 않고 새로 고침 안내',{**pre,**q})
             await ctx.close()

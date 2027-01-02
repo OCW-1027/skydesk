@@ -34,7 +34,7 @@ async def main():
             await layout(A,'결재선 지정 창 PC','#mgDlg')
             await A.fill('#alQ','조민재');await A.wait_for_timeout(300);await A.click('.altree [data-al="add"][data-k="apv"]');await A.fill('#alQ','배수연');await A.wait_for_timeout(300);await A.click('.altree [data-al="add"][data-k="agr"]')
             await A.fill('#alQ','류나래');await A.wait_for_timeout(300);await A.click('.altree [data-al="add"][data-k="ref"]');await A.fill('#alQ','');await A.wait_for_timeout(200)
-            r=await A.evaluate("[...document.querySelectorAll('.alline li')].map(x=>x.querySelector('.aln').textContent+' '+x.querySelector('.alpt b').textContent)");chk(r[-1]=='참조 류나래' and any('조민재' in x for x in r) and any('배수연' in x for x in r),'사람 추가: 결재 · 합의는 순번, 참조는 맨 뒤',r)
+            r=await A.evaluate("[...document.querySelectorAll('.alline li')].map(x=>x.querySelector('.aln').textContent+' '+x.querySelector('.alpt b').textContent)");chk(r[-1]=='참조 류나래' and any('조민재' in x for x in r) and any('배수연' in x for x in r),'직원 추가: 결재 · 합의는 순번, 참조는 맨 뒤',r)
             i=r.index(next(x for x in r if '배수연' in x));await A.click(f'.alline [data-al="up"][data-i="{i}"]');await A.wait_for_timeout(150);r2=await A.evaluate("[...document.querySelectorAll('.alline li .alpt b')].map(x=>x.textContent)");chk(r2.index('배수연')==i-1,'▲ 순서 변경',r2)
             await A.mouse.click(5,5);await A.wait_for_timeout(200);g=await A.evaluate("!document.getElementById('mgDlg').hidden");chk(g,'결재선 지정 창: 바깥을 눌러도 닫히지 않음',g)
             await A.click('[data-al="ok"]');await A.wait_for_timeout(300);t=await A.inner_text('#rqL');chk('직접 지정' in t and '조민재' in t and '배수연' in t and '류나래' in t,'적용: 기안 화면 결재선이 「직접 지정」으로',t)

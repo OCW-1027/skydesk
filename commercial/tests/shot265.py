@@ -1,4 +1,4 @@
-# 3.179.1 첫 설정에서 조직 · 인사 시연 자료를 먼저 넣은 뒤에도 시연 회사 자료가 끝까지 만들어지는지(지난달 급여 마감 포함)
+# 3.179.1 첫 설정에서 조직 · 인사 시연 자료를 먼저 넣은 후에도 시연 회사 자료가 끝까지 만들어지는지(지난달 급여 마감 포함)
 import asyncio,json,os,re,subprocess,time,urllib.request
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8965;U=f'http://localhost:{PORT}/';H={'X-G':'1','Origin':U[:-1],'Content-Type':'application/json'}

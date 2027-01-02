@@ -1,5 +1,5 @@
 # 3.31.1: GPT 13차 검수(S13-01 ~ S13-05) 재현값 고정
-#  S13-01 좌석 기록 수 · 최대 시각이 같아도 값이 바뀌면 다시 계산
+#  S13-01 좌석 기록 수 · 최대 시각이 같아도 값이 변경되면 다시 계산
 #  S13-02 시장 분석 좌석 설정(노선 · 항공사)을 기종 모르는 편에 반영, 기종 아는 편은 그대로
 #  S13-03 시장 분석 화면의 8초 일괄 제한 제거 — 늦게 온 정상 월도 반영
 #  S13-04 실시간 운항 · 지난 편: 형식이 틀린 행 · 날만 빠짐
@@ -40,14 +40,14 @@ async def main():
           F.supRender();let t=await __settle();o.a=seat();o.wa=t.wk;const sg=F.msupSeatSig();
           DB.rsc={'T:KE|388':{s:350,u:150},'T:ZZ|320':{s:150,u:200}};o.sigDiff=F.msupSeatSig()!==sg;o.b=seat();F.supRender();t=await __settle();o.scr=document.getElementById('spBody').innerText.includes('2,450');
           DB.rsc={'T:KE|388':{s:350,u:150,del:1},'T:ZZ|320':{s:150,u:200}};o.c=seat();DB.rsc=R0;return o;})()""")
-        chk(abs(r['a']-380)<0.5 and r['sigDiff'] and abs(r['b']-350)<0.5 and r['scr'] and abs(r['c']-407)<0.5,'S13-01 기록 수 · 최대 시각이 같아도 값이 바뀌면 다시 계산: 380 → 350(화면 주간 공급석 2,450석) → 삭제 표시 시 기본 407',r)
+        chk(abs(r['a']-380)<0.5 and r['sigDiff'] and abs(r['b']-350)<0.5 and r['scr'] and abs(r['c']-407)<0.5,'S13-01 기록 수 · 최대 시각이 같아도 값이 변경되면 다시 계산: 380 → 350(화면 주간 공급석 2,450석) → 삭제 표시 시 기본 407',r)
 
         # ── S13-02: 시장 분석 좌석 설정 ──
         r=await pg.evaluate("""(async()=>{const F=__tw.f(),o={};const C0=DB.mkCfg;const q=()=>F.msupSeatFix(F.msupSeat('KE','ICN','NRT',{},1,null,{}),'KE','ICN','NRT',1);
           DB.mkCfg={al:{},rt:{}};o.base=q();DB.mkCfg={al:{},rt:{'KAL|ICN-NRT':{s:350}}};o.rt=q();DB.mkCfg={al:{},rt:{'KAL|NRT-ICN':{s:340}}};o.rev=q();
           DB.mkCfg={al:{KAL:{s:330,all:1}},rt:{}};o.alAll=q();DB.mkCfg={al:{KAL:{s:330}},rt:{}};o.alOnly=q();o.alNew=F.msupSeat('KE','ICN','ZZZ',{},1,null,{});
           DB.mkCfg={al:{},rt:{'KAL|ICN-NRT':{s:350}}};o.typed=F.msupSeat('KE','ICN','NRT',{'388':1},1,null,{});
-          /* 공급 동향 집계(항공포털 줄 = 기종 없음)도 바뀜 */
+          /* 공급 동향 집계(항공포털 줄 = 기종 없음)도 변경됨 */
           __prep({idx:{from:'2026-11-01',to:'2026-11-30',months:['2026-11']},sm:'ap',from:'2026-11-02',to:'2026-11-02',got:['2026-11'],a:{'2026-11-02':[2,500]}});
           const sk=()=>{const R=F.msupRecs().filter(x=>x.key==='ICN-NRT'&&x.al==='KE');return R.reduce((a,x)=>a+x.s,0)/Math.max(1,R.reduce((a,x)=>a+x.f,0));};o.rec350=sk();DB.mkCfg={al:{},rt:{}};o.recBase=sk();DB.mkCfg=C0;return o;})()""")
         bs=r['base']['s']

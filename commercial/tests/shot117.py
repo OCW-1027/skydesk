@@ -1,4 +1,4 @@
-# 3.43.2: GPT 41차 — S41-01 받는 중 자료 기준 연속 전환 · S41-02 공급석 설정 바뀌면 비교 다시 계산 · S41-03 실적 파일 뒤 달 따로 이어 붙임 · S41-04 비교는 순수 추정 · S41-05 도움말 산식
+# 3.43.2: GPT 41차 — S41-01 받는 중 자료 기준 연속 전환 · S41-02 공급석 설정 변경되면 비교 다시 계산 · S41-03 실적 파일 뒤 달 따로 이어 붙임 · S41-04 비교는 순수 추정 · S41-05 도움말 산식
 import asyncio,json,os,re
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__))
@@ -52,7 +52,7 @@ async def main():
         ck(r['mid']['busy'],'S41-01 시험 조건: 응답을 기다리는 동안 전환(받는 중)')
         ck(a['mode']=='file' and a['base']==166 and not a['busy'] and r['afterTxt'] is False and r['afterTbl']>0 and 'file:true' in r['pressed'],'S41-01 연속 전환 뒤 마지막 기준(실적 파일)으로 계산 · 「여는 중」 없음 · 표 · 단추 표시',{'a':a,'t':r['afterTxt'],'n':r['afterTbl'],'p':r['pressed']})
         ck(r['e6']==0 and r['nEq'],'S41-04 비교의 항공포털 쪽은 실측 월 환산 좌석 없이 순수 추정',{'e6':r['e6'],'nEq':r['nEq']})
-        ck(r['c1']['se']>r['c0']['se']*1.2 and r['c1']['pp']==r['c0']['pp'],'S41-02 대한항공 편당 432석 저장 뒤 비교 창 다시 열면 새 좌석으로 계산(여객은 같음)',{'c0':r['c0'],'c1':r['c1']})
+        ck(r['c1']['se']>r['c0']['se']*1.2 and r['c1']['pp']==r['c0']['pp'],'S41-02 대한항공 편당 432석 저장 후 비교 창 다시 열면 새 좌석으로 계산(여객은 같음)',{'c0':r['c0'],'c1':r['c1']})
         ck(r['txt'],'S41-05 비교 창 산식 = 추정 ÷ (실측 × 포털 탑승객 ÷ 파일 탑승객) − 1')
         ck(not E,'페이지 오류 없음 '+str(E[:3]))
         await b.close()

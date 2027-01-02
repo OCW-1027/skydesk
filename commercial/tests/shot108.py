@@ -1,4 +1,4 @@
-# 3.40.0: Garrula 2차 — 1차 표에서 2차로 바뀜 · 본부 · 부서 · 부서장 조직도 · 연락처 검색 · 휴대폰 공개 설정 · 조직도 CSV(미리 보기 → 적용 → 채널 인원 이동) · 미발급 ID 발급 · 자료 링크 카드 · 허용 주소 · 글자 안전
+# 3.40.0: Garrula 2차 — 1차 표에서 2차로 변경됨 · 본부 · 부서 · 부서장 조직도 · 연락처 검색 · 휴대폰 공개 설정 · 조직도 CSV(미리 보기 → 적용 → 채널 인원 이동) · 미발급 ID 발급 · 자료 링크 카드 · 허용 주소 · 글자 안전
 import asyncio,json,os,re,subprocess,time
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8798;URL=f'http://localhost:{PORT}/';DBF='/tmp/g108.sqlite'
@@ -8,9 +8,9 @@ def start(fn):
 async def main():
     for f in [DBF,DBF+'-wal',DBF+'-shm']:
         if os.path.exists(f):os.remove(f)
-    old=os.environ.get('G_V1',os.path.join(HERE,'..','server','garrula_api_v1.js'))   # 1차 서버 파일(저장소 c008708). 없으면 1차 → 2차 바뀜 확인을 건너뜀
+    old=os.environ.get('G_V1',os.path.join(HERE,'..','server','garrula_api_v1.js'))   # 1차 서버 파일(저장소 c008708). 없으면 1차 → 2차 변경됨 확인을 건너뜀
     if not os.path.exists(old):subprocess.run(f'cd /home/claude/skydesk 2>/dev/null && git show c008708:"functions/api/g/[[path]].js" > {old}',shell=True)
-    if not os.path.exists(old) or not os.path.getsize(old):old=SRV;print('note 1차 서버 파일이 없어 같은 서버로 시작(바뀜 확인 생략)')
+    if not os.path.exists(old) or not os.path.getsize(old):old=SRV;print('note 1차 서버 파일이 없어 같은 서버로 시작(변경됨 확인 생략)')
     bad=[];E=[]
     def chk(c,m,x=None):
         print(('ok   ' if c else 'FAIL ')+m+('' if c or x is None else ' '+json.dumps(x,ensure_ascii=False)[:400]))
@@ -44,7 +44,7 @@ async def main():
             chk('h:영업본부' in r,'시연 자료: 본부 채널(영업본부) 자동',r)
             await A.click('[data-act="org"]');await A.click('#gOrgW [data-x="acct"]');await A.wait_for_selector('#gTree')
             r=await A.evaluate("(()=>({hq:[...document.querySelectorAll('.ghq>summary')].map(x=>x.firstChild.textContent.trim()),heads:document.querySelectorAll('.ghead').length}))()")
-            chk('영업본부' in r['hq'] and '운항본부' in r['hq'] and r['heads']>=10,'조직도: 본부 → 부서 → 사람, 부서장 표시',r)
+            chk('영업본부' in r['hq'] and '운항본부' in r['hq'] and r['heads']>=10,'조직도: 본부 → 부서 → 직원, 부서장 표시',r)
             await A.fill('#gOq','도쿄');await A.wait_for_timeout(200)
             r=await A.evaluate("[...document.querySelectorAll('.gp:not([hidden]) .gpn b')].map(x=>x.textContent)")
             chk(sorted(r)==['노준혁','사토 미유','임소율'],'연락처 검색 「도쿄」',r)
@@ -67,7 +67,7 @@ async def main():
             await A.click('[data-act="org"]');await A.click('#gOrgW [data-x="acct"]');await A.set_input_files('#gOf',files=[{'name':'org.csv','mimeType':'text/csv','buffer':csv.encode('utf-8')}]);await A.wait_for_selector('.gpvw')
             pv=await A.inner_text('.gpvw')
             chk('이동 · 변경 2' in pv and '신규 1' in pv and '5행' in pv,'미리 보기: 이동 2 · 신규 1 · 빈 줄 행 번호',pv[:300])
-            chk(await A.evaluate("document.getElementById('gOa').disabled"),'오류 줄이 있으면 적용 단추 막힘')
+            chk(await A.evaluate("document.getElementById('gOa').disabled"),'오류 행이 있으면 적용 단추 막힘')
             csv=csv.replace(',이름빈부서,,,,,,,\n','')
             await A.set_input_files('#gOf',files=[{'name':'org.csv','mimeType':'text/csv','buffer':csv.encode('utf-8')}]);await A.wait_for_timeout(800)
             pv=await A.inner_text('.gpvw');chk('운송팀 — 조운송' in pv,'미리 보기: 부서장(신규 포함)',pv[:400])
@@ -75,7 +75,7 @@ async def main():
             st,j,_=call('GET','sync?ev=0',None,ckb);ids=[c['id'] for c in j['chans']]
             chk('d:김포공항지점' in ids and 's:GMP' in ids and 'd:인천공항지점' not in ids and 's:ICN' not in ids,'적용 → B 채널이 김포 부서 · GMP 공항으로 이동',ids)
             st,j,_=call('GET','chans/'+'d:김포공항지점'.replace(':','%3A')+'/msgs',None,ckb);chk(any('합류' in m['x'] for m in j['msgs']),'새 부서 채널에 합류 안내',[m['x'] for m in j['msgs']][-2:])
-            st,j,_=call('GET','chans/all/msgs',None,ckb);chk(any('조직도가 바뀌었습니다' in m['x'] for m in j['msgs']),'전사 공지에 조직 변경 안내')
+            st,j,_=call('GET','chans/all/msgs',None,ckb);chk(any('조직도가 변경되었습니다' in m['x'] for m in j['msgs']),'전사 공지에 조직 변경 안내')
             # 미발급 신규 → ID 발급(화면)
             await A.click('[data-act="org"]');await A.click('#gOrgW [data-x="acct"]');await A.wait_for_selector('#gAdm table');await A.fill('#gaQ','조운송');await A.click('tr:not([hidden]) [data-rs]');await A.wait_for_selector('#gaM b.mono');tmp2=await A.inner_text('#gaM b.mono')
             st,j,c=call('POST','login',{'lid':'sd0201','pw':tmp2});chk(st==200 and j['me']['must_change']==1,'미발급 신규 → ID 발급 → 임시 비밀번호로 로그인',[st,j.get('err')])
@@ -94,7 +94,7 @@ async def main():
                 await A.wait_for_function("([c,u,n])=>window.__g.cur()===c && document.querySelector('#gCu')?.value===u && document.querySelector('#gCn')?.value===n",arg=[ch,url,name],timeout=5000)
                 await A.click('#gCo')
                 await A.wait_for_function("([c,v])=>window.__g.cur()===c && document.querySelector('#mgIn')?.value.includes(v)",arg=[ch,'📎 '+name+' '+url],timeout=5000)
-                chk(True,'📎 자료 공유 → 입력 칸에 링크')
+                chk(True,'📎 자료 공유 → 입력 항목에 링크')
                 await A.press('#mgIn','Enter')
                 await A.wait_for_function("u=>[...document.querySelectorAll('#mgFeed a.mgfile')].some(a=>a.href===u)",arg=url,timeout=10000)
             except Exception:

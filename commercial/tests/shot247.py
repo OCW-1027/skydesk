@@ -29,7 +29,7 @@ try:
     row=lambda nm,em,d=0,dp='영업기획팀':f'{nm},{dp},{D(d)},일반직,사원,,,정규직,ICN,,,{em}'
     op(A);chk('회사 계정으로 로그인하게' in A.inner_text('#hmCard') and A.locator('#hbPre').count()==0,'B1 안내 문구 · 파일을 선택 전에는 허용 선택 칸 없음')
     with A.expect_download() as dl:A.click('[data-hm="btpl"]')
-    t=open(dl.value.path(),encoding='utf-8-sig').read().split('\n');chk(t[0].endswith(',전자우편') and all(len(x.split(','))==len(t[0].split(',')) for x in t[:3]) and 'example.com' in t[1],'B2 양식: 전자우편 칸 · 예시 줄의 칸 수 일치',t)
+    t=open(dl.value.path(),encoding='utf-8-sig').read().split('\n');chk(t[0].endswith(',전자우편') and all(len(x.split(','))==len(t[0].split(',')) for x in t[:3]) and 'example.com' in t[1],'B2 양식: 전자우편 칸 · 예시 행의 칸 수 일치',t)
     up(A,[row('이한별','bad-mail'),row('박새롬','dup@corp.test'),row('최가람','DUP@corp.test')]);t=A.inner_text('.hbbad');chk('형식이 올바르지' in t and '같은 전자우편이 두 번' in t and A.is_disabled('[data-hm="bgo"]'),'B3 파일 검사: 형식 · 파일 안 중복(대소문자 무시)',t)
     up(A,[row('이한별','')]);chk(A.locator('#hbPre').count()==0 and A.is_enabled('[data-hm="bgo"]'),'B4 전자우편이 하나도 없으면 허용 칸을 보이지 않음')
     up(A,[row('이한별','one@corp.test'),row('박새롬','two@other.test'),row('최가람','')]);chk(A.is_checked('#hbPre') and '2명' in A.inner_text('.hjpre') and 'one@corp.test' in A.inner_text('.hbprev'),'B5 미리 보기에 전자우편 · 허용 인원 수');lay(A,'B6 미리 보기 PC','#hmCard')

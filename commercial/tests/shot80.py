@@ -37,14 +37,14 @@ async def main():
           const v0=S.ver;F.stPut('rsc','T:KE|388',{s:380});o.rsc=seat();o.verSame=S.ver===v0;
           /* ② 기준 정보의 기재 좌석(기번 HL7611) */
           let t=DB.tails.find(x=>x.id==='HL7611');const added=!t;if(!t){t={id:'HL7611',type:'388',seats:0};DB.tails.push(t);}t.seats=399;o.tail=seat();
-          /* ③ 화면도 바로 바뀌는지 — 기번별 좌석 표의 계산 좌석 */
+          /* ③ 화면도 바로 변경되는지 — 기번별 좌석 표의 계산 좌석 */
           F.supRender();await __settle();o.scr=document.getElementById('spBody').innerText.includes('2,793');
           /* 되돌림: 기번 좌석을 빼면 다시 380(항공사 × 기종 입력) */
           if(added)DB.tails.splice(DB.tails.indexOf(t),1);else t.seats=0;o.back=seat();F.stDel('rsc','T:KE|388');o.back2=seat();
           /* ④ 시장 분석 좌석 추정이 바뀜(MK.dv) → 집계를 다시 만듦 */
           const r1=F.msupRecs();const M=F.MK();M.dv=(M.dv||0)+1;o.mk=F.msupRecs()!==r1;o.same=F.msupRecs()===F.msupRecs();return o;})()""")
         chk(abs(r['base']-407)<0.5 and abs(r['rsc']-380)<0.5 and r['verSame'] and abs(r['tail']-399)<0.5 and r['scr'] and abs(r['back']-380)<0.5 and abs(r['back2']-407)<0.5 and r['mk'] and r['same'],
-            '가. 공급 동향 밖에서 변경한 좌석 바로 반영: 기본 407 → 좌석 입력 380 → 기재 좌석 399(화면 주간 공급석 2,793석) → 되돌림 380 · 407, 시장 분석 좌석 추정 변경 시 다시 계산 · 바뀐 것이 없으면 캐시 재사용',r)
+            '가. 공급 동향 밖에서 변경한 좌석 바로 반영: 기본 407 → 좌석 입력 380 → 기재 좌석 399(화면 주간 공급석 2,793석) → 되돌림 380 · 407, 시장 분석 좌석 추정 변경 시 다시 계산 · 변경된 것이 없으면 캐시 재사용',r)
 
         # ── 나-1: 시장 분석 자동 월 이어 붙이기 — 형식이 틀린 달은 「받지 못해 보류」, 앞 달은 붙음 ──
         r=await pg.evaluate("""(async()=>{const F=__tw.f(),S=F.MSUP(),o={};const full=m=>{const n=new Date(Date.UTC(+m.slice(0,4),+m.slice(5,7),0)).getUTCDate(),d={};for(let i=1;i<=n;i++)d[m+'-'+String(i).padStart(2,'0')]={'ICN|D':{'KE|NRT':[2,300]}};return d;};

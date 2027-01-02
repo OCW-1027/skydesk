@@ -37,7 +37,7 @@ j = await me(AD); ck(!j.mk && j.acl.pay.lvl === 1 && j.acl.hr.lvl === 1 && !(awa
 j = await me(MK); ck(j.mk === 1 && Object.keys(j.acl).length === 13 && Object.values(j.acl).every(x => x.lvl === 4 && x.scope === 'all') && await can(MK, 'pay', 4, E1) && await can(MK, 'pay', 4), '메이커: 모든 시스템 · 전사 · 관리 단계', j.acl);
 ck(await can(Tm, 'att', 2, E1) && await can(Tm, 'trn', 2, E2) && await can(Tm, 'crew', 2, E1) && !(await can(Tm, 'att', 2, C1)) && !(await can(Tm, 'att', 3, E1)) && !(await can(Tm, 'pay', 2, E1)) && await can(Tm, 'hr', 2, E1) && !(await can(Tm, 'hr', 3, E1)) && !(await can(Tm, 'hr', 2, C1)), '부서장: 자기 부서의 인사 카드 · 근태 · 교육 · 스케줄 보기(편집 · 급여는 아님)');
 ck(await can(H, 'att', 2, E1) && await can(H, 'att', 2, Tm) && !(await can(H, 'att', 2, C1)) && !(await can(H, 'pay', 2, E1)), '본부장: 본부 안 모든 부서의 근태 보기, 다른 본부는 안 됨');
-sq.prepare(`UPDATE depts SET head=? WHERE nm='영업기획팀'`).run(E2.id); ck(!(await can(Tm, 'att', 2, E1)) && await can(E2, 'att', 2, E1), '부서장이 바뀌면 권한도 바로 따라감'); sq.prepare(`UPDATE depts SET head=? WHERE nm='영업기획팀'`).run(Tm.id);
+sq.prepare(`UPDATE depts SET head=? WHERE nm='영업기획팀'`).run(E2.id); ck(!(await can(Tm, 'att', 2, E1)) && await can(E2, 'att', 2, E1), '부서장이 변경되면 권한도 바로 따라감'); sq.prepare(`UPDATE depts SET head=? WHERE nm='영업기획팀'`).run(Tm.id);
 ck(!(await can(V1, 'att', 2, P1)) && await can(V1, 'pay', 1, V1), '조회 전용: 내 것 보기까지만');
 [st] = await call(E1, 'GET', 'acl'); const [st2] = await call(E1, 'POST', 'acl', { sys: 'hr', lvl: 2, wk: 'u', who: E1.id, scope: 'all' }), [st3] = await call(null, 'GET', 'acl/me'); ck(st === 404 && st2 === 404 && st3 === 401, '직원은 권한 표 · 부여에 닿지 않음(404), 로그인 없이는 401', [st, st2, st3]);
 
@@ -45,10 +45,10 @@ ck(!(await can(V1, 'att', 2, P1)) && await can(V1, 'pay', 1, V1), '조회 전용
 [st, j] = await call(AD, 'POST', 'acl', { sys: 'hr', lvl: 3, wk: 'u', who: P2.id, scope: 'all' }); ck(st === 200 && !j.wait && await can(P2, 'hr', 3, E1) && !(await can(P2, 'hr', 4, E1)) && aud('acl_set') === 1, '인사 권한은 관리자가 바로 부여 · 기록 남음', [st, j]);
 [st, j] = await call(AD, 'POST', 'acl', { sys: 'hr', lvl: 2, wk: 'u', who: P2.id, scope: 'hq' }); const n1 = sq.prepare(`SELECT COUNT(*) n FROM acl WHERE sys='hr' AND who=?`).get(P2.id).n;
 ck(st === 200 && n1 === 1 && await can(P2, 'hr', 2, P1) && !(await can(P2, 'hr', 2, E1)) && !(await can(P2, 'hr', 3, P1)), '같은 대상에 다시 주면 한 줄이 바뀜(범위 본부 — 내 본부만)', [st, n1]);
-[st] = await call(AD, 'POST', 'acl', { sys: 'att', lvl: 3, wk: 'd', who: '재무팀', scope: 'list', depts: ['영업기획팀', '객실팀'] }); ck(st === 200 && await can(P1, 'att', 3, E1) && await can(P2, 'att', 3, C1) && !(await can(P1, 'att', 3, H)) && !(await can(E1, 'att', 3, E2)), '부서에 준 권한: 그 부서 사람 모두 · 지정한 부서 범위만');
+[st] = await call(AD, 'POST', 'acl', { sys: 'att', lvl: 3, wk: 'd', who: '재무팀', scope: 'list', depts: ['영업기획팀', '객실팀'] }); ck(st === 200 && await can(P1, 'att', 3, E1) && await can(P2, 'att', 3, C1) && !(await can(P1, 'att', 3, H)) && !(await can(E1, 'att', 3, E2)), '부서에 준 권한: 그 부서 직원 모두 · 지정한 부서 범위만');
 ck(!(await can(V1, 'att', 3, E1)) && !(await can(V1, 'att', 2, E1)), '조회 전용 계정은 부서로 받은 권한도 쓰지 못함');
 [st] = await call(AD, 'POST', 'acl', { sys: 'trn', lvl: 2, wk: 'h', who: '영업본부', scope: 'dept' }); ck(st === 200 && await can(E1, 'trn', 2, E2) && !(await can(E1, 'trn', 2, H)), '본부에 준 권한 · 범위 내 부서');
-sq.prepare(`UPDATE users SET dept='객실팀', hq='운항본부' WHERE id=?`).run(E2.id); ck(!(await can(E2, 'trn', 2, E1)) && !(await can(E1, 'trn', 2, E2)), '부서를 옮기면 부서 · 본부로 받은 권한과 범위가 따라 바뀜'); sq.prepare(`UPDATE users SET dept='영업기획팀', hq='영업본부' WHERE id=?`).run(E2.id);
+sq.prepare(`UPDATE users SET dept='객실팀', hq='운항본부' WHERE id=?`).run(E2.id); ck(!(await can(E2, 'trn', 2, E1)) && !(await can(E1, 'trn', 2, E2)), '부서를 옮기면 부서 · 본부로 받은 권한과 범위가 따라 변경됨'); sq.prepare(`UPDATE users SET dept='영업기획팀', hq='영업본부' WHERE id=?`).run(E2.id);
 const bad = []; for (const b of [{ sys: 'xx', lvl: 2, wk: 'u', who: E1.id, scope: 'all' }, { sys: 'hr', lvl: 5, wk: 'u', who: E1.id, scope: 'all' }, { sys: 'hr', lvl: 2, wk: 'x', who: E1.id, scope: 'all' }, { sys: 'hr', lvl: 2, wk: 'u', who: 'nobody', scope: 'all' }, { sys: 'hr', lvl: 2, wk: 'u', who: V1.id, scope: 'all' }, { sys: 'hr', lvl: 2, wk: 'd', who: '없는팀', scope: 'all' }, { sys: 'hr', lvl: 2, wk: 'h', who: '없는본부', scope: 'all' }, { sys: 'hr', lvl: 2, wk: 'u', who: E1.id, scope: 'list', depts: [] }, { sys: 'hr', lvl: 2, wk: 'u', who: E1.id, scope: 'list', depts: ['없는팀'] }, { sys: 'hr', lvl: 2, wk: 'u', who: E1.id, scope: 'self' }, { sys: 'hr', lvl: 1, wk: 'u', who: E1.id, scope: 'all' }, { sys: 'hr', lvl: '2; DROP', wk: 'u', who: E1.id, scope: 'all' }, { sys: 'pay', lvl: 2, wk: 'd', who: '재무팀', scope: 'all' }]) { const [s] = await call(AD, 'POST', 'acl', b); if (s !== 400) bad.push([s, b]); }
 ck(bad.length === 0, '틀린 부여 요청 13가지는 400', bad);
 [st, j] = await call(AD, 'GET', 'acl'); const hrRow = j.rows.find(r => r.sys === 'hr' && r.who === P2.id); [st] = await call(AD, 'POST', `acl/${hrRow.id}/del`); ck(st === 200 && !(await can(P2, 'hr', 2, P1)) && aud('acl_del') === 1, '권한 빼기 · 기록');
@@ -62,10 +62,10 @@ ck(st === 200 && j.wait === 1 && !(await can(AD, 'pay', 2, E1)) && sq.prepare(`S
 [st, j] = await call(AD, 'POST', 'acl', { sys: 'pay', lvl: 3, wk: 'u', who: P2.id, scope: 'all' }); const rq1 = j.req; [, j] = await call(P1, 'GET', 'acl');
 ck(st === 200 && !(await can(P2, 'pay', 2, E1)) && j.ok && j.req.length === 1 && j.req[0].id === rq1 && j.can.approve === 1 && j.can.grant === 0 && j.rows.every(r => r.sys === 'pay'), '급여 담당 책임자는 기다리는 요청과 급여 권한 줄만 봄(부여는 못 함)', j.can);
 [st] = await call(P1, 'POST', 'acl', { sys: 'pay', lvl: 3, wk: 'u', who: P2.id, scope: 'all' }); ck(st === 404, '급여 담당 책임자가 직접 부여할 수는 없음(부여는 시스템 관리자)', st);
-[st] = await call(P2, 'POST', `acl/req/${rq1}/ok`); ck(st === 404, '받을 사람 본인은 승인할 수 없음(책임자가 아님)', st);
+[st] = await call(P2, 'POST', `acl/req/${rq1}/ok`); ck(st === 404, '받을 직원 본인은 승인할 수 없음(책임자가 아님)', st);
 [st] = await call(P1, 'POST', `acl/req/${rq1}/ok`); const [st5] = await call(P1, 'POST', `acl/req/${rq1}/ok`), ar = sq.prepare(`SELECT by_uid, ok_uid FROM acl WHERE sys='pay' AND who=?`).get(P2.id);
 ck(st === 200 && st5 === 409 && await can(P2, 'pay', 3, E1) && !(await can(P2, 'pay', 4, E1)) && ar.by_uid === AD.id && ar.ok_uid === P1.id && aud('acl_req_ok') === 1, '책임자가 승인하면 그때 권한이 생김 · 누가 요청하고 누가 승인했는지 남음 · 두 번째 승인은 409', [st, st5, ar]);
-/* 요청한 사람이 책임자이기도 하면 자기 요청은 승인하지 못함 */
+/* 요청자가 책임자이기도 하면 자기 요청은 승인하지 못함 */
 [st] = await call(MK, 'POST', 'acl', { sys: 'pay', lvl: 4, wk: 'u', who: AD2.id, scope: 'all' }); [st, j] = await call(AD2, 'POST', 'acl', { sys: 'pay', lvl: 2, wk: 'u', who: E1.id, scope: 'dept' }); const rq2 = j.req;
 [st] = await call(AD2, 'POST', `acl/req/${rq2}/ok`); ck(st === 403 && !(await can(E1, 'pay', 2, E2)), '관리자이면서 책임자인 사람도 자기가 낸 요청은 승인할 수 없음', st);
 /* 두 책임자가 동시에 승인 · 거절 → 한 번만 */
@@ -81,8 +81,8 @@ ck(st === 409 && sq.prepare(`SELECT COUNT(*) n FROM acl WHERE who=?`).get(C1.id)
 [, j] = await call(AD, 'GET', 'acl'); const own = j.rows.filter(r => r.sys === 'pay' && r.lvl === 4); const o1 = own.find(r => r.who === P1.id), o2 = own.find(r => r.who === AD2.id);
 [st] = await call(AD, 'POST', `acl/${o2.id}/del`); const [st7] = await call(AD, 'POST', `acl/${o1.id}/del`); ck(st === 200 && st7 === 409 && await can(P1, 'pay', 4), '급여 담당 책임자 빼기: 한 명 남을 때까지는 되고 마지막 한 명은 409', [st, st7]);
 [st] = await call(MK, 'POST', 'acl', { sys: 'pay', lvl: 3, wk: 'u', who: P1.id, scope: 'all' }); ck(st === 409 && await can(P1, 'pay', 4), '마지막 책임자의 단계를 낮추는 것도 막음(메이커라도)', st);
-[st] = await call(MK, 'POST', 'acl', { sys: 'pay', lvl: 4, wk: 'u', who: P2.id, scope: 'all' }); const [st8] = await call(MK, 'POST', 'acl', { sys: 'pay', lvl: 3, wk: 'u', who: P1.id, scope: 'all' }); ck(st === 200 && st8 === 200 && !(await can(P1, 'pay', 4)) && await can(P2, 'pay', 4), '다른 책임자를 지정한 뒤에는 낮출 수 있음', [st, st8]);
-sq.prepare(`UPDATE users SET del=1 WHERE id=?`).run(P2.id); ck(!(await can(P2, 'pay', 1, P2)), '삭제된 사람의 권한 줄은 효력 없음'); sq.prepare(`UPDATE users SET del=0 WHERE id=?`).run(P2.id);
+[st] = await call(MK, 'POST', 'acl', { sys: 'pay', lvl: 4, wk: 'u', who: P2.id, scope: 'all' }); const [st8] = await call(MK, 'POST', 'acl', { sys: 'pay', lvl: 3, wk: 'u', who: P1.id, scope: 'all' }); ck(st === 200 && st8 === 200 && !(await can(P1, 'pay', 4)) && await can(P2, 'pay', 4), '다른 책임자를 지정한 후에는 낮출 수 있음', [st, st8]);
+sq.prepare(`UPDATE users SET del=1 WHERE id=?`).run(P2.id); ck(!(await can(P2, 'pay', 1, P2)), '삭제된 직원의 권한 줄은 효력 없음'); sq.prepare(`UPDATE users SET del=0 WHERE id=?`).run(P2.id);
 
 /* 4. 메이커 */
 [st] = await call(AD, 'POST', `admin/users/${AD.id}/maker`, { on: true }); ck(st === 404 && !row(AD).mk, '메이커가 아닌 관리자는 메이커를 지정할 수 없음', st);
@@ -98,7 +98,7 @@ ck(aud('acl_maker') === 2 && aud('acl_req') >= 5 && aud('acl_req_rej') >= 2 && a
 { let [st, j] = await call(AD, 'POST', 'acl', { sys: 'mkt', lvl: 2, wk: 'a', who: 'x', scope: 'all' });
   ck(st === 200 && await can(E1, 'mkt', 2, C1) && await can(C1, 'mkt', 2, E1) && !(await can(V1, 'mkt', 2, E1)) && sq.prepare(`SELECT who FROM acl WHERE sys='mkt' AND wk='a'`).get().who === '*', '전사원 기본 권한: 모든 직원(조회 전용 제외)에게 한 번에 적용, 대상은 「*」로 저장', [st, j]);
   [st, j] = await call(AD, 'POST', 'acl', { sys: 'mkt', lvl: 3, wk: 'a', scope: 'all' }); ck(st === 400 && /본인/.test(j.err), '전사원 기본 권한은 조회(2단계)까지 — 편집 · 관리는 본부 · 부서 · 개인별로', [st, j.err]);
-  [st, j] = await call(AD, 'POST', 'acl', { sys: 'pay', lvl: 1, wk: 'a', scope: 'self' }); ck(st === 400, '급여 권한은 전사원에게도 줄 수 없음(사람에게만)', [st, j.err]);
+  [st, j] = await call(AD, 'POST', 'acl', { sys: 'pay', lvl: 1, wk: 'a', scope: 'self' }); ck(st === 400, '급여 권한은 전사원에게도 줄 수 없음(직원에게만)', [st, j.err]);
   [st] = await call(AD, 'POST', 'acl', { sys: 'mkt', lvl: 3, wk: 'h', who: '운항본부', scope: 'hq' });
   ck(st === 200 && await can(C1, 'mkt', 3, C1) && !(await can(E1, 'mkt', 3, E1)) && await can(E1, 'mkt', 2, C1) && (await me(C1)).acl.mkt.lvl === 3 && (await me(E1)).acl.mkt.lvl === 2, '본부별 추가: 운항본부만 편집(3), 다른 본부는 전사원 기본(조회 2) 그대로', [st]);
   [st] = await call(AD, 'POST', 'acl', { sys: 'mkt', lvl: 2, wk: 'a', scope: 'hq' }); ck(st === 200 && sq.prepare(`SELECT COUNT(*) n FROM acl WHERE sys='mkt' AND wk='a'`).get().n === 1 && !(await can(E1, 'mkt', 2, C1)) && await can(E1, 'mkt', 2, E2), '전사원 줄은 하나 — 다시 지정하면 바뀜(범위 전사 → 본부)');

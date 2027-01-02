@@ -86,10 +86,10 @@ const Bk = (k, rv, s, e, o = {}) => Object.assign({ tb: 'block', k, rv, kind: 'm
   const s0 = T.snap(), c = await T.save([I('F3', 0, { body: { fr: 'ICN', to: 'NRT' } })]);
   ck(c.r.status === 403 && T.snap() === s0, 'S2-11 담당 공항이 아닌 편 → 403 · 변화 0', [c.r.status, c.j]);
   const d = await T.save([I('F1', 1, { body: { fr: 'ICN', to: 'NRT' } })]);
-  ck(d.r.status === 403 && T.snap() === s0, 'S2-12 담당 편을 담당 밖으로 옮기기 → 403(바뀐 뒤도 검사)', [d.r.status]);
+  ck(d.r.status === 403 && T.snap() === s0, 'S2-12 담당 편을 담당 밖으로 옮기기 → 403(변경된 뒤도 검사)', [d.r.status]);
   T.db.exec(`UPDATE users SET stn='' WHERE id='${T.uid}'`); await T.save([I('F4', 0, { body: { fr: 'ICN', to: 'NRT' } })]); T.db.exec(`UPDATE users SET stn='GMP' WHERE id='${T.uid}'`);
   const e = await T.save([I('F4', one(T.db, "SELECT rv FROM bc_inst WHERE fid='F4'"), { body: { fr: 'GMP', to: 'CJU' } })]);
-  ck(e.r.status === 403, 'S2-13 담당 밖 편을 담당 공항으로 옮기기 → 403(바뀌기 전도 검사)', [e.r.status]);
+  ck(e.r.status === 403, 'S2-13 담당 밖 편을 담당 공항으로 옮기기 → 403(변경 전도 검사)', [e.r.status]);
   const f = await T.save([I('F1', 1, { del: 1 })]);
   ck(ok(f), 'S2-14 담당 편 지우기는 지우기 전 행으로 검사 → 저장', [f.r.status, f.j]);
   const g = await T.save([Bk('B1', 0, 100, 200)]);
@@ -193,12 +193,12 @@ const Bk = (k, rv, s, e, o = {}) => Object.assign({ tb: 'block', k, rv, kind: 'm
   ck(body1 && body1.d && body1.d.d1 === '2027-01-10' && body1.d.stn === 'ICN' && typeof body1.d.body === 'object', 'S4-04 행 내용(d)은 이어 받기와 같은 칸 이름 · 본문은 객체', body1);
   /* 권한 */
   T.grant('rev', 0); const noRev = await sync(500), recRow = (await get('bc/full?lim=500')).j.rows.find(w => w.tb === 'rec' && w.key[2] === 'R2');
-  ck(!noRev.err && recRow && !('amt' in recRow.d), 'S4-05 매출 읽기 권한이 없으면 금액 칸 없이', recRow && recRow.d);
+  ck(!noRev.err && recRow && !('amt' in recRow.d), 'S4-05 매출 읽기 권한이 없으면 금액 항목 없이', recRow && recRow.d);
   T.grant('com', 0); const noCom = await sync(2);
   ck(!noCom.err && noCom.S.has('rec|sales|R3|2027-01-03') && !noCom.S.has('rec|sales|R1|2027-01-03') && noCom.S.size === 29, 'S4-06 영업 범위를 못 보면 그 기록만 빠지고(2행씩 받아도) 끝까지 전진', [noCom.err && noCom.err.j, noCom.S.size]);
   T.grant('ops', 0); const none = await get('bc/full'); ck(none.r.status === 403, 'S4-07 볼 권한이 하나도 없으면 403', none.r.status);
   ['ops', 'com', 'rev'].forEach(x => T.grant(x, 3));
-  /* 고정 값이 바뀌면 처음부터 */
+  /* 고정 값이 변경되면 처음부터 */
   const p1 = (await get('bc/full?lim=5')).j, nx = more => get('bc/full?lim=5&' + new URLSearchParams(Object.assign({ gen: p1.gen, end: p1.end, acl: p1.acl, after: p1.after }, more)));
   ck((await nx({ after: '[9,"x"]' })).r.status === 400 && (await nx({ after: '[0]' })).r.status === 400 && (await nx({ after: 'x' })).r.status === 400, 'S4-08 위치 값이 틀리면 400');
   ck((await nx({ gen: 2 })).j.resync && (await nx({ acl: 'x' })).j.resync && (await nx({ end: p1.end + 99 })).j.resync, 'S4-09 세대 · 권한 표시 · 끝 순번이 맞지 않으면 409 resync');

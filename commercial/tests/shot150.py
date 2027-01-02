@@ -33,9 +33,9 @@ async def main():
             P=await pi.value;P.on('pageerror',lambda e:E.append('pop:'+str(e)));await P.wait_for_selector('#pCt:not([hidden]) .ctdoc',timeout=30000)
             r=await P.evaluate("({t:document.title,h:document.querySelector('.ctdoc h3').textContent,bar:document.querySelector('.popbar b').textContent,todo:!document.getElementById('pTodo').hidden})")
             chk('계약' in r['t'] and '지상조업' in r['h'] and r['bar']=='계약' and not r['todo'],'계약 상세를 보다가 새 창 → 새 창에 같은 계약 상세(첫 화면이 아님)',r)
-            # 원래 창에서 다른 계약을 보다가 다시 새 창 → 이미 열린 새 창이 그 계약으로 바뀜
+            # 원래 창에서 다른 계약을 보다가 다시 새 창 → 이미 열린 새 창이 그 계약으로 변경됨
             await A.click('[data-ct="back"]');await A.wait_for_timeout(800);await A.click('#ctMain .ctrb:has-text("광고 대행")');await A.wait_for_selector('.ctdoc');await A.click('#popBtn');await P.wait_for_function("document.querySelector('.ctdoc h3')&&document.querySelector('.ctdoc h3').textContent.includes('광고 대행')",timeout=15000)
-            chk(True,'이미 열린 새 창은 지금 보고 있는 계약으로 바뀜')
+            chk(True,'이미 열린 새 창은 지금 보고 있는 계약으로 변경됨')
             # 결재: 결재 완료함을 보다가 새 창
             await A.evaluate("go('wk')");await A.wait_for_timeout(800);await A.click('.gwnav [data-box="done"]');await A.wait_for_timeout(1000)
             async with A.context.expect_page() as pi2:

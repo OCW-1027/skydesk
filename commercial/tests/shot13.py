@@ -25,7 +25,7 @@ async def main():
         mine=[k for k in await pg.evaluate("Object.keys(window.__files)") if k.startswith('입력_김대리_') and '기준' in k]
         await pg.evaluate("n=>{delete window.__files[n]}",mine[0]);await pg.evaluate("document.getElementById('hbNow').click()");await pg.wait_for_timeout(1500)
         print('healed:',mine[0] in await pg.evaluate("Object.keys(window.__files)"))
-        # 빠진 사람 복구
+        # 제외된 직원 복구
         await pg.evaluate("go('cfg')");await pg.click('#recBtn');await pg.wait_for_timeout(1500);print('recover:',await pg.inner_text('#thinMsg'))
         print('files now:',sorted(k for k in await pg.evaluate("Object.keys(window.__files)") if not k.startswith('접속_')))
         print('errs:',errs);await b.close()

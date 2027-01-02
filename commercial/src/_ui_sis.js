@@ -127,14 +127,14 @@ const sisDlt=(k,a,b)=>{if(!isFinite(a)||!isFinite(b))return '';if(k==='lf'){let 
 const SISCMPN={yoy:'전년',19:'2019년',plan:'계획','':''};
 const SISCOL=['#2563eb','#f59e0b','#10b981','#ef4444','#8b5cf6','#06b6d4','#84cc16','#ec4899','#64748b','#a16207'];
 /* 열기 · 그리기 */
-function sisOpen(){const el=$('sisBody');if(!el)return;if(!SIS.d){el.innerHTML='<p class="msg">실적 자료를 만드는 중…</p>';setTimeout(()=>{try{SIS.d=sisBuild();}catch(e){el.innerHTML='<p class="msg ngc">실적 자료를 만들지 못했습니다: '+esc(e.message||e)+'</p>';return;}if(!SIS.f)SIS.f=sisF0();sisRender();},20);return;}if(!SIS.f)SIS.f=sisF0();sisRender();}
+function sisOpen(){const el=$('sisBody');if(!el)return;if(!SIS.d){el.innerHTML='<p class="msg">실적 자료를 만드는 중…</p>';setTimeout(()=>{try{SIS.d=sisBuild();}catch(e){el.innerHTML='<p class="msg ngc">실적 자료를 생성하지 못했습니다: '+esc(e.message||e)+'</p>';return;}if(!SIS.f)SIS.f=sisF0();sisRender();},20);return;}if(!SIS.f)SIS.f=sisF0();sisRender();}
 const sisChip=(attr,v,t,on)=>`<button class="sch${on?' on':''}" data-${attr}="${esc(v)}" aria-pressed="${on?'true':'false'}">${esc(t)}</button>`;
 function sisPerTxt(F){return F.from===F.to?sisYm(F.from):`${sisYm(F.from)} ~ ${sisYm(F.to)}`;}
 function sisRender(){const el=$('sisBody'),F=SIS.f,D=SIS.d;if(!el||!D)return;
   const V=[['sum','요약'],['rt','노선별'],['ch','판매채널'],['ag','여행사'],['pos','판매지역'],['fl','편별'],['mk','타사 비교'],['rpt','보고서'],['fc','운임 · 예약 시점'],['pf','수익성'],['pl','계획 입력'],['rep','직접 분석'],['raw','원자료']];
   const per=[['l12','최근 12개월'],['ytd','올해'],['ly','작년'],['l3m','최근 3개월'],['y19','2019년'],['c','직접 선택']];
   const RG=new Set(D.S.map(x=>x.reg)),regs=[''].concat(MKREG.filter(r=>RG.has(r)));
-  const sel=F.rts.length?F.rts.map(r=>`<button class="sch on rtx" data-rtx="${esc(r)}" title="빼기">${esc(r)} ✕</button>`).join(''):'';
+  const sel=F.rts.length?F.rts.map(r=>`<button class="sch on rtx" data-rtx="${esc(r)}" title="제외">${esc(r)} ✕</button>`).join(''):'';
   const q=SIS.q.trim().toUpperCase(),cand=q?D.RTS.filter(r=>r.includes(q)&&!F.rts.includes(r)).slice(0,10):[];
   el.innerHTML=`<div class="sisnote">시연용 <b>가상 실적</b>입니다(지금 운항 노선 · 편과 가상 운항 이력(장거리 포함)으로 만든 2015-01 ~ 2026-11 자료, 실제 회사 숫자 아님 · 여행사 이름도 가상). 타사 비교는 「시장 분석」의 공항 통계 실적입니다.</div>
   <div class="sisv seg" role="tablist">${V.map(([k,t])=>`<button data-sv="${k}" aria-pressed="${SIS.v===k}">${t}</button>`).join('')}</div>
@@ -142,8 +142,8 @@ function sisRender(){const el=$('sisBody'),F=SIS.f,D=SIS.d;if(!el||!D)return;
     <div class="sfr"><span class="lb">기간</span>${per.map(([k,t])=>sisChip('sper',k,t,F.per===k)).join('')}${F.per==='c'?`<span class="sper2"><input type="month" id="sisFrom" min="${sisYm(0)}" max="${sisYm(SIS_N-1)}" value="${sisYm(F.from)}"> ~ <input type="month" id="sisTo" min="${sisYm(0)}" max="${sisYm(SIS_N-1)}" value="${sisYm(F.to)}"></span>`:`<span class="msg">${sisPerTxt(F)}</span>`}</div>
     <div class="sfr"><span class="lb">비교</span>${[['yoy','전년 같은 기간'],['19','2019년(코로나 전)'],['plan','계획'],['','없음']].map(([k,t])=>sisChip('scmp',k,t,F.cmp===k)).join('')}</div>
     <div class="sfr"><span class="lb">지역</span>${regs.map(r=>sisChip('sreg',r,r||'전체',F.reg===r)).join('')}</div>
-    <div class="sfr"><span class="lb">거리</span>${[['','전체']].concat(SIS_HAUL.map(h=>[h,h+(h==='단거리'?'(3,000km 미만)':h==='중거리'?'(3,000 ~ 6,000km)':'(6,000km 이상)')])).map(([k,t])=>sisChip('shaul',k,t,F.haul===k)).join('')}${sisAgOn(F)?`<span class="sdv"></span><span class="lb">여행사</span><button class="sch on" data-sagx="1" title="빼기">${esc(SIS_AG[+F.ag][0])} ✕</button>`:''}</div>
-    <div class="sfr"><span class="lb">노선</span>${sel}<input id="sisQ" class="sisq" placeholder="노선 찾기(예: NRT, CJU)" value="${esc(SIS.q)}" autocomplete="off">${cand.map(r=>`<button class="sch" data-rta="${esc(r)}">+ ${esc(r)}</button>`).join('')}${F.rts.length?'<button class="sch" data-rtc="1">노선 모두 빼기</button>':''}</div>
+    <div class="sfr"><span class="lb">거리</span>${[['','전체']].concat(SIS_HAUL.map(h=>[h,h+(h==='단거리'?'(3,000km 미만)':h==='중거리'?'(3,000 ~ 6,000km)':'(6,000km 이상)')])).map(([k,t])=>sisChip('shaul',k,t,F.haul===k)).join('')}${sisAgOn(F)?`<span class="sdv"></span><span class="lb">여행사</span><button class="sch on" data-sagx="1" title="제외">${esc(SIS_AG[+F.ag][0])} ✕</button>`:''}</div>
+    <div class="sfr"><span class="lb">노선</span>${sel}<input id="sisQ" class="sisq" placeholder="노선 찾기(예: NRT, CJU)" value="${esc(SIS.q)}" autocomplete="off">${cand.map(r=>`<button class="sch" data-rta="${esc(r)}">+ ${esc(r)}</button>`).join('')}${F.rts.length?'<button class="sch" data-rtc="1">노선 모두 제외</button>':''}</div>
     <div class="sfr"><span class="lb">판매</span>${[['','전체'],['직판','직판'],['간판','간판']].map(([k,t])=>sisChip('ssale',k,t,F.sale===k)).join('')}<span class="sdv"></span>${[['','모든 채널'],['직판 online','직판 온라인'],['직판 offline','직판 오프라인'],['간판 offline','여행사(오프라인)'],['간판 online','여행사(온라인)']].map(([k,t])=>sisChip('sgrp',k,t,F.grp===k)).join('')}<span class="sdv"></span>${[['','국내외 판매'],['kr','한국 판매'],['ov','해외 판매']].map(([k,t])=>sisChip('spos',k,t,F.pos===k)).join('')}<span class="sdv"></span>${[['','왕복'],['out','가는 편'],['in','오는 편']].map(([k,t])=>sisChip('sdir',k,t,F.dir===k)).join('')}</div>
   </div><div id="sisV"></div>`;
   try{({sum:sisSum,rt:sisRt,ch:sisCh,ag:sisAg,pos:sisPos,fl:sisFl,mk:sisMk,rpt:sisRpt,rep:sisRep,raw:sisRaw,pf:sisPf,pl:sisPl,fc:sisFc})[SIS.v]();}catch(e){$('sisV').innerHTML='<p class="msg ngc">화면을 그리지 못했습니다: '+esc(e.message||e)+'</p>';console.error(e);}}
@@ -249,7 +249,7 @@ function sisMk(){const F=SIS.f,v=$('sisV');const rk=F.rts.length===1?F.rts[0]:''
   <div class="scard"><h4>항공사별 실적 · 탑승객 점유율</h4><div class="stw"><table class="stbl"><thead><tr><th>항공사</th><th>운항편수</th><th>공급석</th><th>탑승객</th><th>탑승률</th><th>점유율</th></tr></thead><tbody>
   <tr class="me"><td class="nm" data-l="항공사">우리 회사(가상 실적)</td><td data-l="운항편수">${sisFmt('ops',meT.ops)}</td><td data-l="공급석">${sisFmt('seat',meT.seat)}</td><td data-l="탑승객">${sisFmt('pax',meT.pax)}</td><td data-l="탑승률">${sisFmt('lf',sisV(meT,'lf'))}</td><td data-l="점유율"><span class="sbar"><i style="width:${tot?meT.pax/tot*100:0}%"></i></span>${tot?(meT.pax/tot*100).toFixed(1):'–'}%</td></tr>
   ${L.map(([c,x])=>`<tr><td class="nm" data-l="항공사">${esc(x.nm)} <small class="mono">${esc(c)}</small></td><td data-l="운항편수">${mkFmt(x.f)}</td><td data-l="공급석">${mkFmt(x.s)}</td><td data-l="탑승객">${mkFmt(x.p)}</td><td data-l="탑승률">${x.ls>0?(x.sp/x.ls*100).toFixed(1)+'%':'–'}</td><td data-l="점유율"><span class="sbar"><i style="width:${tot?x.p/tot*100:0}%"></i></span>${tot?(x.p/tot*100).toFixed(1):'–'}%</td></tr>`).join('')}
-  </tbody></table></div><p class="msg">타사 숫자는 시장 분석(공항 통계, 출발 + 도착 합계)이고, 우리 회사 숫자는 시연용 가상 실적입니다. 우리 회사(실제 운항사) 실적은 타사 목록에서 뺐습니다.</p></div>`;
+  </tbody></table></div><p class="msg">타사 숫자는 시장 분석(공항 통계, 출발 + 도착 합계)이고, 우리 회사 숫자는 시연용 가상 실적입니다. 우리 회사(실제 운항사) 실적은 타사 목록에서 제외했습니다.</p></div>`;
   if(L.length){const ser=[{n:'우리 회사',v:sMe,c:'#2563eb',w:2.6},{n:'타사 전체',v:sMk,c:'#475569',w:2,dash:1}].concat(top.map(([c,x],j)=>({n:x.nm,v:sT[j],c:SISCOL[(j+1)%SISCOL.length],w:1.4})));mkSvgLine($('sisC1'),xs,ser,{h:240,min:0,max:100,fy:v=>isFinite(v)?v.toFixed(0)+'%':'–'});$('sisL1').innerHTML=sisLegend(ser);}}
 /* 보고서 만들기: 줄 · 칸 · 지표를 선택해 표 · 그래프, 다운로드 · 인쇄 · 저장 */
 const SISREPD=[['rt','노선'],['seg','소노선'],['reg','지역'],['haul','거리'],['fl','편명'],['ch','판매채널'],['grp','채널 그룹'],['sale','직판/간판'],['pos','판매지역'],['ag','여행사'],['agt','여행사 유형'],['y','연도'],['q','분기'],['m','월'],['mo','월(연도 합산)']];
@@ -270,17 +270,17 @@ function sisPivot(F,R){const D=SIS.d,fr=SISBY[R.r][1],fc=R.c?SISBY[R.c][1]:null,
 function sisRep(){const F=SIS.f,v=$('sisV'),R=sisRepDef(),saved=(DB.sisRep||[]).filter(x=>x&&!x.del);
   const P=sisPivot(F,R),mn=SISM.find(x=>x[0]===R.k);
   v.innerHTML=`<div class="scard srep"><h4>보고서 만들기</h4>
-   <div class="sfr"><span class="lb">줄</span>${SISREPD.map(([k,t])=>sisChip('srr',k,t,R.r===k)).join('')}</div>
+   <div class="sfr"><span class="lb">행</span>${SISREPD.map(([k,t])=>sisChip('srr',k,t,R.r===k)).join('')}</div>
    <div class="sfr"><span class="lb">칸</span>${[['','나누지 않음']].concat(SISREPD.filter(x=>['y','q','m','mo','sale','grp','pos','reg','agt'].includes(x[0]))).map(([k,t])=>sisChip('src',k,t,R.c===k)).join('')}</div>
    <div class="sfr"><span class="lb">지표</span>${SISM.map(([k,t])=>sisChip('srk',k,t,R.k===k)).join('')}</div>
    <div class="sfr"><span class="lb">그래프</span>${[['bar','막대'],['line','선'],['','그래프 없음']].map(([k,t])=>sisChip('srch',k,t,R.ch===k)).join('')}</div>
    <div class="sfr"><span class="lb">제목</span><input id="sisRT" class="sisq" placeholder="예: 일본 노선 월별 탑승객" value="${esc(R.ttl)}"><button class="btn" data-sra="csv">CSV 다운로드</button><button class="btn" data-sra="prn">인쇄 · PDF</button><button class="btn" data-sra="save">이 보고서 저장</button></div>
-   ${saved.length?`<div class="sfr"><span class="lb">저장한 보고서</span>${saved.map(x=>`<span class="ssv"><button class="sch" data-srl="${esc(x.id)}">${esc(x.ttl||'제목 없음')}</button><button class="sch sx" data-srd="${esc(x.id)}" title="지우기" aria-label="${esc(x.ttl||'보고서')} 지우기">✕</button></span>`).join('')}</div>`:''}
+   ${saved.length?`<div class="sfr"><span class="lb">저장한 보고서</span>${saved.map(x=>`<span class="ssv"><button class="sch" data-srl="${esc(x.id)}">${esc(x.ttl||'제목 없음')}</button><button class="sch sx" data-srd="${esc(x.id)}" title="삭제" aria-label="${esc(x.ttl||'보고서')} 삭제">✕</button></span>`).join('')}</div>`:''}
   </div><div class="scard" id="sisRepOut">${P.err?`<p class="msg ngc">${esc(P.err)}</p>`:`<h4>${esc(R.ttl||`${SISREPD.find(x=>x[0]===R.r)[1]}별 ${mn[1]}`)} <small>${sisPerTxt(F)}${F.reg?' · '+esc(F.reg):''}${F.rts.length?' · '+esc(F.rts.join(', ')):''}${['rev','fare','yq','rpf'].includes(R.k)?' · 단위 백만원':''}</small></h4>
    ${R.ch?'<div id="sisC1" class="schart"></div><div id="sisL1"></div>':''}
    <div class="stw"><table class="stbl"><thead><tr><th>${SISREPD.find(x=>x[0]===R.r)[1]}</th>${P.cols.map(c=>`<th>${esc(c)}</th>`).join('')}${P.cols.length>1?'<th>합계</th>':''}</tr></thead><tbody>
    ${P.rows.slice(0,200).map(r=>`<tr><td class="nm">${esc(r)}</td>${P.cols.map(c=>`<td>${sisFmt(R.k,sisV(P.A[r+'\u0001'+c],R.k))}</td>`).join('')}${P.cols.length>1?`<td><b>${sisFmt(R.k,sisV(P.rt[r],R.k))}</b></td>`:''}</tr>`).join('')}</tbody>
-   <tfoot><tr><td class="nm">합계${P.rows.length>200?` <small>(${P.rows.length}줄 중 200줄 표시 — 다운로드는 전체)</small>`:''}</td>${P.cols.map(c=>`<td>${sisFmt(R.k,sisV(P.ct[c],R.k))}</td>`).join('')}${P.cols.length>1?`<td><b>${sisFmt(R.k,sisV(P.T,R.k))}</b></td>`:''}</tr></tfoot></table></div>`}</div>`;
+   <tfoot><tr><td class="nm">합계${P.rows.length>200?` <small>(${P.rows.length}행 중 200행 표시 — 다운로드는 전체)</small>`:''}</td>${P.cols.map(c=>`<td>${sisFmt(R.k,sisV(P.ct[c],R.k))}</td>`).join('')}${P.cols.length>1?`<td><b>${sisFmt(R.k,sisV(P.T,R.k))}</b></td>`:''}</tr></tfoot></table></div>`}</div>`;
   if(P.err||!R.ch)return;const rowsC=P.rows.slice(0,8),xs=R.c?P.cols:rowsC;
   if(R.ch==='line'||(R.c&&R.ch==='bar')){const ser=(R.c?rowsC:[tL('계','Total')]).map((r,j)=>({n:r,c:SISCOL[j%SISCOL.length],v:(R.c?P.cols:rowsC).map(c=>sisV(R.c?P.A[r+'\u0001'+c]:P.A[c+'\u0001'+tL('계','Total')],R.k)),w:2}));
     if(R.ch==='line'||!R.c){mkSvgLine($('sisC1'),xs,ser,{h:230,fy:v=>sisFmt(R.k,v),min:0});$('sisL1').innerHTML=ser.length>1?sisLegend(ser):'';}else{sisBars($('sisC1'),P.cols,ser,R.k);$('sisL1').innerHTML=sisLegend(ser);}}
@@ -304,7 +304,7 @@ function sisRawRows(F,lim){const D=SIS.d,out=[],ok=D.S.map(x=>sisSegOk(x,F)),ag0
       out.push([x.k,sisYr(m),pad(sisMo(m)),D.F.fn[j],c[0],c[1],c[2],c[3],ag<0?'':SIS_AG[ag][0],ag<0?'':sisAgNo(ag),fo?'해외':'한국',reg,cty,br,ops,D.F.seat[j],fa+yq,fa+yq,fa,yq,p,Math.round((fa+yq)/ops),Math.round(fa/ops),Math.round(yq/ops),p?Math.round((fa+yq)/p):0,p?Math.round(fa/p):0,p?Math.round(yq/p):0]);if(out.length>=lim)return out;}}
   return out;}
 function sisRaw(){const F=SIS.f,v=$('sisV'),R=sisRawRows(F,SIS.rawN);
-  v.innerHTML=`<div class="scard"><h4>원자료 — 영업정보시스템 추출 형식 <small>${sisPerTxt(F)} · ${R.length>=SIS.rawN?`앞 ${SIS.rawN.toLocaleString()}줄`:R.length.toLocaleString()+'줄'}</small></h4>
+  v.innerHTML=`<div class="scard"><h4>원자료 — 영업정보시스템 추출 형식 <small>${sisPerTxt(F)} · ${R.length>=SIS.rawN?`앞 ${SIS.rawN.toLocaleString()}행`:R.length.toLocaleString()+'행'}</small></h4>
   <p class="msg">한 줄 = 소노선 · 운항월 · 편 · 판매채널 · 여행사(간판) · 판매지역. 운항편수 · 공급석은 그 편의 값(판매 줄마다 같은 값이 반복 — 추출 자료와 같음). 합계를 낼 때는 탑승객 · 매출만 더해 주세요.</p>
   <div class="sfr"><button class="btn" data-sraw="csv">CSV 다운로드(지금 조건 전체, 최대 20만 줄)</button>${R.length>=SIS.rawN?'<button class="btn" data-sraw="more">더 보기</button>':''}</div>
   <div class="stw sraw"><table class="stbl"><thead><tr>${SISRAWH.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${R.map(r=>`<tr>${r.map((x,j)=>`<td${j<14?' class="nm"':''}>${typeof x==='number'&&j>=14?x.toLocaleString():esc(String(x))}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;}

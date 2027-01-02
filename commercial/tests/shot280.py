@@ -121,7 +121,7 @@ def run(browser):
     # 같은 내용으로 겹친 변경은 묻지 않음
     b.route('**/api/g/bc/save', lambda r: r.abort()); edit(b, K(4), {'dt': 77}); b.wait_for_function("window.__bcl.BCL.off===1", timeout=15000)
     edit(a, K(4), {'dt': 77}); settle(a); b.unroute('**/api/g/bc/save'); sync(b); settle(b)
-    check(stat(b)['conf'] == 0 and dt(b, K(4)) == 77, '두 사람이 같은 값으로 변경하면 충돌로 묻지 않음', stat(b))
+    check(stat(b)['conf'] == 0 and dt(b, K(4)) == 77, '두 직원이 같은 값으로 변경하면 충돌로 묻지 않음', stat(b))
 
     # 5) 응답 유실: 서버에는 반영됐지만 응답이 끊김 → 같은 요청 번호로 다시, 한 번만 반영
     def lose(route):
@@ -133,10 +133,10 @@ def run(browser):
     rids = [json.loads(x)['rid'] for x in a.saves[n0:]]
     check(len(rids) == 2 and rids[0] == rids[1] and seq() == s0 + 1 and srow(K(5))['d']['body']['dt'] == 55, '같은 요청 번호로 다시 보냄 → 한 번만 반영(순번 그대로)', [rids, seq(), s0])
 
-    # 5-1) 보내는 중에 편집: 새 값은 이 기기 저장이 끝난 뒤에만 보냄(GPT 3.193.0 재확인 P1)
+    # 5-1) 보내는 중에 편집: 새 값은 이 기기 저장이 끝난 후에만 보냄(GPT 3.193.0 재확인 P1)
     a.evaluate("()=>{window.__sv=[];const f=window.fetch;window.fetch=async(u,o)=>{if(!/bc\\/save/.test(u))return f(u,o);const sn=await __tw.Store.snap(),b=JSON.parse(o.body);window.__sv.push([b.rows.map(r=>r.body&&r.body.dt),sn.db.inst['%s']&&sn.db.inst['%s'].dt]);const r=await f(u,o);if(window.__sv.length===1){begin();setI('%s',{dt:62});end();__tw.f().dirty();}return r;};}" % (K(5), K(5), K(5)))
     edit(a, K(5), {'dt': 61}); a.wait_for_function("window.__sv.length>=2", timeout=15000); settle(a); v = a.evaluate("window.__sv")
-    check(v[0] == [[61], 61] and v[1] == [[62], 62] and srow(K(5))['d']['body']['dt'] == 62, '보내는 중의 편집은 이 기기에 저장된 뒤에 보냄', v)
+    check(v[0] == [[61], 61] and v[1] == [[62], 62] and srow(K(5))['d']['body']['dt'] == 62, '보내는 중의 편집은 이 기기에 저장된 후 보냄', v)
 
     # 5-2) 「서버 값 사용」을 선택하고 이 기기 저장이 끝나기 전에 닫음 → 다시 열어도 버린 값이 서버를 덮지 않음(GPT 3차 P1)
     HOLD = "()=>{window.__sm=__tw.Store.setMany;__tw.Store.setMany=()=>new Promise(()=>{});}"
@@ -163,7 +163,7 @@ def run(browser):
     a = new(A, 'a2'); ready(a); settle(a)
     check(srow(K(6))['d']['body']['dt'] == 66 and dt(a, K(6)) == 66 and len(a.evaluate("window.__bcl.bclKv('bak')")) == nb, '다시 연 뒤 보내지 못한 변경을 이어서 보냄(보관 건수 그대로)', [srow(K(6)), dt(a, K(6))])
 
-    # 7) 대량 삭제는 확인을 받은 뒤에만
+    # 7) 대량 삭제는 확인을 받은 후에만
     for part in range(3):   # 서버 행을 60개 넘게
         rows = [dict(tb='inst', k=f'VM{2000 + i}|2027-01-12|ICN', rv=0, d1='2027-01-12', stn='ICN', t0='', body=dict(dt=1, fr='ICN', to='')) for i in range(part * 10, part * 10 + 10)]
         assert api(B, 'POST', 'bc/save', dict(rid=f'more{part}', rows=rows)).ok
@@ -192,7 +192,7 @@ def run(browser):
     ready(a); settle(a)
     check(srow(K(7))['d']['body']['dt'] == 70, '다시 켜면 그동안의 변경을 이어서 보냄', srow(K(7)))
 
-    # 10) 계정 · 권한이 바뀜 → 보내지 않은 변경은 보내지 않고 보관, 서버 자료로 맞춤
+    # 10) 계정 · 권한이 변경됨 → 보내지 않은 변경은 보내지 않고 보관, 서버 자료로 맞춤
     a.route('**/api/g/bc/save', lambda r: r.abort()); edit(a, K(9), {'dt': 123}); a.wait_for_function("window.__bcl.BCL.off===1", timeout=15000); a.wait_for_timeout(900)
     a.evaluate("(async()=>{const s=await window.__bcl.bclKv('state');s.acl='0:r.r.r';s.out=null;await window.__bcl.bclKv('state',s);})()")
     s0 = seq(); a.close(); a = new(A, 'a3'); ready(a); settle(a); a.wait_for_timeout(1200)
@@ -206,19 +206,19 @@ def run(browser):
     a.wait_for_function("window.__bcl.BCL.note==='dev'", timeout=20000); a.wait_for_timeout(1500); v = [dt(a, K(10)), seq() - s0, chip(a), stat(a)['ready']]
     check(v[0] == 124 and v[1] == 0 and '이 기기에 저장하지 못함' in v[2] and not v[3], '보관하지 못하면 이 기기의 변경(124)을 그대로 두고 멈춤', v)
     a.evaluate("()=>{window.__pt();window.__bcl.BCL.holdT=0;window.__bcl.bclRun();}"); a.wait_for_function("window.__bcl.bclStat().ready&&!window.__bcl.BCL.off", timeout=20000); settle(a); bak = a.evaluate("window.__bcl.bclKv('bak')")
-    check(seq() == s0 and dt(a, K(10)) == 10 and any(x[0] == 'inst|' + K(10) for x in bak[-1]['rows']), '보관할 수 있게 되면 보관한 뒤 서버 자료로 맞춤', [seq(), s0, dt(a, K(10))])
+    check(seq() == s0 and dt(a, K(10)) == 10 and any(x[0] == 'inst|' + K(10) for x in bak[-1]['rows']), '보관할 수 있게 되면 보관한 후 서버 자료로 맞춤', [seq(), s0, dt(a, K(10))])
 
     # 10-2) 저장 권한이 없던 화면: 권한을 받으면 새로 고침 없이 다시 확인(GPT 4차 P2)
     a.evaluate("()=>{const B=window.__bcl.BCL;B.ro=1;B.ctx=Object.assign({},B.ctx,{acl:'0:r.r.r'});}"); assert api(A, 'POST', 'me/status', dict(st='', txt='x')).ok
     sync(a); a.wait_for_function("window.__bcl.BCL.ro===0&&window.__bcl.bclStat().ready", timeout=20000); settle(a); edit(a, K(11), {'dt': 111}); settle(a)
-    check(srow(K(11))['d']['body']['dt'] == 111, '회사 설정이 바뀐 뒤 권한을 다시 확인하고 저장', srow(K(11)))
+    check(srow(K(11))['d']['body']['dt'] == 111, '회사 설정이 변경된 후 권한을 다시 확인하고 저장', srow(K(11)))
 
     # 11) 신호가 같으면 요청을 만들지 않음
     reqs = []; a.on('request', lambda q: reqs.append(q.url) if '/api/g/bc/' in q.url else None)
     sync(a); a.wait_for_timeout(800); sync(a); a.wait_for_timeout(800)
     check(not reqs, '변경이 없으면 동기화마다 바차트 요청 0', reqs[:3])
 
-    # 12) 자동 배정뿐인 편(기재 = 원래 기재)은 사람의 변경으로 보지 않음 — 서버에 다른 값이 먼저 있으면 묻지 않고 서버 값
+    # 12) 자동 배정뿐인 편(기재 = 원래 기재)은 직원의 변경으로 보지 않음 — 서버에 다른 값이 먼저 있으면 묻지 않고 서버 값
     ready(b); settle(b)
     b.evaluate("window.__bclHold=1"); sync(b); b.wait_for_function("!window.__bcl.bclStat().on")
     b.evaluate("()=>{begin();setI('VA0001|2027-01-20|ICN',{t:'HL1',t0:'HL1'});setI('VA0003|2027-01-20|ICN',{t:'HL1',t0:'HL9'});end();__tw.f().dirty();}"); b.wait_for_timeout(900)
@@ -226,30 +226,30 @@ def run(browser):
     assert api(A, 'POST', 'bc/save', dict(rid='au1', rows=[auto('VA0001|2027-01-20|ICN', 'HL2'), auto('VA0003|2027-01-20|ICN', 'HL2')])).ok
     n0 = len(b.saves); b.evaluate("window.__bclHold=0"); sync(b); b.wait_for_function("window.__bcl.bclStat().ready&&window.__bcl.bclStat().conf===1", timeout=20000); b.wait_for_timeout(1200)
     v = b.evaluate("[DB.inst['VA0001|2027-01-20|ICN'].t, DB.inst['VA0003|2027-01-20|ICN'].t, window.__bcl.BCL.conf.has('inst|VA0003|2027-01-20|ICN')]")
-    check(v == ['HL2', 'HL1', True] and len(b.saves) == n0, '받을 때: 자동 배정뿐인 편은 서버 값으로(묻지 않음) · 사람이 기재를 변경한 편은 선택 대기', [v, len(b.saves) - n0])
+    check(v == ['HL2', 'HL1', True] and len(b.saves) == n0, '받을 때: 자동 배정뿐인 편은 서버 값으로(묻지 않음) · 직원이 기재를 변경한 편은 선택 대기', [v, len(b.saves) - n0])
     b.evaluate("window.__bcl.bclResolve('inst|VA0003|2027-01-20|ICN','theirs')"); settle(b)
     b.route('**/api/g/bc/save', lambda r: r.abort()); b.evaluate("()=>{begin();setI('VA0002|2027-01-20|ICN',{t:'HL1',t0:'HL1'});end();__tw.f().dirty();}"); b.wait_for_function("window.__bcl.BCL.off===1&&!!window.__bcl.BCL.out", timeout=15000)
     assert api(A, 'POST', 'bc/save', dict(rid='au2', rows=[auto('VA0002|2027-01-20|ICN', 'HL3')])).ok
     b.unroute('**/api/g/bc/save'); b.evaluate("window.__bcl.bclRun()"); settle(b)
     check(b.evaluate("DB.inst['VA0002|2027-01-20|ICN'].t") == 'HL3' and stat(b)['conf'] == 0 and srow('VA0002|2027-01-20|ICN')['d']['body']['t'] == 'HL3', '보낼 때(409): 자동 배정뿐인 편은 서버 값으로 · 충돌 0', stat(b))
 
-    # 13) 편성 비교: 서버 일감을 임대한 화면만 · 계산 중 편이 바뀌면 완료하지 않음
+    # 13) 편성 비교: 서버 일감을 임대한 화면만 · 계산 중 편이 변경되면 완료하지 않음
     cmpn = lambda p: p.evaluate("(async()=>(await window.__g.gApi('GET','sync?ev=0&cv=')).bc.cmp)()")
     ready(a); settle(a); sync(a)
-    check(cmpn(a) >= 1, '편 저장 뒤 기다리는 편성 비교가 있음', cmpn(a))
+    check(cmpn(a) >= 1, '편 저장 후 기다리는 편성 비교가 있음', cmpn(a))
     a.evaluate("(async()=>{__CW.cfg=await window.__g.gApi('GET','crew/cfg');})()")
     def mid(route):   # 계산하는 사이 다른 기기가 편을 변경
         api(B, 'POST', 'bc/save', dict(rid='mid1', rows=[dict(tb='inst', k='VB0001|2027-01-21|ICN', rv=0, d1='2027-01-21', stn='ICN', t0='', body=dict(dt=3, fr='ICN', to=''))]))
         route.continue_()
     a.route('**/api/g/crew/pairs*', mid); r1 = a.evaluate("(async()=>{const r=await __cwT.cwAlScan(0);return r?1:0})()"); a.unroute('**/api/g/crew/pairs*')
-    check(r1 == 0 and cmpn(a) >= 1, '계산하는 사이 편이 바뀌면 이번 비교는 버림(일감은 다시 대기)', [r1, cmpn(a)])
+    check(r1 == 0 and cmpn(a) >= 1, '계산하는 사이 편이 변경되면 이번 비교는 버림(일감은 다시 대기)', [r1, cmpn(a)])
     posts = []; a.on('request', lambda q: posts.append(q.url.split('/api/g/')[1]) if '/api/g/' in q.url and q.method == 'POST' else None)
     sync(a); a.wait_for_function("window.__bcl.BCL.cur.seq===window.__bcl.BCL.sig.seq&&!window.__bcl.BCL.busy", timeout=15000); settle(a)
     r2 = a.evaluate("(async()=>{const r=await __cwT.cwAlScan(0);return r?1:0})()")
-    check(r2 == 1 and cmpn(a) == 0 and 'bc/cmp/lease' in posts and 'bc/cmp/done' in posts, '최신 자료를 받은 뒤 임대 → 비교 → 일감 완료(기다리는 비교 0)', [r2, cmpn(a), posts])
+    check(r2 == 1 and cmpn(a) == 0 and 'bc/cmp/lease' in posts and 'bc/cmp/done' in posts, '최신 자료를 받은 후 임대 → 비교 → 일감 완료(기다리는 비교 0)', [r2, cmpn(a), posts])
     r3 = a.evaluate("(async()=>{const r=await __cwT.cwAlScan(0);return r?1:0})()")
     check(r3 == 0, '기다리는 일감이 없으면 자동 비교는 하지 않음', r3)
-    # 14) 패턴을 변경한 뒤 비교 요청이 실패하면 다시 요청(GPT 5차 P2)
+    # 14) 패턴을 변경한 후 비교 요청이 실패하면 다시 요청(GPT 5차 P2)
     q = []; a.on('request', lambda r: q.append(r.url) if r.url.endswith('/bc/cmp/need') else None); a.route('**/api/g/bc/cmp/need', lambda r: r.abort())
     v = a.evaluate("(async()=>{const B=window.__bcl.BCL;B.rest='x';B.restT=0;await window.__bcl.bclCmpTick(true);const x=[B.restQ,B.rest];await window.__bcl.bclCmpTick(false);return x.concat(B.restQ);})()"); n0 = len(q); a.unroute('**/api/g/bc/cmp/need')
     w = a.evaluate("(async()=>{const B=window.__bcl.BCL;B.restT=0;await window.__bcl.bclCmpTick(false);return [B.restQ,B.rest!=='x'];})()")

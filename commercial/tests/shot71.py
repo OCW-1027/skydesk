@@ -36,7 +36,7 @@ async def main():
           const back=[!!D.org.OX1,D.bdg['OX1|2026|b']&&D.bdg['OX1|2026|b'].v.pr[0],D.stc.mgt&&D.stc.mgt.v.th];delete D.org.OX1;delete D.bdg['OX1|2026|b'];delete D.stc.mgt;F.dbBump();return {keys,back};})()""")
         print('S5-04',s)
         if s['keys']!=[True,True,True] or s['back']!=[True,123,7]:bad.append('S5-04')
-        # S5-02 직접 수정한 옛 기본 줄(TW607 11:40, src U)과 겹치는 새 기본 줄은 더하지 않고 보류 · 시각 그대로 src U만 바뀐 줄(TW605 화)은 종료일 적용
+        # S5-02 직접 수정한 옛 기본 줄(TW607 11:40, src U)과 겹치는 새 기본 줄은 더하지 않고 보류 · 시각 그대로 src U만 변경된 줄(TW605 화)은 종료일 적용
         m=await pg.evaluate("""(()=>{const F=__tw.f(),DB=__tw.DB();const d=JSON.parse(JSON.stringify(DB));delete d.schV;delete d.schCx;
           d.pats=d.pats.filter(p=>!(p.ef==='2026-12-01'||(p.ef==='2026-12-18'&&/TW33[56]/.test(p.fn))));d.pats.forEach(p=>{if(p.et==='2026-11-30')p.et='';});
           const p7=d.pats.find(p=>p.fn==='TW607'&&p.dow==='123456');p7.dep+=5;p7.arr+=5;p7.src='U';const p5=d.pats.find(p=>p.fn==='TW605'&&p.dow==='2');p5.src='U';

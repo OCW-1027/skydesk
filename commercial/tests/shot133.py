@@ -49,7 +49,7 @@ async def main():
         rv=await R.evaluate("""async([raw,rvc,k,sn,pend,fin])=>{DB.adm.rv=rvc;await rvUse(new Uint8Array(raw));const old=JSON.parse(JSON.stringify(fin));
             mergeShare({sales:{[k]:{[sn]:pend}}});await rvPass();const a=Object.assign({},DB.sales[k][sn]);
             mergeShare({sales:{[k]:{[sn]:fin}}});await rvPass();const r=DB.sales[k][sn];return {fr1:a.fr==null?null:a.fr,fr:r.fr,anc:r.anc==null?null:r.anc,b:r.b};}""",[raw,rvc,k2,sn,pend,fin])
-        ck(rv['fr']==300000 and rv['anc'] is None,'S54-02 수신자가 대기본 뒤 최종본을 받으면 새 운임 300,000 · 부가매출 지움',rv)
+        ck(rv['fr']==300000 and rv['anc'] is None,'S54-02 수신자가 대기본 후 최종본을 받으면 새 운임 300,000 · 부가매출 지움',rv)
         await ctx.close()
         # ── S54-03 마이 바차트 보기: 서로 다른 이름 두 건 · 같은 보기의 서로 다른 칸
         ctx=await b.new_context(viewport={'width':1440,'height':900});await ctx.add_init_script('window.__SD_NOLOGIN__=true');await ctx.route(re.compile(r'https://.*'),lambda r:r.abort())
