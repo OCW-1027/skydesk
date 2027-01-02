@@ -204,6 +204,19 @@ Cancelled|Cancel pairing|Cancels the duty and notifies the crew
 Leave|Auto-replace|Replaces the crew member
 Qualification not met|Auto-replace|Replaces crew whose qualification was suspended or expired after publishing
 Items with less than 48 hours to departure have a different color. Deal with those first.
+### Handle everything at once with Partial re-roster
+Partial re-roster works out all listed changes in one go and shows a proposal. Only the duties affected by the changes are rostered again, and other crew schedules stay as they are.
+@fig pr
+1) The number of changes to apply, crew released, new assignments and positions still open.
+2) What happens for each change. Crew who cannot work the changed times are released and replaced.
+3) **Apply proposal**. Nothing is saved before you select it.
+1. In Roster actions, select Partial re-roster.
+2. Check the proposal.
+3. Select Apply proposal.
+@ok "Partial re-roster result" appears.
+@tip New assignments are saved as drafts. Check them in Roster planning, then publish to notify the crew.
+@warn Crew released from a published duty, or whose published duty changes, are notified as soon as you apply.
+For rotations with an overseas layover, the remaining duties of the same rotation are replaced together. Crew freed by a cancellation can be assigned to added flights or to duties that need a replacement. Changes that cannot be applied automatically are listed under Left out with the reason, and you handle them one by one with the buttons below.
 ### Seeing what changed
 「Roster changes」 compares the current roster with the one first published and lists additions, cancellations, time changes and replacements. You can send another reminder to crew who have not confirmed.
 ### Entering actual flight times

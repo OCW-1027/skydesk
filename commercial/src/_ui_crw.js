@@ -228,6 +228,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-cw]'
   if(k.slice(0,2)==='oc'&&k.length>2){await cwOcAct(k,v,id,b);return;}
   if(k.slice(0,2)==='rq'&&k.length>2){await cwRqAct(k,v,id);return;}
   if(k.slice(0,3)==='led'){cwLedAct(k,v);return;}
+  if(['prrun','prapply','prx','prgo'].includes(k)){await cwPrAct(k);return;}
   if(k.slice(0,2)==='ws'&&k.length>2){await cwWsAct(k,v);return;}
   if(k.slice(0,2)==='hm'&&k.length>2){await cwHmAct(k,v,id);return;}
   if(k==='apt'){CW.apT=+v?(CW.apT||cwNow())+v*cwH:0;cwLoad();return;}

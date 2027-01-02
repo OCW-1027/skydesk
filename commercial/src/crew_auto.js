@@ -267,12 +267,12 @@ const CREWA = (() => {
     const RDs = new Set(RD);   /* W512-01: 로테이션이 실제로 근무하는 날만(떨어진 근무 사이를 연속으로 세지 않음) */
     const restOf = (role, d) => d.kind !== 'flt' ? 0 : (role === 'fc' ? CREWR.restNeed(rules.fc.rest, ((d.fdpE || Math.max(d.s, ...(d.legs || []).map(l => l.arr))) - d.s) / H) : CCROW(rules, d.ccExtra | 0).rest) * H;
     const gapR = []; for (let i = 0; i + 1 < rd.length; i++) if (rd[i].legs.length && S.grp(rd[i].legs[rd[i].legs.length - 1].to) !== R.base) gapR.push([rd[i].e, rd[i + 1].s]);
-    const LA = inp.led ? ledAdd(S, R) : null, RQ = (S.opt && S.opt.reqs) || ENV().reqs || []; let filled = 0; const taken = new Set(Object.values(fixed).flat()), mine = R._sub ? [] : S.out.asg.filter(a => a.rot === R.code), relax = !!S.relax && !isSby; mine.forEach(a => taken.add(a.uid));   /* 3.105.0 2차(완화) 배정: 1차에서 이 로테이션에 이미 넣은 사람 · 자리는 빼고 */
+    const BAN = (inp.ban || {})[R.code] || null /* 3.209.0 부분 재편성: 이 로테이션에서 해제한 사람은 같은 자리에 다시 배정하지 않음 */, LA = inp.led ? ledAdd(S, R) : null, RQ = (S.opt && S.opt.reqs) || ENV().reqs || []; let filled = 0; const taken = new Set(Object.values(fixed).flat()), mine = R._sub ? [] : S.out.asg.filter(a => a.rot === R.code), relax = !!S.relax && !isSby; mine.forEach(a => taken.add(a.uid));   /* 3.105.0 2차(완화) 배정: 1차에서 이 로테이션에 이미 넣은 사람 · 자리는 빼고 */
     for (const pos of ['CAP', 'FO', 'PUR', 'CC']) {
       let need = (R.need[pos] || 0) - (fixed[pos] || []).length - mine.filter(a => a.pos === pos).length; if (need <= 0 || (S.only && S.only.pos !== pos)) continue; if (S.only) need = 1; const job = pos === 'CAP' || pos === 'FO' ? 'fc' : 'cc', ranks = FILL[pos] || [pos], why = { qual: 0, busy: 0, rest: 0, cap: 0, rule: 0 };
       const ek = job + '|' + pos + '|' + R.base + '|' + R.rk, exp = S.exp[ek] || 1, C = [], QF = R._fleets || [R.fleet], q1 = QF.length === 1 ? QF[0] : null;   /* W545-03: 자격 기종 배열은 후보 반복 밖에서 한 번 */
       for (const p of S.by[job]) {
-        if (!ranks.includes(p.rank) || taken.has(p.uid) || (S.only && S.only.uid && S.only.uid !== p.uid)) continue;
+        if (!ranks.includes(p.rank) || taken.has(p.uid) || (S.only && S.only.uid && S.only.uid !== p.uid) || (BAN && BAN.has(p.uid))) continue;
         const cross = p.base !== R.base; if (cross && !(cfg.crossBase || S.opt.crossBase)) continue;   /* W546-02: 베이스부터 거름 — 다른 베이스 인원이 「자격」 사유로 세어지지 않게 */
         if (!isSby || job === 'fc') { if (!(p.anyType || (q1 !== null ? p.fleets.has(q1) : QF.every(f => p.fleets.has(f))))) { why.qual++; continue; } }
         if (RQ.length && !isSby && R.duties.some(d => d.kind === 'flt' && CREWR.reqMiss(RQ, d, pos, p.q).length)) { why.qual++; continue; }   /* 3.202.0 자격 요건 관리: 그 자리에 꼭 필요한 자격이 없는 사람 */

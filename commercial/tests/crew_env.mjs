@@ -45,4 +45,8 @@ ck(!tight.some(r => !r.bad && !r.chk && r.comp === 'C1F1' && r.duties.length ===
   ck(D(ch(0, { seats: 201 }), sv([{ seat: 0 }])).length === 0 && D(ch(0, { seats: 201 }), sv(null, 0)).length === 0, '좌석이 저장되지 않은 옛 페어링 · 객실 자리가 없는 근무는 좌석 알림 없음');
   { const r = D(ch(0, { seats: 300, ty: 'A333' }), sv()); ck(K(r) === 'type' && r[0].fleet === 1, '기종이 변경된 근무: 기종 알림 1건만(좌석은 그 반영 때 함께 계산)', r); }
   const g = CREWA.pairGen(cur, {}, { from: mo[0], to: mo[1] }).filter(r => !r.bad && !r.chk)[0]; ck(g && g.duties[0].legs.every(l => l.seat === 189) && g.need.PUR + g.need.CC === 4, '페어링 생성이 구간마다 좌석을 남김', g && g.duties[0].legs); }
+/* 3.209.0: 자동 배정에 넘기는 승무원 자료에는 보유 자격(q)이 들어가야 함 — 빠지면 자격 요건이 적용되는 운항편이 보유자가 있어도 미배정으로 남음(월간 편성에서 빠져 있었음) */
+{ const fsx = await import('node:fs'), px = await import('node:path'), ux = await import('node:url'), dir = px.join(px.dirname(ux.fileURLToPath(import.meta.url)), '..', 'src'), miss = [];
+  for (const f of ['_ui_crw2.js', '_ui_crwpr.js']) { const t = fsx.readFileSync(px.join(dir, f), 'utf8'); for (const m of t.matchAll(/\{uid:x\.uid,job:x\.job,rank:x\.rank,base:x\.base,types:x\.types[^}]*\}/g)) if (!/q:x\.q/.test(m[0])) miss.push(f + ': ' + m[0].slice(0, 60)); }
+  ck(!miss.length, '자동 배정 입력 4곳 모두 보유 자격(q)을 전달', miss); }
 console.log(`\n== crew_env: ${OK} ok / ${BAD.length} FAIL`, BAD); process.exit(BAD.length ? 1 : 0);
