@@ -12,7 +12,7 @@ function sfaPT(P,S){const eH=sfRv(S,'eH')*60,on=k=>sfRule(S,k).m!=='O',dMax=on('
   for(const c of Object.keys(P).sort()){const p=P[c];if(!SF_WORK(p.k))continue;const x=sfPatCalc(p,S);if(x.s==null)continue;const st=[],nx=[];
     for(let i=0;i<48;i++){const m=i*30;if(sfAt(x,m))st.push(i);if(sfAt(x,m+1440))nx.push(i);}   // 휴게 중 칸은 인원에서 뺌(sfCover와 같은 식, 3.26.3)
     const bad=(dMax&&x.w>dMax)||(brk&&(x.b||0)<sfBrkNeed(x.span-(x.b||0),S));
-    PT.push({c,kd:p.k,s:x.s,e:x.e,w:x.w,early:x.s<eH,nt:!!(x.x||x.night>=120),auto:p.k==='W'&&!bad,sk:p.sk||'',dept:p.dept||'',st,nx});}
+    PT.push({c,kd:p.k,s:x.s,e:x.e,w:x.w,b:x.b||0,bq:x.bq,early:x.s<eH,nt:!!(x.x||x.night>=120),auto:p.k==='W'&&!bad,sk:p.sk||'',dept:p.dept||'',st,nx});}
   return PT;}
 // 직원이 배정 가능한 근무조: 직원 정보의 「자동 배치 근무조」가 있으면 그것, 없으면 부서 · 공통 · 가진 자격이 필요한 근무조
 function sfaAllow(e,PT,S){const on=k=>sfRule(S,k).m!=='O',skOn=on('skill'),stOn=on('staff'),sk=e.sk||[];
@@ -25,7 +25,7 @@ function sfaAllow(e,PT,S){const on=k=>sfRule(S,k).m!=='O',skOn=on('skill'),stOn=
 function sfaModel(ym,stn,dept,opt){const S=sfSetOf(stn),P=sfPats(),hol=sfHolSet(S),N=sfDays(ym),n0=dnum(ym+'-01'),R=sfRos(ym,stn),PT=sfaPT(P,S),ci={},IX=SFA_IX;PT.forEach((p,i)=>ci[p.c]=i);
   const on=k=>sfRule(S,k).m!=='O',rv=k=>+sfRule(S,k).v||0,PV=Object.values(P),offs=PV.filter(p=>p.k==='O');
   const offC=(offs.find(p=>p.c==='휴')||offs[0]||{}).c||'',holC=(PV.find(p=>p.k==='H')||{}).c||offC,lvC=(PV.find(p=>p.k==='L')||{}).c||'';
-  const RU={intv:on('intv')?rv('intv')*60:0,nNext:on('nNext')?1:0,consec:on('consec')?rv('consec'):0,eCon:on('eCon')?rv('eCon'):0,nCon:on('nCon')?rv('nCon'):0,rest:on('rest')?(rv('rest')||1):0,wkS:rv('wkS')||1,wk52:on('wk52')&&!(rv('small')&&S.base!=='JP')?rv('wk52')*60:0,wkCo:on('wkCo')?rv('wkCo')*60:0,offM:on('offM')?rv('offM'):0,wkndM:on('wkndM')?rv('wkndM'):0,ctr:on('ctr')?rv('ctr')*60:480,dstd:rv('dstd')*60,sup:on('sup')?1:0,skill:on('skill')?1:0,staff:on('staff')?1:0,skx:on('skx')?1:0};
+  const RU={dsp:on('dsp')?(rv('dsp')||10)*60:0,intv:on('intv')?rv('intv')*60:0,nNext:on('nNext')?1:0,consec:on('consec')?rv('consec'):0,eCon:on('eCon')?rv('eCon'):0,nCon:on('nCon')?rv('nCon'):0,rest:on('rest')?(rv('rest')||1):0,wkS:rv('wkS')||1,wk52:on('wk52')&&!(rv('small')&&S.base!=='JP')?rv('wk52')*60:0,wkCo:on('wkCo')?rv('wkCo')*60:0,offM:on('offM')?rv('offM'):0,wkndM:on('wkndM')?rv('wkndM'):0,ctr:on('ctr')?rv('ctr')*60:480,dstd:rv('dstd')*60,sup:on('sup')?1:0,skill:on('skill')?1:0,staff:on('staff')?1:0,skx:on('skx')?1:0};
   const dow=[0],hd=[0],wk=[0],need=[null],nd=sfNeed(stn);
   for(let d=1;d<=N;d++){const n=n0+d-1,w=isoDow(n),h=hol.has(dstr(n));dow.push(w);hd.push(h?1:0);wk.push(w>=6||h?1:0);const H=nd[h?8:w];let a=null;if(H&&H.some(v=>+v>0)){a=new Float32Array(48);for(let i=0;i<48;i++)a[i]=+H[i>>1]||0;}need.push(a);}
   const val=c=>{if(!c)return SFA_BL;const p=P[c];if(!p)return SFA_NW;if(p.k==='O'||p.k==='H')return SFA_OFF;if(p.k==='L')return SFA_LV;return SF_WORK(p.k)&&ci[c]!=null?ci[c]:SFA_NW;};
@@ -35,6 +35,7 @@ function sfaModel(ym,stn,dept,opt){const S=sfSetOf(stn),P=sfPats(),hol=sfHolSet(
     let allow=sfaAllow(e,PT,S);
     for(const dk in rq){const r=rq[dk],d=+dk;if(d<1||d>N)continue;const pi=r.t==='S'&&ci[r.c]!=null?ci[r.c]:-1;RQ[d]={t:r.t,must:r.must?1:0,p:pi,c:r.c||''};
       if(pi>=0&&!allow.includes(pi)){const p=PT[pi];if(p.auto&&(!p.sk||!RU.skill||sk.includes(p.sk))&&(!p.nt||!RU.staff||e.night!==0)&&(!p.early||!RU.staff||e.early!==0))allow=allow.concat(pi);}}   // 희망 근무조는 자격 · 가능 여부가 맞으면 후보에 넣음
+    const dsp=RU.dsp&&sk.includes(SF_DSP)?1:0;if(dsp)allow=allow.filter(x=>PT[x].w<=RU.dsp);   // 3.212.0 운항관리사: 24시간 중 10시간을 넘는 근무조는 처음부터 뺌
     const none=inS&&!allow.length;if(none)noPat.push(e.nm);
     for(let d=1;d<=N;d++){const c=a[d]||'',p=P[c],r=RQ[d];
       const fixed=!inS||none||lk[d]||(c&&(opt.mode!=='redo'||!(p&&(p.k==='O'||p.k==='H'||p.k==='W'))));   // 다시 만들기: 잠근 칸 · 연차 · 결근 · 교육 · 대기 칸은 남김
@@ -42,17 +43,20 @@ function sfaModel(ym,stn,dept,opt){const S=sfSetOf(stn),P=sfPats(),hol=sfHolSet(
       FX[d+IX]=0;OUT[d+IX]=1;if(r&&r.t==='O'&&r.must){A[d+IX]=SFA_OFF;FX[d+IX]=1;}else if(r&&r.t==='L'&&lvC){A[d+IX]=SFA_LV;FX[d+IX]=1;}}
     let xd=null;if(RU.skx&&((e.sx&&Object.keys(e.sx).length)||e.ps)){const lim=ds=>dnum(ds)-n0+1;PT.forEach((p,pi)=>{let L=1e9;if(p.sk&&sk.includes(p.sk)&&e.sx&&e.sx[p.sk])L=lim(e.sx[p.sk]);if(e.ps&&p.kd==='W')L=Math.min(L,lim(e.ps));if(L<N){xd=xd||{};xd[pi]=L;}});}   // 만료일 뒤에는 넣지 않음(3.27.0)
     const as={};for(const x of allow)as[x]=1;const spec=allow.filter(x=>PT[x].sk&&sk.includes(PT[x].sk)),ss={};for(const x of spec)ss[x]=1;
-    E.push({id:e.id,nm:e.nm,dept:e.dept||'',sup:sk.includes('감독')?1:0,inS,allow,as,xd,spec:spec.length&&spec.length<allow.length?ss:null,A,FX,OUT,RQ,paidT:(e.wh>0?e.wh:40)*60*N/7,wh:e.wh>0?e.wh:40,lk});}
+    E.push({id:e.id,nm:e.nm,dept:e.dept||'',sup:sk.includes('감독')?1:0,dsp,inS,allow,as,xd,spec:spec.length&&spec.length<allow.length?ss:null,A,FX,OUT,RQ,paidT:(e.wh>0?e.wh:40)*60*N/7,wh:e.wh>0?e.wh:40,lk});}
   return {ym,stn,dept,N,n0,PT,E,need,dow,hd,wk,RU,offC,holC,lvC,noPat,wk0:1-((dow[1]-RU.wkS+7)%7),S,P};}
 function sfaCov(M){const {N,PT,E}=M,cov=[],sp=[];for(let d=0;d<=N+1;d++){cov.push(new Int16Array(48));sp.push(new Int16Array(48));}
   const add=(i,d,v,k)=>{if(v<0)return;const p=PT[v],s=E[i].sup;if(d>=1&&d<=N){const c=cov[d],q=sp[d];for(const x of p.st){c[x]+=k;if(s)q[x]+=k;}}
     if(d+1>=1&&d+1<=N&&p.nx.length){const c=cov[d+1],q=sp[d+1];for(const x of p.nx){c[x]+=k;if(s)q[x]+=k;}}};
   for(let i=0;i<E.length;i++)for(let d=0;d<=N;d++)add(i,d,E[i].A[d+SFA_IX],1);return {cov,sp,add};}
+/* 운항관리사 근무 기준: 날 x의 근무가 기준에 맞지 않으면 그 내용(at = 날 → 근무조 번호 또는 상태) */
+function sfaDsp(M,x,at){const PT=M.PT,g=n=>{if(n<-6||n>M.N+7)return undefined;const v=at(n);return v>=0?{s:n*1440+PT[v].s,e:n*1440+PT[v].e,b:PT[v].b,q:PT[v].bq!=null?n*1440+PT[v].bq:null}:v===SFA_BL||v===SFA_NW?undefined:null;};return sfDspBad(g,x,M.RU.dsp);}
 // 그 칸에 근무조 p를 입력하면 어기는 조건(없으면 ''). 앞뒤 칸은 지금 값 기준
 function sfaCheck(M,i,d,pi){const {N,PT,RU}=M,e=M.E[i],A=e.A,IX=SFA_IX,p=PT[pi],at=x=>x===d?pi:A[x+IX];
   if(e.xd&&e.xd[pi]!=null&&d>e.xd[pi])return '자격 · 출입증 만료일 뒤';
   for(let k=1;k<=2;k++){const z=A[d-k+IX];if(z>=0){const q=PT[z],gap=k*1440+p.s-q.e;if(gap<0)return `앞 근무(${q.c})와 시간이 겹침`;if(RU.intv&&gap<RU.intv)return `앞 근무(${q.c})와 간격 ${sfH(gap)}시간(기준 ${RU.intv/60}시간)`;if(RU.nNext&&q.nt&&k===1&&p.s<720)return `전날 야간(${q.c}) 다음 날 오전 근무`;break;}if(z!==SFA_BL)break;}
   for(let k=1;k<=2;k++){const z=A[d+k+IX];if(z>=0){const q=PT[z],gap=k*1440+q.s-p.e;if(gap<0)return `다음 근무(${q.c})와 시간이 겹침`;if(RU.intv&&gap<RU.intv)return `다음 근무(${q.c})와 간격 ${sfH(gap)}시간(기준 ${RU.intv/60}시간)`;if(RU.nNext&&p.nt&&k===1&&q.s<720)return `야간 다음 날(${q.c}) 오전 근무`;break;}if(z!==SFA_BL)break;}
+  if(e.dsp)for(let x=d;x<=Math.min(N,d+7);x++){const b=sfaDsp(M,x,at);if(b.length)return sfDspMsg(b[0],RU.dsp);}
   const run=(lim,f,lab)=>{if(!lim)return '';let c=1;for(let x=d-1;x>=-6;x--){const z=A[x+IX];if(z>=0&&f(PT[z]))c++;else break;}for(let x=d+1;x<=N+7;x++){const z=A[x+IX];if(z>=0&&f(PT[z]))c++;else break;}return c>lim?`${lab} ${c}일 연속(기준 ${lim}일)`:'';};
   let m=run(RU.consec,()=>true,'근무');if(m)return m;if(p.early){m=run(RU.eCon,q=>q.early,'이른 근무');if(m)return m;}if(p.nt){m=run(RU.nCon,q=>q.nt,'야간 근무');if(m)return m;}
   const a=d-((M.dow[d]-RU.wkS+7)%7);let off=0,bl=0,all=0;for(let x=a;x<a+7;x++){const z=at(x);if(z===SFA_OFF)off++;else if(z===SFA_BL)bl++;else if(z>=0)all+=PT[z].w;}
@@ -75,6 +79,7 @@ function sfaSolver(M,opt,seed){const {N,PT,E,need,RU}=M,IX=SFA_IX,rnd=sfaRng(see
       for(let k=1;k<=2;k++){const z=A[d-k+IX];if(z>=0){const q=PT[z],gap=k*1440+p.s-q.e;if(gap<0)hard+=2;else if(RU.intv&&gap<RU.intv)hard++;if(RU.nNext&&q.nt&&k===1&&p.s<720)hard++;if(d<=N&&k===1&&q.s-p.s>180)soft+=W.back;break;}if(z!==SFA_BL)break;}}
     const run=(lim,f)=>{if(!lim)return;let c=0;for(let d=-6;d<=N;d++){const v=A[d+IX];if(v>=0&&f(PT[v]))c++;else c=0;if(d>=1&&c>lim){const z=A[d+1+IX];if(d===N||!(z>=0&&f(PT[z])))hard+=c-lim;}}};
     run(RU.consec,()=>true);run(RU.eCon,p=>p.early);run(RU.nCon,p=>p.nt);
+    if(e.dsp)for(let d=1;d<=N;d++)hard+=sfaDsp(M,d,x=>A[x+IX]).length;
     for(let a=M.wk0;a<=N;a+=7){let o=0,known=1,all=0;for(let d=a;d<a+7;d++){const v=A[d+IX];if(v===SFA_OFF)o++;else if(v===SFA_BL)known=0;else if(v>=0)all+=PT[v].w;}if(RU.rest&&known&&o<RU.rest)hard++;if(RU.wk52&&all>RU.wk52)hard++;if(RU.wkCo&&all>RU.wkCo)hard++;}
     if(e.inS&&e.nFree){const ad=Math.abs(paid-e.paidT)/60,tol=RU.ctr/60;soft+=ad>tol?W.ctrIn*tol*tol+W.ctrOut*(ad-tol):W.ctrIn*ad*ad;
       if(RU.offM&&off<RU.offM)soft+=W.offM*(RU.offM-off);if(RU.wkndM&&wkOff<RU.wkndM)soft+=W.offM*.5*(RU.wkndM-wkOff);}

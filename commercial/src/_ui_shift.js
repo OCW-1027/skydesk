@@ -5,8 +5,21 @@
 const SF={ym:'',stn:'',dept:'',tab:'ros',mode:'w',sel:[],anchor:null,drag:0,undo:[],clip:null,vf:'all',fc:'',rq:'O',rqc:''};
 const SF_KIND={W:'근무',T:'교육(근무)',S:'대기(근무)',O:'휴무',H:'공휴 휴무',L:'연차(유급)',X:'결근 · 무급'};
 const SF_WORK=k=>k==='W'||k==='T'||k==='S';
-const SF_SK=['감독','발권','위험물','램프','영어','일본어','한국어','중국어'];
-const SF_DEPT=['카운터','게이트 · 도착','램프 · 수하물','사무'];
+const SF_SK=['감독','발권','위험물','램프','운항관리사','영어','일본어','한국어','중국어'];
+const SF_DEPT=['카운터','게이트 · 도착','램프 · 수하물','운항통제','사무'];
+/* 3.212.0 운항관리사 근무 기준: 항공안전법 시행규칙 제128조의2 · 운항기술기준 8.4.9.3(국토교통부고시 제2026-650호) — 연속 24시간 중 근무 10시간 이하 · 연속 7일마다 연속 24시간 휴식 · 근무 직전 8시간 휴식.
+   휴게시간(근로기준법 제54조)은 근무시간에서 뺌(같은 고시 8.4.9.3 가.2)). 휴게 시작을 모르면 그 근무가 24시간 안에 모두 들어올 때만 뺌.
+   g(날) → 근무 {s,e(절대 분), b 휴게 분, q 휴게 시작(절대 분) 또는 null} · null 휴무 · undefined 미입력. 미입력이 있으면 7일 휴식은 판단하지 않음 */
+const SF_DSP='운항관리사',SF_DSP_REST=480,SF_DSP_OFF=1440;
+function sfDspBad(g,n,max){const q=g(n),out=[];if(!q)return out;const ov=(a,b,x,y)=>Math.max(0,Math.min(b,y)-Math.max(a,x));
+  {const P=[q];for(let k=1;k<=2;k++){const p=g(n-k);if(p)P.push(p);}let m=0;
+    const wk=(p,a)=>{const z=a+1440,w=ov(p.s,p.e,a,z);return !w||!p.b?w:p.q!=null?w-ov(p.q,p.q+p.b,a,z):p.s>=a&&p.e<=z?w-p.b:w;};
+    const win=a=>{if(wk(q,a)<=0)return;let t=0;for(const p of P)t+=wk(p,a);if(t>m)m=t;};
+    for(const p of P){win(p.s);win(p.e-1440);if(p.b&&p.q!=null){win(p.q+p.b);win(p.q-1440);}}if(m>max)out.push(['day',m]);}
+  for(let k=1;k<=2;k++){const p=g(n-k);if(p===undefined)break;if(p){const gap=q.s-p.e;if(gap>=0&&gap<SF_DSP_REST)out.push(['rest',gap]);break;}}
+  {const a=q.e-10080;let t=a,best=0,known=1;for(let k=8;k>=1;k--){const p=g(n-k);if(p===undefined){if(k===8)continue;known=0;break;}if(!p||p.e<=a)continue;if(p.s>t)best=Math.max(best,p.s-t);t=Math.max(t,p.e);}best=Math.max(best,q.s-t);if(known&&best<SF_DSP_OFF)out.push(['week',Math.max(best,0)]);}   // 그 근무가 끝나는 시각까지의 7일(168시간)
+  return out;}
+const sfDspMsg=(x,max)=>x[0]==='day'?tL(`운항관리사: 연속 24시간 중 근무 ${sfH(x[1])}시간(기준 ${sfH(max)}시간 이하)`,`Flight dispatcher: ${sfH(x[1])} h on duty within 24 h (max ${sfH(max)} h)`):x[0]==='rest'?tL(`운항관리사: 근무 직전 휴식 ${sfH(x[1])}시간(기준 8시간 이상)`,`Flight dispatcher: ${sfH(x[1])} h rest before duty (min 8 h)`):tL(`운항관리사: 연속 7일 안에 연속 24시간 휴식이 없음(최장 ${sfH(x[1])}시간)`,`Flight dispatcher: no continuous 24 h rest within 7 days (longest ${sfH(x[1])} h)`);
 // 규칙 목록: t = c(계산 기준 숫자) · g(켜기/끄기) · k(점검: 막음 B / 경고 W / 끔 O + 기준값)
 const SF_RULES=[
   {g:'계산 기준',k:'dstd',t:'c',n:'1일 소정 근로시간',u:'시간',kr:8,jp:8,d:'이 시간을 넘는 근무는 연장(시간외)으로 계산'},
@@ -29,6 +42,7 @@ const SF_RULES=[
   {g:'법정 점검',k:'wk52',t:'k',n:'주 최대 근로(휴일근로 포함)',u:'시간',kr:['B',52],jp:['O',52],d:'한국 주 40 + 연장 12 = 52시간'},
   {g:'법정 점검',k:'mOT',t:'k',n:'월 시간외 상한',u:'시간',kr:['O',45],jp:['W',45],d:'일본 36協定 원칙 월 45시간(특별조항 시 넘을 수 있음)'},
   {g:'법정 점검',k:'mOTH',t:'k',n:'월 시간외 + 휴일근로 상한(미만)',u:'시간',kr:['O',100],jp:['B',100],d:'일본 특별조항이 있어도 단월 100시간 미만'},
+  {g:'법정 점검',k:'dsp',t:'k',n:'운항관리사 근무 기준',u:'시간 / 24시간',kr:['B',10],jp:['O',10],d:'자격 「운항관리사」를 선택한 직원에게만 적용. 항공안전법 시행규칙 제128조의2 · 운항기술기준 8.4.9.3 — 연속 24시간 중 근무 10시간 이하(휴게시간 제외) · 연속 7일마다 연속 24시간 휴식 · 근무 직전 8시간 휴식'},
   {g:'회사 기준',k:'dMax',t:'k',n:'1일 최대 근로',u:'시간',kr:['W',12],jp:['W',12],d:''},
   {g:'회사 기준',k:'consec',t:'k',n:'연속 근무일 상한',u:'일',kr:['W',6],jp:['W',6],d:'일본 개정 논의: 연속 13일 상한(2026-09 기준 법안 미제출)'},
   {g:'회사 기준',k:'wkCo',t:'k',n:'주 최대 근로(회사 기준)',u:'시간',kr:['O',52],jp:['O',52],d:'법정 주 최대(위)와 별도로 회사가 정한 상한. 한국 5인 미만은 법정 52시간 점검이 적용되지 않으므로 회사 기준으로 관리할 때 켬'},
@@ -98,7 +112,7 @@ function sfNeed(stn){return (sfRec('need|'+stn)||{}).h||{};}
 // 한 직원의 월 집계와 위반 목록. n0 = 월 첫날 dnum, N = 일수
 function sfEval(e,ym,S,P,hol){const n0=dnum(ym+'-01'),N=sfDays(ym),out={v:[],day:{},tot:{wd:0,off:0,leave:0,w:0,ot:0,ot60:0,night:0,hw:0,hw8:0,hwx:0,early:0,nightN:0,wknd:0,pay:0}};
   const R=k=>sfRule(S,k),on=k=>R(k).m&&R(k).m!=='O',add=(d,k,msg)=>{const m=R(k).m;if(m==='O')return;out.v.push({eid:e.id,d,k,lv:m,msg});};
-  const info=n=>{const c=sfCode(e,n),p=P[c],x=sfPatCalc(p,S);return {n,c,p,k:p?p.k:(c?'?':''),x,abs:x.s!=null?{s:n*1440+x.s,e:n*1440+x.e}:null,early:x.s!=null&&x.s<sfRv(S,'eH')*60,nt:x.s!=null&&(x.x||x.night>=120)};};
+  const info=n=>{const c=sfCode(e,n),p=P[c],x=sfPatCalc(p,S);return {n,c,p,k:p?p.k:(c?'?':''),x,abs:x.s!=null?{s:n*1440+x.s,e:n*1440+x.e,b:x.b||0,q:x.bq!=null?n*1440+x.bq:null}:null,early:x.s!=null&&x.s<sfRv(S,'eH')*60,nt:x.s!=null&&(x.x||x.night>=120)};};
   const D={};for(let n=n0-7;n<=n0+N;n++)D[n]=info(n);
   const holPub=sfRv(S,'holPub'),dstd=sfRv(S,'dstd')*60,wstd=sfRv(S,'wstd')*60,wkS=sfRv(S,'wkS')||1,small=sfRv(S,'small'),flex=sfRv(S,'flex'),lhd=Math.round(sfRv(S,'lhd'))||0,
     krSmall=small&&S.base!=='JP';   // 한국 5인 미만: 법정 52시간(제53조) · 가산(제56조) 미적용(빌드 3.26.3)
@@ -129,6 +143,8 @@ function sfEval(e,ym,S,P,hol){const n0=dnum(ym+'-01'),N=sfDays(ym),out={v:[],day
     let pv=null;for(let k=1;k<=2;k++){const z=D[n-k];if(z&&z.abs){pv=z;break;}if(z&&z.k&&!SF_WORK(z.k))break;}
     if(pv&&q.abs){const gap=q.abs.s-pv.abs.e;if(gap<0)out.v.push({eid:e.id,d,k:'ovl',lv:'B',msg:`앞 근무(${pv.c}, ${sfT(pv.abs.e%1440)}까지)와 시간이 겹침`});else if(on('intv')&&gap<R('intv').v*60)add(d,'intv',`퇴근 ${sfT(pv.abs.e%1440)} → 출근 ${sfT(q.x.s)} 간격 ${sfH(gap)}시간(기준 ${R('intv').v}시간)`);
       if(on('nNext')&&pv.nt&&pv.n===n-1&&q.x.s<720)add(d,'nNext',`야간 근무 다음 날 ${q.c}(${sfT(q.x.s)} 시작)`);}}
+  // 운항관리사(3.212.0): 이 달의 근무마다 — 앞 달 근무도 이어서 봄
+  if(on('dsp')&&(e.sk||[]).includes(SF_DSP)){const mx=(+R('dsp').v||10)*60,g=n=>{const q=D[n]||(D[n]=info(n));return !q.k||q.k==='?'?undefined:q.abs||(SF_WORK(q.k)?undefined:null);};for(let n=n0;n<n0+N;n++)for(const x of sfDspBad(g,n,mx))add(n-n0+1,'dsp',sfDspMsg(x,mx));}
   // 주 단위 연장 · 52시간
   let otWk=0;for(const a of weeks){let reg=0,all=0,od=0;for(let n=a;n<a+7;n++){const q=D[n];if(!q||!SF_WORK(q.k))continue;all+=q.x.w;if(isHW[n])continue;reg+=q.x.w;if(!flex)od+=Math.max(0,q.x.w-dstd);}
     const end=a+6;if(!flex&&end<n0+N&&end>=n0)otWk+=Math.max(0,reg-od-wstd);
@@ -466,4 +482,4 @@ async function sfToAtt(){const ym=SF.ym,stn=SF.stn,R=sfRos(ym,stn);if(R.st!=='F'
   const b=$('sfAtt');b.disabled=true;const A={sent:[],miss:[],deny:[],bad:[],diff:[]};let err='';try{for(let i=0;i<L.length;i+=40){const r=await gApi('POST','wk/shift',{ym,stn,rows:L.slice(i,i+40).map(x=>({no:x.no,nm:x.nm,days:x.days}))});if(!r.ok){err=r.err||'보내지 못했습니다.';break;}for(const k of Object.keys(A))A[k].push(...(r[k]||[]));}}finally{b.disabled=false;}
   if(err){noticeMsg(err,1);return;}try{audLog('근무표 → 근태',`${stn} ${ym} ${A.sent.length}명`);}catch(e){}
   const nD=A.sent.filter(x=>x.del).length;noticeMsg(`${A.sent.length-nD}명 근무를 근태로 보냈습니다.${nD?` 근무가 없는 ${nD}명은 이전에 보낸 근무를 삭제했습니다.`:''}${A.miss.length?` E-HR에서 찾지 못한 ${A.miss.length}명(${A.miss.slice(0,5).join(', ')}${A.miss.length>5?' 등':''}) — 직원 탭의 사번을 인사 카드 사번과 맞춰 주세요.`:''}${A.diff.length?` 사번은 같지만 이름이 다른 ${A.diff.length}명(${A.diff.slice(0,5).map(x=>`${x.no} ${x.nm} / E-HR ${x.hr}`).join(', ')}${A.diff.length>5?' 등':''})은 반영하지 않았습니다. 사번을 확인해 주세요.`:''}${A.deny.length?` 근태 권한이 없는 ${A.deny.length}명은 제외했습니다.`:''}${A.bad.length?` 확인 필요: ${A.bad.slice(0,3).join(' · ')}`:''}`,A.miss.length||A.diff.length||A.deny.length||A.bad.length?1:0);}
-window.__sf={sfLocUtc,sfTzOff,sfAttRows,sfToAtt,sfRos,sfPut,sfEval,sfSetOf,sfPats,sfHolSet,sfEmps};
+window.__sf={sfLocUtc,sfTzOff,sfAttRows,sfToAtt,sfRos,sfPut,sfEval,sfSetOf,sfPats,sfHolSet,sfEmps,sfDspBad,sfDspMsg,sfaModel,sfaCheck,sfRule};

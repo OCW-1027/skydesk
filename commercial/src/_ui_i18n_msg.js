@@ -1978,6 +1978,8 @@ const I18N_MSG=Object.assign(Object.create(null),{
 "담당 공항 설정을 확인해 주세요.":"Please check the assigned airport settings.",
 "기재 블록은 담당 공항이 정해진 계정에서 저장할 수 없습니다.":"Aircraft blocks cannot be saved by accounts limited to assigned airports.",
 "담당 공항 계정의 영업 기록 수입은 아직 지원하지 않습니다.":"Importing sales records is not supported yet for accounts limited to assigned airports.",
+"법정 기준보다 완화된 값은 저장할 수 없습니다.":"Values looser than the legal limits cannot be saved.",
+"복구 코드를 재발급했습니다. 이전 코드는 사용할 수 없습니다.":"New recovery codes issued. The old codes no longer work.",
 "담당 공항이 아닌 편은 저장할 수 없습니다.":"Flights outside your assigned airports cannot be saved.",
 "{0}{1}번째 줄의 변경 기록이 너무 큽니다({2}바이트까지).":"The change record of row {0}{1} is too large (up to {2} bytes).",
 "다른 블록과 시간이 겹칩니다.":"This overlaps another block.",

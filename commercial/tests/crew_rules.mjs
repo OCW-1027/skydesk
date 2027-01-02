@@ -167,9 +167,9 @@ for (const [comp, ft, fdp] of [['C1', 8, 13], ['C1F1', 8, 13], ['C1F1E1', 12, 15
   }
   t('무작위 300건: 전수 계산과 일치', mism === 0 && viol > 30 && viol < 290, { mism, viol });
 }
-/* ── 3.210.0 규정 재확인: 비행근무 직전 8시간 휴식(운항기술기준 8.4.9.3) · 공항 대기 산입 · 법정 기준보다 완화한 설정 ── */
+/* ── 3.210.0 규정 재확인: 비행근무 직전 10시간 휴식(운항기술기준 8.4.9.3, 제2026-650호) · 공항 대기 산입 · 법정 기준보다 완화한 설정 ── */
 for (const [p, c] of [[P, 'FC_PRE'], [PC, 'CC_PRE']]) for (const k of ['trn', 'gnd', 'dh']) {
-  const g = gnd(at(0, 0), 180, k), f = one(at(0, 11), 120); t(`${k} 뒤 8:00 휴식이면 통과 ${c}`, !has(run(p, [g, f]), c)); const f2 = one(at(0, 10, 59), 120), r = run(p, [g, f2]); t(`${k} 뒤 7:59 휴식은 위반 ${c}`, has(r, c, f2.id) && get(r, c).lim === 8, r.findings);
+  const g = gnd(at(0, 0), 180, k), f = one(at(0, 13), 120); t(`${k} 뒤 10:00 휴식이면 통과 ${c}`, !has(run(p, [g, f]), c)); const f2 = one(at(0, 12, 59), 120), r = run(p, [g, f2]); t(`${k} 뒤 9:59 휴식은 위반 ${c}`, has(r, c, f2.id) && get(r, c).lim === 10, r.findings);
 }
 { t('비행 뒤에는 직전 휴식이 아니라 비행 후 휴식으로 점검', (() => { const r = run(P, [one(at(0, 0), 120), one(at(0, 8), 120)]); return has(r, 'FC_REST') && !has(r, 'FC_PRE'); })());
   t('비행 뒤 자택 대기는 근무로 세지 않음', !has(run(P, [gnd(at(0, 0), 300, 'hsb'), one(at(0, 6), 120)]), 'FC_PRE'));
@@ -177,7 +177,7 @@ for (const [p, c] of [[P, 'FC_PRE'], [PC, 'CC_PRE']]) for (const k of ['trn', 'g
   let f = flt(at(0, 5), [[at(0, 6), at(0, 13)]], { post: 0 }); t('공항 대기 + 비행 13:00은 한도와 같아 통과', codes(run(P, [a, f])) === '', codes(run(P, [a, f])));
   f = flt(at(0, 5), [[at(0, 6), at(0, 13, 1)]], { post: 0 }); let r = run(P, [a, f]); t('공항 대기 + 비행 13:01은 위반', has(r, 'FC_FDP', f.id) && get(r, 'FC_FDP').val === 13.02, r.findings); t('대기 없이 같은 비행은 통과', codes(run(P, [f])) === '');
   const c = gnd(at(0, 0), 420, 'asb'), cf = flt(at(0, 7), [[at(0, 8), at(0, 14, 1)]], { post: 0 }); t('객실: 공항 대기부터 14:01은 위반', has(run(PC, [c, cf]), 'CC_FDP', cf.id));
-  const late = flt(at(0, 13), [[at(0, 14), at(0, 22)]], { post: 0 }); t('공항 대기 후 8시간 쉬면 따로 셈', codes(run(P, [a, late])) === '', codes(run(P, [a, late])));
+  const late = flt(at(0, 15), [[at(0, 16), at(1, 0)]], { post: 0 }); t('공항 대기 후 10시간 쉬면 따로 셈', codes(run(P, [a, late])) === '', codes(run(P, [a, late])));
   const f3 = flt(at(0, 5), [[at(0, 6), at(0, 12)]], { post: 0 }), nx = one(at(1, 2, 59), 120); r = run(P, [a, f3, nx]); t('비행 후 휴식도 대기를 더한 비행근무(12:00 → 15시간)로', has(r, 'FC_REST', nx.id) && get(r, 'FC_REST').lim === 15, r.findings);
   const g0 = gnd(at(-1, 18), 240, 'trn'); t('교육 → 공항 대기 → 비행: 대기 시작 앞 휴식을 봄', has(run(P, [g0, a, f3]), 'FC_PRE', f3.id)); }
 { const L = C.loose; t('기본값 · 빈 설정은 완화 아님', L({}).length === 0 && L(null).length === 0);

@@ -37,6 +37,7 @@ Green, blue triangle|Annual leave, preferred shift
 3) When a qualification or airport pass expires. You are reminded from 30 days before.
 4) Whether they can work nights or early mornings.
 4. Under 「Required crew」, enter the minimum number of people for each weekday and time. Times left empty are not checked.
+@tip Employees with the **Flight dispatcher** qualification are also checked against the Korean rules (Aviation Safety Act Enforcement Rule, Article 128-2; Flight Safety Regulations 8.4.9.3): up to 10 hours on duty within any 24 hours with breaks excluded, 24 continuous hours of rest within 7 days, and 8 hours of rest right before duty. Change the limit, or choose block or warning, under 「Rules」.
 
 ## req | Entering day-off requests | 2
 1. On the roster, select 「Enter requests」, choose a cell, then select the type.
