@@ -197,13 +197,16 @@ const CREWR = (() => {
       for (const d of L) { r[0] += d.ft || 0; for (let n = LED.day(d.s, o.tz); n <= LED.day(d.e - 1, o.tz); n++) if (!days.has(n) && !seen.has(n)) { seen.add(n); if (LED.off(n, o.hol)) r[1]++; } r[2] += LED.ne(d, o.tz);
         if (d.f) { if (p && p.t && p.t === d.f && !LED.DOM.has(p.t) && o.grp(p.t) !== o.base) { const k = LED.day(d.s, o.tz) - LED.day(p.e, o.tz); if (k > 0 && k <= LED.LAYMAX) r[3] += k; } p = d; } }
       return r; },
-    /* 항목별 차이 비율(−1 ~ 1)과 지수. avg = 그룹 평균(재직 비율을 반영한 값) */
-    dev: (v, av, avg) => avg.map((a, i) => a > 0 ? Math.max(-1, Math.min(1, (v[i] / av - a) / Math.max(a, LED.FLOOR[i]))) : 0),
-    idx(v, av, avg) { if (!(av >= LED.MINAV)) return null; const use = avg.filter(a => a > 0).length; return use ? Math.round(100 + 100 * LED.dev(v, av, avg).reduce((s, x) => s + x, 0) / use) : 100; },
+    /* 3.208.0 희망 휴무: 근무하거나 해외에 체류한 날(날 번호) — 이 날이 희망일과 겹치면 반영되지 않은 것 */
+    busy(L, o) { const S = new Set(); let p = null; for (const d of L) { for (let n = LED.day(d.s, o.tz); n <= LED.day(d.e - 1, o.tz); n++) S.add(n); if (d.f) { if (p && p.t && p.t === d.f && o.grp(p.t) !== o.base) { const a = LED.day(p.e, o.tz), b = LED.day(d.s, o.tz); if (b - a <= LED.LAYMAX) for (let n = a; n < b; n++) S.add(n); } p = d; } } return S; },
+    num: d => Math.round(Date.parse(d + 'T00:00:00Z') / D),
+    /* 항목별 차이 비율(−1 ~ 1)과 지수. avg = 그룹 평균(재직 비율을 반영한 값). w = [희망 휴무 신청 일수, 반영되지 않은 일수], gw = 그룹 합계 — 신청이 있는 사람만 다섯째 항목(미반영 비율 − 그룹 미반영 비율)으로 더함 */
+    dev: (v, av, avg, w, gw) => avg.map((a, i) => a > 0 ? Math.max(-1, Math.min(1, (v[i] / av - a) / Math.max(a, LED.FLOOR[i]))) : 0).concat(w && w[0] > 0 && gw && gw[0] > 0 ? [w[1] / w[0] - gw[1] / gw[0]] : []),
+    idx(v, av, avg, w, gw) { if (!(av >= LED.MINAV)) return null; const L = LED.dev(v, av, avg, w, gw), use = avg.filter(a => a > 0).length + (L.length > avg.length ? 1 : 0); return use ? Math.round(100 + 100 * L.reduce((s, x) => s + x, 0) / use) : 100; },
     /* 사람 목록 [{uid, g 그룹, v [ft, wk, ne, lay], av 재직 비율 0 ~ 1}] → 사람마다 idx(지수) · dev(항목별 차이 비율), 그룹마다 평균. 재직 비율이 1/3보다 작으면 비교에서 제외(idx null) */
-    rank(P) { const G = {}; for (const p of P) { p.n = p.av >= LED.MINAV ? p.v.map(x => x / p.av) : null; if (!p.n) continue; const g = G[p.g] = G[p.g] || { n: 0, avg: [0, 0, 0, 0] }; g.n++; p.n.forEach((x, i) => g.avg[i] += x); }
+    rank(P) { const G = {}; for (const p of P) { p.n = p.av >= LED.MINAV ? p.v.map(x => x / p.av) : null; if (!p.n) continue; const g = G[p.g] = G[p.g] || { n: 0, avg: [0, 0, 0, 0], w: [0, 0] }; g.n++; if (p.w) { g.w[0] += p.w[0]; g.w[1] += p.w[1]; } p.n.forEach((x, i) => g.avg[i] += x); }
       for (const g of Object.values(G)) g.avg = g.avg.map(x => x / g.n);
-      for (const p of P) { const g = G[p.g]; p.dev = p.n && g ? LED.dev(p.v, p.av, g.avg) : null; p.idx = p.n && g ? LED.idx(p.v, p.av, g.avg) : null; }
+      for (const p of P) { const g = G[p.g]; p.dev = p.n && g ? LED.dev(p.v, p.av, g.avg, p.w, g.w) : null; p.idx = p.n && g ? LED.idx(p.v, p.av, g.avg, p.w, g.w) : null; }
       return G; } };
   return { LED, H, D, DEFAULT, config, checkPerson, canAssign, ftOf, fdpOf, restNeed, fmt, FLEETS, fleetOf, typeOk, reqsOf, reqMiss, reqOneMiss, qualOk };
 })();

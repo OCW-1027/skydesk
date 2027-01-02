@@ -13,7 +13,7 @@ goal: Check your schedule and swap a duty. | Build a month automatically and pub
 4) **Roster planning**. Edit directly on a table of people and dates.
 5) **Rule check**. Lists the people affected by a rule.
 6) **Duty swaps**. Approve swaps that crew members have agreed.
-The menu depends on your permission. Crew members see 「My schedule」 and 「Duty swaps」.
+The menu depends on your permission. Crew members see 「My schedule」, 「Day-off requests」 and 「Duty swaps」.
 The menu is grouped in working order: 「Plan」, 「Publish · changes」, 「Day of operation」, 「Master Data」 and 「Records · checks」. On a phone, tap 「Menu」 to expand it.
 @tbl
 Term|Meaning
@@ -45,6 +45,22 @@ This is the first screen crew members see after signing in. It covers the past w
 @ok The yellow 「Unconfirmed」 label disappears, and the scheduler sees that you have confirmed.
 @tip If a report time changes after publishing, the old time is shown as well and the duty becomes 「Unconfirmed」 again. Check the new time and confirm once more.
 **My last 3 months** at the bottom compares your block hours, weekend and holiday duty, night and early duty, and overseas layovers with the average of your group. The average is hidden when the group has fewer than 5 crew.
+
+## wish | Requesting days off | 2
+Request the days you want off before the next month is rostered. Auto-roster gives them priority but does not guarantee them. Apply for leave if you must have the day off.
+1. In Crew schedule, select Day-off requests.
+2. Use the arrows to choose the month. The closing date is shown at the top.
+3. Select the days you want off. There is a limit for each month.
+4. Select Save.
+@ok "Day-off requests saved." appears.
+After the schedule is published, the same calendar shows Granted or Not granted for each day. Days with duty, standby or an overseas layover are not granted.
+@tip Days that were not granted count toward your balance index and get priority in later rosters.
+@warn You cannot change your requests after the closing date. Ask the crew scheduler.
+### Managing requests
+Crew schedulers see the number of requests per day and the requests of each crew member in Plan → Day-off requests. Select a day to list only the crew who asked for it.
+Select Edit to enter requests for someone. This works after the closing date too, until the schedule is published.
+**Request rules** sets the number of days per crew member a month and the closing date. It needs crew schedule admin access (level 4).
+Requested days are marked in Roster planning and in the list of candidates.
 
 ## swap | Swapping a duty | 3
 You can exchange a duty with another crew member, or hand yours over. It changes only after they accept and a scheduler approves.
@@ -125,8 +141,9 @@ Block hours|Block hours of operated flights. Deadhead is excluded
 Weekend and holiday duty|Days on duty on Saturdays, Sundays and public holidays, standby included
 Night and early duty|Duties that touch 00:00 to 06:00. Home standby is excluded
 Overseas layover|Nights spent at an overseas airport
-The **balance index** combines the four items with equal weight. 100 is the average of the same group, and a value above 100 means more work than average. Groups are set by base and position, and by aircraft type for pilots.
-Select View crew to see the index and the four values for each person. An index of 115 or more, or 85 or less, is highlighted.
+Days off granted|The share of requested days that were free of duty. Counted only for crew who made requests
+The **balance index** combines the five items with equal weight. 100 is the average of the same group, and a value above 100 means more work than average. Groups are set by base and position, and by aircraft type for pilots.
+Select View crew to see the index and the values for each person. An index of 115 or more, or 85 or less, is highlighted.
 @tip Leave and time before joining are adjusted for. Crew available for less than 1 of the 3 months are left out of the comparison.
 
 ## plan | Editing on the table | 4

@@ -40,7 +40,7 @@ async function cfg(db, api = onRequest, limit = 50) {
   const body = await r.json();
   assert.ok(body.ok && calls <= limit);
   if (api === onRequest) {
-    assert.equal(body.ver, 44); assert.equal(ver(db), 44);
+    assert.equal(body.ver, 45); assert.equal(ver(db), 45);
     assert.equal(one(db, 'PRAGMA integrity_check'), 'ok');
   }
   return { calls, at, alters, cuts, writes };

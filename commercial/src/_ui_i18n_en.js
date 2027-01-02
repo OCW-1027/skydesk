@@ -221,7 +221,7 @@ Object.assign(I18N_EN,{"1일 지남 · 기본값(전월 20일)":"1 day overdue �
 "바차트의 정기 · 부정기 운항편으로 로테이션(베이스 출발 → 베이스 복귀)을 생성합니다. 항공안전법 시행규칙 별표 18 · 19의 운항 · 객실승무원 기준을 충족하는 로테이션만 생성합니다.":"Builds rotations (base departure → base return) from scheduled and ad hoc flights in the Liberaura bar chart (PDC). Only pairings passing all flight and cabin crew rules (Aviation Safety Act Enforcement Rules, Annex 18 · 19) are created.",
 "바차트 기준으로 베이스 · 기종 · 직급별 필요 인원(월 승무시간 · 근무일 기준, 예비 18%)을 산출하여 명부 인원과 비교합니다.":"Calculates required crew by base, type and position from the bar chart (monthly block hours and duty days, 18% reserve) and compares with the roster.",
 "필요 인원 산출":"Calculate required crew · match roster",
-"규정 · 자격 · 베이스 · 휴가 · 기존 근무를 준수하면서 미배정 인원만 배정합니다. 해당 월을 포함한 최근 3개월 누적(승무시간 · 주말과 공휴일 근무 · 야간과 이른 출근 · 해외 체류)이 같은 그룹 안에서 균등하도록 같은 비중으로 배분합니다.":"Fills only open positions and keeps to rules, qualifications, bases, leave and existing duties. The last 3 months including this month (block hours, weekend and holiday duty, night and early duty, overseas layovers) are evened out within each group with equal weight.",
+"규정 · 자격 · 베이스 · 휴가 · 기존 근무를 준수하면서 미배정 인원만 배정합니다. 해당 월을 포함한 최근 3개월 누적(승무시간 · 주말과 공휴일 근무 · 야간과 이른 출근 · 해외 체류 · 희망 휴무 반영)이 같은 그룹 안에서 균등하도록 같은 비중으로 배분합니다.":"Fills only open positions and keeps to rules, qualifications, bases, leave and existing duties. The last 3 months including this month (block hours, weekend and holiday duty, night and early duty, overseas layovers, days off granted) are evened out within each group with equal weight.",
 "배정 후 남은 인원":"Positions still open",
 "회사 기준 예외를 허용하여 배정":"Fill with available crew (allow company-rule exceptions)",
 "미배정으로 유지":"Leave open",
