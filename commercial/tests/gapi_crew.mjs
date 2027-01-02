@@ -320,6 +320,8 @@ ck(n1(`SELECT COUNT(*) n FROM wk_duties WHERE src='crew' AND ref<>'' AND ym IS N
   ck(q1 === 200 && q2 === 200 && q3 === 409 && w3.findings.some(f => f.code === 'FC_FDP' && f.val === 14.5) && row(w1.id) && q4 === 200 && !row(w2.id), '3.210.0 공항 대기 4시간째 호출: 대기 시작부터 14:30이라 거절, 같은 편에 자택 대기는 배정', [q1, w1, q2, w2, q3, w3, q4, w4]);
   const r1 = row(w1.id), [, g] = await call(CS, 'GET', `crew/pairs?from=${t0 - 5 * HR}&to=${t0}`), c = (((g.rows || []).find(x => x.id === as) || {}).crew || [])[0] || {};
   ck(q5 === 200 && r1 && r1.s === t0 - 4 * HR && r1.e === t0 + 1 * HR && row(w5.id).s === t0 + 1 * HR && c.re === t0 + 1 * HR, '3.210.0 호출 후 공항 대기는 출근 시각까지로 줄어 남음(re)', [q5, w5, r1 && [r1.s - t0, r1.e - t0], c]);
+  { const P0 = pair(as), ed = x => call(CS, 'POST', 'crew/pairs/' + as, Object.assign({ code: 'ASB1X', kind: 'asb', s: P0.s, e: P0.e, base: 'ICN', need: { CAP: 1 }, legs: [], rev: pair(as).rev }, x)), [e1, f1] = await ed({}), a = row(w1.id).e, [e2, f2] = await ed({ e: P0.e + HR }), b = row(w1.id).e;
+    ck(e1 === 200 && a === t0 + HR && e2 === 200 && b === t0 + HR && pair(as).e === P0.e + HR, 'PR23 호출 후 대기 페어링의 이름 · 종료 시각을 수정해도 호출된 사람의 대기 종료는 출근 시각 그대로', [e1, f1, a - t0, e2, f2, b - t0]); }
   await call(CS, 'POST', `crew/pairs/${as}/actual`, { as: t0 - 4 * HR, ae: t0 + 6 * HR, legs: [] }); const r2 = row(w1.id); ck((r2.ae_t || r2.e) <= t0 + 1 * HR, '3.210.0 대기 실적을 저장해도 호출된 사람의 대기는 늘어나지 않음', [r2.st, r2.ae_t - t0]); }
 /* 3.200.0 당일 통제: 대기 호출 때 해당 직원의 출근 시각(rs)만 늦춤 — 대기 호출일 때만, 페어링 출근 뒤 ~ 종료 30분 전, 규정 점검도 그 시각으로 */
 { const RA = await mkUser('ra', '기장 원래', '운항팀'), RB = await mkUser('rb', '기장 대기', '운항팀'), RC = await mkUser('rc', '기장 긴근무', '운항팀');

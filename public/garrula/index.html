@@ -18032,7 +18032,8 @@ const CREWR = (() => {
     up('fc.restFac.over', c.fc.restFac.over, B.fc.restFac.over); for (const k of Object.keys(c.fc.restFac.cut)) dn('fc.restFac.cut.' + k, c.fc.restFac.cut[k], k in B.fc.restFac.cut ? B.fc.restFac.cut[k] : Infinity);
     up('fc.tz.diff', c.fc.tz.diff, B.fc.tz.diff); dn('fc.tz.rest', c.fc.tz.rest, B.fc.tz.rest); dn('fc.tz.stay', c.fc.tz.stay, B.fc.tz.stay); dn('fc.tz.cut', c.fc.tz.cut, B.fc.tz.cut); if (c.fc.tz.mode !== 'either') out.push('fc.tz.mode');
     up('fc.cum.d28.two', c.fc.cum.d28.two, B.fc.cum.d28.two); up('fc.cum.d28.aug', c.fc.cum.d28.aug, B.fc.cum.d28.aug); up('fc.cum.d365', c.fc.cum.d365, B.fc.cum.d365); up('fc.duty.d7', c.fc.duty.d7, B.fc.duty.d7); up('fc.duty.d28', c.fc.duty.d28, B.fc.duty.d28);
-    for (let h = 0; h <= 24; h += 0.25) if (!(restNeed(c.fc.rest, h) >= restNeed(B.fc.rest, h) - EPS)) { out.push('fc.rest'); break; }
+    /* 두 표는 구간마다 값이 일정하므로 모든 경계값에서만 비교하면 빠짐이 없음 */
+    if ([0].concat(c.fc.rest.map(x => x[0]), B.fc.rest.map(x => x[0])).filter(Number.isFinite).some(h => !(restNeed(c.fc.rest, h) >= restNeed(B.fc.rest, h) - EPS))) out.push('fc.rest');
     for (const r of ['fc', 'cc']) { up(r + '.weekly.days', c[r].weekly && c[r].weekly.days, B[r].weekly.days); dn(r + '.weekly.rest', c[r].weekly && c[r].weekly.rest, B[r].weekly.rest); dn(r + '.pre', c[r].pre, B[r].pre); }
     for (let x = 0; x <= 3; x++) { const a = ccRow(c.cc, { ccExtra: x }), b = ccRow(B.cc, { ccExtra: x }); up('cc.fdp.' + x, a && a.fdp, b.fdp); dn('cc.fdp.' + x, a && a.rest, b.rest); }
     up('cc.year', c.cc.year, B.cc.year); return [...new Set(out)];
