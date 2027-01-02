@@ -21,7 +21,7 @@ const CREWA = (() => {
     minOff: 8, maxConsec: 6,             // 달 최소 휴무일 · 연속 근무일 상한(회사 규정)
     ftCap: { fc: 95, cc: 100 },          // 한 달 승무시간 상한(법정 28일 100시간보다 조금 낮게)
     sby: { per: 22, min: 1, am: [4, 13], pm: [12, 21] },   // 자택 대기: 그날 출발 로테이션 per개당 1조(기장 · 부기장 · 사무장 각 1, 객실 2), 오전 · 오후 창(회사 시각)
-    w: { ft: 10, hist: 4, route: 3, days: 2, early: 0.6, night: 0.6, wkend: 0.6, sby: 1.5, cross: 50 },   // 균형 가중치
+    w: { ft: 10, hist: 4, route: 3, days: 2, early: 0.6, night: 0.6, wkend: 0.6, sby: 1.5, cross: 50, led: 14, ledFt: 4 },   // 균형 가중치
     tz: 9, topK: 12
   };
   const isObj = x => x && typeof x === 'object' && !Array.isArray(x);
@@ -196,12 +196,20 @@ const CREWA = (() => {
     const baseKeys = p => { p.bad = new Set(CREWR.checkPerson(p.per, p.duties, rules, { tz: opt.tz || {}, known }).findings.filter(f => f.sev === 'v').map(f => f.code + '|' + f.duty)); };
     /* 그룹 평균(지난 달들의 편차 계산용) */
     const HA = {}; for (const p of list) { const k = p.job + '|' + p.rank, a = HA[k] = HA[k] || { s: 0, n: 0 }; if (p.h.ft != null) { a.s += p.h.ft; a.n++; } }
+    /* 3.207.0 형평성 장부: inp.led = { v:{uid:[ft, wk, ne, lay]}, av:{uid:재직 비율}, hol:Set } — 지난 2개월 누적에 이 달 몫을 더해 3개월 누적을 고르게. 주지 않으면 예전 기준(hist) */
+    const LD = CREWR.LED; if (inp.led) for (const p of list) { p.av = Math.max(LD.MINAV, (inp.led.av || {})[p.uid] == null ? 1 : inp.led.av[p.uid]); p.lg = p.base + '|' + p.rank + '|' + (p.job === 'fc' ? [...p.fleets].sort().join('+') : ''); p.lv = ((inp.led.v || {})[p.uid] || [0, 0, 0, 0]).slice(); const L = p.duties.filter(d => ['flt', 'dh', 'gnd', 'asb', 'hsb'].includes(d.kind) && d.s >= (inp.from || 0) && d.s < (inp.to || Infinity)); if (L.length) LD.sum(L.map(ledD), { tz, hol: inp.led.hol, grp, base: p.base }).forEach((x, i) => p.lv[i] += x); }
     for (const p of list) { const a = HA[p.job + '|' + p.rank]; p.hdev = p.h.ft != null && a.n ? (p.h.ft - a.s / a.n) / cfg.target[p.job === 'cc' ? 'cc' : 'fc'] : 0; }
     const by = { fc: list.filter(p => p.job === 'fc'), cc: list.filter(p => p.job === 'cc') };
     return { cfg, rules, tz, P, list, by, FILL, grp, known, addDuty, ymOf, baseKeys, opt, inp, mLo, mHi, fleetOf, baseOf, exp: {}, out: { asg: [], open: [] } };
   }
   /* 3.179.2 체류 중(베이스 밖에서 돌아오는 편을 기다리는 사이)인지 — 근무 목록 L에서 시각 순서로 i번째 앞뒤 구간을 봄. 그 사이에는 자택 대기나 다른 근무를 넣지 않음 */
   function layAt(L, i, base, g) { let a = i - 1, z = i; while (a >= 0 && !(L[a].legs || []).length) a--; while (z < L.length && !(L[z].legs || []).length) z++; if (a < 0 || z >= L.length) return ''; const at = L[a].legs[L[a].legs.length - 1].to, nx = L[z].legs[0].from; return g(at) !== base && g(at) === g(nx) ? at : ''; }
+  /* 장부 계산용으로 줄인 근무 */
+  function ledD(d) { const L = d.legs || []; return { kind: d.kind, s: d.s, e: d.e, ft: d.ftH != null ? d.ftH : d.kind === 'flt' ? L.filter(l => !l.dh).reduce((x, l) => x + l.arr - l.dep, 0) / H : 0, f: L.length ? L[0].from : '', t: L.length ? L[L.length - 1].to : '' }; }
+  /* 이 로테이션을 맡으면 늘어나는 장부 값(사람과 관계없이 같음) */
+  function ledAdd(S, R) { return R._led || (R._led = CREWR.LED.sum(R.duties.map(d => ledD(Object.assign({ ftH: d.kind === 'flt' ? d.ft || 0 : 0 }, d))), { tz: S.tz, hol: S.inp.led.hol, grp: S.grp, base: R.base })); }
+  /* 장부 부담 = 이 로테이션이 늘리는 항목들에서 그 사람의 누적 ÷ 그룹의 1인당 예상 누적. 늘리는 몫이 큰 항목일수록 크게 반영(누적 차이의 제곱합을 가장 적게 늘리는 사람이 가장 낮음) */
+  function ledCost(S, p, a) { const E = S.ledE[p.lg]; let u = 0, w = 0; for (let i = 0; i < 4; i++) { if (!(a[i] > 0)) continue; const k = a[i] / E[i]; u += k * (p.lv[i] + a[i] / 2) / (E[i] * p.av); w += k; } return w ? u / w : p.lv[0] / (E[0] * p.av); }
   const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; };
   /* 로테이션 한 개 배정. 반환: 채운 수 */
   /* W543-01: 근무마다 빈 자리가 다르면(R.left = 근무 번호 → 자리별 남은 수) 자리마다 실제로 맡을 근무만 모아 작은 로테이션으로 나눠 배정.
@@ -224,6 +232,7 @@ const CREWA = (() => {
     const cut = pred => { const out = [[ix[0]]]; for (let k = 0; k + 1 < ix.length; k++) { if (atBase(S, R, ix[k], 1) && atBase(S, R, ix[k + 1], 0) && pred(k)) out.push([ix[k + 1]]); else out[out.length - 1].push(ix[k + 1]); } return out; };
     let P = cut(k => fl(ix[k]) !== fl(ix[k + 1]) || ix[k + 1] !== ix[k] + 1); if (P.length > 1) return P;
     P = cut(() => true); return P.length > 1 ? P : []; }
+  const rdOf = R => R.duties.map((d, i) => ({ id: R.code + '#' + i, kind: d.kind, s: d.s, e: d.e, legs: (d.legs || []).map(l => ({ dep: l.dep, arr: l.arr, from: l.from, to: l.to, dh: l.dh ? 1 : 0 })), comp: d.comp || '', restCls: d.restCls || 0, ccExtra: d.ccExtra || 0, acType: d.acType || '', ftH: d.ft || 0, ym: d.ym || '' }));
   function rosterOne(S, R) {
     if (R.left && !R._sub) { let n = 0;
       /* 근무별 남은 자리 = 처음 빈 자리 − 이 로테이션에 이미 넣은 배정(1차 · 2차 어디서 넣었든 didx 근무마다) */
@@ -243,18 +252,18 @@ const CREWA = (() => {
       return n; }
     if (R._sub && R._root && !subOk(S, R._root, R._didx)) { for (const pos of ['CAP', 'FO', 'PUR', 'CC']) if (R.need[pos] > 0) S.out.open.push({ rot: R.code, pos, n: R.need[pos], ln: R.need[pos] * R.duties.length, s: R.s, base: R.base, fleet: R.fleet, why: { move: 1 }, mv: 1, sby: 0, sub: R._sub, didx: R._didx }); return 0; }
     const { cfg, rules, tz, FILL, inp, ymOf } = S, W = cfg.w, isSby = R.kind === 'hsb', mdays = S.mdays || 30, fixed = R._sub ? {} : (inp.fixed || {})[R.code] || {};
-    const rd = R.duties.map((d, i) => ({ id: R.code + '#' + i, kind: d.kind, s: d.s, e: d.e, legs: (d.legs || []).map(l => ({ dep: l.dep, arr: l.arr, from: l.from, to: l.to, dh: l.dh ? 1 : 0 })), comp: d.comp || '', restCls: d.restCls || 0, ccExtra: d.ccExtra || 0, acType: d.acType || '', ftH: d.ft || 0, ym: d.ym || '' }));
+    const rd = rdOf(R);
     const d0 = dayNo(R.s, tz), d1 = dayNo(R.e - 1, tz), early = hourOf(R.s, tz) < 6 ? 1 : 0, night = R.duties.some(d => { const h = hourOf(d.e, tz); return h < 5 || h >= 23; }) ? 1 : 0, wk = [0, 6].includes(new Date(R.s + tz * H).getUTCDay()) ? 1 : 0;
     const RD = []; { const st = new Set(); for (const d of R.duties) for (let n = dayNo(d.s, tz); n <= dayNo(d.e - 1, tz); n++) st.add(n); RD.push(...[...st].sort((a, b) => a - b)); }
     const RDs = new Set(RD);   /* W512-01: 로테이션이 실제로 근무하는 날만(떨어진 근무 사이를 연속으로 세지 않음) */
     const restOf = (role, d) => d.kind !== 'flt' ? 0 : (role === 'fc' ? CREWR.restNeed(rules.fc.rest, ((d.fdpE || Math.max(d.s, ...(d.legs || []).map(l => l.arr))) - d.s) / H) : CCROW(rules, d.ccExtra | 0).rest) * H;
     const gapR = []; for (let i = 0; i + 1 < rd.length; i++) if (rd[i].legs.length && S.grp(rd[i].legs[rd[i].legs.length - 1].to) !== R.base) gapR.push([rd[i].e, rd[i + 1].s]);
-    const RQ = (S.opt && S.opt.reqs) || ENV().reqs || []; let filled = 0; const taken = new Set(Object.values(fixed).flat()), mine = R._sub ? [] : S.out.asg.filter(a => a.rot === R.code), relax = !!S.relax && !isSby; mine.forEach(a => taken.add(a.uid));   /* 3.105.0 2차(완화) 배정: 1차에서 이 로테이션에 이미 넣은 사람 · 자리는 빼고 */
+    const LA = inp.led ? ledAdd(S, R) : null, RQ = (S.opt && S.opt.reqs) || ENV().reqs || []; let filled = 0; const taken = new Set(Object.values(fixed).flat()), mine = R._sub ? [] : S.out.asg.filter(a => a.rot === R.code), relax = !!S.relax && !isSby; mine.forEach(a => taken.add(a.uid));   /* 3.105.0 2차(완화) 배정: 1차에서 이 로테이션에 이미 넣은 사람 · 자리는 빼고 */
     for (const pos of ['CAP', 'FO', 'PUR', 'CC']) {
-      let need = (R.need[pos] || 0) - (fixed[pos] || []).length - mine.filter(a => a.pos === pos).length; if (need <= 0) continue; const job = pos === 'CAP' || pos === 'FO' ? 'fc' : 'cc', ranks = FILL[pos] || [pos], why = { qual: 0, busy: 0, rest: 0, cap: 0, rule: 0 };
+      let need = (R.need[pos] || 0) - (fixed[pos] || []).length - mine.filter(a => a.pos === pos).length; if (need <= 0 || (S.only && S.only.pos !== pos)) continue; if (S.only) need = 1; const job = pos === 'CAP' || pos === 'FO' ? 'fc' : 'cc', ranks = FILL[pos] || [pos], why = { qual: 0, busy: 0, rest: 0, cap: 0, rule: 0 };
       const ek = job + '|' + pos + '|' + R.base + '|' + R.rk, exp = S.exp[ek] || 1, C = [], QF = R._fleets || [R.fleet], q1 = QF.length === 1 ? QF[0] : null;   /* W545-03: 자격 기종 배열은 후보 반복 밖에서 한 번 */
       for (const p of S.by[job]) {
-        if (!ranks.includes(p.rank) || taken.has(p.uid)) continue;
+        if (!ranks.includes(p.rank) || taken.has(p.uid) || (S.only && S.only.uid && S.only.uid !== p.uid)) continue;
         const cross = p.base !== R.base; if (cross && !(cfg.crossBase || S.opt.crossBase)) continue;   /* W546-02: 베이스부터 거름 — 다른 베이스 인원이 「자격」 사유로 세어지지 않게 */
         if (!isSby || job === 'fc') { if (!(p.anyType || (q1 !== null ? p.fleets.has(q1) : QF.every(f => p.fleets.has(f))))) { why.qual++; continue; } }
         if (RQ.length && !isSby && R.duties.some(d => d.kind === 'flt' && CREWR.reqMiss(RQ, d, pos, p.q).length)) { why.qual++; continue; }   /* 3.202.0 자격 요건 관리: 그 자리에 꼭 필요한 자격이 없는 사람 */
@@ -284,7 +293,7 @@ const CREWA = (() => {
           let addD = 0; for (const n of RD) if (n >= S.mLo && n < S.mHi && !p.days.has(n)) addD++; if (S.monthDays && p.inM + addD > S.monthDays - cfg.minOff) { if (!relax) { why.cap++; continue; } ex.push('off'); }
           const has = n => p.days.has(n) || RDs.has(n); let over = false; for (const n0 of RD) { let a = n0, b = n0; while (has(a - 1)) a--; while (has(b + 1)) b++; if (b - a + 1 > cfg.maxConsec) { over = true; break; } } if (over) { if (!relax) { why.cap++; continue; } ex.push('consec'); } }   /* W514-01: 새 근무일이 속한 연속 구간 전체(앞 · 뒤 기존 근무 포함)를 셈 */
         const tgt = cfg.target[job], hr = (p.h.rk || {})[R.rk] || 0;
-        const cost = isSby ? W.sby * (p.sby + 0.5 * (p.h.sby || 0)) + W.ft * p.ft / tgt + W.days * p.inM / mdays + hash(p.uid + R.code) * 0.01
+        const cost = LA ? W.led * ledCost(S, p, LA) + W.ledFt * p.ft / tgt + W.days * p.inM / mdays + (isSby ? W.sby * (p.sby + 0.5 * (p.h.sby || 0)) : W.route * ((p.rk[R.rk] || 0) + 0.5 * hr) / exp + (cross ? W.cross : 0) - (sbyHit ? 1000 : 0)) + hash(p.uid + R.code) * 0.01 : isSby ? W.sby * (p.sby + 0.5 * (p.h.sby || 0)) + W.ft * p.ft / tgt + W.days * p.inM / mdays + hash(p.uid + R.code) * 0.01
           : W.ft * (p.ft + R.ft) / tgt + W.hist * p.hdev + W.route * ((p.rk[R.rk] || 0) + 0.5 * hr) / exp + W.days * p.inM / mdays + W.early * early * (p.early + 0.5 * (p.h.early || 0)) + W.night * night * (p.night + 0.5 * (p.h.night || 0)) + W.wkend * wk * (p.wkend + 0.5 * (p.h.wkend || 0)) + (cross ? W.cross : 0) - (sbyHit ? 1000 : 0) + hash(p.uid + R.code) * 0.01;
         C.push({ p, cost: cost + ex.length * 5, sbyHit, sbys, ex });   /* 2차: 예외가 적은 사람부터 */
       }
@@ -292,9 +301,9 @@ const CREWA = (() => {
       for (let k = 0; k < C.length && need > 0; k++) { const { p, sbyHit, sbys, ex } = C[k];
         if (!isSby) { if (!p.bad) S.baseKeys(p); const L = (sbyHit ? p.duties.filter(d => !sbyHit.includes(d)) : p.duties).concat(rd), F = CREWR.checkPerson(p.per, L, rules, { tz: S.opt.tz || {}, known: S.known }).findings.filter(f => f.sev === 'v' && !p.bad.has(f.code + '|' + f.duty)); if (F.length) { why.rule++; continue; } }
         if (sbyHit) for (const h of sbyHit) { p.duties.splice(p.duties.indexOf(h), 1); p.sby = Math.max(0, p.sby - 1); }
-        for (const d of rd) S.addDuty(p, d, R); p.rk[R.rk] = (p.rk[R.rk] || 0) + 1; p.early += early; p.night += night; p.wkend += wk; if (isSby) p.sby++; p.bad = null;
+        for (const d of rd) S.addDuty(p, d, R); p.rk[R.rk] = (p.rk[R.rk] || 0) + 1; p.early += early; p.night += night; p.wkend += wk; if (isSby) p.sby++; if (LA) LA.forEach((x, i) => p.lv[i] += x); p.bad = null;
         taken.add(p.uid); S.out.asg.push(Object.assign({ rot: R.code, pos, uid: p.uid, sby: sbyHit ? sbyHit[0].id || '' : '', sbys: sbys || undefined }, ex && ex.length ? { ex } : {}, R._sub ? { sub: R._sub, didx: R._didx } : {})); need--; filled++; }
-      if (need > 0) S.out.open.push(Object.assign({ rot: R.code, pos, n: need, ln: R._sub ? need * R.duties.length : R.duties.reduce((s, d) => s + Math.max(0, ((d.need || R.need)[pos] || 0) - ((R.need[pos] || 0) - need)), 0), s: R.s, base: R.base, fleet: R.fleet, why, sby: isSby ? 1 : 0, asb: R.asb ? 1 : 0 }, R._sub ? { sub: R._sub, didx: R._didx } : {}));   /* W542-03: 대기(hsb) 여부는 번호가 아니라 근무 종류로 */
+      if (need > 0 && !S.only) S.out.open.push(Object.assign({ rot: R.code, pos, n: need, ln: R._sub ? need * R.duties.length : R.duties.reduce((s, d) => s + Math.max(0, ((d.need || R.need)[pos] || 0) - ((R.need[pos] || 0) - need)), 0), s: R.s, base: R.base, fleet: R.fleet, why, sby: isSby ? 1 : 0, asb: R.asb ? 1 : 0 }, R._sub ? { sub: R._sub, didx: R._didx } : {}));   /* W542-03: 대기(hsb) 여부는 번호가 아니라 근무 종류로 */
     }
     return filled;
   }
@@ -304,13 +313,54 @@ const CREWA = (() => {
     const cnt = {}; for (const R of rots) for (const pos of ['CAP', 'FO', 'PUR', 'CC']) if (R.need[pos]) { const job = pos === 'CAP' || pos === 'FO' ? 'fc' : 'cc', k = job + '|' + pos + '|' + R.base + '|' + R.rk; cnt[k] = (cnt[k] || 0) + R.need[pos]; }
     const pool = {}; for (const p of S.list) for (const pos of ['CAP', 'FO', 'PUR', 'CC']) if ((S.FILL[pos] || [pos])[0] === p.rank) { const k = p.job + '|' + pos + '|' + p.base; pool[k] = (pool[k] || 0) + 1; }
     for (const k of Object.keys(cnt)) { const a = k.split('|'); S.exp[k] = Math.max(0.25, cnt[k] / (pool[a[0] + '|' + a[1] + '|' + a[2]] || 1)); }
+    if (inp.led) { const E = {}, PL = {};   // 그룹마다 1인당 예상 누적 = (지금까지 누적 + 이 달 채울 몫) ÷ 인원(재직 비율). 채울 몫은 그 자리에 설 수 있는 그룹들에 인원 비율로 나눔
+      for (const p of S.list) { const e = E[p.lg] = E[p.lg] || { v: [0, 0, 0, 0], n: 0, base: p.base, rank: p.rank, job: p.job, any: p.anyType, fl: p.fleets }; p.lv.forEach((x, i) => e.v[i] += x); e.n += p.av; }
+      for (const R of rots) { const a = ledAdd(S, R), FL = R._fleets || [R.fleet]; for (const pos of ['CAP', 'FO', 'PUR', 'CC']) { const n = Math.max(0, (R.need[pos] || 0) - (((inp.fixed || {})[R.code] || {})[pos] || []).length); if (!n) continue;
+        const k = R.base + '|' + pos + '|' + (R.kind === 'hsb' && (pos === 'PUR' || pos === 'CC') ? '' : FL.join('+')), G = PL[k] || (PL[k] = Object.values(E).filter(e => e.base === R.base && e.rank === (S.FILL[pos] || [pos])[0] && (e.any || !FL[0] || FL.every(f => e.fl.has(f)))), PL[k]), N = G.reduce((s, e) => s + e.n, 0); if (N) for (const e of G) a.forEach((x, i) => { (e.add = e.add || [0, 0, 0, 0])[i] += x * n * e.n / N; }); } }
+      S.ledE = {}; for (const k of Object.keys(E)) S.ledE[k] = E[k].v.map((x, i) => Math.max(CREWR.LED.FLOOR[i], (x + (E[k].add || [0, 0, 0, 0])[i]) / Math.max(1, E[k].n))); }
     if (inp.from != null && inp.to != null) { S.monthDays = Math.round((inp.to - inp.from) / D); S.mdays = S.monthDays; }
     return rots;
   }
   /* 3.105.0 2차 배정(사장님 12/18 — 「정 조건에 안 맞으면 가능한 사람이 해야 함」): 1차에서 비어 남은 자리만, 회사 기준(달 승무시간 상한 · 최소 휴무 · 연속 근무)을 넘더라도
      법정 규정 · 휴식 · 겹침 · 자격 · 휴가 · 보직자 한도를 지키는 사람 중 균형 점수가 가장 좋은 사람으로 채움. 초과 기준은 asg.ex에 남겨 화면에서 「예외 배정」으로 보여 줌 */
   function rosterRelax(S, rots) { const L = new Set(S.out.open.filter(o => !o.sby).map(o => o.rot)); if (!L.size) return 0; S.out.open = S.out.open.filter(o => !L.has(o.rot)); S.relax = 1; let n = 0; for (const R of rots) if (L.has(R.code)) n += rosterOne(S, R); S.relax = 0; return n; }
-  function roster(inp, cfgIn, opt) { const S = rosterInit(inp, cfgIn, opt), rots = rosterPlan(inp, S); for (const R of rots) rosterOne(S, R); if (opt && opt.relax) rosterRelax(S, rots); return Object.assign(S.out, { stats: rosterStats(S, rots) }); }
+  /* ── 3.207.0 배정 후 개선 ── 규정 · 자격 · 휴식은 rosterOne이 처음과 같이 점검. 나눠 배정한 묶음 · 대기 호출 · 예외 배정은 건드리지 않음 */
+  function unassign(S, a, R) { const p = S.P[a.uid], isSby = R.kind === 'hsb', tz = S.tz; for (let i = p.duties.length - 1; i >= 0; i--) { const d = p.duties[i]; if (String(d.id).startsWith(R.code + '#')) { p.duties.splice(i, 1); if (d.kind === 'flt') { const k = S.ymOf(d); p.mft[k] = (p.mft[k] || 0) - (d.ftH || 0); } if (!isSby) p.ft -= d.ftH || 0; p.n--; } }
+    p.days = new Set(); p.inM = 0; for (const d of p.duties) if (d.kind !== 'off' && d.kind !== 'lv' && d.kind !== 'hsb') for (let n = dayNo(d.s, tz); n <= dayNo(d.e - 1, tz); n++) if (!p.days.has(n)) { p.days.add(n); if (n >= S.mLo && n < S.mHi) p.inM++; }
+    p.rk[R.rk] = Math.max(0, (p.rk[R.rk] || 0) - 1); if (isSby) p.sby = Math.max(0, p.sby - 1); if (S.inp.led) ledAdd(S, R).forEach((x, i) => p.lv[i] -= x); p.bad = null; S.out.asg.splice(S.out.asg.indexOf(a), 1); }
+  /* 떼어 낸 배정을 그대로 되돌림(점검 없이 원래 상태로) */
+  function putBack(S, a, R) { const p = S.P[a.uid]; for (const d of rdOf(R)) S.addDuty(p, d, R); p.rk[R.rk] = (p.rk[R.rk] || 0) + 1; if (R.kind === 'hsb') p.sby++; if (S.inp.led) ledAdd(S, R).forEach((x, i) => p.lv[i] += x); p.bad = null; S.out.asg.push(a); }
+  const place = (S, R, pos, uid) => { S.only = { pos, uid }; let n = 0; try { n = rosterOne(S, R); } finally { S.only = null; } return n ? S.out.asg[S.out.asg.length - 1] : null; };
+  /* 근무마다 빈 자리 수가 같은 로테이션(R.left가 없거나 고름)만, 그리고 로테이션 전체를 맡은 배정만 옮김 */
+  const uni = R => R._uni != null ? R._uni : (R._uni = !R.left || ['CAP', 'FO', 'PUR', 'CC'].every(k => { const v = R.duties.map(d => { const x = (R.left[d.code] || {})[k]; return x == null ? R.need[k] || 0 : x; }); return v.every(x => x === v[0]); }));
+  const whole = (R, x) => !x.sub || (x.didx && x.didx.length === R.duties.length);
+  const movable = (S, a) => { if (a.sby || a.sbys || a.ex) return null; const R = S._rm.get(a.rot); return R && uni(R) && whole(R, a) ? R : null; };
+  const rmOf = (S, rots) => S._rm || (S._rm = new Map(rots.map(r => [r.code, r])));
+  /* 미배정 줄이기: 빈 자리마다 그 자리에 설 수 있는 승무원의 겹치는 로테이션 하나를 다른 승무원에게 넘기고 빈 자리를 맡김. 넘길 사람이 없으면 원래대로 */
+  function rosterRepair(S, rots, opt) { const o = Object.assign({ tries: 60, ms: 15000 }, opt || {}), t0 = Date.now(), RM = rmOf(S, rots); let fix = 0; const near = 40 * H;
+    for (const op of (o.list || S.out.open.slice())) { if (Date.now() - t0 > o.ms) break; if (op.mv) continue; const R = RM.get(op.rot); if (!R || !uni(R) || !whole(R, op)) continue; const pos = op.pos, job = pos === 'CAP' || pos === 'FO' ? 'fc' : 'cc', FL = R._fleets || [R.fleet], ranks = S.FILL[pos] || [pos];
+      while (op.n > 0) { const on = new Set(S.out.asg.filter(a => a.rot === R.code).map(a => a.uid).concat(Object.values((S.inp.fixed || {})[R.code] || {}).flat())), by = new Map(); for (const a of S.out.asg) { const Q = movable(S, a); if (Q && Q !== R) (by.get(a.uid) || by.set(a.uid, []).get(a.uid)).push([a, Q]); }
+        const C = []; for (const p of S.by[job]) { if (on.has(p.uid) || p.base !== R.base || !ranks.includes(p.rank) || !(R.kind === 'hsb' && job === 'cc') && !(p.anyType || FL.every(f => p.fleets.has(f)))) continue; if (p.aw.some(a => a[1] > R.s && a[0] < R.e)) continue;
+          const L = by.get(p.uid) || [], hit = L.filter(x => x[1].s < R.e + near && x[1].e > R.s - near), tight = L.filter(x => x[1].s < R.e && x[1].e > R.s); if (tight.length > 1) continue; for (const x of (tight.length ? tight : hit)) C.push([p, x, (tight.length ? 0 : 1) + (x[1].kind === 'hsb' ? -1 : 0) + Math.min(3, x[1].duties.length) * 0.1 + p.ft / 1000]); }
+        C.sort((a, b) => a[2] - b[2]); let ok = 0;
+        for (const [p, [a, Q]] of C.slice(0, o.tries)) { unassign(S, a, Q); const b = place(S, R, pos, p.uid); if (!b) { putBack(S, a, Q); continue; } if (place(S, Q, a.pos)) { ok = 1; break; } if (b.sbys || b.sby) { /* 대기 호출이 섞이면 되돌리기가 복잡하므로 이 배정을 유지하지 않고 처음부터 거름 */ } unassign(S, b, R); putBack(S, a, Q); }
+        if (!ok) break; fix++; op.n--; op.ln = op.sub ? op.n * R.duties.length : R.duties.reduce((s, d) => s + Math.max(0, ((d.need || R.need)[pos] || 0) - ((R.need[pos] || 0) - op.n)), 0); } }
+    S.out.open = S.out.open.filter(x => x.n > 0); return fix; }
+  const ledLoad = (S, p) => { const E = S.ledE[p.lg]; let s = 0; for (let i = 0; i < 4; i++) s += p.lv[i] / (E[i] * p.av); return s / 4; };
+  /* 한 사람의 편차 크기: 항목마다 (누적 ÷ 예상 − 1)², 15%를 넘긴 몫은 3배. v를 k배 더했을 때의 값 */
+  const ledBad = (S, p, v, k) => { const E = S.ledE[p.lg]; let s = 0; for (let i = 0; i < 4; i++) { const x = (p.lv[i] + k * v[i]) / (E[i] * p.av) - 1, y = Math.max(0, Math.abs(x) - 0.15); s += x * x + 3 * y * y; } return s; };
+  /* 교환 개선 한 번 훑기: 누적이 큰 사람부터 평균을 넘는 항목을 많이 늘린 로테이션을 하나씩 떼어 다시 고름(최대 lim건). 더 나은 사람이 없으면 원래 사람 그대로. 반환 = [살펴본 수, 사람이 바뀐 수] */
+  function rosterSwap(S, rots, lim, seen) { if (!S.ledE) return [0, 0]; rmOf(S, rots); const by = new Map(); for (const a of S.out.asg) if (movable(S, a)) (by.get(a.uid) || by.set(a.uid, []).get(a.uid)).push(a);
+    const P = [...by.keys()].map(u => S.P[u]).sort((x, y) => ledLoad(S, y) - ledLoad(S, x)); let n = 0, ch = 0;
+    for (const p of P) { if (n >= lim) break; const E = S.ledE[p.lg], x0 = E.map((e, i) => p.lv[i] / (e * p.av) - 1); if (Math.max(...x0) <= 0.03) continue;
+      const L = by.get(p.uid).map(a => { const v = ledAdd(S, S._rm.get(a.rot)); let g = 0; for (let i = 0; i < 4; i++) g += v[i] / E[i] * x0[i]; return [a, g]; }).filter(x => x[1] > 0 && !seen.has(x[0].rot + x[0].pos + p.uid)).sort((x, y) => y[1] - x[1]).slice(0, 2);
+      for (const [a] of L) { if (n >= lim) break; n++; seen.add(a.rot + a.pos + p.uid); const R = S._rm.get(a.rot); unassign(S, a, R); const b = place(S, R, a.pos); if (!b) { putBack(S, a, R); continue; } if (b.uid === a.uid) continue;
+        /* 두 사람의 편차가 실제로 줄 때만 유지(큰 편차는 더 크게 셈 — 평균과 함께 가장 많은 사람도 줄임) */
+        const q = S.P[b.uid], v = ledAdd(S, R); if (!b.sby && !b.sbys && ledBad(S, p, v, 1) + ledBad(S, q, v, -1) <= ledBad(S, p, v, 0) + ledBad(S, q, v, 0) + 1e-9) { unassign(S, b, R); putBack(S, a, R); } else ch++; } }
+    return [n, ch]; }
+  /* 살펴볼 배정이 없을 때까지(최대 ms밀리초). 화면은 rosterSwap을 나눠 불러 진행률을 보여 줌 */
+  function rosterBalance(S, rots, opt) { const o = Object.assign({ lim: 1500, ms: 20000 }, opt || {}), t0 = Date.now(), seen = new Set(); let ch = 0; while (Date.now() - t0 < o.ms) { const [n, c] = rosterSwap(S, rots, o.lim, seen); ch += c; if (!n || (n >= 200 && c < n * 0.02)) break; } return ch; }
+  function roster(inp, cfgIn, opt) { const S = rosterInit(inp, cfgIn, opt), rots = rosterPlan(inp, S); for (const R of rots) rosterOne(S, R); if (!(opt && opt.noSwap)) S.out.fixed = rosterRepair(S, rots); if (opt && opt.relax) rosterRelax(S, rots); if (inp.led && !(opt && opt.noSwap)) S.out.swaps = rosterBalance(S, rots); return Object.assign(S.out, { stats: rosterStats(S, rots), led: inp.led ? Object.fromEntries(S.list.map(p => [p.uid, p.lv])) : undefined }); }
   function rosterStats(S, rots) {
     /* W545-02: 충원율 · 빈 자리는 근무 × 자리(근무 줄) 단위 — 나눠 배정한 묶음 · 이미 찬 근무도 같은 단위로 셈(로테이션 최대 자리 수로 나누면 음수가 됨) */
     /* W547-04: 자택 대기(hsb) · 공항 대기(asb)는 비행 충원율에서 뺌 */
@@ -360,6 +410,6 @@ const CREWA = (() => {
     for (const s of srv) { if (s.dh || s.dep < from || s.dep >= to) continue; const l = C.get(s.k); if (!l || l.cnl) out.push({ kind: 'cnl', k: s.k, fn: s.fl || (s.k || '').split('|')[0], from: s.from, to: s.to, dep: s.dep, arr: s.arr, pair: s.pair, code: s.code, n: s.n || 0, gone: l ? 0 : 1 }); }
     return out.sort((a, b) => (a.at != null ? a.at : a.dep) - (b.at != null ? b.at : b.dep) || (a.k < b.k ? -1 : 1));
   }
-  return { DEF, config, pairGen, standbyGen, sizing, roster, rosterInit, rosterPlan, rosterOne, rosterRelax, rosterStats, diffLegs, setEnv: f => { ENVF = typeof f === 'function' ? f : null; } };
+  return { DEF, config, pairGen, standbyGen, sizing, roster, rosterInit, rosterPlan, rosterOne, rosterRelax, rosterRepair, rosterSwap, rosterBalance, rosterStats, diffLegs, setEnv: f => { ENVF = typeof f === 'function' ? f : null; } };
 })();
 if (typeof globalThis !== 'undefined') globalThis.CREWA = CREWA;

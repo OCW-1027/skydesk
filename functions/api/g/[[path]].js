@@ -5851,7 +5851,32 @@ const CREWR = (() => {
   function reqMiss(reqs, d, pos, q) { return reqsOf(reqs, d).filter(r => r.mode !== 'one' && (r.pos || []).includes(pos) && !qualOk(q, r.q, d.e)); }
   /* 한 근무의 승무원 전체(crew = [{pos, q}])로 보아 채워지지 않은 「한 명 이상」 조건 — 그 자리에 배정된 사람이 있을 때만 */
   function reqOneMiss(reqs, d, crew) { return reqsOf(reqs, d).filter(r => r.mode === 'one' && crew.some(c => (r.pos || []).includes(c.pos)) && !crew.some(c => (r.pos || []).includes(c.pos) && qualOk(c.q, r.q, d.e))); }
-  return { H, D, DEFAULT, config, checkPerson, canAssign, ftOf, fdpOf, restNeed, fmt, FLEETS, fleetOf, typeOk, reqsOf, reqMiss, reqOneMiss, qualOk };
+  /* ══ 3.207.0 형평성 장부(사장님 1/2 「그대로」): 최근 3개월 누적을 베이스 · 직급이 같은 승무원끼리 비교. 항목은 모두 같은 비중
+     ft 승무시간(시간, 편승 제외) · wk 주말과 공휴일에 근무한 날 수(대기 포함) · ne 00:00 ~ 06:00에 걸친 근무 횟수(자택 대기 제외) · lay 해외 체류(베이스가 아닌 국외 공항에서 묵은 밤)
+     지수 100 = 같은 그룹 평균. 항목마다 (내 값 − 평균) ÷ 평균을 구해 −100 ~ +100%로 자른 뒤 평균. 화면 · 서버 · 자동 배정이 모두 이 계산을 씀 ══ */
+  const LED = { K: ['ft', 'wk', 'ne', 'lay'], FLOOR: [10, 1, 1, 1], MINAV: 1 / 3, LAYMAX: 6,   // LAYMAX: 7박 이상 떨어진 편도 근무 둘은 한 번의 체류가 아님(다른 항공편으로 귀국)
+   
+    BASES: { SEL: ['ICN', 'GMP'], PUS: ['PUS'], TAE: ['TAE'], CJJ: ['CJJ'], KWJ: ['KWJ'] }, DOM: new Set(['ICN', 'GMP', 'CJU', 'PUS', 'TAE', 'KWJ', 'CJJ', 'RSU', 'USN', 'KPO', 'HIN', 'KUV', 'WJU', 'MWX', 'YNY']),
+    grp(bases) { const o = {}; for (const k of Object.keys(bases || LED.BASES)) for (const a of (bases || LED.BASES)[k]) o[a] = k; return b => o[b] || b || ''; },
+    /* 비교 그룹: 베이스 · 직급, 운항승무원은 기종 자격까지(기종이 다르면 노선 · 체류가 달라 비교할 수 없음) */
+    key(c, grp) { const f = c.job === 'fc' ? [...new Set((c.types || []).map(fleetOf))].sort().join('+') : ''; return grp(c.base || '') + '|' + c.rank + '|' + f; },
+    day: (t, tz) => Math.floor((t + tz * H) / D), ymd: n => new Date(n * D).toISOString().slice(0, 10),
+    off(n, hol) { const w = (n + 4) % 7; return w === 0 || w === 6 || !!(hol && hol.has(LED.ymd(n))); },
+    ne(d, tz) { if (d.kind === 'hsb') return 0; const a = LED.day(d.s, tz) * D - tz * H; for (let t = a; t < d.e; t += D) if (d.s < t + 6 * H && d.e > t) return 1; return 0; },
+    /* 시각 순 근무 목록 [{kind, s, e, ft(시간), f 첫 출발 공항, t 마지막 도착 공항}] → [ft, wk, ne, lay]. days를 주면 그 날들은 이미 센 것으로 보고 새 날만 더함 */
+    sum(L, o) { const r = [0, 0, 0, 0], days = o.days || new Set(), seen = new Set(); let p = null;
+      for (const d of L) { r[0] += d.ft || 0; for (let n = LED.day(d.s, o.tz); n <= LED.day(d.e - 1, o.tz); n++) if (!days.has(n) && !seen.has(n)) { seen.add(n); if (LED.off(n, o.hol)) r[1]++; } r[2] += LED.ne(d, o.tz);
+        if (d.f) { if (p && p.t && p.t === d.f && !LED.DOM.has(p.t) && o.grp(p.t) !== o.base) { const k = LED.day(d.s, o.tz) - LED.day(p.e, o.tz); if (k > 0 && k <= LED.LAYMAX) r[3] += k; } p = d; } }
+      return r; },
+    /* 항목별 차이 비율(−1 ~ 1)과 지수. avg = 그룹 평균(재직 비율을 반영한 값) */
+    dev: (v, av, avg) => avg.map((a, i) => a > 0 ? Math.max(-1, Math.min(1, (v[i] / av - a) / Math.max(a, LED.FLOOR[i]))) : 0),
+    idx(v, av, avg) { if (!(av >= LED.MINAV)) return null; const use = avg.filter(a => a > 0).length; return use ? Math.round(100 + 100 * LED.dev(v, av, avg).reduce((s, x) => s + x, 0) / use) : 100; },
+    /* 사람 목록 [{uid, g 그룹, v [ft, wk, ne, lay], av 재직 비율 0 ~ 1}] → 사람마다 idx(지수) · dev(항목별 차이 비율), 그룹마다 평균. 재직 비율이 1/3보다 작으면 비교에서 제외(idx null) */
+    rank(P) { const G = {}; for (const p of P) { p.n = p.av >= LED.MINAV ? p.v.map(x => x / p.av) : null; if (!p.n) continue; const g = G[p.g] = G[p.g] || { n: 0, avg: [0, 0, 0, 0] }; g.n++; p.n.forEach((x, i) => g.avg[i] += x); }
+      for (const g of Object.values(G)) g.avg = g.avg.map(x => x / g.n);
+      for (const p of P) { const g = G[p.g]; p.dev = p.n && g ? LED.dev(p.v, p.av, g.avg) : null; p.idx = p.n && g ? LED.idx(p.v, p.av, g.avg) : null; }
+      return G; } };
+  return { LED, H, D, DEFAULT, config, checkPerson, canAssign, ftOf, fdpOf, restNeed, fmt, FLEETS, fleetOf, typeOk, reqsOf, reqMiss, reqOneMiss, qualOk };
 })();
 if (typeof globalThis !== 'undefined') globalThis.CREWR = CREWR;
 /* <<< 넣은 파일 끝 */
@@ -6493,6 +6518,25 @@ async function crewApi(R) {
     for (const r of L) { const rk = (r.rk && r.rk.length !== 40 ? r.rk : '') || (RK.has(r.code) ? RK.get(r.code) : (RK.set(r.code, crRk(r.legs, r.kind) || r.code), RK.get(r.code))), k = r.uid + '|' + rk, g = G.get(k) || [r.uid, rk, 0, 0, 0, 0, 0, 0]; G.set(k, g);   /* W473-04: 노선 키가 없던 옛 페어링은 구간 전체 경로 */
       if (!/\/(?!1$)\d+$/.test(r.code || '')) g[2]++; g[3] += r.ft || 0; g[4] += r.e - r.s; if (r.kind === 'hsb') g[5]++; g[6]++; if (r.kind === 'flt' || r.kind === 'dh') g[7]++; }
     return J({ ok: true, rows: [...G.values()], more: L.length >= 80000 ? 1 : 0 });
+  }
+  /* 3.207.0 형평성 장부(계산식은 CREWR.LED 한 곳): 기간 안의 승무시간 · 주말과 공휴일 근무일 · 야간과 이른 출근 · 해외 체류를 사람마다 합산. 확정 · 운항 완료분만(plan=1이면 작성 중 포함)
+     led    스케줄 담당(조회 2 이상): 권한 범위의 승무원 400명씩 — [uid, ft, wk, ne, lay, 재직 비율]. 비교(평균 · 지수)는 화면과 자동 배정이 같은 함수로 계산
+     led/me 승무원 본인: 이번 달을 포함한 3개월의 내 값과 같은 그룹 평균만. 그룹이 5명보다 적으면 평균을 보내지 않음(다른 사람의 값을 짐작할 수 없게) */
+  if (p[1] === 'led' && m === 'GET') {
+    const C0 = await crCfg(db), tz = C0.tzCo, all = await crPeople(db), LD = CREWR.LED, grp = LD.grp(), jpN = all.filter(x => HOL_JPS.includes(String(x.base || ''))).length, H0 = holMap(await holRaw(db), jpN * 2 > all.length ? 'JP' : 'KR'), hol = new Set(H0.keys());
+    const sums = async (ids, from, to, plan) => { const V = new Map(), B = new Map(all.map(x => [x.id, grp(x.base || '')])); if (!ids.length) return V; let cur = null; const by = new Map();
+      const L = (await db.prepare(`SELECT w.uid, w.kind, w.s, w.e, CASE WHEN w.kind='flt' THEN (CASE WHEN w.aft>0 THEN w.aft ELSE w.ft END) ELSE 0 END AS ft, CASE WHEN json_valid(w.legs) THEN json_extract(w.legs, '$[0].from') END AS f, CASE WHEN json_valid(w.legs) THEN json_extract(w.legs, '$[#-1].to') END AS t FROM wk_duties w WHERE w.uid IN (SELECT value FROM json_each(?)) AND w.s>=? AND w.s<? AND w.kind IN ('flt','dh','gnd','asb','hsb') AND w.st IN ('pub','done'${plan ? ",'plan'" : ''}) ORDER BY w.uid, w.s`).bind(JSON.stringify(ids), from, to).all()).results || [];
+      for (const r of L) { if (r.uid !== cur) { cur = r.uid; by.set(cur, []); } by.get(cur).push({ kind: r.kind, s: r.s, e: r.e, ft: (r.ft || 0) / 36e5, f: r.f || '', t: r.t || '' }); }
+      for (const [id, D] of by) V.set(id, LD.sum(D, { tz, hol, grp, base: B.get(id) || '' })); return V; };
+    const avOf = async (ids, from, to) => { const A = await crAway(db, ids, tz), M = new Map(); for (const [id, L] of A) { let off = 0, end = from; for (const a of L.slice().sort((x, y) => x.s - y.s)) { const s = Math.max(a.s, end), e = Math.min(a.e, to); if (e > s) { off += e - s; end = e; } } M.set(id, Math.max(0, 1 - off / (to - from))); } return M; };
+    if (p[2] === 'me') { const me = all.find(x => x.id === u.id); if (!me) return NF(); const d = new Date(t + tz * 3600e3), y = d.getUTCFullYear(), mo = d.getUTCMonth(), from = Date.UTC(y, mo - 2, 1) - tz * 3600e3, to = Date.UTC(y, mo + 1, 1) - tz * 3600e3, K = x => LD.key(Object.assign(crP(x), { base: x.base || '' }), grp), g = K(me), ym = d.toISOString().slice(0, 7), ck = `led:${ym}|${g}`;
+      const mine = (await sums([me.id], from, to, 0)).get(me.id) || [0, 0, 0, 0], myAv = (await avOf([me.id], from, to)).get(me.id), av = myAv == null ? 1 : myAv; let G = jp(((await db.prepare(`SELECT v FROM meta WHERE k=?`).bind(ck).first()) || {}).v, null);
+      if (!G || t - G.t > 3600e3) { const ids = all.filter(x => x.est !== 'out' && K(x) === g).map(x => x.id).slice(0, 3000), V = await sums(ids, from, to, 0), A = await avOf(ids, from, to), P = ids.map(id => ({ uid: id, g, v: V.get(id) || [0, 0, 0, 0], av: A.has(id) ? A.get(id) : 1 })), R = LD.rank(P)[g]; G = { t, n: R ? R.n : 0, avg: R ? R.avg : null };
+        await db.batch([db.prepare(`DELETE FROM meta WHERE k>='led:' AND k<'led;' AND substr(k, 1, 11)<>?`).bind('led:' + ym), db.prepare(`INSERT INTO meta(k, v) VALUES(?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).bind(ck, JSON.stringify(G))]); }
+      const ok = G.n >= 5 && G.avg; return J({ ok: true, from, to, v: mine, av, n: ok ? G.n : 0, avg: ok ? G.avg : null, idx: ok ? LD.idx(mine, av, G.avg) : null, t: G.t }); }
+    if (!pv) return NF(); const from = Number(q.get('from')), to = Number(q.get('to')); if (!(from > 0 && to > from && to - from <= 130 * 864e5)) return E('기간(from · to)을 130일 안에서 지정해 주세요.');
+    const PG = 400, af = str(q.get('after'), 40), L = all.filter(x => x.est !== 'out' && aclCan(GC, u, 2, x)).map(x => x.id).sort().filter(x => x > af), ids = L.slice(0, PG), V = await sums(ids, from, to, q.get('plan') === '1'), A = await avOf(ids, from, to);
+    return J({ ok: true, rows: ids.map(id => [id, ...(V.get(id) || [0, 0, 0, 0]).map(x => Math.round(x * 100) / 100), A.has(id) ? Math.round(A.get(id) * 1000) / 1000 : 1]), hol: [...hol], next: L.length > PG ? ids[PG - 1] : '' });
   }
   /* 자동 배정 결과 올리기: [{ pair, pos, uid, sby }] — 서버가 자격 · 자리 수 · 겹침 · 마감 · 규정을 다시 점검하고, 통과한 줄만 「작성 중」으로 저장(걸린 줄은 까닭과 함께 돌려줌).
      화면은 사람 단위로 모아 보냄(1회 600줄 · 60명까지 — 사람마다 규정 점검을 한 번씩 함) */

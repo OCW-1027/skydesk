@@ -272,6 +272,7 @@ const I18N_MSG=Object.assign(Object.create(null),{
 "변경된 시각이 전후 구간과 겹칩니다. 바차트에서 해당 운항편의 시각을 수정한 후 다시 비교하거나 「페어링 열기」에서 수정하세요.":"The new time overlaps the adjacent leg. Correct that flight's time on the bar chart and compare again, or edit it in \"Open pairing\".",
 "페어링 {0}를 생성하고 {1}건을 배정했습니다(작성 중). 미배정 인원 {2}명이 남아 있어 알림은 유지됩니다. 페어링에서 배정한 후 「처리 완료」를 선택하세요.":"Pairing {0} created and {1} assigned (draft). {2} positions are still open, so the alert stays. Assign them in the pairing, then select Done.",
 "모의 편성":"Simulation",
+"배정 형평성":"Assignment balance",
 "자격 요건 관리":"Flight requirements",
 "바차트에 실제 출발 · 도착 시각이 없는 구간이 있습니다. 운항 종료 후 다시 시도하세요.":"Some legs have no actual departure or arrival time on the bar chart. Try again after the flight ends.",
 "바차트의 실제 시각을 입력했습니다. 확인 후 저장하세요.":"Actual times from the bar chart were entered. Check them, then save.",

@@ -180,6 +180,31 @@ const CREWR = (() => {
   function reqMiss(reqs, d, pos, q) { return reqsOf(reqs, d).filter(r => r.mode !== 'one' && (r.pos || []).includes(pos) && !qualOk(q, r.q, d.e)); }
   /* 한 근무의 승무원 전체(crew = [{pos, q}])로 보아 채워지지 않은 「한 명 이상」 조건 — 그 자리에 배정된 사람이 있을 때만 */
   function reqOneMiss(reqs, d, crew) { return reqsOf(reqs, d).filter(r => r.mode === 'one' && crew.some(c => (r.pos || []).includes(c.pos)) && !crew.some(c => (r.pos || []).includes(c.pos) && qualOk(c.q, r.q, d.e))); }
-  return { H, D, DEFAULT, config, checkPerson, canAssign, ftOf, fdpOf, restNeed, fmt, FLEETS, fleetOf, typeOk, reqsOf, reqMiss, reqOneMiss, qualOk };
+  /* ══ 3.207.0 형평성 장부(사장님 1/2 「그대로」): 최근 3개월 누적을 베이스 · 직급이 같은 승무원끼리 비교. 항목은 모두 같은 비중
+     ft 승무시간(시간, 편승 제외) · wk 주말과 공휴일에 근무한 날 수(대기 포함) · ne 00:00 ~ 06:00에 걸친 근무 횟수(자택 대기 제외) · lay 해외 체류(베이스가 아닌 국외 공항에서 묵은 밤)
+     지수 100 = 같은 그룹 평균. 항목마다 (내 값 − 평균) ÷ 평균을 구해 −100 ~ +100%로 자른 뒤 평균. 화면 · 서버 · 자동 배정이 모두 이 계산을 씀 ══ */
+  const LED = { K: ['ft', 'wk', 'ne', 'lay'], FLOOR: [10, 1, 1, 1], MINAV: 1 / 3, LAYMAX: 6,   // LAYMAX: 7박 이상 떨어진 편도 근무 둘은 한 번의 체류가 아님(다른 항공편으로 귀국)
+   
+    BASES: { SEL: ['ICN', 'GMP'], PUS: ['PUS'], TAE: ['TAE'], CJJ: ['CJJ'], KWJ: ['KWJ'] }, DOM: new Set(['ICN', 'GMP', 'CJU', 'PUS', 'TAE', 'KWJ', 'CJJ', 'RSU', 'USN', 'KPO', 'HIN', 'KUV', 'WJU', 'MWX', 'YNY']),
+    grp(bases) { const o = {}; for (const k of Object.keys(bases || LED.BASES)) for (const a of (bases || LED.BASES)[k]) o[a] = k; return b => o[b] || b || ''; },
+    /* 비교 그룹: 베이스 · 직급, 운항승무원은 기종 자격까지(기종이 다르면 노선 · 체류가 달라 비교할 수 없음) */
+    key(c, grp) { const f = c.job === 'fc' ? [...new Set((c.types || []).map(fleetOf))].sort().join('+') : ''; return grp(c.base || '') + '|' + c.rank + '|' + f; },
+    day: (t, tz) => Math.floor((t + tz * H) / D), ymd: n => new Date(n * D).toISOString().slice(0, 10),
+    off(n, hol) { const w = (n + 4) % 7; return w === 0 || w === 6 || !!(hol && hol.has(LED.ymd(n))); },
+    ne(d, tz) { if (d.kind === 'hsb') return 0; const a = LED.day(d.s, tz) * D - tz * H; for (let t = a; t < d.e; t += D) if (d.s < t + 6 * H && d.e > t) return 1; return 0; },
+    /* 시각 순 근무 목록 [{kind, s, e, ft(시간), f 첫 출발 공항, t 마지막 도착 공항}] → [ft, wk, ne, lay]. days를 주면 그 날들은 이미 센 것으로 보고 새 날만 더함 */
+    sum(L, o) { const r = [0, 0, 0, 0], days = o.days || new Set(), seen = new Set(); let p = null;
+      for (const d of L) { r[0] += d.ft || 0; for (let n = LED.day(d.s, o.tz); n <= LED.day(d.e - 1, o.tz); n++) if (!days.has(n) && !seen.has(n)) { seen.add(n); if (LED.off(n, o.hol)) r[1]++; } r[2] += LED.ne(d, o.tz);
+        if (d.f) { if (p && p.t && p.t === d.f && !LED.DOM.has(p.t) && o.grp(p.t) !== o.base) { const k = LED.day(d.s, o.tz) - LED.day(p.e, o.tz); if (k > 0 && k <= LED.LAYMAX) r[3] += k; } p = d; } }
+      return r; },
+    /* 항목별 차이 비율(−1 ~ 1)과 지수. avg = 그룹 평균(재직 비율을 반영한 값) */
+    dev: (v, av, avg) => avg.map((a, i) => a > 0 ? Math.max(-1, Math.min(1, (v[i] / av - a) / Math.max(a, LED.FLOOR[i]))) : 0),
+    idx(v, av, avg) { if (!(av >= LED.MINAV)) return null; const use = avg.filter(a => a > 0).length; return use ? Math.round(100 + 100 * LED.dev(v, av, avg).reduce((s, x) => s + x, 0) / use) : 100; },
+    /* 사람 목록 [{uid, g 그룹, v [ft, wk, ne, lay], av 재직 비율 0 ~ 1}] → 사람마다 idx(지수) · dev(항목별 차이 비율), 그룹마다 평균. 재직 비율이 1/3보다 작으면 비교에서 제외(idx null) */
+    rank(P) { const G = {}; for (const p of P) { p.n = p.av >= LED.MINAV ? p.v.map(x => x / p.av) : null; if (!p.n) continue; const g = G[p.g] = G[p.g] || { n: 0, avg: [0, 0, 0, 0] }; g.n++; p.n.forEach((x, i) => g.avg[i] += x); }
+      for (const g of Object.values(G)) g.avg = g.avg.map(x => x / g.n);
+      for (const p of P) { const g = G[p.g]; p.dev = p.n && g ? LED.dev(p.v, p.av, g.avg) : null; p.idx = p.n && g ? LED.idx(p.v, p.av, g.avg) : null; }
+      return G; } };
+  return { LED, H, D, DEFAULT, config, checkPerson, canAssign, ftOf, fdpOf, restNeed, fmt, FLEETS, fleetOf, typeOk, reqsOf, reqMiss, reqOneMiss, qualOk };
 })();
 if (typeof globalThis !== 'undefined') globalThis.CREWR = CREWR;

@@ -44,6 +44,7 @@ This is the first screen crew members see after signing in. It covers the past w
 2. Check the report times and sectors, then select 「Acknowledge schedule」.
 @ok The yellow 「Unconfirmed」 label disappears, and the scheduler sees that you have confirmed.
 @tip If a report time changes after publishing, the old time is shown as well and the duty becomes 「Unconfirmed」 again. Check the new time and confirm once more.
+**My last 3 months** at the bottom compares your block hours, weekend and holiday duty, night and early duty, and overseas layovers with the average of your group. The average is hidden when the group has fewer than 5 crew.
 
 ## swap | Swapping a duty | 3
 You can exchange a duty with another crew member, or hand yours over. It changes only after they accept and a scheduler approves.
@@ -116,6 +117,17 @@ Use 「Monthly roster」 to plan one base at a time or to check each result. Wor
 2) **Open schedule planning**. Check the table before you publish.
 3) You can change the deadline.
 @tip Open 「Simulation」 with the button at the top of the Monthly roster screen. It runs the same calculation without saving. Use it to see whether you have enough crew for next month.
+### Compare assignment balance
+Plan → Assignment balance compares the last 3 months combined. Auto-roster uses the same measure, then applies swaps that reduce the spread between crew.
+@tbl
+Item|How it is counted
+Block hours|Block hours of operated flights. Deadhead is excluded
+Weekend and holiday duty|Days on duty on Saturdays, Sundays and public holidays, standby included
+Night and early duty|Duties that touch 00:00 to 06:00. Home standby is excluded
+Overseas layover|Nights spent at an overseas airport
+The **balance index** combines the four items with equal weight. 100 is the average of the same group, and a value above 100 means more work than average. Groups are set by base and position, and by aircraft type for pilots.
+Select View crew to see the index and the four values for each person. An index of 115 or more, or 85 or less, is highlighted.
+@tip Leave and time before joining are adjusted for. Crew available for less than 1 of the 3 months are left out of the comparison.
 
 ## plan | Editing on the table | 4
 ### Reading the table
