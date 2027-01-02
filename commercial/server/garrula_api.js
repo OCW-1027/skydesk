@@ -935,8 +935,9 @@ const isQuota = e => /free tier[^.]*limit|daily[^.]*(row (read|write)|limit)/i.t
 const GATE_PUB = new Set(['/sw.js', '/app.webmanifest', '/garrula/app.webmanifest', '/revenue/app.webmanifest', '/assets/login_bg.webp', '/assets/icon-192.png', '/assets/icon-512.png', '/assets/badge-96.png', '/garrula/icon-192.png', '/garrula/icon-512.png', '/revenue/icon-192.png', '/revenue/icon-512.png',
   '/sign', '/sign/', '/sign/index.html', '/sign/sign.css', '/sign/sign.js', '/sign/sigpad.css', '/sign/sigpad.js']);
 const GATE_HTML = new Set(['/', '/index.html', '/garrula', '/garrula/', '/garrula/index.html', '/revenue', '/revenue/', '/revenue/index.html', '/sign', '/sign/', '/sign/index.html']);
-const GATE_API = new Set(['gate', 'login', 'recover', 'sso', 'ical', 'xs', 'px']), GATE_SYS = ['works', 'revenue', 'all'], GATE_MS = 30e3, GATE_MAX = 300, GATE_C = new Map();
-const gateCk = (n, v, age) => `${n}=${v}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${Math.max(0, Math.floor(age))}`;
+const GATE_API = new Set(['gate', 'login', 'recover', 'sso', 'ical', 'xs', 'px']), GATE_SYS = ['works', 'revenue', 'all'], GATE_MS = 30e3, GATE_IN = 12 * 36e5, GATE_MAX = 300, GATE_C = new Map();
+const gateCk = (n, v, age) => `${n}=${v}; Path=/; HttpOnly; Secure; SameSite=Lax${age == null ? '' : '; Max-Age=' + Math.max(0, Math.floor(age))}`;   // age가 없으면 기한을 적지 않음 = 브라우저를 닫으면 지워짐
+const ssoBtn = env => ssoCfg(env) && String(env.SSO_BUTTON || '').trim() === '1' ? 1 : 0;   // 3.212.1(사장님 01-02 19:13): 로그인 화면의 「회사 계정으로 로그인」 단추는 SSO_BUTTON = 1일 때만. 연결 기능 자체는 그대로
 const gateNorm = s => String(s || '').toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 40);
 const gateHash = c => sha('sdgate|' + gateNorm(c));
 const gateCode = () => { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', o = []; while (o.length < 12) for (const x of rnd(24)) if (x < 248 && o.length < 12) o.push(A[x % 31]); return [0, 4, 8].map(i => o.slice(i, i + 4).join('')).join('-'); };
@@ -948,7 +949,7 @@ async function gateWho(req, db) {
     if (v === null) { const s = await db.prepare(`SELECT 1 AS ok FROM sessions s JOIN users u ON u.id=s.uid WHERE s.th=? AND s.exp>=? AND s.abs_exp>=? AND u.del=0 AND u.bot=0`).bind(mm[1], t, t).first(); v = gateMem(k, s ? 'all' : ''); }
     if (v) return v; }
   if (mc) { const th = await sha(mc[2]), k = 'c' + mc[1] + th, x = hit(k); let v = x ? x.v : null;
-    if (v === null) { const r = await db.prepare(`SELECT c.v FROM meta e JOIN meta c ON c.k=? WHERE e.k=?`).bind('gate:c:' + mc[1], `gate:e:${mc[1]}:${th}`).first(), c = r && jp(r.v, null); v = gateMem(k, c && !c.off && GATE_SYS.includes(c.sys) ? { s: c.sys, exp: +c.exp || 0 } : ''); }
+    if (v === null) { const r = await db.prepare(`SELECT c.v, json_extract(e.v,'$.t') AS t, json_extract(e.v,'$.x') AS x FROM meta e JOIN meta c ON c.k=? WHERE e.k=?`).bind('gate:c:' + mc[1], `gate:e:${mc[1]}:${th}`).first(), c = r && jp(r.v, null); v = gateMem(k, c && !c.off && !r.x && GATE_SYS.includes(c.sys) ? { s: c.sys, exp: Math.min(+c.exp || 0, (+r.t || 0) + GATE_IN) } : ''); }
     if (v && v.exp > t) return v.s; }
   return '';
 }
@@ -990,13 +991,16 @@ async function gateSet(req, r) {
   const L = r.headers.getSetCookie ? r.headers.getSetCookie() : [], g = L.find(c => /^gs=/.test(c)); if (!g) return r;
   const m = /^gs=([0-9a-f]{64})/.exec(g), age = /Max-Age=(\d+)/.exec(g), h = new Headers(r.headers);
   h.append('Set-Cookie', m ? gateCk('sdm', 'm.' + await sha(m[1]), age ? +age[1] : NOKEEP / 1000) : gateCk('sdm', '', 0));
-  if (!m) GATE_C.clear();
+  if (!m) { h.append('Set-Cookie', gateCk('sdg', '', 0)); GATE_C.clear(); }   // 로그아웃하면 입장 코드로 들어온 상태도 끝남
   return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h });
 }
-/* 입장 화면의 API: GET gate/me(로그인이 살아 있으면 입장 쿠키를 줌) · POST gate/in {code, sys} */
+/* 입장 화면의 API: GET gate/me(로그인이 살아 있으면 입장 쿠키를 줌) · POST gate/in {code, sys} · POST gate/out */
 async function gateApi(R) {
   const db = R.db, t = now(), a = R.path[1];
-  if (a === 'me' && R.m === 'GET' && R.path.length === 2) { const u = await session(R), o = { ok: true, in: u ? 1 : 0, sso: ssoCfg(R.env) ? 1 : 0, rec: recKey(R.env) ? 1 : 0 }; if (!u) return J(o); const s = await db.prepare(`SELECT abs_exp FROM sessions WHERE th=?`).bind(R.th).first(); GATE_C.delete('m' + R.th); return J(o, 200, { 'Set-Cookie': gateCk('sdm', 'm.' + R.th, ((s ? s.abs_exp : t) - t) / 1000) }); }
+  if (a === 'me' && R.m === 'GET' && R.path.length === 2) { const u = await session(R), o = { ok: true, in: u ? 1 : 0, sso: ssoBtn(R.env), rec: recKey(R.env) ? 1 : 0 }; if (!u) return J(o); const s = await db.prepare(`SELECT abs_exp FROM sessions WHERE th=?`).bind(R.th).first(); GATE_C.delete('m' + R.th); return J(o, 200, { 'Set-Cookie': gateCk('sdm', 'm.' + R.th, ((s ? s.abs_exp : t) - t) / 1000) }); }
+  if (a === 'out' && R.m === 'POST' && R.path.length === 2) {   // 시연 종료: 이 기기의 입장만 끝냄(직원 로그인은 그대로). 입장 기록은 남김
+    const q = /(?:^|;\s*)sdg=c\.(gc[0-9a-f]{12})\.([0-9a-f]{64})(?:;|$)/.exec(R.req.headers.get('Cookie') || ''); if (q) { await db.prepare(`UPDATE meta SET v=json_set(v, '$.x', 1) WHERE k=?`).bind(`gate:e:${q[1]}:${await sha(q[2])}`).run(); GATE_C.clear(); }
+    return J({ ok: true }, 200, { 'Set-Cookie': gateCk('sdg', '', 0) }); }
   if (a !== 'in' || R.m !== 'POST' || R.path.length !== 2) return NF();
   const k = 'g:' + R.ip, lk = await db.prepare(`SELECT until FROM auth_fail WHERE k=?`).bind(k).first(); if (lk && lk.until > t) return J({ ok: false, e: 'lock', wait: Math.ceil((lk.until - t) / 1000) }, 429);
   const sys = R.body.sys === 'revenue' ? 'revenue' : 'works', code = typeof R.body.code === 'string' ? gateNorm(R.body.code.slice(0, 60)) : ''; if (!code) return J({ ok: false, e: 'bad' }, 400);
@@ -1010,7 +1014,7 @@ async function gateApi(R) {
   if (v.off) return J({ ok: false, e: 'off' }, 403); if (!(v.exp > t)) return J({ ok: false, e: 'exp' }, 403); if (v.sys !== 'all' && v.sys !== sys) return J({ ok: false, e: 'sys', sys: v.sys }, 403);
   const id = c.k.slice(7), tok = hex(rnd(32)), pre = `gate:e:${id}:`, end = `gate:e:${id};`;
   await db.batch([db.prepare(`INSERT INTO meta(k, v) VALUES(?,?)`).bind(pre + await sha(tok), JSON.stringify({ t, ua: R.ua.slice(0, 120) })), db.prepare(`DELETE FROM meta WHERE k>=?1 AND k<?2 AND k NOT IN (SELECT k FROM meta WHERE k>=?1 AND k<?2 ORDER BY json_extract(v,'$.t') DESC LIMIT ${GATE_MAX})`).bind(pre, end), db.prepare(`DELETE FROM auth_fail WHERE k=?`).bind(k), auditStmt(R, 'gate_in', str(v.co, 60), 'gate')]);
-  return J({ ok: true, exp: v.exp }, 200, { 'Set-Cookie': gateCk('sdg', `c.${id}.${tok}`, (v.exp - t) / 1000) });
+  return J({ ok: true, exp: Math.min(v.exp, t + GATE_IN) }, 200, { 'Set-Cookie': gateCk('sdg', `c.${id}.${tok}`) });   // 3.212.1: 브라우저를 닫거나 12시간이 지나면 다시 입력(Ground와 같음)
 }
 /* 관리자: GET admin/gate 목록 · POST admin/gate/new {co, sys, days} → 코드는 이때 한 번만 알려 줌 · POST admin/gate/{off|on|del} {id} */
 async function gateAdm(R) {
@@ -1157,7 +1161,7 @@ async function handle(req, env, ctx) {
     if (!R.body || typeof R.body !== 'object' || Array.isArray(R.body)) R.body = {};
   }
   const p0 = path[0] || '';
-  if (p0 === 'cfg' && m === 'GET') { const c = await db.prepare(`SELECT COUNT(*) AS n FROM users WHERE bot=0 AND del=0`).first(); const dd = await db.prepare(`SELECT v FROM settings WHERE k='demo_door'`).first(); const sn = await sysNtc(db); return J(Object.assign({ ok: true, on: true, setup: !(c && c.n), ver: !G.ok && G.wait36 ? VER35 : VER, rec: recKey(env) ? 1 : 0, push: pushKey(env) ? 1 : 0, demo: dd && dd.v === '0' ? 0 : 1, sso: ssoCfg(env) ? 1 : 0, ssoOnly: 0 }, sn ? { ntc: sn } : {})); }   // 3.90.1 E8-⑤ 계획 정지 · 장애 공지(로그인 전에도 보임)   /* 판 25: demo = 이 기기 시연 계정(메이커)으로 들어가기를 허용하는지(관리자가 끌 수 있음) */
+  if (p0 === 'cfg' && m === 'GET') { const c = await db.prepare(`SELECT COUNT(*) AS n FROM users WHERE bot=0 AND del=0`).first(); const dd = await db.prepare(`SELECT v FROM settings WHERE k='demo_door'`).first(); const sn = await sysNtc(db); return J(Object.assign({ ok: true, on: true, setup: !(c && c.n), ver: !G.ok && G.wait36 ? VER35 : VER, rec: recKey(env) ? 1 : 0, push: pushKey(env) ? 1 : 0, demo: dd && dd.v === '0' ? 0 : 1, sso: ssoCfg(env) ? 1 : 0, ssoBtn: ssoBtn(env), ssoOnly: 0 }, sn ? { ntc: sn } : {})); }   // 3.90.1 E8-⑤ 계획 정지 · 장애 공지(로그인 전에도 보임)   /* 판 25: demo = 이 기기 시연 계정(메이커)으로 들어가기를 허용하는지(관리자가 끌 수 있음) */
   if (p0 === 'gate') return gateApi(R);   // 3.205.0 입장 확인
   if (p0 === 'setup' && m === 'POST') return setup(R);
   if (p0 === 'login' && m === 'POST') return login(R);

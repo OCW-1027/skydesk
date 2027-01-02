@@ -1,5 +1,5 @@
 /* ═════════ 3.138.0 G6: 로그인 없이 시연(가상 항공사 벨라에어)
-   · 입장 코드로 들어온 기기(3.211.0 — localStorage sdGateV = 코드의 유효 기간)에서 시작. 개발 PC에서는 주소 ?demo=vela
+   · 입장 코드로 들어온 기기(3.211.0 — localStorage sdGateV = 입장이 끝나는 시각, 길어도 12시간)에서 시작. 개발 PC에서는 주소 ?demo=vela
    · 서버(/api/g) 대신 브라우저 안 SQLite(sql.js)에서 같은 서버 코드(assets/demo/srv.mjs)를 돌림 — 실제 서버 · 실제 계정 · 실제 자료에 닿지 않음
    · 이 기기 저장(브라우저 저장소 · IndexedDB)은 읽지도 쓰지도 않음 — 처음 자료(공개 시간표 + 가상 영업 자료)에서 시작, 아무것도 남기지 않음
    · 화면의 항공사 이름 · 편명 · 등록부호는 가상(벨라에어 · VL · VL-)으로 변경해 보임(_ui_vela.js) ═════════ */
@@ -59,5 +59,5 @@
     return job.catch(()=>new Response(JSON.stringify({ok:false,err:'시연 서버를 준비하지 못했습니다.'}),{status:503,headers:{'Content-Type':'application/json'}}));};
   /* 입장 코드의 사용이 중지되면 열어 둔 시연 화면도 닫음: 1분마다 실제 서버에 입장 상태만 확인 */
   if(visit)setInterval(()=>{if(document.hidden)return;of('/api/g/cfg',{credentials:'same-origin'}).then(r=>r.status===401?r.json():null).then(j=>{if(j&&j.gate)location.reload();}).catch(()=>{});},60e3);
-  window.__demo={start,end(){try{sessionStorage.removeItem('sdVela');sessionStorage.setItem('sdVelaX','1');['sdLang','sd-fz'].forEach(k=>sessionStorage.removeItem('sdVelaK:'+k));}catch(e){}location.href=location.pathname;}};
+  window.__demo={start,end(){try{sessionStorage.removeItem('sdVela');sessionStorage.setItem('sdVelaX','1');['sdLang','sd-fz'].forEach(k=>sessionStorage.removeItem('sdVelaK:'+k));}catch(e){}const go=()=>{location.href=location.pathname;};if(visit)of('/api/g/gate/out',{method:'POST',credentials:'same-origin',headers:{'X-G':'1','Content-Type':'application/json'},body:'{}'}).then(go,go);else go();}};
 })();

@@ -176,7 +176,7 @@ function lgSrvLost(msg){if(!lgSrvIn()||TABOFF)return;lgSessClear();AUTH.ok=false
 /* 로그인 화면의 글 · 칸을 서버 방식에 맞춤 */
 function lgSrvUi(v){const sv=lgSrv(),S=(id,fn)=>{const e=$(id);if(e)fn(e);},cfg=typeof GS!=='undefined'&&GS.cfg||{};
   document.querySelectorAll('#login .lgmore,#login .lgsep,#lg_setup .lgrow').forEach(e=>e.hidden=sv);
-  S('lgSuIdW',e=>e.hidden=!sv);S('lgSuSeedW',e=>e.hidden=!sv);S('lgSuBack',e=>e.hidden=!sv);S('lgSuFirst',e=>e.hidden=!(sv&&cfg.setup));S('lgCodeW',e=>e.hidden=!/^https?:$/.test(location.protocol)||!!window.SD_APP);S('lgPwEye',e=>e.textContent=$('lgPw').type==='password'?tL('보기','Show'):tL('숨김','Hide'));S('lgSso',e=>{e.hidden=!(sv&&cfg.on&&cfg.sso&&!window.SD_DEMO);e.disabled=false;});
+  S('lgSuIdW',e=>e.hidden=!sv);S('lgSuSeedW',e=>e.hidden=!sv);S('lgSuBack',e=>e.hidden=!sv);S('lgSuFirst',e=>e.hidden=!(sv&&cfg.setup));S('lgCodeW',e=>e.hidden=!/^https?:$/.test(location.protocol)||!!window.SD_APP);S('lgPwEye',e=>e.textContent=$('lgPw').type==='password'?tL('보기','Show'):tL('숨김','Hide'));S('lgSso',e=>{e.hidden=!(sv&&cfg.on&&cfg.ssoBtn&&!window.SD_DEMO);e.disabled=false;});
   S('lgSuP',e=>e.textContent=sv?'이 서버에 등록된 계정이 없습니다. 첫 관리자를 등록하면 이 화면은 다시 표시되지 않습니다. 등록한 ID와 비밀번호는 모든 기기에서 동일합니다.':'이 기기에 등록된 계정이 없습니다. 처음 사용한다면 관리자 계정을 만드세요. ID는 자동으로 발급됩니다.');
   S('lgFgP',e=>e.textContent=sv?LGC.TX[tL('ko','en')].h3p+' '+LGC.TX[tL('ko','en')].h3r:'관리자는 계정을 만들 때 받은 복구 코드로 비밀번호를 재설정할 수 있습니다. 일반 사용자는 관리자에게 비밀번호 초기화를 요청하세요.');
   S('lgFgRcL',e=>e.textContent=sv?'서버 복구 키':'복구 코드');S('lgFgRc',e=>{e.type=sv?'password':'text';e.placeholder=sv?'':'XXXX-XXXX-XXXX';if(sv){e.setAttribute('autocomplete','off');e.setAttribute('autocapitalize','off');}});S('lgIsP',e=>e.hidden=sv);S('lgIsPS',e=>e.hidden=!sv);

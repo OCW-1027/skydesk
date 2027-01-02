@@ -92,6 +92,7 @@ This site opens only for signed-in staff and for people who enter an access code
 - Enter the company, the system and how long the code is valid (1 to 90 days), then select **Issue**. The code and a notice appear.
 - Copy the notice in Korean, Japanese or English. The code is shown only on that screen.
 - **Turn off** closes the site within a minute, including on devices that already entered. The list shows how often and when each code was used.
+- Access ends when the visitor ends the demo or closes the browser, and after 12 hours even if it stays open. The same code can be entered again while it is valid.
 @tip Issue a separate code for each company, so you can turn off only the one you no longer need.
 ### Downloading all company data
 Use this to keep a separate copy or to move to another system.
