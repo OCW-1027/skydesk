@@ -30,7 +30,7 @@ async def main():
             nm=await A.ev("(()=>{const d=new Date(cwNow()+cwTz());return [cwYm(cwMonth(cwNow(),1)),cwYm(cwMonth(cwNow(),0))]})()")
             t=await A.inner_text('#cwMain');ck('승무원 스케줄을 열면 첫 화면이 월간 작업 현황 · 다음 달',await A.inner_text('#cwTtl')=='월간 작업 현황' and nm[0] in t and await A.locator('.cwhsteps li').count()==4,t[:200])
             g=await A.ev("[...document.querySelectorAll('#cwSide .gwnav h4')].map(x=>x.textContent)");m=await A.ev("[...document.querySelectorAll('#cwSide .gwnav button')].map(x=>x.dataset.v)")
-            ck('메뉴: 5개 그룹 · 맨 위 월간 작업 현황 · 모의 편성는 메뉴에 없음',g==['계획','확정 · 변경','당일 운영','기준 정보','기록 · 점검'] and m[0]=='hm' and 'dm' not in m and m==['hm','mo','bd','pl','pb','al','cg','sw','tm','oc','ap','rs','rq','cf','ck','lm','lg'],[g,m])
+            ck('메뉴: 5개 그룹 · 맨 위 월간 작업 현황 · 모의 편성는 메뉴에 없음',g==['계획','확정 · 변경','당일 운영','기준 정보','기록 · 점검'] and m[0]=='hm' and 'dm' not in m and m==['hm','mo','bd','pl','eq','pb','al','cg','sw','tm','oc','ap','rs','rq','cf','ck','lm','lg'],[g,m])
             # 이번 달(자료가 있는 달)
             await A.click('[data-cw="hmmv"][data-v="-1"]');await A.wait_for_selector('#cwMain .cwhlist',timeout=60000);await A.wait_for_timeout(500);t=await A.inner_text('#cwMain')
             C=await A.ev("(()=>{const C=cwHmCalc(),I=CW.hm.I||{};return {gap:C.gap,seats:C.seats,asg:C.asg,pairs:C.pairs,fair:C.fair.length,st:I.st,al:I.alerts||0,pub:C.pub,plan:C.plan,Ipairs:I.pairs,Iseats:I.seats}})()")

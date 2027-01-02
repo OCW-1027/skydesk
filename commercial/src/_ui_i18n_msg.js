@@ -5708,6 +5708,8 @@ const I18N_MSG=Object.assign(Object.create(null),{
 "400명씩 삭제합니다.":"Deleted 400 at a time.",
 "가상 승무원 삭제 중… {0}명":"Deleting fictional crew… {0}",
 "근무를 불러오는 중…":"Loading duties…",
+"미배정 인원을 조정하는 중… {0} / {1}":"Filling open positions… {0} / {1}",
+"승무원별 편차를 줄이는 중… 교환 {0}건":"Evening out the spread between crew… {0} swaps",
 "자동 배정 중… 로테이션 {0} / {1}":"Auto-assigning… rotation {0} / {1}",
 "남은 빈 자리를 가능한 승무원으로 채우는 중…(회사 기준 예외 허용":"Filling remaining positions with available crew… (company limit exceptions allowed",
 "법정 규정은 지킴)":"legal rules kept)",
